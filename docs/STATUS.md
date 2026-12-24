@@ -18,8 +18,9 @@
   arrows on the floor, to Pintu A, C, D, E and F, the monorail with its green signs, roofed bridges from its ticket hall to
   Lot 10 and Sungei Wang, names on malls and hotels, the names of 64 shops and food places from OpenStreetMap, bus stops,
   signposts, yellow paving, parked motorbikes, food stalls. The crossing after photos: yellow stripes from corner to corner,
-  red ground for motorbikes, giant bent screens above McDonald's, WOLO, Lot 10 with its green band, long boards along the
-  monorail, the cube on the pavement. Around it Yayasan Selangor, Sungei Wang, Fahrenheit 88, Starhill, the gate and the
+  red ground for motorbikes, giant screens above McDonald's, WOLO with its brick foot and red screens, Lot 10 with shop windows
+  and its green band, Yayasan Selangor with its pale ledges, all as high as in Street View, a red banner along the monorail,
+  screens around its columns, hedges with banners, the cube on the pavement. Around it Sungei Wang, Fahrenheit 88, Starhill, the gate and the
   fountain of Pavilion, and Jalan Alor with red lanterns and stalls.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
@@ -66,7 +67,8 @@ The next steps are in [NEXT.md](NEXT.md).
   is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
   the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical. The new crossing and malls
   were looked at on the same Mac, by day and by night, on "high" and three of them on "lowest"; their speed was not measured.
-  They have 17,000 triangles seen from afar, before at most 14,000 (8,000 on weak devices). The pictures on the
+  They have 14,200 triangles seen from afar and 17,400 more close by (7,400 and 5,800 on weak devices). Traffic light poles and
+  the railings along the kerbs are still missing. The pictures on the
   screens are made up, and the water of the fountain at Pavilion stands still.
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits. Exit B
   of Tun Razak Exchange still stands in the middle of a zebra crossing.

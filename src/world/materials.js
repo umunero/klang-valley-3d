@@ -90,7 +90,7 @@ vec3 street(inout vec3 glow, inout float wet) {
     }
     if (surface == 6) paint = band(s / 1.15, 0.0, 0.52, w.y / 1.15) * 0.95;
     // The stripes of a crossing with only one way are yellow, see shared/stations.js.
-    col = mix(col, surface == 6 && one ? vec3(0.68, 0.40, 0.015) : vec3(0.66), paint * used);
+    col = mix(col, surface == 6 && one ? vec3(0.70, 0.43, 0.06) : vec3(0.66), paint * used);
     glow += col * warm * 1.3;
     wet = 1.0;
     return col;

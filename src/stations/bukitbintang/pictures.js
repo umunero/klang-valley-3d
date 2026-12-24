@@ -61,14 +61,14 @@ const skyline = (g, w, h, color) => {
 };
 
 export const PICTURES = {
-  malaysia: { w: 600, h: 218, paint(g, w, h) {
+  malaysia: { w: 600, h: 204, paint(g, w, h) {
     fill(g, w, h, '#063b52', '#0b7f86', '#12b39a');
     flower(g, w * 0.83, h * 0.5, h * 0.44, '#e2283c');
     flower(g, w * 0.65, h * 0.82, h * 0.24, '#ff8a3c');
     words(g, 'Selamat Datang', w * 0.05, h * 0.36, h * 0.26, w * 0.55, '#ffffff');
     words(g, 'KUALA LUMPUR', w * 0.05, h * 0.68, h * 0.2, w * 0.52, '#ffe07a');
   } },
-  city: { w: 600, h: 218, paint(g, w, h) {
+  city: { w: 600, h: 204, paint(g, w, h) {
     fill(g, w, h, '#2a0f4f', '#b0286e', '#ff9d4a');
     disc(g, w * 0.82, h * 0.42, h * 0.2, '#ffe39a');
     skyline(g, w, h, '#170a2c');
@@ -146,7 +146,7 @@ export const PICTURES = {
     }
     disc(g, w / 2, h / 2, w * 0.13, '#ffd070');
   } },
-  cube: { w: 232, h: 232, paint(g, w, h) {
+  cube: { w: 204, h: 204, paint(g, w, h) {
     fill(g, w, h, '#ff3f8e', '#7a2be2', '#19b6ff');
     for (let i = 0; i < 4; i++) {
       g.strokeStyle = `rgba(255,255,255,${0.7 - i * 0.15})`;
@@ -156,16 +156,67 @@ export const PICTURES = {
     }
     words(g, 'KL', w / 2, h * 0.53, h * 0.24, w * 0.4, '#ffffff', 'center');
   } },
+  // A high shop window with clothes behind it.
+  window: { w: 300, h: 184, paint(g, w, h) {
+    const warm = g.createLinearGradient(0, 0, 0, h);
+    ['#f6ead0', '#e3cd9f', '#a58a62'].forEach((color, i) => warm.addColorStop(i / 2, color));
+    g.fillStyle = warm;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#fffbee';
+    for (let i = 0; i < 7; i++) g.fillRect(w * (0.06 + i * 0.135), h * 0.07, w * 0.07, h * 0.025);
+    g.fillStyle = '#c9ae7c';
+    g.fillRect(w * 0.36, h * 0.3, w * 0.28, h * 0.66);
+    for (let i = 0; i < 12; i++) { // clothes on a rail, on the left
+      g.fillStyle = ['#8a5a4a', '#5f6f7d', '#e6dfd0', '#6b7466', '#c3a068'][(i * 3) % 5];
+      g.fillRect(w * (0.07 + i * 0.02), h * 0.5, w * 0.017, h * (0.22 + (i % 3) * 0.02));
+    }
+    g.fillStyle = '#efe4cc';
+    for (const y of [0.42, 0.6, 0.78]) g.fillRect(w * 0.7, h * y, w * 0.24, h * 0.02); // shelves on the right
+    for (let i = 0; i < 9; i++) {
+      g.fillStyle = ['#7d5a43', '#d8c7a5', '#4c5560'][i % 3];
+      g.fillRect(w * (0.715 + (i % 3) * 0.075), h * (0.35 + Math.floor(i / 3) * 0.18), w * 0.05, h * 0.07);
+    }
+    for (const [x, color] of [[0.45, '#4a4f55'], [0.55, '#b0463f']]) {
+      disc(g, w * x, h * 0.44, h * 0.035, '#f1e5cf');
+      g.fillStyle = color;
+      g.beginPath();
+      g.moveTo(w * x - h * 0.05, h * 0.5);
+      g.lineTo(w * x + h * 0.05, h * 0.5);
+      g.lineTo(w * x + h * 0.07, h * 0.94);
+      g.lineTo(w * x - h * 0.07, h * 0.94);
+      g.fill();
+    }
+    g.fillStyle = '#2a2c2e';
+    for (const x of [0.327, 0.66]) g.fillRect(w * x, 0, w * 0.012, h);
+    g.fillRect(0, h * 0.2, w, h * 0.022);
+    g.fillRect(0, h * 0.96, w, h * 0.04);
+    g.fillStyle = '#dfe1e0';
+    g.fillRect(0, 0, w * 0.045, h);
+    g.fillRect(w * 0.955, 0, w * 0.045, h);
+  } },
+  // Red and gold, as on the high screens of WOLO.
+  festive: { w: 176, h: 236, paint(g, w, h) {
+    fill(g, w, h, '#c4141c', '#e8372a', '#a80f18');
+    for (let i = 0; i < 90; i++) disc(g, (((i * 71) % 100) / 100) * w, h - ((((i * i * 13) % 100) / 100) ** 1.7) * h * 0.55, 1 + (i % 3), i % 2 ? '#ffd35a' : '#ff9a3c');
+    disc(g, w / 2, h * 0.42, w * 0.25, '#f6c667');
+    words(g, 'KL', w / 2, h * 0.43, w * 0.24, w * 0.4, '#b0141c', 'center');
+  } },
+  woloRed: { w: 176, h: 30, paint(g, w, h) {
+    fill(g, w, h, '#a50e16', '#c21a20');
+    words(g, 'WOLO', w / 2, h * 0.55, h * 0.72, w * 0.7, '#ffd9a0', 'center', 600);
+  } },
+  rent: { w: 600, h: 92, paint(g, w, h) {
+    fill(g, w, h, '#fbfbf9', '#f0f0ee');
+    g.fillStyle = '#c9202b';
+    g.fillRect(0, 0, w, h * 0.5);
+    words(g, 'RUANG IKLAN UNTUK DISEWA', w / 2, h * 0.27, h * 0.36, w * 0.92, '#ffffff', 'center');
+    words(g, 'ADVERTISE HERE', w / 2, h * 0.76, h * 0.36, w * 0.92, '#1d2226', 'center');
+  } },
   // It hangs along the beams of the monorail.
   ribbon: { w: 1020, h: 72, paint(g, w, h) {
-    fill(g, w, h, '#ffffff', '#f3f4f5');
-    g.fillStyle = '#c8202b';
-    g.fillRect(0, 0, w * 0.3, h);
-    g.beginPath();
-    g.arc(w * 0.3, h / 2, h / 2, 0, Math.PI * 2);
-    g.fill();
-    words(g, 'BUKIT BINTANG', w * 0.02, h * 0.54, h * 0.52, w * 0.28, '#ffffff');
-    words(g, 'Jantung kota Kuala Lumpur', w * 0.37, h * 0.54, h * 0.5, w * 0.6, '#c8202b', 'left', 600);
+    fill(g, w, h, '#b3141f', '#d01f2b', '#a9121c');
+    words(g, 'Selamat datang ke Bukit Bintang', w * 0.04, h * 0.54, h * 0.62, w * 0.62, '#ffffff', 'left', 600);
+    words(g, 'Welcome to KL', w * 0.96, h * 0.54, h * 0.5, w * 0.28, '#ffe3a8', 'right', 600);
   } },
   zone: { w: 408, h: 92, paint(g, w, h) {
     fill(g, w, h, '#b3202a', '#a81c26');

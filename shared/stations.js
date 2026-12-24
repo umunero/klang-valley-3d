@@ -9,6 +9,7 @@
 // number is the new height of a raised one, in metres above the ground.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
+// tall: how high buildings really are, by the middle of their corners: [x, z, radius, metres].
 // paved: squares that the map lacks, each with its corners.
 
 import { TILE } from './geo.js';
@@ -39,6 +40,8 @@ export const SITES = [
     // No green strips beside the streets here: [x, z, radius].
     town: [-30, 1270, 160],
     yellow: [-50, 1236, 60, 4.2],
+    // Lot 10, WOLO and Yayasan Selangor, measured in Street View.
+    tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50]],
     // Around the crossing and the entrances, where the map has only bare ground.
     paved: [
       [[-82, 1288], [-64, 1250], [-64, 1221], [-68, 1180], [-20, 1186], [12, 1182], [29, 1207], [8, 1224], [0, 1232], [-1, 1245], [15, 1302], [22, 1330], [14, 1350], [6, 1432], [0, 1430], [-16, 1392], [-26, 1371], [-34, 1364], [-28, 1352], [-40, 1316], [-52, 1282], [-61, 1280]],
@@ -64,13 +67,17 @@ export function mend(tile) {
     const near = ([x, z]) => x > x0 && x < x1 && z > z0 && z < z1, mine = ([x, z]) => Math.floor(x / TILE) === tile.tx && Math.floor(z / TILE) === tile.tz;
     const hide = site.hide?.filter(near) ?? [], cut = site.cut?.filter(near) ?? [];
     const within = (x, z) => ([cx, cz, r]) => Math.hypot(ox + x - cx, oz + z - cz) < r;
-    if (hide.length) {
-      tile.buildings = tile.buildings.filter(({ rings: [ring] }) => {
+    const tall = site.tall?.filter(near) ?? [];
+    if (hide.length || tall.length) {
+      tile.buildings = tile.buildings.filter((b) => {
+        const [ring] = b.rings;
         let x = 0, z = 0;
         for (let i = 0; i < ring.length; i += 2) {
           x += (ring[i] * 2) / ring.length;
           z += (ring[i + 1] * 2) / ring.length;
         }
+        const right = tall.find(within(x, z));
+        if (right && !b.min) b.h = right[3];
         return !hide.some(within(x, z));
       });
     }

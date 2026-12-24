@@ -1,13 +1,14 @@
 // What makes people know the crossing of Jalan Bukit Bintang and Jalan Sultan Ismail at once: yellow stripes from corner to
 // corner, the round house with giant screens above McDonald's, the dark tower of WOLO, Lot 10 with its green band, the boards
-// along the monorail and the cube on the pavement. Then the malls to the east, with the fountain of Pavilion, and Jalan Alor. Looked up on 24 December 2026 in photos of Starhill Global REIT, Wikipedia,
-// iStock, Alamy, Dreamstime and McDonald's Malaysia. Simplified, and the pictures on the screens are made up.
+// along the monorail and the cube on the pavement. Then the malls to the east, with the fountain of Pavilion, and Jalan Alor.
+// Looked up on 24 December 2026 in Google Street View of 2024 and in photos of Starhill Global REIT, Wikipedia, iStock,
+// Alamy, Dreamstime and McDonald's Malaysia. Simplified, and the pictures on the screens are made up.
 
 import { KIND } from '../../world/build.js';
 import { UP, back, flat, front, mix } from '../../world/fronts.js';
 import { board, boardAcross, clad, nameOn, stall, standing } from '../parts.js';
 
-const DARK = 0x1b1d21, LAMP = 0xfff4dc;
+const DARK = 0x211d18, LAMP = 0xfff4dc;
 const off = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
 
 // Rounds the corners of a line.
@@ -71,71 +72,96 @@ function zones(t) {
 
 const LOT10 = [[14.6, 1301.9], [-0.2, 1257.9], [-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.6, 1233.8], [3.5, 1229], [7.1, 1225], [11.7, 1221], [28.2, 1208.6]];
 
-// Lot 10: shops behind glass, plain silver above them, and at the top the wide green band with two red lines.
+// Lot 10: high shop windows, folded white metal above them, and at the top the wide green band with two red lines.
 function lot10(t, y) {
-  const inside = [33, 1278], green = (n) => [0x177a58, 0x15744f, 0x1b825f][n % 3], red = { color: 0xd8232f, kind: KIND.paint, night: 0.5, lit: 0.12, out: 0.35 };
-  clad(t, LOT10, inside, y + 8.6, [
-    { to: y + 9.3, color: 0x2a2523, kind: KIND.paint, night: 0.5, out: 1.1 },
-    { to: y + 15.2, color: (n) => (n % 3 ? 0x6f5f45 : 0x3c3229), kind: KIND.glass, night: 0.5, lit: 0.16 },
-    { to: y + 16, color: 0x8f9596, kind: KIND.steel, night: 0.4, out: 0.25 },
-    { to: y + 30, color: 0xd9dcdb, kind: KIND.ribs, night: 0.4, lit: 0.03, out: 0.1 },
-    { to: y + 33.2, color: green, night: 0.4, out: 0.3 }, { to: y + 33.7, ...red }, { to: y + 42.4, color: green, night: 0.4, out: 0.3 }, { to: y + 42.9, ...red },
-    { to: y + 45.2, color: green, night: 0.4, out: 0.3 },
+  const inside = [33, 1278], green = (n) => [0x1f9a68, 0x1b9061, 0x24a470][n % 3], red = { color: 0xd8232f, kind: KIND.paint, night: 0.5, lit: 0.12, out: 0.35 }, { b, plain } = t;
+  // The names of the shops hang 0.16 in front of the wall, so the windows stay behind them.
+  clad(t, LOT10, inside, y - 0.6, [{ to: y + 6.2, color: 0x4a4b4c, kind: KIND.stone, night: 0.6 }], { off: 0.1 });
+  const { line } = outside(LOT10, inside, 0);
+  for (let i = 1; i < line.length; i++) {
+    const w = front(line[i - 1], line[i]), n = Math.max(1, Math.round(w.long / 6.4));
+    for (let k = 0; k < n; k++) { const a = (w.long * k) / n, c = (w.long * (k + 1)) / n; board(t, 'window', [w.at(c, y + 0.45, 0.13), w.at(a, y + 0.45, 0.13), w.at(a, y + 6.1, 0.13), w.at(c, y + 6.1, 0.13)]); }
+  }
+  clad(t, LOT10, inside, y + 6.2, [
+    { to: y + 6.9, color: 0x4a2a2c, kind: KIND.paint, night: 0.5, out: 0.8 },
+    { to: y + 14.6, color: (n) => (n % 2 ? 0xf0f1ef : 0xdfe2e1), kind: KIND.ribs, night: 0.5, lit: 0.05, out: 0.1 },
+    { to: y + 17.4, color: green, night: 0.45, out: 0.3 }, { to: y + 17.9, ...red }, { to: y + 31.2, color: green, night: 0.45, out: 0.3 }, { to: y + 31.7, ...red },
+    { to: y + 34.4, color: green, night: 0.45, out: 0.3 },
   ], { panel: 4.5 });
-  // The name three times, bent like the wall.
-  const name = (line) => screen(t, 'lot10', line, inside, y + 34.6, y + 41.2, { out: 0.95, deep: 0.3, edge: 0, frame: 0x187c5a });
-  name([[4.9, 1273.2], [0.2, 1259]]);
-  name([[-1.8, 1250.6], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [-0.2, 1235.8]]);
-  name([[12.6, 1220.3], [25, 1211]]);
-  screen(t, 'fashion', [[4.6, 1272.2], [10.6, 1290]], inside, y + 17, y + 26, { out: 1.1 });
+  // The name in red, bent like the wall.
+  const name = (line) => screen(t, 'lot10', line, inside, y + 20.4, y + 28.6, { out: 0.95, deep: 0.3, edge: 0, frame: 0x1b8a5d });
+  name([[7.4, 1280.5], [0.8, 1261]]);
+  name([[-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.2, 1234.6]]);
+  name([[10.6, 1221.8], [26.4, 1210]]);
+  // Slanted roofs of green glass over the doors at the corner.
+  for (const [p, q] of [[[0.6, 1233.8], [7.1, 1225]], [[-1.4, 1253.3], [-2, 1243.5]]]) {
+    const f = front(...outside([p, q], inside, 0).line), c = [f.at(0, y + 9.4, 0.5), f.at(f.long, y + 7.6, 0.5), f.at(f.long + 1, y + 6.4, 4.4), f.at(-1, y + 7.6, 4.4)];
+    b.use(0x2f7d5c, KIND.glass, { night: 0.6, lit: 0.1 });
+    flat(b, c, UP);
+    flat(b, c, back(UP));
+    b.use(0x20242a, KIND.steel, { night: 0.5 });
+    for (let i = 0, n = plain ? 2 : 5; i <= n; i++) b.beam(c[0].map((v, k) => mix(v, c[1][k], i / n)), c[3].map((v, k) => mix(v, c[2][k], i / n)), 0.12, 0.22);
+  }
+  // Bushes on the roof.
+  b.use(0x3f7a35, KIND.cloth, { night: 0.2 });
+  for (let i = 1; i < LOT10.length; i += plain ? 3 : 1) { const [p, q] = [LOT10[i - 1], LOT10[i]], w = front(p, q); if (w.long > 2) b.beam([p[0] + 2, y + 34.6, p[1] + 1], [q[0] + 2, y + 35, q[1] + 1], 1.6, 1.4); }
 }
 
 // The round house on the other side: a band of grey stone, and above it screens that are higher than the house.
 const PLAZA = [[-70.4, 1194.8], [-68.6, 1200.6], [-66.1, 1209.4], [-65.1, 1220.8], [-69.1, 1233], [-76.7, 1242.3], [-83.9, 1247.9], [-88.7, 1251.7], [-93.6, 1255.4]];
 function plaza(t, y) {
-  const inside = [-92, 1218], corner = round([[-66.6, 1207.6], [-65.1, 1220.8], [-69.1, 1233], [-74.6, 1239.8]], t.plain ? 1 : 3);
-  clad(t, PLAZA, inside, y + 5.4, [
-    { to: y + 5.9, color: 0x2a2a2c, kind: KIND.paint, night: 0.5, out: 0.7 }, { to: y + 9.4, color: (n) => (n % 3 === 1 ? 0x2c3236 : 0x8d877c), kind: KIND.stone, night: 0.5, out: 0.1 },
-    { to: y + 10, color: 0x2a2a2c, kind: KIND.paint, night: 0.4, out: 0.3 }, { to: y + 16.4, color: 0x6e6a63, kind: KIND.panel, night: 0.3 },
+  const inside = [-92, 1218], corner = round([[-66.6, 1207.6], [-65.1, 1220.8], [-69.1, 1233], [-73.4, 1238.3]], t.plain ? 1 : 3), stone = (n) => [0xa08f72, 0x94836a, 0xab9a7c][n % 3];
+  clad(t, PLAZA, inside, y + 5, [
+    { to: y + 5.4, color: 0x2a2a2c, kind: KIND.paint, night: 0.5, out: 0.7 }, { to: y + 8.8, color: stone, kind: KIND.stone, night: 0.7, lit: 0.16, out: 0.1 },
+    { to: y + 9.4, color: 0x1f2124, kind: KIND.paint, night: 0.4, out: 0.9 }, { to: y + 16.4, color: 0x55534f, kind: KIND.panel, night: 0.3 },
   ], { panel: 3 });
-  screen(t, 'sale', corner, inside, y + 10.6, y + 15.2, { out: 1.5 });
-  screen(t, 'city', corner, inside, y + 15.9, y + 26.4, { out: 1.5 });
-  screen(t, 'drink', [[-77.6, 1243], [-86.6, 1250.1]], inside, y + 10.8, y + 21, { out: 1.6 });
-  screen(t, 'durian', [[-87.6, 1250.9], [-95.4, 1257]], inside, y + 10.8, y + 18.6, { out: 1.6 });
+  // At the corner two bent screens in one black frame. Along Jalan Bukit Bintang one very large, flat screen, with a board on top.
+  screen(t, 'sale', corner, inside, y + 9.7, y + 15.2, { out: 1.6, edge: 0.5, deep: 1 });
+  screen(t, 'city', corner, inside, y + 16.2, y + 27, { out: 1.6, edge: 0.5, deep: 1 });
+  const flatOne = [[-74.6, 1240.4], [-97, 1258]];
+  screen(t, 'malaysia', flatOne, inside, y + 9.8, y + 21.6, { out: 2.2, edge: 0.4, deep: 1 });
+  screen(t, 'rent', flatOne, inside, y + 22.3, y + 26.4, { out: 2.2, edge: 0.2, deep: 0.5 });
+  screen(t, 'durian', [[-99, 1259.2], [-112, 1269.4]], [-114, 1252], y + 10.4, y + 17.4, { out: 1.4 });
   screen(t, 'train', [[-70.9, 1192], [-67.4, 1204.4]], inside, y + 10.8, y + 18.4, { out: 1.3 });
   screen(t, 'fashion', [[-75.6, 1177], [-71.6, 1190]], [-92, 1190], y + 9.8, y + 16.4, { out: 1.1 });
   // Bars hold the tall ones from behind.
   t.b.use(0x3a3d42, KIND.steel, { night: 0.2 });
-  for (const [x, z] of [[-68.5, 1212], [-69, 1226], [-75, 1236], [-83, 1244]]) t.b.beam([x - 6, y + 16, z - 1], [x, y + 25, z], 0.16);
-  nameOn(t, 'mcd', [-65.1, 1220.8], [-69.1, 1233], inside, y + 6.4, 11, 2.6, { off: 0.9, color: 0x2a2a2c });
-  nameOn(t, 'mcd', [-69.1, 1233], [-76.7, 1242.3], inside, y + 6.8, 7.4, 1.7, { off: 0.9, color: 0x2a2a2c });
+  for (const [x, z] of [[-68.5, 1212], [-69, 1226], [-75, 1236], [-83, 1244], [-92, 1251]]) t.b.beam([x - 6, y + 16, z - 6], [x, y + 25, z], 0.2);
+  nameOn(t, 'mcd', [-65.1, 1220.8], [-69.1, 1233], inside, y + 5.9, 11, 2.5, { off: 0.75, color: 0xa08f72 });
+  nameOn(t, 'mcd', [-69.1, 1233], [-76.7, 1242.3], inside, y + 5.9, 10.5, 2.4, { off: 0.75, color: 0xa08f72 });
 }
 
-// WOLO: a foot of brick with round arches, above it a tower of dark glass with screens at its corner.
+// WOLO: a foot of brown brick with high round arches, above it a tower of dark glass with three red screens at its corner.
 const WOLO = [[-36.4, 1182.9], [-27.1, 1195.4], [-19.1, 1198.3], [-4.4, 1187.5], [-1.9, 1190.8], [11.5, 1180.9]], HOTELS = [[11.5, 1180.9], [58, 1146.5]];
 function wolo(t, y) {
   const inside = [0, 1165], { b, plain } = t;
-  clad(t, WOLO, inside, y + 5.2, [
-    { to: y + 5.7, color: 0x24262a, kind: KIND.paint, night: 0.5, out: 0.5 }, { to: y + 13.4, color: (n) => (n % 2 ? 0x8a5241 : 0x7d4a3c), kind: KIND.tile, night: 0.6, lit: 0.02 }, { to: y + 14.3, color: 0xcfc6b4, kind: KIND.stone, night: 0.5, out: 0.3 },
-    ...Array.from({ length: 5 }, (_, i) => [{ to: y + 21.9 + i * 8, color: (n) => [0x1c252c, 0x171f26, 0x222c34][n % 3], kind: KIND.glass, night: 0.15, lit: 0.02 }, { to: y + 22.3 + i * 8, color: 0x14181c, kind: KIND.steel, night: 0.2, out: 0.12 }]).flat(),
-    { to: y + 56.4, color: 0x14181c, kind: KIND.steel, night: 0.2, out: 0.12 },
-  ], { panel: 3.6 });
-  // Round arches of pale stone with dark windows.
+  clad(t, WOLO, inside, y - 0.6, [{ to: y + 5.5, color: (n) => (n % 2 ? 0x6a5140 : 0x5f4838), kind: KIND.tile, night: 0.7, lit: 0.02 }], { panel: 3.6, off: 0.1 });
+  clad(t, WOLO, inside, y + 5.5, [
+    { to: y + 13.2, color: (n) => (n % 2 ? 0x6a5140 : 0x5f4838), kind: KIND.tile, night: 0.7, lit: 0.02 }, { to: y + 14.2, color: 0x24262a, kind: KIND.paint, night: 0.5, out: 0.5 },
+    ...Array.from({ length: 5 }, (_, i) => [{ to: y + 24.2 + i * 10.4, color: (n) => [0x484a4c, 0x3f4143, 0x525456][n % 3], kind: KIND.panel, night: 0.05 }, { to: y + 24.6 + i * 10.4, color: 0x24211c, kind: KIND.steel, night: 0.2, out: 0.12 }]).flat(),
+    { to: y + 68, color: 0x1a1e22, kind: KIND.steel, night: 0.2, out: 0.12 },
+  ], { panel: 4.4 });
+  // Two rows of round arches with green grey glass and pale edges.
   for (const [p, q] of [[WOLO[0], WOLO[1]], [WOLO[2], WOLO[3]], [WOLO[4], WOLO[5]]]) {
-    const w = outside([p, q], inside, 0), f = front(w.line[0], w.line[1]), n = Math.max(1, Math.round(f.long / 4.8)), m = plain ? 5 : 10;
+    const w = outside([p, q], inside, 0), f = front(w.line[0], w.line[1]), n = Math.max(1, Math.round(f.long / 5)), m = plain ? 4 : 8;
     for (let i = 0; i < n; i++) {
       const c = (f.long * (i + 0.5)) / n;
-      for (const [r, o, color, kind] of [[1.75, 0.52, 0xd8cfbd, KIND.stone], [1.4, 0.56, 0x1d252b, KIND.glass]]) {
-        b.use(color, kind, { night: 0.5, lit: kind === KIND.glass ? 0.12 : 0 });
-        const ring = Array.from({ length: m + 1 }, (_, k) => { const a = (k / m) * Math.PI; return f.at(c + Math.cos(a) * r, y + 10.4 + Math.sin(a) * r, o); });
-        flat(b, [f.at(c - r, y + 6.4, o), f.at(c + r, y + 6.4, o), ...ring], f.out);
+      for (const [low, mid, o] of [[5.6, 7.4, 0.5], [9.6, 10.9, 0.5]]) for (const [r, more, color, kind] of [[1.95, 0.02, 0xb9a88c, KIND.stone], [1.65, 0.06, 0x2c3a33, KIND.glass]]) {
+        b.use(color, kind, { night: 0.6, lit: kind === KIND.glass ? 0.2 : 0 });
+        const ring = Array.from({ length: m + 1 }, (_, k) => { const a = (k / m) * Math.PI; return f.at(c + Math.cos(a) * r, y + mid + Math.sin(a) * r * 0.9, o + more); });
+        flat(b, [f.at(c - r, y + low, o + more), f.at(c + r, y + low, o + more), ...ring], f.out);
       }
     }
   }
-  const face = [WOLO[1], WOLO[2]];
-  for (const [i, name] of ['bloom', 'city', 'bloom'].entries()) screen(t, name, [[mix(face[0][0], face[1][0], 0.06), mix(face[0][1], face[1][1], 0.06)], [mix(face[0][0], face[1][0], 0.94), mix(face[0][1], face[1][1], 0.94)]], inside, y + 16.4 + i * 12.8, y + 28.4 + i * 12.8, { out: 1.2 });
-  nameOn(t, 'wolo', ...face, inside, y + 8.6, 6.4, 2.3, { off: 0.9, color: 0x15171a });
-  nameOn(t, 'wolo', ...face, inside, y + 56, 7.6, 2.8, { off: 1.1, color: 0x15171a });
+  const face = [WOLO[1], WOLO[2]], strip = (a, c) => [[mix(face[0][0], face[1][0], a), mix(face[0][1], face[1][1], a)], [mix(face[0][0], face[1][0], c), mix(face[0][1], face[1][1], c)]];
+  for (const i of [0, 1, 2]) {
+    screen(t, i === 1 ? 'bloom' : 'festive', strip(0.03, 0.97), inside, y + 15 + i * 17.4, y + 29.6 + i * 17.4, { out: 1.2 });
+    screen(t, 'woloRed', strip(0.03, 0.97), inside, y + 29.8 + i * 17.4, y + 32.2 + i * 17.4, { out: 1.2 });
+  }
+  // The door at the corner: dark, high glass below the name.
+  clad(t, strip(0.08, 0.92), inside, y - 0.4, [{ to: y + 8.2, color: 0x1c2326, kind: KIND.glass, night: 0.6, lit: 0.3 }], { off: 0.7 });
+  nameOn(t, 'wolo', ...face, inside, y + 8.6, 6, 2.1, { off: 0.9, color: 0x15171a });
+  nameOn(t, 'wolo', ...face, inside, y + 67.4, 7.6, 2.6, { off: 1.1, color: 0x15171a });
   // The hotels beside it are pale.
   const pale = [];
   for (let i = 0; i < 12; i++) pale.push({ to: y + 7.8 + i * 4, color: i % 4 ? 0xd9cfbb : 0xc9b391, kind: KIND.stone, night: 0.35 }, { to: y + 10 + i * 4, color: (n) => (n % 3 === 2 ? 0xb9ab90 : 0x46535a), kind: KIND.panel, night: 0.2, out: 0.01 });
@@ -143,16 +169,19 @@ function wolo(t, y) {
   clad(t, HOTELS, inside, y + 6, pale, { panel: 5.4 });
 }
 
-// Yayasan Selangor: a purple grey grid with deep windows, a tall board at the corner and the name on the roof.
+// Yayasan Selangor: ten floors of pale concrete, each with a thick ledge above a strip of dark windows, and the name on the roof.
 const YAYASAN = [[-77.9, 1293.5], [-60.6, 1280.1], [-51.8, 1281.8], [-39.8, 1315.6]];
 function yayasan(t, y) {
-  const inside = [-57, 1299], bands = [{ to: y + 6.4, color: 0x5d5663, kind: KIND.paint, out: 0.15 }];
-  for (let k = 0; k < 8; k++) bands.push({ to: y + 7.9 + k * 3.5, color: 0x716a7d, kind: KIND.panel, out: 0.16 }, { to: y + 9.9 + k * 3.5, color: (n) => (n % 2 ? 0x1f262d : 0x716a7d), kind: KIND.panel, night: 0.12 });
-  bands.push({ to: y + 36.8, color: 0x8a6470, kind: KIND.panel, out: 0.16 });
-  clad(t, YAYASAN, inside, y + 5.4, bands, { off: 0.35, panel: 1.5 });
-  screen(t, 'bloom', [[-60, 1280.2], [-52.4, 1281.7]], inside, y + 13, y + 32, { out: 0.9 });
-  nameOn(t, 'yayasan', [-51.8, 1281.8], [-39.8, 1315.6], inside, y + 37.2, 22, 2.2, { off: 0.5, color: 0x716a7d });
-  nameOn(t, 'yayasan', [-77.9, 1293.5], [-60.6, 1280.1], inside, y + 37.2, 19, 1.9, { off: 0.5, color: 0x716a7d });
+  // The windows of the kind "tower" repeat every 4 m, counted from the sea, so the ledges keep to them.
+  const inside = [-57, 1299], base = Math.ceil((y + 9) / 4) * 4, bands = [{ to: y + 6.6, color: 0x7d2a24, kind: KIND.paint, out: 0.9, night: 0.6 }, { to: base - 0.2, color: 0xc9c1b1, kind: KIND.concrete, night: 0.35, out: 0.1 }];
+  for (let k = 0; k < 10; k++) bands.push({ to: base + 1.2 + k * 4, color: 0xd8d1c2, kind: KIND.plain, night: 0.25, out: 0.9 }, { to: base + 3.8 + k * 4, color: 0xb9b2a5, kind: KIND.tower, night: 0.15 });
+  bands.push({ to: base + 42.4, color: 0xd8d1c2, kind: KIND.plain, night: 0.25, out: 0.9 });
+  clad(t, YAYASAN, inside, y + 5.4, bands, { off: 0.35 });
+  nameOn(t, 'yayasan', [-51.8, 1281.8], [-39.8, 1315.6], inside, base + 42.6, 24, 2.4, { off: 0.5, color: 0xcfc8ba });
+  nameOn(t, 'yayasan', [-77.9, 1293.5], [-60.6, 1280.1], inside, base + 42.6, 19, 2, { off: 0.5, color: 0xcfc8ba });
+  t.b.use(0x4b4f54, KIND.steel, { night: 0.2 });
+  for (const [x, z] of [[-59, 1284], [-55, 1285]]) t.b.beam([x, base + 42, z], [x, base + 48, z], 0.25);
+  t.b.beam([-60, base + 48, 1284], [-54, base + 48, 1285], 0.4, 2);
 }
 
 // ---------- further along the streets ----------
@@ -289,6 +318,62 @@ export function* fronts(t, y) {
 }
 
 // ---------- on the pavement ----------
+
+// Hedges between the pavement and the road, with gaps to walk through, and leaning banners behind them.
+export const HEDGES = [
+  [[-32.2, 1300.1], [-29, 1311.1]], [[-38.2, 1277.8], [-35.8, 1285.8]], [[-55.3, 1221.6], [-69.1, 1171.2]], [[-59.4, 1245.6], [-76.4, 1257.2]], [[-71, 1268.8], [-86, 1280.6]],
+  [[-36.9, 1213.1], [-41.7, 1193.9]], [[24.9, 1197.7], [19, 1202.4]], [[29, 1178.4], [14.6, 1190]], [[-4.4, 1220.9], [-14.6, 1228.3]], [[-22.4, 1263], [-6.6, 1312.8]],
+];
+// Every piece of hedge as [from, to], long is its length in metres.
+export const hedgePieces = () => HEDGES.flatMap(([p, q]) => {
+  const w = front(p, q), n = Math.max(1, Math.round((w.long + 2.6) / 13)), long = (w.long - 2.6 * (n - 1)) / n, at = (s) => { const [x, , z] = w.at(s); return [x, z]; };
+  return Array.from({ length: n }, (_, i) => [at(i * (long + 2.6)), at(i * (long + 2.6) + long)]);
+});
+const FLAGS = [0xf2f2f0, 0xb01f6e, 0xf2f2f0, 0xd8232f, 0xf2f2f0, 0x5a2a86];
+export function* hedges(t) {
+  const { plain } = t;
+  let flag = 0;
+  for (const [i, [p, q]] of hedgePieces().entries()) {
+    if (i % 3 === 0) yield;
+    const w = front(p, q), n = Math.max(1, Math.round(w.long / (plain ? 6 : 2.4))), turn = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    for (let k = 0; k < n; k++) {
+      const [x, , z] = w.at((w.long * (k + 0.5)) / n), half = w.long / n / 2, high = 0.72 + ((i * 5 + k * 3) % 4) * 0.07;
+      standing(t, x, t.ground(x, z), z, turn, (o) => {
+        o.b.use([0x2f4f22, 0x375a28, 0x29461e][(i + k) % 3], KIND.cloth, { night: 0.5 }).box(-half, half, 0.1, high, -0.42, 0.42, 'xXYzZ');
+        if (!plain && !(k % 2)) o.b.use(0x3f6a2d, KIND.cloth, { night: 0.5 }).box(-half * 0.5, half * 0.6, high - 0.05, high + 0.16, -0.3, 0.26, 'xXYzZ');
+      });
+    }
+    const y = t.ground(...p);
+    for (const k of [-0.42, 0.42]) t.wall(...at2(w, 0, k), ...at2(w, w.long, k), y - 1, y + 1.1);
+    for (const s of [0, w.long]) t.wall(...at2(w, s, -0.42), ...at2(w, s, 0.42), y - 1, y + 1.1);
+    // Banners like feathers: a pole that leans over the road, and cloth that is wide at the top.
+    for (let s = 1.6; s < w.long - 0.5; s += plain ? 9 : 4.6) {
+      const [x, , z] = w.at(s);
+      standing(t, x, t.ground(x, z), z, turn, ({ b: c }) => {
+        c.use(0x9aa0a5, KIND.steel, { night: 0.5 }).beam([0, 0, 0], [0.45, 3.9, 0], 0.06);
+        c.use(FLAGS[flag++ % FLAGS.length], KIND.cloth, { night: 0.7, lit: 0.05 });
+        for (const k of [-1, 1]) flat(c, [[0.17, 1.5, 0.03 * k], [0.42, 1.8, 0.03 * k], [0.98, 3.5, 0.03 * k], [1.12, 4.05, 0.03 * k], [0.75, 4.15, 0.03 * k], [0.45, 3.9, 0.03 * k]], [0, 0, k]);
+      });
+    }
+  }
+}
+const at2 = (w, s, o) => { const [x, , z] = w.at(s, 0, o); return [x, z]; };
+
+// The columns of the monorail at the crossing get screens all around, above the heads. The columns themselves are in the map.
+// [x, z, the way of the line, height].
+export const COLUMNS = [[-28.2, 1244.54, -1.91, 7.4], [-36.25, 1215.9, -1.89, 6.7], [-18.95, 1273.2, -1.89, 8.1]];
+export function wraps(t) {
+  COLUMNS.forEach(([x, z, turn, top], i) => standing(t, x, t.ground(x, z), z, turn, (o) => {
+    const a = 0.8, c = 1.3;
+    o.b.use(0x211d18, KIND.panel, { night: 0.5 }).box(-a, a, -0.4, 2.7, -a, a, 'xXzZ').box(-c, c, 2.7, top, -c, c, 'xXyYzZ');
+    const low = 2.95, high = top - 0.25, w = c * 0.93;
+    for (const to of [-1, 1]) {
+      const d = to * (c + 0.03);
+      boardAcross(o, i % 2 ? 'cube' : 'festive', d, low, 0, w * 2, high - low, to);
+      board(o, i % 2 ? 'festive' : 'cube', [[-w * to, low, d], [w * to, low, d], [w * to, high, d], [-w * to, high, d]]);
+    }
+  }));
+}
 
 // The cube with screens on its sides. It stands on one edge in a round piece of grass.
 export function cube(t, x, z) {

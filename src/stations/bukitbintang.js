@@ -6,7 +6,7 @@
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
-import { alor, crystalFountain, cube, fronts, lantern } from './bukitbintang/look.js';
+import { alor, crystalFountain, cube, fronts, hedges, lantern, wraps } from './bukitbintang/look.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
 import { boardAcross, board, busStop, covered, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
@@ -44,15 +44,15 @@ const boards = {
   armAlor: { text: 'Jalan Alor', back: '#5b4636', w: 336, h: 56 }, armSungei: { text: 'Sungei Wang', back: '#5b4636', w: 336, h: 56 },
   // Malls, hotels and shops.
   ...PICTURES,
-  lot10: { text: 'Lot 10', ink: '#f0303c', back: '#187c5a', w: 340, h: 146, weight: 800, slant: true },
+  lot10: { text: 'Lot 10', ink: '#f0303c', back: '#1a8558', w: 340, h: 146, weight: 800, slant: true },
   sungei: { text: 'Sungei Wang', ink: '#1f7a4a', back: '#bfe0d2', w: 408, h: 128, weight: 700 },
   fahrenheit: { text: 'fahrenheit88', ink: '#d3202c', back: '#f2f3f1', w: 508, h: 74, weight: 700 },
-  yayasan: { text: 'YAYASAN SELANGOR', ink: '#8fe0dc', back: '#4d4759', w: 508, h: 52, weight: 700 },
+  yayasan: { text: 'YAYASAN SELANGOR', ink: '#2b5f8a', back: '#e3ddd0', w: 508, h: 52, weight: 700 },
   wolo: { text: 'WOLO', ink: '#ffffff', back: '#15171a', w: 340, h: 120, weight: 700 },
   starhill: { text: 'STARHILL', ink: '#ffffff', back: '#4a4f55', w: 508, h: 62, weight: 500 },
   pavilion: { text: 'PAVILION', ink: '#ffffff', back: '#6d7475', w: 508, h: 62, weight: 600 },
   lowyat: { text: 'PLAZA LOW YAT', back: '#1c4c9c', w: 508, h: 74, weight: 800 },
-  mcd: { text: "McDonald's", ink: '#ffc72c', back: '#2a2a2c', w: 440, h: 104, weight: 800 },
+  mcd: { text: "McDonald's", ink: '#ffffff', back: '#a08f72', w: 440, h: 104, weight: 800 },
   kfc: { text: 'KFC', back: '#c8102e', w: 340, h: 104, weight: 800 },
   // Bus stops: the boards with the lines carry no numbers, because we did not find a list we can trust.
   busSungei: { text: 'Monorel Bukit Bintang / Sungei Wang', back: '#1d4f91', w: 508, h: 54 }, busWalk: { text: 'Bintang Walk', back: '#1d4f91', w: 508, h: 54 },
@@ -64,7 +64,7 @@ const boards = {
 // The real shops: light and dark signs in turn.
 const SIGNS = [['#ffffff', '#b3261e'], ['#1d2226', '#f2c417'], ['#ffffff', '#1f6b45'], ['#b3261e', '#f4f1e8'], ['#f3e3b3', '#2a2422'], ['#ffffff', '#1d4f91'], ['#ffffff', '#c4611a'], ['#1f4f3a', '#e9e4d2'], ['#ffffff', '#6b2a4d']];
 const colours = (i) => SIGNS[(i * 5) % SIGNS.length];
-SHOPS.forEach(([text], i) => { const [ink, back] = colours(i); boards[`shop${i}`] = { text, ink, back, w: 200, h: 32 }; });
+SHOPS.forEach(([text], i) => { const [ink, back] = colours(i); boards[`shop${i}`] = { text, ink, back, w: 182, h: 30 }; });
 
 // ---------- the MRT entrances ----------
 
@@ -406,6 +406,8 @@ function* near(t) {
   cube(t, THINGS[10][1], THINGS[10][2]);
   [['drink', 0.7], ['malaysia', -0.9], ['bloom', 0.5]].forEach(([picture, turn], i) => lantern(t, THINGS[11 + i][1], THINGS[11 + i][2], turn, picture));
   yield;
+  wraps(t);
+  yield* hedges(t);
   crystalFountain(t, 153, 1074);
   yield* alor(t);
   yield;
