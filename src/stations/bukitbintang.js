@@ -6,7 +6,7 @@
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
-import { FRONTS, alor, crystalFountain, cube, fronts, hedges, lights, railings, lantern, wraps } from './bukitbintang/look.js';
+import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fronts, hedges, lights, lot10Near, railings, lantern, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
@@ -359,6 +359,9 @@ export const THINGS = [
   ['cube', -16.6, 1253.6, 3.6], ['lantern', -62.6, 1246.6, 0.2], ['lantern', -11.6, 1230.2, 0.2], ['lantern', -57, 1276, 0.2],
   ['stall', -163.9, 1321.2, 1.2], ['stall', -20.6, 1366.2, 1.2], ['stall', -16.4, 1376.2, 1.2], ['stall', 7.1, 1317.6, 1.2],
   ['lift', -27.3, 1323, 1.3],
+  // Before the food houses: the columns of the wavy canopies, the palms, the foot of the big roof, the kiosk and two sign posts.
+  ...WAVES.map(([x, z]) => ['column', x, z, 0.35]), ...ROYAL.map(([x, z]) => ['palm', x, z, 0.4]), ['column', ...CORNER_FOOT, 0.5], ['kiosk', 25.35, 1382.35, 1.5],
+  ...POSTS.map(([x, z]) => ['sign post', x, z, 0.3]),
 ];
 
 function* near(t) {
@@ -396,6 +399,7 @@ function* near(t) {
   if (!t.plain) motorbikes(t, ...BIKES[1]);
   yield;
   cube(t, THINGS[10][1], THINGS[10][2]);
+  yield* lot10Near(t);
   [['drink', 0.7], ['malaysia', -0.9], ['bloom', 0.5]].forEach(([picture, turn], i) => lantern(t, THINGS[11 + i][1], THINGS[11 + i][2], turn, picture));
   yield;
   wraps(t);

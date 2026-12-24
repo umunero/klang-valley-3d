@@ -21,7 +21,7 @@ export const FRONTS = { ...AT_LOT10, ...AT_SUNGEI, ...AT_FAHRENHEIT, ...AT_STARH
 
 export { screen } from './helpers.js';
 export { ZONES, LIGHTS, lights } from './crossing.js';
-export { cube } from './lot10.js';
+export { CORNER_FOOT, POSTS, ROYAL, WAVES, cube, lot10Near } from './lot10.js';
 export { crystalFountain } from './pavilion.js';
 export { COLUMNS, wraps } from './track.js';
 export { ALOR, ALOR_STALLS, HEDGES, RAILINGS, alor, hedgePieces, hedges, lantern, railings } from './street.js';
