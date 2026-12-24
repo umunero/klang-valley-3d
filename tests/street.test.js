@@ -75,6 +75,19 @@ for (const [code, what] of [['AG7', 'raised, with stairs along the platforms and
     });
   }
 
+  test(`somebody who walks from the street to the platform stays well inside of the picture: ${code}`, () => {
+    const bad = [], head = new THREE.Vector3();
+    for (const [exit, platform] of waysOf(s)) {
+      let steps = 0;
+      walk(wayIn(s, exit, platform), {}, (eye, { x, y, z }, { camera }) => {
+        camera.updateMatrixWorld();
+        head.set(x, y + TALL, z).project(camera); // 1 is the upper edge
+        if (++steps > 5 && head.y > 0.8) bad.push(`${head.y.toFixed(2)}, ${s.rooms.part(x, y, z)?.id ?? 'outside'}, ${(y - st.y).toFixed(1)} m from the rails up`);
+      });
+    }
+    assert.equal(bad.length, 0, `the head is too near the edge at ${bad.length} steps, such as ${bad.slice(0, 5).join(' | ')}`);
+  });
+
   test(`the camera moves evenly on the way from the street to the platform and back: ${code}`, () => {
     const bad = [], dt = 1 / 60;
     for (const [exit, platform] of waysOf(s)) {

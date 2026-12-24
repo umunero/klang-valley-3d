@@ -10,6 +10,7 @@ const UNDER = 0.35; // between the camera and a ceiling
 const SIDE = 0.42; // the camera looks past the right shoulder of the player
 const RISE = 4; // metres a second: how fast the camera comes up again from under a ceiling
 const LOW = 0.3; // above the feet of the player: lower it does not go to look through a door
+const KEEP = 0.3; // so far above the middle of the picture the head of the player may be, as an angle
 
 export class Player {
   constructor(scene, materials, options) {
@@ -178,6 +179,8 @@ export class Follow {
     const most = Math.min(here?.outside ? Infinity : lid, door) + UNDER / 2;
     this.room = soft ? Math.min(clamp(top - y, Math.min(this.room, this.up) - RISE * dt, this.room + RISE * dt), most - y) : top - y;
     const ey = Math.min(up, y + this.room);
+    // Has it to stand lower than it would like to, it looks up a little more, so that the player stays in the picture.
+    c.rotation.x = this.pitch + Math.max(0, Math.atan2(ty - ey, cp * want) - this.pitch - KEEP);
     // The way there begins at the shoulder. Is it longer from the head? Then from there, at once.
     let clear = 1;
     this.lean = ease(this.lean, 1, 3, dt);
