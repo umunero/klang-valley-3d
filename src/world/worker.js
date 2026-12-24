@@ -2,6 +2,7 @@
 
 import '../core/old.js';
 import { Terrain } from '../../shared/terrain.js';
+import { partsOf } from '../core/parts.js';
 import { makeTile, readTile } from './make.js';
 
 let terrain;
@@ -16,19 +17,8 @@ self.onmessage = async ({ data: job }) => {
     let at;
     do at = steps.next();
     while (!at.done);
-    const parts = [];
-    collect(at.value, parts);
-    self.postMessage({ id: job.id, ...at.value }, parts);
+    self.postMessage({ id: job.id, ...at.value }, partsOf(at.value));
   } catch (err) {
     self.postMessage({ id: job.id, error: String(err?.message ?? err) });
   }
 };
-
-// Finds everything that can be handed over without copying.
-function collect(v, parts) {
-  if (!v || typeof v !== 'object') return;
-  if (typeof ImageBitmap !== 'undefined' && v instanceof ImageBitmap) parts.push(v);
-  else if (ArrayBuffer.isView(v)) {
-    if (!parts.includes(v.buffer)) parts.push(v.buffer);
-  } else for (const k in v) collect(v[k], parts);
-}

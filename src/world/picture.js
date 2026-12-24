@@ -20,6 +20,14 @@ export class Pass {
     this.mesh.frustumCulled = false;
   }
 
+  // Prepares the program in the background. target: where it is going to draw.
+  warm(renderer, target = null) {
+    renderer.setRenderTarget(target);
+    const done = renderer.compileAsync(this.mesh, camera);
+    renderer.setRenderTarget(null);
+    return done;
+  }
+
   draw(renderer, target, layer = 0) {
     renderer.setRenderTarget(target, layer);
     renderer.render(this.mesh, camera);
@@ -275,18 +283,13 @@ export class Picture {
     this.w = 0;
   }
 
-  // Prepares all steps, so that switching one on later does not stop the picture.
-  warm(renderer) {
+  // All steps with the kind of picture they draw into, so that switching one on later does not stop the picture.
+  steps() {
     const some = this.levels[0]?.a ?? null;
     const all = [this.down, this.up, this.corner, this.smooth].filter(Boolean).map((p) => [p, some]);
     all.push([this.enlarge, null]);
     for (const p of [this.plain, this.rich]) if (p) all.push([p, null], [p, some]);
-    return Promise.all(all.map(([pass, target]) => {
-      renderer.setRenderTarget(target);
-      const done = renderer.compileAsync(pass.mesh, camera);
-      renderer.setRenderTarget(null);
-      return done;
-    }));
+    return all;
   }
 
   // w, h: size of the picture. larger: it has fewer dots than its place on the screen.
@@ -332,7 +335,7 @@ export class Picture {
   // Every device calculates a little differently. This draws one tiny picture, a bright card in front of a
   // bright sky as far away as the real one, and looks whether both are bright. An effect that spoils it is
   // left out from now on. Returns the names of these.
-  prove() {
+  async prove() {
     const { renderer } = this, wrong = [], size = 32;
     if (this.boost > 1 || !(this.corners || this.glow)) return wrong; // nothing in use that could fail
     const scene = new THREE.Scene(), view = new THREE.PerspectiveCamera(60, 1, 0.12, 70000);
@@ -341,21 +344,22 @@ export class Picture {
     const dome = new THREE.Mesh(new THREE.SphereGeometry(60000, 8, 6), sky), sheet = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), card);
     sheet.position.set(-20, 0, -8); // the left half
     scene.add(dome, sheet);
-    const bright = (options) => {
+    const bright = async (options) => {
       const small = new Picture(renderer, options), dots = new Uint8Array(size * size * 4);
       small.resize(size, size, true);
       small.exposure = 1;
       small.compose(scene, view);
-      renderer.readRenderTargetPixels(small.small, 0, 0, size, size, dots);
+      const read = renderer.readRenderTargetPixelsAsync(small.small, 0, 0, size, size, dots);
+      renderer.setRenderTarget(null);
+      await read.catch(() => renderer.readRenderTargetPixels(small.small, 0, 0, size, size, dots));
       small.end();
       const light = (x) => dots[((size >> 1) * size + x) * 4 + 1];
       return Math.min(light(size >> 2), light((size * 3) >> 2)) > 90;
     };
     const { samples } = this;
-    if (this.corners && !bright({ samples, glow: false, corners: true })) wrong.push('corners');
-    if (this.glow && !bright({ samples, glow: true, corners: false })) wrong.push('glow');
+    if (this.corners && !(await bright({ samples, glow: false, corners: true }))) wrong.push('corners');
+    if (this.glow && !(await bright({ samples, glow: true, corners: false }))) wrong.push('glow');
     for (const m of [sky, card, dome.geometry, sheet.geometry]) m.dispose();
-    renderer.setRenderTarget(null);
     if (wrong.includes('corners')) this.rich = null;
     this.dull = wrong.includes('glow');
     if (wrong.length) this.set({ samples, glow: this.glow, corners: this.corners });

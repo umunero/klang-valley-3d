@@ -2,7 +2,6 @@
 // the rails. End cars have their nose at +x.
 
 import { Build, KIND } from '../world/build.js';
-import { geometryOf } from '../world/built.js';
 
 export const DECK = 1.05; // floor of the car, level with the platform
 export const CEIL = 3.2;
@@ -206,7 +205,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   gangway(b, x0, -1, W, H, line, far);
   if (end) front(b, look, x1, X + 0.16, W, H, line, far, plain);
   else gangway(b, X, 1, W, H, line, far);
-  return { solid: geometryOf(b), glass: far ? null : geometryOf(g) };
+  return { solid: b.data(), glass: far ? null : g.data() };
 }
 
 // A moulded seat: distance from the wall and height above the floor, from the top of the back

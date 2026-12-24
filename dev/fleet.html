@@ -14,12 +14,14 @@
       import * as THREE from 'three';
       import { LEVELS } from '../src/core/settings.js';
       import { MODELS, MODEL_IDS, colorFor } from '../src/life/carshapes.js';
-      import { Fleet } from '../src/life/fleet.js';
+      import { Fleet, carShapes } from '../src/life/fleet.js';
       import { CityLight } from '../src/world/citylight.js';
       import { Picture } from '../src/world/picture.js';
-      import { makeNoise, shared, tune } from '../src/world/shade.js';
+      import { shared, tune, useNoise } from '../src/world/shade.js';
       import { makeShopArt } from '../src/world/shopart.js';
       import { Sky } from '../src/world/sky.js';
+      import { noise } from '../src/world/spots.js';
+      import { Workshop } from '../src/workshop/index.js';
 
       const quality = LEVELS.medium;
       const holder = document.querySelector('#view');
@@ -29,7 +31,7 @@
       const picture = new Picture(renderer, quality);
       const scene = new THREE.Scene();
       const camera = new THREE.PerspectiveCamera(50, 1, 0.12, 70000);
-      makeNoise();
+      useNoise(noise());
       makeShopArt();
       const sky = new Sky(scene, renderer, quality);
       sky.view = quality.view;
@@ -52,7 +54,7 @@
       land.receiveShadow = true;
       scene.add(land);
 
-      const fleet = new Fleet(scene, { max: 400, shadows: true });
+      const fleet = new Fleet(scene, quality, await carShapes(new Workshop()), 400);
       let cars = [];
       const addAll = () => {
         for (const c of cars) fleet.add(c.model, c.x, c.y ?? 0, c.z, c.turn ?? 0, c.slope ?? 0, c);
@@ -82,7 +84,7 @@
           for (let i = 0; i < 3; i++) {
             shared.uTime.value = time;
             addAll();
-            fleet.show(camera.position);
+            fleet.show(camera);
             light.stale = true;
             light.age = 9;
             light.update(to[0], 0, to[2], sky.dir, 1);
@@ -96,11 +98,10 @@
         // Time of add() and show() for many cars, in milliseconds per frame.
         bench(n = 300, rounds = 200) {
           const list = Array.from({ length: n }, (_, i) => ({ model: MODEL_IDS[i % MODEL_IDS.length], x: (i % 30) * 14 - 200, z: Math.floor(i / 30) * 9 - 40, turn: i, options: { color: 0x808080, steer: 0.1, roll: i, lights: 1 } }));
-          const eye = { x: 0, y: 2, z: 0 };
           const t = performance.now();
           for (let r = 0; r < rounds; r++) {
             for (const c of list) fleet.add(c.model, c.x, 0, c.z, c.turn, 0, c.options);
-            fleet.show(eye);
+            fleet.show(camera);
           }
           return { msPerFrame: (performance.now() - t) / rounds, ...fleet.stats };
         },

@@ -6,6 +6,7 @@ import { EARTH, GROUND, MAP } from '../../shared/palette.js';
 import { TILE } from '../../shared/geo.js';
 import { toPaper } from '../../shared/paper.js';
 import { newCanvas, pictureOf } from './canvas.js';
+import { limitOf, spots } from './spots.js';
 
 const HOLE = 99;
 const N = 16; // ground cells per tile
@@ -71,41 +72,35 @@ const mix = (a, b, t) => {
 
 // Random patches of another colour, so big plain areas look used: grass growing through paving,
 // bare earth in the grass, darker asphalt. The amount is how much of the area they cover.
-const patches = new Map();
+const patches = new Map(), brushes = new Map();
 function patch(g, color, amount, k) {
-  const key = color + amount;
-  let c = patches.get(key);
-  if (!c) {
-    const n = 256;
-    let seed = Math.round(amount * 1000) + color.charCodeAt(2) * 7;
-    const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff);
-    const layer = (m) => {
-      const v = Float32Array.from({ length: m * m }, rnd);
-      const s = (t) => t * t * (3 - 2 * t);
-      return (x, y) => {
-        const u = (x / n) * m, w = (y / n) * m, i = Math.floor(u), j = Math.floor(w), a = s(u - i), b = s(w - j);
-        const at = (p, q) => v[(q % m) * m + (p % m)];
-        return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
-      };
-    };
-    const [l1, l2, l3] = [layer(12), layer(40), layer(128)];
-    c = newCanvas(n);
-    const q = c.getContext('2d');
-    const img = q.createImageData(n, n);
-    const rgb = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
-    const field = [];
-    for (let i = 0; i < n * n; i++) field.push(l1(i % n, (i / n) | 0) * 0.55 + l2(i % n, (i / n) | 0) * 0.27 + l3(i % n, (i / n) | 0) * 0.18);
-    const limit = field.slice().sort((a, b) => b - a)[Math.floor(n * n * amount)];
-    for (let i = 0; i < n * n; i++) {
-      img.data.set(rgb, i * 4);
-      img.data[i * 4 + 3] = Math.max(0, Math.min(1, (field[i] - limit) * 14 + 0.5)) * 215;
-    }
-    q.putImageData(img, 0, 0);
-    patches.set(key, c);
+  const key = color + amount, name = `${key} ${k}`;
+  let brush = brushes.get(name);
+  if (!brush) {
+    if (!patches.has(key)) patches.set(key, paintPatch(color, amount));
+    brush = g.createPattern(patches.get(key), 'repeat');
+    brush.setTransform(new DOMMatrix().scale(k * 0.9));
+    brushes.set(name, brush);
   }
-  const p = g.createPattern(c, 'repeat');
-  p.setTransform(new DOMMatrix().scale(k * 0.9));
-  return p;
+  return brush;
+}
+
+function paintPatch(color, amount) {
+  const n = 256;
+  let seed = Math.round(amount * 1000) + color.charCodeAt(2) * 7;
+  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff);
+  const field = spots(n, rnd, [[12, 0.55], [40, 0.27], [128, 0.18]]);
+  const limit = limitOf(field, Math.floor(n * n * amount)); // so many dots are above it
+  const c = newCanvas(n), g = c.getContext('2d', { willReadFrequently: true }), image = g.createImageData(n, n), { data } = image;
+  const [red, green, blue] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
+  for (let i = 0; i < field.length; i++) {
+    data[i * 4] = red;
+    data[i * 4 + 1] = green;
+    data[i * 4 + 2] = blue;
+    data[i * 4 + 3] = Math.max(0, Math.min(1, (field[i] - limit) * 14 + 0.5)) * 215;
+  }
+  g.putImageData(image, 0, 0);
+  return c;
 }
 
 const GRASS = '#74814f', DIRT = '#97815f', TAR = '#7c7c7b';
@@ -115,10 +110,11 @@ const PATCHES = {
   [AREA.paved]: [[TAR, 0.62], [GRASS, 0.07]], [AREA.gravel]: [[DIRT, 0.25], [GRASS, 0.2]], [AREA.parking]: [[TAR, 0.5]],
 };
 
-export function paintGround(tile, size, detail, trees) {
+export const paintGround = (tile, size, detail, trees) => pictureOf(ground(tile, size, detail, trees).canvas);
+
+function ground(tile, size, detail, trees, how) {
   const k = size / TILE;
-  const canvas = newCanvas(size);
-  const g = canvas.getContext('2d');
+  const g = newCanvas(size).getContext('2d', how);
   g.lineJoin = 'round';
   g.lineCap = 'round';
 
@@ -138,8 +134,7 @@ export function paintGround(tile, size, detail, trees) {
   let wet = null;
   const water = () => {
     if (wet) return wet;
-    const c = newCanvas(size);
-    wet = c.getContext('2d');
+    wet = newCanvas(size).getContext('2d', how);
     wet.lineJoin = 'round';
     wet.lineCap = 'round';
     wet.fillStyle = GROUND[AREA.water];
@@ -263,16 +258,13 @@ export function paintGround(tile, size, detail, trees) {
       g.fill('evenodd');
     }
   }
-  return pictureOf(canvas);
+  return g;
 }
 
-// Where grass grows: green parts of the ground picture without roads and houses, one number per 2 m.
-export function lawns(image, free) {
-  const n = 500;
-  const canvas = newCanvas(n);
-  const g = canvas.getContext('2d', { willReadFrequently: true });
-  g.drawImage(image, 0, 0, n, n);
-  const d = g.getImageData(0, 0, n, n).data, out = new Uint8Array(n * n);
+// Where grass grows: green parts of the ground without roads and houses, one number per 2 m. The ground is
+// painted once more in small for this: to ask the graphics chip for the large picture can take long.
+export function lawns(tile, trees, free) {
+  const n = 500, d = ground(tile, n, 2, trees, { willReadFrequently: true }).getImageData(0, 0, n, n).data, out = new Uint8Array(n * n);
   for (let i = 0; i < out.length; i++) {
     const k = i * 4;
     if (d[k + 3] > 240 && free[k + 2] > 250) out[i] = Math.max(0, Math.min(255, (d[k + 1] - Math.max(d[k], d[k + 2])) * 14));

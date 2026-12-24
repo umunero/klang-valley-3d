@@ -29,7 +29,7 @@ export function verdict(parts) {
   const rates = parts.map((p) => p.rate).sort((a, b) => a - b), rate = rates[rates.length >> 1] ?? 0;
   const even = parts.reduce((a, p) => a + p.even, 0) / (parts.length || 1);
   const text = rate >= 50 && even > 0.85 ? 'Very smooth on this device' : rate >= 27 && even > 0.75 ? 'Smooth on this device' : rate >= 18 ? 'Not quite smooth on this device' : 'Too slow on this device';
-  return { rate, even, text, good: rate >= 27 && even > 0.75, slow: rate < 18 };
+  return { rate, even, text, good: rate >= 27 && even > 0.75, slow: rate < 25 };
 }
 
 // The browser and the system, from the text that every browser sends about itself.

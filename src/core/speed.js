@@ -2,6 +2,8 @@
 // known name, such as those of iPhones? 1 means as fast as a middling laptop (Intel Iris Xe graphics,
 // 11th generation processor). Other work on the device disturbs them, so they are only a first guess.
 
+import { rest } from './chores.js';
+
 const SIZE = 512;
 const VERTEX = `#version 300 es
 in vec2 p; out vec2 v;
@@ -89,7 +91,7 @@ function chipSpeed(gl, now, longest) {
 // Puts texts together, which leaves much to tidy up, and copies lists: about what slows the city down.
 // Google Lighthouse measures a device in the same way. Its number, about 3000 for a middling laptop,
 // 800 to 1200 for a good phone of 2019 and 100 for a very weak one, is what this gives.
-function brainSpeed(now, longest) {
+async function brainSpeed(now, longest) {
   const a = Array.from({ length: 1e5 }, (_, i) => i), b = a.slice();
   let sum = 0;
   const texts = () => {
@@ -113,14 +115,18 @@ function brainSpeed(now, longest) {
     }
     return n ? n / (t - from) : 1 / (t - start);
   };
-  const points = (rate(texts) + rate(copy)) * 50;
+  const first = rate(texts);
+  await rest();
+  const points = (first + rate(copy)) * 50;
   return sum > 0 ? points : 0;
 }
 
 // longest: milliseconds that a test may take.
 export const chipTest = (gl, longest = 80, now = () => performance.now()) => chipSpeed(gl, now, longest) / LAPTOP.chip;
-export function brainTest(longest = 200, now = () => performance.now()) {
-  const first = brainSpeed(now, longest);
+export async function brainTest(longest = 200, now = () => performance.now()) {
+  const first = await brainSpeed(now, longest);
   // On a slow device the browser is still busy with translating the code at the first try.
-  return (first > LAPTOP.brain * 0.2 ? first : Math.max(first, brainSpeed(now, longest * 1.5))) / LAPTOP.brain;
+  if (first > LAPTOP.brain * 0.2) return first / LAPTOP.brain;
+  await rest();
+  return Math.max(first, await brainSpeed(now, longest * 1.5)) / LAPTOP.brain;
 }

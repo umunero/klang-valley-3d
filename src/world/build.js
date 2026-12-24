@@ -30,26 +30,31 @@ export class Build {
   }
 
   // A flat piece with any number of corners, counter-clockwise when seen from the front.
+  // This runs for a hundred thousand pieces while the city starts, so it makes as few lists as it can.
   face(points, normal = null, uvs = null) {
-    const n = this.pos.length / 3;
+    const { pos, dir, paint, info, uv, idx, extra, color, sort, more } = this, n = pos.length / 3;
     const real = this.move ? points.map((p) => this.move(p[0], p[1], p[2])) : points;
-    const flat = across(points);
-    const dir = normal ? null : this.move ? across(real) : flat;
-    const ax = Math.abs(flat[0]), ay = Math.abs(flat[1]), az = Math.abs(flat[2]);
-    real.forEach((p, i) => {
-      this.pos.push(p[0], p[1], p[2]);
-      const d = normal ? (Array.isArray(normal[0]) ? normal[i] : normal) : dir;
-      this.dir.push(d[0] * 127, d[1] * 127, d[2] * 127, 0);
-      this.paint.push(...this.color);
-      this.info.push(...this.sort);
-      if (this.more) this.extra.push(...this.more);
-      const q = points[i];
-      if (uvs) this.uv.push(uvs[i][0], uvs[i][1]);
-      else if (ay >= ax && ay >= az) this.uv.push(q[0], q[2]);
-      else if (ax >= az) this.uv.push(q[2], q[1]);
-      else this.uv.push(q[0], q[1]);
-    });
-    for (let i = 2; i < points.length; i++) this.idx.push(n, n + i - 1, n + i);
+    const own = normal !== null && Array.isArray(normal[0]); // every corner has its own direction
+    const flat = uvs && (normal || this.move) ? null : across(points);
+    const one = own ? null : (normal ?? (this.move ? across(real) : flat));
+    let side = 0; // which two numbers of a place are its place in the picture
+    if (!uvs) {
+      const ax = Math.abs(flat[0]), ay = Math.abs(flat[1]), az = Math.abs(flat[2]);
+      side = ay >= ax && ay >= az ? 1 : ax >= az ? 2 : 3;
+    }
+    for (let i = 0; i < points.length; i++) {
+      const p = real[i], q = points[i], d = own ? normal[i] : one;
+      pos.push(p[0], p[1], p[2]);
+      dir.push(d[0] * 127, d[1] * 127, d[2] * 127, 0);
+      paint.push(color[0], color[1], color[2], color[3]);
+      info.push(sort[0], sort[1], sort[2], sort[3]);
+      if (more) extra.push(more[0], more[1], more[2], more[3]);
+      if (side === 0) uv.push(uvs[i][0], uvs[i][1]);
+      else if (side === 1) uv.push(q[0], q[2]);
+      else if (side === 2) uv.push(q[2], q[1]);
+      else uv.push(q[0], q[1]);
+      if (i > 1) idx.push(n, n + i - 1, n + i);
+    }
     return this;
   }
 
@@ -147,8 +152,8 @@ export class Build {
   // Everything as plain lists of numbers.
   data() {
     return {
-      pos: Float32Array.from(this.pos), dir: Int8Array.from(this.dir), paint: Uint8Array.from(this.paint), info: Uint8Array.from(this.info), uv: Float32Array.from(this.uv),
-      more: this.extra.length ? Float32Array.from(this.extra) : null, idx: this.pos.length / 3 > 65535 ? Uint32Array.from(this.idx) : Uint16Array.from(this.idx),
+      pos: new Float32Array(this.pos), dir: new Int8Array(this.dir), paint: new Uint8Array(this.paint), info: new Uint8Array(this.info), uv: new Float32Array(this.uv),
+      more: this.extra.length ? new Float32Array(this.extra) : null, idx: this.pos.length / 3 > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx),
     };
   }
 }

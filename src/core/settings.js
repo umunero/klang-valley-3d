@@ -50,18 +50,18 @@ export const HOPELESS = 0.09;
 
 // How fast the processor is. Measured at the first visit, and at every visit as long as it seems hopeless.
 let measured;
-export const brainSpeed = () => (measured ??= settings.found?.brain > HOPELESS ? settings.found.brain : brainTest());
+export const brainSpeed = async () => (measured ??= settings.found?.brain > HOPELESS ? settings.found.brain : await brainTest());
 
 // While a page starts, much else goes on in the device and can halve the result. So the best one counts.
-const onceMore = () => (measured = Math.max(brainSpeed(), brainTest()));
+const onceMore = async () => (measured = Math.max(await brainSpeed(), await brainTest()));
 
 // A device that seems hopeless gets two more tries, a moment later.
 export async function tooSlow() {
-  for (let i = 0; i < 2 && brainSpeed() < HOPELESS; i++) {
+  for (let i = 0; i < 2 && (await brainSpeed()) < HOPELESS; i++) {
     await new Promise((r) => setTimeout(r, 500));
-    onceMore();
+    await onceMore();
   }
-  return brainSpeed() < HOPELESS;
+  return (await brainSpeed()) < HOPELESS;
 }
 
 // The first level for a device: the nicest one that should run evenly. chip, brain: speed of the
@@ -76,12 +76,12 @@ export function levelFor({ chip, brain = 1 }, { hand = false, memory, cores } = 
 
 // Which level to use, and how fast the graphics chip and the processor are as far as we know. The result
 // of the first visit is kept, so that the city looks the same every time, and corrected by learn().
-export function chooseLevel(gl) {
+export async function chooseLevel(gl) {
   const info = gl.getExtension('WEBGL_debug_renderer_info');
   const name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
   let { found } = settings;
   if (found?.name !== name || !LEVELS[found.level]) {
-    const speed = { chip: chipByName(name), brain: onceMore() };
+    const speed = { chip: chipByName(name), brain: await onceMore() };
     if (speed.chip === null) {
       try {
         // On a canvas of its own, so that nothing of it stays behind in the game.

@@ -65,7 +65,7 @@ export function* makeTile(tile, job, terrain) {
   const out = { ground, image, buildings, trees, roads: roads.mesh, high: paintHeights(city, trees) };
   if (near) {
     yield;
-    out.lawn = lawns(image, plan.free);
+    out.lawn = lawns(tile, trees, plan.free);
     yield;
     out.lamps = roads.lamps;
     out.lifts = roads.lifts;
