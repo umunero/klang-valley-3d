@@ -9,7 +9,7 @@ import { KIND } from '../world/build.js';
 import { flat } from '../world/fronts.js';
 import { boardAcross, covered, crystal, pylon, signpost, standing, tactile } from './parts.js';
 import { boards as hallBoards, hall } from './pasarseni/hall.js';
-import { BAYS, boards as hubBoards, hub } from './pasarseni/hub.js';
+import { BAYS, RAIL_THINGS, boards as hubBoards, hub } from './pasarseni/hub.js';
 import { boards as marketBoards, market } from './pasarseni/market.js';
 import { boards as templeBoards, temple } from './pasarseni/temple.js';
 
@@ -73,7 +73,7 @@ export const PAVING = [
 export const THINGS = [
   ['pylon', ...byExit('A', -7, -3.4), 0.45], ['pylon', ...byExit('B', -7, 3.4), 0.45],
   ['signpost', ...byExit('A', -11, -5.2), 0.2], ['signpost', -1778.9, 1752.9, 0.2],
-  ...BAYS.map(([, x, z]) => ['bay', x, z, 0.4]),
+  ...BAYS.map(([, x, z]) => ['bay', x, z, 0.4]), ...RAIL_THINGS,
 ];
 
 // The gates of Petaling Street: where it meets Jalan Sultan, and at Jalan Tun Tan Cheng Lock. [x, z, turn, half width of the street].
