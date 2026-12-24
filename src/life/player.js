@@ -5,6 +5,7 @@ import { Crowd, PLAYER_SHAPE } from './people.js';
 
 const WALK = 1.7, JOG = 3.7, SPRINT = 7.6;
 const RADIUS = 0.32, TALL = 1.75;
+const ROOM = 0.25; // between the camera and a wall: nearer than this, the picture would begin behind it
 
 export class Player {
   constructor(scene, materials, options) {
@@ -149,11 +150,14 @@ export class Follow {
     }
     let want = Math.min(this.far, max);
     const close = clamp(1 - (want - 2) / 10, 0, 1);
-    const rx = Math.cos(this.yaw) * side * close, rz = -Math.sin(this.yaw) * side * close;
-    const tx = x + rx, ty = y + height + 0.05 * want, tz = z + rz;
+    const ty = y + height + 0.05 * want, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    // Beside the player, as far as there is room: they can come closer to a wall than that.
+    let aside = side * close;
+    if (solids) aside *= solids.sweep(x, ty, z, x + rx * aside, ty, z + rz * aside, ROOM + 0.01);
+    const tx = x + rx * aside, tz = z + rz * aside;
     if (solids) {
-      const line = [x, ty, z, tx - dx * (want + 0.35), ty - dy * (want + 0.35), tz - dz * (want + 0.35)];
-      want = Math.max(0.35, Math.min(want, (want + 0.35) * solids.clear(...line) - 0.35, (want + 0.35) * solids.between(...line)));
+      const ex = tx - dx * want, ey = ty - dy * want, ez = tz - dz * want;
+      want *= Math.min(solids.sweep(tx, ty, tz, ex, ey, ez, ROOM), solids.between(tx, ty, tz, ex, ey, ez));
     }
     if (sides) {
       // Platform edges with a train or a glass screen

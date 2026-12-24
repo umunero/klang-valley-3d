@@ -128,7 +128,42 @@ export class Solids {
     return best;
   }
 
-  // The same for floors, stairs and ceilings of stations, staying a little away from them.
+  // The same for something round, such as the camera: how far it gets before it touches a wall. r: its radius.
+  sweep(x0, y0, z0, x1, y1, z1, r) {
+    let best = 1;
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz);
+    if (l < 1e-6) return best;
+    const steps = Math.max(1, Math.ceil(l / 10));
+    const touch = (t, cross, lo, hi) => {
+      const y = y0 + dy * t, there = y0 + dy * cross; // where it touches, and where it would go through
+      if (t < best && Math.max(y, there) > lo && Math.min(y, there) < hi) best = Math.max(0, t);
+    };
+    const end = (x, z, lo, hi) => {
+      const fx = x0 - x, fz = z0 - z, b = fx * dx + fz * dz, d = b * b - l * l * (fx * fx + fz * fz - r * r);
+      if (b < 0 && d > 0) touch((-b - Math.sqrt(d)) / (l * l), -b / (l * l), lo, hi);
+    };
+    const test = (ax, az, bx, bz, lo, hi) => {
+      const long = Math.hypot(bx - ax, bz - az);
+      if (long < 1e-6) return end(ax, az, lo, hi);
+      const ux = (bx - ax) / long, uz = (bz - az) / long;
+      let q = (x0 - ax) * uz - (z0 - az) * ux, dq = dx * uz - dz * ux; // how far from the line of the wall, and how that changes
+      if (q < 0) [q, dq] = [-q, -dq];
+      if (dq < -1e-9) {
+        const t = Math.max(0, (r - q) / dq), at = (x0 + dx * t - ax) * ux + (z0 + dz * t - az) * uz;
+        if (at >= 0 && at <= long) return touch(t, -q / dq, lo, hi);
+      } else if (q >= r) return;
+      end(ax, az, lo, hi);
+      end(bx, bz, lo, hi);
+    };
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
+      if (t - 0.5 / steps > best) break;
+      this.near(x0 + dx * t, z0 + dz * t, l / steps / 2 + r + 0.1, test);
+    }
+    return best;
+  }
+
+  // As clear(), for floors, stairs and ceilings of stations, staying a little away from them.
   between(x0, y0, z0, x1, y1, z1, gap = 0.25) {
     let best = 1;
     const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz) + 1;
