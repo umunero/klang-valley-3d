@@ -25,7 +25,7 @@
 
 ## How it was checked
 
-- `npm test`: 126 tests (planner, guide, ways on foot, changing at Masjid Jamek, ramps, fares, lesson, trains, traffic, people, picture speed,
+- `npm test`: 130 tests (planner, guide, ways on foot, changing at Masjid Jamek, ramps, fares, lesson, trains, traffic, people, picture speed,
   the voice, unpacking, landmarks).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.

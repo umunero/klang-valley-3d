@@ -15,9 +15,10 @@ export class OnFoot {
   update(room) {
     const { player, stations, world } = this.game, { x, y, z } = player;
     this.part = this.passage = this.look = null;
-    for (const [id, passage] of stations.passages) {
-      const s = stations.list[id];
-      if (passage.stations[0] !== s.st || !s.inner?.ready || !stations.list[passage.stations[1].id].inner?.ready) continue;
+    this.ways ??= [...new Set(stations.passages.values())];
+    for (let i = 0; i < this.ways.length; i++) {
+      const passage = this.ways[i], s = stations.list[passage.stations[0].id];
+      if (!s.inner?.ready || !stations.list[passage.stations[1].id].inner?.ready) continue;
       const part = passage.part(x, y, z);
       if (!part) continue;
       // In the street above or below the rooms of a raised station nothing changes.

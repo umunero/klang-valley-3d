@@ -136,6 +136,7 @@ underground. Once job 6 is in `main`:
 1. In `Travel`, make `new OnFoot(game)` as `this.foot`, call `this.room = this.foot.update(this.room)` when nobody drives or
    rides, and use `this.foot.look` for the light, the camera (`game.view`) and what of the city is drawn.
 2. At the stairs to the street (`foot.leaving()`) show the list of exits, with "Skip the walk to ..." for the other station.
+   Each raised platform has its own hall now, so `change` has to choose the side: `guide.platformAt(to.id)`.
 3. When the guide says the train goes to the wrong end, the button "Get on" should say so too.
 4. Walk it again, also on a phone, by day and by night, and run `npm run check:devices`.
 

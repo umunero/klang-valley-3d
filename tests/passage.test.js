@@ -278,6 +278,7 @@ test('the lesson shows the same steps as the guide', () => {
   const step = steps.find((s) => s.kind === 'change'), walk = new Walk(...TRIPS[0].start);
   walk.led(TRIPS[0].route());
   const shown = step.text.slice(1, -1).map((s) => s.replace(/\.$/, ''));
+  assert.equal(shown.length, 5, step.text.join(' | '));
   assert.deepEqual(shown, walk.said.slice(0, shown.length));
   assert.match(step.text.at(-1), /Do not go out through a gate/);
   assert.match(steps[steps.indexOf(step) + 1].text[0], /platform 2, Ampang Line/);
@@ -307,4 +308,61 @@ test('no sign hides behind another one or cuts through it', () => {
     }
   }
   assert.deepEqual(hidden, []);
+});
+
+// A guide at a platform where a train stands, or on that train.
+function beside(route, st, train) {
+  const player = { x: st.x, y: 0, z: st.z }, own = stations.list[st.id];
+  const guide = new Guide({ player, network, travel: { at: { s: own, on: true, platform: 0, u: 0, edges: own.edges } }, trains: { standing: () => train } }, planner);
+  guide.route = route;
+  guide.index = 0;
+  return guide;
+}
+
+test('a train at the end of its line is not a wrong one, it goes back', () => {
+  const PH = by('KJ37'), [route] = planner.routes({ station: PH.id, platform: true }, { station: by('KJ1').id });
+  const kj = line('KJ'), now = {};
+  assert.equal(PH.name, 'Putra Heights');
+  const legs = route.legs.slice(route.legs.findIndex((g) => g.kind === 'wait' && g.line === kj.index));
+  // Just arrived, so it still has the direction it came in.
+  while (!(network.train(kj, 0, now).stop?.station === PH && now.d === 1 && now.doors > 0.5)) network.clock += 2;
+  const guide = beside({ ...route, legs }, PH, { line: kj, stop: now.stop });
+  assert.equal(guide.wrongTrain(legs[0], guide.where()), null);
+  const ride = { now, line: kj, nextStop: () => now.next, untilNext: () => 60 };
+  guide.inTrain(ride);
+  assert.equal(guide.slip > 0, false);
+  assert.equal(guide.leg.kind, 'ride');
+  assert.match(guide.rideWords(ride, guide.leg), /^Stay on for \d+ stops to Gombak$/);
+});
+
+test('on the shared track the train of the other line is not a wrong one', () => {
+  const st = by('AG9'), goal = by('AG4'), ag = line('AG'), sp = line('SP');
+  const stops = ag.stops[1], from = stops.findIndex((q) => q.station === st), to = stops.findIndex((q) => q.station === goal);
+  const legs = [
+    { kind: 'wait', station: st.id, line: ag.index, d: 1, towards: ag.ends[1], seconds: 60 },
+    { kind: 'ride', line: ag.index, d: 1, stations: stops.slice(from, to + 1).map((q) => q.station.id), seconds: 600 },
+  ];
+  const guide = beside({ legs, to: { station: goal.id }, end: { name: goal.name } }, st, { line: sp, stop: stop('SP', 1, st) });
+  assert.equal(guide.wrongTrain(legs[0], guide.where()), null);
+});
+
+test('a route that starts in a hall leads straight to the other line', () => {
+  for (const [where, to, end, not] of [['w1', 'AG1', 'platform1', 'platformK'], ['nl', 'KJ1', 'platformK', 'platform2']]) {
+    const p = passage.at.get(where), f = where === 'w1' ? 0 : 1, st = passage.stations[f];
+    const dx = p.x - st.x, dz = p.z - st.z, walk = new Walk(st, dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx, p.y);
+    const [route] = planner.routes({ station: st.id, platform: false }, { station: by(to).id });
+    walk.led(route);
+    assert.equal(walk.parts.at(-1), end);
+    assert.ok(!walk.parts.includes(not), walk.parts.join(', '));
+  }
+});
+
+test('the exit that is named is the one the arrows lead to', () => {
+  for (const [v, planned, led] of [[-5, 0, 'exit B'], [5, 1, 'exit C']]) {
+    const walk = new Walk(AG, -30, v, high), { guide } = walk, e = planner.exits[AG.id][planned];
+    guide.start({ legs: [{ kind: 'walk', part: 'out', from: { station: AG.id }, to: { ...e, station: AG.id, exit: planned }, seconds: 60, metres: 60 },
+      { kind: 'walk', part: 'street', from: { ...e }, to: { x: AG.x, z: AG.z, name: 'the river' }, seconds: 60, metres: 60 }], to: { x: AG.x, z: AG.z }, end: { name: 'the river' }, total: 120 });
+    guide.update(0.1);
+    assert.equal(guide.text, `Leave Masjid Jamek by ${led}`);
+  }
 });
