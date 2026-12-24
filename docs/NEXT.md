@@ -6,7 +6,6 @@ computer on which the game was made does not have to do them.
 | Job | What it needs | Load | Time |
 | --- | --- | --- | --- |
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone |
-| [2. All imitated devices](#2-all-imitated-devices) | a computer with Chrome that does nothing else | heavy | 12 minutes |
 | [3. Firefox and Safari](#3-firefox-and-safari) | Firefox; a Mac, iPhone or iPad for Safari | medium | half an hour each |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
@@ -23,18 +22,24 @@ npm install
 npm test
 ```
 
-With Claude Code: open the folder and write, for example, **"Do job 2 in docs/NEXT.md"**. The rules of the project are in
+With Claude Code: open the folder and write, for example, **"Do job 3 in docs/NEXT.md"**. The rules of the project are in
 [CLAUDE.md](../CLAUDE.md); Claude reads them by itself.
 
-**So that nobody gets in the way of the others:** take one job, work on a branch with its name (`git switch -c job-2`),
+**So that nobody gets in the way of the others:** take one job, work on a branch with its name (`git switch -c job-3`),
 push the branch and open a pull request. Results of devices go into [devices.md](devices.md), one line each. Delete a job
-from this page when it is done.
+from this page when it is done; the others keep their numbers.
+
+After bigger changes: `npm run build`, then `npm run check:devices` runs the check on eight imitated devices, one after the
+other (12 minutes, and the computer should do nothing else). `npm run check:devices -- phone` takes only those with "phone" in the
+name. The results are in `check-results/`.
 
 ## 1. Real phones and tablets
 
 The most important job. One Android phone was very smooth (see [devices.md](devices.md)), but that was before near trees,
 people and lamps were drawn at the right place, so it has to be measured again. An iPhone, a tablet and a weaker phone are
 missing.
+
+The owner needs no computer for it: open the private page on claude.ai on the phone and go on with "Check this device" below.
 
 1. On the computer: `npm run build`, then `npm run preview -- --host`. It prints an address like `http://192.168.0.10:4173`.
    If the phone cannot open it, allow Node.js in the firewall of the computer for private networks.
@@ -52,16 +57,6 @@ errors. That is what the game itself calls "Smooth on this device".
 not be black, and the result must not name anything under "Errors". If it is as smooth as "low", such phones may get
 "medium" by themselves: lower the chip speed 0.75 in `levelFor` (`src/core/settings.js`) to a little below the speed of that
 phone (the result names it).
-
-## 2. All imitated devices
-
-1. Close everything else on the computer. `npm run build`
-2. `npm run check:devices` runs the check on eight imitated devices, one after the other, and writes `check-results/`.
-   `npm run check:devices -- phone` takes only those with "phone" in the name.
-3. Put the table into [devices.md](devices.md).
-
-**Done when** every device has "Smooth" or "Very smooth" and no errors. A very weak phone gets the light version (lesson and
-map); that is intended. **If not:** look at the text and the picture of that device in `check-results/`, then job 4.
 
 ## 3. Firefox and Safari
 

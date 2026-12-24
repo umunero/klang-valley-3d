@@ -186,7 +186,8 @@ export class Check {
     const { game, ui } = this, all = verdict(parts);
     const text = await this.report(parts, all);
     window.lastCheck = text;
-    const copy = button('button.kv-btn.kv-btn--main', () => this.copy(text, copy), 'Copy the result');
+    // Not with tap(): browsers let a page copy only after a full click.
+    const copy = el('button.kv-btn.kv-btn--main', { type: 'button', onclick: () => this.copy(text, copy) }, 'Copy the result');
     const place = (p) => el('figure.kv-check-shot', p.shown?.canvas, el('span', p.name), el('span', `${Math.round(p.rate)} a second, ${percent(p.even)} even`));
     this.body.replaceChildren(
       el('p.kv-check-number', el('strong', all.text), `: ${Math.round(all.rate)} pictures a second, ${percent(all.even)} of them even.`),
@@ -219,13 +220,18 @@ export class Check {
     ].join('\n');
   }
 
+  // The old way first, with a selection: inside another page the new one may be forbidden.
   async copy(text, node) {
-    let done = await navigator.clipboard?.writeText?.(text).then(() => true, () => false);
-    if (!done) {
-      // Some browsers only allow it the old way, with a selection.
-      getSelection().selectAllChildren(this.text);
-      done = document.execCommand?.('copy') ?? false;
-    }
+    const marked = getSelection(), plain = (e) => {
+      e.clipboardData.setData('text/plain', text); // without colours
+      e.preventDefault();
+    };
+    marked.selectAllChildren(this.text);
+    document.addEventListener('copy', plain);
+    let done = document.execCommand?.('copy');
+    document.removeEventListener('copy', plain);
+    done ||= await navigator.clipboard?.writeText?.(text).then(() => true, () => false);
+    if (done) marked.removeAllRanges(); // otherwise it stays marked, and the device itself can copy it
     setText(node, done ? 'Copied' : 'Hold the text below to copy it');
     setTimeout(() => setText(node, 'Copy the result'), 4000);
   }

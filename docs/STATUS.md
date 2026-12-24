@@ -27,6 +27,7 @@
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
   without newer features, lost graphics and crashes. Also with Vulkan, as newer Android phones draw, and with OpenGL.
+  And inside a protected frame of another page, as on claude.ai, with mouse and keys and with a finger.
   How smooth it was: [devices.md](devices.md).
 
 ## Not checked, or not perfect

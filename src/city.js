@@ -86,20 +86,21 @@ const CITY = {
     progress?.(0.5);
   },
 
-  // Puts the player somewhere and waits until the streets around are there.
+  // Puts the player somewhere and waits until the streets and the famous buildings around are there.
   async start({ x, z, turn = 0, pitch = -0.08 }, progress) {
     this.player.place(x, this.terrain.at(x, z), z, turn);
     this.follow.yaw = -turn - Math.PI / 2;
     this.follow.pitch = pitch;
     this.world.update(x, z);
-    const from = performance.now();
-    const all = this.world.waiting || 1;
-    while (this.world.waiting > 0 && performance.now() - from < 20000) {
+    const { world, landmarks } = this, from = performance.now(), all = world.waiting || 1;
+    for (let streets = 0; performance.now() - from < 20000; ) {
+      if (!world.waiting || (world.near.length && world.waiting < all * 0.55)) streets ||= performance.now();
+      if (streets && (!landmarks.missing(x, z) || performance.now() - streets > 6000)) break;
       await new Promise((r) => setTimeout(r, 16));
-      this.world.update(x, z);
-      this.world.chores.run(10);
-      progress?.(0.5 + 0.5 * (1 - this.world.waiting / all));
-      if (this.world.near.length && this.world.waiting < all * 0.55) break;
+      world.update(x, z);
+      landmarks.update(x, z);
+      world.chores.run(10);
+      progress?.(0.5 + 0.5 * (1 - world.waiting / all));
     }
   },
 
