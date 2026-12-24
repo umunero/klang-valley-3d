@@ -6,6 +6,7 @@ import { AREA } from '../../shared/kinds.js';
 import { LANDMARKS, replaced } from '../../shared/landmarks.js';
 import { unpack } from '../load.js';
 import { buildBuildings } from './buildings.js';
+import { cutOut } from './cut.js';
 import { groundMesh, lawns, paintGround, paintHeights, paintMap } from './paint.js';
 import { plantTrees } from './plants.js';
 import { buildRoads } from './roads.js';
@@ -57,6 +58,7 @@ export function* makeTile(tile, job, terrain) {
   yield;
   const roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
   if (roads.mesh) {
+    if (job.holes) cutOut(roads.mesh, job.holes); // no path over the stairs of a station
     // First what throws shadows, then the flat streets. Weak devices draw no shadows, so there it is one list.
     const { high, idx } = roads.mesh, cuts = plain || !high || high === idx.length ? [0, idx.length] : [0, high, idx.length];
     roads.mesh.lists = cuts.slice(1).map((to, i) => squares(roads.mesh, cuts[i], to));

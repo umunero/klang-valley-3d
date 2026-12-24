@@ -30,7 +30,7 @@
 
 ## How it was checked
 
-- `npm test`: 129 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
+- `npm test`: 131 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
   the voice, unpacking, landmarks, stations with a look of their own).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
@@ -62,7 +62,8 @@ The next steps are in [NEXT.md](NEXT.md).
   is as smooth there as before (60 pictures a second); no other device was measured. Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
   is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
   the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical.
-- At some other underground stations, for example Ampang Park, a footpath of the map lies across the stairs.
+- The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits. Exit B
+  of Tun Razak Exchange still stands in the middle of a zebra crossing.
 - On a laptop with a simple graphics chip, 8 to 14 of 100 pictures come late at the two busiest places.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
