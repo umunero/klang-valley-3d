@@ -10,7 +10,7 @@ computer on which the game was made does not have to do them.
 | [4a. Less work for weak phones](#4a-less-work-for-weak-phones) | a computer that does nothing else meanwhile | heavy | started, not finished |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
-| [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | Masjid Jamek connected, but not finished; 19 places open |
+| [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | open |
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes |
 
@@ -267,51 +267,17 @@ stations have begun there already, so do not start one from the tables below.
 In a station with several lines the game has to show how to walk out of one train, which way to go, and which train to take
 next. The example of the owner: Masjid Jamek, from the Kelana Jaya Line to the Ampang Line.
 
-**Where it stands.** Masjid Jamek is built: the level above the platform, the plaza, the passage under Jalan Tun Perak, the
-stairs to both raised platforms, signs, floor arrows, the guide and the lesson. `tests/passage.test.js` walks all ways, with the
-guide and by the signs alone.
-
-**The walk is connected with the game, but it is not finished** (25 December 2026, branch
-`claude/intelligent-rosalind-d60f31`). The owner stopped the work there. This is newer than the table
-[above](#who-does-what): `main` is in the branch, and the connection in `src/transit/travel.js` is written. Do not put the
-branch into `main` before the list "What is left" is done.
-
-What works:
-
-- One walks from the Kelana Jaya Line to both platforms of the Ampang and Sri Petaling Lines and back. The screen does not
-  go dark, and no list comes up on the way. Only on the way in from the street it still goes dark for a moment.
-- At the stairs to the street a list shows the exits A to D and "Skip the walk to ...".
-- The button says "Get on the wrong train, to ..." when the train does not go where the guide leads.
-
-How it was tried, in hidden Chrome on Windows, each time from one train into the next:
-
-- With the guide: to and from both raised platforms, three trips by day and one at night.
-- Two of these trips also on imitated phones, with the thumb stick: 390 × 844 by day, 320 × 568 at night.
-- By the signs alone: from the Kelana Jaya Line to platform 2 (Ampang, Putra Heights), by day.
-
-What is left:
-
-1. One of the 201 tests fails, in `tests/passage.test.js`: "the closed rooms of the way have no gap in their walls". Next to
-   the stairs behind the hall of platform 1 there was a hole, and one saw the street. A new piece of wall closes it except for
-   a slit of 6 cm: it ends at `L.v1` (`above` in `src/transit/jamekrooms.js`), but the wall of the hall stands at
-   `L.v1 - 0.06` (`hallInside` in `src/transit/stations.js`). Nobody has looked at the new wall in the game yet.
-2. Walk from platform 1 to the Kelana Jaya Line by the signs alone. That was tried only as far as those stairs.
-3. Walk again on the imitated phone with 320 × 568, from Plaza Rakyat to Gombak. That trip reported one jump in height of
-   1.3 m on the stairs down from platform 1. It is probably a mistake of the test script, but nobody has checked.
-4. Look at these in the browser: loading the page again on the plaza, planning a trip from "Where I am" on the way, the list
-   of exits at an ordinary underground station and at one with two levels (that code was moved), and how even the pictures are.
-5. `npm run build` and `npm run check:devices`: not run since the walk was connected.
-6. A review of the code, then the pull request.
-
-At the other 19 places nobody walks. The guide only says "Change to ...". On the escalator a list comes up, the screen goes
-dark, and you stand in the ticket hall of the other station. All 20 places:
+**Where it stands.** Nobody walks there. The guide only says "Change to the Ampang Line at Masjid Jamek". On the escalator a
+list comes up, the screen goes dark, and you stand in the ticket hall of the other station. It is like this at all 20 places
+where you change from one station to another:
 
 - Behind the same gates (11): Masjid Jamek, Chan Sow Lin, Hang Tuah, Kwasa Damansara, Maluri, Pasar Seni, Plaza Rakyat with
   Merdeka, Putra Heights, Sungai Besi, Titiwangsa, Tun Razak Exchange.
 - Out through a gate and in again (9): Ampang Park, Bandar Tasik Selatan, Bandar Utama, Bukit Bintang, Dang Wangi with Bukit
   Nanas, Glenmarie with Glenmarie 2, KL Sentral with Muzium Negara, Putrajaya Sentral, Sultan Ismail with Medan Tuanku.
 
-**How it really is at Masjid Jamek** (sources: [how-to-travel.md](how-to-travel.md#changing-at-masjid-jamek))
+**How it really is at Masjid Jamek** (from [Wikipedia](https://en.wikipedia.org/wiki/Masjid_Jamek_LRT_station), so check it
+with photos or on the spot)
 
 1. Get off. The Kelana Jaya Line is below ground and has one platform between its two tracks.
 2. Go up one level by stairs, escalator or lift. Stay inside the gates.
@@ -326,7 +292,7 @@ Chan Sow Lin (11 stations). After that one goes to Ampang and the other to Putra
 - In the wrong train: get off at Chan Sow Lin at the latest, and wait there for the right one.
 - The Kelana Jaya Line ends at Putra Heights too. So always name the line and the end: "Sri Petaling Line to Putra Heights".
 
-**What is missing** at the 19 other places
+**What is missing**
 
 - **A way to walk.** Underground stations have only a platform hall. They need the level above it, and from there stairs,
   passages or bridges to the other station. The jump can stay as a choice, "Skip the walk".
@@ -334,21 +300,15 @@ Chan Sow Lin (11 stations). After that one goes to Ampang and the other to Putra
   "Follow the signs for number 3", but in the city there are none.
 - **A guide that says one step at a time, and which way**: "Go up the escalator", "Stay inside the gates and follow number 3",
   "Go up to platform 2, Ampang Line to Ampang". Also arrows on the floor; so far they are only in the streets.
-- **The real platform numbers.** The signs only count the directions, except at Masjid Jamek (`platformNo`).
+- **The right train.** When the wrong one stands there, say so before people get on: "This train goes to Putra Heights. Wait
+  for the one to Ampang." In the wrong train the guide makes a new route, but does not say why.
+- **Both lines by name** where either train will do. So far the guide names only one of them.
+- **The real platform numbers.** The signs only count the directions. At Masjid Jamek 1 and 2 are the wrong way round.
 - **The bridges at Bukit Bintang.** Doors lead from the ticket hall of the monorail straight to the bridges to Lot 10 and
   Sungei Wang, but the guide still goes down to the street.
 - **The same in the lesson**, in the same steps and words.
 
-Done for all stations: the guide warns before one gets on a train to the wrong end and says why it makes a new route, and it
-names both lines where either train will do.
-
-**Not built at Masjid Jamek:** gates between the plaza and the street, lifts, and other people on the way.
-
 **Where it is in the code**
-
-- One place is one file: `src/transit/masjidjamek.js` has the points, links, rooms, signs and sentences,
-  `src/transit/jamekrooms.js` draws them. `src/transit/passage.js` finds the way and the arrows for any such file; add new ones to
-  its list. `src/transit/onfoot.js` tells the game where on the way the player is; `Travel` uses it as `foot`.
 
 - The jump: `lifts`, `changes` and `change` in `src/transit/travel.js`. Below ground the city is switched off
   (`world.underground`), so the new way needs a spot where that can happen unseen, such as a closed staircase.
