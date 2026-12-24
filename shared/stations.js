@@ -58,6 +58,8 @@ export const SITES = [
     // between Suria KLCC and Avenue K and face each other. The map's own steps there are gone.
     exits: { KJ10: [{ name: 'A', x: 124.2, z: -95.3, a: -2.923 }, { name: 'B', x: 101.1, z: -100.5, a: 0.266 }] },
     cut: [[112, -98, 16]],
+    // The roof of the covered drive in front of Suria KLCC (way 567789248): the file draws its own canopy there.
+    hide: [[108, -69, 14]],
   },
 ];
 

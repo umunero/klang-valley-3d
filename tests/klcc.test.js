@@ -11,6 +11,9 @@ import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Player } from '../src/life/player.js';
 import klcc, { hall as plan } from '../src/stations/klcc.js';
 import { POSTS, PALMS, RULES, STOPS } from '../src/stations/klcc/street.js';
+import { CANOPY, COLUMNS, entrance } from '../src/stations/klcc/entrance.js';
+import { mend } from '../shared/stations.js';
+import { Build } from '../src/world/build.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { decode } from '../src/world/tile.js';
 import { know } from '../src/stations/index.js';
@@ -144,4 +147,35 @@ test('nothing of the street stands inside a building', () => {
     return odd;
   }));
   for (const [x, z] of [...POSTS, ...PALMS, ...RULES, ...STOPS.map(({ x, z }) => [x, z])]) assert.ok(!inside(x, z), `${x}, ${z}`);
+});
+
+test('the map roof over the covered drive in front of Suria KLCC is left out, the mall itself stays', () => {
+  const ring = (...points) => Float32Array.from(points.flatMap(([x, z]) => [x, z + 1000]));
+  const roof = { style: 7, pitched: false, h: 4.9, min: 4.2, rings: [ring([116.5, -55.9], [117.4, -68.8], [118.2, -80], [99.7, -81.7], [98.7, -69.2], [97.8, -56.4], [109.6, -56.1])] };
+  const mall = { style: 10, pitched: false, h: 30, min: 0, rings: [ring([-53.8, 99.8], [188.3, 1.1], [183.9, 75.3], [66, 172.7])] };
+  const stop = { style: 7, pitched: false, h: 4.9, min: 4.2, rings: [ring([36.7, -127.1], [37.4, -129.4], [114, -106], [113.3, -103.7])] };
+  const tile = { tx: 0, tz: -1, ox: 0, oz: -1000, buildings: [roof, mall, stop], roads: [] };
+  mend(tile);
+  assert.deepEqual(tile.buildings, [mall, stop], 'only the roof of the drive is gone');
+});
+
+test('the canopy of Suria KLCC stands on its roof of the map, with its columns outside the road under it', () => {
+  const { x0, x1, z0, z1 } = CANOPY;
+  assert.ok(x1 - x0 > 19 && x1 - x0 < 21 && z1 - z0 > 24 && z1 - z0 < 26, 'about 20 m by 25 m, as the map has it');
+  for (const [x, z, r] of COLUMNS) {
+    assert.ok(x - r >= x0 - 0.6 && x + r <= x1 + 0.6 && z - r >= z0 - 0.6 && z + r <= z1, `column ${x}, ${z} on the roof`);
+    assert.ok(Math.abs(z + 69) > 4 + r, `column ${x}, ${z} off the road (Persiaran Petronas, z = -69)`);
+  }
+  for (const plain of [false, true]) {
+    const b = new Build(), walls = [], boards = [];
+    const t = { b, g: new Build(), plain, ground: () => 43.3, wall: (...w) => walls.push(w), signs: { add: (corners, part) => boards.push(part) }, part: (name) => [name], move: (x, y, z) => [x, y, z] };
+    for (const _ of entrance(t));
+    assert.ok(b.idx.length > 600, 'something was built');
+    assert.deepEqual(boards, [['suriaPlate']], 'the name over the doors');
+    assert.equal(walls.length, COLUMNS.length * 4, 'a wall for every side of every column');
+    let lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9];
+    for (let i = 0; i < b.pos.length; i += 3) for (let k = 0; k < 3; k++) { lo[k] = Math.min(lo[k], b.pos[i + k]); hi[k] = Math.max(hi[k], b.pos[i + k]); }
+    assert.ok(lo[2] > z0 - 0.5 && hi[2] <= z1 + 1e-6, `all of it north of the wall of the mall (${lo[2]} to ${hi[2]})`);
+    assert.ok(lo[0] > 94 && hi[0] < 135 && lo[1] > 43.3 - 0.5 && hi[1] < 43.3 + 40, `inside the screen's width and below 40 m (${lo[0]}…${hi[0]}, ${lo[1]}…${hi[1]})`);
+  }
 });

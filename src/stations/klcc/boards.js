@@ -28,6 +28,8 @@ export const boards = {
   station: { text: 'KLCC', ink: NIGHT, back: WHITE, code: ['KJ10', RED], w: 520, h: 96 },
   // The small white plate on the wall of the street stairs, with the red LRT sign.
   lrt: { text: 'LRT', ink: NIGHT, back: WHITE, w: 220, h: 84, weight: 800 },
+  // The name over the doors of Suria KLCC, on the grey wall under the canopy (Street View, July 2019).
+  suriaPlate: { text: 'SURIA KLCC', ink: '#dcdfe0', back: '#5c6266', w: 420, h: 72, weight: 600 },
   // The tall purple post of Suria KLCC near the stairs.
   suriaPost: { w: 150, h: 420, paint(g, w, h) {
     g.fillStyle = '#3b2a68';

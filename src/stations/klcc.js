@@ -10,6 +10,7 @@ import { UP, flat } from '../world/fronts.js';
 import { YELLOW, boardAcross, clad, nameOn } from './parts.js';
 import { boards } from './klcc/boards.js';
 import { STOPS, POSTS, stairs, street } from './klcc/street.js';
+import { entrance as suria } from './klcc/entrance.js';
 
 const entrance = { w: 2.5, build: stairs };
 const entrances = { stone: 0x93938f, A: entrance, B: entrance };
@@ -197,9 +198,9 @@ export const THINGS = { stops: STOPS, posts: POSTS };
 
 export default {
   id: 'klcc', x: 180, z: -125, r: 175,
-  // No trees on the stairs, the posts and the bus stops.
-  bare: [[96, -97, 128, -99, 9], [70, -116, 82, -116, 7], [74, -155, 80, -155, 7]],
+  // No trees on the stairs, the posts and the bus stops, nor under the canopy of Suria KLCC.
+  bare: [[96, -97, 128, -99, 9], [70, -116, 82, -116, 7], [74, -155, 80, -155, 7], [96, -69, 120, -69, 28]],
   boards, entrances, room, hall, seat: 0x7d8387,
-  *far(t) { yield* avenueK(t); },
+  *far(t) { yield* avenueK(t); yield* suria(t); },
   *near(t) { yield* street(t); },
 };
