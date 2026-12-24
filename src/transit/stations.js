@@ -105,7 +105,7 @@ export class Stations {
   cutGround(e, c, q) {
     const at = (l, w) => [e.x + c * l - q * w, e.z + q * l + c * w];
     // The picture of the ground has soft edges, so the cut lies under the slab in front and in the walls around.
-    const [w, back] = this.quality.plain ? [2.1, 4.6] : [1.7, 4.2]; // half the dots on weak devices, so the edges are softer still
+    const [w, back] = this.quality.plain ? [2.1, 4.6] : [1.8, 4.2]; // half the dots on weak devices, so the edges are softer still
     const ring = [[-4.4, -w], [back, -w], [back, w], [-4.4, w]].flatMap(([l, z]) => at(l, z));
     const { holes } = this.world;
     for (let tx = Math.floor((e.x - 6) / TILE); tx <= Math.floor((e.x + 6) / TILE); tx++) {

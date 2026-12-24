@@ -192,8 +192,8 @@ Pyramid). Power lines are missing everywhere.
 
 Bukit Bintang also has a ticket hall to walk through, with signs and arrows on the floor to each exit (`hall` in the same file,
 see [the README](../src/stations/README.md)). At every other underground station the escalator still asks which exit people want.
-At some of them, for example Ampang Park, a footpath of the map lies across the stairs: give it another end with `move` in
-`shared/stations.js`, and compare the test "no mapped path or road lies over the stairs".
+Most of their exits have places that the data script made up; exit B of Tun Razak
+Exchange stands in the middle of a zebra crossing. The real places go into `shared/stations.js`.
 
 **What to do for each station, in this order**
 
