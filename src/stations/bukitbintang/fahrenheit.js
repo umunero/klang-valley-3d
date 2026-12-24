@@ -372,6 +372,28 @@ function tower(t, y, yt) {
     ],
   }));
   ribs(t, sidesOf(ring), y + 27.3, glass, { step: t.plain ? 4 : 2.7, out: 0.38 });
+  if (t.plain) return;
+  // White blank strips at both ends of the long sides.
+  t.b.use(WHITE, KIND.paint, { night: 0.45, lit: 0.02 });
+  const sides = sidesOf(TOWER);
+  for (const i of [13, 5, 4, 8]) {
+    const w = sides[i];
+    for (const [a, c] of [[0.2, 3], [w.long - 3, w.long - 0.2]]) flat(t.b, [w.at(a, y + 27.3, 0.43), w.at(c, y + 27.3, 0.43), w.at(c, glass, 0.43), w.at(a, glass, 0.43)], w.out);
+  }
+}
+
+// A slab at the floor of every storey along the long faces of the flats, 1.3 m deep. Full version only.
+function balconies(t, y, yf) {
+  const { b } = t, sides = sidesOf(FLATS);
+  b.use(0xf6f6f2, KIND.paint, { night: 0.4 });
+  for (const i of [15, 11, 7]) {
+    const w = sides[i], s0 = 0.5, s1 = w.long - 0.5;
+    for (let h = Math.ceil((y + 27.4) / 4) * 4 + 0.05; h < yf + 79; h += 4) {
+      flat(b, [w.at(s0, h, 1.7), w.at(s1, h, 1.7), w.at(s1, h + 0.25, 1.7), w.at(s0, h + 0.25, 1.7)], w.out);
+      flat(b, [w.at(s0, h + 0.25, 0.4), w.at(s1, h + 0.25, 0.4), w.at(s1, h + 0.25, 1.7), w.at(s0, h + 0.25, 1.7)], UP);
+      flat(b, [w.at(s0, h, 0.4), w.at(s1, h, 0.4), w.at(s1, h, 1.7), w.at(s0, h, 1.7)], back(UP));
+    }
+  }
 }
 
 // The white flats, 81 m high.
@@ -507,6 +529,7 @@ export function fahrenheit(t, street) {
   arm(t, y);
   tower(t, y, yt);
   flats(t, y, yf);
+  if (!t.plain) balconies(t, y, yf);
   canopy(t, y);
   door(t, y);
 }
