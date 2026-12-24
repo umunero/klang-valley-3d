@@ -26,6 +26,13 @@ export class Pace {
     this.work = Math.min(work, state.work ?? 0);
     this.drawn = this.seen = -Infinity;
     this.quick = []; // refreshes that came sooner than they should
+    this.chip = null; // ms the graphics chip needs, where the browser tells
+    this.forget();
+    this.begin(1500); // the first pictures are never even
+  }
+
+  // Knows nothing yet about what helps on this device.
+  forget() {
     this.useless = { draw: 0, work: 0 }; // until when a ladder is not worth trying
     this.trial = null; // what was changed last and how it was before
     this.stuck = false; // too slow, and nothing helps
@@ -33,9 +40,7 @@ export class Pace {
     this.bad = 0;
     this.uneven = 0;
     this.patience = 5; // good windows before trying to take something back
-    this.chip = null; // ms the graphics chip needs, where the browser tells
     this.again = { at: null, wait: 15000 }; // when to try for more pictures a second
-    this.begin(1500); // the first pictures are never even
   }
 
   least() {
@@ -234,6 +239,15 @@ export class Pace {
     if (!to) return;
     this.trial = { back: true, before };
     this.set(to, 'more');
+  }
+
+  // What made the pictures late is over. Begins anew with what was good before that, or better, and soon tries for more
+  // pictures a second. every, draw, work: how it was before.
+  retry({ every, draw, work }) {
+    const to = { every: Math.max(this.first, Math.min(this.every, every)), draw: Math.min(this.draw, draw), work: Math.min(this.work, work) };
+    this.forget();
+    this.again.at = this.drawn;
+    if (to.every !== this.every || to.draw !== this.draw || to.work !== this.work) this.set(to, 'retry');
   }
 
   set({ every, draw, work }, why) {

@@ -17,9 +17,11 @@ const PLACES = [
   { name: 'Jalan Alor', at: { x: -240, z: 1283, turn: 2.47 }, walk: true, run: true, look: 0 },
   { name: 'Monorail', at: { x: 40, z: 1330 }, ride: true, look: 0.1 },
 ];
+const TOUR = PLACES.length * (WATCH + 4) * 1000; // ms for all of them
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const percent = (v) => `${Math.round(v * 100)} %`;
+const after = (ms) => `${(ms / 1000).toFixed(1)} s`;
 const button = (spec, run, ...kids) => tap(el(spec, { type: 'button' }, ...kids), run);
 
 export class Check {
@@ -66,7 +68,13 @@ export class Check {
       else {
         ui.intro.leave();
         game.input.unlock?.();
-        this.until = performance.now() + PLACES.length * (WATCH + 4) * 1000;
+        // Right after the start the last details are still made, and that disturbs the pictures.
+        for (let i = 0; i < 160 && game.unfinished && this.stopped === null; i++) {
+          this.until = performance.now() + TOUR;
+          this.tell('the last details');
+          await wait(250);
+        }
+        this.until = performance.now() + TOUR;
         for (const place of PLACES) if (this.stopped === null) parts.push(await this.visit(place));
       }
     } catch (err) {
@@ -229,7 +237,7 @@ export class Check {
       `${all.text}: ${Math.round(all.rate)} pictures a second, ${percent(all.even)} even`,
       ...parts.map(line),
       game.lite ? `Light version. ${this.ui.intro.reason ?? ''}` : `Level ${game.level}${game.like === game.level ? '' : ` (now like ${game.like})`}, sharpness ${game.scale?.toFixed(2)}, screen of ${(1000 / game.pace.period).toFixed(0)} Hz, ${game.pace.every === 1 ? 'a picture for every refresh' : `a picture for every ${game.pace.every} refreshes`}, ${game.pace.work} of 3 steps of less`,
-      `Ready after ${((this.ui.intro.readyAt ?? 0) / 1000).toFixed(1)} s`,
+      `Ready after ${after(this.ui.intro.readyAt ?? 0)}${game.unfinished ? ', details still missing' : game.completeAt ? `, all details after ${after(game.completeAt)}` : ''}`,
       `${browser}, ${more?.model ? `${more.model}, ` : ''}${system}${more?.platformVersion ? ` (${more.platformVersion})` : ''}`,
       `Screen ${innerWidth} × ${innerHeight} at ${+devicePixelRatio.toFixed(2)}, ${nav.deviceMemory ? `${nav.deviceMemory} GB or more, ` : ''}${nav.hardwareConcurrency ?? '?'} cores`,
       `Graphics ${found?.name ?? 'unknown'}, speed ${found?.chip ?? '?'}`,

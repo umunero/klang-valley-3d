@@ -355,10 +355,22 @@ const CITY = {
     this.measured(this.w, this.h);
   },
 
+  // The longest programs are made while the city can already be used. For so long pictures may come late, which says
+  // nothing about this device: nothing is noted down for the next visit, and then the pace keeper begins anew.
+  // done: resolves when the last one is ready.
+  async complete(done) {
+    const { every, draw, work } = this.pace;
+    this.unfinished = true;
+    await done;
+    this.unfinished = false;
+    this.completeAt = performance.now();
+    this.pace.retry({ every, draw, work });
+  },
+
   // Keeps what was found for the next visit. If the level was much too much, or much too little, the
   // next visit starts with another one.
   remember(now) {
-    if (now < (this.nextNote ?? 0)) return;
+    if (this.unfinished || now < (this.nextNote ?? 0)) return;
     this.nextNote = now + 5000;
     this.notes = (this.notes ?? 0) + 1;
     const { pace, chip } = this, { found, level: wish } = settings;
@@ -499,7 +511,7 @@ export async function openCity(game, lines, loading, back) {
   game.render();
   game.run();
   game.ready = true;
-  if (programs.behind) buildings.finish(prepare);
+  if (programs.behind) game.complete(buildings.finish(prepare).then(() => Promise.all(programs.made.values())));
   game.pictures?.close(); // the city paints the map from now on
   game.pictures = null;
   document.addEventListener('visibilitychange', () => document.hidden && !game.lost && keepPlace(game.whereabouts()));

@@ -18,12 +18,14 @@
   devices that are much too slow get the lesson and the map; they can still ask for the city.
 - **Start**: the lesson works at once. Meanwhile the city is built in the background, so the page does not stand still:
   5 to 7 seconds on a laptop at the first visit, 3 at the next ones, 9 to 13 on an imitated phone with a mobile network.
+  The fronts of the houses get their last details some seconds later. Pictures that come late until then do not count
+  when the game adjusts itself.
 - **Check this device**: goes through the city by itself for a minute and says how smooth it is, as a text to copy.
 - **Online**: settings for GitHub Pages and Vercel.
 
 ## How it was checked
 
-- `npm test`: 111 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
+- `npm test`: 114 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
   the voice, unpacking, landmarks).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
