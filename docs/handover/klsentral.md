@@ -96,8 +96,8 @@ colours of KL Sentral (15b72b8). Test files: `tests/klsentral-hall.test.js` (the
   **Not built**: the colourful mural on the left wall (seen at 0:34 to 0:50 of the 5:33 video: cartoon people and market scenes, bright
   colours on white, about 2.5 m high, along 20 m or more), the customer desk, the real length of the hall. The length is ours; only the
   stairs A and B to the street are real. A board "KL Sentral: walkway" hangs beyond the gates; the way itself is not built.
-- **Colours of KL Sentral** (Street View, Jalan Stesen Sentral, Mar 2024): the old KL Sentral building beside the road is pink-brown
-  granite with rows of arches (map: 22.6 m, ring at (-2735, 2620), (-2695, 2599), (-2677, 2633), (-2717, 2654)); its four walls are clad in
+- **Colours of KL Sentral** (Street View, Jalan Stesen Sentral, Mar 2024): the building beside the road with rows of arches is pink-brown
+  granite (it looks like part of the station complex; its name is not known). Map: 22.6 m, ring at (-2735, 2620), (-2695, 2599), (-2677, 2633), (-2717, 2654)); its four walls are clad in
   bands of granite and dark slits (`arches()` in `klsentral.js`; the arches themselves are not modelled). The base of the main hall
   has the same granite (a guess: only the interior floor and columns of the hall were seen in the videos). The NU Sentral podium is
   dark grey louvres in front of glass (photo: louvres over glass, Mar 2024). Not changed: the towers (Menara Allianz Sentral, NU Tower 2).
@@ -186,6 +186,10 @@ a long glass-sided bridge (3:10) to the monorail platform (3:29). About 280 m.
 ## Checked / not checked (round three)
 
 Checked: `npm test` and the walk of the player and the guide in the hall (in by A and B, down to the platform by both escalators, up and
-out by A and B); the hall of Muzium Negara by day in the 3D game; the pink-brown building by day and night; the museum front by day.
-Not checked: night and "lowest" inside the hall and at the museum; the plain version of the hall in the game (only the triangle test);
-`check:devices` (not allowed on the shared Mac); a phone.
+out by A and B). Looked at in the 3D game, in the in-app browser, on "high" and on "lowest": the museum front by day and night (high; lowest
+by day), entrances A and B by day and night (both levels), the pink-brown building by day and night (both levels), the NU Sentral name
+board by day and night (lowest) and by day (high), the locomotive by day and night (high; not drawn on lowest, as planned), the hall of
+Muzium Negara by day and night (lowest; day at high). Looks right: the colours, the boards, the hall. Seen and left as it is: the board NU
+SENTRAL (on the wall at (-2676, 2683)) is half hidden from some places by a map building in front of it.
+Not checked: the hall at night on "high" (it looks the same indoors, so low risk); the middle levels "low" and "medium";
+`check:devices` (not allowed on the shared Mac); a phone; the real LRT station at KL Sentral inside (not built).

@@ -7,8 +7,8 @@ import { KIND } from '../world/build.js';
 import { boardAcross, busStop, clad, motorbikes, nameOn, pylon, signpost } from './parts.js';
 
 const MONO = '#5fa52a', SLATE = '#2b3036';
-// Colours seen in Street View, Jalan Stesen Sentral, March 2024 (see docs/handover/klsentral.md): the old KL Sentral building is clad in
-// pink-brown granite with rows of arches; NU Sentral along the road is dark grey louvres in front of glass.
+// Colours seen in Street View, Jalan Stesen Sentral, March 2024 (see docs/handover/klsentral.md): the building beside the road is clad in
+// pink-brown granite with rows of arches (its name is not known); the NU Sentral podium is dark grey louvres in front of glass.
 const GRANITE = 0xc2a395, ARCH = 0x7d6a64, LOUVRE = 0x3b4046;
 
 const boards = {
