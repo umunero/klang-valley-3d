@@ -49,7 +49,7 @@ const GATES = -30, LANE = -36.5, LINK = 30.5, ROAD = -83;
 
 // Grey stone and grey ceiling in the halls; brown-beige stone and warm ceiling in the tunnels.
 const halls = { floor: 0xc6c5c1, wall: 0xc2c7ca, ceiling: 0xb0b2b3 };
-const tunnels = { floor: 0xb5a58c, wall: 0xaab1b5, ceiling: 0xd9d1c0 };
+const tunnels = { floor: 0xb5a58c, wall: 0xb6bdc1, ceiling: 0xd9d1c0 };
 
 // The corners of the way from the gates to the stairs, one after the other: the gate, the free hall, the two bends, the landing.
 const GO = [[GATES, 10.07], [LANE, 10.07], [LANE, LINK], [ROAD, LINK], [ROAD, 46]];
@@ -78,7 +78,7 @@ export const hall = {
   boards: [
     { at: [-19, 0], dir: west, board: 'exitSign', w: 3.4, h: 0.96, rear: 'ticketBack' },
     { at: [-39.95, 9.2], dir: west, board: 'ticketGo', w: 3.3, h: 1.2, low: 1.78 },
-    { at: [LANE, 15.4], dir: south, board: 'toSuria', w: 3.4, h: 0.77, rear: 'toLrt' },
+    { at: [LANE, 15.4], dir: south, board: 'exitSign', w: 3.4, h: 0.96, rear: 'toLrt' }, // hangs at the mouth of the tunnel (photo on the page of the operator)
     { at: [ROAD, 38], dir: south, board: 'junction', w: 3.6, h: 1.3, rear: 'junctionBack' },
     { at: [ROAD, 122.93], dir: south, board: 'toSuria', w: 4, h: 0.9, low: 2.2 },
   ],
@@ -158,9 +158,9 @@ export const hall = {
       b.box(U, U + 0.1, F + 2.4, F + 2.5, -22.06, -15.44, 'XYzZ');
       boardAcross(t, 'shopCu', U + 0.05, F + 2.62, -18.8, 1.6, 0.56, 1);
     }
-    // The mouth of the tunnel: two yellow jambs, with the board over it (see `boards`).
+    // The mouth of the tunnel: a yellow frame, two jambs and a beam over them, with the exit sign hanging in it (see `boards`).
     yield;
-    b.use(YELLOW, KIND.paint, { lit });
+    b.use(YELLOW, KIND.paint, { lit }).box(-40, -33, F + 3.35, R, 14.9, 15.2, 'xXyYzZ');
     for (const u of [-40, -33.3]) {
       b.box(u, u + 0.3, F, R, 14.9, 15.2, 'xXzZ');
       wall(u, 14.9, u + 0.3, 14.9, F - 0.2, R); wall(u + 0.3, 14.9, u + 0.3, 15.2, F - 0.2, R); wall(u + 0.3, 15.2, u, 15.2, F - 0.2, R); wall(u, 15.2, u, 14.9, F - 0.2, R);
@@ -168,9 +168,9 @@ export const hall = {
     // At the end of the tunnel: glass doors of Suria KLCC, with warm light behind them.
     yield;
     const V = 123;
-    b.use(0xffe9c6, 0, { glow: 0.65 }).box(-86.5, -79.5, F + 0.1, F + 2.9, V - 0.04, V, 'z');
+    b.use(0xf3dcb4, 0, { glow: 0.5 }).box(-86.5, -79.5, F + 0.1, F + 2.9, V - 0.04, V, 'z');
     b.use(0x6d7377, KIND.steel, { lit });
-    for (const u of [-86.5, -83, -79.5]) b.box(u - 0.05, u + 0.05, F, F + 3, V - 0.1, V, 'xXzZ');
+    for (const u of [-86.5, -84.75, -83, -81.25, -79.5]) b.box(u - 0.05, u + 0.05, F, F + 3, V - 0.1, V, 'xXzZ');
     b.box(-86.5, -79.5, F + 2.9, F + 3.05, V - 0.1, V, 'xXyYzZ');
     wall(-86.5, V, -79.5, V, F - 0.2, R);
   },

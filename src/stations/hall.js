@@ -26,6 +26,16 @@ const rect = ({ at: [u, v], dir: [du, dv] }) => {
 export function* build(t, plan) {
   const { b, plain } = t, { y: F, high, rooms, wells, exits, look } = plan, R = F + high, night = 0.7;
   const ups = exits.map(rect), downs = wells.map(rect);
+  // What people bump into is looked up in a circle round the station (`s.r`, with the stairs in it). A long tunnel can reach out
+  // of that circle, and then people stop at its end: so the rooms raise it. (Needed from the shared code: the same where `s.r` is made.)
+  if (t.s && t.st) {
+    for (const [u0, u1, v0, v1] of rooms) {
+      for (const [u, v] of [[u0, v0], [u0, v1], [u1, v0], [u1, v1]]) {
+        const [x, z] = toWorld(t.st, u, v);
+        t.s.r = Math.max(t.s.r, Math.hypot(x - t.s.x, z - t.s.z));
+      }
+    }
+  }
   // The rooms are cut into cells along all their edges. A wall stands where a cell ends and nothing follows.
   const edges = (k) => [...new Set([...rooms, ...ups, ...downs].flatMap((r) => [r[k], r[k + 1]]))].sort((p, q) => p - q);
   const us = edges(0), vs = edges(2), room = (u, v) => rooms.some((r) => inside(r, u, v)), open = (u, v) => room(u, v) || ups.some((r) => inside(r, u, v));

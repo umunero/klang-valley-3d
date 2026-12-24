@@ -137,6 +137,33 @@ test('up from the platform, through the hall, and out by both stairs', async () 
   }
 });
 
+test('what people bump into is looked up round the whole hall, also at the far end of the tunnel', () => {
+  stations.need(KJ);
+  const { st } = KJ;
+  for (const [u0, u1, v0, v1] of plan.rooms) {
+    for (const [u, v] of [[u0, v0], [u0, v1], [u1, v0], [u1, v1]]) {
+      const x = st.x + st.tx * u - st.tz * v, z = st.z + st.tz * u + st.tx * v;
+      assert.ok(Math.hypot(x - KJ.x, z - KJ.z) <= KJ.r, `the corner ${u}, ${v} is outside the circle of the station`);
+    }
+  }
+});
+
+test('from the top of the escalators people can walk to the door of Suria KLCC and to the shop front of Avenue K', async () => {
+  const { st } = KJ, at = ([u, v]) => ({ x: st.x + st.tx * u - st.tz * v, z: st.z + st.tz * u + st.tx * v });
+  // The way of the video: through the gate on the Suria side and along the tunnel (the corners of the plan), or through the gate on the
+  // Avenue K side, straight to the cream wall with the glass doors.
+  const ways = { 'the door of Suria KLCC': [[-30, 10.07], [-36.5, 10.07], [-36.5, 30.5], [-83, 30.5], [-83, 121.5]], 'the entrance of Avenue K': [[-30, -8.43], [-38.5, -9]] };
+  for (const [what, points] of Object.entries(ways)) {
+    const game = start(KJ), { travel, player } = game;
+    travel.hall.arrive(KJ, plan, 0);
+    for (const point of points) {
+      const to = at(point);
+      await walk(game, () => to, () => Math.hypot(player.x - to.x, player.z - to.z) < 0.6, `to ${what}, at ${point}`, 150);
+    }
+    assert.ok(Math.abs(player.y - KJ.st.y - plan.y) < 0.3, `${what}: still on the floor of the hall`);
+  }
+});
+
 test('nothing of the street stands inside a building', () => {
   const tiles = [[-1, -1], [0, -1]].map(([x, z]) => decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(x, z, new Set(grid.files))}.bin`), x, z))), x, z));
   const inside = (px, pz) => tiles.some((t) => t.buildings.some((b) => {
