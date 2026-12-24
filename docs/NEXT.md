@@ -7,6 +7,7 @@ computer on which the game was made does not have to do them.
 | --- | --- | --- | --- |
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
+| [4a. Less work for weak phones](#4a-less-work-for-weak-phones) | a computer that does nothing else meanwhile | heavy | started, not finished |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | open |
@@ -143,6 +144,43 @@ of the ground was found. On the level "medium" a picture is about 950 calls to t
 
 **Done when** `npm run check:devices -- laptop` and `npm run check:devices -- desktop` show 95 % even or more at every place, and
 `npm test` passes.
+
+### 4a. Less work for weak phones
+
+**Where it stands.** Started, then stopped by the owner on 25 December 2026. All of it is on the branch `job-4`, nothing in
+`main`. Do not merge it yet. Who goes on with it, and in which order, stands under "C, weak phones" in
+[Who does what](#who-does-what). This is what the session that began it knows.
+
+**What is on the branch**
+
+- `src/world/shortway.js` draws quicker. Before every single thing three.js looks through all that may have changed since the
+  last one. Now a thing with the same surface as the last one needs only its shape and its place. On levels without shadows, a
+  surface that was in the picture before needs only the numbers that are new. Shapes whose lists stay the same get `fixed()`.
+  The old way is still there as `game.longWay`, for comparing.
+- All trains send their numbers in one list, and trains outside the view are skipped. Groups that never move are not looked at
+  any more (`resting` in `src/core/settle.js`).
+- Tracks and stations are built in shorter pieces, because a long piece holds up a picture.
+- On "lowest" and "low", famous buildings are left out where they would be only a few dots high (`famousOf` in
+  `src/world/detail.js`).
+
+**What is known**
+
+- Imitated weak phone, the whole check, in turns: 29 and 39 pictures a second on `main`, 56 and 49 on the branch. That was
+  before the last two points of the list above.
+- **Against it:** at the full speed of the laptop, at Bukit Bintang on "lowest", a picture took 0.9 and 1.4 ms of the processor
+  on `main`, but 1.6 and 2.4 ms on the branch. The speed of this laptop jumps, so it is not certain. Nobody knows the reason yet.
+  So measure `game.update()` and `game.render()` each for itself.
+- The quick and the long way made the same picture, dot by dot, on "lowest" and "low", at six places in three directions. On
+  "medium" some dots in KLCC park were off by up to 2 of 255, but there two pictures by the long way were not alike either.
+  This was also before the last two points. Nobody has compared the branch with `main` yet: look above all at the colours of the
+  trains, the lamps and the trees.
+- All 170 tests of the branch pass, but there are none for `src/world/shortway.js` yet.
+- `toil` in `src/core/settings.js` decides how a weak phone starts. If the branch is faster, it has to be measured anew.
+- The first seconds in the city are the slowest. On the imitated weak phone the small map takes 1.8 ms each time it is painted,
+  ten times a second. There it could be painted less often.
+
+**Done when** the imitated weak phone has more pictures a second than on `main` in several runs in turns, no other device has
+fewer, the pictures look the same, and `npm test` passes. Real weak phones are job 1.
 
 ## 5. Put it online
 

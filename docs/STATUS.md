@@ -1,4 +1,19 @@
-# What is done and what is not (24 December 2026)
+# What is done and what is not (25 December 2026)
+
+## Summary
+
+The session that made the game so far was stopped and archived by the owner on 25 December 2026. This is how it leaves the game:
+
+- **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
+  the 3D city. A robot went from KLCC to Bukit Bintang without getting stuck. What is missing: the way on foot from one line to
+  another inside a station, see job 7a in [NEXT.md](NEXT.md).
+- **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
+  versions. No real tablet and no weak phone was tried. The imitated weak phone has 28 to 52 pictures a second.
+- **Started, not finished:** less work for weak phones, on the branch `job-4`. It is not in `main`, and a measurement at full
+  speed speaks against it, see [job 4a](NEXT.md#4a-less-work-for-weak-phones). The desktop PC goes on with it.
+- **`main`** is the last version that was measured on all imitated devices. The private page on claude.ai shows the same game.
+- **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
+- **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
 
 ## Done
 
