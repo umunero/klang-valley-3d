@@ -49,8 +49,8 @@ plain letters, without logos.
 - *Boards get their brush from `brushFor()`* (`src/stations/boards.js`), as CLAUDE.md asks. Before, the browser painted them on its
   graphics thread while somebody plays.
 
-**On GitHub:** `origin/bukit-bintang-looks` is at `017650e`. The commit with this file is not pushed. There is no pull request: the
-owner held it back ("wait") until the place is right. `main` has three newer commits, only in `docs/NEXT.md` and `docs/STATUS.md`.
+**On GitHub:** the branch has the same name there. There is no pull request: the owner held it back ("wait") until the place is right.
+`main` has three newer commits (up to `774392a`), only in `docs/NEXT.md` and `docs/STATUS.md`.
 
 ## 2. What the owner wants
 
@@ -107,7 +107,7 @@ await new Promise(r=>setTimeout(r,2500)); const v=document.querySelector('video'
 - The picture shows 90 degrees from top to bottom. So the focal length is half the height of the window, in dots, and the middle of the
   picture is the middle of the window. With this, a dot becomes a direction, see [21](#21-measuring-scripts).
 - The camera of the car is 2.2 to 2.5 m high. Places are 0.3 to 1.5 m wrong, **below the station up to 6 m**. Numbers from one picture
-  are rough. Good numbers need several cameras fitted together.
+  are rough. Good numbers need several cameras fitted together. The true places of 16 cameras stand in [15](#15-sources).
 - Pictures of visitors ("photo spheres") have a wrong heading. Look, do not measure.
 
 ### Photos on Wikimedia Commons, all of a category on one sheet, with dates
@@ -119,6 +119,9 @@ window.cat=async(name)=>{let out=[],more='';for(let k=0;k<4;k++){const r=await f
 ```
 
 Then `window.l = await cat('Bukit Bintang Monorail Station'); await lay(l, 0, 8, 5)`, and `await big(l[12])` for one photo.
+
+One file alone needs no script: `https://commons.wikimedia.org/wiki/Special:FilePath/` + its name with `_` for every blank, for example
+`Jul2626_Sungei_Wang_1.jpg`.
 
 ### Blogs, Flickr, TikTok
 
@@ -172,6 +175,16 @@ Fahrenheit 88 48.6 · Starhill 48.2 · gate of Pavilion 48.6 · east end of Pavi
 **s and w (handy for the monorail):** s = metres north of column K1 along the track, w = metres east of the middle of K1.
 `x = 3.86 − 0.296 s + 0.955 w`, `z = 1359.56 − 0.955 s − 0.296 w`. In the frame of the station: `u = s − 53.94`, `v = w − 1.13`.
 
+**What those constants do not have**, also from the map ([x, z], h = height on the map):
+
+- Lot 10, h 34: after (28.2,1208.6) on to (77.5,1274.3) (77,1279.5), round the ramp of the car park, (86.9,1305.9) (44.9,1339.9)
+  (40.1,1334.4) (30.9,1341). Its glass part, h 27: (40.1,1334.4) (44.9,1339.9) (42.6,1342) (64.5,1369.9), then as `ANNEX`.
+- Sungei Wang, h 27.4: north corner (−33.7,1362.2); after (17,1478.9) on to (1.5,1491) (−6.1,1496.1) (−82.7,1554.7) (−134,1489.8)
+  (−158.4,1458.2). The old house north of it, h 8.2: (−27.2,1351.3) (−33.2,1355.6) (−77.9,1293.5) (−60.6,1280.1) (−51.8,1281.8).
+- Fahrenheit 88, h 27, begins at (77.1,1176.6). Starhill, h 27: after (189,1106) on to (239.4,1101.7) (275,1102.1) (283.6,1110.2).
+- Pavilion, h 30: (145.1,1042.8) (158.3,1051.7) (169.7,1035) (183.6,1044.3) (172.3,1061) (187.6,1070.9) (195.7,1058.5) (200.1,1059.2)
+  (199.4,1063.6) (304.8,1053.8) (309.8,1052.9) (381.7,1042.1) (387.8,1018.2); its west side from (124,938.6) to (96.3,873).
+
 ## 5. Lot 10 and the ground before it
 
 The south half of the west side, the round glass end and the food houses are measured well. The north front was only looked at.
@@ -194,8 +207,8 @@ north, and its top is a planted terrace.
 | step 3 green, then salmon pink | 21–23.5–25 | 69.8–72.3–73.8 | z 1333–1336, behind trees, ± 1 m |
 
 - One floor is 4.0 to 4.2 m high.
-- Below the red strip, on the first floor: an open walk with white round columns at (21.7, 1301.7), (24.5, 1310.2), (26, 1319.2), 3 m
-  behind the face. Behind it a pale curtain, further south dark wavy glass.
+- Below the red strip, on the first floor: an open walk with white round columns at (21.8, 1302.5), (24.6, 1311.4) and about (27, 1320.5),
+  2 to 3 m behind the face. Behind it a pale curtain, further south dark wavy glass. There a yellow board "WASH CAT" (August 2025, May 2026).
 - **The green band on the roof** goes round the whole house without a break: H 33.3 to 35.5 (y 82.1 to 84.3), 32 to 34 m over the
   street. Its outer edge: (9.7,1288) (12.5,1297) (18.2,1311) (23.7,1323.7) (27,1332) (29.3,1338) (32,1346.6) (33.6,1350.6)
   (35.5,1354.2) (37.8,1360.6) (43,1364.6) (46.3,1365.8) (50,1366.5) (56.5,1366.6) (59.5,1366) [M]. **The line of the map is the edge of
@@ -213,6 +226,9 @@ north, and its top is a planted terrace.
 - Panes 1.2 to 1.35 m wide. Level joints at 7.9, 9.6, 11.0, 14.5, 16.4, 18.6, 20.4, 22.8, 24.6, 27.0, 28.7, 31.0, 32.9 and 33.6 m:
   strong blue rows of 1.7 to 1.8 m and pale rows of 2.1 to 2.4 m in turn. The lower floors look nearly black behind the trees.
 - Foot: one floor of beige-brown windows, green tiled base, grey louvres.
+- The roof band nearly touches the round glass. Over the terrace and in the south-east it stands out more. Its underside is light grey,
+  without holes, with a dark strip beside the glass.
+- At the east end a dark upright strip of glass. On the roof a small round green top.
 
 ### 5.3 West side, north half (z 1240 to 1305)
 
@@ -259,21 +275,29 @@ north, and its top is a planted terrace.
 - Molten, the chocolate cafe: a board of upright pale wood, 1.2 m high, with a round corner, dark glass below, a ramp with steel rails.
   Its side to the street runs from (0.9, 1279.2) to (4.2, 1290.2). A restaurant from (4.5, 1296) to (7.8, 1304), red-white band.
 - The stairs of the station come down here, see [6.3 H](#63-part-by-part).
+- Lot 10 has a flat canopy of its own over the square, with a round end: about 5 m high, grey metal edge of 0.5 m, pale grey slats below, a
+  thin dark slot with lamps (April 2026).
+- In December 2026 dark green building boards stood on the lawn near the stairs of the station.
 
 ### 5.7 Before the west wall (z 1305 to 1340)
 
-- A glass house with screens on its street side, dark frame from (11.4, 1312.6) to (18.0, 1332.8), top 4.4 m over the street: 3 screens
-  from (12, 1312.5) to (13.5, 1318.2), 4 screens from (14.5, 1319.3) to (16.3, 1326.3), then letters PAYGOPLUS from (17.3, 1325.9) to
-  (19.9, 1332.4). A low concrete wall before it (top H 2.6).
-- Under the footbridge the Hutong gate: dark red steel frame full of small food signs, from (26.6, 1329.8) to (30, 1336.5), black board
-  with golden letters.
+- A glass house with a white frame and a glass roof in a steel grid. Screens on its street side in a dark frame from (11.5, 1313.5) to
+  (17.9, 1334.5), top 4.4 m over the street: 3 screens from (12, 1313.6) to (13.5, 1319.7), 4 screens from (14.5, 1320.8) to (16, 1328),
+  H 3.2 to 5.6; then blue letters PAYGOPLUS with a golden GO from (15.8, 1328.2) to (18, 1334.4), H 4.9 to 5.6 [M]. At its south end a grey
+  block with a flat black roof up to (18.5, 1336.1), H 4.6. A low concrete wall before it (top H 2.6).
+- Behind it, on the ground floor of Lot 10: a portal of pale grey stone with white letters ISETAN, dark upright slats, a warm red-brown food
+  hall, an olive-green board that nobody could read, a terrace of light stone with a parasol, a date palm at about (18, 1328).
+- Under the footbridge the Hutong gate: dark red steel frame full of small food signs, about 4 × 2.5 m, top H 9.8, from (26.6, 1329.8) to
+  (30, 1336.5), black board with golden letters.
+- Wide steps up into Lot 10, 13 of them, at (43–45, 1336–1340), behind the food houses.
 
 ### 5.8 The food houses (31 May 2026, seen from the monorail; places ± 1.5 m)
 
 The game has a streaky wooden row with made-up shops here. The map has one outline: (17.4,1350.2) (24.1,1347.9) (29.8,1364)
 (46.4,1385.7) (34.8,1389.9) (32,1382.3) (27.3,1378).
 
-- **KUAFOOD**, yellow box: front (18.6, 1335.1)–(20.1, 1341.6), 3 m deep, 4 to 4.5 m high, dark grey roof with a white rim.
+- **KUAFOOD**, yellow box: front (17.1, 1338)–(18.7, 1343.6) [M], 5.8 m wide, 3 m deep, 4 to 4.5 m high, dark grey ribbed roof with a white
+  rim, dark red poster on its side. About 10 cream steps go up beside it.
 - **Brick house** with white steel frame and flat glass roof, a corner at (29.2, 1349.1), top H 6.5.
 - **Glass roof A:** flat, in grey steel, pale panels in the middle and clear glass round them. South edge (21.6, 1366.4)–(33.3, 1363.7),
   from there 14 m to the north, H 5.0. Wall to the street: cream with grey painted bamboo and a round sign "KUNG FU PANDA TEA".
@@ -284,6 +308,12 @@ The game has a streaky wooden row with made-up shops here. The map has one outli
   (52.8,1378.9). Behind it a red band, 1.5 m high (H 4–5.5): (38.9,1361.3) (40.2,1368.5) (41.4,1373.4) (42.8,1374.7) (47.1,1377.4)
   (50.2,1377.9), white letters "The Story of Wharf Hotpot". Below: dark posts and glass on a grey stone foot.
 - A small green booth with a "Lot10" board at (41, 1381).
+- *Details.* Roof A: 4 rows of panels, 1.28 m wide each, and one row of clear panes, 1.45 m wide, all round; the panda sign is 1.7 m wide, its
+  middle at (21.7, 1360.5), H 2.7. Roof B: a black name in script on the white wall, below it "BY LESIM", wooden chairs; hedge
+  (32.6,1375.3)–(35,1374.9), a stone box with a bush at (36.2, 1376.5). Hotpot: a second board, white on black, "STIMBOT CERITA JETI", Chinese
+  letters 碼頭故事, a black porch like a pagoda with a red lantern; its stone foot is 0.6 m high, from (39.3, 1374.4) to (42.4, 1378.2).
+- **Gone since 2024, do not build:** a house of green corrugated metal with an arched window, a house with a yellow frame, the glass house
+  "Jipinhe Scones".
 
 ### 5.9 Pavement, canopies, plants (z 1335 to 1395)
 
@@ -299,12 +329,18 @@ The game has a streaky wooden row with made-up shops here. The map has one outli
 - Royal palms at (16.7,1349.2) (17.3,1353.7) (18.5,1363). Leafy trees, 12 to 15 m high, at the building: (25.6,1345.3) (29.4,1351.7)
   (33.1,1359.6) (40,1368.8). Tall thin palms near (39, 1382) and (44, 1378). A round bed at (39, 1378.3).
 - Paving pale grey (#9c9a99). Jalan Walter Grenier has small grey stones.
+- Sizes: sign posts 0.9 to 1 m wide; the round bed 1.6 m; a round bush of 2 m at (39.2, 1381.7). A red hydrant at (29, 1383.5).
+- The column of the footbridge stands at (10.4, 1337.1). The game has one at (10.7, 1328.9), 8 m too far north.
 
 ### 5.10 The kerb
 
 Real line, ± 1 m [M]: z 1255 x −18.8 · 1264 −15.8 · 1280 −9.8 · 1293 −5.7 · 1313 0.8 · 1328 3.5 · 1341 7.4 · 1351 9.8 · 1362 13 ·
 1373 15.8 · 1376 17.6, then round the corner (20.8,1384.2) (27.3,1387.6) (35.1,1386.6) (41.6,1384.6). Black and white blocks of 1 m, a
 yellow line beside them. **In the game the lane lies 5 to 8 m too far west**, see [7.5](#75-the-road).
+
+- The ground between kerb and wall is 17 m deep at z 1264. In the game it is 24 m.
+- Below the station (z 1293 to 1322) the kerb has a bay, about 5 m deep, of dark brick with a white strip level with the road. Cars can stop
+  there.
 
 ### 5.11 Roof, back, night, colours
 
@@ -319,6 +355,14 @@ yellow line beside them. **In the game the lane lies 5 to 8 m too far west**, se
   `#12324a`, hotpot red `#b01f2c`, bamboo wall `#d8d0bd`, wavy canopies `#cfc7b4` with columns `#6f6e6a`.
 - Names seen in 2026: Lot 10, ISETAN The Japan Store, H&M (June; its shop inside was open on 22 December), Kung Fu Panda Tea, The Story of
   Wharf Hotpot, Don Don Donki, Lot 10 Hutong, Molten. Only seen in August 2025: Kuafood, Paygoplus (partly June 2026).
+- Spiral ramp, more (one camera, weak): parapets at about 9, 17, 25, 35 and 45 m, grey ribbed undersides, green columns. Beside it a raw
+  concrete electricity house with blue-red letters, a row of small dark openings and white-blue doors (November 2018).
+- Roof, more: a pale green box near the corner, a light grey box at (35.7, 1335), H 41 to 43, a glass railing of 1.1 m on the green band.
+- Colours as the camera saw them in the shade (May and June 2024), darker than the paint: step 1 green `#1b5c3d`, step 2 `#153e32`, salmon
+  `#744d56`, red strip `#83282f`, roof band `#3f727b`, glass pale `#6496bd`, strong `#2264af`, north wall green `#488983`, white metal `#c8cacb`,
+  top of the wavy canopies `#878581`, road `#898b8e`.
+- Names only from the labels of Google Maps, place not checked: Luretta DOP Italian Deli, Mee Tarik Muslim, The Coffee Bean & Tea Leaf,
+  Gajeto, 76Style, Kinome Sushi, Next Shop, Thesis, Liang Gong Po.
 
 **Must have:** the steps with the roof band on its columns; the round glass end with the ring; the folded metal at the right height; the red
 strips at the right height; wavy canopies, hedges, black-white kerb and paving; the hotpot house and the two glass roofs; the square with
@@ -404,7 +448,9 @@ round kerb about the first blue column, and black stone balls of 0.6 to 0.8 m as
 (−27.2, 1351.3) about 8 m to the north [one view]. It goes from about 1 m over the street up to the walkway or higher. Seen from the street
 (May 2024): faces of several people, one with a white mask, in red, blue, orange and white strokes, on a white foot wall. Seen from the
 walkway (24 January 2026) there is a painting right beside the door too: the face of a man with glasses, blue, orange and green. Probably the
-upper part of the same wall, not sure. For the game: a free picture of our own in these colours, not a copy.
+upper part of the same wall, not sure. For the game: a free picture of our own in these colours, not a copy. Best picture of it:
+`Sungei Wang Plaza artwork near Monorail (211030).jpg` on Commons (30 October 2021): a man with a songkok and people with masks. On the ground
+before it a painted piano keyboard and a painted pond, steps, grey stone balls.
 
 **G. Covered way along Sungei Wang.** Starts below F at the street and runs south, see [8.3](#83-the-ground-in-front).
 
@@ -417,6 +463,31 @@ on 4 posts, first post (−6.8, 1274.5), board "Bukit Bintang MR6". **In the gam
 **I. Level bridge from the east hall into Lot 10** (entrance D (14.9, 1306)). 6.5 to 7.4 m wide, 9 to 10 m at the wall, which it meets
 between (12.5–17, 1296) and (18.5, 1305). Green frame with "Welcome", white slat ceiling with round lamps and one red stripe, grey floor.
 From below: white ribbed slab with a red "Lot 10" on its edge, H 8.0–8.7.
+
+### 6.4 More sizes, signs and colours
+
+- **A:** 9 open treads, grey-white with dark gaps, the lowest step about half as high. From below: two long bars, crossing bars, ribbed deck. The
+  head of the column starts 5.3 m over the street. One more column stands at the station end, not measured. In the shade: frame `#9f9d95`, rust
+  `#7d6854`.
+- **B:** south edge (10.8, 1344.5) – (13.8, 1343.1) – (16.5, 1341.8), three frosted panels under the south edge of the small roof. The head of the
+  column starts at 5.0 m.
+- **C:** 12 full steps and one low one. A red board "Alpha Hub Level 8". Below it, over the lane, a red steel frame and a red house with pictures of
+  food (Hutong).
+- **D:** 3.3 m wide outside, about 2.7 m inside. Posts from the west: 9 fields of 1.85 m, then 4 of 2.35 m. Edge of the round roof 1.1 m above the
+  beam, of the flat part 1.4 m; top of the round roof about 2.8 m over the floor [G]. The flat roof is 8.2 m over the street, the underside of the
+  monorail beams 8.5 to 9.1 m. Heads of the columns start at 4.8 and 4.9 m. Floor of small beige tiles. North beam `#d4dad1`, green band `#4fa04f`,
+  brown column `#403930`.
+- **E:** east beam (−16.3,1351) (−19.1,1341.6) (−21.8,1332.3) (−24.5,1323.3). The blue heads start at 3.9, 4.55 and 5.0 m. A cable tray with lamps,
+  beige tiles. The lift: pale metal in the south, 7 dark fields to the street, black foot. At the south end a black board with coloured words and
+  an arrow, and a beige board "Sungei Wang".
+- **F:** behind the upper door a lobby, stairs down on the left, lifts on the right. The lower door is 2.5 m high, its right edge at (−28.4, 1362.8).
+- **G:** at the height of F's floor a grey edge of 0.6 m with slanted glass on dark brackets. Its columns were green in 2019, white-grey since 2024.
+- **H, west**, seen from the street: escalator on the left, it goes up; stairs on the right with one landing; portal with posts of pale grey metal,
+  dark band "BUKIT BINTANG", light blue board "Bukit Bintang, KL Monorail Line, MR6", two beige steps. Left of it a post "A" with arrows to MRT Bukit
+  Bintang, Sungei Wang, Low Yat, Lot 10 and Pavilion, right of it a red food stall. The vault has frosted panels on one side, a green net and slats
+  on the other.
+- **H, east**, seen from above: stairs on the left (west), escalator on the right, it goes up. One photo shows about 20 steps, there must be more.
+- **I:** 5 to 7 m long, opening 6.5 to 7.4 m wide with a roller shutter. H&M on the left, ISETAN on the right. Green `#0e6b45`, red stripe `#c3202f`.
 
 ## 7. The monorail: track, columns, station, road
 
@@ -472,7 +543,8 @@ head y 56.7. Concrete `#c3c1bb`. Coats of K1 to K4: **yellow-orange, 5 to 6 m hi
   outer edge. Dark brown-grey `#4a443c`.
 - **Bands across both ends:** as wide as the deck, top y 58.4, lower edge a bow (57.4 at the sides, 56.4 in the middle). **Cream yellow
   `#e6cf7e`** (April to November 2026), in the middle a green plate 5.2 × 1.0 m `#5a9a32` with "Bukit Bintang". Black lamps below.
-- Some columns on the east side are painted purple, blue and red. Boards "6.0 m" in a red ring hang at both ends.
+- Three round columns below the east side are painted purple, blue and red: (1.8, 1294), (4.5, 1302.2), (7.6, 1311.7) [M]. Boards "6.0 m" in a
+  red ring hang at both ends.
 
 ### 7.4 The two long boxes in the strip
 
@@ -506,6 +578,31 @@ double white line and there is no room for the strip. Middle of the road at z 12
 | Sungei Wang road, real | −33.2 | −24.2 | −13.4 | −2.8 | 9.0 |
 
 So the first has to go about 6 m to the east and become one-way, the second 2 to 4 m to the east.
+
+### 7.6 More about track, platforms and halls
+
+- **Beams over the crossing** are 2.0 m deep in the middle and 2.2 to 2.35 m at the columns; underside y 59.0 to 59.3, about 8 m over the road.
+  Black loops of cable along the lower edge, dark upright streaks on the concrete.
+- **In the station** the beams lie in a dark trough: floor `#44454e` with steps, light grey walls `#8c8f90` with white pilasters, a cable rail
+  under the edge of the platform.
+- **Spans:** K1 to K2 27.7 m, then 31.5 and about 30 m, over the crossing about 42 m. A bare column is about 0.9 × 1.7 m [weak], with grooves.
+  The head of K2 is 0.3 m higher than that of K1.
+- **The red board over the crossing:** east side: the southern quarter white, the rest dark red with white words, five people at the north end
+  (2024 to August 2026). West side: white with a red name in 2024. At night a thin blue-white line of light below it.
+- **Platforms:** hanging boards in green `#8fc13e` and `#2f8f4e`: "Platform 1 Titiwangsa", "Platform 2 KL Sentral", "Bukit Bintang MR6", "Keluar /
+  EXIT" with an arrow. Red boards with running text, black screens, round fans on posts, a red signal at the north end of platform 1. Gates: cream
+  frames `#d9d2b8`, blue-grey film above, yellow strip in the middle, cream boxes at the foot, dark lower half between the doors. Outer side: a rail
+  with net, above it smooth grey metal; in the west level slats beside the stairs. Posts stand on shiny steel feet on a dark red base.
+- **Bridge over the track:** grey floor, metal sides, a round landing with a red floor at each end. **Inside the station people change the side
+  only here; outside they use the footbridges.**
+- **East hall:** shiny cream tiles, gates in orange and steel, red ticket machines, cream round and square posts, ribbed white ceiling, a desk with
+  a green board, cream doors. Wide light stairs go up, a second winding stair above them. Floor y 58.2 to 58.4, only 2.2 m below the top of the beams.
+- **Below the deck:** a lamp every 5.5 to 6 m on the west side. The fields between the ribs are 1.0 to 1.3 m deep and have slanted sides. In the
+  east, z about 1291 to 1315, a grid of beams stands on the painted columns. A white round column with a T-shaped head carries the stairs C.
+- **Strip and road:** kerbs 0.18 m high, a white line 0.3 m beside them, a yellow line at w +8.2 to +8.8, red box for motorbikes `#8e2f3c`, asphalt
+  `#6e6c6b`, red brick near z 1395 to 1400, a blue sign that shows the footbridge.
+- **Trains:** their skirts cover the upper two thirds of the beam. White, blue and red; there are also red-white and yellow ones.
+- **Night:** white lamps below ribs and spine, tubes on the platforms. The colours were not measured.
 
 ## 8. Sungei Wang and the lane north of it
 
@@ -555,6 +652,27 @@ posts. In 2012 a covered walk of 132 m was opened here (The Star, 2013); it may 
 **Must have:** the triangles with the orange portal, the gold wall with its screen, the green tower that turns white at night, the covered way
 in place of the slab, the strip of glass with the ribbed roof, yellow coats on the columns of the monorail, the planted bed.
 
+### 8.5 More details
+
+- **Names on the front:** Watsons (teal), Toys, Hobbies, Beauty Salon, Camp 5, Beast Park, "Mobile & Tech" (cyan screen), Megastar Arena Kuala Lumpur
+  (about 3 m wide, at the triangles), Gamers Arena and 3D Forger (dark shops below them), Mixue (left of the wide steps), Zaitoun, Kunafa Finger's,
+  7-Eleven, Al-Sultan (lane and covered way).
+- **Gold sheets:** holes of about 8 cm in a diamond pattern. **Orange portal:** a thin glass ledge with small lamps below. **Green tower:** 12 to 14 m
+  wide, it stands a little forward; PLAZA small, Sungei Wang large, the S with an orange-red stripe. **Entrance hall** (January 2023): glass ceiling in
+  a steel grid, white wall with a raised name.
+- **Side to Jalan Bulan** (October 2021): gold wall with holes and large triangles cut out of it, the name with the S, a yellow beam, a dark ground
+  floor with striped roller shutters and glass doors, about 5 floors.
+- **Before the front:** the columns of the monorail are 18 to 20 m from the wall [R]. Across the road bus shelters with low white cloth roofs. Lamp
+  posts with two arms, about 9 m high, blue direction signs. At night curtains of small lamps on the edge of the canopy, at Chinese New Year red
+  lanterns.
+- **Lane:** 5 to 6 m wide, 45 to 60 m long. One side: a low bench with blue-white tiles. Other side: cloth awnings at 3 m, 2.5 m deep. A steel net on
+  trusses above. At the end a juice stall with a blue awning and a board "Redland Parking / Keluar".
+- **Gate A and B:** pink-purple boards with white letters, glass roof at about 4 m, white columns, a yellow strip for blind people. A blue tour bus
+  stops at Gate A.
+- **Redland** (The Star, 16 October 2025): the 12 floors of Yayasan Selangor, empty for more than 10 years, become "Sinma Redland Mall": the first three
+  floors from December 2025, all of it by early 2027. It touches Sungei Wang and the ground of the old Bukit Bintang Plaza. In November 2026 green nets
+  still hung before the glass of the ground floor. The shining green panels behind the arches are about 3 × 6 m.
+
 ## 9. Fahrenheit 88
 
 Newest day pictures: June, August and September 2026. Heights ± 1.5 m, with the known size of the screen as a ruler.
@@ -592,6 +710,23 @@ Newest day pictures: June, August and September 2026. Heights ± 1.5 m, with the
 
 **Must have:** screen with crown and red name, the dark tower **and** the white flats, the canopy with its letters, the boards, the banded end.
 
+**More details:**
+
+- *Corner:* shops UNIQLO (white box, red letters), COACH, SWATCH. The crown is 3.5 to 5 m high and a little narrower than the screen, its tall letters
+  about 1.6 m. The screen is on from 8:00 to 24:00. Our guess for its bend: 90 to 110 degrees with a radius of 18 to 22 m (35 m do not fit the corner of
+  the map, which is 12 m).
+- *Boards:* together 9 to 10 m wide and 8 m high: orange `#e8663a`, yellow `#f2a900`, maroon `#8a1f2e`. *Main door:* tall upright screens beside it, 1 to 3 m
+  wide, 4 to 5 m high.
+- *Canopy:* thin rods and glass fins, panes `#bcd6d4`, steel `#8a9094`, underside of metal with holes `#9ea3a6` and slots of light, the grid of the letters
+  about 5 m high `#a9adb0`. A second, smaller glass roof near the main door. Mint glass above `#9ccfc6`.
+- *Dark tower:* the corner is cut off and has bay windows, the white blank top is about 1.5 floors, white blank strips at both ends, windows `#5b4a3a`.
+  *Flats:* about 25 floors [not sure], the top has two steps.
+- *South-west end:* a flat grey canopy at 4.5 m `#7c8084`, a maroon awning (restaurant Al-Amar), tables. Behind it the round ANSA hotel with level
+  white-grey bands.
+- *Side street:* a low entrance, set back; upright boards of 4 m in black frames; a stand of the parking service; cobbles in a grey-white pattern.
+- *Ground:* pavement 6 to 7 m. Granite boxes 0.9 × 0.9 × 4 to 5 m `#3d3f42` with shrubs of 1.2 m. In the south-west 3 broad dark steps down to a lawn. Palms
+  of 6 to 8 m. Red kerb 0.8 m `#a33a36`, yellow line 15 cm `#e8b923`. Lamp posts of 8 m with a bent arm.
+
 ## 10. Starhill
 
 Round corner (180,1136) … (173,1124) … (189,1106), front to (283.6, 1110). State since the rebuilding of 2019 to 2022; pictures to December 2026.
@@ -606,6 +741,9 @@ Round corner (180,1136) … (173,1124) … (189,1106), front to (283.6, 1110). S
 - To the north-east: more pale triangles, a low wall with a square screen (about 6 × 6 m), a green hedge wall, shops in gold.
 - Ground: small stones of 0.3 m, white, grey and black like a chessboard, darker towards the road.
 - Behind it the JW Marriott: a teal-green glass tower with white upright lines, name on top.
+- Sizes: columns 0.5 m thick, glass rail 1.1 m. Between 7 and 9 large triangles can be counted. The square screen has a white frame.
+- Night: the triangles are lit from below in pink, violet and blue, the plates in warm white.
+- JW Marriott: about 35 floors, about 130 m [not measured]. Beside it a gold-bronze glass tower with a round top.
 
 ## 11. Pavilion
 
@@ -643,6 +781,28 @@ Newest pictures: June to December 2026. Heights of the shop fronts are measured,
 **Must have:** the two blocks with fins and the glazed gate between them, the left foot with lines, the right foot with rings, the name on the
 roof of the gate, Coach's golden fields with the big screen, the two flat canopies, the stone wall. The game has silver walls and an open gate.
 
+**More details, from west to east:**
+
+- *West end:* terraces 1 to 2 m high; at Jalan Raja Chulan a curved wall of beige stone with a band of windows, and a closed footbridge at 8 to 9 m.
+- *Elite Entrance:* two grey polished stone columns, underside at 8 to 9 m. West of it hedges in square black boxes, 1 m high, 0.8 m wide.
+- *Coach corner:* about 25 m wide, 15 m high below the screen. *Left block:* a pair of grey doors, about 5 m high.
+- *Gate:* panes 1.5 × 2 m `#5C6B72`; the word PAVILION about 11 m wide on a dark edge `#2A2D31`; a second, small name on the glass at about 12 m; a dark beam
+  "MAIN ENTRANCE"; behind it a passage, 4 floors high, with a glass ceiling.
+- *Right block:* white metal with holes; black letters 0.7 m high, 12 m long; a strip of clear glass under the top; the low glass box is 4 m high, 6 m wide.
+- *Bukit Bintang Entrance:* columns in gold-brown metal.
+- *Shops,* 10 to 13 m each: Cartier (pleated gold `#B8924A`), Balenciaga (grey), Richard Mille (black marble, gold), Burberry (beige), Tiffany (mint
+  `#7FD0C0`), Celine, Gucci (cream, gold edge), Prada (black, ribbed), Bvlgari (stone and bronze, arched windows), Chopard (white, black awning), Loewe
+  (white), a white box 13 m wide and 16 m high. In the east they stand 1 to 1.5 m above the pavement, behind 2 to 5 steps and cut hedges of 1 m. Vents
+  in the wall: `#4F5358`, 3 × 1.5 m, in rows.
+- *Fountain:* outside dark red-brown `#5A2A1E` or black with orange-red flowers, inside amber `#D9892B`; posts of 1 m every 1.5 m; more than 20 thin jets from
+  a ring.
+- *Place before the gate:* about 70 × 25 m (x 150 to 230, z 1060 to 1085), slabs 0.6 × 0.3 m, pale strips 0.5 m `#9A9C9F`, a yellow strip for blind people, a
+  black round stone of 1.5 m near (195, 1078).
+- *East pavement:* 10 m wide, black benches of 3 m, boxes with screens 1.2 × 2.2 m, lamps of 10 m with 2 to 4 heads, black-white kerb, a red strip on the
+  road.
+- *Lights over the road* (January, July and December 2026, not in June 2024): curtains 3 to 4 m long, pillars with a curled arch, white balls of 1 m at
+  about 7 m.
+
 ## 12. The crossing
 
 - **McDonald's corner** (north-west). December 2026: **one giant curved screen** round the whole corner, about 3 times as wide as high, from
@@ -655,6 +815,9 @@ roof of the gate, Coach's golden fields with the big screen, the two flat canopi
 - **Paint:** bars deep yellow `#E3B33A`, 0.6 m wide with gaps of 0.6 m, at all four sides and **one crossing goes diagonally**. Red box for
   motorbikes with "ZON MOTOSIKAL". Islands with black and white kerbs. White round tubs with bushes.
 - Traffic lights with numbers that count down. In the game their lamps are dark.
+- **Older or small:** McDonald's in May 2024 had five wide steps, a low black stone box with a hedge, a red kerb with a yellow line. In August 2026 there was
+  a building site with blue nets behind it. WOLO has a black frame, two floors high, with its name. At one corner the steps were painted red and yellow
+  (August 2026, from above).
 
 ## 13. Pintu D
 
@@ -700,6 +863,29 @@ People stand in the middle of the road then, so these films show whole fronts. W
 ## 15. Sources
 
 Videos: `https://www.youtube.com/watch?v=` + the letters. All dates are dates of the picture, as far as known.
+
+### What changed over the years
+
+So that nobody builds from an old photo what is gone:
+
+| Place | What stood when |
+| --- | --- |
+| Lot 10, terrace | about 2004 a blue band, no white metal · 2017 and 2018 white corner with H&M, food houses with yellow frames, Starbucks below the bands · June 2024 green corrugated house, Jipinhe, PAYGOPLUS · 31 May 2026 bamboo wall and brick house |
+| Lot 10, corner | until June 2026 white folded metal · 9 October 2026 empty behind green boards · 22–23 December 2026 cloth and cream panels |
+| Sungei Wang | covered walk 2012 · gold front and triangles 2018 to 2019 (opened September 2019) · November 2024 a printed board where the screen is since July 2026 |
+| Bridge | February 2020 green glass roof and orange rails · since 2021 grey steel |
+| Fahrenheit 88 | 2016 flat boards, no curved screen · screen there in June 2024 |
+| Starhill | until 2019 the folded skin came down to the ground, sign STARHILL GALLERY · 2019 to 2022 its lower part was taken away |
+| Pavilion | Dior since the end of 2020 · Armani until 2024, Louis Vuitton since 24 July 2024 |
+| Station | only the west hall until September 2014 |
+| Station, bands at the ends | white and red 2017–18 · green 2020 to June 2024 · white August 2025 · cream yellow since 27 April 2026 |
+| Station, boxes in the strip | green 2021 to May 2024 · pink and green June 2024 · white August 2025 · yellow 2026 |
+| Columns, coats | bare 2018 · black and white 2019–20 · purple June 2024 · yellow-orange June to December 2026 |
+| Roof of the stairs A | green 2021 · silver April 2024 · cream April 2026 |
+| McDonald's | 2018 one blue screen in three parts · May 2024 two screens above each other · August 2026 empty frame · December 2026 one giant curved screen |
+
+Both streets were closed for the run of 1 February 2026 (paultan.org, 30 January 2026). The Twincity Marathon is not in the centre. Not searched: cycle
+races, Le Tour de Langkawi, the parades of 31 August.
 
 ### Videos to start with
 
@@ -755,11 +941,11 @@ Address with a picture id: `https://www.google.com/maps/@?api=1&map_action=pano&
 | Place | Date | Id | Good for (heading, pitch) |
 | --- | --- | --- | --- |
 | 3.1464866, 101.71146 | June 2024 | zvVsCDm4B9h5stO2nl8V1A | Lot 10's west wall and letters (60, 25), square (75, 5), east stairs (140) |
-| crossing, corner of Lot 10 | June 2024 | Avvg1lAg5gB7hMaM9jfV6Q | the corner (110, 15) |
-| crossing | June 2024 | bcWpUXZWctPt8KpNUL7R2g | the corner from the crossing (120, 15) |
+| 3.1467563, 101.7113706, corner of Lot 10 | June 2024 | Avvg1lAg5gB7hMaM9jfV6Q | the corner (110, 15) |
+| 3.1469367, 101.7112778, crossing | June 2024 | bcWpUXZWctPt8KpNUL7R2g | the corner from the crossing (120, 15) |
 | 3.1462243, 101.7115351 | June 2024 | recW2NLtquQOlgoAVbWvzQ | escalator, Molten (75, 5) |
 | 3.1459699, 101.7116075 | June 2024 | L_hbQNXfrNfmuhX399U_xA | link to Lot 10 (70, 20), walkway A from below (115), (133), bridge (172) |
-| before Lot 10, z about 1320 | June 2024 | WrIghN6-yx5oIQYN_vMc-A | screens, PAYGOPLUS (80, 20) |
+| 3.1458864, 101.7116301, before Lot 10 | June 2024 | WrIghN6-yx5oIQYN_vMc-A | screens, PAYGOPLUS (80, 20) |
 | 3.1457222, 101.7116551 | June 2024 | FlJwzvTs57s3uzyI-pqoYA | steps of Lot 10 (65, 20), platform B (72) |
 | 3.1456373, 101.7116791 | June 2024 | z2-7oQBMtcFn8IzRq2m6MA | bands from below (57, 22), roof (82, 36), pavement (120, 5), stairs C (46), K1 |
 | 3.1455512, 101.7116077 | May 2024 | Yv1zm_56a7Qcjo2snOLdtA | bands and glass tower (70, 24), end at Sungei Wang (300) |
@@ -783,6 +969,34 @@ Address with a picture id: `https://www.google.com/maps/@?api=1&map_action=pano&
 | 3.14817, 101.71458 | June 2024 | | Pavilion's east part (0, 12) |
 | 3.14795, 101.7124 | August 2025 | | Pavilion's west end |
 
+**Good views of the station** (heading, pitch): 3.1464866,101.71146 (175, 30) its north end from below · 3.1462243,101.7115351 (253, 5) box 2 ·
+3.1459699,101.7116075 (343, 25) ribs and box · 3.146226,101.7113717 (163, 20) box 2 and ribs · 3.1463808,101.7112112 (150, 25) ·
+3.1468982,101.7111722 (165, 15) and 3.1467551,101.7112689 (160, 20) north end, K0 with its cube, strip. With a narrow angle (fov 40 to 50): 3.145483,101.7117285
+(322, 20) and 3.1456373,101.7116791 (235, 45) the head of K1, 3.1452808,101.7117956 (313, 20) the head of K2. In the middle of the crossing in May 2024 (Google
+calls it "75 Jln Sultan Ismail", about (−42, 1236)): 270 McDonald's, 180 Redland, 90 the side of Lot 10.
+
+**True places of the cameras.** Google's places are up to 6 m wrong. These were calculated from points that several cameras see, ± 0.5 m, below the station
+± 1 to 2 m. Use them when you measure in one of these pictures:
+
+| Camera | x | z | y of the eye |
+| --- | --- | --- | --- |
+| Yv1zm… | 1.1 | 1365.2 | 52.0 |
+| z2-7o… | 9.4 | 1355.8 | 52.1 |
+| jG420… | 22.0 | 1395.2 | 51.2 |
+| -YcHf… | 14.8 | 1372.9 | 51.7 |
+| FlJwz… | 6.3 | 1346.7 | 52.1 |
+| ePrpj… | −7.6 | 1336.1 | 52.6 |
+| WrIgh… | −0.1 | 1332.6 | 52.4 |
+| HUYG2… | −10.8 | 1325.5 | 52.6 |
+| L_hbQ… | −3.4 | 1322.1 | 52.4 |
+| recW2… | −11.4 | 1293.0 | 52.8 |
+| zvVsC… | −19.9 | 1264.8 | 53.1 |
+| 3.146226,101.7113717 | −25.3 | 1288.4 | 52.9 |
+| u0BCg… | −42.4 | 1272.2 | 53.2 |
+| 3.1468982,101.7111722 | −46.9 | 1215.4 | 54.2 |
+| 3.1467551,101.7112689 | −35.9 | 1231.6 | 53.8 |
+| 3.1466068,101.7110839 | −56.3 | 1247.8 | 54.1 |
+
 Pictures of visitors: 3.1455718,101.7119535 (February 2020, lane behind the food houses) · 3.145889,101.7117 (November 2019, below walkway A) ·
 3.145495,101.7117283 (July 2019) · 3.1464125,101.7112426 (August 2018) · 3.146139,101.7113617 (December 2019, platform) · 3.146518,101.7112617
 (November 2019, square of Lot 10) · 3.1462641,101.7118372 (September 2019, lawn on Lot 10's roof) · 3.14792,101.71313 (August 2017, plaza of Pavilion) ·
@@ -797,7 +1011,8 @@ Pictures of visitors: 3.1455718,101.7119535 (February 2020, lane behind the food
   [MRT to LaLaport, August 2025](https://www.klwalkguide.com/2025/08/mrt-bukit-bintang-to-lalaport.html). Also
   [KLCC to Pavilion](https://www.klwalkguide.com/2025/10/lrt-klcc-to-pavilion.html),
   [TRX to Pavilion](https://www.klwalkguide.com/2024/09/the-exchange-trx-to-pavilion.html),
-  [Hang Tuah to LaLaport](https://www.klwalkguide.com/2022/11/lrt-hang-tuah-station-to-lalaport-mall.html).
+  [Hang Tuah to LaLaport](https://www.klwalkguide.com/2022/11/lrt-hang-tuah-station-to-lalaport-mall.html). Found there, not opened: "MRT Bukit Bintang to Sungei
+  Wang" and "From MRT Bukit Bintang Station to Lot 10".
 - **Wikimedia Commons**, `https://commons.wikimedia.org/wiki/Category:` + name: Bukit_Bintang (113 files), Lot_10 (31), Pavilion_Kuala_Lumpur (68),
   Bukit_Bintang_Monorail_Station (78), Sungei_Wang_Plaza (about 20), BB_Plaza, The_Starhill, Fahrenheit88. The most useful files:
   - Station: `Nov29 26 Bukit Bintang Monorail and Lot 10.png` (29 November 2026, **the roof from above**), `MR6 Bukit Bintang Monorail Exterior
@@ -816,6 +1031,14 @@ Pictures of visitors: 3.1455718,101.7119535 (February 2020, lane behind the food
   - Pavilion: `Pavilion KL outview (211030).jpg`, `… 2`, `… 3`, `… panoramic (211030).jpg`, `Bukit Bintang in Kuala Lumpur, Malaysia - 03.jpg`, `04`, `06`
     (12 January 2026, night), `Pavilion Kuala Lumpur during Corona virus lockdown 2.jpg` (fountain close), `7`, `8`, `Nov 01 26 Pavilion Bukit Bintang.jpg`,
     `12Jul 26 Pavilion Bukit Bintang.jpg` (west side).
+  - More, station: `MR6 Bukit Bintang Monorail Exterior 20221215 140649.jpg` (15 December 2022, east side from the lawn), `Bukit Bintang Monorail Station outview
+    (211030).jpg` (from the north), `Bukit Bintang Monorail Station 2017.jpg` (south end from the street), `… monorail entering (211030).jpg` (south end from the
+    platform), `Bukit Bintang 00.jpg` (14 August 2025, letters of Lot 10 and red board at dusk), `SBK Line Bukit Bintang Entrance F 2.jpg`.
+  - More, Sungei Wang: `Sungei Wang Plaza artwork near Monorail (211030).jpg` (the wall painting), `KL - Sungei Wang Plaza 2022.jpg` (1 July 2022, front from a car),
+    `Access to Sungei Wang Plaza from Bukit Bintang Monorail.jpg` (12 February 2020, the old bridge), `Sungei Wang Plaza alt (211030).jpg`, `Sungei Wang Plaza Monorail
+    link bridge entrance (211030).jpg`, `Sungei Wang Plaza Jalan Bulan 1 entrance (211030).jpg`, `Old BB Plaza and Yayasan Selangor.jpg` (2017, the lane).
+  - More, others: `Fahrenheit 88 (230127).jpg` (night), `Starhill Gallery.jpg` (2012), `10Jul 26 Pavilion Bukit Bintang.jpg` (night), `Bukit Bintang junction in
+    2024.webm` (a film).
 - **Flickr:** [Lot 10, newest first](https://www.flickr.com/search/?text=%22lot%2010%22%20bukit%20bintang&sort=date-posted-desc&view_all=1) (about 1,200 photos; only the
   first ones looked at). `https://www.flickr.com/photos/harisrahman/` + 54758854830, 54758746389, 54758746329 (1 September 2025, **from Lot 10's upper floor on
   the square and the crossing**), 54757660462, 54758741388 (1 September 2025, Pintu D), 54964354767, 54965503899 (30 November 2025, pavement beside Lot 10),
@@ -894,13 +1117,16 @@ Pictures of visitors: 3.1455718,101.7119535 (February 2020, lane behind the food
   [I Lite U](https://www.thestar.com.my/news/nation/2025/12/28/jalan-bukit-bintang-to-close-for-i-lite-u-festival-dry-run-on-jan-1) · New Year:
   [Bernama](https://www.bernama.com/en/general/news.php?id=2506804),
   [says.com](https://says.com/my/news/take-note-parts-of-jalan-bukit-bintang-closed-from-29-december-for-vm2026-countdown).
+- **Not opened:** world-architects, architizer and archello on "The Starhill" (rebuilt 2019 to 2022, by Kokaistudios).
+- **Read, address not kept:** Malay Mail, 23 September 2026 (the road before Sungei Wang closed from 24 to 28 September) · EdgeProp, October 2019, and Inside
+  Retail Asia, 27 September 2019 (opening of JUMPA) · paultan.org, 30 January 2026 (roads closed for the run of 1 February).
 
 ### Raw notes, only on the MacBook
 
-`~/Library/Application Support/Claude/side-session-notes/*/bukit-bintang-study/`: the nine reports with more detail (`lot10.md`, `walkways.md`, `monorail.md`,
-`sungeiwang.md`, `fahrenheit.md`, `pavilion.md`, `events.md`, `commons.md`, `mine.md`) and in `measuring/` all measured points and scripts. The pictures that we
-looked at are in the `tool-results` folder of this session below `~/.claude/projects/`; the notes name them. They may be cleaned up one day. Neither belongs into
-the repository.
+**Nobody needs them: what the next person needs stands in this file.** They are only a backup, and other devices cannot see them. In
+`~/Library/Application Support/Claude/side-session-notes/*/bukit-bintang-study/` are the nine reports (`lot10.md`, `walkways.md`, `monorail.md`, `sungeiwang.md`,
+`fahrenheit.md`, `pavilion.md`, `events.md`, `commons.md`, `mine.md`) and in `measuring/` the measured dots and scripts for Lot 10 and the monorail. The scripts
+for the walkways are lost, only their results are left. The pictures that we looked at may be cleaned up one day. None of this belongs into the repository.
 
 ## 16. Open, in this order
 
@@ -928,6 +1154,8 @@ Before you start: read [18](#18-traps), and raise the limits in `tests/stations.
      the 31 MB of map files need not be built again. After that the planted strip has room.
    - The columns along the line come from `beamColumns()` and `stationColumns()` in `scripts/lib/site.mjs` and are baked into `public/data/transit.bin`.
    - For the whole line: recess, rails and brackets on the beams, net walkway: `monorail()` in `src/transit/track.js:309`.
+   - **Leave for later**, because stairs, footbridges and the guide hang on them: the floor of the hall is 2 m too low (y 56.35, in reality 58.3), there is one hall in place
+     of two, beams and platforms are 1.1 to 1.3 m too high.
 6. **Sungei Wang** ([8](#8-sungei-wang-and-the-lane-north-of-it)): `sungei`, and the canopies of the map that look like a slab.
 7. **Fahrenheit 88** ([9](#9-fahrenheit-88)): `fahrenheit`, the dark tower and the flats (the map draws one block today).
 8. **Starhill** ([10](#10-starhill)): `starhill`. **Pavilion** ([11](#11-pavilion)): `pavilion`, `crystalFountain`.
@@ -961,7 +1189,8 @@ Seen on 25 December 2026, from all sides.
 places of the food house roofs (± 3 m) · size of the screen on the gold wall · what hides below the cream block on the stairs to Lot 10 (an escalator?).
 
 **Not known:** the finished corner of Lot 10 · height of its spiral ramp · its north front in metres · ridge of the station roof · number of steps of the two street stairs · lamps of the monorail at night
-in numbers · how far the net walkway goes to the south · where the two narrow flights end inside Lot 10.
+in numbers · how far the net walkway goes to the south · where the two narrow flights end inside Lot 10 · whether KUAFOOD and the screens of PAYGOPLUS still stood in December
+2026 · the west side of the red board in 2026 · lifts inside the station · how the lower door of Sungei Wang joins the lobby above.
 
 ## 18. Traps
 
@@ -993,6 +1222,9 @@ names are there, no error in the console. Numbers of the roads: compared with th
 - The new bridges were looked at, but not walked with the guide from door to door after `79a74ff`.
 - Pintu D was not compared with photos again after it was built new.
 - Nobody but us has looked at the measured numbers. Two of the three measurings overlap at the bridge and at the station; there they agree within about 1 m.
+- Two cameras below the station were 2 to 4 m wrong: L_hbQ… in both measurings, WrIgh… in that of Lot 10. What hung on them was calculated again on 25 December and stands corrected
+  here: the screens, PAYGOPLUS, KUAFOOD, the first-floor columns of Lot 10 and the painted columns of the station. The north half of Lot 10 ([5.3](#53-west-side-north-half-z-1240-to-1305))
+  was not calculated again. Its two cameras differ by 1 to 2 m between the measurings, so places along that wall are ± 2 m. Its heights hold.
 
 ## 20. Lines for the other pages
 
@@ -1009,6 +1241,16 @@ For `docs/STATUS.md`:
 ## 21. Measuring scripts
 
 Plain JavaScript for Node, no packages. Save them outside of the repository.
+
+**Fixed points for a new measuring**, [x, y, z], ± 0.3 m in the south, ± 0.5 m in the north. Pick those that your picture shows:
+
+- Head of K1: top (6.9,58.3,1359.5) (2.2,58.3,1360.9) (6.3,58.3,1357.7); foot of the head (5.2,56.7,1360) (3.9,56.7,1360.5) (4.5,56.7,1357.9).
+- Head of K2: top (15,58.6,1386.1) (10.3,58.6,1387.6); foot of the head (13.4,57,1386.7) (12,57.1,1387.2) (12.7,57,1384.7).
+- Roof of the station: south front (6.9,64.6,1337.3) (−10.6,64.6,1342.7), side corner (6.5,64,1327.4); north front (−13.6,64.6,1269.3) (−31.2,64.7,1274.7), side
+  corners (−9,64,1275.9) (−31.4,64,1282.8).
+- Deck, top and foot of the bands: south (5.8, 58.4 and 57.4, 1332.4) (−12, 58.4 and 57.4, 1337.9); north (−12.2, 58.4 and 57.4, 1273.7) (−29.8, 58.5 and 57.4,
+  1279.3). Green plate in the south, upper corners (−5.8,58.4,1335.8) (−1,58.4,1334.1).
+- Boxes in the strip: corners in [7.4](#74-the-two-long-boxes-in-the-strip), y 50.5 to 55.6.
 
 **From one picture of Street View**, camera known: dot → direction → place or height.
 
