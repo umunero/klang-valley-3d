@@ -193,3 +193,16 @@ Muzium Negara by day and night (lowest; day at high). Looks right: the colours, 
 SENTRAL (on the wall at (-2676, 2683)) is half hidden from some places by a map building in front of it.
 Not checked: the hall at night on "high" (it looks the same indoors, so low risk); the middle levels "low" and "medium";
 `check:devices` (not allowed on the shared Mac); a phone; the real LRT station at KL Sentral inside (not built).
+
+## Blender (allowed by the owner on 25 December 2026)
+
+**Shapes from Blender in this branch: none.** Everything is code. The tool (`npm run models`) was not used here. The rule in `docs/NEXT.md` is
+"what is good stays": the curved parts that exist (the boiler and wheels of the locomotive, the canopies, the horns of the museum) are made
+with tubes, folded plates and crossed beams, and were put next to Street View. They look right from the street, so nothing was built again.
+
+Shapes that could profit later, if the owner wants them. Not planned:
+
+| Shape | Now in code | Size | Where the measure comes from |
+| --- | --- | --- | --- |
+| Locomotive: boiler, wheels with spokes, rods, a rounded cab roof | a 16-sided boiler, 14-sided wheel discs, flat cab walls | about 12 m long, 2.6 m wide, 3.6 m high (to the top of the chimney) | colours and the number 321.01 are from the photo sphere of Oct 2018; **the size and the type of the engine are a guess** |
+| Arched recesses on the pink-brown building beside Jalan Stesen Sentral | bands of granite and dark slits | the building is 22.6 m high on the map; the size and the number of the arches are **not measured** | road view of Mar 2024 |
