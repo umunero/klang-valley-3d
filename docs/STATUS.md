@@ -11,6 +11,9 @@ The session that made the game so far was stopped and archived by the owner on 2
   versions. No real tablet and no weak phone was tried. The imitated weak phone has 28 to 52 pictures a second.
 - **Started, not finished:** less work for weak phones, on the branch `job-4`. It is not in `main`, and a measurement at full
   speed speaks against it, see [job 4a](NEXT.md#4a-less-work-for-weak-phones). The desktop PC goes on with it.
+- **Started, not finished:** the walk from one line to the other at Masjid Jamek, on the branch
+  `claude/intelligent-rosalind-d60f31`. It is not in `main`. It works with the guide, but one of 201 tests fails and some checks
+  are missing, see [job 7a](NEXT.md#7a-change-trains-on-foot). The owner stopped that session on the same day.
 - **`main`** is the last version that was measured on all imitated devices. The private page on claude.ai shows the same game.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
