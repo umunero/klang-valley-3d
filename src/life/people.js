@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { tune } from '../world/shade.js';
+import { fixed } from '../world/shortway.js';
 
 const SKIN = 0, HAIR = 1, TOP = 2, BOTTOM = 3, SHOE = 4, DARK = 5, WHITE = 6, BAG = 7;
 const ROOT = 0, HEAD = 1, ARM_L = 2, HAND_L = 3, ARM_R = 4, HAND_R = 5, LEG_L = 6, FOOT_L = 7, LEG_R = 8, FOOT_R = 9;
@@ -332,7 +333,7 @@ export class Crowd {
     this.max = max;
     this.row = new Float32Array(max * 8);
     this.clothes = new Uint8Array(max * 16);
-    const g = shapeOf(shape, level);
+    const g = fixed(shapeOf(shape, level));
     const rows = (this.rows = new THREE.InstancedInterleavedBuffer(this.row, 8)), colors = (this.colors = new THREE.InstancedInterleavedBuffer(this.clothes, 16));
     rows.setUsage(THREE.DynamicDrawUsage);
     ['iAt', 'iPose'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(rows, 4, i * 4)));

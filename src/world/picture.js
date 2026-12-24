@@ -3,10 +3,12 @@
 
 import * as THREE from 'three';
 import { dimLight } from './shade.js';
+import { fixed } from './shortway.js';
 
 const camera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-const sheet = new THREE.BufferGeometry();
+const sheet = fixed(new THREE.BufferGeometry());
 sheet.setAttribute('position', new THREE.Float32BufferAttribute([-1, 3, 0, -1, -1, 0, 3, -1, 0], 3));
+sheet.setIndex([0, 1, 2]);
 
 // A shader that paints a whole picture.
 export class Pass {

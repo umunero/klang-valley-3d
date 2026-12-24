@@ -3,12 +3,14 @@
 // coordinates (x along the platform, y above the rails, z to the right) and appears nearby only.
 
 import * as THREE from 'three';
+import { resting } from '../core/settle.js';
 import { CUT, EXIT, FLOOR, RUN, STAIR, exitShape, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
-import { geometryOf, meshOf } from '../world/built.js';
+import { geometryOf, meshing } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
+import { fixed } from '../world/shortway.js';
 import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
 import { doorsOf } from './network.js';
@@ -31,8 +33,8 @@ const LEAF_NORMAL = `{ float nc = cos(aAt.w), ns = sin(aAt.w); objectNormal = ve
 export class Stations {
   constructor(network, world, tracks, quality) {
     Object.assign(this, { network, world, tracks, quality, shadows: quality.shadows });
-    this.open = new THREE.Group();
-    this.deep = new THREE.Group();
+    this.open = resting(new THREE.Group());
+    this.deep = resting(new THREE.Group());
     world.surface.add(this.open);
     world.group.add(this.deep);
     this.solid = richMaterial('station');
@@ -203,7 +205,7 @@ export class Stations {
     }
     if (L.stairs.length) yield* stairShafts(b, s);
     yield;
-    this.put(s, 'outer', meshOf(b, this.solid), this.open);
+    this.put(s, 'outer', yield* meshing(b, this.solid), this.open);
   }
 
   *inside(s) {
@@ -236,13 +238,13 @@ export class Stations {
     }
     yield;
     const group = under ? this.deep : this.open;
-    this.put(s, 'inner', meshOf(b, under ? this.room : this.solid), group, this.shadows && !under);
+    this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
     if (s.own) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
     s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
-    const pane = this.put(s, 'inner', meshOf(g, this.glass), group, false);
+    const pane = this.put(s, 'inner', yield* meshing(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
     yield;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors));
@@ -267,7 +269,7 @@ export class Stations {
       open.setUsage(THREE.DynamicDrawUsage);
       const at = new THREE.InstancedBufferAttribute(rows, 4);
       for (const [k, material] of [['solid', this.leaf], ['glass', this.leafGlass]]) {
-        const g = new THREE.InstancedBufferGeometry();
+        const g = fixed(new THREE.InstancedBufferGeometry());
         g.index = shape[k].index;
         for (const a in shape[k].attributes) g.setAttribute(a, shape[k].attributes[a]);
         g.setAttribute('aAt', at);
@@ -457,10 +459,10 @@ export class Stations {
       signs.add(place([[l0 - 0.48, 2.7, w + 0.82], [l0 - 0.48, 2.7, w - 0.3], [l0 - 0.48, 3.26, w - 0.3], [l0 - 0.48, 3.26, w + 0.82]]), f);
     }
     if (!b.idx.length) return;
-    this.put(s, 'inner', meshOf(b, this.solid), this.open);
+    this.put(s, 'inner', yield* meshing(b, this.solid), this.open);
     this.put(s, 'inner', signs.mesh(s.inner.material), this.open, false);
     if (look) this.put(s, 'inner', boards.mesh(s.own.material), this.open, false);
-    const pane = this.put(s, 'inner', meshOf(g, this.glass), this.open, false);
+    const pane = this.put(s, 'inner', yield* meshing(g, this.glass), this.open, false);
     pane.renderOrder = 5;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors));
   }

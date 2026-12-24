@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { plantMaterials } from './materials.js';
 import { LEAFY, PALM } from './plants.js';
 import { shared } from './shade.js';
+import { fixed } from './shortway.js';
 import { TREES, leafTexture, treePictures, tuft } from './treeshapes.js';
 
 // Which kind of tree stands somewhere, from its size and random number. The far trees use the same rule.
@@ -25,14 +26,13 @@ export class Greenery {
       rows.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('aAt', new THREE.InterleavedBufferAttribute(rows, 4, 0));
       g.setAttribute('aTurn', new THREE.InterleavedBufferAttribute(rows, 2, 4));
-      const mesh = new THREE.Mesh(g, material);
+      const mesh = new THREE.Mesh(fixed(g), material);
       if (shade) {
         mesh.customDepthMaterial = this.materials.shadow;
         mesh.castShadow = shadows;
       }
       mesh.receiveShadow = shadows;
-      mesh.frustumCulled = false;
-      mesh.visible = false;
+      mesh.frustumCulled = mesh.matrixAutoUpdate = mesh.visible = false;
       if (shade) {
         const first = new THREE.Mesh(g, this.materials.first);
         first.frustumCulled = first.matrixAutoUpdate = false;
@@ -67,7 +67,7 @@ export class Greenery {
       lo = Math.min(lo, rows[i + 1]);
       hi = Math.max(hi, rows[i + 1]);
     }
-    const g = new THREE.InstancedBufferGeometry();
+    const g = fixed(new THREE.InstancedBufferGeometry());
     g.index = this.flat.index;
     for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, this.flat.attributes[k]);
     const b = new THREE.InstancedInterleavedBuffer(rows, 6);
@@ -112,6 +112,7 @@ export class Greenery {
 
   show({ mesh, rows, k }, x, z) {
     mesh.position.set(x, 0, z);
+    mesh.updateMatrix();
     mesh.geometry.instanceCount = k;
     mesh.visible = k > 0;
     rows.clearUpdateRanges();

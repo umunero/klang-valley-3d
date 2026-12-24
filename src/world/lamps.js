@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { lampMaterial } from './materials.js';
 import { Solid } from './props.js';
+import { fixed } from './shortway.js';
 
 const MOST = 1200, STEP = 24; // so many lamps at most, looked up again after so many metres
 
@@ -10,7 +11,7 @@ export class Lamps {
   // quality.lamps: metres up to which they are drawn. quality.plain: with as few corners as possible.
   constructor(scene, quality) {
     this.quality = quality;
-    const g = lamp(quality.plain), shape = new THREE.InstancedBufferGeometry();
+    const g = lamp(quality.plain), shape = fixed(new THREE.InstancedBufferGeometry());
     for (const k in g.attributes) shape.setAttribute(k, g.attributes[k]);
     shape.setIndex(g.index);
     this.rows = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4);
@@ -19,7 +20,7 @@ export class Lamps {
     shape.instanceCount = 0;
     this.mesh = new THREE.Mesh(shape, lampMaterial());
     this.mesh.frustumCulled = false; // they stand all around
-    this.mesh.visible = false;
+    this.mesh.matrixAutoUpdate = this.mesh.visible = false;
     scene.add(this.mesh);
     this.last = null;
   }
@@ -43,6 +44,7 @@ export class Lamps {
       }
     }
     this.mesh.position.set(x, 0, z);
+    this.mesh.updateMatrix();
     this.mesh.geometry.instanceCount = k / 4;
     this.mesh.visible = k > 0;
     rows.clearUpdateRanges();

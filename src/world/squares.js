@@ -3,6 +3,7 @@
 // little is drawn in vain.
 
 import * as THREE from 'three';
+import { fixed } from './shortway.js';
 
 const all = new THREE.Matrix4(), view = new THREE.Frustum();
 let eye = null, turn = -1; // the camera and the picture that this view belongs to
@@ -10,7 +11,7 @@ let eye = null, turn = -1; // the camera and the picture that this view belongs 
 // from: where each square starts in the list of corners, and where the last one ends. balls: x, y, z and
 // radius of a ball around each. x, z: where the tile is.
 export function squares(shape, { from, balls }, material, x, z) {
-  const g = new THREE.BufferGeometry();
+  const g = fixed(new THREE.BufferGeometry());
   for (const k in shape.attributes) g.setAttribute(k, shape.attributes[k]);
   g.setIndex(shape.index);
   g.boundingSphere = around(from, balls);
