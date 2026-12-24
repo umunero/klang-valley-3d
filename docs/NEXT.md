@@ -6,7 +6,6 @@ computer on which the game was made does not have to do them.
 | Job | What it needs | Load | Time |
 | --- | --- | --- | --- |
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone |
-| [3. Firefox and Safari](#3-firefox-and-safari) | Firefox; a Mac, iPhone or iPad for Safari | medium | half an hour each |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
@@ -22,10 +21,10 @@ npm install
 npm test
 ```
 
-With Claude Code: open the folder and write, for example, **"Do job 3 in docs/NEXT.md"**. The rules of the project are in
+With Claude Code: open the folder and write, for example, **"Do job 4 in docs/NEXT.md"**. The rules of the project are in
 [CLAUDE.md](../CLAUDE.md); Claude reads them by itself.
 
-**So that nobody gets in the way of the others:** take one job, work on a branch with its name (`git switch -c job-3`),
+**So that nobody gets in the way of the others:** take one job, work on a branch with its name (`git switch -c job-4`),
 push the branch and open a pull request. Results of devices go into [devices.md](devices.md), one line each. Delete a job
 from this page when it is done; the others keep their numbers.
 
@@ -35,42 +34,32 @@ name. The results are in `check-results/`.
 
 ## 1. Real phones and tablets
 
-The most important job. One Android phone was very smooth (see [devices.md](devices.md)), but that was before near trees,
-people and lamps were drawn at the right place, so it has to be measured again. An iPhone, a tablet and a weaker phone are
-missing.
+The most important job. One Android phone and one iPhone were very smooth (see [devices.md](devices.md)), but that was before
+near trees, people and lamps were drawn at the right place, so they have to be measured again. A tablet and a weaker phone
+are missing.
 
 The owner needs no computer for it: open the private page on claude.ai on the phone and go on with "Check this device" below.
 
 1. On the computer: `npm run build`, then `npm run preview -- --host`. It prints an address like `http://192.168.0.10:4173`.
    If the phone cannot open it, allow Node.js in the firewall of the computer for private networks.
 2. On the phone, in the same Wi-Fi: open this address and press **Check this device**. Leave the page open for about a
-   minute, until the result is there.
+   minute, until the result is there. Touch the screen when the game asks for it: if it goes dark, the check stops.
 3. Press **Copy the result** and send the text to the computer. Put a line into [devices.md](devices.md).
 4. Then play for five minutes: plan a trip from KLCC to Bukit Bintang, practise it in the city, ride a train, turn the
    phone, go to another app and come back.
+5. On an iPhone or iPad also: lock it and unlock it, the sound has to come back by itself. Try it with the low power mode
+   on. An iPhone that is switched to silent plays no sound; that is normal. Since iOS 27 these devices run the game slower
+   over such an address than online (see [devices.md](devices.md)), so what is smooth here is smooth there too. In low power
+   mode they may even get only the light version here; `?3d` at the end of the address brings the city.
 
-**Done when** an iPhone, a tablet and a weak Android phone show 27 pictures a second or more, more than 75 % even, and no
-errors. That is what the game itself calls "Smooth on this device".
+**Done when** a tablet and a weak phone show 27 pictures a second or more, more than 75 % even, and no errors. That is what
+the game itself calls "Smooth on this device".
 **If not:** the result names the places that were slow. Go on with job 4.
 
 **Also try the level "medium"** (the button with the sliders, "Picture quality") on a good phone, and check again. The sky must
 not be black, and the result must not name anything under "Errors". If it is as smooth as "low", such phones may get
 "medium" by themselves: lower the chip speed 0.75 in `levelFor` (`src/core/settings.js`) to a little below the speed of that
 phone (the result names it).
-
-## 3. Firefox and Safari
-
-Nobody has opened the game in these two yet. For every browser:
-
-1. `npm run build`, `npm run preview`, open the address with `?check` at the end. The check has to end with "No errors", and
-   every place has to say "picture fine".
-2. Look at the city by day and by night, a station under the ground, a train from inside. Compare with
-   [the pictures](pictures). Listen: steps, trains, doors, the voice.
-3. Do the lesson and one whole practice trip.
-4. On an iPhone or iPad also: turn the device, go to another app and come back, try it with the low power mode on.
-
-**Done when** all of this works in Firefox and in Safari (Mac and iPhone), with a line each in [devices.md](devices.md).
-What only older browsers lack belongs into `src/core/old.js`.
 
 ## 4. More even pictures on computers
 
@@ -117,4 +106,5 @@ None of this is necessary. In the order of what one notices first:
 - Traffic lights work but have no poles.
 - Shops are typical ones, not the real shop of each address.
 - Nobody has looked closely at trains that turn round at the end of a line, or at the edges between map tiles.
-- Nobody has tried by hand to sit down in a train, or listened to the sounds.
+- Nobody has tried by hand to sit down in a train. In Safari on a Mac, nobody has tried to make the map larger with two
+  fingers on a real trackpad.

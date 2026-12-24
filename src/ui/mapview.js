@@ -368,6 +368,18 @@ export class MapView {
     c.addEventListener('pointerup', (e) => this.up(e));
     c.addEventListener('pointercancel', (e) => this.pointers.delete(e.pointerId));
     c.addEventListener('wheel', (e) => this.wheel(e), { passive: false });
+    // Safari on a Mac reports a pinch on the trackpad with events of its own, not as a wheel. With
+    // fingers on a screen they come as well, next to the pointers.
+    let spread = 1;
+    c.addEventListener('gesturestart', (e) => {
+      e.preventDefault();
+      spread = 1;
+    });
+    c.addEventListener('gesturechange', (e) => {
+      e.preventDefault();
+      if (!this.pointers.size) this.zoom(e.scale / spread, this.local(e));
+      spread = e.scale;
+    });
     c.addEventListener('contextmenu', (e) => e.preventDefault());
     c.addEventListener('blur', () => c.classList.remove('kv-by-pointer'));
   }

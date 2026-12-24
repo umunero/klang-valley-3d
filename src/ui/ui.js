@@ -63,6 +63,13 @@ export class UI {
     this.screenLayer = el('div.kv-screens');
     this.root = el('div.kv', this.hud, this.top, this.screenLayer);
     document.body.append(this.root);
+    // An iPhone zooms the whole page when two fingers are spread, whatever the page says. In the city
+    // nobody would get out of that again. Should the page be zoomed all the same, the way back is open.
+    if ('ontouchend' in document) {
+      document.addEventListener('gesturestart', (e) => {
+        if (!(globalThis.visualViewport?.scale > 1.01)) e.preventDefault();
+      }, { passive: false });
+    }
     // On an upright phone the small map and the trains make room below the guidance.
     new ResizeObserver(() => {
       const high = this.leading.offsetHeight;
