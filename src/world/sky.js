@@ -35,6 +35,9 @@ export class Sky {
     this.sun.shadow.mapSize.set(shadowSize, shadowSize);
     this.sun.shadow.bias = -0.0004;
     this.sun.shadow.normalBias = 0.12;
+    // Lights count everywhere, or things would need other programs when their long shadows are drawn.
+    this.hemi.layers.enableAll();
+    this.sun.layers.enableAll();
     scene.add(this.hemi, this.sun, this.sun.target);
     scene.fog = new THREE.FogExp2(0xffffff, 1 / 5200);
     this.fog = scene.fog;

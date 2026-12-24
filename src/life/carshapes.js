@@ -3,7 +3,6 @@
 // an inside), 1 middle and 2 far (windows only painted).
 
 import { Build, KIND } from '../world/build.js';
-import { geometryOf } from '../world/built.js';
 
 // Surfaces of our own, painted by carPaint() below.
 const K = { paint: 20, head: 21, tail: 22, stop: 23, left: 24, right: 25, plate: 26, dark: 27, tyre: 28, metal: 29, trim: 30, inside: 31, cloth: 32, sign: 33, lamp: 34, helmet: 35, lit: 36 };
@@ -416,6 +415,7 @@ function shell(pen, spec, lod) {
   const nearest = (x) => spec.cuts.reduce((best, c) => (Math.abs(x - c) < Math.abs(x - best) ? c : best), 99);
   const [screenTop, cowl] = spec.screen, [rearLow, rearTop] = spec.rear;
   pen.ends = [];
+  pen.sheets = {};
   const keep = (pts) => pen.ends.push([pts[0], pts[1], pts[2]], [pts[0], pts[2], pts[3]]);
 
   for (let i = 0; i < xs.length - 1; i++) {
@@ -497,22 +497,41 @@ function halfAt(spec, x, y) {
 // How far forward (end = 1) or back (end = -1) the body reaches at height y and z from the
 // middle: found on the triangles of the body just made, so lamps and plates lie right on it.
 function skinX(pen, spec, end, z, y) {
+  const t = (pen.sheets[end] ??= sheet(pen.ends, end));
   for (let tries = 0; tries < 8; tries++) {
     let best = -99;
-    for (const [a, b, c] of pen.ends) {
-      if (a[0] * end < 0) continue;
-      const det = (b[2] - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (b[1] - a[1]);
-      if (Math.abs(det) < 1e-9) continue;
-      const u = ((z - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (y - a[1])) / det;
-      const v = ((b[2] - a[2]) * (y - a[1]) - (z - a[2]) * (b[1] - a[1])) / det;
+    for (let i = 0; i < t.length; i += 14) {
+      if (z < t[i] || z > t[i + 1] || y < t[i + 2] || y > t[i + 3]) continue;
+      const dz = z - t[i + 6], dy = y - t[i + 5], det = t[i + 13];
+      const u = (dz * t[i + 11] - t[i + 12] * dy) / det;
+      const v = (t[i + 9] * dy - dz * t[i + 8]) / det;
       if (u < -0.001 || v < -0.001 || u + v > 1.001) continue;
-      best = Math.max(best, end * (a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0])));
+      best = Math.max(best, end * (t[i + 4] + u * t[i + 7] + v * t[i + 10]));
     }
     if (best > -99) return end * best;
     z *= 0.97; // just past the edge of the body: look a little further in
     y -= 0.004;
   }
   return end * (spec.len / 2 - 0.3);
+}
+
+// The triangles of one end as one list of numbers, 14 for each: the frame around it (z, y), the first
+// corner, the ways to the other two, and twice its area. That is much faster to search.
+function sheet(all, end) {
+  const list = [];
+  for (const [a, b, c] of all) {
+    if (a[0] * end < 0) continue;
+    const det = (b[2] - a[2]) * (c[1] - a[1]) - (c[2] - a[2]) * (b[1] - a[1]);
+    if (Math.abs(det) < 1e-9) continue;
+    for (const k of [2, 1]) {
+      const low = Math.min(a[k], b[k], c[k]), high = Math.max(a[k], b[k], c[k]), more = (high - low) * 0.01 + 1e-6;
+      list.push(low - more, high + more);
+    }
+    list.push(a[0], a[1], a[2]);
+    for (const p of [b, c]) list.push(p[0] - a[0], p[1] - a[1], p[2] - a[2]);
+    list.push(det);
+  }
+  return Float64Array.from(list);
 }
 
 // A lamp, grille or plate that follows the curve of an end. It bends where the body bends.
@@ -1348,11 +1367,11 @@ export function colorFor(id, r) {
   return colors[0][0];
 }
 
-// The geometry of one model. lod: 0 near, 1 middle, 2 far.
-export function carShape(id, lod) {
+// The shape of one model, as plain lists. lod: 0 near, 1 middle, 2 far.
+export function carShape({ id, lod }) {
   const pen = new Pen();
   MODELS[id].make(pen, lod);
-  return { solid: geometryOf(pen.b), glass: pen.g.idx.length ? geometryOf(pen.g) : null };
+  return { solid: pen.b.data(), glass: pen.g.idx.length ? pen.g.data() : null };
 }
 
 // ---------- how the surfaces look ----------

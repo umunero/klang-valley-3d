@@ -2,6 +2,7 @@
 // keeps the result as a picture, which is renewed a small piece per frame while the sun and wind move.
 
 import * as THREE from 'three';
+import { rest } from '../core/chores.js';
 import { Pass } from './picture.js';
 import { shared } from './shade.js';
 
@@ -126,14 +127,9 @@ export class Clouds {
     this.turn = plain ? 0.05 : 0.012; // radians of the sun until new clouds are painted
     this.long = plain ? 60 : 20; // seconds, if the sun does not move
     const n = 64;
-    const matter = new THREE.WebGL3DRenderTarget(n, n, n, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
+    const matter = (this.matter = new THREE.WebGL3DRenderTarget(n, n, n, { depthBuffer: false, wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter }));
     matter.texture.wrapR = THREE.RepeatWrapping;
-    const make = new Pass(MATTER, { uSlice: { value: 0 } });
-    for (let z = 0; z < n; z++) {
-      make.uniforms.uSlice.value = (z + 0.5) / n;
-      make.draw(renderer, matter, z);
-    }
-    make.material.dispose();
+    this.make = new Pass(MATTER, { uSlice: { value: 0 } });
     const [w, h] = (this.size = trees >= 0.8 ? [2048, 512] : [1024, 256]);
     this.cells = trees >= 0.8 || plain ? [16, 8] : [8, 4];
     const sheet = () => new THREE.WebGLRenderTarget(w, h, { depthBuffer: false, wrapS: THREE.RepeatWrapping, minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter });
@@ -148,6 +144,29 @@ export class Clouds {
     this.fresh = false; // nothing painted yet
     this.frame = 0;
     this.used = new THREE.Vector3();
+  }
+
+  // What draws them, and into what, see programs.js.
+  steps() {
+    return [[this.make, this.matter], [this.even, this.raw], [this.paint, this.raw]];
+  }
+
+  // The block of matter and the first clouds, painted with breaks while the city is still loading.
+  async first(clock, cover) {
+    const { make, matter, renderer } = this;
+    for (let z = 0; z < matter.depth; z++) {
+      make.uniforms.uSlice.value = (z + 0.5) / matter.depth;
+      make.draw(renderer, matter, z);
+      if (z % 8 === 7) await rest();
+    }
+    make.material.dispose();
+    this.begin(clock, cover);
+    for (let n = 1; this.piece >= 0; n++) {
+      this.step();
+      if (n % 8 === 0) await rest();
+    }
+    this.fresh = true;
+    this.fading = 1;
   }
 
   // cover: 0 clear to 1 grey.

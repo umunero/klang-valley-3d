@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { plantMaterials } from './materials.js';
 import { LEAFY, PALM } from './plants.js';
 import { shared } from './shade.js';
-import { TREES, leafPicture, treePictures, tuft } from './treeshapes.js';
+import { TREES, leafTexture, treePictures, tuft } from './treeshapes.js';
 
 // Which kind of tree stands somewhere, from its size and random number. The far trees use the same rule.
 export const kindOf = (type, size, random) => (type === PALM ? (random < 0.5 ? 3 : 4) : size > 0.95 ? (random < 0.42 ? 0 : 1) : random < 0.3 ? 2 : 1);
@@ -12,11 +12,11 @@ export const kindOf = (type, size, random) => (type === PALM ? (random < 0.5 ? 3
 const TUFTS = 30, GAP = 0.8; // grass blades: reach and distance in metres
 
 export class Greenery {
-  // quality.leaves: metres up to which trees are drawn with all their leaves.
-  constructor(scene, renderer, quality) {
+  // quality.leaves: metres up to which trees are drawn with all their leaves. leaves: the picture from leaves.js.
+  constructor(scene, renderer, quality, leaves) {
     const { trees, shadows, samples } = quality;
     this.quality = quality;
-    const map = leafPicture();
+    const map = leafTexture(leaves);
     const shapes = TREES.map((t) => t.make());
     this.materials = plantMaterials(map, treePictures(renderer, shapes, map), { soft: samples > 0 });
     const room = trees >= 1 ? 420 : 260;

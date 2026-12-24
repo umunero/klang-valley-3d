@@ -233,7 +233,7 @@ export class Check {
       `${browser}, ${more?.model ? `${more.model}, ` : ''}${system}${more?.platformVersion ? ` (${more.platformVersion})` : ''}`,
       `Screen ${innerWidth} × ${innerHeight} at ${+devicePixelRatio.toFixed(2)}, ${nav.deviceMemory ? `${nav.deviceMemory} GB or more, ` : ''}${nav.hardwareConcurrency ?? '?'} cores`,
       `Graphics ${found?.name ?? 'unknown'}, speed ${found?.chip ?? '?'}`,
-      `Processor speed ${brainSpeed().toFixed(2)}`,
+      `Processor speed ${(await brainSpeed()).toFixed(2)}`,
       ...(game.spoilt?.length ? [`Left out, because this device draws it wrong: ${game.spoilt.join(', ')}`] : []),
       troubles.length ? `Errors:\n${troubles.join('\n')}` : 'No errors',
     ].join('\n');

@@ -31,10 +31,30 @@ export async function bitmapOf(from, wide = 0) {
     }
     return createImageBitmap(from);
   }
-  if (!(from instanceof Blob)) return from;
+  return from instanceof Blob ? imageOf(from) : from;
+}
+
+async function imageOf(file) {
   const image = new Image();
-  image.src = URL.createObjectURL(from);
+  image.src = URL.createObjectURL(file);
   await image.decode();
   URL.revokeObjectURL(image.src);
   return image;
+}
+
+// For a file whose fourth number says something of its own and must not be mixed into the colours. A browser
+// that knows this wish asks for it; the others read the file the old way, while the page waits.
+export async function exactBitmapOf(file) {
+  let known = false;
+  const wish = {
+    colorSpaceConversion: 'none',
+    get premultiplyAlpha() {
+      known = true;
+      return 'none';
+    },
+  };
+  const image = globalThis.createImageBitmap ? await createImageBitmap(file, wish).catch(() => null) : null;
+  if (known && image) return image;
+  image?.close();
+  return imageOf(file);
 }

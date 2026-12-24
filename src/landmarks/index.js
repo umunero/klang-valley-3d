@@ -20,6 +20,12 @@ export class Landmarks {
       return { ...l, y, shown: null, want: null };
     });
     this.waits = new Map(); // what was asked for: name -> { job, done }
+    this.employ();
+    this.loaded = this.load();
+  }
+
+  employ() {
+    const { world } = this;
     let maker = null;
     try {
       maker = new Maker();
@@ -65,6 +71,7 @@ export class Landmarks {
     await Promise.all(this.list.map(async (l) => {
       const s = await this.make(l, 'solids');
       l.material = richMaterial(`model-${l.id}`, { color: s.color, top: s.top });
+      l.material.userData.later = true; // its program is made when somebody comes near, see update()
       l.solid = this.world.solids.add(l.x, l.z, s.r, s.walls, s.floors);
     }));
     this.ready = true;
@@ -84,15 +91,15 @@ export class Landmarks {
     if (!next.want) return void this.show(next, null, null);
     const { want } = next;
     this.busy = true;
-    this.make(next, want).then((data) => {
+    Promise.all([this.make(next, want), this.prepare?.(next.material)]).then(([data]) => {
       this.busy = false;
       this.show(next, want, data);
     });
   }
 
-  // Is a building in front of the visitor still missing?
-  missing(x, z) {
-    return this.list.some((l) => !l.shown && Math.hypot(l.x - x, l.z - z) - l.r < 500);
+  // The buildings that somebody at this place has in front of them.
+  around(x, z) {
+    return this.list.filter((l) => Math.hypot(l.x - x, l.z - z) - l.r < 500);
   }
 
   show(l, detail, data) {

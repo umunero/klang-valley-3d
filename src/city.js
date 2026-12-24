@@ -2,7 +2,9 @@
 // own, after the lesson and the map, and adds itself to the game.
 
 import * as THREE from 'three';
+import { TILE } from '../shared/geo.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
+import { rest } from './core/chores.js';
 import { ChipTime } from './core/chiptime.js';
 import { cityIsFine, cityRuns, goFlat, keepPlace, tooMuch } from './core/device.js';
 import { drawSteps, firstStep, lighten, workSteps } from './core/looks.js';
@@ -14,6 +16,7 @@ import { Sound } from './core/sound.js';
 import { MINUTE } from './game.js';
 import { Landmarks } from './landmarks/index.js';
 import { Passersby } from './life/crowd.js';
+import { carShapes } from './life/fleet.js';
 import { Marker } from './life/marker.js';
 import { peopleMaterials } from './life/people.js';
 import { Follow, Player } from './life/player.js';
@@ -24,17 +27,21 @@ import { Guide } from './transit/guide.js';
 import { Planner } from './transit/planner.js';
 import { Stations } from './transit/stations.js';
 import { Tracks } from './transit/track.js';
-import { Trains } from './transit/trains.js';
+import { Trains, trainShapes } from './transit/trains.js';
 import { Travel } from './transit/travel.js';
 import { PLACES } from './ui/start.js';
+import { Workshop } from './workshop/index.js';
 import { CityLight } from './world/citylight.js';
+import { buildingMaterial } from './world/facade.js';
 import { Fountains } from './world/fountains.js';
+import { roadMaterial } from './world/materials.js';
 import { Picture } from './world/picture.js';
-import { makeNoise, shared } from './world/shade.js';
+import { Pieces } from './world/pieces.js';
+import { Programs } from './world/programs.js';
+import { shared, useNoise } from './world/shade.js';
 import { makeShopArt } from './world/shopart.js';
 import { Sky } from './world/sky.js';
-import { warmUp } from './world/warmup.js';
-import { World } from './world/world.js';
+import { World, loadLand } from './world/world.js';
 
 const STILL = { x: 0, y: 0 };
 const CRISP = 1.25; // pictures with fewer dots for one dot of the page are enlarged by picture.js
@@ -43,18 +50,22 @@ const JERKY = 45; // ms from one picture to the next that nobody would call smoo
 
 // What the game can do once there is a city.
 const CITY = {
-  open() {
+  async open() {
     const renderer = (this.renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, powerPreference: 'high-performance' }));
     this.holder.append(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
       this.lose();
     });
-    const { level, chip, brain } = chooseLevel(renderer.getContext());
+    const gl = renderer.getContext();
+    // three.js asks the graphics chip for these numbers when it copies a part of a picture, and then waits until the chip
+    // has done all its other work: seconds, while the city is loading. They are 0 from the start. Once told, it knows.
+    for (const name of ['ROW_LENGTH', 'IMAGE_HEIGHT', 'SKIP_PIXELS', 'SKIP_ROWS', 'SKIP_IMAGES']) renderer.state.pixelStorei(gl[`UNPACK_${name}`], 0);
+    const { level, chip, brain } = await chooseLevel(gl);
     this.level = this.like = level; // like: the level that the city resembles now, see simpler()
     cityRuns(level);
     this.quality = { ...LEVELS[level] }; // changes while playing, see adapt()
-    this.chip = new ChipTime(renderer.getContext());
+    this.chip = new ChipTime(gl);
     this.chip.speed = chip;
     this.brain = brain;
     renderer.shadowMap.enabled = this.quality.shadows;
@@ -66,23 +77,33 @@ const CITY = {
     if (this.turning) this.follow.speed = this.turning;
     this.spare = 3; // milliseconds per picture for work that can wait
     this.keepPace();
-    makeNoise();
-    makeShopArt();
+    this.fit(); // programs want to know what kind of picture they paint, see programs.js
   },
 
-  async load(progress) {
-    const [grid, packed] = await Promise.all([loadGround(), loadData('ground.bin', true)]);
+  // files: see cityFiles. leaves: resolves with their picture, see leaves.js.
+  async load(files, leaves, progress) {
+    const { scene, renderer, quality } = this;
+    // While the files are on their way, the first programs are made.
+    this.sky = new Sky(scene, renderer, quality);
+    this.sky.view = quality.view;
+    this.light = new CityLight(renderer, scene, quality);
+    shared.uReach.value = quality.shadows ? quality.reach : 0;
+    this.programs = new Programs(this);
+    const given = { buildings: buildingMaterial(), roads: roadMaterial(), pieces: files.pieces };
+    this.programs.more();
+    await rest();
+    const [grid, packed] = await files.ground;
     progress?.(0.25);
     const heights = unpackHeights(new Int16Array(packed), grid.cols);
     this.terrain = new Terrain(grid, heights);
-    this.sky = new Sky(this.scene, this.renderer, this.quality);
-    this.sky.view = this.quality.view;
-    this.world = new World(this.scene, this.terrain, heights, this.quality, this.renderer);
-    this.light = this.world.light = new CityLight(this.renderer, this.scene, this.quality);
-    shared.uReach.value = this.quality.shadows ? this.quality.reach : 0;
+    await rest();
+    this.world = new World(scene, this.terrain, heights, quality, renderer, given, await leaves);
+    this.world.light = this.light;
+    await rest();
     this.peopleMaterials = peopleMaterials();
-    this.player = new Player(this.scene, this.peopleMaterials, { shadows: this.quality.shadows });
-    await this.world.loadFar();
+    this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows });
+    this.world.paintLand(await files.land);
+    this.programs.more();
     progress?.(0.5);
   },
 
@@ -95,12 +116,25 @@ const CITY = {
     const { world, landmarks } = this, from = performance.now(), all = world.waiting || 1;
     for (let streets = 0; performance.now() - from < 20000; ) {
       if (!world.waiting || (world.near.length && world.waiting < all * 0.55)) streets ||= performance.now();
-      if (streets && (!landmarks.missing(x, z) || performance.now() - streets > 6000)) break;
-      await new Promise((r) => setTimeout(r, 16));
+      if (streets && (landmarks.around(x, z).every((l) => l.shown) || performance.now() - streets > 6000)) break;
+      // There are no pictures yet that could come late. With nothing to do the page waits for its helpers.
+      await (world.chores.busy ? rest() : new Promise((r) => setTimeout(r, 8)));
       world.update(x, z);
       landmarks.update(x, z);
       world.chores.run(10);
       progress?.(0.5 + 0.5 * (1 - world.waiting / all));
+    }
+  },
+
+  // The first picture needs a lot at once: clouds, and how much sky every place sees. All of it is made with
+  // breaks, because somebody may already use the lesson.
+  async dawn() {
+    const { sky, light } = this;
+    sky.set(this.hours);
+    await sky.clouds.first(this.clock, this.cover ?? this.cloudy());
+    while (light.todo.length) {
+      light.look(light.todo.shift());
+      await rest();
     }
   },
 
@@ -354,27 +388,64 @@ const CITY = {
   },
 };
 
+// The files for the start. All of them set out at once, while the page still finds out how fast this device is.
+function cityFiles({ x, z }) {
+  const pieces = new Pieces(), tx = Math.round(x / TILE), tz = Math.round(z / TILE);
+  const files = { ground: Promise.all([loadGround(), loadData('ground.bin', true)]), towers: loadData('skyline.bin'), land: loadLand() };
+  const around = [[tx, tz], [tx - 1, tz], [tx, tz - 1], [tx - 1, tz - 1]].map(([a, b]) => pieces.get(a, b)); // it keeps them
+  for (const file of [...Object.values(files), ...around]) file.catch(() => {}); // seen when it is needed
+  return { ...files, pieces };
+}
+
+// Fills the city. What takes long is made by the shop in the background, the rest here piece by piece: somebody may
+// be using the lesson at this time, and it has to answer at once.
+async function fillCity(game, { shop, files, lines, from, loading }) {
+  const signs = makeShopArt(), noise = shop.make('noise').then(useNoise), leaves = shop.make('leaves');
+  const cars = carShapes(shop), trains = lines.then(() => trainShapes(game.network, shop));
+  trains.catch(() => {}); // lines tells what is wrong
+  await game.load(files, leaves, (share) => loading(share * 0.6));
+  await lines;
+  const { network, world, quality, programs } = game;
+  const distance = files.towers.then((rows) => shop.make('distance', { grid: world.grid, heights: world.terrain.h, rows }));
+  distance.catch(() => {}); // seen below
+  const parts = {
+    tracks: () => new Tracks(network, world, quality),
+    stations: () => new Stations(network, world, game.tracks, quality),
+    landmarks: () => new Landmarks(world),
+    trains: async () => new Trains(network, world, quality, await trains),
+    travel: () => new Travel(game),
+    planner: () => game.planner ?? new Planner(network),
+    guide: () => new Guide(game, game.planner),
+    places: () => new Places(game),
+    fountains: () => new Fountains(world),
+    passersby: () => new Passersby(game),
+    traffic: async () => new Traffic(game, { shapes: await cars }),
+    sound: () => new Sound(game),
+  };
+  for (const name in parts) {
+    game[name] = await parts[name]();
+    programs.more();
+    // With the landmarks it is known where no tree may grow. So the streets can begin.
+    if (game.landmarks) world.update(from.x, from.z);
+    await rest();
+  }
+  world.addDistance(await distance);
+  await Promise.all([signs, noise]);
+}
+
 // Puts the city into the game. lines: resolves when the train network is there. loading: called with
 // the share that is done. back: where somebody was before the page had to start again.
 export async function openCity(game, lines, loading, back) {
+  const from = back ?? PLACES[0], files = cityFiles(from);
   Object.assign(game, CITY);
-  game.open();
-  await game.load((share) => loading(share * 0.6));
-  await lines;
-  const { world, quality } = game;
-  game.tracks = new Tracks(game.network, world, quality);
-  game.stations = new Stations(game.network, world, game.tracks, quality);
-  game.trains = new Trains(game.network, world, quality);
-  game.travel = new Travel(game);
-  game.planner ??= new Planner(game.network);
-  game.guide = new Guide(game, game.planner);
-  game.places = new Places(game);
-  game.landmarks = new Landmarks(world);
-  game.fountains = new Fountains(world);
+  await game.open();
+  const shop = new Workshop();
+  try {
+    await fillCity(game, { shop, files, lines, from, loading });
+  } finally {
+    shop.close();
+  }
   const marker = new Marker(game.scene);
-  game.passersby = new Passersby(game);
-  game.traffic = new Traffic(game);
-  game.sound = new Sound(game);
   // People walk around cars, not through them.
   const { limit } = game;
   game.limit = (x, z, player) => {
@@ -412,15 +483,23 @@ export async function openCity(game, lines, loading, back) {
     game.traffic,
     game.sound,
   );
-  await game.landmarks.load();
+  await game.landmarks.loaded;
   game.fit();
   if (back) game.time = back.time;
-  const [warm] = await Promise.all([warmUp(game), game.start(back ?? PLACES[0], (share) => loading(0.4 + share * 0.6))]);
-  game.spoilt = game.picture.prove(); // effects that this device draws wrong
+  const { landmarks, programs, world: { buildings } } = game, prepare = (landmarks.prepare = (material) => programs.make(material));
+  for (const l of landmarks.around(from.x, from.z)) prepare(l.material);
+  await Promise.all([
+    programs.all(),
+    game.start(from, (share) => loading(0.4 + share * 0.6)),
+  ]);
+  if (!programs.behind) await buildings.finish(prepare);
+  await game.dawn();
+  game.spoilt = await game.picture.prove(); // effects that this device draws wrong
+  game.update(0.001); // puts people, cars and trains in their places
   game.render();
-  game.scene.remove(warm);
   game.run();
   game.ready = true;
+  if (programs.behind) buildings.finish(prepare);
   game.pictures?.close(); // the city paints the map from now on
   game.pictures = null;
   document.addEventListener('visibilitychange', () => document.hidden && !game.lost && keepPlace(game.whereabouts()));
