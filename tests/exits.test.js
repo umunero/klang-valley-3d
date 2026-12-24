@@ -7,6 +7,7 @@ import { EXIT, exitShape, passedGates, stationLayout, toWorld } from '../shared/
 import { Player } from '../src/life/player.js';
 import { Planner } from '../src/transit/planner.js';
 import { built, hung, terrain } from './built.js';
+import { led } from './walker.js';
 
 const HALL = 21, COLUMN = 0.72;
 const PLACES = [
@@ -99,6 +100,23 @@ test('the camera knows the ceiling of a gallery', () => {
     const roof = s.all.view(x, y, z)?.roof;
     assert.ok(roof > y + 2.2 && roof < y + 2.65, `${code}: ${roof - y}`);
     assert.equal(s.rooms.place(x, z, y).outside, false);
+  }
+});
+
+test('the guide leads through a far exit, from the train to a shop in the street and back', () => {
+  for (const [code, exits, far] of [['AG8', PLACES[2][2], 'AG12'], ['KJ14', PLACES[0][2], 'KJ20'], ['KJ14', PLACES[1][2], 'KJ20']]) {
+    const s = station(code, exits), [e] = s.exits, { network } = s.all, planner = new Planner(network), other = network.stations.find((q) => Object.values(q.codes).includes(far));
+    // On the side of the street away from the station: straight on, the stairs of another station can open in the ground.
+    const { tx, tz } = s.st, x = e.sx + Math.cos(e.out) * 6 - tz * e.side * 30, z = e.sz + Math.sin(e.out) * 6 + tx * e.side * 30, shop = { x, z, name: 'a shop' };
+    const [here] = planner.routes({ station: other.id }, shop, { max: 1 }), [back] = planner.routes(shop, { station: other.id }, { max: 1 });
+    const last = here.legs.findIndex((g) => g.part === 'out');
+    assert.equal(here.legs[last].to.exit, 0, code);
+    for (const platform of s.L.platforms.keys()) {
+      const p = s.L.platforms[platform], from = place(s, -24, (p.a(-24) + p.b(-24)) / 2, s.st.y + 1.05);
+      const arrived = ({ guide, player }) => guide.text === 'You have arrived at a shop' && Math.hypot(player.x - x, player.z - z) < 30 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3;
+      assert.deepEqual(led(s, { ...here, legs: here.legs.slice(last) }, from, arrived), { legs: 'out street', back: 0 }, code);
+    }
+    assert.deepEqual(led(s, back, { x, y: terrain.at(x, z), z }, ({ guide, travel }) => guide.leg.kind === 'wait' && travel.at?.on), { legs: 'street in', back: 0 }, code);
   }
 });
 

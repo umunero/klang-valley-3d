@@ -32,7 +32,7 @@ export function built(code, change = () => {}, file = null) {
   const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });
   const s = stations.list[st.id];
   stations.need(s);
-  return Object.assign(s, { all: stations, solids: world.solids });
+  return Object.assign(s, { all: stations, world, solids: world.solids });
 }
 
 // The corners of all boards of one kind, four for each, as [along the platform, up, across].

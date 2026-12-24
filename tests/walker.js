@@ -6,6 +6,7 @@ import { toWorld } from '../shared/station.js';
 import { Game } from '../src/game.js';
 import { Player } from '../src/life/player.js';
 import { Guide } from '../src/transit/guide.js';
+import { Planner } from '../src/transit/planner.js';
 import { Trains } from '../src/transit/trains.js';
 import { Travel } from '../src/transit/travel.js';
 import { AG, KJ, by, line, looksInto, network, passage, planner, sight, stations, terrain, world } from './jamek.js';
@@ -23,23 +24,60 @@ export const standing = (edge) => {
 
 // The real Travel with a player and a guide, but without pictures. dark: how often the screen went dark, asked: the
 // menus that came up, answers: what is chosen there, one after the other. Without an answer nothing is chosen.
-export function play({ x, y, z }, answers = []) {
+// city: another one than that of Masjid Jamek.
+export function play({ x, y, z }, answers = [], { planner: plan, ...city } = { world, terrain, stations, network, planner }) {
   const player = Object.create(Player.prototype);
   Object.assign(player, { turn: 0, step: 0, stride: 0, sit: 0, air: 0 });
   player.place(x, y, z);
   const game = {
-    player, world, terrain, stations, network, dark: 0, asked: [], hints: [], busy: false, mode: null,
+    player, ...city, dark: 0, asked: [], hints: [], busy: false, mode: null,
     follow: { now: 2, first: false }, sky: { dome: {} }, peopleMaterials: { light: { value: 0 } },
     trains: { standing, near: () => false, car: Trains.prototype.car }, hint: Game.prototype.hint,
     fade(change) { this.dark++; change(); return Promise.resolve(); },
     choose(title, options) { this.asked.push({ title, options }); return Promise.resolve(answers.shift() ?? -1); },
   };
   game.travel = new Travel(game);
-  game.guide = new Guide(game, planner);
+  game.guide = new Guide(game, plan);
   // As they come out of a train, in the light of that place. The rooms below are lower than any street here.
-  world.underground = y < 30;
+  city.world.underground = y < 30;
   game.travel.inside = y < 30 ? 1 : 0;
   return game;
+}
+
+// Somebody who does what the guide says in a station made by built.js, until done(game) holds: straight to each point it shows.
+// They only step aside for what is as small as a bench or a board. Gives the parts of the route they came through, and how often the guide went back to an earlier point.
+export function led(s, route, from, done) {
+  const { network } = s.all, game = play(from, [], { world: s.world, terrain, stations: s.all, network, planner: new Planner(network) }), { guide, player, travel } = game, legs = [];
+  s.world.underground = false;
+  travel.update(1 / 30); // the game knows where they are
+  guide.start(route);
+  const shown = new Set();
+  let best = Infinity, still = 0, back = 0, last = null, aside = null;
+  for (let n = 0; n < 9000; n++) {
+    travel.update(1 / 30);
+    guide.update(1 / 30);
+    if (done(game)) return { legs: legs.join(' '), back };
+    const { target, leg } = guide, name = leg?.part ?? leg?.kind;
+    const dx = player.x - s.st.x, dz = player.z - s.st.z, where = `${(dx * s.st.tx + dz * s.st.tz).toFixed(1)}, ${(dz * s.st.tx - dx * s.st.tz).toFixed(1)}, ${(player.y - s.st.y).toFixed(1)} above the rails: ${guide.text}`;
+    if (legs.at(-1) !== name) legs.push(name);
+    assert.ok(target, `the guide has no point at ${where}`);
+    const spot = `${leg.kind} ${target.x.toFixed(1)}, ${target.z.toFixed(1)}`;
+    if (spot !== last && shown.has(spot) && ++back > 20) assert.fail(`the guide goes back and forth at ${where}`);
+    shown.add(last = spot);
+    const d = Math.hypot(target.x - player.x, target.z - player.z);
+    if (d < best - 0.02 || d > best + 1) [best, still] = [d, 0];
+    else if (++still > 120) assert.fail(`stuck at ${where}`);
+    if (still === 15) {
+      const { x, y, z } = player, [fx, fz] = [(target.x - x) / d, (target.z - z) / d], free = (x0, z0, x1, z1) => s.solids.clear(x0, y + 0.4, z0, x1, y + 0.4, z1) === 1;
+      const to = [1, -1].map((k) => [x - fz * k * 0.9, z + fx * k * 0.9]).find(([a, b]) => free(x, z, a, b) && free(a, b, a + fx * 1.2, b + fz * 1.2));
+      aside = to && { x: to[0], z: to[1], left: 60 };
+    }
+    if (aside && (--aside.left < 0 || Math.hypot(aside.x - player.x, aside.z - player.z) < 0.15)) aside = null;
+    const to = aside ?? target;
+    player.walk(1 / 30, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - to.x, player.z - to.z), { solids: s.solids, limit: game.limit });
+    assert.ok(player.ground, `falls at ${where}`);
+  }
+  return assert.fail(`${legs.join(' ')}, and then no end: ${guide.text}`);
 }
 
 // Until all that was waiting for something has gone on.

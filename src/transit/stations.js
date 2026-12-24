@@ -384,7 +384,8 @@ export class Stations {
     }
   }
 
-  // Where in a station somebody is: the platform, its coordinates and the edges with trains.
+  // Where in a station somebody is: the platform, its coordinates and the edges with trains, or the ticket hall. The stairs
+  // between the two belong to the hall.
   locate(x, y, z) {
     for (const s of this.list) {
       if (!s.inner?.ready || s.away > 0) continue;
@@ -396,39 +397,65 @@ export class Stations {
         const base = st.stacked ? st.ys[i] : st.y;
         if (Math.abs(y - base - FLOOR) < 0.9 && v > p.a(u) - 2 && v < p.b(u) + 2 && Math.abs(u) < L.long + 5) return { s, u, v, platform: i, on: true, edges: s.edges.filter((e) => e.platform === i) };
       }
-      if (st.kind !== 'under' && Math.abs(y - st.y - L.hall.y) < 1 && Math.abs(u) < L.hall.u && v > L.v0 && v < L.v1) return { s, u, v, hall: true };
+      if (st.kind === 'under') continue;
+      const hall = st.y + L.hall.y;
+      if (Math.abs(y - hall) < 1 && Math.abs(u) < L.hall.u && v > L.v0 && v < L.v1) return { s, u, v, hall: true };
+      for (const q of L.stairs) {
+        const t = (u - q.u0) / (q.u1 - q.u0), floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR;
+        if (t > -0.1 && t < 1.1 && Math.abs(v - q.v) < STAIR / 2 && Math.abs(y - hall - (floor - hall) * t) < 1) return { s, u, v, hall: true };
+      }
     }
     return null;
   }
 
-  // The way from the street up to a platform: points to walk to, one after the other.
-  // Underground stations have none, their stairs lead there by themselves.
-  way(s, exit, platform) {
-    const { st, L } = s, e = s.exits[exit];
-    const point = (u, v, y, near = 0.6) => {
-      const [x, z] = toWorld(st, u, v);
-      return { x, y, z, near };
-    };
-    const hall = st.y + L.hall.y, { shape } = e, { gallery } = shape, gate = e.u + 0.75;
-    const stairs = L.stairs.filter((q) => q.platform === platform).reduce((a, q) => (Math.abs(q.u0 - gate) < Math.abs(a.u0 - gate) ? q : a));
-    const up = Math.sign(stairs.u1 - stairs.u0), foot = stairs.u0 - up * (st.kind === 'high' ? 1.2 : 1.4);
+  // The way from the street up to a platform: points to walk to, one after the other, and how close to each people have to
+  // come. who: somebody at u, v on that platform, for the way back. Underground stations have none, their stairs lead there
+  // by themselves.
+  way(s, exit, platform, who = null) {
+    const { st, L } = s, e = s.exits[exit], y = st.y + L.hall.y, { shape } = e, { gallery } = shape, gate = e.u + 0.75;
+    const point = (u, v, near) => spot(st, u, v, y, near), stairs = this.stairs(s, platform, gate, who);
     // Through the end wall they come in between the platforms, and go along the side where their stairs are.
     const side = gallery && !st.island ? Math.sign(stairs.v - (L.v0 + L.v1) / 2) : e.side, wall = side > 0 ? L.v1 : L.v0, lane = wall - side * 4;
     const k = gallery && Math.sign(gallery.u0), inside = gallery && gallery.u0 - k * 3.7;
+    // On the half of the street stairs with the steps: before the first one, not beside it, and at the top.
+    const [a, c] = shape.step, street = spot(st, shape.foot[0] + a * 1.5 - c * STEPS, shape.foot[1] + c * 1.5 + a * STEPS, 0, 0.7);
+    street.y = this.world.terrain.at(street.x, street.z);
     return [
-      { x: e.sx, z: e.sz, y: this.world.terrain.at(e.sx, e.sz), near: 1.2 },
-      point(shape.top[0] - shape.step[1] * STEPS, shape.top[1] + shape.step[0] * STEPS, hall), point(...shape.corner, hall), point(...shape.start, hall),
-      ...(gallery ? [point(e.u, gallery.v, hall), point(gallery.u0 - k * 1.2, gallery.v + 0.75, hall, 0.35), point(inside, gallery.v + 0.75, hall, 0.35), point(inside, lane, hall)]
-        : [point(gate, wall - side * 1.2, hall, 0.35), point(gate, wall - side * 3.7, hall, 0.35), ...(st.kind === 'high' ? [point(gate, lane, hall)] : [])]),
-      point(foot, lane, hall, 0.8), point(foot, stairs.v + STEPS, hall, 0),
-      point(stairs.u1 + up * 0.8, stairs.v + STEPS, (st.stacked ? st.ys[platform] : st.y) + FLOOR, 0.6),
+      street, point(shape.top[0] - c * STEPS, shape.top[1] + a * STEPS), point(...shape.corner), point(...shape.start),
+      ...(gallery ? [point(e.u, gallery.v), point(gallery.u0 - k * 1.2, gallery.v + 0.75, 0.3), point(inside, gallery.v + 0.75, 0.3), point(inside, lane)]
+        : [point(gate, wall - side * 1.2, 0.3), point(gate, wall - side * 3.7, 0.3), ...(st.kind === 'high' ? [point(gate, lane)] : [])]),
+      ...this.climb(s, stairs, lane, who),
     ];
   }
 
-  // The same from one platform to another through the hall.
-  across(s, from, to) {
-    const near = s.exits.reduce((a, e, i) => (Math.abs(e.u) < Math.abs(s.exits[a].u) ? i : a), 0);
-    return [...this.way(s, near, from).slice(-3).reverse(), ...this.way(s, near, to).slice(-3)];
+  // The stairs of a platform with the shortest way to a place u in the hall.
+  stairs({ L }, platform, u, who) {
+    const far = (q) => Math.abs(q.u0 - u) + (who ? Math.abs(q.u1 - who.u) : 0);
+    return L.stairs.filter((q) => q.platform === platform).reduce((a, q) => (far(q) < far(a) ? q : a));
+  }
+
+  // From the hall up some stairs, and around them to somebody who stands behind them.
+  climb(s, q, lane, who) {
+    const { st, L } = s, hall = st.y + L.hall.y, floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR, up = Math.sign(q.u1 - q.u0);
+    const foot = q.u0 - up * (st.kind === 'high' ? 1.2 : 1.4), head = q.u1 + up * 0.8;
+    const points = [spot(st, foot, lane, hall, 1.5), spot(st, foot, q.v + STEPS, hall, 0.7), spot(st, head, q.v + STEPS, floor, 0.5)];
+    if (!who || (who.u - q.u1) * up > 0) return points;
+    const v = q.v + this.passing(s, q, who) * (STAIR / 2 + 0.7);
+    points.push(spot(st, head, v, floor));
+    if ((who.u - q.u0) * up < 0) points.push(spot(st, q.u0 - up * 0.7, v, floor));
+    return points;
+  }
+
+  // To a platform for somebody at u, v on another one or in the hall, without going out.
+  across(s, who, to) {
+    const down = who.level === undefined ? null : this.stairs(s, who.level, who.u, who), up = this.stairs(s, to, down?.u0 ?? who.u);
+    const lane = (q) => q.v + this.passing(s, q, who) * (STAIR / 2 + 1.4);
+    return [...(down ? this.climb(s, down, lane(down), who).reverse() : []), ...this.climb(s, up, lane(up))];
+  }
+
+  // On which side somebody can walk past some stairs: where they are, or where the track is.
+  passing({ st, L }, q, who) {
+    return Math.sign(st.island ? who.v - q.v : (L.v0 + L.v1) / 2 - q.v) || 1;
   }
 
   // What the camera behind somebody has to know about the rooms of a station around them, or null where there are none.
@@ -539,6 +566,12 @@ export class Stations {
 }
 
 // ---------- parts of a station above the ground ----------
+
+// A place people walk to, and how close they have to come to it before they turn to the next one.
+function spot(st, u, v, y, near = 1.3) {
+  const [x, z] = toWorld(st, u, v);
+  return { x, y, z, near };
+}
 
 const range = (from, to, step) => {
   const n = Math.max(1, Math.round((to - from) / step));

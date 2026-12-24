@@ -13,6 +13,7 @@ const OFF = 30; // metres beside the way along the streets that still count as f
 const CLOSE = 14; // metres from a place where no way is needed
 const COOL = 3; // seconds between two new routes
 const SHOWN = 6; // seconds the arrival is shown
+const LEFT = 3; // metres beside the way through a station, from there on they have left it
 const LOOK = 0.25; // seconds between two looks around on the way through a station
 const SLIP = 12; // seconds the guide says that this is the wrong train
 
@@ -86,7 +87,7 @@ export class Guide {
       return { station: passage.stations[part.f].id, platform: true, under: !!part.deep, level: part.platform, u: at?.u, edges: at?.edges, part, passage };
     }
     if (travel.room) return { station: travel.room.id, platform: true, under: true, level: travel.at?.platform, u: travel.at?.u, edges: travel.at?.edges };
-    if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, edges: travel.at.edges };
+    if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, v: travel.at.v, edges: travel.at.edges };
     return { street: true };
   }
 
@@ -417,23 +418,40 @@ export class Guide {
     return first;
   }
 
-  // Leads along points: gives the first one the player has not come past yet.
+  // Leads along points: gives the next one. They may run ahead or take a short cut, but are only sent back when they have
+  // left the way: points can be closer to each other than people come to them.
   lead(key, points) {
-    if (this.path?.key !== key) this.path = { key, points: points(), i: 0 };
-    const { points: list } = this.path;
-    const { player } = this.game;
-    const off = (p) => Math.hypot(p.x - player.x, p.z - player.z) + 3 * Math.abs(p.y - (player.y ?? p.y));
-    let best = 0;
-    for (let i = 1; i < list.length; i++) if (off(list[i]) < off(list[best])) best = i;
-    // Further along than expected, or gone back.
-    if (best > this.path.i || best < this.path.i - 1) this.path.i = best;
-    // Right below the next point: they have come off the stairs and must take them again.
-    const goal = list[this.path.i];
-    if (best < this.path.i && goal.y - (player.y ?? goal.y) > 2.5 && Math.hypot(goal.x - player.x, goal.z - player.z) < 2.5) this.path.i = best;
-    while (this.path.i < list.length - 1 && off(list[this.path.i]) < list[this.path.i].near + 0.7) this.path.i++;
-    this.path.rest = 0;
-    for (let i = this.path.i + 1; i < list.length; i++) this.path.rest += Math.hypot(list[i].x - list[i - 1].x, list[i].z - list[i - 1].z);
-    return list[this.path.i];
+    const begun = this.path?.key === key;
+    if (!begun) this.path = { key, points: points(), i: 0 };
+    const { path } = this;
+    let off = begun ? this.beside(path.points, path.i) : Infinity, from = path.i + 1;
+    if (off > LEFT) {
+      // Somewhere else on a platform, other stairs can be better.
+      if (begun && points && this.look <= 0) {
+        path.points = points();
+        this.look = LOOK;
+      }
+      off = Infinity;
+      from = 0;
+    }
+    const { points: list } = path;
+    for (let i = from; i < list.length; i++) {
+      const d = this.beside(list, i);
+      if (d >= off - 0.1) continue;
+      path.i = i;
+      off = d;
+    }
+    while (path.i < list.length - 1 && this.beside(list, path.i, path.i) < list[path.i].near) path.i++;
+    path.rest = 0;
+    for (let i = path.i + 1; i < list.length; i++) path.rest += Math.hypot(list[i].x - list[i - 1].x, list[i].z - list[i - 1].z);
+    return list[path.i];
+  }
+
+  // How far the player is from the piece of a way that ends at point i, or from that point alone. To another storey it is far.
+  beside(points, i, from = Math.max(i - 1, 0)) {
+    const { player } = this.game, a = points[from], b = points[i], dx = b.x - a.x, dz = b.z - a.z;
+    const t = clamp(((player.x - a.x) * dx + (player.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1), y = a.y + (b.y - a.y) * t;
+    return Math.hypot(a.x + dx * t - player.x, a.z + dz * t - player.z) + 2 * Math.abs(y - (player.y ?? y));
   }
 
   // Where the way on foot through joined stations has to lead: a platform or a way out.
@@ -499,7 +517,8 @@ export class Guide {
     return path.points[0];
   }
 
-  // Point by point through a station that stands above the ground. Null where that is not possible.
+  // Point by point through a station that stands above the ground. Null where that is not possible. exit: the one they come in
+  // or go out by, null for somebody who is inside already and wants to stay there.
   through(at, station, exit, out) {
     const { stations } = this.game;
     const s = stations?.list[station];
@@ -507,13 +526,14 @@ export class Guide {
     const i = Math.min(exit ?? 0, s.exits.length - 1);
     if (out) {
       const from = at.platform ? (at.level ?? 0) : (this.path?.level ?? 0);
-      const point = this.lead(`out ${station} ${i} ${from}`, () => stations.way(s, i, from).reverse());
+      const point = this.lead(`out ${station} ${i} ${from}`, () => stations.way(s, i, from, at.platform ? at : null).reverse());
       this.path.level = from;
       return point;
     }
     const stop = this.coming() && this.stopsFor(this.coming())[0];
     const to = stop?.edge?.platform ?? 0;
-    if (at.platform) return at.level === to ? null : this.lead(`across ${station} ${at.level} ${to}`, () => stations.across(s, at.level, to));
+    if (at.platform && at.level === to) return null;
+    if (at.platform || exit === null) return this.lead(`across ${station} ${to}`, () => stations.across(s, at, to));
     return this.lead(`in ${station} ${i} ${to}`, () => stations.way(s, i, to));
   }
 
@@ -596,7 +616,7 @@ export class Guide {
       const right = this.rightPlatform(at) && at.platform;
       // The other platform of a station with two levels below ground.
       if (!right && at.under && at.edges) return this.wayUp(station, at.level);
-      return (right ? null : this.through(at, station, 0, false)) ?? this.platform(station, at);
+      return (right ? null : this.through(at, station, null, false)) ?? this.platform(station, at);
     }
     if (leg.part === 'out') return at.under ? this.wayUp(at.station, at.level) : this.through(at, leg.from.station, leg.to.exit, true) ?? this.exit(leg.to);
     const goal = leg.to.station === undefined ? this.ground(leg.to.x, leg.to.z) : this.exit(leg.to);
