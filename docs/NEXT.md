@@ -9,6 +9,8 @@ computer on which the game was made does not have to do them.
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
+| [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | open |
+| [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
 
 ## Start
 
@@ -108,3 +110,139 @@ None of this is necessary. In the order of what one notices first:
 - Nobody has looked closely at trains that turn round at the end of a line, or at the edges between map tiles.
 - Nobody has tried by hand to sit down in a train. In Safari on a Mac, nobody has tried to make the map larger with two
   fingers on a real trackpad.
+
+## 7. Stations and streets like the real ones
+
+The owner wants the city to look like the real one, and **public transport comes first**: the stations, the streets in front
+of them, and the malls, schools, hospitals and other places they lead to. The rest of the city comes later.
+
+There are two parts, and several devices can work at the same time: one takes 7a, each of the others takes one station of
+7b. Write for example **"Do job 7a in docs/NEXT.md"** or **"Do job 7b in docs/NEXT.md for Bukit Bintang"**. Names for the
+branches: `job-7a`, `job-7b-bukit-bintang`.
+
+### 7a. Change trains on foot
+
+In a station with several lines the game has to show how to walk out of one train, which way to go, and which train to take
+next. The example of the owner: Masjid Jamek, from the Kelana Jaya Line to the Ampang Line.
+
+**Where it stands.** Nobody walks there. The guide only says "Change to the Ampang Line at Masjid Jamek". On the escalator a
+list comes up, the screen goes dark, and you stand in the ticket hall of the other station. It is like this at all 20 places
+where you change from one station to another:
+
+- Behind the same gates (11): Masjid Jamek, Chan Sow Lin, Hang Tuah, Kwasa Damansara, Maluri, Pasar Seni, Plaza Rakyat with
+  Merdeka, Putra Heights, Sungai Besi, Titiwangsa, Tun Razak Exchange.
+- Out through a gate and in again (9): Ampang Park, Bandar Tasik Selatan, Bandar Utama, Bukit Bintang, Dang Wangi with Bukit
+  Nanas, Glenmarie with Glenmarie 2, KL Sentral with Muzium Negara, Putrajaya Sentral, Sultan Ismail with Medan Tuanku.
+
+**How it really is at Masjid Jamek** (from [Wikipedia](https://en.wikipedia.org/wiki/Masjid_Jamek_LRT_station), so check it
+with photos or on the spot)
+
+1. Get off. The Kelana Jaya Line is below ground and has one platform between its two tracks.
+2. Go up one level by stairs, escalator or lift. Stay inside the gates.
+3. Choose your side here. To **Ampang or Putra Heights** (platform 2): up to the plaza at street level, then up to the raised
+   platform. To **Sentul Timur** (platform 1): through the passage under Jalan Tun Perak, then up.
+4. On the platform, read where the next train ends before you get on.
+
+**Watch out: the Ampang Line and the Sri Petaling Line share the same track** and the same platforms, from Sentul Timur to
+Chan Sow Lin (11 stations). After that one goes to Ampang and the other to Putra Heights.
+
+- To a station on the shared part, either train will do. To all others, only the right one.
+- In the wrong train: get off at Chan Sow Lin at the latest, and wait there for the right one.
+- The Kelana Jaya Line ends at Putra Heights too. So always name the line and the end: "Sri Petaling Line to Putra Heights".
+
+**What is missing**
+
+- **A way to walk.** Underground stations have only a platform hall. They need the level above it, and from there stairs,
+  passages or bridges to the other station. The jump can stay as a choice, "Skip the walk".
+- **Signs to the other line**, with its number, its colour and an arrow, on the platform and at every corner. The lesson says
+  "Follow the signs for number 3", but in the city there are none.
+- **A guide that says one step at a time, and which way**: "Go up the escalator", "Stay inside the gates and follow number 3",
+  "Go up to platform 2, Ampang Line to Ampang". Also arrows on the floor; so far they are only in the streets.
+- **The right train.** When the wrong one stands there, say so before people get on: "This train goes to Putra Heights. Wait
+  for the one to Ampang." In the wrong train the guide makes a new route, but does not say why.
+- **Both lines by name** where either train will do. So far the guide names only one of them.
+- **The real platform numbers.** The signs only count the directions. At Masjid Jamek 1 and 2 are the wrong way round.
+- **The same in the lesson**, in the same steps and words.
+
+**Where it is in the code**
+
+- The jump: `lifts`, `changes` and `change` in `src/transit/travel.js`. Below ground the city is switched off
+  (`world.underground`), so the new way needs a spot where that can happen unseen, such as a closed staircase.
+- Rooms and the ways through them: `underRooms`, `hallInside`, `way` and `across` in `src/transit/stations.js`.
+- Words and target: `changeWords` and `aim` in `src/transit/guide.js`. Arrows: `lay` in `src/life/marker.js`. Signs:
+  `stationSigns` in `src/transit/signs.js`. Lesson: `changeInside` in `src/transit/lesson.js`. Time for the walk: `changeLeg`
+  in `src/transit/planner.js`; it is a guess from the straight line until there is a real way.
+
+**Done when** somebody who has never been there walks from the Kelana Jaya Line at Masjid Jamek into the right train to
+Ampang, and back, without the screen going dark: once with the guide, once by the signs alone, and on a phone too. New tests
+play these walks, and `npm test` passes. Then the other places, first those behind the same gates. The easiest are Kwasa
+Damansara, Putra Heights and Tun Razak Exchange: there the two stations stand side by side.
+
+### 7b. One station after the other
+
+**Where it stands.** All 175 stations are at the right place and height, but they are made of the same parts: two kinds of
+roof for the raised ones, one kind of street entrance for the underground ones. No station has a look of its own. The streets
+have shop houses, buses, motorbikes, parked cars and lamps, but no bus stops, no signs to the station, no yellow paving for
+blind people, no parked motorbikes, no food stalls and no power lines. All malls look alike and have no name; only Suria KLCC
+and Sunway Pyramid have a model of their own.
+
+**What to do for each station, in this order**
+
+1. **The station**: entrances, roof, walls, colours and signs. Some looks serve several stations. The glass entrances of
+   Muzium Negara, Pasar Seni and Bukit Bintang are all [inspired by quartz crystals][quartz]. Inside, each of the seven
+   underground stations of the Kajang Line [has its own theme][art], for example a bright red wall at Bukit Bintang.
+2. **The street in front of it**, where people walk to the train: what is missing above, and the real names of the places next
+   to the entrance. The example of the owner is [this 3D Port Klang](https://www.facebook.com/reel/947874611648608): shop
+   houses, food tables in the street, motorbikes, signs and power lines.
+3. **What it leads to**: malls, schools, hospitals and other places, with their names on them, and the walkway, bridge or
+   tunnel to them. They need no inside: the way ends at the door.
+
+**The first stations.** The links were looked up on the web, not on the spot, and some of the pages are old. What is close by
+comes from our own map.
+
+| Station | Real links | Also close |
+| --- | --- | --- |
+| Bukit Bintang (KG18A, MR6) | monorail: [walkway to Lot 10 and Sungei Wang][bb1]; MRT: [entrance D at Lot 10][bb2] | Fahrenheit 88, Pavilion, The Starhill, Plaza Low Yat, Jalan Alor |
+| Tun Razak Exchange (KG20, PY23) | [below ground into the mall The Exchange TRX][trx] | TRX City Park |
+| KLCC (KJ10) | [below ground to Suria KLCC, and an entrance in Avenue K][klcc] | KLCC Park, Petrosains |
+| KL Sentral (KJ15, KT1, MR1) and Muzium Negara (KG15) | [walkway of 240 m between the two][sentral]; the mall NU Sentral lies on the way to the monorail | National Museum, schools in Brickfields |
+| Masjid Jamek (KJ13, AG7, SP7) | see 7a | the mosque, St. John's school |
+| Pasar Seni (KJ14, KG16) | | Central Market, Sri Maha Mariamman Temple, Confucian school |
+| Merdeka (KG17) and Plaza Rakyat (AG8, SP8) | | 118 Mall, Stadium Negara, Methodist boys' school, Tung Shin Hospital |
+| Hang Tuah (AG9, SP9, MR4) | [covered walkway to LaLaport][lalaport] | Victoria Institution |
+| Imbi (MR5) | [straight into Berjaya Times Square][imbi] | Plaza Low Yat |
+| Cochrane (KG21) | [below ground to MyTOWN with IKEA][cochrane] | SMK Convent Jalan Peel |
+| Abdullah Hukum (KJ17) | [bridge of 250 m to Mid Valley][hukum] | KL Eco City Mall, The Gardens |
+| Bandar Utama (KG09, SA1) | [bridge to 1 Utama][utama] | |
+| Bandar Tasik Selatan (SP15, KT2) | | the bus terminal TBS |
+| Hospital Kuala Lumpur (PY18) | | the hospital |
+
+After these there is still a lot to do: 47 of the 175 stations have a mall within 300 m of an exit, 65 a school and 16 a
+hospital. The names are in `public/data/places.bin`; `landmarkNear` in `src/ui/finder.js` shows how to look for them.
+
+**Rules**
+
+- Look at photos of the real place first, but put none of them into the game. Write names in plain letters, without logos.
+- What belongs to one station only gets a file of its own, as the landmarks have (`src/landmarks/README.md`). Then several
+  devices do not change the same file. The shared parts are in `src/transit/stations.js`, the looks of malls and shops in
+  `src/world/buildings.js`, `src/world/facade.js` and `src/world/shopart.js`.
+- Exits, pavements and the way of the guide stay free. Footbridges come from the map: look first what is there already.
+- No KTM, also where its trains stop in reality: KL Sentral, Abdullah Hukum, Bandar Tasik Selatan.
+- Weak devices get less of it (`src/core/settings.js`). Compare `npm run check:devices` before and after.
+
+**A station is done when** somebody who knows the place recognises it at once, by day and by night, outside and on the
+platform, and can walk from the train to the mall or the school by the real way. The pictures are as even as before, and
+`npm test` passes. Then take the station out of the table and write a line into [STATUS.md](STATUS.md).
+
+[quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
+[art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
+[bb1]: https://mrt.com.my/kl_monorail/Bukit_Bintang.htm
+[bb2]: https://www.klia2.info/rail/mrt-sbk/bukit-bintang-mrt-station/
+[trx]: https://en.wikipedia.org/wiki/Tun_Razak_Exchange_MRT_station
+[klcc]: https://en.wikipedia.org/wiki/KLCC_LRT_station
+[sentral]: https://paultan.org/2017/06/30/kl-sentral-muzium-negara-mrt-pedestrian-link-opens-july-17-with-launch-of-mrt-sg-buloh-kajang-phase-2
+[lalaport]: https://mrt.com.my/transport_hubs/lalaport.htm
+[imbi]: https://en.wikipedia.org/wiki/Imbi_station
+[cochrane]: https://en.wikipedia.org/wiki/Cochrane_MRT_station
+[hukum]: https://www.edgeprop.my/content/1610680/pedestrian-bridge-linking-lrt-ktm-komuter-stations-mid-valley-opened
+[utama]: https://paultan.org/2018/02/01/1-utama-link-to-bandar-utama-mrt-station-now-open

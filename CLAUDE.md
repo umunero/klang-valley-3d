@@ -12,7 +12,10 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 - Walk around like in GTA, and ride the LRT, MRT, KL Monorail and KLIA Transit. **No KTM.**
 - As realistic as possible: stations are underground, raised or on the ground as in real life; travel times and fares are the
   real ones, with sources in [docs/how-to-travel.md](docs/how-to-travel.md) and [docs/travel-times.md](docs/travel-times.md).
-- Teach people how to use Rapid KL by "From" and "To".
+- Stations, streets and buildings should look like the real ones. **Public transport comes first**: the stations, the streets in
+  front of them, then the malls, schools, hospitals and other places they lead to. The rest of the city comes later.
+- Teach people how to use Rapid KL by "From" and "To", also inside a station: which way to walk from one train to the next,
+  and which train to take where two lines share a platform. Both are open: job 7 in [docs/NEXT.md](docs/NEXT.md).
 - It must run on every device, and smoothly. Weak devices get a simpler city, very weak or old ones the lesson and the map.
 
 ## Rules
