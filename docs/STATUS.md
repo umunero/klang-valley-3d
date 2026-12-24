@@ -32,7 +32,10 @@
 
 The next steps are in [NEXT.md](NEXT.md).
 
-- No real phone, tablet, Mac, Safari or Firefox was used. They were only imitated in Chrome.
+- One real phone was used (Android, Chrome): 61 pictures a second, 100 % even. No iPhone, tablet, Mac, Safari or Firefox;
+  they were only imitated in Chrome.
+- **Fault:** on that phone the sky is black on the level "medium". The game chose "low" there, which is fine, but faster
+  phones may get "medium" by themselves.
 - On a laptop with a simple graphics chip, 8 to 14 of 100 pictures come late at the two busiest places.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
 - The sounds were measured, but nobody listened to them.

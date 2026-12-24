@@ -8,10 +8,12 @@ Add a line for every device you try, newest first. How to do it: [job 1](NEXT.md
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | Phone Xiaomi 21061110AG (Dimensity 1100, Mali-G77, 8 GB), Android 13 | Chrome 159 | 61 at every place | 100 % | low, chosen by the game | none |
+| 2026-12-24 | The same phone, level chosen by hand | Chrome 159 | 59 | 97 % | medium | black sky |
 | 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, window of 1366 × 768 | Chrome 159, hidden | 60 (monorail 53) | 95 % (monorail 88 %) | medium | not noted |
 | 2026-12-24 | The same laptop, window of 1920 × 1080 | Chrome 159, hidden | 52 (park and monorail 30 to 33) | 95 % (Jalan Alor 86 %) | medium | none |
 
-No phone, no tablet, no Mac, no Safari and no Firefox yet.
+No iPhone, no tablet, no Mac, no Safari and no Firefox yet.
 
 ## Imitated devices
 
