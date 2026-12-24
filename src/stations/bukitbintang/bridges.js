@@ -15,6 +15,56 @@ import { board, boardAcross, standing } from '../parts.js';
 
 const LAMP = 0xfff4dc, CREAM = 0xe6d3b8, TOP = 0xc9b596;
 
+// The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
+export const PICTURES = {
+  // A painting of our own on the white foot wall of the old house beside Sungei Wang: big faces in red, blue, orange and white strokes.
+  bridgeMural: { w: 256, h: 112, paint(g, w, h) {
+    g.fillStyle = '#f3f1ea';
+    g.fillRect(0, 0, w, h);
+    g.lineCap = 'round';
+    const faces = [[0.11, 0.55, 0.17, '#d6362b'], [0.32, 0.45, 0.2, '#2c63b8'], [0.54, 0.54, 0.17, '#ee8a2c'], [0.75, 0.45, 0.21, '#2c63b8'], [0.93, 0.56, 0.12, '#d6362b']];
+    faces.forEach(([x, y, r, color], i) => {
+      const cx = w * x, cy = h * y, rx = h * r * 0.78, ry = h * r * 1.3;
+      g.lineWidth = h * 0.045;
+      g.strokeStyle = color;
+      g.fillStyle = i === 3 ? '#ffffff' : '#faf8f2';
+      g.beginPath();
+      g.ellipse(cx, cy, rx, ry, 0, 0, Math.PI * 2);
+      g.fill();
+      g.stroke();
+      // Eyes, a nose and a mouth in strokes of another colour; the fourth face has a white mask and the second has glasses.
+      g.strokeStyle = ['#2c63b8', '#ee8a2c', '#d6362b', '#2a9a5a', '#2c63b8'][i];
+      g.lineWidth = h * 0.03;
+      for (const k of [-1, 1]) {
+        g.beginPath();
+        if (i === 1) g.arc(cx + k * rx * 0.42, cy - ry * 0.18, rx * 0.26, 0, Math.PI * 2);
+        else g.ellipse(cx + k * rx * 0.42, cy - ry * 0.18, rx * 0.17, ry * 0.07, 0, 0, Math.PI * 2);
+        g.stroke();
+      }
+      g.beginPath();
+      g.moveTo(cx, cy - ry * 0.1);
+      g.lineTo(cx - rx * 0.1, cy + ry * 0.2);
+      g.lineTo(cx + rx * 0.08, cy + ry * 0.22);
+      g.moveTo(cx - rx * 0.35, cy + ry * 0.5);
+      g.quadraticCurveTo(cx, cy + ry * (i === 2 ? 0.74 : 0.6), cx + rx * 0.35, cy + ry * 0.5);
+      g.stroke();
+      if (i === 3) {
+        g.fillStyle = 'rgba(255,255,255,0.9)';
+        g.fillRect(cx - rx * 0.9, cy - ry * 0.4, rx * 1.8, ry * 0.5);
+        g.fillStyle = '#1b1d20';
+        for (const k of [-1, 1]) g.fillRect(cx + k * rx * 0.42 - rx * 0.18, cy - ry * 0.2, rx * 0.36, ry * 0.05);
+      }
+    });
+    // Splashes of colour between them.
+    [[0.21, 0.82, '#ee8a2c'], [0.44, 0.84, '#d6362b'], [0.64, 0.16, '#2c63b8'], [0.86, 0.85, '#ee8a2c'], [0.02, 0.2, '#2c63b8']].forEach(([x, y, color]) => {
+      g.fillStyle = color;
+      g.beginPath();
+      g.ellipse(w * x, h * y, h * 0.05, h * 0.03, 0.6, 0, Math.PI * 2);
+      g.fill();
+    });
+  } },
+};
+
 // line: [x, z, metres above the ground]. They are the `links` in shared/stations.js and lines of the map, and a test compares them.
 // trim: how much of the roof is missing at the beginning and at the end, where another one goes on.
 // stairs: which pieces of the line (from 0) are steps. flat: from x to x the roof is low and flat.
@@ -29,8 +79,6 @@ export const BRIDGES = [
   { name: 'sungei', look: 'sungei', line: [[-14.8, 1355.1, 5.8], [-21.6, 1359.1, 5.8], [-30.1, 1366.8, 5.8]], trim: [-1.2, 0.3] },
 ];
 const by = (name) => BRIDGES.find((q) => q.name === name);
-// The stairs of the map that come up beside a bridge: the rail is open there.
-const STAIRS = [[[-30.1, 1365.2], [-29.3, 1365.9], [-30.1, 1366.8]]];
 // Columns the map does not have: [x, z, thickness, colour].
 export const PIERS = [[-20.2, 1338.8, 0.34, 0x414f7c], [4.5, 1346.5, 0.45, 0xb9b6ae], [19.6, 1339.85, 0.45, 0xc9c7c0]];
 // From the end of a rail to the wall of the station: [x, z], [x, z], metres above the ground.
@@ -52,7 +100,7 @@ const reach = (x, z, [ax, az], [bx, bz]) => {
 
 // The straight pieces of a bridge. p(s, o, h): s metres along, o to the side, h above the floor.
 function pieces(t, bridge) {
-  const others = [...BRIDGES.filter((q) => q !== bridge).map((q) => q.line), ...STAIRS], { line } = bridge, half = LOOKS[bridge.look].half;
+  const others = BRIDGES.filter((q) => q !== bridge).map((q) => q.line), { line } = bridge, half = LOOKS[bridge.look].half;
   return line.slice(1).map((to, i) => {
     const from = line[i], w = front(from, to), y0 = t.ground(from[0], from[1]) + from[2], y1 = t.ground(to[0], to[1]) + to[2];
     const p = (s, o, h) => { const q = w.at(s, 0, o); return [q[0], mix(y0, y1, s / w.long) + h, q[2]]; };
@@ -153,6 +201,82 @@ export function* bridges(t) {
   }
   ends(t);
   lift(t);
+  mallStairs(t);
+  mural(t);
+}
+
+// The stairs from the street to the lower door of Sungei Wang, under the bridge: 4 m wide, dark, 12 steps up 2 m and a landing before a door
+// with a brown frame. They lead into the mall, not up to the bridge (the ramp of the map there is gone, see `drop` in shared/stations.js).
+// The line is the same as the two `links` there. The wall of the map stands 3.8 m behind the door, so the door sits in a little box.
+const MALL = { foot: [-23.1, 1357.24], top: [-26.88, 1360.2], door: [-29.09, 1361.93], wall: [-32.08, 1364.27], half: 2, rail: 0.95 };
+
+function mallStairs(t) {
+  const { b, plain } = t, { foot, top, door, wall, half, rail } = MALL;
+  const y0 = t.ground(foot[0], foot[1]), rise = t.ground(top[0], top[1]) + 2 - y0, run = Math.hypot(top[0] - foot[0], top[1] - foot[1]);
+  const land = Math.hypot(door[0] - top[0], door[1] - top[1]), deep = Math.hypot(wall[0] - door[0], wall[1] - door[1]), end = run + land;
+  // The ground under the first step and under the door: the parapets reach down to it.
+  const g0 = 0, g1 = t.ground(door[0], door[1]) - y0, low = (a) => mix(g0, g1, Math.min(1, a / end)) - 0.4;
+  standing(t, foot[0], y0, foot[1], Math.atan2(top[1] - foot[1], top[0] - foot[0]), (o) => {
+    // The steps and the landing. Weak devices get a plain slope.
+    if (plain) {
+      b.use(0x3c3f44, KIND.tile, { night: 0.5 });
+      flat(b, [[0, 0, -half], [run, rise, -half], [run, rise, half], [0, 0, half]], UP, [[0, 0], [run, 0], [run, half * 2], [0, half * 2]]);
+    } else b.use(0x3c3f44, KIND.tile, { night: 0.5 }).steps(0, run, 0, rise, -half, half, 0.17);
+    b.use(0x4a4d52, KIND.tile, { night: 0.5 }).box(run, end, rise - 0.4, rise, -half, half, 'Y');
+    // Low walls of dark panels on both sides, going up with the steps, with a steel rail on top.
+    for (const k of [-1, 1]) {
+      const ri = k * half, ro = k * (half + 0.2), edge = [[0, low(0)], [end, low(end)], [end, rise + rail], [run, rise + rail], [0, rail]];
+      b.use(0x4c4f54, KIND.panel, { night: 0.4 });
+      flat(b, edge.map(([a, h]) => [a, h, ro]), [0, 0, k]);
+      flat(b, edge.map(([a, h]) => [a, h, ri]), [0, 0, -k]);
+      flat(b, [[0, rail, ro], [run, rise + rail, ro], [run, rise + rail, ri], [0, rail, ri]], UP);
+      flat(b, [[run, rise + rail, ro], [end, rise + rail, ro], [end, rise + rail, ri], [run, rise + rail, ri]], UP);
+      flat(b, [[0, low(0), ro], [0, rail, ro], [0, rail, ri], [0, low(0), ri]], [-1, 0, 0]);
+      if (!plain) {
+        b.use(0x9aa1a6, KIND.steel, { night: 0.4 });
+        const r = k * (half + 0.1);
+        b.tube([0, rail + 0.1, r], [run, rise + rail + 0.1, r], 0.04, 0.04, 6, false);
+        b.tube([run, rise + rail + 0.1, r], [end - 0.2, rise + rail + 0.1, r], 0.04, 0.04, 6, false);
+      }
+      o.wall(0, k * (half + 0.1), end, k * (half + 0.1), -0.5, rise + 1);
+    }
+    // Black stone balls at the foot, as bollards.
+    if (!plain) {
+      b.use(0x1c1d20, KIND.stone, { night: 0.3 });
+      for (const [a, r, rad] of [[0.2, -2.9, 0.36], [0.2, 2.9, 0.36], [-0.6, 3.9, 0.3]]) {
+        // A ball of 8 sides: rings at 5 heights between its foot and its top.
+        const base = t.ground(...o.at(a, r)) - y0 - rad * 0.2, ring = (angle) => Array.from({ length: 8 }, (_, i) => {
+          const q = (i / 8) * Math.PI * 2, e = Math.cos(angle) * rad;
+          return [a + Math.cos(q) * e, base + rad * (1 + Math.sin(angle)), r + Math.sin(q) * e];
+        });
+        const rings = [-1.13, -0.44, 0.26, 0.96, 1.48].map(ring);
+        b.skin(rings);
+        b.face(rings[4]);
+      }
+    }
+    // The door in a box: a cream wall with the opening, the wood frame, a warm room behind it and a flat roof.
+    const wide = half + 0.2, open = 1.1, high = rise + 3.3, hole = rise + 2.4;
+    b.use(0xd9d2c4, KIND.paint, { night: 0.6, lit: 0.05 });
+    for (const k of [-1, 1]) b.box(end, end + 0.2, rise - 0.4, high, k * open, k * wide, 'xzZY');
+    b.box(end, end + 0.2, hole, high, -open, open, 'xyY');
+    for (const k of [-1, 1]) b.box(end, end + deep, rise - 0.4, high, k * wide, k * (wide - 0.15), 'zZXY');
+    b.box(end, end + deep, high - 0.15, high, -wide, wide, 'yY');
+    b.use(0x6b4326, KIND.paint, { night: 0.6, lit: 0.1 });
+    for (const r of [-open, 0, open]) b.box(end - 0.02, end + 0.1, rise, hole, r - 0.06, r + 0.06, 'xXzZ');
+    b.box(end - 0.02, end + 0.1, hole - 0.12, hole, -open, open, 'xXyY');
+    b.use(0xffdfae, 0, { night: 0.9, glow: 0.35 });
+    flat(b, [[end + 0.12, rise, -open], [end + 0.12, rise, open], [end + 0.12, hole, open], [end + 0.12, hole, -open]], [-1, 0, 0]);
+    b.use(0x3a2f28, KIND.glass, { night: 0.7, lit: 0.1 });
+    for (const k of [-1, 1]) flat(b, [[end + 0.05, rise + 0.05, k * 0.06], [end + 0.05, rise + 0.05, k * (open - 0.06)], [end + 0.05, hole - 0.12, k * (open - 0.06)], [end + 0.05, hole - 0.12, k * 0.06]], [-1, 0, 0]);
+    o.wall(end - 0.05, -wide, end - 0.05, wide, rise - 0.5, rise + 3.4);
+  });
+}
+
+// The painting on the old house north of the stairs, from the corner (-27.2, 1351.3) 8 m along its wall that looks to the street.
+function mural(t) {
+  const [ax, az] = [-27.2, 1351.3], d = [-0.334, -0.943], out = [0.943, -0.334], long = 8, o = 0.06;
+  const p = (s, h) => { const x = ax + d[0] * s + out[0] * o, z = az + d[1] * s + out[1] * o; return [x, t.ground(x, z) + h, z]; };
+  board(t, 'bridgeMural', [p(0, 1), p(long, 1), p(long, 4.6), p(0, 4.6)]);
 }
 
 // The lift beside the top of the ramp, up to the west hall: pale metal, dark fields towards the street, a black foot.

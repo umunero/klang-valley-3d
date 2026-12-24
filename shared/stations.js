@@ -4,7 +4,7 @@
 // below ground x, z and the direction a in which the stairs lead down, for the others { u, side, out, dir } as in station.js.
 // hide: buildings and canopies of the map that the file builds itself, as circles [x, z, radius] around their corners' middle.
 // cut: steps of the map that are really below ground, or part of a station: gone when both ends lie in the circle.
-// links: raised footways that the map lacks. Each joins points [x, z, metres above the ground]; `wide(line, metres)` gives one a width.
+// links: raised footways that the map lacks. Each joins points [x, z, metres above the ground]; `wide(line, metres)` gives one a width. `stairs(line)` makes a flight of steps, `own(line)` leaves its look to the file of the station.
 // drop: raised footways and steps of the map that do not exist or are made new in `links`: [x, z, x, z] are the first two points.
 // move: puts a point of a footpath somewhere else, so that it goes around an entrance: [x, z] becomes [x, z]. A third
 // number is the new height of a raised one, in metres above the ground.
@@ -22,6 +22,8 @@ const LIFTED = 64;
 // A link that is wider than the usual 2.4 m, and one that is a flight of steps.
 const wide = (line, width) => Object.assign(line, { width });
 const stairs = (line) => Object.assign(line, { steps: true });
+// A link whose look the file of the station draws itself (like `steel`); only its walls to walk against stay.
+const own = (line) => Object.assign(line, { own: true });
 
 export const SITES = [
   {
@@ -55,9 +57,13 @@ export const SITES = [
       [[19.3, 1339.9, 8.5], [22.1, 1338.65, 8.5]], stairs([[22.1, 1338.65, 8.5], [27.4, 1336.3, 11.1]]), // the landing, then the flights
       [[14.2, 1342.2, 6.4], [10.7, 1343.75, 6.4]], stairs([[10.7, 1343.75, 6.4], [9.4, 1344.33, 5.8]]), [[9.4, 1344.33, 5.8], [4.5, 1346.5, 5.8], [0, 1348.5, 5.8]], // four steps down, then over the street
       [[-25.2, 1323.7, 6.1], [-23.45, 1328.95, 6.0], [-21.7, 1334.2, 5.8], [-18.3, 1344.7, 5.8], [-14.8, 1355.1, 5.8]], // the ramp up to the west hall
+      // Under the bridge to Sungei Wang: a wide staircase of 12 steps from the street up 2 m, and a landing before the lower door of the mall.
+      own(wide(stairs([[-23.1, 1357.24, 0], [-26.88, 1360.2, 2]]), 4)), own(wide([[-26.88, 1360.2, 2], [-29.09, 1361.93, 2]], 4)),
     ],
     // What the map has there instead: one line from the hall to the landing, with the steps of Lot 10 and the stairs down to a street that is not there.
-    drop: [[6.7, 1313.5, 9.2, 1323], [6.7, 1313.5, 5.5, 1308.6], [7.6, 1308.1, 8.9, 1307.7], [8.9, 1307.7, 14.9, 1306], [12.2, 1304.4, 14.9, 1306], [14.2, 1342.2, 4.5, 1346.5], [27.4, 1336.3, 29.3, 1335.4], [28.3, 1337.6, 24, 1339.9], [-25.2, 1323.7, -21.7, 1334.2]],
+    drop: [[6.7, 1313.5, 9.2, 1323], [6.7, 1313.5, 5.5, 1308.6], [7.6, 1308.1, 8.9, 1307.7], [8.9, 1307.7, 14.9, 1306], [12.2, 1304.4, 14.9, 1306], [14.2, 1342.2, 4.5, 1346.5], [27.4, 1336.3, 29.3, 1335.4], [28.3, 1337.6, 24, 1339.9], [-25.2, 1323.7, -21.7, 1334.2],
+      // The bare ramp of the map from the street up to the door of the bridge, and its steps. In reality the stairs at the street lead into the mall, not up to the bridge.
+      [-18.5, 1355.2, -30.8, 1364.4], [-30.8, 1364.4, -30.1, 1365.2], [-30.1, 1365.2, -29.3, 1365.9]],
     // The footbridges in this circle are made of steel, in src/stations/bukitbintang/bridges.js: [x, z, radius].
     steel: [-2, 1335, 45],
     move: [
@@ -140,13 +146,13 @@ export function mend(tile) {
     }
     for (const line of site.links?.filter(([p]) => mine(p)) ?? []) {
       tile.roads.push({
-        cls: line.steps ? ROAD.steps : ROAD.path, flags: LIFTED | BRIDGE, name: -1, width: line.width ?? 2.4, lanes: 0, a: -1, b: -1, ta: 0, tb: 0, n: line.length,
+        cls: line.steps ? ROAD.steps : ROAD.path, flags: LIFTED | BRIDGE, name: -1, width: line.width ?? 2.4, lanes: 0, a: -1, b: -1, ta: 0, tb: 0, n: line.length, own: !!line.own,
         pts: Float32Array.from(line.flatMap(([x, z]) => [x - ox, z - oz])), lift: Float32Array.from(line, (p) => p[2]),
       });
     }
     if (site.steel) {
       const [x, z, r] = site.steel;
-      for (const e of tile.roads) e.steel = (e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r);
+      for (const e of tile.roads) e.steel = !!e.own || ((e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r));
     }
     if (site.town) {
       for (const e of tile.roads) for (let i = 0; i < e.n && !e.town; i++) e.town = Math.hypot(ox + e.pts[i * 2] - site.town[0], oz + e.pts[i * 2 + 1] - site.town[1]) < site.town[2];

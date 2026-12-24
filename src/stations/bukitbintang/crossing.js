@@ -92,7 +92,9 @@ export function wolo(t, street) {
   nameOn(t, 'wolo', ...face, inside, y + 67.4, 7.6, 2.6, { off: 1.1, color: 0x15171a });
   // The hotels beside it are pale.
   const pale = [];
-  for (let i = 0; i < 12; i++) pale.push({ to: y + 7.8 + i * 4, color: i % 4 ? 0xd9cfbb : 0xc9b391, kind: KIND.stone, night: 0.35 }, { to: y + 10 + i * 4, color: (n) => (n % 3 === 2 ? 0xb9ab90 : 0x46535a), kind: KIND.panel, night: 0.2, out: 0.01 });
+  // Weak devices get a ledge for every second floor only.
+  const floor = plain ? 8 : 4;
+  for (let i = 0; i < 48 / floor; i++) pale.push({ to: y + 7.8 + i * floor, color: i % 4 ? 0xd9cfbb : 0xc9b391, kind: KIND.stone, night: 0.35 }, { to: y + 6 + floor + i * floor, color: (n) => (n % 3 === 2 ? 0xb9ab90 : 0x46535a), kind: KIND.panel, night: 0.2, out: 0.01 });
   pale.push({ to: y + 56, color: 0xd9cfbb, kind: KIND.stone, night: 0.3 });
   clad(t, HOTELS, inside, y + 6, pale, { panel: 5.4 });
 }
@@ -107,7 +109,9 @@ export function yayasan(t, street) {
     { to: y + 5.2, color: (n) => [0x2f6b4a, 0x2a6244, 0x33724f][n % 3], kind: KIND.glass, night: 0.6, lit: 0.25 }, { to: y + 6, color: 0xc9c1b1, kind: KIND.concrete, night: 0.35, out: 0.3 },
     { to: base - 0.2, color: 0xc9c1b1, kind: KIND.concrete, night: 0.35, out: 0.1 },
   ];
-  for (let k = 0; k < 10; k++) bands.push({ to: base + 1.2 + k * 4, color: 0xd8d1c2, kind: KIND.plain, night: 0.25, out: 0.9 }, { to: base + 3.8 + k * 4, color: 0xb9b2a5, kind: KIND.tower, night: 0.15 });
+  // Weak devices get a ledge for every second floor only.
+  const floor = plain ? 8 : 4;
+  for (let k = 0; k < 40 / floor; k++) bands.push({ to: base + 1.2 + k * floor, color: 0xd8d1c2, kind: KIND.plain, night: 0.25, out: 0.9 }, { to: base + floor - 0.2 + k * floor, color: 0xb9b2a5, kind: KIND.tower, night: 0.15 });
   bands.push({ to: base + 42.4, color: 0xd8d1c2, kind: KIND.plain, night: 0.25, out: 0.9 });
   clad(t, YAYASAN, inside, y + 0.3, bands, { off: 0.35 });
   // The very big screen, black, round the corner over the upper floors.

@@ -8,6 +8,7 @@
 //   lot10.js  sungeiwang.js  fahrenheit.js  starhill.js  pavilion.js  crossing.js  (the houses)
 //   track.js (along the monorail)  street.js (hedges, railings, lamps, Jalan Alor)  helpers.js (what they share)  bridges.js  pictures.js
 
+import { PICTURES as AT_BRIDGES } from './bridges.js';
 import { PICTURES as AT_CROSSING, plaza, redTower, wolo, yayasan, zones } from './crossing.js';
 import { PICTURES as AT_FAHRENHEIT, fahrenheit, fahrenheitNear } from './fahrenheit.js';
 import { PICTURES as AT_LOT10, lot10 } from './lot10.js';
@@ -17,7 +18,7 @@ import { PICTURES as AT_SUNGEI, sungei, sungeiNear } from './sungeiwang.js';
 import { ribbons } from './track.js';
 
 // The second sheet of the station: the pictures of all fronts. Empty as long as no place has one.
-export const FRONTS = { ...AT_LOT10, ...AT_SUNGEI, ...AT_FAHRENHEIT, ...AT_STARHILL, ...AT_PAVILION, ...AT_CROSSING };
+export const FRONTS = { ...AT_LOT10, ...AT_SUNGEI, ...AT_FAHRENHEIT, ...AT_STARHILL, ...AT_PAVILION, ...AT_CROSSING, ...AT_BRIDGES };
 
 export { screen } from './helpers.js';
 export { ZONES, LIGHTS, lights } from './crossing.js';

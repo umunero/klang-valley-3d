@@ -245,7 +245,7 @@ test('the monorail station and its bridges fit together', () => {
 
 test('the steel footbridges lie where the map has them', () => {
   const on = ([x, z, up], line) => line.some((q, i) => i && reach(x, z, ...line[i - 1].slice(0, 2), ...q.slice(0, 2)) < 0.3 && Math.min(q[2], line[i - 1][2]) - 0.05 <= up && Math.max(q[2], line[i - 1][2]) + 0.05 >= up);
-  const map = tiles.flatMap((t) => t.roads.filter((e) => e.steel).map((e) => Array.from({ length: e.n }, (_, i) => [t.ox + e.pts[i * 2], t.oz + e.pts[i * 2 + 1], e.lift[i]])));
+  const map = tiles.flatMap((t) => t.roads.filter((e) => e.steel && !e.own).map((e) => Array.from({ length: e.n }, (_, i) => [t.ox + e.pts[i * 2], t.oz + e.pts[i * 2 + 1], e.lift[i]])));
   assert.ok(map.length >= 5);
   // Whatever has no concrete shape gets a steel one, and there is no steel where nobody can walk.
   for (const p of map.flat()) assert.ok(BRIDGES.some(({ line }) => on(p, line)), `no steel at ${p}`);
