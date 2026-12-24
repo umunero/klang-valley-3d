@@ -127,6 +127,7 @@ export class Follow {
     this.free = false; // not in a train, in the last picture
     this.room = Infinity; // from the player's feet up to where the ceiling stops the camera
     this.up = 0; // and up to where it was in the last picture
+    this.lift = 0; // how much of their jump it does not follow
     this.side = SIDE; // so far to the right of them it stands
     this.lean = 1; // it looks past their shoulder there. 0: from their head, to come around a wall on that side
     this.first = false; // looking through the eyes
@@ -149,8 +150,8 @@ export class Follow {
   }
 
   // Looks at a point, from behind, and moves closer when a wall is in the way. roof: how high it may go. rooms: knows
-  // what is at every place, for example another ceiling above the camera than above the player.
-  update(dt, x, y, z, { height = 1.55, max = Infinity, solids, roof = Infinity, rooms = null, side = SIDE, floor = -Infinity, sides = null } = {}) {
+  // what is at every place, for example another ceiling above the camera than above the player. high: how high they jump just now.
+  update(dt, x, y, z, { height = 1.55, max = Infinity, solids, roof = Infinity, rooms = null, side = SIDE, floor = -Infinity, sides = null, high = 0 } = {}) {
     const c = this.camera;
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const dx = -Math.sin(this.yaw) * cp, dz = -Math.cos(this.yaw) * cp, dy = sp;
@@ -163,6 +164,9 @@ export class Follow {
     // From room to room softly: how far it wants to be, and below another ceiling. Into a train and out of it at once.
     const long = Math.min(this.far, max), soft = this.free && !!solids, want = (this.want = soft ? ease(this.want, long, 5, dt) : long);
     this.free = !!solids;
+    // In a jump it stays almost where it is: one sees the jump, and does not come above the lower edge of a door with it.
+    this.lift = soft ? ease(this.lift, Math.min(high, 1), 12, dt) : 0;
+    y -= this.lift;
     const close = clamp(1 - (want - 2) / 10, 0, 1);
     const ty = y + height + 0.05 * want, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     // Beside the player, as far as there is room: they can come closer to a wall than that.

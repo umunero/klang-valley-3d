@@ -69,6 +69,25 @@ test('on the stairs behind a door the camera sees through below the wall above i
   assert.equal(bad.length, 0, `${bad.length} places, such as ${bad.slice(0, 3).join(' | ')}`);
 });
 
+test('in a jump the camera stays calm, also when there is a door behind the player', () => {
+  for (const [name, walls, over] of [['in the open', [60, 60, 61, 61, 0, 1], []], ['before a door', [-2, 1, 2, 1, 2.55, 3.3], [-2, 1, 2, 1, 2.55]]]) {
+    const world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera), at = camera.position;
+    solids.add(0, 0, 50, walls, [], over);
+    Object.assign(follow, { yaw: 0, pitch: -0.12 });
+    const next = (high) => follow.update(1 / 60, 0, high, 0, { solids, roof: 3.05, max: 3.2, high });
+    for (let i = 0; i < 60; i++) next(0);
+    const from = at.clone();
+    let last = at.y;
+    for (let t = 0; t < 1.5; t += 1 / 60) {
+      next(Math.max(0, 5.1 * t - 6.75 * t * t)); // as in Player.walk()
+      assert.ok(Math.abs(at.y - last) < 0.07, `${name}: ${(at.y - last).toFixed(2)} m up in one picture, ${t.toFixed(2)} s after the jump`);
+      assert.ok(at.distanceTo(from) < 0.45, `${name}: ${at.distanceTo(from).toFixed(2)} m from where it was, ${t.toFixed(2)} s after the jump`);
+      last = at.y;
+    }
+    assert.ok(at.distanceTo(from) < 0.01, name);
+  }
+});
+
 test('beside a wall the camera does not come close only because the player looks a little away from it', () => {
   const solids = room([0.6, -30, 0.6, 30]), camera = new THREE.PerspectiveCamera();
   for (let a = 0; a <= 5; a++) {
