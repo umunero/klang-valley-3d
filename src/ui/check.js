@@ -6,9 +6,10 @@ import { goFlat } from '../core/device.js';
 import { describe, judge, verdict } from '../core/evenness.js';
 import { brainSpeed, settings } from '../core/settings.js';
 import { troubles } from '../core/troubles.js';
-import { el, setText, tap } from './dom.js';
+import { el, setClass, setText, tap } from './dom.js';
 
 const WATCH = 8; // seconds at every place
+const TOUCH = 12000; // ms without a finger after which a phone asks for one, see stayOn
 const PLACES = [
   { name: 'KLCC park', at: { x: 200, z: 226, turn: -2.236, pitch: 0.16 }, look: 0.35 },
   { name: 'Bukit Bintang', at: { x: -60, z: 1270, turn: 0.4 }, walk: true, look: 0.12 },
@@ -28,6 +29,10 @@ export class Check {
     this.left = el('div.kv-check-left');
     this.node = el('div.kv-check', { role: 'dialog', 'aria-label': 'Checking this device' },
       el('div.kv-panel.kv-check-bar', el('div.kv-check-words', this.what, this.left), button('button.kv-btn', () => this.stop(), 'Stop')));
+    this.node.addEventListener('pointerup', () => {
+      this.touched = performance.now();
+      if (this.dims) this.stayOn();
+    });
     this.body = el('div.kv-check-result');
     ui.register('check', { node: this.sheet = ui.sheet('This device', this.body) });
     this.sheet.classList.add('kv-side-screen');
@@ -52,8 +57,8 @@ export class Check {
     ui.root.append(this.node);
     addEventListener('keydown', this.keys, true);
     document.addEventListener('visibilitychange', this.gone);
-    // Many phones go dark after half a minute without a finger.
-    const awake = navigator.wakeLock?.request?.('screen').catch(() => null);
+    this.touched = performance.now();
+    this.stayOn();
     const parts = [];
     try {
       if (game.lite) parts.push(await this.map());
@@ -66,7 +71,6 @@ export class Check {
     } catch (err) {
       console.error(err);
     }
-    awake?.then((lock) => lock?.release());
     removeEventListener('keydown', this.keys, true);
     document.removeEventListener('visibilitychange', this.gone);
     game.tally = null;
@@ -79,13 +83,28 @@ export class Check {
     }
     this.node.remove();
     this.running = false;
+    this.awake?.release();
+    this.awake = null;
     if (this.stopped) ui.toast(this.stopped);
     if (this.stopped === null) await this.show(parts.filter(Boolean));
   }
 
+  // Many phones go dark after half a minute without a finger. An iPhone lets the page prevent that only
+  // after a touch, and without https no phone does. As long as it may go dark, tell() asks for a touch.
+  async stayOn() {
+    this.dims = matchMedia('(pointer: coarse)').matches;
+    const lock = await navigator.wakeLock?.request?.('screen').catch(() => null);
+    if (!lock) return;
+    if (!this.running || this.awake) return void lock.release();
+    this.awake = lock;
+    this.dims = false;
+  }
+
   tell(what) {
     setText(this.what, `Checking this device: ${what}`);
-    setText(this.left, `${Math.max(1, Math.ceil((this.until - performance.now()) / 1000))} seconds left`);
+    const now = performance.now(), dark = this.dims && now - this.touched > TOUCH;
+    setText(this.left, dark ? 'Touch the screen, so that it stays on' : `${Math.max(1, Math.ceil((this.until - now) / 1000))} seconds left`);
+    setClass(this.left, 'kv-now', dark);
   }
 
   // Goes to a place, waits until everything is there and watches the pictures.
