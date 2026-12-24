@@ -216,7 +216,7 @@ function ground(tile, size, detail, trees, how) {
     g.strokeStyle = EARTH.verge;
     g.globalAlpha = 0.75;
     for (const e of roads) {
-      if (e.lift || e.cls > ROAD.street || e.cls === ROAD.primary) continue;
+      if (e.lift || e.town || e.cls > ROAD.street || e.cls === ROAD.primary) continue;
       g.lineWidth = (e.width + (e.cls === ROAD.street ? 4.5 : 8)) * k;
       line(g, e.pts, k);
       g.stroke();
@@ -253,6 +253,7 @@ function ground(tile, size, detail, trees, how) {
   }
   if (holes.length) {
     g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000'; // solid, or the street stays over the stairs
     for (const a of holes) {
       path(g, a.rings, k);
       g.fill('evenodd');

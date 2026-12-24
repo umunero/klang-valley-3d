@@ -13,6 +13,11 @@
 - **Landmarks**: Petronas Towers, Suria KLCC with the lake and its fountains, KL Convention Centre, KL Tower, Merdeka 118,
   Exchange 106, Batu Caves, Merdeka Square, National Mosque, Masjid Jamek, Thean Hou Temple, Bukit Jalil stadium, Sunway
   Pyramid, Blue Mosque, Putra Mosque. Those at KLCC were modelled after photos.
+- **Stations with a look of their own**: Bukit Bintang (MRT and monorail), after photos: five glass entrances at their real
+  places with escalator and stairs, the red wall below ground, a ticket hall to walk through, with signs, and letters and
+  arrows on the floor, to Pintu A, C, D, E and F, the monorail with its green signs, roofed bridges from its ticket hall to
+  Lot 10 and Sungei Wang, names on malls and hotels, the names of 64 shops and food places from OpenStreetMap, bus stops,
+  signposts, yellow paving, parked motorbikes, food stalls.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
   devices that are much too slow get the lesson and the map; they can still ask for the city.
@@ -25,8 +30,8 @@
 
 ## How it was checked
 
-- `npm test`: 114 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
-  the voice, unpacking, landmarks).
+- `npm test`: 129 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
+  the voice, unpacking, landmarks, stations with a look of their own).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -52,12 +57,19 @@ The next steps are in [NEXT.md](NEXT.md).
   street lamps close to the player were drawn at the Petronas Towers instead, every second far tree was missing, and on the
   level "medium" the sky was black and floors and walls had dark stripes. The city is right now, but there is more to draw.
   A laptop and all imitated phones are still smooth, see [devices.md](devices.md).
+- Bukit Bintang was looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
+  into all entrances, through the hall to both platforms, back out by every exit, and over the bridges. An imitated good phone
+  is as smooth there as before (60 pictures a second); no other device was measured. Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
+  is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
+  the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical.
+- At some other underground stations, for example Ampang Park, a footpath of the map lies across the stairs.
 - On a laptop with a simple graphics chip, 8 to 14 of 100 pictures come late at the two busiest places.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
-- Traffic lights work, but have no poles. Shops are typical ones, not the real shop of each address.
+- Traffic lights work, but have no poles. Shops are typical ones, not the real shop of each address, except the names
+  around Bukit Bintang.
 - "Arrive" in the route planner is real time. The day in the city runs 24 times faster.
 - Changes for some weeks, such as closed platforms or fewer trains, are left out.
 - Fares are those of June 2026.
