@@ -6,8 +6,11 @@
 
 import { SITES } from '../../shared/stations.js';
 import { KIND } from '../world/build.js';
-import { UP, flat, front as lineOf, mix } from '../world/fronts.js';
-import { boardAcross, clad, covered, crystal, nameOn, pylon, signpost, standing, tactile } from './parts.js';
+import { flat } from '../world/fronts.js';
+import { boardAcross, covered, crystal, pylon, signpost, standing, tactile } from './parts.js';
+import { BAYS, boards as hubBoards, hub } from './pasarseni/hub.js';
+import { boards as marketBoards, market } from './pasarseni/market.js';
+import { boards as templeBoards, temple } from './pasarseni/temple.js';
 
 const MRT = '#0b8a43', LRT = '#e0115f', GREEN = 0x0b8a43, NIGHT = '#15181d', WHITE = '#f4f5f3', DARK = '#22262b';
 const entrance = (letter) => ({ text: letter, sub: ['Pintu', 'Entrance'], ink: NIGHT, back: WHITE, w: 120, h: 300, tall: true });
@@ -36,18 +39,9 @@ const boards = {
       g.font = '700 38px "Segoe UI", Arial, sans-serif'; g.fillText('PETALING STREET', w / 2, 138);
     },
   },
-  // Buildings.
-  market: { text: 'CENTRAL MARKET', ink: '#12303f', back: '#f4f8f9', w: 1024, h: 110, weight: 700 },
-  seni: { text: 'PASAR SENI', ink: '#12303f', back: '#f4f8f9', w: 640, h: 84, weight: 700 },
-  temple: { text: 'SRI MAHA MARIAMMAN TEMPLE', ink: '#7a1d12', back: '#f3e6c4', w: 760, h: 70, weight: 700 },
   kasturi: { text: 'KASTURI WALK', ink: '#ffffff', back: '#7a2e1d', w: 460, h: 60, weight: 700 },
-  // Bus hub: one board for each bay, with the lines that stop there.
-  bayB1: { lines: [['B', 'B1-B2: 750', null], ['B', 'B3-B4: 751', null]], w: 420, h: 150, back: '#1d4f91' },
-  bayC: { lines: [['C', 'C1-C3: 640, 650', null]], w: 420, h: 90, back: '#1d4f91' },
-  bayD: { lines: [['D', 'D1-D6: 772, 780', null]], w: 420, h: 90, back: '#1d4f91' },
-  bayE: { lines: [['E', 'E1-E3: 600', null]], w: 420, h: 90, back: '#1d4f91' },
-  bayF: { lines: [['F', 'Bay F', null]], w: 420, h: 90, back: '#1d4f91' },
-  buses: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
+  // The temple, the market and the bus hub have boards of their own, in their files.
+  ...templeBoards, ...marketBoards, ...hubBoards,
 };
 
 // ---------- the MRT entrances ----------
@@ -73,9 +67,6 @@ export const PAVING = [
   [byExit('A', -4, 0), byExit('A', -15, 0)],
   [byExit('B', -4, 0), byExit('B', -15, 0)],
 ];
-
-// The bays of the bus hub, from OpenStreetMap: [board, x, z, turn].
-const BAYS = [['bayB1', -1816.4, 1689.5, 0], ['bayC', -1785, 1718, Math.PI], ['bayD', -1814, 1777, 0], ['bayE', -1799, 1830, Math.PI], ['bayF', -1874, 1663, 0]];
 
 // Everything that stands in the way of somebody: [what, x, z, how much room it needs around it].
 export const THINGS = [
@@ -126,94 +117,6 @@ function* canopy(t) {
   covered(t, line, { half: 4.2, color: 0x2e7d4f, roof: 0x2f9a5f, high: 4.4, step: plain ? 12 : 7 });
 }
 
-// The Sri Maha Mariamman Temple: a gate tower of five storeys in many colours, facing the road.
-function* temple(t) {
-  const x = -1680.4, z = 1598.6, tiers = [[13, 9, 6.2, 0xe5a07c], [11, 7.6, 3.2, 0xe08f68], [9.2, 6.4, 3, 0xe5a07c], [7.4, 5.2, 2.8, 0xdc8a63], [5.6, 4, 2.6, 0xe5a07c], [3.8, 3, 2.4, 0xd98159]];
-  standing(t, x, t.ground(x, z), z, 0, (o) => {
-    const { b, plain } = o;
-    let y = -0.4;
-    for (const [i, [w, d, h, colour]] of tiers.entries()) {
-      b.use(colour, KIND.paint, { night: 0.5, lit: 0.03 }).box(-d, 0, y, y + h + (i ? 0 : 0.4), -w / 2, w / 2, 'xXyYzZ');
-      b.use(0xd9a82b, KIND.paint, { night: 0.7 }).box(-d - 0.1, 0.3, y + h + (i ? 0 : 0.4) - 0.1, y + h + (i ? 0 : 0.4) + 0.12, -w / 2 - 0.15, w / 2 + 0.15);
-      // Small figures of the gods along the front of every storey.
-      if (i && !plain) {
-        const n = Math.round(w / 1.3);
-        for (let k = 0; k < n; k++) {
-          const v = mix(-w / 2 + 0.6, w / 2 - 0.6, (k + 0.5) / n);
-          b.use([0xf2e6c8, 0x2f6fb5, 0xc23a3a, 0x3d9a6b][(k + i) % 4], KIND.paint, { night: 0.6 }).box(0.0, 0.35, y + 0.3, y + h - 0.5, v - 0.28, v + 0.28);
-        }
-      }
-      y += h + (i ? 0 : 0.4);
-    }
-    // The gold crown with its three finials, and the dark doorway.
-    b.use(0xd9a82b, KIND.gold ?? KIND.paint, { night: 0.8 });
-    for (const v of [-1.1, 0, 1.1]) b.tube([-1.2, y, v], [-1.2, y + 1.6, v], 0.32, 0.05, plain ? 4 : 8);
-    b.use(0x1b1512, KIND.paint, { night: 0.1 }).box(-0.1, 0.12, -0.4, 4.4, -1.7, 1.7);
-    b.use(0xd9a82b, KIND.paint, { night: 0.7 }).box(-0.12, 0.15, 4.4, 4.8, -2.0, 2.0).box(-0.12, 0.15, -0.4, 4.4, -2.0, -1.7).box(-0.12, 0.15, -0.4, 4.4, 1.7, 2.0);
-    o.wall(-9, -6.5, 0, -6.5, -0.5, 8);
-    o.wall(0, -6.5, 0, -1.9, -0.5, 8);
-    o.wall(0, 1.9, 0, 6.5, -0.5, 8);
-    o.wall(-9, 6.5, 0, 6.5, -0.5, 8);
-    boardAcross(o, 'temple', 0.18, 4.9, 0, 4.2, 0.4, 1);
-  });
-  yield;
-  // The courtyard behind the gate, the prayer hall with its gold roof, and the white wall along the road.
-  const y = t.ground(-1705, 1599), { b, plain } = t;
-  b.use(0xd8d0bd, KIND.tile, { night: 0.5 });
-  flat(b, [[-1730, y + 0.05, 1578], [-1680, y + 0.05, 1578], [-1680, y + 0.05, 1620], [-1730, y + 0.05, 1620]], UP);
-  b.use(0xe5a07c, KIND.paint, { night: 0.5, lit: 0.04 }).box(-1722, -1700, y - 0.3, y + 6.5, 1590, 1608, 'xXyYzZ');
-  b.use(0xe8a4b8, KIND.paint, { night: 0.5 }).box(-1722.2, -1699.8, y + 6.5, y + 7.2, 1589.8, 1608.2);
-  b.use(0xd9a82b, KIND.gold ?? KIND.paint, { night: 0.8 });
-  for (const [x, z] of plain ? [[-1711, 1599]] : [[-1716, 1595], [-1706, 1595], [-1716, 1603], [-1706, 1603], [-1711, 1599]]) b.tube([x, y + 7.2, z], [x, y + 9.4, z], 1.2, 0.1, plain ? 6 : 10);
-  t.wall(-1722, 1590, -1700, 1590, y - 0.5, y + 7);
-  t.wall(-1700, 1590, -1700, 1608, y - 0.5, y + 7);
-  t.wall(-1700, 1608, -1722, 1608, y - 0.5, y + 7);
-  t.wall(-1722, 1608, -1722, 1590, y - 0.5, y + 7);
-  b.use(0xe5a07c, KIND.paint, { night: 0.5, lit: 0.04 });
-  for (const [z0, z1] of [[1578, 1596.7], [1600.5, 1620]]) b.box(-1681.2, -1680.6, y - 0.3, y + 5.2, z0, z1, 'xXyYzZ');
-  for (const [z0, z1] of [[1578, 1596.7], [1600.5, 1620]]) t.wall(-1681, z0, -1681, z1, y - 0.5, y + 3);
-}
-
-// Central Market: low, pale blue and white, with white pilasters, dark windows and a stepped bay in the middle. Its front is on
-// Jalan Hang Kasturi. Colours and shapes from photos, simplified; the real windows and the flag are not copied.
-function* market(t) {
-  const from = [-1756.3, 1287.5], to = [-1766.4, 1383.5], end = [-1767.4, 1407.5], inside = [-1795, 1340];
-  const g = t.ground(-1762, 1380), w = lineOf(from, to);
-  clad(t, [from, to, end], inside, g - 0.2, [
-    { to: g + 1.1, color: 0x9db6c2, kind: KIND.tile },
-    { to: g + 2.2, color: 0xb9d6e6, kind: KIND.paint, lit: 0.04 },
-    { to: g + 6.6, color: (i) => (i % 2 ? 0x1d252b : 0xb9d6e6), kind: KIND.paint, lit: 0.04 },
-    { to: g + 9.6, color: 0xe8f1f5, kind: KIND.paint, lit: 0.04, out: 0.12 },
-  ], { panel: 6 });
-  yield;
-  const { b } = t;
-  // White pilasters between the windows.
-  b.use(0xf2f6f7, KIND.paint, { night: 0.6, lit: 0.05 });
-  const n = t.plain ? 8 : 16;
-  for (let i = 1; i < n; i++) {
-    const s = (w.long * i) / n, [x, , z] = w.at(s, 0, 0.75);
-    b.beam([x, g, z], [x, g + 9.9, z], 0.7, 0.5);
-  }
-  // The stepped bay of the main door.
-  const mid = w.long * 0.55;
-  b.use(0xe9f1f4, KIND.paint, { night: 0.6, lit: 0.05 });
-  for (const [half, y0, y1, out] of [[8, 9.6, 11.2, 0.9], [5.6, 11.2, 12.6, 0.9], [3.2, 12.6, 13.6, 0.9]]) {
-    const p = (o, k, y) => w.at(mid + k * half, y, o);
-    flat(b, [p(out, -1, g + y0), p(out, 1, g + y0), p(out, 1, g + y1), p(out, -1, g + y1)], w.out);
-    for (const k of [-1, 1]) flat(b, [p(0, k, g + y0), p(out, k, g + y0), p(out, k, g + y1), p(0, k, g + y1)], w.along.map((v) => v * k));
-    flat(b, [p(0, -1, g + y1), p(out, -1, g + y1), p(out, 1, g + y1), p(0, 1, g + y1)], UP);
-  }
-  const [fx, , fz] = w.at(mid, 0, 0.5);
-  b.use(0x8b8f93, KIND.steel, { night: 0.4 }).tube([fx, g + 13.6, fz], [fx, g + 18, fz], 0.06, 0.04, 6);
-  b.use(0xc8372d, KIND.cloth, { night: 0.5 });
-  flat(b, [[fx, g + 17.9, fz], [fx + w.out[0] * 0.01 + w.along[0] * 1.8, g + 17.9, fz + w.along[2] * 1.8], [fx + w.along[0] * 1.8, g + 16.9, fz + w.along[2] * 1.8], [fx, g + 16.9, fz]], w.out);
-  yield;
-  // The name over the middle of the front, and the other one on the corner of Jalan Tun Tan Cheng Lock.
-  nameOn(t, 'market', from, to, inside, g + 5.6, 12, 1.5, { s: 0.55, off: 0.8, color: 0x1f2a31 });
-  nameOn(t, 'seni', to, end, inside, g + 6.0, 8, 1.1, { s: 0.5, off: 0.8, color: 0x1f2a31 });
-  yield;
-}
-
 function* far(t) {
   yield* market(t);
   yield* temple(t);
@@ -243,15 +146,7 @@ function* near(t) {
     signpost(t, x, z, arms.map(([name, px, pz]) => [name, to(px, pz)]));
   }
   yield;
-  for (const [name, x, z, turn] of t.plain ? BAYS.slice(0, 2) : BAYS) {
-    standing(t, x, t.ground(x, z), z, turn, (o) => {
-      o.b.use(0x4b545c, KIND.steel, { night: 0.5 }).tube([0, -0.3, 0], [0, 3.1, 0], 0.05, 0.05, 8);
-      o.b.use(0x1b1e22, 0, { night: 0.3 }).box(-0.03, 0.03, 2.1, 3.2, -0.62, 0.62);
-      const h = name === 'bayB1' ? 1.1 : 0.62;
-      for (const k of [-1, 1]) boardAcross(o, name, k * 0.04, 3.1 - h, 0, 1.2, h, k);
-      o.wall(-0.06, 0, 0.06, 0, -0.5, 3);
-    });
-  }
+  yield* hub(t);
 }
 
 export default {
