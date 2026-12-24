@@ -20,6 +20,7 @@ export class Travel {
     this.inside = 0; // 1 is deep below the ground
     this.room = null; // underground station the player is in
     this.from = null; // station of the platform they were on last, as long as they are not back in the street
+    this.joined = new Map(); // station -> the other ones behind the same gates or close by, see changes()
     game.limit = (x, z, player) => this.limit(x, z, player);
   }
 
@@ -273,14 +274,19 @@ export class Travel {
     options[i].go();
   }
 
-  // Other stations that are joined to this one. walk: people can also walk there.
+  // Other stations that are joined to this one. walk: people can also walk there. In a hall it is asked at every
+  // picture, so the list is only made once.
   changes(s) {
-    const { game } = this;
-    return game.network.hubs.get(s.st.hub).filter((o) => o.id !== s.id).map((o) => {
+    const { game, joined } = this;
+    let list = joined.get(s);
+    if (list) return list;
+    list = game.network.hubs.get(s.st.hub).filter((o) => o.id !== s.id).map((o) => {
       const to = game.stations.list[o.id];
       const line = to.lines[0], walk = !!s.passage && s.passage === to.passage;
       return { text: walk ? `Skip the walk to the ${shortNames(to.lines)}` : `Change to ${to.lines.map((l) => l.name).join(' and ')}`, note: to.name === s.name ? '' : to.name, color: line.color, walk, to, go: () => this.change(s, to) };
     });
+    joined.set(s, list);
+    return list;
   }
 
   // Skipping a walk helps where the guide leads to that line. Without a guide it helps everybody who has not

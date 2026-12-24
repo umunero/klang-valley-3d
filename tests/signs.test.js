@@ -45,7 +45,7 @@ test('every arrow shows where the way goes on', () => {
   for (const s of passage.signs) {
     for (const { goal, arrow, train } of s.rows) {
       if (train) continue; // see below
-      const right = new Set(), ways = [3, 6, 9].map((metres) => onward(s, goal, metres));
+      const right = new Set(), ways = [3, 6, 10].map((metres) => onward(s, goal, metres));
       ways.forEach(({ turn, rise }, i) => {
         const t = Math.abs(turn), slope = Math.abs(rise) > 0.8;
         if (t > 37 && t < 143) right.add(side(turn));

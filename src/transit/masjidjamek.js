@@ -45,6 +45,9 @@ function build(stations, layouts) {
   const { low, b1, top, high } = m;
   const s2 = L.stairs.find((q) => q.platform === 0 && q.u0 > 0), s1 = L.stairs.find((q) => q.platform === 1 && q.u0 > 0);
   const foot = s2.u0 - 1.3, head = s2.u1 + 0.9;
+  // On wide stairs, between their two escalators, one walks beside the handrail in the middle.
+  const beside = (half) => (half - 1.28) / 2;
+  const upV = up.v + beside(up.half), s1V = m.s1.v - beside(m.s1.half), stepsU = steps.u - beside(steps.half);
 
   // Along both sides of the lower platform, past benches and columns
   const row = (v) => [-42, -33, -24, 24, 33, 42].map((u) => [`p${u} ${v}`, [0, u, v, low]]), rows = [...row(-3), ...row(3)];
@@ -62,12 +65,12 @@ function build(stations, layouts) {
     e0: [0, esc.foot + 1.7, 0, low], e1: [0, esc.head - 1.2, 0, b1],
     wm: [0, -7, -5, b1], em: [0, 7, -5, b1],
     of: [0, out.foot - 1.6, out.v, b1], oh: [0, out.foot + 4.5, out.v, b1 + 4.5 / RUN],
-    uf: [0, hall.u0 + 1.4, up.v, b1], uh: [0, m.upHead - 1.5, up.v, plaza.y],
+    uf: [0, hall.u0 + 1.4, upV, b1], uh: [0, m.upHead - 1.5, upV, plaza.y],
     tf: [0, hall.u0 + 1.4, tunnel.v, b1], te: [0, tunnel.end + 1.4, tunnel.v, b1],
-    pf: [1, steps.u, m.stepsFoot - 1.4, plaza.y], ph: [1, steps.u, s2.v, top],
+    pf: [1, stepsU, m.stepsFoot - 1.4, plaza.y], ph: [1, stepsU, s2.v, top],
     nw: [1, -foot, s2.v, top], ne: [1, foot, s2.v, top], n: [1, foot + 0.4, -4.3, top],
     aw: [1, -head, s2.v, high], ae: [1, head, s2.v, high],
-    lf: [1, lobby.u0 + 1.2, m.s1.v, b1], lh: [1, m.s1Head - 1.5, m.s1.v, land.y],
+    lf: [1, lobby.u0 + 1.2, s1V, b1], lh: [1, m.s1Head - 1.5, s1V, land.y],
     gf: [1, m.s1Head - 1.5, m.s2.v, land.y], gh: [1, m.s2Head + 1.6, m.s2.v, top], gx: [1, (door.u0 + door.u1) / 2, m.s2.v, top],
     gd: [1, (door.u0 + door.u1) / 2, L.v1 - 1.2, top], g: [1, (door.u0 + door.u1) / 2, 3.4, top],
     sm: [1, -foot, 3.4, top], se: [1, foot, 3.4, top],

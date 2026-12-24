@@ -1,7 +1,7 @@
 // The way on foot between two stations behind the same gates: rooms, stairs and passages as points with
 // links between them. It knows in which part somebody is, where to go next, how long it takes and what to
-// say. It needs neither three.js nor the city, so the planner and the lesson use it too. What it looks like
-// is in passageshape.js; the places themselves have files of their own, such as masjidjamek.js.
+// say. It needs neither three.js nor the city, so the planner and the lesson use it too. The places themselves
+// have files of their own, such as masjidjamek.js, and what they look like is in jamekrooms.js.
 
 import { stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';

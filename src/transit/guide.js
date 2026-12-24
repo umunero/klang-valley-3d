@@ -20,22 +20,22 @@ export class Guide {
   constructor(game, planner) {
     this.game = game;
     this.planner = planner;
+    this.stops = new WeakMap(); // for each wait of a route, see stopsFor()
     this.stop();
   }
 
   // whole: leads out to the street at the end too, not only to the station.
   start(route, { whole = false } = {}) {
+    this.stop(); // nothing of an old route stays
     this.route = route;
     this.whole = whole;
-    this.done = false;
-    this.cool = this.pause = 0;
-    this.end = this.way = null;
+    this.cool = 0;
     this.go(0);
     this.update(0);
   }
 
   stop() {
-    this.route = this.target = this.path = this.goal = this.end = this.way = null;
+    this.route = this.target = this.path = this.goal = this.end = this.way = this.stand = null;
     this.index = this.left = this.metres = this.since = this.pause = this.look = this.slip = 0;
     this.text = this.next = '';
     this.done = this.drove = this.rode = false;
@@ -355,15 +355,22 @@ export class Guide {
     if (!way.real) way.off = 0; // there is no way: nothing to come off
   }
 
-  // The stop of a waiting leg at its station, for each line that will do.
+  // The stop of a waiting leg at its station, for each line that will do. Asked at every picture, so it is only looked
+  // up once for each wait.
   stopsFor(wait) {
-    const lines = wait.any ?? [wait];
-    return lines.map((c) => this.planner.network.lines[c.line].stops[c.d].find((q) => q.station.id === wait.station)).filter(Boolean);
+    let stops = this.stops.get(wait);
+    if (!stops) {
+      stops = (wait.any ?? [wait]).map((c) => this.planner.network.lines[c.line].stops[c.d].find((q) => q.station.id === wait.station)).filter(Boolean);
+      this.stops.set(wait, stops);
+    }
+    return stops;
   }
 
   // The wait this leg leads up to.
   coming() {
-    return this.route.legs.find((g, i) => i >= this.index && g.kind === 'wait');
+    const { legs } = this.route;
+    for (let i = this.index; i < legs.length; i++) if (legs[i].kind === 'wait') return legs[i];
+    return undefined;
   }
 
   // The platform of a station they have to get to next, if there is a route.
@@ -389,18 +396,24 @@ export class Guide {
   }
 
   // The train door nearest to a place along the platform, a step away from the edge. Coming off the
-  // stairs, the handrail can be in between: then the nearest one with nothing in the way.
+  // stairs, the handrail can be in between: then the nearest one with nothing in the way. They look around
+  // a few times a second, or when they have gone on.
   door(stop, u) {
+    const { stand } = this;
+    if (stand?.stop === stop && this.look > 0 && Math.abs(stand.u - u) < 0.6) return stand.spot;
+    this.look = LOOK;
     const { edge, station } = stop, { player, world } = this.game;
-    const doors = [...edge.doors].sort((a, b) => Math.abs(a - u) - Math.abs(b - u));
+    const doors = [...edge.doors].sort((a, b) => Math.abs(a - u) - Math.abs(b - u)), y = player.y + 0.6;
     let first = null;
     for (const door of doors) {
       const [x, z] = toWorld(station, door, edge.side < 0 ? edge.p.a(door) + 1.2 : edge.p.b(door) - 1.2);
       const spot = { x, z, y: edge.y + FLOOR };
-      const y = player.y + 0.6;
-      if (!world?.solids || world.solids.clear(player.x, y, player.z, x, y, z) === 1) return spot;
       first ??= spot;
+      if (world?.solids && world.solids.clear(player.x, y, player.z, x, y, z) !== 1) continue;
+      this.stand = { stop, u, spot, by: null };
+      return spot;
     }
+    this.stand = { stop, u, spot: first, by: undefined }; // none can be seen, see around()
     return first;
   }
 
@@ -458,14 +471,20 @@ export class Guide {
 
   // On the right platform, but its stairs or a bench are between them and the train: around that first.
   around(at) {
-    const { player, world } = this.game, wait = this.coming(), stop = wait && this.stopsFor(wait)[0], y = player.y + 0.6;
-    if (!world?.solids || !stop || at.u === undefined || !at.edges?.includes(stop.edge)) return null;
-    const free = (p) => world.solids.clear(player.x, y, player.z, p.x, y, p.z) === 1, door = this.door(stop, at.u);
-    if (this.away(door) < 1 || free(door)) return null;
+    const wait = this.coming(), stop = wait && this.stopsFor(wait)[0];
+    if (!this.game.world?.solids || !stop || at.u === undefined || !at.edges?.includes(stop.edge)) return null;
+    const door = this.door(stop, at.u), { stand } = this;
+    if (stand.by === undefined) stand.by = this.past(at.part, door);
+    return this.away(door) < 1 ? null : stand.by;
+  }
+
+  // The best point of a part to get past what is in the way to a door, or null.
+  past(part, door) {
+    const { player, world } = this.game, y = player.y + 0.6;
     let best = null, least = Infinity;
-    for (const p of at.part.points) {
+    for (const p of part.points) {
       const d = this.away(p) + Math.hypot(p.x - door.x, p.z - door.z);
-      if (d < least && this.away(p) > 0.9 && Math.abs(p.y - player.y) < 1 && free(p)) [best, least] = [p, d];
+      if (d < least && this.away(p) > 0.9 && Math.abs(p.y - player.y) < 1 && world.solids.clear(player.x, y, player.z, p.x, y, p.z) === 1) [best, least] = [p, d];
     }
     return best;
   }
