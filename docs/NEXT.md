@@ -11,6 +11,7 @@ computer on which the game was made does not have to do them.
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | open |
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
+| [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes |
 
 ## Start
 
@@ -65,9 +66,9 @@ phone (the result names it).
 
 ## 4. More even pictures on computers
 
-**Where it stands.** On a laptop with Intel Iris Xe graphics the game runs with 52 to 60 pictures a second. Two places are not
-even enough: Jalan Alor (86 to 92 %) and the ride on the monorail (88 %). On a screen of 1920 × 1080 the park and the
-monorail go down to about 30 pictures a second, although the chip could do more with a little less sharpness.
+**Where it stands.** On a laptop with Intel Iris Xe graphics (window of 1366 × 768, level "medium") the game runs with 55
+pictures a second, 91 to 93 % of them even, and with 36 in the monorail, 95 % even. On a screen of 1920 × 1080 the park and
+the monorail go down to about 30 pictures a second, although the chip could do more with a little less sharpness.
 
 **What is known**
 
@@ -240,6 +241,24 @@ hospital. The names are in `public/data/places.bin`; `landmarkNear` in `src/ui/f
 **A station is done when** somebody who knows the place recognises it at once, by day and by night, outside and on the
 platform, and can walk from the train to the mall or the school by the real way. The pictures are as even as before, and
 `npm test` passes. Then take the station out of the table and write a line into [STATUS.md](STATUS.md).
+
+## 8. The new start in Safari and Firefox
+
+On 24 December the start of the city was built anew: helpers in the background make shapes, and the programs for the
+graphics chip are made while the files are still on their way (`src/workshop/`, `src/world/programs.js`, `openCity` in
+`src/city.js`). It has only been tried in Chrome.
+
+1. `npm run build`, `npm run preview`, then open the address in Safari and in Firefox, each time in a new private window.
+2. While the city is loading, type a trip into From and To. The page has to answer at once.
+3. Look at the first picture: the Petronas Towers, trees, people and lakes have to be there, and no trains at the towers.
+   After a few seconds the fronts of the houses get more details. That must not stop the picture.
+4. Press **Check this device**. It has to end with "No errors" and "picture fine" at every place. The line "Ready after" says
+   how long the start took and when the last details were there.
+
+**Done when** Safari and Firefox have a new line in [devices.md](devices.md), best also a real iPhone. The lines with a star
+there can go then.
+**If something is missing or the city does not open:** the result names the error. `?2d` at the end of the address always
+opens the lesson and the map.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623

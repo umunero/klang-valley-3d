@@ -11,13 +11,14 @@ const random = (seed) => () => {
 // A device that needs so many ms for a picture. draw: share of the graphics time that the sharpness
 // decides. The rest hangs on the number of things. hiccup: now and then something else takes time.
 // tells: the browser says how long the graphics chip needs.
-// rough: so many seconds at the start everything takes three times as long.
-function play(pace, { period = 1000 / 60, gpu = 5, cpu = 4, hz = period, hiccup = 0, hot, tells, rough = 0 }, seconds = 60) {
+// rough: so many seconds at the start everything takes three times as long. over: called when that ends.
+function play(pace, { period = 1000 / 60, gpu = 5, cpu = 4, hz = period, hiccup = 0, hot, tells, rough = 0, over }, seconds = 60) {
   const next = random(5);
   let v = 0, cpuFree = 0, gpuFree = 0;
   const drawn = [];
   while (v < seconds * 1000) {
     v += hz;
+    if (over && v > rough * 1000) over = over();
     if (v < cpuFree || gpuFree - v > hz * 0.9) continue;
     if (!pace.due(v)) continue;
     const heat = (hot && v > hot.after ? hot.times : 1) * (v < rough * 1000 ? 3 : 1);
@@ -124,6 +125,42 @@ test('a rough start is forgotten', () => {
     assert.equal(r.every, 1, `browser tells: ${tells}`);
     assert.ok(r.rate > 57 && r.draw <= 3, `${r.rate} a second, ${r.draw} steps`);
   }
+});
+
+test('when it is known that the rough start is over, everything is good again at once', () => {
+  for (const tells of [false, true]) {
+    const pace = new Pace({ state: { draw: 1 } });
+    let worst = null;
+    const over = () => {
+      worst = [pace.every, pace.draw, pace.work];
+      pace.retry({ every: 1, draw: 1, work: 0 });
+    };
+    const r = play(pace, { gpu: 13, cpu: 6, rough: 30, tells, over }, 52);
+    assert.notDeepEqual(worst, [1, 1, 0], 'something was left out for a while');
+    assert.equal(r.every, 1, `browser tells: ${tells}`);
+    assert.ok(r.rate > 57 && r.draw <= 2 && !r.work, `${r.rate} a second, ${r.draw} and ${r.work} steps`);
+  }
+});
+
+test('a careful start ends soon after the rough time', () => {
+  for (const tells of [false, true]) {
+    const pace = new Pace({ state: { every: 2 } });
+    const r = play(pace, { gpu: 8, cpu: 5, rough: 10, tells, over: () => pace.retry({ every: 2, draw: 0, work: 0 }) }, 16);
+    assert.equal(r.every, 1, `browser tells: ${tells}`);
+  }
+  // Where 60 are out of reach, the try is over quickly.
+  const slow = new Pace({ state: { every: 2 } });
+  const r = play(slow, { gpu: 24, cpu: 14, rough: 10, over: () => slow.retry({ every: 2, draw: 0, work: 0 }) }, 60);
+  assert.ok(r.rate > 28 && r.late < 0.12, `${r.rate} a second, ${r.late} late`);
+});
+
+test('beginning anew keeps what is better by now, and the limit', () => {
+  const pace = new Pace({ state: { every: 2, draw: 1, work: 2 } });
+  pace.retry({ every: 1, draw: 3, work: 1 });
+  assert.deepEqual([pace.every, pace.draw, pace.work], [1, 1, 1]);
+  pace.limit(1000 / 31); // to save the battery
+  pace.retry({ every: 1, draw: 0, work: 0 });
+  assert.deepEqual([pace.every, pace.draw, pace.work], [2, 0, 0]);
 });
 
 test('a middling phone gets 60 pictures rather than a sharp 30', () => {

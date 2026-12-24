@@ -11,7 +11,7 @@ close to the player were drawn in a wrong place, and every second far tree was m
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, window of 1366 × 768 | Chrome 159, hidden | 57 (Jalan Alor 53) | 93 % (Jalan Alor 88 %) | medium | none |
+| 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, window of 1366 × 768 | Chrome 159, hidden | 55 (monorail 36) | 93 % (monorail 95 %) | medium | none |
 | 2026-12-24 | The same laptop, window of 1920 × 1080, two runs while other programs were busy | Chrome 159, hidden | 54 and 42 (park 30) | 90 and 88 % (worst: Jalan Alor 65 %) | medium | none |
 | 2026-12-24 * | iPhone, window of 393 × 663 at 3, low power mode on | Safari 27.3 | 30 at every place | 99 % | lowest, chosen by the game | none |
 | 2026-12-24 * | The same iPhone, second visit | Safari 27.3 | 60 at every place | 99 % | low, chosen by the game | none |
@@ -40,12 +40,16 @@ The graphics chip cannot be slowed down, so real phones can be slower than this.
 
 | Date | Device | Points | Pictures a second | Even | Level | City ready after | Errors |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-24 | Good phone, 390 × 844 at 3 | 1290 | 59 | 97 % | medium | 13 s | none |
-| 2026-12-24 | Cheap phone, 360 × 640 at 2 | 523 | 57 | 92 % | low | 16 s | none |
-| 2026-12-24 | Weak phone, 360 × 640 at 2 | 320 | 28 to 29 | 87 to 96 % | low or lowest | 20 s | none |
-| 2026-12-24 | Very weak phone, 360 × 640 at 1.5 | 65 to 98 | 32 to 55 | 83 to 97 % | light version | no city | none |
+| 2026-12-24 | Good phone, 390 × 844 at 3 | 1326 | 60 | 100 % | low | 4 s (next visit) | none |
+| 2026-12-24 | Cheap phone, 360 × 640 at 2 | 769 | 60 | 100 % | low | 3 s (next visit) | none |
+| 2026-12-24 | Weak phone, 360 × 640 at 2 | 300 | 52 (park 30) | 88 % (monorail 69 %) | low | 9 s | none |
+| 2026-12-24 | Very weak phone, 360 × 640 at 1.5 | 80 to 123 | 29 to 54 | 81 to 96 % | light version | no city | none |
 | 2026-12-24 | Tablet, 820 × 1180 at 2 | 978 | 58 (monorail 46) | 94 % (monorail 81 %) | low | 11 s | none |
-| 2026-12-24 | Old laptop, 1366 × 768 | 769 | 58 (park 30) | 98 % | low | 10 s | none |
+| 2026-12-24 | Old laptop, 1366 × 768 | 701 | 57 (park 30) | 96 % | low | 6 s | none |
+
+"City ready after" is the first visit, when the browser has to make every program for the graphics chip. It keeps them, so the
+next visit is faster. The fronts of the houses get their last details some seconds later, on the weak phone after 18 seconds.
+The check waits for that.
 
 The lesson with From and To works at once, while the city is still loading. A phone with about 200 points showed the city with only
 14 to 19 pictures a second. So devices below about 270 points now start with the light version, and can still ask for the city.
