@@ -131,10 +131,13 @@ export class Sound {
       if (document.hidden || this.game.paused || !this.on) this.quiet(document.hidden);
       else if (performance.now() - this.stamp > 2000) this.quiet(false);
     }, 250);
-    // if the browser stopped the sound, the next click or key press brings it back
-    for (const type of ['pointerdown', 'keydown']) {
+    // If the browser stopped the sound or has not allowed it yet, the next click or key press brings
+    // it back. On phones a finger only counts once it is lifted.
+    for (const type of ['pointerdown', 'pointerup', 'keydown']) {
       addEventListener(type, () => {
-        if (this.ctx && this.on && !this.asleep && this.ctx.state !== 'running') this.ctx.resume()?.catch?.(() => {});
+        if (!this.ctx || !this.on || this.asleep) return;
+        if (this.ctx.state !== 'running') this.ctx.resume()?.catch?.(() => {});
+        this.announcer.prime();
       });
     }
   }
