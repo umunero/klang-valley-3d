@@ -265,7 +265,7 @@ export class Stations {
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', meshOf(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
-    if (s.own) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
+    if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
     s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
@@ -475,7 +475,7 @@ export class Stations {
       b.box(l1 - 0.7, l1, low, 0.95, -inner, inner, 'xXY');
       b.use(0x8d8a84, KIND.panel, { lit: 0.4 }).face([[l1 - 0.7, -5, -inner], [l1 - 0.7, -5, inner], [l1 - 0.7, low, inner], [l1 - 0.7, low, -inner]]);
       // Next to the stairs an escalator, where the look is a real one.
-      if (look) escalator({ b }, l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, -inner, -0.12);
+      if (look) escalator({ b, s }, l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, -inner, -0.12);
       b.use(0xa8a297, KIND.stone, { night: 0.7, lit: 0.12 }).steps(l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, look ? -0.12 : -inner, inner);
       b.use(0x77736b, KIND.tile).box(l0 - 0.8, l0 + 1.2, low, 0.03, -w, w, 'xXYzZ');
       // Light at the bottom of the stairs.
@@ -518,7 +518,7 @@ export class Stations {
     if (!b.idx.length) return;
     this.put(s, 'inner', meshOf(b, this.solid), this.open);
     this.put(s, 'inner', signs.mesh(s.inner.material), this.open, false);
-    if (look) this.put(s, 'inner', boards.mesh(s.own.material), this.open, false);
+    if (boards.idx.length) this.put(s, 'inner', boards.mesh(s.own.material), this.open, false);
     const pane = this.put(s, 'inner', meshOf(g, this.glass), this.open, false);
     pane.renderOrder = 5;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors));
@@ -1092,7 +1092,7 @@ function* platformInside(t) {
 function escalator(t, x0, x1, y0, y1, z0, z1) {
   const { b } = t;
   b.use(0x2b2e31, KIND.ribs, { night: 0.6 }).steps(x0, x1, y0, y1, z0 + 0.08, z1 - 0.08, 0.21);
-  b.use(0x9aa1a6, KIND.steel, { night: 0.6 });
+  b.use(t.s?.own?.file.escalator ?? 0x9aa1a6, KIND.steel, { night: 0.6 });
   for (const z of [z0 + 0.04, z1 - 0.04]) {
     const f = [[x0, y0, z], [x1, y1, z], [x1, y1 + 0.82, z], [x0, y0 + 0.82, z]];
     b.face(f).face(f.slice().reverse());
@@ -1112,8 +1112,9 @@ function side(t, x0, x1, y0, y1, z, at = (x, q) => [x, q]) {
   }
 }
 
-// Glass screens along the platform edge between two places, leaving the doorways open.
-function screen(t, u0, u1, f, doors, side, high, y = FLOOR) {
+// Glass screens along the platform edge between two places, leaving the doorways open. look: the colour of their frames, and
+// what hangs on the glass between the doors: names of boards, or true for the adverts of the game.
+function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, ads = null } = {}) {
   const { b, g } = t;
   const W = 0.98; // half of a doorway
   let from = u0;
@@ -1126,11 +1127,21 @@ function screen(t, u0, u1, f, doors, side, high, y = FLOOR) {
   if (from < u1 - 0.05) parts.push([from, u1]);
   for (const [x, c] of parts) {
     const za = f(x) - side * 0.1, zb = f(c) - side * 0.1;
-    b.use(0xb9c1c6, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
+    b.use(frame, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
     for (const [q, z] of [[x + 0.06, za], [c - 0.06, zb]]) b.box(q - 0.06, q + 0.06, y, y + high, z - 0.07, z + 0.07, 'xXYzZ');
     b.beam([x, y + high - 0.05, za], [c, y + high - 0.05, zb], 0.12, 0.1);
     b.beam([x, y + 0.12, za], [c, y + 0.12, zb], 0.12, 0.24);
     g.use(C.glass, KIND.glass, { glow: 0.03, lit: t.lit ?? 0 }).face([[x, y + 0.24, za], [c, y + 0.24, zb], [c, y + high - 0.1, zb], [x, y + high - 0.1, za]]);
+    if (ads) adverts(t, ads, x + 0.14, c - 0.14, (q) => za + ((zb - za) * (q - x)) / (c - x) - side * 0.03, side, y + 0.3, high - 0.46);
+  }
+}
+
+// Adverts side by side on the glass from x0 to x1, h high, as many as have room. They face the platform.
+function adverts(t, ads, x0, x1, at, side, y, h) {
+  const own = ads === true ? null : ads, w = h * 0.52, n = Math.floor((x1 - x0) / (w + 0.12)), slope = (at(x1) - at(x0)) / (x1 - x0);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + ((x1 - x0) * (i + 0.5)) / n, k = Math.abs(Math.round(x)) + i;
+    sign(t, own ? t.boards : t.ads, own ? t.s.own.part(own[k % own.length]) : poster(k + t.st.id), [x, y, at(x)], w, h, side > 0 ? 'z' : 'Z', slope);
   }
 }
 
@@ -1335,7 +1346,7 @@ function* underRooms(t) {
   s.lifts = [];
   const end = L.long + 5;
   const bare = s.style === 'KT'; // the airport trains have no platform doors
-  const look = s.own?.file.room ?? {}, thick = look.thick ?? 0; // how far its wall stands out
+  const look = s.own?.file.room ?? {}, thick = look.thick ?? 0, { screens = {}, column = {} } = look; // thick: how far its wall stands out
   const paint = look.wall ?? [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
   const levels = st.stacked ? [0, 1] : [0];
   for (const lv of levels) {
@@ -1397,16 +1408,16 @@ function* underRooms(t) {
           if (Math.abs((u0 + u1) / 2) > L.long) railing(t, [u0, F, f(u0) - k1 * 0.1], [u1, F, f(u1) - k1 * 0.1], { night: 0.8 });
           continue;
         }
-        if (Math.abs((u0 + u1) / 2) < L.long + 2) screen(t, u0, u1, f, doors, k1, 2.25, F);
+        if (Math.abs((u0 + u1) / 2) < L.long + 2) screen(t, u0, u1, f, doors, k1, 2.25, F, screens);
         else {
-          b.use(0xb9c1c6, KIND.steel, { lit });
+          b.use(screens.frame ?? 0xb9c1c6, KIND.steel, { lit });
           const q = [[u0, F, f(u0)], [u1, F, f(u1)], [u1, F + 2.3, f(u1)], [u0, F + 2.3, f(u0)]];
           b.face(k1 < 0 ? q : q.slice().reverse());
         }
-        b.use(0x2b3036, KIND.paint, { lit });
+        b.use(screens.header ?? 0x2b3036, KIND.paint, { lit });
         const h = [[u0, F + 2.25, f(u0) - k1 * 0.18], [u1, F + 2.25, f(u1) - k1 * 0.18], [u1, R, f(u1) - k1 * 0.18], [u0, R, f(u0) - k1 * 0.18]];
         b.face(k1 < 0 ? h : h.slice().reverse());
-        b.use(s.color, KIND.paint, { lit });
+        b.use(screens.strip ?? s.color, KIND.paint, { lit });
         const c = h.map(([x, y, z], i) => [x, i < 2 ? F + 2.3 : F + 2.42, z - k1 * 0.006]);
         b.face(k1 < 0 ? c : c.reverse());
       }
@@ -1447,12 +1458,7 @@ function* underRooms(t) {
       yield;
       if (Math.abs(Math.abs(u) - 13) < 7.5) continue;
       if (island) {
-        b.use(0xe7e4dc, KIND.panel, { lit }).tube([u, F, m(u)], [u, R, m(u)], 0.42, 0.42, 18, false);
-        b.use(s.color, KIND.paint, { lit }).tube([u, F + 2.1, m(u)], [u, F + 2.5, m(u)], 0.43, 0.43, 18, false);
-        for (let k = 0; k < 8; k++) {
-          const q = (k / 8) * Math.PI * 2, q2 = ((k + 1) / 8) * Math.PI * 2;
-          t.wall(u + Math.cos(q) * 0.42, m(u) + Math.sin(q) * 0.42, u + Math.cos(q2) * 0.42, m(u) + Math.sin(q2) * 0.42, F, R);
-        }
+        if (column) pillar(t, column, u, m(u), F, R);
         if (!well || Math.abs(Math.abs(u + 2.2) - well.u1) > 4) bench(t, u + 2.2, F, m(u), 'z', 1.9);
       } else {
         const back = p.edges[0] < 0 ? p.a(u) : p.b(u), k = p.edges[0] < 0 ? 1 : -1;
@@ -1505,6 +1511,24 @@ function* underRooms(t) {
     }
   }
   void g;
+}
+
+// A column in the middle of an island platform: round and white with a ring in the colour of the line, or as its station has it.
+function pillar(t, { wide, deep = wide, color = 0xe7e4dc, foot }, u, v, F, R) {
+  const { b, s, lit } = t;
+  b.use(color, KIND.panel, { lit });
+  if (!wide) {
+    b.tube([u, F, v], [u, R, v], 0.42, 0.42, 18, false);
+    b.use(s.color, KIND.paint, { lit }).tube([u, F + 2.1, v], [u, F + 2.5, v], 0.43, 0.43, 18, false);
+  } else {
+    b.box(u - wide / 2, u + wide / 2, F, R, v - deep / 2, v + deep / 2, 'xXzZ');
+    if (foot) b.use(foot, KIND.paint, { lit }).box(u - wide / 2 - 0.01, u + wide / 2 + 0.01, F, F + 0.2, v - deep / 2 - 0.01, v + deep / 2 + 0.01, 'xXYzZ');
+  }
+  const ring = wide ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [(p * wide) / 2, (q * deep) / 2]) : Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4) * 0.42, Math.sin(k * Math.PI / 4) * 0.42]);
+  ring.forEach(([p, q], k) => {
+    const [p2, q2] = ring[(k + 1) % ring.length];
+    t.wall(u + p, v + q, u + p2, v + q2, F, R);
+  });
 }
 
 function leafShape(high) {

@@ -7,9 +7,10 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { createCanvas } from '@napi-rs/canvas';
-import { toWorld } from '../shared/station.js';
+import { FLOOR, toWorld } from '../shared/station.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Player } from '../src/life/player.js';
+import { know } from '../src/stations/index.js';
 import { Guide } from '../src/transit/guide.js';
 import { Network } from '../src/transit/network.js';
 import { Stations } from '../src/transit/stations.js';
@@ -21,10 +22,16 @@ const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.
 const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin')), transit = zlib.gunzipSync(data('transit.bin'));
 const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
 
-// A station with everything in it, in just enough of a city. change: what is different about it.
-function built(code, change = () => {}) {
+// A station with everything in it, in just enough of a city. change: what is different about it. file: what it brings of its own.
+let files = 0;
+function built(code, change = () => {}, file = null) {
   const network = new Network(JSON.parse(transit)), st = network.stations.find((s) => Object.values(s.codes).includes(code));
   change(st);
+  if (file) {
+    const own = `own${files++}`;
+    st.codes = { ...st.codes, own };
+    know({ id: own, x: 0, z: 0, r: 1, ...file }, { codes: [own] });
+  }
   const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, chores: {
     add(work, { done }) { for (const _ of work); done(); return { over: true }; }, finish() {}, cancel() {} } };
   world.solids = new Solids(world);
@@ -89,3 +96,102 @@ for (const code of ['KJ10', 'KG17', 'PY23', 'KJ9']) {
     }
   });
 }
+
+// ---------- the look of a platform below ground ----------
+
+// All corners in one colour, as [along the platform, up from the rails, across it].
+function painted(s, hex, part = 'inner') {
+  const want = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], { tx, tz } = s.st, out = [];
+  for (const { geometry: { attributes: { position: p, aPaint: c } } } of s[part].objects) {
+    for (let i = 0; c && i < c.count; i++) {
+      if (want.some((v, k) => c.array[i * c.itemSize + k] !== v)) continue;
+      const x = p.getX(i), z = p.getZ(i);
+      out.push([x * tx + z * tz, p.getY(i), z * tx - x * tz]);
+    }
+  }
+  return out;
+}
+const middle = (s, u) => (s.L.platforms[0].a(u) + s.L.platforms[0].b(u)) / 2;
+// The corners of every column for itself: along the platform there are metres between two.
+function apart(points) {
+  const out = [];
+  for (const p of [...points].sort((q, r) => q[0] - r[0])) {
+    if (out.length && p[0] - out.at(-1).at(-1)[0] < 2) out.at(-1).push(p);
+    else out.push([p]);
+  }
+  return out;
+}
+
+// How close to a place on the platform somebody gets who walks there from u, v.
+function closest(s, [u, v], [u1, v1]) {
+  const y = s.st.y + FLOOR;
+  let [x, z] = toWorld(s.st, u, v);
+  const [tx, tz] = toWorld(s.st, u1, v1);
+  for (let i = 0; i < 60; i++) {
+    const d = Math.hypot(tx - x, tz - z);
+    if (d < 0.06) return 0;
+    ({ x, z } = s.solids.push(x + ((tx - x) / d) * 0.05, z + ((tz - z) / d) * 0.05, 0.32, y + 0.45, y + 1.75));
+  }
+  return Math.hypot(tx - x, tz - z);
+}
+
+const GREY = 0x81868a, TEAL = 0x1c9aa0;
+
+test('a platform below ground can have square columns in its own colour', () => {
+  const s = built('KJ10', undefined, { room: { column: { wide: 1.2, deep: 0.8, color: GREY } } }), columns = apart(painted(s, GREY));
+  assert.ok(columns.length >= 4, `${columns.length} columns`);
+  for (const mine of columns) {
+    const us = mine.map((p) => p[0]), ys = mine.map((p) => p[1]), vs = mine.map((p) => p[2]);
+    const u = (Math.min(...us) + Math.max(...us)) / 2, v = middle(s, u), near = u.toFixed(1);
+    assert.ok(Math.abs(Math.max(...us) - Math.min(...us) - 1.2) < 0.01 && Math.abs(Math.max(...vs) - v - 0.4) < 0.05 && Math.abs(v - Math.min(...vs) - 0.4) < 0.05, `the shape at ${near}`);
+    assert.ok(Math.abs(Math.min(...ys) - FLOOR) < 0.02 && Math.max(...ys) > FLOOR + 3.8, `from the floor to the ceiling at ${near}`);
+    // Whoever walks at it stands before its side, not inside it, and not far off.
+    assert.ok(Math.abs(closest(s, [u, v + 1.6], [u, v]) - 0.72) < 0.06, `from beside it: ${closest(s, [u, v + 1.6], [u, v])}`);
+    assert.ok(Math.abs(closest(s, [u - 1.8, v], [u, v]) - 0.92) < 0.06, `along the platform: ${closest(s, [u - 1.8, v], [u, v])}`);
+    // The coloured ring of the round ones is gone.
+    assert.ok(!painted(s, s.color).some(([a, y, c]) => Math.hypot(a - u, c - v) < 0.5 && y > FLOOR + 1.9 && y < FLOOR + 2.7), `a ring at ${near}`);
+  }
+});
+
+test('a platform below ground can do without columns', () => {
+  const usual = built('KJ10'), none = built('KJ10', undefined, { room: { column: false } });
+  // Along the middle of the platform, between the benches: the usual columns are in the way there.
+  const stops = (s) => Array.from({ length: 140 }, (_, i) => i * 0.5 - 35).filter((u) => closest(s, [u, middle(s, u) + 1.4], [u, middle(s, u)]) > 0.6).length;
+  assert.ok(stops(usual) > stops(none) + 4, `${stops(usual)} places before, ${stops(none)} now`);
+  assert.ok(!painted(none, none.color).some(([u, y, v]) => Math.abs(v - middle(none, u)) < 0.5 && y > FLOOR + 1.9 && y < FLOOR + 2.7));
+});
+
+test('a station can have escalators and platform doors in its own colours', () => {
+  const s = built('KJ10', undefined, { escalator: TEAL, room: { screens: { frame: 0x101214, header: 0x202224, strip: 0x303234 } } });
+  const edge = (hex) => painted(s, hex).filter(([u, y, v]) => s.L.platforms.some((p) => Math.min(Math.abs(v - p.a(u)), Math.abs(v - p.b(u))) < 0.3 && y >= FLOOR));
+  for (const hex of [0x101214, 0x202224, 0x303234]) assert.ok(edge(hex).length > 40, `${hex.toString(16)}: ${edge(hex).length} corners`);
+  const sides = painted(s, TEAL);
+  for (const l of s.lifts) assert.ok(sides.some(([u, , v]) => Math.abs(u - l.x) < 0.2 && Math.abs(v - l.z) < 1.2), 'an escalator in another colour');
+  assert.equal(painted(built('KJ10'), TEAL).length, 0);
+});
+
+// The corners of all boards of one kind, four for each, as [along the platform, up, across].
+function hung(s, material) {
+  const { tx, tz } = s.st, p = s.inner.objects.find((o) => o.material === material)?.geometry.attributes.position, out = [];
+  for (let i = 0; p && i + 3 < p.count; i += 4) out.push([0, 1, 2, 3].map((k) => [p.getX(i + k) * tx + p.getZ(i + k) * tz, p.getY(i + k), p.getZ(i + k) * tx - p.getX(i + k) * tz]));
+  return out;
+}
+
+test('adverts hang on the glass between the platform doors, and never over a door', () => {
+  const boards = { ad: { text: 'Advert', back: '#0a7', w: 256, h: 512 } };
+  for (const ads of [true, ['ad']]) {
+    const s = built('KJ10', undefined, { boards, room: { screens: { ads } } }), all = hung(s, ads === true ? s.all.poster : s.own.lit);
+    for (const e of s.edges) {
+      const line = e.side < 0 ? e.p.a : e.p.b;
+      const mine = all.filter((q) => q.every(([u, , v]) => Math.abs(v - line(u)) < 0.3));
+      assert.ok(mine.length >= 6, `${mine.length} at edge ${e.side}`);
+      for (const q of mine) {
+        const us = q.map((c) => c[0]), ys = q.map((c) => c[1]), u0 = Math.min(...us), u1 = Math.max(...us);
+        assert.ok(e.doors.every((d) => u1 < d - 0.98 || u0 > d + 0.98), `over a door at ${u0.toFixed(1)}`);
+        assert.ok(Math.min(...ys) > FLOOR + 0.2 && Math.max(...ys) < FLOOR + 2.2 && Math.max(...ys) - Math.min(...ys) > 1.4, 'on the glass');
+        // On the side of the platform, where people see them.
+        assert.ok(q.every(([u, , v]) => (v - line(u)) * e.side < 0), 'behind the glass');
+      }
+    }
+  }
+});
