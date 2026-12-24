@@ -33,7 +33,7 @@ test('every device starts with something sensible', () => {
   if (process.env.SHOW) console.table(all);
   assert.equal(all['very old phone'].level, 'lowest');
   assert.ok(all['very old phone'].every >= 2);
-  assert.equal(all['cheap Android phone'].level, 'low');
+  assert.equal(all['cheap Android phone'].level, 'lowest');
   assert.equal(all['cheap Android phone'].every, 2);
   assert.ok(all['cheap Android phone'].scale >= 0.65);
   assert.equal(all['middling Android phone'].level, 'low');
@@ -49,7 +49,7 @@ test('every device starts with something sensible', () => {
   assert.equal(all['laptop that saves power'].every, 1);
   assert.equal(all['computer for games'].level, 'high');
   assert.equal(all['computer for games'].scale, 1);
-  assert.equal(all.television.level, 'low');
+  assert.equal(all.television.level, 'lowest');
   // 60 less sharp pictures a second rather than 30 sharp ones, and no level that the chip can never do at 60.
   assert.equal(all['laptop with a full HD screen'].level, 'medium');
   assert.equal(all['laptop with a full HD screen'].every, 1);

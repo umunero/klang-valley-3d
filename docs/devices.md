@@ -6,17 +6,19 @@ Add a line for every device you try, newest first. How to do it: [job 1](NEXT.md
 
 ## Real devices
 
-All these devices still had other people and cars to show. Since the evening of 24 December 2026 there are none, so the same
-devices have less to do now: see [below](#without-people-and-cars).
+Only the first two lines are from the city of today, without other people and cars. The other devices still had them to show, so
+they have less to do now: see [below](#without-people-and-cars).
 
 **Lines with a star are older than one more repair and have to be measured again.** Until then trees and street lamps close to
 the player were drawn in a wrong place, and every second far tree was missing. So these devices had less to draw.
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, on its charger, window of 1366 × 768, four runs | Chrome 159, hidden | 58 to 59 (busiest places 52 to 58) | 96 to 97 % (monorail 86 to 97 %) | medium, chosen by the game | none |
-| 2026-12-24 | The same laptop, window of 1920 × 1080 | Chrome 159, hidden | 56 (monorail 53) | 94 % (monorail 87 %) | medium, chosen by the game | none |
-| 2026-12-24 | The same laptop on battery, at a fifth of its speed, window of 1366 × 768 | Chrome 159, hidden | 59 (Jalan Alor 54, monorail 56) | 96 % (Jalan Alor 92 %) | low, chosen by the game | none |
+| 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, on its charger, window of 1366 × 768 | Chrome 159, hidden | 60 (park 57) | 98 % | medium, chosen by the game | none |
+| 2026-12-24 | The same laptop, window of 1920 × 1080, three runs | Chrome 159, hidden | 55 to 58 (monorail 47 to 51) | 89 to 93 % (monorail 74 to 82 %) | medium, chosen by the game | none |
+| 2026-12-24 | The same laptop, with people and cars, four runs | Chrome 159, hidden | 58 to 59 (busiest places 52 to 58) | 96 to 97 % (monorail 86 to 97 %) | medium, chosen by the game | none |
+| 2026-12-24 | The same, window of 1920 × 1080 | Chrome 159, hidden | 56 (monorail 53) | 94 % (monorail 87 %) | medium, chosen by the game | none |
+| 2026-12-24 | The same on battery, at a fifth of its speed, window of 1366 × 768 | Chrome 159, hidden | 59 (Jalan Alor 54, monorail 56) | 96 % (Jalan Alor 92 %) | low, chosen by the game | none |
 | 2026-12-24 | Mac with M5 chip, window of 1366 × 768 at 2 | Safari 27.3 | 59 (park and Bukit Bintang 57) | 98 % | medium, chosen by the game | none |
 | 2026-12-24 | The same Mac, window of 1280 × 785 | Firefox 162 | 75 at every place (screen of 75 Hz) | 100 % | high, chosen by the game | none |
 | 2026-12-24 * | iPhone, window of 393 × 663 at 3, low power mode on | Safari 27.3 | 30 at every place | 99 % | lowest, chosen by the game | none |
@@ -25,8 +27,8 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 | 2026-12-24 * | Phone Xiaomi 21061110AG (Dimensity 1100, Mali-G77, 8 GB), Android 13 | Chrome 159 | 61 at every place | 100 % | low, chosen by the game | none |
 | 2026-12-24 * | The same phone, level chosen by hand | Chrome 159 | 59 | 97 % | medium | black sky (mended since then, but not tried again on this phone) |
 
-No tablet and no weak phone yet. The three lines of the laptop are the only ones with the version of the evening of 24 December,
-see [At a new place](#at-a-new-place). In the afternoon it had 52 to 55 pictures a second, and only 28 to 36 on the monorail.
+No tablet and no weak phone yet. The laptop was measured all day: in the afternoon it had 52 to 55 pictures a second and only 28 to
+36 on the monorail, in the evening 56 to 59 (see [At a new place](#at-a-new-place)), and without people and cars up to 60.
 
 At the first visit the game also has to guess how sharp the picture can be. It guessed too much: the first seconds ran at 30
 pictures a second, in the larger window the first 23 seconds. Now it knows what a picture costs the graphics chip and starts with
@@ -69,16 +71,26 @@ The graphics chip cannot be slowed down, so real phones can be slower than this.
 
 | Date | Device | Points | Pictures a second | Even | Level | City ready after | Errors |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-24 | Good phone, 390 × 844 at 3 | 995 | 60 (Bukit Bintang 55) | 98 % (Bukit Bintang 91 %) | low | 7 s | none |
-| 2026-12-24 | Cheap phone, 360 × 640 at 2, three runs | 511 to 560 | 33, 34 and 60 | 89, 94 and 100 % | low | 7 to 9 s | none |
-| 2026-12-24 | Weak phone, 360 × 640 at 2 | 314 | 58 (monorail 52) | 94 % (monorail 87 %) | lowest | 8 s | none |
-| 2026-12-24 | Very weak phone, 360 × 640 at 1.5 | 108 | 55 | 95 % | light version | no city | none |
-| 2026-12-24 | Tablet, 820 × 1180 at 2, two runs | 951 and 1012 | 56 and 57 (monorail 49 and 57) | 89 and 96 % | low | 6 to 8 s | none |
-| 2026-12-24 | Old laptop, 1366 × 768 | 834 | 60 | 99 % | low | 7 s | none |
+| 2026-12-24 | Good phone, 390 × 844 at 3 | 1162 | 58 (monorail 53) | 96 % (monorail 90 %) | medium | 5 s | none |
+| 2026-12-24 | Cheap phone, 360 × 640 at 2, six runs | 462 to 615 | five times 56 to 58, once 38 | 85 to 96 % | lowest | 6 s | none |
+| 2026-12-24 | Weak phone, 360 × 640 at 2, five runs | 283 to 335 | 28, 33, 34, 38 and 52 | 79 to 92 % | lowest | 5 s | none |
+| 2026-12-24 | Very weak phone, 360 × 640 at 1.5, six runs | 58 to 155 | 41 to 55, once 27 | 68 to 97 % | light version | no city | none |
+| 2026-12-24 | Tablet, 820 × 1180 at 2 | 1042 | 55 (monorail 48) | 90 % (monorail 80 %) | low | 3 s | none |
+| 2026-12-24 | Old laptop, 1366 × 768 | 685 | 55 (monorail 32) | 92 % | lowest | 4 s | none |
 
-All of them with the version of the late evening. The laptop was unsteady then: while it charged its battery, its own speed
-jumped between 400 and 2,600 points within minutes, and the imitated devices jumped with it. The cheap phone shows it best: 34
-and 60 pictures a second with the same version, five minutes apart.
+All of them with the city of today, without people and cars. The laptop is unsteady: while it charges its battery, its own speed
+jumps between 400 and 2,900 points within minutes, and the imitated devices jump with it. So one run says little, and two versions
+can only be compared in turns. This was done with the version before that still had people and cars:
+
+| Device | Before | Now |
+| --- | --- | --- |
+| Cheap phone | 29 and 29 pictures a second | 56, 57 and 58 |
+| Weak phone | 36 and 40 | 34 and 52 |
+| Very weak phone, light version | 48, 50 and 51 | 49, 53 and 55 |
+| This laptop, window of 1920 × 1080 | 56 and 58, monorail 32 and 33 | 55 and 57, monorail 50 and 51 |
+
+Devices below about 600 points start with the simplest city, the level "lowest". On "low" the cheap phone had only 41 to 56
+pictures a second. If a device has more room than it seemed, its next visit gets the next level.
 
 "City ready after" is the first visit, when the browser has to make every program for the graphics chip. It keeps them, so the
 next visit is faster. The fronts of the houses get their last details some seconds later, on the weak phone after 16 to 18
@@ -91,8 +103,8 @@ The weak phone is close to that limit: in an earlier run it got the light versio
 ## Without people and cars
 
 In the evening of 24 December 2026 the owner took out the other people and all cars. Walls that nobody can see, between two
-houses, are left out too. So the numbers above are older than that. A hidden Chrome on the Mac with the M5 chip compared both, in
-turns. That Mac is much faster than the laptop above, so its numbers belong only to each other.
+houses, are left out too. A hidden Chrome on the Mac with the M5 chip compared both, in turns. That Mac is much faster than the laptop
+above, so its numbers belong only to each other.
 
 **Work for one picture**, at the park, Bukit Bintang, Jalan Alor, an underground platform and in the monorail together. Each
 version ran four times, and the best run counts: the Mac slows itself down when it has little to do.
@@ -102,7 +114,8 @@ version ran four times, and the best run counts: the Mac slows itself down when 
 | medium, 1366 × 768 | 65 % less | 30 % less | 15 % fewer | 29 % fewer |
 | low, 360 × 640 at 2 | 53 % less | 20 % less | 7 % fewer | 19 % fewer |
 
-On "low" the page also needs about 25 MB less memory.
+On "low" the page also needs about 25 MB less memory. The laptop with the i5 chip says the same: on "low" the processor has 17 %
+less work for a picture at the park, 46 % less at Bukit Bintang, 35 % less in Jalan Alor and 24 % less in the monorail.
 
 **The imitated devices**, all with the new start of the city: with people and cars, and now. No errors, and 60 pictures a
 second where nothing else is said.

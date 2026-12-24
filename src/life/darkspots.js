@@ -1,5 +1,5 @@
-// A soft dark spot on the ground under everybody. Weak devices draw no shadows, and without this
-// people seem to float a little. All of them are drawn in one go.
+// A soft dark spot on the ground under everybody. Weak devices draw no shadows, and without this people seem to float a
+// little. Real shadows of legs are thin and fade away just before the feet, so there it helps too. All spots are drawn in one go.
 
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
@@ -9,7 +9,8 @@ const SIZE = 0.6, LIFT = 0.032; // metres: how far a spot reaches, and how high 
 const FAR = 60; // metres up to which they are drawn
 
 export class DarkSpots {
-  constructor(scene) {
+  // strong: 0 to 1, how dark they are
+  constructor(scene, strong = 1) {
     const g = new THREE.InstancedBufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -17,7 +18,7 @@ export class DarkSpots {
     this.rows.setUsage(THREE.DynamicDrawUsage);
     g.setAttribute('aAt', this.rows);
     g.instanceCount = 1;
-    this.mesh = new THREE.Mesh(g, dark());
+    this.mesh = new THREE.Mesh(g, dark(strong));
     this.mesh.frustumCulled = false; // people stand all around
     this.mesh.renderOrder = 2; // on the ground, but behind glass and water
     this.n = 1;
@@ -57,7 +58,7 @@ export class DarkSpots {
   }
 }
 
-function dark() {
+function dark(strong) {
   return new THREE.ShaderMaterial({
     transparent: true,
     depthWrite: false,
@@ -70,7 +71,7 @@ function dark() {
         // Roads are drawn a little closer than they are (see roadMaterial), so this is closer still.
         mv.xyz *= 1.0 - 0.0105 * clamp(away / 40.0, 0.25, 1.0);
         gl_Position = projectionMatrix * mv;
-        vStrong = aAt.w * 0.68 * (1.0 - smoothstep(${(FAR * 0.6).toFixed(1)}, ${FAR.toFixed(1)}, away));
+        vStrong = aAt.w * ${(0.68 * strong).toFixed(3)} * (1.0 - smoothstep(${(FAR * 0.6).toFixed(1)}, ${FAR.toFixed(1)}, away));
       }`,
     fragmentShader: `varying vec2 vQ; varying float vStrong;
       void main() {

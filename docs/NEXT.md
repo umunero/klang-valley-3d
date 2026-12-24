@@ -66,14 +66,11 @@ phone (the result names it).
 
 ## 4. More even pictures on computers
 
-**First measure again.** The numbers here are from before the other people and the cars were left out. Now a picture is less
-work, most of all for the processor (see [devices.md](devices.md#without-people-and-cars)).
-
 **Where it stands.** A laptop with Intel Iris Xe graphics on its charger, level "medium", chosen by the game:
 
-- Window of 1366 × 768: 58 to 59 pictures a second, 96 to 97 % even. The two busiest places, Jalan Alor and the monorail, have 52 to
-  58 pictures, 86 to 98 % even.
-- Window of 1920 × 1080: 56 pictures a second, 94 % even, with 53 on the monorail, 87 % even.
+- Window of 1366 × 768: 60 pictures a second, 98 % even, on the monorail too.
+- Window of 1920 × 1080: 55 to 58 pictures a second, 89 to 93 % even. Only the monorail is behind, with 47 to 51 pictures, 74 to
+  82 % even. With other people and cars it had 32 and 33 there.
 
 **Watch out:** while this laptop charges its battery, it holds its processor back again and again. In a window of 1920 × 1080
 one and the same version had 52, 37 and 57 pictures a second. So compare two versions only in turns: old, new, old, new.

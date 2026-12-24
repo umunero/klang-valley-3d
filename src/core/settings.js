@@ -71,8 +71,10 @@ export async function tooSlow() {
 
 // The first level for a device: the nicest one that should run evenly. chip, brain: speed of the
 // graphics chip and the processor.
+// A cheap phone (0.17) shows 56 to 58 pictures a second on "lowest", but only 41 to 56 on "low". If a device has more room
+// than it seemed, a later visit gets the next level, see remember() in city.js.
 export function levelFor({ chip, brain = 1 }, { hand = false, memory, cores } = device()) {
-  if (chip < 0.09 || brain < 0.12) return 'lowest';
+  if (chip < 0.09 || brain < 0.2) return 'lowest';
   if (chip < 0.33 || brain < 0.33 || memory <= 2 || cores <= 2) return 'low';
   if (hand) return chip > 0.75 && brain > 0.38 && !(memory <= 4) ? 'medium' : 'low';
   if (chip < 0.6) return 'low'; // on "medium" it would never show 60 pictures a second, however few dots they have

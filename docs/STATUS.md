@@ -67,8 +67,8 @@ The next steps are in [NEXT.md](NEXT.md).
   the player were drawn at the Petronas Towers instead, every second far tree was missing, and on the level "medium" the sky
   was black and floors and walls had dark stripes. That gave them more to draw. Then the people and cars went away, which
   gives them less to do. On weak devices the picture also stayed dark for 14 seconds after some jumps, for example to KLCC
-  station; now it takes one second. A laptop, a Mac with Safari and Firefox, and all imitated phones are smooth, see
-  [devices.md](devices.md).
+  station; now it takes one second. A laptop, a Mac with Safari and Firefox, and the
+  imitated phones are smooth, but a weak one has only 28 to 52 pictures a second, see [devices.md](devices.md).
 - The new start and the city without people and cars were tried in Chrome and in Safari on an imitated iPhone. Safari on a
   Mac, Firefox and real phones are still missing, see job 8 in [NEXT.md](NEXT.md).
 - Bukit Bintang was looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
@@ -78,8 +78,8 @@ The next steps are in [NEXT.md](NEXT.md).
   the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical.
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits. Exit B
   of Tun Razak Exchange still stands in the middle of a zebra crossing.
-- On a laptop with a simple graphics chip, 2 to 14 of 100 pictures came late at the two busiest places, still with people and
-  cars.
+- On a laptop with a simple graphics chip nearly all pictures come on time in a window of 1366 × 768. In a window of 1920 × 1080
+  the monorail has only about 50 pictures a second, and about 20 of 100 come late.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
