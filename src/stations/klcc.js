@@ -42,7 +42,7 @@ const room = {
 const west = [-1, 0], east = [1, 0], south = [0, 1];
 export const hall = {
   y: 16.2, high: 4,
-  look: { floor: 0xcbc8c0, wall: 0xcfd0cd, ceiling: 0xdadad8 },
+  look: { floor: 0xc2b6a2, wall: 0xb4b8ba, ceiling: 0xdadad8 },
   gateColor: 0x2fa38a,
   // [from, to along the platform, from, to across it]. The way to Suria KLCC is a long tunnel: from the gates west, then south.
   rooms: [

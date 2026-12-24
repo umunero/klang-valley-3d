@@ -55,8 +55,21 @@ Adverts: the real hall is full of them (P2, P3). We left them out.
   about 90 m, so the walk is a little too long.
 - Fares and times stay as in `docs/travel-times.md`.
 
+## Video and Street View check (25 Dec 2026)
+
+Watched (screenshots only, nothing saved): "KLCC LRT Station to Suria KLCC and the Petronas Twin Towers | Walking Guide",
+Jalan Jalan MRT, https://www.youtube.com/watch?v=DcIbd3TcLXg (3:32). Street View: Persiaran KLCC at 3.15755, 101.71365 (image Mar 2021).
+
+- Gates: a row of teal flap gates in a wide pale-stone hall, ticket machines at the side. Matches.
+- Tunnel to Suria: long, wide, straight; grey panel walls, brown-beige stone floor, strip lights in the ceiling.
+  Blue sign "Jalan Ampang" at a junction near the end. Then the mall floor with pale marble. Hall colours changed to grey walls and stone floor.
+- Platform: platform with teal escalators, square grey columns, screen doors. Still the shared look (see below).
+- Not found in this video: the Avenue K side, lifts, exact length (the walk is about 3 minutes in the video).
+- Street View (2021) shows the Suria front on Persiaran KLCC with the Isetan name; the white sail canopy was not seen from that point. Not built.
+
 ## To do
 
-- Watch a walk-through of the hall (shop front, gates, escalators, lifts) and correct the plan of the hall.
-- Confirm which side of the hall leads to Avenue K, and whether the stairs of the platform are in the middle.
-- Look at Street View for the real shelters and the canopy of Avenue K.
+- The platform is drawn by shared code in `src/transit/stations.js` (round white columns with a red band, dark walls). To make it grey
+  with screen doors, that file needs a way for a station file to replace them. Not done here.
+- Which side of the hall leads to Avenue K, and whether the platform stairs are in the middle: another video (Avenue K walk).
+- Petronas Towers close check and the Suria canopy: another Street View round from Jalan Ampang.
