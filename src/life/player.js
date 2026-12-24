@@ -123,7 +123,7 @@ export class Follow {
     this.far = 4.6; // distance the player chose
     this.now = 4.6;
     this.want = 4.6; // as far as it would like to be here
-    this.inside = false; // in rooms that it knows, in the last picture
+    this.free = false; // not in a train, in the last picture
     this.room = Infinity; // from the player's feet up to where the ceiling stops the camera
     this.side = SIDE; // so far to the right of them it stands
     this.lean = 1; // it looks past their shoulder there. 0: from their head, to come around a wall on that side
@@ -158,9 +158,9 @@ export class Follow {
       this.now = 0;
       return;
     }
-    // From room to room softly: how far it wants to be, and below another ceiling.
-    const most = Math.min(this.far, max), soft = this.inside && !!rooms, want = (this.want = soft ? ease(this.want, most, 5, dt) : most);
-    this.inside = !!rooms;
+    // From room to room softly: how far it wants to be, and below another ceiling. Into a train and out of it at once.
+    const most = Math.min(this.far, max), soft = this.free && !!solids, want = (this.want = soft ? ease(this.want, most, 5, dt) : most);
+    this.free = !!solids;
     const close = clamp(1 - (want - 2) / 10, 0, 1);
     const ty = y + height + 0.05 * want, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     // Beside the player, as far as there is room: they can come closer to a wall than that.
@@ -174,15 +174,15 @@ export class Follow {
     // And above the stairs behind them, and the floor these come from, as in the open above the ground.
     const ey = Math.min(Math.max(ty - dy * want, solids ? solids.over(x, ty, z, ex, ez, y) : -Infinity), y + this.room);
     // The way there begins at the shoulder. Is it longer from the head? Then from there, at once.
-    let free = 1;
+    let clear = 1;
     this.lean = ease(this.lean, 1, 3, dt);
     if (solids) {
-      free = this.way(solids, x + rx * aside * this.lean, ty, z + rz * aside * this.lean, ex, ey, ez);
-      const head = free < 1 ? this.way(solids, x, ty, z, ex, ey, ez) : 0;
-      if (head > free) [free, this.lean] = [head, 0];
+      clear = this.way(solids, x + rx * aside * this.lean, ty, z + rz * aside * this.lean, ex, ey, ez);
+      const head = clear < 1 ? this.way(solids, x, ty, z, ex, ey, ez) : 0;
+      if (head > clear) [clear, this.lean] = [head, 0];
     }
     const sx = x + rx * aside * this.lean, sz = z + rz * aside * this.lean, ux = (ex - sx) / want, uz = (ez - sz) / want;
-    let far = want * free;
+    let far = want * clear;
     if (sides) {
       // Platform edges with a train or a glass screen
       const v = -(sx - sides.x) * sides.tz + (sz - sides.z) * sides.tx, dv = uz * sides.tx - ux * sides.tz;

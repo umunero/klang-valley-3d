@@ -111,6 +111,25 @@ test('where a handrail leads down the middle of the stairs the camera looks alon
   assert.ok(Math.abs(camera.position.x) < 0.01);
 });
 
+test('where it may not be as far away as outside, such as in the hall of a station, the camera comes closer softly', () => {
+  const solids = room(), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera), z = () => camera.position.z;
+  Object.assign(follow, { yaw: 0, pitch: 0 });
+  follow.update(1 / 60, 0, 0, 0, { solids });
+  let last = z();
+  for (let i = 0; i < 90; i++) {
+    follow.update(1 / 60, 0, 0, 0, { solids, max: 3.2, roof: 2.8 });
+    assert.ok(last - z() < 0.15, `${(last - z()).toFixed(2)} m in one picture`);
+    last = z();
+  }
+  assert.ok(last < 3.25, `${last.toFixed(2)} m away`);
+  // But it is inside a train at once.
+  follow.update(1 / 60, 0, 0, 0, { max: 2.3, side: 0.25, roof: 2 });
+  assert.ok(z() < 2.31, `${z().toFixed(2)} m away in a train`);
+  // And after the train nothing is left of the low roof there.
+  follow.update(1 / 60, 0, 0, 0, { solids, max: 3.2, roof: 2.8 });
+  assert.equal(follow.room, 2.8);
+});
+
 // Stairs down from a floor, as triangles: x, z, y. Its edge is at z = 0, the stairs lead towards -z.
 const RUN = 1.6, TOP = 5, tri = (a, b, c, d) => [...a, ...b, ...c, ...a, ...c, ...d];
 const stairs = [
