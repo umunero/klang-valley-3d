@@ -7,6 +7,7 @@ import zlib from 'node:zlib';
 import { Network } from '../src/transit/network.js';
 import { Guide } from '../src/transit/guide.js';
 import { Planner, platformAt } from '../src/transit/planner.js';
+import { slowness } from './slowness.js';
 
 const data = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url))));
 const fresh = () => {
@@ -233,7 +234,7 @@ test('riding times along a line', () => {
   }
 });
 
-test('a search is quick', () => {
+test('a search is quick', async () => {
   const ids = mixed();
   const times = [];
   for (let n = 0; n < 120; n++) {
@@ -243,7 +244,7 @@ test('a search is quick', () => {
     times.push(performance.now() - t);
   }
   times.sort((x, y) => x - y);
-  assert.ok(times[60] < 15, `median ${times[60].toFixed(1)} ms`);
+  assert.ok(times[60] < 15 * (await slowness()), `median ${times[60].toFixed(1)} ms`);
 });
 
 // ---------- the guide, with a make-believe game ----------

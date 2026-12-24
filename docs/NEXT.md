@@ -68,7 +68,8 @@ phone (the result names it).
 
 **Where it stands.** On a laptop with Intel Iris Xe graphics (window of 1366 × 768, level "medium") the game runs with 55
 pictures a second, 91 to 93 % of them even, and with 36 in the monorail, 95 % even. In a window of 1920 × 1080 it is 49 to 54,
-83 to 93 % even, and 28 in the monorail, although the chip could do more with a little less sharpness.
+83 to 93 % even, and 28 in the monorail, although the chip could do more with a little less sharpness. These numbers are older
+than the repairs of that evening ([what changed](devices.md#at-a-new-place)): **measure first**, on a laptop with its charger.
 
 **What is known**
 
@@ -85,7 +86,9 @@ are halved. Give phones and tablets the level "medium" only from a chip speed of
 **How to find the cause of late pictures.** In the console of the browser, `game.tally = (now) => …` is called at every picture;
 count those that come later than 1.5 times the usual. Then switch off one part after the other for some seconds, for
 example `game.ui.minimap.update = () => {}`, always in turns with everything switched on. That is how the small map was found: it
-made 26 % of the pictures late while you turned, now it is 1 %.
+made 26 % of the pictures late while you turned, now it is 1 %. If the page and the chip both seem to have time, something else
+uses the graphics thread of the browser. A recording with `chrome://tracing` (gpu, viz, skia) names it: that is how the painting
+of the ground was found. On the level "medium" a picture is about 950 calls to the chip, on "low" 340 to 640.
 
 **Done when** `npm run check:devices -- laptop` and `npm run check:devices -- desktop` show 95 % even or more at every place, and
 `npm test` passes.
@@ -250,7 +253,8 @@ graphics chip are made while the files are still on their way (`src/workshop/`, 
 
 1. `npm run build`, `npm run preview`, then open the address in Safari and in Firefox, each time in a new private window.
 2. While the city is loading, type a trip into From and To. The page has to answer at once.
-3. Look at the first picture: the Petronas Towers, trees, people and lakes have to be there, and no trains at the towers.
+3. Look at the first picture: the Petronas Towers, trees, people and lakes have to be there, and no trains at the towers. Grass,
+   paths and streets need their colours: the processor paints them now.
    After a few seconds the fronts of the houses get more details. That must not stop the picture.
 4. Press **Check this device**. It has to end with "No errors" and "picture fine" at every place. The line "Ready after" says
    how long the start took and when the last details were there.

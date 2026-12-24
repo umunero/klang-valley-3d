@@ -11,6 +11,7 @@
 const LOOK = 1300; // ms of pictures to judge by
 const LATE = 0.12, EVEN = 0.045; // share of late pictures: too many, and as good as none
 const FAIR = 34; // ms: up to here a picture less often is better than an ugly one
+const VAIN = 40000; // ms for which something is not tried again that did not help, twice as long every time
 // What a picture costs the graphics chip after so many steps on the "draw" ladder, down or up.
 const after = (steps) => 0.3 + 0.7 * 0.76 ** steps;
 
@@ -34,11 +35,14 @@ export class Pace {
   // Knows nothing yet about what helps on this device.
   forget() {
     this.useless = { draw: 0, work: 0 }; // until when a ladder is not worth trying
+    this.vain = { draw: 0, work: 0 }; // how often it was tried in vain
     this.trial = null; // what was changed last and how it was before
+    this.slight = null; // the same, after pictures that were only a little uneven
+    this.trend = null; // ms between two pictures, over a longer time
     this.stuck = false; // too slow, and nothing helps
     this.good = 0; // windows without trouble
     this.bad = 0;
-    this.uneven = 0;
+    this.uneven = this.odd = 0; // windows that were not quite even, and their shares of late pictures
     this.patience = 5; // good windows before trying to take something back
     this.again = { at: null, wait: 15000 }; // when to try for more pictures a second
   }
@@ -125,23 +129,26 @@ export class Pace {
     const { goal, trial, n } = this;
     const mean = this.sum / n, busy = this.busy / n, late = this.late / n;
     this.mean = mean;
+    this.trend = this.trend === null ? mean : this.trend * 0.7 + mean * 0.3;
     this.trial = null;
     this.begin(0);
-    if (trial?.rate && late <= LATE * 2) this.again.wait = 15000; // more pictures a second are possible after all
+    if (trial?.rate && late <= LATE) this.again.wait = 15000; // more pictures a second are possible after all
     if (late <= LATE) {
       this.stuck = false;
       this.bad = 0;
       if (late > EVEN) {
-        // Not bad, but not even either. If it stays like this, a little less helps.
+        // Not bad, but not even either. If it stays like this, a little less may help.
         this.good = 0;
         if (trial?.back) return this.undo(trial);
-        if (++this.uneven >= 4) {
-          this.uneven = 0;
-          this.less(now, mean, late, busy);
-        }
+        this.odd += late;
+        if (++this.uneven < 4) return;
+        const share = this.odd / this.uneven, { slight } = this;
+        this.uneven = this.odd = 0;
+        if (!slight || this.helped(slight, Infinity, share, busy) || !this.missed(slight, now)) this.less(now, mean, share, busy);
+        this.slight = this.trial;
         return;
       }
-      this.uneven = 0;
+      this.uneven = this.odd = 0;
       this.good++;
       if (trial?.back) this.patience = Math.max(4, this.patience - 1); // it could take something back
       if (this.good >= this.patience || (this.every > this.first && now > this.again.at)) this.more(now, busy);
@@ -149,20 +156,36 @@ export class Pace {
     }
 
     this.good = 0;
-    // More pictures a second may need a few more steps down before they come evenly.
-    if (trial?.rate && this.draw + this.work < this.steps.draw + this.steps.work && mean < goal * 1.5) return this.less(now, mean, late, busy, trial);
+    // More pictures a second may need a few more steps down before they come evenly. But the steps have to help.
+    if (trial?.rate && this.draw + this.work < this.steps.draw + this.steps.work && mean < goal * 1.5) {
+      const helps = !trial.late || mean < trial.mean * 0.96 || late < trial.late * 0.75;
+      if (helps || !trial.vain) return this.less(now, mean, late, busy, { ...trial, mean, late, vain: !helps });
+    }
     if (trial?.back) return this.undo(trial);
     // One bad moment is nothing.
     if (!trial && ++this.bad < 2 && late < 0.6) return;
     this.bad = 0;
-    if (trial?.kind) {
-      const helped = mean < trial.mean * 0.96 || late < trial.late * 0.75 || (trial.kind === 'work' && busy < trial.busy * 0.93);
-      if (!helped) {
-        this.useless[trial.kind] = now + 40000;
-        this.set(trial.before, 'useless');
-      }
-    }
+    if (trial?.kind && !this.helped(trial, mean, late, busy) && this.missed(trial, now)) return;
     this.less(now, mean, late, busy);
+  }
+
+  // Was it good for something to leave that out? A processor with much to do needs the rest in any case.
+  helped(trial, mean, late, busy) {
+    return mean < trial.mean * 0.96 || late < trial.late * 0.75 || (trial.kind === 'work' && busy < trial.busy * 0.93 && trial.busy > this.goal * 0.6);
+  }
+
+  // It was not, so it comes back. But a small step may be too little to be noticed: it gets a second chance with a
+  // larger one (then the answer is true).
+  missed(trial, now) {
+    const { kind, before } = trial, here = { every: this.every, draw: this.draw, work: this.work };
+    if (!trial.larger && this[kind] < this.steps[kind]) {
+      this.set({ ...here, [kind]: Math.min(this.steps[kind], this[kind] + 2) }, 'less');
+      this.trial = { ...trial, larger: true };
+      return true;
+    }
+    this.useless[kind] = now + VAIN * 2 ** Math.min(4, this.vain[kind]++);
+    this.set({ ...here, [kind]: before[kind] }, 'useless');
+    return false;
   }
 
   // Taking something back was too much: wait longer before the next try.
@@ -186,14 +209,14 @@ export class Pace {
       return this.set({ ...before, every: Math.min(fair, Math.max(this.every + 1, Math.floor(mean / this.period))) }, 'rate');
     }
     const can = (kind) => this[kind] < steps[kind] && useless[kind] < now;
-    const brain = chip === null ? busy > goal * 0.72 : chip < goal * 0.6;
+    // The chip has more to do than it says: the browser puts the page together with it, and other programs draw as well.
+    const brain = chip === null ? busy > goal * 0.72 : busy > chip;
     const [first, second] = brain ? ['work', 'draw'] : ['draw', 'work'];
-    // When the browser says that the chip has plenty of time, a less sharp picture cannot help.
-    const kind = can(first) ? first : can(second) && !(second === 'draw' && chip !== null && chip < goal * 0.6) ? second : null;
+    const kind = can(first) ? first : can(second) && !(second === 'draw' && chip !== null && chip < goal * 0.25) ? second : null;
     if (kind) {
       let size = mean > goal * 1.5 ? 3 : mean > goal * 1.22 ? 2 : 1;
       if (kind === 'work') size = Math.min(size, 2);
-      else if (chip !== null) for (size = 1; size < left && chip * after(size) > goal * 0.8; ) size++;
+      else if (chip > goal * 0.8) for (size = 1; size < left && chip * after(size) > goal * 0.8; ) size++;
       this.trial = trial ?? { kind, before, mean, late, busy };
       return this.set({ ...before, [kind]: Math.min(steps[kind], this[kind] + size) }, 'less');
     }
@@ -201,7 +224,9 @@ export class Pace {
     // Everything tried: fewer pictures, but even ones, and with that some things can come back.
     // Not for a little trouble, though: 55 pictures a second are better than 30.
     if (slower && mean > goal * 1.2) {
+      if (this.trend <= goal * 1.2) return; // only just now
       this.useless = { draw: 0, work: 0 };
+      this.vain = { draw: 0, work: 0 };
       this.patience = 5;
       this.wait(now);
       return this.set({ every: this.every + 1, draw: Math.floor(this.draw / 2), work: Math.floor(this.work / 2) }, 'rate');
@@ -253,6 +278,8 @@ export class Pace {
   set({ every, draw, work }, why) {
     // Another view takes some work itself, before it is less.
     this.begin(work === this.work ? 250 : 1200);
+    this.slight = null;
+    if (every !== this.every) this.trend = null;
     Object.assign(this, { every, draw, work });
     this.change(this, why);
   }

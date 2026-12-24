@@ -7,6 +7,7 @@ import { Chores } from '../core/chores.js';
 import { handheld } from '../core/settings.js';
 import { dataUrl } from '../load.js';
 import { exactBitmapOf, paintsBehind } from './canvas.js';
+import { detailAt } from './detail.js';
 import { CAST } from './citylight.js';
 import { BLOCK, EVERY } from './distance.js';
 import { Greenery } from './greenery.js';
@@ -215,18 +216,6 @@ export class World {
 
   // ---------- choosing what to load ----------
 
-  detailFor(tx, tz, x, z, had) {
-    const { near, mid, far } = this.quality;
-    const dx = Math.max(tx * TILE - x, 0, x - (tx + 1) * TILE), dz = Math.max(tz * TILE - z, 0, z - (tz + 1) * TILE);
-    const d = Math.hypot(dx, dz);
-    // Tiles keep their detail a little longer than needed, so walking back and forth is cheap.
-    const slack = (level) => (had >= level ? 140 : 0);
-    if (d < near + slack(2)) return 2;
-    if (d < mid + slack(1)) return 1;
-    if (d < far + slack(0)) return 0;
-    return -1;
-  }
-
   update(x, z) {
     shared.uEye.value.set(x, this.terrain.at(x, z), z);
     this.greenery.update(x, z, this.near, this.changed, this.terrain);
@@ -255,7 +244,7 @@ export class World {
         if (!inWorld(tx, tz)) continue;
         const key = tileKey(tx, tz);
         const has = this.tiles.get(key);
-        const detail = this.detailFor(tx, tz, x, z, has?.detail ?? -1);
+        const detail = detailAt(this.quality, tx, tz, x, z, has?.detail);
         if (detail < 0) continue;
         seen.add(key);
         if (has?.detail === detail || this.pending.get(key) === detail) continue;

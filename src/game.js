@@ -35,13 +35,19 @@ export class Game {
   // Darkens the picture, changes something, and shows it again.
   async fade(change, text = '') {
     this.busy = true;
+    this.arrive?.();
     this.dark.textContent = text;
     this.dark.classList.add('on');
     await wait(this.quick ? 0 : 420);
-    change();
-    await wait(this.quick ? 0 : text ? 650 : 260);
-    this.dark.classList.remove('on');
-    this.busy = false;
+    try {
+      change();
+      await wait(this.quick ? 0 : text ? 650 : 260);
+      await this.drawn?.();
+    } finally {
+      // Whatever happens, nobody is left in the dark.
+      this.dark.classList.remove('on');
+      this.busy = false;
+    }
   }
 
   // Lets the player pick from a list. Gives the number, or -1 for none.

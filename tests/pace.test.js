@@ -10,11 +10,13 @@ const random = (seed) => () => {
 
 // A device that needs so many ms for a picture. draw: share of the graphics time that the sharpness
 // decides. The rest hangs on the number of things. hiccup: now and then something else takes time.
-// tells: the browser says how long the graphics chip needs.
+// tells: the browser says how long the graphics chip needs, or only so much of it.
 // rough: so many seconds at the start everything takes three times as long. over: called when that ends.
+// The answer: pictures a second and the share of late ones in the last 20 seconds, how it is at the end, and for the whole
+// time the share of less sharp pictures (soft) and how many steps were left out on average (left).
 function play(pace, { period = 1000 / 60, gpu = 5, cpu = 4, hz = period, hiccup = 0, hot, tells, rough = 0, over }, seconds = 60) {
   const next = random(5);
-  let v = 0, cpuFree = 0, gpuFree = 0;
+  let v = 0, cpuFree = 0, gpuFree = 0, soft = 0, left = 0;
   const drawn = [];
   while (v < seconds * 1000) {
     v += hz;
@@ -26,13 +28,15 @@ function play(pace, { period = 1000 / 60, gpu = 5, cpu = 4, hz = period, hiccup 
     const g = gpu * heat * (0.35 * (1 - 0.1 * pace.work) + 0.65 * 0.79 ** pace.draw) * (0.95 + 0.1 * next());
     cpuFree = v + c;
     gpuFree = Math.max(gpuFree, v + c * 0.5) + g;
-    pace.note(v, c, true, tells ? g : null);
+    pace.note(v, c, true, tells ? g * tells : null);
+    soft += pace.draw > 0 ? 1 : 0;
+    left += pace.draw + pace.work;
     drawn.push(v);
   }
   const from = drawn.findIndex((t) => t > (seconds - 20) * 1000);
   const gaps = drawn.slice(from + 1).map((t, i) => t - drawn[from + i]);
   const goal = pace.every * hz;
-  return { rate: 1000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length), late: gaps.filter((g) => g > goal * 1.3).length / gaps.length, every: pace.every, draw: pace.draw, work: pace.work };
+  return { rate: 1000 / (gaps.reduce((a, b) => a + b, 0) / gaps.length), late: gaps.filter((g) => g > goal * 1.3).length / gaps.length, every: pace.every, draw: pace.draw, work: pace.work, soft: soft / drawn.length, left: left / drawn.length };
 }
 
 test('a fast computer keeps everything', () => {
@@ -117,6 +121,32 @@ test('where the browser tells what the chip needs, nothing is tried in vain', ()
   const brain = play(new Pace({ change: (p) => slow.push(p.draw) }), { gpu: 5, cpu: 20, tells: true });
   assert.ok(slow.every((d) => d === 0), 'the picture stayed sharp all the time');
   assert.ok(brain.rate > 56, `${brain.rate} a second`);
+});
+
+test('a chip that has more to do than it says', () => {
+  // The browser puts the page together with the same chip, and other programs draw too. The time it tells is only the city's.
+  for (const [gpu, tells] of [[19, 0.5], [18.5, 0.6], [22, 0.4], [26, 0.4]]) {
+    const r = play(new Pace(), { gpu, cpu: 5, tells }, 90);
+    assert.equal(r.every, 1, `${gpu} ms, tells ${tells}: 60 pictures, not 30`);
+    assert.ok(r.draw >= 1, 'with fewer dots');
+    assert.ok(r.rate > 56 && r.late < 0.1, `${gpu} ms, tells ${tells}: ${r.rate} a second, ${r.late} late`);
+  }
+});
+
+test('trouble from outside does not spoil the picture', () => {
+  // Another program takes the processor now and then. Fewer dots cannot help against that.
+  for (const tells of [false, true]) {
+    const r = play(new Pace(), { gpu: 5, cpu: 4, hiccup: 0.2, tells }, 400);
+    assert.ok(r.soft < 0.2, `less sharp for ${Math.round(r.soft * 100)} % of the time`);
+    assert.ok(r.late < 0.12 && r.rate > 28, `${r.rate} a second, ${r.late} late`);
+  }
+  // Only a little trouble: not even, but no reason for 30 pictures a second or an empty city.
+  for (const [gpu, cpu] of [[5, 4], [13, 6]]) for (const tells of [0, 1, 0.5]) {
+    const r = play(new Pace(), { gpu, cpu, hiccup: 0.08, tells }, 300);
+    assert.equal(r.every, 1);
+    assert.ok(r.rate > 52, `${gpu} ${cpu} ${tells}: ${r.rate} a second`);
+    assert.ok(r.left < 3, `${gpu} ${cpu} ${tells}: ${r.left.toFixed(1)} steps left out`);
+  }
 });
 
 test('a rough start is forgotten', () => {

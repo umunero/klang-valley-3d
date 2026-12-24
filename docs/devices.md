@@ -11,6 +11,7 @@ close to the player were drawn in a wrong place, and every second far tree was m
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | The laptop of the next line on battery, at a fifth of its speed | Chrome 159, hidden | 59 (Jalan Alor 54, monorail 56) | 96 % (Jalan Alor 92 %) | low | none |
 | 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, window of 1366 × 768 | Chrome 159, hidden | 55 (monorail 36) | 93 % (monorail 95 %) | medium | none |
 | 2026-12-24 | The same laptop, warm, window of 1920 × 1080 | Chrome 159, hidden | 52 (monorail 28) | 89 % (Jalan Alor 83 %) | medium | none |
 | 2026-12-24 * | iPhone, window of 393 × 663 at 3, low power mode on | Safari 27.3 | 30 at every place | 99 % | lowest, chosen by the game | none |
@@ -21,7 +22,8 @@ close to the player were drawn in a wrong place, and every second far tree was m
 | 2026-12-24 * | Phone Xiaomi 21061110AG (Dimensity 1100, Mali-G77, 8 GB), Android 13 | Chrome 159 | 61 at every place | 100 % | low, chosen by the game | none |
 | 2026-12-24 * | The same phone, level chosen by hand | Chrome 159 | 59 | 97 % | medium | black sky (mended since then, but not tried again on this phone) |
 
-No tablet and no weak phone yet.
+No tablet and no weak phone yet. The first line is the only one with the version of the evening of 24 December, see
+[At a new place](#at-a-new-place). The version before it had 57 pictures there, 86 % even, and 40 on the monorail, 59 % even.
 
 The iPhone began its first visit with 30 pictures a second and went up to 60 about 20 seconds after the city was ready. The
 test of the processor gave only 0.16 there, so the game was careful. Most likely that comes from the address: since iOS 27 an
@@ -31,6 +33,26 @@ with `https`, iPhones should be faster than this table says.
 
 In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. The screen goes dark
 after half a minute without a touch, and that stops the check. So the check now asks for a touch in time.
+
+## At a new place
+
+The check starts to count a moment after each arrival, so it did not show this: at a new place the pictures stood still again and
+again. Measured on the laptop on battery, at a fifth of its speed. It jumped to five places and ran for 8 seconds at each.
+
+| Level | | Pictures a second | Longest standstill | Standing still |
+| --- | --- | --- | --- | --- |
+| medium | before | 13 to 29 | 2.3 s | 7 to 48 % of the time |
+| medium | now | 46 to 59 | 0.18 s | 0 to 2 % |
+| low | before | 42 to 57 | 1.1 s | 3 to 23 % |
+| low | now | 56 to 60 | 0.18 s | 0 to 2 % |
+
+There were three causes:
+
+- The helpers painted the ground of new places with the graphics chip, up to 0.4 s for one picture, and the city had to wait.
+- After a jump the light went on while the chip was still behind.
+- On the monorail the game went down to 30 pictures a second, although a few dots less were enough for 60.
+
+On the levels "low" and "lowest" a jump to some stations, KLCC among them, stayed dark for 14 s. Now it takes 2 to 3 s there.
 
 ## Imitated devices
 
