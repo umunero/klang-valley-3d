@@ -1,11 +1,11 @@
 # Stations with a look of their own
 
 Every file here is one place: a station, or several side by side, with the street in front and the malls around
-(except the helpers `index.js`, `boards.js`, `parts.js` and `hall.js`; long lists go into `data/`). The game finds a file by itself. So several people can work on different
+(except the helpers `index.js`, `boards.js`, `parts.js` and `hall.js`; long lists go into `data/`, more pieces of one place into a folder with its name, as for Bukit Bintang). The game finds a file by itself. So several people can work on different
 stations without changing the same file. `bukitbintang.js` is the example.
 
 **1. What the map has wrong** goes into `SITES` in `shared/stations.js`: the codes of the stations, the real exits, buildings
-and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`). The comment at the top
+and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`). The comment at the top
 explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here.
 
 **2. The file** exports all of this; leave out what the station does not need:
@@ -16,6 +16,7 @@ export default {
   x: 0, z: 0, r: 150,                // middle and radius of everything it builds, in metres of the world
   bare: [[x, z, x, z, width]],       // strips where no trees may grow
   boards: { mall: { text: 'Name', back: '#0a7', w: 512, h: 96 } }, // all names, see boards.js
+  // A board can also have a picture: paint(g, w, h). `slant: true` makes leaning letters.
   *far(t) {},                        // seen from far away: fronts and names of malls, roofs of bridges
   *near(t) {},                       // only close by: bus stops, yellow paving, motorbikes, stalls
   // Stations below ground:

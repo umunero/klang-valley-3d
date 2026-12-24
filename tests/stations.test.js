@@ -5,13 +5,14 @@ import assert from 'node:assert/strict';
 import fs, { readdirSync } from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import { ROAD, ZEBRA } from '../shared/kinds.js';
+import { ONEWAY, ROAD, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { FLOOR, stationLayout, toWorld } from '../shared/station.js';
 import { SITES, exitsOf, siteOf } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { arrange, partOf } from '../src/stations/boards.js';
 import { BIKES, MONO_AT, PAVING, THINGS } from '../src/stations/bukitbintang.js';
+import { ALOR_STALLS } from '../src/stations/bukitbintang/look.js';
 import { SHOPS } from '../src/stations/data/bukitbintang-shops.js';
 import { build as buildHall } from '../src/stations/hall.js';
 import { Network } from '../src/transit/network.js';
@@ -79,7 +80,7 @@ test('boards do not overlap in their picture', () => {
 
 test('the streets are not too heavy, and lighter for weak devices', () => {
   for (const file of files) {
-    for (const [part, most] of [['far', 14000], ['near', 16000]]) {
+    for (const [part, most] of [['far', 17000], ['near', 16000]]) {
       const full = made(file, (t) => file[part](t), false), less = made(file, (t) => file[part](t), true);
       console.log(`${file.id} ${part}: ${full.triangles} triangles, ${less.triangles} on weak devices, ${full.boards} boards`);
       assert.ok(full.triangles > 100 && full.triangles < most && less.triangles < full.triangles * 0.65);
@@ -167,6 +168,10 @@ test('nothing in the street stands in the way', () => {
   };
   for (const [what, x, z, room] of THINGS) free(what, x, z, room);
   for (const [[ax, az], [bx, bz]] of BIKES) for (let k = 0; k <= 10; k++) free('motorbike', ax + ((bx - ax) * k) / 10, az + ((bz - az) * k) / 10, 1.1);
+  for (const [x, z] of ALOR_STALLS) {
+    const near = around(x, z);
+    assert.ok(near.house > 2.5 && near.road > 1.3 && near.path > 1.3, `the stall in Jalan Alor at ${x}, ${z}: ${JSON.stringify(near)}`);
+  }
   // The yellow paving leads over no road and into no house, and nothing stands on it.
   const { walls } = made(bb, (t) => bb.near(t), false);
   for (const line of PAVING) {
@@ -285,4 +290,17 @@ test('the names of the shops hang on houses, with nothing over them', () => {
     return { name, x, z, y, w, h };
   });
   ends.forEach((a, i) => { for (const b of ends.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 1.5 || Math.abs(a.y - b.y) > a.h, `${a.name} and ${b.name}`); });
+});
+
+test('the stripes of the crossing are yellow and wide, and the guide still uses them', () => {
+  let yellow = 0;
+  for (const t of tiles) {
+    for (const e of t.roads) {
+      if (!(e.flags & ZEBRA)) continue;
+      const far = Math.hypot(t.ox + e.pts[0] + 50, t.oz + e.pts[1] - 1236);
+      assert.equal(e.flags & ONEWAY ? 'yellow' : 'white', far < 60 ? 'yellow' : 'white');
+      if (far < 60) yellow++, assert.ok(e.width > 4);
+    }
+  }
+  assert.ok(yellow > 10, `${yellow} pieces`);
 });

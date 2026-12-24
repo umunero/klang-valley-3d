@@ -6,20 +6,22 @@
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
+import { alor, crystalFountain, cube, fronts, lantern } from './bukitbintang/look.js';
+import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
-import { boardAcross, board, busStop, clad, covered, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
+import { boardAcross, board, busStop, covered, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
 
 const MRT = '#0b8a43', GREEN = 0x0b8a43;
 const NIGHT = '#15181d', WHITE = '#f4f5f3';
-const entrance = (letter) => ({ text: letter, sub: ['Pintu', 'Entrance'], ink: NIGHT, back: WHITE, w: 128, h: 320, tall: true });
+const entrance = (letter) => ({ text: letter, sub: ['Pintu', 'Entrance'], ink: NIGHT, back: WHITE, w: 120, h: 300, tall: true });
 
 const boards = {
-  station: { text: 'Bukit Bintang', ink: NIGHT, back: WHITE, code: ['KG18A', MRT], w: 700, h: 124 },
-  trains: { text: '↓  Tren MRT', sub: 'Escalator and stairs to the trains', back: MRT, w: 508, h: 140 },
-  mono: { text: 'Bukit Bintang', ink: '#ffffff', back: '#5fa52a', code: ['MR6', '#2f6b12'], w: 1020, h: 128 },
-  postA: entrance('A'), postC: entrance('C'), postD: entrance('D'), postE: entrance('E'), postF: entrance('F'), monoA: entrance('A'), monoC: entrance('C'),
+  station: { text: 'Bukit Bintang', ink: NIGHT, back: WHITE, code: ['KG18A', MRT], w: 700, h: 96 },
+  trains: { text: '↓  Tren MRT', sub: 'Escalator and stairs to the trains', back: MRT, w: 440, h: 120 },
+  mono: { text: 'Bukit Bintang', ink: '#ffffff', back: '#5fa52a', code: ['MR6', '#2f6b12'], w: 700, h: 88 },
+  postA: entrance('A'), postC: entrance('C'), postD: entrance('D'), postE: entrance('E'), postF: entrance('F'),
   exits: {
-    w: 680, h: 310, back: '#22262b', weight: 600,
+    w: 680, h: 300, back: '#22262b', weight: 600,
     lines: [['A', 'Changkat Bukit Bintang, Jalan Alor'], ['C', 'Plaza Low Yat, Monorail'], ['D', 'Lot 10, Fahrenheit 88, Pavilion'], ['E', 'Hotels, Jalan Bukit Bintang'], ['F', 'Jalan Sultan Ismail, Ain Arabia']],
   },
   // In the hall below ground.
@@ -35,33 +37,34 @@ const boards = {
     [`pintu${k}`, { lines: [[k, `Pintu ${k}: ${words}`, 'up']], w: 510, h: 89, back: '#22262b' }], [`floor${k}`, { text: k, ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 }],
   ])),
   desk: { text: 'Perkhidmatan Pelanggan', sub: 'Customer service', ink: NIGHT, back: WHITE, w: 345, h: 89 },
-  toLot10: { text: 'Lot 10', back: '#1f8f63', w: 508, h: 84 }, toSungei: { text: 'Sungei Wang', back: '#d98a12', w: 508, h: 84 },
+  toLot10: { text: 'Lot 10', back: '#1f8f63', w: 336, h: 56 }, toSungei: { text: 'Sungei Wang', back: '#d98a12', w: 336, h: 56 },
   // Arms of the signposts.
-  armMrt: { text: 'MRT Bukit Bintang', back: MRT, w: 508, h: 84 }, armMono: { text: 'Monorel', back: '#5a9a10', w: 508, h: 84 },
-  armPavilion: { text: 'Pavilion KL', back: '#5b4636', w: 508, h: 84 }, armLowYat: { text: 'Plaza Low Yat', back: '#5b4636', w: 508, h: 84 },
-  armAlor: { text: 'Jalan Alor', back: '#5b4636', w: 508, h: 84 }, armSungei: { text: 'Sungei Wang', back: '#5b4636', w: 508, h: 84 },
+  armMrt: { text: 'MRT Bukit Bintang', back: MRT, w: 336, h: 56 }, armMono: { text: 'Monorel', back: '#5a9a10', w: 336, h: 56 },
+  armPavilion: { text: 'Pavilion KL', back: '#5b4636', w: 336, h: 56 }, armLowYat: { text: 'Plaza Low Yat', back: '#5b4636', w: 336, h: 56 },
+  armAlor: { text: 'Jalan Alor', back: '#5b4636', w: 336, h: 56 }, armSungei: { text: 'Sungei Wang', back: '#5b4636', w: 336, h: 56 },
   // Malls, hotels and shops.
-  lot10: { text: 'LOT 10', back: '#148a5c', w: 508, h: 108, weight: 800 },
-  sungei: { text: 'SUNGEI WANG', ink: '#7a3d0c', back: '#f3d27a', w: 508, h: 74, weight: 800 },
-  fahrenheit: { text: 'fahrenheit88', back: '#c8202b', w: 508, h: 74, weight: 700 },
-  yayasan: { text: 'YAYASAN SELANGOR', ink: '#f0e6d2', back: '#3d2a33', w: 508, h: 84, weight: 600 },
-  wolo: { text: 'WOLO', ink: NIGHT, back: '#e9e4da', w: 360, h: 130, weight: 800 },
-  starhill: { text: 'THE STARHILL', ink: '#f1d9a6', back: '#23201f', w: 508, h: 62, weight: 500 },
-  pavilion: { text: 'PAVILION ELITE', ink: '#5b3a1e', back: '#efe5d2', w: 508, h: 62, weight: 600 },
+  ...PICTURES,
+  lot10: { text: 'Lot 10', ink: '#f0303c', back: '#187c5a', w: 340, h: 146, weight: 800, slant: true },
+  sungei: { text: 'Sungei Wang', ink: '#1f7a4a', back: '#bfe0d2', w: 408, h: 128, weight: 700 },
+  fahrenheit: { text: 'fahrenheit88', ink: '#d3202c', back: '#f2f3f1', w: 508, h: 74, weight: 700 },
+  yayasan: { text: 'YAYASAN SELANGOR', ink: '#8fe0dc', back: '#4d4759', w: 508, h: 52, weight: 700 },
+  wolo: { text: 'WOLO', ink: '#ffffff', back: '#15171a', w: 340, h: 120, weight: 700 },
+  starhill: { text: 'STARHILL', ink: '#ffffff', back: '#4a4f55', w: 508, h: 62, weight: 500 },
+  pavilion: { text: 'PAVILION', ink: '#ffffff', back: '#6d7475', w: 508, h: 62, weight: 600 },
   lowyat: { text: 'PLAZA LOW YAT', back: '#1c4c9c', w: 508, h: 74, weight: 800 },
-  mcd: { text: "McDonald's", ink: '#ffc72c', back: '#b5121b', w: 508, h: 72 },
-  kfc: { text: 'KFC', back: '#c8102e', w: 360, h: 110, weight: 800 },
+  mcd: { text: "McDonald's", ink: '#ffc72c', back: '#2a2a2c', w: 440, h: 104, weight: 800 },
+  kfc: { text: 'KFC', back: '#c8102e', w: 340, h: 104, weight: 800 },
   // Bus stops: the boards with the lines carry no numbers, because we did not find a list we can trust.
   busSungei: { text: 'Monorel Bukit Bintang / Sungei Wang', back: '#1d4f91', w: 508, h: 54 }, busWalk: { text: 'Bintang Walk', back: '#1d4f91', w: 508, h: 54 },
-  bus: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 232, h: 310 },
-  satay: { text: 'SATAY', ink: '#ffe9a8', back: '#8d1f16', w: 508, h: 120 }, coconut: { text: 'AIR KELAPA', back: '#1f7a3d', w: 508, h: 120 },
-  lemak: { text: 'NASI LEMAK', ink: '#1b1b1b', back: '#f2c417', w: 508, h: 120 }, noodles: { text: 'CHAR KUEY TEOW', back: '#a8321f', w: 508, h: 120 },
+  bus: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
+  satay: { text: 'SATAY', ink: '#ffe9a8', back: '#8d1f16', w: 340, h: 80 }, coconut: { text: 'AIR KELAPA', back: '#1f7a3d', w: 340, h: 80 },
+  lemak: { text: 'NASI LEMAK', ink: '#1b1b1b', back: '#f2c417', w: 340, h: 80 }, noodles: { text: 'CHAR KUEY TEOW', back: '#a8321f', w: 340, h: 80 },
 };
 
 // The real shops: light and dark signs in turn.
 const SIGNS = [['#ffffff', '#b3261e'], ['#1d2226', '#f2c417'], ['#ffffff', '#1f6b45'], ['#b3261e', '#f4f1e8'], ['#f3e3b3', '#2a2422'], ['#ffffff', '#1d4f91'], ['#ffffff', '#c4611a'], ['#1f4f3a', '#e9e4d2'], ['#ffffff', '#6b2a4d']];
 const colours = (i) => SIGNS[(i * 5) % SIGNS.length];
-SHOPS.forEach(([text], i) => { const [ink, back] = colours(i); boards[`shop${i}`] = { text, ink, back, w: 226, h: 36 }; });
+SHOPS.forEach(([text], i) => { const [ink, back] = colours(i); boards[`shop${i}`] = { text, ink, back, w: 200, h: 32 }; });
 
 // ---------- the MRT entrances ----------
 
@@ -329,10 +332,6 @@ const BRIDGES = [
 
 // ---------- fronts and names ----------
 
-const LOT10 = [[14.6, 1301.9], [-0.2, 1257.9], [-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.6, 1233.8], [3.5, 1229], [7.1, 1225], [11.7, 1221], [28.2, 1208.6]];
-const SUNGEI = [[-30.1, 1366.8], [-26, 1371], [-21.4, 1379.7], [-18.2, 1388.5], [-9.1, 1406], [2.2, 1438.2], [6.3, 1446.8], [17, 1478.9]];
-const YAYASAN = [[-77.9, 1293.5], [-60.6, 1280.1], [-51.8, 1281.8], [-39.8, 1315.6], [-54.7, 1325.9]];
-const FAHRENHEIT = [[79.2, 1171.7], [135.5, 1127.8], [139.5, 1126.2], [144.2, 1126], [148, 1127.4], [150.7, 1129.6], [177.5, 1163.6]];
 // The height of the street in the middle of a building, as the map's own buildings have it.
 function street(t, ring) {
   const all = ring.map(([x, z]) => t.ground(x, z));
@@ -340,49 +339,11 @@ function street(t, ring) {
 }
 
 function* malls(t) {
-  // Lot 10: bright green above grey, around the corner of the crossing.
-  let y = street(t, [...LOT10, [77.5, 1274.3], [86.9, 1305.9], [44.9, 1339.9], [27.4, 1336.3]]);
-  const green = (n) => [0x149565, 0x12895c, 0x1a9f6e][n % 3], glass = { color: 0x31474a, kind: KIND.glass, night: 0.2, out: -0.12 };
-  clad(t, LOT10, [33, 1278], y + 8.6, [
-    { to: y + 9.5, color: 0xc4232b, kind: KIND.paint, night: 0.5, lit: 0.05, out: 0.14 }, { to: y + 18, color: green, night: 0.35 }, { to: y + 19.7, ...glass },
-    { to: y + 28.2, color: green, night: 0.35 }, { to: y + 29.9, ...glass }, { to: y + 43.2, color: green, night: 0.35 }, { to: y + 44.9, color: 0xe8ebe9, kind: KIND.paint, night: 0.4, out: 0.2 },
-  ], { panel: 4.5 });
-  nameOn(t, 'lot10', [-1.3, 1238.7], [-2.1, 1248.2], [33, 1278], y + 33, 9.6, 2.06, { off: 1.5, color: 0x0d6b46 });
-  nameOn(t, 'lot10', [14.6, 1301.9], [-0.2, 1257.9], [33, 1278], y + 33, 14, 3, { off: 0.75, color: 0x0d6b46 });
-  nameOn(t, 'lot10', [11.7, 1221], [28.2, 1208.6], [33, 1278], y + 33, 12, 2.6, { off: 0.75, color: 0x0d6b46 });
-  yield;
-  // Sungei Wang: cream with yellow and orange.
-  y = street(t, [...SUNGEI, [-82.7, 1554.7], [-158.4, 1458.2], [-33.7, 1362.2]]);
-  const cream = (n) => (n % 5 === 2 ? 0xe9a93a : n % 5 === 4 ? 0xd97a2b : 0xe9dcc0);
-  clad(t, SUNGEI, [-35, 1438], y + 9.2, [{ to: y + 10, color: 0xd97a2b, kind: KIND.paint, night: 0.4, out: 0.12 }, { to: y + 27, color: cream, night: 0.35 }, { to: y + 28.6, color: 0xf0e6cf, kind: KIND.paint, night: 0.4, out: 0.15 }], { panel: 3.6 });
-  nameOn(t, 'sungei', [-9.1, 1406], [2.2, 1438.2], [-35, 1438], y + 20, 20, 2.9, { off: 0.8, color: 0xb86a1c });
-  nameOn(t, 'sungei', [-26, 1371], [-21.4, 1379.7], [-35, 1438], y + 14, 8.4, 1.22, { off: 0.85, color: 0xb86a1c });
-  yield;
-  // Yayasan Selangor: a tower of dark purple brown with bands of windows.
-  y = street(t, YAYASAN);
-  const bands = [{ to: y + 6.4, color: 0x5b4650, kind: KIND.paint, out: 0.15 }];
-  for (let k = 0; k < 8; k++) bands.push({ to: y + 8.2 + k * 3.5, color: 0x46313a, kind: KIND.panel, out: 0.1 }, { to: y + 9.9 + k * 3.5, color: 0x22282e, kind: KIND.tower, night: 0.1 });
-  bands.push({ to: y + 36.8, color: 0x3d2a33, kind: KIND.panel, out: 0.12 });
-  clad(t, YAYASAN.slice(0, 4), [-57, 1299], y + 5.4, bands, { off: 0.35 });
-  nameOn(t, 'yayasan', [-51.8, 1281.8], [-39.8, 1315.6], [-57, 1299], y + 34.9, 16, 1.6, { off: 0.6, color: 0x3d2a33 });
-  nameOn(t, 'yayasan', [-77.9, 1293.5], [-60.6, 1280.1], [-57, 1299], y + 34.9, 16, 1.6, { off: 0.6, color: 0x3d2a33 });
-  yield;
-  // Fahrenheit 88: a long red canopy over the pavement and a corner of glass.
-  y = street(t, FAHRENHEIT);
-  // Shops stand in front of the western half.
-  const open = [117.5, 1141.8];
-  clad(t, [open, FAHRENHEIT[1]], [130, 1202], y + 6.2, [{ to: y + 6.5, color: 0x8e1820, kind: KIND.paint, night: 0.4, out: 1.9 }, { to: y + 8.6, color: 0xc8202b, kind: KIND.paint, night: 0.6, lit: 0.08, out: 1.9 }, { to: y + 8.8, color: 0x8e1820, kind: KIND.paint, night: 0.4, out: 1.9 }], { off: 0.3 });
-  clad(t, FAHRENHEIT.slice(1), [130, 1202], y + 6.2, [{ to: y + 8.8, color: 0xc8202b, kind: KIND.paint, night: 0.5, out: 0.2 }, { to: y + 28, color: (n) => [0x2f8f96, 0x3aa1a6, 0x2b7f88][n % 3], kind: KIND.glass, night: 0.3 }, { to: y + 28.8, color: 0xe4e6e4, kind: KIND.paint, out: 0.2 }], { panel: 2.4, off: 0.35 });
-  nameOn(t, 'fahrenheit', open, FAHRENHEIT[1], [130, 1202], y + 6.62, 13.2, 1.9, { off: 2.24, color: 0xc8202b });
-  nameOn(t, 'fahrenheit', FAHRENHEIT[0], FAHRENHEIT[1], [130, 1202], y + 21.5, 20, 2.9, { s: 0.5, off: 0.7, color: 0x8e1820 });
+  yield* fronts(t, (ring) => street(t, ring));
   yield;
   // The names of the others, on the fronts where people come from the station.
   const name = (board, from, to, inside, up, w, h, more) => nameOn(t, board, from, to, inside, t.ground(...from) + up, w, h, more);
-  name('wolo', [58, 1146.5], [-1.9, 1190.8], [2, 1165], 9, 8.3, 3, { s: 0.55 });
-  name('mcd', [-65.1, 1220.8], [-69.1, 1233], [-81, 1224], 4.1, 7.6, 1.2, { off: 0.8 });
   name('kfc', [-159.8, 1309.3], [-152.4, 1310.8], [-160, 1300], 4.2, 3.9, 1.2, { off: 0.8 });
-  name('starhill', [180.3, 1136.1], [240, 1208.8], [229, 1144], 14, 22, 2.7, { s: 0.3 });
-  name('pavilion', [86.5, 1067.9], [107.8, 1093.6], [117, 1071], 12, 18, 2.2);
   name('lowyat', [-161.5, 1479.1], [-116.9, 1531.5], [-175, 1527], 22, 22, 3.2, { s: 0.6, off: 3 });
 }
 
@@ -404,6 +365,7 @@ export const THINGS = [
   ['pylon', -183.4, 1300.6, 0.45], ['pylon', -101.6, 1297.2, 0.45], ['pylon', 17.4, 1205.2, 0.45], ['pylon', -2.9, 1198.7, 0.45], ['pylon', -63.6, 1236.6, 0.45],
   ['signpost', -58.5, 1262.8, 0.2], ['signpost', -13.6, 1240.9, 0.2], ['signpost', -12, 1196.3, 0.2],
   ['stop', -29.6, 1321.4, 1], ['stop', 119.6, 1135, 0.8],
+  ['cube', -16.6, 1253.6, 3.6], ['lantern', -62.6, 1246.6, 0.2], ['lantern', -11.6, 1230.2, 0.2], ['lantern', -57, 1276, 0.2],
   ['stall', -163.9, 1321.2, 1.2], ['stall', -20.6, 1366.2, 1.2], ['stall', -16.4, 1376.2, 1.2], ['stall', 7.1, 1317.6, 1.2],
 ];
 
@@ -425,9 +387,9 @@ function* near(t) {
   pylon(t, f[1], f[2], 1.237, 'postF', GREEN);
   const way = (x, z) => (px, pz) => Math.atan2(pz - z, px - x);
   for (const [[, x, z], arms] of [
-    [THINGS[5], [['armMrt', -101, 1300], ['armMono', -36, 1304], ['armLowYat', -140, 1450], ['armAlor', -300, 1350]]],
+    [THINGS[5], [['armMrt', -101, 1300], ['armMono', -36, 1304], ['armLowYat', -140, 1450], ['armAlor', -250, 1146]]],
     [THINGS[6], [['armMrt', 4, 1220], ['armMono', -1, 1292], ['armPavilion', 200, 1080], ['armSungei', -15, 1390]]],
-    [THINGS[7], [['armMrt', 5, 1196], ['armPavilion', 200, 1080], ['armAlor', -300, 1350]]],
+    [THINGS[7], [['armMrt', 5, 1196], ['armPavilion', 200, 1080], ['armAlor', -250, 1146]]],
   ]) {
     const to = way(x, z);
     signpost(t, x, z, arms.map(([name, px, pz]) => [name, to(px, pz)]));
@@ -441,13 +403,19 @@ function* near(t) {
   yield;
   if (!t.plain) motorbikes(t, ...BIKES[1]);
   yield;
-  stall(t, THINGS[10][1], THINGS[10][2], -2.3, 'noodles', [0xc8372d, 0xf3efe2], { tables: 1 });
+  cube(t, THINGS[10][1], THINGS[10][2]);
+  [['drink', 0.7], ['malaysia', -0.9], ['bloom', 0.5]].forEach(([picture, turn], i) => lantern(t, THINGS[11 + i][1], THINGS[11 + i][2], turn, picture));
   yield;
-  stall(t, THINGS[11][1], THINGS[11][2], -0.35, 'satay', [0xb8301f, 0xf2c417], { tables: 1 });
+  crystalFountain(t, 153, 1074);
+  yield* alor(t);
+  yield;
+  stall(t, THINGS[14][1], THINGS[14][2], -2.3, 'noodles', [0xc8372d, 0xf3efe2], { tables: 1 });
+  yield;
+  stall(t, THINGS[15][1], THINGS[15][2], -0.35, 'satay', [0xb8301f, 0xf2c417], { tables: 1 });
   if (t.plain) return;
-  stall(t, THINGS[12][1], THINGS[12][2], -0.35, 'coconut', [0x1f7a3d, 0xf3efe2], { tables: 0 });
+  stall(t, THINGS[16][1], THINGS[16][2], -0.35, 'coconut', [0x1f7a3d, 0xf3efe2], { tables: 0 });
   yield;
-  stall(t, THINGS[13][1], THINGS[13][2], -2.85, 'lemak', [0xf2c417, 0xf3efe2], { tables: 0 });
+  stall(t, THINGS[17][1], THINGS[17][2], -2.85, 'lemak', [0xf2c417, 0xf3efe2], { tables: 0 });
 }
 
 // Parked motorbikes: rows behind entrance C and at the monorail.
@@ -456,7 +424,7 @@ export const BIKES = [[[-142.5, 1330.6], [-134.2, 1324.3]], [[4.2, 1300.6], [1.5
 export default {
   id: 'bukitbintang', x: -20, z: 1290, r: 190,
   // Strips without trees: [x, z, x, z, width].
-  bare: [[-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
+  bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
   boards, entrances, room, hall, doors, seat: 0x33363b,
   *far(t) {
     yield* malls(t);

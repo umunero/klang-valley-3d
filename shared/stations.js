@@ -8,10 +8,11 @@
 // move: puts a point of a footpath somewhere else, so that it goes around an entrance: [x, z] becomes [x, z]. A third
 // number is the new height of a raised one, in metres above the ground.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
+// yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
 // paved: squares that the map lacks, each with its corners.
 
 import { TILE } from './geo.js';
-import { AREA, BRIDGE, ROAD } from './kinds.js';
+import { AREA, BRIDGE, ONEWAY, ROAD, ZEBRA } from './kinds.js';
 
 const LIFTED = 64;
 
@@ -37,6 +38,7 @@ export const SITES = [
     ],
     // No green strips beside the streets here: [x, z, radius].
     town: [-30, 1270, 160],
+    yellow: [-50, 1236, 60, 4.2],
     // Around the crossing and the entrances, where the map has only bare ground.
     paved: [
       [[-82, 1288], [-64, 1250], [-64, 1221], [-68, 1180], [-20, 1186], [12, 1182], [29, 1207], [8, 1224], [0, 1232], [-1, 1245], [15, 1302], [22, 1330], [14, 1350], [6, 1432], [0, 1430], [-16, 1392], [-26, 1371], [-34, 1364], [-28, 1352], [-40, 1316], [-52, 1282], [-61, 1280]],
@@ -71,6 +73,10 @@ export function mend(tile) {
         }
         return !hide.some(within(x, z));
       });
+    }
+    if (site.yellow && near(site.yellow)) {
+      const [x, z, r, width] = site.yellow, here = (px, pz) => within(px, pz)([x, z, r]);
+      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && here(e.pts[0], e.pts[1])) Object.assign(e, { width, flags: e.flags | ONEWAY }); // see roadMaterial
     }
     if (cut.length) {
       tile.roads = tile.roads.filter(({ cls, lift, pts, n }) => {

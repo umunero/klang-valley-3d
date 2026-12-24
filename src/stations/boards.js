@@ -1,5 +1,6 @@
 // Boards with names, for stations and what is around them. A file of a station lists them:
-//   boards: { mall: { text: 'Name', ink: '#fff', back: '#0a7', w: 512, h: 96, sub: 'smaller line' or a list of them on a tall board, code: ['KG18A', '#0b8a43'], bar: '#f00' } }
+//   boards: { mall: { text: 'Name', ink: '#fff', back: '#0a7', w: 512, h: 96, sub: 'smaller line' or a list of them on a tall board, code: ['KG18A', '#0b8a43'], bar: '#f00', slant: true for leaning letters } }
+//   or a picture instead, paint(g, w, h): it draws on a canvas with its corner at 0, 0;
 //   or a list instead of the text, lines: [[letter in a square or null, 'words', 'up', 'down', 'left', 'right' or nothing], ...]
 // All boards of one file share one picture. arrange() needs no browser, so the tests can check it.
 
@@ -68,12 +69,18 @@ export function draw(boards, { W, H, at }, scale = 1) {
   const g = c.getContext('2d');
   g.scale(c.width / W, c.height / H);
   g.textBaseline = 'middle';
-  for (const [name, { text, sub, code, bar, lines, ink = '#ffffff', back = '#15181d', weight = 700 }] of Object.entries(boards)) {
+  for (const [name, { text, sub, code, bar, lines, paint, slant, ink = '#ffffff', back = '#15181d', weight = 700 }] of Object.entries(boards)) {
     const [x, y, w, h] = at[name], pad = Math.min(w, h) * 0.16;
     g.save();
     g.beginPath();
     g.rect(x, y, w, h);
     g.clip();
+    if (paint) {
+      g.translate(x, y);
+      paint(g, w, h);
+      g.restore();
+      continue;
+    }
     g.fillStyle = back;
     g.fillRect(x, y, w, h);
     if (bar) {
@@ -118,7 +125,7 @@ export function draw(boards, { W, H, at }, scale = 1) {
       } else if (sub) {
         write(g, text, mid, y + h * 0.36, max, h * 0.44, weight, 'center');
         write(g, sub, mid, y + h * 0.74, max, h * 0.27, 500, 'center');
-      } else write(g, text, mid, y + h * (bar ? 0.49 : 0.52), max, h * 0.62, weight, 'center');
+      } else write(g, text, mid, y + h * (bar ? 0.49 : 0.52), max, h * (slant ? 0.8 : 0.62), slant ? `italic ${weight}` : weight, 'center');
     }
     g.restore();
   }

@@ -17,7 +17,10 @@
   places with escalator and stairs, the red wall below ground, a ticket hall to walk through, with signs, and letters and
   arrows on the floor, to Pintu A, C, D, E and F, the monorail with its green signs, roofed bridges from its ticket hall to
   Lot 10 and Sungei Wang, names on malls and hotels, the names of 64 shops and food places from OpenStreetMap, bus stops,
-  signposts, yellow paving, parked motorbikes, food stalls.
+  signposts, yellow paving, parked motorbikes, food stalls. The crossing after photos: yellow stripes from corner to corner,
+  red ground for motorbikes, giant bent screens above McDonald's, WOLO, Lot 10 with its green band, long boards along the
+  monorail, the cube on the pavement. Around it Yayasan Selangor, Sungei Wang, Fahrenheit 88, Starhill, the gate and the
+  fountain of Pavilion, and Jalan Alor with red lanterns and stalls.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
   devices that are much too slow get the lesson and the map; they can still ask for the city.
@@ -61,7 +64,10 @@ The next steps are in [NEXT.md](NEXT.md).
   into all entrances, through the hall to both platforms, back out by every exit, and over the bridges. An imitated good phone
   is as smooth there as before (60 pictures a second); no other device was measured. Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
   is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
-  the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical.
+  the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical. The new crossing and malls
+  were looked at on the same Mac, by day and by night, on "high" and three of them on "lowest"; their speed was not measured.
+  They have 17,000 triangles seen from afar, before at most 14,000 (8,000 on weak devices). The pictures on the
+  screens are made up, and the water of the fountain at Pavilion stands still.
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits. Exit B
   of Tun Razak Exchange still stands in the middle of a zebra crossing.
 - On a laptop with a simple graphics chip, 8 to 14 of 100 pictures come late at the two busiest places.
