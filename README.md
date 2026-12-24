@@ -87,6 +87,8 @@ Blender is not needed.
 | [src/life](src/life) | player, people, traffic |
 | [src/landmarks](src/landmarks) | famous buildings, with a [guide](src/landmarks/README.md) to add more |
 | [src/ui](src/ui) | screens |
+| [src/workshop](src/workshop) | helpers in the background that make shapes and pictures while the city is loading |
+| [src/core](src/core) | keys and fingers, sound, quality levels, what keeps the pictures even |
 | [public/data](public/data) | the finished map files |
 | [scripts](scripts) | make the map files from open data |
 | [dev](dev) | test pages for single parts, such as cars and sounds |

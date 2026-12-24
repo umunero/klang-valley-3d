@@ -46,9 +46,9 @@ export const loadLand = () => fetch(dataUrl('far.webp')).then((res) => (res.ok ?
 });
 
 export class World {
-  // ready: what was made or asked for before: the materials of buildings and roads, and the pieces.
+  // given: what was made or asked for before: the materials of buildings and roads, and the pieces.
   // leaves: the picture from leaves.js.
-  constructor(scene, terrain, heights, quality, renderer, ready, leaves) {
+  constructor(scene, terrain, heights, quality, renderer, given, leaves) {
     this.scene = scene;
     this.renderer = renderer;
     this.terrain = terrain;
@@ -75,7 +75,7 @@ export class World {
     this.surface = new THREE.Group(); // everything that is hidden while underground
     this.group.add(this.surface);
 
-    Object.assign(this, ready);
+    Object.assign(this, given);
     this.lamps = new Lamps(this.surface, quality);
     this.lampLight = new LampLight();
     this.greenery = new Greenery(this.surface, renderer, quality, leaves);

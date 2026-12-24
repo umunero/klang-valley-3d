@@ -16,6 +16,8 @@
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
   devices that are much too slow get the lesson and the map; they can still ask for the city.
+- **Start**: the lesson works at once. Meanwhile the city is built in the background, so the page does not stand still:
+  5 to 7 seconds on a laptop at the first visit, 3 at the next ones, 9 to 13 on an imitated phone with a mobile network.
 - **Check this device**: goes through the city by itself for a minute and says how smooth it is, as a text to copy.
 - **Online**: settings for GitHub Pages and Vercel.
 
@@ -28,6 +30,7 @@
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
   without newer features, lost graphics and crashes. Also with Vulkan, as newer Android phones draw, and with OpenGL.
   And inside a protected frame of another page, as on claude.ai, with mouse and keys and with a finger.
+  Also without helpers in the background, with broken ones, and with files that cannot be loaded.
   How smooth it was: [devices.md](devices.md).
 
 ## Not checked, or not perfect

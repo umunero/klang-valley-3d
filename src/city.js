@@ -89,7 +89,7 @@ const CITY = {
     this.light = new CityLight(renderer, scene, quality);
     shared.uReach.value = quality.shadows ? quality.reach : 0;
     this.programs = new Programs(this);
-    const ready = { buildings: buildingMaterial(), roads: roadMaterial(), pieces: files.pieces };
+    const given = { buildings: buildingMaterial(), roads: roadMaterial(), pieces: files.pieces };
     this.programs.more();
     await rest();
     const [grid, packed] = await files.ground;
@@ -97,7 +97,7 @@ const CITY = {
     const heights = unpackHeights(new Int16Array(packed), grid.cols);
     this.terrain = new Terrain(grid, heights);
     await rest();
-    this.world = new World(scene, this.terrain, heights, quality, renderer, ready, await leaves);
+    this.world = new World(scene, this.terrain, heights, quality, renderer, given, await leaves);
     this.world.light = this.light;
     await rest();
     this.peopleMaterials = peopleMaterials();
