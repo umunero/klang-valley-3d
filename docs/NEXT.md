@@ -13,6 +13,40 @@ computer on which the game was made does not have to do them.
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes |
 
+## Who does what
+
+Kept by the leader, the session on the Windows laptop. As of 25 December 2026. **Read this first, after `git pull`.**
+
+| Device | Job | Branch | State |
+| --- | --- | --- | --- |
+| A. Windows laptop (leader) | Job 4: less work for weak phones | none yet | stopped by the owner, not finished, only on the laptop |
+| B. The device that built the walk at Masjid Jamek | **Finish job 7a at Masjid Jamek** | `claude/intelligent-rosalind-d60f31` | built, not connected, not in `main` |
+| C. The third device | **Job 7b for KLCC**, then Tun Razak Exchange | `job-7b-klcc` | free to start |
+
+Job 8 is for the Mac, after its job above. Job 1 is for the owner with a phone. Job 5 waits for the owner. Job 6 is free.
+
+**Device B, in this order**
+
+1. Go on with the branch above, do not build it again. Bring `main` into it. Three files clash: `docs/NEXT.md`,
+   `docs/STATUS.md` and `src/transit/stations.js`. In the code keep both sides: the stations with a look of their own from
+   `main`, and the walk from the branch. In this page keep this table.
+2. Connect the walk in `src/transit/travel.js`. The four steps are in job 7a in the `docs/NEXT.md` of that branch. They waited
+   for job 6, and job 6 is in `main` now.
+3. Open a pull request when "Done when" of job 7a is true for Masjid Jamek. The other 19 places come after that.
+
+**Device C** makes the outside of KLCC, the street and the way to Suria KLCC and Avenue K, in files of its own in `src/stations/`.
+Leave `src/transit/` alone until the walk of device B is in `main`.
+
+**So that no work is done twice**
+
+- One device, one job, one branch. Do only what stands next to your device. Whoever has something else in hand already: push the
+  branch, open a draft pull request that says what it is, and do not start anything new.
+- `src/transit/stations.js` and `src/transit/signs.js` belong to device B now. Device A has small changes there too and brings
+  them in after B.
+- Push at least once an hour, also what is not finished. What is not pushed, the others cannot see.
+- When a job is done, open a pull request. The leader looks at it, asks the owner, merges one after the
+  other and changes this table.
+
 ## Start
 
 You need [Node.js](https://nodejs.org) 22.12 or newer and [git](https://git-scm.com).
@@ -27,7 +61,8 @@ npm test
 With Claude Code: open the folder and write, for example, **"Do job 4 in docs/NEXT.md"**. The rules of the project are in
 [CLAUDE.md](../CLAUDE.md); Claude reads them by itself.
 
-**So that nobody gets in the way of the others:** take one job, work on a branch with its name (`git switch -c job-4`),
+**So that nobody gets in the way of the others:** take the job of your device
+[from the table](#who-does-what), work on a branch with its name (`git switch -c job-4`),
 push the branch and open a pull request. Results of devices go into [devices.md](devices.md), one line each. Delete a job
 from this page when it is done; the others keep their numbers.
 
