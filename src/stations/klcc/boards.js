@@ -74,8 +74,12 @@ export const boards = {
   ticketGo: { lines: [[null, 'Tiket  Ticket', 'left'], [null, 'LRT', 'up']], w: 330, h: 120, back: WHITE, ink: NIGHT },
   ticketBack: { lines: [[null, 'LRT', 'up']], w: 330, h: 72, back: WHITE, ink: NIGHT },
   // Over the stairs at the junction of the tunnel.
-  junction: { lines: [['A', 'Jalan Ampang', 'right'], ['B', 'Jalan Ampang', 'left'], [null, 'Suria KLCC', 'up']], w: 510, h: 184, back: WHITE, ink: NIGHT },
-  junctionBack: { lines: [[null, 'LRT KLCC', 'down']], w: 381, h: 82, back: WHITE, ink: NIGHT },
+  junction: { lines: [['A', 'Jalan Ampang', 'left'], ['B', 'Jalan Ampang', 'right'], [null, 'Suria KLCC', 'up']], w: 510, h: 184, back: WHITE, ink: NIGHT },
+  junctionBack: { lines: [[null, 'LRT KLCC', 'up']], w: 381, h: 82, back: WHITE, ink: NIGHT },
+  // At the mouth of the tunnel, for those who come from it: the gates are on the right.
+  toLrt: { lines: [[null, 'LRT KLCC', 'right']], w: 330, h: 100, back: WHITE, ink: NIGHT },
+  // The glass cabin between the two rows of gates.
+  customer: { lines: [[null, 'Khidmat Pelanggan'], [null, 'Customer Service']], w: 330, h: 92, back: WHITE, ink: NIGHT },
   pintuA: { lines: [['A', 'Keluar A: Jalan Ampang', 'up']], w: 510, h: 89, back: WHITE, ink: NIGHT },
   pintuB: { lines: [['B', 'Keluar B: Jalan Ampang', 'up']], w: 510, h: 89, back: WHITE, ink: NIGHT },
   floorA: { text: 'A', ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 },
@@ -93,20 +97,46 @@ export const boards = {
     words(g, 'Putra Heights', w * 0.55 + 128, h * 0.5, 44, '#ffffff', 'left', 700);
   } },
   toSuria: { text: 'Suria KLCC', ink: '#ffffff', back: '#3b2a68', w: 400, h: 90, weight: 700 },
-  toAvenue: { text: 'Avenue K', ink: '#ffffff', back: '#1f3f9a', w: 400, h: 90, weight: 700 },
-  stesen: { text: 'Stesen KLCC', ink: '#ffffff', back: '#1f3f9a', w: 400, h: 90, weight: 700 },
-  // The front of Avenue K, seen from the gates: white band with the name, a magenta band above it.
-  avenueK: { w: 800, h: 150, paint(g, w, h) {
-    g.fillStyle = '#d4207a';
-    g.fillRect(0, 0, w, h * 0.5);
-    g.fillStyle = '#f1efec';
-    g.fillRect(0, h * 0.5, w, h * 0.5);
-    g.fillStyle = '#7a1f3d';
-    for (let x = 28; x < w; x += 52) {
-      g.fillRect(x - 3, h * 0.25 - 12, 6, 24);
-      g.fillRect(x - 12, h * 0.25 - 3, 24, 6);
-    }
-    words(g, 'AVENUE K', w * 0.18, h * 0.76, 44, '#7a1f3d', 'left', 600);
+  // The entrance of Avenue K, seen from the free hall: the name in pink neon on a cream wall.
+  avenueK: { w: 640, h: 190, paint(g, w, h) {
+    g.fillStyle = '#ece3d0';
+    g.fillRect(0, 0, w, h);
+    g.save();
+    g.shadowColor = '#ff2d95';
+    g.shadowBlur = h * 0.07;
+    words(g, 'AVENUE K', w / 2, h * 0.38, h * 0.52, '#ff4fa6', 'center', 800);
+    words(g, 'S H O P P I N G   M A L L', w / 2, h * 0.8, h * 0.17, '#ff4fa6', 'center', 600);
+    g.restore();
+    words(g, 'AVENUE K', w / 2, h * 0.38, h * 0.52, 'rgba(255,214,236,0.35)', 'center', 800);
   } },
+  // The flag of Malaysia: 14 stripes, the blue corner with a crescent and a star of 14 points.
+  flag: { w: 240, h: 120, paint(g, w, h) {
+    const s = h / 14;
+    for (let i = 0; i < 14; i++) {
+      g.fillStyle = i % 2 ? '#f4f4f2' : '#cc1b2a';
+      g.fillRect(0, i * s, w, s + 0.6);
+    }
+    g.fillStyle = '#14246b';
+    g.fillRect(0, 0, w / 2, s * 8);
+    const cx = w * 0.16, cy = s * 4;
+    g.fillStyle = '#f6c81c';
+    g.beginPath();
+    g.arc(cx, cy, s * 2.7, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#14246b';
+    g.beginPath();
+    g.arc(cx + s * 0.8, cy, s * 2.2, 0, Math.PI * 2);
+    g.fill();
+    g.fillStyle = '#f6c81c';
+    g.beginPath();
+    for (let i = 0; i < 28; i++) {
+      const a = (i * Math.PI) / 14 - Math.PI / 2, r = i % 2 ? s * 0.85 : s * 2;
+      g.lineTo(cx + s * 2 + Math.cos(a) * r, cy + Math.sin(a) * r);
+    }
+    g.closePath();
+    g.fill();
+  } },
+  // A shop in the free hall, only its name, as a plain board.
+  shopCu: { text: 'CU', ink: '#ffffff', back: '#2e3438', w: 200, h: 70, weight: 800 },
   avenueK2: { text: 'avenue K', ink: '#e23a78', back: '#1c1e21', w: 640, h: 76, weight: 700 },
 };

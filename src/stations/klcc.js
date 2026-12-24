@@ -1,12 +1,13 @@
-// KLCC (KJ10, Kelana Jaya Line): the station below Jalan Ampang, and what lies on its ways. Made from photos and the map of
-// OpenStreetMap, looked up on 25 December 2026; the list of sources and of what still differs is docs/places/klcc.md.
+// KLCC (KJ10, Kelana Jaya Line): the station below Jalan Ampang, and what lies on its ways. Made from photos, walking videos and
+// the map of OpenStreetMap, looked up on 25 December 2026; the list of sources and of what still differs is docs/places/klcc.md.
 //   Street: two open stairs of grey granite in front of Suria KLCC, facing each other, down to the tunnel.
 //   Tunnel: from the stairs to the south to Suria KLCC (and on to the Convention Centre), to the north-east to the station.
-//   Station: ticket hall with gates, the way to Avenue K, one island platform below.
+//   Station: from the platform up into a hall with two rows of gates side by side (Suria KLCC left, Avenue K right), behind
+//   them one free hall with the ticket machines, the entrance of Avenue K and the mouth of the tunnel; one island platform below.
 
 import { KIND } from '../world/build.js';
 import { UP, flat } from '../world/fronts.js';
-import { boardAcross, clad, nameOn } from './parts.js';
+import { YELLOW, boardAcross, clad, nameOn } from './parts.js';
 import { boards } from './klcc/boards.js';
 import { STOPS, POSTS, stairs, street } from './klcc/street.js';
 
@@ -39,81 +40,138 @@ const room = {
 
 // ---------- the hall between the platform and the street ----------
 
+// Who comes up from the platform looks west. Both rows of gates lie straight ahead: Suria KLCC to the left (south), Avenue K to
+// the right (north), as in the walking videos of 2022 and 2026 (docs/places/klcc.md). Behind the gates is one free hall; from
+// its south end the tunnel leads to Suria KLCC and to the two street stairs, about 90 m from the gates to the foot of the stairs.
 const west = [-1, 0], east = [1, 0], south = [0, 1];
+const GATES = -30, LANE = -36.5, LINK = 30.5, ROAD = -83;
+
+// Grey stone and grey ceiling in the halls; brown-beige stone and warm ceiling in the tunnels.
+const halls = { floor: 0xc6c5c1, wall: 0xc2c7ca, ceiling: 0xb0b2b3 };
+const tunnels = { floor: 0xb5a58c, wall: 0xaab1b5, ceiling: 0xd9d1c0 };
+
+// The corners of the way from the gates to the stairs, one after the other: the gate, the free hall, the two bends, the landing.
+const GO = [[GATES, 10.07], [LANE, 10.07], [LANE, LINK], [ROAD, LINK], [ROAD, 46]];
+
 export const hall = {
   y: 16.2, high: 4,
-  look: { floor: 0xc2b6a2, wall: 0xb4b8ba, ceiling: 0xdadad8 },
-  gateColor: 0x2fa38a,
-  // [from, to along the platform, from, to across it]. The way to Suria KLCC is a long tunnel: from the gates west, then south.
+  look: { ...tunnels, ceilingKind: KIND.panel },
+  gateColor: 0x1c9aa0,
+  // [from, to along the platform, from, to across it]
   rooms: [
-    [-12, 24, -8, 8], // behind the gates: the stairs to the platform
-    [24, 34, -8, 8], // in front of the shops of Avenue K
-    [-40, -12, -8, 8], // ticket machines
-    [-86, -40, -3.5, 3.5], // the tunnel
-    [-86, -80, -3.5, 123], // south, to the door of Suria KLCC
-    [-100, -66, 44, 56], // under the two stairs
+    [-30, 12, -15, 15, halls], // behind the stairs from the platform: the paid area, with both rows of gates at its west end
+    [-40, -30, -24, 15, halls], // the free hall: the shops of Avenue K opposite the north gates, the ticket machines opposite the south gates
+    [-40, -33, 15, 34], // the tunnel, first to the south
+    [-86.5, -33, 27, 34], // then west
+    [-86.5, -79.5, 27, 123], // then south again, to the door of Suria KLCC
+    [-100, -66, 44, 56], // the landing, under the two stairs
   ],
-  wells: [{ level: 0, at: [8, 0], dir: east, board: 'platformDown', way: [[0, 0]] }],
+  wells: [{ level: 0, at: [-8, 0], dir: east, board: 'platformDown', way: [...GO].reverse() }],
   exits: [
     // The foot of each escalator lies between the two street stairs, not under them: their walls reach down to the hall.
-    { name: 'A', at: [-79, 50], dir: east, board: 'pintuA', way: [[-20, 0], [-83, 0], [-83, 50]] },
-    { name: 'B', at: [-88.5, 53], dir: west, board: 'pintuB', way: [[-20, 0], [-83, 0], [-83, 53]] },
+    { name: 'A', at: [-79, 50], dir: east, board: 'pintuA', way: GO },
+    { name: 'B', at: [-88.5, 53], dir: west, board: 'pintuB', way: GO },
   ],
-  corners: [[-20, 0], [-83, 0], [-83, 50]],
-  gates: [{ u: -12, v0: -8, v1: 8 }, { u: 24, v0: -8, v1: 8 }],
+  corners: GO,
+  gates: [{ u: GATES, v0: -15, v1: -3.5 }, { u: GATES, v0: 3.5, v1: 15 }],
   boards: [
-    { at: [-9, 0], dir: west, board: 'exitSign', w: 3.4, h: 0.96, rear: 'ticketBack' },
-    { at: [-30, 0], dir: east, board: 'ticketGo', w: 3.3, h: 1.2 },
-    { at: [-46, 0], dir: west, board: 'exitSign', w: 3.4, h: 0.96 },
-    { at: [-83, 36], dir: south, board: 'junction', w: 3.6, h: 1.3, rear: 'junctionBack' },
-    { at: [-83, 122.93], dir: south, board: 'toSuria', w: 4, h: 0.9, low: 2.2 },
-    { at: [31, 0], dir: west, board: 'stesen', w: 3.4, h: 0.78 },
+    { at: [-19, 0], dir: west, board: 'exitSign', w: 3.4, h: 0.96, rear: 'ticketBack' },
+    { at: [-39.95, 9.2], dir: west, board: 'ticketGo', w: 3.3, h: 1.2, low: 1.78 },
+    { at: [LANE, 15.4], dir: south, board: 'toSuria', w: 3.4, h: 0.77, rear: 'toLrt' },
+    { at: [ROAD, 38], dir: south, board: 'junction', w: 3.6, h: 1.3, rear: 'junctionBack' },
+    { at: [ROAD, 122.93], dir: south, board: 'toSuria', w: 4, h: 0.9, low: 2.2 },
   ],
   marks: [
-    { at: [-60, 0], dir: west, letters: ['floorA', 'floorB'] },
-    { at: [-83, 30], dir: south, letters: ['floorA', 'floorB'] },
+    { at: [ROAD, 42], dir: south, letters: ['floorA', 'floorB'] },
   ],
   *more(t, { F, R, lit, plain }) {
     const { b, wall } = t;
-    // Square columns with bands of tan and grey tiles.
     yield;
-    for (const [u, v] of [[4, -5.5], [4, 5.5], [18, -5.5], [18, 5.5], [-26, -5.5], [-26, 5.5]]) {
-      b.use(0xd2c3a4, KIND.panel, { lit }).box(u - 0.45, u + 0.45, F, R, v - 0.45, v + 0.45, 'xXzZ');
-      b.use(0x8a9094, KIND.panel, { lit }).box(u - 0.46, u + 0.46, F + 1.1, F + 2.2, v - 0.46, v + 0.46, 'xXzZ');
-      for (const k of [-0.45, 0.45]) { wall(u - 0.45, v + k, u + 0.45, v + k, F - 0.2, R); wall(u + k, v - 0.45, u + k, v + 0.45, F - 0.2, R); }
+    // Square columns in the paid area, with panels of tan below and blue-grey above, and a kick rail of steel.
+    for (const u of [-22, -10, 2]) {
+      for (const v of [-12.5, 12.5]) {
+        b.use(0xcdbf9f, KIND.panel, { lit }).box(u - 0.45, u + 0.45, F, F + 2.1, v - 0.45, v + 0.45, 'xXzZ');
+        b.use(0x8f9ca8, KIND.panel, { lit }).box(u - 0.45, u + 0.45, F + 2.1, R, v - 0.45, v + 0.45, 'xXzZ');
+        b.use(0xa5abae, KIND.steel, { lit }).box(u - 0.47, u + 0.47, F, F + 0.14, v - 0.47, v + 0.47, 'xXYzZ');
+        for (const k of [-0.45, 0.45]) { wall(u - 0.45, v + k, u + 0.45, v + k, F - 0.2, R); wall(u + k, v - 0.45, u + k, v + 0.45, F - 0.2, R); }
+      }
     }
-    // Black strips let into the floor.
+    // Black squares let into the floor of both halls.
     yield;
     b.use(0x1d1f22, KIND.tile, { lit });
-    for (const [u0, u1, v0, v1] of [[-12, 34, -8, 8], [-40, -12, -8, 8]]) {
+    for (const [u0, u1, v0, v1] of [[-30, 12, -15, 15], [-40, -30, -24, 15]]) {
       for (let u = u0 + 2; u < u1 - 1; u += plain ? 6.4 : 3.2) for (let v = v0 + 1.6; v < v1 - 1; v += plain ? 6.4 : 3.2) {
         flat(b, [[u, F + 0.004, v], [u + 1.0, F + 0.004, v], [u + 1.0, F + 0.004, v + 0.24], [u, F + 0.004, v + 0.24]], UP);
       }
     }
-    // Ticket machines along the north wall.
+    // The south wall of the paid area: dark slate tiles, with lit panels in rows (no adverts: the shapes only).
     yield;
-    for (const u of [-34, -31.6, -29.2, -26.8]) {
-      b.use(0xb3262b, KIND.paint, { lit }).box(u - 0.3, u + 0.3, F, F + 1.7, -8, -7.5, 'xXYzZ');
-      b.use(0x9fd4ff, 0, { glow: 0.7 }).box(u - 0.2, u + 0.2, F + 1.1, F + 1.45, -7.52, -7.5, 'Z');
-      wall(u - 0.3, -7.5, u + 0.3, -7.5, F - 0.2, F + 1.8);
+    b.use(0x2c3135, KIND.tile, { lit }).box(-30, 12, F + 0.18, R, 14.96, 15, 'z');
+    for (let i = 0, u = -27; u < 11; u += 4.2, i++) {
+      b.use([0xa9c0cf, 0xdccfa9, 0xbccdb5, 0xd9bfbd][i % 4], 0, { glow: 0.36 }).box(u - 0.8, u + 0.8, F + 0.55, F + 2.55, 14.93, 14.96, 'z');
+      b.use(0x5d6469, KIND.steel, { lit }).box(u - 0.86, u + 0.86, F + 2.55, F + 2.61, 14.9, 14.96, 'xXYzZ');
     }
-    // The front of Avenue K opposite the gates: a magenta band above the shops, with the name.
+    // The glass cabin of customer service between the two rows of gates, with frosted glass.
     yield;
-    const U = 34;
-    b.use(0xece9e3, KIND.panel, { lit }).box(U - 0.05, U + 1, F, R, -8, 8, 'x');
-    b.use(0xfff0d6, 0, { glow: 0.55 }).box(U - 0.04, U, F + 0.2, F + 2.7, -7, 7, 'x');
-    b.use(0x3a3f44, KIND.paint, { lit });
-    for (const v of [-7.2, -3.6, 0, 3.6, 7.2]) b.box(U - 0.08, U, F, F + 2.8, v - 0.12, v + 0.12, 'xXzZ');
-    boardAcross(t, 'avenueK', U - 0.06, F + 2.8, 0, 8, 1.2, -1);
-    wall(U, -8, U, 8, F - 0.2, R);
+    {
+      const x0 = -31.6, x1 = -28.4, z = 3.2;
+      b.use(0x7d868b, KIND.paint, { lit }).box(x0, x1, F, F + 0.9, -z, z, 'xXzZ');
+      b.use(0xdde5e6, KIND.paint, { lit, glow: 0.1 }).box(x0 + 0.02, x1 - 0.02, F + 0.9, F + 2.5, -z + 0.02, z - 0.02, 'xXzZ');
+      b.use(0x2c3135, KIND.paint, { lit }).box(x0 - 0.04, x1 + 0.04, F + 2.5, F + 2.7, -z - 0.04, z + 0.04, 'xXyYzZ');
+      for (const u of [x0, x1]) for (const v of [-z, -z / 3, z / 3, z]) b.box(u - 0.04, u + 0.04, F + 0.9, F + 2.5, v - 0.04, v + 0.04, 'xXzZ');
+      for (const v of [-z, z]) for (const u of [(x0 + x1) / 2]) b.box(u - 0.04, u + 0.04, F + 0.9, F + 2.5, v - 0.04, v + 0.04, 'xXzZ');
+      wall(x0, -z, x1, -z, F - 0.2, F + 2.7); wall(x1, -z, x1, z, F - 0.2, F + 2.7); wall(x1, z, x0, z, F - 0.2, F + 2.7); wall(x0, z, x0, -z, F - 0.2, F + 2.7);
+      // A sign on the roof, one face to each side.
+      b.use(0x2c3135, KIND.paint, { lit }).box(GATES - 0.1, GATES + 0.1, F + 2.7, F + 3.45, -1.3, 1.3, 'xXYzZ');
+      boardAcross(t, 'customer', GATES + 0.11, F + 2.74, 0, 2.4, 0.67, 1);
+      boardAcross(t, 'customer', GATES - 0.11, F + 2.74, 0, 2.4, 0.67, -1);
+    }
+    // The free hall, south part: eight ticket machines along the west wall, with flags above them.
+    yield;
+    {
+      const U = -40;
+      for (let i = 0; i < 8; i++) {
+        const v = 4.4 + i * 1.3;
+        b.use(0x2e343a, KIND.paint, { lit }).box(U, U + 0.5, F, F + 1.6, v - 0.3, v + 0.3, 'XYzZ');
+        b.use(0x9fd4ff, 0, { glow: 0.7 }).box(U + 0.49, U + 0.5, F + 1.05, F + 1.4, v - 0.2, v + 0.2, 'X');
+        b.use(0x8d959a, KIND.steel, { lit }).box(U + 0.49, U + 0.51, F + 0.8, F + 0.95, v - 0.1, v + 0.1, 'X');
+      }
+      wall(U + 0.5, 3.8, U + 0.5, 14.4, F - 0.2, F + 1.7);
+      for (let v = 4.6; v < 14.5; v += 1.9) boardAcross(t, 'flag', U + 0.03, F + 3.1, v, 1.2, 0.6, 1);
+    }
+    // The free hall, north part: the entrance of Avenue K with glass doors, warm light and the name in neon, and a shop to the right of it.
+    yield;
+    {
+      const U = -40;
+      b.use(0xe7ddc6, KIND.panel, { lit }).box(U, U + 0.04, F, R, -24, -2, 'X');
+      b.use(0xffe2b4, 0, { glow: 0.6 }).box(U, U + 0.06, F + 0.1, F + 2.6, -13, -5, 'X');
+      b.use(0x3a3f44, KIND.paint, { lit });
+      for (const v of [-13, -9, -5]) b.box(U, U + 0.1, F, F + 2.65, v - 0.07, v + 0.07, 'XYzZ');
+      b.box(U, U + 0.1, F + 2.6, F + 2.72, -13.07, -4.93, 'XYzZ');
+      wall(U, -13, U, -5, F - 0.2, R);
+      boardAcross(t, 'avenueK', U + 0.05, F + 2.75, -9, 3.9, 1.16, 1);
+      // the shop on the right: a lit window and its name
+      b.use(0xf3e6c8, 0, { glow: 0.45 }).box(U, U + 0.06, F + 0.1, F + 2.4, -22, -15.5, 'X');
+      b.use(0x3a3f44, KIND.paint, { lit });
+      for (const v of [-22, -18.8, -15.5]) b.box(U, U + 0.1, F, F + 2.45, v - 0.06, v + 0.06, 'XYzZ');
+      b.box(U, U + 0.1, F + 2.4, F + 2.5, -22.06, -15.44, 'XYzZ');
+      boardAcross(t, 'shopCu', U + 0.05, F + 2.62, -18.8, 1.6, 0.56, 1);
+    }
+    // The mouth of the tunnel: two yellow jambs, with the board over it (see `boards`).
+    yield;
+    b.use(YELLOW, KIND.paint, { lit });
+    for (const u of [-40, -33.3]) {
+      b.box(u, u + 0.3, F, R, 14.9, 15.2, 'xXzZ');
+      wall(u, 14.9, u + 0.3, 14.9, F - 0.2, R); wall(u + 0.3, 14.9, u + 0.3, 15.2, F - 0.2, R); wall(u + 0.3, 15.2, u, 15.2, F - 0.2, R); wall(u, 15.2, u, 14.9, F - 0.2, R);
+    }
     // At the end of the tunnel: glass doors of Suria KLCC, with warm light behind them.
     yield;
     const V = 123;
-    b.use(0xffe9c6, 0, { glow: 0.65 }).box(-86, -80, F + 0.1, F + 2.9, V - 0.04, V, 'z');
+    b.use(0xffe9c6, 0, { glow: 0.65 }).box(-86.5, -79.5, F + 0.1, F + 2.9, V - 0.04, V, 'z');
     b.use(0x6d7377, KIND.steel, { lit });
-    for (const u of [-86, -83, -80]) b.box(u - 0.05, u + 0.05, F, F + 3, V - 0.1, V, 'xXzZ');
-    b.box(-86, -80, F + 2.9, F + 3.05, V - 0.1, V, 'xXyYzZ');
-    wall(-86, V, -80, V, F - 0.2, R);
+    for (const u of [-86.5, -83, -79.5]) b.box(u - 0.05, u + 0.05, F, F + 3, V - 0.1, V, 'xXzZ');
+    b.box(-86.5, -79.5, F + 2.9, F + 3.05, V - 0.1, V, 'xXyYzZ');
+    wall(-86.5, V, -79.5, V, F - 0.2, R);
   },
 };
 

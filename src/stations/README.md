@@ -50,7 +50,9 @@ which way each exit is, walk there and go up. Without it the escalator asks whic
 `[along the platform, across it]`, `dir` is `[1, 0]`, `[-1, 0]`, `[0, 1]` or `[0, -1]`:
 
 - `y`: the floor above the rails of the lowest platform, more than 7 m above the upper one. `high`: up to the ceiling.
-- `rooms`: rectangles `[from, to, from, to]`. Where they touch there is no wall.
+- `rooms`: rectangles `[from, to, from, to]`. Where they touch there is no wall. A fifth item `{ floor, wall, ceiling }` gives
+  that room colours of its own. With `ceilingKind` (in `look` or in a room) the ceiling is made of flat panels (`KIND.panel`)
+  and not of slats.
 - `wells`: escalators down to a platform (`level`). `exits`: escalators up, `name` as in `shared/stations.js`. `at` is the
   middle of the first step, `dir` the way they lead (6.7 m), `way` the corners in front of them for the guide.
 - `corners`: places from which one sees into the arms of the hall.

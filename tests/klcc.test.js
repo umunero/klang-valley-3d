@@ -87,12 +87,24 @@ test('KLCC has the two stairs of OpenStreetMap and a hall of its own', () => {
   assert.ok(KJ.own.file.hall && KJ.own.file.hall === plan);
 });
 
-test('the tunnel to Suria KLCC is about as long as the real one', () => {
-  // OpenStreetMap way 666495556 runs 98 m from the stairs south to the mall: from v 50 to v 123 here.
+test('the tunnel to the stairs and to Suria KLCC is about as long as the real one', () => {
+  // OpenStreetMap way 666495556: 88.6 m from the stairs to the station, and a straight part of 73 m south to the mall.
+  const length = (list) => list.slice(1).reduce((sum, p, i) => sum + Math.hypot(p[0] - list[i][0], p[1] - list[i][1]), 0);
+  for (const e of plan.exits) {
+    const foot = [e.at[0] - e.dir[0] * 0.8, e.at[1] - e.dir[1] * 0.8], walk = length([...e.way, foot]);
+    assert.ok(walk > 85 && walk < 100, `${e.name}: ${walk.toFixed(1)} m from the gates to the foot of the stairs`);
+  }
   const south = plan.rooms.find((r) => r[3] > 100);
-  assert.ok(south[3] - 50 > 65 && south[3] - 50 < 80);
-  const [from, to] = [KJ.st.x, KJ.st.z];
-  void from; void to;
+  assert.ok(south[3] - 50 > 65 && south[3] - 50 < 80, 'from the stairs to the door of Suria KLCC');
+});
+
+test('the two rows of gates stand side by side, straight ahead of the stairs from the platform', () => {
+  // The walking videos (docs/places/klcc.md): Suria KLCC to the left, Avenue K to the right, both about 20 m ahead.
+  const [avenue, suria] = plan.gates, [well] = plan.wells;
+  assert.equal(avenue.u, suria.u);
+  assert.ok(Math.max(avenue.v0, avenue.v1) < 0 && Math.min(suria.v0, suria.v1) > 0, 'one row on each side');
+  assert.ok(well.dir[0] > 0 && well.at[0] - avenue.u > 15 && well.at[0] - avenue.u < 30, 'the gates are 15 to 30 m in front of the stairs');
+  assert.ok(Math.abs(well.at[1]) < Math.min(suria.v0, -avenue.v1), 'the stairs come up between the rows');
 });
 
 test('in by both stairs, through the hall and gates, down to the platform', async () => {
