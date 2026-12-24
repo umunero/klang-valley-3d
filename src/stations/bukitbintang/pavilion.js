@@ -242,10 +242,6 @@ export const PICTURES = {
       for (let y = 4; y < h - 2; y += 3) box(g, '#3a3e42', x, y, 14, 1);
     }
   } },
-  pv_connection: { w: 96, h: 10, paint(g, w, h) {
-    box(g, '#2c3035', 0, 0, w, h);
-    type(g, 'CONNECTION', w / 2, h * 0.54, h * 0.62, '#dde0e2', { gap: 3, max: w * 0.9 });
-  } },
   // The black boxes with screens on the pavement, 1.2 × 2.2 m. Made up.
   pv_box: { w: 48, h: 88, paint(g, w, h) {
     ramp(g, w, h, '#0c1a33', '#1f4f8f', '#e8a23a');
@@ -284,7 +280,7 @@ const ROAD = [[170.4, 1089], [177.6, 1088.3], [181.7, 1087.9], [188.3, 1087.2], 
 // Weak devices get the foot, the panels and the cap.
 const block = (foot, y, fold, plain = false) => (plain ? [
   { to: y + 11, color: foot, kind: KIND.paint, night: 0.5, lit: 0.04 },
-  { to: y + 29.8, color: 0x555a60, kind: KIND.ribs, night: 0.3 },
+  { to: y + 29.8, color: 0x8a9096, kind: KIND.ribs, night: 0.3 },
   { to: y + 30.6, color: 0xb4b9bd, kind: KIND.paint, night: 0.5, out: 0.3 },
 ] : [
   { to: y + 11, color: foot, kind: KIND.paint, night: 0.5, lit: 0.04 },
@@ -372,7 +368,7 @@ function corner(t, y) {
   ], { off: 0.5 });
   // The wall to the road: dark marble, then black.
   clad(t, TOWER.slice(3), inside, y - 1.2, [
-    { to: y + 8, color: 0x2d2f34, kind: KIND.stone, night: 0.6, lit: 0.05 },
+    { to: y + 8, color: 0x35383d, kind: KIND.stone, night: 0.6, lit: 0.1 },
     { to: y + 14.7, color: 0x1b1b1b, kind: KIND.paint, night: 0.3 },
     { to: y + 15, color: 0x151515, kind: KIND.paint, night: 0.3, out: 0.25 },
   ], { off: 0.5 });
@@ -381,7 +377,7 @@ function corner(t, y) {
     for (let i = 0; i < 4; i++) field(ne, 6 + i * 5.6, y + 4.7 + r * 4.2);
     for (let i = 0; i < 2; i++) field(chamfer, 0.35 + i * 5.3, y + 4.7 + r * 4.2);
   }
-  for (let i = 0; i < 4; i++) field(road, 1.8 + i * 5.6, y + 10.3);
+  if (!plain) for (let i = 0; i < 4; i++) field(road, 1.8 + i * 5.6, y + 10.3);
   // 61 m of screen: 28 m on the right wall, and 33 m on the left.
   screen(t, 'pv_screen', [[116.3, 1047.7], TOWER[1], TOWER[2], TOWER[3], [111.4, 1090.7]], inside, y + 15.3, y + 35.7, { out: 0.9, deep: 0.5, edge: 0.3, frame: 0x1b1b1b });
   // PAVILION SUITES: flat, a pale edge 2 m high, 9 m over the road and 12 m out. Under it golden lamp fields.
@@ -413,8 +409,8 @@ const floorOf = (t, f, s) => { const [x, , z] = f.at(s, 0, 0.5); return t.ground
 function wall(t) {
   const { b, plain } = t;
   clad(t, LONG, [260, 1000], 43.5, [
-    { to: TOP - 0.8, color: 0xa9a398, kind: KIND.stone, night: 0.45, lit: 0.02 },
-    { to: TOP, color: 0x9b958b, kind: KIND.stone, night: 0.4, out: 0.35 },
+    { to: TOP - 0.8, color: 0xa9a398, kind: KIND.stone, night: 0.3, lit: 0.02 },
+    { to: TOP, color: 0x9b958b, kind: KIND.stone, night: 0.3, out: 0.35 },
   ]);
   // The shops are 10.5 to 10.8 m high. Each has its name on a board of its own, and a post and a cornice of stone.
   for (const [i, list] of SHOP_LIST.entries()) {
@@ -423,8 +419,12 @@ function wall(t) {
       const m = (a + c) / 2, y0 = floorOf(t, f, m), y1 = y0 + 10.5 + (name.length % 3) * 0.15, n0 = y0 + (y1 - y0) * 0.485;
       board(t, `pv_${name}`, [f.at(c - 0.15, y0, 0.5), f.at(a + 0.15, y0, 0.5), f.at(a + 0.15, y1, 0.5), f.at(c - 0.15, y1, 0.5)]);
       board(t, `pv_n_${name}`, [f.at(m + 3.6, n0, 0.55), f.at(m - 3.6, n0, 0.55), f.at(m - 3.6, n0 + 0.9, 0.55), f.at(m + 3.6, n0 + 0.9, 0.55)]);
+      // A plinth of stone under the shop: its top is the floor. The steps in front of it are in pavilionNear.
+      const low = Math.min(...[a, m, c].map((k) => { const [px, , pz] = f.at(k, 0, 1); return t.ground(px, pz); }));
+      b.use(0xa9a398, KIND.stone, { night: 0.35 });
+      slab(b, f, a, c, low - 0.3, y0, 0.4, 1.3, false);
       if (plain) continue;
-      b.use(0x9b958b, KIND.stone, { night: 0.4 });
+      b.use(0x9b958b, KIND.stone, { night: 0.35 });
       slab(b, f, a, c, y1, y1 + 0.5, 0.4, 1.1, false);
       slab(b, f, a - 0.15, a + 0.15, y0, y1 + 0.5, 0.4, 0.85, false);
     }
@@ -477,9 +477,9 @@ const onKerb = (t, x, o, turn, make) => { const [px, , pz] = kerb(x, o); standin
 
 export function* pavilionNear(t) {
   const { b, plain } = t;
-  // Steel posts along the kerb, every 3 m.
+  // Steel posts along the kerb, every 3.5 m.
   b.use(0x9aa0a6, KIND.steel, { night: 0.6 });
-  for (let x = 172; x < 382; x += plain ? 15 : 3.3) { const [px, , pz] = kerb(x, 0.7), y = t.ground(px, pz); b.tube([px, y, pz], [px, y + 1, pz], 0.05, 0.05, 3, false); }
+  for (let x = 172; x < 382; x += plain ? 15 : 3.5) { const [px, , pz] = kerb(x, 0.7), y = t.ground(px, pz); b.tube([px, y, pz], [px, y + 1, pz], 0.05, 0.05, 3, false); }
   yield;
   // Steps up to every shop, between two hedges of 1 m.
   for (const [i, list] of SHOP_LIST.entries()) {
@@ -488,27 +488,27 @@ export function* pavilionNear(t) {
       const m = (a + c) / 2, [x, , z] = f.at(m, 0, 0.5), y = t.ground(x, z), h = floorOf(t, f, m) - y;
       standing(t, x, y, z, Math.atan2(-f.out[2], -f.out[0]), (o) => {
         const { b: q } = o;
-        q.use(0xa9a398, KIND.stone, { night: 0.45 });
-        q.steps(-2.6, -0.5, 0, h, -1.6, 1.6, plain ? 0.6 : 0.3);
-        q.box(-0.5, 0.6, 0, h, -5.8, 5.8, 'xY');
+        q.use(0xa9a398, KIND.stone, { night: 0.35 });
+        q.steps(-3.1, -0.8, 0, h, -1.6, 1.6, plain ? 0.6 : 0.3);
+        o.wall(-0.8, -5.8, -0.8, 5.8, -0.3, 2);
         if (plain) return;
         q.use(0x2f5a2a, KIND.cloth, { night: 0.3 });
-        for (const k of [-1, 1]) { q.box(-1.9, -0.6, 0, 1, k * 2.2, k * 5.6, 'xYzZ'); o.wall(-1.9, k * 2.2, -1.9, k * 5.6, -0.3, 1); }
+        for (const k of [-1, 1]) q.box(-2.1, -0.9, 0, 0.85, k * 2.2, k * 5.6, 'xYzZ');
       });
     }
   }
   yield;
-  // Lamps 10 m high with three heads, black benches and boxes with screens.
+  // Lamps 10 m high with two heads, black benches and boxes with screens.
   for (const x of plain ? [235, 325] : [190, 235, 280, 325, 370]) {
     onKerb(t, x, 2.6, 0, (o) => {
       o.b.use(0x2d3034, KIND.steel, { night: 0.5 }).tube([0, 0, 0], [0, 10, 0], 0.11, 0.07, plain ? 4 : 5, false);
       o.b.use(0xfff4dc, 0, { glow: 0.9 });
-      for (const k of plain ? [0] : [-1, 0, 1]) o.b.box(k * 0.9 - 0.25, k * 0.9 + 0.25, 9.9, 10.05, -0.15, 0.15, 'yxXzZ');
+      for (const k of plain ? [0] : [-1, 1]) o.b.box(k * 0.9 - 0.25, k * 0.9 + 0.25, 9.9, 10.05, -0.15, 0.15, 'yxXzZ');
       if (!plain) o.b.use(0x2d3034, KIND.steel, { night: 0.5 }).tube([-0.9, 9.8, 0], [0.9, 9.8, 0], 0.05, 0.05, 3, false);
     });
   }
   if (plain) return;
-  for (const x of [215, 258, 300, 342]) {
+  for (const x of [215, 280, 342]) {
     onKerb(t, x, 1.4, Math.PI / 2, (o) => {
       o.b.use(0x1b1c1e, KIND.paint, { night: 0.4 });
       o.b.box(-1.5, 1.5, 0.42, 0.48, -0.25, 0.25, 'xXYzZ').box(-1.5, 1.5, 0.5, 0.95, 0.21, 0.27, 'xXYZ').box(-1.35, -1.2, 0, 0.42, -0.2, 0.2, 'xXzZ').box(1.2, 1.35, 0, 0.42, -0.2, 0.2, 'xXzZ');
@@ -519,6 +519,20 @@ export function* pavilionNear(t) {
     onKerb(t, x, 3.4, Math.PI / 2, (o) => {
       o.b.use(0x1b1c1e, KIND.paint, { night: 0.4 }).box(-0.15, 0.15, 0, 2.2, -0.6, 0.6, 'xXyzZ');
       board(o, 'pv_box', [[0.16, 0.35, 0.5], [0.16, 0.35, -0.5], [0.16, 2.1, -0.5], [0.16, 2.1, 0.5]]);
+    });
+  }
+  yield;
+  // Pillars of light 8 m high, every 40 m or so. In 2026 they were lit every night.
+  b.use(0xfff1d0, KIND.plain, { night: 1.4, lit: 0.1 });
+  for (const x of [225, 270, 311, 352]) { const [px, , pz] = kerb(x, 2), y = t.ground(px, pz); b.box(px - 0.25, px + 0.25, y, y + 8, pz - 0.25, pz + 0.25, 'xXzZY'); }
+  // Square black boxes with hedges along the dark wall under PAVILION SUITES, 1 m high and 0.8 m wide.
+  const road = front(TOWER[3], TOWER[4]);
+  for (let i = 0; i < 5; i++) {
+    const [px, , pz] = road.at(11 + i * 3, 0, 1.4);
+    standing(t, px, t.ground(px, pz), pz, 0, (o) => {
+      o.b.use(0x1b1c1e, KIND.stone, { night: 0.4 }).box(-0.4, 0.4, 0, 0.7, -0.4, 0.4, 'xXzZ');
+      o.b.use(0x2f5a2a, KIND.cloth, { night: 0.3 }).box(-0.38, 0.38, 0.7, 1.05, -0.38, 0.38, 'xXzZY');
+      o.wall(-0.4, 0, 0.4, 0, -0.3, 1);
     });
   }
 }
