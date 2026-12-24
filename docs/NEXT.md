@@ -67,8 +67,8 @@ phone (the result names it).
 ## 4. More even pictures on computers
 
 **Where it stands.** On a laptop with Intel Iris Xe graphics (window of 1366 × 768, level "medium") the game runs with 55
-pictures a second, 91 to 93 % of them even, and with 36 in the monorail, 95 % even. On a screen of 1920 × 1080 the park and
-the monorail go down to about 30 pictures a second, although the chip could do more with a little less sharpness.
+pictures a second, 91 to 93 % of them even, and with 36 in the monorail, 95 % even. In a window of 1920 × 1080 it is 49 to 54,
+83 to 93 % even, and 28 in the monorail, although the chip could do more with a little less sharpness.
 
 **What is known**
 
