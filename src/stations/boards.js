@@ -4,6 +4,8 @@
 //   or a list instead of the text, lines: [[letter in a square or null, 'words', 'up', 'down', 'left', 'right' or nothing], ...]
 // All boards of one file share one picture. arrange() needs no browser, so the tests can check it.
 
+import { brushFor } from '../world/canvas.js';
+
 const NARROW = 1024, WIDE = 2048, GAP = 4;
 
 // Finds a place for every board: { W, H, at: { name: [x, y, w, h] } }, in dots.
@@ -66,7 +68,7 @@ export function draw(boards, { W, H, at }, scale = 1) {
   const c = document.createElement('canvas');
   c.width = Math.round(W * scale);
   c.height = Math.round(H * scale);
-  const g = c.getContext('2d');
+  const g = brushFor(c);
   g.scale(c.width / W, c.height / H);
   g.textBaseline = 'middle';
   for (const [name, { text, sub, code, bar, lines, paint, slant, ink = '#ffffff', back = '#15181d', weight = 700 }] of Object.entries(boards)) {
