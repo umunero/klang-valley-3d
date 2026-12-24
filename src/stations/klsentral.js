@@ -7,6 +7,9 @@ import { KIND } from '../world/build.js';
 import { boardAcross, busStop, clad, motorbikes, nameOn, pylon, signpost } from './parts.js';
 
 const MONO = '#5fa52a', SLATE = '#2b3036';
+// Colours seen in Street View, Jalan Stesen Sentral, March 2024 (see docs/handover/klsentral.md): the old KL Sentral building is clad in
+// pink-brown granite with rows of arches; NU Sentral along the road is dark grey louvres in front of glass.
+const GRANITE = 0xc2a395, ARCH = 0x7d6a64, LOUVRE = 0x3b4046;
 
 const boards = {
   hall: { text: 'KL SENTRAL', ink: '#ffffff', back: '#2f3a46', w: 508, h: 96, weight: 700 },
@@ -34,21 +37,34 @@ export const THINGS = [
 // Rows of parked motorbikes under the monorail: klia2 says they stand in the open space under the station.
 export const BIKES = [[at(-16, 7), at(-4, 7)], [at(6, 7), at(16, 7)]];
 
+// The building of pink-brown granite with rows of arches, next to the road (22.6 m high on the map): its four walls from the ground to
+// the top in bands: a dark base, then granite and a dark slit for each floor, so that from far away the rows of arches show.
+function arches(t) {
+  const ring = [[-2735.2, 2620.5], [-2694.9, 2598.9], [-2676.6, 2632.6], [-2717.1, 2654.4]], base = ring.reduce((m, [x, z]) => m + t.ground(x, z), 0) / ring.length;
+  const low = ring.reduce((m, [x, z]) => Math.min(m, t.ground(x, z)), Infinity), top = base + 22.7, bands = [{ to: low + 5, color: ARCH, night: 0.5, lit: 0.1, glow: 0.1 }];
+  for (let y = low + 5; y < top - 0.05; y += 3.2) {
+    bands.push({ to: Math.min(y + 2.3, top), color: GRANITE, kind: KIND.stone, night: 0.45, out: 0.06 }, { to: Math.min(y + 3.2, top), color: ARCH, night: 0.3, glow: 0.14 });
+  }
+  clad(t, [...ring, ring[0]], [-2706, 2627], low - 0.4, bands, { panel: 6, off: 0.12 });
+}
+
 function* far(t) {
   const up = (x, z, y) => t.ground(x, z) + y;
-  // Plain fronts at the foot of the big buildings, in neutral colours: what they really look like is not known (see the notes).
-  const foot = (line, inside, glass) => {
+  // Fronts at the foot of the big buildings. The main hall: pink-brown granite below, as the building next to it. NU Sentral: dark louvres.
+  const foot = (line, inside, glass, stone = 0x8d8a84, kind = KIND.panel) => {
     const y = line.reduce((m, [x, z]) => Math.min(m, t.ground(x, z)), Infinity);
     clad(t, line, inside, y - 0.4, [
-      { to: y + 3.6, color: 0x8d8a84, kind: KIND.stone, night: 0.6 },
-      { to: y + 10, color: glass, kind: KIND.panel, night: 0.5, lit: 0.1, glow: 0.12, out: 0.1 },
+      { to: y + 3.6, color: stone, kind: KIND.stone, night: 0.6 },
+      { to: y + 10, color: glass, kind, night: 0.5, lit: 0.1, glow: 0.12, out: 0.1 },
       { to: y + 11, color: 0xd9d9d6, kind: KIND.paint, night: 0.4, out: 0.3 },
     ], { panel: 5, off: 0.1 });
   };
-  foot([[-2727.7, 2660], [-2855.5, 2728.6]], [-2800, 2677], 0x6f8794);
-  foot([[-2873.9, 2694.8], [-2745.8, 2626.1]], [-2800, 2677], 0x6f8794);
+  foot([[-2727.7, 2660], [-2855.5, 2728.6]], [-2800, 2677], 0x6f8794, GRANITE);
+  foot([[-2873.9, 2694.8], [-2745.8, 2626.1]], [-2800, 2677], 0x6f8794, GRANITE);
   yield;
-  foot([[-2692.7, 2698], [-2658.8, 2667.4], [-2681.4, 2643.3]], [-2720, 2690], 0x4c5560);
+  arches(t);
+  yield;
+  foot([[-2692.7, 2698], [-2658.8, 2667.4], [-2681.4, 2643.3]], [-2720, 2690], LOUVRE, 0x8a8985, KIND.louver);
   // The main hall, on its long sides.
   nameOn(t, 'hall', [-2873.9, 2694.8], [-2745.8, 2626.1], [-2800, 2677], up(-2800, 2660, 15), 24, 4.5, { s: 0.45, off: 0.5 });
   nameOn(t, 'hall', [-2727.7, 2660], [-2855.5, 2728.6], [-2800, 2677], up(-2790, 2695, 15), 24, 4.5, { s: 0.5, off: 0.5 });
