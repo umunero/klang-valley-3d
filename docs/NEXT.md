@@ -7,6 +7,7 @@ computer on which the game was made does not have to do them.
 | --- | --- | --- | --- |
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
+| [4a. Less work for weak phones](#4a-less-work-for-weak-phones) | a computer that does nothing else meanwhile | heavy | started, not finished |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | Masjid Jamek connected, but not finished; 19 places open |
@@ -15,37 +16,48 @@ computer on which the game was made does not have to do them.
 
 ## Who does what
 
-Kept by the leader, the session on the Windows laptop. As of 25 December 2026. **Read this first, after `git pull`.**
+Kept by the leader, the session on the Surface. As of 25 December 2026. **Read this first, after `git pull` on `main`.**
 
-| Device | Job | Branch | State |
-| --- | --- | --- | --- |
-| A. Windows laptop (leader) | Job 4: less work for weak phones | none yet | stopped by the owner, not finished, only on the laptop |
-| B. The device that built the walk at Masjid Jamek | **Finish job 7a at Masjid Jamek** | `claude/intelligent-rosalind-d60f31` | built, not connected, not in `main` |
-| C. The third device | **Job 7b for KLCC**, then Tun Razak Exchange | `job-7b-klcc` | free to start |
+| Device | Good for | Job now | Branch | After that |
+| --- | --- | --- | --- | --- |
+| **A. Surface Pro 7+**, i5, 16 GB | a real, simple graphics chip and a touch screen; keep it light | Leader: look at pull requests, keep this table. The Surface as a tablet, by touch ([job 1](#1-real-phones-and-tablets)) | `job-1-surface` | one short check of each finished job |
+| **B. MacBook Air M5**, 24 GB | the big building jobs, in **two sessions** at the same time; Safari | B1: finish the walk at Masjid Jamek ([job 7a](#7a-change-trains-on-foot)) | `claude/intelligent-rosalind-d60f31` | 7a: Kwasa Damansara, Putra Heights, Tun Razak Exchange, then the others |
+| | | B2: KLCC like the real one ([job 7b](#7b-one-station-after-the-other)) | `job-7b-klcc` | 7b: down the table of stations, one branch each. [Job 8](#8-the-new-start-in-safari-and-firefox) in between |
+| **C. Desktop PC**, i7-9700K, RTX 4060, 32 GB | long tests, nobody waits for it | Finish the work for weak phones ([job 4](#4-more-even-pictures-on-computers)) | `job-4` | `npm run check:devices` for every pull request of B |
 
-Job 8 is for the Mac, after its job above. Job 1 is for the owner with a phone. Job 5 waits for the owner. Job 6 is free.
+Job 5 waits for the owner. A real phone (job 1) needs the owner too. Job 6 is not necessary now.
 
-**Device B, in this order**
+**B1, the walk at Masjid Jamek**
 
-1. Go on with the branch above, do not build it again. Bring `main` into it. Three files clash: `docs/NEXT.md`,
-   `docs/STATUS.md` and `src/transit/stations.js`. In the code keep both sides: the stations with a look of their own from
-   `main`, and the walk from the branch. In this page keep this table.
+1. Go on with the branch, do not build it again. Bring `main` into it. Three files clash: `docs/NEXT.md`, `docs/STATUS.md` and
+   `src/transit/stations.js`. In the code keep both sides: the stations with a look of their own from `main`, and the walk from
+   the branch. In this page keep this table.
 2. Connect the walk in `src/transit/travel.js`. The four steps are in job 7a in the `docs/NEXT.md` of that branch. They waited
    for job 6, and job 6 is in `main` now.
-3. Open a pull request when "Done when" of job 7a is true for Masjid Jamek. The other 19 places come after that.
+3. Open a pull request when "Done when" of job 7a is true for Masjid Jamek.
 
-**Device C** makes the outside of KLCC, the street and the way to Suria KLCC and Avenue K, in files of its own in `src/stations/`.
-Leave `src/transit/` alone until the walk of device B is in `main`.
+**B2, KLCC**: a second session in a worktree or clone of its own, never in the folder of B1. It works in files of its own in
+`src/stations/`, and leaves `src/transit/` alone until the walk of B1 is in `main`.
+
+**C, weak phones**
+
+1. The branch `job-4` has the unfinished work; its commit says what is in it. On an imitated weak phone it was faster, at full speed
+   it looked slower. Find out whether that is true: `main` and `job-4` in turns, at least four times each, nothing else running.
+2. Keep each part only if it helps. Compare the pictures with `main` by day and by night, at a station and inside a train.
+3. This PC has a strong graphics chip and only its processor is slowed down in the tests. So it cannot say whether a weak graphics
+   chip keeps up. For that, ask device A in the pull request for one short check.
+4. Also write one line for the PC itself into [devices.md](devices.md): its chip helps to check `costOf`.
 
 **So that no work is done twice**
 
-- One device, one job, one branch. Do only what stands next to your device. Whoever has something else in hand already: push the
-  branch, open a draft pull request that says what it is, and do not start anything new.
-- `src/transit/stations.js` and `src/transit/signs.js` belong to device B now. Device A has small changes there too and brings
-  them in after B.
+- Do only what stands next to your device. Whoever has something else in hand already: push the branch, open a draft pull request
+  that says what it is, and do not start anything new.
+- Files: B1 has `travel.js`, `stations.js`, `signs.js` and `guide.js` in `src/transit/`. B2 has `src/stations/` and
+  `shared/stations.js`. C has `src/world/`, `src/core/`, `src/landmarks/`, and `track.js` and `trains.js` in `src/transit/`. `job-4` also
+  has small changes in files of B: C brings `main` in after B1 is merged, and mends them then.
 - Push at least once an hour, also what is not finished. What is not pushed, the others cannot see.
-- When a job is done, open a pull request. The leader looks at it, asks the owner, merges one after the
-  other and changes this table.
+- When a job is done, open a pull request. The leader looks at it, asks the owner, merges one after the other and changes this
+  table. Then go on with "After that" without waiting, on a new branch from `main`.
 
 ## Start
 
@@ -132,6 +144,43 @@ of the ground was found. On the level "medium" a picture is about 950 calls to t
 
 **Done when** `npm run check:devices -- laptop` and `npm run check:devices -- desktop` show 95 % even or more at every place, and
 `npm test` passes.
+
+### 4a. Less work for weak phones
+
+**Where it stands.** Started, then stopped by the owner on 25 December 2026. All of it is on the branch `job-4`, nothing in
+`main`. Do not merge it yet. Who goes on with it, and in which order, stands under "C, weak phones" in
+[Who does what](#who-does-what). This is what the session that began it knows.
+
+**What is on the branch**
+
+- `src/world/shortway.js` draws quicker. Before every single thing three.js looks through all that may have changed since the
+  last one. Now a thing with the same surface as the last one needs only its shape and its place. On levels without shadows, a
+  surface that was in the picture before needs only the numbers that are new. Shapes whose lists stay the same get `fixed()`.
+  The old way is still there as `game.longWay`, for comparing.
+- All trains send their numbers in one list, and trains outside the view are skipped. Groups that never move are not looked at
+  any more (`resting` in `src/core/settle.js`).
+- Tracks and stations are built in shorter pieces, because a long piece holds up a picture.
+- On "lowest" and "low", famous buildings are left out where they would be only a few dots high (`famousOf` in
+  `src/world/detail.js`).
+
+**What is known**
+
+- Imitated weak phone, the whole check, in turns: 29 and 39 pictures a second on `main`, 56 and 49 on the branch. That was
+  before the last two points of the list above.
+- **Against it:** at the full speed of the laptop, at Bukit Bintang on "lowest", a picture took 0.9 and 1.4 ms of the processor
+  on `main`, but 1.6 and 2.4 ms on the branch. The speed of this laptop jumps, so it is not certain. Nobody knows the reason yet.
+  So measure `game.update()` and `game.render()` each for itself.
+- The quick and the long way made the same picture, dot by dot, on "lowest" and "low", at six places in three directions. On
+  "medium" some dots in KLCC park were off by up to 2 of 255, but there two pictures by the long way were not alike either.
+  This was also before the last two points. Nobody has compared the branch with `main` yet: look above all at the colours of the
+  trains, the lamps and the trees.
+- All 170 tests of the branch pass, but there are none for `src/world/shortway.js` yet.
+- `toil` in `src/core/settings.js` decides how a weak phone starts. If the branch is faster, it has to be measured anew.
+- The first seconds in the city are the slowest. On the imitated weak phone the small map takes 1.8 ms each time it is painted,
+  ten times a second. There it could be painted less often.
+
+**Done when** the imitated weak phone has more pictures a second than on `main` in several runs in turns, no other device has
+fewer, the pictures look the same, and `npm test` passes. Real weak phones are job 1.
 
 ## 5. Put it online
 
