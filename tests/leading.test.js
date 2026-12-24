@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { toWorld } from '../shared/station.js';
 import { built, terrain } from './built.js';
 import { led } from './walker.js';
+import { Guide } from '../src/transit/guide.js';
 
 // One station of each kind: one platform, between the tracks, beside them (with the exits at the ends, in the middle, only one), on
 // the ground, and half below it.
@@ -95,4 +96,16 @@ test('the guide leads from the wrong platform to the right one', () => {
       }
     }
   }
+});
+
+test('where no way leads to an entrance the arrow does not swing back and forth', () => {
+  // A wall stands between the end of the way and the entrance. The way ends 15 m before it.
+  const player = { x: 0, y: 0, z: 0 }, goal = { x: 40, y: 0, z: 0 }, end = { x: 25, y: 0, z: 0, near: 3.5, left: 0 };
+  const guide = new Guide({ player, world: { findWay: () => new Promise(() => {}), solids: { version: 1 } } }, null), seen = [];
+  guide.way = { goal, station: 7, points: [{ x: 0, y: 0, z: 0, left: 25 }, end], i: 1, off: 0, left: 25, real: true, open: false, version: 1 };
+  for (; player.x < 38; player.x += 0.5) {
+    const to = guide.along(goal, 7);
+    if (seen.at(-1) !== to) seen.push(to);
+  }
+  assert.deepEqual(seen.map((p) => p.x), [25, 40], 'first to the end of the way, then to the entrance');
 });

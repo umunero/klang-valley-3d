@@ -262,8 +262,9 @@ export class Guide {
     if (way ? way.off > OFF || way.lost || this.changed(way) : this.away(goal) > CLOSE) this.seek(goal, station);
     if (!way) return goal;
     const next = way.points[way.i];
-    // Nothing leads on from here: at least show where it is.
-    return !way.open && way.i === way.points.length - 1 && this.away(next) < NEAR ? goal : next;
+    // Nothing leads on from here: at least show where it is, and go on doing so while they walk towards it.
+    if (!way.open && way.i === way.points.length - 1 && this.away(next) < NEAR) way.over = true;
+    return way.over ? goal : next;
   }
 
   // Stations and landmarks are only built when somebody comes close, and may stand in the way.
