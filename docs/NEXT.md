@@ -78,7 +78,9 @@ One after the other, each after the owner's yes:
 
 1. The walk at Masjid Jamek.
 2. `bukit-bintang-looks`. The owner held it back until the place is right. But KLCC, KL Sentral and Pasar Seni are built on it and use its
-   pieces, so they cannot go in before it.
+   pieces, so they cannot go in before it. On the Surface `a85a421` is as smooth as `main` on foot. The monorail is the tight place, so keep
+   light what one sees from the train ([numbers](devices.md#bukit-bintang-with-its-new-looks)). The street may be heavier since then, so A
+   measures it once more before it goes in.
 3. KLCC, KL Sentral, Pasar Seni. They clash in one place in `shared/stations.js`: keep the block of every station. When KL Sentral and Pasar
    Seni are both in, take out the line in `tests/klsentral.test.js` that expects nothing for `KG16`.
 4. `shared-code` and `job-4`. `job-4` clashes with the walk in `signs.js` and `stations.js`, and with Bukit Bintang in `src/stations/index.js`.
