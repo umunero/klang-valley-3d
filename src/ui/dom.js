@@ -53,8 +53,12 @@ export function tap(node, run) {
   node.addEventListener('click', (e) => {
     if (e.detail === 0 || !globalThis.PointerEvent) run(e);
   });
-  // Mouse clicks leave no focus behind, so that Space and Enter stay with the game.
-  node.addEventListener('mousedown', (e) => e.preventDefault());
+  // Mouse clicks leave no focus on the button, so that Space and Enter stay with the game. The page itself
+  // has to get it, because inside another page the game would hear no keys.
+  node.addEventListener('mousedown', (e) => {
+    e.preventDefault();
+    if (!document.hasFocus()) window.focus();
+  });
   return node;
 }
 

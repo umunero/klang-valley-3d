@@ -608,7 +608,7 @@
 @media (max-width: 900px) and (min-height: 521px), (max-width: 479px) {
   .kv-guide { width: min(560px, calc(100vw - var(--lft) - var(--rgt))); min-width: 0; }
   .kv-top { padding-top: calc(var(--top) + 62px); }
-  .kv .kv-place { min-width: 0; min-height: 56px; max-width: min(240px, calc(100vw - var(--lft) - var(--rgt) - 206px)); padding: 6px 12px; }
+  .kv .kv-place { align-content: center; min-width: 0; min-height: 56px; max-width: min(240px, calc(100vw - var(--lft) - var(--rgt) - 206px)); padding: 6px 12px; }
   .kv .kv-place-area { font-size: 17px; }
   .kv .kv-place-time { display: none; }
   .kv .kv-minimap, .kv .kv-side { margin-top: var(--guide-space, 0px); }

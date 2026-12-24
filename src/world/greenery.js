@@ -31,7 +31,7 @@ export class Greenery {
         mesh.castShadow = shadows;
       }
       mesh.receiveShadow = shadows;
-      mesh.frustumCulled = mesh.matrixAutoUpdate = false;
+      mesh.frustumCulled = false;
       mesh.visible = false;
       if (shade) {
         const first = new THREE.Mesh(g, this.materials.first);

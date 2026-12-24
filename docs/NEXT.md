@@ -3,19 +3,9 @@
 Every job stands on its own, so several devices can work at the same time. The heavy ones are here so that the
 computer on which the game was made does not have to do them.
 
-**That computer is working on this right now, so please leave it alone:** the black sky on phones on the level "medium"
-(`src/world/picture.js`), and the looks of KLCC: the front of the mall, the lake, the orange ground.
-
-**For that computer, in the same file:** on the levels "medium" and "high" there are dark stripes on floors and walls, seen on
-a Mac in Chrome, Firefox and Safari and on an imitated iPhone. Nobody has looked for them on Windows. `CORNER` draws at half
-the size, so `vUv` lies exactly between two dots of the depth picture, and the chip takes now the one, now the other. The
-cure, tried on all of them: begin its `main()` with `vec2 at = (floor(gl_FragCoord.xy) * 2.0 + 0.5) * uDot;` and use `at`
-instead of `vUv` in the rest of `main()`, six times.
-
 | Job | What it needs | Load | Time |
 | --- | --- | --- | --- |
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone |
-| [2. All imitated devices](#2-all-imitated-devices) | a computer with Chrome that does nothing else | heavy | 12 minutes |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
@@ -31,17 +21,24 @@ npm install
 npm test
 ```
 
-With Claude Code: open the folder and write, for example, **"Do job 2 in docs/NEXT.md"**. The rules of the project are in
+With Claude Code: open the folder and write, for example, **"Do job 4 in docs/NEXT.md"**. The rules of the project are in
 [CLAUDE.md](../CLAUDE.md); Claude reads them by itself.
 
-**So that nobody gets in the way of the others:** take one job, work on a branch with its name (`git switch -c job-2`),
+**So that nobody gets in the way of the others:** take one job, work on a branch with its name (`git switch -c job-4`),
 push the branch and open a pull request. Results of devices go into [devices.md](devices.md), one line each. Delete a job
-from this page when it is done.
+from this page when it is done; the others keep their numbers.
+
+After bigger changes: `npm run build`, then `npm run check:devices` runs the check on eight imitated devices, one after the
+other (12 minutes, and the computer should do nothing else). `npm run check:devices -- phone` takes only those with "phone" in the
+name. The results are in `check-results/`.
 
 ## 1. Real phones and tablets
 
-The most important job. One Android phone and one iPhone are done and very smooth (see [devices.md](devices.md)); a tablet and
-a weaker phone are missing.
+The most important job. One Android phone and one iPhone were very smooth (see [devices.md](devices.md)), but that was before
+near trees, people and lamps were drawn at the right place, so they have to be measured again. A tablet and a weaker phone
+are missing.
+
+The owner needs no computer for it: open the private page on claude.ai on the phone and go on with "Check this device" below.
 
 1. On the computer: `npm run build`, then `npm run preview -- --host`. It prints an address like `http://192.168.0.10:4173`.
    If the phone cannot open it, allow Node.js in the firewall of the computer for private networks.
@@ -52,21 +49,17 @@ a weaker phone are missing.
    phone, go to another app and come back.
 5. On an iPhone or iPad also: lock it and unlock it, the sound has to come back by itself. Try it with the low power mode
    on. An iPhone that is switched to silent plays no sound; that is normal. Since iOS 27 these devices run the game slower
-   over such an address than online (see [devices.md](devices.md)), so what is smooth here is smooth there too.
+   over such an address than online (see [devices.md](devices.md)), so what is smooth here is smooth there too. In low power
+   mode they may even get only the light version here; `?3d` at the end of the address brings the city.
 
 **Done when** a tablet and a weak phone show 27 pictures a second or more, more than 75 % even, and no errors. That is what
 the game itself calls "Smooth on this device".
 **If not:** the result names the places that were slow. Go on with job 4.
 
-## 2. All imitated devices
-
-1. Close everything else on the computer. `npm run build`
-2. `npm run check:devices` runs the check on eight imitated devices, one after the other, and writes `check-results/`.
-   `npm run check:devices -- phone` takes only those with "phone" in the name.
-3. Put the table into [devices.md](devices.md).
-
-**Done when** every device has "Smooth" or "Very smooth" and no errors. A very weak phone gets the light version (lesson and
-map); that is intended. **If not:** look at the text and the picture of that device in `check-results/`, then job 4.
+**Also try the level "medium"** (the button with the sliders, "Picture quality") on a good phone, and check again. The sky must
+not be black, and the result must not name anything under "Errors". If it is as smooth as "low", such phones may get
+"medium" by themselves: lower the chip speed 0.75 in `levelFor` (`src/core/settings.js`) to a little below the speed of that
+phone (the result names it).
 
 ## 4. More even pictures on computers
 

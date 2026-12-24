@@ -142,6 +142,26 @@ export class Rain extends Layer {
   }
 }
 
+// Fountains: a soft splashing on one side of you.
+export class Water extends Layer {
+  constructor(sound) {
+    super(sound.ctx, sound.outdoor);
+    const { ctx } = this;
+    const { pink, white } = sound.made.noise;
+    this.where = panner(ctx, 0, this.out);
+    const body = gain(ctx, 1, this.where), top = gain(ctx, 0.3, this.where);
+    this.hold(loop(ctx, pink, filter(ctx, 'bandpass', 900, 0.4, body), 1.1));
+    wander(this, body.gain, 0.23, 0.22);
+    this.hold(loop(ctx, white, filter(ctx, 'highpass', 2600, 0.5, filter(ctx, 'lowpass', 7000, 0.5, top)), 0.9));
+    wander(this, top.gain, 0.41, 0.1);
+  }
+
+  // side: -1 left to 1 right
+  set(side) {
+    if (this.where.pan) glide(this.where.pan, side, this.ctx.currentTime, 0.3);
+  }
+}
+
 function drops(sound) {
   if (sound.drops) return sound.drops;
   const random = seeded(91);

@@ -51,8 +51,11 @@ void main() {
   gl_FragColor = vec4(mix(texture2D(tSame, vUv).rgb, s / 16.0, uShare), 1.0);
 }`;
 
-// Metres from the camera, and the place of a dot as seen from the camera.
+// Metres from the camera, and the place of a dot as seen from the camera. FAR: more than this is never
+// written down. The sky is 70 km away, but the numbers of the corner picture end at 65,504. Laptops
+// stop there; phones make it infinite, and then the sky was black.
 const PLACE = /* glsl */ `
+const float FAR = 400.0;
 uniform highp sampler2D tDepth; uniform vec4 uView; // width and height of the view at 1 m, near, far
 float away(vec2 q) {
   float d = textureLod(tDepth, q, 0.0).r;
@@ -70,10 +73,13 @@ const CORNER = /* glsl */ `
 ${PLACE}
 uniform vec2 uDot, uSize; // size of a dot of the full picture, number of dots here
 void main() {
-  vec3 p = place(vUv);
-  if (p.z > 260.0) { gl_FragColor = vec4(1.0, p.z, 0.0, 1.0); return; }
-  vec3 l = p - place(vUv - vec2(uDot.x, 0.0)), r = place(vUv + vec2(uDot.x, 0.0)) - p;
-  vec3 b = p - place(vUv - vec2(0.0, uDot.y)), t = place(vUv + vec2(0.0, uDot.y)) - p;
+  // This picture has half the size, so vUv lies exactly between two dots of the depth picture. Some
+  // chips take now the one, now the other, which made dark stripes. So: the middle of a certain dot.
+  vec2 at = (floor(gl_FragCoord.xy) * 2.0 + 0.5) * uDot;
+  vec3 p = place(at);
+  if (p.z > 260.0) { gl_FragColor = vec4(1.0, min(p.z, FAR), 0.0, 1.0); return; }
+  vec3 l = p - place(at - vec2(uDot.x, 0.0)), r = place(at + vec2(uDot.x, 0.0)) - p;
+  vec3 b = p - place(at - vec2(0.0, uDot.y)), t = place(at + vec2(0.0, uDot.y)) - p;
   vec3 n = normalize(cross(abs(t.z) < abs(b.z) ? t : b, abs(r.z) < abs(l.z) ? r : l));
   // Small things count close by, large ones further away.
   float reach = clamp(0.35 + p.z * 0.045, 0.4, 5.0);
@@ -83,7 +89,7 @@ void main() {
   const int N = 9;
   for (int i = 0; i < N; i++) {
     float k = (float(i) + 0.5) / float(N), a = turn + k * 6.2831853 * 4.0;
-    vec3 v = place(vUv + vec2(cos(a), sin(a)) * k * dots / uSize) - p;
+    vec3 v = place(at + vec2(cos(a), sin(a)) * k * dots / uSize) - p;
     float d = dot(v, v), f = max(r2 - d, 0.0);
     sum += f * f * f * max((dot(v, n) - 0.004 - p.z * 0.0011) / (0.012 + d), 0.0);
   }
@@ -111,7 +117,7 @@ ${PLACE}
 uniform sampler2D tCorner; uniform vec2 uDot; // one dot of the corner picture
 // The corner picture is smaller; near an edge only the dots at the same distance count.
 float cornerAt() {
-  float d = away(vUv);
+  float d = min(away(vUv), FAR);
   vec2 g = vUv / uDot - 0.5, f = fract(g), q = (floor(g) + 0.5) * uDot;
   vec2 a = textureLod(tCorner, q, 0.0).rg, b = textureLod(tCorner, q + vec2(uDot.x, 0.0), 0.0).rg;
   vec2 c = textureLod(tCorner, q + vec2(0.0, uDot.y), 0.0).rg, e = textureLod(tCorner, q + uDot, 0.0).rg;
@@ -261,7 +267,7 @@ export class Picture {
   // Changes what a picture costs. It takes effect with the next resize.
   set({ samples, glow, corners }) {
     corners &&= !!this.rich;
-    this.glow = glow;
+    this.glow = glow && !this.dull;
     if (samples === this.samples && corners === this.corners) return;
     this.samples = samples;
     this.corners = corners;
@@ -323,7 +329,54 @@ export class Picture {
     }
   }
 
+  // Every device calculates a little differently. This draws one tiny picture, a bright card in front of a
+  // bright sky as far away as the real one, and looks whether both are bright. An effect that spoils it is
+  // left out from now on. Returns the names of these.
+  prove() {
+    const { renderer } = this, wrong = [], size = 32;
+    if (this.boost > 1 || !(this.corners || this.glow)) return wrong; // nothing in use that could fail
+    const scene = new THREE.Scene(), view = new THREE.PerspectiveCamera(60, 1, 0.12, 70000);
+    const sky = new THREE.MeshBasicMaterial({ color: 0xffffff, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false });
+    const card = new THREE.MeshBasicMaterial({ color: 0xffffff, fog: false, toneMapped: false });
+    const dome = new THREE.Mesh(new THREE.SphereGeometry(60000, 8, 6), sky), sheet = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), card);
+    sheet.position.set(-20, 0, -8); // the left half
+    scene.add(dome, sheet);
+    const bright = (options) => {
+      const small = new Picture(renderer, options), dots = new Uint8Array(size * size * 4);
+      small.resize(size, size, true);
+      small.exposure = 1;
+      small.compose(scene, view);
+      renderer.readRenderTargetPixels(small.small, 0, 0, size, size, dots);
+      small.end();
+      const light = (x) => dots[((size >> 1) * size + x) * 4 + 1];
+      return Math.min(light(size >> 2), light((size * 3) >> 2)) > 90;
+    };
+    const { samples } = this;
+    if (this.corners && !bright({ samples, glow: false, corners: true })) wrong.push('corners');
+    if (this.glow && !bright({ samples, glow: true, corners: false })) wrong.push('glow');
+    for (const m of [sky, card, dome.geometry, sheet.geometry]) m.dispose();
+    renderer.setRenderTarget(null);
+    if (wrong.includes('corners')) this.rich = null;
+    this.dull = wrong.includes('glow');
+    if (wrong.length) this.set({ samples, glow: this.glow, corners: this.corners });
+    return wrong;
+  }
+
+  end() {
+    this.dispose();
+    for (const p of [this.corner, this.smooth, this.down, this.up, this.plain, this.rich, this.enlarge]) p?.material.dispose();
+  }
+
   draw(scene, view) {
+    this.compose(scene, view);
+    if (this.small) {
+      this.enlarge.uniforms.tFrom.value = this.small.texture;
+      this.enlarge.uniforms.uSize.value.set(this.w, this.h);
+      this.enlarge.draw(this.renderer, null);
+    }
+  }
+
+  compose(scene, view) {
     const { renderer, down, up, last, levels } = this;
     renderer.setRenderTarget(this.scene);
     const auto = renderer.shadowMap.autoUpdate;
@@ -366,11 +419,6 @@ export class Picture {
     last.uniforms.uCrisp.value = this.small ? this.crisp : 0;
     last.uniforms.uTexel.value.set(1 / this.w, 1 / this.h);
     last.draw(renderer, this.small);
-    if (this.small) {
-      this.enlarge.uniforms.tFrom.value = this.small.texture;
-      this.enlarge.uniforms.uSize.value.set(this.w, this.h);
-      this.enlarge.draw(renderer, null);
-    }
     renderer.shadowMap.autoUpdate = auto;
   }
 }

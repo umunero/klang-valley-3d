@@ -19,8 +19,18 @@ export function newCanvas(w, h = w) {
 export const pictureOf = (canvas) => (canvas.transferToImageBitmap ? canvas.transferToImageBitmap() : canvas);
 
 // A picture that draws fast, from a canvas or a file. Safari before 15 has no createImageBitmap.
-export async function bitmapOf(from) {
-  if (globalThis.createImageBitmap) return createImageBitmap(from);
+// wide: make it that many dots wide while the file is read, where the browser can do that.
+export async function bitmapOf(from, wide = 0) {
+  if (globalThis.createImageBitmap) {
+    if (wide) {
+      try {
+        return await createImageBitmap(from, { resizeWidth: wide, resizeQuality: 'medium' });
+      } catch {
+        // then in its own size
+      }
+    }
+    return createImageBitmap(from);
+  }
   if (!(from instanceof Blob)) return from;
   const image = new Image();
   image.src = URL.createObjectURL(from);

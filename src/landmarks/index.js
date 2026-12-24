@@ -90,6 +90,11 @@ export class Landmarks {
     });
   }
 
+  // Is a building in front of the visitor still missing?
+  missing(x, z) {
+    return this.list.some((l) => !l.shown && Math.hypot(l.x - x, l.z - z) - l.r < 500);
+  }
+
   show(l, detail, data) {
     const old = l.group;
     l.shown = detail;

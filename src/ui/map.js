@@ -290,7 +290,16 @@ export class MapScreen {
     this.resized = () => this.layout();
     addEventListener('resize', this.resized);
     addEventListener('keydown', this.onKey, true);
-    if (!this.prepare()) return;
+    this.late = null;
+    if (this.prepare()) this.enter(arg);
+    else {
+      this.late = { arg };
+      this.body.replaceChildren(el('p.kv-note', { role: 'status' }, 'The train lines are still loading ...'));
+    }
+  }
+
+  // The second half of opening, as soon as the train network is there.
+  enter(arg) {
     this.view.resize();
     const player = this.game.player ?? MIDDLE;
     this.view.setPlayer(player.x, player.z, player.turn);
@@ -320,6 +329,7 @@ export class MapScreen {
   }
 
   close() {
+    this.late = null;
     removeEventListener('resize', this.resized);
     removeEventListener('keydown', this.onKey, true);
     this.view.rest();
@@ -430,6 +440,7 @@ export class MapScreen {
     this.tab = tab;
     this.group = null;
     this.line = null;
+    if (this.late) return; // enter() shows it
     this.view.setMarks({ line: null, station: null });
     this.render();
     if (tab === 'route' && this.to) this.plan(false);
@@ -449,6 +460,7 @@ export class MapScreen {
   }
 
   tapped(p) {
+    if (this.late) return;
     const group = p.station ? this.groups.of.get(p.station.id) : null;
     if (this.tab === 'lines' || this.group) {
       if (group) this.showStation(group);
@@ -848,7 +860,12 @@ export class MapScreen {
   // ---------- every frame ----------
 
   update(dt) {
-    if (!this.network && !this.prepare()) return;
+    if (this.late) {
+      if (!this.prepare()) return;
+      const { arg } = this.late;
+      this.late = null;
+      this.enter(arg);
+    }
     const player = this.game.player ?? MIDDLE;
     this.view.setPlayer(player.x, player.z, player.turn);
     this.view.update(dt);

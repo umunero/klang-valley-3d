@@ -9,6 +9,21 @@ export function judge(gaps) {
   return { rate: (1000 * n) / list.reduce((a, g) => a + g, 0), even: list.filter((g) => g < usual * 1.4 + 2).length / n, longest: list[n - 1] };
 }
 
+// Is there something to see in a picture? data: its dots, four numbers each; only some of them are looked at.
+// Outside by day nothing is black. So a black part means that the device could not draw something there.
+export function seen(data, step = 68) {
+  let sum = 0, squares = 0, dark = 0, n = 0;
+  for (let i = 0; i < data.length; i += step) {
+    const v = (data[i] + data[i + 1] * 2 + data[i + 2]) / 4;
+    sum += v;
+    squares += v * v;
+    if (v < 4) dark++;
+    n++;
+  }
+  const mean = sum / n, spread = Math.sqrt(Math.max(0, squares / n - mean * mean)), black = dark / n;
+  return { mean, spread, black, word: !(spread > 12 && mean > 20) ? 'EMPTY' : black > 0.08 ? 'PARTLY BLACK' : 'fine' };
+}
+
 // All places together, in words. parts: results of judge().
 export function verdict(parts) {
   const rates = parts.map((p) => p.rate).sort((a, b) => a - b), rate = rates[rates.length >> 1] ?? 0;

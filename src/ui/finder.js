@@ -37,34 +37,41 @@ function fit(name, q, words) {
 }
 
 export class Search {
-  // stations: groups of the network, places: the data of places.bin
-  constructor(stations, places) {
+  // stations: groups of the network
+  constructor(stations) {
     this.list = [];
-    const taken = new Map();
-    const add = (entry) => {
-      entry.plain = plain(entry.name);
-      const same = taken.get(entry.plain) ?? [];
-      if (same.some((o) => distance(o, entry) < 500)) return;
-      same.push(entry);
-      taken.set(entry.plain, same);
-      this.list.push(entry);
-    };
+    this.taken = new Map();
     for (const s of stations) {
-      add({ kind: 'station', label: s.label, rank: 0, name: s.name, x: s.x, z: s.z, group: s, codes: s.codes.map((c) => plainCode(c[1])) });
+      this.add({ kind: 'station', label: s.label, rank: 0, name: s.name, x: s.x, z: s.z, group: s, codes: s.codes.map((c) => plainCode(c[1])) });
     }
-    for (const m of LANDMARKS) add({ kind: 'landmark', label: 'Landmark', rank: 1, name: m.name, x: m.x, z: m.z });
-    if (places) {
-      const { kinds, n, k, x, z } = places;
-      for (let i = 0; i < n.length; i++) {
-        const [label, rank] = KINDS[kinds[k[i]]] ?? ['Place', 6];
-        add({ kind: kinds[k[i]], label, rank, name: n[i], x: x[i], z: z[i] });
-      }
-    }
+    for (const m of LANDMARKS) this.add({ kind: 'landmark', label: 'Landmark', rank: 1, name: m.name, x: m.x, z: m.z });
     for (const e of this.list) {
-      if (e.rank > 1) continue;
       const found = ALIASES.filter(([short]) => `${e.plain} `.includes(short));
       if (found.length) e.also = found.map(([short, long]) => `${e.plain} `.replace(short, long).trim());
     }
+  }
+
+  add(entry) {
+    entry.plain = plain(entry.name);
+    const same = this.taken.get(entry.plain);
+    if (same) {
+      for (const o of same) if ((o.x - entry.x) ** 2 + (o.z - entry.z) ** 2 < 250000) return;
+      same.push(entry);
+    } else this.taken.set(entry.plain, [entry]);
+    this.list.push(entry);
+  }
+
+  // The data of places.bin: thousands of names. They are taken in small bites, so that slow devices do not stall.
+  async learn({ kinds, n, k, x, z }) {
+    let from = performance.now();
+    for (let i = 0; i < n.length; i++) {
+      const [label, rank] = KINDS[kinds[k[i]]] ?? ['Place', 6];
+      this.add({ kind: kinds[k[i]], label, rank, name: n[i], x: x[i], z: z[i] });
+      if (i % 16 || performance.now() - from < 5) continue;
+      await new Promise((r) => setTimeout(r, 4));
+      from = performance.now();
+    }
+    return this;
   }
 
   find(text, from, most = ROWS) {
@@ -273,16 +280,18 @@ export class Finder {
     this.lines = network.lines;
     this.planner = this.game.planner ??= new Planner(network);
     this.groups = this.groupStations();
-    this.search = new Search(this.groups.list, this.places);
-    if (!this.places) this.loadPlaces();
+    this.search = new Search(this.groups.list);
+    this.loadPlaces();
     for (const run of this.told) run(this.places);
     return true;
   }
 
+  // Until all names are there, the search knows stations and landmarks.
   loadPlaces() {
-    loadPlaces().then((data) => {
+    loadPlaces().then(async (data) => {
+      const search = await new Search(this.groups.list).learn(data);
       this.places = data;
-      this.search = new Search(this.groups.list, data);
+      this.search = search;
       for (const run of this.told) run(data);
     }).catch((e) => console.warn('place names', e.message));
   }

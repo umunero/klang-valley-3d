@@ -150,7 +150,7 @@ for (const d of DEVICES.filter((x) => x.name.includes(wish))) {
   if (picture.data) fs.writeFileSync(`${file}.jpg`, Buffer.from(picture.data, 'base64'));
   text ??= `NO RESULT. ${await run('return JSON.stringify({ ready: game.ready, light: game.lite, why: game.ui?.intro?.reason, check: game.ui?.check?.what?.textContent })')}`;
   fs.writeFileSync(`${file}.txt`, `${d.name}: ${d.w} x ${d.h} at ${d.dpr}, ${Math.round(now)} points (Chrome slowed down ${rate.toFixed(1)} times)\n\n${text}\n`);
-  const [, verdict = text] = text.split('\n'), errors = text.includes('No errors') ? 'none' : 'YES, see the file';
+  const [, verdict = text] = text.split('\n'), errors = text.includes('No errors') && !/picture [A-Z]/.test(text) ? 'none' : 'YES, see the file';
   console.log(verdict);
   table.push(`| ${d.name} | ${Math.round(now)} | ${verdict} | ${/Light version/.test(text) ? 'light version' : /Level (\w+)/.exec(text)?.[1] ?? '-'} | ${errors} |`);
 }

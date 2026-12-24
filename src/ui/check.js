@@ -3,15 +3,16 @@
 
 import './check.css';
 import { goFlat } from '../core/device.js';
-import { describe, judge, verdict } from '../core/evenness.js';
+import { describe, judge, seen, verdict } from '../core/evenness.js';
 import { brainSpeed, settings } from '../core/settings.js';
+import { misplaced } from '../core/settle.js';
 import { troubles } from '../core/troubles.js';
 import { el, setClass, setText, tap } from './dom.js';
 
 const WATCH = 8; // seconds at every place
 const TOUCH = 12000; // ms without a finger after which a phone asks for one, see stayOn
 const PLACES = [
-  { name: 'KLCC park', at: { x: 200, z: 226, turn: -2.236, pitch: 0.16 }, look: 0.35 },
+  { name: 'KLCC park', at: { x: 197, z: 183, turn: -2.418, pitch: 0.16 }, look: 0.35 },
   { name: 'Bukit Bintang', at: { x: -60, z: 1270, turn: 0.4 }, walk: true, look: 0.12 },
   { name: 'Jalan Alor', at: { x: -240, z: 1283, turn: 2.47 }, walk: true, run: true, look: 0 },
   { name: 'Monorail', at: { x: 40, z: 1330 }, ride: true, look: 0.1 },
@@ -132,6 +133,8 @@ export class Check {
         last = now;
         if (t < 1200 + WATCH * 1000) return;
         shown = this.snap();
+        const lost = misplaced(game.scene);
+        if (lost) troubles.push(`${place.name}: ${lost} things are drawn in the wrong place`);
         game.tally = null;
         done(clearInterval(ask));
       };
@@ -166,16 +169,7 @@ export class Check {
     const g = canvas.getContext('2d', { willReadFrequently: true });
     const wide = Math.min(width, (height * canvas.width) / canvas.height), high = (wide * canvas.height) / canvas.width;
     g.drawImage(this.game.renderer.domElement, (width - wide) / 2, (height - high) / 2, wide, high, 0, 0, canvas.width, canvas.height);
-    const { data } = g.getImageData(0, 0, canvas.width, canvas.height);
-    let sum = 0, squares = 0, n = 0;
-    for (let i = 0; i < data.length; i += 68) {
-      const v = (data[i] + data[i + 1] * 2 + data[i + 2]) / 4;
-      sum += v;
-      squares += v * v;
-      n++;
-    }
-    const mean = sum / n;
-    return { canvas, mean, spread: Math.sqrt(squares / n - mean * mean) };
+    return { canvas, ...seen(g.getImageData(0, 0, canvas.width, canvas.height).data) };
   }
 
   // Without the city: moves the map about.
@@ -211,10 +205,12 @@ export class Check {
     const { game, ui } = this, all = verdict(parts);
     const text = await this.report(parts, all);
     window.lastCheck = text;
-    const copy = button('button.kv-btn.kv-btn--main', () => this.copy(text, copy), 'Copy the result');
+    // Not with tap(): browsers let a page copy only after a full click.
+    const copy = el('button.kv-btn.kv-btn--main', { type: 'button', onclick: () => this.copy(text, copy) }, 'Copy the result');
     const place = (p) => el('figure.kv-check-shot', p.shown?.canvas, el('span', p.name), el('span', `${Math.round(p.rate)} a second, ${percent(p.even)} even`));
     this.body.replaceChildren(
       el('p.kv-check-number', el('strong', all.text), `: ${Math.round(all.rate)} pictures a second, ${percent(all.even)} of them even.`),
+      ...(parts.some((p) => p.shown && p.shown.word !== 'fine') ? [el('p.kv-check-number', 'But something is missing in the pictures. Another quality level in the settings may help.')] : []),
       el('div.kv-check-shots', ...parts.map(place)),
       el('div.kv-check-buttons', copy, all.slow && !game.lite && button('button.kv-btn', () => goFlat(), 'Use the light version'), button('button.kv-btn', () => this.start(), 'Check again')),
       this.text = el('pre.kv-check-text', { tabindex: 0 }, text));
@@ -226,7 +222,7 @@ export class Check {
     const { browser, system } = describe(nav.userAgent, nav.maxTouchPoints);
     // Newer browsers for Android tell the model only when they are asked.
     const more = await nav.userAgentData?.getHighEntropyValues?.(['model', 'platformVersion']).catch(() => null);
-    const line = (p) => `${p.name}: ${Math.round(p.rate)} a second, ${percent(p.even)} even, longest wait ${Math.round(p.longest)} ms${p.shown ? `, picture ${p.shown.spread > 12 && p.shown.mean > 20 ? 'fine' : 'EMPTY'} (${Math.round(p.shown.mean)}/${Math.round(p.shown.spread)})` : ''}`;
+    const line = (p) => `${p.name}: ${Math.round(p.rate)} a second, ${percent(p.even)} even, longest wait ${Math.round(p.longest)} ms${p.shown ? `, picture ${p.shown.word} (${Math.round(p.shown.mean)}/${Math.round(p.shown.spread)}/${Math.round(p.shown.black * 100)})` : ''}`;
     const now = new Date(), here = new Date(now - now.getTimezoneOffset() * 60000);
     return [
       `Klang Valley 3D, ${here.toISOString().slice(0, 16).replace('T', ' ')}`,
@@ -238,17 +234,23 @@ export class Check {
       `Screen ${innerWidth} × ${innerHeight} at ${+devicePixelRatio.toFixed(2)}, ${nav.deviceMemory ? `${nav.deviceMemory} GB or more, ` : ''}${nav.hardwareConcurrency ?? '?'} cores`,
       `Graphics ${found?.name ?? 'unknown'}, speed ${found?.chip ?? '?'}`,
       `Processor speed ${brainSpeed().toFixed(2)}`,
+      ...(game.spoilt?.length ? [`Left out, because this device draws it wrong: ${game.spoilt.join(', ')}`] : []),
       troubles.length ? `Errors:\n${troubles.join('\n')}` : 'No errors',
     ].join('\n');
   }
 
+  // The old way first, with a selection: inside another page the new one may be forbidden.
   async copy(text, node) {
-    let done = await navigator.clipboard?.writeText?.(text).then(() => true, () => false);
-    if (!done) {
-      // Some browsers only allow it the old way, with a selection.
-      getSelection().selectAllChildren(this.text);
-      done = document.execCommand?.('copy') ?? false;
-    }
+    const marked = getSelection(), plain = (e) => {
+      e.clipboardData.setData('text/plain', text); // without colours
+      e.preventDefault();
+    };
+    marked.selectAllChildren(this.text);
+    document.addEventListener('copy', plain);
+    let done = document.execCommand?.('copy');
+    document.removeEventListener('copy', plain);
+    done ||= await navigator.clipboard?.writeText?.(text).then(() => true, () => false);
+    if (done) marked.removeAllRanges(); // otherwise it stays marked, and the device itself can copy it
     setText(node, done ? 'Copied' : 'Hold the text below to copy it');
     setTimeout(() => setText(node, 'Copy the result'), 4000);
   }

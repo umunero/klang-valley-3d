@@ -1,7 +1,7 @@
 // "Check this device": does it judge the pictures fairly, and does it name browsers right?
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { describe, judge, verdict } from '../src/core/evenness.js';
+import { describe, judge, seen, verdict } from '../src/core/evenness.js';
 
 const same = (ms, n = 240) => Array(n).fill(ms);
 
@@ -56,4 +56,18 @@ test('names browsers and systems', () => {
     ['', 0, 'unknown browser', 'unknown system'],
   ];
   for (const [text, fingers, browser, system] of list) assert.deepEqual(describe(text, fingers), { browser, system });
+});
+
+test('a black sky or an empty picture is noticed', () => {
+  // colour(x, y) gives the brightness of a dot from 0 to 255
+  const picture = (colour, w = 200, h = 120) => {
+    const data = new Uint8Array(w * h * 4);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) data.fill(colour(x, y), (y * w + x) * 4, (y * w + x) * 4 + 4);
+    return data;
+  };
+  const city = (x, y) => 60 + ((x * 37 + y * 91) % 150);
+  assert.equal(seen(picture(city)).word, 'fine');
+  assert.equal(seen(picture(() => 0)).word, 'EMPTY');
+  assert.equal(seen(picture(() => 128)).word, 'EMPTY');
+  assert.equal(seen(picture((x, y) => (y < 40 ? 0 : city(x, y)))).word, 'PARTLY BLACK');
 });

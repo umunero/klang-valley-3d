@@ -2,8 +2,12 @@
 
 Every file here is one famous building, modelled in code (except `index.js`, `models.js` and `worker.js`,
 which load and build them). The file name is the `id` in `shared/landmarks.js`, and the game finds it by
-itself. The models are built in the background, where there is no three.js: import only from
-`src/world/build.js` (which also has `triangles(ring)` to fill an outline).
+itself. That list also says which buildings of the map the model replaces (`hide`), where the map lacks a
+square (`paved`), where no trees may grow (`bare`), and where a visitor is brought to (`stand`).
+
+The models are built in the background, where there is no three.js: import only from `src/world/build.js`
+(which also has `triangles(ring)` to fill an outline) and `src/world/fronts.js` (long fronts at an angle,
+sloping pieces, curved roofs).
 
 ```js
 export default {
