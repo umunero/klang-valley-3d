@@ -4,7 +4,8 @@
 // below ground x, z and the direction a in which the stairs lead down, for the others { u, side, out, dir } as in station.js.
 // hide: buildings and canopies of the map that the file builds itself, as circles [x, z, radius] around their corners' middle.
 // cut: steps of the map that are really below ground, or part of a station: gone when both ends lie in the circle.
-// links: raised footways that the map lacks. Each joins points [x, z, metres above the ground].
+// links: raised footways that the map lacks. Each joins points [x, z, metres above the ground]; `wide(line, metres)` gives one a width.
+// drop: raised footways and steps of the map that do not exist or are made new in `links`: [x, z, x, z] are the first two points.
 // move: puts a point of a footpath somewhere else, so that it goes around an entrance: [x, z] becomes [x, z]. A third
 // number is the new height of a raised one, in metres above the ground.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
@@ -17,6 +18,10 @@ import { TILE } from './geo.js';
 import { AREA, BRIDGE, ONEWAY, ROAD, ZEBRA } from './kinds.js';
 
 const LIFTED = 64;
+
+// A link that is wider than the usual 2.4 m, and one that is a flight of steps.
+const wide = (line, width) => Object.assign(line, { width });
+const stairs = (line) => Object.assign(line, { steps: true });
 
 export const SITES = [
   {
@@ -31,12 +36,24 @@ export const SITES = [
     },
     hide: [[-174.9, 1303.1, 3], [-125.5, 1321, 6], [4.4, 1219.6, 5], [0, 1200.4, 4], [-55.6, 1216.6, 3]],
     cut: [[-167.5, 1314, 11], [-53, 1226, 11], [-4, 1205, 8], [-2, 1225, 8], [-111.6, 1310.5, 16], [-35.2, 1290.4, 12.5], [-1.7, 1280.9, 12]],
-    // From the ticket hall of the monorail straight to the bridges to Lot 10 and Sungei Wang.
-    links: [[[2.7, 1322.66, 6.57], [9.2, 1323, 5.8]]],
+    // The walkways between the monorail station, Lot 10 and Sungei Wang. Heights as in the game: the hall 6.4 m over the street, the bridge over
+    // Jalan Sultan Ismail 5.8 (in reality 7.9 and 6.1, and ten more steps down inside, see docs/handover/bukitbintang.md, chapter 6).
+    // The lines are the same in BRIDGES in src/stations/bukitbintang/bridges.js, and a test checks it.
+    links: [
+      [[2.7, 1322.66, 6.57], [9.2, 1323, 6.4]], // from the east door of the hall to the walkway
+      [[-13.74, 1327.83, 6.35], [-16.6, 1328.73, 6.35], [-23.45, 1328.95, 6.0]], // from the west door to the ramp, a little below its top
+      [[8.9, 1307.7, 6.4], [6.7, 1313.5, 6.4], [9.2, 1323, 6.4], [11.7, 1332.6, 6.4], [14.2, 1342.2, 6.4]], // the walkway to platform B, with the east hall at its start
+      wide([[8.9, 1307.7, 6.4], [14.9, 1306, 6.4]], 6.4), // the level bridge into Lot 10
+      [[14.2, 1342.2, 6.4], [15.4, 1341.65, 6.4]], stairs([[15.4, 1341.65, 6.4], [19.3, 1339.9, 8.5]]), // 13 steps up
+      [[19.3, 1339.9, 8.5], [22.1, 1338.65, 8.5]], stairs([[22.1, 1338.65, 8.5], [27.4, 1336.3, 11.1]]), // the landing, then the flights
+      [[14.2, 1342.2, 6.4], [10.7, 1343.75, 6.4]], stairs([[10.7, 1343.75, 6.4], [9.4, 1344.33, 5.8]]), [[9.4, 1344.33, 5.8], [4.5, 1346.5, 5.8], [0, 1348.5, 5.8]], // four steps down, then over the street
+      [[-25.2, 1323.7, 6.1], [-23.45, 1328.95, 6.0], [-21.7, 1334.2, 5.8], [-18.3, 1344.7, 5.8], [-14.8, 1355.1, 5.8]], // the ramp up to the west hall
+    ],
+    // What the map has there instead: one line from the hall to the landing, with the steps of Lot 10 and the stairs down to a street that is not there.
+    drop: [[6.7, 1313.5, 9.2, 1323], [6.7, 1313.5, 5.5, 1308.6], [7.6, 1308.1, 8.9, 1307.7], [8.9, 1307.7, 14.9, 1306], [12.2, 1304.4, 14.9, 1306], [14.2, 1342.2, 4.5, 1346.5], [27.4, 1336.3, 29.3, 1335.4], [28.3, 1337.6, 24, 1339.9], [-25.2, 1323.7, -21.7, 1334.2]],
     // The footbridges in this circle are made of steel, in src/stations/bukitbintang/bridges.js: [x, z, radius].
     steel: [-2, 1335, 45],
     move: [
-      [[-25.2, 1323.7], [-13.8, 1327.85, 6.35]],
       [[-58, 1221.1], [-63.4, 1219.6]], [[-63.2, 1203.7], [-63.6, 1206]], [[-60.1, 1202.7], [-61.7, 1207.3]], [[-60, 1202.5], [-61.5, 1207.6]], [[-56.9, 1215.1], [-60, 1210.6]], [[-55.4, 1216.7], [-61.6, 1212]],
       [[-172.7, 1306.4], [-181.8, 1294.5]], [[1, 1200.5], [9.4, 1192.4]], [[4.4, 1221.6], [8.2, 1219.7]], [[3.1, 1222.5], [9.7, 1216]],
     ],
@@ -95,6 +112,10 @@ export function mend(tile) {
         return !cut.some((c) => a(c) && b(c));
       });
     }
+    for (const [ax, az, bx, bz] of site.drop?.filter(([x, z]) => near([x, z])) ?? []) {
+      const at = (e, i, x, z) => Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < 0.12;
+      tile.roads = tile.roads.filter((e) => !(e.lift && at(e, 0, ax, az) && at(e, 1, bx, bz)));
+    }
     for (const [from, to] of site.move?.filter(([p]) => near(p)) ?? []) {
       for (const { cls, pts, n, lift } of tile.roads) {
         if (cls <= ROAD.service || !lift !== !to[2]) continue;
@@ -108,13 +129,13 @@ export function mend(tile) {
     }
     for (const line of site.links?.filter(([p]) => mine(p)) ?? []) {
       tile.roads.push({
-        cls: ROAD.path, flags: LIFTED | BRIDGE, name: -1, width: 2.4, lanes: 0, a: -1, b: -1, ta: 0, tb: 0, n: line.length,
+        cls: line.steps ? ROAD.steps : ROAD.path, flags: LIFTED | BRIDGE, name: -1, width: line.width ?? 2.4, lanes: 0, a: -1, b: -1, ta: 0, tb: 0, n: line.length,
         pts: Float32Array.from(line.flatMap(([x, z]) => [x - ox, z - oz])), lift: Float32Array.from(line, (p) => p[2]),
       });
     }
     if (site.steel) {
       const [x, z, r] = site.steel;
-      for (const e of tile.roads) e.steel = e.cls === ROAD.path && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r);
+      for (const e of tile.roads) e.steel = (e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r);
     }
     if (site.town) {
       for (const e of tile.roads) for (let i = 0; i < e.n && !e.town; i++) e.town = Math.hypot(ox + e.pts[i * 2] - site.town[0], oz + e.pts[i * 2 + 1] - site.town[1]) < site.town[2];
