@@ -13,6 +13,7 @@ import traceback
 import bpy
 from mathutils import Matrix, Vector
 
+sys.dont_write_bytecode = True  # no __pycache__ next to kit.py
 SOURCE, RESULT, NAMES, *LOOK = sys.argv[sys.argv.index("--") + 1:]
 KINDS = {name: int(number) for name, number in (pair.split("=") for pair in NAMES.split(","))}
 SOLID = {"MESH", "CURVE", "SURFACE", "FONT", "META"}
