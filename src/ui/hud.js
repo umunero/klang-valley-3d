@@ -367,6 +367,9 @@ export class Departures {
   station() {
     const travel = this.game.travel;
     if (!travel || travel.ride || this.game.mode) return null;
+    // On the way from one platform to another the signs are more useful, and a panel would hide them.
+    const part = travel.foot?.part;
+    if (part && part.platform === undefined) return null;
     const at = travel.at;
     const s = at?.s ?? travel.room;
     return s ? { s, on: !!at?.on, edges: at?.on ? at.edges : s.edges } : null;

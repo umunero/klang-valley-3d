@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { time } from '../core/math.js';
 import { tune } from '../world/shade.js';
+import { platformNo } from './passage.js';
 
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 const BOARD = '#15181d';
@@ -88,7 +89,7 @@ export function stationSigns(st, lines) {
     g.fillStyle = BOARD;
     g.textAlign = 'center';
     g.font = `700 56px ${FONT}`;
-    g.fillText(String(d + 1), 86, y + 67);
+    g.fillText(String(platformNo(st, d)), 86, y + 67);
     g.textAlign = 'left';
     g.fillStyle = '#b9c0c8';
     g.font = `400 26px ${FONT}`;
@@ -132,6 +133,71 @@ export function stationSigns(st, lines) {
     g.fillText('Keluar', ex + 126, y + 88);
   });
   return texture(c);
+}
+
+// The blue boards along a way on foot: one row for every goal and arrow, two columns of them.
+const ROW = { w: 768, h: 118 };
+export const ROW_SHAPE = ROW.w / ROW.h;
+
+export function passageSigns(signs, boards, lines) {
+  const keys = [...new Set(signs.flatMap((s) => s.rows.map((r) => `${r.goal} ${r.arrow}`)))];
+  const c = document.createElement('canvas'), high = Math.ceil(keys.length / 2);
+  c.width = ROW.w * 2;
+  c.height = ROW.h * high;
+  const g = c.getContext('2d'), parts = new Map();
+  g.textBaseline = 'middle';
+  keys.forEach((key, i) => {
+    const [goal, arrow] = key.split(' '), { lines: numbers, title, text } = boards[goal];
+    const x = (i % 2) * ROW.w, y = Math.floor(i / 2) * ROW.h;
+    parts.set(key, [(i % 2) / 2, y / c.height, (i % 2) / 2 + 0.5, (y + ROW.h) / c.height]);
+    g.fillStyle = '#1c3f8e';
+    g.fillRect(x, y, ROW.w, ROW.h);
+    g.fillStyle = 'rgba(255,255,255,0.35)';
+    g.fillRect(x, y + ROW.h - 2, ROW.w, 2);
+    signArrow(g, x + 60, y + ROW.h / 2, arrow);
+    let at = x + 122;
+    for (const no of numbers) {
+      pill(g, at, y + 22, 66, 74, lines.find((l) => l.no === no)?.color ?? '#888', String(no), 58);
+      at += 76;
+    }
+    if (numbers.length) at += 8;
+    g.fillStyle = '#fff';
+    const max = x + ROW.w - at - 16;
+    fit(g, title, max, 50, 700);
+    g.fillText(title, at, y + 40);
+    fit(g, text, max, 36, 500);
+    g.fillText(text, at, y + 86);
+  });
+  return { map: texture(c), part: (r) => parts.get(`${r.goal} ${r.arrow}`) };
+}
+
+// A white arrow. Up and down stand next to small steps, back is a turn on the spot.
+function signArrow(g, x, y, way) {
+  g.save();
+  g.translate(x, y);
+  g.strokeStyle = '#fff';
+  g.lineWidth = 13;
+  g.lineJoin = g.lineCap = 'round';
+  g.beginPath();
+  if (way === 'back') {
+    g.moveTo(-22, 34);
+    g.lineTo(-22, -8);
+    g.arc(0, -8, 22, Math.PI, 0);
+    g.lineTo(22, 26);
+    g.moveTo(4, 10);
+    g.lineTo(22, 30);
+    g.lineTo(40, 10);
+  } else {
+    // On the stairs it leans, as on real signs: up to the right, down to the right.
+    g.rotate({ ahead: 0, right: Math.PI / 2, left: -Math.PI / 2, up: Math.PI / 4, down: (Math.PI * 3) / 4 }[way]);
+    g.moveTo(0, 36);
+    g.lineTo(0, -34);
+    g.moveTo(-26, -8);
+    g.lineTo(0, -36);
+    g.lineTo(26, -8);
+  }
+  g.stroke();
+  g.restore();
 }
 
 // The display with the next trains, only for the station you are in.

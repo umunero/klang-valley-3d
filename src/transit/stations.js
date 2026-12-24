@@ -9,8 +9,10 @@ import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
 import { geometryOf, meshOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
+import * as jamek from './jamekrooms.js';
 import { doorsOf } from './network.js';
-import { Display, PART, Signs, posterMap, signMaterial, stationSigns } from './signs.js';
+import { passages } from './passage.js';
+import { Display, PART, ROW_SHAPE, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
@@ -42,6 +44,7 @@ export class Stations {
     this.display = new Display();
     this.led = signMaterial(this.display.map);
     this.leaves = { full: leafShape(2.25), half: leafShape(1.32) };
+    this.passages = passages(network.stations); // ways on foot between two stations, see passage.js
     this.list = network.stations.map((st) => this.prepare(st));
   }
 
@@ -49,6 +52,7 @@ export class Stations {
     const L = stationLayout(st);
     const { terrain } = this.world;
     const s = { st, L, id: st.id, name: st.name, x: st.x, z: st.z, kind: st.kind, lines: [...new Set(st.stops.map((q) => q.l))].map((l) => this.network.lines[l]) };
+    s.passage = this.passages.get(st.id) ?? null;
     s.style = s.lines[0].id;
     s.vault = ['KG', 'PY', 'SA', 'MR'].includes(s.style);
     s.color = parseInt(s.lines[0].color.slice(1), 16);
@@ -94,22 +98,33 @@ export class Stations {
       this.tracks.keepClear(...toWorld(st, -L.long, m), ...toWorld(st, L.long, m), L.v1 - L.v0 + 6);
     }
     s.r = r;
+    if (s.passage) jamek.prepare(this, s, s.passage);
     return s;
   }
 
   // Opens the ground where stairs lead down.
   cutGround(e, c, q) {
-    const at = (l, w) => [e.x + c * l - q * w, e.z + q * l + c * w];
-    const ring = [[-3.1, -1.6], [4.1, -1.6], [4.1, 1.6], [-3.1, 1.6]].flatMap(([l, w]) => at(l, w));
-    const { holes } = this.world;
-    for (let tx = Math.floor((e.x - 6) / TILE); tx <= Math.floor((e.x + 6) / TILE); tx++) {
-      for (let tz = Math.floor((e.z - 6) / TILE); tz <= Math.floor((e.z + 6) / TILE); tz++) {
+    this.hole(e.x, e.z, c, q, -3.1, 4.1, 1.6);
+    this.world.solids.pits.push({ x: e.x, z: e.z, c, s: q, x0: -3.3, x1: 4.3, w: 1.6 });
+  }
+
+  // The same in station coordinates: from u0 to u1 the ground is gone, up to end nobody stands on it.
+  openGround(st, u0, u1, v, w, from, end) {
+    const [x, z] = toWorld(st, (u0 + u1) / 2, v), m = (u0 + u1) / 2;
+    this.hole(x, z, st.tx, st.tz, u0 - m, u1 - m, w);
+    this.world.solids.pits.push({ x, z, c: st.tx, s: st.tz, x0: from - m, x1: end - m, w: w + 0.02, r: 16 });
+  }
+
+  hole(x, z, c, q, l0, l1, w) {
+    const ring = [[l0, -w], [l1, -w], [l1, w], [l0, w]].flatMap(([l, k]) => [x + c * l - q * k, z + q * l + c * k]);
+    const { holes } = this.world, r = Math.hypot(Math.max(-l0, l1), w) + 1;
+    for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) {
+      for (let tz = Math.floor((z - r) / TILE); tz <= Math.floor((z + r) / TILE); tz++) {
         const key = tileKey(tx, tz);
         if (!holes.has(key)) holes.set(key, []);
         holes.get(key).push(ring.map((v, i) => v - (i % 2 ? tz : tx) * TILE));
       }
     }
-    this.world.solids.pits.push({ x: e.x, z: e.z, c, s: q, x0: -3.3, x1: 4.3, w: 1.6 });
   }
 
   // ---------- what is shown ----------
@@ -154,6 +169,8 @@ export class Stations {
     s[part].entries?.forEach((e) => this.world.solids.remove(e));
     s[part].map?.dispose();
     s[part].material?.dispose();
+    s[part].boards?.map.dispose();
+    s[part].boards?.dispose();
     if (part === 'inner') s.gates = null;
     s[part] = null;
   }
@@ -196,6 +213,7 @@ export class Stations {
     }
     if (L.stairs.length) yield* stairShafts(b, s);
     yield;
+    if (s.passage) yield* jamek.shell(b, s, s.passage, this.world.terrain);
     this.put(s, 'outer', meshOf(b, this.solid), this.open);
   }
 
@@ -227,6 +245,7 @@ export class Stations {
       }
     }
     yield;
+    if (s.passage) yield* this.wayOnFoot(s, tools);
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', meshOf(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
@@ -238,6 +257,26 @@ export class Stations {
     yield;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors));
     this.platformDoors(s, group);
+  }
+
+  // The rooms of a way on foot to another station: what is below the ground belongs to the lower one.
+  *wayOnFoot(s, tools) {
+    const under = s.kind === 'under', group = under ? this.deep : this.open, { passage } = s;
+    const mine = passage.signs.filter((q) => !!passage.parts.find((p) => p.id === q.part).deep === under);
+    const { map, part } = passageSigns(mine, passage.plan.boards, this.network.lines);
+    s.inner.boards = signMaterial(map);
+    Object.assign(tools, { kit: { railing, sign, bench, poster, escalator }, boards: new Signs(), partOf: part, shape: ROW_SHAPE });
+    yield;
+    if (under) yield* jamek.below(tools, passage);
+    else {
+      const rooms = new Build();
+      yield* jamek.above(tools, rooms, tools.g, passage);
+      jamek.outline(tools, passage);
+      yield;
+      this.put(s, 'inner', meshOf(rooms, this.room), group, false);
+    }
+    this.put(s, 'inner', tools.boards.mesh(s.inner.boards), group, false);
+    yield;
   }
 
   // Sliding doors at the platform edge, which open together with the doors of the train.
@@ -1058,11 +1097,12 @@ function* hallInside(t) {
     } else for (let u = -U + 1; u < U - 1.5; u += 4) b.box(u, u + 2, top - 0.05, top, z - 0.09, z + 0.09, 'yxXzZ');
   }
   // Outer walls: a low solid part, glass above, and doorways to the walkways.
-  const doorsAt = (side) => s.exits.filter((e) => e.side === side).map((e) => e.u);
+  const more = s.passage?.plan.doors ?? [];
+  const doorsAt = (side) => [...s.exits.filter((e) => e.side === side).map((e) => [e.u - EXIT / 2, e.u + EXIT / 2]), ...more.filter((d) => d[0] === side).map((d) => d.slice(1))];
   for (const side of [-1, 1]) {
     yield;
     const z = side < 0 ? L.v0 + 0.06 : L.v1 - 0.06;
-    const open = doorsAt(side).map((u) => [u - EXIT / 2, u + EXIT / 2]);
+    const open = doorsAt(side);
     let from = -U;
     const parts = [];
     for (const [x, c] of [...open].sort((p, q) => p[0] - q[0])) {
@@ -1128,7 +1168,7 @@ function* hallInside(t) {
   if (!raised) {
     // Openings in the end walls for the stairs down to the platforms are left by the stairs' walls.
     for (const q of L.stairs) hanging(t, PART[`dir${s.edges.find((e) => e.platform === q.platform)?.stops[0]?.d ?? 0}`], [Math.sign(q.u0) * (U - 0.7), y + 2.45, q.v], 2.4, 0.3, 'x');
-  } else {
+  } else if (!s.passage) {
     for (const q of L.stairs) {
       const e = s.edges.filter((k) => k.platform === q.platform).flatMap((k) => k.stops);
       const d = e[q.u0 > 0 ? 0 : e.length - 1]?.d ?? 0;
@@ -1222,7 +1262,9 @@ function* underRooms(t) {
     const dy = (st.stacked ? st.ys[lv] : st.y) - st.y;
     const F = FLOOR + dy, R = F + ROOM;
     const island = p.edges[0] >= 0 && p.edges[1] >= 0;
-    const us = range(-end, end, 6);
+    // Where a hall lies above, the escalators lead up through the ceiling.
+    const well = s.passage ? { u0: 8.4, u1: 17.5, w: 1.1 } : null;
+    const us = [...new Set([...range(-end, end, 6), ...(well ? [-well.u1, -well.u0, well.u0, well.u1] : [])])].sort((q, r) => q - r);
     const track = (e) => (e ? L.right : L.left);
     for (let k = 1; k < us.length; k++) {
       if (k % 2 === 0) yield;
@@ -1244,7 +1286,11 @@ function* underRooms(t) {
       // Ceiling: a white middle with dark sides
       b.use(0xe4e4df, KIND.panel, { lit: 0.78 });
       const w = (u) => p.b(u) - p.a(u);
-      quad((u) => p.a(u) + w(u) * 0.16, (u) => p.b(u) - w(u) * 0.16, R, false);
+      const mid = Math.abs(u0 + u1) / 2;
+      if (well && mid > well.u0 && mid < well.u1) {
+        quad((u) => p.a(u) + w(u) * 0.16, () => -well.w, R, false);
+        quad(() => well.w, (u) => p.b(u) - w(u) * 0.16, R, false);
+      } else quad((u) => p.a(u) + w(u) * 0.16, (u) => p.b(u) - w(u) * 0.16, R, false);
       b.use(0x555a5f, KIND.louver, { lit: 0.5 });
       quad(p.a, (u) => p.a(u) + w(u) * 0.16, R - 0.25, false);
       quad((u) => p.b(u) - w(u) * 0.16, p.b, R - 0.25, false);
@@ -1325,7 +1371,7 @@ function* underRooms(t) {
           const q = (k / 8) * Math.PI * 2, q2 = ((k + 1) / 8) * Math.PI * 2;
           t.wall(u + Math.cos(q) * 0.42, m(u) + Math.sin(q) * 0.42, u + Math.cos(q2) * 0.42, m(u) + Math.sin(q2) * 0.42, F, R);
         }
-        bench(t, u + 2.2, F, m(u), 'z', 1.9);
+        if (!well || Math.abs(Math.abs(u + 2.2) - well.u1) > 4) bench(t, u + 2.2, F, m(u), 'z', 1.9);
       } else {
         const back = p.edges[0] < 0 ? p.a(u) : p.b(u), k = p.edges[0] < 0 ? 1 : -1;
         if (n % 2) sign(t, t.signs, PART.name, [u, F + 1.5, back + k * 0.03], 3.6, 0.52, k > 0 ? 'Z' : 'z');
@@ -1364,10 +1410,10 @@ function* underRooms(t) {
       }
       b.box(Math.min(x1, x1 + k * 0.05), Math.max(x1, x1 + k * 0.05), F, R, z - w, z + w, 'xX');
       t.wall(x1, z - w, x1, z + w, F - 0.4, F + 2.6);
-      b.use(C.lamp, 0, { glow: 0.8 }).face([[x1 + k * 0.06, R - 1.4, z - w], [x1 + k * 0.06, R - 1.4, z + w], [x1 + k * 0.06, R - 0.02, z + w], [x1 + k * 0.06, R - 0.02, z - w]]);
+      if (!well) b.use(C.lamp, 0, { glow: 0.8 }).face([[x1 + k * 0.06, R - 1.4, z - w], [x1 + k * 0.06, R - 1.4, z + w], [x1 + k * 0.06, R - 0.02, z + w], [x1 + k * 0.06, R - 0.02, z - w]]);
       s.lifts.push({ x: x0, z, k, y: F, platform: st.stacked ? lv : 0 });
       const f = [0, 1, 2, 3].slice(0, Math.max(1, Math.min(2, s.exits.length)));
-      f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x'));
+      if (!well) f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x'));
     }
   }
   void g;

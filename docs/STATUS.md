@@ -6,6 +6,8 @@
   (machine, gates, signs, ride, change, way out). Then the same trip in the 3D city with a guide and tips.
 - **Guide**: leads along streets, footpaths and footbridges, not through houses, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
+- **Changing on foot at Masjid Jamek**: the way between the Kelana Jaya Line and both raised platforms is built, with signs,
+  floor arrows, the guide and the lesson. It is not connected yet, see [NEXT.md](NEXT.md#7a-change-trains-on-foot).
 - **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, traffic, people, cars
   to drive, sound. Flyovers have ramps, footbridges have stairs.
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
@@ -21,10 +23,12 @@
 
 ## How it was checked
 
-- `npm test`: 111 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
+- `npm test`: 126 tests (planner, guide, ways on foot, changing at Masjid Jamek, ramps, fares, lesson, trains, traffic, people, picture speed,
   the voice, unpacking, landmarks).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
+- At Masjid Jamek, with the last step connected for a trial: from the Kelana Jaya Line into the train to Ampang and back, with
+  the guide and by the signs alone, by day and by night, also on 320 x 568. In the browser of the Claude app on a Mac only.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
   without newer features, lost graphics and crashes. Also with Vulkan, as newer Android phones draw, and with OpenGL.
   And inside a protected frame of another page, as on claude.ai, with mouse and keys and with a finger.
