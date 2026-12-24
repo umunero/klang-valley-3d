@@ -22,7 +22,7 @@ branches.
 
 | Session | Device | Job | Branch, already there |
 | --- | --- | --- | --- |
-| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip | |
+| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip. Now: the way from [Blender](#blender) into the game | `blender` |
 | **B1** | MacBook Air M5 (24 GB) | **Bukit Bintang** (H7) | `bukit-bintang-looks` |
 | **B2** | MacBook Air M5 | **KLCC** (H3) | `claude/place-klcc-e5a298` |
 | **B3** | MacBook Air M5 | **KL Sentral and Muzium Negara** (H4) | `claude/place-kl-sentral-80661d` |
@@ -59,6 +59,18 @@ version of the walk, only kept to compare.
    platform (B2), its own roof, deck and columns (B1), exits farther from the hall (B4), a road of the map that can be moved (B1).
 4. **Weak phones** ([job 4a](#4a-less-work-for-weak-phones)): keep only what the long test shows to be faster.
 5. Ways on foot at more places ([job 7a](#7a-change-trains-on-foot)): Pasar Seni, Merdeka to Plaza Rakyat, KL Sentral to Muzium Negara.
+
+### Blender
+
+Since 25 December 2026 the owner allows it: "can use blender". For everybody:
+
+- **One way into the game for all.** A builds it now, on the branch `blender`. A shape from Blender becomes a part of a `Build`, like
+  everything else, so it gets the same light, the same tests and the same saving on weak devices. Nobody writes a loader of their own.
+  Until it is in `main`, go on with your list in code.
+- **For what:** shapes that are clumsy in code, so curved, folded or rounded ones. What has to fit the map stays in code: platforms, halls,
+  streets, bridges, straight walls.
+- Do not build anything again only because of Blender. What is good stays.
+- Models of other people only when the owner says so, because of their licences.
 
 ### So that nothing is done twice
 
