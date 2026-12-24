@@ -1205,7 +1205,7 @@ function* hallInside(t) {
       b.use(0x2fd06a, KIND.screen, { glow: 0.7 }).box(e.u + x - 0.06, e.u + x + 0.06, y + 0.7, y + 0.82, z - e.side * 0.752 - 0.004, z - e.side * 0.752 + 0.004);
       for (const k of [-0.13, 0.13]) t.wall(e.u + x + k, z - 0.75, e.u + x + k, z + 0.75, y, y + 1);
     }
-    if (e.board) hanging(t, s.own.part(e.board), [e.u, y + 2.42, wall - e.side * 0.6], 2.9, 0.5, 'z', t.boards);
+    if (e.board && s.own) hanging(t, s.own.part(e.board), [e.u, y + 2.42, wall - e.side * 0.6], 2.9, 0.5, 'z', t.boards);
     else hanging(t, PART[`exit${Math.min(3, i)}`], [e.u, y + 2.35, wall - e.side * 0.6], 1.6, 0.8 * 0.8, 'z');
   }
 }
