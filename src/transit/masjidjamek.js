@@ -119,8 +119,8 @@ function build(stations, layouts) {
       flight('stairs2', 1, Math.min(s * s2.u0, s * s2.u1), Math.max(s * s2.u0, s * s2.u1), s2.v - 1.3, s2.v + 1.3, top, high, s * s2.u0, s * s2.u1, 3.3, s < 0 ? ['nw', 'aw'] : ['ne', 'ae']),
       flight('stairs1', 1, Math.min(s * s1.u0, s * s1.u1), Math.max(s * s1.u0, s * s1.u1), s1.v - 1.3, s1.v + 1.3, top, high, s * s1.u0, s * s1.u1, 3.3, s < 0 ? ['sw1', 'bw'] : ['se1', 'be']),
     ]),
-    { id: 'hall2', f: 1, u0: -L.hall.u, u1: L.hall.u, v0: L.v0, v1: 0, y: top, high: 3.35, at: ['ph', 'n', 'nl', 'xn', 'h0', 'h1', 'h2', 'nw', 'ne', `x${north}4`, `x${north}5`], max: 3.2, side: 0 },
-    { id: 'hall1', f: 1, u0: -L.hall.u, u1: L.hall.u, v0: 0, v1: L.v1, y: top, high: 3.35, at: ['gd', 'g', 'sm', 'se', 'xs', 'h3', 'h4', 'sw1', 'se1', `x${south}4`, `x${south}5`], max: 3.2, side: 1 },
+    { id: 'hall2', f: 1, u0: -L.hall.u, u1: L.hall.u, v0: L.v0, v1: 0, y: top, high: 3.35, at: ['ph', 'n', 'nl', 'xn', 'h0', 'h1', 'h2', 'nw', 'ne', `x${north}3`, `x${north}4`, `x${north}5`], max: 3.2, side: 0 },
+    { id: 'hall1', f: 1, u0: -L.hall.u, u1: L.hall.u, v0: 0, v1: L.v1, y: top, high: 3.35, at: ['gd', 'g', 'sm', 'se', 'xs', 'h3', 'h4', 'sw1', 'se1', `x${south}3`, `x${south}4`, `x${south}5`], max: 3.2, side: 1 },
     { id: 'platform2', f: 1, u0: -L.long - 5, u1: L.long + 5, v0: L.v0 - 1, v1: L.platforms[0].b(0) + 1.5, y: high, high: 3.35, at: ['aw', 'ae', 'a0', 'a1', 'am'], platform: 0, max: 3.8 },
     { id: 'platform1', f: 1, u0: -L.long - 5, u1: L.long + 5, v0: L.platforms[1].a(0) - 1.5, v1: L.v1 + 1, y: high, high: 3.35, at: ['bw', 'be', 'b0', 'b1', 'bm'], platform: 1, max: 3.8 },
   ];

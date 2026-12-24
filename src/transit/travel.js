@@ -19,6 +19,7 @@ export class Travel {
     this.at = null; // where in a station the player is
     this.inside = 0; // 1 is deep below the ground
     this.room = null; // underground station the player is in
+    this.from = null; // station of the platform they were on last, as long as they are not back in the street
     game.limit = (x, z, player) => this.limit(x, z, player);
   }
 
@@ -47,6 +48,8 @@ export class Travel {
       return;
     }
     const at = (this.at = stations.locate(player.x, player.y, player.z));
+    if (at?.on) this.from = at.s;
+    else if (!this.station) this.from = null;
     if (foot.look) {
       game.view = foot.look.view;
       game.view.sides = stations.sides(at, game.trains);
@@ -276,13 +279,20 @@ export class Travel {
     return game.network.hubs.get(s.st.hub).filter((o) => o.id !== s.id).map((o) => {
       const to = game.stations.list[o.id];
       const line = to.lines[0], walk = !!s.passage && s.passage === to.passage;
-      return { text: walk ? `Skip the walk to the ${shortNames(to.lines)}` : `Change to ${to.lines.map((l) => l.name).join(' and ')}`, note: to.name === s.name ? '' : to.name, color: line.color, walk, go: () => this.change(s, to) };
+      return { text: walk ? `Skip the walk to the ${shortNames(to.lines)}` : `Change to ${to.lines.map((l) => l.name).join(' and ')}`, note: to.name === s.name ? '' : to.name, color: line.color, walk, to, go: () => this.change(s, to) };
     });
+  }
+
+  // Skipping a walk helps where the guide leads to that line. Without a guide it helps everybody who has not
+  // just come from there.
+  helps(to) {
+    const { guide } = this.game;
+    return guide?.route && !guide.done ? guide.coming()?.station === to.id : this.from !== to;
   }
 
   changeHint(s) {
     const { game } = this;
-    const list = this.changes(s);
+    const list = this.changes(s).filter((o) => !o.walk || this.helps(o.to));
     if (!list.length) return;
     game.hint(list.length === 1 && list[0].walk ? 'skip' : 'use', list.length === 1 ? list[0].text : 'Change to another line', async () => {
       if (list.length === 1) return list[0].go();

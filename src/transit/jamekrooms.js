@@ -372,7 +372,9 @@ export function* shell(b, s, passage, ground) {
     }
   }
   // The windows of the way into the hall are left open.
-  b.box(x0, e, y(top - 0.45), y(top + 1.1), mid - 0.05, mid, 'Z').box(x0, e, y(top + 2.6), y(h1), mid - 0.05, mid, 'Z').box(x0, e, y(top - 0.45), y(h1), b0, b0 + 0.05, 'z');
+  b.box(x0, e, y(top - 0.45), y(top + 1.1), mid - 0.05, mid, 'Z').box(x0, e, y(top + 2.6), y(h1), mid - 0.05, mid, 'Z');
+  // So is the door on the side of the hall.
+  for (const [p, q, lo] of [[x0, door.u0, top - 0.45], [door.u0, door.u1, top + 2.55], [door.u1, e, top - 0.45]]) b.box(p, q, y(lo), y(h1), b0, b0 + 0.05, 'z');
   b.box(a0, a0 + 0.1, y(base), y(h0 + 0.2), b0, mid, 'x').box(e - 0.1, e, y(top - 0.45), y(h1), b0, mid, 'X').box(ub - 0.1, ub, y(base), y(under(ub)), b0, mid, 'X');
   b.use(C.stone, KIND.concrete, dry).face([[ub, y(under(ub)), b0], [x0, y(top - 0.45), b0], [x0, y(top - 0.45), mid], [ub, y(under(ub)), mid]]);
   b.box(x0, e, y(top - 0.45), y(top - 0.05), b0, mid, 'y');
@@ -385,11 +387,15 @@ export function* shell(b, s, passage, ground) {
   }
 }
 
-// Walls that people in the street bump into, with heights in the world.
+// Walls that people in the street bump into, with heights in the world. They are as high as the rooms: whoever gets
+// over them, with a jump or from higher ground, stands between two walls, and the inner one pushes them in.
 export function outline(t, passage) {
-  const { A, m } = facts(passage), { plaza: P, land, lobby, turn } = SPOT, { L } = m;
+  const { A, m } = facts(passage), { plaza: P, land, lobby, turn, steps } = SPOT, { L } = m;
   const p = sheet(t, { move: null }, { move: null }, A);
-  const ring = (pts, lo, hi) => pts.forEach(([u, v], i) => { const [a, c] = pts[(i + 1) % pts.length]; p.wall(u, v, a, c, lo, hi); });
-  ring(rect(P.u0 - 0.3, P.u1 + 0.3, P.v0 - 0.3, m.stepsFoot + 0.25), 32, P.y - 0.1);
-  ring([[land.u0 - 0.25, L.v1 + 0.1], [SPOT.shell - 1, L.v1 + 0.1], [SPOT.shell - 1, turn + 0.15], [SPOT.shell, turn + 0.15], [SPOT.shell, lobby.v1 + 0.25], [land.u0 - 0.25, lobby.v1 + 0.25]], 33.2, land.y - 0.1);
+  const line = (pts, lo, hi) => { for (let i = 1; i < pts.length; i++) p.wall(...pts[i - 1], ...pts[i], lo, hi); };
+  const u0 = P.u0 - 0.3, u1 = P.u1 + 0.3, v0 = P.v0 - 0.3, v1 = m.stepsFoot + 0.25, w0 = steps.u - steps.half - 0.2, w1 = steps.u + steps.half + 0.2;
+  line([[w0, v1], [u0, v1], [u0, v0], [u1, v0], [u1, v1], [w1, v1]], 32, P.y + P.high);
+  line([[w0, v1], [w1, v1]], 32, P.y - 0.1); // below the steps up to platform 2
+  const a = land.u0 - 0.25, c = SPOT.shell;
+  line([[a, L.v1 + 0.1], [c - 1, L.v1 + 0.1], [c - 1, turn + 0.15], [c, turn + 0.15], [c, lobby.v1 + 0.25], [a, lobby.v1 + 0.25], [a, L.v1 + 0.1]], 33.2, land.y + 2.2);
 }

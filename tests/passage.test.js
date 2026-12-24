@@ -15,7 +15,7 @@ import { familyOf } from '../src/transit/cars.js';
 import { Guide } from '../src/transit/guide.js';
 import { lesson } from '../src/transit/lesson.js';
 import { Network } from '../src/transit/network.js';
-import { platformNo } from '../src/transit/passage.js';
+import { floorOf, platformNo } from '../src/transit/passage.js';
 import { Planner } from '../src/transit/planner.js';
 import { passageSigns } from '../src/transit/signs.js';
 import { Stations } from '../src/transit/stations.js';
@@ -505,6 +505,45 @@ test('from both raised halls the walk down can be skipped, too', async () => {
   }
 });
 
+test('nobody is offered to skip the walk back to where they come from', async () => {
+  const offers = async (game, id) => {
+    const p = passage.at.get(id);
+    game.player.place(p.x, p.y, p.z);
+    await picture(game);
+    game.guide.update(1 / 30);
+    await picture(game);
+    return game.hints.map((h) => h.text);
+  };
+  const skip = ['Skip the walk to the Kelana Jaya Line'], start = (id, route) => { const game = play(passage.at.get(id)); if (route) game.guide.start(route); return game; };
+  // The guide leads up to a train there: the button would bring them back down.
+  for (const [to, d, hall] of [['AG18', 0, 'ph'], ['AG1', 1, 'g']]) {
+    const game = start('k0', change('KJ10', to, 'AG', d));
+    await picture(game);
+    assert.deepEqual(await offers(game, hall), [], `with the guide to ${to}`);
+  }
+  // It leads down.
+  for (const [from, hall] of [['a0', 'ph'], ['b0', 'g']]) {
+    const game = start(from, change(from === 'a0' ? 'AG1' : 'AG18', 'KJ1', 'KJ', 0));
+    await picture(game);
+    assert.deepEqual(await offers(game, hall), skip, `with the guide from ${from}`);
+  }
+  // Without a guide
+  for (const [from, want] of [['k0', []], ['a0', skip]]) {
+    const game = start(from);
+    await picture(game);
+    assert.deepEqual(await offers(game, 'ph'), want, `without a guide, from ${from}`);
+  }
+  // Whoever goes out into the street and comes back may want to go anywhere.
+  const game = start('k0');
+  await picture(game);
+  game.player.place(AG.x + 60, terrain.at(AG.x + 60, AG.z + 60), AG.z + 60);
+  world.underground = false;
+  game.travel.room = null;
+  await picture(game);
+  assert.equal(game.travel.station, null, 'in the street');
+  assert.deepEqual(await offers(game, 'ph'), skip, 'from the street');
+});
+
 test('the button knows the wrong side of a platform between two tracks', async () => {
   const [route] = planner.routes({ station: KJ.id }, { station: by('KJ1').id }), offers = {};
   for (const led of [true, false]) {
@@ -606,6 +645,72 @@ test('the closed rooms of the way have no gap in their walls', () => {
   assert.deepEqual([...gaps], []);
 });
 
+test('nothing is drawn across the way, or people think there is no door', () => {
+  const meshes = [KJ, AG].flatMap((st) => ['outer', 'inner'].flatMap((part) => stations.list[st.id][part]?.objects ?? [])).filter((m) => m.isMesh && !m.geometry.isInstancedBufferGeometry);
+  assert.ok(meshes.length > 6, 'there is something to see');
+  for (const m of meshes) m.updateMatrixWorld(true);
+  // The eyes of somebody on the way between two points, k from 0 to 1: above the floor there, also on stairs.
+  const eyes = (a, b, k, out) => {
+    const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k;
+    let floor = y, least = 2;
+    for (const p of passage.parts) {
+      const st = passage.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+      if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
+      const f = floorOf(p, u, v);
+      if (Math.abs(f - y) < least) [floor, least] = [f, Math.abs(f - y)];
+    }
+    return out.set(x, floor + 1.6, z);
+  };
+  const ray = new THREE.Raycaster(), from = new THREE.Vector3(), to = new THREE.Vector3(), across = new Set();
+  passage.links.forEach((list, i) => {
+    const a = passage.points[i];
+    for (const g of list) {
+      const b = passage.points[g.to], n = Math.ceil(g.metres);
+      for (let k = 0; k < n; k++) {
+        eyes(a, b, k / n, from);
+        eyes(a, b, (k + 1) / n, to).sub(from);
+        ray.far = to.length();
+        ray.set(from, to.normalize());
+        for (const { point } of ray.intersectObjects(meshes, false)) {
+          const dx = point.x - AG.x, dz = point.z - AG.z;
+          across.add(`from ${a.id} to ${b.id}, at ${(dx * AG.tx + dz * AG.tz).toFixed(1)}, ${(-dx * AG.tz + dz * AG.tx).toFixed(1)}`);
+        }
+      }
+    }
+  });
+  assert.deepEqual([...across], []);
+});
+
+test('nobody comes through the walls of the new rooms from the street', () => {
+  world.underground = false;
+  const at = (id) => passage.parts.find((p) => p.id === id), plaza = at('plaza'), land = at('landing'), up1 = at('up1');
+  const through = new Set();
+  // What stands above the ground there, in the coordinates of the raised station
+  for (const [name, u0, u1, v0, v1] of [['plaza', plaza.u0, plaza.u1, plaza.v0, plaza.v1], ['landing', land.u0, land.u1 + 5, land.v0, up1.v1]]) {
+    const starts = [];
+    for (let u = u0 - 2; u <= u1 + 2; u++) starts.push([u, v0 - 2], [u, v1 + 2]);
+    for (let v = v0 - 2; v <= v1 + 2; v++) starts.push([u0 - 2, v], [u1 + 2, v]);
+    for (const [u, v] of starts) {
+      const [x, z] = toWorld(AG, u, v), y = terrain.at(x, z), [mx, mz] = toWorld(AG, (u0 + u1) / 2, Math.min(v1 - 1, Math.max(v0 + 1, v)));
+      const pushed = world.solids.push(x, z, 0.32, y + 0.45, y + 1.75);
+      if (pushed.hit || passage.part(x, y, z)) continue; // another wall stands there, or it is a door
+      for (const [aside, run, jump] of [[-0.9, false, false], [0, false, false], [0.9, false, false], [-0.5, true, true], [0, true, true], [0.5, true, true]]) {
+        const player = Object.create(Player.prototype);
+        Object.assign(player, { turn: 0, step: 0, stride: 0, sit: 0, air: 0 });
+        player.place(x, y, z);
+        for (let t = 0; t < 4; t += 1 / 30) {
+          player.walk(1 / 30, { x: 0, y: 1 }, Math.atan2(player.x - mx, player.z - mz) + aside, { solids: world.solids, run, jump });
+          const part = passage.part(player.x, player.y, player.z);
+          if (!part || part.deep) continue;
+          through.add(`${name}: from ${u.toFixed(0)}, ${v.toFixed(0)}${jump ? ' with a jump' : ''} into ${part.id}`);
+          break;
+        }
+      }
+    }
+  }
+  assert.deepEqual([...through], []);
+});
+
 test('from the stairs above the plaza the way down is already there', async () => {
   const game = play(passage.at.get('ph'));
   for (let n = 0; n < 60 && partOf(game) !== 'steps'; n++) await picture(game, passage.at.get('pf'));
@@ -628,12 +733,22 @@ test('the boards are painted without the graphics chip, because somebody plays m
   assert.deepEqual(wishes.map((w) => w?.willReadFrequently), [true]);
 });
 
-test('the exit that is named is the one the arrows lead to', () => {
-  for (const [v, planned, led] of [[-5, 0, 'exit B'], [5, 1, 'exit C']]) {
-    const walk = new Walk(AG, -30, v, high), { guide } = walk, e = planner.exits[AG.id][planned];
+test('the guide leads out of both raised halls, past the gates and down to the street, by the exit it names', async () => {
+  // Each platform has a hall of its own, and that hall has one exit. The planner does not know that.
+  for (const [v, planned, own, name] of [[-5, 0, 1, 'exit B'], [-5, 1, 1, 'exit B'], [5, 0, 0, 'exit C'], [5, 1, 0, 'exit C']]) {
+    const [x, z] = toWorld(AG, -30, v), game = play({ x, y: high, z }), { guide, player } = game, [e, out] = [planned, own].map((i) => planner.exits[AG.id][i]);
+    const far = { x: e.x + (e.x - AG.x) * 1.5, z: e.z + (e.z - AG.z) * 1.5, name: 'the river' };
+    await picture(game);
     guide.start({ legs: [{ kind: 'walk', part: 'out', from: { station: AG.id }, to: { ...e, station: AG.id, exit: planned }, seconds: 60, metres: 60 },
-      { kind: 'walk', part: 'street', from: { ...e }, to: { x: AG.x, z: AG.z, name: 'the river' }, seconds: 60, metres: 60 }], to: { x: AG.x, z: AG.z }, end: { name: 'the river' }, total: 120 });
+      { kind: 'walk', part: 'street', from: { ...e }, to: far, seconds: 60, metres: 60 }], to: far, end: far, total: 120 });
     guide.update(0.1);
-    assert.equal(guide.text, `Leave Masjid Jamek by ${led}`);
+    assert.equal(guide.text, `Leave Masjid Jamek by ${name}`);
+    let seconds = 0;
+    for (; seconds < 60 && !(guide.leg?.part === 'street' && !game.travel.at && !partOf(game)); seconds += 1 / 30) {
+      await picture(game, guide.target);
+      guide.update(1 / 30);
+    }
+    assert.ok(seconds < 60, `after a minute still in ${partOf(game) ?? 'the station'}, "${guide.text}"`);
+    assert.ok(Math.hypot(player.x - out.x, player.z - out.z) < 6, `out, but ${Math.hypot(player.x - out.x, player.z - out.z).toFixed(0)} m from ${name}`);
   }
 });
