@@ -132,7 +132,7 @@ export function* build(t, plan) {
     const n = Math.round((v1 - v0) / 1.6);
     for (let i = 0; i < n; i++) {
       const v = v0 + ((i + 0.5) * (v1 - v0)) / n;
-      b.use(0xb9c1c6, KIND.steel, { lit: LIT }).box(u - 0.75, u + 0.75, F, F + 1.02, v - 0.13, v + 0.13, 'xXYzZ');
+      b.use(plan.gateColor ?? 0xb9c1c6, KIND.steel, { lit: LIT }).box(u - 0.75, u + 0.75, F, F + 1.02, v - 0.13, v + 0.13, 'xXYzZ');
       b.use(0x0b8a43, 0, { glow: 0.7 });
       for (const k of [-1, 1]) b.box(u + k * 0.76 - 0.01, u + k * 0.76 + 0.01, F + 0.72, F + 0.86, v - 0.07, v + 0.07, k < 0 ? 'x' : 'X');
       for (const k of [-0.13, 0.13]) t.wall(u - 0.75, v + k, u + 0.75, v + k, F - 0.2, F + 1.2);

@@ -54,7 +54,7 @@ which way each exit is, walk there and go up. Without it the escalator asks whic
 - `wells`: escalators down to a platform (`level`). `exits`: escalators up, `name` as in `shared/stations.js`. `at` is the
   middle of the first step, `dir` the way they lead (6.7 m), `way` the corners in front of them for the guide.
 - `corners`: places from which one sees into the arms of the hall.
-- `gates`: rows of ticket gates across the hall. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with
+- `gates`: rows of ticket gates across the hall (`gateColor` paints them). `boards`: signs, read by who walks along `dir`; `rear` is for the others, with
   `low` they hang on a wall. `marks`: letters and an arrow on the floor.
 
 **`parts.js`** has pieces for all stations: `crystal` (glass entrance), `pylon`, `signpost`, `tactile` (yellow paving),
