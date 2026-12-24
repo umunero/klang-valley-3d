@@ -293,7 +293,7 @@ const CITY = {
   whereabouts() {
     const { player, follow, travel, time } = this;
     const { x, z, turn } = player;
-    const station = travel?.ride?.nextStop()?.station ?? (travel?.at?.s ?? travel?.room)?.st;
+    const station = travel?.ride?.nextStop()?.station ?? travel?.station?.st;
     return { x, z, turn, pitch: Math.max(-0.2, Math.min(0.3, follow.pitch)), time, station: station && Object.values(station.codes)[0] };
   },
 

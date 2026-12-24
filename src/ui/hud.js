@@ -61,7 +61,7 @@ export class Place {
     if (this.bigLeft > 0 && (this.bigLeft -= dt) <= 0) this.big.classList.remove('kv-on');
     // Once a second is enough, but at once on getting in or out of a train, car or station.
     const { travel, mode } = this.game;
-    const inside = travel?.ride ?? mode ?? travel?.at?.s ?? travel?.room ?? null;
+    const inside = travel?.ride ?? mode ?? travel?.station ?? null;
     if (inside !== this.within) {
       this.within = inside;
       this.wait = 0;
@@ -122,7 +122,7 @@ export class Place {
   // The station, the train line or the street.
   where(x, z) {
     const { game } = this;
-    const at = game.travel?.at?.s ?? game.travel?.room;
+    const at = game.travel?.station;
     if (game.travel?.ride) return `On the ${game.travel.ride.line.name}`;
     if (at) return `${at.name} station`;
     if (game.mode?.isCar) return game.mode.road || '';

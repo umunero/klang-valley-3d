@@ -1,4 +1,4 @@
-# What is done and what is not (24 December 2026)
+# What is done and what is not (25 December 2026)
 
 ## Done
 
@@ -6,8 +6,9 @@
   (machine, gates, signs, ride, change, way out). Then the same trip in the 3D city with a guide and tips.
 - **Guide**: leads along streets, footpaths and footbridges, not through houses, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
-- **Changing on foot at Masjid Jamek**: the way between the Kelana Jaya Line and both raised platforms is built, with signs,
-  floor arrows, the guide and the lesson. It is not connected yet, see [NEXT.md](NEXT.md#7a-change-trains-on-foot).
+- **Changing on foot at Masjid Jamek**: one walks between the Kelana Jaya Line and both raised platforms without a dark
+  screen, with signs, floor arrows, the guide and the lesson. It works, but it is **not finished**: what is left is in
+  [NEXT.md](NEXT.md#7a-change-trains-on-foot).
 - **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
   ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
   edges between the map tiles.
@@ -40,13 +41,16 @@
 
 ## How it was checked
 
-- `npm test`: 187 tests (planner, guide, ways on foot, changing at Masjid Jamek, ramps, fares, lesson, trains, sitting down, ends of the lines,
-  streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
-  landmarks, stations with a look of their own).
+- `npm test`: 201 tests (planner, guide, ways on foot, changing at Masjid Jamek, ramps, fares, lesson, trains, sitting
+  down, ends of the lines, streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed,
+  the voice, unpacking, landmarks, stations with a look of their own). 200 pass; one about a wall at Masjid Jamek fails.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
-- At Masjid Jamek, with the last step connected for a trial: from the Kelana Jaya Line into the train to Ampang and back, with
-  the guide and by the signs alone, by day and by night, also on 320 x 568. In the browser of the Claude app on a Mac only.
+- At Masjid Jamek, first with the last step connected for a trial, in the browser of the Claude app on a Mac: from the Kelana
+  Jaya Line into the train to Ampang and back, with the guide and by the signs alone, by day and by night, also on 320 x 568.
+- At Masjid Jamek as it is connected now, in hidden Chrome on Windows: with the guide to and from both raised platforms, three
+  trips by day and one at night, and two of them on imitated phones (390 x 844 and 320 x 568). By the signs alone only from
+  the Kelana Jaya Line to platform 2.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
   without newer features, lost graphics and crashes. Also with Vulkan, as newer Android phones draw, and with OpenGL.
   And inside a protected frame of another page, as on claude.ai, with mouse and keys and with a finger.
@@ -64,6 +68,8 @@
 
 The next steps are in [NEXT.md](NEXT.md).
 
+- The walk at Masjid Jamek: one test fails, and since it was connected nobody has run the build or the check of the devices,
+  reviewed the code, or walked back from platform 1 by the signs alone. See job 7a in [NEXT.md](NEXT.md#7a-change-trains-on-foot).
 - Two real phones were used: Android with Chrome (61 pictures a second, 100 % even) and an iPhone with Safari (60, 97 to
   99 %; 30 in low power mode). No tablet and no weak phone; they were only imitated, so nobody knows how smooth the game
   is there.

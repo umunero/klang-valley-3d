@@ -309,7 +309,9 @@ export function* above(t, b, g, passage) {
   lamps(p, m.s2Head, g1, L.v1, turn, c, 2.6);
   side(p, [m.s2Head, turn], [g1, turn], top, c, { hex: C.white, windows: [top + 1.1, top + 2.6] });
   side(p, [g1, L.v1], [g1, turn], top, c, { hex: C.white });
-  p.wall(m.s2Head, L.v1, m.s2Head, land.v0, top - 1, c);
+  // The hall ends a little before the stairs begin.
+  side(p, [m.s2Head, land.v0], [m.s2Head, L.v1], top, c, { hex: C.white });
+  side(p, [m.s2Head, L.v1], [-L.hall.u, L.v1], top, c, { hex: C.white });
   // Each platform has a hall of its own: a wall between them.
   const y1 = A.y - 2.05;
   side(p, [-L.hall.u + 0.1, 0], [L.hall.u - 0.1, 0], top, y1, { band: 0xfe8e10 });

@@ -40,7 +40,7 @@ export class Passage {
     // What is behind the reader does not need a sign, except where people come up facing the wrong way.
     for (const s of signs) s.rows = s.show.map((goal) => ({ goal, arrow: this.arrow(s, goal) })).filter((r) => r.arrow !== 'back' || s.show.length > 1);
     this.signs = signs.filter((s) => s.rows.length);
-    this.now = { room: false, dark: 0, deep: false, open: true, view: { roof: 0, max: 0 } };
+    this.now = { room: false, dark: 0, deep: false, open: true, view: { roof: 0, max: 0, sides: null } };
     const [a, b] = this.stations;
     this.x = (a.x + b.x) / 2;
     this.z = (a.z + b.z) / 2;
@@ -191,11 +191,17 @@ export class Passage {
     now.room = y < top;
     now.dark = part.top ? 1 - smooth(part.top - 6, part.top + 1.5, y) : part.deep ? 1 : 0;
     now.deep = part.deep || !!part.top || !!part.hole;
-    now.open = !part.deep || !!part.top || (part.sees?.some(([a, b, r]) => Math.hypot(u - a, v - b) < r) ?? false);
+    now.open = !part.deep || !!part.top || seesOut(part, u, v);
     now.view.roof = floorOf(part, u, v) + part.high - 0.35;
     now.view.max = part.max ?? 3.4;
     return now;
   }
+}
+
+// Is the city seen from a place in the rooms below, up the stairs that lead there?
+function seesOut({ sees }, u, v) {
+  if (sees) for (let i = 0; i < sees.length; i++) if (Math.hypot(u - sees[i][0], v - sees[i][1]) < sees[i][2]) return true;
+  return false;
 }
 
 // Is somebody already between two points of the way?

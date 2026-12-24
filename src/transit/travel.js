@@ -5,6 +5,8 @@ import { clamp, ease, smooth, turnTo } from '../core/math.js';
 import { Hall } from '../stations/hall.js';
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { CEIL, DECK, LOOKS, layoutOf, seatsOf } from './cars.js';
+import { OnFoot } from './onfoot.js';
+import { platformNo } from './passage.js';
 
 const OPEN = 0.55; // doors this far open can be walked through
 const MARGIN = 0.36; // distance people keep from the platform edge
@@ -13,6 +15,7 @@ export class Travel {
   constructor(game) {
     this.game = game;
     this.hall = new Hall(this); // between the street and the platforms, where a station has one
+    this.foot = new OnFoot(game); // on the way to another station behind the same gates, where that is built
     this.at = null; // where in a station the player is
     this.inside = 0; // 1 is deep below the ground
     this.room = null; // underground station the player is in
@@ -23,11 +26,18 @@ export class Travel {
     return this.game.mode instanceof Ride ? this.game.mode : null;
   }
 
+  // The station the player is in, on a platform or not. Null in the street and in a train.
+  get station() {
+    return this.ride ? null : this.at?.s ?? this.room ?? this.foot.station;
+  }
+
   // ---------- on foot ----------
 
   update(dt) {
-    const { game } = this;
+    const { game, foot } = this;
     const { player, stations, world, input } = game;
+    if (game.mode) foot.clear();
+    else this.room = foot.update(this.room);
     this.light(dt);
     if (game.busy) return;
     if (this.ride) return;
@@ -37,7 +47,10 @@ export class Travel {
       return;
     }
     const at = (this.at = stations.locate(player.x, player.y, player.z));
-    game.view = at ? { ...stations.ceiling(player.x, player.y, player.z), sides: stations.sides(at, game.trains) } : null;
+    if (foot.look) {
+      game.view = foot.look.view;
+      game.view.sides = stations.sides(at, game.trains);
+    } else game.view = at ? { ...stations.ceiling(player.x, player.y, player.z), sides: stations.sides(at, game.trains) } : null;
     if (!world.underground) {
       this.entrance();
       if (at?.hall) this.changeHint(at.s);
@@ -47,7 +60,7 @@ export class Travel {
       if (near) {
         const wait = this.nextWait(near.edge);
         const train = game.trains.standing(near.edge);
-        if (train && train.doors > OPEN) game.hint('use', `Get on, to ${this.bound(train)}`, () => this.board(near.edge, at.u));
+        if (train && train.doors > OPEN) game.hint('use', `Get on${game.guide?.misses(train) ? ' the wrong train' : ''}, to ${this.bound(train)}`, () => this.board(near.edge, at.u));
         else if (wait > 25) game.hint('skip', 'Skip the wait', () => game.fade(() => (game.network.clock += Math.max(0, wait - 14))));
       }
       this.board ??= null;
@@ -158,13 +171,28 @@ export class Travel {
     game.busy = true;
     await game.gates?.('in');
     if (this.hall.of(s)) return (game.busy = false), this.hall.enter(s, exit);
-    if (s.st.stacked) {
-      const ends = [0, 1].map((k) => s.edges.filter((e) => e.platform === k).flatMap((e) => e.stops)[0]);
-      level = await game.choose(`${s.name}: which train?`, ends.map((q) => ({ text: `To ${q.line.ends[q.d]}`, color: q.line.color })));
-    }
+    if (s.st.stacked) level = await this.whichTrain(s);
     game.busy = false;
     if (level < 0) return this.goUp(s, 0);
-    return game.fade(() => this.placeBelow(s, level), s.name);
+    return game.fade(() => (s.passage ? this.enterHall(s) : this.placeBelow(s, level)), s.name);
+  }
+
+  // Asks for one of the two platforms of a station by its trains. -1 for none.
+  whichTrain(s) {
+    return this.game.choose(`${s.name}: which train?`, [0, 1].map((k) => {
+      const stops = s.edges.filter((e) => e.platform === k).flatMap((e) => e.stops), [{ line, d }] = stops;
+      return { text: `To ${[...new Set(stops.map((q) => q.line.ends[q.d]))].join(' or ')}`, note: s.passage ? `Platform ${platformNo(s.st, d)}` : '', color: line.color };
+    }));
+  }
+
+  // From the street into the hall above the platform, where the ways to all platforms begin.
+  enterHall(s) {
+    const { stations, world } = this.game;
+    for (const { id } of s.passage.stations) stations.need(stations.list[id]);
+    world.underground = true;
+    this.room = s;
+    this.inside = 1;
+    this.foot.put(s.passage, 'both');
   }
 
   placeBelow(s, level = 0, k = 1) {
@@ -204,41 +232,51 @@ export class Travel {
   }
 
   // Walking up the escalator leads to the street, the other platform or another line.
-  async lifts() {
+  lifts() {
     if (this.hall.update()) return;
     const { game } = this;
     const s = this.room;
     const { player } = game;
-    if (!this.at || this.at.s !== s) {
+    if (s.passage) {
+      // The escalator leads into a hall there. Only the stairs to the street go no further.
+      if (this.foot.leaving()) this.whereTo(s, [], () => this.foot.put(s.passage, 'both'));
+    } else if (!this.at || this.at.s !== s) {
       // on the escalator the player is above the platform level
       const base = (s.lifts ?? []).find((l) => {
         const [x, z] = toWorld(s.st, l.x - l.k * 4.5, l.z);
         return Math.hypot(player.x - x, player.z - z) < 7 && player.y > s.st.y + l.y + 0.85 && player.y < s.st.y + l.y + 7;
       });
       if (!base || player.y < s.st.y + base.y + 1.8) return;
-      const options = s.exits.map((e) => ({ text: `Exit ${e.name}`, note: game.placeNear?.(e.sx, e.sz) ?? '', go: () => this.goOut(s, s.exits.indexOf(e)) }));
+      const more = [];
       if (s.st.stacked) {
         const other = 1 - base.platform;
         const q = s.edges.filter((e) => e.platform === other).flatMap((e) => e.stops)[0];
-        options.push({ text: `Other platform, to ${q.line.ends[q.d]}`, color: q.line.color, go: () => game.fade(() => this.placeBelow(s, other)) });
+        more.push({ text: `Other platform, to ${q.line.ends[q.d]}`, color: q.line.color, go: () => game.fade(() => this.placeBelow(s, other)) });
       }
-      options.push(...this.changes(s));
-      if (options.length === 1) return void options[0].go();
-      game.busy = true;
-      const i = await game.choose(`${s.name}: where to?`, options);
-      game.busy = false;
-      if (i < 0) return void this.placeBelow(s, base.platform, base.k);
-      options[i].go();
+      this.whereTo(s, more, () => this.placeBelow(s, base.platform, base.k));
     }
   }
 
-  // Other stations that are joined to this one.
+  // Asks where to go: to an exit, to more places, or to another line. back: what to do for none of them.
+  async whereTo(s, more, back) {
+    const { game } = this;
+    const exits = s.exits.map((e, i) => ({ text: `Exit ${e.name}`, note: game.placeNear?.(e.sx, e.sz) ?? '', go: () => this.goOut(s, i) }));
+    const options = [...exits, ...more, ...this.changes(s)];
+    if (options.length === 1) return void options[0].go();
+    game.busy = true;
+    const i = await game.choose(`${s.name}: where to?`, options);
+    game.busy = false;
+    if (i < 0) return void back();
+    options[i].go();
+  }
+
+  // Other stations that are joined to this one. walk: people can also walk there.
   changes(s) {
     const { game } = this;
     return game.network.hubs.get(s.st.hub).filter((o) => o.id !== s.id).map((o) => {
       const to = game.stations.list[o.id];
-      const line = to.lines[0];
-      return { text: `Change to ${to.lines.map((l) => l.name).join(' and ')}`, note: to.name === s.name ? '' : to.name, color: line.color, go: () => this.change(s, to) };
+      const line = to.lines[0], walk = !!s.passage && s.passage === to.passage;
+      return { text: walk ? `Skip the walk to the ${shortNames(to.lines)}` : `Change to ${to.lines.map((l) => l.name).join(' and ')}`, note: to.name === s.name ? '' : to.name, color: line.color, walk, go: () => this.change(s, to) };
     });
   }
 
@@ -246,7 +284,7 @@ export class Travel {
     const { game } = this;
     const list = this.changes(s);
     if (!list.length) return;
-    game.hint('use', list.length === 1 ? list[0].text : 'Change to another line', async () => {
+    game.hint(list.length === 1 && list[0].walk ? 'skip' : 'use', list.length === 1 ? list[0].text : 'Change to another line', async () => {
       if (list.length === 1) return list[0].go();
       game.busy = true;
       const i = await game.choose('Change to', list);
@@ -262,13 +300,18 @@ export class Travel {
     await game.gates?.('change');
     game.busy = false;
     if (to.kind === 'under') {
-      let level = 0;
-      if (to.st.stacked) {
-        const ends = [0, 1].map((k) => to.edges.filter((e) => e.platform === k).flatMap((e) => e.stops)[0]);
-        level = await game.choose(`${to.name}: which train?`, ends.map((q) => ({ text: `To ${q.line.ends[q.d]}`, color: q.line.color })));
-        if (level < 0) level = 0;
-      }
-      return game.fade(() => this.placeBelow(to, level), to.name);
+      const level = to.st.stacked ? await this.whichTrain(to) : 0;
+      return game.fade(() => this.placeBelow(to, Math.max(0, level)), to.name);
+    }
+    const { passage } = to;
+    let goal = null;
+    if (passage) {
+      // Each platform has a hall of its own there, and no way across to the other one.
+      game.busy = true;
+      const level = game.guide?.platformAt(to.id) ?? (await this.whichTrain(to));
+      game.busy = false;
+      if (level < 0) return this.foot.put(passage, 'both');
+      goal = passage.plan.platforms[passage.stations.indexOf(to.st)][level];
     }
     return game.fade(() => {
       const { st, L } = to;
@@ -276,6 +319,7 @@ export class Travel {
       game.world.underground = false;
       this.room = null;
       this.inside = 0;
+      if (goal) return this.foot.put(passage, goal);
       const [x, z] = toWorld(st, st.kind === 'high' ? 0 : 0, (L.v0 + L.v1) / 2);
       const turn = Math.atan2(st.tz, st.tx);
       game.player.place(x, st.y + L.hall.y, z, turn);
@@ -291,7 +335,8 @@ export class Travel {
     const { game } = this;
     const { world, sky } = game;
     let want = this.room ? 1 : 0, deep = !!this.room, open = !this.room;
-    const { ride } = this;
+    const { ride, foot: { look } } = this;
+    if (look) ({ dark: want, deep, open } = look);
     if (ride?.now.line) {
       const path = ride.line.paths[ride.now.d];
       const s = ride.now.s + (ride.car - (ride.line.cars - 1) / 2) * ride.line.carLen + ride.x;
@@ -311,10 +356,16 @@ export class Travel {
     world.surface.visible = open;
     sky.dome.visible = open;
     // Light that comes back from walls, floors and lamps where a roof hides the sky.
-    const back = Math.max(this.inside * 0.75, ride && ride.camera < 2 ? 0.5 : 0, this.at ? 0.26 : 0);
+    const back = Math.max(this.inside * 0.75, ride && ride.camera < 2 ? 0.5 : 0, this.at || look ? 0.26 : 0);
     const glow = game.peopleMaterials.light;
     glow.value = Math.abs(back - glow.value) < 0.004 ? back : ease(glow.value, back, 6, dt);
   }
+}
+
+// 'Ampang and Sri Petaling Lines', 'Kelana Jaya Line'
+function shortNames(lines) {
+  const names = lines.map((l) => l.name.replace(/^(LRT|MRT) /, ''));
+  return names.length > 1 ? `${names.map((n) => n.replace(/ Line$/, '')).join(' and ')} Lines` : names[0];
 }
 
 // The player inside a train. Place and speed are measured in the car they stand in.

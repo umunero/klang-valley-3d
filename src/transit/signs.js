@@ -2,6 +2,7 @@
 
 import * as THREE from 'three';
 import { time } from '../core/math.js';
+import { brushFor } from '../world/canvas.js';
 import { tune } from '../world/shade.js';
 import { platformNo } from './passage.js';
 
@@ -146,7 +147,7 @@ export function passageSigns(signs, boards, lines) {
   const c = document.createElement('canvas'), high = Math.ceil(keys.length / 2);
   c.width = ROW.w * 2;
   c.height = ROW.h * high;
-  const g = c.getContext('2d'), parts = new Map();
+  const g = brushFor(c), parts = new Map();
   g.textBaseline = 'middle';
   keys.forEach((key, i) => {
     const [goal, arrow] = key.split(' '), { lines: numbers, title, text } = boards[goal];

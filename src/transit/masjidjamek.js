@@ -114,7 +114,7 @@ function build(stations, layouts) {
     flight('up2', 1, m.s1Head, m.s2Head, land.v0, turn, land.y, top, m.s1Head, m.s2Head, 3.1, ['gf', 'gh'], { max: 2.8 }),
     { id: 'gallery', f: 1, u0: m.s2Head, u1: door.u1 + 0.6, v0: L.v1, v1: turn, y: top, high: 3.1, at: ['gh', 'gx', 'gd'], max: 2.8 },
     { id: 'plaza', f: 1, ...plaza, v1: m.stepsFoot, hole: true, at: ['uh', 'pf', 'pb', 'pc'], max: 5 },
-    flight('steps', 1, steps.u - steps.half, steps.u + steps.half, m.stepsFoot, L.v0, plaza.y, top, m.stepsFoot, L.v0, 3.1, ['pf', 'ph'], { along: 'v' }),
+    flight('steps', 1, steps.u - steps.half, steps.u + steps.half, m.stepsFoot, L.v0, plaza.y, top, m.stepsFoot, L.v0, 3.1, ['pf', 'ph'], { along: 'v', hole: true }),
     ...[-1, 1].flatMap((s) => [
       flight('stairs2', 1, Math.min(s * s2.u0, s * s2.u1), Math.max(s * s2.u0, s * s2.u1), s2.v - 1.3, s2.v + 1.3, top, high, s * s2.u0, s * s2.u1, 3.3, s < 0 ? ['nw', 'aw'] : ['ne', 'ae']),
       flight('stairs1', 1, Math.min(s * s1.u0, s * s1.u1), Math.max(s * s1.u0, s * s1.u1), s1.v - 1.3, s1.v + 1.3, top, high, s * s1.u0, s * s1.u1, 3.3, s < 0 ? ['sw1', 'bw'] : ['se1', 'be']),
@@ -217,6 +217,8 @@ export const MASJID_JAMEK = {
   doors: [[-1, SPOT.steps.u - SPOT.steps.half, SPOT.steps.u + SPOT.steps.half], [1, SPOT.door.u0, SPOT.door.u1]],
   // Where the ways end. both: either raised platform. x0, x1: the exits of the raised station.
   goals: { kelana: ['w0', 'e0'], ampang: ['aw', 'ae'], sentul: ['bw', 'be'], both: ['wm'], out: ['oh'], x0: ['x00'], x1: ['x10'] },
+  // Where the way to a goal goes on for people who come from the street, or skip the walk.
+  starts: { both: 'of', ampang: 'ph', sentul: 'g' },
   platforms: [['kelana'], ['ampang', 'sentul']],
   numbers: [[1, 2], [2, 1]], // of the platforms, for each station and direction of travel
   words: { ampang: AMPANG, sentul: SENTUL, kelana: KELANA },

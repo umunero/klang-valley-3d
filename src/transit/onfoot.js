@@ -5,28 +5,39 @@
 export class OnFoot {
   constructor(game) {
     this.game = game;
+    this.clear();
+  }
+
+  // Nobody is on such a way, for example in a train.
+  clear() {
     this.part = null; // the part of the way the player is in
     this.passage = null;
+    this.station = null; // the one this part belongs to
     this.look = null; // { room, dark, deep, open, view }, see Passage.look()
   }
 
   // Finds out where the player is. room: the underground station they are in so far. Gives the one from now
-  // on, or undefined where no such way is near.
+  // on; where no such way is near, that stays as it is.
   update(room) {
-    const { player, stations, world } = this.game, { x, y, z } = player;
-    this.part = this.passage = this.look = null;
+    const { player, stations, world } = this.game, { x, y, z } = player, { list } = stations;
+    this.clear();
     this.ways ??= [...new Set(stations.passages.values())];
     for (let i = 0; i < this.ways.length; i++) {
-      const passage = this.ways[i], s = stations.list[passage.stations[0].id];
-      if (!s.inner?.ready || !stations.list[passage.stations[1].id].inner?.ready) continue;
-      const part = passage.part(x, y, z);
+      const passage = this.ways[i], part = passage.part(x, y, z);
       if (!part) continue;
-      // In the street above or below the rooms of a raised station nothing changes.
+      // The rooms below come with the one station, those above with the other.
+      const low = list[passage.stations[0].id], high = list[passage.stations[1].id];
+      if (!(part.deep ? low : high).inner?.ready) continue;
+      // From here one gets into the rooms of the other station, so now they have to be there.
+      if (part.top !== undefined && !high.inner?.ready) stations.need(high);
+      if (part.hole && !low.inner?.ready) stations.need(low);
       this.part = part;
       this.passage = passage;
+      this.station = list[passage.stations[part.f].id];
       this.look = passage.look(part, x, y, z);
+      // In the street above or below the rooms of a raised station nothing changes.
       world.underground = this.look.room;
-      return this.look.room ? s : null;
+      return this.look.room ? low : null;
     }
     return room;
   }
@@ -37,11 +48,11 @@ export class OnFoot {
     return part?.id === 'out' && this.game.player.y > part.y + 1.8;
   }
 
-  // Back to the foot of the stairs to the street, or down into the hall when coming from there.
-  hall(passage) {
-    const { player, follow } = this.game, foot = passage.at.get('of'), to = passage.at.get('wm');
-    const turn = Math.atan2(to.z - foot.z, to.x - foot.x);
-    player.place(foot.x, foot.y, foot.z, turn);
+  // Puts the player where the way to a goal goes on for somebody who has not walked there, looking along it.
+  put(passage, goal) {
+    const { player, follow } = this.game, [here, next] = passage.chain(passage.plan.starts[goal], goal);
+    const turn = Math.atan2(next.z - here.z, next.x - here.x);
+    player.place(here.x, here.y, here.z, turn);
     follow.yaw = -turn - Math.PI / 2;
     follow.pitch = -0.1;
   }

@@ -623,16 +623,22 @@ export class Guide {
     return codes.AG !== undefined && codes.SP !== undefined;
   }
 
+  // Is this a train at the station where they wait, but not one to where they want to go?
+  misses({ line, stop }) {
+    if (!this.route || this.done || this.coming()?.station !== stop.station.id) return false;
+    const { stations } = this.route.legs.find((g, i) => i >= this.index && g.kind === 'ride');
+    return !this.reaches(line, stop, stations[stations.length - 1]);
+  }
+
   // The train at the platform goes somewhere else.
   wrongTrain(leg, at) {
     const { trains } = this.game;
     if (!at.edges || !trains?.standing) return null;
-    const want = this.stopsFor(leg), ride = this.route.legs.find((g, i) => i >= this.index && g.kind === 'ride');
-    const goal = ride?.stations[ride.stations.length - 1];
+    const want = this.stopsFor(leg);
     for (const e of at.edges) {
       if (!want.some((q) => q.track === e.track)) continue;
       const train = trains.standing(e);
-      if (!train?.stop || this.reaches(train.line, train.stop, goal)) continue;
+      if (!train?.stop || !this.misses(train)) continue;
       return train.line.ends[this.turns(train.line, train.stop) ? 1 - train.stop.d : train.stop.d];
     }
     return null;
