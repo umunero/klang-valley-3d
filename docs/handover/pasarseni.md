@@ -1,39 +1,83 @@
 # Handover: Pasar Seni, Merdeka, Plaza Rakyat (25 December 2026)
 
-Branch `claude/place-pasar-seni-312d2f`, not pushed. Notes per part: [pasarseni.md](../places/pasarseni.md), [merdeka.md](../places/merdeka.md).
+Branch `claude/place-pasar-seni-312d2f`, pull request against `main` (it needs `bukit-bintang-looks` first: the branch was cut from it).
+What matches the real places and what does not: [pasarseni.md](../places/pasarseni.md), [merdeka.md](../places/merdeka.md).
 
-## Done (commits)
-- `a56e1b9` Real exits, glass entrances, signs, Petaling Street gates and roof, temple, Central Market, bus bay boards, names on 118 Mall, Stadium Negara and Pudu Sentral. Test: `tests/pasarseni.test.js`.
-- `31621ae` The two notes in `docs/places`.
-- `b39c58e` From Street View: gate board with the Chinese name, temple and market colours, blue entrance frames.
-- Exits: Pasar Seni MRT has A and B only (C is the link). LRT KJ14 has D and E. Merdeka has A, B, D. Plaza Rakyat has one.
+## Done
+
+- **Pasar Seni:** the exits (A and B only; C is the link), glass entrances after Street View, the ticket hall of the MRT to walk through, the
+  gates of Petaling Street, the temple with its wings and gate tower, Central Market with its real front, the bus hub with railings and kerbs.
+  Test: `tests/pasarseni.test.js`, `tests/pasarseni-hall.test.js`.
+- **Merdeka:** the ticket hall to walk through (gates with the 14 blades of the star, pillars with the state flags, the Rukun Negara wall, the flag
+  mural), entrance A (flat steel roof), B (dark hood with a lit edge), D (the door of 118 Mall), Stadium Negara, Stadium Merdeka, the covered walkway from
+  Plaza Rakyat to Pudu Sentral. Test: `tests/merdeka-hall.test.js`.
+- Small additions to shared files, all optional for other stations: `plan.links` (stairs to the other station of the same place) and `plan.body` (the
+  guide only points at places a person can walk to) in `src/stations/hall.js`; `rim` and `edge` in `crystal()` in `src/stations/parts.js`; `hide`
+  circles for the map blocks of the stadiums in `shared/stations.js`.
+- The circle of the Merdeka file is now x -1097, z 1778, r 400, so that the walls of the stadiums and the walkway are found when somebody walks there.
+
+## For session C: the two links and exit D of KJ14
+
+Nothing of this is built. The game only changes the station (`plan.links` calls `travel.changes(s)`, "Change to ..."). Written down here:
+
+**1. Pasar Seni, MRT KG16 to LRT KJ14 (exit C, 65 m, paid to paid).**
+- MRT end: the stairs of Entrance C at the end of the long arm of the hall: hall `u` 78, `v` 7.5, going west; in the world the foot is at about
+  (-1775.4, 1713.3) and the top of the stairs at (-1768.7, 1712.8). The hall floor is 9 m above the rails (y 32.0).
+- Way (video, 25 December 2026): from the paid concourse a long escalator (30 to 36 seconds) and stairs go up to the bridge level, board "Pintu C";
+  then a glazed bridge over Jalan Sultan Mohamed, 40 m and more, with a few stalls; then the LRT concourse (level 1), and up again to the platforms.
+  There are no gates in between (paid to paid): the gates are the ones of each station on the street side.
+- The LRT middle is at (-1810.9, 1705.6), 42.7 m from the top of the MRT stairs. The LRT concourse is 5.4 m under the platform (y 42.8). So the link has to
+  climb about 11 m in 65 m of way.
+- Not known: the exact wording of the real signs, the width of the bridge, where the stalls stand.
+
+**2. Merdeka, MRT KG17 to LRT Plaza Rakyat (exit C, 180 m, paid to paid).**
+- MRT end: the stairs at the end of the paid hall: hall `u` 11, `v` 12, going north (world about (-1041.1, 1723.7) at the top). OpenStreetMap has the corridor
+  start at `u` 27, `v` 26 of the station frame (world (-1051.8, 1709.8)), 17 m further north-west.
+- OpenStreetMap (level -2): a corridor in the world (-1051.8, 1709.8), (-1050.7, 1701.3), (-1044.3, 1674.1), (-1042.0, 1609.8), (-1079.9, 1544.5),
+  (-1078.4, 1518.2), (-1074.2, 1512.4), (-1064.6, 1502.8): 223 m on the map; the sources say 180 m. A lift at (35, 25) of the frame. The corridor ends at
+  `u` 32.8, `v` -1.4 of the Plaza Rakyat frame, the old concourse below the raised platforms.
+- Way (video): from the paid concourse a group of escalators up; then a long white corridor (white panel walls, black skirting, light granite floor with a black
+  line for blind people), one travelator, a stretch with a skylight; a portal with the name "Plaza Rakyat" leads into the old LRT concourse (cream round columns
+  with bands, a dark ceiling with pipes, red-flap gates); then one long escalator up to a side platform.
+- The MRT hall floor is at y 43.0, the ground at Plaza Rakyat about y 50.6: the way climbs about 8 m. Not known: how the climb is shared between the
+  escalators at the start and the slope.
+
+**3. Exit D of the LRT KJ14.** Really about 59 m north of the middle of the station. `src/transit/stations.js` only puts exits near the hall (here at 27 m).
+It needs a longer exit shape (a walk under the viaduct or a stair at the end of the platform).
+
+**What a walkable link needs from the shared code:** a place for the corridor between two stations that are not one room (the two halls are 115 m and 270 m
+apart); the player's height following the floor along the corridor; `world.underground` and `travel.room` for a way that is under the ground for a part
+and over it for another; the other station's concourse as a room (the LRT stations have none: they are raised, with a generic concourse); the guide
+pointing along the corridor (`Hall.next()` now sends it to `plan.links[0]` on a `change` leg and stops there).
+
+**Smaller things for the shared code**
+- `hallInside` at `src/transit/stations.js:1168` reads `s.own.part(...)`. A station without a file of its own (a test without the file glob) crashes it.
+  Guard it with `s.own &&`.
+- Hall exits that are named differently from `s.exits` end up as exit 0 (`Hall.up()` looks the name up).
+- For stations with a hall the generic menu "Exit A / B / D" and "Change to" does not come any more; links only via `plan.links`.
+- The map has the walkway to Pudu Sentral as footways on the ground; the real one is partly raised. The walkway in the game is on the ground too.
+- Stadium Merdeka: the ground falls 6 m from east to west, the deck of the pitch is level, so the wall is 15 m high in the west. A level cut for the pitch
+  (like `level` in `shared/landmarks.js`) would fix it.
 
 ## Still a guess
-- Look of the raised stations KJ14 and AG8/SP8, all platforms, ticket halls, Merdeka entrances: shared look, not checked.
-- Temple hall and court; paving lines; bus bay positions are from OpenStreetMap, lines from klia2 (15 Nov 2026).
-- Merdeka 118: plan matches OpenStreetMap, glass not compared with photos. Not changed.
 
-## Seen in Street View, not built
-- Temple: two-storey wings with columns and friezes on both sides of the tower, a richer tower (Jun 2024).
-- Central Market: pale blue wall, white scalloped cornice, tall black windows with stepped white surrounds (Jul 2018).
-- Bus hub: ground under the concrete LRT viaduct, steel railings, yellow tactile paving, yellow-black kerbs, Rapid KL buses (Mar 2024).
-- Not seen: the Jalan Tun Tan Cheng Lock gate, Merdeka and Plaza Rakyat outside (no coverage or hoarding).
+- The hall of Pasar Seni and the hall of Merdeka: only the places of the entrances and the links are from the map; the rooms, pillars and boards are made up
+  after videos and photos. The real Merdeka station has two halls and the game one.
+- The raised stations KJ14 and AG8/SP8, both platforms: the shared look. Plaza Rakyat is an old station with a very different concourse.
+- Temple hall and court; Central Market behind its front; paving lines; bus bay positions are from OpenStreetMap, lines from klia2 (15 Nov 2026).
+- Heights of the stadiums and of the floodlight towers (estimated from pictures); the places of the 14 openings of Stadium Merdeka.
+- Merdeka 118: plan matches OpenStreetMap, glass not compared with photos. Not changed. The name "Menara Merdeka Maybank" is an owner question.
+
+## Seen, not built
+
+- Merdeka: the yellow stripes on the platform wall panels; the real hood of entrance B (folded, pointed); the black block behind entrance A; the stone wall beside B.
+- Pasar Seni: the "Confluence" theme on the platforms; the buses; Kasturi Walk, Guan Di temple, Sin Sze Si Ya temple.
+- Not seen at all: the Jalan Tun Tan Cheng Lock gate of Petaling Street.
 - Street View: `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=DEG`.
 
 ## Open, in order
-1. Watch walk-through videos: Pasar Seni MRT to LRT, Merdeka to Plaza Rakyat. Build ticket halls and the two links.
-2. "Confluence" theme (Pasar Seni) and Merdeka art (Rukun Negara wall, star ceiling, state flags).
-3. Temple wings, market cornice and windows, bus hub railings.
-4. Bridge from Plaza Rakyat to Pudu Sentral; stadiums; the walkway to Kuala Lumpur station.
-5. Update `merdeka.md` with links and dates.
 
-## Needed from job 7a's files
-- KJ14 exit D: the real one is about 59 m north of the middle; exits in `src/transit/stations.js` can only be near the hall (here u = 27). Needs a longer exit shape.
-- Two paid links: Pasar Seni C (65 m, MRT B2 up to a bridge over Jalan Sultan Mohamed, into the LRT concourse) and Merdeka C (180 m, to Plaza Rakyat). Need a walkable way.
-- Crash: `board` on exits in `shared/stations.js` is read as `s.own.part(...)` at `src/transit/stations.js:1168`. If a station has no file of its own (tests without the file glob), `hallInside` fails. Guard it with `s.own &&`.
-
-## Checked
-- `npm test`: 173 pass. `npm run build`: passed on 25 December 2026, after the last commit.
-- In the game, by day: entrances A and B, gate, temple, Central Market, 118 Mall door, Plaza Rakyat. Night: entrance A and the gate. Walked from MRT exit B down to the platform, and out at Plaza Rakyat. No new console errors.
-## Not checked
-- "Lowest" quality in the browser (only triangle counts in tests), Merdeka platform, exits A, D of Pasar Seni and Merdeka, the second gate, `check:devices` (not run on purpose).
+1. A walkable link at both places (job 7a, session C), then the two exit-D-like things above.
+2. The look of the raised stations KJ14 and AG8/SP8 and of Plaza Rakyat's old concourse, after videos.
+3. Hospital Tung Shin, the schools, Pudu Sentral itself.
+4. Merdeka 118 glass after photos; the owner's decision about the name.

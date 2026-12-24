@@ -1,8 +1,9 @@
 // Merdeka: the MRT station below Jalan Hang Jebat (KG17) and the raised LRT station Plaza Rakyat (AG8, SP8) 275 m to the
 // north-west, joined by a covered link. Around them 118 Mall with the Merdeka 118 tower, Stadium Negara and Stadium Merdeka.
 // Looked up on 25 December 2026, see docs/places/merdeka.md for every source. The exits stand where OpenStreetMap has them.
-// Simplified: D, which really leads up inside 118 Mall, is the door of the mall on Jalan Hang Jebat, and the covered bridge from
-// Plaza Rakyat to Pudu Sentral is not built. The stadiums only get their names.
+// Simplified: D, which really leads up inside 118 Mall, is the door of the mall on Jalan Hang Jebat (see merdeka/entrances.js); the hall
+// is one level (merdeka/hall.js); the covered link to Plaza Rakyat is only a change of station. Built in their own files: the
+// stadiums (merdeka/negara.js, merdeka/stadium.js) and the covered walkway from Plaza Rakyat to Pudu Sentral (merdeka/walkway.js).
 
 import { SITES } from '../../shared/stations.js';
 import { nameOn, pylon, signpost, tactile } from './parts.js';
@@ -10,7 +11,7 @@ import { entrances } from './merdeka/entrances.js';
 import { boards as hallBoards, hall, room } from './merdeka/hall.js';
 import { boards as negaraBoards, negara } from './merdeka/negara.js';
 import { boards as stadiumBoards, stadium } from './merdeka/stadium.js';
-import { boards as walkBoards, walkway } from './merdeka/walkway.js';
+import { WALKWAY, boards as walkBoards, walkway } from './merdeka/walkway.js';
 
 const MRT = '#0b8a43', GREEN = 0x0b8a43, NIGHT = '#15181d', WHITE = '#f4f5f3';
 const entrance = (letter) => ({ text: letter, sub: ['Pintu', 'Entrance'], ink: NIGHT, back: WHITE, w: 120, h: 300, tall: true });
@@ -23,10 +24,8 @@ const boards = {
   armMall: arm('118 Mall, Merdeka 118'), armNegara: arm('Stadium Negara'), armMerdeka: arm('Stadium Merdeka'), armPudu: arm('Pudu Sentral'),
   armMrt: arm('MRT Merdeka', MRT), armSchool: arm('Victoria Institution'),
   mall: { text: '118 MALL', ink: '#ffffff', back: '#3b4047', w: 700, h: 100, weight: 700 },
-  negara: { text: 'STADIUM NEGARA', ink: '#ffffff', back: '#1f4e8c', w: 760, h: 90, weight: 700 },
   pudu: { text: 'PUDU SENTRAL', ink: '#ffffff', back: '#1d4f91', w: 640, h: 90, weight: 700 },
   door: { text: '118 MALL', ink: '#ffffff', back: '#3b4047', w: 520, h: 80, weight: 700 },
-  merdeka: { text: 'STADIUM MERDEKA', ink: '#ffffff', back: '#8b1a1a', w: 800, h: 90, weight: 700 },
   // The ticket hall, the stadiums and the walkway to Pudu Sentral have boards of their own, in their files.
   ...hallBoards, ...negaraBoards, ...stadiumBoards, ...walkBoards,
 };
@@ -54,8 +53,6 @@ function* far(t) {
   // The door of the mall, where exit D comes up, is part of the entrance D, see merdeka/entrances.js.
   nameOn(t, 'pudu', [-1113.5, 1399], [-1190.9, 1381.7], [-1190, 1350], g(-1150, 1390) + 9.5, 18, 2.2, { s: 0.5, off: 0.9, color: 0x14325a });
   yield;
-  nameOn(t, 'negara', [-982.1, 1843.6], [-958.3, 1844.3], [-972, 1895], g(-970, 1844) + 6.5, 16, 1.9, { s: 0.5, off: 0.9, color: 0x14325a });
-  yield;
 }
 
 function* near(t) {
@@ -79,8 +76,10 @@ function* near(t) {
 }
 
 export default {
-  id: 'merdeka', x: -1090, z: 1640, r: 190,
-  bare: [],
+  // The circle holds everything of the file: the stations, 118 Mall, both stadiums (to z = 2170) and the walkway to Pudu Sentral (to z = 1388).
+  id: 'merdeka', x: -1097, z: 1778, r: 400,
+  // No trees on the walkway to Pudu Sentral and inside Stadium Merdeka (the oval of the stands, 22.7 degrees east of north).
+  bare: [...WALKWAY.slice(1).map(([x, z], i) => [...WALKWAY[i], x, z, 5]), [-1239.9, 2157.3, -1158.9, 1963.5, 140]],
   boards, entrances, doors: [], hall, room,
   *far(t) { yield* far(t); yield* negara(t); yield* stadium(t); yield* walkway(t); },
   *near(t) { yield* near(t); },
