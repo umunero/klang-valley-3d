@@ -6,7 +6,7 @@ import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { Player } from '../src/life/player.js';
 import { Guide } from '../src/transit/guide.js';
-import { built, hung } from './built.js';
+import { built, hung, terrain } from './built.js';
 
 // How many corners each of its things has.
 const corners = (s) => [...s.outer.objects, ...s.inner.objects].map((o) => o.geometry.attributes.position.count);
@@ -155,3 +155,87 @@ test('adverts hang on the glass between the platform doors, and never over a doo
     }
   }
 });
+
+// ---------- the building of a raised station, seen from the street ----------
+
+const ROOF = 0x123456, PARTS = ['roof', 'deck', 'legs', 'ways'];
+const outside = (s) => s.outer.objects.reduce((n, o) => n + o.geometry.attributes.position.count, 0);
+const shell = (shell, more) => ({ shell, ...more });
+
+for (const code of ['KJ37', 'MR7', 'KG04']) {
+  test(`a raised station like ${code} can draw its roof, its deck, its columns and its ways to the street itself`, () => {
+    const usual = built(code), all = outside(usual), bare = built(code, undefined, shell({ roof: false, deck: false, legs: false, ways: false }));
+    let parts = 0;
+    for (const name of PARTS) {
+      const without = built(code, undefined, shell({ [name]: false })), gone = all - outside(without);
+      assert.ok(gone > 0, `${name}: nothing is left out`);
+      parts += gone;
+      // Its own one stands where it says: along the platform, up from the rails, across it.
+      const mine = built(code, undefined, shell({ *[name]({ b }) { b.use(ROOF).box(-3, 7, 4, 5, -2, 1); yield; } }));
+      assert.equal(outside(mine), outside(without) + 24, name);
+      const spots = painted(mine, ROOF, 'outer');
+      assert.deepEqual([0, 1, 2].map((k) => [Math.min, Math.max].map((f) => Math.round(f(...spots.map((q) => q[k])) * 100) / 100)), [[-3, 7], [4, 5], [-2, 1]], name);
+      assert.equal(mine.inner.objects.length, usual.inner.objects.length, `${name}: inside it stays as it is`);
+    }
+    // Each of them leaves out its own part only.
+    assert.equal(all - outside(bare), parts);
+  });
+}
+
+test('what a station builds itself can be bumped into, shine, carry its boards, and stand on the ground', () => {
+  const boards = { name: { text: 'Name', back: '#0a7', w: 512, h: 96 } };
+  let seen = null;
+  const s = built('KJ37', undefined, shell({ *legs(t) {
+    seen = t;
+    const y = t.ground(12, 9);
+    t.wall(10, 9, 14, 9, y, y + 3);
+    t.g.use(0xffffff).box(10, 14, y, y + 3, 8.9, 9.1);
+    t.signs.add([[10, y + 1, 9.2], [14, y + 1, 9.2], [14, y + 2, 9.2], [10, y + 2, 9.2]].map((p) => t.move(...p)), t.part('name'));
+  } }, { boards })), { st, solids } = s;
+  const [x, z] = toWorld(st, 12, 9), y = terrain.at(x, z);
+  assert.ok(Math.abs(seen.ground(12, 9) - (y - st.y)) < 0.01, 'the ground, up from the rails');
+  const [ax, az] = toWorld(st, 12, 12), [bx, bz] = toWorld(st, 12, 6);
+  assert.ok(solids.clear(ax, y + 1, az, bx, y + 1, bz) < 1, 'nothing stands there');
+  assert.equal(seen.L, s.L);
+  assert.equal(seen.exits, s.exits);
+  assert.equal(seen.columns, st.columns);
+  assert.equal(typeof seen.plain, 'boolean');
+  assert.ok(s.outer.objects.some((o) => o.material === s.all.glass) && s.outer.objects.some((o) => o.material === s.own.material));
+  // It goes with the rest of the station, but the picture stays: the street may use it too.
+  let gone = 0;
+  s.own.material.addEventListener('dispose', () => gone++);
+  s.all.drop(s, 'outer');
+  assert.equal(solids.clear(ax, y + 1, az, bx, y + 1, bz), 1);
+  assert.equal(gone, 0);
+});
+
+test('the camera stays below the roof a station draws itself', () => {
+  const { x, z } = built('KJ37').st, ceiling = (high) => {
+    const s = built('KJ37', undefined, shell({ high, roof: false })), { st, rooms } = s, y = st.y + FLOOR, p = s.L.platforms[0], v = (p.a(0) + p.b(0)) / 2;
+    return [0, 20].map((u) => rooms.place(...toWorld(st, u, v), y).ceiling - y);
+  };
+  assert.ok(Number.isFinite(x + z));
+  assert.deepEqual(ceiling(undefined).map((h) => Math.round(h * 100) / 100), [3.35, 3.35]);
+  assert.deepEqual(ceiling(2.6).map((h) => Math.round(h * 100) / 100), [2.6, 2.6]);
+  assert.deepEqual(ceiling((u) => 2.6 + u / 20).map((h) => Math.round(h * 100) / 100), [2.6, 3.6]);
+});
+
+for (const code of ['KJ37', 'MR7', 'KG04', 'AG8']) {
+  test(`nobody walks through the columns below ${code}`, () => {
+    const s = built(code), { st, solids } = s;
+    let met = 0;
+    for (const [u, v] of st.columns) {
+      const [x, z] = toWorld(st, u, v), y = terrain.at(x, z);
+      for (const [du, dv] of [[1, 0], [0, 1], [-1, 0], [0, -1]]) {
+        const one = Object.assign(Object.create(Player.prototype), { turn: 0, step: 0, stride: 0, sit: 0, air: 0 }), [ax, az] = toWorld(st, u + du * 2.4, v + dv * 2.4);
+        one.place(ax, terrain.at(ax, az), az);
+        for (let i = 0; i < 90; i++) one.walk(1 / 30, { x: 0, y: 0.5 }, Math.atan2(one.x - x, one.z - z), { solids });
+        const d = Math.hypot(one.x - x, one.z - z);
+        if (Math.abs(one.y - y) > 1.5) continue; // up on the platform of a station on the ground
+        met++;
+        assert.ok(d > 0.72 && d < 1.5, `${d.toFixed(2)} m from the middle of the column at ${u.toFixed(1)}, ${v.toFixed(1)}`);
+      }
+    }
+    assert.ok(met >= st.columns.length * 3, `${met} of ${st.columns.length * 4}`);
+  });
+}

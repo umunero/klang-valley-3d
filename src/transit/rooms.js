@@ -3,7 +3,7 @@
 // foot between two stations has its own, see passage.js.
 //
 // A room is { id, f, u0, u1, v0, v1, y, high }. f: which station its coordinates belong to, y: the floor, high: from there up to
-// the ceiling. Stairs rise along 'u' or 'v', from y at the foot to y2 at the head. What only some have:
+// the ceiling, in metres or as a function of u and v. Stairs rise along 'u' or 'v', from y at the foot to y2 at the head. What only some have:
 //   max: the camera is no further away there
 //   shaft: stairs without a ceiling of their own, open up to that of the room above
 //   cap: here the ceiling of the stairs ends and that of the room above begins
@@ -54,7 +54,8 @@ export class Rooms {
       if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
       const floor = floorOf(p, u, v);
       if (Math.abs(floor - y) > STOREY) continue;
-      if (!p.shaft && !(floor + p.high > p.cap)) spot.ceiling = floor + p.high;
+      const high = highOf(p, u, v);
+      if (!p.shaft && !(floor + high > p.cap)) spot.ceiling = floor + high;
       spot.rail = !!p.rail;
       spot.outside = false;
       break;
@@ -64,8 +65,8 @@ export class Rooms {
 
   // The same for somebody in a room: how high the camera may go, and how far away it may be.
   from(p, x, z) {
-    const { view } = this, st = this.stations[p.f], dx = x - st.x, dz = z - st.z;
-    view.roof = floorOf(p, dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx) + p.high - UNDER;
+    const { view } = this, st = this.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+    view.roof = floorOf(p, u, v) + highOf(p, u, v) - UNDER;
     view.max = p.max ?? 3.4;
     return view;
   }
@@ -77,6 +78,8 @@ export function floorOf(p, u, v) {
   const at = p.along === 'v' ? v : u;
   return p.y + (p.y2 - p.y) * Math.max(0, Math.min(1, (at - p.foot) / (p.head - p.foot)));
 }
+
+const highOf = ({ high }, u, v) => (typeof high === 'function' ? high(u, v) : high);
 
 const between = (a, b, more = 0) => [Math.min(a, b) - more, Math.max(a, b) + more];
 
@@ -98,7 +101,7 @@ export function waysOut({ st, L, exits, galleries }, f = 0) {
 }
 
 export function roomsOf(s) {
-  const { st, L, kind } = s, long = L.long + 5, platform = { id: 'platform', f: 0, u0: -long, u1: long, v0: L.v0, v1: L.v1, y: st.y + FLOOR, high: 3.35, max: 3.8 };
+  const { st, L, kind } = s, long = L.long + 5, platform = { id: 'platform', f: 0, u0: -long, u1: long, v0: L.v0, v1: L.v1, y: st.y + FLOOR, high: s.own?.file.shell?.high ?? 3.35, max: 3.8 };
   if (kind === 'under') return (st.stacked ? st.ys : [st.y]).map((y) => ({ ...platform, y: y + FLOOR, high: 3.9, max: 3.4 }));
   const raised = kind === 'high', y = st.y + L.hall.y, hall = { id: 'hall', f: 0, u0: -L.hall.u, u1: L.hall.u, v0: L.v0, v1: L.v1, y, high: raised ? 3.35 : 3.28, max: 3.2 };
   // Stairs come before the rooms at their ends, where they begin.

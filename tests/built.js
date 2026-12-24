@@ -29,7 +29,7 @@ export function built(code, change = () => {}, file = null) {
   const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, chores: {
     add(work, { done }) { for (const _ of work); done(); return { over: true }; }, finish() {}, cancel() {} } };
   world.solids = new Solids(world);
-  const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });
+  const stations = new Stations(network, world, { keepClear() {} }, { plain: false, shadows: false, shells: 100, halls: 100 });
   const s = stations.list[st.id];
   stations.need(s);
   return Object.assign(s, { all: stations, world, solids: world.solids });

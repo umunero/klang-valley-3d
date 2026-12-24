@@ -215,27 +215,34 @@ export class Stations {
 
   *outside(s) {
     if (s.kind === 'under') return;
-    const { st, L } = s;
-    const b = new Build();
-    b.move = this.frame(st);
+    const { st, L } = s, { terrain } = this.world, mine = s.own?.file.shell ?? {}; // what the station builds itself
+    const b = new Build(), g = new Build(), signs = new Signs(), walls = [];
+    b.move = g.move = this.frame(st);
+    const tools = {
+      b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, color: s.color,
+      wall: (u0, v0, u1, v1, lo, hi) => walls.push(...toWorld(st, u0, v0), ...toWorld(st, u1, v1), st.y + lo, st.y + hi),
+      ground: (u, v) => terrain.at(...toWorld(st, u, v)) - st.y,
+    };
+    const usual = {
+      roof: () => (s.vault ? vaultRoof(b, s) : wingRoof(b, s)),
+      deck: () => hallShell(b, s),
+      legs: () => legs(tools, s),
+      ways: () => waysShell(b, s, b.move),
+    };
     yield* platformShell(b, s);
-    yield* s.vault ? vaultRoof(b, s) : wingRoof(b, s);
-    yield;
-    hallShell(b, s);
+    for (const name in usual) {
+      yield;
+      if (mine[name]) yield* mine[name](tools);
+      else if (mine[name] !== false) yield* usual[name]();
+    }
     if (st.sunken) cutWalls(b, s);
-    yield* legs(b, s, this.world.terrain);
-    for (const e of s.exits) {
-      yield;
-      walkwayShell(b, s, e, this.frame(st));
-    }
-    for (const g of s.galleries) {
-      yield;
-      galleryShell(b, s, g, this.frame(st));
-    }
     if (L.stairs.length) yield* stairShafts(b, s);
     yield;
-    if (s.passage) yield* jamek.shell(b, s, s.passage, this.world.terrain);
+    if (s.passage) yield* jamek.shell(b, s, s.passage, terrain);
     this.put(s, 'outer', meshOf(b, this.solid), this.open);
+    if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
+    if (g.idx.length) this.put(s, 'outer', meshOf(g, this.glass), this.open, false).renderOrder = 5;
+    if (walls.length) s.outer.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls));
   }
 
   *inside(s) {
@@ -795,7 +802,7 @@ function cutWalls(b, s, wall = null) {
 }
 
 // The ticket hall: under the platforms of raised stations, a bridge above the tracks elsewhere.
-function hallShell(b, s) {
+function* hallShell(b, s) {
   const { L } = s;
   const { u: U, y } = L.hall;
   const raised = s.kind === 'high';
@@ -813,8 +820,8 @@ function hallShell(b, s) {
 }
 
 // Columns down to the ground, with a beam across every pair.
-function* legs(b, s, terrain) {
-  const { st, L } = s;
+function* legs({ b, wall, ground }, s) {
+  const { st, L } = s, w = 0.65;
   const rows = new Map();
   for (const [u, v] of st.columns ?? []) {
     const k = u.toFixed(1);
@@ -827,9 +834,10 @@ function* legs(b, s, terrain) {
     const top = Math.abs(u) < L.hall.u + 0.8 ? L.hall.y - 0.44 : -1.9;
     b.use(C.concrete, KIND.concrete, { night: 0.15 });
     for (const [, v] of row) {
-      const g = terrain.at(...toWorld(st, u, v)) - st.y - 0.4;
+      const g = ground(u, v) - 0.4;
       if (g > top - 0.8) continue;
       b.tube([u, g, v], [u, top - 0.9, v], 0.72, 0.72, 14, false);
+      for (const [p, q] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) wall(u + p * w, v + q * w, u + q * w, v - p * w, g, top - 0.9);
     }
     const vs = row.map((q) => q[1]);
     b.box(u - 0.75, u + 0.75, top - 1.0, top, Math.min(...vs, L.v0 + 1.5) - 0.9, Math.max(...vs, L.v1 - 1.5) + 0.9, 'xXyzZ');
@@ -929,6 +937,18 @@ function galleryShell(b, s, { u0, u1, v, exits }, frame) {
   b.move = (x, y, z) => frame(u0 + k * z, y, v - k * x);
   bridge(b, s, 0, 0, Math.abs(u1 - u0) + w, exits.map((e) => [Math.abs(e.u - u0) - w, Math.abs(e.u - u0) + w, -k * e.side]));
   b.move = frame;
+}
+
+// All ways from the hall to the street.
+function* waysShell(b, s, frame) {
+  for (const e of s.exits) {
+    yield;
+    walkwayShell(b, s, e, frame);
+  }
+  for (const g of s.galleries) {
+    yield;
+    galleryShell(b, s, g, frame);
+  }
 }
 
 function walkwayShell(b, s, e, frame) {
