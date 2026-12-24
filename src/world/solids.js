@@ -1,7 +1,10 @@
 // What people and cars bump into and stand on: walls, ground, flyovers and stations.
 
-import { SIDE, wallCell } from './walls.js';
+import { KERB, SIDE, wallCell } from './walls.js';
 import { TILE } from '../../shared/geo.js';
+
+const STEP = KERB + 0.02; // up to a pavement: the road material draws it 2 cm higher than it is
+const OVER = 160; // a building belongs to the tile of its middle and can reach so far into the next one
 
 export class Solids {
   constructor(world) {
@@ -48,7 +51,7 @@ export class Solids {
     for (const t of this.world.tiles.values()) {
       if (!t.walls) continue;
       const lx = x - t.ox, lz = z - t.oz;
-      if (lx < -30 || lz < -30 || lx > TILE + 30 || lz > TILE + 30) continue;
+      if (lx < -OVER || lz < -OVER || lx > TILE + OVER || lz > TILE + OVER) continue;
       const { segs, start, items } = t.walls;
       const c0 = wallCell(lx - r, lz - r), c1 = wallCell(lx + r, lz + r);
       const x0 = c0 % SIDE, x1 = c1 % SIDE, z0 = (c0 - x0) / SIDE, z1 = (c1 - x1) / SIDE;
@@ -162,6 +165,23 @@ export class Solids {
     return false;
   }
 
+  // How much higher a pavement is than the floor y below it. This is not a part of floor(): people and cars go
+  // up and down a kerb softly, see up in player.js, crowd.js and drive.js.
+  kerb(x, z, y) {
+    const { near, terrain } = this.world;
+    for (let i = 0; near && i < near.length; i++) {
+      const { ox, oz, pavements: p } = near[i];
+      const lx = x - ox, lz = z - oz;
+      if (!p || lx < -30 || lz < -30 || lx > TILE + 30 || lz > TILE + 30) continue;
+      const c = wallCell(lx, lz);
+      for (let k = p.start[c]; k < p.start[c + 1]; k++) {
+        const a = p.items[k] * 8;
+        if (inside(p.segs, a, a + 2, a + 4, lx, lz) || inside(p.segs, a, a + 4, a + 6, lx, lz)) return Math.abs(y - terrain.at(x, z)) < 0.3 && !this.open(x, z) ? STEP : 0;
+      }
+    }
+    return 0;
+  }
+
   // The highest thing to stand on at a place that is not above y + reach.
   floor(x, z, y, reach = 0.6) {
     const ground = this.world.terrain.at(x, z);
@@ -195,6 +215,14 @@ export class Solids {
     }
     return best;
   }
+}
+
+// Is a point in the triangle of three corners of a list?
+function inside(p, a, b, c, x, z) {
+  const u = (p[b] - p[a]) * (z - p[a + 1]) - (p[b + 1] - p[a + 1]) * (x - p[a]);
+  const v = (p[c] - p[b]) * (z - p[b + 1]) - (p[c + 1] - p[b + 1]) * (x - p[b]);
+  const w = (p[a] - p[c]) * (z - p[c + 1]) - (p[a + 1] - p[c + 1]) * (x - p[c]);
+  return (u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0);
 }
 
 function triangle(f, i, x, z) {

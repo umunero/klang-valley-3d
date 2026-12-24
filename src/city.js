@@ -15,12 +15,10 @@ import { settle } from './core/settle.js';
 import { Sound } from './core/sound.js';
 import { MINUTE } from './game.js';
 import { Landmarks } from './landmarks/index.js';
-import { Passersby } from './life/crowd.js';
-import { carShapes } from './life/fleet.js';
+import { DarkSpots } from './life/darkspots.js';
 import { Marker } from './life/marker.js';
 import { peopleMaterials } from './life/people.js';
 import { Follow, Player } from './life/player.js';
-import { Traffic } from './life/traffic.js';
 import { loadData, loadGround } from './load.js';
 import { Places } from './places.js';
 import { Guide } from './transit/guide.js';
@@ -101,7 +99,8 @@ const CITY = {
     this.world.light = this.light;
     await rest();
     this.peopleMaterials = peopleMaterials();
-    this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows });
+    this.spots = new DarkSpots(scene, quality.shadows ? 0.6 : 1);
+    this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows, spots: this.spots });
     this.world.paintLand(await files.land);
     this.programs.more();
     progress?.(0.5);
@@ -457,12 +456,26 @@ function cityFiles({ x, z }) {
   return { ...files, pieces };
 }
 
+// Other people and cars. They are only loaded if the level has any, see settings.js.
+async function crowded(game, shop) {
+  const { people, cars } = game.quality, parts = {};
+  const [crowd, traffic] = await Promise.all([people && import('./life/crowd.js'), cars && import('./life/traffic.js')]);
+  if (crowd) parts.passersby = () => new crowd.Passersby(game);
+  if (traffic) {
+    const shapes = traffic.carShapes(shop);
+    shapes.catch(() => {}); // seen when they are needed
+    parts.traffic = async () => new traffic.Traffic(game, { shapes: await shapes });
+  }
+  return parts;
+}
+
 // Fills the city. What takes long is made by the shop in the background, the rest here piece by piece: somebody may
 // be using the lesson at this time, and it has to answer at once.
 async function fillCity(game, { shop, files, lines, from, loading }) {
   const signs = makeShopArt(), noise = shop.make('noise').then(useNoise), leaves = shop.make('leaves');
-  const cars = carShapes(shop), trains = lines.then(() => trainShapes(game.network, shop));
+  const trains = lines.then(() => trainShapes(game.network, shop)), others = crowded(game, shop);
   trains.catch(() => {}); // lines tells what is wrong
+  others.catch(() => {}); // seen below
   await game.load(files, leaves, (share) => loading(share * 0.6));
   await lines;
   const { network, world, quality, programs } = game;
@@ -478,8 +491,7 @@ async function fillCity(game, { shop, files, lines, from, loading }) {
     guide: () => new Guide(game, game.planner),
     places: () => new Places(game),
     fountains: () => new Fountains(world),
-    passersby: () => new Passersby(game),
-    traffic: async () => new Traffic(game, { shapes: await cars }),
+    ...(await others),
     sound: () => new Sound(game),
   };
   for (const name in parts) {
@@ -507,11 +519,13 @@ export async function openCity(game, lines, loading, back) {
   }
   const marker = new Marker(game.scene);
   // People walk around cars, not through them.
-  const { limit } = game;
-  game.limit = (x, z, player) => {
-    const at = limit(x, z, player);
-    return game.traffic.push(at.x, at.z, 0.32, player.y);
-  };
+  if (game.traffic) {
+    const { limit } = game;
+    game.limit = (x, z, player) => {
+      const at = limit(x, z, player);
+      return game.traffic.push(at.x, at.z, 0.32, player.y);
+    };
+  }
   loading(0.35);
 
   const { update } = game;
@@ -538,9 +552,9 @@ export async function openCity(game, lines, loading, back) {
       },
     },
     game.guide,
-    game.passersby,
+    ...(game.passersby ? [game.passersby] : []),
     { update: (dt) => marker.update(dt, game.guide, game.camera, game.clock) },
-    game.traffic,
+    ...(game.traffic ? [game.traffic] : []),
     game.sound,
   );
   await game.landmarks.loaded;

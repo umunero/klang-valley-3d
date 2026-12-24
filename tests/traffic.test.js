@@ -19,10 +19,9 @@ import { buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
 import { indexWalls } from '../src/world/walls.js';
-import { CRAFTS } from '../src/workshop/crafts.js';
 import { slowness } from './slowness.js';
 
-const shapes = await carShapes({ make: async (kind, about) => CRAFTS[kind](about) });
+const shapes = await carShapes({ make: async (kind, about, craft) => craft(about) });
 
 const SECONDS = Number(process.env.TRAFFIC_SECONDS ?? 600);
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));

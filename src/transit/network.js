@@ -72,8 +72,11 @@ export class Path {
     return out;
   }
 
+  // Is this place in a tunnel? Past the ends it goes on as it is there: a train that stands at the end of an
+  // underground line is in the tunnel as a whole.
   isDeep(s) {
-    return this.deep.some(([a, b]) => s >= a && s <= b);
+    const at = Math.max(0, Math.min(this.length, s));
+    return this.deep.some(([a, b]) => at >= a && at <= b);
   }
 }
 

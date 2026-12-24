@@ -31,10 +31,10 @@ export class Workshop {
     }
   }
 
-  // kind: one of crafts.js. about: what it needs to know.
-  make(kind, about = {}) {
+  // kind: one of crafts.js. about: what it needs to know. craft: how the page makes it, if there are no helpers.
+  make(kind, about = {}, craft = CRAFTS[kind]) {
     return new Promise((done, fail) => {
-      const { helpers } = this, job = { kind, about, done, fail };
+      const { helpers } = this, job = { craft, about, done, fail };
       if (!helpers.length || (kind === 'leaves' && !paintsBehind())) return this.here(job);
       const id = this.count++;
       this.given.set(id, job);
@@ -48,8 +48,8 @@ export class Workshop {
   }
 
   // On the page, one after the other.
-  here({ kind, about, done, fail }) {
-    this.last = this.last.then(rest).then(() => done(CRAFTS[kind](about))).catch(fail);
+  here({ craft, about, done, fail }) {
+    this.last = this.last.then(rest).then(() => done(craft(about))).catch(fail);
   }
 
   // The helpers go home.

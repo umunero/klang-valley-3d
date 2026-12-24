@@ -6,7 +6,7 @@ import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { tune } from '../world/shade.js';
 import { LOOKS, familyOf } from './cars.js';
-import { DOORWAYS, doorsOf } from './network.js';
+import { DOORWAYS } from './network.js';
 
 const FASTEST = 95; // m/s at which a train and the player can come closer to each other
 const MAX = [16, 40, 90]; // cars that can be drawn at the same time: with all details, simple, from far away
@@ -122,7 +122,6 @@ export class Trains {
       const f = familyOf(line.id);
       line.family = f;
       line.tint = parseInt(line.color.slice(1), 16);
-      line.doorways = doorsOf(line);
       line.next = new Float64Array(line.count); // when a train that is far away can be near at the earliest
       if (this.fleets[f]) continue;
       const make = (list) => list.map((shape, level) => new Fleet(this.group, shape, MAX[level], materials, quality.shadows && level < 2));

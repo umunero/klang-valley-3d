@@ -166,8 +166,19 @@ export function roadMaterial() {
 // ---------- ground ----------
 
 const GROUND = {
-  vertexTop: `varying vec2 vP;`,
-  vertex: `vP = position.xz;`,
+  vertexTop: `varying vec2 vP;
+    #ifdef DISTANT
+      uniform sampler2D uLoaded; uniform vec4 uArea;
+    #endif`,
+  // The far ground is coarser than the tiles. Where it meets them it sinks on slopes, or one could look
+  // under a hill into the sky.
+  vertex: `vP = position.xz;
+    #ifdef DISTANT
+      vec2 here = (vP - uArea.xy) / uArea.zw, bit = 2.0 / uArea.zw;
+      float meets = max(max(texture2D(uLoaded, here + bit).r, texture2D(uLoaded, here - bit).r),
+        max(texture2D(uLoaded, here + vec2(bit.x, -bit.y)).r, texture2D(uLoaded, here + vec2(-bit.x, bit.y)).r));
+      transformed.y -= step(0.5, meets) * 180.0 * length(objectNormal.xz) / max(objectNormal.y, 0.3);
+    #endif`,
   // The ground is moved slightly away from the camera, so roads laid on it are never half buried.
   project: `mvPosition.xyz *= 1.0 + uPush;
     gl_Position = projectionMatrix * mvPosition;`,
@@ -209,7 +220,8 @@ const GROUND = {
     float joint = max(band(slab.x, 0.0, 0.008, sw.x), band(slab.y, 0.0, 0.008, sw.y)) * near;
     float tone = mix(0.5, hash(vec3(floor(slab), 3.0)), near);
     vec3 stone = c * (0.66 + tone * 0.10 + n0.g * 0.12 + n1.r * 0.16 + n2.b * 0.22) * (1.0 - joint * 0.5) * (1.0 + bump * 0.9);
-    vec3 road = vec3(0.105, 0.104, 0.103) * (0.70 + n0.r * 0.45 + n2.b * 0.4) * (1.0 + bump * 1.8);
+    // The painted roads of the tiles further away are as dark as the real ones, see roadMaterial.
+    vec3 road = vec3(0.105, 0.104, 0.103) * mix(1.0, 0.74, smoothstep(0.125, 0.085, dot(c, vec3(0.333)))) * (0.70 + n0.r * 0.45 + n2.b * 0.4) * (1.0 + bump * 1.8);
     vec3 hard = mix(stone, road, tar);
     float stains = smoothstep(0.55, 0.8, n1.b * 0.45 + n2.g * 0.65);
     hard *= 1.0 - stains * mix(0.2, 0.32, tar);
@@ -358,6 +370,22 @@ export function lampMaterial() {
     top: 'varying vec4 vPaint;',
     color: 'diffuseColor.rgb = lin(vPaint.rgb);',
     light: 'totalEmissiveRadiance += diffuseColor.rgb * (vPaint.a * uNight * 6.0 + vec3(1.0, 0.68, 0.36) * lampAt(cameraPosition + vFar));',
+  });
+}
+
+// Traffic lights. The last number of aPaint says which lamp a corner belongs to (0 none, 1 red, 2 amber, 3 green, in
+// thirds), aLit which one is on.
+export function signalMaterial() {
+  return tune(lambert(), 'signal', {
+    vertexTop: `attribute vec4 aAt; attribute vec4 aPaint; attribute float aLit; varying vec4 vPaint;`,
+    normal: `{ float nc = cos(aAt.w), ns = sin(aAt.w); objectNormal = vec3(objectNormal.x * nc - objectNormal.z * ns, objectNormal.y, objectNormal.z * nc + objectNormal.x * ns); }`,
+    vertex: `{ float tc = cos(aAt.w), ts = sin(aAt.w);
+      transformed = vec3(transformed.x * tc - transformed.z * ts, transformed.y, transformed.z * tc + transformed.x * ts) + aAt.xyz;
+      float lamp = floor(aPaint.a * 3.0 + 0.5);
+      vPaint = vec4(aPaint.rgb, lamp < 0.5 ? 0.0 : abs(lamp - aLit) < 0.5 ? 1.0 : -1.0); }`,
+    top: 'varying vec4 vPaint;',
+    color: 'diffuseColor.rgb = lin(vPaint.rgb) * (vPaint.a < -0.5 ? 0.07 : 1.0);',
+    light: 'totalEmissiveRadiance += diffuseColor.rgb * (max(vPaint.a, 0.0) * (1.7 + uNight) + vec3(1.0, 0.68, 0.36) * lampAt(cameraPosition + vFar));',
   });
 }
 

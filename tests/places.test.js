@@ -1,15 +1,16 @@
-// Jumping to a place: it stays dark until the streets are there, but nobody waits for details that a device never gets.
+// After a jump to a place the picture stays dark until the streets there are loaded. Weak devices show full detail only
+// close by. Once they waited for more than that, and the picture stayed dark for 14 seconds.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
-import test from 'node:test';
+import { test } from 'node:test';
 import zlib from 'node:zlib';
 import { TILE, inWorld, tileKey } from '../shared/geo.js';
 import { LANDMARKS } from '../shared/landmarks.js';
 import { lighten, workSteps } from '../src/core/looks.js';
 import { LEVELS } from '../src/core/settings.js';
 import { Places } from '../src/places.js';
-import { detailAt } from '../src/world/detail.js';
+import { detailOf } from '../src/world/detail.js';
 
 const transit = JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url))));
 const spots = [
@@ -17,33 +18,43 @@ const spots = [
   ...LANDMARKS.map((l) => ({ name: l.name, x: l.stand?.[0] ?? l.x, z: l.stand?.[1] ?? l.z })),
 ];
 
-// A city that has loaded all that the level asks for, except what "less" makes simpler.
-function city(quality, x, z, less = (tx, tz, detail) => detail) {
+// All that a level shows close to a place.
+function shown(quality, x, z) {
   const tiles = new Map(), cx = Math.floor(x / TILE), cz = Math.floor(z / TILE);
-  for (let tx = cx - 4; tx <= cx + 4; tx++) for (let tz = cz - 4; tz <= cz + 4; tz++) {
-    const detail = inWorld(tx, tz) ? less(tx, tz, detailAt(quality, tx, tz, x, z)) : -1;
-    if (detail >= 0) tiles.set(tileKey(tx, tz), { detail });
+  for (let tx = cx - 1; tx <= cx + 1; tx++) {
+    for (let tz = cz - 1; tz <= cz + 1; tz++) {
+      const detail = inWorld(tx, tz) ? detailOf(quality, tx, tz, x, z) : -1;
+      if (detail >= 0) tiles.set(tileKey(tx, tz), { detail });
+    }
   }
   return { quality, tiles, failed: new Map() };
 }
+
 const loaded = (world, x, z) => Places.prototype.loaded.call({ game: { world } }, x, z);
 
-test('at every exit and every sight the light goes on, on weak devices too', () => {
-  assert.ok(spots.length > 300);
-  for (const [level, all] of Object.entries(LEVELS)) for (let step = 0; step <= workSteps; step++) {
-    const quality = { ...all, ...lighten(all, step) };
-    const dark = spots.filter(({ x, z }) => !loaded(city(quality, x, z), x, z)).map((s) => s.name);
-    assert.deepEqual(dark, [], `${level}, ${step} steps left out`);
-  }
-});
+for (const [level, quality] of Object.entries(LEVELS)) {
+  test(`${level}: the picture comes back as soon as everything is there, wherever the player arrives`, () => {
+    for (let x = 5; x < TILE; x += 10) {
+      for (let z = 5; z < TILE; z += 10) assert.ok(loaded(shown(quality, x, z), x, z), `${x}, ${z}`);
+    }
+  });
 
-test('but not before the streets under the feet are there', () => {
-  for (const quality of Object.values(LEVELS)) for (const { x, z } of spots) {
-    const tx = Math.floor(x / TILE), tz = Math.floor(z / TILE);
-    if (!inWorld(tx, tz)) continue;
-    const here = (detail) => city(quality, x, z, (a, b, d) => (a === tx && b === tz ? detail : d));
-    assert.equal(loaded(here(2), x, z), true);
-    assert.equal(loaded(here(1), x, z), false, 'only simple');
-    assert.equal(loaded(here(-1), x, z), false, 'nothing');
-  }
-});
+  test(`${level}: also at every exit and every sight, with every step of less work`, () => {
+    assert.ok(spots.length > 300);
+    for (let step = 0; step <= workSteps; step++) {
+      const less = { ...quality, ...lighten(quality, step) };
+      assert.deepEqual(spots.filter(({ x, z }) => !loaded(shown(less, x, z), x, z)).map((s) => s.name), [], `${step} steps of less`);
+    }
+  });
+
+  test(`${level}: it does not come back before the streets around the player are there`, () => {
+    for (const [x, z, tile] of [[500, 500, '0_0'], [20, 500, '0_0'], [20, 500, '-1_0'], [980, 500, '1_0'], [500, 15, '0_-1'], [970, 975, '1_1']]) {
+      const world = shown(quality, x, z);
+      assert.equal(world.tiles.get(tile).detail, 2);
+      world.tiles.get(tile).detail = 1;
+      assert.ok(!loaded(world, x, z), `${tile} is not ready at ${x}, ${z}`);
+      world.tiles.delete(tile);
+      assert.ok(!loaded(world, x, z), `${tile} is missing at ${x}, ${z}`);
+    }
+  });
+}
