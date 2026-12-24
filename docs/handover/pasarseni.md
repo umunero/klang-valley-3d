@@ -15,6 +15,26 @@ What matches the real places and what does not: [pasarseni.md](../places/pasarse
   guide only points at places a person can walk to) in `src/stations/hall.js`; `rim` and `edge` in `crystal()` in `src/stations/parts.js`; `hide`
   circles for the map blocks of the stadiums in `shared/stations.js`.
 - The circle of the Merdeka file is now x -1097, z 1778, r 400, so that the walls of the stadiums and the walkway are found when somebody walks there.
+- **Stadium Merdeka, corrected the same day (second round):** the covered stand with the shell roof, the grandstand, is on the **west** side, not the east; the
+  block of the map there (94 m x 31 m, drawn as flats with shops) is the grandstand and is now hidden and built in its place (`hide` circle at -1264.7, 2033.8).
+  The east side is an open terrace with the old scoreboard. Sources and what is not known: the part "What stands on the west side" in
+  [merdeka.md](../places/merdeka.md).
+
+## Joining with the other places
+
+Told by the lead session. It tried this on 25 December 2026 in a test copy, in this order: `main` (ede66a1), the walk at Masjid Jamek (6c63698),
+`bukit-bintang-looks` (eb678e6), KLCC (a4f7b45), KL Sentral (aa4bf70), Pasar Seni (52dee99). I did not try it myself.
+
+- The walk, Bukit Bintang and KLCC join without a clash.
+- KL Sentral and Pasar Seni clash in `shared/stations.js` (known already): keep the block of every station.
+- **New (not in `docs/NEXT.md`):** Pasar Seni and KLCC clash in `src/stations/hall.js`, at the start of `build()`. Keep both: my line
+  `const ups = [...exits, ...(plan.links ?? [])].map(rect), downs = wells.map(rect);` and then the block of KLCC that begins with `if (t.s && t.st) {`.
+- Take out the line in `tests/klsentral.test.js` that expects nothing for `KG16`.
+- Result: 269 of 269 tests pass and the build passes. The file of the city grows from 967 to 1,239 kB (zipped 292 to 395 kB), over the 1,200 kB at which the build warns.
+- `npm run check:devices` on this Mac, one round, `main` against the joined version, in turns: 60 pictures a second on every imitated device that shows the
+  city (the weak phone 59 in the KLCC park with both), no errors. This Mac has a strong graphics chip, so this says nothing about simple ones: the Surface has to
+  measure that.
+- The stadium fix of the same day (after that test) changes only `src/stations/merdeka/stadium.js` and one `hide` line of Merdeka in `shared/stations.js`.
 
 ## For session C: the two links and exit D of KJ14
 
@@ -56,8 +76,9 @@ pointing along the corridor (`Hall.next()` now sends it to `plan.links[0]` on a 
 - Hall exits that are named differently from `s.exits` end up as exit 0 (`Hall.up()` looks the name up).
 - For stations with a hall the generic menu "Exit A / B / D" and "Change to" does not come any more; links only via `plan.links`.
 - The map has the walkway to Pudu Sentral as footways on the ground; the real one is partly raised. The walkway in the game is on the ground too.
-- Stadium Merdeka: the ground falls 6 m from east to west, the deck of the pitch is level, so the wall is 15 m high in the west. A level cut for the pitch
-  (like `level` in `shared/landmarks.js`) would fix it.
+- Stadium Merdeka: the ground falls 5 to 8 m from east to west under the grandstand, the deck of the pitch is level, so the back of the grandstand is about
+  5 m taller than on the photographs (the foyer is 9 m over the ground, the wall of the stands 4.5 m over the foyer) and the wall at the south-west corner is up
+  to 16 m high. A level cut for the pitch (like `level` in `shared/landmarks.js`) would fix it.
 
 ## Still a guess
 
@@ -65,7 +86,8 @@ pointing along the corridor (`Hall.next()` now sends it to `plan.links[0]` on a 
   after videos and photos. The real Merdeka station has two halls and the game one.
 - The raised stations KJ14 and AG8/SP8, both platforms: the shared look. Plaza Rakyat is an old station with a very different concourse.
 - Temple hall and court; Central Market behind its front; paving lines; bus bay positions are from OpenStreetMap, lines from klia2 (15 Nov 2026).
-- Heights of the stadiums and of the floodlight towers (estimated from pictures); the places of the 14 openings of Stadium Merdeka.
+- Heights of the stadiums and of the floodlight towers (estimated from pictures); the places of the 14 openings of Stadium Merdeka; the doors and windows of the
+  back of its grandstand; the span of its roof (no source found).
 - Merdeka 118: plan matches OpenStreetMap, glass not compared with photos. Not changed. The name "Menara Merdeka Maybank" is an owner question.
 
 ## Blender (allowed since 25 December 2026)
@@ -77,7 +99,7 @@ where the measure comes from. Stairs, walls, halls, streets and signs stay in co
 | Shape | Where it is now | Size | Measure from |
 | --- | --- | --- | --- |
 | Gate tower of the Sri Maha Mariamman Temple: the rows of figures and niches on each tier, the curved ends of the tier roofs, the barrel roof and the three finials | `src/stations/pasarseni/temple.js`, tiers and `crown()` | 7 tiers, 7.8 m wide at the foot to 3.4 m at the top, 21 m to the crown, 22.9 m in all | Commons pictures Aug 2024 and 2019, Street View Jun 2024; 22.9 m from Wikipedia and klia2. The number of tiers and figures: not known |
-| Shell roof of the covered stand of Stadium Merdeka: thin curved shells with a sharp point where two meet | `src/stations/merdeka/stadium.js`, `roof()` | 14 units, each a shallow arch 1.8 m high, the roof 14.4 m deep from the back beam to the front edge | Wikipedia (the biggest cantilever shell roofs in the world) and pictures of the stand. The real sizes: not known |
+| Shell roof of the grandstand (west side) of Stadium Merdeka: thin curved shells with a sharp point where two meet | `src/stations/merdeka/stadium.js`, `roof()` | 14 units over 94 m, each a shallow arch 1.5 m high, the roof 14.4 m deep from the back beam to the front edge | Wikipedia (the biggest cantilever shell roofs in the world), OSM (94 m) and Commons pictures of Sep 2024. The real sizes of the roof: not known |
 | Hood of entrance B at Merdeka, folded to a point | `src/stations/merdeka/entrances.js`, `hood` (a box with a slanted front) | 18.5 m long, 4.4 m wide, 4.6 m high at the mouth and 3.6 m at the back | Commons photo of entrance B, looked at on 25 December 2026. The real size: not known. The stairs and the walls under it stay in code |
 | Dome of Stadium Negara and its steel struts | `src/stations/merdeka/negara.js` | about 92 m across, 14 m high; 12 A-frames of tubes | Pictures of 2018 and June 2024 (the heights are estimated). Good enough now |
 

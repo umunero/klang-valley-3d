@@ -7,6 +7,8 @@ the game, and names are written as plain letters. **Not done:** nothing was seen
 station exists. Where a picture gives no answer, the code says "not known" and the part is plain or left out. Sources:
 [Wikipedia Merdeka](https://en.wikipedia.org/wiki/Merdeka_MRT_station), [Wikipedia Plaza Rakyat](https://en.wikipedia.org/wiki/Plaza_Rakyat_LRT_station),
 [Wikipedia Stadium Merdeka](https://en.wikipedia.org/wiki/Stadium_Merdeka), [Wikipedia Stadium Negara](https://en.wikipedia.org/wiki/Stadium_Negara),
+[Malay Mail, 31 Aug 2024: the restoration of Stadium Merdeka](https://www.malaymail.com/news/malaysia/2024/08/31/how-stadium-merdeka-was-faithfully-restored-to-its-1957-look-behind-the-scenes-of-the-rm13m-project/148625),
+[Commons: Stadium Merdeka](https://commons.wikimedia.org/wiki/Category:Stadium_Merdeka),
 [Wikipedia: the states and territories](https://en.wikipedia.org/wiki/States_and_federal_territories_of_Malaysia) (the flags),
 [mrt.com.my Merdeka](https://mrt.com.my/stations/Merdeka_Station.htm), [mrt.com.my Plaza Rakyat](https://mrt.com.my/lrt_ampang/Plaza_Rakyat.htm),
 [Malay Mail, 28 Aug 2017](https://www.malaymail.com/news/malaysia/2017/08/28/new-merdeka-mrt-station-steeped-in-history/1452161),
@@ -48,7 +50,28 @@ Both stadiums were made by helper sessions from pictures and the map; I looked a
 | Part | Source | Matches | Still differs / not known |
 | --- | --- | --- | --- |
 | Stadium Negara, outside | Commons and news pictures (aerial June 2024, the front about 2018, the east side, the view from exit B); OSM outlines (a ring of 26 corners and a curved front block) | The round hall with a shallow dome of grey metal sheets in rows, a drum of golden timber slats under it, a flat concrete ring roof, steel struts leaning against the drum, and in front the curved block with its long canopy, red plates with the white letters "STADIUM NEGARA", dark windows with brass gates, white screens of triangle blocks at both ends, pink feet. Lit canopy and glowing letters at night. | **All heights are estimated** (the map says 7.8 m for the ring and 9.9 m for the front; the dome rise is 14 m). The struts may be props of the repair work of 2024 (not known). The back, the inside, the stone wall and the slope in front, the small text on the canopy, scaffolding and cranes: not built. |
-| Stadium Merdeka | Wikipedia (25 000 seats, 14 tunnels, covered stand, four floodlight towers, reopened on 17 Aug 2024); pictures of the covered stand; OSM outline | An oval wall with 14 dark openings, the covered east stand with 14 scalloped shell-roof units on dark columns, four tall floodlight masts, grey-blue seats, a green striped pitch with the standard white lines and a blue eight-lane track. About 4200 triangles. | The pitch sits 6 m east of the middle of the outline (a guess). The heights of the masts (40 m) and stands, the places of the masts and of the openings, the seat colours: **not known**. The ground falls 6 m to the west and the map cannot cut into it, so the wall is up to 15 m high in the west (job for the shared code, see the handover). Another block of the map (an office, 94 m x 31 m) stays on the west side. Scoreboard, railings, seat blocks, turnstiles, flagpoles and all text: not built. |
+| Stadium Merdeka | Wikipedia (25 000 seats, 14 tunnels, covered stand, four floodlight towers, reopened on 17 Aug 2024); Malay Mail 31 Aug 2024; OSM (outline, pitch, track and the grandstand, way 131746462); Commons pictures of Sep 2024 and Aug 2026; the satellite picture of 2026 | An oval wall with 14 dark openings. **West side: the grandstand** with 14 scalloped shell-roof units on dark columns over the upper tier, the name "STADIUM MERDEKA" on the back of the roof, and behind it a foyer of two floors with dark windows and a red and white striped awning (the colours restored in 2024). **East, north and south: open terraces**, as restored in 2024 (the upper tiers of 1986 and 1989 are gone), with the old scoreboard on the east. Four tall floodlight masts, grey-blue seats, a green striped pitch with the standard white lines and a blue eight-lane track. About 4600 triangles (2000 on weak devices). | The pitch sits 6 m east of the middle of the outline (taken from the pitch and the track of OSM, which lie within 3 m of it). The heights of the stands, the roof (front edge 9.9 m, back 11.2 m over the pitch, from photographs), the masts (40 m); the span of the roof; the places of the masts and of the openings; the seat colours; the doors and windows of the foyer: **not known**. The ground falls 5 to 8 m to the west under the grandstand and the map cannot cut into it, so its back is about 5 m taller than on the photographs and the wall at the south-west corner is up to 16 m high (job for the shared code, see the handover). The sign is white letters on a red plate (the real letters are red and stand free). Stairs, royal box, timber seats, railings, flags, turnstiles, the hall inside the grandstand, text: not built. |
+
+### What stands on the west side of Stadium Merdeka
+
+The first version put the shell roof on the east side and left a block of the map standing on the west side, which I took for an office. **That was
+wrong.** The block is the **grandstand**, the covered stand with the shell roof. Looked up on 25 December 2026:
+
+- OpenStreetMap: way 131746462, `building=grandstand`, 94 m x 31 m, on the west side of the pitch. It has no height or roof tags: the 23.8 m and the six
+  floors of flats with shops, which the city drew there, were its own default for a map block.
+- Malay Mail, 31 August 2024: a photograph of "the grandstand / western side" with the closed-up spaces under the shell roof taken out, and "the first floor's
+  awning colour" restored.
+- Wikipedia: "a covered stand", "the shell roof for the grandstand". The upper tiers of 1986 and 1989 were on the north, east and south sides only; they are
+  gone since the restoration of 2024 (Malay Mail).
+- The satellite picture of 2026 (looked at only): a grid of roof units on the west side, open terraces on the east.
+- Commons photographs of September 2024 and August 2026 (looked at only): the roof of 14 units with a wavy front edge and dark columns, the name in red on the
+  back of the roof, and from the back a red and white awning on the first floor with a row of arches above it.
+
+What was built: the map block is hidden (`hide` in `shared/stations.js`), the wall of the stands runs straight at the back of the stands in the west and is
+closed, the roof is over the west stands from one end of the grandstand to the other, the east side is an open terrace with the scoreboard, and the back of
+the grandstand is a foyer in the shape of the corners of the map (wings 7.5 m and middle 11.7 m behind the wall). The heights are estimated from the photographs:
+the front edge of the roof 9.9 m, the back 11.2 m over the pitch. Where the map has the stadium wall at the back of the stands (corners 12 and 21 of its
+outline) the wall is straightened by up to 2.6 m.
 
 ## Blender
 

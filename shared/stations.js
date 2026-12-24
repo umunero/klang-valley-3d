@@ -111,8 +111,9 @@ export const SITES = [
       SP8: [{ name: 'A', u: -48, side: 1, out: 6.5, dir: -1 }],
     },
     // The map has plain blocks for the stadiums: Stadium Negara (the round building and its curved front) and Stadium Merdeka (one
-    // block of 28 000 m2). The files in src/stations/merdeka build them. Circles around the middle of the corners.
-    hide: [[-972, 1896, 8], [-941, 1847, 8], [-1214, 2049, 12]],
+    // block of 28 000 m2, and the grandstand on its west side as a second block of 94 m x 31 m, 23.8 m high: the city drew it as a block of
+    // flats). The files in src/stations/merdeka build them. Circles around the middle of the corners.
+    hide: [[-972, 1896, 8], [-941, 1847, 8], [-1214, 2049, 12], [-1264.7, 2033.8, 6]],
   },
 ];
 
