@@ -7,7 +7,7 @@ import { el, key, setText, show, tap } from './dom.js';
 import { icon, setIcon } from './icons.js';
 
 export const PLACES = [
-  { name: 'KLCC', x: 200, z: 226, turn: -2.236, pitch: 0.26 }, // in the park, facing the twin towers
+  { name: 'KLCC', x: 197, z: 183, turn: -2.418, pitch: 0.22 }, // in the park at the lake, facing the mall and the twin towers
   { name: 'KL Sentral', station: 'KJ15', x: -2783, z: 2628 },
   { name: 'Batu Caves', x: -3109, z: -8745, turn: -1.02, pitch: 0.18 }, // on the square in front of the stairs
   { name: 'Merdeka Square', x: -1995, z: 1080, turn: 0, pitch: 0.06 },

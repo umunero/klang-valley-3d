@@ -28,6 +28,7 @@ import { Trains } from './transit/trains.js';
 import { Travel } from './transit/travel.js';
 import { PLACES } from './ui/start.js';
 import { CityLight } from './world/citylight.js';
+import { Fountains } from './world/fountains.js';
 import { Picture } from './world/picture.js';
 import { makeNoise, shared } from './world/shade.js';
 import { makeShopArt } from './world/shopart.js';
@@ -368,6 +369,7 @@ export async function openCity(game, lines, loading, back) {
   game.guide = new Guide(game, game.planner);
   game.places = new Places(game);
   game.landmarks = new Landmarks(world);
+  game.fountains = new Fountains(world);
   const marker = new Marker(game.scene);
   game.passersby = new Passersby(game);
   game.traffic = new Traffic(game);
@@ -398,6 +400,7 @@ export async function openCity(game, lines, loading, back) {
           game.tracks.update(x, z);
           game.stations.update(x, z);
           game.landmarks.update(x, z);
+          game.fountains.update(x, z);
         }
         game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y);
       },
@@ -412,6 +415,7 @@ export async function openCity(game, lines, loading, back) {
   game.fit();
   if (back) game.time = back.time;
   const [warm] = await Promise.all([warmUp(game), game.start(back ?? PLACES[0], (share) => loading(0.4 + share * 0.6))]);
+  game.spoilt = game.picture.prove(); // effects that this device draws wrong
   game.render();
   game.scene.remove(warm);
   game.run();

@@ -18,7 +18,7 @@ export class Lamps {
     shape.setAttribute('aAt', this.rows);
     shape.instanceCount = 0;
     this.mesh = new THREE.Mesh(shape, lampMaterial());
-    this.mesh.frustumCulled = this.mesh.matrixAutoUpdate = false; // they stand all around
+    this.mesh.frustumCulled = false; // they stand all around
     this.mesh.visible = false;
     scene.add(this.mesh);
     this.last = null;

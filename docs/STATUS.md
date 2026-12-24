@@ -10,8 +10,9 @@
   to drive, sound. Flyovers have ramps, footbridges have stairs.
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
   ground-level stations follow the real ones. Timetable, travel times and route planner.
-- **Landmarks**: Petronas Towers, KL Tower, Merdeka 118, Exchange 106, Batu Caves, Merdeka Square, National Mosque,
-  Masjid Jamek, Thean Hou Temple, Bukit Jalil stadium, Sunway Pyramid, Blue Mosque, Putra Mosque.
+- **Landmarks**: Petronas Towers, Suria KLCC with the lake and its fountains, KL Convention Centre, KL Tower, Merdeka 118,
+  Exchange 106, Batu Caves, Merdeka Square, National Mosque, Masjid Jamek, Thean Hou Temple, Bukit Jalil stadium, Sunway
+  Pyramid, Blue Mosque, Putra Mosque. Those at KLCC were modelled after photos.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
   devices that are much too slow get the lesson and the map; they can still ask for the city.
@@ -20,8 +21,8 @@
 
 ## How it was checked
 
-- `npm test`: 99 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
-  unpacking).
+- `npm test`: 107 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
+  unpacking, landmarks).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -34,8 +35,10 @@ The next steps are in [NEXT.md](NEXT.md).
 
 - One real phone was used (Android, Chrome): 61 pictures a second, 100 % even. No iPhone, tablet, Mac, Safari or Firefox;
   they were only imitated in Chrome.
-- **Fault:** on that phone the sky is black on the level "medium". The game chose "low" there, which is fine, but faster
-  phones may get "medium" by themselves.
+- **That phone has to be measured again.** These faults were found and mended afterwards: trees, people and street lamps close
+  to the player were drawn at the Petronas Towers instead, every second far tree was missing, and on the level "medium" the
+  sky was black and floors and walls had dark stripes. The city is right now, but there is more to draw. A laptop and all
+  imitated phones are still smooth, see [devices.md](devices.md).
 - On a laptop with a simple graphics chip, 8 to 14 of 100 pictures come late at the two busiest places.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
 - The sounds were measured, but nobody listened to them.

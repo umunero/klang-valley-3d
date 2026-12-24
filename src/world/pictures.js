@@ -15,12 +15,13 @@ export class Pictures {
   }
 
   // One at a time. Gives null while another one is being made, or when there is no such tile.
-  mapImage(tx, tz, size) {
+  // paper: in the light colours of the map screen.
+  mapImage(tx, tz, size, paper = false) {
     if (this.done) return Promise.resolve(null);
     this.helper ??= this.employ();
     return new Promise((done) => {
       this.done = done;
-      this.pieces.get(tx, tz).then((packed) => this.helper?.postMessage({ id: ++this.count, map: true, tx, tz, size, packed })).catch(() => this.answer(null));
+      this.pieces.get(tx, tz).then((packed) => this.helper?.postMessage({ id: ++this.count, map: true, tx, tz, size, paper, packed })).catch(() => this.answer(null));
     });
   }
 

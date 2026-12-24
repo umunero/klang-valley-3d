@@ -11,7 +11,7 @@ export class Game {
   constructor(holder) {
     this.holder = holder;
     this.input = new Input(holder);
-    this.time = 17 * 60; // minutes since midnight
+    this.time = 8 * 60 + 40; // minutes since midnight: in the morning the sun shines on the front of the towers
     this.clock = 0; // seconds played
     this.paused = false;
     this.running = false; // the 3D city is on the screen

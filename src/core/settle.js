@@ -18,3 +18,16 @@ export function settle(o, moved = false) {
   const { children } = o;
   for (let i = 0; i < children.length; i++) settle(children[i], moved);
 }
+
+// For checks: how many things are drawn somewhere else than where they were put. That happens when
+// something has matrixAutoUpdate = false and moves without updateMatrix().
+export function misplaced(o, parent = null) {
+  if (!o.visible) return 0;
+  // What moves by itself may have moved since the last picture. That is fine, so it is worked out first.
+  if (!parent) o.updateMatrixWorld();
+  const want = o.matrix.clone().compose(o.position, o.quaternion, o.scale);
+  if (parent) want.premultiply(parent.matrixWorld);
+  let n = want.elements.some((v, i) => Math.abs(v - o.matrixWorld.elements[i]) > 0.01) ? 1 : 0;
+  for (const child of o.children) n += misplaced(child, o);
+  return n;
+}

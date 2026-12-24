@@ -1,6 +1,6 @@
 // Paints two pictures of the whole Klang Valley from the finished map tiles:
 //   far.webp  the ground seen from far away in the game
-//   map.webp  the map screen, zoomed out
+//   map.webp  the map screen, zoomed out, in its paper colours
 // Uses the same painting code as the game, so near and far match.
 
 import { readFileSync, readdirSync, writeFileSync } from 'node:fs';
@@ -8,6 +8,7 @@ import { gunzipSync } from 'node:zlib';
 import { createCanvas } from '@napi-rs/canvas';
 import { EARTH, MAP } from '../shared/palette.js';
 import { TILE, WORLD } from '../shared/geo.js';
+import { toPaper } from '../shared/paper.js';
 import { tilesOf } from '../shared/pack.js';
 
 globalThis.OffscreenCanvas = class {
@@ -60,6 +61,9 @@ for (const { tx, tz, bytes } of all) {
   place(far, ground, tx, tz);
   place(map, paintMap(tile, 200), tx, tz);
 }
+const dots = map.g.getImageData(0, 0, map.canvas.width, map.canvas.height);
+toPaper(dots.data);
+map.g.putImageData(dots, 0, 0);
 for (const [name, s, quality] of [['far.webp', far, 78], ['map.webp', map, 82]]) {
   const data = await s.canvas.encode('webp', quality);
   writeFileSync(new URL(name, OUT), data);

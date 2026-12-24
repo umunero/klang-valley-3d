@@ -2,6 +2,8 @@
 // the background (worker.js), or in small steps on the page where that is not possible (here.js).
 
 import { TILE } from '../../shared/geo.js';
+import { AREA } from '../../shared/kinds.js';
+import { LANDMARKS, replaced } from '../../shared/landmarks.js';
 import { unpack } from '../load.js';
 import { buildBuildings } from './buildings.js';
 import { groundMesh, lawns, paintGround, paintHeights, paintMap } from './paint.js';
@@ -13,19 +15,30 @@ import { findWay } from './ways.js';
 
 export async function readTile(job) {
   if (job.way) return Promise.all(job.packs.map(readTile)); // all tiles around the way
-  return decode(await unpack(job.packed), job.tx, job.tz);
+  return pave(decode(await unpack(job.packed), job.tx, job.tz));
+}
+
+// Adds the squares around landmarks that the map lacks.
+function pave(tile) {
+  for (const { x, z, paved } of LANDMARKS) {
+    if (!paved || Math.floor(x / TILE) !== tile.tx || Math.floor(z / TILE) !== tile.tz) continue;
+    for (const ring of paved) tile.areas.push({ kind: AREA.plaza, rings: [Float32Array.from(ring.flat(), (v, i) => v - (i % 2 ? tile.oz : tile.ox))] });
+  }
+  return tile;
 }
 
 // Yields between its steps and returns the result.
-// job.detail 2: everything, 1: simple buildings, 0: only the big ones. job.map: only a picture for the map.
+// job.detail 2: everything, 1: simple buildings, 0: only the big ones. job.map: only a picture for the map,
+// with job.paper in the light colours of the map screen.
 // job.plain: for weak devices, with fewer details.
 // job.way: only a way on foot, { from, to }.
 export function* makeTile(tile, job, terrain) {
-  if (job.map) return { image: paintMap(tile, job.size) };
+  if (job.map) return { image: paintMap(tile, job.size, job.paper) };
   if (job.way) return { way: yield* findWay(tile, job.way, terrain) };
   const { detail, plain } = job;
   const near = detail === 2;
   for (const ring of job.holes ?? []) tile.areas.push({ kind: 99, rings: [ring] });
+  const city = { ...tile, buildings: tile.buildings.filter((b) => !replaced(b.rings[0], tile.ox, tile.oz)) };
   const walls = [];
   const plan = {};
   const trees = plantTrees(tile, terrain, detail, job.trees, job.avoid, plan);
@@ -39,7 +52,7 @@ export function* makeTile(tile, job, terrain) {
   ground.ball = balls(ground, [0, ground.idx.length]);
   const image = paintGround(tile, job.paint, detail, trees);
   yield;
-  const buildings = buildBuildings(tile, terrain, detail, near ? walls : null, plain);
+  const buildings = buildBuildings(city, terrain, detail, near ? walls : null, plain);
   if (buildings) buildings.lists = [squares(buildings)];
   yield;
   const roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
@@ -49,7 +62,7 @@ export function* makeTile(tile, job, terrain) {
     roads.mesh.lists = cuts.slice(1).map((to, i) => squares(roads.mesh, cuts[i], to));
   }
   yield;
-  const out = { ground, image, buildings, trees, roads: roads.mesh, high: paintHeights(tile, trees) };
+  const out = { ground, image, buildings, trees, roads: roads.mesh, high: paintHeights(city, trees) };
   if (near) {
     yield;
     out.lawn = lawns(image, plan.free);

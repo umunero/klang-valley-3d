@@ -3,9 +3,6 @@
 Every job stands on its own, so several devices can work at the same time. The heavy ones are here so that the
 computer on which the game was made does not have to do them.
 
-**That computer is working on this right now, so please leave it alone:** the black sky on phones on the level "medium"
-(`src/world/picture.js`), and the looks of KLCC: the front of the mall, the lake, the orange ground.
-
 | Job | What it needs | Load | Time |
 | --- | --- | --- | --- |
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone |
@@ -35,8 +32,9 @@ from this page when it is done.
 
 ## 1. Real phones and tablets
 
-The most important job. One Android phone is done and very smooth (see [devices.md](devices.md)); an iPhone, a tablet and a
-weaker phone are missing.
+The most important job. One Android phone was very smooth (see [devices.md](devices.md)), but that was before near trees,
+people and lamps were drawn at the right place, so it has to be measured again. An iPhone, a tablet and a weaker phone are
+missing.
 
 1. On the computer: `npm run build`, then `npm run preview -- --host`. It prints an address like `http://192.168.0.10:4173`.
    If the phone cannot open it, allow Node.js in the firewall of the computer for private networks.
@@ -49,6 +47,11 @@ weaker phone are missing.
 **Done when** an iPhone, a tablet and a weak Android phone show 27 pictures a second or more, more than 75 % even, and no
 errors. That is what the game itself calls "Smooth on this device".
 **If not:** the result names the places that were slow. Go on with job 4.
+
+**Also try the level "medium"** (the button with the sliders, "Picture quality") on a good phone, and check again. The sky must
+not be black, and the result must not name anything under "Errors". If it is as smooth as "low", such phones may get
+"medium" by themselves: lower the chip speed 0.75 in `levelFor` (`src/core/settings.js`) to a little below the speed of that
+phone (the result names it).
 
 ## 2. All imitated devices
 

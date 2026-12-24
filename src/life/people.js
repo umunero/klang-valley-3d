@@ -339,7 +339,6 @@ export class Crowd {
     ['iTop', 'iBottom', 'iSkin', 'iHair'].forEach((k, i) => g.setAttribute(k, new THREE.InterleavedBufferAttribute(colors, 4, i * 4, true)));
     g.boundingSphere = new THREE.Sphere();
     this.mesh = new THREE.Mesh(g, materials.body);
-    this.mesh.matrixAutoUpdate = false;
     this.mesh.customDepthMaterial = materials.shadow;
     this.mesh.castShadow = shadows;
     this.mesh.receiveShadow = shadows;

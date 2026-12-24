@@ -2,6 +2,7 @@
 
 import { TILE, inWorld, tileKey } from '../shared/geo.js';
 import { BRIDGE } from '../shared/kinds.js';
+import { LANDMARKS } from '../shared/landmarks.js';
 import { clamp } from './core/math.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -38,6 +39,11 @@ export class Places {
     world.underground = false;
     const e = station?.exits[place.exit ?? 0];
     let { x, z, turn } = e ? { x: e.sx, z: e.sz, turn: place.inward ? e.out + Math.PI : e.out } : place;
+    const seen = !station && LANDMARKS.find((m) => m.stand && m.x === x && m.z === z);
+    if (seen) {
+      [x, z] = seen.stand;
+      turn = Math.atan2(seen.z - z, seen.x - x);
+    }
     player.place(x, terrain.at(x, z), z, turn ?? player.turn);
 
     const from = performance.now();
@@ -46,15 +52,15 @@ export class Places {
       await wait(20);
       if (mine !== this.count) return;
     }
-    if (!station) {
+    if (!station && !seen) {
       const spot = this.free(x, z);
       turn ??= Math.hypot(spot.x - x, spot.z - z) > 1 ? Math.atan2(z - spot.z, x - spot.x) : spot.turn;
       ({ x, z } = spot);
-    } else game.stations.need(station);
+    } else if (station) game.stations.need(station);
     const ground = terrain.at(x, z);
     player.place(x, Math.max(ground, world.solids.floor(x, z, ground, 0.6)), z, turn ?? player.turn);
     follow.yaw = -player.turn - Math.PI / 2;
-    follow.pitch = place.pitch ?? -0.08;
+    follow.pitch = place.pitch ?? (seen ? 0.08 : -0.08);
     follow.now = Math.min(follow.now, follow.far);
     await wait(game.quick ? 0 : 260);
     // The light goes on when everything close by is built.

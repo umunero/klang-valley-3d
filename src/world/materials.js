@@ -180,7 +180,10 @@ const GROUND = {
     // The picture has one dot per metre. Edges get their natural roughness here.
     #ifndef DISTANT
       vec2 fray = (vec2(n1.g, texture2D(uNoise, vP * 0.29 + 0.4).g) - 0.5) * 2.2 + (vec2(n0.g, n0.b) - 0.5) * 0.7;
+      vec4 plain = texture2D(map, vMapUv);
       diffuseColor = texture2D(map, vMapUv + fray * 0.001 * (1.0 - smoothstep(40.0, 160.0, dist)));
+      // The shore of a lake or river is a clear line, see the kerb in paint.js.
+      diffuseColor = mix(diffuseColor, plain, step(min(plain.a, diffuseColor.a), 0.985));
     #endif
     float solid = diffuseColor.a;
     if (solid < 0.3) discard;
@@ -195,12 +198,12 @@ const GROUND = {
     vec2 p2 = mat2(0.8, 0.6, -0.6, 0.8) * vP * 0.71;
     vec2 sd2 = mat2(0.8, 0.6, -0.6, 0.8) * sd;
     float bump = ((texture2D(uNoise, vP * 1.1 + sd).r - texture2D(uNoise, vP * 1.1 - sd).r) * 0.6 + (texture2D(uNoise, p2 + sd2).r - texture2D(uNoise, p2 - sd2).r) * 0.6) * near;
-    vec3 grass = c * (0.42 + n0.r * 0.46 + n1.g * 0.36) * mix(vec3(1.18, 1.02, 0.72), vec3(0.76, 0.94, 0.80), clamp(n2.b * 0.75 + n3.a * 0.5 - 0.12, 0.0, 1.0)) * (1.0 + bump * 2.6);
+    vec3 grass = c * (0.42 + n0.r * 0.46 + n1.g * 0.36) * mix(vec3(1.05, 0.97, 0.76), vec3(0.76, 0.91, 0.80), clamp(n2.b * 0.75 + n3.a * 0.5 - 0.12, 0.0, 1.0)) * (1.0 + bump * 2.6);
     // Bare patches where many feet walk.
     grass = mix(grass, vec3(0.24, 0.185, 0.125) * (0.7 + n0.r * 0.6), smoothstep(0.70, 0.86, n1.b * 0.5 + n2.g * 0.6) * 0.65);
     vec3 earth = c * (0.62 + n0.r * 0.42 + n1.g * 0.3) * (1.0 + bump * 2.4);
-    // Old concrete in slabs, or asphalt where the picture is dark.
-    float tar = smoothstep(0.31, 0.24, dot(c, vec3(0.333)) + (n2.b - 0.5) * 0.03);
+    // Old concrete in slabs, or asphalt where the picture is dark. Dark but warm: only paving in the shade of a tree.
+    float tar = smoothstep(0.31, 0.24, dot(c, vec3(0.333)) + (n2.b - 0.5) * 0.03) * smoothstep(0.26, 0.20, 1.0 - c.b / max(c.r, 0.01));
     vec2 slab = vP / 3.1, sw = fwidth(vP) / 3.1;
     float joint = max(band(slab.x, 0.0, 0.008, sw.x), band(slab.y, 0.0, 0.008, sw.y)) * near;
     float tone = mix(0.5, hash(vec3(floor(slab), 3.0)), near);
@@ -305,7 +308,7 @@ export function plantMaterials(map, pictures, { soft = true } = {}) {
   const grass = tune(lambert({ ...base, alphaTest: 0.35 }), 'grass', {
     vertexTop: PLANT_TOP, normal: PLANT_NORMAL, vertex: PLANT,
     top: 'varying vec4 vTint; uniform vec3 uSunPower;',
-    color: 'diffuseColor.rgb *= vTint.rgb * 0.92;',
+    color: 'diffuseColor.rgb *= vTint.rgb * 1.2;',
     pre: 'normal *= faceDirection;',
     light: LEAF_LIGHT,
   });
@@ -327,9 +330,10 @@ export function plantMaterials(map, pictures, { soft = true } = {}) {
       objectNormal = normalize(aside * k.x * 0.9 + vec3(0.0, k.y * 0.8 + 0.25, 0.0) + back * 0.55);
     }`,
     vertex: `
-      float flip = mod(aTurn.x, 10.0) > 3.14 ? -1.0 : 1.0;
-      transformed = aAt.xyz + (aside * position.x * WIDE[sort] * flip + lean * position.y * TALL[sort] * (0.9 + 0.2 * fract(aTurn.y * 7.0))) * grow;
-      vMapUv = vec2((float(sort) + 0.004 + position.x + 0.5 - (position.x > 0.0 ? 0.008 : 0.0)) / 5.0, position.y);
+      transformed = aAt.xyz + (aside * position.x * WIDE[sort] + lean * position.y * TALL[sort] * (0.9 + 0.2 * fract(aTurn.y * 7.0))) * grow;
+      // Every second tree has its picture mirrored. A mirrored shape would show its back, and backs are not drawn.
+      float across = mod(aTurn.x, 10.0) > 3.14 ? -position.x : position.x;
+      vMapUv = vec2((float(sort) + 0.004 + across + 0.5 - (across > 0.0 ? 0.008 : 0.0)) / 5.0, position.y);
       vTint = vec4(${TINT}, 1.0);`,
     top: 'varying vec4 vTint; uniform vec3 uSunPower;',
     color: `float lod = max(0.0, 0.5 * log2(max(dot(dFdx(vMapUv * vec2(1280.0, 256.0)), dFdx(vMapUv * vec2(1280.0, 256.0))), dot(dFdy(vMapUv * vec2(1280.0, 256.0)), dFdy(vMapUv * vec2(1280.0, 256.0))))));

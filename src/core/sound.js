@@ -15,7 +15,7 @@ import Maker from './sounds/maker.js?worker';
 import { Announcer, arriveText, nextText } from './sounds/announce.js';
 import { Around } from './sounds/around.js';
 import { Engine } from './sounds/car.js';
-import { Rain, Traffic, Wind, airBrake, busy, passBy } from './sounds/city.js';
+import { Rain, Traffic, Water, Wind, airBrake, busy, passBy } from './sounds/city.js';
 import { airRelease, doorShut, doorSlide } from './sounds/doors.js';
 import { Escalator, Hall } from './sounds/hall.js';
 import { clamp, filter, gain, glide, rand, step } from './sounds/kit.js';
@@ -382,6 +382,9 @@ export class Sound {
     this.keep('traffic', traffic, Traffic, d)?.set(around.road);
     this.keep('wind', inTrain || l.car ? 0 : open * step(8, 80, l.height) * 0.2, Wind, d);
     this.keep('rain', this.rain * open * (inTrain || l.car ? 0.4 : 1) * 0.24, Rain, d);
+    const { fountains } = game, away = fountains?.away(l.x, l.z) ?? Infinity;
+    const splash = this.keep('water', away < 150 ? (open * (inTrain || l.car ? 0.3 : 1) * 0.17) / (1 + (away / 16) ** 2) : 0, Water, d);
+    if (splash) splash.set((((fountains.next.x - l.x) * Math.cos(l.yaw) - (fountains.next.z - l.z) * Math.sin(l.yaw)) / Math.max(away, 6)) * 0.7);
 
     const day = step(5.8, 7.2, hours) * (1 - step(18.7, 19.6, hours));
     const quietRoad = 1 - 0.45 * around.road;

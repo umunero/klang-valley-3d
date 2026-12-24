@@ -45,8 +45,8 @@ export const handheld = () => matchMedia('(pointer: coarse)').matches && !matchM
 const device = () => ({ hand: handheld(), memory: navigator.deviceMemory, cores: navigator.hardwareConcurrency });
 
 // With a processor slower than this the city shows less than some 25 pictures a second, whatever is
-// left out.
-export const HOPELESS = 0.065;
+// left out. Measured on imitated phones: 14 to 19 at a speed of 0.08, and 29 at 0.10.
+export const HOPELESS = 0.09;
 
 // How fast the processor is. Measured at the first visit, and at every visit as long as it seems hopeless.
 let measured;

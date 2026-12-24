@@ -3,6 +3,7 @@
 
 import { LANDMARKS } from '../../shared/landmarks.js';
 import { TILE, WORLD, inWorld, tileKey } from '../../shared/geo.js';
+import { toPaper } from '../../shared/paper.js';
 import { dataUrl } from '../load.js';
 import { bitmapOf } from '../world/canvas.js';
 import { Pictures } from '../world/pictures.js';
@@ -21,67 +22,16 @@ const REST = 120; // ms without a move after which such a map is drawn anew
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
 
-// ---------- the paper colours ----------
-
-// The map pictures are dark, for the small map in the game. For this screen every colour is turned
-// into ink on paper: brightness becomes a shade, and water, green and main roads keep their hue.
-const SHADES = [[36, 244, 241, 233], [43, 240, 237, 228], [52, 232, 228, 217], [61, 221, 216, 204], [72, 212, 207, 196], [84, 201, 196, 185],
-  [110, 191, 186, 176], [135, 178, 173, 163], [175, 164, 159, 149], [255, 150, 146, 138]];
-const HUES = { water: [184, 212, 228], green: [205, 223, 188], warm: [236, 217, 176] };
-
-const shadeTable = [0, 1, 2].map((c) => {
-  const out = new Uint8Array(256);
-  for (let v = 0; v < 256; v++) {
-    let i = 0;
-    while (i < SHADES.length - 2 && v > SHADES[i + 1][0]) i++;
-    const a = SHADES[i], b = SHADES[i + 1];
-    out[v] = mix(a[c + 1], b[c + 1], clamp((v - a[0]) / (b[0] - a[0]), 0, 1));
-  }
-  return out;
-});
-
-function toPaper(data) {
-  const [R, G, B] = shadeTable;
-  for (let i = 0; i < data.length; i += 4) {
-    const r = data[i], g = data[i + 1], b = data[i + 2];
-    const v = (r * 2 + g * 5 + b) >> 3;
-    let x = R[v], y = G[v], z = B[v];
-    const water = b - r - 24, green = g - (r > b ? r : b) - 1, warm = r - b - 10;
-    if (water > 0) {
-      const t = water > 26 ? 1 : water / 26;
-      x += (HUES.water[0] - x) * t;
-      y += (HUES.water[1] - y) * t;
-      z += (HUES.water[2] - z) * t;
-    } else if (green > 0) {
-      const t = green > 8 ? 1 : green / 8;
-      x += (HUES.green[0] - x) * t;
-      y += (HUES.green[1] - y) * t;
-      z += (HUES.green[2] - z) * t;
-    } else if (warm > 0) {
-      const t = warm > 45 ? 1 : warm / 45;
-      x += (HUES.warm[0] - x) * t;
-      y += (HUES.warm[1] - y) * t;
-      z += (HUES.warm[2] - z) * t;
-    }
-    data[i] = x;
-    data[i + 1] = y;
-    data[i + 2] = z;
-  }
-}
-
-// A paper coloured copy of a picture, made in strips so that the game does not stall.
-async function paperCopy(image, strip = 4096) {
+// A paper coloured copy of a picture that the city has made for the small map.
+async function paperCopy(image) {
   const canvas = document.createElement('canvas');
   canvas.width = image.width;
   canvas.height = image.height;
   const g = canvas.getContext('2d', { willReadFrequently: true });
   g.drawImage(image, 0, 0);
-  for (let y = 0; y < canvas.height; y += strip) {
-    const part = g.getImageData(0, y, canvas.width, Math.min(strip, canvas.height - y));
-    toPaper(part.data);
-    g.putImageData(part, 0, y);
-    if (y + strip < canvas.height) await new Promise((r) => setTimeout(r));
-  }
+  const dots = g.getImageData(0, 0, canvas.width, canvas.height);
+  toPaper(dots.data);
+  g.putImageData(dots, 0, 0);
   // The canvas that was read from stays in main memory; a bitmap draws much faster.
   const out = await bitmapOf(canvas);
   if (out !== canvas) canvas.width = canvas.height = 0;
@@ -144,7 +94,9 @@ const GLYPHS = {
   bluemosque: MOSQUE,
   theanhou: 'M2 7.500C5 7 7 5 8 3c1 2 3 4 6 4.500M3.500 11c2.500-.3 3.700-1.500 4.500-3 .8 1.500 2 2.700 4.500 3M5 11v3M11 11v3M3.500 14h9',
   stadium: 'M2 7c0-1.700 2.700-3 6-3s6 1.300 6 3-2.700 3-6 3-6-1.300-6-3zM2 7v3c0 1.700 2.700 3 6 3s6-1.300 6-3V7',
-  pyramid: 'M8 2.500L14.500 13.500h-13zM8 2.500v11',
+  pyramid: 'M8 2.5L14.5 13.5h-13zM8 2.5v11',
+  suria: 'M3.8 5.8h8.4l.8 8.2H3zM5.8 7.6V4.7a2.2 2.2 0 0 1 4.4 0v2.9',
+  convention: 'M1.5 8.5L4.8 4 8 8.5 11.2 4l3.3 4.5M2.8 9v5M13.2 9v5M1.5 14h13M6.5 14v-2.5h3V14',
 };
 
 // ---------- the map ----------
@@ -157,6 +109,8 @@ export class MapView {
     this.onTap = onTap;
     this.onMove = onMove;
     this.g = canvas.getContext('2d', { alpha: false });
+    this.g.fillStyle = LAND; // not black while the train lines are loading
+    this.g.fillRect(0, 0, canvas.width, canvas.height);
     this.view = { x: 0, z: 0, k: 0.12 };
     this.insets = { left: 0, right: 0, top: 0, bottom: 0 };
     this.w = this.h = 0;
@@ -519,16 +473,16 @@ export class MapView {
 
   // ---------- pictures ----------
 
-  // The whole valley, seen from far.
+  // The whole valley, seen from far. A small phone without the city gets it a little smaller: that is
+  // sharp enough there, and needs only half of the memory.
   loadBase() {
     if (this.baseAsked) return;
     this.baseAsked = true;
     fetch(dataUrl('map.webp'))
       .then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`HTTP ${res.status}`))))
-      .then((blob) => bitmapOf(blob))
-      .then(async (image) => {
-        this.base = await paperCopy(image, 160);
-        image.close?.();
+      .then((blob) => bitmapOf(blob, this.game.lite && Math.min(innerWidth, innerHeight) < 500 ? 2000 : 0))
+      .then((image) => {
+        this.base = image;
         this.dirty = true;
       })
       .catch((e) => {
@@ -571,10 +525,9 @@ export class MapView {
     tile.asking = true;
     this.asking++;
     try {
-      const image = ready?.width ? ready : await maker.mapImage(tile.tx, tile.tz, 512);
+      const image = ready?.width ? await paperCopy(ready) : await maker.mapImage(tile.tx, tile.tz, 512, true);
       if (image) {
-        tile.picture = await paperCopy(image);
-        if (image !== ready) image.close?.();
+        tile.picture = image;
         this.dirty = true;
         this.forget();
       } else {

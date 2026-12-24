@@ -4,6 +4,7 @@
 import { AREA, COVERED, AISLE, ROAD } from '../../shared/kinds.js';
 import { EARTH, GROUND, MAP } from '../../shared/palette.js';
 import { TILE } from '../../shared/geo.js';
+import { toPaper } from '../../shared/paper.js';
 import { newCanvas, pictureOf } from './canvas.js';
 
 const HOLE = 99;
@@ -161,6 +162,30 @@ export function paintGround(tile, size, detail, trees) {
     g.globalCompositeOperation = 'destination-out';
     g.globalAlpha = 0.4;
     g.drawImage(wet.canvas, 0, 0);
+    g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
+    // In the city a kerb of stone runs around lakes, but not where a lake only goes on in the next tile.
+    if (detail < 2 || city < 0.4) return;
+    const border = (u, v) => (u < 0.5 && v < 0.5) || (u > TILE - 0.5 && v > TILE - 0.5);
+    g.beginPath();
+    for (const a of tile.areas) {
+      if (a.kind !== AREA.water) continue;
+      for (const r of a.rings) {
+        for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+          if (border(r[j], r[i]) || border(r[j + 1], r[i + 1])) continue;
+          g.moveTo(r[j] * k, r[j + 1] * k);
+          g.lineTo(r[i] * k, r[i + 1] * k);
+        }
+      }
+    }
+    g.strokeStyle = EARTH.kerb;
+    g.lineWidth = 1.2 * k;
+    g.stroke();
+    // A trace less than solid: the ground material keeps such places free of ragged edges.
+    g.globalCompositeOperation = 'destination-out';
+    g.globalAlpha = 0.03;
+    g.lineWidth = 3.2 * k;
+    g.stroke();
     g.globalAlpha = 1;
     g.globalCompositeOperation = 'source-over';
   };
@@ -330,10 +355,10 @@ export function ringArea(r) {
 
 const MAP_WIDTH = { [ROAD.motorway]: 13, [ROAD.trunk]: 12, [ROAD.primary]: 10, [ROAD.secondary]: 8, [ROAD.tertiary]: 7, [ROAD.street]: 5, [ROAD.service]: 3, [ROAD.plaza]: 3, [ROAD.path]: 1.4, [ROAD.steps]: 1.4, [ROAD.track]: 1.4 };
 
-export function paintMap(tile, size) {
+export function paintMap(tile, size, paper = false) {
   const k = size / TILE;
   const canvas = newCanvas(size);
-  const g = canvas.getContext('2d', { alpha: false });
+  const g = canvas.getContext('2d', { alpha: false, willReadFrequently: paper });
   g.fillStyle = MAP.land;
   g.fillRect(0, 0, size, size);
   g.lineJoin = 'round';
@@ -381,6 +406,11 @@ export function paintMap(tile, size) {
       line(g, e.pts, k);
       g.stroke();
     }
+  }
+  if (paper) {
+    const dots = g.getImageData(0, 0, size, size);
+    toPaper(dots.data);
+    g.putImageData(dots, 0, 0);
   }
   return pictureOf(canvas);
 }

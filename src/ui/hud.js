@@ -29,7 +29,7 @@ export class Place {
     this.area = el('div.kv-place-area', 'Klang Valley');
     this.street = el('div.kv-place-street');
     this.sky = icon('sun', 16);
-    this.clock = el('span', '17:00');
+    this.clock = el('span', '08:40');
     this.node = el('div.kv-panel.kv-place', this.area, this.street, el('div.kv-place-time', this.sky, this.clock));
     this.bigName = el('div.kv-bigname-name');
     this.bigInfo = el('div.kv-bigname-info');

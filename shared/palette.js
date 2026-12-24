@@ -7,11 +7,11 @@ const byKind = (colors) => Object.fromEntries(Object.entries(colors).map(([k, c]
 export const GROUND = byKind({
   airfield: '#848c5c', homes: '#94918a', shops: '#949189', factory: '#8f8e8a', civic: '#99978b', square: '#a8a196', farm: '#8b9155', palms: '#617241',
   bare: '#9b7d60', grass: '#7f8b56', scrub: '#6c7a4a', park: '#74864d', forest: '#465839', golf: '#79924d', cemetery: '#838d63', wetland: '#6a7556',
-  sand: '#d3c394', rock: '#9c968a', gravel: '#aaa294', paved: '#96948e', water: '#5a7671', plaza: '#bcb2a3', parking: '#7f8081', track: '#a8573f',
+  sand: '#d3c394', rock: '#9c968a', gravel: '#aaa294', paved: '#96948e', water: '#5a7671', plaza: '#bcb2a3', parking: '#7f8081', track: '#7d544b',
   pitch: '#658647', court: '#4f8090', play: '#c08c5c', pool: '#4db4cb', apron: '#b2b1ab', runway: '#6d6e71',
 });
 
-export const EARTH = { city: '#918f89', open: '#818a5d', river: '#7d7a5e', road: '#66686a', path: '#b3aa9b', verge: '#7f8a58' };
+export const EARTH = { city: '#918f89', open: '#818a5d', river: '#7d7a5e', road: '#66686a', path: '#b3aa9b', verge: '#7f8a58', kerb: '#c4bdb0' };
 
 // The map is dark so the train lines stand out.
 export const MAP = {

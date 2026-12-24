@@ -409,10 +409,10 @@ export class World {
   }
 
   // For the map screen: a picture of one tile.
-  async mapImage(tx, tz, size) {
+  async mapImage(tx, tz, size, paper = false) {
     const w = this.workers.find((k) => !k.busy);
     if (!w) return null;
-    const out = await this.send(w, { map: true, tx, tz, size });
+    const out = await this.send(w, { map: true, tx, tz, size, paper });
     return out.image ?? null;
   }
 
