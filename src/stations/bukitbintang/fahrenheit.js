@@ -3,7 +3,7 @@
 // Sizes from docs/handover/bukitbintang.md, chapter 9 (± 1.5 m). The map has one block of 27.4 m here; the towers stand on it.
 
 import { KIND } from '../../world/build.js';
-import { UP, back, flat, front, mix } from '../../world/fronts.js';
+import { UP, back, flat, front, mix, slab } from '../../world/fronts.js';
 import { board, clad } from '../parts.js';
 import { off, outside, screen } from './helpers.js';
 
@@ -258,16 +258,6 @@ function windows(t, w, s0, s1, y, skip = []) {
   }
 }
 
-// A box along a front without its back.
-const slab = (b, w, s0, s1, y0, y1, o0, o1) => {
-  const c = w.at;
-  flat(b, [c(s0, y0, o1), c(s1, y0, o1), c(s1, y1, o1), c(s0, y1, o1)], w.out);
-  flat(b, [c(s0, y1, o0), c(s1, y1, o0), c(s1, y1, o1), c(s0, y1, o1)], UP);
-  flat(b, [c(s0, y0, o0), c(s1, y0, o0), c(s1, y0, o1), c(s0, y0, o1)], back(UP));
-  flat(b, [c(s0, y0, o0), c(s0, y0, o1), c(s0, y1, o1), c(s0, y1, o0)], back(w.along));
-  flat(b, [c(s1, y0, o0), c(s1, y0, o1), c(s1, y1, o1), c(s1, y1, o0)], w.along);
-};
-
 // ---------- the parts ----------
 
 const MINTS = (k) => [MINT, 0xa6d6cd, 0x94c8bf][k % 3];
@@ -342,6 +332,31 @@ function entrance(t, y, w) {
     b.use(0x1b1e22, KIND.paint, { night: 0.4 });
     slab(b, w, s, s + 1.1, gy(s) + 0.2, gy(s) + 4.4, 0.1, 0.36);
     board(t, 'f88_side', [w.at(s + 1.0, gy(s) + 0.4, 0.38), w.at(s + 0.1, gy(s) + 0.4, 0.38), w.at(s + 0.1, gy(s) + 4.2, 0.38), w.at(s + 1.0, gy(s) + 4.2, 0.38)]);
+  }
+}
+
+// The south-west end: a flat grey canopy over the shops, then the maroon awning of a restaurant with three tables.
+function west(t, y) {
+  const { b, plain } = t, f = front(WEST, T1);
+  b.use(0x7c8084, KIND.paint, { night: 0.5 });
+  slab(b, f, 1, 12, y + 4.5, y + 4.7, 0.4, 3.4);
+  if (plain) return;
+  // The awning slopes down towards the street; the valance hangs from its edge.
+  const up = [f.out[0] * 0.35, 1, f.out[2] * 0.35], down = [-up[0], -1, -up[2]];
+  const a = [f.at(13, y + 3.9, 0.5), f.at(23, y + 3.9, 0.5), f.at(23, y + 3.1, 2.7), f.at(13, y + 3.1, 2.7)];
+  b.use(0x7a2230, KIND.cloth, { night: 0.5 });
+  flat(b, a, up);
+  flat(b, a, down);
+  const v = [f.at(13, y + 2.75, 2.7), f.at(23, y + 2.75, 2.7), f.at(23, y + 3.1, 2.7), f.at(13, y + 3.1, 2.7)];
+  flat(b, v, f.out);
+  flat(b, v, back(f.out));
+  // Tables: a thin top on one leg.
+  for (const s of [15, 18, 21]) {
+    const [x, , z] = f.at(s, 0, 1.6), g = t.ground(x, z);
+    b.use(0x3a2f28, KIND.paint, { night: 0.4 });
+    b.beam([x, g, z], [x, g + 0.72, z], 0.08);
+    b.use(0xe8e2d6, KIND.paint, { night: 0.5 });
+    b.box(x - 0.4, x + 0.4, g + 0.72, g + 0.77, z - 0.4, z + 0.4, 'xXyYzZ');
   }
 }
 
@@ -527,6 +542,7 @@ export function fahrenheit(t, street) {
   const y = street(BLOCK), yt = street(TOWER), yf = street(FLATS);
   walls(t, y);
   arm(t, y);
+  west(t, y);
   tower(t, y, yt);
   flats(t, y, yf);
   if (!t.plain) balconies(t, y, yf);
