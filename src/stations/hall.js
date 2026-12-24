@@ -13,6 +13,10 @@ const LIT = 0.84;
 const TURN = 1.8; // metres up or down the stairs at which the game goes on to the next place
 
 const RISE = 4.2, RUN = RISE * SLOPE;
+// From this height above the rails the player is in the hall, on its stairs down or above them. A low hall (one island platform, floor at
+// 6.9) must leave the climb of the platform escalators out: they bring the player up from 1.05 (the platform) to TURN above it, and there
+// the game puts the player at the stairs down. Only from a little higher is the player on the stairs of the hall.
+const zone = (plan) => Math.max(plan.y - RISE - 0.4, 1.05 + TURN + 0.35);
 const inside = (r, u, v) => u > r[0] && u < r[1] && v > r[2] && v < r[3];
 // Where stairs start, the way they lead, and the rectangle they take up.
 const rect = ({ at: [u, v], dir: [du, dv] }) => {
@@ -182,7 +186,7 @@ export class Hall {
     const { travel, game } = this, s = travel.room, plan = this.of(s);
     if (!plan) return false;
     const { player } = game, y = player.y - s.st.y;
-    if (y > plan.y - RISE - 0.4) {
+    if (y > zone(plan)) {
       this.view.roof = s.st.y + plan.y + plan.high - 0.3 + Math.max(0, y - plan.y);
       game.view = this.view;
       if (y < plan.y - TURN) this.down(s, plan);
@@ -243,7 +247,7 @@ export class Hall {
   // Where the guide has to point: the next corner on the way to the exit or the platform it wants, or null.
   next(guide) {
     const { game } = this, s = this.travel.room, plan = this.of(s);
-    if (!plan || game.player.y - s.st.y < plan.y - RISE - 0.4) return null;
+    if (!plan || game.player.y - s.st.y < zone(plan)) return null;
     const { leg } = guide, st = guide.planner.network.stations[s.id], wait = guide.coming(), waits = wait?.station === s.id && leg.part !== 'out' ? guide.stopsFor(wait)[0] : null;
     let goal;
     if (waits) goal = plan.wells.find((w) => w.level === waits.edge.platform);

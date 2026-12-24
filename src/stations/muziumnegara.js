@@ -5,6 +5,7 @@
 
 import { KIND } from '../world/build.js';
 import { board, clad, crystal, nameOn, pylon, signpost, standing } from './parts.js';
+import { boards as hallBoards, hall } from './muziumnegara/hall.js';
 import { arms, jali, mural, museum } from './muziumnegara/museum.js';
 
 const MRT = '#0b8a43', GREEN = 0x0b8a43, NIGHT = '#15181d', WHITE = '#f4f5f3';
@@ -25,6 +26,8 @@ const boards = {
   meridien: { text: 'LE MERIDIEN', ink: '#ffffff', back: '#3a2a22', w: 340, h: 80, weight: 700 },
   armMrt: { text: 'MRT Muzium Negara', back: MRT, w: 336, h: 56 }, armSentral: { text: 'KL Sentral', back: '#5b4636', w: 336, h: 56 },
   armMuseum: { text: 'Muzium Negara', back: '#5b4636', w: 336, h: 56 }, armQ: { text: 'Q Sentral', back: '#5b4636', w: 336, h: 56 },
+  // In the hall below ground.
+  ...hallBoards,
 };
 
 const names = { name: 'station', down: 'trains' };
@@ -144,5 +147,5 @@ function* near(t) {
 export default {
   id: 'muziumnegara', x: -2720, z: 2370, r: 200,
   bare: [],
-  boards, entrances, seat: 0x33363b, far, near,
+  boards, entrances, hall, seat: 0x33363b, far, near,
 };
