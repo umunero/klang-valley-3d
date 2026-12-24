@@ -24,7 +24,8 @@ export const boards = {
   turnA: sign([['A', 'Q Sentral, Menara CIMB, St. Regis', 'right']], 510, 89),
   pintuA: sign([['A', 'Pintu A: Q Sentral, Menara CIMB', 'up']], 510, 89), pintuB: sign([['B', 'Pintu B: National Museum', 'up']], 510, 89),
   floorA: { text: 'A', ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 }, floorB: { text: 'B', ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 },
-  toSentral: sign([[null, 'KL Sentral: walkway', 'up']], 510, 89),
+  // The real way to the walkway leaves the hall beyond the gates (Jalan Jalan MRT, 5:33, from 0:35); it is not built, only this board.
+  toSentral: sign([[null, 'KL Sentral: walkway', 'right']], 510, 89),
 };
 
 // A band of paint along a wall, from [u0, v0] to [u1, v1], with the room on the side of the normal.
@@ -56,7 +57,7 @@ export const hall = {
     { at: [-58, 0], dir: east, board: 'turnA', w: 3.6, h: 0.63, rear: 'trainsUp' },
     { at: [-65.5, -9], dir: south, board: 'pintuA', w: 3.6, h: 0.63 },
     { at: [-44.5, 9], dir: north, board: 'pintuB', w: 3.6, h: 0.63 },
-    { at: [19.93, 0], dir: west, board: 'toSentral', w: 3.6, h: 0.63, low: 1.6 },
+    { at: [-30, 0], dir: east, board: 'toSentral', w: 3.6, h: 0.63 },
     { at: [19.93, 0], dir: west, board: 'station', w: 4.4, h: 0.6, low: 2.5 },
   ],
   marks: [
