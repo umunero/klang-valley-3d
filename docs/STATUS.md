@@ -6,10 +6,15 @@
   (machine, gates, signs, ride, change, way out). Then the same trip in the 3D city with a guide and tips.
 - **Guide**: leads along streets, footpaths and footbridges, not through houses, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
-- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, traffic, people, cars
-  to drive, sound. Flyovers have ramps, footbridges have stairs.
+- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
+  ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
+  edges between the map tiles.
+- **No other people and no cars**, so that every device has less to do. The owner decided that on 24 December 2026. Their
+  code is still there and tested, but it is not loaded: people in the streets, stations and trains, traffic with traffic
+  lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
-  ground-level stations follow the real ones. Timetable, travel times and route planner.
+  ground-level stations follow the real ones. Timetable, travel times and route planner. One can sit down on the seats.
+  At the end of a line the train says so and goes back; the rails end there at a buffer stop.
 - **Landmarks**: Petronas Towers, Suria KLCC with the lake and its fountains, KL Convention Centre, KL Tower, Merdeka 118,
   Exchange 106, Batu Caves, Merdeka Square, National Mosque, Masjid Jamek, Thean Hou Temple, Bukit Jalil stadium, Sunway
   Pyramid, Blue Mosque, Putra Mosque. Those at KLCC were modelled after photos.
@@ -33,8 +38,9 @@
 
 ## How it was checked
 
-- `npm test`: 138 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed, jumps,
-  the voice, unpacking, landmarks, stations with a look of their own).
+- `npm test`: 168 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+  streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
+  landmarks, stations with a look of their own).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -43,7 +49,8 @@
   Also without helpers in the background, with broken ones, and with files that cannot be loaded.
   How smooth it was: [devices.md](devices.md).
 - Firefox and Safari on a Mac: "Check this device", the city by day and by night, a station under the ground, a train
-  from inside, the lesson and a whole practice trip. Every sound was as loud as in Chrome, and the voice spoke.
+  from inside, the lesson and a whole practice trip. Every sound was as loud as in Chrome, and the voice spoke. In Safari
+  two fingers on a real trackpad make the map larger, and the page around it stays as it is.
 - Safari on an imitated iPhone: "Check this device", the lesson and a whole practice trip, turning and unfolding it, two
   fingers at once, another app and the lock screen, the sounds and the voice.
 - A real iPhone with Safari: "Check this device" three times, once in low power mode, all sounds and the voice by ear, the
@@ -56,25 +63,28 @@ The next steps are in [NEXT.md](NEXT.md).
 - Two real phones were used: Android with Chrome (61 pictures a second, 100 % even) and an iPhone with Safari (60, 97 to
   99 %; 30 in low power mode). No tablet and no weak phone; they were only imitated, so nobody knows how smooth the game
   is there.
-- **These phones and the Mac have to be measured again.** These faults were found and mended afterwards: trees, people and
-  street lamps close to the player were drawn at the Petronas Towers instead, every second far tree was missing, and on the
-  level "medium" the sky was black and floors and walls had dark stripes. The city is right now, but there is more to draw.
-  A laptop and all imitated phones are still smooth, see [devices.md](devices.md).
+- **These phones have to be measured again.** These faults were found and mended afterwards: trees and street lamps close to
+  the player were drawn at the Petronas Towers instead, every second far tree was missing, and on the level "medium" the sky
+  was black and floors and walls had dark stripes. That gave them more to draw. Then the people and cars went away, which
+  gives them less to do. On weak devices the picture also stayed dark for 14 seconds after some jumps, for example to KLCC
+  station; now it takes one second. A laptop, a Mac with Safari and Firefox, and all imitated phones are smooth, see
+  [devices.md](devices.md).
+- The new start and the city without people and cars were tried in Chrome and in Safari on an imitated iPhone. Safari on a
+  Mac, Firefox and real phones are still missing, see job 8 in [NEXT.md](NEXT.md).
 - Bukit Bintang was looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
   into all entrances, through the hall to both platforms, back out by every exit, and over the bridges. An imitated good phone
-  is as smooth there as before (60 pictures a second); no other device was measured. Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
+  is as smooth there as before (60 pictures a second); for the weak one see [devices.md](devices.md). Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
   is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
   the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical.
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits. Exit B
   of Tun Razak Exchange still stands in the middle of a zebra crossing.
-- On a laptop with a simple graphics chip, 2 to 14 of 100 pictures come late at the two busiest places, 3 to 4 of 100 on
-  average. No other computer was measured with this version.
+- On a laptop with a simple graphics chip, 2 to 14 of 100 pictures came late at the two busiest places, still with people and
+  cars.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
-- Traffic lights work, but have no poles. Shops are typical ones, not the real shop of each address, except the names
-  around Bukit Bintang.
+- Shops are typical ones, not the real shop of each address, except the names around Bukit Bintang.
 - "Arrive" in the route planner is real time. The day in the city runs 24 times faster.
 - Changes for some weeks, such as closed platforms or fewer trains, are left out.
 - Fares are those of June 2026.

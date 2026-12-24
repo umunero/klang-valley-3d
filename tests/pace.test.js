@@ -53,7 +53,7 @@ test('a slow graphics chip gets a less sharp picture, but 60 of them', () => {
   assert.ok(r.rate > 56 && r.late < 0.1, `${r.rate} a second, ${r.late} late`);
 });
 
-test('a slow processor loses cars and people, not sharpness', () => {
+test('a slow processor loses some of the view, not sharpness', () => {
   const r = play(new Pace(), { gpu: 5, cpu: 21 });
   assert.equal(r.every, 1);
   assert.equal(r.draw, 0);

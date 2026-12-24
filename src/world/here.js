@@ -14,7 +14,7 @@ export class Here {
 
   async work(job) {
     const { makeTile, readTile } = await import('./make.js'); // most visitors never need it on the page
-    const tile = await readTile(job);
+    const tile = await readTile(job, () => new Promise((go) => setTimeout(go)));
     return new Promise((done, fail) => {
       const { chores, terrain } = this;
       function* steps() {

@@ -1,7 +1,7 @@
 // The settings and help screens.
 
 import './map.css';
-import { save, settings } from '../core/settings.js';
+import { DRIVING, save, settings } from '../core/settings.js';
 import { el, key, setText, show, tap } from './dom.js';
 import { controlList } from './start.js';
 
@@ -114,15 +114,15 @@ export function settingsScreen(ui) {
 const KEYS = [
   ['Walking', [[['W', 'A', 'S', 'D'], 'walk'], [['Mouse'], 'look around'], [['Wheel'], 'camera nearer or further'], [['Shift'], 'run'], [['Space'], 'jump'], [['V'], 'eyes or behind']]],
   ['Trains', [[['E'], 'get on, get off, sit down'], [['N'], 'skip the wait or the ride'], [['V'], 'change the view']]],
-  ['Car', [[['F'], 'get in or out'], [['W', 'S'], 'drive, brake, reverse'], [['A', 'D'], 'steer'], [['Space'], 'hand brake'], [['Q'], 'horn'], [['V'], 'change the view']]],
+  DRIVING && ['Car', [[['F'], 'get in or out'], [['W', 'S'], 'drive, brake, reverse'], [['A', 'D'], 'steer'], [['Space'], 'hand brake'], [['Q'], 'horn'], [['V'], 'change the view']]],
   ['Map and screens', [[['M'], 'map and route planner'], [['+', '-'], 'zoom the map'], [['H'], 'this help'], [['Esc'], 'close']]],
-];
+].filter(Boolean);
 const FINGERS = [
   ['Walking', null],
   ['Trains', [[['Big button'], 'get on, get off, sit down'], [['Small buttons'], 'above it: skip the wait or the ride'], [['View'], 'change the view']]],
-  ['Car', [[['Car'], 'get in or out'], [['Left thumb'], 'drive and steer'], [['Brake'], 'stop']]],
+  DRIVING && ['Car', [[['Car'], 'get in or out'], [['Left thumb'], 'drive and steer'], [['Brake'], 'stop']]],
   ['Map', [[['Drag'], 'move the map'], [['Pinch'], 'zoom'], [['Tap'], 'choose where to go']]],
-];
+].filter(Boolean);
 const STEPS = {
   keys: [
     'Open the map (M), choose where you want to go and press Guide me. It leads you all the way.',

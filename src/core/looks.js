@@ -24,20 +24,21 @@ export function drawSteps(quality, w, h, dpr = 1) {
   });
 }
 
-// Steps that help the processor. reach: how far away houses and trees have details, and how far
-// tracks and trains can be seen. shade: shadows of things close by are drawn for every so many pictures.
+// Steps that help the processor. crowd: share of the other people and cars. reach: how far away houses and trees
+// have details, and how far tracks and trains can be seen. shade: shadows of things close by are drawn for every
+// so many pictures.
 const WORK = [
-  { cars: 1, people: 1, reach: 1, shade: 1 },
-  { cars: 0.65, people: 0.65, reach: 1, shade: 2 },
-  { cars: 0.4, people: 0.4, reach: 0.82, shade: 2 },
-  { cars: 0.25, people: 0.25, reach: 0.66, shade: 3 },
+  { crowd: 1, reach: 1, shade: 1 },
+  { crowd: 0.65, reach: 0.9, shade: 2 },
+  { crowd: 0.4, reach: 0.8, shade: 2 },
+  { crowd: 0.25, reach: 0.66, shade: 3 },
 ];
 export const workSteps = WORK.length - 1;
 
 export function lighten(quality, step) {
   const w = WORK[step];
   return {
-    cars: Math.round(quality.cars * w.cars), people: Math.round(quality.people * w.people), shade: w.shade,
+    cars: Math.round(quality.cars * w.crowd), people: Math.round(quality.people * w.crowd), shade: w.shade,
     near: quality.near * (0.5 + w.reach / 2), mid: quality.mid * w.reach, far: quality.far * w.reach, lines: w.reach,
   };
 }

@@ -7,8 +7,8 @@ import { Chores } from '../core/chores.js';
 import { handheld } from '../core/settings.js';
 import { dataUrl } from '../load.js';
 import { exactBitmapOf, paintsBehind } from './canvas.js';
-import { detailAt } from './detail.js';
 import { CAST } from './citylight.js';
+import { detailOf } from './detail.js';
 import { BLOCK, EVERY } from './distance.js';
 import { Greenery } from './greenery.js';
 import { Here } from './here.js';
@@ -56,8 +56,9 @@ export class World {
     this.quality = quality;
     this.chores = new Chores(); // everything that takes long and can be done bit by bit
     this.tiles = new Map(); // key -> what is on screen now
-    this.pending = new Map(); // key -> detail being built
+    this.pending = new Map(); // key -> detail being built, until it is on screen
     this.failed = new Map();
+    this.partial = new Set(); // tiles that were made before all their neighbours were here
     this.ready = []; // finished tiles waiting for their turn
     this.jobs = new Map();
     this.nextId = 1;
@@ -244,10 +245,10 @@ export class World {
         if (!inWorld(tx, tz)) continue;
         const key = tileKey(tx, tz);
         const has = this.tiles.get(key);
-        const detail = detailAt(this.quality, tx, tz, x, z, has?.detail);
+        const detail = detailOf(this.quality, tx, tz, x, z, has?.detail);
         if (detail < 0) continue;
         seen.add(key);
-        if (has?.detail === detail || this.pending.get(key) === detail) continue;
+        if ((has?.detail === detail && !(detail === 2 && this.partial.has(key))) || this.pending.get(key) === detail) continue;
         if ((this.failed.get(key) ?? 0) > performance.now()) continue;
         const d = Math.hypot((tx + 0.5) * TILE - x, (tz + 0.5) * TILE - z);
         // Seeing something everywhere comes first, then better versions of what is there.
@@ -261,12 +262,14 @@ export class World {
       const job = want.shift();
       if (!job) break;
       this.pending.set(job.key, job.detail);
+      this.partial.delete(job.key);
       this.send(w, {
         tx: job.tx, tz: job.tz, detail: job.detail, key: job.key,
         paint: this.quality.paint[job.detail], trees: this.quality.trees, plain: this.quality.plain, avoid: this.avoid.has(job.key) ? Float32Array.from(this.avoid.get(job.key)) : null, holes: this.holes.get(job.key),
       }).then((out) => {
-        this.pending.delete(job.key);
+        const over = () => this.pending.get(job.key) === job.detail && this.pending.delete(job.key);
         if (out.error) {
+          over();
           console.warn('tile', job.key, out.error);
           this.failed.set(job.key, performance.now() + 8000);
         } else {
@@ -274,12 +277,13 @@ export class World {
           this.ready.push(tile);
           this.chores.add(this.integrate(tile), { rank: job.detail === 2 ? 1 : 2, done: () => {
             this.ready.splice(this.ready.indexOf(tile), 1);
+            over();
             lookAt.next = 0;
           } });
         }
       });
     }
-    this.waiting = want.length + this.pending.size + this.ready.length;
+    this.waiting = want.length + this.pending.size;
   }
 
   send(worker, job) {
@@ -298,11 +302,20 @@ export class World {
     });
   }
 
-  // The packed tiles for a job.
-  async supply({ tx, tz, way, tiles }) {
-    if (!way) return { packed: await this.pieces.get(tx, tz) };
-    const packs = await Promise.all(tiles.map(([x, z]) => this.pieces.get(x, z).then((packed) => ({ tx: x, tz: z, packed }), () => null)));
-    return { packs: packs.filter(Boolean) };
+  // The packed tiles for a job. The nearest tiles also get their neighbours, because houses and roads reach over
+  // the edge. When some of them take longer than a second the tile is made without them, and once more later.
+  async supply({ tx, tz, detail, way, tiles }) {
+    const pack = ([x, z]) => this.pieces.get(x, z).then((packed) => ({ tx: x, tz: z, packed }), () => null);
+    if (way) return { packs: (await Promise.all(tiles.map(pack))).filter(Boolean) };
+    const packed = await this.pieces.get(tx, tz);
+    if (detail !== 2) return { packed };
+    const around = [];
+    for (let x = tx - 1; x <= tx + 1; x++) for (let z = tz - 1; z <= tz + 1; z++) if ((x !== tx || z !== tz) && inWorld(x, z)) around.push([x, z]);
+    const here = [], every = Promise.all(around.map((at) => pack(at).then((p) => p && here.push(p))));
+    await Promise.race([every, new Promise((done) => setTimeout(done, 1000))]);
+    const { length } = here;
+    every.then(() => here.length > length && this.partial.add(tileKey(tx, tz)));
+    return { packed, around: here.slice() };
   }
 
   // A way on foot along the streets to one of the places in a list, see ways.js. The next free helper
@@ -436,7 +449,7 @@ export class World {
     const old = this.tiles.get(key);
     if (old) this.dispose(old);
     this.tiles.set(key, {
-      key, tx, tz, ox, oz, detail, group, map, image: out.map ?? null, trees: out.trees, lawn: out.lawn, walls: out.walls, lifts: out.lifts,
+      key, tx, tz, ox, oz, detail, group, map, image: out.map ?? null, trees: out.trees, lawn: out.lawn, walls: out.walls, lifts: out.lifts, pavements: out.pavements,
       graph: out.graph, walks: out.walks, lamps: out.lamps, shine: out.buildings?.shine, names: out.names, places: out.places,
     });
     this.mask.image.data[(tz * TILE - WORLD.z0) / TILE * COLS + (tx * TILE - WORLD.x0) / TILE] = 255;

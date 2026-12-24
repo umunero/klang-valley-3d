@@ -2,7 +2,7 @@
 // is cut into pieces of a few hundred metres that appear when you come near.
 
 import * as THREE from 'three';
-import { sum } from '../core/math.js';
+import { clamp, sum } from '../core/math.js';
 import { stationLayout } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { CAST } from '../world/citylight.js';
@@ -17,6 +17,7 @@ const PIECE = 36; // points per piece
 const C = {
   deck: [150, 148, 142, KIND.concrete], side: [188, 186, 179, KIND.concrete], under: [152, 151, 146, KIND.concrete], rail: [104, 88, 76, 0], shiny: [190, 190, 190, KIND.steel],
   tube: [104, 106, 108, KIND.concrete], dark: [58, 60, 63, 0], wall: [172, 169, 160, KIND.concrete], steel: [120, 126, 130, 0], plate: [168, 172, 174, KIND.steel], stones: [140, 130, 120, KIND.ballast],
+  red: [196, 38, 32, 0], white: [236, 234, 228, 0],
 };
 
 export class Shape {
@@ -103,6 +104,16 @@ export class Tracks {
         track.ground[i] = world.terrain.at(track.x[i], track.z[i]);
         const h = track.y[i] - track.ground[i];
         track.kind[i] = h < -ROOF ? 2 : h < 0.15 ? 1 : 0;
+      }
+      // A tunnel that is less deep in its last metres is still a tunnel, not a pit in the street. The map has an
+      // opening there, which gets a lid.
+      track.lids = [];
+      for (const [end, step] of [[0, 1], [n - 1, -1]]) {
+        let k = end;
+        while (track.kind[k] === 1 && track.y[k] - track.ground[k] < -4) k += step;
+        if (track.kind[k] !== 2) continue;
+        for (let q = end; q !== k; q += step) track.kind[q] = 2;
+        if (Math.abs(k - end) > 1) track.lids.push([Math.min(end, k - step), Math.max(end, k - step)]);
       }
       return track;
     });
@@ -265,6 +276,12 @@ export class Tracks {
         for (const h of mouth < 5 ? [deep, open] : [deep]) this.tube(h, t, i, j, at, band, h === open);
         if (mouth === 0) this.portal(open, t, i, at, land);
       }
+      if (t.lids.some(([a, b]) => i >= a && i < b)) {
+        const lid = (v0, y0, v1, y1) => band(open, i, land(i, v0, y0), land(i, v1, y1), land(j, v0, y0), land(j, v1, y1), C.deck);
+        lid(-3.3, 0.05, 3.3, 0.05);
+        lid(-3.3, -0.3, -3.3, 0.05);
+        lid(3.3, 0.05, 3.3, -0.3);
+      }
       if (t.l === 6 && kind !== 2 && i % 5 === 0) this.mast(open, t, i, at, side);
       if (t.l === 6) {
         const wire = 5.35;
@@ -272,6 +289,7 @@ export class Tracks {
         band(kind === 2 ? deep : open, i, at(i, 0, wire + 0.03), at(i, 0, wire), at(j, 0, wire + 0.03), at(j, 0, wire), C.dark);
       }
     }
+    for (const i of [0, t.x.length - 1]) if ((i === from || i === to) && this.isEnd(t, i)) this.ending(open, deep, t, i, land, walls);
     if (walls.length) p.walls = this.world.solids.add(p.x, p.z, p.r + 10, walls);
     for (const [shape, group, material] of [[open, this.open, this.material], [deep, this.deep, this.inside]]) {
       const mesh = shape.mesh(material);
@@ -301,6 +319,73 @@ export class Tracks {
       else strip(v, -0.76, v, -0.62, C.plate);
       if (s > 0) strip(w, -0.62, v, -0.62, C.steel);
       else strip(v, -0.62, -w, -0.62, C.steel);
+    }
+  }
+
+  // Does a line end at this end of a track? Not where another track goes on.
+  isEnd(t, i) {
+    for (const o of this.tracks) {
+      for (let k = 1; o !== t && k < o.x.length; k++) {
+        const ax = o.x[k - 1] - t.x[i], az = o.z[k - 1] - t.z[i];
+        if (Math.abs(ax) > 60 || Math.abs(az) > 60 || Math.abs(o.y[k] - t.y[i]) > 3) continue;
+        const ux = o.x[k] - o.x[k - 1], uz = o.z[k] - o.z[k - 1], f = clamp(-(ax * ux + az * uz) / (ux * ux + uz * uz || 1), 0, 1);
+        if (Math.hypot(ax + ux * f, az + uz * f) < 1.2) return false;
+      }
+    }
+    return true;
+  }
+
+  // The end of a line: a buffer stop on the rails, and a wall that closes the viaduct, the cutting or the tunnel.
+  ending(open, deep, t, i, land, walls) {
+    const into = i ? -1 : 1, k = i ? i - 1 : 0, kind = Math.max(t.kind[k], t.kind[k + 1]), g = kind === 2 ? deep : open;
+    // u metres along the rails from their end, v to the right, y above the rails
+    const at = (u, v, y) => [t.x[i] + t.dx[i] * u * into - t.dz[i] * v, t.y[i] + y, t.z[i] + t.dz[i] * u * into + t.dx[i] * v];
+    const face = (a, b, c, d, color, glow) => (into > 0 ? g.quad(a, b, c, d, color, glow) : g.quad(b, a, d, c, color, glow));
+    // lean: how much further along its upper end lies
+    const box = (u0, u1, v0, v1, y0, y1, color, lean = 0, glow = 0) => {
+      const a = u0 + lean, b = u1 + lean;
+      face(at(a, v0, y1), at(a, v1, y1), at(b, v1, y1), at(b, v0, y1), color, glow);
+      face(at(u1, v0, y0), at(b, v0, y1), at(b, v1, y1), at(u1, v1, y0), color, glow);
+      face(at(u0, v0, y0), at(u0, v1, y0), at(a, v1, y1), at(a, v0, y1), color, glow);
+      face(at(u0, v1, y0), at(u1, v1, y0), at(b, v1, y1), at(a, v1, y1), color, glow);
+      face(at(u0, v0, y0), at(a, v0, y1), at(b, v0, y1), at(u1, v0, y0), color, glow);
+    };
+    // A beam in red and white, and a red lamp on it
+    const board = (u, w, y0, y1, parts) => {
+      for (let q = 0; q < parts; q++) box(u, u + 0.14, w * ((2 * q) / parts - 1), w * ((2 * q + 2) / parts - 1), y0, y1, q % 2 ? C.white : C.red);
+      box(u + 0.02, u + 0.14, -0.08, 0.08, y1, y1 + 0.17, C.red, 0, 1);
+    };
+    g.s0 = 0;
+    g.s1 = 1;
+    if (t.l === this.beam) {
+      face(at(0, -0.4, -1.5), at(0, 0.4, -1.5), at(0, 0.4, 0), at(0, -0.4, 0), C.side);
+      box(0.1, 0.5, -0.3, 0.3, 0, 0.8, C.steel);
+      board(0.5, 0.56, 0.36, 0.76, 4);
+      return;
+    }
+    for (const v of [-0.75, 0.75]) {
+      box(1.3, 1.46, v - 0.08, v + 0.08, DECK, 1.16, C.steel);
+      box(0.4, 0.54, v - 0.06, v + 0.06, DECK, 0.92, C.steel, 0.78);
+    }
+    board(1.46, 1.26, 0.72, 1.1, 6);
+
+    const other = t.nb[k] && t.nb[k + 1] && Math.abs(t.nb[k]) < 7 ? t.nb[i] : 0; // where the other track is
+    const edge = (s, own) => s * (Math.sign(other) === s ? Math.abs(other) / 2 : own);
+    if (kind === 2) {
+      if (this.inHall(t.x[i], t.y[i], t.z[i])) return;
+      const ring = (q) => at(0, Math.cos(q * 0.504 - 0.95) * 2.75, Math.max(DECK - 0.05, 1.95 + Math.sin(q * 0.504 - 0.95) * 2.8)); // see tube
+      for (let q = 0; q < 11; q++) g.quad(at(0, 0, 1.95), ring(q), ring((q + 1) % 11), ring((q + 1) % 11), C.tube);
+      return;
+    }
+    const low = t.y[i] - t.ground[i] < 2.6;
+    const v0 = edge(-1, kind ? 3.45 : OPEN + 0.24), v1 = edge(1, kind ? 3.45 : OPEN + 0.24);
+    const y0 = low ? Math.min(DECK, land(i, v0, -0.4)[1] - t.y[i], land(i, v1, -0.4)[1] - t.y[i]) : -0.95;
+    const y1 = kind ? Math.max(0.7, land(i, v0, 0.95)[1] - t.y[i], land(i, v1, 0.95)[1] - t.y[i]) : 0.72;
+    box(-0.24, 0, v0, v1, y0, y1, C.side);
+    if (!low) face(at(0, edge(-1, 1.25), -1.9), at(0, edge(1, 1.25), -1.9), at(0, v1, -0.95), at(0, v0, -0.95), C.under);
+    else {
+      const a = at(-0.12, v0, y1), b = at(-0.12, v1, y1);
+      walls.push(a[0], a[2], b[0], b[2], a[1] - Math.max(3.4, y1 + 1), a[1] + (kind ? 0.15 : 0));
     }
   }
 

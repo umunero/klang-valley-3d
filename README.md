@@ -1,6 +1,6 @@
 # Klang Valley 3D
 
-Learn to travel with Rapid KL, then walk, drive and ride through the real Klang Valley in 3D.
+Learn to travel with Rapid KL, then walk and ride through the real Klang Valley in 3D.
 It runs in the browser, on phones, tablets and computers. Nothing to install.
 
 ![The twin towers from the park](docs/pictures/city.jpg)
@@ -13,8 +13,8 @@ yourself, and then practise the same trip in the 3D city with a guide that leads
 
 ![The lesson and the ride on a phone](docs/pictures/lesson.jpg)
 
-**Walk around like in GTA.** The whole Klang Valley is there in real size, with day and night, traffic and
-people. Get into any car, or go into a station and take the next train.
+**Walk around like in GTA.** The whole Klang Valley is there in real size, with day and night. Go into a station
+and take the next train. There are no other people and no cars, so that it runs well on weak devices too.
 
 **Ride the trains.** LRT (Kelana Jaya, Ampang, Sri Petaling, Shah Alam), MRT (Kajang, Putrajaya), KL Monorail
 and KLIA Transit: 8 lines, 175 stations, with travel times close to the real ones. KTM is not included.
@@ -29,7 +29,6 @@ and KLIA Transit: 8 lines, 175 stations, with travel times close to the real one
 | Run, jump | Shift, Space | Run, Jump |
 | Get on or off a train, sit down | E | big button |
 | Skip a wait or a ride | N | yellow button |
-| Get into or out of a car | F | Car |
 | Map and route planner | M | Map |
 | Change the view | V | View |
 | Learn a trip, help | L, H | buttons at the top |
@@ -59,9 +58,9 @@ open Pages and choose **GitHub Actions** as the source. From then on every push 
 
 ## Which devices
 
-The game measures how fast the device is and chooses one of four quality levels. While you play it adjusts
-sharpness, people, cars and the number of pictures a second, so that it stays smooth. You can also choose the
-quality in the settings.
+The game measures how fast the device is and chooses one of four quality levels. While you play it adjusts the
+sharpness, how far you see details and the number of pictures a second, so that it stays smooth. You can also
+choose the quality in the settings.
 
 | Device | What you get |
 | --- | --- |
@@ -84,7 +83,7 @@ Blender is not needed.
 | --- | --- |
 | [src/world](src/world) | streets, houses, trees, light, the picture |
 | [src/transit](src/transit) | trains, stations, timetable, route planner, guide, lesson, fares |
-| [src/life](src/life) | player, people, traffic |
+| [src/life](src/life) | the player; other people and cars, which are switched off in [settings.js](src/core/settings.js) |
 | [src/landmarks](src/landmarks) | famous buildings, with a [guide](src/landmarks/README.md) to add more |
 | [src/stations](src/stations) | stations with a look of their own and the streets around them, with a [guide](src/stations/README.md) to add more |
 | [src/ui](src/ui) | screens |

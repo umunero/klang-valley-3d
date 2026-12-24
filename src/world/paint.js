@@ -1,12 +1,14 @@
 // The ground of a tile: its shape, and the picture painted on it. Also draws tiles for the map.
 // In the ground picture solid colours are land, 60% opaque is water, and see-through is a hole.
 
-import { AREA, COVERED, AISLE, ROAD } from '../../shared/kinds.js';
+import { AISLE, AREA, COVERED, ONEWAY, ROAD } from '../../shared/kinds.js';
 import { EARTH, GROUND, MAP } from '../../shared/palette.js';
 import { TILE } from '../../shared/geo.js';
 import { toPaper } from '../../shared/paper.js';
 import { brushFor, newCanvas, pictureOf } from './canvas.js';
+import { pavementWidth } from './roads.js';
 import { limitOf, spots } from './spots.js';
+import { isField } from './tile.js';
 
 const HOLE = 99;
 const N = 16; // ground cells per tile
@@ -64,6 +66,18 @@ const line = (g, pts, k) => {
   for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i] * k, pts[i + 1] * k);
 };
 
+// A line moved sideways by d metres, to the right if d is positive.
+function aside(pts, d) {
+  const out = new Float32Array(pts.length);
+  for (let i = 0; i < pts.length; i += 2) {
+    const a = Math.max(0, i - 2), b = Math.min(pts.length - 2, i + 2);
+    const dx = pts[b] - pts[a], dz = pts[b + 1] - pts[a + 1], l = Math.hypot(dx, dz) || 1;
+    out[i] = pts[i] - (dz / l) * d;
+    out[i + 1] = pts[i + 1] + (dx / l) * d;
+  }
+  return out;
+}
+
 const mix = (a, b, t) => {
   const p = (s) => [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16));
   const x = p(a), y = p(b);
@@ -79,7 +93,7 @@ function patch(g, color, amount, k) {
   if (!brush) {
     if (!patches.has(key)) patches.set(key, paintPatch(color, amount));
     brush = g.createPattern(patches.get(key), 'repeat');
-    brush.setTransform(new DOMMatrix().scale(k * 0.9));
+    brush.setTransform(new DOMMatrix().scale((k * TILE) / 4 / 256)); // four times along a tile, so it goes on in the next one
     brushes.set(name, brush);
   }
   return brush;
@@ -206,25 +220,28 @@ function ground(tile, size, detail, trees) {
         g.fill('evenodd');
       }
     }
-    if (detail === 2) markings(g, a, k);
+    if (detail === 2 && isField(a)) markings(g, a, k);
   }
   flush();
+  if (detail === 2) for (const a of tile.beyond.fields) markings(g, a, k);
 
-  // Grass beside town roads, then the roads themselves (in the distance they are only painted).
+  // Grass beside town roads, then the roads themselves (in the distance they and the pavements are only painted).
   const roads = tile.roads.filter((e) => !(e.flags & COVERED) && !(e.flags & AISLE && detail < 2));
-  if (detail === 2) {
+  if (detail) {
     g.strokeStyle = EARTH.verge;
     g.globalAlpha = 0.75;
-    for (const e of roads) {
-      if (e.lift || e.town || e.cls > ROAD.street || e.cls === ROAD.primary) continue;
+    for (const e of [...roads, ...tile.beyond.roads]) {
+      if (e.lift || e.town || e.cls > ROAD.street || e.cls === ROAD.primary || e.flags & COVERED) continue;
       g.lineWidth = (e.width + (e.cls === ROAD.street ? 4.5 : 8)) * k;
       line(g, e.pts, k);
       g.stroke();
     }
     g.globalAlpha = 1;
+  }
+  if (detail === 2) {
     g.strokeStyle = 'rgba(60,54,44,0.32)';
     g.lineWidth = 2.4 * k;
-    for (const b of tile.buildings) {
+    for (const b of [...tile.buildings, ...tile.beyond.buildings]) {
       if (b.min > 1) continue;
       path(g, b.rings, k);
       g.stroke();
@@ -241,6 +258,16 @@ function ground(tile, size, detail, trees) {
       }
     }
   } else {
+    g.strokeStyle = EARTH.path;
+    for (const e of detail ? roads : []) {
+      const w = pavementWidth(e, -1);
+      if (e.lift || w < 1) continue;
+      // A road for one direction has a pavement only on its left.
+      const both = !(e.flags & ONEWAY);
+      g.lineWidth = (e.width + (both ? w * 2 : w)) * k;
+      line(g, both ? e.pts : aside(e.pts, -w / 2), k);
+      g.stroke();
+    }
     for (let cls = ROAD.track; cls >= 0; cls--) {
       g.strokeStyle = cls >= ROAD.plaza ? EARTH.path : EARTH.road;
       for (const e of roads) {
@@ -274,7 +301,7 @@ export function lawns(tile, trees, free) {
 }
 
 // The height of buildings and trees, one number per 4 m. Used to work out how dark streets are.
-export function paintHeights(tile, trees) {
+export function paintHeights(buildings, trees) {
   const n = 250, k = n / TILE;
   const canvas = newCanvas(n);
   const g = brushFor(canvas);
@@ -289,7 +316,7 @@ export function paintHeights(tile, trees) {
       g.fillRect((rows[i] - r) * k, (rows[i + 2] - r) * k, r * 2 * k, r * 2 * k);
     }
   }
-  for (const b of tile.buildings) {
+  for (const b of buildings) {
     if (b.min > 2) continue;
     path(g, b.rings, k);
     g.fillStyle = `rgb(${Math.min(255, Math.round(b.h))},0,0)`;
@@ -302,9 +329,7 @@ export function paintHeights(tile, trees) {
 
 // White lines on sports fields and running tracks.
 function markings(g, a, k) {
-  if (a.kind !== AREA.pitch && a.kind !== AREA.court) return;
   const r = a.rings[0];
-  if (r.length < 8 || r.length > 12) return;
   let u = 0, best = 0;
   for (let i = 0; i < r.length; i += 2) {
     const j = (i + 2) % r.length;

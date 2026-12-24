@@ -182,6 +182,31 @@ export class RoadNet {
     return best;
   }
 
+  // Is a place on any road, or closer to it than this many metres?
+  onRoad(x, z, margin) {
+    for (let i = Math.floor((x - 14) / CELL); i <= Math.floor((x + 14) / CELL); i++) {
+      for (let j = Math.floor((z - 14) / CELL); j <= Math.floor((z + 14) / CELL); j++) {
+        for (const e of this.grid.get(key(i, j)) ?? []) {
+          for (let k = 1; k < e.n; k++) {
+            if (e.pts[k * 3 - 1] > 2 && e.pts[k * 3 + 2] > 2) continue; // high above
+            const ax = e.pts[k * 3 - 3], az = e.pts[k * 3 - 2], dx = e.pts[k * 3] - ax, dz = e.pts[k * 3 + 1] - az;
+            const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+            if (Math.hypot(x - ax - dx * t, z - az - dz * t) < e.width / 2 + margin) return true;
+          }
+        }
+      }
+    }
+    return false;
+  }
+
+  // The middle of a road after s metres, and how high it is above the ground there.
+  place(e, s) {
+    let k = 1;
+    while (k < e.n - 1 && e.s[k] < s) k++;
+    const t = Math.max(0, Math.min(1, (s - e.s[k - 1]) / (e.s[k] - e.s[k - 1] || 1))), a = k * 3 - 3, b = k * 3;
+    return { x: e.pts[a] + (e.pts[b] - e.pts[a]) * t, z: e.pts[a + 1] + (e.pts[b + 1] - e.pts[a + 1]) * t, lift: e.pts[a + 2] + (e.pts[b + 2] - e.pts[a + 2]) * t };
+  }
+
   // ---------- junctions ----------
 
   // Call after tiles were added or removed. Works everything out on the side; what the cars use
@@ -339,6 +364,18 @@ export class RoadNet {
     if (!big.some((m) => Math.abs(Math.sin(m.a - j.axis)) > 0.75)) return;
     j.signal = true;
     j.offset = Math.abs((Math.round(j.x * 7) * 31 + Math.round(j.z * 7)) % 42);
+  }
+
+  // The lights that hold back the cars where somebody wants to cross a road: { j, a (the direction of the road,
+  // away from the junction) } or null.
+  lightsAt(x, z, y) {
+    const r = this.nearest(x, z, y, 10), e = r?.edge;
+    if (!e || e.inner) return null;
+    for (const dir of [1, -1]) {
+      const j = (dir > 0 ? e.a : e.b).junction;
+      if (j?.signal && (dir > 0 ? r.s : e.length - r.s) < (dir > 0 ? e.stopA : e.stopB) + 10) return { j, a: heading(e, dir) };
+    }
+    return null;
   }
 
   // A random point of road, more often on big roads. r, t: random numbers 0 to 1.

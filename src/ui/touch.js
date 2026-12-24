@@ -1,6 +1,7 @@
 // Controls for phones: a joystick where the left thumb lands, dragging on the right half turns the
 // camera, and round buttons at the lower right.
 
+import { DRIVING } from '../core/settings.js';
 import { el, setClass, setText, show, tap } from './dom.js';
 import { icon, setIcon } from './icons.js';
 
@@ -136,7 +137,7 @@ export class Touch {
     for (const type of ['pointerup', 'pointercancel', 'pointerleave']) this.jump.node.addEventListener(type, () => input.held.delete('jump'));
     this.view = this.button('view', 'View', () => press('view'));
     this.map = this.button('map', 'Map', () => this.ui.open('map'));
-    this.car = this.button('car', 'Car', () => press('car'));
+    this.car = DRIVING ? this.button('car', 'Car', () => press('car')) : null;
     this.useText = el('span.kv-use-text', 'Use');
     this.use = el('button.kv-use', { type: 'button' }, icon('use', 24), this.useText);
     tap(this.use, () => {
@@ -144,8 +145,8 @@ export class Touch {
       if (hint && !this.game.busy) input.pressed.add(hint.key);
     });
     this.extra = el('div.kv-pad-extra'); // the other hints sit here
-    this.pad = el('div.kv-pad', this.extra,
-      el('div.kv-pad-row', this.map.node, this.car.node),
+    this.pad = el(DRIVING ? 'div.kv-pad' : 'div.kv-pad.kv-pad--walk', this.extra,
+      el('div.kv-pad-row', this.map.node, this.car?.node),
       el('div.kv-pad-row', this.view.node, this.runButton.node, this.jump.node),
       this.use);
   }
@@ -161,12 +162,14 @@ export class Touch {
     // A car is steered and braked, not run or jumped.
     show(this.runButton.node, !driving);
     show(this.jump.node, !riding);
+    setClass(this.pad, 'kv-pad--ride', riding);
     setText(this.jump.words, driving ? 'Brake' : 'Jump');
     setIcon(this.jump.picture, driving ? 'brake' : 'jump');
     this.jump.node.setAttribute('aria-label', driving ? 'Brake' : 'Jump');
     const run = game.input.held.has('run');
     setClass(this.runButton.node, 'kv-held', run);
     if (run !== this.running) this.runButton.node.setAttribute('aria-pressed', String((this.running = run)));
+    if (!this.car) return;
     let car = false;
     for (let i = 0; i < hints.length; i++) car ||= hints[i].key === 'car';
     setClass(this.car.node, 'kv-idle', !car && !driving);

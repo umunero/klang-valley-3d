@@ -512,7 +512,7 @@ export class Strip {
     const leaving = standing && now.left < 6;
     show(this.door, standing);
     if (standing) {
-      setText(this.doorText, leaving ? 'Doors closing' : opening ? 'Doors open' : cur.i === last ? 'End of the line' : 'Doors opening');
+      setText(this.doorText, leaving ? 'Doors closing' : cur.i === last ? 'End of the line' : opening ? 'Doors open' : 'Doors opening');
       setClass(this.door, 'kv-closing', leaving);
     }
     let before = -1;
