@@ -152,12 +152,12 @@ function boards(t, b, g, passage, deep) {
       if (a) t.boards.case(p.move, x - 0.05, x + 0.05, low - 0.04, top + 0.04, z - l, z + l, blue);
       else t.boards.case(p.move, x - l, x + l, low - 0.04, top + 0.04, z - 0.05, z + 0.05, blue);
     };
-    if (q.flat) draw();
-    else t.boards.hang(draw);
-    if (q.flat || q.back) continue;
-    b.use(C.rail, KIND.steel, { lit: LIT });
     const roof = part.platform && !part.deep ? top + 1.1 : q.floor + part.high;
-    for (const k of [-0.38 * w, 0.38 * w]) b.box(x + c * k - 0.015, x + c * k + 0.015, top + 0.04, roof, z + a * k - 0.015, z + a * k + 0.015, 'xXzZ');
+    const rods = () => {
+      if (!q.back) for (const k of [-0.38 * w, 0.38 * w]) t.boards.case(p.move, x + c * k - 0.015, x + c * k + 0.015, top + 0.04, roof, z + a * k - 0.015, z + a * k + 0.015, blue);
+    };
+    if (q.flat) draw();
+    else t.boards.hang(draw, rods);
   }
 }
 

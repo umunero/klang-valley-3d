@@ -8,9 +8,10 @@ import { toWorld } from '../shared/station.js';
 import { Follow } from '../src/life/player.js';
 import { Signs } from '../src/transit/signs.js';
 import { around, seen } from './drawn.js';
-import { passage, stations, world } from './jamek.js';
+import { AG, KJ, passage, stations, world } from './jamek.js';
 import { play } from './walker.js';
 
+const WAYS = [['w0', 'ampang'], ['e0', 'ampang'], ['w0', 'sentul'], ['e0', 'sentul'], ['aw', 'kelana'], ['ae', 'kelana'], ['bw', 'kelana'], ['be', 'kelana']];
 const CHEST = 1.2, HEAD = 1.6, STEP = 0.3;
 const BLINK = 2; // so many steps the edge of a door or a handrail may be in the way, when the camera passes it
 
@@ -37,7 +38,7 @@ export function walk(from, goal, pitch, see) {
   }
 }
 
-for (const [from, goal] of [['w0', 'ampang'], ['e0', 'ampang'], ['w0', 'sentul'], ['e0', 'sentul'], ['aw', 'kelana'], ['ae', 'kelana'], ['bw', 'kelana'], ['be', 'kelana']]) {
+for (const [from, goal] of WAYS) {
   test(`nothing comes between the camera and somebody who walks from ${from} to ${goal}`, () => {
     const bad = [];
     for (const pitch of [-0.35, -0.12, 0.05]) {
@@ -51,6 +52,26 @@ for (const [from, goal] of [['w0', 'ampang'], ['e0', 'ampang'], ['w0', 'sentul']
     assert.equal(bad.length, 0, `${bad.length} places, such as ${bad.slice(0, 4).join(' | ')}`);
   });
 }
+
+test('all that the camera sees on the way is drawn: the rooms below the ground, and those above it', () => {
+  const bad = new Map(), tan = Math.tan(Math.PI / 6), far = 25;
+  for (const [from, goal] of WAYS) {
+    let n = 0;
+    walk(from, goal, -0.12, (eye, p, part, { yaw }) => {
+      if (n++ % 3 || (world.showDeep && world.surface.visible)) return;
+      around(eye, far);
+      const c = Math.cos(yaw), s = Math.sin(yaw);
+      for (const up of [-0.8, -0.35, 0.1, 0.6]) {
+        for (const right of [-0.95, -0.6, -0.25, 0.25, 0.6, 0.95]) {
+          const x = right * tan * (16 / 9) * far, y = (up * tan - 0.12) * far, z = -far;
+          const hit = seen(eye.x, eye.y, eye.z, eye.x + x * c + z * s, eye.y + y, eye.z - x * s + z * c);
+          if (hit && !(hit.below ? world.showDeep : world.surface.visible)) bad.set(`${part}, ${p.y.toFixed(0)} m high`, (bad.get(`${part}, ${p.y.toFixed(0)} m high`) ?? 0) + 1);
+        }
+      }
+    });
+  }
+  assert.equal(bad.size, 0, `left out: ${[...bad].map(([where, n]) => `${where} (${n})`).join(' | ')}`);
+});
 
 // Walks a way at 60 pictures a second and turns at the corners as somebody would with a finger or the mouse. Told is how
 // far the camera moves from one picture to the next, measured from the player and from where they look.
@@ -76,7 +97,7 @@ function evenly(from, goal, pitch, tell) {
   }
 }
 
-for (const [from, goal] of [['w0', 'ampang'], ['e0', 'ampang'], ['w0', 'sentul'], ['e0', 'sentul'], ['aw', 'kelana'], ['ae', 'kelana'], ['bw', 'kelana'], ['be', 'kelana']]) {
+for (const [from, goal] of WAYS) {
   test(`the camera moves evenly behind somebody who walks from ${from} to ${goal}`, () => {
     const bad = [];
     for (const pitch of [-0.35, -0.12, 0.05]) {
@@ -127,3 +148,33 @@ for (const way of [1, -1]) {
     }
   });
 }
+
+test('the rods a board hangs on go with it, but they alone are not in the way', () => {
+  const signs = new Signs(), box = (...size) => signs.case((...p) => p, ...size, [0, 0]);
+  signs.hang(() => box(-0.05, 0.05, 2.3, 2.8, -1, 1), () => box(-0.015, 0.015, 2.8, 6, -0.7, -0.67));
+  const { geometry, userData: { hanging } } = signs.mesh(new THREE.MeshBasicMaterial()), gone = geometry.attributes.aGone;
+  const look = (...eye) => { for (let i = 0; i < 60; i++) hanging.update(1 / 60, true, ...eye); return [gone.getX(0), gone.getX(gone.count - 1)]; };
+  assert.equal(gone.count, 48, 'a board and a rod');
+  assert.deepEqual(look(-2, 6.4, 0, 2, 3.2, 0), [0, 0], 'from the stairs above one looks over the board');
+  assert.deepEqual(look(-0.1, 2.4, 0.3, 3, 0, 0), [1, 1], 'the camera is in the board');
+});
+
+test('every board at Masjid Jamek hangs on two rods that go with it', () => {
+  let boards = 0;
+  for (const { inner } of [stations.list[KJ.id], stations.list[AG.id]]) {
+    for (const { position: o, userData: { hanging } } of inner.objects) {
+      hanging?.update(1, false); // the camera is far from all of them
+      for (const b of hanging?.boards ?? []) {
+        if (b.to - b.from < 24) continue; // only the writing on the back of another one
+        boards++;
+        for (const k of [-0.76, 0.76]) {
+          const x = o.x + b.x + b.ax * (b.half - 0.035) * k, y = o.y + b.top + 0.02, z = o.z + b.z + b.az * (b.half - 0.035) * k;
+          around({ x, y, z }, 1);
+          const hit = seen(x - b.az * 0.1, y, z + b.ax * 0.1, x + b.az * 0.1, y, z - b.ax * 0.1);
+          assert.equal(hit?.what, 'a sign', `above a board ${b.half.toFixed(2)} m to each side at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}`);
+        }
+      }
+    }
+  }
+  assert.ok(boards > 40, `${boards} boards`);
+});

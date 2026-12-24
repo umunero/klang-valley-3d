@@ -903,7 +903,7 @@ function sign(t, list, part, [x, y, z], w, h, facing) {
 
 // A board hanging from the roof, readable from both sides.
 function hanging(t, part, [x, y, z], w, h, axis, list = t.signs) {
-  const { b } = t, dark = list === t.signs ? PART.name : part, l = w / 2 + 0.03;
+  const dark = list === t.signs ? PART.name : part, l = w / 2 + 0.03;
   list.hang(() => {
     for (const k of [-1, 1]) {
       const f = axis === 'x' ? (k < 0 ? 'x' : 'X') : k < 0 ? 'z' : 'Z';
@@ -911,12 +911,12 @@ function hanging(t, part, [x, y, z], w, h, axis, list = t.signs) {
     }
     if (axis === 'x') list.case(t.move, x - 0.05, x + 0.05, y - 0.03, y + h + 0.03, z - l, z + l, dark);
     else list.case(t.move, x - l, x + l, y - 0.03, y + h + 0.03, z - 0.05, z + 0.05, dark);
+  }, () => {
+    for (const k of [-0.38, 0.38]) {
+      const p = axis === 'x' ? [x, z + k * w] : [x + k * w, z];
+      list.case(t.move, p[0] - 0.015, p[0] + 0.015, y + h, y + h + 1.1, p[1] - 0.015, p[1] + 0.015, dark);
+    }
   });
-  b.use(C.frame);
-  for (const k of [-0.38, 0.38]) {
-    const p = axis === 'x' ? [x, z + k * w] : [x + k * w, z];
-    b.box(p[0] - 0.015, p[0] + 0.015, y + h, y + h + 1.1, p[1] - 0.015, p[1] + 0.015, 'xXzZ');
-  }
 }
 
 function bench(t, x, y, z, along = 'x', wide = 1.9) {

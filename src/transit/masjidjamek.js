@@ -116,7 +116,7 @@ function build(stations, layouts) {
     { id: 'lobby', f: 1, ...lobby, y: b1, deep: true, at: ['te', 'lf'], sees: [[lobby.u0, m.s1.v, 5]] },
     flight('up1', 1, m.s1Head, lobby.u0, turn, lobby.v1, b1, land.y, lobby.u0, m.s1Head, 3.1, ['lf', 'lh'], { deep: true, rail: true, top: land.y - 1.2 }),
     { id: 'landing', f: 1, u0: land.u0, u1: m.s1Head, v0: land.v0, v1: lobby.v1, y: land.y, high: land.high, hole: true, at: ['lh', 'gf'], max: 2.8 },
-    flight('up2', 1, m.s1Head, m.s2Head, land.v0, turn, land.y, top, m.s1Head, m.s2Head, 3.1, ['gf', 'gh'], { max: 2.8 }),
+    flight('up2', 1, m.s1Head, m.s2Head, land.v0, turn, land.y, top, m.s1Head, m.s2Head, 3.1, ['gf', 'gh'], { hole: true, max: 2.8 }), // from its first steps one sees down the other stairs
     { id: 'gallery', f: 1, u0: m.s2Head, u1: door.u1 + 0.6, v0: L.v1, v1: turn, y: top, high: 3.1, at: ['gh', 'gx', 'gd'], max: 2.8 },
     { id: 'plaza', f: 1, ...plaza, v1: m.stepsFoot, hole: true, at: ['uh', 'pf', 'pb', 'pc'], max: 5 },
     flight('steps', 1, steps.u - steps.half, steps.u + steps.half, m.stepsFoot, L.v0, plaza.y, top, m.stepsFoot, L.v0, 3.1, ['pf', 'ph'], { along: 'v', hole: true, rail: true }),

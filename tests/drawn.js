@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { AG, KJ, stations } from './jamek.js';
 
-const corners = [], middles = [], of = [], names = [], first = [], fades = [];
+const corners = [], middles = [], of = [], names = [], first = [], fades = [], below = [];
 for (const st of [KJ, AG]) {
   const s = stations.list[st.id];
   for (const mesh of [...s.outer.objects, ...s.inner.objects]) {
@@ -12,6 +12,7 @@ for (const st of [KJ, AG]) {
     if (material.transparent || mesh.isInstancedMesh) continue;
     names.push(aGone ? 'a sign' : 'a wall or a ceiling');
     fades.push(aGone);
+    below.push(mesh.parent === stations.deep);
     for (let i = 0; i < index.count; i += 3) {
       const p = [0, 1, 2].map((k) => index.getX(i + k)).map((n) => [at.getX(n) + o.x, at.getY(n) + o.y, at.getZ(n) + o.z]);
       const middle = [0, 1, 2].map((k) => (Math.min(p[0][k], p[1][k], p[2][k]) + Math.max(p[0][k], p[1][k], p[2][k])) / 2);
@@ -34,8 +35,8 @@ export function around({ x, y, z }, r) {
   }
 }
 
-// What is seen first from one place on the way to another, or null: { what, at: 0 to 1, back }. Boards that are left out
-// just now do not count. backs: also find what is not drawn, because it is looked at from behind.
+// What is seen first from one place on the way to another, or null: { what, at: 0 to 1, back, below }. below: it is drawn with
+// the rooms below the ground. Boards that are left out just now do not count. backs: also find what is not drawn, because it is looked at from behind.
 export function seen(x, y, z, x1, y1, z1, backs = false) {
   const dx = x1 - x, dy = y1 - y, dz = z1 - z;
   let best = 1, found = -1, back = false;
@@ -50,5 +51,5 @@ export function seen(x, y, z, x1, y1, z1, backs = false) {
     const t = (wx * qx + wy * qy + wz * qz) / det;
     if (t > 0.001 && t < best && !(fades[of[i * 2]]?.getX(first[i]) > 0.9)) [best, found, back] = [t, i, det < 0 && !of[i * 2 + 1]];
   }
-  return found < 0 ? null : { what: names[of[found * 2]], at: best, back };
+  return found < 0 ? null : { what: names[of[found * 2]], at: best, back, below: below[of[found * 2]] };
 }

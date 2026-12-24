@@ -288,7 +288,7 @@ const disc = (g, x, y, r) => {
 };
 
 // Boards that hang freely, such as those over a way. One that comes between the camera and the player hides them, and
-// on a phone it fills the whole picture. So it fades out while it is in the way: all of it, also its case.
+// on a phone it fills the whole picture. So it fades out while it is in the way: all of it, also its case and its rods.
 class Hanging {
   constructor(boards, gone) {
     this.boards = boards;
@@ -358,13 +358,16 @@ export class Signs {
     put([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]);
   }
 
-  // What draw() adds is one board that hangs freely. It begins with a picture.
-  hang(draw) {
+  // What draw() adds is one board that hangs freely. It begins with a picture. rods() adds what it hangs on: that goes
+  // with it, but alone it is not in the way.
+  hang(draw, rods) {
     const { pos } = this, n = pos.length;
     draw();
+    const end = pos.length;
+    rods?.();
     const dx = pos[n + 3] - pos[n], dz = pos[n + 5] - pos[n + 2], l = Math.hypot(dx, dz), ax = dx / l, az = dz / l; // along its lower edge
     let from = Infinity, to = -Infinity, near = Infinity, far = -Infinity, low = Infinity, top = -Infinity;
-    for (let i = n; i < pos.length; i += 3) {
+    for (let i = n; i < end; i += 3) {
       const x = pos[i] - pos[n], z = pos[i + 2] - pos[n + 2], d = x * ax + z * az, q = z * ax - x * az; // along it and across
       [from, to, near, far, low, top] = [Math.min(from, d), Math.max(to, d), Math.min(near, q), Math.max(far, q), Math.min(low, pos[i + 1]), Math.max(top, pos[i + 1])];
     }
