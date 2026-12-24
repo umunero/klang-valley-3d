@@ -153,7 +153,7 @@ function build(stations, layouts) {
   sign('tunnel', 0, tunnel.end + 2.4, tunnel.v, b1, E1, 'kelana');
   sign('lobby', 1, -8.9, 12.6, b1, S1, 'sentul');
   sign('lobby', 1, lobby.u0 + 0.5, m.s1.v, b1, W1, 'sentul');
-  sign('lobby', 1, -9.8, m.s1.v, b1, E1, 'kelana');
+  sign('lobby', 1, -10.4, m.s1.v, b1, E1, 'kelana');
   sign('landing', 1, m.s1Head - 1.3, m.s1.v, land.y, W1, 'sentul');
   sign('landing', 1, m.s1Head - 1.3, m.s2.v, land.y, W1, 'kelana');
   sign('landing', 1, m.s1Head - 2.2, m.s2.v + 0.1, land.y, N1, 'sentul');

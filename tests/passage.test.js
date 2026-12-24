@@ -290,12 +290,17 @@ test('people from the street are sent to the entrance of their platform', () => 
   assert.deepEqual(suits(1), [true, false]);
 });
 
-test('no sign hides behind the back of another one', () => {
+test('no sign hides behind another one or cuts through it', () => {
   const hidden = [];
   for (const s of passage.signs) {
     for (const o of passage.signs) {
       if (o === s || o.f !== s.f || Math.abs(o.floor - s.floor) > 0.6) continue;
-      if (Math.abs(o.face[0] * s.face[0] + o.face[1] * s.face[1]) < 0.5) continue; // seen from the side it is thin
+      if (Math.abs(o.face[0] * s.face[0] + o.face[1] * s.face[1]) < 0.5) {
+        // Seen from the side it is thin, but the two must not cut through each other.
+        const half = (q, k) => (q.face[k] ? 0.05 : q.wide / 2);
+        if (Math.abs(s.u - o.u) < half(s, 0) + half(o, 0) && Math.abs(s.v - o.v) < half(s, 1) + half(o, 1)) hidden.push(`${s.part} ${s.u.toFixed(1)}, ${s.v.toFixed(1)} through ${o.part} ${o.u.toFixed(1)}, ${o.v.toFixed(1)}`);
+        continue;
+      }
       // How far the other one hangs before this one, for somebody who walks towards it.
       const du = s.u - o.u, dv = s.v - o.v, before = du * s.face[0] + dv * s.face[1], aside = Math.abs(du * s.face[1] - dv * s.face[0]);
       if (before > 0.05 && before < 3 && aside < 1.5) hidden.push(`${s.part} ${s.u.toFixed(1)}, ${s.v.toFixed(1)} behind ${o.part} ${o.u.toFixed(1)}, ${o.v.toFixed(1)}`);
