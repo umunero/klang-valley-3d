@@ -26,6 +26,16 @@ already.
 - Heights of the canopy (underside 8.6 m), of the screen and of the wheel: by eye, good to 1 to 2 m. Places of the six columns: by eye.
 - The pictures on the big screen are made up.
 
+## Shapes from Blender
+None. Everything at KLCC is made in code with `Build`. The owner allowed Blender on 25 December 2026 (the shared tool in `models/`, which
+this branch has through `main`), but nothing here needed it: the canopy of Suria KLCC is flat panels and round columns, the wheel and the
+letters are quads and bars, and the Petronas Towers matched the photos. Nothing was built again because of Blender.
+
+Shapes that may become Blender models later (curved, folded or rounded). What it is, its size, where the measure comes from:
+- KL Convention Centre, the leaf roofs (8 + 6 leaves, `src/landmarks/convention.js`): wings of about 142 m and 108 m along their
+  fronts, corners from OpenStreetMap, shapes from photos (P5). In code today. Not compared with photos in detail: compare first.
+- Avenue K, the canopy over the entrance: curved, size and shape not known exactly (P2, P5): look it up first.
+
 ## Not built
 - **Lifts.** Known: one in the paid area down to the platform, one in the free area beside Avenue K, hydraulic ones towards the atrium of
   Avenue K. Places in our hall: not known. The game has no lifts in halls.
