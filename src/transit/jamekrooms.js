@@ -9,7 +9,7 @@ import { KIND } from '../world/build.js';
 import { SPOT, measure } from './masjidjamek.js';
 
 const LIT = 0.84;
-const C = { floor: 0xc9c2b2, wall: 0xe6e1d4, white: 0xeceae4, base: 0x8b8d8c, ceil: 0xe8e8e3, lamp: 0xfff4dc, blue: 0x2f62ad, silver: 0xbcc3c8, rail: 0xb4bbc0, step: 0xa8a39a, roof: 0xd9dddf, stone: 0xb9b6ae, sign: 0x1c3f8e };
+const C = { floor: 0xc9c2b2, wall: 0xe6e1d4, white: 0xeceae4, base: 0x8b8d8c, ceil: 0xe8e8e3, lamp: 0xfff4dc, blue: 0x2f62ad, silver: 0xbcc3c8, rail: 0xb4bbc0, step: 0xa8a39a, roof: 0xd9dddf, stone: 0xb9b6ae };
 const DOOR = 2.95; // height of the openings between the rooms
 
 // Drawing in the coordinates of one of the two stations, with heights in the world, into the parts of s.
@@ -21,6 +21,7 @@ function sheet(t, b, g, st, turned = false) {
   return {
     ...t, b, g, move, st,
     wall: (x0, z0, x1, z1, lo, hi) => t.walls.push(...at(x0, z0), ...at(x1, z1), lo, hi),
+    lintel: (x0, z0, x1, z1, lo) => t.over.push(...at(x0, z0), ...at(x1, z1), lo),
     floor: (p) => {
       const q = p.map(([x, y, z]) => [...at(x, z), y]);
       for (let i = 2; i < q.length; i++) t.floors.push(...q[0], ...q[i - 1], ...q[i]);
@@ -69,6 +70,7 @@ function side(t, [x0, z0], [x1, z1], y0, y1, { gaps = [], hex = C.wall, band = n
     if (!g) break;
     put(g[0], g[1], y0 + DOOR, y1, hex);
     const [ax, az] = at(g[0]), [cx, cz] = at(g[1]);
+    t.lintel(ax, az, cx, cz, y0 + DOOR);
     t.b.use(C.base, KIND.steel, { lit: LIT });
     for (const [x, z] of [[ax, az], [cx, cz]]) t.b.box(x - 0.07, x + 0.07, y0, y0 + DOOR, z - 0.07, z + 0.07, 'xXzZ');
     t.b.beam([ax, y0 + DOOR, az], [cx, y0 + DOOR, cz], 0.14, 0.14);
@@ -143,13 +145,16 @@ function boards(t, b, g, passage, deep) {
     const part = passage.parts.find((p) => p.id === q.part);
     if (!!part.deep !== deep) continue;
     const p = sheet(t, b, g, passage.stations[q.f]), [a, c] = q.face, { u: x, v: z, wide: w, low, top } = q, h = (top - low) / q.lines, n = q.rows.length;
-    const y = (low + top - n * h) / 2; // one row in the middle, if the other side has two
-    q.rows.forEach((r, i) => t.kit.sign(p, t.boards, t.partOf(r), [x - a * 0.06, y + (n - 1 - i) * h, z - c * 0.06], w, h, a ? (a > 0 ? 'x' : 'X') : c > 0 ? 'z' : 'Z'));
-    if (q.back) continue;
-    b.use(C.sign, 0, { lit: 0.6 });
-    if (a) b.box(x - 0.05, x + 0.05, low - 0.04, top + 0.04, z - w / 2 - 0.04, z + w / 2 + 0.04);
-    else b.box(x - w / 2 - 0.04, x + w / 2 + 0.04, low - 0.04, top + 0.04, z - 0.05, z + 0.05);
-    if (q.flat) continue;
+    const y = (low + top - n * h) / 2, blue = t.partOf(q.rows[0]), l = w / 2 + 0.04; // one row in the middle, if the other side has two
+    const draw = () => {
+      q.rows.forEach((r, i) => t.kit.sign(p, t.boards, t.partOf(r), [x - a * 0.06, y + (n - 1 - i) * h, z - c * 0.06], w, h, a ? (a > 0 ? 'x' : 'X') : c > 0 ? 'z' : 'Z'));
+      if (q.back) return;
+      if (a) t.boards.case(p.move, x - 0.05, x + 0.05, low - 0.04, top + 0.04, z - l, z + l, blue);
+      else t.boards.case(p.move, x - l, x + l, low - 0.04, top + 0.04, z - 0.05, z + 0.05, blue);
+    };
+    if (q.flat) draw();
+    else t.boards.hang(draw);
+    if (q.flat || q.back) continue;
     b.use(C.rail, KIND.steel, { lit: LIT });
     const roof = part.platform && !part.deep ? top + 1.1 : q.floor + part.high;
     for (const k of [-0.38 * w, 0.38 * w]) b.box(x + c * k - 0.015, x + c * k + 0.015, top + 0.04, roof, z + a * k - 0.015, z + a * k + 0.015, 'xXzZ');
@@ -362,7 +367,9 @@ export function* shell(b, s, passage, ground) {
   yield;
   // The house over the stairs to platform 1: low above the first ones, then up along the station.
   const a0 = land.u0 - 0.25, a1 = SPOT.shell, b0 = L.v1 + 0.1, b1 = lobby.v1 + 0.25, mid = turn + 0.15, h0 = land.y + land.high + 0.25, h1 = top + 3.4, base = low(a0, a1, b0, b1);
-  b.use(C.silver, KIND.panel, dry).box(a0, a1, y(base), y(h0), mid, b1, 'xXZ').box(a1 - 1, a1, y(base), y(h0), turn - 0.12, mid, 'zXY');
+  b.use(C.silver, KIND.panel, dry).box(a0, a1, y(base), y(h0), mid, b1, 'xZ').box(a1 - 1, a1, y(base), y(h0), turn - 0.12, mid, 'zY');
+  // Its end reaches down to the ceiling of the stairs, not into them.
+  b.box(a0, a1, y(Math.min(m.b1 + (lobby.u0 - a1) / RUN + 3.1, low(a1, a1, turn, b1) + 0.47)), y(h0), turn - 0.12, b1, 'X');
   b.use(C.roof, KIND.ribs).box(a0 - 0.3, a1 + 0.3, y(h0), y(h0 + 0.2), mid, b1 + 0.4, 'xXyYZ');
   // The second stairs stand on the ground up to here; behind it people walk below them.
   const e = door.u1 + 0.85, ub = a1 - 1, under = (u) => land.y + (u - m.s1Head) / RUN - 0.5, x0 = m.s2Head;
@@ -397,12 +404,13 @@ export function* shell(b, s, passage, ground) {
 // Walls that people in the street bump into, with heights in the world. They are as high as the rooms: whoever gets
 // over them, with a jump or from higher ground, stands between two walls, and the inner one pushes them in.
 export function outline(t, passage) {
-  const { A, m } = facts(passage), { plaza: P, land, lobby, turn, steps } = SPOT, { L } = m;
-  const p = sheet(t, { move: null }, { move: null }, A);
+  const { A, m } = facts(passage), { plaza: P, land, lobby, turn, steps } = SPOT, { L, b1 } = m;
+  const p = sheet(t, { move: null }, { move: null }, A), below = 33; // the street is higher everywhere, the stairs to the plaza are not
   const line = (pts, lo, hi) => { for (let i = 1; i < pts.length; i++) p.wall(...pts[i - 1], ...pts[i], lo, hi); };
   const u0 = P.u0 - 0.3, u1 = P.u1 + 0.3, v0 = P.v0 - 0.3, v1 = m.stepsFoot + 0.25, w0 = steps.u - steps.half - 0.2, w1 = steps.u + steps.half + 0.2;
-  line([[w0, v1], [u0, v1], [u0, v0], [u1, v0], [u1, v1], [w1, v1]], 32, P.y + P.high);
-  line([[w0, v1], [w1, v1]], 32, P.y - 0.1); // below the steps up to platform 2
-  const a = land.u0 - 0.25, c = SPOT.shell;
-  line([[a, L.v1 + 0.1], [c - 1, L.v1 + 0.1], [c - 1, turn - 0.12], [c, turn - 0.12], [c, lobby.v1 + 0.25], [a, lobby.v1 + 0.25], [a, L.v1 + 0.1]], 33.2, land.y + 2.2);
+  line([[w0, v1], [u0, v1], [u0, v0], [u1, v0], [u1, v1], [w1, v1]], below, P.y + P.high);
+  line([[w0, v1], [w1, v1]], below, P.y - 0.1); // below the steps up to platform 2
+  const a = land.u0 - 0.25, c = SPOT.shell, z = lobby.v1 + 0.25;
+  line([[c, z], [a, z], [a, L.v1 + 0.1], [c - 1, L.v1 + 0.1], [c - 1, turn - 0.12], [c, turn - 0.12]], 33.2, land.y + 2.2);
+  line([[c, turn - 0.12], [c, z]], b1 + (lobby.u0 - c) / RUN + 3.2, land.y + 2.2); // above the stairs that come out here
 }

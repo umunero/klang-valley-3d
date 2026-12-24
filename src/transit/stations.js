@@ -3,7 +3,7 @@
 // coordinates (x along the platform, y above the rails, z to the right) and appears nearby only.
 
 import * as THREE from 'three';
-import { CUT, EXIT, FLOOR, RUN, STAIR, exitShape, stationLayout, toWorld } from '../../shared/station.js';
+import { CUT, EXIT, FLOOR, RUN, STAIR, STEPS, exitShape, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
@@ -233,8 +233,9 @@ export class Stations {
     s.inner.material = signMaterial(map);
     const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs();
     b.move = g.move = this.frame(st);
-    const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, s, walls: [], floors: [], move: b.move, st };
+    const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, s, walls: [], floors: [], over: [], move: b.move, st };
     tools.wall = (x0, z0, x1, z1, lo, hi) => tools.walls.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo, st.y + hi);
+    tools.lintel = (x0, z0, x1, z1, lo) => tools.over.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo); // above a door
     tools.floor = (p) => {
       const q = p.map(([x, y, z]) => [...toWorld(st, x, z), st.y + y]);
       for (let i = 2; i < q.length; i++) tools.floors.push(...q[0], ...q[i - 1], ...q[i]);
@@ -265,7 +266,7 @@ export class Stations {
     const pane = this.put(s, 'inner', meshOf(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
     yield;
-    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors));
+    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over));
     this.platformDoors(s, group);
   }
 
@@ -354,6 +355,18 @@ export class Stations {
     }
   }
 
+  // Boards that hang between the camera and the player get out of the way. eye: where the camera is, or null when it
+  // is not behind the player: in a train, or when they look through their own eyes.
+  aside(dt, eye, { x, y, z }) {
+    for (const s of this.list) {
+      if (!s.inner?.ready || s.away > 40) continue;
+      for (const { userData: { hanging } } of s.inner.objects) {
+        if (eye) hanging?.update(dt, true, eye.x - s.x, eye.y - s.st.y, eye.z - s.z, x - s.x, y - s.st.y, z - s.z);
+        else hanging?.update(dt, false);
+      }
+    }
+  }
+
   // Where in a station somebody is: the platform, its coordinates and the edges with trains.
   locate(x, y, z) {
     for (const s of this.list) {
@@ -388,8 +401,8 @@ export class Stations {
       point(...shape.top, hall), point(...shape.corner, hall), point(...shape.start, hall),
       point(gate, wall - e.side * 1.2, hall, 0.35), point(gate, wall - e.side * 3.7, hall, 0.35),
       ...(st.kind === 'high' ? [point(gate, lane, hall)] : []),
-      point(foot, lane, hall, 0.8), point(foot, stairs.v, hall, 0),
-      point(stairs.u1 + up * 0.8, stairs.v, (st.stacked ? st.ys[platform] : st.y) + FLOOR, 0.6),
+      point(foot, lane, hall, 0.8), point(foot, stairs.v + STEPS, hall, 0),
+      point(stairs.u1 + up * 0.8, stairs.v + STEPS, (st.stacked ? st.ys[platform] : st.y) + FLOOR, 0.6),
     ];
   }
 
@@ -890,14 +903,15 @@ function sign(t, list, part, [x, y, z], w, h, facing) {
 
 // A board hanging from the roof, readable from both sides.
 function hanging(t, part, [x, y, z], w, h, axis, list = t.signs) {
-  const { b } = t;
-  b.use(0x1b1e22, 0, { night: 0.2 });
-  if (axis === 'x') b.box(x - 0.05, x + 0.05, y - 0.03, y + h + 0.03, z - w / 2 - 0.03, z + w / 2 + 0.03);
-  else b.box(x - w / 2 - 0.03, x + w / 2 + 0.03, y - 0.03, y + h + 0.03, z - 0.05, z + 0.05);
-  for (const k of [-1, 1]) {
-    const f = axis === 'x' ? (k < 0 ? 'x' : 'X') : k < 0 ? 'z' : 'Z';
-    sign(t, list, part, axis === 'x' ? [x + k * 0.058, y, z] : [x, y, z + k * 0.058], w, h, f);
-  }
+  const { b } = t, dark = list === t.signs ? PART.name : part, l = w / 2 + 0.03;
+  list.hang(() => {
+    for (const k of [-1, 1]) {
+      const f = axis === 'x' ? (k < 0 ? 'x' : 'X') : k < 0 ? 'z' : 'Z';
+      sign(t, list, part, axis === 'x' ? [x + k * 0.058, y, z] : [x, y, z + k * 0.058], w, h, f);
+    }
+    if (axis === 'x') list.case(t.move, x - 0.05, x + 0.05, y - 0.03, y + h + 0.03, z - l, z + l, dark);
+    else list.case(t.move, x - l, x + l, y - 0.03, y + h + 0.03, z - 0.05, z + 0.05, dark);
+  });
   b.use(C.frame);
   for (const k of [-0.38, 0.38]) {
     const p = axis === 'x' ? [x, z + k * w] : [x + k * w, z];
@@ -1131,6 +1145,7 @@ function* hallInside(t) {
       b.use(s.color, KIND.paint, { night: 0.8 });
       for (const q of [x, c]) b.box(q - 0.12, q + 0.12, y, top, z - 0.14, z + 0.14, 'xXzZ');
       b.box(x, c, y + 2.55, top, z - 0.12, z + 0.12, 'yzZ');
+      t.lintel(x, z, c, z, y + 2.55);
     }
     parts.push([from, U]);
     for (const [x, c] of parts) {

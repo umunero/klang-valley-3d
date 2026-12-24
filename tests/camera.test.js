@@ -53,6 +53,112 @@ for (const [name, walls] of Object.entries(PLACES)) {
   });
 }
 
+test('on the stairs behind a door the camera sees through below the wall above it, and does not come closer', () => {
+  const HIGH = 2.95, bad = [];
+  for (let z = 0.2; z < 3.6; z += 0.1) {
+    // The player is on their way up, the door is z metres behind them.
+    const world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), y = z / RUN;
+    solids.add(0, 0, 50, [], [], [-2, z, 2, z, HIGH]);
+    const camera = new THREE.PerspectiveCamera(), follow = new Follow(camera), at = camera.position;
+    Object.assign(follow, { yaw: 0, pitch: -0.2, now: 3.4 });
+    follow.update(1 / 60, 0, y, 0, { solids, roof: y + 2.75, max: 3.4 });
+    const there = y + 1.6 + ((at.y - y - 1.6) * z) / at.z; // how high one looks through the door at the head of the player
+    if (at.z < 3.2) bad.push(`${z.toFixed(1)} m: only ${at.z.toFixed(2)} m away`);
+    if (z < at.z && there > HIGH - 0.1) bad.push(`${z.toFixed(1)} m: at ${there.toFixed(2)} m through the door`);
+  }
+  assert.equal(bad.length, 0, `${bad.length} places, such as ${bad.slice(0, 3).join(' | ')}`);
+});
+
+test('beside a wall the camera does not come close only because the player looks a little away from it', () => {
+  const solids = room([0.6, -30, 0.6, 30]), camera = new THREE.PerspectiveCamera();
+  for (let a = 0; a <= 5; a++) {
+    const follow = new Follow(camera);
+    Object.assign(follow, { yaw: (a * Math.PI) / 180, pitch: 0 });
+    follow.update(1 / 60, 0, 0, 0, { solids });
+    assert.ok(camera.position.z > 2.2, `${a} degrees: ${camera.position.z.toFixed(2)} m away`);
+  }
+});
+
+// Behind the player, from z = 2 on, the ceiling is lower than above them, as on the way up from a low room.
+const low = { place: (x, z) => ({ ceiling: z > 2 ? 2.2 : 5, rail: false }) };
+
+test('the camera stays below the ceiling over its own place', () => {
+  const solids = room([60, 60, 61, 61]), camera = new THREE.PerspectiveCamera();
+  for (const pitch of [-0.6, -0.35, -0.12]) {
+    const follow = new Follow(camera);
+    Object.assign(follow, { yaw: 0, pitch });
+    follow.update(1 / 60, 0, 0, 0, { solids, roof: 4.65, rooms: low });
+    assert.ok(camera.position.z > 2 && camera.position.y < 2.2 - CORNER, `looking ${pitch}: ${camera.position.y.toFixed(2)} m high`);
+  }
+});
+
+test('the camera comes up softly from under a low ceiling', () => {
+  const solids = room([60, 60, 61, 61]), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera);
+  Object.assign(follow, { yaw: 0, pitch: -0.35 });
+  let last = null;
+  for (let z = 0; z > -4; z -= 1.7 / 60) {
+    follow.update(1 / 60, 0, 0, z, { solids, roof: 4.65, rooms: low });
+    if (last !== null) assert.ok(Math.abs(camera.position.y - last) < 0.1, `${(camera.position.y - last).toFixed(2)} m at once`);
+    last = camera.position.y;
+  }
+  assert.ok(last > 3, `it stays at ${last.toFixed(2)} m`);
+});
+
+test('where a handrail leads down the middle of the stairs the camera looks along it, not across', () => {
+  const solids = room([60, 60, 61, 61]), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera);
+  Object.assign(follow, { yaw: 0, pitch: 0 });
+  for (let i = 0; i < 120; i++) follow.update(1 / 60, 0, 0, 0, { solids, roof: 4.65, rooms: { place: () => ({ ceiling: 5, rail: true }) } });
+  assert.ok(Math.abs(camera.position.x) < 0.01);
+});
+
+// Stairs down from a floor, as triangles: x, z, y. Its edge is at z = 0, the stairs lead towards -z.
+const RUN = 1.6, TOP = 5, tri = (a, b, c, d) => [...a, ...b, ...c, ...a, ...c, ...d];
+const stairs = [
+  ...tri([-9, 0, TOP], [9, 0, TOP], [9, 30, TOP], [-9, 30, TOP]),
+  ...tri([-9, 0, TOP], [9, 0, TOP], [9, -TOP * RUN, 0], [-9, -TOP * RUN, 0]),
+  ...tri([-9, -TOP * RUN, 0], [9, -TOP * RUN, 0], [9, -40, 0], [-9, -40, 0]),
+];
+
+for (const pitch of [-0.4, -0.12, 0, 0.05, 0.1, 0.3]) {
+  test(`on the way down some stairs the camera never jumps to the player, and stays above the steps, looking ${pitch}`, () => {
+    const world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera), at = camera.position;
+    solids.add(0, 0, 50, [], stairs);
+    Object.assign(follow, { yaw: 0, pitch, now: 3.4 });
+    const height = (z) => Math.max(0, Math.min(TOP, TOP + z / RUN));
+    let last = null;
+    for (let z = 5; z > -14; z -= 1.7 / 60) {
+      follow.update(1 / 60, 0, height(z), z, { solids, max: 3.4 });
+      const place = `${z.toFixed(2)}: ${follow.now.toFixed(2)} m away`, over = at.y - height(at.z);
+      assert.ok(over > 0.1, `${place}, ${over.toFixed(2)} m above the floor`);
+      assert.ok(follow.now > 1.2, place);
+      if (last !== null) assert.ok(follow.now - last > -0.35, `${place} instead of ${last.toFixed(2)} m`);
+      last = follow.now;
+    }
+  });
+}
+
+// Behind the player: a gallery, and stairs to it that cross the way of the camera.
+const OVERHEAD = {
+  'a low gallery': tri([-9, 1, 2.3], [9, 1, 2.3], [9, 9, 2.3], [-9, 9, 2.3]),
+  'stairs that lead across': tri([-9, 1.5, 6.5], [-9, 9, 6.5], [9, 9, -4.75], [9, 1.5, -4.75]),
+};
+for (const [name, floors] of Object.entries(OVERHEAD)) {
+  test(`the camera stays below ${name}`, () => {
+    const world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), camera = new THREE.PerspectiveCamera(), at = camera.position;
+    solids.add(0, 0, 50, [], [...tri([-9, -9, 0], [9, -9, 0], [9, 9, 0], [-9, 9, 0]), ...floors]);
+    const above = (x, z) => (name === 'a low gallery' ? 2.3 : 6.5 - (x + 9) / RUN);
+    for (let x = -6; x < 5.4; x += 0.1) {
+      for (const pitch of [-0.12, 0, 0.2]) {
+        const follow = new Follow(camera);
+        Object.assign(follow, { yaw: 0, pitch, now: 3.4 });
+        follow.update(1 / 60, x, 0, 0, { solids, max: 3.4 });
+        if (above(x) < 2.2) continue; // from here they look over the lower steps
+        assert.ok(at.y < above(at.x, at.z), `${x.toFixed(1)}, looking ${pitch}: at ${at.y.toFixed(2)} m, ${name} at ${above(at.x, at.z).toFixed(2)} m`);
+      }
+    }
+  });
+}
+
 test('in the open the camera stands where it always did', () => {
   const solids = room([60, 60, 61, 61]), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera);
   Object.assign(follow, { yaw: 0, pitch: 0, far: 4.6, now: 4.6 });

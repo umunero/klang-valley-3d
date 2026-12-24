@@ -10,6 +10,7 @@ import { MASJID_JAMEK } from './masjidjamek.js';
 const PACE = 1.35; // metres a second on the flat
 const CLIMB = 1.6; // seconds more for each metre up or down
 const TALL = 2.6; // somebody this far above the floor of a part is not in it
+const STOREY = 2.9; // rooms further up or down are on another level
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135, APART = 18; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
@@ -47,7 +48,8 @@ export class Passage {
       s.top = s.floor + (s.over ?? Math.min(3.1, this.parts.find((p) => p.id === s.part).high - 0.14));
       s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
     }
-    this.now = { room: false, dark: 0, deep: false, open: true, view: { roof: 0, max: 0, sides: null } };
+    this.spot = { ceiling: Infinity, rail: false };
+    this.now = { room: false, dark: 0, deep: false, open: true, view: { roof: 0, max: 0, sides: null, rooms: this } };
     const [a, b] = this.stations;
     this.x = (a.x + b.x) / 2;
     this.z = (a.z + b.z) / 2;
@@ -201,6 +203,24 @@ export class Passage {
     const st = this.stations[part.f], own = (px, pz) => { const dx = px - st.x, dz = pz - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
     const a = own(x, z), b = own(p.x, p.z);
     return inside(part, b) && !this.parts.some((q) => q.y2 !== undefined && q.f === part.f && (Math.abs(q.y - part.y) < 1 || Math.abs(q.y2 - part.y) < 1) && !inside(q, a) && crosses(q, a, b));
+  }
+
+  // What the camera behind somebody at height y has to know about its own place: how high the ceiling is there, and
+  // whether a handrail leads down the middle of the stairs.
+  place(x, z, y) {
+    const { spot } = this;
+    spot.ceiling = Infinity;
+    spot.rail = false;
+    for (const p of this.parts) {
+      const st = this.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+      if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
+      const floor = floorOf(p, u, v);
+      if (Math.abs(floor - y) > STOREY) continue;
+      if (!p.shaft && !(floor + p.high > p.cap)) spot.ceiling = floor + p.high;
+      spot.rail = !!p.rail;
+      break;
+    }
+    return spot;
   }
 
   // What the game has to know about somebody in a part of the way: whether they are below the ground, how

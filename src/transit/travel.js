@@ -134,6 +134,7 @@ export class Travel {
   start(train, x, z) {
     const { game } = this;
     game.mode = new Ride(this, train.line, train.k, x, z);
+    game.view = null; // another place when they get off
     this.room = null;
     game.sound?.play('step');
     game.onBoard?.(game.mode);

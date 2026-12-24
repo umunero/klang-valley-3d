@@ -158,6 +158,7 @@ const CITY = {
       player.visible = !follow.first && follow.now > 0.7;
       follow.update(dt, player.x, player.y, player.z, { solids: this.world.solids, ...this.view });
     }
+    this.stations?.aside(dt, this.mode || follow.first ? null : this.camera.position, player);
     player.draw();
     this.world.update(player.x, player.z);
     const from = performance.now(), { chores } = this.world;

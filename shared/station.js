@@ -5,6 +5,7 @@
 export const FLOOR = 1.05; // platform floor, level with the train floor
 export const SIDE = 4.8; // width of a platform beside the track
 export const STAIR = 2.6; // width of the stairs between ticket hall and platform
+export const STEPS = -0.5; // from their middle to where one walks: the other half is an escalator
 export const RUN = 1.6; // length of a stair per metre climbed
 export const EXIT = 3.2; // width of a walkway to the street
 export const CUT = 5.2; // half-sunken stations: how far the rails lie below the street

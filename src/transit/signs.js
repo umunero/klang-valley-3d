@@ -1,7 +1,7 @@
 // The text in stations: name boards, platform signs, exits, posters and the "next train" display.
 
 import * as THREE from 'three';
-import { time } from '../core/math.js';
+import { clamp, time } from '../core/math.js';
 import { brushFor } from '../world/canvas.js';
 import { tune } from '../world/shade.js';
 import { ROW, platformNo } from './passage.js';
@@ -9,10 +9,12 @@ import { ROW, platformNo } from './passage.js';
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 const BOARD = '#15181d';
 
-// glow: how much they shine by day too, as boards below ground do.
+// glow: how much they shine by day too, as boards below ground do. aGone: how much of a board is left out, see Hanging.
 export function signMaterial(map, glow = 0) {
   return tune(new THREE.MeshLambertMaterial({ map }), 'sign', {
-    uniforms: { uShine: { value: glow } }, top: 'uniform float uShine;',
+    uniforms: { uShine: { value: glow } }, top: 'uniform float uShine; varying float vGone;',
+    vertexTop: 'attribute float aGone; varying float vGone;', vertex: 'vGone = aGone;',
+    color: 'if (vGone > 0.0 && vGone > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;',
     light: 'totalEmissiveRadiance += diffuseColor.rgb * max(uShine, 0.22 + 0.62 * uNight);',
   });
 }
@@ -285,6 +287,37 @@ const disc = (g, x, y, r) => {
   g.fill();
 };
 
+// Boards that hang freely, such as those over a way. One that comes between the camera and the player hides them, and
+// on a phone it fills the whole picture. So it fades out while it is in the way: all of it, also its case.
+class Hanging {
+  constructor(boards, gone) {
+    this.boards = boards;
+    this.gone = gone;
+  }
+
+  // e: the camera, p: where the player stands, both from the middle of the station. on: is the camera behind them?
+  update(dt, on, ex, ey, ez, px, py, pz) {
+    for (const b of this.boards) {
+      const want = on && inTheWay(b, ex, ey, ez, px, py, pz);
+      if (b.gone === (want ? 1 : 0)) continue;
+      b.gone = clamp(b.gone + (want ? 7 : -5) * dt, 0, 1);
+      this.gone.array.fill(b.gone, b.from, b.to);
+      this.gone.needsUpdate = true;
+    }
+  }
+}
+
+function inTheWay(b, ex, ey, ez, px, py, pz) {
+  const dx = px - ex, dz = pz - ez;
+  // Where the line of sight goes through the board: 0 is at the camera, 1 at the player. It has a case, so the camera
+  // has to be well through it.
+  const t = ((b.z - ez) * b.ax - (b.x - ex) * b.az) / (dz * b.ax - dx * b.az);
+  if (!(t * Math.hypot(dx, dz) > -0.25 && t < 0.97)) return false;
+  const room = 0.15 + 0.5 * (1 - t); // the nearer to the camera, the more of the picture it takes
+  if (Math.abs((ex + dx * t - b.x) * b.ax + (ez + dz * t - b.z) * b.az) > b.half + room) return false;
+  return b.low < ey + (py + 1.8 - ey) * t + room && b.top > ey + (py + 0.5 - ey) * t - room;
+}
+
 // Flat pictures placed in the world, all from one texture.
 export class Signs {
   constructor() {
@@ -292,10 +325,15 @@ export class Signs {
     this.uv = [];
     this.dir = [];
     this.idx = [];
+    this.boards = []; // those that hang freely
   }
 
   // Corners: bottom left, bottom right, top right, top left, as seen by the reader.
   add(points, [x0, y0, x1, y1]) {
+    this.face(points, x0, 1 - y1, x1, 1 - y0);
+  }
+
+  face(points, u0, v0, u1, v1) {
     const n = this.pos.length / 3;
     const [a, b, , d] = points;
     const u = b.map((v, i) => v - a[i]), w = d.map((v, i) => v - a[i]);
@@ -305,18 +343,46 @@ export class Signs {
       this.pos.push(...p);
       this.dir.push(...c.map((v) => v / l));
     }
-    this.uv.push(x0, 1 - y1, x1, 1 - y1, x1, 1 - y0, x0, 1 - y0);
+    this.uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
     this.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  }
+
+  // The case of a board, in the colour that a piece of the picture has in its corner. move: into the world.
+  case(move, x0, x1, y0, y1, z0, z1, [u, v]) {
+    const put = (...points) => this.face(points.map((p) => move(...p)), u + 0.002, 0.996 - v, u + 0.002, 0.996 - v);
+    put([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]);
+    put([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]);
+    put([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]);
+    put([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]);
+    put([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]);
+    put([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]);
+  }
+
+  // What draw() adds is one board that hangs freely. It begins with a picture.
+  hang(draw) {
+    const { pos } = this, n = pos.length;
+    draw();
+    const dx = pos[n + 3] - pos[n], dz = pos[n + 5] - pos[n + 2], l = Math.hypot(dx, dz), ax = dx / l, az = dz / l; // along its lower edge
+    let from = Infinity, to = -Infinity, near = Infinity, far = -Infinity, low = Infinity, top = -Infinity;
+    for (let i = n; i < pos.length; i += 3) {
+      const x = pos[i] - pos[n], z = pos[i + 2] - pos[n + 2], d = x * ax + z * az, q = z * ax - x * az; // along it and across
+      [from, to, near, far, low, top] = [Math.min(from, d), Math.max(to, d), Math.min(near, q), Math.max(far, q), Math.min(low, pos[i + 1]), Math.max(top, pos[i + 1])];
+    }
+    const d = (from + to) / 2, q = (near + far) / 2;
+    this.boards.push({ from: n / 3, to: pos.length / 3, x: pos[n] + ax * d - az * q, z: pos[n + 2] + az * d + ax * q, ax, az, half: (to - from) / 2, low, top, gone: 0 });
   }
 
   mesh(material) {
     if (!this.idx.length) return null;
-    const g = new THREE.BufferGeometry();
+    const g = new THREE.BufferGeometry(), gone = new THREE.Float32BufferAttribute(new Float32Array(this.pos.length / 3), 1);
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.dir, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setAttribute('aGone', gone);
     g.setIndex(this.idx);
     g.computeBoundingSphere();
-    return new THREE.Mesh(g, material);
+    const mesh = new THREE.Mesh(g, material);
+    if (this.boards.length) mesh.userData.hanging = new Hanging(this.boards, gone);
+    return mesh;
   }
 }

@@ -6,7 +6,7 @@
 // Every place is [station, u, v, y]: station 0 is the Kelana Jaya Line and 1 the other, u and v are station
 // coordinates (see shared/station.js), y is the height in the world.
 
-import { FLOOR, RUN, exitShape } from '../../shared/station.js';
+import { FLOOR, RUN, STEPS, exitShape } from '../../shared/station.js';
 
 export const SPOT = {
   esc: { foot: 17.5, head: 8.4, half: 1.1, gap: 15.2 }, // the escalators up from the platform, on both sides of the middle
@@ -44,7 +44,7 @@ function build(stations, layouts) {
   const { esc, hall, out, up, tunnel, plaza, steps, lobby, land, turn, door } = SPOT;
   const { low, b1, top, high } = m;
   const s2 = L.stairs.find((q) => q.platform === 0 && q.u0 > 0), s1 = L.stairs.find((q) => q.platform === 1 && q.u0 > 0);
-  const foot = s2.u0 - 1.3, head = s2.u1 + 0.9;
+  const foot = s2.u0 - 1.3, head = s2.u1 + 0.9, on2 = s2.v + STEPS, on1 = s1.v + STEPS;
   // On wide stairs, between their two escalators, one walks beside the handrail in the middle.
   const beside = (half) => (half - 1.28) / 2;
   const upV = up.v + beside(up.half), s1V = m.s1.v - beside(m.s1.half), stepsU = steps.u - beside(steps.half);
@@ -66,10 +66,10 @@ function build(stations, layouts) {
     wm: [0, -7, -5, b1], em: [0, 7, -5, b1],
     of: [0, out.foot - 1.6, out.v, b1], oh: [0, out.foot + 4.5, out.v, b1 + 4.5 / RUN],
     uf: [0, hall.u0 + 1.4, upV, b1], uh: [0, m.upHead - 1.5, upV, plaza.y],
-    tf: [0, hall.u0 + 1.4, tunnel.v, b1], te: [0, tunnel.end + 1.4, tunnel.v, b1],
-    pf: [1, stepsU, m.stepsFoot - 1.4, plaza.y], ph: [1, stepsU, s2.v, top],
-    nw: [1, -foot, s2.v, top], ne: [1, foot, s2.v, top], n: [1, foot + 0.4, -4.3, top],
-    aw: [1, -head, s2.v, high], ae: [1, head, s2.v, high],
+    tf: [0, hall.u0 + 1.4, tunnel.v, b1], te: [1, -8.7, s1V, b1], // the end of the passage is in the lobby, where they turn
+    pf: [1, stepsU, m.stepsFoot - 1.4, plaza.y], ph: [1, stepsU, on2, top],
+    nw: [1, -foot, on2, top], ne: [1, foot, on2, top], n: [1, foot + 0.4, -4.3, top],
+    aw: [1, -head, on2, high], ae: [1, head, on2, high],
     lf: [1, lobby.u0 + 1.2, s1V, b1], lh: [1, m.s1Head - 1.5, s1V, land.y],
     gf: [1, m.s1Head - 1.5, m.s2.v, land.y], gh: [1, m.s2Head + 1.6, m.s2.v, top], gx: [1, (door.u0 + door.u1) / 2, m.s2.v, top],
     gd: [1, (door.u0 + door.u1) / 2, L.v1 - 1.2, top], g: [1, (door.u0 + door.u1) / 2, 3.4, top],
@@ -80,8 +80,8 @@ function build(stations, layouts) {
     hw: [0, -6.6, 3.5, b1], he: [0, 6.6, 3.5, b1], hs: [0, 4, -16.5, b1], hn: [0, 17, -8.5, b1],
     pb: [1, -7, -40, plaza.y], pc: [1, -6.9, -30.6, plaza.y], xn: [1, 19.6, -4.2, top], xs: [1, 19.6, 3.8, top],
     nl: [1, -foot, -4.3, top], a0: [1, -head - 1, s2.v + 2.2, high], a1: [1, head + 1, s2.v + 2.2, high], b0: [1, -head - 1, s1.v - 2.2, high], b1: [1, head + 1, s1.v - 2.2, high],
-    sw1: [1, -foot, s1.v, top], se1: [1, foot, s1.v, top],
-    bw: [1, -head, s1.v, high], be: [1, head, s1.v, high],
+    sw1: [1, -foot, on1, top], se1: [1, foot, on1, top],
+    bw: [1, -head, on1, high], be: [1, head, on1, high],
     h0: [1, -16, -4.3, top], h1: [1, 15.3, -4.3, top], h2: [1, 16.75, -4.3, top], h3: [1, 15.3, 3.6, top], h4: [1, 16.75, 3.6, top],
     am: [1, 0, s2.v + 2.2, high], bm: [1, 0, s1.v - 2.2, high],
     ...Object.fromEntries(rows),
@@ -99,28 +99,30 @@ function build(stations, layouts) {
     [...chain(north), 'n'], [...chain(south), 'se'],
   ];
 
-  // The parts: f is the station whose coordinates count, at the points somebody there can walk to.
+  // The parts: f is the station whose coordinates count, at the points somebody there can walk to. shaft: stairs without
+  // a ceiling of their own, open up to that of the room above. cap: here their ceiling ends and that of the room above
+  // begins. rail: stairs with a handrail in the middle.
   const W = 0.4;
   const flight = (id, f, u0, u1, v0, v1, y, y2, footAt, headAt, high, at, more) => ({ id, f, u0, u1, v0, v1, y, y2, foot: footAt, head: headAt, high, at, ...more });
   const parts = [
     // Stairs come before the rooms at their ends, where they begin.
-    flight('escalator', 0, -esc.foot, -esc.head, -esc.half, esc.half, low, b1, -esc.foot, -esc.head, 3.2, ['w0', 'w1'], { deep: true }),
-    flight('escalator', 0, esc.head, esc.foot, -esc.half, esc.half, low, b1, esc.foot, esc.head, 3.2, ['e0', 'e1'], { deep: true }),
+    flight('escalator', 0, -esc.foot, -esc.head, -esc.half, esc.half, low, b1, -esc.foot, -esc.head, 3.2, ['w0', 'w1'], { deep: true, shaft: true }),
+    flight('escalator', 0, esc.head, esc.foot, -esc.half, esc.half, low, b1, esc.foot, esc.head, 3.2, ['e0', 'e1'], { deep: true, shaft: true }),
     { id: 'platformK', f: 0, u0: -44, u1: 44, v0: -6.5, v1: 6.5, y: low, high: 3.9, deep: true, at: ['w0', 'e0', 'wn', 'ws', 'en', 'es', 'k0', 'k1', 'k2', 'k3', ...rows.map((r) => r[0])], platform: 0 },
     flight('out', 0, out.foot, out.head, out.v - out.half, out.v + out.half, b1, b1 + (out.head - out.foot) / RUN, out.foot, out.head, 2.8, ['of', 'oh'], { deep: true }),
     { id: 'hall', f: 0, ...hall, y: b1, deep: true, at: ['w1', 'e1', 'wm', 'em', 'uf', 'tf', 'of', 'hw', 'he', 'hs', 'hn'], sees: [[hall.u0, up.v, 11]] },
-    flight('up', 0, m.upHead, hall.u0, up.v - up.half, up.v + up.half, b1, plaza.y, hall.u0, m.upHead, 3.1, ['uf', 'uh'], { deep: true, top: plaza.y - 2.6 }),
+    flight('up', 0, m.upHead, hall.u0, up.v - up.half, up.v + up.half, b1, plaza.y, hall.u0, m.upHead, 3.1, ['uf', 'uh'], { deep: true, rail: true, top: plaza.y - 2.6, cap: plaza.y }),
     { id: 'tunnel', f: 0, u0: tunnel.end - W, u1: hall.u0, v0: tunnel.v - tunnel.half, v1: tunnel.v + tunnel.half, y: b1, high: tunnel.high, deep: true, at: ['tf', 'te'] },
     { id: 'lobby', f: 1, ...lobby, y: b1, deep: true, at: ['te', 'lf'], sees: [[lobby.u0, m.s1.v, 5]] },
-    flight('up1', 1, m.s1Head, lobby.u0, turn, lobby.v1, b1, land.y, lobby.u0, m.s1Head, 3.1, ['lf', 'lh'], { deep: true, top: land.y - 1.2 }),
+    flight('up1', 1, m.s1Head, lobby.u0, turn, lobby.v1, b1, land.y, lobby.u0, m.s1Head, 3.1, ['lf', 'lh'], { deep: true, rail: true, top: land.y - 1.2 }),
     { id: 'landing', f: 1, u0: land.u0, u1: m.s1Head, v0: land.v0, v1: lobby.v1, y: land.y, high: land.high, hole: true, at: ['lh', 'gf'], max: 2.8 },
     flight('up2', 1, m.s1Head, m.s2Head, land.v0, turn, land.y, top, m.s1Head, m.s2Head, 3.1, ['gf', 'gh'], { max: 2.8 }),
     { id: 'gallery', f: 1, u0: m.s2Head, u1: door.u1 + 0.6, v0: L.v1, v1: turn, y: top, high: 3.1, at: ['gh', 'gx', 'gd'], max: 2.8 },
     { id: 'plaza', f: 1, ...plaza, v1: m.stepsFoot, hole: true, at: ['uh', 'pf', 'pb', 'pc'], max: 5 },
-    flight('steps', 1, steps.u - steps.half, steps.u + steps.half, m.stepsFoot, L.v0, plaza.y, top, m.stepsFoot, L.v0, 3.1, ['pf', 'ph'], { along: 'v', hole: true }),
+    flight('steps', 1, steps.u - steps.half, steps.u + steps.half, m.stepsFoot, L.v0, plaza.y, top, m.stepsFoot, L.v0, 3.1, ['pf', 'ph'], { along: 'v', hole: true, rail: true }),
     ...[-1, 1].flatMap((s) => [
-      flight('stairs2', 1, Math.min(s * s2.u0, s * s2.u1), Math.max(s * s2.u0, s * s2.u1), s2.v - 1.3, s2.v + 1.3, top, high, s * s2.u0, s * s2.u1, 3.3, s < 0 ? ['nw', 'aw'] : ['ne', 'ae']),
-      flight('stairs1', 1, Math.min(s * s1.u0, s * s1.u1), Math.max(s * s1.u0, s * s1.u1), s1.v - 1.3, s1.v + 1.3, top, high, s * s1.u0, s * s1.u1, 3.3, s < 0 ? ['sw1', 'bw'] : ['se1', 'be']),
+      flight('stairs2', 1, Math.min(s * s2.u0, s * s2.u1), Math.max(s * s2.u0, s * s2.u1), s2.v - 1.3, s2.v + 1.3, top, high, s * s2.u0, s * s2.u1, 3.3, s < 0 ? ['nw', 'aw'] : ['ne', 'ae'], { shaft: true }),
+      flight('stairs1', 1, Math.min(s * s1.u0, s * s1.u1), Math.max(s * s1.u0, s * s1.u1), s1.v - 1.3, s1.v + 1.3, top, high, s * s1.u0, s * s1.u1, 3.3, s < 0 ? ['sw1', 'bw'] : ['se1', 'be'], { shaft: true }),
     ]),
     { id: 'hall2', f: 1, u0: -L.hall.u, u1: L.hall.u, v0: L.v0, v1: 0, y: top, high: 3.35, at: ['ph', 'n', 'nl', 'xn', 'h0', 'h1', 'h2', 'nw', 'ne', `x${north}3`, `x${north}4`, `x${north}5`], max: 3.2, side: 0 },
     { id: 'hall1', f: 1, u0: -L.hall.u, u1: L.hall.u, v0: 0, v1: L.v1, y: top, high: 3.35, at: ['gd', 'g', 'sm', 'se', 'xs', 'h3', 'h4', 'sw1', 'se1', `x${south}3`, `x${south}4`, `x${south}5`], max: 3.2, side: 1 },
