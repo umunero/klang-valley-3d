@@ -42,7 +42,8 @@ function plate(b, ring, x0, x1) {
 // themselves are there already, from -3.3 to 3.8, between low walls that end at 4.5.
 // x0, x1: from the mouth to the back. w: half the width. h0, h1: height in front and behind. slant: how much higher the right side is.
 // name: the board above the stairs. frame: colour of the doorway. down: the board behind the stairs. bare: a side without glass.
-export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high }) {
+// rim: colour of the metal round the mouth; edge: a colour for a lit strip along the top of it, if there is one.
+export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high, rim = GREY, edge }) {
   const { b, g, plain } = t;
   const top = (x, z) => mix(h0, h1, (x - x0) / (x1 - x0)) + (slant * z) / w, lean = 0.22, ends = -3.3, tail = 4.5;
   const rise = (x) => high(x, 0), step = plain ? 3.4 : 1.7;
@@ -93,10 +94,11 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
   t.wall(x1, -w, x1, w, -1.2, 3);
   // The mouth: a frame of grey metal, higher on one side.
   const a = top(x0, -w), c = top(x0, w), base = rise(x0) - 0.4;
-  b.use(GREY, KIND.panel, { night: 0.5, lit: 0.04 });
+  b.use(rim, KIND.panel, { night: 0.5, lit: 0.04 });
   plate(b, [[-w - 0.62, base], [-w + 0.1, base], [-w + 0.02, a], [-w - 0.95, a + 0.35]], x0 - 0.45, x0 + 0.12);
   plate(b, [[w - 0.1, base], [w + 0.62, base], [w + 1.0, c + 0.75], [w - 0.02, c]], x0 - 0.45, x0 + 0.12);
   plate(b, [[-w + 0.02, a - 0.3], [w - 0.02, c - 0.3], [w + 1.0, c + 0.75], [-w - 0.95, a + 0.35]], x0 - 0.5, x0 + 0.16);
+  if (edge) b.use(edge, 0, { glow: 0.9 }).beam([x0 - 0.47, a + 0.35, -w - 0.95], [x0 - 0.47, c + 0.75, w + 1.0], 0.06, 0.06);
   for (const k of [-1, 1]) t.wall(x0 - 0.45, k * (w - 0.1), x0 - 0.45, k * (w + 0.62), -1, 4);
   // Above the stairs a wide doorway with the name.
   const f = ends + 0.1, lintel = Math.min(3.75, y(f, 0) - 0.35);

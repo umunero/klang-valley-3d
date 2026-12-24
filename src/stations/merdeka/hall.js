@@ -265,7 +265,7 @@ export const hall = {
   boards: [
     { at: [-14, 1.6], dir: toB, board: 'toB', w: 3.6, h: 0.98, rear: 'toAD' },
     { at: [12, -2.2], dir: toAD, board: 'goAD', w: 3.6, h: 1.3, rear: 'backB' },
-    { at: [-45, -8.2], dir: toAD, board: 'toTrains', w: 2.9, h: 0.9 }, { at: [27, 0], dir: toB, board: 'toTrains', w: 2.9, h: 0.9 },
+    { at: [-45, -8.2], dir: toAD, board: 'toTrains', w: 2.9, h: 0.9 }, { at: [19.5, 0], dir: toB, board: 'toTrains', w: 2.9, h: 0.9 },
   ],
   marks: [
     { at: [-20, -8.2], dir: toB, letters: ['floorB'] }, { at: [-38, -8.2], dir: toB, letters: ['floorB'] }, { at: [-60, -8.2], dir: toB, letters: ['floorB'] },

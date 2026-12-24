@@ -5,8 +5,7 @@
 // Plaza Rakyat to Pudu Sentral is not built. The stadiums only get their names.
 
 import { SITES } from '../../shared/stations.js';
-import { KIND } from '../world/build.js';
-import { boardAcross, nameOn, pylon, signpost, standing, tactile } from './parts.js';
+import { nameOn, pylon, signpost, tactile } from './parts.js';
 import { entrances } from './merdeka/entrances.js';
 import { boards as hallBoards, hall, room } from './merdeka/hall.js';
 import { boards as negaraBoards, negara } from './merdeka/negara.js';
@@ -43,7 +42,7 @@ export const PAVING = [[byExit('A', -4, 0), byExit('A', -14, 0)], [byExit('B', -
 
 // Everything that stands in the way of somebody: [what, x, z, how much room it needs around it].
 export const THINGS = [
-  ['pylon', ...byExit('A', -7, -3.4), 0.45], ['pylon', -967.5, 1791.9, 0.45], ['pylon', ...byExit('D', -7, 3.4), 0.45],
+  ['pylon', ...byExit('A', -7, -3.4), 0.45], ['pylon', -967.5, 1791.9, 0.45], ['pylon', ...byExit('D', -8.5, 3.6), 0.45],
   ['signpost', ...byExit('A', -10, -6.5), 0.2], ['signpost', ...byExit('B', -10, -4.5), 0.2],
 ];
 
@@ -52,26 +51,7 @@ function* far(t) {
   // 118 Mall, on the side of Jalan Hang Jebat where people come out of D and A.
   nameOn(t, 'mall', [-1117.2, 1731.1], [-1069.6, 1753.2], [-1100, 1800], g(-1093, 1742) + 8.5, 16, 2.3, { s: 0.5, off: 0.9, color: 0x2a2e33 });
   yield;
-  // The door of the mall on Jalan Hang Jebat: a pale portal with a flat roof, where exit D comes up.
-  standing(t, -1069.6, g(-1069.6, 1753.2), 1753.2, -1.14, (o) => {
-    const { b } = o;
-    b.use(0xd9d6cf, KIND.paint, { night: 0.5, lit: 0.04 });
-    for (const k of [-1, 1]) {
-      b.box(-0.4, 0.4, -0.4, 5.6, k * 4.6 - 0.45, k * 4.6 + 0.45, 'xXyYzZ');
-      o.wall(-0.4, k * 4.6 - 0.45, 0.4, k * 4.6 - 0.45, -0.5, 5.6);
-    }
-    b.box(-0.4, 6, 5.6, 6.2, -5.2, 5.2, 'xXyYzZ');
-    b.use(0x1b1e22, 0, { night: 0.2 }).box(-0.2, 0.2, -0.4, 0.05, -4.2, 4.2);
-    boardAcross(o, 'door', 6.03, 5.62, 0, 3.7, 0.57, 1);
-    // Mullions between the glass doors, and lamps under the roof, which weak devices go without.
-    if (!o.plain) {
-      b.use(0x8d959a, KIND.steel, { night: 0.5 });
-      for (let i = -3; i <= 3; i++) b.box(-0.1, 0.1, -0.4, 4.2, i * 1.2 - 0.04, i * 1.2 + 0.04);
-      b.use(0xfff4dc, 0, { glow: 0.9 });
-      for (const k of [-3, -1, 1, 3]) b.box(k * 1.4 - 0.2, k * 1.4 + 0.2, 5.55, 5.6, -0.2, 0.2).box(2.6, 3, 5.55, 5.6, k - 0.2, k + 0.2);
-    }
-  });
-  yield;
+  // The door of the mall, where exit D comes up, is part of the entrance D, see merdeka/entrances.js.
   nameOn(t, 'pudu', [-1113.5, 1399], [-1190.9, 1381.7], [-1190, 1350], g(-1150, 1390) + 9.5, 18, 2.2, { s: 0.5, off: 0.9, color: 0x14325a });
   yield;
   nameOn(t, 'negara', [-982.1, 1843.6], [-958.3, 1844.3], [-972, 1895], g(-970, 1844) + 6.5, 16, 1.9, { s: 0.5, off: 0.9, color: 0x14325a });
