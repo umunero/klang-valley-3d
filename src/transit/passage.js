@@ -11,7 +11,7 @@ import { Rooms } from './rooms.js';
 const PACE = 1.35; // metres a second on the flat
 const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
-const AHEAD = 45, BEHIND = 135, APART = 18; // degrees: which arrow a sign gets
+const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
 const PLACES = [MASJID_JAMEK];
 
@@ -160,13 +160,9 @@ export class Passage extends Rooms {
     return this.plan.goals[start].map((id) => this.at.get(id)).reduce((a, b) => (seconds[b.i] < seconds[a.i] ? b : a));
   }
 
-  // The rows of a sign: a goal and its arrow each, for trains the side of their track. Of two ways that both lead
-  // ahead the outer one shows its side.
+  // The rows of a sign: a goal and its arrow each, for trains the side of their track.
   rows(sign) {
-    const rows = sign.show.map((g) => (typeof g === 'string' ? { goal: g, ...this.arrow(sign, g) } : { goal: g[0], arrow: g[1], train: true }));
-    const [a, b] = rows.filter((r) => r.arrow === 'ahead').sort((p, q) => Math.abs(p.turn) - Math.abs(q.turn));
-    if (b && Math.abs(a.turn - b.turn) > APART) b.arrow = b.turn > 0 ? 'right' : 'left';
-    return rows;
+    return sign.show.map((g) => (typeof g === 'string' ? { goal: g, arrow: this.arrow(sign, g) } : { goal: g[0], arrow: g[1], train: true }));
   }
 
   // The arrow on a sign: ahead, left, right or back, with up or down where stairs begin. It shows the farthest point of
@@ -182,10 +178,10 @@ export class Passage extends Rooms {
     // It hangs just before this point: what counts is where it goes on.
     while (Math.hypot(to.x - x, to.z - z) < 1.4 && next[to.i] >= 0) to = this.points[next[to.i]];
     const turn = turned(to.x - x, to.z - z), side = (t) => (t > 0 ? 'right' : 'left'), rise = to.y - sign.floor;
-    if (Math.abs(turn) >= AHEAD) return { arrow: Math.abs(turn) > BEHIND ? 'back' : side(turn) };
-    if (Math.abs(rise) > 1) return { arrow: rise > 0 ? 'up' : 'down' };
+    if (Math.abs(turn) >= AHEAD) return Math.abs(turn) > BEHIND ? 'back' : side(turn);
+    if (Math.abs(rise) > 1) return rise > 0 ? 'up' : 'down';
     const then = this.points[next[to.i]], after = then && part.at.includes(to.id) && Math.hypot(to.x - x, to.z - z) < SOON ? turned(then.x - to.x, then.z - to.z) : 0;
-    return Math.abs(after) > AHEAD ? { arrow: side(after) } : { arrow: 'ahead', turn };
+    return Math.abs(after) > AHEAD ? side(after) : 'ahead';
   }
 
   // Can somebody in a part walk straight to a point of it? Outside of it there are walls, and stairs that begin or end

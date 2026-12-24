@@ -8,7 +8,7 @@ import { AG, KJ, boards, line, passage, sight, stations, world } from './jamek.j
 
 const EYE = 1.6, { solids } = world;
 const DIRECTION = { '1,0': 'E', '-1,0': 'W', '0,1': 'S', '0,-1': 'N' };
-const name = (s) => `${s.part} ${s.u.toFixed(1)}, ${s.v.toFixed(1)} ${DIRECTION[s.face.map((n) => n + 0)]}`;
+const name = (s) => `${s.part} ${s.u.toFixed(1)}, ${s.v.toFixed(1)} ${DIRECTION[s.face.map((n) => Math.round(n) + 0)]}`;
 const place = (s) => toWorld(passage.stations[s.f], s.u, s.v);
 const middle = (s) => (s.low + s.top) / 2;
 // The way people walk who read a sign, in the world
@@ -53,9 +53,6 @@ test('every arrow shows where the way goes on', () => {
         if (t < 53) right.add(slope ? (rise > 0 ? 'up' : 'down') : 'ahead');
         if (t > 127) right.add('back');
       });
-      // Of two ways that both lead ahead the outer one may show its side.
-      const { turn } = ways[1];
-      for (const o of s.rows) if (o.goal !== goal && o.arrow === 'ahead' && Math.abs(turn) > 18 && (turn - onward(s, o.goal, 6).turn) * Math.sign(turn) > 18) right.add(side(turn));
       if (!right.has(arrow)) wrong.push(`${name(s)}: ${goal} ${arrow}, not ${[...right].join(' or ')} (${ways.map((w) => w.turn.toFixed(0)).join(', ')})`);
     }
   }

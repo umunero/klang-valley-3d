@@ -148,17 +148,17 @@ function boards(t, b, g, passage, deep) {
   for (const q of passage.signs) {
     const part = passage.parts.find((p) => p.id === q.part);
     if (!!part.deep !== deep) continue;
-    const p = sheet(t, b, g, passage.stations[q.f]), [a, c] = q.face, { u: x, v: z, wide: w, low, top } = q, h = (top - low) / q.lines, n = q.rows.length;
+    const p = sheet(t, b, g, passage.stations[q.f]), [a, c] = q.face, { wide: w, low, top } = q, h = (top - low) / q.lines, n = q.rows.length;
     const y = (low + top - n * h) / 2, blue = t.partOf(q.rows[0]), l = w / 2 + 0.04; // one row in the middle, if the other side has two
+    // x is the way people walk who read it, from its middle.
+    const at = { move: (x, h1, z) => p.move(q.u + a * x - c * z, h1, q.v + c * x + a * z) };
     const draw = () => {
-      q.rows.forEach((r, i) => t.kit.sign(p, t.boards, t.partOf(r), [x - a * 0.06, y + (n - 1 - i) * h, z - c * 0.06], w, h, a ? (a > 0 ? 'x' : 'X') : c > 0 ? 'z' : 'Z'));
-      if (q.back) return;
-      if (a) t.boards.case(p.move, x - 0.05, x + 0.05, low - 0.04, top + 0.04, z - l, z + l, blue);
-      else t.boards.case(p.move, x - l, x + l, low - 0.04, top + 0.04, z - 0.05, z + 0.05, blue);
+      q.rows.forEach((r, i) => t.kit.sign(at, t.boards, t.partOf(r), [-0.06, y + (n - 1 - i) * h, 0], w, h, 'x'));
+      if (!q.back) t.boards.case(at.move, -0.05, 0.05, low - 0.04, top + 0.04, -l, l, blue);
     };
     const roof = part.platform && !part.deep ? top + 1.1 : q.floor + part.high;
     const rods = () => {
-      if (!q.back) for (const k of [-0.38 * w, 0.38 * w]) t.boards.case(p.move, x + c * k - 0.015, x + c * k + 0.015, top + 0.04, roof, z + a * k - 0.015, z + a * k + 0.015, blue);
+      if (!q.back) for (const k of [-0.38 * w, 0.38 * w]) t.boards.case(at.move, -0.015, 0.015, top + 0.04, roof, k - 0.015, k + 0.015, blue);
     };
     if (q.flat) draw();
     else t.boards.hang(draw, rods);

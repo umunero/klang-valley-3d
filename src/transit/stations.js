@@ -914,11 +914,12 @@ function railing(t, a, c, { high = 1.08, glass = true, wall = true, night = 0.5 
   if (wall) t.wall(a[0], a[2], c[0], c[2], Math.min(a[1], c[1]) - 0.2, Math.max(a[1], c[1]) + high);
 }
 
-// A sign. facing: which way it looks: 'x', 'X', 'z' or 'Z' (capital is towards higher numbers).
-function sign(t, list, part, [x, y, z], w, h, facing) {
-  const k = facing === 'Z' || facing === 'x' ? 1 : -1;
+// A sign. facing: which way it looks: 'x', 'X', 'z' or 'Z' (capital is towards higher numbers). slope: on a wall that
+// does not run straight along x, how much z grows with every metre.
+function sign(t, list, part, [x, y, z], w, h, facing, slope = 0) {
+  const k = facing === 'Z' || facing === 'x' ? 1 : -1, r = (k * w) / 2;
   const pts = facing === 'z' || facing === 'Z'
-    ? [[x - (k * w) / 2, y, z], [x + (k * w) / 2, y, z], [x + (k * w) / 2, y + h, z], [x - (k * w) / 2, y + h, z]]
+    ? [[x - r, y, z - r * slope], [x + r, y, z + r * slope], [x + r, y + h, z + r * slope], [x - r, y + h, z - r * slope]]
     : [[x, y, z - (k * w) / 2], [x, y, z + (k * w) / 2], [x, y + h, z + (k * w) / 2], [x, y + h, z - (k * w) / 2]];
   list.add(pts.map((p) => t.move(...p)), part);
 }
@@ -1466,7 +1467,11 @@ function* underRooms(t) {
       if (p.edges[e] < 0) continue;
       const edge = s.edges.find((q) => q.platform === (st.stacked ? lv : 0) && q.track === p.edges[e]);
       const d = edge?.stops[0]?.d ?? 0, k = e ? -1 : 1;
-      if (!bare) for (const u of range(-L.long + 6, L.long - 6, 12)) sign(t, t.signs, Math.round(u / 12) % 2 ? PART.name : PART[`dir${d}`], [u, F + 2.62, f(u) + k * 0.2], 4.0, 0.5, k > 0 ? 'Z' : 'z');
+      // On every second piece of the wall over the doors a board. The pieces are flat, also where the platform is curved.
+      if (!bare) {
+        const flat = us.slice(1).map((u1, i) => [us[i], u1]).filter(([u0, u1]) => u1 - u0 > 4.5 && Math.abs(u0 + u1) / 2 < L.long - 3);
+        for (const [i, [u0, u1]] of flat.entries()) if (i % 2 === 0) sign(t, t.signs, i % 4 ? PART.name : PART[`dir${d}`], [(u0 + u1) / 2, F + 2.62, (f(u0) + f(u1)) / 2 + k * 0.2], 4.0, 0.5, k > 0 ? 'Z' : 'z', (f(u1) - f(u0)) / (u1 - u0));
+      }
       else for (const u of [-30, -12, 12, 30]) hanging(t, u % 4 ? PART.name : PART[`dir${d}`], [u, F + 2.5, f(u) + k * 1.4], 2.7, 0.34, 'z');
       for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led);
     }

@@ -162,11 +162,16 @@ function build(stations, layouts) {
     wall('hall', 0, s * 7.2, hall.v1 - 0.1, b1, S1, s < 0 ? 'w1' : 'e1', 'kelana');
   }
   hang('hall', 0, 0, -1, b1, E1, ['ampang', 'sentul'], ['ampang', 'sentul'], ['w1', 'e1']);
-  for (const [u, v] of [[-7.2, -3.4], [-13.5, -5.5], [-20.6, -11.5]]) hang('hall', 0, u, v, b1, W1, ['ampang', 'sentul'], ['kelana', 'out']);
+  for (const [u, v] of [[-7.2, -3.4], [-13.5, -5.5]]) hang('hall', 0, u, v, b1, W1, ['ampang', 'sentul'], ['kelana', 'out']);
+  // Over each of the two ways that part there one of its own, turned to face those who walk on it.
+  for (const [goal, id] of [['ampang', 'uf'], ['sentul', 'tf']]) {
+    const [, u0, v0] = points.wm, [, u1, v1] = points[id], long = Math.hypot(u1 - u0, v1 - v0);
+    hang('hall', 0, u0 + (u1 - u0) * 0.63, v0 + (v1 - v0) * 0.63, b1, [(u1 - u0) / long, (v1 - v0) / long], [goal], ['kelana', 'out']);
+  }
   hang('hall', 0, hall.u0 + 0.5, up.v, b1, W1, ['ampang'], ['kelana', 'sentul']);
-  hang('hall', 0, hall.u0 + 0.5, tunnel.v, b1, W1, ['sentul'], ['kelana', 'ampang']);
   hang('hall', 0, 4.8, out.v, b1, E1, ['out'], ['kelana', 'both']);
   for (const u of [-50, -70, tunnel.end + 2.4]) hang('tunnel', 0, u, tunnel.v, b1, W1, ['sentul'], ['kelana']);
+  hang('tunnel', 0, hall.u0 - 0.9, tunnel.v, b1, W1, ['sentul'], ['kelana', 'ampang']); // in the hall the frame of the door would hide half of it
   hang('lobby', 1, lobby.u0 + 0.5, m.s1.v, b1, W1, ['sentul'], ['kelana']);
   wall('lobby', 1, lobby.u1 - 0.1, m.s1.v, b1, E1, 'te', 'kelana');
   wall('lobby', 1, -8.9, lobby.v1 - 0.1, b1, S1, 'te', 'sentul');
@@ -200,7 +205,7 @@ function build(stations, layouts) {
     // On the raised platforms: down to the other line and the street on one side, the trains on the other.
     for (const [part, goal, exit, v, k] of [['platform2', 'ampang', `x${north}`, s2.v, 1], ['platform1', 'sentul', `x${south}`, s1.v, -1]]) {
       const train = [goal, hand(s, k)], edge = L.platforms[k > 0 ? 0 : 1][k > 0 ? 'b' : 'a'];
-      hang(part, 1, s * (s2.u1 + 0.3), v, high, [-s, 0], ['kelana', exit], [train, 'kelana']);
+      hang(part, 1, s * (s2.u1 + 0.3), v, high, [-s, 0], ['kelana', exit], [train]);
       hang(part, 1, s * 30, v + k * 1.3, high, [-s, 0], ['kelana'], [train]);
       hang(part, 1, s * 13, edge(s * 13) - k * 1.35, high, [s, 0], ['kelana'], [[goal, hand(-s, k)]]); // just before the head of the stairs
     }
