@@ -78,8 +78,8 @@ export const THINGS = [
 
 // The gates of Petaling Street: where it meets Jalan Sultan, and at Jalan Tun Tan Cheng Lock. [x, z, turn, half width of the street].
 export const GATES = [[-1524.4, 1690, -Math.PI / 2 - 0.06, 7], [-1568, 1424, -1.81, 6]];
-// The roof over the street between the gates: the middle of the street.
-export const STREET = [[-1531, 1646], [-1538, 1605], [-1541, 1588], [-1544, 1563], [-1546, 1544], [-1553, 1490], [-1560, 1445]];
+// The roof over the street between the gates: the middle of the street, from 3.5 m behind the south gate to 4.5 m before the north gate.
+export const STREET = [[-1524.9, 1686.5], [-1531, 1646], [-1538, 1605], [-1541, 1588], [-1544, 1563], [-1546, 1544], [-1553, 1490], [-1560, 1445], [-1566.4, 1428.6]];
 
 // A Chinese gate across a street, looking along `turn`: two red pillars, a name board and a roof of green tiles.
 function gate(t, x, z, turn, half) {

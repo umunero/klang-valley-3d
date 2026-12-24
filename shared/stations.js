@@ -95,8 +95,10 @@ export const SITES = [
       KG16: [{ name: 'A', x: -1640.52, z: 1698.24, a: -3.02 }, { name: 'B', x: -1785.7, z: 1742.06, a: 4.69 }],
       KJ14: [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1, board: 'exitD' }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1, board: 'exitE' }],
     },
-    // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple.
-    hide: [[-1704.5, 1599, 8]],
+    // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple. It also has the roof over
+    // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
+    // gates and the lamps of the green roof that the file builds, so it goes.
+    hide: [[-1704.5, 1599, 8], [-1556.4, 1494.6, 3], [-1519.4, 1408.3, 3]],
   },
   {
     id: 'merdeka', codes: ['KG17', 'AG8', 'SP8'],
