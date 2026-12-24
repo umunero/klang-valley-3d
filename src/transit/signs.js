@@ -7,9 +7,11 @@ import { tune } from '../world/shade.js';
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 const BOARD = '#15181d';
 
-export function signMaterial(map) {
+// glow: how much they shine by day too, as boards below ground do.
+export function signMaterial(map, glow = 0) {
   return tune(new THREE.MeshLambertMaterial({ map }), 'sign', {
-    light: 'totalEmissiveRadiance += diffuseColor.rgb * (0.22 + 0.62 * uNight);',
+    uniforms: { uShine: { value: glow } }, top: 'uniform float uShine;',
+    light: 'totalEmissiveRadiance += diffuseColor.rgb * max(uShine, 0.22 + 0.62 * uNight);',
   });
 }
 

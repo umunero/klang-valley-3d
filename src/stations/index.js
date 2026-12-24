@@ -7,7 +7,7 @@ import { meshOf } from '../world/built.js';
 import { Signs, signMaterial, texture } from '../transit/signs.js';
 import { arrange, draw, partOf } from './boards.js';
 
-const files = import.meta.glob(['./*.js', '!./index.js', '!./parts.js', '!./boards.js'], { eager: true, import: 'default' });
+const files = import.meta.glob(['./*.js', '!./index.js', '!./parts.js', '!./boards.js', '!./hall.js'], { eager: true, import: 'default' });
 
 class Own {
   constructor(site, file) {
@@ -16,8 +16,17 @@ class Own {
   }
 
   // The picture with all its boards, painted when the first one is needed.
+  get map() {
+    return (this.paint ??= texture(draw(this.file.boards, this.plan, this.plain ? 0.5 : 1)));
+  }
+
   get material() {
-    return (this.paint ??= signMaterial(texture(draw(this.file.boards, this.plan))));
+    return (this.day ??= signMaterial(this.map));
+  }
+
+  // Below ground.
+  get lit() {
+    return (this.deep ??= signMaterial(this.map, 1.7));
   }
 }
 const list = Object.values(files).map((file) => new Own(SITES.find((s) => s.id === file.id), file));
@@ -35,6 +44,7 @@ export class Streets {
     const { world } = stations;
     this.list = list.map((own) => {
       const { x, z, r, bare = [] } = own.file;
+      own.plain = stations.quality.plain;
       for (const strip of bare) world.keepClear(...strip);
       return { own, x, z, r, st: { y: world.terrain.at(x, z) }, far: null, near: null };
     });

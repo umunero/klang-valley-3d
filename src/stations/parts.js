@@ -41,8 +41,8 @@ function plate(b, ring, x0, x1) {
 // The glass entrance of an underground station, like a crystal: x runs down the stairs, z to the right, and the stairs
 // themselves are there already, from -3.3 to 3.8, between low walls that end at 4.5.
 // x0, x1: from the mouth to the back. w: half the width. h0, h1: height in front and behind. slant: how much higher the right side is.
-// name: the board above the stairs. frame: colour of the doorway. open: [side, from, to], a side without glass.
-export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, frame = GREY, open = null, high }) {
+// name: the board above the stairs. frame: colour of the doorway. down: the board behind the stairs. bare: a side without glass.
+export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high }) {
   const { b, g, plain } = t;
   const top = (x, z) => mix(h0, h1, (x - x0) / (x1 - x0)) + (slant * z) / w, lean = 0.22, ends = -3.3, tail = 4.5;
   const rise = (x) => high(x, 0), step = plain ? 3.4 : 1.7;
@@ -58,23 +58,18 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
     b.use(YELLOW, KIND.bumps, { night: 0.7 }).face([[p, y0 + 0.02, 0.2], [q, y1 + 0.02, 0.2], [q, y1 + 0.02, -0.2], [p, y0 + 0.02, -0.2]]);
   }
   for (const k of [-1, 1]) {
-    const gap = open?.[0] === k ? open : null, z = k * w, zt = k * (w + lean);
-    const runs = gap ? [[x0, gap[1]], [gap[2], x1]].filter(([p, q]) => q - p > 0.4) : [[x0, x1]];
-    for (const [p, q] of runs) {
-      // Low wall of dark granite, glass above it, leaning fins of steel.
-      const xs = row(p, q);
-      for (let i = 1; i < xs.length; i++) {
-        const [u, v] = [xs[i - 1], xs[i]], mid = (u + v) / 2, sill = mid > ends && mid < tail ? 0.95 : 0.42;
-        const low = Math.min(rise(u), rise(v)) - 0.4;
-        b.use(GRANITE, KIND.tile, { night: 0.35 });
-        if (mid < ends || mid > tail) b.box(u, v, low, sill, z - k * 0.16, z, 'YzZ');
-        g.use(GLASS, KIND.glass, { glow: 0.07 }).face([[u, sill, z], [v, sill, z], [v, top(v, k * w), zt], [u, top(u, k * w), zt]]);
-      }
-      b.use(STEEL, KIND.steel, { night: 0.55 });
-      for (const x of xs.slice(0, -1)) b.beam([x, 0.42, z], [Math.min(q, x + 0.75), top(Math.min(q, x + 0.75), k * w) - 0.05, zt], 0.09, 0.2);
-      for (const [u, v] of [[p, Math.min(q, ends)], [Math.max(p, tail), q]]) if (v - u > 0.1) t.wall(u, z - k * 0.08, v, z - k * 0.08, -1.2, 3);
+    const z = k * w, zt = k * (w + lean), xs = row(x0, x1);
+    // Low wall of dark granite, glass above it (not on a bare side), leaning fins of steel.
+    for (let i = 1; i < xs.length; i++) {
+      const [u, v] = [xs[i - 1], xs[i]], mid = (u + v) / 2, sill = mid > ends && mid < tail ? 0.95 : 0.42;
+      const low = Math.min(rise(u), rise(v)) - 0.4;
+      b.use(GRANITE, KIND.tile, { night: 0.35 });
+      if (mid < ends || mid > tail) b.box(u, v, low, sill, z - k * 0.16, z, 'YzZ');
+      if (k !== bare) g.use(GLASS, KIND.glass, { glow: 0.07 }).face([[u, sill, z], [v, sill, z], [v, top(v, k * w), zt], [u, top(u, k * w), zt]]);
     }
-    if (gap) for (const x of row(gap[1], gap[2])) b.use(STEEL, KIND.steel, { night: 0.55 }).box(x - 0.06, x + 0.06, rise(x) - 0.2, top(x, k * w), z - 0.06, z + 0.06, 'xXzZ');
+    b.use(STEEL, KIND.steel, { night: 0.55 });
+    for (const x of xs.slice(0, -1)) b.beam([x, 0.42, z], [Math.min(x1, x + 0.75), top(Math.min(x1, x + 0.75), k * w) - 0.05, zt], 0.09, 0.2);
+    for (const [u, v] of [[x0, ends], [tail, x1]]) if (v - u > 0.1) t.wall(u, z - k * 0.08, v, z - k * 0.08, -1.2, 3);
     b.use(STEEL, KIND.steel, { night: 0.5 }).beam([x0, top(x0, k * w), zt], [x1, top(x1, k * w), zt], 0.16, 0.2);
   }
   // The roof: glass on beams, with strips of light.
@@ -88,8 +83,10 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
   });
   b.use(LAMP, 0, { glow: 0.95 });
   for (const z of plain ? [0] : [-w * 0.55, w * 0.55]) b.beam([x0 + 0.8, y(x0 + 0.8, z) - 0.12, z], [x1 - 0.4, y(x1 - 0.4, z) - 0.12, z], 0.1, 0.05);
-  // Behind the stairs a closed end of glass.
-  const low = rise(x1) - 0.4;
+  // Behind the stairs a white wall that says where they lead, and the closed end of glass.
+  const low = rise(x1) - 0.4, back = Math.min(2.7, y(tail, 0) - 0.5);
+  b.use(0xe9ebea, KIND.panel, { night: 0.6, lit: 0.1 }).box(tail, tail + 0.14, 0.4, back, -w + 0.05, w - 0.05, 'xXY');
+  boardAcross(t, down, tail - 0.012, back - 1.06, 0, 2.6, 0.72, -1);
   if (x1 > tail + 0.2) b.use(0x3a3b3f, KIND.stone, { night: 0.5 }).face([[tail, 0.4, w], [x1, 0.4, w], [x1, 0.4, -w], [tail, 0.4, -w]]);
   b.use(GRANITE, KIND.tile, { night: 0.35 }).box(x1 - 0.16, x1, low, 0.42, -w, w, 'xXY');
   g.use(GLASS, KIND.glass, { glow: 0.07 }).face([[x1, 0.42, w], [x1, 0.42, -w], [x1, y(x1, -W), -W], [x1, y(x1, W), W]]);
@@ -350,4 +347,15 @@ export function nameOn(t, name, from, to, inside, y, w, h, { s = 0.5, off = 0.9,
   flat(t.b, [p(-w / 2 - 0.12, -0.12, off), p(w / 2 + 0.12, -0.12, off), p(w / 2 + 0.12, h + 0.12, off), p(-w / 2 - 0.12, h + 0.12, off)], f.out);
   // Out is to the left of the way, so the reader sees its beginning on the right.
   board(t, name, [p(w / 2, 0, off + 0.03), p(-w / 2, 0, off + 0.03), p(-w / 2, h, off + 0.03), p(w / 2, h, off + 0.03)]);
+}
+
+// The sign of a shop, over the made-up one that the walls of the city have at the same place.
+export function shopSign(t, name, [, x, z, turn, y, w, h], back) {
+  const c = Math.cos(turn), s = Math.sin(turn), at = (d, k, up) => [x + c * d - s * k, y + up, z + s * d + c * k];
+  const W = w / 2 + 0.06, top = h + 0.04, out = 0.16;
+  t.b.use(back, KIND.paint, { night: 0.5 });
+  flat(t.b, [at(0, -W, top), at(0, W, top), at(out, W, top), at(out, -W, top)], UP);
+  flat(t.b, [at(0, -W, -0.04), at(0, W, -0.04), at(out, W, -0.04), at(out, -W, -0.04)], [0, -1, 0]);
+  for (const k of [-1, 1]) flat(t.b, [at(0, k * W, -0.04), at(out, k * W, -0.04), at(out, k * W, top), at(0, k * W, top)], [-s * k, 0, c * k]);
+  board(t, name, [at(out, W, -0.04), at(out, -W, -0.04), at(out, -W, top), at(out, W, top)]);
 }

@@ -4,6 +4,7 @@
 import { clamp, ease, smooth, turnTo } from '../core/math.js';
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { CEIL, DECK, LOOKS } from './cars.js';
+import { Hall } from '../stations/hall.js';
 
 const OPEN = 0.55; // doors this far open can be walked through
 const MARGIN = 0.36; // distance people keep from the platform edge
@@ -14,6 +15,7 @@ export class Travel {
     this.at = null; // where in a station the player is
     this.inside = 0; // 1 is deep below the ground
     this.room = null; // underground station the player is in
+    this.hall = new Hall(this); // between the street and the platforms, where a station has one
     game.limit = (x, z, player) => this.limit(x, z, player);
   }
 
@@ -39,7 +41,7 @@ export class Travel {
     if (!world.underground) {
       this.entrance();
       if (at?.hall) this.changeHint(at.s);
-    } else if (this.room) this.lifts();
+    } else if (this.room && !this.hall.update()) this.lifts();
     if (at?.on) {
       const near = this.nearEdge(at);
       if (near) {
@@ -140,23 +142,24 @@ export class Travel {
       for (const [i, e] of s.exits.entries()) {
         const d = Math.hypot(player.x - e.x, player.z - e.z);
         if (d > 5) continue;
-        if (player.y < e.y - 1.7 && d < 5) return this.goDown(s);
-        void i;
+        if (player.y < e.y - 1.7 && d < 5) return this.goDown(s, i);
       }
     }
   }
 
-  async goDown(s) {
+  async goDown(s, exit) {
     const { game } = this;
     let level = 0;
     game.busy = true;
     await game.gates?.('in');
-    if (s.st.stacked) {
+    const hall = !!this.hall.of(s);
+    if (s.st.stacked && !hall) {
       const ends = [0, 1].map((k) => s.edges.filter((e) => e.platform === k).flatMap((e) => e.stops)[0]);
       level = await game.choose(`${s.name}: which train?`, ends.map((q) => ({ text: `To ${q.line.ends[q.d]}`, color: q.line.color })));
     }
     game.busy = false;
     if (level < 0) return this.goUp(s, 0);
+    if (hall) return this.hall.enter(s, exit);
     return game.fade(() => this.placeBelow(s, level), s.name);
   }
 

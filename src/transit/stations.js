@@ -9,6 +9,7 @@ import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
 import { geometryOf, meshOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
+import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
 import { doorsOf } from './network.js';
 import { Display, PART, Signs, posterMap, signMaterial, stationSigns } from './signs.js';
@@ -103,7 +104,9 @@ export class Stations {
   // Opens the ground where stairs lead down.
   cutGround(e, c, q) {
     const at = (l, w) => [e.x + c * l - q * w, e.z + q * l + c * w];
-    const ring = [[-3.1, -1.6], [4.1, -1.6], [4.1, 1.6], [-3.1, 1.6]].flatMap(([l, w]) => at(l, w));
+    // The picture of the ground has soft edges, so the cut lies under the slab in front and in the walls around.
+    const [w, back] = this.quality.plain ? [2.1, 4.6] : [1.7, 4.2]; // half the dots on weak devices, so the edges are softer still
+    const ring = [[-4.4, -w], [back, -w], [back, w], [-4.4, w]].flatMap(([l, z]) => at(l, z));
     const { holes } = this.world;
     for (let tx = Math.floor((e.x - 6) / TILE); tx <= Math.floor((e.x + 6) / TILE); tx++) {
       for (let tz = Math.floor((e.z - 6) / TILE); tz <= Math.floor((e.z + 6) / TILE); tz++) {
@@ -221,6 +224,7 @@ export class Stations {
     if (under) {
       yield* this.entrances(s);
       yield* underRooms(tools);
+      if (s.own?.file.hall) yield* hallBelow({ ...tools, signs: boards, part: s.own.part, escalator }, s.own.file.hall);
     } else {
       yield* platformInside(tools);
       yield* hallInside(tools);
@@ -234,7 +238,7 @@ export class Stations {
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', meshOf(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
-    if (s.own) this.put(s, 'inner', boards.mesh(s.own.material), group, false);
+    if (s.own) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
     s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
@@ -411,7 +415,9 @@ export class Stations {
       }
       b.box(l1 - 0.7, l1, low, 0.95, -inner, inner, 'xXY');
       b.use(0x8d8a84, KIND.panel, { lit: 0.4 }).face([[l1 - 0.7, -5, -inner], [l1 - 0.7, -5, inner], [l1 - 0.7, low, inner], [l1 - 0.7, low, -inner]]);
-      b.use(0xa8a297, KIND.stone, { night: 0.7, lit: 0.12 }).steps(l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, -inner, inner);
+      // Next to the stairs an escalator, where the look is a real one.
+      if (look) escalator({ b }, l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, -inner, -0.12);
+      b.use(0xa8a297, KIND.stone, { night: 0.7, lit: 0.12 }).steps(l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, look ? -0.12 : -inner, inner);
       b.use(0x77736b, KIND.tile).box(l0 - 0.8, l0 + 1.2, low, 0.03, -w, w, 'xXYzZ');
       // Light at the bottom of the stairs.
       b.use(C.lamp, 0, { glow: 0.8 }).box(l1 - 2.6, l1 - 0.72, -2.1, -2.0, -0.5, 0.5);
@@ -1383,7 +1389,7 @@ function* underRooms(t) {
       b.use(C.lamp, 0, { glow: 0.8 }).face([[x1 + k * 0.06, R - 1.4, z - w], [x1 + k * 0.06, R - 1.4, z + w], [x1 + k * 0.06, R - 0.02, z + w], [x1 + k * 0.06, R - 0.02, z - w]]);
       s.lifts.push({ x: x0, z, k, y: F, platform: st.stacked ? lv : 0 });
       const f = [0, 1, 2, 3].slice(0, Math.max(1, Math.min(2, s.exits.length)));
-      f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x'));
+      if (!s.own?.file.hall) f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x'));
     }
   }
   void g;

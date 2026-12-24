@@ -253,6 +253,7 @@ function ground(tile, size, detail, trees, how) {
   }
   if (holes.length) {
     g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = '#000'; // solid, or the street stays over the stairs
     for (const a of holes) {
       path(g, a.rings, k);
       g.fill('evenodd');

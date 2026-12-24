@@ -189,6 +189,11 @@ motorbikes, parked cars and lamps, but no bus stops, no signs to the station, no
 motorbikes, no food stalls and no power lines, and the malls look alike and have no name (except Suria KLCC and Sunway
 Pyramid). Power lines are missing everywhere.
 
+Bukit Bintang also has a ticket hall to walk through, with signs and arrows on the floor to each exit (`hall` in the same file,
+see [the README](../src/stations/README.md)). At every other underground station the escalator still asks which exit people want.
+At some of them, for example Ampang Park, a footpath of the map lies across the stairs: give it another end with `move` in
+`shared/stations.js`, and compare the test "no mapped path or road lies over the stairs".
+
 **What to do for each station, in this order**
 
 1. **The station**: entrances, roof, walls, colours and signs. Some looks serve several stations. The glass entrances of

@@ -12,12 +12,14 @@ import { SITES, exitsOf, siteOf } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { arrange, partOf } from '../src/stations/boards.js';
 import { BIKES, MONO_AT, PAVING, THINGS } from '../src/stations/bukitbintang.js';
+import { SHOPS } from '../src/stations/data/bukitbintang-shops.js';
+import { build as buildHall } from '../src/stations/hall.js';
 import { Network } from '../src/transit/network.js';
 import { Build } from '../src/world/build.js';
 import { decode } from '../src/world/tile.js';
 import { findWay } from '../src/world/ways.js';
 
-const HELPERS = ['index.js', 'parts.js', 'boards.js'];
+const HELPERS = ['index.js', 'parts.js', 'boards.js', 'hall.js'];
 const names = readdirSync(new URL('../src/stations/', import.meta.url)).filter((f) => f.endsWith('.js') && !HELPERS.includes(f));
 const files = (await Promise.all(names.map((f) => import(`../src/stations/${f}`)))).map((m) => m.default);
 
@@ -67,7 +69,7 @@ test('every site has a file, and its stations exist', () => {
 test('boards do not overlap in their picture', () => {
   for (const { boards } of files) {
     const { W, H, at } = arrange(boards), all = Object.values(at);
-    assert.ok(W <= 1024 && H <= 2048, `${H} dots high`);
+    assert.ok(W <= 2048 && H <= 2048, `${H} dots high`);
     all.forEach(([x, y, w, h], i) => {
       assert.ok(x >= 0 && y >= 0 && x + w <= W && y + h <= H);
       for (const [x2, y2, w2, h2] of all.slice(i + 1)) assert.ok(x + w <= x2 || x2 + w2 <= x || y + h <= y2 || y2 + h2 <= y);
@@ -116,7 +118,7 @@ function around(px, pz) {
 const [bb] = files;
 const KG = stationOf('KG18A'), MR = stationOf('MR6');
 const real = new Network(transit).stations;
-const HOUSES = { A: [-15.3, 4.5], C: [-8, 30], D: [-20, 8], E: [-14.4, 4.5], F: [-9, 4.5] };
+const HOUSES = { A: [-5.3, 14.5], C: [-5, 33], D: [-14.5, 13.5], E: [-5.4, 13.5], F: [-5, 6.5] };
 // The walls of an entrance on the map: those of the stairs, as in stations.js, and its own.
 const entrance = (e) => {
   const c = Math.cos(e.a), s = Math.sin(e.a), at = (x, z) => [e.x + c * x - s * z, e.z + s * x + c * z], y = terrain.at(e.x, e.z), { w, build } = bb.entrances[e.name];
@@ -147,8 +149,8 @@ test('entrances stand clear of roads and houses, and people can walk in', () => 
         if (e.name !== 'D' || z > 0) assert.ok(near.path > 0.5, `the path beside entrance ${e.name} at ${x}, ${z}: ${near.path}`);
       }
     }
-    if (e.name === 'D') for (const x of [-14, -10, -7]) for (const q of walls) assert.ok(!meet([...at(x, -4), ...at(x, 0)], q), 'the open side of entrance D');
-    for (const z of [-0.9, 0, 0.9]) for (const q of walls) assert.ok(!meet([...at(x0 - 2, z), ...at(3, z)], q), `a wall in entrance ${e.name}`);
+    if (e.name === 'D') for (const x of [-12.5, -10, -7]) for (const q of walls) assert.ok(!meet([...at(x, -4), ...at(x, 0)], q), 'the open side of entrance D');
+    for (const z of [-0.9, 0, 0.9]) for (const q of walls) assert.ok(!meet([...at(e.name === 'D' ? -7 : x0 - 2, z), ...at(3, z)], q), `a wall in entrance ${e.name}`);
   }
 });
 
@@ -220,4 +222,67 @@ test('the red wall leaves the platform free', () => {
       for (const [u0, v0, u1, v1] of walls) assert.ok(Math.abs(v0 - back(u0)) < 0.5 && Math.abs(v1 - back(u1)) < 0.5);
     }
   }
+});
+
+test('no mapped path or road lies over the stairs of an entrance', () => {
+  for (const e of exitsOf(KG)) {
+    const c = Math.cos(e.a), s = Math.sin(e.a);
+    for (let x = -2.5; x <= 3.8; x += 0.7) {
+      for (const z of [-1.3, 0, 1.3]) {
+        const near = around(e.x + c * x - s * z, e.z + s * x + c * z);
+        assert.ok(near.road > 0.3 && near.crossing > 0.3 && near.path > 1, `entrance ${e.name} at ${x.toFixed(1)}, ${z}: ${JSON.stringify(near)}`);
+      }
+    }
+  }
+});
+
+test('the hall below ground leads from both platforms to every exit and back', () => {
+  const plan = bb.room && bb.hall, plate = (plain) => made(bb, (t) => buildHall({ ...t, floor() {}, escalator() {} }, plan), plain);
+  const full = plate(false), less = plate(true);
+  console.log(`hall: ${full.triangles} triangles, ${less.triangles} on weak devices, ${full.boards} boards`);
+  assert.ok(full.triangles < 7000 && less.triangles < full.triangles * 0.8);
+  assert.deepEqual(plan.exits.map((e) => e.name), exitsOf(KG).map((e) => e.name));
+  assert.deepEqual(plan.wells.map((w) => w.level).sort(), [0, 1]);
+  // Walls that somebody walking on the floor of the hall meets.
+  const walls = full.walls.filter((w) => w[4] < plan.y + 0.6 && w[5] > plan.y + 0.6), body = 0.32;
+  const open = (p, q) => {
+    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, n = [(-(q[1] - p[1]) / l) * body, ((q[0] - p[0]) / l) * body];
+    for (const k of [-1, 0, 1]) for (const w of walls) if (meet([p[0] + n[0] * k, p[1] + n[1] * k, q[0] + n[0] * k, q[1] + n[1] * k], w)) return false;
+    return true;
+  };
+  const front = ({ at, dir }) => [at[0] - dir[0] * 0.8, at[1] - dir[1] * 0.8], ends = [...plan.wells, ...plan.exits];
+  for (const from of ends) {
+    for (const to of ends) {
+      if (from === to) continue;
+      // Whoever walks from corner to corner gets there.
+      const spots = [front(from), ...ends.flatMap((e) => e.way), ...plan.corners, front(to)], seen = new Set([0]), next = [0];
+      while (next.length) {
+        const i = next.pop();
+        spots.forEach((q, k) => { if (!seen.has(k) && open(spots[i], q)) seen.add(k), next.push(k); });
+      }
+      assert.ok(seen.has(spots.length - 1), `no way from ${from.name ?? `platform ${from.level}`} to ${to.name ?? `platform ${to.level}`}`);
+    }
+  }
+  // An arrow on the floor points to the right exits: they lie ahead of it or around the corner it leads to.
+  for (const { at, dir, letters } of plan.marks) {
+    for (const letter of letters) {
+      const e = plan.exits.find((q) => `floor${q.name}` === letter), ahead = (e.at[0] - at[0]) * dir[0] + (e.at[1] - at[1]) * dir[1];
+      assert.ok(ahead > 2, `the arrow to ${letter} at ${at}`);
+    }
+  }
+  // The names on the boards to the trains are those of the line.
+  const [away, home] = [bb.boards.platform2, bb.boards.platform1].map((b) => b.lines[0][1].replace('to ', '')), line = real.length && new Network(transit).lines.find((l) => l.ends.includes(away));
+  assert.deepEqual(line.ends, [away, home]);
+});
+
+test('the names of the shops hang on houses, with nothing over them', () => {
+  assert.ok(SHOPS.length > 50 && new Set(SHOPS.map((s) => `${s[1]} ${s[2]}`)).size === SHOPS.length);
+  const ends = SHOPS.map(([name, x, z, turn, y, w, h]) => {
+    assert.ok(name && [x, z, turn, y, w, h].every(Number.isFinite) && w > 1 && w < 9 && h > 0.3 && h < 1.6, name);
+    const up = y - terrain.at(x, z);
+    assert.ok(up > 2.2 && up < 9, `${name} hangs ${up.toFixed(1)} m above the street`);
+    assert.ok(around(x, z).house < 1.2, `${name} hangs ${around(x, z).house.toFixed(1)} m from the next house`);
+    return { name, x, z, y, w, h };
+  });
+  ends.forEach((a, i) => { for (const b of ends.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 1.5 || Math.abs(a.y - b.y) > a.h, `${a.name} and ${b.name}`); });
 });

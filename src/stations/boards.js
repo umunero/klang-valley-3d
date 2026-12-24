@@ -1,11 +1,17 @@
 // Boards with names, for stations and what is around them. A file of a station lists them:
 //   boards: { mall: { text: 'Name', ink: '#fff', back: '#0a7', w: 512, h: 96, sub: 'smaller line' or a list of them on a tall board, code: ['KG18A', '#0b8a43'], bar: '#f00' } }
+//   or a list instead of the text, lines: [[letter in a square or null, 'words', 'up', 'down', 'left', 'right' or nothing], ...]
 // All boards of one file share one picture. arrange() needs no browser, so the tests can check it.
 
-const WIDTH = 1024, GAP = 4;
+const NARROW = 1024, WIDE = 2048, GAP = 4;
 
 // Finds a place for every board: { W, H, at: { name: [x, y, w, h] } }, in dots.
 export function arrange(boards) {
+  const plan = place(boards, NARROW);
+  return plan.H <= WIDE ? plan : place(boards, WIDE);
+}
+
+function place(boards, WIDTH) {
   const list = Object.entries(boards).map(([name, { w = 512, h = 96 }]) => ({ name, w: Math.min(w, WIDTH), h })).sort((a, b) => b.h - a.h || b.w - a.w);
   const at = {}, rows = [];
   let H = 0;
@@ -36,11 +42,31 @@ function write(g, text, x, y, max, size, weight, align) {
   g.fillText(text, x, y);
 }
 
-export function draw(boards, { W, H, at }) {
+// An arrow of r dots to each side. It is drawn, because phones show some arrows as pictures.
+const TURNS = { up: 0, right: 0.5, down: 1, left: -0.5 };
+function arrow(g, x, y, r, way) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(TURNS[way] * Math.PI);
+  g.lineWidth = r * 0.34;
+  g.strokeStyle = g.fillStyle;
+  g.beginPath();
+  g.moveTo(0, r);
+  g.lineTo(0, -r * 0.85);
+  g.moveTo(-r * 0.75, -r * 0.1);
+  g.lineTo(0, -r * 0.85);
+  g.lineTo(r * 0.75, -r * 0.1);
+  g.stroke();
+  g.restore();
+}
+
+// scale: weak devices get a smaller picture.
+export function draw(boards, { W, H, at }, scale = 1) {
   const c = document.createElement('canvas');
-  c.width = W;
-  c.height = H;
+  c.width = Math.round(W * scale);
+  c.height = Math.round(H * scale);
   const g = c.getContext('2d');
+  g.scale(c.width / W, c.height / H);
   g.textBaseline = 'middle';
   for (const [name, { text, sub, code, bar, lines, ink = '#ffffff', back = '#15181d', weight = 700 }] of Object.entries(boards)) {
     const [x, y, w, h] = at[name], pad = Math.min(w, h) * 0.16;
@@ -58,14 +84,17 @@ export function draw(boards, { W, H, at }) {
     if (lines) {
       // A list: [mark, words] in rows.
       const step = h / lines.length;
-      lines.forEach(([mark, words], i) => {
-        const my = y + step * (i + 0.5);
+      lines.forEach(([mark, words, way], i) => {
+        const my = y + step * (i + 0.5), next = pad * 0.4 + step * (mark ? 1 : 0.1);
+        g.fillStyle = ink;
+        if (way) arrow(g, x + next + step * 0.42, my, step * 0.34, way);
+        const left = next + (way ? step * 0.95 : 0);
+        write(g, words, x + left, my + 2, w - left - pad, step * 0.52, weight, 'left');
+        if (!mark) return;
         g.fillStyle = '#f2c417';
         g.fillRect(x + pad * 0.4, my - step * 0.38, step * 0.76, step * 0.76);
         g.fillStyle = '#15181d';
         write(g, mark, x + pad * 0.4 + step * 0.38, my + 2, step * 0.7, step * 0.6, 800, 'center');
-        g.fillStyle = ink;
-        write(g, words, x + pad * 0.4 + step, my + 2, w - step - pad, step * 0.52, weight, 'left');
       });
     } else {
       let right = x + w - pad;
