@@ -447,6 +447,8 @@ export class Guide {
     if (leg.kind === 'ride' || at.ride) return null;
     // On the stairs the game knows no station: on along the way begun.
     if (at.street && this.path && !this.low(0.5) && !this.ledOut()) return this.lead(this.path.key);
+    const hall = at.under && this.game.travel.hall?.next(this);
+    if (hall) return hall;
     if (this.inTheWay(at)) {
       if (at.under) return this.wayUp(at.station, at.level);
       const { exit } = this.planner.nearestExit(this.planner.network.stations[at.station], leg.to);

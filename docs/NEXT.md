@@ -118,8 +118,8 @@ The owner wants the city to look like the real one, and **public transport comes
 of them, and the malls, schools, hospitals and other places they lead to. The rest of the city comes later.
 
 There are two parts, and several devices can work at the same time: one takes 7a, each of the others takes one station of
-7b. Write for example **"Do job 7a in docs/NEXT.md"** or **"Do job 7b in docs/NEXT.md for Bukit Bintang"**. Names for the
-branches: `job-7a`, `job-7b-bukit-bintang`.
+7b. Write for example **"Do job 7a in docs/NEXT.md"** or **"Do job 7b in docs/NEXT.md for KLCC"**. Names for the
+branches: `job-7a`, `job-7b-klcc`.
 
 ### 7a. Change trains on foot
 
@@ -163,6 +163,8 @@ Chan Sow Lin (11 stations). After that one goes to Ampang and the other to Putra
   for the one to Ampang." In the wrong train the guide makes a new route, but does not say why.
 - **Both lines by name** where either train will do. So far the guide names only one of them.
 - **The real platform numbers.** The signs only count the directions. At Masjid Jamek 1 and 2 are the wrong way round.
+- **The bridges at Bukit Bintang.** Doors lead from the ticket hall of the monorail straight to the bridges to Lot 10 and
+  Sungei Wang, but the guide still goes down to the street.
 - **The same in the lesson**, in the same steps and words.
 
 **Where it is in the code**
@@ -182,10 +184,16 @@ Damansara, Putra Heights and Tun Razak Exchange: there the two stations stand si
 ### 7b. One station after the other
 
 **Where it stands.** All 175 stations are at the right place and height, but they are made of the same parts: two kinds of
-roof for the raised ones, one kind of street entrance for the underground ones. No station has a look of its own. The streets
-have shop houses, buses, motorbikes, parked cars and lamps, but no bus stops, no signs to the station, no yellow paving for
-blind people, no parked motorbikes, no food stalls and no power lines. All malls look alike and have no name; only Suria KLCC
-and Sunway Pyramid have a model of their own.
+roof for the raised ones, one kind of street entrance for the underground ones. Only **Bukit Bintang** has a look of its own,
+and it is the example for the others: `src/stations/bukitbintang.js`. Elsewhere the streets have shop houses, buses,
+motorbikes, parked cars and lamps, but no bus stops, no signs to the station, no yellow paving for blind people, no parked
+motorbikes, no food stalls and no power lines, and the malls look alike and have no name (except Suria KLCC and Sunway
+Pyramid). Power lines are missing everywhere.
+
+Bukit Bintang also has a ticket hall to walk through, with signs and arrows on the floor to each exit (`hall` in the same file,
+see [the README](../src/stations/README.md)). At every other underground station the escalator still asks which exit people want.
+At some of them, for example Ampang Park, a footpath of the map lies across the stairs: give it another end with `move` in
+`shared/stations.js`, and compare the test "no mapped path or road lies over the stairs".
 
 **What to do for each station, in this order**
 
@@ -203,7 +211,6 @@ comes from our own map.
 
 | Station | Real links | Also close |
 | --- | --- | --- |
-| Bukit Bintang (KG18A, MR6) | monorail: [walkway to Lot 10 and Sungei Wang][bb1]; MRT: [entrance D at Lot 10][bb2] | Fahrenheit 88, Pavilion, The Starhill, Plaza Low Yat, Jalan Alor |
 | Tun Razak Exchange (KG20, PY23) | [below ground into the mall The Exchange TRX][trx] | TRX City Park |
 | KLCC (KJ10) | [below ground to Suria KLCC, and an entrance in Avenue K][klcc] | KLCC Park, Petrosains |
 | KL Sentral (KJ15, KT1, MR1) and Muzium Negara (KG15) | [walkway of 240 m between the two][sentral]; the mall NU Sentral lies on the way to the monorail | National Museum, schools in Brickfields |
@@ -224,8 +231,8 @@ hospital. The names are in `public/data/places.bin`; `landmarkNear` in `src/ui/f
 **Rules**
 
 - Look at photos of the real place first, but put none of them into the game. Write names in plain letters, without logos.
-- What belongs to one station only gets a file of its own, as the landmarks have (`src/landmarks/README.md`). Then several
-  devices do not change the same file. The shared parts are in `src/transit/stations.js`, the looks of malls and shops in
+- What belongs to one station only gets a file of its own, see [src/stations/README.md](../src/stations/README.md). Then
+  several devices do not change the same file. Pieces for all stations are in `src/stations/parts.js`. The shared parts are in `src/transit/stations.js`, the looks of malls and shops in
   `src/world/buildings.js`, `src/world/facade.js` and `src/world/shopart.js`.
 - Exits, pavements and the way of the guide stay free. Footbridges come from the map: look first what is there already.
 - No KTM, also where its trains stop in reality: KL Sentral, Abdullah Hukum, Bandar Tasik Selatan.
@@ -255,8 +262,6 @@ opens the lesson and the map.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
-[bb1]: https://mrt.com.my/kl_monorail/Bukit_Bintang.htm
-[bb2]: https://www.klia2.info/rail/mrt-sbk/bukit-bintang-mrt-station/
 [trx]: https://en.wikipedia.org/wiki/Tun_Razak_Exchange_MRT_station
 [klcc]: https://en.wikipedia.org/wiki/KLCC_LRT_station
 [sentral]: https://paultan.org/2017/06/30/kl-sentral-muzium-negara-mrt-pedestrian-link-opens-july-17-with-launch-of-mrt-sg-buloh-kajang-phase-2
