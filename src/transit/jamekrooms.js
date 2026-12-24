@@ -229,8 +229,9 @@ export function* below(t, passage) {
   slab(p, rect(end, hall.u0, T.v - T.half, T.v + T.half), [], b1 - 0.001, C.floor, KIND.tile);
   slab(p, rect(end, hall.u0, T.v - T.half, T.v + T.half), [], roof, C.ceil, KIND.panel, 0.78);
   yield;
-  const into = turnInto(K, A), dv = (u, v) => into([u, v])[1];
-  for (const v of [T.v - T.half, T.v + T.half]) side(p, [T.end + (lobby.v0 - dv(T.end, v)) * -1, v], [hall.u0, v], b1, roof, { hex: C.white, band: 0xe0115f });
+  // The two stations do not stand quite square to each other: here its walls meet the lobby.
+  const into = turnInto(K, A), ends = [T.v - T.half, T.v + T.half].map((v) => [T.end + into([T.end, v])[1] - lobby.v0, v]);
+  for (const from of ends) side(p, from, [hall.u0, from[1]], b1, roof, { hex: C.white, band: 0xe0115f });
   b.use(C.lamp, 0, { glow: 0.92 });
   for (let u = T.end + 1; u < hall.u0 - 2; u += 3.4) b.box(u, u + 2.2, roof - 0.05, roof - 0.01, T.v - 0.1, T.v + 0.1, 'yxXzZ');
   for (let u = T.end + 3, i = 0; u < hall.u0 - 2; u += 4.2, i++) {
@@ -240,7 +241,7 @@ export function* below(t, passage) {
   yield;
   // Its end, where the stairs to platform 1 begin: from here on along the raised station.
   p = sheet(t, b, g, A);
-  const a = into([T.end, T.v - T.half])[0], c = into([T.end, T.v + T.half])[0], [d0, d1] = [Math.min(a, c), Math.max(a, c)];
+  const [d0, d1] = ends.map((q) => into(q)[0]).sort((q, r) => q - r);
   slab(p, rect(lobby.u0, lobby.u1, lobby.v0, lobby.v1), [], b1, C.floor, KIND.tile);
   slab(p, rect(lobby.u0, lobby.u1, lobby.v0, lobby.v1), [], b1 + lobby.high + 0.1, C.ceil, KIND.panel, 0.78);
   lamps(p, lobby.u0, lobby.u1, lobby.v0, lobby.v1, b1 + lobby.high + 0.1, 2.3);
@@ -309,9 +310,11 @@ export function* above(t, b, g, passage) {
   lamps(p, m.s2Head, g1, L.v1, turn, c, 2.6);
   side(p, [m.s2Head, turn], [g1, turn], top, c, { hex: C.white, windows: [top + 1.1, top + 2.6] });
   side(p, [g1, L.v1], [g1, turn], top, c, { hex: C.white });
-  // The hall ends a little before the stairs begin.
-  side(p, [m.s2Head, land.v0], [m.s2Head, L.v1], top, c, { hex: C.white });
-  side(p, [m.s2Head, L.v1], [-L.hall.u, L.v1], top, c, { hex: C.white });
+  // The hall ends a little before the stairs begin. Up to there in one line with its own wall, which stands
+  // 6 cm further in than its edge (hallInside in stations.js).
+  const line = L.v1 - 0.06;
+  side(p, [m.s2Head, land.v0], [m.s2Head, line], top, c, { hex: C.white });
+  side(p, [m.s2Head, line], [-L.hall.u, line], top, c, { hex: C.white });
   // Each platform has a hall of its own: a wall between them.
   const y1 = A.y - 2.05;
   side(p, [-L.hall.u + 0.1, 0], [L.hall.u - 0.1, 0], top, y1, { band: 0xfe8e10 });

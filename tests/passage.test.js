@@ -579,23 +579,28 @@ test('the way is known before the other station is built, and nobody comes there
 });
 
 test('the closed rooms of the way have no gap in their walls', () => {
-  // Looks around at the height of the eyes. Where nothing is in the way, there has to be another room.
-  const roomAt = (x, z) => passage.parts.some((p) => {
+  // Looks around at the height of the eyes, and closely past the ends of all walls there, where thin slits are. Where nothing
+  // is in the way, there has to be another room.
+  const within = (p, x, z, more) => {
     const st = passage.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
-    return u > p.u0 - 0.3 && u < p.u1 + 0.3 && v > p.v0 - 0.3 && v < p.v1 + 0.3;
-  });
+    return u > p.u0 - more && u < p.u1 + more && v > p.v0 - more && v < p.v1 + more;
+  };
+  const walls = [...world.solids.extras].flatMap(({ walls: w }) => Array.from({ length: w.length / 6 }, (_, i) => w.subarray(i * 6, i * 6 + 6)));
   const gaps = new Set();
   for (const part of passage.parts) {
     if (!['hall', 'tunnel', 'lobby', 'landing', 'gallery', 'plaza'].includes(part.id)) continue;
     world.underground = !!part.deep;
+    const ends = walls.filter((w) => w[4] < part.y + 1.6 && w[5] > part.y + 1.6).flatMap((w) => [[w[0], w[1]], [w[2], w[3]]]).filter(([x, z]) => within(part, x, z, 0.6));
     for (const id of part.at) {
       const p = passage.at.get(id);
       if (passage.part(p.x, p.y, p.z) !== part) continue;
-      for (let a = 0; a < 720; a++) {
-        const dx = Math.cos(a * Math.PI / 360) * 90, dz = Math.sin(a * Math.PI / 360) * 90, eye = [p.x, p.y + 1.6, p.z], far = [p.x + dx, p.y + 1.6, p.z + dz];
+      const look = (a, what) => {
+        const dx = Math.cos(a) * 90, dz = Math.sin(a) * 90, eye = [p.x, p.y + 1.6, p.z], far = [p.x + dx, p.y + 1.6, p.z + dz];
         const t = Math.min(world.solids.clear(...eye, ...far), world.solids.between(...eye, ...far, 0));
-        if (!roomAt(p.x + dx * t, p.z + dz * t)) gaps.add(`from ${id} in ${part.id}`);
-      }
+        if (!passage.parts.some((q) => within(q, p.x + dx * t, p.z + dz * t, 0.3))) gaps.add(`from ${id} in ${part.id}${what}`);
+      };
+      for (let i = 0; i < 720; i++) look((i * Math.PI) / 360, '');
+      for (const [x, z] of ends) for (const by of [-0.03, -0.004, -0.001, 0.001, 0.004, 0.03]) look(Math.atan2(z - p.z, x - p.x) + by / Math.hypot(x - p.x, z - p.z), ', past the end of a wall');
     }
   }
   assert.deepEqual([...gaps], []);
