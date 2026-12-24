@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { time } from '../core/math.js';
 import { brushFor } from '../world/canvas.js';
 import { tune } from '../world/shade.js';
-import { platformNo } from './passage.js';
+import { ROW, platformNo } from './passage.js';
 
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 const BOARD = '#15181d';
@@ -139,9 +139,6 @@ export function stationSigns(st, lines) {
 }
 
 // The blue boards along a way on foot: one row for every goal and arrow, two columns of them.
-const ROW = { w: 768, h: 118 };
-export const ROW_SHAPE = ROW.w / ROW.h;
-
 export function passageSigns(signs, boards, lines) {
   const keys = [...new Set(signs.flatMap((s) => s.rows.map((r) => `${r.goal} ${r.arrow}`)))];
   const c = document.createElement('canvas'), high = Math.ceil(keys.length / 2);
@@ -150,7 +147,7 @@ export function passageSigns(signs, boards, lines) {
   const g = brushFor(c), parts = new Map();
   g.textBaseline = 'middle';
   keys.forEach((key, i) => {
-    const [goal, arrow] = key.split(' '), { lines: numbers, title, text } = boards[goal];
+    const [goal, arrow] = key.split(' '), { lines: numbers, exit, title, text } = boards[goal];
     const x = (i % 2) * ROW.w, y = Math.floor(i / 2) * ROW.h;
     parts.set(key, [(i % 2) / 2, y / c.height, (i % 2) / 2 + 0.5, (y + ROW.h) / c.height]);
     g.fillStyle = '#1c3f8e';
@@ -162,6 +159,10 @@ export function passageSigns(signs, boards, lines) {
     for (const no of numbers) {
       pill(g, at, y + 22, 66, 74, lines.find((l) => l.no === no)?.color ?? '#888', String(no), 58);
       at += 76;
+    }
+    if (exit) {
+      pill(g, at, y + 22, 74, 74, '#f2c417', exit, 58);
+      at += 84;
     }
     if (numbers.length) at += 8;
     g.fillStyle = '#fff';

@@ -11,8 +11,12 @@ const PACE = 1.35; // metres a second on the flat
 const CLIMB = 1.6; // seconds more for each metre up or down
 const TALL = 2.6; // somebody this far above the floor of a part is not in it
 const CLOSE = 0.9; // metres from a point that count as being there
-const AHEAD = 27, BEHIND = 150; // degrees: which arrow a sign gets
+const AHEAD = 45, BEHIND = 135, APART = 18; // degrees: which arrow a sign gets
+const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
 const PLACES = [MASJID_JAMEK];
+
+// One row of a sign as it is painted, in dots. It is as wide as the sign.
+export const ROW = { w: 768, h: 118 };
 
 export class Passage {
   constructor(plan, stations) {
@@ -37,9 +41,12 @@ export class Passage {
     }
     for (const p of parts) p.points = p.at.map((id) => this.at.get(id));
     this.found = new Map();
-    // What is behind the reader does not need a sign, except where people come up facing the wrong way.
-    for (const s of signs) s.rows = s.show.map((goal) => ({ goal, arrow: this.arrow(s, goal) })).filter((r) => r.arrow !== 'back' || s.show.length > 1);
-    this.signs = signs.filter((s) => s.rows.length);
+    this.signs = signs;
+    for (const s of signs) {
+      s.rows = this.rows(s);
+      s.top = s.floor + (s.over ?? Math.min(3.1, this.parts.find((p) => p.id === s.part).high - 0.14));
+      s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
+    }
     this.now = { room: false, dark: 0, deep: false, open: true, view: { roof: 0, max: 0, sides: null } };
     const [a, b] = this.stations;
     this.x = (a.x + b.x) / 2;
@@ -159,26 +166,41 @@ export class Passage {
     return this.plan.goals[start].map((id) => this.at.get(id)).reduce((a, b) => (seconds[b.i] < seconds[a.i] ? b : a));
   }
 
-  // The arrow on a sign: ahead, left, right or back, with up or down where stairs begin.
+  // The rows of a sign: a goal and its arrow each, for trains the side of their track. Of two ways that both lead
+  // ahead the outer one shows its side.
+  rows(sign) {
+    const rows = sign.show.map((g) => (typeof g === 'string' ? { goal: g, ...this.arrow(sign, g) } : { goal: g[0], arrow: g[1], train: true }));
+    const [a, b] = rows.filter((r) => r.arrow === 'ahead').sort((p, q) => Math.abs(p.turn) - Math.abs(q.turn));
+    if (b && Math.abs(a.turn - b.turn) > APART) b.arrow = b.turn > 0 ? 'right' : 'left';
+    return rows;
+  }
+
+  // The arrow on a sign: ahead, left, right or back, with up or down where stairs begin. It shows the farthest point of
+  // the way that people can walk straight to from there, or the turn that comes soon after the sign.
   arrow(sign, goal) {
-    const st = this.stations[sign.f], [x, z] = toWorld(st, sign.u, sign.v);
-    const part = this.parts.find((p) => p.id === sign.part);
-    let to = sign.via ? this.at.get(sign.via) : this.first(part, goal, x, sign.floor, z);
-    const { next } = this.to(goal), [a, b] = sign.face;
-    let dx = to.x - x, dz = to.z - z;
-    let u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
-    // The sign hangs just before this point: what counts is where it goes on.
-    while (Math.hypot(u, v) < 1.4 && next[to.i] >= 0) {
-      to = this.points[next[to.i]];
-      dx = to.x - x;
-      dz = to.z - z;
-      u = dx * st.tx + dz * st.tz;
-      v = -dx * st.tz + dz * st.tx;
-    }
-    const turn = (Math.atan2(a * v - b * u, a * u + b * v) * 180) / Math.PI;
-    const way = Math.abs(turn) < AHEAD ? 'ahead' : Math.abs(turn) > BEHIND ? 'back' : turn > 0 ? 'right' : 'left';
-    const rise = to.y - sign.floor;
-    return way === 'ahead' && Math.abs(rise) > 1 ? (rise > 0 ? 'up' : 'down') : way;
+    const st = this.stations[sign.f], part = this.parts.find((p) => p.id === sign.part), { next } = this.to(goal), [a, b] = sign.face;
+    const from = sign.from ? this.at.get(sign.from) : null, [x, z] = from ? [from.x, from.z] : toWorld(st, sign.u, sign.v);
+    const turned = (dx, dz) => {
+      const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+      return (Math.atan2(a * v - b * u, a * u + b * v) * 180) / Math.PI;
+    };
+    let to = this.first(part, goal, x, sign.floor, z, (p) => this.straight(part, x, z, p));
+    // It hangs just before this point: what counts is where it goes on.
+    while (Math.hypot(to.x - x, to.z - z) < 1.4 && next[to.i] >= 0) to = this.points[next[to.i]];
+    const turn = turned(to.x - x, to.z - z), side = (t) => (t > 0 ? 'right' : 'left'), rise = to.y - sign.floor;
+    if (Math.abs(turn) >= AHEAD) return { arrow: Math.abs(turn) > BEHIND ? 'back' : side(turn) };
+    if (Math.abs(rise) > 1) return { arrow: rise > 0 ? 'up' : 'down' };
+    const then = this.points[next[to.i]], after = then && part.at.includes(to.id) && Math.hypot(to.x - x, to.z - z) < SOON ? turned(then.x - to.x, then.z - to.z) : 0;
+    return Math.abs(after) > AHEAD ? { arrow: side(after) } : { arrow: 'ahead', turn };
+  }
+
+  // Can somebody in a part walk straight to a point of it? Outside of it there are walls, and stairs that begin or end
+  // on its floor are in the way.
+  straight(part, x, z, p) {
+    if (Math.hypot(p.x - x, p.z - z) < 1) return true;
+    const st = this.stations[part.f], own = (px, pz) => { const dx = px - st.x, dz = pz - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
+    const a = own(x, z), b = own(p.x, p.z);
+    return inside(part, b) && !this.parts.some((q) => q.y2 !== undefined && q.f === part.f && (Math.abs(q.y - part.y) < 1 || Math.abs(q.y2 - part.y) < 1) && !inside(q, a) && crosses(q, a, b));
   }
 
   // What the game has to know about somebody in a part of the way: whether they are below the ground, how
@@ -202,6 +224,23 @@ export class Passage {
 function seesOut({ sees }, u, v) {
   if (sees) for (let i = 0; i < sees.length; i++) if (Math.hypot(u - sees[i][0], v - sees[i][1]) < sees[i][2]) return true;
   return false;
+}
+
+const inside = (p, [u, v]) => u > p.u0 && u < p.u1 && v > p.v0 && v < p.v1;
+
+// Does a straight line lead through a part? Both ends are [u, v].
+function crosses({ u0, u1, v0, v1 }, a, b) {
+  let from = 0, to = 1;
+  for (const [i, lo, hi] of [[0, u0, u1], [1, v0, v1]]) {
+    const d = b[i] - a[i];
+    if (Math.abs(d) < 1e-6) {
+      if (a[i] <= lo || a[i] >= hi) return false;
+      continue;
+    }
+    from = Math.max(from, Math.min((lo - a[i]) / d, (hi - a[i]) / d));
+    to = Math.min(to, Math.max((lo - a[i]) / d, (hi - a[i]) / d));
+  }
+  return from < to;
 }
 
 // Is somebody already between two points of the way?

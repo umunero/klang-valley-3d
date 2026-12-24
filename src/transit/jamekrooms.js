@@ -137,17 +137,22 @@ function column(t, u, v, y0, y1, r, hex) {
   }
 }
 
-// The boards that show the way. face: which way people walk who read them.
+// The boards that show the way. They hang on two rods and have writing on both sides, or they are fixed to a wall.
 function boards(t, b, g, passage, deep) {
   for (const q of passage.signs) {
     const part = passage.parts.find((p) => p.id === q.part);
     if (!!part.deep !== deep) continue;
-    const p = sheet(t, b, g, passage.stations[q.f]), [a, c] = q.face, w = q.wide, h = w / t.shape, n = q.rows.length;
-    const y = q.floor + 3.1 - n * h, x = q.u, z = q.v;
-    b.use(C.sign, 0, { lit: 0.6 });
-    if (a) b.box(x - 0.05, x + 0.05, y - 0.04, y + n * h + 0.04, z - w / 2 - 0.04, z + w / 2 + 0.04);
-    else b.box(x - w / 2 - 0.04, x + w / 2 + 0.04, y - 0.04, y + n * h + 0.04, z - 0.05, z + 0.05);
+    const p = sheet(t, b, g, passage.stations[q.f]), [a, c] = q.face, { u: x, v: z, wide: w, low, top } = q, h = (top - low) / q.lines, n = q.rows.length;
+    const y = (low + top - n * h) / 2; // one row in the middle, if the other side has two
     q.rows.forEach((r, i) => t.kit.sign(p, t.boards, t.partOf(r), [x - a * 0.06, y + (n - 1 - i) * h, z - c * 0.06], w, h, a ? (a > 0 ? 'x' : 'X') : c > 0 ? 'z' : 'Z'));
+    if (q.back) continue;
+    b.use(C.sign, 0, { lit: 0.6 });
+    if (a) b.box(x - 0.05, x + 0.05, low - 0.04, top + 0.04, z - w / 2 - 0.04, z + w / 2 + 0.04);
+    else b.box(x - w / 2 - 0.04, x + w / 2 + 0.04, low - 0.04, top + 0.04, z - 0.05, z + 0.05);
+    if (q.flat) continue;
+    b.use(C.rail, KIND.steel, { lit: LIT });
+    const roof = part.platform && !part.deep ? top + 1.1 : q.floor + part.high;
+    for (const k of [-0.38 * w, 0.38 * w]) b.box(x + c * k - 0.015, x + c * k + 0.015, top + 0.04, roof, z + a * k - 0.015, z + a * k + 0.015, 'xXzZ');
   }
 }
 

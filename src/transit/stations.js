@@ -14,7 +14,7 @@ import { Streets, ownOf } from '../stations/index.js';
 import * as jamek from './jamekrooms.js';
 import { doorsOf } from './network.js';
 import { passages } from './passage.js';
-import { Display, PART, ROW_SHAPE, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
+import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
@@ -275,7 +275,7 @@ export class Stations {
     const mine = passage.signs.filter((q) => !!passage.parts.find((p) => p.id === q.part).deep === under);
     const { map, part } = passageSigns(mine, passage.plan.boards, this.network.lines);
     s.inner.boards = signMaterial(map);
-    Object.assign(tools, { kit: { railing, sign, bench, poster, escalator }, boards: new Signs(), partOf: part, shape: ROW_SHAPE });
+    Object.assign(tools, { kit: { railing, sign, bench, poster, escalator }, boards: new Signs(), partOf: part });
     yield;
     if (under) yield* jamek.below(tools, passage);
     else {
@@ -1038,7 +1038,8 @@ function* platformInside(t) {
       railing(t, [q.u0, FLOOR, z0], [q.u0, FLOOR, z1], { wall: false });
       t.wall(q.u0, z0, q.u0, z1, FLOOR - 0.3, FLOOR + 1.1);
       t.wall(q.u1, z0, q.u1, z1, hall, 0.1);
-      sign(t, t.signs, PART[`exit${Math.min(3, Math.max(0, st.exits.length - 1))}`], [q.u1 + (up ? 0.02 : -0.02), FLOOR + 2.5, q.v], 1.5, 0.75, up ? 'X' : 'x');
+      // Where a way on foot begins, its signs show the exit too.
+      if (!s.passage) sign(t, t.signs, PART[`exit${Math.min(3, Math.max(0, st.exits.length - 1))}`], [q.u1 + (up ? 0.02 : -0.02), FLOOR + 2.5, q.v], 1.5, 0.75, up ? 'X' : 'x');
     } else {
       // The steps stand on the platform: walls at the sides, and nobody walks under the low part.
       for (const z of [z0, z1]) {

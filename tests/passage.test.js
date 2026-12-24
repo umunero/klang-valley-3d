@@ -2,48 +2,20 @@
 // guide, once by nothing but the signs. Run: node --test tests/passage.test.js
 
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import test from 'node:test';
-import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { createCanvas } from '@napi-rs/canvas';
 import { toWorld } from '../shared/station.js';
-import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Game } from '../src/game.js';
 import { Player } from '../src/life/player.js';
-import { familyOf } from '../src/transit/cars.js';
 import { Guide } from '../src/transit/guide.js';
 import { lesson } from '../src/transit/lesson.js';
-import { Network } from '../src/transit/network.js';
 import { SPOT, measure } from '../src/transit/masjidjamek.js';
 import { floorOf, platformNo } from '../src/transit/passage.js';
-import { Planner } from '../src/transit/planner.js';
 import { passageSigns } from '../src/transit/signs.js';
-import { Stations } from '../src/transit/stations.js';
 import { Trains } from '../src/transit/trains.js';
 import { Ride, Travel } from '../src/transit/travel.js';
-import { Solids } from '../src/world/solids.js';
-
-globalThis.document ??= { createElement: () => createCanvas(8, 8) };
-
-const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
-const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin'));
-const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
-const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
-const planner = new Planner(network);
-for (const l of network.lines) l.family = familyOf(l.id);
-const by = (code) => network.stations.find((st) => Object.values(st.codes).includes(code));
-const KJ = by('KJ13'), AG = by('AG7');
-const line = (id) => network.lines.find((l) => l.id === id);
-const stop = (id, d, st) => line(id).stops[d].find((q) => q.station === st);
-
-// Just enough of a city to build the two stations in.
-const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), finished() {}, underground: false, chores: {
-  add(work, { done }) { for (const _ of work); done(); return { over: true, done }; }, finish(job) { job.done(); }, cancel() {} } };
-world.solids = new Solids(world);
-const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });
-for (const st of [KJ, AG]) stations.need(stations.list[st.id]);
-const passage = stations.passages.get(KJ.id);
+import { AG, KJ, by, line, looksInto, network, passage, planner, sight, stations, stop, terrain, world } from './jamek.js';
 
 // Is a train with open doors at a platform edge?
 const standing = (edge) => {
@@ -162,44 +134,52 @@ class Walk {
     assert.fail(`stuck at ${this.place} after ${this.parts.slice(-12).join(', ')}: ${guide.text}`);
   }
 
-  // Follows the signs that show one of the goals, like somebody who looks around: to the next sign, then
-  // the way its arrow shows, until another one can be read or something is in the way.
-  bySigns(goals, end) {
+  // Follows the signs that show one of the goals, like somebody who looks around: to the next sign, then the way its
+  // arrow shows, until another one can be read. An arrow to the side counts where a way opens to that side: from a
+  // hanging sign on, or in the last metres before a sign on a wall of the same room.
+  bySigns(goals, end, way = null) {
     const { player } = this, read = new Set();
-    let way = null, sign = null;
-    while (this.seconds < 500) {
-      const { part } = this.travel.foot;
-      if (part.id === end) return;
-      const seen = this.see(goals, way, read);
-      if (seen && seen !== sign) sign = seen;
-      let [x, z] = sign ? sign.at : [player.x + way[0], player.z + way[1]];
-      if (sign && Math.hypot(x - player.x, z - player.z) < 0.5) {
-        const st = passage.stations[sign.f], arrow = sign.rows.find((r) => goals.includes(r.goal)).arrow;
-        const [a, b] = sign.face, [u, v] = { left: [b, -a], right: [-b, a], back: [-a, -b] }[arrow] ?? [a, b];
-        way = [st.tx * u - st.tz * v, st.tz * u + st.tx * v];
+    let sign = null, turn = null;
+    while (this.seconds < 300) {
+      if (this.travel.foot.part.id === end) return;
+      if (turn && this.opens(turn)) [way, turn] = [turn, null];
+      if (!turn) sign = this.see(goals, way, read) ?? sign;
+      if (sign && Math.hypot(sign.at[0] - player.x, sign.at[1] - player.z) < (sign.flat && sign.part === this.travel.foot.part.id ? 6.5 : 0.5)) {
+        const st = passage.stations[sign.f], { arrow } = sign.rows.find((r) => goals.includes(r.goal)), [a, b] = sign.face;
+        const world = ([u, v]) => [st.tx * u - st.tz * v, st.tz * u + st.tx * v];
+        way = world(arrow === 'back' ? [-a, -b] : [a, b]);
+        turn = arrow === 'left' ? world([b, -a]) : arrow === 'right' ? world([-b, a]) : null;
         read.add(sign);
         this.read = [...(this.read ?? []), `${sign.part} ${arrow} (${sign.u.toFixed(0)}, ${sign.v.toFixed(0)})`];
         sign = null;
-        [x, z] = [player.x + way[0], player.z + way[1]];
+        continue;
       }
-      this.step(x, z);
+      this.step(...(sign ? sign.at : [player.x + way[0], player.z + way[1]]));
       this.bright();
     }
     assert.fail(`lost at ${this.place} after ${this.parts.join(', ')} by ${this.read?.join(', ')}`);
+  }
+
+  // Does a way open there, and not the one they come from?
+  opens([dx, dz]) {
+    const { x, y, z } = this.player, part = passage.part(x + dx * 2.5, y + 0.8, z + dz * 2.5);
+    return part && (part === this.travel.foot.part ? part.y2 === undefined : !this.parts.includes(part.id)) && world.solids.clear(x, y + 0.8, z, x + dx * 2.5, y + 0.8, z + dz * 2.5) === 1;
   }
 
   see(goals, way, read) {
     const { x, y, z } = this.player;
     let best = null, near = 32;
     for (const s of passage.signs) {
-      if (read.has(s) || !s.rows.some((r) => goals.includes(r.goal))) continue;
+      if (read.has(s) || !s.rows.some((r) => goals.includes(r.goal)) || !looksInto(this.travel.foot.part, s.part)) continue;
       const st = passage.stations[s.f];
       s.at ??= toWorld(st, s.u, s.v);
       const dx = s.at[0] - x, dz = s.at[1] - z, l = Math.hypot(dx, dz) || 1, up = s.floor + 2.6 - y - 1.6;
       if (l >= near || Math.abs(up) > 2 + l * 0.7) continue;
       const fx = st.tx * s.face[0] - st.tz * s.face[1], fz = st.tz * s.face[0] + st.tx * s.face[1];
       if ((dx * fx + dz * fz) / l < 0.5 || (way && (dx * way[0] + dz * way[1]) / l < 0.1)) continue;
-      if (world.solids.clear(x, y + 1.6, z, s.at[0] - (dx / l) * 0.2, s.floor + 2.6, s.at[1] - (dz / l) * 0.2) < 1) continue;
+      const [ax, az] = [s.at[0] - (dx / l) * 0.2, s.at[1] - (dz / l) * 0.2];
+      // It can be read, and nothing is in the way there.
+      if (!sight(x, y + 1.6, z, ax, (s.low + s.top) / 2, az) || world.solids.clear(x, y + 0.8, z, ax, s.floor + 0.8, az) < 1) continue;
       [best, near] = [s, l];
     }
     return best;
@@ -258,6 +238,43 @@ for (const t of TRIPS) {
     assert.ok(walk.parts.includes(t.over), walk.parts.join(', '));
   });
 }
+
+test('from every door of a train the signs lead to the other line', () => {
+  const lost = [], [K, L] = [KJ, AG].map((st) => stations.list[st.id].L.platforms);
+  for (const u of [-46, -38, -30, -22, -14, -5, 5, 14, 22, 30, 38, 46]) {
+    for (const [st, v, y, end, goals] of [
+      ...[K[0].a(u) + 0.9, K[0].b(u) - 0.9].flatMap((v) => [[KJ, v, low, 'platform2', ['both', 'ampang']], [KJ, v, low, 'platform1', ['both', 'sentul']]]),
+      [AG, L[0].b(u) - 0.9, high, 'platformK', ['kelana']], [AG, L[1].a(u) + 0.9, high, 'platformK', ['kelana']],
+    ]) {
+      if (st === KJ && Math.abs(u) > 42) continue; // the platform ends there
+      try {
+        const walk = new Walk(st, u, v, y);
+        walk.bySigns(goals, end);
+        const { metres } = passage.walk(st === KJ ? KJ : stop('AG', v < 0 ? 0 : 1, AG), st === KJ ? stop('AG', end === 'platform2' ? 0 : 1, AG) : KJ);
+        if (walk.metres > metres * 1.25 + 60) lost.push(`${u}, ${v.toFixed(1)} to ${end}: ${walk.metres.toFixed(0)} m instead of ${metres.toFixed(0)}`);
+      } catch (err) {
+        lost.push(`${u}, ${v.toFixed(1)} to ${end}: ${err.message}`);
+      }
+    }
+  }
+  assert.deepEqual(lost, []);
+});
+
+test('from the street the signs lead to every train', () => {
+  const lost = [];
+  for (const [from, goals, end] of [['of', ['both', 'ampang'], 'platform2'], ['of', ['both', 'sentul'], 'platform1'], ['of', ['kelana'], 'platformK'],
+    ['x03', ['sentul'], 'platform1'], ['x13', ['ampang'], 'platform2'], ['x03', ['kelana'], 'platformK'], ['x13', ['kelana'], 'platformK']]) {
+    const p = passage.at.get(from), next = passage.chain(from, goals[0])[1], st = passage.stations[from === 'of' ? 0 : 1], dx = p.x - st.x, dz = p.z - st.z;
+    world.underground = from === 'of';
+    try {
+      const walk = new Walk(st, dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx, p.y), l = Math.hypot(next.x - p.x, next.z - p.z);
+      walk.bySigns(goals, end, [(next.x - p.x) / l, (next.z - p.z) / l]);
+    } catch (err) {
+      lost.push(`${from} to ${end}: ${err.message}`);
+    }
+  }
+  assert.deepEqual(lost, []);
+});
 
 test('from any corner of the way the guide leads to every platform', () => {
   let seed = 7, walks = 0;
@@ -353,25 +370,6 @@ test('people from the street are sent to the entrance of their platform', () => 
   assert.deepEqual(AG.exits.map((e) => e.name), ['C', 'B']);
   assert.deepEqual(suits(0), [false, true]);
   assert.deepEqual(suits(1), [true, false]);
-});
-
-test('no sign hides behind another one or cuts through it', () => {
-  const hidden = [];
-  for (const s of passage.signs) {
-    for (const o of passage.signs) {
-      if (o === s || o.f !== s.f || Math.abs(o.floor - s.floor) > 0.6) continue;
-      if (Math.abs(o.face[0] * s.face[0] + o.face[1] * s.face[1]) < 0.5) {
-        // Seen from the side it is thin, but the two must not cut through each other.
-        const half = (q, k) => (q.face[k] ? 0.05 : q.wide / 2);
-        if (Math.abs(s.u - o.u) < half(s, 0) + half(o, 0) && Math.abs(s.v - o.v) < half(s, 1) + half(o, 1)) hidden.push(`${s.part} ${s.u.toFixed(1)}, ${s.v.toFixed(1)} through ${o.part} ${o.u.toFixed(1)}, ${o.v.toFixed(1)}`);
-        continue;
-      }
-      // How far the other one hangs before this one, for somebody who walks towards it.
-      const du = s.u - o.u, dv = s.v - o.v, before = du * s.face[0] + dv * s.face[1], aside = Math.abs(du * s.face[1] - dv * s.face[0]);
-      if (before > 0.05 && before < 3 && aside < 1.5) hidden.push(`${s.part} ${s.u.toFixed(1)}, ${s.v.toFixed(1)} behind ${o.part} ${o.u.toFixed(1)}, ${o.v.toFixed(1)}`);
-    }
-  }
-  assert.deepEqual(hidden, []);
 });
 
 // A guide at a platform where a train stands, or on that train.

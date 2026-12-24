@@ -88,7 +88,7 @@ function build(stations, layouts) {
   const chain = (i) => [0, 1, 2, 3, 4, 5].map((n) => `x${i}${n}`);
   const north = a.exits.findIndex((e) => e.side < 0), south = a.exits.findIndex((e) => e.side > 0);
   const links = [
-    ['w0', 'w1', 'wm', 'em', 'e1', 'e0'], ['wm', 'uf', 'uh', 'pf', 'ph'], ['wm', 'tf', 'te', 'lf', 'lh', 'gf', 'gh', 'gx', 'gd', 'g', 'sm', 'se'], ['uf', 'tf'],
+    ['w0', 'w1', 'wm', 'em', 'e1', 'e0'], ['e1', 'wm'], ['wm', 'uf', 'uh', 'pf', 'ph'], ['wm', 'tf', 'te', 'lf', 'lh', 'gf', 'gh', 'gx', 'gd', 'g', 'sm', 'se'], ['uf', 'tf'],
     ['em', 'of', 'oh'], ['wm', 'of'], ['ph', 'nw', 'aw'], ['ph', 'ne', 'ae'], ['ph', 'n', 'ne'], ['sm', 'sw1', 'bw'], ['se', 'se1', 'be'],
     ['k0', 'wn', 'w0', 'ws', 'k1'], ['k2', 'en', 'e0', 'es', 'k3'], ['hw', 'wm'], ['he', 'em'], ['hs', 'of'], ['hs', 'tf'], ['hn', 'em'], ['nl', 'nw'], ['pb', 'pc', 'uh'], ['pc', 'pf'], ['xn', 'n'], ['xs', 'se'], ['am', 'a0', 'aw'], ['am', 'a1', 'ae'], ['bm', 'b0', 'bw'], ['bm', 'b1', 'be'],
     ['h0', 'nl'], ['h2', 'h1', 'n'], ['h4', 'h3', 'se'], ...[['-24', 'wn', 'ws'], ['24', 'en', 'es']].flatMap(([u, a, c]) => [[`p${u} -3`, a], [`p${u} 3`, c]]),
@@ -126,61 +126,73 @@ function build(stations, layouts) {
   ];
   for (const p of parts) p.y2 !== undefined && (p.along ??= 'u');
 
-  // The signs. face: which way people walk who read it. show: the goals on it. Two for opposite ways hang
-  // back to back at one spot, or the first would hide the second.
+  // The signs. face: which way people walk who read the front. front and back: the goals on the two sides, on the
+  // platforms also trains, with the side of their track. A sign on a wall has only a front, and from is the point
+  // where people turn who read it. over: how high its upper edge is, where another board hangs below it.
   const signs = [];
   const NARROW = ['tunnel', 'gallery', 'hall2', 'hall1', 'platform1', 'platform2', 'landing'];
-  const sign = (part, f, u, v, floor, face, ...show) => signs.push({ part, f, u, v, floor, face, show, wide: NARROW.includes(part) ? 2.3 : 2.9 });
+  const put = (part, f, u, v, floor, face, show, more) => signs.push({ part, f, u, v, floor, face, show, lines: show.length, wide: NARROW.includes(part) ? 2.3 : 2.9, ...more });
+  const hang = (part, f, u, v, floor, [a, c], front, back, [from, turn] = [], more) => {
+    const lines = Math.max(front.length, back.length);
+    put(part, f, u, v, floor, [a, c], front, { lines, from, ...more });
+    put(part, f, u, v, floor, [-a, -c], back, { lines, from: turn, back: true, ...more });
+  };
+  const wall = (part, f, u, v, floor, face, from, ...show) => put(part, f, u, v, floor, face, show, { from, flat: true });
   const W1 = [-1, 0], E1 = [1, 0], N1 = [0, -1], S1 = [0, 1];
+  // For people who walk along u (s): is a track with higher or lower v (k) to their right or left?
+  const hand = (s, k) => (s * k > 0 ? 'right' : 'left');
   for (const s of [-1, 1]) {
-    for (const v of [-3.3, 3.3]) sign('platformK', 0, s * 6.4, v, low, [s, 0], 'both');
-    for (const v of [-3.3, 3.3]) sign('platformK', 0, s * 17, v, low, [s, 0], 'both');
-    sign('platformK', 0, s * (esc.foot + 0.5), 0, low, [-s, 0], 'both');
-    sign('hall', 0, s * 8, 0, b1, [s, 0], 'kelana');
+    for (const k of [-1, 1]) {
+      hang('platformK', 0, s * 6.4, k * 3.3, low, [s, 0], ['both'], [[k < 0 ? 'gombak' : 'putra', hand(-s, k)]]);
+      hang('platformK', 0, s * 17, k * 3.3, low, [s, 0], ['both'], ['both'], [], { over: 3.36 });
+    }
+    hang('platformK', 0, s * (esc.foot + 0.5), 0, low, [-s, 0], ['both', 'out'], [['gombak', hand(s, -1)], ['putra', hand(s, 1)]]);
+    hang('hall', 0, s * 8, 0, b1, [s, 0], ['kelana'], ['both']);
+    wall('hall', 0, s * 7.2, hall.v1 - 0.1, b1, S1, s < 0 ? 'w1' : 'e1', 'kelana');
   }
-  sign('hall', 0, -2.6, -1, b1, E1, 'ampang', 'sentul');
-  sign('hall', 0, 2.6, -1, b1, W1, 'ampang', 'sentul');
-  sign('hall', 0, -13.5, -7.5, b1, W1, 'ampang', 'sentul');
-  sign('hall', 0, -13.5, -7.5, b1, E1, 'kelana');
-  sign('hall', 0, -20.6, -11.5, b1, W1, 'ampang', 'sentul');
-  sign('hall', 0, -25, up.v, b1, E1, 'kelana', 'sentul');
-  sign('hall', 0, -25, tunnel.v, b1, E1, 'kelana', 'ampang');
-  sign('hall', 0, hall.u0 + 0.5, up.v, b1, W1, 'ampang');
-  sign('hall', 0, hall.u0 + 0.5, tunnel.v, b1, W1, 'sentul');
-  sign('hall', 0, 4.8, out.v, b1, E1, 'out');
-  sign('hall', 0, -7.2, -3.4, b1, E1, 'kelana');
-  for (const u of [-50, -70]) for (const face of [W1, E1]) sign('tunnel', 0, u, tunnel.v, b1, face, face === W1 ? 'sentul' : 'kelana');
-  sign('tunnel', 0, tunnel.end + 2.4, tunnel.v, b1, E1, 'kelana');
-  sign('lobby', 1, -8.9, 12.6, b1, S1, 'sentul');
-  sign('lobby', 1, lobby.u0 + 0.5, m.s1.v, b1, W1, 'sentul');
-  sign('lobby', 1, -10.4, m.s1.v, b1, E1, 'kelana');
-  sign('landing', 1, m.s1Head - 1.3, m.s1.v, land.y, W1, 'sentul');
-  sign('landing', 1, m.s1Head - 1.3, m.s2.v, land.y, W1, 'kelana');
-  sign('landing', 1, m.s1Head - 2.2, m.s2.v + 0.1, land.y, N1, 'sentul');
-  signs.at(-1).wide = 1.5; // beside the one above
-  sign('landing', 1, m.s1Head - 2.2, m.s1.v - 0.1, land.y, S1, 'kelana');
-  signs.at(-1).wide = 1.5;
-  sign('gallery', 1, m.s2Head + 0.3, m.s2.v, top, W1, 'kelana');
-  sign('gallery', 1, -16.7, 9.6, top, E1, 'sentul');
-  sign('hall1', 1, -16.65, 4.5, top, N1, 'sentul');
-  sign('hall1', 1, -7.5, 2.5, top, E1, 'sentul');
-  sign('hall1', 1, -7.5, 2.5, top, W1, 'kelana');
-  sign('hall1', 1, -14.6, 2.6, top, W1, 'kelana');
-  sign('hall1', 1, -16.65, L.v1 - 0.35, top, S1, 'kelana');
-  sign('plaza', 1, -2.6, -27.6, plaza.y, S1, 'ampang');
-  sign('plaza', 1, steps.u, m.stepsFoot - 0.7, plaza.y, S1, 'ampang');
-  sign('plaza', 1, steps.u, m.stepsFoot - 0.7, plaza.y, N1, 'kelana');
-  sign('plaza', 0, m.upHead + 0.8, up.v, plaza.y, E1, 'kelana');
-  sign('hall2', 1, steps.u, L.v0 + 0.35, top, S1, 'ampang');
-  sign('hall2', 1, steps.u, L.v0 + 0.35, top, N1, 'kelana');
+  hang('hall', 0, 0, -1, b1, E1, ['ampang', 'sentul'], ['ampang', 'sentul'], ['w1', 'e1']);
+  for (const [u, v] of [[-7.2, -3.4], [-13.5, -5.5], [-20.6, -11.5]]) hang('hall', 0, u, v, b1, W1, ['ampang', 'sentul'], ['kelana', 'out']);
+  hang('hall', 0, hall.u0 + 0.5, up.v, b1, W1, ['ampang'], ['kelana', 'sentul']);
+  hang('hall', 0, hall.u0 + 0.5, tunnel.v, b1, W1, ['sentul'], ['kelana', 'ampang']);
+  hang('hall', 0, 4.8, out.v, b1, E1, ['out'], ['kelana', 'both']);
+  for (const u of [-50, -70, tunnel.end + 2.4]) hang('tunnel', 0, u, tunnel.v, b1, W1, ['sentul'], ['kelana']);
+  hang('lobby', 1, lobby.u0 + 0.5, m.s1.v, b1, W1, ['sentul'], ['kelana']);
+  wall('lobby', 1, lobby.u1 - 0.1, m.s1.v, b1, E1, 'te', 'kelana');
+  wall('lobby', 1, -8.9, lobby.v1 - 0.1, b1, S1, 'te', 'sentul');
+  hang('landing', 1, m.s1Head - 0.32, m.s1.v, land.y, W1, ['sentul'], ['kelana']);
+  hang('landing', 1, m.s1Head - 0.32, m.s2.v, land.y, W1, ['kelana'], ['sentul']);
+  wall('landing', 1, (land.u0 + m.s1Head) / 2, land.v0 + 0.1, land.y, N1, 'gf', 'sentul');
+  wall('landing', 1, (land.u0 + m.s1Head) / 2, lobby.v1 - 0.1, land.y, S1, 'lh', 'kelana');
+  hang('gallery', 1, m.s2Head + 0.3, m.s2.v, top, W1, ['kelana'], ['sentul']);
+  wall('gallery', 1, door.u1 + 0.5, m.s2.v, top, E1, 'gx', 'sentul');
+  const gate = (door.u0 + door.u1) / 2;
+  wall('gallery', 1, gate, turn - 0.1, top, S1, 'gx', 'kelana');
+  wall('hall1', 1, gate, L.v1 - 0.25, top, S1, 'gd', 'kelana');
+  wall('hall1', 1, gate, 0.1, top, N1, 'g', 'sentul');
+  hang('hall1', 1, -14.6, 2.6, top, W1, ['kelana'], ['sentul']);
+  hang('hall1', 1, -7.5, 2.5, top, W1, ['kelana'], ['sentul']);
+  wall('hall1', 1, -foot, 0.1, top, N1, 'sm', 'kelana');
+  wall('hall1', 1, -2, L.v1 - 0.16, top, S1, 'sw1', 'sentul');
+  hang('plaza', 0, m.upHead + 0.8, up.v, plaza.y, W1, ['ampang'], ['kelana']);
+  hang('plaza', 1, -2.6, -27.6, plaza.y, S1, ['ampang'], ['kelana']);
+  hang('plaza', 1, steps.u, m.stepsFoot - 0.7, plaza.y, S1, ['ampang'], ['kelana']);
+  hang('hall2', 1, steps.u, L.v0 + 0.25, top, S1, ['ampang'], ['kelana']);
+  wall('hall2', 1, steps.u, -0.1, top, S1, 'ph', 'ampang');
+  // From the street: on the wall opposite the gates, and before the stairs
+  wall('hall2', 1, 16.3, -0.1, top, S1, `x${north}5`, 'ampang', 'kelana');
+  wall('hall1', 1, 16.3, 0.1, top, N1, `x${south}5`, 'sentul', 'kelana');
+  hang('hall2', 1, 5.2, -3, top, W1, ['ampang', 'kelana'], [`x${north}`]);
+  hang('hall1', 1, 5.2, 2.6, top, W1, ['sentul', 'kelana'], [`x${south}`]);
   for (const s of [-1, 1]) {
-    sign('hall2', 1, s * (s2.u0 - 0.6), s2.v, top, [s, 0], 'ampang');
-    sign('hall1', 1, s * (s1.u0 - 0.6), s1.v, top, [s, 0], 'sentul');
-    sign('hall2', 1, s * (s2.u0 - 0.6), s2.v, top, [-s, 0], 'kelana');
-    sign('hall1', 1, s * (s1.u0 - 0.6), s1.v, top, [-s, 0], 'kelana');
-    signs.at(-1).via = s < 0 ? 'sm' : 'se'; // the stairs hide the rest of the way from here
-    sign('platform2', 1, s * (s2.u1 + 0.3), s2.v, high, [-s, 0], 'kelana');
-    sign('platform1', 1, s * (s1.u1 + 0.3), s1.v, high, [-s, 0], 'kelana');
+    hang('hall2', 1, s * (s2.u0 - 0.6), s2.v, top, [s, 0], ['ampang'], ['kelana', `x${north}`]);
+    hang('hall1', 1, s * (s1.u0 - 0.6), s1.v, top, [s, 0], ['sentul'], ['kelana', `x${south}`]);
+    // On the raised platforms: down to the other line and the street on one side, the trains on the other.
+    for (const [part, goal, exit, v, k] of [['platform2', 'ampang', `x${north}`, s2.v, 1], ['platform1', 'sentul', `x${south}`, s1.v, -1]]) {
+      const train = [goal, hand(s, k)], edge = L.platforms[k > 0 ? 0 : 1][k > 0 ? 'b' : 'a'];
+      hang(part, 1, s * (s2.u1 + 0.3), v, high, [-s, 0], ['kelana', exit], [train, 'kelana']);
+      hang(part, 1, s * 30, v + k * 1.3, high, [-s, 0], ['kelana'], [train]);
+      hang(part, 1, s * 13, edge(s * 13) - k * 1.35, high, [s, 0], ['kelana'], [[goal, hand(-s, k)]]); // just before the head of the stairs
+    }
   }
   return { parts, points, links, signs };
 }
@@ -228,6 +240,10 @@ export const MASJID_JAMEK = {
     ampang: { lines: [3, 4], title: 'Platform 2', text: 'Ampang  ·  Putra Heights' },
     sentul: { lines: [3, 4], title: 'Platform 1', text: 'Sentul Timur' },
     kelana: { lines: [5], title: 'Kelana Jaya Line', text: 'Gombak  ·  Putra Heights' },
+    gombak: { lines: [5], title: 'Platform 1', text: 'Gombak' },
+    putra: { lines: [5], title: 'Platform 2', text: 'Putra Heights' },
     out: { lines: [], title: 'Keluar', text: 'Exit' },
+    x0: { exit: 'C', lines: [], title: 'Keluar', text: 'Exit' },
+    x1: { exit: 'B', lines: [], title: 'Keluar', text: 'Exit' },
   },
 };
