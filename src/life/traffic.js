@@ -107,13 +107,13 @@ class Car {
 }
 
 export class Traffic {
-  // fleet: only given by tests, otherwise the cars are drawn into the scene.
-  constructor(game, { fleet, seed = 7 } = {}) {
+  // shapes: of the cars, see fleet.js. fleet: only given by tests, otherwise the cars are drawn into the scene.
+  constructor(game, { shapes, fleet, seed = 7 } = {}) {
     this.game = game;
     this.net = new RoadNet(game.terrain);
     this.parkedMax = Math.round((game.quality?.cars ?? 34) * 2.5);
     const parent = game.world?.surface ?? game.scene;
-    this.fleet = fleet ?? (parent ? new Fleet(parent, game.quality, game.quality.cars + this.parkedMax + 12) : null);
+    this.fleet = fleet ?? (parent ? new Fleet(parent, game.quality, shapes, game.quality.cars + this.parkedMax + 12) : null);
     this.rand = numbers(seed);
     this.cars = []; // moving
     this.spare = [];

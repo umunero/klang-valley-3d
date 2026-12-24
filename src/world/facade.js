@@ -316,7 +316,11 @@ vec3 facade(inout vec3 glow, inout float shine) {
   float small = smoothstep(0.35, 1.1, max(w.x / cw, w.y / st)); // cells are smaller than a dot on screen
   float r = mix(hash(vec3(id, seed)), 0.5, small), r2 = mix(hash(vec3(id.yx + 7.0, seed + 3.0)), 0.5, small), r3 = hash(vec3(id + 31.0, seed + 9.0));
   bool ground = id.y < 0.5;
+  #ifdef PLAIN
+  const float close = 0.0;
+  #else
   float close = 1.0 - smoothstep(0.030, 0.055, wide);
+  #endif
   float party = uNight;
 
   // Ledges between the floors, and the shadow they throw.
@@ -371,7 +375,11 @@ vec3 facade(inout vec3 glow, inout float shine) {
     vec3 tint = dye * 0.55 + 0.12;
     vec3 light = lamp * on * (0.10 + uNight * 0.62);
     vec3 inside = vec3(0.10) * light * 3.0 + dye * 0.02;
+    #ifdef PLAIN
+    const float detail = 0.0;
+    #else
     float detail = 1.0 - smoothstep(0.10, 0.22, wide);
+    #endif
     if (detail > 0.0) {
       vec4 r4 = vec4(zone.x - id.x * cw, zone.x - id.x * cw + 4.0 * cw, 0.25, st - 0.30);
       vec3 seen = room(clamp(g, vec2(-20.0, 0.26), vec2(20.0, st - 0.31)), r4, 7.0, 0.1, vec4(-6.0, 9.0, 0.0, st), vec3(0.42, 0.42, 0.40), light, who, true);
@@ -406,6 +414,7 @@ vec3 facade(inout vec3 glow, inout float shine) {
     float name = hash(vec3(id, seed + 2.0)), show = hash(vec3(floor(id.x / 3.0), seed, 8.0)), ph = min(top - st - 2.6, 12.5);
     float y0 = st * 0.32, bh = 1.15;
     vec2 k = vec2(cw - 1.0, -bh);
+    #ifndef PLAIN
     if (show < 0.62 && ph > 4.0 && mod(id.x, 3.0) > 0.5 && mod(id.x, 3.0) < 1.5) {
       // A huge poster or screen over several floors.
       vec2 e = vec2((q.x - 0.7) / (cw - 1.4), (P.y - st - 0.8) / ph), ew = w / vec2(cw - 1.4, ph);
@@ -424,7 +433,9 @@ vec3 facade(inout vec3 glow, inout float shine) {
         col = mix(col, s * 0.8, on1);
         glow = mix(glow, s * (0.03 + uNight * 0.75), on1);
       }
-    } else if (id.y < 2.5 && name < 0.42) {
+    } else
+    #endif
+    if (id.y < 2.5 && name < 0.42) {
       float on1 = once(q.x, 0.5, cw - 0.5, w.x) * once(q.y, y0, y0 + bh, w.y);
       if (on1 > 0.0) {
         vec3 s = board(fract(name * 23.7), vec2((q.x - 0.5) / (cw - 1.0), 1.0 - (q.y - y0) / bh), gx / k, gy / k) * 0.85;
@@ -433,7 +444,13 @@ vec3 facade(inout vec3 glow, inout float shine) {
       }
     }
   } else if ((style == 1 || style == 10) && ground) {
+    #ifdef PLAIN
+    float shop = once(P.y, -2.0, 2.6, w.y);
+    col = mix(col, vec3(0.07, 0.065, 0.06), shop);
+    glow += LAMP * uNight * 0.3 * shop;
+    #else
     shopFront(P, cw, st, w, seed, skin, gx, gy, close, col, glow, shine, sun);
+    #endif
   } else {
     vec3 frame = fract(seed * 0.91) < 0.45 ? vec3(0.62) : fract(seed * 0.91) < 0.75 ? vec3(0.09, 0.08, 0.075) : vec3(0.27, 0.17, 0.10);
     vec3 tint = mix(vec3(0.62, 0.58, 0.49), base, 0.4);
@@ -591,41 +608,54 @@ vec3 facade(inout vec3 glow, inout float shine) {
 }
 `;
 
+const fronts = (top) => tune(new THREE.MeshLambertMaterial(), 'building', {
+  vertexTop: `attribute vec2 aUv; attribute vec4 aCol; attribute vec4 aInfo;
+    varying vec2 vU; flat varying vec4 vC; flat varying vec4 vI;`,
+  vertex: `vU = aUv; vC = vec4(aCol.rgb / 255.0, aCol.a); vI = aInfo;`,
+  top,
+  color: `above = mod(vI.z, 4.0) < 0.5 ? vU.y * 0.02 : vI.w * 2.0;`,
+  light: `{
+    vec3 glow = vec3(0.0), dir = normalize(vFar);
+    float shine = 0.0;
+    vec3 across = vec3(facing.z, 0.0, -facing.x);
+    slant = vec2(dot(dir, across), dir.y) / max(-dot(dir, facing), 0.07);
+    float front = dot(uSun, facing);
+    sunDir = uSun;
+    toSide = dot(uSun, across);
+    toSun = vec3(vec2(toSide, uSun.y) / max(front, 0.05), front);
+    tilt = vec2(0.0);
+    float shade1 = sunLeft;
+    diffuseColor.rgb = facade(glow, shine);
+    if (shine > 0.003) {
+      vec3 wn = normalize(facing + across * tilt.x + vec3(0.0, tilt.y, 0.0));
+      vec3 r = reflect(dir, wn);
+      float fres = 0.09 + 0.91 * pow(1.0 - max(dot(-dir, wn), 0.0), 4.0);
+      // The buildings across the street are mirrored in the lower part.
+      vec2 around = texture2D(uOpen, (cameraPosition.xz + vFar.xz + facing.xz * 14.0) / 8192.0).rg;
+      float block = floor(atan(r.x, r.z) * 13.0);
+      float skyline = clamp((around.g * 255.0 * (0.5 + hash(vec3(block, 4.0, 2.0))) - above) / 60.0, 0.02, 0.8) * (1.0 - around.r * 0.7);
+      vec3 seen = skyLight(vec3(r.x, max(r.y, 0.0), r.z));
+      vec3 wall = (uSkyPower * 0.35 + uSunPower * 0.16) * (0.35 + 0.4 * hash(vec3(block, 9.0, 1.0))) * (0.75 + 0.25 * step(0.4, fract(r.y * 26.0)));
+      float up = r.y / max(length(r.xz), 0.05);
+      seen = mix(wall, seen, smoothstep(skyline - 0.02, skyline + 0.02, up));
+      glow = glow * (1.0 - shine * fres * 0.7) + seen * shine * fres;
+      glow += lin(uGlow) * uSunPower * shade1 * shine * pow(max(dot(r, uSun), 0.0), 900.0) * 14.0;
+    }
+    totalEmissiveRadiance += glow;
+  }`,
+});
+
+// All houses share one material. Its program is by far the longest: the browser needs seconds for it. So the city
+// starts with plain fronts, the way houses look from further away, and finish() puts the real ones in their place.
 export function buildingMaterial() {
-  return tune(new THREE.MeshLambertMaterial(), 'building', {
-    vertexTop: `attribute vec2 aUv; attribute vec4 aCol; attribute vec4 aInfo;
-      varying vec2 vU; flat varying vec4 vC; flat varying vec4 vI;`,
-    vertex: `vU = aUv; vC = vec4(aCol.rgb / 255.0, aCol.a); vI = aInfo;`,
-    top: FACADE,
-    color: `above = mod(vI.z, 4.0) < 0.5 ? vU.y * 0.02 : vI.w * 2.0;`,
-    light: `{
-      vec3 glow = vec3(0.0), dir = normalize(vFar);
-      float shine = 0.0;
-      vec3 across = vec3(facing.z, 0.0, -facing.x);
-      slant = vec2(dot(dir, across), dir.y) / max(-dot(dir, facing), 0.07);
-      float front = dot(uSun, facing);
-      sunDir = uSun;
-      toSide = dot(uSun, across);
-      toSun = vec3(vec2(toSide, uSun.y) / max(front, 0.05), front);
-      tilt = vec2(0.0);
-      float shade1 = sunLeft;
-      diffuseColor.rgb = facade(glow, shine);
-      if (shine > 0.003) {
-        vec3 wn = normalize(facing + across * tilt.x + vec3(0.0, tilt.y, 0.0));
-        vec3 r = reflect(dir, wn);
-        float fres = 0.09 + 0.91 * pow(1.0 - max(dot(-dir, wn), 0.0), 4.0);
-        // The buildings across the street are mirrored in the lower part.
-        vec2 around = texture2D(uOpen, (cameraPosition.xz + vFar.xz + facing.xz * 14.0) / 8192.0).rg;
-        float block = floor(atan(r.x, r.z) * 13.0);
-        float skyline = clamp((around.g * 255.0 * (0.5 + hash(vec3(block, 4.0, 2.0))) - above) / 60.0, 0.02, 0.8) * (1.0 - around.r * 0.7);
-        vec3 seen = skyLight(vec3(r.x, max(r.y, 0.0), r.z));
-        vec3 wall = (uSkyPower * 0.35 + uSunPower * 0.16) * (0.35 + 0.4 * hash(vec3(block, 9.0, 1.0))) * (0.75 + 0.25 * step(0.4, fract(r.y * 26.0)));
-        float up = r.y / max(length(r.xz), 0.05);
-        seen = mix(wall, seen, smoothstep(skyline - 0.02, skyline + 0.02, up));
-        glow = glow * (1.0 - shine * fres * 0.7) + seen * shine * fres;
-        glow += lin(uGlow) * uSunPower * shade1 * shine * pow(max(dot(r, uSun), 0.0), 900.0) * 14.0;
-      }
-      totalEmissiveRadiance += glow;
-    }`,
-  });
+  const material = fronts(`#define PLAIN\n${FACADE}`);
+  // prepare: resolves when a material can be drawn, see programs.js.
+  material.finish = async (prepare) => {
+    const full = fronts(FACADE);
+    await prepare(full);
+    material.onBeforeCompile = full.onBeforeCompile;
+    material.customProgramCacheKey = full.customProgramCacheKey;
+    material.needsUpdate = true;
+  };
+  return material;
 }

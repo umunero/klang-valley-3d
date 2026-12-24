@@ -5,9 +5,10 @@
 
 import * as THREE from 'three';
 import { Seen } from '../core/seen.js';
+import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
-import { CAR_GLSL, MODELS, MODEL_IDS, carPaint, carShape } from './carshapes.js';
+import { CAR_GLSL, MODELS, MODEL_IDS, carPaint } from './carshapes.js';
 
 const GONE = 1500; // metres: beyond this nothing is drawn
 const SHADE = 9; // metres that a shadow may be longer than its car
@@ -124,11 +125,14 @@ function beams(max) {
   return { mesh, data, count: 0 };
 }
 
+// The shapes for a Fleet: every model for three distances. shop: the Workshop that makes them.
+export const carShapes = (shop) => Promise.all(MODEL_IDS.flatMap((id) => [0, 1, 2].map((lod) => shop.make('car', { id, lod }))));
+
 export class Fleet {
-  // parent: what the meshes are added to. max: most vehicles per frame.
+  // parent: what the meshes are added to. shapes: see carShapes(). max: most vehicles per frame.
   // quality.inside: metres up to which cars have an inside and windows to look through.
   // quality.shape: metres up to which they have their exact shape, further away they are very plain.
-  constructor(parent, quality, max = 200) {
+  constructor(parent, quality, shapes, max = 200) {
     this.max = max;
     this.quality = quality;
     this.seen = new Seen();
@@ -140,10 +144,7 @@ export class Fleet {
     this.index = Object.fromEntries(MODEL_IDS.map((id, i) => [id, i]));
     this.models = MODEL_IDS.map((id) => MODELS[id]);
     // One set of meshes per model and distance.
-    this.sets = [];
-    for (const id of MODEL_IDS) {
-      for (let lod = 0; lod < 3; lod++) this.sets.push(this.make(carShape(id, lod), lod, quality.shadows));
-    }
+    this.sets = shapes.map((shape, i) => this.make(shape, i % 3, quality.shadows));
     this.far = MODEL_IDS.map((id) => this.index[(quality.plain && ALIKE[id]) || id] * 3 + 2); // what a model looks like from far away
     this.beams = beams(max);
     this.group.add(this.beams.mesh);
@@ -157,9 +158,9 @@ export class Fleet {
     const set = { data, count: 0, meshes: [], triangles: 0 };
     for (const key of ['solid', 'glass']) {
       if (!shape[key]) continue;
-      const g = new THREE.InstancedBufferGeometry();
-      g.index = shape[key].index;
-      for (const a in shape[key].attributes) g.setAttribute(a, shape[key].attributes[a]);
+      const g = new THREE.InstancedBufferGeometry(), { index, attributes } = geometryOf(shape[key]);
+      g.index = index;
+      for (const a in attributes) g.setAttribute(a, attributes[a]);
       ['aAt', 'aPose', 'aState', 'aTint'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(data, 4, i * 4)));
       const mesh = new THREE.Mesh(g, this.materials[key]);
       mesh.frustumCulled = mesh.matrixAutoUpdate = false;

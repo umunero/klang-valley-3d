@@ -2,6 +2,7 @@
 // All drawn here, the names are made up.
 
 import * as THREE from 'three';
+import { rest } from '../core/chores.js';
 import { shared } from './shade.js';
 
 const SIGNS = [
@@ -33,13 +34,15 @@ function picture(canvas) {
   return t;
 }
 
-function drawSigns() {
+async function drawSigns() {
   const c = document.createElement('canvas');
   c.width = 2048;
   c.height = 1024;
   const g = c.getContext('2d');
   const FONTS = ['800 34px "Arial Narrow", "Segoe UI", sans-serif', '700 32px "Segoe UI", Arial, sans-serif', '700 33px Georgia, "Times New Roman", serif', '900 32px "Trebuchet MS", "Segoe UI", sans-serif'];
-  SIGNS.forEach(([text, back, ink], i) => {
+  for (let i = 0; i < SIGNS.length; i++) {
+    if (i % 4 === 0) await rest(); // letters of many scripts take long
+    const [text, back, ink] = SIGNS[i];
     const x = (i % 4) * 512, y = Math.floor(i / 4) * 64;
     g.save();
     g.beginPath();
@@ -82,7 +85,7 @@ function drawSigns() {
     g.lineWidth = 4;
     g.strokeRect(x, y, 512, 64);
     g.restore();
-  });
+  }
   return picture(c);
 }
 
@@ -302,7 +305,8 @@ function drawShops() {
   return picture(c);
 }
 
-export function makeShopArt() {
-  shared.uSigns.value = drawSigns();
+export async function makeShopArt() {
+  shared.uSigns.value = await drawSigns();
+  await rest();
   shared.uShops.value = drawShops();
 }

@@ -9,6 +9,7 @@ import { test } from 'node:test';
 import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { Drive } from '../src/life/drive.js';
+import { carShapes } from '../src/life/fleet.js';
 import { Traffic, density } from '../src/life/traffic.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { TILE } from '../shared/geo.js';
@@ -18,6 +19,9 @@ import { buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
 import { indexWalls } from '../src/world/walls.js';
+import { CRAFTS } from '../src/workshop/crafts.js';
+
+const shapes = await carShapes({ make: async (kind, about) => CRAFTS[kind](about) });
 
 const SECONDS = Number(process.env.TRAFFIC_SECONDS ?? 600);
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
@@ -389,7 +393,7 @@ test('how many cars by the hour', () => {
 for (const [name, x, z] of [['city centre', -1000, 1000], ['Petronas area', 100, 300], ['suburb', -8500, 6500]]) {
   test(`traffic, ${name}`, async () => {
     const game = fakeGame(x, z);
-    const traffic = new Traffic(game);
+    const traffic = new Traffic(game, { shapes });
     const r = simulate(game, traffic, SECONDS, (step) => {
       if (step === 2400) {
         const j = busiest(traffic);
@@ -411,14 +415,14 @@ for (const [name, x, z] of [['city centre', -1000, 1000], ['Petronas area', 100,
 
 test('night is quiet', () => {
   const game = fakeGame(-1000, 1000, { hours: 2 });
-  const traffic = new Traffic(game);
+  const traffic = new Traffic(game, { shapes });
   for (let i = 0; i < 1200; i++) tick(game, traffic);
   assert.ok(traffic.cars.length >= 6 && traffic.cars.length <= 9, `${traffic.cars.length} cars at night`);
 });
 
 test('the same parked cars when you come back, and people are kept out of cars', () => {
   const game = fakeGame(-8500, 6500);
-  const traffic = new Traffic(game);
+  const traffic = new Traffic(game, { shapes });
   tick(game, traffic);
   const list = () => [...traffic.byTile.values()].flat().map((c) => `${c.key} ${c.model} ${c.color}`).sort();
   const first = list();
@@ -444,7 +448,7 @@ test('the same parked cars when you come back, and people are kept out of cars',
 
 test('cars stop for a person on the road, and honk', () => {
   const game = fakeGame(-1000, 1000, { cars: 34 });
-  const traffic = new Traffic(game);
+  const traffic = new Traffic(game, { shapes });
   for (let i = 0; i < 600; i++) tick(game, traffic);
   let tried = 0, hit = 0, stoppedShort = 0;
   for (let round = 0; round < 200 && tried < 8; round++) {
@@ -588,7 +592,7 @@ test('driving: getting out, only when slow, at the driver side', () => {
 
 test('driving in the city: take a car, bump into others, stay out of buildings, get out, get in again', () => {
   const game = fakeGame(-1000, 1000, { cars: 34 });
-  const traffic = (game.traffic = new Traffic(game));
+  const traffic = (game.traffic = new Traffic(game, { shapes }));
   for (let i = 0; i < 200; i++) tick(game, traffic);
   const parked = [...traffic.byTile.values()].flat()[0];
   const side = { x: parked.x + parked.sn * 1.6, z: parked.z - parked.c * 1.6 };
@@ -639,7 +643,7 @@ test('driving in the city: take a car, bump into others, stay out of buildings, 
 
 test('driving: a moving car stops for you to get in', () => {
   const game = fakeGame(-1000, 1000, { cars: 34 });
-  const traffic = new Traffic(game);
+  const traffic = new Traffic(game, { shapes });
   for (let i = 0; i < 600; i++) tick(game, traffic);
   const car = traffic.cars.find((c) => c.v > 7);
   traffic.last = null;

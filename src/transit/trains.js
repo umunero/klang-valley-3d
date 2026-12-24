@@ -2,9 +2,10 @@
 
 import * as THREE from 'three';
 import { Seen } from '../core/seen.js';
+import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { tune } from '../world/shade.js';
-import { LOOKS, buildCar, familyOf } from './cars.js';
+import { LOOKS, familyOf } from './cars.js';
 import { DOORWAYS, doorsOf } from './network.js';
 
 const FASTEST = 95; // m/s at which a train and the player can come closer to each other
@@ -41,9 +42,9 @@ class Fleet {
     this.meshes = [];
     for (const [k, material] of [['solid', materials.solid], ['glass', materials.glass]]) {
       if (!shapes[k]) continue;
-      const g = new THREE.InstancedBufferGeometry();
-      g.index = shapes[k].index;
-      for (const a in shapes[k].attributes) g.setAttribute(a, shapes[k].attributes[a]);
+      const g = new THREE.InstancedBufferGeometry(), { index, attributes } = geometryOf(shapes[k]);
+      g.index = index;
+      for (const a in attributes) g.setAttribute(a, attributes[a]);
       g.setAttribute('aAt', this.at);
       g.setAttribute('aTilt', this.tilt);
       g.setAttribute('aTint', this.tint);
@@ -57,6 +58,7 @@ class Fleet {
       group.add(m);
       this.meshes.push(m);
     }
+    this.show(); // nobody is there yet
   }
 
   add(x, y, z, turn, slope, left, right, lamps, tint) {
@@ -81,8 +83,25 @@ class Fleet {
 
 const p0 = [0, 0, 0], p1 = [0, 0, 0];
 
+// The shapes for all Trains: { family: { end, mid } }, each for three distances. shop: the Workshop that makes them.
+export async function trainShapes(network, shop) {
+  const all = {}, waits = [];
+  for (const line of network.lines) {
+    const f = familyOf(line.id);
+    if (all[f]) continue;
+    const kinds = (all[f] = {}), size = { len: line.carLen, width: line.width, doors: DOORWAYS[line.id], look: LOOKS[f] };
+    for (const [key, end] of [['end', true], ['mid', false]]) {
+      const shapes = MAX.map((_, level) => shop.make('train', { ...size, end, plain: level > 0, far: level > 1 }));
+      waits.push(Promise.all(shapes).then((list) => (kinds[key] = list)));
+    }
+  }
+  await Promise.all(waits);
+  return all;
+}
+
 export class Trains {
-  constructor(network, world, quality) {
+  // shapes: see trainShapes().
+  constructor(network, world, quality, shapes) {
     this.network = network;
     this.world = world;
     this.quality = quality;
@@ -106,9 +125,8 @@ export class Trains {
       line.doorways = doorsOf(line);
       line.next = new Float64Array(line.count); // when a train that is far away can be near at the earliest
       if (this.fleets[f]) continue;
-      const size = { len: line.carLen, width: line.width, doors: DOORWAYS[line.id], look: LOOKS[f] };
-      const make = (end) => MAX.map((max, level) => new Fleet(this.group, buildCar({ ...size, end, plain: level > 0, far: level > 1 }), max, materials, quality.shadows && level < 2));
-      this.fleets[f] = { end: make(true), mid: make(false) };
+      const make = (list) => list.map((shape, level) => new Fleet(this.group, shape, MAX[level], materials, quality.shadows && level < 2));
+      this.fleets[f] = { end: make(shapes[f].end), mid: make(shapes[f].mid) };
     }
     this.seen = new Seen();
     this.now = {};

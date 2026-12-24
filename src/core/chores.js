@@ -2,6 +2,17 @@
 // generator that yields wherever it could stop for a moment, and yields 'frame' when it cannot go
 // on before the next picture has been drawn.
 
+// A short break in long work, so that the page can answer fingers and keys. Not with a timer, because hidden
+// pages wait a whole second for those.
+export const rest = () => new Promise((done) => {
+  const { port1, port2 } = new MessageChannel();
+  port1.onmessage = () => {
+    port1.close();
+    done();
+  };
+  port2.postMessage(0);
+});
+
 export class Chores {
   constructor(now = () => performance.now()) {
     this.now = now;

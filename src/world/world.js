@@ -5,15 +5,13 @@ import * as THREE from 'three';
 import { REGIONS, TILE, WORLD, inWorld, tileKey } from '../../shared/geo.js';
 import { Chores } from '../core/chores.js';
 import { handheld } from '../core/settings.js';
-import { dataUrl, loadData } from '../load.js';
-import { paintsBehind } from './canvas.js';
+import { dataUrl } from '../load.js';
+import { exactBitmapOf, paintsBehind } from './canvas.js';
 import { CAST } from './citylight.js';
+import { BLOCK, EVERY } from './distance.js';
 import { Greenery } from './greenery.js';
-import { buildingMaterial } from './facade.js';
 import { Here } from './here.js';
-import { Pieces } from './pieces.js';
-import { farGroundMaterial, groundMaterial, roadMaterial } from './materials.js';
-import { MeshData } from './mesh.js';
+import { farGroundMaterial, groundMaterial } from './materials.js';
 import { Lamps } from './lamps.js';
 import { LampLight, shared } from './shade.js';
 import { Solids } from './solids.js';
@@ -22,11 +20,10 @@ import Builder from './worker.js?worker';
 
 const COLS = (WORLD.x1 - WORLD.x0) / TILE, ROWS = (WORLD.z1 - WORLD.z0) / TILE;
 
-// Land and towers far away come in blocks of so many metres. The land has a point every 250 m, further
-// away only every second or fourth of them is used. to: metres up to the block.
-const BLOCK = 8000;
+// The points of the land that are used, see distance.js: all of them, or further away only every second or
+// fourth. to: metres up to the block.
 const GRIDS = [[1, 1000], [2, 6000], [4, Infinity]].map(([every, to]) => {
-  const n = BLOCK / 250, index = [];
+  const n = BLOCK / EVERY, index = [];
   for (let j = every; j <= n; j += every) {
     for (let i = every; i <= n; i += every) {
       const k = j * (n + 1) + i, above = k - every * (n + 1);
@@ -42,8 +39,16 @@ function helpers() {
   return Math.max(1, Math.min(memory <= 2 ? 1 : handheld() ? 2 : 4, cores - 2));
 }
 
+// A picture of all the land, for what is far away.
+export const loadLand = () => fetch(dataUrl('far.webp')).then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`HTTP ${res.status}`)))).then(exactBitmapOf).catch((err) => {
+  console.warn('far ground', err.message);
+  return null;
+});
+
 export class World {
-  constructor(scene, terrain, heights, quality, renderer) {
+  // ready: what was made or asked for before: the materials of buildings and roads, and the pieces.
+  // leaves: the picture from leaves.js.
+  constructor(scene, terrain, heights, quality, renderer, ready, leaves) {
     this.scene = scene;
     this.renderer = renderer;
     this.terrain = terrain;
@@ -70,13 +75,11 @@ export class World {
     this.surface = new THREE.Group(); // everything that is hidden while underground
     this.group.add(this.surface);
 
-    this.buildings = buildingMaterial();
-    this.roads = roadMaterial();
+    Object.assign(this, ready);
     this.lamps = new Lamps(this.surface, quality);
     this.lampLight = new LampLight();
-    this.greenery = new Greenery(this.surface, renderer, quality);
+    this.greenery = new Greenery(this.surface, renderer, quality, leaves);
     this.solids = new Solids(this);
-    this.pieces = new Pieces();
     this.asked = null; // a way on foot somebody is waiting for
     this.mask = new THREE.DataTexture(new Uint8Array(COLS * ROWS), COLS, ROWS, THREE.RedFormat);
     this.mask.needsUpdate = true;
@@ -125,107 +128,46 @@ export class World {
     }
   }
 
-  async loadFar() {
-    const [skyline, image] = await Promise.all([
-      loadData('skyline.bin'),
-      new THREE.TextureLoader().loadAsync(dataUrl('far.webp')).catch(() => null),
-    ]);
-    if (image) {
+  // picture: what loadLand gives.
+  paintLand(picture) {
+    const area = new THREE.Vector4(WORLD.x0, WORLD.z0, WORLD.x1 - WORLD.x0, WORLD.z1 - WORLD.z0);
+    const image = picture ? new THREE.Texture(picture) : new THREE.DataTexture(Uint8Array.of(120, 134, 92, 255), 1, 1);
+    if (picture) {
       image.colorSpace = THREE.SRGBColorSpace;
       image.flipY = false;
       image.anisotropy = 4;
     }
-    this.addFarGround(image);
-    this.addSkyline(skyline);
+    image.needsUpdate = true;
+    this.renderer.initTexture(image);
+    picture?.close?.(); // the graphics chip has it now
+    this.land = farGroundMaterial(image, this.mask, area);
   }
 
-  addFarGround(image) {
-    const area = new THREE.Vector4(WORLD.x0, WORLD.z0, WORLD.x1 - WORLD.x0, WORLD.z1 - WORLD.z0);
-    const material = farGroundMaterial(image ?? new THREE.DataTexture(Uint8Array.of(120, 134, 92, 255), 1, 1), this.mask, area);
-    if (!image) material.map.needsUpdate = true;
-    const step = 250, block = BLOCK, n = block / step;
-    const at = (x, z) => this.terrain.at(x, z);
-    for (let bz = WORLD.z0; bz < WORLD.z1; bz += block) {
-      for (let bx = WORLD.x0; bx < WORLD.x1; bx += block) {
-        const pos = [], dir = [], uv = [];
-        for (let j = 0; j <= n; j++) {
-          for (let i = 0; i <= n; i++) {
-            const x = Math.min(WORLD.x1, bx + i * step), z = Math.min(WORLD.z1, bz + j * step);
-            pos.push(x, at(x, z), z);
-            const dx = (at(x - 125, z) - at(x + 125, z)) / 250, dz = (at(x, z - 125) - at(x, z + 125)) / 250;
-            const l = Math.hypot(dx, 1, dz);
-            dir.push(dx / l, 1 / l, dz / l);
-            uv.push((x - WORLD.x0) / area.z, (z - WORLD.z0) / area.w);
-          }
-        }
-        const lists = { position: new THREE.Float32BufferAttribute(pos, 3), normal: new THREE.Float32BufferAttribute(dir, 3), uv: new THREE.Float32BufferAttribute(uv, 2) };
-        // Every point, every second and every fourth: the further away, the fewer.
-        const grids = GRIDS.map(({ index }) => {
-          const g = new THREE.BufferGeometry();
-          for (const k in lists) g.setAttribute(k, lists[k]);
-          g.setIndex(index);
-          return g;
-        });
-        const mesh = new THREE.Mesh(grids[0], material);
-        this.surface.add(mesh);
-        this.finished(mesh);
-        this.distant.push({ mesh, grids, x: bx + block / 2, z: bz + block / 2 });
-      }
+  // land, towers: see distance.js.
+  addDistance({ land, towers }) {
+    for (const { x, z, pos, dir, uv } of land) {
+      const lists = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(dir, 3), uv: new THREE.BufferAttribute(uv, 2) };
+      const grids = GRIDS.map(({ index }) => {
+        const g = new THREE.BufferGeometry();
+        for (const k in lists) g.setAttribute(k, lists[k]);
+        g.setIndex(index);
+        return g;
+      });
+      const mesh = new THREE.Mesh(grids[0], this.land);
+      this.surface.add(mesh);
+      this.finished(mesh);
+      this.distant.push({ mesh, grids, x, z });
     }
-  }
-
-  // The tallest towers everywhere, shown where no detailed tile is loaded.
-  addSkyline(rows) {
-    const size = BLOCK;
-    const blocks = new Map();
-    const COLORS = [[208, 200, 184], [186, 192, 196], [226, 220, 206], [150, 168, 178], [196, 184, 166]];
-    for (let i = 0; i < rows.length; i += 8) {
-      const x = rows[i], z = rows[i + 1], w = rows[i + 2] / 20, d = rows[i + 3] / 20, a = rows[i + 4] / 100, h = rows[i + 5], min = rows[i + 6], style = rows[i + 7];
-      const key = `${Math.floor(x / size)}_${Math.floor(z / size)}`;
-      let b = blocks.get(key);
-      if (!b) blocks.set(key, (b = { ox: Math.floor(x / size) * size, oz: Math.floor(z / size) * size, mesh: new MeshData(Int16Array, 2, Uint8Array, 8), at: [] }));
-      const m = b.mesh;
-      const g = this.terrain.at(x, z);
-      const c = Math.cos(a), s = Math.sin(a);
-      const p = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [x - b.ox + u * c - v * s, z - b.oz + u * s + v * c]);
-      const from = m.idx.n;
-      const seed = (i * 37) % 256;
-      const color = style === 3 ? [110 + (seed % 60), 138 + (seed % 40), 150 + (seed % 30)] : COLORS[(i / 8) % 5];
-      const cell = style === 3 ? 1.5 : 3.3, step = style === 3 ? 80 : 62;
-      for (let k = 0; k < 4; k++) {
-        const [ax, az] = p[k], [bx, bz] = p[(k + 1) % 4];
-        const len = Math.hypot(bx - ax, bz - az), nx = (bz - az) / len, nz = (ax - bx) / len;
-        const cells = Math.max(1, Math.round(len / cell)) * 100;
-        const v = m.vert(bx, g + min - 1, bz, nx, 0, nz);
-        m.vert(ax, g + min - 1, az, nx, 0, nz);
-        m.vert(ax, g + h, az, nx, 0, nz);
-        m.vert(bx, g + h, bz, nx, 0, nz);
-        for (const [u, y] of [[0, min], [cells, min], [cells, h], [0, h]]) {
-          m.setA(u, y * 50);
-          m.setB(...color, style, seed, step, 4 * Math.min(63, Math.round((h - min) / (step / 20))), 9);
-        }
-        m.quad(v, v + 1, v + 2, v + 3);
-      }
-      const v = m.vert(p[3][0], g + h, p[3][1], 0, 1, 0);
-      m.setA(0, 0);
-      for (const k of [2, 1, 0]) {
-        m.vert(p[k][0], g + h, p[k][1], 0, 1, 0);
-        m.setA(0, 0);
-      }
-      for (let k = 0; k < 4; k++) m.setB(150, 146, 138, style, seed, step, 1, Math.min(255, h / 2));
-      m.quad(v, v + 1, v + 2, v + 3);
-      b.at.push([tileKey(Math.floor(x / TILE), Math.floor(z / TILE)), from, m.idx.n]);
-    }
-    this.towers = [...blocks.values()].map((b) => {
-      const data = b.mesh.done();
+    this.towers = [];
+    for (const { ox, oz, at, ...data } of towers) {
       const mesh = new THREE.Mesh(this.buildingGeometry(data), this.buildings);
-      mesh.position.set(b.ox, 0, b.oz);
+      mesh.position.set(ox, 0, oz);
       mesh.geometry.computeBoundingSphere();
       this.surface.add(mesh);
       this.finished(mesh);
-      this.distant.push({ mesh, x: b.ox + size / 2, z: b.oz + size / 2 });
-      return { mesh, all: data.idx, at: b.at, shown: b.at.length };
-    });
+      this.distant.push({ mesh, x: ox + BLOCK / 2, z: oz + BLOCK / 2 });
+      this.towers.push({ mesh, all: data.idx, at, shown: at.length });
+    }
     this.towersOf = new Map(); // tile -> blocks with towers on it
     for (const t of this.towers) {
       for (const [key] of t.at) {

@@ -157,7 +157,7 @@ float once(float x, float a, float b, float w) {
 
 // Adds our own code to one of the three.js materials.
 const codes = new Map(); // shader code -> its name
-export const kinds = new Map(); // one example of every kind of material, for warmup.js
+export const kinds = new Map(); // one example of every kind of material, for programs.js
 
 export function tune(material, key, { uniforms, vertexTop = '', normal = '', vertex = '', project = '', top = '', color = '', pre = '', light = '', last = '' }) {
   material.onBeforeCompile = (s) => {
@@ -190,7 +190,7 @@ export function tune(material, key, { uniforms, vertexTop = '', normal = '', ver
   if (!codes.has(code)) codes.set(code, `${key} ${codes.size}`);
   const id = codes.get(code);
   material.customProgramCacheKey = () => id;
-  const kind = `${material.type} ${id} ${material.side} ${material.transparent}`;
+  const kind = [material.type, id, material.side, material.transparent, ...Object.keys(material.defines ?? {})].join(' ');
   if (!kinds.has(kind)) kinds.set(kind, material);
   return material;
 }
@@ -256,32 +256,9 @@ export class LampLight {
   }
 }
 
-// A repeating picture of random spots, from fine grain (red) to big patches (alpha).
-export function makeNoise(size = 256) {
-  const data = new Uint8Array(size * size * 4);
-  let seed = 7;
-  const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff);
-  const layer = (cells) => {
-    const g = Float32Array.from({ length: cells * cells }, rnd);
-    return (x, y) => {
-      const u = (x / size) * cells, v = (y / size) * cells;
-      const i = Math.floor(u), j = Math.floor(v);
-      const s = (t) => t * t * (3 - 2 * t);
-      const a = s(u - i), b = s(v - j);
-      const at = (p, q) => g[(q % cells) * cells + (p % cells)];
-      return (at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b;
-    };
-  };
-  const mixes = [[256, 128, 64], [64, 32, 128], [16, 32, 64], [4, 8, 16]].map((l) => l.map(layer));
-  for (let y = 0; y < size; y++) {
-    for (let x = 0; x < size; x++) {
-      mixes.forEach((m, c) => {
-        const v = m[0](x, y) * 0.55 + m[1](x, y) * 0.28 + m[2](x, y) * 0.17;
-        data[(y * size + x) * 4 + c] = Math.max(0, Math.min(255, (v - 0.5) * 300 + 128));
-      });
-    }
-  }
-  const t = new THREE.DataTexture(data, size, size, THREE.RGBAFormat);
+// The picture of random spots that all surfaces use, see noise in spots.js.
+export function useNoise(dots) {
+  const size = Math.sqrt(dots.length / 4), t = new THREE.DataTexture(dots, size, size, THREE.RGBAFormat);
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
@@ -289,5 +266,4 @@ export function makeNoise(size = 256) {
   t.anisotropy = 4;
   t.needsUpdate = true;
   shared.uNoise.value = t;
-  return t;
 }
