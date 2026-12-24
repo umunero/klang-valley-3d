@@ -269,10 +269,10 @@ function table({ b, wall, plain }, x, z, stool) {
 }
 
 // A roof over a footway. line: places with the height of the floor, [x, z, y].
-export function covered(t, line, { half = 1.42, color = 0x2f9e4f, roof = 0xdfe5e4, high = 2.75 } = {}) {
+export function covered(t, line, { half = 1.42, color = 0x2f9e4f, roof = 0xdfe5e4, high = 2.75, step = 0 } = {}) {
   const { b, plain } = t;
   for (let i = 1; i < line.length; i++) {
-    const [ax, az, ay] = line[i - 1], [cx, cz, cy] = line[i], w = front([ax, az], [cx, cz]), n = Math.max(1, Math.round(w.long / (plain ? 7 : 3.5)));
+    const [ax, az, ay] = line[i - 1], [cx, cz, cy] = line[i], w = front([ax, az], [cx, cz]), n = Math.max(1, Math.round(w.long / (step || (plain ? 7 : 3.5))));
     const p = (s, o, h) => { const q = w.at(s, 0, o); return [q[0], mix(ay, cy, s / w.long) + h, q[2]]; };
     b.use(color, KIND.paint, { night: 0.5 });
     for (let k = 0; k <= n; k++) {
@@ -290,7 +290,7 @@ export function covered(t, line, { half = 1.42, color = 0x2f9e4f, roof = 0xdfe5e
       flat(b, c.map(([x, y, z]) => [x, y - 0.03, z]), [0, -1, 0], uv);
     }
     b.use(LAMP, 0, { glow: 0.9 });
-    for (let s = 1.5; s < w.long - 1; s += plain ? 7 : 3.5) b.beam(p(s, 0, high + 0.2), p(s + 1.2, 0, high + 0.2), 0.12, 0.05);
+    for (let s = 1.5; s < w.long - 1; s += step || (plain ? 7 : 3.5)) b.beam(p(s, 0, high + 0.2), p(s + 1.2, 0, high + 0.2), 0.12, 0.05);
   }
 }
 
