@@ -1,51 +1,64 @@
 # KLCC (KJ10) hand-over
 
-Branch `claude/place-klcc-e5a298`, not pushed. Commits: `aa2f1f3` (stairs, hall, tunnel, Avenue K front),
-`000a826` (video and Street View check, grey hall colours, notes).
+Branch `claude/place-klcc-e5a298`, pushed. Second round of 25 December 2026 (job H3). What matches and what differs, with sources and
+dates, is in [docs/places/klcc.md](../places/klcc.md). `bukit-bintang-looks` has to go into `main` first; this branch has merged it
+already.
 
-## Done
-- Own street stairs A and B at the OpenStreetMap places, bus stops, signposts, palms.
-- Walkable hall: gates, ticket machines, tunnel (121 m) to the glass door of Suria KLCC, junction with A/B marks, Avenue K shop front.
-- Front of Avenue K along Jalan Ampang (corners from OSM way 390547190).
-- Tests: `tests/klcc.test.js` (5). `npm test` 175 pass, `npm run build` works. `check:devices` not run.
+## Done in the second round
+- **Avenue K lies on the right.** Who comes up from the platform looks west: both rows of gates are straight ahead, Suria KLCC to
+  the left (south), Avenue K to the right (north). Behind the gates is one free hall, with the ticket machines opposite the Suria
+  gates, the mouth of the tunnel at its south end and the Avenue K entrance (cream wall, glass doors, magenta neon, CU shop) at its
+  north end. (Walking videos of 2022 and 2026, the page of the operator.)
+- **Tunnel to Suria KLCC: 93 m** from the gates to the foot of the stairs (the map says 88.6 m; was 121 m), then 73 m straight south
+  to the glass doors. Both stairs meet at one landing. Exit A starts at u = -79: the walls of the street stairs reach 6 m down.
+- **Mouth of the tunnel:** a yellow frame with the real exit sign hanging in it.
+- **Suria KLCC, Ampang side:** the dark canopy over the covered drive (`src/stations/klcc/entrance.js`), with its stainless columns,
+  the recessed portal with the glass doors and the plate, the big LED screen, and the name with the purple wheel on the roof edge. The
+  white sail of the 2008 photo does not stand any more: Street View of November 2018, July 2019 and June 2024 shows this canopy.
+  The map roof is left out in `shared/stations.js` (`hide`), the file draws its own. `wheel()` and `write()` come from
+  `src/landmarks/suria.js` now.
+- **Petronas Towers from close by:** looked at, no changes (outline, setbacks, sky bridge and pinnacle heights agree).
+- **People can walk to the very end of the tunnel.** Before, they stopped 5 m before the door (see "Needed", number 1).
+- Tests: `tests/klcc.test.js` has 10. `npm test` 180 pass. `npm run build` works.
 
 ## Guesses
-- Hall size, gate count, machine places, escalator places: no floor plan found.
-- Side of Avenue K (we put it east, along the platform). Real tunnel is about 90 m; ours is longer.
-- Palm places, Avenue K canopy and panel pattern, lifts (not built).
+- Size of the halls and the number of gates: no floor plan found; distances are by eye from the videos (about 5 m).
+- Heights of the canopy (underside 8.6 m), of the screen and of the wheel: by eye, good to 1 to 2 m. Places of the six columns: by eye.
+- The pictures on the big screen are made up.
 
-## Seen, not yet in `docs/places/klcc.md` (all 25 Dec 2026)
-- Video https://www.youtube.com/watch?v=DcIbd3TcLXg (Jalan Jalan MRT): at 0:23 the teal gates; at 0:44 a wide straight tunnel
-  with grey panel walls and stone floor; at 1:05 a blue "Jalan Ampang" sign at a junction. The doc has these already in short.
-- Street View, Persiaran KLCC 3.15755, 101.71365 (image Mar 2021): Isetan front of Suria. No sail canopy seen.
-- Other videos found, not watched: "KLCC LRT to Avenue K's Food City" and "KLCC LRT to Aquaria KLCC" (Jalan Jalan MRT),
-  "Walking From KLCC Station To Avenue K" (Walking Withme, 2022). Use these for the Avenue K side and lifts.
+## Not built
+- **Lifts.** Known: one in the paid area down to the platform, one in the free area beside Avenue K, hydraulic ones towards the atrium of
+  Avenue K. Places in our hall: not known. The game has no lifts in halls.
+- **The platform look** (grey walls, square grey columns, screen doors, teal escalators): left out as asked, waits for a shared-code switch.
+- The purple directory post at the north-east corner of Suria KLCC; the shops beside its portal (the generic city draws them).
+- Made-up shops at the foot of the towers (for example "Satay" on Menara Maxis): from the generic city (`src/world/buildings.js`,
+  `shopart.js`), not from KLCC files. The owner has to decide.
 
-## Open, in order
-1. Platform: still the shared look.
-2. Side of Avenue K.
-3. Lifts.
-4. Suria sail canopy on the Ampang side.
-5. Petronas Towers: close comparison (only outline checked).
-6. Made-up shop names on towers (for example "Satay" on Menara Maxis): from the generic city
-   (`src/world/buildings.js`, `shopart.js`), not from KLCC files.
-
-## Needed from `src/transit/stations.js`
-- A way for a station file to replace the shared platform look: round white columns with a red band and dark walls
-  (grey square columns, grey walls, screen doors).
+## Needed from the shared code (`src/transit/`)
+1. The circle of a station `s.r` (`src/transit/stations.js`, made at lines 63 to 100) should cover all rooms of the hall plan.
+   `src/stations/hall.js` raises it for now, in `build()`, so that KLCC works.
+2. A way for a station file to replace the shared platform look.
+3. Lifts in halls.
+4. Places inside a hall as goals of the guide ("Avenue K", "Suria KLCC door"), and an exit into a mall.
+5. Slanted rooms (the real tunnel from the stairs is diagonal).
 
 ## Trap: walls of the street stairs
-The walls of street stairs (`entrances()` in `stations.js`) reach down to `e.y - 6` and block a hall floor under them.
-Keep the foot of hall escalators out of the stairs' footprint. At KLCC exit A must start at u <= -79.
+The walls of street stairs (`entrances()` in `stations.js`) reach down to `e.y - 6` and block a hall floor under them. Keep the
+foot of hall escalators out of the stairs' footprint. At KLCC exit A must start at u <= -79.
 
 ## Checked and not checked
-- Checked: tests, build, stairs by day and night, "lowest" level, hall, Suria, Convention Centre and Avenue K fronts in the game.
-- Not checked: `check:devices`, a real floor plan, the Avenue K side, lifts, the platform, the Petronas close look.
+- Checked: tests (including the walk from the escalators to the door of Suria KLCC and to Avenue K, and both stairs both ways);
+  the guide from the platform to three places on the street; the canopy, the halls and the tunnel in the game on "medium", "high" and
+  "lowest", by day and at night; Street View, videos and the page of the operator.
+- Not checked: a phone or an old device; `check:devices`; a real floor plan; the platform; the lifts; anything inside the malls.
 
 ## Lines for NEXT.md
-- KLCC: let a station file replace the shared platform look; check the side of Avenue K and the lifts with the Avenue K walk videos;
-  build the Suria sail canopy; compare the Petronas Towers close; decide about made-up shops on towers (whole city).
+- KLCC: lifts (find their places in a video of the paid area); the platform look and a lift mechanism need the shared code
+  (docs/places/klcc.md, "Needed from the shared code"); the purple post and the shops beside the portal of Suria KLCC; decide about
+  made-up shops on towers (whole city).
 
 ## Lines for STATUS.md
-- KLCC has its own street stairs (A, B), a walkable hall (gates, tunnel to the door of Suria KLCC, Avenue K front) and the front of
-  Avenue K. Checked against one walking video and one Street View look (25 Dec 2026). Hall plan, platform look and canopy are open.
+- KLCC has its own street stairs (A, B), a walkable hall with both rows of gates side by side (Suria KLCC left, Avenue K right), a
+  tunnel of 93 m to the glass doors of Suria KLCC, the front of Avenue K and the dark canopy of Suria KLCC on Jalan Ampang. Checked
+  against walking videos, Street View of 2018 to 2024 and the page of the operator (25 Dec 2026). Lifts, the platform look and the mall
+  floors are open.
