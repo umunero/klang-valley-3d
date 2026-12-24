@@ -4,6 +4,7 @@
 .kv-check-words { min-width: 0; }
 .kv-check-what { font-weight: 600; }
 .kv-check-left { color: var(--dim); font-size: 14px; font-variant-numeric: tabular-nums; }
+.kv-check-left.kv-now { color: var(--go); font-weight: 600; }
 .kv-check-result { display: flex; flex-direction: column; gap: 14px; }
 .kv-check-number { font-size: 17px; line-height: 1.35; }
 .kv-check-shots { display: grid; grid-template-columns: 1fr 1fr; gap: 12px 10px; }

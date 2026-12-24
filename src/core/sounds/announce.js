@@ -68,6 +68,7 @@ export class Announcer {
     this.busy = false;
     this.until = 0;
     this.waiting = null;
+    this.sentences = null; // those being spoken, see start
     this.ms = this.en = null;
     this.known = false; // has the browser told us its voices yet?
     this.volume = 0.8;
@@ -89,9 +90,9 @@ export class Announcer {
     this.en = find(/^en-MY/i) ?? find(/^en-GB/i) ?? find(/^en-SG/i) ?? find(/^en-US/i) ?? find(/^en\b/i) ?? null;
   }
 
-  // Phones only speak after a first word that comes straight from a touch.
+  // Phones only speak after a first word that comes straight from a touch. Without one it waits.
   prime() {
-    if (this.primed || !this.speech) return;
+    if (this.primed || !this.speech || globalThis.navigator?.userActivation?.isActive === false) return;
     this.primed = true;
     const u = this.utterance(' ', 'en');
     if (!u) return;
@@ -140,6 +141,8 @@ export class Announcer {
         if (turn === this.turn) this.until = Math.min(this.until, this.clock + 0.3);
       };
       list[list.length - 1].onend = list[list.length - 1].onerror = done;
+      // An iPhone does not say when a sentence has ended that nobody holds on to.
+      this.sentences = list;
       for (const u of list) this.speech.speak(u);
     } catch {
       this.busy = false;
