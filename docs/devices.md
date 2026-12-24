@@ -6,7 +6,7 @@ Add a line for every device you try, newest first. How to do it: [job 1](NEXT.md
 
 ## Real devices
 
-Only the first two lines are from the city of today, without other people and cars. The other devices still had them to show, so
+Only the first four lines are from the city of today, without other people and cars. The other devices still had them to show, so
 they have less to do now: see [below](#without-people-and-cars).
 
 **Lines with a star are older than one more repair and have to be measured again.** Until then trees and street lamps close to
@@ -14,6 +14,8 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-25 | Surface Pro 7+, Intel i5-1135G7 with Iris Xe, on its charger, battery full, window of 1366 × 768, three runs | Chrome 159, hidden | 59 to 60 (monorail 57 to 58) | 97 to 98 % (monorail 94 to 96 %) | medium, chosen by the game | none |
+| 2026-12-25 | The same Surface, window of 1920 × 1080, three runs | Chrome 159, hidden | 59 (monorail 52 to 59) | 95 to 99 % (monorail 86 to 99 %) | medium, chosen by the game | none |
 | 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, on its charger, window of 1366 × 768 | Chrome 159, hidden | 60 (park 57) | 98 % | medium, chosen by the game | none |
 | 2026-12-24 | The same laptop, window of 1920 × 1080, three runs | Chrome 159, hidden | 55 to 58 (monorail 47 to 51) | 89 to 93 % (monorail 74 to 82 %) | medium, chosen by the game | none |
 | 2026-12-24 | The same laptop, with people and cars, four runs | Chrome 159, hidden | 58 to 59 (busiest places 52 to 58) | 96 to 97 % (monorail 86 to 97 %) | medium, chosen by the game | none |
@@ -42,6 +44,29 @@ with `https`, iPhones should be faster than this table says.
 
 In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. The screen goes dark
 after half a minute without a touch, and that stops the check. So the check now asks for a touch in time.
+
+## Bukit Bintang with its new looks
+
+Measured on 25 December 2026 on the Surface above, a real device with a simple graphics chip: `main` and the branch `bukit-bintang-looks`
+(`a85a421`) in turns, three rounds. All on "medium", no errors. The table shows how many pictures came on time, from the worst to the
+best round.
+
+| Place | 1366 × 768: `main` | new looks | 1920 × 1080: `main` | new looks |
+| --- | --- | --- | --- | --- |
+| KLCC park | 94 to 100 % | 97 to 100 % | 99 to 100 % | 98 to 100 % |
+| Bukit Bintang, on foot | 93 to 100 % | 95 to 100 % | 94 to 100 % | 96 to 100 % |
+| Jalan Alor, running | 97 to 100 % | 100 % | 98 to 100 % | 100 % |
+| Monorail from Bukit Bintang | 94 to 96 % | 91 to 94 % | 86 to 99 % | 77 to 98 % |
+
+- **On foot the new looks are as smooth as `main`**, with about the same sharpness, and the start takes as long as before.
+- **On the monorail they may be a little behind.** Three rounds are not enough to be sure. The train leaves from the middle of the new
+  houses, so this is the place to watch when more is built there.
+- In the large window the last round was the weakest for both. The Surface gets warm, and then the game draws less sharply.
+- Weak phones were not part of this. A slow processor is a question for the long test, see [NEXT.md](NEXT.md#who-does-what).
+- The street had 18,597 triangles far and 21,882 near. Since then its limits went up from 19,000 and 24,000 to 40,000 and 30,000. So
+  **measure again when more is built there**.
+- Compare only numbers of the same hour. On 24 December a laptop with the same chips, most likely this Surface, was a little slower with
+  the same `main`.
 
 ## At a new place
 

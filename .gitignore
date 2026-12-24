@@ -2,6 +2,7 @@ node_modules/
 dist/
 dist-claude/
 check-results/
+__pycache__/
 data/raw/
 .impeccable/
 .vercel/
