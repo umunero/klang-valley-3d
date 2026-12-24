@@ -24,7 +24,18 @@ const boards = {
   armPetaling: arm('Petaling Street'), armTemple: arm('Sri Maha Mariamman Temple'), armMarket: arm('Central Market'),
   armBus: arm('Bus hub, Hab Pasar Seni', '#1d4f91'), armLrt: arm('LRT Pasar Seni', LRT), armMrt: arm('MRT Pasar Seni', MRT),
   // The roofed gates of Petaling Street, in red and gold.
-  gate: { text: 'PETALING STREET', ink: '#f2c94c', back: '#a3151b', w: 880, h: 120, weight: 800 },
+  // Blue board with white letters and gold edge, as in Street View (Jul 2022). The Chinese name reads 茨廠街.
+  gate: {
+    w: 880, h: 150, text: 'PETALING STREET',
+    paint(g, w, h) {
+      g.fillStyle = '#d9a82b'; g.fillRect(0, 0, w, h);
+      g.fillStyle = '#1b3f93'; g.fillRect(8, 8, w - 16, h - 16);
+      g.fillStyle = '#ffffff'; g.textAlign = 'center';
+      g.font = '700 46px "Segoe UI", Arial, sans-serif'; g.fillText('JALAN PETALING', w / 2, 56);
+      g.font = '700 44px "PingFang TC", "Noto Sans CJK TC", "Microsoft JhengHei", sans-serif'; g.fillText('茨廠街', w / 2, 100);
+      g.font = '700 38px "Segoe UI", Arial, sans-serif'; g.fillText('PETALING STREET', w / 2, 138);
+    },
+  },
   // Buildings.
   market: { text: 'CENTRAL MARKET', ink: '#12303f', back: '#f4f8f9', w: 1024, h: 110, weight: 700 },
   seni: { text: 'PASAR SENI', ink: '#12303f', back: '#f4f8f9', w: 640, h: 84, weight: 700 },
@@ -44,8 +55,8 @@ const boards = {
 const names = { name: 'station', down: 'trains' };
 const entrances = {
   stone: 0x2d2e31,
-  A: { w: 2.2, build: (t) => crystal(t, { x0: -5.5, x1: 13, w: 2.2, h0: 4.4, h1: 3.5, slant: 0.3, ...names, high: t.high }) },
-  B: { w: 2.2, build: (t) => crystal(t, { x0: -5.5, x1: 13, w: 2.2, h0: 4.4, h1: 3.5, slant: -0.3, ...names, high: t.high }) },
+  A: { w: 2.2, build: (t) => crystal(t, { x0: -5.5, x1: 13, w: 2.2, h0: 4.4, h1: 3.5, slant: 0.3, frame: 0x2d63c4, ...names, high: t.high }) },
+  B: { w: 2.2, build: (t) => crystal(t, { x0: -5.5, x1: 13, w: 2.2, h0: 4.4, h1: 3.5, slant: -0.3, frame: 0x2d63c4, ...names, high: t.high }) },
 };
 
 // ---------- the street ----------
@@ -90,7 +101,9 @@ function gate(t, x, z, turn, half) {
     }
     b.use(0xa3151b, KIND.paint, { night: 0.6, lit: 0.04 }).box(-T, T, H - 2.2, H, -half - T, half + T, 'xXyYzZ');
     b.use(0xd9a82b, KIND.paint, { night: 0.7 }).box(-T - 0.04, T + 0.04, H - 2.2, H - 2.0, -half, half);
-    for (const k of [-1, 1]) boardAcross(o, 'gate', k * (T + 0.03), H - 1.95, 0, Math.min(2 * half - 1.4, 6.4), 0.88, k);
+    for (const k of [-1, 1]) boardAcross(o, 'gate', k * (T + 0.03), H - 2.2, 0, Math.min(2 * half - 1.2, 7), Math.min(2 * half - 1.2, 7) * 150 / 880, k);
+    // Red lanterns under the board.
+    if (!o.plain) for (let i = -3; i <= 3; i++) for (const k of [-1, 1]) b.use(0xd22a1f, KIND.paint, { night: 0.9, glow: 0.3 }).tube([k * 0.9, H - 3.3, i * (half - 1) / 3], [k * 0.9, H - 2.6, i * (half - 1) / 3], 0.3, 0.3, 6);
     // The roof: two slopes of green tiles that curl up at the ends, with a yellow ridge.
     const y0 = H, y1 = H + 1.7, ov = 1.9, r = half + T + 0.9;
     b.use(0x1e7d4c, KIND.tile, { night: 0.4, lit: 0.03 });
@@ -115,7 +128,7 @@ function* canopy(t) {
 
 // The Sri Maha Mariamman Temple: a gate tower of five storeys in many colours, facing the road.
 function* temple(t) {
-  const x = -1680.4, z = 1598.6, tiers = [[13, 9, 6.2, 0xece3cf], [11, 7.6, 3.2, 0xe8a4b8], [9.2, 6.4, 3, 0x5fb4b9], [7.4, 5.2, 2.8, 0xf2c14e], [5.6, 4, 2.6, 0xd9627d], [3.8, 3, 2.4, 0x6aa6d8]];
+  const x = -1680.4, z = 1598.6, tiers = [[13, 9, 6.2, 0xe5a07c], [11, 7.6, 3.2, 0xe08f68], [9.2, 6.4, 3, 0xe5a07c], [7.4, 5.2, 2.8, 0xdc8a63], [5.6, 4, 2.6, 0xe5a07c], [3.8, 3, 2.4, 0xd98159]];
   standing(t, x, t.ground(x, z), z, 0, (o) => {
     const { b, plain } = o;
     let y = -0.4;
@@ -127,7 +140,7 @@ function* temple(t) {
         const n = Math.round(w / 1.3);
         for (let k = 0; k < n; k++) {
           const v = mix(-w / 2 + 0.6, w / 2 - 0.6, (k + 0.5) / n);
-          b.use([0xf2f2ee, 0x3b6fb5, 0xc23a3a, 0x4aa56b][(k + i) % 4], KIND.paint, { night: 0.6 }).box(0.0, 0.35, y + 0.3, y + h - 0.5, v - 0.28, v + 0.28);
+          b.use([0xf2e6c8, 0x2f6fb5, 0xc23a3a, 0x3d9a6b][(k + i) % 4], KIND.paint, { night: 0.6 }).box(0.0, 0.35, y + 0.3, y + h - 0.5, v - 0.28, v + 0.28);
         }
       }
       y += h + (i ? 0 : 0.4);
@@ -148,7 +161,7 @@ function* temple(t) {
   const y = t.ground(-1705, 1599), { b, plain } = t;
   b.use(0xd8d0bd, KIND.tile, { night: 0.5 });
   flat(b, [[-1730, y + 0.05, 1578], [-1680, y + 0.05, 1578], [-1680, y + 0.05, 1620], [-1730, y + 0.05, 1620]], UP);
-  b.use(0xf3ecdc, KIND.paint, { night: 0.5, lit: 0.04 }).box(-1722, -1700, y - 0.3, y + 6.5, 1590, 1608, 'xXyYzZ');
+  b.use(0xe5a07c, KIND.paint, { night: 0.5, lit: 0.04 }).box(-1722, -1700, y - 0.3, y + 6.5, 1590, 1608, 'xXyYzZ');
   b.use(0xe8a4b8, KIND.paint, { night: 0.5 }).box(-1722.2, -1699.8, y + 6.5, y + 7.2, 1589.8, 1608.2);
   b.use(0xd9a82b, KIND.gold ?? KIND.paint, { night: 0.8 });
   for (const [x, z] of plain ? [[-1711, 1599]] : [[-1716, 1595], [-1706, 1595], [-1716, 1603], [-1706, 1603], [-1711, 1599]]) b.tube([x, y + 7.2, z], [x, y + 9.4, z], 1.2, 0.1, plain ? 6 : 10);
@@ -156,8 +169,8 @@ function* temple(t) {
   t.wall(-1700, 1590, -1700, 1608, y - 0.5, y + 7);
   t.wall(-1700, 1608, -1722, 1608, y - 0.5, y + 7);
   t.wall(-1722, 1608, -1722, 1590, y - 0.5, y + 7);
-  b.use(0xf6f1e4, KIND.paint, { night: 0.5, lit: 0.04 });
-  for (const [z0, z1] of [[1578, 1596.7], [1600.5, 1620]]) b.box(-1681.2, -1680.6, y - 0.3, y + 2.2, z0, z1, 'xXyYzZ');
+  b.use(0xe5a07c, KIND.paint, { night: 0.5, lit: 0.04 });
+  for (const [z0, z1] of [[1578, 1596.7], [1600.5, 1620]]) b.box(-1681.2, -1680.6, y - 0.3, y + 5.2, z0, z1, 'xXyYzZ');
   for (const [z0, z1] of [[1578, 1596.7], [1600.5, 1620]]) t.wall(-1681, z0, -1681, z1, y - 0.5, y + 3);
 }
 
@@ -168,9 +181,9 @@ function* market(t) {
   const g = t.ground(-1762, 1380), w = lineOf(from, to);
   clad(t, [from, to, end], inside, g - 0.2, [
     { to: g + 1.1, color: 0x9db6c2, kind: KIND.tile },
-    { to: g + 3.9, color: 0xb9d6e6, kind: KIND.paint, lit: 0.04 },
-    { to: g + 5.4, color: 0x1f2a31, kind: KIND.glass, glow: 0.04 },
-    { to: g + 9.6, color: 0xc6dfec, kind: KIND.paint, lit: 0.04, out: 0.12 },
+    { to: g + 2.2, color: 0xb9d6e6, kind: KIND.paint, lit: 0.04 },
+    { to: g + 6.6, color: (i) => (i % 2 ? 0x1d252b : 0xb9d6e6), kind: KIND.paint, lit: 0.04 },
+    { to: g + 9.6, color: 0xe8f1f5, kind: KIND.paint, lit: 0.04, out: 0.12 },
   ], { panel: 6 });
   yield;
   const { b } = t;
