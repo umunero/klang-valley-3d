@@ -22,7 +22,7 @@ const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, pa
 function built(code, change = () => {}) {
   const network = new Network(JSON.parse(transit)), st = network.stations.find((s) => Object.values(s.codes).includes(code));
   change(st);
-  const world = { terrain, tiles: new Map(), holes: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, chores: {
+  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, chores: {
     add(work, { done }) { for (const _ of work); done(); return { over: true }; }, finish() {}, cancel() {} } };
   world.solids = new Solids(world);
   const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });

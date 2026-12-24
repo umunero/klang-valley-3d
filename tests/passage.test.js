@@ -15,6 +15,7 @@ import { familyOf } from '../src/transit/cars.js';
 import { Guide } from '../src/transit/guide.js';
 import { lesson } from '../src/transit/lesson.js';
 import { Network } from '../src/transit/network.js';
+import { SPOT, measure } from '../src/transit/masjidjamek.js';
 import { floorOf, platformNo } from '../src/transit/passage.js';
 import { Planner } from '../src/transit/planner.js';
 import { passageSigns } from '../src/transit/signs.js';
@@ -37,7 +38,7 @@ const line = (id) => network.lines.find((l) => l.id === id);
 const stop = (id, d, st) => line(id).stops[d].find((q) => q.station === st);
 
 // Just enough of a city to build the two stations in.
-const world = { terrain, tiles: new Map(), holes: new Map(), surface: new THREE.Group(), group: new THREE.Group(), finished() {}, underground: false, chores: {
+const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), finished() {}, underground: false, chores: {
   add(work, { done }) { for (const _ of work); done(); return { over: true, done }; }, finish(job) { job.done(); }, cancel() {} } };
 world.solids = new Solids(world);
 const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });
@@ -643,6 +644,60 @@ test('the closed rooms of the way have no gap in their walls', () => {
     }
   }
   assert.deepEqual([...gaps], []);
+});
+
+// Only the triangles near a place, or looking for something among all of them takes long. r: metres
+function around(meshes, x, z, r) {
+  return meshes.flatMap((m) => {
+    const { index, attributes: { position } } = m.geometry, idx = [], dx = x - m.position.x, dz = z - m.position.z;
+    for (let i = 0; i < index.count; i += 3) {
+      const c = [index.getX(i), index.getX(i + 1), index.getX(i + 2)], xs = c.map((v) => position.getX(v)), zs = c.map((v) => position.getZ(v));
+      if (Math.min(...xs) < dx + r && Math.max(...xs) > dx - r && Math.min(...zs) < dz + r && Math.max(...zs) > dz - r) idx.push(...c);
+    }
+    if (!idx.length) return [];
+    const part = new THREE.Mesh(new THREE.BufferGeometry().setAttribute('position', position).setIndex(idx), m.material);
+    part.position.copy(m.position);
+    part.updateMatrixWorld(true);
+    return part;
+  });
+}
+
+test('nobody looks through the stairs, past the ends of the steps', () => {
+  const meshes = [KJ, AG].flatMap((st) => stations.list[st.id].inner.objects).filter((m) => m.isMesh && !m.geometry.isInstancedBufferGeometry);
+  const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 1.4), slits = new Map();
+  for (const id of ['up', 'steps', 'up1', 'up2', 'out']) {
+    const p = passage.parts.find((q) => q.id === id), st = passage.stations[p.f], along = p.along === 'v' ? 1 : 0;
+    const [a0, a1, c0, c1] = along ? [p.v0, p.v1, p.u0, p.u1] : [p.u0, p.u1, p.v0, p.v1];
+    for (const k of [0.12, 0.5, 0.88]) {
+      const mid = [a0 + (a1 - a0) * k, (c0 + c1) / 2], near = around(meshes, ...toWorld(st, ...(along ? mid.reverse() : mid)), (c1 - c0) / 2 + 0.3);
+      for (let c = c0 + 0.03; c < c1 - 0.02; c += 0.02) {
+        const a = a0 + (a1 - a0) * k, [u, v] = along ? [c, a] : [a, c], [x, z] = toWorld(st, u, v), y = floorOf(p, u, v);
+        ray.ray.origin.set(x, y + 1.2, z);
+        if (!ray.intersectObjects(near, false).length) slits.set(id, [...(slits.get(id) ?? []), +(c - c0).toFixed(2)]);
+      }
+    }
+  }
+  assert.deepEqual([...slits].map(([id, list]) => `${id}: ${[...new Set(list)].join(' ')}`), []);
+});
+
+test('the ground is open only below the new houses, so nobody looks down through it from the street', () => {
+  const { plaza: P, land, lobby, shell, turn } = SPOT, m = measure(passage.stations, passage.layouts);
+  const houses = [[P.u0 - 0.3, P.u1 + 0.3, P.v0 - 0.3, m.stepsFoot + 0.25], [land.u0 - 0.25, shell - 1, m.L.v1 + 0.1, lobby.v1 + 0.25], [shell - 1, shell, turn - 0.12, lobby.v1 + 0.25]];
+  const open = [];
+  for (const [key, rings] of world.cuts) {
+    const [tx, tz] = key.split('_').map(Number);
+    for (const ring of rings) {
+      const c = [0, 1, 3].map((i) => [ring[i * 2] + tx * 1000 - AG.x, ring[i * 2 + 1] + tz * 1000 - AG.z]);
+      for (let a = 0; a <= 1; a += 0.02) {
+        for (let b = 0; b <= 1; b += 0.02) {
+          const dx = c[0][0] + (c[1][0] - c[0][0]) * a + (c[2][0] - c[0][0]) * b, dz = c[0][1] + (c[1][1] - c[0][1]) * a + (c[2][1] - c[0][1]) * b;
+          const u = dx * AG.tx + dz * AG.tz, v = -dx * AG.tz + dz * AG.tx;
+          if (!houses.some(([u0, u1, v0, v1]) => u > u0 - 0.01 && u < u1 + 0.01 && v > v0 - 0.01 && v < v1 + 0.01)) open.push(`${u.toFixed(1)}, ${v.toFixed(1)}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual([...new Set(open)], []);
 });
 
 test('nothing is drawn across the way, or people think there is no door', () => {

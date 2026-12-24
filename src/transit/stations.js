@@ -114,16 +114,17 @@ export class Stations {
     this.world.solids.pits.push({ x: e.x, z: e.z, c, s: q, x0: -3.3, x1: 4.3, w: 1.6 });
   }
 
-  // The same in station coordinates: from u0 to u1 the ground is gone, up to end nobody stands on it.
+  // The same in station coordinates and with exact edges, for stairs with thin walls: from u0 to u1 the ground is gone,
+  // up to end nobody stands on it.
   openGround(st, u0, u1, v, w, from, end) {
     const [x, z] = toWorld(st, (u0 + u1) / 2, v), m = (u0 + u1) / 2;
-    this.hole(x, z, st.tx, st.tz, u0 - m, u1 - m, w);
+    this.hole(x, z, st.tx, st.tz, u0 - m, u1 - m, w, this.world.cuts);
     this.world.solids.pits.push({ x, z, c: st.tx, s: st.tz, x0: from - m, x1: end - m, w: w + 0.02, r: 16 });
   }
 
-  hole(x, z, c, q, l0, l1, w) {
+  hole(x, z, c, q, l0, l1, w, holes = this.world.holes) {
     const ring = [[l0, -w], [l1, -w], [l1, w], [l0, w]].flatMap(([l, k]) => [x + c * l - q * k, z + q * l + c * k]);
-    const { holes } = this.world, r = Math.hypot(Math.max(-l0, l1), w) + 1;
+    const r = Math.hypot(Math.max(-l0, l1), w) + 1;
     for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) {
       for (let tz = Math.floor((z - r) / TILE); tz <= Math.floor((z + r) / TILE); tz++) {
         const key = tileKey(tx, tz);

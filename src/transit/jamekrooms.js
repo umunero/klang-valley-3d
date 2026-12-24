@@ -84,6 +84,8 @@ function* flight(t, { x0, x1, y0, y1, z0, z1, high = 3.1, cap = Infinity, sides 
   const [xa, xb] = up > 0 ? [x0, x1] : [x1, x0], two = wide > 3.6;
   const e = 1.12, s0 = two ? z0 + 0.16 + e : z0 + 0.1, s1 = z1 - 0.16 - e;
   b.use(C.step, KIND.concrete, { lit: LIT }).steps(xa, xb, h(xa), h(xb), s0, s1);
+  // Below them it is closed, or one looks past their ends into the street.
+  b.use(C.base, KIND.concrete, { lit: 0.5 }).face([[xa, h(xa) - 0.04, z0], [xa, h(xa) - 0.04, z1], [xb, h(xb) - 0.04, z1], [xb, h(xb) - 0.04, z0]]);
   yield;
   kit.escalator(t, xa, xb, h(xa), h(xb), s1 + 0.04, z1 - 0.1);
   if (two) kit.escalator(t, xa, xb, h(xa), h(xb), z0 + 0.1, s0 - 0.04);
@@ -158,10 +160,10 @@ const turnInto = (from, to) => ([u, v]) => {
 export function prepare(all, s, passage) {
   const { SPOT: q, m, K, A } = facts(passage);
   if (s.st === K) {
-    all.openGround(K, m.upHead - 0.2, q.up.gap - 2, q.up.v, q.up.half - 0.02, m.upHead - 0.2, q.up.gap);
+    all.openGround(K, m.upHead - 0.2, q.up.gap - 2, q.up.v, q.up.half + 0.1, m.upHead - 0.2, q.up.gap);
     return;
   }
-  all.openGround(A, m.s1Head - 0.1, m.s1Head + 6.8, m.s1.v, m.s1.half - 0.02, m.s1Head - 0.1, q.shell);
+  all.openGround(A, m.s1Head - 0.1, q.shell, m.s1.v, m.s1.half + 0.1, m.s1Head - 0.1, q.shell);
   const { plaza: p, land } = q, mid = (p.u0 + p.u1) / 2;
   all.tracks.keepClear(...toWorld(A, mid, p.v0), ...toWorld(A, mid, m.L.v0), p.u1 - p.u0 + 11);
   all.tracks.keepClear(...toWorld(A, land.u0, 12), ...toWorld(A, q.door.u1, 12), 15);
@@ -355,7 +357,7 @@ export function* shell(b, s, passage, ground) {
   yield;
   // The house over the stairs to platform 1: low above the first ones, then up along the station.
   const a0 = land.u0 - 0.25, a1 = SPOT.shell, b0 = L.v1 + 0.1, b1 = lobby.v1 + 0.25, mid = turn + 0.15, h0 = land.y + land.high + 0.25, h1 = top + 3.4, base = low(a0, a1, b0, b1);
-  b.use(C.silver, KIND.panel, dry).box(a0, a1, y(base), y(h0), mid, b1, 'xXZ');
+  b.use(C.silver, KIND.panel, dry).box(a0, a1, y(base), y(h0), mid, b1, 'xXZ').box(a1 - 1, a1, y(base), y(h0), turn - 0.12, mid, 'zXY');
   b.use(C.roof, KIND.ribs).box(a0 - 0.3, a1 + 0.3, y(h0), y(h0 + 0.2), mid, b1 + 0.4, 'xXyYZ');
   // The second stairs stand on the ground up to here; behind it people walk below them.
   const e = door.u1 + 0.85, ub = a1 - 1, under = (u) => land.y + (u - m.s1Head) / RUN - 0.5, x0 = m.s2Head;
@@ -397,5 +399,5 @@ export function outline(t, passage) {
   line([[w0, v1], [u0, v1], [u0, v0], [u1, v0], [u1, v1], [w1, v1]], 32, P.y + P.high);
   line([[w0, v1], [w1, v1]], 32, P.y - 0.1); // below the steps up to platform 2
   const a = land.u0 - 0.25, c = SPOT.shell;
-  line([[a, L.v1 + 0.1], [c - 1, L.v1 + 0.1], [c - 1, turn + 0.15], [c, turn + 0.15], [c, lobby.v1 + 0.25], [a, lobby.v1 + 0.25], [a, L.v1 + 0.1]], 33.2, land.y + 2.2);
+  line([[a, L.v1 + 0.1], [c - 1, L.v1 + 0.1], [c - 1, turn - 0.12], [c, turn - 0.12], [c, lobby.v1 + 0.25], [a, lobby.v1 + 0.25], [a, L.v1 + 0.1]], 33.2, land.y + 2.2);
 }
