@@ -12,15 +12,17 @@ const LOOK = 1300; // ms of pictures to judge by
 const LATE = 0.12, EVEN = 0.045; // share of late pictures: too many, and as good as none
 const FAIR = 34; // ms: up to here a picture less often is better than an ugly one
 const VAIN = 40000; // ms for which something is not tried again that did not help, twice as long every time
-// What a picture costs the graphics chip after so many steps on the "draw" ladder, down or up.
-const after = (steps) => 0.3 + 0.7 * 0.76 ** steps;
+// More than this share of the time for a picture the city must not take of the graphics chip: the browser needs it as well,
+// to put the page together. On a middling laptop 0.65 was even, and 0.8 was not.
+export const ROOM = 0.71;
 
 export class Pace {
   // period: ms between two refreshes of the screen. fastest: no need for more pictures than one in
   // so many ms. slowest: the longest time between two pictures that is planned.
   // draw, work: how many steps each ladder has. change: called when something should look different.
-  constructor({ period = 1000 / 60, fastest = 0, slowest = 51, draw = 6, work = 3, state = {}, change = () => {} } = {}) {
-    Object.assign(this, { period, fastest, slowest, steps: { draw, work }, change });
+  // costs: what a picture costs the graphics chip on each step of "draw", where that is known. Only their relation counts.
+  constructor({ period = 1000 / 60, fastest = 0, slowest = 51, draw = 6, work = 3, costs = null, state = {}, change = () => {} } = {}) {
+    Object.assign(this, { period, fastest, slowest, steps: { draw, work }, costs, change });
     this.first = this.least(); // refreshes per picture, at best
     this.every = Math.max(this.first, state.every ?? 0);
     this.draw = Math.min(draw, state.draw ?? 0);
@@ -69,11 +71,18 @@ export class Pace {
   }
 
   // Other ladders, because the window has another size.
-  climb(draw, work = this.steps.work) {
+  climb(draw, work = this.steps.work, costs = null) {
     this.steps = { draw, work };
+    this.costs = costs;
     this.draw = Math.min(draw, this.draw);
     this.work = Math.min(work, this.work);
     this.begin();
+  }
+
+  // What a picture costs the graphics chip on another step of the "draw" ladder, as a share of what it costs now.
+  share(draw) {
+    const { costs } = this;
+    return costs ? costs[draw] / costs[this.draw] : 0.3 + 0.7 * 0.76 ** (draw - this.draw);
   }
 
   // The screen or the limit has changed.
@@ -202,7 +211,7 @@ export class Pace {
     const slower = goal + this.period <= this.slowest + 1;
     // Far too slow, even with all steps: no use in spoiling the picture for a goal that is out of reach.
     const left = steps.draw - this.draw;
-    const hopeless = chip === null ? mean > goal * 2.1 : Math.max(chip * after(left), busy * 0.6) > goal;
+    const hopeless = chip === null ? mean > goal * 2.1 : Math.max(chip * this.share(steps.draw), busy * 0.6) > goal;
     if (slower && goal < FAIR * 0.9 && !trial && hopeless) {
       const fair = Math.max(this.every + 1, Math.floor(FAIR / this.period + 0.05));
       this.wait(now);
@@ -216,7 +225,7 @@ export class Pace {
     if (kind) {
       let size = mean > goal * 1.5 ? 3 : mean > goal * 1.22 ? 2 : 1;
       if (kind === 'work') size = Math.min(size, 2);
-      else if (chip > goal * 0.8) for (size = 1; size < left && chip * after(size) > goal * 0.8; ) size++;
+      else if (chip > goal * ROOM) for (size = 1; size < left && chip * this.share(this.draw + size) > goal * ROOM; ) size++;
       this.trial = trial ?? { kind, before, mean, late, busy };
       return this.set({ ...before, [kind]: Math.min(steps[kind], this[kind] + size) }, 'less');
     }
@@ -249,17 +258,19 @@ export class Pace {
       const next = goal - this.period;
       let to = draw;
       if (chip === null) to = Math.min(steps.draw, draw + 3);
-      else while (to < steps.draw && chip * after(to - draw) > next * 0.75) to++;
-      if (busy * (1 - 0.15 * (steps.work - work)) < next * 0.9 && !(chip * after(to - draw) > next * 0.9)) {
+      else while (to < steps.draw && chip * this.share(to) > next * ROOM) to++;
+      if (busy * (1 - 0.15 * (steps.work - work)) < next * 0.9 && !(chip * this.share(to) > next * 0.9)) {
         this.trial = { back: true, rate: true, before };
-        return this.set({ every: every - 1, draw: to, work: busy > next * 0.6 ? steps.work : work }, 'more');
+        // Fewer cars and people help the chip as well, where the least sharp picture is not quite enough.
+        const tight = busy > next * 0.6 || chip * this.share(to) > next * ROOM;
+        return this.set({ every: every - 1, draw: to, work: tight ? steps.work : work }, 'more');
       }
     }
     if (this.good < this.patience) return;
     this.good = 0;
     let to = null;
     // The browser may say that there is no room for a sharper picture.
-    if (draw > 0 && (draw >= work || !work) && !(chip * after(-1) > goal * 0.86)) to = { ...before, draw: draw - 1 };
+    if (draw > 0 && (draw >= work || !work) && !(chip * this.share(draw - 1) > goal * ROOM)) to = { ...before, draw: draw - 1 };
     else if (work > 0 && busy < goal * 0.8) to = { ...before, work: work - 1 };
     if (!to) return;
     this.trial = { back: true, before };
@@ -269,10 +280,17 @@ export class Pace {
   // What made the pictures late is over. Begins anew with what was good before that, or better, and soon tries for more
   // pictures a second. every, draw, work: how it was before.
   retry({ every, draw, work }) {
-    const to = { every: Math.max(this.first, Math.min(this.every, every)), draw: Math.min(this.draw, draw), work: Math.min(this.work, work) };
+    every = Math.max(this.first, every);
+    draw = Math.min(this.steps.draw, draw);
+    // What 30 pictures a second can have is too much for 60. So the two are only mixed when they have equally many.
+    if (this.every < every) ({ every, draw, work } = this);
+    else if (this.every === every) {
+      draw = Math.min(this.draw, draw);
+      work = Math.min(this.work, work);
+    }
     this.forget();
     this.again.at = this.drawn;
-    if (to.every !== this.every || to.draw !== this.draw || to.work !== this.work) this.set(to, 'retry');
+    if (every !== this.every || draw !== this.draw || work !== this.work) this.set({ every, draw, work }, 'retry');
   }
 
   set({ every, draw, work }, why) {

@@ -7,7 +7,7 @@ import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { rest } from './core/chores.js';
 import { ChipTime } from './core/chiptime.js';
 import { cityIsFine, cityRuns, goFlat, keepPlace, tooMuch } from './core/device.js';
-import { drawSteps, firstStep, lighten, workSteps } from './core/looks.js';
+import { CRISP, costOf, drawSteps, enlarged, firstStep, lighten, workSteps } from './core/looks.js';
 import { clamp } from './core/math.js';
 import { Pace } from './core/pace.js';
 import { LEVELS, ORDER, better, chooseLevel, handheld, learn, levelFor, lower, save, settings } from './core/settings.js';
@@ -44,7 +44,6 @@ import { Sky } from './world/sky.js';
 import { World, loadLand } from './world/world.js';
 
 const STILL = { x: 0, y: 0 };
-const CRISP = 1.25; // pictures with fewer dots for one dot of the page are enlarged by picture.js
 
 const JERKY = 45; // ms from one picture to the next that nobody would call smooth
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -184,9 +183,8 @@ const CITY = {
     if (this.fits !== this.picture.w || this.ratio !== scale || this.high !== h) {
       this.ratio = scale;
       this.high = h;
-      // A picture with few dots is enlarged by picture.js, because browsers only make it blurry.
-      const full = Math.min(this.dpr, CRISP), larger = scale < full * 0.95;
-      renderer.setPixelRatio(larger ? full : scale);
+      const larger = enlarged(scale, this.dpr);
+      renderer.setPixelRatio(larger ? Math.min(this.dpr, CRISP) : scale);
       renderer.setSize(w, h);
       this.picture.resize(larger ? Math.max(1, Math.round(w * scale)) : c.width, larger ? Math.max(1, Math.round(h * scale)) : c.height, larger);
       this.fits = this.picture.w;
@@ -319,8 +317,8 @@ const CITY = {
     const dpr = window.devicePixelRatio || 1, { pace, known } = this;
     Object.assign(this, { w, h, dpr });
     this.looks = drawSteps(this.base, w, h, handheld() ? Math.min(1.7, dpr) : dpr); // phones get hot
-    const last = this.looks.length - 1;
-    pace.climb(last);
+    const last = this.looks.length - 1, chip = this.chip.speed;
+    pace.climb(last, pace.steps.work, this.looks.map((s) => costOf(s, this.base, w, h, chip)));
     if (!this.fitted) {
       // What was right last time, or what the speed test says.
       this.fitted = true;
@@ -328,7 +326,7 @@ const CITY = {
         const at = this.looks.findIndex((s) => s.scale <= known.scale + 0.01);
         pace.draw = at < 0 ? last : at;
       } else {
-        const first = firstStep(this.looks, this.base, w, h, this.chip.speed * (handheld() ? 0.75 : 1), this.brain);
+        const first = firstStep(this.looks, this.base, w, h, chip, this.brain);
         pace.draw = first.draw;
         pace.every = Math.max(pace.every, first.every * pace.first);
       }

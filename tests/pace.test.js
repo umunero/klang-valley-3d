@@ -185,12 +185,20 @@ test('a careful start ends soon after the rough time', () => {
 });
 
 test('beginning anew keeps what is better by now, and the limit', () => {
-  const pace = new Pace({ state: { every: 2, draw: 1, work: 2 } });
+  const pace = new Pace({ state: { every: 1, draw: 1, work: 2 } });
   pace.retry({ every: 1, draw: 3, work: 1 });
   assert.deepEqual([pace.every, pace.draw, pace.work], [1, 1, 1]);
+  pace.retry({ every: 2, draw: 0, work: 0 });
+  assert.deepEqual([pace.every, pace.draw, pace.work], [1, 1, 1], 'more pictures than before');
   pace.limit(1000 / 31); // to save the battery
   pace.retry({ every: 1, draw: 0, work: 0 });
   assert.deepEqual([pace.every, pace.draw, pace.work], [2, 0, 0]);
+});
+
+test('beginning anew does not ask for 60 pictures as sharp as 30 can be', () => {
+  const pace = new Pace({ state: { every: 2, draw: 2, work: 1 } });
+  pace.retry({ every: 1, draw: 4, work: 0 });
+  assert.deepEqual([pace.every, pace.draw, pace.work], [1, 4, 0]);
 });
 
 test('a middling phone gets 60 pictures rather than a sharp 30', () => {
