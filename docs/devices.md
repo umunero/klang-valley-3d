@@ -42,17 +42,18 @@ The graphics chip cannot be slowed down, so real phones can be slower than this.
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-24 | Good phone, 390 × 844 at 3 | 1326 | 60 | 100 % | low | 4 s (next visit) | none |
 | 2026-12-24 | Cheap phone, 360 × 640 at 2 | 769 | 60 | 100 % | low | 3 s (next visit) | none |
-| 2026-12-24 | Weak phone, 360 × 640 at 2 | 300 | 52 (park 30) | 88 % (monorail 69 %) | low | 9 s | none |
+| 2026-12-24 | Weak phone, 360 × 640 at 2, two runs | 300 to 315 | 49 and 52 (monorail 33 and 45) | 87 and 88 % | low or lowest | 8 to 9 s | none |
 | 2026-12-24 | Very weak phone, 360 × 640 at 1.5 | 80 to 123 | 29 to 54 | 81 to 96 % | light version | no city | none |
 | 2026-12-24 | Tablet, 820 × 1180 at 2 | 938 | 60 (monorail 55) | 98 % (monorail 93 %) | low | 5 s | none |
 | 2026-12-24 | Old laptop, 1366 × 768 | 701 | 57 (park 30) | 96 % | low | 6 s | none |
 
 "City ready after" is the first visit, when the browser has to make every program for the graphics chip. It keeps them, so the
-next visit is faster. The fronts of the houses get their last details some seconds later, on the weak phone after 18 seconds.
-The check waits for that.
+next visit is faster. The fronts of the houses get their last details some seconds later, on the weak phone after 16 to 18
+seconds. The check waits for that.
 
 The lesson with From and To works at once, while the city is still loading. A phone with about 200 points showed the city with only
 14 to 19 pictures a second. So devices below about 270 points now start with the light version, and can still ask for the city.
+The weak phone is close to that limit: in a third run it got the light version, with 53 pictures a second.
 
 ## Imitated iPhone
 
