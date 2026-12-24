@@ -7,7 +7,8 @@ import { meshOf } from '../world/built.js';
 import { Signs, signMaterial, texture } from '../transit/signs.js';
 import { arrange, draw, partOf } from './boards.js';
 
-const files = import.meta.glob(['./*.js', '!./index.js', '!./parts.js', '!./boards.js', '!./hall.js'], { eager: true, import: 'default' });
+// Vite puts the list of files in here. The tests run without it and add theirs with know().
+const files = import.meta.env ? import.meta.glob(['./*.js', '!./index.js', '!./parts.js', '!./boards.js', '!./hall.js'], { eager: true, import: 'default' }) : {};
 
 class Own {
   constructor(site, file) {
@@ -29,7 +30,9 @@ class Own {
     return (this.deep ??= signMaterial(this.map, 1.7));
   }
 }
-const list = Object.values(files).map((file) => new Own(SITES.find((s) => s.id === file.id), file));
+const list = [];
+export const know = (file) => list.push(new Own(SITES.find((s) => s.id === file.id), file));
+Object.values(files).forEach(know);
 
 // What a station has of its own, or null.
 export function ownOf(st) {

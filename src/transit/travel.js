@@ -2,9 +2,9 @@
 // going down into underground stations and changing lines.
 
 import { clamp, ease, smooth, turnTo } from '../core/math.js';
+import { Hall } from '../stations/hall.js';
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { CEIL, DECK, LOOKS } from './cars.js';
-import { Hall } from '../stations/hall.js';
 
 const OPEN = 0.55; // doors this far open can be walked through
 const MARGIN = 0.36; // distance people keep from the platform edge
@@ -12,10 +12,10 @@ const MARGIN = 0.36; // distance people keep from the platform edge
 export class Travel {
   constructor(game) {
     this.game = game;
+    this.hall = new Hall(this); // between the street and the platforms, where a station has one
     this.at = null; // where in a station the player is
     this.inside = 0; // 1 is deep below the ground
     this.room = null; // underground station the player is in
-    this.hall = new Hall(this); // between the street and the platforms, where a station has one
     game.limit = (x, z, player) => this.limit(x, z, player);
   }
 
@@ -41,7 +41,7 @@ export class Travel {
     if (!world.underground) {
       this.entrance();
       if (at?.hall) this.changeHint(at.s);
-    } else if (this.room && !this.hall.update()) this.lifts();
+    } else if (this.room) this.lifts();
     if (at?.on) {
       const near = this.nearEdge(at);
       if (near) {
@@ -152,14 +152,13 @@ export class Travel {
     let level = 0;
     game.busy = true;
     await game.gates?.('in');
-    const hall = !!this.hall.of(s);
-    if (s.st.stacked && !hall) {
+    if (this.hall.of(s)) return (game.busy = false), this.hall.enter(s, exit);
+    if (s.st.stacked) {
       const ends = [0, 1].map((k) => s.edges.filter((e) => e.platform === k).flatMap((e) => e.stops)[0]);
       level = await game.choose(`${s.name}: which train?`, ends.map((q) => ({ text: `To ${q.line.ends[q.d]}`, color: q.line.color })));
     }
     game.busy = false;
     if (level < 0) return this.goUp(s, 0);
-    if (hall) return this.hall.enter(s, exit);
     return game.fade(() => this.placeBelow(s, level), s.name);
   }
 
@@ -201,6 +200,7 @@ export class Travel {
 
   // Walking up the escalator leads to the street, the other platform or another line.
   async lifts() {
+    if (this.hall.update()) return;
     const { game } = this;
     const s = this.room;
     const { player } = game;

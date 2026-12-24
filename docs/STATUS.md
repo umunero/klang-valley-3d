@@ -30,7 +30,7 @@
 
 ## How it was checked
 
-- `npm test`: 126 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
+- `npm test`: 129 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
   the voice, unpacking, landmarks, stations with a look of their own).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
@@ -58,8 +58,8 @@ The next steps are in [NEXT.md](NEXT.md).
   level "medium" the sky was black and floors and walls had dark stripes. The city is right now, but there is more to draw.
   A laptop and all imitated phones are still smooth, see [devices.md](devices.md).
 - Bukit Bintang was looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
-  into all entrances, through the hall to both platforms, back out by every exit, and over the bridges. How smooth it is
-  there has not been measured. Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
+  into all entrances, through the hall to both platforms, back out by every exit, and over the bridges. An imitated good phone
+  is as smooth there as before (60 pictures a second); no other device was measured. Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
   is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
   the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical.
 - At some other underground stations, for example Ampang Park, a footpath of the map lies across the stairs.

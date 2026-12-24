@@ -60,6 +60,6 @@ which way each exit is, walk there and go up. Without it the escalator asks whic
 `busStop`, `motorbikes`, `stall`, `shopSign` (the name of a shop), `covered` (roof over a bridge), `clad` (a new front for a building), `nameOn` (a name on a
 wall), and `standing`, which turns a piece.
 
-**Afterwards** `tests/stations.test.js` checks every file: not too heavy, less on weak devices, boards without overlaps. Add
+`tests/hall.test.js` walks through the hall with the guide. **Afterwards** `tests/stations.test.js` checks every file: not too heavy, less on weak devices, boards without overlaps. Add
 tests for exits, bridges and things in the street, as for Bukit Bintang. Then look at it by day and night, on the level
 "lowest" too, and walk every way.
