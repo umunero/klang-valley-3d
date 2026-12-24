@@ -29,7 +29,10 @@ export const SITES = [
       ],
       MR6: [{ name: 'C', u: 0, side: 1, out: 4.6, dir: 1 }, { name: 'A', u: 0, side: -1, out: 11.5, dir: 1 }],
     },
-    hide: [[-174.9, 1303.1, 3], [-125.5, 1321, 6], [4.4, 1219.6, 5], [0, 1200.4, 4], [-55.6, 1216.6, 3]],
+    hide: [[-174.9, 1303.1, 3], [-125.5, 1321, 6], [4.4, 1219.6, 5], [0, 1200.4, 4], [-55.6, 1216.6, 3],
+      // Pavilion: the low canopy in the gate (it hides the glass wall) and the one on the corner of the tall tower.
+      [171, 1048, 3], [122.1, 1091.5, 3],
+    ],
     cut: [[-167.5, 1314, 11], [-53, 1226, 11], [-4, 1205, 8], [-2, 1225, 8], [-111.6, 1310.5, 16], [-35.2, 1290.4, 12.5], [-1.7, 1280.9, 12]],
     // From the ticket hall of the monorail straight to the bridges to Lot 10 and Sungei Wang.
     links: [[[2.7, 1322.66, 6.57], [9.2, 1323, 5.8]]],
