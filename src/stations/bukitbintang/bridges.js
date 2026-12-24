@@ -1,12 +1,14 @@
 // The footbridges at Bukit Bintang: from the monorail station to Lot 10 and over Jalan Sultan Ismail to Sungei Wang.
-// Parts, each with its own look, after Street View from the street (May and June 2024) and on the bridges (August 2025):
-//   lot10   cream steel with one slanted bar to a field, grey panels below, a flat roof of grey ribbed metal with a pale edge: the way from the hall to platform B
-//   hall    the level bridge into Lot 10: wide, white ceiling, a green frame at the end
-//   steps   from platform B up to Lot 10: white sides, a round roof, 13 steps, the landing, then two narrow flights with a block between
-//   cross   over the street: a round roof of cream plastic in pieces, low walls with two pipes, a green band with the name of the station
-//   west    beside the street: white-cream beams, a nearly flat peach roof, blue columns
-//   sungei  the last part: dark steel with leaning posts and a wide roof like two wings, up to the door of Sungei Wang
-// The map gives the places. The general concrete shape is left out there (`steel` in shared/stations.js), its walls to walk against stay.
+// Parts, each with its own look, after Street View from the street (May and June 2024) and on the bridges (August 2025). The letters are
+// those of chapter 6 of docs/handover/bukitbintang.md and of docs/places/bukitbintang.md; `look` is the name in LOOKS below:
+//   hall, door (A)  station to platform B: cream steel with one slanted bar to a field, grey panels below, a flat roof of grey ribbed metal with a pale edge
+//   level (I)       the level bridge from the east hall into Lot 10: wide, white ceiling, a green frame at the end
+//   up (C)          from platform B up to Lot 10: white sides, a round roof, 13 steps, the landing, then two narrow flights with a block between
+//   over (D)        over the street: a round roof of cream plastic in pieces, low walls with two pipes, a green band with the name of the station
+//   ramp, link (E)  beside the street up to the west hall: white-cream beams, a nearly flat peach roof, blue columns, the lift
+//   sungei (F)      the last part: dark steel with leaning posts and a wide roof like two wings, up to the door of Sungei Wang. Below it the stairs
+//                   to the lower door (`mallStairs`) and a painting of our own on the old house beside them (`mural`)
+// The map gives the places. The general concrete shape is left out there (`steel` and `own` in shared/stations.js), its walls to walk against stay.
 // Heights: the hall is 6.4 m over the street here, platform B too, the bridge over the street 5.8 (in reality 7.9, 6.7 and 6.1).
 
 import { KIND } from '../../world/build.js';
