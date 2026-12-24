@@ -1,27 +1,103 @@
-// Along the monorail: the long boards below its beams, and the screens round its columns at the crossing.
+// Along the monorail: the red board that hangs between its beams over the crossing, the walkway of net between the beams, and the
+// screens round the two columns of the crossing. Sizes from chapter 7 of docs/handover/bukitbintang.md.
 
 import { KIND } from '../../world/build.js';
+import { UP, back, flat, front, mix } from '../../world/fronts.js';
 import { board, boardAcross, standing } from '../parts.js';
-import { DARK, screen } from './helpers.js';
+import { DARK, outside } from './helpers.js';
 
-// Long boards along the two beams of the monorail, beside the trains and below them.
-const BEAMS = [[[-28.5, 1261, 61.6], [-33.5, 1246.4, 61.6], [-39.9, 1227.6, 61.4], [-45.9, 1208.6, 61.3]], [[-23, 1264, 61.6], [-29.6, 1245.2, 61.4], [-36, 1226.4, 61.2], [-42, 1207.4, 61.1]]];
-export function ribbons(t) {
-  BEAMS.forEach((line, i) => screen(t, 'ribbon', line.map(([x, z]) => [x, z]), i ? [-60, 1236] : [0, 1236], 58.1, 60.3, { out: 0.75, deep: 0.25, edge: 0.12 }));
+// The beams of the game are 1.5 m deep and fall a little towards the north. The tops, in the middle of the crossing.
+const DEEP = 1.5;
+const beamTop = (z) => 61.5 - (1245 - z) * 0.008;
+
+// The middle between the two beams, from the south end of the board to its north end, as in the photos.
+const MIDDLE = [[-33.05, 1241.5], [-40.5, 1218.9]];
+const BLACK = 0x16171b, STEEL = 0x526268;
+
+// One board, hung from the walkway below and between the beams: 23.7 m long and 1.9 m high, 0.6 m thick, with a black frame and
+// half round black ends. Dark red with white words on both sides.
+function board23(t) {
+  const { b, plain } = t, [A, B] = MIDDLE, f = front(A, B), g = front(B, A), L = f.long;
+  const R = 0.95, H = 1.9, T = 0.3, n = plain ? 4 : 8;
+  const low = (s) => beamTop(A[1] + f.along[2] * s) - DEEP - 0.75 - H; // the lower edge, s metres from the south end
+  const at = (s, y, o) => f.at(s, low(s) + y, o);
+  const [s0, s1] = [R, L - R];
+  b.use(BLACK, KIND.paint, { night: 0.3 });
+  // The straight part: a black body, and the pictures a little in front of it.
+  for (const o of [T, -T]) flat(b, [at(s0, 0, o), at(s1, 0, o), at(s1, H, o), at(s0, H, o)], o > 0 ? f.out : back(f.out));
+  for (const y of [0, H]) flat(b, [at(s0, y, T), at(s1, y, T), at(s1, y, -T), at(s0, y, -T)], y ? UP : back(UP));
+  // The half round ends, with their faces and their rim.
+  for (const [c, dir] of [[s0, -1], [s1, 1]]) {
+    const arc = Array.from({ length: n + 1 }, (_, i) => { const p = (i / n) * Math.PI; return [c + dir * Math.sin(p) * R, R - Math.cos(p) * R]; });
+    for (let i = 0; i < n; i++) {
+      const [p, q] = [arc[i], arc[i + 1]], ms = (p[0] + q[0]) / 2 - c, my = (p[1] + q[1]) / 2 - R;
+      for (const o of [T, -T]) flat(b, [at(c, R, o), at(p[0], p[1], o), at(q[0], q[1], o)], o > 0 ? f.out : back(f.out));
+      flat(b, [at(p[0], p[1], T), at(q[0], q[1], T), at(q[0], q[1], -T), at(p[0], p[1], -T)], [f.along[0] * ms, my, f.along[2] * ms]);
+    }
+  }
+  // The words, on both sides. The south part of the east side was white in 2024 to 2026: that is left out.
+  for (const [fr, rev] of [[f, false], [g, true]]) {
+    const lo = (s) => low(rev ? L - s : s), c = (s, y) => fr.at(s, lo(s) + y, T + 0.02);
+    board(t, 'ribbon', [c(s1, 0.1), c(s0, 0.1), c(s0, H - 0.1), c(s1, H - 0.1)]);
+  }
+  // The hangers: thin black posts from the walkway down to the board.
+  b.use(BLACK, KIND.paint, { night: 0.3 });
+  const posts = plain ? 3 : 6;
+  for (let i = 0; i < posts; i++) {
+    const s = mix(s0 + 1, s1 - 1, i / (posts - 1)), [x, , z] = f.at(s, 0, 0);
+    b.beam([x, low(s) + H, z], [x, beamTop(z) - 0.75 - 0.14, z], 0.08, 0.08);
+  }
 }
 
-// The columns of the monorail at the crossing get screens all around, above the heads. The columns themselves are in the map.
-// [x, z, the way of the line, height].
-export const COLUMNS = [[-28.2, 1244.54, -1.91, 7.4], [-36.25, 1215.9, -1.89, 6.7], [-18.95, 1273.2, -1.89, 8.1]];
-export function wraps(t) {
-  COLUMNS.forEach(([x, z, turn, top], i) => standing(t, x, t.ground(x, z), z, turn, (o) => {
-    const a = 0.8, c = 1.3;
-    o.b.use(DARK, KIND.paint, { night: 0.5 }).box(-a, a, -0.4, 2.7, -a, a, 'xXzZ').box(-c, c, 2.7, top, -c, c, 'xXyYzZ');
-    const low = 2.95, high = top - 0.25, w = c * 0.93;
-    for (const to of [-1, 1]) {
-      const d = to * (c + 0.03);
-      boardAcross(o, i % 2 ? 'cube' : 'festive', d, low, 0, w * 2, high - low, to);
-      board(o, i % 2 ? 'festive' : 'cube', [[-w * to, low, d], [w * to, low, d], [w * to, high, d], [-w * to, high, d]]);
+// The line of the walkway: from the north end of the station over the crossing, on the middle of the two beams.
+const WALK = [[-19.25, 1282], [-25.75, 1262.5], [-31.55, 1245.8], [-37.95, 1227], [-43.95, 1208], [-44.9, 1205]];
+function walkway(t) {
+  const { b, plain } = t, s = outside(WALK, [100, 1200], 0), half = 1.55, left = s.push(half), right = s.push(-half);
+  const up = (p, d = 0) => [p[0], beamTop(p[1]) - 0.75 + d, p[1]];
+  b.use(STEEL, KIND.steel, { night: 0.3 });
+  for (let i = 1; i < s.line.length; i++) {
+    const [a, c, d, e] = [left[i - 1], left[i], right[i], right[i - 1]];
+    flat(b, [up(a), up(c), up(d), up(e)], UP);
+    flat(b, [up(a, -0.14), up(c, -0.14), up(d, -0.14), up(e, -0.14)], back(UP));
+    flat(b, [up(a), up(c), up(c, -0.14), up(a, -0.14)], s.outs[i - 1]);
+    flat(b, [up(e), up(d), up(d, -0.14), up(e, -0.14)], back(s.outs[i - 1]));
+    if (plain) continue;
+    // A low net on both sides.
+    b.use(0x3b474c, KIND.louver, { night: 0.3 });
+    for (const [p, q, to] of [[a, c, s.outs[i - 1]], [e, d, back(s.outs[i - 1])]]) {
+      flat(b, [up(p), up(q), up(q, 0.55), up(p, 0.55)], to);
+      flat(b, [up(p), up(q), up(q, 0.55), up(p, 0.55)], back(to));
     }
-  }));
+    b.use(STEEL, KIND.steel, { night: 0.3 });
+  }
+}
+
+export function ribbons(t) {
+  walkway(t);
+  board23(t);
+}
+
+// The two columns of the crossing, K0 in the south and KN in the north, are the columns of the map: they get a black coat, a
+// black head under the beams, and a cube of screens. Their places are those of the map and not the real ones, which lie 8 m and 4 m
+// away. The pictures are made up.
+// [x, z, the way of the line, along the track, across it, lower and upper edge of the screens, lower and upper edge of the head]
+export const COLUMNS = [[-28.2, 1244.54, -1.91, 4.4, 2.1, 3.5, 6.4, 7.0, 8.3, 5.4, 4.95], [-36.25, 1215.9, -1.89, 3.8, 1.8, 4.1, 6.4, 6.7, 8.6, 6.0, 4.8]];
+export function wraps(t) {
+  COLUMNS.forEach(([x, z, turn, along, across, low, high, h0, h1, headAlong, headAcross], i) => {
+    const ground = t.ground(x, z), top = beamTop(z) - DEEP - ground; // the underside of the beams
+    standing(t, x, ground, z, turn, (o) => {
+      const [a, c] = [along / 2, across / 2];
+      o.b.use(DARK, KIND.paint, { night: 0.5 });
+      o.b.box(-1.1, 1.1, -0.4, low, -0.7, 0.7, 'xXzZ').box(-a, a, low, high, -c, c, 'xXyYzZ').box(-headAlong / 2, headAlong / 2, h0, h1, -headAcross / 2, headAcross / 2, 'xXyYzZ');
+      o.b.use(0xc3c1bb, KIND.concrete, { night: 0.2 }).box(-0.9, 0.9, h1, top, -0.8, 0.8, 'xXzZ');
+      const names = i % 2 ? ['cube', 'festive'] : ['festive', 'cube'], w = c * 0.93, k = a / 2;
+      for (const to of [-1, 1]) {
+        boardAcross(o, names[0], to * (a + 0.03), low + 0.12, 0, w * 2, high - low - 0.24, to);
+        for (const m of [-1, 1]) {
+          const d = to * (c + 0.03), q = m * k;
+          board(o, names[(m > 0) === (to > 0) ? 0 : 1], [[q - w * to, low + 0.12, d], [q + w * to, low + 0.12, d], [q + w * to, high - 0.12, d], [q - w * to, high - 0.12, d]]);
+        }
+      }
+    });
+  });
 }

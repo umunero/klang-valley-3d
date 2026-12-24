@@ -8,6 +8,7 @@ import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, railings, lantern, starhillNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
+import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
 import { boardAcross, board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
@@ -265,27 +266,12 @@ function* monorail(t) {
       b.box(-M.long, M.long, -1.95, -1.6, v + k * 0.1, v + k * 0.24, k > 0 ? 'yYZxX' : 'yYzxX');
       const z = v + k * 0.65, w = 8.2 * k;
       board(o, 'mono', [[-w, -1.4, z], [w, -1.4, z], [w, 0.65, z], [-w, 0.65, z]]);
-      // The platforms end in round white balconies.
-      const inner = k * 3.75, mid = (v + inner) / 2, r = Math.abs(v - inner) / 2, n = plain ? 6 : 14;
-      for (const e of [-1, 1]) {
-        const ring = Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI; return [e * (M.long + Math.sin(a) * r), mid + Math.cos(a) * r]; });
-        const to = [e, 0, 0];
-        for (let i = 0; i < n; i++) {
-          const [p, q] = [ring[i], ring[i + 1]], dir = [e * Math.abs(p[1] - q[1]), 0, (p[1] + q[1]) / 2 - mid];
-          b.use(0xf0f1ef, KIND.paint, { night: 0.45 });
-          flat(b, [[p[0], -1.9, p[1]], [q[0], -1.9, q[1]], [q[0], FLOOR + 1.15, q[1]], [p[0], FLOOR + 1.15, p[1]]], dir);
-          flat(b, [[p[0], -1.9, p[1]], [q[0], -1.9, q[1]], [q[0], FLOOR + 1.15, q[1]], [p[0], FLOOR + 1.15, p[1]]], dir.map((d) => -d));
-          b.use(0x5fa52a, KIND.paint, { night: 0.5 });
-          const f = 1.012, s = ([x, z]) => [e * M.long + (x - e * M.long) * f, mid + (z - mid) * f];
-          const [ps, qs] = [s(p), s(q)];
-          flat(b, [[ps[0], -0.6, ps[1]], [qs[0], -0.6, qs[1]], [qs[0], -0.2, qs[1]], [ps[0], -0.2, ps[1]]], dir);
-        }
-        b.use(0xbdb9b0, KIND.concrete, { night: 0.3 });
-        for (const [y, d] of [[FLOOR - 0.02, 1], [-1.9, -1]]) flat(b, ring.map(([x, z]) => [x, y, z]), [0, d, 0]);
-        void to;
-      }
     }
   });
+  // The platform ends, open, with pale green glass, and the cream bands across both ends of the deck.
+  ends(t, M);
+  bands(t, M);
+  boxes(t);
   // A round metal roof over the stairs to the street, with a green board.
   const st = { ...M, kind: 'high' };
   for (const [name, side, out, roof] of [['C', 1, 4.6, 0x6f9aa0], ['A', -1, 11.5, 0xc3c9cc]]) {
