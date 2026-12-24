@@ -1222,6 +1222,12 @@ in numbers · how far the net walkway goes to the south · where the two narrow 
 - Railings and roofs along a bend: build them from the shared corner points (`pieces`), or there are gaps at each joint.
 - The guide uses the lines of the map. A new way for the eyes only is not enough, people have to be sent over it too.
 - In the browser tools a batch fails after its first tab was closed: ask for the tabs again.
+- **The Blender tool on a Mac** (written by the lead session, who tried it; the builder of Bukit Bintang did not run Blender). Tried on 25 December 2026 at `b20b965`
+  (MacBook Air M5, macOS 27.3.1, Blender 5.3.1): `npm run models -- shelter look` works, 3.8 s, 1,346 and 718 triangles as on Windows. A model made by hand works too, and a wrong
+  material name gives a clear message. All 173 tests and the build pass. Compared with the file from Windows, 8 triangles in each form are different: the flat ends of pipes are cut along
+  the other diagonal. Same points, same surface, nothing to see, but `npm run models -- all` on another computer changes files for nothing. Not looked at in the game on the Mac. The 1 MB
+  for all models together is only checked once the branches are joined, so each place of B1 to B4 keeps to 150 KB. *Builder's result, 25 December 2026: `origin/blender` joined into this
+  branch without a clash; `npm test` 175 of 175 and `npm run build` pass.*
 
 ## 19. Checked and not checked
 

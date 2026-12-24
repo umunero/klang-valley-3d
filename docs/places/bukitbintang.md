@@ -139,7 +139,7 @@ bridges, Sungei Wang with its stairs, Fahrenheit 88, Starhill and Pavilion: all 
 
 Checked on 25 December 2026, in the built-in browser of the Mac (Chrome engine), on one Mac that other sessions also used:
 
-- `npm test` (170 tests) and `npm run build` pass.
+- `npm test` (175 tests, with the Blender tool of `origin/blender` joined in) and `npm run build` pass.
 - Looked at in the game on "high": the crossing by day, at dusk (19.2) and at night (21.5); Sungei Wang by day, dusk and night; Pintu D from the pavement; the stairs of Sungei Wang and the painting; the red board at night; the walkways from below; the new corner of Lot 10 (glass front, canopy band, white column) from the crossing, from close and from the west side, by day and at night (21.0). On "lowest": the crossing, the entrance, the station strip, Fahrenheit 88, Starhill, Pavilion, Sungei Wang, the stairs and the corner of Lot 10.
 - A robot walked with the real walking code (`player.walk` with the solids of the game): east door of the hall, walkway A, platform B, up to Lot 10 (heights 6.4, 8.5, 11.1); platform B, over the street, to the door of Sungei Wang (5.8); the ramp from the junction to the west hall (6.0 to 6.35); the level bridge into Lot 10 (6.4); the new stairs from the street up 2.0 m to the lower door. All came within 0.4 m of the planned heights (the robot stops about 0.4 m before each point).
 
