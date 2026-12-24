@@ -28,6 +28,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 - The start: the lesson has to answer while the city is loading. What takes long to work out is made in `src/workshop/` in the
   background, the rest on the page with `await rest()` in between. `src/world/programs.js` makes the programs for the graphics
   chip: a new material has to go through `tune()` in `src/world/shade.js`, or the picture stands still when it is first seen.
+- Pictures for the city that are painted while somebody plays get their brush from `brushFor()` in `src/world/canvas.js`.
+  Otherwise the browser paints them on its graphics thread, also those of the helpers, and the city stands still meanwhile.
 - `src/core/settings.js` holds the four levels, `src/core/looks.js` and `src/core/pace.js` keep the pictures even. After a
   change there, compare `npm run check:devices` before and after.
 - Every screen has to fit on 320 × 568 and work with fingers as well as with keyboard and mouse.

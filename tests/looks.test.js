@@ -1,7 +1,8 @@
 // The steps for saving, and where different devices start.
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { drawSteps, firstStep, lighten, workSteps } from '../src/core/looks.js';
+import { costOf, drawSteps, firstStep, lighten, workSteps } from '../src/core/looks.js';
+import { ROOM } from '../src/core/pace.js';
 import { LEVELS, again, levelFor, lower } from '../src/core/settings.js';
 
 const DEVICES = {
@@ -15,13 +16,16 @@ const DEVICES = {
   'old laptop': [1366, 768, 1, 0.3, false, 4, 4, 0.4],
   'laptop that saves power': [1368, 912, 2, 1, false, 8, 8, 0.48],
   'middling laptop': [1368, 912, 2, 1, false, 8, 8],
+  'laptop with a full HD screen': [1920, 1080, 1, 1, false, 8, 8, 0.75],
+  'laptop with a simple chip': [1366, 768, 1, 0.4, false, 8, 8, 0.5],
   'computer for games': [2560, 1440, 1, 8, false, 8, 16],
   'television': [1920, 1080, 1, 0.1, false, 2, 4, 0.12],
 };
 const start = ([w, h, dpr, chip, hand, memory, cores, brain]) => {
   const level = levelFor({ chip, brain }, { hand, memory, cores });
   const steps = drawSteps(LEVELS[level], w, h, dpr), first = firstStep(steps, LEVELS[level], w, h, chip, brain);
-  return { level, ...first, ...steps[first.draw], steps: steps.length };
+  const share = costOf(steps[first.draw], LEVELS[level], w, h, chip) / ((first.every * 1000) / 60);
+  return { level, ...first, ...steps[first.draw], steps: steps.length, share };
 };
 
 test('every device starts with something sensible', () => {
@@ -46,6 +50,25 @@ test('every device starts with something sensible', () => {
   assert.equal(all['computer for games'].level, 'high');
   assert.equal(all['computer for games'].scale, 1);
   assert.equal(all.television.level, 'low');
+  // 60 less sharp pictures a second rather than 30 sharp ones, and no level that the chip can never do at 60.
+  assert.equal(all['laptop with a full HD screen'].level, 'medium');
+  assert.equal(all['laptop with a full HD screen'].every, 1);
+  assert.equal(all['laptop with a simple chip'].level, 'low');
+});
+
+test('nobody starts with more than the graphics chip can do', () => {
+  for (const [name, d] of Object.entries(DEVICES)) {
+    const s = start(d);
+    assert.ok(s.share <= ROOM || s.draw === s.steps - 1, `${name}: ${(100 * s.share).toFixed(0)} % of the time`);
+  }
+});
+
+test('what a step costs agrees with what was measured', () => {
+  // A laptop with Intel Iris Xe graphics, 24 December 2026: ms for the steps 1, 0.92, 0.8, 0.68 and 0.58.
+  const MEASURED = [['low', 1366, 768, 8.1, 8.6, 7.3, 5.7, 4.6], ['medium', 1366, 768, 14.4, 13.2, 10.8, 9.1, 7.3], ['high', 1366, 768, 15.4, 14.2, 11.6, 10.1, 8.3], ['low', 1920, 1080, 14.6, 14.7, 12.6, 10, 8.6], ['medium', 1920, 1080, 20.2, 20.5, 15.5, 14.1, 10.6], ['lowest', 1920, 1080, 12.5, 12.6, 10, 8.2, 7.6]];
+  for (const [level, w, h, ...ms] of MEASURED) {
+    drawSteps(LEVELS[level], w, h, 1).forEach((s, i) => assert.ok(Math.abs(costOf(s, LEVELS[level], w, h) / ms[i] - 1) < 0.25, `${level} ${w} x ${h}, ${s.scale}`));
+  }
 });
 
 test('steps go down one after the other and never get silly', () => {

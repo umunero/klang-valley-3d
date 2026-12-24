@@ -23,6 +23,7 @@ import { buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
 import { indexWalls } from '../src/world/walls.js';
+import { slowness } from './slowness.js';
 
 const SECONDS = Number(process.env.CROWD_SECONDS ?? 300);
 const PICTURES = process.env.CROWD_PICTURES;
@@ -343,7 +344,7 @@ for (const place of PLACES) {
     assert.ok(stats.inWall <= stats.people * 0.003, 'nobody inside walls');
     if (r.speeds.length > 50) assert.ok(quantile(r.speeds, 0.5) > 0.95 && quantile(r.speeds, 0.5) < 1.5 && quantile(r.speeds, 0.98) < 1.9, 'walking speeds');
     assert.ok(r.close.longest < 4, 'no two people inside each other for long');
-    assert.ok(quantile(r.times, 0.5) < 0.8, 'cheap');
+    assert.ok(quantile(r.times, 0.5) < 0.8 * (await slowness()), 'cheap');
   });
 }
 

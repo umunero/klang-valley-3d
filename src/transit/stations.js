@@ -447,10 +447,10 @@ export class Stations {
       const lip = arch(l0 - 0.2, 0), lip2 = arch(l0 - 0.2, 0.1);
       for (let k = 0; k < 8; k++) b.face([lip[k], lip[k + 1], lip2[k + 1], lip2[k]].map((p) => [p[0], p[1], p[2]]));
       b.use(C.lamp, 0, { glow: 0.7 }).box(l0 + 1, l1 - 1, 3.38, 3.42, -0.09, 0.09, 'y');
-      // Signs: name above the opening, exit letter on a post.
+      // Signs: name above the opening, also for those who come out, and the exit letter on a post.
       const place = (pts) => pts.map((p) => at(...p));
       b.use(0x22262b).box(l0 - 0.12, l0 - 0.02, 2.5, 3.02, -2.1, 2.1);
-      signs.add(place([[l0 - 0.14, 2.52, -2.08], [l0 - 0.14, 2.52, 2.08], [l0 - 0.14, 3.0, 2.08], [l0 - 0.14, 3.0, -2.08]]), PART.front);
+      for (const [x, k] of [[l0 - 0.14, 2.08], [l0, -2.08]]) signs.add(place([[x, 2.52, -k], [x, 2.52, k], [x, 3.0, k], [x, 3.0, -k]]), PART.front);
       b.use(C.frame, KIND.steel).box(l0 - 0.62, l0 - 0.5, low, 3.3, w + 0.2, w + 0.32);
       const f = PART[`exit${Math.min(3, i)}`];
       signs.add(place([[l0 - 0.64, 2.7, w - 0.3], [l0 - 0.64, 2.7, w + 0.82], [l0 - 0.64, 3.26, w + 0.82], [l0 - 0.64, 3.26, w - 0.3]]), f);

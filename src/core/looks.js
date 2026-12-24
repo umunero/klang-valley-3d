@@ -1,8 +1,15 @@
 // What the city leaves out, step by step, on a device that cannot keep up. pace.js decides which
 // step is right.
 
+import { ROOM } from './pace.js';
+
 // Dots of the picture for one dot of the page. Screens of phones have two or three.
 const SCALES = [2, 1.7, 1.45, 1.25, 1.08, 0.92, 0.8, 0.68, 0.58, 0.49, 0.41];
+
+// Up to so many dots of the screen for one dot of the page, picture.js enlarges a picture that has fewer dots than the
+// screen, because browsers only make it blurry.
+export const CRISP = 1.25;
+export const enlarged = (scale, dpr) => scale < Math.min(dpr, CRISP) * 0.95;
 
 // Steps that help the graphics chip, the nicest first. w, h: size on the page, dpr: dots of the
 // screen for one dot of the page.
@@ -13,7 +20,7 @@ export function drawSteps(quality, w, h, dpr = 1) {
   return [most, ...scales].map((scale) => {
     const k = Math.min(1, scale / Math.min(1, most)); // 1 as long as the picture is as sharp as the page
     // Smooth edges are cheap, and a small picture needs them most when it is enlarged.
-    return { scale, samples: k > 0.6 ? quality.samples : k > 0.45 ? Math.min(2, quality.samples) : 0, glow: quality.glow && k > 0.62, corners: quality.corners && k > 0.85 };
+    return { scale, larger: enlarged(scale, dpr), samples: k > 0.6 ? quality.samples : k > 0.45 ? Math.min(2, quality.samples) : 0, glow: quality.glow && k > 0.62, corners: quality.corners && k > 0.85 };
   });
 }
 
@@ -35,19 +42,28 @@ export function lighten(quality, step) {
   };
 }
 
-// Where to start on a new device: the nicest step that should leave some time to spare, and how many
-// refreshes of the screen a picture takes: an even 30 a second is better than something below 60.
+// Milliseconds that a picture on such a step costs the graphics chip. Measured on a middling laptop at three places, in
+// windows of two sizes: a part that is always the same, a part for the dots, and what is done with the whole picture
+// afterwards, for every million dots of the page.
+const AFTER = { last: 1.1, glow: 1, corners: 1.5 };
+export function costOf({ scale, larger, glow, corners }, quality, w, h, chip = 1) {
+  const area = (w * h) / 1e6;
+  const after = (larger || glow || corners ? AFTER.last : 0) + (glow ? AFTER.glow : 0) + (corners ? AFTER.corners : 0);
+  // Weak chips are mostly slow with dots.
+  return quality.once / Math.max(0.4, chip) + ((quality.dots * scale * scale + after) * area) / Math.max(0.02, chip);
+}
+
+// Where to start on a new device: the nicest step that should leave enough room, and how many refreshes of the screen a
+// picture takes. 60 less sharp pictures a second look better than 30 sharp ones.
 // chip, brain: speed of the graphics chip and the processor, see speed.js.
 export function firstStep(steps, quality, w, h, chip, brain = 1) {
-  const area = (w * h) / 1e6;
-  const cost = ({ scale, samples }) => ((quality.shadows ? 2.7 : 1.4) + quality.dots * area * scale * scale * (samples ? 1 : 0.9)) / Math.max(0.02, chip);
   // A wide view shows more things than an upright one.
   const busy = (quality.toil * Math.min(1.6, 0.75 + (0.45 * w) / h)) / Math.max(0.02, brain);
   for (const every of [1, 2, 3]) {
-    const ms = (every * 1000) / 60, draw = steps.findIndex((s) => cost(s) < ms * 0.7);
-    // While the page starts, the processor seems slower than it is. So 30 pictures a second are worth a try
-    // even if it looks a little tight: pace.js notices soon if they are too many.
-    if (draw >= 0 && busy < ms * (every > 1 ? 1.1 : 0.85) && (every > 1 || steps[draw].scale > 0.85)) return { draw, every };
+    // What a weak chip needs was never measured. It begins with an even 30, and pace.js tries for more a little later.
+    const ms = (every * 1000) / 60, room = every === 1 && chip < 0.5 ? ROOM * 0.8 : ROOM;
+    const draw = steps.findIndex((s) => costOf(s, quality, w, h, chip) < ms * room);
+    if (draw >= 0 && busy < ms * 0.87) return { draw, every };
   }
   return { draw: steps.length - 1, every: 3 };
 }

@@ -5,7 +5,7 @@ import { AREA, COVERED, AISLE, ROAD } from '../../shared/kinds.js';
 import { EARTH, GROUND, MAP } from '../../shared/palette.js';
 import { TILE } from '../../shared/geo.js';
 import { toPaper } from '../../shared/paper.js';
-import { newCanvas, pictureOf } from './canvas.js';
+import { brushFor, newCanvas, pictureOf } from './canvas.js';
 import { limitOf, spots } from './spots.js';
 
 const HOLE = 99;
@@ -91,7 +91,7 @@ function paintPatch(color, amount) {
   const rnd = () => ((seed = (Math.imul(seed, 1103515245) + 12345) & 0x7fffffff) / 0x7fffffff);
   const field = spots(n, rnd, [[12, 0.55], [40, 0.27], [128, 0.18]]);
   const limit = limitOf(field, Math.floor(n * n * amount)); // so many dots are above it
-  const c = newCanvas(n), g = c.getContext('2d', { willReadFrequently: true }), image = g.createImageData(n, n), { data } = image;
+  const c = newCanvas(n), g = brushFor(c), image = g.createImageData(n, n), { data } = image;
   const [red, green, blue] = [1, 3, 5].map((i) => parseInt(color.slice(i, i + 2), 16));
   for (let i = 0; i < field.length; i++) {
     data[i * 4] = red;
@@ -112,9 +112,9 @@ const PATCHES = {
 
 export const paintGround = (tile, size, detail, trees) => pictureOf(ground(tile, size, detail, trees).canvas);
 
-function ground(tile, size, detail, trees, how) {
+function ground(tile, size, detail, trees) {
   const k = size / TILE;
-  const g = newCanvas(size).getContext('2d', how);
+  const g = brushFor(newCanvas(size));
   g.lineJoin = 'round';
   g.lineCap = 'round';
 
@@ -134,7 +134,7 @@ function ground(tile, size, detail, trees, how) {
   let wet = null;
   const water = () => {
     if (wet) return wet;
-    wet = newCanvas(size).getContext('2d', how);
+    wet = brushFor(newCanvas(size));
     wet.lineJoin = 'round';
     wet.lineCap = 'round';
     wet.fillStyle = GROUND[AREA.water];
@@ -263,9 +263,9 @@ function ground(tile, size, detail, trees, how) {
 }
 
 // Where grass grows: green parts of the ground without roads and houses, one number per 2 m. The ground is
-// painted once more in small for this: to ask the graphics chip for the large picture can take long.
+// painted once more in small for this.
 export function lawns(tile, trees, free) {
-  const n = 500, d = ground(tile, n, 2, trees, { willReadFrequently: true }).getImageData(0, 0, n, n).data, out = new Uint8Array(n * n);
+  const n = 500, d = ground(tile, n, 2, trees).getImageData(0, 0, n, n).data, out = new Uint8Array(n * n);
   for (let i = 0; i < out.length; i++) {
     const k = i * 4;
     if (d[k + 3] > 240 && free[k + 2] > 250) out[i] = Math.max(0, Math.min(255, (d[k + 1] - Math.max(d[k], d[k + 2])) * 14));
@@ -277,7 +277,7 @@ export function lawns(tile, trees, free) {
 export function paintHeights(tile, trees) {
   const n = 250, k = n / TILE;
   const canvas = newCanvas(n);
-  const g = canvas.getContext('2d', { willReadFrequently: true });
+  const g = brushFor(canvas);
   g.fillStyle = '#000';
   g.fillRect(0, 0, n, n);
   g.globalCompositeOperation = 'lighten';
@@ -351,7 +351,7 @@ const MAP_WIDTH = { [ROAD.motorway]: 13, [ROAD.trunk]: 12, [ROAD.primary]: 10, [
 export function paintMap(tile, size, paper = false) {
   const k = size / TILE;
   const canvas = newCanvas(size);
-  const g = canvas.getContext('2d', { alpha: false, willReadFrequently: paper });
+  const g = brushFor(canvas, { alpha: false });
   g.fillStyle = MAP.land;
   g.fillRect(0, 0, size, size);
   g.lineJoin = 'round';

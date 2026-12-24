@@ -66,26 +66,34 @@ phone (the result names it).
 
 ## 4. More even pictures on computers
 
-**Where it stands.** On a laptop with Intel Iris Xe graphics (window of 1366 × 768, level "medium") the game runs with 55
-pictures a second, 91 to 93 % of them even, and with 36 in the monorail, 95 % even. In a window of 1920 × 1080 it is 49 to 54,
-83 to 93 % even, and 28 in the monorail, although the chip could do more with a little less sharpness.
+**Where it stands.** A laptop with Intel Iris Xe graphics on its charger, level "medium", chosen by the game:
+
+- Window of 1366 × 768: 58 to 59 pictures a second, 96 to 97 % even. The two busiest places, Jalan Alor and the monorail, have 52 to
+  58 pictures, 86 to 98 % even.
+- Window of 1920 × 1080: 56 pictures a second, 94 % even, with 53 on the monorail, 87 % even.
+
+**Watch out:** while this laptop charges its battery, it holds its processor back again and again. In a window of 1920 × 1080
+one and the same version had 52, 37 and 57 pictures a second. So compare two versions only in turns: old, new, old, new.
 
 **What is known**
 
-- At 1366 × 768 on the level "medium" the graphics chip needs 10.6 to 12.6 ms for a picture; there are 16.7 ms. Dark corners take
-  1.7 to 2.7, the glow 0.3 to 2.4, smooth edges (4 samples) 2.2 to 3.5, shadows nearly nothing. The rest is about
-  5.5 ms and 5.9 ms for every million dots.
-- `firstStep` in `src/core/looks.js` guesses the first sharpness with older numbers: 2.7 ms and 6.5 ms for a million dots
-  (`dots` in `src/core/settings.js`). On "high" 9 and 7.3 were measured. So the start is too sharp, and
-  `src/core/pace.js` has to correct it while you play.
+- What a picture costs the graphics chip is a formula now, `costOf` in `src/core/looks.js`: a part that is always the same, a
+  part for the dots, and the work on the whole picture afterwards. On this laptop it is wrong by 5 % on average. The first
+  sharpness and `src/core/pace.js` both use it.
+- The city may use at most 71 % of the time for a picture (`ROOM` in `src/core/pace.js`). The browser needs the rest of the chip.
+- No other chip was measured. So weak ones (speed below 0.5) begin with an even 30 pictures, and try 60 about 15 seconds later.
+- At the first visit the looks of seven famous buildings are made one after the other, until about 40 seconds after the start.
+  Each one keeps a core of the processor busy for 2 to 3.5 seconds.
 
-**Ideas**: put the measured numbers into `firstStep`. Give glow and dark corners a step of their own before the pictures a second
-are halved. Give phones and tablets the level "medium" only from a chip speed of about 1.
+**Ideas**: one common look for famous buildings that are far away. Give glow and dark corners a step of their own. Measure
+`costOf` on another chip. Give phones and tablets the level "medium" only from a chip speed of about 1.
 
 **How to find the cause of late pictures.** In the console of the browser, `game.tally = (now) => …` is called at every picture;
 count those that come later than 1.5 times the usual. Then switch off one part after the other for some seconds, for
 example `game.ui.minimap.update = () => {}`, always in turns with everything switched on. That is how the small map was found: it
-made 26 % of the pictures late while you turned, now it is 1 %.
+made 26 % of the pictures late while you turned, now it is 1 %. If the page and the chip both seem to have time, something else
+uses the graphics thread of the browser. A recording with `chrome://tracing` (gpu, viz, skia) names it: that is how the painting
+of the ground was found. On the level "medium" a picture is about 950 calls to the chip, on "low" 340 to 640.
 
 **Done when** `npm run check:devices -- laptop` and `npm run check:devices -- desktop` show 95 % even or more at every place, and
 `npm test` passes.
@@ -250,7 +258,8 @@ graphics chip are made while the files are still on their way (`src/workshop/`, 
 
 1. `npm run build`, `npm run preview`, then open the address in Safari and in Firefox, each time in a new private window.
 2. While the city is loading, type a trip into From and To. The page has to answer at once.
-3. Look at the first picture: the Petronas Towers, trees, people and lakes have to be there, and no trains at the towers.
+3. Look at the first picture: the Petronas Towers, trees, people and lakes have to be there, and no trains at the towers. Grass,
+   paths and streets need their colours: the processor paints them now.
    After a few seconds the fronts of the houses get more details. That must not stop the picture.
 4. Press **Check this device**. It has to end with "No errors" and "picture fine" at every place. The line "Ready after" says
    how long the start took and when the last details were there.

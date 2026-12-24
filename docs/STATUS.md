@@ -29,12 +29,15 @@
   5 to 7 seconds on a laptop at the first visit, 3 at the next ones, 9 to 13 on an imitated phone with a mobile network.
   The fronts of the houses get their last details some seconds later. Pictures that come late until then do not count
   when the game adjusts itself.
+- **New places**: after a jump it stays dark until the streets are there and the graphics chip has caught up, so the first
+  picture does not stand still. The rest is built while you walk. Helpers paint the ground with the processor, not with the
+  graphics chip, because that would stop the pictures.
 - **Check this device**: goes through the city by itself for a minute and says how smooth it is, as a text to copy.
 - **Online**: settings for GitHub Pages and Vercel.
 
 ## How it was checked
 
-- `npm test`: 131 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
+- `npm test`: 138 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed, jumps,
   the voice, unpacking, landmarks, stations with a look of their own).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
@@ -72,7 +75,8 @@ The next steps are in [NEXT.md](NEXT.md).
   screens are made up, and the water of the fountain at Pavilion stands still.
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits. Exit B
   of Tun Razak Exchange still stands in the middle of a zebra crossing.
-- On a laptop with a simple graphics chip, 8 to 14 of 100 pictures come late at the two busiest places.
+- On a laptop with a simple graphics chip, 2 to 14 of 100 pictures come late at the two busiest places, 3 to 4 of 100 on
+  average. No other computer was measured with this version.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.

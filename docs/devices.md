@@ -11,8 +11,9 @@ close to the player were drawn in a wrong place, and every second far tree was m
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, window of 1366 × 768 | Chrome 159, hidden | 55 (monorail 36) | 93 % (monorail 95 %) | medium | none |
-| 2026-12-24 | The same laptop, warm, window of 1920 × 1080 | Chrome 159, hidden | 52 (monorail 28) | 89 % (Jalan Alor 83 %) | medium | none |
+| 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, on its charger, window of 1366 × 768, four runs | Chrome 159, hidden | 58 to 59 (busiest places 52 to 58) | 96 to 97 % (monorail 86 to 97 %) | medium, chosen by the game | none |
+| 2026-12-24 | The same laptop, window of 1920 × 1080 | Chrome 159, hidden | 56 (monorail 53) | 94 % (monorail 87 %) | medium, chosen by the game | none |
+| 2026-12-24 | The same laptop on battery, at a fifth of its speed, window of 1366 × 768 | Chrome 159, hidden | 59 (Jalan Alor 54, monorail 56) | 96 % (Jalan Alor 92 %) | low, chosen by the game | none |
 | 2026-12-24 * | iPhone, window of 393 × 663 at 3, low power mode on | Safari 27.3 | 30 at every place | 99 % | lowest, chosen by the game | none |
 | 2026-12-24 * | The same iPhone, second visit | Safari 27.3 | 60 at every place | 99 % | low, chosen by the game | none |
 | 2026-12-24 * | The same iPhone, first visit | Safari 27.3 | 60 (park 30, Bukit Bintang 53) | 97 % (Bukit Bintang 88 %) | low, chosen by the game | none |
@@ -21,7 +22,12 @@ close to the player were drawn in a wrong place, and every second far tree was m
 | 2026-12-24 * | Phone Xiaomi 21061110AG (Dimensity 1100, Mali-G77, 8 GB), Android 13 | Chrome 159 | 61 at every place | 100 % | low, chosen by the game | none |
 | 2026-12-24 * | The same phone, level chosen by hand | Chrome 159 | 59 | 97 % | medium | black sky (mended since then, but not tried again on this phone) |
 
-No tablet and no weak phone yet.
+No tablet and no weak phone yet. The three lines of the laptop are the only ones with the version of the evening of 24 December,
+see [At a new place](#at-a-new-place). In the afternoon it had 52 to 55 pictures a second, and only 28 to 36 on the monorail.
+
+At the first visit the game also has to guess how sharp the picture can be. It guessed too much: the first seconds ran at 30
+pictures a second, in the larger window the first 23 seconds. Now it knows what a picture costs the graphics chip and starts with
+60, a little less sharp. After some even seconds it takes the sharpness back by itself.
 
 The iPhone began its first visit with 30 pictures a second and went up to 60 about 20 seconds after the city was ready. The
 test of the processor gave only 0.16 there, so the game was careful. Most likely that comes from the address: since iOS 27 an
@@ -32,6 +38,26 @@ with `https`, iPhones should be faster than this table says.
 In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. The screen goes dark
 after half a minute without a touch, and that stops the check. So the check now asks for a touch in time.
 
+## At a new place
+
+The check starts to count a moment after each arrival, so it did not show this: at a new place the pictures stood still again and
+again. Measured on the laptop on battery, at a fifth of its speed. It jumped to five places and ran for 8 seconds at each.
+
+| Level | | Pictures a second | Longest standstill | Standing still |
+| --- | --- | --- | --- | --- |
+| medium | before | 13 to 29 | 2.3 s | 7 to 48 % of the time |
+| medium | now | 46 to 59 | 0.18 s | 0 to 2 % |
+| low | before | 42 to 57 | 1.1 s | 3 to 23 % |
+| low | now | 56 to 60 | 0.18 s | 0 to 2 % |
+
+There were three causes:
+
+- The helpers painted the ground of new places with the graphics chip, up to 0.4 s for one picture, and the city had to wait.
+- After a jump the light went on while the chip was still behind.
+- On the monorail the game went down to 30 pictures a second, although a few dots less were enough for 60.
+
+On the levels "low" and "lowest" a jump to some stations, KLCC among them, stayed dark for 14 s. Now it takes 2 to 3 s there.
+
 ## Imitated devices
 
 A hidden Chrome on the laptop above, with the screen of the other device and its processor slowed down. Points say how fast the
@@ -40,13 +66,16 @@ The graphics chip cannot be slowed down, so real phones can be slower than this.
 
 | Date | Device | Points | Pictures a second | Even | Level | City ready after | Errors |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| 2026-12-24 | Good phone, 390 × 844 at 3 | 1326 | 60 | 100 % | low | 4 s (next visit) | none |
-| 2026-12-24 | Cheap phone, 360 × 640 at 2 | 769 | 60 | 100 % | low | 3 s (next visit) | none |
-| 2026-12-24 | Weak phone, 360 × 640 at 2, with the new station at Bukit Bintang | 320 | 31 (monorail 28) | 96 % (monorail 89 %) | lowest | 9 s | none |
-| 2026-12-24 | The same without that station, two runs | 300 to 315 | 49 and 52 (monorail 33 and 45) | 87 and 88 % | low or lowest | 8 to 9 s | none |
-| 2026-12-24 | Very weak phone, 360 × 640 at 1.5 | 80 to 123 | 29 to 54 | 81 to 96 % | light version | no city | none |
-| 2026-12-24 | Tablet, 820 × 1180 at 2 | 938 | 60 (monorail 55) | 98 % (monorail 93 %) | low | 5 s | none |
-| 2026-12-24 | Old laptop, 1366 × 768 | 701 | 57 (park 30) | 96 % | low | 6 s | none |
+| 2026-12-24 | Good phone, 390 × 844 at 3 | 995 | 60 (Bukit Bintang 55) | 98 % (Bukit Bintang 91 %) | low | 7 s | none |
+| 2026-12-24 | Cheap phone, 360 × 640 at 2, three runs | 511 to 560 | 33, 34 and 60 | 89, 94 and 100 % | low | 7 to 9 s | none |
+| 2026-12-24 | Weak phone, 360 × 640 at 2 | 314 | 58 (monorail 52) | 94 % (monorail 87 %) | lowest | 8 s | none |
+| 2026-12-24 | Very weak phone, 360 × 640 at 1.5 | 108 | 55 | 95 % | light version | no city | none |
+| 2026-12-24 | Tablet, 820 × 1180 at 2, two runs | 951 and 1012 | 56 and 57 (monorail 49 and 57) | 89 and 96 % | low | 6 to 8 s | none |
+| 2026-12-24 | Old laptop, 1366 × 768 | 834 | 60 | 99 % | low | 7 s | none |
+
+All of them with the version of the late evening. The laptop was unsteady then: while it charged its battery, its own speed
+jumped between 400 and 2,600 points within minutes, and the imitated devices jumped with it. The cheap phone shows it best: 34
+and 60 pictures a second with the same version, five minutes apart.
 
 "City ready after" is the first visit, when the browser has to make every program for the graphics chip. It keeps them, so the
 next visit is faster. The fronts of the houses get their last details some seconds later, on the weak phone after 16 to 18
@@ -54,9 +83,7 @@ seconds. The check waits for that.
 
 The lesson with From and To works at once, while the city is still loading. A phone with about 200 points showed the city with only
 14 to 19 pictures a second. So devices below about 270 points now start with the light version, and can still ask for the city.
-The weak phone is close to that limit: in one more run it got the light version, with 53 pictures a second. The new station
-draws about 15 % more at Bukit Bintang on the lowest level, and nothing more in the KLCC park. The other devices of this table
-were measured without it.
+The weak phone is close to that limit: in an earlier run it got the light version, with 53 pictures a second.
 
 ## Imitated iPhone
 

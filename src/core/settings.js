@@ -9,13 +9,13 @@ import { brainTest, chipTest } from './speed.js';
 // exact shape. seats, windows: the same for trains. famous, shells, halls: metres up to which landmarks have
 // all details, stations are drawn, and their inside is there. plain: made of few and simple shapes.
 // view: metres until the haze hides most things. reach: metres with sharp shadows.
-// dots: milliseconds that a middling laptop needs for a million dots. toil: milliseconds that its
-// processor needs for a picture in the size of a phone.
+// once, dots: milliseconds that the chip of a middling laptop needs for a picture, whatever its size, and for every million
+// dots of it, see costOf() in looks.js. toil: milliseconds that its processor needs for a picture in the size of a phone.
 export const LEVELS = {
-  lowest: { near: 90, mid: 420, far: 1000, paint: [128, 256, 512], trees: 0.3, plain: true, shadows: false, shadowSize: 1024, reach: 60, people: 12, fine: 0, leaves: 30, lamps: 110, cars: 8, inside: 7, shape: 40, seats: 3, windows: 25, famous: 160, shells: 700, halls: 100, view: 2800, samples: 0, glow: false, corners: false, dots: 4, toil: 2.1 },
-  low: { near: 150, mid: 900, far: 1900, paint: [128, 256, 512], trees: 0.45, plain: true, shadows: false, shadowSize: 1024, reach: 60, people: 26, fine: 5, leaves: 60, lamps: 200, cars: 16, inside: 12, shape: 80, seats: 5, windows: 45, famous: 350, shells: 1000, halls: 150, view: 4300, samples: 0, glow: false, corners: false, dots: 4.2, toil: 2.6 },
-  medium: { near: 260, mid: 1300, far: 2700, paint: [256, 512, 1024], trees: 0.8, plain: false, shadows: true, shadowSize: 1024, reach: 62, people: 56, fine: 13, leaves: 85, lamps: 400, cars: 34, inside: 32, shape: 130, seats: 22, windows: 120, famous: 800, shells: 1300, halls: 240, view: 5600, samples: 4, glow: true, corners: true, dots: 6.5, toil: 4.2 },
-  high: { near: 380, mid: 1800, far: 3600, paint: [256, 512, 1024], trees: 1, plain: false, shadows: true, shadowSize: 2048, reach: 95, people: 90, fine: 16, leaves: 85, lamps: 640, cars: 54, inside: 45, shape: 160, seats: 40, windows: 190, famous: 1300, shells: 1500, halls: 330, view: 7000, samples: 4, glow: true, corners: true, dots: 8, toil: 5 },
+  lowest: { near: 90, mid: 420, far: 1000, paint: [128, 256, 512], trees: 0.3, plain: true, shadows: false, shadowSize: 1024, reach: 60, people: 12, fine: 0, leaves: 30, lamps: 110, cars: 8, inside: 7, shape: 40, seats: 3, windows: 25, famous: 160, shells: 700, halls: 100, view: 2800, samples: 0, glow: false, corners: false, once: 2.7, dots: 4.7, toil: 2.1 },
+  low: { near: 150, mid: 900, far: 1900, paint: [128, 256, 512], trees: 0.45, plain: true, shadows: false, shadowSize: 1024, reach: 60, people: 26, fine: 5, leaves: 60, lamps: 200, cars: 16, inside: 12, shape: 80, seats: 5, windows: 45, famous: 350, shells: 1000, halls: 150, view: 4300, samples: 0, glow: false, corners: false, once: 2.5, dots: 5.8, toil: 2.6 },
+  medium: { near: 260, mid: 1300, far: 2700, paint: [256, 512, 1024], trees: 0.8, plain: false, shadows: true, shadowSize: 1024, reach: 62, people: 56, fine: 13, leaves: 85, lamps: 400, cars: 34, inside: 32, shape: 130, seats: 22, windows: 120, famous: 800, shells: 1300, halls: 240, view: 5600, samples: 4, glow: true, corners: true, once: 3.9, dots: 5.9, toil: 4.2 },
+  high: { near: 380, mid: 1800, far: 3600, paint: [256, 512, 1024], trees: 1, plain: false, shadows: true, shadowSize: 2048, reach: 95, people: 90, fine: 16, leaves: 85, lamps: 640, cars: 54, inside: 45, shape: 160, seats: 40, windows: 190, famous: 1300, shells: 1500, halls: 330, view: 7000, samples: 4, glow: true, corners: true, once: 4.8, dots: 6.4, toil: 5 },
 };
 export const ORDER = Object.keys(LEVELS);
 for (const l of ORDER) LEVELS[l].lines = 1; // how far tracks and trains can be seen, as a share of normal
@@ -70,6 +70,7 @@ export function levelFor({ chip, brain = 1 }, { hand = false, memory, cores } = 
   if (chip < 0.09 || brain < 0.12) return 'lowest';
   if (chip < 0.33 || brain < 0.33 || memory <= 2 || cores <= 2) return 'low';
   if (hand) return chip > 0.75 && brain > 0.38 && !(memory <= 4) ? 'medium' : 'low';
+  if (chip < 0.6) return 'low'; // on "medium" it would never show 60 pictures a second, however few dots they have
   if (chip > 2.6 && brain > 0.55 && !(memory <= 4) && !(cores <= 4)) return 'high';
   return 'medium';
 }
