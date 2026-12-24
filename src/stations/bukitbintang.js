@@ -6,7 +6,7 @@
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
-import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, railings, lantern, starhillNear, wraps } from './bukitbintang/look.js';
+import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { PICTURES } from './bukitbintang/pictures.js';
@@ -52,7 +52,6 @@ const boards = {
   yayasan: { text: 'YAYASAN SELANGOR', ink: '#2b5f8a', back: '#e3ddd0', w: 508, h: 52, weight: 700 },
   wolo: { text: 'WOLO', ink: '#ffffff', back: '#15171a', w: 340, h: 120, weight: 700 },
   starhill: { text: 'STARHILL', ink: '#ffffff', back: '#4a4f55', w: 508, h: 62, weight: 500 },
-  pavilion: { text: 'PAVILION', ink: '#ffffff', back: '#6d7475', w: 508, h: 62, weight: 600 },
   lowyat: { text: 'PLAZA LOW YAT', back: '#1c4c9c', w: 508, h: 74, weight: 800 },
   mcd: { text: "McDonald's", ink: '#ffffff', back: '#a08f72', w: 440, h: 104, weight: 800 },
   kfc: { text: 'KFC', back: '#c8102e', w: 340, h: 104, weight: 800 },
@@ -395,7 +394,8 @@ function* near(t) {
   railings(t);
   yield* hedges(t);
   yield* bridgeRails(t);
-  crystalFountain(t, 153, 1074);
+  crystalFountain(t, 165, 1066);
+  yield* pavilionNear(t);
   yield* alor(t);
   yield;
   stall(t, THINGS[14][1], THINGS[14][2], -2.3, 'noodles', [0xc8372d, 0xf3efe2], { tables: 1 });

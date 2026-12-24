@@ -37,6 +37,8 @@ export const SITES = [
     hide: [
       [-174.9, 1303.1, 3], [-125.5, 1321, 6], [4.4, 1219.6, 5], [0, 1200.4, 4], [-55.6, 1216.6, 3],
       [94.2, 1146.4, 4], // Fahrenheit 88: a made-up 16 m strip of shops stands 7 m in front of its west end.
+      // Pavilion: the low canopy in the gate (it hides the glass wall) and the one on the corner of the tall tower.
+      [171, 1048, 3], [122.1, 1091.5, 3],
     ],
     cut: [[-167.5, 1314, 11], [-53, 1226, 11], [-4, 1205, 8], [-2, 1225, 8], [-111.6, 1310.5, 16], [-35.2, 1290.4, 12.5], [-1.7, 1280.9, 12]],
     // The walkways between the monorail station, Lot 10 and Sungei Wang. Heights as in the game: the hall 6.4 m over the street, the bridge over

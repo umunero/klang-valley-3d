@@ -11,7 +11,7 @@
 import { PICTURES as AT_CROSSING, plaza, redTower, wolo, yayasan, zones } from './crossing.js';
 import { PICTURES as AT_FAHRENHEIT, fahrenheit, fahrenheitNear } from './fahrenheit.js';
 import { PICTURES as AT_LOT10, lot10 } from './lot10.js';
-import { PICTURES as AT_PAVILION, pavilion } from './pavilion.js';
+import { PICTURES as AT_PAVILION, pavilion, pavilionNear } from './pavilion.js';
 import { PICTURES as AT_STARHILL, starhill, starhillNear } from './starhill.js';
 import { PICTURES as AT_SUNGEI, sungei } from './sungeiwang.js';
 import { ribbons } from './track.js';
@@ -23,7 +23,7 @@ export { screen } from './helpers.js';
 export { ZONES, LIGHTS, lights } from './crossing.js';
 export { CORNER_FOOT, POSTS, ROYAL, WAVES, cube, lot10Near } from './lot10.js';
 export { crystalFountain } from './pavilion.js';
-export { fahrenheitNear };
+export { fahrenheitNear, pavilionNear };
 export { starhillNear };
 export { COLUMNS, wraps } from './track.js';
 export { ALOR, ALOR_STALLS, HEDGES, RAILINGS, alor, hedgePieces, hedges, lantern, railings } from './street.js';
