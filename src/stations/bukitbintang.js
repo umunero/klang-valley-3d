@@ -49,7 +49,7 @@ const boards = {
   lot10: { text: 'Lot 10', ink: '#f0303c', back: '#1a8558', w: 340, h: 146, weight: 800, slant: true },
   sungei: { text: 'Sungei Wang', ink: '#1f7a4a', back: '#bfe0d2', w: 408, h: 128, weight: 700 },
   fahrenheit: { text: 'fahrenheit88', ink: '#d3202c', back: '#f2f3f1', w: 508, h: 74, weight: 700 },
-  yayasan: { text: 'YAYASAN SELANGOR', ink: '#2b5f8a', back: '#e3ddd0', w: 508, h: 52, weight: 700 },
+  yayasan: { text: 'REDLAND', ink: '#d3202c', back: '#e3ddd0', w: 508, h: 52, weight: 800 },
   wolo: { text: 'WOLO', ink: '#ffffff', back: '#15171a', w: 340, h: 120, weight: 700 },
   starhill: { text: 'STARHILL', ink: '#ffffff', back: '#4a4f55', w: 508, h: 62, weight: 500 },
   lowyat: { text: 'PLAZA LOW YAT', back: '#1c4c9c', w: 508, h: 74, weight: 800 },
