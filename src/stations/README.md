@@ -5,7 +5,7 @@ Every file here is one place: a station, or several side by side, with the stree
 stations without changing the same file. `bukitbintang.js` is the example.
 
 **1. What the map has wrong** goes into `SITES` in `shared/stations.js`: the codes of the stations, the real exits, buildings
-and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`). The comment at the top
+and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`). The comment at the top
 explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here.
 
 **2. The file** exports all of this; leave out what the station does not need:

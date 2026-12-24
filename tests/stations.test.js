@@ -12,6 +12,7 @@ import { SITES, exitsOf, siteOf } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { arrange, partOf } from '../src/stations/boards.js';
 import { BIKES, MONO_AT, PAVING, THINGS } from '../src/stations/bukitbintang.js';
+import { BRIDGES, PIERS } from '../src/stations/bukitbintang/bridges.js';
 import { ALOR_STALLS, COLUMNS, LIGHTS, RAILINGS, hedgePieces } from '../src/stations/bukitbintang/look.js';
 import { SHOPS } from '../src/stations/data/bukitbintang-shops.js';
 import { build as buildHall } from '../src/stations/hall.js';
@@ -81,7 +82,7 @@ test('boards do not overlap in their picture', () => {
 
 test('the streets are not too heavy, and lighter for weak devices', () => {
   for (const file of files) {
-    for (const [part, most] of [['far', 14500], ['near', 19000]]) {
+    for (const [part, most] of [['far', 19000], ['near', 24000]]) {
       const full = made(file, (t) => file[part](t), false), less = made(file, (t) => file[part](t), true);
       console.log(`${file.id} ${part}: ${full.triangles} triangles, ${less.triangles} on weak devices, ${full.boards} boards`);
       assert.ok(full.triangles > 100 && full.triangles < most && less.triangles < full.triangles * 0.65);
@@ -170,6 +171,7 @@ test('nothing in the street stands in the way', () => {
   };
   for (const [what, x, z, room] of THINGS) free(what, x, z, room);
   for (const [[ax, az], [bx, bz]] of BIKES) for (let k = 0; k <= 10; k++) free('motorbike', ax + ((bx - ax) * k) / 10, az + ((bz - az) * k) / 10, 1.1);
+  for (const [x, z, r] of PIERS) free('a column of the footbridge', x, z, r + 0.1);
   for (const [x, z] of ALOR_STALLS) {
     const near = around(x, z);
     assert.ok(near.house > 2.5 && near.road > 1.3 && near.path > 1.3, `the stall in Jalan Alor at ${x}, ${z}: ${JSON.stringify(near)}`);
@@ -234,6 +236,15 @@ test('the monorail station and its bridges fit together', () => {
     assert.ok(Math.hypot(near[0] - x, near[1] - z) < 0.5, `no bridge at the door ${side}`);
     assert.ok(Math.abs(terrain.at(near[0], near[1]) + near[2] - MR.y - L.hall.y) < 0.15, `a step at the door ${side}`);
   }
+});
+
+test('the steel footbridges lie where the map has them', () => {
+  const on = ([x, z, up], line) => line.some((q, i) => i && reach(x, z, ...line[i - 1].slice(0, 2), ...q.slice(0, 2)) < 0.3 && Math.min(q[2], line[i - 1][2]) - 0.05 <= up && Math.max(q[2], line[i - 1][2]) + 0.05 >= up);
+  const map = tiles.flatMap((t) => t.roads.filter((e) => e.steel).map((e) => Array.from({ length: e.n }, (_, i) => [t.ox + e.pts[i * 2], t.oz + e.pts[i * 2 + 1], e.lift[i]])));
+  assert.ok(map.length >= 5);
+  // Whatever has no concrete shape gets a steel one, and there is no steel where nobody can walk.
+  for (const p of map.flat()) assert.ok(BRIDGES.some(({ line }) => on(p, line)), `no steel at ${p}`);
+  for (const p of BRIDGES.flatMap((q) => q.line)) assert.ok(map.some((line) => on(p, line)), `no footway at ${p}`);
 });
 
 test('the red wall leaves the platform free', () => {

@@ -70,7 +70,7 @@ function zones(t) {
 
 // ---------- the four corners ----------
 
-const LOT10 = [[14.6, 1301.9], [-0.2, 1257.9], [-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.6, 1233.8], [3.5, 1229], [7.1, 1225], [11.7, 1221], [28.2, 1208.6]];
+const LOT10 = [[30.9, 1341], [27.4, 1336.3], [19.7, 1321], [14.9, 1306], [14.6, 1301.9], [-0.2, 1257.9], [-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.6, 1233.8], [3.5, 1229], [7.1, 1225], [11.7, 1221], [28.2, 1208.6]];
 
 // Lot 10: high shop windows, folded white metal above them, and at the top the wide green band with two red lines.
 function lot10(t, y) {
@@ -110,6 +110,17 @@ function lot10(t, y) {
   // Bushes on the roof.
   b.use(0x3f7a35, KIND.cloth, { night: 0.2 });
   for (let i = 1; i < LOT10.length; i += plain ? 3 : 1) { const [p, q] = [LOT10[i - 1], LOT10[i]], w = front(p, q); if (w.long > 2) b.beam([p[0] + 2, y + 34.6, p[1] + 1], [q[0] + 2, y + 35, q[1] + 1], 1.6, 1.4); }
+}
+
+// The part of Lot 10 behind the food houses: blue glass, with the bands of the main house around it.
+const ANNEX = [[30.9, 1341], [31, 1345.3], [34.4, 1357.6], [39.5, 1365.6], [49.9, 1370.1], [58.4, 1371.3]];
+function annex(t, y) {
+  const green = (n) => [0x1f9a68, 0x1b9061, 0x24a470][n % 3], red = { color: 0xd8232f, kind: KIND.paint, night: 0.5, lit: 0.12, out: 0.35 }, glass = (n) => [0x4d86ad, 0x5b95ba, 0x447a9f][n % 3];
+  clad(t, ANNEX, [45, 1352], y + 5.6, [
+    { to: y + 6.2, color: 0xdfe2e1, kind: KIND.paint, night: 0.5, out: 0.6 }, { to: y + 9.4, color: 0x2f5168, kind: KIND.glass, night: 0.6, lit: 0.1 },
+    { to: y + 9.9, ...red }, { to: y + 12.6, color: green, night: 0.45, out: 0.3 }, { to: y + 14.4, ...red, color: 0xc9525a }, { to: y + 17.4, color: green, night: 0.45, out: 0.3 }, { to: y + 17.9, ...red },
+    { to: y + 27.3, color: glass, kind: KIND.glass, night: 0.4, lit: 0.06 },
+  ], { panel: 3 });
 }
 
 // The round house on the other side: a band of grey stone, and above it screens that are higher than the house.
@@ -300,7 +311,8 @@ function ribbons(t) {
 
 // y(ring): the height of the street there, as the houses of the map have it.
 export function* fronts(t, y) {
-  lot10(t, y([...LOT10, [77.5, 1274.3], [86.9, 1305.9], [44.9, 1339.9], [27.4, 1336.3]]));
+  lot10(t, y([...LOT10, [77.5, 1274.3], [86.9, 1305.9], [44.9, 1339.9]]));
+  annex(t, y([...ANNEX, [64.5, 1369.9], [42.6, 1342]]));
   yield;
   plaza(t, y([[-65.1, 1220.8], [-69.1, 1233], [-95.2, 1222.7]]));
   yield;

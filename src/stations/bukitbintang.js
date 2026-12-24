@@ -7,9 +7,10 @@ import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
 import { alor, crystalFountain, cube, fronts, hedges, lights, railings, lantern, wraps } from './bukitbintang/look.js';
+import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
-import { boardAcross, board, busStop, covered, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
+import { boardAcross, board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
 
 const MRT = '#0b8a43', GREEN = 0x0b8a43;
 const NIGHT = '#15181d', WHITE = '#f4f5f3';
@@ -320,16 +321,6 @@ function* monorail(t) {
   b.use(0xb9b6ae, KIND.concrete, { night: 0.2 }).tube([x, y - 0.4, z], [x, M.hall - 0.42, z], 0.5, 0.5, plain ? 8 : 14, false);
 }
 
-// The bridges of the map, as [x, z, metres above the ground]: from the station to Lot 10 and over the street to Sungei Wang.
-const deck = (t, line) => line.map(([x, z, up]) => [x, z, t.ground(x, z) + up]);
-const BRIDGES = [
-  [[-14.6, 1328.8, 6.3], [-21.7, 1334.2, 5.8], [-18.3, 1344.7, 5.8], [-15.4, 1353.3, 5.8]],
-  [[3.6, 1322.7, 6.4], [7.6, 1322.9, 5.9]],
-  [[7.1, 1315, 5.8], [9.2, 1323, 5.8], [11.7, 1332.6, 5.8], [13.7, 1340.4, 5.8]],
-  [[25.6, 1337.1, 5.8], [14.2, 1342.2, 5.8], [0, 1348.5, 5.8], [-13.4, 1354.5, 5.8]],
-  [[-16.4, 1356.1, 5.8], [-21.6, 1359.1, 5.8], [-28.6, 1365.4, 5.8]],
-];
-
 // ---------- fronts and names ----------
 
 // The height of the street in the middle of a building, as the map's own buildings have it.
@@ -410,6 +401,7 @@ function* near(t) {
   lights(t);
   railings(t);
   yield* hedges(t);
+  yield* bridgeRails(t);
   crystalFountain(t, 153, 1074);
   yield* alor(t);
   yield;
@@ -433,10 +425,7 @@ export default {
   *far(t) {
     yield* malls(t);
     yield* monorail(t);
-    for (const line of BRIDGES) {
-      yield;
-      covered(t, deck(t, line));
-    }
+    yield* bridges(t);
   },
   near,
 };

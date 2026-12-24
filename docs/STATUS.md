@@ -15,8 +15,8 @@
   Pyramid, Blue Mosque, Putra Mosque. Those at KLCC were modelled after photos.
 - **Stations with a look of their own**: Bukit Bintang (MRT and monorail), after photos: five glass entrances at their real
   places with escalator and stairs, the red wall below ground, a ticket hall to walk through, with signs, and letters and
-  arrows on the floor, to Pintu A, C, D, E and F, the monorail with its green signs, roofed bridges from its ticket hall to
-  Lot 10 and Sungei Wang, names on malls and hotels, the names of 64 shops and food places from OpenStreetMap, bus stops,
+  arrows on the floor, to Pintu A, C, D, E and F, the monorail with its green signs, the footbridges from its ticket hall to
+  Lot 10 and Sungei Wang after photos (white steel, a round cream roof over the street, blue columns, dark steel at Sungei Wang), names on malls and hotels, the names of 64 shops and food places from OpenStreetMap, bus stops,
   signposts, yellow paving, parked motorbikes, food stalls. The crossing after photos: yellow stripes from corner to corner,
   red ground for motorbikes, giant screens above McDonald's, WOLO with its brick foot and red screens, Lot 10 with shop windows
   and its green band, Yayasan Selangor with its pale ledges, all as high as in Street View, a red banner along the monorail,
@@ -70,9 +70,10 @@ The next steps are in [NEXT.md](NEXT.md).
   is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
   the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical. The new crossing and malls
   were looked at on the same Mac, by day and by night, on "high" and three of them on "lowest"; their speed was not measured.
-  They have 14,200 triangles seen from afar and 18,900 more close by (7,400 and 6,700 on weak devices). The lamps of the
+  They have 18,600 triangles seen from afar and 21,900 more close by (7,700 and 7,400 on weak devices). The lamps of the
   traffic lights at the crossing stay dark, also when cars wait. The pictures on the
-  screens are made up, and the water of the fountain at Pavilion stands still.
+  screens are made up, and the water of the fountain at Pavilion stands still. The low food houses beside Lot 10
+  look like the usual shops of the city, and the wall painting beside the bridge at Sungei Wang is missing.
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits. Exit B
   of Tun Razak Exchange still stands in the middle of a zebra crossing.
 - On a laptop with a simple graphics chip, 2 to 14 of 100 pictures come late at the two busiest places, 3 to 4 of 100 on

@@ -9,6 +9,7 @@
 // number is the new height of a raised one, in metres above the ground.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
+// steel: raised footpaths that the file of the station draws itself, [x, z, radius]. Their floor and walls to walk on stay.
 // tall: how high buildings really are, by the middle of their corners: [x, z, radius, metres].
 // paved: squares that the map lacks, each with its corners.
 
@@ -32,6 +33,8 @@ export const SITES = [
     cut: [[-167.5, 1314, 11], [-53, 1226, 11], [-4, 1205, 8], [-2, 1225, 8], [-111.6, 1310.5, 16], [-35.2, 1290.4, 12.5], [-1.7, 1280.9, 12]],
     // From the ticket hall of the monorail straight to the bridges to Lot 10 and Sungei Wang.
     links: [[[2.7, 1322.66, 6.57], [9.2, 1323, 5.8]]],
+    // The footbridges in this circle are made of steel, in src/stations/bukitbintang/bridges.js: [x, z, radius].
+    steel: [-2, 1335, 45],
     move: [
       [[-25.2, 1323.7], [-13.8, 1327.85, 6.35]],
       [[-58, 1221.1], [-63.4, 1219.6]], [[-63.2, 1203.7], [-63.6, 1206]], [[-60.1, 1202.7], [-61.7, 1207.3]], [[-60, 1202.5], [-61.5, 1207.6]], [[-56.9, 1215.1], [-60, 1210.6]], [[-55.4, 1216.7], [-61.6, 1212]],
@@ -41,7 +44,7 @@ export const SITES = [
     town: [-30, 1270, 160],
     yellow: [-50, 1236, 60, 4.2],
     // Lot 10, WOLO and Yayasan Selangor, measured in Street View.
-    tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50]],
+    tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50], [43.6, 1353.7, 2, 27], [30.3, 1371.1, 2, 5.2]],
     // Around the crossing and the entrances, where the map has only bare ground.
     paved: [
       [[-82, 1288], [-64, 1250], [-64, 1221], [-68, 1180], [-20, 1186], [12, 1182], [29, 1207], [8, 1224], [0, 1232], [-1, 1245], [15, 1302], [22, 1330], [14, 1350], [6, 1432], [0, 1430], [-16, 1392], [-26, 1371], [-34, 1364], [-28, 1352], [-40, 1316], [-52, 1282], [-61, 1280]],
@@ -108,6 +111,10 @@ export function mend(tile) {
         cls: ROAD.path, flags: LIFTED | BRIDGE, name: -1, width: 2.4, lanes: 0, a: -1, b: -1, ta: 0, tb: 0, n: line.length,
         pts: Float32Array.from(line.flatMap(([x, z]) => [x - ox, z - oz])), lift: Float32Array.from(line, (p) => p[2]),
       });
+    }
+    if (site.steel) {
+      const [x, z, r] = site.steel;
+      for (const e of tile.roads) e.steel = e.cls === ROAD.path && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r);
     }
     if (site.town) {
       for (const e of tile.roads) for (let i = 0; i < e.n && !e.town; i++) e.town = Math.hypot(ox + e.pts[i * 2] - site.town[0], oz + e.pts[i * 2 + 1] - site.town[1]) < site.town[2];
