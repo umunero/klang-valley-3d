@@ -1,0 +1,43 @@
+// One station with everything in it, in just enough of a city: for own.test.js and exits.test.js.
+
+import fs from 'node:fs';
+import zlib from 'node:zlib';
+import * as THREE from 'three';
+import { createCanvas } from '@napi-rs/canvas';
+import { Terrain, unpackHeights } from '../shared/terrain.js';
+import { know } from '../src/stations/index.js';
+import { Network } from '../src/transit/network.js';
+import { Stations } from '../src/transit/stations.js';
+import { Solids } from '../src/world/solids.js';
+
+globalThis.document ??= { createElement: () => createCanvas(1, 1) };
+
+const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
+const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin')), transit = zlib.gunzipSync(data('transit.bin'));
+export const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
+
+// change: what is different about the station. file: what it brings of its own.
+let files = 0;
+export function built(code, change = () => {}, file = null) {
+  const network = new Network(JSON.parse(transit)), st = network.stations.find((s) => Object.values(s.codes).includes(code));
+  change(st);
+  if (file) {
+    const own = `own${files++}`;
+    st.codes = { ...st.codes, own };
+    know({ id: own, x: 0, z: 0, r: 1, ...file }, { codes: [own] });
+  }
+  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, chores: {
+    add(work, { done }) { for (const _ of work); done(); return { over: true }; }, finish() {}, cancel() {} } };
+  world.solids = new Solids(world);
+  const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });
+  const s = stations.list[st.id];
+  stations.need(s);
+  return Object.assign(s, { all: stations, solids: world.solids });
+}
+
+// The corners of all boards of one kind, four for each, as [along the platform, up, across].
+export function hung(s, material) {
+  const { tx, tz } = s.st, p = s.inner.objects.find((o) => o.material === material)?.geometry.attributes.position, out = [];
+  for (let i = 0; p && i + 3 < p.count; i += 4) out.push([0, 1, 2, 3].map((k) => [p.getX(i + k) * tx + p.getZ(i + k) * tz, p.getY(i + k), p.getZ(i + k) * tx - p.getX(i + k) * tz]));
+  return out;
+}

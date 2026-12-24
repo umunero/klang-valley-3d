@@ -3,7 +3,7 @@
 // coordinates (x along the platform, y above the rails, z to the right) and appears nearby only.
 
 import * as THREE from 'three';
-import { CUT, EXIT, FLOOR, RUN, STAIR, STEPS, exitShape, stationLayout, toWorld } from '../../shared/station.js';
+import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
@@ -21,6 +21,7 @@ const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
 const ROOM = 3.9; // height of an underground platform hall
 const SIGN = 2.3; // the sign over the stairs from the street hangs so high
+const DOOR = 2.55; // height of the doors of a ticket hall
 
 const C = {
   floor: 0xbdb7ab, hall: 0xc9c3b7, edge: 0x8f8b84, yellow: 0xe9b220, concrete: 0xb9b6ae, dark: 0x3c4147, steel: 0xb4bbc0, frame: 0x5d666d,
@@ -70,6 +71,7 @@ export class Stations {
       e.doors = e.stops.length ? doorsOf(e.stops[0].line) : [];
       for (const q of e.stops) q.edge = e;
     }
+    s.galleries = []; // to exits beyond the ends of the hall
     let r = L.long + 12;
     if (st.kind === 'under') {
       s.exits = st.exits.map((e) => ({ ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI }));
@@ -94,8 +96,9 @@ export class Stations {
         this.tracks.keepClear(ax, az, bx, bz, 8);
         this.tracks.keepClear(cx, cz, sx, sz, 8);
         const out = Math.atan2(st.tz * shape.step[0] + st.tx * shape.step[1], st.tx * shape.step[0] - st.tz * shape.step[1]);
-        return { ...e, shape, drop, sx, sz, out };
+        return { ...e, u: shape.corner[0], shape, drop, sx, sz, out };
       });
+      s.galleries = galleriesOf(s.exits);
       const m = (L.v0 + L.v1) / 2;
       if (st.sunken) {
         const [x, z] = toWorld(st, 0, m);
@@ -225,6 +228,10 @@ export class Stations {
       yield;
       walkwayShell(b, s, e, this.frame(st));
     }
+    for (const g of s.galleries) {
+      yield;
+      galleryShell(b, s, g, this.frame(st));
+    }
     if (L.stairs.length) yield* stairShafts(b, s);
     yield;
     if (s.passage) yield* jamek.shell(b, s, s.passage, this.world.terrain);
@@ -258,6 +265,10 @@ export class Stations {
       for (const e of s.exits) {
         yield;
         walkwayInside(tools, e, this.frame(st));
+      }
+      for (const g of s.galleries) {
+        yield;
+        galleryInside(tools, g);
       }
     }
     yield;
@@ -398,15 +409,17 @@ export class Stations {
       const [x, z] = toWorld(st, u, v);
       return { x, y, z, near };
     };
-    const hall = st.y + L.hall.y, wall = e.side > 0 ? L.v1 : L.v0, gate = e.u + 0.75, lane = wall - e.side * 4;
+    const hall = st.y + L.hall.y, { shape } = e, { gallery } = shape, gate = e.u + 0.75;
     const stairs = L.stairs.filter((q) => q.platform === platform).reduce((a, q) => (Math.abs(q.u0 - gate) < Math.abs(a.u0 - gate) ? q : a));
     const up = Math.sign(stairs.u1 - stairs.u0), foot = stairs.u0 - up * (st.kind === 'high' ? 1.2 : 1.4);
-    const { shape } = e;
+    // Through the end wall they come in between the platforms, and go along the side where their stairs are.
+    const side = gallery && !st.island ? Math.sign(stairs.v - (L.v0 + L.v1) / 2) : e.side, wall = side > 0 ? L.v1 : L.v0, lane = wall - side * 4;
+    const k = gallery && Math.sign(gallery.u0), inside = gallery && gallery.u0 - k * 3.7;
     return [
       { x: e.sx, z: e.sz, y: this.world.terrain.at(e.sx, e.sz), near: 1.2 },
       point(shape.top[0] - shape.step[1] * STEPS, shape.top[1] + shape.step[0] * STEPS, hall), point(...shape.corner, hall), point(...shape.start, hall),
-      point(gate, wall - e.side * 1.2, hall, 0.35), point(gate, wall - e.side * 3.7, hall, 0.35),
-      ...(st.kind === 'high' ? [point(gate, lane, hall)] : []),
+      ...(gallery ? [point(e.u, gallery.v, hall), point(gallery.u0 - k * 1.2, gallery.v + 0.75, hall, 0.35), point(inside, gallery.v + 0.75, hall, 0.35), point(inside, lane, hall)]
+        : [point(gate, wall - side * 1.2, hall, 0.35), point(gate, wall - side * 3.7, hall, 0.35), ...(st.kind === 'high' ? [point(gate, lane, hall)] : [])]),
       point(foot, lane, hall, 0.8), point(foot, stairs.v + STEPS, hall, 0),
       point(stairs.u1 + up * 0.8, stairs.v + STEPS, (st.stacked ? st.ys[platform] : st.y) + FLOOR, 0.6),
     ];
@@ -862,20 +875,35 @@ function stairFrame(frame, shape) {
   return (a, y, c) => frame(tx + sx * a - sz * c, y, tz + sz * a + sx * c);
 }
 
+// A covered bridge as high as the ticket hall, along z from z0 to z1 with its middle at x. gaps: where another one leaves at
+// its side, there are no posts: from z, to z and the side.
+function bridge(b, s, x, z0, z1, gaps = []) {
+  const { y } = s.L.hall, w = EXIT / 2, on = z1 > z0, [lo, hi] = on ? [z0, z1] : [z1, z0];
+  b.use(C.concrete, KIND.concrete, { night: 0.3 }).box(x - w - 0.15, x + w + 0.15, y - 0.42, y - 0.02, lo, hi, on ? 'xXyZ' : 'xXyz');
+  b.use(C.hall, KIND.tile, { night: 0.75 }).box(x - w, x + w, y - 0.1, y, lo, hi, 'Y');
+  // Roof
+  b.use(C.roof, KIND.ribs).box(x - w - 0.35, x + w + 0.35, y + ROOF, y + ROOF + 0.12, lo - (on ? 0 : 0.35), hi + (on ? 0.35 : 0), 'xXYzZ');
+  b.use(C.under, 0, { night: 0.45, lit: 0.27 }).box(x - w - 0.35, x + w + 0.35, y + ROOF, y + ROOF + 0.12, lo - (on ? 0 : 0.35), hi + (on ? 0.35 : 0), 'y');
+  b.use(C.frame, 0, { night: 0.4 });
+  for (const z of range(lo + 0.3, hi - 0.3, 3.5)) {
+    for (const k of [-1, 1]) if (!gaps.some((g) => g[2] === k && z > g[0] && z < g[1])) b.box(x + k * w - 0.05, x + k * w + 0.05, y, y + ROOF, z - 0.05, z + 0.05, 'xXzZ');
+  }
+}
+
+// The gallery to exits beyond the end of the hall: from there along the platforms.
+function galleryShell(b, s, { u0, u1, v, exits }, frame) {
+  const k = Math.sign(u0), w = EXIT / 2;
+  b.move = (x, y, z) => frame(u0 + k * z, y, v - k * x);
+  bridge(b, s, 0, 0, Math.abs(u1 - u0) + w, exits.map((e) => [Math.abs(e.u - u0) - w, Math.abs(e.u - u0) + w, -k * e.side]));
+  b.move = frame;
+}
+
 function walkwayShell(b, s, e, frame) {
   const { L } = s;
   const { shape, drop, side } = e;
   const y = L.hall.y, w = EXIT / 2;
-  const z0 = shape.start[1], z1 = shape.corner[1] + side * w;
-  const [lo, hi] = side > 0 ? [z0, z1] : [z1, z0];
   b.move = frame;
-  b.use(C.concrete, KIND.concrete, { night: 0.3 }).box(e.u - w - 0.15, e.u + w + 0.15, y - 0.42, y - 0.02, lo, hi, side > 0 ? 'xXyZ' : 'xXyz');
-  b.use(C.hall, KIND.tile, { night: 0.75 }).box(e.u - w, e.u + w, y - 0.1, y, lo, hi, 'Y');
-  // Roof
-  b.use(C.roof, KIND.ribs).box(e.u - w - 0.35, e.u + w + 0.35, y + 2.75, y + 2.87, lo - (side < 0 ? 0.35 : 0), hi + (side > 0 ? 0.35 : 0), 'xXYzZ');
-  b.use(C.under, 0, { night: 0.45, lit: 0.27 }).box(e.u - w - 0.35, e.u + w + 0.35, y + 2.75, y + 2.87, lo - (side < 0 ? 0.35 : 0), hi + (side > 0 ? 0.35 : 0), 'y');
-  b.use(C.frame, 0, { night: 0.4 });
-  for (const z of range(lo + 0.3, hi - 0.3, 3.5)) for (const k of [-1, 1]) b.box(e.u + k * w - 0.05, e.u + k * w + 0.05, y, y + 2.75, z - 0.05, z + 0.05, 'xXzZ');
+  bridge(b, s, e.u, shape.start[1], shape.corner[1] + side * w);
   if (drop < 0.4) return;
   b.move = stairFrame(frame, shape);
   const run = shape.run;
@@ -1176,7 +1204,7 @@ function* hallInside(t) {
     } else for (let u = -U + 1; u < U - 1.5; u += 4) b.box(u, u + 2, top - 0.05, top, z - 0.09, z + 0.09, 'yxXzZ');
   }
   // Outer walls: a low solid part, glass above, and doorways to the walkways.
-  const ways = [...s.exits, ...(s.own?.file.doors ?? [])]; // to the street, and to bridges of its own
+  const all = [...s.exits, ...(s.own?.file.doors ?? [])], ways = all.filter((e) => !e.shape?.gallery); // to the street, and to bridges of its own
   const more = s.passage?.plan.doors ?? []; // on the way on foot to another station
   const doorsAt = (side) => [...ways.filter((e) => e.side === side).map((e) => [e.u - EXIT / 2, e.u + EXIT / 2]), ...more.filter((d) => d[0] === side).map((d) => d.slice(1))];
   for (const side of [-1, 1]) {
@@ -1190,8 +1218,8 @@ function* hallInside(t) {
       from = c;
       b.use(s.color, KIND.paint, { night: 0.8 });
       for (const q of [x, c]) b.box(q - 0.12, q + 0.12, y, top, z - 0.14, z + 0.14, 'xXzZ');
-      b.box(x, c, y + 2.55, top, z - 0.12, z + 0.12, 'yzZ');
-      t.lintel(x, z, c, z, y + 2.55);
+      b.box(x, c, y + DOOR, top, z - 0.12, z + 0.12, 'yzZ');
+      t.lintel(x, z, c, z, y + DOOR);
     }
     parts.push([from, U]);
     for (const [x, c] of parts) {
@@ -1219,22 +1247,29 @@ function* hallInside(t) {
     const x = k * (U - 0.06);
     b.use(C.panel, KIND.panel, { night: 0.8 });
     let from = L.v0;
-    const gaps = raised ? [] : L.stairs.filter((q) => Math.sign(q.u0) === k).sort((p, q) => p.v - q.v);
+    // Open to the galleries of raised stations, and to the stairs of the others.
+    const wide = raised ? EXIT : STAIR, high = y + (raised ? DOOR : ROOF);
+    const gaps = (raised ? s.galleries : L.stairs).filter((q) => Math.sign(q.u0) === k).sort((p, q) => p.v - q.v);
     for (const q of [...gaps, null]) {
-      const to = q ? q.v - STAIR / 2 : L.v1;
+      const to = q ? q.v - wide / 2 : L.v1;
       if (to - from > 0.1) {
         b.box(x - 0.06, x + 0.06, y, top, from, to, 'xXzZ');
         t.wall(x, from, x, to, y - 0.3, top);
       }
       if (!q) break;
-      from = q.v + STAIR / 2;
-      b.box(x - 0.06, x + 0.06, y + ROOF, top, to, from, 'xXy');
-      t.lintel(x, to, x, from, y + ROOF);
-      t.wall(x, to, x, from, y + ROOF, top);
+      from = q.v + wide / 2;
+      if (raised) {
+        b.use(s.color, KIND.paint, { night: 0.8 });
+        for (const z of [to, from]) b.box(x - 0.14, x + 0.14, y, top, z - 0.12, z + 0.12, 'xXzZ');
+      }
+      b.box(x - 0.06, x + 0.06, high, top, to, from, 'xXy');
+      b.use(C.panel, KIND.panel, { night: 0.8 });
+      t.lintel(x, to, x, from, high);
+      t.wall(x, to, x, from, high, top);
     }
     const f = k > 0 ? 'x' : 'X';
     for (const z of range(L.v0 + 1.6, L.v1 - 1.6, 2.1)) {
-      if (!raised && L.stairs.some((q) => Math.abs(q.v - z) < STAIR / 2 + 1)) continue;
+      if (gaps.some((q) => Math.abs(q.v - z) < wide / 2 + 1)) continue;
       if (n % 3 === 0) {
         const d = x - k * 0.45;
         b.use(0x28508c, KIND.paint, { night: 0.7 }).box(d - 0.33, d + 0.33, y, y + 1.85, z - 0.45, z + 0.45);
@@ -1258,21 +1293,66 @@ function* hallInside(t) {
       hanging(t, PART[`dir${d}`], [q.u0 - Math.sign(q.u0) * 0.5, y + 2.5, q.v], 2.4, 0.3, 'x');
     }
   }
-  // Ticket gates in front of every exit.
-  for (const [i, e] of ways.entries()) {
+  // Ticket gates in front of every exit, with its sign.
+  const name = (list, at, axis) => list.forEach((e, n) => {
+    const own = e.board && s.own, most = (EXIT - 0.1 * (list.length - 1)) / list.length, [w, h] = own ? [2.9, 0.5] : [1.6, 0.64], small = Math.min(1, most / w);
+    const [x, z] = at((n - (list.length - 1) / 2) * (most + 0.1), 0.6), part = own ? s.own.part(e.board) : PART[`exit${Math.min(3, all.indexOf(e))}`];
+    hanging(t, part, [x, y + (own ? 2.42 : 2.35), z], w * small, h * small, axis, own ? t.boards : t.signs);
+  });
+  for (const e of ways) {
     yield;
-    const z = (e.side > 0 ? L.v1 : L.v0) - e.side * 2.3;
-    const wall = e.side > 0 ? L.v1 : L.v0;
-    for (const k of [-1, 1]) railing(t, [e.u + k * (EXIT / 2 + 0.05), y, wall], [e.u + k * (EXIT / 2 + 0.05), y, z - e.side * 0.75], { night: 0.8 });
-    for (const x of [-1.5, 0, 1.5]) {
-      b.use(0xc9ced1, KIND.steel, { night: 0.8 }).box(e.u + x - 0.13, e.u + x + 0.13, y, y + 1.0, z - 0.75, z + 0.75);
-      b.use(0x1d6fd1, KIND.screen, { glow: 0.5 }).box(e.u + x - 0.1, e.u + x + 0.1, y + 1.0, y + 1.03, z - 0.7, z - 0.4);
-      b.use(0x2fd06a, KIND.screen, { glow: 0.7 }).box(e.u + x - 0.06, e.u + x + 0.06, y + 0.7, y + 0.82, z - e.side * 0.752 - 0.004, z - e.side * 0.752 + 0.004);
-      for (const k of [-0.13, 0.13]) t.wall(e.u + x + k, z - 0.75, e.u + x + k, z + 0.75, y, y + 1);
-    }
-    if (e.board && s.own) hanging(t, s.own.part(e.board), [e.u, y + 2.42, wall - e.side * 0.6], 2.9, 0.5, 'z', t.boards);
-    else hanging(t, PART[`exit${Math.min(3, i)}`], [e.u, y + 2.35, wall - e.side * 0.6], 1.6, 0.8 * 0.8, 'z');
+    const wall = e.side > 0 ? L.v1 : L.v0, at = (a, d) => [e.u + a, wall - e.side * d];
+    gates(t, at);
+    name([e], at, 'z');
   }
+  for (const g of s.galleries) {
+    yield;
+    const at = (a, d) => [g.u0 - Math.sign(g.u0) * d, g.v + a];
+    gates(t, at);
+    name(g.exits, at, 'x');
+  }
+}
+
+// Ticket gates behind a door of the hall, between two railings. at(a, d): the place a metres along the wall from the middle of
+// the door and d metres into the hall.
+function gates(t, at) {
+  const { b, s: { L: { hall: { y } } } } = t, w = EXIT / 2 + 0.05;
+  const box = (a, wide, y0, y1, d0, d1) => {
+    const [p, q] = [at(a - wide, d0), at(a + wide, d1)];
+    b.box(Math.min(p[0], q[0]), Math.max(p[0], q[0]), y + y0, y + y1, Math.min(p[1], q[1]), Math.max(p[1], q[1]));
+  };
+  for (const k of [-1, 1]) {
+    const [p, q] = [at(k * w, 0), at(k * w, GATES + 0.75)];
+    railing(t, [p[0], y, p[1]], [q[0], y, q[1]], { night: 0.8 });
+  }
+  for (const a of [-1.5, 0, 1.5]) {
+    b.use(0xc9ced1, KIND.steel, { night: 0.8 });
+    box(a, 0.13, 0, 1, GATES - 0.75, GATES + 0.75);
+    b.use(0x1d6fd1, KIND.screen, { glow: 0.5 });
+    box(a, 0.1, 1, 1.03, GATES + 0.4, GATES + 0.7);
+    b.use(0x2fd06a, KIND.screen, { glow: 0.7 });
+    box(a, 0.06, 0.7, 0.82, GATES + 0.748, GATES + 0.756);
+    for (const k of [-0.13, 0.13]) t.wall(...at(a + k, GATES - 0.75), ...at(a + k, GATES + 0.75), y, y + 1);
+  }
+}
+
+// The gallery from close by: its floor, railings and lamps. Its sides are open where the walkways leave.
+function galleryInside(t, { u0, u1, v, exits }) {
+  const { b, s } = t, { y } = s.L.hall, w = EXIT / 2, o = w + 0.35, k = Math.sign(u0), end = u1 + k * w;
+  t.floor([[u0, y, v - w], [u0, y, v + w], [end, y, v + w], [end, y, v - w]]);
+  t.floor([[u0, y + ROOF, v - o], [u0, y + ROOF, v + o], [end + k * 0.35, y + ROOF, v + o], [end + k * 0.35, y + ROOF, v - o]]);
+  const look = { high: 1.15, night: 0.7 };
+  for (const side of [-1, 1]) {
+    let from = u0;
+    for (const e of exits.filter((q) => q.side === side).sort((p, q) => Math.abs(p.u) - Math.abs(q.u))) {
+      railing(t, [from, y, v + side * w], [e.u - k * w, y, v + side * w], look);
+      from = e.u + k * w;
+    }
+    railing(t, [from, y, v + side * w], [end, y, v + side * w], look);
+  }
+  railing(t, [end, y, v - w], [end, y, v + w], look);
+  b.use(C.lamp, 0, { glow: 0.85 });
+  for (const u of range(Math.min(u0, end) + 1.2, Math.max(u0, end) - 1.2, 4)) b.box(u - 0.08, u + 0.08, y + 2.68, y + 2.74, v - 0.6, v + 0.6, 'yxXzZ');
 }
 
 function walkwayInside(t, e, frame) {

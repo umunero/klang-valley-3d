@@ -80,16 +80,21 @@ export function floorOf(p, u, v) {
 
 const between = (a, b, more = 0) => [Math.min(a, b) - more, Math.max(a, b) + more];
 
-// The covered ways from the hall of a station to the street: a bridge and stairs each, see walkwayShell() in stations.js.
-export function waysOut({ st, L, exits }, f = 0) {
+// The covered ways from the hall of a station to the street: a bridge and stairs each, see walkwayShell() in stations.js, and
+// the galleries to those farther away.
+export function waysOut({ st, L, exits, galleries }, f = 0) {
   const hall = st.y + L.hall.y, w = EXIT / 2;
-  return exits.flatMap(({ u, side, dir, drop, shape: { start, corner, top, foot } }) => {
+  const along = galleries.map(({ u0, u1, v }) => {
+    const [a, c] = between(u0, u1 + Math.sign(u0) * (w + EAVES));
+    return { id: 'gallery', f, u0: a, u1: c, v0: v - w - EAVES, v1: v + w + EAVES, y: hall, high: ROOF };
+  });
+  return [...exits.flatMap(({ u, side, dir, drop, shape: { start, corner, top, foot } }) => {
     const [v0, v1] = between(start[1], corner[1] + side * w), bridge = { id: 'bridge', f, u0: u - w - EAVES, u1: u + w + EAVES, v0, v1, y: hall, high: ROOF };
     if (drop < 0.4) return [bridge];
     const k = dir ? 0 : 1, long = between(top[k], foot[k] + Math.sign(foot[k] - top[k]) * EAVES), wide = between(corner[1 - k], corner[1 - k], w + EAVES);
     const [[a0, a1], [c0, c1]] = dir ? [long, wide] : [wide, long];
     return [{ id: 'down', f, u0: a0, u1: a1, v0: c0, v1: c1, along: dir ? 'u' : 'v', foot: foot[k], head: top[k], y: hall - drop, y2: hall, high: ROOF }, bridge];
-  });
+  }), ...along];
 }
 
 export function roomsOf(s) {
