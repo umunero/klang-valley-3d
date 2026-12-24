@@ -13,7 +13,7 @@ import { PICTURES as AT_FAHRENHEIT, fahrenheit, fahrenheitNear } from './fahrenh
 import { PICTURES as AT_LOT10, lot10 } from './lot10.js';
 import { PICTURES as AT_PAVILION, pavilion, pavilionNear } from './pavilion.js';
 import { PICTURES as AT_STARHILL, starhill, starhillNear } from './starhill.js';
-import { PICTURES as AT_SUNGEI, sungei } from './sungeiwang.js';
+import { PICTURES as AT_SUNGEI, sungei, sungeiNear } from './sungeiwang.js';
 import { ribbons } from './track.js';
 
 // The second sheet of the station: the pictures of all fronts. Empty as long as no place has one.
@@ -24,7 +24,7 @@ export { ZONES, LIGHTS, lights } from './crossing.js';
 export { CORNER_FOOT, POSTS, ROYAL, WAVES, cube, lot10Near } from './lot10.js';
 export { crystalFountain } from './pavilion.js';
 export { fahrenheitNear, pavilionNear };
-export { starhillNear };
+export { starhillNear, sungeiNear };
 export { COLUMNS, wraps } from './track.js';
 export { ALOR, ALOR_STALLS, HEDGES, RAILINGS, alor, hedgePieces, hedges, lantern, railings } from './street.js';
 

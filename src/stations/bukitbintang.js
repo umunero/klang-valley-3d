@@ -6,7 +6,7 @@
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
-import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, wraps } from './bukitbintang/look.js';
+import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { PICTURES } from './bukitbintang/pictures.js';
@@ -47,7 +47,7 @@ const boards = {
   // Malls, hotels and shops.
   ...PICTURES,
   lot10: { text: 'Lot 10', ink: '#f0303c', back: '#1a8558', w: 340, h: 146, weight: 800, slant: true },
-  sungei: { text: 'Sungei Wang', ink: '#1f7a4a', back: '#bfe0d2', w: 408, h: 128, weight: 700 },
+  sungei: { text: 'Sungei Wang', ink: '#1f7a4a', back: '#bfe0d2', w: 408, h: 128, weight: 700 }, // at the door of the bridge (bridges.js)
   fahrenheit: { text: 'fahrenheit88', ink: '#d3202c', back: '#f2f3f1', w: 508, h: 74, weight: 700 },
   yayasan: { text: 'REDLAND', ink: '#d3202c', back: '#e3ddd0', w: 508, h: 52, weight: 800 },
   wolo: { text: 'WOLO', ink: '#ffffff', back: '#15171a', w: 340, h: 120, weight: 700 },
@@ -392,6 +392,7 @@ function* near(t) {
   yield* lot10Near(t);
   yield* fahrenheitNear(t);
   yield* starhillNear(t);
+  yield* sungeiNear(t);
   [['drink', 0.7], ['malaysia', -0.9], ['bloom', 0.5]].forEach(([picture, turn], i) => lantern(t, THINGS[11 + i][1], THINGS[11 + i][2], turn, picture));
   yield;
   wraps(t);
