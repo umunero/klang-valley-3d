@@ -22,7 +22,7 @@ branches.
 
 | Session | Device | Job | Branch, already there |
 | --- | --- | --- | --- |
-| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip. Now: the way from [Blender](#blender) into the game | `blender` |
+| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | `blender`, ready to use |
 | **B1** | MacBook Air M5 (24 GB) | **Bukit Bintang** (H7) | `bukit-bintang-looks` |
 | **B2** | MacBook Air M5 | **KLCC** (H3) | `claude/place-klcc-e5a298` |
 | **B3** | MacBook Air M5 | **KL Sentral and Muzium Negara** (H4) | `claude/place-kl-sentral-80661d` |
@@ -62,14 +62,19 @@ version of the walk, only kept to compare.
 
 ### Blender
 
-Since 25 December 2026 the owner allows it: "can use blender". For everybody:
+Since 25 December 2026 the owner allows it: "can use blender". The way into the game is ready, on the branch `blender`:
 
-- **One way into the game for all.** A builds it now, on the branch `blender`. A shape from Blender becomes a part of a `Build`, like
-  everything else, so it gets the same light, the same tests and the same saving on weak devices. Nobody writes a loader of their own.
-  Until it is in `main`, go on with your list in code.
+- **Get it:** `git fetch`, then `git merge origin/blender` on your own branch. It only adds files and clashes with no branch. Then read
+  `models/README.md`. The example is a small shelter, `models/shelter.py`.
+- **One way for all.** A shape from Blender becomes a part of a `Build`, like everything else, so it gets the same light and the same tests, and
+  the tool makes a lighter form for weak devices. Nobody writes a loader of their own. If something is missing, write it into your notes,
+  under "Needed from the shared code"; A adds it.
 - **For what:** shapes that are clumsy in code, so curved, folded or rounded ones. What has to fit the map stays in code: platforms, halls,
-  streets, bridges, straight walls.
-- Do not build anything again only because of Blender. What is good stays.
+  streets, bridges, straight walls. Do not build anything again only because of Blender. What is good stays.
+- **Names** begin with your place, like `lot10-front`, so that nobody meets in one file. Everybody may add to `models/kit.py`, but not change what
+  is there.
+- Only who changes a model needs Blender, 4.1 or newer. If it is not on your computer, ask the owner before you install it.
+- Nobody has tried it on a Mac yet. Whoever is first there runs `npm run models -- shelter look` and writes into the notes whether it works.
 - Models of other people only when the owner says so, because of their licences.
 
 ### So that nothing is done twice
@@ -78,7 +83,8 @@ Since 25 December 2026 the owner allows it: "can use blender". For everybody:
   empty commit "Started by B2", with your own letter.
 - Push at least once an hour, also what is not finished. What is not pushed, the others cannot see. Only A pushes to `main`.
 - Do not start anything that is not in this table. Write the idea into your notes.
-- **Files:** B has `src/stations/`, `shared/stations.js` and single buildings in `src/landmarks/`. C has all other code. In `parts.js`, `hall.js`,
+- **Files:** B has `src/stations/`, `shared/stations.js`, single buildings in `src/landmarks/`, and its models in `models/` and `src/models/`. C has all
+  other code, except what turns models from Blender into the game, that is with A. In `parts.js`, `hall.js`,
   `boards.js`, `index.js` and `tests/stations.test.js` the four sessions of B make only small additions. Who needs something in the files of the
   other writes it into the notes, under "Needed from the shared code". C reads all notes before step 3.
 - Leave `docs/NEXT.md` and `docs/STATUS.md` alone on a branch. Write into `docs/handover/` and `docs/places/`; A brings it over.
@@ -86,7 +92,7 @@ Since 25 December 2026 the owner allows it: "can use blender". For everybody:
 
 ### The way into `main`
 
-One after the other, each after the owner's yes:
+One after the other, each after the owner's yes. `blender` can go in at any time: it only adds files, and nothing in the game uses them yet.
 
 1. The walk at Masjid Jamek.
 2. `bukit-bintang-looks`. The owner held it back until the place is right. But KLCC, KL Sentral and Pasar Seni are built on it and use its
