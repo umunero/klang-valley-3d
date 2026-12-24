@@ -625,6 +625,17 @@
 
 /* An upright phone. */
 @media (max-width: 600px) and (min-height: 521px), (max-width: 479px) {
+  /* The words have the whole width, and the rest a line below them. */
+  .kv-guide:not([hidden]) { grid-template-columns: auto minmax(0, 1fr) auto auto; gap: 4px 10px; padding-right: 8px; }
+  .kv-guide-top { display: contents; }
+  .kv-guide-words { grid-area: 1 / 2 / 2 / 5; }
+  .kv-guide-bar { grid-area: 2 / 1 / 3 / 3; }
+  .kv-guide-time { grid-area: 2 / 3; padding-left: 0; border-left: 0; }
+  .kv-guide-stop { grid-area: 2 / 4; }
+  .kv-guide-mins { font-size: 22px; }
+  /* One walks a little left of the middle. The small map would cover them there, so it stands at the right, unless the trains do. */
+  .kv--touch:not(.kv--trains) .kv-left { right: var(--rgt); }
+  .kv--touch:not(.kv--trains) .kv-minimap { align-self: flex-end; }
   .kv-side { width: min(232px, calc(100vw - 190px)); }
   .kv-dep-to { font-size: 14px; }
   .kv-dep-soon { font-size: 16px; }
@@ -645,8 +656,6 @@
 /* The smallest phones: the trains matter more than the small map. */
 @media (max-width: 379px) {
   .kv-guide-text { font-size: 15px; }
-  .kv-guide-time { padding-left: 8px; }
-  .kv-guide-mins { font-size: 22px; }
   .kv--touch .kv-guide-stop { min-width: 52px; padding: 0 8px; }
   .kv--trains .kv-side { width: 232px; }
   .kv--trains .kv-minimap { display: none; }
