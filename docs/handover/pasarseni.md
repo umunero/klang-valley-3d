@@ -76,9 +76,10 @@ pointing along the corridor (`Hall.next()` now sends it to `plan.links[0]` on a 
 - Hall exits that are named differently from `s.exits` end up as exit 0 (`Hall.up()` looks the name up).
 - For stations with a hall the generic menu "Exit A / B / D" and "Change to" does not come any more; links only via `plan.links`.
 - The map has the walkway to Pudu Sentral as footways on the ground; the real one is partly raised. The walkway in the game is on the ground too.
-- Stadium Merdeka: the ground falls 5 to 8 m from east to west under the grandstand, the deck of the pitch is level, so the back of the grandstand is about
-  5 m taller than on the photographs (the foyer is 9 m over the ground, the wall of the stands 4.5 m over the foyer) and the wall at the south-west corner is up
-  to 16 m high. A level cut for the pitch (like `level` in `shared/landmarks.js`) would fix it.
+- Stadium Merdeka: the deck of the pitch is level, but the ground on the west side is 5 to 8 m lower (terrain of the game: 45.6 to 49.9 m at the wall against
+  53.35 m for the deck). So the back of the grandstand and the wall of the stands stand taller there than on the photographs (the foyer is 9.2 m over the ground,
+  the plain wall above it about 4 m) and the wall is about 15 m high at the south-west corner. A level cut for the pitch (like `level` in `shared/landmarks.js`)
+  would fix it.
 
 ## Still a guess
 

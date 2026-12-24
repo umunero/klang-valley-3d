@@ -3,13 +3,13 @@
 //
 // KNOWN, with the sources (looked up on 25 December 2026, see docs/places/merdeka.md):
 // - The covered stand, the GRANDSTAND with the shell roof, is on the WEST side. OpenStreetMap has it as its own building (way 131746462,
-//   building=grandstand, 94 m x 31 m); a Malay Mail article of 31 August 2024 on the restoration names "the grandstand / western side"
+//   building=grandstand, 94 m x 31 m); a Malay Mail article of 31 August 2024 on the restoration names the grandstand on the western side
 //   under the shell roof; the satellite picture of 2026 (Airbus, Maxar) shows its roof in a grid on the west and open terraces on the east;
 //   the photographs of September 2024 on Wikimedia Commons show it with a wavy, scalloped front edge and dark columns, and (August 2026) the back
 //   of it with a red and white striped awning on the first floor and a row of arches above.
 // - 25 000 seats in the brief (20 000 after the restoration, says Malay Mail), a lower and an upper terrace, 14 tunnel entrances, 50
 //   turnstiles, four floodlight towers (120 ft, prestressed concrete), the biggest cantilever shell roofs in the world at its opening.
-// - The east, north and south terraces are open: the upper tiers that were added in 1986 and 1989 were taken away in 2024 (Malay Mail). The
+// - The east, north and south terraces are open: the upper tiers that were added later (1986 by Wikipedia, 1989 by Malay Mail) were taken away in 2024. The
 //   old manual scoreboard is back on the east terrace. A national heritage building. The pitch is grass and the track is blue.
 //
 // NOT KNOWN, so made up (simplified, to compare with pictures): the height of the towers (about 40 m, estimated) and where the four of
@@ -30,7 +30,8 @@
 // The frame of this file: the middle of the pitch is the origin, u runs along the east side to the north-north-east (the long axis, 23 degrees
 // from north), v out of the east side (to the east-south-east), so the grandstand is at v < 0. Heights are above sea level; P is the level of
 // pitch and track. The land falls 5 to 8 m from east to west under the grandstand and the map has no way to level it, so the deck is level at
-// the highest ground under it, and the wall is higher where the land is low (the back of the grandstand is 5 m higher than on the photographs).
+// the highest ground under it, and the wall is higher where the land is low (the back of the grandstand and the wall stand taller than on the
+// photographs; the wall is about 15 m high at the south-west corner).
 // A cut into the hill, as in real life, would need a level piece of ground (like `level` in shared/landmarks.js). The collision walls need
 // a station circle that reaches them (x, z, r of merdeka.js).
 
