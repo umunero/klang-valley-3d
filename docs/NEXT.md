@@ -11,6 +11,7 @@ computer on which the game was made does not have to do them.
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | Masjid Jamek built, not connected yet; 19 places open |
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
+| [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes |
 
 ## Start
 
@@ -36,9 +37,9 @@ name. The results are in `check-results/`.
 
 ## 1. Real phones and tablets
 
-The most important job. One Android phone and one iPhone were very smooth (see [devices.md](devices.md)), but that was before
-near trees, people and lamps were drawn at the right place, so they have to be measured again. A tablet and a weaker phone
-are missing.
+The most important job. One Android phone and one iPhone were very smooth (see [devices.md](devices.md)), but much has changed
+since then: near trees and lamps stand at the right place, and the other people and all cars are gone. So they have to be
+measured again. A tablet and a weaker phone are missing.
 
 The owner needs no computer for it: open the private page on claude.ai on the phone and go on with "Check this device" below.
 
@@ -65,26 +66,34 @@ phone (the result names it).
 
 ## 4. More even pictures on computers
 
-**Where it stands.** On a laptop with Intel Iris Xe graphics the game runs with 52 to 60 pictures a second. Two places are not
-even enough: Jalan Alor (86 to 92 %) and the ride on the monorail (88 %). On a screen of 1920 × 1080 the park and the
-monorail go down to about 30 pictures a second, although the chip could do more with a little less sharpness.
+**Where it stands.** A laptop with Intel Iris Xe graphics on its charger, level "medium", chosen by the game:
+
+- Window of 1366 × 768: 60 pictures a second, 98 % even, on the monorail too.
+- Window of 1920 × 1080: 55 to 58 pictures a second, 89 to 93 % even. Only the monorail is behind, with 47 to 51 pictures, 74 to
+  82 % even. With other people and cars it had 32 and 33 there.
+
+**Watch out:** while this laptop charges its battery, it holds its processor back again and again. In a window of 1920 × 1080
+one and the same version had 52, 37 and 57 pictures a second. So compare two versions only in turns: old, new, old, new.
 
 **What is known**
 
-- At 1366 × 768 on the level "medium" the graphics chip needs 10.6 to 12.6 ms for a picture; there are 16.7 ms. Dark corners take
-  1.7 to 2.7, the glow 0.3 to 2.4, smooth edges (4 samples) 2.2 to 3.5, shadows nearly nothing. The rest is about
-  5.5 ms and 5.9 ms for every million dots.
-- `firstStep` in `src/core/looks.js` guesses the first sharpness with older numbers: 2.7 ms and 6.5 ms for a million dots
-  (`dots` in `src/core/settings.js`). On "high" 9 and 7.3 were measured. So the start is too sharp, and
-  `src/core/pace.js` has to correct it while you play.
+- What a picture costs the graphics chip is a formula now, `costOf` in `src/core/looks.js`: a part that is always the same, a
+  part for the dots, and the work on the whole picture afterwards. On this laptop it is wrong by 5 % on average. The first
+  sharpness and `src/core/pace.js` both use it.
+- The city may use at most 71 % of the time for a picture (`ROOM` in `src/core/pace.js`). The browser needs the rest of the chip.
+- No other chip was measured. So weak ones (speed below 0.5) begin with an even 30 pictures, and try 60 about 15 seconds later.
+- At the first visit the looks of seven famous buildings are made one after the other, until about 40 seconds after the start.
+  Each one keeps a core of the processor busy for 2 to 3.5 seconds.
 
-**Ideas**: put the measured numbers into `firstStep`. Give glow and dark corners a step of their own before the pictures a second
-are halved. Give phones and tablets the level "medium" only from a chip speed of about 1.
+**Ideas**: one common look for famous buildings that are far away. Give glow and dark corners a step of their own. Measure
+`costOf` on another chip. Give phones and tablets the level "medium" only from a chip speed of about 1.
 
 **How to find the cause of late pictures.** In the console of the browser, `game.tally = (now) => …` is called at every picture;
 count those that come later than 1.5 times the usual. Then switch off one part after the other for some seconds, for
 example `game.ui.minimap.update = () => {}`, always in turns with everything switched on. That is how the small map was found: it
-made 26 % of the pictures late while you turned, now it is 1 %.
+made 26 % of the pictures late while you turned, now it is 1 %. If the page and the chip both seem to have time, something else
+uses the graphics thread of the browser. A recording with `chrome://tracing` (gpu, viz, skia) names it: that is how the painting
+of the ground was found. On the level "medium" a picture is about 950 calls to the chip, on "low" 340 to 640.
 
 **Done when** `npm run check:devices -- laptop` and `npm run check:devices -- desktop` show 95 % even or more at every place, and
 `npm test` passes.
@@ -102,14 +111,10 @@ decision of the owner. The map data keeps its own licence (ODbL), named in the R
 
 ## 6. Nicer looks
 
-None of this is necessary. In the order of what one notices first:
+This is not necessary.
 
-- People stand on the ground without a soft dark spot on the levels "low" and "lowest", so they seem to float a little.
-- Traffic lights work but have no poles.
-- Shops are typical ones, not the real shop of each address.
-- Nobody has looked closely at trains that turn round at the end of a line, or at the edges between map tiles.
-- Nobody has tried by hand to sit down in a train. In Safari on a Mac, nobody has tried to make the map larger with two
-  fingers on a real trackpad.
+- Shops are typical ones, not the real shop of each address. Only around Bukit Bintang their names are real, see
+  `src/stations/data/`.
 
 ## 7. Stations and streets like the real ones
 
@@ -117,8 +122,8 @@ The owner wants the city to look like the real one, and **public transport comes
 of them, and the malls, schools, hospitals and other places they lead to. The rest of the city comes later.
 
 There are two parts, and several devices can work at the same time: one takes 7a, each of the others takes one station of
-7b. Write for example **"Do job 7a in docs/NEXT.md"** or **"Do job 7b in docs/NEXT.md for Bukit Bintang"**. Names for the
-branches: `job-7a`, `job-7b-bukit-bintang`.
+7b. Write for example **"Do job 7a in docs/NEXT.md"** or **"Do job 7b in docs/NEXT.md for KLCC"**. Names for the
+branches: `job-7a`, `job-7b-klcc`.
 
 ### 7a. Change trains on foot
 
@@ -172,6 +177,8 @@ Chan Sow Lin (11 stations). After that one goes to Ampang and the other to Putra
 - **A guide that says one step at a time, and which way**: "Go up the escalator", "Stay inside the gates and follow number 3",
   "Go up to platform 2, Ampang Line to Ampang". Also arrows on the floor; so far they are only in the streets.
 - **The real platform numbers.** The signs only count the directions, except at Masjid Jamek (`platformNo`).
+- **The bridges at Bukit Bintang.** Doors lead from the ticket hall of the monorail straight to the bridges to Lot 10 and
+  Sungei Wang, but the guide still goes down to the street.
 - **The same in the lesson**, in the same steps and words.
 
 Done for all stations: the guide warns before one gets on a train to the wrong end and says why it makes a new route, and it
@@ -200,10 +207,16 @@ Damansara, Putra Heights and Tun Razak Exchange: there the two stations stand si
 ### 7b. One station after the other
 
 **Where it stands.** All 175 stations are at the right place and height, but they are made of the same parts: two kinds of
-roof for the raised ones, one kind of street entrance for the underground ones. No station has a look of its own. The streets
-have shop houses, buses, motorbikes, parked cars and lamps, but no bus stops, no signs to the station, no yellow paving for
-blind people, no parked motorbikes, no food stalls and no power lines. All malls look alike and have no name; only Suria KLCC
-and Sunway Pyramid have a model of their own.
+roof for the raised ones, one kind of street entrance for the underground ones. Only **Bukit Bintang** has a look of its own,
+and it is the example for the others: `src/stations/bukitbintang.js`. Elsewhere the streets have shop houses, trees and lamps,
+but no bus stops, no signs to the station, no yellow paving for blind people, no parked motorbikes and no food stalls, and the
+malls look alike and have no name (except Suria KLCC and Sunway Pyramid). Power lines are missing everywhere. Other people and
+all cars are switched off, to save work for the processor.
+
+Bukit Bintang also has a ticket hall to walk through, with signs and arrows on the floor to each exit (`hall` in the same file,
+see [the README](../src/stations/README.md)). At every other underground station the escalator still asks which exit people want.
+Most of their exits have places that the data script made up; exit B of Tun Razak
+Exchange stands in the middle of a zebra crossing. The real places go into `shared/stations.js`.
 
 **What to do for each station, in this order**
 
@@ -221,7 +234,6 @@ comes from our own map.
 
 | Station | Real links | Also close |
 | --- | --- | --- |
-| Bukit Bintang (KG18A, MR6) | monorail: [walkway to Lot 10 and Sungei Wang][bb1]; MRT: [entrance D at Lot 10][bb2] | Fahrenheit 88, Pavilion, The Starhill, Plaza Low Yat, Jalan Alor |
 | Tun Razak Exchange (KG20, PY23) | [below ground into the mall The Exchange TRX][trx] | TRX City Park |
 | KLCC (KJ10) | [below ground to Suria KLCC, and an entrance in Avenue K][klcc] | KLCC Park, Petrosains |
 | KL Sentral (KJ15, KT1, MR1) and Muzium Negara (KG15) | [walkway of 240 m between the two][sentral]; the mall NU Sentral lies on the way to the monorail | National Museum, schools in Brickfields |
@@ -242,8 +254,8 @@ hospital. The names are in `public/data/places.bin`; `landmarkNear` in `src/ui/f
 **Rules**
 
 - Look at photos of the real place first, but put none of them into the game. Write names in plain letters, without logos.
-- What belongs to one station only gets a file of its own, as the landmarks have (`src/landmarks/README.md`). Then several
-  devices do not change the same file. The shared parts are in `src/transit/stations.js`, the looks of malls and shops in
+- What belongs to one station only gets a file of its own, see [src/stations/README.md](../src/stations/README.md). Then
+  several devices do not change the same file. Pieces for all stations are in `src/stations/parts.js`. The shared parts are in `src/transit/stations.js`, the looks of malls and shops in
   `src/world/buildings.js`, `src/world/facade.js` and `src/world/shopart.js`.
 - Exits, pavements and the way of the guide stay free. Footbridges come from the map: look first what is there already.
 - No KTM, also where its trains stop in reality: KL Sentral, Abdullah Hukum, Bandar Tasik Selatan.
@@ -253,10 +265,28 @@ hospital. The names are in `public/data/places.bin`; `landmarkNear` in `src/ui/f
 platform, and can walk from the train to the mall or the school by the real way. The pictures are as even as before, and
 `npm test` passes. Then take the station out of the table and write a line into [STATUS.md](STATUS.md).
 
+## 8. The new start in Safari and Firefox
+
+On 24 December the start of the city was built anew: helpers in the background make shapes, and the programs for the
+graphics chip are made while the files are still on their way (`src/workshop/`, `src/world/programs.js`, `openCity` in
+`src/city.js`). It has been tried in Chrome and in Safari on an imitated iPhone. A real iPhone, Safari on a Mac and Firefox
+are still missing. The other people and all cars went away on the same day.
+
+1. `npm run build`, `npm run preview`, then open the address in Safari and in Firefox, each time in a new private window.
+2. While the city is loading, type a trip into From and To. The page has to answer at once.
+3. Look at the first picture: the Petronas Towers, trees and lakes have to be there, and no trains at the towers. Grass, paths and
+   streets need their colours: the processor paints them now.
+   After a few seconds the fronts of the houses get more details. That must not stop the picture.
+4. Press **Check this device**. It has to end with "No errors" and "picture fine" at every place. The line "Ready after" says
+   how long the start took and when the last details were there.
+
+**Done when** Safari and Firefox have a new line in [devices.md](devices.md), best also a real iPhone. The lines with a star
+there can go then.
+**If something is missing or the city does not open:** the result names the error. `?2d` at the end of the address always
+opens the lesson and the map.
+
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
-[bb1]: https://mrt.com.my/kl_monorail/Bukit_Bintang.htm
-[bb2]: https://www.klia2.info/rail/mrt-sbk/bukit-bintang-mrt-station/
 [trx]: https://en.wikipedia.org/wiki/Tun_Razak_Exchange_MRT_station
 [klcc]: https://en.wikipedia.org/wiki/KLCC_LRT_station
 [sentral]: https://paultan.org/2017/06/30/kl-sentral-muzium-negara-mrt-pedestrian-link-opens-july-17-with-launch-of-mrt-sg-buloh-kajang-phase-2

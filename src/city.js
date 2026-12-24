@@ -7,7 +7,7 @@ import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { rest } from './core/chores.js';
 import { ChipTime } from './core/chiptime.js';
 import { cityIsFine, cityRuns, goFlat, keepPlace, tooMuch } from './core/device.js';
-import { drawSteps, firstStep, lighten, workSteps } from './core/looks.js';
+import { CRISP, costOf, drawSteps, enlarged, firstStep, lighten, workSteps } from './core/looks.js';
 import { clamp } from './core/math.js';
 import { Pace } from './core/pace.js';
 import { LEVELS, ORDER, better, chooseLevel, handheld, learn, levelFor, lower, save, settings } from './core/settings.js';
@@ -15,12 +15,10 @@ import { settle } from './core/settle.js';
 import { Sound } from './core/sound.js';
 import { MINUTE } from './game.js';
 import { Landmarks } from './landmarks/index.js';
-import { Passersby } from './life/crowd.js';
-import { carShapes } from './life/fleet.js';
+import { DarkSpots } from './life/darkspots.js';
 import { Marker } from './life/marker.js';
 import { peopleMaterials } from './life/people.js';
 import { Follow, Player } from './life/player.js';
-import { Traffic } from './life/traffic.js';
 import { loadData, loadGround } from './load.js';
 import { Places } from './places.js';
 import { Guide } from './transit/guide.js';
@@ -44,9 +42,9 @@ import { Sky } from './world/sky.js';
 import { World, loadLand } from './world/world.js';
 
 const STILL = { x: 0, y: 0 };
-const CRISP = 1.25; // pictures with fewer dots for one dot of the page are enlarged by picture.js
 
 const JERKY = 45; // ms from one picture to the next that nobody would call smooth
+const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
 // What the game can do once there is a city.
 const CITY = {
@@ -101,7 +99,8 @@ const CITY = {
     this.world.light = this.light;
     await rest();
     this.peopleMaterials = peopleMaterials();
-    this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows });
+    this.spots = new DarkSpots(scene, quality.shadows ? 0.6 : 1);
+    this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows, spots: this.spots });
     this.world.paintLand(await files.land);
     this.programs.more();
     progress?.(0.5);
@@ -161,8 +160,9 @@ const CITY = {
     }
     player.draw();
     this.world.update(player.x, player.z);
-    const from = performance.now();
-    this.world.chores.run(this.busy ? 12 : this.spare);
+    const from = performance.now(), { chores } = this.world;
+    // While the graphics chip catches up in the dark, nothing new is built that can wait.
+    if (!this.catching || chores.urgent) chores.run(this.busy && chores.urgent ? 12 : this.spare);
     this.chored = performance.now() - from;
   },
 
@@ -182,9 +182,8 @@ const CITY = {
     if (this.fits !== this.picture.w || this.ratio !== scale || this.high !== h) {
       this.ratio = scale;
       this.high = h;
-      // A picture with few dots is enlarged by picture.js, because browsers only make it blurry.
-      const full = Math.min(this.dpr, CRISP), larger = scale < full * 0.95;
-      renderer.setPixelRatio(larger ? full : scale);
+      const larger = enlarged(scale, this.dpr);
+      renderer.setPixelRatio(larger ? Math.min(this.dpr, CRISP) : scale);
       renderer.setSize(w, h);
       this.picture.resize(larger ? Math.max(1, Math.round(w * scale)) : c.width, larger ? Math.max(1, Math.round(h * scale)) : c.height, larger);
       this.fits = this.picture.w;
@@ -211,11 +210,14 @@ const CITY = {
 
   run() {
     this.running = true;
+    this.shown = 0; // pictures
+    this.catching = 0; // more than 0 while the graphics chip catches up in the dark, see drawn()
+    this.hold = false; // no picture just now
     const { pace, chip } = this;
     let last = performance.now();
     const frame = (now) => {
       requestAnimationFrame(frame);
-      if (this.still) return void (last = now);
+      if (this.still || this.hold) return void (last = now);
       if (this.lost) {
         this.mourn((now - last) / 1000);
         last = now;
@@ -240,6 +242,7 @@ const CITY = {
         this.render();
         chip.end();
       }
+      this.shown++;
       const work = performance.now() - from - this.chored;
       this.work += (work - this.work) * 0.08;
       this.spare = clamp(pace.goal - this.work - 3, 1.5, 7);
@@ -313,8 +316,8 @@ const CITY = {
     const dpr = window.devicePixelRatio || 1, { pace, known } = this;
     Object.assign(this, { w, h, dpr });
     this.looks = drawSteps(this.base, w, h, handheld() ? Math.min(1.7, dpr) : dpr); // phones get hot
-    const last = this.looks.length - 1;
-    pace.climb(last);
+    const last = this.looks.length - 1, chip = this.chip.speed;
+    pace.climb(last, pace.steps.work, this.looks.map((s) => costOf(s, this.base, w, h, chip)));
     if (!this.fitted) {
       // What was right last time, or what the speed test says.
       this.fitted = true;
@@ -322,7 +325,7 @@ const CITY = {
         const at = this.looks.findIndex((s) => s.scale <= known.scale + 0.01);
         pace.draw = at < 0 ? last : at;
       } else {
-        const first = firstStep(this.looks, this.base, w, h, this.chip.speed * (handheld() ? 0.75 : 1), this.brain);
+        const first = firstStep(this.looks, this.base, w, h, chip, this.brain);
         pace.draw = first.draw;
         pace.every = Math.max(pace.every, first.every * pace.first);
       }
@@ -355,10 +358,66 @@ const CITY = {
     this.measured(this.w, this.h);
   },
 
+  // ---------- while much is new ----------
+
+  // Resolves when the graphics chip keeps up with the page again. After a jump to a new place it is up to two seconds
+  // behind, and for so long the picture stands still. So it stays dark until then. It gets one picture at a time:
+  // nobody sees them, and more would only make it longer.
+  async drawn(most = 3500) {
+    const gl = this.renderer.getContext(), until = performance.now() + most, late = () => performance.now() > until;
+    this.catching++;
+    try {
+      for (let n = 0, before = Infinity; !late(); n++) {
+        const { shown } = this;
+        this.hold = false;
+        while (this.shown === shown && !late()) await pause(4);
+        this.hold = true;
+        const from = performance.now(), fence = gl.fenceSync(gl.SYNC_GPU_COMMANDS_COMPLETE, 0);
+        while (fence && gl.clientWaitSync(fence, gl.SYNC_FLUSH_COMMANDS_BIT, 0) === gl.TIMEOUT_EXPIRED && !late()) await pause(4);
+        gl.deleteSync(fence);
+        const behind = performance.now() - from;
+        // Quick enough, or as quick as it will be on this device.
+        if (behind < Math.max(50, this.pace.goal * 3) || (n > 2 && behind > before * 0.7)) break;
+        before = behind;
+      }
+    } finally {
+      this.hold = false;
+      this.catching--;
+    }
+  },
+
+  // For a while pictures may come late, and that says nothing about this device: nothing is noted down for the next
+  // visit, and then the pace keeper begins anew. over: resolves when that is over.
+  async rough(over) {
+    const { every, draw, work } = this.pace;
+    this.before ??= { every, draw, work };
+    this.unfinished = (this.unfinished ?? 0) + 1;
+    try {
+      await over;
+    } finally {
+      // Unless something else is still going on.
+      if (!--this.unfinished) {
+        this.pace.retry(this.before);
+        this.before = null;
+      }
+    }
+  },
+
+  // The player comes to another place, and what is there has to be built.
+  arrive() {
+    return this.rough(this.built());
+  },
+
+  // Resolves when all of that is there, also what is far away. Somebody who drives on always finds something new.
+  async built(most = 15000) {
+    const { world } = this, until = performance.now() + most;
+    do await pause(100); while ((this.busy || world.waiting || world.chores.busy) && performance.now() < until);
+  },
+
   // Keeps what was found for the next visit. If the level was much too much, or much too little, the
   // next visit starts with another one.
   remember(now) {
-    if (now < (this.nextNote ?? 0)) return;
+    if (this.unfinished || now < (this.nextNote ?? 0)) return;
     this.nextNote = now + 5000;
     this.notes = (this.notes ?? 0) + 1;
     const { pace, chip } = this, { found, level: wish } = settings;
@@ -397,12 +456,26 @@ function cityFiles({ x, z }) {
   return { ...files, pieces };
 }
 
+// Other people and cars. They are only loaded if the level has any, see settings.js.
+async function crowded(game, shop) {
+  const { people, cars } = game.quality, parts = {};
+  const [crowd, traffic] = await Promise.all([people && import('./life/crowd.js'), cars && import('./life/traffic.js')]);
+  if (crowd) parts.passersby = () => new crowd.Passersby(game);
+  if (traffic) {
+    const shapes = traffic.carShapes(shop);
+    shapes.catch(() => {}); // seen when they are needed
+    parts.traffic = async () => new traffic.Traffic(game, { shapes: await shapes });
+  }
+  return parts;
+}
+
 // Fills the city. What takes long is made by the shop in the background, the rest here piece by piece: somebody may
 // be using the lesson at this time, and it has to answer at once.
 async function fillCity(game, { shop, files, lines, from, loading }) {
   const signs = makeShopArt(), noise = shop.make('noise').then(useNoise), leaves = shop.make('leaves');
-  const cars = carShapes(shop), trains = lines.then(() => trainShapes(game.network, shop));
+  const trains = lines.then(() => trainShapes(game.network, shop)), others = crowded(game, shop);
   trains.catch(() => {}); // lines tells what is wrong
+  others.catch(() => {}); // seen below
   await game.load(files, leaves, (share) => loading(share * 0.6));
   await lines;
   const { network, world, quality, programs } = game;
@@ -418,8 +491,7 @@ async function fillCity(game, { shop, files, lines, from, loading }) {
     guide: () => new Guide(game, game.planner),
     places: () => new Places(game),
     fountains: () => new Fountains(world),
-    passersby: () => new Passersby(game),
-    traffic: async () => new Traffic(game, { shapes: await cars }),
+    ...(await others),
     sound: () => new Sound(game),
   };
   for (const name in parts) {
@@ -447,11 +519,13 @@ export async function openCity(game, lines, loading, back) {
   }
   const marker = new Marker(game.scene);
   // People walk around cars, not through them.
-  const { limit } = game;
-  game.limit = (x, z, player) => {
-    const at = limit(x, z, player);
-    return game.traffic.push(at.x, at.z, 0.32, player.y);
-  };
+  if (game.traffic) {
+    const { limit } = game;
+    game.limit = (x, z, player) => {
+      const at = limit(x, z, player);
+      return game.traffic.push(at.x, at.z, 0.32, player.y);
+    };
+  }
   loading(0.35);
 
   const { update } = game;
@@ -478,9 +552,9 @@ export async function openCity(game, lines, loading, back) {
       },
     },
     game.guide,
-    game.passersby,
+    ...(game.passersby ? [game.passersby] : []),
     { update: (dt) => marker.update(dt, game.guide, game.camera, game.clock) },
-    game.traffic,
+    ...(game.traffic ? [game.traffic] : []),
     game.sound,
   );
   await game.landmarks.loaded;
@@ -499,7 +573,11 @@ export async function openCity(game, lines, loading, back) {
   game.render();
   game.run();
   game.ready = true;
-  if (programs.behind) buildings.finish(prepare);
+  if (programs.behind) {
+    // The longest programs are made while the city can already be used.
+    game.completeAt = 0;
+    game.rough(buildings.finish(prepare).then(() => Promise.all(programs.made.values()))).then(() => (game.completeAt = performance.now()));
+  }
   game.pictures?.close(); // the city paints the map from now on
   game.pictures = null;
   document.addEventListener('visibilitychange', () => document.hidden && !game.lost && keepPlace(game.whereabouts()));

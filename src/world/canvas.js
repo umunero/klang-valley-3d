@@ -15,6 +15,10 @@ export function newCanvas(w, h = w) {
   return Object.assign(document.createElement('canvas'), { width: w, height: h });
 }
 
+// Brushes that leave the graphics chip alone. Without this wish a browser lets the chip paint, also for a helper in the
+// background, in one queue with the pictures of the city. For the ground of a new place they had to wait for up to 0.4 seconds.
+export const brushFor = (canvas, more) => canvas.getContext('2d', { willReadFrequently: true, ...more });
+
 // The finished picture, as cheap as possible to hand over.
 export const pictureOf = (canvas) => (canvas.transferToImageBitmap ? canvas.transferToImageBitmap() : canvas);
 

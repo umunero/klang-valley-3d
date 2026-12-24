@@ -13,6 +13,9 @@ import { MODELS, colorFor } from './carshapes.js';
 import { Drive } from './drive.js';
 import { Fleet } from './fleet.js';
 import { RoadNet, SPEED, angle } from './roadnet.js';
+import { Signals, mayCross, mayGo } from './signals.js';
+
+export { carShapes } from './fleet.js'; // what a Traffic needs, see city.js
 
 const POINTS = 420; // path points per car
 const AHEAD = 115; // metres of path kept ready in front
@@ -114,6 +117,7 @@ export class Traffic {
     this.parkedMax = Math.round((game.quality?.cars ?? 34) * 2.5);
     const parent = game.world?.surface ?? game.scene;
     this.fleet = fleet ?? (parent ? new Fleet(parent, game.quality, shapes, game.quality.cars + this.parkedMax + 12) : null);
+    this.posts = parent ? new Signals(parent, game.quality) : null;
     this.rand = numbers(seed);
     this.cars = []; // moving
     this.spare = [];
@@ -205,6 +209,7 @@ export class Traffic {
     }
     yield* this.net.update();
     this.rebuild();
+    this.posts?.renew(this.net, this.game.world.solids);
     this.known = true;
   }
 
@@ -676,8 +681,16 @@ export class Traffic {
 
   green(j, g) {
     this.sample(g.car, g);
-    const phase = (this.clock + j.offset) % 42;
-    return Math.abs(Math.cos(g.heading - j.axis)) > 0.7 ? phase < 18 : phase >= 21 && phase < 39;
+    return mayGo(j, g.heading, this.clock);
+  }
+
+  // For people on foot: the lights at a place where they want to cross, and whether they may, see roadnet.js.
+  lightsAt(x, z, y) {
+    return this.net.lightsAt(x, z, y);
+  }
+
+  mayCross(lights, need) {
+    return mayCross(lights.j, lights.a, this.clock, need);
   }
 
   mayGo(car, g) {
@@ -1095,6 +1108,7 @@ export class Traffic {
     const { fleet, opt, game } = this;
     if (!fleet) return;
     this.findShown();
+    this.posts?.update(game.player.x, game.player.z, this.clock);
     fleet.group && (fleet.group.visible = !game.world.underground);
     const h = game.hours;
     const lights = clamp(h < 12 ? (7.2 - h) * 3 : (h - 18.8) * 3, 0, 1);

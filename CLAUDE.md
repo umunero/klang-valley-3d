@@ -1,6 +1,6 @@
 # Klang Valley 3D
 
-A browser game: learn to travel with Rapid KL, then walk, drive and ride trains through the real Klang Valley. three.js,
+A browser game: learn to travel with Rapid KL, then walk and ride trains through the real Klang Valley. three.js,
 plain JavaScript modules, Vite. No framework, no TypeScript.
 
 - What it can do and how to start it: [README.md](README.md)
@@ -16,6 +16,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
   front of them, then the malls, schools, hospitals and other places they lead to. The rest of the city comes later.
 - Teach people how to use Rapid KL by "From" and "To", also inside a station: which way to walk from one train to the next,
   and which train to take where two lines share a platform. Both are open: job 7 in [docs/NEXT.md](docs/NEXT.md).
+- No other people and no cars, to save work for the processor (24 December 2026). Their code is still there, but not loaded:
+  the numbers of `people` and `cars` in `src/core/settings.js` are 0. With other numbers they come back.
 - It must run on every device, and smoothly. Weak devices get a simpler city, very weak or old ones the lesson and the map.
 
 ## Rules
@@ -28,6 +30,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 - The start: the lesson has to answer while the city is loading. What takes long to work out is made in `src/workshop/` in the
   background, the rest on the page with `await rest()` in between. `src/world/programs.js` makes the programs for the graphics
   chip: a new material has to go through `tune()` in `src/world/shade.js`, or the picture stands still when it is first seen.
+- Pictures for the city that are painted while somebody plays get their brush from `brushFor()` in `src/world/canvas.js`.
+  Otherwise the browser paints them on its graphics thread, also those of the helpers, and the city stands still meanwhile.
 - `src/core/settings.js` holds the four levels, `src/core/looks.js` and `src/core/pace.js` keep the pictures even. After a
   change there, compare `npm run check:devices` before and after.
 - Every screen has to fit on 320 × 568 and work with fingers as well as with keyboard and mouse.

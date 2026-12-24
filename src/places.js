@@ -4,6 +4,7 @@ import { TILE, inWorld, tileKey } from '../shared/geo.js';
 import { BRIDGE } from '../shared/kinds.js';
 import { LANDMARKS } from '../shared/landmarks.js';
 import { clamp } from './core/math.js';
+import { detailOf } from './world/detail.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const PATIENCE = 14000; // milliseconds to wait for the streets of a new place
@@ -26,6 +27,7 @@ export class Places {
     const { list } = game.stations, id = place.station;
     const station = typeof id === 'string' ? list.find((s) => Object.values(s.st.codes).includes(id)) : list[id];
     game.busy = true;
+    game.arrive();
     game.dark.textContent = place.name ?? station?.name ?? '';
     game.dark.classList.add('on');
     await wait(game.quick ? 0 : 420);
@@ -63,23 +65,25 @@ export class Places {
     follow.pitch = place.pitch ?? (seen ? 0.08 : -0.08);
     follow.now = Math.min(follow.now, follow.far);
     await wait(game.quick ? 0 : 260);
-    // The light goes on when everything close by is built.
+    // The light goes on when everything close by is built and drawn.
     const until = performance.now() + 3000;
     while (world.chores.urgent && performance.now() < until) {
       world.chores.run(8);
       await wait(8);
     }
+    await game.drawn();
     if (mine !== this.count) return;
     game.dark.classList.remove('on');
     game.busy = false;
   }
 
-  // Are the streets around a place there?
+  // Is there all that this device shows around a place? On a weak one a tile 100 m away stays simple, and to wait for
+  // more would keep it dark for 14 seconds.
   loaded(x, z) {
     const { world } = this.game;
     for (const [a, b] of [[0, 0], [-130, -130], [130, -130], [-130, 130], [130, 130]]) {
       const tx = Math.floor((x + a) / TILE), tz = Math.floor((z + b) / TILE), key = tileKey(tx, tz);
-      if (inWorld(tx, tz) && world.tiles.get(key)?.detail !== 2 && !world.failed.has(key)) return false;
+      if (inWorld(tx, tz) && (world.tiles.get(key)?.detail ?? -1) < detailOf(world.quality, tx, tz, x, z) && !world.failed.has(key)) return false;
     }
     return true;
   }

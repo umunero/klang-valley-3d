@@ -19,9 +19,9 @@ import { buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
 import { indexWalls } from '../src/world/walls.js';
-import { CRAFTS } from '../src/workshop/crafts.js';
+import { slowness } from './slowness.js';
 
-const shapes = await carShapes({ make: async (kind, about) => CRAFTS[kind](about) });
+const shapes = await carShapes({ make: async (kind, about, craft) => craft(about) });
 
 const SECONDS = Number(process.env.TRAFFIC_SECONDS ?? 600);
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
@@ -297,7 +297,7 @@ function report(name, traffic, r) {
   if (r.examples.length) console.log('  overlaps, first ones:', r.examples.map((e) => JSON.stringify(e)).join(' '), 'longest pairs', JSON.stringify(r.worstPairs));
 }
 
-function judge(r, traffic) {
+async function judge(r, traffic) {
   assert.ok(r.overlapShare <= 0.002, `overlap ${r.overlapShare}`);
   assert.ok(r.onRight <= r.checked * 0.002, `${r.onRight} of ${r.checked} on the right half`);
   assert.ok(r.off <= r.checked * 0.002, `${r.off} of ${r.checked} off the road`);
@@ -305,7 +305,7 @@ function judge(r, traffic) {
   assert.ok(r.longest <= 60, `stood ${r.longest} s`);
   assert.ok(r.goalError < 0.1, `count ${r.goalError}`);
   assert.ok(r.popIn === 0 && r.popOut === 0, `seen appearing ${r.popIn}, vanishing ${r.popOut}`);
-  assert.ok(r.clean < 0.8, `update ${r.clean} ms`);
+  assert.ok(r.clean < 0.8 * (await slowness()), `update ${r.clean} ms`);
   assert.ok(traffic.cars.length > 0);
 }
 
@@ -409,7 +409,7 @@ for (const [name, x, z] of [['city centre', -1000, 1000], ['Petronas area', 100,
       }
     });
     report(name, traffic, r);
-    judge(r, traffic);
+    await judge(r, traffic);
   });
 }
 
