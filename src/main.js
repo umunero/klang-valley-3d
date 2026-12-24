@@ -1,0 +1,37 @@
+// Starts everything: first the screens with the lesson and the map, then the 3D city behind them.
+
+import './core/old.js';
+import './core/troubles.js';
+import { FLAT, lastPlace, whyFlat } from './core/device.js';
+import { Game } from './game.js';
+import { loadData } from './load.js';
+import { Network } from './transit/network.js';
+import { UI } from './ui/ui.js';
+
+const game = (window.game = new Game(document.querySelector('#view')));
+const ui = (game.ui = new UI(game));
+
+const lines = loadData('transit.bin').then((data) => {
+  game.network = new Network(data);
+  ui.finder.prepare();
+});
+
+// ?2d leaves the city out, ?3d shows it even where it would be slow, ?check tests how smooth it is.
+const wish = new URLSearchParams(location.search);
+ui.start(whyFlat({ asked: wish.has('2d'), force: wish.has('3d') }).then(async (flat) => {
+  if (flat) {
+    ui.intro.flat(flat);
+    return lines;
+  }
+  ui.intro.back = lastPlace();
+  try {
+    const { openCity } = await import('./city.js');
+    await openCity(game, lines, ui.loading, ui.intro.back);
+  } catch (err) {
+    console.error(err);
+    game.still = true;
+    ui.intro.flat(FLAT.load);
+    return lines;
+  }
+}));
+if (wish.has('check')) ui.intro.checkNow();

@@ -1,0 +1,175 @@
+// Builds solid things out of flat pieces: stations, trains, landmarks. Every piece has a colour,
+// a kind of surface (tiles, concrete, steel ...) and its own light. The material that draws them
+// is richMaterial in materials.js. Nothing here needs three.js, so it also runs in the background;
+// built.js turns the result into something to draw.
+
+import earcut from 'earcut';
+
+export const KIND = { plain: 0, tile: 1, ribs: 2, concrete: 3, bumps: 4, steel: 5, panel: 6, louver: 7, ballast: 8, glass: 9, cloth: 10, paint: 11, stone: 12, tower: 13, gold: 14, screen: 15 };
+
+export class Build {
+  constructor() {
+    this.pos = [];
+    this.dir = [];
+    this.paint = [];
+    this.info = [];
+    this.uv = [];
+    this.idx = [];
+    this.move = null; // (x, y, z) => [x, y, z], where the pieces really go
+    this.more = null; // extra numbers per point, see trains
+    this.extra = [];
+    this.always = 0; // the least light everything gets, for rooms below the ground
+    this.use(0x888888);
+  }
+
+  // glow: 1 is a lamp. night: light of nearby lamps after dark. lit: light that is always on.
+  use(hex, kind = 0, { glow = 0, night = 0, lit = 0, tint = 0 } = {}) {
+    this.color = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255, Math.round(glow * 255)];
+    this.sort = [kind, Math.round(night * 255), Math.round(Math.max(lit, this.always) * 255), Math.round(tint * 255)];
+    return this;
+  }
+
+  // A flat piece with any number of corners, counter-clockwise when seen from the front.
+  face(points, normal = null, uvs = null) {
+    const n = this.pos.length / 3;
+    const real = this.move ? points.map((p) => this.move(p[0], p[1], p[2])) : points;
+    const flat = across(points);
+    const dir = normal ? null : this.move ? across(real) : flat;
+    const ax = Math.abs(flat[0]), ay = Math.abs(flat[1]), az = Math.abs(flat[2]);
+    real.forEach((p, i) => {
+      this.pos.push(p[0], p[1], p[2]);
+      const d = normal ? (Array.isArray(normal[0]) ? normal[i] : normal) : dir;
+      this.dir.push(d[0] * 127, d[1] * 127, d[2] * 127, 0);
+      this.paint.push(...this.color);
+      this.info.push(...this.sort);
+      if (this.more) this.extra.push(...this.more);
+      const q = points[i];
+      if (uvs) this.uv.push(uvs[i][0], uvs[i][1]);
+      else if (ay >= ax && ay >= az) this.uv.push(q[0], q[2]);
+      else if (ax >= az) this.uv.push(q[2], q[1]);
+      else this.uv.push(q[0], q[1]);
+    });
+    for (let i = 2; i < points.length; i++) this.idx.push(n, n + i - 1, n + i);
+    return this;
+  }
+
+  // sides: which of the faces to make, as letters: x X y Y z Z (small is the low side).
+  box(x0, x1, y0, y1, z0, z1, sides = 'xXyYzZ') {
+    if (x0 > x1) [x0, x1] = [x1, x0];
+    if (y0 > y1) [y0, y1] = [y1, y0];
+    if (z0 > z1) [z0, z1] = [z1, z0];
+    if (sides.includes('Z')) this.face([[x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1]]);
+    if (sides.includes('z')) this.face([[x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0]]);
+    if (sides.includes('X')) this.face([[x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1]]);
+    if (sides.includes('x')) this.face([[x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0]]);
+    if (sides.includes('Y')) this.face([[x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0]]);
+    if (sides.includes('y')) this.face([[x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1]]);
+    return this;
+  }
+
+  // A square beam between two points.
+  beam(a, b, w, h = w) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const l = Math.hypot(...d) || 1;
+    const f = d.map((v) => v / l);
+    const up = Math.abs(f[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
+    let s = cross(f, up);
+    const sl = Math.hypot(...s);
+    s = s.map((v) => (v / sl) * (w / 2));
+    const t = cross(s.map((v) => (v * 2) / w), f).map((v) => v * (h / 2));
+    const p = (e, i, j) => e.map((v, k) => v + s[k] * i + t[k] * j);
+    const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]];
+    for (let i = 0; i < 4; i++) {
+      const [q, r] = [c[i], c[(i + 1) % 4]];
+      this.face([p(a, ...r), p(a, ...q), p(b, ...q), p(b, ...r)], null, [[0, 0], [0, w], [l, w], [l, 0]]);
+    }
+    this.face(c.map((q) => p(a, ...q)));
+    this.face([...c].reverse().map((q) => p(b, ...q)));
+    return this;
+  }
+
+  // A round post, pipe or cone.
+  tube(a, b, r0, r1 = r0, sides = 10, caps = true) {
+    const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]];
+    const l = Math.hypot(...d) || 1;
+    const w = d.map((v) => v / l);
+    let u = cross(Math.abs(w[1]) > 0.9 ? [1, 0, 0] : [0, 1, 0], w);
+    const ul = Math.hypot(...u);
+    u = u.map((v) => v / ul);
+    const v = cross(w, u);
+    const o = (i) => { const q = (i / sides) * Math.PI * 2; return u.map((x, k) => x * Math.cos(q) + v[k] * Math.sin(q)); };
+    const zero = this.move ? this.move(0, 0, 0) : null;
+    const turn = (n) => (this.move ? this.move(...n).map((x, k) => x - zero[k]) : n);
+    for (let i = 0; i < sides; i++) {
+      const p = o(i), q = o(i + 1);
+      const at = (e, n, r) => e.map((x, k) => x + n[k] * r);
+      const np = turn(p), nq = turn(q);
+      const c = (r0 * Math.PI * 2) / sides;
+      this.face([at(a, p, r0), at(a, q, r0), at(b, q, r1), at(b, p, r1)], [np, nq, nq, np], [[i * c, 0], [(i + 1) * c, 0], [(i + 1) * c, l], [i * c, l]]);
+    }
+    if (caps) {
+      const ring = (e, r) => Array.from({ length: sides }, (_, i) => e.map((x, k) => x + o(i)[k] * r));
+      if (r0 > 0.01) this.face(ring(a, r0).reverse());
+      if (r1 > 0.01) this.face(ring(b, r1));
+    }
+    return this;
+  }
+
+  // Joins outlines (lists of points, all the same length) into a skin.
+  skin(rings, { closed = true, smooth = false, uvs = null } = {}) {
+    const n = rings[0].length, m = closed ? n : n - 1;
+    for (let r = 1; r < rings.length; r++) {
+      for (let i = 0; i < m; i++) {
+        const j = (i + 1) % n;
+        const a = rings[r - 1][i], b = rings[r - 1][j], c = rings[r][j], d = rings[r][i];
+        this.face([a, b, c, d], smooth ? smooth(r, i, j) : null, uvs ? uvs(r, i) : null);
+      }
+    }
+    return this;
+  }
+
+  // Steps from (x0, y0) up or down to (x1, y1), between z0 and z1.
+  steps(x0, x1, y0, y1, z0, z1, high = 0.17) {
+    const n = Math.max(1, Math.round(Math.abs(y1 - y0) / high));
+    for (let i = 0; i < n; i++) {
+      const a = x0 + ((x1 - x0) * i) / n, b = x0 + ((x1 - x0) * (i + 1)) / n;
+      const up = y1 > y0;
+      const h = y0 + ((y1 - y0) * (up ? i + 1 : i)) / n, l = y0 + ((y1 - y0) * (up ? i : i + 1)) / n;
+      this.box(a, b, l, h, z0, z1, 'Y');
+      const e = up ? a : b;
+      const front = up ? x1 > x0 : x1 < x0; // which way the riser looks
+      if (front) this.face([[e, l, z0], [e, l, z1], [e, h, z1], [e, h, z0]]);
+      else this.face([[e, l, z1], [e, l, z0], [e, h, z0], [e, h, z1]]);
+    }
+    return this;
+  }
+
+  // Everything as plain lists of numbers.
+  data() {
+    return {
+      pos: Float32Array.from(this.pos), dir: Int8Array.from(this.dir), paint: Uint8Array.from(this.paint), info: Uint8Array.from(this.info), uv: Float32Array.from(this.uv),
+      more: this.extra.length ? Float32Array.from(this.extra) : null, idx: this.pos.length / 3 > 65535 ? Uint32Array.from(this.idx) : Uint16Array.from(this.idx),
+    };
+  }
+}
+
+// Cuts a flat outline of [x, z] points into triangles: lists of three point numbers.
+export function triangles(ring) {
+  const cut = earcut(ring.flatMap(([x, z]) => [x, z]));
+  return Array.from({ length: cut.length / 3 }, (_, i) => [cut[i * 3], cut[i * 3 + 1], cut[i * 3 + 2]]);
+}
+
+export const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+
+// The direction a flat piece looks. Works for any number of corners.
+function across(p) {
+  let x = 0, y = 0, z = 0;
+  for (let i = 0; i < p.length; i++) {
+    const a = p[i], b = p[(i + 1) % p.length];
+    x += (a[1] - b[1]) * (a[2] + b[2]);
+    y += (a[2] - b[2]) * (a[0] + b[0]);
+    z += (a[0] - b[0]) * (a[1] + b[1]);
+  }
+  const l = Math.hypot(x, y, z) || 1;
+  return [x / l, y / l, z / l];
+}

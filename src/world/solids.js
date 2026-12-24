@@ -1,0 +1,209 @@
+// What people and cars bump into and stand on: walls, ground, flyovers and stations.
+
+import { SIDE, wallCell } from './walls.js';
+import { TILE } from '../../shared/geo.js';
+
+export class Solids {
+  constructor(world) {
+    this.world = world;
+    this.extras = new Set(); // stations and landmarks: { x, z, r, walls, floors }
+    this.pits = []; // openings in the ground: { x, z, c, s, x0, x1, w, r }
+    this.version = 0; // counts what was added, so others notice it
+  }
+
+  // walls: x0, z0, x1, z1, bottom, top. floors: triangles as x, z, y three times. World positions.
+  add(x, z, r, walls, floors = []) {
+    const e = { x, z, r, walls: Float64Array.from(walls), floors: Float64Array.from(floors), on: true, since: ++this.version };
+    this.extras.add(e);
+    return e;
+  }
+
+  remove(e) {
+    this.extras.delete(e);
+  }
+
+  // Has anything been added in a rectangle since an earlier version?
+  news(version, x0, z0, x1, z1) {
+    for (const e of this.extras) if (e.since > version && e.x + e.r > x0 && e.x - e.r < x1 && e.z + e.r > z0 && e.z - e.r < z1) return true;
+    return false;
+  }
+
+  // Walls of stations, tracks and landmarks that somebody in the street would meet in a rectangle, as
+  // x0, z0, x1, z1.
+  inStreet(x0, z0, x1, z1) {
+    const { terrain } = this.world, out = [];
+    for (const e of this.extras) {
+      if (!e.on || e.x + e.r < x0 || e.x - e.r > x1 || e.z + e.r < z0 || e.z - e.r > z1) continue;
+      const w = e.walls;
+      for (let s = 0; s < w.length; s += 6) {
+        const y = terrain.at((w[s] + w[s + 2]) / 2, (w[s + 1] + w[s + 3]) / 2);
+        if (w[s + 5] > y + 0.5 && w[s + 4] < y + 1.7) out.push(w[s], w[s + 1], w[s + 2], w[s + 3]);
+      }
+    }
+    return Float32Array.from(out);
+  }
+
+  // Runs fn on every wall piece near a point.
+  near(x, z, r, fn) {
+    for (const t of this.world.tiles.values()) {
+      if (!t.walls) continue;
+      const lx = x - t.ox, lz = z - t.oz;
+      if (lx < -30 || lz < -30 || lx > TILE + 30 || lz > TILE + 30) continue;
+      const { segs, start, items } = t.walls;
+      const c0 = wallCell(lx - r, lz - r), c1 = wallCell(lx + r, lz + r);
+      const x0 = c0 % SIDE, x1 = c1 % SIDE, z0 = (c0 - x0) / SIDE, z1 = (c1 - x1) / SIDE;
+      for (let j = z0; j <= z1; j++) {
+        for (let i = x0; i <= x1; i++) {
+          const c = j * SIDE + i;
+          for (let k = start[c]; k < start[c + 1]; k++) {
+            const s = items[k] * 6;
+            fn(segs[s] + t.ox, segs[s + 1] + t.oz, segs[s + 2] + t.ox, segs[s + 3] + t.oz, segs[s + 4], segs[s + 5]);
+          }
+        }
+      }
+    }
+    for (const e of this.extras) {
+      if (!e.on || Math.abs(e.x - x) > e.r + r || Math.abs(e.z - z) > e.r + r) continue;
+      const w = e.walls;
+      for (let s = 0; s < w.length; s += 6) {
+        if (Math.max(w[s], w[s + 2]) < x - r || Math.min(w[s], w[s + 2]) > x + r || Math.max(w[s + 1], w[s + 3]) < z - r || Math.min(w[s + 1], w[s + 3]) > z + r) continue;
+        fn(w[s], w[s + 1], w[s + 2], w[s + 3], w[s + 4], w[s + 5]);
+      }
+    }
+  }
+
+  // Moves a round thing out of the walls. Returns the new place and whether something was hit.
+  push(x, z, r, y0, y1) {
+    let hit = false;
+    for (let round = 0; round < 3; round++) {
+      let best = 0, px = 0, pz = 0;
+      this.near(x, z, r, (ax, az, bx, bz, lo, hi) => {
+        if (hi < y0 || lo > y1) return;
+        const dx = bx - ax, dz = bz - az;
+        const l2 = dx * dx + dz * dz;
+        const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
+        const ex = x - ax - dx * t, ez = z - az - dz * t;
+        const d = Math.hypot(ex, ez);
+        if (r - d > best) {
+          best = r - d;
+          if (d > 1e-4) [px, pz] = [(ex / d) * best, (ez / d) * best];
+          else {
+            const l = Math.sqrt(l2) || 1;
+            [px, pz] = [(dz / l) * best, (-dx / l) * best];
+          }
+        }
+      });
+      if (best < 0.002) break;
+      x += px;
+      z += pz;
+      hit = true;
+    }
+    return { x, z, hit };
+  }
+
+  // How far along a line you get before a wall is in the way, 0 to 1.
+  clear(x0, y0, z0, x1, y1, z1) {
+    let best = 1;
+    const dx = x1 - x0, dz = z1 - z0, dy = y1 - y0;
+    const l = Math.hypot(dx, dz);
+    const steps = Math.max(1, Math.ceil(l / 10));
+    const test = (ax, az, bx, bz, lo, hi) => {
+      const ex = bx - ax, ez = bz - az;
+      const det = dx * ez - dz * ex;
+      if (Math.abs(det) < 1e-9) return;
+      const t = ((ax - x0) * ez - (az - z0) * ex) / det;
+      const s = ((ax - x0) * dz - (az - z0) * dx) / det;
+      if (t < 0 || t >= best || s < 0 || s > 1) return;
+      const y = y0 + dy * t;
+      if (y > lo && y < hi) best = t;
+    };
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
+      if (t - 0.5 / steps > best) break;
+      this.near(x0 + dx * t, z0 + dz * t, l / steps / 2 + 0.5, test);
+    }
+    return best;
+  }
+
+  // The same for floors, stairs and ceilings of stations, staying a little away from them.
+  between(x0, y0, z0, x1, y1, z1, gap = 0.25) {
+    let best = 1;
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz) + 1;
+    for (const e of this.extras) {
+      if (!e.on || Math.abs(e.x - x0) > e.r + l || Math.abs(e.z - z0) > e.r + l) continue;
+      const f = e.floors;
+      for (let i = 0; i < f.length; i += 9) {
+        const ax = f[i] - x0, az = f[i + 1] - z0, ay = f[i + 2] - y0;
+        const ux = f[i + 3] - f[i], uz = f[i + 4] - f[i + 1], uy = f[i + 5] - f[i + 2];
+        const vx = f[i + 6] - f[i], vz = f[i + 7] - f[i + 1], vy = f[i + 8] - f[i + 2];
+        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+        const to = nx * dx + ny * dy + nz * dz, away = nx * ax + ny * ay + nz * az;
+        const t = away / to;
+        if (!(t > 0 && t < best + 0.3)) continue;
+        // Inside the triangle, seen from above?
+        const px = dx * t - ax, pz = dz * t - az, d = ux * vz - uz * vx;
+        const a = (px * vz - pz * vx) / d, b = (ux * pz - uz * px) / d;
+        if (!(a > -0.01 && b > -0.01 && a + b < 1.01)) continue;
+        best = Math.min(best, Math.max(0, t - (gap * Math.hypot(nx, ny, nz)) / Math.abs(to)));
+      }
+    }
+    return best;
+  }
+
+  // Is the ground cut open here?
+  open(x, z) {
+    for (const p of this.pits) {
+      const dx = x - p.x, dz = z - p.z;
+      const r = p.r ?? 6;
+      if (dx > r || dx < -r || dz > r || dz < -r) continue;
+      const l = dx * p.c + dz * p.s;
+      if (l > p.x0 && l < p.x1 && Math.abs(dz * p.c - dx * p.s) < p.w) return true;
+    }
+    return false;
+  }
+
+  // The highest thing to stand on at a place that is not above y + reach.
+  floor(x, z, y, reach = 0.6) {
+    const ground = this.world.terrain.at(x, z);
+    let best = y > ground - 2.4 && !this.world.underground && !this.open(x, z) ? ground : -Infinity;
+    for (const t of this.world.tiles.values()) {
+      if (!t.lifts) continue;
+      const lx = x - t.ox, lz = z - t.oz;
+      if (lx < -40 || lz < -40 || lx > TILE + 40 || lz > TILE + 40) continue;
+      const f = t.lifts;
+      for (let i = 0; i < f.length; i += 7) {
+        const ax = f[i], az = f[i + 1], w = f[i + 6];
+        if (Math.abs(ax - x) > 120 || Math.abs(az - z) > 120) continue;
+        const dx = f[i + 3] - ax, dz = f[i + 4] - az;
+        const l2 = dx * dx + dz * dz;
+        const s = l2 ? ((x - ax) * dx + (z - az) * dz) / l2 : 0;
+        if (s < -0.02 || s > 1.02) continue;
+        const ex = x - ax - dx * s, ez = z - az - dz * s;
+        if (ex * ex + ez * ez > w * w) continue;
+        const h = f[i + 2] + (f[i + 5] - f[i + 2]) * s;
+        // The low part of a ramp is solid: who is in it, because it was not loaded yet, gets on top.
+        if (h > best && (h <= y + reach || (h < ground + 2 && y > ground - 0.5))) best = h;
+      }
+    }
+    for (const e of this.extras) {
+      if (!e.on || Math.abs(e.x - x) > e.r || Math.abs(e.z - z) > e.r) continue;
+      const f = e.floors;
+      for (let i = 0; i < f.length; i += 9) {
+        const h = triangle(f, i, x, z);
+        if (h > best && h <= y + reach) best = h;
+      }
+    }
+    return best;
+  }
+}
+
+function triangle(f, i, x, z) {
+  const ax = f[i], az = f[i + 1], ay = f[i + 2], bx = f[i + 3], bz = f[i + 4], by = f[i + 5], cx = f[i + 6], cz = f[i + 7], cy = f[i + 8];
+  const det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz);
+  if (Math.abs(det) < 1e-9) return -Infinity;
+  const u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / det;
+  const v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / det;
+  const w = 1 - u - v;
+  if (u < -0.001 || v < -0.001 || w < -0.001) return -Infinity;
+  return ay * u + by * v + cy * w;
+}

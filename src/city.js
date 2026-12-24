@@ -1,0 +1,422 @@
+// The 3D city: the world, the player, the trains and the picture on the screen. It is loaded on its
+// own, after the lesson and the map, and adds itself to the game.
+
+import * as THREE from 'three';
+import { Terrain, unpackHeights } from '../shared/terrain.js';
+import { ChipTime } from './core/chiptime.js';
+import { cityIsFine, cityRuns, goFlat, keepPlace, tooMuch } from './core/device.js';
+import { drawSteps, firstStep, lighten, workSteps } from './core/looks.js';
+import { clamp } from './core/math.js';
+import { Pace } from './core/pace.js';
+import { LEVELS, ORDER, better, chooseLevel, handheld, learn, levelFor, lower, save, settings } from './core/settings.js';
+import { settle } from './core/settle.js';
+import { Sound } from './core/sound.js';
+import { MINUTE } from './game.js';
+import { Landmarks } from './landmarks/index.js';
+import { Passersby } from './life/crowd.js';
+import { Marker } from './life/marker.js';
+import { peopleMaterials } from './life/people.js';
+import { Follow, Player } from './life/player.js';
+import { Traffic } from './life/traffic.js';
+import { loadData, loadGround } from './load.js';
+import { Places } from './places.js';
+import { Guide } from './transit/guide.js';
+import { Planner } from './transit/planner.js';
+import { Stations } from './transit/stations.js';
+import { Tracks } from './transit/track.js';
+import { Trains } from './transit/trains.js';
+import { Travel } from './transit/travel.js';
+import { PLACES } from './ui/start.js';
+import { CityLight } from './world/citylight.js';
+import { Picture } from './world/picture.js';
+import { makeNoise, shared } from './world/shade.js';
+import { makeShopArt } from './world/shopart.js';
+import { Sky } from './world/sky.js';
+import { warmUp } from './world/warmup.js';
+import { World } from './world/world.js';
+
+const STILL = { x: 0, y: 0 };
+const CRISP = 1.25; // pictures with fewer dots for one dot of the page are enlarged by picture.js
+
+const JERKY = 45; // ms from one picture to the next that nobody would call smooth
+
+// What the game can do once there is a city.
+const CITY = {
+  open() {
+    const renderer = (this.renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, powerPreference: 'high-performance' }));
+    this.holder.append(renderer.domElement);
+    renderer.domElement.addEventListener('webglcontextlost', (e) => {
+      e.preventDefault();
+      this.lose();
+    });
+    const { level, chip, brain } = chooseLevel(renderer.getContext());
+    this.level = this.like = level; // like: the level that the city resembles now, see simpler()
+    cityRuns(level);
+    this.quality = { ...LEVELS[level] }; // changes while playing, see adapt()
+    this.chip = new ChipTime(renderer.getContext());
+    this.chip.speed = chip;
+    this.brain = brain;
+    renderer.shadowMap.enabled = this.quality.shadows;
+    this.picture = new Picture(renderer, this.quality);
+    this.scene = new THREE.Scene();
+    this.scene.matrixWorldAutoUpdate = false; // see render()
+    this.camera = new THREE.PerspectiveCamera(60, 1, 0.12, 70000);
+    this.follow = new Follow(this.camera);
+    if (this.turning) this.follow.speed = this.turning;
+    this.spare = 3; // milliseconds per picture for work that can wait
+    this.keepPace();
+    makeNoise();
+    makeShopArt();
+  },
+
+  async load(progress) {
+    const [grid, packed] = await Promise.all([loadGround(), loadData('ground.bin', true)]);
+    progress?.(0.25);
+    const heights = unpackHeights(new Int16Array(packed), grid.cols);
+    this.terrain = new Terrain(grid, heights);
+    this.sky = new Sky(this.scene, this.renderer, this.quality);
+    this.sky.view = this.quality.view;
+    this.world = new World(this.scene, this.terrain, heights, this.quality, this.renderer);
+    this.light = this.world.light = new CityLight(this.renderer, this.scene, this.quality);
+    shared.uReach.value = this.quality.shadows ? this.quality.reach : 0;
+    this.peopleMaterials = peopleMaterials();
+    this.player = new Player(this.scene, this.peopleMaterials, { shadows: this.quality.shadows });
+    await this.world.loadFar();
+    progress?.(0.5);
+  },
+
+  // Puts the player somewhere and waits until the streets around are there.
+  async start({ x, z, turn = 0, pitch = -0.08 }, progress) {
+    this.player.place(x, this.terrain.at(x, z), z, turn);
+    this.follow.yaw = -turn - Math.PI / 2;
+    this.follow.pitch = pitch;
+    this.world.update(x, z);
+    const from = performance.now();
+    const all = this.world.waiting || 1;
+    while (this.world.waiting > 0 && performance.now() - from < 20000) {
+      await new Promise((r) => setTimeout(r, 16));
+      this.world.update(x, z);
+      this.world.chores.run(10);
+      progress?.(0.5 + 0.5 * (1 - this.world.waiting / all));
+      if (this.world.near.length && this.world.waiting < all * 0.55) break;
+    }
+  },
+
+  // One step of the game. Tests call this directly to play faster than real time.
+  update(dt) {
+    const { input, player, follow } = this;
+    this.clock += dt;
+    this.time = (this.time + dt / MINUTE) % 1440;
+    this.sky.set(this.hours);
+    this.hints = [];
+    if (input.free) follow.look(input);
+    this.travel?.update(dt);
+    if (this.mode) this.mode.update(dt);
+    else {
+      player.walk(dt, this.busy ? STILL : input.move(), follow.yaw, { run: input.holds('run') || this.alwaysRun, jump: input.free && input.hit('jump'), solids: this.world.solids, limit: this.limit });
+      this.travel?.after();
+      if (input.hit('view')) follow.first = !follow.first;
+    }
+    for (const s of this.systems) s.update(dt);
+    if (!this.busy) for (const h of this.hints) if (input.hit(h.key)) { h.run(); break; }
+    if (!this.mode) {
+      player.visible = !follow.first && follow.now > 0.7;
+      follow.update(dt, player.x, player.y, player.z, { solids: this.world.solids, ...this.view });
+    }
+    player.draw();
+    this.world.update(player.x, player.z);
+    const from = performance.now();
+    this.world.chores.run(this.busy ? 12 : this.spare);
+    this.chored = performance.now() - from;
+  },
+
+  // Clear mornings, big clouds in the afternoon, as usual in the Klang Valley.
+  cloudy() {
+    const h = this.hours;
+    return -0.05 + 0.1 * Math.exp(-(((h - 16.5) / 3.2) ** 2)) + 0.05 * Math.sin(this.time / 97);
+  },
+
+  // Makes the picture as large as its place on the screen.
+  fit() {
+    const { renderer, camera } = this;
+    const c = renderer.domElement;
+    const w = c.parentElement.clientWidth, h = c.parentElement.clientHeight;
+    if (this.w !== w || this.h !== h || this.dpr !== window.devicePixelRatio) this.measured(w, h);
+    const { scale } = this;
+    if (this.fits !== this.picture.w || this.ratio !== scale || this.high !== h) {
+      this.ratio = scale;
+      this.high = h;
+      // A picture with few dots is enlarged by picture.js, because browsers only make it blurry.
+      const full = Math.min(this.dpr, CRISP), larger = scale < full * 0.95;
+      renderer.setPixelRatio(larger ? full : scale);
+      renderer.setSize(w, h);
+      this.picture.resize(larger ? Math.max(1, Math.round(w * scale)) : c.width, larger ? Math.max(1, Math.round(h * scale)) : c.height, larger);
+      this.fits = this.picture.w;
+      camera.aspect = w / h;
+      camera.fov = w < h ? 74 : 60;
+      camera.updateProjectionMatrix();
+    }
+  },
+
+  render() {
+    const { camera } = this;
+    this.fit();
+    settle(this.scene);
+    const p = camera.position;
+    const above = p.y - this.terrain.at(p.x, p.z);
+    shared.uTime.value = this.clock;
+    shared.uClear.value = this.follow.first || this.free ? 0.8 : clamp(this.follow.now * 1.25, 0.8, 8);
+    shared.uPush.value = clamp(0.2 / Math.max(1.4, above), 0.001, 0.09);
+    this.light.update(p.x, this.terrain.at(p.x, p.z), p.z, this.sky.dir, this.gone ?? 0.016);
+    if (!this.travel?.inside) this.sky.clouds.update(this.gone ?? 0.016, this.clock, this.cover ?? this.cloudy());
+    if (this.quality.shadows) this.sky.follow(this.player.x, this.player.y, this.player.z);
+    this.picture.draw(this.scene, camera);
+  },
+
+  run() {
+    this.running = true;
+    const { pace, chip } = this;
+    let last = performance.now();
+    const frame = (now) => {
+      requestAnimationFrame(frame);
+      if (this.still) return void (last = now);
+      if (this.lost) {
+        this.mourn((now - last) / 1000);
+        last = now;
+        return;
+      }
+      if (!pace.due(now)) return;
+      // While nobody does anything, half the pictures keep the device cool. Rides are there to watch.
+      const idle = !this.mode && !this.tally && this.input.idle(40);
+      if (idle && (this.skip = !this.skip)) return;
+      const from = performance.now();
+      const real = (now - last) / 1000;
+      last = now;
+      this.gone = real;
+      this.chored = 0;
+      if (!this.paused) this.update(Math.min(real, 0.05));
+      this.ui?.update(real);
+      this.input.endFrame();
+      // The map and the lesson hide the city completely, so it need not be drawn.
+      const hidden = this.ui?.covers;
+      if (!hidden) {
+        chip.begin();
+        this.render();
+        chip.end();
+      }
+      const work = performance.now() - from - this.chored;
+      this.work += (work - this.work) * 0.08;
+      this.spare = clamp(pace.goal - this.work - 3, 1.5, 7);
+      // Loading and dark moments are not a fair test.
+      const fair = !hidden && !idle && !this.busy && this.world.waiting < 5;
+      pace.note(now, work, fair, chip.ms);
+      if (fair) this.remember(now);
+      this.tally?.(now); // somebody counts, see check.js
+    };
+    requestAnimationFrame(frame);
+  },
+
+  // ---------- when the graphics chip gives up ----------
+
+  // Phones take the picture away when memory is short, mostly while the page is in the background.
+  // Then the page starts again and goes on at the same place.
+  lose() {
+    if (this.lost) return;
+    this.lost = true;
+    if (this.running) keepPlace(this.whereabouts());
+    if (!document.hidden) tooMuch(this.level);
+    if (!this.running) location.reload();
+    else if (document.hidden) document.addEventListener('visibilitychange', () => location.reload(), { once: true });
+  },
+
+  // This device cannot show the city smoothly. The lesson and the map run well everywhere.
+  async giveUp() {
+    const { ui } = this;
+    if (this.gaveUp || this.mode || this.tally || !ui || ui.current || ui.chooser || ui.intro.open) return;
+    this.gaveUp = true;
+    const to = await ui.choose('The 3D city is not smooth on this device', [
+      { text: 'Go to the lesson and the map', note: 'They run smoothly here, with all trips' },
+      { text: 'Stay in the 3D city', note: `With about ${Math.round(1000 / this.pace.mean)} pictures a second` }]);
+    if (to === 0) goFlat();
+    else save({ weak: false }); // do not ask again
+  },
+
+  // The map and the lesson still work. Whoever comes back to the city has to start it again.
+  async mourn(dt) {
+    this.ui?.update(dt);
+    this.input.endFrame();
+    if (this.asked || this.ui?.covers || this.ui?.intro.open) return;
+    this.asked = true;
+    await this.ui.choose('The picture stopped, because the graphics chip gave up.', [{ text: 'Go on where you were', note: 'The page loads again, with a simpler picture' }], true);
+    location.reload();
+  },
+
+  whereabouts() {
+    const { player, follow, travel, time } = this;
+    const { x, z, turn } = player;
+    const station = travel?.ride?.nextStop()?.station ?? (travel?.at?.s ?? travel?.room)?.st;
+    return { x, z, turn, pitch: Math.max(-0.2, Math.min(0.3, follow.pitch)), time, station: station && Object.values(station.codes)[0] };
+  },
+
+  // ---------- as smooth as the device allows ----------
+
+  // How many pictures a second are enough: phones stay cool with 60 to 90, computers may use fast screens.
+  // Saving the battery means 30.
+  enough: () => 1000 / (settings.calm ? 31 : handheld() ? 95 : 125),
+
+  keepPace() {
+    const known = settings.found?.at?.[this.level] ?? {}; // how it went last time
+    this.base = { ...this.quality };
+    this.work = 8;
+    this.pace = new Pace({ fastest: this.enough(), draw: 0, work: workSteps, state: { every: known.every, work: known.work }, change: () => this.adapt() });
+    this.known = known;
+  },
+
+  // The page has another size, or it is moved to another screen.
+  measured(w, h) {
+    const dpr = window.devicePixelRatio || 1, { pace, known } = this;
+    Object.assign(this, { w, h, dpr });
+    this.looks = drawSteps(this.base, w, h, handheld() ? Math.min(1.7, dpr) : dpr); // phones get hot
+    const last = this.looks.length - 1;
+    pace.climb(last);
+    if (!this.fitted) {
+      // What was right last time, or what the speed test says.
+      this.fitted = true;
+      if (known.scale) {
+        const at = this.looks.findIndex((s) => s.scale <= known.scale + 0.01);
+        pace.draw = at < 0 ? last : at;
+      } else {
+        const first = firstStep(this.looks, this.base, w, h, this.chip.speed * (handheld() ? 0.75 : 1), this.brain);
+        pace.draw = first.draw;
+        pace.every = Math.max(pace.every, first.every * pace.first);
+      }
+    }
+    this.adapt();
+  },
+
+  // Does what the pace keeper wants.
+  adapt() {
+    const { pace, quality, world, picture } = this;
+    const look = this.looks[pace.draw], { shade, ...less } = lighten(this.base, pace.work);
+    this.scale = look.scale;
+    picture.set(look);
+    picture.shade = shade;
+    Object.assign(quality, less);
+    if (world) world.lookAt.next = 0;
+    this.chip.forget();
+    this.changed = true;
+  },
+
+  // The level is too much for this device. What can change while playing does so at once, the rest
+  // follows with the next visit.
+  simpler(level) {
+    const { shadows, shadowSize, reach } = this.quality; // these stay as they are until the next visit
+    this.like = level;
+    Object.assign(this.quality, LEVELS[level], { shadows, shadowSize, reach });
+    this.base = { ...this.quality };
+    this.sky.view = this.quality.view;
+    this.world.changed = true;
+    this.measured(this.w, this.h);
+  },
+
+  // Keeps what was found for the next visit. If the level was much too much, or much too little, the
+  // next visit starts with another one.
+  remember(now) {
+    if (now < (this.nextNote ?? 0)) return;
+    this.nextNote = now + 5000;
+    this.notes = (this.notes ?? 0) + 1;
+    const { pace, chip } = this, { found, level: wish } = settings;
+    const jerky = pace.mean > JERKY;
+    if (this.notes === 12) {
+      cityIsFine(this.level);
+      if (settings.weak && !jerky) save({ weak: false });
+    }
+    // With the simplest city of all there is nothing left to leave out.
+    this.jerky = jerky && this.like === ORDER[0] ? (this.jerky ?? 0) + 1 : 0;
+    if (this.jerky >= 5 && settings.weak !== false) this.giveUp();
+    // Does the graphics chip have time to spare? Where the browser does not tell, its speed is a hint.
+    const rested = chip.ms === null ? ORDER.indexOf(levelFor({ chip: chip.speed })) > ORDER.indexOf(this.like) : chip.ms < pace.goal * 0.4;
+    const top = pace.every === pace.first && !pace.draw && !pace.work && this.work < pace.goal * 0.4 && rested;
+    this.trouble = jerky || pace.spent(this.work) ? (this.trouble ?? 0) + 1 : 0;
+    this.ease = top ? (this.ease ?? 0) + 1 : 0;
+    const less = ORDER[ORDER.indexOf(this.like) - 1], more = better(found, this.like);
+    if (wish === 'auto' && this.trouble === 6 && less) {
+      this.trouble = 0;
+      this.simpler(less);
+      return learn(lower(found, less));
+    }
+    if (wish === 'auto' && this.ease === 24 && this.like === this.level && more && (more === 'low' || !(navigator.deviceMemory <= 4))) return learn({ level: more });
+    if (!this.changed) return;
+    this.changed = false;
+    learn({ at: { ...found?.at, [this.level]: { every: pace.every, work: pace.work, scale: this.scale } } });
+  },
+};
+
+// Puts the city into the game. lines: resolves when the train network is there. loading: called with
+// the share that is done. back: where somebody was before the page had to start again.
+export async function openCity(game, lines, loading, back) {
+  Object.assign(game, CITY);
+  game.open();
+  await game.load((share) => loading(share * 0.6));
+  await lines;
+  const { world, quality } = game;
+  game.tracks = new Tracks(game.network, world, quality);
+  game.stations = new Stations(game.network, world, game.tracks, quality);
+  game.trains = new Trains(game.network, world, quality);
+  game.travel = new Travel(game);
+  game.planner ??= new Planner(game.network);
+  game.guide = new Guide(game, game.planner);
+  game.places = new Places(game);
+  game.landmarks = new Landmarks(world);
+  const marker = new Marker(game.scene);
+  game.passersby = new Passersby(game);
+  game.traffic = new Traffic(game);
+  game.sound = new Sound(game);
+  // People walk around cars, not through them.
+  const { limit } = game;
+  game.limit = (x, z, player) => {
+    const at = limit(x, z, player);
+    return game.traffic.push(at.x, at.z, 0.32, player.y);
+  };
+  loading(0.35);
+
+  const { update } = game;
+  game.update = function (dt) {
+    this.network.clock += dt;
+    update.call(this, dt);
+    this.trains.update(this.camera);
+  };
+  const last = { x: 0, z: 0, deep: false, past: 1 };
+  game.systems.push(
+    {
+      update(dt) {
+        const { x, z } = game.player, deep = game.world.showDeep;
+        last.past += dt;
+        // What is near changes slowly.
+        if (last.past > 0.25 || Math.abs(x - last.x) > 2 || Math.abs(z - last.z) > 2 || deep !== last.deep) {
+          Object.assign(last, { x, z, deep, past: 0 });
+          game.tracks.update(x, z);
+          game.stations.update(x, z);
+          game.landmarks.update(x, z);
+        }
+        game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y);
+      },
+    },
+    game.guide,
+    game.passersby,
+    { update: (dt) => marker.update(dt, game.guide, game.camera, game.clock) },
+    game.traffic,
+    game.sound,
+  );
+  await game.landmarks.load();
+  game.fit();
+  if (back) game.time = back.time;
+  const [warm] = await Promise.all([warmUp(game), game.start(back ?? PLACES[0], (share) => loading(0.4 + share * 0.6))]);
+  game.render();
+  game.scene.remove(warm);
+  game.run();
+  game.ready = true;
+  game.pictures?.close(); // the city paints the map from now on
+  game.pictures = null;
+  document.addEventListener('visibilitychange', () => document.hidden && !game.lost && keepPlace(game.whereabouts()));
+}

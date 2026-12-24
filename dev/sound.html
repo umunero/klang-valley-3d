@@ -1,0 +1,32 @@
+<!doctype html>
+<!-- Plays and measures every sound of the game. Not part of the finished site. -->
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Sound test</title>
+    <style>
+      body { margin: 0; padding: 10px; background: #15181b; color: #d9dcd6; font: 13px/1.4 system-ui, sans-serif; }
+      button { margin: 0 4px 6px 0; padding: 4px 10px; background: #2b3238; color: inherit; border: 1px solid #485058; border-radius: 4px; cursor: pointer; }
+      #cards { display: grid; grid-template-columns: repeat(2, max-content); gap: 8px; }
+      figure { margin: 0; background: #1d2125; padding: 6px; border-radius: 4px; }
+      figcaption { margin-bottom: 4px; }
+      canvas { display: block; }
+      table { border-collapse: collapse; margin-top: 10px; }
+      td, th { border: 1px solid #353c43; padding: 2px 8px; text-align: right; }
+      td:first-child { text-align: left; }
+      .bad { color: #ff8a70; }
+      #live p { margin: 4px 0; }
+    </style>
+  </head>
+  <body>
+    <div id="live">
+      <p>Play by ear (the first click switches sound on):</p>
+      <div id="scenes"></div>
+      <div id="shots"></div>
+      <p><button id="run">Render and measure everything</button> <span id="state"></span></p>
+    </div>
+    <div id="cards"></div>
+    <div id="table"></div>
+    <script type="module" src="./sound.js"></script>
+  </body>
+</html>

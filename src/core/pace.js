@@ -1,0 +1,245 @@
+// Keeps the pictures coming evenly on every device. It decides when to draw and what to leave out
+// when the graphics chip or the processor cannot keep up, and it takes things back when there is
+// room again. It knows nothing about the game, so it can be tested with made-up devices.
+//
+// There are two ladders of things to leave out. "draw" helps the graphics chip (a less sharp picture,
+// fewer effects), "work" helps the processor (fewer cars and people, a shorter view). Many browsers
+// do not tell which of the two is too slow, so it tries: what does not help is taken back.
+// When neither is enough, every second refresh of the screen gets no picture. An even 30 pictures a
+// second looks much smoother than something between 30 and 60.
+
+const LOOK = 1300; // ms of pictures to judge by
+const LATE = 0.12, EVEN = 0.045; // share of late pictures: too many, and as good as none
+const FAIR = 34; // ms: up to here a picture less often is better than an ugly one
+// What a picture costs the graphics chip after so many steps on the "draw" ladder, down or up.
+const after = (steps) => 0.3 + 0.7 * 0.76 ** steps;
+
+export class Pace {
+  // period: ms between two refreshes of the screen. fastest: no need for more pictures than one in
+  // so many ms. slowest: the longest time between two pictures that is planned.
+  // draw, work: how many steps each ladder has. change: called when something should look different.
+  constructor({ period = 1000 / 60, fastest = 0, slowest = 51, draw = 6, work = 3, state = {}, change = () => {} } = {}) {
+    Object.assign(this, { period, fastest, slowest, steps: { draw, work }, change });
+    this.first = this.least(); // refreshes per picture, at best
+    this.every = Math.max(this.first, state.every ?? 0);
+    this.draw = Math.min(draw, state.draw ?? 0);
+    this.work = Math.min(work, state.work ?? 0);
+    this.drawn = this.seen = -Infinity;
+    this.quick = []; // refreshes that came sooner than they should
+    this.useless = { draw: 0, work: 0 }; // until when a ladder is not worth trying
+    this.trial = null; // what was changed last and how it was before
+    this.stuck = false; // too slow, and nothing helps
+    this.good = 0; // windows without trouble
+    this.bad = 0;
+    this.uneven = 0;
+    this.patience = 5; // good windows before trying to take something back
+    this.chip = null; // ms the graphics chip needs, where the browser tells
+    this.again = { at: null, wait: 15000 }; // when to try for more pictures a second
+    this.begin(1500); // the first pictures are never even
+  }
+
+  least() {
+    return Math.max(1, Math.ceil(this.fastest / this.period - 0.2));
+  }
+
+  get goal() {
+    return this.every * this.period;
+  }
+
+  // Is there nothing left to try, or is it still hard work without all that can be left out? Then the
+  // city as a whole is too much. busy: ms the processor needs for a picture.
+  spent(busy) {
+    const { steps, goal } = this;
+    return this.every > this.first && (this.stuck || (this.work === steps.work && (this.draw >= steps.draw - 1 || busy > goal * 0.7)));
+  }
+
+  // Another limit, such as 30 pictures a second to save the battery.
+  limit(fastest) {
+    this.fastest = fastest;
+    this.fit();
+  }
+
+  // Other ladders, because the window has another size.
+  climb(draw, work = this.steps.work) {
+    this.steps = { draw, work };
+    this.draw = Math.min(draw, this.draw);
+    this.work = Math.min(work, this.work);
+    this.begin();
+  }
+
+  // The screen or the limit has changed.
+  fit() {
+    const first = this.least();
+    this.every = Math.max(first, this.every + first - this.first);
+    this.first = first;
+    this.begin();
+  }
+
+  // Time for a picture? now: the time of this refresh of the screen. Call it at every refresh.
+  due(now) {
+    // The screen may be faster than it seemed.
+    const step = now - this.seen;
+    this.seen = now;
+    if (step > 3 && step < this.period * 0.8) {
+      this.quick.push(step);
+      if (this.quick.length >= 24) {
+        this.period = this.quick.sort((a, b) => a - b)[12];
+        this.quick.length = 0;
+        this.fit();
+      }
+    } else this.quick.length = 0;
+    return now - this.drawn > this.goal - this.period * 0.4;
+  }
+
+  // Starts to watch again, after a short while in which things settle.
+  begin(settle = 250) {
+    this.settle = settle;
+    this.n = this.late = this.sum = this.busy = 0;
+  }
+
+  // Tell it about every picture. now: the refresh it was made for, busy: ms the processor needed,
+  // chip: ms the graphics chip needed, if known.
+  // fair: false while something is loading, then it does not count.
+  note(now, busy, fair = true, chip = null) {
+    const gap = now - this.drawn;
+    this.drawn = now;
+    this.chip = chip;
+    if (this.again.at === null) this.wait(now);
+    if (!(gap < 260) || !fair) return void this.begin();
+    if (this.settle > 0) return void (this.settle -= gap);
+    this.n++;
+    this.sum += gap;
+    this.busy += busy;
+    if (gap > this.goal + this.period * 0.4) this.late++;
+    // Taking something back may turn out wrong at once. Nobody has to watch that for long.
+    const wrong = this.trial?.back && this.n >= 12 && this.late > this.n / 2;
+    if (wrong || (this.sum > LOOK && this.n >= 20)) this.judge(now);
+  }
+
+  judge(now) {
+    const { goal, trial, n } = this;
+    const mean = this.sum / n, busy = this.busy / n, late = this.late / n;
+    this.mean = mean;
+    this.trial = null;
+    this.begin(0);
+    if (trial?.rate && late <= LATE * 2) this.again.wait = 15000; // more pictures a second are possible after all
+    if (late <= LATE) {
+      this.stuck = false;
+      this.bad = 0;
+      if (late > EVEN) {
+        // Not bad, but not even either. If it stays like this, a little less helps.
+        this.good = 0;
+        if (trial?.back) return this.undo(trial);
+        if (++this.uneven >= 4) {
+          this.uneven = 0;
+          this.less(now, mean, late, busy);
+        }
+        return;
+      }
+      this.uneven = 0;
+      this.good++;
+      if (trial?.back) this.patience = Math.max(4, this.patience - 1); // it could take something back
+      if (this.good >= this.patience || (this.every > this.first && now > this.again.at)) this.more(now, busy);
+      return;
+    }
+
+    this.good = 0;
+    // More pictures a second may need a few more steps down before they come evenly.
+    if (trial?.rate && this.draw + this.work < this.steps.draw + this.steps.work && mean < goal * 1.5) return this.less(now, mean, late, busy, trial);
+    if (trial?.back) return this.undo(trial);
+    // One bad moment is nothing.
+    if (!trial && ++this.bad < 2 && late < 0.6) return;
+    this.bad = 0;
+    if (trial?.kind) {
+      const helped = mean < trial.mean * 0.96 || late < trial.late * 0.75 || (trial.kind === 'work' && busy < trial.busy * 0.93);
+      if (!helped) {
+        this.useless[trial.kind] = now + 40000;
+        this.set(trial.before, 'useless');
+      }
+    }
+    this.less(now, mean, late, busy);
+  }
+
+  // Taking something back was too much: wait longer before the next try.
+  undo(trial) {
+    if (trial.rate) this.again.wait = Math.min(900000, this.again.wait * 2);
+    else this.patience = Math.min(240, this.patience * 2);
+    this.set(trial.before, 'undo');
+  }
+
+  // Leaves something out. trial: the try for more pictures a second that this is a part of.
+  less(now, mean, late, busy, trial) {
+    const { goal, steps, useless, chip } = this;
+    const before = { every: this.every, draw: this.draw, work: this.work };
+    const slower = goal + this.period <= this.slowest + 1;
+    // Far too slow, even with all steps: no use in spoiling the picture for a goal that is out of reach.
+    const left = steps.draw - this.draw;
+    const hopeless = chip === null ? mean > goal * 2.1 : Math.max(chip * after(left), busy * 0.6) > goal;
+    if (slower && goal < FAIR * 0.9 && !trial && hopeless) {
+      const fair = Math.max(this.every + 1, Math.floor(FAIR / this.period + 0.05));
+      this.wait(now);
+      return this.set({ ...before, every: Math.min(fair, Math.max(this.every + 1, Math.floor(mean / this.period))) }, 'rate');
+    }
+    const can = (kind) => this[kind] < steps[kind] && useless[kind] < now;
+    const brain = chip === null ? busy > goal * 0.72 : chip < goal * 0.6;
+    const [first, second] = brain ? ['work', 'draw'] : ['draw', 'work'];
+    // When the browser says that the chip has plenty of time, a less sharp picture cannot help.
+    const kind = can(first) ? first : can(second) && !(second === 'draw' && chip !== null && chip < goal * 0.6) ? second : null;
+    if (kind) {
+      let size = mean > goal * 1.5 ? 3 : mean > goal * 1.22 ? 2 : 1;
+      if (kind === 'work') size = Math.min(size, 2);
+      else if (chip !== null) for (size = 1; size < left && chip * after(size) > goal * 0.8; ) size++;
+      this.trial = trial ?? { kind, before, mean, late, busy };
+      return this.set({ ...before, [kind]: Math.min(steps[kind], this[kind] + size) }, 'less');
+    }
+    if (trial) return this.undo(trial);
+    // Everything tried: fewer pictures, but even ones, and with that some things can come back.
+    // Not for a little trouble, though: 55 pictures a second are better than 30.
+    if (slower && mean > goal * 1.2) {
+      this.useless = { draw: 0, work: 0 };
+      this.patience = 5;
+      this.wait(now);
+      return this.set({ every: this.every + 1, draw: Math.floor(this.draw / 2), work: Math.floor(this.work / 2) }, 'rate');
+    }
+    this.stuck = true;
+  }
+
+  // When to try for more pictures a second again.
+  wait(now) {
+    this.again.at = now + this.again.wait;
+  }
+
+  // Tries to take something back.
+  more(now, busy) {
+    const { every, draw, work, steps, goal, chip } = this;
+    const before = { every, draw, work };
+    // More pictures a second come first, if the chip and the processor may be able to do it.
+    if (every > this.first && now > this.again.at) {
+      this.wait(now);
+      const next = goal - this.period;
+      let to = draw;
+      if (chip === null) to = Math.min(steps.draw, draw + 3);
+      else while (to < steps.draw && chip * after(to - draw) > next * 0.75) to++;
+      if (busy * (1 - 0.15 * (steps.work - work)) < next * 0.9 && !(chip * after(to - draw) > next * 0.9)) {
+        this.trial = { back: true, rate: true, before };
+        return this.set({ every: every - 1, draw: to, work: busy > next * 0.6 ? steps.work : work }, 'more');
+      }
+    }
+    if (this.good < this.patience) return;
+    this.good = 0;
+    let to = null;
+    // The browser may say that there is no room for a sharper picture.
+    if (draw > 0 && (draw >= work || !work) && !(chip * after(-1) > goal * 0.86)) to = { ...before, draw: draw - 1 };
+    else if (work > 0 && busy < goal * 0.8) to = { ...before, work: work - 1 };
+    if (!to) return;
+    this.trial = { back: true, before };
+    this.set(to, 'more');
+  }
+
+  set({ every, draw, work }, why) {
+    // Another view takes some work itself, before it is less.
+    this.begin(work === this.work ? 250 : 1200);
+    Object.assign(this, { every, draw, work });
+    this.change(this, why);
+  }
+}

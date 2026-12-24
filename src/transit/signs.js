@@ -1,0 +1,252 @@
+// The text in stations: name boards, platform signs, exits, posters and the "next train" display.
+
+import * as THREE from 'three';
+import { time } from '../core/math.js';
+import { tune } from '../world/shade.js';
+
+const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
+const BOARD = '#15181d';
+
+export function signMaterial(map) {
+  return tune(new THREE.MeshLambertMaterial({ map }), 'sign', {
+    light: 'totalEmissiveRadiance += diffuseColor.rgb * (0.22 + 0.62 * uNight);',
+  });
+}
+
+const texture = (canvas) => {
+  const t = new THREE.CanvasTexture(canvas);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+};
+
+export const inkOn = (hex) => {
+  const n = parseInt(hex.slice(1), 16);
+  return ((n >> 16) & 255) * 0.3 + ((n >> 8) & 255) * 0.59 + (n & 255) * 0.11 > 150 ? '#101114' : '#ffffff';
+};
+
+function fit(g, text, max, size, weight = 600) {
+  do g.font = `${weight} ${size}px ${FONT}`;
+  while (g.measureText(text).width > max && (size -= 2) > 12);
+}
+
+const pill = (g, x, y, w, h, color, text, size) => {
+  g.fillStyle = color;
+  g.beginPath();
+  g.roundRect(x, y, w, h, h * 0.24);
+  g.fill();
+  g.fillStyle = inkOn(color);
+  fit(g, text, w - 16, size, 700);
+  g.textAlign = 'center';
+  g.fillText(text, x + w / 2, y + h / 2 + 2);
+  g.textAlign = 'left';
+};
+
+// One picture per station, cut into named pieces: [x0, y0, x1, y1] from 0 to 1.
+export const PART = {
+  name: [0, 0, 1, 0.2], dir0: [0, 0.2, 1, 0.4], dir1: [0, 0.4, 1, 0.6], front: [0, 0.6, 1, 0.8],
+  exit0: [0, 0.8, 0.25, 1], exit1: [0.25, 0.8, 0.5, 1], exit2: [0.5, 0.8, 0.75, 1], exit3: [0.75, 0.8, 1, 1],
+};
+
+export function stationSigns(st, lines) {
+  const W = 1024, H = 640, R = 128;
+  const c = document.createElement('canvas');
+  c.width = W;
+  c.height = H;
+  const g = c.getContext('2d');
+  g.textBaseline = 'middle';
+  g.fillStyle = BOARD;
+  g.fillRect(0, 0, W, H);
+  const codes = Object.entries(st.codes);
+  const colorOf = (id) => lines.find((l) => l.id === id)?.color ?? '#888';
+
+  // Name board
+  codes.forEach(([id], i) => {
+    g.fillStyle = colorOf(id);
+    g.fillRect((W / codes.length) * i, R - 12, W / codes.length, 12);
+  });
+  let x = 26;
+  for (const [id, code] of codes) {
+    pill(g, x, 28, 150, 62, colorOf(id), code, 44);
+    x += 166;
+  }
+  g.fillStyle = '#fff';
+  fit(g, st.name, W - x - 30, 76);
+  g.fillText(st.name, x + 6, 60);
+
+  // Which train stops at this side
+  for (const d of [0, 1]) {
+    const y = R * (1 + d);
+    const stops = st.stops.filter((s) => s.d === d);
+    const ends = [...new Set(stops.map((s) => lines[s.l].ends[d]))];
+    g.fillStyle = stops.length ? lines[stops[0].l].color : '#444';
+    g.fillRect(0, y, 18, R);
+    g.fillStyle = '#fff';
+    g.beginPath();
+    g.arc(86, y + 64, 40, 0, 7);
+    g.fill();
+    g.fillStyle = BOARD;
+    g.textAlign = 'center';
+    g.font = `700 56px ${FONT}`;
+    g.fillText(String(d + 1), 86, y + 67);
+    g.textAlign = 'left';
+    g.fillStyle = '#b9c0c8';
+    g.font = `400 26px ${FONT}`;
+    g.fillText('Trains to  ·  Tren ke', 156, y + 32);
+    g.fillStyle = '#fff';
+    fit(g, ends.join('  /  '), W - 190, 58);
+    g.fillText(ends.join('  /  '), 154, y + 82);
+  }
+
+  // Above the street
+  const type = [...new Set(st.stops.map((s) => lines[s.l].type))];
+  const color = colorOf(codes[0][0]);
+  g.fillStyle = color;
+  g.fillRect(0, R * 3, W, R);
+  g.fillStyle = inkOn(color);
+  g.font = `800 66px ${FONT}`;
+  const kind = type.join(' ');
+  g.fillText(kind, 30, R * 3 + 66);
+  const kw = g.measureText(kind).width + 60;
+  g.globalAlpha = 0.5;
+  g.fillRect(kw, R * 3 + 28, 4, R - 56);
+  g.globalAlpha = 1;
+  fit(g, st.name, W - kw - 60, 66);
+  g.fillText(st.name, kw + 30, R * 3 + 66);
+
+  st.exits.slice(0, 4).forEach((e, i) => {
+    const ex = i * 256, y = R * 4;
+    g.fillStyle = '#f2c417';
+    g.fillRect(ex, y, 256, R);
+    g.fillStyle = '#15181d';
+    g.fillRect(ex + 18, y + 18, 92, 92);
+    g.fillStyle = '#f2c417';
+    g.textAlign = 'center';
+    g.font = `800 74px ${FONT}`;
+    g.fillText(e.name, ex + 64, y + 68);
+    g.textAlign = 'left';
+    g.fillStyle = '#15181d';
+    g.font = `700 40px ${FONT}`;
+    g.fillText('Exit', ex + 126, y + 44);
+    g.font = `400 32px ${FONT}`;
+    g.fillText('Keluar', ex + 126, y + 88);
+  });
+  return texture(c);
+}
+
+// The display with the next trains, only for the station you are in.
+export class Display {
+  constructor() {
+    this.canvas = document.createElement('canvas');
+    this.canvas.width = 512;
+    this.canvas.height = 256;
+    this.map = texture(this.canvas);
+  }
+
+  draw(rows) {
+    const text = JSON.stringify(rows);
+    if (text === this.text) return;
+    this.text = text;
+    const g = this.canvas.getContext('2d');
+    g.fillStyle = '#0a0b0c';
+    g.fillRect(0, 0, 512, 256);
+    g.textBaseline = 'middle';
+    rows.forEach((list, d) => {
+      list.slice(0, 2).forEach((r, i) => {
+        const y = d * 128 + 34 + i * 60;
+        g.fillStyle = '#ffb12a';
+        g.textAlign = 'left';
+        fit(g, r.to, 340, 40, 600);
+        g.fillText(r.to, 18, y);
+        g.textAlign = 'right';
+        g.fillStyle = r.wait < 1 ? '#7dff8a' : '#ffb12a';
+        g.font = `600 40px ${FONT}`;
+        g.fillText(r.wait < 1 ? 'here' : time(r.wait), 494, y);
+      });
+    });
+    this.map.needsUpdate = true;
+  }
+}
+
+// Posters for the walls, all in one picture: 4 across, 2 down.
+let posters;
+export function posterMap() {
+  if (posters) return posters;
+  const c = document.createElement('canvas');
+  c.width = 1024;
+  c.height = 1024;
+  const g = c.getContext('2d');
+  g.textBaseline = 'middle';
+  g.textAlign = 'center';
+  const list = [
+    ['#0f5c4a', '#f5d76e', ['Nasi', 'lemak'], 'since breakfast', (g) => { g.fillStyle = '#f3efe2'; disc(g, 128, 330, 92); g.fillStyle = '#e8e2cf'; disc(g, 128, 320, 50); g.fillStyle = '#b3261e'; disc(g, 170, 352, 24); g.fillStyle = '#fff6d8'; disc(g, 88, 352, 22); g.fillStyle = '#f0a51e'; disc(g, 88, 352, 11); }],
+    ['#d9482b', '#fff1dc', ['272', 'steps'], 'Batu Caves', (g) => { g.fillStyle = '#e9b949'; for (let i = 0; i < 9; i++) g.fillRect(70 + i * 7, 420 - i * 24, 120 - i * 14, 24); g.fillStyle = '#fff1dc'; disc(g, 128, 190, 14); }],
+    ['#1d3b8b', '#ffffff', ['Hold', 'the rail'], 'Pegang susur tangan', (g) => { g.strokeStyle = '#ffd23f'; g.lineWidth = 16; g.beginPath(); g.moveTo(50, 430); g.lineTo(206, 250); g.stroke(); for (let i = 0; i < 6; i++) { g.fillStyle = '#ffffff'; g.fillRect(40 + i * 30, 452 - i * 32, 34, 10); } }],
+    ['#f2c417', '#1b1b1b', ['Teh', 'tarik'], 'kurang manis', (g) => { g.fillStyle = '#b5652b'; g.fillRect(84, 270, 88, 130); g.fillStyle = '#f6e3c2'; g.fillRect(84, 256, 88, 30); g.strokeStyle = '#1b1b1b'; g.lineWidth = 6; g.strokeRect(84, 256, 88, 146); }],
+    ['#5b2a86', '#ffe9ff', ['Pasar', 'malam'], 'every Tuesday', (g) => { for (let i = 0; i < 7; i++) { g.fillStyle = ['#ffcf3f', '#ff6f59', '#43d9ad'][i % 3]; disc(g, 40 + i * 30, 270 + (i % 2) * 26, 13); } g.fillStyle = '#ffe9ff'; g.fillRect(40, 340, 176, 90); g.fillStyle = '#ff6f59'; for (let i = 0; i < 4; i++) g.fillRect(40 + i * 44, 340, 22, 30); }],
+    ['#0b7a99', '#ffffff', ['Mind', 'the gap'], 'Awas ruang platform', (g) => { g.fillStyle = '#ffd23f'; g.fillRect(30, 350, 86, 80); g.fillStyle = '#ffffff'; g.fillRect(146, 300, 80, 130); g.fillStyle = '#0b7a99'; g.fillRect(164, 322, 44, 46); }],
+    ['#101820', '#f2aa4c', ['452 m', 'up'], 'Kuala Lumpur at night', (g) => { g.fillStyle = '#c8d3dc'; for (const x of [84, 172]) { g.fillRect(x - 17, 270, 34, 160); g.fillRect(x - 11, 236, 22, 40); g.fillRect(x - 2, 206, 4, 40); } g.fillRect(100, 342, 56, 9); }],
+    ['#e9e4d8', '#234f32', ['Rain at', 'four'], 'Take an umbrella', (g) => { g.fillStyle = '#c8372d'; g.beginPath(); g.arc(128, 350, 82, Math.PI, 0); g.fill(); g.fillStyle = '#234f32'; g.fillRect(125, 346, 6, 84); for (let i = 0; i < 8; i++) g.fillRect(36 + i * 26, 236 + (i % 3) * 18, 4, 20); }],
+  ];
+  list.forEach(([back, ink, words, small, art], i) => {
+    g.save();
+    g.translate((i % 4) * 256, Math.floor(i / 4) * 512);
+    g.beginPath();
+    g.rect(0, 0, 256, 512);
+    g.clip();
+    g.fillStyle = back;
+    g.fillRect(0, 0, 256, 512);
+    art(g);
+    g.fillStyle = ink;
+    words.forEach((w, k) => {
+      fit(g, w, 220, 66, 800);
+      g.fillText(w, 128, 60 + k * 62);
+    });
+    fit(g, small, 220, 24, 500);
+    g.fillText(small, 128, 472);
+    g.restore();
+  });
+  posters = texture(c);
+  return posters;
+}
+const disc = (g, x, y, r) => {
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+};
+
+// Flat pictures placed in the world, all from one texture.
+export class Signs {
+  constructor() {
+    this.pos = [];
+    this.uv = [];
+    this.dir = [];
+    this.idx = [];
+  }
+
+  // Corners: bottom left, bottom right, top right, top left, as seen by the reader.
+  add(points, [x0, y0, x1, y1]) {
+    const n = this.pos.length / 3;
+    const [a, b, , d] = points;
+    const u = b.map((v, i) => v - a[i]), w = d.map((v, i) => v - a[i]);
+    const c = [u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]];
+    const l = Math.hypot(...c) || 1;
+    for (const p of points) {
+      this.pos.push(...p);
+      this.dir.push(...c.map((v) => v / l));
+    }
+    this.uv.push(x0, 1 - y1, x1, 1 - y1, x1, 1 - y0, x0, 1 - y0);
+    this.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  }
+
+  mesh(material) {
+    if (!this.idx.length) return null;
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
+    g.setAttribute('normal', new THREE.Float32BufferAttribute(this.dir, 3));
+    g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
+    g.setIndex(this.idx);
+    g.computeBoundingSphere();
+    return new THREE.Mesh(g, material);
+  }
+}

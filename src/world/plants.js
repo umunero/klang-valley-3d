@@ -1,0 +1,121 @@
+// Decides where trees stand: the mapped ones, plus forests, parks, gardens and road sides.
+
+import { AREA, AISLE, COVERED, ONEWAY, ROAD } from '../../shared/kinds.js';
+import { TILE } from '../../shared/geo.js';
+import { newCanvas } from './canvas.js';
+
+const SIZE = 500; // the planting plan has one dot per 2 m
+const K = SIZE / TILE;
+
+// How likely a tree is, for [leafy trees, palms] on a scale of 0 to 255.
+const PLAN = {
+  homes: [30, 9], shops: [6, 3], civic: [38, 12], factory: [10, 3], farm: [26, 20], palms: [0, 235], bare: [5, 0], grass: [44, 8], scrub: [130, 14],
+  park: [84, 18], forest: [255, 0], golf: [36, 22], cemetery: [62, 5], wetland: [96, 30], airfield: [3, 0], square: [14, 6], gravel: [6, 0],
+};
+const KIND = Object.fromEntries(Object.entries(PLAN).map(([k, v]) => [AREA[k], v]));
+
+const BLOCKED = new Set(['water', 'track', 'pitch', 'court', 'pool', 'apron', 'runway'].map((k) => AREA[k]).concat(99));
+
+export const LEAFY = 0, PALM = 1;
+
+// Returns rows of x, y, z, size, turn, and a random number, for each kind of tree.
+// share.free gets the places where anything can grow.
+export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
+  if (detail === 0 || !density) return null;
+  const canvas = newCanvas(SIZE);
+  const g = canvas.getContext('2d', { willReadFrequently: true });
+  g.lineJoin = 'round';
+  g.fillStyle = 'rgb(20,4,255)'; // blue means something can stand here
+  g.fillRect(0, 0, SIZE, SIZE);
+  const shape = (rings) => {
+    g.beginPath();
+    for (const r of rings) {
+      g.moveTo(r[0] * K, r[1] * K);
+      for (let i = 2; i < r.length; i += 2) g.lineTo(r[i] * K, r[i + 1] * K);
+      g.closePath();
+    }
+    g.fill('evenodd');
+  };
+  const stroke = (pts, w) => {
+    g.lineWidth = w * K;
+    g.beginPath();
+    g.moveTo(pts[0] * K, pts[1] * K);
+    for (let i = 2; i < pts.length; i += 2) g.lineTo(pts[i] * K, pts[i + 1] * K);
+    g.stroke();
+  };
+  for (const a of tile.areas) {
+    const p = KIND[a.kind] ?? [0, 0];
+    g.fillStyle = `rgb(${p[0]},${p[1]},${BLOCKED.has(a.kind) ? 0 : 255})`;
+    shape(a.rings);
+  }
+  g.fillStyle = '#000';
+  g.strokeStyle = '#000';
+  for (const r of tile.rivers) stroke(r.pts, r.width + 3);
+  for (const e of tile.roads) if (!(e.flags & COVERED)) stroke(e.pts, e.width + (e.cls >= ROAD.path ? 1.6 : 4.4));
+  g.lineWidth = 5 * K;
+  for (const b of tile.buildings) {
+    shape(b.rings);
+    g.stroke();
+  }
+  if (avoid) for (let i = 0; i < avoid.length; i += 5) stroke(avoid.subarray(i, i + 4), avoid[i + 4]);
+  const plan = (share.free = g.getImageData(0, 0, SIZE, SIZE).data);
+
+  let seed = (tile.tx * 7349 + tile.tz * 9151 + 77) | 0;
+  const rnd = () => {
+    seed = (Math.imul(seed, 1664525) + 1013904223) | 0;
+    return ((seed >>> 8) & 0xffffff) / 16777216;
+  };
+  const out = [[], []];
+  const add = (type, x, z, size, kind = rnd()) => {
+    const w = terrain.at(tile.ox + x, tile.oz + z);
+    out[type].push(x, w - 0.1, z, size, rnd() * 6.28, kind);
+  };
+  const free = (x, z) => {
+    const i = Math.floor(z * K) * SIZE + Math.floor(x * K);
+    return x > 0 && z > 0 && x < TILE && z < TILE && plan[i * 4 + 2] > 250;
+  };
+
+  for (let i = 0; i < tile.trees.length; i += 2) {
+    const x = tile.trees[i] / 10, z = tile.trees[i + 1] / 10;
+    if (!free(x, z)) continue;
+    const r = rnd();
+    add(r < 0.18 ? PALM : LEAFY, x, z, r < 0.18 ? 0.8 + rnd() * 0.4 : 0.6 + rnd() * 0.5);
+  }
+
+  const cell = (detail === 2 ? 8.5 : 13) / Math.sqrt(density);
+  for (let j = 0; j * cell < TILE; j++) {
+    for (let i = 0; i * cell < TILE; i++) {
+      const x = (i + 0.1 + rnd() * 0.8) * cell, z = (j + 0.1 + rnd() * 0.8) * cell;
+      const r = rnd() * 255, s = rnd();
+      if (x >= TILE || z >= TILE) continue;
+      const k = (Math.floor(z * K) * SIZE + Math.floor(x * K)) * 4;
+      const leafy = plan[k], palm = plan[k + 1];
+      if (leafy > 200) {
+        if (r < 170) add(LEAFY, x, z, 1.0 + s * 0.85);
+      } else if (r < leafy) add(LEAFY, x, z, 0.5 + s * 0.6);
+      else if (r < leafy + palm) add(PALM, x, z, palm > 200 ? 0.85 + s * 0.25 : 0.7 + s * 0.5, palm > 200 ? 0.5 + rnd() * 0.5 : rnd());
+    }
+  }
+
+  // Trees along the bigger roads.
+  for (const e of tile.roads) {
+    if (e.cls > ROAD.street || e.lift || e.flags & (COVERED | AISLE)) continue;
+    const every = (e.cls === ROAD.street ? 26 : 17) / Math.min(1, density + 0.2);
+    let d = 6;
+    for (let i = 2; i < e.pts.length; i += 2) {
+      const ax = e.pts[i - 2], az = e.pts[i - 1];
+      const dx = e.pts[i] - ax, dz = e.pts[i + 1] - az;
+      const l = Math.hypot(dx, dz);
+      for (; d < l; d += every) {
+        for (const side of e.flags & ONEWAY ? [-1] : [-1, 1]) {
+          if (rnd() < 0.38) continue;
+          const o = side * (e.width / 2 + 3.4);
+          const x = ax + (dx * d - dz * o) / l, z = az + (dz * d + dx * o) / l;
+          if (free(x, z)) add(rnd() < 0.14 ? PALM : LEAFY, x, z, 0.55 + rnd() * 0.45);
+        }
+      }
+      d -= l;
+    }
+  }
+  return out.map((l) => Float32Array.from(l));
+}

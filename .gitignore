@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-claude/
+check-results/
+data/raw/
+.impeccable/
+.vercel/
+*.local.json

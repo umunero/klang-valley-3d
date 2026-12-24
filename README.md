@@ -1,0 +1,112 @@
+# Klang Valley 3D
+
+Learn to travel with Rapid KL, then walk, drive and ride through the real Klang Valley in 3D.
+It runs in the browser, on phones, tablets and computers. Nothing to install.
+
+![The twin towers from the park](docs/pictures/city.jpg)
+
+## What you can do
+
+**Learn a trip by train.** Choose **From** and **To**. The lesson shows every step with the real fare: buy a
+token at the machine, go through the gate, find the platform, change trains, go out. You can try each step
+yourself, and then practise the same trip in the 3D city with a guide that leads you along the streets.
+
+![The lesson and the ride on a phone](docs/pictures/lesson.jpg)
+
+**Walk around like in GTA.** The whole Klang Valley is there in real size, with day and night, traffic and
+people. Get into any car, or go into a station and take the next train.
+
+**Ride the trains.** LRT (Kelana Jaya, Ampang, Sri Petaling, Shah Alam), MRT (Kajang, Putrajaya), KL Monorail
+and KLIA Transit: 8 lines, 175 stations, with travel times close to the real ones. KTM is not included.
+
+![In the monorail](docs/pictures/ride.jpg)
+
+## Controls
+
+| | Computer | Phone or tablet |
+| --- | --- | --- |
+| Walk, look | W A S D, mouse | left thumb, drag on the right |
+| Run, jump | Shift, Space | Run, Jump |
+| Get on or off a train, sit down | E | big button |
+| Skip a wait or a ride | N | yellow button |
+| Get into or out of a car | F | Car |
+| Map and route planner | M | Map |
+| Change the view | V | View |
+| Learn a trip, help | L, H | buttons at the top |
+
+## Run it on your computer
+
+You need [Node.js](https://nodejs.org) 22 or newer.
+
+```
+npm install
+npm run dev
+```
+
+Then open the address it prints. `npm test` runs the tests, `npm run build` makes the finished site in `dist/`
+(about 34 MB, any web space will do).
+
+## Put it online
+
+**GitHub Pages.** The repository has to be public (free accounts have no Pages for private ones). In its settings
+open Pages and choose **GitHub Actions** as the source. From then on every push to `main` publishes the site
+([pages.yml](.github/workflows/pages.yml)). While the repository is private, nothing is published.
+
+**Vercel.** Import the repository on [vercel.com](https://vercel.com/new). Everything is set in
+[vercel.json](vercel.json). The free plan is for personal, non-commercial use.
+
+**claude.ai.** `npm run build:claude` makes the folder `dist-claude/`, which Claude can publish as an artifact.
+
+## Which devices
+
+The game measures how fast the device is and chooses one of four quality levels. While you play it adjusts
+sharpness, people, cars and the number of pictures a second, so that it stays smooth. You can also choose the
+quality in the settings.
+
+| Device | What you get |
+| --- | --- |
+| Browser from 2020 or newer with WebGL 2 (iPhone and iPad: iOS 15 or newer) | everything |
+| Older browser (iPhone: from iOS 12.2), or a device that is too slow for the city | the lesson and the map |
+
+**Is it smooth on my device?** Press "Check this device" on the first screen. It goes through the city by itself
+for about a minute, counts the pictures and shows the result, which you can copy. Nothing is sent anywhere.
+
+At the end of the address, `?2d` opens the light version at once, `?3d` tries the city in any case, and `?check`
+starts the check. `npm run check:devices` does it for eight imitated devices in a hidden Chrome. All results so far:
+[docs/devices.md](docs/devices.md). Real phones, Safari and Firefox are still missing there.
+
+## How it is made
+
+[three.js](https://threejs.org) draws the city. All models, trains, stations and sounds are made in code, so
+Blender is not needed.
+
+| Folder | What is in it |
+| --- | --- |
+| [src/world](src/world) | streets, houses, trees, light, the picture |
+| [src/transit](src/transit) | trains, stations, timetable, route planner, guide, lesson, fares |
+| [src/life](src/life) | player, people, traffic |
+| [src/landmarks](src/landmarks) | famous buildings, with a [guide](src/landmarks/README.md) to add more |
+| [src/ui](src/ui) | screens |
+| [public/data](public/data) | the finished map files |
+| [scripts](scripts) | make the map files from open data |
+| [dev](dev) | test pages for single parts, such as cars and sounds |
+
+To renew the map: `npm run data:fetch` downloads about 260 MB, `npm run data:build` takes about 5 minutes and
+needs 6 GB of memory.
+
+More to read: [how travelling works, with sources](docs/how-to-travel.md),
+[travel times compared with real ones](docs/travel-times.md), [what is done and what is not](docs/STATUS.md),
+[how smooth it is on which device](docs/devices.md), [open jobs](docs/NEXT.md).
+
+## Credits
+
+- Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, through
+  [Geofabrik](https://download.geofabrik.de). The files in `public/data` are made from it and are under the same licence.
+- Height of the land: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (SRTM and others).
+- Fares: tables published by [Rapid KL](https://myrapid.com.my/integrated-fare-table) and
+  [Express Rail Link](https://www.kliaekspres.com/products-fares/klia-transit).
+- three.js (MIT), earcut (ISC), Signika font (OFL), and the way small pictures are enlarged: AMD FidelityFX Super
+  Resolution 1 (MIT). All texts: [licences.txt](public/licences.txt).
+
+This is not an app of Rapid KL, Prasarana, MRT Corp or Express Rail Link. Fares and times can change, so check
+[myrapid.com.my](https://myrapid.com.my) before you travel.

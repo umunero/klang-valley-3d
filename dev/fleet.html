@@ -1,0 +1,111 @@
+<!-- Test page for the cars drawn by Fleet: the light and materials of the game on a flat road. Not part of the finished site. -->
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Fleet</title>
+    <style>
+      html, body, #view { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #111; }
+    </style>
+  </head>
+  <body>
+    <div id="view"></div>
+    <script type="module">
+      import * as THREE from 'three';
+      import { LEVELS } from '../src/core/settings.js';
+      import { MODELS, MODEL_IDS, colorFor } from '../src/life/carshapes.js';
+      import { Fleet } from '../src/life/fleet.js';
+      import { CityLight } from '../src/world/citylight.js';
+      import { Picture } from '../src/world/picture.js';
+      import { makeNoise, shared, tune } from '../src/world/shade.js';
+      import { makeShopArt } from '../src/world/shopart.js';
+      import { Sky } from '../src/world/sky.js';
+
+      const quality = LEVELS.medium;
+      const holder = document.querySelector('#view');
+      const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true });
+      holder.append(renderer.domElement);
+      renderer.shadowMap.enabled = true;
+      const picture = new Picture(renderer, quality);
+      const scene = new THREE.Scene();
+      const camera = new THREE.PerspectiveCamera(50, 1, 0.12, 70000);
+      makeNoise();
+      makeShopArt();
+      const sky = new Sky(scene, renderer, quality);
+      sky.view = quality.view;
+      // No buildings here, so no shadows of the whole district: only the sharp ones around the cars.
+      const light = new CityLight(renderer, scene, { shadows: false });
+      const open = new THREE.DataTexture(Uint8Array.of(255, 20, 0, 255), 1, 1);
+      open.needsUpdate = true;
+      shared.uOpen.value = open;
+      shared.uReach.value = quality.reach;
+
+      // Asphalt with a lane line every 3.5 m.
+      const ground = new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI / 2);
+      const road = tune(new THREE.MeshLambertMaterial(), 'fleet-road', {
+        vertexTop: 'varying vec2 vP;', vertex: 'vP = position.xz;', top: 'varying vec2 vP;',
+        color: `vec2 w = fwidth(vP);
+          float line = band((vP.y + 1.75) / 3.5, -0.012, 0.012, w.y / 3.5) * band(vP.x / 9.0, 0.0, 0.4, w.x / 9.0);
+          diffuseColor.rgb = mix(vec3(0.09) * (0.8 + 0.4 * texture2D(uNoise, vP * 0.21).r), vec3(0.6), line);`,
+      });
+      const land = new THREE.Mesh(ground, road);
+      land.receiveShadow = true;
+      scene.add(land);
+
+      const fleet = new Fleet(scene, { max: 400, shadows: true });
+      let cars = [];
+      const addAll = () => {
+        for (const c of cars) fleet.add(c.model, c.x, c.y ?? 0, c.z, c.turn ?? 0, c.slope ?? 0, c);
+      };
+
+      window.test = {
+        MODELS,
+        MODEL_IDS,
+        colorFor,
+        fleet,
+        set(list) {
+          cars = list;
+        },
+        // from, to: camera and the point it looks at.
+        async look({ from, to, hours = 16, fov = 50, time = 5 }) {
+          camera.position.set(...from);
+          camera.fov = fov;
+          const w = holder.clientWidth, h = holder.clientHeight;
+          renderer.setSize(w, h);
+          picture.resize(w, h);
+          camera.aspect = w / h;
+          camera.lookAt(...to);
+          camera.updateProjectionMatrix();
+          camera.updateMatrixWorld(true);
+          sky.set(hours);
+          shared.uEye.value.set(to[0], 0, to[2]);
+          for (let i = 0; i < 3; i++) {
+            shared.uTime.value = time;
+            addAll();
+            fleet.show(camera.position);
+            light.stale = true;
+            light.age = 9;
+            light.update(to[0], 0, to[2], sky.dir, 1);
+            sky.clouds.update(5, 40, -0.02);
+            sky.follow(to[0], 0, to[2]);
+            picture.draw(scene, camera);
+            await new Promise((r) => setTimeout(r, 30));
+          }
+          return { ...fleet.stats, night: shared.uNight.value.toFixed(2) };
+        },
+        // Time of add() and show() for many cars, in milliseconds per frame.
+        bench(n = 300, rounds = 200) {
+          const list = Array.from({ length: n }, (_, i) => ({ model: MODEL_IDS[i % MODEL_IDS.length], x: (i % 30) * 14 - 200, z: Math.floor(i / 30) * 9 - 40, turn: i, options: { color: 0x808080, steer: 0.1, roll: i, lights: 1 } }));
+          const eye = { x: 0, y: 2, z: 0 };
+          const t = performance.now();
+          for (let r = 0; r < rounds; r++) {
+            for (const c of list) fleet.add(c.model, c.x, 0, c.z, c.turn, 0, c.options);
+            fleet.show(eye);
+          }
+          return { msPerFrame: (performance.now() - t) / rounds, ...fleet.stats };
+        },
+      };
+      window.ready = true;
+    </script>
+  </body>
+</html>

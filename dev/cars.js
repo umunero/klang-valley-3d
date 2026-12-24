@@ -1,0 +1,66 @@
+// Cars for the studio page: node studio.mjs dev/cars.js#sedan cars/sedan "6,215,1.5,0.7,16"
+// Every export shows one model or a line of them. The game does not use this file.
+
+import { CAR_GLSL, MODELS, Pen, carPaint, colorFor } from '../src/life/carshapes.js';
+
+// The studio has no numbers per car, so the lamps simply go on at night.
+const STUDIO = carPaint('vec4(0.0, 0.0, smoothstep(0.3, 0.7, uNight), 3.0)');
+
+// The studio cannot colour each car, so the colour is baked into the points here.
+function tinted(pen, color, make) {
+  const from = pen.b.paint.length / 4;
+  make();
+  const { paint, info } = pen.b;
+  for (let i = from; i < paint.length / 4; i++) {
+    const t = info[i * 4 + 3] / 255;
+    if (!t) continue;
+    for (let k = 0; k < 3; k++) paint[i * 4 + k] = Math.round(paint[i * 4 + k] * (1 - t + (t * ((color >> (16 - k * 8)) & 255)) / 255));
+  }
+}
+
+// cars: [model, colour, x, z, turn]
+function show(id, cars, lod = 0) {
+  return {
+    id: `cars-${id}`,
+    paint: STUDIO,
+    paintTop: CAR_GLSL,
+    near(b, { glass }) {
+      const pen = new Pen(b, glass);
+      for (const [model, color, x, z, turn = 0] of cars) {
+        pen.place(x, 0, z, turn);
+        tinted(pen, color, () => MODELS[model].make(pen, lod));
+      }
+    },
+  };
+}
+
+const one = (model, color, lod = 0) => show(`${model}${lod}`, [[model, color, 0, 0]], lod);
+
+export const hatch = one('hatch', 0x9b2a22);
+export const sedan = one('sedan', 0xaab0b3);
+export const suv = one('suv', 0x1f3a63);
+export const mpv = one('mpv', 0xe4e2dc);
+export const pickup = one('pickup', 0x62676c);
+export const taxi = one('taxi', 0x9e2a27);
+export const bus = one('bus', 0xe4e2dc);
+export const lorry = one('lorry', 0x2b4f86);
+export const bike = one('bike', 0x8e2320);
+export const delivery = one('delivery', 0x2f8f52);
+
+export const hatch1 = one('hatch', 0x9b2a22, 1);
+export const hatch2 = one('hatch', 0x9b2a22, 2);
+
+const ORDER = ['hatch', 'sedan', 'suv', 'mpv', 'pickup', 'taxi'];
+const row = (lod) => ORDER.map((m, i) => [m, colorFor(m, [0.55, 0.4, 0.8, 0.1, 0.65, 0.2][i]), 0, (i - 2.5) * 2.6]);
+export const line = show('line', row(0));
+export const lineMid = show('line-mid', row(1), 1);
+export const lineFar = show('line-far', row(2), 2);
+export const taxis = show('taxis', [['taxi', 0x9e2a27, 0, -1.3], ['taxi', 0x2a5796, 0, 1.3]]);
+export const bikes = show('bikes', [['bike', 0x8e2320, 0, -1.6], ['delivery', 0x2f8f52, 0, 0], ['delivery', 0xc9406f, 0, 1.6]]);
+const big = (lod) => [['bus', 0xe4e2dc, 0, -2.4], ['lorry', 0xe4e2dc, 0, 2.4]];
+export const large = show('large', big(0));
+export const largeMid = show('large-mid', big(1), 1);
+export const largeFar = show('large-far', big(2), 2);
+export const street = show('street', [
+  ['hatch', 0xe4e2dc, 0, 0], ['sedan', 0x17191c, -5.2, 0], ['mpv', 0xaab0b3, 5.6, 0], ['bike', 0x1d3f7a, 2.2, 1.9], ['suv', 0x6e1d22, -2, -3.4, Math.PI], ['bus', 0xe4e2dc, 6, -7, Math.PI],
+]);

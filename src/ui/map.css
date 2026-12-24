@@ -1,0 +1,272 @@
+/* The map screen with its panel, the settings and the help. Builds on the shared parts of ui.css. */
+
+/* ---------- the map screen ---------- */
+
+.kv .kv-map { display: block; padding: 0; overflow: hidden; background: var(--paper); color: var(--ink); }
+.kv-map-canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; transform-origin: 0 0; cursor: grab; touch-action: none; pointer-events: auto; }
+.kv .kv-map-canvas:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.kv .kv-map-canvas.kv-by-pointer { outline: none; }
+
+.kv-map-tools { position: absolute; top: var(--top); right: var(--rgt); display: flex; flex-direction: column; gap: 8px; }
+.kv-map-tools .kv-btn { box-shadow: 0 1px 4px rgb(18 33 44 / 0.25); }
+.kv-map-credit {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  padding: 1px 8px;
+  border-radius: 5px 0 0 0;
+  background: rgb(245 242 234 / 0.88);
+  color: #4a5a66;
+  font-size: 12px;
+  text-decoration: none;
+  pointer-events: auto;
+}
+.kv-map-credit:hover { text-decoration: underline; }
+
+.kv-map-panel {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--side, 400px);
+  padding-left: env(safe-area-inset-left);
+  border-right: 1px solid var(--line);
+  background: var(--paper);
+  box-shadow: 0 0 16px rgb(18 33 44 / 0.18);
+  pointer-events: auto;
+}
+.kv .kv-map-panel:focus, .kv .kv-map-panel:focus-visible { outline: none; }
+.kv-map-head { flex: none; padding: var(--top) 12px 0 16px; }
+.kv-map-bar { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--line); }
+.kv-map-bar .kv-tabs { border: 0; }
+.kv-map-bar > .kv-btn { margin-bottom: 4px; }
+.kv-map .kv-tab { padding-right: 16px; padding-left: 16px; font-size: 16px; }
+.kv-map-grip { display: none; }
+.kv-map-body { flex: 1; min-height: 0; padding: 12px 16px calc(16px + env(safe-area-inset-bottom)); overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: #b9b5aa transparent; }
+.kv-page { display: flex; flex-direction: column; gap: 12px; }
+.kv-page > * { flex: none; }
+
+/* ---------- the two fields and the search results ---------- */
+
+.kv-fields { display: grid; grid-template-columns: minmax(0, 1fr) 40px; align-items: center; column-gap: 8px; row-gap: 8px; }
+.kv-fields .kv-combo { grid-column: 1; }
+.kv-swap { grid-column: 2; grid-row: 1 / span 2; }
+.kv-combo { display: flex; flex-wrap: wrap; align-items: center; column-gap: 8px; min-width: 0; }
+.kv-combo-label { flex: none; width: 36px; color: var(--dim); font-weight: 600; }
+.kv-combo .kv-field { flex: 1; width: 0; min-width: 0; text-overflow: ellipsis; }
+.kv-page > .kv-combo { flex-direction: column; align-items: stretch; row-gap: 4px; }
+.kv-page > .kv-combo .kv-combo-label { width: auto; }
+.kv-page > .kv-combo .kv-field { flex: none; width: 100%; }
+.kv .kv-options { width: 100%; margin-top: 4px; padding: 4px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); box-shadow: 0 4px 12px rgb(18 33 44 / 0.14); }
+.kv-option { display: flex; align-items: center; gap: 8px; min-height: 44px; padding: 4px 8px; border-radius: 5px; cursor: pointer; }
+.kv-option:hover, .kv-option[aria-selected='true'] { background: var(--hover); }
+.kv-option-words { display: flex; flex: 1; flex-direction: column; min-width: 0; line-height: 1.25; }
+.kv-option-name { overflow: hidden; font-size: 16px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.kv-option-name b { font-weight: 700; }
+.kv-option-sub { color: var(--dim); font-size: 12px; }
+.kv-badges { display: inline-flex; flex: none; flex-wrap: wrap; justify-content: flex-end; gap: 4px; }
+.kv-empty { padding: 12px 8px; color: var(--dim); }
+
+.kv-when { display: flex; flex-wrap: wrap; gap: 8px; }
+.kv .kv-link {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  gap: 4px;
+  min-height: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+  pointer-events: auto;
+}
+.kv-back { text-decoration: none !important; }
+.kv .kv-blank { display: flex; flex-direction: column; gap: 12px; color: var(--dim); font-size: 16px; }
+.kv-blank .kv-chip { color: var(--ink); font-size: 14px; }
+.kv-hint-line { color: var(--dim); }
+
+/* ---------- the ways to get there ---------- */
+
+.kv-trips { display: flex; flex-direction: column; gap: 8px; }
+.kv-trips:empty { display: none; }
+.kv-trip { flex: none; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--bg2); }
+.kv-trip.kv-open { border-color: var(--ink); box-shadow: inset 0 0 0 1px var(--ink); }
+.kv .kv-trip-head { display: flex; flex-direction: column; gap: 8px; width: 100%; padding: 8px 12px 10px; border: 0; background: transparent; text-align: left; cursor: pointer; pointer-events: auto; }
+.kv .kv-trip-head:hover { background: #f8f6f0; }
+.kv .kv-trip-head:focus-visible { outline-offset: -4px; }
+.kv-trip-top { display: flex; align-items: baseline; gap: 12px; }
+.kv-trip-min { font-size: 40px; font-weight: 700; line-height: 1; }
+.kv-trip-unit { font-size: 16px; font-weight: 600; }
+.kv-trip-arrive { font-size: 16px; font-weight: 600; }
+.kv-trip-tag { margin-left: auto; align-self: center; padding: 1px 8px; border: 1px solid var(--ink); border-radius: 5px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.kv-tripbar { display: flex; align-items: center; gap: 2px; height: 20px; }
+.kv-seg { flex-basis: 0; min-width: 5px; height: 8px; overflow: hidden; border-radius: 3px; font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; white-space: nowrap; }
+.kv-seg--ride { min-width: 28px; height: 20px; }
+.kv-seg--walk, .kv-seg--change { background: #b7bdc1; }
+.kv-seg--wait { height: 14px; background: repeating-linear-gradient(135deg, #8b959c 0 2px, #e3e0d8 2px 5px); }
+.kv-trip-sum { color: var(--dim); }
+.kv-trip-body { padding: 0 12px 12px; border-top: 1px solid var(--line); }
+.kv-trip-body .kv-steps { margin-top: 4px; }
+
+/* Steps of a trip, joined by the line at the left. */
+.kv-step { position: relative; display: grid; grid-template-columns: 20px minmax(0, 1fr) auto; column-gap: 10px; padding: 8px 0; }
+.kv-step-mark { position: relative; }
+.kv-step-mark::before { content: ''; position: absolute; top: -8px; bottom: -8px; left: 7px; width: 6px; }
+.kv-step--walk .kv-step-mark::before, .kv-step--change .kv-step-mark::before { left: 7px; width: 6px; background: radial-gradient(circle, #6d7a83 2.5px, transparent 3px) center top / 6px 9px repeat-y; }
+.kv-step--wait .kv-step-mark::before { background: repeating-linear-gradient(135deg, #8b959c 0 2px, #e3e0d8 2px 5px); }
+.kv-step--ride .kv-step-mark::before { background: var(--line-color); }
+.kv-step--ride .kv-step-mark::after, .kv-step--start .kv-step-mark::after, .kv-step--end .kv-step-mark::after {
+  content: '';
+  position: absolute;
+  top: 2px;
+  left: 3px;
+  width: 14px;
+  height: 14px;
+  border: 3px solid var(--ink);
+  border-radius: 50%;
+  background: #fff;
+}
+.kv-step--end .kv-step-mark::after { background: var(--ink); box-shadow: inset 0 0 0 2px #fff; }
+.kv-step--start .kv-step-mark::before { top: 9px; width: 0; }
+.kv-step--end .kv-step-mark::before { width: 0; }
+.kv-step--start .kv-step-mark::after { background: var(--go); }
+.kv-step-words { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; min-width: 0; }
+.kv-step-title { font-size: 16px; font-weight: 600; line-height: 1.25; }
+.kv-step-title .kv-badge { margin-right: 6px; vertical-align: 1px; }
+.kv-step-sub { color: var(--dim); }
+.kv-step-time { font-weight: 600; text-align: right; white-space: nowrap; }
+.kv-step--start .kv-step-time, .kv-step--end .kv-step-time { font-size: 16px; }
+.kv .kv-fold { min-height: 28px; padding: 2px 0; border: 0; background: none; font-weight: 500; text-align: left; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; pointer-events: auto; }
+.kv .kv-fold::after { content: ' \25BE'; }
+.kv .kv-fold[aria-expanded='true']::after { content: ' \25B4'; }
+.kv .kv-fold-list { width: 100%; }
+.kv-fold-list li { display: flex; justify-content: space-between; gap: 12px; padding: 2px 0; border-top: 1px solid var(--line); }
+.kv-fold-min { flex: none; color: var(--dim); }
+
+.kv-trip-notes:not(:empty) { margin-top: 8px; }
+.kv .kv-note { margin-top: 4px; padding: 8px 12px; border-radius: 5px; background: #ece7da; }
+.kv-trip-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 8px; }
+.kv-trip-actions:empty { display: none; }
+.kv-map .kv-btn--main { border-color: #b98a00; }
+
+/* ---------- lines ---------- */
+
+.kv-line-list li + li { border-top: 1px solid var(--line); }
+.kv-line-row { min-height: 60px; }
+.kv-line-row .kv-badge, .kv-title-row .kv-badge { min-width: 40px; height: 28px; font-size: 14px; }
+.kv-line-row .kv-option-sub { font-size: 14px; }
+.kv-title-row { display: flex; align-items: center; gap: 12px; }
+.kv .kv-page-title { font-size: 28px; font-weight: 700; line-height: 1.15; }
+
+.kv .kv-strip-row { display: grid; grid-template-columns: 52px 22px minmax(0, 1fr); align-items: stretch; column-gap: 8px; width: 100%; min-height: 40px; padding: 0 4px; border: 0; border-radius: 5px; background: transparent; text-align: left; cursor: pointer; pointer-events: auto; }
+.kv .kv-strip-row:hover { background: var(--hover); }
+.kv-strip-min { align-self: center; color: var(--dim); text-align: right; }
+.kv-strip-dot { position: relative; }
+.kv-strip-dot::before { content: ''; position: absolute; top: 0; bottom: 0; left: 7px; width: 8px; background: var(--line-color); }
+.kv-strip li:first-child .kv-strip-dot::before { top: 50%; }
+.kv-strip li:last-child .kv-strip-dot::before { bottom: 50%; }
+.kv-strip-dot::after { content: ''; position: absolute; top: 50%; left: 4px; width: 14px; height: 14px; margin-top: -7px; border: 2px solid var(--line-color); border-radius: 50%; background: #fff; }
+.kv-strip-dot--change::after { left: 1px; width: 20px; height: 20px; margin-top: -10px; border: 3px solid var(--ink); }
+.kv-strip-name { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 8px; padding: 6px 0; font-size: 16px; line-height: 1.2; }
+.kv-strip .kv-badge { min-width: 28px; height: 18px; }
+
+/* ---------- a station ---------- */
+
+.kv-code-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.kv-code-row .kv-badge { min-width: 44px; height: 28px; font-size: 14px; }
+.kv-page > .kv-head { margin-top: 4px; }
+.kv-dep-row { display: flex; align-items: center; gap: 8px; min-height: 44px; border-top: 1px solid var(--line); }
+.kv-dep-name { flex: 1; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.2; }
+.kv-dep-when { display: flex; flex: none; flex-direction: column; align-items: flex-end; line-height: 1.15; }
+.kv-dep-when b { font-size: 20px; }
+.kv-dep-when span { color: var(--dim); font-size: 12px; }
+.kv-exits li { display: flex; gap: 8px; align-items: baseline; padding: 4px 0; }
+.kv-exit { flex: none; min-width: 28px; padding: 0 6px; border-radius: 5px; background: var(--ink); color: var(--paper); font-weight: 700; text-align: center; }
+
+/* ---------- places ---------- */
+
+.kv-picked:empty { display: none; }
+.kv-mark { padding: 12px 0; border-top: 1px solid var(--line); }
+.kv-mark--picked { padding: 12px; border: 1px solid var(--ink); border-radius: 8px; background: var(--bg2); }
+.kv-mark--picked .kv-option-name { white-space: normal; }
+.kv .kv-mark-name { padding: 0; border: 0; background: none; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; pointer-events: auto; }
+.kv .kv-mark-name:hover { text-decoration: underline; }
+.kv-mark p { color: var(--dim); }
+
+/* ---------- smaller windows ---------- */
+
+/* An upright phone: the panel is a sheet at the bottom. */
+.kv-map--sheet .kv-map-panel {
+  top: auto;
+  width: 100%;
+  height: var(--sheet);
+  padding-left: 0;
+  border-top: 1px solid var(--line);
+  border-right: 0;
+  border-radius: 12px 12px 0 0;
+  transition: height var(--move);
+}
+.kv-map--sheet .kv-map-head { padding-top: 0; touch-action: none; }
+.kv-map--sheet .kv-map-grip { display: flex; justify-content: center; align-items: center; width: 100%; height: 20px; padding: 0; border: 0; background: none; cursor: grab; pointer-events: auto; }
+.kv-map-grip span { width: 40px; height: 4px; border-radius: 2px; background: #9aa3a9; }
+.kv-map--sheet .kv-map-credit { bottom: var(--sheet); transition: bottom var(--move); }
+.kv-map--sheet .kv-trip-min { font-size: 28px; }
+
+/* A phone on its side: less room above each other. */
+.kv-map--low .kv-map-head { padding-top: 4px; }
+.kv-map--low .kv-map-body { padding-top: 8px; }
+.kv-map--low .kv-page { gap: 8px; }
+.kv-map--low .kv-trip-min { font-size: 28px; }
+.kv-map--low .kv-map-tools { flex-direction: row; }
+
+.kv--touch .kv-map .kv-btn--icon { width: 44px; min-height: 44px; }
+.kv--touch .kv-fields { grid-template-columns: minmax(0, 1fr) 44px; }
+.kv--touch .kv-field, .kv--touch .kv-strip-row, .kv--touch .kv-mark-name { min-height: 44px; }
+.kv--touch .kv-fold, .kv--touch .kv-link { min-height: 40px; }
+
+/* ---------- settings and help ---------- */
+
+/* Settings stand at the side, so that the change of light can be watched. */
+.kv .kv-side-screen { justify-content: flex-end; align-items: flex-start; background: transparent; }
+.kv-side-screen .kv-sheet { width: min(400px, 100%); }
+.kv-set { display: flex; flex-direction: column; flex: none; gap: 8px; }
+.kv-set + .kv-set { padding-top: 12px; border-top: 1px solid var(--line); }
+.kv-set-line { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; }
+.kv-set-line .kv-slider-row { flex: 1; max-width: 240px; }
+.kv-side-screen .kv-btn { align-self: flex-start; }
+.kv-side-screen .kv-sheet-head .kv-btn { align-self: center; }
+.kv-slider-row { display: flex; align-items: center; gap: 12px; }
+.kv-slider { flex: 1; min-width: 0; height: 32px; margin: 0; appearance: none; -webkit-appearance: none; background: transparent; cursor: pointer; pointer-events: auto; }
+.kv-slider::-webkit-slider-runnable-track { height: 6px; border-radius: 3px; background: #51636f; }
+.kv-slider::-webkit-slider-thumb { -webkit-appearance: none; width: 22px; height: 22px; margin-top: -8px; border: 3px solid var(--night); border-radius: 50%; background: var(--text); box-shadow: 0 0 0 1px var(--text); }
+.kv-slider::-moz-range-track { height: 6px; border-radius: 3px; background: #51636f; }
+.kv-slider::-moz-range-thumb { width: 16px; height: 16px; border: 3px solid var(--night); border-radius: 50%; background: var(--text); }
+.kv-slider-value { flex: none; min-width: 52px; font-size: 16px; font-weight: 600; text-align: right; }
+
+.kv-help-screen .kv-sheet { width: min(760px, 100%); }
+/* A thin scroll bar that belongs to the dark sheet. */
+.kv-side-screen .kv-sheet-body, .kv-help-screen .kv-sheet-body { scrollbar-width: thin; scrollbar-color: #4a5a66 transparent; }
+.kv-help { display: flex; flex-direction: column; gap: 16px; }
+.kv-help-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+.kv-help-groups .kv-set + .kv-set { padding-top: 0; border-top: 0; }
+.kv-help-groups .kv-set { justify-content: flex-start; }
+.kv-help-groups .kv-controls { grid-template-columns: 1fr; }
+.kv-keys li { display: flex; align-items: center; gap: 8px; min-height: 28px; }
+.kv-keys li + li { margin-top: 4px; }
+.kv .kv-howto { padding-left: 20px; list-style: decimal; font-size: 16px; }
+.kv-howto li + li { margin-top: 4px; }
+.kv-credits p { color: var(--dim); }
+.kv-credits a { color: var(--fg); pointer-events: auto; }
+.kv-credits summary { display: inline-block; padding: 12px 12px 12px 0; cursor: pointer; pointer-events: auto; text-decoration: underline; }
+.kv-licences { margin: 0; font: inherit; font-size: 14px; white-space: pre-wrap; overflow-wrap: anywhere; color: var(--dim); }
+
+/* Without game.go there is no jumping to places. */
+.kv .kv-map--no-go .kv-go, .kv .kv-map--no-go .kv-tool-locate { display: none; }
+
+/* A sheet pulled all the way up leaves no room for the map buttons. */
+.kv .kv-map--full .kv-map-tools { display: none; }

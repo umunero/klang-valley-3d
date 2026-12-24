@@ -1,0 +1,39 @@
+# Klang Valley 3D
+
+A browser game: learn to travel with Rapid KL, then walk, drive and ride trains through the real Klang Valley. three.js,
+plain JavaScript modules, Vite. No framework, no TypeScript.
+
+- What it can do and how to start it: [README.md](README.md)
+- What is done, what was checked and what was not: [docs/STATUS.md](docs/STATUS.md)
+- **Open jobs, one for every device: [docs/NEXT.md](docs/NEXT.md)**
+
+## What the owner wants
+
+- Walk around like in GTA, and ride the LRT, MRT, KL Monorail and KLIA Transit. **No KTM.**
+- As realistic as possible: stations are underground, raised or on the ground as in real life; travel times and fares are the
+  real ones, with sources in [docs/how-to-travel.md](docs/how-to-travel.md) and [docs/travel-times.md](docs/travel-times.md).
+- Teach people how to use Rapid KL by "From" and "To".
+- It must run on every device, and smoothly. Weak devices get a simpler city, very weak or old ones the lesson and the map.
+
+## Rules
+
+- Making the repository public and putting the game online are decisions of the owner. Ask first.
+- World: metres, x = east, z = south, y = up, the origin is at the Petronas Towers, map tiles of 1 km. Traffic keeps to the left.
+- All models, trains, stations and sounds are made in code. No model files, no Blender.
+- Never call `renderer.resetState()`: it silently switches three.js back to normal depth, and the whole city lies in shade.
+- What runs at every picture should make no new lists or objects. Long work is cut into pieces with `src/core/chores.js`.
+- `src/core/settings.js` holds the four levels, `src/core/looks.js` and `src/core/pace.js` keep the pictures even. After a
+  change there, compare `npm run check:devices` before and after.
+- Every screen has to fit on 320 × 568 and work with fingers as well as with keyboard and mouse.
+- Old phones are supported (the targets are in `vite.config.js`). What they lack is added in `src/core/old.js`.
+- Texts in the game and in the documents: short, simple English.
+- `npm run data:build` writes 31 MB of map files anew. Only when the map itself has to change.
+
+## Checking
+
+- `npm test`, then `npm run build`. For speed: `npm run check:devices` on a computer that does nothing else.
+- `npm run dev` (port 5173) reloads after every change, `npm run dev:still` (port 5180) does not and is better for tests.
+- In the address: `?2d` light version, `?3d` the city in any case, `?check` the check. In the console: `game`, and
+  `lastCheck` after a check.
+- Use Chrome for hidden tests, not Edge: on Windows a new Edge profile signs itself in with the account of the computer.
+- Look at the picture after every change of looks, by day and by night, at a station and inside a train.

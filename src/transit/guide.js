@@ -1,0 +1,600 @@
+// Leads the player along a route: says what to do next, where to walk and how long it still takes.
+// It only looks at where the player is, so it copes with anything they do: on a wrong train, past
+// their stop or off somewhere else it simply makes a new route from there.
+
+import { FLOOR, toWorld, stationLayout } from '../../shared/station.js';
+import { clamp } from '../core/math.js';
+import { DETOUR, WALK, platformAt } from './planner.js';
+
+const NEAR = 6; // metres from an entrance that count as being there
+const ARRIVED = 25; // metres from the destination that count as being there
+const LOST = 180; // metres further from the next point than before: they walked away
+const OFF = 30; // metres beside the way along the streets that still count as following it
+const CLOSE = 14; // metres from a place where no way is needed
+const COOL = 3; // seconds between two new routes
+const SHOWN = 6; // seconds the arrival is shown
+
+export class Guide {
+  constructor(game, planner) {
+    this.game = game;
+    this.planner = planner;
+    this.stop();
+  }
+
+  // whole: leads out to the street at the end too, not only to the station.
+  start(route, { whole = false } = {}) {
+    this.route = route;
+    this.whole = whole;
+    this.done = false;
+    this.cool = this.pause = 0;
+    this.end = this.way = null;
+    this.go(0);
+    this.update(0);
+  }
+
+  stop() {
+    this.route = this.target = this.path = this.goal = this.end = this.way = null;
+    this.index = this.left = this.metres = this.since = this.pause = 0;
+    this.text = this.next = '';
+    this.done = this.drove = this.rode = false;
+  }
+
+  update(dt) {
+    if (!this.route) return;
+    this.since += dt;
+    if (this.done) {
+      if (this.since > SHOWN) this.stop();
+      return;
+    }
+    this.cool -= dt;
+    this.pause -= dt;
+    const at = this.where();
+    // Just out of a train, the game only knows the station again in the next step.
+    const stepping = this.rode && !at.ride;
+    this.rode = !!at.ride;
+    if (stepping) return;
+    if (at.car) this.drove = true;
+    else if (!this.game.busy) {
+      // They may be anywhere after a drive, so start afresh from there.
+      if (this.drove && !at.ride) this.again(at);
+      this.drove = false;
+      this.follow(at);
+    }
+    if (this.done) return;
+    this.describe(at);
+    if (!this.game.busy) this.watch(at);
+  }
+
+  get leg() {
+    return this.route.legs[this.index];
+  }
+
+  // Where the player is: in a train, a car, a station (on a platform or not) or the street.
+  where() {
+    const { travel, mode } = this.game;
+    if (travel.ride) return { ride: travel.ride };
+    if (mode) return { car: true };
+    if (travel.room) return { station: travel.room.id, platform: true, under: true, level: travel.at?.platform, u: travel.at?.u, edges: travel.at?.edges };
+    if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, edges: travel.at.edges };
+    return { street: true };
+  }
+
+  go(index) {
+    this.index = index;
+    this.since = 0;
+    if (index >= this.route.legs.length) this.arrive();
+  }
+
+  arrive() {
+    this.done = true;
+    this.since = 0;
+    this.index = this.route.legs.length - 1;
+    this.text = `You have arrived at ${this.route.end.name}`;
+    this.next = '';
+    this.target = null;
+    this.left = this.metres = 0;
+  }
+
+  // Moves on to the next leg when this one is done.
+  follow(at) {
+    if (at.ride) return this.inTrain(at.ride);
+    for (let n = 0; n < 4 && !this.done; n++) {
+      const before = this.index;
+      this.onFoot(at);
+      if (this.index === before) break;
+    }
+  }
+
+  onFoot(at) {
+    const leg = this.leg;
+    const next = () => this.go(this.index + 1);
+    const wrongPlatform = (station) => at.platform && at.station !== station;
+    // Being in the station they wanted to go to is enough.
+    const there = !this.whole && this.route.to.station !== undefined && at.station === this.route.to.station;
+    if (there && !this.route.legs.slice(this.index).some((g) => g.kind === 'ride')) this.arrive();
+    else if (leg.kind === 'ride') {
+      // They got out of the train.
+      if (at.station === leg.stations[leg.stations.length - 1]) next();
+      else this.again(at);
+    } else if (leg.kind === 'wait') {
+      if (wrongPlatform(leg.station)) this.again(at);
+    } else if (leg.kind === 'change') {
+      const goal = leg.to.station;
+      const more = this.route.legs.slice(this.index).some((g) => g.kind === 'ride');
+      if (at.station === goal && (!more || (at.platform && this.rightPlatform(at)))) next();
+    } else if (leg.part === 'in') {
+      if (at.station === leg.to.station) {
+        if (at.platform) next();
+      } else if (at.platform) this.again(at);
+    } else if (leg.part === 'out') {
+      if (at.street && this.low()) next();
+    } else if (this.index === this.route.legs.length - 1) {
+      const { way } = this, { to } = leg;
+      // Into a mall there is no way: the end of the way is as close as one can get.
+      const close = to.station !== undefined ? this.away(this.exit(to)) < NEAR
+        : this.away(to) < ARRIVED || (way?.real && !way.open && this.goal && this.away(way.points[way.points.length - 1]) < NEAR);
+      if (at.street && close) this.arrive();
+    } else if (at.station === leg.to.station || (at.street && this.away(this.exit(leg.to)) < NEAR)) {
+      next();
+    }
+  }
+
+  // A new route when they walk further and further away from where they should go.
+  watch(at) {
+    if (!this.target || this.far <= this.closest + LOST) return;
+    this.again(at);
+    this.describe(at);
+  }
+
+  inTrain(ride) {
+    const { now, line } = ride;
+    const here = now.stop ? now.stop.i : now.next.i;
+    const k = this.route.legs.findIndex((g, i) => i >= this.index && g.kind === 'ride');
+    const leg = this.route.legs[k];
+    // Any train that still has the station to get off at ahead of it will do.
+    const goal = leg?.stations[leg.stations.length - 1];
+    const fits = leg && line.stops[now.d].some((q) => q.station.id === goal && q.i >= here);
+    if (!fits) this.again({ ride });
+    else if (k !== this.index) this.go(k);
+  }
+
+  // Where a route from the player has to start: in a train, in a station or out in the street.
+  from(at = this.where()) {
+    const { player } = this.game;
+    if (at.ride) {
+      const { now, line } = at.ride;
+      const stop = now.stop ?? now.next;
+      return { x: player.x, z: player.z, aboard: { line: line.index, d: now.d, i: stop.i, left: now.stop ? 0 : now.left } };
+    }
+    if (at.station !== undefined) return { station: at.station, platform: at.platform };
+    return { x: player.x, z: player.z, name: 'Here' };
+  }
+
+  // Makes a new route from wherever the player is now.
+  again(at) {
+    if (this.cool > 0) return;
+    this.cool = COOL;
+    const [route] = this.planner.routes(this.from(at), this.route.to);
+    if (!route) return;
+    this.route = route;
+    this.closest = Infinity;
+    this.go(0);
+  }
+
+  // ---------- places ----------
+
+  away(p) {
+    const { player } = this.game;
+    return Math.hypot(player.x - p.x, player.z - p.z);
+  }
+
+  // Down in the street, not on the stairs of a station.
+  low(step = 1.4) {
+    const { terrain, player } = this.game;
+    return !terrain || !(player.y > terrain.at(player.x, player.z) + step);
+  }
+
+  // At the end of the way they are led along.
+  ledOut() {
+    const { points, i } = this.path;
+    return i === points.length - 1 && this.away(points[i]) < 2;
+  }
+
+  ground(x, z) {
+    return { x, z, y: this.game.terrain?.at(x, z) ?? 0 };
+  }
+
+  // Where a way into a station meets the street. The built station knows it exactly.
+  exit(spot) {
+    const e = this.game.stations?.list[spot.station]?.exits?.[spot.exit ?? 0];
+    if (!e) return this.ground(spot.x, spot.z);
+    if (this.planner.network.stations[spot.station].kind !== 'under') return this.ground(e.sx, e.sz);
+    // Stairs going down are open at one end only: walk to that end first, then in.
+    const mouth = this.ground(e.sx, e.sz);
+    const stairs = { x: e.x, z: e.z, y: e.y };
+    return this.away(mouth) < 3 || this.away(stairs) < 4 ? stairs : mouth;
+  }
+
+  // Out in the street: along roads and paths to a place, or to a station by the entrance with the shortest
+  // way. The way is looked for in the background; until it is there, and where there is none, straight
+  // towards the place.
+  along(goal, station) {
+    const { world } = this.game;
+    if (!world?.findWay) return goal;
+    this.goal = goal;
+    if (this.way && Math.hypot(this.way.goal.x - goal.x, this.way.goal.z - goal.z) > 5) this.way = null;
+    const { way } = this;
+    if (way) this.step(way, goal);
+    if (way ? way.off > OFF || way.lost || this.changed(way) : this.away(goal) > CLOSE) this.seek(goal, station);
+    if (!way) return goal;
+    const next = way.points[way.i];
+    // Nothing leads on from here: at least show where it is.
+    return !way.open && way.i === way.points.length - 1 && this.away(next) < NEAR ? goal : next;
+  }
+
+  // Stations and landmarks are only built when somebody comes close, and may stand in the way.
+  changed(way) {
+    const { solids } = this.game.world;
+    if (way.version === solids.version) return false;
+    const rest = way.points.slice(way.i - 1), x = rest.map((p) => p.x), z = rest.map((p) => p.z);
+    if (solids.news(way.version, Math.min(...x) - 10, Math.min(...z) - 10, Math.max(...x) + 10, Math.max(...z) + 10)) return true;
+    way.version = solids.version;
+    return false;
+  }
+
+  seek(goal, station) {
+    if (this.seeking || this.pause > 0) return;
+    const { player, world } = this.game, { version } = world.solids;
+    const doors = station === undefined ? [goal] : this.planner.exits[station].map((e, exit) => this.exit({ ...e, station, exit }));
+    const points = [{ x: player.x, z: player.z, y: player.y }];
+    this.seeking = true;
+    this.pause = 3;
+    world.findWay(player, doors).then((found) => {
+      this.seeking = false;
+      // Their first way to this place: from now on its real length counts, not the straight line.
+      if (!this.way) this.closest = Infinity;
+      if (found) goal = doors[found.goal];
+      if (found && station !== undefined) this.enter(station, found.goal);
+      const list = found?.points ?? [], open = found?.open ?? true;
+      for (let i = 0; i < list.length; i += 3) {
+        const [x, z, y] = list.subarray(i, i + 3);
+        // Footbridges are narrow: there each point has to be met.
+        points.push({ x, z, y, near: y > this.ground(x, z).y + 0.2 ? 1 : 3.5 });
+      }
+      for (let i = 1; i < points.length - 1; i++) if (points[i + 1].near === 1) points[i].near = 1;
+      if (open) points.push(goal);
+      let left = 0;
+      for (let i = points.length - 1; i >= 0; i--) {
+        if (i < points.length - 1) left += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].z - points[i].z);
+        points[i].left = left;
+      }
+      this.way = { goal, station, exit: found?.goal, points, i: 1, off: 0, left, real: !!found, open, version };
+      this.step(this.way, goal);
+    });
+  }
+
+  // Another entrance than planned has the shorter way.
+  enter(station, exit) {
+    const { route, index } = this, leg = route?.legs[index];
+    if (leg?.part !== 'street' || leg.to.station !== station || leg.to.exit === exit) return;
+    const { x, z } = this.planner.exits[station][exit], spot = { ...leg.to, x, z, exit };
+    this.route = { ...route, legs: route.legs.map((g, i) => (i === index ? { ...g, to: spot } : i === index + 1 && g.part === 'in' ? { ...g, from: spot } : g)) };
+  }
+
+  // The entrance to go back in from the street: the one the way leads to, or the closest.
+  gate(station) {
+    const { way } = this, { exits } = this.planner;
+    if (way?.station !== station || way.exit === undefined) return this.entrance(station, this.game.player);
+    return this.exit({ ...exits[station][way.exit], station, exit: way.exit });
+  }
+
+  // Finds out where on the way they are. i: the point to walk to next, off: metres beside the way,
+  // left: metres still to go.
+  step(way, goal) {
+    const { points } = way, { player } = this.game, last = points.length - 1;
+    // The entrance is only known exactly when the station is built.
+    if (way.open && points[last] !== goal) points[last] = Object.assign(goal, { left: 0 });
+    way.off = Infinity;
+    let next = way.i;
+    for (let i = Math.max(1, way.i - 1); i <= Math.min(last, way.i + 3); i++) {
+      const a = points[i - 1], b = points[i], dx = b.x - a.x, dz = b.z - a.z;
+      const t = clamp(((player.x - a.x) * dx + (player.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      // Under a bridge they are not on it.
+      const lost = Math.abs(a.y + (b.y - a.y) * t - player.y) > 2;
+      const off = Math.hypot(a.x + dx * t - player.x, a.z + dz * t - player.z) + (lost ? 3 : 0);
+      if (off < way.off - 0.1) {
+        way.off = off;
+        way.lost = lost;
+        way.left = a.left + (b.left - a.left) * t;
+        next = i;
+      }
+    }
+    while (next < last && this.away(points[next]) < points[next].near && !(Math.abs(points[next].y - player.y) > 2)) next++;
+    way.i = next;
+    if (!way.real) way.off = 0; // there is no way: nothing to come off
+  }
+
+  // The stop of a waiting leg at its station, for each line that will do.
+  stopsFor(wait) {
+    const lines = wait.any ?? [wait];
+    return lines.map((c) => this.planner.network.lines[c.line].stops[c.d].find((q) => q.station.id === wait.station)).filter(Boolean);
+  }
+
+  // The wait this leg leads up to.
+  coming() {
+    return this.route.legs.find((g, i) => i >= this.index && g.kind === 'wait');
+  }
+
+  rightPlatform(at) {
+    const wait = this.coming();
+    if (!wait || !at.edges || at.station !== wait.station) return true;
+    return this.stopsFor(wait).some((want) => at.edges.some((e) => e.stops.some((q) => q.line.index === want.line.index && q.d === want.d)));
+  }
+
+  // Where to stand for the next train: at the nearest door once they are on the platform, so that
+  // the way there never leads into the stairs or the escalator.
+  platform(station, at) {
+    const wait = this.coming();
+    const stop = wait && wait.station === station ? this.stopsFor(wait)[0] : null;
+    if (stop) return at?.platform && at.station === station && at.u !== undefined ? this.door(stop, at.u) : platformAt(stop);
+    const st = this.planner.network.stations[station];
+    return { x: st.x, z: st.z, y: st.y };
+  }
+
+  // The train door nearest to a place along the platform, a step away from the edge. Coming off the
+  // stairs, the handrail can be in between: then the nearest one with nothing in the way.
+  door(stop, u) {
+    const { edge, station } = stop, { player, world } = this.game;
+    const doors = [...edge.doors].sort((a, b) => Math.abs(a - u) - Math.abs(b - u));
+    let first = null;
+    for (const door of doors) {
+      const [x, z] = toWorld(station, door, edge.side < 0 ? edge.p.a(door) + 1.2 : edge.p.b(door) - 1.2);
+      const spot = { x, z, y: edge.y + FLOOR };
+      const y = player.y + 0.6;
+      if (!world?.solids || world.solids.clear(player.x, y, player.z, x, y, z) === 1) return spot;
+      first ??= spot;
+    }
+    return first;
+  }
+
+  // Leads along points: gives the first one the player has not come past yet.
+  lead(key, points) {
+    if (this.path?.key !== key) this.path = { key, points: points(), i: 0 };
+    const { points: list } = this.path;
+    const { player } = this.game;
+    const off = (p) => Math.hypot(p.x - player.x, p.z - player.z) + 3 * Math.abs(p.y - (player.y ?? p.y));
+    let best = 0;
+    for (let i = 1; i < list.length; i++) if (off(list[i]) < off(list[best])) best = i;
+    // Further along than expected, or gone back.
+    if (best > this.path.i || best < this.path.i - 1) this.path.i = best;
+    // Right below the next point: they have come off the stairs and must take them again.
+    const goal = list[this.path.i];
+    if (best < this.path.i && goal.y - (player.y ?? goal.y) > 2.5 && Math.hypot(goal.x - player.x, goal.z - player.z) < 2.5) this.path.i = best;
+    while (this.path.i < list.length - 1 && off(list[this.path.i]) < list[this.path.i].near + 0.7) this.path.i++;
+    this.path.rest = 0;
+    for (let i = this.path.i + 1; i < list.length; i++) this.path.rest += Math.hypot(list[i].x - list[i - 1].x, list[i].z - list[i - 1].z);
+    return list[this.path.i];
+  }
+
+  // Point by point through a station that stands above the ground. Null where that is not possible.
+  through(at, station, exit, out) {
+    const { stations } = this.game;
+    const s = stations?.list[station];
+    if (!s || s.kind === 'under' || !stations.way || !s.exits.length) return null;
+    const i = Math.min(exit ?? 0, s.exits.length - 1);
+    if (out) {
+      const from = at.platform ? (at.level ?? 0) : (this.path?.level ?? 0);
+      const point = this.lead(`out ${station} ${i} ${from}`, () => stations.way(s, i, from).reverse());
+      this.path.level = from;
+      return point;
+    }
+    const stop = this.coming() && this.stopsFor(this.coming())[0];
+    const to = stop?.edge?.platform ?? 0;
+    if (at.platform) return at.level === to ? null : this.lead(`across ${station} ${at.level} ${to}`, () => stations.across(s, at.level, to));
+    return this.lead(`in ${station} ${i} ${to}`, () => stations.way(s, i, to));
+  }
+
+  // The way up out of a platform: the escalator below ground, the ticket hall above it.
+  wayUp(station, level) {
+    const st = this.planner.network.stations[station];
+    if (st.kind === 'under') return this.escalator(st, level) ?? this.platform(station);
+    const L = stationLayout(st);
+    const [x, z] = toWorld(st, 0, (L.v0 + L.v1) / 2);
+    return { x, z, y: st.y + L.hall.y };
+  }
+
+  // First to the foot of the nearest escalator and then up: beside it there is only its wall.
+  escalator(st, level) {
+    const all = this.game.stations?.list[st.id]?.lifts ?? [];
+    const lifts = all.filter((l) => l.platform === level);
+    const { player } = this.game;
+    const spot = (l, d) => {
+      const [x, z] = toWorld(st, l.x + l.k * d, l.z);
+      return { x, z, y: st.y + l.y };
+    };
+    let best = null;
+    for (const l of lifts.length ? lifts : all) {
+      const foot = spot(l, 1.6), d = this.away(foot);
+      if (!best || d < best.d) best = { l, foot, d };
+    }
+    if (!best) return null;
+    const { l, foot } = best;
+    const dx = player.x - st.x, dz = player.z - st.z;
+    const along = (dx * st.tx + dz * st.tz - l.x) * l.k, beside = Math.abs(-dx * st.tz + dz * st.tx - l.z);
+    return beside < 0.9 && along < 2.4 ? spot(l, -4.5) : foot;
+  }
+
+  // To the ticket hall, where the ways to the joined stations begin.
+  toHall(at) {
+    if (at.under || !at.platform) return this.wayUp(at.station, at.level);
+    const { exit } = this.planner.nearestExit(this.planner.network.stations[at.station], this.game.player);
+    return this.through(at, at.station, exit, true) ?? this.wayUp(at.station);
+  }
+
+  // Still inside a station, although the next thing is a walk to another one.
+  inTheWay(at) {
+    const leg = this.leg;
+    return (leg.part === 'street' || leg.part === 'in') && at.station !== undefined && at.station !== leg.to.station;
+  }
+
+  // The entrance of a station that is closest to a place.
+  entrance(station, to) {
+    return this.exit(this.planner.nearestExit(this.planner.network.stations[station], to));
+  }
+
+  aim(at) {
+    const leg = this.leg;
+    if (leg.kind === 'ride' || at.ride) return null;
+    // On the stairs the game knows no station: on along the way begun.
+    if (at.street && this.path && !this.low(0.5) && !this.ledOut()) return this.lead(this.path.key);
+    if (this.inTheWay(at)) {
+      if (at.under) return this.wayUp(at.station, at.level);
+      const { exit } = this.planner.nearestExit(this.planner.network.stations[at.station], leg.to);
+      return this.through(at, at.station, exit, true) ?? this.entrance(at.station, leg.to);
+    }
+    if (leg.part === 'in') {
+      const door = at.street && this.low() ? this.exit(leg.from) : null;
+      if (door && this.away(door) > 25) return this.along(door, leg.to.station); // they went off again
+      const point = this.through(at, leg.to.station, leg.from.exit, false);
+      return point ?? (at.street ? this.exit(leg.from) : this.platform(leg.to.station));
+    }
+    if (leg.kind === 'wait' || leg.kind === 'change') {
+      const station = leg.station ?? leg.to.station;
+      // Out in the street again: back in through the nearest entrance.
+      if (at.street) return this.along(this.gate(station), station);
+      const elsewhere = leg.kind === 'change' && at.station !== station && leg.from.station !== station;
+      if (elsewhere) return this.toHall(at);
+      const right = this.rightPlatform(at) && at.platform;
+      // The other platform of a station with two levels below ground.
+      if (!right && at.under && at.edges) return this.wayUp(station, at.level);
+      return (right ? null : this.through(at, station, 0, false)) ?? this.platform(station, at);
+    }
+    if (leg.part === 'out') return at.under ? this.wayUp(at.station, at.level) : this.through(at, leg.from.station, leg.to.exit, true) ?? this.exit(leg.to);
+    const goal = leg.to.station === undefined ? this.ground(leg.to.x, leg.to.z) : this.exit(leg.to);
+    return at.street ? this.along(goal, leg.to.station) : goal;
+  }
+
+  // ---------- words and numbers ----------
+
+  describe(at) {
+    this.goal = null;
+    const target = at.car ? null : this.aim(at);
+    const inside = this.path?.points.includes(target);
+    if (!inside) this.path = null;
+    const way = this.goal && this.way;
+    this.metres = !target || at.ride ? 0 : way ? way.off + way.left : this.away(target) + (inside ? this.path.rest : 0);
+    // How close they have been to this place so far.
+    const end = this.goal ?? target;
+    const same = end && this.end && Math.hypot(end.x - this.end.x, end.z - this.end.z) < (this.goal ? 5 : 1);
+    this.far = way ? this.metres : target ? this.away(target) : 0;
+    if (end) this.closest = Math.min(same ? this.closest : Infinity, this.far);
+    this.end = end;
+    this.target = target;
+    this.text = at.car ? 'Get out of the car to follow the route' : this.words(at);
+    this.next = this.after();
+    this.left = this.remaining(at);
+  }
+
+  lineName(index) {
+    return this.planner.network.lines[index].name.replace(/^(LRT|MRT) /, '');
+  }
+
+  stationName(id) {
+    return this.planner.network.stations[id].name;
+  }
+
+  // 'Gombak', or 'Ampang or Putra Heights' where either train will do.
+  towards(leg) {
+    return [...new Set((leg.any ?? [leg]).map((c) => c.towards))].join(' or ');
+  }
+
+  exitName(spot) {
+    const name = this.planner.network.stations[spot.station]?.exits?.[spot.exit ?? 0]?.name;
+    return name ? `exit ${name}` : 'the exit';
+  }
+
+  words(at) {
+    const leg = this.leg;
+    if (this.inTheWay(at)) return `Leave ${this.stationName(at.station)}, then walk to ${leg.to.name ?? this.stationName(leg.to.station)}`;
+    if (leg.kind === 'ride') return this.rideWords(at.ride, leg);
+    if (leg.kind === 'wait') {
+      if (at.station === leg.station && at.platform && !this.rightPlatform(at)) return `Cross to the platform for trains to ${this.towards(leg)}`;
+      return `Take the train to ${this.towards(leg)}`;
+    }
+    if (leg.kind === 'change') return this.changeWords(leg);
+    if (leg.part === 'in') {
+      const wait = this.coming();
+      const name = this.stationName(leg.to.station);
+      return at.street ? `Go into ${name} for trains to ${this.towards(wait)}` : `Go to the platform for trains to ${this.towards(wait)}`;
+    }
+    if (leg.part === 'out') return `Leave ${this.stationName(leg.from.station)} by ${this.exitName(leg.to)}`;
+    if (leg.to.station === undefined) return `Walk to ${leg.to.name}`;
+    return `Walk to ${leg.to.name}, ${this.exitName(leg.to)}`;
+  }
+
+  changeWords(leg) {
+    const wait = this.coming();
+    const name = this.stationName(leg.to.station);
+    if (leg.from.station !== leg.to.station) {
+      return wait ? `Change to the ${this.lineName(wait.line)} at ${name}` : `Walk through to ${name}`;
+    }
+    if (!wait) return `Stay at ${name}`;
+    return leg.same ? `Stay on this platform for the train to ${this.towards(wait)}` : `Change platforms for the train to ${this.towards(wait)}`;
+  }
+
+  rideWords(ride, leg) {
+    const goal = leg.stations[leg.stations.length - 1];
+    const name = this.stationName(goal);
+    if (!ride) return `Ride to ${name}`;
+    const { now, line } = ride;
+    const q = line.stops[now.d].find((o) => o.station.id === goal);
+    const here = now.stop ? now.stop.i : now.next.i;
+    if (!q) return `Get off at ${name}`;
+    if (now.stop && here === q.i) return `Get off at ${name}`;
+    const stops = q.i - here + (now.stop ? 0 : 1);
+    return stops <= 1 ? `Next stop is yours: ${name}` : `Stay on for ${stops} stops to ${name}`;
+  }
+
+  // What comes after the thing to do now, in a few words.
+  after() {
+    const legs = this.route.legs.slice(this.index);
+    const rides = legs.filter((g) => g.kind === 'ride');
+    const onRide = this.leg.kind === 'ride';
+    const ride = rides[onRide ? 1 : 0];
+    if (ride) {
+      const goal = this.stationName(ride.stations[ride.stations.length - 1]);
+      return `Then the ${this.lineName(ride.line)} to ${goal}`;
+    }
+    const last = legs[legs.length - 1];
+    if (legs.length < 2) return '';
+    if (last.part === 'street') return `Then walk to ${last.to.name}`;
+    return last.part === 'out' ? `Then leave by ${this.exitName(last.to)}` : '';
+  }
+
+  // Seconds still to ride until the doors open at the station to get off at.
+  rideLeft(ride, leg) {
+    const goal = leg.stations[leg.stations.length - 1];
+    const { now, line } = ride;
+    const q = line.stops[now.d].find((o) => o.station.id === goal);
+    if (!q) return leg.seconds;
+    if (now.stop && now.stop.i === q.i) return 0;
+    const next = ride.nextStop();
+    const rest = next.i < q.i ? (q.arrive - next.arrive + line.loop) % line.loop : 0;
+    return ride.untilNext() + rest;
+  }
+
+  // Seconds to the destination, counting on the real trains for every wait still ahead.
+  remaining(at) {
+    const { legs } = this.route;
+    let t = 0;
+    for (let i = this.index; i < legs.length; i++) {
+      const g = legs[i];
+      if (g.kind === 'wait') t = Math.min(...this.stopsFor(g).map((q) => this.planner.departs(q, t)));
+      else if (i > this.index) t += g.seconds;
+      else if (g.kind === 'ride') t += at.ride ? this.rideLeft(at.ride, g) : g.seconds;
+      else if (g.part === 'street') t += this.inTheWay(at) ? g.seconds : (this.metres * (this.goal && this.way?.real ? 1 : DETOUR)) / WALK;
+      else t += Math.max(15, g.seconds - this.since);
+    }
+    return t;
+  }
+}
