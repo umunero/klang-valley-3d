@@ -12,7 +12,7 @@ close to the player were drawn in a wrong place, and every second far tree was m
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, window of 1366 × 768 | Chrome 159, hidden | 55 (monorail 36) | 93 % (monorail 95 %) | medium | none |
-| 2026-12-24 | The same laptop, window of 1920 × 1080, two runs while other programs were busy | Chrome 159, hidden | 54 and 42 (park 30) | 90 and 88 % (worst: Jalan Alor 65 %) | medium | none |
+| 2026-12-24 | The same laptop, warm, window of 1920 × 1080 | Chrome 159, hidden | 52 (monorail 28) | 89 % (Jalan Alor 83 %) | medium | none |
 | 2026-12-24 * | iPhone, window of 393 × 663 at 3, low power mode on | Safari 27.3 | 30 at every place | 99 % | lowest, chosen by the game | none |
 | 2026-12-24 * | The same iPhone, second visit | Safari 27.3 | 60 at every place | 99 % | low, chosen by the game | none |
 | 2026-12-24 * | The same iPhone, first visit | Safari 27.3 | 60 (park 30, Bukit Bintang 53) | 97 % (Bukit Bintang 88 %) | low, chosen by the game | none |
@@ -44,7 +44,7 @@ The graphics chip cannot be slowed down, so real phones can be slower than this.
 | 2026-12-24 | Cheap phone, 360 × 640 at 2 | 769 | 60 | 100 % | low | 3 s (next visit) | none |
 | 2026-12-24 | Weak phone, 360 × 640 at 2 | 300 | 52 (park 30) | 88 % (monorail 69 %) | low | 9 s | none |
 | 2026-12-24 | Very weak phone, 360 × 640 at 1.5 | 80 to 123 | 29 to 54 | 81 to 96 % | light version | no city | none |
-| 2026-12-24 | Tablet, 820 × 1180 at 2 | 978 | 58 (monorail 46) | 94 % (monorail 81 %) | low | 11 s | none |
+| 2026-12-24 | Tablet, 820 × 1180 at 2 | 938 | 60 (monorail 55) | 98 % (monorail 93 %) | low | 5 s | none |
 | 2026-12-24 | Old laptop, 1366 × 768 | 701 | 57 (park 30) | 96 % | low | 6 s | none |
 
 "City ready after" is the first visit, when the browser has to make every program for the graphics chip. It keeps them, so the
