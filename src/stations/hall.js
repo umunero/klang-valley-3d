@@ -193,7 +193,7 @@ export class Hall {
       else if (y > plan.y + TURN) this.up(s, plan);
     } else if (travel.at?.s !== s) {
       const lift = s.lifts.find((l) => y > l.y + TURN && y < l.y + 7 && this.away(s, [l.x - l.k * 4.5, l.z]) < 7);
-      if (lift) game.fade(() => this.arrive(s, plan, lift.platform));
+      if (lift) game.fade(() => this.arrive(s, plan, lift.platform, lift.k));
     }
     return true;
   }
@@ -214,9 +214,10 @@ export class Hall {
     this.travel.goOut(s, Math.max(0, s.exits.findIndex((e) => e.name === name)));
   }
 
+  // An island platform has two escalators up; a hall with a stair over each (two wells of one level) leads down to the one below the stair.
   down(s, plan) {
-    const { level } = this.closest(s, plan.wells);
-    this.game.fade(() => this.travel.placeBelow(s, level));
+    const well = this.closest(s, plan.wells), twin = plan.wells.some((w) => w !== well && w.level === well.level);
+    this.game.fade(() => this.travel.placeBelow(s, well.level, twin ? Math.sign(well.dir[0]) : undefined));
   }
 
   // Puts the player in front of stairs, with their back to them.
@@ -233,9 +234,10 @@ export class Hall {
     this.point = null;
   }
 
-  // Up from a platform.
-  arrive(s, plan, level) {
-    this.place(s, plan, plan.wells.find((w) => w.level === level));
+  // Up from a platform, by the escalator that leads in the direction `k`: with two stairs for the platform, the one over it.
+  arrive(s, plan, level, k = 1) {
+    const wells = plan.wells.filter((w) => w.level === level);
+    this.place(s, plan, wells.length > 1 ? wells.find((w) => w.dir[0] * k > 0) ?? wells[0] : wells[0]);
   }
 
   // Down from the street by one of the exits.

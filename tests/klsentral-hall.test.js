@@ -71,7 +71,7 @@ const toStation = (st, x, z) => { const dx = x - st.x, dz = z - st.z; return [dx
 
 test('the plan of the hall fits the station: one level, the two exits at the real stairs', () => {
   assert.equal(plan.y, stationLayout(KG).hall.y, 'the floor of the hall is above the escalators of the platform');
-  assert.deepEqual(plan.wells.map((w) => w.level), [0]);
+  assert.deepEqual(plan.wells.map((w) => w.level), [0, 0], 'one stair down over each of the two escalators of the one platform');
   assert.deepEqual(plan.exits.map((e) => e.name).sort(), exitsOf(KG).map((e) => e.name).sort());
   assert.deepEqual(plan.exits.map((e) => e.name).sort(), ['A', 'B']);
   for (const e of exitsOf(KG)) {
@@ -79,9 +79,11 @@ test('the plan of the hall fits the station: one level, the two exits at the rea
     assert.ok(Math.hypot(top[0] - real[0], top[1] - real[1]) < 3, `the stairs of ${e.name} end ${Math.hypot(top[0] - real[0], top[1] - real[1]).toFixed(1)} m from the real exit`);
     assert.ok((real[0] - own.at[0]) * own.dir[0] + (real[1] - own.at[1]) * own.dir[1] > 3, `the stairs of ${e.name} lead towards the exit`);
   }
-  // The stairs down stand over the escalators of the platform, which reach the hall at u = 8.4.
-  const [well] = plan.wells;
-  assert.ok(well.dir[0] === 1 && well.at[0] >= 0 && well.at[0] + 6.72 < 12.1 && Math.abs(well.at[1]) < 2);
+  // The stairs down stand over the escalators of the platform, which reach the hall at u = 8.4 and -8.4, and lead down away from the middle.
+  assert.deepEqual(plan.wells.map((w) => w.dir[0]).sort(), [-1, 1]);
+  for (const well of plan.wells) assert.ok(well.dir[0] === Math.sign(well.at[0]) && Math.abs(Math.abs(well.at[0]) - 8.4) < 0.01 && Math.abs(well.at[1]) < 0.2);
+  // All of a stair lies in a room, with the rest of the way to the wall.
+  for (const { at, dir } of plan.wells) assert.ok(plan.rooms.some(([u0, u1, v0, v1]) => [at[0], at[0] + dir[0] * 6.72].every((u) => u > u0 + 1 && u < u1 - 1) && at[1] - 1.5 > v0 && at[1] + 1.5 < v1));
 });
 
 test('the hall is not too heavy, lighter for weak devices, and every board has its picture', () => {
@@ -190,14 +192,25 @@ test('in by A and by B, through the hall, to the platform for both directions', 
   }
 });
 
-test('up from the platform, through the hall, and out by A and by B', async () => {
-  for (const [i, e] of MN.exits.entries()) {
+test('each stair down of the hall stands over the escalator of the platform it leads to', () => {
+  start(MN);
+  assert.equal(MN.lifts.length, 2);
+  for (const well of plan.wells) {
+    const lift = MN.lifts.find((l) => l.k === Math.sign(well.dir[0]));
+    assert.ok(lift && lift.platform === well.level, 'an escalator for the stair');
+    // The escalator comes up to u = k * 8.4 along the middle of the platform.
+    assert.ok(Math.abs(well.at[0] - lift.k * 8.4) < 0.01 && Math.abs(well.at[1] - lift.z) < 0.3, `the stair at ${well.at} and the escalator at ${lift.k * 8.4}, ${lift.z}`);
+  }
+});
+
+test('up from the platform by either escalator, through the hall, and out by A and by B', async () => {
+  for (const [i, e] of MN.exits.entries()) for (const k of [1, -1]) {
     const game = start(MN), { travel, guide, player } = game;
-    travel.placeBelow(MN, 0);
+    travel.placeBelow(MN, 0, k);
     travel.update(1 / 30, {});
     const route = planner.routes({ station: MN.st.id }, { x: e.sx, z: e.sz, name: 'Test' })[0];
     guide.start(route, { whole: true });
-    await walk(game, () => { guide.update(1 / 30); return guide.target; }, () => !travel.room, `from the platform to ${e.name}`, 90);
+    await walk(game, () => { guide.update(1 / 30); return guide.target; }, () => !travel.room, `from the platform to ${e.name} by the escalator ${k}`, 90);
     assert.ok(!world.underground && Math.hypot(player.x - e.sx, player.z - e.sz) < 1, `out at ${MN.exits[i].name}`);
     assert.equal(game.asked.length, 0, 'no menu');
   }
