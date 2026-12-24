@@ -2,6 +2,7 @@
 // the rails. End cars have their nose at +x.
 
 import { Build, KIND } from '../world/build.js';
+import { DOORWAYS } from './network.js';
 
 export const DECK = 1.05; // floor of the car, level with the platform
 export const CEIL = 3.2;
@@ -217,11 +218,33 @@ const SEAT_UP = SEAT.map(([d, y], i) => {
   return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; // away from the wall, up
 });
 
+// How many seats fit between two doors, and how wide each is.
+function row(xa, xb) {
+  const l = xb - xa - 0.24, n = l < 0.9 ? 0 : Math.max(1, Math.floor(l / 0.46));
+  return { n, w: l / n };
+}
+
+// The doors of a car, and where the parts between them begin and end: [from, to, from, to, ...], measured along it.
+// end: the first or last car, with its nose at +x.
+export function layoutOf(line, end) {
+  const len = line.carLen, n = DOORWAYS[line.id];
+  const doors = Array.from({ length: n }, (_, k) => (k - (n - 1) / 2) * (len / n));
+  return { doors, cuts: [0.16 - len / 2, ...doors.flatMap((d) => [d - DOOR, d + DOOR]), len / 2 - (end ? LOOKS[line.family].nose : 0.16)] };
+}
+
+// The middles of all seats on one side of such a car.
+export function seatsOf(line, end) {
+  const { cuts } = layoutOf(line, end), all = [];
+  for (let i = 0; i < cuts.length; i += 2) {
+    const { n, w } = row(cuts[i], cuts[i + 1]);
+    for (let k = 0; k < n; k++) all.push(cuts[i] + 0.12 + (k + 0.5) * w);
+  }
+  return all;
+}
+
 function seats(b, look, xa, xb, s, iw, screenA, screenB) {
-  const l = xb - xa - 0.24;
-  if (l < 0.9) return;
-  const n = Math.max(1, Math.floor(l / 0.46));
-  const w = l / n;
+  const { n, w } = row(xa, xb);
+  if (!n) return;
   for (let i = 0; i < n; i++) {
     const x = xa + 0.12 + i * w;
     b.use(i % 4 === 3 ? look.seat2 : look.seat, KIND.paint, INSIDE);
@@ -247,7 +270,7 @@ function seats(b, look, xa, xb, s, iw, screenA, screenB) {
 
 // The same place taken by one long seat.
 function bench(b, look, xa, xb, s, iw) {
-  if (xb - xa < 1.14) return;
+  if (!row(xa, xb).n) return;
   const at = ([out, up], x) => [x, DECK + up, s * (iw - out)];
   b.use(look.seat, KIND.paint, INSIDE);
   const line = [SEAT[0], SEAT[3], SEAT[7], SEAT[9]];

@@ -6,16 +6,44 @@ import { AREA } from '../../shared/kinds.js';
 import { LANDMARKS, replaced } from '../../shared/landmarks.js';
 import { unpack } from '../load.js';
 import { buildBuildings } from './buildings.js';
+import { cutOut } from './cut.js';
 import { groundMesh, lawns, paintGround, paintHeights, paintMap } from './paint.js';
 import { plantTrees } from './plants.js';
 import { buildRoads } from './roads.js';
-import { decode } from './tile.js';
-import { indexWalls } from './walls.js';
+import { beyond, decode, rimOf } from './tile.js';
+import { indexPavements, indexWalls } from './walls.js';
 import { findWay } from './ways.js';
 
-export async function readTile(job) {
-  if (job.way) return Promise.all(job.packs.map(readTile)); // all tiles around the way
-  return pave(decode(await unpack(job.packed), job.tx, job.tz));
+// The rims of the last tiles, because a tile is a neighbour up to eight times. See rimOf.
+const KEEP = 24, rims = new Map();
+
+const read = async ({ packed, tx, tz }) => pave(decode(await unpack(packed), tx, tz));
+
+async function rim(pack) {
+  const key = `${pack.tx}_${pack.tz}`, known = rims.get(key) ?? rimOf(await read(pack));
+  rims.delete(key);
+  rims.set(key, known);
+  if (rims.size > KEEP) rims.delete(rims.keys().next().value);
+  return known;
+}
+
+// pause: something to wait for after each tile, so that the page can go on in between.
+export async function readTile(job, pause) {
+  if (job.way) { // all tiles around the way
+    const tiles = [];
+    for (const pack of job.packs) {
+      tiles.push(await read(pack));
+      await pause?.();
+    }
+    return tiles;
+  }
+  const tile = await read(job), around = [];
+  for (const pack of job.around ?? []) {
+    await pause?.();
+    around.push(await rim(pack));
+  }
+  tile.beyond = beyond(around, tile);
+  return tile;
 }
 
 // Adds the squares around landmarks that the map lacks.
@@ -38,7 +66,8 @@ export function* makeTile(tile, job, terrain) {
   const { detail, plain } = job;
   const near = detail === 2;
   for (const ring of job.holes ?? []) tile.areas.push({ kind: 99, rings: [ring] });
-  const city = { ...tile, buildings: tile.buildings.filter((b) => !replaced(b.rings[0], tile.ox, tile.oz)) };
+  const real = (list) => list.filter((b) => !replaced(b.rings[0], tile.ox, tile.oz));
+  const city = { ...tile, buildings: real(tile.buildings) };
   const walls = [];
   const plan = {};
   const trees = plantTrees(tile, terrain, detail, job.trees, job.avoid, plan);
@@ -57,12 +86,13 @@ export function* makeTile(tile, job, terrain) {
   yield;
   const roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
   if (roads.mesh) {
+    if (job.holes) cutOut(roads.mesh, job.holes); // no path over the stairs of a station
     // First what throws shadows, then the flat streets. Weak devices draw no shadows, so there it is one list.
     const { high, idx } = roads.mesh, cuts = plain || !high || high === idx.length ? [0, idx.length] : [0, high, idx.length];
     roads.mesh.lists = cuts.slice(1).map((to, i) => squares(roads.mesh, cuts[i], to));
   }
   yield;
-  const out = { ground, image, buildings, trees, roads: roads.mesh, high: paintHeights(city, trees) };
+  const out = { ground, image, buildings, trees, roads: roads.mesh, high: paintHeights([...city.buildings, ...real(tile.beyond.buildings)], trees) };
   if (near) {
     yield;
     out.lawn = lawns(tile, trees, plan.free);
@@ -72,6 +102,7 @@ export function* makeTile(tile, job, terrain) {
     out.graph = roads.graph;
     out.walks = roads.walks;
     out.walls = indexWalls(walls);
+    out.pavements = indexPavements(roads.pavements);
     out.names = tile.names;
     out.places = Float32Array.from(tile.places);
     yield;

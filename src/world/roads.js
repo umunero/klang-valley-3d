@@ -4,11 +4,11 @@
 
 import { AISLE, COVERED, LINK, ONEWAY, ROAD, ZEBRA } from '../../shared/kinds.js';
 import { Grow, MeshData } from './mesh.js';
+import { KERB } from './walls.js';
 
 // Kinds of surface, shared with the road material.
 export const SURFACE = { road: 0, junction: 1, pavement: 2, path: 3, steps: 4, concrete: 5, zebra: 6, rail: 7, plaza: 8, kerb: 9, dirt: 10 };
 
-const KERB = 0.13;
 // Raised roads: how thick they are, how high the rail is, and up to which height they are solid below,
 // because nobody could walk there. The first number is for roads for cars, the second for footpaths.
 const THICK = [1.1, 0.45], RAIL = [0.85, 1.05];
@@ -25,6 +25,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const ground = (x, z) => terrain.at(ox + x, oz + z);
   const lamps = [];
   const lifts = [];
+  const pavements = []; // the tops of those one can walk on, four corners each
   const near = detail === 2;
 
   // Every road for cars, to find out where a pavement or barrier would block another road, and every
@@ -60,6 +61,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
     return false;
   };
+
+  // Is a place below a steel footbridge? A street lamp would go through its floor.
+  const under = (x, z) => (decks.get(cell(x, z)) ?? []).some((s) => {
+    const dx = s[2] - s[0], dz = s[3] - s[1], t = Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / (dx * dx + dz * dz || 1)));
+    return s[7].steel && Math.hypot(s[0] + dx * t - x, s[1] + dz * t - z) < 2.6;
+  });
 
   // Is a place on another raised footpath at about the same height?
   const joined = (x, z, h, own) => {
@@ -124,6 +131,14 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     if (e.lift) {
       raise(e, line, half, drive);
       if (near) for (let i = 1; i < n; i++) if (h[i] > 0.05 || h[i - 1] > 0.05) lifts.push(ox + x[i - 1], oz + z[i - 1], ground(x[i - 1], z[i - 1]) + h[i - 1], ox + x[i], oz + z[i], ground(x[i], z[i]) + h[i], half);
+      // Where a level footbridge turns, the two straight floors leave a hole at the outside of the bend. A short piece closes it.
+      if (near && !drive) for (let i = 1; i < n - 1; i++) {
+        const ax = x[i] - x[i - 1], az = z[i] - z[i - 1], bx = x[i + 1] - x[i], bz = z[i + 1] - z[i], la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
+        const tx = ax / la + bx / lb, tz = az / la + bz / lb, l = Math.hypot(tx, tz);
+        if (h[i] < 2 || l > 1.98 || l < 0.8 || Math.abs(h[i] - h[i - 1]) > la * 0.1 || Math.abs(h[i + 1] - h[i]) > lb * 0.1) continue;
+        const q = (half * Math.sqrt(1 - (l * l) / 4) + 0.1) / l, y = ground(x[i], z[i]) + h[i];
+        lifts.push(ox + x[i] - tx * q, oz + z[i] - tz * q, y, ox + x[i] + tx * q, oz + z[i] + tz * q, y, (half * 2) / l);
+      }
     }
     if (!near || !drive || e.flags & (COVERED | AISLE)) continue;
 
@@ -137,7 +152,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         continue;
       }
       if (!w || (plain && w < 1)) continue;
-      let last = -1;
+      let last = -1, lax = 0, laz = 0, lbx = 0, lbz = 0;
       for (let i = 0; i < n; i++) {
         const [mx, mz] = off(i, half + w * 0.6);
         if (h[i] > 0.1 || blocked(mx, mz, h[i], e, 0.1)) {
@@ -159,8 +174,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
             if (side > 0) mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
             else mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
           }
+          if (w > 1) pavements.push(lax, laz, lbx, lbz, bx, bz, ax, az);
         }
         last = v;
+        [lax, laz, lbx, lbz] = [ax, az, bx, bz];
       }
     }
 
@@ -178,7 +195,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const lift = h[i - 1] + (h[i] - h[i - 1]) * t;
         const o = half + (lift > 0.5 ? 0.25 : 0.9);
         const lx = px + dir[i * 2] * o, lz = pz + dir[i * 2 + 1] * o;
-        if (blocked(lx, lz, lift, e, 0.3)) continue;
+        if (blocked(lx, lz, lift, e, 0.3) || under(lx, lz)) continue;
         lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-dir[i * 2 + 1], -dir[i * 2]));
       }
     }
@@ -227,6 +244,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       if (blocked(m[0], m[1], 0, p.e, -0.4) && blocked(m[0], m[1], 0, q.e, -0.4)) continue;
       const vs = [c0, c1, c2, c3].map(([px, pz], k) => put(px, ground(px, pz) + KERB, pz, 0, 1, 0, k > 1 ? 1 : 0, px + pz, 2, SURFACE.pavement << 8));
       mesh.quad(vs[3], vs[2], vs[1], vs[0]);
+      pavements.push(...c3, ...c2, ...c1, ...c0);
     }
   }
 
@@ -306,7 +324,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const kind = drive ? 0 : 1, thick = THICK[kind], wall = RAIL[kind], solid = SOLID[kind];
     const code = SURFACE.concrete << 8;
     // The rail has an outside, a top and an inside. Without a top it is as thin as paper.
-    const faces = near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], wide = faces.length > 2 ? 0.3 : 0;
+    const own = near && e.steel; // drawn by the file of a station, only the walls are made here
+    const faces = own ? [] : near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], wide = faces.length > 2 ? 0.3 : 0;
     for (const [dir, side] of [[left, -1], [right, 1]]) {
       const place = (i) => {
         const g = ground(x[i], z[i]), y = g + h[i], nx = dir[i * 2], nz = dir[i * 2 + 1];
@@ -351,6 +370,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         was = open;
       }
     }
+    if (own) return;
     // The underside.
     let prev = -1;
     const w = half + wide;
@@ -464,6 +484,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     mesh: out,
     lamps: Float32Array.from(lamps),
     lifts: Float32Array.from(lifts),
+    pavements,
     graph: near ? graph(tile, ground, (e) => e.cls <= ROAD.service && !(e.flags & (COVERED | AISLE))) : null,
     walks: near ? graph(tile, ground, (e) => e.cls >= ROAD.plaza && e.cls <= ROAD.steps && !(e.flags & COVERED)) : null,
   };
@@ -509,7 +530,7 @@ function thin(e, near) {
 
 // Width of the pavement on one side: -1 left, 1 right. Traffic drives on the left, so on a
 // one-way road the right side is the middle of the dual carriageway and only gets a kerb.
-function pavementWidth(e, side) {
+export function pavementWidth(e, side) {
   if (e.cls <= ROAD.trunk || e.cls > ROAD.street || e.flags & (LINK | COVERED)) return 0;
   if (e.cls === ROAD.street) return 0.35;
   return e.flags & ONEWAY && side > 0 ? 0.45 : 2.4;

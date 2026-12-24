@@ -1,7 +1,8 @@
 // Unpacks a tile file. All positions are metres from the north-west corner of the tile.
 
-import { PITCHED } from '../../shared/kinds.js';
+import { AREA, PITCHED } from '../../shared/kinds.js';
 import { TILE } from '../../shared/geo.js';
+import { mend } from '../../shared/stations.js';
 
 function reader(a) {
   let i = 0;
@@ -53,5 +54,49 @@ export function decode(t, tx, tz) {
   while (r.more()) tile.areas.push({ kind: r.next(), rings: r.rings() });
   r = reader(t.w);
   while (r.more()) tile.rivers.push({ width: r.next() / 10, pts: r.points(r.next()) });
-  return tile;
+  return mend(tile);
+}
+
+// Is this a sports field that gets white lines? Areas are cut 4 m outside of the tile: not a field then.
+export const isField = ({ kind, rings: [r] }) => (kind === AREA.pitch || kind === AREA.court) && r.length >= 8 && r.length <= 12 && r.every((v) => v > -3.8 && v < TILE + 3.8);
+
+const CLOSE = 16; // metres: what is closer than this to the edge of a tile matters on the other side too
+
+// The space that a line takes: [x0, x1, z0, z1]
+function extent(pts) {
+  const box = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let i = 0; i < pts.length; i += 2) {
+    box[0] = Math.min(box[0], pts[i]);
+    box[1] = Math.max(box[1], pts[i]);
+    box[2] = Math.min(box[2], pts[i + 1]);
+    box[3] = Math.max(box[3], pts[i + 1]);
+  }
+  return box;
+}
+
+// The part of a tile that its neighbours need: houses, roads and whole sports fields close to the edge.
+export function rimOf({ ox, oz, buildings, roads, areas }) {
+  const close = (pts) => {
+    const [x0, x1, z0, z1] = extent(pts);
+    return x0 < CLOSE || z0 < CLOSE || x1 > TILE - CLOSE || z1 > TILE - CLOSE;
+  };
+  return { ox, oz, buildings: buildings.filter((b) => close(b.rings[0])), roads: roads.filter((e) => close(e.pts)), areas: areas.filter((a) => isField(a) && close(a.rings[0])) };
+}
+
+// What lies in the tiles around and reaches into a tile: houses, roads (or only the grass beside them) and
+// sports fields that are whole there. around: these tiles, or their rims.
+export function beyond(around, { ox, oz }) {
+  const buildings = [], roads = [], fields = [];
+  for (const t of around) {
+    const dx = t.ox - ox, dz = t.oz - oz;
+    const reaches = (pts) => {
+      const [x0, x1, z0, z1] = extent(pts);
+      return x1 + dx > -CLOSE && x0 + dx < TILE + CLOSE && z1 + dz > -CLOSE && z0 + dz < TILE + CLOSE;
+    };
+    const moved = (pts) => pts.map((v, i) => v + (i % 2 ? dz : dx));
+    for (const b of t.buildings) if (reaches(b.rings[0])) buildings.push({ ...b, rings: b.rings.map(moved) });
+    for (const e of t.roads) if (reaches(e.pts)) roads.push({ ...e, pts: moved(e.pts) });
+    for (const a of t.areas) if (isField(a) && reaches(a.rings[0])) fields.push({ ...a, rings: a.rings.map(moved) });
+  }
+  return { buildings, roads, fields };
 }

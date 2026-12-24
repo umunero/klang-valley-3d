@@ -553,6 +553,8 @@ export class Guide {
     if (on) return on;
     // On the stairs the game knows no station: on along the way begun.
     if (at.street && this.path && !this.low(0.5) && !this.ledOut()) return this.lead(this.path.key);
+    const hall = at.under && this.game.travel.hall?.next(this);
+    if (hall) return hall;
     if (this.inTheWay(at)) {
       if (at.under) return this.wayUp(at.station, at.level);
       const { exit } = this.planner.nearestExit(this.planner.network.stations[at.station], leg.to);
@@ -634,6 +636,14 @@ export class Guide {
       return train.line.ends[this.turns(train.line, train.stop) ? 1 - train.stop.d : train.stop.d];
     }
     return null;
+  }
+
+  // For the button "Get on": does this train not go where the route does?
+  warns(train) {
+    const wait = this.route && !this.done ? this.coming() : null, { stop } = train;
+    if (!stop || wait?.station !== stop.station.id) return false;
+    const { stations } = this.route.legs[this.route.legs.indexOf(wait) + 1];
+    return !this.reaches(train.line, stop, stations[stations.length - 1]);
   }
 
   // 'Gombak', or 'Ampang or Putra Heights' where either train will do.

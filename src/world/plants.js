@@ -51,9 +51,9 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
   g.fillStyle = '#000';
   g.strokeStyle = '#000';
   for (const r of tile.rivers) stroke(r.pts, r.width + 3);
-  for (const e of tile.roads) if (!(e.flags & COVERED)) stroke(e.pts, e.width + (e.cls >= ROAD.path ? 1.6 : 4.4));
+  for (const e of [...tile.roads, ...tile.beyond.roads]) if (!(e.flags & COVERED)) stroke(e.pts, e.width + (e.cls >= ROAD.path ? 1.6 : 4.4));
   g.lineWidth = 5 * K;
-  for (const b of tile.buildings) {
+  for (const b of [...tile.buildings, ...tile.beyond.buildings]) {
     shape(b.rings);
     g.stroke();
   }

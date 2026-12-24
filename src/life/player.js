@@ -8,6 +8,7 @@ const RADIUS = 0.32, TALL = 1.75;
 
 export class Player {
   constructor(scene, materials, options) {
+    this.spots = options?.spots;
     this.crowd = new Crowd(scene, PLAYER_SHAPE, 1, materials, options);
     this.crowd.dress(0, { top: 0xe8b23a, bottom: 0x2b3345, skin: 0xb98360, hair: 0x17120f });
     this.x = this.z = this.y = 0;
@@ -18,11 +19,13 @@ export class Player {
     this.sit = 0;
     this.air = 0;
     this.ground = true;
+    this.high = 0; // metres above the ground, after a jump
+    this.up = 0; // how far a pavement lifts the feet above the floor below it
     this.visible = true;
   }
 
   place(x, y, z, turn = this.turn) {
-    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true });
+    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, up: NaN }); // up: not known yet
   }
 
   // want: { x, y } from the input, yaw: camera direction
@@ -45,6 +48,7 @@ export class Player {
       this.vy = 5.1;
       this.ground = false;
     }
+    if (this.ground && this.up) this.y -= this.up; // down to the floor, for as long as the feet look for it
     // Small steps, so nobody runs through a thin wall.
     const steps = Math.max(1, Math.ceil((Math.hypot(this.vx, this.vz) * dt) / 0.22));
     for (let i = 0; i < steps; i++) {
@@ -63,14 +67,23 @@ export class Player {
     if (!this.ground) {
       this.vy -= 13.5 * dt;
       this.y += this.vy * dt;
-      const f = solids.floor(this.x, this.z, this.y - Math.min(0, this.vy * dt), 0.3);
+      const floor = solids.floor(this.x, this.z, this.y - Math.min(0, this.vy * dt), 0.3);
+      this.up = solids.kerb(this.x, this.z, floor);
+      const f = floor + this.up;
+      this.high = Math.max(0, this.y - f);
       if (this.vy <= 0 && this.y <= f) {
         this.y = f;
         this.vy = 0;
         this.ground = true;
         this.landed = true;
       }
-    } else this.vy = 0;
+    } else {
+      this.vy = this.high = 0;
+      // Up and down a kerb in one soft step.
+      const kerb = solids.kerb(this.x, this.z, this.y);
+      this.up = Number.isNaN(this.up) ? kerb : ease(this.up, kerb, 16, dt);
+      this.y += this.up;
+    }
 
     const v = Math.hypot(this.vx, this.vz);
     this.speed = v;
@@ -83,7 +96,7 @@ export class Player {
   // Standing or sitting still somewhere, for example in a train.
   rest(dt, sit = 0) {
     this.stride = ease(this.stride, 0, 10, dt);
-    this.air = 0;
+    this.air = this.high = 0;
     this.sit = ease(this.sit, sit, 9, dt);
     this.speed = 0;
   }
@@ -92,6 +105,8 @@ export class Player {
     this.crowd.mesh.position.set(this.x, this.y, this.z);
     this.crowd.set(0, 0, 0, 0, this.turn, this.step, this.stride, this.sit, this.air);
     this.crowd.show(this.visible ? 1 : 0);
+    this.spots?.player(this.x, this.y, this.z, this.turn, this.sit, this.high, this.visible);
+    this.spots?.show();
   }
 }
 

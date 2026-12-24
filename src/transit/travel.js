@@ -2,8 +2,10 @@
 // going down into underground stations and changing lines.
 
 import { clamp, ease, smooth, turnTo } from '../core/math.js';
+import { Hall } from '../stations/hall.js';
 import { FLOOR, toWorld } from '../../shared/station.js';
-import { CEIL, DECK, LOOKS } from './cars.js';
+import { CEIL, DECK, LOOKS, layoutOf, seatsOf } from './cars.js';
+import { OnFoot } from './onfoot.js';
 
 const OPEN = 0.55; // doors this far open can be walked through
 const MARGIN = 0.36; // distance people keep from the platform edge
@@ -11,9 +13,11 @@ const MARGIN = 0.36; // distance people keep from the platform edge
 export class Travel {
   constructor(game) {
     this.game = game;
+    this.hall = new Hall(this); // between the street and the platforms, where a station has one
     this.at = null; // where in a station the player is
     this.inside = 0; // 1 is deep below the ground
     this.room = null; // underground station the player is in
+    this.foot = new OnFoot(game); // on the way to a joined station
     game.limit = (x, z, player) => this.limit(x, z, player);
   }
 
@@ -29,28 +33,35 @@ export class Travel {
     this.light(dt);
     if (game.busy) return;
     if (this.ride) return;
+    if (!game.mode) this.room = this.foot.update(this.room);
     if (game.mode) {
       this.at = null;
       game.view = null;
       return;
     }
     const at = (this.at = stations.locate(player.x, player.y, player.z));
-    game.view = at ? { ...stations.ceiling(player.x, player.y, player.z), sides: stations.sides(at, game.trains) } : null;
+    game.view = at ? { ...stations.ceiling(player.x, player.y, player.z), sides: stations.sides(at, game.trains) } : this.foot.look?.view ?? null;
     if (!world.underground) {
       this.entrance();
       if (at?.hall) this.changeHint(at.s);
-    } else if (this.room) this.lifts();
+    } else if (this.room?.passage) this.stairs();
+    else if (this.room) this.lifts();
     if (at?.on) {
       const near = this.nearEdge(at);
       if (near) {
         const wait = this.nextWait(near.edge);
         const train = game.trains.standing(near.edge);
-        if (train && train.doors > OPEN) game.hint('use', `Get on, to ${train.line.ends[train.stop.d]}`, () => this.board(near.edge, at.u));
+        if (train && train.doors > OPEN) game.hint('use', `${game.guide?.warns(train) ? 'Wrong train' : 'Get on'}, to ${this.bound(train)}`, () => this.board(near.edge, at.u));
         else if (wait > 25) game.hint('skip', 'Skip the wait', () => game.fade(() => (game.network.clock += Math.max(0, wait - 14))));
       }
       this.board ??= null;
     }
     void input;
+  }
+
+  // Where a train that stands here goes next. At the end of its line that is back to the other end.
+  bound({ line, stop }) {
+    return line.ends[stop.i === line.stops[stop.d].length - 1 ? 1 - stop.d : stop.d];
   }
 
   nextWait(edge) {
@@ -110,6 +121,7 @@ export class Travel {
   start(train, x, z) {
     const { game } = this;
     game.mode = new Ride(this, train.line, train.k, x, z);
+    this.foot.look = null;
     this.room = null;
     game.sound?.play('step');
     game.onBoard?.(game.mode);
@@ -140,24 +152,40 @@ export class Travel {
       for (const [i, e] of s.exits.entries()) {
         const d = Math.hypot(player.x - e.x, player.z - e.z);
         if (d > 5) continue;
-        if (player.y < e.y - 1.7 && d < 5) return this.goDown(s);
-        void i;
+        if (player.y < e.y - 1.7 && d < 5) return this.goDown(s, i);
       }
     }
   }
 
-  async goDown(s) {
+  async goDown(s, exit) {
     const { game } = this;
     let level = 0;
     game.busy = true;
     await game.gates?.('in');
+    if (this.hall.of(s)) return (game.busy = false), this.hall.enter(s, exit);
     if (s.st.stacked) {
       const ends = [0, 1].map((k) => s.edges.filter((e) => e.platform === k).flatMap((e) => e.stops)[0]);
       level = await game.choose(`${s.name}: which train?`, ends.map((q) => ({ text: `To ${q.line.ends[q.d]}`, color: q.line.color })));
     }
     game.busy = false;
     if (level < 0) return this.goUp(s, 0);
-    return game.fade(() => this.placeBelow(s, level), s.name);
+    return game.fade(() => {
+      this.placeBelow(s, level);
+      if (s.passage) this.foot.hall(s.passage);
+    }, s.name);
+  }
+
+  // Out of a station with a hall below the street: up the stairs there.
+  async stairs() {
+    const { game } = this, s = this.room;
+    if (!this.foot.leaving()) return;
+    const options = s.exits.map((e, i) => ({ text: `Exit ${e.name}`, note: game.placeNear?.(e.sx, e.sz) ?? '', go: () => this.goOut(s, i) }));
+    options.push(...this.changes(s));
+    game.busy = true;
+    const i = await game.choose(`${s.name}: where to?`, options);
+    game.busy = false;
+    if (i < 0) return void this.foot.hall(s.passage);
+    options[i].go();
   }
 
   placeBelow(s, level = 0, k = 1) {
@@ -198,6 +226,7 @@ export class Travel {
 
   // Walking up the escalator leads to the street, the other platform or another line.
   async lifts() {
+    if (this.hall.update()) return;
     const { game } = this;
     const s = this.room;
     const { player } = game;
@@ -230,7 +259,7 @@ export class Travel {
     return game.network.hubs.get(s.st.hub).filter((o) => o.id !== s.id).map((o) => {
       const to = game.stations.list[o.id];
       const line = to.lines[0];
-      return { text: `Change to ${to.lines.map((l) => l.name).join(' and ')}`, note: to.name === s.name ? '' : to.name, color: line.color, go: () => this.change(s, to) };
+      return { text: `${s.passage && s.passage === to.passage ? 'Skip the walk' : 'Change'} to ${to.lines.map((l) => l.name).join(' and ')}`, note: to.name === s.name ? '' : to.name, color: line.color, go: () => this.change(s, to) };
     });
   }
 
@@ -268,7 +297,9 @@ export class Travel {
       game.world.underground = false;
       this.room = null;
       this.inside = 0;
-      const [x, z] = toWorld(st, st.kind === 'high' ? 0 : 0, (L.v0 + L.v1) / 2);
+      // Where each platform has a hall of its own: into the one of the train they want.
+      const side = to.passage ? (game.guide?.platformAt(to.id) === 1 ? 3 : -3) : 0;
+      const [x, z] = toWorld(st, 0, (L.v0 + L.v1) / 2 + side);
       const turn = Math.atan2(st.tz, st.tx);
       game.player.place(x, st.y + L.hall.y, z, turn);
       game.follow.yaw = -turn - Math.PI / 2;
@@ -282,7 +313,8 @@ export class Travel {
   light(dt) {
     const { game } = this;
     const { world, sky } = game;
-    let want = this.room ? 1 : 0, deep = !!this.room, open = !this.room;
+    const { look } = this.foot;
+    let want = look ? look.dark : this.room ? 1 : 0, deep = look ? look.deep : !!this.room, open = look ? look.open : !this.room;
     const { ride } = this;
     if (ride?.now.line) {
       const path = ride.line.paths[ride.now.d];
@@ -303,7 +335,7 @@ export class Travel {
     world.surface.visible = open;
     sky.dome.visible = open;
     // Light that comes back from walls, floors and lamps where a roof hides the sky.
-    const back = Math.max(this.inside * 0.75, ride && ride.camera < 2 ? 0.5 : 0, this.at ? 0.26 : 0);
+    const back = Math.max(this.inside * 0.75, ride && ride.camera < 2 ? 0.5 : 0, this.at || look ? 0.26 : 0);
     const glow = game.peopleMaterials.light;
     glow.value = Math.abs(back - glow.value) < 0.004 ? back : ease(glow.value, back, 6, dt);
   }
@@ -323,7 +355,7 @@ export class Ride {
     this.camera = this.game.follow.first ? 1 : 0; // 0 behind the player, 1 eyes, 2 outside
     this.wasFirst = this.game.follow.first;
     this.sitting = null;
-    this.aim = 0; // after getting on, the view turns along the train: 1 forwards, -1 backwards
+    this.aim = null; // where the view turns to by itself, measured in the car: 0 is its front, PI its back
     const { trains } = this.game;
     this.car = 0;
     let best = Infinity;
@@ -340,19 +372,26 @@ export class Ride {
     this.face = this.game.player.turn - q.turn;
     this.from = this.now.stop;
     this.look = LOOKS[line.family];
-    if (!this.wasFirst) this.aim = (this.car - (line.cars - 1) / 2) * line.carLen + this.x > 0 ? -1 : 1;
+    this.doors = layoutOf(line).doors; // of one car
+    this.seats = [seatsOf(line, false), seatsOf(line, true)]; // of a car in the middle, and of one at the end
+    this.place = { x: 0, z: 0 };
+    if (!this.wasFirst) this.aim = (this.car - (line.cars - 1) / 2) * line.carLen + this.x > 0 ? Math.PI : 0;
+  }
+
+  // Metres to the middle of the nearest door, along the car.
+  toDoor(x) {
+    let least = Infinity;
+    for (const d of this.doors) least = Math.min(least, Math.abs(d - x));
+    return least;
   }
 
   // How far from the middle people can stand at this place in the car.
   room(x, z) {
     const { line, now } = this;
-    const W = line.width / 2;
-    const door = line.doorways.slice(0, line.doorways.length / line.cars).map((d) => d + ((line.cars - 1) / 2) * line.carLen);
-    const nearDoor = door.some((d) => Math.abs(d - x) < 0.62);
-    if (nearDoor) {
+    const W = line.width / 2, door = this.toDoor(x);
+    if (door < 0.62) {
       const side = Math.sign(z) || 1;
-      if (now.stop && now.stop.side === side && now.doors > OPEN && door.some((d) => Math.abs(d - x) < 0.45)) return W + 1;
-      return W - 0.42;
+      return now.stop && now.stop.side === side && now.doors > OPEN && door < 0.45 ? W + 1 : W - 0.42;
     }
     if (Math.abs(x) > line.carLen / 2 - 0.5) {
       const end = (x > 0 && this.car === line.cars - 1) || (x < 0 && this.car === 0);
@@ -379,17 +418,20 @@ export class Ride {
       this.z = -this.z;
       this.vx = -this.vx;
       this.vz = -this.vz;
-      this.aim = 0;
+      this.aim = null;
       this.face += Math.PI;
       this.turn += Math.PI;
-      if (this.sitting) this.sitting.z *= -1;
+      if (this.sitting) {
+        this.sitting.x *= -1;
+        this.sitting.z *= -1;
+      }
     }
     let q = trains.car(line, t, this.car, this.pose);
     follow.yaw -= turnTo(this.turn, q.turn);
     this.turn = q.turn;
-    if (this.aim) {
-      const left = turnTo(follow.yaw, -q.turn - (this.aim * Math.PI) / 2);
-      if (Math.abs(left) < 0.03 || Math.abs(input.look.x) + Math.abs(input.look.y) > 3) this.aim = 0;
+    if (this.aim !== null) {
+      const left = turnTo(follow.yaw, -q.turn - this.aim - Math.PI / 2);
+      if (Math.abs(left) < 0.03 || Math.abs(input.look.x) + Math.abs(input.look.y) > 3) this.aim = null;
       else follow.yaw += left * (1 - Math.exp(-3.4 * dt));
     }
 
@@ -411,7 +453,7 @@ export class Ride {
     let nx = this.x + this.vx * dt, nz = this.z + this.vz * dt;
     const [lo, hi] = this.ends();
     nx = clamp(nx, lo, hi);
-    const width = this.room(nx, nz);
+    const width = this.sitting ? Infinity : this.room(nx, nz); // seats are beside the aisle
     if (Math.abs(nz) > width) {
       if (Math.abs(this.z) <= this.room(this.x, nz) + 0.02 && Math.abs(nx - this.x) > 1e-5 && width < this.room(this.x, this.z) - 0.02) {
         // A narrower part ahead: slide towards the middle first.
@@ -472,11 +514,8 @@ export class Ride {
     const { game } = this;
     if (game.busy) return;
     if (t.stop && t.doors > OPEN) game.hint('use', `Get off at ${t.stop.station.name}`, () => this.out());
-    else {
-      const seat = this.seat();
-      if (this.sitting) game.hint('use', 'Stand up', () => (this.sitting = null));
-      else if (seat) game.hint('use', 'Sit down', () => (this.sitting = seat));
-    }
+    else if (this.sitting) game.hint('use', 'Stand up', () => (this.sitting = null));
+    else if (this.seat()) game.hint('use', 'Sit down', () => this.sit(this.seat()));
     const left = this.untilNext(t);
     if (left > 24) game.hint('skip', `Skip to ${this.nextStop(t).station.name}`, () => game.fade(() => this.skip(left - 9)));
   }
@@ -501,13 +540,36 @@ export class Ride {
     this.game.time = (this.game.time + seconds / 60) % 1440;
   }
 
+  // The seat beside the player, or null.
   seat() {
-    const { line } = this;
-    if (Math.abs(this.x) > line.carLen / 2 - (this.car === 0 || this.car === line.cars - 1 ? this.look.nose + 0.4 : 0.5)) return null;
-    const door = line.doorways.slice(0, line.doorways.length / line.cars).map((d) => d + ((line.cars - 1) / 2) * line.carLen);
-    if (door.some((d) => Math.abs(d - this.x) < 1.1) || Math.abs(this.z) < 0.2) return null;
+    const { line, place } = this;
+    const first = this.car === 0, end = first || this.car === line.cars - 1;
+    if (Math.abs(this.x) > line.carLen / 2 - (end ? this.look.nose + 0.4 : 0.5)) return null;
+    if (this.toDoor(this.x) < 1.1 || Math.abs(this.z) < 0.2) return null;
     // Not on somebody's lap. In a full car people make room for one more.
-    return this.game.passersby?.freeSeat(this) ?? { x: this.x, z: Math.sign(this.z) * (line.width / 2 - 0.42) };
+    const free = this.game.passersby?.freeSeat(this);
+    if (free) return free;
+    let least = Infinity;
+    for (const at of this.seats[end ? 1 : 0]) {
+      const x = first ? -at : at, d = Math.abs(x - this.x); // the first car has its nose the other way
+      if (d < least) [least, place.x] = [d, x];
+    }
+    if (least > 0.45) return null; // some cars have no seats beside the driver's place
+    place.z = Math.sign(this.z) * (line.width / 2 - 0.42);
+    return place;
+  }
+
+  // Sits down. The view turns to the player, seen from over the aisle, or through the eyes to the other side.
+  sit(seat) {
+    const { yaw } = this.game.follow, { c, s } = this.pose, side = Math.sign(seat.z);
+    this.sitting = { x: seat.x, z: seat.z };
+    if (this.camera === 1) this.aim = (-side * Math.PI) / 2;
+    else if (!this.camera) {
+      // Forwards or backwards, whichever is closer. Near the end of the car away from it, or its wall is in the way.
+      const last = this.line.carLen / 2 - 2.5;
+      const back = Math.abs(seat.x) > last ? seat.x < 0 : Math.sin(yaw) * c + Math.cos(yaw) * s > 0;
+      this.aim = back ? Math.PI - side * 0.5 : side * 0.5;
+    }
   }
 
   see(dt, q) {
@@ -529,17 +591,16 @@ export class Ride {
     const eyes = this.camera === 1;
     follow.first = eyes;
     player.visible = !eyes && follow.now > 0.55;
-    const high = this.sitting ? 1.12 : 1.52;
+    const high = 1.52 - 0.4 * player.sit;
     follow.update(dt, player.x, player.y, player.z, { height: high, max: 2.3, side: 0.25, roof: player.y + CEIL - DECK - 0.14 });
     if (eyes) return;
     // Keep the camera inside the car.
     const c = game.camera.position;
     const dx = c.x - q.x, dz = c.z - q.z;
     const W = line.width / 2 - 0.3;
-    // Near the middle of the car there is more to see than close to the windows.
-    // It also stays away from the rails with the straps, which hang 0.5 m from the middle.
-    const across = -dx * q.s + dz * q.c;
-    const lz = this.sitting ? clamp(across, -W, W) : clamp(across * 0.5, -0.24, 0.24);
+    // Near the middle of the car there is more to see than close to the windows, or between the people who sit
+    // there. It also stays away from the rails with the straps, which hang 0.5 m from the middle.
+    const lz = clamp((-dx * q.s + dz * q.c) * 0.5, -0.24, 0.24);
     let lx = dx * q.c + dz * q.s;
     const end = line.carLen / 2 - this.look.nose * 0.5;
     if (this.car === line.cars - 1) lx = Math.min(lx, end);

@@ -1,6 +1,7 @@
 // Train lines, stations and the timetable. Where every train is follows only from the clock,
 // so nothing has to be simulated: ask for a time and you get the place, speed and doors.
 
+import { exitsOf } from '../../shared/stations.js';
 import { sum } from '../core/math.js';
 
 // How each line is run, fitted so that the riding times match the published ones.
@@ -71,8 +72,11 @@ export class Path {
     return out;
   }
 
+  // Is this place in a tunnel? Past the ends it goes on as it is there: a train that stands at the end of an
+  // underground line is in the tunnel as a whole.
   isDeep(s) {
-    return this.deep.some(([a, b]) => s >= a && s <= b);
+    const at = Math.max(0, Math.min(this.length, s));
+    return this.deep.some(([a, b]) => at >= a && at <= b);
   }
 }
 
@@ -81,7 +85,7 @@ export class Network {
     this.paths = data.paths.map((p) => new Path(p));
     this.tracks = data.tracks;
     this.switches = data.switches;
-    this.stations = data.stations.map((s, i) => ({ ...s, id: i, code: Object.values(s.codes)[0] }));
+    this.stations = data.stations.map((s, i) => ({ ...s, exits: exitsOf(s), id: i, code: Object.values(s.codes)[0] }));
     this.clock = 0;
     this.lines = data.lines.map((l, i) => ({ ...l, index: i, paths: [0, 1].map((d) => this.paths.find((p) => p.line === i && p.dir === d)) }));
     this.hubs = new Map();

@@ -32,7 +32,7 @@ const line = (id) => network.lines.find((l) => l.id === id);
 const stop = (id, d, st) => line(id).stops[d].find((q) => q.station === st);
 
 // Just enough of a city to build the two stations in.
-const world = { terrain, tiles: new Map(), holes: new Map(), surface: new THREE.Group(), group: new THREE.Group(), finished() {}, underground: false, chores: {
+const world = { terrain, keepClear() {}, tiles: new Map(), holes: new Map(), surface: new THREE.Group(), group: new THREE.Group(), finished() {}, underground: false, chores: {
   add(work, { done }) { for (const _ of work); done(); return { over: true }; }, finish() {}, cancel() {} } };
 world.solids = new Solids(world);
 const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });
@@ -241,6 +241,7 @@ test('the guide warns about trains to the wrong end, and says so inside one', ()
     const train = standing(walk.travel.at.edges[0]);
     if (!train) continue;
     said.add(guide.text);
+    assert.equal(guide.warns(train), /^This train/.test(guide.text)); // the button "Get on"
     taken.add(train.line.ends[0]);
   }
   assert.deepEqual([...taken].sort(), ['Ampang', 'Putra Heights']);
