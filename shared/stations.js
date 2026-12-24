@@ -7,8 +7,8 @@
 // oneway: roads for cars that are one-way in reality, each as [x, z, x, z]: its first two points the way the cars drive.
 // A road that the map has the other way round is turned round.
 // roads: puts a point of roads for cars somewhere else, for all roads there but flyovers: [x, z] becomes [x, z].
-// columns: puts a column of a track or flyover somewhere else: [x, z] becomes [x, z]. A third number is its new legs, 0
-// for one column right below the track, see feet() in src/world/roads.js. Without a second place the column is gone.
+// columns: puts a column of a track, a flyover or a station somewhere else: [x, z] becomes [x, z]. Without a second place it is
+// gone. For those of a track a third number is the new legs, 0 for one column right below it, see feet() in src/world/roads.js.
 // In oneway, roads and columns a place is always where the map has it, not where one of these fields puts it.
 // links: raised footways that the map lacks. Each joins points [x, z, metres above the ground].
 // move: puts a point of a footpath somewhere else, so that it goes around an entrance: [x, z] becomes [x, z]. A third
@@ -18,6 +18,7 @@
 
 import { TILE } from './geo.js';
 import { AREA, BRIDGE, ONEWAY, ROAD } from './kinds.js';
+import { toWorld } from './station.js';
 
 const LIFTED = 64;
 
@@ -59,6 +60,19 @@ export const siteOf = (st) => Object.values(st.codes).map((c) => byCode.get(c)).
 export function exitsOf(st) {
   const { exits } = siteOf(st) ?? {};
   return Object.values(st.codes).map((c) => exits?.[c]).find(Boolean) ?? st.exits;
+}
+
+// The columns below a station, as [along the platform, across it].
+export function columnsOf(st) {
+  const { columns } = siteOf(st) ?? {};
+  if (!columns || !st.columns) return st.columns;
+  return st.columns.flatMap(([u, v]) => {
+    const [x, z] = toWorld(st, u, v), found = columns.find(([p]) => Math.hypot(x - p[0], z - p[1]) <= 0.12);
+    if (!found) return [[u, v]];
+    if (!found[1]) return [];
+    const dx = found[1][0] - st.x, dz = found[1][1] - st.z;
+    return [[dx * st.tx + dz * st.tz, dz * st.tx - dx * st.tz]];
+  });
 }
 
 // Puts a map tile right, straight after it was unpacked.
