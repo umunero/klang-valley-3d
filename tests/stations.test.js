@@ -82,12 +82,15 @@ test('boards do not overlap in their picture', () => {
   }
 });
 
+// The street of Bukit Bintang was full at 19,000 and 24,000 triangles, and it is where real places are built after photos. The whole
+// picture at the crossing has about 1,000,000 triangles on "high", so 20,000 more are 2 to 3 %. Weak devices stay at 10,000 each.
 test('the streets are not too heavy, and lighter for weak devices', () => {
   for (const file of files) {
-    for (const [part, most] of [['far', 19000], ['near', 24000]]) {
+    for (const [part, most, weak] of [['far', 40000, 10000], ['near', 30000, 10000]]) {
       const full = made(file, (t) => file[part](t), false), less = made(file, (t) => file[part](t), true);
       console.log(`${file.id} ${part}: ${full.triangles} triangles, ${less.triangles} on weak devices, ${full.boards} boards`);
       assert.ok(full.triangles > 100 && full.triangles < most && less.triangles < full.triangles * 0.65);
+      assert.ok(less.triangles < weak, `${file.id} ${part}: ${less.triangles} triangles on weak devices, at most ${weak}`);
     }
   }
 });

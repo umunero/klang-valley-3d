@@ -6,8 +6,9 @@
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
-import { alor, crystalFountain, cube, fronts, hedges, lights, railings, lantern, wraps } from './bukitbintang/look.js';
+import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
+import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
 import { boardAcross, board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
@@ -48,10 +49,9 @@ const boards = {
   lot10: { text: 'Lot 10', ink: '#f0303c', back: '#1a8558', w: 340, h: 146, weight: 800, slant: true },
   sungei: { text: 'Sungei Wang', ink: '#1f7a4a', back: '#bfe0d2', w: 408, h: 128, weight: 700 },
   fahrenheit: { text: 'fahrenheit88', ink: '#d3202c', back: '#f2f3f1', w: 508, h: 74, weight: 700 },
-  yayasan: { text: 'YAYASAN SELANGOR', ink: '#2b5f8a', back: '#e3ddd0', w: 508, h: 52, weight: 700 },
+  yayasan: { text: 'REDLAND', ink: '#d3202c', back: '#e3ddd0', w: 508, h: 52, weight: 800 },
   wolo: { text: 'WOLO', ink: '#ffffff', back: '#15171a', w: 340, h: 120, weight: 700 },
   starhill: { text: 'STARHILL', ink: '#ffffff', back: '#4a4f55', w: 508, h: 62, weight: 500 },
-  pavilion: { text: 'PAVILION', ink: '#ffffff', back: '#6d7475', w: 508, h: 62, weight: 600 },
   lowyat: { text: 'PLAZA LOW YAT', back: '#1c4c9c', w: 508, h: 74, weight: 800 },
   mcd: { text: "McDonald's", ink: '#ffffff', back: '#a08f72', w: 440, h: 104, weight: 800 },
   kfc: { text: 'KFC', back: '#c8102e', w: 340, h: 104, weight: 800 },
@@ -79,8 +79,13 @@ const entrances = {
   D: {
     w: 2.1,
     build(t) {
-      crystal(t, { x0: -5.5, x1: 13.5, w: 2.1, h0: 4.3, h1: 3.5, slant: 0.2, ...names, high: t.high });
+      // Higher than the others (6 to 7 m), of dark glass, and covered with adverts along both long sides.
+      crystal(t, { x0: -5.5, x1: 13.5, w: 2.1, h0: 6.4, h1: 5.6, slant: 0.2, tint: 0x2e3f47, ...names, high: t.high });
       porch(t, -14.5, -5.9, 2.1, -4.6);
+      for (const k of [-1, 1]) for (const [i, x] of [2.4, 6.2, 10].entries()) {
+        const d = k * 2.3, hw = i === 1 ? 1.5 : 1.1, [y0, y1] = i === 1 ? [1.4, 4.4] : [1.4, 4.0];
+        board(t, ['festive', 'cube', 'bloom'][i], [[x - hw * k, y0, d], [x + hw * k, y0, d], [x + hw * k, y1, d], [x - hw * k, y1, d]]);
+      }
     },
   },
   E: { w: 1.9, build: (t) => crystal(t, { x0: -5.4, x1: 13.5, w: 1.9, h0: 4.1, h1: 3.4, slant: -0.3, ...names, high: t.high }) },
@@ -265,27 +270,12 @@ function* monorail(t) {
       b.box(-M.long, M.long, -1.95, -1.6, v + k * 0.1, v + k * 0.24, k > 0 ? 'yYZxX' : 'yYzxX');
       const z = v + k * 0.65, w = 8.2 * k;
       board(o, 'mono', [[-w, -1.4, z], [w, -1.4, z], [w, 0.65, z], [-w, 0.65, z]]);
-      // The platforms end in round white balconies.
-      const inner = k * 3.75, mid = (v + inner) / 2, r = Math.abs(v - inner) / 2, n = plain ? 6 : 14;
-      for (const e of [-1, 1]) {
-        const ring = Array.from({ length: n + 1 }, (_, i) => { const a = (i / n) * Math.PI; return [e * (M.long + Math.sin(a) * r), mid + Math.cos(a) * r]; });
-        const to = [e, 0, 0];
-        for (let i = 0; i < n; i++) {
-          const [p, q] = [ring[i], ring[i + 1]], dir = [e * Math.abs(p[1] - q[1]), 0, (p[1] + q[1]) / 2 - mid];
-          b.use(0xf0f1ef, KIND.paint, { night: 0.45 });
-          flat(b, [[p[0], -1.9, p[1]], [q[0], -1.9, q[1]], [q[0], FLOOR + 1.15, q[1]], [p[0], FLOOR + 1.15, p[1]]], dir);
-          flat(b, [[p[0], -1.9, p[1]], [q[0], -1.9, q[1]], [q[0], FLOOR + 1.15, q[1]], [p[0], FLOOR + 1.15, p[1]]], dir.map((d) => -d));
-          b.use(0x5fa52a, KIND.paint, { night: 0.5 });
-          const f = 1.012, s = ([x, z]) => [e * M.long + (x - e * M.long) * f, mid + (z - mid) * f];
-          const [ps, qs] = [s(p), s(q)];
-          flat(b, [[ps[0], -0.6, ps[1]], [qs[0], -0.6, qs[1]], [qs[0], -0.2, qs[1]], [ps[0], -0.2, ps[1]]], dir);
-        }
-        b.use(0xbdb9b0, KIND.concrete, { night: 0.3 });
-        for (const [y, d] of [[FLOOR - 0.02, 1], [-1.9, -1]]) flat(b, ring.map(([x, z]) => [x, y, z]), [0, d, 0]);
-        void to;
-      }
     }
   });
+  // The platform ends, open, with pale green glass, and the cream bands across both ends of the deck.
+  ends(t, M);
+  bands(t, M);
+  boxes(t);
   // A round metal roof over the stairs to the street, with a green board.
   const st = { ...M, kind: 'high' };
   for (const [name, side, out, roof] of [['C', 1, 4.6, 0x6f9aa0], ['A', -1, 11.5, 0xc3c9cc]]) {
@@ -358,6 +348,10 @@ export const THINGS = [
   ['stop', -29.6, 1321.4, 1], ['stop', 119.6, 1135, 0.8],
   ['cube', -16.6, 1253.6, 3.6], ['lantern', -62.6, 1246.6, 0.2], ['lantern', -11.6, 1230.2, 0.2], ['lantern', -57, 1276, 0.2],
   ['stall', -163.9, 1321.2, 1.2], ['stall', -20.6, 1366.2, 1.2], ['stall', -16.4, 1376.2, 1.2], ['stall', 7.1, 1317.6, 1.2],
+  ['lift', -27.3, 1323, 1.3],
+  // Before the food houses: the columns of the wavy canopies, the palms, the foot of the big roof, the kiosk and two sign posts.
+  ...WAVES.map(([x, z]) => ['column', x, z, 0.35]), ...ROYAL.map(([x, z]) => ['palm', x, z, 0.4]), ['column', ...CORNER_FOOT, 0.5], ['kiosk', 25.35, 1382.35, 1.5],
+  ...POSTS.map(([x, z]) => ['sign post', x, z, 0.3]),
 ];
 
 function* near(t) {
@@ -373,7 +367,7 @@ function* near(t) {
   const [a, c, d, e, f] = THINGS;
   pylon(t, a[1], a[2], 0.925, 'postA', GREEN);
   pylon(t, c[1], c[2], 2.49, 'postC', GREEN);
-  pylon(t, d[1], d[2], 2.49, 'postD', GREEN);
+  pylon(t, d[1], d[2], 2.49, 'postD', GREEN, { body: 0x3b3f44, top: 5.2 });
   pylon(t, e[1], e[2], 2.454, 'postE', GREEN);
   pylon(t, f[1], f[2], 1.237, 'postF', GREEN);
   const way = (x, z) => (px, pz) => Math.atan2(pz - z, px - x);
@@ -395,6 +389,9 @@ function* near(t) {
   if (!t.plain) motorbikes(t, ...BIKES[1]);
   yield;
   cube(t, THINGS[10][1], THINGS[10][2]);
+  yield* lot10Near(t);
+  yield* fahrenheitNear(t);
+  yield* starhillNear(t);
   [['drink', 0.7], ['malaysia', -0.9], ['bloom', 0.5]].forEach(([picture, turn], i) => lantern(t, THINGS[11 + i][1], THINGS[11 + i][2], turn, picture));
   yield;
   wraps(t);
@@ -402,7 +399,8 @@ function* near(t) {
   railings(t);
   yield* hedges(t);
   yield* bridgeRails(t);
-  crystalFountain(t, 153, 1074);
+  crystalFountain(t, 165, 1066);
+  yield* pavilionNear(t);
   yield* alor(t);
   yield;
   stall(t, THINGS[14][1], THINGS[14][2], -2.3, 'noodles', [0xc8372d, 0xf3efe2], { tables: 1 });
@@ -422,6 +420,8 @@ export default {
   // Strips without trees: [x, z, x, z, width].
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
   boards, entrances, room, hall, doors, seat: 0x33363b,
+  // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
+  pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {
     yield* malls(t);
     yield* monorail(t);
