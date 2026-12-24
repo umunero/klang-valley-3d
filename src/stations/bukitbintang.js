@@ -79,8 +79,13 @@ const entrances = {
   D: {
     w: 2.1,
     build(t) {
-      crystal(t, { x0: -5.5, x1: 13.5, w: 2.1, h0: 4.3, h1: 3.5, slant: 0.2, ...names, high: t.high });
+      // Higher than the others (6 to 7 m), of dark glass, and covered with adverts along both long sides.
+      crystal(t, { x0: -5.5, x1: 13.5, w: 2.1, h0: 6.4, h1: 5.6, slant: 0.2, tint: 0x2e3f47, ...names, high: t.high });
       porch(t, -14.5, -5.9, 2.1, -4.6);
+      for (const k of [-1, 1]) for (const [i, x] of [2.4, 6.2, 10].entries()) {
+        const d = k * 2.3, hw = i === 1 ? 1.5 : 1.1, [y0, y1] = i === 1 ? [1.4, 4.4] : [1.4, 4.0];
+        board(t, ['festive', 'cube', 'bloom'][i], [[x - hw * k, y0, d], [x + hw * k, y0, d], [x + hw * k, y1, d], [x - hw * k, y1, d]]);
+      }
     },
   },
   E: { w: 1.9, build: (t) => crystal(t, { x0: -5.4, x1: 13.5, w: 1.9, h0: 4.1, h1: 3.4, slant: -0.3, ...names, high: t.high }) },
@@ -362,7 +367,7 @@ function* near(t) {
   const [a, c, d, e, f] = THINGS;
   pylon(t, a[1], a[2], 0.925, 'postA', GREEN);
   pylon(t, c[1], c[2], 2.49, 'postC', GREEN);
-  pylon(t, d[1], d[2], 2.49, 'postD', GREEN);
+  pylon(t, d[1], d[2], 2.49, 'postD', GREEN, { body: 0x3b3f44, top: 5.2 });
   pylon(t, e[1], e[2], 2.454, 'postE', GREEN);
   pylon(t, f[1], f[2], 1.237, 'postF', GREEN);
   const way = (x, z) => (px, pz) => Math.atan2(pz - z, px - x);
