@@ -280,7 +280,14 @@ export class Hall {
   corner(s, plan, goal) {
     const { player, world } = this.game, eye = player.y + 0.5, base = s.st.y + plan.y;
     const spot = ([u, v], y = 0) => { const [x, z] = toWorld(s.st, u, v); return { x, z, y: base + y }; };
-    const free = (p) => world.solids.clear(player.x, eye, player.z, p.x, base + 0.5, p.z) === 1;
+    // A person is not a thin line. With `plan.body` (half the width, in metres) a place only counts as free when the lines along
+    // both sides of the body are free too: so the guide does not point through a gap between ticket gates that nobody fits through at that angle.
+    const ray = (dx, dz, p) => world.solids.clear(player.x + dx, eye, player.z + dz, p.x + dx, base + 0.5, p.z + dz) === 1;
+    const free = (p) => {
+      if (!ray(0, 0, p)) return false;
+      const w = plan.body ?? 0, l = Math.hypot(p.x - player.x, p.z - player.z) || 1, nx = ((player.z - p.z) / l) * w, nz = ((p.x - player.x) / l) * w;
+      return !w || (ray(nx, nz, p) && ray(-nx, -nz, p));
+    };
     const sign = goal.level === undefined ? 1 : -1, { at, dir } = goal, end = spot([at[0] + dir[0] * 4, at[1] + dir[1] * 4], sign * 2.5), foot = spot([at[0] - dir[0] * 0.8, at[1] - dir[1] * 0.8]);
     if (Math.hypot(player.x - foot.x, player.z - foot.z) < 1.4 || Math.abs(player.y - base) > 0.3) return end;
     const way = [...(goal.way ?? []).map((p) => spot(p)), foot];

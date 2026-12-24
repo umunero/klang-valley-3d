@@ -14,6 +14,7 @@ import { LAMP, board } from '../parts.js';
 const NIGHT = '#15181d', SIGN = '#22262b', MRT = '#0b8a43';
 const WHITE = 0xf1f2f0, STONE = 0xc9c7c2, BLACK = 0x15171a, TIMBER = 0x57402d, BLUES = [0x1d55c4, 0x3b78dc, 0x143f98, 0x2a68d6];
 const HALF = 1.45, RUN = 6.72; // as in hall.js: half the width of the stairs, and how far they reach
+// rect, patch, frame, onWall, machines and sides are also used by the hall of Merdeka (src/stations/merdeka/hall.js).
 
 const exit = (letter, words) => ({ lines: [[letter, `Pintu ${letter}: ${words}`, 'up']], w: 600, h: 105, back: SIGN });
 
@@ -64,15 +65,15 @@ export const boards = {
 const east = [-1, 0], west = [1, 0];
 
 // Where the stairs of a well or an exit take room: [u from, to, v from, to].
-const rect = ({ at: [u, v], dir: [du, dv] }) => {
+export const rect = ({ at: [u, v], dir: [du, dv] }) => {
   const a = u + du * RUN, c = v + dv * RUN, p = Math.abs(dv) * HALF, q = Math.abs(du) * HALF;
   return [Math.min(u, a) - p, Math.max(u, a) + p, Math.min(v, c) - q, Math.max(v, c) + q];
 };
 
 // A flat piece of the floor, a little above it.
-const patch = (b, F, u0, u1, v0, v1) => flat(b, [[u0, F + 0.004, v0], [u1, F + 0.004, v0], [u1, F + 0.004, v1], [u0, F + 0.004, v1]], UP);
+export const patch = (b, F, u0, u1, v0, v1) => flat(b, [[u0, F + 0.004, v0], [u1, F + 0.004, v0], [u1, F + 0.004, v1], [u0, F + 0.004, v1]], UP);
 // A frame of black stone round a well.
-function frame(b, F, [u0, u1, v0, v1], m) {
+export function frame(b, F, [u0, u1, v0, v1], m) {
   patch(b, F, u0 - m, u1 + m, v0 - m, v0);
   patch(b, F, u0 - m, u1 + m, v1, v1 + m);
   patch(b, F, u0 - m, u0, v0, v1);
@@ -80,7 +81,7 @@ function frame(b, F, [u0, u1, v0, v1], m) {
 }
 
 // A board on a wall at v, from u = a to c, as somebody sees it who stands in the room. k: the room lies to the side of k.
-function onWall(t, name, a, c, y, h, v, k) {
+export function onWall(t, name, a, c, y, h, v, k) {
   const [p, q] = k > 0 ? [a, c] : [c, a];
   board(t, name, [[p, y, v + k * 0.05], [q, y, v + k * 0.05], [q, y + h, v + k * 0.05], [p, y + h, v + k * 0.05]]);
 }
@@ -117,7 +118,7 @@ function pillar({ b, wall, plain }, F, R, u, v, lit) {
 }
 
 // Three ticket machines in a row at a wall at v. k: the room lies to the side of k.
-function machines({ b, wall }, F, v, k, u, lit) {
+export function machines({ b, wall }, F, v, k, u, lit) {
   const front = v + k * 0.63, [z0, z1] = k > 0 ? [v, front] : [front, v];
   for (const x of [u, u + 1.3, u + 2.6]) {
     b.use(0x1d4f91, KIND.paint, { lit }).box(x - 0.45, x + 0.45, F, F + 1.9, z0, z1, k > 0 ? 'xXYZ' : 'xXYz');
@@ -127,7 +128,7 @@ function machines({ b, wall }, F, v, k, u, lit) {
 }
 
 // The ends of a row of ticket gates: a closed side, so that nobody tries the narrow gap between the last gate and the wall.
-function sides({ b, wall }, F, { u, v0, v1 }, lit) {
+export function sides({ b, wall }, F, { u, v0, v1 }, lit) {
   for (const [a, c] of [[v0, v0 + 0.8], [v1 - 0.8, v1]]) {
     b.use(0xb9c1c6, KIND.steel, { lit }).box(u - 0.75, u + 0.75, F, F + 1.02, a, c, 'xXYzZ');
     for (const e of [a, c]) wall(u - 0.75, e, u + 0.75, e, F - 0.2, F + 1.2);
