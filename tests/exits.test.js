@@ -67,6 +67,27 @@ for (const [what, code, exits] of PLACES) {
   });
 }
 
+// With a platform on each side the stairs to them lead along both side walls: a door there would open behind them.
+for (const code of ['MR6', 'KG04']) {
+  test(`at ${code} no door opens behind the stairs to a platform: it moves to the closest free place`, () => {
+    for (const [u, to] of [[0, 0], [-0.5, -0.5], [3, 0.9], [7, 0.9], [-7, -0.9], [12, 16.05], [-15.4, -16.05], [17.5, 17.5]]) {
+      for (const side of [1, -1]) {
+        const s = station(code, [{ name: 'A', u, side, out: 3, dir: 1 }]);
+        assert.ok(Math.abs(s.exits[0].u - to) < 0.02, `${u} becomes ${s.exits[0].u}`);
+        for (const platform of s.L.platforms.keys()) {
+          const way = ways(s, 0, platform);
+          assert.equal(walk(s, way), null, `in through a door at ${u} to platform ${platform}`);
+          assert.equal(walk(s, [...way].reverse()), null, `out through a door at ${u} from platform ${platform}`);
+        }
+      }
+    }
+  });
+}
+
+test('with one platform in the middle a door can be anywhere in the side walls', () => {
+  for (const u of [3, -7, 12]) assert.equal(station('KJ14', [{ name: 'A', u, side: 1, out: 3, dir: 1 }]).exits[0].u, u);
+});
+
 test('no column stands in a gallery or on the bridge behind it', () => {
   for (const [what, code, exits] of PLACES) {
     const s = station(code, exits), hall = s.st.y + s.L.hall.y, columns = s.st.columns.filter(([u]) => Math.abs(u) > HALL);

@@ -73,12 +73,22 @@ function between(x, columns, lo, hi) {
   return free.length ? free.reduce((a, p) => (Math.abs(p - x) < Math.abs(a - x) ? p : a)) : Math.max(lo, Math.min(hi, x));
 }
 
+// A door in the side wall of a raised hall, as close to u as the stairs along that wall allow: they need room at their foot,
+// and behind their head there is a door again.
+function aside({ stairs, v0, v1 }, u, side) {
+  const q = stairs.find((p) => p.u0 > 0 && Math.abs(p.v - (side > 0 ? v1 : v0)) < STAIR), a = Math.abs(u), k = Math.sign(u);
+  if (!q) return u;
+  const before = q.u0 - EXIT / 2 - 1.5, behind = q.u1 + EXIT / 2 + 0.13;
+  return a <= before || a >= behind ? u : k * (a - before < behind - a ? before : behind);
+}
+
 // Where along the platform an exit leaves. Beyond the ends of the hall of a raised station a gallery leads there from the end
 // wall, below the platforms: lane is where it lies across them, or null for a door in the side of the hall. Both keep away
 // from the columns. Close to the end of the hall it may be nearer to take the last door inside.
-function leave({ raised, hall, columns, v0, v1 }, { u, v, side, out }) {
-  const w = EXIT / 2, last = hall.u - w - 0.12, first = hall.u + w + 0.4, k = Math.sign(u);
-  if (!raised || Math.abs(u) <= last) return { u, lane: null };
+function leave(layout, { u, v, side, out }) {
+  const { raised, hall, columns, v0, v1 } = layout, w = EXIT / 2, last = hall.u - w - 0.12, first = hall.u + w + 0.4, k = Math.sign(u);
+  if (!raised) return { u, lane: null };
+  if (Math.abs(u) <= last) return { u: aside(layout, u, side), lane: null };
   const behind = columns.filter((c) => c[0] * k > hall.u), across = behind.map((c) => c[1]), mid = (v0 + v1) / 2;
   const taken = across.some((c) => Math.abs(c - mid) < CLEAR); // with columns in the middle it goes beside them, on the side of the exit
   const lane = v ?? between(taken ? mid + side * CLEAR : mid, across, v0 + w + 0.3, v1 - w - 0.3);
