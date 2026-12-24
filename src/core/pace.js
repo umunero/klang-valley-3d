@@ -3,7 +3,7 @@
 // room again. It knows nothing about the game, so it can be tested with made-up devices.
 //
 // There are two ladders of things to leave out. "draw" helps the graphics chip (a less sharp picture,
-// fewer effects), "work" helps the processor (fewer cars and people, a shorter view). Many browsers
+// fewer effects), "work" helps the processor (a shorter view, fewer shadows). Many browsers
 // do not tell which of the two is too slow, so it tries: what does not help is taken back.
 // When neither is enough, every second refresh of the screen gets no picture. An even 30 pictures a
 // second looks much smoother than something between 30 and 60.

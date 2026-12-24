@@ -4,11 +4,11 @@
 
 import { AISLE, COVERED, LINK, ONEWAY, ROAD, ZEBRA } from '../../shared/kinds.js';
 import { Grow, MeshData } from './mesh.js';
+import { KERB } from './walls.js';
 
 // Kinds of surface, shared with the road material.
 export const SURFACE = { road: 0, junction: 1, pavement: 2, path: 3, steps: 4, concrete: 5, zebra: 6, rail: 7, plaza: 8, kerb: 9, dirt: 10 };
 
-const KERB = 0.13;
 // Raised roads: how thick they are, how high the rail is, and up to which height they are solid below,
 // because nobody could walk there. The first number is for roads for cars, the second for footpaths.
 const THICK = [1.1, 0.45], RAIL = [0.85, 1.05];
@@ -25,6 +25,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const ground = (x, z) => terrain.at(ox + x, oz + z);
   const lamps = [];
   const lifts = [];
+  const pavements = []; // the tops of those one can walk on, four corners each
   const near = detail === 2;
 
   // Every road for cars, to find out where a pavement or barrier would block another road, and every
@@ -137,7 +138,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         continue;
       }
       if (!w || (plain && w < 1)) continue;
-      let last = -1;
+      let last = -1, lax = 0, laz = 0, lbx = 0, lbz = 0;
       for (let i = 0; i < n; i++) {
         const [mx, mz] = off(i, half + w * 0.6);
         if (h[i] > 0.1 || blocked(mx, mz, h[i], e, 0.1)) {
@@ -159,8 +160,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
             if (side > 0) mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
             else mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
           }
+          if (w > 1) pavements.push(lax, laz, lbx, lbz, bx, bz, ax, az);
         }
         last = v;
+        [lax, laz, lbx, lbz] = [ax, az, bx, bz];
       }
     }
 
@@ -227,6 +230,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       if (blocked(m[0], m[1], 0, p.e, -0.4) && blocked(m[0], m[1], 0, q.e, -0.4)) continue;
       const vs = [c0, c1, c2, c3].map(([px, pz], k) => put(px, ground(px, pz) + KERB, pz, 0, 1, 0, k > 1 ? 1 : 0, px + pz, 2, SURFACE.pavement << 8));
       mesh.quad(vs[3], vs[2], vs[1], vs[0]);
+      pavements.push(...c3, ...c2, ...c1, ...c0);
     }
   }
 
@@ -464,6 +468,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     mesh: out,
     lamps: Float32Array.from(lamps),
     lifts: Float32Array.from(lifts),
+    pavements,
     graph: near ? graph(tile, ground, (e) => e.cls <= ROAD.service && !(e.flags & (COVERED | AISLE))) : null,
     walks: near ? graph(tile, ground, (e) => e.cls >= ROAD.plaza && e.cls <= ROAD.steps && !(e.flags & COVERED)) : null,
   };
@@ -509,7 +514,7 @@ function thin(e, near) {
 
 // Width of the pavement on one side: -1 left, 1 right. Traffic drives on the left, so on a
 // one-way road the right side is the middle of the dual carriageway and only gets a kerb.
-function pavementWidth(e, side) {
+export function pavementWidth(e, side) {
   if (e.cls <= ROAD.trunk || e.cls > ROAD.street || e.flags & (LINK | COVERED)) return 0;
   if (e.cls === ROAD.street) return 0.35;
   return e.flags & ONEWAY && side > 0 ? 0.45 : 2.4;

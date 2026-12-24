@@ -33,7 +33,6 @@ const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, pa
 const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
 for (const line of network.lines) {
   line.family = familyOf(line.id);
-  line.doorways = doorsOf(line);
 }
 
 const loaded = new Map();

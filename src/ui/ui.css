@@ -481,6 +481,8 @@
   grid-template-areas: 'extra extra extra' '. map car' 'view run jump' 'use use use';
   gap: 8px;
 }
+.kv-pad--walk { grid-template-areas: 'extra extra extra' '. . map' 'view run jump' 'use use use'; }
+.kv-pad--walk.kv-pad--ride { grid-template-areas: 'extra extra extra' 'view run map' 'use use use'; }
 .kv-pad-row { display: contents; }
 .kv-pad-extra { display: flex; grid-area: extra; flex-direction: column; align-items: flex-end; justify-self: end; }
 .kv-round--map { grid-area: map; }
@@ -588,6 +590,8 @@
   .kv--touch .kv-minimap { width: 134px; height: 134px; }
   .kv--touch .kv-minimap-canvas { width: 130px; height: 130px; }
   .kv-pad { grid-template-columns: 56px 56px 152px; grid-template-areas: 'map car view' 'run jump use'; }
+  .kv-pad--walk { grid-template-areas: 'map view .' 'run jump use'; }
+  .kv-pad--walk.kv-pad--ride { grid-template-areas: 'map . .' 'view run use'; }
   .kv-round--view { justify-self: start; }
   /* The other hints stand beside the buttons, so they do not cover the list of trains. */
   .kv-pad-extra { position: absolute; right: 100%; bottom: 0; margin-right: 8px; }

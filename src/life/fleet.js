@@ -8,7 +8,7 @@ import { Seen } from '../core/seen.js';
 import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
-import { CAR_GLSL, MODELS, MODEL_IDS, carPaint } from './carshapes.js';
+import { CAR_GLSL, MODELS, MODEL_IDS, carPaint, carShape } from './carshapes.js';
 
 const GONE = 1500; // metres: beyond this nothing is drawn
 const SHADE = 9; // metres that a shadow may be longer than its car
@@ -126,7 +126,7 @@ function beams(max) {
 }
 
 // The shapes for a Fleet: every model for three distances. shop: the Workshop that makes them.
-export const carShapes = (shop) => Promise.all(MODEL_IDS.flatMap((id) => [0, 1, 2].map((lod) => shop.make('car', { id, lod }))));
+export const carShapes = (shop) => Promise.all(MODEL_IDS.flatMap((id) => [0, 1, 2].map((lod) => shop.make('car', { id, lod }, carShape))));
 
 export class Fleet {
   // parent: what the meshes are added to. shapes: see carShapes(). max: most vehicles per frame.

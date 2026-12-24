@@ -2,7 +2,7 @@
 // an upright phone) and leaves the middle of the view free.
 
 import { tryCity } from '../core/device.js';
-import { save, settings } from '../core/settings.js';
+import { DRIVING, save, settings } from '../core/settings.js';
 import { el, key, setText, show, tap } from './dom.js';
 import { icon, setIcon } from './icons.js';
 
@@ -18,10 +18,10 @@ export const PLACES = [
 
 const KEYS = [
   [['W', 'A', 'S', 'D'], 'walk'], [['Mouse'], 'look around'], [['Shift'], 'run'], [['Space'], 'jump'], [['E'], 'use, get on'],
-  [['F'], 'car'], [['V'], 'change view'], [['M'], 'map'], [['H'], 'help'],
+  ...(DRIVING ? [[['F'], 'car']] : []), [['V'], 'change view'], [['M'], 'map'], [['H'], 'help'],
 ];
 const FINGERS = [
-  [['Left thumb'], 'walk'], [['Drag right'], 'look around'], [['Big button'], 'use, get on'], [['Round buttons'], 'run, jump, view, map, car'],
+  [['Left thumb'], 'walk'], [['Drag right'], 'look around'], [['Big button'], 'use, get on'], [['Round buttons'], `run, jump, view, map${DRIVING ? ', car' : ''}`],
 ];
 
 // The controls as key caps with their meaning. Also used by the help screen.

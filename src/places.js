@@ -4,6 +4,7 @@ import { TILE, inWorld, tileKey } from '../shared/geo.js';
 import { BRIDGE } from '../shared/kinds.js';
 import { LANDMARKS } from '../shared/landmarks.js';
 import { clamp } from './core/math.js';
+import { detailOf } from './world/detail.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const PATIENCE = 14000; // milliseconds to wait for the streets of a new place
@@ -74,12 +75,12 @@ export class Places {
     game.busy = false;
   }
 
-  // Are the streets around a place there?
+  // Is there all that this device shows around a place? Weak ones have full detail only close by.
   loaded(x, z) {
     const { world } = this.game;
     for (const [a, b] of [[0, 0], [-130, -130], [130, -130], [-130, 130], [130, 130]]) {
       const tx = Math.floor((x + a) / TILE), tz = Math.floor((z + b) / TILE), key = tileKey(tx, tz);
-      if (inWorld(tx, tz) && world.tiles.get(key)?.detail !== 2 && !world.failed.has(key)) return false;
+      if (inWorld(tx, tz) && (world.tiles.get(key)?.detail ?? -1) < detailOf(world.quality, tx, tz, x, z) && !world.failed.has(key)) return false;
     }
     return true;
   }

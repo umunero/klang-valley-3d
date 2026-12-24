@@ -37,9 +37,9 @@ name. The results are in `check-results/`.
 
 ## 1. Real phones and tablets
 
-The most important job. One Android phone and one iPhone were very smooth (see [devices.md](devices.md)), but that was before
-near trees, people and lamps were drawn at the right place, so they have to be measured again. A tablet and a weaker phone
-are missing.
+The most important job. One Android phone and one iPhone were very smooth (see [devices.md](devices.md)), but much has changed
+since then: near trees and lamps stand at the right place, and the other people and all cars are gone. So they have to be
+measured again. A tablet and a weaker phone are missing.
 
 The owner needs no computer for it: open the private page on claude.ai on the phone and go on with "Check this device" below.
 
@@ -65,6 +65,9 @@ not be black, and the result must not name anything under "Errors". If it is as 
 phone (the result names it).
 
 ## 4. More even pictures on computers
+
+**First measure again.** All numbers here are from before the other people and the cars were left out. Now a picture is less
+work, most of all for the processor (see [devices.md](devices.md#without-people-and-cars)).
 
 **Where it stands.** On a laptop with Intel Iris Xe graphics (window of 1366 × 768, level "medium") the game runs with 55
 pictures a second, 91 to 93 % of them even, and with 36 in the monorail, 95 % even. In a window of 1920 × 1080 it is 49 to 54,
@@ -103,14 +106,10 @@ decision of the owner. The map data keeps its own licence (ODbL), named in the R
 
 ## 6. Nicer looks
 
-None of this is necessary. In the order of what one notices first:
+This is not necessary.
 
-- People stand on the ground without a soft dark spot on the levels "low" and "lowest", so they seem to float a little.
-- Traffic lights work but have no poles.
-- Shops are typical ones, not the real shop of each address.
-- Nobody has looked closely at trains that turn round at the end of a line, or at the edges between map tiles.
-- Nobody has tried by hand to sit down in a train. In Safari on a Mac, nobody has tried to make the map larger with two
-  fingers on a real trackpad.
+- Shops are typical ones, not the real shop of each address. Only around Bukit Bintang their names are real, see
+  `src/stations/data/`.
 
 ## 7. Stations and streets like the real ones
 
@@ -185,10 +184,10 @@ Damansara, Putra Heights and Tun Razak Exchange: there the two stations stand si
 
 **Where it stands.** All 175 stations are at the right place and height, but they are made of the same parts: two kinds of
 roof for the raised ones, one kind of street entrance for the underground ones. Only **Bukit Bintang** has a look of its own,
-and it is the example for the others: `src/stations/bukitbintang.js`. Elsewhere the streets have shop houses, buses,
-motorbikes, parked cars and lamps, but no bus stops, no signs to the station, no yellow paving for blind people, no parked
-motorbikes, no food stalls and no power lines, and the malls look alike and have no name (except Suria KLCC and Sunway
-Pyramid). Power lines are missing everywhere.
+and it is the example for the others: `src/stations/bukitbintang.js`. Elsewhere the streets have shop houses, trees and lamps,
+but no bus stops, no signs to the station, no yellow paving for blind people, no parked motorbikes and no food stalls, and the
+malls look alike and have no name (except Suria KLCC and Sunway Pyramid). Power lines are missing everywhere. Other people and
+all cars are switched off, to save work for the processor.
 
 Bukit Bintang also has a ticket hall to walk through, with signs and arrows on the floor to each exit (`hall` in the same file,
 see [the README](../src/stations/README.md)). At every other underground station the escalator still asks which exit people want.
@@ -246,11 +245,12 @@ platform, and can walk from the train to the mall or the school by the real way.
 
 On 24 December the start of the city was built anew: helpers in the background make shapes, and the programs for the
 graphics chip are made while the files are still on their way (`src/workshop/`, `src/world/programs.js`, `openCity` in
-`src/city.js`). It has only been tried in Chrome.
+`src/city.js`). It has been tried in Chrome and in Safari on an imitated iPhone. A real iPhone, Safari on a Mac and Firefox
+are still missing. The other people and all cars went away on the same day.
 
 1. `npm run build`, `npm run preview`, then open the address in Safari and in Firefox, each time in a new private window.
 2. While the city is loading, type a trip into From and To. The page has to answer at once.
-3. Look at the first picture: the Petronas Towers, trees, people and lakes have to be there, and no trains at the towers.
+3. Look at the first picture: the Petronas Towers, trees and lakes have to be there, and no trains at the towers.
    After a few seconds the fronts of the houses get more details. That must not stop the picture.
 4. Press **Check this device**. It has to end with "No errors" and "picture fine" at every place. The line "Ready after" says
    how long the start took and when the last details were there.

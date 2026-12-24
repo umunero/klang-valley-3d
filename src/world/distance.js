@@ -52,6 +52,7 @@ function towers(terrain, rows) {
     if (!b) blocks.set(key, (b = { ox: Math.floor(x / BLOCK) * BLOCK, oz: Math.floor(z / BLOCK) * BLOCK, mesh: new MeshData(Int16Array, 2, Uint8Array, 8), at: [] }));
     const m = b.mesh;
     const g = terrain.at(x, z);
+    const foot = min > 0 ? min : -30; // on slopes the far ground may lie lower, see GROUND in materials.js
     const c = Math.cos(a), s = Math.sin(a);
     const p = [[-w, -d], [w, -d], [w, d], [-w, d]].map(([u, v]) => [x - b.ox + u * c - v * s, z - b.oz + u * s + v * c]);
     const from = m.idx.n;
@@ -62,11 +63,11 @@ function towers(terrain, rows) {
       const [ax, az] = p[k], [bx, bz] = p[(k + 1) % 4];
       const len = Math.hypot(bx - ax, bz - az), nx = (bz - az) / len, nz = (ax - bx) / len;
       const cells = Math.max(1, Math.round(len / cell)) * 100;
-      const v = m.vert(bx, g + min - 1, bz, nx, 0, nz);
-      m.vert(ax, g + min - 1, az, nx, 0, nz);
+      const v = m.vert(bx, g + foot, bz, nx, 0, nz);
+      m.vert(ax, g + foot, az, nx, 0, nz);
       m.vert(ax, g + h, az, nx, 0, nz);
       m.vert(bx, g + h, bz, nx, 0, nz);
-      for (const [u, y] of [[0, min], [cells, min], [cells, h], [0, h]]) {
+      for (const [u, y] of [[0, foot], [cells, foot], [cells, h], [0, h]]) {
         m.setA(u, y * 50);
         m.setB(...color, style, seed, step, 4 * Math.min(63, Math.round((h - min) / (step / 20))), 9);
       }

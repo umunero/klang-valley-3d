@@ -3,10 +3,12 @@
 
 import earcut from 'earcut';
 import { STYLE } from '../../shared/kinds.js';
+import { hidden } from './hidden.js';
 import { MeshData } from './mesh.js';
 
 // Width of one repeating piece of wall and height of a floor, by style. The material uses the same.
 export const CELL = [3.4, 6, 3.3, 1.5, 6, 3.6, 3.2, 4, 8, 3.6, 8];
+const TALL = 62; // metres: such towers end in a smaller storey
 const FLOOR = [3.1, 3.9, 3.1, 4, 5, 3.7, 5, 4.5, 3, 3.2, 5.4];
 
 // Kinds of surface.
@@ -53,6 +55,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
   const { ox, oz } = tile;
   const shine = []; // places in front of shops, where their light falls after dark
 
+  const houses = [];
   for (const b of tile.buildings) {
     const outer = b.rings[0];
     let low = Infinity, high = -Infinity, area = 0, cx = 0, cz = 0;
@@ -67,13 +70,20 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
     area = Math.abs(area) / 2;
     if (detail === 0 && b.h < 14 && area < 900) continue;
     if (detail === 1 && area < 24) continue;
-    cx = (cx / outer.length) * 2;
-    cz = (cz / outer.length) * 2;
+    const floor = (low + high) / 2, top = floor + b.h, grounded = b.min <= 0;
+    houses.push({
+      b, rings: b.rings, area, cx: (cx / outer.length) * 2, cz: (cz / outer.length) * 2, floor, top, grounded,
+      bottom: grounded ? low - 0.5 : floor + b.min,
+      peak: top + (detail < 2 ? 0 : b.pitched ? 3.6 : b.h > TALL ? 40 : 0), // tiles, or the smaller storeys of a tower
+    });
+  }
+  const unseen = hidden(houses);
+
+  for (let at = 0; at < houses.length; at++) {
+    if (unseen.house[at]) continue;
+    const { b, area, cx, cz, floor, top, bottom } = houses[at], outer = b.rings[0];
     const seed = noise(ox + cx, oz + cz);
     const row = noise(Math.floor((ox + cx) / 58), Math.floor((oz + cz) / 58), 3); // the same for a whole row of houses
-    const floor = (low + high) / 2;
-    const top = floor + b.h;
-    const bottom = b.min > 0 ? floor + b.min : low - 0.5;
     const style = lookOf(b, area, ox + cx, oz + cz, seed);
     const color = pick(WALLS[style], style === STYLE.house || style === STYLE.shop ? (seed < 0.35 ? noise(cx, cz, 5) : row) : seed);
     const roof = b.pitched || (style === STYLE.house && detail < 2) ? pick(TILES, row * 0.8 + seed * 0.2) : style === STYLE.canopy ? color : pick(FLAT, seed);
@@ -85,6 +95,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
 
     // ---------- walls ----------
     // Windows run on around gentle bends, so round towers get them too. Only sharp corners start anew.
+    let first = unseen.from[at]; // of the walls of this ring
     for (const r of b.rings) {
       const n = r.length / 2, sides = [];
       for (let i = 0; i < n; i++) {
@@ -111,6 +122,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
         for (const { i, k, dx, dz, len } of chain) {
           const ax = r[i * 2], az = r[i * 2 + 1], bx = r[k * 2], bz = r[k * 2 + 1];
           const ua = u - (cells * 100 * gone) / long, ub = u - (cells * 100 * (gone += len)) / long;
+          if (unseen.wall[first + i]) continue;
           const v0 = (bottom - floor) * 50, v1 = b.h * 50;
           const p = mesh.vert(bx, bottom, bz, dz, 0, -dx);
           mesh.setA(ub, v0);
@@ -132,6 +144,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
         }
         u -= cells * 100;
       }
+      first += n;
     }
 
     // ---------- roof ----------
@@ -176,7 +189,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
         const x = outer[i] + ((cx - outer[i]) / l) * 0.7, z = outer[i + 1] + ((cz - outer[i + 1]) / l) * 0.7;
         block(face, x, z, w, w, 1, 0, terrain.at(ox + x, oz + z) - 0.3, bottom, [205, 205, 200], false);
       }
-    } else if (b.h > 62 && area > 260 && (style === STYLE.office || style === STYLE.condo) && crown(face, outer, area, cx, cz, top, b.h, color, plain)) {
+    } else if (b.h > TALL && area > 260 && (style === STYLE.office || style === STYLE.condo) && crown(face, outer, area, cx, cz, top, b.h, color, plain)) {
       // done: towers end in a smaller storey
     } else if (!plain && area > 220 && b.h > 9 && style !== STYLE.worship) {
       // Water tanks, lift rooms and machines on flat roofs.

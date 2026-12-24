@@ -5,8 +5,7 @@ import { LANDMARKS } from '../../shared/landmarks.js';
 import { BRIDGE, COVERED, LINK, ONEWAY, PLACES, ROAD, ZEBRA } from '../../shared/kinds.js';
 import { FLOOR, RUN, toWorld } from '../../shared/station.js';
 import { clamp, ease, turnTo } from '../core/math.js';
-import { DECK, LOOKS } from '../transit/cars.js';
-import { DOORWAYS } from '../transit/network.js';
+import { DECK, layoutOf, seatsOf } from '../transit/cars.js';
 import { Crowd, FINE, PLAIN, SHAPES, SMALL, manyPeople } from './people.js';
 
 // ---------- small helpers ----------
@@ -48,7 +47,7 @@ const EXTRA = [{ cap: true, bag: true, shorts: true }, { bag: true }];
 // gets a fine body as long as there are any, then come plain ones, and far away the simplest, of which
 // there are only two kinds. near: how close is close, in metres. fine: how many fine ones of every kind.
 class Cast {
-  constructor(scene, max, materials, { shadows = false, extra = 0, near = 13, fine = 8 } = {}) {
+  constructor(scene, max, materials, { shadows = false, spots = null, extra = 0, near = 13, fine = 8 } = {}) {
     const crowds = (level, shapes, room) => shapes.map((shape, k) => new Crowd(scene, shape, room(k), materials, { shadows, level }));
     const people = manyPeople(scene, max, materials, { shadows, level: PLAIN }), others = extra ? EXTRA : [];
     const plain = [...people, ...crowds(PLAIN, others, () => extra)], all = plain.reduce((n, c) => n + c.max, 0);
@@ -64,6 +63,7 @@ class Cast {
     this.outfits = people.map((c) => c.outfits);
     this.ox = this.oy = this.oz = 0;
     this.count = 0;
+    this.spots = spots;
   }
 
   // Gives a number for somebody, or -1 when there are too many people.
@@ -103,6 +103,7 @@ class Cast {
     const want = d < near * (had === FINE ? 1.3 : 1) ? FINE : d < far * (had === PLAIN || had === FINE ? 1.2 : 1) ? PLAIN : SMALL;
     if (want !== had) this.change(h, want);
     this.levels[this.level[k][i]][this.shape(k, this.level[k][i])].set(this.slot[k][i], x, y, z, turn, step % 6283.1853, stride, sit);
+    this.spots?.add(x, y, z, turn, sit);
   }
 
   shape(k, level) {
@@ -184,7 +185,6 @@ const ENDS = 24; // metres, squares that line ends are sorted into
 const STEP = 1.6; // metres between the points of a walking line
 const AWAY = 1.1; // from the edge of a road to the middle of its walking line
 const BAND = 0.32; // how far to either side of the line people walk
-const KERB = 0.13; // pavements are this much above the road, see roads.js
 const REACH = 150; // lines are made this far from the player
 const HOP = 23; // longest way from one line to the next, far enough to cross a wide road
 // How many people like each class of road.
@@ -434,8 +434,6 @@ export class Walks {
       if (this.onRoad(x, z, y, 0.4) || this.wall(x, z, 0.3, y)) return null;
       room = 0.04;
     }
-    const paved = !footpath && e.cls >= ROAD.primary && e.cls <= ROAD.tertiary && !(e.flags & ONEWAY && side > 0);
-    if (paved) y += KERB;
     const point = [x, z, y, room];
     point.on = crossing;
     return point;
@@ -596,8 +594,9 @@ const BODY = 0.5; // room two people want between their middles
 const party = () => ({
   on: false, n: 1, h: [-1, -1, -1], phase: [0, 0, 0], x: 0, z: 0, y: 0, ex: 0, ez: 0, turn: 0,
   line: null, dir: 1, s: 0, r: 0, pace: 1.2, v: 0, step: 0, stride: 0, mode: WALK, timer: 0,
-  x0: 0, z0: 0, y0: 0, x1: 0, z1: 0, y1: 0, len: 0, at: 0, road: false, next: null, end: 0,
+  x0: 0, z0: 0, y0: 0, x1: 0, z1: 0, y1: 0, len: 0, at: 0, road: false, next: null, end: 0, lights: null, need: 0,
   file: 0, narrow: 0, huddle: 0, face: 0, held: 0, ghost: 0, check: 0, spin: 0, roomOut: 0,
+  kerb: 0, up: 0, // how high the pavement is below their feet, and how far they have stepped up to it
 });
 
 class Street {
@@ -605,7 +604,7 @@ class Street {
     this.game = game;
     const max = game.quality.people;
     const parent = game.world.surface ?? game.scene;
-    this.cast = new Cast(parent, Math.round(max * 1.5), materials, { shadows: !!game.quality.shadows, extra: Math.ceil(max * 0.15), near: game.quality.fine });
+    this.cast = new Cast(parent, Math.round(max * 1.5), materials, { shadows: !!game.quality.shadows, spots: game.spots, extra: Math.ceil(max * 0.15), near: game.quality.fine });
     this.max = max;
     this.walks = new Walks(game);
     this.parties = Array.from({ length: max }, party);
@@ -626,6 +625,7 @@ class Street {
     this.settling = true;
     this.probe = { x: 0, z: 0, y: 0, dx: 1, dz: 0, room: BAND };
     this.seed = 0;
+    this.turn = 0; // whose feet look for a pavement in this picture
   }
 
   clear() {
@@ -649,9 +649,13 @@ class Street {
     this.sinceNear += dt;
     if (this.sinceNear > 0.5 || (this.settling && this.sinceNear > 0.1)) this.look();
     this.mark();
+    this.turn = (this.turn + 1) % 4;
     for (let i = 0; i < this.parties.length; i++) {
       const p = this.parties[i];
-      if (p.on) this.move(p, i, dt);
+      if (!p.on) continue;
+      this.move(p, i, dt);
+      if (i % 4 === this.turn) p.kerb = game.world.solids.kerb(p.x, p.z, p.y);
+      p.up = ease(p.up, p.kerb, 14, dt);
     }
     this.apart(dt);
     this.fill();
@@ -919,19 +923,25 @@ class Street {
     // About to step on to a road: here or at the far end of this step.
     const crosses = p.road || (o.line.cross && !p.line.cross);
     p.mode = HOPPING;
-    if (crosses && (this.rand() < 0.45 || this.carComing((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2))) {
+    p.lights = null;
+    if (!crosses) return;
+    const mid = p.road ? null : along(o.line, o.line.len / 2, this.probe), mx = (p.x0 + p.x1) / 2, mz = (p.z0 + p.z1) / 2;
+    p.lights = this.game.traffic?.lightsAt?.(mid?.x ?? mx, mid?.z ?? mz, p.y) ?? null;
+    p.need = Math.min(17, (p.len + (mid ? o.line.len : 0)) / p.pace);
+    if (p.lights || this.rand() < 0.45 || this.carComing(mx, mz)) {
       p.mode = KERBSIDE;
-      p.timer = 1 + this.rand() * 6;
+      p.timer = 1 + this.rand() * (p.lights ? 1 : 6);
     }
   }
 
-  // Waiting at the edge of the road for a gap.
+  // Waiting at the edge of the road for a gap, or for the lights.
   wait(p, dt) {
     p.v = 0;
     p.turn += turnTo(p.turn, Math.atan2(p.z1 - p.z0, p.x1 - p.x0)) * (1 - Math.exp(-6 * dt));
     p.timer -= dt;
     if (p.timer > 0) return;
-    if (p.timer > -20 && this.carComing((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2)) return;
+    if (p.timer > -60 && p.lights && !this.game.traffic.mayCross(p.lights, p.need)) return;
+    if (p.timer > (p.lights ? -60 : -20) && this.carComing((p.x0 + p.x1) / 2, (p.z0 + p.z1) / 2)) return;
     p.mode = HOPPING;
   }
 
@@ -1072,6 +1082,7 @@ class Street {
         if (n === 1) p.turn = p.face;
       }
     }
+    p.up = p.kerb = this.game.world.solids.kerb(p.x, p.z, p.y);
   }
 
   dress(p) {
@@ -1110,7 +1121,7 @@ class Street {
       for (let k = 0; k < p.n; k++) {
         const m = this.member(p, k);
         const still = p.stride < 0.02;
-        cast.set(p.h[k], m.x, p.y, m.z, m.turn, p.step + p.phase[k], still ? 0 : p.stride, 0);
+        cast.set(p.h[k], m.x, p.y + p.up, m.z, m.turn, p.step + p.phase[k], still ? 0 : p.stride, 0);
         if (!crossing) continue;
         const w = (marks[n] ??= { x: 0, y: 0, z: 0 });
         n++;
@@ -1189,7 +1200,7 @@ function benches(s) {
 class Station {
   constructor(game, materials, scene) {
     this.game = game;
-    this.cast = new Cast(scene, 96, materials, { shadows: !!game.quality.shadows, near: game.quality.fine });
+    this.cast = new Cast(scene, 96, materials, { shadows: !!game.quality.shadows, spots: game.spots, near: game.quality.fine });
     this.people = Array.from({ length: 90 }, passenger);
     this.s = null;
     this.rand = numbers(977);
@@ -1650,17 +1661,10 @@ const SEEN = 48; // metres from the camera
 
 // Where people can sit and stand in one car, measured like in transit/cars.js: nose at +x.
 export function carPlan(line, end) {
-  const len = line.carLen, W = line.width / 2, n = DOORWAYS[line.id];
-  const look = LOOKS[line.family];
-  const x1 = len / 2 - 0.16 - (end ? look.nose - 0.16 : 0), x0 = -(len / 2 - 0.16);
-  const doors = Array.from({ length: n }, (_, k) => (k - (n - 1) / 2) * (len / n));
-  const cuts = [x0, ...doors.flatMap((d) => [d - 0.7, d + 0.7]), x1];
-  const spots = [];
+  const W = line.width / 2, { doors, cuts } = layoutOf(line, end), x1 = cuts.at(-1);
+  const spots = seatsOf(line, end).flatMap((x) => [-1, 1].map((s) => ({ type: SEATED, x, z: s * (W - 0.42), vestibule: false })));
   for (let i = 0; i < cuts.length; i += 2) {
-    const l = cuts[i + 1] - cuts[i] - 0.24;
-    if (l < 0.9) continue;
-    const m = Math.max(1, Math.floor(l / 0.46)), w = l / m;
-    for (let k = 0; k < m; k++) for (const s of [-1, 1]) spots.push({ type: SEATED, x: cuts[i] + 0.12 + (k + 0.5) * w, z: s * (W - 0.42), vestibule: false });
+    if (cuts[i + 1] - cuts[i] < 1.14) continue;
     // Standing under the straps, first one side then the other.
     const a = cuts[i] + 0.3, b = cuts[i + 1] - 0.3;
     for (let x = a, k = 0; x < b; x += 0.95, k++) spots.push({ type: STANDING, x, z: (k % 2 ? 1 : -1) * 0.4, vestibule: false });
@@ -1680,7 +1684,7 @@ class Passengers {
   constructor(game, materials) {
     this.game = game;
     const max = Math.round(game.quality.people * 2.4);
-    this.cast = new Cast(game.scene, max, materials, { near: Math.min(7, game.quality.fine), fine: 10 });
+    this.cast = new Cast(game.scene, max, materials, { spots: game.spots, near: Math.min(7, game.quality.fine), fine: 10 });
     // Rather a few cars with enough people than many that are nearly empty.
     this.cars = clamp(Math.round(max / 36), 2, CARS);
     this.slots = Array.from({ length: this.cars }, carSlot);
@@ -1789,6 +1793,8 @@ class Passengers {
 
   // Which person is in a place of a car, or null. The same for the same train, car and stop.
   who(slot, i, epoch) {
+    const stops = slot.line.stops[0].length;
+    if (epoch % stops === stops - 1) return null; // at the end of the line everybody gets off
     const spot = slot.plan.spots[i];
     const seed = slot.line.index * 1009 + slot.k * 31 + slot.p;
     // Every place keeps its person for about three stops.
@@ -1900,6 +1906,9 @@ class Passengers {
     const yx = mine ? ((ride.car - c) * line.carLen + ride.x) * flip : 1e9;
     const yz = mine ? ride.z * flip : 0;
     const W = line.width / 2;
+    // The same for the camera.
+    const eye = mine ? game.camera?.position : null, ax = eye ? eye.x - q.x : 1e9, az = eye ? eye.z - q.z : 1e9;
+    const cx = (ax * q.c + az * q.s) * flip, cz = (az * q.c - ax * q.s) * flip;
     for (let i = 0; i < slot.riders.length; i++) {
       const r = slot.riders[i];
       if (!r.on) continue;
@@ -1926,7 +1935,9 @@ class Passengers {
       r.ex = ease(r.ex, wx, 9, dt);
       r.ez = ease(r.ez, wz, 9, dt);
       const x = r.x + r.ex, z = r.z + r.ez;
-      if (gone || (!seated && Math.hypot(x - yx, z - yz) < 0.42) || r.delay > 0 && r.mode === COME) {
+      // Nobody stands inside the player, or right in front of the camera.
+      gone ||= (!seated && Math.hypot(x - yx, z - yz) < 0.42) || Math.hypot(x - cx, z - cz) < 0.5;
+      if (gone || (r.delay > 0 && r.mode === COME)) {
         cast.hide(r.h);
         continue;
       }
@@ -1992,6 +2003,7 @@ export class Passersby {
     this.last ??= { x: 0, z: 0 };
     this.last.x = player.x;
     this.last.z = player.z;
+    game.spots?.begin();
     if (!game.world.underground) this.street.update(dt);
     else this.street.walkers.length = 0;
     this.sinceStations += dt;

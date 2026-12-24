@@ -62,10 +62,13 @@ test('steps go down one after the other and never get silly', () => {
 });
 
 test('less work means less of everything', () => {
+  const crowded = { ...LEVELS.medium, people: 56, cars: 34 };
   for (let i = 1; i <= workSteps; i++) {
-    const a = lighten(LEVELS.medium, i - 1), b = lighten(LEVELS.medium, i);
-    for (const k of ['cars', 'people', 'near', 'mid', 'far', 'lines']) assert.ok(b[k] <= a[k], k);
+    const a = lighten(crowded, i - 1), b = lighten(crowded, i);
+    for (const k of ['cars', 'people', 'near', 'mid', 'far', 'lines']) assert.ok(b[k] < a[k], k);
     assert.ok(b.shade >= a.shade);
+    // No step is in vain, even on a level without shadows, people and cars.
+    for (const level of Object.values(LEVELS)) assert.ok(lighten(level, i).far < lighten(level, i - 1).far);
   }
 });
 

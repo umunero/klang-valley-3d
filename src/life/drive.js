@@ -27,6 +27,7 @@ export class Drive {
     this.z = car.z;
     this.turn = car.turn;
     this.slope = car.slope ?? 0;
+    this.up = game.world.solids.kerb(car.x, car.z, car.y); // how far a pavement lifts the wheels above the floor below it
     this.length = m.length;
     this.width = m.width;
     this.r = m.width / 2;
@@ -80,6 +81,7 @@ export class Drive {
     if (free && input.hit('horn')) game.sound?.play('horn', 0.8);
     if (free && input.hit('view')) this.view = (this.view + 1) % 3;
 
+    this.y -= this.up; // down to the floor, until the wheels stand again
     // Small steps, so that a fast car does not jump through a wall.
     const steps = clamp(Math.ceil((Math.hypot(this.vx, this.vz) * dt) / 0.35), 1, 12);
     const before = this.speed;
@@ -239,7 +241,7 @@ export class Drive {
     }
   }
 
-  // The slope under the two axles.
+  // The slope under the two axles. Up a kerb goes one after the other, softly.
   stand(dt) {
     const solids = this.game.world.solids;
     const d = this.wheelbase / 2;
@@ -247,7 +249,10 @@ export class Drive {
     let front = solids.floor(this.x + c, this.z + s, this.y, 0.9), back = solids.floor(this.x - c, this.z - s, this.y, 0.9);
     if (!(Math.abs(front - this.y) < 1)) front = this.y;
     if (!(Math.abs(back - this.y) < 1)) back = this.y;
-    this.slope = ease(this.slope, Math.atan2(front - back, this.wheelbase), 14, dt);
+    const kf = solids.kerb(this.x + c, this.z + s, front), kb = solids.kerb(this.x - c, this.z - s, back);
+    this.slope = ease(this.slope, Math.atan2(front + kf - back - kb, this.wheelbase), 14, dt);
+    this.up = ease(this.up, (kf + kb) / 2, 14, dt);
+    this.y += this.up;
   }
 
   // Body roll and nose dip. A motorbike leans into the bend.
