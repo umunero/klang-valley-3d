@@ -4,21 +4,21 @@
 // below ground x, z and the direction a in which the stairs lead down, for the others { u, side, out, dir } as in station.js.
 // hide: buildings and canopies of the map that the file builds itself, as circles [x, z, radius] around their corners' middle.
 // cut: steps of the map that are really below ground, or part of a station: gone when both ends lie in the circle.
+// links: raised footways that the map lacks. Each joins points [x, z, metres above the ground].
+// move: puts a point of a footpath somewhere else, so that it goes around an entrance: [x, z] becomes [x, z]. A third
+// number is the new height of a raised one, in metres above the ground.
 // oneway: roads for cars that are one-way in reality, each as [x, z, x, z]: its first two points the way the cars drive.
 // A road that the map has the other way round is turned round.
 // roads: puts a point of roads for cars somewhere else, for all roads there but flyovers: [x, z] becomes [x, z].
 // columns: puts a column of a track, a flyover or a station somewhere else: [x, z] becomes [x, z]. Without a second place it is
 // gone. For those of a track a third number is the new legs, 0 for one column right below it, see feet() in src/world/roads.js.
 // In oneway, roads and columns a place is always where the map has it, not where one of these fields puts it.
-// links: raised footways that the map lacks. Each joins points [x, z, metres above the ground].
-// move: puts a point of a footpath somewhere else, so that it goes around an entrance: [x, z] becomes [x, z]. A third
-// number is the new height of a raised one, in metres above the ground.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
 // paved: squares that the map lacks, each with its corners.
 
-import { TILE } from './geo.js';
-import { AREA, BRIDGE, ONEWAY, ROAD } from './kinds.js';
 import { toWorld } from './station.js';
+import { TILE } from './geo.js';
+import { AREA, BRIDGE, ONEWAY, ROAD, ZEBRA } from './kinds.js';
 
 const LIFTED = 64;
 
@@ -99,6 +99,17 @@ export function mend(tile, sites = SITES) {
         return !cut.some((c) => a(c) && b(c));
       });
     }
+    for (const [from, to] of site.move?.filter(([p]) => near(p)) ?? []) {
+      for (const { cls, pts, n, lift } of tile.roads) {
+        if (cls <= ROAD.service || !lift !== !to[2]) continue;
+        for (let i = 0; i < n; i++) {
+          if (Math.hypot(ox + pts[i * 2] - from[0], oz + pts[i * 2 + 1] - from[1]) > 0.12) continue;
+          pts[i * 2] = to[0] - ox;
+          pts[i * 2 + 1] = to[1] - oz;
+          if (lift) lift[i] = to[2];
+        }
+      }
+    }
     // Is a point of the tile at a place of the map?
     const at = (x, z, [px, pz]) => Math.hypot(ox + x - px, oz + z - pz) <= 0.12;
     // The direction comes first, while the points are still where the map has them.
@@ -142,17 +153,6 @@ export function mend(tile, sites = SITES) {
         }
       }
       tile.columns = list;
-    }
-    for (const [from, to] of site.move?.filter(([p]) => near(p)) ?? []) {
-      for (const { cls, pts, n, lift } of tile.roads) {
-        if (cls <= ROAD.service || !lift !== !to[2]) continue;
-        for (let i = 0; i < n; i++) {
-          if (Math.hypot(ox + pts[i * 2] - from[0], oz + pts[i * 2 + 1] - from[1]) > 0.12) continue;
-          pts[i * 2] = to[0] - ox;
-          pts[i * 2 + 1] = to[1] - oz;
-          if (lift) lift[i] = to[2];
-        }
-      }
     }
     for (const line of site.links?.filter(([p]) => mine(p)) ?? []) {
       tile.roads.push({
