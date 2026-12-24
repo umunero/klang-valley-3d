@@ -293,8 +293,14 @@ export function* above(t, b, g, passage) {
     const u = P.u0 + 1.1;
     b.use(hex, KIND.paint, { lit: LIT }).box(P.u0 + 0.05, u + 0.9, P.y, P.y + 0.95, v - 1.9, v + 1.9).box(P.u0 + 0.05, u + 1.1, P.y + 2.3, P.y + 2.75, v - 2, v + 2);
     b.use(0x33383d, 0, { lit: 0.7 }).box(P.u0 + 0.05, P.u0 + 0.12, P.y + 0.95, P.y + 2.3, v - 1.9, v + 1.9, 'X');
-    b.use(0xf2c417, KIND.panel, { lit: LIT });
-    for (let k = 0; k < 6; k++) b.use([0xf2c417, 0xe8e2cf, 0x43a97c][k % 3], 0, { lit: LIT }).box(P.u0 + 0.13, P.u0 + 0.5, P.y + 1.1 + (k % 2) * 0.6, P.y + 1.45 + (k % 2) * 0.6, v - 1.7 + k * 0.58, v - 1.3 + k * 0.58);
+    // Two shelves, and what stands on them.
+    for (const y of [P.y + 1.06, P.y + 1.68]) {
+      b.use(C.silver, KIND.steel, { lit: LIT }).box(P.u0 + 0.12, P.u0 + 0.52, y - 0.04, y, v - 1.88, v + 1.88, 'XyY');
+      for (let k = 0; k < 6; k++) {
+        const n = k + (y > P.y + 1.5 ? 3 : 0), q = v - 1.76 + k * 0.6;
+        b.use([0xf2c417, 0xe8e2cf, 0x43a97c, 0xc8543c, 0x8fb4cf][n % 5], 0, { lit: LIT }).box(P.u0 + 0.14, P.u0 + 0.46, y, y + 0.28 + (n % 3) * 0.07, q, q + 0.34 + (n % 2) * 0.16, 'XYzZ');
+      }
+    }
     p.wall(u + 0.9, v - 1.9, u + 0.9, v + 1.9, P.y, P.y + 2.7);
     for (const q of [v - 1.9, v + 1.9]) p.wall(P.u0, q, u + 0.9, q, P.y, P.y + 2.7);
   }

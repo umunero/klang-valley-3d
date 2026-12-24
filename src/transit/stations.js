@@ -1438,6 +1438,12 @@ function* underRooms(t) {
       escalator(t, xa, xb, ya, yb, z - w, z - 0.06);
       escalator(t, xa, xb, ya, yb, z + 0.06, z + w);
       t.floor([[xa, ya, z - w], [xa, ya, z + w], [xb, yb, z + w], [xb, yb, z - w]]);
+      // Nobody walks on the edges between them. At its ends this wall is a little beside the middle, so that whoever comes
+      // along the middle gets to their own side, see LANE.
+      for (let i = 0; i < 10; i++) {
+        const [f0, f1] = [i / 10, (i + 1) / 10], far = x1 - x0;
+        t.wall(x0 + far * f0, z - (i ? 0 : 0.1), x0 + far * f1, z + (i < 9 ? 0 : 0.1), F + up * f0 - 0.3, F + up * f1 + 0.9);
+      }
       // The shaft: closed sides, and light from above.
       b.use(0xe7e4dc, KIND.panel, { lit: 0.75 });
       for (const q of [z - w - 0.04, z + w + 0.04]) {

@@ -2,7 +2,7 @@
 // It only looks at where the player is, so it copes with anything they do: on a wrong train, past
 // their stop or off somewhere else it simply makes a new route from there.
 
-import { FLOOR, toWorld, stationLayout } from '../../shared/station.js';
+import { FLOOR, LANE, toWorld, stationLayout } from '../../shared/station.js';
 import { clamp } from '../core/math.js';
 import { DETOUR, WALK, platformAt } from './planner.js';
 
@@ -526,13 +526,14 @@ export class Guide {
     return { x, z, y: st.y + L.hall.y };
   }
 
-  // First to the foot of the nearest escalator and then up: beside it there is only its wall.
+  // First to the foot of the nearest escalator and then up: beside it there is only its wall. Two stand side by side.
+  // Whoever is on the one that goes down already may go on there.
   escalator(st, level) {
     const all = this.game.stations?.list[st.id]?.lifts ?? [];
     const lifts = all.filter((l) => l.platform === level);
     const { player } = this.game;
-    const spot = (l, d) => {
-      const [x, z] = toWorld(st, l.x + l.k * d, l.z);
+    const spot = (l, d, lane = LANE) => {
+      const [x, z] = toWorld(st, l.x + l.k * d, l.z + lane);
       return { x, z, y: st.y + l.y };
     };
     let best = null;
@@ -543,8 +544,9 @@ export class Guide {
     if (!best) return null;
     const { l, foot } = best;
     const dx = player.x - st.x, dz = player.z - st.z;
-    const along = (dx * st.tx + dz * st.tz - l.x) * l.k, beside = Math.abs(-dx * st.tz + dz * st.tx - l.z);
-    return beside < 0.9 && along < 2.4 ? spot(l, -4.5) : foot;
+    const along = (dx * st.tx + dz * st.tz - l.x) * l.k, beside = -dx * st.tz + dz * st.tx - l.z;
+    if (along < 0 && Math.abs(beside) < 1.1) return spot(l, -4.5, beside < 0 ? -LANE : LANE);
+    return along < 2.4 && Math.abs(beside - LANE) < 0.4 ? spot(l, -4.5) : foot;
   }
 
   // To the ticket hall, where the ways to the joined stations begin.

@@ -200,6 +200,22 @@ test('on wide stairs the way leads beside the handrail in the middle', () => {
   }
 });
 
+test('from the platform below one walks up on one escalator and down on the other, not on the edges between them', () => {
+  const beside = (from, goal) => {
+    const way = passage.chain(from, goal), off = [];
+    for (let i = 1; i < way.length; i++) {
+      for (let t = 0; t < 1; t += 0.02) {
+        const at = (k) => way[i - 1][k] + (way[i][k] - way[i - 1][k]) * t, part = passage.part(at('x'), at('y'), at('z'));
+        if (part?.id === 'escalator') off.push((at('z') - KJ.z) * KJ.tx - (at('x') - KJ.x) * KJ.tz);
+      }
+    }
+    assert.ok(off.length > 20, `from ${from} to ${goal}`);
+    return [Math.min(...off), Math.max(...off)].map((v) => +v.toFixed(2));
+  };
+  for (const side of ['p-33 3', 'p-33 -3', 'p33 3', 'p33 -3']) for (const goal of ['ampang', 'sentul']) assert.deepEqual(beside(side, goal), [0.55, 0.55], `up, from ${side}`);
+  for (const from of ['hw', 'he']) assert.deepEqual(beside(from, 'kelana'), [-0.55, -0.55], `down, from ${from}`);
+});
+
 test('on the platform the guide looks for the way to the train a few times a second, not at every picture', async () => {
   // Below, the escalators stand between the two edges. Trains to Gombak stop on the side where v is negative.
   for (const [u, v] of [[-13, 2.6], [-13, -3]]) {

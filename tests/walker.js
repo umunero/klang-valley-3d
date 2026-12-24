@@ -171,8 +171,9 @@ export class Walk {
       const fx = st.tx * s.face[0] - st.tz * s.face[1], fz = st.tz * s.face[0] + st.tx * s.face[1];
       if ((dx * fx + dz * fz) / l < 0.5 || (way && (dx * way[0] + dz * way[1]) / l < 0.1)) continue;
       const [ax, az] = [s.at[0] - (dx / l) * 0.2, s.at[1] - (dz / l) * 0.2];
-      // It can be read, and nothing is in the way there.
-      if (!sight(x, y + 1.6, z, ax, (s.low + s.top) / 2, az) || world.solids.clear(x, y + 0.8, z, ax, s.floor + 0.8, az) < 1) continue;
+      // It can be read, and nothing is in the way there: below its middle, or beside that where it hangs over two escalators.
+      const free = (k) => world.solids.clear(x, y + 0.8, z, ax - fz * k, s.floor + 0.8, az + fx * k) === 1;
+      if (!sight(x, y + 1.6, z, ax, (s.low + s.top) / 2, az) || !(free(0) || free(0.55) || free(-0.55))) continue;
       [best, near] = [s, l];
     }
     return best;

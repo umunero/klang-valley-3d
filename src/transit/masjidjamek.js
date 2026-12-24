@@ -6,7 +6,7 @@
 // Every place is [station, u, v, y]: station 0 is the Kelana Jaya Line and 1 the other, u and v are station
 // coordinates (see shared/station.js), y is the height in the world.
 
-import { FLOOR, RUN, STEPS, exitShape } from '../../shared/station.js';
+import { FLOOR, LANE, RUN, STEPS, exitShape } from '../../shared/station.js';
 
 export const SPOT = {
   esc: { foot: 17.5, head: 8.4, half: 1.1, gap: 15.2 }, // the escalators up from the platform, on both sides of the middle
@@ -61,8 +61,12 @@ function build(stations, layouts) {
   });
 
   const points = {
-    w0: [0, -esc.foot - 1.7, 0, low], w1: [0, -esc.head + 1.2, 0, b1], // the west escalator from the platform
+    w0: [0, -esc.foot - 1.7, 0, low], w1: [0, -esc.head + 1.2, 0, b1], // before the west escalators, on the platform and in the hall
     e0: [0, esc.foot + 1.7, 0, low], e1: [0, esc.head - 1.2, 0, b1],
+    // One goes up, the other one down. From the rooms one gets there only past the points before them.
+    ...Object.fromEntries([['w', -1], ['e', 1]].flatMap(([id, s]) => [['up', LANE], ['down', -LANE]].flatMap(([way, v]) => [
+      [`${id}0${way}`, [0, s * (esc.foot + 0.4), v, low]], [`${id}1${way}`, [0, s * (esc.head - 0.4), v, b1]],
+    ]))),
     wm: [0, -7, -5, b1], em: [0, 7, -5, b1],
     of: [0, out.foot - 1.6, out.v, b1], oh: [0, out.foot + 4.5, out.v, b1 + 4.5 / RUN],
     uf: [0, hall.u0 + 1.4, upV, b1], uh: [0, m.upHead - 1.5, upV, plaza.y],
@@ -91,23 +95,25 @@ function build(stations, layouts) {
   const chain = (i) => [0, 1, 2, 3, 4, 5].map((n) => `x${i}${n}`);
   const north = a.exits.findIndex((e) => e.side < 0), south = a.exits.findIndex((e) => e.side > 0);
   const links = [
-    ['w0', 'w1', 'wm', 'em', 'e1', 'e0'], ['e1', 'wm'], ['wm', 'uf', 'uh', 'pf', 'ph'], ['wm', 'tf', 'te', 'lf', 'lh', 'gf', 'gh', 'gx', 'gd', 'g', 'sm', 'se'], ['uf', 'tf'],
+    ['w1', 'wm', 'em', 'e1', 'wm'], ['wm', 'uf', 'uh', 'pf', 'ph'], ['wm', 'tf', 'te', 'lf', 'lh', 'gf', 'gh', 'gx', 'gd', 'g', 'sm', 'se'], ['uf', 'tf'],
     ['em', 'of', 'oh'], ['wm', 'of'], ['ph', 'nw', 'aw'], ['ph', 'ne', 'ae'], ['ph', 'n', 'ne'], ['sm', 'sw1', 'bw'], ['se', 'se1', 'be'],
     ['k0', 'wn', 'w0', 'ws', 'k1'], ['k2', 'en', 'e0', 'es', 'k3'], ['hw', 'wm'], ['he', 'em'], ['hs', 'of'], ['hs', 'tf'], ['hn', 'em'], ['nl', 'nw'], ['pb', 'pc', 'uh'], ['pc', 'pf'], ['xn', 'n'], ['xs', 'se'], ['am', 'a0', 'aw'], ['am', 'a1', 'ae'], ['bm', 'b0', 'bw'], ['bm', 'b1', 'be'],
     ['h0', 'nl'], ['h2', 'h1', 'n'], ['h4', 'h3', 'se'], ...[['-24', 'wn', 'ws'], ['24', 'en', 'es']].flatMap(([u, a, c]) => [[`p${u} -3`, a], [`p${u} 3`, c]]),
     ...[-3, 3].flatMap((v) => [[`p-42 ${v}`, `p-33 ${v}`, `p-24 ${v}`], [`p42 ${v}`, `p33 ${v}`, `p24 ${v}`]]),
     [...chain(north), 'n'], [...chain(south), 'se'],
   ];
+  const oneWay = ['w', 'e'].flatMap((id) => [[`${id}0`, `${id}0up`, `${id}1up`, `${id}1`], [`${id}1`, `${id}1down`, `${id}0down`, `${id}0`]]);
 
   // The parts: f is the station whose coordinates count, at the points somebody there can walk to. shaft: stairs without
   // a ceiling of their own, open up to that of the room above. cap: here their ceiling ends and that of the room above
-  // begins. rail: stairs with a handrail in the middle.
+  // begins. rail: stairs with a handrail in the middle, or two escalators side by side.
   const W = 0.4;
   const flight = (id, f, u0, u1, v0, v1, y, y2, footAt, headAt, high, at, more) => ({ id, f, u0, u1, v0, v1, y, y2, foot: footAt, head: headAt, high, at, ...more });
+  const moving = (id) => [`${id}0`, `${id}1`, `${id}0up`, `${id}1up`, `${id}0down`, `${id}1down`];
   const parts = [
     // Stairs come before the rooms at their ends, where they begin.
-    flight('escalator', 0, -esc.foot, -esc.head, -esc.half, esc.half, low, b1, -esc.foot, -esc.head, 3.2, ['w0', 'w1'], { deep: true, shaft: true }),
-    flight('escalator', 0, esc.head, esc.foot, -esc.half, esc.half, low, b1, esc.foot, esc.head, 3.2, ['e0', 'e1'], { deep: true, shaft: true }),
+    flight('escalator', 0, -esc.foot, -esc.head, -esc.half, esc.half, low, b1, -esc.foot, -esc.head, 3.2, moving('w'), { deep: true, shaft: true, rail: true }),
+    flight('escalator', 0, esc.head, esc.foot, -esc.half, esc.half, low, b1, esc.foot, esc.head, 3.2, moving('e'), { deep: true, shaft: true, rail: true }),
     { id: 'platformK', f: 0, u0: -44, u1: 44, v0: -6.5, v1: 6.5, y: low, high: 3.9, deep: true, at: ['w0', 'e0', 'wn', 'ws', 'en', 'es', 'k0', 'k1', 'k2', 'k3', ...rows.map((r) => r[0])], platform: 0 },
     flight('out', 0, out.foot, out.head, out.v - out.half, out.v + out.half, b1, b1 + (out.head - out.foot) / RUN, out.foot, out.head, 2.8, ['of', 'oh'], { deep: true }),
     { id: 'hall', f: 0, ...hall, y: b1, deep: true, at: ['w1', 'e1', 'wm', 'em', 'uf', 'tf', 'of', 'hw', 'he', 'hs', 'hn'], sees: [[hall.u0, up.v, 11]] },
@@ -199,7 +205,7 @@ function build(stations, layouts) {
       hang(part, 1, s * 13, edge(s * 13) - k * 1.35, high, [s, 0], ['kelana'], [[goal, hand(-s, k)]]); // just before the head of the stairs
     }
   }
-  return { parts, points, links, signs };
+  return { parts, points, links, oneWay, signs };
 }
 
 const AMPANG = {

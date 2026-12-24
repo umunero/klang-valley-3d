@@ -24,22 +24,24 @@ export class Passage {
     this.plan = plan;
     this.stations = plan.codes.map((code) => stations.find((st) => Object.values(st.codes).includes(code)));
     this.layouts = this.stations.map(stationLayout);
-    const { parts, points, links, signs } = plan.build(this.stations, this.layouts);
+    const { parts, points, links, oneWay = [], signs } = plan.build(this.stations, this.layouts);
     this.parts = parts;
     this.points = Object.entries(points).map(([id, [f, u, v, y, near = 0.6]], i) => {
       const [x, z] = toWorld(this.stations[f], u, v);
       return { id, i, x, y, z, near };
     });
     this.at = new Map(this.points.map((p) => [p.id, p]));
-    this.links = this.points.map(() => []);
-    for (const row of links) {
+    this.links = this.points.map(() => []); // from where one gets to each point
+    const link = (row, back) => {
       for (let i = 1; i < row.length; i++) {
         const a = this.at.get(row[i - 1]), b = this.at.get(row[i]), flat = Math.hypot(a.x - b.x, a.z - b.z), high = Math.abs(a.y - b.y);
         const g = { metres: Math.hypot(flat, high), seconds: flat / PACE + high * CLIMB };
-        this.links[a.i].push({ to: b.i, ...g });
         this.links[b.i].push({ to: a.i, ...g });
+        if (back) this.links[a.i].push({ to: b.i, ...g });
       }
-    }
+    };
+    for (const row of links) link(row, true);
+    for (const row of oneWay) link(row, false);
     for (const p of parts) p.points = p.at.map((id) => this.at.get(id));
     this.found = new Map();
     this.signs = signs;
@@ -206,7 +208,7 @@ export class Passage {
   }
 
   // What the camera behind somebody at height y has to know about its own place: how high the ceiling is there, and
-  // whether a handrail leads down the middle of the stairs.
+  // whether a handrail leads down the middle of the stairs, or the edges of two escalators.
   place(x, z, y) {
     const { spot } = this;
     spot.ceiling = Infinity;
