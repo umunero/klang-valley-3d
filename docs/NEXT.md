@@ -16,48 +16,84 @@ computer on which the game was made does not have to do them.
 
 ## Who does what
 
-Kept by the leader, the session on the Surface. As of 25 December 2026. **Read this first, after `git pull` on `main`.**
+Kept by the leader, the session on the Surface. As of 25 December 2026, after all three devices had handed over their work.
+**Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
+branches.
 
-| Device | Good for | Job now | Branch | After that |
-| --- | --- | --- | --- | --- |
-| **A. Surface Pro 7+**, i5, 16 GB | a real, simple graphics chip and a touch screen; keep it light | Leader: look at pull requests, keep this table. The Surface as a tablet, by touch ([job 1](#1-real-phones-and-tablets)) | `job-1-surface` | one short check of each finished job |
-| **B. MacBook Air M5**, 24 GB | the big building jobs, in **two sessions** at the same time; Safari | B1: finish the walk at Masjid Jamek ([job 7a](#7a-change-trains-on-foot)) | `claude/intelligent-rosalind-d60f31` | 7a: Kwasa Damansara, Putra Heights, Tun Razak Exchange, then the others |
-| | | B2: KLCC like the real one ([job 7b](#7b-one-station-after-the-other)) | `job-7b-klcc` | 7b: down the table of stations, one branch each. [Job 8](#8-the-new-start-in-safari-and-firefox) in between |
-| **C. Desktop PC**, i7-9700K, RTX 4060, 32 GB | long tests, nobody waits for it | Finish the work for weak phones ([job 4](#4-more-even-pictures-on-computers)) | `job-4` | `npm run check:devices` for every pull request of B |
+| Session | Device | Job | Branch, already there |
+| --- | --- | --- | --- |
+| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip | |
+| **B1** | MacBook Air M5 (24 GB) | **Bukit Bintang** (H7) | `bukit-bintang-looks` |
+| **B2** | MacBook Air M5 | **KLCC** (H3) | `claude/place-klcc-e5a298` |
+| **B3** | MacBook Air M5 | **KL Sentral and Muzium Negara** (H4) | `claude/place-kl-sentral-80661d` |
+| **B4** | MacBook Air M5 | **Pasar Seni**, then Merdeka and Plaza Rakyat (H5, H6) | `claude/place-pasar-seni-312d2f` |
+| **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | **The walk at Masjid Jamek** (H1), then the long test, the code that all stations share (H8), and weak phones (job 4a) | `claude/intelligent-rosalind-d60f31` |
 
-Job 5 waits for the owner. A real phone (job 1) needs the owner too. Job 6 is not necessary now.
+H1 to H8 are explained in [the handover of the Mac](handover/README.md). The four sessions on the Mac work at the same time, each in
+a folder (worktree) of its own. With fewer sessions, begin at the top. Nobody goes on with `claude/job-7a-again-5348db`: it is a second
+version of the walk, only kept to compare.
 
-**B1, the walk at Masjid Jamek**
+### The Mac: B1 to B4
 
-1. Go on with the branch, do not build it again. Bring `main` into it. Three files clash: `docs/NEXT.md`, `docs/STATUS.md` and
-   `src/transit/stations.js`. In the code keep both sides: the stations with a look of their own from `main`, and the walk from
-   the branch. In this page keep this table.
-2. Connect the walk in `src/transit/travel.js`. The four steps are in job 7a in the `docs/NEXT.md` of that branch. They waited
-   for job 6, and job 6 is in `main` now.
-3. Open a pull request when "Done when" of job 7a is true for Masjid Jamek.
+- Go on with the branch in the table, do not build anything again. B2, B3 and B4 first bring in `origin/bukit-bintang-looks`: the
+  pieces that all stations share are newer there.
+- What is open, and in which order, stands in the notes on each branch, in `docs/handover/`: `bukitbintang.md` (chapter 16),
+  `klcc.md`, `klsentral.md`, `pasarseni.md`.
+- These points wait for the shared code of C, so leave them out for now. B1: number 5, the monorail with its own roof, deck and columns, and
+  the street below it. B2: the look of the platform. B3: the ways on foot to Muzium Negara and through NU Sentral. B4: exit D of the
+  LRT and the two links between the lines.
+- After that, so that no two take the same: B1 Imbi and Hang Tuah, B2 Tun Razak Exchange and Cochrane, B3 Abdullah Hukum and Bandar
+  Utama, B4 Masjid Jamek from outside (H2). Each on a new branch.
+- B1 also does [job 8](#8-the-new-start-in-safari-and-firefox) when the walk and Bukit Bintang are in `main`.
 
-**B2, KLCC**: a second session in a worktree or clone of its own, never in the folder of B1. It works in files of its own in
-`src/stations/`, and leaves `src/transit/` alone until the walk of B1 is in `main`.
+### The PC: C, in this order
 
-**C, weak phones**
+1. **Finish the walk.** The list "What is left" is in job 7a, in the `docs/NEXT.md` of that branch. Take one small fault along: `hallInside`
+   in `src/transit/stations.js` crashes when an exit has a `board` but its station has no file, so ask for `s.own` first. Then open a pull
+   request.
+2. **The long test**, while nobody uses the PC: `npm run check:devices` for `main`, the walk, `bukit-bintang-looks` and `job-4`, in turns, three
+   rounds, about two and a half hours. Each version gets a folder and a build of its own. Never two tests at once, they use the same port. The
+   numbers go into [devices.md](devices.md), on a new branch `long-test`. They say what is fast enough for `main`. The PC has a strong
+   graphics chip, so A checks on a simple one.
+3. **Shared code for the stations** (H8), on a new branch `shared-code`, cut from the walk. First what the Mac waits for: a station may draw its own
+   platform (B2), its own roof, deck and columns (B1), exits farther from the hall (B4), a road of the map that can be moved (B1).
+4. **Weak phones** ([job 4a](#4a-less-work-for-weak-phones)): keep only what the long test shows to be faster.
+5. Ways on foot at more places ([job 7a](#7a-change-trains-on-foot)): Pasar Seni, Merdeka to Plaza Rakyat, KL Sentral to Muzium Negara.
 
-1. The branch `job-4` has the unfinished work; its commit says what is in it. On an imitated weak phone it was faster, at full speed
-   it looked slower. Find out whether that is true: `main` and `job-4` in turns, at least four times each, nothing else running.
-2. Keep each part only if it helps. Compare the pictures with `main` by day and by night, at a station and inside a train.
-3. This PC has a strong graphics chip and only its processor is slowed down in the tests. So it cannot say whether a weak graphics
-   chip keeps up. For that, ask device A in the pull request for one short check.
-4. Also write one line for the PC itself into [devices.md](devices.md): its chip helps to check `costOf`.
+### So that nothing is done twice
 
-**So that no work is done twice**
+- Before you start, `git fetch`. If somebody has already begun on your branch ("Started by ..."), stop and ask the owner. If not, push an
+  empty commit "Started by B2", with your own letter.
+- Push at least once an hour, also what is not finished. What is not pushed, the others cannot see. Only A pushes to `main`.
+- Do not start anything that is not in this table. Write the idea into your notes.
+- **Files:** B has `src/stations/`, `shared/stations.js` and single buildings in `src/landmarks/`. C has all other code. In `parts.js`, `hall.js`,
+  `boards.js`, `index.js` and `tests/stations.test.js` the four sessions of B make only small additions. Who needs something in the files of the
+  other writes it into the notes, under "Needed from the shared code". C reads all notes before step 3.
+- Leave `docs/NEXT.md` and `docs/STATUS.md` alone on a branch. Write into `docs/handover/` and `docs/places/`; A brings it over.
+- When a job is done, open a pull request that says what was checked and what was not. Then go on without waiting.
 
-- Do only what stands next to your device. Whoever has something else in hand already: push the branch, open a draft pull request
-  that says what it is, and do not start anything new.
-- Files: B1 has `travel.js`, `stations.js`, `signs.js` and `guide.js` in `src/transit/`. B2 has `src/stations/` and
-  `shared/stations.js`. C has `src/world/`, `src/core/`, `src/landmarks/`, and `track.js` and `trains.js` in `src/transit/`. `job-4` also
-  has small changes in files of B: C brings `main` in after B1 is merged, and mends them then.
-- Push at least once an hour, also what is not finished. What is not pushed, the others cannot see.
-- When a job is done, open a pull request. The leader looks at it, asks the owner, merges one after the other and changes this
-  table. Then go on with "After that" without waiting, on a new branch from `main`.
+### The way into `main`
+
+One after the other, each after the owner's yes:
+
+1. The walk at Masjid Jamek.
+2. `bukit-bintang-looks`. The owner held it back until the place is right. But KLCC, KL Sentral and Pasar Seni are built on it and use its
+   pieces, so they cannot go in before it.
+3. KLCC, KL Sentral, Pasar Seni. They clash in one place in `shared/stations.js`: keep the block of every station. When KL Sentral and Pasar
+   Seni are both in, take out the line in `tests/klsentral.test.js` that expects nothing for `KG16`.
+4. `shared-code` and `job-4`. `job-4` clashes with the walk in `signs.js` and `stations.js`, and with Bukit Bintang in `src/stations/index.js`.
+
+Tried on the Surface on 25 December 2026: `main` with the walk and all four branches of the Mac builds, and 214 of 215 tests pass. The
+one that fails is the gap in the wall, step 1 of C. Nobody has looked at it in the browser or measured its speed.
+
+**The owner decides**, and nobody has to wait for it:
+
+- May Bukit Bintang go into `main` before it is finished?
+- The corner of Lot 10 is being rebuilt: show the white folded metal of before? B1 begins with everything else.
+- "KL Sentral" or "KL Sentral-redONE" on the signs of the LRT?
+- "Merdeka 118", or "Menara Merdeka Maybank"?
+- Leave out the made-up shops at the foot of the towers?
+- Real phones, and the Surface by touch ([job 1](#1-real-phones-and-tablets)). When and where the game goes online ([job 5](#5-put-it-online)).
 
 ## Start
 
@@ -70,13 +106,11 @@ npm install
 npm test
 ```
 
-With Claude Code: open the folder and write, for example, **"Do job 4 in docs/NEXT.md"**. The rules of the project are in
-[CLAUDE.md](../CLAUDE.md); Claude reads them by itself.
+With Claude Code: open the folder and write, for example, **"Read Who does what in docs/NEXT.md on origin/main. You are B2. Do your job."**
+The rules of the project are in [CLAUDE.md](../CLAUDE.md); Claude reads them by itself.
 
-**So that nobody gets in the way of the others:** take the job of your device
-[from the table](#who-does-what), work on a branch with its name (`git switch -c job-4`),
-push the branch and open a pull request. Results of devices go into [devices.md](devices.md), one line each. Delete a job
-from this page when it is done; the others keep their numbers.
+**So that nobody gets in the way of the others:** take only the job of your session, on the branch [in the table](#who-does-what). Results
+of devices go into [devices.md](devices.md), one line each. A takes a job off this page when it is done; the others keep their numbers.
 
 After bigger changes: `npm run build`, then `npm run check:devices` runs the check on eight imitated devices, one after the
 other (12 minutes, and the computer should do nothing else). `npm run check:devices -- phone` takes only those with "phone" in the
@@ -205,9 +239,8 @@ This is not necessary.
 The owner wants the city to look like the real one, and **public transport comes first**: the stations, the streets in front
 of them, and the malls, schools, hospitals and other places they lead to. The rest of the city comes later.
 
-There are two parts, and several devices can work at the same time: one takes 7a, each of the others takes one station of
-7b. Write for example **"Do job 7a in docs/NEXT.md"** or **"Do job 7b in docs/NEXT.md for KLCC"**. Names for the
-branches: `job-7a`, `job-7b-klcc`.
+There are two parts, 7a and 7b. **Who does which station, and on which branch, stands in [Who does what](#who-does-what).** Several
+stations have begun there already, so do not start one from the tables below.
 
 ### 7a. Change trains on foot
 
