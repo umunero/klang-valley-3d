@@ -7,6 +7,10 @@ import { UP, back, flat, front, mix } from '../../world/fronts.js';
 import { board, clad, standing } from '../parts.js';
 import { DARK, outside, screen } from './helpers.js';
 
+// The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
+// Names must be different from all other boards and pictures, so begin them with the name of the place.
+export const PICTURES = {};
+
 const LOT10 = [[30.9, 1341], [27.4, 1336.3], [19.7, 1321], [14.9, 1306], [14.6, 1301.9], [-0.2, 1257.9], [-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.6, 1233.8], [3.5, 1229], [7.1, 1225], [11.7, 1221], [28.2, 1208.6]];
 
 // Lot 10: high shop windows, folded white metal above them, and at the top the wide green band with two red lines.

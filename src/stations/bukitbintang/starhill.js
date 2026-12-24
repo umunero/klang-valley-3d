@@ -5,6 +5,10 @@ import { flat, mix } from '../../world/fronts.js';
 import { clad, nameOn } from '../parts.js';
 import { outside, round } from './helpers.js';
 
+// The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
+// Names must be different from all other boards and pictures, so begin them with the name of the place.
+export const PICTURES = {};
+
 const STARHILL = [[180, 1136], [174, 1127], [173, 1124], [175, 1121], [178, 1120], [180, 1118], [181, 1114], [184, 1110], [186, 1107], [189, 1106]];
 
 // The Starhill: a round corner of warm glass below, and above it plates that stand out like a cut stone.

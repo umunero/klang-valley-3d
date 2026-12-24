@@ -5,6 +5,10 @@ import { UP, flat, front } from '../../world/fronts.js';
 import { clad, nameOn, standing } from '../parts.js';
 import { outside } from './helpers.js';
 
+// The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
+// Names must be different from all other boards and pictures, so begin them with the name of the place.
+export const PICTURES = {};
+
 // Pavilion: silver walls on both sides of a high open gate that carries the name.
 export function pavilion(t, street) {
   const y = street([[145.1, 1042.8], [187.6, 1070.9]]);

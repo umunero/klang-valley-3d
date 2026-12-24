@@ -6,7 +6,7 @@
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
-import { alor, crystalFountain, cube, fronts, hedges, lights, railings, lantern, wraps } from './bukitbintang/look.js';
+import { FRONTS, alor, crystalFountain, cube, fronts, hedges, lights, railings, lantern, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
@@ -422,6 +422,8 @@ export default {
   // Strips without trees: [x, z, x, z, width].
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
   boards, entrances, room, hall, doors, seat: 0x33363b,
+  // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
+  pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {
     yield* malls(t);
     yield* monorail(t);

@@ -3,6 +3,10 @@
 import { KIND } from '../../world/build.js';
 import { clad, nameOn } from '../parts.js';
 
+// The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
+// Names must be different from all other boards and pictures, so begin them with the name of the place.
+export const PICTURES = {};
+
 const SUNGEI = [[-30.1, 1366.8], [-26, 1371], [-21.4, 1379.7], [-18.2, 1388.5], [-9.1, 1406], [2.2, 1438.2], [6.3, 1446.8], [17, 1478.9]];
 
 // Sungei Wang: golden plates full of small holes, and pale green glass where the name hangs.

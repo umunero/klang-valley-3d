@@ -6,6 +6,10 @@ import { UP, flat, front, mix } from '../../world/fronts.js';
 import { clad, nameOn, standing } from '../parts.js';
 import { outside, round, screen } from './helpers.js';
 
+// The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
+// Names must be different from all other boards and pictures, so begin them with the name of the place.
+export const PICTURES = {};
+
 // ---------- the crossing (its yellow stripes: shared/stations.js) ----------
 
 // Red ground in front of the stripes, where motorbikes wait: [middle, the way the traffic comes from, width].

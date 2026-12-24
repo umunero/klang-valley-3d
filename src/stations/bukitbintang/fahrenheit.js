@@ -5,6 +5,10 @@ import { flat, front } from '../../world/fronts.js';
 import { clad, nameOn } from '../parts.js';
 import { outside, round, screen } from './helpers.js';
 
+// The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
+// Names must be different from all other boards and pictures, so begin them with the name of the place.
+export const PICTURES = {};
+
 const FAHRENHEIT = [[79.2, 1171.7], [135.5, 1127.8], [139.5, 1126.2], [144.2, 1126], [148, 1127.4], [150.7, 1129.6], [177.5, 1163.6]];
 
 // Fahrenheit 88: glass over the pavement, screens on both sides of the name, a round corner with a high picture.
