@@ -15,6 +15,45 @@ export const PICTURES = {
   lot10Welcome: { text: 'Welcome', ink: '#ffffff', back: '#0e6b45', w: 340, h: 44, weight: 700 },
   // White letters on the green wall, above the folded metal.
   lot10Isetan: { text: 'ISETAN', sub: 'The Japan Store', ink: '#ffffff', back: '#2f8a68', w: 340, h: 100, weight: 700 },
+  // The glass front of the corner: 2 panes wide and 4 rows high. The two upper rows are dark glass with the sky in it, the two lower ones show a
+  // warm shop behind them. The frames are thin and pale.
+  lot10Glass: { w: 128, h: 256, paint(g, w, h) {
+    const row = h / 4;
+    for (let r = 0; r < 4; r++) {
+      const y = r * row, fill = g.createLinearGradient(0, y, 0, y + row);
+      (r > 1 ? ['#f0dcae', '#c9aa74'] : r ? ['#5d8aa3', '#34596f'] : ['#8fb4c8', '#5b8098']).forEach((color, i) => fill.addColorStop(i, color));
+      g.fillStyle = fill;
+      g.fillRect(0, y, w, row);
+      if (r > 1) {
+        // Rails with clothes, shelves and a row of lamps at the top of the shop.
+        g.fillStyle = '#fff8e2';
+        for (let i = 0; i < 4; i++) g.fillRect(w * (0.08 + i * 0.24), y + row * 0.06, w * 0.14, row * 0.04);
+        for (let i = 0; i < 12; i++) {
+          g.fillStyle = ['#8a5a4a', '#5f6f7d', '#e6dfd0', '#6b7466', '#c3a068', '#3f4a58'][(i * 5) % 6];
+          g.fillRect(w * (0.07 + i * 0.075), y + row * (r > 2 ? 0.36 : 0.5), w * 0.05, row * (r > 2 ? 0.5 : 0.28));
+        }
+        g.fillStyle = 'rgba(70,50,30,0.55)';
+        g.fillRect(0, y + row * (r > 2 ? 0.3 : 0.44), w, row * 0.025);
+      } else {
+        g.fillStyle = 'rgba(255,255,255,0.16)';
+        g.beginPath();
+        g.moveTo(w * 0.1, y + row);
+        g.lineTo(w * 0.36, y);
+        g.lineTo(w * 0.5, y);
+        g.lineTo(w * 0.24, y + row);
+        g.fill();
+        g.beginPath();
+        g.moveTo(w * 0.62, y + row);
+        g.lineTo(w * 0.8, y);
+        g.lineTo(w * 0.88, y);
+        g.lineTo(w * 0.7, y + row);
+        g.fill();
+      }
+    }
+    g.fillStyle = '#d7dadd';
+    for (const x of [0, w / 2 - 1.5, w - 3]) g.fillRect(x, 0, 3, h);
+    for (let r = 1; r < 4; r++) g.fillRect(0, r * row - 1.5, w, 3);
+  } },
 };
 
 // The ground of the game lies a little lower than H says, so H 0 is here.
@@ -26,6 +65,10 @@ const INSIDE = [33, 1278];
 const LOT10 = [[30.9, 1341], [27.4, 1336.3], [19.7, 1321], [14.9, 1306], [14.6, 1301.9], [-0.2, 1257.9], [-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.6, 1233.8], [3.5, 1229], [7.1, 1225], [11.7, 1221], [28.2, 1208.6]];
 // The north front and the corner, then the long west side with the folded metal and ISETAN.
 const UPPER = [[28.2, 1208.6], [11.7, 1221], [7.1, 1225], [3.5, 1229], [0.6, 1233.8], [-1.3, 1238.7], [-2, 1243.5], [-2.1, 1248.2], [-1.4, 1253.3], [-0.2, 1257.9], [8.2, 1283]];
+// The north front, the corner at the crossing (the round part that looks at the crossing) and the west side, in the order of UPPER.
+const NORTH = UPPER.slice(0, 4), CORNER = UPPER.slice(3, 8), WEST = UPPER.slice(7);
+// The glass front of the corner and the canopy band over it, in H (2.2 at the corner): 8.8 and 9.2 m over the street.
+const GLASS_TOP = 11, BAND_TOP = 11.4;
 // The same side further south: a tall field of windows with silver blinds.
 const BLINDS = [[8.2, 1283], [14.6, 1301.9], [14.9, 1306]];
 // The green and pink steps, seen from the walkways and the monorail.
@@ -62,9 +105,8 @@ function windows(t, line, top) {
 }
 
 // Upright folds of white metal with a broken upper edge: their widths and heights go round in a pattern.
-function folds(t, line, y0, tops, widths, off) {
+function folds(t, line, y0, tops, widths, off, k = 0) {
   const { b, plain } = t, s = outside(line, INSIDE, 0), p = s.push(off), scale = plain ? 2.6 : 1;
-  let k = 0;
   for (let i = 1; i < s.line.length; i++) {
     const [a, c] = [p[i - 1], p[i]], long = Math.hypot(c[0] - a[0], c[1] - a[1]);
     for (let at = 0; at < long - 0.05; k++) {
@@ -75,6 +117,7 @@ function folds(t, line, y0, tops, widths, off) {
       at += w;
     }
   }
+  return k;
 }
 
 // Lot 10: high shop windows, folded white metal above them, and at the top the wide green band with two red lines.
@@ -82,22 +125,28 @@ function house(t) {
   const { b, plain } = t;
   // The ground floor, all round. The names of the shops hang 0.16 in front of the wall, so the windows stay behind them.
   clad(t, LOT10, INSIDE, high(0.3), [{ to: high(6.7), color: 0x4a4b4c, kind: KIND.stone, night: 0.6 }], { off: 0.1 });
-  windows(t, [...UPPER, ...BLINDS.slice(1)], high(6.6));
+  windows(t, NORTH, high(6.6));
+  windows(t, [...WEST, ...BLINDS.slice(1)], high(6.6));
   windows(t, STEPS, high(5.9));
   // North front, corner and the west side up to the blinds: a dark ledge, white metal with its broken edge, green with two red strips.
   const ledge = paint(7.5, 0x3b3d41, 0.9, KIND.paint, { night: 0.5 });
   clad(t, UPPER, INSIDE, high(6.7), [
     ledge, paint(22.2, pick(GREEN)), red(23.2), paint(31.6, pick(GREEN)), red(32.6), paint(35.2, pick(GREEN)),
   ], { panel: 4.5 });
-  folds(t, UPPER, high(7.5), [19.8, 20.5, 20.1, 19.4, 20.3, 19.9], [1.4, 0.9, 2.1, 1.1, 1.7, 1.0, 2.4], 0.85);
+  // The metal starts 9.2 m over the street at the corner, above the canopy band, and 5 m over it on both sides.
+  const tops = [19.8, 20.5, 20.1, 19.4, 20.3, 19.9], widths = [1.4, 0.9, 2.1, 1.1, 1.7, 1.0, 2.4];
+  let k = folds(t, NORTH, high(7.5), tops, widths, 0.85);
+  k = folds(t, CORNER, high(BAND_TOP), tops, widths, 0.85, k);
+  folds(t, WEST, high(7.5), tops, widths, 0.85, k);
   // The screen and the name above the folded metal.
   screen(t, 'festive', [[-1.5, 1254.2], [0.8, 1260.7]], INSIDE, high(9), high(18.1), { out: 1.2, deep: 0.5, edge: 0.25, frame: DARK });
   screen(t, 'lot10Isetan', [[-0.4, 1255.6], [4, 1268.9]], INSIDE, high(25.4), high(29.6), { out: 1.5, deep: 0.3, edge: 0, frame: 0x2f8a68 });
-  // The corner: the name in red, bent like the wall, and slanted roofs of green glass over the doors.
+  // The name in red, bent like the wall, and a slanted roof of green glass over the door of the north front. The corner itself has its glass
+  // front and its canopy band (`corner`).
   const name = (line) => screen(t, 'lot10', line, INSIDE, high(25.2), high(30.4), { out: 0.95, deep: 0.3, edge: 0, frame: 0x1b8a5d });
   name([[-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.2, 1234.6]]);
   name([[10.6, 1221.8], [26.4, 1210]]);
-  for (const [p, q] of [[[0.6, 1233.8], [7.1, 1225]], [[-1.4, 1253.3], [-2, 1243.5]]]) {
+  for (const [p, q] of [[[7.1, 1225], [11.7, 1221]]]) {
     const f = front(...outside([p, q], INSIDE, 0).line), c = [f.at(0, high(8.6), 0.5), f.at(f.long, high(6.8), 0.5), f.at(f.long + 1, high(5.6), 4.4), f.at(-1, high(6.8), 4.4)];
     b.use(0x2f7d5c, KIND.glass, { night: 0.6, lit: 0.1 });
     flat(b, c, UP);
@@ -157,8 +206,51 @@ function annex(t) {
   ], { panel: 1.6 });
 }
 
+// The corner at the crossing, as everybody knows it until June 2026 (chapters 5.3 and 5.4 of the handover): a glass front of four rows of panes, 9 m
+// high, a white square column at its north end, a wide flat canopy band of dark grey over it, and above that the white folded metal and the green with
+// the red strips. The real corner is being rebuilt (hoarding, then white cloth and cream panels), so it looks different now. The owner chose the old
+// look on 25 December 2026.
+function corner(t) {
+  const { b, plain } = t, s = outside(CORNER, INSIDE, 0), glass = s.push(1.5), edge = s.push(3.8), wall = s.push(0), top = high(GLASS_TOP), roof = high(BAND_TOP);
+  const low = ([x, z]) => t.ground(x, z) - 0.3;
+  // The glass: one picture for each piece of wall, with 2 panes in it. The first corner of the picture is the one at the left of the reader.
+  const [u0, v0, u1, v1, on] = t.part('lot10Glass');
+  for (let i = 1; i < glass.length; i++) {
+    const [a, c] = [glass[i - 1], glass[i]];
+    t.signs.add([[c[0], low(c) + 0.4, c[1]], [a[0], low(a) + 0.4, a[1]], [a[0], top, a[1]], [c[0], top, c[1]]].map((p) => t.move(...p)), i % 2 ? [u0, v0, u1, v1, on] : [u1, v0, u0, v1, on]);
+    t.wall(a[0], a[1], c[0], c[1], low(a) - 0.2, low(a) + 3.2);
+  }
+  // The canopy band: dark grey, 0.4 m thick, from the wall to 3.8 m out. No line of light under it: that belongs to the new cream frame. (The glass stands 1.5 m out, in front of the
+  // dark ledge of the wall behind, which reaches 1.35 m out.)
+  b.use(0x4b4e53, KIND.paint, { night: 0.5 });
+  const flatAt = (y, a, c, d, e, to) => flat(b, [[a[0], y, a[1]], [c[0], y, c[1]], [d[0], y, d[1]], [e[0], y, e[1]]], to);
+  for (let i = 1; i < glass.length; i++) {
+    flatAt(roof, wall[i - 1], wall[i], edge[i], edge[i - 1], UP);
+    flatAt(top, wall[i - 1], wall[i], edge[i], edge[i - 1], DOWN);
+    flat(b, [[edge[i - 1][0], top, edge[i - 1][1]], [edge[i][0], top, edge[i][1]], [edge[i][0], roof, edge[i][1]], [edge[i - 1][0], roof, edge[i - 1][1]]], s.outs[i - 1]);
+  }
+  for (const [i, k] of [[0, -1], [glass.length - 1, 1]]) {
+    const f = front(s.line[Math.max(0, i - 1)], s.line[Math.min(s.line.length - 1, i + 1)]);
+    flat(b, [[wall[i][0], top, wall[i][1]], [edge[i][0], top, edge[i][1]], [edge[i][0], roof, edge[i][1]], [wall[i][0], roof, wall[i][1]]], [f.along[0] * k, 0, f.along[2] * k]);
+  }
+  // Posts of pale steel where the pieces meet (not on weak devices), and the white square column at the north end of the glass.
+  if (!plain) {
+    b.use(0xd5d8db, KIND.steel, { night: 0.5 });
+    for (let i = 1; i < glass.length - 1; i++) b.beam([glass[i][0], low(glass[i]), glass[i][1]], [glass[i][0], top, glass[i][1]], 0.16, 0.16);
+  }
+  const north = glass[0][1] < glass.at(-1)[1] ? 0 : glass.length - 1, next = glass[north ? north - 1 : 1], [cx, cz] = glass[north];
+  standing(t, cx, low(glass[north]), cz, Math.atan2(next[1] - cz, next[0] - cx), (o) => {
+    o.b.use(0xeeeeec, KIND.paint, { night: 0.55, lit: 0.05 }).box(-0.5, 0.5, 0, roof - low(glass[north]), -0.5, 0.5);
+    o.wall(-0.5, -0.5, 0.5, -0.5, -0.5, 3.4);
+    o.wall(0.5, -0.5, 0.5, 0.5, -0.5, 3.4);
+    o.wall(0.5, 0.5, -0.5, 0.5, -0.5, 3.4);
+    o.wall(-0.5, 0.5, -0.5, -0.5, -0.5, 3.4);
+  });
+}
+
 export function lot10(t) {
   house(t);
+  corner(t);
   annex(t);
 }
 

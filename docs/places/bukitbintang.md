@@ -59,8 +59,8 @@ Code: `lot10.js`. All heights H of chapter 5 of the handover (y = H + 48.8).
 | Part | Source | Matches | Still differs, and why |
 | --- | --- | --- | --- |
 | The steps on the south side | H 5, V2, V6 | Open walk below with white round columns, white edge of the first floor, red strip, green steps with salmon pink bands, dark terrace with plants, the green band of the roof on round columns | The front stands on the outline of the map. That is 3 to 6 m west of the real wall of the steps, and the columns of the roof band stand 1.1 m in front of the real line. We kept the map, so the guide and the walls agree with it |
-| North front and west side | H 5, SV, V1 | High shop windows all round, folded white metal with a broken upper edge, the wide green band with two red lines, the ISETAN board, the name LOT 10 in red bent round the corner, slanted green glass over the doors, bushes on the roof, a field of windows with silver blinds further south | The shop windows are two pictures of ours, each also mirrored. The shops behind them are not the real ones |
-| The corner at the crossing | H 2, 5 | White folded metal, as everybody knows it | **Open question for the owner.** Since October 2026 it is hidden, and in December it had cloth and cream panels (V1, 22 and 23 December 2026). Nobody has a picture of the finished corner. Advice: keep the white metal, change it when the owner says |
+| North front and west side | H 5, SV, V1 | High shop windows all round, folded white metal with a broken upper edge, the wide green band with two red lines, the ISETAN board, the name LOT 10 in red bent round the corner, slanted green glass over the door of the north front, bushes on the roof, a field of windows with silver blinds further south | The shop windows are two pictures of ours, each also mirrored. The shops behind them are not the real ones |
+| The corner at the crossing | H 2, 5.4 | The corner as it was until June 2026, **chosen by the owner on 25 December 2026**: a glass front of four rows of panes, 8.8 m over the street, on the round part (about 20 m); a white square column at its north (left) end; a wide flat dark grey canopy band over the glass (3.8 m out, 0.4 m thick); above it the white folded metal, 9.2 m over the street here and 5 m along both sides; then the green with the two red strips | **The real corner looks different now, and ours is like this on purpose.** Since October 2026 the real front has hoarding, and in December white cloth and cream panels with a line of light (V1, 22 and 23 December 2026). Nobody has a picture of the finished corner. We built none of that: no hoarding, no cloth, no cream panels, no line of light. The glass is a picture of ours (the shops behind it are made up); pale steel posts stand between the pieces (not on weak devices) |
 | The glass tower behind the food houses | H 5 | Round tower of blue glass, 33.6 m, strong blue and pale rows in turn, a band round the roof | The round green top on the roof is not built |
 | Wavy canopies, big grey roof, kiosk, palms, cube | H 5, V8 | Cream canopies on round grey columns (one bow for each column), dark glass screens beside them, the foot of the big grey roof on one column at Jalan Walter Grenier, the police kiosk with dark blue boards, royal palms, the cube of screens on one edge in a round piece of grass | The canopy columns stand where the footpath of the map is, 2 m west of the real ones. The pictures on the cube are made up. The ground there is about 2 m too high (shared data) |
 | Not built | H 5 | | The glass house of PAYGOPLUS at x 11.5 to 17.9, z 1313.5 to 1334.5. Hedges. The arched roof house. The flat canopy over the square. Flagpoles and white ribbed tubs |
@@ -140,17 +140,29 @@ bridges, Sungei Wang with its stairs, Fahrenheit 88, Starhill and Pavilion: all 
 Checked on 25 December 2026, in the built-in browser of the Mac (Chrome engine), on one Mac that other sessions also used:
 
 - `npm test` (170 tests) and `npm run build` pass.
-- Looked at in the game on "high": the crossing by day, at dusk (19.2) and at night (21.5); Sungei Wang by day, dusk and night; Pintu D from the pavement; the stairs of Sungei Wang and the painting; the red board at night; the walkways from below. On "lowest": the crossing, the entrance, the station strip, Fahrenheit 88, Starhill, Pavilion, Sungei Wang and the stairs.
+- Looked at in the game on "high": the crossing by day, at dusk (19.2) and at night (21.5); Sungei Wang by day, dusk and night; Pintu D from the pavement; the stairs of Sungei Wang and the painting; the red board at night; the walkways from below; the new corner of Lot 10 (glass front, canopy band, white column) from the crossing, from close and from the west side, by day and at night (21.0). On "lowest": the crossing, the entrance, the station strip, Fahrenheit 88, Starhill, Pavilion, Sungei Wang, the stairs and the corner of Lot 10.
 - A robot walked with the real walking code (`player.walk` with the solids of the game): east door of the hall, walkway A, platform B, up to Lot 10 (heights 6.4, 8.5, 11.1); platform B, over the street, to the door of Sungei Wang (5.8); the ramp from the junction to the west hall (6.0 to 6.35); the level bridge into Lot 10 (6.4); the new stairs from the street up 2.0 m to the lower door. All came within 0.4 m of the planned heights (the robot stops about 0.4 m before each point).
 
 Not checked:
 
 - `npm run check:devices` was **not** run: other sessions work on the same Mac. It has to be run before a pull request.
 - No phone, no Safari, no Firefox, no Windows.
-- At night only the crossing, the red board and Sungei Wang were looked at. Fahrenheit 88, Starhill, Pavilion, Lot 10 and the bridges were looked at by day only.
+- At night only the crossing, the red board, Sungei Wang and the corner of Lot 10 were looked at. Fahrenheit 88, Starhill, Pavilion, the rest of Lot 10 and the bridges were looked at by day only.
 - Nothing was compared with new pictures. Everything is from the handover, so its [R] and [G] marks hold for this document.
 - The words of the lesson and of the guide were not read in the game after the change.
 - The names on boards were not checked against the real boards again.
+
+## Shapes from Blender
+
+**None so far.** Since 25 December 2026 the shared Blender tool may be used (`models/README.md`): all models of one place together at most 150 KB, only for clumsy
+shapes (curved, folded, rounded), only shapes we make ourselves. Everything here is built in code, also the folded metal of Lot 10: upright folds are flat faces. These
+three could be made with the tool later, if somebody finds the code shape clumsy when looking again:
+
+| What | Size | Where the measure comes from |
+| --- | --- | --- |
+| The round glass tower of Lot 10 | 33.6 m high; round part with the middle at (41.8, 1353.1) and radius 6.1 m; panes 1.2 to 1.35 m, 13 rows of glass. Now a line of 7 points, rounded once | Chapter 5.2 of the handover [M, 0.4 m] |
+| The crystal of Starhill | About 11 to 27 m high; tall narrow triangles of dark glass and pale pleated panels, a broken top edge with points | Chapter 10 of the handover [R] |
+| The three bowls of the fountain of Pavilion | 3.6 m high, the lowest bowl 6 m wide, a round pool of about 10 m with a black edge | The owner's page and videos, chapter 11 of the handover [R] |
 
 ## Needed from the shared code
 
@@ -167,8 +179,8 @@ Not in the files of the station. Session C owns them. In this order:
 
 ## To do
 
-For the owner: which corner of Lot 10 (the white folded metal now, the cloth and cream panels of December 2026, or what comes). The pull request
-waits for the owner's yes.
+For the owner: nothing is open about Lot 10's corner. They chose the white folded metal on 25 December 2026, and it is built. If they want the real corner of
+today after it is finished, `corner()` in `lot10.js` is the part to change. The pull request waits for the owner's yes.
 
 For the builder, in this order: the items marked "Not built" in the tables above; the real 10 steps in walkway A after number 1; look at
 Fahrenheit 88, Starhill, Pavilion and Lot 10 at night; `npm run check:devices` before and after anything that changes the weak numbers;

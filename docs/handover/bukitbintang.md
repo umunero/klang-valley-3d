@@ -64,11 +64,21 @@ In the order in which they said it, in our words:
 - **Still wrong for the owner, and not built yet:** the ground before Lot 10 ("that part is all wrong"), the monorail between Lot 10
   and Sungei Wang, **all** walkways, and many parts of the model that are not finished.
 - First look at real pictures, also from runs and festivals, then build. *The looking is done: this file.*
-- They offered to install Blender. Not needed: all models are made in code (see CLAUDE.md).
+- Blender. They offered it first and it was not needed. **Since 25 December 2026 it is allowed**, but only through the shared tool of the project
+  (`models/README.md`, `npm run models`, in `main`): a script `models/<place>-<thing>.py`, the result in `src/models/<name>.js`, put into a station
+  with `modelSteps(...)`. Rules for this place: all models of the place together stay under 150 KB; only for clumsy shapes (curved, folded,
+  rounded); what fits the map stays in code; only shapes we make ourselves, nothing downloaded. **No shape of Bukit Bintang comes from Blender so
+  far.** Everything is built in code, also the folded metal of Lot 10 (upright folds are flat faces). Maybe later: the round glass tower of Lot 10
+  ([5.2](#52-south-end-the-round-glass-tower)), the crystal of Starhill ([10](#10-starhill)), the bowls of the fountain of Pavilion
+  ([11](#11-pavilion)). The tool on a Mac: see [18](#18-traps).
 
-**One question for the owner, before Lot 10's corner is built:** the corner at the crossing is being rebuilt. Until June 2026 it had the
-white folded metal that everybody knows. Since October it is hidden, and in December new cream panels with a line of light can be seen.
-Nobody has a picture of the finished corner. Which one do they want? Our advice: build the white folded metal now, change it later.
+**Decided on 25 December 2026: the white metal.** The corner at the crossing is being rebuilt. Until June 2026 it had the white folded metal that
+everybody knows. Since October it is hidden, and in December new cream panels with a line of light can be seen. Nobody has a picture of the
+finished corner. The owner chose **the white folded metal, as it was until June 2026** ([5.4](#54-the-corner-at-the-crossing)): a glass front with four
+rows of panes, about 9 m high; a white square column at its left end; a wide flat dark grey canopy band; above it the white folded metal; then the
+green with the two red strips. Left out on purpose: the hoarding, the white cloth, the cream panels and the line of light. So the corner of the game
+does **not** look like the real corner of today, and that is meant. It is built (`corner()` in `src/stations/bukitbintang/lot10.js`, and the folds
+that start above its canopy band). If the owner chooses again when the real corner is finished, only these two change.
 
 ## 3. How to look quickly
 
@@ -1134,8 +1144,10 @@ Before you start: read [18](#18-traps), and raise the limits in `tests/stations.
 19,000 triangles, `near` 21,882 of 24,000. The whole picture at the crossing has about 1,000,000 on "high", so 20,000 more are 2 to 3 %. Our plan: `far` 40,000,
 `near` 30,000 for strong devices; **weak devices stay at 8,000 to 10,000 each** (now 7,739 and 7,360), with `if (!t.plain)`. Then `npm run check:devices` before and after.
 
-1. **Ask the owner about Lot 10's corner** ([2](#2-what-the-owner-wants)). Everything else can start without the answer.
-2. **Walkways** ([6](#6-the-walkways)). Files: `src/stations/bukitbintang/bridges.js` (`BRIDGES`, `STAIRS`, `PIERS`, `GAPS`, `ROOFS`, `ends`, `bridgeRails`), `links` and `move` in
+*Status on 25 December 2026: the numbers 1, 2, 3 and 5 to 9 are built on this branch (what matches and what does not: `docs/places/bukitbintang.md`). Number 4 waits for the shared code. Number 10 was
+done with the builder's own eyes, on one Mac. The limits of the street are raised (`far` 40,000, `near` 30,000, weak 10,000 each); `npm run check:devices` was not run.*
+
+1. **Walkways** ([6](#6-the-walkways)). Files: `src/stations/bukitbintang/bridges.js` (`BRIDGES`, `STAIRS`, `PIERS`, `GAPS`, `ROOFS`, `ends`, `bridgeRails`), `links` and `move` in
    `shared/stations.js`, `MONO_AT` and `doors` in `src/stations/bukitbintang.js`.
    - Take the first line out of `move`, so that the ramp E ends at the real south exit (−25.2, 1323.7), and give the hall its door there. This closes the hole.
    - Heights: bridge 6.1, platform 6.7, stairs up to the hall. Steps 10 + 4 + 13, then the two narrow flights below the cream roof into an opening of Lot 10.
@@ -1144,11 +1156,11 @@ Before you start: read [18](#18-traps), and raise the limits in `tests/stations.
    - Roof of D in pieces, low below the monorail. The feet of the two station stairs 10 m further north.
    - The guide and the walls people cannot walk through have to follow. Tests bind these shapes: "the steel footbridges lie where the map has them", "the monorail station
      and its bridges fit together", "nothing in the street stands in the way", "the guide finds a way from the crossing to every entrance".
-3. **Lot 10 with the ground before it** ([5](#5-lot-10-and-the-ground-before-it)): `lot10` and `annex` in `look.js`. First the steps, the roof band and the round glass end; then the
+2. **Lot 10 with the ground before it** ([5](#5-lot-10-and-the-ground-before-it)): `lot10` and `annex` in `look.js`. First the steps, the roof band and the round glass end; then the
    heights of the folded metal and the red strips; then food houses, wavy canopies, hedges, paving, kerb; then the square with Molten and the box of screens (today `cube`).
-4. **Monorail, what the files of the station can do alone** ([7](#7-the-monorail-track-columns-station-road)): the two boxes in the strip, the red board below the beams (`ribbons`),
+3. **Monorail, what the files of the station can do alone** ([7](#7-the-monorail-track-columns-station-road)): the two boxes in the strip, the red board below the beams (`ribbons`),
    the cubes of screens only at K0 and KN (`COLUMNS`, `wraps`), the bands with a bow at both ends, open platform ends with green glass, the net walkway between the beams.
-5. **Monorail, what needs shared code.** Ask who works in `src/transit/` first.
+4. **Monorail, what needs shared code.** Ask who works in `src/transit/` first.
    - A small switch "this station draws its own roof, deck and columns": `vaultRoof` (called at line 195), `hallShell` (197), `legs` (199), `walkwayShell` (202) in `src/transit/stations.js`.
    - The street ([7.5](#75-the-road)): `move` moves only **footpaths**. `mend()` in `shared/stations.js` needs a new field that moves the points of a road and makes it one-way. Then
      the 31 MB of map files need not be built again. After that the planted strip has room.
@@ -1156,18 +1168,21 @@ Before you start: read [18](#18-traps), and raise the limits in `tests/stations.
    - For the whole line: recess, rails and brackets on the beams, net walkway: `monorail()` in `src/transit/track.js:309`.
    - **Leave for later**, because stairs, footbridges and the guide hang on them: the floor of the hall is 2 m too low (y 56.35, in reality 58.3), there is one hall in place
      of two, beams and platforms are 1.1 to 1.3 m too high.
-6. **Sungei Wang** ([8](#8-sungei-wang-and-the-lane-north-of-it)): `sungei`, and the canopies of the map that look like a slab.
-7. **Fahrenheit 88** ([9](#9-fahrenheit-88)): `fahrenheit`, the dark tower and the flats (the map draws one block today).
-8. **Starhill** ([10](#10-starhill)): `starhill`. **Pavilion** ([11](#11-pavilion)): `pavilion`, `crystalFountain`.
-9. **The crossing** ([12](#12-the-crossing)): `plaza` with one screen in place of two, `wolo`, `yayasan` becomes Redland, the diagonal crossing, lamps in the traffic lights.
-10. **Pintu D** ([13](#13-pintu-d)): compare once more, higher box with adverts, the letter on a post.
-11. Look at everything from all sides, by day, at dusk and by night, on "high" and "lowest", and walk every bridge.
-12. Papers: describe `pictures` in `src/stations/README.md`; `docs/places/bukitbintang.md` (what matches, what differs, from which picture; it does not exist yet); `docs/STATUS.md`,
-    `docs/NEXT.md`.
-13. Ask the owner before the pull request. They held it back.
+5. **Sungei Wang** ([8](#8-sungei-wang-and-the-lane-north-of-it)): `sungei`, and the canopies of the map that look like a slab.
+6. **Fahrenheit 88** ([9](#9-fahrenheit-88)): `fahrenheit`, the dark tower and the flats (the map draws one block today).
+7. **Starhill** ([10](#10-starhill)): `starhill`. **Pavilion** ([11](#11-pavilion)): `pavilion`, `crystalFountain`.
+8. **The crossing** ([12](#12-the-crossing)): `plaza` with one screen in place of two, `wolo`, `yayasan` becomes Redland, the diagonal crossing, lamps in the traffic lights.
+9. **Pintu D** ([13](#13-pintu-d)): compare once more, higher box with adverts, the letter on a post.
+10. Look at everything from all sides, by day, at dusk and by night, on "high" and "lowest", and walk every bridge.
+11. Papers: describe `pictures` in `src/stations/README.md` *(done)*; `docs/places/bukitbintang.md` (what matches, what differs, from which picture) *(written on 25 December 2026)*;
+    `docs/STATUS.md`, `docs/NEXT.md` *(not touched by this branch, they belong to the lead)*.
+12. Ask the owner before the pull request. They held it back.
 
-Every number above is one piece of work that can be looked at alone. Numbers 2 and 5 touch shared files. Numbers 3, 6, 7 and 8 are all in `look.js`: do them one after the other,
-or split that file first.
+Every number above is one piece of work that can be looked at alone. Numbers 1 and 4 touch shared files. Numbers 2, 5, 6 and 7 were all in `look.js`: do them one after the other,
+or split that file first. *(`look.js` is split since 25 December 2026, one file for each place in `src/stations/bukitbintang/`.)*
+
+*The list had one more number in front until 25 December 2026, "Ask the owner about Lot 10's corner". It is answered ([2](#2-what-the-owner-wants)), so it is gone, and every number
+after it is one lower than before.*
 
 ## 17. Known faults in the game
 
@@ -1231,7 +1246,7 @@ names are there, no error in the console. Numbers of the roads: compared with th
 For `docs/NEXT.md`, job 7b, or H7 in the overall handover:
 
 > **Bukit Bintang**, branch `bukit-bintang-looks`. The real place is studied and measured, most of it is not built. Read [docs/handover/bukitbintang.md](handover/bukitbintang.md), begin with
-> "Open, in this order". One question to the owner first: which corner of Lot 10. The street of the map lies under the monorail and needs a new field in `mend()`.
+> "Open, in this order". The corner of Lot 10 is decided (the white metal, 25 December 2026). The street of the map lies under the monorail and needs a new field in `mend()`.
 
 For `docs/STATUS.md`:
 
