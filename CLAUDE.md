@@ -25,8 +25,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 - Making the repository public and putting the game online are decisions of the owner. Ask first.
 - World: metres, x = east, z = south, y = up, the origin is at the Petronas Towers, map tiles of 1 km. Traffic keeps to the left.
 - Models are made in code or, since 25 December 2026, with Blender: for shapes that are clumsy in code (curved, folded, rounded). What has
-  to fit the map stays in code: platforms, halls, streets, bridges. There is one way from Blender into the game, see "Blender" in
-  [docs/NEXT.md](docs/NEXT.md): no second loader. Models of other people only when the owner says so. Sounds are made in code.
+  to fit the map stays in code: platforms, halls, streets, bridges. There is one way from Blender into the game,
+  `npm run models`, see [models/README.md](models/README.md): no second loader. Models of other people only when the owner says so. Sounds are made in code.
 - Never call `renderer.resetState()`: it silently switches three.js back to normal depth, and the whole city lies in shade.
 - What runs at every picture should make no new lists or objects. Long work is cut into pieces with `src/core/chores.js`.
 - The start: the lesson has to answer while the city is loading. What takes long to work out is made in `src/workshop/` in the
