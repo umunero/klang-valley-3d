@@ -241,9 +241,9 @@ export const PICTURES = {
     words(g, 'RUANG IKLAN UNTUK DISEWA', w / 2, h * 0.27, h * 0.36, w * 0.92, '#ffffff', 'center');
     words(g, 'ADVERTISE HERE', w / 2, h * 0.76, h * 0.36, w * 0.92, '#1d2226', 'center');
   } },
-  // It hangs along the beams of the monorail.
-  ribbon: { w: 1020, h: 72, paint(g, w, h) {
-    fill(g, w, h, '#b3141f', '#d01f2b', '#a9121c');
+  // It hangs between the beams of the monorail, below the walkway.
+  ribbon: { w: 1020, h: 80, paint(g, w, h) {
+    fill(g, w, h, '#a22633', '#9e2430', '#922029');
     words(g, 'Selamat datang ke Bukit Bintang', w * 0.04, h * 0.54, h * 0.62, w * 0.62, '#ffffff', 'left', 600);
     words(g, 'Welcome to KL', w * 0.96, h * 0.54, h * 0.5, w * 0.28, '#ffe3a8', 'right', 600);
   } },
