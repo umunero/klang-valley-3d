@@ -166,29 +166,42 @@ export class Solids {
     return best;
   }
 
-  // As clear(), for floors, stairs and ceilings of stations, staying a little away from them.
+  // As clear(), for floors, stairs and ceilings of stations, staying a little away from them. Where the line goes through a
+  // triangle, or ends close to it, it gets only as far as where it first is that close to it: to the triangle itself, not to its
+  // plane, which goes on beside it.
   between(x0, y0, z0, x1, y1, z1, gap = 0.25) {
-    let best = 1;
-    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz) + 1;
-    for (const e of this.extras) {
-      if (!e.on || Math.abs(e.x - x0) > e.r + l || Math.abs(e.z - z0) > e.r + l) continue;
-      const f = e.floors;
-      for (let i = 0; i < f.length; i += 9) {
-        const ax = f[i] - x0, az = f[i + 1] - z0, ay = f[i + 2] - y0;
-        const ux = f[i + 3] - f[i], uz = f[i + 4] - f[i + 1], uy = f[i + 5] - f[i + 2];
-        const vx = f[i + 6] - f[i], vz = f[i + 7] - f[i + 1], vy = f[i + 8] - f[i + 2];
-        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        const to = nx * dx + ny * dy + nz * dz, away = nx * ax + ny * ay + nz * az;
-        const t = away / to, far = nx * nx + ny * ny + nz * nz, near = t - (gap * Math.sqrt(far)) / Math.abs(to);
-        if (!(t > 0 && near < best)) continue;
-        // Where the line goes through it, or if it ends before that, the place of the triangle next to its end. Is it inside,
-        // seen from above? A centimetre more at each side, so that nothing slips through between two.
-        const end = Math.min(t, best), k = (away - to * end) / far, d = ux * vz - uz * vx, more = 0.01 / Math.abs(d);
-        const px = dx * end + nx * k - ax, pz = dz * end + nz * k - az, a = (px * vz - pz * vx) / d, b = (ux * pz - uz * px) / d;
-        if (!(a > -more * Math.hypot(vx, vz) && b > -more * Math.hypot(ux, uz) && a + b < 1 + more * Math.hypot(ux - vx, uz - vz))) continue;
-        best = Math.max(0, near);
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz) + 1, before = gap / Math.hypot(dx, dy, dz);
+    let best = 1, was;
+    // Is it shorter now, it may end close to another part of the same floor.
+    do {
+      was = best;
+      for (const e of this.extras) {
+        if (!e.on || Math.abs(e.x - x0) > e.r + l || Math.abs(e.z - z0) > e.r + l) continue;
+        const f = e.floors;
+        for (let i = 0; i < f.length; i += 9) {
+          const ax = f[i] - x0, az = f[i + 1] - z0, ay = f[i + 2] - y0;
+          const ux = f[i + 3] - f[i], uz = f[i + 4] - f[i + 1], uy = f[i + 5] - f[i + 2];
+          const vx = f[i + 6] - f[i], vz = f[i + 7] - f[i + 1], vy = f[i + 8] - f[i + 2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const to = nx * dx + ny * dy + nz * dz, away = nx * ax + ny * ay + nz * az;
+          const t = away / to, far = nx * nx + ny * ny + nz * nz, near = Math.max(0, t - (gap * Math.sqrt(far)) / Math.abs(to));
+          if (!(t > 0 && near < best)) continue;
+          // From near on it is that close to the plane, until it goes through it or ends. Is the place of the plane next to it
+          // inside of the triangle then, seen from above, and since when? A centimetre more at each side, so that nothing slips
+          // through between two.
+          const k = away / far, dk = -to / far, d = ux * vz - uz * vx, more = 0.01 / Math.abs(d), end = Math.min(t, best);
+          const px = nx * k - ax, pz = nz * k - az, qx = dx + nx * dk, qz = dz + nz * dk;
+          const a = (px * vz - pz * vx) / d, da = (qx * vz - qz * vx) / d, b = (ux * pz - uz * px) / d, db = (ux * qz - uz * qx) / d;
+          let from = near;
+          for (let j = 0; j < 3; j++) {
+            const v = j === 0 ? a + more * Math.hypot(vx, vz) : j === 1 ? b + more * Math.hypot(ux, uz) : 1 - a - b + more * Math.hypot(ux - vx, uz - vz), dv = j === 0 ? da : j === 1 ? db : -da - db;
+            if (v + dv * end < 0) from = Infinity;
+            else if (dv > 1e-9) from = Math.max(from, -v / dv);
+          }
+          if (from <= end) best = from > near ? Math.max(near, from - before) : near; // over its edge: a little before that
+        }
       }
-    }
+    } while (best < was);
     return best;
   }
 

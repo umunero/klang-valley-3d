@@ -55,8 +55,8 @@ function build(stations, layouts) {
   // The ways from the two halls to the street, as in Stations.way().
   const streets = {};
   a.exits.forEach((e, i) => {
-    const wall = e.side > 0 ? L.v1 : L.v0, gate = e.u + 0.75, { start, corner, top: edge } = exitShape(L, e, 7);
-    const pts = [[...edge], [...corner], [...start], [gate, wall - e.side * 1.2, 0.35], [gate, wall - e.side * 3.7, 0.35], [gate, wall - e.side * 4]];
+    const wall = e.side > 0 ? L.v1 : L.v0, gate = e.u + 0.75, { start, corner, top: edge, step } = exitShape(L, e, 7);
+    const pts = [[edge[0] - step[1] * STEPS, edge[1] + step[0] * STEPS], [...corner], [...start], [gate, wall - e.side * 1.2, 0.35], [gate, wall - e.side * 3.7, 0.35], [gate, wall - e.side * 4]];
     pts.forEach(([u, v, near], n) => (streets[`x${i}${n}`] = [1, u, v, top, near]));
   });
 

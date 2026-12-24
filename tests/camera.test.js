@@ -92,6 +92,16 @@ test('the camera stays below the ceiling over its own place', () => {
   }
 });
 
+test('a ceiling behind a wall does not count, such as that of the stairs down beside the stairs up', () => {
+  const solids = room([1, -30, 1, 30]), camera = new THREE.PerspectiveCamera(), beside = { place: (x) => ({ ceiling: x > 1 ? 0.2 : 3, rail: false }) };
+  for (let a = 10; a <= 80; a += 10) {
+    const follow = new Follow(camera);
+    Object.assign(follow, { yaw: (a * Math.PI) / 180, pitch: -0.12 });
+    follow.update(1 / 60, 0, 0, 0, { solids, roof: 2.65, max: 3.4, rooms: beside });
+    assert.ok(camera.position.x < 1 && camera.position.y > 1.7, `${a} degrees: ${camera.position.y.toFixed(2)} m high`);
+  }
+});
+
 test('the camera comes up softly from under a low ceiling', () => {
   const solids = room([60, 60, 61, 61]), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera);
   Object.assign(follow, { yaw: 0, pitch: -0.35 });
@@ -156,23 +166,38 @@ for (const pitch of [-0.4, -0.12, 0, 0.05, 0.1, 0.3]) {
   });
 }
 
+test('stairs somewhere else are not in the way because the head of the player is as high as they would be here', () => {
+  // They begin 2 m behind the player. Continued to them, they would pass 4 cm below their eyes.
+  const world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), height = (z) => 1.74 - (z * 1.6) / 2.6;
+  solids.add(0, 0, 50, [], tri([-9, 2, height(2)], [9, 2, height(2)], [9, 2.6, height(2.6)], [-9, 2.6, height(2.6)]));
+  for (const z of [1.9, 2.01, 2.3, 2.6]) {
+    const t = solids.between(0, 1.78, 0, 0, height(z) + 0.02, z);
+    if (z < 2) assert.equal(t, 1);
+    else assert.ok(t * z > 1.6 && t * z < 2.01, `on the way ${z} m back it gets ${(t * z).toFixed(2)} m far`);
+  }
+  // And what is right in front of it still stops it, a little before.
+  assert.ok(Math.abs(solids.between(0, 3, 2.3, 0, 0, 2.3) * 3 - (3 - height(2.3) - 0.25 / Math.cos(Math.atan(1.6 / 2.6)))) < 0.01);
+});
+
 // Behind the player: a gallery, and stairs to it that cross the way of the camera.
 const OVERHEAD = {
   'a low gallery': tri([-9, 1, 2.3], [9, 1, 2.3], [9, 9, 2.3], [-9, 9, 2.3]),
   'stairs that lead across': tri([-9, 1.5, 6.5], [-9, 9, 6.5], [9, 9, -4.75], [9, 1.5, -4.75]),
 };
 for (const [name, floors] of Object.entries(OVERHEAD)) {
-  test(`the camera stays below ${name}`, () => {
+  test(`${name} never lies between the camera and the player`, () => {
     const world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), camera = new THREE.PerspectiveCamera(), at = camera.position;
     solids.add(0, 0, 50, [], [...tri([-9, -9, 0], [9, -9, 0], [9, 9, 0], [-9, 9, 0]), ...floors]);
-    const above = (x, z) => (name === 'a low gallery' ? 2.3 : 6.5 - (x + 9) / RUN);
+    const above = (x) => (name === 'a low gallery' ? 2.3 : 6.5 - (x + 9) / RUN), edge = name === 'a low gallery' ? 1 : 1.5;
     for (let x = -6; x < 5.4; x += 0.1) {
-      for (const pitch of [-0.12, 0, 0.2]) {
+      for (const pitch of [-0.35, -0.12, 0, 0.2]) {
         const follow = new Follow(camera);
         Object.assign(follow, { yaw: 0, pitch, now: 3.4 });
         follow.update(1 / 60, x, 0, 0, { solids, max: 3.4 });
-        if (above(x) < 2.2) continue; // from here they look over the lower steps
-        assert.ok(at.y < above(at.x, at.z), `${x.toFixed(1)}, looking ${pitch}: at ${at.y.toFixed(2)} m, ${name} at ${above(at.x, at.z).toFixed(2)} m`);
+        // From the camera to the shoulder, or to the head when it comes round something: all of it below, or over the lower steps.
+        const sx = follow.lean ? at.x : x, sides = new Set();
+        for (let t = edge / at.z; t <= 1; t += 0.01) sides.add(1.72 + (at.y - 1.72) * t < above(sx + (at.x - sx) * t));
+        assert.ok(sides.size < 2, `${x.toFixed(1)}, looking ${pitch}: at ${at.y.toFixed(2)} m, ${at.z.toFixed(2)} m away, ${name} at ${above(at.x).toFixed(2)} m`);
       }
     }
   });

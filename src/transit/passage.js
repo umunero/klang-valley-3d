@@ -6,11 +6,10 @@
 import { stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
+import { Rooms } from './rooms.js';
 
 const PACE = 1.35; // metres a second on the flat
 const CLIMB = 1.6; // seconds more for each metre up or down
-const TALL = 2.6; // somebody this far above the floor of a part is not in it
-const STOREY = 2.9; // rooms further up or down are on another level
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135, APART = 18; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
@@ -19,13 +18,13 @@ const PLACES = [MASJID_JAMEK];
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
 export const ROW = { w: 768, h: 118 };
 
-export class Passage {
-  constructor(plan, stations) {
+export class Passage extends Rooms {
+  constructor(plan, all) {
+    const two = plan.codes.map((code) => all.find((st) => Object.values(st.codes).includes(code))), layouts = two.map(stationLayout);
+    const { parts, points, links, oneWay = [], signs } = plan.build(two, layouts);
+    super(two, parts);
     this.plan = plan;
-    this.stations = plan.codes.map((code) => stations.find((st) => Object.values(st.codes).includes(code)));
-    this.layouts = this.stations.map(stationLayout);
-    const { parts, points, links, oneWay = [], signs } = plan.build(this.stations, this.layouts);
-    this.parts = parts;
+    this.layouts = layouts;
     this.points = Object.entries(points).map(([id, [f, u, v, y, near = 0.6]], i) => {
       const [x, z] = toWorld(this.stations[f], u, v);
       return { id, i, x, y, z, near };
@@ -50,8 +49,7 @@ export class Passage {
       s.top = s.floor + (s.over ?? Math.min(3.1, this.parts.find((p) => p.id === s.part).high - 0.14));
       s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
     }
-    this.spot = { ceiling: Infinity, rail: false };
-    this.now = { room: false, dark: 0, deep: false, open: true, view: { roof: 0, max: 0, sides: null, rooms: this } };
+    this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
     const [a, b] = this.stations;
     this.x = (a.x + b.x) / 2;
     this.z = (a.z + b.z) / 2;
@@ -60,15 +58,7 @@ export class Passage {
 
   // The part of the way somebody is in, or null.
   part(x, y, z) {
-    if (Math.abs(x - this.x) > this.r || Math.abs(z - this.z) > this.r) return null;
-    for (const p of this.parts) {
-      const st = this.stations[p.f], dx = x - st.x, dz = z - st.z;
-      const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
-      if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
-      const up = y - floorOf(p, u, v);
-      if (up > -0.8 && up < TALL) return p;
-    }
-    return null;
+    return Math.abs(x - this.x) > this.r || Math.abs(z - this.z) > this.r ? null : super.part(x, y, z);
   }
 
   // From every point the next one on the way to a goal, and what is left from there.
@@ -207,24 +197,6 @@ export class Passage {
     return inside(part, b) && !this.parts.some((q) => q.y2 !== undefined && q.f === part.f && (Math.abs(q.y - part.y) < 1 || Math.abs(q.y2 - part.y) < 1) && !inside(q, a) && crosses(q, a, b));
   }
 
-  // What the camera behind somebody at height y has to know about its own place: how high the ceiling is there, and
-  // whether a handrail leads down the middle of the stairs, or the edges of two escalators.
-  place(x, z, y) {
-    const { spot } = this;
-    spot.ceiling = Infinity;
-    spot.rail = false;
-    for (const p of this.parts) {
-      const st = this.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
-      if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
-      const floor = floorOf(p, u, v);
-      if (Math.abs(floor - y) > STOREY) continue;
-      if (!p.shaft && !(floor + p.high > p.cap)) spot.ceiling = floor + p.high;
-      spot.rail = !!p.rail;
-      break;
-    }
-    return spot;
-  }
-
   // What the game has to know about somebody in a part of the way: whether they are below the ground, how
   // dark it is, what has to be drawn and how high the camera may go. The change between the city and the
   // rooms below happens in the closed stairs, where both are drawn.
@@ -236,8 +208,7 @@ export class Passage {
     now.dark = part.top ? 1 - smooth(part.top - 6, part.top + 1.5, y) : part.deep ? 1 : 0;
     now.deep = part.deep || !!part.top || !!part.hole;
     now.open = !part.deep || !!part.top || seesOut(part, u, v);
-    now.view.roof = floorOf(part, u, v) + part.high - 0.35;
-    now.view.max = part.max ?? 3.4;
+    this.from(part, x, z);
     return now;
   }
 }
@@ -269,13 +240,6 @@ function crosses({ u0, u1, v0, v1 }, a, b) {
 function passed(a, b, x, y, z) {
   const dx = b.x - a.x, dz = b.z - a.z, t = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1);
   return t > 0 && t < 1 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < CLOSE && Math.abs(a.y + (b.y - a.y) * t - y) < 1.5;
-}
-
-// Height of the floor in a part. Stairs rise along u or v, from y at the foot to y2 at the head.
-export function floorOf(p, u, v) {
-  if (p.y2 === undefined) return p.y;
-  const at = p.along === 'v' ? v : u;
-  return p.y + (p.y2 - p.y) * Math.max(0, Math.min(1, (at - p.foot) / (p.head - p.foot)));
 }
 
 // The ways on foot of a network, by station number. They are worked out once.

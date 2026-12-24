@@ -51,10 +51,8 @@ export class Travel {
     const at = (this.at = stations.locate(player.x, player.y, player.z));
     if (at?.on) this.from = at.s;
     else if (!this.station) this.from = null;
-    if (foot.look) {
-      game.view = foot.look.view;
-      game.view.sides = stations.sides(at, game.trains);
-    } else game.view = at ? { ...stations.ceiling(player.x, player.y, player.z), sides: stations.sides(at, game.trains) } : null;
+    game.view = foot.look?.view ?? stations.view(player.x, player.y, player.z);
+    if (game.view) game.view.sides = stations.sides(at, game.trains);
     if (!world.underground) {
       this.entrance();
       if (at?.hall) this.changeHint(at.s);

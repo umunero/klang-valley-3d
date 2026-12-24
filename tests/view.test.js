@@ -7,9 +7,11 @@ import * as THREE from 'three';
 import { toWorld } from '../shared/station.js';
 import { Follow } from '../src/life/player.js';
 import { Signs } from '../src/transit/signs.js';
-import { around, seen } from './drawn.js';
+import { drawn } from './drawn.js';
 import { AG, KJ, passage, stations, world } from './jamek.js';
 import { play } from './walker.js';
+
+const { around, seen } = drawn(KJ, AG);
 
 const WAYS = [['w0', 'ampang'], ['e0', 'ampang'], ['w0', 'sentul'], ['e0', 'sentul'], ['aw', 'kelana'], ['ae', 'kelana'], ['bw', 'kelana'], ['be', 'kelana']];
 const CHEST = 1.2, HEAD = 1.6, STEP = 0.3;

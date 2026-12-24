@@ -90,7 +90,11 @@ function* flight(t, { x0, x1, y0, y1, z0, z1, high = 3.1, cap = Infinity, sides 
   b.use(C.base, KIND.concrete, { lit: 0.5 }).face([[xa, h(xa) - 0.04, z0], [xa, h(xa) - 0.04, z1], [xb, h(xb) - 0.04, z1], [xb, h(xb) - 0.04, z0]]);
   yield;
   kit.escalator(t, xa, xb, h(xa), h(xb), s1 + 0.04, z1 - 0.1);
-  if (two) kit.escalator(t, xa, xb, h(xa), h(xb), z0 + 0.1, s0 - 0.04);
+  kit.side(t, xa, xb, h(xa), h(xb), s1 + 0.08);
+  if (two) {
+    kit.escalator(t, xa, xb, h(xa), h(xb), z0 + 0.1, s0 - 0.04);
+    kit.side(t, xa, xb, h(xa), h(xb), s0 - 0.08);
+  }
   b.use(C.rail, KIND.steel, { lit: LIT });
   for (const z of two ? [(s0 + s1) / 2] : [z0 + 0.12]) b.beam([x0, y0 + 0.92, z], [x1, y1 + 0.92, z], 0.05);
   if (two) for (let x = x0 + up * 0.2; (x1 - x) * up > 0; x += up * 2.4) b.box(x - 0.025, x + 0.025, h(x), h(x) + 0.92, (s0 + s1) / 2 - 0.025, (s0 + s1) / 2 + 0.025, 'xXzZ');

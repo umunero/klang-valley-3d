@@ -125,6 +125,7 @@ export class Follow {
     this.want = 4.6; // as far as it would like to be here
     this.free = false; // not in a train, in the last picture
     this.room = Infinity; // from the player's feet up to where the ceiling stops the camera
+    this.up = 0; // and up to where it was in the last picture
     this.side = SIDE; // so far to the right of them it stands
     this.lean = 1; // it looks past their shoulder there. 0: from their head, to come around a wall on that side
     this.first = false; // looking through the eyes
@@ -159,20 +160,24 @@ export class Follow {
       return;
     }
     // From room to room softly: how far it wants to be, and below another ceiling. Into a train and out of it at once.
-    const most = Math.min(this.far, max), soft = this.free && !!solids, want = (this.want = soft ? ease(this.want, most, 5, dt) : most);
+    const long = Math.min(this.far, max), soft = this.free && !!solids, want = (this.want = soft ? ease(this.want, long, 5, dt) : long);
     this.free = !!solids;
     const close = clamp(1 - (want - 2) / 10, 0, 1);
     const ty = y + height + 0.05 * want, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     // Beside the player, as far as there is room: they can come closer to a wall than that.
     let aside = this.side * close;
     if (solids) aside *= solids.sweep(x, ty, z, x + rx * aside, ty, z + rz * aside, ROOM + 0.01);
-    const ex = x + rx * aside - dx * want, ez = z + rz * aside - dz * want, here = rooms?.place(ex, ez, y);
+    const ex = x + rx * aside - dx * want, ez = z + rz * aside - dz * want;
+    // Above the stairs behind them, and the floor these come from, as in the open above the ground.
+    const up = Math.max(ty - dy * want, solids ? solids.over(x, ty, z, ex, ez, y) : -Infinity);
+    // Not above the ceiling there, nor so high that the wall above a door is in between. What lies behind a wall does not count.
+    const reach = rooms && solids ? solids.sweep(x, ty, z, ex, ty, ez, ROOM) : 1, here = rooms?.place(x + (ex - x) * reach, z + (ez - z) * reach, y);
     this.side = ease(this.side, here?.rail ? 0 : side, 4, dt);
-    // Not above the ceiling there, nor so high that the wall above a door is in between.
-    const lid = here && here.ceiling < Infinity ? here.ceiling - UNDER : roof, top = solids ? Math.min(lid, Math.max(y + LOW, solids.under(x, ty, z, ex, ez, y))) : lid;
-    this.room = soft ? Math.min(clamp(top - y, this.room - RISE * dt, this.room + RISE * dt), top - y + UNDER / 2) : top - y;
-    // And above the stairs behind them, and the floor these come from, as in the open above the ground.
-    const ey = Math.min(Math.max(ty - dy * want, solids ? solids.over(x, ty, z, ex, ez, y) : -Infinity), y + this.room);
+    const lid = here && here.ceiling < Infinity ? here.ceiling - UNDER : roof, door = solids ? Math.max(y + LOW, solids.under(x, ty, z, ex, ez, y)) : Infinity, top = Math.min(lid, door);
+    // Softly from where it is, but never through what is above it. Outside, beside the roof over the player, nothing is.
+    const most = Math.min(here?.outside ? Infinity : lid, door) + UNDER / 2;
+    this.room = soft ? Math.min(clamp(top - y, Math.min(this.room, this.up) - RISE * dt, this.room + RISE * dt), most - y) : top - y;
+    const ey = Math.min(up, y + this.room);
     // The way there begins at the shoulder. Is it longer from the head? Then from there, at once.
     let clear = 1;
     this.lean = ease(this.lean, 1, 3, dt);
@@ -195,6 +200,7 @@ export class Follow {
     let cy = ty + ((ey - ty) * this.now) / want;
     if (solids && !solids.world.underground && !solids.open(cx, cz)) cy = Math.max(cy, solids.world.terrain.at(cx, cz) + 0.28);
     c.position.set(cx, clamp(cy, floor, y + this.room), cz);
+    this.up = c.position.y - y;
   }
 
   // How far the camera gets on a line before a wall, a floor or a ceiling is in the way, 0 to 1.

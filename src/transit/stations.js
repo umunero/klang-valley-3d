@@ -14,11 +14,13 @@ import { Streets, ownOf } from '../stations/index.js';
 import * as jamek from './jamekrooms.js';
 import { doorsOf } from './network.js';
 import { passages } from './passage.js';
+import { ROOF, Rooms, roofFrom, roomsOf, waysOut } from './rooms.js';
 import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
 const ROOM = 3.9; // height of an underground platform hall
+const SIGN = 2.3; // the sign over the stairs from the street hangs so high
 
 const C = {
   floor: 0xbdb7ab, hall: 0xc9c3b7, edge: 0x8f8b84, yellow: 0xe9b220, concrete: 0xb9b6ae, dark: 0x3c4147, steel: 0xb4bbc0, frame: 0x5d666d,
@@ -102,7 +104,11 @@ export class Stations {
       this.tracks.keepClear(...toWorld(st, -L.long, m), ...toWorld(st, L.long, m), L.v1 - L.v0 + 6);
     }
     s.r = r;
-    if (s.passage) jamek.prepare(this, s, s.passage);
+    s.rooms = new Rooms([st], roomsOf(s));
+    if (s.passage) {
+      if (st.kind !== 'under') s.passage.around = [...s.passage.parts, ...waysOut(s, s.passage.stations.indexOf(st))];
+      jamek.prepare(this, s, s.passage);
+    }
     return s;
   }
 
@@ -276,7 +282,7 @@ export class Stations {
     const mine = passage.signs.filter((q) => !!passage.parts.find((p) => p.id === q.part).deep === under);
     const { map, part } = passageSigns(mine, passage.plan.boards, this.network.lines);
     s.inner.boards = signMaterial(map);
-    Object.assign(tools, { kit: { railing, sign, bench, poster, escalator }, boards: new Signs(), partOf: part });
+    Object.assign(tools, { kit: { railing, sign, bench, poster, escalator, side }, boards: new Signs(), partOf: part });
     yield;
     if (under) yield* jamek.below(tools, passage);
     else {
@@ -398,7 +404,7 @@ export class Stations {
     const { shape } = e;
     return [
       { x: e.sx, z: e.sz, y: this.world.terrain.at(e.sx, e.sz), near: 1.2 },
-      point(...shape.top, hall), point(...shape.corner, hall), point(...shape.start, hall),
+      point(shape.top[0] - shape.step[1] * STEPS, shape.top[1] + shape.step[0] * STEPS, hall), point(...shape.corner, hall), point(...shape.start, hall),
       point(gate, wall - e.side * 1.2, hall, 0.35), point(gate, wall - e.side * 3.7, hall, 0.35),
       ...(st.kind === 'high' ? [point(gate, lane, hall)] : []),
       point(foot, lane, hall, 0.8), point(foot, stairs.v + STEPS, hall, 0),
@@ -412,14 +418,14 @@ export class Stations {
     return [...this.way(s, near, from).slice(-3).reverse(), ...this.way(s, near, to).slice(-3)];
   }
 
-  // How high the camera may go here, so it does not poke through ceilings.
-  ceiling(x, y, z) {
-    const at = this.locate(x, y, z);
-    if (!at) return null;
-    const { st, L } = at.s;
-    if (st.kind === 'under') return { roof: (st.stacked ? st.ys[at.platform] : st.y) + FLOOR + ROOM - 0.3, max: 3.4 };
-    if (at.hall) return { roof: st.y + L.hall.y + 3.05, max: 3.2 };
-    return { roof: st.y + FLOOR + 3.0, max: 3.8 };
+  // What the camera behind somebody has to know about the rooms of a station around them, or null where there are none.
+  view(x, y, z) {
+    for (const s of this.list) {
+      if (!s.inner?.ready || s.away > 0) continue;
+      const part = s.rooms.part(x, y, z);
+      if (part) return s.rooms.from(part, x, z);
+    }
+    return null;
   }
 
   // How far the camera may go sideways on a platform: glass screens and trains are in its way.
@@ -579,7 +585,7 @@ function* platformShell(b, s) {
 // Curved roofs over each platform, held by a row of posts.
 function* wingRoof(b, s) {
   const { L } = s;
-  const parts = s.kind === 'high' ? [[-L.long + 1.5, L.long - 1.5]] : [[-L.long + 1.5, -10.6], [10.6, L.long - 1.5]];
+  const parts = s.kind === 'high' ? [[-L.long + 1.5, L.long - 1.5]] : [[-L.long + 1.5, -roofFrom(L)], [roofFrom(L), L.long - 1.5]];
   for (const [i, p] of L.platforms.entries()) {
     const island = p.edges[0] >= 0 && p.edges[1] >= 0;
     for (const [from, to] of parts) {
@@ -650,7 +656,7 @@ function* wingRoof(b, s) {
 // One big vault over tracks and platforms, as on the MRT.
 function* vaultRoof(b, s) {
   const { L } = s;
-  const parts = s.kind === 'high' ? [[-L.long, L.long]] : [[-L.long, -10.6], [10.6, L.long]];
+  const parts = s.kind === 'high' ? [[-L.long, L.long]] : [[-L.long, -roofFrom(L)], [roofFrom(L), L.long]];
   const w0 = L.v0 - 1.1, w1 = L.v1 + 1.1, m = (w0 + w1) / 2, half = (w1 - w0) / 2;
   const base = FLOOR + (s.st.sunken ? 4.9 : 3.3), rise = Math.min(5.2, half * 0.42);
   const N = 14;
@@ -784,6 +790,26 @@ function* legs(b, s, terrain) {
   }
 }
 
+// A roof that follows stairs from x0 to x1, with y0 and y1 as the heights of the steps there. o: how far it reaches to each side of z.
+function slopingRoof(b, s, x0, x1, y0, y1, z, o) {
+  const top = [[x0, y0 + ROOF + 0.12, z - o], [x0, y0 + ROOF + 0.12, z + o], [x1, y1 + ROOF + 0.12, z + o], [x1, y1 + ROOF + 0.12, z - o]];
+  b.use(C.roof, KIND.ribs).face(top);
+  b.use(C.under, 0, { night: 0.45, lit: 0.27 }).face(top.map(([p, q, r]) => [p, q - 0.12, r]).reverse());
+  b.use(s.color, KIND.paint, { night: 0.35 });
+  for (const k of [-1, 1]) {
+    const f = [[x0, y0 + ROOF, z + k * o], [x1, y1 + ROOF, z + k * o], [x1, y1 + ROOF + 0.12, z + k * o], [x0, y0 + ROOF + 0.12, z + k * o]];
+    b.face(k > 0 ? f : f.reverse());
+  }
+}
+
+// The roof over the stairs of a station on the ground: from where to where, and how high the steps are there. It goes from the
+// hall to a little below the roof of the platform.
+function stairRoof(L, q) {
+  const far = Math.sign(q.u1) * (roofFrom(L) + 0.3), h = (u) => FLOOR + ((q.u1 - u) / (q.u1 - q.u0)) * (L.hall.y - FLOOR);
+  const [x0, x1] = [q.u0, far].sort((p, r) => p - r);
+  return { x0, x1, y0: h(x0), y1: h(x1), far, h };
+}
+
 // The walls around the stairs, where they pass through floors.
 function* stairShafts(b, s) {
   const { L } = s;
@@ -819,6 +845,10 @@ function* stairShafts(b, s) {
       const t = 0.35;
       const f = [[foot + Math.sign(head - foot) * t * RUN, lo, z0], [head, hi - t, z0], [head, hi - t, z1], [foot + Math.sign(head - foot) * t * RUN, lo, z1]];
       b.use(C.under, 0, { night: 0.4, lit: 0.22 }).face(head > foot ? f : f.reverse());
+      const { x0: from, x1: to, y0, y1, h } = stairRoof(L, q);
+      slopingRoof(b, s, from, to, y0, y1, q.v, STAIR / 2 + 0.2);
+      b.use(C.frame, 0, { night: 0.4 });
+      for (const u of range(from + 0.6, to - 0.6, 3.4)) for (const z of [z0, z1]) b.box(u - 0.05, u + 0.05, h(u), h(u) + ROOF + 0.05, z - 0.05, z + 0.05, 'xXzZ');
     } else {
       const f = [[head, lo, z0], [head, lo, z1], [head, -2.05, z1], [head, -2.05, z0]];
       b.use(C.panel, KIND.panel, { night: 0.6 }).face(head > foot ? f.reverse() : f);
@@ -862,15 +892,7 @@ function walkwayShell(b, s, e, frame) {
     b.use(C.frame, 0, { night: 0.4 });
     for (const q of range(0.3, run - 0.2, 3.4)) b.box(q - 0.05, q + 0.05, y - (q / run) * drop, y - (q / run) * drop + 2.8, z - 0.05, z + 0.05, 'xXzZ');
   }
-  const o = w + 0.35;
-  const top = [[-0.2, y + 2.87, -o], [-0.2, y + 2.87, o], [run + 0.3, y - drop + 2.87, o], [run + 0.3, y - drop + 2.87, -o]];
-  b.use(C.roof, KIND.ribs).face(top);
-  b.use(C.under, 0, { night: 0.45, lit: 0.27 }).face(top.map(([p, q, r]) => [p, q - 0.12, r]).reverse());
-  b.use(s.color, KIND.paint, { night: 0.35 });
-  for (const k of [-1, 1]) {
-    const f = [[-0.2, y + 2.75, k * o], [run + 0.3, y - drop + 2.75, k * o], [run + 0.3, y - drop + 2.87, k * o], [-0.2, y + 2.87, k * o]];
-    b.face(k > 0 ? f : f.reverse());
-  }
+  slopingRoof(b, s, -0.2, run + 0.3, y, y - drop, 0, w + 0.35);
   b.move = frame;
 }
 
@@ -974,7 +996,7 @@ function* platformInside(t) {
       b.box(from, to, FLOOR, FLOOR + 1.05, z - 0.05, z + 0.05, 'YzZ');
       b.use(s.color, KIND.paint, { night: 0.6 }).box(from, to, FLOOR + 0.82, FLOOR + 0.92, z - 0.058, z + 0.058, 'zZ');
       b.use(C.steel, KIND.steel, { night: 0.5 }).beam([from, FLOOR + 1.1, z], [to, FLOOR + 1.1, z], 0.08, 0.06);
-      t.wall(from, back + k * 0.1, to, back + k * 0.1, FLOOR - 0.3, FLOOR + 2.4);
+      t.wall(from, back + k * 0.1, to, back + k * 0.1, FLOOR - 0.3, FLOOR + 3.3); // up to the roof, for the camera
       const busy = L.stairs.filter((q) => q.platform === i).map(span);
       const clear = (u, r) => !busy.some(([x, y]) => u > x - r && u < y + r);
       let n = i * 3;
@@ -1039,6 +1061,7 @@ function* platformInside(t) {
     // Half steps, half escalator.
     b.use(0xa8a39a, KIND.concrete, { night: 0.8 }).steps(x0, x1, ya, yb, z0 + 0.1, q.v + 0.18);
     escalator(t, x0, x1, ya, yb, q.v + 0.24, z1 - 0.08);
+    side(t, x0, x1, ya, yb, q.v + 0.28);
     t.floor([[x0, ya, z0], [x0, ya, z1], [x1, yb, z1], [x1, yb, z0]]);
     const slope = (yb - ya) / (x1 - x0);
     const h = (x) => ya + (x - x0) * slope;
@@ -1056,10 +1079,10 @@ function* platformInside(t) {
       if (!s.passage) sign(t, t.signs, PART[`exit${Math.min(3, Math.max(0, st.exits.length - 1))}`], [q.u1 + (up ? 0.02 : -0.02), FLOOR + 2.5, q.v], 1.5, 0.75, up ? 'X' : 'x');
     } else {
       // The steps stand on the platform: walls at the sides, and nobody walks under the low part.
-      for (const z of [z0, z1]) {
-        t.wall(x0, z, x1, z, FLOOR, hall + 1.1);
-        b.use(C.steel, KIND.steel, { night: 0.6 });
-      }
+      for (const z of [z0, z1]) t.wall(x0, z, x1, z, FLOOR, hall + 1.1);
+      const r = stairRoof(L, q), o = STAIR / 2 + 0.2;
+      t.floor([[r.x0, r.y0 + ROOF, q.v - o], [r.x0, r.y0 + ROOF, q.v + o], [r.x1, r.y1 + ROOF, q.v + o], [r.x1, r.y1 + ROOF, q.v - o]]);
+      t.lintel(r.far, q.v - o, r.far, q.v + o, r.h(r.far) + ROOF);
     }
   }
   void g;
@@ -1075,6 +1098,17 @@ function escalator(t, x0, x1, y0, y1, z0, z1) {
   }
   b.use(0x17181a, 0, { night: 0.4 });
   for (const z of [z0 + 0.04, z1 - 0.04]) b.beam([x0, y0 + 0.86, z], [x1, y1 + 0.86, z], 0.09, 0.06);
+}
+
+// The side of an escalator at z, next to steps or to another escalator: nobody walks across it, and the camera does not look
+// through it. A wall that rises with it in short pieces. At its ends it lies a little to one side, so that whoever comes right
+// at it gets past. at: turns a place along and across it into station coordinates.
+function side(t, x0, x1, y0, y1, z, at = (x, q) => [x, q]) {
+  const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 0.7));
+  for (let i = 0; i < n; i++) {
+    const a = i / n, c = (i + 1) / n, ya = y0 + (y1 - y0) * a, yc = y0 + (y1 - y0) * c;
+    t.wall(...at(x0 + (x1 - x0) * a, z - (i ? 0 : 0.1)), ...at(x0 + (x1 - x0) * c, z + (i < n - 1 ? 0 : 0.1)), Math.min(ya, yc) - 0.3, Math.max(ya, yc) + 0.9);
+  }
 }
 
 // Glass screens along the platform edge between two places, leaving the doorways open.
@@ -1182,7 +1216,9 @@ function* hallInside(t) {
       }
       if (!q) break;
       from = q.v + STAIR / 2;
-      b.box(x - 0.06, x + 0.06, y + 2.75, top, to, from, 'xXy');
+      b.box(x - 0.06, x + 0.06, y + ROOF, top, to, from, 'xXy');
+      t.lintel(x, to, x, from, y + ROOF);
+      t.wall(x, to, x, from, y + ROOF, top);
     }
     const f = k > 0 ? 'x' : 'X';
     for (const z of range(L.v0 + 1.6, L.v1 - 1.6, 2.1)) {
@@ -1230,11 +1266,13 @@ function* hallInside(t) {
 function walkwayInside(t, e, frame) {
   const { s, b, signs } = t;
   const { L } = s;
-  const { shape, drop, side, dir } = e;
+  const { shape, drop, side: out, dir } = e;
   const y = L.hall.y, w = EXIT / 2;
-  const z0 = shape.start[1], z1 = shape.corner[1] + side * w;
+  const z0 = shape.start[1], z1 = shape.corner[1] + out * w;
   t.floor([[e.u - w, y, z0], [e.u - w, y, z1], [e.u + w, y, z1], [e.u + w, y, z0]]);
-  const turnAt = shape.corner[1] - side * w;
+  const end = z1 + out * 0.35;
+  t.floor([[e.u - w - 0.35, y + ROOF, z0], [e.u - w - 0.35, y + ROOF, end], [e.u + w + 0.35, y + ROOF, end], [e.u + w + 0.35, y + ROOF, z0]]);
+  const turnAt = shape.corner[1] - out * w;
   for (const k of [-1, 1]) railing(t, [e.u + k * w, y, z0], [e.u + k * w, y, dir === k ? turnAt : z1], { high: 1.15, night: 0.7 });
   if (dir) railing(t, [e.u - w, y, z1], [e.u + w, y, z1], { high: 1.15, night: 0.7 });
   b.use(C.lamp, 0, { glow: 0.85 });
@@ -1246,6 +1284,7 @@ function walkwayInside(t, e, frame) {
     b.move = turn;
     b.use(0xa8a39a, KIND.concrete, { night: 0.75 }).steps(0, run, y, y - drop, -w + 0.1, 0.55);
     escalator({ ...t, b }, 0, run, y, y - drop, 0.6, w - 0.1);
+    side(t, 0, run, y, y - drop, 0.64, (a, c) => { const [u, , v] = local(a, 0, c); return [u, v]; });
     b.use(C.steel, KIND.steel, { night: 0.5 });
     b.beam([0, y + 0.95, -w + 0.16], [run, y - drop + 0.95, -w + 0.16], 0.05);
     b.use(C.lamp, 0, { glow: 0.85 });
@@ -1263,6 +1302,8 @@ function walkwayInside(t, e, frame) {
         t.wall(a[0], a[2], c[0], c[2], y - (q1 / run) * drop - 2.4, y - (q0 / run) * drop + 1.1);
       }
     }
+    const o = w + 0.35;
+    t.floor([[-0.2, y + ROOF, -o], [-0.2, y + ROOF, o], [run + 0.3, y - drop + ROOF, o], [run + 0.3, y - drop + ROOF, -o]].map((r) => local(...r)));
     // Too low to walk under near the bottom.
     const near = Math.min(run, LOW * RUN);
     const a = local(run - near, 0, -w), c = local(run - near, 0, w);
@@ -1272,8 +1313,10 @@ function walkwayInside(t, e, frame) {
   // The sign on the street
   const i = Math.min(3, s.exits.indexOf(e));
   const p = (a, h, c) => frame(...local(a, h, c));
-  const g = y - drop;
-  signs.add([p(run + 0.36, g + 2.3, w + 0.2), p(run + 0.36, g + 2.3, -w - 0.2), p(run + 0.36, g + 2.76, -w - 0.2), p(run + 0.36, g + 2.76, w + 0.2)], PART.front);
+  const g = y - drop, low = (drop > 0.4 ? g : y) + SIGN, left = local(run + 0.36, 0, -w - 0.35), right = local(run + 0.36, 0, w + 0.35);
+  t.lintel(left[0], left[2], right[0], right[2], low); // the camera passes below it, and below the edge of the roof behind it
+  t.wall(left[0], left[2], right[0], right[2], low, low + 0.57);
+  signs.add([p(run + 0.36, low, w + 0.2), p(run + 0.36, low, -w - 0.2), p(run + 0.36, low + 0.46, -w - 0.2), p(run + 0.36, low + 0.46, w + 0.2)], PART.front);
   b.move = turn;
   b.use(C.frame, KIND.steel, { night: 0.5 }).box(run + 0.5, run + 0.62, g - 0.3, g + 3.2, w + 0.6, w + 0.72);
   b.move = frame;
@@ -1438,12 +1481,7 @@ function* underRooms(t) {
       escalator(t, xa, xb, ya, yb, z - w, z - 0.06);
       escalator(t, xa, xb, ya, yb, z + 0.06, z + w);
       t.floor([[xa, ya, z - w], [xa, ya, z + w], [xb, yb, z + w], [xb, yb, z - w]]);
-      // Nobody walks on the edges between them. At its ends this wall is a little beside the middle, so that whoever comes
-      // along the middle gets to their own side, see LANE.
-      for (let i = 0; i < 10; i++) {
-        const [f0, f1] = [i / 10, (i + 1) / 10], far = x1 - x0;
-        t.wall(x0 + far * f0, z - (i ? 0 : 0.1), x0 + far * f1, z + (i < 9 ? 0 : 0.1), F + up * f0 - 0.3, F + up * f1 + 0.9);
-      }
+      side(t, x0, x1, F, F + up, z); // whoever comes along the middle gets to their own side, see LANE
       // The shaft: closed sides, and light from above.
       b.use(0xe7e4dc, KIND.panel, { lit: 0.75 });
       for (const q of [z - w - 0.04, z + w + 0.04]) {

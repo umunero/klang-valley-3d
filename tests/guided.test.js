@@ -13,7 +13,7 @@ test('from any corner of the way the guide leads to every platform', () => {
   for (const part of passage.parts) {
     if (part.id === 'out') continue; // nobody is led there
     const st = passage.stations[part.f];
-    for (let n = 0; n < 4; n++) {
+    for (let n = 0; n < 5; n++) {
       const u = part.u0 + 0.6 + (part.id === 'plaza' ? 2 : 0) + random() * (part.u1 - part.u0 - (part.id === 'plaza' ? 3.2 : 1.2)), v = part.v0 + 0.6 + random() * (part.v1 - part.v0 - 1.2), [x, z] = toWorld(st, u, v);
       world.underground = !!part.deep;
       const y = world.solids.floor(x, z, (part.y2 === undefined ? part.y : Math.max(part.y, part.y2)) + 0.2, 0.1);
