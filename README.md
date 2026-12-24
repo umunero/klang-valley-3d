@@ -73,7 +73,7 @@ for about a minute, counts the pictures and shows the result, which you can copy
 
 At the end of the address, `?2d` opens the light version at once, `?3d` tries the city in any case, and `?check`
 starts the check. `npm run check:devices` does it for eight imitated devices in a hidden Chrome. All results so far:
-[docs/devices.md](docs/devices.md). A real iPhone and a tablet are still missing there.
+[docs/devices.md](docs/devices.md). A tablet and a weak phone are still missing there.
 
 ## How it is made
 

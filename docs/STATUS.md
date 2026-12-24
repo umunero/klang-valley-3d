@@ -20,8 +20,8 @@
 
 ## How it was checked
 
-- `npm test`: 99 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
-  unpacking).
+- `npm test`: 103 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
+  the voice, unpacking).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -30,21 +30,24 @@
 - Firefox and Safari on a Mac: "Check this device", the city by day and by night, a station under the ground, a train
   from inside, the lesson and a whole practice trip. Every sound was as loud as in Chrome, and the voice spoke.
 - Safari on an imitated iPhone: "Check this device", the lesson and a whole practice trip, turning and unfolding it, two
-  fingers at once, another app and the lock screen.
+  fingers at once, another app and the lock screen, the sounds and the voice.
+- A real iPhone with Safari: "Check this device" three times, once in low power mode, all sounds and the voice by ear, the
+  lock screen and another app. The sound came back by itself.
 
 ## Not checked, or not perfect
 
 The next steps are in [NEXT.md](NEXT.md).
 
-- One real phone was used (Android, Chrome): 61 pictures a second, 100 % even. No real iPhone and no tablet; they were
-  only imitated, so nobody knows how smooth the game is there.
+- Two real phones were used: Android with Chrome (61 pictures a second, 100 % even) and an iPhone with Safari (60, 97 to
+  99 %; 30 in low power mode). No tablet and no weak phone; they were only imitated, so nobody knows how smooth the game
+  is there.
 - **Fault:** on that phone the sky is black on the level "medium". The game chose "low" there, which is fine, but faster
   phones may get "medium" by themselves.
 - **Fault:** dark stripes on floors and walls on the levels "medium" and "high", seen on a Mac and on an imitated iPhone.
   The cure is known, see [NEXT.md](NEXT.md).
 - On a laptop with a simple graphics chip, 8 to 14 of 100 pictures come late at the two busiest places.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
-- The sounds were measured, but nobody listened to them.
+- Somebody listened to the sounds on an iPhone only. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
 - Traffic lights work, but have no poles. Shops are typical ones, not the real shop of each address.

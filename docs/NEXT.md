@@ -40,21 +40,22 @@ from this page when it is done.
 
 ## 1. Real phones and tablets
 
-The most important job. One Android phone is done and very smooth (see [devices.md](devices.md)); an iPhone, a tablet and a
-weaker phone are missing. On an imitated iPhone everything works, but that says nothing about the speed of a real one.
+The most important job. One Android phone and one iPhone are done and very smooth (see [devices.md](devices.md)); a tablet and
+a weaker phone are missing.
 
 1. On the computer: `npm run build`, then `npm run preview -- --host`. It prints an address like `http://192.168.0.10:4173`.
    If the phone cannot open it, allow Node.js in the firewall of the computer for private networks.
 2. On the phone, in the same Wi-Fi: open this address and press **Check this device**. Leave the page open for about a
-   minute, until the result is there.
+   minute, until the result is there. Touch the screen when the game asks for it: if it goes dark, the check stops.
 3. Press **Copy the result** and send the text to the computer. Put a line into [devices.md](devices.md).
 4. Then play for five minutes: plan a trip from KLCC to Bukit Bintang, practise it in the city, ride a train, turn the
    phone, go to another app and come back.
 5. On an iPhone or iPad also: lock it and unlock it, the sound has to come back by itself. Try it with the low power mode
-   on. An iPhone that is switched to silent plays no sound; that is normal.
+   on. An iPhone that is switched to silent plays no sound; that is normal. Since iOS 27 these devices run the game slower
+   over such an address than online (see [devices.md](devices.md)), so what is smooth here is smooth there too.
 
-**Done when** an iPhone, a tablet and a weak Android phone show 27 pictures a second or more, more than 75 % even, and no
-errors. That is what the game itself calls "Smooth on this device".
+**Done when** a tablet and a weak phone show 27 pictures a second or more, more than 75 % even, and no errors. That is what
+the game itself calls "Smooth on this device".
 **If not:** the result names the places that were slow. Go on with job 4.
 
 ## 2. All imitated devices
@@ -112,5 +113,5 @@ None of this is necessary. In the order of what one notices first:
 - Traffic lights work but have no poles.
 - Shops are typical ones, not the real shop of each address.
 - Nobody has looked closely at trains that turn round at the end of a line, or at the edges between map tiles.
-- Nobody has tried by hand to sit down in a train, or listened to the sounds. In Safari on a Mac, nobody has tried to make
-  the map larger with two fingers on a real trackpad.
+- Nobody has tried by hand to sit down in a train. In Safari on a Mac, nobody has tried to make the map larger with two
+  fingers on a real trackpad.
