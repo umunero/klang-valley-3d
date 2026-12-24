@@ -35,7 +35,7 @@ export function screen(t, name, line, inside, y0, y1, { out = 0.8, deep = 0.5, e
   let gone = 0;
   for (let i = 1; i < s.at.length; i++) {
     const [p, q, pr, qr] = [s.at[i - 1], s.at[i], rear[i - 1], rear[i]], d = s.outs[i - 1], lift = ([x, z], k = 0.03) => [x + d[0] * k, z + d[2] * k];
-    b.use(frame, KIND.panel, { night: 0.3 });
+    b.use(frame, KIND.paint, { night: 0.3 });
     flat(b, [[p[0], y0 - edge, p[1]], [q[0], y0 - edge, q[1]], [q[0], y1 + edge, q[1]], [p[0], y1 + edge, p[1]]], d);
     flat(b, [[pr[0], y0 - edge, pr[1]], [qr[0], y0 - edge, qr[1]], [qr[0], y1 + edge, qr[1]], [pr[0], y1 + edge, pr[1]]], back(d));
     for (const [y, dir] of [[y1 + edge, UP], [y0 - edge, back(UP)]]) flat(b, [[p[0], y, p[1]], [q[0], y, q[1]], [qr[0], y, qr[1]], [pr[0], y, pr[1]]], dir);
@@ -80,7 +80,12 @@ function lot10(t, y) {
   const { line } = outside(LOT10, inside, 0);
   for (let i = 1; i < line.length; i++) {
     const w = front(line[i - 1], line[i]), n = Math.max(1, Math.round(w.long / 6.4));
-    for (let k = 0; k < n; k++) { const a = (w.long * k) / n, c = (w.long * (k + 1)) / n; board(t, 'window', [w.at(c, y + 0.45, 0.13), w.at(a, y + 0.45, 0.13), w.at(a, y + 6.1, 0.13), w.at(c, y + 6.1, 0.13)]); }
+    for (let k = 0; k < n; k++) { 
+      // Two pictures, each also mirrored, so that no window is like its neighbours.
+      const a = (w.long * k) / n, c = (w.long * (k + 1)) / n;
+      const [u0, v0, u1, v1] = t.part((i + k) % 2 ? 'window' : 'window2');
+      t.signs.add([w.at(c, y + 0.45, 0.13), w.at(a, y + 0.45, 0.13), w.at(a, y + 6.1, 0.13), w.at(c, y + 6.1, 0.13)].map((p) => t.move(...p)), (i + (k >> 1)) % 2 ? [u1, v0, u0, v1] : [u0, v0, u1, v1]);
+    }
   }
   clad(t, LOT10, inside, y + 6.2, [
     { to: y + 6.9, color: 0x4a2a2c, kind: KIND.paint, night: 0.5, out: 0.8 },
@@ -137,9 +142,9 @@ function wolo(t, y) {
   const inside = [0, 1165], { b, plain } = t;
   clad(t, WOLO, inside, y - 0.6, [{ to: y + 5.5, color: (n) => (n % 2 ? 0x6a5140 : 0x5f4838), kind: KIND.tile, night: 0.7, lit: 0.02 }], { panel: 3.6, off: 0.1 });
   clad(t, WOLO, inside, y + 5.5, [
-    { to: y + 13.2, color: (n) => (n % 2 ? 0x6a5140 : 0x5f4838), kind: KIND.tile, night: 0.7, lit: 0.02 }, { to: y + 14.2, color: 0x24262a, kind: KIND.paint, night: 0.5, out: 0.5 },
-    ...Array.from({ length: 5 }, (_, i) => [{ to: y + 24.2 + i * 10.4, color: (n) => [0x484a4c, 0x3f4143, 0x525456][n % 3], kind: KIND.panel, night: 0.05 }, { to: y + 24.6 + i * 10.4, color: 0x24211c, kind: KIND.steel, night: 0.2, out: 0.12 }]).flat(),
-    { to: y + 68, color: 0x1a1e22, kind: KIND.steel, night: 0.2, out: 0.12 },
+    { to: y + 13.2, color: (n) => (n % 2 ? 0x6a5140 : 0x5f4838), kind: KIND.tile, night: 0.7, lit: 0.02 }, { to: y + 14.2, color: 0x2a2723, kind: KIND.paint, night: 0.5, out: 0.5 },
+    ...Array.from({ length: 5 }, (_, i) => [{ to: y + 24.2 + i * 10.4, color: (n) => [0x514638, 0x463c30, 0x5c5041][n % 3], kind: KIND.paint }, { to: y + 24.6 + i * 10.4, color: 0x24211c, kind: KIND.paint, night: 0.2, out: 0.12 }]).flat(),
+    { to: y + 68, color: 0x211e1a, kind: KIND.paint, night: 0.2, out: 0.12 },
   ], { panel: 4.4 });
   // Two rows of round arches with green grey glass and pale edges.
   for (const [p, q] of [[WOLO[0], WOLO[1]], [WOLO[2], WOLO[3]], [WOLO[4], WOLO[5]]]) {
@@ -359,13 +364,61 @@ export function* hedges(t) {
 }
 const at2 = (w, s, o) => { const [x, , z] = w.at(s, 0, o); return [x, z]; };
 
+// Railings of steel along the kerb where no hedge stands, each from one end to the other.
+export const RAILINGS = [[[9.1, 1194.5], [-5, 1205.8]], [[15.8, 1204.9], [-0.8, 1218]], [[-35.2, 1288.4], [-33, 1298]], [[-41.2, 1267], [-39.1, 1275.5]], [[-69.2, 1267.8], [-63.4, 1263.2]]];
+export function railings(t) {
+  for (const [p, q] of RAILINGS) {
+    const w = front(p, q), n = Math.max(1, Math.round(w.long / 2.8)), foot = (s) => { const [x, , z] = w.at(s); return [x, t.ground(x, z) + 0.1, z]; };
+    const up = ([x, y, z], h) => [x, y + h, z], y = t.ground(...p);
+    t.b.use(0xaeb3b5, KIND.steel, { night: 0.6 });
+    for (let i = 0; i <= n; i++) {
+      const a = foot((w.long * i) / n);
+      t.b.beam(a, up(a, 1.05), 0.07);
+      if (i === n) continue;
+      const c = foot((w.long * (i + 1)) / n);
+      t.b.beam(up(a, 1.02), up(c, 1.02), 0.06);
+      if (t.plain) continue;
+      // Flat bars are enough: nobody sees how thick they are.
+      const bar = (u0, u1, h0, h1) => {
+        const at = (u, h) => up(a.map((v, j) => mix(v, c[j], u)), h), four = [at(u0, h0), at(u1, h0), at(u1, h1), at(u0, h1)];
+        flat(t.b, four, w.out);
+        flat(t.b, four, back(w.out));
+      };
+      bar(0, 1, 0.18, 0.23);
+      for (let k = 1; k < 6; k++) bar(k / 6 - 0.006, k / 6 + 0.006, 0.23, 1);
+    }
+    t.wall(...p, ...q, y - 1, y + 1.2);
+  }
+}
+
+// Traffic lights: a pole at the kerb with an arm over the road. [x, z, the way the cars go, length of the arm; under 0 it points to the left].
+// The game does not tell the city which light is on, so the lamps stay dark.
+export const LIGHTS = [[-41.6, 1265.2, -1.89, 5.2], [-22.6, 1262.1, -1.89, -5.2], [-2, 1219, 2.51, 5.2], [-12, 1207.1, 2.51, -5.2]];
+export function lights(t) {
+  for (const [x, z, turn, arm] of LIGHTS) standing(t, x, t.ground(x, z), z, turn, (o) => {
+    const { b } = o, m = t.plain ? 5 : 6;
+    b.use(0x2b2e31, KIND.paint, { night: 0.5 }).tube([0, -0.3, 0], [0, 6.1, 0], 0.11, 0.08, m, true);
+    b.beam([0, 5.9, 0], [0, 6.2, arm], 0.11);
+    for (const [v, low] of [[0, 2.7], [arm, 5.5]]) {
+      b.use(0x1b1c1e, KIND.paint, { night: 0.4 }).box(-0.3, -0.1, low, low + 1.15, v - 0.2, v + 0.2);
+      [0x2f8a55, 0xb98a24, 0xa8322c].forEach((color, i) => {
+        b.use(color, KIND.paint, { night: 0.5 });
+        const h = low + 0.2 + i * 0.37;
+        flat(b, Array.from({ length: m }, (_, k) => { const a = (k / m) * 6.2832; return [-0.31, h + Math.sin(a) * 0.14, v + Math.cos(a) * 0.14]; }), [-1, 0, 0]);
+      });
+    }
+    o.wall(-0.12, 0, 0.12, 0, -0.5, 6);
+    o.wall(0, -0.12, 0, 0.12, -0.5, 6);
+  });
+}
+
 // The columns of the monorail at the crossing get screens all around, above the heads. The columns themselves are in the map.
 // [x, z, the way of the line, height].
 export const COLUMNS = [[-28.2, 1244.54, -1.91, 7.4], [-36.25, 1215.9, -1.89, 6.7], [-18.95, 1273.2, -1.89, 8.1]];
 export function wraps(t) {
   COLUMNS.forEach(([x, z, turn, top], i) => standing(t, x, t.ground(x, z), z, turn, (o) => {
     const a = 0.8, c = 1.3;
-    o.b.use(0x211d18, KIND.panel, { night: 0.5 }).box(-a, a, -0.4, 2.7, -a, a, 'xXzZ').box(-c, c, 2.7, top, -c, c, 'xXyYzZ');
+    o.b.use(DARK, KIND.paint, { night: 0.5 }).box(-a, a, -0.4, 2.7, -a, a, 'xXzZ').box(-c, c, 2.7, top, -c, c, 'xXyYzZ');
     const low = 2.95, high = top - 0.25, w = c * 0.93;
     for (const to of [-1, 1]) {
       const d = to * (c + 0.03);
@@ -388,7 +441,7 @@ export function cube(t, x, z) {
     const p = (i, j, k) => { const u = i * a, h = j * a; return [u * c - h * s, 0.45 + a * (c + s) + u * s + h * c, k * a]; };
     const sides = [[[1, 0, 0], [[1, -1, 1], [1, -1, -1], [1, 1, -1], [1, 1, 1]]], [[-1, 0, 0], [[-1, -1, -1], [-1, -1, 1], [-1, 1, 1], [-1, 1, -1]]], [[0, 0, 1], [[-1, -1, 1], [1, -1, 1], [1, 1, 1], [-1, 1, 1]]], [[0, 0, -1], [[1, -1, -1], [-1, -1, -1], [-1, 1, -1], [1, 1, -1]]], [[0, 1, 0], [[-1, 1, 1], [1, 1, 1], [1, 1, -1], [-1, 1, -1]]], [[0, -1, 0], [[-1, -1, -1], [1, -1, -1], [1, -1, 1], [-1, -1, 1]]]];
     for (const [[i, j, k], corners] of sides) {
-      b.use(DARK, KIND.panel, { night: 0.4 });
+      b.use(DARK, KIND.paint, { night: 0.4 });
       flat(b, corners.map((q) => p(...q)), [i * c - j * s, i * s + j * c, k]);
       if (!j) board(o, 'cube', corners.map((q) => { const [u, h, v] = p(...q.map((v2, m) => ([i, j, k][m] ? v2 * 1.012 : v2 * 0.94))); return [u, h, v]; }));
     }

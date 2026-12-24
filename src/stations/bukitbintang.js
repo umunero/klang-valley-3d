@@ -6,7 +6,7 @@
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
-import { alor, crystalFountain, cube, fronts, hedges, lantern, wraps } from './bukitbintang/look.js';
+import { alor, crystalFountain, cube, fronts, hedges, lights, railings, lantern, wraps } from './bukitbintang/look.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
 import { boardAcross, board, busStop, covered, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
@@ -407,6 +407,8 @@ function* near(t) {
   [['drink', 0.7], ['malaysia', -0.9], ['bloom', 0.5]].forEach(([picture, turn], i) => lantern(t, THINGS[11 + i][1], THINGS[11 + i][2], turn, picture));
   yield;
   wraps(t);
+  lights(t);
+  railings(t);
   yield* hedges(t);
   crystalFountain(t, 153, 1074);
   yield* alor(t);

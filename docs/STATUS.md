@@ -20,7 +20,7 @@
   signposts, yellow paving, parked motorbikes, food stalls. The crossing after photos: yellow stripes from corner to corner,
   red ground for motorbikes, giant screens above McDonald's, WOLO with its brick foot and red screens, Lot 10 with shop windows
   and its green band, Yayasan Selangor with its pale ledges, all as high as in Street View, a red banner along the monorail,
-  screens around its columns, hedges with banners, the cube on the pavement. Around it Sungei Wang, Fahrenheit 88, Starhill, the gate and the
+  screens around its columns, hedges with banners, railings, traffic lights, the cube on the pavement. Around it Sungei Wang, Fahrenheit 88, Starhill, the gate and the
   fountain of Pavilion, and Jalan Alor with red lanterns and stalls.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
@@ -67,8 +67,8 @@ The next steps are in [NEXT.md](NEXT.md).
   is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
   the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical. The new crossing and malls
   were looked at on the same Mac, by day and by night, on "high" and three of them on "lowest"; their speed was not measured.
-  They have 14,200 triangles seen from afar and 17,400 more close by (7,400 and 5,800 on weak devices). Traffic light poles and
-  the railings along the kerbs are still missing. The pictures on the
+  They have 14,200 triangles seen from afar and 18,900 more close by (7,400 and 6,700 on weak devices). The lamps of the
+  traffic lights at the crossing stay dark, also when cars wait. The pictures on the
   screens are made up, and the water of the fountain at Pavilion stands still.
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits. Exit B
   of Tun Razak Exchange still stands in the middle of a zebra crossing.
@@ -77,7 +77,7 @@ The next steps are in [NEXT.md](NEXT.md).
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
-- Traffic lights work, but have no poles. Shops are typical ones, not the real shop of each address, except the names
+- Traffic lights work, but have poles at Bukit Bintang only. Shops are typical ones, not the real shop of each address, except the names
   around Bukit Bintang.
 - "Arrive" in the route planner is real time. The day in the city runs 24 times faster.
 - Changes for some weeks, such as closed platforms or fewer trains, are left out.

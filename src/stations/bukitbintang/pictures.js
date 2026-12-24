@@ -194,6 +194,35 @@ export const PICTURES = {
     g.fillRect(0, 0, w * 0.045, h);
     g.fillRect(w * 0.955, 0, w * 0.045, h);
   } },
+  // Another shop window: bags and shoes on shelves of wood, and a door.
+  window2: { w: 204, h: 184, paint(g, w, h) {
+    const cool = g.createLinearGradient(0, 0, 0, h);
+    ['#eef0ec', '#cfd1c8', '#85857c'].forEach((color, i) => cool.addColorStop(i / 2, color));
+    g.fillStyle = cool;
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) g.fillRect(w * (0.1 + i * 0.22), h * 0.08, w * 0.12, h * 0.025);
+    for (const [row, y] of [0.44, 0.62, 0.8].entries()) {
+      g.fillStyle = '#8a6a48';
+      g.fillRect(w * 0.08, h * y, w * 0.5, h * 0.022);
+      for (let i = 0; i < 5; i++) {
+        g.fillStyle = ['#3b4046', '#a3492f', '#d6b26a', '#5d7080', '#e9e2d2'][(i + row * 2) % 5];
+        const high = h * (row === 2 ? 0.05 : 0.09);
+        g.fillRect(w * (0.1 + i * 0.096), h * y - high, w * 0.066, high);
+      }
+    }
+    g.fillStyle = '#4b5356';
+    g.fillRect(w * 0.66, h * 0.24, w * 0.27, h * 0.72);
+    g.fillStyle = '#b9c0ba';
+    for (const x of [0.675, 0.805]) g.fillRect(w * x, h * 0.26, w * 0.11, h * 0.68);
+    g.fillStyle = '#2a2c2e';
+    g.fillRect(w * 0.62, 0, w * 0.015, h);
+    g.fillRect(0, h * 0.2, w, h * 0.022);
+    g.fillRect(0, h * 0.96, w, h * 0.04);
+    g.fillStyle = '#dfe1e0';
+    g.fillRect(0, 0, w * 0.045, h);
+    g.fillRect(w * 0.955, 0, w * 0.045, h);
+  } },
   // Red and gold, as on the high screens of WOLO.
   festive: { w: 176, h: 236, paint(g, w, h) {
     fill(g, w, h, '#c4141c', '#e8372a', '#a80f18');
