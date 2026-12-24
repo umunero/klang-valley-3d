@@ -9,6 +9,7 @@ import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
 import { geometryOf, meshOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
+import { Streets, ownOf } from '../stations/index.js';
 import { doorsOf } from './network.js';
 import { Display, PART, Signs, posterMap, signMaterial, stationSigns } from './signs.js';
 
@@ -43,12 +44,14 @@ export class Stations {
     this.led = signMaterial(this.display.map);
     this.leaves = { full: leafShape(2.25), half: leafShape(1.32) };
     this.list = network.stations.map((st) => this.prepare(st));
+    this.streets = new Streets(this);
   }
 
   prepare(st) {
     const L = stationLayout(st);
     const { terrain } = this.world;
     const s = { st, L, id: st.id, name: st.name, x: st.x, z: st.z, kind: st.kind, lines: [...new Set(st.stops.map((q) => q.l))].map((l) => this.network.lines[l]) };
+    s.own = ownOf(st); // what only this station has, see src/stations/README.md
     s.style = s.lines[0].id;
     s.vault = ['KG', 'PY', 'SA', 'MR'].includes(s.style);
     s.color = parseInt(s.lines[0].color.slice(1), 16);
@@ -127,6 +130,7 @@ export class Stations {
       if (s.outer && d > shells + 200) this.drop(s, 'outer');
     }
     if (best && idle) this.begin(best, part);
+    this.streets.update(x, z);
     this.deep.visible = this.world.showDeep;
   }
 
@@ -205,9 +209,9 @@ export class Stations {
     yield;
     s.inner.map = map;
     s.inner.material = signMaterial(map);
-    const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs();
+    const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs();
     b.move = g.move = this.frame(st);
-    const tools = { b, g, signs, ads, led, s, walls: [], floors: [], move: b.move, st };
+    const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, s, walls: [], floors: [], move: b.move, st };
     tools.wall = (x0, z0, x1, z1, lo, hi) => tools.walls.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo, st.y + hi);
     tools.floor = (p) => {
       const q = p.map(([x, y, z]) => [...toWorld(st, x, z), st.y + y]);
@@ -230,6 +234,7 @@ export class Stations {
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', meshOf(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
+    if (s.own) this.put(s, 'inner', boards.mesh(s.own.material), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
     s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
@@ -387,8 +392,8 @@ export class Stations {
   // ---------- street entrances of underground stations ----------
 
   *entrances(s) {
-    const b = new Build(), g = new Build(), signs = new Signs();
-    const walls = [], floors = [];
+    const b = new Build(), g = new Build(), signs = new Signs(), boards = new Signs();
+    const walls = [], floors = [], look = s.own?.file.entrances;
     const { terrain } = this.world;
     for (const [i, e] of s.exits.entries()) {
       yield;
@@ -396,10 +401,10 @@ export class Stations {
       const base = e.y - s.st.y;
       const at = (x, y, z) => [e.x - s.x + c * x - q * z, base + y, e.z - s.z + q * x + c * z];
       b.move = g.move = at;
-      const l0 = -ENTRY.l / 2, l1 = ENTRY.l / 2, w = ENTRY.w / 2, inner = 1.36;
+      const l0 = -ENTRY.l / 2, l1 = ENTRY.l / 2, w = look?.[e.name]?.w ?? ENTRY.w / 2, inner = 1.36, stone = look ? look.stone : 0xa8a297;
       const low = Math.min(...[[l0, w], [l0, -w], [l1, w], [l1, -w]].map(([x, z]) => terrain.at(e.x + c * x - q * z, e.z + q * x + c * z))) - e.y - 0.3;
       // The walls around the stairs, wide enough to cover the edge of the opening.
-      b.use(0xa8a297, KIND.stone, { night: 0.5, lit: 0.1 });
+      b.use(stone, look ? KIND.tile : KIND.stone, { night: 0.5, lit: look ? 0.02 : 0.1 });
       for (const k of [-1, 1]) {
         b.box(l0 + 1.2, l1, low, 0.95, Math.min(k * inner, k * w), Math.max(k * inner, k * w), 'xXYzZ');
         b.box(l0 + 1.2, l1, -5, low, k * inner, k * w, k > 0 ? 'z' : 'Z');
@@ -410,6 +415,19 @@ export class Stations {
       b.use(0x77736b, KIND.tile).box(l0 - 0.8, l0 + 1.2, low, 0.03, -w, w, 'xXYzZ');
       // Light at the bottom of the stairs.
       b.use(C.lamp, 0, { glow: 0.8 }).box(l1 - 2.6, l1 - 0.72, -2.1, -2.0, -0.5, 0.5);
+      // Walls to bump into and the stairs to walk on.
+      const wp = (x, z) => [e.x + c * x - q * z, e.z + q * x + c * z];
+      for (const k of [-1, 1]) for (const z of [inner, w]) walls.push(...wp(l0 + 1.2, k * z), ...wp(l1, k * z), e.y - 6, e.y + 3);
+      walls.push(...wp(l1, -w), ...wp(l1, w), e.y - 6, e.y + 3);
+      for (const k of [-1, 1]) walls.push(...wp(l0 + 1.2, k * inner), ...wp(l0 + 1.2, k * w), e.y - 1, e.y + 3);
+      const deep = -(ENTRY.l - 1.9) / RUN;
+      const f4 = [[...wp(l0 + 1.1, -inner), e.y], [...wp(l0 + 1.1, inner), e.y], [...wp(l1 - 0.7, inner), e.y + deep], [...wp(l1 - 0.7, -inner), e.y + deep]];
+      floors.push(...f4[0], ...f4[1], ...f4[2], ...f4[0], ...f4[2], ...f4[3]);
+      if (look) {
+        const wall = (x0, z0, x1, z1, lo, hi) => walls.push(...wp(x0, z0), ...wp(x1, z1), e.y + lo, e.y + hi);
+        look[e.name].build({ b, g, signs: boards, move: at, wall, plain: this.quality.plain, part: s.own.part, high: (x, z) => terrain.at(...wp(x, z)) - e.y });
+        continue;
+      }
       // Glass box and roof.
       b.use(C.frame, KIND.steel);
       for (const x of [l0 + 1.3, l0 + 3.8, l0 + 6.3, l1 - 0.35]) for (const k of [-1, 1]) b.box(x - 0.05, x + 0.05, 0.95, 3.0, k * (w - 0.42) - 0.05, k * (w - 0.42) + 0.05, 'xXzZ');
@@ -431,18 +449,11 @@ export class Stations {
       const f = PART[`exit${Math.min(3, i)}`];
       signs.add(place([[l0 - 0.64, 2.7, w - 0.3], [l0 - 0.64, 2.7, w + 0.82], [l0 - 0.64, 3.26, w + 0.82], [l0 - 0.64, 3.26, w - 0.3]]), f);
       signs.add(place([[l0 - 0.48, 2.7, w + 0.82], [l0 - 0.48, 2.7, w - 0.3], [l0 - 0.48, 3.26, w - 0.3], [l0 - 0.48, 3.26, w + 0.82]]), f);
-      // Walls to bump into and the stairs to walk on.
-      const wp = (x, z) => [e.x + c * x - q * z, e.z + q * x + c * z];
-      for (const k of [-1, 1]) for (const z of [inner, w]) walls.push(...wp(l0 + 1.2, k * z), ...wp(l1, k * z), e.y - 6, e.y + 3);
-      walls.push(...wp(l1, -w), ...wp(l1, w), e.y - 6, e.y + 3);
-      for (const k of [-1, 1]) walls.push(...wp(l0 + 1.2, k * inner), ...wp(l0 + 1.2, k * w), e.y - 1, e.y + 3);
-      const deep = -(ENTRY.l - 1.9) / RUN;
-      const f4 = [[...wp(l0 + 1.1, -inner), e.y], [...wp(l0 + 1.1, inner), e.y], [...wp(l1 - 0.7, inner), e.y + deep], [...wp(l1 - 0.7, -inner), e.y + deep]];
-      floors.push(...f4[0], ...f4[1], ...f4[2], ...f4[0], ...f4[2], ...f4[3]);
     }
     if (!b.idx.length) return;
     this.put(s, 'inner', meshOf(b, this.solid), this.open);
     this.put(s, 'inner', signs.mesh(s.inner.material), this.open, false);
+    if (look) this.put(s, 'inner', boards.mesh(s.own.material), this.open, false);
     const pane = this.put(s, 'inner', meshOf(g, this.glass), this.open, false);
     pane.renderOrder = 5;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors));
@@ -851,7 +862,7 @@ function hanging(t, part, [x, y, z], w, h, axis, list = t.signs) {
 function bench(t, x, y, z, along = 'x', wide = 1.9) {
   const { b } = t;
   const box = (x0, x1, y0, y1, z0, z1, f) => (along === 'x' ? b.box(x + x0, x + x1, y + y0, y + y1, z + z0, z + z1, f) : b.box(x + z0, x + z1, y + y0, y + y1, z + x0, z + x1, f));
-  b.use(C.seat, KIND.steel, { night: 0.7 });
+  b.use(t.s?.own?.file.seat ?? C.seat, KIND.steel, { night: 0.7 });
   const n = Math.round(wide / 0.48);
   for (let i = 0; i < n; i++) {
     const p = -wide / 2 + (i * wide) / n;
@@ -1058,7 +1069,8 @@ function* hallInside(t) {
     } else for (let u = -U + 1; u < U - 1.5; u += 4) b.box(u, u + 2, top - 0.05, top, z - 0.09, z + 0.09, 'yxXzZ');
   }
   // Outer walls: a low solid part, glass above, and doorways to the walkways.
-  const doorsAt = (side) => s.exits.filter((e) => e.side === side).map((e) => e.u);
+  const ways = [...s.exits, ...(s.own?.file.doors ?? [])]; // to the street, and to bridges of its own
+  const doorsAt = (side) => ways.filter((e) => e.side === side).map((e) => e.u);
   for (const side of [-1, 1]) {
     yield;
     const z = side < 0 ? L.v0 + 0.06 : L.v1 - 0.06;
@@ -1136,7 +1148,7 @@ function* hallInside(t) {
     }
   }
   // Ticket gates in front of every exit.
-  for (const [i, e] of s.exits.entries()) {
+  for (const [i, e] of ways.entries()) {
     yield;
     const z = (e.side > 0 ? L.v1 : L.v0) - e.side * 2.3;
     const wall = e.side > 0 ? L.v1 : L.v0;
@@ -1147,7 +1159,8 @@ function* hallInside(t) {
       b.use(0x2fd06a, KIND.screen, { glow: 0.7 }).box(e.u + x - 0.06, e.u + x + 0.06, y + 0.7, y + 0.82, z - e.side * 0.752 - 0.004, z - e.side * 0.752 + 0.004);
       for (const k of [-0.13, 0.13]) t.wall(e.u + x + k, z - 0.75, e.u + x + k, z + 0.75, y, y + 1);
     }
-    hanging(t, PART[`exit${Math.min(3, i)}`], [e.u, y + 2.35, wall - e.side * 0.6], 1.6, 0.8 * 0.8, 'z');
+    if (e.board) hanging(t, s.own.part(e.board), [e.u, y + 2.42, wall - e.side * 0.6], 2.9, 0.5, 'z', t.boards);
+    else hanging(t, PART[`exit${Math.min(3, i)}`], [e.u, y + 2.35, wall - e.side * 0.6], 1.6, 0.8 * 0.8, 'z');
   }
 }
 
@@ -1215,7 +1228,8 @@ function* underRooms(t) {
   s.lifts = [];
   const end = L.long + 5;
   const bare = s.style === 'KT'; // the airport trains have no platform doors
-  const paint = [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
+  const look = s.own?.file.room ?? {}, thick = look.thick ?? 0; // how far its wall stands out
+  const paint = look.wall ?? [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
   const levels = st.stacked ? [0, 1] : [0];
   for (const lv of levels) {
     const p = L.platforms[st.stacked ? lv : 0];
@@ -1232,7 +1246,7 @@ function* underRooms(t) {
         b.face(up ? q : q.reverse());
       };
       const A = p.edges[0] >= 0 ? 0.9 : 0, B = p.edges[1] >= 0 ? 0.9 : 0;
-      b.use(0xb3aea4, KIND.tile, { lit });
+      b.use(look.floor ?? 0xb3aea4, KIND.tile, { lit });
       quad((u) => p.a(u) + A, (u) => p.b(u) - B, F);
       t.floor([[u0, F, p.a(u0)], [u0, F, p.b(u0)], [u1, F, p.b(u1)], [u1, F, p.a(u1)]]);
       b.use(C.yellow, KIND.bumps, { lit });
@@ -1242,7 +1256,8 @@ function* underRooms(t) {
       if (A) quad(p.a, (u) => p.a(u) + 0.45, F);
       if (B) quad((u) => p.b(u) - 0.45, p.b, F);
       // Ceiling: a white middle with dark sides
-      b.use(0xe4e4df, KIND.panel, { lit: 0.78 });
+      if (look.ceiling) b.use(look.ceiling, KIND.louver, { lit: 0.5 });
+      else b.use(0xe4e4df, KIND.panel, { lit: 0.78 });
       const w = (u) => p.b(u) - p.a(u);
       quad((u) => p.a(u) + w(u) * 0.16, (u) => p.b(u) - w(u) * 0.16, R, false);
       b.use(0x555a5f, KIND.louver, { lit: 0.5 });
@@ -1328,8 +1343,8 @@ function* underRooms(t) {
         bench(t, u + 2.2, F, m(u), 'z', 1.9);
       } else {
         const back = p.edges[0] < 0 ? p.a(u) : p.b(u), k = p.edges[0] < 0 ? 1 : -1;
-        if (n % 2) sign(t, t.signs, PART.name, [u, F + 1.5, back + k * 0.03], 3.6, 0.52, k > 0 ? 'Z' : 'z');
-        else sign(t, t.ads, poster(n), [u, F + 0.8, back + k * 0.03], 1.0, 1.95, k > 0 ? 'Z' : 'z');
+        if (n % 2) sign(t, t.signs, PART.name, [u, F + 1.5, back + k * (0.03 + thick)], 3.6, 0.52, k > 0 ? 'Z' : 'z');
+        else sign(t, t.ads, poster(n), [u, F + 0.8, back + k * (0.03 + thick)], 1.0, 1.95, k > 0 ? 'Z' : 'z');
         bench(t, u + 3, F, back + k * 0.5);
       }
       n++;
@@ -1343,6 +1358,7 @@ function* underRooms(t) {
       else for (const u of [-30, -12, 12, 30]) hanging(t, u % 4 ? PART.name : PART[`dir${d}`], [u, F + 2.5, f(u) + k * 1.4], 2.7, 0.34, 'z');
       for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led);
     }
+    if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv });
     // Escalators up to the street
     for (const k of [-1, 1]) {
       yield;

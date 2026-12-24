@@ -13,6 +13,9 @@
 - **Landmarks**: Petronas Towers, Suria KLCC with the lake and its fountains, KL Convention Centre, KL Tower, Merdeka 118,
   Exchange 106, Batu Caves, Merdeka Square, National Mosque, Masjid Jamek, Thean Hou Temple, Bukit Jalil stadium, Sunway
   Pyramid, Blue Mosque, Putra Mosque. Those at KLCC were modelled after photos.
+- **Stations with a look of their own**: Bukit Bintang (MRT and monorail), after photos: five glass entrances at their real
+  places, the red wall below ground, the monorail with its green signs, roofed bridges from the ticket hall to Lot 10 and
+  Sungei Wang, names on ten malls, hotels and shops, bus stops, signposts, yellow paving, parked motorbikes, food stalls.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
   devices that are much too slow get the lesson and the map; they can still ask for the city.
@@ -21,8 +24,8 @@
 
 ## How it was checked
 
-- `npm test`: 111 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
-  the voice, unpacking, landmarks).
+- `npm test`: 120 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, traffic, people, picture speed,
+  the voice, unpacking, landmarks, stations with a look of their own).
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -47,6 +50,9 @@ The next steps are in [NEXT.md](NEXT.md).
   street lamps close to the player were drawn at the Petronas Towers instead, every second far tree was missing, and on the
   level "medium" the sky was black and floors and walls had dark stripes. The city is right now, but there is more to draw.
   A laptop and all imitated phones are still smooth, see [devices.md](devices.md).
+- Bukit Bintang was looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
+  into all entrances and over the bridges. How smooth it is there has not been measured. Simplified: entrances C and D are
+  more closed than the real ones, the places of bus stops, stalls and motorbikes are typical, and the bus stops name no lines.
 - On a laptop with a simple graphics chip, 8 to 14 of 100 pictures come late at the two busiest places.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.

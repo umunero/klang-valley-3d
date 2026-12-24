@@ -2,6 +2,7 @@
 
 import { PITCHED } from '../../shared/kinds.js';
 import { TILE } from '../../shared/geo.js';
+import { mend } from '../../shared/stations.js';
 
 function reader(a) {
   let i = 0;
@@ -53,5 +54,5 @@ export function decode(t, tx, tz) {
   while (r.more()) tile.areas.push({ kind: r.next(), rings: r.rings() });
   r = reader(t.w);
   while (r.more()) tile.rivers.push({ width: r.next() / 10, pts: r.points(r.next()) });
-  return tile;
+  return mend(tile);
 }

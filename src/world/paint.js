@@ -221,7 +221,7 @@ export function paintGround(tile, size, detail, trees) {
     g.strokeStyle = EARTH.verge;
     g.globalAlpha = 0.75;
     for (const e of roads) {
-      if (e.lift || e.cls > ROAD.street || e.cls === ROAD.primary) continue;
+      if (e.lift || e.town || e.cls > ROAD.street || e.cls === ROAD.primary) continue;
       g.lineWidth = (e.width + (e.cls === ROAD.street ? 4.5 : 8)) * k;
       line(g, e.pts, k);
       g.stroke();

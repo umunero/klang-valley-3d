@@ -13,7 +13,7 @@ export function signMaterial(map) {
   });
 }
 
-const texture = (canvas) => {
+export const texture = (canvas) => {
   const t = new THREE.CanvasTexture(canvas);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;
