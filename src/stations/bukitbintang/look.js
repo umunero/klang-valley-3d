@@ -30,7 +30,7 @@ function outside(line, inside, o) {
 
 // A screen along a line in front of a house, bent like the line, from y0 to y1. It has a dark frame and a back.
 export function screen(t, name, line, inside, y0, y1, { out = 0.8, deep = 0.5, edge = 0.25, frame = DARK } = {}) {
-  const s = outside(line, inside, out), rear = s.push(out - deep), { b } = t, [u0, v0, u1, v1] = t.part(name);
+  const s = outside(line, inside, out), rear = s.push(out - deep), { b } = t, [u0, v0, u1, v1, on] = t.part(name);
   const long = s.at.slice(1).reduce((sum, q, i) => sum + off(s.at[i], q), 0);
   let gone = 0;
   for (let i = 1; i < s.at.length; i++) {
@@ -41,7 +41,7 @@ export function screen(t, name, line, inside, y0, y1, { out = 0.8, deep = 0.5, e
     for (const [y, dir] of [[y1 + edge, UP], [y0 - edge, back(UP)]]) flat(b, [[p[0], y, p[1]], [q[0], y, q[1]], [qr[0], y, qr[1]], [pr[0], y, pr[1]]], dir);
     // The line runs from the right to the left for who reads the board.
     const a = gone / long, c = (gone += off(p, q)) / long, P = lift(p), Q = lift(q);
-    t.signs.add([[Q[0], y0, Q[1]], [P[0], y0, P[1]], [P[0], y1, P[1]], [Q[0], y1, Q[1]]].map((v) => t.move(...v)), [mix(u0, u1, 1 - c), v0, mix(u0, u1, 1 - a), v1]);
+    t.signs.add([[Q[0], y0, Q[1]], [P[0], y0, P[1]], [P[0], y1, P[1]], [Q[0], y1, Q[1]]].map((v) => t.move(...v)), [mix(u0, u1, 1 - c), v0, mix(u0, u1, 1 - a), v1, on]);
   }
   for (const [i, k] of [[0, -1], [s.at.length - 1, 1]]) {
     const w = front(s.line[Math.max(0, i - 1)], s.line[Math.max(1, i)]).along, p = s.at[i], r = rear[i];
@@ -83,8 +83,8 @@ function lot10(t, y) {
     for (let k = 0; k < n; k++) { 
       // Two pictures, each also mirrored, so that no window is like its neighbours.
       const a = (w.long * k) / n, c = (w.long * (k + 1)) / n;
-      const [u0, v0, u1, v1] = t.part((i + k) % 2 ? 'window' : 'window2');
-      t.signs.add([w.at(c, y + 0.45, 0.13), w.at(a, y + 0.45, 0.13), w.at(a, y + 6.1, 0.13), w.at(c, y + 6.1, 0.13)].map((p) => t.move(...p)), (i + (k >> 1)) % 2 ? [u1, v0, u0, v1] : [u0, v0, u1, v1]);
+      const [u0, v0, u1, v1, on] = t.part((i + k) % 2 ? 'window' : 'window2');
+      t.signs.add([w.at(c, y + 0.45, 0.13), w.at(a, y + 0.45, 0.13), w.at(a, y + 6.1, 0.13), w.at(c, y + 6.1, 0.13)].map((p) => t.move(...p)), (i + (k >> 1)) % 2 ? [u1, v0, u0, v1, on] : [u0, v0, u1, v1, on]);
     }
   }
   clad(t, LOT10, inside, y + 6.2, [

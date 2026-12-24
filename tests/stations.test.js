@@ -42,6 +42,7 @@ class Boards {
 
   add(points, part) {
     assert.ok(points.length === 4 && points.flat().every(Number.isFinite) && part.every(Number.isFinite));
+    assert.ok(part[4] === 0 || part[4] === 1, 'the fifth number, which says in which picture the board is, got lost');
     this.all.push(points);
     this.idx.push(0, 1, 2, 0, 2, 3);
   }
@@ -49,8 +50,9 @@ class Boards {
 
 // What a file builds: triangles and walls.
 function made(file, run, plain) {
-  const b = new Build(), g = new Build(), signs = new Boards(), walls = [], plan = arrange(file.boards);
-  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part: (name) => partOf(plan, name), ground: (x, z) => terrain.at(x, z), wall: (...w) => walls.push(w) };
+  const b = new Build(), g = new Build(), signs = new Boards(), walls = [], plans = [file.boards, file.pictures ?? {}].map(arrange);
+  const part = (name) => { const on = plans.findIndex((p) => name in p.at); return [...partOf(plans[on], name), on]; };
+  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, ground: (x, z) => terrain.at(x, z), wall: (...w) => walls.push(w) };
   b.move = g.move = t.move;
   const steps = run(t);
   if (steps?.next) while (!steps.next().done);
@@ -70,8 +72,8 @@ test('every site has a file, and its stations exist', () => {
 });
 
 test('boards do not overlap in their picture', () => {
-  for (const { boards } of files) {
-    const { W, H, at } = arrange(boards), all = Object.values(at);
+  for (const { boards, pictures = {} } of files) for (const list of [boards, pictures]) {
+    const { W, H, at } = arrange(list), all = Object.values(at);
     assert.ok(W <= 2048 && H <= 2048, `${H} dots high`);
     all.forEach(([x, y, w, h], i) => {
       assert.ok(x >= 0 && y >= 0 && x + w <= W && y + h <= H);
