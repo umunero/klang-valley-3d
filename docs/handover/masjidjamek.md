@@ -1,6 +1,10 @@
 # Handover: Masjid Jamek (job 7a)
 
-Branch `claude/job-7a-again-5348db`, not pushed. Stopped on 25 December 2026, before the first walk in the browser.
+**Do not go on here.** Another device did the same step at the same time and is further: go on with the branch
+`claude/intelligent-rosalind-d60f31` (from `3123564`), where the walk was tried in the game. This branch is only kept to compare.
+See the overview on the branch `handover-2026-12-25`, `docs/handover/README.md`.
+
+Branch `claude/job-7a-again-5348db`. Stopped on 25 December 2026, before the first walk in the browser.
 
 ## Done
 
