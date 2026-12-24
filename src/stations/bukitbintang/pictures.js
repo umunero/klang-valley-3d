@@ -68,18 +68,24 @@ export const PICTURES = {
     words(g, 'Selamat Datang', w * 0.05, h * 0.36, h * 0.26, w * 0.55, '#ffffff');
     words(g, 'KUALA LUMPUR', w * 0.05, h * 0.68, h * 0.2, w * 0.52, '#ffe07a');
   } },
-  city: { w: 600, h: 204, paint(g, w, h) {
+  // The one giant screen round the corner of McDonald's: the skyline of the city above a white strip with a sale.
+  giant: { w: 600, h: 204, paint(g, w, h) {
     fill(g, w, h, '#2a0f4f', '#b0286e', '#ff9d4a');
-    disc(g, w * 0.82, h * 0.42, h * 0.2, '#ffe39a');
-    skyline(g, w, h, '#170a2c');
-    words(g, 'BINTANG', w * 0.04, h * 0.32, h * 0.32, w * 0.36, '#ffffff');
-  } },
-  sale: { w: 408, h: 128, paint(g, w, h) {
-    fill(g, w, h, '#f6f6f4', '#ffffff');
+    disc(g, w * 0.8, h * 0.4, h * 0.19, '#ffe39a');
+    skyline(g, w, h * 0.76, '#170a2c');
+    words(g, 'BINTANG', w * 0.04, h * 0.28, h * 0.3, w * 0.34, '#ffffff');
+    g.fillStyle = '#f6f6f4';
+    g.fillRect(0, h * 0.76, w, h * 0.24);
     g.fillStyle = '#d81e2c';
-    g.fillRect(0, 0, w, h * 0.09);
-    g.fillRect(0, h * 0.91, w, h * 0.09);
-    words(g, 'JUALAN MEGA', w / 2, h * 0.53, h * 0.52, w * 0.92, '#d81e2c', 'center');
+    g.fillRect(0, h * 0.76, w, h * 0.025);
+    g.fillRect(0, h * 0.975, w, h * 0.025);
+    words(g, 'JUALAN MEGA', w / 2, h * 0.875, h * 0.17, w * 0.7, '#d81e2c', 'center');
+  } },
+  // The very big screen of Redland, dark.
+  redlandBlack: { w: 64, h: 128, paint(g, w, h) {
+    fill(g, w, h, '#0a0b0e', '#171a20', '#08090b');
+    g.fillStyle = 'rgba(120,140,170,0.08)';
+    g.fillRect(0, 0, w * 0.22, h);
   } },
   drink: { w: 408, h: 190, paint(g, w, h) {
     fill(g, w, h, '#ffcf3f', '#f79a1e');
@@ -241,9 +247,9 @@ export const PICTURES = {
     words(g, 'RUANG IKLAN UNTUK DISEWA', w / 2, h * 0.27, h * 0.36, w * 0.92, '#ffffff', 'center');
     words(g, 'ADVERTISE HERE', w / 2, h * 0.76, h * 0.36, w * 0.92, '#1d2226', 'center');
   } },
-  // It hangs along the beams of the monorail.
-  ribbon: { w: 1020, h: 72, paint(g, w, h) {
-    fill(g, w, h, '#b3141f', '#d01f2b', '#a9121c');
+  // It hangs between the beams of the monorail, below the walkway.
+  ribbon: { w: 1020, h: 80, paint(g, w, h) {
+    fill(g, w, h, '#a22633', '#9e2430', '#922029');
     words(g, 'Selamat datang ke Bukit Bintang', w * 0.04, h * 0.54, h * 0.62, w * 0.62, '#ffffff', 'left', 600);
     words(g, 'Welcome to KL', w * 0.96, h * 0.54, h * 0.5, w * 0.28, '#ffe3a8', 'right', 600);
   } },

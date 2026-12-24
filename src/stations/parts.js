@@ -42,8 +42,8 @@ function plate(b, ring, x0, x1) {
 // themselves are there already, from -3.3 to 3.8, between low walls that end at 4.5.
 // x0, x1: from the mouth to the back. w: half the width. h0, h1: height in front and behind. slant: how much higher the right side is.
 // name: the board above the stairs. frame: colour of the doorway. down: the board behind the stairs. bare: a side without glass.
-// rim: colour of the metal round the mouth; edge: a colour for a lit strip along the top of it, if there is one.
-export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high, rim = GREY, edge }) {
+// rim: colour of the metal round the mouth; edge: a colour for a lit strip along the top of it, if there is one. tint: the colour of the glass.
+export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high, rim = GREY, edge, tint = GLASS }) {
   const { b, g, plain } = t;
   const top = (x, z) => mix(h0, h1, (x - x0) / (x1 - x0)) + (slant * z) / w, lean = 0.22, ends = -3.3, tail = 4.5;
   const rise = (x) => high(x, 0), step = plain ? 3.4 : 1.7;
@@ -66,7 +66,7 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
       const low = Math.min(rise(u), rise(v)) - 0.4;
       b.use(GRANITE, KIND.tile, { night: 0.35 });
       if (mid < ends || mid > tail) b.box(u, v, low, sill, z - k * 0.16, z, 'YzZ');
-      if (k !== bare) g.use(GLASS, KIND.glass, { glow: 0.07 }).face([[u, sill, z], [v, sill, z], [v, top(v, k * w), zt], [u, top(u, k * w), zt]]);
+      if (k !== bare) g.use(tint, KIND.glass, { glow: 0.07 }).face([[u, sill, z], [v, sill, z], [v, top(v, k * w), zt], [u, top(u, k * w), zt]]);
     }
     b.use(STEEL, KIND.steel, { night: 0.55 });
     for (const x of xs.slice(0, -1)) b.beam([x, 0.42, z], [Math.min(x1, x + 0.75), top(Math.min(x1, x + 0.75), k * w) - 0.05, zt], 0.09, 0.2);
@@ -75,7 +75,7 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
   }
   // The roof: glass on beams, with strips of light.
   const W = w + lean, y = (x, z) => top(x, (z / W) * w);
-  g.use(GLASS, KIND.glass, { glow: 0.08 }).face([[x0, y(x0, W) + 0.1, W], [x1, y(x1, W) + 0.1, W], [x1, y(x1, -W) + 0.1, -W], [x0, y(x0, -W) + 0.1, -W]]);
+  g.use(tint, KIND.glass, { glow: 0.08 }).face([[x0, y(x0, W) + 0.1, W], [x1, y(x1, W) + 0.1, W], [x1, y(x1, -W) + 0.1, -W], [x0, y(x0, -W) + 0.1, -W]]);
   b.use(STEEL, KIND.steel, { night: 0.6 });
   row(x0, x1).forEach((x, i) => {
     // Every other beam lies across at an angle, so that the roof is cut into facets.
@@ -90,7 +90,7 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
   boardAcross(t, down, tail - 0.012, back - 1.06, 0, 2.6, 0.72, -1);
   if (x1 > tail + 0.2) b.use(0x3a3b3f, KIND.stone, { night: 0.5 }).face([[tail, 0.4, w], [x1, 0.4, w], [x1, 0.4, -w], [tail, 0.4, -w]]);
   b.use(GRANITE, KIND.tile, { night: 0.35 }).box(x1 - 0.16, x1, low, 0.42, -w, w, 'xXY');
-  g.use(GLASS, KIND.glass, { glow: 0.07 }).face([[x1, 0.42, w], [x1, 0.42, -w], [x1, y(x1, -W), -W], [x1, y(x1, W), W]]);
+  g.use(tint, KIND.glass, { glow: 0.07 }).face([[x1, 0.42, w], [x1, 0.42, -w], [x1, y(x1, -W), -W], [x1, y(x1, W), W]]);
   t.wall(x1, -w, x1, w, -1.2, 3);
   // The mouth: a frame of grey metal, higher on one side.
   const a = top(x0, -w), c = top(x0, w), base = rise(x0) - 0.4;
@@ -109,13 +109,13 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
 }
 
 // A slim white post that shows the way to an entrance, with a board on both sides. It looks along `turn`.
-export function pylon(t, x, z, turn, name, stripe) {
+export function pylon(t, x, z, turn, name, stripe, { body = 0xf2f3f2, top = 4.1 } = {}) {
   standing(t, x, t.ground(x, z), z, turn, (o) => {
     const { b } = o;
     b.use(0x1d1f23, KIND.paint, { night: 0.4 }).box(-0.13, 0.13, -0.3, 0.5, -0.42, 0.42, 'xXzZ');
-    b.use(0xf2f3f2, KIND.paint, { night: 0.6, lit: 0.05 }).box(-0.11, 0.11, 0.5, 4.1, -0.4, 0.4, 'xXYzZ');
-    b.use(stripe, KIND.paint, { night: 0.7, lit: 0.08 }).box(-0.125, 0.125, 0.5, 4.1, 0.26, 0.41, 'xXYzZ');
-    for (const k of [-1, 1]) boardAcross(o, name, k * 0.13, 2.35, -0.07, 0.64, 1.6, k);
+    b.use(body, KIND.paint, { night: 0.6, lit: 0.05 }).box(-0.11, 0.11, 0.5, top, -0.4, 0.4, 'xXYzZ');
+    b.use(stripe, KIND.paint, { night: 0.7, lit: 0.08 }).box(-0.125, 0.125, 0.5, top, 0.26, 0.41, 'xXYzZ');
+    for (const k of [-1, 1]) boardAcross(o, name, k * 0.13, top - 1.75, -0.07, 0.64, 1.6, k);
     o.wall(-0.12, 0, 0.12, 0, -0.5, 4);
     o.wall(0, -0.4, 0, 0.4, -0.5, 4);
   });
