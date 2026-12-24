@@ -41,6 +41,10 @@ ticket hall), `temple.js`, `market.js`, `hub.js` (the bus hub). Tests: `tests/pa
 | Street in front of the entrances | OSM | Yellow paving, post with the letter, signposts to Petaling Street, the temple, the LRT, the bus hub, Central Market. | Real signs, bus stops, crossings: not checked on the spot. Paving lines are short and guessed. |
 | Confucian school, Dayabumi, GPO | – | not built | Open. |
 
+## Blender
+
+No shape here comes from Blender: all is made in code. A list of shapes that could be made with it later, with sizes and sources, is in `docs/handover/pasarseni.md`.
+
 ## For job 7a (change of line)
 
 - The covered link is exit C of the MRT, 65 m, paid to paid, over Jalan Sultan Mohamed. From the MRT concourse (B2) a long escalator (about

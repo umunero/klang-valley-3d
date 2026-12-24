@@ -68,6 +68,21 @@ pointing along the corridor (`Hall.next()` now sends it to `plan.links[0]` on a 
 - Heights of the stadiums and of the floodlight towers (estimated from pictures); the places of the 14 openings of Stadium Merdeka.
 - Merdeka 118: plan matches OpenStreetMap, glass not compared with photos. Not changed. The name "Menara Merdeka Maybank" is an owner question.
 
+## Blender (allowed since 25 December 2026)
+
+**No shape in this branch comes from Blender.** All of it is made in code. The work was done before the shared tool was out, and what already
+works was not built again. Shapes that are clumsy in code (curved, folded, rounded) and could be made with the tool later, with their size and
+where the measure comes from. Stairs, walls, halls, streets and signs stay in code.
+
+| Shape | Where it is now | Size | Measure from |
+| --- | --- | --- | --- |
+| Gate tower of the Sri Maha Mariamman Temple: the rows of figures and niches on each tier, the curved ends of the tier roofs, the barrel roof and the three finials | `src/stations/pasarseni/temple.js`, tiers and `crown()` | 7 tiers, 7.8 m wide at the foot to 3.4 m at the top, 21 m to the crown, 22.9 m in all | Commons pictures Aug 2024 and 2019, Street View Jun 2024; 22.9 m from Wikipedia and klia2. The number of tiers and figures: not known |
+| Shell roof of the covered stand of Stadium Merdeka: thin curved shells with a sharp point where two meet | `src/stations/merdeka/stadium.js`, `roof()` | 14 units, each a shallow arch 1.8 m high, the roof 14.4 m deep from the back beam to the front edge | Wikipedia (the biggest cantilever shell roofs in the world) and pictures of the stand. The real sizes: not known |
+| Hood of entrance B at Merdeka, folded to a point | `src/stations/merdeka/entrances.js`, `hood` (a box with a slanted front) | 18.5 m long, 4.4 m wide, 4.6 m high at the mouth and 3.6 m at the back | Commons photo of entrance B, looked at on 25 December 2026. The real size: not known. The stairs and the walls under it stay in code |
+| Dome of Stadium Negara and its steel struts | `src/stations/merdeka/negara.js` | about 92 m across, 14 m high; 12 A-frames of tubes | Pictures of 2018 and June 2024 (the heights are estimated). Good enough now |
+
+Needed from the shared code for Blender: nothing so far.
+
 ## Seen, not built
 
 - Merdeka: the yellow stripes on the platform wall panels; the real hood of entrance B (folded, pointed); the black block behind entrance A; the stone wall beside B.
