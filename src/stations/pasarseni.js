@@ -8,6 +8,7 @@ import { SITES } from '../../shared/stations.js';
 import { KIND } from '../world/build.js';
 import { flat } from '../world/fronts.js';
 import { boardAcross, covered, crystal, pylon, signpost, standing, tactile } from './parts.js';
+import { boards as hallBoards, hall } from './pasarseni/hall.js';
 import { BAYS, boards as hubBoards, hub } from './pasarseni/hub.js';
 import { boards as marketBoards, market } from './pasarseni/market.js';
 import { boards as templeBoards, temple } from './pasarseni/temple.js';
@@ -40,8 +41,8 @@ const boards = {
     },
   },
   kasturi: { text: 'KASTURI WALK', ink: '#ffffff', back: '#7a2e1d', w: 460, h: 60, weight: 700 },
-  // The temple, the market and the bus hub have boards of their own, in their files.
-  ...templeBoards, ...marketBoards, ...hubBoards,
+  // The ticket hall, the temple, the market and the bus hub have boards of their own, in their files.
+  ...hallBoards, ...templeBoards, ...marketBoards, ...hubBoards,
 };
 
 // ---------- the MRT entrances ----------
@@ -153,7 +154,7 @@ export default {
   id: 'pasarseni', x: -1700, z: 1530, r: 330,
   // Strips without trees: [x, z, x, z, width].
   bare: [[-1665, 1705, -1624, 1708, 10], [-1796, 1735, -1778, 1742, 9]],
-  boards, entrances, doors: [],
+  boards, entrances, doors: [], hall,
   *far(t) { yield* far(t); },
   *near(t) { yield* near(t); },
 };
