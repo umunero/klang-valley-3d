@@ -29,7 +29,8 @@ ground at the origin. `ground(x, z)` gives the height of the land elsewhere, so 
 
 **`b`** is a `Build` (`src/world/build.js`). First choose colour and surface with
 `b.use(0xrrggbb, KIND.x, { glow, night })`, then add pieces: `box`, `beam`, `tube`, `skin` (joins
-outlines, for curved or stepped towers), `steps`, `face`. A `face` lists its corners **counter-clockwise
+outlines, for curved or stepped towers), `steps`, `face`. Shapes that are clumsy this way can come from
+[Blender](../../models/README.md). A `face` lists its corners **counter-clockwise
 seen from the front**; the back is invisible. `glow` 1 is a lamp, `night` is light from nearby lamps after dark.
 **`glass`** is a second `Build` for see-through panes.
 
