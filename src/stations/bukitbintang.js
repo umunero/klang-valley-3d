@@ -6,7 +6,7 @@
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
-import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fronts, hedges, lights, lot10Near, railings, lantern, wraps } from './bukitbintang/look.js';
+import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, railings, lantern, starhillNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
@@ -400,6 +400,8 @@ function* near(t) {
   yield;
   cube(t, THINGS[10][1], THINGS[10][2]);
   yield* lot10Near(t);
+  yield* fahrenheitNear(t);
+  yield* starhillNear(t);
   [['drink', 0.7], ['malaysia', -0.9], ['bloom', 0.5]].forEach(([picture, turn], i) => lantern(t, THINGS[11 + i][1], THINGS[11 + i][2], turn, picture));
   yield;
   wraps(t);
