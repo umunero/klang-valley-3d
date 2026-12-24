@@ -122,6 +122,13 @@ export const PICTURES = {
       g.stroke();
     }
   } },
+  // The bands of the block at the west end, for weak devices: 18 bands, white and charcoal, from the top.
+  f88_bands: { w: 32, h: 96, paint(g, w, h) {
+    for (let r = 0; r < 18; r++) {
+      g.fillStyle = r % 2 ? '#eceeed' : '#4a4d52';
+      g.fillRect(0, (r * h) / 18, w, h / 18 + 1);
+    }
+  } },
   // The shops at the corner, from the left: a white front with red letters, brown and gold, white and grey.
   f88_corner: { w: 288, h: 96, paint(g, w, h) {
     const fronts = [['#f1f1ee', '#d3202c', 'UNIQLO'], ['#7a5a3a', '#f0d9a0', 'COACH'], ['#e6e8ea', '#2a2c30', 'SWATCH']];
@@ -200,8 +207,9 @@ function wrap(t, ring, make, { off: gap = 0.4 } = {}) {
         const o = gap + out, p = corner(i, o), q = corner((i + 1) % n, o), at = (s, h) => [mix(p[0], q[0], s), h, mix(p[1], q[1], s)], s0 = k / cells, s1 = (k + 1) / cells;
         b.use(typeof color === 'function' ? color(i * 50 + k) : color, kind, { night, lit, glow });
         flat(b, [at(s0, low), at(s1, low), at(s1, to), at(s0, to)], w.out, [[gone + s0 * w.long, low], [gone + s1 * w.long, low], [gone + s1 * w.long, to], [gone + s0 * w.long, to]]);
+        // The edges of bands that stand out, and the top of all.
         if (out > 0.02 || to === bands.at(-1).to) {
-          for (const [h, dir] of [[to, 1], [low, -1]]) flat(b, [at(s0, h), at(s1, h), inward(at(s1, h), w, o), inward(at(s0, h), w, o)], [0, dir, 0]);
+          for (const [h, dir] of [[to, 1], [low, -1]]) if (out > 0.02 || dir > 0) flat(b, [at(s0, h), at(s1, h), inward(at(s1, h), w, o), inward(at(s0, h), w, o)], [0, dir, 0]);
         }
         low = to;
       }
@@ -262,57 +270,70 @@ const slab = (b, w, s0, s1, y0, y1, o0, o1) => {
 
 // ---------- the parts ----------
 
+const MINTS = (k) => [MINT, 0xa6d6cd, 0x94c8bf][k % 3];
+
 // The wall of the map along Jalan Bukit Bintang, the round corner and the side street, with the screen on the corner.
 function walls(t, y) {
   const { plain } = t, end = Math.hypot(T1[0] - WEST[0], T1[1] - WEST[1]), f = front(WEST, T1), cut = end - BEFORE;
-  const mid = along(WEST, U1, cut), start = along(WEST, U1, ARM), bent = SCREEN(plain ? 4 : 12);
+  const mid = along(WEST, U1, cut), start = along(WEST, U1, ARM), bent = SCREEN(plain ? 4 : 12), stone = [{ to: y + 6.2, color: STONE, kind: KIND.stone, night: 0.6 }];
   // The ground floor: pale stone, with the windows of the shops in front of it. The banded block (arm) has its own wall.
-  clad(t, [start, mid], INSIDE, y - 0.8, [{ to: y + 6.2, color: STONE, kind: KIND.stone, night: 0.6 }], { off: 0.1 });
+  clad(t, [start, mid], INSIDE, y - 0.8, stone, { off: 0.1 });
   windows(t, f, ARM, 49.4, y);
   windows(t, f, 58.6, cut, y);
   // Above it, along the front: a ledge, windows of the second floor, the wall behind the canopy, mint glass, a white edge.
-  clad(t, [start, mid], INSIDE, y + 6.2, [
+  clad(t, [start, mid], INSIDE, y + 6.2, plain ? [{ to: y + 13.3, color: 0x3f525a, kind: KIND.glass, night: 0.5, lit: 0.15 }] : [
     { to: y + 6.6, color: 0xb9bec1, kind: KIND.paint, night: 0.5, out: 0.5 },
     { to: y + 8.6, color: 0x3a4a52, kind: KIND.glass, night: 0.5, lit: 0.2 },
     { to: y + 13.3, color: 0x44575f, kind: KIND.glass, night: 0.5, lit: 0.12 },
   ]);
-  clad(t, [start, mid], INSIDE, y + 13.3, [{ to: y + 23.3, color: (k) => [MINT, 0xa6d6cd, 0x94c8bf][k % 3], kind: KIND.glass, night: 0.5 }], { panel: 3 });
-  clad(t, [start, mid], INSIDE, y + 23.3, [{ to: y + 27.6, color: WHITE, kind: KIND.panel, night: 0.45, out: 0.25 }]);
+  clad(t, [start, mid], INSIDE, y + 13.3, [{ to: y + 23.3, color: MINTS, kind: KIND.glass, night: 0.5 }], { panel: 3 });
+  clad(t, [start, mid], INSIDE, y + 23.3, [{ to: y + 27.6, color: WHITE, kind: KIND.panel, night: 0.45, out: plain ? 0 : 0.25 }]);
   // The round corner and a piece of both sides: shops, a ledge, windows, the screen, the pale band, and above it the tower.
-  clad(t, bent, INSIDE, y - 0.8, [{ to: y + 6.2, color: STONE, kind: KIND.stone, night: 0.6 }], { off: 0.1 });
-  strip(t, 'f88_corner', bow(plain ? 4 : 10), INSIDE, y + 0.2, y + 6.0, 0.13);
-  clad(t, bent, INSIDE, y + 6.2, [
-    { to: y + 6.6, color: 0xbfc7c9, kind: KIND.glass, night: 0.5, lit: 0.05, out: 1.0 },
-    { to: y + 8.2, color: 0x3a4a52, kind: KIND.glass, night: 0.5, lit: 0.2 },
-    { to: y + 17, color: 0x1d2024, kind: KIND.paint, night: 0.3 },
-    { to: y + 21, color: PALE, kind: KIND.paint, night: 0.55, lit: 0.04, out: 0.7 },
-    { to: y + 21.5, color: 0xe3e5e7, kind: KIND.paint, night: 0.55, out: 1.1 },
-    { to: y + 27.6, color: GLASS, kind: KIND.glass, night: 0.4 },
-  ]);
-  screen(t, 'f88_screen', bent, INSIDE, y + 8.2, y + 16.6, { out: 1.1, deep: 0.5, edge: 0.2 });
-  strip(t, 'f88_name', bow(plain ? 4 : 10, R), INSIDE, y + 17.2, y + 20.4, 1.2);
-  ribs(t, sidesOn(bent, INSIDE), y + 21.5, y + 27.6, { step: 2.8, out: 0.4 });
+  // On weak devices the round corner has fewer corners, which cut into the wall of the map by 0.2 m: the stone stands out more.
+  const low = plain ? 0.3 : 0.1;
+  clad(t, bent, INSIDE, y - 0.8, stone, { off: low });
+  strip(t, 'f88_corner', bow(plain ? 4 : 10), INSIDE, y + 0.2, y + 6.0, low + 0.03);
+  if (plain) {
+    clad(t, bent, INSIDE, y + 6.2, [
+      { to: y + 8.2, color: 0x3a4a52, kind: KIND.glass, night: 0.5, lit: 0.2 },
+      { to: y + 21, color: PALE, kind: KIND.paint, night: 0.55, lit: 0.04 },
+      { to: y + 27.6, color: GLASS, kind: KIND.glass, night: 0.4 },
+    ]);
+    strip(t, 'f88_screen', bent, INSIDE, y + 8.4, y + 16.6, 0.55);
+    strip(t, 'f88_name', bow(4, R), INSIDE, y + 17.2, y + 20.4, 0.55);
+  } else {
+    clad(t, bent, INSIDE, y + 6.2, [
+      { to: y + 6.6, color: 0xbfc7c9, kind: KIND.glass, night: 0.5, lit: 0.05, out: 1.0 },
+      { to: y + 8.2, color: 0x3a4a52, kind: KIND.glass, night: 0.5, lit: 0.2 },
+      { to: y + 17, color: 0x1d2024, kind: KIND.paint, night: 0.3 },
+      { to: y + 21, color: PALE, kind: KIND.paint, night: 0.55, lit: 0.04, out: 0.7 },
+      { to: y + 21.5, color: 0xe3e5e7, kind: KIND.paint, night: 0.55, out: 1.1 },
+      { to: y + 27.6, color: GLASS, kind: KIND.glass, night: 0.4 },
+    ]);
+    screen(t, 'f88_screen', bent, INSIDE, y + 8.2, y + 16.6, { out: 1.1, deep: 0.5, edge: 0.2 });
+    strip(t, 'f88_name', bow(10, R), INSIDE, y + 17.2, y + 20.4, 1.2);
+    ribs(t, sidesOn(bent, INSIDE), y + 21.5, y + 27.6, { step: 2.8, out: 0.4 });
+  }
   // The side street: stone, shops, mint glass, white above.
   const s0 = bent.at(-1);
-  clad(t, [s0, AWAY], INSIDE, y - 0.8, [{ to: y + 6.2, color: STONE, kind: KIND.stone, night: 0.6 }], { off: 0.1 });
-  clad(t, [s0, AWAY], INSIDE, y + 6.2, [
-    { to: y + 6.6, color: 0xb9bec1, kind: KIND.paint, night: 0.5, out: 0.5 },
-    { to: y + 12.2, color: (k) => [MINT, 0xa6d6cd, 0x94c8bf][k % 3], kind: KIND.glass, night: 0.5 },
-    { to: y + 27.6, color: WHITE, kind: KIND.panel, night: 0.45 },
-  ], { panel: 3 });
-  clad(t, [AWAY, [165.2, 1173.1], [207.4, 1226.3]], INSIDE, y - 0.8, [{ to: y + 12.2, color: 0xa6d6cd, kind: KIND.glass, night: 0.5 }, { to: y + 27.6, color: WHITE, kind: KIND.panel, night: 0.4, out: 0.2 }]);
+  clad(t, [s0, AWAY], INSIDE, y - 0.8, stone, { off: 0.1 });
+  if (!plain) clad(t, [s0, AWAY], INSIDE, y + 6.2, [{ to: y + 6.6, color: 0xb9bec1, kind: KIND.paint, night: 0.5, out: 0.5 }]);
+  clad(t, [s0, AWAY], INSIDE, y + 6.6, [{ to: y + 12.2, color: MINTS, kind: KIND.glass, night: 0.5 }], { panel: 3 });
+  clad(t, [s0, AWAY], INSIDE, y + 12.2, [{ to: y + 27.6, color: WHITE, kind: KIND.panel, night: 0.45 }]);
+  clad(t, [AWAY, [165.2, 1173.1], [207.4, 1226.3]], INSIDE, y - 0.8, [{ to: y + 12.2, color: 0xa6d6cd, kind: KIND.glass, night: 0.5 }, { to: y + 27.6, color: WHITE, kind: KIND.panel, night: 0.4, out: plain ? 0 : 0.2 }]);
   entrance(t, y, front(s0, AWAY));
 }
 
 // The side street: shop windows, and a low entrance for cars with a flat white roof and two upright boards in black frames.
 function entrance(t, y, w) {
-  const { b } = t, a = 15, c = 28, gy = (s) => { const [x, , z] = w.at(s, 0, 0); return t.ground(x, z); };
+  const { b, plain } = t, a = 15, c = 28, gy = (s) => { const [x, , z] = w.at(s, 0, 0); return t.ground(x, z); };
   windows(t, w, 1, a - 1, y);
   windows(t, w, c + 1, w.long - 1, y);
   b.use(0xffe9bd, KIND.paint, { glow: 0.22, night: 0.6 });
   flat(b, [w.at(c - 1, gy(c) + 0.05, 0.2), w.at(a + 1, gy(a) + 0.05, 0.2), w.at(a + 1, y + 3.8, 0.2), w.at(c - 1, y + 3.8, 0.2)], w.out);
   b.use(0xf2f3f1, KIND.paint, { night: 0.6, lit: 0.04 });
   slab(b, w, a, c, y + 4.3, y + 4.9, 0.1, 5.2);
+  if (plain) return;
   for (const s of [a + 0.3, c - 0.3]) {
     const [x, , z] = w.at(s, 0, 4.9);
     b.box(x - 0.13, x + 0.13, gy(s), y + 4.3, z - 0.13, z + 0.13, 'xXzZ');
@@ -324,32 +345,40 @@ function entrance(t, y, w) {
   }
 }
 
-// The block with level bands at the west end, round at its end.
+// The block with level bands at the west end, round at its end. Weak devices get the bands as one picture.
 function arm(t, y) {
-  const line = [along(WEST, U1, ARM), WEST, [77.6, 1173.9], [77.1, 1176.6], [77.7, 1178.6]], inside = [92, 1167], bands = [{ to: y + 4.4, color: 0x2d3338, kind: KIND.glass, night: 0.6, lit: 0.2 }];
-  for (let k = 0; k < 18; k++) bands.push({ to: y + 4.4 + (k + 1) * (23.2 / 18), color: k % 2 ? CHARCOAL : WHITE, kind: KIND.paint, night: 0.45, lit: k % 2 ? 0 : 0.03 });
-  clad(t, line, inside, y - 0.8, bands);
+  const line = [along(WEST, U1, ARM), WEST, [77.6, 1173.9], [77.1, 1176.6], [77.7, 1178.6]], inside = [92, 1167], ground = { to: y + 4.4, color: 0x2d3338, kind: KIND.glass, night: 0.6, lit: 0.2 };
+  if (t.plain) {
+    const few = [line[0], line[1], line[3], line[4]];
+    clad(t, few, inside, y - 0.8, [ground]);
+    strip(t, 'f88_bands', few, inside, y + 4.4, y + 27.6, 0.5);
+  } else {
+    const bands = [ground];
+    for (let k = 0; k < 18; k++) bands.push({ to: y + 4.4 + (k + 1) * (23.2 / 18), color: k % 2 ? CHARCOAL : WHITE, kind: KIND.paint, night: 0.45, lit: k % 2 ? 0 : 0.03 });
+    clad(t, line, inside, y - 0.8, bands);
+  }
   clad(t, [[77.7, 1178.6], [102.3, 1159.9]], inside, y - 0.8, [{ to: y + 27.6, color: WHITE, kind: KIND.panel, night: 0.4 }]);
 }
 
 // The dark tower with pale ribs, the white blank top, and the round corner with bay windows.
+// Weak devices: fewer corners (the round corner has two sides, not four).
 function tower(t, y, yt) {
-  const top = yt + 54.5, glass = yt + 47.5;
-  wrap(t, TOWER, (i) => ({
-    from: y + (i < 4 ? 21.4 : 27.3),
+  const top = yt + 54.5, glass = yt + 47.5, ring = t.plain ? [0, 2, 4, 5, 6, 8, 9, 11, 13].map((i) => TOWER[i]) : TOWER, round = ring === TOWER ? 4 : 2;
+  wrap(t, ring, (i) => ({
+    from: y + (i < round ? 21.4 : 27.3),
     bands: [
-      { to: glass, color: i < 4 ? BROWN : GLASS, kind: KIND.tower, night: 0.4 },
-      { to: top, color: WHITE, kind: KIND.paint, night: 0.45, out: 0.15 },
+      { to: glass, color: i < round ? BROWN : GLASS, kind: KIND.tower, night: 0.4 },
+      { to: top, color: WHITE, kind: KIND.paint, night: 0.45, out: t.plain ? 0 : 0.15 },
     ],
   }));
-  ribs(t, sidesOf(TOWER), y + 27.3, glass, { step: 2.7, out: 0.38 });
+  ribs(t, sidesOf(ring), y + 27.3, glass, { step: t.plain ? 4 : 2.7, out: 0.38 });
 }
 
 // The white flats, 81 m high.
 function flats(t, y, yf) {
   wrap(t, FLATS, () => ({
     from: y + 27.3,
-    bands: [
+    bands: t.plain ? [{ to: yf + 81.4, color: 0xf2f2ee, kind: KIND.tower, night: 0.35 }] : [
       { to: yf + 80.2, color: 0xf2f2ee, kind: KIND.tower, night: 0.35 },
       { to: yf + 81.4, color: 0xffffff, kind: KIND.paint, night: 0.4, out: 0.2 },
     ],
@@ -365,15 +394,16 @@ function canopy(t, y) {
   // The underside: metal with holes, and lines of warm light.
   b.use(0x9ea3a6, KIND.louver, { night: 0.5, lit: 0.05 });
   flat(b, roof.map(([x, h, z]) => [x, h - 0.12, z]), back(UP));
-  b.use(0xffe2a0, KIND.paint, { glow: 0.85 });
-  for (const o of [1.4, 3.6]) {
-    const h = (q) => mix(hi, lo, (q - 0.3) / (depth - 0.3)) - 0.15;
-    flat(b, [f.at(s0 + 0.5, h(o), o), f.at(s1 - 0.5, h(o), o), f.at(s1 - 0.5, h(o + 0.25), o + 0.25), f.at(s0 + 0.5, h(o + 0.25), o + 0.25)], back(UP));
+  if (!plain) {
+    b.use(0xffe2a0, KIND.paint, { glow: 0.85 });
+    for (const o of [1.4, 3.6]) {
+      const h = (q) => mix(hi, lo, (q - 0.3) / (depth - 0.3)) - 0.15;
+      flat(b, [f.at(s0 + 0.5, h(o), o), f.at(s1 - 0.5, h(o), o), f.at(s1 - 0.5, h(o + 0.25), o + 0.25), f.at(s0 + 0.5, h(o + 0.25), o + 0.25)], back(UP));
+    }
   }
   // Slanted white arms, and a white beam along both edges. Thin steel rods hold the edge.
   b.use(0xf0f1ef, KIND.paint, { night: 0.55, lit: 0.04 });
-  const n = plain ? 4 : 14;
-  for (let i = 0; i <= n; i++) b.beam(f.at(mix(s0, s1, i / n), hi, 0.3), f.at(mix(s0, s1, i / n), lo, depth), 0.12, 0.26);
+  if (!plain) for (let i = 0; i <= 14; i++) b.beam(f.at(mix(s0, s1, i / 14), hi, 0.3), f.at(mix(s0, s1, i / 14), lo, depth), 0.12, 0.26);
   for (const [o, h] of [[0.3, hi], [depth, lo]]) b.beam(f.at(s0, h, o), f.at(s1, h, o), 0.16, 0.3);
   if (!plain) {
     b.use(STEEL, KIND.steel, { night: 0.55 });
@@ -384,13 +414,14 @@ function canopy(t, y) {
   board(t, 'f88_sign', [f.at(x1, h0, o), f.at(x0, h0, o), f.at(x0, h1, o), f.at(x1, h1, o)]);
   b.use(0x3a3f44, KIND.paint, { night: 0.4 });
   flat(b, [f.at(x0, h0, o - 0.05), f.at(x1, h0, o - 0.05), f.at(x1, h1, o - 0.05), f.at(x0, h1, o - 0.05)], back(f.out));
+  if (plain) return;
   b.use(0xd6d8da, KIND.steel, { night: 0.5 });
   for (const s of [x0, x1]) b.beam(f.at(s, h0 - 0.4, o - 0.02), f.at(s, h1, o - 0.02), 0.1, 0.12);
 }
 
 // The boards in a dark frame, and the main door with a tall screen on each side.
 function door(t, y) {
-  const { b } = t, f = front(WEST, T1);
+  const { b, plain } = t, f = front(WEST, T1);
   const x0 = 47.6, x1 = 59.8, h0 = y + 7.6, h1 = y + 17.4;
   b.use(0x23262a, KIND.paint, { night: 0.4 });
   slab(b, f, x0, x1, h0, h1, 0.4, 0.6);
@@ -403,7 +434,7 @@ function door(t, y) {
   slab(b, f, 51.0, 56.8, y + 5.3, y + 5.9, 0.1, 0.9);
   for (const [a, c] of [[49.4, 50.9], [56.9, 58.4]]) {
     b.use(0x1b1e22, KIND.paint, { night: 0.4 });
-    slab(b, f, a - 0.1, c + 0.1, gy(a) + 0.2, y + 5.4, 0.1, 0.36);
+    if (!plain) slab(b, f, a - 0.1, c + 0.1, gy(a) + 0.2, y + 5.4, 0.1, 0.36);
     board(t, 'f88_post', [f.at(c, gy(a) + 0.4, 0.38), f.at(a, gy(a) + 0.4, 0.38), f.at(a, y + 5.2, 0.38), f.at(c, y + 5.2, 0.38)]);
   }
 }

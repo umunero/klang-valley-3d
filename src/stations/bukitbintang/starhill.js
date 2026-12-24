@@ -102,7 +102,7 @@ export const PICTURES = {
 
 // The block of the map (27.4 m high): all its corners, so that the floor is the same as the map has it.
 const STAR = [[240, 1208.8], [180.3, 1136.1], [178, 1133.5], [174.3, 1127.4], [173.2, 1123.9], [175, 1121], [177.8, 1120.2], [179.9, 1118.3], [181.3, 1113.6], [183.5, 1109.6], [186.2, 1107.2], [189.4, 1106.2], [239.4, 1101.7], [219, 1118.8], [230.9, 1132.8], [249.7, 1117], [268.3, 1138.7], [281.7, 1127.4], [259.9, 1101.9], [268.9, 1102.2], [275, 1102.1], [283.6, 1110.2], [298.9, 1179.9], [263.2, 1207.4], [260.6, 1209.7], [258.1, 1206.5], [254.8, 1208.4], [250.4, 1209.1], [246.6, 1207.9], [244, 1205.5]];
-// The front: the round corner, then 50 m straight to the JW Marriott. Weak devices get fewer corners.
+// The front: the round corner, then 50 m straight to the JW Marriott. Weak devices get fewer corners (where the line hardly turns).
 const ARC = [[180.3, 1136.1], [178, 1133.5], [174.3, 1127.4], [173.2, 1123.9], [175, 1121], [177.8, 1120.2], [179.9, 1118.3], [181.3, 1113.6], [183.5, 1109.6], [186.2, 1107.2], [189.4, 1106.2]];
 const STRAIGHT_END = [239.4, 1101.7];
 // The part on the other side of the JW Marriott.
@@ -220,7 +220,7 @@ function doorway(t, r, d, y) {
 
 // The front: shops, plates, the rail with the name, and the crystal. y: the floor of the map there.
 function main(t, y) {
-  const { b, g, plain } = t, arc = plain ? [0, 2, 3, 4, 6, 8, 10].map((i) => ARC[i]) : ARC, all = [...arc, STRAIGHT_END];
+  const { b, g, plain } = t, arc = plain ? [0, 2, 3, 4, 5, 6, 8, 9, 10].map((i) => ARC[i]) : ARC, all = [...arc, STRAIGHT_END];
   const r = rail(all, INSIDE), arcEnd = r.cum[arc.length - 1];
   // Walls: warm high glass of the ground floor, glass of the shops set back above the lower plate, a dark back for the crystal.
   wall(t, all, INSIDE, y - 0.8, y + 5.0, WARM, { night: 0.5, lit: 0.3 }, 0.45);
