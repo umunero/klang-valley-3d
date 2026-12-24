@@ -52,6 +52,17 @@ export const SITES = [
       [[-192, 1294], [-178, 1284], [-158, 1306], [-156, 1328], [-170, 1326]],
     ],
   },
+  {
+    // KL Sentral: the Kelana Jaya Line, KLIA Transit and the monorail. The open lot under the monorail has no paving on the map.
+    id: 'klsentral', codes: ['KJ15', 'KT1', 'MR1'],
+    paved: [[[-2650, 2768], [-2637, 2766], [-2622, 2786], [-2600, 2812], [-2634, 2800], [-2652, 2781]]],
+  },
+  {
+    // Muzium Negara: entrances A and B as in OpenStreetMap (25 December 2026). Entrance C is inside the gates, the start of the walkway to KL Sentral.
+    id: 'muziumnegara', codes: ['KG15'],
+    // The map has both entrances as small buildings, 12 m and 6.6 m high: the file draws the glass entrances itself.
+    hide: [[-2658.6, 2266, 5], [-2632.5, 2311.3, 5]],
+  },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
