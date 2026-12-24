@@ -212,17 +212,19 @@ const MALL = { foot: [-23.1, 1357.24], top: [-26.88, 1360.2], door: [-29.09, 136
 
 function mallStairs(t) {
   const { b, plain } = t, { foot, top, door, wall, half, rail } = MALL;
-  const y0 = t.ground(foot[0], foot[1]), rise = t.ground(top[0], top[1]) + 2 - y0, run = Math.hypot(top[0] - foot[0], top[1] - foot[1]);
+  // Everything stands 7 cm above the floor that the map code keeps for walking, so that the two never fight for the same pixels (weak devices
+  // have a coarse depth). The steps are 0.15 m wider than the stairs, to go under the walls at the sides.
+  const y0 = t.ground(foot[0], foot[1]), nudge = 0.07, rise = t.ground(top[0], top[1]) + 2 - y0, run = Math.hypot(top[0] - foot[0], top[1] - foot[1]);
   const land = Math.hypot(door[0] - top[0], door[1] - top[1]), deep = Math.hypot(wall[0] - door[0], wall[1] - door[1]), end = run + land;
   // The ground under the first step and under the door: the parapets reach down to it.
   const g0 = 0, g1 = t.ground(door[0], door[1]) - y0, low = (a) => mix(g0, g1, Math.min(1, a / end)) - 0.4;
-  standing(t, foot[0], y0, foot[1], Math.atan2(top[1] - foot[1], top[0] - foot[0]), (o) => {
+  standing(t, foot[0], y0 + nudge, foot[1], Math.atan2(top[1] - foot[1], top[0] - foot[0]), (o) => {
     // The steps and the landing. Weak devices get a plain slope.
     if (plain) {
-      b.use(0x3c3f44, KIND.tile, { night: 0.5 });
-      flat(b, [[0, 0, -half], [run, rise, -half], [run, rise, half], [0, 0, half]], UP, [[0, 0], [run, 0], [run, half * 2], [0, half * 2]]);
-    } else b.use(0x3c3f44, KIND.tile, { night: 0.5 }).steps(0, run, 0, rise, -half, half, 0.17);
-    b.use(0x4a4d52, KIND.tile, { night: 0.5 }).box(run, end, rise - 0.4, rise, -half, half, 'Y');
+      b.use(0x2e3034, KIND.concrete, { night: 0.5 });
+      flat(b, [[0, 0, -half - 0.15], [run, rise, -half - 0.15], [run, rise, half + 0.15], [0, 0, half + 0.15]], UP, [[0, 0], [run, 0], [run, half * 2 + 0.3], [0, half * 2 + 0.3]]);
+    } else b.use(0x3c3f44, KIND.tile, { night: 0.5 }).steps(0, run, 0, rise, -half - 0.15, half + 0.15, 0.17);
+    b.use(0x4a4d52, KIND.tile, { night: 0.5 }).box(run, end, rise - 0.4, rise, -half - 0.15, half + 0.15, 'Y');
     // Low walls of dark panels on both sides, going up with the steps, with a steel rail on top.
     for (const k of [-1, 1]) {
       const ri = k * half, ro = k * (half + 0.2), edge = [[0, low(0)], [end, low(end)], [end, rise + rail], [run, rise + rail], [0, rail]];
@@ -245,7 +247,7 @@ function mallStairs(t) {
       b.use(0x1c1d20, KIND.stone, { night: 0.3 });
       for (const [a, r, rad] of [[0.2, -2.9, 0.36], [0.2, 2.9, 0.36], [-0.6, 3.9, 0.3]]) {
         // A ball of 8 sides: rings at 5 heights between its foot and its top.
-        const base = t.ground(...o.at(a, r)) - y0 - rad * 0.2, ring = (angle) => Array.from({ length: 8 }, (_, i) => {
+        const base = t.ground(...o.at(a, r)) - y0 - nudge - rad * 0.2, ring = (angle) => Array.from({ length: 8 }, (_, i) => {
           const q = (i / 8) * Math.PI * 2, e = Math.cos(angle) * rad;
           return [a + Math.cos(q) * e, base + rad * (1 + Math.sin(angle)), r + Math.sin(q) * e];
         });
