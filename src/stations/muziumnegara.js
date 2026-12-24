@@ -1,40 +1,24 @@
 // Muzium Negara (KG15, Kajang Line) and the towers and the museum around it. Looked up on 25 December 2026 in the pages named in
-// docs/places/klsentral.md. No photo or Street View could be opened here, so the colours of the glass entrances, the
-// murals and the roofs are simplified. Entrance A is south of Jalan Damansara (Q Sentral, Menara CIMB), B north of it, across from the
-// National Museum. The walkway to KL Sentral starts inside the gates (entrance C, no street exit).
+// docs/places/klsentral.md. The front of the National Museum (stair, porch, murals, roofs) is in muziumnegara/museum.js, made after
+// Street View. The glass entrances and the bases of the towers are still simplified. Entrance A is south of Jalan Damansara (Q Sentral,
+// Menara CIMB), B north of it, across from the National Museum. The walkway to KL Sentral starts inside the gates (entrance C, no street exit).
 
 import { KIND } from '../world/build.js';
-import { UP, flat, mix } from '../world/fronts.js';
-import { board, boardAcross, clad, crystal, nameOn, pylon, signpost, standing } from './parts.js';
+import { board, clad, crystal, nameOn, pylon, signpost, standing } from './parts.js';
+import { arms, jali, mural, museum } from './muziumnegara/museum.js';
 
 const MRT = '#0b8a43', GREEN = 0x0b8a43, NIGHT = '#15181d', WHITE = '#f4f5f3';
 const entrance = (letter) => ({ text: letter, sub: ['Pintu', 'Entrance'], ink: NIGHT, back: WHITE, w: 120, h: 300, tall: true });
-
-// Simplified mosaics: the two big murals on the front of the museum show Malay history and crafts, in flat bright pieces.
-function mosaic(seed, colours) {
-  return (g, w, h) => {
-    let n = seed;
-    const next = () => (n = (n * 16807) % 2147483647) / 2147483647;
-    g.fillStyle = colours[0];
-    g.fillRect(0, 0, w, h);
-    const cell = h / 14;
-    for (let y = 0; y < h; y += cell) {
-      for (let x = 0; x < w; x += cell) {
-        g.fillStyle = colours[1 + Math.floor(next() * (colours.length - 1))];
-        g.fillRect(x + 1, y + 1, cell - 2, cell - 2);
-      }
-    }
-  };
-}
 
 const boards = {
   station: { text: 'Muzium Negara', ink: NIGHT, back: WHITE, code: ['KG15', MRT], w: 700, h: 96 },
   trains: { text: '↓  Tren MRT', sub: 'Escalator, stairs and lift to the trains', back: MRT, w: 440, h: 120 },
   postA: entrance('A'), postB: entrance('B'),
   exits: { w: 680, h: 160, back: '#22262b', weight: 600, lines: [['A', 'Q Sentral, Menara CIMB, St. Regis'], ['B', 'National Museum']] },
-  museum: { text: 'MUZIUM NEGARA', sub: 'National Museum', ink: '#f6e7b4', back: '#5b3b22', w: 508, h: 96, weight: 700 },
-  muralHistory: { paint: mosaic(11, ['#1d4f91', '#c8372d', '#f2c417', '#f3efe2', '#0f6b4f', '#1d4f91']), w: 508, h: 200 },
-  muralCrafts: { paint: mosaic(29, ['#8d1f16', '#f2c417', '#1d4f91', '#f3efe2', '#d98a12', '#8d1f16']), w: 508, h: 200 },
+  // The museum, after Street View: long murals in earth tones, the dark screens in the porch, the round coat of arms on the gable.
+  muralHistory: { paint: mural(11), w: 1020, h: 96 }, muralCrafts: { paint: mural(29), w: 1020, h: 96 },
+  jali: { paint: jali, w: 480, h: 410 }, arms: { paint: arms, w: 128, h: 128 },
+  locoNumber: { text: '321.01', ink: '#f2d27a', back: '#1c1d1f', w: 160, h: 56, weight: 700 },
   qsentral: { text: 'Q SENTRAL', ink: '#ffffff', back: '#2b3036', w: 340, h: 80, weight: 700 },
   cimb: { text: 'MENARA CIMB', ink: '#ffffff', back: '#7a1f2b', w: 340, h: 80, weight: 700 },
   hilton: { text: 'HILTON', ink: '#ffffff', back: '#1f3f73', w: 340, h: 80, weight: 700 },
@@ -69,7 +53,7 @@ const entrances = {
 };
 
 // World places of the entrances (OpenStreetMap): [x, z, the way the stairs lead down].
-export const LOCO = [-2733, 2262];
+export const LOCO = [-2606, 2224]; // east of the museum, as Street View shows (October 2018), a few metres north of the first guess, where there is room
 const ENTRY = { A: [-2625.47, 2316.7, 6.18], B: [-2656.35, 2258.76, -0.06] };
 const at = ([x, z, a], u, v) => [x + Math.cos(a) * u - Math.sin(a) * v, z + Math.sin(a) * u + Math.cos(a) * v];
 
@@ -79,43 +63,9 @@ export const THINGS = [
   ['signpost', ...at(ENTRY.A, -9, -4), 0.2], ['signpost', ...at(ENTRY.B, -9, -4), 0.2],
 ];
 
-// A Rumah Gadang roof with horns over the middle of the museum, simplified: two layers of a steep gable with up-curved ends.
-function* roof(t, x0, x1, z0, z1, y) {
-  const { b, plain } = t, rid = (z0 + z1) / 2;
-  for (const [i, k] of (plain ? [0] : [0, 1]).entries()) {
-    const w = (x1 - x0) * (1 - 0.18 * i) / 2, d = (z1 - z0) * (1 - 0.15 * i) / 2, c = (x0 + x1) / 2, base = y + i * 3.6, top = base + 4.2;
-    b.use(i ? 0x4a2f1c : 0x6a3b22, KIND.paint, { night: 0.4 });
-    for (const s of [-1, 1]) {
-      const p = [[c - w, base, rid + s * d], [c + w, base, rid + s * d], [c + w + 2.2, top + 1.6, rid], [c - w - 2.2, top + 1.6, rid]];
-      flat(b, s > 0 ? p : [...p].reverse(), [0, d / 4.2, s * 1]);
-    }
-    for (const e of [-1, 1]) {
-      const x = c + e * w;
-      flat(b, [[x, base, rid - d], [x, base, rid + d], [x + e * 2.2, top + 1.6, rid]], [e, 0, 0]);
-    }
-    void k;
-    yield;
-  }
-}
-
 function* far(t) {
-  const { b } = t, y = (x, z) => t.ground(x, z);
-  // The museum: two murals on the front, the name over the porch, a roof with horns.
-  const at0 = (x, z, up) => y(x, z) + up;
-  nameOn(t, 'muralHistory', [-2745.8, 2246.1], [-2697.3, 2245.2], [-2720, 2235], at0(-2720, 2246, 3), 40, 6.6, { s: 0.5, off: 0.15 });
-  nameOn(t, 'muralCrafts', [-2683.8, 2245.3], [-2637.6, 2244.4], [-2660, 2235], at0(-2660, 2245, 3), 40, 6.6, { s: 0.5, off: 0.15 });
-  nameOn(t, 'museum', [-2697.3, 2248.7], [-2683.7, 2248.5], [-2690, 2235], at0(-2690, 2248, 7.4), 11, 1.6, { off: 0.3 });
-  yield;
-  // The porch: low steps and a row of columns in front of the middle of the facade.
-  {
-    const { b, plain } = t, z = 2249.4, g = y(-2690, z), n = plain ? 3 : 7;
-    b.use(0xb9b6ae, KIND.stone, { night: 0.4 }).box(-2699, -2681, g - 0.3, g + 0.35, z, z + 2.2, 'xXYz').box(-2698, -2682, g + 0.35, g + 0.7, z, z + 1.2, 'xXYz');
-    b.use(0xe4e0d4, KIND.paint, { night: 0.5 });
-    for (let i = 0; i < n; i++) { const x = mix(-2696.6, -2684.4, i / (n - 1)); b.tube([x, g + 0.7, 2249], [x, g + 7, 2249], 0.3, 0.3, plain ? 6 : 10, false); }
-    b.box(-2697.4, -2683.6, g + 7, g + 7.4, 2248.6, 2249.5);
-  }
-  yield;
-  yield* roof(t, -2716, -2664, 2221, 2244, y(-2690, 2232) + 11.2);
+  const at0 = (x, z, up) => t.ground(x, z) + up;
+  yield* museum(t);
   // Neutral fronts at the foot of the towers: their real look is not known (see the notes).
   const foot = (line, inside, glass) => {
     const g = line.reduce((m, [x, z]) => Math.min(m, t.ground(x, z)), Infinity);
@@ -133,7 +83,48 @@ function* far(t) {
   nameOn(t, 'cimb', [-2807.7, 2360.5], [-2757.3, 2352.1], [-2780, 2375], at0(-2780, 2356, 12), 16, 3.3, { off: 0.4 });
   nameOn(t, 'meridien', [-2796.8, 2451.8], [-2782.4, 2443.9], [-2785, 2456], at0(-2790, 2448, 70), 14, 3, { off: 0.4 });
   nameOn(t, 'hilton', [-2912.9, 2513.9], [-2880.2, 2496.1], [-2895, 2514], at0(-2896, 2505, 70), 14, 3, { off: 0.4 });
-  void b;
+}
+
+// A steam locomotive on a short piece of track, east of the museum: green with a yellow stripe, the number 321.01 on the cab
+// (Street View, October 2018). The museum has more of them in a row behind it; one is enough here. Its front looks west.
+function locomotive(t) {
+  standing(t, LOCO[0], t.ground(...LOCO), LOCO[1], 0, (o) => {
+    const { b, g } = o, GREEN_L = 0x1f6b3a, BLACK = 0x1c1d1f, YELLOW_L = 0xe5b81b, BRASS = 0xb08a2e;
+    // The track: rails on sleepers.
+    b.use(0x3b2f27, KIND.tile, { night: 0.3 });
+    for (let x = -8.2; x < 8.3; x += 0.75) b.box(x - 0.13, x + 0.13, 0.02, 0.16, -1.2, 1.2);
+    b.use(0x74777a, KIND.steel, { night: 0.5 });
+    for (const k of [-1, 1]) b.box(-8.4, 8.4, 0.16, 0.28, k * 0.72 - 0.04, k * 0.72 + 0.04);
+    // The frame, the wheels and their rods.
+    b.use(BLACK, KIND.steel, { night: 0.4 }).box(-5.4, 5.4, 0.55, 1.0, -0.78, 0.78);
+    for (const [x, r] of [[-4.5, 0.36], [-3.5, 0.36], [-1.5, 0.66], [0.3, 0.66], [2.1, 0.66]]) for (const k of [-1, 1]) b.tube([x, r, k * 0.9], [x, r, k * 0.96], r, r, 14);
+    b.use(0x8d959a, KIND.steel, { night: 0.5 });
+    for (const k of [-1, 1]) b.beam([-1.5, 0.66, k * 1.0], [2.1, 0.66, k * 1.0], 0.05, 0.05);
+    // The boiler, with the yellow stripe along it, and the black smokebox with its door.
+    b.use(GREEN_L, KIND.paint, { night: 0.5 }).tube([-4.0, 1.95, 0], [2.6, 1.95, 0], 0.96, 0.96, 16);
+    b.use(YELLOW_L, KIND.paint, { night: 0.6 });
+    for (const k of [-1, 1]) b.box(-4.0, 2.6, 1.9, 1.99, k * 0.96 - 0.015, k * 0.96 + 0.015, k > 0 ? 'Z' : 'z');
+    for (const x of [-2.6, -0.4, 1.6]) b.tube([x, 1.95, 0], [x + 0.1, 1.95, 0], 0.98, 0.98, 16, false);
+    b.use(BLACK, KIND.steel, { night: 0.4 }).tube([-5.3, 1.95, 0], [-4.0, 1.95, 0], 0.96, 0.96, 16);
+    b.use(0x2a2c2f, KIND.steel, { night: 0.3 }).tube([-5.31, 1.95, 0], [-5.3, 1.95, 0], 0.78, 0.78, 16);
+    // The chimney, the dome and the sand box on top.
+    b.use(BLACK, KIND.steel, { night: 0.4 }).tube([-4.8, 2.8, 0], [-4.8, 3.55, 0], 0.3, 0.46, 12);
+    b.use(BRASS, KIND.gold, { night: 0.5 }).tube([-1.2, 2.85, 0], [-1.2, 3.4, 0], 0.4, 0.3, 12);
+    b.use(GREEN_L, KIND.paint, { night: 0.5 }).tube([0.7, 2.85, 0], [0.7, 3.25, 0], 0.32, 0.26, 10);
+    // The cab, with a roof, and the red buffer beam at the front.
+    b.use(GREEN_L, KIND.paint, { night: 0.5 });
+    for (const k of [-1, 1]) b.box(2.6, 5.4, 0.85, 3.15, k * 1.1 - 0.05, k * 1.1 + 0.05, k > 0 ? 'Z' : 'z');
+    b.box(5.3, 5.4, 0.85, 3.15, -1.1, 1.1, 'X').box(2.6, 5.4, 0.8, 0.9, -1.1, 1.1, 'Y');
+    b.use(0x2a2c2f, KIND.paint, { night: 0.4 }).box(2.5, 5.6, 3.15, 3.32, -1.3, 1.3);
+    g.use(0x6f8794, KIND.glass, { glow: 0.02 });
+    for (const k of [-1, 1]) g.face(k > 0 ? [[3.0, 2.0, 1.16], [4.5, 2.0, 1.16], [4.5, 2.9, 1.16], [3.0, 2.9, 1.16]] : [[4.5, 2.0, -1.16], [3.0, 2.0, -1.16], [3.0, 2.9, -1.16], [4.5, 2.9, -1.16]]);
+    b.use(0x9b1b1b, KIND.paint, { night: 0.5 }).box(-5.9, -5.55, 0.6, 1.15, -1.25, 1.25);
+    b.use(0x8d959a, KIND.steel, { night: 0.5 });
+    for (const k of [-1, 1]) b.tube([-5.9, 0.88, k * 0.85], [-6.3, 0.88, k * 0.85], 0.1, 0.17, 8);
+    board(o, 'locoNumber', [[3.1, 1.15, 1.17], [4.4, 1.15, 1.17], [4.4, 1.6, 1.17], [3.1, 1.6, 1.17]]);
+    board(o, 'locoNumber', [[4.4, 1.15, -1.17], [3.1, 1.15, -1.17], [3.1, 1.6, -1.17], [4.4, 1.6, -1.17]]);
+    o.wall(-6, -1.3, 5.6, -1.3, -0.5, 3.5); o.wall(-6, 1.3, 5.6, 1.3, -0.5, 3.5); o.wall(-6, -1.3, -6, 1.3, -0.5, 3.5); o.wall(5.6, -1.3, 5.6, 1.3, -0.5, 3.5);
+  });
 }
 
 function* near(t) {
@@ -147,24 +138,7 @@ function* near(t) {
   signpost(t, sb[1], sb[2], [['armMrt', to(sb[1], sb[2], ...at(ENTRY.B, 0, 0))], ['armMuseum', to(sb[1], sb[2], -2692, 2233)]]);
   yield;
   if (t.plain) return;
-  // A low wall of dark stone and grass, where the front of the museum meets the pavement.
-  const { b } = t, z0 = 2252;
-  for (const [x0, x1] of [[-2745, -2700], [-2682, -2640]]) {
-    const ya = t.ground(x0, z0), yb = t.ground(x1, z0), low = Math.min(ya, yb) - 0.3;
-    b.use(0x4b4f52, KIND.tile, { night: 0.4 }).box(x0, x1, low, Math.max(ya, yb) + 0.35, z0, z0 + 0.3);
-    t.wall(x0, z0 + 0.15, x1, z0 + 0.15, low, low + 2);
-  }
-  // A steam locomotive on a short piece of track: the museum keeps one among its outdoor exhibits. Where exactly is not known.
-  standing(t, LOCO[0], t.ground(...LOCO), LOCO[1], 0, (o) => {
-    const { b } = o;
-    b.use(0x2a2c2f, KIND.steel, { night: 0.5 }).box(-6, 6, 0.05, 0.22, -0.8, 0.8).box(-6.4, 6.4, 0, 0.1, -0.95, -0.85).box(-6.4, 6.4, 0, 0.1, 0.85, 0.95);
-    b.tube([-3.4, 1.85, 0], [2.8, 1.85, 0], 0.95, 0.95, 14);
-    b.use(0x7a1f1a, KIND.paint, { night: 0.5 }).box(2.8, 5.2, 0.4, 3.2, -1.05, 1.05).box(2.6, 5.4, 3.2, 3.4, -1.2, 1.2);
-    b.use(0x2a2c2f, KIND.steel, { night: 0.5 }).tube([-3, 2.8, 0], [-3, 3.9, 0], 0.32, 0.45, 10).tube([-0.6, 2.8, 0], [-0.6, 3.3, 0], 0.4, 0.4, 10);
-    for (const x of [-3.2, -1.7, -0.2, 1.3]) for (const k of [-1, 1]) b.tube([x, 0.62, k * 0.98], [x, 0.62, k * 1.02], 0.62, 0.62, 12);
-    o.wall(-6, -1, 6, -1, -0.5, 3.5); o.wall(-6, 1, 6, 1, -0.5, 3.5); o.wall(-6, -1, -6, 1, -0.5, 3.5); o.wall(6, -1, 6, 1, -0.5, 3.5);
-  });
-  void UP; void mix; void board; void boardAcross;
+  locomotive(t);
 }
 
 export default {
