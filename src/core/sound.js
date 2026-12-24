@@ -164,6 +164,13 @@ export class Sound {
   build(ctx) {
     this.ctx = ctx;
     this.live = !(globalThis.OfflineAudioContext && ctx instanceof globalThis.OfflineAudioContext);
+    // After the lock screen an iPhone carries out the order to pause only when the page is back in
+    // front. Without this the sound would stay off until the next touch.
+    if (this.live) {
+      ctx.onstatechange = () => {
+        if (ctx.state === 'suspended' && this.on && !this.asleep && !globalThis.document?.hidden) ctx.resume()?.catch?.(() => {});
+      };
+    }
     this.made = {}; // see learn
     this.ready = false;
 

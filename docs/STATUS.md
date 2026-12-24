@@ -27,15 +27,21 @@
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
   without newer features, lost graphics and crashes. Also with Vulkan, as newer Android phones draw, and with OpenGL.
   How smooth it was: [devices.md](devices.md).
+- Firefox and Safari on a Mac: "Check this device", the city by day and by night, a station under the ground, a train
+  from inside, the lesson and a whole practice trip. Every sound was as loud as in Chrome, and the voice spoke.
+- Safari on an imitated iPhone: "Check this device", the lesson and a whole practice trip, turning and unfolding it, two
+  fingers at once, another app and the lock screen.
 
 ## Not checked, or not perfect
 
 The next steps are in [NEXT.md](NEXT.md).
 
-- One real phone was used (Android, Chrome): 61 pictures a second, 100 % even. No iPhone, tablet, Mac, Safari or Firefox;
-  they were only imitated in Chrome.
+- One real phone was used (Android, Chrome): 61 pictures a second, 100 % even. No real iPhone and no tablet; they were
+  only imitated, so nobody knows how smooth the game is there.
 - **Fault:** on that phone the sky is black on the level "medium". The game chose "low" there, which is fine, but faster
   phones may get "medium" by themselves.
+- **Fault:** dark stripes on floors and walls on the levels "medium" and "high", seen on a Mac and on an imitated iPhone.
+  The cure is known, see [NEXT.md](NEXT.md).
 - On a laptop with a simple graphics chip, 8 to 14 of 100 pictures come late at the two busiest places.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
 - The sounds were measured, but nobody listened to them.

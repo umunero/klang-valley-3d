@@ -6,11 +6,16 @@ computer on which the game was made does not have to do them.
 **That computer is working on this right now, so please leave it alone:** the black sky on phones on the level "medium"
 (`src/world/picture.js`), and the looks of KLCC: the front of the mall, the lake, the orange ground.
 
+**For that computer, in the same file:** on the levels "medium" and "high" there are dark stripes on floors and walls, seen on
+a Mac in Chrome, Firefox and Safari and on an imitated iPhone. Nobody has looked for them on Windows. `CORNER` draws at half
+the size, so `vUv` lies exactly between two dots of the depth picture, and the chip takes now the one, now the other. The
+cure, tried on all of them: begin its `main()` with `vec2 at = (floor(gl_FragCoord.xy) * 2.0 + 0.5) * uDot;` and use `at`
+instead of `vUv` in the rest of `main()`, six times.
+
 | Job | What it needs | Load | Time |
 | --- | --- | --- | --- |
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone |
 | [2. All imitated devices](#2-all-imitated-devices) | a computer with Chrome that does nothing else | heavy | 12 minutes |
-| [3. Firefox and Safari](#3-firefox-and-safari) | Firefox; a Mac, iPhone or iPad for Safari | medium | half an hour each |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
@@ -36,7 +41,7 @@ from this page when it is done.
 ## 1. Real phones and tablets
 
 The most important job. One Android phone is done and very smooth (see [devices.md](devices.md)); an iPhone, a tablet and a
-weaker phone are missing.
+weaker phone are missing. On an imitated iPhone everything works, but that says nothing about the speed of a real one.
 
 1. On the computer: `npm run build`, then `npm run preview -- --host`. It prints an address like `http://192.168.0.10:4173`.
    If the phone cannot open it, allow Node.js in the firewall of the computer for private networks.
@@ -45,6 +50,8 @@ weaker phone are missing.
 3. Press **Copy the result** and send the text to the computer. Put a line into [devices.md](devices.md).
 4. Then play for five minutes: plan a trip from KLCC to Bukit Bintang, practise it in the city, ride a train, turn the
    phone, go to another app and come back.
+5. On an iPhone or iPad also: lock it and unlock it, the sound has to come back by itself. Try it with the low power mode
+   on. An iPhone that is switched to silent plays no sound; that is normal.
 
 **Done when** an iPhone, a tablet and a weak Android phone show 27 pictures a second or more, more than 75 % even, and no
 errors. That is what the game itself calls "Smooth on this device".
@@ -59,20 +66,6 @@ errors. That is what the game itself calls "Smooth on this device".
 
 **Done when** every device has "Smooth" or "Very smooth" and no errors. A very weak phone gets the light version (lesson and
 map); that is intended. **If not:** look at the text and the picture of that device in `check-results/`, then job 4.
-
-## 3. Firefox and Safari
-
-Nobody has opened the game in these two yet. For every browser:
-
-1. `npm run build`, `npm run preview`, open the address with `?check` at the end. The check has to end with "No errors", and
-   every place has to say "picture fine".
-2. Look at the city by day and by night, a station under the ground, a train from inside. Compare with
-   [the pictures](pictures). Listen: steps, trains, doors, the voice.
-3. Do the lesson and one whole practice trip.
-4. On an iPhone or iPad also: turn the device, go to another app and come back, try it with the low power mode on.
-
-**Done when** all of this works in Firefox and in Safari (Mac and iPhone), with a line each in [devices.md](devices.md).
-What only older browsers lack belongs into `src/core/old.js`.
 
 ## 4. More even pictures on computers
 
@@ -119,4 +112,5 @@ None of this is necessary. In the order of what one notices first:
 - Traffic lights work but have no poles.
 - Shops are typical ones, not the real shop of each address.
 - Nobody has looked closely at trains that turn round at the end of a line, or at the edges between map tiles.
-- Nobody has tried by hand to sit down in a train, or listened to the sounds.
+- Nobody has tried by hand to sit down in a train, or listened to the sounds. In Safari on a Mac, nobody has tried to make
+  the map larger with two fingers on a real trackpad.

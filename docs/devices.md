@@ -8,12 +8,14 @@ Add a line for every device you try, newest first. How to do it: [job 1](NEXT.md
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | Mac with M5 chip, window of 1280 × 785 | Firefox 162 | 75 at every place (screen of 75 Hz) | 100 % | high, chosen by the game | none |
+| 2026-12-24 | The same Mac, window of 1366 × 768 at 2 | Safari 27.3 | 59 at every place | 99 % | medium, chosen by the game | none |
 | 2026-12-24 | Phone Xiaomi 21061110AG (Dimensity 1100, Mali-G77, 8 GB), Android 13 | Chrome 159 | 61 at every place | 100 % | low, chosen by the game | none |
 | 2026-12-24 | The same phone, level chosen by hand | Chrome 159 | 59 | 97 % | medium | black sky |
 | 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, window of 1366 × 768 | Chrome 159, hidden | 60 (monorail 53) | 95 % (monorail 88 %) | medium | not noted |
 | 2026-12-24 | The same laptop, window of 1920 × 1080 | Chrome 159, hidden | 52 (park and monorail 30 to 33) | 95 % (Jalan Alor 86 %) | medium | none |
 
-No iPhone, no tablet, no Mac, no Safari and no Firefox yet.
+No real iPhone and no tablet yet.
 
 ## Imitated devices
 
@@ -35,3 +37,12 @@ Before the small map became faster, on the same day. [Job 2](NEXT.md#2-all-imita
 | Phone 360 × 640 at 2 | about 100 | 39 | 88 % | light version |
 | Tablet 820 × 1180 at 2 | slowed down 2 times | 60 | 98 % | not noted |
 | Old laptop 1366 × 768 | slowed down 4 times | 29 | 94 % | not noted |
+
+## Imitated iPhone
+
+The iOS Simulator on the Mac above. It has the Safari of a real iPhone but the speed of the Mac. So this says that everything
+works, not how smooth an iPhone is.
+
+| Date | Device | Browser | Pictures a second | Even | Level | Errors |
+| --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-24 | iPhone Duo, folded, 382 × 580 at 3 | Safari, iOS 27.2 | 60 at every place | 100 % | medium | none |
