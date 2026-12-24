@@ -12,7 +12,7 @@ That table was made before this work was on GitHub. So that nothing is built twi
   The second version, from the Mac, is `claude/job-7a-again-5348db`. **Do not go on with that one**, it is only kept to compare.
 - **B2, KLCC:** a first version is on `claude/place-klcc-e5a298`. Go on there, do not start again on `job-7b-klcc`.
 - **KL Sentral with Muzium Negara** and **Pasar Seni with Merdeka and Plaza Rakyat** have begun too. **Bukit Bintang** has a newer
-  version than `main`.
+  version than `main`, and the real place is measured already.
 
 None of this is in `main`, and there are no pull requests for it yet.
 
@@ -25,24 +25,25 @@ stations (3), no other people and no cars, real seats, line ends and tile edges 
 
 | Branch | What is there | Tests | Notes |
 | --- | --- | --- | --- |
-| `bukit-bintang-looks` | The big crossing after photos, the footbridges to Lot 10 and Sungei Wang after Street View, holes in footbridges closed | see below | [STATUS.md of the branch][bb]; more notes follow |
+| `bukit-bintang-looks` | The big crossing after photos, the footbridges to Lot 10 and Sungei Wang after Street View, holes in footbridges closed. The real place is studied: shapes, sizes, colours, names, all links. Most of that is not built yet | 170 pass | [bukitbintang.md][bb] |
 | `claude/place-klcc-e5a298` | Street stairs, a hall to walk through, the tunnel to Suria KLCC, the front of Avenue K | 175 pass | [klcc.md][klcc] |
 | `claude/place-kl-sentral-80661d` | Entrances of Muzium Negara, the front of the National Museum, name boards around KL Sentral | 174 pass | [klsentral.md][kls] |
 | `claude/place-pasar-seni-312d2f` | The real exits of all three stations, the gates of Petaling Street, the temple, Central Market | 173 pass | [pasarseni.md][ps] |
 | `claude/job-7a-again-5348db` | Do not use: the second version of the walk at Masjid Jamek. Nobody walked it in the browser | 189 pass | [masjidjamek.md][mj] |
 
 All of them build. What matches the real place, what does not, and from which picture we know it, stands in `docs/places/` on each
-branch (not yet for Bukit Bintang).
+branch. For Bukit Bintang it is in the notes themselves.
 
 ## How the branches fit together
 
-1. **`bukit-bintang-looks` goes first.** The others in the list above are cut from it (`017650e`).
-2. Each of them joins `main` (`774392a`) without conflicts. The walk, `claude/intelligent-rosalind-d60f31`, clashes with `main` only
-   in `docs/STATUS.md`, and joins all of them without conflicts.
+1. **`bukit-bintang-looks` goes first.** The others in the list above are cut from it (`017650e`); it is at `a85a421` now.
+2. Each of them joins `main` (`774392a`) without conflicts. So does the walk, `claude/intelligent-rosalind-d60f31` (`08b1173`), and
+   it joins the branches of the places without conflicts too.
 3. KLCC, KL Sentral and Pasar Seni clash with each other in one place in `shared/stations.js`: each adds its stations at the end of
    `SITES`. Keep all of them, each in its own `{ … },`.
 4. When KL Sentral and Pasar Seni are both in, delete the line in `tests/klsentral.test.js` that expects no entry for `KG16`.
-5. `job-4` clashes only with the walk, in `src/transit/signs.js` and `src/transit/stations.js`.
+5. `job-4` clashes with the walk in `src/transit/signs.js` and `src/transit/stations.js`, and with `bukit-bintang-looks` in
+   `src/stations/index.js`.
 
 This was tried in a copy that is deleted again: `main` with the walk and the four branches of places. It builds, and 214 of 215 tests
 pass; the one that fails is the slit in the wall of H1. Nobody looked at it, and its speed was not measured.
@@ -72,13 +73,15 @@ pictures on the museum are earth tones, not bright, and the locomotive stands on
 **H6. Merdeka and Plaza Rakyat.** Same branch as H5. Ticket hall and art, the link between the two, the bridge to Pudu Sentral, the
 stadiums. There was hardly any Street View, so look for videos.
 
-**H7. Bukit Bintang.** Branch `bukit-bintang-looks`. Lot 10 and the ground before it, the three walkways, the monorail track and
-station, Sungei Wang, Fahrenheit 88, Starhill, Pavilion, the wall painting at the Sungei Wang end, the food houses next to Lot 10.
-The owner says that Pintu D is wrong.
+**H7. Bukit Bintang.** Branch `bukit-bintang-looks`. Nobody has to search again: begin with "Open, in this order" in
+[its notes][bb]. The walkways, Lot 10 and the ground before it (the owner: "that part is all wrong"), the monorail, Sungei Wang,
+Fahrenheit 88, Starhill, Pavilion, the crossing. Pintu D was built new after the owner said that it was wrong; compare it once more.
+The owner wants to be asked before there is a pull request.
 
-**H8. What the stations need from the shared code** in `src/transit/`:
+**H8. What the stations need from the shared code**, most of it in `src/transit/`:
 
-- a station file can replace the look of the platform (KLCC),
+- a station file can replace the look of the platform (KLCC), and draw its own roof, deck and columns (Bukit Bintang),
+- a road of the map can be moved: at Bukit Bintang it lies under the monorail (`mend()` in `shared/stations.js`),
 - exits farther away from the hall (exit D of KJ14 is 59 m from the middle, the code allows about 27),
 - ways on foot at more places: KL Sentral to Muzium Negara, through NU Sentral to the monorail, Pasar Seni (65 m), Merdeka to Plaza
   Rakyat (180 m). What is still made only for Masjid Jamek stands in [masjidjamek.md][mj],
@@ -94,6 +97,8 @@ and `tests/stations.test.js`.
 
 ## Questions for the owner
 
+- The corner of Lot 10 at the crossing is being rebuilt, and no picture shows it finished. Show the white folded metal that everybody
+  knows? Our advice: yes, and change it later.
 - The LRT station KL Sentral is called "KL Sentral-redONE" since 2023. Should our signs say so?
 - One source that is not official calls Merdeka 118 "Menara Merdeka Maybank" now. We kept "Merdeka 118".
 - The city puts made-up shops on the ground floors of towers, for example "Satay" on Menara Maxis. Leave them out?
@@ -112,6 +117,7 @@ Not certain: exit C of the KLIA Transit on Jalan Tun Sambanthan looks wrong, but
 **How to look things up.** Use Claude in Chrome. The first round of three sessions did without it and had to guess. Street View opens
 with `https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=LAT,LON&heading=DEGREES`; wait five seconds, then take a
 screenshot. On YouTube open the video, jump to a time, take a screenshot. "Jalan Jalan MRT" has walking guides for many stations.
+Chapter 3 of the [notes on Bukit Bintang][bb] says more, also how to measure sizes from pictures.
 Pictures are only for looking: none go into the game or the repository.
 
 ## Not checked
@@ -122,7 +128,7 @@ Pictures are only for looking: none go into the game or the repository.
 
 Already in `main` and no longer needed on GitHub: `job-3`, `job-6`, `job-7b-bukit-bintang`, `stairs-clear`.
 
-[bb]: https://github.com/umunero/klang-valley-3d/blob/bukit-bintang-looks/docs/STATUS.md
+[bb]: https://github.com/umunero/klang-valley-3d/blob/bukit-bintang-looks/docs/handover/bukitbintang.md
 [walk]: https://github.com/umunero/klang-valley-3d/blob/claude/intelligent-rosalind-d60f31/docs/NEXT.md#7a-change-trains-on-foot
 [mj]: https://github.com/umunero/klang-valley-3d/blob/claude/job-7a-again-5348db/docs/handover/masjidjamek.md
 [klcc]: https://github.com/umunero/klang-valley-3d/blob/claude/place-klcc-e5a298/docs/handover/klcc.md
