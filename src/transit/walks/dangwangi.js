@@ -36,7 +36,7 @@ const A_FOOT = along([-1028.3, 192.6], STAIRS - Math.PI / 2, 2.2), NARROW = 1.7;
 // A sign over the middle of a piece, for those who walk along it: the way to the monorail in front, to the LRT on its back.
 const on = (id, ...at) => at.map((u) => [id, u, 0, [1, 0], ['high'], ['low']]);
 
-export const DANG_WANGI = walk({
+const made = walk({
   codes: ['KJ12', 'MR8'],
   numbers: [[1, 2], [1, 2]],
   names: ['Kelana Jaya Line', 'KL Monorail'],
@@ -46,6 +46,9 @@ export const DANG_WANGI = walk({
   half: 2.4,
   paid: false,
   begins: 'stairs to the monorail',
+  // So far from the middle of the platform below hang the signs for the escalators: between the boards of its walls, and where the way
+  // to one of them is clearly the shorter.
+  near: 10,
   // The door in the wall on the right side of the hall that leads to the covered bridge to Berjaya Central Park (src/stations/bukitnanas.js)
   bridges: [{ u: 17.5, side: 1 }],
   way(line, { stations: [k, m], layouts: [, L], top }) {
@@ -99,10 +102,29 @@ export const DANG_WANGI = walk({
     ...on('footbridge', 20),
     ...on('walkway', 17),
     ...on('walkway 4', 8),
-    ...on('walkway 5', 30),
     ...on('gates', 3, 9),
     ...on('door of the hall', 5),
     // In the raised hall, behind the door: the stairs to the two platforms lie along its walls, on both sides of the door.
-    ['upper', 0, -3, [0, 1], ['high0', 'high1'], ['low']],
+    // Before the stairs on the far side, where the way to the second platform turns: the stairs of the first one begin beside the door.
+    ['upper', -1.5, 2.5, [0, 1], ['high1'], ['low']],
   ],
 });
+
+// What the plan of the way puts by itself where the place is smaller than it counts on.
+function mend(plan) {
+  for (const sign of plan.signs) {
+    // The platforms of the monorail are 54 m long, and a sign at 30 m from their middle hangs beyond their roof.
+    if (/^platform[12]$/.test(sign.part) && Math.abs(sign.u) === 30) sign.u = Math.sign(sign.u) * 24;
+    // The signs before the escalators of the LRT: that of the escalator itself, 1.2 m behind it, hides their inner edge.
+    if (sign.part === 'platform' && sign.over === 3.36) sign.v = Math.sign(sign.v) * 2.7;
+    // The sign over the door of the hall of Bukit Nanas names both platforms: the stairs of the first begin beside the door, to the
+    // left, and those of the second lie across the hall.
+    if (sign.part === 'upper' && Math.abs(sign.u) < 0.01 && sign.v < -8) {
+      sign.lines = 2;
+      if (!sign.back) sign.show = ['high0', 'high1'];
+    }
+  }
+  return plan;
+}
+
+export const DANG_WANGI = { ...made, build: (...args) => mend(made.build(...args)) };
