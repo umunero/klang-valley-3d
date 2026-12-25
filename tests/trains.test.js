@@ -8,6 +8,7 @@ import { buildCar, familyOf, layoutOf, LOOKS, numberDecals, outline, seatsOf } f
 import { Build } from '../src/world/build.js';
 import { DETAIL, nose, outlineOf, rimOf, skinOf } from '../src/transit/noses.js';
 import { DOORWAYS, Network } from '../src/transit/network.js';
+import { Ride } from '../src/transit/travel.js';
 
 const network = new Network(JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url)))));
 for (const line of network.lines) line.family = familyOf(line.id);
@@ -85,13 +86,20 @@ test('an end car stays inside its outline, and the nose does not make the train 
   }
 });
 
-test('a nose with a lamp has lamps that shine white in front and red behind (the flag of the lamp is set)', () => {
+test('a nose with a lamp has lamps that shine white in front and red behind (the flag of the lamp is set), at every distance', () => {
   for (const [family, line] of kinds) {
-    const r = make(line, true, 0);
-    assert.ok(r.solid.more, `${family}: the pieces that move or shine are marked`);
-    let lamps = 0;
-    for (let i = 0; i < r.solid.more.length; i += 4) if (r.solid.more[i + 2] === 1) lamps++;
-    assert.ok(lamps > 0, `${family} has head lamps`);
+    for (const level of [0, 1, 2]) {
+      const r = make(line, true, level);
+      assert.ok(r.solid.more, `${family}: the pieces that move or shine are marked`);
+      let lamps = 0;
+      for (let i = 0; i < r.solid.more.length; i += 4) {
+        if (r.solid.more[i + 2] !== 1) continue;
+        lamps++;
+        const v = i / 4;
+        assert.ok([0, 1, 2].every((k) => r.solid.paint[v * 4 + k] >= 160), `${family}: a lamp is a light colour, which the shader shows white in front and red behind`);
+      }
+      assert.ok(lamps >= 16, `${family} has head lamps at distance ${level} (${lamps} points): a train from far away comes out of the dark without them`);
+    }
   }
 });
 
@@ -258,4 +266,33 @@ test('the blue line of Ampang starts low behind the nose of an end car and climb
     assert.ok(behind.every(([, y]) => y >= high - 1e-6 && y <= look.lines[0][2] + 1e-6), `level ${level}: straight behind the first door`);
   }
   for (const [name, r] of [['middle car', make(line, false, 0)], ['far', make(line, true, 2)]]) assert.ok(ys(r, () => true).every(([, y]) => y >= high - 1e-6), `${name}: runs straight`);
+});
+
+test('in the first and the last car neither the person nor the camera gets past the wall behind the nose, and the last door can still be used', () => {
+  for (const [family, line] of kinds) {
+    const look = LOOKS[family], half = line.carLen / 2, wall = half - look.nose + 0.02, doors = layoutOf(line, true).doors;
+    const last = line.cars - 1;
+    const far = Ride.prototype.ends.call({ line, look, car: last })[1], start = Ride.prototype.ends.call({ line, look, car: 0 })[0];
+    assert.equal(start, -far, `${family}: both ends are alike`);
+    assert.ok(far <= wall - 0.3 - 0.1, `${family}: the person stops ${(wall - far).toFixed(2)} m before the wall, the desk in front of it is 0.3 m deep`);
+    assert.ok(far >= Math.max(...doors) + 0.3, `${family}: the last door (${Math.max(...doors).toFixed(2)} m) can be reached and used, the limit is ${far.toFixed(2)} m`);
+    // The camera, pushed far towards the end of the first and the last car.
+    const eye = (car, x) => {
+      const c = { x, z: 0 }, game = { follow: { first: false, now: 1, far: 1, pitch: 0, yaw: 0, update() {} }, player: { x: -50, y: 0, z: 0, sit: 0, visible: true }, terrain: { at: () => 0 }, world: { underground: false }, camera: { position: c }, travel: { inside: 0 } };
+      Ride.prototype.see.call({ game, line, look, car, camera: 0 }, 0.016, { x: 0, y: 0, z: 0, c: 1, s: 0 });
+      return c.x;
+    };
+    assert.ok(eye(last, 100) <= wall - 0.1 && eye(last, 100) > far, `${family}: the camera stays ${(wall - eye(last, 100)).toFixed(2)} m before the wall, further than the person`);
+    assert.ok(-eye(0, -100) <= wall - 0.1, `${family}: the same at the front of the first car`);
+    assert.ok(eye(1, 100) > half, `${family}: the cars in between are not limited`);
+    // A look without a wall of its own keeps the old limits.
+    const open = { ...look, face: undefined };
+    assert.equal(Ride.prototype.ends.call({ line, look: open, car: last })[1], half - look.nose * 0.62 - 0.42, `${family}: the old limit of the person`);
+    const old = (car, x) => {
+      const c = { x, z: 0 }, game = { follow: { first: false, now: 1, far: 1, pitch: 0, yaw: 0, update() {} }, player: { x: -50, y: 0, z: 0, sit: 0, visible: true }, terrain: { at: () => 0 }, world: { underground: false }, camera: { position: c }, travel: { inside: 0 } };
+      Ride.prototype.see.call({ game, line, look: open, car, camera: 0 }, 0.016, { x: 0, y: 0, z: 0, c: 1, s: 0 });
+      return c.x;
+    };
+    assert.equal(old(last, 100), half - look.nose * 0.5, `${family}: the old limit of the camera`);
+  }
 });

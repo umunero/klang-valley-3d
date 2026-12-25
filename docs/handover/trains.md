@@ -114,6 +114,11 @@ The owner lifted the half-hour limit, so the two things that were left open are 
 - Still **not built** (ideas): the red stripes over the roof of the Monorail nose are there; the thin red edge on the leading side of the red body (it is a straight
   line now, in the photos it leans back a little at the bottom); the blue line of Ampang starts at the nose, in the photos at the rear edge of the cab door.
 
+**Two faults found by a fresh reader (25 December 2026, 15:00, mended in `travel.js` and `cars.js`):**
+
+- **The wall behind the nose:** in the first and the last car people and the camera went past the new wall (`bulkhead()`, at `carLen / 2 - nose + 0.02`): up to 0.39 m on KLIA Transit for the person (Shah Alam 0.21, Kajang and Putrajaya 0.13, Kelana Jaya 0.07), 0.56 to 1.28 m for the camera. Now `ends()` stops the person at `carLen / 2 - nose - 0.45` (the desk in front of the wall is 0.3 m deep, and the body needs 0.15 m more) and the camera at `carLen / 2 - nose - 0.15`; a look without a wall of its own (`front()`) keeps the old numbers. Test: every kind, person and camera before the wall, the last door (at most 8.5 m from the middle) still reachable, the old numbers for a look without `face`.
+- **Lamps from far away:** the lamps of Kelana Jaya (two) and of the Monorail (one) had `lod: 1`, so the far shape had none. Without it KJ is 228 and MR 239 triangles at 250 (end car, far). Test: every kind has at least 16 lamp points at all three distances, in a light colour (the shader makes them white in front and red behind).
+
 ## What was built
 
 - `src/transit/cars.js`: `LOOKS` has one look for every kind of train. A look is plain data (colours, a few numbers, `face`). The list of

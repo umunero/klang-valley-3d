@@ -65,8 +65,8 @@ export const LOOKS = {
         { s: 'poly', pts: [[-0.46, 1.74], [-0.46, 1.36], [-0.16, 1.2], [0.12, 1.42], [-0.1, 1.62]], color: 0xffffff, tint: true, off: 0.012, lod: 1 }, // the red brush stroke, in the colour of the line: two pieces
         { s: 'poly', pts: [[-0.16, 1.2], [-0.02, 0.97], [0.32, 0.97], [0.26, 1.2], [0.12, 1.42]], color: 0xffffff, tint: true, off: 0.012, lod: 1 },
         { s: 'rrect', c: [0.92, 1.08], w: 0.3, h: 0.13, r: 0.06, color: 0x14171a, mirror: true, off: 0.01, lod: 1 }, // one black housing for two lamps on each side
-        { s: 'ellipse', c: [0.8, 1.08], a: 0.075, b: 0.075, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016, lod: 1 },
-        { s: 'ellipse', c: [1.04, 1.08], a: 0.075, b: 0.075, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016, lod: 1 },
+        { s: 'ellipse', c: [0.8, 1.08], a: 0.075, b: 0.075, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016 },
+        { s: 'ellipse', c: [1.04, 1.08], a: 0.075, b: 0.075, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016 },
         { s: 'rrect', c: [0, 0.68], w: 0.7, h: 0.3, r: 0.08, color: 0x101215, lod: 1 }, // the black hole for the coupler, 1.4 m wide
         { s: 'poly', pts: [[0.72, 0.52], [1.3, 0.72], [1.3, 0.6], [0.72, 0.4]], color: 0x1d3f93, mirror: true, off: 0.012, lod: 1 }, // blue only at the lowest edge
         ...numberDecals('167', [0, 3.36], 0.2, 0x1a1d20), // the number of the train, printed in black on the white above the window (the photos show no box)
@@ -204,7 +204,7 @@ export const LOOKS = {
         { s: 'rrect', c: [0, 2.68], w: 1.3, h: 0.625, r: 0.3, color: 0x1b2126, kind: 'glass' }, // the window, 2.6 x 1.25 m, almost as wide as the car
         { s: 'rrect', c: [0, 2.02], w: 1.22, h: 0.016, r: 0.008, color: 0x2d50a8, off: 0.012, lod: 1 }, // only a thin blue line under it
         { s: 'ellipse', c: [1.12, 1.5], a: 0.23, b: 0.08, ang: 0.45, color: 0x15181b, mirror: true, off: 0.01 }, // slanted black almonds at the outer corners of the white chin
-        { s: 'ellipse', c: [1.12, 1.5], a: 0.15, b: 0.04, ang: 0.45, color: 0xffffff, lamp: true, mirror: true, off: 0.016, lod: 1 }, // and the lamps in them
+        { s: 'ellipse', c: [1.12, 1.5], a: 0.15, b: 0.04, ang: 0.45, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // and the lamps in them: at every distance, or the train comes out of the dark without light
         { s: 'poly', pts: [[-0.75, 1.22], [0.75, 1.22], [0.7, 0.8], [-0.7, 0.8]], color: 0x15181b, off: 0.01 }, // under the chin: a black opening 1.5 m wide with the coupler
         { s: 'poly', pts: [[-0.54, 0.8], [0.54, 0.8], [0.54, -1.2], [-0.54, -1.2]], color: 0x15181b, lod: 1 }, // the beam goes through: white legs stand on both sides
         { s: 'rrect', c: [0, 3.02], w: 0.2, h: 0.04, r: 0.02, color: 0xf3f5f6, off: 0.02, lod: 0 }, // the number of the train, white above the window
