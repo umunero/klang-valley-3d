@@ -51,14 +51,8 @@ graphics chip.
 
 ## For other places
 
-A new place gets a file like `src/transit/masjidjamek.js` (points, links, rooms, signs, sentences) in the list `PLACES` of
-`src/transit/passage.js`, and one that draws its rooms, like `jamekrooms.js`.
-
-**Still made only for Masjid Jamek**, to be made general before the next place (step 5 of C):
-
-- `src/transit/stations.js` calls `jamekrooms.js` by name (`prepare`, `shell`, `below`, `above`, `outline`).
-- `src/transit/onfoot.js` knows the part `out`, `src/transit/travel.js` the goal `'both'`.
-- `src/transit/passage.js` takes station 0 as the one below ground and station 1 as the raised one.
+How to make a way on foot at another place: [walks.md](walks.md). That is much shorter than what was needed here: `src/transit/masjidjamek.js` and
+`jamekrooms.js` are only for Masjid Jamek, with its plaza and its two raised platforms.
 
 **Good to know, also for `src/stations/`:**
 
