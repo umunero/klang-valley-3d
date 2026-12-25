@@ -6,8 +6,10 @@ import { clamp, sum } from '../core/math.js';
 import { resting } from '../core/settle.js';
 import { stationLayout } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
+import { surround } from '../world/built.js';
 import { CAST } from '../world/citylight.js';
 import { richMaterial } from '../world/materials.js';
+import { Grow } from '../world/mesh.js';
 import { fixed } from '../world/shortway.js';
 
 const DECK = -0.35; // top of the concrete, below the top of the rails
@@ -22,46 +24,79 @@ const C = {
   red: [196, 38, 32, 0], white: [236, 234, 228, 0],
 };
 
+// Flat pieces with four corners. Their numbers go into lists that can be drawn as they are, because turning long lists
+// into such ones at the end held up a picture on weak phones.
 export class Shape {
   constructor(ox, oy, oz) {
     Object.assign(this, { ox, oy, oz });
-    this.pos = [];
-    this.dir = [];
-    this.paint = [];
-    this.info = [];
-    this.uv = [];
-    this.idx = [];
+    this.pos = new Grow(Float32Array);
+    this.dir = new Grow(Int8Array);
+    this.paint = new Grow(Uint8Array);
+    this.info = new Grow(Uint8Array);
+    this.uv = new Grow(Float32Array);
+    this.idx = new Grow(Uint16Array);
+    this.count = 0;
     this.s0 = this.s1 = 0; // where along the line the next pieces start and end
     this.lit = 0;
+  }
+
+  corner(p, nx, ny, nz, color, glow, s, w) {
+    const { pos, dir, paint, info, uv, lit } = this;
+    pos.a[pos.n++] = p[0] - this.ox;
+    pos.a[pos.n++] = p[1] - this.oy;
+    pos.a[pos.n++] = p[2] - this.oz;
+    dir.a[dir.n++] = nx * 127;
+    dir.a[dir.n++] = ny * 127;
+    dir.a[dir.n++] = nz * 127;
+    dir.a[dir.n++] = 0;
+    paint.a[paint.n++] = color[0];
+    paint.a[paint.n++] = color[1];
+    paint.a[paint.n++] = color[2];
+    paint.a[paint.n++] = glow * 255;
+    info.a[info.n++] = color[3];
+    info.a[info.n++] = 0;
+    info.a[info.n++] = lit * 255;
+    info.a[info.n++] = 0;
+    uv.a[uv.n++] = s;
+    uv.a[uv.n++] = w;
   }
 
   quad(a, b, c, d, color, glow = 0) {
     const ux = b[0] - a[0], uy = b[1] - a[1], uz = b[2] - a[2], vx = d[0] - a[0], vy = d[1] - a[1], vz = d[2] - a[2];
     let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz) || 1;
+    const l = Math.sqrt(nx * nx + ny * ny + nz * nz) || 1;
     nx /= l; ny /= l; nz /= l;
-    const n = this.pos.length / 3;
-    const w = Math.hypot(ux, uy, uz) / 2;
-    for (const p of [a, b, c, d]) {
-      this.pos.push(p[0] - this.ox, p[1] - this.oy, p[2] - this.oz);
-      this.dir.push(nx * 127, ny * 127, nz * 127, 0);
-      this.paint.push(color[0], color[1], color[2], glow * 255);
-      this.info.push(color[3], 0, this.lit * 255, 0);
-    }
-    this.uv.push(this.s0, -w, this.s0, w, this.s1, w, this.s1, -w);
-    this.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);
+    const { idx, s0, s1, count: n } = this;
+    const w = Math.sqrt(ux * ux + uy * uy + uz * uz) / 2;
+    this.pos.room(12);
+    this.dir.room(16);
+    this.paint.room(16);
+    this.info.room(16);
+    this.uv.room(8);
+    this.corner(a, nx, ny, nz, color, glow, s0, -w);
+    this.corner(b, nx, ny, nz, color, glow, s0, w);
+    this.corner(c, nx, ny, nz, color, glow, s1, w);
+    this.corner(d, nx, ny, nz, color, glow, s1, -w);
+    idx.room(6);
+    idx.a[idx.n++] = n;
+    idx.a[idx.n++] = n + 1;
+    idx.a[idx.n++] = n + 2;
+    idx.a[idx.n++] = n;
+    idx.a[idx.n++] = n + 2;
+    idx.a[idx.n++] = n + 3;
+    this.count += 4;
   }
 
   mesh(material) {
-    if (!this.idx.length) return null;
+    if (!this.count) return null;
     const g = fixed(new THREE.BufferGeometry());
-    g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
-    g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(this.dir), 4, true));
-    g.setAttribute('aPaint', new THREE.BufferAttribute(Uint8Array.from(this.paint), 4, true));
-    g.setAttribute('aInfo', new THREE.BufferAttribute(Uint8Array.from(this.info), 4));
-    g.setAttribute('aUv', new THREE.Float32BufferAttribute(this.uv, 2));
-    g.setIndex(this.idx);
-    g.computeBoundingSphere();
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos.done(), 3));
+    g.setAttribute('normal', new THREE.BufferAttribute(this.dir.done(), 4, true));
+    g.setAttribute('aPaint', new THREE.BufferAttribute(this.paint.done(), 4, true));
+    g.setAttribute('aInfo', new THREE.BufferAttribute(this.info.done(), 4));
+    g.setAttribute('aUv', new THREE.BufferAttribute(this.uv.done(), 2));
+    g.setIndex(new THREE.BufferAttribute(this.idx.done(), 1));
+    surround(g);
     const m = new THREE.Mesh(g, material);
     m.position.set(this.ox, this.oy, this.oz);
     m.updateMatrix();

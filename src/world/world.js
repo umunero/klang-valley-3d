@@ -7,6 +7,7 @@ import { Chores } from '../core/chores.js';
 import { handheld } from '../core/settings.js';
 import { resting } from '../core/settle.js';
 import { dataUrl } from '../load.js';
+import { surround } from './built.js';
 import { exactBitmapOf, paintsBehind } from './canvas.js';
 import { CAST } from './citylight.js';
 import { detailOf } from './detail.js';
@@ -165,9 +166,8 @@ export class World {
     }
     this.towers = [];
     for (const { ox, oz, at, ...data } of towers) {
-      const mesh = new THREE.Mesh(this.buildingGeometry(data), this.buildings);
+      const mesh = new THREE.Mesh(surround(this.buildingGeometry(data)), this.buildings);
       mesh.position.set(ox, 0, oz);
-      mesh.geometry.computeBoundingSphere();
       this.surface.add(mesh);
       this.finished(mesh);
       this.distant.push({ mesh, x: ox + BLOCK / 2, z: oz + BLOCK / 2 });

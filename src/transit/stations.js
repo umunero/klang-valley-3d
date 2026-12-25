@@ -8,7 +8,7 @@ import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onW
 import { TILE, tileKey } from '../../shared/geo.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
-import { geometryOf, meshOf } from '../world/built.js';
+import { geometryOf, meshing } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { fixed } from '../world/shortway.js';
 import { build as hallBelow } from '../stations/hall.js';
@@ -242,9 +242,9 @@ export class Stations {
     if (L.stairs.length) yield* stairShafts(b, s);
     yield;
     if (s.passage) yield* jamek.shell(b, s, s.passage, terrain);
-    this.put(s, 'outer', meshOf(b, this.solid), this.open);
+    this.put(s, 'outer', yield* meshing(b, this.solid), this.open);
     if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
-    if (g.idx.length) this.put(s, 'outer', meshOf(g, this.glass), this.open, false).renderOrder = 5;
+    if (g.idx.length) this.put(s, 'outer', yield* meshing(g, this.glass), this.open, false).renderOrder = 5;
     if (walls.length) s.outer.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls));
   }
 
@@ -286,13 +286,13 @@ export class Stations {
     yield;
     if (s.passage) yield* this.wayOnFoot(s, tools);
     const group = under ? this.deep : this.open;
-    this.put(s, 'inner', meshOf(b, under ? this.room : this.solid), group, this.shadows && !under);
+    this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
     s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
-    const pane = this.put(s, 'inner', meshOf(g, this.glass), group, false);
+    const pane = this.put(s, 'inner', yield* meshing(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
     yield;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over));
@@ -313,7 +313,7 @@ export class Stations {
       yield* jamek.above(tools, rooms, tools.g, passage);
       jamek.outline(tools, passage);
       yield;
-      this.put(s, 'inner', meshOf(rooms, this.room), group, false);
+      this.put(s, 'inner', yield* meshing(rooms, this.room), group, false);
     }
     this.put(s, 'inner', tools.boards.mesh(s.inner.boards), group, false);
     yield;
@@ -622,10 +622,10 @@ export class Stations {
       signs.add(place([[l0 - 0.48, 2.7, w + 0.82], [l0 - 0.48, 2.7, w - 0.3], [l0 - 0.48, 3.26, w - 0.3], [l0 - 0.48, 3.26, w + 0.82]]), f);
     }
     if (!b.idx.length) return;
-    this.put(s, 'inner', meshOf(b, this.solid), this.open);
+    this.put(s, 'inner', yield* meshing(b, this.solid), this.open);
     this.put(s, 'inner', signs.mesh(s.inner.material), this.open, false);
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(s.own.material), this.open, false);
-    const pane = this.put(s, 'inner', meshOf(g, this.glass), this.open, false);
+    const pane = this.put(s, 'inner', yield* meshing(g, this.glass), this.open, false);
     pane.renderOrder = 5;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors));
   }
