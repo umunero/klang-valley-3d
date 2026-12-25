@@ -63,9 +63,11 @@ test('every site has a file, and its stations exist', () => {
   assert.deepEqual(files.map((f) => f.id).sort(), SITES.map((s) => s.id).sort());
   for (const site of SITES) for (const code of site.codes) assert.equal(siteOf(stationOf(code)), site, code);
   assert.equal(siteOf(stationOf('KJ10')), null);
-  // An exit shows a board only when its file has one with that name.
-  for (const { id, exits = {} } of SITES) for (const { board, name } of Object.values(exits).flat()) assert.ok(!board || files.find((f) => f.id === id).boards[board], `${id}: board of exit ${name}`);
   assert.equal(exitsOf(stationOf('KJ10')), stationOf('KJ10').exits);
+});
+
+test('an exit asks only for boards that its file has', () => {
+  for (const { id, exits = {} } of SITES) for (const { board, name } of Object.values(exits).flat()) assert.ok(!board || files.find((f) => f.id === id).boards[board], `${id}: board of exit ${name}`);
 });
 
 test('boards do not overlap in their picture', () => {

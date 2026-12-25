@@ -337,7 +337,7 @@ function watched(file, seen) {
 for (const [name, file] of looks) {
   test(`the look of ${name}: people get in and out, bump into what stands there, and it is not too heavy`, () => {
     for (const code of kindsOf(file)) {
-      const seen = [], s = built(code, undefined, watched(file, seen)), { st, L } = s, usual = triangles(built(code)), all = triangles(s), less = triangles(built(code, undefined, file, true));
+      const seen = [], s = built(code, undefined, watched(file, seen)), { st, L } = s, usual = triangles(built(code)), all = triangles(s), less = triangles(built(code, undefined, file, { plain: true }));
       console.log(`${name} at ${code} (${s.kind}): ${all} triangles, ${less} on weak devices, usually ${usual}`);
       assert.ok(all < usual + 5000 && less < usual + 1500 && less <= all, `${code}: too heavy`);
       if (s.kind === 'under') continue;

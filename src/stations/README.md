@@ -33,9 +33,6 @@ export default {
 
 `far` and `near` must both be there, and an own `entrances` needs every exit of the station.
 
-Stations without a file here get the look of their line from [lines/](lines/README.md). The keys for the ticket hall and the platforms above
-the ground stand there (`inside`, `platform`, `signs`). They work in the file of a station too.
-
 **`t`** has `b` (a `Build`, see [the landmarks](../landmarks/README.md)), `g` (the same for glass), `plain` (a weak device:
 build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into) and `part(name)` (a board). `yield` now and then: the
 game goes on with it at the next picture. Import only what needs no three.js, so that the tests can build it too.
@@ -72,6 +69,9 @@ game goes on with it at the next picture. Import only what needs no three.js, so
   `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `color` of the line, `ground(along, across)`. `wall` takes the same places: columns need one, or people
   walk through them.
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
+
+**The look of a line**: stations without a file here get it from [lines/](lines/README.md). The keys for the ticket hall and the platforms
+above the ground stand there (`inside`, `platform`, `signs`). They work in the file of a station too.
 
 **Exits of raised stations** in `SITES`: `{ name, u, side, out, dir }`. `u` is along the platform, `side` 1 or -1 across it. The
 bridge goes `out` metres before the stairs begin; they lead along the platform (`dir` 1 or -1) or straight on (0).
