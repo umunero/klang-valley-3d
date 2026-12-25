@@ -560,7 +560,7 @@ export async function openCity(game, lines, loading, back) {
           game.landmarks.update(x, z, game.dots);
           game.fountains.update(x, z);
         }
-        game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y);
+        game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y, game.hours);
       },
     },
     game.guide,
@@ -573,6 +573,7 @@ export async function openCity(game, lines, loading, back) {
   game.fit();
   if (back) game.time = back.time;
   const { landmarks, programs, world: { buildings } } = game, prepare = (landmarks.prepare = (material) => programs.make(material));
+  if (programs.behind) game.stations.ready = prepare;
   for (const l of landmarks.around(from.x, from.z)) prepare(l.material);
   await Promise.all([
     programs.all(),

@@ -257,8 +257,8 @@ export default {
   // Strips without trees: [x, z, x, z, width].
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
   boards, entrances, doors, seat: 0x33363b, shell, rooms,
-  // Below ground: both platforms, and with the lower one all that leads through the station.
-  room: { ...room, *build(t, place) { yield* room.build(t, place); if (place.level === 0) yield* standin(t); } },
+  // Below ground: both platforms, and all that leads up from them.
+  room: { ...room, above: standin },
   // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {

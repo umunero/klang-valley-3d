@@ -53,6 +53,17 @@ class Own {
   get below() {
     return (this.under ??= signMaterial(this.sheets[2].map(this.plain), 1.25));
   }
+
+  // The surfaces that the station brings for its rooms below ground, on strong devices: { room, pane }, pane for the glass of the platform
+  // doors, which move. Resolves when ready(material) has made their programs.
+  surfaces(st, ready, moving) {
+    const { surfaces, pictures } = this.file.room;
+    return (this.dress ??= surfaces().then(async ({ roomSurface, paneSurface }) => {
+      const place = { st, up: st.ys[0] - st.y, map: this.sheets[2].map(this.plain), ...pictures(this.part) }, room = roomSurface(place), pane = paneSurface(place, moving);
+      await Promise.all([ready(room), ready(pane)]);
+      return { room, pane };
+    }));
+  }
 }
 const list = [];
 export const know = (file, site = SITES.find((s) => s.id === file.id)) => {

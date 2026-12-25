@@ -61,7 +61,7 @@ const canvas = Object.assign(document.createElement('canvas'), { width: room.dis
 {
   const g = canvas.getContext('2d');
   g.textBaseline = 'middle';
-  room.display.paint(g, canvas.width, canvas.height, [[{ to: 'Kajang', wait: 4 }, { to: 'Kajang', wait: 11 }], [{ to: 'Kwasa Damansara', wait: 0.4 }, { to: 'Kwasa Damansara', wait: 7 }]], '15:04');
+  room.display.paint(g, canvas.width, canvas.height, room.display.says([[{ to: 'Kwasa Damansara', wait: 0 }, { to: 'Kwasa Damansara', wait: 420 }, { to: 'Kwasa Damansara', wait: 840 }], [{ to: 'Kajang', wait: 200 }, { to: 'Kajang', wait: 620 }]], '15:04'));
 }
 const materials = {
   room: richMaterial('room', { options: { side: THREE.DoubleSide } }), glass: glassMaterial('station'),
