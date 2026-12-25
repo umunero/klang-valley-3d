@@ -51,6 +51,8 @@ game goes on with it at the next picture. Import only what needs no three.js, so
 
 - `column: { wide: 1.1, deep: 0.8, color: 0xa9aeb2, foot: 0x7d8387 }`: square columns in the middle of the platform. `wide` is
   along it, `deep` across it (the same as `wide` if it is missing), `foot` a strip at the floor. `column: false`: no columns.
+  Where they stand, `build(t, { p, F, R, end, columns })` is told: a list of places along the platform.
+- `edge: 0xe4e4df`: the ceiling over the platform doors in this colour and as flat as the rest, not dark slats.
 - `screens: { frame: 0xa3abb0, header: 0x5a6268, strip: 0xd6006e, ads: true }`: the colours of the platform doors (frames, the
   beam over them, the line on it), and adverts on the glass between them: `true` for those of the game, or names from `boards`.
 

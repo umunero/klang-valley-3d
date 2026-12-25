@@ -1529,9 +1529,10 @@ function* underRooms(t) {
         quad((u) => p.a(u) + w(u) * 0.16, () => -well.w, R, false);
         quad(() => well.w, (u) => p.b(u) - w(u) * 0.16, R, false);
       } else quad((u) => p.a(u) + w(u) * 0.16, (u) => p.b(u) - w(u) * 0.16, R, false);
-      b.use(0x555a5f, KIND.louver, { lit: 0.5 });
-      quad(p.a, (u) => p.a(u) + w(u) * 0.16, R - 0.25, false);
-      quad((u) => p.b(u) - w(u) * 0.16, p.b, R - 0.25, false);
+      if (look.edge) b.use(look.edge, KIND.panel, { lit: 0.78 });
+      else b.use(0x555a5f, KIND.louver, { lit: 0.5 });
+      quad(p.a, (u) => p.a(u) + w(u) * 0.16, look.edge ? R : R - 0.25, false);
+      quad((u) => p.b(u) - w(u) * 0.16, p.b, look.edge ? R : R - 0.25, false);
       b.use(C.lamp, 0, { glow: 0.95 });
       for (const f of island ? [0.3, 0.7] : [0.5]) {
         const z = p.a(u0) + w(u0) * f;
@@ -1599,9 +1600,9 @@ function* underRooms(t) {
     // Columns, benches, boards
     const m = (u) => (p.a(u) + p.b(u)) / 2;
     let n = st.id;
-    for (const u of range(-end + 5, end - 5, 9)) {
+    const spots = range(-end + 5, end - 5, 9).filter((u) => Math.abs(Math.abs(u) - 13) >= 7.5); // not beside the escalators
+    for (const u of spots) {
       yield;
-      if (Math.abs(Math.abs(u) - 13) < 7.5) continue;
       if (island) {
         if (column) pillar(t, column, u, m(u), F, R);
         if (!well || Math.abs(Math.abs(u + 2.2) - well.u1) > 4) bench(t, u + 2.2, F, m(u), 'z', 1.9);
@@ -1626,7 +1627,7 @@ function* underRooms(t) {
       else for (const u of [-30, -12, 12, 30]) hanging(t, u % 4 ? PART.name : PART[`dir${d}`], [u, F + 2.5, f(u) + k * 1.4], 2.7, 0.34, 'z');
       for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led);
     }
-    if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv });
+    if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
     // Escalators up to the street
     for (const k of [-1, 1]) {
       yield;
