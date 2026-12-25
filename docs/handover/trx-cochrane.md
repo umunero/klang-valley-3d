@@ -87,3 +87,8 @@ Entrance B, the slanted panels of Sunway Velocity Mall.
 7. The depths of the stations in the data (see "Guesses").
 8. The made-up shop names on the ground floors of other buildings (Menara Maxis at KLCC, the shophouses at the plaza) are the generic city's:
    the owner has to decide.
+9. The stairs on the island platforms of Cochrane (KG21, u 0, v ±5.88) and of Tun Razak Exchange (PY23, u 0, v -2.12) stand 0.43 m in front of the
+   board with the direction over the platform doors and hide up to 73 % of it for somebody on the platform. The board comes from the shared code
+   (`On every second piece of the wall over the doors a board`, `src/transit/stations.js`, line 1658) and so do the stairs (`L.stairs`): neither is
+   in the files of these two stations. The stairs should stand 0.5 m further from the doors, or end higher there. Found by the lead session's
+   check of all stations, 25 December 2026; not mended here.
