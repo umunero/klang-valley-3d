@@ -152,8 +152,8 @@ A second reader (a fresh agent that had not seen these notes) read the whole bra
   - A test line that could not fail (`% 12 < 12`) now takes the slot and the part of the print apart the way the shader does.
 - **Two more faults, found by the lead's reader at 14:55, and fixed:**
   - The body trembled in a fast train. The avatar worked out the speed of the floor with its own clock, while the game moved the player by the
-    game's step; at 20 m/s one millisecond of difference looks like a push (a random lean of 0.02 to 0.04 rad, peaks of 0.1). Now `player.draw(dt)`
-    (`src/city.js`, one word, in a commit of its own) gives the step to `Player.draw(dt)` and `avatar.draw(p, dt)`. The clock is used only when no step
+    game's step; at 20 m/s one millisecond of difference looks like a push (a random lean of 0.02 to 0.04 rad, peaks of 0.1). Now the game sets
+    `player.dt = dt` at the top of `Game.update` (`src/city.js`, one line, in a commit of its own) and `Player.draw(dt = this.dt)` gives it to `avatar.draw(p, dt)`. The clock is used only when no step
     is given (the only callers are `city.js` and the viewer). A step of 0 is clamped by the rig to 1 ms, and a long picture is at most 50 ms (the game clamps it).
   - The arm jerked up when one boarded a standing train: the step from the platform into the car (0.6 m in one picture) counted as a fast floor, so
     the hand went for the rail (grip up to 0.66) and dropped again. Now the floor must go fast for 0.3 s before the hand holds on (`carryT` in
@@ -192,13 +192,15 @@ before). Items 1 and 2 are one commit of their own, and item 3 is the **last com
 
    `Player.place()` clears both when somebody leaves the train. The poles beside the doors are not used (the hand goes to the rail over the aisle).
 
-3. **`src/city.js` line 161, in `Game.update(dt)`.** The step of the game goes to the avatar, the same one that moved the player:
+3. **`src/city.js`, at the top of `Game.update(dt)`.** The step of the game goes to the player, the same one that moves it:
 
    ```js
-   player.draw(dt);
+   player.dt = dt; // the step of this picture: the avatar works out from it how fast the floor goes
    ```
 
-   `Player.draw(dt)` passes it on to `avatar.draw(p, dt)`. Without it the avatar takes the step from the clock and trembles a little in a fast train.
+   `Player.draw()` passes it on to `avatar.draw(p, dt)` (`draw(dt = this.dt)`, so `player.draw(dt)` works too). It is not written as `player.draw(dt)` on
+   purpose: the line `player.draw()` has `this.stations?.aside(...)` above it in `weak-phones`, `walks` and `shared-code`, and a change there conflicts.
+   Without item 3 the avatar takes the step from the clock and trembles a little in a fast train.
 
 ## How to look
 

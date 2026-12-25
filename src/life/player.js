@@ -22,6 +22,7 @@ export class Player {
     this.ground = true;
     this.high = 0; // metres above the ground, after a jump
     this.up = 0; // how far a pavement lifts the feet above the floor below it
+    this.dt = undefined; // the step of the game at this picture, set by the game before it draws (without it the avatar takes the clock)
     this.railX = this.railZ = undefined; // in a train: the nearest point of the rail above, seen from the body (x ahead, z to the right); the train code may set it
     this.visible = true;
   }
@@ -105,7 +106,7 @@ export class Player {
   }
 
   // dt: the step of the game that moved the player (the avatar works out from it how fast the floor goes)
-  draw(dt) {
+  draw(dt = this.dt) {
     this.avatar.draw(this, dt);
     this.spots?.player(this.x, this.y, this.z, this.turn, this.sit, this.high, this.visible);
     this.spots?.show();
