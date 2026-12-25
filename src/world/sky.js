@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import { CLOUDS_GLSL, Clouds } from './clouds.js';
 import { SKY_GLSL, shared } from './shade.js';
+import { fixed } from './shortway.js';
 
 const hex = (c) => new THREE.Vector3(((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255);
 const linear = (c) => new THREE.Color().setHex(c);
@@ -45,7 +46,7 @@ export class Sky {
     this.clouds = new Clouds(renderer, quality);
 
     const dome = new THREE.Mesh(
-      new THREE.SphereGeometry(1, 40, 24),
+      fixed(new THREE.SphereGeometry(1, 40, 24)),
       new THREE.ShaderMaterial({
         uniforms: { ...shared, uStars: this.stars, ...this.clouds.uniforms },
         side: THREE.BackSide,

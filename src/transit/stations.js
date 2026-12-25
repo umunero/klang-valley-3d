@@ -9,6 +9,7 @@ import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
 import { geometryOf, meshOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
+import { fixed } from '../world/shortway.js';
 import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
 import * as jamek from './jamekrooms.js';
@@ -335,7 +336,7 @@ export class Stations {
       open.setUsage(THREE.DynamicDrawUsage);
       const at = new THREE.InstancedBufferAttribute(rows, 4);
       for (const [k, material] of [['solid', this.leaf], ['glass', this.leafGlass]]) {
-        const g = new THREE.InstancedBufferGeometry();
+        const g = fixed(new THREE.InstancedBufferGeometry());
         g.index = shape[k].index;
         for (const a in shape[k].attributes) g.setAttribute(a, shape[k].attributes[a]);
         g.setAttribute('aAt', at);

@@ -38,6 +38,7 @@ import { Pieces } from './world/pieces.js';
 import { Programs } from './world/programs.js';
 import { shared, useNoise } from './world/shade.js';
 import { makeShopArt } from './world/shopart.js';
+import { shortWay } from './world/shortway.js';
 import { Sky } from './world/sky.js';
 import { World, loadLand } from './world/world.js';
 
@@ -50,6 +51,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const CITY = {
   async open() {
     const renderer = (this.renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, powerPreference: 'high-performance' }));
+    this.longWay = shortWay(renderer, shared);
     this.holder.append(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();

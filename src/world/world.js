@@ -15,6 +15,7 @@ import { Here } from './here.js';
 import { farGroundMaterial, groundMaterial } from './materials.js';
 import { Lamps } from './lamps.js';
 import { LampLight, shared } from './shade.js';
+import { fixed } from './shortway.js';
 import { Solids } from './solids.js';
 import { squares } from './squares.js';
 import Builder from './worker.js?worker';
@@ -151,7 +152,7 @@ export class World {
     for (const { x, z, pos, dir, uv } of land) {
       const lists = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(dir, 3), uv: new THREE.BufferAttribute(uv, 2) };
       const grids = GRIDS.map(({ index }) => {
-        const g = new THREE.BufferGeometry();
+        const g = fixed(new THREE.BufferGeometry());
         for (const k in lists) g.setAttribute(k, lists[k]);
         g.setIndex(index);
         return g;
@@ -205,7 +206,7 @@ export class World {
   }
 
   buildingGeometry(m) {
-    const g = new THREE.BufferGeometry();
+    const g = fixed(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(m.dir, 4, true));
     g.setAttribute('aUv', new THREE.BufferAttribute(m.a, 2));
@@ -398,7 +399,7 @@ export class World {
     this.renderer.initTexture(map);
     yield 'frame';
     this.surface.add(group);
-    const g = new THREE.BufferGeometry();
+    const g = fixed(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(out.ground.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(out.ground.dir, 4, true));
     g.setAttribute('uv', new THREE.BufferAttribute(out.ground.uv, 2));

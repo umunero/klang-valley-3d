@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { plantMaterials } from './materials.js';
 import { LEAFY, PALM } from './plants.js';
 import { shared } from './shade.js';
+import { fixed } from './shortway.js';
 import { TREES, leafTexture, treePictures, tuft } from './treeshapes.js';
 
 // Which kind of tree stands somewhere, from its size and random number. The far trees use the same rule.
@@ -25,7 +26,7 @@ export class Greenery {
       rows.setUsage(THREE.DynamicDrawUsage);
       g.setAttribute('aAt', new THREE.InterleavedBufferAttribute(rows, 4, 0));
       g.setAttribute('aTurn', new THREE.InterleavedBufferAttribute(rows, 2, 4));
-      const mesh = new THREE.Mesh(g, material);
+      const mesh = new THREE.Mesh(fixed(g), material);
       if (shade) {
         mesh.customDepthMaterial = this.materials.shadow;
         mesh.castShadow = shadows;

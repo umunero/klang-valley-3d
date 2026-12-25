@@ -7,6 +7,7 @@ import { stationLayout } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { CAST } from '../world/citylight.js';
 import { richMaterial } from '../world/materials.js';
+import { fixed } from '../world/shortway.js';
 
 const DECK = -0.35; // top of the concrete, below the top of the rails
 const OPEN = 2.15; // from the middle of a track to its parapet
@@ -52,7 +53,7 @@ export class Shape {
 
   mesh(material) {
     if (!this.idx.length) return null;
-    const g = new THREE.BufferGeometry();
+    const g = fixed(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(Int8Array.from(this.dir), 4, true));
     g.setAttribute('aPaint', new THREE.BufferAttribute(Uint8Array.from(this.paint), 4, true));
