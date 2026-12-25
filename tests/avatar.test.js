@@ -102,6 +102,42 @@ test('the feet stand on the ground: standing, walking, running, sitting', () => 
   }
 });
 
+test('somebody who stands for a long time keeps both feet flat on the floor, a little apart, and changes the leg that carries the weight', () => {
+  const rig = new Rig(), p = state();
+  const sole = (k) => [at(rig, `foot${k}`, -0.062, 0, k === 'L' ? -0.09 : 0.09)[1], at(rig, `toe${k}`, 0.218, 0, k === 'L' ? -0.09 : 0.09)[1]];
+  let worst = 0, apart = [9, -9], hips = 0, left = 0, right = 0, changes = 0, last = 0;
+  for (let i = 0; i < 60 / FRAME; i++) {
+    rig.update(FRAME, p);
+    const [l, r] = [sole('L'), sole('R')];
+    worst = Math.max(worst, ...l.map(Math.abs), ...r.map(Math.abs));
+    const gapZ = at(rig, 'footR', 0, 0, 0.09)[2] - at(rig, 'footL', 0, 0, -0.09)[2];
+    apart = [Math.min(apart[0], gapZ), Math.max(apart[1], gapZ)];
+    hips = Math.max(hips, Math.abs(joint(rig, 'hips')[2]));
+    if (rig.sway > 0.9) left++;
+    if (rig.sway < -0.9) right++;
+    const now = rig.sway > 0.9 ? 1 : rig.sway < -0.9 ? -1 : last;
+    if (now !== last) changes++;
+    last = now;
+  }
+  assert.ok(worst < 0.006, `both soles stay within 6 mm of the floor: ${worst.toFixed(4)} m`);
+  assert.ok(apart[0] > 0.2 && apart[1] < 0.31, `the feet are a little apart: ${apart[0].toFixed(3)} to ${apart[1].toFixed(3)} m`);
+  assert.ok(hips < 0.04, `the hips move over the leg by ${hips.toFixed(3)} m`);
+  assert.ok(left > 0 && right > 0 && changes >= 1, `the weight is on the left leg ${left} frames, on the right ${right}, changes ${changes}`);
+});
+
+test('standing, the arms hang close to the body, with the elbows a little bent and the palms inwards', () => {
+  const { rig } = play(2, {});
+  for (const k of ['L', 'R']) {
+    const sh = joint(rig, `uarm${k}`), el = joint(rig, `farm${k}`), wr = joint(rig, `hand${k}`);
+    assert.ok(Math.abs(wr[2] - sh[2]) < 0.045 && Math.abs(el[2] - sh[2]) < 0.045, `${k}: the arm hangs ${(Math.abs(wr[2] - sh[2]) * 100).toFixed(1)} cm out from under the shoulder`);
+    const up = [el[0] - sh[0], el[1] - sh[1], el[2] - sh[2]], low = [wr[0] - el[0], wr[1] - el[1], wr[2] - el[2]];
+    const bend = Math.acos((up[0] * low[0] + up[1] * low[1] + up[2] * low[2]) / (Math.hypot(...up) * Math.hypot(...low)));
+    assert.ok(bend > 0.15 && bend < 0.6, `${k}: the elbow is bent ${bend.toFixed(2)} rad`);
+    assert.ok(wr[0] > sh[0] + 0.05, `${k}: the hand is in front of the shoulder line`);
+    assert.ok(rig.matrices[B[`hand${k}`] * 12 + 10] > 0.9, `${k}: the palm looks at the thigh`); // the sideways part of the direction of the hand to the body
+  }
+});
+
 test('somebody who sits sinks into the seat', () => {
   const stand = play(1, {}).rig, sit = play(1, { sit: 1 }).rig;
   const drop = joint(stand, 'hips')[1] - joint(sit, 'hips')[1];

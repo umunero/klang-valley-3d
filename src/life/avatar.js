@@ -45,9 +45,10 @@ vec3 faceOf(vec3 c, vec3 b) {
   float th = 0.0048 - 0.0012 * lady + 0.0008 * elder;
   float brow = smoothstep(th, th * 0.5, abs(b.y - 1.6575 - lady * 0.0012 + (side - 0.03) * (side - 0.03) * (5.0 + 5.0 * lady))) * smoothstep(0.01, 0.018, side) * smoothstep(0.054, 0.045, side);
   c = mix(c, mix(vec3(0.025, 0.017, 0.013), vec3(0.2, 0.2, 0.21), elder), brow * 0.85);
-  float mouth = length(vec2(b.z / 0.0245, (b.y - 1.5655) / 0.0085));
-  c = mix(c, c * mix(vec3(0.86, 0.55, 0.52), vec3(0.66, 0.24, 0.3), lady), smoothstep(1.1, 0.75, mouth));
-  c *= 1.0 - 0.55 * smoothstep(0.0016, 0.0004, abs(b.y - 1.5655)) * smoothstep(0.026, 0.02, side);
+  // The lips are only a little darker than the skin, and the colour goes a little past the edge of the lips, so that there is no pale outline
+  float mouth = length(vec2(b.z / 0.031, (b.y - 1.5655) / 0.0125));
+  c = mix(c, c * mix(vec3(0.94, 0.8, 0.78), vec3(0.88, 0.66, 0.66), lady), smoothstep(1.25, 0.8, mouth));
+  c *= 1.0 - 0.4 * smoothstep(0.0016, 0.0004, abs(b.y - 1.5655)) * smoothstep(0.026, 0.02, side);
   c *= 1.0 - 0.5 * smoothstep(0.012, 0.004, length(vec2(side - 0.0075, b.y - 1.5925))) * step(0.09, b.x);
   if (elder > 0.5) {
     // lines on the forehead, from the nose to the mouth, bags under the eyes, a grey moustache and a little stubble
@@ -216,7 +217,7 @@ export class Avatar {
   // light: see peopleMaterials. look: one of LOOKS. plain: a simpler body for weak devices.
   constructor(scene, light, { look = LOOKS.student, shadows = true, plain = false } = {}) {
     this.look = look;
-    this.rig = new Rig();
+    this.rig = new Rig(look.fig?.arm ?? 1);
     this.bones = { value: this.rig.matrices };
     const { body, shadow } = avatarMaterials(light, look, this.bones);
     const shape = buildShape(look, plain ? PLAIN : FINE);

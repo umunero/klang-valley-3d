@@ -228,8 +228,9 @@ export function head(m, look) {
   m.ball(0.094, 1.594, 0, 0.0085, 0.0085, 0.0165 * (k.wings ?? 1), { slot: SKIN, skin: bone(B.head), rows: 3 });
   // Lips and chin
   const lip = k.lips ?? 1;
-  m.tube([-0.027, -0.015, 0, 0.015, 0.027].map((z) => [0.0925 - 3.4 * z * z, 1.5715, z, 0.0062 * lip, 0.0042]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
-  m.tube([-0.025, -0.013, 0, 0.013, 0.025].map((z) => [0.0905 - 3.4 * z * z, 1.5595, z, 0.0066 * lip, 0.0052]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
+  // (the two lips overlap a little, so that there is no gap: the line between them is only painted and shaded)
+  m.tube([-0.027, -0.015, 0, 0.015, 0.027].map((z) => [0.0908 - 3.4 * z * z, 1.5712, z, 0.0054 * lip, 0.0062]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
+  m.tube([-0.025, -0.013, 0, 0.013, 0.025].map((z) => [0.0888 - 3.4 * z * z, 1.5595, z, 0.006 * lip, 0.0075]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
   // Ears
   if (look.ears !== false) for (const s of [-1, 1]) {
     const e = k.ears ?? 1;
@@ -239,7 +240,7 @@ export function head(m, look) {
 
 // One hand, hanging with the palm to the leg and the thumb forward. s: -1 for the left, 1 for the right.
 export function hand(m, s, look) {
-  const k = s < 0 ? 'L' : 'R', z0 = s * 0.212, w = look.hand ?? 1;
+  const k = s < 0 ? 'L' : 'R', z0 = s * 0.19 * (look.fig?.arm ?? 1), w = look.hand ?? 1;
   const arm = ARM(k), fingers = down(chain([B[`hand${k}`], B[`fing${k}`], B[`find${k}`]], [-0.768, -0.715], [0.014, 0.01]));
   // Wrist and palm
   m.tube([[0, 0.9, z0, 0.027, 0.024], [0, 0.86, z0, 0.027 * w, 0.0235], [0.001, 0.828, z0, 0.036 * w, 0.0195], [0.003, 0.795, z0, 0.04 * w, 0.0185], [0.003, 0.768, z0, 0.0405 * w, 0.0165], [0.003, 0.757, z0, 0.037 * w, 0.011]], { sides: 8, slot: SKIN, skin: arm, caps: 'none', round: 0.9 });

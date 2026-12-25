@@ -19,8 +19,10 @@ A new body for the player, in one piece. The crowd (`people.js`) keeps its old d
   C **traveller**, an older man in a batik shirt with a camera on a strap and glasses.
 - **Movement** (`src/life/rig.js`, all worked out on the processor, about 2 microseconds for one update on the Mac):
   - the feet roll heel to toe, hips and shoulders turn against each other, arms swing against the legs;
-  - standing: the weight goes from one leg to the other, the head looks around; after 5 seconds of standing still the phone comes out
-    (12 s out of every 22 s), never while walking, in the air or in a moving train;
+  - standing: the feet are a little apart with the toes a little out, the weight is on one leg (the hips go over it and tilt, the shoulders tilt
+    the other way, the other knee is bent and forward) and changes legs every 5 to 15 seconds; the arms hang close with the elbows a little bent
+    and the palms inwards; the head looks around; after 5 seconds of standing still the phone comes out (12 s out of every 22 s), never while
+    walking, in the air or in a moving train;
   - running, jumping (arms up, one knee up), landing (sinks and comes up), stairs (knee comes up higher, leans forward);
   - sitting: the hands lie on the thighs, the feet stand flat on the floor;
   - in a train that moves, the avatar works out from its own motion that the floor goes faster than the feet: legs wide apart, a hand holds on
@@ -43,12 +45,31 @@ A new body for the player, in one piece. The crowd (`people.js`) keeps its old d
 No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac for one look). The buffers are about 100 KB (the
 limit is 150 KB), 45 KB on `low` and `lowest`.
 
+## Round of 25 December (the owner's list: the body looked stiff)
+
+Four things for all three looks, after the first drafts went to the owner:
+
+1. **Shoulders.** The neck runs into a slope (about 30 degrees), the shoulder is round (`CAP` in `avatar-dress.js`) and the arm begins under it.
+   The tops of shirts follow the arm halfway at the tip of the shoulder (`shoulders()` there), so a shoulder rises with the arm. Outside to
+   outside with sleeves, measured on the mesh: A 0.445 m, C 0.455 m (men, about 0.45), B 0.400 m (woman). The width is one number per look,
+   `fig.arm` (1 is a man); the skeleton takes it too: `new Rig(arm)`, and `ARM_Z` in `rig.js` holds the sideways place of shoulder, elbow, wrist
+   and thumb of a man. The phone, the bag and the hands follow it.
+2. **Standing** (`rig.js`, `update()` and `leg()`): see "Movement" above. The leg that carries no weight is bent so that its foot still reaches
+   the floor under the lowered hip (a test checks that both soles stay on the floor for a long time of standing). Feet are flat when standing.
+3. **Mouth.** Two lips that overlap (no gap, so no pale outline), a little darker and redder than the skin, and they stand out less.
+4. **Head.** The crown is round (`dome()` and `cap()` in `avatar-dress.js`): hair is an egg a little larger than the skull, the headscarf of B
+   is round too. The student's hair is thicker.
+
+Not part of it, and waiting for the owner's choice (they count only for the look that stays): B the headscarf as a real one (lies round over the
+head, covers the forehead, soft folds, falls over shoulders and chest); C the batik shirt without a belt, larger flowers with more room, a
+moustache with a shape; A the gap between neck and hood.
+
 ## Limits
 
 | | Limit | Now |
 | --- | --- | --- |
-| Triangles, strong devices | 6,000 | A 5,472, B 5,070, C 4,840 |
-| Triangles, `low` and `lowest` (`plain`) | 3,000 | A 2,315, B 2,328, C 2,051 |
+| Triangles, strong devices | 6,000 | A 5,536, B 5,070, C 4,880 |
+| Triangles, `low` and `lowest` (`plain`) | 3,000 | A 2,357, B 2,328, C 2,073 |
 | Drawings | 1 | 1 (and one for the shadow, as before) |
 | Height, radius | 1.75 m, 0.32 m | 1.77 m highest point, 0.30 m widest (the backpack of A; a test checks it) |
 | Uniforms for the bones | | 81 of the 128 vectors that WebGL 1 must give (a test checks `<= 96`) |
@@ -77,7 +98,8 @@ limit is 150 KB), 45 KB on `low` and `lowest`.
 ## What is not good yet
 
 - The shoes are plain (a sole, a toe, a heel). The white sneakers of A have little contrast to their soles.
-- Faces are a little stern. Student hair is a bit blocky. The headscarf of B has a slightly pointed dome. The shirt of C is boxy.
+- Faces are a little stern. Student hair is a bit blocky. The headscarf of B still looks like a tight hood (its crown is round now). The shirt of C is boxy.
+- Close to the face the lips are two flat bars with a line between them. From the distance of the game camera they read as a mouth.
 - **Stairs, going up, with the leg high:** the thigh can show a small patch at the hem of a short shirt (C). Walking, running and sitting are clean.
   The lower sides of a shirt ride on the thighs a little, that is what keeps them clean; a real cloth would do better.
 - Going down stairs uses the walk. There is no special gait.

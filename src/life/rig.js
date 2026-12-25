@@ -5,6 +5,9 @@
 import { clamp, ease } from '../core/math.js';
 
 export const PARENT = [];
+// How far from the middle the shoulder, the elbow, the wrist and the thumb are, of a man. The arms hang a little away from the body
+// (3 degrees), so that the mesh and the bones agree. A narrower person has them closer: Rig(arm) scales these.
+export const ARM_Z = [0.168, 0.18, 0.19, 0.183];
 const place = []; // x, y, z of every joint in the standing body
 export const B = {};
 const add = (name, parent, x, y, z) => {
@@ -18,12 +21,12 @@ add('spine', 'hips', -0.004, 1.03, 0);
 add('chest', 'spine', -0.01, 1.22, 0);
 add('head', 'chest', -0.016, 1.525, 0);
 for (const [s, k] of [[-1, 'L'], [1, 'R']]) {
-  add(`uarm${k}`, 'chest', 0, 1.395, s * 0.19);
-  add(`farm${k}`, `uarm${k}`, 0, 1.105, s * 0.205);
-  add(`hand${k}`, `farm${k}`, 0, 0.855, s * 0.212);
-  add(`fing${k}`, `hand${k}`, 0, 0.765, s * 0.212); // the first joints of four fingers
-  add(`find${k}`, `fing${k}`, 0, 0.715, s * 0.212); // the other two
-  add(`thumb${k}`, `hand${k}`, 0.026, 0.835, s * 0.205);
+  add(`uarm${k}`, 'chest', 0, 1.395, s * ARM_Z[0]);
+  add(`farm${k}`, `uarm${k}`, 0, 1.105, s * ARM_Z[1]);
+  add(`hand${k}`, `farm${k}`, 0, 0.855, s * ARM_Z[2]);
+  add(`fing${k}`, `hand${k}`, 0, 0.765, s * ARM_Z[2]); // the first joints of four fingers
+  add(`find${k}`, `fing${k}`, 0, 0.715, s * ARM_Z[2]); // the other two
+  add(`thumb${k}`, `hand${k}`, 0.026, 0.835, s * ARM_Z[3]);
 }
 for (const [s, k] of [[-1, 'L'], [1, 'R']]) {
   add(`thigh${k}`, 'hips', 0, 0.9, s * 0.092);
@@ -33,7 +36,7 @@ for (const [s, k] of [[-1, 'L'], [1, 'R']]) {
 }
 add('pack', 'chest', -0.12, 1.28, 0); // a bag on the back or at the hip, it swings a little
 add('dangle', 'chest', 0.08, 1.46, 0); // something that hangs from the neck
-add('phone', 'handR', 0, 0.8, 0.208); // only there while somebody looks at it
+add('phone', 'handR', 0, 0.8, ARM_Z[2] - 0.004); // only there while somebody looks at it
 
 export const COUNT = PARENT.length;
 export const JOINT = Float64Array.from(place);
@@ -51,6 +54,8 @@ const SIDE = ['L', 'R'].map((k) => {
 // What the sole of a foot reaches, in the standing body: heel and tip, for grounding.
 const HEEL = -0.062, TIP = 0.218;
 const SIT = 0.4; // how far the hips sink when somebody sits: the seats are 0.43 m high
+const L1 = 0.41, L2 = 0.405, REACH = L1 + L2; // the thigh and the shin: from the hip to the ankle
+const LEG = 0.9; // from the hip joint to the floor
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => {
@@ -80,7 +85,11 @@ function footPitch(psi, run) {
 const sole = (m, o, x, z) => m[o + 4] * x + m[o + 6] * z + m[o + 7];
 
 export class Rig {
-  constructor() {
+  // arm: how wide the shoulders are, 1 for a man (0.45 m from outside to outside), less for a narrower person
+  constructor(arm = 1) {
+    this.place = Float64Array.from(place);
+    if (arm !== 1) for (const n of ['uarm', 'farm', 'hand', 'fing', 'find', 'thumb']) for (const k of ['L', 'R']) this.place[B[n + k] * 3 + 2] *= arm;
+    this.place[B.phone * 3 + 2] *= arm;
     this.angle = new Float64Array(COUNT * 3); // rx (sideways), ry (twist), rz (forward and back) of every bone
     this.G = new Float64Array(COUNT * 12); // a turn (three rows of three) and the place of every joint now
     this.matrices = new Float32Array(COUNT * 12); // three rows of four numbers for every bone, for the vertex shader
@@ -114,19 +123,29 @@ export class Rig {
     this.dirZ = 0;
   }
 
-  // Sets the angles for one leg (0 left, 1 right). psi: where the leg is in its step.
-  leg(i, psi, g, r, air, sit, up, kneeBend, unload, spread) {
+  // Sets the angles for one leg (0 left, 1 right). psi: where the leg is in its step. stand: how much somebody stands (1) and does not walk,
+  // sit, jump or hold on. unload: how much this leg carries no weight (0 to 1), drop: how far its hip is lower than the other, in metres.
+  leg(i, psi, g, r, air, sit, up, kneeBend, unload, spread, stand, drop) {
     const { angle: a } = this, K = SIDE[i];
     const t = K.thigh * 3, s = K.shin * 3, f = K.foot * 3, e = K.toe * 3;
     let hip = Math.sin(psi) * g * lerp(0.46, 0.56, r) + r * 0.1 * g;
     const back = Math.max(0, Math.cos(psi));
     let knee = -(0.1 * g + back * g * lerp(0.85, 1.75, r) + r * 0.25 * g);
-    let pitch = footPitch(psi, r);
+    let pitch = footPitch(psi, r) * g; // flat on the floor when somebody stands
     // Up a stair: the knee comes up higher
     hip += up * back * g * 0.55;
     knee -= up * back * g * 0.45;
-    hip += kneeBend * 0.5 + unload * 0.05 + spread * 0.04;
-    knee -= kneeBend + unload * 0.12 + spread * 0.1;
+    hip += kneeBend * 0.5 + spread * 0.04;
+    knee -= kneeBend + spread * 0.1;
+    // The feet are a little apart when somebody stands. The leg that carries no weight goes forward and out, and is bent so that its foot
+    // still reaches the floor under a hip that has dropped: l1 cos(hip) + l2 cos(hip + knee) = (what the straight leg reaches - drop) / cos(out)
+    const out = 0.02 + 0.025 * stand + 0.05 * r * g + 0.03 * sit + 0.045 * spread + 0.04 * unload;
+    if (unload > 0.001) {
+      const h = 0.12 * unload;
+      const c = clamp(((REACH * Math.cos(0.045) - drop) / Math.cos(out) - L1 * Math.cos(h)) / L2, -1, 1);
+      hip += h;
+      knee -= Math.acos(c) + h;
+    }
     // In the air: one knee up, one leg behind, as in a jump
     const lead = i === 0;
     hip = lerp(hip, lead ? 0.7 : -0.12, air);
@@ -136,7 +155,8 @@ export class Rig {
     knee = lerp(knee, -1.2, sit); // the feet a little in front of the knees
     pitch = lerp(pitch, 0, sit);
     a[t + 2] = hip;
-    a[t] = K.out * (0.02 + 0.05 * r * g + 0.03 * sit + 0.045 * spread); // the legs are a little apart
+    a[t] = K.out * out;
+    a[t + 1] = K.out * 0.15 * stand; // the toes a little out // the legs are a little apart
     a[s + 2] = knee;
     a[f + 2] = pitch - hip - knee;
     a[f] = -a[t]; // the sole stays flat
@@ -146,9 +166,10 @@ export class Rig {
   arm(i, swing, g, r, air, sit, rising) {
     const { angle: a } = this, K = SIDE[i];
     const u = K.uarm * 3, f = K.farm * 3, h = K.hand * 3;
-    let shoulder = swing * g * lerp(0.42, 0.95, r) + 0.03 + 0.1 * r;
-    let elbow = 0.12 + g * lerp(0.18, 1.45, r) + 0.28 * Math.max(0, swing) * g * (1 - r);
-    let abd = 0.03 + 0.1 * r * g;
+    const rest = 1 - g;
+    let shoulder = swing * g * lerp(0.42, 0.95, r) + 0.03 + 0.1 * r + 0.05 * rest;
+    let elbow = 0.12 + g * lerp(0.18, 1.45, r) + 0.28 * Math.max(0, swing) * g * (1 - r) + (0.2 + 0.05 * K.out) * rest; // standing: a little bent, the left more
+    let abd = 0.03 * g + 0.1 * r * g;
     // In the air the arms go up and forward, then out
     shoulder = lerp(shoulder, lerp(0.5, 1.5, rising), air);
     elbow = lerp(elbow, lerp(0.7, 0.45, rising), air);
@@ -351,17 +372,22 @@ export class Rig {
     this.phone = ease(this.phone, wait > 0 && wait % 22 < 12 && ride < 0.2 && air < 0.1 ? 1 : 0, 3.5, dt);
     const phone = this.phone * (1 - this.grip);
 
-    // Weight shifts from one leg to the other while somebody stands
-    const still = (1 - g) * (1 - sit) * (1 - air);
-    const shift = Math.sin(t * 0.62) * 0.7 + Math.sin(t * 0.27 + 1) * 0.3;
-    this.sway = ease(this.sway, shift, 3, dt);
-    const roll = (-Math.cos(step) * 0.04 * g * (1 - sit) + this.sway * 0.035 * still * (1 - this.grip * 0.7)) * (1 - air);
-    const load = still * (1 - this.grip);
+    // Somebody who stands has the weight on one leg, and changes legs now and then: the hips go over that leg and tilt (the other side
+    // drops), the shoulders tilt the other way. sway is 1 when the left leg carries the weight and -1 when the right one does.
+    const stand = (1 - g) * (1 - sit) * (1 - air) * (1 - this.grip);
+    this.sway = ease(this.sway, Math.sin(t * 0.23) + 0.6 * Math.sin(t * 0.071 + 1) > 0 ? 1 : -1, 1.6, dt);
+    const sw = this.sway * stand;
+    const tilt = 0.06 * sw;
+    const drop = 0.184 * Math.sin(Math.abs(tilt)); // how much lower the hip of the free leg is
+    const hipZ = -0.028 * sw; // the hips go over the leg that carries the weight; the legs lean back to keep the feet where they are
+    const roll = -Math.cos(step) * 0.04 * g * (1 - sit) * (1 - air) + tilt;
 
-    this.leg(0, step, g, r, air, sit, up, squat * 5, Math.max(0, -this.sway) * load, this.grip);
-    this.leg(1, step + PI, g, r, air, sit, up, squat * 5, Math.max(0, this.sway) * load, this.grip);
-    a[B.thighL * 3] -= roll;
-    a[B.thighR * 3] -= roll;
+    this.leg(0, step, g, r, air, sit, up, squat * 5, Math.max(0, -sw), this.grip, stand, sw < 0 ? drop : 0);
+    this.leg(1, step + PI, g, r, air, sit, up, squat * 5, Math.max(0, sw), this.grip, stand, sw > 0 ? drop : 0);
+    a[B.thighL * 3] += hipZ / LEG - roll;
+    a[B.thighR * 3] += hipZ / LEG - roll;
+    a[B.footL * 3] = -roll - a[B.thighL * 3]; // the soles do not roll
+    a[B.footR * 3] = -roll - a[B.thighR * 3];
     this.arm(0, -Math.sin(step), g, r, air, sit, rising);
     this.arm(1, Math.sin(step), g, r, air, sit, rising);
 
@@ -372,11 +398,11 @@ export class Rig {
     a[B.hips * 3 + 1] = yaw;
     a[B.hips * 3] = roll;
     a[B.spine * 3 + 1] = -yaw;
-    a[B.spine * 3] = -roll * 0.6 - this.pushS * 0.5;
+    a[B.spine * 3] = -roll * 0.9 - this.pushS * 0.5;
     a[B.spine * 3 + 2] = -lean * 0.45 + sit * 0.05;
     a[B.chest * 3 + 1] = -yaw * 1.2;
     a[B.chest * 3 + 2] = -lean * 0.55 + breathe * (1 - g);
-    a[B.chest * 3] = -roll * 0.4 - this.pushS * 0.5;
+    a[B.chest * 3] = -roll * 0.5 - this.pushS * 0.5;
     // The head looks ahead, and around when somebody stands still; at the phone, down
     const look = smooth(0.8, 2.5, this.idle) * (1 - sit * 0.4) * (1 - phone * 0.85);
     const ly = (Math.sin(t * 0.43) * Math.sin(t * 0.17 + 2) + 0.3 * Math.sin(t * 1.1)) * 0.5 * look;
@@ -384,13 +410,13 @@ export class Rig {
     this.lookX = ease(this.lookX, lx, 6, dt);
     this.lookY = ease(this.lookY, ly, 6, dt);
     a[B.head * 3 + 1] = this.lookY + 0.96 * yaw;
-    a[B.head * 3] = this.pushS * 0.9;
+    a[B.head * 3] = this.pushS * 0.9 + roll * 0.4;
     a[B.head * 3 + 2] = lean * 0.85 + this.lookX - squat * 0.5 - phone * 0.5;
     a[B.pack * 3 + 2] = -Math.sin(step * 2 + 0.4) * 0.02 * g - this.ax * 0.004;
     a[B.dangle * 3 + 2] = Math.sin(step * 2 + 1) * 0.04 * g * (1 + r) - this.ax * 0.01;
 
     // The standing body at the places of its joints, with no turn yet: the lowest sole is put on the ground, and the hands reach
-    this.compose(0, 0, 0, 0);
+    this.compose(0, 0, 0, hipZ);
     const m = this.matrices;
     const lf = B.footL * 12, lt = B.toeL * 12, rf = B.footR * 12, rt = B.toeR * 12;
     const floor = Math.min(sole(m, lf, HEEL, -0.09), sole(m, lt, TIP, -0.09), sole(m, rf, HEEL, 0.09), sole(m, rt, TIP, 0.09));
@@ -410,12 +436,12 @@ export class Rig {
       this.fist(i, w, 1.3, 0.7);
     }
     // The phone is in the right hand, in front of the chest, a little lower when somebody sits; the palm is up, the wrist bent a little
-    this.reach(1, PHONE[0], PHONE[1] - sit * 0.07, PHONE[2], -0.2, -1, 0.6, phone, -1.2, 0.04, 0, 0);
+    this.reach(1, PHONE[0], PHONE[1] - sit * 0.07, PHONE[2] + hipZ, -0.2, -1, 0.6, phone, -1.2, 0.04, 0, 0);
     this.fist(1, phone, 0.7, 0.2);
     a[SIDE[1].hand * 3] = lerp(a[SIDE[1].hand * 3], 0.45, phone);
 
     // The turn, and the whole body up or down
-    this.compose(turn, 0, 0, 0);
+    this.compose(turn, 0, 0, hipZ);
     this.lift(down);
     // The phone grows in the hand and shrinks to nothing when it is put away
     const o = B.phone * 12, k = smooth(0.02, 0.4, phone);
@@ -433,7 +459,7 @@ export class Rig {
 
   // Turns the angles into places: the joints in a chain, then the matrices for the shader.
   compose(turn, ox, oy, oz) {
-    const { G, angle: a, matrices: m } = this;
+    const { G, angle: a, matrices: m, place } = this;
     const c = Math.cos(turn), s = Math.sin(turn);
     for (let i = 0; i < COUNT; i++) {
       const o = i * 12, x = a[i * 3], y = a[i * 3 + 1], z = a[i * 3 + 2];
