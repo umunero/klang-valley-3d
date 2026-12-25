@@ -65,6 +65,18 @@ test('far away only what can be seen is shown', () => {
   assert.equal(famousOf(LEVELS.medium, of('jamek'), 2000), 'far');
 });
 
+test('on every screen a famous building goes only where it is hardly ten dots high', () => {
+  for (const [w, h] of [[320, 568], [360, 640], [412, 915], [1280, 720], [1920, 950]]) {
+    const dots = h / 2 / Math.tan(((w < h ? 74 : 60) * Math.PI) / 360); // so high is a thing of one metre, one metre away
+    for (const level of ['lowest', 'low']) {
+      for (const l of LANDMARKS) {
+        const end = [...Array(3000).keys()].map((i) => i * 10).find((d) => !famousOf(LEVELS[level], l, d, null, dots));
+        if (end < hazeEnd(LEVELS[level])) assert.ok((l.tall * dots) / (end + l.r) < 11, `${l.id} on ${w} x ${h}: ${((l.tall * dots) / (end + l.r)).toFixed(0)} dots`);
+      }
+    }
+  }
+});
+
 test('good places to stand, and left out buildings', () => {
   for (const { name, x, z, stand, hide, r } of LANDMARKS) {
     if (stand) {

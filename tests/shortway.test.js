@@ -78,7 +78,7 @@ function city({ shadows = false, reversed = false } = {}) {
   const show = (r, what = scene) => {
     // Both begin with the same: without what the other one has left in the things (shadows get that) and in the camera.
     what.traverse((thing) => thing.normalMatrix.identity());
-    c.camera._reversedDepth = false;
+    c.camera._reversedDepth = r.capabilities.reversedDepthBuffer; // as in the game, where it stays
     c.camera.updateProjectionMatrix();
     r.render(what, c.camera);
   };
@@ -134,8 +134,8 @@ function fill(c, { of, roll }) {
 }
 
 test('while nothing changes, nearly everything is drawn the quick way, and like three.js does it', () => {
-  for (const shadows of [false, true]) {
-    const c = city({ shadows });
+  for (const [shadows, reversed] of [[false, false], [false, true], [true, false], [true, true]]) { // the game has it reversed
+    const c = city({ shadows, reversed });
     c.materials.pop(); // what gets new numbers for every thing always takes the long way
     c.shapes.splice(4, 1); // and what is not fixed
     fill(c, dice(1)).at(-1);

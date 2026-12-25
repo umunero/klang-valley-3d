@@ -76,14 +76,14 @@ export class Landmarks {
     this.ready = true;
   }
 
-  // Asks for one building at a time. Until it is there, the old version stays.
-  update(x, z) {
+  // Asks for one building at a time. Until it is there, the old version stays. dots: see famousOf().
+  update(x, z, dots) {
     if (!this.ready || this.busy) return;
     const { quality } = this.world;
     let next = null, close = Infinity;
     for (const l of this.list) {
       const d = Math.hypot(l.x - x, l.z - z) - l.r;
-      l.want = famousOf(quality, l, d, l.shown);
+      l.want = famousOf(quality, l, d, l.shown, dots);
       if (l.want !== l.shown && d < close) [next, close] = [l, d];
     }
     if (!next) return;

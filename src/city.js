@@ -126,7 +126,7 @@ const CITY = {
       // There are no pictures yet that could come late. With nothing to do the page waits for its helpers.
       await (world.chores.busy ? rest() : new Promise((r) => setTimeout(r, 8)));
       world.update(x, z);
-      landmarks.update(x, z);
+      landmarks.update(x, z, this.dots);
       world.chores.run(10);
       progress?.(0.5 + 0.5 * (1 - world.waiting / all));
     }
@@ -200,6 +200,7 @@ const CITY = {
       camera.aspect = w / h;
       camera.fov = w < h ? 74 : 60;
       camera.updateProjectionMatrix();
+      this.dots = (camera.projectionMatrix.elements[5] * h) / 2; // see famousOf()
     }
   },
 
@@ -555,7 +556,7 @@ export async function openCity(game, lines, loading, back) {
           Object.assign(last, { x, z, deep, past: 0 });
           game.tracks.update(x, z);
           game.stations.update(x, z);
-          game.landmarks.update(x, z);
+          game.landmarks.update(x, z, game.dots);
           game.fountains.update(x, z);
         }
         game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y);

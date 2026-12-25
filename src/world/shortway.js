@@ -184,7 +184,8 @@ export function shortWay(renderer, common = {}) {
     if (props.needsLights) lights = props.lightsStateVersion;
     program = props.currentProgram;
     at = program.getUniforms().map;
-    let way = ways.find((w) => w.program === program);
+    let way = null;
+    for (let i = 0; !way && i < ways.length; i++) if (ways[i].program === program) way = ways[i];
     if (!way) {
       const wide = index.array.BYTES_PER_ELEMENT === 4;
       way = { program, list: gl.getParameter(gl.VERTEX_ARRAY_BINDING), type: wide ? INT : SHORT, bytes: wide ? 4 : 2, version: 0 };
@@ -202,7 +203,9 @@ export function shortWay(renderer, common = {}) {
     lights = -1;
     onScreen = !renderer.getRenderTarget();
     const e = camera.matrixWorld.elements;
-    [spot.x, spot.y, spot.z] = [e[12], e[13], e[14]];
+    spot.x = e[12];
+    spot.y = e[13];
+    spot.z = e[14];
   };
 
   renderer.renderBufferDirect = (camera, scene, shape, material, thing, group) => {
