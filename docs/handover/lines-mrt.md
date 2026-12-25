@@ -181,17 +181,17 @@ Checked (25 December 2026, after round 2: `npm test` 487 tests pass, `npm run bu
   chevrons that float, no thin columns, no path).
 - In the game (port 5182, built-in browser, from 3 to 6 m), level **high**: **by day** KG27 (hall, platform), PY14 (hall, platform, also
   from above), PY22 Conlay, PY20 Ampang Park (green wall), PY16 Sentul Barat (copper ceiling, red-brown end wall) and PY21 Persiaran KLCC
-  on **both levels** (looked at for the first time: white panels, grey band with chevrons, orange timber at the ways up). **By night**
-  (21:00): KG27 and PY14 (hall, platform). On level **lowest** by day: KG27 and PY14 (hall, platform): the columns and the path stay,
+  on **both levels** (looked at for the first time: white panels, grey band with chevrons, orange timber at the ways up), PY19 Raja Uda
+  and PY18 Hospital Kuala Lumpur (the platform, once). **By night** (21:00): KG27 and PY14 (hall, platform). On level **lowest** by day: KG27 and PY14 (hall, platform): the columns and the path stay,
   the fans and the finer stripes go.
 - The sheet `check-results/lines-mrt/sheet-round2.html` (before round 2 and after, day, night, lowest) is a local file and not in the
   repository; a copy is in the notes folder of the lead session.
 
 Not checked:
 
-- **PY19 Raja Uda, PY18 Hospital Kuala Lumpur, PY17 Titiwangsa and PY24 Chan Sow Lin** in the game: only the colours of a small file
-  change there, and the tests know them. The **platform of Titiwangsa was not seen**, and Chan Sow Lin only in two pictures (a
-  red-orange ceiling over the stairs: **not built**, the room has one ceiling colour).
+- **PY17 Titiwangsa and PY24 Chan Sow Lin** keep the cream wall of the line, and only the tests know them. The **platform of Titiwangsa
+  was not seen**, and Chan Sow Lin only in two pictures (a red-orange ceiling over the stairs: **not built**, the room has one ceiling
+  colour). Night below ground, and the lowest level below ground, were not looked at (no sky; the platform room is the same).
 - The **tulip** columns are plain: one colour, straight rings. The real ones at UPM have dark branches, the grey ones at Taman Suntex
   a curve. See section 6.
 - Of the entrances only exit B of KG22 and of PY22 was looked at. The other exits use the same build (`all`).
