@@ -12,7 +12,7 @@ import { FLOOR, STAIR } from '../../../shared/station.js';
 import { ends, stands } from './parts.js';
 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
-const CYAN = 0x25a8e0, RED = 0xb4232a, WHITE = 0xeceeee, CREAM = 0xecdcb0, STEEL = 0xc3c9cd, DARK = 0x30353a, GREY = 0x8f969b, GUIDE = 0x6a7076;
+const CYAN = 0x25a8e0, RED = 0xb4232a, WHITE = 0xeceeee, CREAM = 0xf6e0c8, STEEL = 0xc3c9cd, DARK = 0x30353a, GREY = 0x8f969b, GUIDE = 0x3b4045;
 const LAMP = 0xfff6e4, CHARCOAL = 0x3b4046, UNDER = 0x59616a;
 export const EAVE = 3.7; // the roof over a platform, at its lowest: metres above the platform floor
 
@@ -113,7 +113,7 @@ export default {
     // A flat ceiling of white squares, with round lamps. It stays open where the stairs come up.
     *ceiling({ b, plain }, { x0, x1, z0, z1, high, holes }) {
       const cuts = [...new Set([x0, x1, ...holes.flatMap((h) => [h[0], h[1]])])].sort((p, q) => p - q);
-      b.use(0xf2f6fb, KIND.tile, { night: 0.62, lit: 0.2 });
+      b.use(0xf4f4f2, KIND.tile, { night: 0.62, lit: 0.3 });
       for (let i = 1; i < cuts.length; i++) {
         const [p, q] = [cuts[i - 1], cuts[i]], mid = (p + q) / 2;
         let z = z0;
@@ -150,6 +150,9 @@ export default {
       if (!plain) b.box(-x, x, 2.17, 2.23, -0.015, 0.135, 'zZ');
     },
 
+    // The walls around the stairs: white, like the walls of the hall (a hair darker, so that the tests can tell them from the louvres).
+    stairs: 0xe8e9e7,
+
     gates: steelGates(),
 
     // A booth with a red base and band and a blue frame; steel machines with a blue front; a map; adverts.
@@ -178,14 +181,14 @@ export default {
     // Steel benches of three seats, back to back on a platform between two tracks.
     stands: stands({ bench: { kind: 'plank', seat: 0xcdd2d6, frame: 0x9aa1a6 }, board: { frame: DARK, pole: STEEL }, bin: { body: 0xb9bfc3, lid: DARK } }),
 
-    // A dark strip with dots along each track, a little way from its edge. It stops before the stairs.
+    // A dark strip with dots along each track, just inside the yellow dots (as in the photos). It stops before the stairs.
     *more({ b, L }, { p, end, level }) {
       b.use(GUIDE, KIND.bumps, PLATFORM);
       const busy = L.stairs.filter((q) => q.platform === level);
       for (const [e, f, k] of [[0, p.a, 1], [1, p.b, -1]]) {
         if (p.edges[e] < 0) continue;
         for (let u = -end + 2; u < end - 3; u += 6) {
-          const [v0, v1] = [f(u) + k * 2, f(u + 6) + k * 2];
+          const [v0, v1] = [f(u) + k * 1.2, f(u + 6) + k * 1.2];
           if (busy.some((q) => u + 6 > Math.min(q.u0, q.u1) - 0.1 && u < Math.max(q.u0, q.u1) + 0.1 && Math.abs(q.v - (v0 + v1) / 2) < STAIR / 2 + 0.3)) continue;
           towards(b, [[u, 0.012, v0 - 0.2], [u, 0.012, v0 + 0.2], [u + 6, 0.012, v1 + 0.2], [u + 6, 0.012, v1 - 0.2]], [0, 1, 0]);
         }

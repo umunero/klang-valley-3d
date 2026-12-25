@@ -3,7 +3,7 @@
 // looked at (only looked at, nothing taken from them) are in docs/handover/lines-shah-alam-klia.md.
 //
 // The boards are magenta with white words, as on the whole rail link to the airport. A hall of grey polished stone with a ceiling of narrow
-// slats and round lamps (dark gold at the airport, with large dark triangles in the floor), white walls, steel gates with red flaps, a
+// slats and round lamps (dark bronze at the airport, with large dark triangles in the floor), white walls, steel gates with red flaps, a
 // plain office window under a magenta band, kiosks with a magenta head. Platforms of light grey with a yellow-orange line, under a flat
 // concrete deck with beams and a thin edge in the colour of the line, on white round columns.
 
@@ -13,7 +13,7 @@ import { ends, stands } from './parts.js';
 import { steelGates, towards } from './shahalam.js';
 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
-const MAGENTA = 0xa3147a, WHITE = 0xeceeee, STONE = 0x8f9091, GREY = 0xc4cacf, GOLD = 0xa89054, LAMP = 0xfff6e4;
+const MAGENTA = 0xa3147a, WHITE = 0xeceeee, STONE = 0xbcb8b3, GREY = 0xc4cacf, BRONZE = 0x8c806e, LAMP = 0xfff6e4;
 export const AIRPORT = ['KT5', 'KT6'];
 const airport = (s) => AIRPORT.includes(s.st.codes.KT);
 
@@ -48,11 +48,11 @@ export default {
       }
     },
 
-    // Narrow slats along the hall under the deck, with round lamps: grey aluminium, at the airport dark gold. (On the ground the ceiling
+    // Narrow slats along the hall under the deck, with round lamps: grey aluminium, at the airport dark bronze. (On the ground the ceiling
     // belongs to the deck, so these are a second one a hand below it.)
     *ceiling(t, { x0, x1, z0, z1, high }) {
       const { b, s, plain } = t, y = high - 0.04;
-      b.use(airport(s) ? GOLD : GREY, KIND.louver, { night: 0.6, lit: 0.22 }).face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]);
+      b.use(airport(s) ? BRONZE : GREY, KIND.louver, { night: 0.6, lit: 0.22 }).face([[x0, y, z0], [x1, y, z0], [x1, y, z1], [x0, y, z1]]);
       yield;
       b.use(LAMP, 0, { glow: 0.85 });
       const r = 0.17;
@@ -65,6 +65,26 @@ export default {
     },
 
     walls: 0xe6e9ea,
+    stairs: 0xe6e9ea, // the walls around the stairs: white like the walls of the hall
+
+    // At the airport: white round columns with a steel ring at the foot, two rows along the hall (as in the hall of KLIA T1). They stand
+    // beside the way from the gates to the stairs, never in front of the stairs, and people cannot walk through them.
+    *more(t, { x0, x1, z0, z1, high }) {
+      if (!airport(t.s)) return;
+      const { b, s, plain } = t, m = (x0 + x1) / 2, zm = (z0 + z1) / 2, reach = Math.min(z1 - zm, zm - z0) - 2.6, r = 0.42, sides = plain ? 8 : 14;
+      for (let d = 4.6; d <= reach; d += 5) {
+        for (const k of [-1, 1]) {
+          const z = zm + k * d;
+          if (s.L.stairs.some((q) => Math.abs(q.v - z) < STAIR / 2 + 1.6)) continue;
+          for (const x of [m - 2.9, m + 2.9]) {
+            yield;
+            b.use(WHITE, KIND.panel, HALL).tube([x, 0, z], [x, high, z], r, r, sides, false);
+            b.use(0xaeb4b8, KIND.steel, HALL).tube([x, 0, z], [x, 0.16, z], r + 0.035, r + 0.035, sides, true);
+            t.stand(x - r - 0.02, x + r + 0.02, z - r - 0.02, z + r + 0.02, high);
+          }
+        }
+      }
+    },
     gates: steelGates(),
 
     // A plain office window under a magenta band; kiosks with a magenta head; a map of the line.

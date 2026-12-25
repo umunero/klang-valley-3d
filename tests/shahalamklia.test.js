@@ -4,11 +4,12 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FLOOR } from '../shared/station.js';
+import { FLOOR, STAIR, toWorld } from '../shared/station.js';
 import shahalam, { EAVE } from '../src/stations/lines/shahalam.js';
 import klia from '../src/stations/lines/klia.js';
 import bts from '../src/stations/lines/kliabts.js';
 import { built, painted } from './built.js';
+import { walked } from './walker.js';
 
 const triangles = (s, part) => s[part].objects.reduce((n, o) => n + o.geometry.index.count / 3, 0);
 const all = (s) => triangles(s, 'inner') + triangles(s, 'outer');
@@ -66,16 +67,34 @@ test('Shah Alam: along the outside of the tracks stand screens of louvres up to 
 
 test('Shah Alam: the hall has a cream floor with a guide strip, and a ceiling that stays open for the stairs', () => {
   const s = built('SA17', undefined, shahalam);
-  const strip = painted(s, 0x6a7076).filter(([, y]) => y < s.L.hall.y + 0.05);
+  const strip = painted(s, 0x3b4045).filter(([, y]) => y < s.L.hall.y + 0.05);
   assert.ok(strip.length >= 8, 'the guide strip');
-  assert.ok(painted(s, 0xecdcb0).length > 0, 'the floor is cream');
+  assert.ok(painted(s, 0xf6e0c8).length > 0, 'the floor is cream');
   // Over the stairs there is no ceiling: no lamp and no panel at the height of the ceiling inside their openings.
-  const top = s.L.hall.y + 3.35, panels = painted(s, 0xf2f6fb).filter(([, y]) => Math.abs(y - top) < 0.02);
+  const top = s.L.hall.y + 3.35, panels = painted(s, 0xf4f4f2).filter(([, y]) => Math.abs(y - top) < 0.02);
   assert.ok(panels.length > 0, 'a ceiling');
   for (const q of s.L.stairs) {
     const [x0, x1] = [Math.min(q.u0, q.u1) + 0.05, Math.max(q.u0, q.u1) - 0.05];
     const inside = panels.filter(([u, , v]) => u > x0 && u < x1 && Math.abs(v - q.v) < 1.2);
     assert.equal(inside.length, 0, `the ceiling closes the stairs at ${q.u0}`);
+  }
+});
+
+test('Shah Alam: the dark strip on a platform runs along each track, just inside the yellow dots, and stops before the stairs', () => {
+  for (const code of ['SA17', 'SA15']) {
+    const s = built(code, undefined, shahalam), strip = painted(s, 0x3b4045).filter(([, y]) => Math.abs(y - FLOOR - 0.012) < 0.003);
+    assert.ok(strip.length >= 16, `${code}: ${strip.length} corners of the strip`);
+    for (const p of s.L.platforms) {
+      const mine = strip.filter(([u, , v]) => v > Math.min(p.a(u), p.b(u)) - 0.1 && v < Math.max(p.a(u), p.b(u)) + 0.1);
+      for (const [u, , v] of mine) {
+        const edges = [p.edges[0] >= 0 ? Math.abs(v - p.a(u)) : Infinity, p.edges[1] >= 0 ? Math.abs(v - p.b(u)) : Infinity], d = Math.min(...edges);
+        assert.ok(d > 0.95 && d < 1.45, `${code}: a corner of the strip is ${d.toFixed(2)} m from the edge of the platform`);
+      }
+    }
+    for (const q of s.L.stairs) {
+      const [a, c] = [Math.min(q.u0, q.u1), Math.max(q.u0, q.u1)];
+      assert.equal(strip.filter(([u, , v]) => u > a + 0.1 && u < c - 0.1 && Math.abs(v - q.v) < STAIR / 2).length, 0, `${code}: the strip runs into the stairs at ${q.u0}`);
+    }
   }
 });
 
@@ -106,7 +125,7 @@ test('KLIA Transit: the boards are magenta, the hall has a window under a magent
 test('KLIA Transit: the airport has a gold ceiling and dark triangles in the floor, the other stations a grey ceiling and a plain floor', () => {
   for (const [code, airport] of [['KT5', true], ['KT6', true], ['KT3', false], ['KT4', false]]) {
     const s = built(code, undefined, klia);
-    assert.equal(painted(s, 0xa89054).length > 0, airport, `${code}: the gold slats`);
+    assert.equal(painted(s, 0x8c806e).length > 0, airport, `${code}: the gold slats`);
     assert.equal(painted(s, 0xc4cacf).length > 0, !airport, `${code}: the grey slats`);
     assert.equal(painted(s, 0x474c50).length >= 4 * 3, airport, `${code}: the dark triangles`);
   }
@@ -138,4 +157,37 @@ test('KLIA Transit: Bandar Tasik Selatan has the white canopy and not the deck, 
   assert.ok(painted(s, 0xdde0e2, 'outer').length > 0, 'the pale ribbed sheet of the canopy');
   assert.equal(painted(s, 0xd3d5d4, 'outer').length, 0, 'the concrete deck of the other stations');
   assert.ok(painted(s, 0xa3147a).length > 0, 'the magenta of the line');
+});
+
+test('KLIA Transit: the hall of the airport has white round columns with a steel ring in two rows, beside the way to the stairs, and people walk around them', () => {
+  for (const [code, columns] of [['KT5', true], ['KT6', true], ['KT3', false], ['KT4', false]]) {
+    const s = built(code, undefined, klia), { st, L } = s, ring = painted(s, 0xaeb4b8).filter(([, y]) => y > L.hall.y - 0.01 && y < L.hall.y + 0.2);
+    assert.equal(ring.length > 0, columns, `${code}: the steel rings`);
+    if (!columns) continue;
+    assert.ok(ring.length >= 4 * 14, `${code}: ${ring.length} corners of rings`);
+    for (const [u, , v] of ring) {
+      assert.ok(Math.abs(u) > 2.3 && Math.abs(u) < 3.5, `${code}: a ring at ${u.toFixed(1)} along the hall`);
+      for (const q of L.stairs) assert.ok(Math.abs(q.v - v) > STAIR / 2 + 1.1, `${code}: a ring only ${Math.abs(q.v - v).toFixed(1)} m beside the stairs`);
+    }
+    // One column where the rings are: they cannot be walked through, and the pillars are as high as the hall.
+    const vs = [...new Set(ring.map(([, , v]) => Math.round(v * 20) / 20))].sort((a, b) => a - b), spots = [];
+    for (const v of vs) { const last = spots.at(-1); if (last && v - last.max < 0.6) last.max = v; else spots.push({ min: v, max: v }); }
+    assert.ok(spots.length >= 2, `${code}: ${spots.length} places for columns`);
+    // (A stand is four walls round its box: somebody with a radius of 0.32 m who comes within that of a side is stopped.)
+    for (const { min, max } of spots) for (const u of [-2.9, 2.9]) {
+      const v = (min + max) / 2;
+      assert.ok(s.solids.push(...toWorld(st, u, v - 0.3), 0.32, st.y + L.hall.y + 0.45, st.y + L.hall.y + 1.75).hit, `${code}: a column at ${u}, ${v.toFixed(1)} can be walked through`);
+    }
+    const white = painted(s, 0xeceeee).filter(([u, y]) => Math.abs(Math.abs(u) - 2.9) < 0.6 && y > L.hall.y + 2.5);
+    assert.ok(white.length > 0, `${code}: the columns do not reach the ceiling`);
+    walked(s, `${code}, the columns of the airport hall`);
+  }
+});
+
+test('the walls around the stairs have the colour that the file gives them, not the usual grey', () => {
+  const usual = (code) => painted(built(code), 0xe8e9e7, 'outer').length + painted(built(code), 0xe6e9ea, 'outer').length;
+  for (const [code, file, hex] of [['SA17', shahalam, 0xe8e9e7], ['SA15', shahalam, 0xe8e9e7], ['KT3', klia, 0xe6e9ea], ['KT5', klia, 0xe6e9ea]]) {
+    assert.equal(usual(code), 0, `${code}: the usual station has these colours already`);
+    assert.ok(painted(built(code, undefined, file), hex, 'outer').length >= 8, `${code}: the walls of the stairs`);
+  }
 });
