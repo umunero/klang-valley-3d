@@ -285,9 +285,9 @@ export function lineMap(t, kind, x, z, look = {}) {
 
 // ---------- the free places at the end walls ----------
 // ends(look) is a whole `ends` of a ticket hall: in the widest place an office, then ticket machines, a map and adverts; in the others
-// machines, a map and adverts. look: { counter: { kind, ...}, machines: { kind, count, sign, reload: { colours } , ...}, map: { kind, ...},
+// machines, a map and adverts. look: { counter: { kind, ...}, machines: { kind, count, sign, soffit: colour, reload: { colours } , ...}, map: { kind, ...},
 // steps: 'name of a board of the file', adverts: true }. Leave a key out, or set it to false, and that is not made. reload: one machine
-// for the card after the row of ticket machines.
+// for the card after the row of ticket machines. soffit: a band in this colour over the row.
 export const ends = (look = {}) => function* (t, { n, wide, deep }) {
   const { sign, plain } = t, left = -wide / 2 + 0.15, right = wide / 2 - 0.15;
   let x = left;
@@ -302,6 +302,7 @@ export const ends = (look = {}) => function* (t, { n, wide, deep }) {
     const w = SIZE[m.kind][0] + 0.04, many = Math.min(m.count ?? 3, Math.floor((right - x) / w));
     if (many > 0) {
       let x1 = machines(t, m.kind, x, many, m);
+      if (m.soffit) t.b.use(m.soffit, KIND.paint, HALL).box(x - 0.1, x1 + 0.1, 2.3, 2.9, 0, 0.85, 'xXyYZ'); // a band over the row, high above heads
       if (m.sign && x1 - x > 0.9) sign(m.sign, (x + x1) / 2, 2.05, 0.05, Math.min(2.4, x1 - x), Math.min(2.4, x1 - x) / 8);
       // One more for the card, if there is room.
       if (m.reload && right - x1 > SIZE.reload[0] + 0.3) x1 = machines(t, 'reload', x1 + 0.3, 1, { ...m.reload, w: undefined });

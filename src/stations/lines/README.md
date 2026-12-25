@@ -70,6 +70,8 @@ the pieces in `../parts.js` take `front` (its name) and `exit` (the letter of th
 **A station with a file of its own** can use the same keys, also from a line: `import KJ from './lines/kelanajaya.js'`, then
 `inside: KJ.inside`. It has to bring the boards for it: `boards: { ...KJ.boards }`.
 
+**New file?** The dev server finds a file that you add here only after a restart, or after `touch src/stations/index.js` (Vite keeps the list of files).
+
 **Checking**: `npm test` tries every file at one station of each kind of its line, and at Masjid Jamek. People have to get in and out by every
 exit, nothing may stand there that they walk through, and it may have 5,000 triangles more than the usual station (1,500 on weak devices). Then look at it: hall,
 platform and street, by day and by night, also on the level "lowest".
@@ -96,10 +98,11 @@ export default {
 | Piece | Kinds | Colours and sizes (all are optional) |
 | --- | --- | --- |
 | `gates(kind, look)`: a whole `inside.gates` | `flap`: slim steel posts, a flap in a colour on each side of the lane. `glass`: taller posts, clear flaps, a lit top. `tripod`: cabinets with a turnstile | `body top wing plate pass stop glass rail`, `fence`: `'glass'`, `'bars'` or `'none'` (the sides), `stripes`: `[dark, light]` (a zebra crossing on the floor), `high` |
-| `ends(look)`: a whole `inside.ends` | The widest place gets the counter, then machines, a map, a board of steps, adverts. Other places: machines, map, adverts | `{ counter, machines, map, steps: 'name of a board', adverts }`: the first three are `{ kind, sign, ...}` as below; leave one out and it is not made |
+| `ends(look)`: a whole `inside.ends` | The widest place gets the counter (if it is deep enough: `COUNTER` says how deep each kind is), then machines (and one `reload` for the card), a map, a board of steps, adverts. Other places: machines, map, adverts | `{ counter, machines, map, steps: 'name of a board', adverts }`: the first three are `{ kind, sign, ...}` as below, `machines` can also have `count`, `soffit` (a band over the row) and `reload` (colours of the card machine, or `true`); leave one out and it is not made |
 | `machine(t, kind, x, z, look)`, `machines(t, kind, x0, n, look)`: ticket machines at a wall, a row stops people | `cabinet`: tall steel, screen in a frame. `kiosk`: slimmer, lit head that leans back. `reload`: a card machine, green | `body trim dark screen header led`, `w d h`; for the row also `sign`, `count` in `ends` |
 | `counter(t, kind, x0, x1, look)`: an office against a wall | `booth`: glass on all sides, a band over it, a roof. `desk`: closed cabin with a window and a hood | `base fascia` (the colour of the line if you say nothing) `stripe frame top glass roof lamp`, `d`, `sign`: a board for the band |
 | `lineMap(t, kind, x, z, look)`: a lit map with a band on top | `stand`: on a dark foot, in the hall. `wall`: a frame on a wall. `strip`: long and low | `frame band` (the colour of the line) `face plinth ink`, `board`: a board of the file for its face, else the line is drawn as dots (the station white, change stations dark), `line`: id like `'KJ'`, `w`, `y` |
+| `roof(kind, look)`: a whole `shell.roof`, with its posts where the usual ones stand | `shed`: a corrugated roof that rises towards the track, on posts with a rafter, a strut and a rod each; between two tracks a V, with the post in the middle (two beside the stairs) | `post truss rod sheet under edge lamp` (colours; `edge` is the colour of the line), `round: true` for round posts |
 | `stands(look)`: a whole `platform.stands`; `bench(t, kind, x, z, wide, look, facing)`, `bin(t, x, z, look)` | `plank`: a steel plank with a back. `shell`: a seat for everybody | `{ bench: { kind, seat, frame, back }, board: { frame, pole }, bin }` |
 
 - The pieces call `t.stand()` for what people could bump into and draw less when `t.plain` is set. Draw your own things next to them the usual way.
@@ -107,6 +110,10 @@ export default {
   from your own `*ends`. A kind that does not exist throws at once.
 - A line that wants another shape (a door, a column wrapper) draws that itself. If a piece misses a knob that more lines need, write it in your notes under
   "Needed from the shared code" and tell the one who owns `parts.js` (B6, for now).
-- Gates and counters were drawn after photos of Kelana Jaya Line stations (old and new). The other kinds are made for the lines that come next: look at a photo of your station and
+- Rules of the game for what stands in a hall (see above): leave 1.3 m between two things that people could walk between. The things of
+  `ends` stand in a row at a wall, 0.3 to 0.6 m apart: nobody can enter these gaps and the arrow does not lead there. The row is filled from
+  one side, and what is deeper than its place is not built. Everything that people could walk into is stopped, also glass, maps and boards.
+  The usual ticket machines are 0.8 m deep; those of `parts.js` are 0.46 to 0.55 m, as the real ones.
+- Gates, counters, machines and the roof were drawn after photos of Kelana Jaya Line stations (old and new). The other kinds are made for the lines that come next: look at a photo of your station and
   pick the kind that is closest, then say in your notes why.
 - `tests/linesparts.test.js` tries every kind alone and in a station.
