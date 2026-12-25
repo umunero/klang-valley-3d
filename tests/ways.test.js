@@ -78,6 +78,34 @@ test('ways to stations go around buildings', { timeout: 300000 }, () => {
   assert.ok(none.length < 3 && long.length < all.length * 0.12 && wall.length < all.length * 0.1);
 });
 
+test('no way cuts the corner of a building, and none leads out to where nobody knows what stands there', () => {
+  // [station, x, z of the start, what was wrong there]. The game knows the buildings up to 260 m beside the straight line.
+  const PLACES = [['KG16', -1420, 1959, 'corner'], ['KG08', -11155, 544, 'corner'], ['KJ15', -2835, 2883, 'corner'], ['KJ14', -2129, 2065, 'corner'], ['KG35', 9101, 19203, 'corner'], ['KT6', -2660, 45952, 'edge']], bad = [];
+  for (const [code, x, z, why] of PLACES) {
+    const st = stations.find((s) => Object.values(s.codes).includes(code)), from = { x, z }, to = st.exits.map((e) => ({ x: e.x ?? st.x, z: e.z ?? st.z })), xs = [x, ...to.map((p) => p.x)], zs = [z, ...to.map((p) => p.z)];
+    const box = { x0: Math.min(...xs) - 260, x1: Math.max(...xs) + 260, z0: Math.min(...zs) - 260, z1: Math.max(...zs) + 260 }, tiles = [];
+    for (let i = Math.floor(box.x0 / 1000); i <= Math.floor(box.x1 / 1000); i++) for (let k = Math.floor(box.z0 / 1000); k <= Math.floor(box.z1 / 1000); k++) if (inWorld(i, k) && tile(i, k)) tiles.push(tile(i, k));
+    const steps = findWay(tiles, { from, to, box }, terrain);
+    let at;
+    do at = steps.next();
+    while (!at.done);
+    const { points } = at.value, way = [[x, z, 0]];
+    for (let i = 0; i < points.length; i += 3) way.push([points[i], points[i + 1], points[i + 2] - terrain.at(points[i], points[i + 1])]);
+    for (const [a, b] of way) if (a < box.x0 - 20 || a > box.x1 + 20 || b < box.z0 - 20 || b > box.z1 + 20) bad.push(`${code} (${why}): ${a.toFixed(0)}, ${b.toFixed(0)} is outside`);
+    for (let i = 1; i < way.length; i++) {
+      const [[ax, az, ah], [bx, bz, bh]] = [way[i - 1], way[i]], l = Math.hypot(bx - ax, bz - az);
+      let metres = 0;
+      for (let s = 0; s < l; s += 0.25) {
+        const px = ax + ((bx - ax) * s) / l, pz = az + ((bz - az) * s) / l, t = tile(Math.floor(px / 1000), Math.floor(pz / 1000));
+        // Below a bridge there may be a house.
+        if (ah + ((bh - ah) * s) / l < 2 && t?.buildings.some((b) => b.min < 2.2 && b.h > 0.6 && within(b.rings[0], px - t.ox, pz - t.oz) && !b.rings.slice(1).some((r) => within(r, px - t.ox, pz - t.oz)))) metres += 0.25;
+      }
+      if (metres > 0.5) bad.push(`${code} (${why}): ${metres} m through a house from ${ax.toFixed(0)}, ${az.toFixed(0)} to ${bx.toFixed(0)}, ${bz.toFixed(0)}`);
+    }
+  }
+  assert.deepEqual(bad, []);
+});
+
 test('from Tun Sambanthan to KL Sentral', () => {
   const by = (code) => stations.find((s) => Object.values(s.codes).includes(code)), a = by('MR2'), b = by('KJ15');
   const from = { x: a.exits[0].x ?? a.x, z: a.exits[0].z ?? a.z }, to = { x: b.exits[0].x ?? b.x, z: b.exits[0].z ?? b.z };

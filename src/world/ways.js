@@ -103,7 +103,9 @@ class Net {
         // Long pieces get points in between, where a way can join them.
         const ax = this.x[last], az = this.z[last], ah = this.lift[last], parts = Math.ceil(Math.hypot(x - ax, z - az) / STEP);
         for (let k = 1; k < parts; k++) {
-          const q = k / parts, between = this.point(ax + (x - ax) * q, az + (z - az) * q, ah + (h - ah) * q);
+          const q = k / parts, bx = ax + (x - ax) * q, bz = az + (z - az) * q;
+          if (!inside(box, bx, bz)) break; // out there nobody knows the buildings
+          const between = this.point(bx, bz, ah + (h - ah) * q);
           this.link(last, between, factor, road, back);
           last = between;
         }
@@ -283,11 +285,13 @@ export function* findWay(tiles, want, terrain) {
   const { from, to, box } = want;
   // stops: what is better crossed on a bridge. ramps: the low ends of bridges.
   const walls = new Lines(), stops = new Lines(), ramps = new Lines();
+  // The squares of the open ground reach a bit over the edge of the box.
+  const touches = (ax, az, bx, bz) => Math.max(ax, bx) > box.x0 - FIELD * 2 && Math.min(ax, bx) < box.x1 + FIELD * 2 && Math.max(az, bz) > box.z0 - FIELD * 2 && Math.min(az, bz) < box.z1 + FIELD * 2;
   const line = (list, tile, pts, closed) => {
     const n = pts.length / 2;
     for (let i = closed ? 0 : 1, j = closed ? n - 1 : 0; i < n; j = i++) {
       const ax = tile.ox + pts[j * 2], az = tile.oz + pts[j * 2 + 1], bx = tile.ox + pts[i * 2], bz = tile.oz + pts[i * 2 + 1];
-      if (inside(box, ax, az) || inside(box, bx, bz)) list.add(ax, az, bx, bz);
+      if (touches(ax, az, bx, bz)) list.add(ax, az, bx, bz);
     }
   };
   // The solid part of a raised road: rails on both sides and a wall at the high end.
@@ -323,7 +327,7 @@ export function* findWay(tiles, want, terrain) {
     }
     yield;
   }
-  for (let i = 0, w = want.walls ?? []; i < w.length; i += 4) if (inside(box, w[i], w[i + 1]) || inside(box, w[i + 2], w[i + 3])) walls.add(w[i], w[i + 1], w[i + 2], w[i + 3]);
+  for (let i = 0, w = want.walls ?? []; i < w.length; i += 4) if (touches(w[i], w[i + 1], w[i + 2], w[i + 3])) walls.add(w[i], w[i + 1], w[i + 2], w[i + 3]);
   const net = new Net(walls);
   for (const tile of tiles) {
     for (const e of tile.roads) if (!(e.flags & COVERED)) net.road(tile, e, box);
@@ -358,6 +362,19 @@ function finish(net, { way, open, free }, from, to, terrain) {
     }
     pts.push([x + dx, z + dz, lift]);
   }
+  // Beside a road the corner of a building may be in the way: there back onto the road.
+  const clear = ([ax, az], [bx, bz]) => !net.walls.crossed(ax, az, bx, bz);
+  const back = (i) => {
+    const p = pts[i], { x, z } = way[a + i] ?? {};
+    if (!p || (p[0] === x && p[1] === z)) return false;
+    [p[0], p[1]] = [x, z];
+    return true;
+  };
+  for (let i = 0; i < pts.length + (open ? 1 : 0); i++) {
+    if (clear(pts[i - 1] ?? [from.x, from.z], pts[i] ?? [to.x, to.z])) continue;
+    const one = back(i - 1), other = back(i);
+    if (one || other) i = Math.max(-1, i - 2); // now the pieces before are others, too
+  }
   // Even steps, so there is always a next point close by.
   const out = [];
   let [lx, lz] = [from.x, from.z];
@@ -365,7 +382,7 @@ function finish(net, { way, open, free }, from, to, terrain) {
     const d = Math.hypot(x - lx, z - lz), before = i ? pts[i - 1][2] : lift;
     // On bridges every point counts: they are narrow, with rails.
     const low = Math.max(before, lift, pts[i + 1]?.[2] ?? 0) < 0.1;
-    if (i && low && d < APART * 0.5 && i < pts.length - 1 && Math.abs(turn(pts, i)) < 0.35) return;
+    if (i && low && d < APART * 0.5 && i < pts.length - 1 && Math.abs(turn(pts, i)) < 0.35 && clear([lx, lz], pts[i + 1])) return;
     const parts = Math.max(1, Math.ceil(d / (APART * 1.4)));
     for (let k = 1; k <= parts; k++) {
       const q = k / parts, px = lx + (x - lx) * q, pz = lz + (z - lz) * q;
