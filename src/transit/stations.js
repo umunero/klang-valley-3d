@@ -315,7 +315,7 @@ export class Stations {
     if (under) yield* below(tools, passage);
     else {
       const rooms = new Build();
-      yield* above(tools, rooms, tools.g, passage);
+      yield* above(tools, rooms, tools.g, passage, this.world.terrain);
       outline(tools, passage, this.world.terrain);
       yield;
       this.put(s, 'inner', meshOf(rooms, this.room), group, false);

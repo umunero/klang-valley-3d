@@ -6,7 +6,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { KIND } from '../src/world/build.js';
 import { boardAcross } from '../src/stations/parts.js';
-import { joined, stations, world } from './place.js';
+import { look } from './drawn.js';
+import { joined, stations, terrain, world } from './place.js';
 
 const { low, high } = joined('KG16', 'KJ14'), lists = [low, high].map((st) => stations.list[st.id]);
 lists.forEach((s) => stations.need(s));
@@ -24,6 +25,9 @@ function withLook(walk, check) {
     again();
   }
 }
+const legs = lists[1].passage.plan.legs, leg = (id) => legs.find((l) => l.id === id);
+// A place in the world, from one along a piece and across it
+const spot = ({ frame }, u, v) => [frame.x + u * frame.tx - v * frame.tz, frame.z + u * frame.tz + v * frame.tx];
 const meshes = (s, part, material) => s[part].objects.filter((o) => o.material === material).reduce((n, o) => n + o.geometry.index.count, 0);
 
 test('a file draws the outside of a piece itself, with glass, boards and walls', () => {
@@ -36,8 +40,7 @@ test('a file draws the outside of a piece itself, with glass, boards and walls',
   } } } }, () => {
     assert.equal(meshes(s, 'outer', stations.glass), glass + 6, 'one pane');
     assert.equal(meshes(s, 'outer', s.own.material), boards + 6, 'one board');
-    const { frame, y } = s.passage.plan.legs.find((l) => l.id === 'bridge'), at = (u, v) => [frame.x + u * frame.tx - v * frame.tz, frame.z + u * frame.tz + v * frame.tx];
-    const [x0, z0] = at(11, 8), [x1, z1] = at(13, 8);
+    const { y } = leg('bridge'), [x0, z0] = spot(leg('bridge'), 11, 8), [x1, z1] = spot(leg('bridge'), 13, 8);
     assert.ok(world.solids.clear(x0, y + 30, z0, x1, y + 30, z1) < 1, 'its wall');
   });
 });
@@ -49,4 +52,34 @@ test('a file puts things into a piece, with its own boards, below and above the 
     assert.deepEqual([meshes(a, 'inner', a.own.lit), meshes(c, 'inner', c.own.material)], [before[0] + 6, before[1] + 12]);
     assert.deepEqual(from, [['up', -Infinity, 36.5], ['up', 36.5, Infinity], ['bridge', -Infinity, Infinity]]);
   });
+});
+
+test('what a file draws outside can come on top of the usual one', () => {
+  const s = lists[1], usual = meshes(s, 'outer', stations.solid);
+  const more = function* (t, { y }) { yield* t.usual(); t.b.use(0x336699, KIND.paint).face([[0, y, 5], [1, y, 5], [1, y + 1, 5], [0, y + 1, 5]]); };
+  withLook({ legs: { up: { shell: more } } }, () => assert.equal(meshes(s, 'outer', stations.solid), usual + 6));
+});
+
+// Looks from the middle of a piece to the side at the height of the eyes: what comes first, and what behind the panes.
+function sideways(id, u, k) {
+  const l = leg(id), [x, z] = spot(l, u, 0), [x1, z1] = spot(l, u, k * 4), y = l.y + ((l.y2 - l.y) * u) / l.long + 1.7, there = [];
+  for (const glass of [true, false]) {
+    const { around, seen } = look([low, high], { glass });
+    around({ x, y, z }, 6);
+    there.push(seen(x, y, z, x1, y, z1)?.what ?? null);
+  }
+  return there;
+}
+
+test('on stairs one looks out of windows, as soon as they are above the ground', () => {
+  const up = leg('up'), out = [], closed = [];
+  for (let u = 1; u < up.long - 0.5; u += 0.7) {
+    const floor = up.y + ((up.y2 - up.y) * u) / up.long, free = [-1, 1].every((k) => floor + 0.6 > terrain.at(...spot(up, u, k * 2.6)));
+    for (const k of [-1, 1]) (free ? out : closed).push([u.toFixed(1), k, ...sideways('up', u, k)].join(' '));
+  }
+  assert.ok(out.length > 6 && closed.length > 20, `${out.length} and ${closed.length} places`);
+  // Where a post stands between two panes, one looks out right beside it.
+  const blind = out.filter((s) => !s.endsWith('a pane ')).filter((s) => { const [u, k] = s.split(' '); return sideways('up', +u + 0.15, +k).join(' ') !== 'a pane '; });
+  assert.deepEqual(blind, []);
+  assert.deepEqual(closed.filter((s) => !s.endsWith('a wall or a ceiling a wall or a ceiling')), []);
 });

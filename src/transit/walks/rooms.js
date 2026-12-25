@@ -2,9 +2,9 @@
 // at its lower end is drawn by src/stations/hall.js, the raised hall by stations.js, the stairs at Masjid Jamek by jamekrooms.js.
 // What a place wants differently is in its own file as `walk`, see src/stations/README.md:
 //   legs: for each piece, by its id: { floor, wall, ceiling, band, windows: [from, to], posters, posts: [u], high, inside, shell }
-//     windows: metres above the floor, posts: where columns carry it, none if it is empty
+//     windows: metres above the floor or the steps, only above the ground. posts: where columns carry it, none if it is empty
 //     *inside(t, leg, { from, to }): what else stands there. Stairs out of the ground are drawn in two parts: from and to are heights
-//     *shell(t, leg, ground): draws its outside instead of the usual one. outline: false if it brings walls of its own for the street, too
+//     *shell(t, leg, ground): draws its outside, t.usual() the usual one. outline: false if it brings its own walls for the street, too
 //   In both, t is good for all pieces of src/stations/parts.js, along the piece and across it, with the boards of the station's file.
 
 import { toWorld } from '../../../shared/station.js';
@@ -18,7 +18,7 @@ const HEAD = 2.6; // so high people can walk below something
 
 const deep = (leg) => leg.deep && leg.top === undefined;
 const looks = (passage) => passage.stations.map((st) => ownOf(st)?.file.walk).find(Boolean) ?? {};
-const look = (own, leg) => ({ floor: C.floor, wall: C.white, ceiling: C.ceil, ...(leg.deep ? {} : { windows: [1, 2.5] }), ...own.legs?.[leg.id] });
+const look = (own, leg) => ({ floor: C.floor, wall: C.white, ceiling: C.ceil, ...(deep(leg) ? {} : { windows: [1, 2.5] }), ...own.legs?.[leg.id] });
 const height = ({ y, y2, long }, u) => y + ((y2 - y) * u) / long;
 
 // The two ends of a level piece at v: at a bend one side is longer.
@@ -27,6 +27,16 @@ const ring = (leg, half = leg.half) => {
   const [a, c] = [ends(leg, -half), ends(leg, half)];
   return [[a[0], -half], [a[1], -half], [c[1], half], [c[0], half]];
 };
+
+// Where along them stairs have windows: from where to where these lie above the ground on both sides.
+function light(leg, { windows }, ground) {
+  if (!windows || !ground) return null;
+  let from = Infinity, to = -Infinity;
+  for (let u = 0.6; u <= leg.long - 0.6; u += 0.1) {
+    if ([-1, 1].every((s) => height(leg, u) + windows[0] - 0.4 > ground.at(...toWorld(leg.frame, u, s * (leg.half + 0.4))))) [from, to] = [Math.min(from, u), Math.max(to, u)];
+  }
+  return to - from > 1.5 ? { from, to, windows } : null;
+}
 
 // ---------- the inside ----------
 
@@ -49,16 +59,16 @@ function* room(t, leg, own) {
 }
 
 // The stairs of a piece between two heights: what lies below the street is shown with the rooms there, the rest with the city.
-function* stairs(t, leg, own, from, to) {
+function* stairs(t, leg, own, from, to, ground) {
   const { half, high, long, y, y2 } = leg, q = look(own, leg), at = (h) => ((h - y) / (y2 - y)) * long;
   const y0 = Math.max(from, Math.min(y, y2)), y1 = Math.min(to, Math.max(y, y2));
   if (y1 - y0 < 0.2) return;
-  yield* flight(t, { x0: at(y0), x1: at(y1), y0, y1, z0: -half, z1: half, high, posters: !!q.posters, hex: q.wall, seed: leg.f * 5 });
+  yield* flight(t, { x0: at(y0), x1: at(y1), y0, y1, z0: -half, z1: half, high, posters: !!q.posters, hex: q.wall, seed: leg.f * 5, light: light(leg, q, ground) });
 }
 
-function* piece(t, b, g, leg, own, from = -Infinity, to = Infinity) {
+function* piece(t, b, g, leg, own, { from = -Infinity, to = Infinity, ground = null } = {}) {
   const p = sheet(t, b, g, leg.frame), more = look(own, leg).inside;
-  yield* leg.stairs ? stairs(p, leg, own, from, to) : room(p, leg, own);
+  yield* leg.stairs ? stairs(p, leg, own, from, to, ground) : room(p, leg, own);
   yield;
   if (more) yield* more({ ...p, signs: t.own }, leg, { from, to });
 }
@@ -76,7 +86,7 @@ export function* below(t, passage) {
   const { b, g } = t, { legs, hall } = passage.plan, own = looks(passage), keep = [b.move, g.move];
   for (const [i, leg] of legs.entries()) {
     if (!leg.deep) continue;
-    yield* piece(t, b, g, leg, own, -Infinity, leg.top);
+    yield* piece(t, b, g, leg, own, { to: leg.top });
     if (legs[i + 1]?.deep) joint(t, b, g, leg, legs[i + 1], own);
     yield;
   }
@@ -92,12 +102,12 @@ export function* below(t, passage) {
 }
 
 // What lies above the ground, as a part of the raised station.
-export function* above(t, b, g, passage) {
+export function* above(t, b, g, passage, ground) {
   const { legs } = passage.plan, own = looks(passage), keep = g.move;
   b.always = 0.6;
   for (const [i, leg] of legs.entries()) {
     if (deep(leg)) continue;
-    yield* piece(t, b, g, leg, own, leg.deep ? leg.top : -Infinity);
+    yield* piece(t, b, g, leg, own, { from: leg.deep ? leg.top : -Infinity, ground });
     if (legs[i + 1]) joint(t, b, g, leg, legs[i + 1], own);
     yield;
   }
@@ -175,13 +185,22 @@ function hull({ b }, leg, q, ground) {
 function slope({ b }, leg, q, ground) {
   const { half, high, long, y, y2 } = leg, dry = { night: 0.25 }, w = half + WALL, up = y2 > y;
   const [a, c] = leg.deep ? gap(leg, ground) : [0, long], [lo, hi] = leg.deep ? (up ? [a, long] : [0, c]) : [0, long], n = Math.max(1, Math.ceil((hi - lo) / 3));
-  const top = (u) => height(leg, u) + high + 0.15, at = (i) => lo + ((hi - lo) * i) / n;
-  for (let i = 1; i <= n; i++) {
-    const [p, r] = [at(i - 1), at(i)], base = lowest(leg, [p, r], ground) - 0.5;
+  const over = (m) => (u) => height(leg, u) + m, top = over(high + 0.15), panes = light(leg, q, ground), at = [...new Set([...Array.from({ length: n + 1 }, (_, i) => lo + ((hi - lo) * i) / n), ...(panes ? [panes.from, panes.to] : [])])].sort((x, z) => x - z);
+  for (let i = 1; i < at.length; i++) {
+    const [p, r] = [at[i - 1], at[i]], base = lowest(leg, [p, r], ground) - 0.5, bright = panes && (p + r) / 2 > panes.from && (p + r) / 2 < panes.to;
     b.use(q.outside ?? C.silver, KIND.panel, dry);
     for (const s of [-1, 1]) {
-      const f = [[p, base, s * w], [r, base, s * w], [r, Math.max(base, top(r)), s * w], [p, Math.max(base, top(p)), s * w]];
-      b.face(s > 0 ? f : f.reverse());
+      const strip = (from, to) => {
+        const f = [[p, from(p), s * w], [r, from(r), s * w], [r, Math.max(from(r), to(r)), s * w], [p, Math.max(from(p), to(p)), s * w]];
+        b.face(s > 0 ? f : f.reverse());
+      };
+      if (!bright) strip(() => base, top);
+      else {
+        const [sill, head] = panes.windows.map(over);
+        strip(() => base, sill);
+        strip(head, top);
+        for (let u = p; u <= r + 0.01; u += (r - p) / Math.max(1, Math.round((r - p) / 1.6))) b.box(u - 0.05, u + 0.05, sill(u), head(u), s * w - 0.05, s * w + 0.05, 'xXzZ');
+      }
     }
     b.use(q.roof ?? C.roof, KIND.ribs, { night: 0.06 });
     b.face([[p, top(p) + 0.2, w + 0.25], [r, top(r) + 0.2, w + 0.25], [r, top(r) + 0.2, -w - 0.25], [p, top(p) + 0.2, -w - 0.25]]);
@@ -201,8 +220,8 @@ export function* shell(b, s, passage, ground, tools = {}) {
   for (const leg of passage.plan.legs) {
     if (deep(leg)) continue;
     const q = look(own, leg), t = sheet({ s, walls: [], floors: [], over: [], ...tools }, b, g, leg.frame);
-    if (q.shell) yield* q.shell(t, leg, ground);
-    else (leg.stairs ? slope : hull)(t, leg, q, ground);
+    t.usual = function* () { (leg.stairs ? slope : hull)(t, leg, q, ground); };
+    yield* q.shell ? q.shell(t, leg, ground) : t.usual();
     yield;
   }
   [b.move, g.move] = keep;
