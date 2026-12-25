@@ -44,6 +44,16 @@ colour of the line along the body. Inside: white moulded walls, grey seats, dark
 doors (the double poles are Putrajaya), and **no straps** (a hand rail only). Both lines drive the same train; the colour of the line
 (orange on Ampang, maroon on Sri Petaling) shows in one stripe and in the map above the doors.
 
+## KL Monorail (MR), Scomi SUTRA
+
+Photo against table: the table said white with bold red and blue stripes over roof and nose. The photos show: white cars with big red
+wedges at the joints of the cars (tall at the joint, thin where they stop), the two end cars red along the sides (and red doors), a thin
+blue stripe over the windows, a short round nose, white with a wide black window in a blue frame, red lower part, small lamps, a number
+board above the window, red stripes on the front of the roof. Windows are separate with dark frames and green-tinted glass. Inside:
+white moulded walls, **green seats with red ones at the ends**, stainless poles, hangers in green (drawn as flat loops), dark floor. **Not built:**
+the white moulded pods in the middle of the aisle (wheel housings with seats on them): they would stand in the middle, which
+`tests/riding.test.js` and `tests/crowd.test.js` keep free, and `seatsOf()` may not change.
+
 ## Numbers (triangles of one car: end car / middle car; limits 10,000 / 1,600 / 250)
 
 Measured with `studio.stats()`, in the studio (a car alone):

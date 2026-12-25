@@ -18,7 +18,8 @@ const SILL = 1.78, TOPW = 2.74; // windows
 //   seat, seat2, pattern, ends, floor, floorBand, wall, ceil, doorIn, pole, poles, grip: the inside (pattern: colours of the seats one after the
 //   other; ends: the seats at the ends of a car; poles: 2 for a pair; grip: the handle of a strap; strap: 'ring' or 'loop' for a flat handle;
 //   every: the distance between straps ('none': no straps); rail: the colour of the rail they hang from; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; lampZ: where the lamps hang;
-//   pitch: the distance between round windows; lines: thin stripes along the body [[colour or 'line', from y, to y], ...])
+//   pitch: the distance between round windows; endBody: another colour for the sides of the end cars; wedge: { color, len } for red wedges at
+//   the ends of the cars; lines: thin stripes along the body [[colour or 'line', from y, to y], ...])
 //   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas, see noses.js.
 export const LOOKS = {
   // Kelana Jaya Line, Innovia ART 200: white, a round nose with a wide black window, a swoosh in the colour of the line across the face, a blue
@@ -100,8 +101,25 @@ export const LOOKS = {
     },
   },
   KT: { body: 0xd7dbde, mask: 0x181b20, seat: 0x6a3352, seat2: 0x46506e, floor: 0x6d6a70, nose: 2.6, high: 3.86 },
-  // The monorail sits on its beam: the body reaches down on both sides of it and hides the wheels.
-  MR: { body: 0xf0f2f1, mask: 0x14171b, seat: 0x3f7f3a, seat2: 0x8cc63f, floor: 0x7d8488, nose: 1.15, high: 3.62, low: -1.05 },
+  // KL Monorail, Scomi SUTRA, on its beam: the body reaches down on both sides of it and hides the wheels. White, red end cars, big red wedges
+  // at the joints, a thin blue stripe over the windows, a short round nose with a wide black window in a blue frame. Inside: white moulded walls,
+  // green seats with red ones at the ends, stainless poles, green hangers to hold on to.
+  MR: {
+    body: 0xf2f3f2, endBody: 0xd3262c, wedge: { color: 0xd3262c, len: 2.4 }, mask: 0x171c1a, lines: [[0x2d50a8, 2.78, 2.86]], windows: 'round', pitch: 1.5,
+    seat: 0x69c24a, seat2: 0x69c24a, ends: 0xd0302f, floor: 0x50565b, wall: 0xf1f2f0, ceil: 0xf0f1f0, grip: 0x7fcf5a, strap: 'loop', nose: 1.15, high: 3.62, low: -1.05,
+    face: {
+      skin: 0xf2f3f2, c: [0, 1.5], flat: 0.35, edge: 2.2, lean: 0.18,
+      open: { cx: 0, cy: 2.62, w: 1.0, h: 0.45, r: 0.2 },
+      decals: [
+        { s: 'rrect', c: [0, 2.64], w: 1.24, h: 0.58, r: 0.28, color: 0x2d50a8 }, // the blue frame
+        { s: 'rrect', c: [0, 2.64], w: 1.16, h: 0.5, r: 0.24, color: 0x1b2126, kind: 'glass', off: 0.014 }, // the window
+        { s: 'rrect', c: [0, 3.2], w: 0.28, h: 0.05, r: 0.03, color: 0xff9d24, glow: 0.5, off: 0.014, lod: 0 }, // the number of the train
+        { s: 'ellipse', c: [1.0, 1.2], a: 0.11, b: 0.07, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // lamps
+        { s: 'rrect', c: [0, 0.85], w: 1.45, h: 0.62, r: 0.4, color: 0xd3262c, off: 0.01 }, // the red lower part of the nose
+        { s: 'rrect', c: [0, 3.42], w: 0.4, h: 0.12, r: 0.05, color: 0xd3262c, off: 0.01, lod: 1 }, // the red on the roof
+      ],
+    },
+  },
 };
 export const familyOf = (id) => ({ KJ: 'KJ', AG: 'AG', SP: 'AG', SA: 'SA', KG: 'KG', PY: 'PY', KT: 'KT', MR: 'MR' })[id];
 
@@ -142,6 +160,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   const low = look.low ?? 0.34; // lower edge of the body
   const line = outline(W, H, look.low);
   const nose = end ? look.nose : 0;
+  const skin = end && look.endBody !== undefined ? look.endBody : look.body; // the colour of the sides: the end cars may differ
   const x1 = X - nose + (end ? 0.16 : 0), x0 = -X;
   const detail = far ? 'far' : plain ? 'plain' : 'near';
   b.more = g.more = [0, 0, 0, 0];
@@ -155,7 +174,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   const wall = (s, xa, xb, ya, yb, out = 0) => side(s, [[xa, ya, s * (onWall(ya) + out)], [xb, ya, s * (onWall(ya) + out)], [xb, yb, s * (onWall(yb) + out)], [xa, yb, s * (onWall(yb) + out)]]);
   const inner = (s, p, q, ya, yb, za = iw, zb = iw) => side(-s, [[p, ya, s * za], [q, ya, s * za], [q, yb, s * zb], [p, yb, s * zb]]);
   const tinted = () => b.use(0xffffff, KIND.paint, { tint: 1, night: 0.12 }); // in the colour of the line
-  const paintDoor = () => (look.door === 'line' ? tinted() : b.use(look.door ?? look.body, KIND.paint, OUTSIDE));
+  const paintDoor = () => (look.door === 'line' ? tinted() : b.use(look.door ?? skin, KIND.paint, OUTSIDE));
   const stripe = (s, xa, xb, out) => {
     if (look.lines) for (const [c, y0, y1] of look.lines) { if (c === 'line') tinted(); else b.use(c, KIND.paint, OUTSIDE); wall(s, xa, xb, y0, y1, out); }
     else if (look.stripe !== false) { tinted(); wall(s, xa, xb, 1.28, 1.52, out); }
@@ -201,8 +220,8 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     const behind = (pts) => side(-s, pts.map(([x, y]) => [x, y, s * iw]));
     for (let k = 0; k < m; k++) {
       const c0 = xa + k * pitch, c1 = c0 + pitch, cx = (c0 + c1) / 2, w = pitch / 2 - 0.17, h = (TOPW - SILL) / 2 - 0.07, t = 0.05;
-      if (w < 0.3) { b.use(look.body, KIND.paint, OUTSIDE); wall(s, c0, c1, SILL, TOPW); b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE); inner(s, c0, c1, SILL + 0.05, TOPW - 0.06); continue; }
-      b.use(look.body, KIND.paint, OUTSIDE);
+      if (w < 0.3) { b.use(skin, KIND.paint, OUTSIDE); wall(s, c0, c1, SILL, TOPW); b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE); inner(s, c0, c1, SILL + 0.05, TOPW - 0.06); continue; }
+      b.use(skin, KIND.paint, OUTSIDE);
       wallWithHole(panel, c0, c1, SILL, TOPW, { cx, cy, w, h, r: 0.2 }, steps);
       const a = rrect(w, h, 0.2, steps), c = rrect(w - t, h - t, 0.2 - t, steps);
       b.use(look.mask, KIND.glass, OUTSIDE);
@@ -216,10 +235,10 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   };
 
   for (const s of [-1, 1]) {
-    b.use(look.low ? look.body : 0x3d4247, KIND.paint, OUTSIDE);
+    b.use(look.low ? skin : 0x3d4247, KIND.paint, OUTSIDE);
     wall(s, x0, x1, low, 0.78);
     if (far) {
-      b.use(look.body, KIND.paint, OUTSIDE);
+      b.use(skin, KIND.paint, OUTSIDE);
       wall(s, x0, x1, 0.78, SILL);
       b.more = [0, 0, 0, 1]; // windows that shine at night
       b.use(0x14181c, KIND.glass, OUTSIDE);
@@ -235,7 +254,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
       for (let i = 0; i < cuts.length; i += 2) {
         const [xa, xb] = [cuts[i], cuts[i + 1]];
         if (xb - xa < 0.05) continue;
-        b.use(look.body, KIND.paint, OUTSIDE);
+        b.use(skin, KIND.paint, OUTSIDE);
         wall(s, xa, xb, 0.78, SILL);
         b.use(look.band ?? look.body, KIND.paint, OUTSIDE);
         wall(s, xa, xb, TOPW, HEAD + 0.08);
@@ -258,7 +277,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
       }
       for (const d of doorXs) {
         // Above and below the doorway
-        b.use(look.body, KIND.paint, OUTSIDE);
+        b.use(skin, KIND.paint, OUTSIDE);
         wall(s, d - DOOR, d + DOOR, 0.78, DECK - 0.02);
         b.use(look.band ?? look.body, KIND.paint, OUTSIDE);
         wall(s, d - DOOR, d + DOOR, HEAD, HEAD + 0.08);
@@ -308,6 +327,18 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
       b.use(look.rail ?? 0xc9ced2, KIND.steel, INSIDE);
       b.tube([x0 + 0.5, 2.92, s * 0.52], [x1 - 0.3, 2.92, s * 0.52], 0.016, 0.016, plain ? 3 : 5, false);
       if (!plain && look.strap !== 'none') for (let x = x0 + 0.9; x < x1 - 0.5; x += look.every ?? 0.55) strap(b, look, x, s * 0.52);
+    }
+    // Wedges at the ends of the car, tall at the end and thin where they stop
+    if (look.wedge) {
+      b.use(look.wedge.color, KIND.paint, OUTSIDE);
+      const ya = 0.82, yb = SILL - 0.05, n = 4, put = (pts) => side(s, pts.map(([x, y]) => [x, y, s * (onWall(y) + 0.007)]));
+      for (const [xe, k] of end ? [[x0, 1]] : [[x0, 1], [x1, -1]]) {
+        for (let i = 0; i < n; i++) {
+          const y0 = ya + ((yb - ya) * i) / n, y1 = ya + ((yb - ya) * (i + 1)) / n, w0 = look.wedge.len * (1 - (i + 1) / n), w1 = look.wedge.len * (1 - i / n);
+          // w1 is the width at the lower edge of the strip, w0 at the upper edge; a wedge is widest at the bottom
+          put(k > 0 ? [[xe, y0], [xe + w1, y0], [xe + w0, y1], [xe, y1]] : [[xe - w1, y0], [xe, y0], [xe, y1], [xe - w0, y1]]);
+        }
+      }
     }
     // Roof
     b.use(far ? 0xb4babd : 0xb9bfc2, KIND.paint, OUTSIDE);
