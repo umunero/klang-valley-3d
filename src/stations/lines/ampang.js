@@ -11,7 +11,7 @@ import { KIND } from '../../world/build.js';
 import { beams, columns, ends, fan, gates, guide, stands, together } from './parts.js';
 
 const WHITE = 0xece9e2, PANEL = 0xe3e1da, BLUE = 0x1d4e9f, STEEL = 0xc2c8cb, DARK = 0x2a2e33, GLASS = 0x9fc4cc, LAMP = 0xfff4dc;
-const TILE = 0xb9b5ac, INLAY = 0x36404c;
+const TILE = 0xc3c9cb, INLAY = 0x7d8791;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const GREEN = 0x2f8f5b;
 
@@ -25,6 +25,16 @@ function* fans(t, { z0, z1, high, clear }) {
   yield;
 }
 
+// The shared beams, 2 cm lower and ending inside the walls (11 cm from the street plane): on the ground the deck has a ceiling of its own at the same height, and what lies
+// in one plane flickers when somebody walks. look: sheet, beam, as in `beams` of parts.js.
+export const beamsOf = (look) => {
+  const piece = beams(look);
+  return function* ceiling(t, facts) {
+    const { x0, x1, z0, z1, clear } = facts;
+    yield* piece(t, { ...facts, z0: z0 + 0.115, z1: z1 - 0.115, high: facts.high - 0.02, clear: (a, c) => clear(a, c).map(([p, q]) => [p <= x0 ? p + 0.01 : p, q >= x1 ? q - 0.01 : q]) });
+  };
+};
+
 // The hall of an old station: round columns with the name of the station on a plate, the yellow guide path from the gates to the stairs,
 // and the fans. look: what to change in the columns (the colour, mostly).
 export const moreOf = (look = {}) => together(columns({ kind: 'round', color: BLUE, wide: 0.5, every: 9, plate: 'front', ...look }), guide(), fans);
@@ -36,11 +46,12 @@ export const moreOf = (look = {}) => together(columns({ kind: 'round', color: BL
 export const roofOf = (o = {}) => {
   const { top = [0x8e969b, 0x6b757b], under = 0xa3abaf, band = BLUE, columns = BLUE, arches = GREEN, every = 2, strip = true, thick = 0.12, skin = KIND.ribs } = o;
   return function* roof({ b, g, L, posts, plain }) {
-    const raised = L.raised, N = raised ? (plain ? 4 : 8) : 1, first = -L.long + 1.5, last = L.long - 1.5;
+    const raised = L.raised, first = -L.long + 1.5, last = L.long - 1.5;
     const away = raised ? 0 : Math.max(...L.stairs.map((q) => Math.abs(q.u1))) - 1;
     const spans = raised ? [[first, last]] : [[first, -away], [away, last]];
     for (const p of L.platforms) {
       const island = p.edges[0] >= 0 && p.edges[1] >= 0, side = p.edges[1] >= 0 ? 1 : -1; // side: from the outer edge towards the train
+      const N = raised ? (plain ? 4 : 8) : island ? 2 : 1; // on the ground an island has a V, so it needs a ring in the middle
       for (const [from, to] of spans) {
         yield;
         const n = Math.max(1, Math.round((to - from) / (plain ? 12 : 6))), us = Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
@@ -98,7 +109,7 @@ export const roofOf = (o = {}) => {
         b.use(LAMP, 0, { glow: 0.9 });
         for (let u = from + 1.5; u < to - 2; u += 4.5) {
           const [x, y, z] = at(u, island ? 0.5 : 0.42);
-          b.box(u, u + 1.2, y - 0.13, y - 0.08, z - 0.07, z + 0.07, 'yxXzZ');
+          b.box(u, u + 1.2, y - 0.1, y - 0.02, z - 0.07, z + 0.07, 'yxXzZ');
         }
       }
     }
@@ -115,41 +126,41 @@ export default {
   },
 
   inside: {
-    // Pale tiles with a dark diamond in every other square: the squares are 2.4 m, so the diamonds show from far.
+    // Pale tiles with a small darker diamond (about one tile) in every other 2.4 m square, as in the photos: not a big black plate.
     *floor({ b, plain }, { x0, x1, z0, z1 }) {
       b.use(TILE, KIND.tile, { night: 0.85 }).box(x0, x1, -0.02, 0, z0, z1, 'Y');
       b.use(INLAY, KIND.tile, { night: 0.85 });
-      const s = plain ? 4.8 : 2.4, r = plain ? 0.7 : 0.45;
+      const s = plain ? 4.8 : 2.4, r = plain ? 0.4 : 0.27;
       for (let x = x0 + s / 2; x < x1; x += s) {
-        for (let z = z0 + s / 2; z < z1; z += s) b.face([[x - r, 0.015, z], [x, 0.015, z + r], [x + r, 0.015, z], [x, 0.015, z - r]]);
+        for (let z = z0 + s / 2; z < z1; z += s) b.face([[x - r, 0.01, z], [x, 0.01, z + r], [x + r, 0.01, z], [x, 0.01, z - r]]);
         yield;
       }
     },
 
-    ceiling: beams({ sheet: 0xb9bcbd, beam: WHITE }),
+    ceiling: beamsOf({ sheet: 0xb9bcbd, beam: WHITE }),
     more: moreOf(),
 
     // White panel up to the sill, blue steel frames with glass above: from the street and from the hall.
     *walls({ b, g }, { wide, high, door, end }) {
       const x = wide / 2;
       if (door) {
-        b.use(PANEL, KIND.panel, HALL).box(-x, x, door, high, 0, 0.12, 'yzZ');
+        b.use(PANEL, KIND.panel, HALL).box(-x, x, door, high, 0, 0.115, 'zZ');
         b.use(BLUE, KIND.paint, HALL).box(-x, x, door, door + 0.14, -0.02, 0.15, 'yYzZ');
         for (const k of [-1, 1]) b.box(k * x - 0.08, k * x + 0.08, 0, door + 0.14, -0.02, 0.15, 'xXzZ');
         return;
       }
       if (end) {
-        b.use(PANEL, KIND.panel, HALL).box(-x, x, 0, high, 0, 0.12, 'xXzZ');
+        b.use(PANEL, KIND.panel, HALL).box(-x, x, 0, high, 0, 0.115, 'xXzZ');
         b.use(BLUE, KIND.paint, HALL).box(-x, x, 0, 0.12, -0.01, 0.13, 'zZ');
         return;
       }
-      b.use(PANEL, KIND.panel, HALL).box(-x, x, 0, 0.95, 0, 0.12, 'YzZ');
-      b.use(PANEL, KIND.panel, HALL).box(-x, x, high - 0.3, high, 0, 0.12, 'yzZ');
+      b.use(PANEL, KIND.panel, HALL).box(-x, x, 0, 0.95, 0, 0.115, 'YzZ');
+      b.use(PANEL, KIND.panel, HALL).box(-x, x, high - 0.3, high, 0, 0.115, 'yzZ');
       g.use(GLASS, KIND.glass, { glow: 0.04 }).face([[-x, 0.95, 0.06], [x, 0.95, 0.06], [x, high - 0.3, 0.06], [-x, high - 0.3, 0.06]]);
       b.use(BLUE, KIND.paint, HALL);
       const n = Math.max(1, Math.round(wide / 2.4));
       for (let i = 0; i <= n; i++) b.box(-x + (wide * i) / n - 0.045, -x + (wide * i) / n + 0.045, 0.95, high - 0.3, 0.01, 0.11, 'xXzZ');
-      b.box(-x, x, 0.92, 0.97, 0.0, 0.12, 'YzZ').box(-x, x, high - 0.33, high - 0.28, 0.0, 0.12, 'yzZ');
+      b.box(-x, x, 0.92, 0.97, -0.01, 0.13, 'YzZ').box(-x, x, high - 0.33, high - 0.28, -0.01, 0.13, 'yzZ');
     },
 
     // The big walls round the stairs: a pale grey with a little blue, like the white walls with the blue frames.

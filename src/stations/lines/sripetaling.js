@@ -42,7 +42,7 @@ export const roofOf = ({ sheet = [0xe6e9ea, KIND.ribs], under = 0x80868c, band =
   const [sheetColor, sheetKind] = sheet;
   const step = lean === 1 ? 2 : 1; // a rib is straight: on a bent roof it needs more pieces, or it hangs below the sheet
   return function* roof(tools) {
-    const { b, g, L, plain } = tools;
+    const { b, g, L, plain, posts } = tools;
     const w0 = L.v0 - 0.6, w1 = L.v1 + 0.6, m = (w0 + w1) / 2, half = (w1 - w0) / 2;
     const base = FLOOR + 3.3, rise = Math.min(4.4, half * 0.4), N = plain ? 10 : 20, gap = skylight && !plain ? 1 : 0; // gap: segments left open at the top
     const low = (u) => 1 - droop * Math.min(1, Math.abs(u) / (L.long - 1.5)) ** 3; // 1 in the middle, less towards the ends
@@ -89,13 +89,33 @@ export const roofOf = ({ sheet = [0xe6e9ea, KIND.ribs], under = 0x80868c, band =
     }
     yield;
     if (extra) yield* extra(tools, { N, arch, inner, outer, us, from, to, m, half, base, rise, gap, len });
+    // Nothing may hang in the open slot at the top: a lamp or a column there has no sheet over it. So it keeps to the side of the slot.
+    const slot = gap ? half * Math.cos(Math.PI * (0.5 - gap / N)) + 0.5 : 0, offSlot = (z) => (Math.abs(z - m) < slot ? m + (z < m ? -slot : slot) : z);
+    // The height of the underside of the vault at z, a little under the sheet (the sheet is made of straight pieces).
+    const ceilingAt = (u, z) => {
+      const r = arch(u);
+      for (let k = 0; k < N; k++) if (z <= r[k + 1][2]) return r[k][1] + ((r[k + 1][1] - r[k][1]) * (z - r[k][2])) / (r[k + 1][2] - r[k][2]);
+      return r[N][1];
+    };
     b.use(LAMP, 0, { glow: 0.95 });
     const light = FLOOR + 3.5;
     for (const p of L.platforms) {
       const wide = p.edges[0] >= 0 && p.edges[1] >= 0;
       for (let u = from + 2; u < to - 3; u += plain ? 9 : 4.5) {
         const v = (p.a(u) + p.b(u)) / 2;
-        for (const z of wide ? [p.a(u) + 1.6, p.b(u) - 1.6] : [v]) b.box(u, u + 2.4, light - 0.03, light + 0.03, z - 0.08, z + 0.08);
+        for (const z of (wide ? [p.a(u) + 1.6, p.b(u) - 1.6] : [v]).map(offSlot)) b.box(u, u + 2.4, light - 0.03, light + 0.03, z - 0.08, z + 0.08);
+      }
+      yield;
+    }
+    // Columns under the vault where the usual posts stand (so benches and boards keep away): square and pale, as along the platforms in the
+    // photos. At the outer edge of a platform at the side; on an island two, a metre in from its edges.
+    b.use(0xc8ccce, KIND.paint, { night: 0.5 });
+    for (const p of L.platforms) {
+      const island = p.edges[0] >= 0 && p.edges[1] >= 0, side = p.edges[1] >= 0 ? 1 : -1;
+      for (const u of posts) {
+        for (const z of (island ? [p.a(u) + 1.0, p.b(u) - 1.0] : [(side > 0 ? p.a(u) : p.b(u)) + side * 0.3]).map(offSlot)) {
+          b.box(u - 0.25, u + 0.25, FLOOR, ceilingAt(u, z) + 0.1, z - 0.25, z + 0.25, 'xXzZ');
+        }
       }
       yield;
     }
@@ -103,11 +123,8 @@ export const roofOf = ({ sheet = [0xe6e9ea, KIND.ribs], under = 0x80868c, band =
     b.use(STEEL, KIND.steel, { night: 0.4 });
     for (const p of L.platforms) {
       for (const u of along(from + 4, to - 4, 16)) {
-        const zs = p.edges[0] >= 0 && p.edges[1] >= 0 ? [p.a(u) + 1.6, p.b(u) - 1.6] : [(p.a(u) + p.b(u)) / 2];
-        for (const z of zs) {
-          const x = Math.acos(Math.max(-1, Math.min(1, (m - z) / half))) / Math.PI;
-          b.box(u - 0.02, u + 0.02, light + 0.03, base + Math.sin(Math.PI * x ** lean) ** 0.8 * rise * low(u), z - 0.02, z + 0.02, 'xXzZ');
-        }
+        const zs = (p.edges[0] >= 0 && p.edges[1] >= 0 ? [p.a(u) + 1.6, p.b(u) - 1.6] : [(p.a(u) + p.b(u)) / 2]).map(offSlot);
+        for (const z of zs) b.box(u - 0.02, u + 0.02, light + 0.03, ceilingAt(u, z) + 0.1, z - 0.02, z + 0.02, 'xXzZ');
       }
     }
   };
@@ -149,23 +166,23 @@ export default {
     *walls({ b, g, plain }, { wide, high, door, end }) {
       const x = wide / 2;
       if (door) {
-        b.use(PANEL, KIND.panel, HALL).box(-x, x, door, high, 0, 0.12, 'yzZ');
+        b.use(PANEL, KIND.panel, HALL).box(-x, x, door, high, 0, 0.115, 'zZ');
         b.use(MAROON, KIND.paint, HALL).box(-x, x, door, door + 0.12, -0.02, 0.14, 'yYzZ');
         for (const k of [-1, 1]) b.box(k * x - 0.06, k * x + 0.06, 0, door + 0.12, -0.02, 0.14, 'xXzZ');
         return;
       }
       if (end) {
-        b.use(PANEL, KIND.panel, HALL).box(-x, x, 0, high, 0, 0.12, 'xXzZ');
+        b.use(PANEL, KIND.panel, HALL).box(-x, x, 0, high, 0, 0.115, 'xXzZ');
         b.use(0x8b9296, KIND.steel, HALL).box(-x, x, 0, 0.1, -0.01, 0.13, 'zZ');
         return;
       }
-      b.use(PANEL, KIND.panel, HALL).box(-x, x, 0, 1.0, 0, 0.12, 'YzZ');
+      b.use(PANEL, KIND.panel, HALL).box(-x, x, 0, 1.0, 0, 0.115, 'YzZ');
       b.use(MAROON, KIND.paint, HALL).box(-x, x, high - 0.2, high, 0, 0.12, 'yzZ');
       g.use(GLASS, KIND.glass, { glow: 0.04 }).face([[-x, 1.0, 0.06], [x, 1.0, 0.06], [x, high - 0.2, 0.06], [-x, high - 0.2, 0.06]]);
       b.use(0xaab0b4, KIND.steel, HALL);
       const n = Math.max(1, Math.round(wide / (plain ? 3.6 : 1.8)));
       for (let i = 0; i <= n; i++) b.box(-x + (wide * i) / n - 0.035, -x + (wide * i) / n + 0.035, 1.0, high - 0.2, 0.02, 0.1, 'xXzZ');
-      b.box(-x, x, 0.97, 1.02, 0.0, 0.12, 'YzZ');
+      b.box(-x, x, 0.97, 1.02, -0.01, 0.13, 'YzZ');
     },
 
     // Stainless gates with red wings, and glass at their sides.

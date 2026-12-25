@@ -63,7 +63,7 @@ test('the looks add little: at most 3,500 triangles inside and 2,500 outside, an
 });
 
 test('the old stations have blue columns, the newer ones a maroon band, and each has its own colours inside', () => {
-  const BLUE = 0x1d4e9f, MAROON = 0x8e2434, INLAY = 0x36404c, SLAT = 0x80868c;
+  const BLUE = 0x1d4e9f, MAROON = 0x8e2434, INLAY = 0x7d8791, SLAT = 0x80868c;
   for (const code of OLD) {
     const s = built(code);
     assert.ok(painted(s, BLUE, 'outer').length > 0, `${code}: blue columns`);
@@ -111,6 +111,18 @@ test('the vault of the newer stations has a strip of glass along the top, but no
   const weak = built('SP20', undefined, null, { plain: true });
   assert.equal(glass(weak), 0, 'no glass on weak devices');
   assert.ok(painted(weak, 0x80868c, 'outer').length > 0, 'the vault is there');
+});
+
+test('the vault of every newer station stands on pale columns that reach from the platform to the sheet, also on weak devices', () => {
+  const COLUMN = 0xc8ccce;
+  for (const code of ['SP19', 'SP20', 'SP24', 'SP26', 'SP28', 'SP31']) {
+    for (const plain of [false, true]) {
+      const corners = painted(built(code, undefined, null, { plain }), COLUMN, 'outer'), at = `${code}${plain ? ' on weak devices' : ''}`;
+      assert.ok(corners.length >= 16, `${at}: ${corners.length} corners of columns`);
+      assert.ok(Math.min(...corners.map((c) => c[1])) <= FLOOR + 0.01, `${at}: the columns stand on the platform`);
+      assert.ok(Math.max(...corners.map((c) => c[1])) >= FLOOR + 3.3, `${at}: the columns reach the sheet`);
+    }
+  }
 });
 
 test('Pudu has a hall with an orange ceiling, Bukit Jalil orange-red arches over a roof of white cloth', () => {
