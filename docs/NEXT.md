@@ -20,7 +20,17 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 
 ## Who does what
 
-Kept by the leader, the session on the Surface. As of 25 December 2026, 20:14.
+> **New, 25 December 2026, 23:30: everybody works on one station first, the MRT station Bukit Bintang (KG18A), inside. [Issue 61](https://github.com/umunero/klang-valley-3d/issues/61).**
+> The owner looked at it and said: "the mrt bukit bintang station inside all wrong". What the others build meanwhile somewhere else may be work for nothing.
+>
+> 1. **Stop.** Begin nothing else from this page or from the issues, also not the next place on your list. All sessions of the Mac, too.
+> 2. What you have in work: bring it to a state in which the tests pass, push it, write into its notes what is missing, and leave it there. It comes later.
+> 3. Then read [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). There stands who builds which part: **A** the plan with the real sizes, **B** the two platforms,
+>    **C** the ticket hall and the ways to the exits.
+>
+> The lists "The Mac" and "The PC" below **rest** until the owner says that this station is right.
+
+Kept by the leader, the session on the Surface. As of 25 December 2026, 23:30.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -47,6 +57,8 @@ join them again, and do not use `everything` any more. Who is in the middle of a
 
 ### The Mac: B
 
+**Rests until [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) is done.**
+
 One place or issue is for one session only. **The next places.** The first three are the most useful, because there people change trains:
 
 1. **Maluri** (KG22 below ground, AG13 raised), 151 m apart.
@@ -70,6 +82,8 @@ the middle, up to a raised one. These three are like that in the map data. The o
    ([issue 46](https://github.com/umunero/klang-valley-3d/issues/46)), the avatar from near ([issue 42](https://github.com/umunero/klang-valley-3d/issues/42)).
 
 ### The PC: C, in this order
+
+**Rests until [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) is done.**
 
 1. **The long test**, while nobody uses the PC ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)). What the Surface measured stands [here](devices.md#everything-joined) already.
 2. **Weak phones:** all trains in one list, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). In work on the branch `fix-trains`.

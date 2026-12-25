@@ -369,6 +369,26 @@ test('sitting, the hands lie on the thighs', () => {
   }
 });
 
+test('while nobody sees the body it rests, and when it comes back it stands as if it had been seen all the time', () => {
+  // Walking, standing with the phone, running, landing after a jump, and in a train that moves.
+  const kinds = [{ stride: 1, speed: 1.7 }, { stride: 0 }, { stride: 2, speed: 7.6 }, { stride: 1, air: 0.6, vy: -3, high: 0.4 }, { stride: 0, go: 14 }, { sit: 1 }];
+  for (const [n, { go = 0, ...kind }] of kinds.entries()) {
+    const seen = new Rig(), rests = new Rig();
+    const p = state(), step = (i, visible) => {
+      Object.assign(p, kind, { x: p.x + ((kind.speed ?? 0) + go) * FRAME, step: p.step + (kind.speed ?? 0) * FRAME * 4, high: i % 90 < 80 ? (kind.high ?? 0) : 0 });
+      seen.update(FRAME, p);
+      rests.update(FRAME, { ...p, visible });
+    };
+    for (let i = 0; i < 100; i++) step(i, true);
+    const before = Array.from(rests.matrices);
+    for (let i = 100; i < 700; i++) step(i, false);
+    assert.deepEqual(Array.from(rests.matrices), before, `kind ${n}: nothing is worked out for the picture`);
+    assert.notDeepEqual(Array.from(seen.matrices), before, `kind ${n}: the other one has moved`);
+    step(700, true);
+    assert.deepEqual(Array.from(rests.matrices), Array.from(seen.matrices), `kind ${n}: the same pose`);
+  }
+});
+
 test('a person put in a new place has forgotten the old one', () => {
   const { rig } = play(9, {});
   assert.ok(rig.phone > 0.9);
