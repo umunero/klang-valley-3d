@@ -1,5 +1,5 @@
-// The way on foot between two stations behind the same gates: rooms, stairs and passages as points with
-// links between them. It knows in which part somebody is, where to go next, how long it takes and what to
+// The way on foot between two stations behind the same gates, or through a single one whose rooms are all built: rooms, stairs and
+// passages as points with links between them. It knows in which part somebody is, where to go next, how long it takes and what to
 // say. It needs neither three.js nor the city, so the planner and the lesson use it too. The places themselves
 // have files of their own, such as masjidjamek.js, and what they look like is in jamekrooms.js.
 
@@ -42,7 +42,7 @@ export class Passage extends Rooms {
       s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
     }
     this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
-    const [a, b] = this.stations;
+    const [a, b = a] = this.stations;
     this.x = (a.x + b.x) / 2;
     this.z = (a.z + b.z) / 2;
     this.r = Math.max(...parts.flatMap(({ f, u0, u1, v0, v1 }) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const [x, z] = toWorld(this.frames[f], u, v); return Math.max(Math.abs(x - this.x), Math.abs(z - this.z)); })));

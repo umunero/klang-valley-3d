@@ -115,7 +115,7 @@ export class Stations {
     }
     s.r = r;
     s.rooms = new Rooms([st], roomsOf(s));
-    if (s.passage) {
+    if (s.passage?.stations[1]) { // of a way through a single station nothing is drawn: it builds its rooms itself
       if (st.kind !== 'under') s.passage.around = [...s.passage.parts, ...waysOut(s, s.passage.stations.indexOf(st))];
       drawn(s.passage).prepare(this, s, s.passage);
     }
@@ -298,7 +298,7 @@ export class Stations {
       }
     }
     yield;
-    if (s.passage) yield* this.wayOnFoot(s, tools);
+    if (s.passage?.stations[1]) yield* this.wayOnFoot(s, tools);
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
@@ -1706,7 +1706,7 @@ function* underRooms(t) {
     const F = FLOOR + dy, R = F + ROOM;
     const island = p.edges[0] >= 0 && p.edges[1] >= 0;
     // Where a hall lies above, the escalators lead up through the ceiling.
-    const well = s.passage ? { u0: 8.4, u1: 17.5, w: 1.1 } : null;
+    const well = s.passage?.stations[1] ? { u0: 8.4, u1: 17.5, w: 1.1 } : null;
     const us = [...new Set([...range(-end, end, 6), ...(well ? [-well.u1, -well.u0, well.u0, well.u1] : [])])].sort((q, r) => q - r);
     const track = (e) => (e ? L.right : L.left);
     if (whole) {
