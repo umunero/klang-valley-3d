@@ -117,7 +117,7 @@ const along = (t, f, make) => standing(t, ...[f.place(0)[0], 0, f.place(0)[1]], 
 // [careful, stand on the left].
 export function* escalator(t, flight) {
   const { wide = 1.7, comb = 1.9, rail = 2.75, plate = 4, glass = true, belly = 0x5b1d21, through = [], shut = true, notes = null, runs = 'up' } = flight;
-  const f = lay(flight), half = wide / 2, { long, at, y0, y1 } = f, { plain } = t, E = rail - ROUND, from = -rail + 0.12, to = long + rail - 0.12;
+  const f = lay({ ...flight, steps: 0 }), half = wide / 2, { long, at, y0, y1 } = f, { plain } = t, E = rail - ROUND, from = -rail + 0.12, to = long + rail - 0.12;
   walkable(t, f, -comb, long + comb + 0.3, 0.7);
   along(t, f, (o) => steps(o.b, f, comb, plain));
   yield;
@@ -234,13 +234,21 @@ function wheel(b, s, y, q) {
     b.use(0x2c2f33, KIND.paint, { lit: LIT });
     for (let i = 0; i < 6; i++) flat(b, [...ring(0.25, i * 4 + 1, i * 4 + 4, 24), ...ring(0.1, i * 4 + 1, i * 4 + 4, 24).reverse()].map((p) => [...p, q + k * 0.018]), [0, 0, k]);
   }
+  // Its rim, or one would look in between both sides.
+  b.use(0x8f959a, KIND.steel, { lit: LIT });
+  const rim = ring(0.3);
+  rim.forEach((p, i) => { const r = rim[(i + 1) % rim.length]; flat(b, [[...p, q - 0.012], [...r, q - 0.012], [...r, q + 0.012], [...p, q + 0.012]], [(p[0] + r[0]) / 2 - s, (p[1] + r[1]) / 2 - y, 0]); });
 }
 
 // The two notices, on the inside of both ends: to the right of whoever steps on the yellow one, to the left the white one.
 function notices(o, f, E, [careful, left]) {
   const paste = (name, s, y, k, w, h) => {
     const q = k * (RAIL - 0.03), a = s - (k * w) / 2, c = s + (k * w) / 2;
-    if (name) board(o, name, [[c, y, q], [a, y, q], [a, y + h, q], [c, y + h, q]]);
+    if (!name) return;
+    board(o, name, [[c, y, q], [a, y, q], [a, y + h, q], [c, y + h, q]]);
+    // From outside one sees its back through the glass.
+    o.b.use(0xd9dad6, KIND.paint, { lit: LIT });
+    flat(o.b, [[a, y], [c, y], [c, y + h], [a, y + h]].map((p) => [...p, q + k * 0.004]), [0, 0, k]);
   };
   for (const [s, y, k] of [[-E + 0.35, f.y0, 1], [f.long + E - 0.35, f.y1, -1]]) {
     paste(careful, s, y + 0.24, k, 0.44, 0.6);

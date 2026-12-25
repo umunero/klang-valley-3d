@@ -75,7 +75,7 @@ test('an exit asks only for boards that its file has', () => {
 });
 
 test('boards do not overlap in their picture', () => {
-  for (const { boards, pictures = {} } of files) for (const list of [boards, pictures]) {
+  for (const { boards, pictures = {}, rooms = {} } of files) for (const list of [boards, pictures, rooms]) {
     const { W, H, at } = arrange(list), all = Object.values(at);
     assert.ok(W <= 2048 && H <= 2048, `${H} dots high`);
     all.forEach(([x, y, w, h], i) => {

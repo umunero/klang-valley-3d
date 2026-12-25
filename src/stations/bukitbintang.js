@@ -8,11 +8,11 @@ import { KIND } from '../world/build.js';
 import { mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
+import { concourse, boards as inside } from './bukitbintang/concourse.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { room } from './bukitbintang/room.js';
 import { shell } from './bukitbintang/shell.js';
 import { rooms } from './bukitbintang/signs.js';
-import { standin } from './bukitbintang/standin.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
 import { board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
@@ -26,23 +26,6 @@ const boards = {
   trains: { text: '↓  Tren MRT', sub: 'Escalator and stairs to the trains', back: MRT, w: 440, h: 120 },
   mono: { text: 'Bukit Bintang', ink: '#ffffff', back: '#5fa52a', code: ['MR6', '#2f6b12'], w: 700, h: 88 },
   postA: entrance('A'), postC: entrance('C'), postD: entrance('D'), postE: entrance('E'), postF: entrance('F'),
-  exits: {
-    w: 680, h: 300, back: '#22262b', weight: 600,
-    lines: [['A', 'Changkat Bukit Bintang, Jalan Alor'], ['C', 'Plaza Low Yat, Monorail'], ['D', 'Lot 10, Fahrenheit 88, Pavilion'], ['E', 'Hotels, Jalan Bukit Bintang'], ['F', 'Jalan Sultan Ismail, Ain Arabia']],
-  },
-  // Of the old hall below ground. Who builds the new one takes what fits and throws the rest away.
-  wayOut: { lines: [[null, 'Keluar: Pintu A, C, D, E, F', 'up']], w: 390, h: 81, back: '#22262b' },
-  goWest: { lines: [['D', 'Lot 10, Pavilion', 'up'], ['E', 'Jalan Bukit Bintang', 'up'], ['F', 'Jalan Sultan Ismail', 'up'], [null, 'A and C: behind you', 'down']], w: 510, h: 184, back: '#22262b' },
-  goEast: { lines: [['C', 'Low Yat, monorail', 'up'], ['A', 'Jalan Alor', 'up'], [null, 'D, E and F: behind you', 'down']], w: 510, h: 184, back: '#22262b' },
-  turnWest: { lines: [['F', 'Jalan Sultan Ismail', 'left'], ['D', 'Lot 10, Pavilion', 'up'], ['E', 'Jalan Bukit Bintang', 'up']], w: 510, h: 184, back: '#22262b' },
-  turnEast: { lines: [['C', 'Low Yat, monorail', 'left'], ['A', 'Jalan Alor', 'up']], w: 510, h: 139, back: '#22262b' },
-  turnEnd: { lines: [['E', 'Jalan Bukit Bintang', 'left'], ['D', 'Lot 10, Pavilion', 'right']], w: 510, h: 139, back: '#22262b' },
-  ...Object.fromEntries(['up', 'left', 'right'].map((way) => [`trains${way[0].toUpperCase()}${way.slice(1)}`, { lines: [['1', 'to Kajang', way], ['2', 'to Kwasa Damansara', way]], w: 381, h: 118, back: MRT }])),
-  platform1: { lines: [['1', 'to Kajang', 'down']], w: 381, h: 82, back: MRT }, platform2: { lines: [['2', 'to Kwasa Damansara', 'down']], w: 381, h: 82, back: MRT },
-  ...Object.fromEntries([['A', 'Jalan Alor, Changkat'], ['C', 'Plaza Low Yat, monorail'], ['D', 'Lot 10, Pavilion'], ['E', 'Jalan Bukit Bintang'], ['F', 'Jalan Sultan Ismail']].flatMap(([k, words]) => [
-    [`pintu${k}`, { lines: [[k, `Pintu ${k}: ${words}`, 'up']], w: 510, h: 89, back: '#22262b' }], [`floor${k}`, { text: k, ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 }],
-  ])),
-  desk: { text: 'Perkhidmatan Pelanggan', sub: 'Customer service', ink: NIGHT, back: WHITE, w: 345, h: 89 },
   toLot10: { text: 'Lot 10', back: '#1f8f63', w: 336, h: 56 }, toSungei: { text: 'Sungei Wang', back: '#d98a12', w: 336, h: 56 },
   // Arms of the signposts.
   armMrt: { text: 'MRT Bukit Bintang', back: MRT, w: 336, h: 56 }, armMono: { text: 'Monorel', back: '#5a9a10', w: 336, h: 56 },
@@ -256,9 +239,9 @@ export default {
   id: 'bukitbintang', x: -20, z: 1290, r: 190,
   // Strips without trees: [x, z, x, z, width].
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
-  boards, entrances, doors, seat: 0x33363b, shell, rooms,
-  // Below ground: both platforms, and all that leads up from them.
-  room: { ...room, above: standin },
+  boards, entrances, doors, seat: 0x33363b, shell,
+  // Below ground: both platforms, the hall over them, and the boards that hang there.
+  room: { ...room, above: concourse }, rooms: { ...rooms, ...inside },
   // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {

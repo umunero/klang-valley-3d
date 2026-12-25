@@ -87,6 +87,12 @@ test('one walks up and down, also when pushing against a side, and gets off at t
   }
 });
 
+test('an escalator is never taken for stairs, also when somebody tells it how wide its steps are', () => {
+  const plain = alone(escalator, LONG), told = alone(escalator, { ...LONG, steps: 1 });
+  assert.deepEqual(told.walls, plain.walls);
+  for (const s of [5, 17, 30]) near(told.solids.floor(LONG.foot[0] + s, LONG.foot[1], plain.laid.at(s) + 0.3, 0.6), plain.laid.at(s), 0.02, `at ${s}:`);
+});
+
 test('feet stand on the steps that are drawn', () => {
   for (const [make, f] of [[escalator, LONG], [escalator, SLANT], [stairs, STEPS]]) {
     const { faces, laid, solids } = alone(make, f), tops = [];
