@@ -98,6 +98,7 @@ const VIEWS = {
   back: { dx: -3.6, dy: 1.15, dz: 0, aim: 0.9, fov: 32 },
   side: { dx: 0, dy: 1.15, dz: 3.6, aim: 0.9, fov: 32 },
   three: { dx: 2.6, dy: 1.3, dz: 2.6, aim: 0.9, fov: 32 },
+  threeup: { dx: 2.6, dy: 1.6, dz: 2.6, aim: 1.2, fov: 36 },
   face: { dx: 1.0, dy: 1.66, dz: 0.28, aim: 1.64, fov: 28 },
   faceside: { dx: 0.3, dy: 1.66, dz: 1.0, aim: 1.64, fov: 28 },
   upper: { dx: 2.0, dy: 1.45, dz: 0.8, aim: 1.2, fov: 30 },
