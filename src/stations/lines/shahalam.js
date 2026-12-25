@@ -9,12 +9,14 @@
 
 import { KIND } from '../../world/build.js';
 import { FLOOR, STAIR } from '../../../shared/station.js';
-import { ends, stands } from './parts.js';
+import { columnSpots, columns, ends, guide, stands } from './parts.js';
 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const CYAN = 0x25a8e0, RED = 0xb4232a, WHITE = 0xeceeee, CREAM = 0xf6e0c8, STEEL = 0xc3c9cd, DARK = 0x30353a, GREY = 0x8f969b, GUIDE = 0x3b4045;
 const LAMP = 0xfff6e4, CHARCOAL = 0x3b4046, UNDER = 0x59616a;
 export const EAVE = 3.7; // the roof over a platform, at its lowest: metres above the platform floor
+// The white square columns of the hall, in two rows along it, with a grey foot (the foot colour is only used by the columns).
+export const COLUMN = { kind: 'square', color: 0xeff0ee, foot: 0x8a9196, wide: 0.6, every: 10, rows: [0.25, 0.75] };
 
 // ---------- small tools ----------
 
@@ -88,27 +90,12 @@ export default {
   boards: {
     tickets: { text: 'Tickets  ·  Tiket', back: '#1a8fc9', w: 512, h: 64 },
     office: { text: 'Customer Service', sub: 'Khidmat Pelanggan', back: '#b4232a', w: 512, h: 96 },
+    exit: { text: 'Keluar', sub: 'Exit', back: '#1d9a4c', w: 256, h: 136 },
   },
 
   inside: {
-    // Large cream tiles. A wide dark strip with dots leads from every gate to the middle of the hall and along it, but not into the stairs.
-    *floor(t, { x0, x1, z0, z1 }) {
-      yield* t.usual(CREAM);
-      const { b, s, L } = t, m = (z0 + z1) / 2, w = 0.2, y = 0.012;
-      b.use(GUIDE, KIND.bumps, HALL);
-      let free = [[x0 + 1, x1 - 1]];
-      for (const q of L.stairs) {
-        if (Math.abs(q.v - m) > STAIR / 2 + w) continue;
-        const [a, c] = [Math.min(q.u0, q.u1) - 0.1, Math.max(q.u0, q.u1) + 0.1];
-        free = free.flatMap(([p, r]) => (c < p || a > r ? [[p, r]] : [[p, a], [c, r]].filter(([i, j]) => j - i > 0.3)));
-      }
-      for (const [p, r] of free) b.box(p, r, y - 0.004, y, m - w, m + w, 'Y');
-      for (const e of s.exits) {
-        if (e.shape?.gallery) continue;
-        const far = e.side > 0 ? z1 - 3.3 : z0 + 3.3;
-        b.box(e.u - w, e.u + w, y - 0.004, y, Math.min(far, m), Math.max(far, m), 'Y');
-      }
-    },
+    // Large cream tiles.
+    floor: CREAM,
 
     // A flat ceiling of white squares, with round lamps. It stays open where the stairs come up.
     *ceiling({ b, plain }, { x0, x1, z0, z1, high, holes }) {
@@ -152,6 +139,21 @@ export default {
 
     // The walls around the stairs: white, like the walls of the hall (a hair darker, so that the tests can tell them from the louvres).
     stairs: 0xe8e9e7,
+
+    // White square columns, each with a green exit sign on the two faces that look along the hall; then the dark path with dots for blind people
+    // from every gate to the foot of every stair, which leads around the columns.
+    *more(t, room) {
+      const spots = columnSpots(t.s, room, COLUMN); // before the columns stand there: they keep clear of each other
+      yield* columns(COLUMN)(t, room);
+      const half = COLUMN.wide / 2, w = 0.46, h = 2.05, high = 0.26;
+      for (const [u, v] of spots) {
+        for (const k of [-1, 1]) {
+          const x = u + k * (half + 0.012);
+          t.boards.add([[x, h, v + (k * w) / 2], [x, h, v - (k * w) / 2], [x, h + high, v - (k * w) / 2], [x, h + high, v + (k * w) / 2]].map((p) => t.move(...p)), t.part('exit'));
+        }
+      }
+      yield* guide({ color: GUIDE, dot: 0x5d646a, pattern: 'dots', width: 0.4 })(t, room);
+    },
 
     gates: steelGates(),
 

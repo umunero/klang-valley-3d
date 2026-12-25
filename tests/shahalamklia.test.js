@@ -122,10 +122,10 @@ test('KLIA Transit: the boards are magenta, the hall has a window under a magent
   }
 });
 
-test('KLIA Transit: the airport has a gold ceiling and dark triangles in the floor, the other stations a grey ceiling and a plain floor', () => {
+test('KLIA Transit: the airport has a dark bronze ceiling and dark triangles in the floor, the other stations a grey ceiling and a plain floor', () => {
   for (const [code, airport] of [['KT5', true], ['KT6', true], ['KT3', false], ['KT4', false]]) {
     const s = built(code, undefined, klia);
-    assert.equal(painted(s, 0x8c806e).length > 0, airport, `${code}: the gold slats`);
+    assert.equal(painted(s, 0x8c806e).length > 0, airport, `${code}: the bronze slats`);
     assert.equal(painted(s, 0xc4cacf).length > 0, !airport, `${code}: the grey slats`);
     assert.equal(painted(s, 0x474c50).length >= 4 * 3, airport, `${code}: the dark triangles`);
   }
