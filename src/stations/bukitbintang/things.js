@@ -7,6 +7,7 @@ import { flat } from '../../world/fronts.js';
 import { boardAcross } from '../parts.js';
 import { LOW, at, range } from './kit.js';
 import { CEILINGS, RED } from './plan.js';
+import { ROW } from './signs.js';
 
 const STEEL = 0xb9bab8, BLACK = 0x17181a, BODY = 0x34373b, LAMP = 0xf4f2ea;
 
@@ -37,20 +38,25 @@ export function* things(k) {
   for (const [u, d, name] of mine.posts) post(k, u, d, name);
   for (const [u, d, long] of mine.benches) bench(k, u, d, long);
   yield;
-  for (const [u, d, east, west] of mine.boards) hang(k, u, at(d), y(2.45), 1.58, 0.474, { east, west, rods: [-0.55, 0.55], to: y(slats) });
+  for (const [u, d, east, west] of mine.boards) hang(k, u, at(d), y(2.45), 1.58, 0.474, { east, west, rods: [-0.55, 0.55], to: y(slats), row: ROW });
   // The way out is towards the red wall: to the right of those who look east, to the left of those who look west.
   for (const [u, d] of mine.exits) hang(k, u, at(d), y(2.62), 0.56, 0.17, { east: 'exitRight', west: 'exitLeft', rods: [-0.18, 0.18], to: y(LOW.high) });
   // Where the lift is: a small board that sticks out from the wall.
   hang(k, -29.35, RED + 0.36, y(2.42), 0.44, 0.22, { east: 'liftRight', west: 'liftLeft', rods: [], to: 0 });
 }
 
-// A board across the platform with its middle at u, v. east, west: what those see who look that way. It gets out of the way of the camera.
-function hang(k, u, v, y, w, h, { east, west, rods, to }) {
+// A board across the platform with its middle at u, v. east, west: what those see who look that way. row: only this share of it, at the
+// top, is written on. It gets out of the way of the camera.
+function hang(k, u, v, y, w, h, { east, west, rods, to, row = 1 }) {
   const { signs, part, move } = k, [cu, cv] = part('liftLeft'), out = 0.045, l = w / 2 + 0.025; // the case is as dark as the corner of that board
+  const foot = h * (1 - row), face = (name, to) => {
+    boardAcross(k, name, u + to * (out + 0.004), y + foot, v, w, h - foot, to);
+    if (foot) boardAcross(k, 'rows', u + to * (out + 0.004), y, v, w, foot, to);
+  };
   signs.hang(() => {
     // One who looks east sees the side that looks west.
-    if (east) boardAcross(k, east, u + out + 0.004, y, v, w, h, 1);
-    if (west) boardAcross(k, west, u - out - 0.004, y, v, w, h, -1);
+    if (east) face(east, 1);
+    if (west) face(west, -1);
     signs.case(move, u - out, u + out, y - 0.025, y + h + 0.025, v - l, v + l, [cu, cv]);
   }, () => {
     for (const s of rods) signs.case(move, u - 0.02, u + 0.02, y + h + 0.025, to, v + s - 0.02, v + s + 0.02, [cu, cv]);
