@@ -138,6 +138,9 @@ What clashes, and what is right:
   arrows that lead back, places between two rooms, and things of the map in the way.
 - Once with a script, at all 175 stations: 1,780 walks with the guide (2 end at a wall, at Exit C of the monorail station Hang Tuah, as before), 3,540
   hanging boards, 1,052 stairs.
+- Played in the game joined with all other branches, by a robot that presses the game's own keys and follows the guide: nine trips, each by train, on
+  foot over one of these places, and into the right next train. Six with the keyboard (all three places, both directions), three with a finger on
+  320 x 568. The screen was never dark on the way, nobody jumped or got stuck, no error in the console.
 - Looked at in the game: all three ways in both directions, by day and by night, on "high" and "lowest", from inside and from the street. The screen of a
   phone with the guide on, 320 x 568 and 390 x 844. The lesson of six trips over these places on 320 x 568.
 - Work per picture beside the ways on "lowest": 0.02 to 0.14 ms more on this PC (0.4 to 0.5 ms before), 6 more things to draw at KL Sentral. The longest
