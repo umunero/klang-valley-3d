@@ -137,6 +137,45 @@ export const SITES = [
     hide: [[108, -69, 14]],
   },
   {
+    id: 'abdullahhukum', codes: ['KJ17'],
+    // Entrances as in OpenStreetMap (25 December 2026): on the side of Jalan Bangsar, 12.8 and 45.6 m along the platforms. The first one moves
+    // to 16 m, behind the stairs to the platform; the second is beyond the hall, so a gallery leads there. Both go down along the front.
+    exits: { KJ17: [{ name: 'A', u: 16.05, side: -1, out: 6, dir: -1 }, { name: 'B', u: 45.6, side: -1, out: 6, dir: -1 }] },
+    // The slab of the map at 4.2 to 4.9 m over the end of the link bridge: abdullahhukum.js builds that part itself.
+    hide: [[-4062, 4387, 12]],
+    // The covered stairs along the front are the two exits now: these lines of the map would lie on top of them.
+    drop: [[-4298.7, 4281.8, -4302.1, 4290.2], [-4302.1, 4290.2, -4303.3, 4293.1], [-4303.3, 4293.1, -4306.8, 4301.5], [-4306.8, 4301.5, -4307.9, 4304.5], [-4307.9, 4304.5, -4308.4, 4305.8]],
+    // The steps from the bridge over Jalan Bangsar end at the top of exit B, as high as the floor of the hall (5 m).
+    move: [[[-4298.7, 4281.8], [-4298.7, 4281.8, 5.04]]],
+    // The link bridge from the east door of the hall to KL Eco City (src/stations/abdullahhukum.js draws it). The map lacks it. It begins as high
+    // as the hall (38.4 m above the sea), goes down 3.4 m to the level of the long bridge (35 m: 7.1 m over the bank of the river, where the map
+    // has the steps up to it) and runs on level. The points are the bridge of OpenStreetMap, 25 December 2026, seen from the platforms.
+    links: [
+      own(wide([[-4284.8, 4315.8, 6.47], [-4280.5, 4318.3, 6.83], [-4277.2, 4320.7, 7.13]], 3.2)),
+      own(wide(stairs([[-4277.2, 4320.7, 7.13], [-4272.6, 4324.2, 4.1]]), 3.2)),
+      own(wide([[-4272.6, 4324.2, 4.1], [-4264, 4334.4, 4.91], [-4266.2, 4346.3, 5.08], [-4256, 4353.2, 5.8], [-4244.7, 4357.3, 6.38], [-4235.3, 4360.7, 6.73], [-4225.9, 4364.1, 6.91], [-4216.5, 4367.5, 7.1], [-4202.8, 4368.9, 7.34], [-4189.1, 4370.3, 7.57], [-4175.5, 4371.7, 7.39], [-4158.1, 4373.8, 7.04], [-4149.7, 4376.8, 6.9], [-4138.5, 4377.5, 6.68], [-4127.4, 4378.1, 6.46], [-4116.3, 4378.8, 6.05], [-4105.2, 4379.4, 5.61], [-4094.1, 4380.1, 5.17], [-4083, 4380.8, 4.73], [-4073.5, 4383.8, 4.39], [-4064, 4386.9, 4.01], [-4054.5, 4390, 3.8], [-4039.7, 4393.3, 3.52]], 3.2)),
+    ],
+  },
+  {
+    id: 'bandarutama', codes: ['KG09'],
+    // Entrances as in OpenStreetMap (25 December 2026): B 64 m beyond the middle of the platforms, where the covered link to 1 Utama begins, and
+    // A at the head of the Parking Link Bridge to 1 Powerhouse, 53 m the other way (OpenStreetMap puts its node at the far end of that bridge,
+    // 105 m away: a gallery cannot reach so far). Both go down on the side of the lane; the other side lies on the Lebuhraya Damansara-Puchong.
+    exits: { KG09: [{ name: 'A', u: -53.4, side: -1, out: 4, dir: -1 }, { name: 'B', u: 63.9, side: -1, out: 4, dir: -1 }] },
+    // The Parking Link Bridge of the map (5.8 m over the ground, from the end of the station to 1 Powerhouse): built again from the hall.
+    drop: [[-10298.9, 1286.3, -10309.5, 1293.1]],
+    // The two covered links from the doors of the hall (src/stations/bandarutama.js draws them; the map lacks them, or has them lower). The first goes
+    // along the front of the station to the end wall of 1 Utama E, 69 m, level with the hall (49.6 m above the sea). The second goes down 3.5 m on
+    // the 99 m to 1 Powerhouse, to the floor of the map's bridge there (5.8 m over the ground). The points are the ways of OpenStreetMap
+    // ("Bandar Utama MRT - 1 Utama Passage", "Parking Link Bridge") moved to the doors of the hall; the heights are estimates.
+    links: [
+      own(wide([[-10337.22, 1225.59, 9.9], [-10342, 1228.4, 9.92], [-10352.7, 1225.8, 10.09], [-10362.2, 1209.3, 10.43], [-10370.7, 1194.6, 10.72], [-10379.7, 1179.2, 10.36]], 3.2)),
+      own(wide([[-10318.75, 1257.41, 9.02], [-10323.5, 1260.2, 8.71], [-10327, 1272.2, 8.01], [-10326.1, 1286.7, 7.36], [-10320.6, 1300, 6.85], [-10322.4, 1303.8, 6.61], [-10322.3, 1308.2, 6.42], [-10321.2, 1313.3, 6.2], [-10318.6, 1318, 6.01], [-10304.5, 1348.8, 5.8]], 3.2)),
+    ],
+    // 1 Utama E: the map's block of 22 m is drawn as a shopping centre with made-up shop names and a poster. They are not real.
+    style: [[-10469.4, 1056.2, 4, STYLE.office]],
+  },
+  {
     // KL Sentral: the Kelana Jaya Line, KLIA Transit and the monorail. The open lot under the monorail has no paving on the map.
     id: 'klsentral', codes: ['KJ15', 'KT1', 'MR1'],
     // The NU Sentral podium and the main hall of the station are drawn as shopping centres, with made-up shop names on their walls: no.
@@ -310,7 +349,7 @@ export function mend(tile, sites = SITES) {
     }
     for (const line of site.links?.filter(([p]) => mine(p)) ?? []) {
       tile.roads.push({
-        cls: line.steps ? ROAD.steps : ROAD.path, flags: LIFTED | BRIDGE, name: -1, width: line.width ?? 2.4, lanes: 0, a: -1, b: -1, ta: 0, tb: 0, n: line.length, own: !!line.own,
+        cls: line.steps ? ROAD.steps : ROAD.path, flags: LIFTED | BRIDGE, name: -1, width: line.width ?? 2.4, lanes: 0, a: -1, b: -1, ta: 0, tb: 0, n: line.length, own: !!line.own, steel: !!line.own, // a link of the file of the station is steel for the world, wherever it lies
         pts: Float32Array.from(line.flatMap(([x, z]) => [x - ox, z - oz])), lift: Float32Array.from(line, (p) => p[2]),
       });
     }
