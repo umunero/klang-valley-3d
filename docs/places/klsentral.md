@@ -46,7 +46,7 @@ Positions and names of buildings: our own map (OpenStreetMap) and `public/data/p
 | --- | --- | --- | --- |
 | Entrance A | south of Jalan Damansara; Q Sentral, Menara CIMB, St. Regis | glass entrance with a white portal and a green "A", name board, post, signpost | glass colours not known |
 | Entrance B | north side, across from the museum, glass roof, lift to street and unpaid area | same, with a glass lift beside the stairs | size and colour of the lift not known |
-| Entrance C | inside the gates, start of the walkway to KL Sentral; no street exit | none (not a street exit); a board "KL Sentral: walkway" hangs in the hall beyond the gates | the walkway itself is not built |
+| Entrance C | inside the gates, start of the walkway to KL Sentral; no street exit | none (not a street exit): the way on foot to KL Sentral begins there, under a board for it (see below) | the way is built, simplified |
 | Entrance look | shaped like quartz crystals (klia2, Wikipedia) | the shared `crystal` piece | as for the other crystal stations |
 | Ticket hall | level B2: machines, customer service, gates. Pictures: white walls with a green stripe, a ceiling of tan slats, long light strips, grey ticket machines with blue screens along one wall, silver gates, a colourful mural | **built** (`muziumnegara/hall.js`): the same walls, ceiling and stripe; six machines; one row of gates; exits A and B with boards and yellow floor marks; two stairs down, one over each platform escalator. The hanging boards have a back for those who come in from the streets: "Tren MRT / MRT trains" with an arrow to the way on | **the length is ours** (only the two street stairs are real); the mural and the customer desk are not built |
 | Platform | one island, level B3; 1 to Kajang, 2 to Kwasa Damansara | shared platform | art panels and benches not built |
@@ -58,9 +58,9 @@ The map had both entrances as small buildings (12 m and 6.6 m high). They are hi
 | Part | Source or picture says | Game now | Differs |
 | --- | --- | --- | --- |
 | Kelana Jaya platforms | two side platforms; platform 1 to Gombak, 2 to Putra Heights. Video 5:33: the hall with the gates is **above** the platform; one goes **down** by an escalator and a stair. A steel roof with orange arches, half-height screens | shared raised station, the hall **below** the rails | colours and signs not known; **the levels are the wrong way round** (shared code, see the hand-over) |
-| LRT ticket hall | the lobby behind the silver gates: grey stone walls, dark red timber-look panels, pink and blue advert screens, a white ticket kiosk | the shared look of raised halls: blue-grey tiles, grey panels | **not changed**: only the shared code can give it a look |
+| LRT ticket hall | the lobby behind the silver gates: grey stone walls, dark red timber-look panels, pink and blue advert screens, a white ticket kiosk | **built** as the last part of the way on foot (below); the station's own hall under the platforms keeps the shared look of raised halls | two halls where there is one: only the shared code can join them |
 | KLIA Transit | one island (Wikipedia), ground level under the concourse (klia2) or the same level as the LRT (mrt.com.my). Photo sphere Apr 2015: tiled platform, ceiling of long slats with light strips, round white columns, pink hanging signs | shared underground station | sources disagree on the level; the look is not built |
-| Main hall | Kisho Kurokawa; the arched steel roof (video); the main concourse has big eight-pointed stars on pink-beige granite and round red columns (photo sphere Oct 2014 and videos) | the map's block (145 m x 38 m, 22 m high) with a base of pink-brown granite (a guess for the outside), grey-blue glass band and name boards | **the real shape and roof are not known**; the inside is not built |
+| Main hall | Kisho Kurokawa; the arched steel roof (video); the main concourse has big eight-pointed stars on pink-beige granite and round red columns (photo sphere Oct 2014 and videos) | the map's block (145 m x 38 m, 22 m high) with a base of pink-brown granite (a guess for the outside), grey-blue glass band and name boards; inside, a hall that the way on foot crosses (below) | **the real shape and roof are not known**; only the hall on the way is built, and its sizes are ours |
 | Building with arches | beside Jalan Stesen Sentral: pink-brown granite, rows of arched recesses, dark base (road view Mar 2024). It looks like part of the station complex; its name is not known | the map's block (22.6 m) clad in bands of granite and dark slits | the arches themselves are not drawn |
 | NU Sentral | mall of eight levels on Lot G, towers above. Road view Mar 2024: dark louvres in front of glass on the podium, a covered steel bridge over the road, a silver sign pylon | the map's blocks with a base of dark louvres, a glass band and name boards (NU SENTRAL, PARKSON); NU Tower 2 and Menara Allianz Sentral boards. The floors above the louvres are drawn as plain windows: the game draws every big "shop" of the map as a shopping centre, with made-up shop names and posters, and that is switched off for NU Sentral and the main hall (`style` in `SITES`, 25 December 2026) | no inside; the roof garden (grass mound, glass pyramids), the bridge and the real name sign are not built; the real upper floors are glass behind louvres, ours are plain office windows |
 | Monorail MR1 | raised, two side platforms around one track; stairs, escalator, lift to the concourse; motorbikes park in the open space under it | shared station, plus concrete floor strip, two rows of motorbikes, a post, a bus stop and a signpost | colours of the station not known |
@@ -78,21 +78,64 @@ The map had both entrances as small buildings (12 m and 6.6 m high). They are hi
 | Sentral Residences, Platinum Sentral and other lots | untouched | everything |
 | National Mosque | compared: umbrella roof with 16 points and the 73 m minaret are as in Time Out and others; no change made | the count of 48 small roofs and other details: no source found |
 
+## The way on foot (Muzium Negara to the LRT)
+
+Built on 25 December 2026. Where it runs, its signs and its tests: `src/transit/walks/klsentral.js` and `tests/klsentral-walk.test.js`.
+How it looks: `src/stations/klsentral/link.js`. About 4,800 triangles of our own, about 1,500 on weak devices.
+
+| Part | Built | Source |
+| --- | --- | --- |
+| Corridor below the towers | white panels, three doors and five lit advert frames on the right; a mural of our own big shapes on the left; grey floor with a black line for blind people; black skirting | walk 1; [Entrance C][c1], [corridor][c2] |
+| Lobby | big round white columns, black stripes in the floor, a sign to Platinum Sentral, Q Sentral, Menara CIMB, Hilton and Meridien | walk 1 (sign at 1:24) |
+| Escalators and landing | the escalators of the way; white walls and glass | no source shows the house over them |
+| Covered walkway | glass with thin steel braces and white blinds on the right, white panels on the left, timber-look slats in gentle waves, three travelators with red caution stickers, a big red advert after them | walk 1 |
+| Into the building | a red band with "KL SENTRAL" | walk 1: a red band sign ending in "KUALA LUMPUR" |
+| Main hall | pink-beige granite; floor with eight-pointed stars, orange diamonds and black stripes; round red columns; steel arches and two strips of daylight; a gallery; red banners; the KLIA Transit counters with their pink sign; cash machines; a yellow and green recycling machine; a coffee shop with a timber canopy | walks 1 and 2; [concourse][m1], [concourse][m2] |
+| Way to the stairs | granite floor with a lattice, a map, the white and red customer service counter, the red wall with the flag | walk 1 (4:39); [east wing][l1] |
+| Behind the gates | grey stone walls, dark red timber-look panels, pink and blue advert screens, a white ticket kiosk, grey columns, a yellow line for blind people | walk 1 (4:58); [LRT concourse][l2], [LRT concourse][l3] |
+
+The walks are the videos of [docs/handover/klsentral.md](../handover/klsentral.md):
+[walk 1](https://www.youtube.com/watch?v=uYE9kVskHA4) (Muzium Negara to the LRT) and, for the counters,
+[walk 3](https://www.youtube.com/watch?v=LaepSFYJSj8) (the other way round). The pictures of Wikimedia Commons were looked at on
+25 December 2026; none of them, and no logo, is in the game.
+
+[c1]: https://commons.wikimedia.org/wiki/File:SBK_Line_Muzium_Negara_Entrance_C_3.jpg
+[c2]: https://commons.wikimedia.org/wiki/File:KL_Sentral_Renovated_Corridor_1.jpg
+[m1]: https://commons.wikimedia.org/wiki/File:KL_Sentral_concourse_%28211030%29.jpg
+[m2]: https://commons.wikimedia.org/wiki/File:Cmglee_KL_Sentral_concourse.jpg
+[l1]: https://commons.wikimedia.org/wiki/File:KL_Sentral_LRT_Station_%28230506%29_east_wing_concourse.jpg
+[l2]: https://commons.wikimedia.org/wiki/File:KL_Sentral_LRT_Station_concourse_%28211110%29.jpg
+[l3]: https://commons.wikimedia.org/wiki/File:KJ15_KL_Sentral_LRT_Concourse_20221229_142222.jpg
+
+**Simplified.**
+- From the streets one gets to the walkway without ticket gates in reality; in the game the unpaid west part of the museum station's
+  hall lies behind its gates.
+- The real corridor bends below the towers; ours is straight.
+- Nobody has measured the main hall: one crosses it once, from its east wall, and the sizes of its things are ours.
+- The real LRT hall is above the platforms; in the game it is below them.
+- Three travelators run side by side in reality; here two are on the left and one on the right, so that the middle stays free.
+- The mural, the adverts and the screens are plain colours or our own shapes. Shop names are left out.
+
+**Not built:** the wide stair down beside the walkway after the travelators; the red lights, yellow edge lines and red side panels at the
+foot of the escalators; the pink-red hanging sign at the LRT; the shop fronts in the hall and the banner for KLIA Ekspres tickets.
+
+**Not known:** the exact sizes of anything; how the house over the escalators and the walkway look from the street; what the adverts
+show. That the KLIA Transit counters are on the right is read from walk 3, which shows their pink sign on the left on the way back.
+
 ## What still differs
 
-- Inside, only the ticket hall of Muzium Negara is built. The inside of KL Sentral (concourse, LRT lobby, KLIA Transit), NU Sentral and the
-  museum are not.
-- The walks between the stations are **not built**: Muzium Negara to the KL Sentral LRT (about 420 m, with four escalators, three
-  travelators and a walk across the concourse), the monorail to Muzium Negara, and the LRT to the monorail. They are written down with
-  times, levels, stairs and signs in [docs/handover/klsentral.md](../handover/klsentral.md). The numbers there are estimates from the
-  length of the videos, up to 25% wrong.
+- Inside, the ticket hall of Muzium Negara and the way on foot through KL Sentral are built. The rest of KL Sentral (the concourse away
+  from that way, the KLIA Transit gates and platform), NU Sentral and the museum are not.
+- The walks from the monorail to Muzium Negara and from the LRT to the monorail are **not built**. They are written down with times,
+  levels, stairs and signs in [docs/handover/klsentral.md](../handover/klsentral.md). The numbers there are estimates from the length of
+  the videos, up to 25% wrong. The walk from Muzium Negara to the LRT is built (above).
 - The tower fronts (Menara Allianz Sentral, NU Tower 2) are still the map's blocks.
-- Adverts and shop signs: none added.
+- Real adverts and shop signs: none. The frames for adverts on the way are plain colours.
 
 ## For job 7a
 
-- The walk KJ15 to KG15 ends at the hall of Muzium Negara, which has no exit "C" in our data; the way is "through the gates" and a board
-  shows it. The other way round, from KL Sentral, goes through the concourse and over the covered walkway.
+- The walk between KJ15 and KG15 is built (above): it begins in the hall of Muzium Negara, which has no exit "C" in our data, and goes
+  through its gates, over the covered walkway and through the main hall of KL Sentral.
 - The data has an exit "C" of KT1 on Jalan Tun Sambanthan at (-2653, 2779), 12 m from the monorail. Its sign says ERL. The real
   KLIA Transit gates are said to be on level 1 beside the NU Sentral entrance (klia2). Street View there (Mar 2024) shows the NU Sentral
   podium and a taxi drop-off and no ERL sign. That exit still looks wrong, but nothing was changed.

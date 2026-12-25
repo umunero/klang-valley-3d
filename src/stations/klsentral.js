@@ -4,6 +4,7 @@
 // the real signs are not known. No KTM, although its trains stop in the same building.
 
 import { KIND } from '../world/build.js';
+import { boards as linkBoards, walk } from './klsentral/link.js';
 import { boardAcross, busStop, clad, motorbikes, nameOn, pylon, signpost } from './parts.js';
 
 const MONO = '#5fa52a', SLATE = '#2b3036';
@@ -24,6 +25,8 @@ const boards = {
   armMrt: { text: 'MRT Muzium Negara', back: '#0b8a43', w: 336, h: 56 }, armLrt: { text: 'LRT Kelana Jaya', back: '#b0176a', w: 336, h: 56 },
   busSentral: { text: 'KL Sentral / Jalan Tun Sambanthan', back: '#1d4f91', w: 508, h: 54 },
   bus: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
+  // Inside, on the way from Muzium Negara
+  ...linkBoards,
 };
 
 // Where the monorail stands, as in the data of the trains (src/transit data, MR1). The test compares them.
@@ -104,16 +107,6 @@ function* near(t) {
   if (!t.plain) motorbikes(t, ...BIKES[1]);
   void boardAcross;
 }
-
-// The way on foot from Muzium Negara, see src/transit/walks/klsentral.js: inside the main building it has no windows and no columns. The
-// columns of the walkway keep clear of the two streets below it.
-const inside = { windows: null, posts: [] };
-const walk = {
-  legs: {
-    walkway: { posts: [4.5, 25.5, 38.5, 52.5, 65.5, 84.5, 98.5, 112.5, 137.5] },
-    entrance: inside, 'main hall': inside, arcade: inside, corner: inside, 'stairs to the LRT': inside, gates: inside,
-  },
-};
 
 export default {
   id: 'klsentral', x: -2730, z: 2705, r: 200,

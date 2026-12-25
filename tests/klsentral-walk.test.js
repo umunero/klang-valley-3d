@@ -80,3 +80,47 @@ test('three travelators run along the walkway: people walk over them and beside 
     for (let u = u0 + 1; u < u1 - 1; u += 3) assert.ok(!free([u, v], [u, 0]), `through its handrail at ${u.toFixed(0)}`);
   }
 });
+
+test('KL Sentral: columns, counters and kiosks leave the middle of the way free', () => {
+  for (const id of ['corridor', 'lobby', 'walkway', 'main hall', 'arcade', 'way to the trains', 'end']) {
+    const { frame, long, y } = passage.plan.legs.find((l) => l.id === id);
+    for (const v of [-1.15, 0, 1.15]) {
+      const [x0, z0] = toWorld(frame, 1.5, v), [x1, z1] = toWorld(frame, long - 1.5, v);
+      assert.ok(world.solids.sweep(x0, y + 0.9, z0, x1, y + 0.9, z1, 0.02) === 1, `${id}: something stands at ${v} m`);
+    }
+  }
+});
+
+test('KL Sentral: beside the travelators the arrow does not point back', () => {
+  const { frame, long, y } = passage.plan.legs.find((l) => l.id === 'walkway');
+  const [x0, z0] = toWorld(frame, 0, 0), [x1, z1] = toWorld(frame, 1, 0), along = (p) => (p.x - x0) * (x1 - x0) + (p.z - z0) * (z1 - z0);
+  for (const [goal, d] of [[passage.plan.platforms[1][0], 1], [passage.plan.platforms[0][0], -1]]) {
+    // Between the travelators, and at places from which the next one is seen only past its ends
+    for (let u = 2; u < long - 4; u += 1.5) for (const v of [-0.9, 0, 0.9, 1.8, 2.1]) {
+      const [x, z] = toWorld(frame, u, v), clear = (p) => world.solids.clear(x, y + 0.5, z, p.x, p.y + 0.5, p.z) === 1;
+      const next = passage.first(passage.part(x, y, z), goal, x, y, z, clear, clear);
+      assert.ok(d * (along(next) - u) > 0, `back at ${u} m, ${v} m to the right, towards ${goal}`);
+    }
+  }
+});
+
+test('KL Sentral: the look of the way is not heavy, and weak devices draw a third of its pieces or fewer', async () => {
+  const [{ walk, boards, deepBoards }, { Build }, { terrain }] = await Promise.all(['../src/stations/klsentral/link.js', '../src/world/build.js', './place.js'].map((p) => import(p)));
+  const drawn = (plain) => {
+    let triangles = 0;
+    const each = [];
+    for (const leg of passage.plan.legs) {
+      const q = walk.legs[leg.id], b = new Build(), g = new Build(), move = (x, y, z) => [x, y, z];
+      b.move = g.move = move;
+      const t = { b, g, plain, move, signs: { add: () => (triangles += 2) }, part: (name) => (assert.ok(name in boards || name in deepBoards, name), [0, 0, 1, 1]), wall() {}, lintel() {}, floor() {}, usual: function* () {} };
+      const before = triangles;
+      for (const run of [q?.inside?.(t, leg, {}), q?.shell?.(t, leg, terrain)]) while (run && !run.next().done);
+      triangles += (b.idx.length + g.idx.length) / 3;
+      each.push(`${leg.id} ${triangles - before}`);
+    }
+    console.log(`${plain ? 'weak' : 'full'}: ${triangles} triangles (${each.join(', ')})`);
+    return triangles;
+  };
+  const [full, plain] = [drawn(false), drawn(true)];
+  assert.ok(full < 9000 && plain <= full / 3, `${plain} of ${full} triangles`);
+});
