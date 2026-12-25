@@ -90,6 +90,11 @@ Checked: `tests/hangtuah.test.js` (exits near the map, the link line, a robot th
 platforms and back, also at the LRT), `tests/stations.test.js` (triangle budgets); by eye by day and by night on "high" and "lowest"
 from the street at both ends and from above.
 
+Size (25 December 2026, counted with the helpers of the tests, strong devices and weak ones): the monorail file has `far` 5,344 triangles (weak 1,766)
+and `near` 2,008 (826); LaLaport is 3,976 of `far` (weak 968). The shell is 4,028 (weak 3,444) where the usual shell of the shared code is 3,480, so +548
+on strong devices and -36 on weak ones (the slab with its ribs 668, the piers 236; the roof and the ways are the usual ones). The file of the LRT has
+`far` 564 (88) and `near` 244 (126).
+
 What differs from the real place (all as far as seen):
 
 - The real roof over the platforms is not known; the game has the usual vault.

@@ -68,6 +68,11 @@ Built on the branch `place-imbi-hang-tuah` (25 December 2026); the files are `sr
 Checked: `tests/imbi.test.js` (the five entrances, a robot that walks with the guide from every exit to both platforms and back),
 `tests/stations.test.js` (budgets, weak devices); by eye by day and by night on "high" and "lowest" from the street and from above.
 
+Size (25 December 2026, counted with the helpers of the tests, strong devices and weak ones): the file has `far` 4,221 triangles (weak 1,893) and `near`
+630 (188). Times Square is all of `far` and 492 of `near`. The shell is 6,948 (weak 4,814) where the usual shell of the shared code is 3,914, so +3,034
+on strong devices and +900 on weak ones: the deck with its trusses 1,734 (weak 658), the five ways 2,342 (1,324), the piers 340 (300); the roof is the
+usual one. If the picture from the street has to get lighter: the thin upright pieces in the trusses are about 480 of the deck and show least.
+
 What differs from the real place:
 
 - The roof over the platforms is the usual vault; the real roof was not seen.
