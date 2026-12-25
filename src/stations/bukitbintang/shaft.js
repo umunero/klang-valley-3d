@@ -8,7 +8,7 @@ import { flat } from '../../world/fronts.js';
 import { board } from '../parts.js';
 import { BODY } from '../hall/flights.js';
 import { DOORS, HIGH, LOW, OPEN, ROOM, TONE, at, ramp, range } from './kit.js';
-import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, RED, SHAFT } from './plan.js';
+import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, RED, SHAFT, STAIRS as FLIGHTS } from './plan.js';
 
 const PALE = 0xb8b8b2, WHITE = 0xdedcd6, DARKSTEEL = 0x6f706e, STEEL = 0xa9aaa8, BLACK = 0x0c0c0d, LAMP = 0xfff8ea, SIGNAL = 0xb52a24;
 const LOWER = FLOORS.lower, UPPER = FLOORS.upper;
@@ -35,7 +35,7 @@ export function* shaft(k) {
     k.along(u0, u1, top(3.07), top(4.09), w, ROOM).along(u0, u1, top(4.11), top(4.2), w, ROOM);
   });
   b.use(BLACK, KIND.plain, { lit: 0.3 });
-  k.along(u0, u1, top(4.05), top(4.6), w + 0.12, ROOM);
+  k.along(u0, u1, top(3.07), top(4.6), w + 0.12, ROOM); // from the escalators one looks down behind the panels
   k.ceiling(u0, u1, w, w + 0.12, top(4.45));
   b.use(PALE, KIND.paint, { lit });
   k.along(u0, u1, top(4.45), top(4.6), w, ROOM);
@@ -117,20 +117,21 @@ export function* shaft(k) {
   k.across(HOLE.u0, UPPER - TRIM, UPPER, RED, STAIRS.v1, 1);
 }
 
-// A white wall below the edge of a floor, from a to c, that looks towards `to`.
-function edge(k, [a, c], to, low, floor) {
-  const { b, lit } = k, face = (y0, y1, off = 0) => flat(b, [[a[0] + to[0] * off, y0, a[1] + to[2] * off], [c[0] + to[0] * off, y0, c[1] + to[2] * off], [c[0] + to[0] * off, y1, c[1] + to[2] * off], [a[0] + to[0] * off, y1, a[1] + to[2] * off]], to);
+// A white wall below the edge of a floor, from a to c, that looks towards `to`. lip: so far the floor reaches beyond it.
+function edge(k, [a, c], to, low, floor, lip = 0) {
+  const { b, lit } = k, long = Math.hypot(c[0] - a[0], c[1] - a[1]), du = (c[0] - a[0]) / long, dv = (c[1] - a[1]) / long;
+  const p = (s, y, off) => [a[0] + du * s + to[0] * off, y, a[1] + dv * s + to[2] * off];
+  const piece = (s0, s1, y0, y1, off = 0) => flat(b, [p(s0, y0, off), p(s1, y0, off), p(s1, y1, off), p(s0, y1, off)], to);
   b.use(WHITE, KIND.paint, { lit });
-  k.shade((u, y) => ramp(y, [[low, 0.9], [floor, 1.02]]), () => face(low, floor - TRIM));
+  k.shade((u, y) => ramp(y, [[low, 0.9], [floor, 1.02]]), () => piece(0, long, low, floor - TRIM));
   b.use(STEEL, KIND.steel, { lit });
-  face(floor - TRIM, floor, -0.004); // the side of an escalator lies right at the edge
+  // The side of an escalator lies right at the edge, so this one stands 4 mm back. At its ends and below it goes on behind what is beside it.
+  piece(-0.004, long + 0.004, floor - TRIM - 0.02, floor, -0.004);
+  flat(b, [p(0, floor - 0.001, lip), p(long, floor - 0.001, lip), p(long, floor - 0.001, -0.004), p(0, floor - 0.001, -0.004)], [0, -1, 0]); // the floor has no underside
   line(k, WHITE, () => {
-    const m = (low + floor - TRIM) / 2, long = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(long / 1.6));
-    face(m - 0.005, m + 0.005, 0.003);
-    for (let i = 1; i < n; i++) {
-      const p = [a[0] + ((c[0] - a[0]) * i) / n, a[1] + ((c[1] - a[1]) * i) / n], s = [((c[0] - a[0]) / long) * 0.005, ((c[1] - a[1]) / long) * 0.005];
-      flat(b, [[p[0] - s[0] + to[0] * 0.003, low, p[1] - s[1] + to[2] * 0.003], [p[0] + s[0] + to[0] * 0.003, low, p[1] + s[1] + to[2] * 0.003], [p[0] + s[0] + to[0] * 0.003, floor - TRIM, p[1] + s[1] + to[2] * 0.003], [p[0] - s[0] + to[0] * 0.003, floor - TRIM, p[1] - s[1] + to[2] * 0.003]], to);
-    }
+    const m = (low + floor - TRIM) / 2, n = Math.max(1, Math.round(long / 1.6));
+    piece(0, long, m - 0.005, m + 0.005, 0.003);
+    for (let i = 1; i < n; i++) piece((long * i) / n - 0.005, (long * i) / n + 0.005, low, floor - TRIM, 0.003);
   });
 }
 
@@ -164,6 +165,8 @@ function* beams(k) {
       k.floor(c - 0.15, c, RED, landing, BEAM_HIGH);
       k.across(c - 0.15, FLOORS.middle - 0.3, BEAM_HIGH, RED, landing, -1);
       k.along(a, c, FLOORS.middle - 0.3, BEAM_HIGH, landing, ROOM);
+      b.use(0xa9a7a2, KIND.stone, { lit });
+      k.floor(FLIGHTS.landing[1], c - 0.15, RED, landing, FLOORS.middle); // behind the railing of the landing its floor goes on up to that wall
     } else {
       faces(a, -1, RED, w, BEAM_HIGH);
       k.floor(a, c, RED, w, BEAM_HIGH);
@@ -283,25 +286,25 @@ function warning(k, u, y, v) {
 }
 
 export function* openings(k) {
-  const { b, plain, lit } = k, low = FLOORS.hall - BODY, back = 0.008; // back: the sides stand a little behind those of the escalators that pass them
+  const { b, plain, lit } = k, low = FLOORS.hall - BODY, back = 0.008, side = EDGE + back; // back: the sides stand a little behind those of the escalators that pass them
   for (const { u0, u1, top, from, hall: [h0, h1], turn } of HOLES) {
     // The sides, up to the floor of the hall. It is dim there.
     const dim = (f, make) => k.shade(() => f, make), slab = FLOORS.hall - FLOOR;
-    dim(0.66, () => edge(k, [[h1 + back, RED], [h1 + back, LANE]], [-1, 0, 0], slab, FLOORS.hall));
-    dim(0.66, () => edge(k, [[turn, LANE + back], [h1 + back, LANE + back]], ROOM, low, FLOORS.hall));
-    edge(k, [[h0, EDGE + back], [turn, EDGE + back]], ROOM, CEILING, FLOORS.hall);
-    dim(0.66, () => edge(k, [[h0 - back, EDGE], [h0 - back, RED]], [1, 0, 0], VOID, FLOORS.hall));
+    dim(0.66, () => edge(k, [[h1 + back, RED], [h1 + back, LANE + back]], [-1, 0, 0], slab, FLOORS.hall, back));
+    dim(0.66, () => edge(k, [[turn, LANE + back], [h1 + back, LANE + back]], ROOM, low, FLOORS.hall, back));
+    edge(k, [[h0 - back, side], [turn, side]], ROOM, CEILING, FLOORS.hall, back);
+    dim(0.66, () => edge(k, [[h0 - back, side], [h0 - back, RED]], [1, 0, 0], VOID, FLOORS.hall, back));
     yield;
     b.use(WHITE, KIND.paint, { lit });
     dim(0.66, () => {
-      flat(b, [[turn, CEILING, EDGE + back], [u1, CEILING, EDGE + back], [top, RISING.high, EDGE + back], [top, low, EDGE + back], [turn, low, EDGE + back]], ROOM);
+      flat(b, [[turn, CEILING, side], [u1, CEILING, side], [top, RISING.high, side], [top, low, side], [turn, low, side]], ROOM);
       // The white wall over the rising ceiling, behind it the floor of the hall
-      k.across(top, RISING.high, slab, RED, LANE, -1).across(top, RISING.high, low, LANE, EDGE, -1).along(h1, top, low, slab, LANE + back, ROOM);
-      k.ceiling(h1, top, RED, LANE, slab).ceiling(turn, top, LANE, EDGE, low);
-      k.along(from, h0, CEILING, VOID, EDGE + back, ROOM).across(from, CEILING, VOID, RED, EDGE, 1);
+      k.across(top, RISING.high, slab, RED, LANE + back, -1).across(top, RISING.high, low, LANE, side, -1).along(h1, top, low, slab, LANE + back, ROOM);
+      k.ceiling(h1, top, RED, LANE + back, slab).ceiling(turn, top, LANE, side, low);
+      k.along(from, h0, CEILING, VOID, side, ROOM).across(from, CEILING, VOID, RED, side, 1);
     });
     b.use(BLACK, KIND.plain, { lit: 0.6 });
-    k.ceiling(from, h0, RED, EDGE, VOID);
+    k.ceiling(from, h0, RED, side, VOID);
     for (const v of [-10, -8.2, -6.4]) down(k, (from + h0) / 2, VOID, v);
     b.use(BLACK, KIND.plain, { lit: 0.6 });
     k.across(top - 0.002, RISING.high, RISING.high + 0.035, RED, EDGE, -1);
@@ -313,7 +316,7 @@ export function* openings(k) {
     // The rising ceiling: panels in three rows, two rows of lamps.
     const y = (u) => CEILING + (u1 - u) * RISE, over = [-0.5, -1, 0], rows = [1, 2].map((n) => u1 - (OPEN.rise * n) / 3), piece = (a, c, v0, v1, off = 0) => flat(b, [[a, y(a) - off, v0], [a, y(a) - off, v1], [c, y(c) - off, v1], [c, y(c) - off, v0]], over);
     b.use(TONE.panel, KIND.screen, { lit });
-    piece(u1, top, RED, EDGE);
+    piece(u1, top, RED, side);
     k.joints(TONE.panel, KIND.screen, 2, () => {
       for (const u of rows) piece(u - 0.007, u + 0.007, RED, EDGE, 0.003);
       for (let v = EDGE - 0.47; v > RED; v -= 0.9) piece(u1, top, v - 0.007, v + 0.007, 0.003);
@@ -325,7 +328,7 @@ export function* openings(k) {
     b.use(BLACK, KIND.plain, { lit: 0.3 });
     k.ceiling(u0, u1, pale, gap, CEILING + 0.06).along(u0, u1, CEILING, CEILING + 0.06, gap, ROOM).along(u0, u1, CEILING, CEILING + 0.06, pale, DOORS);
     b.use(PALE, KIND.paint, { lit });
-    dim(0.8, () => k.ceiling(from, u1, EDGE, pale, CEILING));
+    dim(0.8, () => k.ceiling(from, u1, side, pale, CEILING));
     panes(k, [[u0 + 0.06, RED + 0.06], [u0 + 0.06, glass], [u1 - 0.06, glass], [u1 - 0.06, RED + 0.06]], UPPER + OPEN.down, CEILING);
     for (const post of SIGNPOSTS) if (post[0] > u0 && post[0] < u1) signpost(k, post, glass);
     yield;

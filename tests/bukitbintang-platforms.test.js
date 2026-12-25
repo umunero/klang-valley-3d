@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
-import { at } from '../src/stations/bukitbintang/kit.js';
-import { CEILINGS, ESCALATORS, FLOORS, OPENINGS, PLATFORM, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { HIGH, LINES, LOW, SLOTS, at } from '../src/stations/bukitbintang/kit.js';
+import { CEILINGS, ESCALATORS, FLOORS, OPENINGS, PLATFORM, RED, SHAFT, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
 import { HOLES, SIGNPOSTS } from '../src/stations/bukitbintang/shaft.js';
 import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
@@ -118,6 +118,29 @@ test('from everywhere on the platforms one sees the front of a wall, a floor or 
   }
   assert.ok(eyes > 55, `${eyes} places`);
   assert.deepEqual([...wrong.values()].slice(0, 12), []);
+});
+
+test('narrow places are closed too: beside the lines of light, in the joints, where two pieces meet', () => {
+  // [what, from, through], heights over the rails below
+  const looks = [], far = [LINES.far - LINES.wide, LINES.far + LINES.wide].map(at), add = (what, from, through) => looks.push([what, from, through]);
+  for (const level of LEVELS) {
+    const F = FLOORS[level];
+    for (let u = -42; u <= 42; u += 6) for (const du of [-3, -1, 1, 3]) for (const v of far) add('the wide line of light', [u, F + 1.6, -4.6], [u + du, F + LOW.high + 0.012, v]);
+    for (const v of [-12, -12.6]) for (const [y, h] of [[1.6, 2.222], [2.7, 2.198]]) add('a dark joint of the wall in the niche of the lift', [-31.6, F + y, v], [-30.65, F + h, v + 0.1]);
+  }
+  for (const v of [-11, -10, -9, -8]) add('the floor beside the landing', [-5, FLOORS.middle + 1.6, -9], [-3.6, FLOORS.middle, v]);
+  for (const u of [-17, -16.3, -15.6]) add('the side of the stairs, beside the escalator', [u - 1, stepsAt(ESCALATORS[0], u - 1) + 1.6, ESCALATORS[0].v], [u, stepsAt(ESCALATORS[0], u) + 0.2, -7.25]);
+  for (const d of SLOTS.slice(0, 3)) for (const [u, to] of [[SHAFT.u0, 1], [SHAFT.u1, -1]]) add('the end of a slot in the ceiling', [u - to * 1.2, FLOORS.lower + 1.6, at((d[0] + d[1]) / 2)], [u, FLOORS.lower + CEILINGS.lower + 0.06, at((d[0] + d[1]) / 2)]);
+  for (const u of [-13, -11, -9]) add('the joint over the doors, from the escalator', [u, stepsAt(ESCALATORS[0], u) + 1.6, ESCALATORS[0].v], [u + 1, FLOORS.lower + 4.1, at(HIGH.wall)]);
+  add('between the last step and the floor of the hall', [-36.775, FLOORS.hall + 1.6, -9.2], [-36.9, FLOORS.hall, -8.4025]);
+  const wrong = new Map(); // of each kind the first
+  for (const [what, from, through] of looks) {
+    const [a, b] = [from, through].map(([u, y, v]) => { const [x, z] = toWorld(st, u, v); return [x, base + y, z]; }), end = a.map((p, k) => p + (b[k] - p) * 6);
+    around({ x: a[0], y: a[1], z: a[2] }, Math.hypot(...a.map((p, k) => end[k] - p)));
+    const hit = seen(...a, ...end, true);
+    if ((!hit || hit.back) && !wrong.has(what)) wrong.set(what, `${what}: ${hit ? 'the back of something' : 'nothing'} from ${from.map((p) => p.toFixed(1)).join(', ')} through ${through.map((p) => p.toFixed(2)).join(', ')}`);
+  }
+  assert.deepEqual([...wrong.values()], []);
 });
 
 test('on the way up and down the openings to the hall have sides: one does not look between its floor and the ceiling below', () => {

@@ -227,15 +227,15 @@ function* ceiling(k) {
   b.use(PANEL, KIND.screen, { lit });
   k.shade((u, h, v) => ramp(GLASS - v, [[0.1, 0.95], [near, 1.25], [0.865, 0.92], [1.32, 1.22], [1.73, 1.22], [2.44, 0.86], [3.6, 0.8]]), () => {
     for (const [a, c, to] of strip) {
-      const ds = [DOOR.out, near, 0.865, far - wide, far + wide, to];
-      for (let i = 1; i < ds.length; i++) if (i !== 4) k.ceiling(a, c, at(ds[i - 1]), at(ds[i]), y(LOW.high));
+      const ds = [DOOR.out, near, 0.865, far, to];
+      for (let i = 1; i < ds.length; i++) k.ceiling(a, c, at(ds[i - 1]), at(ds[i]), y(LOW.high));
     }
     // It goes on beside the openings to the hall, and in a strip before each.
     for (const { u0, u1, from } of round) k.ceiling(u0, u1, at(LOW.to), at(OPEN.side), y(LOW.high)).ceiling(u0, from, at(OPEN.side), RED, y(LOW.high));
   });
   yield;
   b.use(LAMP, KIND.plain, { glow: 1 });
-  k.ceiling(EAST, WEST, at(far - wide), at(far + wide), y(LOW.high + 0.03));
+  k.ceiling(EAST, WEST, at(far - wide), at(far + wide), y(LOW.high - 0.004)); // both lie right under the ceiling: beside a slot for them one looked up into the hall
   const row = [EAST - 0.5, ...COLUMNS.platform, WEST + 0.5];
   for (let i = 1; i < row.length; i++) k.ceiling(Math.max(EAST, row[i - 1] + COLUMN.half + 0.03), Math.min(WEST, row[i] - COLUMN.half - 0.03), at(near - thin), at(near + thin), y(LOW.high - 0.004));
   b.use(DARK, KIND.screen, { lit });
@@ -363,7 +363,13 @@ function* panels(k, a, c, top) {
   b.use(DARK, KIND.plain, { lit: 0.3 });
   k.ceiling(a, c, at(LOW.to), at(LOW.gap), top);
   k.along(a, c, y, top, at(LOW.gap), DOORS);
-  for (const [u, to] of [[a, -1], [c, 1]]) if (Math.abs(u) > SHAFT.u1 + 0.1 && Math.abs(u) < WEST - 0.1) k.across(u, y, top, RED, at(LOW.gap), to);
+  for (const [u, to] of [[a, -1], [c, 1]]) {
+    if (Math.abs(u) > WEST - 0.1) continue;
+    const shaft = Math.abs(u) < SHAFT.u1 + 0.1;
+    // Here the slots end, or one looks through them at what lies behind.
+    if (shaft) k.across(u, y, top, at(LOW.gap), at(LOW.to), -to); else k.across(u, y, top, RED, at(LOW.gap), to);
+    if (shaft || !plain) for (const [d0, d1] of slots) if (begin((d0 + d1) / 2) === a || u === c) k.across(u, y, y + 0.14, at(d1), at(d0), -to);
+  }
   if (!plain) {
     b.use(0xd9d6ce, KIND.plain, { lit });
     for (let u = a + 2.1; u < c - 0.5; u += 4.2375) k.knob(u, at(4.05), y - 0.02, y, 0.13, 0.13, 14); // loudspeakers

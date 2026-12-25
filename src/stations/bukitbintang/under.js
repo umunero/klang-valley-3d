@@ -224,6 +224,7 @@ function* stairs(k) {
   for (let i = 1; i < line.length; i++) {
     const [s, e] = [line[i - 1], line[i]], ring = [[u(s), F + FOOT, v0], [u(e), F + FOOT, v0], [u(e), f.at(e) - HIDE, v0], [u(s), f.at(s) - HIDE, v0]];
     sheet(q, i === 1 ? ring.slice(0, 3) : ring, ROOM);
+    sheet(q, (i === 1 ? ring.slice(0, 3) : ring).map(([p, y1]) => [p, y1, v1]), DOORS); // a hand's breadth beside the escalator
   }
   for (const v of [v0, v1]) k.wall(u(first.b - 0.6), v, u(stop), v, F - 0.3, F + HEAD);
   yield;
