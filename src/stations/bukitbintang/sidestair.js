@@ -1,13 +1,13 @@
 // The stair right behind the gates on the side of Lot 10, from the ticket hall of the MRT station Bukit Bintang down to platform 1: three
 // flights with two landings, white walls around them, glass beside the lowest flight, and the board over its foot. The places are in
 // plan.js (SIDE_STAIR, SIDE_OPENING), measured in films, see docs/places/bukitbintang-mrt.md. The walls that begin on the platform are
-// drawn there, white() in platforms.js. Nothing here needs three.js.
+// drawn in ends.js. Nothing here needs three.js.
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat } from '../../world/fronts.js';
 import { lay, stairs } from '../hall/flights.js';
 import { GLASS } from '../parts.js';
-import { CEILINGS, FLOORS, PLATFORM, RED, SIDE_OPENING, SIDE_STAIR } from './plan.js';
+import { BEHIND, CEILINGS, FLOORS, PLATFORM, SIDE_OPENING, SIDE_STAIR } from './plan.js';
 
 const LIT = 0.84, WHITE = 0xdcdcd8, STONE = 0xa9a7a2, LAMP = 0xfff8ea;
 const HALL = FLOORS.hall, FOOT = FLOORS.upper, LOWEST = FOOT + CEILINGS.upper, ROOF = SIDE_STAIR.roof;
@@ -18,7 +18,6 @@ const [low, middle, high] = SIDE_STAIR.flights, [turn, head] = SIDE_STAIR.landin
 // and the wall before the platform.
 const [END, , BACK, FRONT] = turn, TOP = low.top, [[EDGE]] = SIDE_OPENING.hall, [NEAR, FAR] = head;
 const BETWEEN = [middle.at + middle.wide / 2, low.at - low.wide / 2], BEGIN = SIDE_OPENING.ceiling[1][0];
-export const SIDE_WALLS = { top: TOP, begin: BEGIN, between: BETWEEN[1], front: FRONT + 0.02, roof: ROOF }; // for the platform
 
 const lie = ({ along, foot, top, at, wide, low: y0, high: y1, steps }) => ({ foot: along === 'u' ? [foot, at] : [at, foot], top: along === 'u' ? [top, at] : [at, top], y0, y1, wide, steps });
 const box = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
@@ -49,7 +48,7 @@ export function* sideStair(t, hall) {
   wall([END, inner], [TOP, inner], down, ROOF, SOUTH);
   wall([TOP, inner], [BEGIN, inner], LOWEST, ROOF, SOUTH);
   wall([BEGIN, BETWEEN[1]], [BEGIN, inner], LOWEST, ROOF, EAST);
-  wall([TOP, inner], [TOP, SIDE_WALLS.front], down, LOWEST, WEST);
+  wall([TOP, inner], BEHIND.upper[1], down, LOWEST, WEST);
   wall([TOP, BETWEEN[0]], [EDGE, BETWEEN[0]], down, ROOF, SOUTH);
   wall([EDGE, BETWEEN[0]], [BEGIN, BETWEEN[0]], down, HALL, SOUTH);
   wall([BEGIN, BETWEEN[0]], [NEAR, BETWEEN[0]], over, HALL, SOUTH);
@@ -67,11 +66,10 @@ export function* sideStair(t, hall) {
   for (const ring of [box(END, EDGE + 0.02, BACK, FRONT), box(EDGE + 0.02, BEGIN, BETWEEN[1], FRONT)]) flat(b, ring.map(([u, v]) => [u, ROOF, v]), DOWN);
   b.use(LAMP, 0, { glow: 0.95 }).box((END + TOP) / 2 - 0.05, (END + TOP) / 2 + 0.05, ROOF - 0.03, ROOF, BACK + 0.6, FRONT - 0.6, 'yxXzZ');
   yield;
-  // What stops people, and the camera behind them.
+  // What stops people, and the camera behind them. On the platform that is in ends.js.
   for (const [u0, v0, u1, v1, lo, hi] of [
     [END, BACK, FAR, BACK, down, HALL], [END, BACK, END, FRONT, down, ROOF], [EDGE, BACK, EDGE, BETWEEN[0], ROOF, HALL],
-    [PLATFORM.u0, FRONT, TOP, FRONT, FOOT, ROOF], [TOP, FRONT, BEGIN, FRONT, LOWEST, ROOF], [BEGIN, BETWEEN[1], BEGIN, FRONT, LOWEST, ROOF],
-    [TOP, BETWEEN[1], BEGIN, BETWEEN[1], FOOT, ROOF], [BEGIN, BETWEEN[1], BEGIN, RED, FOOT, LOWEST],
+    [PLATFORM.u0, FRONT, BEGIN, FRONT, LOWEST, ROOF], [BEGIN, BETWEEN[1], BEGIN, FRONT, LOWEST, ROOF],
     [TOP, BETWEEN[0], BEGIN, BETWEEN[0], down, HALL], [BEGIN, BETWEEN[0], NEAR, BETWEEN[0], over, HALL], [TOP, BETWEEN[0], TOP, BETWEEN[1], down, ROOF],
     [FAR, BACK, FAR, FRONT, middle.high, HALL], [NEAR, BETWEEN[0], NEAR, FRONT, middle.high, HALL],
   ]) t.wall(u0, v0, u1, v1, lo - 0.3, hi);

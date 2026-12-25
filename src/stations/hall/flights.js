@@ -12,10 +12,13 @@ import { GLASS, board, standing } from '../parts.js';
 const LIT = 0.84;
 const TREAD = 0.4; // one step of an escalator, from front to back
 const BEND = 0.7; // before and after both ends of its slope it bends so far
-const BODY = 1, SLAB = 0.35; // how deep escalators and stairs reach below their steps
+export const BODY = 1; // how deep escalators reach below their steps
+const SLAB = 0.35; // and stairs
 const HEAD = 2.2; // so much room somebody needs over their feet
-const INNER = 0.5, RAIL = 0.6; // half the width of the steps, and from their middle to the handrail
-const DECK = 0.17, TOP = 0.93; // the steel beside the steps lies so high above them, and the handrail
+export const INNER = 0.5; // half the width of the steps
+const RAIL = 0.6; // from their middle to the handrail
+export const DECK = 0.17; // the steel beside the steps lies so high above them
+const TOP = 0.93; // and the handrail
 const ROUND = 0.43; // the round ends of the handrails
 const BRIGHT = 0xb9bec2, STEEL = 0x979da2, MIRROR = 0x55595e, RUBBER = 0x131416, BLACK = 0x1c1e21, EDGE = 0xdca11a;
 
@@ -113,10 +116,10 @@ const along = (t, f, make) => standing(t, ...[f.place(0)[0], 0, f.place(0)[1]], 
 
 // wide: with its steel sides. comb, rail, plate: metres from the end of the slope to the end of the steps, of the handrail and of the
 // steel plate in the floor. glass: glass sides, or steel ones. runs: 'up' or 'down'. belly: the colour of what one sees from below.
-// through: the heights of the floors it passes on its way. shut: panels below it where nobody can stand, false where nobody sees them. notes: two boards on its sides,
-// [careful, stand on the left].
+// through: the heights of the floors it passes on its way. shut: panels below it where nobody can stand, false where nobody sees them. bare: the
+// station draws itself what one sees of it from beside and from below. notes: two boards on its sides, [careful, stand on the left].
 export function* escalator(t, flight) {
-  const { wide = 1.7, comb = 1.9, rail = 2.75, plate = 4, glass = true, belly = 0x5b1d21, through = [], shut = true, notes = null, runs = 'up' } = flight;
+  const { wide = 1.7, comb = 1.9, rail = 2.75, plate = 4, glass = true, belly = 0x5b1d21, through = [], bare = false, shut = !bare, notes = null, runs = 'up' } = flight;
   const f = lay({ ...flight, steps: 0 }), half = wide / 2, { long, at, y0, y1 } = f, { plain } = t, E = rail - ROUND, from = -rail + 0.12, to = long + rail - 0.12;
   walkable(t, f, -comb, long + comb + 0.3, 0.7);
   const list = levels(f, comb);
@@ -142,9 +145,9 @@ export function* escalator(t, flight) {
       // The steel beside the handrail, and the side one sees from outside, down to the floor or to its belly.
       b.use(BRIGHT, KIND.steel, { lit: LIT });
       const inner = glass ? INNER : RAIL, down = (s) => Math.max(y0, at(s) - BODY);
-      strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4), [deck, k * inner], [deck, k * half], UP);
+      if (!bare) strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4), [deck, k * inner], [deck, k * half], UP);
       b.use(STEEL, KIND.steel, { lit: LIT });
-      strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4, under(f, BODY, 0.02)), [deck, k * half], [down, k * half], [0, 0, k]);
+      if (!bare) strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4, under(f, BODY, 0.02)), [deck, k * half], [down, k * half], [0, 0, k]);
       if (glass) for (const [s, y, d] of [[from, y0, -1], [to, y1, 1]]) flat(b, [[s, y, k * INNER], [s, y, k * half], [s, y + DECK, k * half], [s, y + DECK, k * INNER]], [d, 0, 0]);
       else for (const [s, y, d] of [[-E, y0, -1], [long + E, y1, 1]]) round(b, s, y, d, k, half, plain);
       handrail(b, f, E, k, plain);
@@ -155,7 +158,7 @@ export function* escalator(t, flight) {
   along(t, f, (o) => {
     const { b } = o, a = under(f, BODY, 0.02);
     b.use(belly, KIND.panel, { lit: 0.6 });
-    strip(b, f, cuts(f, a, long + comb, 2.4), [-BODY, -half], [-BODY, half], DOWN);
+    if (!bare) strip(b, f, cuts(f, a, long + comb, 2.4), [-BODY, -half], [-BODY, half], DOWN);
     for (const y of [y0, ...through]) closed(o, b, f, half, BODY, belly, y === y0 ? -rail : under(f, 0, -0.1, y), shut, y);
     for (const [s, d, y] of [[-comb, -1, y0], [long + comb, 1, y1]]) {
       const e = s + d * 0.12, q = half - 0.06;

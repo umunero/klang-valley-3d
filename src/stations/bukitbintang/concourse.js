@@ -14,6 +14,7 @@ import { wayUp } from '../hall/ways.js';
 import { GLASS, board, standing } from '../parts.js';
 import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, GUIDE, HALL, HALL_RED, HALL_WALL, LIFT, MACHINES, OPENINGS, RED, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STREET } from './plan.js';
 import { sideStair } from './sidestair.js';
+import { widthAt } from './under.js';
 
 const LIT = 0.84, F = FLOORS.hall, R = F + CEILINGS.hall;
 const WEST = 0, EAST = Math.PI, NORTH = Math.PI / 2, SOUTH = -Math.PI / 2; // which way somebody walks, or something looks
@@ -280,14 +281,14 @@ export function* concourse(tools) {
 function* flights(t) {
   const { comb, rail, plate } = ESCALATOR;
   for (const { foot, top, v, low, high, runs } of ESCALATORS) {
-    // Two side by side touch each other, the single ones are a little less wide.
-    yield* escalator(t, { foot: [foot, v], top: [top, v], y0: FLOORS[low], y1: FLOORS[high], comb, rail, plate, wide: v < -7 ? 1.8 : ESCALATOR.wide, runs, through: low === 'lower' ? [FLOORS.upper] : [], belly: DARK_RED, notes: NOTES });
+    // Their sides, their undersides and the closed spaces below them: under.js
+    yield* escalator(t, { foot: [foot, v], top: [top, v], y0: FLOORS[low], y1: FLOORS[high], comb, rail, plate, wide: widthAt(v), runs, through: low === 'lower' ? [FLOORS.upper] : [], bare: true, notes: NOTES });
   }
-  for (const h of STAIRS.halves) yield* stairs(t, { foot: [h.foot, h.v], top: [h.top, h.v], y0: FLOORS[h.low], y1: FLOORS[h.high], wide: h.wide, steps: h.steps, flights: h.flights, rest: STAIRS.rest });
+  for (const h of STAIRS.halves) yield* stairs(t, { foot: [h.foot, h.v], top: [h.top, h.v], y0: FLOORS[h.low], y1: FLOORS[h.high], wide: h.wide, steps: h.steps, flights: h.flights, rest: STAIRS.rest, shut: h.low !== 'lower' });
   yield;
   landing(t);
   yield* sideStair(t, hall.wall);
-  for (const y of [FLOORS.lower, FLOORS.upper, F]) liftDoor(t, y, y === F ? CEILINGS.hall : 2.45); // so high is the hole in the walls of the platforms
+  liftDoor(t, F, CEILINGS.hall); // on the platforms: ends.js
 }
 
 // Half way up the stairs turn round on a landing beside the red wall.
@@ -309,7 +310,7 @@ function landing(t) {
   t.wall(u0, side, turn, side, y - 0.3, y + 1.2);
 }
 
-// The door of the lift, on all three levels.
+// The door of the lift in the hall.
 function liftDoor(t, y, high) {
   const half = (LIFT.u1 - LIFT.u0) / 2, deep = 0.05;
   standing(t, (LIFT.u0 + LIFT.u1) / 2, y, RED, NORTH, (o) => {

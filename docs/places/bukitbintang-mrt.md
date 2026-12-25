@@ -79,7 +79,8 @@ slanted and follow them down, with small round lamps. Two white beams go across 
 ## The two platforms
 
 Files in `src/stations/bukitbintang/`: `platforms.js` (doors, columns, floor, ceilings, walls), `doors.js` (the leaves that move), `redwall.js`,
-`shaft.js` (the open middle, railings, the edges of the openings), `things.js` (benches, posts, displays, hanging signs), `signs.js` (all pictures), `kit.js`
+`shaft.js` (the open middle, railings, the edges of the openings), `things.js` (benches, posts, displays, hanging signs), `ends.js` (the white walls behind the platforms and at their ends, the niche with the lift),
+`under.js` (the steel of the escalators and the closed spaces below them), `signs.js` (all pictures), `kit.js`
 (sizes that these files share), `mirror.js` (the surface that mirrors, only on strong devices), `room.js` (puts them together).
 
 How the photos were measured: the columns stand every 11.3 m and the doors every 5.65 m. With one length known, and with the lines that run

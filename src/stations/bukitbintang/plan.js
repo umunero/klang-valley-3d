@@ -31,7 +31,7 @@ export const DOORS = 5.65; // from the middle of one door of the trains to that 
 const every = DOORS * 2, row = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => Math.round((from + i) * every * 10) / 10);
 export const COLUMNS = { every, v: -2.19, long: 1.84, wide: 0.87, platform: row(-3, 3), hall: [-56.4, -48.2, ...row(-3, 3), [46.9, -3.9], [47, -13.1]] };
 // The strip with grooves in the floor that leads people who cannot see: its middle on both platforms, with one across at `cross`, and in the hall. [P]
-export const GUIDE = { wide: 0.3, platform: -4.07, cross: -30.9, hall: -3.18 };
+export const GUIDE = { wide: 0.3, platform: -4.07, cross: [-31.4, -30.6], hall: -3.18 }; // cross: to the lift, on platform 2 and on platform 1
 
 // Escalators. The slope of 30 degrees reaches from `foot` to `top`. Beyond both ends the steps run on level for a bit up to the comb, then
 // comes a steel plate in the floor, and the handrail ends in between.
@@ -97,8 +97,20 @@ export const SHAFT = { u0: -17.3, u1: 17.3, high: FLOORS.upper - 2.9 };
 // Black polished stone lies round the escalators, light stone everywhere else: u0, u1, v0, v1. [P]
 export const BLACK = { lower: [-26.5, 26.9, RED, -4.75], upper: [-27.5, 27.6, RED, -4.75], hall: [-22.5, 23, RED, -4.7] };
 
-// The lift from the hall to both platforms: its door looks towards the tracks. [M, P]
+// The lift from the hall to both platforms: its door in the hall looks towards the tracks. On the platforms: BEHIND. [M, P]
 export const LIFT = { u0: -33.2, u1: -30, v0: -14.2, v1: RED };
+
+// The wall behind the platforms, corner by corner, from the end wall at Lot 10 to where the red one begins. The lift stands back in a niche
+// there. On platform 2 a slanted wall with doors leads to it, behind that wall nobody walks. On platform 1 the walls of the stair to the gates
+// stand before it: between the second corner and the third its lowest flight comes out. [P: three films, measured with the doors]
+const NICHE = [[-33.3, -13.1], [-30.65, -13.1], [-30.65, RED]];
+const [{ top: TURN, at, wide }] = SIDE_STAIR.flights, FRONT = SIDE_STAIR.landings[0][3] + 0.02, BESIDE = at - wide / 2, BEGIN = SIDE_OPENING.ceiling[1][0];
+export const BEHIND = {
+  lower: [[PLATFORM.u0, -6.6], [-40.8, -6.6], [-35.1, -10.9], [-34.8, -10.9], [-34.8, -11.15], [-33.85, -11.15], [-33.85, -11], [-33.3, -11], ...NICHE],
+  upper: [[PLATFORM.u0, FRONT], [TURN, FRONT], [TURN, BESIDE], [BEGIN, BESIDE], [BEGIN, RED], [-33.3, RED], ...NICHE],
+};
+export const CLOSED = [[PLATFORM.u0, RED], [-33.3, RED], ...BEHIND.lower.slice(0, 8).reverse()]; // what lies behind the slanted wall
+export const LIFTDOOR = -31.65; // the middle of its door on both platforms, in the back wall of the niche
 
 export const HALL_RED = [-18.5, 20.4]; // so far the wall at RED is the red one. The rest of the hall is white. [M, P]
 // The hall: its walls, corner by corner, from the way to Pintu A along the long wall to Lot 10 and back. [M, simplified]

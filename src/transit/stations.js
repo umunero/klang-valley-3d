@@ -1717,8 +1717,7 @@ function* underRooms(t) {
   const { end } = L;
   const bare = s.style === 'KT'; // the airport trains have no platform doors
   // thick: how far its wall stands out. whole: the station draws the whole room itself, here it only gets what people stand on and bump into.
-  // tunnel: how much light is in the tunnel behind the glass, if it is darker than usual. ways: for each floor the stretches [u0, u1] of the wall
-  // behind the platform that a way of the station leads through: it puts up its own walls there
+  // behind: it also sets the wall behind the platform. tunnel: how much light is in the tunnel behind the glass, if it is darker than usual
   const look = roomOf(s) ?? {}, thick = look.thick ?? 0, { screens = {}, column = {}, whole = false } = look;
   const paint = look.wall ?? [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
   const levels = st.stacked ? [0, 1] : [0];
@@ -1729,7 +1728,7 @@ function* underRooms(t) {
     const island = p.edges[0] >= 0 && p.edges[1] >= 0;
     // Where a hall lies above, the escalators lead up through the ceiling.
     const well = s.passage?.stations[1] ? { u0: 8.4, u1: 17.5, w: 1.1 } : null;
-    const ways = look.ways?.[lv] ?? [], us = [...new Set([...range(-end, end, 6), ...ways.flat(), ...(well ? [-well.u1, -well.u0, well.u0, well.u1] : [])])].sort((q, r) => q - r);
+    const us = [...new Set([...range(-end, end, 6), ...(well ? [-well.u1, -well.u0, well.u0, well.u1] : [])])].sort((q, r) => q - r);
     const track = (e) => (e ? L.right : L.left);
     if (whole) {
       const rim = [...us.map((u) => [u, p.a(u)]), ...[...us].reverse().map((u) => [u, p.b(u)])];
@@ -1740,7 +1739,7 @@ function* underRooms(t) {
       const u0 = us[k - 1], u1 = us[k];
       for (const [e, f] of [[0, p.a], [1, p.b]]) {
         const out = e ? 0.05 : -0.05;
-        if (p.edges[e] < 0) { if (!ways.some(([a, c]) => u0 >= a && u1 <= c)) t.wall(u0, f(u0) - out, u1, f(u1) - out, F - 0.5, R); }
+        if (p.edges[e] < 0) { if (!look.behind) t.wall(u0, f(u0) - out, u1, f(u1) - out, F - 0.5, R); }
         // Up to there the rule of the platform edge holds people back, behind it the wall.
         else if (!bare && Math.max(Math.abs(u0), Math.abs(u1)) > L.long + 0.5) t.wall(u0, f(u0) - 2 * out, u1, f(u1) - 2 * out, F - 0.4, F + 2.6);
       }

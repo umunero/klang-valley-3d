@@ -528,7 +528,7 @@ export function richMaterial(key, { options = {}, vertexTop = '', vertex = '', n
         seen = mix(seen * 0.3, seen, smoothstep(-0.02, 0.2, r.y));
         if (lit > 0.02 || roofed) {
           // Inside, shiny floors mirror the rows of lamps on the ceiling.
-          vec2 dx = dFdx(at.xz), dy = dFdy(at.xz), ux = dFdx(vM), uy = dFdy(vM);
+          vec2 dx = dFdx(vFar.xz), dy = dFdy(vFar.xz), ux = dFdx(vM), uy = dFdy(vM); // not from 'at': its numbers are so large that small steps get lost
           float det = dx.x * dy.y - dx.y * dy.x;
           seen = vec3(0.05);
           if (wn.y > 0.5 && abs(det) > 1e-9) {
