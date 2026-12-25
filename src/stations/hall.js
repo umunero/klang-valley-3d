@@ -14,6 +14,8 @@ const TURN = 1.8; // metres up or down the stairs at which the game goes on to t
 
 const CEILING = 3.88; // of the platform below, above its floor
 const RISE = OUT.rise, RUN = RISE * SLOPE;
+// How deep the stairs to the platforms go: not through the ceiling of the highest one, or they would hang in front of its boards.
+const depth = ({ st }, { y }) => Math.min(RISE, y - FLOOR - CEILING - (st?.stacked ? Math.max(...st.ys) - st.y : 0));
 // From this height above the rails the player is in the hall, on its stairs down or above them. A low hall (one island platform, floor at
 // 6.9) must leave the climb of the platform escalators out: they bring the player up from 1.05 (the platform) to TURN above it, and there
 // the game puts the player at the stairs down. Only from a little higher is the player on the stairs of the hall.
@@ -30,7 +32,8 @@ const rect = ({ at: [u, v], dir: [du, dv], long = RUN, half = HALF }) => {
 // t: as in the room of a platform, with `escalator`, `floor` and `wall`.
 export function* build(t, plan) {
   const { b, plain } = t, { y: F, high, rooms, wells, exits, look } = plan, R = F + high, night = 0.7;
-  const ups = [...exits, ...(plan.links ?? [])].map(rect), downs = wells.map(rect);
+  const deep = depth(t, plan), down = deep * SLOPE;
+  const ups = [...exits, ...(plan.links ?? [])].map(rect), downs = wells.map((w) => rect({ long: down, ...w }));
   // What people bump into is looked up in a circle round the station (`s.r`, with the stairs in it). A long tunnel can reach out
   // of that circle, and then people stop at its end: so the rooms raise it. (Needed from the shared code: the same where `s.r` is made.)
   if (t.s && t.st) {
@@ -111,19 +114,21 @@ export function* build(t, plan) {
       shaft(t, at, dir, F, long, half);
       continue;
     }
-    stairs(t, at, dir, F, -RISE, (o) => {
+    stairs(t, at, dir, F, -deep, (o) => {
       const W = HALF;
       b.use(0x9a9fa3, KIND.panel, { lit: 0.5 });
       for (const k of [-1, 1]) {
-        flat(b, [[0, 0, k * W], [RUN, 0, k * W], [RUN, -RISE, k * W], [0, -RISE, k * W]], [0, 0, -k]);
-        rail(o, 0, k * (W + 0.06), RUN + 0.06, k * (W + 0.06));
+        flat(b, [[0, 0, k * W], [down, 0, k * W], [down, -deep, k * W], [0, -deep, k * W]], [0, 0, -k]);
+        o.wall(0, k * W, down, k * W, -deep, 0);
       }
-      flat(b, [[RUN, 0, -W], [RUN, 0, W], [RUN, -RISE, W], [RUN, -RISE, -W]], [-1, 0, 0]);
-      rail(o, RUN + 0.06, -W - 0.06, RUN + 0.06, W + 0.06);
-      b.use(0x1b1e22, 0, { night }).box(RUN, RUN + 0.1, 2.15, 2.95, -1.65, 1.65);
-      for (const k of [-1.4, 1.4]) b.box(RUN + 0.03, RUN + 0.07, 0, high, k - 0.02, k + 0.02, 'xXzZ');
-      face(o, name, RUN - 0.012, 2.2, 3.2, 0.7, -1);
-      quiet(b, RUN + 0.1, 2.19, 2.91, 1.61, night);
+      flat(b, [[down, 0, -W], [down, 0, W], [down, -deep, W], [down, -deep, -W]], [-1, 0, 0]);
+      o.wall(down, -W, down, W, -deep, 0); // who runs and jumps is here before the picture is dark
+      for (const k of [-1, 1]) rail(o, 0, k * (W + 0.06), down + 0.06, k * (W + 0.06));
+      rail(o, down + 0.06, -W - 0.06, down + 0.06, W + 0.06);
+      b.use(0x1b1e22, 0, { night }).box(down, down + 0.1, 2.15, 2.95, -1.65, 1.65);
+      for (const k of [-1.4, 1.4]) b.box(down + 0.03, down + 0.07, 0, high, k - 0.02, k + 0.02, 'xXzZ');
+      face(o, name, down - 0.012, 2.2, 3.2, 0.7, -1);
+      quiet(b, down + 0.1, 2.19, 2.91, 1.61, night);
     });
   }
   // Boards under the ceiling: what somebody reads who walks in the direction `dir`, and on
@@ -173,10 +178,11 @@ function rail({ b, g, wall }, x0, z0, x1, z1) {
 
 // An escalator beside stairs, up or down from a place in the hall.
 function stairs(t, [u, v], [du, dv], F, rise, more) {
+  const run = Math.abs(rise) * SLOPE;
   standing(t, u, F, v, Math.atan2(dv, du), (o) => {
-    t.escalator(o, 0, RUN, 0, rise, -HALF, -0.1);
-    t.b.use(0xa8a297, KIND.stone, { lit: LIT }).steps(0, RUN, 0, rise, -0.1, HALF);
-    t.floor([[0, 0, -HALF], [0, 0, HALF], [RUN, rise, HALF], [RUN, rise, -HALF]].map(([a, y, r]) => { const [p, q] = o.at(a, r); return [p, F + y, q]; }));
+    t.escalator(o, 0, run, 0, rise, -HALF, -0.1);
+    t.b.use(0xa8a297, KIND.stone, { lit: LIT }).steps(0, run, 0, rise, -0.1, HALF);
+    t.floor([[0, 0, -HALF], [0, 0, HALF], [run, rise, HALF], [run, rise, -HALF]].map(([a, y, r]) => { const [p, q] = o.at(a, r); return [p, F + y, q]; }));
     more(o);
   });
 }

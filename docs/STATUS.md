@@ -1,18 +1,22 @@
-# What is done and what is not (25 December 2026)
+# What is done and what is not (26 December 2026)
 
 ## Summary
 
 On 25 December 2026 several sessions on three devices built this version at the same time, and the leader joined it.
 
+**In work: the MRT station Bukit Bintang, inside.** The owner knows the station and found that what is in `main` is "all wrong". It is being built anew after a film, a cross-section and the
+map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). What stands below about its hall, stairs and platforms is the old one.
+
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
 - **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
-  its own stations, and the avatar is a traveller in a batik shirt. Nobody who knows the places has looked at them yet.
+  its own stations, and the avatar is a traveller in a batik shirt. The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong. So the insides of the
+  other underground stations are not to be trusted either, until somebody compares them with a film.
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows this version since 25 December 2026, 21:18. Only the owner can open it.
+- **The private page on claude.ai** shows the version of 25 December 2026, 20:14 (`a0f5a6b`), without the quicker trains and the boards that can be read again. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
 
@@ -73,7 +77,7 @@ On 25 December 2026 several sessions on three devices built this version at the 
 
 ## How it was checked
 
-- `npm test`: 985 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 1,038 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.
@@ -83,6 +87,9 @@ On 25 December 2026 several sessions on three devices built this version at the 
 - **The repairs of the walks** (in `main` since 20:14): on the Surface 746 times running and jumping on the stairs of the four walks and of twelve stations. Before, 449 of them ended
   below the steps, in no room or in an endless fall, now none. On seven small screens with the lesson on every button is free. On the PC a robot made all 18 changes on foot, 32 trips
   from the middle of a way, and nine trips with the lesson on, most of them before the last small repairs. [handover/walks.md](handover/walks.md)
+- **The quicker trains and the boards** (in `main` since 25 December, 23:46): on the Surface 55 of 56 pictures of the trains are the same as before, dot by dot, and one dot of the last one differs.
+  Drawing is 15 to 19 % faster on "lowest". One can read every board over the platform doors and over the doors to the walks. 864 runs down the stairs of five halls ended where they should;
+  before, 324 ended below them.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
