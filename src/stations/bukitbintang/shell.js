@@ -8,10 +8,12 @@
 import { FLOOR } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
+import { lid } from '../monorail/lid.js';
 import { boardAcross, standing } from '../parts.js';
 
 const DARK = 0x97999b, EDGE = 0x3f434c, PALE = 0xd9d8d2, CREAM = 0xcfc8b8, RED = 0xb5402f, WHITE = 0xf0f0ec, LAMP = 0xfff4dd;
 const BROWN = 0x4a443c, FASCIA = 0x77726a, STRIP = 0xe6cf7e, TUBE = 0xe9e6dc;
+const CAGE = 0xe0722a, CAGE_HALF = 0.32, FOOT = 0.64, LEAN = 1.2; // the orange cage round the foot of a post, where it stands on the platform, how far it leans
 const MID = -0.07, clamp = (k) => Math.max(0, Math.min(1, k)), mix = (a, b, k) => a + (b - a) * clamp(k);
 
 // ---------- the roof ----------
@@ -36,7 +38,7 @@ const WAY = 1.6, ARCH = 2.1; // half the width of the walkway, and of the round 
 
 // A round roof from `from` to `to` along x, its feet 2.7 m over the floor, which falls by `drop` over `run` metres from x = `top`.
 // Outside the ribbed metal, inside pale.
-function arch(o, { from, to, top, run, drop, color, plain }) {
+export function arch(o, { from, to, top, run, drop, color, plain }) {
   const { b } = o, n = plain ? 5 : 10, floor = (x) => -Math.max(0, ((x - top) / run) * drop);
   const ring = (x, up) => Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [x, floor(x) + 2.7 + Math.sin(q) * (1.25 + up), -Math.cos(q) * (ARCH + up)]; });
   const cuts = [from, ...(top > from && top < to ? [top] : []), to], outer = cuts.map((x) => ring(x, 0.08)), inner = cuts.map((x) => ring(x, 0));
@@ -56,32 +58,40 @@ function arch(o, { from, to, top, run, drop, color, plain }) {
 export const supports = ({ start: [u, vS], corner: [, vC] }) => (Math.abs(vC - vS) > 9 ? [[u, vC], [u, (vS + vC) / 2]] : [[u, vC]]);
 
 // One way from the hall to the street: the covered bridge over the street, a landing, and the stairs along the platform. `e.shape` has its
-// places in station coordinates: start (at the wall of the hall), corner, top of the stairs, and the run and drop of the stairs.
-function* way(t, e, tint) {
+// places in station coordinates: start (at the wall of the hall), corner, top of the stairs, the way they lead (`step`), and the run and drop.
+// The stairs leave the landing towards +u (`dir` 1, as at Bukit Bintang), towards -u (-1), or straight on, away from the hall (0, the bridge
+// goes on as the stairs): the roof, the walls and the front over the stairs follow `step`, and the parapet of the bridge is open on that side.
+export function* way(t, e, tint) {
   const { L, plain } = t, { shape, drop, side } = e, y = L.hall.y, run = shape.run, n = plain ? 5 : 10;
-  const [u0, vS] = shape.start, vC = shape.corner[1], span = Math.abs(vC - vS), top = shape.top[0] - u0, north = -side;
+  const [u0, vS] = shape.start, [cu, vC] = shape.corner, span = Math.abs(vC - vS), north = -side;
+  const [sx, sz] = shape.step, dir = sx, top = Math.hypot(shape.top[0] - cu, shape.top[1] - vC); // top: from the middle of the landing to the head of the stairs
   const cap = (o, x, low, color, to) => {
     o.b.use(color, KIND.paint, { night: 0.4 });
     flat(o.b, Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [x, low + 2.7 + Math.sin(q) * 1.33, -Math.cos(q) * (ARCH + 0.08)]; }), [to, 0, 0]);
   };
   // The bridge, from the wall of the hall out over the street: x runs outwards, z is to the north when `side` is -1.
   standing(t, u0, y, vS, (side * Math.PI) / 2, (o) => {
-    const { b: c } = o, end = span + WAY;
+    const { b: c } = o, end = span + WAY, open = dir * north; // `open`: the side of the landing (z = open * WAY) where the stairs leave; +u is z = north * WAY
     c.use(0xb9b6ae, KIND.concrete, { night: 0.3 }).box(0, end, -0.42, -0.02, -WAY - 0.15, WAY + 0.15, 'xXyzZ');
     c.use(0x8a8f92, KIND.steel, { night: 0.3 }).box(0, end, -0.1, 0, -WAY, WAY, 'Y');
     c.use(0xdadddc, KIND.panel, { night: 0.35 });
-    c.box(0.1, end, 0, 0.95, -north * WAY - 0.04, -north * WAY + 0.04, 'xXyYzZ'); // the side away from the stairs
-    c.box(0.1, span - WAY, 0, 0.95, north * WAY - 0.04, north * WAY + 0.04, 'xXyYzZ'); // the other, open where the stairs begin
-    c.box(end - 0.04, end, 0, 0.95, -WAY, WAY, 'xXyYzZ');
+    if (dir) {
+      c.box(0.1, end, 0, 0.95, -open * WAY - 0.04, -open * WAY + 0.04, 'xXyYzZ'); // the side away from the stairs
+      c.box(0.1, span - WAY, 0, 0.95, open * WAY - 0.04, open * WAY + 0.04, 'xXyYzZ'); // the other, open where the stairs begin
+      c.box(end - 0.04, end, 0, 0.95, -WAY, WAY, 'xXyYzZ');
+    } else for (const k of [-1, 1]) c.box(0.1, end, 0, 0.95, k * WAY - 0.04, k * WAY + 0.04, 'xXyYzZ'); // straight on: both sides go on as the walls of the stairs, the end is open
     c.use(CREAM, KIND.paint, { night: 0.45 });
-    for (let x = 0.4; x < end - 0.2; x += plain ? 6.4 : 3.2) for (const k of [-1, 1]) c.tube([x, 0, k * (ARCH - 0.1)], [x, 2.78, k * (ARCH - 0.1)], 0.06, 0.06, plain ? 4 : 6, false);
-    arch(o, { from: 0, to: end + 0.4, top: 1e4, run: 1, drop: 0, color: tint, plain });
-    cap(o, end + 0.41, 0, 0xdfe2e0, 1);
+    for (let x = 0.4; x < end - 0.2; x += plain ? 6.4 : 3.2) for (const k of [-1, 1]) {
+      if (dir && k === open && x > span - WAY - 0.1) continue; // no post where the stairs begin
+      c.tube([x, 0, k * (ARCH - 0.1)], [x, 2.78, k * (ARCH - 0.1)], 0.06, 0.06, plain ? 4 : 6, false);
+    }
+    arch(o, { from: 0, to: dir ? end + 0.4 : end, top: 1e4, run: 1, drop: 0, color: tint, plain });
+    if (dir) cap(o, end + 0.41, 0, 0xdfe2e0, 1);
   });
   yield;
-  // The stairs: x runs down them from the middle of the landing, z is to the east. A slab below the steps, side walls with a rail,
-  // the round roof over them, and at the foot a front with the name of the station.
-  standing(t, u0, y, vC, 0, (o) => {
+  // The stairs: x runs down them from the middle of the landing along `step`, z is to the left of that. A slab below the steps, side walls with
+  // a rail, the round roof over them, and at the foot a front with the name of the station.
+  standing(t, cu, y, vC, Math.atan2(sz, sx), (o) => {
     const { b: c } = o, w = WAY;
     c.use(0xb9b6ae, KIND.concrete, { night: 0.25 });
     flat(c, [[top, -0.42, -w], [top + run, -drop - 0.3, -w], [top + run, -drop - 0.3, w], [top, -0.42, w]], [0, -1, 0]);
@@ -115,7 +125,7 @@ export const shell = {
   high: (u, v) => roofAt(u, v) - 0.4 - FLOOR,
   legs: false,
 
-  *roof({ b, L, plain }) {
+  *roof({ b, L, plain, wall }) {
     const rings = plain ? 9 : 15, N = plain ? 6 : 10, M = plain ? 6 : 8, sides = plain ? 4 : 6;
     const us = Array.from({ length: rings }, (_, i) => mix(...ROOF_ENDS, i / (rings - 1)));
     const bow = (u, lower = 0, n = N) => Array.from({ length: n + 1 }, (_, i) => { const v = MID + half(u) * ((2 * i) / n - 1); return [u, roofAt(u, v) - lower, v]; });
@@ -137,16 +147,24 @@ export const shell = {
       const q = [under[r][i], under[r][i + 1], top[r][i + 1], top[r][i]];
       b.face(k < 0 ? q : q.reverse());
     }
-    // White bows, on slanted posts in pairs whose lower part is red.
+    // White bows, on slanted posts in pairs whose lower part is red. As in the photos the feet stand on the platform, two thirds of the way from
+    // the wall at the back to the track, each in an orange cage, and the posts lean out over the wall as they go up. People walk round them.
+    const [left, right] = L.platforms;
     for (let u = -24; u <= 28; u += plain ? 13 : 6.5) {
       yield;
       b.use(WHITE, KIND.paint, { night: 0.45 });
       const q = bow(u, 0.42, M);
       for (let i = 1; i <= M; i++) b.beam(q[i - 1], q[i], 0.14, 0.24);
-      for (const v of [L.v0 + 0.25, L.v1 - 0.25]) for (const k of [-1, 1]) {
-        const to = [u + k * 1.6, roofAt(u + k * 1.6, v * 1.12) - 0.3, v * 1.12], foot = [u, FLOOR, v], knee = foot.map((p, i) => mix(p, to[i], 0.4));
-        if (!plain) b.use(RED, KIND.paint, { night: 0.45 }).tube(foot, knee, 0.13, 0.13, sides, false);
-        b.use(CREAM, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, to, 0.11, 0.11, sides, false);
+      for (const [back, edge, out] of [[left.a(u), left.b(u), -1], [right.b(u), right.a(u), 1]]) {
+        const v = back + (edge - back) * FOOT, top = v + out * LEAN;
+        for (const k of [-1, 1]) {
+          const to = [u + k * 1.6, roofAt(u + k * 1.6, top) - 0.3, top], foot = [u, FLOOR, v], knee = foot.map((p, i) => mix(p, to[i], 0.4));
+          if (!plain) b.use(RED, KIND.paint, { night: 0.45 }).tube(foot, knee, 0.13, 0.13, sides, false);
+          b.use(CREAM, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, to, 0.11, 0.11, sides, false);
+        }
+        if (!plain) b.use(CAGE, KIND.paint, { night: 0.4 }).box(u - CAGE_HALF, u + CAGE_HALF, FLOOR, FLOOR + 0.4, v - CAGE_HALF, v + CAGE_HALF, 'xXyYzZ');
+        const h = CAGE_HALF;
+        for (const [a, c, d, f] of [[-h, -h, h, -h], [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]]) wall(u + a, v + c, u + d, v + f, FLOOR - 0.2, FLOOR + 3);
       }
     }
     // Lamps under the roof, above the platforms.
@@ -157,6 +175,7 @@ export const shell = {
   // A flat spine 7 m wide below the hall, and on both sides a rib every 4.38 m that rises to the outer edge.
   *deck({ b, L, plain }) {
     const y = L.hall.y, [D0, D1] = DECK, [V0, V1] = deckSides(L), U = L.hall.u, ribs = 15;
+    lid(b, L);
     b.use(BROWN, KIND.concrete, { night: 0.3 }).box(D0, D1, y - 0.25, y - 0.02, V0, V1, 'xXyzZ');
     b.box(D0, D1, y - 1.1, y - 0.25, MID - 3.5, MID + 3.5, 'xXyzZ');
     // Beyond the platform the floor of the deck has a top, so that one does not look through it.

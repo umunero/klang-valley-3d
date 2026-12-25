@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readdirSync } from 'node:fs';
 import test from 'node:test';
 import { EXIT, FLOOR, GATES, toWorld } from '../shared/station.js';
+import { SITES } from '../shared/stations.js';
 import { arrange } from '../src/stations/boards.js';
 import { Streets, know, knowLine, ownOf } from '../src/stations/index.js';
 import { board } from '../src/stations/parts.js';
@@ -464,6 +465,7 @@ function kindsOf({ lines: ids = [], codes }) {
   const kinds = new Map();
   for (const { st, kind, L, exits, galleries, passage } of list) {
     if (!(codes ? Object.values(st.codes).some((c) => codes.includes(c)) : Object.keys(st.codes).some((id) => ids.includes(id)))) continue;
+    if (!passage && SITES.some((s) => s.codes?.some((c) => Object.values(st.codes).includes(c)))) continue; // it has a file of its own, no look comes here
     const key = [kind, L.hall?.y > 0, ...L.platforms.map((p) => p.edges.map((e) => e >= 0)), exits.length, galleries.length, !!passage].join();
     if (!kinds.has(key)) kinds.set(key, Object.values(st.codes)[0]);
   }

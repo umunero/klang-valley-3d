@@ -245,6 +245,62 @@ export const SITES = [
     // ("GIM KUAT", "CAFE LORONG"). It has none: the file builds the real one. [x, z, radius] round the middle of its corners.
     hide: [[-1752.2, 937.8, 3]],
   },
+  {
+    // Imbi: the monorail station over Jalan Imbi, and Berjaya Times Square. See docs/places/imbi.md.
+    id: 'imbi', codes: ['MR5'],
+    // The five entrances as in OpenStreetMap (25 December 2026): the stairs end within 4 m of them. A, C and D lead along the platform, B
+    // and E too (E: the steel stair tower of Berjaya Times Square). B stands 1.5 m to the west of the entrance of the map, and E 2.5 m nearer to the
+    // station: farther out its stairs were inside the wall of the hotel. See docs/places/imbi.md.
+    exits: {
+      MR5: [
+        { name: 'A', u: 26, side: -1, out: 11.4, dir: 1 }, { name: 'B', u: -0.5, side: -1, out: 3.1, dir: 0 }, { name: 'C', u: 28.5, side: 1, out: 9.8, dir: 1 },
+        { name: 'D', u: 2.6, side: 1, out: 6.6, dir: -1 }, { name: 'E', u: 12, side: 1, out: 18.3, dir: -1 },
+      ],
+    },
+    // Two columns of the footbridges that `drop` takes away: they would stand there and hold nothing.
+    columns: [[[-245.3, 1645.1]], [[-232, 1695.8]]],
+    // The raised footways and steps of the map around the station: the file of the station builds one way for each exit, and these would
+    // hang in the air beside them (the long steps from A and C stop at 1.2 m and at the first bridge).
+    drop: [
+      [-209.4, 1638.8, -223.5, 1644.9], [-194.6, 1678.4, -216.2, 1685.2], [-225.2, 1687.9, -227.6, 1688.6], [-237.5, 1658.6, -239.8, 1651.3],
+      [-236.7, 1680.5, -235.3, 1685.7], [-243.8, 1688.5, -235.3, 1685.7], [-239.8, 1651.3, -232.1, 1648.6],
+    ],
+    // Berjaya Times Square: the 23 buildings of the map (both towers of 203 m, the front block, the blocks behind it, the strips beside the
+    // towers, the two round roofs) that src/stations/imbi/timessquare.js draws again. Circles round the middle of their corners, as in
+    // docs/places/timessquare.md: through `mend()` they take away these 23 and no other building. Six boxes of the map stay, because the file does
+    // not draw them: a strip at (-56.1, 1727.7), the two bay-window blocks of the hotel at (-228.1, 1744.6) and (-217.9, 1776.4), a strip at
+    // (-51.9, 1808.3) and two low parts at (-38, 1730.6) and (-21.2, 1726.3). The two low buildings in front of the hotel stay too.
+    hide: [
+      [-53.8, 1692.0, 1.5], [-215.6, 1741.1, 1.5], [-51.4, 1656.8, 1.5], [-40.9, 1688.9, 1.5], [-30.9, 1720.7, 1.5], [-76.5, 1663.8, 1.5],
+      [-66.2, 1696.0, 1.5], [-202.9, 1737.6, 1.5], [-192.8, 1769.4, 1.5], [-142.8, 1770.5, 1.5], [-158.3, 1795.0, 1.5], [-129.4, 1741.1, 1.5],
+      [-64.0, 1785.6, 1.5], [-136.6, 1713.9, 1.5], [-47.3, 1666.3, 1.5], [-33.1, 1710.7, 1.5], [-38.9, 1688.0, 1.5], [-222.0, 1766.9, 1.5],
+      [-230.3, 1745.3, 1.5], [-183.6, 1765.4, 1.5], [-158.8, 1701.5, 1.5], [-125.4, 1694.4, 1.5], [-80.9, 1733.8, 1.5],
+      // Two more of the map that are no houses: the roofs over the stairs of the station itself (OpenStreetMap ways 583622245 and 583622244,
+      // `building=yes` and `layer=2`, nothing else; a satellite picture shows no shop houses there). The game drew them as four-storey houses with
+      // shops, 24 m long, right on top of the stairs of B and D.
+      [-229.9, 1686.6, 1.5], [-240.2, 1654.6, 1.5],
+    ],
+  },
+  {
+    // Hang Tuah, the monorail station and the way to LaLaport. See docs/places/hangtuah.md. The LRT station next to it is `hangtuahlrt`: one
+    // station has one look, so each has its own file.
+    // Entrances as in OpenStreetMap (25 December 2026), with the stairs along the street as in Street View (Jun 2024): A and B on the north side,
+    // C on the south side. Entrance D of OpenStreetMap is the escalator up to the link bridge, see `links`.
+    id: 'hangtuah', codes: ['MR4'],
+    exits: {
+      MR4: [{ name: 'A', u: -0.5, side: -1, out: 6.4, dir: -1 }, { name: 'B', u: 16.1, side: -1, out: 4.5, dir: 1 }, { name: 'C', u: -16.5, side: 1, out: 6.5, dir: -1 }],
+    },
+    // The covered link from the door of the hall (the hall is 7.9 m over the street here) over the road and the roof of the round building
+    // beside the LRT station, and on to the west door of LaLaport. The same line is `LINK` in src/stations/hangtuah/link.js, and a test checks it.
+    links: [own(wide([[-612.9, 1911.8, 8.05], [-602.9, 1927.3, 8], [-591.1, 1930.8, 7.6], [-529, 1921.8, 6.6]], 3.2))],
+    // Map buildings that are drawn again here: the two grey boxes of the map that stand for the covered link and the covered escalator (the link
+    // goes through them), then the five parts of LaLaport (the same circles as `HIDE` in src/stations/hangtuah/lalaport.js, a test checks it).
+    hide: [[-555, 1929.4, 3], [-566.7, 1917.1, 3], [-421.2, 1950.8, 3], [-372.2, 1910.8, 3], [-410.3, 1864.6, 3], [-483.5, 1916.3, 3], [-404, 1935.6, 3]],
+  },
+  {
+    // Hang Tuah, the LRT: the Ampang and Sri Petaling lines in one station on the ground, with the white building of the link beside it.
+    id: 'hangtuahlrt', codes: ['AG9', 'SP9'],
+  },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
