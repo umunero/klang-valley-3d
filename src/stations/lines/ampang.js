@@ -14,6 +14,7 @@ const WHITE = 0xece9e2, PANEL = 0xe3e1da, BLUE = 0x1d4e9f, STEEL = 0xc2c8cb, DAR
 const TILE = 0xc3c9cb, INLAY = 0x7d8791;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const GREEN = 0x2f8f5b;
+const BESIDE = 0.35; // from the opening of a stair to the middle of a column of the roof beside it, which is 0.3 thick
 
 // A few big ceiling fans in a row along the hall, where the ceiling is not open for the stairs: four, or two on weak devices.
 function* fans(t, { z0, z1, high, clear }) {
@@ -81,6 +82,13 @@ export const roofOf = (o = {}) => {
     for (const [pi, p] of L.platforms.entries()) {
       const island = p.edges[0] >= 0 && p.edges[1] >= 0, side = p.edges[1] >= 0 ? 1 : -1; // side: from the outer edge towards the train
       const nearStair = (u) => L.stairs.some((q) => q.platform === pi && u >= Math.min(q.u0, q.u1) - 4 && u <= Math.max(q.u0, q.u1) + 4);
+      // A column that would stand over the opening of a stair, on nothing, moves along the platform to the floor beside it.
+      const onFloor = (u) => {
+        const q = raised && L.stairs.find((q) => q.platform === pi && u > Math.min(q.u0, q.u1) - BESIDE && u < Math.max(q.u0, q.u1) + BESIDE);
+        if (!q) return u;
+        const [from, to] = [Math.min(q.u0, q.u1) - BESIDE, Math.max(q.u0, q.u1) + BESIDE];
+        return u - from < to - u ? from : to;
+      };
       const N = raised ? (plain ? 4 : 8) : island ? 2 : 1; // on the ground an island has a V, so it needs a ring in the middle
       for (const [from, to] of spans) {
         yield;
@@ -123,8 +131,9 @@ export const roofOf = (o = {}) => {
         }
         // Columns, arches and lamps.
         const mine = posts.filter((u) => u >= from - 0.5 && u <= to + 0.5);
-        for (const [i, u] of mine.entries()) {
+        for (const [i, place] of mine.entries()) {
           yield;
+          const u = onFloor(place);
           const m = (p.a(u) + p.b(u)) / 2, v = island ? m : (side > 0 ? p.a(u) : p.b(u)) + side * 0.16;
           const crown = island ? at(u, 0.5)[1] : at(u, 0)[1];
           b.use(columns, KIND.paint, { night: 0.5 }).tube([u, FLOOR, v], [u, crown - 0.06, v], 0.15, 0.15, plain ? 5 : 8, false);
@@ -139,6 +148,7 @@ export const roofOf = (o = {}) => {
             const [q, r] = [at(u, k / 6), at(u, (k + 1) / 6)];
             b.beam([q[0], q[1] - 0.12, q[2]], [r[0], r[1] - 0.12, r[2]], thick, thick + 0.02);
           }
+          if (u !== place) continue; // beside a stair the struts would hang before the sign of the exit
           const [q, r] = [at(u, 1 / 6), at(u, 4 / 6)];
           b.beam([q[0], q[1] - 0.12, q[2]], [u, FLOOR + 2.6, v], thick * 0.75, thick * 0.85);
           b.beam([r[0], r[1] - 0.12, r[2]], [u, FLOOR + 2.6, v], thick * 0.75, thick * 0.85);
@@ -228,7 +238,7 @@ export default {
         if (p.edges[e] < 0) continue;
         for (let u = -end + 9; u < end - 6; u += 18) {
           const z = f(u) + k * 1.5, w = 1.1;
-          b.use(0xf2c40e, KIND.paint, PLATFORM).face([[u - 1.1, 0.012, z - w], [u - 1.1, 0.012, z + w], [u + 1.1, 0.012, z + w], [u + 1.1, 0.012, z - w]].map((q, i) => (k > 0 ? q : q)).reverse());
+          b.use(0xf2c40e, KIND.paint, PLATFORM).face([[u - 1.1, 0.012, z - w], [u - 1.1, 0.012, z + w], [u + 1.1, 0.012, z + w], [u + 1.1, 0.012, z - w]]);
           b.use(DARK, KIND.paint, PLATFORM);
           for (const d of [-0.66, 0, 0.66]) b.face([[u + d - 0.3, 0.016, z], [u + d, 0.016, z + 0.3], [u + d + 0.3, 0.016, z], [u + d, 0.016, z - 0.3]]);
         }
