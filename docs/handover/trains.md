@@ -75,14 +75,79 @@ seats, pale green-grey walls, two wide warm lamp panels, stainless poles, no str
 in rows that face the front, here they keep the places of the benches (the layout is fixed by `seatsOf()`). The newer kind with the oval
 black face and a purple stripe is left for later, as asked.
 
+## The nose and the length of the car
+
+The lean and the bumps of a nose used to push its lower part out past the end of the car (0.06 m to 0.6 m, most for KLIA Transit). Now
+`skinOf()` in `noses.js` presses the whole skin back until its tip is at the end of the car. A train is not longer than before, and platforms
+and buffer stops keep their places. `nose` in `LOOKS` has not changed for any kind (`travel.js` reads it), and `layoutOf()` and `seatsOf()`
+give the same numbers as at the start for all lines (checked against the old code, and by `tests/trains.test.js`).
+
 ## Numbers (triangles of one car: end car / middle car; limits 10,000 / 1,600 / 250)
 
-Measured with `studio.stats()`, in the studio (a car alone):
+Measured in the studio (`studio.stats()`), and checked by `tests/trains.test.js`. Before: 3,800 to 8,300 near, 840 to 1,410 plain, 90 to 170 far.
 
-| kind | near | plain | far |
+| kind | near | plain (22 to 120 m) | far |
 |---|---|---|---|
 | PY | 8,604 / 7,526 | 1,289 / 1,074 | 223 / 114 |
 | KG | 9,351 / 8,004 | 1,499 / 1,204 | 231 / 122 |
+| KJ | 6,209 / 5,002 | 1,280 / 986 | 229 / 106 |
+| AG, SP | 6,242 / 4,570 | 1,348 / 1,026 | 215 / 106 |
+| MR | 5,295 / 4,130 | 1,012 / 762 | 230 / 122 |
+| SA | 7,266 / 5,964 | 1,387 / 1,172 | 193 / 106 |
+| KT | 5,272 / 4,578 | 1,196 / 1,034 | 175 / 102 |
 
-Time to build all kinds at the start (`studio.buildMs`, same machine, nothing else running): before 27 ms, now see the last section.
-`npm run check:devices` was **not measured** (six sessions share the Mac).
+How the limits are kept: the nose is cut into fewer rings at the plain and far levels, small painted areas have `lod` (they are left out
+farther away), the plain form has single poles, no straps, one plate for each door leaf, and the far form is a box with the nose and a few
+colours. No model of Blender is used (see below).
+
+## Time to build all kinds at the start
+
+All kinds are made in the workshop (a background thread), so the lesson does not wait for them. Seven kinds, each at three distances, end and
+middle car (42 shapes):
+
+| | before | now |
+|---|---|---|
+| In the studio, main thread (`studio.buildMs`), Mac idle | 27 ms | not measured idle: 46 ms at best, 160 to 205 ms while other sessions ran (load 3.4) |
+| In Node, the first run (like a worker) | 37 ms (6 kinds) | 65 ms (7 kinds) |
+| In Node, best of 15 warm runs | 20 ms | 36 ms |
+
+So it costs about 30 ms more of work in the background, a part of it for the seventh kind (Putrajaya is now its own kind). Not measured on
+a phone. `npm run check:devices` was **not measured** (six sessions share the Mac).
+
+## What was checked, and what was not
+
+Checked:
+
+- `npm test`: 179 pass, 0 fail (173 before, 6 new in `tests/trains.test.js`). `npm run build` passes.
+- Pictures in the studio, one platform with a train of each line, 13 views for each (platform, close, front, side, the two simple forms,
+  far, roof, inside, across, cab, night outside, night inside), before and after: `check-results/trains/all-lines.jpg` (not in git).
+- Plain and far forms keep the colours, so the line is known from afar.
+
+Not checked:
+
+- The kinds in the real city (the snippet of job 9b in `docs/NEXT.md`), by night or by day, and on a phone or an old device. No tests on the
+  owner's phone, no Safari or Firefox.
+- The speed of the picture in the city with the new trains (`check:devices`).
+- Details that no photo showed: the seats of Shah Alam (blue is a guess), the colour of the floor of Shah Alam and KLIA Transit.
+
+Not made:
+
+- The second kinds of Kelana Jaya (blue wedges) and KLIA Transit (CRRC Equator, oval black face), as the job says.
+- The pods in the middle of the aisle of the Monorail, and the rows of seats of KLIA Transit that face the front: `seatsOf()` may not change.
+- Poles and straps for the avatar of B5: their places are not exported (the poles stand at the doors, the straps every `every` metres along
+  the rails; ask if they are wanted).
+
+## Why no Blender
+
+Everything is made in code. The noses have to follow the car's outline exactly and carry the lamps that turn red at the back (`b.more`),
+which the tool for Blender does not know. They also come at three levels of detail from the same numbers, and a nose has to be changed
+many times to look right. In code a change is one reload in the studio, and the trains cost nothing to load at the start (no file, no
+parser in the worker). `models/README.md` is unchanged.
+
+## For the others
+
+- New files outside the list of B6: `src/transit/noses.js` (needed by `cars.js`), `dev/trains.html`, `dev/trains.js`,
+  `dev/trains-receiver.mjs`, `dev/trains-sheet.mjs` (the studio and its tools; only for developers, not in the build). They can be removed
+  without changing the game, except `noses.js`.
+- `familyOf()` has a new kind `PY`; `KG` is what was `MRT`. Anything that reads `line.family` keeps working (`travel.js` and the tests do).
+- To see the studio: `npm run dev:still`, then open `/dev/trains.html`. In the console: `studio.show('KT')`, `studio.views('KT')`, `studio.stats()`.
