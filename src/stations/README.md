@@ -33,6 +33,9 @@ export default {
 
 `far` and `near` must both be there, and an own `entrances` needs every exit of the station.
 
+Stations without a file here get the look of their line from [lines/](lines/README.md). The keys for the ticket hall and the platforms above
+the ground stand there (`inside`, `platform`, `signs`). They work in the file of a station too.
+
 **`t`** has `b` (a `Build`, see [the landmarks](../landmarks/README.md)), `g` (the same for glass), `plain` (a weak device:
 build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into) and `part(name)` (a board). `yield` now and then: the
 game goes on with it at the next picture. Import only what needs no three.js, so that the tests can build it too.
@@ -66,7 +69,7 @@ game goes on with it at the next picture. Import only what needs no three.js, so
   ceiling of the hall 2.05 below them, its floor 5.4 (on the ground: 6.9 above, half-sunken: 5.45 above).
 - `t` has more here: `L` (all sizes, see `stationLayout()` in `shared/station.js`), `exits` (each with its `shape`), `galleries`
   as `{ u0, u1, v, exits }` (from the end of the hall to the farthest bridge, and their middle across), `columns` as
-  `[along, across]`, `color` of the line, `ground(along, across)`. `wall` takes the same places: columns need one, or people
+  `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `color` of the line, `ground(along, across)`. `wall` takes the same places: columns need one, or people
   walk through them.
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
 

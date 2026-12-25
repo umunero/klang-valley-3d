@@ -7,7 +7,7 @@ import { FLOOR, toWorld } from '../shared/station.js';
 import { Player } from '../src/life/player.js';
 import { know } from '../src/stations/index.js';
 import { Guide } from '../src/transit/guide.js';
-import { built, hung, terrain } from './built.js';
+import { built, hung, painted, terrain } from './built.js';
 
 // How many corners each of its things has.
 const corners = (s) => [...s.outer.objects, ...s.inner.objects].map((o) => o.geometry.attributes.position.count);
@@ -67,18 +67,6 @@ for (const code of ['KJ10', 'KG17', 'PY23', 'KJ9']) {
 
 // ---------- the look of a platform below ground ----------
 
-// All corners in one colour, as [along the platform, up from the rails, across it].
-function painted(s, hex, part = 'inner') {
-  const want = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], { tx, tz } = s.st, out = [];
-  for (const { geometry: { attributes: { position: p, aPaint: c } } } of s[part].objects) {
-    for (let i = 0; c && i < c.count; i++) {
-      if (want.some((v, k) => c.array[i * c.itemSize + k] !== v)) continue;
-      const x = p.getX(i), z = p.getZ(i);
-      out.push([x * tx + z * tz, p.getY(i), z * tx - x * tz]);
-    }
-  }
-  return out;
-}
 const middle = (s, u) => (s.L.platforms[0].a(u) + s.L.platforms[0].b(u)) / 2;
 // The corners of every column for itself: along the platform there are metres between two.
 function apart(points) {

@@ -5,12 +5,13 @@ import { EXIT, GATES, STAIR } from '../../shared/station.js';
 
 // The gates behind a door, across its middle: railings on both sides, between them three machines with two lanes.
 export const RAIL = EXIT / 2 + 0.05, MACHINES = [-1.5, 0, 1.5], THICK = 0.13, HALF = 0.75; // half as thick and as long as a machine
-const LANE = 0.75;
+export const LANE = 0.75; // from the middle of the gates to that of a lane
 const END = GATES + HALF; // from the door to the end of the railings
 
 const BODY = 0.36; // people keep this far from things: a little more than they are wide
 const TURN = 0.45; // and turn this far from a corner
 const EACH = 0.3; // a way with one turn less may be this much longer
+const PASS = 1.3; // so much room stays beside gates and stairs
 
 // The doors of a hall that have gates: to the street, to bridges of its own and to the galleries. at(a, d): the place a metres
 // along the wall from the middle of the door and d metres into the hall.
@@ -20,6 +21,23 @@ export function gatesOf({ L, exits, galleries, own }) {
     return { exits: [e], axis: 'z', at: (a, d) => [e.u + a, wall - e.side * d] };
   });
   return [...sides, ...galleries.map((g) => ({ exits: g.exits, axis: 'x', at: (a, d) => [g.u0 - Math.sign(g.u0) * d, g.v + a] }))];
+}
+
+// The free places along the end walls of a hall, the widest one first, where ticket machines, posters or a counter can stand. k: at
+// which end, from, to: across the platforms, deep: so far they may reach into the hall.
+export function endsOf(s) {
+  const { hall, stairs, raised, v0, v1 } = s.L, deep = raised ? 2.4 : 1.2, out = [], gates = gatesOf(s).map(({ at }) => [...at(-RAIL, 0), ...at(RAIL, END)]);
+  for (const k of [-1, 1]) {
+    const taken = gates.filter(([a, , b]) => Math.max(a * k, b * k) > hall.u - deep - PASS).map(([, a, , b]) => [Math.min(a, b) - PASS, Math.max(a, b) + PASS]);
+    if (!raised) for (const { u0, v } of stairs) if (u0 * k > 0) taken.push([v - STAIR / 2 - PASS, v + STAIR / 2 + PASS]);
+    if (s.passage) taken.push([-0.1, 0.1]); // the wall between the two halves of that hall
+    let from = v0 + 0.12;
+    for (const [a, b] of [...taken.sort((p, q) => p[0] - q[0]), [v1 - 0.12, Infinity]]) {
+      if (a - from >= 1.2) out.push({ k, from, to: a, deep });
+      from = Math.max(from, b);
+    }
+  }
+  return out.sort((p, q) => q.to - q.from - (p.to - p.from));
 }
 
 // What people walk around in a hall, as [u0, u1, v0, v1], and the places where they turn.
@@ -41,6 +59,11 @@ function planOf(s) {
       const k = Math.sign(u1 - u0);
       for (const side of [-1, 1]) for (const u of [u0 - k * TURN, u1 + k * TURN]) turns.push([u, v + side * (STAIR / 2 + TURN)]);
     }
+  }
+  // What a station or a line puts there itself.
+  for (const [u0, u1, v0, v1] of s.stands ?? []) {
+    boxes.push([u0, u1, v0, v1]);
+    for (const u of [u0 - TURN, u1 + TURN]) for (const v of [v0 - TURN, v1 + TURN]) turns.push([u, v]);
   }
   const room = [-L.hall.u + BODY, L.hall.u - BODY, L.v0 + BODY, L.v1 - BODY];
   return { boxes, turns: turns.filter((p) => within(room, p, 0) && !boxes.some((b) => within(b, p, BODY))) };

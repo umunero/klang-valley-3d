@@ -5,23 +5,13 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EXIT, toWorld } from '../shared/station.js';
 import { built, terrain } from './built.js';
-import { led } from './walker.js';
+import { led, legsOf } from './walker.js';
 import { Guide } from '../src/transit/guide.js';
 
 // One station of each kind: one platform, between the tracks, beside them (with the exits at the ends, in the middle, only one), on
 // the ground, and half below it.
 const KINDS = ['KJ37', 'KJ31', 'KJ33', 'KJ22', 'KJ18', 'AG18', 'KT5', 'AG12', 'KJ4', 'MR7'];
 const stationOf = (code) => (stationOf[code] ??= built(code));
-
-// The parts of a route that lead out of a station, or in to a train at one of its platforms.
-function legsOf(s, exit, platform, out) {
-  const { st } = s, e = s.exits[exit], stop = s.edges.find((q) => q.platform === platform && q.stops.length)?.stops[0];
-  const mid = { x: st.x, z: st.z, name: st.name, station: st.id }, spot = { ...mid, x: e.sx, z: e.sz, exit };
-  const shop = { x: e.sx + Math.cos(e.out) * 40, z: e.sz + Math.sin(e.out) * 40, name: 'a shop' }, walk = { kind: 'walk', seconds: 60, metres: 60 };
-  if (out) return { from: mid, to: shop, end: shop, legs: [{ ...walk, part: 'out', from: mid, to: spot }, { ...walk, part: 'street', from: spot, to: shop }] };
-  const train = { line: stop.line.index, d: stop.d, towards: '' };
-  return { from: shop, to: mid, end: mid, legs: [{ ...walk, part: 'in', from: spot, to: mid }, { ...train, kind: 'wait', seconds: 60, station: st.id }, { ...train, kind: 'ride', seconds: 60, stations: [st.id, st.id] }] };
-}
 
 // Where people stand on a platform: beside each track, before, between and behind the stairs, and in the middle between the stairs.
 function places({ st, L }, platform) {

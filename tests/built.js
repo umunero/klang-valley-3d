@@ -16,9 +16,9 @@ const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.
 const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin')), transit = zlib.gunzipSync(data('transit.bin'));
 export const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
 
-// change: what is different about the station. file: what it brings of its own.
+// change: what is different about the station. file: what it brings of its own. plain: for a weak device.
 let files = 0;
-export function built(code, change = () => {}, file = null) {
+export function built(code, change = () => {}, file = null, plain = false) {
   const network = new Network(JSON.parse(transit)), st = network.stations.find((s) => Object.values(s.codes).includes(code));
   change(st);
   if (file) {
@@ -29,7 +29,7 @@ export function built(code, change = () => {}, file = null) {
   const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, chores: {
     add(work, { done }) { for (const _ of work); done(); return { over: true }; }, finish() {}, cancel() {} } };
   world.solids = new Solids(world);
-  const stations = new Stations(network, world, { keepClear() {} }, { plain: false, shadows: false, shells: 100, halls: 100 });
+  const stations = new Stations(network, world, { keepClear() {} }, { plain, shadows: false, shells: 100, halls: 100 });
   const s = stations.list[st.id];
   for (const other of stations.list) other.away = Infinity; // there is only this one
   stations.need(s);
@@ -40,5 +40,18 @@ export function built(code, change = () => {}, file = null) {
 export function hung(s, material) {
   const { tx, tz } = s.st, p = s.inner.objects.find((o) => o.material === material)?.geometry.attributes.position, out = [];
   for (let i = 0; p && i + 3 < p.count; i += 4) out.push([0, 1, 2, 3].map((k) => [p.getX(i + k) * tx + p.getZ(i + k) * tz, p.getY(i + k), p.getZ(i + k) * tx - p.getX(i + k) * tz]));
+  return out;
+}
+
+// All corners in one colour, as [along the platform, up from the rails, across it].
+export function painted(s, hex, part = 'inner') {
+  const want = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], { tx, tz } = s.st, out = [];
+  for (const { geometry: { attributes: { position: p, aPaint: c } } } of s[part].objects) {
+    for (let i = 0; c && i < c.count; i++) {
+      if (want.some((v, k) => c.array[i * c.itemSize + k] !== v)) continue;
+      const x = p.getX(i), z = p.getZ(i);
+      out.push([x * tx + z * tz, p.getY(i), z * tx - x * tz]);
+    }
+  }
   return out;
 }
