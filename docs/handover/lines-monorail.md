@@ -157,9 +157,10 @@ Not built, in the order I would do it:
 - Two colours in the floor (orange and tan, as at Titiwangsa and Maharajalela): the floor takes one colour for all of its squares. For two it needs a second pass in `platform.more`.
 - KL Sentral (MR1): the photos show a hall of timber slats and a long covered walk with a skylight (photos 14 and 15), which is part of the mall. Not built.
 - Titiwangsa (MR11): a big sweeping blue-grey roof over the interchange (photos 18 to 20); the photos show it only from far.
-- Night: looked at in round 3 at MR9 (street and platform), MR8 (street) and MR2 (hall and platform): the teal roofs stay teal under the lamps, the light grey
-  stairwells of MR2 stay light. The first "night" pictures of MR2, MR3 and MR9 had been taken before the sky had changed (the Browser pane is a hidden
-  page) and showed day: they were taken again with a pause of 14 s. Not looked at by night in round 3: MR1, MR3, MR7, MR10 and MR11 (rounds 1 and 2 did MR10 and MR9).
+- Night: all eight stations were looked at by night in round 3 (hall, platform and street; MR9 and MR8 street, MR2 hall and platform; the rest as sets of three).
+  The teal roofs stay teal under the lamps, the light grey stairwells of MR2 stay light, the amber squares stay amber. The first "night" pictures of
+  MR2, MR3, MR9, MR10 and MR11 had been taken before the sky had changed (the Browser pane is a hidden page) and showed day: they were taken again with a
+  pause of 14 s. Nothing was wrong at night. The board over the platform of MR1 shows no words at that moment (the usual station has it too).
 
 ## Needed from the shared code
 
