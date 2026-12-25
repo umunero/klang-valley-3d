@@ -198,15 +198,17 @@ export default {
     },
   },
 
-  // One tall roof of dark standing seams over the platforms and the tracks, with an eave all around, a slope at each end with a band of
-  // louvres, dark steel trusses, and a blue beam with long white lamps over each platform.
+  // One tall roof of dark standing seams over the platforms and the tracks, with an eave all around, dark steel trusses, and a blue beam with
+  // long white lamps over each platform. The two ends are not alike, as in the photos of Johan Setia: the low end (-u) has a slope with a band
+  // of louvres, the high end (+u) is a straight end wall under a prow: the roof reaches 2.4 m beyond it and ends in a point.
   shell: {
     *roof(t) {
       const { b, L, color, plain } = t;
       const [u0, u1] = [-L.long + 1.5, L.long - 1.5], over = 1, v0 = L.v0 - over, v1 = L.v1 + over, m = (v0 + v1) / 2, half = (v1 - v0) / 2;
       const e = FLOOR + EAVE, rise = Math.min(2.2, Math.max(1.4, half * 0.16)), R = e + rise, k = 3.2, T = 0.18;
-      const h = (u, v) => e + Math.min(rise * (1 - Math.abs(v - m) / half), (rise * Math.min(u - u0, u1 - u)) / k); // under the sheet
-      const A = [u0, e, v0], B = [u1, e, v0], C = [u1 - k, R, m], D = [u0 + k, R, m], E = [u0, e, v1], F = [u1, e, v1];
+      const P = 2.4; // how far the roof reaches beyond the end wall at the high end
+      const h = (u, v) => e + Math.min(rise * (1 - Math.abs(v - m) / half), (rise * (u - u0)) / k); // under the sheet
+      const A = [u0, e, v0], B = [u1, e, v0], C = [u1, R, m], D = [u0 + k, R, m], E = [u0, e, v1], F = [u1, e, v1], G = [u1 + P, R, m];
       const up = ([x, y, z]) => [x, y + T, z];
       const sheet = (pts, out, uv = null) => {
         b.use(CHARCOAL, KIND.ribs, { night: 0.06 });
@@ -214,19 +216,19 @@ export default {
         b.use(UNDER, 0, { night: 0.5, lit: 0.34 });
         towards(b, pts, [-out[0], -out[1], -out[2]]);
       };
-      sheet([A, B, C, D], [0, 1, -0.3]);
-      sheet([D, C, F, E], [0, 1, 0.3]);
+      sheet([A, B, G, D], [0, 1, -0.3]);
+      sheet([D, G, F, E], [0, 1, 0.3]);
       sheet([A, D, E], [-0.6, 1, 0], [[v0, 0], [m, k], [v1, 0]]);
-      sheet([B, F, C], [0.6, 1, 0], [[v0, 0], [v1, 0], [m, k]]);
+      sheet([B, F, C], [1, 0, 0], [[v0, 0], [v1, 0], [m, rise]]); // the end wall under the prow
       // The eave: a dark board all around.
       b.use(0x4b5157, KIND.paint, { night: 0.3 });
       b.box(u0, u1, e - 0.16, e + T, v0 - 0.02, v0, 'z').box(u0, u1, e - 0.16, e + T, v1, v1 + 0.02, 'Z').box(u0 - 0.02, u0, e - 0.16, e + T, v0, v1, 'x').box(u1, u1 + 0.02, e - 0.16, e + T, v0, v1, 'X');
-      // A band of louvres in each slope at the ends.
+      // A band of louvres in the slope at the low end, and a panel of them in the end wall under the prow.
       b.use(0x62686e, KIND.louver, { night: 0.1 });
-      for (const [s, from] of [[1, u0], [-1, u1]]) {
-        const at = (f, w) => [from + s * k * f, e + rise * f + T + 0.012, m + w * half * (1 - f)];
-        towards(b, [at(0.16, -0.8), at(0.16, 0.8), at(0.5, 0.6), at(0.5, -0.6)], [-s * 0.6, 1, 0]);
-      }
+      const at = (f, w) => [u0 + k * f, e + rise * f + T + 0.012, m + w * half * (1 - f)];
+      towards(b, [at(0.16, -0.8), at(0.16, 0.8), at(0.5, 0.6), at(0.5, -0.6)], [-0.6, 1, 0]);
+      const wall = (f, w) => [u1 + 0.012, e + T + rise * f, m + w * half * (1 - f)];
+      towards(b, [wall(0.2, -0.8), wall(0.2, 0.8), wall(0.72, 0.8), wall(0.72, -0.8)], [1, 0, 0]);
       yield;
       // Screens of white louvres where no platform has a wall of its own: along the outside of the tracks.
       const walled = (v) => L.platforms.some((p) => (p.edges[0] < 0 && Math.abs(p.a(0) - v) < 0.5) || (p.edges[1] < 0 && Math.abs(p.b(0) - v) < 0.5));
@@ -252,7 +254,7 @@ export default {
       }
       for (const p of L.platforms) {
         yield;
-        const c = (p.a(0) + p.b(0)) / 2, f = 1 - Math.abs(c - m) / half, y = e + rise * f, [a, z] = [u0 + k * f, u1 - k * f];
+        const c = (p.a(0) + p.b(0)) / 2, f = 1 - Math.abs(c - m) / half, y = e + rise * f, [a, z] = [u0 + k * f, u1 + P * f - 0.3];
         b.use(color, KIND.paint, { night: 0.5, lit: 0.08 }).box(a, z, y - 0.42, y + 0.04, c - 0.3, c + 0.3, 'xXyzZ');
         b.use(LAMP, 0, { glow: 0.95 });
         for (let u = a + 1.5; u < z - 2; u += plain ? 6 : 3) b.box(u, u + 1.6, y - 0.46, y - 0.43, c - 0.08, c + 0.08, 'y');

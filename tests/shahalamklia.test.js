@@ -13,6 +13,7 @@ import { decode } from '../src/world/tile.js';
 import shahalam, { EAVE } from '../src/stations/lines/shahalam.js';
 import klia from '../src/stations/lines/klia.js';
 import bts from '../src/stations/lines/kliabts.js';
+import salak from '../src/stations/lines/kliasalak.js';
 import { built, painted } from './built.js';
 import { walked } from './walker.js';
 
@@ -106,8 +107,8 @@ test('Shah Alam: the dark strip on a platform runs along each track, just inside
 // ---------- KLIA Transit ----------
 
 // Five stations on the ground: two with a platform each side (Putrajaya & Cyberjaya, Salak Tinggi), one of them with its own roof
-// (Bandar Tasik Selatan), two with an island (the airport).
-const KT = { KT3: [klia, 'two platforms'], KT4: [klia, 'two platforms'], KT5: [klia, 'island, airport'], KT6: [klia, 'island, airport'], KT2: [bts, 'two platforms, white canopy'] };
+// (Bandar Tasik Selatan), one with a wave of grey sheet (Salak Tinggi), two with an island (the airport).
+const KT = { KT3: [klia, 'two platforms'], KT4: [salak, 'two platforms, wave roof'], KT5: [klia, 'island, airport'], KT6: [klia, 'island, airport'], KT2: [bts, 'two platforms, white canopy'] };
 
 for (const [code, [file, name]] of Object.entries(KT)) {
   test(`KLIA Transit, ${code} (${name}): hall, platform and roof together stay within 5,000 triangles more than the usual station, 1,500 on weak devices`, () => {
@@ -209,4 +210,34 @@ test('KLIA T1 (KT5): the canopy of the map that ends up as a white slab beside e
   try { before = slabs(decode(structuredClone(raw), -1, 44)); } finally { SITES.push(...kept); }
   assert.equal(before, 1, 'the map has the canopy');
   assert.equal(slabs(decode(structuredClone(raw), -1, 44)), 0, 'and it is hidden');
+});
+
+// ---------- Round 3: the shape of the roofs ----------
+
+test('Shah Alam: the two ends of the roof are not alike: the high end has a prow that reaches beyond the end wall, the low end a slope', () => {
+  for (const code of ['SA1', 'SA15', 'SA17']) {
+    const s = built(code, undefined, shahalam), us = painted(s, 0x3b4046, 'outer').map((c) => c[0]);
+    assert.ok(us.length > 0, `${code}: the roof`);
+    // The roof reaches 2.4 m further at the +u end than at the other one: its middle lies beyond the middle of the station.
+    assert.ok((Math.max(...us) + Math.min(...us)) / 2 > 0.9, `${code}: the roof reaches from ${Math.min(...us).toFixed(1)} to ${Math.max(...us).toFixed(1)}`);
+  }
+});
+
+test('Salak Tinggi: the roof is a wave of grey sheet, a crest at each end of the shell and a trough between, and the columns reach up to it', () => {
+  const s = built('KT4', undefined, salak), sheet = painted(s, 0x79838a, 'outer');
+  assert.ok(sheet.length >= 400, `the sheet is drawn (${sheet.length} corners)`);
+  const ys = sheet.map((c) => c[1]), high = Math.max(...ys), low = Math.min(...ys);
+  assert.ok(high - low > 2, `the crests stand ${(high - low).toFixed(1)} m over the edges`);
+  // Along one platform, over its middle line: more than one crest.
+  const line = sheet.filter(([, , v]) => Math.abs(v - (s.L.platforms[0].a(0) + s.L.platforms[0].b(0)) / 2) < 1.2).sort((a, b) => a[0] - b[0]);
+  let crests = 0;
+  for (let i = 1; i < line.length - 1; i++) if (line[i][1] > line[i - 1][1] + 0.05 && line[i][1] >= line[i + 1][1] && line[i][1] > low + 1.8) crests++;
+  assert.ok(crests >= 2, `${crests} crests along a platform`);
+  // The heads of the columns (white round tubes) lie under the sheet: nothing stands higher than the shell over it.
+  const white = painted(s, 0xeceeee, 'outer').filter(([, y]) => y > low - 0.6);
+  assert.ok(white.length > 0, 'columns');
+  for (const [u, y, v] of white) {
+    const over = sheet.filter(([a, , z]) => Math.abs(a - u) < 2.2 && Math.abs(z - v) < 3.5).map((c) => c[1]);
+    assert.ok(over.length === 0 || y <= Math.max(...over) + 0.01, `a column head at ${u.toFixed(1)}, ${y.toFixed(1)} sticks out above the roof`);
+  }
 });
