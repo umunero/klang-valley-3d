@@ -14,7 +14,8 @@ const boards = {
 const FRONTS = { ...FRONTS_TIMES };
 
 export default {
-  id: 'imbi', x: -215, z: 1710, r: 150,
+  // The circle holds the station and all of Berjaya Times Square: the East Wing stands 160 m from the old middle, the south-east corner 180 m.
+  id: 'imbi', x: -120, z: 1725, r: 190,
   boards,
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   shell,
