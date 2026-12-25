@@ -92,8 +92,8 @@ export class Stations {
           shape = exitShape(L, e, drop);
         }
         const [sx, sz] = toWorld(st, shape.foot[0] + shape.step[0] * 1.5, shape.foot[1] + shape.step[1] * 1.5);
-        r = Math.max(r, Math.hypot(sx - st.x, sz - st.z) + 4);
         const [ax, az] = toWorld(st, ...shape.start), [bx, bz] = toWorld(st, ...shape.corner), [cx, cz] = toWorld(st, ...shape.top);
+        r = Math.max(r, Math.hypot(sx - st.x, sz - st.z) + 4, Math.hypot(bx - st.x, bz - st.z) + 4); // where stairs lead back the bridge is farther out
         this.tracks.keepClear(ax, az, bx, bz, 8);
         this.tracks.keepClear(cx, cz, sx, sz, 8);
         const out = Math.atan2(st.tz * shape.step[0] + st.tx * shape.step[1], st.tx * shape.step[0] - st.tz * shape.step[1]);
@@ -886,15 +886,16 @@ function* legs({ b, wall, ground }, s) {
     yield;
     const u = row[0][0];
     const top = Math.abs(u) < L.hall.u + 0.8 ? L.hall.y - 0.44 : -1.9;
+    const beam = s.galleries.some((g) => g.u0 * u > 0 && Math.abs(u) < Math.abs(g.u1) + EXIT / 2 + 1) ? 0.6 : 1; // flat above the ceiling of a gallery
     b.use(C.concrete, KIND.concrete, { night: 0.15 });
     for (const [, v] of row) {
       const g = ground(u, v) - 0.4;
       if (g > top - 0.8) continue;
-      b.tube([u, g, v], [u, top - 0.9, v], 0.72, 0.72, 14, false);
-      for (const [p, q] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) wall(u + p * w, v + q * w, u + q * w, v - p * w, g, top - 0.9);
+      b.tube([u, g, v], [u, top - beam + 0.1, v], 0.72, 0.72, 14, false);
+      for (const [p, q] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) wall(u + p * w, v + q * w, u + q * w, v - p * w, g, top - beam + 0.1);
     }
     const vs = row.map((q) => q[1]);
-    b.box(u - 0.75, u + 0.75, top - 1.0, top, Math.min(...vs, L.v0 + 1.5) - 0.9, Math.max(...vs, L.v1 - 1.5) + 0.9, 'xXyzZ');
+    b.box(u - 0.75, u + 0.75, top - beam, top, Math.min(...vs, L.v0 + 1.5) - 0.9, Math.max(...vs, L.v1 - 1.5) + 0.9, 'xXyzZ');
   }
 }
 
@@ -1156,7 +1157,7 @@ function* platformInside(t) {
       const busy = L.stairs.map(span);
       let n = st.id;
       for (const u of range(from + 6, to - 6, 8)) {
-        if (busy.some(([x, y]) => u > x - 2 && u < y + 2)) continue;
+        if (busy.some(([x, y]) => u > x - 4 && u < y + 4)) continue; // the place before the stairs stays free
         if (n % 2) bench(t, u, FLOOR, m(u), 'z', 1.9);
         else {
           b.use(0x2a2e33, 0, { night: 0.4 }).box(u - 0.09, u + 0.09, FLOOR, FLOOR + 2.1, m(u) - 0.55, m(u) + 0.55);

@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as THREE from 'three';
 import { EXIT, exitShape, passedGates, stationLayout, toWorld } from '../shared/station.js';
 import { Player } from '../src/life/player.js';
 import { Planner } from '../src/transit/planner.js';
@@ -17,6 +18,7 @@ const PLACES = [
   ['where all columns stand in the middle', 'SP22', [{ name: 'A', u: 40, side: 1, out: 3, dir: -1 }, { name: 'B', u: -37, side: -1, out: 3, dir: 1 }]],
   ['on both sides of one end', 'KJ27', [{ name: 'A', u: 30, side: 1, out: 2, dir: 1 }, { name: 'B', u: 30, side: -1, out: 2, dir: 1 }]],
   ['one behind the other, and straight on', 'KJ14', [{ name: 'A', u: -30, side: 1, out: 2, dir: 0 }, { name: 'B', u: -42, side: 1, out: 4, dir: -1 }]],
+  ['with stairs that lead back towards the middle', 'MR6', [{ name: 'A', u: 45, side: 1, out: 1.5, dir: -1 }, { name: 'B', u: -56, side: -1, out: 1.5, dir: 1 }]],
   ['close to the end of the hall', 'KJ14', [{ name: 'A', u: 20.4, side: 1, out: 2, dir: 1 }, { name: 'B', u: -21.9, side: -1, out: 2, dir: -1 }]],
 ];
 const made = new Map();
@@ -101,6 +103,22 @@ test('no column stands in a gallery or on the bridge behind it', () => {
           const u = a[0] + (b[0] - a[0]) * t, v = a[1] + (b[1] - a[1]) * t;
           for (const c of columns) assert.ok(Math.hypot(c[0] - u, c[1] - v) > COLUMN + 0.8, `${what}: a column at ${c}, somebody at ${u.toFixed(1)}, ${v.toFixed(1)}`);
         }
+      }
+    }
+  }
+});
+
+test('the beams between the columns stay above the ceiling of a gallery', () => {
+  const ray = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0);
+  for (const [what, code, exits] of PLACES) {
+    const s = station(code, exits), objects = [...s.outer.objects, ...s.inner.objects];
+    for (const o of objects) o.updateMatrixWorld(true);
+    for (const { u0, u1, v } of s.galleries) {
+      for (let d = 0.25; d < Math.abs(u1 - u0); d += 0.5) {
+        const { x, y, z } = place(s, u0 + Math.sign(u0) * d, v + 0.3);
+        ray.set(new THREE.Vector3(x, y + 1.6, z), up);
+        const high = 1.6 + (ray.intersectObjects(objects, false)[0]?.distance ?? 0); // a lamp is 7 cm thick
+        assert.ok(high > 2.65 && high < 2.76, `${what}: ${high.toFixed(2)} m above the floor, ${d.toFixed(1)} m behind the door`);
       }
     }
   }
@@ -216,6 +234,26 @@ test('the planner lets people out where the stairs of a far exit really end', ()
       assert.ok(Math.hypot(p.x - e.sx, p.z - e.sz) < 5, `${code} ${e.name}: ${Math.hypot(p.x - e.sx, p.z - e.sz).toFixed(1)} m apart`);
     }
   }
+});
+
+// Those of one station that leave on the same side as another one, and what stops people on the way in or out by them.
+function blocked(s) {
+  const out = [];
+  for (const [i, e] of s.exits.entries()) {
+    if (!s.exits.some((other) => other !== e && other.side === e.side)) continue;
+    const way = ways(s, i, 0), why = walk(s, way) ?? walk(s, [...way].reverse());
+    if (why) out.push(`${e.name}: ${why}`);
+  }
+  return out;
+}
+
+test('where two exits leave on one side of a station, neither is in the way of the other', () => {
+  for (const { kind, codes, exits = [] } of built('KJ35').all.network.stations) {
+    if (kind !== 'under' && exits.some((a) => exits.some((b) => a !== b && a.side === b.side))) assert.deepEqual(blocked(built(Object.values(codes)[0])), [], Object.keys(codes).join());
+  }
+  // This is how it looks when they are too close: the railing of one bridge stands across the other.
+  assert.notEqual(blocked(station('KJ14', [{ name: 'A', u: 17.5, side: 1, out: 3, dir: -1 }, { name: 'B', u: 21, side: 1, out: 3, dir: 1 }])).length, 0);
+  assert.equal(blocked(station('KJ14', [{ name: 'A', u: 14, side: -1, out: 3, dir: -1 }, { name: 'B', u: 17.4, side: -1, out: 3, dir: 1 }])).length, 0);
 });
 
 test('the exits of the map stay where they are, at raised stations and on the ground', () => {

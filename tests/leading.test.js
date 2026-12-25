@@ -180,6 +180,17 @@ test('beside the stairs from the street the guide shows their foot, not their to
   }
 });
 
+test('before the stairs of a platform nothing stands in the way', () => {
+  for (const code of [...KINDS, 'KJ14', 'MR1']) {
+    const s = stationOf(code), { st, L } = s;
+    for (const q of L.stairs) for (let d = 0.8; d < 3.2; d += 0.4) for (const side of [-0.9, 0, 0.9]) {
+      const k = Math.sign(q.u1), u = L.raised ? q.u1 + k * d : q.u1 + k * (d + 0.4), [x, z] = toWorld(st, u, q.v + side), y = (st.stacked ? st.ys[q.platform] : st.y) + 1.05;
+      if (Math.abs(q.v + side - (side < 0 ? L.v0 : L.v1)) < 0.6) continue; // the wall behind the platform
+      assert.ok(!s.solids.push(x, z, 0.32, y + 0.3, y + 1.75).hit, `${code}: ${d.toFixed(1)} m before the stairs at ${q.u1.toFixed(1)}, ${side} m beside their middle`);
+    }
+  }
+});
+
 test('the guide leads from the wrong platform to the right one', () => {
   for (const code of ['KJ33', 'KJ18', 'AG12', 'KJ4']) {
     const s = stationOf(code);
