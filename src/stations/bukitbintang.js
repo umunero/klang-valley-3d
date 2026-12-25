@@ -8,7 +8,7 @@ import { KIND } from '../world/build.js';
 import { mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
-import { hall, boards as inside } from './bukitbintang/concourse.js';
+import { concourse, boards as inside } from './bukitbintang/concourse.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { room } from './bukitbintang/room.js';
 import { shell } from './bukitbintang/shell.js';
@@ -241,7 +241,7 @@ export default {
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
   boards, entrances, doors, seat: 0x33363b, shell,
   // Below ground: both platforms, the hall over them, and the boards that hang there.
-  room, hall, rooms: { ...rooms, ...inside },
+  room: { ...room, above: concourse }, rooms: { ...rooms, ...inside },
   // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {

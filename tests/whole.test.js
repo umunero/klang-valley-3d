@@ -76,11 +76,10 @@ test('it has escalators of its own: the usual ones are not there', () => {
   }
 });
 
-test('boards for the rooms below the ground only have a picture of their own, on the platforms and in the hall', () => {
-  const y = 21, plate = { w: 64, h: 32, text: 'x' }, plain = { color: 0xffffff }, hang = (t, name, F, u) => board(t, name, [[u, F + 2, -5], [u + 1, F + 2, -5], [u + 1, F + 2.5, -5], [u, F + 2.5, -5]]);
-  const hall = { y, high: 3.5, outline: [[-30, -12], [30, -12], [30, 4], [-30, 4]], floor: plain, ceiling: plain, wall: plain, exits: [], wells: [], corners: [], *more(t) { hang(t, 'below', y, 6); } };
-  const room = { whole: true, *build(t, { F }) { hang({ ...t, signs: t.rooms }, 'below', F, 0); hang(t, 'street', F, 3); } };
-  const s = built('KG18A', undefined, { boards: { street: plate }, rooms: { below: plate }, room, hall }), far = (material) => hung(s, material).map(([[u]]) => Math.round(u)).sort();
-  assert.deepEqual(far(s.own.below), [0, 0, 6], 'those of `rooms`, one on each platform and one in the hall');
+test('boards for the rooms below the ground only have a picture of their own', () => {
+  const y = 21, plate = { w: 64, h: 32, text: 'x' }, hang = (t, name, F, u) => board(t, name, [[u, F + 2, -5], [u + 1, F + 2, -5], [u + 1, F + 2.5, -5], [u, F + 2.5, -5]]), below = (t) => ({ ...t, signs: t.rooms });
+  const room = { whole: true, *build(t, { F }) { hang(below(t), 'below', F, 0); hang(t, 'street', F, 3); }, *above(t) { hang(below(t), 'below', y, 6); } };
+  const s = built('KG18A', undefined, { boards: { street: plate }, rooms: { below: plate }, room }), far = (material) => hung(s, material).map(([[u]]) => Math.round(u)).sort();
+  assert.deepEqual(far(s.own.below), [0, 0, 6], 'those of `rooms`, one on each platform and one above them');
   assert.deepEqual(far(s.own.lit), [3, 3], 'and those that hang in the street too');
 });

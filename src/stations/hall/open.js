@@ -1,7 +1,6 @@
 // A ticket hall with any outline: slanted walls, openings in its floor through which one sees the platforms, a ceiling with fields of
-// its own. hall.js calls it for a `hall` with an `outline`. Nothing here needs three.js.
-//
-// All places are [along the platform, across it]. What a plan can say is in ../README.md.
+// its own. A station calls it in `above` of its room, see bukitbintang/concourse.js: from such a hall one walks on down to the platforms.
+// All places are [along the platform, across it]. Nothing here needs three.js.
 
 import { toWorld } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';

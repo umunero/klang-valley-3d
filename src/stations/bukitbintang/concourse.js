@@ -6,7 +6,7 @@ import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat } from '../../world/fronts.js';
 import { column, counter, doors, fireBox, frame, gateRow, hanging, kiosk, machines, overGates, parcels, shop, standee, vending } from '../hall/fittings.js';
 import { escalator, stairs } from '../hall/flights.js';
-import { railing } from '../hall/open.js';
+import { open, railing } from '../hall/open.js';
 import { FITTINGS, list, notice, plate } from '../hall/plates.js';
 import { wayUp } from '../hall/ways.js';
 import { board, standing } from '../parts.js';
@@ -134,25 +134,22 @@ export const hall = {
   // The red wall belongs to whoever draws the platforms: it goes from below up to this ceiling.
   leave: [[...HALL_RED, RED - 0.1, RED + 0.1], [SIDE.u0, SIDE.u1, SIDE.v - 0.1, SIDE.v + 0.1]],
   gaps: WAYS.map(({ at, half }) => ({ at, half })),
-  exits: WAYS.map(({ name, at, dir }) => ({ name, at, dir })),
-  // Where the escalators down begin, for the guide.
-  wells: [['hall to platform 2', 0], ['hall to platform 1', 1]].map(([name, level]) => {
-    const e = ESCALATORS.find((q) => q.name === name), to = Math.sign(e.foot - e.top);
-    return { level, at: [e.top - to * ESCALATOR.rail, e.v], dir: [to, 0], way: [[e.top - to * (ESCALATOR.rail + 1.5), -3.6]] };
-  }),
-  corners: [[69.2, 2], [60, 1.4], [44, -1], [43.6, -8], [39.5, -12.6], [30, -4], [22.5, -3.8], [6, -3.8], [-4, -3.8], [-20.5, -3.8], [-39, -4], [-52, -4], [-66, 0], [-71, 3], [-90, 2], [-107, -8], [-107, -12.5], [-117, 4.6]],
-  *more(t) {
-    yield* flights(t);
-    for (const w of WAYS) yield* wayUp(t, hall, w);
-    besideC(t);
-    for (const u of COLUMNS.hall) column(t, F, R, { u, v: COLUMNS.v, long: COLUMNS.long, wide: COLUMNS.wide });
-    yield;
-    yield* gates(t);
-    yield* things(t);
-    signs(t);
-    guiding(t);
-  },
 };
+
+// All that leads up from the platforms, for `above` in the room of the station. Its boards hang in the picture of the rooms below ground.
+export function* concourse(tools) {
+  const t = { ...tools, signs: tools.rooms };
+  yield* open(t, hall);
+  yield* flights(t);
+  for (const w of WAYS) yield* wayUp(t, hall, w);
+  besideC(t);
+  for (const u of COLUMNS.hall) column(t, F, R, { u, v: COLUMNS.v, long: COLUMNS.long, wide: COLUMNS.wide });
+  yield;
+  yield* gates(t);
+  yield* things(t);
+  signs(t);
+  guiding(t);
+}
 
 // ---------- the escalators, the stairs and the lift ----------
 
