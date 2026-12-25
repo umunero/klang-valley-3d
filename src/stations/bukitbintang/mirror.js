@@ -26,6 +26,7 @@ const float EVERY = ${n(COLUMNS.every)}, GRID = ${n(DOORS)}, HALF = ${n(COLUMN.h
 const vec3 WARM = vec3(1.0, 0.975, 0.93), SHINE = WARM * 2.6; // a lamp in the mirror
 vec3 LAMP = WARM * 6.0; // the same on the platforms, less for what is not polished
 
+float sq(float x) { return x * x; }
 // How much of a stripe is mirrored, so wide to both sides of its middle, by a surface that blurs what it shows.
 float stripe(float off, float wide, float blur) { return smoothstep(-blur, blur, off + wide) - smoothstep(-blur, blur, off - wide); }
 
@@ -60,7 +61,7 @@ vec3 doorsAt(float u, float h, int level, float blur) {
   vec3 c;
   if (h > ${n(DOOR.high)} - soft) {
     float x = (fract(u / GRID) - 0.5) * GRID, on = stripe(x - 0.0775, 0.9625, soft) * stripe(h - 2.51, 0.18, soft);
-    c = vec3(0.33, 0.325, 0.31) * (0.8 + 0.7 * exp(-pow((h - 2.92) / 0.14, 2.0)));
+    c = vec3(0.33, 0.325, 0.31) * (0.8 + 0.7 * exp(-sq((h - 2.92) / 0.14)));
     if (on > 0.01) c = mix(c, boardAt(uOver[level], clamp(vec2((1.04 - x) / 1.925, (h - 2.33) / 0.36), 0.02, 0.98), blur), on);
     c *= smoothstep(-soft, soft, h - ${n(DOOR.high)});
     if (h > ${n(DOOR.high)} + soft) return c;
@@ -178,8 +179,11 @@ vec3 roomSeen(vec3 p, vec3 r, vec2 rough) {
   int level = p.y > UPPER - 0.4 ? 1 : 0;
   float F = level == 1 ? UPPER : LOWER, left = 1.0, t, on;
   vec3 s = vec3(r.x < 0.0 ? -1.0 : 1.0, 1.0, r.z < 0.0 ? -1.0 : 1.0), a = max(abs(r), vec3(1e-4)), c = vec3(0.0), q;
-  // The two walls that it goes towards: the nearer one ends everything. high: where the ray is there.
-  float tz = ((r.z > 0.0 ? DOORS : p.z < REDWALL ? ${n(BEHIND.lower.at(-2)[1] - 0.1)} : REDWALL) - p.z) * s.z / a.z, tx = ((r.x < 0.0 ? ${n(PLATFORM.u0)} : ${n(PLATFORM.u1)}) - p.x) * s.x / a.x, wall = min(tz, tx), next = max(tz, tx);
+  // The two walls that it goes towards: the nearer one ends everything.
+  float tz = ((r.z > 0.0 ? DOORS : p.z < REDWALL ? ${n(BEHIND.lower.at(-2)[1] - 0.1)} : REDWALL) - p.z) * s.z / a.z, tx = ((r.x < 0.0 ? ${n(PLATFORM.u0)} : ${n(PLATFORM.u1)}) - p.x) * s.x / a.x;
+  tz = max(tz, 0.0); // at an edge the middle of a dot of the screen may lie a little behind the wall
+  tx = max(tx, 0.0);
+  float wall = min(tz, tx), next = max(tz, tx);
   int what = tz < tx ? (r.z < 0.0 ? 1 : 2) : 3, then = tz < tx ? 3 : (r.z < 0.0 ? 1 : 2);
   float steep1 = tz < tx ? a.z : a.x, high = p.y + r.y * wall, ends = wall * (rough.x + rough.y * a.y / max(steep1, 0.05)) + 0.002;
   vec4 lanes = r.z < 0.0 || level == 0 ? lanesSeen(p, r, rough, wall, F) : vec4(0.0);
@@ -274,7 +278,7 @@ float roomLight(vec3 p, vec3 w) {
   float pool = cos((p.x - ${n(LAMPS.first)}) * ${n((Math.PI * 2) / LAMPS.every)});
   if (w.y > 0.5) {
     float a = d - 0.95, line = 9.7 / (9.7 + a * a);
-    float rows = ${LAMPS.rows.map((d) => `1.0 / (1.0 + pow((d - ${n(d)}) / 2.0, 2.0))`).join(' + ')};
+    float rows = ${LAMPS.rows.map((d) => `1.0 / (1.0 + sq((d - ${n(d)}) / 2.0))`).join(' + ')};
     e = 0.36 + 0.46 * line * sqrt(line) + mix(0.29 * rows * (1.0 + 0.2 * pool), 0.30, tall);
     if (h < 0.3) e *= 1.0 - 0.34 * exp(-max(${n(GLASS - RED)} - d, 0.0) / 0.4) - 0.22 * exp(-max(d, 0.0) / 0.22);
   } else if (w.y < -0.5) {
@@ -284,7 +288,7 @@ float roomLight(vec3 p, vec3 w) {
   } else if (w.z > 0.5) {
     // The red wall: a pool of light below every lamp.
     float y = 3.4 - h, m = 1.0 - tall;
-    e = 0.55 + m * 0.40 * exp(-pow((y - 1.6) / 1.5, 2.0)) * (0.75 + 0.45 * pool);
+    e = 0.55 + m * 0.40 * exp(-sq((y - 1.6) / 1.5)) * (0.75 + 0.45 * pool);
     if (h < 3.6) e *= 1.0 - 0.3 * exp(-h / 0.3) * m;
   } else {
     e = h < 3.3 ? 0.70 + 0.10 * smoothstep(0.0, 2.6, h) : 0.74;
