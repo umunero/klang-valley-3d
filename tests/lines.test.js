@@ -12,7 +12,7 @@ import { PART } from '../src/transit/signs.js';
 import { endsOf, gatesOf, passes, turnsBetween } from '../src/transit/turns.js';
 import { built, hung, painted, terrain } from './built.js';
 import example from './line.js';
-import { led, legsOf } from './walker.js';
+import { walked } from './walker.js';
 
 const RED = 0xc81e28, GREEN = 0x1fa347;
 const count = (s, part = 'inner') => s[part].objects.reduce((n, o) => n + o.geometry.attributes.position.count, 0);
@@ -178,22 +178,6 @@ test('people bump into what a file puts into the hall, and the arrow leads aroun
   assert.ok(way.length >= 4, 'two corners to turn at');
   for (let i = 1; i < way.length; i++) assert.equal(solids.clear(...[at(...way[i - 1]), at(...way[i])].flatMap(([x, z]) => [x, y + 0.6, z])), 1, `from ${way[i - 1]} to ${way[i]}`);
 });
-
-// As the guide leads: out by every exit from beside a train, and in from the street to every platform.
-function walked(s, name) {
-  const { st, L, exits } = s;
-  for (const [exit, e] of exits.entries()) for (const [platform, p] of L.platforms.entries()) {
-    const [x, z] = toWorld(st, 0.5, p.edges[1] < 0 ? p.a(0.5) + 1 : p.b(0.5) - 1), out = [Math.cos(e.out), Math.sin(e.out)], street = { x: e.sx + out[0] * 4, z: e.sz + out[1] * 4 };
-    const gone = ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3;
-    for (const [how, from, there] of [['out', { x, y: (st.stacked ? st.ys[platform] : st.y) + FLOOR, z }, gone], ['in', { ...street, y: terrain.at(street.x, street.z) }, ({ travel }) => travel.at?.on && travel.at.platform === platform]]) {
-      try {
-        assert.equal(led(s, legsOf(s, exit, platform, how === 'out'), from, there).back, 0, 'back to an earlier point');
-      } catch (error) {
-        assert.fail(`${name}: ${how} by exit ${e.name ?? exit}, platform ${platform}: ${error.message}`);
-      }
-    }
-  }
-}
 
 test('whatever stands in a hall, the arrow leads people around it on their way to the trains and to the street', () => {
   walked(built('KJ33', undefined, { inside: { *more({ stand }) { stand(-11, -9, 3, 8.6, 2.2); } } }), 'KJ33, a box between gates and stairs');
@@ -382,7 +366,7 @@ test('on weak devices the boards of a line are painted smaller, like those of a 
     const id = `T${plain ? 5 : 4}`;
     knowLine({ lines: [id], boards: { a: { text: 'x' } } });
     new Streets({ world: { terrain, keepClear() {} }, quality: { plain } });
-    return ownOf({ codes: { [id]: id } }).map.image.width;
+    return ownOf({ codes: { [id]: id } }).material.map.image.width;
   });
   assert.equal(sizes[1], sizes[0] / 2);
 });

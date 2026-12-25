@@ -31,6 +31,8 @@ Faults mended on the way. All but the last three are in `main` too:
 - People walked right through the columns below raised stations. They are solid now.
 - A door between about 2 and 15 m from the middle opened behind the stairs, at stations with a platform on each side. It moves
   to the closer end of the stairs now (0.9 or 16.05 m).
+- Behind such a door the arrow led people back into the gates, because it let them turn to the stairs before the end of the railing: in by
+  B and D at Imbi they stood still (mended at 11:55).
 - A bench could stand 2 m before the stairs of a platform in the middle, right where the arrow points (Pasar Seni).
 - Two exits that share a gallery: the arrow took the first one, not the one of the route.
 - Where the stairs of a far exit lead back towards the middle, people fell through its bridge. The same for walls that a `shell`
@@ -43,7 +45,7 @@ Faults mended on the way. All but the last three are in `main` too:
 ## For the places
 
 **All**: two exits on one side need 3.5 m between their bridges. A test walks through every station that has such exits, also those
-you add (Imbi has five exits, it passes). A station file without an entry in `shared/stations.js` is left out with a message now;
+you add, and another one lets the arrow lead in and out by every exit in `shared/stations.js` (Imbi has five exits, it passes). A station file without an entry in `shared/stations.js` is left out with a message now;
 before, no station could be built then.
 
 **B2 KLCC**, tried in the game: top level `escalator: 0x1c9aa0`; in `room` `column: { wide: 1.1, color: 0xa9aeb2, foot: 0x7d8387 },
@@ -78,7 +80,7 @@ clash, but for one line of KL Sentral: of the two `import ... from './kinds.js'`
 
 ## Checked
 
-- `npm test`: 423 pass, 0 fail. `npm run build` works.
+- `npm test`: 425 pass, 0 fail. `npm run build` works.
 - Joined with each of these branches as they were at 10:26, everything passes: `bukit-bintang-monorail`, `place-imbi-hang-tuah`,
   `place-trx-cochrane`, `place-abdullah-hukum-bandar-utama`, `place-masjid-jamek`, `b1-helper-lalaport`, `klcc-platform`, KLCC,
   KL Sentral, Pasar Seni, `trains`, `avatar`.

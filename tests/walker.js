@@ -2,7 +2,7 @@
 // or by nothing but the signs. For passage.test.js, guided.test.js and unguided.test.js.
 
 import assert from 'node:assert/strict';
-import { toWorld } from '../shared/station.js';
+import { FLOOR, toWorld } from '../shared/station.js';
 import { Game } from '../src/game.js';
 import { Player } from '../src/life/player.js';
 import { Guide } from '../src/transit/guide.js';
@@ -89,6 +89,23 @@ export function led(s, route, from, done) {
     assert.ok(player.ground, `falls at ${where}`);
   }
   return assert.fail(`${legs.join(' ')}, and then no end: ${guide.text}`);
+}
+
+// As the guide leads: out by every exit from beside a train, and in from the street to every platform.
+export function walked(s, name) {
+  const { st, L, exits } = s;
+  for (const [exit, e] of exits.entries()) for (const [platform, p] of L.platforms.entries()) {
+    if (!s.edges.some((q) => q.platform === platform && q.stops.length)) continue; // the second platform at the end of some lines
+    const [x, z] = toWorld(st, 0.5, p.edges[1] < 0 ? p.a(0.5) + 1 : p.b(0.5) - 1), out = [Math.cos(e.out), Math.sin(e.out)], street = { x: e.sx + out[0] * 4, z: e.sz + out[1] * 4 };
+    const gone = ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3;
+    for (const [how, from, there] of [['out', { x, y: (st.stacked ? st.ys[platform] : st.y) + FLOOR, z }, gone], ['in', { ...street, y: terrain.at(street.x, street.z) }, ({ travel }) => travel.at?.on && travel.at.platform === platform]]) {
+      try {
+        assert.equal(led(s, legsOf(s, exit, platform, how === 'out'), from, there).back, 0, 'back to an earlier point');
+      } catch (error) {
+        assert.fail(`${name}: ${how} by exit ${e.name ?? exit}, platform ${platform}: ${error.message}`);
+      }
+    }
+  }
 }
 
 // Until all that was waiting for something has gone on.

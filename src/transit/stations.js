@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onWay, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
+import { clamp } from '../core/math.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
 import { geometryOf, meshOf } from '../world/built.js';
@@ -444,7 +445,9 @@ export class Stations {
     const k = gallery && Math.sign(gallery.u0), inside = gallery && gallery.u0 - k * 3.7;
     const gates = gallery ? [[gallery.u0 - k * 1.2, gallery.v + 0.75, 0.3], [inside, gallery.v + 0.75, 0.3], [inside, lane, 1.3]]
       : [[gate, wall - side * 1.2, 0.3], [gate, wall - side * 3.7, 0.3], ...(st.kind === 'high' ? [[gate, lane, 1.3]] : [])];
-    return [...this.approach(s, exit), ...this.inHall(s, [...gates, [foot[0], lane, 1.5], [...foot, 0.7]], 1), ...this.climb(s, stairs, who)];
+    // So early they may turn to the stairs: beside the gates of a door not before their railing ends.
+    const early = gallery ? 1.5 : clamp(Math.abs(foot[0] - e.u) - RAIL - 0.05, 0.3, 1.5);
+    return [...this.approach(s, exit), ...this.inHall(s, [...gates, [foot[0], lane, early], [...foot, 0.7]], 1), ...this.climb(s, stairs, who)];
   }
 
   // Through the ticket hall from point to point, [u, v, near]. If a station or a line has put something in the way: around it, from the

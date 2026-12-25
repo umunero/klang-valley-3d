@@ -5,10 +5,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { EXIT, exitShape, passedGates, stationLayout, toWorld } from '../shared/station.js';
+import { SITES } from '../shared/stations.js';
 import { Player } from '../src/life/player.js';
 import { Planner } from '../src/transit/planner.js';
 import { built, hung, terrain } from './built.js';
-import { led } from './walker.js';
+import { led, walked } from './walker.js';
 
 const HALL = 21, COLUMN = 0.72;
 const PLACES = [
@@ -85,6 +86,11 @@ for (const code of ['MR6', 'KG04']) {
     }
   });
 }
+
+test('behind a door right beside the stairs the arrow leads around the railing of the gates, not back into it', () => {
+  // There the foot of the stairs is only a step farther on than the railing. People may turn before they are quite at a corner.
+  for (const code of ['MR6', 'KG04']) for (const u of [3, -7]) for (const side of [1, -1]) walked(station(code, [{ name: 'A', u, side, out: 3, dir: 1 }]), `${code}, a door at ${u}`);
+});
 
 test('with one platform in the middle a door can be anywhere in the side walls', () => {
   for (const u of [3, -7, 12]) assert.equal(station('KJ14', [{ name: 'A', u, side: 1, out: 3, dir: 1 }]).exits[0].u, u);
@@ -254,6 +260,13 @@ test('where two exits leave on one side of a station, neither is in the way of t
   // This is how it looks when they are too close: the railing of one bridge stands across the other.
   assert.notEqual(blocked(station('KJ14', [{ name: 'A', u: 17.5, side: 1, out: 3, dir: -1 }, { name: 'B', u: 21, side: 1, out: 3, dir: 1 }])).length, 0);
   assert.equal(blocked(station('KJ14', [{ name: 'A', u: 14, side: -1, out: 3, dir: -1 }, { name: 'B', u: 17.4, side: -1, out: 3, dir: 1 }])).length, 0);
+});
+
+test('where shared/stations.js says where the exits are, the arrow leads in and out by each of them', () => {
+  for (const code of SITES.flatMap(({ exits = {} }) => Object.keys(exits))) {
+    const s = built(code);
+    if (s.kind !== 'under' && !s.passage) walked(s, code);
+  }
 });
 
 test('the exits of the map stay where they are, at raised stations and on the ground', () => {
