@@ -1,6 +1,6 @@
 # Handover: the look of the Kelana Jaya Line (job 9c, B6)
 
-Branch `lines-kelana-jaya`, session B6, 25 December 2026. It has `shared-code` in it (9d87df2), so the new rules of C are in. Nothing here
+Branch `lines-kelana-jaya`, session B6, 25 December 2026. It has `shared-code` in it (9d87df2), so the new rules of C are in, and `roof-light` (pull request 21, merged as `ee81f20`). Nothing here
 was made with Blender. `docs/NEXT.md` and `docs/STATUS.md` are untouched.
 
 ## Done
@@ -12,7 +12,7 @@ Four files and the shared pieces, all in `src/stations/lines/`:
 | `kelanajaya.js` | the whole line (KJ1 to KJ24 and the stations below ground) | the older look: hall, platform, roof, rooms below ground |
 | `kelanajaya-new.js` | `codes`: KJ25 to KJ37 (2016) | the newer look: hall, platform, roof. It goes before the line file |
 | `kelanajaya-ampang.js` | `codes`: KJ9 | Ampang Park: peach and orange room, white columns with a brown foot |
-| `parts.js` | no look (the game does not load it) | the shared pieces: gates, ticket machines, counters, maps, benches, bins, and a roof piece (`shed`) |
+| `parts.js` | no look (the game does not load it) | the shared pieces: gates, ticket machines, counters, maps, benches, bins, a roof piece (`shed`), and since round 2 of the lead (below) columns, a guide path, ceiling lamps, beams and a fan, a niche for the machines, diamonds in a platform floor |
 
 `hall.js` has the small change of the lead for all halls: the back of a hanging sign is a quiet grey plate, not a black hole (`quiet()`).
 
@@ -23,19 +23,21 @@ Four files and the shared pieces, all in `src/stations/lines/`:
   walls: a closed customer service cabin with a blue frame and a blue board (a flat window in the wall in halls on the ground), three silver
   ticket machines with red screens, one green card machine, a dark red band over them, a map on a black foot with a red head, a board with
   three steps, and three or four large posters.
-- *Platform:* a grey floor, the yellow line, a low wall with a green steel fence on it along the street, steel benches with blue legs, teal bins.
-  Name boards are blue with white words (`signs`).
+- *Platform:* a grey floor with small yellow diamonds, the yellow line, a low wall with a green steel fence on it along the street, steel benches with blue legs, teal bins.
+  Name boards are blue with white words (`signs`). The big walls round the stairs in the hall are cream (`inside.stairs`, `0xd6d2c6`).
 - *Roof:* blue square posts, each with a rafter, a strut and a red rod, under a flat roof of ribs that rises towards the track, with a V over a
   platform between two tracks (the post is in the middle, two beside the stairs). The edge is in the colour of the line.
 - *Below the ground (Kampung Baru, Dang Wangi):* grey walls, a dark floor, square white columns, platform doors with black frames and a red line.
 
 **The newer look (KJ25 to KJ37):**
 
-- *Hall:* a pale floor, a grey ceiling, white walls with grey louvres, white and raspberry. Slim steel flap gates with raspberry wings, glass
-  at their sides and a black and white zebra crossing before them. A glass pavilion for customer service with a raspberry band, three grey
-  kiosks with a green light and a red strip, one card machine, a map in a frame on the wall, large posters on the other wall.
-- *Platform:* a light floor, a white low wall with a glass fence, seats for everybody in steel, boards in raspberry.
-- *Roof:* white round posts with white arms, a white roof with a raspberry edge.
+- *Hall:* a pale floor, a dark grey ceiling with round lamps in a grid (every 3 m), white walls with grey louvres, white and raspberry. Square white
+  columns in a row along the middle (every 10 m) and a yellow guide path for blind people from the gates to the stairs. Slim steel flap gates
+  with raspberry wings, glass at their sides and a black and white zebra crossing before them. A glass pavilion for customer service with a raspberry
+  band, three grey kiosks with a green light and a red strip, in a niche with a dark back, a pale frame and a lamp over it, one card machine, a map in a
+  frame on the wall, large posters on the other wall. The big walls round the stairs are pale (`inside.stairs`, `0xe6e8e9`).
+- *Platform:* a light floor with grey diamonds (a paler one inside each), a white low wall with a glass fence, seats for everybody in steel, boards in raspberry.
+- *Roof:* white round posts that fork like trees under a pale sheet that lets the light through (weak devices get an opaque one), with a raspberry edge.
 
 ## Photos used
 
@@ -55,9 +57,9 @@ pictures of the photos in mind, not beside each other in one window.
 | Shape | Matches | Differs |
 | --- | --- | --- |
 | Older hall | the cream and slate floor, the blue band at the top of the walls, the silver machines with red screens and the green card machine, the dark red band over them, the white map board with the red head, the cabin with blue frame and board | the floor squares are straight, in the photos they are diagonal; Taman Jaya has terracotta stripes; the photos have blue steel columns in the hall (not built: columns need a place the file cannot know); the counter in the photos is open glass, ours is a cabin |
-| Newer hall | white columns' mood, the zebra crossing, the raspberry boards, the glass pavilion with its band, the grey kiosks | the photos have a dark ceiling with round lamps (ours is grey with strips); yellow guiding stripes on the floor; machines in a niche; 8 lanes (the game has 2 lanes and 3 posts) |
-| Older platform | blue posts and trusses with red rods, the green fence, the yellow strip, the blue boards | the roof sheets in the photos are corrugated and darker; yellow diamonds on the floor |
-| Newer platform and roof | white posts and trusses, a glass fence, red boards | the posts in the photos branch like trees and the roof is translucent; the floor has diamond patterns |
+| Newer hall | white columns, the zebra crossing, the raspberry boards, the glass pavilion with its band, the grey kiosks, **since round 2:** the dark ceiling with round lamps, the yellow guiding stripes, the machines in a niche | 8 lanes (the game has 2 lanes and 3 posts); our guide path has to go round gates, machines and stairs, so it has corners where the photos show long straight lines |
+| Older platform | blue posts and trusses with red rods, the green fence, the yellow strip, the blue boards, **since round 2:** small yellow diamonds in the floor | the roof sheets in the photos are corrugated and darker |
+| Newer platform and roof | white posts and trusses, a glass fence, red boards, **since round 2:** posts that fork like trees, a roof that lets the light through, diamonds in the floor | the diamonds are fainter than in the photos (grey on pale grey); the roof is flat where the real one is curved; the posts are not solid (see "Needed", 2) |
 | Roof from the street, newer | a white roof with a raspberry line over a concrete building | **not built:** the big steel canopy with curved wings over the station building (Wawasan, Ara Damansara). It needs supports from the deck and a place for them |
 | Below ground | the white or red columns, the black frames of the platform doors, the orange of Ampang Park | the hanging boards there are red (ours are blue like above the ground, there is one colour for both); the entrances are the usual ones; chevrons on the floor; the box with the strip map round a column |
 
@@ -67,14 +69,19 @@ Triangles more than the usual station (`tests/lines.test.js`, the weak devices i
 
 | Look at | More | More on weak devices |
 | --- | --- | --- |
-| `kelanajaya.js` at KJ36 | 1,990 | 194 |
-| `kelanajaya.js` at KJ21 (island) | 1,802 | 268 |
-| `kelanajaya.js` at KJ34 | 1,716 | −322 |
-| `kelanajaya.js` at KJ4 (ground) | 1,662 | −132 |
+| `kelanajaya.js` at KJ36 | 2,074 | 220 |
+| `kelanajaya.js` at KJ21 (island) | 1,854 | 294 |
+| `kelanajaya.js` at KJ34 | 1,768 | −270 |
+| `kelanajaya.js` at KJ4 (ground) | 1,730 | −64 |
 | `kelanajaya.js` at KJ12 (below) | −268 | −268 |
-| `kelanajaya-new.js` at KJ36 | 1,136 | 120 |
-| `kelanajaya-new.js` at KJ34 | 1,054 | −334 |
+| `kelanajaya-new.js` at KJ36 | 1,904 | −180 |
+| `kelanajaya-new.js` at KJ34 | 1,884 | −404 |
+| `kelanajaya-new.js` at KJ37 | 988 | −162 |
 | `kelanajaya-ampang.js` at KJ9 | −268 | −268 |
+
+These are the numbers after round 2 of the lead. Before it: older look KJ36 1,990 / 194, KJ21 1,802 / 268, KJ34 1,716 / −322, KJ4 1,662 / −132 (the diamonds cost
++52 to +84, +26 to +68 on weak devices); newer look KJ36 1,136 / 120, KJ34 1,054 / −334 (the lamps, columns, guide path and the trees of the roof cost about +770 to +830;
+weak devices stay below the usual station). **The largest number is +2,074 triangles (older look at KJ36; limit 5,000), and +294 on weak devices (limit 1,500).**
 
 The map of the line (37 stops) is 480 to 520 triangles in a hall, 70 to 100 on weak devices.
 
@@ -82,13 +89,13 @@ The roofs and buildings are not in these numbers (they are in `outer`): with the
 
 ## Checked
 
-- `npm test` and `npm run build`: see the end of this file, "Second round".
-- `tests/linesparts.test.js`: 17 tests, also for the roof, the depth of counters, the maps and the adverts. `tests/lines.test.js` tries each file at one station of each
+- `npm test`: 458 pass, 0 fail; `npm run build` works (after round 2 of the lead, on this branch).
+- `tests/linesparts.test.js`: 28 tests (round 2 added 11, see its section), also for the roof, the depth of counters, the maps and the adverts. `tests/lines.test.js` tries each file at one station of each
   kind (the line file at KJ4, KJ9, KJ10, KJ12, KJ13, KJ18, KJ21, KJ34, KJ36, KJ37; the newer file at KJ34, KJ36, KJ37): people get in and out by
   every exit, nothing stands that they walk through.
 - In the game (the dev server, `?3d`, a free camera): hall, gates, platform and the roof from the street at KJ20 (two platforms) and KJ21
   (island), at KJ33 (newer), the hall and the platform of KJ4 (ground), the platforms of KJ9 and KJ12 (below ground). By night: hall of KJ20,
-  hall and platform of KJ33, KJ4 from the street. On the level "lowest": hall and platform of KJ20.
+  hall and platform of KJ33, KJ4 from the street. On the level "lowest": hall and platform of KJ20. Round 2: see its section.
 
 ## Not checked
 
@@ -112,10 +119,17 @@ The roofs and buildings are not in these numbers (they are in `outer`): with the
    helper for a flat roof on glass would save every line from drawing its own.
 7. The dev server does not see a *new* file in `src/stations/lines/` until it restarts or `src/stations/index.js` is touched (Vite keeps the list
    of the glob). Written in the README of the folder.
+8. **`parts.js` now imports from `src/transit/turns.js` (C's file):** `gatesOf`, `RAIL`, `MACHINES`, `THICK`, `HALF`, `LANE`, for `guide()` and `blocks()`
+   (the boxes of gates, machines and stairs that a column or a guide path must keep away from). If C moves the lanes or the machines, both follow, and the
+   test "the guide at real stations" tells when it is wrong. One export in `turns.js` that gives "the blocks of a hall" would make `blocks()` unnecessary.
+9. **The tree posts of a roof are not solid, like the old posts (2):** a person can stand inside a fork. The same `t.wall` for each post would do it.
+10. **Dark ceilings:** a colour darker than about `0x6a7077` is nearly black on the level "lowest" (the hall lamps do not light it). The new look uses `0x7b8289`. A
+    `ceilLit` for halls, as the trains have, would let a file say how much of its colour it wants to see.
 
 ## Not built, ideas
 
-- The steel canopy of the newer stations, columns in the older halls, diagonal squares, yellow guiding stripes, the open glass counter, a
+- The curved white steel canopy of the newer stations (Wawasan, Ara Damansara: it needs supports from the deck and a place for them), blue steel columns in the older halls
+  (`columns()` exists now, the older look does not use it), diagonal squares, the open glass counter, a
   second look for Kelana Jaya itself (KJ24 has a bigger map board).
 - Red hanging boards below ground (needs 3 above).
 
@@ -143,3 +157,45 @@ The lead looked at the pieces at KJ21, KJ31, KJ4 and found four things. All four
 
 Seen in the game, 3 to 6 m from the pieces: KJ4 hall by day and by night; KJ21 and KJ33 halls, both end walls, by day.
 Not seen: the maps and posters on weak devices (the tests count them), other stations with a map of 37 stops than the Kelana Jaya Line.
+
+## Round 2 of the lead: "keep tuning" (25 December 2026)
+
+The lead's rules are in `round2/all.md` (shared notes). `origin/roof-light` (pull request 21) is merged (`ee81f20`); the halls and platforms were looked at
+again by day at eye height: the colours chosen against the old blue tint needed no change. **The sheet with before and after:**
+`/Users/riki/Library/Application Support/Claude/side-session-notes/local_ffcda6fd-9f77-483a-82ea-92cef2a85ba2/b6-round2-before-after.jpg` (KJ33 hall and niche,
+KJ31 platform twice, the two train faces; not in git).
+
+**A. New shared pieces in `parts.js`** (other sessions merge this branch once; each has a test at real stations: old and new Kelana Jaya, MRT, monorail, one on the ground):
+
+| Piece | What it does | Cost (triangles) |
+| --- | --- | --- |
+| `guide(look)` | the yellow path for blind people from every gate to every stairs. A router (Hanan grid, Dijkstra, a penalty for turns) keeps 0.3 m from gates, machines, stairs, columns and stands. Strips with ribs, round dots where it turns and ends (`pattern: 'plain'` is a flat strip) | about 300 (44 on weak devices) |
+| `columns(look)` | `round`, `square` or `tulip` columns in a row with a foot, a band, a plate (`'name'` for the name of the station); 1.3 m is left to pass; each column has a `stand` | with the others below |
+| `together(...)` | joins several pieces for `inside.more` (a look has only one `more`) | none |
+| `fan(t, x, z, look)`, `beams(look)` | the fan of B2 and the ceiling of B4 (sheets between beams with lamps, follows `clear()`) | with the others below |
+| `lamps(look)`, `free(room)` | a ceiling with round lamps (square ones, every second, on weak devices); `free` gives the ceiling rectangles that are not over a hole | 558 in a hall of 42 × 18 m (82 on weak devices) |
+| `ends()` option `niche` | the three machines in a niche (dark back, pale frame, a lamp over it); two fins as `stand`s | +30 to +160 |
+| `diamonds(look)` | diamonds in the floor of a platform (an island has two rows, a kerbside platform one) | 124 to 168 (42 to 62 on weak devices) |
+| `roof()` options `tree`, `glass`, `bars`, `lit` | posts that fork like trees; a sheet that lets the light through, with flat bars under it | a kerbside roof 918 (636 without trees, 440 on weak devices), an island roof 1,180 (924, 644) |
+
+Columns, guide path, beams and fans together at the real stations, more than the usual station: KJ21 +948, KJ33 +1,300, KG05 +1,230, PY05 +856, MR3 +1,214,
+KJ4 +800, AG12 +812 (limit 5,000; on weak devices each is below +1,500, the test checks both).
+
+**B. My own stations:** the new halls (KJ25 to KJ37) have the dark ceiling with round lamps (`0x7b8289`: darker is black on "lowest"), square white columns, the guide path, the
+machines in a niche and pale stair walls (`0xe6e8e9`); the older halls have cream stair walls (`0xd6d2c6`). The new platforms have diamonds, posts that fork like trees and
+a roof that lets the light through; the older platforms have small yellow diamonds. **Not built:** the curved white canopy of Wawasan and Ara Damansara (the lead said:
+only if cheap; it is not, it needs supports from the deck and a place for them).
+
+**C. The trains** (branch `trains`, pull request 14, commit `a563b9e`; see `docs/handover/trains.md`, "Round 3"): the purple stripe along the roof edge of KLIA Transit, and the
+number above the window of Kelana Jaya as printed bars with a red lamp in each corner (the photos show no black box). Not built there: the red sides of the Monorail, the blue S of Ampang.
+
+**Tests:** `tests/linesparts.test.js` has 28 tests (11 new): the guide at 7 real stations (every stairs is reached, every gate has a path, the paths start at the lane exits, right angles,
+inside the hall, no strip over a stand, gate, machine or stairs, flat above the floor), patterns and weak devices; columns (three kinds in 7 halls, 1.3 m left, no loose
+geometry inside a stop); tulip columns; fan and beams; a budget test for all four pieces together; lamps and `free`; the niche; diamonds on two kinds of platforms; tree posts and the glass roof;
+the roof budget at KJ31, KJ33 and KJ36. `npm test`: 458 pass, 0 fail. `npm run build` works.
+
+**Looked at** (Chrome pane, dev server, `?3d`, from 3 to 6 m): KJ33 hall by day and at 21:00 (columns, guide with ribs and dots, lamps, niche, counter, map); KJ33 and KJ31 platforms by day;
+KJ21 hall and platform by day (older look: the colours are right after roof-light, the yellow diamonds are small but seen); on "lowest": KJ33 hall (flat strips, square lamps) and KJ31 platform
+(opaque roof, plain posts).
+**Not looked at:** the pieces in the game at KJ4, KG05, PY05, MR3 and AG12 (Node tests only); a night view of the platforms; the diamonds from 3 m on "lowest"; phones; a person
+walking the guide path in the lesson (the lesson does not use it yet). `npm run check:devices` was not run (the lead does it).
