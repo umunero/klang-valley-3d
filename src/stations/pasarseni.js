@@ -10,6 +10,7 @@ import { flat } from '../world/fronts.js';
 import { boardAcross, covered, crystal, pylon, signpost, standing, tactile } from './parts.js';
 import { boards as hallBoards, hall } from './pasarseni/hall.js';
 import { BAYS, RAIL_THINGS, boards as hubBoards, hub } from './pasarseni/hub.js';
+import { bridge, house } from './pasarseni/link.js';
 import { boards as marketBoards, market } from './pasarseni/market.js';
 import { boards as templeBoards, temple } from './pasarseni/temple.js';
 
@@ -41,6 +42,9 @@ const boards = {
     },
   },
   kasturi: { text: 'KASTURI WALK', ink: '#ffffff', back: '#7a2e1d', w: 460, h: 60, weight: 700 },
+  // On the walls of the bridge of Exit C, where it meets the head of the long escalator.
+  bridgeC: { text: 'Pintu C  |  LRT Pasar Seni', ink: NIGHT, back: '#c8cbca', bar: LRT, w: 640, h: 88 },
+  bridgeMrt: { text: 'MRT Pasar Seni', code: ['16', MRT], ink: NIGHT, back: '#c8cbca', w: 560, h: 88 },
   // The ticket hall, the temple, the market and the bus hub have boards of their own, in their files.
   ...hallBoards, ...templeBoards, ...marketBoards, ...hubBoards,
 };
@@ -150,11 +154,19 @@ function* near(t) {
   yield* hub(t);
 }
 
+// The way on foot from the MRT to the LRT: the house over its long escalator, and the glazed bridge with its stalls.
+const walk = {
+  legs: {
+    up: { shell: house },
+    bridge: { floor: 0xbdbcb6, wall: 0xdfe1de, outside: 0x9aa1a6, windows: [1, 2.6], inside: bridge },
+  },
+};
+
 export default {
   id: 'pasarseni', x: -1700, z: 1530, r: 330,
   // Strips without trees: [x, z, x, z, width].
   bare: [[-1665, 1705, -1624, 1708, 10], [-1796, 1735, -1778, 1742, 9]],
-  boards, entrances, doors: [], hall,
+  boards, entrances, doors: [], hall, walk,
   *far(t) { yield* far(t); },
   *near(t) { yield* near(t); },
 };

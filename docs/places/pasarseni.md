@@ -24,7 +24,7 @@ ticket hall), `temple.js`, `market.js`, `hub.js` (the bus hub). Tests: `tests/pa
 | MRT KG16 exits | OSM nodes `railway=subway_entrance`; Wikipedia; klia2 | **A** on Jalan Sultan (Petaling Street, Jalan Panggong) and **B** on Jalan Sultan Mohamed (bus hub) are the only street exits. The old data had four, taking the LRT's doors for MRT exits. | Lifts missing. |
 | MRT entrance look | Wikipedia, klia2: "quartz" design; Street View Jun 2024 (entrance A) | Glass crystal entrances with **blue** diagonal frames and dark glass (as in Street View), station name board, "Tren MRT" board, green post with the letter. | Exact shape of the real pavilion: not known. |
 | MRT ticket hall | videos (above); OSM | Three ways: **A** in the east (to Petaling Street) and **B** in the west (to the bus hub), both behind ticket gates, and the long arm with **C** (the way to the LRT, no ticket). White walls, blue panels with the "Confluence" theme (two rivers meet: pale green panels and blue river lines), blue stripes on the pillars, a dark timber-slat ceiling in the arm, ticket machines, boards on the ceiling, yellow marks with arrows on the floor, the wells with escalators. | The map has no rooms in the hall: **the shape is made up** (four plain rooms). Shops, the lift, toilets and customer service are missing, **not known**. The real station has more levels (the paid concourse and the bridge level). |
-| Exit C | all sources, videos | C is the paid covered link (65 m) over Jalan Sultan Mohamed to the LRT, not a street exit: not drawn as one. In the game the stairs at the end of the long arm are marked "Pintu C: LRT Pasar Seni". | **Not walkable**: choosing C takes the player to the LRT station ("Change to"). See `docs/handover/pasarseni.md`, "For session C". |
+| Exit C | all sources, videos | C is the paid covered link (65 m) over Jalan Sultan Mohamed to the LRT, not a street exit. One walks it: from the end of the long arm up the long escalator and stairs in the house of Entrance C, and over the street on the bridge to the LRT. See "The way on foot (Exit C)" below. | The lift is missing. What differs in the looks: see there. |
 | MRT platform | – | The shared look. | "Confluence" is not shown on the platform. |
 | LRT KJ14 exits | Wikipedia, klia2, OSM (D, E); Street View Oct 2024 (D) | **D** to Jalan Tun Tan Cheng Lock, **E** to the walkway over the river (hanging boards "Pintu D", "Pintu E"). Both are walked with the guide from the platform to the street and back (`tests/ways-out.test.js`). | In OpenStreetMap D is at the north end, 59 m from the middle, in a covered corridor; here it stays at 27 m. See "Exit D of the LRT" below. The 400 m walkway is not built. |
 | LRT look | none | The game's own raised station (concrete, pink band). | Real roof, colours, concourse: **not known**. |
@@ -58,6 +58,46 @@ Does it stand there in reality, or is it a mistake of the map? **It stands there
 | Kasturi Walk, Guan Di temple, Sin Sze Si Ya temple | klia2, Wikivoyage | not built | Open. |
 | Street in front of the entrances | OSM | Yellow paving, post with the letter, signposts to Petaling Street, the temple, the LRT, the bus hub, Central Market. | Real signs, bus stops, crossings: not checked on the spot. Paving lines are short and guessed. |
 | Confucian school, Dayabumi, GPO | – | not built | Open. |
+
+## The way on foot (Exit C)
+
+Looked up and built on 25 December 2026. Pictures were only looked at: nothing from them is in the game, and names are plain letters.
+Sources:
+
+- Wikimedia Commons: [the house from the LRT platform](https://commons.wikimedia.org/wiki/File:SBK_Line_Pasar_Seni_Link_Bridge_6.jpg)
+  (and "Link Bridge 7"), [the bridge from the street](https://commons.wikimedia.org/wiki/File:SBK_Line_Pasar_Seni_LRT-MRT_Link_Bridge_1.jpg),
+  [on the bridge](https://commons.wikimedia.org/wiki/File:SBK_Line_Pasar_Seni_LRT-MRT_Link_Bridge_2.jpg),
+  [from the head of the escalators](https://commons.wikimedia.org/wiki/File:SBK_Line_Pasar_Seni_LRT-MRT_Link_Bridge_4.jpg),
+  [the door from the bridge](https://commons.wikimedia.org/wiki/File:Pasar_Seni_MRT_Station_entrance_from_LRT_(220512)_01.jpg),
+  [the long escalators](https://commons.wikimedia.org/wiki/File:KJ14_KG16_Pasar_Seni_LRT-MRT_Entrance_C_20260101_153502.jpg) (January 2026).
+- Google Street View, imagery March 2024, on [Jalan Sultan Mohamed](https://www.google.com/maps/@?api=1&map_action=pano&viewpoint=3.14236,101.69543&heading=60)
+  and Jalan Sultan.
+- [klia2.info](https://www.klia2.info/rail/mrt-sbk/pasar-seni-mrt-station/), [Wikipedia](https://en.wikipedia.org/wiki/Pasar_Seni_station):
+  a paid link of about 65 m, with a footbridge over Jalan Sultan Mohamed.
+- OpenStreetMap: the footprint of the house, about 37 by 13 m, and its height, 12.1 m.
+
+Seen there, and in the game: a house with a flat light roof, very dark folded walls in its west, and leaning glass with slanted
+struts in its eastern half. The bridge leaves through its west end. On the bridge a grey band outside, strip lights, and names on
+grey panels: "Pintu C" on the way to the LRT, "MRT Pasar Seni 16" on the way back.
+
+The code: `src/stations/pasarseni/link.js`. Tests: `tests/pasarseni-walk.test.js`.
+
+Simplified:
+
+- The house is the plain four-sided shape of OpenStreetMap, on a plinth of black stone, with a roof that reaches over the walls and
+  strips of light below it. The folds of the dark walls are made up. The real walls and roof have more corners.
+- The blue frames are those of the entrances A and B. The pictures of this house show dark glass and grey struts.
+- The real bridge looks open above a glass rail, with round columns. Here it is glazed all along, without columns inside.
+- The stalls are made up: videos show a few, but their places, looks and goods are not known.
+- The two names hang on the side walls at the head of the escalator, because the sign to the trains hangs across the way there.
+- In the game the stations stand farther apart than in reality, so the way is longer than 65 m.
+
+Not known:
+
+- The exact shape, heights and colours of the house. Its south side was not seen and is drawn like the north side.
+- Whether Entrance B is part of the same house. Street View shows a canopy at its south-west side that looks like the one of Entrance B in
+  [this photo](https://commons.wikimedia.org/wiki/File:Pasar_Seni_MRT_Station_Entrance_B_(220714)_01.jpg). OpenStreetMap, and with
+  it the game, has Entrance B about 35 m farther south, as a glass building of its own. The canopy is not drawn.
 
 ## Blender
 

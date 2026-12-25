@@ -29,17 +29,18 @@ const SPOTS = HOUSE.flatMap((a, i) => [0.15, 0.5, 0.85].map((k) => { const c = H
 const before = ([x, z]) => { const d = Math.hypot(x - MIDDLE[0], z - MIDDLE[1]), k = (m) => [x + ((x - MIDDLE[0]) / d) * m, z + ((z - MIDDLE[1]) / d) * m]; return [k(6), k(-1.5)]; };
 
 test('Pasar Seni: over the long escalator stands the house of Entrance C', () => {
-  const bare = [];
+  const wrong = [];
   for (const spot of SPOTS) {
     const [a, c] = before(spot), g = terrain.at(...spot);
     for (const h of [1.6, 5, 9]) { // for the eyes of people in the street, and up to its roof
-      if (passage.part(spot[0], g + h - 1.6, spot[1])?.id === 'bridge') continue; // where the bridge leaves it
+      // Where the line runs into the bridge that leaves it, nothing may stand across the way. Everywhere else: its walls.
+      const through = passage.part(spot[0], g + h, spot[1])?.id === 'bridge';
       around({ x: spot[0], y: g + h, z: spot[1] }, 9);
       const hit = seen(a[0], g + h, a[1], c[0], g + h, c[1]);
-      if (!hit) bare.push(`${spot.map((v) => v.toFixed(0))}, ${h} m high`);
+      if (!hit !== through) wrong.push(`${spot.map((v) => v.toFixed(0))}, ${h} m high: ${hit ? 'closed' : 'open'}`);
     }
   }
-  assert.deepEqual(bare, []);
+  assert.deepEqual(wrong, []);
 });
 
 test('Pasar Seni: nobody walks into the house of Entrance C from the street', () => {
