@@ -41,7 +41,7 @@ test('from everywhere on the platforms one sees the front of a wall, a floor or 
     around({ x, y: floor + 1.6, z }, 70);
     for (const [dx, dy, dz] of ways) {
       const eye = [x, floor + (eyes % 2 ? 1.6 : 2.7), z], to = [eye[0] + dx * 70, eye[1] + dy * 70, eye[2] + dz * 70], hit = seen(...eye, ...to, true);
-      if (hit && !hit.back) continue;
+      if (hit && (!hit.back || hit.what === 'a sign')) continue; // the stickers on the glass of the escalators have only a front
       // Where it leaves the room of the platforms: into the tunnel and into the hall one may look out.
       const a = local(eye), b = local(hit ? eye.map((p, k) => p + (to[k] - p) * hit.at) : to), top = FLOORS.upper + CEILINGS.upper;
       if (b[2] > PLATFORM.doors - 0.02 || b[1] > top - 0.02) continue;
