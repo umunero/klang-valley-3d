@@ -12,9 +12,12 @@ import kwasa from '../src/stations/lines/kajang-kwasa.js';
 import { facing, heightAt, sectionOf } from '../src/stations/lines/mrt/body.js';
 import putrajaya from '../src/stations/lines/putrajaya.js';
 import ampang from '../src/stations/lines/putrajaya-ampang.js';
+import amber from '../src/stations/lines/putrajaya-amber.js';
+import blue from '../src/stations/lines/putrajaya-blue.js';
 import conlay from '../src/stations/lines/putrajaya-conlay.js';
 import hospital from '../src/stations/lines/putrajaya-hospital.js';
 import jinjang from '../src/stations/lines/putrajaya-jinjang.js';
+import orange from '../src/stations/lines/putrajaya-orange.js';
 import sentul from '../src/stations/lines/putrajaya-sentul.js';
 import sowlin from '../src/stations/lines/putrajaya-sowlin.js';
 import white from '../src/stations/lines/putrajaya-white.js';
@@ -28,6 +31,8 @@ const SMALL = { PY20: ampang, PY22: conlay, PY18: hospital, PY16: sentul, PY17: 
 const SMALL_KG = { KG04: kwasa, KG06: dark, KG12: dark };
 // And one raised station of the Putrajaya Line has a hall of its own: pale floor and white walls at Jinjang.
 const SMALL_HALL = { PY11: jinjang };
+// And three have seats of their own on the platform: orange and blue blocks at Sri Damansara Barat, red and amber at Kepong Baru, blue and yellow at Sri Delima.
+const SMALL_SEATS = { PY06: orange, PY10: amber, PY12: blue };
 const near = (got, want, name = '') => assert.ok(Math.abs(got - want) < 1e-9, `${name} ${got} is not ${want}`);
 
 // ---------- which stations get them ----------
@@ -38,12 +43,13 @@ test('every station of the two lines has the look of its line (or its own small 
   for (const file of Object.values(SMALL)) knowLine(file);
   for (const file of new Set(Object.values(SMALL_KG))) knowLine(file);
   for (const file of Object.values(SMALL_HALL)) knowLine(file);
+  for (const file of Object.values(SMALL_SEATS)) knowLine(file);
   const { network: { stations } } = built('KG27').all, got = { KG: 0, PY: 0 };
   for (const st of stations) {
     const ids = Object.keys(st.codes).filter((id) => id in got);
     assert.ok(ids.length < 2, `${st.name} is on both lines: its look then needs a list of codes`);
     for (const id of ids) {
-      assert.equal(ownOf(st).file, id === 'KG' ? SMALL_KG[st.codes[id]] ?? kajang : SMALL[st.codes[id]] ?? SMALL_HALL[st.codes[id]] ?? putrajaya, `${st.name}`);
+      assert.equal(ownOf(st).file, id === 'KG' ? SMALL_KG[st.codes[id]] ?? kajang : SMALL[st.codes[id]] ?? SMALL_HALL[st.codes[id]] ?? SMALL_SEATS[st.codes[id]] ?? putrajaya, `${st.name}`);
       got[id]++;
     }
   }
@@ -294,4 +300,20 @@ test('Jinjang has a pale floor with a dark path for blind people, white columns 
   assert.ok(painted(s, 0x5d6064).length >= 16, 'the dark path is drawn');
   assert.ok(painted(s, 0x2b2f33).length >= 3 * 8, 'the black fans are still there');
   for (const key of ['signs', 'seat', 'platform', 'shell', 'entrances', 'room']) assert.equal(jinjang[key], putrajaya[key], `${key} is the line's`);
+});
+
+test('three raised stations of the Putrajaya Line have seat blocks in colours of their own, the others have red ones', () => {
+  const want = { PY06: [0xe2561f, 0x2447b5], PY10: [0xc8302f, 0xe8a317], PY12: [0x1f4fb0, 0xf2b705] };
+  for (const [code, [front, back]] of Object.entries(want)) {
+    const file = SMALL_SEATS[code], s = built(code, undefined, file), island = s.L.platforms.some((p) => p.edges[0] >= 0 && p.edges[1] >= 0);
+    assert.ok(file.codes.includes(code), `${code} is in the codes of its file`);
+    assert.ok(painted(s, front).length >= 8, `${code}: seats in the first colour`);
+    if (island) assert.ok(painted(s, back).length >= 8, `${code}: seats in the second colour`);
+    assert.ok(s.stands.some((q) => Math.abs(q[1] - q[0] - 2.2) < 0.01), `${code}: the seats stop people`);
+    for (const key of ['signs', 'seat', 'inside', 'shell', 'entrances', 'room']) assert.equal(file[key], putrajaya[key], `${code}: ${key} is the line's`);
+    assert.notEqual(file.platform.stands, putrajaya.platform.stands, `${code}: its own seats`);
+    assert.equal(file.platform.more, putrajaya.platform.more, `${code}: the chevrons are the line's`);
+  }
+  const s = built('PY14', undefined, putrajaya);
+  assert.ok(painted(s, 0xc8302f).length >= 8, 'red seats at the others');
 });

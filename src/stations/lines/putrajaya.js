@@ -81,6 +81,17 @@ export const wallsOf = (low, top) => function* ({ b, g }, { wide, high, door, en
 
 const advert = stands({ board: { frame: 0x23272b, pole: 0xbfc6ca } });
 
+// The seats of a platform: low blocks, two back to back between two tracks (the colour of the first is for the side of the lower v, the
+// colour of the second for the other; red in most stations, another colour or two in some). Every other place is a board with an advert.
+export const seatBlocks = (front = RED, back = front) => function* (t, facts) {
+  if (facts.n % 2) return yield* advert(t, facts);
+  const { b } = t, { wide, island } = facts, w = Math.min(wide - 0.4, 2.2);
+  for (const [z, color] of island ? [[-0.3, front], [0.3, back]] : [[0.3, front]]) {
+    b.use(color, KIND.paint, PLATFORM).box(-w / 2, w / 2, 0, 0.45, z - 0.25, z + 0.25, 'xXYzZ');
+    t.stand(-w / 2, w / 2, z - 0.25, z + 0.25, 0.45);
+  }
+};
+
 export default {
   lines: ['PY'],
   signs: { back: '#fbf6e6', ink: '#17181a', soft: '#6a6555' },
@@ -138,15 +149,7 @@ export default {
     back: 0x585b60,
 
     // Low blocks in red, two back to back between two tracks; every other place is a board with an advert.
-    *stands(t, facts) {
-      if (facts.n % 2) return yield* advert(t, facts);
-      const { b } = t, { wide, island } = facts, w = Math.min(wide - 0.4, 2.2);
-      b.use(RED, KIND.paint, PLATFORM);
-      for (const z of island ? [-0.3, 0.3] : [0.3]) {
-        b.box(-w / 2, w / 2, 0, 0.45, z - 0.25, z + 0.25, 'xXYzZ');
-        t.stand(-w / 2, w / 2, z - 0.25, z + 0.25, 0.45);
-      }
-    },
+    stands: seatBlocks(),
 
     // A pale band along each edge, 2 m wide, and a black chevron on it in front of every door. Where the stairs come up the band is
     // narrower, so that it stays clear of their opening.
