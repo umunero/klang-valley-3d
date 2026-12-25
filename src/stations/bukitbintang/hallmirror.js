@@ -1,0 +1,145 @@
+// The ticket hall of the MRT station Bukit Bintang on strong devices: its floor, its walls and its columns mirror the hall, and the light on
+// them is worked out. As on the platforms (mirror.js, which asks here for all that lies above the floor of the hall) a mirrored ray meets
+// a simple picture: four planes, the red wall with its pattern, the columns, the lines of light and the lamps between the slats. What
+// stands in the hall is not in it. All sizes come from where the hall is drawn. Coordinates: along, height above the lower rails, across.
+
+import { SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
+import { BLACK, COLUMNS, FLOORS, GATES, HALL_RED, HALL_WALL, RED } from './plan.js';
+
+const n = (x) => x.toFixed(4), [first, last] = [COLUMNS.hall[0], COLUMNS.hall.at(-1)];
+const { lines } = hall.ceiling, every = lines[0].every, main = lines[0], side = lines[1];
+const stretches = lines.slice(3); // those in the ways to the exits. What is left are the long way and the side of the openings
+
+export const HALL_FLOOR = FLOORS.hall - 0.02; // from here up it is the hall
+
+export const HALL_MIRROR = /* glsl */ `
+const float HF = ${n(FLOORS.hall)}, HR = ${n(FLOORS.hall + hall.high)}, HN = ${n(HALL_WALL)}, HS = ${n(RED)}, ROW = ${n(COLUMNS.v)}, HLONG = ${n(COLUMNS.long / 2)}, HWIDE = ${n(COLUMNS.wide / 2)};
+const float MID = ${n((first + last) / 2 / COLUMNS.every)}, MANY = ${n((last - first) / 2 / COLUMNS.every + 0.1)}; // the columns, counted
+const vec3 HWHITE = vec3(0.62, 0.605, 0.57);
+
+// The floor: black stone round the openings, pale tiles between the gates, darker ones before them.
+vec3 hallFloor(vec2 q, float soft) {
+  float black = stripe(q.x - ${n((BLACK.hall[0] + BLACK.hall[1]) / 2)}, ${n((BLACK.hall[1] - BLACK.hall[0]) / 2)}, soft) * smoothstep(soft, -soft, q.y - ${n(BLACK.hall[3])});
+  float paid = stripe(q.x - ${n((GATES[0].u + GATES[1].u) / 2)}, ${n((GATES[1].u - GATES[0].u) / 2)}, soft);
+  return mix(mix(vec3(0.215, 0.198, 0.18), vec3(0.42, 0.355, 0.275), paid), vec3(0.027, 0.026, 0.027), black);
+}
+
+// The ceiling at q, met by a ray that runs in the direction way, seen from above. blur: how far it is blurred along that way and across it.
+vec3 hallTop(vec2 q, vec2 way, vec2 blur) {
+  float along = length(way * blur) + 0.006, across = length(way.yx * blur) + 0.006;
+  float open = stripe(q.x - ${n((SLATS.u0 + SLATS.u1) / 2)}, ${n((SLATS.u1 - SLATS.u0) / 2)}, along) * smoothstep(across, -across, q.y - ${n(SLATS.v1)});
+  // Lines of light, one every ${every} m. Where they are blurred wider than that, all is evenly bright.
+  vec2 reach = q.y > ROW ? vec2(${n(main.v0)}, ${n(main.v1)}) : vec2(${n(side.v0)}, ${n(side.v1)});
+  ${stretches.map(({ u0, u1, v0, v1 }) => `if (q.x > ${n(u0 - every / 2)} && q.x < ${n(u1 + every / 2)}) reach = vec2(${n(v0)}, ${n(v1)});`).join('\n  ')}
+  float x = (fract(q.x / ${n(every)} + 0.5) - 0.5) * ${n(every)};
+  float line = mix(stripe(x, 0.04, min(along, 1.15)), ${n(0.08 / every)}, smoothstep(0.5, 1.15, along)) * stripe(q.y - (reach.x + reach.y) * 0.5, (reach.y - reach.x) * 0.5, across);
+  vec3 even = vec3(0.084, 0.066, 0.054) + SHINE * line;
+  // Slats with small round lamps in rows. Blurred, a lamp is a long spot that lies slanted on its row. The two rows beside this place count,
+  // those along the hall or those across it, whichever the ray follows more. a, b: how fast the spot fades along the row, and how slanted it is.
+  vec3 slats = vec3(0.034, 0.022, 0.015);
+  if (open > 0.01) {
+    bool over = abs(way.y) > abs(way.x);
+    vec4 row = over ? vec4(${[1, 0, 1, 0].map((k, i) => n((i < 2 ? SPOTS.first : SPOTS.every)[k])).join(', ')}) : vec4(${[0, 1, 0, 1].map((k, i) => n((i < 2 ? SPOTS.first : SPOTS.every)[k])).join(', ')});
+    if (over) { q = q.yx; way = way.yx; }
+    vec2 k = blur + 0.075;
+    k.x = min(k.x, 0.95 / max(abs(way.y), 0.01));
+    k = 1.0 / (k * k);
+    float a = dot(way * way, k), b = way.x * way.y * (k.x - k.y) / a, wide = 1.0 / sqrt(a), f = fract((q.y - row.y) / row.w);
+    vec2 off = vec2(-f, 1.0 - f) * row.w, o = (fract((q.x - b * off - row.x) / row.z + 0.5) - 0.5) * row.z;
+    slats += WARM * 0.30 * sqrt(k.x * k.y) * dot(exp(-off * off * (k.x * k.y / a)), mix(exp(-a * o * o), vec2(wide * 1.7725 / row.z), smoothstep(0.65, 1.1, wide)));
+  }
+  // The dark beam over the columns.
+  float beam = stripe(q.y - ROW, 0.45, across) * stripe(q.x + ${n(-(hall.ceiling.beams[0][0] + hall.ceiling.beams[0][1]) / 2)}, ${n((hall.ceiling.beams[0][1] - hall.ceiling.beams[0][0]) / 2)}, along);
+  return mix(mix(even, slats, open), vec3(0.006), beam);
+}
+
+// The columns stand in one row: the colour of the one a ray meets before it is 'best' metres long, and how much of the ray it stops.
+// go: the way of the ray along the row, always forward, m: the middle of the next column.
+vec4 columnSeen(vec3 p, vec3 r, vec2 rough, float best) {
+  float z = abs(r.z) < 1e-4 ? 1e-4 : r.z, near = (ROW - p.z) / z, half1 = HWIDE / abs(z), from = max(0.0, near - half1), to = min(best, near + half1);
+  if (to <= from) return vec4(0.0);
+  float s = r.x < 0.0 ? -1.0 : 1.0, go = (p.x + r.x * from) * s, end = (p.x + r.x * to) * s, i = ceil((go - HLONG + 0.02) / EVERY), m = i * EVERY, side = rough.y * from + 0.004;
+  float on = smoothstep(-side, side, end - m + HLONG) * smoothstep(-side, side, m + HLONG - go) * step(abs(i * s - MID), MANY);
+  if (on < 0.01) return vec4(0.0);
+  float t = go > m - HLONG ? from : (m - HLONG - p.x * s) / max(abs(r.x), 1e-4), h = p.y + r.y * t - HF, soft = rough.x * t + 0.004;
+  float red = go > m - HLONG ? 0.0 : stripe(p.z + r.z * t - ROW, 0.225, side); // the red stripe on its short side
+  return vec4(mix(HWHITE * 0.95, vec3(0.115, 0.007, 0.012), red) * smoothstep(-soft, soft, h - 0.2) * (1.0 - 0.9 * stripe(h - 2.3, 0.012, soft)), on);
+}
+
+// What a ray meets that leaves the place p in the direction r. rough: how much the surface blurs it up and down, and to the sides.
+vec3 hallSeen(vec3 p, vec3 r, vec2 rough) {
+  float best = 60.0, t;
+  int what = 0;
+  if (r.z > 1e-4) { t = (HN - p.z) / r.z; if (t > 0.0 && t < best) { best = t; what = 1; } }
+  if (r.z < -1e-4) { t = (HS - p.z) / r.z; if (t > 0.0 && t < best) { best = t; what = 2; } }
+  if (r.y > 1e-4) { t = (HR - p.y) / r.y; if (t > 0.0 && t < best) { best = t; what = 3; } }
+  if (r.y < -1e-4) { t = (HF - p.y) / r.y; if (t > 0.0 && t < best) { best = t; what = 4; } }
+  vec4 column = columnSeen(p, r, rough, best);
+  if (column.a > 0.99) return column.rgb;
+  vec3 q = p + r * best, c;
+  // Between the two openings a white wall stands before the red one.
+  if (what == 2 && abs(q.x - ${n((white.u0 + white.u1) / 2)}) < ${n((white.u1 - white.u0) / 2)} && p.z > ${n(white.v + 0.01)}) { best = (${n(white.v)} - p.z) / r.z; q = p + r * best; }
+  vec2 way = normalize(r.xz + vec2(1e-5)); // the ray seen from above
+  vec2 blur = rough * best;
+  float h = q.y - HF, soft = blur.x + 0.004, side = blur.y / max(abs(r.z), 0.1) + 0.004, rise = max(abs(r.y), 0.02);
+  if (what == 3) c = hallTop(q.xz, way, vec2(blur.x / rise, blur.y));
+  else if (what == 4) c = hallFloor(q.xz, soft / rise);
+  else {
+    // White walls with a black foot and a black band below the ceiling, and the red wall.
+    c = HWHITE * smoothstep(-soft, soft, h - 0.25) * smoothstep(soft, -soft, h - ${n(hall.high - 0.42)});
+    if (what == 2) {
+      float red = stripe(q.x - ${n((HALL_RED[0] + HALL_RED[1]) / 2)}, ${n((HALL_RED[1] - HALL_RED[0]) / 2)}, side) * (1.0 - stripe(q.x - ${n((white.u0 + white.u1) / 2)}, ${n((white.u1 - white.u0) / 2)}, side));
+      if (red > 0.01) c = mix(c, redAt(q.x, q.y - UPPER, blur.x) * 1.3, red);
+      c = mix(c, vec3(0.075, 0.009, 0.010), stripe(q.x - 28.6, 8.2, side)); // beside Pintu C
+    }
+  }
+  return mix(c, column.rgb, column.a);
+}
+
+// The light that falls on a place: more under the lines of light than under the slats, less where a wall or a column stands on the floor.
+float hallLight(vec3 p, vec3 w) {
+  float h = p.y - HF, c = abs(fract(p.x / EVERY + 0.5) - 0.5) * EVERY, gap = 9.0, e;
+  if (p.x > ${n(first - 2)} && p.x < ${n(last + 2)}) gap = length(max(vec2(c - HLONG, abs(p.z - ROW) - HWIDE), 0.0));
+  float dim = stripe(p.x - ${n((SLATS.u0 + SLATS.u1) / 2)}, ${n((SLATS.u1 - SLATS.u0) / 2)}, 2.5) * smoothstep(1.5, -1.5, p.z - ${n(SLATS.v1)});
+  if (w.y > 0.5) {
+    e = mix(0.98, 0.84, dim);
+    e *= 1.0 - 0.32 * exp(-gap / 0.28) - 0.24 * exp(-abs(HN - p.z) / 0.3);
+  } else if (w.y < -0.5) e = 0.42;
+  else {
+    e = mix(0.57, 0.55, dim) * (0.88 + 0.14 * smoothstep(0.0, 1.8, h));
+    // The red wall goes on from the platforms. Up here it is brighter: a row of lamps hangs right before it.
+    if (p.z < HS + 0.45) e = mix(e, 0.55 + smoothstep(0.0, 1.2, h) * (0.35 + 0.55 * exp(-pow((HR - 0.5 - p.y) / 1.1, 2.0)) * (0.8 + 0.2 * cos((p.x - ${n(SPOTS.first[0])}) * ${n((Math.PI * 2) / SPOTS.every[0])}))), max(0.0, stripe(p.x - ${n((HALL_RED[0] + HALL_RED[1]) / 2)}, ${n((HALL_RED[1] - HALL_RED[0]) / 2)}, 0.05)));
+  }
+  return e;
+}
+
+// What one sees of a surface of the hall. c: its colour, self: how much it glows, lit: how much light it gets, at: metres along it, e: the look at it.
+vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, vec3 p, vec3 w, vec3 e) {
+  vec3 glow = c * (self * 2.4 + WARM * hallLight(p, w) * lit / 0.84);
+  if (self > 0.02 || polish < 0.001) return glow;
+  float dark = 1.0 - smoothstep(0.015, 0.10, dot(c, vec3(0.3, 0.6, 0.1))), rough, base, share, most = 0.42; // what is not polished never becomes a mirror
+  if (w.y > 0.5) {
+    // No tile lies quite like the one beside it.
+    vec2 tile = floor(at / 0.6);
+    w.xz += (vec2(hash(vec3(tile, 2.0)), hash(vec3(tile, 7.0))) - 0.5) * mix(0.003, 0.004, dark);
+    rough = mix(0.10, 0.040, dark);
+    base = mix(0.035, 0.045, dark);
+    most = mix(0.42, 0.15, dark); // the black stone is matt: in the film a white wall hardly shows in it, the lamps do
+    share = mix(clamp(polish * 2.0, 0.0, 1.0), 1.0, dark);
+  } else if (abs(w.y) < 0.5 && (kind == 6 || kind == 11)) {
+    // Enamel is glossy, but no panel is quite flat: the lines of light in it are wavy.
+    vec2 g = at / vec2(1.2, 0.9), panel = floor(g), turn = vec2(hash(vec3(panel, 2.0)), hash(vec3(panel, 7.0))) - 0.5, bend = fract(g) - 0.5;
+    turn = turn * 0.014 + bend * 0.020 + 0.006 * sin(at.yx * vec2(4.1, 5.3) + turn * 9.0) + 0.0025 * sin(at.yx * vec2(9.7, 13.1) + turn.yx * 9.0);
+    w += vec3(-w.z, 0.0, w.x) * turn.x + vec3(0.0, turn.y, 0.0);
+    rough = 0.003 + 0.00006 * length(vFar) / max(dot(-e, w), 0.06); // far away the waves are smaller than a dot of the screen
+    base = 0.055;
+    most = 0.62;
+    share = clamp(polish * 4.0, 0.0, 1.0);
+  } else return glow;
+  w = normalize(w);
+  float fres = min(base + (1.0 - base) * pow(1.0 - max(dot(-e, w), 0.0), 5.0), most) * share * (1.0 - rough * 3.0);
+  vec3 r = reflect(e, w);
+  // Something not quite polished blurs a flat look much more up and down than to the sides: lamps become long streaks.
+  return glow * (1.0 - fres) + hallSeen(p + w * 0.002, r, vec2(rough, w.y > 0.5 ? rough * max(r.y, 0.12) : rough)) * fres;
+}
+`;

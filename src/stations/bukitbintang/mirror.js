@@ -1,10 +1,12 @@
 // The surfaces of the platforms of the MRT station Bukit Bintang on strong devices. The black polished stone, the glass, the steel and the
 // red panels there mirror the room: the program works out what a mirrored ray meets in a simple picture of the platforms (the doors
 // with their columns, screens and signs, the red wall with its pattern, the lines of light, the lamps, the high middle with its beams).
+// What lies above the floor of the ticket hall mirrors the hall, see hallmirror.js.
 // The light is worked out too: bright under the lines and lamps, dim in the corners. Weak devices use the usual surface of rooms.
 
 import * as THREE from 'three';
 import { richMaterial } from '../../world/materials.js';
+import { HALL_FLOOR, HALL_MIRROR } from './hallmirror.js';
 import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, REDFROM, SLOTS, SMOOTH } from './kit.js';
 import { BLACK, COLUMNS, FLOORS, PLATFORM, RED, SHAFT } from './plan.js';
 import { PATTERN } from './redwall.js';
@@ -226,8 +228,9 @@ const ROOM = {
         }
       }`,
   light: `{${PLACE}
-      glow = diffuseColor.rgb * (vPaint.a * 2.4 + WARM * roomLight(p, w) * lit / 0.84);
-      if (polish > 0.001 && vPaint.a < 0.02) {
+      if (p.y > ${n(HALL_FLOOR)}) glow = hallLook(diffuseColor.rgb, vPaint.a, lit, kind, polish, vM, p, w, e);
+      else glow = diffuseColor.rgb * (vPaint.a * 2.4 + WARM * roomLight(p, w) * lit / 0.84);
+      if (polish > 0.001 && vPaint.a < 0.02 && p.y < ${n(HALL_FLOOR)}) {
         float dark = 1.0 - smoothstep(0.015, 0.10, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), rough = 0.05, base = 0.045, share = 1.0;
         vec3 tint = vec3(1.0);
         if (kind == 1) {
@@ -272,7 +275,7 @@ const PANE = {
 function surface(key, { color, light }, { st, up, map, wide, tall, over }, options, moving = {}) {
   const list = (parts, long) => Array.from({ length: long }, (_, i) => new THREE.Vector4(...(parts[i] ?? [0, 0, 0, 0]).slice(0, 4)));
   return richMaterial(key, {
-    ...moving, options, top: TOP, color, light,
+    ...moving, options, top: TOP + HALL_MIRROR, color, light,
     uniforms: {
       uRoom: { value: new THREE.Vector3(st.x, st.y + up, st.z) }, uAlong: { value: new THREE.Vector2(st.tx, st.tz) }, uBoards: { value: map },
       uWide: { value: list(wide, WIDES * 2) }, uTall: { value: list(tall, COUNT * 2) }, uOver: { value: list(over, 2) },

@@ -46,15 +46,15 @@ function split(outline, parts, holes) {
 }
 
 function* floors(t, { y: F, floor }, shape) {
-  const { b } = t, { parts, rest } = split(shape[0], floor.parts ?? [], shape.slice(1));
+  const { b, own = b } = t, { parts, rest } = split(shape[0], floor.parts ?? [], shape.slice(1));
   for (const q of pieces(shape, LAP)) t.floor(q.map(([u, v]) => [u, F, v]));
   for (const { rings, color, kind, shine = floor.shine ?? 1 } of [{ rings: rest, ...floor }, ...parts]) {
     yield;
     // shine: below 1 it mirrors less of the lamps. That depends on its light (materials.js), so the rest of its light comes as glow.
-    const all = floor.lit ?? LIT, lit = shine < 1 ? Math.min(all, shine / 1.6) : all;
-    b.use(color, kind ?? KIND.tile, { lit, glow: (all - lit) / 2.4 });
+    const all = floor.lit ?? LIT, lit = shine < 1 && own === b ? Math.min(all, shine / 1.6) : all;
+    own.use(color, kind ?? KIND.tile, { lit, glow: (all - lit) / 2.4 });
     // The tiles mirror rows of lamps along their first direction. The lines of light run across the hall, so that is across it too.
-    for (const q of pieces(rings)) flat(b, q.map(([u, v]) => [u, F, v]), UP, q.map(([u, v]) => [v, u]));
+    for (const q of pieces(rings)) flat(own, q.map(([u, v]) => [u, F, v]), UP, q.map(([u, v]) => [v, u]));
   }
 }
 
@@ -126,7 +126,7 @@ function spot(b, [u, v], y) {
 // White shiny panels with a dark foot and a dark band that leans over to the ceiling. gaps: where a way begins. leave: walls that somebody
 // else draws, as rectangles their middle lies in; people still bump into them.
 function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
-  const { b } = t, R = F + high, foot = 0.25, band = wall.band === undefined ? 0 : 0.42, lean = band * 1.25, joint = 0.9 / (wall.joint ?? 2.3);
+  const { b: usual, own: b = usual } = t, R = F + high, foot = 0.25, band = wall.band === undefined ? 0 : 0.42, lean = band * 1.25, joint = 0.9 / (wall.joint ?? 2.3);
   const all = edges(shape, [...gaps, ...behind(shape)]).map((e) => ({ ...e, drawn: !leave.some((box) => boxed(middle([e.a, e.b]), box)) }));
   let n = 0;
   for (const piece of all) {
