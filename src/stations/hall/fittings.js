@@ -25,9 +25,9 @@ function shade(b, ...tones) {
 }
 
 // A flat piece that looks towards `to`, with a shade for every corner.
-export function soft(b, points, to, tones) {
+export function soft(b, points, to, tones, ways = null) {
   const turned = dot(cross(minus(points[1], points[0]), minus(points[2], points[0])), to) < 0;
-  b.face(turned ? [...points].reverse() : points);
+  b.face(turned ? [...points].reverse() : points, turned && ways ? [...ways].reverse() : ways);
   shade(b, ...(turned ? [...tones].reverse() : tones));
 }
 
@@ -101,78 +101,103 @@ export function lanesOf({ v0, v1, wide = [] }) {
   return { posts, lanes };
 }
 
-// The top of a machine from one end to its middle, [x, y], and its shades: a long flat arch that is rounded down at the end. Between the
-// two marked points lies dark glass.
-const ARCH = [[0.75, 0.7, 0.84], [0.739, 0.772, 1.02], [0.704, 0.832, 1.14], [0.64, 0.874, 1.08], [0.42, 0.935, 0.98], [0.18, 0.977, 0.93], [0, 0.99, 0.92]];
-const COARSE = [[0.75, 0.72, 0.9], [0.64, 0.874, 1.1], [0.18, 0.977, 0.95], [0, 0.99, 0.92]];
-const YELLOWISH = 0xffcf3a, GREEN = 0x46e07c;
+// The top of a machine from one end to its middle, [x, y], and its shades: a long flat arch that is rounded down at the end. On the slope between
+// the end and x = OPEN lies the black reader. Below the arch the middle of the machine is open: one looks through it, between two tubes.
+// Every point also knows which way it looks, [x, y]: light runs over the arch without edges.
+const bent = (curve) => curve.map((c, i) => {
+  if (!i || i === curve.length - 1) return [...c, i ? 0 : 1, i ? 1 : 0];
+  const dx = curve[i - 1][0] - curve[i + 1][0], dy = curve[i + 1][1] - curve[i - 1][1], l = Math.hypot(dx, dy);
+  return [...c, dy / l, dx / l];
+});
+const ARCH = bent([[0.75, 0.7, 0.9], [0.739, 0.772, 1.0], [0.704, 0.832, 1.06], [0.64, 0.874, 1.04], [0.42, 0.935, 0.98], [0.3, 0.959, 0.95], [0, 0.99, 0.92]]);
+const COARSE = bent([[0.75, 0.72, 0.9], [0.64, 0.874, 1.1], [0.3, 0.959, 0.95], [0, 0.99, 0.92]]);
+const OPEN = 0.3, BAND = 0.075, SILL = 0.17, YELLOWISH = 0xe8a02c, GREEN = 0x46e07c, BRUSHED = 0xa3a8ab; // brushed steel is much darker than paint
 
-// One machine. ends: what is on its end against x and on its end along x: null, or { screen: a colour, wide: it is for wheelchairs }.
-// flaps: how long the flap on its left and on its right side is, or 0.
+// One machine. ends: what is on its end against x and on its end along x: null, or { wide: it is for wheelchairs }.
+// flaps: how long the flap on its left and on its right side is, or 0. metal: where the outside of its steel is drawn, on strong devices a
+// surface that mirrors. That costs, so all else is drawn as usual.
 function machine(o, ends, flaps) {
-  const { b, g, plain } = o, { long, half } = GATE, rim = 0.1, curve = plain ? COARSE : ARCH;
+  const { b, g, plain, metal } = o, { long, half } = GATE, rim = 0.045, curve = plain ? COARSE : ARCH, steel = (to = metal) => to.use(BRUSHED, KIND.steel, ON);
+  const turn = b.move ?? ((...p) => p), [ox, oy, oz] = turn(0, 0, 0), way = (x, y) => { const p = turn(x, y, 0); return [p[0] - ox, p[1] - oy, p[2] - oz]; };
   b.use(BLACK, KIND.paint, ON).box(-long + 0.04, long - 0.04, 0, 0.07, -half + 0.03, half - 0.03, 'xXzZ');
-  b.use(STEEL, KIND.steel, ON);
-  if (!plain) for (const s of [-1, 1]) soft(b, [[-long, 0.07, s * half], [long, 0.07, s * half], [long, 0.4, s * half], [-long, 0.4, s * half]], [0, 0, s], [0.56, 0.56, 0.7, 0.7]);
   ends.forEach((end, e) => {
     const k = e ? 1 : -1;
-    const across = (hex, kind, p, q, z0, z1) => soft(b.use(hex, kind, ON), [[k * p[0], p[1], z0], [k * p[0], p[1], z1], [k * q[0], q[1], z1], [k * q[0], q[1], z0]], [k * 0.3, 1, 0], hex === BLACK ? [1, 1, 1.5, 1.5] : [p[2], p[2], q[2], q[2]]);
+    const across = (hex, kind, p, q, z0, z1) => soft((hex === BLACK ? b : metal).use(hex, kind, ON), [[k * p[0], p[1], z0], [k * p[0], p[1], z1], [k * q[0], q[1], z1], [k * q[0], q[1], z0]], [k * 0.3, 1, 0], hex === BLACK ? [1, 1, 1.5, 1.5] : [p[2], p[2], q[2], q[2]], [p, p, q, q].map((c) => way(k * c[3], c[4])));
     for (let i = 1; i < curve.length; i++) {
-      const p = curve[i - 1], q = curve[i], glass = end && p[0] <= 0.64 && q[0] >= 0.18;
-      across(glass ? BLACK : STEEL, glass ? KIND.screen : KIND.steel, p, q, glass ? -rim : -half, glass ? rim : half);
-      if (glass) for (const s of [-1, 1]) across(STEEL, KIND.steel, p, q, s * rim, s * half);
-      const [y, low, top] = plain ? [0.07, 0.6, 0.9] : [0.4, 0.8, 0.95];
-      b.use(STEEL, KIND.steel, ON);
-      for (const s of [-1, 1]) soft(b, [[k * p[0], y, s * half], [k * q[0], y, s * half], [k * q[0], q[1], s * half], [k * p[0], p[1], s * half]], [0, 0, s], [low, low, top, top]);
+      const p = curve[i - 1], q = curve[i], reader = end && p[0] <= 0.64 && q[0] >= OPEN, over = !plain && p[0] <= OPEN;
+      across(reader ? BLACK : BRUSHED, reader ? KIND.screen : KIND.steel, p, q, reader ? rim - half : -half, reader ? half - rim : half);
+      if (reader) for (const s of [-1, 1]) across(BRUSHED, KIND.steel, p, q, s * (half - rim), s * half);
+      if (!over) continue;
+      for (const s of [-1, 1]) soft(steel(), [[k * p[0], p[1] - BAND, s * half], [k * q[0], q[1] - BAND, s * half], [k * q[0], q[1], s * half], [k * p[0], p[1], s * half]], [0, 0, s], [0.86, 0.86, 0.95, 0.95]);
+      soft(steel(b), [[k * p[0], p[1] - BAND, -half], [k * p[0], p[1] - BAND, half], [k * q[0], q[1] - BAND, half], [k * q[0], q[1] - BAND, -half]], [0, -1, 0], [0.5, 0.5, 0.5, 0.5]);
     }
-    for (const [y0, y1, low, top] of plain ? [[0.07, curve[0][1], 0.7, 1]] : [[0.07, 0.4, 0.64, 0.78], [0.4, curve[0][1], 0.9, 1]]) {
-      soft(b.use(STEEL, KIND.steel, ON), [[k * long, y0, -half], [k * long, y0, half], [k * long, y1, half], [k * long, y1, -half]], [k, 0, 0], [low, low, top, top]);
+    const outer = plain ? curve : curve.filter(([x]) => x >= OPEN), low = plain ? 0.6 : 0.72;
+    for (const s of [-1, 1]) soft(steel(), [[k * outer.at(-1)[0], 0.07, s * half], [k * long, 0.07, s * half], ...outer.map(([x, y]) => [k * x, y, s * half])], [0, 0, s], [low, low, ...outer.map(() => 0.93)]);
+    soft(steel(), [[k * long, 0.07, -half], [k * long, 0.07, half], [k * long, curve[0][1], half], [k * long, curve[0][1], -half]], [k, 0, 0], [0.7, 0.7, 1, 1]);
+    if (!plain) {
+      const top = 0.959 - BAND;
+      soft(steel(b), [[k * OPEN, SILL, -half], [k * OPEN, SILL, half], [k * OPEN, top, half], [k * OPEN, top, -half]], [-k, 0, 0], [0.55, 0.55, 0.75, 0.75]);
+      b.tube([k * 0.07, SILL, 0], [k * 0.07, 0.99 - BAND, 0], 0.021, 0.021, 7, false);
+      // A thin joint where the arch begins, and the glass that closes the opening.
+      b.use(BLACK, KIND.paint, ON);
+      flat(b, [[k * 0.302, 0.9605, -half], [k * 0.302, 0.9605, half], [k * 0.294, 0.9625, half], [k * 0.294, 0.9625, -half]], UP);
+      for (const s of [-1, 1]) b.box(Math.min(k * 0.294, k * 0.302), Math.max(k * 0.294, k * 0.302), 0.09, 0.956, s * (half + 0.0035), s * (half + 0.0035), s > 0 ? 'Z' : 'z');
     }
     if (!end) return;
-    // On the slope the screen, and nearer to the person the round reader.
+    // On the black slope: nearer to the person a red slot and the rings for the card, above them the screen with an arrow.
     const on = (x) => { const i = curve.findIndex((c) => c[0] <= x), [p, q] = [curve[i - 1], curve[i]]; return mix(p[1], q[1], (x - p[0]) / (q[0] - p[0])) + PROUD; };
-    b.use(end.screen, KIND.screen, { glow: 0.8 });
-    flat(b, [[k * 0.4, on(0.4), -0.075], [k * 0.4, on(0.4), 0.075], [k * 0.235, on(0.235), 0.075], [k * 0.235, on(0.235), -0.075]], UP);
-    b.use(0xf0302a, KIND.screen, { glow: 0.75 });
-    const disc = (r, n, up = 0) => Array.from({ length: n }, (_, i) => { const a = ((i + 0.5) / n) * Math.PI * 2, x = 0.535 + Math.cos(a) * r; return [k * x, on(x) + up, Math.sin(a) * r]; });
-    flat(b, disc(0.056, plain ? 4 : 14), UP);
+    const lie = (x0, x1, z0, z1, up = 0) => flat(b, [[k * x0, on(x0) + up, k * z0], [k * x0, on(x0) + up, k * z1], [k * x1, on(x1) + up, k * z1], [k * x1, on(x1) + up, k * z0]], UP);
+    b.use(YELLOWISH, KIND.screen, { glow: 0.5 });
+    lie(0.43, 0.33, -0.07, 0.07);
+    b.use(0xc8140e, KIND.screen, { glow: 0.45 });
+    lie(0.585, 0.485, 0.045, 0.07);
     if (!plain) {
-      flat(b.use(0x4c0d0b, KIND.screen, ON), disc(0.03, 9, 0.01), UP);
-      b.use(0x2b3a22, KIND.screen, ON);
-      for (const [x, w] of [[0.36, 0.045], [0.32, 0.055], [0.28, 0.03]]) flat(b, [[k * (x + 0.007), on(x + 0.007) + 0.01, -k * 0.055], [k * (x + 0.007), on(x + 0.007) + 0.01, k * (w * 2 - 0.055)], [k * (x - 0.007), on(x - 0.007) + 0.01, k * (w * 2 - 0.055)], [k * (x - 0.007), on(x - 0.007) + 0.01, -k * 0.055]], UP);
+      const ring = (r, n, up) => flat(b, Array.from({ length: n }, (_, i) => { const a = ((i + 0.5) / n) * Math.PI * 2, x = 0.535 + Math.cos(a) * r; return [k * x, on(x) + up, k * (Math.sin(a) * r - 0.025)]; }), UP);
+      for (const [i, r] of [0.052, 0.043, 0.03, 0.021].entries()) { b.use(i % 2 ? BLACK : 0x7d8286, KIND.screen, ON); ring(r, 12, 0.004 * i); }
+      b.use(0x4a3a18, KIND.screen, ON);
+      lie(0.405, 0.38, -0.008, 0.008, 0.008);
+      flat(b, [[k * 0.38, on(0.38) + 0.008, k * 0.024], [k * 0.38, on(0.38) + 0.008, -k * 0.024], [k * 0.352, on(0.352) + 0.008, 0]], UP);
     }
-    // On the end the arrow, and the sign of the wide lane.
-    const x = k * (long + PROUD), x1 = x + k * PROUD;
+    // On the end an arrow into the lane, and the sign of the wide lane.
+    const x = k * (long + PROUD), x1 = x + k * PROUD, aslant = ([z, y]) => [x1, 0.555 - (z + y) * Math.SQRT1_2, k * (y - z) * Math.SQRT1_2];
     b.use(BLACK, KIND.screen, ON);
     flat(b, [[x, 0.47, -0.085], [x, 0.47, 0.085], [x, 0.64, 0.085], [x, 0.64, -0.085]], [k, 0, 0]);
     b.use(GREEN, KIND.screen, { glow: 0.85 });
-    flat(b, [[x1, 0.553, -0.06], [x1, 0.553, 0.06], [x1, 0.625, 0]], [k, 0, 0]);
-    flat(b, [[x1, 0.488, -0.022], [x1, 0.488, 0.022], [x1, 0.553, 0.022], [x1, 0.553, -0.022]], [k, 0, 0]);
+    flat(b, [[-0.055, 0.005], [0.055, 0.005], [0, 0.07]].map(aslant), [k, 0, 0]);
+    flat(b, [[-0.02, -0.06], [0.02, -0.06], [0.02, 0.005], [-0.02, 0.005]].map(aslant), [k, 0, 0]);
     if (end.wide) board(o, 'wheelchair', [[x, 0.2, k * 0.11], [x, 0.2, -k * 0.11], [x, 0.42, -k * 0.11], [x, 0.42, k * 0.11]]);
   });
+  if (!plain) {
+    for (const s of [-1, 1]) soft(steel(), [[-OPEN, 0.07, s * half], [OPEN, 0.07, s * half], [OPEN, SILL, s * half], [-OPEN, SILL, s * half]], [0, 0, s], [0.72, 0.72, 0.8, 0.8]);
+    soft(steel(), [[-OPEN, SILL, -half], [OPEN, SILL, -half], [OPEN, SILL, half], [-OPEN, SILL, half]], [0, 1, 0], [0.8, 0.8, 0.8, 0.8]);
+    g.use(0x8fb5ad, KIND.glass, { glow: 0.04, lit: LIT });
+    for (const s of [-1, 1]) g.face([[-OPEN, SILL, s * (half - 0.03)], [OPEN, SILL, s * (half - 0.03)], [OPEN, 0.959 - BAND, s * (half - 0.03)], [-OPEN, 0.959 - BAND, s * (half - 0.03)]]);
+  }
   // The glass flaps stand open: turned back along the machine. Their edges shine a little.
   flaps.forEach((l, e) => {
     if (!l) return;
     const s = e ? 1 : -1, z = (x) => s * (half + 0.022 + (x / l) * 0.034), top = 1.1, low = 0.2, ring = [[0, low], [l, low], [l, top - 0.12], [l - 0.09, top], [0, top]];
     g.use(0x9fd3c0, KIND.glass, { glow: 0.16, lit: LIT }).face(ring.map(([x, y]) => [x + 0.02, y, z(x)]));
     if (plain) return;
-    b.use(0xa6dcc4, 0, { glow: 0.1, lit: LIT });
+    b.use(0xb4ead0, 0, { glow: 0.2, lit: LIT });
     for (let i = 2; i < ring.length; i++) {
       const [p, q] = [ring[i - 1], ring[i]], at = ([x, y], w) => [x + 0.022, y + 0.002, z(x) + w];
       flat(b, [at(p, -0.01), at(p, 0.01), at(q, 0.01), at(q, -0.01)], [q[1] - p[1], p[0] - q[0], 0]);
     }
-    b.use(STEEL, KIND.steel, ON).box(-0.03, 0.018, 0.14, top + 0.012, Math.min(s * (half + 0.004), s * (half + 0.046)), Math.max(s * (half + 0.004), s * (half + 0.046)), s > 0 ? 'xXYZ' : 'xXYz');
+    // What holds it to the tube, at its foot and near its top.
+    steel(b);
+    for (const y of [0.26, 0.84]) b.box(0.05, 0.09, y, y + 0.05, Math.min(s * (half + 0.004), s * (half + 0.034)), Math.max(s * (half + 0.004), s * (half + 0.034)), s > 0 ? 'xXyYZ' : 'xXyYz');
   });
   around(o, -long, long, -half, half, 1.2);
 }
 
 // A row of ticket gates across the hall, at u, from v0 to v1. wide: as in lanesOf(). Whoever comes has their reader on the right.
 export function* gateRow(t, F, { u, v0, v1, wide = [] }) {
-  const { posts, lanes } = lanesOf({ v0, v1, wide }), flap = (l) => (l ? Math.min(0.62, l.half * 0.94) : 0);
+  const { posts, lanes } = lanesOf({ v0, v1, wide }), flap = (l) => (l ? Math.min(0.62, l.half * 0.94) : 0), own = { ...t, b: t.own ?? t.b };
   for (let i = 0; i < posts.length; i++) {
-    const left = lanes[i - 1], right = lanes[i], end = (l) => l && { screen: (i + (l === left)) % 2 ? YELLOWISH : GREEN, wide: l.wide };
-    standing(t, u, F, posts[i], 0, (o) => machine(o, [end(left), end(right)], [flap(left), flap(right)]));
-    if (i % 3 === 2) yield;
+    const left = lanes[i - 1], right = lanes[i], end = (l) => l && { wide: l.wide };
+    standing(t, u, F, posts[i], 0, (o) => standing(own, u, F, posts[i], 0, ({ b: metal }) => machine({ ...o, metal }, [end(left), end(right)], [flap(left), flap(right)])));
+    if (i % 2) yield;
   }
 }
 

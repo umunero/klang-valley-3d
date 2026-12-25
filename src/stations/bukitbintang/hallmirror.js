@@ -162,7 +162,16 @@ vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, ve
   vec3 glow = c * (self * 2.4 + WARM * hallLight(p, w) * lit / 0.84);
   if (self > 0.02 || polish < 0.001) return glow;
   float dark = 1.0 - smoothstep(0.015, 0.10, dot(c, vec3(0.3, 0.6, 0.1))), rough, base, share, most = 0.42; // what is not polished never becomes a mirror
-  if (w.y > 0.5) {
+  vec3 tint = vec3(1.0);
+  if (kind == 5) {
+    // Brushed steel is a blurred mirror in its own colour, also where it looks up.
+    rough = 0.10;
+    base = 0.55;
+    most = 0.9;
+    hallLamps = 4.0;
+    share = clamp(polish * 2.0, 0.0, 1.0);
+    tint = c * 1.9;
+  } else if (w.y > 0.5) {
     // No tile lies quite like the one beside it.
     tile = floor(tile);
     w.xz += (vec2(hash(vec3(tile, 2.0)), hash(vec3(tile, 7.0))) - 0.5) * mix(0.003, 0.004, dark);
@@ -185,6 +194,6 @@ vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, ve
   float fres = min(base + (1.0 - base) * pow(1.0 - max(dot(-e, w), 0.0), 5.0), most) * share * (1.0 - rough * 3.0);
   vec3 r = reflect(e, w);
   // Something not quite polished blurs a flat look much more up and down than to the sides: lamps become long streaks.
-  return glow * (1.0 - fres) + hallSeen(p + w * 0.002, r, vec2(rough, w.y > 0.5 ? rough * max(r.y, 0.12) : rough)) * fres;
+  return glow * (1.0 - fres) + hallSeen(p + w * 0.002, r, vec2(rough, w.y > 0.5 ? rough * max(r.y, 0.12) : rough)) * tint * fres;
 }
 `;
