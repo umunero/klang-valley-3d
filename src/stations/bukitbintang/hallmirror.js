@@ -6,7 +6,8 @@
 import { SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
 import { BLACK, COLUMNS, FLOORS, GATES, HALL_RED, HALL_WALL, RED } from './plan.js';
 
-const n = (x) => x.toFixed(4), [first, last] = [COLUMNS.hall[0], COLUMNS.hall.at(-1)];
+const row = COLUMNS.hall.filter((u) => Math.abs(u / COLUMNS.every - Math.round(u / COLUMNS.every)) < 0.01); // the regular ones
+const n = (x) => x.toFixed(4), [first, last] = [row[0], row.at(-1)];
 const { lines } = hall.ceiling, every = lines[0].every, main = lines[0], side = lines[1];
 const stretches = lines.slice(3); // those in the ways to the exits. What is left are the long way and the side of the openings
 

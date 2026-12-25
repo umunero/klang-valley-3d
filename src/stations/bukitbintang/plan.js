@@ -26,10 +26,10 @@ export const RED = -11.6;
 export const EDGE = -5.5; // from the red wall to here lie the escalators and openings, from here to the tracks people walk past them [P]
 export const HALL_WALL = 3.8; // the long wall on the other side of the hall [H, M]
 export const DOORS = 5.65; // from the middle of one door of the trains to that of the next, as in network.js
-// Behind the platform doors and in the hall stands the same row of columns, one after every second door. u is the middle of each, v that of
-// the row. [H, P]
+// Behind the platform doors stands a row of columns, one after every second door, and in the hall right above it the same row. There it goes
+// on beyond the gates, but not as evenly. u: the middle of each, v: that of the row, or [u, v] for one beside the row. [H, P]
 const every = DOORS * 2, row = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => Math.round((from + i) * every * 10) / 10);
-export const COLUMNS = { every, v: -2.19, long: 1.84, wide: 0.87, platform: row(-3, 3), hall: row(-5, 4) };
+export const COLUMNS = { every, v: -2.19, long: 1.84, wide: 0.87, platform: row(-3, 3), hall: [-56.4, -48.2, ...row(-3, 3), [46.9, -3.9], [47, -13.1]] };
 // The strip with grooves in the floor that leads people who cannot see: its middle on both platforms, with one across at `cross`, and in the hall. [P]
 export const GUIDE = { wide: 0.3, platform: -4.07, cross: -30.9, hall: -3.18 };
 
@@ -62,6 +62,19 @@ export const STAIRS = {
   landing: [-8.8, -4, RED, -7.3], // u0, u1, v0, v1. The second half begins at -6: from there on the landing is only as wide as the first
 };
 
+// One more stair leads from the hall to platform 1, right behind the gates on the side of Lot 10: from its opening to the wall, there below
+// the floor of the hall towards the end of the platforms, and back beside itself to its foot. Whoever goes down always turns left. Each flight
+// runs along the platforms ('u') or across them ('v'): its middle lies at `at`. Between them are two landings: u0, u1, v0, v1. [P]
+export const SIDE_STAIR = {
+  step: 0.3, roof: FLOORS.hall - 0.4, // the ceiling over its lower half
+  flights: [ // from below: 39 steps, all equally high
+    { along: 'u', foot: -38.7, top: -43.2, at: -9.35, wide: 1.9, low: FLOORS.upper, high: 17.196, steps: 16 },
+    { along: 'u', foot: -42.05, top: -37.55, at: -11.925, wide: 2.35, low: 17.196, high: 19.842, steps: 16 },
+    { along: 'v', foot: -10.2, top: -8.4, at: -36.775, wide: 1.55, low: 19.842, high: FLOORS.hall, steps: 7 },
+  ],
+  landings: [[-45.1, -43.2, -13.1, -8.4], [-37.55, -36, -13.1, -10.2]],
+};
+
 // Openings in the floors: their corners, all the way round. Glass railings stand there, but for the sides where one steps on or off.
 const box = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 const comb = (i) => ESCALATORS[i].top + Math.sign(ESCALATORS[i].top - ESCALATORS[i].foot) * ESCALATOR.comb;
@@ -71,6 +84,11 @@ export const OPENINGS = {
     [[comb(4), RED], [19.5, RED], [19.5, -7.3], [comb(0), -7.3], [comb(0), EDGE], [comb(4), EDGE]], // south-west: to and from platform 1, from platform 2 (single)
   ],
   upper: [box(-5.8, 5.6, RED, EDGE), box(-21.7, -14.8, RED, -9.3)], // the open shaft, and the stairs
+};
+// The opening of the stair at the gates in the floor of the hall, and the one in the ceiling of platform 1 over its lowest flight.
+export const SIDE_OPENING = {
+  hall: [[-42, -13.1], [-36, -13.1], [-36, -8.4], [-37.55, -8.4], [-37.55, -10.75], [-42, -10.75]],
+  ceiling: [[-45.1, RED], [-39.2, RED], [-39.2, -8.4], [-45.1, -8.4]],
 };
 // Over the lower platform the middle floor is open too: from u0 to u1 one looks up to the floor of platform 1, 2.9 m of white wall hang from
 // its edge. Over the way past the escalators the ceiling lies flat at `high`. Over the escalators it is slanted and follows them down. [P]
@@ -90,17 +108,24 @@ export const HALL = [
   [-99.4, 6.2], [-120.9, 6.4], [-120.9, 3.4], // the way to Pintu E
   [-126.4, 3.2], [-126.5, -2.7], [-135.2, -2.7], [-135.2, -4.8], [-143.6, -5], [-146.1, -7.3], [-146.1, -11.1], [-140.9, -11.2], [-140.9, -14.7], // the end, with the lift to the street
   [-100.5, -15], [-89.6, -3.9], [-68.8, -4.4], // Pintu D, and the narrow part below the crossing
-  [-66.8, -11.2], [-65.7, -13.2], [-63.8, -18.1], [-58, -18.2], [-57.9, -13.5], [-56.6, -9.4], // the shop
-  [-48.6, -9.5], [-47.2, -8.3], [-44.4, -12], [-33.2, RED], [HALL_RED[0], RED], [HALL_RED[1], RED], // the counter, the lift, the red wall
-  [HALL_RED[1], -10.4], [36.8, -10.4], [36.8, -15.4], [53.2, -15.4], [56.5, -15.9], [56.6, -12.3], [51.1, -11.8], [51.3, -3.6], [54, -1.3], // Pintu C
+  [-66.8, -11.2], [-65.7, -13.2], [-63.8, -13.2], [-63.8, -15], [-58, -15], [-57.9, -13.5], [-56.6, -9.4], // the bay with the shop. Behind its counter nobody gets
+  [-48.6, -9.5], [-42.4, -9.5], [-42, -9.85], // the office with the round desk before it [P]
+  [-42, -10.75], [-42, -13.1], [-36, -13.1], [-33.2, -13.1], [-33.2, RED], // the stair to platform 1, and a door [P]
+  [HALL_RED[0], RED], [HALL_RED[1], RED], // the lift, the red wall
+  [HALL_RED[1], -10.4], [36.8, -10.4], [36.8, -15.4], [52.6, -15.4], [52.6, -12.4], [51.1, -11.8], [51.3, -3.6], [54, -1.3], // Pintu C, the lift to the street
   [65.9, -1.4], [71.1, 3.7], [71.6, 9.9], // the way to Pintu A
 ];
 
-// The ticket gates, two rows across the hall: between them one has paid. aisles: the middles of the lanes one walks through, on both sides
-// of a column; the wide one for wheelchairs is the first in the north-east and the last in the south-west. [M, P]
+// The ticket gates: rows across the hall, from v0 to v1. Between them one has paid. aisles: the middles of the lanes one walks through, wide:
+// at which ends of a row lies a wide one, for wheelchairs. counter: the half round desk beside it, with its back at a wall. fences: railings
+// from there to the walls, to the desk and to the column. In the south-west one more wide lane stands alone before the desk. [P]
 export const GATES = [
-  { name: 'north-east', u: -43.6, v0: -8, v1: HALL_WALL, aisles: [-7.07, -5.7, -4.55, -3.4, -0.9, 0.4, 1.7, 3.01], counter: { u: -52.6, v: -9.46, r: 2.6 } }, // the round white counter stands 9 m behind it, at the wall [P]
-  { name: 'south-west', u: 34.5, v0: -10.4, v1: HALL_WALL, aisles: [-9.64, -8.4, -7.16, -5.92, -4.68, -3.44, -0.55], office: { u0: 32, u1: 39, v0: 0.6, v1: HALL_WALL } }, // the office with a window beside it [P, its size E]
+  { name: 'north-east', u: -41, v0: -5.6, v1: 2.86, wide: ['v0', 'v1'], aisles: [-4.67, -3.25, -2, -0.74, 0.51, 1.93], counter: { u: -45.3, v: -9.5, r: 3.2 },
+    fences: [[[-41, 2.86], [-41, HALL_WALL]], [[-41, -5.6], [-42.93, -7.35]]] },
+  { name: 'south-west', u: 32.2, v0: -8.7, v1: -3.1, wide: ['v0'], aisles: [-7.77, -6.36, -5.11, -3.86], counter: { u: 30.3, v: HALL_WALL, r: 3.2 },
+    fences: [[[32.2, -8.7], [31.1, -9.43], [29.8, -9.43], [29.8, -10.4]], [[32.2, -3.1], [32.2, -2.2]]] },
+  { name: 'beside the desk', u: 27.4, v0: -1.96, v1: -0.1, wide: ['v0'], aisles: [-1.03],
+    fences: [[[32.98, -2.2], [27.7, -2.2], [27.7, -1.96]], [[27.4, -0.1], [27.4, 2.45]]] },
 ];
 export const SHOP = { u0: -63.8, u1: -58, v: -13.2 }; // its front, open to the hall [M, P]
 export const MACHINES = [{ u: -66.4, v: -7.2, faces: 1 }, { u: 50.6, v: -7.7, faces: -1 }]; // ticket machines, and to which side along u they look [M]

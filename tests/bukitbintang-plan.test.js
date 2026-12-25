@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { doorsOf } from '../src/transit/network.js';
-import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MACHINES, MAP, OPENINGS, OVER, PLATFORM, RAILS, RED, SHAFT, SHOP, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MACHINES, MAP, OPENINGS, OVER, PLATFORM, RAILS, RED, SHAFT, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
 
 const HEAD = 2.2; // so much room somebody needs over their feet
 const TRUSS = 1.2; // so deep an escalator reaches below its steps
@@ -121,22 +121,27 @@ test('the walls of the hall do not cross, and everything in it lies inside', () 
     const mid = ring.reduce((sum, [u]) => sum + u / ring.length, 0);
     for (const [u, v] of ring) assert.ok(inside([u - Math.sign(u - mid) * 0.05, v + 0.05], HALL), 'the openings lie in the hall');
   }
-  for (const u of COLUMNS.hall) {
-    assert.ok(inside([u, COLUMNS.v], HALL));
-    assert.ok(COLUMNS.v - COLUMNS.wide / 2 - EDGE > 2.5, 'between a column and an opening one can walk');
-  }
+  const row = COLUMNS.hall.filter((p) => !Array.isArray(p)), columns = COLUMNS.hall.map((p) => (Array.isArray(p) ? p : [p, COLUMNS.v]));
+  assert.ok(COLUMNS.v - COLUMNS.wide / 2 - EDGE > 2.5, 'between a column and an opening one can walk');
+  for (const [u, v] of columns) for (const a of [-1, 1]) for (const c of [-1, 1]) assert.ok(inside([u + (a * COLUMNS.long) / 2, v + (c * COLUMNS.wide) / 2], HALL), `the column at ${u}, ${v}`);
   const doors = doorsOf({ id: 'KG', cars: 4, carLen: 22.6 });
   assert.equal(COLUMNS.platform.length, 7);
-  for (const u of [...COLUMNS.platform, ...COLUMNS.hall]) assert.ok(Math.abs(u / COLUMNS.every - Math.round(u / COLUMNS.every)) < 0.01);
+  // Those of the hall stand on those of the platforms. Further out, over no platform, they do not (measured in a film).
+  for (const u of [...COLUMNS.platform, ...row.filter((p) => Math.abs(p) < PLATFORM.u1)]) assert.ok(Math.abs(u / COLUMNS.every - Math.round(u / COLUMNS.every)) < 0.01);
+  for (const u of COLUMNS.platform) assert.ok(row.includes(u), `the column at ${u} goes on in the hall`);
   for (const u of COLUMNS.platform) {
     const near = doors.map((d) => Math.abs(d - u)).sort((a, b) => a - b);
     assert.ok(within(u, PLATFORM.u0, PLATFORM.u1) && Math.abs(near[0] - near[1]) < 0.1, `the column at ${u} stands in the middle between two doors`);
   }
-  for (const { u, v0, v1 } of GATES) {
-    assert.ok(inside([u, v0 + 0.1], HALL) && inside([u, v1 - 0.1], HALL) && within(v1, HALL_WALL, HALL_WALL), 'the gates reach from wall to wall');
-    assert.ok(!OPENINGS.hall.some((ring) => ring.some(([a]) => Math.abs(a - u) < 5)), 'before the gates there is room to stand');
+  for (const { u, v0, v1, counter: c } of GATES) {
+    assert.ok(inside([u, v0], HALL) && inside([u, v1], HALL));
+    assert.ok(!OPENINGS.hall.some((ring) => ring.some(([a]) => Math.abs(a - u) < 4)), 'before the gates there is room to stand');
+    if (!c) continue;
+    // The back of a desk stands at a wall, and it does not reach into the gates.
+    const wall = HALL.some((p, i) => { const q = HALL[(i + 1) % HALL.length]; return Math.abs(p[1] - c.v) < 0.11 && Math.abs(q[1] - c.v) < 0.11 && within(c.u - 1, p[0], q[0]) && within(c.u + 1, p[0], q[0]); });
+    assert.ok(wall && inside([c.u, c.v - Math.sign(c.v) * c.r], HALL), `the desk at ${c.u}`);
+    for (const v of [v0, v1]) assert.ok(Math.hypot(u - c.u, v - c.v) > c.r + 0.8, `between the desk at ${c.u} and the gates`);
   }
-  assert.ok(inside([GATES[0].counter.u, GATES[0].counter.v + GATES[0].counter.r], HALL));
   for (const { u, v } of MACHINES) assert.ok(inside([u, v], HALL), 'the ticket machines');
   assert.ok(inside([(SHOP.u0 + SHOP.u1) / 2, SHOP.v], HALL));
   assert.ok(within(LIFT.v1, RED, RED) && inside([(LIFT.u0 + LIFT.u1) / 2, LIFT.v1 + 0.5], HALL), 'the door of the lift opens into the hall');
@@ -152,4 +157,44 @@ test('one walks past the escalators on both platforms and in the hall', () => {
   for (const e of ESCALATORS) assert.ok(e.v + ESCALATOR.wide / 2 <= EDGE && e.v - ESCALATOR.wide / 2 > RED);
   for (const [a, b] of [[0, 1], [3, 4]]) assert.ok(ESCALATORS[a].v - ESCALATORS[b].v >= ESCALATOR.wide, 'the lanes do not overlap');
   for (const u of [PLATFORM.u0, PLATFORM.u1]) assert.ok(Math.abs(u) > Math.max(...ESCALATORS.map((e) => Math.abs(e.foot))) + ESCALATOR.plate);
+});
+
+test('beside the gates railings close the hall from one wall to the other', () => {
+  const near = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
+  const on = ([u, v], [a, b], [c, d]) => { const l = near([a, b], [c, d]), t = Math.max(0, Math.min(1, ((u - a) * (c - a) + (v - b) * (d - b)) / l ** 2)); return near([u, v], [a + (c - a) * t, b + (d - b) * t]) < 0.05; };
+  const along = (p, line) => line.slice(1).some((q, i) => on(p, line[i], q));
+  // Each end of a railing stands at a post of the gates, at a wall, at a desk, at a column or at another railing.
+  const posts = GATES.flatMap(({ u, v0, v1 }) => [[u, v0], [u, v1]]), all = GATES.flatMap(({ fences }) => fences), wall = (p) => along(p, [...HALL, HALL[0]]);
+  const desk = (p) => GATES.some(({ counter: c }) => c && Math.abs(near(p, [c.u, c.v]) - c.r) < 0.1);
+  const column = ([u, v]) => COLUMNS.hall.some((p) => { const [a, b] = Array.isArray(p) ? p : [p, COLUMNS.v]; return within(Math.abs(u - a), 0, COLUMNS.long / 2 + 0.05) && within(Math.abs(v - b), 0, COLUMNS.wide / 2 + 0.05); });
+  for (const { name, fences } of GATES) for (const line of fences) for (const p of [line[0], line.at(-1)]) {
+    assert.ok(posts.some((q) => near(p, q) < 0.35) || wall(p) || desk(p) || column(p) || all.some((other) => other !== line && along(p, other)), `${name}: a railing ends at ${p}, beside nothing`);
+  }
+});
+
+test('the stair behind the gates is as steep as the law allows, turns twice and has room over it', () => {
+  const { flights, landings, step, roof } = SIDE_STAIR, hole = SIDE_OPENING.hall;
+  assert.deepEqual([flights[0].low, flights.at(-1).high], [FLOORS.upper, FLOORS.hall]);
+  for (const [i, { along, foot, top, at, wide, low, high, steps }] of flights.entries()) {
+    if (i) assert.equal(low, flights[i - 1].high, 'it goes on where the one below it ends');
+    assert.ok(steps <= 16, 'no more than 16 steps in one go');
+    assert.ok(within((high - low) / steps, 0.164, 0.167), `a step is ${((high - low) / steps).toFixed(4)} m high`);
+    assert.ok(Math.abs(Math.abs(top - foot) - (steps - 1) * step) < 0.01, 'as long as its steps');
+    // Its ends lie on a landing, on the platform or in the hall.
+    const p = (s) => (along === 'u' ? [s, at] : [at, s]), k = Math.sign(top - foot);
+    const lands = (s, y) => (y === FLOORS.upper ? s < PLATFORM.u1 : y === FLOORS.hall ? inside(p(s), HALL) && !inside(p(s), hole) : landings.some((l) => inBox(p(s), l)));
+    assert.ok(lands(top + k * 0.4, high) && lands(foot - k * (i === 1 ? 1.4 : 0.4), low), `the ends of flight ${i}`);
+    for (let n = 0; n <= 20; n++) for (const side of [-1, 1]) {
+      const s = foot + ((top - foot) * n) / 20, y = low + ((high - low) * n) / 20, q = at + side * (wide / 2 - 0.05), place = along === 'u' ? [s, q] : [q, s];
+      // From below the ceiling of the platform one comes through its opening, from below the floor of the hall through that one.
+      const [[e0, r0], , [e1, r1]] = SIDE_OPENING.ceiling, first = inBox(place, [e0, e1, r0, r1]) ? roof : FLOORS.upper + CEILINGS.upper;
+      if (y > FLOORS.hall - 0.05) continue;
+      const over = i === 0 ? first : inside(place, hole) ? Infinity : roof;
+      assert.ok(over - y >= HEAD, `flight ${i}: ${(over - y).toFixed(2)} m of room at ${place.map((v) => v.toFixed(1))}`);
+    }
+  }
+  assert.ok(roof - flights[0].high >= HEAD, 'over the lower landing');
+  const middle = hole.reduce((sum, [u]) => sum + u / hole.length, 0);
+  for (const [u, v] of hole) assert.ok(inside([u - Math.sign(u - middle) * 0.05, v + 0.05], HALL), 'its opening lies in the hall');
+  assert.ok(flights.at(-1).at > GATES[0].u + 3, 'one has paid before one gets to it');
 });

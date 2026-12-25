@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { at } from '../src/stations/bukitbintang/kit.js';
-import { CEILINGS, ESCALATORS, FLOORS, LIFT, OPENINGS, PLATFORM, RED, STAIRS } from '../src/stations/bukitbintang/plan.js';
+import { CEILINGS, ESCALATORS, FLOORS, LIFT, OPENINGS, PLATFORM, RED, SIDE_STAIR, STAIRS } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
 import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
 import { PLACES } from '../src/stations/bukitbintang/things.js';
@@ -51,6 +51,7 @@ test('from everywhere on the platforms one sees the front of a wall, a floor or 
   const wrong = new Map();
   let eyes = 0;
   for (const level of [0, 1]) for (let u = -45; u <= 45; u += 7.5) for (const v of [-3.4, -6.4, -10.6]) {
+    if (level && u < SIDE_STAIR.flights[0].top && v < SIDE_STAIR.landings[0][3]) continue; // behind the walls of the stair to the gates nobody gets
     const [x, z] = toWorld(st, u, v), floor = st.ys[level] + FLOOR;
     if (Math.abs(world.solids.floor(x, z, floor + 0.3, 0.6) - floor) > 0.02 || world.solids.push(x, z, 0.3, floor + 0.3, floor + 1.7).hit) continue; // an escalator, an opening, a bench
     eyes++;

@@ -6,7 +6,7 @@
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
 import { DOORS, HIGH, LOW, ROOM, at, ramp, range } from './kit.js';
-import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, OVER, RED, SHAFT, stepsAt } from './plan.js';
+import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, OVER, RED, SHAFT, SIDE_OPENING, stepsAt } from './plan.js';
 
 const PALE = 0xb8b8b2, WHITE = 0xdedcd6, DARKSTEEL = 0x6f706e, STEEL = 0xa9aaa8, BLACK = 0x0c0c0d, LAMP = 0xfff8ea;
 const LOWER = FLOORS.lower, UPPER = FLOORS.upper;
@@ -229,11 +229,11 @@ export const RISES = OPENINGS.hall.flatMap((ring, i) => [[ring[0][0], ESCALATORS
   const over = (u) => stepsAt(e, u) + OVER, run = (e.top - e.foot) / (FLOORS[e.high] - FLOORS[e.low]);
   return { from: edge - (over(edge) - CEILING) * run, edge, high: over(edge), v0, v1 };
 }));
-// The openings in the ceiling of platform 1: those of the hall's floor together with their rises.
-export const ABOVE = OPENINGS.hall.map((ring, i) => {
+// The openings in the ceiling of platform 1: those of the hall's floor together with their rises, and the one over the stair to its gates.
+export const ABOVE = [...OPENINGS.hall.map((ring, i) => {
   const [single, pair] = RISES.slice(i * 2);
   return [ring[0], [pair.from, RED], [pair.from, pair.v1], ring[3], ring[4], [single.from, EDGE], [single.from, single.v0], [ring[0][0], single.v0]];
-});
+}), SIDE_OPENING.ceiling];
 
 // The sides of those openings: from the ceiling of platform 1, or from the upper end of a rise, up to the floor of the hall. Each looks into its
 // opening (`to`) and stands a little behind the sides of the escalators that pass it. Along the red wall there is none.

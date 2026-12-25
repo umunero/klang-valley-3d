@@ -142,6 +142,8 @@ function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
     sheet(F + foot - 0.1, R + 0.3); // it goes on behind its foot, which stands a little before it
     b.use(wall.skirting ?? 0x17171a, KIND.paint, { lit: LIT });
     sheet(F, F + foot, 0.012);
+    // At a way out one sees its end from the side.
+    for (const [end, side, k] of [[a, p, -1], [c, q, 1]]) if (side.open) flat(b, [at(end, side, 0, F), at(end, side, 0.012, F), at(end, side, 0.012, F + foot), at(end, side, 0, F + foot)], [((c[0] - a[0]) / long) * k, 0, ((c[1] - a[1]) / long) * k]);
     if (band) {
       b.use(wall.band, KIND.paint, { lit: LIT });
       sheet(R - band, R + 0.01, 0.012, lean);

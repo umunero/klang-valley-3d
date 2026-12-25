@@ -9,9 +9,10 @@ import { toWorld } from '../shared/station.js';
 import station from '../src/stations/bukitbintang.js';
 import { Follow } from '../src/life/player.js';
 import { SIGNS } from '../src/stations/bukitbintang/concourse.js';
-import { COLUMNS, EDGE, ESCALATORS, FLOORS, GATES, PLATFORM } from '../src/stations/bukitbintang/plan.js';
+import { COLUMNS, EDGE, ESCALATORS, FLOORS, PLATFORM } from '../src/stations/bukitbintang/plan.js';
 import { Planner } from '../src/transit/planner.js';
 import { built, terrain } from './built.js';
+import { spread } from './spread.js';
 import { jumps, legsOf, play } from './walker.js';
 
 const s = built('KG18A', undefined, station), { st, passage, solids } = s, { network } = s.all, planner = new Planner(network);
@@ -89,14 +90,18 @@ test('the rooms it knows have their floors where people stand', () => {
 for (const platform of [0, 1]) {
   test(`from every Pintu to platform ${2 - platform}, and out again`, async () => {
     for (const [exit, e] of s.exits.entries()) {
+      // From the side of Lot 10 the stair right behind the gates is the shortest way to platform 1, everywhere else an escalator is. On the way out
+      // it depends on where one gets off the train.
+      const near = platform && 'DEF'.includes(e.name), down = near ? ['steps'] : [`down${platform}`], up = [`up${platform}`, ...(near ? ['steps'] : [])];
+      const one = (rooms, ways) => { const used = [...new Set(rooms.filter((r) => /^(up|down|steps|stairs)/.test(r)))]; return used.length === 1 && ways.includes(used[0]); };
       const how = `Pintu ${e.name}, platform ${2 - platform}`;
       try {
         const inn = await led(legsOf(s, exit, platform, false), street(e, 4), ({ travel }) => travel.at?.on && travel.at.platform === platform);
         assert.deepEqual([inn.dark, inn.asked], [1, []], 'it is dark only between the street and the hall, and nobody is asked');
-        assert.ok(inn.rooms.includes(`down${platform}`) && !inn.rooms.some((r) => /^up|stairs/.test(r)), inn.rooms.join(' '));
+        assert.ok(one(inn.rooms, down), inn.rooms.join(' '));
         const out = await led(legsOf(s, exit, platform, true), beside(platform, exit * 3 + 1), ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3);
         assert.deepEqual([out.dark, out.asked], [1, []], 'the same on the way out');
-        assert.ok(out.rooms.includes(`up${platform}`) && !out.rooms.some((r) => /^down|stairs/.test(r)), out.rooms.join(' '));
+        assert.ok(one(out.rooms, up), out.rooms.join(' '));
         for (const { slow, said } of [inn, out]) {
           assert.ok(slow < 1.5, `they stand still for ${slow.toFixed(1)} s`);
           for (const text of said) assert.ok(text.length < 80, text);
@@ -155,7 +160,9 @@ test('whoever comes out into the street sees it from above at once, not from bel
 
 test('from anywhere in the station one gets to both platforms and to every Pintu', async () => {
   let seed = 7, n = 0;
-  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, lost = [];
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, lost = [], hall = st.y + FLOORS.hall;
+  s.world.underground = true;
+  const open = spread(s, [0, 0], hall); // not behind the desks, nor in the shop
   for (const part of passage.parts) {
     if (part.id === 'out') continue;
     const f = passage.frames[part.f];
@@ -166,7 +173,7 @@ test('from anywhere in the station one gets to both platforms and to every Pintu
       // Where nobody can stand, or where a wall is right beside them, and not below an escalator.
       if (Math.abs(y - want) > 0.3 || passage.part(x, y + 0.1, z) !== part || solids.push(x, z, 0.4, y + 0.45, y + 1.7).hit || solids.floor(x, z, y + 2.4, 0) > y + 0.7) continue;
       if (part.platform !== undefined && v < EDGE) continue; // closed off between and below the escalators
-      if (part.y === st.y + FLOORS.hall && GATES.some(({ office: o }) => o && u > o.u0 && u < o.u1 && v > o.v0)) continue;
+      if (part.y === hall && !open([u, v])) continue;
       // Inside a column nothing is near, but nobody gets there.
       if (part.platform !== undefined && COLUMNS.platform.some((c) => Math.abs(u - c) < COLUMNS.long / 2 + 0.4) && v > COLUMNS.v - COLUMNS.wide / 2 - 0.4) continue;
       i++;

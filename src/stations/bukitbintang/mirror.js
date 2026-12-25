@@ -184,8 +184,8 @@ float roomLight(vec3 p, vec3 w) {
     // Ceilings get what the floor gives back: little over the black stone.
     e = h < 3.3 && d < 2.6 ? 0.60 : mix(0.52, 0.44, smoothstep(28.0, 22.0, abs(p.x)));
     if (h > 3.6) e = 0.62;
-  } else if (w.z > 0.5) {
-    // The red wall: a pool of light below every lamp.
+  } else if (w.z > 0.5 && (h < 3.5 || abs(p.x) < 28.0)) {
+    // The red wall: a pool of light below every lamp. Not the walls of the stair to the gates, above this ceiling.
     float y = 3.4 - h, m = 1.0 - tall;
     e = 0.55 + m * 0.40 * exp(-pow((y - 1.6) / 1.5, 2.0)) * (0.75 + 0.45 * pool);
     if (h < 3.6) e *= 1.0 - 0.3 * exp(-h / 0.3) * m;

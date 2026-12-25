@@ -66,6 +66,16 @@ test('nobody stands in the openings of a floor, where escalators pass through it
   assert.ok(Math.abs(stand(s, 0, 32, middle(s.L.platforms[0], 32)) - floorOf(s, 0)) < 0.01, 'the other level has none');
 });
 
+test('where a stair of the station leads through the wall behind the platform, nothing is in the way', () => {
+  const s = built('KG18A', undefined, { room: { whole: true, ways: [[], [[-40, -33]]], *build() {} } });
+  const free = (lv, u) => {
+    const p = s.L.platforms[lv], y = s.st.y + floorOf(s, lv) + 1, back = p.edges[0] < 0 ? p.a : p.b;
+    return s.solids.clear(...[middle(p, u), back(u) + Math.sign(back(u) - middle(p, u)) * 1.5].map((v) => toWorld(s.st, u, v)).flatMap(([x, z]) => [x, y, z])) === 1;
+  };
+  for (const u of [-39.5, -36, -33.5]) assert.ok(free(1, u), `a wall at ${u}`);
+  for (const [lv, u] of [[1, -40.5], [1, -32.5], [1, 36], [0, -36]]) assert.ok(!free(lv, u), `no wall at ${u} on level ${lv}`);
+});
+
 test('it has escalators of its own: the usual ones are not there', () => {
   assert.equal(usual.lifts.length, 4);
   assert.deepEqual(mine.lifts, []);

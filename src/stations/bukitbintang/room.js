@@ -2,7 +2,7 @@
 // all that is in them, and what is special about their doors and displays. Nothing here needs three.js: mirror.js is loaded for strong
 // devices only.
 
-import { CEILINGS, COLUMNS, OPENINGS } from './plan.js';
+import { CEILINGS, COLUMNS, OPENINGS, PLATFORM, SIDE_OPENING } from './plan.js';
 import { leaf } from './doors.js';
 import { POSTERS, platform, screenOn } from './platforms.js';
 import { WIDE, display } from './signs.js';
@@ -11,6 +11,7 @@ export const room = {
   whole: true,
   high: CEILINGS.lower,
   openings: [[], OPENINGS.upper],
+  ways: [[], [[PLATFORM.u0, SIDE_OPENING.ceiling[1][0]]]], // the stair to the gates, see sidestair.js
   tunnel: 0.03, // the real tunnel is dark behind the glass
   build: (t, place) => platform({ ...t, b: t.own ?? t.b }, place), // t.own gets the surfaces for strong devices
   leaf,

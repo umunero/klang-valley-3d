@@ -6,14 +6,15 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { ROWS, SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
-import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, OPENINGS, RED, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { lanesOf } from '../src/stations/hall/fittings.js';
 import { edges, within } from '../src/stations/hall/outline.js';
 import { Passage } from '../src/transit/passage.js';
 import { BUKIT_BINTANG } from '../src/transit/walks/bukitbintang.js';
 import { built } from './built.js';
+import { spread } from './spread.js';
 import { stage } from './stage.js';
 
 const s = built('KG18A'), { st, solids } = s, HALL = FLOORS.hall;
@@ -40,27 +41,33 @@ test('the stairs between the platforms begin and end on their floors, and turn r
 });
 
 test('the plan knows the lanes between the ticket gates', () => {
-  for (const { name, aisles } of GATES) {
-    const lanes = ROWS.filter((r) => r.of === name).flatMap((r) => lanesOf(r).lanes.map((l) => l.v)).sort((a, b) => a - b);
-    assert.equal(aisles?.length, lanes.length, name);
-    aisles.forEach((v, i) => assert.ok(Math.abs(v - lanes[i]) < 0.02, `${name}: ${v} is not ${lanes[i].toFixed(2)}`));
+  for (const { aisles, ...row } of GATES) {
+    const lanes = lanesOf(row).lanes.map((l) => l.v);
+    assert.equal(aisles?.length, lanes.length, row.name);
+    aisles.forEach((v, i) => assert.ok(Math.abs(v - lanes[i]) < 0.02, `${row.name}: ${v} is not ${lanes[i].toFixed(2)}`));
   }
 });
 
-// Where somebody gets to on the floor of the hall, on a grid. shut: whether the lanes of the gates are closed.
-const STEP = 0.25, cell = (n) => Math.round(n / STEP);
-function reached(from, shut) {
-  const seen = new Set(), key = (i, k) => i * 1000 + k, list = [from.map(cell)], y = st.y + HALL;
-  while (list.length) {
-    const [i, k] = list.pop(), u = i * STEP, v = k * STEP, id = key(i, k);
-    if (seen.has(id) || (shut && GATES.some((g) => Math.abs(u - g.u) < 0.3))) continue;
-    const [x, z] = toWorld(st, u, v);
-    if (Math.abs(solids.floor(x, z, y + 0.3, 0) - y) > 0.05 || solids.push(x, z, 0.32, y + 0.45, y + 1.75).hit) continue;
-    seen.add(id);
-    list.push([i + 1, k], [i - 1, k], [i, k + 1], [i, k - 1]);
+test('the stair behind the gates leads down to platform 1 over two landings, and nobody falls beside it', () => {
+  const { flights, landings } = SIDE_STAIR, place = ({ along, at }, s, q = 0) => (along === 'u' ? [s, at + q] : [at + q, s]);
+  for (const f of flights) for (let i = 0; i <= 20; i++) for (const q of [-0.3, 0, 0.3]) {
+    const y = f.low + ((f.high - f.low) * i) / 20, got = stand(...place(f, f.foot + ((f.top - f.foot) * i) / 20, q), y);
+    assert.ok(Math.abs(got - y) < 0.12, `${got.toFixed(2)}, not ${y.toFixed(2)}`);
   }
-  return ([u, v]) => seen.has(key(cell(u), cell(v)));
-}
+  for (const [i, [u0, u1, v0, v1]] of landings.entries()) assert.ok(Math.abs(stand((u0 + u1) / 2, (v0 + v1) / 2, flights[i].high) - flights[i].high) < 0.02, `landing ${i}`);
+  // From its middle people bump into a wall or a railing to every side where it does not go on.
+  for (const [[u, v], y, open] of [[[-40, -9.35], 15.4, [0, 180]], [[-44.15, -9.35], 17.2, [0, 270]], [[-44.15, -11.9], 17.2, [0, 90]], [[-40, -11.9], 18.5, [0, 180]], [[-36.8, -11.9], 19.85, [90, 180]]]) {
+    const [x, z] = toWorld(st, u, v), eye = st.y + y + 0.45;
+    for (let turn = 0; turn < 360; turn += 30) {
+      if (open.some((o) => Math.abs(((turn - o + 540) % 360) - 180) < 45)) continue;
+      const a = (turn * Math.PI) / 180, [p, q] = toWorld(st, u + Math.cos(a) * 3, v + Math.sin(a) * 3);
+      assert.ok(solids.clear(x, eye, z, p, eye, q) < 1, `from ${u}, ${v} one leaves it at ${turn} degrees`);
+    }
+  }
+});
+
+// Where somebody gets to on the floor of the hall. shut: whether the lanes of the gates are closed.
+const reached = (from, shut) => spread(s, from, st.y + HALL, (u, v) => shut && GATES.some((g) => Math.abs(u - g.u) < 0.3 && v > g.v0 && v < g.v1));
 const doorsteps = WAYS.map(({ name, at, dir }) => [name, [at[0] - dir[0] * 1.4, at[1] - dir[1] * 1.4]]);
 
 test('through the gates one gets to every way up, and past them to none', () => {
@@ -144,18 +151,20 @@ test('the strips in the floor lead through the wide gates to every way up, witho
   for (const [name, p] of doorsteps) assert.ok(STRIPS.some((line) => near(line.at(-1), p) < 1.6), `none ends before Pintu ${name}`);
   for (const line of STRIPS) for (let i = 1; i < line.length; i++) for (let k = 0; k <= 40; k++) {
     const p = [0, 1].map((n) => line[i - 1][n] + ((line[i][n] - line[i - 1][n]) * k) / 40);
-    if (COLUMNS.hall.some((u) => Math.abs(p[0] - u) < COLUMNS.long / 2 + 0.4) && Math.abs(p[1] - COLUMNS.v) < 1) continue; // along the columns it lies closer to them than people are wide
+    if (COLUMNS.hall.map((q) => (Array.isArray(q) ? q : [q, COLUMNS.v])).some(([u, v]) => Math.abs(p[0] - u) < COLUMNS.long / 2 + 0.4 && Math.abs(p[1] - v) < 1)) continue; // along the columns it lies closer to them than people are wide
     assert.ok(free(p), `something stands on the strip at ${p.map((n) => n.toFixed(1))}`);
   }
 });
 
-// Where somebody under a sign goes on: the first point of the guide's way that is some metres off, from there.
-const passage = new Passage(BUKIT_BINTANG, s.all.network.stations);
-function onwards([u, v], goal) {
-  const [x, z] = toWorld(st, u, v), y = st.y + HALL, { next } = passage.to(goal), clear = (p) => solids.clear(x, y + 1, z, p.x, p.y + 1, p.z) === 1;
-  let p = passage.first(passage.part(x, y + 0.1, z), goal, x, y, z, clear);
-  while (next[p.i] >= 0 && Math.hypot(p.x - x, p.z - z) < 4) p = passage.points[next[p.i]];
-  return [(p.x - x) * st.tx + (p.z - z) * st.tz, (p.z - z) * st.tx - (p.x - x) * st.tz];
+// Where somebody under a sign goes on: the first point of the guide's way that is some metres off or up or down some steps, from there. Then all
+// other points one can walk to from there, if the way over them takes hardly longer: whoever comes from there does not turn round.
+const passage = new Passage(BUKIT_BINTANG, s.all.network.stations), HARDLY = 10;
+function onwards([u, v], goal, level) {
+  const [x, z] = toWorld(st, u, v), y = st.y + FLOORS[level], { next, seconds } = passage.to(goal), clear = (p) => solids.clear(x, y + 1, z, p.x, p.y + 1, p.z) === 1;
+  const part = passage.part(x, y + 0.1, z), best = passage.first(part, goal, x, y, z, clear), time = (p) => passage.time({ x, y, z }, p) + seconds[p.i];
+  let p = best;
+  while (next[p.i] >= 0 && Math.hypot(p.x - x, p.z - z) < 4 && Math.abs(p.y - y) < 0.5) p = passage.points[next[p.i]];
+  return [p, ...part.points.filter((q) => q !== best && clear(q) && time(q) < time(best) + HARDLY && Math.hypot(q.x - x, q.z - z) > 4)].map((q) => [(q.x - x) * st.tx + (q.z - z) * st.tz, (q.z - z) * st.tx - (q.x - x) * st.tz]);
 }
 
 // The exits that a row of a sign names: "Pintu A", or several, "Pintu D, E, F", also behind "Keluar".
@@ -175,10 +184,11 @@ test('every arrow on a sign points to where the way really goes', () => {
   const goals = { 'Platform 1': 'low1', 'Platform 2': 'low0', ...Object.fromEntries(st.exits.map(({ name }, i) => [`Pintu ${name}`, `o${i}`])) };
   const TURNS = { up: 0, down: 0, upright: 45, aheadright: 45, right: 90, upleft: -45, aheadleft: -45, left: -90, backleft: 180, backright: 180 }, wrong = [];
   let n = 0;
-  for (const { at, walks, front, back } of SIGNS) for (const [rows, turn] of [[front, walks], [back, walks + Math.PI]]) for (const row of rows) for (const text of goals[row.text] ? [row.text] : pintus(row)) {
-    const { way } = row, [du, dv] = onwards(at, goals[text]), lies = (Math.atan2(dv * Math.cos(turn) - du * Math.sin(turn), du * Math.cos(turn) + dv * Math.sin(turn)) * 180) / Math.PI;
+  for (const { at, on = 'hall', walks, front, back } of SIGNS) for (const [rows, turn] of [[front, walks], [back, walks + Math.PI]]) for (const row of rows) for (const text of goals[row.text] ? [row.text] : pintus(row)) {
+    const { way } = row, lies = onwards(at, goals[text], on).map(([du, dv]) => (Math.atan2(dv * Math.cos(turn) - du * Math.sin(turn), du * Math.cos(turn) + dv * Math.sin(turn)) * 180) / Math.PI);
+    if (!way) continue; // over the foot of the stair: one is there
     n++;
-    if (Math.abs(((lies - TURNS[way] + 540) % 360) - 180) > 50) wrong.push(`${text} at ${at}: the arrow points ${way}, but the way goes ${Math.round(lies)} degrees to the right`);
+    if (lies.every((l) => Math.abs(((l - TURNS[way] + 540) % 360) - 180) > 50)) wrong.push(`${text} at ${at}: the arrow points ${way}, but the way goes ${Math.round(lies[0])} degrees to the right`);
   }
   assert.deepEqual(wrong, []);
   assert.ok(n > 30, `${n} rows`);

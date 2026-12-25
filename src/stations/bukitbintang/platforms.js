@@ -12,6 +12,7 @@ import { COLUMN, DOOR, DOORS, GLASS, LAMPS, LINES, LOW, REDFROM, ROOM, SLOTS, SM
 import { BLACK, CEILINGS, COLUMNS, FLOORS, GUIDE, HALL_RED, LIFT, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
 import { redWall } from './redwall.js';
 import { ABOVE, openings, railings, shaft } from './shaft.js';
+import { SIDE_WALLS } from './sidestair.js';
 import { TALL, WIDE } from './signs.js';
 import { things } from './things.js';
 
@@ -396,8 +397,8 @@ function* red(k) {
 
 // White metal panels with a black foot, and what is in them.
 function* white(k) {
-  const { b, F, plain, lit } = k, y = (h) => F + h, top = CEILINGS.lower + GAP;
-  const wall = (u0, u1, v0, v1, to) => {
+  const { b, F, plain, lit, level } = k, y = (h) => F + h, top = CEILINGS.lower + GAP;
+  const wall = (u0, u1, v0, v1, to, high = top) => {
     // One of the two pairs is the same: it stands along the platform or across it.
     const face = (a, c, h0, h1, off) => (u0 === u1 ? k.across(u0 + to * off, y(h0), y(h1), a, c, to) : k.along(a, c, y(h0), y(h1), v0 + to * off, [0, 0, to]));
     const [from, till] = u0 === u1 ? [v0, v1] : [u0, u1];
@@ -406,14 +407,21 @@ function* white(k) {
     const [a, c] = [0, to * 0.02].sort((p, q) => p - q); // the top of the foot
     if (u0 === u1) k.floor(u0 + a, u0 + c, v0, v1, y(0.22)); else k.floor(u0, u1, v0 + a, v0 + c, y(0.22));
     b.use(WHITE, KIND.paint, { lit });
-    k.shade((u, h) => ramp(h - F, [[0.22, 0.88], [1.6, 1], [2.2, 1.04], [3.3, 0.92]]), () => { face(from, till, 0.22, 2.19, 0); face(from, till, 2.25, top, 0); });
+    k.shade((u, h) => ramp(h - F, [[0.22, 0.88], [1.6, 1], [2.2, 1.04], [3.3, 0.92]]), () => { face(from, till, 0.22, 2.19, 0); face(from, till, 2.25, high, 0); });
     b.use(SKIRT, KIND.plain, { lit: 0.4 });
     face(from, till, 2.19, 2.25, -0.015);
-    k.joints(WHITE, KIND.paint, 0.1, () => { for (const p of range(from, till, 1.12).slice(1, -1)) for (const [h0, h1] of [[0.22, 2.19], [2.25, top]]) face(p - 0.005, p + 0.005, h0, h1, 0.003); });
+    k.joints(WHITE, KIND.paint, 0.1, () => { for (const p of range(from, till, 1.12).slice(1, -1)) for (const [h0, h1] of [[0.22, 2.19], [2.25, high]]) face(p - 0.005, p + 0.005, h0, h1, 0.003); });
     return face;
   };
   // Behind the lift hall the red wall ends. The doors of the lift are in concourse.js.
-  for (const [a, c] of [[EAST, LIFT.u0], [LIFT.u1, REDFROM]]) wall(a, c, RED, RED, 1);
+  for (const [a, c] of [[level ? SIDE_WALLS.begin : EAST, LIFT.u0], [LIFT.u1, REDFROM]]) wall(a, c, RED, RED, 1);
+  if (level) {
+    // Before it stand the walls of the stair that comes down from the gates of the hall.
+    const { top: up, begin, between, front, roof } = SIDE_WALLS;
+    wall(begin, begin, RED, between, 1);
+    wall(up, begin, between, between, 1, roof - F);
+    wall(EAST, up, front, front, 1);
+  }
   b.use(WHITE, KIND.paint, { lit });
   k.along(LIFT.u0, LIFT.u1, y(2.5), y(top), RED, DOORS);
   yield;
