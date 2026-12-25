@@ -93,11 +93,14 @@ export function* ikea(t) {
 // is made of slanted shapes. The map gives the building 22 m; the real walls are higher (6 to 7 floors).
 const SUNWAY = [[1394.5, 3277.5], [1357.5, 3301.7], [1334.1, 3341.9], [1318.2, 3369.1]];
 const PATCHES = [0xe9e7e2, 0xe9e7e2, 0xf08a4b, 0xf6c244, 0xc3ccd6, 0xe9e7e2, 0xe9714f, 0xc3ccd6, 0xf6c244, 0xe9e7e2];
+// On weak devices the panels are three times as wide (8 in all): the order is chosen so that orange and yellow still show.
+const FEW = [0xf08a4b, 0xe9e7e2, 0xf6c244, 0xc3ccd6, 0xe9e7e2, 0xe9714f, 0xf6c244, 0xc3ccd6];
 export function* sunwayVelocity(t) {
   const y = Math.min(...SUNWAY.map(([x, z]) => t.ground(x, z))) - 0.3, top = y + 22.3;
+  const color = t.plain ? (n) => FEW[n % FEW.length] : (n) => PATCHES[(n * 3 + (n >> 1)) % PATCHES.length];
   clad(t, SUNWAY, [1430, 3340], y, [
     { to: y + 5.2, color: 0x353a40, kind: KIND.paint, night: 0.5, lit: 0.05, glow: 0.2 },
-    { to: top, color: (n) => PATCHES[(n * 3 + (n >> 1)) % PATCHES.length], kind: KIND.panel, night: 0.3, lit: 0.03, out: 0.15 },
+    { to: top, color, kind: KIND.panel, night: 0.3, lit: 0.03, out: 0.15 },
   ], { panel: 5, off: 0.5 });
   yield;
   nameOn(t, 'sunway', SUNWAY[1], SUNWAY[2], [1430, 3340], y + 6.5, 16, 1.8, { s: 0.5, off: 0.8, color: 0x2b2d31 });

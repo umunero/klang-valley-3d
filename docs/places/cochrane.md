@@ -57,8 +57,12 @@ Checked, 25 December 2026:
 
 - The tests (`tests/cochrane.test.js`, 9): the exits, boards, heights, everything in reach of the walls, in by both exits and down to the
   platform, up and out by both exits, the walk to the glass doors and back. `npm test` 388 pass (the whole suite). `npm run build` works.
-- In the game on "high" by day (11:00): the lower concourse from both ends and the way to MyTOWN (to 66 m), the platform from both sides, both
-  entrances, the pyramid, the front of MyTOWN, IKEA and the front of Sunway Velocity Mall. By night: Entrance A, the front of MyTOWN, the
-  covered walkway near Exit B. On "lowest": the front of MyTOWN.
-- Not checked: the end of the way to MyTOWN (the last 80 m) by eye, a phone or an old device, `npm run check:devices`, whether people can
-  climb to the covered bridge, the street on "lowest" except the front of MyTOWN.
+- In the game on "high", by day (11:00): the lower concourse from both ends, the way to MyTOWN (at 100 m, at the glass doors 142 m from the
+  middle, and back along it from 146 m), the platform from both sides, both entrances, the pyramid, the bus stop, the front of MyTOWN, IKEA and the
+  front of Sunway Velocity Mall.
+- On "high", by night (21:00): the streets in front of the entrances and the front of MyTOWN, and the front of Sunway Velocity Mall.
+- On "lowest": the front of MyTOWN by day; IKEA and the front of Sunway Velocity Mall by day and by night. On weak devices the panels of the Sunway
+  front are three times as wide and come in another order, so that orange and yellow still show.
+- After a jump to a far place the fronts need time: up to about 50 s in the test browser, which draws in software.
+- Not checked: IKEA on "high" by night, MyTOWN on "lowest" by night, a phone or an old device, `npm run check:devices`, whether people can climb to the
+  covered bridge.

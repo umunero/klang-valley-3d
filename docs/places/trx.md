@@ -64,7 +64,10 @@ Checked, 25 December 2026:
 - The tests (`tests/trx.test.js`, 11): the exits of both lines, boards, heights, the two halls apart, everything in reach of the walls, in by both
   exits and down to both platforms of both lines, up from both platforms and out by both exits, the walk to the mall doors and back.
   `npm test` 388 pass (the whole suite). `npm run build` works.
-- In the game on "high" (day 11:00): the plaza and both entrances from several sides, the front of the mall, the lower concourse of both lines
-  from both ends, the corridor to the mall, all four platforms. On "lowest": the lower concourse.
-- On "lowest": the plaza and the canopy too. Not checked: the street at night, the rest of the street on "lowest", a phone or an old device, `npm run check:devices`, the front of the mall from the
-  west side, the walk from Entrance B to the bus stop with the guide.
+- In the game on "high", by day (11:00): the plaza and both entrances from several sides, the front of the mall, the lower concourse of both
+  lines from both ends, the corridor to the mall, all four platforms.
+- On "high", by night (21:00): the plaza under the canopy, the front of the mall with its plate, Entrance B with the bus stop and the motorbikes.
+- On "lowest", by day: the plaza with the canopy and the shelter of Entrance A, the front of the mall, Entrance B, and the lower concourse of one
+  line. After a jump to the plaza the street needed about 40 s to appear (the test browser draws in software); somebody who walks there sees it earlier.
+- Not checked: the street at night on "lowest", the front of the mall from other sides than the east, a phone or an old device,
+  `npm run check:devices`, the walk from Entrance B to the bus stop with the guide.

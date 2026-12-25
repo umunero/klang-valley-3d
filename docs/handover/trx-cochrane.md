@@ -48,7 +48,8 @@ with sources and dates, is in [docs/places/trx.md](../places/trx.md) and [docs/p
   A test checks it (7 m).
 - **`clad()` needs the real outline.** The first MyTOWN front cut through the building, because it took the corners of the south wall as a
   straight line. Follow every vertex of the map, and give the height of the map building, or the clothes stand free above it.
-- Streets are built in the background: after a jump to a far place the fronts appear after a few seconds (longer on "lowest").
+- Streets are built in the background: after a jump to a far place the fronts appear later (up to about 50 s in the test browser, which draws in
+  software; on "lowest" later than on "high"). On weak devices the clothed walls have fewer, wider panels: choose colours by `t.plain` too.
 
 ## Guesses
 - Size of the halls (16 m wide), distances of the gates (10 m), the number of machines: by eye from walking videos, good to about 3 m.
