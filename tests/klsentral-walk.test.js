@@ -5,6 +5,7 @@
 import './known.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import { toWorld } from '../shared/station.js';
 import { stop, world } from './place.js';
 import { walkTests } from './walks.js';
 
@@ -61,5 +62,21 @@ test('the guide says at which gates one goes out, and at which one goes in', () 
       at = next;
     }
     for (const what of [/^Go out through the gates/, /^Go through the gates/]) assert.equal(all.filter((s) => what.test(s)).length, 1, all.join(' | '));
+  }
+});
+
+// ---------- what stands on the walkway ----------
+
+test('three travelators run along the walkway: people walk over them and beside them, but not through their handrails', async () => {
+  const { TRAVELATORS } = await import('../src/stations/klsentral/link.js');
+  assert.equal(TRAVELATORS.length, 3);
+  for (const { leg: id, u0, u1, v0, v1 } of TRAVELATORS) {
+    const { frame, y } = passage.plan.legs.find((l) => l.id === id), v = (v0 + v1) / 2;
+    assert.ok(id === 'walkway' && u1 - u0 >= 20 && v1 - v0 >= 1, 'long enough, and wide enough for somebody to stand on it');
+    assert.ok(v0 * v1 > 0 && Math.min(Math.abs(v0), Math.abs(v1)) >= 1.15, 'the middle of the walkway stays free');
+    const free = (a, c) => { const [x0, z0] = toWorld(frame, ...a), [x1, z1] = toWorld(frame, ...c); return world.solids.sweep(x0, y + 0.9, z0, x1, y + 0.9, z1, 0.3) === 1; };
+    assert.ok(free([u0 - 2, v], [u1 + 2, v]), 'along it, from before its beginning to behind its end');
+    assert.ok(free([u0 - 2, 0], [u1 + 2, 0]), 'beside it');
+    for (let u = u0 + 1; u < u1 - 1; u += 3) assert.ok(!free([u, v], [u, 0]), `through its handrail at ${u.toFixed(0)}`);
   }
 });
