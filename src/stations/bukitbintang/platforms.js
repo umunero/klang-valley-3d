@@ -135,7 +135,7 @@ const FIELD = { half: 1.02, inner: 0.805, from: 0.1, bend: 0.745, middle: 0.805,
 
 function* floor(k) {
   const { b, F, doors, plain, lit, level } = k, [ba, bb] = level ? BLACK.upper : BLACK.lower, black = GLASS - BLACK.lower[3];
-  const granite = () => b.use(GRANITE, KIND.tile, { lit }), stone = () => b.use(BLACKSTONE, KIND.tile, { lit });
+  const granite = () => b.use(GRANITE, KIND.tile, { lit }), stone = () => b.use(BLACKSTONE, plain ? KIND.stone : KIND.tile, { lit }); // weak devices would show hard stripes of light on it
   // In front of the doors: the steel sill, the black field with its white arrow, and pale tiles between two fields.
   b.use(STEEL, KIND.steel, { lit });
   k.floor(EAST, WEST, at(-0.19), at(FIELD.from), F);
@@ -149,7 +149,7 @@ function* floor(k) {
     yield;
     const field = (points, up) => flat(b, points.map(([u, d]) => [m + u, F + up, at(d)]), [0, 1, 0], points.map(([u, d]) => [m + u, d]));
     const { half: w, inner: i, from: d0, bend, to: d1 } = FIELD;
-    b.use(BLACKSTONE, KIND.glass, { lit });
+    b.use(BLACKSTONE, plain ? KIND.stone : KIND.glass, { lit });
     if (plain) field([[-w, d0], [w, d0], [w, d1], [-w, d1]], 0);
     else {
       field([[-i, d0], [i, d0], [i, bend], [-i, bend]], 0);
