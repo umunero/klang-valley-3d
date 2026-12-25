@@ -113,6 +113,23 @@ export const SITES = [
       own(wide([[-4272.6, 4324.2, 4.1], [-4264, 4334.4, 4.91], [-4266.2, 4346.3, 5.08], [-4256, 4353.2, 5.8], [-4244.7, 4357.3, 6.38], [-4235.3, 4360.7, 6.73], [-4225.9, 4364.1, 6.91], [-4216.5, 4367.5, 7.1], [-4202.8, 4368.9, 7.34], [-4189.1, 4370.3, 7.57], [-4175.5, 4371.7, 7.39], [-4158.1, 4373.8, 7.04], [-4149.7, 4376.8, 6.9], [-4138.5, 4377.5, 6.68], [-4127.4, 4378.1, 6.46], [-4116.3, 4378.8, 6.05], [-4105.2, 4379.4, 5.61], [-4094.1, 4380.1, 5.17], [-4083, 4380.8, 4.73], [-4073.5, 4383.8, 4.39], [-4064, 4386.9, 4.01], [-4054.5, 4390, 3.8], [-4039.7, 4393.3, 3.52]], 3.2)),
     ],
   },
+  {
+    id: 'bandarutama', codes: ['KG09'],
+    // Entrances as in OpenStreetMap (25 December 2026): B 64 m beyond the middle of the platforms, where the covered link to 1 Utama begins, and
+    // A at the head of the Parking Link Bridge to 1 Powerhouse, 53 m the other way (OpenStreetMap puts its node at the far end of that bridge,
+    // 105 m away: a gallery cannot reach so far). Both go down on the side of the lane; the other side lies on the Lebuhraya Damansara-Puchong.
+    exits: { KG09: [{ name: 'A', u: -53.4, side: -1, out: 4, dir: -1 }, { name: 'B', u: 63.9, side: -1, out: 4, dir: -1 }] },
+    // The Parking Link Bridge of the map (5.8 m over the ground, from the end of the station to 1 Powerhouse): built again from the hall.
+    drop: [[-10298.9, 1286.3, -10309.5, 1293.1]],
+    // The two covered links from the doors of the hall (src/stations/bandarutama.js draws them; the map lacks them, or has them lower). The first goes
+    // along the front of the station to the end wall of 1 Utama E, 69 m, level with the hall (49.6 m above the sea). The second goes down 3.5 m on
+    // the 99 m to 1 Powerhouse, to the floor of the map's bridge there (5.8 m over the ground). The points are the ways of OpenStreetMap
+    // ("Bandar Utama MRT - 1 Utama Passage", "Parking Link Bridge") moved to the doors of the hall; the heights are estimates.
+    links: [
+      own(wide([[-10337.22, 1225.59, 9.9], [-10342, 1228.4, 9.92], [-10352.7, 1225.8, 10.09], [-10362.2, 1209.3, 10.43], [-10370.7, 1194.6, 10.72], [-10379.7, 1179.2, 10.36]], 3.2)),
+      own(wide([[-10318.75, 1257.41, 9.02], [-10323.5, 1260.2, 8.71], [-10327, 1272.2, 8.01], [-10326.1, 1286.7, 7.36], [-10320.6, 1300, 6.85], [-10322.4, 1303.8, 6.61], [-10322.3, 1308.2, 6.42], [-10321.2, 1313.3, 6.2], [-10318.6, 1318, 6.01], [-10304.5, 1348.8, 5.8]], 3.2)),
+    ],
+  },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
