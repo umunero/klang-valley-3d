@@ -177,6 +177,9 @@ export class Travel {
     let level = 0;
     game.busy = true;
     await game.gates?.('in');
+    // Where the way from every exit is built, one walks on from the foot of these stairs to either platform.
+    const foot = s.passage?.plan.starts[`o${exit}`];
+    if (foot) return (game.busy = false), game.fade(() => this.enterHall(s, foot), s.name);
     if (this.hall.of(s)) return (game.busy = false), this.hall.enter(s, exit);
     if (s.st.stacked) level = await this.whichTrain(s);
     game.busy = false;
@@ -192,26 +195,27 @@ export class Travel {
     }));
   }
 
-  // From the street into the hall above the platform, where the ways to all platforms begin.
-  enterHall(s) {
+  // From the street into the hall above the platform, where the ways to all platforms begin. from: the point there, if it is not the usual one.
+  enterHall(s, from) {
     const { stations, world } = this.game;
     for (const { id } of s.passage.stations) stations.need(stations.list[id]);
     world.underground = true;
     this.room = s;
     this.inside = 1;
-    this.foot.put(s.passage, 'both');
+    this.foot.put(s.passage, 'both', from);
   }
 
   placeBelow(s, level = 0, k = 1) {
     const { game } = this;
     const { player, follow, stations, world } = game;
     stations.need(s);
-    const lift = s.lifts.find((l) => l.platform === level && l.k === k) ?? s.lifts[0];
-    const [x, z] = toWorld(s.st, lift.x + lift.k * 1.4, lift.z);
-    const turn = Math.atan2(s.st.tz * lift.k, s.st.tx * lift.k);
     world.underground = true;
     this.room = s;
     this.inside = 1;
+    const lift = s.lifts.find((l) => l.platform === level && l.k === k) ?? s.lifts[0];
+    if (!lift) return this.foot.put(s.passage, s.passage.plan.platforms[0][level]); // a station with escalators of its own
+    const [x, z] = toWorld(s.st, lift.x + lift.k * 1.4, lift.z);
+    const turn = Math.atan2(s.st.tz * lift.k, s.st.tx * lift.k);
     player.place(x, s.st.y + lift.y, z, turn);
     follow.yaw = -turn - Math.PI / 2;
     follow.pitch = -0.1;

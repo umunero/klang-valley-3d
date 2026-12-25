@@ -1,0 +1,157 @@
+// The way on foot through the MRT station Bukit Bintang (KG18A): from every Pintu through the gates down to both platforms, back up, and
+// from one platform to the other, all without a dark moment. The other files here lead from one station to another, this one stays in one.
+// Nothing is drawn from it: the files of the station in src/stations/bukitbintang build its rooms. It says in which of them somebody is, how
+// high the ceiling is there, where to go and what to do. All sizes and coordinates come from plan.js there.
+
+import { GATE, gateRow } from '../../../shared/station.js';
+import { CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, OPENINGS, OVER, PLATFORM, RED, SHAFT, STAIRS } from '../../stations/bukitbintang/plan.js';
+import { BODY, views } from '../turns.js';
+
+const TURN = ESCALATOR.plate + 0.8; // so far from the slope of an escalator people turn to it, and away from it
+const PAST = (EDGE + COLUMNS.v - COLUMNS.wide / 2) / 2; // the middle of the way past the escalators, on both platforms and in the hall
+const BEYOND = (COLUMNS.v + COLUMNS.wide / 2 + HALL_WALL) / 2; // and of the other half of the hall, behind the columns
+const SLOPE = Math.sqrt(3); // metres forward for every metre up
+const FOOT = ESCALATOR.rail; // from the mouth of a way to the street to its first step
+const WELL = 2.9; // over the stairs between the platforms up to the floor of platform 1, where that is lowest
+const FAR = 45; // metres: points in the hall that are further apart are not linked, there are others in between
+
+// Where people turn in the hall, besides the points at the escalators, the gates and the ways to the street: inside the gates past the
+// escalators and behind the columns, then outside them towards Lot 10 and Pavilion, then towards Low Yat and Jalan Alor.
+const SPOTS = [
+  ...[-41.2, -33, -26, -20.2, -12.4, -4.7, 0.4, 5.5, 13, 21, 28, 32].map((u) => [u, PAST]), ...[-41.2, -28.2, -17, -5.6, 5.6, 17, 28.2, 30.8].map((u) => [u, BEYOND]),
+  [-50.8, -5], [-50.8, 1], [-60, 0.6], [-61, -8], [-70.6, 0.8], [-71.6, 5.4], [-80, 0.8], [-91, 1], [-98.5, -4], [-103, -8], [-108, 0.5], [-116, 1.6], [-118, -7.5], [-131, -8],
+  [38, -4.5], [41.4, -8.2], [43, -12.5], [42, -0.8], [49, 1], [55.5, 1], [62.4, 0.9], [66.6, 2.4], [69, 6.4],
+];
+
+const order = (a, b) => [Math.min(a, b), Math.max(a, b)];
+const cross = ([a, b], [c, d], [e, f]) => (c - a) * (f - b) - (d - b) * (e - a);
+const beside = ([u, v], [a, b], [c, d]) => {
+  const t = Math.min(1, Math.max(0, ((u - a) * (c - a) + (v - b) * (d - b)) / ((c - a) ** 2 + (d - b) ** 2)));
+  return Math.hypot(a + (c - a) * t - u, b + (d - b) * t - v);
+};
+// How close the straight way from p to q comes to a wall from a to b
+const apart = (p, q, a, b) => (cross(p, q, a) * cross(p, q, b) < 0 && cross(a, b, p) * cross(a, b, q) < 0 ? 0 : Math.min(beside(p, a, b), beside(q, a, b), beside(a, p, q), beside(b, p, q)));
+
+// The middles of the lanes of a row of gates. Where the plan says which of them are open it is these.
+const lanesOf = (gate) => gate.aisles ?? gateRow(gate).lanes;
+
+function build([st]) {
+  const at = (level) => st.ys[0] + FLOORS[level], mid = at('hall'), points = {}, links = [], oneWay = [], parts = [], frames = [];
+  const goals = {}, starts = {}, words = {}, low = [[], []], arrive = [[], []], hall = [];
+  const add = (id, u, v, y) => { points[id] = [0, u, v, y]; return id; };
+  const boxes = OPENINGS.hall.map((ring) => { const us = ring.map(([u]) => u); return [Math.min(...us), Math.max(...us), RED, EDGE]; });
+
+  // ---------- escalators ----------
+
+  // Up on some and down on others: from the rooms one gets onto them only past the points before them.
+  ESCALATORS.forEach(({ runs, v, low: from, high: to, foot, top }, i) => {
+    const k = Math.sign(top - foot), way = [[foot - k * TURN, from], [foot, from], [top, to], [top + k * TURN, to]].map(([u, level], n) => add(`e${i}${'abcd'[n]}`, u, v, at(level)));
+    const [u0, u1] = order(foot - k * ESCALATOR.rail, top + k * ESCALATOR.rail), wide = ESCALATOR.wide / 2, platform = from === 'lower' ? 0 : 1;
+    oneWay.push(runs === 'up' ? way : [...way].reverse());
+    parts.push({ id: `${runs}${platform}`, runs: runs === 'up' ? 1 : -1, f: 0, u0, u1, v0: v - wide, v1: v + wide, along: 'u', foot, head: top, y: at(from), y2: at(to), high: OVER, deep: true, unpaid: false, at: way });
+    low[platform].push(way[0]);
+    hall.push(way[3]);
+    boxes.push([...order(top, top + k * ESCALATOR.rail), v - wide, v + wide]);
+    if (runs !== 'down') return;
+    arrive[platform].push(way[0]);
+    starts[`low${platform}`] = way[1];
+  });
+
+  // ---------- stairs from one platform to the other ----------
+
+  const [one, two] = STAIRS.halves, [u0, u1, v0, v1] = STAIRS.landing;
+  const half = (h) => ({ id: 'stairs', f: 0, u0: Math.min(h.foot, h.top), u1: Math.max(h.foot, h.top), v0: h.v - h.wide / 2, v1: h.v + h.wide / 2, along: 'u', foot: h.foot, head: h.top, y: at(h.low), y2: at(h.high), high: WELL, deep: true, unpaid: false });
+  const climb = [['s0', one.foot - 1.2, one.v, 'lower'], ['s1', one.top + 1.1, one.v, 'middle'], ['s2', two.foot + 1.1, one.v, 'middle'], ['s3', two.foot + 1.1, two.v, 'middle'], ['s4', two.top - 1.2, two.v, 'upper']].map(([id, u, v, level]) => add(id, u, v, at(level)));
+  links.push(climb);
+  parts.push({ ...half(one), at: climb.slice(0, 2) }, { ...half(two), at: climb.slice(3) }, { id: 'stairs', f: 0, u0, u1, v0, v1, y: at('middle'), high: WELL, max: 2.8, deep: true, unpaid: false, at: climb.slice(1, 4) });
+  for (const [i, id] of [[0, 's0'], [1, 's4']]) {
+    low[i].push(id);
+    arrive[i].push(id);
+  }
+
+  // ---------- platforms ----------
+
+  // Under the slanted ceilings of the open shaft there is more room, and past the escalators it is high.
+  const shaft = (u, v) => (Math.abs(u) > SHAFT.u1 ? CEILINGS.lower : v > EDGE ? SHAFT.high - FLOORS.lower : Math.min(SHAFT.high - FLOORS.lower, CEILINGS.lower + (SHAFT.u1 - Math.abs(u)) / SLOPE));
+  ['lower', 'upper'].forEach((level, i) => {
+    const mine = ESCALATORS.filter((e) => e.low === level), y = at(level), [a, c] = [-1, 1].map((k) => k * (Math.max(...mine.filter((e) => e.foot * k > 0).map((e) => e.foot * k)) + TURN));
+    const row = [-42, -33, a, -12, 0, 12, c, 33, 42].map((u, n) => add(`p${i}${n}`, u, PAST, y)), turn = add(`p${i}s`, a, i ? two.v + 1.8 : one.v, y);
+    links.push(row, [row[2], turn, i ? 's4' : 's0']);
+    ESCALATORS.forEach((e, n) => { if (e.low === level) links.push([row[e.foot < 0 ? 2 : 6], `e${n}a`]); });
+    parts.push({ id: `platform${i}`, f: 0, u0: PLATFORM.u0, u1: PLATFORM.u1, v0: RED, v1: PLATFORM.doors + 1.2, y, high: i ? CEILINGS.upper : shaft, deep: true, unpaid: false, platform: i, at: [...low[i], ...row, turn] });
+    goals[`low${i}`] = arrive[i];
+  });
+
+  // ---------- the hall ----------
+
+  SPOTS.forEach(([u, v], i) => hall.push(add(`h${i}`, u, v, mid)));
+  for (const u of COLUMNS.hall) boxes.push([u - COLUMNS.long / 2, u + COLUMNS.long / 2, COLUMNS.v - COLUMNS.wide / 2, COLUMNS.v + COLUMNS.wide / 2]);
+  GATES.forEach((gate, n) => {
+    const { u, v1: end, office: o, counter: c } = gate;
+    boxes.push([u - GATE.long, u + GATE.long, RED - 1, end]); // beside the row it is closed up to the wall
+    if (o) boxes.push([o.u0, o.u1, o.v0, o.v1]);
+    if (c) boxes.push([c.u - c.r, c.u + c.r, c.v - c.r, c.v + c.r]);
+    lanesOf(gate).forEach((v, i) => {
+      const lane = [-1, 1].map((k) => add(`g${n}${i}${k < 0 ? '-' : '+'}`, u + k * (GATE.long + 0.5), v, mid));
+      hall.push(...lane);
+      links.push(lane);
+    });
+  });
+
+  // The ways to the street, each in a frame of its own: from its mouth in the wall of the hall up. People go up on the escalator where there
+  // is one, and come in on the stairs or on the one that runs down.
+  const names = st.exits.map((e) => e.name);
+  for (const { name, dir: [a, c], up, down, stairs } of EXITS) {
+    const i = names.indexOf(name), runs = [up, down, stairs].filter(Boolean), [u, v] = [0, 1].map((k) => runs.reduce((sum, p) => sum + p[k] / runs.length, 0));
+    const across = (p) => (p[1] - v) * a - (p[0] - u) * c, go = across(up ?? stairs), come = across(down ?? stairs), wide = Math.max(...runs.map((p) => Math.abs(across(p)))) + (runs.length > 1 ? 0.95 : 1.4), rise = 4, end = FOOT + rise * SLOPE, f = 1 + frames.length;
+    frames.push({ x: st.x + st.tx * u - st.tz * v, z: st.z + st.tz * u + st.tx * v, tx: st.tx * a - st.tz * c, tz: st.tz * a + st.tx * c });
+    points[`o${i}0`] = [f, -1.4, go, mid];
+    points[`o${i}1`] = [f, FOOT + 2.2 * SLOPE, go, mid + 2.2]; // a little behind the place where the city goes on
+    points[`o${i}2`] = [f, -1.4 - (go === come ? 0.6 : 0), come, mid];
+    links.push([`o${i}0`, `o${i}1`]);
+    hall.push(`o${i}0`, `o${i}2`);
+    parts.push({ id: 'out', exit: i, f, home: 0, u0: 0, u1: end, v0: -wide, v1: wide, along: 'u', foot: FOOT, head: end, y: mid, y2: mid + rise, high: OVER, deep: true, unpaid: true, at: [`o${i}0`, `o${i}1`, `o${i}2`] });
+    goals[`o${i}`] = [`o${i}1`];
+    starts[`o${i}`] = `o${i}2`;
+  }
+
+  // Which of the points in the hall see each other, past the openings, the gates, the columns and the walls
+  const place = (id) => {
+    const [f, u, v] = points[id], q = frames[f - 1];
+    if (!f) return [u, v];
+    const dx = q.x + q.tx * u - q.tz * v - st.x, dz = q.z + q.tz * u + q.tx * v - st.z;
+    return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx];
+  };
+  const walls = HALL.map((p, i) => [p, HALL[(i + 1) % HALL.length]]), stands = ([u, v]) => !boxes.some(([a, b, c, d]) => u > a - BODY && u < b + BODY && v > c - BODY && v < d + BODY) && walls.every(([a, b]) => beside([u, v], a, b) > BODY);
+  const free = hall.filter((id) => stands(place(id))), spots = free.map(place);
+  for (const id of hall) if (!free.includes(id)) delete points[id];
+  const known = links.filter((row) => row.every((id) => points[id])); // a lane behind which a column stands is none
+  for (const [i, k] of views(spots, boxes)) if (Math.hypot(spots[i][0] - spots[k][0], spots[i][1] - spots[k][1]) < FAR && walls.every(([a, b]) => apart(spots[i], spots[k], a, b) > BODY)) known.push([free[i], free[k]]);
+
+  const us = HALL.map((p) => p[0]), vs = HALL.map((p) => p[1]), [north, south] = GATES.map((g) => g.u);
+  for (const [id, from, to, unpaid] of [['hall', north, south, false], ['lot10', Math.min(...us), north, true], ['lowyat', south, Math.max(...us), true]]) {
+    parts.push({ id, f: 0, u0: from, u1: to, v0: Math.min(...vs), v1: Math.max(...vs), y: mid, high: CEILINGS.hall, max: 4.2, deep: true, unpaid, at: free.filter((_, i) => spots[i][0] > from && spots[i][0] < to) });
+  }
+  goals.both = ESCALATORS.flatMap((e, i) => (e.runs === 'down' ? [`e${i}d`] : [])); // where the way to a platform begins
+  starts.both = starts.o0;
+
+  // ---------- what the guide says ----------
+
+  const number = (i) => 2 - i;
+  for (const i of [0, 1]) {
+    const down = `Go down the escalator to platform ${number(i)}: {train}`, stairs = `Take the stairs ${i ? 'up' : 'down'} to platform ${number(i)}: {train}`, turn = `Go up to the hall, then down to platform ${number(i)}`, enter = `Go in through the gates, then down to platform ${number(i)}`;
+    words[`low${i}`] = { hall: down, [`down${i}`]: down, stairs, [`down${1 - i}`]: stairs, [`platform${1 - i}`]: stairs, up0: turn, up1: turn, out: enter, lot10: enter, lowyat: enter };
+  }
+  names.forEach((name, i) => {
+    const up = `Go up the escalator, then out by exit ${name}`;
+    words[`o${i}`] = { platform0: up, platform1: up, up0: up, up1: up, down0: up, down1: up, stairs: up, hall: `Go out through the gates to exit ${name}` };
+  });
+
+  return { parts, points, links: known, oneWay, frames, goals, starts, words, signs: [], boards: {}, doors: [], ends: [], platforms: [['low0', 'low1']] };
+}
+
+export const BUKIT_BINTANG = {
+  codes: ['KG18A'],
+  numbers: [[2, 1]], // "Platform 2, Kwasa Damansara" is the lower one
+  build,
+};

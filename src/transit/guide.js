@@ -528,7 +528,7 @@ export class Guide {
     const clear = world?.solids ? (p, from = player) => world.solids.clear(from.x, from.y + 0.5, from.z, p.x, p.y + 0.5, p.z) === 1 : null;
     const first = passage.first(part, goal, player.x, player.y, player.z, clear, clear), way = passage.to(goal);
     if (path?.goal !== goal || path.points[0] !== first) {
-      const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to?.station === passage.stations[1].id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
+      const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to && to.station === passage.stations[1]?.id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
       const lefts = points.map((p) => way.metres[p.i] ?? 0), beside = clear && passage.aside(part, first, goal, player.x, player.y, player.z, clear), next = points[1];
       this.path = { key: `foot ${goal}`, goal, points, lefts, rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };

@@ -2,7 +2,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { edges, pieces, within } from '../src/stations/hall/outline.js';
+import { clip, edges, pieces, spans, within } from '../src/stations/hall/outline.js';
 
 const HALL = [[-46, -5], [-57, -15.8], [-94, -15.7], [-94, 5.9], [-31, 5.2], [-31, 4], [90, 2.3], [97, -12.4], [-1, -12.4], [-3.7, -10.1], [-13, -10.1], [-22, -18.9], [-25, -5]];
 const WELL = [[25, -12.2], [37, -12.2], [37, -6.6], [25, -6.6]], BLOCK = [[-84, -3.5], [-78, -3.5], [-78, 2.5], [-84, 2.5]];
@@ -58,4 +58,33 @@ test('where stairs begin the wall has a gap, of just their width', () => {
   const all = edges([HALL]), cut = edges([HALL], gaps), long = (list) => list.reduce((s, { a, b }) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
   assert.ok(Math.abs(long(all) - long(cut) - 5) < 0.01, `${(long(all) - long(cut)).toFixed(3)} m are open`);
   assert.equal(cut.length, all.length + 2, 'a piece of the wall on both sides of each');
+});
+
+test('a part of a shape can be cut out along straight lines, also where the shape has several arms there', () => {
+  // A comb with two teeth: cut above its back there are two pieces, joined only by a line without any width.
+  const comb = [[0, 0], [10, 0], [10, 6], [7, 6], [7, 2], [3, 2], [3, 6], [0, 6]], teeth = clip(comb, { v0: 3 });
+  assert.ok(Math.abs(size(pieces([teeth])) - 18) < 1e-9);
+  for (const [u, v, there] of [[1, 4, true], [9, 4, true], [5, 4, false], [1, 1, false]]) assert.equal(within([teeth], u, v), there, `${u}, ${v}`);
+  assert.ok(Math.abs(size(pieces([comb, teeth])) - (size(pieces([comb])) - 18)) < 1e-9, 'and the rest without it');
+  assert.ok(Math.abs(size(pieces([clip(comb, { u0: 2, u1: 8, v0: 1, v1: 4 })])) - (6 + 2 + 2)) < 1e-9);
+  assert.deepEqual(clip(comb, { u0: 20 }), []);
+});
+
+test('each wall knows the ring it belongs to', () => {
+  const list = edges([[[0, 0], [10, 0], [10, 8], [0, 8]], [[4, 3], [6, 3], [6, 5], [4, 5]]]);
+  assert.deepEqual(list.map((e) => e.ring), [0, 0, 0, 0, 1, 1, 1, 1]);
+});
+
+test('an opening at a wall has no side there: that is the wall of the room', () => {
+  const room = [[0, 0], [10, 0], [10, 8], [0, 8]], well = [[2, 0], [5, 0], [5, 3], [2, 3]], own = edges([room, well]).filter((e) => e.ring === 1);
+  assert.equal(own.length, 3);
+  assert.ok(own.every(({ a, b }) => a[1] + b[1] > 0));
+});
+
+test('from wall to wall across a shape at one place', () => {
+  const round = (list) => list.map((pair) => pair.map((v) => Math.round(v * 100) / 100 + 0));
+  const room = [[0, 0], [10, 0], [10, 8], [0, 4]], well = [[2, 1], [5, 1], [5, 3], [2, 3]];
+  assert.deepEqual(round(spans([room, well], 3)), [[0, 1], [3, 5.2]]);
+  assert.deepEqual(round(spans([room, well], 7.5)), [[0, 7]]);
+  assert.deepEqual(spans([room, well], 12), []);
 });

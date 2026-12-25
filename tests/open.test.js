@@ -1,0 +1,97 @@
+// A ticket hall with any outline, with openings in its floor: src/stations/hall/open.js.
+// Run: node --test tests/open.test.js
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { open } from '../src/stations/hall/open.js';
+import { within } from '../src/stations/hall/outline.js';
+import { heights, stage, walk } from './stage.js';
+
+// A hall with a slanted wall, an opening at its long wall with one escalator into it, a way out to the right, and a room that stands in it.
+const F = 21, HIGH = 3.5, RIM = 18, OUTLINE = [[0, 0], [40, 0], [40, 6], [44, 10], [44, 14], [0, 14]], WELL = [[10, 0], [20, 0], [20, 5], [10, 5]], BLOCK = [[30, 8], [33, 8], [33, 11], [30, 11]];
+const plan = {
+  y: F, high: HIGH, outline: OUTLINE, openings: [WELL], blocks: [BLOCK], rim: RIM,
+  floor: { color: 0xcfc6b4, parts: [{ u0: 6, u1: 24, v0: 0, v1: 6.5, color: 0x222222 }, { u0: 34, color: 0x777777 }] },
+  ceiling: { color: 0x6b5a4a, parts: [{ u0: 6, u1: 24, v0: 0, v1: 7, color: 0x4a3c30, slats: 0.25 }], holes: [[[38, 7], [44, 10], [44, 13], [38, 13]]] },
+  wall: { color: 0xf1f1ee, skirting: 0x151515, band: 0x101010 },
+  leave: [[5, 26, -0.1, 0.1]], // somebody else draws the long wall there
+  gaps: [{ at: [44, 12], half: 1.5 }], heads: [{ at: [10, 3], half: 0.85 }],
+};
+plan.outline = [[0, 0], [5, 0], [26, 0], ...OUTLINE.slice(1)];
+const hall = stage((t) => open(t, plan)), inside = (u, v) => within([OUTLINE, WELL, BLOCK], u, v), low = stage((t) => open(t, plan), { plain: true });
+const places = (from, to, step) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => from + i * step);
+const all = places(0.13, 44, 0.71).flatMap((u) => places(0.17, 14, 0.53).map((v) => [u, v]));
+
+test('one stands everywhere in the hall, but not in the openings of its floor', () => {
+  for (const [u, v] of all) {
+    const y = hall.solids.floor(u, v, F + 0.2, 0.3);
+    assert.ok(inside(u, v) ? Math.abs(y - F) < 1e-6 : y === -Infinity, `${y} at ${u.toFixed(2)}, ${v.toFixed(2)}`);
+  }
+});
+
+test('its floor and its ceiling are drawn once everywhere, without holes and without two of them at the same height', () => {
+  for (const { faces } of [hall, low]) for (const [u, v] of all) {
+    const up = heights(faces, u, v, 1).filter((y) => Math.abs(y - F) < 0.02), down = heights(faces, u, v, -1).filter((y) => y > F + 2);
+    const covered = within([OUTLINE, BLOCK, plan.ceiling.holes[0]], u, v);
+    assert.equal(up.length, inside(u, v) ? 1 : 0, `${up.length} floors at ${u.toFixed(2)}, ${v.toFixed(2)}`);
+    assert.ok(covered ? down.length >= 1 : !down.length, `${down.length} ceilings at ${u.toFixed(2)}, ${v.toFixed(2)}`);
+    if (covered) assert.ok(down[0] > F + 3 && down[0] <= F + HIGH + 0.5, `its height ${down[0]}`);
+  }
+});
+
+test('each part of the floor and of the ceiling has its own look', () => {
+  const at = (list, u, v, y) => list.b.idx.length && list.b.pos.length && (() => {
+    for (let i = 0; i < list.b.idx.length; i += 3) {
+      const c = [0, 1, 2].map((k) => list.b.idx[i + k]), p = c.map((n) => [list.b.pos[n * 3], list.b.pos[n * 3 + 1], list.b.pos[n * 3 + 2]]);
+      if (!p.every((q) => Math.abs(q[1] - y) < 0.01)) continue;
+      const [a, b, d] = p, w = (b[0] - a[0]) * (d[2] - a[2]) - (b[2] - a[2]) * (d[0] - a[0]), q = ((u - a[0]) * (d[2] - a[2]) - (v - a[2]) * (d[0] - a[0])) / w, r = ((b[0] - a[0]) * (v - a[2]) - (b[2] - a[2]) * (u - a[0])) / w;
+      if (q >= 0 && r >= 0 && q + r <= 1) return (list.b.paint[c[0] * 4] << 16) + (list.b.paint[c[0] * 4 + 1] << 8) + list.b.paint[c[0] * 4 + 2];
+    }
+    return null;
+  })();
+  for (const [u, v, color] of [[3, 3, 0xcfc6b4], [8, 3, 0x222222], [12, 6, 0x222222], [36, 2, 0x777777], [42, 11, 0x777777], [28, 12, 0xcfc6b4]]) assert.equal(at(hall, u, v, F), color, `at ${u}, ${v}`);
+});
+
+test('nobody gets out but where a way begins, and nobody falls into an opening', () => {
+  const { solids } = hall, sweep = (a, b) => solids.sweep(a[0], F + 1, a[1], b[0], F + 1, b[1], 0.3);
+  // From a place to all sides: they stay in the hall.
+  for (const from of [[3, 7], [27, 10], [38, 3], [42, 12.6]]) for (let k = 0; k < 72; k++) {
+    const a = (k / 72) * Math.PI * 2, to = [from[0] + Math.cos(a) * 60, from[1] + Math.sin(a) * 60], t = sweep(from, to), end = [from[0] + (to[0] - from[0]) * t, from[1] + (to[1] - from[1]) * t];
+    const past = (u) => (from[0] < u && end[0] > u ? from[1] + ((u - from[0]) / (end[0] - from[0])) * (end[1] - from[1]) : NaN);
+    const out = Math.abs(past(44) - 12) < 1.5, head = Math.abs(past(10) - 3) < 0.85; // through the gap of the railing: beyond it the sides of the escalator hold them
+    if (t === 1 || !inside(...end)) assert.ok(out || head, `from ${from} out at ${end.map((n) => n.toFixed(1))}`);
+  }
+  assert.equal(sweep([42, 12], [47, 12]), 1, 'the way out is open');
+  assert.equal(sweep([7, 3], [13, 3]), 1, 'and the head of the escalator');
+  assert.ok(sweep([15, 8], [15, 3]) < 1 && sweep([23, 3], [17, 3]) < 1, 'the other sides of the opening have a railing');
+});
+
+test('what somebody else draws is only bumped into', () => {
+  const walls = (u0, u1) => hall.faces.filter(({ p, n }) => n[2] > 0.9 && p.every(([x, , z]) => Math.abs(z) < 0.03 && x > u0 - 0.01 && x < u1 + 0.01) && Math.max(...p.map((q) => q[1])) > F + 2);
+  assert.equal(walls(5, 26).length, 0);
+  assert.ok(walls(0, 5).length > 0 && walls(26, 40).length > 0);
+  assert.ok(hall.solids.sweep(24, F + 1, 3, 24, F + 1, -3, 0.3) < 1);
+});
+
+test('one looks into an opening at closed sides, down to the ceiling below', () => {
+  // From above the opening to every side but the long wall something is hit that looks back.
+  for (const [n, u, v] of [[[1, 0], 10, 1], [[-1, 0], 20, 2.5], [[0, -1], 15, 5]]) {
+    const side = hall.faces.filter(({ p, n: m }) => m[0] * n[0] + m[2] * n[1] > 0.9 && p.every(([x, , z]) => (n[0] ? Math.abs(x - u) : Math.abs(z - v)) < 0.05));
+    const ys = side.flatMap(({ p }) => p.map((q) => q[1]));
+    assert.ok(Math.min(...ys) <= RIM + 0.01 && Math.max(...ys) >= F - 0.05, `${n}: from ${Math.min(...ys)} to ${Math.max(...ys)}`);
+  }
+});
+
+test('one walks from one end to the other, around the room and out', () => {
+  const y = walk(hall.solids, [[2, 2], [4, 9], [28, 12.5], [35, 12.5], [42, 12], [43.8, 12]], F).y;
+  assert.equal(y, F);
+});
+
+test('the station knows how far the hall reaches, or people would stop at the edge of what is looked up', () => {
+  assert.ok(hall.s.r >= Math.hypot(44, 14));
+});
+
+test('weak devices get much less to draw', () => {
+  assert.ok(low.b.idx.length < hall.b.idx.length * 0.6, `${low.b.idx.length / 3} of ${hall.b.idx.length / 3} triangles`);
+  assert.deepEqual(low.walls, hall.walls);
+});
