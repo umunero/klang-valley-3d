@@ -64,10 +64,11 @@ test('the two halls do not lie in one another, so nothing flickers where they ar
   }
 });
 
-// The walls and floors of a hall reach only as far as `s.r + 5` from the middle of the station, in x and in z (src/world/solids.js, near()).
-// Further the player would stand at an invisible wall: all rooms must lie inside, with a metre to spare.
+// The walls and floors of a hall are looked up in a circle round the station, `s.r + 5`, in x and in z (src/world/solids.js, near()).
+// Further the player would stand at an invisible wall. Building the hall raises the circle (src/stations/hall.js): all rooms must lie inside.
 test('every room of both halls lies where its walls and floors reach', () => {
   for (const s of [KG, PY]) {
+    start(s);
     const reach = s.r + 5 - 1;
     for (const room of s.own.file.hall.rooms) {
       for (const [x, z] of [[room[0], room[2]], [room[0], room[3]], [room[1], room[2]], [room[1], room[3]]].map(([u, v]) => toWorld(s.st, u, v))) {

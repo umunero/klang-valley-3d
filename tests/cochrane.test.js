@@ -32,9 +32,10 @@ test('the hall is more than 7 m over the rails and under the street', () => {
   for (const e of KG.exits) assert.ok(world.terrain.at(e.x, e.z) - (floor + plan.high) > 1, `${e.name}: the ceiling is under the street`);
 });
 
-// The walls and floors of a hall reach only as far as `s.r + 5` from the middle of the station, in x and in z (src/world/solids.js, near()).
-// Further the player would stand at an invisible wall: all rooms must lie inside, with a metre to spare.
+// The walls and floors of a hall are looked up in a circle round the station, `s.r + 5`, in x and in z (src/world/solids.js, near()).
+// Further the player would stand at an invisible wall. Building the hall raises the circle (src/stations/hall.js): all rooms must lie inside.
 test('every room of the hall lies where its walls and floors reach', () => {
+  start(KG);
   const reach = KG.r + 5 - 1;
   for (const room of plan.rooms) {
     for (const [x, z] of [[room[0], room[2]], [room[0], room[3]], [room[1], room[2]], [room[1], room[3]]].map(([u, v]) => toWorld(KG.st, u, v))) {
@@ -43,9 +44,9 @@ test('every room of the hall lies where its walls and floors reach', () => {
   }
 });
 
-test('the way to MyTOWN leads away from the gates and ends at glass doors, behind a free hall that is 30 m long', () => {
+test('the way to MyTOWN leads away from the gates, behind a free hall that is 30 m long, and is more than 100 m long', () => {
   const way = plan.rooms.find((r) => r[2] > 0), gates = plan.gates[0].u;
-  assert.ok(way[0] > gates + 20 && way[1] - way[0] > 30, `${way}`);
+  assert.ok(way[0] > gates + 20 && way[1] - way[0] > 100, `${way}`);
 });
 
 test('in by both exits, through the gates, down to the island platform', async () => {

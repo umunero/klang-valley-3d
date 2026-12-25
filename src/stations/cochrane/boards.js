@@ -12,7 +12,7 @@ const words = (g, text, x, y, size, color, align = 'left', weight = 600) => {
 };
 
 // The sign over the gates: the two platforms, one under the other, in the green of the Kajang Line.
-const platforms = { w: 600, h: 230, paint(g, w, h) {
+const platformsOf = (high) => ({ w: 600, h: high, paint(g, w, h) {
   g.fillStyle = WHITE;
   g.fillRect(0, 0, w, h);
   g.fillStyle = '#d4d5d2';
@@ -35,7 +35,10 @@ const platforms = { w: 600, h: 230, paint(g, w, h) {
     g.lineTo(x + h * 0.07, y + h * 0.03);
     g.stroke();
   });
-} };
+} });
+const platforms = platformsOf(230);
+// the same, flat, for the back of the "Way out" signs of the paid area: those who come in from the gates read it
+const platformsFlat = platformsOf(178);
 
 const exit = (letter, text, text2) => ({ w: 640, h: 150, paint(g, w, h) {
   g.fillStyle = WHITE;
@@ -50,6 +53,7 @@ const exit = (letter, text, text2) => ({ w: 640, h: 150, paint(g, w, h) {
 
 export const boards = {
   platforms,
+  platformsFlat,
   down12: { lines: [['1', 'Kajang', 'down'], ['2', 'Kwasa Damansara', 'down']], w: 480, h: 150, back: GREEN },
   wayOut: { lines: [['A', 'Jalan Cochrane  MyTOWN', 'up'], ['B', 'Jalan Peel  Sunway Velocity', 'up']], w: 640, h: 190, back: WHITE, ink: NIGHT },
   wayOutBack: { lines: [[null, 'Platform  Platform', 'down']], w: 400, h: 90, back: WHITE, ink: NIGHT },

@@ -6,10 +6,9 @@
 import { KIND } from '../../world/build.js';
 import { UP, flat } from '../../world/fronts.js';
 
-// The way to MyTOWN is 120 to 180 m long in real life (OpenStreetMap, the footway "To MyTOWN"), here only 40 m behind the free hall: the
-// walls and floors of a hall reach only s.r + 5 = 82 m from the middle of the station (src/transit/stations.js), and further the player
-// would stand at an invisible wall. When the shared code counts the rooms of a hall into that, END can go to 150.
-const W = 8, GATE = 10, LONG = 40, TUNNEL = [1, 8], END = 80;
+// The way to MyTOWN: the real footway "To MyTOWN" (OpenStreetMap) is 120 to 180 m long. Here it is 110 m behind the free hall, which is as far as the
+// rooms can go to stay near the real way. (The walls and floors of a hall are looked up in a circle round the station: src/stations/hall.js raises it.)
+const W = 8, GATE = 10, LONG = 40, TUNNEL = [1, 8], END = 150;
 
 // The look of the halls: pale beige floor, white walls, ceiling of dark brown slats.
 const look = { floor: 0xd3cbb9, wall: 0xe9e8e4, ceiling: 0x4d413a };
@@ -32,8 +31,8 @@ export const hall = {
   boards: [
     { at: [GATE + 1.5, 0], dir: [-1, 0], board: 'platforms', w: 3.6, h: 1.38, rear: 'wayOutBack' },
     { at: [-GATE - 1.5, 0], dir: [1, 0], board: 'platforms', w: 3.6, h: 1.38, rear: 'wayOutBack' },
-    { at: [7.5, 0], dir: [1, 0], board: 'wayOut', w: 3.8, h: 1.13 },
-    { at: [-7.5, 0], dir: [-1, 0], board: 'wayOut', w: 3.8, h: 1.13 },
+    { at: [7.5, 0], dir: [1, 0], board: 'wayOut', w: 3.8, h: 1.13, rear: 'platformsFlat' },
+    { at: [-7.5, 0], dir: [-1, 0], board: 'wayOut', w: 3.8, h: 1.13, rear: 'platformsFlat' },
     { at: [13.3, -W + 0.05], dir: [0, -1], board: 'ticket', w: 2.4, h: 0.65, low: 2.15 },
     { at: [-13.3, -W + 0.05], dir: [0, -1], board: 'ticket', w: 2.4, h: 0.65, low: 2.15 },
     { at: [LONG + 0.4, 4.5], dir: [1, 0], board: 'toMyTown', w: 3.4, h: 1.05, rear: 'fromMyTown' },

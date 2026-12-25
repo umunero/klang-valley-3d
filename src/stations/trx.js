@@ -11,7 +11,7 @@ import { kajang } from './trx/rooms.js';
 import { building, entranceA, entranceB, mallFront, stopAndBikes } from './trx/street.js';
 
 // Level 0 is the lower platform on the west side (Kwasa Damansara, platform 2), level 1 the upper one on the east side (Kajang, platform 1).
-export const hall = plan({ y: 16.45, k: 1, west: 0, east: 1, boardsFor: { west: 'down2', east: 'down1', sign: 'platformsKG' }, mall: true });
+export const hall = plan({ y: 16.45, k: 1, west: 0, east: 1, boardsFor: { west: 'down2', east: 'down1', sign: 'platformsKG', flat: 'platformsKGflat' }, mall: true });
 
 const entrances = { stone: 0x77777a, A: { w: 2.6, build: entranceA }, B: { w: 2.9, build: entranceB } };
 

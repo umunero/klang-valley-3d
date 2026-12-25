@@ -44,9 +44,9 @@ export function* pyramid(t) {
   corners.forEach(([x, z], i) => {
     const [qx, qz] = corners[(i + 1) % 4];
     g.use(0xa9c8d0, KIND.glass, { glow: 0.06 });
-    const face = [[x, y + 0.7, z], [qx, y + 0.7, qz], apex];
-    flat(g, face, [(z + qz) / 2 - pz, 0.8, -((x + qx) / 2 - px)].map((v, k) => (k === 0 ? (qz - z) : k === 2 ? -(qx - x) : v)));
-    flat(g, face, [-(qz - z), -0.8, qx - x]);
+    const face = [[x, y + 0.7, z], [qx, y + 0.7, qz], apex], out = [(x + qx) / 2 - px, h, (z + qz) / 2 - pz];
+    flat(g, face, out);
+    flat(g, face, out.map((v) => -v));
     b.use(STEEL, KIND.steel, { night: 0.5 }).beam([x, y + 0.7, z], apex, 0.12, 0.12);
     if (!plain) b.beam([x, y + 0.7, z], [qx, y + 0.7, qz], 0.1, 0.1);
   });
@@ -54,18 +54,21 @@ export function* pyramid(t) {
   yield;
 }
 
-// MyTOWN across Jalan Cochrane: the south front of the mall (OpenStreetMap way 408780563), grey patterned panels over dark glass, with the name.
-const MYTOWN = [[1262.1, 2643.8], [1313.7, 2687.6], [1359.5, 2678]];
+// MyTOWN across Jalan Cochrane: the walls of the mall (OpenStreetMap way 408780563, 25 December 2026) that face the street, from the corner at
+// Jalan Cochrane to the east, as grey patterned panels over a dark podium (Street View, July 2019), with the name in plain letters. The
+// map gives the building 22 m, as high as the clothes here. The shopfronts the city makes by itself have names that are made up: they are covered.
+const MYTOWN = [[1231.7, 2595.8], [1262.1, 2643.8], [1260, 2652.2], [1255.5, 2671.9], [1270.9, 2676.1], [1313.7, 2687.6], [1317.2, 2674.1], [1321.7, 2671.5],
+  [1326.5, 2668.6], [1359.5, 2678], [1366, 2652.6]];
 export function* myTown(t) {
-  const y = t.ground(1313, 2687), top = y + 32;
+  const y = Math.min(...MYTOWN.map(([x, z]) => t.ground(x, z))) - 0.3, top = y + 22.3;
   clad(t, MYTOWN, [1300, 2560], y, [
-    { to: y + 0.6, color: 0x3a3b3d, kind: KIND.tile, night: 0.4 },
+    { to: y + 0.9, color: 0x3a3b3d, kind: KIND.tile, night: 0.4 },
     { to: y + 7.5, color: 0x24292d, kind: KIND.paint, night: 0.7, lit: 0.04, glow: 0.3, out: 0.1 },
     { to: y + 8.4, color: 0x585b5e, kind: KIND.paint, night: 0.4, out: 0.8 },
     { to: top, color: (n) => (n % 3 ? 0x8a8c8e : 0x77797c), kind: KIND.panel, night: 0.3, lit: 0.03, out: 0.3 },
   ], { panel: 2.4, off: 0.5 });
   yield;
-  nameOn(t, 'myTown', MYTOWN[1], MYTOWN[2], [1300, 2560], y + 10, 12, 1.9, { s: 0.35, off: 1.0, color: 0x2a2d30 });
+  nameOn(t, 'myTown', MYTOWN[8], MYTOWN[9], [1300, 2560], y + 10, 12, 1.9, { s: 0.5, off: 1.0, color: 0x2a2d30 });
   yield;
 }
 

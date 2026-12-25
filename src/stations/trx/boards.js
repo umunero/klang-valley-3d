@@ -14,7 +14,7 @@ const words = (g, text, x, y, size, color, align = 'left', weight = 600) => {
 
 // The sign that hangs in the lower concourse over the gates: two platforms, one under the other, each with its number and the
 // colour of its line (video "Exploring Walk", about 2023).
-const platforms = (rows) => ({ w: 600, h: 230, paint(g, w, h) {
+const platforms = (rows, high = 230) => ({ w: 600, h: high, paint(g, w, h) {
   g.fillStyle = WHITE;
   g.fillRect(0, 0, w, h);
   g.fillStyle = '#d4d5d2';
@@ -67,6 +67,9 @@ export const boards = {
   // the gates, the machines, the desk
   platformsKG: platforms([['1', 'Kajang', GREEN, '#ffffff'], ['2', 'Kwasa Damansara', GREEN, '#ffffff']]),
   platformsPY: platforms([['3', 'Putrajaya Sentral', YELLOW, NIGHT], ['4', 'Kwasa Damansara', YELLOW, NIGHT]]),
+  // the same, flat, for the back of the "Way out" signs of the paid area: those who come in from the gates read it
+  platformsKGflat: platforms([['1', 'Kajang', GREEN, '#ffffff'], ['2', 'Kwasa Damansara', GREEN, '#ffffff']], 178),
+  platformsPYflat: platforms([['3', 'Putrajaya Sentral', YELLOW, NIGHT], ['4', 'Kwasa Damansara', YELLOW, NIGHT]], 178),
   wayOut: { lines: [['A', 'Jalan Delima  MRT Plaza', 'up'], ['B', 'Jalan Tun Razak  Persiaran TRX Timur', 'up']], w: 640, h: 190, back: WHITE, ink: NIGHT },
   wayOutBack: { lines: [[null, 'Platform  Platform', 'down']], w: 400, h: 90, back: WHITE, ink: NIGHT },
   toMall: { lines: [[null, 'The Exchange TRX', 'left'], [null, 'Pintu A  Exit A', 'up']], w: 520, h: 160, back: WHITE, ink: NIGHT },

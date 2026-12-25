@@ -47,8 +47,8 @@ export function plan({ y, k, west, east, boardsFor, mall }) {
       { at: P([GATE + 1.5, 0]), dir: D([-1, 0]), board: boardsFor.sign, w: 3.6, h: 1.38, rear: 'wayOutBack' },
       { at: P([-GATE - 1.5, 0]), dir: D([1, 0]), board: boardsFor.sign, w: 3.6, h: 1.38, rear: 'wayOutBack' },
       // In the paid area, for those who walk out: the two exits.
-      { at: P([7.5, 0]), dir: D([1, 0]), board: 'wayOut', w: 3.8, h: 1.13 },
-      { at: P([-7.5, 0]), dir: D([-1, 0]), board: 'wayOut', w: 3.8, h: 1.13 },
+      { at: P([7.5, 0]), dir: D([1, 0]), board: 'wayOut', w: 3.8, h: 1.13, rear: boardsFor.flat },
+      { at: P([-7.5, 0]), dir: D([-1, 0]), board: 'wayOut', w: 3.8, h: 1.13, rear: boardsFor.flat },
       // Over the machines, on the west wall.
       { at: P([13.3, -W + 0.05]), dir: D([0, -1]), board: 'ticket', w: 2.4, h: 0.65, low: 2.15 },
       { at: P([-13.3, -W + 0.05]), dir: D([0, -1]), board: 'ticket', w: 2.4, h: 0.65, low: 2.15 },

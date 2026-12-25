@@ -9,7 +9,7 @@ import { entranceA, entranceB, kerbs, plaza } from './trx/street.js';
 
 // This platform points south: its upper platform (level 0, platform 3, Putrajaya Sentral) lies on the east side, the lower one (level 1,
 // platform 4, Kwasa Damansara) on the west side. The hall is 8.2 m over the upper platform, at the same height as that of the Kajang Line.
-export const hall = plan({ y: 8.22, k: -1, west: 1, east: 0, boardsFor: { west: 'down4', east: 'down3', sign: 'platformsPY' }, mall: false });
+export const hall = plan({ y: 8.22, k: -1, west: 1, east: 0, boardsFor: { west: 'down4', east: 'down3', sign: 'platformsPY', flat: 'platformsPYflat' }, mall: false });
 
 const entrances = { stone: 0x77777a, A: { w: 2.6, build: entranceA }, B: { w: 2.9, build: entranceB } };
 
