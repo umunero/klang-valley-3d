@@ -18,7 +18,7 @@ export const room = {
   leaf,
   display,
   // The surfaces for strong devices, and which pictures they mirror: those over the doors. They are three: for the hall, for the platforms and for the
-  // steel round the escalators. All in one program took twice as long to be made on Windows, and longer for every picture.
+  // steel round the escalators. With all in one program every picture took longer on a weak graphics chip.
   surfaces: () => import('./mirror.js'),
   parts: { at: FLOORS.hall - 0.02, of: (kind, above) => (above ? 0 : kind === KIND.gold ? 2 : 1) },
   pictures: (part) => ({ over: ['door2', 'door1'].map(part) }),
