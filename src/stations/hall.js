@@ -13,6 +13,10 @@ const LIT = 0.84;
 const TURN = 1.8; // metres up or down the stairs at which the game goes on to the next place
 
 const RISE = 4.2, RUN = RISE * SLOPE;
+// From this height above the rails the player is in the hall, on its stairs down or above them. A low hall (one island platform, floor at
+// 6.9) must leave the climb of the platform escalators out: they bring the player up from 1.05 (the platform) to TURN above it, and there
+// the game puts the player at the stairs down. Only from a little higher is the player on the stairs of the hall.
+const zone = (plan) => Math.max(plan.y - RISE - 0.4, 1.05 + TURN + 0.35);
 const inside = (r, u, v) => u > r[0] && u < r[1] && v > r[2] && v < r[3];
 // Where stairs start, the way they lead, and the rectangle they take up.
 const rect = ({ at: [u, v], dir: [du, dv] }) => {
@@ -122,7 +126,7 @@ export function* build(t, plan) {
       b.use(0x1b1e22, 0, { night }).box(0, 0.05, y - 0.04, y + h + 0.04, -w / 2 - 0.04, w / 2 + 0.04);
       if (low === undefined) for (const k of [-1, 1]) b.box(0, 0.04, y + h, high, k * w * 0.4 - 0.02, k * w * 0.4 + 0.02, 'xXzZ');
       face(o, name, -0.012, y, w, h, -1);
-      if (rear) face(o, rear, 0.062, y + h / 2 - 0.45, 2.9, 0.9, 1);
+      if (rear) { const rh = Math.min(0.9, h - 0.08); face(o, rear, 0.062, y + (h - rh) / 2, (rh * 2.9) / 0.9, rh, 1); } // inside the box, also on a low board
     });
   }
   // The same on the floor: the letters, and an arrow in front of them.
@@ -194,14 +198,14 @@ export class Hall {
     const { travel, game } = this, s = travel.room, plan = this.of(s);
     if (!plan) return false;
     const { player } = game, y = player.y - s.st.y;
-    if (y > plan.y - RISE - 0.4) {
+    if (y > zone(plan)) {
       this.view.roof = s.st.y + plan.y + plan.high - 0.3 + Math.max(0, y - plan.y);
       game.view = this.view;
       if (y < plan.y - TURN) this.down(s, plan);
       else if (y > plan.y + TURN) this.up(s, plan);
     } else if (travel.at?.s !== s) {
       const lift = s.lifts.find((l) => y > l.y + TURN && y < l.y + 7 && this.away(s, [l.x - l.k * 4.5, l.z]) < 7);
-      if (lift) game.fade(() => this.arrive(s, plan, lift.platform));
+      if (lift) game.fade(() => this.arrive(s, plan, lift.platform, lift.k));
     }
     return true;
   }
@@ -222,9 +226,10 @@ export class Hall {
     this.travel.goOut(s, Math.max(0, s.exits.findIndex((e) => e.name === name)));
   }
 
+  // An island platform has two escalators up; a hall with a stair over each (two wells of one level) leads down to the one below the stair.
   down(s, plan) {
-    const { level } = this.closest(s, plan.wells);
-    this.game.fade(() => this.travel.placeBelow(s, level));
+    const well = this.closest(s, plan.wells), twin = plan.wells.some((w) => w !== well && w.level === well.level);
+    this.game.fade(() => this.travel.placeBelow(s, well.level, twin ? Math.sign(well.dir[0]) : undefined));
   }
 
   // Puts the player in front of stairs, with their back to them.
@@ -241,9 +246,10 @@ export class Hall {
     this.point = null;
   }
 
-  // Up from a platform.
-  arrive(s, plan, level) {
-    this.place(s, plan, plan.wells.find((w) => w.level === level));
+  // Up from a platform, by the escalator that leads in the direction `k`: with two stairs for the platform, the one over it.
+  arrive(s, plan, level, k = 1) {
+    const wells = plan.wells.filter((w) => w.level === level);
+    this.place(s, plan, wells.length > 1 ? wells.find((w) => w.dir[0] * k > 0) ?? wells[0] : wells[0]);
   }
 
   // Down from the street by one of the exits.
@@ -255,7 +261,7 @@ export class Hall {
   // Where the guide has to point: the next corner on the way to the exit or the platform it wants, or null.
   next(guide) {
     const { game } = this, s = this.travel.room, plan = this.of(s);
-    if (!plan || game.player.y - s.st.y < plan.y - RISE - 0.4) return null;
+    if (!plan || game.player.y - s.st.y < zone(plan)) return null;
     const { leg } = guide, st = guide.planner.network.stations[s.id], wait = guide.coming(), waits = wait?.station === s.id && leg.part !== 'out' ? guide.stopsFor(wait)[0] : null;
     let goal;
     if (waits) goal = plan.wells.find((w) => w.level === waits.edge.platform);
