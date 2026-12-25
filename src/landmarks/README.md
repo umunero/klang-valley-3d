@@ -32,7 +32,7 @@ ground at the origin. `ground(x, z)` gives the height of the land elsewhere, so 
 outlines, for curved or stepped towers), `steps`, `face`. Shapes that are clumsy this way can come from
 [Blender](../../models/README.md). A `face` lists its corners **counter-clockwise
 seen from the front**; the back is invisible. `glow` 1 is a lamp, `night` is light from nearby lamps after dark.
-**`glass`** is a second `Build` for see-through panes.
+**`glass`** is a second `Build` for see-through panes. `tint`, 0 to 1, says how clean a pane is: the higher, the less light shows in it.
 
 **Surfaces** (`KIND`): tile (polished granite), ribs (folded metal), concrete (with stains), steel (brushed),
 panel (enamel panels), louver (slats), glass (dark mirror), cloth, paint (smooth), stone (large pale blocks),

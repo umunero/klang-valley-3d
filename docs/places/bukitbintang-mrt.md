@@ -11,7 +11,7 @@ Every size stands once, in [src/stations/bukitbintang/plan.js](../../src/station
 come from and what the station looks like.
 
 Photos, films and map data were only looked at. Nothing of them is in the game or in the repository. All signs and adverts are painted by us.
-Marks: **[H]** cross-section of the engineers, **[M]** map of the inside in OpenStreetMap, **[P]** measured in photos or a film, **[E]** an estimate.
+Marks: **[H]** cross-section of the engineers, **[M]** map of the inside in OpenStreetMap, **[P]** measured in photos or a film, **[N]** news, **[E]** an estimate.
 
 ## What was wrong
 
@@ -78,48 +78,77 @@ For the hall, from the film and from photos [P]:
   maps side by side, a pair of doors, then nothing up to the kiosk.
 
 The shaft between the platforms: from the edge of the floor of platform 1 hang 2.9 m of white panels. Over the escalators the ceilings are
-slanted and follow them down, with small round lamps. Two white beams go across at the height of the middle floor.
+slanted and follow them down, with small round lamps. Two white beams go across at the height of the middle floor. The escalators themselves are long boxes of
+brushed steel, in which the red wall and the lines of light show.
 
 ## The two platforms
 
-Files in `src/stations/bukitbintang/`: `platforms.js` (doors, columns, floor, ceilings, walls), `doors.js` (the leaves that move), `redwall.js`,
-`shaft.js` (the open middle, railings, the edges of the openings), `things.js` (benches, posts, displays, hanging signs), `ends.js` (the white walls behind the platforms and at their ends, the niche with the lift),
-`under.js` (the steel of the escalators and the closed spaces below them), `signs.js` (all pictures), `kit.js`
-(sizes that these files share), `mirror.js` (the surface that mirrors, only on strong devices), `room.js` (puts them together).
+Files in `src/stations/bukitbintang/`: `platforms.js` (doors, columns, floor, ceilings, where the red wall runs), `redwall.js` (its pattern), `doors.js` (the leaves that move),
+`shaft.js` (the open middle, railings, the two openings over platform 1), `under.js` (the steel round the escalators and stairs, and the closed spaces below them), `ends.js` (the white
+walls and the niche with the lift), `things.js` (benches, posts, displays, hanging signs), `women.js` (the signs of the coach for women), `signs.js` (all pictures), `kit.js` (sizes and
+colours that these files share), `mirror.js` (the surface that mirrors, only on strong devices), `room.js` (puts them together).
 
-How the photos were measured: the columns stand every 11.3 m and the doors every 5.65 m. With one length known, and with the lines that run
-together in the picture, one can work out where the camera stood and how it looked. Then every other place in the photo can be measured. The studio page
-`dev/rooms.html` (with `npm run dev`) shows the platforms from any place in two seconds, so the picture can be laid beside the photo.
+**How they were measured.** First in photos, then a second time in films, the newest one four months old. The columns stand every 11.3 m and the doors every 5.65 m. With one length known,
+and with the lines that run together in the picture, one can work out where the camera stood and how it looked. Then every other place in the picture can be measured. The studio page
+`dev/rooms.html` (with `npm run dev`) shows the platforms from any place in two seconds, so the picture can be laid beside the film.
 
-Metres. "From the glass" is the distance from the platform doors into the room, "up" the height over the floor. [P] if nothing else is said.
+**Lengths are the real ones, heights are not quite.** The ceilings of the game are higher than the real ones, see [Not sure](#not-sure), and what stands below them grew with them: a
+height in this table is about 1.13 times the real one.
+
+Metres. "From the glass" is the distance from the platform doors into the room, "up" the height over the floor of that platform, `u` and `v` are places as in `plan.js`. [P] if nothing else is said.
 
 | What | Size |
 | --- | --- |
 | Platform | 92.8 m long, 9.85 m from the glass to the red wall |
 | Doors | Black glass 2.21 high. Over each door a sign of 1.96 × 0.4 (green above, grey below) and a small white lamp, then pale metal up to 3.12 |
-| Between two doors | A column behind every second door. In between by turns an advert of 3.38 × 2.07 on the glass, or only dark glass |
-| Columns | White, 1.84 × 0.87, a red stripe of 0.12 on the narrow sides, a black joint 2.19 up, a black foot of 0.2. On the front a screen of 0.97 × 1.69 in a black case, on one column of each platform a yellow telephone for help |
-| Floor | Pale granite in tiles of 0.6. A dark strip with grooves 0.3 wide, its middle 2.32 from the glass. Before every door a black polished field with a white arrow. Around the escalators black polished stone in tiles of 1.2 × 0.6 |
-| Ceiling along the doors | Smooth, 3.12 up, 2.44 deep, with two lines of light: a thin one at 0.36 and one of 0.2 at 1.5 from the glass |
-| Ceiling behind it | Slats across the platform, one every 0.353, 0.075 wide, in two fields half a step apart. Round lamps in white tubes every 5.65 in two rows, black grilles for the air |
-| Smooth panels with dark slots instead of slats | On the lower platform at the north-east end and beside the open shaft |
-| Red wall | One pattern from the hall down to platform 2: rows of 0.2855, cells of 1.239, slanted 30° like the escalators. Eight cells repeat: a dark sheet of glass (2 cells, 1 row), a red plate (2 cells, 2 rows), a lighter one (1 cell, 2 rows). The plates are folded and stand out up to 0.09 |
-| End walls and the wall beside the lift | White metal panels, a black foot, a black joint 2.2 up. In the end walls a cream escape door, a hose for the fire brigade, a telephone, black glass beside the platform doors |
-| Open shaft (platform 2) | 34.6 long. Over the doors white panels up to 4.2, a black gap, dark steel up to 11.65. Two white beams, 4.45 up, 1.6 high. Glass against smoke hangs down to 2.4 along the shaft and across the platform |
-| Benches | Steel sheet between two black sides, 0.95 to 2.4 long, 0.45 high |
+| Between two doors | A column behind every second door, else dark glass. No adverts on it |
+| Columns | White, 1.84 × 0.87, a red stripe of 0.12 on the narrow sides, a black joint 2.2 up, a black foot of 0.2. On the front a screen in a black case: it is dark, both of the newest films show it switched off. On one column of each platform a yellow telephone for help instead |
+| Floor | Pale granite in tiles of 0.6. Before every door a black polished field, 2.04 wide, with a white arrow. A strip with grooves, 0.3 wide, its middle 2.32 from the glass, and one more across to the lift. At the two doors in the middle a field with dots. Round the escalators black polished stone in tiles of 1.2 × 0.6: `u` -26.5 to 26.9 on platform 2, -27.5 to 27.6 on platform 1 |
+| Ceiling along the doors | Smooth brown panels, 3.12 up, 2.44 deep, with a thin line of light at 0.36 and a wider one at 1.5 from the glass, a dark groove between them |
+| Ceiling behind it | Brown slats across the platform, 3.4 up, one every 0.353, 0.075 wide, in two fields half a step apart. Three rows of round lamps, 3.25, 6.2 and 9.15 from the glass, one every 4.24. Between the rows flat black grilles for the air |
+| Smooth panels with dark slots instead of slats | On platform 2 from the Lot 10 end to `u` -33.9, from -22.6 to the open shaft, from there to 22.6, and from 42.4 to the end. On platform 1 up to -33.9 and from 39.75 |
+| The two openings over platform 1 | `u` -20.7 to -3.1 and 5 to 23.1. Beside them the ceiling is smooth and low, 3.12 up, as far as 3.3 from the glass. At the end where the single escalator leaves the platform the opening begins at once, and the black underside of the hall hangs high over it. At the other end the ceiling rises beside the pair, at 30° and 2.65 long, to a white wall. Clear glass against smoke hangs round it down to 2.42, with boards in it: the way up, and the way to the other platform |
+| Red wall | One pattern from the hall down to platform 2: rows of 0.2855, cells of 1.239, slanted 30° like the escalators. Eight cells repeat: a dark sheet of glass (2 cells, 1 row), a red plate (2 cells, 2 rows), a lighter one (1 cell, 2 rows). The plates are folded, stand out up to 0.09, and shine like a car |
+| White walls | Metal panels, 1.12 wide, a black foot, a black joint 2.2 up. At both ends black glass beside the platform doors: there the staff gets into the tunnel. In the end walls towards Low Yat a cream door for emergencies with two leaves and a yellow telephone, on platform 2 also a hose for the fire brigade |
+| Slanted wall on platform 2 | From `u` -40.8, `v` -6.6 to -35.1, -10.9: two doors for the staff, a box for their cards, a hose. Round its end a door for emergencies, then the lift |
+| Niche with the lift, both platforms | `u` -33.3 to -30.65, 1.5 deep. The doors of the lift are 1.1 wide, their middle at -31.65. Before the niche on platform 1 stands the stair to the gates |
+| Open shaft over platform 2 | 34.6 long. Over the doors white panels up to 4.2, a black gap, dark steel up to 10.6. Two white beams, 4.45 up, 1.6 high. Glass against smoke hangs down to 2.4 along the shaft and across the platform |
+| Steel round the escalators | Brushed sheets, a joint every 2.4 square to the slope. From below the single ones are steel too, a pair is black between two edges of steel. Where the edge is 1 m up a clear plate stands on it, so that nobody climbs |
+| Closed spaces under their low ends | The same steel on a black foot of 0.24, up to where the escalator is high enough. On platform 2 they end at `u` -10.8 and 11.6, both 3.4 high. On platform 1 at -13.6 (3.1 high) and 15.4 (2.5), and below the ones that come from platform 2 at 10.2 (2.0) and -9.9 (2.3). In some of the walls at their ends are a door for the staff, a hose, a fire alarm, a long lamp |
+| Below the stairs between the platforms | A black ceiling with round lamps. At `u` -13.3, where it is only 2.15 up, a wall of steel with a door |
+| Benches | One band of brushed steel, bent like three low steps, open at both sides: 1.9 long, 0.5 wide, 0.49 high. It stands only on the foot under its low end. Four on platform 2, five on platform 1 |
+| Posts | 0.15 × 0.49, 2.7 high, two on each platform, on both sides a list of the stations that still come |
+| What hangs from the ceiling | Light grey signs of 1.58 × 0.4 on two rods, blue displays of 0.8 × 0.4, thin green plates that show the way out, small plates to the lift |
 
-Colours were set so that the picture in the game has the mean colour of the photo at the same place (columns, stone, metal, red wall): they agree to about a tenth.
+**Colours** were set so that the picture in the game has the mean colour of the film at the same place. They stand in `TONE` in `kit.js`. Two that one would not guess: the black stone is a dark
+grey (`0x464544`), and the ceilings are brown (`0x6f675d`).
 
 **Signs.** They say only what is true in the game: the end of the line, the number of the platform, the stations that still come and where one can change, the next three
-trains. Arrows point to an escalator or stairs ahead, or to the doors at the side; a test checks each one. The adverts are ours, without brands. Where a photo does
-not show the words of a sign, we chose them.
+trains. Arrows point to an escalator or stairs ahead, or to the doors at the side; a test checks each one. Where a film does not show the words of a sign, we chose them.
 
-**Strong devices** (`medium`, `high`): black stone, glass, steel and the red plates mirror the room. The program for the graphics chip works out what a mirrored
-ray meets in a simple picture of the platforms. It does not know people, trains, benches and escalators. On a MacBook with an Apple chip and 2880 × 1800 dots it takes
-about 1 of 13 ms. **Weak devices** get the same rooms with a quarter of the triangles and without the mirror.
+**The coach for women.** Since September 2023 the coach in the middle of the trains to Kajang and Kwasa Damansara is for women only [N]. Its signs are at the four doors in the middle of both platforms: pink boards over
+the glass, a pink picture on the floor at each side of the black field, half a woman on each edge of the door [P].
 
-`tests/bukitbintang-platforms.test.js` looks from 60 places on both platforms into 76 directions each: no hole and no wall from behind. It also checks the signs, the
-railings, the red wall and the weak version.
+**Seen in the films, not built like that yet.** These sizes stand in `plan.js`, and the hall, the guide and the tests read them too:
+
+| What | Films | Game |
+| --- | --- | --- |
+| West ends of the two openings in the floor of the hall | `u` -5.7 and 20.4 | -6.6 and 19.5 |
+| Foot of the pair of escalators on platform 1 | about 22.7 | 21.5 |
+| Foot of the single escalator on platform 2 | -19.5 to -20.2 | -18.4 |
+| Sides of the escalators, from their lower edge to the glass | 1.8 high | 1.17 |
+| Width of the stairs between the platforms | 1.9 to 2.3 | 1.6, the upper half 2 |
+| Black stone on platform 2 begins, the strip to the lift crosses | -27.05, -31.6 | -26.5, -31.4 |
+
+**Strong devices** (`medium`, `high`): stone, glass, steel and the red plates mirror the room. The program for the graphics chip works out what a mirrored ray meets in a simple picture of the
+platforms: the floor, the doors with their signs, columns, walls, ceilings with all lamps, the beams, the escalators from beside and from below. It does not know people, trains and benches. On a MacBook with an
+Apple chip and 1920 × 1080 dots it adds 0.5 to 1.5 ms to a picture of 3 to 7 ms. **No loop over a list there without a measurement:** the soft shadows of 13 benches and posts took 1.1 ms in every picture as a loop, and
+nothing one can measure since the program halves the list again and again until one is left (`nearest()` in `mirror.js`). How long the program takes to be made: see [the hall](#the-hall).
+
+**Weak devices** get the same rooms with less than half of the triangles (39,900 instead of 86,200 for the whole station), without the mirror and without the thin joints.
+
+`tests/bukitbintang-platforms.test.js` looks from more than 55 places on both platforms into 76 directions each: no hole and no wall from behind. It also checks the room over every step, the
+signs, the railings, the closed spaces, the red wall and the weak version.
 
 ## The hall
 
@@ -178,13 +207,14 @@ room to everywhere. It walks through the rooms as they are really built. From th
 
 ## Where people bump their heads
 
-The ceiling of platform 1 would be too low over the escalators at three edges of the openings (1.4 m over the steps). `OVER` in `plan.js` says how high a
-slanted ceiling has to be there: 2.65 m over the steps.
+The ceiling of platform 1 would be only 1.4 m over the steps at the edges of the openings. The real station has the answer: over the single escalators the opening begins right where they leave the
+platform, and beside the pairs the ceiling rises with them. A test measures over every step of all escalators and stairs: at least 2.1 m. `OVER` in `plan.js` says how high the camera may go over the
+steps of an escalator: 2.65 m.
 
 ## Not sure
 
 - The stair behind the gates: both ends and the walls beside it are measured, how high the two landings lie is an estimate [E]. No film shows them.
-- Ceilings are 3.4 and 3.5 m high. In real life it is about 3.1 m over the platforms and 3.3 m in the hall: the camera behind the player needs the room.
+- Ceilings are 3.4 and 3.5 m high. In real life it is about 3 m over the platforms, 2.75 m along the doors, and 3.3 m in the hall: the camera behind the player needs the room.
 - The edge of the platforms stands 0.35 m closer to the train than the real glass.
 - Which shops are open in the hall changes. We paint shops of our own.
 
@@ -195,6 +225,8 @@ slanted ceiling has to be there: 2.65 m over the steps.
 | H | Cross-section of the station in [SEAGS & AGSSEA Journal, Vol. 47 No. 4, December 2016](https://ph01.tci-thaijo.org/index.php/SEAGS_AGSSEA_Journal/article/download/259173/173278/984742), figure 5A: street 49.50, hall 39.50, upper rails 32.00, middle floor 25.13, lower rails 18.50; the box is 150 × 23 × 33.5 m |
 | M | OpenStreetMap, © OpenStreetMap contributors: the map of the inside, looked at on 25 December 2026 |
 | P | Photos of Wikimedia Commons, measured by the lines that run together in them: [Bukit Bintang MRT station](https://commons.wikimedia.org/wiki/Category:Bukit_Bintang_MRT_station). For the platforms: "Bukit Bintang MRT Station Platform 1 (211212)", "Platform 2 (211212)", "02" and "03", "Platform 1 to Platform 2 (211212)", "platform 1 from escalator (211212)", "KG18A Bukit Bintang MRT Platform 2 20221215" (five photos), "SBK Line Bukit Bintang Station Platform 1 1", "SBK Line Bukit Bintang Escalators 1" and "2", "Bukit Bintang MRT Station platform 2", "platform (241213) 01" and "02". Taken from 2017 to December 2024 |
-| P | Films of the channel [Jalan Jalan MRT](https://www.youtube.com/@jalanjalanmrt): [the walk the owner chose](https://www.youtube.com/watch?v=uB41XuiGTuo), [platform 1 to Pintu A](https://www.youtube.com/watch?v=SmSBLLaBLz0), [all Pintu](https://www.youtube.com/watch?v=xOrrJWXHXt0) |
+| P | Films: [the walk the owner chose](https://www.youtube.com/watch?v=uB41XuiGTuo) and [platform 1 to Pintu A](https://www.youtube.com/watch?v=SmSBLLaBLz0) by Jalan Jalan MRT, [all Pintu](https://www.youtube.com/watch?v=xOrrJWXHXt0) by WowWalk |
+| P | Films for the platforms: [platform 1 and the ride up](https://www.youtube.com/watch?v=NDB66WKYgQE) by ahhookpin, [platform 1 from end to end](https://www.youtube.com/watch?v=TIXwep-R1OA) by Zhong's Travel, [the lift](https://www.youtube.com/watch?v=xH13eeyUBbE) by SGLiftEnthusiast, two from the first days in 2017: [the shaft and the steel wall](https://www.youtube.com/watch?v=rzMDi1DwAsU) by Travellator In KL, [the Low Yat end of platform 2](https://www.youtube.com/watch?v=Z0EREtNFc20) by NCC 651 |
+| N | News about the coach for women: [paultan.org, 12 September 2023](https://paultan.org/2023/09/12/mrt-kajang-line-ladies-only-coach-trials-fr-end-sept/), The Star, [6 September](https://www.thestar.com.my/news/nation/2023/09/06/rapidkl-set-to-introduce-womens-only-coach-along-mrt-kajang-line) and [22 December 2023](https://www.thestar.com.my/news/nation/2023/12/22/women-only-coach-on-mrt-a-big-hit) |
 
 Three ways of measuring (the engineers, the map, photos) agree to about 0.6 m.

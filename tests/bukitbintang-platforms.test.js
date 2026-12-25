@@ -6,11 +6,13 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { at } from '../src/stations/bukitbintang/kit.js';
-import { CEILINGS, ESCALATORS, FLOORS, LIFT, OPENINGS, PLATFORM, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { CEILINGS, ESCALATORS, FLOORS, OPENINGS, PLATFORM, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
+import { HOLES, SIGNPOSTS } from '../src/stations/bukitbintang/shaft.js';
 import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
 import { PLACES } from '../src/stations/bukitbintang/things.js';
 import { CLOSED } from '../src/stations/bukitbintang/under.js';
+import { womenDoors } from '../src/stations/bukitbintang/women.js';
 
 await import('./looks.js');
 const { by, network, stations, world } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js');
@@ -75,15 +77,13 @@ test('from everywhere on the platforms one sees the front of a wall, a floor or 
     if (CLOSED().some(([low, u0, u1, v0, v1]) => low === LEVELS[level] && (u - u0) * (u - u1) < 0 && v > v0 && v < v1)) continue; // where nobody gets in
     eyes++;
     around({ x, y: floor + 1.6, z }, 70);
+    const high = eyes % 2 || seen(x, floor + 1.6, z, x, floor + 2.9, z, true) ? 1.6 : 2.7; // of a person, or of the camera behind one, if nothing hangs lower
     for (const [dx, dy, dz] of ways) {
-      const eye = [x, floor + (eyes % 2 ? 1.6 : 2.7), z], to = [eye[0] + dx * 70, eye[1] + dy * 70, eye[2] + dz * 70], hit = seen(...eye, ...to, true);
+      const eye = [x, floor + high, z], to = [eye[0] + dx * 70, eye[1] + dy * 70, eye[2] + dz * 70], hit = seen(...eye, ...to, true);
       if (hit && (!hit.back || hit.what === 'a sign')) continue; // the stickers on the glass of the escalators have only a front
       // Where it leaves the room of the platforms: into the tunnel and into the hall one may look out.
       const a = local(eye), b = local(hit ? eye.map((p, k) => p + (to[k] - p) * hit.at) : to), top = FLOORS.upper + CEILINGS.upper;
       if (b[2] > PLATFORM.doors - 0.02 || b[1] > top - 0.02) continue;
-      // The door of the lift stands in the red wall and is in another file.
-      const door = a[0] + ((b[0] - a[0]) * (RED - a[2])) / (b[2] - a[2]);
-      if (b[2] < RED && door > LIFT.u0 && door < LIFT.u1) continue;
       const place = b.map((p) => p.toFixed(1)).join(', ');
       wrong.set(place, `${hit ? 'the back of a wall' : 'nothing'} at ${place}, from ${a.map((p) => p.toFixed(1)).join(', ')}`);
     }
@@ -161,6 +161,33 @@ test('an arrow on a board points to what it names', () => {
       assert.equal(name, level ? 'downTo2' : 'upTo1', where);
       assert.ok(ahead(step, 5) && Math.abs(at(d) - half.v) < 2, `${where}: the stairs are elsewhere`);
     }
+  }
+});
+
+test('the boards in the glass over platform 1 point to the nearest way up and to the stairs down, for whoever comes out of a train', () => {
+  const ups = ESCALATORS.filter((e) => e.runs === 'up' && e.low === 'upper'), down = STAIRS.halves[1].top;
+  assert.equal(SIGNPOSTS.length, 4);
+  for (const [u, out, other] of SIGNPOSTS) {
+    // The reader looks at the red wall: + u is on the right.
+    const to = (name) => (/left/i.test(name) ? 'left' : 'right'), side = (x) => (x < u ? 'left' : 'right');
+    const next = ups.reduce((best, e) => (Math.abs(e.foot - u) < Math.abs(best.foot - u) ? e : best));
+    assert.equal(to(out), side(next.foot), `${out} at ${u}: the escalator begins at ${next.foot}`);
+    assert.equal(to(other), side(down), `${other} at ${u}: the stairs begin at ${down}`);
+    assert.ok(HOLES.some(({ u0, u1 }) => u - 0.8 > u0 && u + 0.8 < u1), `the board at ${u} hangs in no glass`);
+    for (const name of [out, other]) assert.ok(rooms[name], `no picture ${name}`);
+  }
+});
+
+test('the coach for women stops at the four doors in the middle', () => {
+  const doors = Array.from({ length: 16 }, (_, i) => (i - 7.5) * 5.65), mine = womenDoors(doors);
+  assert.deepEqual(mine.map((m) => +m.toFixed(3)), [-8.475, -2.825, 2.825, 8.475]);
+});
+
+test('between two benches or posts there is room along the platform: each place lies in the shadow of one at most', () => {
+  // The program of the floor in mirror.js only asks for the one that is nearest along the platform.
+  for (const { benches, posts } of PLACES) {
+    const all = [...benches.map(([u, , long]) => [u, Math.abs(long) / 2]), ...posts.map(([u]) => [u, 0.1])].sort((p, q) => p[0] - q[0]);
+    for (const [i, [u, half]] of all.entries()) if (i) assert.ok(u - half - all[i - 1][0] - all[i - 1][1] > 0.8, `the things at ${all[i - 1][0]} and ${u}`);
   }
 });
 
