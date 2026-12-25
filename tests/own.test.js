@@ -187,6 +187,9 @@ for (const code of ['KJ37', 'MR7', 'KG04']) {
       const spots = painted(mine, ROOF, 'outer');
       assert.deepEqual([0, 1, 2].map((k) => [Math.min, Math.max].map((f) => Math.round(f(...spots.map((q) => q[k])) * 100) / 100)), [[-3, 7], [4, 5], [-2, 1]], name);
       assert.equal(mine.inner.objects.length, usual.inner.objects.length, `${name}: inside it stays as it is`);
+      // Or it keeps the usual one and adds to it.
+      const more = built(code, undefined, shell({ *[name](t) { yield* t.usual(); t.b.use(ROOF).box(-3, 7, 4, 5, -2, 1); } }));
+      assert.equal(outside(more), all + 24, `${name}: the usual one with something new`);
     }
     // Each of them leaves out its own part only.
     assert.equal(all - outside(bare), parts);

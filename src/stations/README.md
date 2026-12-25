@@ -56,7 +56,8 @@ game goes on with it at the next picture. Import only what needs no three.js, so
 - `screens: { frame: 0xa3abb0, header: 0x5a6268, strip: 0xd6006e, ads: true }`: the colours of the platform doors (frames, the
   beam over them, the line on it), and adverts on the glass between them: `true` for those of the game, or names from `boards`.
 
-**`shell`** has four parts. One that is missing stays as at all stations, `false` leaves it out:
+**`shell`** has four parts. One that is missing stays as at all stations, `false` leaves it out. `yield* t.usual()` in one draws the usual
+one, for a station that only adds something to it.
 
 - `roof`: over the platforms, with its posts and lamps. `deck`: the floor of the ticket hall from below and from the side, and the
   edge over its windows; on the ground also the roof and the ceiling of the hall. `legs`: the columns. `ways`: the covered bridges
@@ -66,8 +67,8 @@ game goes on with it at the next picture. Import only what needs no three.js, so
   ceiling of the hall 2.05 below them, its floor 5.4 (on the ground: 6.9 above, half-sunken: 5.45 above).
 - `t` has more here: `L` (all sizes, see `stationLayout()` in `shared/station.js`), `exits` (each with its `shape`), `galleries`
   as `{ u0, u1, v, exits }` (from the end of the hall to the farthest bridge, and their middle across), `columns` as
-  `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `color` of the line, `ground(along, across)`. `wall` takes the same places: columns need one, or people
-  walk through them.
+  `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `color` of the line,
+  `ground(along, across)`. `wall` takes the same places: columns need one, or people walk through them.
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
 
 **The look of a line**: stations without a file here get it from [lines/](lines/README.md). The keys for the ticket hall and the platforms

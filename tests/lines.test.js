@@ -67,6 +67,22 @@ for (const code of KINDS) {
   });
 }
 
+test('a file can add to a part and keep the usual one, also in another colour', () => {
+  for (const [code, parts] of [['KJ33', { inside: ['floor', 'ceiling', 'walls', 'gates'], platform: ['back'] }], ['AG12', { inside: ['floor', 'ceiling', 'walls', 'gates'], platform: ['back'] }]]) {
+    const all = count(built(code));
+    for (const [where, names] of Object.entries(parts)) for (const name of names) {
+      const usual = built(code, undefined, { [where]: { [name]: 0x818283 } }), spots = JSON.stringify(painted(usual, 0x818283));
+      let times = 0;
+      const more = built(code, undefined, { [where]: { *[name](t) { times++; yield* t.usual(0x818283); t.b.use(GREEN).box(-0.1, 0.1, 1, 1.2, 0, 0.1); } } });
+      assert.equal(count(more), all + times * 24, `${code}: ${name}`);
+      assert.equal(JSON.stringify(painted(more, 0x818283)), spots, `${code}: the usual ${name} stands somewhere else`);
+      // What the file adds is in its own place afterwards, not in that of the usual one.
+      const plain = built(code, undefined, { [where]: { *[name](t) { t.b.use(GREEN).box(-0.1, 0.1, 1, 1.2, 0, 0.1); } } });
+      assert.equal(JSON.stringify(painted(more, GREEN)), JSON.stringify(painted(plain, GREEN)), `${code}: ${name}`);
+    }
+  }
+});
+
 // What a file draws at x (to the right), y (up) and z (towards whoever looks at it) has to be there, and not turned inside out.
 function placed(s, hex = GREEN) {
   const { tx, tz } = s.st, out = [];

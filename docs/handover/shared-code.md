@@ -1,7 +1,8 @@
 # Shared code the places wait for (step 3 of part C)
 
 Branch `shared-code`, cut from the walk at Masjid Jamek (pull request 8), so it goes into `main` after it. State of 25 December
-2026: finished. How to write the new keys: [src/stations/README.md](../../src/stations/README.md).
+2026: finished. How to write the new keys: [src/stations/README.md](../../src/stations/README.md), and for the look of a line
+[src/stations/lines/README.md](../../src/stations/lines/README.md).
 
 ## What is there
 
@@ -11,6 +12,8 @@ Branch `shared-code`, cut from the walk at Masjid Jamek (pull request 8), so it 
 | B4 Pasar Seni | exits of raised stations farther from the hall, with gates, gallery and guide | `exits` in `shared/stations.js` |
 | B1 Bukit Bintang | own roof, deck, columns and ways to the street | `shell: { high, roof, deck, legs, ways }` |
 | B1 Bukit Bintang | roads and columns of the map moved, one-way roads, columns of the station moved or removed | `oneway`, `roads`, `columns` in `shared/stations.js` |
+| B6, then B1 to B4 (job 9c) | a look for each line: ticket hall, platforms, boards, roof, the way down from the street | one file in `src/stations/lines/`; the keys `inside`, `platform` and `signs` work in the file of a station too |
+| B1 Imbi, Hang Tuah | a part that keeps the usual one and adds to it | `yield* t.usual()` in `shell`, `inside` and `platform` |
 
 Faults mended on the way. All but the last three are in `main` too:
 
@@ -54,10 +57,15 @@ column stands there. The game does not know houses or columns of the tracks: loo
 not measured; three points north of the crossing are a guess; the map has both carriageways there running north. Check these in
 Street View.
 
+**B6, for job 9c**: copy [tests/line.js](../../tests/line.js) to `src/stations/lines/` and change it. It has something of every part: an
+office, ticket machines, gates, walls, a ceiling, seats, an entrance. It is not in the game. `npm test` tries every file in that folder at
+one station of each kind of its line. Shapes from Blender work in all parts. Without a file in that folder every station is as before.
+
 ## For A: joining
 
-First pull request 8, then the order in `docs/NEXT.md`. `shared-code` joins with `main` and with each of the four first place branches
-without a clash; with `job-4` it clashes in `src/transit/signs.js` and `stations.js`. The places clash with each other:
+First pull request 8, then the order in `docs/NEXT.md`. `shared-code` joins with `main` and with all branches of the places without a
+clash, but for one line of KL Sentral: of the two `import ... from './kinds.js'` in `shared/stations.js` keep the one with `STYLE`. With
+`job-4` it clashes in `src/transit/signs.js` and `stations.js` (C joins these two). The places clash with each other:
 
 - `shared/stations.js`: keep all blocks, and put `  },` and `  {` back before the comment "KL Sentral: the Kelana Jaya Line" and
   before `id: 'pasarseni'`.
@@ -92,9 +100,11 @@ without a clash; with `job-4` it clashes in `src/transit/signs.js` and `stations
 ## Ideas
 
 - A test that far exits stand clear of columns and houses, and one over all files with a `shell`.
-- Walls for the roof posts on raised platforms: people walk through them.
+- Walls for the roof posts on raised platforms: people walk through them. Seats and boards of a line already keep clear of the posts.
 - The guide does not know the bridges that a station file adds with `doors` (Bukit Bintang, Abdullah Hukum to Mid Valley).
-- What the places still ask for: a higher hall floor and real halls (Bukit Bintang); own floor, walls and ceiling for halls above
-  the ground (KL Sentral: comes with the look of a line, job 9c); the circle `s.r` of a station from its hall plan (KLCC, Tun Razak
-  Exchange: each has its own lines for it in `hall.js`); a roof over footbridges of the map, and `steel` that works for two sites in one
-  tile (Abdullah Hukum; `steel` is part of `bukit-bintang-looks`, so only after that is in `main`).
+- What the places still ask for: a higher hall floor (Bukit Bintang), longer halls of their own above the ground (Bukit Bintang,
+  Abdullah Hukum, Bandar Utama); the circle `s.r` of a station from its hall plan (KLCC, Tun Razak Exchange: each has its own lines for
+  it in `hall.js`); a roof over footbridges of the map, and `steel` that works for two sites in one tile (Abdullah Hukum; `steel` is part
+  of `bukit-bintang-looks`, so only after that is in `main`); one bridge with walls and a roof in `parts.js`, now built three times
+  (Bukit Bintang, Abdullah Hukum, Bandar Utama); stairs to the street that bend (Imbi); a way on foot between the two halls of Hang Tuah;
+  malls and links as goals of the guide (job 7).

@@ -25,7 +25,8 @@ export default {
 
 - missing: it stays as at all stations,
 - a colour: the usual thing in this colour (not for `more` and `stands`),
-- `*name(t, facts) {}`: the file draws it,
+- `*name(t, facts) {}`: the file draws it. To add something to the usual one: `yield* t.usual()`, or `t.usual(0x818283)` in another colour
+  (not for `ends`, `stands` and `more`),
 - `false`: nothing is there.
 
 People walk and bump into walls, doors and gates where they always do, whatever is drawn. So a wall has to fill its place, a door stays

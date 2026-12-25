@@ -233,7 +233,7 @@ export class Stations {
     yield* platformShell(b, s);
     for (const name in usual) {
       yield;
-      if (mine[name]) yield* mine[name](tools);
+      if (mine[name]) yield* mine[name]({ ...tools, usual: usual[name] });
       else if (mine[name] !== false) yield* usual[name]();
     }
     if (st.sunken) cutWalls(b, s);
@@ -1105,19 +1105,24 @@ function bench(t, x, y, z, along = 'x', wide = 1.9) {
 // A part of a hall or a platform as its station or its line wants it: drawn by its file, the usual one, perhaps in another colour, or
 // nothing at all.
 function* part(t, mine, at, to, facts, usual) {
-  if (typeof mine === 'function') yield* piece(t, mine, at, to, facts);
+  if (typeof mine === 'function') yield* piece(t, mine, at, to, facts, usual);
   else if (mine !== false) usual(mine);
 }
 
 // Lets a file draw something in its place: x to the right for whoever looks at it, y up from [u, y, v], z towards them. to: the way
-// to where they stand, along the platforms and across them. facts: how much room there is.
-function* piece(t, draw, [u, y, v], [a, c], facts) {
+// to where they stand, along the platforms and across them. facts: how much room there is. usual: draws what stands there at all stations.
+function* piece(t, draw, [u, y, v], [a, c], facts, usual) {
   const { b, g, s } = t, before = t.move, { file } = s.own;
   const at = (x, z) => [u + x * c + z * a, v - x * a + z * c], move = (x, h, z) => { const [p, q] = at(x, z); return before(p, y + h, q); };
   const wall = (x0, z0, x1, z1, low, high) => t.wall(...at(x0, z0), ...at(x1, z1), y + low, y + high);
+  const same = function* (color) { // for a file that only adds something to it
+    b.move = g.move = before;
+    usual(color);
+    b.move = g.move = move;
+  };
   b.move = g.move = move;
   yield* draw({
-    ...t, move, at, wall, signs: t.boards, part: s.own.part, L: s.L, color: s.color,
+    ...t, move, at, wall, signs: t.boards, part: s.own.part, L: s.L, color: s.color, usual: usual && same,
     // Something people bump into, and that the arrow of the guide leads around in a hall.
     stand(x0, x1, z0, z1, high = 1.1) {
       const [p, q] = [at(x0, z0), at(x1, z1)];
