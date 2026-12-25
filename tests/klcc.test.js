@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { createCanvas } from '@napi-rs/canvas';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Player } from '../src/life/player.js';
-import klcc, { hall as plan } from '../src/stations/klcc.js';
+import klcc, { SIGNS, columns, hall as plan } from '../src/stations/klcc.js';
 import { POSTS, PALMS, RULES, STOPS } from '../src/stations/klcc/street.js';
 import { CANOPY, COLUMNS, entrance } from '../src/stations/klcc/entrance.js';
 import { mend } from '../shared/stations.js';
@@ -135,6 +135,28 @@ test('up from the platform, through the hall, and out by both stairs', async () 
     assert.ok(!world.underground && Math.hypot(player.x - e.sx, player.z - e.sz) < 1, `out at ${KJ.exits[i].name}`);
     assert.equal(game.asked.length, 0, 'no menu');
   }
+});
+
+test('on the platform the columns of the shared code stand where our panels are, and the signs hang between them', () => {
+  const game = start(KJ), { travel, player } = game;
+  travel.placeBelow(KJ, 0);
+  travel.update(1 / 30, {});
+  const { st } = KJ, p = KJ.L.platforms[0];
+  const hit = (u, v) => world.solids.push(st.x + st.tx * u - st.tz * v, st.z + st.tz * u + st.tx * v, 0.05, player.y + 0.3, player.y + 1.5).hit;
+  // Along the south face of the columns (their depth is 0.9 m): where is something in the way for 1.1 to 1.3 m? The benches and the
+  // shafts of the escalators are shorter or longer than that.
+  const found = [];
+  for (let u = -44; u <= 44; u += 0.05) {
+    if (!hit(u, (p.a(u) + p.b(u)) / 2 + 0.45)) continue;
+    const last = found.at(-1);
+    if (last && u - last[1] < 0.2) last[1] = u;
+    else found.push([u, u]);
+  }
+  const centres = found.filter(([a, b]) => b - a > 1.05 && b - a < 1.35).map(([a, b]) => (a + b) / 2);
+  const ours = columns(KJ.L.long);
+  assert.equal(centres.length, ours.length, `columns found at ${centres.map((c) => c.toFixed(1))}`);
+  centres.forEach((c, i) => assert.ok(Math.abs(c - ours[i]) < 0.15, `column ${i}: ${c.toFixed(2)} against ${ours[i].toFixed(2)}`));
+  for (const u of SIGNS) assert.ok(Math.min(...centres.map((c) => Math.abs(c - u))) > 3, `the sign at ${u} hangs between columns`);
 });
 
 test('what people bump into is looked up round the whole hall, also at the far end of the tunnel', () => {
