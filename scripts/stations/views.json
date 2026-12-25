@@ -1,0 +1,71 @@
+{
+  "final-day": [
+    {"name": "first", "spot": "KJ26", "from": [-20, 2.7, 5.5], "to": [10, 2.6, 4], "fov": 70},
+    {"name": "Kelana Jaya Line: Ara Damansara", "spot": "KJ26", "from": [-20, 2.7, 5.5], "to": [10, 2.6, 4], "fov": 70},
+    {"name": "Kelana Jaya Line: hall of Asia Jaya", "spot": "KJ21", "from": [-16, -3.8, 1], "to": [8, -4.3, -2], "fov": 70},
+    {"name": "Ampang Line: hall of Titiwangsa", "spot": "AG3", "from": [2, -3.8, 2], "to": [-20, -4.2, -2], "fov": 70},
+    {"name": "Sri Petaling Line: Putra Heights", "spot": "SP31", "from": [-20, 2.7, 4], "to": [10, 2.6, 3], "fov": 70},
+    {"name": "Monorail: Bukit Nanas", "spot": "MR8", "from": [-30, 6, -40], "to": [0, 0, 0], "fov": 65},
+    {"name": "Monorail: Tun Sambanthan", "spot": "MR2", "from": [14, 2.7, 4], "to": [-12, 2.3, 7], "fov": 70},
+    {"name": "Kajang Line: hall of Taman Connaught", "spot": "KG24", "from": [-16, -3.8, 1], "to": [8, -4.3, -2], "fov": 70},
+    {"name": "Putrajaya Line: hall of Jinjang", "spot": "PY11", "from": [-14, -3.8, 0], "to": [8, -4.2, 2], "fov": 70},
+    {"name": "Shah Alam Line: hall of Glenmarie 2", "spot": "SA7", "from": [-14, -3.8, 0], "to": [8, -4.2, 2], "fov": 70},
+    {"name": "KLIA Transit: Salak Tinggi", "spot": "KT4", "from": [-20, 2.7, 0], "to": [10, 2.6, 2], "fov": 70},
+    {"name": "Footbridge at Phileo Damansara", "spot": "KG12", "from": [-85, 4, -70], "to": [-35, -11, -40], "fov": 65},
+    {"name": "Putrajaya Line: Chan Sow Lin", "dspot": "PY24", "from": [-14, 2.8, 0], "to": [12, 2.4, 1.5], "fov": 70}
+  ],
+  "final-night": [
+    {"name": "first", "spot": "MR8", "from": [-30, 6, -40], "to": [0, 0, 0], "fov": 65, "hour": 21},
+    {"name": "Bukit Nanas, night", "spot": "MR8", "from": [-30, 6, -40], "to": [0, 0, 0], "fov": 65, "hour": 21},
+    {"name": "Wawasan, night", "spot": "KJ33", "from": [-30, 9, 45], "to": [0, 2, 0], "fov": 65, "hour": 21},
+    {"name": "Putra Heights, night", "spot": "SP31", "from": [-20, 2.7, 4], "to": [10, 2.6, 3], "fov": 70, "hour": 21},
+    {"name": "Kentonmen, night", "spot": "PY14", "from": [105, 2, 5], "to": [65, -4, 25], "fov": 65, "hour": 21},
+    {"name": "Seksyen 7 Shah Alam, night", "spot": "SA15", "from": [-34, 2, -36], "to": [-17, -5, -21], "fov": 65, "hour": 21},
+    {"name": "Miharja, night", "spot": "AG12", "from": [-20, 2.7, 4], "to": [10, 2.6, 2], "fov": 70, "hour": 21},
+    {"name": "Phileo Damansara, night", "spot": "KG12", "from": [-85, 4, -70], "to": [-35, -11, -40], "fov": 65, "hour": 21},
+    {"name": "Salak Tinggi, night", "spot": "KT4", "from": [-20, 2.7, 0], "to": [10, 2.6, 2], "fov": 70, "hour": 21},
+    {"name": "Hall of Jinjang, night", "spot": "PY11", "from": [-14, -3.8, 0], "to": [8, -4.2, 2], "fov": 70, "hour": 21}
+  ],
+  "final2": [
+    {"name": "KJ21 Asia Jaya: hall", "deck": "KJ21", "part": "hall", "from": [0.15, -0.85], "to": [-1, 0.3], "fov": 78},
+    {"name": "KJ21 Asia Jaya: hall", "deck": "KJ21", "part": "hall", "from": [0.15, -0.85], "to": [-1, 0.3], "fov": 78},
+    {"name": "PY11 Jinjang: hall", "deck": "PY11", "part": "hall", "from": [0.15, -0.85], "to": [-1, 0.3], "fov": 78},
+    {"name": "PY24 Chan Sow Lin: platform", "deep": "PY24", "from": [-26, 0.45], "to": [10, -0.1]},
+    {"name": "KG24 Taman Midah: platform", "deck": "KG24", "part": "along", "from": [-0.8, 0.35], "to": [0.3, -0.1], "fov": 76},
+    {"name": "SA7 Glenmarie 2: platform", "deck": "SA7", "part": "along", "from": [-0.8, 0.35], "to": [0.3, -0.1], "fov": 76},
+    {"name": "KJ3 Wangsa Maju: platform", "deck": "KJ3", "part": "along", "from": [-0.8, 0.35], "to": [0.3, -0.1], "fov": 76},
+    {"name": "AG15 Pandan Indah: platform", "deck": "AG15", "part": "along", "from": [-0.8, 0.35], "to": [0.3, -0.1], "fov": 76},
+    {"name": "Imbi, exits on one side", "spot": "MR5", "from": [-22, 6, 45], "to": [4, -7, 20], "fov": 65},
+    {"name": "Imbi, exits on the other side", "spot": "MR5", "from": [-25, 4, -40], "to": [3, -7, -16], "fov": 65},
+    {"name": "Imbi from the street", "spot": "MR5", "from": [30, -9, 22], "to": [4, -8, 20], "fov": 65},
+    {"name": "Hang Tuah Monorail", "spot": "MR4", "from": [-30, 6, -40], "to": [0, 0, 0], "fov": 65},
+    {"name": "Imbi, night", "spot": "MR5", "from": [-22, 6, 45], "to": [4, -7, 20], "fov": 65, "hour": 21}
+  ],
+  "links": [
+    {"name": "first", "spot": "KG12", "from": [-85, 4, -70], "to": [-35, -11, -40], "fov": 65},
+    {"name": "KG12 Phileo Damansara", "spot": "KG12", "from": [-85, 4, -70], "to": [-35, -11, -40], "fov": 65},
+    {"name": "KG12 from the street", "spot": "KG12", "from": [-62, -16.5, -62], "to": [-35, -11, -40], "fov": 65},
+    {"name": "PY06 Sri Damansara Barat", "spot": "PY06", "from": [-95, 10, 40], "to": [-45, 2, 65], "fov": 65},
+    {"name": "PY14 Kentonmen", "spot": "PY14", "from": [105, 2, 5], "to": [65, -4, 25], "fov": 65},
+    {"name": "PY37 Putra Permai", "spot": "PY37", "from": [-90, 4, -45], "to": [-40, -4, -18], "fov": 65},
+    {"name": "SA19 Jalan Meru", "spot": "SA19", "from": [95, -1, -35], "to": [62, -9, 0], "fov": 60},
+    {"name": "SA15 from outside", "spot": "SA15", "from": [-34, 2, -36], "to": [-17, -5, -21], "fov": 60},
+    {"name": "KG25 Taman Mutiara east", "spot": "KG25", "from": [-20, 6, -85], "to": [40, -8, -40], "fov": 65},
+    {"name": "KG25 Taman Mutiara west", "spot": "KG25", "from": [-120, 6, 95], "to": [-55, -5, 55], "fov": 65}
+  ],
+  "round3": [
+    {"name": "first", "spot": "KJ26", "from": [-30, 9, -45], "to": [0, 2, 0], "fov": 65},
+    {"name": "KJ26 Ara Damansara outside", "spot": "KJ26", "from": [-30, 9, -45], "to": [0, 2, 0], "fov": 65},
+    {"name": "KJ26 platform", "spot": "KJ26", "from": [-20, 2.7, 5.5], "to": [10, 2.6, 4], "fov": 70},
+    {"name": "KJ33 Wawasan", "spot": "KJ33", "from": [-30, 9, 45], "to": [0, 2, 0], "fov": 65},
+    {"name": "MR8 Raja Chulan", "spot": "MR8", "from": [-30, 6, -40], "to": [0, 0, 0], "fov": 65},
+    {"name": "MR11 Titiwangsa", "spot": "MR11", "from": [-12, 2.7, 6], "to": [15, 2.4, 7], "fov": 70},
+    {"name": "SP31 Putra Heights", "spot": "SP31", "from": [-20, 2.7, 4], "to": [10, 2.6, 3], "fov": 70},
+    {"name": "SP19 hall", "spot": "SP19", "from": [-14, -3.8, 0], "to": [8, -4.2, 2], "fov": 70},
+    {"name": "AG15 Miharja", "spot": "AG15", "from": [-20, 2.7, 4], "to": [10, 2.6, 2], "fov": 70},
+    {"name": "KG14? hall", "spot": "KG14", "from": [-14, -3.8, 0], "to": [8, -4.2, 2], "fov": 70},
+    {"name": "PY11 Jinjang hall", "spot": "PY11", "from": [-14, -3.8, 0], "to": [8, -4.2, 2], "fov": 70},
+    {"name": "SA9 hall", "spot": "SA9", "from": [-14, -3.8, 0], "to": [8, -4.2, 2], "fov": 70},
+    {"name": "KT4 Salak Tinggi", "spot": "KT4", "from": [-20, 2.7, 0], "to": [10, 2.6, 2], "fov": 70}
+  ]
+}
