@@ -34,6 +34,7 @@ varying vec3 vPaint, vBody; flat varying float vSlot;
 // Eyes, brows, lips and a little colour in the cheeks: the face of a man of about fifty-five.
 vec3 faceOf(vec3 c, vec3 b) {
   float side = abs(b.z);
+  float sm = 0.0032 * min(1.0, b.z * b.z / 0.000729); // the corners of the mouth are higher than the middle: a smile
   float open = length(vec2((side - 0.031) / 0.0138, (b.y - 1.6335) / 0.0064));
   float iris = length(vec2(side - 0.031, b.y - 1.6335));
   vec3 eye = mix(vec3(0.78, 0.76, 0.72) * 0.88, vec3(0.03, 0.017, 0.012), smoothstep(0.0068, 0.0054, iris));
@@ -41,15 +42,16 @@ vec3 faceOf(vec3 c, vec3 b) {
   c = mix(c, c * vec3(1.07, 0.8, 0.78), smoothstep(0.03, 0.0, length(vec2(side - 0.045, b.y - 1.588))) * 0.45);
   c = mix(c, vec3(0.02), smoothstep(1.3, 1.02, open) * step(1.6335, b.y) * 0.85);
   c = mix(c, eye, smoothstep(1.04, 0.92, open));
+  c = mix(c, vec3(0.95), smoothstep(0.0021, 0.0012, length(vec2(side - 0.0283, b.y - 1.6368))) * smoothstep(1.04, 0.92, open) * 0.85);
   // Thin brows, high over the eyes, with an arch: highest over the eye and falling away to the temple, a little thinner there
   float th = 0.0038 * (1.0 - 0.45 * smoothstep(0.034, 0.054, side));
   float arch = side - 0.036;
   float brow = smoothstep(th, th * 0.45, abs(b.y - 1.6675 + arch * arch * mix(4.0, 11.0, step(0.0, arch)))) * smoothstep(0.01, 0.018, side) * smoothstep(0.054, 0.046, side);
   c = mix(c, vec3(0.2, 0.2, 0.21), brow * 0.85);
   // The lips are only a little darker than the skin, and the colour goes a little past the edge of the lips, so that there is no pale outline
-  float mouth = length(vec2(b.z / 0.031, (b.y - 1.5655) / 0.0125));
+  float mouth = length(vec2(b.z / 0.031, (b.y - 1.5655 - sm) / 0.0125));
   c = mix(c, c * vec3(0.94, 0.8, 0.78), smoothstep(1.25, 0.8, mouth));
-  c *= 1.0 - 0.4 * smoothstep(0.0016, 0.0004, abs(b.y - 1.5655)) * smoothstep(0.026, 0.02, side);
+  c *= 1.0 - 0.4 * smoothstep(0.0016, 0.0004, abs(b.y - 1.5655 - sm)) * smoothstep(0.026, 0.02, side);
   c *= 1.0 - 0.5 * smoothstep(0.012, 0.004, length(vec2(side - 0.0075, b.y - 1.5925))) * step(0.09, b.x);
   {
     // lines on the forehead, from the nose to the mouth, bags under the eyes, a grey moustache and a little stubble
@@ -67,30 +69,60 @@ vec3 faceOf(vec3 c, vec3 b) {
   return c;
 }
 
-vec3 outfit(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m) {
+vec3 outfit(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m, float frame) {
   if (slot == 2) {
-    // Batik: big flowers with five petals and leaves, in gold on dark brown, with room between them. The pattern goes round the shirt
-    // (the same on both sides of the middle, as on a real shirt) and is 13 cm high, so that it is seen from a long way.
-    vec2 q = vec2(abs(atan(b.z, b.x - 0.01)) * 0.19, b.y) * 7.5;
+    // Batik: big flowers with five petals, pointed leaves and a few dots, in gold, olive and cream on dark brown. The print goes round the shirt
+    // in whole cells and is the same on both sides of the middle (as on a real shirt), so that there is no seam; a sleeve and the collar have
+    // their own cells round them, as big as those of the body. Every cell has a little size of its own.
+    float turn = frame < 0.5 ? atan(b.z, b.x - 0.01) : frame < 1.5 ? atan(b.z - sign(b.z) * (0.163 + 0.024 * (1.395 - clamp(b.y, 1.1, 1.395))), b.x) : atan(b.z, b.x + 0.012);
+    float cells = frame < 0.5 ? 8.0 : frame < 1.5 ? 4.0 : 3.0;
+    vec2 q = vec2(abs(turn) * cells / 6.2831853, b.y * 7.5);
     float aa = clamp(max(fwidth(q.x), fwidth(q.y)) * 1.3, 0.05, 0.5);
     q.x += 0.5 * mod(floor(q.y), 2.0);
-    vec2 f = fract(q) - 0.5, e = abs(f);
-    float r = length(f);
-    float flower = 1.0 - smoothstep(0.25 + 0.1 * cos(5.0 * atan(f.y, f.x)), 0.25 + 0.1 * cos(5.0 * atan(f.y, f.x)) + aa, r);
-    float heart = 1.0 - smoothstep(0.085, 0.085 + aa, r);
+    vec2 id = floor(q), f = fract(q) - 0.5, e = abs(f);
+    float h1 = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), h2 = fract(sin(dot(id, vec2(269.5, 183.3))) * 43758.5453);
+    float r = length(f), size = 0.9 + 0.2 * h1;
+    float petal = (0.25 + 0.1 * sin(5.0 * atan(f.y, f.x))) * size;
+    float flower = 1.0 - smoothstep(petal, petal + aa, r);
+    float disc = 1.0 - smoothstep(0.105 * size, 0.105 * size + aa, r), heart = 1.0 - smoothstep(0.058 * size, 0.058 * size + aa, r);
+    // a leaf along each diagonal: pointed at both ends, with a rib
     vec2 w = vec2(e.x + e.y, e.x - e.y) * 0.7071;
-    float leaf = (1.0 - smoothstep(1.0, 1.0 + aa * 4.0, length(vec2((w.x - 0.47) / 0.17, w.y / 0.062)))) * (1.0 - flower);
+    float t = (w.x - 0.47) / (0.17 * (0.85 + 0.3 * h2));
+    float width = 0.066 * pow(max(0.0, 1.0 - t * t), 0.75);
+    float leaf = (1.0 - smoothstep(width, width + aa * 0.5, abs(w.y))) * step(abs(t), 1.0) * (1.0 - flower);
+    float rib = leaf * (1.0 - smoothstep(0.004, 0.01 + aa * 0.3, abs(w.y))) * step(abs(t), 0.85);
     float bud = 1.0 - smoothstep(0.06, 0.06 + aa, length(e - 0.5));
-    vec3 gold = lin(uColor[10]) * (0.8 + 0.3 * m.r);
+    float dots = 1.0 - smoothstep(0.02, 0.02 + aa, length(vec2(e.x - 0.5, e.y)));
+    vec3 gold = lin(uColor[10]) * (0.8 + 0.3 * m.r), cream = lin(uColor[6]) * (0.78 + 0.2 * m.r);
     c *= 0.75 + 0.5 * n.g;
     vec3 ground = c;
-    c = mix(c, gold * vec3(0.62, 0.74, 0.5), max(leaf, bud) * 0.92);
-    c = mix(c, gold, flower * 0.94);
-    c = mix(c, ground * 0.7, heart);
-    float pocket = once(b.y, 1.17, 1.25, fwidth(b.y)) * once(b.z, -0.125, -0.045, fwidth(b.z)) * step(0.09, b.x);
-    float edge = max(once(abs(b.y - 1.17), 0.0, 0.003, fwidth(b.y)) * once(b.z, -0.125, -0.045, fwidth(b.z)), max(once(abs(b.z + 0.125), 0.0, 0.003, fwidth(b.z)), once(abs(b.z + 0.045), 0.0, 0.003, fwidth(b.z))) * once(b.y, 1.17, 1.25, fwidth(b.y))) * step(0.09, b.x);
-    c *= 1.0 - 0.3 * edge;
-    c = mix(c, vec3(0.8, 0.78, 0.7), smoothstep(0.004, 0.0025, length(vec2(b.z, (fract(b.y / 0.09) - 0.5) * 0.09))) * step(0.1, b.x) * step(0.8, b.y) * step(b.y, 1.42) * fine);
+    vec3 olive = gold * vec3(0.44, 0.6, 0.34);
+    c = mix(c, cream * 0.75, dots * 0.8);
+    c = mix(c, olive, leaf * 0.94);
+    c = mix(c, olive * 0.7, rib * 0.6);
+    c = mix(c, olive, bud * 0.94);
+    c = mix(c, gold * (1.0 - 0.28 * smoothstep(petal - 0.035, petal, r)), flower * 0.96);
+    c = mix(c, mix(gold, cream, 0.6), disc * 0.95);
+    c = mix(c, ground * 0.6, heart);
+    if (frame < 0.5) {
+      float pocket = once(b.y, 1.17, 1.25, fwidth(b.y)) * once(b.z, -0.125, -0.045, fwidth(b.z)) * step(0.09, b.x);
+      float edge = max(once(abs(b.y - 1.17), 0.0, 0.003, fwidth(b.y)) * once(b.z, -0.125, -0.045, fwidth(b.z)), max(once(abs(b.z + 0.125), 0.0, 0.003, fwidth(b.z)), once(abs(b.z + 0.045), 0.0, 0.003, fwidth(b.z))) * once(b.y, 1.17, 1.25, fwidth(b.y))) * step(0.09, b.x);
+      c *= 1.0 - 0.3 * edge;
+      // the placket down the front, with its two lines of stitches, and the buttons on it
+      float placket = (1.0 - smoothstep(0.0008, 0.002, abs(side - 0.0195))) * step(0.09, b.x) * step(0.78, b.y) * step(b.y, 1.43);
+      c *= 1.0 - 0.28 * placket;
+      float knob = length(vec2(b.z, (fract(b.y / 0.09) - 0.5) * 0.09)) * step(0.1, b.x) * step(0.8, b.y) * step(b.y, 1.42);
+      c = mix(c, vec3(0.8, 0.78, 0.7) * (0.8 + 0.2 * smoothstep(0.0, 0.003, knob)), smoothstep(0.0046, 0.0034, knob) * step(0.0001, knob) * fine);
+      // the seam across the back (the yoke) and the seams down the sides
+      c *= 1.0 - 0.22 * (1.0 - smoothstep(0.0012, 0.0028, abs(b.y - 1.345))) * step(b.x, -0.02) * smoothstep(0.02, 0.05, side);
+      c *= 1.0 - 0.16 * (1.0 - smoothstep(0.0012, 0.003, abs(b.x - 0.01))) * step(0.1, side) * step(b.y, 1.3);
+    } else if (frame < 1.5) {
+      // the stitches of the turned edge of a sleeve
+      c *= 1.0 - 0.3 * (1.0 - smoothstep(0.0008, 0.002, abs(b.y - 1.1915)));
+    } else {
+      // the stitches along the edge of the collar
+      c *= 1.0 - 0.26 * (1.0 - smoothstep(0.0008, 0.0022, abs(b.y - 1.4665)));
+    }
     return c * (0.92 + 0.12 * n.g);
   }
   if (slot == 3) {
@@ -113,7 +145,9 @@ vec3 outfit(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m) {
 
 vec3 dressed(vec3 c) {
   vec3 b = vBody;
-  int slot = int(vSlot + 0.5);
+  // the colour number, and (the number of twelves above it) which part the print goes round: 0 the body, 1 a sleeve, 2 the collar
+  float frame = floor((vSlot + 0.5) / 12.0);
+  int slot = int(vSlot + 0.5 - 12.0 * frame);
   float side = abs(b.z), fine = 1.0 - smoothstep(0.002, 0.012, fwidth(b.y));
   vec4 n = texture2D(uNoise, vec2(b.z * 1.4 + b.x * 0.9, b.y * 0.45)), m = texture2D(uNoise, vec2(b.x + b.z, b.y) * 3.1);
   if (slot == 0) {
@@ -127,7 +161,7 @@ vec3 dressed(vec3 c) {
     return mix(c, lin(uColor[0]) * 0.85, smoothstep(1.715, 1.742, b.y) * (0.3 + 0.5 * n.r));
   }
   if (slot == 5) return c * (0.9 + 0.2 * m.r);
-  return outfit(c, slot, b, side, fine, n, m);
+  return outfit(c, slot, b, side, fine, n, m, frame);
 }
 `;
 
@@ -144,7 +178,7 @@ export function avatarMaterials(light, look, bones) {
   const body = tune(new THREE.MeshLambertMaterial(), 'avatar', {
     vertexTop: `${SKIN_CODE}\nuniform vec3 uColor[12];\nvarying vec3 vPaint, vBody; flat varying float vSlot;`,
     normal: 'objectNormal = skinnedDir(objectNormal);',
-    vertex: 'vBody = position; vSlot = aSkin.w; vPaint = uColor[int(aSkin.w + 0.5)]; transformed = skinned(position);',
+    vertex: 'vBody = position; vSlot = aSkin.w; vPaint = uColor[int(mod(aSkin.w + 0.5, 12.0))]; transformed = skinned(position);',
     top: PAINT,
     color: 'diffuseColor.rgb = dressed(lin(vPaint));',
     light: `{

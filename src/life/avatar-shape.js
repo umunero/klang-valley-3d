@@ -7,6 +7,9 @@ import { B } from './rig.js';
 export const FINE = 0, PLAIN = 1;
 // What a corner is painted as. The colours of each draft are in avatar.js.
 export const SLOT = { skin: 0, hair: 1, top: 2, bottom: 3, shoe: 4, sole: 5, trim: 6, bag: 7, dark: 8, accent: 9, top2: 10, light: 11 };
+// Add this to a slot to say "the same colour, but the print goes round this part on its own": SLEEVE round an arm, COLLAR round the neck
+// (a shirt has one print, but its cells must run round every part without a seam, see avatar.js)
+export const SLEEVE = 12, COLLAR = 24;
 const { skin: SKIN, hair: HAIR, top: TOP, bottom: BOTTOM, shoe: SHOE, sole: SOLE, trim: TRIM, bag: BAG, dark: DARK, accent: ACCENT, top2: TOP2 } = SLOT;
 
 const PI = Math.PI;
@@ -88,7 +91,7 @@ class Mesh {
       // V = T x U
       frames.push([tx, ty, tz, ux, uy, uz, ty * uz - tz * uy, tz * ux - tx * uz, tx * uy - ty * ux]);
     }
-    const alive = []; // which quads are drawn
+    const out = []; // which way each corner looks away from the middle of its ring (for corners that end up on no face that has an area)
     for (let i = 0; i < n; i++) {
       const [x, y, z, a0, b0] = pts[i], [, , , ux, uy, uz, vx, vy, vz] = frames[i];
       const hole = window ? window(y) : 0;
@@ -117,6 +120,7 @@ class Mesh {
         this.pos.push(px, py, pz);
         this.nor.push(0, 0, 0);
         this.skin.push(w[0], w[1], Math.round(w[2] * 255), slot);
+        out.push(ux * c + vx * s, uy * c + vy * s, uz * c + vz * s);
       }
     }
     // Faces
@@ -170,6 +174,11 @@ class Mesh {
         nor[k + 1] += ny;
         nor[k + 2] += nz;
       }
+    }
+    // (where a hem is pulled up onto a line, a whole row of corners has only faces without an area: they look outwards)
+    for (let v = base; v < base + n * sides; v++) {
+      const o = v * 3, k = (v - base) * 3;
+      if (nor[o] * nor[o] + nor[o + 1] * nor[o + 1] + nor[o + 2] * nor[o + 2] < 1e-14) { nor[o] = out[k]; nor[o + 1] = out[k + 1]; nor[o + 2] = out[k + 2]; }
     }
     if (soft) {
       const [sx, sy, sz, share] = soft;
@@ -247,12 +256,14 @@ export function head(m, look) {
   // shelf, and the face looks angry) and get thinner towards the corners of the mouth, where they meet at the line. Each lip is sunk 2 mm
   // into the skin, so that there is no gap, and its shading looks the same way as the skin, so that no edge of light shows along it.
   const lip = k.lips ?? 1, jaw = k.jaw ?? 1;
-  const LIP = [[-0.027, 0.3], [-0.0145, 0.8], [0, 1], [0.0145, 0.8], [0.027, 0.3]], SINK = 0.002, LEAN = [0.984, -0.18, 0];
+  // (nine places along each lip, so that the upper lip can have a bow: two soft peaks and a dip in the middle; the corners of the mouth go up a little: a smile)
+  const ZS = [-0.027, -0.0205, -0.0135, -0.0055, 0, 0.0055, 0.0135, 0.0205, 0.027], UP = [0.3, 0.62, 0.88, 1, 0.9, 1, 0.88, 0.62, 0.3], LOW = [0.3, 0.62, 0.88, 0.98, 1, 0.98, 0.88, 0.62, 0.3], SINK = 0.002, LEAN = [0.984, -0.18, 0];
   const wide = m.grow(8); // (at the plain level the tube grows, and the lips would stand out more)
-  const lips = (mid, tall, out) => LIP.map(([z, f]) => { const y = mid(f), a = SINK + out * lip * f; return [faceX(y, z, jaw) + out * lip * f - a * wide, y, z, a, tall * f]; });
+  const smile = (z) => (k.smile ?? 0) * (z / 0.027) ** 2;
+  const lips = (mid, tall, out, shape) => ZS.map((z, i) => { const f = shape[i]; const y = mid(f) + smile(z), a = SINK + out * lip * f; return [faceX(y, z, jaw) + out * lip * f - a * wide, y, z, a, tall * f]; });
   const lay = { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: LEAN, soft: [...LEAN, 0.75] };
-  m.tube(lips((f) => 1.565 + 0.0062 * f, 0.0062, 0.0034), lay);
-  m.tube(lips((f) => 1.567 - 0.0075 * f, 0.0075, 0.003), lay);
+  m.tube(lips((f) => 1.565 + 0.0062 * f, 0.0062, 0.0034, UP), lay);
+  m.tube(lips((f) => 1.567 - 0.0082 * f, 0.0082, 0.0032, LOW), lay);
   // Ears
   if (look.ears !== false) for (const s of [-1, 1]) {
     const e = k.ears ?? 1;

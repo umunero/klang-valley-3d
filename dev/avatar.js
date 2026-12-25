@@ -121,6 +121,9 @@ const VIEWS = {
   topf: { dx: 1.2, dy: 1.98, dz: 0.3, aim: 1.68, fov: 16 },
   m2: { dx: 2.0, dy: 1.15, dz: 0, aim: 1.0, fov: 44 },
   m2s: { dx: 0, dy: 1.15, dz: 2.0, aim: 1.0, fov: 44 },
+  m2b: { dx: -2.0, dy: 1.15, dz: 0, aim: 1.0, fov: 44 },
+  m2b3: { dx: -1.6, dy: 1.25, dz: 1.2, aim: 1.0, fov: 44 },
+  m2b3u: { dx: -1.6, dy: 1.7, dz: 1.2, aim: 1.1, fov: 44 },
   m2f: { dx: 2.0, dy: 0.7, dz: 0.3, aim: 0.45, fov: 36 },
   handup: { dx: 0.8, dy: 1.75, dz: 0.95, aim: 1.68, fov: 26 },
   handph: { dx: 0.9, dy: 1.45, dz: 0.5, aim: 1.15, fov: 26 },
@@ -209,6 +212,21 @@ window.avatarView = {
         const { view, pose, h: hh = hours } = rows[r];
         await tile(ctx, who[c], pose, view, hh, c * w, r * h, w, h, labels ? `${TITLES[who[c]] ?? who[c]}  ${view}${pose === 'stand' ? '' : ` ${pose}`}` : '');
       }
+    }
+    return canvas.toDataURL('image/jpeg', quality);
+  },
+  // cells: [{ who, view, pose, h }] in a grid of `cols` columns (each cell can be a different view of the same person)
+  async grid({ cells, cols = 4, w = 300, hgt = 420, quality = 0.88, labels = true } = {}) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w * cols;
+    canvas.height = hgt * Math.ceil(cells.length / cols);
+    const ctx = canvas.getContext('2d');
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = '#222';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let i = 0; i < cells.length; i++) {
+      const { who = 'traveller', view, pose = 'stand', h: hh = 11, label } = cells[i];
+      await tile(ctx, who, pose, view, hh, (i % cols) * w, Math.floor(i / cols) * hgt, w, hgt, labels ? label ?? `${TITLES[who] ?? who}  ${view}${pose === 'stand' ? '' : ` ${pose}`}` : '');
     }
     return canvas.toDataURL('image/jpeg', quality);
   },

@@ -57,7 +57,7 @@ for (const [name, look] of looks) {
       assert.ok(wide <= 0.32, `${wide.toFixed(3)} m from the middle, at most 0.32`);
       for (let i = 0; i < shape.skin.length; i += 4) {
         assert.ok(shape.skin[i] < COUNT && shape.skin[i + 1] < COUNT, 'a bone that is there');
-        assert.ok(shape.skin[i + 3] < 12, 'a colour that is there');
+        assert.ok(shape.skin[i + 3] % 12 < 12 && shape.skin[i + 3] < 36, 'a colour that is there (and where the print goes round)');
       }
       for (const index of shape.idx) assert.ok(index < shape.pos.length / 3);
     });
