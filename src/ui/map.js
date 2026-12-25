@@ -150,7 +150,7 @@ class TripCard {
   }
 
   changeStep(g, ride) {
-    const title = ride ? `Change to the ${this.lines[ride.line].name}` : `Walk through to ${g.to.name}`;
+    const title = ride ? `Change to the ${this.lines[ride.line].name}` : `Walk to ${g.to.name}`;
     if (g.from.name !== g.to.name) {
       return this.step('change', title, `Walk ${farText(g.metres)} from ${g.from.name} to ${g.to.name} station`, g.seconds);
     }
