@@ -247,8 +247,11 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
 
     // Does a way open there, and not the one they come from?
     opens([dx, dz]) {
-      const { x, y, z } = this.player, part = passage.part(x + dx * 2.5, y + 0.8, z + dz * 2.5);
-      return part && (part === this.travel.foot.part ? part.y2 === undefined : !this.parts.includes(part.id)) && world.solids.sweep(x, y + 0.8, z, x + dx * 2.5, y + 0.8, z + dz * 2.5, 0.3) === 1;
+      const { x, y, z } = this.player, here = this.travel.foot.part, at = (d) => passage.part(x + dx * d, y + 0.8, z + dz * d);
+      let d = 2.5;
+      if (here.leg !== undefined) while (d < here.v1 * 2 && at(d) === here) d += 0.5; // to the side of a wide passage there is only its wall
+      const part = at(d);
+      return part && (part === here ? part.y2 === undefined : !this.parts.includes(part.id)) && world.solids.sweep(x, y + 0.8, z, x + dx * d, y + 0.8, z + dz * d, 0.3) === 1;
     }
 
     see(goals, way, read) {
@@ -306,15 +309,18 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
     return { walks, lost };
   }
 
-  // A route with a change at that place, from the moment the first train has stopped there.
+  // A route with a change at that place, from the moment the first train has stopped there. Where two places are about as good, it
+  // depends on the next trains which one is best: people wait up to ten minutes until it is this one.
   function change(from, to, id, d) {
-    const routes = planner.routes({ station: by(from).id }, { station: by(to).id }, { max: 5 });
-    const rides = (r) => r.legs.filter((g) => g.kind === 'ride');
-    const route = routes.find((r) => rides(r).length === 2 && (rides(r)[1].any ?? [rides(r)[1]]).some((c) => line(id).index === c.line && c.d === d));
-    assert.ok(route, `${from} to ${to}`);
-    const at = route.legs.findIndex((g) => g.kind === 'change');
-    assert.ok([low.id, high.id].includes(route.legs[at].from.station), `${from} to ${to} changes at ${network.stations[route.legs[at].from.station].name}`);
-    return { ...route, legs: route.legs.slice(at) };
+    const rides = (r) => r.legs.filter((g) => g.kind === 'ride'), wanted = (r) => rides(r).length === 2 && (rides(r)[1].any ?? [rides(r)[1]]).some((c) => line(id).index === c.line && c.d === d);
+    let elsewhere = 'nowhere';
+    for (let later = 0; later <= 600; later += 60) {
+      const route = planner.routes({ station: by(from).id }, { station: by(to).id }, { max: 5 }).find(wanted), at = route?.legs.findIndex((g) => g.kind === 'change');
+      if (route && [low.id, high.id].includes(route.legs[at].from.station)) return { ...route, legs: route.legs.slice(at) };
+      if (route) elsewhere = network.stations[route.legs[at].from.station].name;
+      network.clock += 60;
+    }
+    return assert.fail(`${from} to ${to} changes at ${elsewhere}`);
   }
 
   return { Walk, fromAnywhere, change };

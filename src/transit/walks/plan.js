@@ -11,17 +11,20 @@
 //   way(line, { stations, layouts, top }): lays the passage from there into the raised hall, see corridor.js. Its pieces also say
 //     deep: below the ground, top: the height from which on the street begins, in stairs that come up out of the ground
 //     home: 0 or 1, the station they belong to, words: what to do there, [on the way up, on the way down]
+//     gates: so many metres along a level piece stands a row of ticket gates
 //   paid: is it all behind the gates?
+//   say: what to do in other rooms than its pieces, by their names: [on the way up, on the way down], where the usual words do not fit
+//   near: so far from the middle of the platform below hang the signs that show to one of its escalators (6.4 m). At that place both
+//     escalators must not be about as good, or the signs on the two sides contradict each other
 //   signs: the signs in the hall below, [room, u, v, [the way people walk who read them], goals in front, goals on the back, [from, back]]
 
-import { FLOOR, LANE, OUT, RUN, STAIR, STEPS, UPPER, WELL, exitShape, galleriesOf, toWorld } from '../../../shared/station.js';
+import { FLOOR, GATE, LANE, OUT, RUN, STAIR, STEPS, UPPER, WELL, exitShape, galleriesOf, gateRow, toWorld } from '../../../shared/station.js';
 import { planOf, views } from '../turns.js';
 import { APART, Corridor } from './corridor.js';
 
 const SIDES = [['w', -1], ['e', 1]]; // the two escalators from the platform below, by where along it they are
 const CORNER = 0.5; // people turn this far beside the railing of an opening
 const FRONT = 1.2; // and so far before the open side of the escalators
-const GATE = { long: 0.75, half: 0.13, each: 1.6 }; // the posts between the lanes, as in src/stations/hall.js
 const EVERY = 38; // metres between two signs in a long passage
 const SEES = 11; // so far from their foot one looks up stairs into the city
 
@@ -115,12 +118,6 @@ function wallsOf(rooms) {
   return out;
 }
 
-// The middles of the posts in a row of gates and of the lanes between them, across the hall.
-export function gateRow({ v0, v1 }) {
-  const n = Math.round((v1 - v0) / GATE.each), at = (i) => v0 + ((v1 - v0) * i) / n;
-  return { posts: Array.from({ length: n }, (_, i) => at(i + 0.5)), lanes: Array.from({ length: n - 1 }, (_, i) => at(i + 1)) };
-}
-
 function hallBelow({ place: { hall }, stations: [st], mid, points, links, parts, goals, legs }) {
   const { rooms, names = [], gates = [], exits, corners = [], posts = [] } = hall, { foot, head, half } = WELL, spots = [['w1', points.w1], ['e1', points.e1], ['c0-', points['c0-']]];
   const add = (id, u, v) => { points[id] = [0, u, v, mid]; spots.push([id, points[id]]); };
@@ -147,7 +144,7 @@ function hallBelow({ place: { hall }, stations: [st], mid, points, links, parts,
   for (const { name, at: [u, v], dir: [du, dv] } of exits) {
     const i = st.exits.findIndex((e) => e.name === name), on = (x, z) => [u + du * x - dv * z, v + dv * x + du * z];
     add(`o${i}0`, ...on(-APART, right));
-    points[`o${i}1`] = [0, ...on(4.5, right), mid + 4.5 / RUN];
+    points[`o${i}1`] = [0, ...on(3.1, right), mid + 3.1 / RUN]; // a little behind the place where the city goes on
     links.push([`o${i}0`, `o${i}1`]);
     const [a, c] = [on(0, -OUT.half), on(run, OUT.half)], [u0, u1] = order(a[0], c[0]), [v0, v1] = order(a[1], c[1]);
     parts.push({ id: 'out', exit: i, f: 0, u0, u1, v0, v1, along: du ? 'u' : 'v', foot: du ? u : v, head: du ? u + du * run : v + dv * run, y: mid, y2: mid + OUT.rise, high: hall.high - 0.3, deep: true, at: [`o${i}0`, `o${i}1`] });
@@ -195,12 +192,23 @@ function passage({ place, stations, layouts, mid, top, points, links, parts, fra
     delete points[c];
     joints[i + 1] = [a];
   });
-  links.push([...new Set(joints.flat()), ...(legs[last - 1].stairs ? [] : ['d0'])]);
+  // Through ticket gates there are as many ways as lanes.
+  const lanes = legs.map((leg, i) => (leg.gates === undefined ? [] : gateRow({ v0: -leg.half, v1: leg.half }).lanes.filter((v) => Math.abs(v) < leg.half - GATE.shut - 0.3)
+    .map((v, n) => [-1, 1].map((k) => { const name = `k${i}${n}${k < 0 ? '-' : '+'}`; points[name] = [2 + i, leg.gates + k * (GATE.long + CORNER), v, leg.y]; return name; }))));
+  const rows = [[]];
+  joints.forEach((at, i) => {
+    const before = rows.at(-1).at(-1), through = lanes[i - 1] ?? [];
+    for (const lane of through) links.push([before, ...lane, at[0]]);
+    if (through.length) rows.push([]);
+    rows.at(-1).push(...at.filter((id) => !rows.at(-1).includes(id)));
+  });
+  if (!legs[last - 1].stairs) rows.at(-1).push('d0');
+  links.push(...rows);
   legs.forEach((leg, i) => {
     const { id, frame, half, high, long, y, y2, stairs, deep = false, top: street, home = deep ? 0 : 1, max } = leg, up = y2 >= y, wide = (bend) => Math.abs(bend) * half;
     frames.push(frame);
     leg.f = 2 + i;
-    const at = [...new Set([...joints[i], ...joints[i + 1], ...(i === last - 1 ? ['d0'] : [])])];
+    const at = [...new Set([...joints[i], ...lanes[i].flat(), ...joints[i + 1], ...(i === last - 1 ? ['d0'] : [])])];
     parts.push({ id, f: leg.f, home, u0: -wide(leg.start), u1: long + wide(leg.end), v0: -half, v1: half, y: Math.min(y, y2), high, at, leg: i,
       ...(stairs ? { y2: Math.max(y, y2), along: 'u', foot: up ? 0 : long, head: up ? long : 0, rail: true } : {}),
       ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}) });
@@ -210,6 +218,8 @@ function passage({ place, stations, layouts, mid, top, points, links, parts, fra
     if (leg.top === undefined) return;
     const part = (n) => parts.find((q) => q.leg === n), above = part(i + 1);
     if (above) above.hole = true;
+    // From more stairs behind a short landing one looks down there, too.
+    if (above && legs[i + 1].long < SEES && legs[i + 2]?.stairs) part(i + 2).hole = true;
     for (let n = i - 1, far = 0; n >= 0 && far < SEES && !legs[n].stairs; far += legs[n--].long) (part(n).sees ??= []).push([...into(legs[n].frame, [leg.frame.x, leg.frame.z]), SEES]);
   });
 }
@@ -323,7 +333,7 @@ function signs(p) {
   const q = K.platforms[0], aside = (u, k) => middle(q.a(u), q.b(u)) + k * (0.3 + 0.275 * (q.b(u) - q.a(u)));
   for (const s of [-1, 1]) {
     for (const k of [-1, 1]) {
-      const [near, by] = [s * 6.4, s * (foot + 1.7)]; // where one turns to the escalator
+      const [near, by] = [s * (place.near ?? 6.4), s * (foot + 1.7)]; // where one turns to the escalator
       hang('platform', near, aside(near, k), [s, 0], ['high'], trains(0, 0, -s, aside(near, k), near).filter(([, side]) => side === hand(-s, k)));
       hang('platform', by, aside(by, k), [s, 0], ['high'], ['high'], [], { over: 3.36 });
     }
@@ -368,7 +378,7 @@ function signs(p) {
 
 // ---------- what the guide says ----------
 
-function sentences({ place: { names, lines, numbers, paid = true }, stations, layouts, parts, legs, words }) {
+function sentences({ place: { names, lines, numbers, paid = true, say: own = {} }, stations, layouts, parts, legs, words }) {
   const follow = (f) => `Follow number ${and(lines[f])}`, short = (f) => names[f].replace(/ Lines?$/, '');
   const goals = [...layouts[0].platforms.map((_, i) => ['low', i]), ...layouts[1].platforms.map((_, i) => ['high', i])];
   for (const [key, i] of goals) {
@@ -376,7 +386,7 @@ function sentences({ place: { names, lines, numbers, paid = true }, stations, la
     const mine = [...new Set(stations[f].stops.filter((s) => layouts[f].platforms[i].edges.includes(s.track)).map((s) => numbers[f][s.d]))];
     const last = `Go ${down ? 'down' : 'up'} to ${mine.length > 1 ? 'the platform' : `platform ${mine[0]}`}: {train}`;
     for (const part of parts) {
-      const { id, leg, y2 } = part, words = legs[leg]?.words?.[down ? 1 : 0];
+      const { id, leg, y2 } = part, words = (own[id] ?? legs[leg]?.words)?.[down ? 1 : 0];
       if (part.exit !== undefined) say[id] = follow(f);
       else if (words) say[id] = words;
       else if (leg !== undefined) say[id] = y2 === undefined ? `Go along the passage. ${follow(f)}` : `Go ${down ? 'down' : 'up'} the stairs. ${follow(f)}`;

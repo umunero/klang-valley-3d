@@ -150,6 +150,7 @@ export function behind({ low, high, passage }) {
       for (const side of [-0.7, -0.4, 0.4, 0.7]) {
         for (let t = 0.05; t < 0.94; t += 0.02) {
           if (on(t + 0.02, 0, p.high)[1] > (p.cap ?? Infinity) - 0.4) break; // from here on it is open
+          if (p.exit !== undefined && on(t, 0, 0)[1] > p.y + 2.2) break; // up to the street nobody gets farther: there the city goes on, see src/stations/hall.js
           if (world.solids.clear(...on(t, side * half, p.high - 0.15), ...on(t + 0.02, side * half, p.high - 0.15)) < 1) bad.push(`${p.id}, ${on(t, 0, 0)[1].toFixed(1)} m high`);
         }
       }

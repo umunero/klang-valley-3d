@@ -105,8 +105,18 @@ function* near(t) {
   void boardAcross;
 }
 
+// The way on foot from Muzium Negara, see src/transit/walks/klsentral.js: inside the main building it has no windows and no columns. The
+// columns of the walkway keep clear of the two streets below it.
+const inside = { windows: null, posts: [] };
+const walk = {
+  legs: {
+    walkway: { posts: [4.5, 25.5, 38.5, 52.5, 65.5, 84.5, 98.5, 112.5, 137.5] },
+    entrance: inside, 'main hall': inside, arcade: inside, corner: inside, 'stairs to the LRT': inside, gates: inside,
+  },
+};
+
 export default {
   id: 'klsentral', x: -2730, z: 2705, r: 200,
   bare: [],
-  boards, seat: 0x33363b, far, near,
+  boards, seat: 0x33363b, far, near, walk,
 };

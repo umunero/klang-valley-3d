@@ -31,8 +31,8 @@ export const PLAZA_RAKYAT = walk({
     line.climb('long escalator', toWorld(a, 0, V), top, { ...deep, top: 47.5, high: 2.9, words: ['Go up the long escalator to the LRT', 'Go down the long escalator'] });
   },
   signs: [
-    ['hall', 9, 0, [1, 0], ['low'], ['high']],
-    ['hall', -9, 0, [-1, 0], ['low'], ['high']],
+    ['hall', 8, 0, [1, 0], ['low'], ['high']],
+    ['hall', -8, 0, [-1, 0], ['low'], ['high']],
     // Beside the openings: the escalators begin on their other side.
     ['hall', 9.8, -3.4, [-1, 0], ['low'], ['high']],
     ['hall', -9.8, 3.4, [1, 0], ['low'], ['high']],

@@ -7,6 +7,7 @@ import { stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
 import { Rooms } from './rooms.js';
+import { KL_SENTRAL } from './walks/klsentral.js';
 import { PASAR_SENI } from './walks/pasarseni.js';
 import { PLAZA_RAKYAT } from './walks/plazarakyat.js';
 
@@ -15,7 +16,7 @@ const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
-const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT];
+const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL];
 
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
 export const ROW = { w: 768, h: 118 };
@@ -176,7 +177,8 @@ export class Passage extends Rooms {
     const goal = this.goalOf(to), start = this.goalOf(from), out = [];
     const ids = this.chain(this.nearestOf(start, goal), goal).map((p) => p.id);
     for (let i = 1; i < ids.length; i++) {
-      const part = this.parts.find((p) => p.at.includes(ids[i - 1]) && p.at.includes(ids[i]));
+      const [a, b] = [ids[i - 1], ids[i]].map((id) => this.at.get(id)); // the second one may lie behind some gates, in the next room
+      const part = this.parts.find((p) => p.at.includes(a.id) && p.at.includes(b.id)) ?? this.part(a.x + (b.x - a.x) * 0.2, a.y + (b.y - a.y) * 0.2, a.z + (b.z - a.z) * 0.2);
       const text = part && this.say(part, goal, train);
       if (text && !out.includes(text)) out.push(text);
     }

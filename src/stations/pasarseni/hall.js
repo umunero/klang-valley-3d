@@ -10,13 +10,13 @@
 
 import { KIND } from '../../world/build.js';
 import { UP, flat } from '../../world/fronts.js';
-import { LAMP, board } from '../parts.js';
+import { LAMP, board, sides } from '../parts.js';
 import { PLAN } from './plan.js';
 
 const NIGHT = '#15181d', SIGN = '#22262b', MRT = '#0b8a43';
 const WHITE = 0xf1f2f0, STONE = 0xc9c7c2, BLACK = 0x15171a, TIMBER = 0x57402d, BLUES = [0x1d55c4, 0x3b78dc, 0x143f98, 0x2a68d6];
 const HALF = 1.45, RUN = 6.72; // as in hall.js: half the width of the stairs, and how far they reach
-// rect, patch, frame, onWall, machines and sides are also used by the hall of Merdeka (src/stations/merdeka/hall.js).
+// rect, patch, frame, onWall and machines are also used by the hall of Merdeka (src/stations/merdeka/hall.js).
 
 const exit = (letter, words) => ({ lines: [[letter, `Pintu ${letter}: ${words}`, 'up']], w: 600, h: 105, back: SIGN });
 
@@ -127,15 +127,6 @@ export function machines({ b, wall }, F, v, k, u, lit) {
     b.use(0x9fd4ff, 0, { glow: 0.8 }).box(x - 0.28, x + 0.28, F + 1.15, F + 1.6, k > 0 ? front : front - 0.02, k > 0 ? front + 0.02 : front, k > 0 ? 'Z' : 'z');
   }
   wall(u - 0.45, front, u + 3.05, front, F - 0.2, F + 2);
-}
-
-// The ends of a row of ticket gates: a closed side, so that nobody tries the narrow gap between the last gate and the wall.
-export function sides({ b, wall }, F, { u, v0, v1 }, lit) {
-  for (const [a, c] of [[v0, v0 + 0.8], [v1 - 0.8, v1]]) {
-    b.use(0xb9c1c6, KIND.steel, { lit }).box(u - 0.75, u + 0.75, F, F + 1.02, a, c, 'xXYzZ');
-    for (const e of [a, c]) wall(u - 0.75, e, u + 0.75, e, F - 0.2, F + 1.2);
-    for (const e of [-0.75, 0.75]) wall(u + e, a, u + e, c, F - 0.2, F + 1.2);
-  }
 }
 
 // Over the halls the ceiling rolls like water: slats of dark timber in a wave, with small lights.

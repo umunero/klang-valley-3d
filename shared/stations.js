@@ -134,6 +134,16 @@ export const SITES = [
     id: 'klsentral', codes: ['KJ15', 'KT1', 'MR1'],
     // The NU Sentral podium and the main hall of the station are drawn as shopping centres, with made-up shop names on their walls: no.
     style: [[-2710, 2696, 4, STYLE.office], [-2801, 2677, 4, STYLE.office]],
+    // The way on foot from Muzium Negara, see src/transit/walks/klsentral.js. The map has the walkway as one closed block on posts.
+    through: [
+      [-2747, 2367.4, -2721.6, 2518.3, 4, 0, 47.7], // the escalators and the walkway, below the roof of the block
+      [-2755.5, 2368.9, -2730.3, 2518.3, 4.7, 0, 100], // on its west side the walkway has windows
+      [-2720.2, 2535.4, -2727.3, 2539.2, 4, 43.7, 47.7], // into the main hall
+      [-2727.1, 2539.1, -2767.2, 2560.4, 8, 43.7, 51.1], // the main hall
+      [-2767, 2560.3, -2784.7, 2569.7, 4, 43.7, 47.7], // and on
+      [-2783, 2564.3, -2773.6, 2581.9, 4, 43.7, 52], // the stairs
+      [-2773.7, 2581.8, -2761, 2605.8, 4, 48, 52], // the gates
+    ],
     paved: [[[-2650, 2768], [-2637, 2766], [-2622, 2786], [-2600, 2812], [-2634, 2800], [-2652, 2781]]],
   },
   {

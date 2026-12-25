@@ -7,14 +7,16 @@
 //     *shell(t, leg, ground): draws its outside, t.usual() the usual one. outline: false if it brings its own walls for the street, too
 //   In both, t is good for all pieces of src/stations/parts.js, along the piece and across it, with the boards of the station's file.
 
-import { toWorld } from '../../../shared/station.js';
+import { RUN, toWorld } from '../../../shared/station.js';
 import { ownOf } from '../../stations/index.js';
+import { gates, sides } from '../../stations/parts.js';
 import { KIND } from '../../world/build.js';
 import { C, LIT, boards, flight, sheet, side, slab } from './draw.js';
 
 const WALL = 0.14; // how thick its walls are
 const SLAB = 0.45; // and its floor
 const HEAD = 2.6; // so high people can walk below something
+const KERB = 1.1; // the low wall where stairs come up out of the ground
 
 const deep = (leg) => leg.deep && leg.top === undefined;
 const looks = (passage) => passage.stations.map((st) => ownOf(st)?.file.walk).find(Boolean) ?? {};
@@ -69,6 +71,7 @@ function* stairs(t, leg, own, from, to, ground) {
 function* piece(t, b, g, leg, own, { from = -Infinity, to = Infinity, ground = null } = {}) {
   const p = sheet(t, b, g, leg.frame), more = look(own, leg).inside;
   yield* leg.stairs ? stairs(p, leg, own, from, to, ground) : room(p, leg, own);
+  if (leg.gates !== undefined) for (const draw of [gates, sides]) draw(p, leg.y, { u: leg.gates, v0: -leg.half, v1: leg.half }, LIT);
   yield;
   if (more) yield* more({ ...p, signs: t.own }, leg, { from, to });
 }
@@ -209,6 +212,12 @@ function slope({ b }, leg, q, ground) {
       b.face(s > 0 ? f : f.reverse());
     }
   }
+  // A low wall around the place where the roof comes out of the ground, or people walk up on it
+  if (leg.deep) {
+    const s = up ? 1 : -1, e = up ? lo : hi, g = lowest(leg, [e], ground) - 0.5, y0 = Math.max(...[-half, half].map((v) => ground.at(...toWorld(leg.frame, e, v)))) + KERB, [p, r] = [e - s * 0.3, e + s * KERB * RUN].sort((x, z) => x - z);
+    b.use(C.stone, KIND.concrete, dry).box(Math.min(e, e - s * 0.3), Math.max(e, e - s * 0.3), g, y0, -w - 0.3, w + 0.3, 'xXYzZ');
+    for (const k of [-1, 1]) b.box(p, r, g, y0, Math.min(k * w, k * (w + 0.3)), Math.max(k * w, k * (w + 0.3)), 'xXYzZ');
+  }
   // Its high end, below what goes on there
   const [e, k] = up ? [hi, 1] : [lo, -1], base = lowest(leg, [e], ground) - 0.5, face = [[e, base, w], [e, base, -w], [e, Math.max(y, y2) - SLAB, -w], [e, Math.max(y, y2) - SLAB, w]];
   b.use(q.outside ?? C.silver, KIND.panel, dry).face(k > 0 ? face : face.reverse());
@@ -238,8 +247,13 @@ export function outline(t, passage, ground) {
       if (roof < g || (!leg.stairs && floor > g + HEAD)) continue;
       for (const s of [-1, 1]) p.wall(a, s * w, c, s * w, g - 1, roof);
     }
-    // The closed end below the last steps
     if (!leg.stairs) continue;
+    // The low wall where they come out of the ground, higher than people can jump
+    if (leg.deep) {
+      const [a, c] = gap(leg, ground), e = leg.y2 > leg.y ? a : c, g = lowest(leg, [e], ground);
+      p.wall(e, -w, e, w, height(leg, e) + high, g + KERB + 0.4); // over their ceiling
+    }
+    // The closed end below the last steps
     const e = leg.y2 > leg.y ? long : 0, y = Math.max(leg.y, leg.y2), g = lowest(leg, [e], ground);
     if (y - 0.5 > g) p.wall(e, -w, e, w, g - 1, y - 0.5);
   }

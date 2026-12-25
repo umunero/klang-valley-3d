@@ -26,9 +26,9 @@ export function signsOf({ passage, boards, sight }) {
     return solids.clear(x, y, z, x + dx * 0.5, y, z + dz * 0.5) === 1; // no wall behind it
   }).map(name);
 
-  // Where the way to a goal leads from a sign: the turn, in degrees to the right of those who read it, and the rise.
-  function onward(s, goal, metres) {
-    const [x, z] = place(s), start = s.from ? passage.at.get(s.from) : { x, y: s.floor, z }, part = passage.parts.find((p) => p.id === s.part), { next } = passage.to(goal);
+  // Where the way to a goal leads from a sign, or from so many metres before it: the turn, in degrees to the right of those who read it, and the rise.
+  function onward(s, goal, metres, before = 0) {
+    const [x, z] = place(s), [dx, dz] = ahead(s), start = s.from && !before ? passage.at.get(s.from) : { x: x - dx * before, y: s.floor, z: z - dz * before }, part = passage.parts.find((p) => p.id === s.part), { next } = passage.to(goal);
     let { x: px, y: py, z: pz } = start, left = metres, p = passage.first(part, goal, px, py, pz, (q) => free({ x: px, y: py, z: pz }, q, 1));
     while (left > 0 && p) {
       const d = Math.hypot(p.x - px, p.z - pz), k = Math.min(1, left / (d || 1));
@@ -53,6 +53,8 @@ export function signsOf({ passage, boards, sight }) {
           if (t < 53) right.add(slope ? (rise > 0 ? 'up' : 'down') : 'ahead');
           if (t > 127) right.add('back');
         });
+        // People read it before they are there. If the way leads on past the sign, they must not be sent back.
+        if (arrow === 'back' && Math.abs(onward(s, goal, 3, 3.5).turn) < 53) right.delete('back');
         if (!right.has(arrow)) bad.push(`${name(s)}: ${goal} ${arrow}, not ${[...right].join(' or ')} (${ways.map((w) => w.turn.toFixed(0)).join(', ')})`);
       }
     }

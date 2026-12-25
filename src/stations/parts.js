@@ -2,6 +2,7 @@
 // motorbikes, food stalls, roofs over footways, and new fronts for buildings. Nothing here needs three.js.
 // t is what a file gets, see README.md. A place on the ground is [x, z].
 
+import { GATE, gateRow } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, back, flat, front, mix } from '../world/fronts.js';
 
@@ -134,6 +135,28 @@ export function signpost(t, x, z, arms) {
     board(o, name, [[0.09, 0.02, 0.035], [1.85, 0.02, 0.035], [1.85, 0.34, 0.035], [0.09, 0.34, 0.035]]);
     board(o, name, [[1.85, 0.02, -0.035], [0.09, 0.02, -0.035], [0.09, 0.34, -0.035], [1.85, 0.34, -0.035]]);
   }));
+}
+
+// A row of ticket gates across a room, from v0 to v1 at u: posts with a green light, and people walk through between them.
+export function gates({ b, wall }, F, { u, v0, v1 }, lit) {
+  const { long, half } = GATE;
+  for (const v of gateRow({ v0, v1 }).posts) {
+    b.use(0xb9c1c6, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, v - half, v + half, 'xXYzZ');
+    b.use(0x0b8a43, 0, { glow: 0.7 });
+    for (const k of [-1, 1]) b.box(u + k * (long + 0.01) - 0.01, u + k * (long + 0.01) + 0.01, F + 0.72, F + 0.86, v - 0.07, v + 0.07, k < 0 ? 'x' : 'X');
+    for (const k of [-half, half]) wall(u - long, v + k, u + long, v + k, F - 0.2, F + 1.2);
+    for (const k of [-long, long]) wall(u + k, v - half, u + k, v + half, F - 0.2, F + 1.2);
+  }
+}
+
+// The ends of such a row: a closed side, so that nobody tries the narrow gap between the last gate and the wall.
+export function sides({ b, wall }, F, { u, v0, v1 }, lit) {
+  const { long, shut } = GATE;
+  for (const [a, c] of [[v0, v0 + shut], [v1 - shut, v1]]) {
+    b.use(0xb9c1c6, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, a, c, 'xXYzZ');
+    for (const e of [a, c]) wall(u - long, e, u + long, e, F - 0.2, F + 1.2);
+    for (const e of [-long, long]) wall(u + e, a, u + e, c, F - 0.2, F + 1.2);
+  }
 }
 
 // Yellow paving that blind people can feel, along a line of places. Where the line bends or ends lies a square of dots.

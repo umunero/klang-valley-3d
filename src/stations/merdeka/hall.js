@@ -14,8 +14,8 @@
 
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
-import { board } from '../parts.js';
-import { frame, machines, onWall, rect, sides } from '../pasarseni/hall.js';
+import { board, sides } from '../parts.js';
+import { frame, machines, onWall, rect } from '../pasarseni/hall.js';
 import { PLAN } from './plan.js';
 
 const SIGN = '#22262b', MRT = '#0b8a43';

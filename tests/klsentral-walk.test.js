@@ -1,0 +1,65 @@
+// The way on foot between the MRT station Muzium Negara and the raised LRT station KL Sentral: under the towers, over the walkway and
+// through the main hall. It is outside the gates: one goes out through those of one station and in through those of the other.
+// Run: node --test tests/klsentral-walk.test.js
+
+import './known.js';
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { stop, world } from './place.js';
+import { walkTests } from './walks.js';
+
+const over = ['way to KL Sentral', 'corridor', 'walkway', 'main hall', 'gates'], mrt = ['way to KL Sentral', 'hall'];
+const { low, high, passage } = walkTests('KG15', 'KJ15', {
+  trips: [
+    { from: 'KG08', to: 'KJ25', id: 'KJ', d: 1, over },
+    { from: 'KG10', to: 'KJ28', id: 'KJ', d: 1, over },
+    { from: 'KJ25', to: 'KG08', id: 'KG', d: 0, over },
+    { from: 'KJ17', to: 'KG12', id: 'KG', d: 0, over },
+  ],
+  numbers: [{ Kajang: 1, 'Kwasa Damansara': 2 }, { Gombak: 1, 'Putra Heights': 2 }],
+  metres: [380, 560], seconds: [280, 520],
+});
+
+// The rows of ticket gates on a way: where something as high as a hand is close by on both sides, and free above it.
+function rows(ids) {
+  const found = [], { underground } = world;
+  let last = false;
+  for (let i = 1; i < ids.length; i++) {
+    const [a, b] = [passage.at.get(ids[i - 1]), passage.at.get(ids[i])], l = Math.hypot(b.x - a.x, b.z - a.z);
+    if (Math.abs(a.y - b.y) > 0.1 || l < 0.1) continue; // on stairs
+    const part = passage.parts.find((p) => p.at.includes(a.id) && p.at.includes(b.id)), n = Math.ceil(l * 4), s = [-(b.z - a.z) / l, (b.x - a.x) / l];
+    world.underground = !!part?.deep;
+    for (let k = 0; k < n; k++) {
+      const x = a.x + ((b.x - a.x) * k) / n, z = a.z + ((b.z - a.z) * k) / n, near = (h) => [-1, 1].every((d) => world.solids.clear(x, a.y + h, z, x + s[0] * d * 1.2, a.y + h, z + s[1] * d * 1.2) < 1);
+      const gate = near(0.6) && ![-1, 1].some((d) => world.solids.clear(x, a.y + 1.6, z, x + s[0] * d * 1.2, a.y + 1.6, z + s[1] * d * 1.2) < 1);
+      if (gate && !last) found.push(passage.part(x, a.y, z)?.id);
+      last = gate;
+    }
+  }
+  world.underground = underground;
+  return found;
+}
+
+test('from the MRT to the LRT one goes out through one row of gates and in through another, and back the same way', () => {
+  for (const [from, goal, ...want] of [['w1', 'high1', mrt, ['gates']], ['a0', 'low0', ['gates'], mrt]]) {
+    const found = rows(passage.chain(from, goal).map((p) => p.id));
+    assert.ok(found.length === 2 && want.every((parts, i) => parts.includes(found[i])), `${from} to ${goal}: ${found}`);
+  }
+});
+
+test('the guide says at which gates one goes out, and at which one goes in', () => {
+  const mrtStop = stop('KG', 0, low), lrtStop = stop('KJ', 1, high);
+  for (const [from, to, way] of [
+    [mrtStop, lrtStop, [/^Go up the escalator/, /^Go out through the gates/, /walkway/, /main hall/, /^Go through the gates to the LRT/, /platform 2: the train/]],
+    [lrtStop, mrtStop, [/^Go out through the gates/, /main hall/, /walkway/, /^Go through the gates to the MRT/, /^Go down to the platform: the train/]],
+  ]) {
+    const all = passage.tell(from, to, 'the train');
+    let at = -1;
+    for (const what of way) {
+      const next = all.findIndex((s, i) => i > at && what.test(s));
+      assert.ok(next > at, `${what} after "${all[at] ?? 'the start'}": ${all.join(' | ')}`);
+      at = next;
+    }
+    for (const what of [/^Go out through the gates/, /^Go through the gates/]) assert.equal(all.filter((s) => what.test(s)).length, 1, all.join(' | '));
+  }
+});
