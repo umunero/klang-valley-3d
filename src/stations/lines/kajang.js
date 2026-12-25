@@ -22,15 +22,18 @@ export default {
   },
 
   inside: {
-    floor: 0xb7babc,
+    // Polished stone in wide bands (photos of Bandar Tun Hussein Onn and Surian): light and bright, with dark grey bands between. The walls
+    // around the stairs are slate grey.
+    floor: 0xbab9b5,
+    stairs: 0x5a6068,
 
     // Long stripes of dark and light stone along the hall, not over the openings for the stairs.
     *more({ b, plain }, { x0, x1, z0, z1, clear }) {
       const step = plain ? 4.8 : 2.4;
       for (let z = z0 + 0.4; z + 0.6 < z1; z += step) {
         for (const [a, c] of clear(z, z + 0.6)) {
-          b.use(0x8c9296, KIND.tile, HALL).face([[a, 0.01, z], [a, 0.01, z + 0.6], [c, 0.01, z + 0.6], [c, 0.01, z]]);
-          if (!plain) b.use(0xdcdede, KIND.tile, HALL).face([[a, 0.01, z + 0.9], [a, 0.01, z + 1.2], [c, 0.01, z + 1.2], [c, 0.01, z + 0.9]]);
+          b.use(0x70727a, KIND.tile, HALL).face([[a, 0.01, z], [a, 0.01, z + 0.6], [c, 0.01, z + 0.6], [c, 0.01, z]]);
+          if (!plain) b.use(0xe7e6e2, KIND.tile, HALL).face([[a, 0.01, z + 0.9], [a, 0.01, z + 1.2], [c, 0.01, z + 1.2], [c, 0.01, z + 0.9]]);
         }
       }
     },
@@ -79,15 +82,16 @@ export default {
   },
 
   platform: {
-    floor: 0xb1b4b6, edge: 0xd0d3d3, line: 0xf0b90b,
-    back: 0x6f777d,
+    // Light grey with white and black tiles in a slanting pattern (Mutiara Damansara, Taman Suntex).
+    floor: 0xbab9b6, edge: 0xd4d3d0, line: 0xf0b90b,
+    back: 0x6c7075,
     stands: stands({ bench: { kind: 'plank', seat: 0x3a4046, frame: 0x8d959a }, board: { frame: 0x23272b, pole: 0xbfc6ca }, bin: true }),
 
     // A slanting pattern of dark tiles across the platform, cut where the stairs go down.
     *more({ b, s, plain }, { p, end }) {
       const stairs = s.L.stairs.filter((q) => q.platform === s.L.platforms.indexOf(p));
       const A = p.edges[0] >= 0 ? 0.85 : 0, B = p.edges[1] >= 0 ? 0.85 : 0, step = plain ? 7.2 : 3.6, w = plain ? 2.4 : 1.2;
-      b.use(0x7f8589, KIND.tile, PLATFORM);
+      b.use(0x50545a, KIND.tile, PLATFORM);
       for (let u = -end + 2; u < end - 4; u += step) {
         const [a, c] = [p.a(u) + A, p.b(u) - B], d = (c - a) * 0.35, at = (v) => (u + (d * (v - a)) / (c - a));
         const cuts = [a, ...stairs.flatMap((q) => [q.v - 1.5, q.v + 1.5]).filter((v) => v > a && v < c).sort((x, y) => x - y), c];

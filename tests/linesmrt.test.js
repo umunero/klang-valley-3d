@@ -11,7 +11,7 @@ import { facing, heightAt, sectionOf } from '../src/stations/lines/mrt/body.js';
 import putrajaya from '../src/stations/lines/putrajaya.js';
 import { built, painted } from './built.js';
 
-const BLACK = 0x1c1f22, TILE = 0x7f8589;
+const BLACK = 0x1c1f22, TILE = 0x50545a;
 const near = (got, want, name = '') => assert.ok(Math.abs(got - want) < 1e-9, `${name} ${got} is not ${want}`);
 
 // ---------- which stations get them ----------

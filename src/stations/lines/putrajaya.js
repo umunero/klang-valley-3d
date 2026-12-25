@@ -12,6 +12,15 @@ const STEEL = 0xb9c0c4, DARK = 0x23272b, LAMP = 0xfff1d6, MUSTARD = 0xdca72a, SA
 const NAVY = 0x232d3d, TIMBER = 0xc79a4e, ORANGE = 0xc47a35, GREEN = 0x2faa5a, BLACK = 0x1c1f22, YELLOW = 0xf2c200;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 
+// A black chevron on the floor in front of a door, pointing at it: two bars that meet at (d, v). k is 1 or -1, the way away from the
+// edge of the platform. y: its height.
+function chevron(b, y, d, v, k) {
+  for (const side of [-1, 1]) {
+    const [ua, va, ub, vb] = [d + side * 0.45, v + k * 0.55, d, v], len = Math.hypot(ub - ua, vb - va), nu = (-(vb - va) / len) * 0.07, nv = ((ub - ua) / len) * 0.07;
+    facing(b, [[ua + nu, y, va + nv], [ua - nu, y, va - nv], [ub - nu, y, vb - nv], [ub + nu, y, vb + nv]], [0, 1, 0]);
+  }
+}
+
 const advert = stands({ board: { frame: 0x23272b, pole: 0xbfc6ca } });
 
 export default {
@@ -25,7 +34,9 @@ export default {
   },
 
   inside: {
-    floor: 0x8a8d90,
+    // Dark grey tiles in every hall of the photos (Kentonmen, UPM, Metro Prima). The walls around the stairs are clad in sand colour.
+    floor: 0x4d5054,
+    stairs: 0xcdb98a,
 
     // Strips of light metal with lines of warm lamps, and a few big black fans.
     *ceiling({ b }, { z0, z1, high, clear }) {
@@ -91,8 +102,9 @@ export default {
   },
 
   platform: {
-    floor: 0x5c6268, edge: 0x83898e, line: 0xf0b90b,
-    back: 0x5b6167,
+    // Dark charcoal tiles, with a pale band beside the doors and black chevrons on it (Kentonmen).
+    floor: 0x45484c, edge: 0xb4b2ab, line: 0xf0b90b,
+    back: 0x585b60,
 
     // Low blocks in red, two back to back between two tracks; every other place is a board with an advert.
     *stands(t, facts) {
@@ -105,42 +117,53 @@ export default {
       }
     },
 
-    // Lighter bands along the platform, not over the stairs.
+    // A pale band along each edge, 2 m wide, not over the stairs, and a black chevron on it in front of every door.
     *more({ b, s, plain }, { p, end }) {
-      const stairs = s.L.stairs.filter((q) => q.platform === s.L.platforms.indexOf(p));
-      const A = p.edges[0] >= 0 ? 0.85 : 0, B = p.edges[1] >= 0 ? 0.85 : 0;
-      b.use(0x8f959a, KIND.tile, PLATFORM);
-      for (const f of plain ? [0.5] : [0.28, 0.72]) {
+      const at = s.L.platforms.indexOf(p), stairs = s.L.stairs.filter((q) => q.platform === at), sides = [[0, p.a, 1], [1, p.b, -1]].filter(([e]) => p.edges[e] >= 0);
+      b.use(0xc9c7c0, KIND.tile, PLATFORM);
+      for (const [, f, k] of sides) {
         for (let u = -end + 2; u < end - 2; u += 6) {
-          const u1 = Math.min(u + 6, end - 2), v = (p.a(u) + A) * (1 - f) + (p.b(u) - B) * f, v1 = (p.a(u1) + A) * (1 - f) + (p.b(u1) - B) * f;
-          if (stairs.some((q) => Math.abs(v - q.v) < 1.9 && u1 > Math.min(q.u0, q.u1) - 0.3 && u < Math.max(q.u0, q.u1) + 0.3)) continue;
-          b.face([[u, 0.01, v - 0.3], [u, 0.01, v + 0.3], [u1, 0.01, v1 + 0.3], [u1, 0.01, v1 - 0.3]]);
+          const u1 = Math.min(u + 6, end - 2), [v0, v1, w0, w1] = [f(u) + k * 0.85, f(u1) + k * 0.85, f(u) + k * 2.85, f(u1) + k * 2.85];
+          if (stairs.some((q) => Math.abs((v0 + w0) / 2 - q.v) < 2.6 && u1 > Math.min(q.u0, q.u1) - 0.3 && u < Math.max(q.u0, q.u1) + 0.3)) continue;
+          facing(b, [[u, 0.01, v0], [u, 0.01, w0], [u1, 0.01, w1], [u1, 0.01, v1]], [0, 1, 0]);
+        }
+      }
+      b.use(BLACK, KIND.paint, PLATFORM);
+      for (const [e, f, k] of sides) {
+        for (const d of s.edges.find((q) => q.platform === at && q.track === p.edges[e])?.doors ?? []) {
+          if (Math.abs(d) < end - 3 && !stairs.some((q) => Math.abs(f(d) + k * 1.35 - q.v) < 1.6 && d > Math.min(q.u0, q.u1) - 0.8 && d < Math.max(q.u0, q.u1) + 0.8)) chevron(b, 0.02, d, f(d) + k * 1.35, k);
         }
       }
     },
   },
 
   // Below ground (Sentul Barat to Chan Sow Lin): a pale floor, a dark ceiling with long white lamps, tall black doors with a yellow strip on
-  // top, orange timber on the ways up. In life the wall has another colour in each station; here it is one (room.wall takes one colour).
+  // top, orange timber on the ways up. In life the wall has another colour in each station (see putrajaya-*.js): white where nothing else
+  // is known, as at Raja Uda and Persiaran KLCC.
   room: {
-    wall: 0xd8cfbd, floor: 0xd9d6ce, ceiling: 0x2a2d31, edge: 0x2a2d31,
+    wall: 0xe6e5e1, floor: 0xd9d6ce, ceiling: 0x2a2d31, edge: 0x2a2d31,
     screens: { frame: 0x15171a, header: 0x1f2226, strip: YELLOW },
     *build(t, { p, F, R, end, level }) {
       const { b, s, st } = t, island = p.edges[0] >= 0 && p.edges[1] >= 0, m = (u) => (p.a(u) + p.b(u)) / 2, y = F + 0.012;
+      // A grey band along each edge, from 0.8 to 2 m, under the chevrons (Hospital Kuala Lumpur, Chan Sow Lin). Not over the ways up.
+      const stairs = s.L.stairs.filter((q) => q.platform === s.L.platforms.indexOf(p));
+      b.use(0x9fa1a4, KIND.tile, { lit: t.lit });
+      for (const [e, f, k] of [[0, p.a, 1], [1, p.b, -1]]) {
+        if (p.edges[e] < 0) continue;
+        for (let u = -end + 1; u < end - 1; u += 6) {
+          const u1 = Math.min(u + 6, end - 1), [v0, v1, w0, w1] = [f(u) + k * 0.8, f(u1) + k * 0.8, f(u) + k * 2, f(u1) + k * 2];
+          if (stairs.some((q) => Math.abs((v0 + w0) / 2 - q.v) < 1.9 && u1 > Math.min(q.u0, q.u1) - 0.3 && u < Math.max(q.u0, q.u1) + 0.3)) continue;
+          facing(b, [[u, F + 0.007, v0], [u, F + 0.007, w0], [u1, F + 0.007, w1], [u1, F + 0.007, v1]], [0, 1, 0]);
+        }
+        yield;
+      }
       // A black chevron on the floor at every door, pointing at it.
       b.use(BLACK, KIND.paint, { lit: t.lit });
-      const bar = (ua, va, ub, vb, w = 0.14) => {
-        const len = Math.hypot(ub - ua, vb - va), nu = (-(vb - va) / len) * (w / 2), nv = ((ub - ua) / len) * (w / 2);
-        facing(b, [[ua + nu, y, va + nv], [ua - nu, y, va - nv], [ub - nu, y, vb - nv], [ub + nu, y, vb + nv]], [0, 1, 0]);
-      };
       for (const [e, f] of [[0, p.a], [1, p.b]]) {
         if (p.edges[e] < 0) continue;
         const k = e ? -1 : 1, doors = s.edges.find((q) => q.platform === (st.stacked ? level : 0) && q.track === p.edges[e])?.doors ?? [];
         for (const d of doors) {
-          if (Math.abs(d) > end - 1) continue;
-          const v = f(d) + k * 1.0;
-          bar(d - 0.45, v + k * 0.55, d, v);
-          bar(d + 0.45, v + k * 0.55, d, v);
+          if (Math.abs(d) <= end - 1) chevron(b, y, d, f(d) + k * 1.0, k);
         }
         yield;
       }
