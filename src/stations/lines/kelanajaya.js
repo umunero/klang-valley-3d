@@ -12,11 +12,11 @@
 import { KIND } from '../../world/build.js';
 import { gates, ends, stands, roof } from './parts.js';
 
-export const BLUE = 0x1f4f9e, NAVY = 0x17305e, RED = 0xc8242f, CREAM = 0xdcd5c3, SLATE = 0x9aa5b1, TEAL = 0x2a8f86, STEEL = 0xbfc6ca;
+const BLUE = 0x1f4f9e, NAVY = 0x17305e, RED = 0xc8242f, CREAM = 0xdcd5c3, SLATE = 0x9aa5b1, TEAL = 0x2a8f86, STEEL = 0xbfc6ca;
 const HALL = { night: 0.8 };
 
-// The pieces of the hall that the older stations share with the newer ones, in their colours.
-export const OLD = {
+// The pieces of the hall, in the colours of the older stations.
+const OLD = {
   gates: { body: 0x3a3f45, top: 0x15181c, wing: RED, plate: 0xf2c417, fence: 'bars', rail: 0xc9d0d4 },
   ends: {
     counter: { kind: 'desk', base: 0xe6e9ea, fascia: BLUE, frame: BLUE, sign: 'office' },
@@ -73,7 +73,7 @@ export default {
 
   shell: { roof: roof('shed', { under: 0xa9b4bf }) },
 
-  // Below the ground (Kampung Baru and Dang Wangi; KLCC and Masjid Jamek have files of their own): grey walls, a dark floor, a white ceiling,
+  // Below the ground (Kampung Baru and Dang Wangi; KLCC and Masjid Jamek are meant to get files of their own, Ampang Park has one here): grey walls, a dark floor, a white ceiling,
   // square white columns, platform doors with black frames and a red line.
   room: {
     wall: 0xc9cdcf, floor: 0x777c81,
