@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { at } from '../src/stations/bukitbintang/kit.js';
-import { CEILINGS, ESCALATORS, FLOORS, LIFT, OPENINGS, PLATFORM, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { CEILINGS, ESCALATORS, FLOORS, OPENINGS, PLATFORM, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
 import { HOLES, SIGNPOSTS } from '../src/stations/bukitbintang/shaft.js';
 import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
@@ -84,9 +84,6 @@ test('from everywhere on the platforms one sees the front of a wall, a floor or 
       // Where it leaves the room of the platforms: into the tunnel and into the hall one may look out.
       const a = local(eye), b = local(hit ? eye.map((p, k) => p + (to[k] - p) * hit.at) : to), top = FLOORS.upper + CEILINGS.upper;
       if (b[2] > PLATFORM.doors - 0.02 || b[1] > top - 0.02) continue;
-      // The door of the lift stands in the red wall and is in another file.
-      const door = a[0] + ((b[0] - a[0]) * (RED - a[2])) / (b[2] - a[2]);
-      if (b[2] < RED && door > LIFT.u0 && door < LIFT.u1) continue;
       const place = b.map((p) => p.toFixed(1)).join(', ');
       wrong.set(place, `${hit ? 'the back of a wall' : 'nothing'} at ${place}, from ${a.map((p) => p.toFixed(1)).join(', ')}`);
     }
