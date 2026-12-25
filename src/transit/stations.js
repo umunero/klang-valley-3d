@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { resting } from '../core/settle.js';
 import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onWay, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
-import { clamp } from '../core/math.js';
+import { clamp, time } from '../core/math.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
 import { geometryOf, meshing } from '../world/built.js';
@@ -39,6 +39,7 @@ const LEAF_VERTEX = `attribute vec4 aAt; attribute float aOpen; attribute vec4 a
 const LEAF = `transformed.x += aMore.x * aOpen;
   { float tc = cos(aAt.w), ts = sin(aAt.w); transformed = vec3(transformed.x * tc - transformed.z * ts, transformed.y, transformed.z * tc + transformed.x * ts) + aAt.xyz; }`;
 const LEAF_NORMAL = `{ float nc = cos(aAt.w), ns = sin(aAt.w); objectNormal = vec3(objectNormal.x * nc - objectNormal.z * ns, objectNormal.y, objectNormal.z * nc + objectNormal.x * ns); }`;
+const MOVING = { vertexTop: LEAF_VERTEX, vertex: LEAF, normal: LEAF_NORMAL };
 
 export class Stations {
   constructor(network, world, tracks, quality) {
@@ -50,11 +51,13 @@ export class Stations {
     this.solid = richMaterial('station');
     this.room = richMaterial('room', { options: { side: THREE.DoubleSide } });
     this.glass = glassMaterial('station');
-    this.leaf = richMaterial('leaf', { vertexTop: LEAF_VERTEX, vertex: LEAF, normal: LEAF_NORMAL });
-    this.leafGlass = glassMaterial('leaf', { vertexTop: LEAF_VERTEX, vertex: LEAF, normal: LEAF_NORMAL });
+    this.leaf = richMaterial('leaf', MOVING);
+    this.leafGlass = glassMaterial('leaf', MOVING);
+    this.ready = null; // makes the programs of surfaces that come later, see city.js
     this.poster = signMaterial(posterMap());
     this.display = new Display();
     this.led = signMaterial(this.display.map);
+    this.bright = signMaterial(this.display.map, 1.25); // for the screens that a station has of its own
     this.leaves = { full: leafShape(2.25), half: leafShape(1.32) };
     this.passages = passages(network.stations); // ways on foot between two stations, see passage.js
     this.list = network.stations.map((st) => this.prepare(st));
@@ -266,9 +269,11 @@ export class Stations {
     yield;
     s.inner.map = map;
     s.inner.material = signMaterial(map);
-    const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs();
-    b.move = g.move = this.frame(st);
-    const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, s, walls: [], floors: [], over: [], move: b.move, st };
+    const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs(), rooms = new Signs();
+    // own: the rooms of a station with surfaces of its own on strong devices, see `surfaces` in src/stations/README.md
+    const own = this.ready && !this.quality.plain && s.own?.file.room?.surfaces ? new Build() : b;
+    b.move = g.move = own.move = this.frame(st);
+    const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], move: b.move, st };
     s.stands = []; // what people walk around in the ticket hall
     s.plan = null;
     tools.wall = (x0, z0, x1, z1, lo, hi) => tools.walls.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo, st.y + hi);
@@ -301,16 +306,25 @@ export class Stations {
     if (s.passage?.stations[1]) yield* this.wayOnFoot(s, tools);
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
+    if (own !== b) s.inner.own = [this.put(s, 'inner', yield* meshing(own, this.room), group, false)];
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
+    if (rooms.idx.length) this.put(s, 'inner', rooms.mesh(s.own.below), group, false);
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
-    s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
+    s.ledMesh = this.put(s, 'inner', led.mesh(s.own?.file.room?.display ? this.bright : this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
     const pane = this.put(s, 'inner', yield* meshing(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
     yield;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over));
     this.platformDoors(s, group);
+    if (own !== b) this.dress(s);
+  }
+
+  // Puts the surfaces of its own on the rooms and the platform doors of a station. Until their programs are made it has the usual ones.
+  async dress(s) {
+    const { inner } = s, { room, pane } = await s.own.surfaces(s.st, this.ready, MOVING);
+    if (s.inner === inner) inner.own.forEach((mesh, i) => (mesh.material = i ? pane : room));
   }
 
   // The rooms of a way on foot to another station: what is below the ground belongs to the lower one.
@@ -342,7 +356,7 @@ export class Stations {
   platformDoors(s, group) {
     const under = s.kind === 'under';
     if (s.style === 'KT' || (!under && !['KG', 'PY'].includes(s.style))) return;
-    const shape = under ? this.leaves.full : this.leaves.half;
+    const { leaf } = (under && s.own?.file.room) || {}, shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : under ? this.leaves.full : this.leaves.half;
     s.gates = s.edges.filter((e) => e.stops.length).map((e) => {
       const n = e.doors.length;
       const rows = new Float32Array(n * 4);
@@ -364,15 +378,17 @@ export class Stations {
         g.instanceCount = n;
         g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), s.L.long + 10);
         const m = this.put(s, 'inner', new THREE.Mesh(g, material), group, false);
-        if (k === 'glass') m.renderOrder = 6;
+        if (k !== 'glass') continue;
+        m.renderOrder = 6;
+        s.inner.own?.push(m);
       }
       return { edge: e, open, now: 0 };
     });
   }
 
   // Opens and closes platform doors and shows the next trains.
-  // at: the station somebody is in, if any, y: how high they are.
-  tick(dt, trains, at, y = 0) {
+  // at: the station somebody is in, if any, y: how high they are, hours: the time of day.
+  tick(dt, trains, at, y = 0, hours = 12) {
     let here = null, near = Infinity;
     for (const s of this.list) {
       if (!s.inner?.ready) continue;
@@ -396,10 +412,11 @@ export class Stations {
     const now = Math.floor(this.network.clock);
     if (here && now !== this.shown) {
       this.shown = now;
+      const look = here.own?.file.room?.display;
       this.display.draw([0, 1].map((d) => here.st.stops.filter((q) => q.d === d).flatMap((q) => {
         const stop = here.edges.flatMap((e) => e.stops).find((k) => k.l === q.l && k.d === q.d);
-        return stop && stop.i < stop.line.stops[d].length - 1 ? this.network.waits(stop, 2).map((wait) => ({ to: stop.line.ends[d], wait })) : [];
-      }).sort((a, b) => a.wait - b.wait)));
+        return stop && stop.i < stop.line.stops[d].length - 1 ? this.network.waits(stop, look?.next ?? 2).map((wait) => ({ to: stop.line.ends[d], wait })) : [];
+      }).sort((a, b) => a.wait - b.wait)), look, time(hours * 60));
     }
   }
 
@@ -1692,11 +1709,12 @@ function* underRooms(t) {
   const { L } = s;
   const lit = 0.84;
   t.lit = lit;
-  b.always = 0.6;
+  b.always = t.own.always = 0.6;
   s.lifts = [];
   const { end } = L;
   const bare = s.style === 'KT'; // the airport trains have no platform doors
-  // thick: how far its wall stands out. whole: the station draws the whole room itself, here it only gets what people stand on and bump into
+  // thick: how far its wall stands out. whole: the station draws the whole room itself, here it only gets what people stand on and bump into.
+  // tunnel: how much light is in the tunnel behind the glass, if it is darker than usual
   const look = s.own?.file.room ?? {}, thick = look.thick ?? 0, { screens = {}, column = {}, whole = false } = look;
   const paint = look.wall ?? [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
   const levels = st.stacked ? [0, 1] : [0];
@@ -1785,6 +1803,8 @@ function* underRooms(t) {
       }
     }
     // The space for the trains, a little longer than the room.
+    const dim = look.tunnel ?? 0.3;
+    b.always = Math.min(0.6, look.tunnel ?? 0.6);
     for (const e of [0, 1]) {
       yield;
       if (p.edges[e] < 0) continue;
@@ -1795,7 +1815,7 @@ function* underRooms(t) {
         const [u0, u1] = [long[k - 1], long[k]];
         const z = (u, d) => L.at(lane, u) + d;
         const far = 2.35 * k1, near = -(st.width / 2 + 0.12) * k1;
-        b.use(0x6f7376, KIND.concrete, { lit: 0.3 });
+        b.use(0x6f7376, KIND.concrete, { lit: dim });
         b.face([[u0, dy - 0.4, z(u0, far)], [u1, dy - 0.4, z(u1, far)], [u1, R, z(u1, far)], [u0, R, z(u0, far)]]);
         b.face([[u0, R - 0.1, z(u0, far)], [u1, R - 0.1, z(u1, far)], [u1, R - 0.1, z(u1, near)], [u0, R - 0.1, z(u0, near)]]);
         b.face([[u0, dy - 0.4, z(u0, near)], [u1, dy - 0.4, z(u1, near)], [u1, F, z(u1, near)], [u0, F, z(u0, near)]]);
@@ -1807,9 +1827,10 @@ function* underRooms(t) {
       // A room that ends before the tunnel begins: from its end wall on there is a wall beside the track.
       if (end < st.platform / 2 + 8) for (const [u0, u1] of [[long[0], -end], [end, long.at(-1)]]) {
         const z = (u) => L.at(lane, u) - (st.width / 2 + 0.12) * k1;
-        b.use(0x6f7376, KIND.concrete, { lit: 0.3 }).face([[u0, dy - 0.4, z(u0)], [u1, dy - 0.4, z(u1)], [u1, R, z(u1)], [u0, R, z(u0)]]);
+        b.use(0x6f7376, KIND.concrete, { lit: dim }).face([[u0, dy - 0.4, z(u0)], [u1, dy - 0.4, z(u1)], [u1, R, z(u1)], [u0, R, z(u0)]]);
       }
     }
+    b.always = 0.6;
     // End walls
     b.use(paint, KIND.panel, { lit });
     for (const e of [-end, end]) {
@@ -1849,7 +1870,7 @@ function* underRooms(t) {
       else for (const u of [-30, -12, 12, 30]) hanging(t, u % 4 ? PART.name : PART[`dir${d}`], [u, F + 2.5, f(u) + k * 1.4], 2.7, 0.34, 'z', t.signs, { over: () => R });
       for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led, { over: () => R });
     }
-    if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
+    if (look.build) yield* look.build({ ...t, b: t.own, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
     // Escalators up to the street
     for (const k of [-1, 1]) {
       yield;
@@ -1900,6 +1921,13 @@ function pillar(t, { wide, deep = wide, color = 0xe7e4dc, foot }, u, v, F, R) {
     const [p2, q2] = ring[(k + 1) % ring.length];
     t.wall(u + p, v + q, u + p2, v + q2, F, R);
   });
+}
+
+// The doors that a station has of its own, see `leaf` in src/stations/README.md.
+function leafOf(draw, plain) {
+  const b = new Build(), g = new Build(), moves = (k) => (b.more = g.more = [k * 0.94, 0, 0, 0]);
+  draw({ b, g, plain, moves, stays: () => moves(0) });
+  return { solid: geometryOf(b), glass: geometryOf(g) };
 }
 
 function leafShape(high) {

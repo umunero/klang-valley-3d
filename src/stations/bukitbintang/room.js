@@ -14,7 +14,7 @@ export const room = {
   tunnel: 0.03, // the real tunnel is dark behind the glass
   build: platform,
   leaf,
-  display: { w: 1024, h: 256, paint: display },
+  display,
   // The surfaces for strong devices, and which pictures they mirror: over the doors, between them, and on the columns.
   surfaces: () => import('./mirror.js'),
   pictures: (part) => ({

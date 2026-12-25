@@ -9,7 +9,9 @@ import { UP, flat, mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
+import { room } from './bukitbintang/room.js';
 import { shell } from './bukitbintang/shell.js';
+import { rooms } from './bukitbintang/signs.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
 import { boardAcross, board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
@@ -118,7 +120,7 @@ function porch({ b, g, plain, wall, high }, x0, x1, z0, z1) {
   for (const z of plain ? [-1.2] : [0.6, -1.2, -3]) b.beam([x0 + 0.4, y(z) - 0.26, z], [x1 - 0.4, y(z) - 0.26, z], 0.09, 0.04);
 }
 
-// ---------- the platforms below ground ----------
+// ---------- below ground: the platforms are in bukitbintang/room.js ----------
 
 const REDS = [0xd8281c, 0xc21f17, 0xe5402c, 0xa81712, 0xcf2a20];
 
@@ -145,45 +147,6 @@ function* redWall({ b, plain }, { u0, u1, F, R, wall, k, n, rows, skip = () => f
     }
   }
 }
-
-const room = {
-  wall: 0x9c1510, floor: 0xc9c7c2, ceiling: 0x25272b, thick: 0.13,
-  // The red wall, and the dark floor in front of it.
-  *build(t, { p, F, R, end, level }) {
-    const { b, plain, st } = t, left = p.edges[0] < 0, k = left ? 1 : -1, wall = left ? p.a : p.b, lit = 0.84;
-    // The escalators stand in front of some pieces.
-    yield* redWall(t, { u0: -end, u1: end, F, R, wall, k, n: level * 3 + st.id, rows: 4, skip: (u) => Math.abs(u) > 7.4 && Math.abs(u) < 18.4 });
-    // A black skirting, and dark red stone on the floor.
-    b.use(0x17171a, KIND.paint, { lit }).box(-end, end, F, F + 0.2, wall(0), wall(0) + k * 0.12, k > 0 ? 'YZ' : 'Yz');
-    b.use(0x6d1a16, KIND.tile, { lit });
-    flat(b, [[-end, F + 0.004, wall(0)], [end, F + 0.004, wall(0)], [end, F + 0.004, wall(0) + k * 1.9], [-end, F + 0.004, wall(0) + k * 1.9]], UP);
-    // White half columns with a red stripe.
-    for (const u of [-46.5, -28.5, 28.5, 46.5]) {
-      if (Math.abs(u) > end - 1) continue;
-      const z = wall(u) + k * 0.12;
-      b.use(0xe9e6df, KIND.panel, { lit }).tube([u, F, z], [u, R, z], 0.3, 0.3, plain ? 8 : 16, false);
-      b.use(0xc21f17, KIND.paint, { lit }).tube([u, F + 1.3, z], [u, F + 1.42, z], 0.307, 0.307, plain ? 8 : 16, false);
-      t.wall(u - 0.3, wall(u) + k * 0.42, u + 0.3, wall(u) + k * 0.42, F, R);
-    }
-    // Small lamps in the dark ceiling.
-    b.use(0xfff4dc, 0, { glow: 1 });
-    if (!plain) for (let u = -end + 2; u < end - 1; u += 2.4) for (const f of [0.28, 0.72]) { const z = mix(p.a(u), p.b(u), f); b.box(u - 0.09, u + 0.09, R - 0.03, R - 0.005, z - 0.09, z + 0.09, 'y'); }
-    // The way up, over the foot of both escalators.
-    for (const e of [-1, 1]) {
-      const u = e * 18.2, z = wall(u) + k * 1.4, y = F + 2.5;
-      b.use(0x15171a, 0, { night: 0.7 }).box(u - 0.03, u + 0.03, y - 0.03, y + 0.55, z - 1.3, z + 1.3);
-      boardAcross(t, 'wayOut', u + e * 0.04, y, z, 2.5, 0.52, e);
-    }
-    // Which exit leads where, between a poster and a bench.
-    yield;
-    {
-      const u = -1.5;
-      const z = wall(u) + k * 0.17, h = k / 2;
-      b.use(0x15171a, KIND.paint, { lit: 0.6 }).box(u - 1.66, u + 1.66, F + 0.88, F + 2.46, wall(u), wall(u) + k * 0.16);
-      board(t, 'exits', [[u - 3.2 * h, F + 0.92, z], [u + 3.2 * h, F + 0.92, z], [u + 3.2 * h, F + 2.42, z], [u - 3.2 * h, F + 2.42, z]]);
-    }
-  },
-};
 
 // ---------- the hall between the platforms and the street ----------
 
@@ -388,7 +351,7 @@ export default {
   id: 'bukitbintang', x: -20, z: 1290, r: 190,
   // Strips without trees: [x, z, x, z, width].
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
-  boards, entrances, room, hall, doors, seat: 0x33363b, shell,
+  boards, entrances, room, rooms, hall, doors, seat: 0x33363b, shell,
   // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {
