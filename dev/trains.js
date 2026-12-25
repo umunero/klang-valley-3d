@@ -2,7 +2,11 @@
 // with the light and the materials of the game, by day or at night. Metres, the train runs along +x, its nose at x = tip.
 //
 //   await studio.show({ line: 'PY', view: 'platform' })                  one picture on the page
-//   await studio.send(studio.views('PY'), 'putrajaya/after', 'http://127.0.0.1:5196')   all views, sent to a small server that saves them
+//   await studio.show({ line: 'PY', cam: [50, 2, 0], aim: [45, 2, 0], fov: 46, w: 800, h: 600, doors: 0 })     a camera of your own
+//   await studio.send(studio.views('PY'), 'putrajaya/after')           all views of a line, posted to a small server of your own that saves them
+//
+// `send` is only for sheets of pictures. It posts every picture (a data URL of a jpeg) to POST http://127.0.0.1:5196/<tag>/<name>.jpg, so it
+// needs a server that writes the body to that file. Such a server is not in the repository. Without it use `show` and look at the page.
 //
 // A view is { line, view: 'platform' | 'far' | 'side' | 'front' | 'inside' | 'across' | 'cab' | 'roof', hours, level, doors, cars, w, h },
 // or the numbers themselves: { cam: [x, y, z], aim: [x, y, z], fov }. level 0, 1, 2 forces the kind of every car (as seen from near, some
@@ -145,18 +149,21 @@ window.studio = {
     if (lods) for (const level of [1, 2]) out.push({ name: `${line}-close-lod${level}`, line, view: 'close', level, doors });
     return out;
   },
+  // Draws the picture on the canvas of the page. It stays there until the next one.
   async show(v) {
     const data = await render(v);
-    const img = new Image();
-    img.src = data;
     return data.length;
   },
-  // Sends every picture to the small server (node dev/trains-receiver.mjs), which writes <tag>/<name>.jpg.
+  // Posts every picture to a small server of your own, which writes <tag>/<name>.jpg (see the top of this file).
   async send(list, tag, url = 'http://127.0.0.1:5196') {
     const sent = [];
     for (const v of list) {
       const data = await render(v);
-      await fetch(`${url}/${tag}/${v.name ?? `${v.line}-${v.view}`}.jpg`, { method: 'POST', body: data });
+      try {
+        await fetch(`${url}/${tag}/${v.name ?? `${v.line}-${v.view}`}.jpg`, { method: 'POST', body: data });
+      } catch (e) {
+        throw new Error(`studio.send needs a server at ${url} that saves what it gets (it is not in the repository). Use studio.show instead.`);
+      }
       sent.push(v.name);
     }
     return sent.length;
