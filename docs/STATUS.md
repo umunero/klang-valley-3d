@@ -4,14 +4,16 @@
 
 On 25 December 2026 several sessions on three devices built this version at the same time, and the leader joined it.
 
-**In work: the MRT station Bukit Bintang, inside.** The owner knows the station and found that what is in `main` is "all wrong". It is being built anew after a film, a cross-section and the
-map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). What stands below about its hall, stairs and platforms is the old one.
+**New: the MRT station Bukit Bintang, inside.** The owner knows the station and found that the old one was "all wrong". It was built anew after a film, a cross-section of the engineers
+and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
+above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. Nobody
+who knows the station has walked through the new one yet.
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
 - **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
-  its own stations, and the avatar is a traveller in a batik shirt. The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong. So the insides of the
+  its own stations, and the avatar is a traveller in a batik shirt. The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it is built anew now. So the insides of the
   other underground stations are not to be trusted either, until somebody compares them with a film.
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
@@ -49,7 +51,7 @@ map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero
   [handover/lines.md](handover/lines.md)
 - **Places like the real ones**, after photos, videos, Street View and OpenStreetMap, with the street in front of them. What matches and what does not stands in
   [places/](places):
-  - **Bukit Bintang** (MRT and monorail): five glass entrances, the red wall below ground, a ticket hall to walk through, the roofed bridges to Lot 10 and
+  - **Bukit Bintang** (MRT and monorail): five glass entrances, the whole MRT station below them at its real place and with its real sizes, the roofed bridges to Lot 10 and
     Sungei Wang, the crossing with its giant screens, Lot 10, WOLO, Fahrenheit 88, Starhill, the gate of Pavilion, Jalan Alor, the names of 64 shops
   - **KLCC**: street stairs A and B, the hall with both rows of gates, the tunnel to the doors of Suria KLCC, the front of Avenue K, the platform
   - **KL Sentral** and **Muzium Negara**: glass entrances, the front of the National Museum, the walkway between them, the main hall
@@ -123,10 +125,12 @@ The next steps are in [NEXT.md](NEXT.md).
 - Nobody has ridden along every line from end to end with all new stations and trains.
 - The colours and shapes were read from photos by eye. Many heights and lengths are guesses, the pages in [places/](places) say which.
 - At KL Sentral one still jumps to KLIA Transit and to the monorail. The guide does not know the bridges that begin at a door of a ticket hall.
-- Bukit Bintang was looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
-  into all entrances, through the hall to both platforms, back out by every exit, and over the bridges. An imitated good phone
-  is as smooth there as before (60 pictures a second); for the weak one see [devices.md](devices.md). Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
-  is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
+- **The new inside of the MRT station Bukit Bintang** was looked at in hidden Chrome on the Surface, by day and by night, on "medium" and "lowest", from every escalator and out of a train, and
+  somebody followed the guide in by Pintu D, out by Pintu F and out by Pintu C. One picture takes 6 to 9 ms there on "medium" (4 to 5 in the old station), about 2 ms on "lowest" as before.
+  Not tried: real phones and tablets, Safari, Firefox. One cannot ride in the lift, and Pintu B is missing because it is not open.
+- The streets around Bukit Bintang were looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
+  into all entrances and over the bridges. An imitated good phone
+  is as smooth there as before (60 pictures a second); for the weak one see [devices.md](devices.md). Simplified: shop names hang on
   the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical. The new crossing and malls
   were looked at on the same Mac, by day and by night, on "high" and three of them on "lowest"; their speed was not measured.
   They have 18,600 triangles seen from afar and 21,900 more close by (7,700 and 7,400 on weak devices). The lamps of the
