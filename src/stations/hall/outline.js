@@ -91,8 +91,9 @@ export function edges(rings, gaps = []) {
       const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (long < TINY) return;
       const along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      const room = (k) => within(rings, m[0] - along[1] * k * 0.01, m[1] + along[0] * k * 0.01), k = room(1) ? 1 : -1;
-      if (of && k < 0 && !room(-1)) return; // an opening that ends at the wall of the room
+      // The room is inside the outline and around the others, also where one of them stands right there.
+      const beside = (list, k) => within(list, m[0] - along[1] * k * 0.01, m[1] + along[0] * k * 0.01), k = beside([ring], 1) === !of ? 1 : -1;
+      if (of && !beside(rings, k)) return; // an opening that ends at the wall of the room
       const n = [-along[1] * k + 0, along[0] * k + 0];
       out.push({ a, b, n, along, long, ring: of });
     });
@@ -115,4 +116,16 @@ export function edges(rings, gaps = []) {
     }
     return parts;
   });
+}
+
+// Where blocks stand at the outline of a room, as gaps for edges(): behind them there is nothing to see of its wall.
+export function behind([outline, ...blocks]) {
+  const on = (p) => outline.some((a, i) => {
+    const b = outline[(i + 1) % outline.length], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, t = Math.min(1, Math.max(0, ((p[0] - a[0]) * (b[0] - a[0]) + (p[1] - a[1]) * (b[1] - a[1])) / (l * l)));
+    return Math.hypot(a[0] + (b[0] - a[0]) * t - p[0], a[1] + (b[1] - a[1]) * t - p[1]) < 0.01;
+  });
+  return blocks.flatMap((ring) => ring.flatMap((a, i) => {
+    const b = ring[(i + 1) % ring.length], at = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    return [a, at, b].every(on) ? [{ at, half: Math.hypot(b[0] - a[0], b[1] - a[1]) / 2 }] : [];
+  }));
 }

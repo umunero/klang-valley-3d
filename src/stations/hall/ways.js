@@ -53,9 +53,9 @@ export function* wayUp(all, { y: F, high }, { at, dir, half, lanes, rise, glass 
     b.use(floor, KIND.tile, { lit: LIT }).box(0, FOOT + 0.4, 0, 0, -half, half, 'Y');
     const [p, q] = [spot(-0.05, -half), spot(-0.05, half)], [r, s] = [spot(FOOT + 0.3, half), spot(FOOT + 0.3, -half)];
     t.floor([p, q, r, s].map(([u, v]) => [u, F, v]));
-    // The walls at both sides, up to the ceiling. Where one looks in from the hall they begin above it, and below that is glass.
+    // The walls at both sides, up to the ceiling. Where one looks in from the hall they begin above its ceiling, and below that is glass.
     for (const k of [-1, 1]) {
-      const low = (x) => (k === glass ? Math.max(high, steps(x) - 0.4) : Math.max(0, steps(x) - 0.4)), cuts = [...new Set([...xs, FOOT + 1.5, FOOT + (high + 0.4) * SLOPE])].sort((x, y) => x - y);
+      const low = (x) => (k === glass ? Math.max(high + 0.02, steps(x) - 0.4) : Math.max(0, steps(x) - 0.4)), cuts = [...new Set([...xs, FOOT + 1.5, FOOT + (high + 0.4) * SLOPE])].sort((x, y) => x - y);
       b.use(WHITE, KIND.panel, { lit: LIT });
       for (let i = 1; i < cuts.length; i++) {
         const c = [[cuts[i - 1], low(cuts[i - 1])], [cuts[i], low(cuts[i])], [cuts[i], top(cuts[i])], [cuts[i - 1], top(cuts[i - 1])]];

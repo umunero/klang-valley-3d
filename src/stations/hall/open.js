@@ -6,7 +6,7 @@ import { toWorld } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat } from '../../world/fronts.js';
 import { GLASS, LAMP } from '../parts.js';
-import { clip, edges, pieces, spans, within } from './outline.js';
+import { behind, clip, edges, pieces, spans, within } from './outline.js';
 
 const LIT = 0.84;
 const LAP = 0.002; // so far pieces of a floor reach over each other
@@ -96,20 +96,23 @@ function* ceilings(t, { y: F, high, ceiling }, shape) {
       }
     }
   }
-  for (const { at, up = 0 } of ceiling.lamps ?? []) spot(b, at, R + up);
+  for (const [i, { at, up = 0 }] of (ceiling.lamps ?? []).entries()) {
+    if (i % 40 === 0) yield;
+    spot(b, at, R + up);
+  }
   // Long dark beams under it.
   b.use(0x17181a, KIND.paint, { lit: LIT });
   for (const [u0, u1, v0, v1, deep] of ceiling.beams ?? []) b.box(u0, u1, R - deep, R + 0.02, v0, v1, 'xXyzZ');
 }
 
-// The closed sides of a field of the ceiling that lies higher or lower than the ceiling around it, R. Where it ends at a wall there is none.
+// The closed sides of a field of the ceiling that lies higher or lower than the ceiling around it, R. A lower one needs none where it ends at a wall.
+// A higher one does: the wall may end at R, when somebody else draws it. There it begins a little lower and before the wall.
 function sides(b, field, shape, y, top, R) {
   b.use(0x1b1a19, KIND.paint, { lit: LIT });
   for (const { a, b: c, n } of edges([field])) {
-    if (!within(shape, (a[0] + c[0]) / 2 - n[0] * 0.05, (a[1] + c[1]) / 2 - n[1] * 0.05)) continue;
-    const sheet = (lo, hi, k) => flat(b, [[a[0], lo, a[1]], [c[0], lo, c[1]], [c[0], hi, c[1]], [a[0], hi, a[1]]], [n[0] * k, 0, n[1] * k]);
-    if (top > R) sheet(Math.max(y, R), top, 1);
-    if (y < R) sheet(y, R, -1);
+    const sheet = (lo, hi, k, off = 0) => flat(b, [[a, lo], [c, lo], [c, hi], [a, hi]].map(([p, h]) => [p[0] + n[0] * off, h, p[1] + n[1] * off]), [n[0] * k, 0, n[1] * k]), open = within(shape, (a[0] + c[0]) / 2 - n[0] * 0.05, (a[1] + c[1]) / 2 - n[1] * 0.05);
+    if (top > R) sheet(Math.max(y, R) - (open ? 0 : 0.02), top, 1, open ? 0 : 0.04);
+    if (y < R && open) sheet(y, R, -1);
   }
 }
 
@@ -124,7 +127,7 @@ function spot(b, [u, v], y) {
 // else draws, as rectangles their middle lies in; people still bump into them.
 function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
   const { b } = t, R = F + high, foot = 0.25, band = wall.band === undefined ? 0 : 0.42, lean = band * 1.25, joint = 0.9 / (wall.joint ?? 2.3);
-  const all = edges(shape, gaps).map((e) => ({ ...e, drawn: !leave.some((box) => boxed(middle([e.a, e.b]), box)) }));
+  const all = edges(shape, [...gaps, ...behind(shape)]).map((e) => ({ ...e, drawn: !leave.some((box) => boxed(middle([e.a, e.b]), box)) }));
   let n = 0;
   for (const piece of all) {
     const { a, b: c, n: to, drawn } = piece;
@@ -136,7 +139,7 @@ function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
     const sheet = (y0, y1, off = 0, over = off) => flat(b, [at(a, p, off, y0), at(c, q, off, y0), at(c, q, over, y1), at(a, p, over, y1)], out,
       [[0, (y0 - F) * joint], [long, (y0 - F) * joint], [long, (y1 - F) * joint], [0, (y1 - F) * joint]]);
     b.use(wall.color, wall.kind ?? KIND.panel, { lit: wall.lit ?? LIT });
-    sheet(F + foot, R + 0.3);
+    sheet(F + foot - 0.1, R + 0.3); // it goes on behind its foot, which stands a little before it
     b.use(wall.skirting ?? 0x17171a, KIND.paint, { lit: LIT });
     sheet(F, F + foot, 0.012);
     if (band) {
@@ -179,8 +182,11 @@ function* wells(t, { y: F, rim, openings = [], heads = [], well = {} }, shape) {
     b.use(well.color ?? 0xe9e8e3, KIND.panel, { lit: LIT });
     sheet(rim, F - TRIM);
   }
-  yield;
-  for (const { a, b: c, ring } of edges(shape, heads)) if (ring >= first) railing(t, F, a, c);
+  for (const { a, b: c, ring } of edges(shape, heads)) {
+    if (ring < first) continue;
+    yield;
+    railing(t, F, a, c);
+  }
 }
 
 // Glass between steel posts with a round bar on top, from place to place.

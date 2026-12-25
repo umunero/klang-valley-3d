@@ -53,6 +53,11 @@ test('the walls around a shape look into it, also around a block that stands in 
   assert.equal(edges([HALL, BLOCK]).length, HALL.length + BLOCK.length);
 });
 
+test('a wall looks into the room also where a block stands before its middle', () => {
+  const room = [[0, 0], [10, 0], [10, 6], [0, 6]], block = [[4, 0], [6, 0], [6, 2], [4, 2]];
+  assert.deepEqual(edges([room, block]).find(({ ring, a, b }) => !ring && !a[1] && !b[1]).n, [0, 1]);
+});
+
 test('where stairs begin the wall has a gap, of just their width', () => {
   const gaps = [{ at: [60, 2.65], half: 1.5 }, { at: [-94, 0], half: 1 }];
   const all = edges([HALL]), cut = edges([HALL], gaps), long = (list) => list.reduce((s, { a, b }) => s + Math.hypot(b[0] - a[0], b[1] - a[1]), 0);
