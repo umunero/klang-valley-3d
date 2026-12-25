@@ -5,6 +5,7 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
 import { buildCar, familyOf, layoutOf, LOOKS, seatsOf } from '../src/transit/cars.js';
+import { outlineOf } from '../src/transit/noses.js';
 import { DOORWAYS, Network } from '../src/transit/network.js';
 
 const network = new Network(JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url)))));
@@ -90,5 +91,27 @@ test('a nose with a lamp has lamps that shine white in front and red behind (the
     let lamps = 0;
     for (let i = 0; i < r.solid.more.length; i += 4) if (r.solid.more[i + 2] === 1) lamps++;
     assert.ok(lamps > 0, `${family} has head lamps`);
+  }
+});
+
+test('every painted area and bulge on a nose is convex, and every bulge stands on the skin', () => {
+  for (const [family, look] of Object.entries(LOOKS)) {
+    const shapes = [...(look.face.decals ?? []), ...(look.face.bulges ?? [])];
+    for (const d of shapes) {
+      for (const round of [1, 2, 5]) {
+        const loop = outlineOf(d, round), area = loop.reduce((a, [z, y], i) => { const [z2, y2] = loop[(i + 1) % loop.length]; return a + z * y2 - z2 * y; }, 0);
+        const turns = loop.map(([az, ay], i) => { const [bz, by] = loop[(i + 1) % loop.length], [cz, cy] = loop[(i + 2) % loop.length]; return Math.sign((bz - az) * (cy - by) - (by - ay) * (cz - bz)) * Math.sign(area); });
+        assert.ok(turns.every((t) => t >= 0), `${family}: a ${d.s} is not convex (round ${round})`);
+      }
+    }
+    for (const m of look.face.bulges ?? []) assert.ok(m.out > 0 && m.out < 0.6 && m.c.length === 2, `${family}: a bulge stands out a little`);
+  }
+});
+
+test('a taper has rows from the top down, and its width stays inside the car', () => {
+  for (const [family, look] of Object.entries(LOOKS)) {
+    for (const d of [...(look.face.decals ?? []), ...(look.face.bulges ?? [])].filter((x) => x.s === 'taper')) {
+      d.rows.forEach(([y, half], i) => { if (i) assert.ok(y < d.rows[i - 1][0], `${family}: rows go down`); assert.ok(half >= 0 && half < 2, `${family}: a sensible width`); });
+    }
   }
 });

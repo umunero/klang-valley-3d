@@ -38,6 +38,7 @@ function radii(rim, [cz, cy], n = 720) {
 }
 
 // The skin: how high it stands over the end plane, where it points, and a point on it with a little room above it.
+// f.bulges are parts that stand out of the skin with a steep edge, like the bill of a nose: { ...an outline as a painted area has, c, out, q }.
 export function skinOf(f, L, rim) {
   const c = f.c, radius = radii(rim, c);
   const rho = (z, y) => Math.hypot(z - c[0], y - c[1]) / radius(Math.atan2(y - c[1], z - c[0])); // 0 in the middle, 1 at the outline
@@ -47,18 +48,24 @@ export function skinOf(f, L, rim) {
     for (const m of f.bumps ?? []) h += m.amp * Math.exp(-(((z - m.z) / m.w) ** 2 + ((y - m.y) / m.h) ** 2)) * k;
     return Math.max(0, h);
   };
+  const bulges = (f.bulges ?? []).map((m) => {
+    const loop = outlineOf(m, 5), radial = radii(loop, m.c), q = m.q ?? 3;
+    return { m, loop, rise: (z, y) => { const p = Math.hypot(z - m.c[0], y - m.c[1]) / radial(Math.atan2(y - m.c[1], z - m.c[0])); return p >= 1 ? 0 : m.out * (1 - p ** q) ** (1 / q); } };
+  });
+  const lift = (z, y) => { let h = 0; for (const m of bulges) h += m.rise(z, y); return h; };
   // The lean and the bumps push the lower part out further than L. The whole skin is pressed back until its tip is at L,
   // so that a train is not longer than its cars say, and platforms and buffer stops keep their places.
   let [z0, z1, y0, y1, top] = [Infinity, -Infinity, Infinity, -Infinity, 0];
   for (const [z, y] of rim) { z0 = Math.min(z0, z); z1 = Math.max(z1, z); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24; j++) top = Math.max(top, raw(z0 + ((z1 - z0) * i) / 24, y0 + ((y1 - y0) * j) / 24));
+  for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24; j++) { const z = z0 + ((z1 - z0) * i) / 24, y = y0 + ((y1 - y0) * j) / 24; top = Math.max(top, raw(z, y) + lift(z, y)); }
   const press = top > L ? L / top : 1;
   const height = (z, y) => raw(z, y) * press;
-  const normal = (z, y) => {
+  const normalOf = (h) => (z, y) => {
     const e = 0.012;
-    return unit([1, -(height(z, y + e) - height(z, y - e)) / (2 * e), -(height(z + e, y) - height(z - e, y)) / (2 * e)]);
+    return unit([1, -(h(z, y + e) - h(z, y - e)) / (2 * e), -(h(z + e, y) - h(z - e, y)) / (2 * e)]);
   };
-  return { rho, height, normal, radius };
+  const whole = (z, y) => height(z, y) + lift(z, y) * press; // the skin and the bulges
+  return { rho, height, normal: normalOf(height), radius, bulges, whole, wholeNormal: normalOf(whole) };
 }
 
 // A flat piece with every corner pointing its own way, put the right way round: it looks to where n points.
@@ -82,9 +89,26 @@ export function rrect(w, h, r, round) {
   return out;
 }
 
-// The outline of a painted area round its own middle: [[z, y], ...].
-function outlineOf(d, round) {
+// A convex outline from rows [[y, half width], ...], from the top down: the right side goes down, the left side comes up, and the corners
+// are cut `smooth` times. A row with the width 0 is a point. [[z, y], ...]
+function taper(rows, smooth) {
+  let pts = rows.map(([y, h]) => [h, y]);
+  for (let i = rows.length - 1; i >= 0; i--) if (rows[i][1] > 0) pts.push([-rows[i][1], rows[i][0]]);
+  for (let k = 0; k < smooth; k++) {
+    const next = [];
+    for (let i = 0; i < pts.length; i++) {
+      const p = pts[i], q = pts[(i + 1) % pts.length];
+      next.push([0.75 * p[0] + 0.25 * q[0], 0.75 * p[1] + 0.25 * q[1]], [0.25 * p[0] + 0.75 * q[0], 0.25 * p[1] + 0.75 * q[1]]);
+    }
+    pts = next;
+  }
+  return pts;
+}
+
+// The outline of a painted area round its own middle: [[z, y], ...]. A taper and a poly have their points in the plane already.
+export function outlineOf(d, round) {
   if (d.s === 'poly') return d.pts;
+  if (d.s === 'taper') return taper(d.rows, round >= 5 ? d.smooth ?? 2 : Math.max(0, (d.smooth ?? 2) - 1));
   let out = [];
   if (d.s === 'ellipse') {
     const m = 8 + round * 4;
@@ -174,6 +198,27 @@ export function nose(b, { f, xa, L, line, detail = 'near' }) {
     for (const q of pieces) piece(b, q.map((v) => v.p), q.map((v) => v.n), [1, 0, 0]);
   }
   b.more = [0, 0, 0, 0];
+  // Parts that stand out of the skin: a skin of their own, with its edge just under the main skin, in the colour of the skin.
+  b.use(f.skin, KIND.paint, { night: 0.12, tint: f.tint ? 1 : 0 });
+  for (const { m, loop, rise } of S.bulges) {
+    if ((m.lod ?? 1) < LEVEL[detail]) continue;
+    const rings = detail === 'near' ? 5 : 2, segs = detail === 'near' ? 40 : 14, radial = radii(loop, m.c), net = new Map();
+    const at = (k, j) => {
+      const id = k === 0 ? 0 : k * segs + (j % segs) + 1;
+      if (!net.has(id)) {
+        const a = ((j % segs) / segs) * TAU, r = radial(a), p = 1 - (1 - k / rings) ** 2.2;
+        const z = m.c[0] + Math.cos(a) * r * p, y = m.c[1] + Math.sin(a) * r * p;
+        net.set(id, { p: [xa + S.whole(z, y) - (k === rings ? 0.012 : 0), y, z], n: S.wholeNormal(z, y) });
+      }
+      return net.get(id);
+    };
+    for (let k = 1; k <= rings; k++) {
+      for (let j = 0; j < segs; j++) {
+        const tris = k === 1 ? [[at(1, j), at(1, j + 1), at(0, 0)]] : [[at(k, j), at(k, j + 1), at(k - 1, j + 1)], [at(k, j), at(k - 1, j + 1), at(k - 1, j)]];
+        for (const t of tris) piece(b, t.map((v) => v.p), t.map((v) => v.n), [1, 0, 0]);
+      }
+    }
+  }
   return S;
 }
 
