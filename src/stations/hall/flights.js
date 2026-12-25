@@ -119,8 +119,11 @@ export function* escalator(t, flight) {
   const { wide = 1.7, comb = 1.9, rail = 2.75, plate = 4, glass = true, belly = 0x5b1d21, through = [], shut = true, notes = null, runs = 'up' } = flight;
   const f = lay({ ...flight, steps: 0 }), half = wide / 2, { long, at, y0, y1 } = f, { plain } = t, E = rail - ROUND, from = -rail + 0.12, to = long + rail - 0.12;
   walkable(t, f, -comb, long + comb + 0.3, 0.7);
-  along(t, f, (o) => steps(o.b, f, comb, plain));
-  yield;
+  const list = levels(f, comb);
+  for (let i = 0; i < list.length; i += 24) {
+    along(t, f, (o) => steps(o.b, list, i, Math.min(i + 24, list.length), plain));
+    yield;
+  }
   along(t, f, (o) => {
     const { b, g } = o, ss = cuts(f, from, to, 2.4, under(f, BODY, 0.02));
     for (const k of [-1, 1]) {
@@ -171,23 +174,28 @@ export function* escalator(t, flight) {
   });
 }
 
-// The steps: level ones at both ends, and between them one above the other. A yellow line runs along the back and both sides of each.
-function steps(b, f, comb, plain) {
+// The steps of an escalator, [from, to, height]: level ones at both ends, and between them one above the other.
+function levels(f, comb) {
   const n = Math.max(1, Math.round(f.long / TREAD)), d = f.long / n, more = Math.ceil(comb / d), list = [];
   for (let i = -more; i < n + more; i++) {
     const a = Math.max(-comb, i * d), c = Math.min(f.long + comb, (i + 1) * d);
     if (c - a > 0.01) list.push([a, c, f.at((i + 0.5) * d) + 0.006]); // over the floor below the level ones, or both would flicker
   }
+  return list;
+}
+
+// Draws the steps number i to n. A yellow line runs along the back and both sides of each.
+function steps(b, list, i, n, plain) {
   const line = plain ? 0 : 0.045;
   b.use(BLACK, KIND.ribs, { lit: LIT });
-  list.forEach(([a, c, y], i) => {
+  for (let k = i; k < n; k++) {
+    const [a, c, y] = list[k], last = k ? list[k - 1][2] : y;
     b.face([[a, y, INNER - line], [c - line, y, INNER - line], [c - line, y, line - INNER], [a, y, line - INNER]]);
-    const last = i ? list[i - 1][2] : y;
     if (y - last > 0.002) b.face([[a, last, -INNER], [a, last, INNER], [a, y, INNER], [a, y, -INNER]]);
-  });
+  }
   if (plain) return;
   b.use(EDGE, KIND.paint, { lit: 0.7 });
-  for (const [a, c, y] of list) {
+  for (const [a, c, y] of list.slice(i, n)) {
     b.face([[c - line, y, INNER], [c, y, INNER], [c, y, -INNER], [c - line, y, -INNER]]);
     for (const k of [-1, 1]) flat(b, [[a, y, k * INNER], [c - line, y, k * INNER], [c - line, y, k * (INNER - line)], [a, y, k * (INNER - line)]], UP);
   }
@@ -275,23 +283,28 @@ export function* stairs(t, flight) {
   const { wide, rails = [true, true], tread = 0xa9a7a2, front = 0x5d5b58, line = 0xe6e3da, body = 0xb4b8bb, shut = true } = flight;
   const f = lay(flight), half = wide / 2, { plain } = t, from = -f.deep / 2, to = f.long + f.deep / 2;
   walkable(t, f, from, to, half + 0.05);
-  along(t, f, (o) => {
-    const { b } = o, edge = plain ? 0 : 0.05, r = (f.y1 - f.y0) / flight.steps, treads = [];
-    f.ramps.forEach((p, i) => {
-      for (let k = 0; k < p.n; k++) {
-        const s = p.first + k * f.deep, y = p.y0 + (k + 1) * r, next = f.ramps[i + 1];
-        treads.push([s, k < p.n - 1 ? s + f.deep : next ? next.first : s, y]);
-      }
-    });
-    b.use(tread, KIND.stone, { lit: LIT });
-    for (const [s, e, y] of treads) if (e > s) b.box(s + edge, e, y, y, -half, half, 'Y');
-    b.use(front, KIND.stone, { lit: LIT });
-    treads.forEach(([s, , y], i) => { const x = i < treads.length - 1 ? s : s - 0.005; b.face([[x, y - r, -half], [x, y - r, half], [x, y, half], [x, y, -half]]); }); // the last one before the edge of the floor
-    if (edge) {
-      b.use(line, KIND.paint, { lit: LIT });
-      for (const [s, e, y] of treads) if (e > s) b.box(s, s + edge, y, y, -half, half, 'Y');
+  const edge = plain ? 0 : 0.05, r = (f.y1 - f.y0) / flight.steps, treads = [];
+  f.ramps.forEach((p, i) => {
+    for (let k = 0; k < p.n; k++) {
+      const s = p.first + k * f.deep, y = p.y0 + (k + 1) * r, next = f.ramps[i + 1];
+      treads.push([s, k < p.n - 1 ? s + f.deep : next ? next.first : s, y]);
     }
-    const ss = cuts(f, from, to, 6, under(f, SLAB, 0.02)), low = (s) => Math.max(f.y0, f.at(s) - SLAB);
+  });
+  for (let i = 0; i < treads.length; i += 24) {
+    const some = treads.slice(i, i + 24);
+    along(t, f, ({ b }) => {
+      b.use(tread, KIND.stone, { lit: LIT });
+      for (const [s, e, y] of some) if (e > s) b.box(s + edge, e, y, y, -half, half, 'Y');
+      b.use(front, KIND.stone, { lit: LIT });
+      for (const q of some) { const [s, , y] = q, x = q === treads.at(-1) ? s - 0.005 : s; b.face([[x, y - r, -half], [x, y - r, half], [x, y, half], [x, y, -half]]); } // the last one before the edge of the floor
+      if (!edge) return;
+      b.use(line, KIND.paint, { lit: LIT });
+      for (const [s, e, y] of some) if (e > s) b.box(s, s + edge, y, y, -half, half, 'Y');
+    });
+    yield;
+  }
+  along(t, f, (o) => {
+    const { b } = o, ss = cuts(f, from, to, 6, under(f, SLAB, 0.02)), low = (s) => Math.max(f.y0, f.at(s) - SLAB);
     b.use(body, KIND.steel, { lit: LIT });
     for (const k of [-1, 1]) {
       strip(b, f, ss, [0.14, k * half], [low, k * half], [0, 0, k]);

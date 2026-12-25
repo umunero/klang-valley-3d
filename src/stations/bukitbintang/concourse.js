@@ -7,6 +7,7 @@ import { DOWN, UP, flat } from '../../world/fronts.js';
 import { column, counter, doors, fireBox, frame, gateRow, hanging, kiosk, machines, overGates, parcels, shop, standee, vending } from '../hall/fittings.js';
 import { escalator, stairs } from '../hall/flights.js';
 import { open, railing } from '../hall/open.js';
+import { edges } from '../hall/outline.js';
 import { FITTINGS, list, notice, plate } from '../hall/plates.js';
 import { wayUp } from '../hall/ways.js';
 import { GLASS, board, standing } from '../parts.js';
@@ -24,29 +25,31 @@ const out = { way: 'up', text: 'Keluar', sub: 'Way Out' };
 const pintu = (letter, way) => ({ way, text: `Pintu ${letter}`, at: PLACES[letter], end: PLACES[letter].startsWith('Mono') ? 'train' : null });
 const platform = (n, way) => ({ way, text: `Platform ${n}`, at: n === 1 ? 'Kajang' : 'Kwasa Damansara', end: 'KG' });
 const trains = (way) => [platform(1, way), platform(2, way)];
+const exits = (letters, way) => ({ way, text: `Pintu ${letters}` }), EMPTY = {};
 const size = (w, h) => ({ w: Math.round(w * DOTS), h: Math.round(h * DOTS) });
 
 // Signs that hang from the ceiling, w wide. front: the rows that somebody reads who walks to that side, back: who comes the other way.
 export const SIGNS = [
-  // At the openings: for who comes up, and back for who goes down.
-  { at: [22.3, -6.3], walks: WEST, w: 2.8, front: [out], back: trains('up') },
-  { at: [6.3, -9.2], walks: WEST, w: 2.8, front: [platform(1, 'down')], back: [out] },
-  { at: [-2.3, -6.3], walks: WEST, w: 2.8, front: [out], back: [platform(2, 'up')] },
-  { at: [-19.4, -9.2], walks: WEST, w: 2.8, front: [platform(2, 'down')], back: [out] },
+  // At the openings: for who comes up, and back for who goes down. The real ones have three rows, and only "Keluar" is written on them. Here the
+  // empty ones say which way each Pintu is, so that nobody has to walk to the gates to find out.
+  { at: [22.3, -6.3], walks: WEST, w: 2.8, front: [out, exits('A, C', 'up'), exits('D, E, F', 'backright')], back: [...trains('up'), EMPTY] },
+  { at: [6.3, -9.2], walks: WEST, w: 2.8, front: [platform(1, 'down'), EMPTY, EMPTY], back: [out, exits('D, E, F', 'up'), exits('A, C', 'backleft')] },
+  { at: [-2.3, -6.3], walks: WEST, w: 2.8, front: [out, exits('A, C', 'up'), exits('D, E, F', 'backright')], back: [platform(2, 'up'), EMPTY, EMPTY] },
+  { at: [-19.4, -9.2], walks: WEST, w: 2.8, front: [platform(2, 'down'), EMPTY, EMPTY], back: [out, exits('D, E, F', 'up'), exits('A, C', 'backleft')] },
   // Over the long way beside them.
-  { at: [9.3, 0.9], walks: EAST, w: 2.8, front: [platform(1, 'right'), platform(2, 'aheadright')], back: [out] },
-  { at: [-19.7, 0.3], walks: EAST, w: 2.8, front: [out, platform(2, 'right')], back: [platform(1, 'up'), platform(2, 'left')] },
+  { at: [9.3, 0.9], walks: EAST, w: 2.8, front: [platform(1, 'right'), platform(2, 'aheadright')], back: [{ ...out, at: 'Pintu A, C' }, exits('D, E, F', 'backleft')] },
+  { at: [-19.7, 0.3], walks: EAST, w: 2.8, front: [{ ...out, at: 'Pintu D, E, F' }, exits('A, C', 'backleft'), platform(2, 'right')], back: [platform(1, 'up'), platform(2, 'left'), EMPTY] },
   // Behind the gates.
   { at: [41.5, -3.6], walks: WEST, w: 3, front: [pintu('A', 'upright'), pintu('C', 'left')], back: trains('up') },
-  { at: [62.4, 1.2], walks: WEST, w: 3, front: [pintu('A', 'aheadright')], back: trains('up') },
+  { at: [62.4, 1.2], walks: WEST, w: 3, front: [pintu('A', 'aheadright'), EMPTY], back: trains('up') },
   { at: [-58.6, -0.4], walks: EAST, w: 2.8, front: [pintu('D', 'upright'), pintu('E', 'up'), pintu('F', 'aheadleft')], back: trains('up') },
   { at: [-84, 1.2], walks: EAST, w: 2.8, front: [pintu('D', 'upright'), pintu('E', 'up')], back: [pintu('F', 'upright'), ...trains('up')] },
-  // Before the foot of each way up.
-  { at: [69.2, 8.5], walks: NORTH, w: 3, front: [pintu('A', 'up')], back: trains('left') },
-  { at: [38.3, -12.6], walks: EAST, w: 2.8, front: [pintu('C', 'up')], back: trains('right') },
-  { at: [-108.7, -12.5], walks: EAST, w: 2.8, front: [pintu('D', 'up')], back: trains('up') },
-  { at: [-119.5, 4.9], walks: EAST, w: 2.8, front: [pintu('E', 'up')], back: trains('up') },
-  { at: [-71.3, 7.8], walks: Math.atan2(0.923, -0.385), w: 2.8, front: [pintu('F', 'up')], back: trains('aheadright') },
+  // Before the foot of each way up. With an empty row below the letters are larger than in one high row.
+  { at: [69.2, 8.5], walks: NORTH, w: 3, front: [pintu('A', 'up'), EMPTY], back: trains('left') },
+  { at: [38.3, -12.6], walks: EAST, w: 2.8, front: [pintu('C', 'up'), EMPTY], back: trains('right') },
+  { at: [-108.7, -12.5], walks: EAST, w: 2.8, front: [pintu('D', 'up'), EMPTY], back: trains('up') },
+  { at: [-119.5, 4.9], walks: EAST, w: 2.8, front: [pintu('E', 'up'), EMPTY], back: trains('up') },
+  { at: [-71.3, 7.8], walks: Math.atan2(0.923, -0.385), w: 2.8, front: [pintu('F', 'up'), EMPTY], back: trains('aheadright') },
 ];
 const high = ({ front, back }) => Math.max(0.4, 0.3 * Math.max(front.length, back.length)); // of both sides
 // Their boards. Signs that say the same share one.
@@ -155,9 +158,17 @@ const NOTES = ['careful', 'keepLeft'];
 
 // Which side lies what on, seen by somebody who goes up, comes from the places in plan.js.
 const HALF = { A: 1.85, C: 1.85, D: 1.85, E: 1.4, F: 1.7 };
+// The mouth lies exactly in the wall of the hall, or one looks in between them: at Pintu F the places are a few centimetres off.
+function fitted(at, dir) {
+  for (const { a, b, n } of edges([HALL])) {
+    const off = (at[0] - a[0]) * n[0] + (at[1] - a[1]) * n[1], t = ((at[0] - a[0]) * (b[0] - a[0]) + (at[1] - a[1]) * (b[1] - a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1]) ** 2;
+    if (Math.abs(off) < 0.1 && t > 0 && t < 1) return { at: [at[0] - n[0] * off, at[1] - n[1] * off], dir: [-n[0], -n[1]] };
+  }
+  return { at, dir };
+}
 export const WAYS = EXITS.map(({ name, dir, ...lanes }) => {
   const all = Object.entries(lanes), at = [0, 1].map((k) => all.reduce((sum, [, p]) => sum + p[k], 0) / all.length), right = ([u, v]) => (u - at[0]) * -dir[1] + (v - at[1]) * dir[0];
-  return { name, at, dir, half: HALF[name], lanes: all.sort((a, b) => right(a[1]) - right(b[1])).map(([lane]) => lane), rise: STREET - F, glass: name === 'C' ? -1 : 0, notes: NOTES };
+  return { name, ...fitted(at, dir), half: HALF[name], lanes: all.sort((a, b) => right(a[1]) - right(b[1])).map(([lane]) => lane), rise: STREET - F, glass: name === 'C' ? -1 : 0, notes: NOTES };
 });
 const way = (name) => WAYS.find((w) => w.name === name);
 
@@ -169,15 +180,17 @@ const box = [[BOX.u0, behind(BOX.u0)], [BOX.u1, behind(BOX.u1)], [BOX.u1, BOX.v1
 // ---------- the hall ----------
 
 // Between the two openings stands a white wall before the red one, with the toilets behind it.
-const TOILETS = { u0: -6.5, u1: 8.3, v: RED + 0.5, door: 6.3 };
+export const TOILETS = { u0: -6.5, u1: 8.3, v: RED + 0.5, door: 6.3 };
 const white = [[TOILETS.u0, RED], [TOILETS.u1, RED], [TOILETS.u1, TOILETS.v], [TOILETS.u0, TOILETS.v]];
 // Beside the escalators of Pintu C one looks through glass: from u to u the wall of the hall is open there.
 const SIDE = { u0: 20.4, u1: 36.8, v: -10.4 };
 // Over the openings the ceiling has brown slats from the columns to the red wall, with round lamps between them. Everywhere else it is flat,
 // with lines of light across the way: the floor mirrors every second one of them, one every 4.6 m.
-const SLATS = { u0: -24.5, u1: 21.6, v0: -12, v1: COLUMNS.v - 0.45, color: 0x5a4637, slats: 0.25, wide: 0.1, deep: 0.16 };
+export const SLATS = { u0: -24.5, u1: 21.6, v0: -12, v1: COLUMNS.v - 0.45, color: 0x5a4637, slats: 0.25, wide: 0.1, deep: 0.16 };
 const LINE = 2.3, stretch = (u0, u1, v0, v1) => ({ u0: LINE * (Math.ceil(u0 / LINE) - 0.5), u1: LINE * (Math.floor(u1 / LINE) + 0.5), v0, v1, every: LINE });
-const LAMPS = [-4, -6.4, -8.8, -11], lamps = Array.from({ length: 24 }, (_, i) => SLATS.u0 + ((SLATS.u1 - SLATS.u0) * (i + 0.5)) / 24).flatMap((u) => LAMPS.map((v) => ({ at: [u, v] })));
+// The lamps: the first one, how far from one to the next along the hall and across it, and how many.
+export const SPOTS = { first: [SLATS.u0 + (SLATS.u1 - SLATS.u0) / 48, -11], every: [(SLATS.u1 - SLATS.u0) / 24, 2.4], many: [24, 4] };
+const lamps = Array.from({ length: SPOTS.many[0] * SPOTS.many[1] }, (_, i) => ({ at: [SPOTS.first[0] + Math.floor(i / 4) * SPOTS.every[0], SPOTS.first[1] + (i % 4) * SPOTS.every[1]] }));
 
 // Escalators arrive here: the railings are open.
 const heads = ESCALATORS.map(({ v, foot, top }) => ({ at: [top + Math.sign(top - foot) * ESCALATOR.comb, v], half: 0.86 }));
@@ -185,7 +198,7 @@ const heads = ESCALATORS.map(({ v, foot, top }) => ({ at: [top + Math.sign(top -
 export const hall = {
   y: F, high: CEILINGS.hall,
   outline: HALL, openings: OPENINGS.hall, blocks: [box, white], heads, // the sides of the openings belong to the platform below
-  floor: { color: 0xbcae9b, kind: KIND.tile, shine: 0.4, parts: [
+  floor: { color: 0xbcb4a8, kind: KIND.tile, shine: 0.4, parts: [
     { u0: BLACK.hall[0], u1: BLACK.hall[1], v0: BLACK.hall[2], v1: BLACK.hall[3], color: 0x313032, kind: KIND.stone, shine: 0.6 }, // dark polished stone round the openings
     { u0: GATES[1].u, color: 0x8b8680 }, { u1: GATES[0].u, color: 0x8b8680 }, // before the gates darker, grey stone
   ] },
@@ -196,8 +209,8 @@ export const hall = {
   },
   wall: { color: 0xffffff, lit: 0.95, skirting: 0x17171a, band: 0x151517 },
   // The red wall belongs to whoever draws the platforms: it goes from below up to this ceiling.
-  leave: [[...HALL_RED, RED - 0.1, RED + 0.1], [SIDE.u0, SIDE.u1, SIDE.v - 0.1, SIDE.v + 0.1]],
-  gaps: WAYS.map(({ at, half }) => ({ at, half })),
+  leave: [[...HALL_RED, RED - 0.1, RED + 0.1]],
+  gaps: [...WAYS.map(({ at, half }) => ({ at, half })), { at: [(SIDE.u0 + SIDE.u1) / 2, SIDE.v], half: (SIDE.u1 - SIDE.u0) / 2 }],
 };
 
 // All that leads up from the platforms, for `above` in the room of the station. Its boards hang in the picture of the rooms below ground.
@@ -207,12 +220,11 @@ export function* concourse(tools) {
   yield* flights(t);
   for (const w of WAYS) yield* wayUp(t, hall, w);
   besideC(t);
-  for (const u of COLUMNS.hall) column(t, F, R, { u, v: COLUMNS.v, long: COLUMNS.long, wide: COLUMNS.wide });
+  for (const u of COLUMNS.hall) column({ ...t, b: t.own ?? t.b }, F, R, { u, v: COLUMNS.v, long: COLUMNS.long, wide: COLUMNS.wide });
   yield;
   yield* gates(t);
   yield* things(t);
-  onWalls(t);
-  yield;
+  yield* onWalls(t);
   signs(t);
   smoke(t);
   guiding(t);
@@ -277,12 +289,16 @@ function liftDoor(t, y, high) {
 
 // From the hall one looks through glass at the escalators of Pintu C: over the steel of the nearer one, and below it at a dark red wall.
 function besideC(t) {
-  const { b, plain } = t, { u0, u1, v } = SIDE, C = way('C'), w = C.at[1] + C.half, foot = u1 - 2.9, steps = (u) => F + Math.max(0, foot - u) / Math.sqrt(3), low = (u) => Math.min(R, Math.max(F, steps(u) - 1));
+  const { b, own = b, plain } = t, { u0, u1, v } = SIDE, C = way('C'), w = C.at[1] + C.half, foot = u1 - 2.9, steps = (u) => F + Math.max(0, foot - u) / Math.sqrt(3), low = (u) => Math.min(R, Math.max(F, steps(u) - 1));
   const to = foot - (R + 1 - F) * Math.sqrt(3), us = [u1, foot - Math.sqrt(3), to, u0];
-  b.use(DARK_RED, KIND.panel, { lit: LIT });
-  for (let i = 1; i < us.length; i++) if (us[i] < us[i - 1]) flat(b, [[us[i], F, w - 0.1], [us[i - 1], F, w - 0.1], [us[i - 1], low(us[i - 1]) + 0.02, w - 0.1], [us[i], low(us[i]) + 0.02, w - 0.1]], [0, 0, 1]);
-  b.use(0x1d1c1d, KIND.stone, { lit: LIT }).box(u0, u1, F, F + 0.004, w - 0.1, v, 'Y');
-  b.use(0x7b6e64, KIND.panel, { lit: 0.55 }).box(u0, u1, R - 0.004, R, w - 0.1, v, 'y');
+  own.use(DARK_RED, KIND.panel, { lit: LIT });
+  for (let i = 1; i < us.length; i++) if (us[i] < us[i - 1]) flat(own, [[us[i], F - 0.02, w - 0.1], [us[i - 1], F - 0.02, w - 0.1], [us[i - 1], low(us[i - 1]) + 0.02, w - 0.1], [us[i], low(us[i]) + 0.02, w - 0.1]], [0, 0, 1]);
+  // Its floor goes on a little under that of the hall, its ceiling over that of the hall: so one does not look in between.
+  own.use(0x1d1c1d, KIND.stone, { lit: LIT }).box(u0, u1, F - 0.004, F - 0.004, w - 0.1, v + 0.06, 'Y');
+  // The end of the white wall beside it, from this side.
+  for (const [color, kind, off, y0, y1, lit] of [[0xffffff, KIND.panel, 0.004, F, R + 0.02, 0.95], [0x17171a, KIND.paint, 0.016, F - 0.02, F + 0.25, LIT]]) own.use(color, kind, { lit }).box(u0, u0 + off, y0, y1, w - 0.1, v, 'X');
+  b.use(0x7b6e64, KIND.panel, { lit: 0.55 }).box(u0, u1, R + 0.004, R + 0.004, w - 0.1, v + 0.06, 'y');
+  t.floor([[u0, F, w], [u1, F, w], [u1, F, v + 0.01], [u0, F, v + 0.01]]);
   // Steel posts from the side of the escalator up to the ceiling.
   b.use(STEEL, KIND.steel, { lit: LIT });
   for (let u = u1 - 0.1; steps(u) + 0.95 < R - 0.1; u -= plain ? 2.4 : 1.2) b.box(u - 0.025, u + 0.025, steps(u) + 0.85, R, w - 0.09, w - 0.03, 'xXZ');
@@ -387,17 +403,23 @@ const OUTSIDE = [
   ['food', -94.6, -9], ['times', -123.6, 3.3], ['silent', -139.5, -4.9],
 ];
 
-function onWalls(t) {
+function* onWalls(t) {
   const put = (name, place) => { const [w, h, y] = FRAMES[name]; frame(t, F, { ...place, w, h, y, name }); };
-  for (const [name, places] of Object.entries(HANGS)) for (const [u, v] of places) put(name, onWall(u, v));
-  for (const [name, u, v] of OUTSIDE) put(name, onWall(u, v));
+  const all = [...Object.entries(HANGS).flatMap(([name, places]) => places.map((place) => [name, ...place])), ...OUTSIDE];
+  for (const [i, [name, u, v]] of all.entries()) {
+    put(name, onWall(u, v));
+    if (i % 12 === 11) yield;
+  }
+  yield;
   // On the white box of Pintu D.
   const side = (u) => ({ u, v: BOX.v1, turn: NORTH });
   for (const [u, name] of [[-111.6, 'listD'], [-113.3, 'areaMap'], [-117.2, 'batik']]) put(name, side(u));
   doors(t, F, side(-123.4));
   fireBox(t, F, side(-126));
   for (const [u, v] of [[29.6, 3.8], [-7, 3.8], [-32.2, 3.8], [54.2, 3.8], [51.7, -15.4], [58, -1.4], [-47.4, 3.8], [-84.2, -4], [-107.2, 6.3], [-118.6, 6.4]]) fireBox(t, F, onWall(u, v));
+  yield;
   for (const [u, v] of [[25.8, 3.8], [-29.6, 3.8], [-24.6, RED], [-39, -11.8], [46.6, 3.8], [68.4, 1.1], [-55.4, 3.8], [-87.4, -4], [-105, 6.3], [-113, 6.3], [-126.45, 0.6], [-131, -2.7]]) doors(t, F, onWall(u, v));
+  yield;
   // Two lifts: beside the ticket machines in the west, and at the far end up to the street.
   doors(t, F, { ...onWall(51.1, -10.9), n: 1, color: 0xb9bec2 });
   doors(t, F, { ...onWall(-146.1, -9.2), color: 0xb9bec2 });
