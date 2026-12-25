@@ -52,7 +52,7 @@ function dot(g, colour, x, y, r) {
 // A small coloured box with white letters: the line or the code of the station, the letter of an exit.
 function mark(g, text, x, y, w, h, back = LINE) {
   round(g, back, x, y, w, h, Math.min(w, h) * 0.14);
-  write(g, text, x + w / 2, y + h / 2, h * 0.72, w * 0.84, { weight: 700, ink: WHITE, align: 'center' });
+  write(g, text, x + w / 2, y + h / 2, h * 0.72, w * 0.78, { weight: 700, ink: WHITE, align: 'center' });
 }
 
 // An arrow, r dots to each side of its middle, with an open head. It is drawn, because phones show some arrows as pictures.

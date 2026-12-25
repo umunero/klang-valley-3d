@@ -5,7 +5,7 @@
 import { KIND } from '../../world/build.js';
 import { UP, flat } from '../../world/fronts.js';
 
-const GROOVES = 0x5b5651, DOTS = 0x5b5651, SIDE = 0.42;
+const GROOVES = 0x7a7673, DOTS = 0x7a7673, SIDE = 0.42;
 const BELOW = 0.05; // so far a strip reaches below a square. Else one sees a line of the floor between them.
 const PERIOD = 0.3; // of the ribs that KIND.ribs paints: four of them fit into a strip
 const towards = ([u, v], [u1, v1]) => { const l = Math.hypot(u1 - u, v1 - v); return [(u1 - u) / l, (v1 - v) / l]; };

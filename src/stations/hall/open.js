@@ -62,14 +62,14 @@ function* floors(t, { y: F, floor }, shape) {
 }
 
 // parts: fields with a look of their own. `up`: so much higher or lower than the rest. `slats`: beams across the hall, so many metres from one to the
-// next, under a dark ceiling. lines: strips of light across the hall, and `joint` metres wide a dark gap between two of them. holes: where stairs
+// next, under a dark ceiling; side: the colour of their sides, where it is another one. lines: strips of light across the hall, and `joint` metres wide a dark gap between two of them. holes: where stairs
 // to the street go through it.
 function* ceilings(t, { y: F, high, ceiling }, shape) {
   const { b, plain } = t, R = F + high, { parts, rest } = split(shape[0], ceiling.parts ?? [], [...shape.slice(1), ...(ceiling.holes ?? [])]);
   const cover = (rings, y, across) => { for (const q of pieces(rings)) flat(b, q.map(([u, v]) => [u, y, v]), DOWN, across ? q.map(([u, v]) => [v, u]) : null); };
   b.use(ceiling.color, ceiling.kind ?? KIND.panel, { lit: 0.55 });
   cover(rest, R + (ceiling.up ?? 0));
-  for (const { rings, color, kind, up = 0, slats, wide = 0.11, deep = 0.2 } of parts) {
+  for (const { rings, color, side = color, kind, up = 0, slats, wide = 0.11, deep = 0.2 } of parts) {
     yield;
     const y = R + up;
     if (!slats || plain) {
@@ -78,11 +78,13 @@ function* ceilings(t, { y: F, high, ceiling }, shape) {
     } else {
       b.use(0x141210, KIND.paint, { lit: 0.3 });
       cover(rings, y + deep);
-      b.use(color, KIND.plain, { lit: 0.55 });
       const us = rings[0].map((p) => p[0]), from = Math.min(...us), to = Math.max(...us), n = Math.floor((to - from) / slats);
-      for (let i = 0; i < n; i++) {
-        const u = from + slats * (i + 0.5);
-        for (const [v0, v1] of spans(rings, u)) b.box(u - wide / 2, u + wide / 2, y, y + deep, v0, v1, 'xXy');
+      for (const [hex, faces] of [[side, 'xX'], [color, 'y']]) {
+        b.use(hex, KIND.plain, { lit: 0.55 });
+        for (let i = 0; i < n; i++) {
+          const u = from + slats * (i + 0.5);
+          for (const [v0, v1] of spans(rings, u)) b.box(u - wide / 2, u + wide / 2, y, y + deep, v0, v1, faces);
+        }
       }
     }
     const top = slats && !plain ? y + deep : y;
@@ -173,9 +175,9 @@ function ends(all, wall, most) {
   return (list[0].short ?? 0) + (list[1].short ?? 0) < long ? list : list.map((e) => (e.short > 0 ? { into: n, open: false } : e));
 }
 
-// The openings in the floor: a glass railing but where an escalator arrives (`heads`), closed sides down to `rim` with a steel edge. Without a
+// The openings in the floor: a railing but where an escalator arrives (`heads`), of glass, or the plan's own `railing(t, F, a, c, n)`, closed sides down to `rim` with a steel edge. Without a
 // `rim` the room below draws the sides.
-function* wells(t, { y: F, rim, openings = [], heads = [], well = {} }, shape) {
+function* wells(t, { y: F, rim, openings = [], heads = [], well = {}, railing: rail = railing }, shape) {
   const { b } = t, first = shape.length - openings.length;
   if (!openings.length) return;
   yield;
@@ -187,10 +189,10 @@ function* wells(t, { y: F, rim, openings = [], heads = [], well = {} }, shape) {
     b.use(well.color ?? 0xe9e8e3, KIND.panel, { lit: LIT });
     sheet(rim, F - TRIM);
   }
-  for (const { a, b: c, ring } of edges(shape, heads)) {
+  for (const { a, b: c, n, ring } of edges(shape, heads)) {
     if (ring < first) continue;
     yield;
-    railing(t, F, a, c);
+    rail(t, F, a, c, n);
   }
 }
 

@@ -4,17 +4,18 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat } from '../../world/fronts.js';
-import { JOINT, PITCH, column, counter, doors, frame, gateRow, hanging, kiosk, machines, overGates, parcels, posts, standee, vending } from '../hall/fittings.js';
+import { JOINT, PITCH, column, counter, doors, fence, frame, gateRow, hanging, kiosk, machines, overGates, parcels, posts, standee, vending } from '../hall/fittings.js';
 import { LIFT_WIDE, STEEL_FRAME, banner, cafe, darkPane, escape, exitLamp, fares, flag, gadget, hatch, leaf, ledge, maps, note, sheets, shutter, steelFrame, streetLift, totem } from '../hall/wallside.js';
 import { SHOP_OPENING, TEA_OPENING, shop, teaShop } from '../hall/shops.js';
 import { escalator, stairs } from '../hall/flights.js';
-import { open, railing } from '../hall/open.js';
+import { open } from '../hall/open.js';
 import { edges } from '../hall/outline.js';
 import { FITTINGS, nearby, notice, plate } from '../hall/plates.js';
 import { strips } from '../hall/strips.js';
 import { wayUp } from '../hall/ways.js';
 import { GLASS, board, standing } from '../parts.js';
 import { BLACK, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, GUIDE, HALL, HALL_RED, HALL_WALL, LIFT, OPENINGS, RED, SIDE_OPENING, SIDE_STAIR, STAIRS, STREET } from './plan.js';
+import { railing } from './shaft.js';
 import { sideStair } from './sidestair.js';
 import { widthAt } from './under.js';
 
@@ -335,7 +336,7 @@ const SIDE = { u0: 20.4, u1: 36.8, v: -10.4 };
 // Over the openings the ceiling has brown slats from the columns to the red wall, with round lamps between them. Everywhere else it is flat, with
 // lines of light across the way, three between two columns, and a dark joint between two lines. Along the long wall lies a dark flat strip.
 // All this was measured in four pictures of the film, see docs/places/bukitbintang-mrt.md.
-export const SLATS = { u0: -24.5, u1: 21.6, v0: -12, v1: COLUMNS.v - 0.45, color: 0x5a4637, slats: 0.25, wide: 0.1, deep: 0.16 };
+export const SLATS = { u0: -24.5, u1: 21.6, v0: -12, v1: COLUMNS.v - 0.45, color: 0xa69888, side: 0x4b4540, slats: 0.25, wide: 0.1, deep: 0.16 };
 const LINE = { at: -0.77, every: COLUMNS.every / 3 }, STRIP = 1.3;
 const stretch = (u0, u1, v0, v1) => { const at = (k) => LINE.at + LINE.every * k; return { u0: at(Math.ceil((u0 - LINE.at) / LINE.every) - 0.5), u1: at(Math.floor((u1 - LINE.at) / LINE.every) + 0.5), v0, v1, every: LINE.every, joint: 0.03 }; };
 const BEAM = [COLUMNS.v - 0.45, COLUMNS.v + 0.45], SECOND = [-8.7, -7.5]; // over the columns, and before the box of Pintu D
@@ -349,11 +350,14 @@ const heads = [...ESCALATORS.map(({ v, foot, top }) => ({ at: [top + Math.sign(t
 
 const STONE = { color: 0xa5a5a0, kind: KIND.tile, long: 2 };
 
+// The railings around the openings are those of the platforms below: glass between flat posts, and a round bar to hold on to on the side n of the people.
+const rail = (t, y, a, c, n) => railing({ ...t, lit: LIT }, a, c, y, (c[0] - a[0]) * n[1] - (c[1] - a[1]) * n[0] > 0 ? 1 : -1);
+
 export const hall = {
-  y: F, high: CEILINGS.hall,
+  y: F, high: CEILINGS.hall, railing: rail,
   outline: HALL, openings: [...OPENINGS.hall, SIDE_OPENING.hall], blocks: [box, white], heads, // the sides of the openings belong to the platform below, or to the stair
-  floor: { color: 0xb4aca2, kind: KIND.panel, tile: 0.6, shine: 0.4, parts: [ // no tile is darker than the one beside it: only thin joints show
-    { u0: BLACK.hall[0], u1: BLACK.hall[1], v0: BLACK.hall[2], v1: BLACK.hall[3], color: 0x313032, kind: KIND.stone, shine: 0.6 }, // dark polished stone round the openings
+  floor: { color: 0xbeb6aa, kind: KIND.panel, tile: 0.6, shine: 0.4, parts: [ // no tile is darker than the one beside it: only thin joints show
+    { u0: BLACK.hall[0], u1: BLACK.hall[1], v0: BLACK.hall[2], v1: BLACK.hall[3], color: 0x464544, kind: KIND.stone, shine: 0.6 }, // dark polished stone round the openings
     { u0: GATES[1].u, ...STONE }, { u1: SIDE_OPENING.hall[0][0], ...STONE }, // before the gates polished grey stone, every tile a little different. It ends where the opening of the stair begins
   ] },
   ceiling: {
@@ -429,8 +433,8 @@ function landing(t) {
   b.use(STEEL, KIND.steel, { lit: LIT });
   flat(b, [[u1, y - 0.35, v0], [u1, y - 0.35, v1], [u1, y, v1], [u1, y, v0]], [1, 0, 0]);
   flat(b, [[u0, y - 0.35, v1], [u1, y - 0.35, v1], [u1, y, v1], [u0, y, v1]], [0, 0, 1]);
-  railing(t, y, [u1 - 0.05, v0], [u1 - 0.05, v1 - 0.05]);
-  railing(t, y, [u1 - 0.05, v1 - 0.05], [u0, v1 - 0.05]);
+  rail(t, y, [u1 - 0.05, v0], [u1 - 0.05, v1 - 0.05], [-1, 0]);
+  rail(t, y, [u1 - 0.05, v1 - 0.05], [u0, v1 - 0.05], [0, -1]);
   t.wall(u0, side, turn, side, y - 0.3, y + 1.2);
 }
 
@@ -473,7 +477,7 @@ function besideC(t) {
   // Steel posts from the side of the escalator up to the ceiling.
   b.use(STEEL, KIND.steel, { lit: LIT });
   for (let u = u1 - 0.1; steps(u) + 0.95 < R - 0.1; u -= plain ? 2.4 : 1.2) b.box(u - 0.025, u + 0.025, steps(u) + 0.85, R, w - 0.09, w - 0.03, 'xXZ');
-  railing(t, F, [u1, v - 0.03], [foot - 6.2, v - 0.03], { every: 1.2 });
+  fence(t, F, [[u1, v - 0.03], [foot - 6.2, v - 0.03]]);
 }
 
 function* gates(t) {
@@ -481,7 +485,7 @@ function* gates(t) {
   // The yellow signs over the two long rows, for both sides.
   for (const { u, v0, v1 } of GATES.slice(0, 2)) for (const turn of [WEST, EAST]) overGates(t, F, R, { u: u + (turn === WEST ? -0.045 : 0.045), v0, v1, turn });
   yield;
-  for (const { fences } of GATES) for (const line of fences) line.slice(1).forEach((p, i) => railing(t, F, line[i], p));
+  for (const { fences } of GATES) for (const line of fences) fence(t, F, line);
   yield;
 }
 

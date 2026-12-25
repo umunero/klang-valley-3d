@@ -631,6 +631,29 @@ test('a frame holds its board where it is asked to, readable for who looks at th
   assert.ok(c[0] < a[0], 'who looks north has the east, where u is lower, on the right');
 });
 
+test('a fence is made of frames of square steel with glass in them: where two frames meet, two posts stand side by side', () => {
+  const make = (t) => things.fence(t, F, [[0, 0], [2.9, 0]]), hall = sound(make, { most: 130, top: F + 1.1 }), list = pieces(hall), steel = list.filter((q) => q.what === 'solid'), glass = list.filter((q) => q.what === 'glass');
+  // Where is steel, for somebody who looks at it at this height? Pieces of the way along it, [from, to].
+  const seen = (y, set) => { const out = []; for (let u = -0.0975; u < 3; u += 0.005) if (sight(set, [u, F + y, 2], [0, 0, -1]) < Infinity) { if (u - (out.at(-1)?.[1] ?? -9) < 0.0051) out.at(-1)[1] = u; else out.push([u, u]); } return out; };
+  const posts = seen(0.6, steel), panes = seen(0.6, glass);
+  assert.equal(posts.length, 4, JSON.stringify(posts));
+  for (const [u0, u1] of posts) assert.ok(u1 - u0 > 0.035 && u1 - u0 < 0.075, `a post ${(u1 - u0).toFixed(3)} m wide`);
+  assert.ok(posts[2][0] - posts[1][1] < 0.03 && Math.abs((posts[2][0] + posts[1][1]) / 2 - 1.45) < 0.01, 'two of them stand side by side in the middle');
+  assert.ok(posts[0][0] < 0.01 && posts[3][1] > 2.89, 'and one at each end');
+  assert.equal(panes.length, 2);
+  for (const [i, [u0, u1]] of panes.entries()) assert.ok(u0 <= posts[i * 2][1] + 0.0051 && u1 >= posts[i * 2 + 1][0] - 0.0051, 'the glass reaches from post to post');
+  assert.equal(seen(1.03, steel).length, 2, 'a rail over each pane');
+  assert.ok(sight(list, [0.7, F + 0.03, 2], [0, 0, -1]) === Infinity, 'below the glass one sees through');
+});
+
+test('a fence goes around corners, and nobody gets through it', () => {
+  const line = [[0, 0], [1.2, 0], [1.2, 1.3], [2.2, 2]], hall = sound((t) => things.fence(t, F, line), { most: 260, top: F + 1.1 });
+  for (let k = 0; k < 24; k++) {
+    const s = (k + 0.5) / 24 * 3, i = Math.floor(s), [a, c] = [line[i], line[i + 1]], at = [a[0] + (c[0] - a[0]) * (s - i), a[1] + (c[1] - a[1]) * (s - i)], l = Math.hypot(c[0] - a[0], c[1] - a[1]), n = [-(c[1] - a[1]) / l, (c[0] - a[0]) / l];
+    for (const side of [1, -1]) assert.ok(hall.solids.sweep(at[0] + n[0] * side, F + 1, at[1] + n[1] * side, at[0] - n[0] * side, F + 1, at[1] - n[1] * side, 0.3) < 1, `through it at ${at}`);
+  }
+});
+
 test('queue posts have a band from each to the next, and nobody walks through it', () => {
   const points = [[0, 0], [1.5, 0], [1.5, 1.5]], make = (t) => things.posts(t, F, points), hall = sound(make, { most: 300, top: F + 1.1 });
   assert.ok(hall.solids.sweep(0.75, F + 1, -1.5, 0.75, F + 1, 1, 0.3) < 1 && hall.solids.sweep(3, F + 1, 0.75, 0.5, F + 1, 0.75, 0.3) < 1);
@@ -716,8 +739,9 @@ const bright = (rgb) => rgb.slice(0, 3).map((v) => v / 255).map((v) => (v <= 0.0
 const contrast = (a, b) => (Math.max(bright(a), bright(b)) + 0.05) / (Math.min(bright(a), bright(b)) + 0.05);
 
 // Paints a board on a canvas of its own size. texts: what is written on it, the box around the letters, in dots, and what was there before.
-function paint({ w, h, paint: work }, W = w, H = h) {
+function paint({ w, h, paint: work }, W = w, H = h, font = null) {
   const canvas = createCanvas(W, H), g = canvas.getContext('2d'), texts = [], own = g.fillText.bind(g);
+  if (font) { const { get, set } = Object.getOwnPropertyDescriptor(Object.getPrototypeOf(g), 'font'); Object.defineProperty(g, 'font', { get() { return get.call(g); }, set(v) { set.call(g, v.replace(/px .*/, `px '${font}'`)); } }); }
   g.textBaseline = 'middle'; // as in boards.js
   g.fillText = (text, x, y) => {
     const m = g.measureText(text), { a, d, e, f } = g.getTransform();
@@ -736,9 +760,13 @@ function paint({ w, h, paint: work }, W = w, H = h) {
   return { texts, W, H, at: (x, y) => [...data.slice((Math.round(y) * W + Math.round(x)) * 4, (Math.round(y) * W + Math.round(x)) * 4 + 4)] };
 }
 
-// All that is written lies on the board, no two texts on each other, and the words stand out from their ground.
+// All that is written lies on the board, no two texts on each other, and the words stand out from their ground. The letters of a Mac and an iPhone
+// are wider and higher than those of Windows: these two fonts are as wide and as high as theirs.
 function fits(board, name) {
-  const { texts, W, H } = paint(board);
+  for (const font of ['Arial', 'Microsoft Sans Serif']) written(paint(board, board.w, board.h, font), `${name} in ${font}`);
+  return written(paint(board), name);
+}
+function written({ texts, W, H }, name) {
   assert.ok(texts.length, name + ': something is written on it');
   for (const [i, q] of texts.entries()) {
     assert.ok(q.x0 > 0.5 && q.x1 < W - 0.5 && q.y0 > 0.5 && q.y1 < H - 0.5, `${name}: "${q.text}" from ${q.x0.toFixed(1)}, ${q.y0.toFixed(1)} to ${q.x1.toFixed(1)}, ${q.y1.toFixed(1)} on ${W} x ${H}`);

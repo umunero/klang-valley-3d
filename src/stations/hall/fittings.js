@@ -12,7 +12,7 @@ import { board, standing } from '../parts.js';
 
 export const LIT = 0.84, ON = { lit: LIT };
 export const BLACK = 0x17181b, STEEL = 0xcfd5d8, PANE = 0xa9c8d0;
-const WHITE = 0xf2f2ee, DARK = 0x2b2e32, WINE = 0x6d1016, WARM = 0xffe3b8;
+const WHITE = 0xf2f2ee, DARK = 0x2b2e32, WINE = 0x6d1016, WARM = 0xffe3b8, FENCE = 0x97938d;
 export const PROUD = 0.012; // so far before a face lies what is on it
 
 // Below the ground the light has no direction, so all upright faces are equally bright. What should look round, or like steel, and every
@@ -47,10 +47,10 @@ export const pad = (b, x, y0, y1, z0, z1) => b.box(x, x, y0, y1, z0, z1, 'X');
 // White glossy panels on an upright wall from p to q, both [x, z], that looks towards `to`. Between them are thin joints, one of them as
 // high as everywhere in this hall. Through a joint one sees what is behind the panels, so that has to be dark.
 export const JOINT = 2.5;
-const GAP = 0.006, rise = (h) => mix(0.88, 1, Math.min(1, h / 1.6));
+const GAP = 0.006, rise = (h) => mix(0.95, 1, Math.min(1, h / 1.6));
 function panels(o, p, q, to, low, high, tone = 1, every = 1.1) {
   const { b, plain } = o, l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = plain ? 1 : Math.max(1, Math.round(l / every)), at = (s, y) => [mix(p[0], q[0], s), y, mix(p[1], q[1], s)];
-  b.use(WHITE, KIND.paint, ON);
+  b.use(0xffffff, KIND.paint, ON);
   for (const [y0, y1] of plain || low > JOINT - 0.2 || high < JOINT + 0.1 ? [[low, high]] : [[low, JOINT - GAP], [JOINT + GAP, high]]) {
     for (let i = 0; i < n; i++) {
       const s0 = i / n + (i ? GAP / l : 0), s1 = (i + 1) / n - (i < n - 1 ? GAP / l : 0), [d, c] = [rise(y0) * tone, rise(y1) * tone];
@@ -337,7 +337,7 @@ export function column(t, F, R, { u, v, long = 1.9, wide = 0.9 }) {
     const { b, plain } = o, a = long / 2, c = wide / 2, high = R - F, red = 0.225; // red: half the width of the stripe
     b.use(BLACK, KIND.paint, ON).box(-a + 0.02, a - 0.02, 0, high, -c + 0.02, c - 0.02, 'xXzZ'); // the foot, and behind the joints
     for (const k of [-1, 1]) {
-      panels(o, [-a, k * c], [a, k * c], [0, 0, k], 0.2, high, 0.9, 0.95);
+      panels(o, [-a, k * c], [a, k * c], [0, 0, k], 0.2, high, 1, 0.95);
       panels(o, [k * a, -c], [k * a, -red - GAP], [k, 0, 0], 0.2, high);
       panels(o, [k * a, red + GAP], [k * a, c], [k, 0, 0], 0.2, high);
       b.use(WINE, KIND.paint, ON);
@@ -903,6 +903,31 @@ export function posts(t, F, points, belt = 0x1a1b1e, pole = STEEL) {
     const [dx, dz] = [(u - u0) / l, (v - v0) / l], e = plain ? 0 : 0.036;
     b.face([[u0 + dx * e, F + 0.875, v0 + dz * e], [u - dx * e, F + 0.875, v - dz * e], [u - dx * e, F + 0.93, v - dz * e], [u0 + dx * e, F + 0.93, v0 + dz * e]]);
     t.wall(u0, v0, u, v, F - 0.2, F + 1.2);
+  });
+}
+
+// A fence along the places [u, v]: frames of square steel with a pane in each. Where two frames meet, their posts stand side by side on one plate.
+export function fence(t, F, line, { high = 1.06, every = 1.45 } = {}) {
+  const w = 0.03, slit = 0.006, corner = w + slit; // half a post; half of what stays free between two of them, along a line and at its corners
+  line.slice(1).forEach((c, i) => {
+    const a = line[i], long = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(long / every)), at = (k) => (long * k) / n;
+    if (long < 0.05) return;
+    standing(t, a[0], F, a[1], Math.atan2(a[0] - c[0], c[1] - a[1]), (o) => {
+      const { b, g, plain } = o, from = (k) => at(k) + (k ? slit : i ? corner : 0), to = (k) => at(k) - (k < n ? slit : i < line.length - 2 ? corner : 0);
+      b.use(FENCE, KIND.steel, ON);
+      if (plain) {
+        for (let k = i ? 1 : 0; k <= n; k++) { const z = k < n ? from(k) : to(n) - w * 2; b.box(-w, w, 0, high - w * 2, z, z + w * 2, 'xX'); }
+        b.box(-w, w, high - w * 2, high, from(0), to(n), 'xXY');
+      } else for (let k = 0; k < n; k++) {
+        const [z0, z1] = [from(k), to(k + 1)];
+        for (const z of [z0, z1 - w * 2]) b.box(-w, w, 0, high - w * 2, z, z + w * 2, 'xXzZ');
+        b.box(-w, w, high - w * 2, high, z0, z1, 'xXyYzZ');
+      }
+      if (!plain) for (let k = i ? 1 : 0; k <= n; k++) b.box(-0.055, 0.055, 0, 0.01, Math.max(-0.01, at(k) - 0.09), Math.min(long + 0.01, at(k) + 0.09), 'xXYzZ');
+      g.use(PANE, KIND.glass, { glow: 0.03, lit: LIT });
+      for (let k = 0; k < (plain ? 1 : n); k++) { const [z0, z1] = plain ? [0, long] : [from(k) + w * 2, to(k + 1) - w * 2]; g.face([[0, 0.06, z0], [0, 0.06, z1], [0, high - w * 2, z1], [0, high - w * 2, z0]]); }
+      o.wall(0, 0, 0, long, -0.3, 1.2);
+    });
   });
 }
 

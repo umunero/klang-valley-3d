@@ -59,7 +59,7 @@ const vec3 SHINEBOX[${SHINES.length}] = ${many('vec3', SHINES.map(({ wide, y0, y
 vec3 hallFloor(vec2 q, float soft) {
   float black = stripe(q.x - ${n((BLACK.hall[0] + BLACK.hall[1]) / 2)}, ${n((BLACK.hall[1] - BLACK.hall[0]) / 2)}, soft) * smoothstep(soft, -soft, q.y - ${n(BLACK.hall[3])});
   float paid = stripe(q.x - ${n((GATES[0].u + GATES[1].u) / 2)}, ${n((GATES[1].u - GATES[0].u) / 2)}, soft);
-  return mix(mix(vec3(0.317, 0.317, 0.296), vec3(0.385, 0.33, 0.265), paid), vec3(0.027, 0.026, 0.027), black);
+  return mix(mix(vec3(0.317, 0.317, 0.296), vec3(0.435, 0.375, 0.30), paid), vec3(0.040, 0.037, 0.034), black);
 }
 
 // The ceiling at q, met by a ray that runs in the direction way, seen from above. blur: how far it is blurred along that way and across it.
@@ -74,7 +74,7 @@ vec3 hallTop(vec2 q, vec2 way, vec2 blur) {
   vec3 even = vec3(0.111, 0.087, 0.071) * (1.0 - 0.86 * smoothstep(-across, across, q.y - (q.x > ${n(strip[0])} ? ${n(strip[2])} : ${n(strip2[2])}))) + SHINE * hallLamps * line;
   // Slats with small round lamps in rows. Blurred, a lamp is a long spot that lies slanted on its row. The two rows beside this place count,
   // those along the hall or those across it, whichever the ray follows more. a, b: how fast the spot fades along the row, and how slanted it is.
-  vec3 slats = vec3(0.034, 0.022, 0.015);
+  vec3 slats = vec3(0.046, 0.035, 0.025);
   if (open > 0.01) {
     bool over = abs(way.y) > abs(way.x);
     vec4 row = over ? vec4(${[1, 0, 1, 0].map((k, i) => n((i < 2 ? SPOTS.first : SPOTS.every)[k])).join(', ')}) : vec4(${[0, 1, 0, 1].map((k, i) => n((i < 2 ? SPOTS.first : SPOTS.every)[k])).join(', ')});
@@ -199,7 +199,7 @@ float hallLight(vec3 p, vec3 w) {
   else {
     e = mix(0.57, 0.55, dim) * (0.88 + 0.14 * smoothstep(0.0, 1.8, h));
     // The red wall goes on from the platforms. Up here it is brighter: a row of lamps hangs right before it.
-    if (p.z < HS + 0.45) e = mix(e, 0.55 + smoothstep(0.0, 1.2, h) * (0.35 + 0.55 * exp(-pow((HR - 0.5 - p.y) / 1.1, 2.0)) * (0.8 + 0.2 * cos((p.x - ${n(SPOTS.first[0])}) * ${n((Math.PI * 2) / SPOTS.every[0])}))), max(0.0, stripe(p.x - ${n((HALL_RED[0] + HALL_RED[1]) / 2)}, ${n((HALL_RED[1] - HALL_RED[0]) / 2)}, 0.05)));
+    if (p.z < HS + 0.45) e = mix(e, 0.55 + smoothstep(0.0, 1.2, h) * (0.35 + 0.55 * exp(-sq((HR - 0.5 - p.y) / 1.1)) * (0.8 + 0.2 * cos((p.x - ${n(SPOTS.first[0])}) * ${n((Math.PI * 2) / SPOTS.every[0])}))), max(0.0, stripe(p.x - ${n((HALL_RED[0] + HALL_RED[1]) / 2)}, ${n((HALL_RED[1] - HALL_RED[0]) / 2)}, 0.05)));
   }
   return e;
 }
@@ -225,7 +225,7 @@ vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, ve
   }
   vec3 glow = c * (self * 2.4 + (WARM * hallLight(p, w) + shinesOn(p, w)) * lit / 0.84);
   if (self > 0.02 || polish < 0.001) return glow;
-  float dark = 1.0 - smoothstep(0.015, 0.10, dot(c, vec3(0.3, 0.6, 0.1))), rough, base, share, most = 0.42; // what is not polished never becomes a mirror
+  float dark = 1.0 - smoothstep(0.08, 0.25, dot(c, vec3(0.3, 0.6, 0.1))), rough, base, share, most = 0.42; // what is not polished never becomes a mirror
   vec3 tint = vec3(1.0);
   if (kind == 5) {
     // Brushed steel is a blurred mirror in its own colour, also where it looks up.
