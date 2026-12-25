@@ -60,13 +60,13 @@ x about -2740 to z 2475, then south-west to the hall of KL Sentral at about (-27
 1. ~~Recolour the museum, move the locomotive.~~ Done (round three).
 2. ~~Muzium Negara hall.~~ Done (round three), see below.
 3. KL Sentral LRT ticket hall: **only the shared code can do it**, see "Needed from the shared code" below.
-4. The two walks and the walkway interior: **watched, written down below, not built** (they belong to session C).
+4. ~~Walk 1 and the walkway interior.~~ Built by session C: [walks.md](walks.md). Walk 2 (monorail): **watched, written down below, not built**.
 5. ~~Colours of NU Sentral podium, hall and the old arched building.~~ Done for the podium, the hall base and the arched building;
    the towers (Menara Allianz Sentral, NU Tower 2) are still the map's plain blocks. Board "KL Sentral-redONE": the owner decides.
 6. Looking: day and night, "high" and "lowest", done for the hall of Muzium Negara and the colours; see `docs/places/klsentral.md`.
 
 ## Needed from job 7a's files
-- A way from KJ15 to KG15 by the walkway: Muzium Negara has no street exit "C" in the data; the walkway starts inside the gates.
+- ~~A way from KJ15 to KG15 by the walkway.~~ Built: [walks.md](walks.md).
 - A walk through NU Sentral between KL Sentral and MR1 (410 m, overhead bridge into the mall); `links` cannot do a mall.
 - A decision about KT1 exit "C" (see above).
 
@@ -96,7 +96,7 @@ colours of KL Sentral (15b72b8). Test files: `tests/klsentral-hall.test.js` (the
   starts above the climb of the platform escalators (`zone()`).
   **Not built**: the colourful mural on the left wall (seen at 0:34 to 0:50 of the 5:33 video: cartoon people and market scenes, bright
   colours on white, about 2.5 m high, along 20 m or more), the customer desk, the real length of the hall. The length is ours; only the
-  stairs A and B to the street are real. A board "KL Sentral: walkway" hangs beyond the gates; the way itself is not built.
+  stairs A and B to the street are real. Behind the gates begins the way to KL Sentral: [walks.md](walks.md).
   The hanging boards have a back (25 December 2026, after the lead's note that people coming in by A or B saw empty black boxes): "Tren MRT /
   MRT trains" with an arrow, to the left from the arm of A, to the right from the arm of B, straight on in the long hall. `hall.js` (shared):
   the back picture of a board now stays inside the box of a low board (it was 0.9 m high on a box of 0.63 m).
@@ -111,7 +111,7 @@ colours of KL Sentral (15b72b8). Test files: `tests/klsentral-hall.test.js` (the
   has the same granite (a guess: only the interior floor and columns of the hall were seen in the videos). The NU Sentral podium is
   dark grey louvres in front of glass (photo: louvres over glass, Mar 2024). Not changed: the towers (Menara Allianz Sentral, NU Tower 2).
 
-## The walks, for session C (watched on 25 December 2026; nothing here is built)
+## The walks, for session C (watched on 25 December 2026; walk 1 is built, the others are not)
 
 Videos by Jalan Jalan MRT (the picture says mrt.com.my), seen with 12 moments on a sheet, no sound. Lengths are **estimates**: seconds
 times 1.35 m/s on the flat (the walker is not slow), 0.5 m/s along an escalator; they can be 25% wrong. The sum for walk 1 is 420 m;
@@ -175,7 +175,7 @@ a long glass-sided bridge (3:10) to the monorail platform (3:29). About 280 m.
 2. **The levels of KJ15 are the wrong way round** (see walk 1): in the video the hall with the gates is **above** the platforms and the way
    goes **down**. `stationLayout` puts the hall of a raised station below the platforms. Also the platform in the video has a steel roof
    with orange arches, half-height screens and a platform escalator pair with a stair.
-3. **A walk of 420 m between the two stations and a walk through NU Sentral** (walks 1 and 2): `links` cannot do a hall, a travelator
+3. ~~A walk of 420 m between the two stations~~ (built) **and a walk through NU Sentral** (walk 2): `links` cannot do a hall, a travelator
    or a stair that is up for one direction and down for the other. The museum station has no exit "C" in the data, but the real way
    starts **inside the gates** (the hall plan in `src/stations/muziumnegara/hall.js` has the board `toSentral` only). To build the
    way, `exits` in the hall plan needs an entry that is not a street exit (a name that is not in `exitsOf`), and the test in
