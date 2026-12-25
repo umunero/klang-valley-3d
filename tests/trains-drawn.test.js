@@ -55,42 +55,100 @@ function drawn(group) {
   return cars;
 }
 
-test('every car that can be seen is drawn where it is', () => {
-  const { trains, group, camera } = city(), view = new THREE.Frustum(), at = new THREE.Vector3(), clip = new THREE.Matrix4();
-  let seen = 0;
+// Looks from one spot after the other.
+function* looks(trains, camera) {
   for (const { line, s, beside, turn, clock } of spots) {
     network.clock = clock;
     stand(camera, line, s, beside, turn);
     trains.update(camera);
+    yield `at ${line.id} ${s.toFixed(0)}, ${turn} degrees`;
+  }
+}
+
+// Every car that is not too far away. q: where it is, x, y, z: the same counted from the camera.
+function* near(trains, { position: eye }) {
+  for (const l of network.lines) for (let k = 0; k < l.count; k++) {
+    const t = network.train(l, k, {});
+    for (let c = 0; c < l.cars; c++) {
+      const q = trains.car(l, t, c), x = q.x - eye.x, y = q.y - eye.y, z = q.z - eye.z;
+      if (Math.hypot(x, z) < trains.view - 200) yield { l, t, c, q, x, y, z, name: `${l.id}, train ${k}, car ${c}, ${Math.hypot(x, y, z).toFixed(0)} m from the camera` };
+    }
+  }
+}
+const mineOf = (cars, { x, y, z }) => cars.find((o) => Math.abs(o[0] - x) < 0.01 && Math.abs(o[1] - y) < 0.01 && Math.abs(o[2] - z) < 0.01);
+
+test('every car that can be seen is drawn where it is', () => {
+  const { trains, group, camera } = city(), view = new THREE.Frustum(), at = new THREE.Vector3(), clip = new THREE.Matrix4();
+  let seen = 0;
+  for (const where of looks(trains, camera)) {
     const cars = drawn(group);
     view.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    for (const l of network.lines) for (let k = 0; k < l.count; k++) {
-      const t = network.train(l, k, {});
-      for (let c = 0; c < l.cars; c++) {
-        const q = trains.car(l, t, c), x = q.x - camera.position.x, y = q.y - camera.position.y, z = q.z - camera.position.z;
-        if (Math.hypot(x, z) > trains.view - 200) continue;
-        const ends = [-0.5, 0, 0.5].map((e) => at.clone().set(q.x + q.c * e * l.carLen, q.y + 2, q.z + q.s * e * l.carLen));
-        if (!ends.some((p) => view.containsPoint(p))) continue;
-        seen++;
-        const mine = cars.find((o) => Math.abs(o[0] - x) < 0.01 && Math.abs(o[1] - y) < 0.01 && Math.abs(o[2] - z) < 0.01), last = c === 0;
-        assert.ok(mine, `${l.id}, train ${k}, car ${c}, ${Math.hypot(x, y, z).toFixed(0)} m from the camera at ${line.id} ${s.toFixed(0)}, ${turn} degrees`);
-        assert.ok(Math.abs(mine[3] - q.turn - (last ? Math.PI : 0)) < 1e-4 && Math.abs(mine[4] - (last ? -q.slope : q.slope)) < 1e-4, 'its direction');
-        assert.equal(mine[7], last ? -1 : 1, 'its lamps');
-        const open = t.doors ? 1 - (1 - t.doors) ** 2 : 0, side = t.stop?.side ?? 0, left = side < 0 ? open : 0, right = side > 0 ? open : 0;
-        assert.ok(Math.abs(mine[5] - (last ? right : left)) < 1e-5 && Math.abs(mine[6] - (last ? left : right)) < 1e-5, 'its doors');
-        assert.deepEqual(mine.slice(8).map(Math.round), [l.tint >> 16, (l.tint >> 8) & 255, l.tint & 255], 'its colour');
-      }
+    for (const car of near(trains, camera)) {
+      const { l, t, c, q, name } = car, ends = [-0.5, 0, 0.5].map((e) => at.clone().set(q.x + q.c * e * l.carLen, q.y + 2, q.z + q.s * e * l.carLen));
+      if (!ends.some((p) => view.containsPoint(p))) continue;
+      seen++;
+      const mine = mineOf(cars, car), last = c === 0;
+      assert.ok(mine, `${name} ${where}`);
+      assert.ok(Math.abs(mine[3] - q.turn - (last ? Math.PI : 0)) < 1e-4 && Math.abs(mine[4] - (last ? -q.slope : q.slope)) < 1e-4, 'its direction');
+      assert.equal(mine[7], last ? -1 : 1, 'its lamps');
+      const open = t.doors ? 1 - (1 - t.doors) ** 2 : 0, side = t.stop?.side ?? 0, left = side < 0 ? open : 0, right = side > 0 ? open : 0;
+      assert.ok(Math.abs(mine[5] - (last ? right : left)) < 1e-5 && Math.abs(mine[6] - (last ? left : right)) < 1e-5, 'its doors');
+      assert.deepEqual(mine.slice(8).map(Math.round), [l.tint >> 16, (l.tint >> 8) & 255, l.tint & 255], 'its colour');
     }
   }
   assert.ok(seen > 300, `${seen} cars`);
 });
 
-// Six pictures of a group alone, on a pretended chip. move: what happens before each of them. Gives for every picture after the
+test('a train is only left out as a whole when none of its cars counts, also not for its shadow', () => {
+  for (const shadows of [false, true]) {
+    const { trains, group, camera } = city({ shadows }), around = shadows ? 13.9 : 2.9; // metres beside a car, a little less than update() takes
+    let counted = 0;
+    for (const where of looks(trains, camera)) {
+      const cars = drawn(group);
+      for (const car of near(trains, camera)) {
+        if (!trains.seen.has(car.x, car.y + 1.8, car.z, car.l.carLen / 2 + around)) continue;
+        counted++;
+        assert.ok(mineOf(cars, car), `${car.name} ${where}${shadows ? ', with shadows' : ''}`);
+      }
+    }
+    assert.ok(counted > 300, `${counted} cars`);
+  }
+});
+
+test('the platforms and the sound know the trains wherever one looks', () => {
+  const { trains, camera } = city(), at = [0, 0, 0];
+  let there = 0, close = 0;
+  for (const where of looks(trains, camera)) {
+    let least = Infinity;
+    for (const line of network.lines) for (let k = 0; k < line.count; k++) {
+      const { stop, next, doors, d, s } = network.train(line, k, {}), name = `${line.id}, train ${k}, ${where}`;
+      line.paths[d].at(s, at);
+      const far = Math.hypot(at[0] - camera.position.x, at[2] - camera.position.z);
+      least = Math.min(least, far);
+      if (stop) {
+        there++;
+        const found = trains.standing({ stops: [stop] });
+        assert.deepEqual([found?.k, found?.doors], [k, doors], `${name}: it stands there`);
+      }
+      if (next && far < line.cars * line.carLen) {
+        close++;
+        assert.equal(next.edge.busy, trains.frame, `${name}: it comes or goes`);
+      }
+    }
+    if (least < trains.view) assert.ok(Math.abs(trains.nearest?.d - least) < 1e-6, `the nearest train ${where}`);
+  }
+  assert.ok(there > 300 && close > 5, `${there} trains at a platform, ${close} close by`);
+});
+
+// Pictures of a group alone, on a pretended chip. move: what happens before each of them. Gives for every picture after the
 // second how often three.js had to draw a thing itself, how often numbers were sent, how many bytes, and how many shapes and cars there were.
-function pictures(group, camera, move) {
+function pictures(group, camera, move, count = 6) {
   const { gl, canvas } = chip(), renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: false, depth: false }), scene = new THREE.Scene(), out = [];
   let now = null;
-  const { renderBufferDirect } = renderer, send = gl.bufferSubData;
+  const { renderBufferDirect } = renderer, { bufferSubData: send, bufferData, bindBuffer } = gl, held = new Map(); // held: a list of the page -> what the chip has of it
+  let bound = null;
+  gl.bindBuffer = (target, b) => bindBuffer(target, (bound = b));
+  gl.bufferData = (target, data, use) => { bufferData(target, data, use); held.set(data, bound); };
   renderer.renderBufferDirect = (...args) => { now.long++; renderBufferDirect(...args); };
   gl.bufferSubData = (target, at, data, from = 0, n = data.length - from) => { now.sent++; now.bytes += n * data.BYTES_PER_ELEMENT; send(target, at, data, from, n); };
   shortWay(renderer, shared);
@@ -98,12 +156,17 @@ function pictures(group, camera, move) {
   renderer.setRenderTarget(new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType }));
   shared.uFarShadow.value ??= Object.assign(new THREE.DepthTexture(4, 4), { compareFunction: THREE.LessEqualCompare, needsUpdate: true });
   scene.add(group);
-  for (let i = 0; i < 6; i++) {
+  for (let i = 0; i < count; i++) {
     move(i);
     now = { long: 0, sent: 0, bytes: 0 };
     renderer.render(scene, camera);
     now.shapes = 0;
-    group.traverse((m) => (now.shapes += m.isMesh && m.visible && !m.renderOrder ? 1 : 0));
+    group.traverse((m) => {
+      if (!m.isMesh || !m.visible) return;
+      if (!m.renderOrder) now.shapes++;
+      const { attributes: { aAt }, instanceCount } = m.geometry, n = instanceCount * aAt?.data?.stride;
+      if (n) assert.deepEqual(held.get(aAt.data.array).data.slice(0, n), aAt.data.array.slice(0, n), `picture ${i}: the chip has other numbers than the page`);
+    });
     out.push(Object.assign(now, { cars: drawn(group).length }));
   }
   return out.slice(2); // three.js sets everything up in the first two
@@ -139,6 +202,11 @@ test('the numbers of all cars with the same shape are sent to the chip in one go
   }
 });
 
+test('the chip has the numbers of every car that is drawn, also when more of them come into view', () => {
+  const { trains, group, camera } = city(), look = looks(trains, camera), counts = pictures(group, camera, () => look.next(), spots.length).map((p) => p.cars);
+  assert.ok(counts.filter((n, i) => n > (counts[i - 1] ?? n)).length > 10, `cars: ${counts}`);
+});
+
 test('trains are drawn the quick way', () => {
   for (const place of meetings) for (const { long, shapes } of meet(place)) assert.equal(long, 0, `${place.line.id}: three.js drew ${long} things itself, for ${shapes} shapes`);
 });
@@ -164,15 +232,12 @@ test('nothing is worked out for the cars of a train that is out of sight', () =>
   };
   let all = 0, none = 0;
   try {
-    for (const { line, s, beside, turn, clock } of spots) {
-      network.clock = clock;
-      stand(camera, line, s, beside, turn);
-      asked.clear();
-      trains.update(camera);
+    for (const _ of looks(trains, camera)) {
       for (const cars of asked.values()) {
         all++;
         if (!cars.includes(true)) none++;
       }
+      asked.clear();
     }
   } finally {
     delete network.train;

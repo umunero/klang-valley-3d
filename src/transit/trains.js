@@ -38,6 +38,8 @@ class Fleet {
     const rows = (this.rows = new THREE.InstancedInterleavedBuffer(new Float32Array(max * ROW), ROW));
     rows.setUsage(THREE.DynamicDrawUsage);
     this.used = { start: 0, count: 0 }; // the part of it that is sent
+    rows.updateRanges.push(this.used);
+    rows.clearUpdateRanges = () => {}; // three.js would empty the list after every picture, and it would have to be made anew
     const at = new THREE.InterleavedBufferAttribute(rows, 4, 0), tilt = new THREE.InterleavedBufferAttribute(rows, 4, 4), tint = new THREE.InterleavedBufferAttribute(rows, 3, 8);
     this.meshes = [];
     for (const [k, material] of [['solid', materials.solid], ['glass', materials.glass]]) {
@@ -76,7 +78,6 @@ class Fleet {
     }
     if (this.n) {
       this.used.count = this.n * ROW;
-      this.rows.updateRanges[0] = this.used; // three.js empties the list when it has sent it
       this.rows.needsUpdate = true;
     }
     this.n = 0;

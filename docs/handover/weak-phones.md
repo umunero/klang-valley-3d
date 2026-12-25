@@ -1,7 +1,7 @@
 # Less work for weak phones (step 4 of part C, job 4a)
 
-Branch `weak-phones`, cut from `shared-code` (pull request 10), so it goes into `main` after it. State of 25 December 2026: the code is
-finished, the long test is still missing. It takes over everything from the branch `job-4` but what belongs to B5 and B6, see below.
+In `main` since 25 December 2026. The long test is still missing. It took over everything from the branch `job-4`; the trains and the player came
+later, on the branch `fix-trains`, see [below](#the-trains-and-the-player-issue-29).
 
 ## What is there
 
@@ -54,11 +54,49 @@ seen in the time of the processor. The old numbers came from a clock, and that a
   somebody walks. That is 0.7 % of the time. While they stand still it is not painted at all.
 - `toil` in `src/core/settings.js` decides how a weak phone starts. It has to be measured anew, with a PC that does nothing else.
 
-## For B5 and B6
+## The trains and the player (issue 29)
 
-`job-4` also changed `src/transit/trains.js` and `src/life/people.js`. These are yours, so this branch leaves them alone. C puts that in again
-when the new trains and the avatar are in `main`: all trains send their numbers in one list, trains outside the view are skipped, and their
-shapes get `fixed()`.
+This was left out at first, because the new trains and the avatar were not in `main` yet. Now it is done, on the branch `fix-trains`:
+
+- **All numbers of the cars in one list.** Every shape of a car had three lists (place and direction, doors and slope, colour), and all of each was sent to
+  the graphics chip at every picture. Now it is one list for each shape, and only the part with cars in it is sent. That also leaves less behind for the browser
+  to clear away: 367 bytes a picture with four shapes in use, not 1,584.
+- **A train out of sight is skipped as a whole.** Before, each of its cars was worked out first, and of two trains in three none of them could be seen.
+- **The shapes of the trains and of the player** take the quick way: `fixed()`. At the monorail station of Bukit Bintang 3.6 of 53 things in a picture still took the long
+  way, at Bangsar 7.2 of 40. Now it is almost none.
+- **The body of the player rests** while somebody looks through its eyes: 0.4 instead of 5 millionths of a second at every picture. It still feels what happens, so it stands
+  right as soon as one sees it again.
+
+One list for all shapes together was not done: every shape would need a fixed place of its own in it, so its parts would still be sent one by one.
+
+What the processor needs for one picture, measured as above, the middle of five rounds in turns:
+
+| Place | lowest: before | now | | low: before | now | |
+| --- | --- | --- | --- | --- | --- | --- |
+| KLCC park | 333 | 264 | 21 % less | 362 | 288 | 20 % less |
+| Bukit Bintang, the crossing | 457 | 424 | 7 % less | 549 | 469 | 15 % less |
+| Bukit Bintang, the monorail | 526 | 455 | 13 % less | 472 | 326 | 31 % less |
+| Bangsar | 354 | 285 | 19 % less | 253 | 213 | 16 % less |
+| KL Sentral, the platform of the LRT | 487 | 426 | 13 % less | 338 | 279 | 17 % less |
+| Plaza Rakyat, the platform | 546 | 470 | 14 % less | 523 | 332 | 37 % less |
+
+Before is `main` of 25 December, 17:45. The PC was half busy with other things, so a single number may be 10 to 20 % off, but it is less in all twelve rows. One step of the game
+takes 1 to 29 millionths less, too.
+
+Checked:
+
+- `tests/trains-drawn.test.js`: every car that can be seen is drawn where it is, with its doors, lamps and colour, at 84 places of all lines; the graphics chip has the numbers
+  of each of them; no train is left out that can be seen or whose shadow can; the platforms and the sound know the trains wherever one looks; one list for each shape; the
+  quick way for trains and player; nothing is worked out for trains out of sight. The real three.js draws them on a pretended graphics chip. 19 faults put into the code
+  on purpose, one at a time: a test notices each of them. In `tests/shortway.test.js` the quick way sets up the same for them as three.js does.
+- Old and new side by side in the game, with all trains and the player at the same place in both: 95 pictures at seven places, on "lowest", "low" and "high", by day and by night,
+  in the street, on platforms and through the eyes of the player. 76 are the same dot by dot. The other 19 were not in one of the runs: single dots at Plaza Rakyat, a gate or a
+  stool at the edge of the picture at the monorail, the light just after the start at Bangsar, and the player who had come to stand somewhere else at the monorail by night. Each
+  of these scenes was the same dot by dot in another run, and `main` against itself shows the same kinds of differences.
+- Read by somebody who had not written it: the old and the new trains on two pretended chips are the same in 6,829 pictures from places by chance, the body of the player
+  in 428,844 poses. They found no fault that one would see, but that no test looked at what reaches the chip, and a small list that was made anew at every picture. Both are mended.
+
+Not checked: whether a weak phone now shows more pictures a second. That needs a PC that does nothing else, and comes with the long test.
 
 ## Checked
 
