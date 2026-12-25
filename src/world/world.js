@@ -10,7 +10,7 @@ import { dataUrl } from '../load.js';
 import { surround } from './built.js';
 import { exactBitmapOf, paintsBehind } from './canvas.js';
 import { CAST } from './citylight.js';
-import { detailOf } from './detail.js';
+import { detailOf, hazeEnd } from './detail.js';
 import { BLOCK, EVERY } from './distance.js';
 import { Greenery } from './greenery.js';
 import { Here } from './here.js';
@@ -231,8 +231,7 @@ export class World {
     const { lookAt } = this, now = performance.now();
     if (now < lookAt.next && Math.hypot(x - lookAt.x, z - lookAt.z) < 15) return;
     Object.assign(lookAt, { x, z, next: now + 1000 });
-    // Beyond this the haze hides everything.
-    const hidden = this.quality.view * (this.quality.plain ? 2.6 : 3.4);
+    const hidden = hazeEnd(this.quality);
     for (const { mesh, grids, x: bx, z: bz } of this.distant) {
       const away = Math.hypot(Math.max(0, Math.abs(bx - x) - BLOCK / 2), Math.max(0, Math.abs(bz - z) - BLOCK / 2));
       mesh.visible = away < hidden && mesh.geometry.drawRange.count > 0;
