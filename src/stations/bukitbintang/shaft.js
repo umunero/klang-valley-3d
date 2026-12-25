@@ -271,7 +271,7 @@ export const RISING = { high: CEILING + OPEN.rise * RISE, black: VOID }; // how 
 export const SIGNPOSTS = HOLES.flatMap(({ u0, u1 }, i) => [u0 + 2, u1 - 6].map((u) => [u, i ? 'outRight' : 'outLeft', 'leftTo2']));
 function signpost(k, [u, out, other], v) {
   const { b, lit } = k, w = 0.79, rows = [['rows', 0.07], [other, 0.171], [out, 0.171]], high = rows.reduce((s, [, h]) => s + h, 0);
-  let y = UPPER + OPEN.down + 0.04;
+  let y = UPPER + OPEN.down + 0.03; // on the edge of steel at the foot of the glass
   b.use(0x8b8c8b, KIND.steel, { lit });
   b.box(u - w - 0.03, u + w + 0.03, y - 0.03, y + high + 0.03, v - 0.02, v + 0.02);
   // The reader looks at the red wall: + u is on the right.

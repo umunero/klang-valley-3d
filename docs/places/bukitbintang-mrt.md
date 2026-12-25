@@ -145,10 +145,10 @@ platforms: the floor, the doors with their signs, columns, walls, ceilings with 
 Apple chip and 1920 × 1080 dots it adds 0.5 to 1.5 ms to a picture of 3 to 7 ms. **No loop over a list there without a measurement:** the soft shadows of 13 benches and posts took 1.1 ms in every picture as a loop, and
 nothing one can measure since the program halves the list again and again until one is left (`nearest()` in `mirror.js`). How long the program takes to be made: see [the hall](#the-hall).
 
-**Weak devices** get the same rooms with less than half of the triangles (40,000 instead of 86,300 for the whole station), without the mirror and without the thin joints.
+**Weak devices** get the same rooms with less than half of the triangles (39,950 instead of 86,250 for the whole station), without the mirror and without the thin joints.
 
 `tests/bukitbintang-platforms.test.js` looks from more than 55 places on both platforms into 76 directions each: no hole and no wall from behind. Slits of a few centimetres slip through that, so it
-also looks straight through the narrow places where pieces meet: beside the lines of light, in the joints, at the ends of the slots in the ceiling. And it checks the room over every step, the signs,
+also looks straight through the narrow places where pieces meet: beside the lines of light, in the joints, at the ends of the slots in the ceiling. What is seen there has to be close behind. And it checks the room over every step, the signs,
 the railings, the closed spaces, the red wall and the weak version.
 
 ## The hall

@@ -120,6 +120,20 @@ test('nothing hangs or stands in the way of who rides up', () => {
   }
 });
 
+test('the sides of a flight stand on the floor as far as it is closed: one sees no strip of what lies behind below them', () => {
+  const covers = ([a, b, c], x, y) => {
+    const d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), q = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / d, r = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / d;
+    return q > -1e-6 && r > -1e-6 && q + r < 1 + 1e-6;
+  };
+  for (const [make, f] of [[escalator, LONG], [escalator, SHORT], [stairs, STEPS]]) for (const plain of [false, true]) {
+    const { faces, laid } = alone(make, f, { plain }), half = (f.wide ?? 1.7) / 2;
+    for (const k of [-1, 1]) {
+      const side = faces.filter(({ p, n }) => n[2] * k > 0.9 && p.every(([, , z]) => Math.abs((z - f.foot[1]) * k - half) < 0.01));
+      for (let s = 0.05; laid.at(s) - f.y0 < 2.5; s += 0.1) assert.ok(side.some(({ p }) => covers(p, laid.place(s)[0], f.y0 + 0.01)), `a gap ${s.toFixed(2)} m behind the foot`);
+    }
+  }
+});
+
 test('nobody gets below a flight where they would hit their head', () => {
   for (const [make, f] of [[escalator, LONG], [stairs, { ...STEPS, y1: 6.63 }]]) {
     const { laid, solids } = alone(make, f), half = (f.wide ?? 1.7) / 2, low = (s) => laid.at(s) - (f.steps ? 0.35 : 1) - f.y0 < 2.15, free = (s) => {

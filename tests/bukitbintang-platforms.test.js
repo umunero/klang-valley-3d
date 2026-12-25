@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
-import { HIGH, LINES, LOW, SLOTS, at } from '../src/stations/bukitbintang/kit.js';
+import { HIGH, LINES, LOW, OPEN, SLOTS, at } from '../src/stations/bukitbintang/kit.js';
 import { CEILINGS, ESCALATORS, FLOORS, OPENINGS, PLATFORM, RED, SHAFT, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
 import { HOLES, SIGNPOSTS } from '../src/stations/bukitbintang/shaft.js';
@@ -105,12 +105,19 @@ test('narrow places are closed too: beside the lines of light, in the joints, wh
   for (const d of SLOTS.slice(0, 3)) for (const [u, to] of [[SHAFT.u0, 1], [SHAFT.u1, -1]]) add('the end of a slot in the ceiling', [u - to * 1.2, FLOORS.lower + 1.6, at((d[0] + d[1]) / 2)], [u, FLOORS.lower + CEILINGS.lower + 0.06, at((d[0] + d[1]) / 2)]);
   for (const u of [-13, -11, -9]) add('the joint over the doors, from the escalator', [u, stepsAt(ESCALATORS[0], u) + 1.6, ESCALATORS[0].v], [u + 1, FLOORS.lower + 4.1, at(HIGH.wall)]);
   add('between the last step and the floor of the hall', [-36.775, FLOORS.hall + 1.6, -9.2], [-36.9, FLOORS.hall, -8.4025]);
+  // Here one saw the front of something far behind
+  const half = STAIRS.halves[1], { top: corner } = SIDE_STAIR.flights[0], beside = SIDE_STAIR.landings[0][3];
+  add('the side of the stairs over the landing', [-8.9, FLOORS.middle + 2.3, -6.35], [half.foot - 0.5, FLOORS.middle + 0.012, half.v + half.wide / 2]);
+  add('the edge of the door beside the lift', [-31.4, FLOORS.lower + 1.6, -10], [-35.354, FLOORS.lower + 0.45, -10.7055]);
+  for (const [y, out] of [[0.36, 0], [0.1, 0.01]]) add('the wall where the stair to the gates comes out', [-39, FLOORS.upper + 1.6, -4.9], [corner + out, FLOORS.upper + y, beside + 0.01 + out]);
+  for (const level of LEVELS) for (const to of [-1, 1]) add('the dark glass at the end of the platform', [to * 43.5, FLOORS[level] + 1.6, -3.3], [to * (PLATFORM.u1 - 0.03), FLOORS[level] + 0.11, -2.5]);
+  for (const [u] of SIGNPOSTS) add('between a board and the glass it stands in', [u + 1, FLOORS.upper + 2.7, -3.3], [u, FLOORS.upper + OPEN.down + 0.005, at(OPEN.glass)]);
   const wrong = new Map(); // of each kind the first
   for (const [what, from, through] of looks) {
     const [a, b] = [from, through].map(([u, y, v]) => { const [x, z] = toWorld(st, u, v); return [x, base + y, z]; }), end = a.map((p, k) => p + (b[k] - p) * 6);
     around({ x: a[0], y: a[1], z: a[2] }, Math.hypot(...a.map((p, k) => end[k] - p)));
-    const hit = seen(...a, ...end, true);
-    if ((!hit || hit.back) && !wrong.has(what)) wrong.set(what, `${what}: ${hit ? 'the back of something' : 'nothing'} from ${from.map((p) => p.toFixed(1)).join(', ')} through ${through.map((p) => p.toFixed(2)).join(', ')}`);
+    const hit = seen(...a, ...end, true), behind = hit ? (hit.at * 6 - 1) * Math.hypot(...a.map((p, k) => b[k] - p)) : 0;
+    if ((!hit || hit.back || behind > 0.3) && !wrong.has(what)) wrong.set(what, `${what}: ${!hit ? 'nothing' : hit.back ? 'the back of something' : `something ${behind.toFixed(1)} m behind`} from ${from.map((p) => p.toFixed(1)).join(', ')} through ${through.map((p) => p.toFixed(2)).join(', ')}`);
   }
   assert.deepEqual([...wrong.values()], []);
 });

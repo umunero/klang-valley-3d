@@ -82,6 +82,13 @@ function under(f, body, room, y = f.y0) {
   return f.long;
 }
 
+// The outer side of a flight that is `body` thick, at q: its lower edge lies on the floor until one sees below the flight, and rises with it from there.
+function outside(b, f, from, to, most, high, body, q) {
+  const leaves = under(f, body, 0.02), look = [0, 0, Math.sign(q)];
+  strip(b, f, cuts(f, from, leaves, most), [high, q], [() => f.y0, q], look);
+  strip(b, f, cuts(f, leaves, to, most), [high, q], [(s) => Math.max(f.y0, f.at(s) - body), q], look);
+}
+
 // What holds people on it, at q: a wall that rises with it in short pieces. It ends a little farther out, so that whoever comes right
 // at it gets past. low: it reaches down to there.
 function side(o, f, from, to, q, low = Infinity) {
@@ -128,7 +135,7 @@ export function* escalator(t, flight) {
     yield;
   }
   along(t, f, (o) => {
-    const { b, g } = o, ss = cuts(f, from, to, 2.4, under(f, BODY, 0.02));
+    const { b, g } = o;
     for (const k of [-1, 1]) {
       b.use(MIRROR, KIND.steel, { lit: LIT });
       strip(b, f, cuts(f, -comb, long + comb, 8), [-0.14, k * INNER], [DECK, k * INNER], [0, 0, -k]);
@@ -144,10 +151,10 @@ export function* escalator(t, flight) {
       } else strip(b, f, cuts(f, -E, long + E, 2.4), [DECK, k * (INNER + 0.02)], [TOP, k * RAIL], [0, 0.2, -k]);
       // The steel beside the handrail, and the side one sees from outside, down to the floor or to its belly.
       b.use(BRIGHT, KIND.steel, { lit: LIT });
-      const inner = glass ? INNER : RAIL, down = (s) => Math.max(y0, at(s) - BODY);
-      if (!bare) strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4), [deck, k * inner], [deck, k * half], UP);
+      const inner = glass ? INNER : RAIL, [a, c] = glass ? [from, to] : [-E, long + E];
+      if (!bare) strip(b, f, cuts(f, a, c, 2.4), [deck, k * inner], [deck, k * half], UP);
       b.use(STEEL, KIND.steel, { lit: LIT });
-      if (!bare) strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4, under(f, BODY, 0.02)), [deck, k * half], [down, k * half], [0, 0, k]);
+      if (!bare) outside(b, f, a, c, 2.4, deck, BODY, k * half);
       if (glass) for (const [s, y, d] of [[from, y0, -1], [to, y1, 1]]) flat(b, [[s, y, k * INNER], [s, y, k * half], [s, y + DECK, k * half], [s, y + DECK, k * INNER]], [d, 0, 0]);
       else for (const [s, y, d] of [[-E, y0, -1], [long + E, y1, 1]]) round(b, s, y, d, k, half, plain);
       handrail(b, f, E, k, plain);
@@ -307,10 +314,10 @@ export function* stairs(t, flight) {
     yield;
   }
   along(t, f, (o) => {
-    const { b } = o, ss = cuts(f, from, to, 6, under(f, SLAB, 0.02)), low = (s) => Math.max(f.y0, f.at(s) - SLAB);
+    const { b } = o, ss = cuts(f, from, to, 6);
     b.use(body, KIND.steel, { lit: LIT });
     for (const k of [-1, 1]) {
-      strip(b, f, ss, [0.14, k * half], [low, k * half], [0, 0, k]);
+      outside(b, f, from, to, 6, 0.14, SLAB, k * half);
       strip(b, f, ss, [0.14, k * (half - 0.04)], [-0.2, k * (half - 0.04)], [0, 0, -k]);
       strip(b, f, ss, [0.14, k * (half - 0.04)], [0.14, k * half], UP);
     }
