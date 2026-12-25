@@ -398,6 +398,31 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
     assert.deepEqual({ gone: [...gone], missing: [...missing] }, { gone: [], missing: [] });
   });
 
+  test(`${name}: who comes faster than the stations are built still finds the rooms they get into or look down into`, () => {
+    const game = play(passage.at.get(plan.goals.low[0])), stairs = passage.parts.filter((q) => q.deep && q.top !== undefined && q.exit === undefined), missing = [];
+    // On the stairs that come up out of the ground it is the station above, at their head the one below.
+    const places = stairs.flatMap((q) => {
+      const long = (q.foot + q.head) / 2, [x, z] = toWorld(passage.frames[q.f], ...(q.along === 'u' ? [long, (q.v0 + q.v1) / 2] : [(q.u0 + q.u1) / 2, long]));
+      return [['on', q, { x, y: passage.floor(q, x, z), z }, lists[1]], ['at the head of', q, q.points.reduce((p, o) => (o.y > p.y ? o : p)), lists[0]]];
+    });
+    assert.ok(places.length, 'no stairs come up out of the ground');
+    for (const [how, { id }, { x, y, z }, other] of places) {
+      const { inner } = other;
+      let asked = null;
+      stations.need = (s) => (asked = s);
+      other.inner = null;
+      try {
+        game.player.place(x, y, z);
+        game.travel.update(1 / 30);
+      } finally {
+        other.inner = inner;
+        delete stations.need;
+      }
+      if (asked !== other) missing.push(`${other.name}, ${how} the ${id}`);
+    }
+    assert.deepEqual(missing, []);
+  });
+
   test(`${name}: nothing of the map stands in the way, and the ground lies over what is deep and below the rest`, () => {
     const corners = plan.legs.flatMap(({ frame, long, half }) => [[0, -half], [0, half], [long, -half], [long, half]].map((p) => toWorld(frame, ...p))), xs = corners.map(([x]) => x), zs = corners.map(([, z]) => z);
     const map = mapIn(Math.min(...xs) - 2, Math.min(...zs) - 2, Math.max(...xs) + 2, Math.max(...zs) + 2), found = new Set();

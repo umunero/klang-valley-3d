@@ -355,7 +355,7 @@ export class Solids {
       body.y = Math.max(lid, floor);
       body.vy = Math.min(body.vy, 0);
     }
-    body.high = Math.max(0, body.high + body.y - y); // the camera follows the floor, not the jump
+    if (body.y !== y) body.high = body.y - floor; // the camera follows the floor, not the jump
   }
 
   // The lowest ceiling above a place that is higher than y.

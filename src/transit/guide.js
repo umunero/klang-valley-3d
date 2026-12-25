@@ -519,30 +519,27 @@ export class Guide {
 
   // The next point on that way, or null on the platform it leads to.
   walkOn(at) {
-    const { passage, part } = at, goal = this.inside(at), only = this.over(at) && this.leg.part !== 'in' && !this.coming(); // only to the station, not to a train
+    const { passage, part } = at, goal = this.inside(at);
     if (part.platform !== undefined && passage.plan.platforms[part.f][part.platform] === goal) return this.around(at);
     const { player, world } = this.game, { path } = this;
     if (path?.goal === goal && path.part === part && this.look > 0 && !this.reached(path.points[0])) return this.walkLeft(path);
     this.look = LOOK;
     const clear = world?.solids ? (p, from = player) => world.solids.clear(from.x, from.y + 0.5, from.z, p.x, p.y + 0.5, p.z) === 1 : null;
-    const own = (p) => p.home?.id === this.leg.to.station, way = passage.to(goal);
-    let first = passage.first(part, goal, player.x, player.y, player.z, clear, clear);
-    // Only to the station: straight to where its rooms begin, there they have arrived
-    const door = only && own(first) ? part.points.find(own) : null;
-    if (door && !this.reached(door) && (!clear || clear(door))) first = door;
-    if (path?.goal !== goal || path.only !== only || path.points[0] !== first) {
+    const first = passage.first(part, goal, player.x, player.y, player.z, clear, clear), way = passage.to(goal);
+    if (path?.goal !== goal || path.points[0] !== first) {
       const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to?.station === passage.stations[1].id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
       const lefts = points.map((p) => way.metres[p.i] ?? 0), beside = clear && passage.aside(part, first, goal, player.x, player.y, player.z, clear), next = points[1];
-      this.path = { key: `foot ${goal}`, goal, only, points, lefts, rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };
+      this.path = { key: `foot ${goal}`, goal, points, lefts, rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };
       // The first point lies behind them then: what counts is the way from beside it to the second one.
       if (beside) {
         points[0] = beside;
         lefts[0] = lefts[1] + Math.hypot(next.x - beside.x, next.y - beside.y, next.z - beside.z);
         this.path.seconds = way.seconds[next.i] + passage.time(beside, next);
       }
-      const end = only && (door ?? points.find(own));
-      if (end) {
+      // Only to the station, not to a train: they have arrived where its rooms begin, and what comes after that does not count.
+      if (this.over(at) && this.leg.part !== 'in' && !this.coming()) {
+        const own = (p) => p.home?.id === this.leg.to.station, end = part.points.find(own) ?? points.find(own);
         this.path.seconds -= way.seconds[end.i];
         for (let i = 0; i < lefts.length; i++) lefts[i] -= way.metres[end.i];
       }

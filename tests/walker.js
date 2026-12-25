@@ -167,7 +167,7 @@ export function jumps(passage, dt = 1 / 30) {
   return bad;
 }
 
-// Has the small arrows of the guide laid while somebody walks, and gives those that do not lie on the floor or on the steps.
+// Has the small arrows of the guide laid while somebody walks, and gives those that do not lie on the floor or along the steps.
 export function arrows(walk, passage) {
   const marker = new Marker({ add() {} }), { look } = walk, at = marker.steps.instanceMatrix.array, off = [];
   let n = 0;
@@ -179,7 +179,11 @@ export function arrows(walk, passage) {
     for (let i = 0; marker.steps.visible && i < marker.steps.count; i++) {
       const [x, y, z] = at.subarray(i * 16 + 12), part = passage.part(x, y + 0.9, z), over = part && y - passage.floor(part, x, z);
       this.arrows++;
-      if (part && (over < 0.05 || over > 0.3)) off.push(`${over.toFixed(2)} m above ${part.id}`);
+      if (!part) continue;
+      if (over < 0.05 || over > 0.3) off.push(`${over.toFixed(2)} m above ${part.id}`);
+      // Its two ends are equally high above the floor.
+      const [dx, dy, dz] = at.subarray(i * 16), k = 0.3 / Math.hypot(dx, dy, dz), end = (s) => y + dy * s - passage.floor(part, x + dx * s, z + dz * s), tilt = end(k) - end(-k);
+      if (Math.abs(tilt) > 0.03) off.push(`${tilt.toFixed(2)} m tilted in ${part.id}`);
     }
   };
   return off;

@@ -6,6 +6,7 @@ import { test } from 'node:test';
 import { FLOOR, STAIR, toWorld } from '../shared/station.js';
 import { Player } from '../src/life/player.js';
 import { Travel } from '../src/transit/travel.js';
+import { Solids } from '../src/world/solids.js';
 import { built, terrain } from './built.js';
 import { passage } from './jamek.js';
 import { jumps } from './walker.js';
@@ -58,6 +59,21 @@ test('who runs on the stairs of a station and jumps lands on the steps', () => {
     }
     assert.ok(tries > 20, `${code}: only ${tries} places tried`);
   }
+});
+
+test('a ceiling ends a jump at once, steps lift the feet onto them, and the game knows how high they are then', () => {
+  const world = { tiles: new Map(), terrain, underground: true }, solids = (world.solids = new Solids(world)), low = -100, far = 1000;
+  const slab = (y) => [-far, -far, y, far, -far, y, 0, far, y];
+  solids.add(0, 0, far, [], [...slab(low), ...slab(low + 2.3)]);
+  const jumping = (y, vy) => {
+    const body = { x: 0, y: low + y, z: 0, vy, high: Math.max(0, y) };
+    solids.jumping(body, 1.75);
+    return [body.y - low, body.vy, body.high].map((n) => +n.toFixed(2));
+  };
+  assert.deepEqual(jumping(0.4, 3), [0.4, 3, 0.4], 'there is still room over the head');
+  assert.deepEqual(jumping(0.8, 3), [0.55, 0, 0.55], 'the head touches the ceiling');
+  assert.deepEqual(jumping(0.8, -2), [0.55, -2, 0.55], 'on the way down, below a ceiling that comes down as well');
+  assert.deepEqual(jumping(-0.2, 1), [0, 1, 0], 'the steps came up faster');
 });
 
 test('the same on the way at Masjid Jamek', () => assert.deepEqual([...jumps(passage, 0.05), ...jumps(passage, 1 / 60)], []));
