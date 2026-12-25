@@ -120,7 +120,7 @@ export class Travel {
   after() {
     const e = this.enter, { player, world } = this.game;
     this.enter = null;
-    if (!player.ground) world.solids.between(player, TALL);
+    if (!player.ground) world.solids.jumping(player, TALL);
     if (e && !this.game.mode) this.start(e.train, e.x, e.z);
   }
 

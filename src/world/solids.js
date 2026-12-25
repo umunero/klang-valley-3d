@@ -347,7 +347,7 @@ export class Solids {
 
   // Who runs and jumps on stairs: up them the steps come up faster than the jump, down them the ceiling comes down on the head.
   // Call it after each step of somebody who is in the air. tall: how high their head is.
-  between(body, tall) {
+  jumping(body, tall) {
     const { x, y, z } = body, floor = this.floor(x, z, y, 0.3);
     if (y < floor) body.y = floor;
     const lid = this.lid(x, z, body.y + tall / 2) - tall;
