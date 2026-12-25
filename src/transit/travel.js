@@ -43,18 +43,19 @@ export class Travel {
     if (game.mode) foot.clear();
     else this.room = foot.update(this.room);
     this.light(dt);
-    if (game.busy) return;
-    if (this.ride) return;
     if (game.mode) {
+      if (game.busy || this.ride) return;
       this.at = null;
       game.view = null;
       return;
     }
+    // In the dark too: else the camera of somebody who was put into the street sinks towards the ceiling they come from, metres below it.
     const at = (this.at = stations.locate(player.x, player.y, player.z));
-    if (at?.on) this.from = at.s;
-    else if (!this.station) this.from = null;
     game.view = foot.look?.view ?? stations.view(player.x, player.y, player.z);
     if (game.view) game.view.sides = stations.sides(at, game.trains);
+    if (game.busy) return;
+    if (at?.on) this.from = at.s;
+    else if (!this.station) this.from = null;
     if (!world.underground) {
       this.entrance();
       if (at?.hall) this.changeHint(at.s);
