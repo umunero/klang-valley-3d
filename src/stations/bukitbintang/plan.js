@@ -31,7 +31,7 @@ export const DOORS = 5.65; // from the middle of one door of the trains to that 
 const every = DOORS * 2, row = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => Math.round((from + i) * every * 10) / 10);
 export const COLUMNS = { every, v: -2.19, long: 1.84, wide: 0.87, platform: row(-3, 3), hall: row(-5, 4) };
 // The strip with grooves in the floor that leads people who cannot see: its middle on both platforms, with one across at `cross`, and in the hall. [P]
-export const GUIDE = { wide: 0.3, platform: -4.07, cross: -30.9, hall: -3.18 };
+export const GUIDE = { wide: 0.3, platform: -4.07, cross: [-31.4, -30.6], hall: -3.18 }; // cross: to the lift, on platform 2 and on platform 1
 
 // Escalators. The slope of 30 degrees reaches from `foot` to `top`. Beyond both ends the steps run on level for a bit up to the comb, then
 // comes a steel plate in the floor, and the handrail ends in between.
@@ -90,7 +90,7 @@ export const BEHIND = {
   upper: [[PLATFORM.u0, RED], [-33.1, RED], ...NICHE],
 };
 export const CLOSED = [[PLATFORM.u0, RED], [-33.1, RED], ...BEHIND.lower.slice(0, 8).reverse()]; // what lies behind the slanted wall
-export const LIFTDOOR = -31.2; // the middle of its door on both platforms, in the back wall of the niche
+export const LIFTDOOR = -31.5; // the middle of its door on both platforms, in the back wall of the niche
 
 export const HALL_RED = [-18.5, 20.4]; // so far the wall at RED is the red one. The rest of the hall is white. [M, P]
 // The hall: its walls, corner by corner, from the way to Pintu A along the long wall to Lot 10 and back. [M, simplified]

@@ -5,7 +5,7 @@
 // glass of the platform doors into the room, the way photos show it.
 
 import { DOWN, UP, flat } from '../../world/fronts.js';
-import { COLUMNS, DOORS as EVERY, PLATFORM, SHAFT } from './plan.js';
+import { BEHIND, COLUMNS, DOORS as EVERY, PLATFORM, SHAFT } from './plan.js';
 
 // The fixed glass between the doors. The leaves that move stand 0.13 m behind it, see doors.js.
 export const GLASS = -1.75;
@@ -19,11 +19,15 @@ export const COLUMN = { half: COLUMNS.long / 2, deep: GLASS - COLUMNS.v + COLUMN
 // a dark gap, then the slats. In the smooth ceiling lie two lines of light: the middle of each, and half of how wide it is.
 export const LOW = { high: DOOR.top, to: 2.44, tall: 1.935, gap: 2.58 };
 export const LINES = { near: 0.355, thin: 0.05, far: 1.5, wide: 0.0975 };
-// The round lamps between the slats: along the platform, and metres from the doors.
-export const LAMPS = { every: EVERY, first: EVERY / 2, rows: [3.67, 7.13] };
-// Where the lower platform has smooth panels with slots instead of slats: along the platform. The slots: from, to in d.
-export const SMOOTH = [[PLATFORM.u0, -31.55], [-22.6, SHAFT.u0], [SHAFT.u1, 22.6]], SLOTS = [[2.86, 3.15], [4.9, 5.2], [7.23, 7.54]];
-export const REDFROM = -29.5; // from here to the west the wall behind the platforms is the red one
+// The round lamps between the slats: along the platform, one at every column and two in between by each of them, and metres from the doors.
+export const LAMPS = { every: EVERY * 0.75, first: 0, rows: [3.25, 6.2, 9.15] };
+// Where smooth panels with slots hang instead of slats, along the lower platform and the upper one: at both ends, and beside the open
+// shaft. The slots: from, to in d.
+export const SMOOTH = [[[PLATFORM.u0, -33.9], [-22.6, SHAFT.u0], [SHAFT.u1, 22.6], [42.4, PLATFORM.u1]], [[PLATFORM.u0, -33.9], [39.75, PLATFORM.u1]]];
+export const SLOTS = [[2.86, 3.15], [4.95, 5.25], [7.15, 7.45], [9.1, 9.4]];
+export const REDFROM = BEHIND.upper.at(-1)[0]; // from here to the west the wall behind the platforms is the red one
+// Colours that several of the files use, by eye.
+export const TONE = { white: 0xdedfdc, granite: 0xb1aca1, stone: 0x1a1b1c, skirt: 0x141416, frame: 0x24272a, pane: 0x0b0c0f, steel: 0xb0b2b1, smooth: 0x665c50, dark: 0x1b1b1b, lamp: 0xfff8ea };
 // The high middle of the lower platform: how far from the doors the wall over them stands, and the two white beams across, along the
 // platform and up.
 export const HIGH = { wall: 2.14, beams: [[-5.2, -3.05], [3.05, 5.2]], beam: [5.5, 7.1], landing: -7.3 };
@@ -41,6 +45,7 @@ export function kit(t, up) {
   const k = {
     ...t, move, plain: t.plain, lit: t.lit ?? 0.84,
     wall: (u0, v0, u1, v1, lo, hi) => t.wall(u0, v0, u1, v1, lo + up, hi + up),
+    stand: (u0, u1, v0, v1, y) => t.floor([[u0, y + up, v0], [u1, y + up, v0], [u1, y + up, v1], [u0, y + up, v1]]), // where one can walk
     done() { b.move = g.move = before; },
     // An upright piece along the platform, between two heights, that looks towards `to`.
     along(u0, u1, y0, y1, v, to, uvs = null) { flat(b, [[u0, y0, v], [u1, y0, v], [u1, y1, v], [u0, y1, v]], to, uvs); return k; },

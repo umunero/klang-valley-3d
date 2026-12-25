@@ -229,7 +229,7 @@ function* flights(t) {
   for (const h of STAIRS.halves) yield* stairs(t, { foot: [h.foot, h.v], top: [h.top, h.v], y0: FLOORS[h.low], y1: FLOORS[h.high], wide: h.wide, steps: h.steps, flights: h.flights, rest: STAIRS.rest });
   yield;
   landing(t);
-  for (const y of [FLOORS.lower, FLOORS.upper, F]) liftDoor(t, y, y === F ? CEILINGS.hall : 2.45); // so high is the hole in the walls of the platforms
+  liftDoor(t, F, CEILINGS.hall); // on the platforms: ends.js
 }
 
 // Half way up the stairs turn round on a landing beside the red wall.
@@ -251,7 +251,7 @@ function landing(t) {
   t.wall(u0, side, turn, side, y - 0.3, y + 1.2);
 }
 
-// The door of the lift, on all three levels.
+// The door of the lift in the hall.
 function liftDoor(t, y, high) {
   const half = (LIFT.u1 - LIFT.u0) / 2, deep = 0.05;
   standing(t, (LIFT.u0 + LIFT.u1) / 2, y, RED, NORTH, (o) => {
