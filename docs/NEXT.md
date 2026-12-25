@@ -129,7 +129,6 @@ The file of the city grew from 967 to 1,253 kB, so the build warns now. It is on
 - "KL Sentral" or "KL Sentral-redONE" on the signs of the LRT?
 - "Merdeka 118", or "Menara Merdeka Maybank"?
 - Leave out the made-up shops at the foot of the towers?
-- One avatar, or several to choose from in the game? So far it is one, see [job 9a](#9a-the-avatar): B5 shows three drafts, the owner chooses.
 - Real phones, and the Surface by touch ([job 1](#1-real-phones-and-tablets)). When and where the game goes online ([job 5](#5-put-it-online)).
 
 ## Start
@@ -455,8 +454,9 @@ hips and shoulders do not turn, and who stands still is a statue.
 
 **What to do**
 
-1. **Three drafts first**, as pictures from the game: three clearly different people who belong in KL. For example a student with headphones and a
-   backpack, somebody from an office with a card on a ribbon and a shoulder bag, a traveller in a batik shirt. **The owner chooses one.**
+1. **One avatar for everybody.** The owner on 25 December 2026: "One is enough". So no choice in the game, and no menu for it.
+   **Three drafts first**, as pictures from the game: three clearly different people who belong in KL. For example a student with headphones and a
+   backpack, somebody from an office with a card on a ribbon and a shoulder bag, a traveller in a batik shirt. **The owner chooses one**, only that one is built.
 2. **The body in one piece.** The skin bends at the joints: a number for every corner, how far it follows the lower part, is enough. Real
    proportions, hands with fingers, a face with nose, lips and ears, hair with a shape, clothes with collar, hem and folds, shoes with soles.
 3. **The movement.** Feet roll from heel to toe, hips and shoulders turn against each other. Who stands shifts the weight and looks around, on the
