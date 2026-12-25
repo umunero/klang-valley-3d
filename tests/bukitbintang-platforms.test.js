@@ -29,10 +29,13 @@ test('strong devices get the surfaces that mirror the room, for its walls and fo
   for (const pane of panes) assert.notEqual(pane.material, stations.leafGlass);
 });
 
+// All that is drawn, a place in the world as station coordinates, and 76 ways to look.
+const { around, seen } = look([st]), base = st.ys[0];
+const local = ([x, y, z]) => { const dx = x - st.x, dz = z - st.z; return [dx * st.tx + dz * st.tz, y - base, dz * st.tx - dx * st.tz]; };
+const ways = Array.from({ length: 76 }, (_, i) => { const y = 1 - (2 * i + 1) / 76, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+
 test('from everywhere on the platforms one sees the front of a wall, a floor or a ceiling, and no hole', () => {
-  const { around, seen } = look([st]), base = st.ys[0], wrong = new Map();
-  const local = ([x, y, z]) => { const dx = x - st.x, dz = z - st.z; return [dx * st.tx + dz * st.tz, y - base, dz * st.tx - dx * st.tz]; };
-  const ways = Array.from({ length: 76 }, (_, i) => { const y = 1 - (2 * i + 1) / 76, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+  const wrong = new Map();
   let eyes = 0;
   for (const level of [0, 1]) for (let u = -45; u <= 45; u += 7.5) for (const v of [-3.4, -6.4, -10.6]) {
     const [x, z] = toWorld(st, u, v), floor = st.ys[level] + FLOOR;
@@ -54,6 +57,24 @@ test('from everywhere on the platforms one sees the front of a wall, a floor or 
   }
   assert.ok(eyes > 55, `${eyes} places`);
   assert.deepEqual([...wrong.values()].slice(0, 12), []);
+});
+
+test('on the way up and down the openings to the hall have sides: one does not look between its floor and the ceiling below', () => {
+  const wrong = new Map(), F = FLOORS.hall, low = FLOORS.upper + CEILINGS.upper;
+  let sides = 0;
+  for (const { foot, top, v, low: from, high: to, name } of ESCALATORS) for (let k = 0.05; k < 1; k += 0.1) {
+    const [x, z] = toWorld(st, foot + (top - foot) * k, v), eye = [x, base + FLOORS[from] + (FLOORS[to] - FLOORS[from]) * k + 1.6, z];
+    around({ x, y: eye[1], z }, 40);
+    for (const way of ways) {
+      const end = eye.map((p, i) => p + way[i] * 40), hit = seen(...eye, ...end, true), [u, y, w] = local(hit ? eye.map((p, i) => p + (end[i] - p) * hit.at) : end);
+      if (hit && !hit.back && y > low && y < F) sides++;
+      // Between that ceiling, where one sees some centimetres into the dark behind its slats, and the floor of the hall there is a wall all around.
+      if ((hit && (!hit.back || hit.what === 'a sign')) || w > PLATFORM.doors - 0.02 || y < low + 0.05 || y > F + 0.02) continue;
+      wrong.set(name, `${hit ? 'the back of a wall' : 'nothing'} at ${[u, y, w].map((p) => p.toFixed(1)).join(', ')} from the escalator "${name}"`);
+    }
+  }
+  assert.ok(sides > 300, `${sides} looks at the sides`);
+  assert.deepEqual([...wrong.values()], []);
 });
 
 test('the red wall is one closed wall: its plates leave only thin joints and do not lie on each other', () => {
