@@ -23,11 +23,12 @@ export class Player {
     this.ground = true;
     this.high = 0; // metres above the ground, after a jump
     this.up = 0; // how far a pavement lifts the feet above the floor below it
+    this.railX = this.railZ = undefined; // in a train: the nearest point of the rail above, seen from the body (x ahead, z to the right); the train code may set it
     this.visible = true;
   }
 
   place(x, y, z, turn = this.turn) {
-    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, up: NaN }); // up: not known yet
+    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, up: NaN, railX: undefined, railZ: undefined }); // up: not known yet
     this.avatar?.reset();
   }
 

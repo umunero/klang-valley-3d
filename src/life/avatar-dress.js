@@ -213,7 +213,7 @@ LOOKS.office = {
     for (const s of [-1, 1]) shoe(m, s, { sole: 0.016, high: 0.8, round: 0.9, toe: 0.232, midsole: SOLE, upper: SHOE });
     // the tudung: over the head, round the neck and down over the shoulders. The face is left open by sinking the cloth into the skin there.
     const veil = [[1.2, 0.72], [1.225, 0.93], [1.27, 1], [1.32, 1], [1.37, 1], [1.405, 1], [1.43, 1]].map(([y, k]) => {
-      const [x, yy, z, a, b] = trunk(y, f, lerp(0.024, 0.016, smooth01((y - 1.3) / 0.13)));
+      const [x, yy, z, a, b] = trunk(y, f, lerp(0.024, 0.016, smooth01((y - 1.3) / 0.13)) + (m.level === PLAIN ? 0.007 : 0)); // few sides: the sleeves would show through
       return [x, yy, z, a * k, b * k];
     });
     const room = (y) => 0.022 * smooth01((y - 1.53) / 0.06) * (1 - smooth01((y - 1.64) / 0.09)); // a little more room at the back of the head
