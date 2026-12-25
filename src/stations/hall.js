@@ -29,7 +29,7 @@ const rect = ({ at: [u, v], dir: [du, dv] }) => {
 // t: as in the room of a platform, with `escalator`, `floor` and `wall`.
 export function* build(t, plan) {
   const { b, plain } = t, { y: F, high, rooms, wells, exits, look } = plan, R = F + high, night = 0.7;
-  const ups = exits.map(rect), downs = wells.map(rect);
+  const ups = [...exits, ...(plan.links ?? [])].map(rect), downs = wells.map(rect);
   // What people bump into is looked up in a circle round the station (`s.r`, with the stairs in it). A long tunnel can reach out
   // of that circle, and then people stop at its end: so the rooms raise it. (Needed from the shared code: the same where `s.r` is made.)
   if (t.s && t.st) {
@@ -73,18 +73,18 @@ export function* build(t, plan) {
   // Strips of light in the ceiling, along every room.
   b.use(LAMP, 0, { glow: 0.95 });
   for (const [u0, u1, v0, v1] of rooms) {
-    const long = u1 - u0 > v1 - v0, wide = long ? v1 - v0 : u1 - u0, n = wide > 9 ? 3 : 1;
+    const long = u1 - u0 > v1 - v0, wide = long ? v1 - v0 : u1 - u0, n = wide > 9 && !plain ? 3 : 1;
     for (let i = 0; i < n; i++) {
       const m = (long ? v0 : u0) + (wide * (i + 0.5)) / n, [p, q] = long ? [u0, u1] : [v0, v1];
-      for (let a = p + 0.6; a < q - 1; a += 5) {
-        const e = Math.min(q - 0.6, a + 3.8);
+      for (let a = p + 0.6; a < q - 1; a += plain ? 8 : 5) {
+        const e = Math.min(q - 0.6, a + (plain ? 6.8 : 3.8));
         if (long) b.box(a, e, R - 0.06, R - 0.01, m - 0.07, m + 0.07, 'yxXzZ');
         else b.box(m - 0.07, m + 0.07, R - 0.06, R - 0.01, a, e, 'yxXzZ');
       }
     }
   }
   // Up to the street, with daylight at the top.
-  for (const { at, dir, board: name } of exits) {
+  for (const { at, dir, board: name } of [...exits, ...(plan.links ?? [])]) {
     yield;
     stairs(t, at, dir, F, RISE, (o) => {
       const top = high - 0.3;
@@ -222,8 +222,24 @@ export class Hall {
   }
 
   up(s, plan) {
-    const { name } = this.closest(s, plan.exits);
-    this.travel.goOut(s, Math.max(0, s.exits.findIndex((e) => e.name === name)));
+    const to = this.closest(s, [...plan.exits, ...(plan.links ?? [])]);
+    if (plan.links?.includes(to)) return void this.change(s, plan, to);
+    this.travel.goOut(s, Math.max(0, s.exits.findIndex((e) => e.name === to.name)));
+  }
+
+  // Up a link: to the other station of the same place, as the escalators of stations without a hall have always done.
+  // Without one, or when the player does not choose, they stand in front of the stairs again.
+  async change(s, plan, link) {
+    const { travel, game } = this, list = travel.changes(s);
+    if (list.length === 1) return void list[0].go();
+    let i = -1;
+    if (list.length) {
+      game.busy = true;
+      i = await game.choose('Change to', list);
+      game.busy = false;
+    }
+    if (i >= 0) list[i].go();
+    else game.fade(() => this.place(s, plan, link));
   }
 
   // An island platform has two escalators up; a hall with a stair over each (two wells of one level) leads down to the one below the stair.
@@ -265,6 +281,7 @@ export class Hall {
     const { leg } = guide, st = guide.planner.network.stations[s.id], wait = guide.coming(), waits = wait?.station === s.id && leg.part !== 'out' ? guide.stopsFor(wait)[0] : null;
     let goal;
     if (waits) goal = plan.wells.find((w) => w.level === waits.edge.platform);
+    else if (plan.links?.length && leg.kind === 'change' && leg.to.station !== s.id) goal = plan.links[0];
     else {
       const i = leg.part === 'out' && leg.to.exit !== undefined ? leg.to.exit : guide.planner.nearestExit(st, leg.to ?? guide.route.end).exit;
       goal = plan.exits.find((e) => e.name === s.exits[i]?.name) ?? plan.exits[0];
@@ -280,7 +297,14 @@ export class Hall {
   corner(s, plan, goal) {
     const { player, world } = this.game, eye = player.y + 0.5, base = s.st.y + plan.y;
     const spot = ([u, v], y = 0) => { const [x, z] = toWorld(s.st, u, v); return { x, z, y: base + y }; };
-    const free = (p) => world.solids.clear(player.x, eye, player.z, p.x, base + 0.5, p.z) === 1;
+    // A person is not a thin line. With `plan.body` (half the width, in metres) a place only counts as free when the lines along
+    // both sides of the body are free too: so the guide does not point through a gap between ticket gates that nobody fits through at that angle.
+    const ray = (dx, dz, p) => world.solids.clear(player.x + dx, eye, player.z + dz, p.x + dx, base + 0.5, p.z + dz) === 1;
+    const free = (p) => {
+      if (!ray(0, 0, p)) return false;
+      const w = plan.body ?? 0, l = Math.hypot(p.x - player.x, p.z - player.z) || 1, nx = ((player.z - p.z) / l) * w, nz = ((p.x - player.x) / l) * w;
+      return !w || (ray(nx, nz, p) && ray(-nx, -nz, p));
+    };
     const sign = goal.level === undefined ? 1 : -1, { at, dir } = goal, end = spot([at[0] + dir[0] * 4, at[1] + dir[1] * 4], sign * 2.5), foot = spot([at[0] - dir[0] * 0.8, at[1] - dir[1] * 0.8]);
     if (Math.hypot(player.x - foot.x, player.z - foot.z) < 1.4 || Math.abs(player.y - base) > 0.3) return end;
     const way = [...(goal.way ?? []).map((p) => spot(p)), foot];

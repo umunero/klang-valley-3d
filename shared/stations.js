@@ -123,6 +123,35 @@ export const SITES = [
     tall: [[-2691, 2233, 3, 8.4]],
     corners: [[-2683.7, 2248.5], [-2697.3, 2248.7]],
   },
+  {
+    id: 'pasarseni', codes: ['KG16', 'KJ14'],
+    // Looked up on 25 December 2026, see docs/places/pasarseni.md. The MRT has two street exits only: A on Jalan Sultan and B on
+    // Jalan Sultan Mohamed (OpenStreetMap, klia2.info, Wikipedia). C is the covered bridge to the LRT and has no street. The old
+    // list had the doors of the LRT (C, D) as street exits of the MRT. The LRT: D to Jalan Tun Tan Cheng Lock and E to the walkway.
+    exits: {
+      KG16: [{ name: 'A', x: -1640.52, z: 1698.24, a: -3.02 }, { name: 'B', x: -1785.7, z: 1742.06, a: 4.69 }],
+      KJ14: [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1, board: 'exitD' }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1, board: 'exitE' }],
+    },
+    // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple. It also has the roof over
+    // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
+    // gates and the lamps of the green roof that the file builds, so it goes.
+    hide: [[-1704.5, 1599, 8], [-1556.4, 1494.6, 3], [-1519.4, 1408.3, 3]],
+  },
+  {
+    id: 'merdeka', codes: ['KG17', 'AG8', 'SP8'],
+    // Looked up on 25 December 2026, see docs/places/merdeka.md. Merdeka: A on the north and B on the south side of Jalan Hang
+    // Jebat; D goes up into 118 Mall (here: its door on Jalan Hang Jebat); C is the covered link to Plaza Rakyat and has no street.
+    // Plaza Rakyat has one way out: the covered bridge towards Pudu Sentral (the old list had a second, made-up one).
+    exits: {
+      KG17: [{ name: 'A', x: -1051.71, z: 1712.64, a: 6.29 }, { name: 'B', x: -971.68, z: 1796.7, a: 2.75 }, { name: 'D', x: -1069.6, z: 1753.2, a: 0.51 }],
+      AG8: [{ name: 'A', u: -46.38, side: 1, out: 6.5, dir: -1 }],
+      SP8: [{ name: 'A', u: -46.38, side: 1, out: 6.5, dir: -1 }],
+    },
+    // The map has plain blocks for the stadiums: Stadium Negara (the round building and its curved front) and Stadium Merdeka (one
+    // block of 28 000 m2, and the grandstand on its west side as a second block of 94 m x 31 m, 23.8 m high: the city drew it as a block of
+    // flats). The files in src/stations/merdeka build them. Circles around the middle of the corners.
+    hide: [[-972, 1896, 8], [-941, 1847, 8], [-1214, 2049, 12], [-1264.7, 2033.8, 6]],
+  },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
