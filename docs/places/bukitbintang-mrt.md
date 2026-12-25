@@ -127,7 +127,7 @@ stand was read from three films, second by second, and set against the map of th
 | Round desks | At the wall 9 m behind the north-east gates, and in the row of the south-west gates | [P] |
 | Ticket machines | 5 in a white block at `u` -66, 4 in the wall at `u` 51 | [P], their number [E] |
 | Shop, kiosks, vending machines, lockers | Beside the round desk and along the long wall | [P], all names and goods are ours |
-| Signs | 15 hanging ones. Each arrow is checked against the way the guide really leads | [P], some places [E] |
+| Signs | 15 hanging ones. Each arrow is checked against the way the guide really leads. At the head of every escalator the letters of all five Pintu stand on one sign | [P], some places [E] |
 | Pintu A, D, F | An escalator up beside stairs. Down one walks | [M, P] |
 | Pintu E | Only stairs | [M] |
 | Pintu C | Two escalators, no stairs. From inside the gates one looks at them through glass | [M, P] |
@@ -135,9 +135,14 @@ stand was read from three films, second by second, and set against the map of th
 **Simplified:** the ways up are one straight flight. In real life some of them turn, and the lifts to the street are missing. The glass against smoke stands at two places only. There
 are no moving pictures on the screens. The adverts and the shops are our own.
 
+**Strong devices** mirror the hall in its floor, its white walls and its columns ([hallmirror.js](../../src/stations/bukitbintang/hallmirror.js)). In the film the black stone is matt: a white wall hardly
+shows in it, but the lamps do, as long streaks. The white panels are glossy and none is quite flat, so the lines of light in them are wavy. On an RTX 4060 and 1920 × 1080 dots the whole
+new surface takes at most 0.7 of 2.7 ms, the mirror alone 0.2 ms. Weak devices keep the usual surface.
+
 **In the game:** 2 m over the hall the picture goes dark for a moment and the street begins. What is above that is only there to be looked at.
 
 `tests/concourse.test.js` rides on every escalator, walks to every Pintu through the gates and tries to get past them, checks all arrows, the strips in the floor and the names of the boards.
+`tests/hallmirror.test.js` looks that nobody sees a mirroring surface from behind and that weak devices do not get it.
 
 ## The tracks
 
