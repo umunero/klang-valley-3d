@@ -116,25 +116,25 @@ function spot(b, [u, v], y) {
   b.face(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [u + 0.09 * Math.cos(a), y, v + 0.09 * Math.sin(a)]; }));
 }
 
-// White shiny panels with a dark foot and a dark band under the ceiling. gaps: where a way begins. leave: walls that somebody else draws, as
-// rectangles their middle lies in; people still bump into them.
+// White shiny panels with a dark foot and a dark band that leans over to the ceiling. gaps: where a way begins. leave: walls that somebody
+// else draws, as rectangles their middle lies in; people still bump into them.
 function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
-  const { b } = t, R = F + high, foot = 0.25, band = wall.band === undefined ? 0 : 0.28, joint = 0.9 / (wall.joint ?? 2.3);
+  const { b } = t, R = F + high, foot = 0.25, band = wall.band === undefined ? 0 : 0.3, joint = 0.9 / (wall.joint ?? 2.3);
   let n = 0;
   for (const { a, b: c, n: to } of edges(shape, gaps)) {
     if (n++ % 6 === 0) yield;
     t.wall(...a, ...c, F - 0.5, R + 0.5);
     if (leave.some((box) => boxed([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], box))) continue;
     const long = Math.hypot(c[0] - a[0], c[1] - a[1]), out = [to[0], 0, to[1]];
-    const sheet = (y0, y1, off = 0) => flat(b, [[a[0] + to[0] * off, y0, a[1] + to[1] * off], [c[0] + to[0] * off, y0, c[1] + to[1] * off], [c[0] + to[0] * off, y1, c[1] + to[1] * off], [a[0] + to[0] * off, y1, a[1] + to[1] * off]], out,
+    const sheet = (y0, y1, off = 0, over = off) => flat(b, [[a[0] + to[0] * off, y0, a[1] + to[1] * off], [c[0] + to[0] * off, y0, c[1] + to[1] * off], [c[0] + to[0] * over, y1, c[1] + to[1] * over], [a[0] + to[0] * over, y1, a[1] + to[1] * over]], out,
       [[0, (y0 - F) * joint], [long, (y0 - F) * joint], [long, (y1 - F) * joint], [0, (y1 - F) * joint]]);
     b.use(wall.color, wall.kind ?? KIND.panel, { lit: LIT });
-    sheet(F + foot, R + 0.3 - band);
+    sheet(F + foot, R + 0.3);
     b.use(wall.skirting ?? 0x17171a, KIND.paint, { lit: LIT });
     sheet(F, F + foot, 0.012);
     if (band) {
       b.use(wall.band, KIND.paint, { lit: LIT });
-      sheet(R + 0.3 - band, R + 0.3, 0.012);
+      sheet(R - band, R + 0.01, 0.012, band);
     }
   }
 }

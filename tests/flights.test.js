@@ -116,13 +116,29 @@ test('nothing hangs or stands in the way of who rides up', () => {
 
 test('nobody gets below a flight where they would hit their head', () => {
   for (const [make, f] of [[escalator, LONG], [stairs, { ...STEPS, y1: 6.63 }]]) {
-    const { laid, solids } = alone(make, f), half = (f.wide ?? 1.7) / 2, low = (s) => laid.at(s) - (f.steps ? 0.35 : 1.2) - f.y0 < 2.15, free = (s) => {
+    const { laid, solids } = alone(make, f), half = (f.wide ?? 1.7) / 2, low = (s) => laid.at(s) - (f.steps ? 0.35 : 1) - f.y0 < 2.15, free = (s) => {
       const [x0, z0] = laid.place(s, half + 0.6), [x1, z1] = laid.place(s, -half - 0.6);
       return solids.sweep(x0, f.y0 + 0.6, z0, x1, f.y0 + 0.6, z1, 0.3) === 1;
     };
     for (let s = f.steps ? 0.3 : -1; low(s); s += 0.4) assert.ok(!free(s), `one gets through ${s.toFixed(1)} m behind the foot`);
     assert.ok(free(laid.long - 1), 'and further on one walks below it');
   }
+});
+
+test('where an escalator passes through a floor nobody gets below it either, and past that one walks under it', () => {
+  const Y = 14.55, { laid, solids, faces } = alone(escalator, { ...LONG, through: [Y] }), cross = (Y - LONG.y0) * Math.sqrt(3), free = (s) => {
+    const [x0, z0] = laid.place(s, 1.5), [x1, z1] = laid.place(s, -1.5);
+    return solids.sweep(x0, Y + 0.6, z0, x1, Y + 0.6, z1, 0.3) === 1;
+  };
+  for (let s = cross + 0.3; laid.at(s) - 1.05 - Y < 2.15; s += 0.4) assert.ok(!free(s), `one gets through ${(s - cross).toFixed(1)} m behind the floor`);
+  assert.ok(free(cross + 6.8));
+  // It is closed there, down to that floor, but not on the floor in between: that one has nothing below its body.
+  const panels = (y) => faces.filter(({ p, n }) => Math.abs(n[2]) > 0.9 && Math.abs(Math.min(...p.map((q) => q[1])) - y) < 0.01).length;
+  assert.ok(panels(Y) >= 2 && panels(9) === 0);
+});
+
+test('where nobody sees what is below a flight it is not closed there', () => {
+  for (const [make, f] of [[escalator, SHORT], [stairs, STEPS]]) assert.ok(alone(make, { ...f, shut: false }).b.idx.length < alone(make, f).b.idx.length);
 });
 
 test('people beside the foot and the head bump into its sides, not through them', () => {
