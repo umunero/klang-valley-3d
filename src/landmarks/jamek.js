@@ -1,6 +1,6 @@
 // Masjid Jamek (1909, A. B. Hubback), the old brick mosque where the rivers Klang and Gombak meet.
 // A prayer hall with three white onion domes, scalloped arches on pairs of slim columns, an open
-// marble courtyard with arcades and two banded minarets.
+// courtyard of dark tiles with arcades and two banded minarets (the floor of the hall is marble).
 
 import { KIND, triangles } from '../world/build.js';
 
@@ -1015,17 +1015,14 @@ if (k >= 20) {
     float tone = mix(hash(vec3(floor(g), 4.0)), 0.5, smoothstep(0.3, 1.0, max(gw.x, gw.y)));
     float vein = smoothstep(0.55, 0.75, texture2D(uNoise, p * vec2(0.19, 0.31) + n.r * 0.3).g);
     vec3 c = base * (0.9 + tone * 0.12 - vein * 0.08 + (m.b - 0.5) * 0.06) * (1.0 - joint * 0.3);
-    // Rows of prayer mats in darker stone, pointing back towards Mecca.
-    float court = once(p.x, 15.6, 30.2, w.x) * once(p.y, -14.7, 14.7, w.y);
-    float mx = fract((p.x - 15.6) / 1.46) * 1.46, my = mod(p.y + 14.7, 0.84) - 0.42;
-    float wide = mx > 0.42 ? 0.31 : 0.31 * clamp((mx - 0.1) / 0.32, 0.0, 1.0);
-    float mat = once(mx, 0.1, 1.34, w.x) * once(my, -wide, wide, w.y);
-    float inner = once(mx, 0.19, 1.25, w.x) * once(my, -max(wide - 0.07, 0.0), max(wide - 0.07, 0.0), w.y);
-    c = mix(c, c * vec3(0.72, 0.6, 0.56), court * (mat - inner * 0.75));
-    // Dark borders around the courtyard.
+    // The courtyard of the real mosque has dark grey tiles, not marble, and no mats painted on it (Street View, December 2017).
+    float yard = once(p.x, 15.3, 30.5, w.x) * once(p.y, -15.4, 15.4, w.y);
+    vec3 slate = lin(vec3(0.34, 0.35, 0.36)) * (0.9 + tone * 0.16 + (m.b - 0.5) * 0.08) * (1.0 - joint * 0.35);
+    c = mix(c, slate, yard);
+    // Bands of red brick round the courtyard.
     float frame = once(p.x, 14.9, 15.3, w.x) + once(p.x, 30.5, 30.9, w.x);
     frame += (once(p.y, -15.6, -15.2, w.y) + once(p.y, 15.2, 15.6, w.y)) * once(p.x, 14.9, 30.9, w.x);
-    c = mix(c, c * vec3(0.5, 0.52, 0.55), min(frame, 1.0) * once(p.y, -15.6, 15.6, w.y));
+    c = mix(c, lin(vec3(0.5, 0.24, 0.19)) * (0.9 + tone * 0.2), min(frame, 1.0) * once(p.y, -15.6, 15.6, w.y));
     diffuseColor.rgb = c;
     gloss = 0.22 * (1.0 - joint);
     glow += c * white * uNight * 0.12;

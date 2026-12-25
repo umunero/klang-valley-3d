@@ -237,6 +237,14 @@ export const SITES = [
   // Cochrane. Its two exits are those of the data: B is 4 m from the node "Pintu B" of OpenStreetMap (25 December 2026), A lies where
   // a steps way of 14 m starts, that ends at the node "Pintu A".
   { id: 'cochrane', codes: ['KG21'] },
+  {
+    // Masjid Jamek: the three lines, the raised station and the one below ground. Only the street in front is looked after here (the file),
+    // the walk inside is src/transit/masjidjamek.js.
+    id: 'masjidjamek', codes: ['KJ13', 'AG7', 'SP7'],
+    // The map has the long white building with the arches, north of the mosque (OpenStreetMap building 581467276), as a house of 16 m with shops
+    // ("GIM KUAT", "CAFE LORONG"). It has none: the file builds the real one. [x, z, radius] round the middle of its corners.
+    hide: [[-1752.2, 937.8, 3]],
+  },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
