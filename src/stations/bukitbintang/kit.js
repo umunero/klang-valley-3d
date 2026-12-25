@@ -20,6 +20,11 @@ export const COLUMN = { half: COLUMNS.long / 2, deep: GLASS - COLUMNS.v + COLUMN
 // a dark groove.
 export const LOW = { high: DOOR.top, to: 2.44, tall: 1.935, gap: 2.58 };
 export const LINES = { near: 0.355, thin: 0.055, far: 1.5, wide: 0.06, groove: [0.6, 0.71] };
+// Above platform 1 the ceiling is open twice, for the escalators to the hall. Round both openings it is smooth and low, as along the doors: up to
+// `side` metres from the doors, and over a strip at the east end. At the west end it rises along the pair of escalators, over `rise` metres. Beside
+// it runs a black gap, and panes of glass hang round the opening, so far from the doors and down to `down` over the floor. [P: a film, its
+// camera worked out at four places]
+export const OPEN = { side: 3.3, gap: 0.08, strip: 0.75, rise: 3.7, glass: 3.46, down: 2.42 };
 // The round lamps between the slats: along the platform, one at every column and two in between by each of them, and metres from the doors.
 export const LAMPS = { every: EVERY * 0.75, first: 0, rows: [3.25, 6.2, 9.15] };
 // Where smooth panels with slots hang instead of slats, along the lower platform and the upper one: at both ends, and beside the open

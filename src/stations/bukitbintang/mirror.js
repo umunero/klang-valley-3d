@@ -7,9 +7,10 @@
 import * as THREE from 'three';
 import { richMaterial } from '../../world/materials.js';
 import { HALL_FLOOR, HALL_MIRROR } from './hallmirror.js';
-import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, REDFROM, SLOTS, SMOOTH, TONE } from './kit.js';
+import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, OPEN, REDFROM, SLOTS, SMOOTH, TONE } from './kit.js';
 import { BEHIND, BLACK, COLUMNS, DOORS, EDGE, FLOORS, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
 import { PATTERN } from './redwall.js';
+import { HOLES } from './shaft.js';
 import { ENDLAMP, SEEN as LANES } from './under.js';
 
 const n = (x) => x.toFixed(4), COUNT = COLUMNS.platform.length, WIDES = COUNT + 1;
@@ -47,6 +48,10 @@ vec3 redAt(float u, float up, float blur) {
   vec3 one = blur > 0.7 ? vec3(0.0) : (redPanel(q + o) + redPanel(q - o) + redPanel(q + vec2(-o.y, o.x)) + redPanel(q + vec2(o.y, -o.x))) * 0.25;
   return mix(vec3(0.42, 0.415, 0.40), mix(one, vec3(0.20, 0.024, 0.019), smoothstep(0.15, 0.7, blur)), smoothstep(-blur, blur + 0.004, u - ${n(REDFROM)}));
 }
+
+// How much of a place along platform 1 lies at one of the two openings above it. RISEN: where in the west their ceiling begins to rise.
+const vec2 RISEN = vec2(${HOLES.map((h) => n(h.u1)).join(', ')});
+float open1(float u, float soft) { return ${HOLES.map((h) => `stripe(u - ${n((h.u0 + h.u1) / 2)}, ${n((h.u1 - h.u0) / 2)}, soft)`).join(' + ')}; }
 
 // Which panel of the red wall lies there: its number in the pattern, and where in it the place is, from 0 to 1.
 vec4 panelAt(float u, float up) {
@@ -147,18 +152,27 @@ vec3 slatsAt(float u, float d, int level, vec2 way, vec2 soft, vec2 wide) {
 // floor, and beyond those their undersides. rgb: their colour, a: how much of the ray meets them before it is 'far' metres long.
 const int MANY_LANES = ${LANES.length};
 const vec4 LANE[MANY_LANES] = vec4[](${LANES.map((l) => `vec4(${l.slice(0, 4).map(n).join(', ')})`).join(', ')}); // the foot, + up to the west or - to the east, the floor there, the side towards the doors
-const vec4 BELOW[MANY_LANES] = vec4[](${LANES.map((l) => `vec4(${l.slice(4).map(n).join(', ')})`).join(', ')}); // the other side, how dark it is from below, how high it goes, and how high the closed space below it is
+const vec4 BELOW[MANY_LANES] = vec4[](${LANES.map((l) => `vec4(${l.slice(4, 8).map(n).join(', ')})`).join(', ')}); // the other side, how dark it is from below, how high it goes, and how high the closed space below it is on platform 2
+const float BELOW1[MANY_LANES] = float[](${LANES.map((l) => n(l[8])).join(', ')}); // the same on platform 1
 vec4 lanesSeen(vec3 p, vec3 r, vec2 rough, float far, float F) {
   vec4 all = vec4(0.0);
   for (int i = 0; i < MANY_LANES; i++) {
     vec4 l = LANE[i], m = BELOW[i];
-    float k = 0.57735 * l.y, above = l.z - 1.0 + (p.x - l.x) * k - p.y, t = r.z < -1e-4 ? (l.w - p.z) / r.z : 0.0, on = 0.0;
+    float k = 0.57735 * l.y, low = F > UPPER - 0.1 ? BELOW1[i] : m.w, above = l.z - 1.0 + (p.x - l.x) * k - p.y, t = r.z < -1e-4 ? (l.w - p.z) / r.z : 0.0, on = 0.0;
     if (t > 0.0 && t < far) {
       // Its steel side
       vec3 q = p + r * t;
       float up = l.z + (q.x - l.x) * k, soft = rough.x * t + 0.01, side = 0.6 * rough.y * t / max(-r.z, 0.1) + 0.01;
-      on = smoothstep(-soft, soft, up + 0.17 - q.y) * smoothstep(-soft, soft, q.y - (up - 1.0 < F + m.w ? F : up - 1.0) + 0.02) * stripe(up - (l.z + m.z) * 0.5, (m.z - l.z) * 0.5, side) * step(F, up + 0.17);
+      on = smoothstep(-soft, soft, up + 0.17 - q.y) * smoothstep(-soft, soft, q.y - (up - 1.0 < F + low ? F : up - 1.0) + 0.02) * stripe(up - (l.z + m.z) * 0.5, (m.z - l.z) * 0.5, side) * step(F, up + 0.17);
       all = mix(all, vec4(0.135, 0.126, 0.113, 1.0), on);
+    }
+    // The wall at the end of the closed space
+    t = low > 0.1 && r.x * l.y < 0.0 ? (l.x + (F + low + 1.0 - l.z) / k - p.x) / r.x : 0.0;
+    if (t > 0.0 && t < far) {
+      vec3 q = p + r * t;
+      float soft = rough.x * t + 0.01, side = rough.y * t + 0.01;
+      on = smoothstep(-side, side, q.z - m.x) * smoothstep(-side, side, l.w - q.z) * smoothstep(soft, -soft, q.y - F - low);
+      all = mix(all, vec4(vec3(0.052, 0.036, 0.032) * smoothstep(-soft, soft, q.y - F - 0.24), 1.0), on);
     }
     // From below
     float turn = r.y - r.x * k;
@@ -167,7 +181,7 @@ vec4 lanesSeen(vec3 p, vec3 r, vec2 rough, float far, float F) {
       vec3 q = p + r * t;
       float soft = rough.x * t / max(turn, 0.05) + 0.01, side = rough.y * t + soft * abs(r.z) + 0.01;
       soft = soft * 0.5 + 0.01;
-      on = smoothstep(-soft, soft, q.y - F - m.w) * smoothstep(-soft, soft, m.z - 1.0 - q.y) * smoothstep(-side, side, q.z - m.x) * smoothstep(-side, side, l.w - q.z);
+      on = smoothstep(-soft, soft, q.y - F - low) * smoothstep(-soft, soft, m.z - 1.0 - q.y) * smoothstep(-side, side, q.z - m.x) * smoothstep(-side, side, l.w - q.z);
       all = mix(all, vec4(mix(vec3(0.17, 0.158, 0.14), vec3(0.011), m.y), 1.0), on);
     }
   }
@@ -200,12 +214,22 @@ vec3 roomSeen(vec3 p, vec3 r, vec2 rough) {
       t = UPTO(F + ${n(LOW.high)});
       q = p + r * t;
       vec2 k = soft * t + 0.012;
-      float d = DOORS - q.z, out1 = level == 0 ? smoothstep(-k.x, k.x, abs(q.x) - TALL) : 1.0, x = abs(fract(q.x / EVERY + 0.5) - 0.5) * EVERY;
-      LAY(smoothstep(k.y, -k.y, d - mix(${n(LOW.tall)}, ${n(LOW.to)}, out1)) * OVER(F + ${n(LOW.high)}), ${dim(TONE.panel, 0.5)} + LAMP * (stripe(d - ${n(LINES.near)}, ${n(LINES.thin)}, k.y) * smoothstep(HALF, HALF + 0.06, x) + stripe(d - ${n(LINES.far)}, ${n(LINES.wide)}, k.y)))
+      float d = DOORS - q.z, out1 = level == 0 ? smoothstep(-k.x, k.x, abs(q.x) - TALL) : 1.0, x = abs(fract(q.x / EVERY + 0.5) - 0.5) * EVERY, hole = level == 1 ? open1(q.x, k.x) : 0.0;
+      LAY(smoothstep(k.y, -k.y, d - mix(mix(${n(LOW.tall)}, ${n(LOW.to)}, out1), ${n(GLASS - EDGE)}, hole)) * OVER(F + ${n(LOW.high)}), ${dim(TONE.panel, 0.5)} + LAMP * (stripe(d - ${n(LINES.near)}, ${n(LINES.thin)}, k.y) * smoothstep(HALF, HALF + 0.06, x) + stripe(d - ${n(LINES.far)}, ${n(LINES.wide)}, k.y)))
       t = UPTO(F + 3.4);
       q = p + r * t;
       k = soft * t + 0.012;
-      LAY((level == 0 ? smoothstep(-k.x, k.x, abs(q.x) - TALL) : 1.0) * OVER(F + 3.4) * (1.0 - lanes.a), slatsAt(q.x, DOORS - q.z, level, way, k, wide * t))
+      hole = level == 1 ? open1(q.x, k.x) : 0.0;
+      LAY((level == 0 ? smoothstep(-k.x, k.x, abs(q.x) - TALL) : 1.0 - hole) * OVER(F + 3.4) * (1.0 - lanes.a), slatsAt(q.x, DOORS - q.z, level, way, k, wide * t))
+      if (hole > 0.003) {
+        // The smooth ceiling that rises to the edge of the hall, and the dark before it. What goes on to the red wall sees more of that.
+        float turn = r.y + r.x * 0.57735, at = q.x < (RISEN.x + RISEN.y) * 0.5 ? RISEN.x : RISEN.y;
+        t = turn > 0.01 ? (F + ${n(LOW.high)} - p.y + (at - p.x) * 0.57735) / turn : -1.0;
+        q = p + r * t;
+        k = soft * max(t, 0.0) + 0.012;
+        if (t > 0.0 && t < wall) { LAY(stripe(q.x - at + ${n(OPEN.rise / 2)}, ${n(OPEN.rise / 2)}, k.x) * smoothstep(k.y, -k.y, q.z - ${n(EDGE)}) * (1.0 - lanes.a), ${dim(TONE.smooth, 0.55)}) }
+        if (what != 1) { LAY(hole * OVER(F + 3.4) * (1.0 - lanes.a), vec3(0.025)) }
+      }
     }
     if (level == 0 && left > 0.01) {
       // The high middle: two beams across, from below and from the side,
@@ -284,8 +308,10 @@ float roomLight(vec3 p, vec3 w) {
     if (h < 0.3) e *= 1.0 - 0.34 * exp(-max(${n(GLASS - RED)} - d, 0.0) / 0.4) - 0.22 * exp(-max(d, 0.0) / 0.22);
   } else if (w.y < -0.5) {
     // Ceilings get what the floor gives back: little over the black stone.
-    e = h < 3.3 && d < 2.6 ? 0.60 : mix(0.52, 0.44, smoothstep(28.0, 22.0, abs(p.x)));
-    if (h > 3.6) e = 0.62;
+    float edge = smoothstep(28.0, 22.0, abs(p.x));
+    e = h < 3.3 ? mix(0.60, 0.50, smoothstep(2.4, 3.7, d)) : mix(0.52, 0.44, edge);
+    if (level == 0 && h > 3.6) e = 0.62;
+    if (level == 1 && w.x < -0.3) e = 0.50;
   } else if (w.z > 0.5) {
     // The red wall: a pool of light below every lamp.
     float y = 3.4 - h, m = 1.0 - tall;
