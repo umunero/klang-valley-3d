@@ -5,18 +5,21 @@
 
 import * as THREE from 'three';
 import { richMaterial } from '../../world/materials.js';
-import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, REDFROM, SLOTS, SMOOTH } from './kit.js';
-import { BLACK, COLUMNS, FLOORS, PLATFORM, RED, SHAFT } from './plan.js';
+import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, REDFROM, SLOTS, SMOOTH, TONE } from './kit.js';
+import { BLACK, COLUMNS, DOORS, FLOORS, PLATFORM, RED, SHAFT } from './plan.js';
 import { PATTERN } from './redwall.js';
 
 const n = (x) => x.toFixed(4), COUNT = COLUMNS.platform.length, WIDES = COUNT + 1;
+// A colour in the dim light under a ceiling, and where on a platform the ceiling is smooth
+const dim = (hex, light) => `vec3(${[16, 8, 0].map((k) => n((((hex >> k) & 255) / 255) ** 2.2 * light)).join(', ')})`;
+const smooth = (level) => SMOOTH[level].map(([a, c]) => `(q.x > ${n(a)} && q.x < ${n(c)})`).join(' || ');
 const beam = (HIGH.beams[1][0] + HIGH.beams[1][1]) / 2, line = HIGH.beams.map(([, c]) => c - 1.2);
 
 const TOP = /* glsl */ `
 uniform vec3 uRoom; uniform vec2 uAlong; // the middle of the platforms on the lower rails, and the way they run
 uniform sampler2D uBoards; uniform vec4 uWide[${WIDES * 2}], uTall[${COUNT * 2}], uOver[2]; // the pictures between the doors, on the columns and over the doors
 const float DOORS = ${n(GLASS)}, REDWALL = ${n(RED)}, LOWER = ${n(FLOORS.lower)}, UPPER = ${n(FLOORS.upper)}, HIGH = ${n(SHAFT.high)}, TALL = ${n(SHAFT.u1)};
-const float EVERY = ${n(COLUMNS.every)}, GRID = ${n(LAMPS.every)}, HALF = ${n(COLUMN.half)}, DEEP = ${n(COLUMN.deep)};
+const float EVERY = ${n(COLUMNS.every)}, GRID = ${n(DOORS)}, HALF = ${n(COLUMN.half)}, DEEP = ${n(COLUMN.deep)};
 const vec3 WARM = vec3(1.0, 0.975, 0.93), SHINE = WARM * 2.6;
 
 // How much of a stripe is mirrored, so wide to both sides of its middle, by a surface that blurs what it shows.
@@ -148,19 +151,19 @@ vec3 roomSeen(vec3 p, vec3 r, float rough) {
   if (what == 5) {
     float c = abs(fract(q.x / EVERY + 0.5) - 0.5) * EVERY;
     float light = stripe(d - ${n(LINES.near)}, ${n(LINES.thin)}, aside) * smoothstep(HALF, HALF + 0.06, c) + stripe(d - ${n(LINES.far)}, ${n(LINES.wide)}, aside);
-    return vec3(0.17, 0.168, 0.16) + SHINE * light;
+    return ${dim(TONE.panel, 0.5)} + SHINE * light;
   }
-  // Slats, or smooth panels with slots, and the round lamps in two rows.
-  bool smoothed = level == 0 && (q.x < ${n(SMOOTH[0][1])} || abs(q.x) < ${n(SMOOTH[2][1])});
+  // Slats, or smooth panels with slots, and the round lamps in three rows.
+  bool smoothed = level == 0 ? ${smooth(0)} : ${smooth(1)};
   if (d < ${n(LOW.gap)}) return vec3(0.01);
   if (smoothed) {
     float lamp = ${SLOTS.map(([a, c]) => `stripe(d - ${n((a + c) / 2)}, 0.05, aside)`).join(' + ')};
-    return vec3(0.15, 0.147, 0.14) + SHINE * lamp * smoothstep(0.35, 0.3, abs(fract((q.x + d * 0.7) / 4.5) - 0.5) * 1.5);
+    return ${dim(TONE.smooth, 0.5)} + SHINE * lamp * smoothstep(0.35, 0.3, abs(fract((q.x + d * 0.7) / ${n(LAMPS.every)}) - 0.5) * 1.5);
   }
   float cross1 = 0.07 + blur, along1 = 0.07 + min(blur / rise, 2.4), lamp = 0.0;
-  vec2 o = vec2((fract((q.x - ${n(LAMPS.first)}) / GRID + 0.5) - 0.5) * GRID, 0.0);
-  for (int i = 0; i < 2; i++) {
-    o.y = -d + (i == 0 ? ${n(LAMPS.rows[0])} : ${n(LAMPS.rows[1])});
+  vec2 o = vec2((fract((q.x - ${n(LAMPS.first)}) / ${n(LAMPS.every)} + 0.5) - 0.5) * ${n(LAMPS.every)}, 0.0);
+  for (int i = 0; i < ${LAMPS.rows.length}; i++) {
+    o.y = -d + ${n(LAMPS.rows[0])} + float(i) * ${n(LAMPS.rows[1] - LAMPS.rows[0])};
     float a = dot(o, way) / along1, b = dot(o, vec2(-way.y, way.x)) / cross1;
     lamp += exp(-a * a - b * b);
   }
@@ -175,8 +178,8 @@ float roomLight(vec3 p, vec3 w) {
   float pool = cos((p.x - ${n(LAMPS.first)}) * ${n((Math.PI * 2) / LAMPS.every)});
   if (w.y > 0.5) {
     float a = d - 0.95, line = 9.7 / (9.7 + a * a);
-    float r1 = 1.0 / (1.0 + pow((d - ${n(LAMPS.rows[0])}) / 2.4, 2.0)), r2 = 1.0 / (1.0 + pow((d - ${n(LAMPS.rows[1])}) / 2.4, 2.0));
-    e = 0.36 + 0.46 * line * sqrt(line) + mix(0.34 * (r1 + r2) * (1.0 + 0.3 * pool), 0.30, tall);
+    float rows = ${LAMPS.rows.map((d) => `1.0 / (1.0 + pow((d - ${n(d)}) / 2.0, 2.0))`).join(' + ')};
+    e = 0.36 + 0.46 * line * sqrt(line) + mix(0.29 * rows * (1.0 + 0.2 * pool), 0.30, tall);
     if (h < 0.3) e *= 1.0 - 0.34 * exp(-max(${n(GLASS - RED)} - d, 0.0) / 0.4) - 0.22 * exp(-max(d, 0.0) / 0.22);
   } else if (w.y < -0.5) {
     // Ceilings get what the floor gives back: little over the black stone.

@@ -13,29 +13,26 @@ import { COLUMN, DOOR, DOORS, GLASS, LAMPS, LINES, LOW, REDFROM, ROOM, SLOTS, SM
 import { BEHIND, BLACK, CEILINGS, CLOSED, COLUMNS, FLOORS, GUIDE, HALL_RED, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
 import { redWall } from './redwall.js';
 import { ABOVE, openings, railings, shaft } from './shaft.js';
-import { TALL, WIDE } from './signs.js';
+import { TALL } from './signs.js';
 import { things } from './things.js';
 
 const { u0: EAST, u1: WEST } = PLATFORM, BACK = GLASS - RED; // BACK: how deep the room is
 
 // Colours, by eye.
-const { white: WHITE, granite: GRANITE, stone: BLACKSTONE, skirt: SKIRT, frame: FRAME, pane: PANE, smooth: SMOOTHED, dark: DARK, lamp: LAMP } = TONE;
-const FASCIA = 0xbab5a9, STRIPE = 0xc4261f, JOINT = 0x55524c, CREAM = 0xe2e1da, GROOVE = 0x4c4844, RIB = 0x67625c, STEEL = 0xa7a8a6;
-const PANEL = 0x6f675d, SLAT = 0xbdae9d, SLATSIDE = 0x514b46;
+const { white: WHITE, granite: GRANITE, stone: BLACKSTONE, skirt: SKIRT, frame: FRAME, pane: PANE, panel: PANEL, smooth: SMOOTHED, dark: DARK, lamp: LAMP } = TONE;
+const FASCIA = 0xe2d8c8, STRIPE = 0xc4261f, JOINT = 0x55524c, CREAM = 0xe2e1da, GROOVE = 0x6b655f, RIB = 0x938b83, STEEL = 0xa7a8a6;
+const SLAT = 0xa69888, SLATSIDE = 0x4b4540, TUBE = 0x99948c;
 
 const BACKWALL = Math.min(...BEHIND.upper.map(([, v]) => v)); // of the niche with the lift
 const TACTILE = [GLASS - GUIDE.platform - GUIDE.wide / 2, GLASS - GUIDE.platform + GUIDE.wide / 2];
-// Which picture hangs between two doors without a column, and on which column: from east to west, on the lower platform and on the upper one.
-export const POSTERS = [[1, 2, null, 0, 1, null, 2, 0], [0, null, 2, 1, null, 0, 1, 2]];
 const PHONE = [5, 1]; // the column with the telephone instead of a screen
 export const screenOn = (level, i) => (i === PHONE[level] ? null : TALL[(i + level) % TALL.length]);
 
 // ---------- the wall with the doors ----------
 
 function* doorWall(k) {
-  const { b, F, doors, plain, lit } = k, posters = POSTERS[k.level];
-  const y = (h) => F + h, wide = 1.905;
-  let from = EAST, n = 0;
+  const { b, F, doors, plain, lit } = k, y = (h) => F + h, wide = 1.905;
+  let from = EAST;
   for (const m of [...doors, null]) {
     const to = m === null ? WEST : m - DOOR.half, end = from === EAST || m === null, c = (from + to) / 2;
     const column = COLUMNS.platform.some((u) => u > from && u < to);
@@ -50,15 +47,6 @@ function* doorWall(k) {
       b.use(FRAME, KIND.steel, { lit });
     }
     if (!plain && !column) for (const u of end ? [c] : [c - 0.56, c + 0.56]) k.block(u - 0.02, u + 0.02, y(0.1), y(DOOR.high), 0, 0.025, 'xXzZ');
-    if (!column && !end) {
-      const picture = posters[n++ % posters.length];
-      if (picture !== null) {
-        board(k, WIDE[picture], [[c + 1.69, y(0.12), at(0.03)], [c - 1.69, y(0.12), at(0.03)], [c - 1.69, y(2.19), at(0.03)], [c + 1.69, y(2.19), at(0.03)]]);
-        // Whoever looks out of a train sees its black back.
-        b.use(PANE, KIND.plain, { lit: 0.3 });
-        k.along(c - 1.69, c + 1.69, y(0.12), y(2.19), at(0.02), DOORS);
-      }
-    }
     from = m + DOOR.half;
     if (m === null) break;
     yield;
@@ -98,17 +86,17 @@ function columns(k) {
     b.use(SKIRT, KIND.glass, { lit: 0.6 });
     k.block(c - half - 0.012, c + half + 0.012, y(0), y(0.2), 0, deep + 0.012, 'xXYz');
     b.use(SKIRT, KIND.plain, { lit: 0.3 });
-    k.block(c - half + 0.02, c + half - 0.02, y(2.19), y(2.25), 0, deep - 0.02, 'xXz');
+    k.block(c - half + 0.02, c + half - 0.02, y(2.195), y(2.23), 0, deep - 0.02, 'xXz');
     k.along(c - half, c + half, y(0), y(DOOR.top), at(0.01), DOORS); // its back, seen through the glass from a train
     b.use(WHITE, KIND.paint, { lit });
     k.shade((u, h, v) => ramp(h - F, [[0.2, 0.9], [2.19, 1.04], [2.6, 1.08], [3.12, 1]]) * (v > at(0.2) ? 0.82 : 1), () => {
-      k.block(c - half, c + half, y(0.2), y(2.19), 0, deep, 'xXYz');
-      k.block(c - half, c + half, y(2.25), y(DOOR.top), 0, deep, 'xXyz');
+      k.block(c - half, c + half, y(0.2), y(2.195), 0, deep, 'xXYz');
+      k.block(c - half, c + half, y(2.23), y(DOOR.top), 0, deep, 'xXyz');
     });
     b.use(STRIPE, KIND.paint, { lit });
     for (const s of [-1, 1]) k.across(c + s * (half + 0.004), y(0.2), y(DOOR.top), at(0.56), at(0.68), s);
     // The lines of light shine on the upper part, as far as it stands beside them.
-    k.joints(WHITE, KIND.paint, 0.1, () => { for (const u of [-0.63, 0.63]) k.along(c + u - 0.005, c + u + 0.005, y(2.25), y(DOOR.top), at(deep + 0.003), ROOM); });
+    k.joints(WHITE, KIND.paint, 0.1, () => { for (const u of [-0.63, 0.63]) k.along(c + u - 0.005, c + u + 0.005, y(2.23), y(DOOR.top), at(deep + 0.003), ROOM); });
     // A screen with an advert in a black case, or a telephone for help.
     const screen = screenOn(level, i);
     b.use(PANE, KIND.steel, { lit: 0.6 });
@@ -192,6 +180,13 @@ function* floor(k) {
       yield;
     }
   }
+  if (!level && !plain) {
+    // A socket below a steel plate
+    b.use(STEEL, KIND.steel, { lit });
+    k.floor(-26.565, -26.435, -6.635, -6.505, F + 0.003);
+    b.use(SKIRT, KIND.plain, { lit });
+    k.floor(-26.53, -26.47, -6.6, -6.54, F + 0.005);
+  }
   // Another strip with grooves leads across to the lift, narrow after the first step.
   const m = GUIDE.cross[level], turn = at(black + 0.4), till = BACKWALL + 0.95;
   for (const [half, v0, v1, ribs] of [[GUIDE.wide / 2, turn, at(TACTILE[1]), 4], [GUIDE.wide / 4, till, turn, 2]]) {
@@ -236,8 +231,10 @@ function* ceiling(k) {
   k.ceiling(EAST, WEST, at(far - wide), at(far + wide), y(LOW.high + 0.03));
   const row = [EAST - 0.5, ...COLUMNS.platform, WEST + 0.5];
   for (let i = 1; i < row.length; i++) k.ceiling(Math.max(EAST, row[i - 1] + COLUMN.half + 0.03), Math.min(WEST, row[i] - COLUMN.half - 0.03), at(near - thin), at(near + thin), y(LOW.high - 0.004));
+  b.use(DARK, KIND.screen, { lit });
+  k.ceiling(EAST, WEST, at(LINES.groove[0]), at(LINES.groove[1]), y(LOW.high - 0.004));
   if (!plain) {
-    k.joints(PANEL, KIND.screen, 0.25, () => {
+    k.joints(PANEL, KIND.screen, 1.4, () => {
       for (const u of range(EAST, WEST, 1.27)) for (const [d0, d1] of [[0.43, 1.38], [1.63, LOW.tall]]) k.ceiling(u - 0.006, u + 0.006, at(d0), at(d1), y(LOW.high - 0.003));
     });
     yield;
@@ -343,8 +340,8 @@ function crossed(ring, u) {
 
 function lamp(k, u, d, y) {
   const { b, plain } = k, n = plain ? 6 : 12, v = at(d);
-  b.use(0xdedbd3, KIND.plain, { lit: 0.8 }).tube([u, y - 0.03, v], [u, y + 0.14, v], 0.085, 0.085, n, false);
-  b.use(LAMP, KIND.plain, { glow: 1 }).tube([u, y - 0.1, v], [u, y - 0.03, v], 0.09, 0.09, n);
+  b.use(TUBE, KIND.plain, { lit: 0.8 }).tube([u, y - 0.05, v], [u, y + 0.14, v], 0.085, 0.085, n, false);
+  b.use(LAMP, KIND.plain, { glow: 1 }).tube([u, y - 0.085, v], [u, y - 0.05, v], 0.09, 0.09, n);
 }
 
 // Smooth metal panels with four long dark slots, in the slots short lamps and grilles.

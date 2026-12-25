@@ -3,7 +3,7 @@
 // They share one picture of their own, see `rooms` in ../README.md. The letters are Signika, much like the ones on the real boards.
 
 const FONT = '"Signika Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
-const GREEN = '#0a9a3f', GREY = '#6d6170', PLATE = '#d9d8d2', INK = '#1a1b1d', ORANGE = '#ee6b3c';
+const GREEN = '#0a9a3f', GREY = '#6d6170', PLATE = '#c3c0ba', INK = '#1a1b1d', ORANGE = '#ee6b3c';
 
 // One line of text, never wider than max.
 function say(g, text, x, y, size, { max = Infinity, weight = 500, align = 'left', color = INK, style = '' } = {}) {
@@ -92,7 +92,7 @@ const door = (number, to, way, sponsor) => ({
 
 // Boards that hang from the ceiling: three rows with thin lines between them, only the first one is in use. So each board is a
 // picture of its first row (ROW: how much of the board that is), and all have the same picture of the two empty ones, `rows`.
-const HIGH = 152, FIRST = 55, SCALE = 508 / 700;
+const HIGH = 130, FIRST = 55, SCALE = 508 / 700;
 export const ROW = FIRST / HIGH;
 const between = (g, y) => area(g, '#a9a9a4', 0, y - 1, 700, 2);
 const hanging = (write) => ({
@@ -110,7 +110,7 @@ const empty = {
     g.scale(SCALE, SCALE);
     area(g, PLATE, 0, 0, 700, 140);
     between(g, 0);
-    between(g, 67);
+    between(g, 52);
   },
 };
 const keluar = hanging((g, y) => {
@@ -192,16 +192,16 @@ const CHANGE = {
 };
 export const LISTS = { north: NORTH, south: SOUTH, change: CHANGE }; // the test compares them with the lines
 const post = (number, to, stations) => ({
-  w: 200, h: 696,
+  w: 186, h: 744,
   paint(g) {
-    const w = 236, h = 820;
-    g.scale(200 / w, 696 / h);
+    const w = 236, h = 944;
+    g.scale(186 / w, 744 / h);
     area(g, PLATE, 0, 0, w, h);
     say(g, 'Platform', w / 2, 56, 38, { weight: 500, align: 'center' });
     say(g, number, w / 2, 134, 112, { weight: 500, align: 'center' });
     area(g, GREEN, 0, 200, w, 20);
     say(g, to, w / 2, 211, 15, { weight: 600, color: '#ffffff', align: 'center' });
-    const y0 = 262, step = (h - y0 - 90) / stations.length, x = 26;
+    const y0 = 262, step = 31.2, x = 26;
     area(g, INK, x - 1.5, y0, 3, step * (stations.length - 1));
     stations.forEach((name, i) => {
       const y = y0 + i * step;
@@ -210,8 +210,14 @@ const post = (number, to, stations) => ({
       say(g, name, x + 22, y + 1, 17, { weight: i === stations.length - 1 ? 700 : 500, max: 128 });
       (CHANGE[name] ?? []).forEach((color, k) => area(g, color, w - 32 - k * 18, y - 7, 14, 14));
     });
-    say(g, 'Bukit Bintang  KG18A', w / 2, h - 42, 18, { weight: 600, align: 'center' });
-    say(g, 'Anda di sini   You are here', w / 2, h - 20, 12, { weight: 400, align: 'center' });
+    say(g, 'Bukit Bintang  KG18A', w / 2, h - 182, 18, { weight: 600, align: 'center' });
+    say(g, 'Anda di sini   You are here', w / 2, h - 158, 12, { weight: 400, align: 'center' });
+    // Below it a small map of the way
+    g.strokeStyle = INK;
+    g.lineWidth = 2;
+    g.strokeRect(40, h - 118, w - 80, 78);
+    for (const [px, py, pw, ph] of [[48, 110, 140, 6], [48, 96, 60, 14], [122, 92, 66, 18], [48, 66, 34, 18], [94, 62, 94, 14]]) area(g, '#a9a8a2', px, h - py, pw, ph);
+    disc(g, '#d3302a', w / 2, h - 80, 6);
   },
 });
 

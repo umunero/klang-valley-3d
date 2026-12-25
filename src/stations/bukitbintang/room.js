@@ -4,8 +4,8 @@
 
 import { CEILINGS, CLOSED, COLUMNS, OPENINGS } from './plan.js';
 import { leaf } from './doors.js';
-import { POSTERS, platform, screenOn } from './platforms.js';
-import { WIDE, display } from './signs.js';
+import { platform, screenOn } from './platforms.js';
+import { display } from './signs.js';
 
 export const room = {
   whole: true,
@@ -20,7 +20,7 @@ export const room = {
   surfaces: () => import('./mirror.js'),
   pictures: (part) => ({
     over: ['door2', 'door1'].map(part),
-    wide: POSTERS.flat().map((i) => (i === null ? null : part(WIDE[i]))),
+    wide: [],
     tall: [0, 1].flatMap((level) => COLUMNS.platform.map((_, i) => screenOn(level, i))).map((name) => name && part(name)),
   }),
 };

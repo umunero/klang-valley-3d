@@ -13,7 +13,7 @@ import { BEHIND, CEILINGS, LIFTDOOR, PLATFORM, RED } from './plan.js';
 
 const { u0: EAST, u1: WEST } = PLATFORM, OPEN = GLASS + 0.1; // OPEN: up to there the end walls reach, between the fixed glass and the train
 const { white: WHITE, skirt: SKIRT, frame: FRAME, pane: PANE, steel: STEEL } = TONE, CREAM = 0xd9d2c2, YELLOW = 0xe0b416, SIGNAL = 0xb52a24;
-const FOOT = 0.22, JOINT = [2.19, 2.25], TOP = CEILINGS.lower + 0.32; // a black foot, a black joint, and up behind the ceiling
+const FOOT = 0.22, JOINT = [2.195, 2.225], TOP = CEILINGS.lower + 0.32; // a black foot, a thin dark joint, and up behind the ceiling
 const LIGHT = [[FOOT, 0.88], [1.6, 1], [2.2, 1.04], [3.3, 0.92]]; // brighter towards the lamps
 
 function lay(k, a, c) {
@@ -44,20 +44,20 @@ function panels(k, w, s0, s1) {
   over(k, w, s0, s1);
   b.use(WHITE, KIND.paint, { lit });
   k.shade((u, y) => ramp(y - k.F, LIGHT), () => w.face(s0, s1, FOOT, JOINT[0]));
-  k.joints(WHITE, KIND.paint, 0.1, () => { for (const s of between(w, s0, s1)) w.face(s - 0.005, s + 0.005, FOOT, JOINT[0], 0.003); });
+  k.joints(WHITE, KIND.paint, 0.55, () => { for (const s of between(w, s0, s1)) w.face(s - 0.005, s + 0.005, FOOT, JOINT[0], 0.003); });
 }
 
 // The upright joints: one after each panel, but not in a corner of the room
 const between = (w, s0, s1) => range(s0, s1, 1.12).slice(1).filter((s) => s < w.long - 0.02);
 
-// What is above the black joint, over panels and doors alike
+// What is above the dark joint, over panels and doors alike
 function over(k, w, s0, s1) {
   const { b, lit } = k;
   b.use(SKIRT, KIND.plain, { lit: 0.4 });
   w.face(s0, s1, ...JOINT, -0.015);
   b.use(WHITE, KIND.paint, { lit });
   k.shade((u, y) => ramp(y - k.F, LIGHT), () => w.face(s0, s1, JOINT[1], TOP));
-  k.joints(WHITE, KIND.paint, 0.1, () => { for (const s of between(w, s0, s1)) w.face(s - 0.005, s + 0.005, JOINT[1], TOP, 0.003); });
+  k.joints(WHITE, KIND.paint, 0.55, () => { for (const s of between(w, s0, s1)) w.face(s - 0.005, s + 0.005, JOINT[1], TOP, 0.003); });
 }
 
 // ---------- what is in the walls ----------
@@ -146,7 +146,7 @@ const PARTS = {
   lift,
 };
 
-// One leaf of a door, as high as the black joint in the wall, without the black foot
+// One leaf of a door, as high as the dark joint in the wall, without the black foot
 function leaf(k, w, s0, s1) {
   const { b, lit } = k;
   over(k, w, s0, s1);
@@ -190,7 +190,7 @@ function lift(k, w, s0, s1, m) {
   b.use(0xff4a2a, KIND.plain, { glow: 0.8 });
   w.face(m + 0.17, m + 0.22, 2.6, 2.66, 0.044);
   // Its buttons, and a red notice above them
-  const q = m + half + frame + 0.27;
+  const q = m + half + frame + 0.16;
   b.use(STEEL, KIND.steel, { lit });
   w.box(q - 0.07, q + 0.07, 0.95, 1.3, 0.02);
   b.use(0x2fd3ff, KIND.plain, { glow: 0.8 });

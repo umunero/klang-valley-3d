@@ -16,9 +16,9 @@ const corner = (j, k) => [FROM - CELL * j - (SLANT / ROW) * LOW - SLANT * k, LOW
 // The three kinds of panel: where in the piece of the pattern they begin, how many cells and rows they have, their colour, and how far
 // their four corners stand out from the wall: low east, low west, high west, high east. The wall is folded forward and back.
 const PANELS = [
-  { j: 3, k: 0, cells: 2, rows: 1, color: 0x3a1412, out: [0.012, 0.012, 0.012, 0.012], glass: true },
-  { j: 5, k: 0, cells: 2, rows: 2, color: 0xa8241f, out: [0.075, 0.045, 0.03, 0.06] },
-  { j: 7, k: 0, cells: 1, rows: 2, color: 0xb83028, out: [0.035, 0.075, 0.085, 0.045] },
+  { j: 3, k: 0, cells: 2, rows: 1, color: 0x431c18, out: [0.012, 0.012, 0.012, 0.012], glass: true },
+  { j: 5, k: 0, cells: 2, rows: 2, color: 0x9c352f, out: [0.075, 0.045, 0.03, 0.06] },
+  { j: 7, k: 0, cells: 1, rows: 2, color: 0xae443d, out: [0.035, 0.075, 0.085, 0.045] },
 ];
 
 // Cuts an outline of [u, y, out] at a line: keeps what lies on the side where at() is not negative.
