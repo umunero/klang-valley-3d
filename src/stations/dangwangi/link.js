@@ -5,6 +5,7 @@
 // guide strip, grey steel posts and clear and teal roof panels; at the end a long covered stair.
 // Not known: how far the real walkway is open to the road. Here every piece is closed, with a band of windows.
 
+import { toWorld } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 
 const BEIGE = 0xdccdb2, PALE = 0xd6d1c5, SLATE = 0x3a3b40, TAN = 0xcab792, YELLOW = 0xe3b81c, STEEL = 0xa9b2b8, WHITE = 0xe9e8e3, TEAL = 0x2fa09a, GREY = 0x8d969b;
@@ -25,12 +26,56 @@ const WALKWAY = { floor: TAN, wall: WHITE, ceiling: 0xdfe9e7, outside: STEEL, ro
 const BRIDGE = { floor: TAN, wall: WHITE, ceiling: 0xe8e8e3, outside: 0xdfe2e3, roof: GREY, windows: [0.95, 2.8], inside: strip };
 const HALL = { floor: TAN, wall: WHITE, ceiling: 0xe8e8e3, outside: 0xc9d0d4, roof: GREY, windows: [0.5, 2.9] };
 
+// What the people in the street bump into. The usual walls of rooms.js stop straight at the ends of a piece, which is wrong at a corner,
+// and leave out every piece that floats higher than a person is tall over its lowest corner, also where the ground rises under it.
+// Here each side is a row of walls with the mitre of the corner at both ends, and a piece is shut wherever the ground comes up to a
+// metre and a half below its floor, or the floor is not high enough to walk below it.
+const WALL = 0.14, HEAD = 2.6, REACH = 2.5, ROOM = 1.9;
+
+function skirt(t, leg, ground) {
+  const { half, high, long, y, y2, frame, stairs, start = 0, end = 0 } = leg, w = half + WALL, n = Math.max(1, Math.ceil(long / 3));
+  const height = (u) => y + ((y2 - y) * u) / long, at = (u, v) => ground.at(...toWorld(frame, u, v));
+  for (const s of [-1, 1]) {
+    const [u0, u1] = stairs ? [0, long] : [s * w * start, long + s * w * end];
+    for (let i = 0; i < n; i++) {
+      const a = u0 + ((u1 - u0) * i) / n, c = u0 + ((u1 - u0) * (i + 1)) / n, [lo, hi] = a < c ? [a, c] : [c, a];
+      const floor = Math.min(height(a), height(c)), roof = Math.max(height(a), height(c)) + high;
+      // The ground along the wall, and the highest ground that somebody could stand on below the piece or beside it
+      let low = Infinity, most = -Infinity;
+      for (let u = lo - REACH; u <= hi + REACH + 0.01; u += 1) {
+        for (let v = -w - REACH; v <= w + REACH + 0.01; v += 1) {
+          const g = at(u, v);
+          most = Math.max(most, g);
+          if (Math.abs(v - s * w) < 0.6 && u >= lo - 0.01 && u <= hi + 0.01) low = Math.min(low, g);
+        }
+      }
+      if (low === Infinity) low = at((a + c) / 2, s * w);
+      if (roof < low) continue;
+      if (!stairs && floor > low + HEAD && most < floor - ROOM) continue;
+      t.wall(a, s * w, c, s * w, low - 1, roof);
+    }
+  }
+  if (!stairs) return;
+  // The closed end below the last steps
+  const e = y2 > y ? long : 0, top = Math.max(y, y2), g = Math.min(...[-w, w].map((v) => at(e, v)));
+  if (top - 0.5 > g) t.wall(e, -w, e, w, g - 1, top - 0.5);
+}
+
+// Drawn as the usual ones are, with these walls instead of the usual ones.
+function* shut(t, leg, ground) {
+  yield* t.usual();
+  skirt(t, leg, ground);
+}
+
+const closed = (look) => ({ ...look, outline: false, shell: shut });
+
+const WINDOWS = { floor: TAN, wall: WHITE, ceiling: 0xdfe9e7, outside: STEEL, roof: TEAL, windows: [0.95, 2.75] };
+
 export const walk = {
-  legs: {
+  legs: Object.fromEntries(Object.entries({
     passage: DEEP,
     'long passage': DEEP,
     'foot of the escalators': DEEP,
-    'long escalators': { ...DEEP, outside: 0xc9d0d4, roof: GREY },
     forecourt: HALL,
     'foot of the stairs': HALL,
     'stairs to the footbridge': { wall: WHITE, outside: 0xdfe2e3, roof: GREY, windows: [0.9, 2.7] },
@@ -42,10 +87,9 @@ export const walk = {
     'walkway 4': WALKWAY,
     'steps down': { wall: WHITE, outside: STEEL, roof: TEAL, windows: [0.9, 2.7] },
     'walkway 5': WALKWAY,
-    'walkway 6': WALKWAY,
     'foot of the stair': WALKWAY,
     'stairs to the monorail': { wall: WHITE, outside: STEEL, roof: TEAL, windows: [0.9, 2.7] },
-    'top of the stair': { floor: TAN, wall: WHITE, ceiling: 0xdfe9e7, outside: STEEL, roof: TEAL, windows: [0.95, 2.75] },
-    gates: { floor: TAN, wall: WHITE, ceiling: 0xdfe9e7, outside: STEEL, roof: TEAL, windows: [0.95, 2.75] },
-  },
+    gates: WINDOWS,
+    'door of the hall': WINDOWS,
+  }).map(([id, look]) => [id, look === DEEP ? look : closed(look)]).concat([['long escalators', { ...DEEP, outside: 0xc9d0d4, roof: GREY }]])),
 };
