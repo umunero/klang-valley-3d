@@ -1,0 +1,311 @@
+// Escalators and stairs that somebody walks on from one floor to another, without a dark moment in between: from the platforms
+// up to the ticket hall, and from there towards the street. Nothing here needs three.js.
+//
+// A flight is { foot, top, y0, y1 }: the two ends of its slope as [along the platform, across it], and the heights of the floors
+// there, in metres above the rails the station counts from. On it s is so many metres from its foot, q so many to the right of
+// whoever goes up. t is what a file of a station gets in its hall, see ../README.md.
+
+import { KIND } from '../../world/build.js';
+import { DOWN, UP, flat } from '../../world/fronts.js';
+import { GLASS, board, standing } from '../parts.js';
+
+const LIT = 0.84;
+const TREAD = 0.4; // one step of an escalator, from front to back
+const BEND = 0.7; // before and after both ends of its slope it bends so far
+const BODY = 1.2, SLAB = 0.35; // how deep escalators and stairs reach below their steps
+const HEAD = 2.2; // so much room somebody needs over their feet
+const INNER = 0.5, RAIL = 0.6; // half the width of the steps, and from their middle to the handrail
+const DECK = 0.17, TOP = 0.93; // the steel beside the steps lies so high above them, and the handrail
+const ROUND = 0.43; // the round ends of the handrails
+const BRIGHT = 0xb9bec2, STEEL = 0x979da2, MIRROR = 0x55595e, RUBBER = 0x131416, BLACK = 0x1c1e21, EDGE = 0xdca11a;
+
+// Where a flight lies: at(s) is the height people walk at, place(s, q) where that is. bends: where its slope changes.
+// Stairs have `steps`, in so many `flights` with landings between them that are `rest` long.
+export function lay({ foot, top, y0, y1, steps, flights = 1, rest = 0, comb = 1.9 }) {
+  const long = Math.hypot(top[0] - foot[0], top[1] - foot[1]), dir = [(top[0] - foot[0]) / long, (top[1] - foot[1]) / long];
+  const place = (s, q = 0) => [foot[0] + dir[0] * s - dir[1] * q, foot[1] + dir[1] * s + dir[0] * q];
+  const ramps = [];
+  let deep = 0;
+  if (steps) {
+    // One walks along the middle of the steps: half a step before the first one it begins to rise.
+    deep = (long - (flights - 1) * rest) / (steps - flights);
+    let s = 0, done = 0;
+    for (let i = 1; i <= flights; i++) {
+      const n = Math.round((i * steps) / flights) - done, end = s + (n - 1) * deep, y = (k) => y0 + ((y1 - y0) * k) / steps;
+      ramps.push({ a: s - deep / 2, b: end + deep / 2, y0: y(done), y1: y(done + n), first: s, n });
+      done += n;
+      s = end + rest;
+    }
+  } else ramps.push({ a: 0, b: long, y0, y1 });
+  const soft = steps ? 0 : BEND;
+  const at = (s) => {
+    let y = y0;
+    for (const r of ramps) {
+      if (s <= r.a - soft) return y;
+      const k = (r.y1 - r.y0) / (r.b - r.a);
+      if (s < r.a + soft) return r.y0 + (k * (s - r.a + soft) ** 2) / (4 * soft);
+      if (s <= r.b - soft) return r.y0 + k * (s - r.a);
+      if (s < r.b + soft) return r.y1 - (k * (r.b + soft - s) ** 2) / (4 * soft);
+      y = r.y1;
+    }
+    return y;
+  };
+  const bends = ramps.flatMap(({ a, b }) => (soft ? [a, b].flatMap((s) => [-1, -0.4, 0.2, 1].map((k) => s + k * soft)) : [a, b]));
+  return { long, dir, place, at, bends, ramps, deep, y0, y1, flat: steps ? 0 : comb };
+}
+
+// Where a strip along a flight is cut: at its bends, at the places given, and not longer than `most`.
+function cuts(f, from, to, most, ...more) {
+  const marks = [...new Set([from, to, ...[...f.bends, ...more].filter((s) => s > from + 0.01 && s < to - 0.01)])].sort((a, b) => a - b), out = [from];
+  for (let i = 1; i < marks.length; i++) {
+    const n = Math.max(1, Math.ceil((marks[i] - marks[i - 1]) / most - 1e-6));
+    for (let k = 1; k <= n; k++) out.push(marks[i - 1] + ((marks[i] - marks[i - 1]) * k) / n);
+  }
+  return out;
+}
+
+// A strip along a flight between two lines that looks towards `to`. A line is [height, q]; the height counts from the steps, or it is a function of s.
+function strip(b, f, ss, [h0, q0], [h1, q1], to) {
+  const y = (h, s) => (typeof h === 'function' ? h(s) : f.at(s) + h);
+  for (let i = 1; i < ss.length; i++) {
+    const s = ss[i - 1], e = ss[i];
+    flat(b, [[s, y(h0, s), q0], [e, y(h0, e), q0], [e, y(h1, e), q1], [s, y(h1, s), q1]], to);
+  }
+}
+
+// From where on a flight that is `body` thick leaves so much room below it.
+function under(f, body, room) {
+  for (let s = 0; s < f.long; s += 0.05) if (f.at(s) - body - f.y0 >= room) return s;
+  return f.long;
+}
+
+// What holds people on it, at q: a wall that rises with it in short pieces. It ends a little farther out, so that whoever comes right
+// at it gets past. low: it reaches down to there.
+function side(o, f, from, to, q, low = Infinity) {
+  const ss = cuts(f, from, to, 0.7), k = Math.sign(q);
+  for (let i = 1; i < ss.length; i++) {
+    const [s, e] = [ss[i - 1], ss[i]], [a, c] = [f.at(s), f.at(e)];
+    o.wall(s, q + (i === 1 ? k * 0.08 : 0), e, q + (i === ss.length - 1 ? k * 0.08 : 0), Math.min(a, c, low) - 0.3, Math.max(a, c) + 0.95);
+  }
+}
+
+// What people walk on.
+const walkable = (t, f, from, to, half) => {
+  const ss = cuts(f, from, to, Infinity);
+  for (let i = 1; i < ss.length; i++) t.floor([[ss[i - 1], -half], [ss[i], -half], [ss[i], half], [ss[i - 1], half]].map(([s, q]) => { const [u, v] = f.place(s, q); return [u, f.at(s), v]; }));
+};
+
+// The closed space below a flight, where nobody can stand: panels at both sides and at the end.
+function closed(o, b, f, half, body, color) {
+  const from = under(f, body, 0.02), to = under(f, body, HEAD), ss = cuts(f, from, to, 2.4);
+  b.use(color, KIND.panel, { lit: LIT });
+  for (const k of [-1, 1]) strip(b, f, ss, [() => f.y0, k * half], [-body, k * half], [0, 0, k]);
+  flat(b, [[to, f.y0, -half], [to, f.y0, half], [to, f.at(to) - body, half], [to, f.at(to) - body, -half]], [1, 0, 0]);
+  o.wall(to, -half, to, half, f.y0 - 0.3, f.y0 + HEAD);
+  return to;
+}
+
+const along = (t, f, make) => standing(t, ...[f.place(0)[0], 0, f.place(0)[1]], Math.atan2(f.dir[1], f.dir[0]), make);
+
+// ---------- escalators ----------
+
+// wide: with its steel sides. comb, rail, plate: metres from the end of the slope to the end of the steps, of the handrail and of the
+// steel plate in the floor. glass: glass sides, or steel ones. runs: 'up' or 'down'. belly: the colour of what one sees from below.
+// notes: two boards on its sides, [careful, stand on the left].
+export function* escalator(t, flight) {
+  const { wide = 1.7, comb = 1.9, rail = 2.75, plate = 4, glass = true, belly = 0x5b1d21, notes = null, runs = 'up' } = flight;
+  const f = lay(flight), half = wide / 2, { long, at, y0, y1 } = f, { plain } = t, E = rail - ROUND, from = -rail + 0.12, to = long + rail - 0.12;
+  walkable(t, f, -comb, long + comb + 0.3, 0.7);
+  along(t, f, (o) => steps(o.b, f, comb, plain));
+  yield;
+  along(t, f, (o) => {
+    const { b, g } = o, ss = cuts(f, from, to, 2.4, under(f, BODY, 0.02));
+    for (const k of [-1, 1]) {
+      b.use(MIRROR, KIND.steel, { lit: LIT });
+      strip(b, f, cuts(f, -comb, long + comb, 8), [-0.14, k * INNER], [DECK, k * INNER], [0, 0, -k]);
+      const deck = glass ? DECK : TOP - 0.05;
+      if (glass) {
+        g.use(GLASS, KIND.glass, { glow: 0.03, lit: LIT });
+        const panes = cuts(f, -E, long + E, 2.4);
+        for (let i = 1; i < panes.length; i++) {
+          const [s, e] = [panes[i - 1], panes[i]];
+          g.face([[s, at(s) + DECK, k * RAIL], [e, at(e) + DECK, k * RAIL], [e, at(e) + TOP, k * RAIL], [s, at(s) + TOP, k * RAIL]]);
+        }
+        for (const [s, y, d] of [[-E, y0, -1], [long + E, y1, 1]]) g.face(arc(s, y + TOP - ROUND, ROUND, d, plain ? 4 : 8).map(([x, h]) => [x, h, k * RAIL]));
+      } else strip(b, f, cuts(f, -E, long + E, 2.4), [DECK, k * (INNER + 0.02)], [TOP, k * RAIL], [0, 0.2, -k]);
+      // The steel beside the handrail, and the side one sees from outside, down to the floor or to its belly.
+      b.use(BRIGHT, KIND.steel, { lit: LIT });
+      const inner = glass ? INNER : RAIL, down = (s) => Math.max(y0, at(s) - BODY);
+      strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4), [deck, k * inner], [deck, k * half], UP);
+      b.use(STEEL, KIND.steel, { lit: LIT });
+      strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4, under(f, BODY, 0.02)), [deck, k * half], [down, k * half], [0, 0, k]);
+      if (glass) for (const [s, y, d] of [[from, y0, -1], [to, y1, 1]]) flat(b, [[s, y, k * INNER], [s, y, k * half], [s, y + DECK, k * half], [s, y + DECK, k * INNER]], [d, 0, 0]);
+      else for (const [s, y, d] of [[-E, y0, -1], [long + E, y1, 1]]) round(b, s, y, d, k, half, plain);
+      handrail(b, f, E, k, plain);
+      if (glass && !plain) for (const [s, y] of [[-E, y0], [long + E, y1]]) wheel(b, s, y + TOP - ROUND, k * RAIL);
+    }
+  });
+  yield;
+  along(t, f, (o) => {
+    const { b } = o, a = under(f, BODY, 0.02);
+    b.use(belly, KIND.panel, { lit: 0.6 });
+    strip(b, f, cuts(f, a, long + comb, 2.4), [-BODY, -half], [-BODY, half], DOWN);
+    const end = closed(o, b, f, half, BODY, belly);
+    for (const [s, d, y] of [[-comb, -1, y0], [long + comb, 1, y1]]) {
+      const e = s + d * 0.12, q = half - 0.06;
+      b.use(EDGE, KIND.ribs, { lit: LIT }).box(s, e, y, y + 0.012, -INNER, INNER, 'Y');
+      b.use(0xc9cccd, KIND.steel, { lit: LIT });
+      for (const [p, r] of plain ? [[0, 1]] : [[0, 0.49], [0.51, 1]]) b.box(e + (s + d * (plate - comb) - e) * p, e + (s + d * (plate - comb) - e) * r, y, y + 0.012, -q, q, 'Y');
+    }
+    if (notes) notices(o, f, E, notes);
+    if (!glass) arrows(b, f, E, runs);
+    // Its sides from inside, and from outside where somebody can stand beside it.
+    for (const k of [-1, 1]) {
+      side(o, f, -rail, long + rail, k * (RAIL + 0.02));
+      side(o, f, -rail, end, k * half, y0);
+      side(o, f, long + comb - 0.4, long + rail, k * half);
+      for (const [s, y] of [[-rail, y0], [long + rail, y1]]) o.wall(s, k * (RAIL + 0.1), s, k * (half + 0.08), y - 0.3, y + 0.95);
+    }
+  });
+}
+
+// The steps: level ones at both ends, and between them one above the other. A yellow line runs along the back and both sides of each.
+function steps(b, f, comb, plain) {
+  const n = Math.max(1, Math.round((f.long * 1) / TREAD)), d = f.long / n, more = Math.ceil(comb / d), list = [];
+  for (let i = -more; i < n + more; i++) {
+    const a = Math.max(-comb, i * d), c = Math.min(f.long + comb, (i + 1) * d);
+    if (c - a > 0.01) list.push([a, c, f.at((i + 0.5) * d)]);
+  }
+  const line = plain ? 0 : 0.045;
+  b.use(BLACK, KIND.ribs, { lit: LIT });
+  list.forEach(([a, c, y], i) => {
+    b.face([[a, y, INNER - line], [c - line, y, INNER - line], [c - line, y, line - INNER], [a, y, line - INNER]]);
+    const last = i ? list[i - 1][2] : y;
+    if (y - last > 0.002) b.face([[a, last, -INNER], [a, last, INNER], [a, y, INNER], [a, y, -INNER]]);
+  });
+  if (plain) return;
+  b.use(EDGE, KIND.paint, { lit: 0.7 });
+  for (const [a, c, y] of list) {
+    b.face([[c - line, y, INNER], [c, y, INNER], [c, y, -INNER], [c - line, y, -INNER]]);
+    for (const k of [-1, 1]) flat(b, [[a, y, k * INNER], [c - line, y, k * INNER], [c - line, y, k * (INNER - line)], [a, y, k * (INNER - line)]], UP);
+  }
+}
+
+// Half a circle that bulges towards d along the flight, from its lowest point to its highest.
+const arc = (s, y, r, d, n) => Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + (Math.PI * i) / n; return [s + d * r * Math.cos(a), y + r * Math.sin(a)]; });
+
+// The black handrail: round the lower end, up, and round the upper end.
+function handrail(b, f, E, k, plain) {
+  const n = plain ? 3 : 7, h = 0.055, w = 0.05, mid = TOP - ROUND, q = k * RAIL;
+  const line = [...arc(-E, f.y0 + mid, ROUND, -1, n), ...f.bends.map((s) => [s, f.at(s) + TOP]), ...arc(f.long + E, f.y1 + mid, ROUND, 1, n).reverse()];
+  const way = (i) => { const [p, r] = [line[Math.max(0, i)], line[Math.min(line.length - 1, i + 1)]], l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; return [-(r[1] - p[1]) / l, (r[0] - p[0]) / l]; };
+  // At every point it looks half way between the two pieces that meet there.
+  const outer = line.map(([s, y], i) => {
+    const a = way(Math.max(0, i - 1)), c = way(Math.min(line.length - 2, i)), m = [a[0] + c[0], a[1] + c[1]], l = Math.hypot(...m) || 1;
+    return [s + (m[0] / l) * h, y + (m[1] / l) * h];
+  });
+  b.use(RUBBER, KIND.paint, { lit: LIT });
+  for (let i = 1; i < line.length; i++) {
+    const [p, r, P, R] = [line[i - 1], line[i], outer[i - 1], outer[i]], out = way(i - 1);
+    flat(b, [[...P, q - w], [...R, q - w], [...R, q + w], [...P, q + w]], [out[0], out[1], 0]);
+    for (const e of [-1, 1]) flat(b, [[...p, q + e * w], [...r, q + e * w], [...R, q + e * w], [...P, q + e * w]], [0, 0, e]);
+  }
+}
+
+// The round steel end of an escalator with steel sides.
+function round(b, s, y, d, k, half, plain) {
+  const n = plain ? 3 : 7, y0 = y + TOP - ROUND, line = arc(s, y0, ROUND - 0.03, d, n);
+  b.use(BRIGHT, KIND.steel, { lit: LIT });
+  for (let i = 1; i <= n; i++) {
+    const [p, r] = [line[i - 1], line[i]], m = [p[0] + r[0] - 2 * s, p[1] + r[1] - 2 * y0, 0];
+    flat(b, [[...p, k * (RAIL - 0.05)], [...p, k * half], [...r, k * half], [...r, k * (RAIL - 0.05)]], m);
+  }
+  for (const [q, to] of [[k * (RAIL - 0.05), -k], [k * half, k]]) flat(b, line.map((p) => [...p, q]), [0, 0, to]);
+}
+
+// The wheel that turns the handrail, seen through the glass.
+function wheel(b, s, y, q) {
+  const ring = (r, from = 0, to = 14, of = 14) => Array.from({ length: to - from }, (_, i) => { const a = ((from + i) / of) * Math.PI * 2; return [s + r * Math.cos(a), y + r * Math.sin(a)]; });
+  for (const k of [-1, 1]) {
+    b.use(0x8f959a, KIND.steel, { lit: LIT });
+    flat(b, ring(0.3).map((p) => [...p, q + k * 0.012]), [0, 0, k]);
+    b.use(0x2c2f33, KIND.paint, { lit: LIT });
+    for (let i = 0; i < 6; i++) flat(b, [...ring(0.25, i * 4 + 1, i * 4 + 4, 24), ...ring(0.1, i * 4 + 1, i * 4 + 4, 24).reverse()].map((p) => [...p, q + k * 0.018]), [0, 0, k]);
+  }
+}
+
+// The two notices, on the inside of both ends: to the right of whoever steps on the yellow one, to the left the white one.
+function notices(o, f, E, [careful, left]) {
+  const paste = (name, s, y, k, w, h) => {
+    const q = k * (RAIL - 0.03), a = s - (k * w) / 2, c = s + (k * w) / 2;
+    if (name) board(o, name, [[c, y, q], [a, y, q], [a, y + h, q], [c, y + h, q]]);
+  };
+  for (const [s, y, k] of [[-E + 0.35, f.y0, 1], [f.long + E - 0.35, f.y1, -1]]) {
+    paste(careful, s, y + 0.24, k, 0.44, 0.6);
+    paste(left, s, y + 0.38, -k, 0.52, 0.32);
+  }
+}
+
+// A round light at each end: green where one may step on, red at the other end.
+function arrows(b, f, E, runs) {
+  for (const [s, y, d, on] of [[-E, f.y0, -1, runs === 'up'], [f.long + E, f.y1, 1, runs !== 'up']]) {
+    const x = s + d * (ROUND - 0.02), q = -d * -1 * (RAIL + 0.13), ring = Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [x + d * 0.012, y + TOP - ROUND + 0.05 * Math.sin(a), q + 0.05 * Math.cos(a)]; });
+    b.use(on ? 0x1fd06a : 0xe0342b, 0, { glow: 0.9 });
+    flat(b, ring, [d, 0, 0]);
+  }
+}
+
+// ---------- stairs ----------
+
+// wide: from side to side. steps: how many, in so many `flights` with landings of `rest` metres. rails: a handrail to the left, to the right.
+// tread, front, line, body: the colours of the steps, of their fronts, of the line at their edge and of their sides. shut: closed below where nobody can stand.
+export function* stairs(t, flight) {
+  const { wide, rails = [true, true], tread = 0xa9a7a2, front = 0x5d5b58, line = 0xe6e3da, body = 0xb4b8bb, shut = true } = flight;
+  const f = lay(flight), half = wide / 2, { plain } = t, from = -f.deep / 2, to = f.long + f.deep / 2;
+  walkable(t, f, from, to, half + 0.05);
+  along(t, f, (o) => {
+    const { b } = o, edge = plain ? 0 : 0.05, r = (f.y1 - f.y0) / flight.steps, treads = [];
+    f.ramps.forEach((p, i) => {
+      for (let k = 0; k < p.n; k++) {
+        const s = p.first + k * f.deep, y = p.y0 + (k + 1) * r, next = f.ramps[i + 1];
+        treads.push([s, k < p.n - 1 ? s + f.deep : next ? next.first : s, y]);
+      }
+    });
+    b.use(tread, KIND.stone, { lit: LIT });
+    for (const [s, e, y] of treads) if (e > s) b.box(s + edge, e, y, y, -half, half, 'Y');
+    b.use(front, KIND.stone, { lit: LIT });
+    for (const [s, , y] of treads) b.face([[s, y - r, -half], [s, y - r, half], [s, y, half], [s, y, -half]]);
+    if (edge) {
+      b.use(line, KIND.paint, { lit: LIT });
+      for (const [s, e, y] of treads) if (e > s) b.box(s, s + edge, y, y, -half, half, 'Y');
+    }
+    const ss = cuts(f, from, to, 6, under(f, SLAB, 0.02)), low = (s) => Math.max(f.y0, f.at(s) - SLAB);
+    b.use(body, KIND.steel, { lit: LIT });
+    for (const k of [-1, 1]) {
+      strip(b, f, ss, [0.14, k * half], [low, k * half], [0, 0, k]);
+      strip(b, f, ss, [0.14, k * (half - 0.04)], [-0.2, k * (half - 0.04)], [0, 0, -k]);
+      strip(b, f, ss, [0.14, k * (half - 0.04)], [0.14, k * half], UP);
+    }
+    b.use(body, KIND.panel, { lit: 0.6 });
+    strip(b, f, cuts(f, under(f, SLAB, 0.02), to, 6), [-SLAB, -half], [-SLAB, half], DOWN);
+    const end = shut ? closed(o, b, f, half, SLAB, body) : from;
+    for (const [i, k] of [[0, -1], [1, 1]]) {
+      side(o, f, from - 0.1, to + 0.1, k * (half - 0.03));
+      if (shut) side(o, f, from - 0.1, end, k * half, f.y0);
+      if (rails[i]) bars(b, f, from - 0.25, to + 0.25, k * (half - 0.09), plain);
+    }
+  });
+  yield;
+}
+
+// Two steel bars on posts, as handrails beside stairs.
+export function bars(b, f, from, to, q, plain) {
+  const ss = cuts(f, from, to, Infinity);
+  b.use(BRIGHT, KIND.steel, { lit: LIT });
+  for (const h of [0.62, 0.93]) for (let i = 1; i < ss.length; i++) b.beam([ss[i - 1], f.at(ss[i - 1]) + h, q], [ss[i], f.at(ss[i]) + h, q], 0.05);
+  const n = Math.max(1, Math.round((to - from) / (plain ? 3 : 1.5)));
+  for (let i = 0; i <= n; i++) {
+    const s = from + 0.03 + ((to - from - 0.06) * i) / n, y = f.at(s);
+    b.box(s - 0.022, s + 0.022, y - 0.05, y + 0.93, q - 0.022, q + 0.022, 'xXzZ');
+  }
+}
