@@ -51,7 +51,7 @@ export const SEEN = [
 // A sheet of brushed steel. On strong devices it shows nothing but the room in front of it, and no sheet lies quite like the one beside it: each has a
 // number, see mirror.js. Weak devices paint it by its height.
 let count = 0;
-export function sheet(k, points, to, uvs = null) {
+function sheet(k, points, to, uvs = null) {
   const { b, lit, plain } = k;
   b.use(SHEET, plain ? KIND.steel : KIND.gold, { lit, tint: plain ? 0 : (1 + (count++ % 47)) / 255 });
   const draw = () => flat(b, points, to, uvs);
@@ -155,6 +155,11 @@ function* escalators(k, { of, v: [v0, v1], pair, lamp: lit, ends }) {
       at.forEach((s, j) => { const e = at[j + 1] ?? foot, ring = [[u(s), F + FOOT, v], [u(e), F + FOOT, v], [u(e), under(e), v], [u(s), under(s), v]]; sheet(q, j < at.length - 1 ? ring : ring.slice(0, 3).with(2, ring[3]), side); });
       joints(k, () => { for (const s of at.slice(1)) flat(b, [[u(s) - 0.005, F + FOOT, v + side[2] * 0.002], [u(s) + 0.005, F + FOOT, v + side[2] * 0.002], [u(s) + 0.005, under(s), v + side[2] * 0.002], [u(s) - 0.005, under(s), v + side[2] * 0.002]], side); });
       k.wall(u(meets(F + HEAD) - 0.3), v, u(stop), v, F - 0.3, F + HEAD);
+      if (!pair || side === ROOM) continue;
+      // Beside the end of the pairs: a fire alarm and a plate with writing
+      const small = (s, w, h0, h1, color) => { b.use(color, KIND.paint, { lit: k.lit }).box(Math.min(u(s), u(s + w)), Math.max(u(s), u(s + w)), F + h0, F + h1, v, v + 0.035); };
+      small(stop - 1.06, 0.12, 1.45, 1.57, SIGNAL);
+      small(stop - 0.45, 0.1, 1.42, 1.58, 0xe9e7e0);
     }
     yield;
     const w = end(q, [u(stop), to > 0 ? v1 : v0], [u(stop), to > 0 ? v0 : v1], ends[floor], END);

@@ -139,14 +139,14 @@ const exit = (left) => ({
   },
 });
 
-// Where the lift is: an arrow, and people in a box.
+// Where the lift is: an arrow, and people in a box. left: which way the arrow points, null: straight on.
 const lift = (left) => ({
   w: 220, h: 110,
   paint(g, w, h) {
     area(g, '#26282b', 0, 0, w, h);
     const x = left ? h * 1.08 : h * 0.06, s = h * 0.88, y = h * 0.06;
     area(g, '#e9e9e4', x, y, s, s);
-    arrow(g, left ? h * 0.52 : w - h * 0.52, h / 2, h * 0.24, left ? -0.5 : 0.5, '#f2f2ee');
+    arrow(g, left ? h * 0.52 : w - h * 0.52, h / 2, h * 0.24, left === null ? 0 : left ? -0.5 : 0.5, '#f2f2ee');
     for (const k of [0.27, 0.5, 0.73]) {
       disc(g, INK, x + s * k, y + s * 0.42, s * 0.07);
       area(g, INK, x + s * (k - 0.075), y + s * 0.51, s * 0.15, s * 0.36);
@@ -408,7 +408,7 @@ export const rooms = {
   door1: door('1', 'Kajang', 1, false), door2: door('2', 'Kwasa Damansara', -1, true),
   rows: empty, keluar, rightTo1: toTrain('1', 'Kajang', 0.5), rightTo2: toTrain('2', 'Kwasa Damansara', 0.5), leftTo1: toTrain('1', 'Kajang', -0.5), leftTo2: toTrain('2', 'Kwasa Damansara', -0.5),
   upTo1: toTrain('1', 'Kajang', 0), downTo2: toTrain('2', 'Kwasa Damansara', 1),
-  exitLeft: exit(true), exitRight: exit(false), exitHere: exit(null), liftOut, liftLeft: lift(true), liftRight: lift(false),
+  exitLeft: exit(true), exitRight: exit(false), exitHere: exit(null), liftOut, liftLeft: lift(true), liftRight: lift(false), liftAhead: lift(null),
   post1: post('1', 'Kajang', SOUTH), post2: post('2', 'Kwasa Damansara', NORTH),
   ...adverts, ...small,
 };

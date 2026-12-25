@@ -89,7 +89,17 @@ export function* shaft(k) {
   k.ceiling(STAIRS.u1, HOLE.u0, RED, STAIRS.v1, UPPER - 0.8);
   k.along(STAIRS.u0, STAIRS.u1, UPPER - 3.2, UPPER - TRIM, STAIRS.v1, ROOM);
   k.across(STAIRS.u1, UPPER - 0.8, UPPER - TRIM, RED, STAIRS.v1, -1);
-  k.across(u0 + 0.006, UNDER, high + 0.4, RED, STAIRS.v1, 1); // before the edges of the red panels that end here
+  // At its western end a slanted band leads down to the low ceiling, as beside the escalators.
+  const inner = u0 + 0.8, y = UNDER + 1.5;
+  k.across(inner, y, high, RED, STAIRS.v1, 1);
+  line(k, WHITE, () => {
+    for (const h of range(y, high, 1.2)) k.across(inner + 0.003, h - 0.005, h + 0.005, RED, STAIRS.v1, 1);
+    k.across(inner + 0.003, y, high, (RED + STAIRS.v1) / 2 - 0.005, (RED + STAIRS.v1) / 2 + 0.005, 1);
+  });
+  b.use(PALE, KIND.steel, { lit });
+  flat(b, [[u0, UNDER, RED], [u0, UNDER, STAIRS.v1], [inner, y, STAIRS.v1], [inner, y, RED]], [1, -0.6, 0]);
+  down(k, u0 + 0.4, UNDER + 0.75, (RED + STAIRS.v1) / 2);
+  b.use(WHITE, KIND.paint, { lit });
   k.across(HOLE.u0, UPPER - 0.8, UPPER - TRIM, RED, STAIRS.v1, 1);
   b.use(STEEL, KIND.steel, { lit });
   k.along(STAIRS.u0, STAIRS.u1, UPPER - TRIM, UPPER, STAIRS.v1, ROOM);

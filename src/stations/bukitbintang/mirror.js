@@ -8,14 +8,14 @@ import * as THREE from 'three';
 import { richMaterial } from '../../world/materials.js';
 import { HALL_FLOOR, HALL_MIRROR } from './hallmirror.js';
 import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, REDFROM, SLOTS, SMOOTH, TONE } from './kit.js';
-import { BLACK, COLUMNS, DOORS, EDGE, FLOORS, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
+import { BEHIND, BLACK, COLUMNS, DOORS, EDGE, FLOORS, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
 import { PATTERN } from './redwall.js';
 import { ENDLAMP, SEEN as LANES } from './under.js';
 
 const n = (x) => x.toFixed(4), COUNT = COLUMNS.platform.length, WIDES = COUNT + 1;
-// A colour in the dim light under a ceiling, and where on a platform the ceiling is smooth
+// A colour in the dim light under a ceiling, and how much of the ceiling of a platform is smooth at u
 const dim = (hex, light) => `vec3(${[16, 8, 0].map((k) => n((((hex >> k) & 255) / 255) ** 2.2 * light)).join(', ')})`;
-const smooth = (level) => SMOOTH[level].map(([a, c]) => `(q.x > ${n(a)} && q.x < ${n(c)})`).join(' || ');
+const even = (level) => SMOOTH[level].map(([a, c]) => `stripe(u - ${n((a + c) / 2)}, ${n((c - a) / 2)}, soft.x)`).join(' + ');
 const beam = (HIGH.beams[1][0] + HIGH.beams[1][1]) / 2, line = HIGH.beams.map(([, c]) => c - 1.2);
 
 const TOP = /* glsl */ `
@@ -23,7 +23,8 @@ uniform vec3 uRoom; uniform vec2 uAlong; // the middle of the platforms on the l
 uniform sampler2D uBoards; uniform vec4 uWide[${WIDES * 2}], uTall[${COUNT * 2}], uOver[2]; // the pictures between the doors, on the columns and over the doors
 const float DOORS = ${n(GLASS)}, REDWALL = ${n(RED)}, LOWER = ${n(FLOORS.lower)}, UPPER = ${n(FLOORS.upper)}, HIGH = ${n(SHAFT.high)}, TALL = ${n(SHAFT.u1)};
 const float EVERY = ${n(COLUMNS.every)}, GRID = ${n(DOORS)}, HALF = ${n(COLUMN.half)}, DEEP = ${n(COLUMN.deep)};
-const vec3 WARM = vec3(1.0, 0.975, 0.93), SHINE = WARM * 2.6;
+const vec3 WARM = vec3(1.0, 0.975, 0.93), SHINE = WARM * 2.6; // a lamp in the mirror
+vec3 LAMP = WARM * 6.0; // the same on the platforms, less for what is not polished
 
 // How much of a stripe is mirrored, so wide to both sides of its middle, by a surface that blurs what it shows.
 float stripe(float off, float wide, float blur) { return smoothstep(-blur, blur, off + wide) - smoothstep(-blur, blur, off - wide); }
@@ -33,11 +34,24 @@ vec3 boardAt(vec4 part, vec2 q, float blur) {
   return textureLod(uBoards, uv, log2(max(1.0, blur * 180.0))).rgb * 1.2;
 }
 
-vec3 redAt(float u, float up, float blur) {
-  float k = (up - ${n(PATTERN.low)}) / ${n(PATTERN.row)}, j = (${n(PATTERN.from - (PATTERN.slant / PATTERN.row) * PATTERN.low)} - ${n(PATTERN.slant)} * k - u) / ${n(PATTERN.cell)};
+vec3 redPanel(vec2 q) {
+  float k = (q.y - ${n(PATTERN.low)}) / ${n(PATTERN.row)}, j = (${n(PATTERN.from - (PATTERN.slant / PATTERN.row) * PATTERN.low)} - ${n(PATTERN.slant)} * k - q.x) / ${n(PATTERN.cell)};
   float c = mod(floor(j) + 3.0 * floor(k), 8.0);
-  vec3 one = abs(c - 3.5) < 0.6 ? vec3(0.012, 0.004, 0.004) : c > 6.5 || abs(c - 2.0) < 0.1 ? vec3(0.30, 0.040, 0.032) : vec3(0.23, 0.026, 0.021);
+  return abs(c - 3.5) < 0.6 ? vec3(0.012, 0.004, 0.004) : c > 6.5 || abs(c - 2.0) < 0.1 ? vec3(0.30, 0.040, 0.032) : vec3(0.23, 0.026, 0.021);
+}
+// The red wall at u, up metres above the floor of the upper platform. Four places in the blurred spot are looked at: so its edges are soft.
+vec3 redAt(float u, float up, float blur) {
+  vec2 q = vec2(u, up), o = vec2(0.75, 0.25) * min(blur, 0.4);
+  vec3 one = blur > 0.7 ? vec3(0.0) : (redPanel(q + o) + redPanel(q - o) + redPanel(q + vec2(-o.y, o.x)) + redPanel(q + vec2(o.y, -o.x))) * 0.25;
   return mix(vec3(0.42, 0.415, 0.40), mix(one, vec3(0.20, 0.024, 0.019), smoothstep(0.15, 0.7, blur)), smoothstep(-blur, blur + 0.004, u - ${n(REDFROM)}));
+}
+
+// Which panel of the red wall lies there: its number in the pattern, and where in it the place is, from 0 to 1.
+vec4 panelAt(float u, float up) {
+  float k = (up - ${n(PATTERN.low)}) / ${n(PATTERN.row)}, j = (${n(PATTERN.from - (PATTERN.slant / PATTERN.row) * PATTERN.low)} - ${n(PATTERN.slant)} * k - u) / ${n(PATTERN.cell)};
+  float c = mod(floor(j) + 3.0 * floor(k), 8.0), high = step(c, 2.5), rows = abs(c - 3.5) < 0.6 ? 1.0 : 2.0;
+  float along = c < 1.5 ? c : c < 2.5 ? 0.0 : c < 4.5 ? c - 3.0 : c < 6.5 ? c - 5.0 : 0.0, cells = c > 6.5 || abs(c - 2.0) < 0.1 ? 1.0 : 2.0;
+  return vec4(floor(j) - along, floor(k) - high, (fract(j) + along) / cells, (fract(k) + high) / rows);
 }
 
 // The wall with the doors behind the columns: h metres above the platform.
@@ -71,150 +85,175 @@ vec3 columnAt(float x, float h, int i, int level, float blur) {
   return c;
 }
 
-// The planes that a ray can meet: 1 the red wall, 2 the doors with the columns before them, 3 an end wall, 4 the floor, 5 the low ceiling along the
-// doors, 6 the ceiling, 7 a slanted ceiling over the escalators, 8 the wall over the doors in the high middle, 9 the high ceiling there with its opening.
-// How steeply the ray r meets each of them:
-float steep(int what, vec3 r) {
-  if (what == 3) return abs(r.x);
-  if (what == 7) return (abs(r.y) + 0.622 * abs(r.x)) * 0.85;
-  return what == 1 || what == 2 || what == 8 ? abs(r.z) : abs(r.y);
-}
-
-// What it shows t metres from the place p. rough: how much the surface blurs it.
-vec3 met(int what, vec3 p, vec3 r, float t, float rough, int level) {
+// What a wall shows t metres from the place p in the direction r. what: 1 the red wall, 2 the doors with the columns before them, 3 an end wall.
+// rough: how much the surface blurs it, up and down and to the sides.
+vec3 met(int what, vec3 p, vec3 r, float t, vec2 rough, int level) {
   float F = level == 1 ? UPPER : LOWER;
   vec3 q = p + r * t;
-  float h = q.y - F, d = DOORS - q.z, blur = rough * t, soft = blur + 0.004;
-  if (what == 0) return vec3(0.0);
+  float h = q.y - F, d = DOORS - q.z, blur = rough.x * t, soft = blur + 0.004;
   if (what == 1) return redAt(q.x, q.y - UPPER, blur) * smoothstep(0.21 - blur, 0.23 + blur, h);
   if (what == 2) {
     // The columns stand in front of the doors, one every 11.3 m. go: the way of the ray along the platform, always forward.
-    float from = max(0.0, (DOORS - DEEP - p.z) / r.z), s = r.x < 0.0 ? -1.0 : 1.0;
-    float go = (p.x + r.x * from) * s, end = q.x * s, m = ceil((go - HALF - soft) / EVERY) * EVERY;
-    float on = abs(m) < ${n((COUNT / 2) * COLUMNS.every)} ? smoothstep(-soft, soft, end - m + HALF) * smoothstep(-soft, soft, m + HALF - go) : 0.0;
+    float from = max(0.0, (DOORS - DEEP - p.z) / r.z), s = r.x < 0.0 ? -1.0 : 1.0, side = rough.y * t / max(abs(r.z), 0.1) + 0.004;
+    float go = (p.x + r.x * from) * s, end = q.x * s, m = ceil((go - HALF - side) / EVERY) * EVERY;
+    float on = abs(m) < ${n((COUNT / 2) * COLUMNS.every)} ? smoothstep(-side, side, end - m + HALF) * smoothstep(-side, side, m + HALF - go) : 0.0;
     vec3 back = on < 0.99 ? doorsAt(q.x, h, level, blur) : vec3(0.0);
     if (on < 0.01) return back;
     vec3 front;
-    if (go > m - HALF) front = columnAt((go - m) * s, p.y + r.y * from - F, int(floor(m / EVERY + 0.5) * s) + ${(COUNT - 1) / 2}, level, rough * from);
+    if (go > m - HALF) front = columnAt((go - m) * s, p.y + r.y * from - F, int(floor(m / EVERY + 0.5) * s) + ${(COUNT - 1) / 2}, level, rough.x * from);
     else {
       t = (m - HALF - p.x * s) / max(abs(r.x), 1e-4);
       h = p.y + r.y * t - F;
       d = DOORS - p.z - r.z * t;
-      soft = rough * t + 0.004;
-      front = mix(vec3(0.40, 0.395, 0.38), vec3(0.36, 0.018, 0.014), stripe(d - 0.62, 0.06, soft)) * smoothstep(-soft, soft, h - 0.2) * (1.0 - stripe(h - 2.22, 0.03, soft));
+      soft = rough.x * t + 0.004;
+      front = mix(vec3(0.40, 0.395, 0.38), vec3(0.36, 0.018, 0.014), stripe(d - 0.62, 0.06, rough.y * t + 0.004)) * smoothstep(-soft, soft, h - 0.2) * (1.0 - stripe(h - 2.22, 0.03, soft));
     }
     return mix(back, front, on);
   }
-  if (what == 3) return mix(vec3(0.02), vec3(0.42, 0.415, 0.40) * (1.0 - stripe(h - 2.22, 0.03, soft)), smoothstep(-soft, soft, h - 0.22));
-  if (what == 7) return vec3(0.27, 0.265, 0.255);
-  // Pale panels, a black gap, dark steel, and white panels above the edge of the floor of platform 1.
-  if (what == 8) return vec3(0.36) - 0.355 * stripe(q.y - 5.375, 0.125, soft) - 0.26 * smoothstep(-soft, soft, q.y - 5.65) + 0.30 * smoothstep(-soft, soft, q.y - HIGH);
-  if (what == 9) return vec3(0.27, 0.265, 0.255) - 0.11 * stripe(q.x, 5.7, blur * 2.0 + 0.05);
-  vec2 way = normalize(r.xz + vec2(1e-5)); // the ray seen from above
-  float rise = max(abs(r.y), 0.02), aside = blur * length(vec2(way.y / rise, way.x)) + 0.012; // how far a line along the platform is blurred to its sides
-  if (what == 4) {
-    float dark = smoothstep(-aside, aside, d - ${n(GLASS - BLACK.lower[3])}) * stripe(q.x - 0.1, ${n((BLACK.lower[1] - BLACK.lower[0]) / 2 + 0.4)}, blur / rise + 0.012);
-    return mix(vec3(0.36, 0.35, 0.335), vec3(0.02, 0.02, 0.022), dark);
+  return mix(vec3(0.02), vec3(0.42, 0.415, 0.40) * (1.0 - stripe(h - 2.22, 0.03, soft)), smoothstep(-soft, soft, h - 0.22));
+}
+
+// The floor at q: light stone, and the black one round the escalators. way, wide: as below, for the ceiling.
+vec3 floorAt(vec3 q, vec2 way, vec2 wide) {
+  float side = length(way.yx * wide) + 0.012;
+  float dark = smoothstep(-side, side, ${n(BLACK.lower[3])} - q.z) * stripe(q.x - 0.1, ${n((BLACK.lower[1] - BLACK.lower[0]) / 2 + 0.4)}, length(way * wide) + 0.012);
+  return mix(vec3(0.36, 0.35, 0.335), vec3(0.02, 0.02, 0.022), dark);
+}
+
+// The low ceiling with its slats and three rows of round lamps, or smooth panels with slots. d: metres from the glass of the doors, way: the ray
+// seen from above, soft: how much is blurred along the platform and across it, wide: along the ray and to its sides.
+vec3 slatsAt(float u, float d, int level, vec2 way, vec2 soft, vec2 wide) {
+  float even = level == 0 ? ${even(0)} : ${even(1)}, lamp = 0.0;
+  vec3 c = vec3(0.0);
+  if (even > 0.003) {
+    float x = (fract((u + d * 0.7) / ${n(LAMPS.every)}) - 0.5) * ${n(LAMPS.every)};
+    lamp = ${SLOTS.map(([a, c]) => `stripe(d - ${n((a + c) / 2)}, 0.05, soft.y)`).join(' + ')};
+    c = (${dim(TONE.smooth, 0.5)} + LAMP * lamp * mix(stripe(x, 1.7, min(soft.x, 2.5)), ${n(3.4 / LAMPS.every)}, smoothstep(1.5, 4.0, soft.x))) * even;
   }
-  if (what == 5) {
-    float c = abs(fract(q.x / EVERY + 0.5) - 0.5) * EVERY;
-    float light = stripe(d - ${n(LINES.near)}, ${n(LINES.thin)}, aside) * smoothstep(HALF, HALF + 0.06, c) + stripe(d - ${n(LINES.far)}, ${n(LINES.wide)}, aside);
-    return ${dim(TONE.panel, 0.5)} + SHINE * light;
-  }
-  // Slats, or smooth panels with slots, and the round lamps in three rows.
-  bool smoothed = level == 0 ? ${smooth(0)} : ${smooth(1)};
-  if (d < ${n(LOW.gap)}) return vec3(0.01);
-  if (smoothed) {
-    float lamp = ${SLOTS.map(([a, c]) => `stripe(d - ${n((a + c) / 2)}, 0.05, aside)`).join(' + ')};
-    return ${dim(TONE.smooth, 0.5)} + SHINE * lamp * smoothstep(0.35, 0.3, abs(fract((q.x + d * 0.7) / ${n(LAMPS.every)}) - 0.5) * 1.5);
-  }
-  float cross1 = 0.07 + blur, along1 = 0.07 + min(blur / rise, 2.4), lamp = 0.0;
-  vec2 o = vec2((fract((q.x - ${n(LAMPS.first)}) / ${n(LAMPS.every)} + 0.5) - 0.5) * ${n(LAMPS.every)}, 0.0);
+  if (even > 0.997) return c;
+  lamp = 0.0;
+  vec2 k = vec2(0.07 + min(wide.x, 2.4), 0.07 + wide.y), o = vec2((fract((u - ${n(LAMPS.first)}) / ${n(LAMPS.every)} + 0.5) - 0.5) * ${n(LAMPS.every)}, 0.0);
   for (int i = 0; i < ${LAMPS.rows.length}; i++) {
     o.y = -d + ${n(LAMPS.rows[0])} + float(i) * ${n(LAMPS.rows[1] - LAMPS.rows[0])};
-    float a = dot(o, way) / along1, b = dot(o, vec2(-way.y, way.x)) / cross1;
-    lamp += exp(-a * a - b * b);
+    vec2 a = vec2(dot(o, way), dot(o, vec2(-way.y, way.x))) / k;
+    lamp += exp(-dot(a, a));
   }
-  return vec3(0.052, 0.046, 0.040) + WARM * 16.0 * lamp * 0.0049 / (cross1 * along1);
+  return c + (vec3(0.052, 0.046, 0.040) * smoothstep(-soft.y, soft.y, d - ${n(LOW.gap)}) + LAMP * 4.0 * lamp * 0.0049 / (k.x * k.y)) * (1.0 - even);
 }
 
 // The escalators and the stairs stand between the room and the red wall: from beside one sees their steel, below their low ends down to the
-// floor, and beyond those their undersides. rgb: their colour, a: how much of the ray meets them before it is 'best' metres long.
+// floor, and beyond those their undersides. rgb: their colour, a: how much of the ray meets them before it is 'far' metres long.
 const int MANY_LANES = ${LANES.length};
 const vec4 LANE[MANY_LANES] = vec4[](${LANES.map((l) => `vec4(${l.slice(0, 4).map(n).join(', ')})`).join(', ')}); // the foot, + up to the west or - to the east, the floor there, the side towards the doors
 const vec4 BELOW[MANY_LANES] = vec4[](${LANES.map((l) => `vec4(${l.slice(4).map(n).join(', ')})`).join(', ')}); // the other side, how dark it is from below, how high it goes, and how high the closed space below it is
-vec4 lanesSeen(vec3 p, vec3 r, float rough, float best, float F) {
+vec4 lanesSeen(vec3 p, vec3 r, vec2 rough, float far, float F) {
   vec4 all = vec4(0.0);
   for (int i = 0; i < MANY_LANES; i++) {
     vec4 l = LANE[i], m = BELOW[i];
-    float k = 0.57735 * l.y, above = l.z - 1.0 + (p.x - l.x) * k - p.y, t = (l.w - p.z) / r.z;
-    if (r.z < -1e-4 && t > 0.0 && t < best) {
+    float k = 0.57735 * l.y, above = l.z - 1.0 + (p.x - l.x) * k - p.y, t = r.z < -1e-4 ? (l.w - p.z) / r.z : 0.0, on = 0.0;
+    if (t > 0.0 && t < far) {
+      // Its steel side
       vec3 q = p + r * t;
-      float up = l.z + (q.x - l.x) * k, low = up - 1.0 < F + m.w ? F : up - 1.0, blur = rough * t + 0.01;
-      if (up > l.z && up < m.z && up + 0.17 > F) all = mix(all, vec4(0.135, 0.126, 0.113, 1.0), smoothstep(-blur, blur, up + 0.17 - q.y) * smoothstep(-blur, blur, q.y - low + 0.02));
+      float up = l.z + (q.x - l.x) * k, soft = rough.x * t + 0.01, side = 0.6 * rough.y * t / max(-r.z, 0.1) + 0.01;
+      on = smoothstep(-soft, soft, up + 0.17 - q.y) * smoothstep(-soft, soft, q.y - (up - 1.0 < F + m.w ? F : up - 1.0) + 0.02) * stripe(up - (l.z + m.z) * 0.5, (m.z - l.z) * 0.5, side) * step(F, up + 0.17);
+      all = mix(all, vec4(0.135, 0.126, 0.113, 1.0), on);
     }
-    t = above / (r.y - r.x * k);
-    if (above > 0.0 && t > 0.0 && t < best) {
+    // From below
+    float turn = r.y - r.x * k;
+    t = above / turn;
+    if (above > 0.0 && t > 0.0 && t < far) {
       vec3 q = p + r * t;
-      float blur = rough * t + 0.01;
-      if (q.y > F + m.w - 0.1 && q.y < m.z - 1.0) all = mix(all, vec4(mix(vec3(0.17, 0.158, 0.14), vec3(0.011), m.y), 1.0), smoothstep(-blur, blur, q.z - m.x) * smoothstep(-blur, blur, l.w - q.z));
+      float soft = rough.x * t / max(turn, 0.05) + 0.01, side = rough.y * t + soft * abs(r.z) + 0.01;
+      soft = soft * 0.5 + 0.01;
+      on = smoothstep(-soft, soft, q.y - F - m.w) * smoothstep(-soft, soft, m.z - 1.0 - q.y) * smoothstep(-side, side, q.z - m.x) * smoothstep(-side, side, l.w - q.z);
+      all = mix(all, vec4(mix(vec3(0.17, 0.158, 0.14), vec3(0.011), m.y), 1.0), on);
     }
   }
   return all;
 }
 
-// What a ray meets that leaves the place p (along, up, across) in the direction r. The two nearest planes count: where they meet, one fades into
-// the other as far as the surface blurs them.
-vec3 roomSeen(vec3 p, vec3 r, float rough) {
-  int level = p.y > UPPER - 0.4 ? 1 : 0, what = 0, next = 0;
-  float F = level == 1 ? UPPER : LOWER, best = 90.0, second = 90.0, t;
-  #define HIT(T, N) if (T > 0.0 && T < second) { if (T < best) { second = best; next = what; best = T; what = N; } else { second = T; next = N; } }
-  bool under = p.y < F + 3.4, middle = level == 0 && abs(p.x) < TALL + 6.0;
-  if (r.z < -1e-4) { t = (REDWALL - p.z) / r.z; HIT(t, 1) }
-  if (r.z > 1e-4) {
-    t = (DOORS - p.z) / r.z;
-    HIT(t, 2)
-    if (middle) {
-      t = (${n(GLASS - HIGH.wall)} - p.z) / r.z;
-      if (abs(p.x + r.x * t) < TALL && p.y + r.y * t > LOWER + 3.07) HIT(t, 8)
+// What a ray meets that leaves the place p (along, up, across) in the direction r. rough: how much the surface blurs it, up and down and to the
+// sides. What is near covers what is far, and every edge is as soft as the blur makes it.
+vec3 roomSeen(vec3 p, vec3 r, vec2 rough) {
+  int level = p.y > UPPER - 0.4 ? 1 : 0;
+  float F = level == 1 ? UPPER : LOWER, left = 1.0, t, on;
+  vec3 s = vec3(r.x < 0.0 ? -1.0 : 1.0, 1.0, r.z < 0.0 ? -1.0 : 1.0), a = max(abs(r), vec3(1e-4)), c = vec3(0.0), q;
+  // The two walls that it goes towards: the nearer one ends everything. high: where the ray is there.
+  float tz = ((r.z > 0.0 ? DOORS : p.z < REDWALL ? ${n(BEHIND.lower.at(-2)[1] - 0.1)} : REDWALL) - p.z) * s.z / a.z, tx = ((r.x < 0.0 ? ${n(PLATFORM.u0)} : ${n(PLATFORM.u1)}) - p.x) * s.x / a.x, wall = min(tz, tx), next = max(tz, tx);
+  int what = tz < tx ? (r.z < 0.0 ? 1 : 2) : 3, then = tz < tx ? 3 : (r.z < 0.0 ? 1 : 2);
+  float steep1 = tz < tx ? a.z : a.x, high = p.y + r.y * wall, ends = wall * (rough.x + rough.y * a.y / max(steep1, 0.05)) + 0.002;
+  vec4 lanes = r.z < 0.0 || level == 0 ? lanesSeen(p, r, rough, wall, F) : vec4(0.0);
+  // wide: how much a level plane is blurred along the ray and to its sides, soft: along the platform and across it, for every metre
+  vec2 way = normalize(r.xz + vec2(1e-5)), wide = vec2(rough.x / max(a.y, 0.02), rough.y), soft = vec2(length(way * wide), length(way.yx * wide));
+  #define LAY(ON, COLOR) on = ON; if (on > 0.003) { c += left * on * (COLOR); left *= 1.0 - on; }
+  // OVER: how much of the ray is higher than a ceiling when it comes to the wall, UPTO: how far away it meets that ceiling
+  #define OVER(Y) smoothstep(-ends, ends, high - (Y))
+  #define UPTO(Y) min(((Y) - p.y) / max(r.y, 1e-3), wall)
+  if (high + ends > F + 3.0) {
+    if (p.y < F + ${n(LOW.high)}) {
+      // The low one along the doors with its two lines of light, then the one behind it
+      t = UPTO(F + ${n(LOW.high)});
+      q = p + r * t;
+      vec2 k = soft * t + 0.012;
+      float d = DOORS - q.z, out1 = level == 0 ? smoothstep(-k.x, k.x, abs(q.x) - TALL) : 1.0, x = abs(fract(q.x / EVERY + 0.5) - 0.5) * EVERY;
+      LAY(smoothstep(k.y, -k.y, d - mix(${n(LOW.tall)}, ${n(LOW.to)}, out1)) * OVER(F + ${n(LOW.high)}), ${dim(TONE.panel, 0.5)} + LAMP * (stripe(d - ${n(LINES.near)}, ${n(LINES.thin)}, k.y) * smoothstep(HALF, HALF + 0.06, x) + stripe(d - ${n(LINES.far)}, ${n(LINES.wide)}, k.y)))
+      t = UPTO(F + 3.4);
+      q = p + r * t;
+      k = soft * t + 0.012;
+      LAY((level == 0 ? smoothstep(-k.x, k.x, abs(q.x) - TALL) : 1.0) * OVER(F + 3.4) * (1.0 - lanes.a), slatsAt(q.x, DOORS - q.z, level, way, k, wide * t))
     }
-  }
-  if (abs(r.x) > 1e-4) { t = ((r.x > 0.0 ? ${n(PLATFORM.u1)} : ${n(PLATFORM.u0)}) - p.x) / r.x; HIT(t, 3) }
-  if (r.y < -1e-4) { t = (F - p.y) / r.y; HIT(t, 4) }
-  float beam = 0.0;
-  if (r.y > 1e-4) {
-    if (under) {
-      t = (F + ${n(LOW.high)} - p.y) / r.y;
-      vec3 q = p + r * t;
-      float d = DOORS - q.z;
-      if (d < (level == 0 && abs(q.x) < TALL ? ${n(LOW.tall)} : ${n(LOW.to)})) { HIT(t, 5) }
-      else {
-        t = (F + 3.4 - p.y) / r.y;
-        if (level == 1 || abs(p.x + r.x * t) > TALL) HIT(t, 6)
+    if (level == 0 && left > 0.01) {
+      // The high middle: two beams across, from below and from the side,
+      for (int i = 0; i < 2; i++) {
+        float m = (float(i) * 2.0 - 1.0) * s.x * ${n(beam)}, line = m < 0.0 ? ${n(line[0])} : ${n(line[1])};
+        t = UPTO(${n(HIGH.beam[0])});
+        q = p + r * t;
+        vec2 k = soft * t + 0.012;
+        LAY(stripe(q.x - m, 1.075, k.x) * smoothstep(k.y, -k.y, q.z - ${n(GLASS - HIGH.wall)}) * OVER(${n(HIGH.beam[0])}), vec3(0.27, 0.27, 0.265) + LAMP * stripe(q.x - line, 0.05, k.x))
+        t = (m * s.x - 1.075 - p.x * s.x) / a.x;
+        q = p + r * t;
+        LAY(stripe(q.y - ${n((HIGH.beam[0] + HIGH.beam[1]) / 2)}, ${n((HIGH.beam[1] - HIGH.beam[0]) / 2)}, rough.x * t + 0.006) * step(q.z, ${n(GLASS - HIGH.wall)}) * (t > 0.0 && t < wall ? 1.0 : 0.0), vec3(0.42, 0.415, 0.40))
+      }
+      c += left * lanes.a * (lanes.rgb / max(lanes.a, 0.001));
+      left *= 1.0 - lanes.a;
+      lanes.a = 0.0;
+      // slanted ceilings over the escalators, and at both ends of the way beside them a white wall down to the low ceiling,
+      if (left > 0.01) {
+        t = min((4.45 + (TALL - p.x * s.x) * 0.622 - p.y) / (max(r.y, 1e-3) + 0.622 * a.x), wall);
+        q = p + r * t;
+        float k = rough.x * t + 0.012, over = smoothstep(rough.y * t + 0.012, -rough.y * t - 0.012, q.z - ${n(EDGE)});
+        LAY(smoothstep(-k, k, q.y - 4.44) * step(q.y, HIGH) * over * (r.x > 0.0 || q.z > ${n(OPENINGS.upper[1][2][1])} ? 1.0 : 0.0) * (t > 0.0 ? OVER(4.45 + (TALL - (p.x + r.x * wall) * s.x) * 0.622) : 0.0), vec3(0.27, 0.265, 0.255))
+        t = (TALL - p.x * s.x) / a.x;
+        q = p + r * t;
+        k = rough.x * t + 0.012;
+        LAY(smoothstep(-k, k, q.y - 4.44) * step(q.y, HIGH) * step(${n(EDGE)}, q.z) * (t > 0.0 && t < wall ? 1.0 : 0.0), vec3(0.36, 0.355, 0.34))
+        // the wall over the doors: pale panels, a black gap, dark steel, and white panels above the edge of the floor of platform 1,
+        t = r.z > 0.0 ? (${n(GLASS - HIGH.wall)} - p.z) / a.z : 0.0;
+        q = p + r * t;
+        k = rough.x * t + 0.006;
+        LAY(smoothstep(-k, k, q.y - 4.12) * step(abs(q.x), TALL) * (t > 0.0 ? 1.0 : 0.0), vec3(0.36) - 0.355 * stripe(q.y - 5.375, 0.125, k) - 0.26 * smoothstep(-k, k, q.y - 5.65) + 0.30 * smoothstep(-k, k, q.y - HIGH))
+        // and the high ceiling with its opening.
+        t = UPTO(HIGH);
+        q = p + r * t;
+        LAY(OVER(HIGH), vec3(0.27, 0.265, 0.255) - 0.11 * stripe(q.x, 5.7, soft.x * t + 0.05))
       }
     }
-    if (middle) {
-      // The high middle of the lower platform: slanted ceilings over the escalators, a flat one with the opening, and two beams across.
-      t = (4.45 + (TALL - p.x * sign(r.x)) * 0.622 - p.y) / (r.y + 0.622 * abs(r.x));
-      vec3 q = p + r * t;
-      if (q.y > 4.44 && q.y < HIGH && q.z < ${n(EDGE)} && (r.x > 0.0 || q.z > ${n(OPENINGS.upper[1][2][1])})) HIT(t, 7)
-      t = (HIGH - p.y) / r.y;
-      if (abs(p.x + r.x * t) < TALL) HIT(t, 9)
-      t = (${n(HIGH.beam[0])} - p.y) / r.y;
-      float u = p.x + r.x * t, blur = rough * t * length(vec2(normalize(r.xz + vec2(1e-5)).x / max(r.y, 0.02), 1.0)) + 0.01;
-      if (t > 0.0 && t < best) beam = stripe(abs(u) - ${n(beam)}, 1.075, blur);
-      if (beam > 0.99) return vec3(0.27, 0.27, 0.265) + SHINE * stripe(u - (u < 0.0 ? ${n(line[0])} : ${n(line[1])}), 0.05, blur);
-    }
   }
-  #undef HIT
-  vec4 lanes = lanesSeen(p, r, rough, best, F);
-  vec3 c = vec3(0.0);
-  if (lanes.a < 0.99) {
-    c = met(what, p, r, best, rough, level);
-    float apart = (second - best) / (1.5 * rough * best * (1.0 / max(steep(what, r), 0.03) + 1.0 / max(steep(next, r), 0.03)) + 0.002);
-    if (next > 0 && apart < 1.0) c = mix(met(next, p, r, second, rough, level), c, 0.5 + 0.5 * apart);
+  if (lanes.a > 0.0) {
+    c += left * lanes.rgb;
+    left *= 1.0 - lanes.a;
   }
-  return mix(mix(c, vec3(0.27, 0.27, 0.265), beam), lanes.rgb / max(lanes.a, 0.001), lanes.a);
+  if (high - ends < F) LAY(smoothstep(ends, -ends, high - F), floorAt(p + r * min((p.y - F) / max(-r.y, 1e-3), wall), way, wide * min((p.y - F) / max(-r.y, 1e-3), wall)))
+  #undef OVER
+  #undef UPTO
+  #undef LAY
+  if (left > 0.01) {
+    vec3 last = met(what, p, r, wall, rough, level);
+    float apart = (next - wall) / (1.5 * rough.y * wall * (1.0 / max(a.z, 0.03) + 1.0 / max(a.x, 0.03)) + 0.002);
+    if (apart < 1.0) last = mix(met(then, p, r, next, rough, level), last, 0.5 + 0.5 * apart);
+    c += left * last;
+  }
+  return c;
 }
 
 // The lines of light alone, as sharp as polished steel shows them.
@@ -257,12 +296,14 @@ float roomLight(vec3 p, vec3 w) {
 // The sheets of brushed steel round the escalators, see under.js: nearly all of their light comes from the room. No sheet lies quite like the
 // one beside it, and none is quite flat. They blur everything, only the lines of light stay sharp.
 vec3 steelLook(vec3 c, float sheet, vec2 at, vec3 p, vec3 w, vec3 e) {
+  if (w.y > 0.6) return c * WARM * (0.52 + 0.10 * sin(p.x * 1.9 + sheet)); // looks up into the light
   vec3 lie = vec3(hash(vec3(sheet, 3.0, 1.0)), hash(vec3(sheet, 8.0, 2.0)), hash(vec3(sheet, 5.0, 7.0))) - 0.5, wave = texture2D(uNoise, at * 0.045 + sheet * 0.13).rgb - 0.5;
   vec3 r = reflect(e, normalize(w + lie * 0.012 + wave * 0.02));
   p += w * 0.002;
+  LAMP = SHINE;
   // The walls at the ends of the closed spaces look into the dark between the escalators. In one of them is a long lamp.
   float ends = abs(w.x) > 0.7 && abs(w.y) < 0.2 ? 0.4 : 1.0, lamp = length(max(abs(p - vec3(${[ENDLAMP.u, FLOORS.lower + ENDLAMP.h, ENDLAMP.v].map(n).join(', ')})) - vec3(0.0, 0.0, ${n(ENDLAMP.half)}), 0.0));
-  return c * WARM * ((roomLight(p, w) * 0.08 + (roomSeen(p, r, 0.12) + linesSeen(p, r, 0.006) * 1.1) * (0.9 + 0.5 * pow(1.0 - max(dot(-e, w), 0.0), 5.0))) * ends + 0.75 * exp(-lamp * 2.6));
+  return c * WARM * ((roomLight(p, w) * 0.08 + (roomSeen(p, r, vec2(0.12)) + linesSeen(p, r, 0.006) * 2.5) * (0.9 + 0.5 * pow(1.0 - max(dot(-e, w), 0.0), 5.0))) * ends + 0.75 * exp(-lamp * 2.6));
 }
 `;
 
@@ -303,28 +344,36 @@ const ROOM = {
       else if (kind == 14) glow = steelLook(diffuseColor.rgb, vInfo.w, vM, p, w, e);
       else glow = diffuseColor.rgb * (vPaint.a * 2.4 + WARM * roomLight(p, w) * lit / 0.84);
       if (polish > 0.001 && vPaint.a < 0.02 && kind != 14 && p.y < ${n(HALL_FLOOR)}) {
-        float dark = 1.0 - smoothstep(0.015, 0.10, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), rough = 0.05, base = 0.045, share = 1.0;
+        float dark = 1.0 - smoothstep(0.015, 0.10, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), base = 0.045, share = 1.0, most = 0.42; // what is not polished never becomes a mirror
+        vec2 rough = vec2(0.05);
         vec3 tint = vec3(1.0);
-        if (kind == 1) {
-          // No tile lies quite like the one beside it.
+        if (kind == 1 || (kind == 9 && w.y > 0.5)) {
+          // No tile lies quite like the one beside it. Polished stone blurs a flat look more up and down than to the sides.
           vec2 tile = floor(vM / 0.6);
-          w.xz += (vec2(hash(vec3(tile, 2.0)), hash(vec3(tile, 7.0))) - 0.5) * mix(0.003, 0.004, dark);
-          rough = mix(0.055, 0.045, dark);
-          base = mix(0.03, 0.07, dark);
-          share = polish * mix(1.3, 2.0, dark);
-        } else if (kind == 9) { rough = 0.006; base = 0.075; }
-        else if (kind == 5) { rough = 0.085; base = 0.55; tint = diffuseColor.rgb * 1.3; }
-        else if (kind == 11) {
-          vec4 wave = texture2D(uNoise, vM * 0.11);
-          w += (wave.rgb - 0.5) * 0.007;
-          rough = 0.065;
-          share = 0.8;
-        } else share = 0.0;
+          w.xz += (vec2(hash(vec3(tile, 2.0)), hash(vec3(tile, 7.0))) - 0.5) * mix(0.003, 0.007, dark);
+          rough.x = mix(0.055, 0.035, dark);
+          rough.y = rough.x * max(0.35, -e.y);
+          base = mix(0.03, 0.045, dark);
+          share = clamp(polish * mix(1.3, 2.0, dark), 0.0, 1.0);
+          most = mix(0.42, 0.7, dark);
+        } else if (abs(w.z) < 0.7) share = 0.0; // thin edges would only glitter
+        else if (kind == 9 || kind == 11) {
+          rough = vec2(0.006);
+          base = 0.05;
+          most = 0.8;
+          if (p.z < REDWALL + 0.2 && p.x > ${n(REDFROM)}) {
+            // The red wall is as glossy as the paint of a car, but each of its panels lies a little differently and none is quite flat.
+            vec4 panel = panelAt(p.x, p.y - UPPER);
+            vec2 lean = vec2(hash(vec3(panel.xy, 2.0)), hash(vec3(panel.xy, 7.0))) - 0.5;
+            w.xy += lean * 0.016 + (panel.zw - 0.5) * vec2(0.010, 0.014) + 0.0022 * sin(p.yx * vec2(5.1, 4.3) + lean * 40.0);
+            rough = vec2(0.004 + 0.00006 * length(vFar) / max(dot(-e, w), 0.06)); // far away the waves are smaller than a dot of the screen
+          } else if (kind == 11) { rough = vec2(0.14); base = 0.03; most = 0.2; LAMP = SHINE; }
+        } else if (kind == 5) { rough = vec2(0.085); base = 0.55; tint = diffuseColor.rgb * 1.3; most = 1.0; LAMP = SHINE; }
+        else share = 0.0;
         w = normalize(w);
         vec3 r = reflect(e, w);
-        float fres = base + (1.0 - base) * pow(1.0 - max(dot(-e, w), 0.0), 5.0);
-        if (rough > 0.03 && kind != 5) fres = min(fres, 0.42); // what is not polished never becomes a mirror
-        if (share > 0.0) glow += roomSeen(p + w * 0.002, r, rough) * tint * fres * share * (1.0 - rough * 3.0);
+        float fres = min(base + (1.0 - base) * pow(1.0 - max(dot(-e, w), 0.0), 5.0), most) * share;
+        if (share > 0.0) glow = glow * (1.0 - fres * (kind == 5 ? 0.0 : 1.0)) + roomSeen(p + w * 0.002, r, rough) * tint * fres;
       }
     }`,
 };
@@ -337,7 +386,8 @@ const PANE = {
       if (gl_FrontFacing) {
         float fres = 0.05 + 0.7 * pow(1.0 - max(dot(-e, w), 0.0), 5.0);
         diffuseColor.a = 1.0 - 0.45 * (1.0 - fres);
-        glow += roomSeen(p + w * 0.002, reflect(e, w), 0.006) * fres / diffuseColor.a;
+        LAMP = SHINE;
+        glow += roomSeen(p + w * 0.002, reflect(e, w), vec2(0.006)) * fres / diffuseColor.a;
       }
     }`,
 };

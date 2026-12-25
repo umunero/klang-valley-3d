@@ -8,7 +8,7 @@ import { boardAcross } from '../parts.js';
 import { LOW, REDFROM, at } from './kit.js';
 import { CEILINGS, RED } from './plan.js';
 import { ROW } from './signs.js';
-import { sheet } from './under.js';
+import { endOf } from './under.js';
 
 const STEEL = 0x9d9c9b, BLACK = 0x17181a, BODY = 0x383c42, METAL = 0xa8a49e;
 
@@ -23,6 +23,8 @@ export const PLACES = [
     // [along, from the doors, what those see who look to the east, and to the west]
     boards: [[-25.9, 5.4, 'leftTo2', 'keluar'], [24.2, 8, 'keluar', 'rightTo2'], [-20.9, 7.9, 'leftTo2', 'upTo1']],
     exits: [[-25.6, 2.7], [25.6, 2.7]],
+    // Small boards at the steel under the escalators: the lift is further on to the east. [along, across]
+    lifts: [[endOf(0, 'lower') + 0.06, -5.48], [15.5, -7.2]],
   },
   {
     displays: [[-20.2, 2.36], [25.5, 2.36], [31, 1.75]],
@@ -43,6 +45,7 @@ export function* things(k) {
   for (const [u, d, east, west] of mine.boards) hang(k, u, at(d), y(2.42), 1.58, 0.405, { east, west, rods: [-0.6, 0.6], to: y(slats), row: ROW });
   // The way out is towards the red wall: to the right of those who look east, to the left of those who look west.
   for (const [u, d] of mine.exits) hang(k, u, at(d), y(2.62), 0.56, 0.17, { east: 'exitRight', west: 'exitLeft', pale: true, rods: [-0.18, 0.18], to: y(d > LOW.to ? slats : LOW.high) });
+  for (const [u, v] of mine.lifts ?? []) hang(k, u, v, y(2.53), 0.5, 0.25, { east: 'liftAhead', rods: [], to: 0 });
   // Where the lift is: a small board on the edge of the red wall.
   hang(k, REDFROM, RED + 0.37, y(2.16), 0.5, 0.25, { east: 'liftRight', west: 'liftLeft', rods: [], to: 0 });
 }
@@ -98,8 +101,8 @@ function bench(k, u, d, long) {
   const ring = SIDE.map(([s, h]) => [u + turn * (s - 0.95) * (l / 0.95), F + h]), edge = (i) => [ring[i], ring[(i + 1) % ring.length]];
   ring.forEach((_, i) => {
     const [[p, h0], [q, h1]] = edge(i);
-    sheet(k, [[p, h0, v - half], [q, h1, v - half], [q, h1, v + half], [p, h0, v + half]], [(h0 - h1) * turn, (q - p) * turn, 0]);
     b.use(STEEL, KIND.steel, { lit });
+    flat(b, [[p, h0, v - half], [q, h1, v - half], [q, h1, v + half], [p, h0, v + half]], [(h0 - h1) * turn, (q - p) * turn, 0]);
     if (plain) return;
     // The rim of the sheet, 2 cm thick
     const l = Math.hypot(q - p, h1 - h0), n = [((h1 - h0) * turn * 0.02) / l, (-(q - p) * turn * 0.02) / l];
