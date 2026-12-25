@@ -60,7 +60,7 @@ pictures of the photos in mind, not beside each other in one window.
 | Newer hall | white columns, the zebra crossing, the raspberry boards, the glass pavilion with its band, the grey kiosks, **since round 2:** the dark ceiling with round lamps, the yellow guiding stripes, the machines in a niche | 8 lanes (the game has 2 lanes and 3 posts); our guide path has to go round gates, machines and stairs, so it has corners where the photos show long straight lines |
 | Older platform | blue posts and trusses with red rods, the green fence, the yellow strip, the blue boards, **since round 2:** small yellow diamonds in the floor | the roof sheets in the photos are corrugated and darker |
 | Newer platform and roof | white posts and trusses, a glass fence, red boards, **since round 2:** posts that fork like trees, a roof that lets the light through, diamonds in the floor | the diamonds are fainter than in the photos (grey on pale grey); the roof is flat where the real one is curved; the posts are not solid (see "Needed", 2) |
-| Roof from the street, newer | a white roof with a raspberry line over a concrete building | **not built:** the big steel canopy with curved wings over the station building (Wawasan, Ara Damansara). It needs supports from the deck and a place for them |
+| Roof from the street, newer | a white roof with a raspberry line over a concrete building | **not built:** the big steel canopy with curved wings over the station building (the building itself has no roof of this kind). The canopy over the *platforms* of Wawasan and Ara Damansara is built (round 3, `kelanajaya-wawasan.js`) |
 | Below ground | the white or red columns, the black frames of the platform doors, the orange of Ampang Park | the hanging boards there are red (ours are blue like above the ground, there is one colour for both); the entrances are the usual ones; chevrons on the floor; the box with the strip map round a column |
 
 ## Numbers
@@ -128,7 +128,7 @@ The roofs and buildings are not in these numbers (they are in `outer`): with the
 
 ## Not built, ideas
 
-- The curved white steel canopy of the newer stations (Wawasan, Ara Damansara: it needs supports from the deck and a place for them), blue steel columns in the older halls
+- The curved white canopy goes on over the tracks in the real Wawasan and Ara Damansara, with a strip of light along the crown and curved white columns that lean from the edge of the platform; ours covers the platforms only (round 3). Blue steel columns in the older halls
   (`columns()` exists now, the older look does not use it), diagonal squares, the open glass counter, a
   second look for Kelana Jaya itself (KJ24 has a bigger map board).
 - Red hanging boards below ground (needs 3 above).
@@ -183,8 +183,7 @@ KJ4 +800, AG12 +812 (limit 5,000; on weak devices each is below +1,500, the test
 
 **B. My own stations:** the new halls (KJ25 to KJ37) have the dark ceiling with round lamps (`0x7b8289`: darker is black on "lowest"), square white columns, the guide path, the
 machines in a niche and pale stair walls (`0xe6e8e9`); the older halls have cream stair walls (`0xd6d2c6`). The new platforms have diamonds, posts that fork like trees and
-a roof that lets the light through; the older platforms have small yellow diamonds. **Not built:** the curved white canopy of Wawasan and Ara Damansara (the lead said:
-only if cheap; it is not, it needs supports from the deck and a place for them).
+a roof that lets the light through; the older platforms have small yellow diamonds. The curved white canopy of Wawasan and Ara Damansara was built later, in round 3 below.
 
 **C. The trains** (branch `trains`, pull request 14, commit `a563b9e`; see `docs/handover/trains.md`, "Round 3"): the purple stripe along the roof edge of KLIA Transit, and the
 number above the window of Kelana Jaya as printed bars with a red lamp in each corner (the photos show no black box). Not built there: the red sides of the Monorail, the blue S of Ampang.
@@ -199,3 +198,27 @@ KJ21 hall and platform by day (older look: the colours are right after roof-ligh
 (opaque roof, plain posts).
 **Not looked at:** the pieces in the game at KJ4, KG05, PY05, MR3 and AG12 (Node tests only); a night view of the platforms; the diamonds from 3 m on "lowest"; phones; a person
 walking the guide path in the lesson (the lesson does not use it yet). `npm run check:devices` was not run (the lead does it).
+
+## Round 3 of the lead (25 December 2026, afternoon)
+
+The owner lifted the limits on tokens and time per point; the lead asked for the small faults first (pushed as `cd91910`), then the open points. The photos are
+only looked at, nothing is copied.
+
+- **Faces in one plane (the lead's `flicker.mjs`):** the door headers of the older halls have no underside any more (`'zZ'`, the frame under them covers it); the two posts
+  of the back of a plank bench stand inside the back (1 to 3 cm from its faces); the roof posts of a kerbside platform stand 3 cm further in, so that none of their faces
+  lies in the plane of the fence at the back. The tool finds none of these any more. What it still finds at the KJ stations is in the shared code (walls of the stairs,
+  corners of the halls, rods of the boards, the escalator against the stair wall) and was left to the lead. The rule is one line in `src/stations/lines/README.md`.
+- **Name boards:** `stands()` draws the name of the station on the wall in every fourth place of a platform with a wall (not on an island), 3.4 m wide, 1.2 m up. A place
+  lies between two posts by construction (`standsOn()` keeps 0.4 m from every post), so no post hides a letter. The older and newer Kelana Jaya looks had no name board
+  on the back wall at all: the usual one is only drawn when a look has no `stands`. Every other look that uses `stands()` gets the boards too. KJ15 and KJ17 in the lead's
+  pictures were not in this state (grey posts and a louvre wall at KJ15, a blue column in the middle at KJ17): neither exists in my build of the older look (kerbside posts stand
+  at the wall only, a post in the middle comes only on an island), so they come from the joined state; tell me if it is still there after joining.
+- **The black and white rectangles before the gates** of the newer halls were my `stripes` of `gates()`: removed from the newer look (the option stays in the piece).
+- **The curved canopy (`arch: true` of `roof()`, `kelanajaya-wawasan.js` for KJ26 and KJ33):** the roof is an arc of seven points (five on weak devices): over an island a
+  barrel vault with its crown in the middle (2.2 m above its feet), over a kerbside platform a half vault that springs at the wall and has its crown above the edge to the
+  track (2.4 m rise). The sheet is the same pale see-through sheet, the bars under it follow the arc, the posts are the white tree posts of the newer look. KJ26 and KJ33 left
+  the `codes` of `kelanajaya-new.js` and have this file (it is the newer look with another roof). Cost: KJ33 8,810 / 6,490 on weak devices (usually 6,940), KJ26 6,838 / 4,820
+  (usually 5,002); the flat roof of KJ34 costs 8,734 / 6,478. Test in `tests/linesparts.test.js` (29): the canopy rises more than 1.2 m above the flat roof at both stations, fits
+  the budget, weak devices get less, the other newer stations keep the flat roof. Looked at in the game (KJ33 platform, KJ26 island, by day; KJ33 on "lowest": an opaque curved sheet).
+  **Not built:** the vault over the tracks, the strip of light along the crown, the leaning curved columns (the real ones branch near the top and lean in), a wavy edge along u.
+  **Not looked at:** at night, from the street, on a phone.

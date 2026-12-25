@@ -497,8 +497,8 @@ export const stands = (look = {}) => function* (t, { n, wide, island }) {
 // roof(kind, look) is a whole `shell.roof`: the roof over the platforms, and its posts where the usual ones stand (t.posts), so that the
 // seats keep clear of them. kind: 'shed' (a corrugated roof that rises towards the track, on square posts with a rafter, a strut and a
 // red rod each; over a platform between two tracks it is a V, with the post in the middle). look: post, truss, rod, sheet, under, edge,
-// lamp (colours; edge is the colour of the line if it is missing), round (true: round posts).
-const ROOF = { post: 0x1f4f9e, truss: 0x1f4f9e, rod: 0xc8242f, sheet: 0xcfd3d4, under: 0xe9ebec, edge: null, lamp: 0xfff4dc, lit: 0.27, tree: false, glass: 0, bars: null };
+// lamp (colours; edge is the colour of the line if it is missing), round (true: round posts), arch (true: the roof is a curved canopy, an arc with seven points instead of a flat slope; weak devices get five).
+const ROOF = { post: 0x1f4f9e, truss: 0x1f4f9e, rod: 0xc8242f, sheet: 0xcfd3d4, under: 0xe9ebec, edge: null, lamp: 0xfff4dc, lit: 0.27, tree: false, glass: 0, bars: null, arch: false };
 
 // A post that forks at the top like a tree: the trunk goes up to h, a collar, then thin branches to the places [u, y, v] under the roof.
 // Weak devices get a trunk with fewer sides and no collar.
@@ -543,6 +543,12 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
       const [from, to] = [list[0] - 2, list.at(-1) + 2], us = spread(from, to, 6);
       const ring = (u) => {
         const [a, c] = [p.a(u), p.b(u)];
+        if (o.arch) { // a curved canopy: an arc that springs at the wall (or over the edges of an island) and has its crown over the track (the middle of an island)
+          const m = plain ? 5 : 7, at = (i) => i / (m - 1);
+          if (island) return Array.from({ length: m }, (_, i) => [u, FLOOR + 3.2 + 2.2 * Math.sin(Math.PI * at(i)), a - 1.2 + (c - a + 2.4) * at(i)]);
+          const [v0, v1] = track > 0 ? [a - 0.35, c + 1.1] : [a - 1.1, c + 0.35];
+          return Array.from({ length: m }, (_, i) => [u, FLOOR + 3.0 + 2.4 * Math.sin((Math.PI / 2) * (track > 0 ? at(i) : 1 - at(i))), v0 + (v1 - v0) * at(i)]);
+        }
         if (island) return [[u, FLOOR + 4.15, a - 0.3], [u, FLOOR + 3.55, (a + c) / 2], [u, FLOOR + 4.15, c + 0.3]];
         const [lo, hi] = [FLOOR + 3.25, FLOOR + 3.95];
         return track > 0 ? [[u, lo, a - 0.35], [u, hi, c + 1.1]] : [[u, hi, a - 1.1], [u, lo, c + 0.35]];

@@ -15,7 +15,7 @@ const RASP = 0xa50f3c, WHITE = 0xf2f4f4, GREY = 0xd9dcdd, STEEL = 0xc3c9cc, BLAC
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 
 export default {
-  codes: ['KJ25', 'KJ26', 'KJ27', 'KJ28', 'KJ29', 'KJ30', 'KJ31', 'KJ32', 'KJ33', 'KJ34', 'KJ35', 'KJ36', 'KJ37'],
+  codes: ['KJ25', 'KJ27', 'KJ28', 'KJ29', 'KJ30', 'KJ31', 'KJ32', 'KJ34', 'KJ35', 'KJ36', 'KJ37'], // KJ26 and KJ33 have a look of their own (kelanajaya-wawasan.js)
   signs: { back: '#a50f3c', ink: '#fff', soft: '#f3c9d6' },
   seat: 0xb9bfc3,
   escalator: 0xe1e4e5,

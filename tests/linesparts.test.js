@@ -9,6 +9,7 @@ import { beams, bench, bin, blocks, columns, counter, COUNTER, diamonds, ends, f
 import { FLOOR, STAIR } from '../shared/station.js';
 import newLook from '../src/stations/lines/kelanajaya-new.js';
 import oldLook from '../src/stations/lines/kelanajaya.js';
+import archLook from '../src/stations/lines/kelanajaya-wawasan.js';
 import { built, painted as cornersOf } from './built.js';
 
 const RED = 0xc81e28, GREEN = 0x1fa347, BLUE = 0x1f3fa8, GOLD = 0xe0a020, PINK = 0xd0338a;
@@ -602,4 +603,21 @@ test('at real stations the new Kelana Jaya platforms have tree posts, a see-thro
     assert.ok(mine.outer.objects.some((o) => o.material.transparent), `${code}: no see-through roof`);
     assert.ok(!weak.outer.objects.some((o) => o.material.transparent && o.geometry.index.count > 600), `${code}: weak devices get a large see-through surface`);
   }
+});
+
+test('Ara Damansara and Wawasan have a curved canopy: an arc with a crown, over an island and over a kerbside platform, in the budget, and the rest of the newer stations keep the flat roof', () => {
+  assert.deepEqual(archLook.codes, ['KJ26', 'KJ33']);
+  assert.ok(!newLook.codes.includes('KJ26') && !newLook.codes.includes('KJ33'), 'two looks for one station');
+  const BARS = 0xe3e7e9, WHITE_BARS = 0xdfe3e5; // the bars under the see-through roof, in the colour of each look
+  const rise = (s, hex) => { const up = cornersOf(s, hex, 'outer').map(([, y]) => y); return Math.max(...up) - Math.min(...up); };
+  for (const code of ['KJ26', 'KJ33']) {
+    const flat = built(code, undefined, newLook), arch = built(code, undefined, archLook), weak = built(code, undefined, archLook, { plain: true }), usual = count(built(code, undefined, { inside: {} }));
+    const [flatRise, archRise] = [rise(flat, WHITE_BARS), rise(arch, BARS)];
+    assert.ok(archRise > flatRise + 1.2, `${code}: the canopy rises ${archRise} m, the flat roof ${flatRise} m`);
+    assert.ok(count(arch) - usual < 5000, `${code}: ${count(arch) - usual} more triangles`);
+    assert.ok(count(weak) < count(arch), `${code}: weak devices get no simpler roof`);
+    assert.ok(arch.outer.objects.some((o) => o.material.transparent), `${code}: no see-through canopy`);
+  }
+  // At the other newer stations nothing changed: the roof is a slope and its bars rise less than a metre and a half.
+  assert.ok(rise(built('KJ31', undefined, newLook), WHITE_BARS) < 1.5, 'the flat roof of KJ31 changed');
 });
