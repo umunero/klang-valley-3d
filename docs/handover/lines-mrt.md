@@ -79,7 +79,100 @@ outview (230419) 02`, `PY37 Putra Permai Entrance B 20240221`, `Conlay platform 
 Yellow tactile lines on the floor. Escalators with steel sides. Low platform doors on raised platforms. The game's own boards stay: names,
 exits, adverts.
 
-## 3. Not seen
+### Maluri (KG22), below ground: looked at later the same day
 
-Seats on a Kajang platform; ticket machines of the Putrajaya Line; an office of a Putrajaya station from the front; platforms of
-Maluri (Kajang Line, below ground); the colour of the walls of each single station (only the ones named above).
+Commons categories `Maluri MRT Platform Level`, `Maluri MRT Entrances`, `Entrance A of Maluri MRT Station` and `Entrance D of ...`.
+Only looked at.
+
+- **Platform:** glossy **dark floor with pale stripes**, **white piers**, black glass doors with a **green strip**, a **dark brown
+  ceiling** with long white lamps, benches in blocks of **blue, yellow and green**.
+- **Entrance A:** a **portal** of two thick grey columns and a deep beam with the "Pintu A" sign, under a flat dark roof with tube lamps.
+
+## 3. What was built
+
+### Above the ground: `kajang.js`, `putrajaya.js`, `mrt/body.js`
+
+Both files give signs, seat, escalator, the **hall** (`inside`: floor, ceiling, walls, gates, and `ends` for the counter, the machines,
+the line map and the adverts), the **platform** (floor, edge, line, stands, a pattern on the floor) and the **shell** (`shell.roof`:
+the roof over the platform and the long walls). Where a station is not raised, `shell.roof` hands over to the usual roof.
+
+`mrt/body.js` is a plain builder file and not a look, so it sits in a folder (the game loads `lines/*.js` only). Both lines use it:
+`roofOver` (roof, underside, edge, skylight, lamps), `longWalls` (the long walls in bands: foot, glass, louvres or slats, steel
+posts; one face per side with upright slats) and `facing` (turns a face to the side the viewer is on). Other lines can use it too.
+
+| | Kajang Line (KG) | Putrajaya Line (PY) |
+| --- | --- | --- |
+| Hall floor | Stone in long stripes of three greys | Plain grey tiles |
+| Hall ceiling | Dark panel strips, a white tube lamp on every third strip | Light metal strips, warm lamps, **big black fans** |
+| Hall walls | Grey panels, a dark band, glass in steel frames, steel-blue door frames | **Mustard and sand** panels, a grey band, glass |
+| Gates, counter, machines | Glass flaps (green or red); a grey kiosk with a lit board; a light cabinet | **Blue** glass flaps; a **mustard booth** with a big window; kiosk machines |
+| Platform | Grey floor with dark tiles set slanting every 3.6 m; plank bench, boards, bin | Dark floor with lighter bands; **red blocks** and board adverts in turn |
+| Roof over the platform | Gable roof, a **skylight strip**, long white lamps, a pale grey underside | **One-sided** roof, **navy cross beams**, long lamps |
+| From the street | A **slate-grey box**, a **blue band** at the foot, a dark window band, **white louvres** above | A **dark box**, **ochre timber slats**, **green diamonds** on a white foot, navy posts |
+
+### Below the ground
+
+- **Putrajaya Line** (PY16 to PY22, PY24; PY23 has its own file): `room` has pale walls and floor, a dark ceiling, black screens with
+  a yellow strip on top, **black chevrons** at the doors and **orange timber slats** on both sides of every escalator shaft.
+  `entrances` have a flat roof with a **yellow edge**, a black top and an **orange timber underside** on six slim black posts, and the
+  name board and the exit board. PY20 and PY21 are stacked: the chevrons use the level of the platform.
+- **Kajang Line** (only KG22 Maluri): `room` has a **dark floor with two pale stripes**, white piers, white screens with adverts and a dark
+  brown ceiling. `entrances` have the **portal** of two thick columns with a deep beam, the name board on the beam and a flat
+  dark roof with two tube lamps.
+
+## 4. Weight
+
+`tests/lines.test.js` keeps the limits (5,000 triangles more than usual, 1,500 on weak devices, counted on the inside). Numbers after
+the last merge, high / weak / usual:
+
+| Station | Triangles |
+| --- | --- |
+| KG35 Stadium Kajang (raised) | 8,510 / 7,028 / 7,544 |
+| KG34 (raised) | 10,884 / 9,178 / 10,126 |
+| KG22 Maluri (below) | 7,348 / 7,348 / 7,456 |
+| PY01 (raised) | 8,176 / 7,388 / 8,382 |
+| PY07 (raised) | 10,112 / 9,160 / 10,042 |
+| PY15 Jalan Ipoh (ground) | 6,812 / 5,578 / 5,386 |
+| PY17, PY20, PY21 (below, two stacked) | 7,832, 8,984, 8,616 / the same / 7,456, 8,592, 8,282 |
+| PY23 (own file) | 8,248 / 8,248 / 7,972 |
+
+The test does not count the **outside** of a station. Measured on its own (before the rooms and entrances were added): the shell is
+**lighter** than the usual one, KG27 5,206 → 2,234 and KG35 5,218 → 2,246, PY14 5,352 → 3,516 and PY34 5,170 → 3,334, because the usual
+arched ribbed roof has many faces and mine are flat boxes.
+
+## 5. Checked, and not checked
+
+Checked (25 December 2026, `npm test` 447 of 447, `npm run build`):
+
+- `tests/lines.test.js` and `tests/linesparts.test.js`: every raised, ground, below and stacked kind with both looks, the triangle limits,
+  people in and out by every exit, nothing to walk through, one look per line id.
+- In the game (port 5182, built-in browser, level **high**), from 3 to 6 m, **by day (11:00) and by night (21:00)**: KG27 Taman Suntex
+  and PY14 Kentonmen (street, platform, gates, hall), KG22 Maluri and PY22 Conlay (entrance, platform).
+- On level **lowest**: KG27 (street, hall), PY14 (street, platform, hall), KG22 and PY22 (entrance, platform). The wide panels and the
+  fewer posts still read as the line.
+- The sheet `check-results/lines-mrt/sheet.html` (before, after by day, after by night, after on lowest) is a local file and not in the
+  repository. A copy is in the notes folder of the lead session.
+
+Not checked:
+
+- **PY20 Ampang Park and PY21 Persiaran KLCC** (two levels) only by the tests, not looked at in the game.
+- Of the entrances only exit B of KG22 and of PY22 was looked at. The other exits use the same build (`all`).
+- Safari, Firefox and a phone; no `check:devices` (the order said not to).
+- The look of the stairs and the lift cores, because a look cannot reach them (see below).
+
+## 6. Needed from the shared code
+
+For `parts.js` (B6), `src/transit/` and `src/stations/` (C). Nothing here blocks the look.
+
+1. **Platform doors.** The low screens on raised platforms (half-height, leaves) cannot be coloured by a look. Real KG screens are black with
+   adverts, real PY screens have orange-yellow frames and a rail on top. A `platform.doors { frame, leaf, rail }` would do.
+2. **Wall colour per station.** `room.wall` is one colour. In real life the walls of the Putrajaya halls differ: **green** at Ampang Park,
+   **red-brown** at Sentul Barat, **orange timber** at Conlay. `room.wall` as a function of the station would show it.
+3. **Seat colour per station.** `seat` is one colour. Real Kajang blocks are blue, yellow or green.
+4. **Hall columns and the blocks of the stairs** in a raised hall cannot be changed by a look (real columns are flared "tulips" at KG and
+   thick sand columns at PY).
+5. **Signs are one-sided** (they face +z). A sign that hangs across a gallery shows its back.
+6. **Strip on the full-height screens below ground** takes the colour of the line. Real Maluri has green, Conlay yellow: right for these two,
+   but another line may want its own.
+7. **A new file in `src/stations/lines/`** is not seen by the dev server until it restarts (the list of files is cached). `touch
+   src/stations/index.js` or restart.
