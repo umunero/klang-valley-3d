@@ -10,7 +10,7 @@ import { CEILINGS, RED } from './plan.js';
 import { ROW } from './signs.js';
 import { endOf } from './under.js';
 
-const STEEL = 0x9d9c9b, DULL = 0x7f7c7a, BLACK = 0x17181a, BODY = 0x383c42, METAL = 0xa8a49e;
+const STEEL = 0xb4b2ae, DULL = 0x7f7c7a, INSIDE = 0x4c4b4c, BLACK = 0x17181a, BODY = 0x383c42, METAL = 0xa8a49e;
 
 // Along the platform and metres from the doors, for the lower platform and the upper one. An arrow points to what is ahead (the foot of
 // an escalator, the stairs) or to the doors at the side: tests/bukitbintang-platforms.test.js holds the boards to it.
@@ -44,7 +44,7 @@ export function* things(k) {
   yield;
   for (const [u, d, east, west] of mine.boards) hang(k, u, at(d), y(2.42), 1.58, 0.405, { east, west, rods: [-0.6, 0.6], to: y(slats), row: ROW });
   // The way out is towards the red wall: to the right of those who look east, to the left of those who look west.
-  for (const [u, d] of mine.exits) hang(k, u, at(d), y(2.62), 0.56, 0.17, { east: 'exitRight', west: 'exitLeft', pale: true, rods: [-0.18, 0.18], to: y(d > LOW.to ? slats : LOW.high) });
+  for (const [u, d] of mine.exits) out(k, u, at(d), y(2.6), y(d > LOW.to ? slats : LOW.high));
   for (const [u, v] of mine.lifts ?? []) hang(k, u, v, y(2.53), 0.5, 0.25, { east: 'liftAhead', rods: [], to: 0 });
   // Where the lift is: a small board on the edge of the red wall.
   hang(k, REDFROM, RED + 0.37, y(2.16), 0.5, 0.25, { east: 'liftRight', west: 'liftLeft', rods: [], to: 0 });
@@ -52,9 +52,9 @@ export function* things(k) {
 
 // A board across the platform with its middle at u, v. east, west: what those see who look that way. row: only this share of it, at the
 // top, is written on. It gets out of the way of the camera.
-function hang(k, u, v, y, w, h, { east, west, rods, to, row = 1, pale = false }) {
-  // The case has the colour of the corner of one of the boards: dark, or pale metal.
-  const { signs, part, move } = k, [cu, cv] = part(pale ? 'rows' : 'liftLeft'), out = pale ? 0.03 : 0.045, l = w / 2 + 0.025;
+function hang(k, u, v, y, w, h, { east, west, rods, to, row = 1 }) {
+  // The case has the colour of the corner of one of the boards.
+  const { signs, part, move } = k, [cu, cv] = part('liftLeft'), out = 0.045, l = w / 2 + 0.025;
   const foot = h * (1 - row), face = (name, to) => {
     boardAcross(k, name, u + to * (out + 0.004), y + foot, v, w, h - foot, to);
     if (foot) boardAcross(k, 'rows', u + to * (out + 0.004), y, v, w, foot, to);
@@ -67,6 +67,16 @@ function hang(k, u, v, y, w, h, { east, west, rods, to, row = 1, pale = false })
   }, () => {
     for (const s of rods) signs.case(move, u - 0.02, u + 0.02, y + h + 0.025, to, v + s - 0.02, v + s + 0.02, [cu, cv]);
   });
+}
+
+// The way out: a thin green plate, lit from the white case above it.
+function out(k, u, v, y, to) {
+  const { signs, part, move } = k, white = part('rows'), w = 0.52, h = 0.145;
+  signs.hang(() => {
+    boardAcross(k, 'exitRight', u + 0.007, y, v, w, h, 1); // one who looks east sees the side that looks west
+    boardAcross(k, 'exitLeft', u - 0.007, y, v, w, h, -1);
+    signs.case(move, u - 0.035, u + 0.035, y + h, y + h + 0.09, v - w / 2 - 0.01, v + w / 2 + 0.01, white);
+  }, () => { for (const s of [-0.18, 0.18]) signs.case(move, u - 0.008, u + 0.008, y + h + 0.09, to, v + s - 0.008, v + s + 0.008, white); });
 }
 
 // A blue display in a black case across the platform, under a dark rod. Each platform has its own half of the picture, see signs.js.
@@ -93,11 +103,11 @@ function post(k, u, d, name) {
   k.wall(u + 0.08, v - 0.26, u + 0.08, v + 0.26, F, y(2.67));
 }
 
-// A bench, from the side like a wedge with two steps: a black core, a band of steel around it. It stands only on the foot under its low
-// end, the high end floats. Seen from the side: [along, up].
+// A bench, from the side like a wedge with two steps: a band of steel, open at both sides, one looks a little into it. It stands only on the foot
+// under its low end, the high end floats. Seen from the side: [along, up].
 const SIDE = [[0, 0.49], [0.47, 0.49], [0.55, 0.44], [0.97, 0.44], [1.05, 0.38], [1.6, 0.38], [1.9, 0.07], [1.12, 0.07], [1, 0.17], [0.66, 0.17], [0.56, 0.235], [0.2, 0.235]], CORE = triangles(SIDE);
 function bench(k, u, d, long) {
-  const { b, F, lit, plain } = k, v = at(d), turn = Math.sign(long), half = 0.25, l = Math.abs(long) / 2;
+  const { b, F, lit, plain } = k, v = at(d), turn = Math.sign(long), half = 0.25, l = Math.abs(long) / 2, deep = half - (plain ? 0.004 : 0.13);
   const ring = SIDE.map(([s, h]) => [u + turn * (s - 0.95) * (l / 0.95), F + h]), edge = (i) => [ring[i], ring[(i + 1) % ring.length]];
   ring.forEach((_, i) => {
     const [[p, h0], [q, h1]] = edge(i);
@@ -107,10 +117,13 @@ function bench(k, u, d, long) {
     // The rim of the sheet, 2 cm thick
     const l = Math.hypot(q - p, h1 - h0), n = [((h1 - h0) * turn * 0.02) / l, (-(q - p) * turn * 0.02) / l];
     for (const e of [-1, 1]) flat(b, [[p, h0, v + e * half], [q, h1, v + e * half], [q + n[0], h1 + n[1], v + e * half], [p + n[0], h0 + n[1], v + e * half]], [0, 0, e]);
+    b.use(INSIDE, KIND.steel, { lit });
+    for (const e of [-1, 1]) flat(b, [[p + n[0], h0 + n[1], v + e * half], [q + n[0], h1 + n[1], v + e * half], [q + n[0], h1 + n[1], v + e * deep], [p + n[0], h0 + n[1], v + e * deep]], [n[0], n[1], 0]);
   });
+  b.use(plain ? DULL : INSIDE, KIND.steel, { lit });
   b.box(u + turn * 0.22, u + turn * 0.86, F, F + 0.07, v - 0.17, v + 0.17, 'xXzZ');
   b.use(BLACK, KIND.paint, { lit });
-  for (const e of [-1, 1]) for (const t of CORE) flat(b, t.map((i) => [...ring[i], v + e * (half - 0.004)]), [0, 0, e]);
+  for (const e of [-1, 1]) for (const t of CORE) flat(b, t.map((i) => [...ring[i], v + e * deep]), [0, 0, e]);
   for (const e of [-0.27, 0.27]) k.wall(u - l, v + e, u + l, v + e, F, F + 0.55);
   for (const e of [-l, l]) k.wall(u + e, v - 0.27, u + e, v + 0.27, F, F + 0.55);
 }

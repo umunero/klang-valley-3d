@@ -10,7 +10,7 @@ import { BODY } from '../hall/flights.js';
 import { DOORS, HIGH, LOW, OPEN, ROOM, TONE, at, ramp, range } from './kit.js';
 import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, RED, SHAFT } from './plan.js';
 
-const PALE = 0xb8b8b2, WHITE = 0xdedcd6, DARKSTEEL = 0x6f706e, STEEL = 0xa9aaa8, BLACK = 0x0c0c0d, LAMP = 0xfff8ea;
+const PALE = 0xb8b8b2, WHITE = 0xdedcd6, DARKSTEEL = 0x6f706e, STEEL = 0xa9aaa8, BLACK = 0x0c0c0d, LAMP = 0xfff8ea, SIGNAL = 0xb52a24;
 const LOWER = FLOORS.lower, UPPER = FLOORS.upper;
 const TRIM = 0.27; // the steel edge of a floor
 const RISE = 1 / Math.sqrt(3); // of the escalators, and of what is slanted like them
@@ -207,11 +207,13 @@ function panes(k, line, low, high) {
   const { b, g, plain, lit } = k;
   for (let i = 1; i < line.length; i++) {
     const [[a, v0], [c, v1]] = [line[i - 1], line[i]], long = Math.hypot(c - a, v1 - v0), p = (s, y) => [a + ((c - a) * s) / long, y, v0 + ((v1 - v0) * s) / long];
-    g.use(0x2b3436, KIND.glass, { glow: 0.02, lit: 0.6 });
+    g.use(0x4a4c44, KIND.glass, { lit: 0.6, tint: 0.75 });
     flat(g, [p(0, low), p(long, low), p(long, high), p(0, high)], [v0 - v1, 0, c - a]);
     b.use(STEEL, KIND.steel, { lit });
-    b.box(Math.min(a, c) - 0.02, Math.max(a, c) + 0.02, low - 0.05, low, Math.min(v0, v1) - 0.02, Math.max(v0, v1) + 0.02);
-    if (!plain) for (const s of range(0, long, 1.37).slice(1, -1)) { const [u, , v] = p(s, 0); b.box(u - 0.008, u + 0.008, low, high, v - 0.008, v + 0.008, 'xXzZ'); }
+    b.box(Math.min(a, c) - 0.012, Math.max(a, c) + 0.012, low - 0.026, low, Math.min(v0, v1) - 0.012, Math.max(v0, v1) + 0.012);
+    // Where two panes meet there is only a thin joint.
+    b.use(0x5d5f59, KIND.paint, { lit });
+    if (!plain) for (const s of range(0, long, 1.37).slice(1, -1)) { const [u, , v] = p(s, 0); b.box(u - 0.003, u + 0.003, low, high, v - 0.003, v + 0.003, 'xXzZ'); }
   }
 }
 
@@ -249,12 +251,15 @@ export function railings(k) {
 
 // The two openings in the ceiling of platform 1, built alike. In the east each begins with a straight edge where the single escalator leaves the
 // platform (u0; `from`: behind the smooth strip). There the black underside of the hall hangs over it, up to where the floor of the hall is open
-// (hall: from, to). In the west the smooth ceiling rises along the pair of escalators, from u1 up to the edge of that floor; beside them, below
-// the landing of the single one (from `turn` on), it ends at the steel under that landing.
-const CEILING = UPPER + LOW.high, VOID = FLOORS.hall - BODY - 0.05, LANE = -7.3;
+// (hall: from, to). In the west the smooth ceiling rises along the pair of escalators, from u1 to `top`, where a white wall goes on up to that
+// floor; beside them, from `turn` on, up to the landing of the single one. In the films the floor above ends right at that wall, in plan.js AWAY
+// metres farther east.
+export const LANE = -7.3; // the pair of escalators beside it passes this side of it, the single one the other
+const CEILING = UPPER + LOW.high, VOID = FLOORS.hall - BODY - 0.05, AWAY = 0.9, FLOOR = 0.4;
 export const HOLES = OPENINGS.hall.map((ring, i) => {
   const single = ESCALATORS[i ? 0 : 3], u0 = single.foot + (UPPER - FLOORS[single.low]) / RISE;
-  return { u0, u1: ring[1][0] + OPEN.rise, from: u0 + OPEN.strip, hall: [ring[0][0], ring[1][0]], turn: ring[3][0] };
+  const top = ring[1][0] + AWAY;
+  return { u0, u1: top + OPEN.rise, top, from: u0 + OPEN.strip, hall: [ring[0][0], ring[1][0]], turn: ring[3][0] };
 });
 export const RISING = { high: CEILING + OPEN.rise * RISE, black: VOID }; // how high the red wall goes on there
 
@@ -270,35 +275,50 @@ function signpost(k, [u, out, other], v) {
   for (const [name, h] of rows) { board(k, name, [[u - w, y], [u + w, y], [u + w, y + h], [u - w, y + h]].map(([p, q]) => [p, q, v + 0.025])); y += h; }
 }
 
+// A clear triangle with red edges: a warning to whoever leans out of the pair of escalators where the landing beside it begins.
+function warning(k, u, y, v) {
+  const { b, lit } = k, ring = [[u, y], [u - 0.5, y], [u - 0.25, y + 0.44]], [mu, my] = [u - 0.25, y + 0.147], inner = ring.map(([p, q]) => [mu + (p - mu) * 0.8, my + (q - my) * 0.8]);
+  b.use(SIGNAL, KIND.paint, { lit });
+  for (const to of [ROOM, DOORS]) for (let i = 0; i < 3; i++) flat(b, [ring[i], ring[(i + 1) % 3], inner[(i + 1) % 3], inner[i]].map(([p, q]) => [p, q, v]), to);
+}
+
 export function* openings(k) {
   const { b, plain, lit } = k, low = FLOORS.hall - BODY, back = 0.008; // back: the sides stand a little behind those of the escalators that pass them
-  for (const { u0, u1, from, hall: [h0, h1], turn } of HOLES) {
+  for (const { u0, u1, top, from, hall: [h0, h1], turn } of HOLES) {
     // The sides, up to the floor of the hall. It is dim there.
-    const dim = (f, make) => k.shade(() => f, make), meets = u1 - (low - CEILING) / RISE;
-    dim(0.66, () => edge(k, [[h1 + back, RED], [h1 + back, LANE]], [-1, 0, 0], RISING.high, FLOORS.hall));
-    dim(0.66, () => edge(k, [[turn, LANE + back], [h1 + back, LANE + back]], ROOM, RISING.high, FLOORS.hall));
+    const dim = (f, make) => k.shade(() => f, make), slab = FLOORS.hall - FLOOR;
+    dim(0.66, () => edge(k, [[h1 + back, RED], [h1 + back, LANE]], [-1, 0, 0], slab, FLOORS.hall));
+    dim(0.66, () => edge(k, [[turn, LANE + back], [h1 + back, LANE + back]], ROOM, low, FLOORS.hall));
     edge(k, [[h0, EDGE + back], [turn, EDGE + back]], ROOM, CEILING, FLOORS.hall);
     dim(0.66, () => edge(k, [[h0 - back, EDGE], [h0 - back, RED]], [1, 0, 0], VOID, FLOORS.hall));
     yield;
     b.use(WHITE, KIND.paint, { lit });
     dim(0.66, () => {
-      flat(b, [[turn, CEILING, EDGE + back], [u1, CEILING, EDGE + back], [meets, low, EDGE + back], [turn, low, EDGE + back]], ROOM);
+      flat(b, [[turn, CEILING, EDGE + back], [u1, CEILING, EDGE + back], [top, RISING.high, EDGE + back], [top, low, EDGE + back], [turn, low, EDGE + back]], ROOM);
+      // The white wall over the rising ceiling, behind it the floor of the hall
+      k.across(top, RISING.high, slab, RED, LANE, -1).across(top, RISING.high, low, LANE, EDGE, -1).along(h1, top, low, slab, LANE + back, ROOM);
+      k.ceiling(h1, top, RED, LANE, slab).ceiling(turn, top, LANE, EDGE, low);
       k.along(from, h0, CEILING, VOID, EDGE + back, ROOM).across(from, CEILING, VOID, RED, EDGE, 1);
     });
     b.use(BLACK, KIND.plain, { lit: 0.6 });
     k.ceiling(from, h0, RED, EDGE, VOID);
     for (const v of [-10, -8.2, -6.4]) down(k, (from + h0) / 2, VOID, v);
+    b.use(BLACK, KIND.plain, { lit: 0.6 });
+    k.across(top - 0.002, RISING.high, RISING.high + 0.035, RED, EDGE, -1);
+    line(k, WHITE, () => {
+      k.across(top - 0.003, RISING.high + 0.19, RISING.high + 0.2, RED, EDGE, -1);
+      for (const v of [-6.65, -7.85, -9.05, -10.25]) k.across(top - 0.003, RISING.high + 0.2, v > LANE ? low : slab, v - 0.005, v + 0.005, -1);
+    });
+    warning(k, turn, low - 0.22, LANE - 0.04);
     // The rising ceiling: panels in three rows, two rows of lamps.
     const y = (u) => CEILING + (u1 - u) * RISE, over = [-0.5, -1, 0], rows = [1, 2].map((n) => u1 - (OPEN.rise * n) / 3), piece = (a, c, v0, v1, off = 0) => flat(b, [[a, y(a) - off, v0], [a, y(a) - off, v1], [c, y(c) - off, v1], [c, y(c) - off, v0]], over);
     b.use(TONE.panel, KIND.screen, { lit });
-    piece(u1, h1, RED, LANE);
-    piece(u1, meets, LANE, EDGE);
-    k.ceiling(turn, meets, LANE, EDGE, low);
-    k.joints(TONE.panel, KIND.screen, 1.4, () => {
-      for (const u of rows) piece(u - 0.006, u + 0.006, RED, EDGE, 0.003);
-      for (let v = EDGE - 0.6; v > RED; v -= 0.97) piece(u1, h1, v - 0.006, v + 0.006, 0.003);
+    piece(u1, top, RED, EDGE);
+    k.joints(TONE.panel, KIND.screen, 2, () => {
+      for (const u of rows) piece(u - 0.007, u + 0.007, RED, EDGE, 0.003);
+      for (let v = EDGE - 0.47; v > RED; v -= 0.9) piece(u1, top, v - 0.007, v + 0.007, 0.003);
     });
-    for (const u of [u1 - 0.4, u1 - 2.45]) for (const v of [-5.95, -8.5]) down(k, u, y, v);
+    for (const u of [u1 - 0.6, u1 - 2.25]) for (const v of [-5.72, -8.2]) down(k, u, y, v);
     yield;
     // Beside the way past it: a black gap, a pale edge, and glass that keeps smoke from the hall.
     const gap = at(OPEN.side), pale = gap - OPEN.gap, glass = at(OPEN.glass);

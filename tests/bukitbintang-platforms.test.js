@@ -8,9 +8,11 @@ import { FLOOR, toWorld } from '../shared/station.js';
 import { at } from '../src/stations/bukitbintang/kit.js';
 import { CEILINGS, ESCALATORS, FLOORS, LIFT, OPENINGS, PLATFORM, RED, STAIRS } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
+import { HOLES, SIGNPOSTS } from '../src/stations/bukitbintang/shaft.js';
 import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
 import { PLACES } from '../src/stations/bukitbintang/things.js';
 import { CLOSED } from '../src/stations/bukitbintang/under.js';
+import { womenDoors } from '../src/stations/bukitbintang/women.js';
 
 await import('./looks.js');
 const { by, network, stations, world } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js');
@@ -144,6 +146,25 @@ test('an arrow on a board points to what it names', () => {
       assert.ok(ahead(step, 5) && Math.abs(at(d) - half.v) < 2, `${where}: the stairs are elsewhere`);
     }
   }
+});
+
+test('the boards in the glass over platform 1 point to the nearest way up and to the stairs down, for whoever comes out of a train', () => {
+  const ups = ESCALATORS.filter((e) => e.runs === 'up' && e.low === 'upper'), down = STAIRS.halves[1].top;
+  assert.equal(SIGNPOSTS.length, 4);
+  for (const [u, out, other] of SIGNPOSTS) {
+    // The reader looks at the red wall: + u is on the right.
+    const to = (name) => (/left/i.test(name) ? 'left' : 'right'), side = (x) => (x < u ? 'left' : 'right');
+    const next = ups.reduce((best, e) => (Math.abs(e.foot - u) < Math.abs(best.foot - u) ? e : best));
+    assert.equal(to(out), side(next.foot), `${out} at ${u}: the escalator begins at ${next.foot}`);
+    assert.equal(to(other), side(down), `${other} at ${u}: the stairs begin at ${down}`);
+    assert.ok(HOLES.some(({ u0, u1 }) => u - 0.8 > u0 && u + 0.8 < u1), `the board at ${u} hangs in no glass`);
+    for (const name of [out, other]) assert.ok(rooms[name], `no picture ${name}`);
+  }
+});
+
+test('the coach for women stops at the four doors in the middle', () => {
+  const doors = Array.from({ length: 16 }, (_, i) => (i - 7.5) * 5.65), mine = womenDoors(doors);
+  assert.deepEqual(mine.map((m) => +m.toFixed(3)), [-8.475, -2.825, 2.825, 8.475]);
 });
 
 test('the display counts whole minutes and calls out a train that is there', () => {

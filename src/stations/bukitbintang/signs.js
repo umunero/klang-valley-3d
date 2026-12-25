@@ -130,9 +130,9 @@ const toTrain = (number, to, turn) => hanging((g, y, w) => {
 
 // left: which way its arrow points. Right over a way out it has none.
 const exit = (left) => ({
-  w: 230, h: 70,
+  w: 230, h: 64,
   paint(g, w, h) {
-    area(g, '#0f7a55', 0, 0, w, h);
+    area(g, '#0f8a4c', 0, 0, w, h);
     if (left === null) return say(g, 'KELUAR', w / 2, h / 2 + 3, 54, { weight: 600, color: '#ffffff', align: 'center', max: w - 20 });
     say(g, 'KELUAR', left ? w - 10 : 10, h / 2 + 3, 50, { weight: 600, color: '#ffffff', align: left ? 'right' : 'left', max: w - 66 });
     arrow(g, left ? 32 : w - 32, h / 2, 22, left ? -0.5 : 0.5, '#ffffff');
@@ -454,7 +454,6 @@ export const rooms = {
   women, womanLeft: sticker(true), womanRight: sticker(false), pink: { w: 8, h: 8, paint: (g, w, h) => area(g, PINK, 0, 0, w, h) },
   ...adverts, ...small,
 };
-export const WIDE = ['evening', 'batik', 'food'], TALL = ['gate', 'silent', 'rain'];
 
 // The displays over the platforms, for `display` in the rooms of the station: blue, with the next three trains of one platform. Both platforms
 // share one picture, side by side.

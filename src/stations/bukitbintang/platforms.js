@@ -1,5 +1,5 @@
 // The two platforms of the MRT station Bukit Bintang, 13.5 m one above the other: glass doors with green signs, white columns with a
-// red stripe and lit adverts, pale granite and black polished stone, slats under the ceiling, and one red wall from the hall down to
+// red stripe and dark screens, pale granite and black polished stone, slats under the ceiling, and one red wall from the hall down to
 // the lower platform. Built after photos of Wikimedia Commons, the sizes measured in them, see docs/places/bukitbintang-mrt.md.
 // Benches, signs and displays are in things.js, the high middle in shaft.js, the white walls and the lift in ends.js, the escalators, the
 // stairs and the hall in concourse.js. Nothing here needs three.js.
@@ -13,7 +13,6 @@ import { COLUMN, DOOR, DOORS, GLASS, LAMPS, LINES, LOW, OPEN, REDFROM, ROOM, SLO
 import { BEHIND, BLACK, CEILINGS, CLOSED, COLUMNS, FLOORS, GUIDE, HALL_RED, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
 import { redWall } from './redwall.js';
 import { HOLES, RISING, openings, railings, shaft } from './shaft.js';
-import { TALL } from './signs.js';
 import { things } from './things.js';
 import { under } from './under.js';
 import { women, womenDoors } from './women.js';
@@ -28,7 +27,6 @@ const SLAT = 0xa69888, SLATSIDE = 0x4b4540, TUBE = 0x99948c;
 const BACKWALL = Math.min(...BEHIND.upper.map(([, v]) => v)); // of the niche with the lift
 const TACTILE = [GLASS - GUIDE.platform - GUIDE.wide / 2, GLASS - GUIDE.platform + GUIDE.wide / 2];
 const PHONE = [5, 1]; // the column with the telephone instead of a screen
-export const screenOn = (level, i) => (i === PHONE[level] ? null : TALL[(i + level) % TALL.length]);
 
 // ---------- the wall with the doors ----------
 
@@ -99,18 +97,18 @@ function columns(k) {
     for (const s of [-1, 1]) k.across(c + s * (half + 0.004), y(0.2), y(DOOR.top), at(0.56), at(0.68), s);
     // The lines of light shine on the upper part, as far as it stands beside them.
     k.joints(WHITE, KIND.paint, 0.1, () => { for (const u of [-0.63, 0.63]) k.along(c + u - 0.005, c + u + 0.005, y(2.23), y(DOOR.top), at(deep + 0.003), ROOM); });
-    // A screen with an advert in a black case, or a telephone for help.
-    const screen = screenOn(level, i);
+    // A screen in a black case, switched off in both of the newest films, or a telephone for help.
     b.use(PANE, KIND.steel, { lit: 0.6 });
     k.block(c - 0.585, c + 0.585, y(0.21), y(2.19), deep, deep + 0.05, 'xXYz');
-    if (!screen) {
+    if (i === PHONE[level]) {
       b.use(0xe0b416, KIND.paint, { lit });
       k.block(c - 0.14, c + 0.14, y(1.05), y(1.5), deep + 0.05, deep + 0.14, 'xXyYz');
       b.use(SKIRT, KIND.plain, { lit });
       k.block(c - 0.03, c + 0.03, y(1.12), y(1.44), deep + 0.14, deep + 0.18, 'xXyYz');
       board(k, 'help', [[c + 0.17, y(1.56), at(deep + 0.056)], [c - 0.17, y(1.56), at(deep + 0.056)], [c - 0.17, y(1.985), at(deep + 0.056)], [c + 0.17, y(1.985), at(deep + 0.056)]]);
     } else {
-      board(k, screen, [[c + 0.485, y(0.31), at(deep + 0.055)], [c - 0.485, y(0.31), at(deep + 0.055)], [c - 0.485, y(2), at(deep + 0.055)], [c + 0.485, y(2), at(deep + 0.055)]]);
+      b.use(0x2a2b2d, KIND.glass, { lit });
+      k.along(c - 0.485, c + 0.485, y(0.31), y(2), at(deep + 0.055), ROOM);
       b.use(0x33363a, KIND.steel, { lit });
       if (!plain) for (const h of [2.105, 2.13, 2.155, 2.18]) k.along(c - 0.5, c + 0.5, y(h - 0.007), y(h + 0.003), at(deep + 0.053), ROOM);
     }
@@ -243,7 +241,7 @@ function* ceiling(k) {
   b.use(DARK, KIND.screen, { lit });
   k.ceiling(EAST, WEST, at(LINES.groove[0]), at(LINES.groove[1]), y(LOW.high - 0.004));
   if (!plain) {
-    k.joints(PANEL, KIND.screen, 1.4, () => {
+    k.joints(PANEL, KIND.screen, 2, () => {
       for (const u of range(EAST, WEST, 1.27)) for (const [d0, d1] of [[0.43, 1.38], [1.63, round.some((h) => u > h.u0 && u < h.u1) ? OPEN.side : LOW.tall]]) k.ceiling(u - 0.006, u + 0.006, at(d0), at(d1), y(LOW.high - 0.003));
       for (const { u0, u1 } of round) for (const d of [2.32, 3.02]) k.ceiling(u0, u1, at(d - 0.012), at(d + 0.012), y(LOW.high - 0.003));
     });

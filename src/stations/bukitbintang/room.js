@@ -2,9 +2,9 @@
 // all that is in them, and what is special about their doors and displays. Nothing here needs three.js: mirror.js is loaded for strong
 // devices only.
 
-import { CEILINGS, CLOSED, COLUMNS, OPENINGS } from './plan.js';
+import { CEILINGS, CLOSED, OPENINGS } from './plan.js';
 import { leaf } from './doors.js';
-import { platform, screenOn } from './platforms.js';
+import { platform } from './platforms.js';
 import { display } from './signs.js';
 
 export const room = {
@@ -16,11 +16,7 @@ export const room = {
   build: (t, place) => platform({ ...t, b: t.own ?? t.b }, place), // t.own gets the surfaces for strong devices
   leaf,
   display,
-  // The surfaces for strong devices, and which pictures they mirror: over the doors, between them, and on the columns.
+  // The surfaces for strong devices, and which pictures they mirror: those over the doors.
   surfaces: () => import('./mirror.js'),
-  pictures: (part) => ({
-    over: ['door2', 'door1'].map(part),
-    wide: [],
-    tall: [0, 1].flatMap((level) => COLUMNS.platform.map((_, i) => screenOn(level, i))).map((name) => name && part(name)),
-  }),
+  pictures: (part) => ({ over: ['door2', 'door1'].map(part) }),
 };

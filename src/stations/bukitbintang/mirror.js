@@ -10,19 +10,22 @@ import { HALL_FLOOR, HALL_MIRROR } from './hallmirror.js';
 import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, OPEN, REDFROM, SLOTS, SMOOTH, TONE } from './kit.js';
 import { BEHIND, BLACK, COLUMNS, DOORS, EDGE, FLOORS, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
 import { PATTERN } from './redwall.js';
-import { HOLES } from './shaft.js';
+import { HOLES, LANE } from './shaft.js';
+import { PLACES } from './things.js';
 import { ENDLAMP, SEEN as LANES } from './under.js';
 import { PINK, WOMEN } from './women.js';
 
-const n = (x) => x.toFixed(4), COUNT = COLUMNS.platform.length, WIDES = COUNT + 1;
+const n = (x) => x.toFixed(4), COUNT = COLUMNS.platform.length;
 // A colour in the dim light under a ceiling, and how much of the ceiling of a platform is smooth at u
 const dim = (hex, light) => `vec3(${[16, 8, 0].map((k) => n((((hex >> k) & 255) / 255) ** 2.2 * light)).join(', ')})`;
 const even = (level) => SMOOTH[level].map(([a, c]) => `stripe(u - ${n((a + c) / 2)}, ${n((c - a) / 2)}, soft.x)`).join(' + ');
+// What stands on the floor and takes light from it: benches and posts of platform 2, then those of platform 1. [along, across, half of both]
+const stands = PLACES.map(({ benches, posts }) => [...benches.map(([u, d, long]) => [u, GLASS - d, Math.abs(long) / 2 - 0.05, 0.2]), ...posts.map(([u, d]) => [u, GLASS - d, 0.07, 0.24])]);
 const beam = (HIGH.beams[1][0] + HIGH.beams[1][1]) / 2, line = HIGH.beams.map(([, c]) => c - 1.2);
 
 const TOP = /* glsl */ `
 uniform vec3 uRoom; uniform vec2 uAlong; // the middle of the platforms on the lower rails, and the way they run
-uniform sampler2D uBoards; uniform vec4 uWide[${WIDES * 2}], uTall[${COUNT * 2}], uOver[2]; // the pictures between the doors, on the columns and over the doors
+uniform sampler2D uBoards; uniform vec4 uOver[2]; // the pictures over the doors
 const float DOORS = ${n(GLASS)}, REDWALL = ${n(RED)}, LOWER = ${n(FLOORS.lower)}, UPPER = ${n(FLOORS.upper)}, HIGH = ${n(SHAFT.high)}, TALL = ${n(SHAFT.u1)};
 const float EVERY = ${n(COLUMNS.every)}, GRID = ${n(DOORS)}, HALF = ${n(COLUMN.half)}, DEEP = ${n(COLUMN.deep)};
 const vec3 PINK = ${dim(PINK, 0.75)}, WARM = vec3(1.0, 0.975, 0.93), SHINE = WARM * 2.6; // a lamp in the mirror
@@ -51,7 +54,7 @@ vec3 redAt(float u, float up, float blur) {
 }
 
 // How much of a place along platform 1 lies at one of the two openings above it. RISEN: where in the west their ceiling begins to rise.
-const vec2 RISEN = vec2(${HOLES.map((h) => n(h.u1)).join(', ')});
+const vec2 RISEN = vec2(${HOLES.map((h) => n(h.u1)).join(', ')}), OVER1 = vec2(${HOLES.map((h) => n(h.turn)).join(', ')}); // OVER1: up to there the single escalator hangs over the pair
 float open1(float u, float soft) { return ${HOLES.map((h) => `stripe(u - ${n((h.u0 + h.u1) / 2)}, ${n((h.u1 - h.u0) / 2)}, soft)`).join(' + ')}; }
 
 // Which panel of the red wall lies there: its number in the pattern, and where in it the place is, from 0 to 1.
@@ -74,24 +77,13 @@ vec3 doorsAt(float u, float h, int level, float blur) {
     c *= smoothstep(-soft, soft, h - ${n(DOOR.high)});
     if (h > ${n(DOOR.high)} + soft) return c;
   } else c = vec3(0.0);
-  float m = floor(u / EVERY), x = u - (m + 0.5) * EVERY, on = stripe(x, 1.69, soft) * stripe(h - 1.155, 1.035, soft);
-  c += vec3(0.010);
-  if (on > 0.01 && abs(m + 0.5) < ${n(WIDES / 2)}) {
-    vec4 part = uWide[level * ${WIDES} + int(m) + ${WIDES / 2}];
-    if (part.z > 0.0) c = mix(c, boardAt(part, clamp(vec2(0.5 - x / 3.38, (h - 0.12) / 2.07), 0.01, 0.99), blur), on);
-  }
-  return c;
+  return c + vec3(0.010);
 }
 
-vec3 columnAt(float x, float h, int i, int level, float blur) {
-  float soft = blur + 0.004, on = stripe(x, 0.585, soft) * stripe(h - 1.2, 0.99, soft);
-  vec3 c = vec3(0.46, 0.455, 0.44) * smoothstep(-soft, soft, h - 0.2) * (1.0 - stripe(h - 2.22, 0.03, soft));
-  if (on > 0.01) {
-    vec4 part = uTall[level * ${COUNT} + i];
-    vec3 screen = part.z > 0.0 ? boardAt(part, clamp(vec2(0.5 - x / 0.97, (h - 0.31) / 1.69), 0.01, 0.99), blur) * stripe(x, 0.485, soft) * stripe(h - 1.155, 0.845, soft) : vec3(0.012);
-    c = mix(c, screen, on);
-  }
-  return c;
+// A column from the front: white, with a dark screen in it.
+vec3 columnAt(float x, float h, float blur) {
+  float soft = blur + 0.004;
+  return mix(vec3(0.46, 0.455, 0.44) * smoothstep(-soft, soft, h - 0.2) * (1.0 - stripe(h - 2.22, 0.03, soft)), vec3(0.014), stripe(x, 0.585, soft) * stripe(h - 1.2, 0.99, soft));
 }
 
 // What a wall shows t metres from the place p in the direction r. what: 1 the red wall, 2 the doors with the columns before them, 3 an end wall.
@@ -109,7 +101,7 @@ vec3 met(int what, vec3 p, vec3 r, float t, vec2 rough, int level) {
     vec3 back = on < 0.99 ? doorsAt(q.x, h, level, blur) : vec3(0.0);
     if (on < 0.01) return back;
     vec3 front;
-    if (go > m - HALF) front = columnAt((go - m) * s, p.y + r.y * from - F, int(floor(m / EVERY + 0.5) * s) + ${(COUNT - 1) / 2}, level, rough.x * from);
+    if (go > m - HALF) front = columnAt((go - m) * s, p.y + r.y * from - F, rough.x * from);
     else {
       t = (m - HALF - p.x * s) / max(abs(r.x), 1e-4);
       h = p.y + r.y * t - F;
@@ -304,6 +296,7 @@ float linesSeen(vec3 p, vec3 r, float rough) {
   return stripe(d - ${n(LINES.near)}, ${n(LINES.thin)}, aside) * smoothstep(HALF, HALF + 0.06, c) + stripe(d - ${n(LINES.far)}, ${n(LINES.wide)}, aside);
 }
 
+const vec4 STANDS[${stands.flat().length}] = vec4[](${stands.flat().map((q) => `vec4(${q.map(n).join(', ')})`).join(', ')});
 // The light that falls on a place: from the lines along the doors, from the lamps, and what the pale surfaces give back.
 float roomLight(vec3 p, vec3 w) {
   int level = p.y > UPPER - 0.4 ? 1 : 0;
@@ -314,7 +307,13 @@ float roomLight(vec3 p, vec3 w) {
     float a = d - 0.95, line = 9.7 / (9.7 + a * a);
     float rows = ${LAMPS.rows.map((d) => `1.0 / (1.0 + sq((d - ${n(d)}) / 2.0))`).join(' + ')};
     e = 0.36 + 0.46 * line * sqrt(line) + mix(0.29 * rows * (1.0 + 0.2 * pool), 0.30, tall);
-    if (h < 0.3) e *= 1.0 - 0.34 * exp(-max(${n(GLASS - RED)} - d, 0.0) / 0.4) - 0.22 * exp(-max(d, 0.0) / 0.22);
+    if (h < 0.3) {
+      e *= 1.0 - 0.34 * exp(-max(${n(GLASS - RED)} - d, 0.0) / 0.4) - 0.22 * exp(-max(d, 0.0) / 0.22);
+      for (int i = level * ${stands[0].length}; i < (level == 0 ? ${stands[0].length} : ${stands.flat().length}); i++) {
+        vec2 q = max(abs(p.xz - STANDS[i].xy) - STANDS[i].zw, 0.0);
+        e *= 1.0 - 0.5 * exp(-dot(q, q) * 34.0);
+      }
+    }
   } else if (w.y < -0.5) {
     // Ceilings get what the floor gives back: little over the black stone.
     float edge = smoothstep(28.0, 22.0, abs(p.x));
@@ -343,30 +342,42 @@ float roomLight(vec3 p, vec3 w) {
 
 // The sheets of brushed steel round the escalators, see under.js: nearly all of their light comes from the room. No sheet lies quite like the
 // one beside it, and none is quite flat. Number 48 is the steel of the benches. They blur everything, only the lines of light stay sharp.
+// Long smooth waves, a few for every sheet
+vec3 waves(vec2 at, float sheet) {
+  return sin(vec3(at.x * 1.1 + at.y * 0.5, at.y * 1.7 - at.x * 0.6, at.x * 0.8 + at.y * 1.3) + sheet * vec3(1.7, 2.3, 3.1)) + 0.4 * sin(vec3(at.y * 3.1, at.x * 2.7, at.x * 2.1 - at.y * 2.9) + sheet);
+}
 vec3 steelLook(vec3 c, float sheet, vec2 at, vec3 p, vec3 w, vec3 e) {
   vec3 lie = vec3(hash(vec3(sheet, 3.0, 1.0)), hash(vec3(sheet, 8.0, 2.0)), hash(vec3(sheet, 5.0, 7.0))) - 0.5, wave = texture2D(uNoise, at * 0.045 + sheet * 0.13).rgb - 0.5, r;
   // From the ceiling of platform 1 up the sides stand in the light of the hall: its lamps are long wavy streaks in them.
-  float up = abs(w.y) < 0.6 ? smoothstep(UPPER + 2.6, UPPER + 3.5, p.y) : 0.0;
+  float up = abs(w.y) < 0.6 ? smoothstep(UPPER + 2.6, UPPER + 3.5, p.y) : 0.0, streak = 0.0;
   p += w * 0.002;
   LAMP = SHINE;
   if (w.y > 0.6 && sheet < 47.5) {
     // Beside the handrails it looks up
     r = reflect(e, normalize(w + lie * 0.02 + wave * 0.05));
-    return c * WARM * (0.42 + 0.06 * sin(p.x * 1.9 + sheet) + 0.55 * min(p.y > UPPER + 0.5 ? hallSeen(p, r, vec2(0.10, 0.02)) : roomSeen(p, r, vec2(0.12)), vec3(1.6)));
+    vec3 seen = min(p.y > UPPER + 0.5 ? hallSeen(p, r, vec2(0.10, 0.02)) : roomSeen(p, r, vec2(0.12)), vec3(1.6));
+    return c * WARM * (0.42 + 0.06 * sin(p.x * 1.9 + sheet) + 0.55 * mix(seen, vec3(dot(seen, vec3(0.3, 0.6, 0.1))), 0.6));
   }
-  vec3 hall = vec3(0.0);
-  if (up > 0.0) {
-    // Long smooth waves, a few for every sheet
-    wave = sin(vec3(at.x * 1.1 + at.y * 0.5, at.y * 1.7 - at.x * 0.6, at.x * 0.8 + at.y * 1.3) + sheet * vec3(1.7, 2.3, 3.1)) + 0.4 * sin(vec3(at.y * 3.1, at.x * 2.7, at.x * 2.1 - at.y * 2.9) + sheet);
-    r = reflect(e, normalize(w + lie * 0.08 + wave * 0.055));
+  vec3 hall = vec3(0.0), wavy = waves(at, sheet);
+  if (w.z > 0.7 && p.y > UPPER && p.z < ${n(LANE)} && p.x < (p.x < ${n((HOLES[0].u1 + HOLES[1].u0) / 2)} ? OVER1.x : OVER1.y) + 2.5) {
+    // The side of a pair of escalators towards the doors: above it hangs the single one, whose dark steel it shows, below that the light on the
+    // wall of the opening, with a bright line at both ends.
+    r = reflect(e, normalize(w + lie * 0.012 + wavy * 0.012));
+    float y = p.y - UPPER + r.y / max(r.z, 0.05) * (${n(EDGE)} - p.z);
+    up = smoothstep(3.1, 3.35, y);
+    streak = 0.7 * exp(-sq((y - 4.36) / 0.05)) + 0.3 * exp(-sq((y - 3.3) / 0.045));
+    hall = c * WARM * mix(vec3(0.27, 0.262, 0.243), vec3(0.075, 0.068, 0.062), smoothstep(4.26, 4.5, y));
+  } else if (up > 0.0) {
+    r = reflect(e, normalize(w + lie * 0.08 + wavy * 0.055));
     hall = r.y > 0.0 ? hallSeen(p, r, vec2(0.05, 0.007)) * 1.4 : vec3(0.10);
     hall = c * WARM * (vec3(0.33, 0.32, 0.30) + mix(hall, vec3(dot(hall, vec3(0.3, 0.6, 0.1))), 0.45));
     if (up > 0.99) return hall;
   }
-  r = reflect(e, normalize(w + lie * 0.012 + wave * 0.02));
+  r = reflect(e, normalize(w + lie * 0.012 + wavy * 0.006 + wave * 0.006));
   // The walls at the ends of the closed spaces look into the dark between the escalators. In one of them is a long lamp.
-  float ends = abs(w.x) > 0.7 && abs(w.y) < 0.2 ? 0.4 : 1.0, lamp = length(max(abs(p - vec3(${[ENDLAMP.u, FLOORS.lower + ENDLAMP.h, ENDLAMP.v].map(n).join(', ')})) - vec3(0.0, 0.0, ${n(ENDLAMP.half)}), 0.0));
-  return mix(c * WARM * ((roomLight(p, w) * 0.08 + (roomSeen(p, r, vec2(0.12)) + linesSeen(p, r, 0.006) * 2.5) * (0.9 + 0.5 * pow(1.0 - max(dot(-e, w), 0.0), 5.0))) * ends + 0.75 * exp(-lamp * 2.6)), hall, up);
+  float ends = abs(w.x) > 0.7 && abs(w.y) < 0.2 ? 0.32 : 1.0, lamp = length(max(abs(p - vec3(${[ENDLAMP.u, FLOORS.lower + ENDLAMP.h, ENDLAMP.v].map(n).join(', ')})) - vec3(0.0, 0.0, ${n(ENDLAMP.half)}), 0.0));
+  float bench = sheet > 47.5 ? 1.0 : 0.0; // satin: it shows the room more softly
+  return mix(c * WARM * ((roomLight(p, w) * mix(0.08, w.y > 0.3 ? 0.16 : 0.0, bench) + (roomSeen(p, r, vec2(0.12 + 0.1 * bench)) + linesSeen(p, r, 0.006) * 2.5) * (0.9 + 0.5 * pow(1.0 - max(dot(-e, w), 0.0), 5.0))) * ends + 0.75 * exp(-lamp * 2.6)), hall, up) + c * WARM * streak;
 }
 `;
 
@@ -465,15 +476,14 @@ const PANE = {
     }`,
 };
 
-// st: the station, up: how much higher its lower rails are than its middle, map: the picture with the boards, over, wide, tall: their places
+// st: the station, up: how much higher its lower rails are than its middle, map: the picture with the boards, over: the places of two of them
 // in it. moving: how the leaves of the doors move, for their glass alone.
-function surface(key, { color, light }, { st, up, map, wide, tall, over }, options, moving = {}) {
-  const list = (parts, long) => Array.from({ length: long }, (_, i) => new THREE.Vector4(...(parts[i] ?? [0, 0, 0, 0]).slice(0, 4)));
+function surface(key, { color, light }, { st, up, map, over }, options, moving = {}) {
   return richMaterial(key, {
     ...moving, options, top: TOP + HALL_MIRROR, color, light,
     uniforms: {
       uRoom: { value: new THREE.Vector3(st.x, st.y + up, st.z) }, uAlong: { value: new THREE.Vector2(st.tx, st.tz) }, uBoards: { value: map },
-      uWide: { value: list(wide, WIDES * 2) }, uTall: { value: list(tall, COUNT * 2) }, uOver: { value: list(over, 2) },
+      uOver: { value: over.map((part) => new THREE.Vector4(...part.slice(0, 4))) },
     },
   });
 }

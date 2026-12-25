@@ -10,9 +10,10 @@ import { DOWN, UP as ABOVE, flat } from '../../world/fronts.js';
 import { BODY, DECK, INNER, lay } from '../hall/flights.js';
 import { lay as wall } from './ends.js';
 import { DOORS, ROOM, TONE, ramp, range } from './kit.js';
+import { GLASS as CLEAR } from '../parts.js';
 import { ESCALATOR, ESCALATORS, FLOORS, RED, STAIRS } from './plan.js';
 
-const { skirt: SKIRT, frame: FRAME, lamp: LAMP, sheet: SHEET } = TONE, BLACK = 0x1b1b1c, SEAM = 0xcac7c0, SIGNAL = 0xb52a24;
+const { skirt: SKIRT, frame: FRAME, lamp: LAMP, sheet: SHEET } = TONE, BLACK = 0x1b1b1c, SEAM = 0x8b887f, SIGNAL = 0xb52a24;
 const FOOT = 0.24, HEAD = 2.2; // the black foot of a closed space, and up to where people bump into its sides
 const LIGHT = [[0, 0.8], [1.2, 0.86], [2.4, 1.06], [3.4, 1.25], [6, 1.1]]; // on weak devices the steel is brighter towards the lamps
 
@@ -66,7 +67,7 @@ function sheet(k, points, to, uvs = null) {
   if (plain) k.shade((u, y) => ramp(y - (y > FLOORS.upper - 0.1 ? FLOORS.upper : FLOORS.lower), LIGHT) * 0.62, draw);
   else draw();
 }
-const joints = (k, make) => k.joints(SHEET, KIND.steel, 0.12, make);
+const joints = (k, make) => k.joints(SHEET, KIND.steel, 0.3, make);
 
 // A round lamp in a slanted ceiling that rises by `rise` for every metre along the platform.
 function lamp(k, u, y, v, rise = 0) {
@@ -142,7 +143,7 @@ function* escalators(k, { of, v: [v0, v1], pair, lamp: lit, ends, high: tall }) 
     joints(k, () => { for (const s of slope) flat(b, [[u(s + lean - d), under(s + lean - d), v + o], [u(s + lean + d), under(s + lean + d), v + o], [u(s + d), top(s + d), v + o], [u(s - d), top(s - d), v + o]], side, [[0, 0], [0.012, 0], [0.012, l], [0, l]]); });
     b.use(SEAM, KIND.steel, { lit: k.lit });
     const seam = [leaves, ...high, last];
-    for (let i = 1; i < seam.length; i++) { const [s, e] = [seam[i - 1], seam[i]]; flat(b, [[u(s), under(s), v + o], [u(e), under(e), v + o], [u(e), under(e) + 0.03, v + o], [u(s), under(s) + 0.03, v + o]], side); }
+    for (let i = 1; i < seam.length; i++) { const [s, e] = [seam[i - 1], seam[i]]; flat(b, [[u(s), under(s), v + o], [u(e), under(e), v + o], [u(e), under(e) + 0.022, v + o], [u(s), under(s) + 0.022, v + o]], side); }
     yield;
   }
   // Beside the handrails: steel as well, above the steps' sides
@@ -154,6 +155,15 @@ function* escalators(k, { of, v: [v0, v1], pair, lamp: lit, ends, high: tall }) 
       // and beyond the last step down to the floor
       for (const [s, t] of [[from, -ESCALATOR.comb], [long + ESCALATOR.comb, last]]) sheet(k, [[u(s), at(s), a], [u(t), at(t), a], [u(t), top(t), a], [u(s), top(s), a]], [0, 0, -o]);
     }
+  }
+  // Against climbing: where this steel is a metre above the floor a clear plate stands on it, as high as the handrail.
+  if (!plain) for (const v of [v1 - 0.1, v0 + 0.1]) {
+    const s = (1 - DECK) / rise, ring = [[s, 0], [s, 0.68], [s + 0.42, 0.68], [s + 0.86, 0]].map(([p, h]) => [u(p), top(p) + h, v]);
+    k.g.use(CLEAR, KIND.glass, { glow: 0.03, lit: k.lit });
+    flat(k.g, ring, v > (v0 + v1) / 2 ? DOORS : ROOM);
+    b.use(0xb9bab8, KIND.steel, { lit: k.lit });
+    b.box(Math.min(u(s - 0.02), u(s + 0.02)), Math.max(u(s - 0.02), u(s + 0.02)), top(s), top(s) + 0.68, v - 0.02, v + 0.02, 'xXYzZ');
+    for (const i of [1, 2]) b.beam(ring[i], ring[i + 1], 0.012, 0.02);
   }
   yield;
   const floors = Object.keys(ends);
