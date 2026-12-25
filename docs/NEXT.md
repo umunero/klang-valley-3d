@@ -31,15 +31,15 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >
 > | Session | Its part | Branch | State |
 > | --- | --- | --- | --- |
-> | **A** | the plan with the real sizes, the place of the station in the city, the walk and the guide, putting it together, all checks | `bukitbintang-mrt` | done; checks go on, then the owner decides about `main` |
-> | **B** | both platforms, the open shaft, the red wall, ceilings and signs of the platforms | `bukitbintang-platforms` | finished and joined |
-> | **C** | escalators, stairs, lift, the ticket hall with everything in it, the ways up to the street | `bukitbintang-hall` | finished and joined (26 December, 01:45). Two things more: a floor that mirrors, also in the hall, and the letters of the Pintu on the signs at the heads of the escalators |
+> | **A** | the plan with the real sizes, the place of the station in the city, the walk and the guide, putting it together, all checks | `bukitbintang-mrt` | all parts up to 01:55 are joined and checked: [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65), a draft. Nothing goes into `main` before B and C say "done" in the issue and the owner says yes |
+> | **B** | both platforms, the open shaft, the red wall, ceilings and signs of the platforms | `bukitbintang-platforms` | joined. Since 02:10 it changes what does not match the film yet: both ends of the platforms, the lift in a niche, the lamps, the benches |
+> | **C** | escalators, stairs, lift, the ticket hall with everything in it, the ways up to the street | `bukitbintang-hall` | joined. Three things more: a floor that mirrors, also in the hall, the letters of the Pintu on the signs at the heads of the escalators, and three long steps of building in smaller pieces |
 >
 > **When a test fails only because two parts were put together, A repairs it.** B and C write one line in the issue then. Three times two devices repaired the same thing in the same minutes.
 >
 > All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in `docs/places/bukitbintang-mrt.md`, both on that branch.
 
-Kept by the leader, the session on the Surface. As of 26 December 2026, 01:50.
+Kept by the leader, the session on the Surface. As of 26 December 2026, 02:20.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
