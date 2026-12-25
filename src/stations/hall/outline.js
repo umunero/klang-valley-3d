@@ -16,6 +16,39 @@ export function within(rings, u, v) {
   return inside;
 }
 
+// The part of a ring between two lines along each direction, all of them can be left out. Where the ring has several arms there, a line
+// without any width joins them: nothing of it is seen in the pieces.
+export function clip(ring, { u0 = -Infinity, u1 = Infinity, v0 = -Infinity, v1 = Infinity }) {
+  let out = ring;
+  for (const [k, limit, to] of [[0, u0, 1], [0, u1, -1], [1, v0, 1], [1, v1, -1]]) {
+    if (Math.abs(limit) === Infinity) continue;
+    const from = out, inside = (p) => (p[k] - limit) * to >= 0;
+    out = [];
+    from.forEach((p, i) => {
+      const q = from[(i + 1) % from.length];
+      if (inside(p)) out.push(p);
+      if (inside(p) === inside(q)) return;
+      const t = (limit - p[k]) / (q[k] - p[k]), c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      c[k] = limit;
+      out.push(c);
+    });
+  }
+  return out;
+}
+
+// From wall to wall across a shape at one place along it: [from, to] of each part.
+export function spans(rings, u) {
+  const vs = [];
+  for (const ring of rings) {
+    ring.forEach(([a, b], i) => {
+      const [c, d] = ring[(i + 1) % ring.length];
+      if (a > u !== c > u) vs.push(b + ((d - b) * (u - a)) / (c - a));
+    });
+  }
+  vs.sort((p, q) => p - q);
+  return vs.flatMap((v, i) => (i % 2 && v - vs[i - 1] > TINY ? [[vs[i - 1], v]] : []));
+}
+
 // Cuts a shape into pieces with four corners, all counter-clockwise with u to the right and v up. lap: so far they reach over
 // each other along u, or one could see through the joint where one piece meets two.
 export function pieces(rings, lap = 0) {
@@ -49,18 +82,19 @@ export function pieces(rings, lap = 0) {
   });
 }
 
-// The walls around a shape: from a to b, and n: the way they look, into the room. gaps: { at: [u, v], half }, a door or a way out
-// in the wall nearest to that place, so wide to both sides of it.
+// The walls around a shape: from a to b, n: the way they look, into the room, and ring: the number of the ring they belong to.
+// gaps: { at: [u, v], half }, a door or a way out in the wall nearest to that place, so wide to both sides of it.
 export function edges(rings, gaps = []) {
   const out = [];
-  for (const ring of rings) {
+  for (const [of, ring] of rings.entries()) {
     ring.forEach((a, i) => {
       const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (long < TINY) return;
       const along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
-      let n = [-along[1], along[0]];
-      if (!within(rings, m[0] + n[0] * 0.01, m[1] + n[1] * 0.01)) n = [along[1], -along[0]];
-      out.push({ a, b, n, along, long });
+      const room = (k) => within(rings, m[0] - along[1] * k * 0.01, m[1] + along[0] * k * 0.01), k = room(1) ? 1 : -1;
+      if (of && k < 0 && !room(-1)) return; // an opening that ends at the wall of the room
+      const n = [-along[1] * k + 0, along[0] * k + 0];
+      out.push({ a, b, n, along, long, ring: of });
     });
   }
   const cuts = new Map(out.map((e) => [e, []]));
@@ -72,11 +106,11 @@ export function edges(rings, gaps = []) {
     const [wall, [, t]] = out.map((e) => [e, far(e)]).reduce((p, q) => (q[1][0] < p[1][0] ? q : p));
     cuts.get(wall).push([t - half, t + half]);
   }
-  return out.flatMap(({ a, n, along, long, b }) => {
-    const list = cuts.get(out.find((e) => e.a === a && e.b === b)).sort((p, q) => p[0] - q[0]), parts = [], on = (t) => [a[0] + along[0] * t, a[1] + along[1] * t];
+  return out.flatMap((wall) => {
+    const { a, n, along, long, b, ring } = wall, list = cuts.get(wall).sort((p, q) => p[0] - q[0]), parts = [], on = (t) => [a[0] + along[0] * t, a[1] + along[1] * t];
     let from = 0;
     for (const [lo, hi] of [...list, [long, long]]) {
-      if (lo - from > 0.001) parts.push({ a: from ? on(from) : a, b: lo >= long ? b : on(lo), n });
+      if (lo - from > 0.001) parts.push({ a: from ? on(from) : a, b: lo >= long ? b : on(lo), n, ring });
       from = Math.max(from, hi);
     }
     return parts;
