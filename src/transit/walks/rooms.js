@@ -1,8 +1,9 @@
 // How a way on foot looks that plan.js has put together: its passage, piece by piece, below and above the ground. The ticket hall
 // at its lower end is drawn by src/stations/hall.js, the raised hall by stations.js, the stairs at Masjid Jamek by jamekrooms.js.
 // What a place wants differently is in its own file as `walk`, see src/stations/README.md:
-//   legs: for each piece, by its id: { floor, wall, ceiling, band, windows: [from, to], posters, posts: [u], high, inside, shell }
-//     windows: metres above the floor or the steps, only above the ground. posts: where columns carry it, none if it is empty
+//   legs: for each piece, by its id: { floor, wall, ceiling, band, windows: [from, to], only, posters, posts: [u], high, inside, shell }
+//     windows: metres above the floor or the steps, only above the ground. only: on one side of a level piece, 1 to the right of people
+//     who walk along it, -1 to their left. posts: where columns carry it, none if it is empty
 //     *inside(t, leg, { from, to }): what else stands there. Stairs out of the ground are drawn in two parts: from and to are heights
 //     *shell(t, leg, ground): draws its outside, t.usual() the usual one. outline: false if it brings its own walls for the street, too
 //   In both, t is good for all pieces of src/stations/parts.js, along the piece and across it, with the boards of the station's file.
@@ -22,6 +23,7 @@ const deep = (leg) => leg.deep && leg.top === undefined;
 const looks = (passage) => passage.stations.map((st) => ownOf(st)?.file.walk).find(Boolean) ?? {};
 const look = (own, leg) => ({ floor: C.floor, wall: C.white, ceiling: C.ceil, ...(deep(leg) ? {} : { windows: [1, 2.5] }), ...own.legs?.[leg.id] });
 const height = ({ y, y2, long }, u) => y + ((y2 - y) * u) / long;
+const panesOf = ({ windows, only = 0 }, side) => (only && side !== only ? null : windows ?? null); // the windows on one side of a level piece
 
 // The two ends of a level piece at v: at a bend one side is longer.
 const ends = ({ start, end, long }, v) => [v * start, long + v * end];
@@ -43,13 +45,13 @@ function light(leg, { windows }, ground) {
 // ---------- the inside ----------
 
 function* room(t, leg, own) {
-  const { half, long, y, high } = leg, q = look(own, leg), k = q.windows?.map((h) => y + h) ?? null;
+  const { half, long, y, high } = leg, q = look(own, leg);
   slab(t, ring(leg), [], y, q.floor, KIND.tile);
   slab(t, ring(leg), [], y + high, q.ceiling, KIND.panel, 0.78);
   yield;
   for (const s of [-1, 1]) {
     const [a, c] = ends(leg, s * half);
-    side(t, [a, s * half], [c, s * half], y, y + high, { hex: q.wall, band: q.band ?? null, windows: k });
+    side(t, [a, s * half], [c, s * half], y, y + high, { hex: q.wall, band: q.band ?? null, windows: panesOf(q, s)?.map((h) => y + h) ?? null });
   }
   t.b.use(C.lamp, 0, { glow: 0.92 });
   for (let u = 1; u < long - 1.5; u += 3.4) t.b.box(u, Math.min(long - 0.6, u + 2.2), y + high - 0.05, y + high - 0.01, -0.1, 0.1, 'yxXzZ');
@@ -151,11 +153,11 @@ const lowest = (leg, us, ground) => Math.min(...us.flatMap((u) => [-leg.half, le
 
 // A level piece from outside: its floor, its walls up to the windows and above them, its roof, and columns to the ground.
 function hull({ b }, leg, q, ground) {
-  const { half, high, long, y } = leg, dry = { night: 0.25 }, roof = y + high + 0.15, w = half + WALL, [z0, z1] = q.windows ?? [high, high];
+  const { half, high, long, y } = leg, dry = { night: 0.25 }, roof = y + high + 0.15, w = half + WALL;
   const line = ring(leg, w), level = (h, up) => (up ? [...line].reverse() : line).map(([u, v]) => [u, h, v]);
   b.use(C.stone, KIND.concrete, dry).face(level(y - SLAB, false));
   for (const s of [-1, 1]) {
-    const [a, c] = ends(leg, s * w), strip = (lo, hi) => {
+    const [a, c] = ends(leg, s * w), [z0, z1] = panesOf(q, s) ?? [high, high], strip = (lo, hi) => {
       const f = [[a, lo, s * w], [c, lo, s * w], [c, hi, s * w], [a, hi, s * w]];
       b.face(s > 0 ? f : f.reverse());
     };

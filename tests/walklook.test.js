@@ -83,3 +83,19 @@ test('on stairs one looks out of windows, as soon as they are above the ground',
   assert.deepEqual(blind, []);
   assert.deepEqual(closed.filter((s) => !s.endsWith('a wall or a ceiling a wall or a ceiling')), []);
 });
+
+// Looks at a piece from outside, from its side k, at the height of its windows: what comes first?
+function fromOutside(id, u, k) {
+  const l = leg(id), [x, z] = spot(l, u, k * 7), [x1, z1] = spot(l, u, 0), y = l.y + 1.7, { around, seen } = look([low, high], { glass: true });
+  around({ x, y, z }, 9);
+  return seen(x, y, z, x1, y, z1)?.what ?? null;
+}
+
+test('windows on one side only: there one looks out, on the other side is a wall, also seen from the street', () => {
+  const u = leg('bridge').long / 2 + 0.3, both = () => [-1, 1].map((k) => [sideways('bridge', u, k)[0], fromOutside('bridge', u, k)]);
+  const pane = both()[0], wall = [sideways('up', 1, 1)[0], 'a wall or a ceiling'];
+  assert.deepEqual(both(), [pane, pane]);
+  assert.notDeepEqual(pane, wall);
+  withLook({ legs: { bridge: { only: 1 } } }, () => assert.deepEqual(both(), [wall, pane]));
+  withLook({ legs: { bridge: { only: -1 } } }, () => assert.deepEqual(both(), [pane, wall]));
+});
