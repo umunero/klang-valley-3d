@@ -6,7 +6,7 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { ENDING, INSIDE, OUTSIDE, SIGNS, STRIPS, TICKETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { ENDING, INSIDE, OUTSIDE, SCREENS, SIGNS, STRIPS, TICKETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
 import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { PITCH, lanesOf } from '../src/stations/hall/fittings.js';
@@ -97,6 +97,18 @@ test('beside Pintu C one walks as far as one sees, up to the dark red wall', () 
   }
 });
 
+test('at the gates towards Low Yat a column stands on either side of the lanes, and before each a blue screen looks at who comes through', () => {
+  const { u, v0, v1 } = GATES[1], y = st.y + HALL + 1.2;
+  for (const [a, b, turn] of SCREENS.slice(0, 2)) {
+    const [x, z] = [-Math.cos(turn), -Math.sin(turn)], to = [u - a, (v0 + v1) / 2 - b], l = Math.hypot(...to); // turn: the way somebody walks who reads it
+    assert.ok((x * to[0] + z * to[1]) / l > 0.8, `the one at ${a}, ${b} looks at the lanes`);
+    assert.ok(b < v0 + 0.1 || b > v1 - 0.1, `the one at ${a}, ${b} hangs beside them`);
+    const from = toWorld(st, a, b), back = toWorld(st, a - x, b - z);
+    assert.ok(solids.clear(from[0], y, from[1], back[0], y, back[1]) < 0.75, `behind the one at ${a}, ${b} stands a column`);
+  }
+  assert.ok(reached([0, 0], false)([35.6, -9.2]), 'one still walks past it to Pintu C');
+});
+
 test('nowhere in the hall one looks in between a floor, a wall and a ceiling', async () => {
   const { by } = await import('./place.js'), { look } = await import('./drawn.js'); // only now, when the looks of the stations are known
   const kl = by('KG18A'), { around, seen } = look([kl]), base = kl.ys[0], F = base + HALL, R = F + hall.high, shape = [hall.outline, ...hall.blocks, ...hall.openings], first = 1 + hall.blocks.length;
@@ -138,12 +150,44 @@ test('no board of the hall has the name of one on the platforms: they share a pi
   assert.deepEqual(Object.keys(boards).filter((name) => name in rooms), []);
 });
 
-test('both sides of a sign are of one size, and no row on it is lower than 0.3 m', () => {
-  SIGNS.forEach(({ front, back, ahead, behind, w }, i) => {
-    const a = boards[ahead], b = boards[behind];
+test('the signs are as thin as in the films: three rows of 0.2 m on both sides, whatever is written on them, and only two at the narrow stair', () => {
+  SIGNS.forEach(({ at, front, back, ahead, behind, w }, i) => {
+    const a = boards[ahead], b = boards[behind], rows = Math.abs(at[0] + 37.8) < 1.5 ? 2 : 3;
     assert.deepEqual([a.w, a.h], [b.w, b.h], `sign ${i}`);
-    assert.ok(a.h / Math.max(front.length, back.length) >= 0.3 * (a.w / w) - 1, `sign ${i}: ${a.h} dots`);
+    assert.deepEqual([front.length, back.length], [rows, rows], `sign ${i}`);
+    assert.ok(Math.abs(a.h / (a.w / w) / rows - 0.2) < 0.005, `sign ${i}: ${a.w} x ${a.h} dots for ${w} m`);
   });
+});
+
+test('one can read the signs: what they name is written in letters 0.09 m high, and the longest names of places in letters of 0.06 m', async () => {
+  const { createCanvas } = await import('@napi-rs/canvas'), small = [];
+  for (const { ahead, behind, w } of SIGNS) for (const name of [ahead, behind]) {
+    const board = boards[name], g = createCanvas(board.w, board.h).getContext('2d'), own = g.fillText.bind(g);
+    g.fillText = (text, x, y) => {
+      const high = (Number(g.font.match(/([\d.]+)px/)[1]) * 0.7 * w) / board.w, main = /^(Pintu|Platform|Keluar)/.test(text); // a capital letter is 0.7 of the size of its font
+      if (text !== 'KG' && high < (main ? 0.09 : 0.06)) small.push(`"${text}" ${high.toFixed(3)} m`);
+      own(text, x, y);
+    };
+    board.paint(g, board.w, board.h);
+  }
+  assert.deepEqual([...new Set(small)], []);
+});
+
+test('the blue screens say which train leaves from which platform, and no times', async () => {
+  const { createCanvas } = await import('@napi-rs/canvas'), { w, h, paint } = boards.screen, g = createCanvas(w, h).getContext('2d'), said = [];
+  g.fillText = (text) => said.push(text);
+  paint(g, w, h);
+  assert.deepEqual(said.filter((text) => /^(Platform|KAJANG|KWASA)/.test(text)), ['Platform 1', 'KAJANG', 'Platform 2', 'KWASA DAMANSARA']);
+  assert.ok(!said.some((text) => /min|\d[:.]\d/i.test(text)), said.join(', '));
+});
+
+test('beside the desk at the Lot 10 gates the wall is as in the film: a door and two dark windows, a banner and a list before them, and a blue screen', () => {
+  const here = OUTSIDE.filter(([, u, v]) => u < -48.6 && u > -56.6 && v < -9).sort((a, b) => b[1] - a[1]), free = reached([0, 0], false);
+  assert.deepEqual(here.map(([name]) => name), ['staff', 'window', 'window']);
+  const [u, v, turn] = SCREENS[2];
+  assert.ok(Math.abs(u - (here[1][1] + here[2][1]) / 2) < 0.6 && v > -9.1 && v < -7.8 && Math.abs(turn + Math.PI / 2) < 0.3, 'the screen hangs between the windows and looks into the hall');
+  for (const p of [[-53.7, -9.1], [-54.9, -9.05]]) assert.ok(!free(p), `something stands at ${p}`);
+  for (const p of [[-49.4, -8.9], [-57.6, -7.9], [-61, -8]]) assert.ok(free(p), `one gets to ${p}`);
 });
 
 test('the strips in the floor lead through the wide gates to the ways up, without a gap, and one lies across the way before Pintu A', () => {

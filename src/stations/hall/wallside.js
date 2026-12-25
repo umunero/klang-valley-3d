@@ -185,6 +185,31 @@ export function sheets(t, F, { u, v, turn, w = 1.62, h = 1.66, y = 0.8 }) {
   });
 }
 
+// A window with nobody behind it: dark glass in a thin frame, and in it a lamp of the hall. y: its lower edge.
+export function darkPane(t, F, { u, v, turn, w = 1.8, h = 1.45, y = 1.25 }) {
+  standing(t, u, F, v, turn, ({ b, plain }) => {
+    const c = w / 2;
+    if (!plain) { b.use(0x6d7276, KIND.paint, ON); pad(b, PROUD, y - 0.03, y + h + 0.03, -c - 0.03, c + 0.03); }
+    b.use(0x18202a, KIND.paint, ON);
+    pad(b, PROUD * 2, y, y + h, -c, c);
+    if (plain) return;
+    b.use(0x8c98a3, KIND.paint, ON);
+    pad(b, PROUD * 3, y + h * 0.8, y + h * 0.83, -c * 0.3, c * 0.75);
+  });
+}
+
+// A banner that stands by itself on a flat foot. w, h: the size of its board `name`.
+export function banner(t, F, { u, v, turn, w = 0.85, h = 2, name }) {
+  standing(t, u, F, v, turn, (o) => {
+    const { b, plain } = o, c = w / 2, x = 0.014 + PROUD;
+    b.use(0xa9aeb2, KIND.steel, ON);
+    block(b, -0.14, 0.1, 0, 0.06, -c, c, plain ? 'XY' : 'xXYzZ', 0.9);
+    block(b, -0.014, 0.014, 0.06, h + 0.07, -c, c, plain ? 'x' : 'xYzZ', 0.9);
+    board(o, name, [[x, 0.06, c], [x, 0.06, -c], [x, h + 0.06, -c], [x, h + 0.06, c]]);
+    around(o, -0.14, 0.1, -c, c, h);
+  });
+}
+
 // A closed roller shutter, flat in a white wall.
 export function shutter(t, F, R, { u, v, turn, w = 2.15, h = 2.46 }) {
   standing(t, u, F, v, turn, ({ b, plain }) => {

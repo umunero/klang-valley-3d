@@ -742,8 +742,24 @@ export function menu(o, x, y, z, w, h, hex, ink, n = 3) {
   flat(b, ring(14, (a) => [x + PROUD, y - h * 0.56 + Math.sin(a) * r, z - w * 0.77 + Math.cos(a) * r]), [1, 0, 0]);
 }
 
+// Shelves at the side of a kiosk, w long: a picture of goods behind five real boards, and a lit screen over it, up to `top`.
+function shelves(o, name, w, low, top) {
+  const { b, plain } = o, c = w / 2 - 0.05, x = 0.13, foot = 0.14, step = (low - 0.05 - foot) / 5;
+  board(o, name, [[PROUD, foot, c], [PROUD, foot, -c], [PROUD, foot + step * 5, -c], [PROUD, foot + step * 5, c]]);
+  menu(o, PROUD, top - 0.05, c, c * 2, top - low - 0.1, 0x1f8fd0, 0xe4f5ff, 2);
+  if (!plain) {
+    b.use(0x26282c, KIND.paint, ON);
+    for (const k of [-1, 1]) block(b, 0, x, 0, low - 0.01, Math.min(k * c, k * (c + 0.05)), Math.max(k * c, k * (c + 0.05)), 'XzZ');
+    b.box(0, x, low - 0.05, low - 0.01, -c, c, 'XYy');
+    b.use(0x5f3f2a, KIND.paint, ON);
+    for (let i = 0; i < 5; i++) b.box(PROUD, x - 0.01, foot + step * i - 0.02, foot + step * i, -c, c, i ? 'XYy' : 'XY');
+  }
+  around(o, 0, x, -c - 0.05, c + 0.05, low);
+}
+
 // A kiosk at a wall: an open counter, behind it a lit wall with shelves full of coloured goods, and three coloured screens over it. w: from 2 on.
-export function* kiosk(t, F, R, { u, v, turn, w = 5, deep = 2.5 }) {
+// side: a board with a picture of goods in five rows, for its two sides. Real shelves stand before it, and a screen is over it.
+export function* kiosk(t, F, R, { u, v, turn, w = 5, deep = 2.5, side }) {
   const { plain } = t, high = R - F, half = w / 2, top = Math.min(2.8, high - 0.08), low = top - 0.52, here = (make) => standing(t, u, F, v, turn, make);
   here((o) => {
     const { b } = o;
@@ -761,6 +777,7 @@ export function* kiosk(t, F, R, { u, v, turn, w = 5, deep = 2.5 }) {
     [[0xf07a1c, 0xfff1dc], [0xd9337f, 0xffe3ef], [0x1f8fd0, 0xe4f5ff]].forEach(([hex, ink], i) => menu(o, deep - 0.22 + PROUD, top - 0.05, half - 0.2 - each * i - 0.04, each - 0.08, 0.42, hex, ink, 2));
     around(o, 0, deep, -half, half, low);
   });
+  if (side) for (const k of [-1, 1]) here(({ at }) => { const long = deep - 0.66, [x, z] = at(long / 2, k * half); standing(t, x, F, z, turn + (k * Math.PI) / 2, (o) => shelves(o, side, long, low, top)); }); // up to the counter
   yield;
   here((o) => {
     const { b, g } = o, front = deep - 0.62;
@@ -868,13 +885,13 @@ export function standee(t, F, { u, v, turn, name }) {
   });
 }
 
-// Posts for a queue at the places [u, v], with a black band from each to the next.
-export function posts(t, F, points, belt = 0x1a1b1e) {
+// Posts for a queue at the places [u, v], with a band from each to the next. belt: its colour, pole: that of the posts.
+export function posts(t, F, points, belt = 0x1a1b1e, pole = STEEL) {
   const { b, plain } = t;
   points.forEach(([u, v], i) => {
     standing(t, u, F, v, 0, (o) => {
       b.use(0x2b2e32, KIND.steel, ON).tube([0, 0.003, 0], [0, 0.03, 0], 0.17, 0.15, plain ? 6 : 14);
-      b.use(STEEL, KIND.steel, ON).tube([0, 0.03, 0], [0, 0.94, 0], 0.03, 0.03, plain ? 4 : 8, false);
+      b.use(pole, KIND.steel, ON).tube([0, 0.03, 0], [0, 0.94, 0], 0.03, 0.03, plain ? 4 : 8, false);
       if (!plain) b.use(BLACK, KIND.paint, ON).tube([0, 0.84, 0], [0, 0.985, 0], 0.036, 0.036, 8);
       o.wall(-0.1, 0, 0.1, 0, -0.2, 1.2);
       o.wall(0, -0.1, 0, 0.1, -0.2, 1.2);
@@ -925,18 +942,15 @@ function rodsOf(o, dark, y, high, half) {
   for (const s of [-1, 1]) { const z = s * 0.76 * (half - 0.035); cased(o, dark, -0.012, 0.012, y, high, z - 0.012, z + 0.012, false); }
 }
 
-// The black board over the middle of a row of gates from v0 to v1, 1.55 m long: four yellow squares with round signs, for those who walk in the
-// direction `turn`. Its back is black. For both directions hang two of them back to back, 0.2 m apart.
+// The yellow plate over the middle of a row of gates from v0 to v1, 1.7 m long: four black signs side by side, for those who walk in the
+// direction `turn`. Its back is empty. For both directions hang two of them back to back, 0.2 m apart.
 export function overGates(t, F, R, { u, v0, v1, turn }) {
-  const high = R - F, size = 0.35, [low, k] = hangs(high, size), s = size * k, y = low + RIM, step = s + 0.03, half = step * 2 - 0.015 + RIM;
+  const high = R - F, [low, k] = hangs(high, 0.34), h = 0.34 * k, y = low + RIM, c = h * 2.5;
   standing(t, u, F, (v0 + v1) / 2, turn, (o) => {
-    const go = o.part('go'), stop = o.part('stop'), dark = spot(go, 0.02, 0.02), x = -0.04 - PROUD;
+    const face = o.part('lanes'), yellow = spot(face, 0.02, 0.1), dark = spot(face, 0.14, 0.5), x = -0.04 - PROUD;
     hung(o, () => {
-      [go, stop, stop, go].forEach((part, i) => {
-        const z = (i - 1.5) * step;
-        put(o, part, [x, y, z - s / 2], [x, y, z + s / 2], [x, y + s, z + s / 2], [x, y + s, z - s / 2]);
-      });
-      cased(o, dark, -0.04, 0.04, low, y + s + RIM, -half, half);
-    }, () => rodsOf(o, dark, y + s + RIM, high, half));
+      put(o, face, [x, y, -c], [x, y, c], [x, y + h, c], [x, y + h, -c]);
+      cased(o, yellow, -0.04, 0.04, y - 0.006, y + h + 0.006, -c - 0.006, c + 0.006);
+    }, () => rodsOf(o, dark, y + h + 0.006, high, c));
   });
 }
