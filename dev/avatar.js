@@ -1,0 +1,157 @@
+// The avatar on its own, in the light of the game. avatarView.sheet({...}) makes one picture of many views and gives it back as a JPEG.
+// Open avatar.html, then in the console: await avatarView.sheet({ who: ['old', 'student'], views: ['front', 'back'] })
+
+import * as THREE from 'three';
+import { LEVELS } from '../src/core/settings.js';
+import { Avatar } from '../src/life/avatar.js';
+import { LOOKS } from '../src/life/avatar-dress.js';
+import { Crowd, PLAYER_SHAPE, peopleMaterials } from '../src/life/people.js';
+import { CityLight } from '../src/world/citylight.js';
+import { Picture } from '../src/world/picture.js';
+import { shared, tune, useNoise } from '../src/world/shade.js';
+import { makeShopArt } from '../src/world/shopart.js';
+import { Sky } from '../src/world/sky.js';
+import { noise } from '../src/world/spots.js';
+
+const ask = new URLSearchParams(location.search);
+const quality = LEVELS[ask.get('level') ?? 'medium'];
+const holder = document.querySelector('#view');
+const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, preserveDrawingBuffer: true });
+holder.append(renderer.domElement);
+renderer.shadowMap.enabled = true;
+const picture = new Picture(renderer, quality);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(30, 1, 0.12, 70000);
+useNoise(noise());
+makeShopArt();
+const sky = new Sky(scene, renderer, quality);
+sky.view = quality.view;
+const light = new CityLight(renderer, scene, quality);
+const open = new THREE.DataTexture(Uint8Array.of(255, 20, 0, 255), 1, 1);
+open.needsUpdate = true;
+shared.uOpen.value = open;
+shared.uReach.value = quality.reach;
+
+// A pavement
+{
+  const g = new THREE.PlaneGeometry(400, 400, 1, 1);
+  g.rotateX(-Math.PI / 2);
+  const m = tune(new THREE.MeshLambertMaterial(), 'avatar-ground', {
+    vertexTop: 'varying vec2 vP;', vertex: 'vP = position.xz;', top: 'varying vec2 vP;',
+    color: `vec2 w = fwidth(vP);
+      float tile = max(band(vP.x / 0.6, -0.01, 0.01, w.x / 0.6), band(vP.y / 0.6, -0.01, 0.01, w.y / 0.6));
+      diffuseColor.rgb = vec3(0.30, 0.29, 0.27) * (0.82 + 0.36 * texture2D(uNoise, vP * 0.4).g) * (1.0 - 0.35 * tile);`,
+  });
+  const land = new THREE.Mesh(g, m);
+  land.receiveShadow = true;
+  scene.add(land);
+}
+
+const mats = peopleMaterials();
+const people = {};
+const slot = (k) => ({ x: 0, z: (k - 1.5) * 1.3 });
+const names = ['old', ...Object.keys(LOOKS)];
+names.forEach((name, k) => {
+  const at = slot(k);
+  if (name === 'old') {
+    const crowd = new Crowd(scene, PLAYER_SHAPE, 1, mats);
+    crowd.dress(0, { top: 0xe8b23a, bottom: 0x2b3345, skin: 0xb98360, hair: 0x17120f });
+    people[name] = { at, old: crowd };
+  } else {
+    const avatar = new Avatar(scene, mats.light, { look: LOOKS[name], shadows: true, plain: ask.has('plain') });
+    people[name] = { at, avatar };
+  }
+});
+
+// Where somebody stands, and how: the same fields as the player.
+const state = (pose, at) => {
+  const p = { x: at.x, y: 0, z: at.z, turn: 0, step: 0, stride: 0, sit: 0, air: 0, speed: 0, vy: 0, high: 0 };
+  if (pose === 'walk') Object.assign(p, { stride: 1, step: 1.0, speed: 1.4 });
+  if (pose === 'run') Object.assign(p, { stride: 2, step: 0.6, speed: 5 });
+  if (pose === 'sit') Object.assign(p, { sit: 1 });
+  if (pose === 'jump') Object.assign(p, { air: 1, vy: 3, high: 0.4, y: 0.4 });
+  return p;
+};
+const VIEWS = {
+  front: { dx: 3.6, dy: 1.15, dz: 0, aim: 0.9, fov: 32 },
+  back: { dx: -3.6, dy: 1.15, dz: 0, aim: 0.9, fov: 32 },
+  side: { dx: 0, dy: 1.15, dz: 3.6, aim: 0.9, fov: 32 },
+  three: { dx: 2.6, dy: 1.3, dz: 2.6, aim: 0.9, fov: 32 },
+  face: { dx: 1.0, dy: 1.66, dz: 0.28, aim: 1.64, fov: 28 },
+  faceside: { dx: 0.3, dy: 1.66, dz: 1.0, aim: 1.64, fov: 28 },
+  upper: { dx: 2.0, dy: 1.45, dz: 0.8, aim: 1.2, fov: 30 },
+  hands: { dx: 1.3, dy: 0.9, dz: 0.9, aim: 0.85, fov: 30 },
+  feet: { dx: 1.6, dy: 0.5, dz: 1.2, aim: 0.3, fov: 30 },
+  back2: { dx: -2.2, dy: 1.5, dz: -1.0, aim: 1.2, fov: 30 },
+};
+
+const TITLES = { old: 'today', student: 'A student', office: 'B office', traveller: 'C traveller' };
+let clock = 1000;
+async function tile(ctx, who, pose, view, hours, x0, y0, w, h, label) {
+  const v = VIEWS[view], { at } = people[who];
+  for (const k of names) {
+    const p = people[k];
+    if (p.old) p.old.hide(0), p.old.show(0);
+    if (p.avatar) p.avatar.mesh.visible = false;
+  }
+  const p = state(pose, at), one = people[who];
+  if (one.old) {
+    one.old.set(0, p.x, p.y, p.z, p.turn, p.step, p.stride, p.sit, p.air);
+    one.old.show(1);
+  } else {
+    for (let i = 0; i < 4; i++) one.avatar.draw(p, (clock += 16));
+  }
+  renderer.setSize(w, h);
+  picture.resize(w, h);
+  camera.aspect = w / h;
+  camera.fov = v.fov;
+  camera.position.set(at.x + v.dx, v.dy, at.z + v.dz);
+  camera.lookAt(at.x, v.aim, at.z);
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld(true);
+  sky.set(hours);
+  shared.uEye.value.set(at.x, 0, at.z);
+  shared.uTime.value = 5;
+  for (let i = 0; i < 3; i++) {
+    light.stale = true;
+    light.age = 9;
+    light.update(at.x, 0, at.z, sky.dir, 1);
+    sky.clouds.update(5, 40, -0.02);
+    sky.follow(at.x, 0, at.z);
+    picture.draw(scene, camera);
+    await new Promise((r) => setTimeout(r, 25));
+  }
+  ctx.drawImage(renderer.domElement, x0, y0, w, h);
+  if (label) {
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(x0, y0, ctx.measureText(label).width + 14, 20);
+    ctx.fillStyle = '#fff';
+    ctx.fillText(label, x0 + 7, y0 + 14);
+  }
+}
+
+window.avatarView = {
+  // who: names of people in the columns. rows: [{ view, pose }]. Gives back a JPEG as a data address.
+  async sheet({ who = ['old', 'student'], rows = [{ view: 'front', pose: 'stand' }], hours = 11, w = 300, h = 420, quality = 0.88, labels = true } = {}) {
+    const canvas = document.createElement('canvas');
+    canvas.width = w * who.length;
+    canvas.height = h * rows.length;
+    const ctx = canvas.getContext('2d');
+    ctx.font = '12px sans-serif';
+    ctx.fillStyle = '#222';
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    for (let r = 0; r < rows.length; r++) {
+      for (let c = 0; c < who.length; c++) {
+        const { view, pose, h: hh = hours } = rows[r];
+        await tile(ctx, who[c], pose, view, hh, c * w, r * h, w, h, labels ? `${TITLES[who[c]] ?? who[c]}  ${view}${pose === 'stand' ? '' : ` ${pose}`}` : '');
+      }
+    }
+    return canvas.toDataURL('image/jpeg', quality);
+  },
+  async save(name, data) {
+    const r = await fetch(`/__save?name=${encodeURIComponent(name)}`, { method: 'POST', body: data });
+    return r.text();
+  },
+  names, people, scene, camera, renderer,
+};
+window.ready = true;
