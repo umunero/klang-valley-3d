@@ -8,10 +8,12 @@ import { DOOR, FLOOR, toWorld } from '../shared/station.js';
 await import('./looks.js');
 const { network, stations, world } = await import('./place.js'), { drawn } = await import('./drawn.js');
 
-const EYES = 1.6, BACK = 4, ROWS = [2.68, 2.87, 3.06], OFF = 0.19; // metres above the platform, the last three on the boards. OFF: just behind their face
+const EYES = 1.6, BACK = 4; // metres above the platform, and from the doors
+// Three heights on the boards, and just behind their face. A station that draws the whole room itself has boards of its own.
+const USUAL = { rows: [2.68, 2.87, 3.06], off: 0.19 }, OWN = { rows: [2.4, 2.51, 2.62], off: 0.13 };
 
 for (const st of network.stations.filter((q) => q.kind === 'under')) {
-  const s = stations.list[st.id];
+  const s = stations.list[st.id], { rows: ROWS, off: OFF } = s.own?.file.room?.whole ? OWN : USUAL;
   if (s.style === 'KT') continue; // there no doors stand before the train, and the boards hang from the ceiling
 
   test(`${Object.values(st.codes)[0]} ${st.name}: one can read the boards over the platform doors`, () => {

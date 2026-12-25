@@ -5,6 +5,7 @@
 import { FLOOR, OUT, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat } from '../world/fronts.js';
+import { open as anyShape } from './hall/open.js';
 import { LAMP, YELLOW, board, gates, standing } from './parts.js';
 
 const HALF = OUT.half; // half the width of the stairs and of the wells
@@ -32,6 +33,12 @@ const rect = ({ at: [u, v], dir: [du, dv], long = RUN, half = HALF }) => {
 // t: as in the room of a platform, with `escalator`, `floor` and `wall`.
 export function* build(t, plan) {
   const { b, plain } = t, { y: F, high, rooms, wells, exits, look } = plan, R = F + high, night = 0.7;
+  if (plan.outline) {
+    // A hall of any shape: hall/open.js. What stands in it, its escalators and its ways up it brings by itself.
+    yield* anyShape(t, plan);
+    if (plan.more) yield* plan.more(t, { F, R, lit: LIT, plain });
+    return;
+  }
   const deep = depth(t, plan), down = deep * SLOPE;
   const ups = [...exits, ...(plan.links ?? [])].map(rect), downs = wells.map((w) => rect({ long: down, ...w }));
   // What people bump into is looked up in a circle round the station (`s.r`, with the stairs in it). A long tunnel can reach out
@@ -225,8 +232,8 @@ export class Hall {
     if (y > zone(plan)) {
       this.view.roof = s.st.y + plan.y + plan.high - 0.3 + Math.max(0, y - plan.y);
       game.view = this.view;
-      if (y < plan.y - TURN) this.down(s, plan);
-      else if (y > plan.y + TURN) this.up(s, plan);
+      if (y > plan.y + TURN) this.up(s, plan);
+      else if (y < plan.y - TURN && !plan.outline) this.down(s, plan); // from such a hall people walk on down to the platforms
     } else if (travel.at?.s !== s) {
       const lift = s.lifts.find((l) => y > l.y + TURN && y < l.y + 7 && this.away(s, [l.x - l.k * 4.5, l.z]) < 7);
       if (lift) game.fade(() => this.arrive(s, plan, lift.platform, lift.k));

@@ -66,6 +66,32 @@ test('nobody gets out but where a way begins, and nobody falls into an opening',
   assert.ok(sweep([15, 8], [15, 3]) < 1 && sweep([23, 3], [17, 3]) < 1, 'the other sides of the opening have a railing');
 });
 
+test('the dark band under the ceiling goes round every corner, and is closed where it ends', () => {
+  const band = (list) => {
+    const { pos, paint, idx } = list.b, out = [];
+    for (let i = 0; i < idx.length; i += 3) {
+      const c = [idx[i], idx[i + 1], idx[i + 2]], o = c[0] * 4;
+      if ((paint[o] << 16) + (paint[o + 1] << 8) + paint[o + 2] === plan.wall.band) out.push(c.map((n) => [pos[n * 3], pos[n * 3 + 1], pos[n * 3 + 2]]));
+    }
+    return out;
+  };
+  const over = (faces, u, v) => faces.some(([a, b, c]) => {
+    const d = (b[0] - a[0]) * (c[2] - a[2]) - (b[2] - a[2]) * (c[0] - a[0]);
+    if (Math.abs(d) < 1e-6) return false;
+    const q = ((u - a[0]) * (c[2] - a[2]) - (v - a[2]) * (c[0] - a[0])) / d, r = ((b[0] - a[0]) * (v - a[2]) - (b[2] - a[2]) * (u - a[0])) / d;
+    return q > -1e-6 && r > -1e-6 && q + r < 1 + 1e-6;
+  });
+  for (const list of [hall, low]) {
+    const faces = band(list);
+    // The corners of the room that stands in the hall, and the one where the hall gets wider: right before each of them, in the hall.
+    for (const [u, v] of [[29.85, 7.85], [33.15, 7.85], [33.15, 11.15], [29.85, 11.15], [39.9, 6.12]]) assert.ok(over(faces, u, v), `a gap before the corner at ${u}, ${v}`);
+    for (const [u, v] of [[0.2, 7], [35, 0.2], [31.5, 7.8], [43.8, 10.2], [20, 13.8]]) assert.ok(over(faces, u, v), `none along the wall at ${u}, ${v}`);
+    // It does not hang into the way out, and one does not look into it from there.
+    assert.ok(!over(faces, 43.8, 12));
+    for (const z of [10.5, 13.5]) assert.ok(faces.some((p) => p.every((q) => Math.abs(q[2] - z) < 0.01)), `open at its end at ${z}`);
+  }
+});
+
 test('what somebody else draws is only bumped into', () => {
   const walls = (u0, u1) => hall.faces.filter(({ p, n }) => n[2] > 0.9 && p.every(([x, , z]) => Math.abs(z) < 0.03 && x > u0 - 0.01 && x < u1 + 0.01) && Math.max(...p.map((q) => q[1])) > F + 2);
   assert.equal(walls(5, 26).length, 0);

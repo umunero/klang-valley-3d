@@ -4,7 +4,8 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
-import { built, painted } from './built.js';
+import { board } from '../src/stations/parts.js';
+import { built, hung, painted } from './built.js';
 
 const ROOM = 3.9, TUNNEL = 0x6f7376;
 const floorOf = (s, lv) => s.st.ys[lv] - s.st.y + FLOOR;
@@ -63,4 +64,24 @@ test('nobody stands in the openings of a floor, where escalators pass through it
   for (const u of [26.5, 32, 37.5]) assert.ok(!(stand(s, 1, u, v) > F - 1), `a floor in the opening at ${u}`);
   for (const [u, w] of [[24, v], [40, v], [32, v - 1.4], [32, v + 1.5]]) assert.ok(Math.abs(stand(s, 1, u, w) - F) < 0.01, `no floor beside it at ${u}, ${w.toFixed(1)}`);
   assert.ok(Math.abs(stand(s, 0, 32, middle(s.L.platforms[0], 32)) - floorOf(s, 0)) < 0.01, 'the other level has none');
+});
+
+test('a hall one walks down from has escalators of its own: the usual ones are not there', () => {
+  const y = 21, plain = { color: 0xffffff }, hall = { y, high: 3.5, outline: [[-30, -12], [30, -12], [30, 4], [-30, 4]], floor: plain, ceiling: plain, wall: plain, exits: [], wells: [], corners: [] };
+  const room = { whole: true, *build() {} }, s = built('KG18A', undefined, { room, hall });
+  assert.deepEqual(s.lifts, []);
+  assert.equal(mine.lifts.length, 4, 'without such a hall they stay');
+  // Nothing rises from the platforms: one stands on their floors or not at all.
+  for (const lv of [0, 1]) for (let u = -40; u <= 40; u += 0.5) for (const v of [-10.5, -9.5, -8, -6]) {
+    const [x, z] = toWorld(s.st, u, v), up = s.solids.floor(x, z, s.st.y + floorOf(s, lv) + 5.5, 0) - s.st.y;
+    assert.ok(Math.abs(up - floorOf(s, lv)) < 0.01, `something at ${u}, ${v}, ${(up - floorOf(s, lv)).toFixed(1)} m above level ${lv}`);
+  }
+});
+
+test('boards for the rooms below the ground only have a picture of their own', () => {
+  const plate = { w: 64, h: 32, text: 'x' }, hang = (t, name, F, u) => board(t, name, [[u, F + 2, -5], [u + 1, F + 2, -5], [u + 1, F + 2.5, -5], [u, F + 2.5, -5]]);
+  const s = built('KG18A', undefined, { boards: { street: plate }, rooms: { below: plate }, room: { whole: true, *build(t, { F }) { hang(t, 'below', F, 0); hang(t, 'street', F, 3); } } });
+  const far = (material) => hung(s, material).map(([[u]]) => Math.round(u));
+  assert.deepEqual(far(s.own.below), [0, 0], 'those of `rooms`, one on each platform');
+  assert.deepEqual(far(s.own.lit), [3, 3], 'and those that hang in the street too');
 });

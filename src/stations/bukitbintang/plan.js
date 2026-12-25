@@ -96,10 +96,11 @@ export const HALL = [
 ];
 export const HALL_RED = [-18.5, 20.4]; // so far the wall at RED is the red one. The rest of the hall is white. [M, P]
 
-// The ticket gates, two rows across the hall: between them one has paid. [M, P]
+// The ticket gates, two rows across the hall: between them one has paid. aisles: the middles of the lanes one walks through, on both sides
+// of a column; the wide one for wheelchairs is the first in the north-east and the last in the south-west. [M, P]
 export const GATES = [
-  { name: 'north-east', u: -43.6, v0: -8, v1: HALL_WALL, counter: { u: -45.6, v: -7.4, r: 1.6 } }, // the round white counter stands beside it
-  { name: 'south-west', u: 34.5, v0: -10.4, v1: HALL_WALL, office: { u0: 32, u1: 39, v0: 0.6, v1: HALL_WALL } }, // the office with a window beside it [P, its size E]
+  { name: 'north-east', u: -43.6, v0: -8, v1: HALL_WALL, aisles: [-7.07, -5.7, -4.55, -3.4, -0.9, 0.4, 1.7, 3.01], counter: { u: -52.6, v: -9.46, r: 2.6 } }, // the round white counter stands 9 m behind it, at the wall [P]
+  { name: 'south-west', u: 34.5, v0: -10.4, v1: HALL_WALL, aisles: [-9.64, -8.4, -7.16, -5.92, -4.68, -3.44, -0.55], office: { u0: 32, u1: 39, v0: 0.6, v1: HALL_WALL } }, // the office with a window beside it [P, its size E]
 ];
 export const SHOP = { u0: -63.8, u1: -58, v: -13.2 }; // its front, open to the hall [M, P]
 export const MACHINES = [{ u: -66.4, v: -7.2, faces: 1 }, { u: 50.6, v: -7.7, faces: -1 }]; // ticket machines, and to which side along u they look [M]

@@ -1,70 +1,22 @@
 // The way on foot through the MRT station Bukit Bintang: src/transit/walks/bukitbintang.js. Somebody walks from every Pintu to both
-// platforms, back up to the street and from one platform to the other, led by the guide, on floors and between walls made from plan.js.
+// platforms, back up to the street and from one platform to the other, led by the guide, through the rooms that are really built.
 // Run: node --test tests/bukitbintang-walk.test.js
 
+import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, OPENINGS, PLATFORM, RED, STAIRS } from '../src/stations/bukitbintang/plan.js';
-import { escalator, stairs } from '../src/stations/hall/flights.js';
-import { open, railing } from '../src/stations/hall/open.js';
-import { edges, pieces } from '../src/stations/hall/outline.js';
-import { wayUp } from '../src/stations/hall/ways.js';
-import { gates } from '../src/stations/parts.js';
+import { COLUMNS, EDGE, ESCALATORS, FLOORS, GATES, PLATFORM } from '../src/stations/bukitbintang/plan.js';
 import { Passage, passages } from '../src/transit/passage.js';
 import { Planner } from '../src/transit/planner.js';
 import { BUKIT_BINTANG } from '../src/transit/walks/bukitbintang.js';
 import { built, terrain } from './built.js';
-import { stage } from './stage.js';
 import { jumps, legsOf, play } from './walker.js';
 
 // ---------- the station ----------
 
-const block = (t, u0, u1, v0, v1, lo, hi) => { for (const [a, b, c, d] of [[u0, v0, u1, v0], [u1, v0, u1, v1], [u1, v1, u0, v1], [u0, v1, u0, v0]]) t.wall(a, b, c, d, lo, hi); };
-
-// What people stand on and bump into, in station coordinates.
-function* rooms(t) {
-  for (const [level, columns] of [['lower', COLUMNS.platform], ['upper', COLUMNS.platform]]) {
-    const y = FLOORS[level], { u0, u1, doors } = PLATFORM, holes = OPENINGS[level] ?? [];
-    for (const q of pieces([[[u0, RED], [u1, RED], [u1, doors], [u0, doors]], ...holes])) t.floor(q.map(([u, v]) => [u, y, v]));
-    block(t, u0, u1, RED, doors + 1, y - 0.5, y + CEILINGS[level]);
-    for (const u of columns) block(t, u - COLUMNS.long / 2, u + COLUMNS.long / 2, COLUMNS.v - COLUMNS.wide / 2, COLUMNS.v + COLUMNS.wide / 2, y, y + 3);
-    // Round the holes there are railings, but where the stairs arrive and where the escalators from below pass.
-    const pass = ESCALATORS.filter((e) => e.low === 'lower').map(({ v, foot, top }) => ({ at: [holes[0]?.[top > foot ? 1 : 0][0], v], half: ESCALATOR.wide / 2 })), [, back] = STAIRS.halves;
-    if (holes.length) for (const { a, b } of edges(holes, [...pass, { at: [back.top, back.v], half: back.wide / 2 }])) railing(t, y, a, b);
-  }
-  for (const { runs, v, low, high, foot, top } of ESCALATORS) yield* escalator(t, { foot: [foot, v], top: [top, v], y0: FLOORS[low], y1: FLOORS[high], wide: ESCALATOR.wide, through: low === 'lower' ? [FLOORS.upper] : [], runs });
-  for (const { v, wide, low, high, foot, top, flights, steps } of STAIRS.halves) yield* stairs(t, { foot: [foot, v], top: [top, v], y0: FLOORS[low], y1: FLOORS[high], wide, steps, flights, rest: STAIRS.rest });
-  const [u0, u1, v0, v1] = STAIRS.landing, y = FLOORS.middle;
-  t.floor([[u0 - 0.3, y, v0], [u1, y, v0], [u1, y, v1], [u0 - 0.3, y, v1]]);
-  for (const [a, b, c, d] of [[u0, v1, u1, v1], [u1, v1, u1, v0], [u1, v0, u0, v0]]) t.wall(a, b, c, d, y - 0.3, y + 2.5);
-  const hall = { y: FLOORS.hall, high: CEILINGS.hall }, ways = EXITS.map(({ dir, up, down, stairs: steps }) => {
-    const all = [[up, 'up'], [down, 'down'], [steps, 'stairs']].filter(([p]) => p), at = [0, 1].map((k) => all.reduce((sum, [p]) => sum + p[k] / all.length, 0));
-    const right = ([u, v]) => (v - at[1]) * dir[0] - (u - at[0]) * dir[1];
-    return { at, dir, half: all.length > 1 ? 1.85 : 1.4, rise: 3, lanes: all.sort((p, q) => right(p[0]) - right(q[0])).map(([, name]) => name) };
-  });
-  const heads = ESCALATORS.map(({ foot, top, v }) => ({ at: [top + Math.sign(top - foot) * ESCALATOR.comb, v], half: ESCALATOR.wide / 2 }));
-  yield* open(t, { ...hall, outline: HALL, openings: OPENINGS.hall, heads, rim: FLOORS.upper + CEILINGS.upper, gaps: ways.map(({ at, half }) => ({ at, half })), floor: { color: 0 }, ceiling: { color: 0 }, wall: { color: 0 } });
-  for (const u of COLUMNS.hall) block(t, u - COLUMNS.long / 2, u + COLUMNS.long / 2, COLUMNS.v - COLUMNS.wide / 2, COLUMNS.v + COLUMNS.wide / 2, hall.y, hall.y + 3);
-  for (const gate of GATES) {
-    gates(t, hall.y, gate, 1);
-    const { office: o, counter: c } = gate;
-    if (o) block(t, o.u0, o.u1, o.v0, o.v1, hall.y, hall.y + 3);
-    if (c) block(t, c.u - c.r, c.u + c.r, c.v - c.r, c.v + c.r, hall.y, hall.y + 1.2);
-  }
-  for (const way of ways) yield* wayUp(t, hall, way);
-}
-
 const s = built('KG18A', (st, { stations }) => passages(stations).set(st.id, new Passage(BUKIT_BINTANG, stations)));
 const { st, passage, solids } = s, { network } = s.all, planner = new Planner(network);
-{
-  const [{ walls, floors }] = stage(rooms).solids.extras, w = [], f = [];
-  for (let i = 0; i < walls.length; i += 6) w.push(...toWorld(st, walls[i], walls[i + 1]), ...toWorld(st, walls[i + 2], walls[i + 3]), st.y + walls[i + 4], st.y + walls[i + 5]);
-  for (let i = 0; i < floors.length; i += 3) f.push(...toWorld(st, floors[i], floors[i + 1]), st.y + floors[i + 2]);
-  solids.remove(s.inner.entries.at(-1)); // the rooms the station has until these are built. The stairs in the street stay
-  solids.add(s.x, s.z, 150, w, f);
-  s.lifts = []; // it has its own escalators
-}
 
 const own = ({ x, z }) => { const dx = x - st.x, dz = z - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
 const where = (p) => `${own(p).map((n) => n.toFixed(1)).join(', ')}, ${(p.y - st.y).toFixed(1)} above the rails`;
@@ -183,7 +135,7 @@ test('from anywhere in the station one gets to both platforms and to every Pintu
       const y = solids.floor(x, z, want + 0.3, 0.3);
       // Where nobody can stand, or where a wall is right beside them, and not below an escalator.
       if (Math.abs(y - want) > 0.3 || passage.part(x, y + 0.1, z) !== part || solids.push(x, z, 0.4, y + 0.45, y + 1.7).hit || solids.floor(x, z, y + 2.4, 0) > y + 0.7) continue;
-      if (part.platform !== undefined && v < EDGE) continue; // closed off between and below the escalators
+      if (part.platform !== undefined && (v < EDGE || COLUMNS.platform.some((c) => Math.abs(u - c) < COLUMNS.long / 2 && Math.abs(v - COLUMNS.v) < COLUMNS.wide / 2))) continue; // closed off between and below the escalators, or in a column
       if (part.y === st.y + FLOORS.hall && GATES.some(({ office: o }) => o && u > o.u0 && u < o.u1 && v > o.v0)) continue;
       i++;
       const exit = i % s.exits.length, e = s.exits[exit];

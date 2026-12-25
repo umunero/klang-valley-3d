@@ -8,7 +8,11 @@ import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
+import { hall, boards as inside } from './bukitbintang/concourse.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
+import { CEILINGS } from './bukitbintang/plan.js';
+import { platforms } from './bukitbintang/platforms.js';
+import { rooms } from './bukitbintang/signs.js';
 import { shell } from './bukitbintang/shell.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
@@ -23,23 +27,6 @@ const boards = {
   trains: { text: '↓  Tren MRT', sub: 'Escalator and stairs to the trains', back: MRT, w: 440, h: 120 },
   mono: { text: 'Bukit Bintang', ink: '#ffffff', back: '#5fa52a', code: ['MR6', '#2f6b12'], w: 700, h: 88 },
   postA: entrance('A'), postC: entrance('C'), postD: entrance('D'), postE: entrance('E'), postF: entrance('F'),
-  exits: {
-    w: 680, h: 300, back: '#22262b', weight: 600,
-    lines: [['A', 'Changkat Bukit Bintang, Jalan Alor'], ['C', 'Plaza Low Yat, Monorail'], ['D', 'Lot 10, Fahrenheit 88, Pavilion'], ['E', 'Hotels, Jalan Bukit Bintang'], ['F', 'Jalan Sultan Ismail, Ain Arabia']],
-  },
-  // In the hall below ground.
-  wayOut: { lines: [[null, 'Keluar: Pintu A, C, D, E, F', 'up']], w: 390, h: 81, back: '#22262b' },
-  goWest: { lines: [['D', 'Lot 10, Pavilion', 'up'], ['E', 'Jalan Bukit Bintang', 'up'], ['F', 'Jalan Sultan Ismail', 'up'], [null, 'A and C: behind you', 'down']], w: 510, h: 184, back: '#22262b' },
-  goEast: { lines: [['C', 'Low Yat, monorail', 'up'], ['A', 'Jalan Alor', 'up'], [null, 'D, E and F: behind you', 'down']], w: 510, h: 184, back: '#22262b' },
-  turnWest: { lines: [['F', 'Jalan Sultan Ismail', 'left'], ['D', 'Lot 10, Pavilion', 'up'], ['E', 'Jalan Bukit Bintang', 'up']], w: 510, h: 184, back: '#22262b' },
-  turnEast: { lines: [['C', 'Low Yat, monorail', 'left'], ['A', 'Jalan Alor', 'up']], w: 510, h: 139, back: '#22262b' },
-  turnEnd: { lines: [['E', 'Jalan Bukit Bintang', 'left'], ['D', 'Lot 10, Pavilion', 'right']], w: 510, h: 139, back: '#22262b' },
-  ...Object.fromEntries(['up', 'left', 'right'].map((way) => [`trains${way[0].toUpperCase()}${way.slice(1)}`, { lines: [['1', 'to Kajang', way], ['2', 'to Kwasa Damansara', way]], w: 381, h: 118, back: MRT }])),
-  platform1: { lines: [['1', 'to Kajang', 'down']], w: 381, h: 82, back: MRT }, platform2: { lines: [['2', 'to Kwasa Damansara', 'down']], w: 381, h: 82, back: MRT },
-  ...Object.fromEntries([['A', 'Jalan Alor, Changkat'], ['C', 'Plaza Low Yat, monorail'], ['D', 'Lot 10, Pavilion'], ['E', 'Jalan Bukit Bintang'], ['F', 'Jalan Sultan Ismail']].flatMap(([k, words]) => [
-    [`pintu${k}`, { lines: [[k, `Pintu ${k}: ${words}`, 'up']], w: 510, h: 89, back: '#22262b' }], [`floor${k}`, { text: k, ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 }],
-  ])),
-  desk: { text: 'Perkhidmatan Pelanggan', sub: 'Customer service', ink: NIGHT, back: WHITE, w: 345, h: 89 },
   toLot10: { text: 'Lot 10', back: '#1f8f63', w: 336, h: 56 }, toSungei: { text: 'Sungei Wang', back: '#d98a12', w: 336, h: 56 },
   // Arms of the signposts.
   armMrt: { text: 'MRT Bukit Bintang', back: MRT, w: 336, h: 56 }, armMono: { text: 'Monorel', back: '#5a9a10', w: 336, h: 56 },
@@ -117,141 +104,6 @@ function porch({ b, g, plain, wall, high }, x0, x1, z0, z1) {
   b.use(0xfff4dc, 0, { glow: 0.95 });
   for (const z of plain ? [-1.2] : [0.6, -1.2, -3]) b.beam([x0 + 0.4, y(z) - 0.26, z], [x1 - 0.4, y(z) - 0.26, z], 0.09, 0.04);
 }
-
-// ---------- the platforms below ground ----------
-
-const REDS = [0xd8281c, 0xc21f17, 0xe5402c, 0xa81712, 0xcf2a20];
-
-// Slanted panels in all shades of red, between u0 and u1 along the station. k: the side it looks to.
-function* redWall({ b, plain }, { u0, u1, F, R, wall, k, n, rows, skip = () => false }) {
-  if (plain) rows = 2;
-  const high = (R - F - 0.45) / rows, slant = high * 0.55, lit = 0.84;
-  for (let r = 0; r < rows; r++) {
-    yield;
-    const y0 = F + 0.22 + r * high, y1 = y0 + high - 0.05, lean = r % 2 ? -slant : slant;
-    for (let u = u0 + 0.3; u < u1 - 1.2; ) {
-      const long = (plain ? 4 : 1.5) + ((n * 29) % 7) * 0.32, to = Math.min(u1 - 0.7, u + long);
-      n++;
-      if (skip((u + to) / 2)) {
-        u = to;
-        continue;
-      }
-      const out = [0.045, 0.1, 0.07][n % 3], c = [[u, y0], [to - 0.05, y0], [to - 0.05 + lean, y1], [u + lean, y1]];
-      const at = ([x, y], o) => [Math.max(u0, Math.min(u1, x)), y, wall(x) + k * o];
-      b.use(REDS[(n * 7) % REDS.length], KIND.paint, { lit });
-      flat(b, c.map((q) => at(q, out)), [0, 0, k]);
-      if (!plain) c.forEach((q, i) => { const w = c[(i + 1) % 4]; flat(b, [at(q, 0), at(w, 0), at(w, out), at(q, out)], [w[1] - q[1], q[0] - w[0], 0]); });
-      u = to;
-    }
-  }
-}
-
-const room = {
-  wall: 0x9c1510, floor: 0xc9c7c2, ceiling: 0x25272b, thick: 0.13,
-  // The red wall, and the dark floor in front of it.
-  *build(t, { p, F, R, end, level }) {
-    const { b, plain, st } = t, left = p.edges[0] < 0, k = left ? 1 : -1, wall = left ? p.a : p.b, lit = 0.84;
-    // The escalators stand in front of some pieces.
-    yield* redWall(t, { u0: -end, u1: end, F, R, wall, k, n: level * 3 + st.id, rows: 4, skip: (u) => Math.abs(u) > 7.4 && Math.abs(u) < 18.4 });
-    // A black skirting, and dark red stone on the floor.
-    b.use(0x17171a, KIND.paint, { lit }).box(-end, end, F, F + 0.2, wall(0), wall(0) + k * 0.12, k > 0 ? 'YZ' : 'Yz');
-    b.use(0x6d1a16, KIND.tile, { lit });
-    flat(b, [[-end, F + 0.004, wall(0)], [end, F + 0.004, wall(0)], [end, F + 0.004, wall(0) + k * 1.9], [-end, F + 0.004, wall(0) + k * 1.9]], UP);
-    // White half columns with a red stripe.
-    for (const u of [-46.5, -28.5, 28.5, 46.5]) {
-      if (Math.abs(u) > end - 1) continue;
-      const z = wall(u) + k * 0.12;
-      b.use(0xe9e6df, KIND.panel, { lit }).tube([u, F, z], [u, R, z], 0.3, 0.3, plain ? 8 : 16, false);
-      b.use(0xc21f17, KIND.paint, { lit }).tube([u, F + 1.3, z], [u, F + 1.42, z], 0.307, 0.307, plain ? 8 : 16, false);
-      t.wall(u - 0.3, wall(u) + k * 0.42, u + 0.3, wall(u) + k * 0.42, F, R);
-    }
-    // Small lamps in the dark ceiling.
-    b.use(0xfff4dc, 0, { glow: 1 });
-    if (!plain) for (let u = -end + 2; u < end - 1; u += 2.4) for (const f of [0.28, 0.72]) { const z = mix(p.a(u), p.b(u), f); b.box(u - 0.09, u + 0.09, R - 0.03, R - 0.005, z - 0.09, z + 0.09, 'y'); }
-    // The way up, over the foot of both escalators.
-    for (const e of [-1, 1]) {
-      const u = e * 18.2, z = wall(u) + k * 1.4, y = F + 2.5;
-      b.use(0x15171a, 0, { night: 0.7 }).box(u - 0.03, u + 0.03, y - 0.03, y + 0.55, z - 1.3, z + 1.3);
-      boardAcross(t, 'wayOut', u + e * 0.04, y, z, 2.5, 0.52, e);
-    }
-    // Which exit leads where, between a poster and a bench.
-    yield;
-    {
-      const u = -1.5;
-      const z = wall(u) + k * 0.17, h = k / 2;
-      b.use(0x15171a, KIND.paint, { lit: 0.6 }).box(u - 1.66, u + 1.66, F + 0.88, F + 2.46, wall(u), wall(u) + k * 0.16);
-      board(t, 'exits', [[u - 3.2 * h, F + 0.92, z], [u + 3.2 * h, F + 0.92, z], [u + 3.2 * h, F + 2.42, z], [u - 3.2 * h, F + 2.42, z]]);
-    }
-  },
-};
-
-// ---------- the hall between the platforms and the street ----------
-
-// Simplified: the real one is longer and has shops. Its arms lead to the exits in the real order along Jalan Bukit Bintang.
-const west = [-1, 0], east = [1, 0], north = [0, 1], south = [0, -1];
-export const hall = {
-  y: 21, high: 4,
-  look: { floor: 0xc9c7c2, wall: 0xe9e6df, ceiling: 0x4a423b },
-  // [from, to along the platform, from, to across it]
-  rooms: [[-30, 40, -8, 8], [-58, -30, -3, 3], [-58, -52, -12, -3], [-58, -52, 3, 12], [-27, -21, 8, 17], [31, 37, -17, -8], [40, 60, -3, 3]],
-  wells: [
-    { level: 0, at: [2, -4.6], dir: east, board: 'platform2', way: [[0, -4.6]] },
-    { level: 1, at: [-2, 4.6], dir: west, board: 'platform1', way: [[0, 4.6]] },
-  ],
-  exits: [
-    { name: 'A', at: [60, 0], dir: east, board: 'pintuA', way: [[20, 0]] },
-    { name: 'C', at: [34, -17], dir: south, board: 'pintuC', way: [[20, 0], [34, 0]] },
-    { name: 'D', at: [-55, -12], dir: south, board: 'pintuD', way: [[-20, 0], [-55, 0]] },
-    { name: 'E', at: [-55, 12], dir: north, board: 'pintuE', way: [[-20, 0], [-55, 0]] },
-    { name: 'F', at: [-24, 17], dir: north, board: 'pintuF', way: [[-20, 0], [-24, 0]] },
-  ],
-  // Places from which one sees into the arms.
-  corners: [[-55, 0], [-24, 0], [0, 0], [34, 0]],
-  gates: [{ u: -14, v0: -8, v1: 8 }, { u: 14, v0: -8, v1: 8 }],
-  boards: [
-    { at: [-6, -2.4], dir: west, board: 'goWest', w: 3.6, h: 1.3, rear: 'trainsUp' },
-    { at: [6, 2.4], dir: east, board: 'goEast', w: 3.6, h: 1.3, rear: 'trainsUp' },
-    { at: [-19, 0], dir: west, board: 'turnWest', w: 3.6, h: 1.3, rear: 'trainsUp' },
-    { at: [27, 0], dir: east, board: 'turnEast', w: 3.6, h: 0.98, rear: 'trainsUp' }, { at: [-49, 0], dir: west, board: 'turnEnd', w: 3.6, h: 0.98, rear: 'trainsUp' },
-    { at: [54, 0], dir: west, board: 'trainsUp', w: 2.9, h: 0.9 },
-    { at: [-57.93, 0], dir: west, board: 'turnEnd', w: 4.4, h: 1.2, low: 1.5 }, // on the wall where the corridor ends
-    { at: [-55, -4.5], dir: north, board: 'trainsLeft', w: 2.9, h: 0.9 }, { at: [-55, 4.5], dir: south, board: 'trainsRight', w: 2.9, h: 0.9 },
-    { at: [34, -9.5], dir: north, board: 'trainsRight', w: 2.9, h: 0.9 }, { at: [-24, 9.5], dir: south, board: 'trainsRight', w: 2.9, h: 0.9 },
-  ],
-  marks: [
-    { at: [-3, -4.6], dir: west, letters: ['floorF', 'floorE', 'floorD'] }, { at: [3, 4.6], dir: east, letters: ['floorC', 'floorA'] },
-    { at: [-10, 0], dir: west, letters: ['floorF', 'floorE', 'floorD'] }, { at: [10, 0], dir: east, letters: ['floorC', 'floorA'] },
-    { at: [-21, 0], dir: west, letters: ['floorE', 'floorD'] }, { at: [-24, 6], dir: north, letters: ['floorF'] }, { at: [-40, 0], dir: west, letters: ['floorE', 'floorD'] },
-    { at: [-55, -6.5], dir: south, letters: ['floorD'] }, { at: [-55, 6.5], dir: north, letters: ['floorE'] },
-    { at: [30, 0], dir: east, letters: ['floorA'] }, { at: [34, -6], dir: south, letters: ['floorC'] }, { at: [48, 0], dir: east, letters: ['floorA'] },
-  ],
-  // The red wall, white columns, the round desk for questions and the ticket machines.
-  *more(t, { F, R, lit, plain }) {
-    const { b, wall } = t;
-    yield* redWall(t, { u0: -30, u1: 31, F, R, wall: () => -8, k: 1, n: 5, rows: 4 });
-    b.use(0x6d1a16, KIND.tile, { lit });
-    flat(b, [[-30, F + 0.004, -8], [31, F + 0.004, -8], [31, F + 0.004, -6.4], [-30, F + 0.004, -6.4]], UP);
-    for (const u of [-18, 18]) for (const v of [-3.6, 3.6]) {
-      yield;
-      b.use(0xf0eee9, KIND.panel, { lit }).box(u - 0.4, u + 0.4, F, R, v - 0.4, v + 0.4, 'xXzZ');
-      b.use(0xc21f17, KIND.paint, { lit }).box(u - 0.41, u + 0.41, F, R, v - 0.12, v + 0.12, 'xX').box(u - 0.42, u + 0.42, F, F + 0.2, v - 0.42, v + 0.42, 'xXYzZ');
-      for (const k of [-0.4, 0.4]) { wall(u - 0.4, v + k, u + 0.4, v + k, F - 0.2, R); wall(u + k, v - 0.4, u + k, v + 0.4, F - 0.2, R); }
-    }
-    yield;
-    const u = 21.5, v = 5.6, n = plain ? 10 : 24;
-    b.use(0xeceae4, KIND.paint, { lit }).tube([u, F, v], [u, F + 0.95, v], 1.6, 1.6, n, false);
-    b.use(0x1b1e22, KIND.stone, { lit }).tube([u, F + 0.95, v], [u, F + 1.05, v], 1.75, 1.75, n);
-    b.use(0xeceae4, KIND.paint, { lit: 0.95 }).tube([u, F + 2.6, v], [u, F + 3.4, v], 1.8, 1.8, n);
-    b.use(0xdfe6e8, KIND.panel, { lit }).tube([u, F, v], [u, R, v], 0.5, 0.5, plain ? 6 : 12, false);
-    for (const k of [-1, 1]) boardAcross(t, 'desk', u + k * 1.82, F + 2.68, v, 2.4, 0.62, k);
-    for (let i = 0; i < 8; i++) { const [p, q] = [i, i + 1].map((j) => (j / 8) * Math.PI * 2); wall(u + Math.cos(p) * 1.7, v + Math.sin(p) * 1.7, u + Math.cos(q) * 1.7, v + Math.sin(q) * 1.7, F - 0.2, F + 2); }
-    for (const [i, x] of [27, 28.3, 29.6].entries()) {
-      b.use(0x1d4f91, KIND.paint, { lit }).box(x - 0.45, x + 0.45, F, F + 1.9, 7.35, 7.98, 'xXYz');
-      b.use(0x9fd4ff, 0, { glow: 0.8 }).box(x - 0.28, x + 0.28, F + 1.15, F + 1.6, 7.33, 7.35, 'z');
-      if (!i) wall(26.5, 7.3, 30.1, 7.3, F - 0.2, F + 2);
-    }
-  },
-};
 
 // ---------- the monorail ----------
 
@@ -388,7 +240,7 @@ export default {
   id: 'bukitbintang', x: -20, z: 1290, r: 190,
   // Strips without trees: [x, z, x, z, width].
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
-  boards, entrances, room, hall, doors, seat: 0x33363b, shell,
+  boards, entrances, room: { ...platforms, high: CEILINGS.lower }, rooms: { ...rooms, ...inside }, hall, doors, seat: 0x33363b, shell,
   // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {

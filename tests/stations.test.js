@@ -15,7 +15,6 @@ import { BIKES, MONO_AT, PAVING, THINGS } from '../src/stations/bukitbintang.js'
 import { BRIDGES, PIERS } from '../src/stations/bukitbintang/bridges.js';
 import { ALOR_STALLS, COLUMNS, LIGHTS, RAILINGS, hedgePieces } from '../src/stations/bukitbintang/look.js';
 import { SHOPS } from '../src/stations/data/bukitbintang-shops.js';
-import { build as buildHall } from '../src/stations/hall.js';
 import { columnSpots } from '../src/world/roads.js';
 import { Network } from '../src/transit/network.js';
 import { Build } from '../src/world/build.js';
@@ -76,7 +75,7 @@ test('an exit asks only for boards that its file has', () => {
 });
 
 test('boards do not overlap in their picture', () => {
-  for (const { boards, pictures = {} } of files) for (const list of [boards, pictures]) {
+  for (const { boards, pictures = {}, rooms = {} } of files) for (const list of [boards, pictures, rooms]) {
     const { W, H, at } = arrange(list), all = Object.values(at);
     assert.ok(W <= 2048 && H <= 2048, `${H} dots high`);
     all.forEach(([x, y, w, h], i) => {
@@ -256,18 +255,6 @@ test('the steel footbridges lie where the map has them', () => {
   for (const p of BRIDGES.flatMap((q) => q.line)) assert.ok(map.some((line) => on(p, line)), `no footway at ${p}`);
 });
 
-test('the red wall leaves the platform free', () => {
-  const L = stationLayout(KG);
-  for (const [level, p] of L.platforms.entries()) {
-    for (const plain of [false, true]) {
-      const { walls, triangles } = made(bb, (t) => bb.room.build({ ...t, st: { ...KG, id: 1 } }, { p, F: FLOOR, R: FLOOR + 3.9, end: L.long + 5, level }), plain);
-      assert.ok(triangles < (plain ? 700 : 5000), `${triangles} triangles`);
-      const back = p.edges[0] < 0 ? p.a : p.b;
-      for (const [u0, v0, u1, v1] of walls) assert.ok(Math.abs(v0 - back(u0)) < 0.5 && Math.abs(v1 - back(u1)) < 0.5);
-    }
-  }
-});
-
 test('no mapped path or road lies over the stairs of an entrance', () => {
   for (const e of exitsOf(KG)) {
     const c = Math.cos(e.a), s = Math.sin(e.a);
@@ -278,45 +265,6 @@ test('no mapped path or road lies over the stairs of an entrance', () => {
       }
     }
   }
-});
-
-test('the hall below ground leads from both platforms to every exit and back', () => {
-  const plan = bb.room && bb.hall, plate = (plain) => made(bb, (t) => buildHall({ ...t, floor() {}, escalator() {} }, plan), plain);
-  const full = plate(false), less = plate(true);
-  console.log(`hall: ${full.triangles} triangles, ${less.triangles} on weak devices, ${full.boards} boards`);
-  assert.ok(full.triangles < 7000 && less.triangles < full.triangles * 0.8);
-  assert.deepEqual(plan.exits.map((e) => e.name), exitsOf(KG).map((e) => e.name));
-  assert.deepEqual(plan.wells.map((w) => w.level).sort(), [0, 1]);
-  // Walls that somebody walking on the floor of the hall meets.
-  const walls = full.walls.filter((w) => w[4] < plan.y + 0.6 && w[5] > plan.y + 0.6), body = 0.32;
-  const open = (p, q) => {
-    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, n = [(-(q[1] - p[1]) / l) * body, ((q[0] - p[0]) / l) * body];
-    for (const k of [-1, 0, 1]) for (const w of walls) if (meet([p[0] + n[0] * k, p[1] + n[1] * k, q[0] + n[0] * k, q[1] + n[1] * k], w)) return false;
-    return true;
-  };
-  const front = ({ at, dir }) => [at[0] - dir[0] * 0.8, at[1] - dir[1] * 0.8], ends = [...plan.wells, ...plan.exits];
-  for (const from of ends) {
-    for (const to of ends) {
-      if (from === to) continue;
-      // Whoever walks from corner to corner gets there.
-      const spots = [front(from), ...ends.flatMap((e) => e.way), ...plan.corners, front(to)], seen = new Set([0]), next = [0];
-      while (next.length) {
-        const i = next.pop();
-        spots.forEach((q, k) => { if (!seen.has(k) && open(spots[i], q)) seen.add(k), next.push(k); });
-      }
-      assert.ok(seen.has(spots.length - 1), `no way from ${from.name ?? `platform ${from.level}`} to ${to.name ?? `platform ${to.level}`}`);
-    }
-  }
-  // An arrow on the floor points to the right exits: they lie ahead of it or around the corner it leads to.
-  for (const { at, dir, letters } of plan.marks) {
-    for (const letter of letters) {
-      const e = plan.exits.find((q) => `floor${q.name}` === letter), ahead = (e.at[0] - at[0]) * dir[0] + (e.at[1] - at[1]) * dir[1];
-      assert.ok(ahead > 2, `the arrow to ${letter} at ${at}`);
-    }
-  }
-  // The names on the boards to the trains are those of the line.
-  const [away, home] = [bb.boards.platform2, bb.boards.platform1].map((b) => b.lines[0][1].replace('to ', '')), line = real.length && new Network(transit).lines.find((l) => l.ends.includes(away));
-  assert.deepEqual(line.ends, [away, home]);
 });
 
 test('the names of the shops hang on houses, with nothing over them', () => {

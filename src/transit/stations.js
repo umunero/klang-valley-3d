@@ -268,6 +268,10 @@ export class Stations {
     s.inner.material = signMaterial(map);
     const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs();
     b.move = g.move = this.frame(st);
+    // A station can keep the boards of its rooms below the ground in a picture of their own, see `rooms` in src/stations/README.md. Those
+    // from the picture for its street go into a mesh of their own then.
+    const other = s.own?.file.rooms ? new Signs() : null;
+    if (other) boards.add = (corners, part) => (part[4] === 2 ? Signs.prototype.add.call(boards, corners, part) : other.add(corners, part));
     const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, s, walls: [], floors: [], over: [], move: b.move, st };
     s.stands = []; // what people walk around in the ticket hall
     s.plan = null;
@@ -302,7 +306,8 @@ export class Stations {
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
-    if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
+    if (boards.idx.length) this.put(s, 'inner', boards.mesh(other ? s.own.below : under ? s.own.lit : s.own.material), group, false);
+    if (other?.idx.length) this.put(s, 'inner', other.mesh(s.own.lit), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
     s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
@@ -1850,8 +1855,8 @@ function* underRooms(t) {
       for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led, { over: () => R });
     }
     if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
-    // Escalators up to the street
-    for (const k of [-1, 1]) {
+    // Escalators up to the street. A hall with an outline brings its own: people walk on them all the way.
+    for (const k of s.own?.file.hall?.outline ? [] : [-1, 1]) {
       yield;
       // Straight below the openings of the hall above, also where the platform is curved.
       const z = well ? 0 : island ? m(k * 13) : p.edges[0] < 0 ? p.a(0) + 1.15 : p.b(0) - 1.15;
