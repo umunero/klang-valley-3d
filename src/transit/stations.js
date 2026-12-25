@@ -438,6 +438,7 @@ export class Stations {
     // On the half of the street stairs with the steps: before the first one, not beside it, and at the top.
     const [a, c] = shape.step, street = spot(st, shape.foot[0] + a * 1.5 - c * STEPS, shape.foot[1] + c * 1.5 + a * STEPS, 0, 0.7);
     street.y = this.world.terrain.at(street.x, street.z);
+    street.low = true;
     return [
       street, point(shape.top[0] - c * STEPS, shape.top[1] + a * STEPS), point(...shape.corner), point(...shape.start),
       ...(gallery ? [point(e.u, gallery.v), point(gallery.u0 - k * 1.2, gallery.v + 0.75, 0.3), point(inside, gallery.v + 0.75, 0.3), point(inside, lane)]

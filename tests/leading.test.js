@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toWorld } from '../shared/station.js';
+import { EXIT, toWorld } from '../shared/station.js';
 import { built, terrain } from './built.js';
 import { led } from './walker.js';
 import { Guide } from '../src/transit/guide.js';
@@ -150,6 +150,27 @@ test('on the stairs between platform and hall people are still in the station', 
       for (let t = 0; t <= 1; t += 0.05) {
         const [x, z] = toWorld(st, q.u0 + (q.u1 - q.u0) * t, q.v - 0.5), floor = (st.stacked ? st.ys[q.platform] : st.y) + 1.05, y = st.y + L.hall.y + (floor - st.y - L.hall.y) * t;
         assert.ok(s.all.locate(x, y, z)?.s === s, `${code}: ${t.toFixed(2)} of the way up the stairs at ${q.u0}`);
+      }
+    }
+  }
+});
+
+test('beside the stairs from the street the guide shows their foot, not their top behind the wall', () => {
+  for (const code of KINDS) {
+    const s = stationOf(code);
+    for (const [exit, e] of s.exits.entries()) {
+      const { foot, step: [a, c], run } = e.shape;
+      if (run < 2) continue;
+      for (const side of [-1, 1]) for (const up of [0.1, 0.5, 0.9]) {
+        const beside = side * (EXIT / 2 + 1), [x, z] = toWorld(s.st, foot[0] - a * run * up - c * beside, foot[1] - c * run * up + a * beside);
+        const name = `${code}, exit ${exit}, ${(run * up).toFixed(1)} m behind the foot on side ${side}`;
+        const inside = ({ guide: { target }, player, travel }) => {
+          const [dx, dz] = [Math.cos(e.out), Math.sin(e.out)], off = Math.abs((player.z - e.sz) * dx - (player.x - e.sx) * dz);
+          const beyond = target ? (target.x - e.sx) * dx + (target.z - e.sz) * dz + 1.5 : 0;
+          if (off > EXIT / 2 && player.y < terrain.at(player.x, player.z) + 1) assert.ok(beyond > 0, `${name}: shown ${(-beyond).toFixed(1)} m behind the foot of the stairs`);
+          return !!travel.at?.on;
+        };
+        assert.equal(led(s, legsOf(s, exit, 0, false), { x, y: terrain.at(x, z), z }, inside).back, 0, name);
       }
     }
   }

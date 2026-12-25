@@ -15,6 +15,7 @@ const COOL = 3; // seconds between two new routes
 const SHOWN = 6; // seconds the arrival is shown
 const LEFT = 3; // metres beside the way through a station, from there on they have left it
 const LOOK = 0.25; // seconds between two looks around on the way through a station
+const BEFORE = 2.2; // metres before the stairs of a station that belong to them: the way in begins there
 const SLIP = 12; // seconds the guide says that this is the wrong train
 
 export class Guide {
@@ -307,7 +308,8 @@ export class Guide {
       }
       for (let i = 1; i < points.length - 1; i++) if (points[i + 1].near === 1) points[i].near = 1;
       if (open) points.push(goal);
-      if (exit) this.round(exit, points);
+      const corner = exit && this.corner(exit, points[1]);
+      if (corner) points.splice(1, 0, corner);
       let left = 0;
       for (let i = points.length - 1; i >= 0; i--) {
         if (i < points.length - 1) left += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].z - points[i].z);
@@ -318,12 +320,12 @@ export class Guide {
     });
   }
 
-  // Back beside the stairs they came down people first have to get around the end of the wall: a point there goes into the way.
-  round({ sx, sz, out }, points) {
-    const [, next] = points, c = Math.cos(out), s = Math.sin(out), dx = next.x - sx, dz = next.z - sz, side = Math.sign(dz * c - dx * s) || 1;
-    if (dx * c + dz * s > -1) return;
-    const x = sx - c * 0.5 - s * side * 2.6, z = sz - s * 0.5 + c * side * 2.6;
-    points.splice(1, 0, { ...this.ground(x, z), near: 0.6 });
+  // Between the foot of the stairs of an exit and a place beside or behind them stands their wall: the point to get around its
+  // end, or null.
+  corner({ sx, sz, out }, { x, z }) {
+    const c = Math.cos(out), s = Math.sin(out), dx = x - sx, dz = z - sz, side = Math.sign(dz * c - dx * s) || 1;
+    if (dx * c + dz * s > -1) return null;
+    return { ...this.ground(sx - c * 0.5 - s * side * 2.6, sz - s * 0.5 + c * side * 2.6), near: 0.6, low: true };
   }
 
   // The entrances worth walking to. Where each platform has a hall of its own, the other ones lead astray.
@@ -452,9 +454,10 @@ export class Guide {
   }
 
   // Leads along points: gives the next one. They may run ahead or take a short cut, but are only sent back when they have
-  // left the way: points can be closer to each other than people come to them.
-  lead(key, points) {
-    const begun = this.path?.key === key;
+  // left the way: points can be closer to each other than people come to them. low: they are not
+  // up yet, only the points marked so are for them.
+  lead(key, points, low = false) {
+    const begun = this.path?.key === key && !(low && !this.path.points[this.path.i].low);
     if (!begun) this.path = { key, points: points(), i: 0 };
     const { path } = this;
     let off = begun ? this.beside(path.points, path.i) : Infinity, from = path.i + 1;
@@ -468,7 +471,7 @@ export class Guide {
       from = 0;
     }
     const { points: list } = path;
-    for (let i = from; i < list.length; i++) {
+    for (let i = from; i < list.length && (!low || list[i].low); i++) {
       const d = this.beside(list, i);
       if (d >= off - 0.1) continue;
       path.i = i;
@@ -567,7 +570,13 @@ export class Guide {
     const to = stop?.edge?.platform ?? 0;
     if (at.platform && at.level === to) return null;
     if (at.platform || exit === null) return this.lead(`across ${station} ${to}`, () => stations.across(s, at, to));
-    return this.lead(`in ${station} ${i} ${to}`, () => stations.way(s, i, to));
+    // Beside the stairs from the street their top lies behind a wall: first around its end to their foot. Only from there up.
+    const { player, player: { x, y, z } } = this.game, { path } = this;
+    const low = at.street && !at.exit && !(path && !path.points[path.i].low && stations.descent(x, y, z, BEFORE));
+    return this.lead(`in ${station} ${i} ${to}`, () => {
+      const way = stations.way(s, i, to), corner = low && this.corner(s.exits[i], player);
+      return corner ? [corner, ...way] : way;
+    }, low);
   }
 
   // The way up out of a platform: the escalator below ground, the ticket hall above it.
