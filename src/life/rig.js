@@ -125,7 +125,7 @@ export class Rig {
 
   // Sets the angles for one leg (0 left, 1 right). psi: where the leg is in its step. stand: how much somebody stands (1) and does not walk,
   // sit, jump or hold on. unload: how much this leg carries no weight (0 to 1), drop: how far its hip is lower than the other, in metres.
-  leg(i, psi, g, r, air, sit, up, kneeBend, unload, spread, stand, drop) {
+  leg(i, psi, g, r, air, sit, up, kneeBend, unload, spread, stand, drop, dn = 0) {
     const { angle: a } = this, K = SIDE[i];
     const t = K.thigh * 3, s = K.shin * 3, f = K.foot * 3, e = K.toe * 3;
     let hip = Math.sin(psi) * g * lerp(0.46, 0.56, r) + r * 0.1 * g;
@@ -135,6 +135,11 @@ export class Rig {
     // Up a stair: the knee comes up higher
     hip += up * back * g * 0.55;
     knee -= up * back * g * 0.45;
+    // Down a stair: the foot goes down more than forward, so the steps are shorter and the knee does not lift so high; the leg that takes the
+    // weight bends, the body is let down onto it
+    const take = Math.max(0, -Math.cos(psi));
+    hip += dn * (take * 0.16 - Math.max(0, Math.sin(psi)) * 0.1) * g;
+    knee += dn * (back * 0.3 - take * 0.34) * g;
     hip += kneeBend * 0.5 + spread * 0.04;
     knee -= kneeBend + spread * 0.1;
     // The feet are a little apart when somebody stands. The leg that carries no weight goes forward and out, and is bent so that its foot
@@ -323,6 +328,7 @@ export class Rig {
       this.fresh = 2;
     }
     const up = clamp(this.rise / 0.9, 0, 1) * (1 - air); // climbing: a stair, a ramp
+    const dn = clamp(-this.rise / 0.9, 0, 1) * (1 - air); // going down
     this.idle = stride < 0.25 && air < 0.1 ? this.idle + dt : 0;
 
     // In a train that moves, the floor goes faster than the feet do: the body leans into what the train does, the legs are wide apart,
@@ -382,8 +388,8 @@ export class Rig {
     const hipZ = -0.028 * sw; // the hips go over the leg that carries the weight; the legs lean back to keep the feet where they are
     const roll = -Math.cos(step) * 0.04 * g * (1 - sit) * (1 - air) + tilt;
 
-    this.leg(0, step, g, r, air, sit, up, squat * 5, Math.max(0, -sw), this.grip, stand, sw < 0 ? drop : 0);
-    this.leg(1, step + PI, g, r, air, sit, up, squat * 5, Math.max(0, sw), this.grip, stand, sw > 0 ? drop : 0);
+    this.leg(0, step, g, r, air, sit, up, squat * 5, Math.max(0, -sw), this.grip, stand, sw < 0 ? drop : 0, dn);
+    this.leg(1, step + PI, g, r, air, sit, up, squat * 5, Math.max(0, sw), this.grip, stand, sw > 0 ? drop : 0, dn);
     a[B.thighL * 3] += hipZ / LEG - roll;
     a[B.thighR * 3] += hipZ / LEG - roll;
     a[B.footL * 3] = -roll - a[B.thighL * 3]; // the soles do not roll
@@ -393,7 +399,7 @@ export class Rig {
 
     // The upper body: the hips turn one way, the shoulders the other, and it leans into a run
     const yaw = -Math.sin(step) * g * lerp(0.11, 0.2, r) * (1 - sit) * (1 - air);
-    const lean = (r * 0.17 + g * 0.03 + up * 0.1) * (1 - sit) + air * 0.08 + squat * 2.2 + this.pushF + phone * 0.08;
+    const lean = (r * 0.17 + g * 0.03 + up * 0.1 + dn * 0.03) * (1 - sit) + air * 0.08 + squat * 2.2 + this.pushF + phone * 0.08;
     const breathe = Math.sin(t * 1.7) * 0.012;
     a[B.hips * 3 + 1] = yaw;
     a[B.hips * 3] = roll;

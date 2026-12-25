@@ -157,6 +157,10 @@ vec3 dressed(vec3 c) {
   }
   if (slot == 1) {
     c *= 0.7 + 0.6 * texture2D(uNoise, vec2(b.z * 5.0 + b.x * 3.0, b.y * 0.8)).r;
+    // short hair fades into the skin at its lower edge (the edge itself is in avatar-dress.js: hairline(1.69, 1.655, 1.58))
+    float round = abs(atan(b.z, b.x));
+    float edge = round < 0.5 ? 1.69 : round < 1.5 ? mix(1.69, 1.655, smoothstep(0.0, 1.0, round - 0.5)) : mix(1.655, 1.58, smoothstep(0.0, 1.0, (round - 1.5) / 1.64));
+    c = mix(lin(uColor[0]) * 0.78, c, smoothstep(0.0, 0.024, b.y - edge));
     // an older man has thin hair on the crown: the scalp shows through
     return mix(c, lin(uColor[0]) * 0.85, smoothstep(1.715, 1.742, b.y) * (0.3 + 0.5 * n.r));
   }

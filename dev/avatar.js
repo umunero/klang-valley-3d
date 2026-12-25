@@ -76,7 +76,8 @@ const PLAY = {
   up: { frames: 40, set: { stride: 1, step: 1, speed: 1.7 }, tick: (p) => (p.y += 0.96 * 0.016) },
   down: { frames: 40, set: { stride: 1, step: 1, speed: 1.7 }, tick: (p) => (p.y -= 0.96 * 0.016) },
 };
-const state = (pose, at) => {
+const state = (named, at) => {
+  const [pose, phase] = named.split('@'); // 'down@2.2': the pose, with the legs at another place in the step
   const p = { x: at.x, y: 0, z: at.z, turn: 0, step: 0, stride: 0, sit: 0, air: 0, speed: 0, vy: 0, high: 0 };
   if (pose === 'walk') Object.assign(p, { stride: 1, step: 1.0, speed: 1.4 });
   if (pose === 'run') Object.assign(p, { stride: 2, step: 0.6, speed: 5 });
@@ -84,6 +85,7 @@ const state = (pose, at) => {
   if (pose === 'jump') Object.assign(p, { air: 1, vy: 3, high: 0.4, y: 0.4 });
   const play = PLAY[pose] ?? { frames: 4 };
   Object.assign(p, play.set);
+  if (phase) p.step = +phase;
   if (play.tick) {
     // Start far enough back that the picture is taken where the camera looks
     const d = { x: 0, y: 0 };
