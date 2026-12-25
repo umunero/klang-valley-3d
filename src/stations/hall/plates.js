@@ -413,6 +413,19 @@ export function notice(kind, { w, h }) {
 
 // ---------- the boards that the things in fittings.js ask for by themselves ----------
 
+// A donut from above, and a cup with its lid: x is its middle, y its top.
+function donut(g, x, y, r, icing) {
+  dot(g, '#c58a4c', x, y, r);
+  dot(g, icing, x, y, r * 0.84);
+  for (let i = 0; i < 9; i++) { const a = i * 2.4, q = r * (0.45 + (i % 3) * 0.13); dot(g, ['#fff6e6', '#f0b43c', '#7fc4e8'][i % 3], x + Math.cos(a) * q, y + Math.sin(a) * q, r * 0.05); }
+  dot(g, '#7d4c26', x, y, r * 0.27);
+}
+function cup(g, x, y, w, h, band) {
+  area(g, WHITE, [[x - w * 0.42, y + h * 0.12], [x + w * 0.42, y + h * 0.12], [x + w * 0.31, y + h], [x - w * 0.31, y + h]]);
+  area(g, band, [[x - w * 0.385, y + h * 0.4], [x + w * 0.385, y + h * 0.4], [x + w * 0.345, y + h * 0.72], [x - w * 0.345, y + h * 0.72]]);
+  round(g, '#ece6dc', x - w / 2, y, w, h * 0.13, h * 0.04);
+}
+
 const YELLOW = '#f4c21b';
 function sign(g, w, h) {
   fill(g, '#101114', 0, 0, w, h);
@@ -437,13 +450,6 @@ export const FITTINGS = {
     const below = ['Perkhidmatan Pelanggan', 'Customer Service'], small = h * 0.3, all = below.map((text) => long(g, text, small, 500)), gap = h * 0.24, x1 = (w - all[0] - all[1] - gap) / 2;
     write(g, below[0], x1, h * 0.79, small, w, { weight: 500 });
     write(g, below[1], x1 + all[0] + gap, h * 0.79, small, w, { weight: 500, ink: SOFT });
-  } },
-  // Over the ticket machines
-  tickets: { w: 176, h: 28, paint(g, w, h) {
-    fill(g, '#dededa', 0, 0, w, h);
-    const a = long(g, 'Tiket', h * 0.74), c = long(g, 'Tickets', h * 0.56, 500), x = (w - a - c - h * 0.4) / 2;
-    write(g, 'Tiket', x, h * 0.5, h * 0.74, w);
-    write(g, 'Tickets', x + a + h * 0.4, h * 0.54, h * 0.56, w, { weight: 500, ink: SOFT });
   } },
   // The back of a sign that is read from one side only
   blank: { w: 8, h: 28, paint(g, w, h) { fill(g, '#8c8e8b', 0, 0, w, h); } },
@@ -471,6 +477,89 @@ export const FITTINGS = {
     g.quadraticCurveTo(8, 5, 11, 6);
     g.quadraticCurveTo(13.6, -4, 11, -14);
     g.fill();
+  } },
+  // On the doors of the fire service: a rolled up hose, a flame and what it is
+  hoseReel: { w: 48, h: 66, paint(g, w, h) {
+    fill(g, '#cc2019', 0, 0, w, h);
+    g.strokeStyle = WHITE;
+    for (const [r, wide] of [[0.27, 0.06], [0.17, 0.05], [0.07, 0.05]]) { g.lineWidth = w * wide; g.beginPath(); g.arc(w * 0.5, h * 0.33, w * r, 0, Math.PI * 2); g.stroke(); }
+    fill(g, WHITE, w * 0.22, h * 0.57, w * 0.56, h * 0.025);
+    for (const [text, y] of [['GELUNG HOS', 0.7], ['HOSE REEL', 0.85]]) { const size = Math.min(h * 0.12, (h * 0.12 * w * 0.86) / long(g, text, h * 0.12)); write(g, text, w / 2, h * y, size, w * 0.9, { ink: WHITE, align: 'center' }); }
+  } },
+  // Over the stand of the robot
+  cafe: { w: 150, h: 30, paint(g, w, h) {
+    fill(g, '#e07f1a', 0, 0, w, h);
+    write(g, 'ROBOT CAFE', w / 2, h * 0.52, h * 0.74, w * 0.94, { weight: 800, ink: WHITE, align: 'center' });
+  } },
+  // Beside the ticket machines: two sheets with tables, two with rules, a long list with a sign before every line, and a blue foot with names.
+  // Only fine rows, as on the timetables: nobody should learn wrong fares.
+  fares: { w: 138, h: 142, paint(g, w, h) {
+    fill(g, '#eceeec', 0, 0, w, h);
+    const foot = h * 0.042, low = h - foot - 1, mid = low * 0.5, sheet = (x, y, sw, sh, cap) => { fill(g, '#b9bcba', x, y, sw, sh); fill(g, '#fdfdfb', x + 0.6, y + 0.6, sw - 1.2, sh - 1.2); fill(g, cap, x + 0.6, y + 0.6, sw - 1.2, sh * 0.075); };
+    const sw = w * 0.325, two = w * 0.345, list = w * 0.69, lw = w - list;
+    sheet(0, 0, sw, mid - 1.5, '#4a4d52');
+    sheet(two, 0, sw, mid - 1.5, '#4a4d52');
+    sheet(0, mid + 1, sw, low - mid - 2, '#4a4d52');
+    sheet(two, mid + 1, sw, low - mid - 2, '#e0912e');
+    sheet(list, 0, lw, low - 1, '#6b6e73');
+    write(g, 'Tambang', sw * 0.06, mid * 0.13, mid * 0.07, sw * 0.8);
+    write(g, 'Fares', two + sw * 0.06, mid * 0.13, mid * 0.07, sw * 0.8);
+    for (let i = 0; i < 11; i++) {
+      const y = mid * (0.21 + i * 0.066);
+      if (i % 5 === 0) fill(g, '#a8303a', sw * 0.06, y, sw * 0.88, mid * 0.035);
+      else for (const [x, l] of [[0.06, 0.3], [0.46, 0.1], [0.62, 0.1], [0.8, 0.12]]) fill(g, '#9a9d9f', sw * x, y, sw * l, mid * 0.022);
+      for (const x of [0.06, 0.24, 0.42, 0.6, 0.78]) fill(g, i % 2 ? '#a4a7a9' : '#c3c6c6', two + sw * x, y, sw * 0.13, mid * 0.024);
+    }
+    for (const x of [0, two]) for (let i = 0; i < 17; i++) if (i % 6 !== 5) fill(g, '#a9acad', x + sw * 0.07, mid + (low - mid) * (0.13 + i * 0.048), sw * [0.86, 0.8, 0.84, 0.5, 0.82, 0][i % 6], mid * 0.018);
+    for (let i = 0; i < 12; i++) {
+      const y = low * (0.075 + i * 0.075), s = low * 0.036;
+      fill(g, ['#d7393d', '#e9edf0', '#3d6fb4'][i % 3], list + lw * 0.07, y, s, s);
+      fill(g, '#4a4d52', list + lw * 0.26, y + s * 0.1, lw * [0.5, 0.62, 0.42][i % 3], s * 0.34);
+      fill(g, '#a9acad', list + lw * 0.26, y + s * 0.66, lw * [0.6, 0.46, 0.55][i % 3], s * 0.26);
+    }
+    fill(g, '#1c3f86', 0, h - foot, w, foot);
+    for (const x of [0.03, 0.2, 0.37, 0.52]) { dot(g, WHITE, w * x, h - foot / 2, foot * 0.24); fill(g, '#dfe7f5', w * (x + 0.02), h - foot * 0.62, w * 0.1, foot * 0.24); }
+    write(g, 'Rapid KL', w * 0.98, h - foot * 0.46, foot * 0.72, w * 0.25, { weight: 700, ink: WHITE, align: 'right' });
+  } },
+  // At the corner of the ticket machines
+  sticker: { w: 22, h: 35, paint(g, w, h) {
+    fill(g, '#2b62c4', 0, 0, w, h);
+    fill(g, '#e2457a', 0, h * 0.62, w, h * 0.38);
+    round(g, WHITE, w * 0.24, h * 0.16, w * 0.52, h * 0.44, 2);
+    fill(g, '#2b62c4', w * 0.32, h * 0.23, w * 0.36, h * 0.26);
+  } },
+  // Beside the shop with the donuts
+  donutsLeft: { w: 48, h: 113, paint(g, w, h) {
+    fill(g, '#b3224c', 0, 0, w, h);
+    write(g, 'DONUTS', w / 2, h * 0.075, h * 0.072, w * 0.84, { weight: 800, ink: WHITE, align: 'center' });
+    donut(g, w * 0.34, h * 0.27, w * 0.27, '#f6e3c9');
+    donut(g, w * 0.7, h * 0.4, w * 0.25, '#f08db4');
+    cup(g, w * 0.36, h * 0.6, w * 0.5, h * 0.27, '#6b3a1f');
+    donut(g, w * 0.72, h * 0.83, w * 0.24, '#6b3a1f');
+    write(g, 'Manis!', w / 2, h * 0.955, h * 0.04, w * 0.8, { weight: 600, ink: WHITE, align: 'center' });
+  } },
+  donutsRight: { w: 78, h: 136, paint(g, w, h) {
+    fill(g, '#d4602a', 0, 0, w, h);
+    write(g, 'KOPI &', w / 2, h * 0.08, h * 0.075, w * 0.8, { weight: 800, ink: WHITE, align: 'center' });
+    write(g, 'DONUTS', w / 2, h * 0.165, h * 0.075, w * 0.84, { weight: 800, ink: WHITE, align: 'center' });
+    fill(g, '#b04a1c', 0, h * 0.86, w, h * 0.14);
+    cup(g, w * 0.36, h * 0.38, w * 0.56, h * 0.44, '#f4ede0');
+    donut(g, w * 0.7, h * 0.8, w * 0.27, '#f3cf9a');
+  } },
+  // Under the green lamps: the way out, and somebody who runs through a door
+  wayOut: { w: 130, h: 42, paint(g, w, h) {
+    fill(g, '#19a06c', 0, 0, w, h);
+    const ink = '#e9fff2';
+    write(g, 'KELUAR', w * 0.05, h * 0.53, h * 0.68, w * 0.68, { weight: 700, ink });
+    round(g, ink, w * 0.77, h * 0.1, w * 0.19, h * 0.8, 2);
+    g.translate(w * 0.86, h * 0.5);
+    g.scale(h / 42, h / 42);
+    g.fillStyle = g.strokeStyle = '#19a06c';
+    g.beginPath(); g.arc(1.6, -10.5, 2.7, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 3; g.lineCap = g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(0.8, -6); g.lineTo(-1.2, 1.5); g.lineTo(3.6, 5); g.lineTo(2.4, 12); g.moveTo(-1.2, 1.5); g.lineTo(-3.4, 7); g.lineTo(-8.4, 7.4); g.stroke();
+    g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(0.8, -5); g.lineTo(5.4, -1.2); g.lineTo(8, -3.4); g.moveTo(0.4, -5.2); g.lineTo(-5, -3.6); g.lineTo(-6.2, 0.4); g.stroke();
   } },
   // Over the gates: here one goes through, and here not. The corners are dark, for the case of the board.
   go: { w: 40, h: 40, paint(g, w, h) {

@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { at } from '../src/stations/bukitbintang/kit.js';
-import { CEILINGS, ESCALATORS, FLOORS, LIFT, OPENINGS, PLATFORM, RED, STAIRS } from '../src/stations/bukitbintang/plan.js';
+import { CEILINGS, ESCALATORS, FLOORS, LIFT, OPENINGS, PLATFORM, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
 import { HOLES, SIGNPOSTS } from '../src/stations/bukitbintang/shaft.js';
 import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
@@ -50,17 +50,36 @@ test('the monorail station beside it has the same file, but nothing of these roo
   assert.deepEqual(drawn, [undefined, display, undefined]);
 });
 
+test('over every step of the escalators and stairs there is room for a head', () => {
+  const lines = [
+    ...ESCALATORS.map((e) => ({ ...e, at: e.v, wide: 1.3, low: FLOORS[e.low], high: FLOORS[e.high] })),
+    ...STAIRS.halves.map((h) => ({ ...h, at: h.v, low: FLOORS[h.low], high: FLOORS[h.high] })),
+    ...SIDE_STAIR.flights,
+  ], wrong = [];
+  for (const { along = 'u', foot, top, at, wide, low, high } of lines) for (let i = 0; i <= 30; i++) for (const q of [0.3 - wide / 2, 0, wide / 2 - 0.3]) {
+    const s = foot + ((top - foot) * i) / 30, place = along === 'u' ? [s, at + q] : [at + q, s], [x, z] = toWorld(st, ...place);
+    const step = world.solids.floor(x, z, base + low + ((high - low) * i) / 30 + 1, 2.2), y = step + 0.4;
+    assert.ok(step > base + low - 0.1, `no step at ${place}`);
+    around({ x, y, z }, 6);
+    const hit = seen(x, y, z, x, y + 5, z, true);
+    if (hit && hit.at * 5 < 1.7) wrong.push(`${(hit.at * 5 + 0.4).toFixed(2)} m over the step at ${place.map((p) => p.toFixed(1))}, ${(step - base).toFixed(1)} up`);
+  }
+  assert.deepEqual(wrong.slice(0, 12), []);
+});
+
 test('from everywhere on the platforms one sees the front of a wall, a floor or a ceiling, and no hole', () => {
   const wrong = new Map();
   let eyes = 0;
   for (const level of [0, 1]) for (let u = -45; u <= 45; u += 7.5) for (const v of [-3.4, -6.4, -10.6]) {
+    if (level && u < SIDE_STAIR.flights[0].top && v < SIDE_STAIR.landings[0][3]) continue; // behind the walls of the stair to the gates nobody gets
     const [x, z] = toWorld(st, u, v), floor = st.ys[level] + FLOOR;
     if (Math.abs(world.solids.floor(x, z, floor + 0.3, 0.6) - floor) > 0.02 || world.solids.push(x, z, 0.3, floor + 0.3, floor + 1.7).hit) continue; // an escalator, an opening, a bench
     if (CLOSED().some(([low, u0, u1, v0, v1]) => low === LEVELS[level] && (u - u0) * (u - u1) < 0 && v > v0 && v < v1)) continue; // where nobody gets in
     eyes++;
     around({ x, y: floor + 1.6, z }, 70);
+    const high = eyes % 2 || seen(x, floor + 1.6, z, x, floor + 2.9, z, true) ? 1.6 : 2.7; // of a person, or of the camera behind one, if nothing hangs lower
     for (const [dx, dy, dz] of ways) {
-      const eye = [x, floor + (eyes % 2 ? 1.6 : 2.7), z], to = [eye[0] + dx * 70, eye[1] + dy * 70, eye[2] + dz * 70], hit = seen(...eye, ...to, true);
+      const eye = [x, floor + high, z], to = [eye[0] + dx * 70, eye[1] + dy * 70, eye[2] + dz * 70], hit = seen(...eye, ...to, true);
       if (hit && (!hit.back || hit.what === 'a sign')) continue; // the stickers on the glass of the escalators have only a front
       // Where it leaves the room of the platforms: into the tunnel and into the hall one may look out.
       const a = local(eye), b = local(hit ? eye.map((p, k) => p + (to[k] - p) * hit.at) : to), top = FLOORS.upper + CEILINGS.upper;
@@ -206,6 +225,6 @@ test('nobody gets into the closed spaces under the low ends of the escalators an
 
 test('weak devices get a simpler version', () => {
   const count = (q) => q.inner.objects.reduce((sum, { geometry: { index, instanceCount: n } }) => sum + (index.count / 3) * (n < 1e6 ? n : 1), 0), strong = count(s), weak = count(built('KG18A', () => {}, null, { plain: true }));
-  assert.ok(count({ inner: { objects: [s.inner.own[0]] } }) < 40000);
+  assert.ok(count({ inner: { objects: [s.inner.own[0]] } }) < 42000);
   assert.ok(weak < strong * 0.5, `${weak} triangles, and ${strong} on strong devices`);
 });

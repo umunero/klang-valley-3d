@@ -9,18 +9,26 @@ import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat } from '../../world/fronts.js';
 import { board } from '../parts.js';
 import { DOORS, GLASS, REDFROM, TONE, ramp, range } from './kit.js';
-import { BEHIND, CEILINGS, LIFTDOOR, PLATFORM, RED } from './plan.js';
+import { BEHIND, CEILINGS, LIFTDOOR, PLATFORM, RED, SIDE_STAIR } from './plan.js';
 
 const { u0: EAST, u1: WEST } = PLATFORM, OPEN = GLASS + 0.1; // OPEN: up to there the end walls reach, between the fixed glass and the train
 const { white: WHITE, skirt: SKIRT, frame: FRAME, pane: PANE, steel: STEEL } = TONE, CREAM = 0xd9d2c2, YELLOW = 0xe0b416, SIGNAL = 0xb52a24;
-const FOOT = 0.22, JOINT = [2.195, 2.225], TOP = CEILINGS.lower + 0.32; // a black foot, a thin dark joint, and up behind the ceiling
+const FOOT = 0.22, THICK = 0.02, JOINT = [2.195, 2.225], TOP = CEILINGS.lower + 0.32; // a black foot, a thin dark joint, and up behind the ceiling
 const LIGHT = [[FOOT, 0.88], [1.6, 1], [2.2, 1.04], [3.3, 0.92]]; // brighter towards the lamps
 
-export function lay(k, a, c) {
+// Round an outer corner of the room the feet of both walls go on until they meet: so far, for the wall from a to p that goes on to c.
+function round(a, p, c) {
+  if (!a || !c) return 0;
+  const [u0, v0, u1, v1] = [p[0] - a[0], p[1] - a[1], c[0] - p[0], c[1] - p[1]], turn = Math.atan2(v0 * u1 - u0 * v1, u0 * u1 + v0 * v1);
+  return THICK * Math.tan(Math.max(0, turn) / 2);
+}
+
+// top: so far up its panels go. more: how much longer than the wall its foot is at both ends
+export function lay(k, a, c, top = TOP, more = [0, 0]) {
   const { b, F } = k, long = Math.hypot(c[0] - a[0], c[1] - a[1]), du = (c[0] - a[0]) / long, dv = (c[1] - a[1]) / long, to = [-dv, 0, du];
   const p = (s, h, out = 0) => [a[0] + du * s - dv * out, F + h, a[1] + dv * s + du * out];
   const w = {
-    long, p, to, along: [du, 0, dv],
+    long, p, to, top, more, along: [du, 0, dv],
     face(s0, s1, h0, h1, out = 0) { flat(b, [p(s0, h0, out), p(s1, h0, out), p(s1, h1, out), p(s0, h1, out)], to, [[s0, h0], [s1, h0], [s1, h1], [s0, h1]]); },
     // Something that stands out of the wall
     box(s0, s1, h0, h1, out, from = 0) {
@@ -39,8 +47,9 @@ function panels(k, w, s0, s1) {
   if (s1 - s0 < 0.01) return;
   const { b, lit } = k;
   b.use(SKIRT, KIND.glass, { lit: 0.6 });
-  w.face(s0, s1, 0, FOOT, 0.02);
-  flat(b, [w.p(s0, FOOT, 0), w.p(s1, FOOT, 0), w.p(s1, FOOT, 0.02), w.p(s0, FOOT, 0.02)], UP);
+  const f0 = s0 < 0.01 ? s0 - w.more[0] : s0, f1 = s1 > w.long - 0.01 ? s1 + w.more[1] : s1;
+  w.face(f0, f1, 0, FOOT, THICK);
+  flat(b, [w.p(s0, FOOT, 0), w.p(s1, FOOT, 0), w.p(f1, FOOT, THICK), w.p(f0, FOOT, THICK)], UP);
   over(k, w, s0, s1);
   b.use(WHITE, KIND.paint, { lit });
   k.shade((u, y) => ramp(y - k.F, LIGHT), () => w.face(s0, s1, FOOT, JOINT[0]));
@@ -56,8 +65,8 @@ function over(k, w, s0, s1) {
   b.use(SKIRT, KIND.plain, { lit: 0.4 });
   w.face(s0, s1, ...JOINT, -0.015);
   b.use(WHITE, KIND.paint, { lit });
-  k.shade((u, y) => ramp(y - k.F, LIGHT), () => w.face(s0, s1, JOINT[1], TOP));
-  k.joints(WHITE, KIND.paint, 0.55, () => { for (const s of between(w, s0, s1)) w.face(s - 0.005, s + 0.005, JOINT[1], TOP, 0.003); });
+  k.shade((u, y) => ramp(y - k.F, LIGHT), () => w.face(s0, s1, JOINT[1], w.top));
+  k.joints(WHITE, KIND.paint, 0.55, () => { for (const s of between(w, s0, s1)) w.face(s - 0.005, s + 0.005, JOINT[1], w.top, 0.003); });
 }
 
 // ---------- what is in the walls ----------
@@ -218,7 +227,8 @@ const WALLS = [
   },
   {
     east: [['tunnel', 1.7], ['phone', 1.1]],
-    behind: [[], ...NICHE],
+    // Before the stair to the gates, beside its lowest flight, and on to the niche
+    behind: [[], null, [], [], [], ...NICHE],
     west: [['panels', 5.53], ['escapes', 1.73], ['phone', 0.99], ['tunnel', 9]],
   },
 ];
@@ -233,14 +243,17 @@ function fill(k, w, list) {
 }
 
 export function* ends(k) {
-  const { b, F, level, lit, plain } = k, walls = WALLS[level], back = BEHIND[level ? 'upper' : 'lower'], stop = (a, c) => k.wall(...a, ...c, F - 0.5, F + TOP);
+  const { b, F, level, lit, plain } = k, walls = WALLS[level], back = BEHIND[level ? 'upper' : 'lower'], stop = (a, c, top = TOP) => k.wall(...a, ...c, F - 0.5, F + top);
   fill(k, lay(k, [EAST, OPEN], [EAST, back[0][1]]), walls.east);
   yield;
   fill(k, lay(k, [WEST, RED], [WEST, OPEN]), walls.west);
   yield;
   for (let i = 1; i < back.length; i++) {
-    fill(k, lay(k, back[i - 1], back[i]), walls.behind[i - 1]);
-    stop(back[i - 1], back[i]);
+    const [a, c, list] = [back[i - 1], back[i], walls.behind[i - 1]];
+    if (!list) continue; // there the stair comes out
+    const top = walls.behind[i - 2] === null ? SIDE_STAIR.roof - F : TOP; // the wall beside it goes up to its roof
+    fill(k, lay(k, a, c, top, [round(back[i - 2], a, c), round(a, c, back[i + 1])]), list);
+    stop(a, c, top);
     yield;
   }
   stop([REDFROM, RED], [WEST, RED]);

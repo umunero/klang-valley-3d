@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { hall } from '../src/stations/bukitbintang/concourse.js';
+import { SHINES, hall } from '../src/stations/bukitbintang/concourse.js';
 import { COLUMNS, FLOORS } from '../src/stations/bukitbintang/plan.js';
 import { within } from '../src/stations/hall/outline.js';
 
@@ -30,15 +30,42 @@ function above(mesh, from = F - 0.01) {
   return out;
 }
 
-test('the floor, the walls and the columns of the hall mirror it', () => {
+test('the floor, the walls and the columns of the hall mirror it', async () => {
+  const { rowsOf } = await import('../src/stations/bukitbintang/hallmirror.js');
   const mirrors = above(s.inner.own[0]), sum = (list) => list.reduce((a, q) => a + q.area, 0);
   const floor = mirrors.filter(({ p, up }) => Math.abs(up) > 0.99 && p.every((q) => Math.abs(q[1] - F) < 0.01));
   assert.ok(sum(floor) > 2500, `${sum(floor).toFixed(0)} square metres of floor`);
   const walls = mirrors.filter(({ up }) => Math.abs(up) < 0.1);
   assert.ok(sum(walls) > 1400, `${sum(walls).toFixed(0)} square metres of walls`);
-  for (const u of COLUMNS.hall) {
-    const own = walls.filter(({ p }) => p.every((q) => Math.abs(q[0] - u) < COLUMNS.long / 2 + 0.01 && Math.abs(q[2] - COLUMNS.v) < COLUMNS.wide / 2 + 0.01));
-    assert.ok(sum(own) > 14, `the column at ${u}: ${sum(own).toFixed(1)} square metres`);
+  for (const { v, us } of rowsOf(COLUMNS.hall, COLUMNS.v)) for (const u of us) {
+    const own = walls.filter(({ p }) => p.every((q) => Math.abs(q[0] - u) < COLUMNS.long / 2 + 0.01 && Math.abs(q[2] - v) < COLUMNS.wide / 2 + 0.01));
+    assert.ok(sum(own) > 14, `the column at ${u}, ${v}: ${sum(own).toFixed(1)} square metres`);
+  }
+});
+
+test('what shines in the walls shows in the mirrors, and it lies where something bright is drawn', async () => {
+  const { HALL_MIRROR } = await import('../src/stations/bukitbintang/hallmirror.js');
+  assert.ok(SHINES.length >= 5 && HALL_MIRROR.includes(`SHINEAT[${SHINES.length}]`));
+  const bright = [];
+  for (const mesh of s.inner.objects) {
+    const { position: at, aPaint } = mesh.geometry.attributes, { index } = mesh.geometry;
+    if (!aPaint || !index || mesh.isInstancedMesh) continue;
+    for (let i = 0; i < index.count; i += 3) {
+      const ids = [0, 1, 2].map((k) => index.getX(i + k));
+      if (aPaint.array[ids[0] * aPaint.itemSize + 3] < 30) continue; // it does not shine
+      const p = ids.map((n) => { const x = at.getX(n) + mesh.position.x - st.x, z = at.getZ(n) + mesh.position.z - st.z; return [x * st.tx + z * st.tz, at.getY(n) + mesh.position.y - st.ys[0] - F, z * st.tx - x * st.tz]; });
+      const [a, b] = [1, 2].map((k) => p[k].map((v, n) => v - p[0][n])), c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      bright.push({ m: [0, 1, 2].map((k) => (p[0][k] + p[1][k] + p[2][k]) / 3), area: Math.hypot(...c) / 2 });
+    }
+  }
+  for (const [i, { u, v, turn, wide, y0, y1, light }] of SHINES.entries()) {
+    const [c, z] = [Math.cos(turn), Math.sin(turn)], inside = bright.filter(({ m: [mu, y, mv] }) => {
+      const off = (mu - u) * c + (mv - v) * z, along = (mv - v) * c - (mu - u) * z;
+      return Math.abs(along) < wide / 2 + 0.05 && y > y0 - 0.05 && y < y1 + 0.05 && off < 0.3 && off > -3.5;
+    });
+    const area = inside.reduce((n, q) => n + q.area, 0);
+    assert.ok(area > 0.18 * wide * (y1 - y0), `number ${i} at ${u.toFixed(1)}, ${v.toFixed(1)}: ${area.toFixed(2)} square metres shine there`);
+    assert.ok(light.length === 3 && light.every((k) => k >= 0 && k < 4));
   }
 });
 
@@ -79,4 +106,26 @@ test('the program of the mirror knows the hall, and all its numbers are numbers'
   const kept = HALL_MIRROR.replace(/\/\/.*/g, '').match(/\b(flat|long|short|double|half|fixed|input|output|common|partition|active|filter|sample|patch|smooth|centroid|resource|class|union|enum|template|this|packed|goto|inline|static|public|extern|interface|using|cast|namespace|volatile|varying|attribute)\b/g);
   assert.deepEqual(kept, null);
   assert.ok(made, 'its program is made before one comes up');
+});
+
+// Windows writes a function out anew at every place that calls it: for a while this program took 45 seconds to be made. On a Mac nobody sees that.
+test('the program of the mirrors stays short on Windows: it looks into the room and into the hall at one place each', async () => {
+  const { ShaderLib: { lambert } } = await import('three'), program = { uniforms: {}, vertexShader: lambert.vertexShader, fragmentShader: lambert.fragmentShader };
+  made.onBeforeCompile(program);
+  const text = program.fragmentShader.replace(/\/\/.*$/gm, ''), calls = (name) => text.split(`${name}(`).length - 2; // without the place where it stands itself
+  for (const name of ['roomSeen', 'hallSeen', 'lanesSeen', 'shinesSeen', 'shinesOn', 'columnSeen', 'roomLight']) assert.ok(calls(name) >= 1, `${name} is never asked`);
+  assert.equal(calls('roomSeen'), 1);
+  assert.equal(calls('hallSeen'), 1);
+});
+
+test('the mirror finds the next column wherever the columns stand', async () => {
+  const { HALL_MIRROR, nextOf, rowsOf } = await import('../src/stations/bukitbintang/hallmirror.js');
+  // Uneven gaps, as in real life, and two that stand beside the row.
+  const uneven = [-56.4, -48.2, -33.9, -22.6, 0, 11.3, 33.9, [46.9, -3.9], [47, -13.1]], rows = rowsOf(uneven, -2.19);
+  assert.deepEqual(rows, [{ v: -2.19, us: [-56.4, -48.2, -33.9, -22.6, 0, 11.3, 33.9] }, { v: -3.9, us: [46.9] }, { v: -13.1, us: [47] }]);
+  for (const { us } of rows) for (const list of [us, us.map((u) => 0 - u).reverse()]) {
+    const next = new Function('x', `return ${nextOf(list)};`); // these few signs mean the same here and on the graphics chip
+    for (let x = -70; x < 70; x += 0.37) assert.equal(next(x), list.find((u) => u >= x) ?? 999, `from ${x.toFixed(2)}`);
+  }
+  assert.ok(COLUMNS.hall.every((c) => HALL_MIRROR.includes((c[0] ?? c).toFixed(4))), 'every column of the plan is in it');
 });

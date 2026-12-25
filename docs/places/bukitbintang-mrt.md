@@ -4,8 +4,8 @@ Begun on 25 December 2026, after the owner said: "the mrt bukit bintang station 
 [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). The street above it and the monorail are in
 [bukitbintang.md](bukitbintang.md).
 
-**Where it stands, 26 December 2026.** On the branch `bukitbintang-mrt` one walks through all of it in the game. Both platforms, the open shaft, the red wall, the escalators and the
-stairs are built, the hall with its gates, signs and ways up too. The lift has its doors on all three levels, but one cannot ride in it.
+**Where it stands, 26 December 2026.** On the branch `bukitbintang-mrt` one walks through all of it in the game. Both platforms, the open shaft, the red wall, the escalators and both
+stairs are built, the hall with its gates, desks, signs and ways up too. The lift has its doors on all three levels, but one cannot ride in it.
 
 Every size stands once, in [src/stations/bukitbintang/plan.js](../../src/stations/bukitbintang/plan.js). This page says where the sizes
 come from and what the station looks like.
@@ -28,7 +28,8 @@ Marks: **[H]** cross-section of the engineers, **[M]** map of the inside in Open
 | Walls, floor, ceiling | Beige stone, the same slats everywhere | White shiny panels, light floor, black stone round the escalators, dark ceiling [P] |
 | Doors to the trains | Grey half frames | Black glass from the floor to 2.2 m, green and grey signs above [P] |
 | Signs | Yellow letters and arrows on the floor, black signs with yellow letters | Light grey signs in dark frames: "Keluar / *Way Out*", the second one orange [P] |
-| Gates | Two short rows in the wrong places | Two rows across the whole hall: one at the Lot 10 end, one at the Low Yat end [M, P] |
+| Gates | Two short rows in the wrong places | One row at the Lot 10 end, one at the Low Yat end, and one more wide lane alone before the desk there. Railings close the rest of the hall [P] |
+| Ways down | Escalators only | A stair right behind the gates at the Lot 10 end leads down to platform 1, too [P] |
 
 One older wish of the owner stays: who comes up the escalator must see at once which way each Pintu is.
 
@@ -50,24 +51,31 @@ Metres above the rails of the lower track. In the game these lie at 21.32 m abov
 - Escalators, all in the 6 m beside the red wall, in three lanes. From each platform one single escalator goes up in the lane next to the
   people, and further on a pair (one up, one down) lies the other way round. So one arrives in the hall at two places, one more to each end.
 - The stairs between the platforms are at the north-east end of the open shaft: two flights up to the middle floor, turn round, three flights up.
-- The lift stands behind the red wall, north-east of the escalators.
-- In the hall one row of white columns goes from end to end, one behind every second door of the trains (11.3 m).
-- Between the two rows of gates one has paid. The round white counter is at the north-east gates, the office with a window at the south-west gates.
+- One more stair begins right behind the north-east gates and leads to the end of platform 1: down to the south-east, round to the north-east,
+  round again, and out beside the wall of the platform. For Lot 10 and Pavilion it is the shortest way.
+- The lift stands back in a niche of the wall, north-east of the escalators, right before the red wall begins. On platform 2 a slanted white wall with doors
+  for the staff leads to it [P].
+- In the hall one row of white columns goes from end to end. Over the platforms there is one behind every second door of the trains (11.3 m), beyond
+  them they stand closer together. Two stand beside the row, before Pintu C.
+- Between the two rows of gates one has paid. At both of them stands a round white desk with its back at a wall.
 - Pintu B is not open.
 
 ## What it looks like
 
 For the hall, from the film and from photos [P]:
 
-- **Walls** white shiny panels, a black foot, a thin black joint near the top. The red wall comes up from below between the two openings.
+- **Walls** white shiny panels, a black foot, a thin black joint 2.5 m up. The long wall is smooth and nearly empty. The red wall comes up from below between the two openings.
 - **Columns** white, 1.84 × 0.87 m, a wine-red stripe of 0.45 m on the narrow sides, a black foot of 0.2 m.
-- **Ceiling** flat dark brown panels, a black beam over the columns, light in white strips across the hall every 5.5 m. Over the openings
-  brown slats with round lamps.
+- **Ceiling** flat dark brown panels, a black beam over the columns, three white lines of light between two columns, one every 3.77 m, and a dark
+  flat strip of 1.3 m along the long wall. Over the openings brown slats with round lamps.
 - **Floor** light cream stone, black stone round the openings, a dark grey strip with grooves beside the columns.
 - **Railings** of glass with steel posts. White plates stand in front of the heads of the escalators.
 - **Gates** round steel bodies with wings of glass.
 - **Signs** light grey in dark frames, with black letters, orange for the second language, and a green square with KG.
-- Ticket machines stand at both ends, a shop at the Lot 10 end.
+- Ticket machines stand at both ends in bays of steel, with the fares on the side of their block. Behind those at the Lot 10 end a shop with donuts
+  closes the whole bay: its shining letters light the floor and the ceiling before it.
+- **Outside the gates towards Pavilion** the floor is grey stone where every tile is a little different, and the long walls are empty and white: two
+  maps side by side, a pair of doors, then nothing up to the kiosk.
 
 The shaft between the platforms: from the edge of the floor of platform 1 hang 2.9 m of white panels. Over the escalators the ceilings are
 slanted and follow them down, with small round lamps. Two white beams go across at the height of the middle floor.
@@ -75,7 +83,8 @@ slanted and follow them down, with small round lamps. Two white beams go across 
 ## The two platforms
 
 Files in `src/stations/bukitbintang/`: `platforms.js` (doors, columns, floor, ceilings, walls), `doors.js` (the leaves that move), `redwall.js`,
-`shaft.js` (the open middle, railings, the edges of the openings), `things.js` (benches, posts, displays, hanging signs), `signs.js` (all pictures), `kit.js`
+`shaft.js` (the open middle, railings, the edges of the openings), `things.js` (benches, posts, displays, hanging signs), `ends.js` (the white walls behind the platforms and at their ends, the niche with the lift),
+`under.js` (the steel of the escalators and the closed spaces below them), `signs.js` (all pictures), `kit.js`
 (sizes that these files share), `mirror.js` (the surface that mirrors, only on strong devices), `room.js` (puts them together).
 
 How the photos were measured: the columns stand every 11.3 m and the doors every 5.65 m. With one length known, and with the lines that run
@@ -122,22 +131,28 @@ stand was read from three films, second by second, and set against the map of th
 | Outline | 48 corners, some walls are slanted | [M] |
 | Two openings to the platforms | `u` -17.3 to -6.6 and 8.4 to 19.5, from the red wall to `v` -5.5 | [M, P] |
 | White wall with the toilets between them, 0.5 m before the red one | `u` -6.5 to 8.3 | [P], seen at 0:31 of the walk |
-| Ten columns, one row | every 11.3 m from `u` -56.5 to 45.2, along `v` -2.2 | [M, P] |
-| Gates | `u` -43.6 (8 lanes) and 34.5 (7), on both sides of a column. One lane in each row is wide | [M], the number of lanes [E] |
-| Round desks | At the wall 9 m behind the north-east gates, and in the row of the south-west gates | [P] |
-| Ticket machines | 5 in a white block at `u` -66, 4 in the wall at `u` 51 | [P], their number [E] |
-| Shop, kiosks, vending machines, lockers | Beside the round desk and along the long wall | [P], all names and goods are ours |
-| Signs | 15 hanging ones. Each arrow is checked against the way the guide really leads. At the head of every escalator the letters of all five Pintu stand on one sign | [P], some places [E] |
+| Nine columns in a row, two beside it | every 11.3 m from `u` -33.9 to 33.9 along `v` -2.2, then -48.2 and -56.4. Beside the row 46.9, -3.9 and 47, -13.1 | [P] |
+| Gates at the Lot 10 end | `u` -41, `v` -5.6 to 2.9, a wide lane at each end | [P] |
+| Gates at the Low Yat end | `u` 32.2, `v` -8.7 to -3.1, the lane at the south-east end is wide. One more wide lane at `u` 27.4, `v` -1 | [P] |
+| Round desks | `u` -45.3 at the wall beside the stair, `u` 30.3 at the long wall, 3.2 m from the middle to the edge | [P] |
+| Stair to platform 1 | 39 steps of 0.165 m in three flights with two landings. One steps in at `u` -36.8, `v` -8.4 and comes out at `u` -38.7, `v` -9.4 | [P], the landings [E] |
+| Ticket machines | 5 in a white block at `u` -66, 4 in the wall at `u` 51. Beside those a lift to the street, only its door | [P], their number [E] |
+| Donut shop, kiosks, vending machines, lockers | The shop in the bay behind the ticket machines, `u` -65.7 to -57.9. The others along the long wall | [P], all names and goods are ours |
+| Signs | 17 hanging ones. Each arrow is checked against the way the guide really leads. At the head of every escalator the letters of all five Pintu stand on one sign | [P], some places [E] |
 | Pintu A, D, F | An escalator up beside stairs. Down one walks | [M, P] |
 | Pintu E | Only stairs | [M] |
 | Pintu C | Two escalators, no stairs. From inside the gates one looks at them through glass | [M, P] |
 
-**Simplified:** the ways up are one straight flight. In real life some of them turn, and the lifts to the street are missing. The glass against smoke stands at two places only. There
+**Simplified:** the lanes between the gates are wider than in real life (0.87 m instead of about 0.6), so there are fewer of them. The ways up are one straight flight. In real life some of them turn, and the lifts to the street are missing. The glass against smoke stands at two places only. There
 are no moving pictures on the screens. The adverts and the shops are our own.
 
 **Strong devices** mirror the hall in its floor, its white walls and its columns ([hallmirror.js](../../src/stations/bukitbintang/hallmirror.js)). In the film the black stone is matt: a white wall hardly
 shows in it, but the lamps do, as long streaks. The white panels are glossy and none is quite flat, so the lines of light in them are wavy. On an RTX 4060 and 1920 × 1080 dots the whole
 new surface takes at most 0.7 of 2.7 ms, the mirror alone 0.2 ms. Weak devices keep the usual surface.
+
+**How long the program of the mirrors takes to be made.** It is made in the background when somebody comes near, and until then the usual surface is there. On Windows this
+took 45 seconds for a while, and nobody saw it on the Mac: Windows writes out a function anew at every place that calls it. So the room and the hall are each looked into at one place only
+(`seenFrom` in [mirror.js](../../src/stations/bukitbintang/mirror.js)). A loop whose length is a uniform is made quicker still (4 seconds less for the lights of the shops), but it costs 1.5 to 2 ms more in every picture: so no.
 
 **In the game:** 2 m over the hall the picture goes dark for a moment and the street begins. What is above that is only there to be looked at.
 
@@ -154,11 +169,12 @@ and behind them is 3.2 %.
 ## On foot through the station
 
 [src/transit/walks/bukitbintang.js](../../src/transit/walks/bukitbintang.js) is one way on foot through all rooms, made from `plan.js`. It knows
-which room somebody is in, how high the camera may go there, and leads from every Pintu through the gates to the right escalator and back.
+which room somebody is in, how high the camera may go there, and leads from every Pintu through the gates to the nearest escalator or stair and back.
 Only between the hall and the street the picture goes dark for a moment.
 
 `tests/bukitbintang-walk.test.js` walks all of it: every Pintu to both platforms and out again, from platform to platform, and from 5 places in every
-room to everywhere. It walks through the rooms as they are really built. From the street to the train takes 36 to 100 seconds of walking, by Pintu.
+room to everywhere. It walks through the rooms as they are really built. From the foot of a Pintu the guide counts
+57 to 88 seconds to platform 1 and 107 to 139 to platform 2.
 
 ## Where people bump their heads
 
@@ -167,8 +183,8 @@ slanted ceiling has to be there: 2.65 m over the steps.
 
 ## Not sure
 
-- The office at the south-west gates: its place is right, its size is an estimate [E].
-- Ceilings are 3.4 and 3.5 m high, in real life about 3.1 m: the camera behind the player needs the room.
+- The stair behind the gates: both ends and the walls beside it are measured, how high the two landings lie is an estimate [E]. No film shows them.
+- Ceilings are 3.4 and 3.5 m high. In real life it is about 3.1 m over the platforms and 3.3 m in the hall: the camera behind the player needs the room.
 - The edge of the platforms stands 0.35 m closer to the train than the real glass.
 - Which shops are open in the hall changes. We paint shops of our own.
 

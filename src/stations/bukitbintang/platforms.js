@@ -10,7 +10,7 @@ import { pieces } from '../hall/outline.js';
 import { board } from '../parts.js';
 import { ends } from './ends.js';
 import { COLUMN, DOOR, DOORS, GLASS, LAMPS, LINES, LOW, OPEN, REDFROM, ROOM, SLOTS, SMOOTH, TONE, at, kit, ramp, range } from './kit.js';
-import { BEHIND, BLACK, CEILINGS, CLOSED, COLUMNS, FLOORS, GUIDE, HALL_RED, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
+import { BEHIND, BLACK, CEILINGS, CLOSED, COLUMNS, FLOORS, GUIDE, HALL_RED, OPENINGS, PLATFORM, RED, SHAFT, SIDE_OPENING } from './plan.js';
 import { redWall } from './redwall.js';
 import { HOLES, RISING, openings, railings, shaft } from './shaft.js';
 import { things } from './things.js';
@@ -322,25 +322,35 @@ function* lamps(k, a, c, y) {
 }
 
 function lamp(k, u, d, y) {
-  const { b, plain } = k, n = plain ? 6 : 12, v = at(d);
-  b.use(TUBE, KIND.plain, { lit: 0.8 });
-  k.knob(u, v, y - 0.05, y + 0.14, 0.085, 0.085, n, false);
+  const { b, plain } = k, v = at(d);
   b.use(LAMP, KIND.plain, { glow: 1 });
-  k.knob(u, v, y - 0.085, y - 0.05, 0.09, 0.09, n);
+  if (plain) { k.knob(u, v, y - 0.045, y, 0.09, 0.09, 6); return; } // right below the ceiling, without its tube
+  k.knob(u, v, y - 0.085, y - 0.05, 0.09, 0.09, 12);
+  b.use(TUBE, KIND.plain, { lit: 0.8 });
+  k.knob(u, v, y - 0.05, y + 0.14, 0.085, 0.085, 12, false);
 }
 
-// Smooth metal panels with four long dark slots, in the slots short lamps and grilles.
+// Smooth metal panels with four long dark slots, in the slots short lamps and grilles. Over the stair to the gates platform 1 has none: as far
+// from the doors as that, and up to there along the platform.
+const STAIR = { d: GLASS - SIDE_OPENING.ceiling[2][1] + 0.05, u: SIDE_OPENING.ceiling[2][0] };
 function* panels(k, a, c, top) {
-  const { b, F, plain, lit, level } = k, y = F + CEILINGS.lower;
+  const { b, F, plain, lit, level } = k, y = F + CEILINGS.lower, begin = (d) => (level && d > STAIR.d ? Math.max(a, STAIR.u) : a);
+  const slots = level || c > REDFROM ? SLOTS : SLOTS.slice(0, 3); // the wall over the doors beside the lift of platform 2 stands where the fourth would be
+  // Between the slots: how deep, and where along the platform they begin
+  const fields = [], cut = level && a < STAIR.u;
   let from = LOW.gap;
+  for (const [d0, d1] of [...slots, [BACK, BACK]]) {
+    if (cut && from < STAIR.d && d0 > STAIR.d) fields.push([from, STAIR.d], [STAIR.d, d0]); else fields.push([from, d0]);
+    from = d1;
+  }
   b.use(SMOOTHED, KIND.screen, { lit });
-  for (const [d0, d1] of [...SLOTS, [BACK, BACK]]) { k.ceiling(a, c, at(from), at(d0), y); from = d1; }
+  for (const [d0, d1] of fields) k.ceiling(begin(d0 + 0.01), c, at(d0), at(d1), y);
   yield;
-  for (const [i, [d0, d1]] of SLOTS.entries()) {
-    const m = (d0 + d1) / 2, wall = level ? a : Math.max(a, ...CLOSED.flatMap(([u, v], n) => { const [p, q] = CLOSED[(n + 1) % CLOSED.length]; return v > at(m) !== q > at(m) ? [u + ((p - u) * (at(m) - v)) / (q - v)] : []; }));
+  for (const [i, [d0, d1]] of slots.entries()) {
+    const m = (d0 + d1) / 2, u0 = begin(m), wall = level ? u0 : Math.max(a, ...CLOSED.flatMap(([u, v], n) => { const [p, q] = CLOSED[(n + 1) % CLOSED.length]; return v > at(m) !== q > at(m) ? [u + ((p - u) * (at(m) - v)) / (q - v)] : []; }));
     b.use(0x101011, KIND.plain, { lit: 0.35 });
-    k.ceiling(a, c, at(d0), at(d1), y + 0.14);
-    k.along(a, c, y, y + 0.14, at(d0), ROOM).along(a, c, y, y + 0.14, at(d1), DOORS);
+    k.ceiling(u0, c, at(d0), at(d1), y + 0.14);
+    k.along(u0, c, y, y + 0.14, at(d0), ROOM).along(u0, c, y, y + 0.14, at(d1), DOORS);
     // Behind the slanted wall of platform 2 nobody sees them.
     for (let u = wall + 0.5 + (i % 2) * 1.4; u < c - 1.2; u += 4.2375) {
       b.use(LAMP, KIND.plain, { glow: 1 });
@@ -360,11 +370,8 @@ function* panels(k, a, c, top) {
   }
   // The joints are paler than the panels.
   k.joints(SMOOTHED, KIND.screen, 1.5, () => {
-    for (const d of [4.05, 6.2, 8.28]) k.ceiling(a, c, at(d - 0.006), at(d + 0.006), y - 0.003);
-    for (let u = a + 1.25; u < c - 0.2; u += 1.25) {
-      let p = LOW.gap;
-      for (const [d0, d1] of [...SLOTS, [BACK, BACK]]) { k.ceiling(u - 0.005, u + 0.005, at(p), at(d0), y - 0.003); p = d1; }
-    }
+    for (const d of [4.05, 6.2, 8.28]) k.ceiling(begin(d), c, at(d - 0.006), at(d + 0.006), y - 0.003);
+    for (let u = a + 1.25; u < c - 0.2; u += 1.25) for (const [d0, d1] of fields) if (u > begin(d0 + 0.01)) k.ceiling(u - 0.005, u + 0.005, at(d0), at(d1), y - 0.003);
   });
 }
 
