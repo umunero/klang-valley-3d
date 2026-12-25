@@ -1,11 +1,14 @@
 # Stations with a look of their own
 
 Every file here is one place: a station, or several side by side, with the street in front and the malls around
-(except the helpers `index.js`, `boards.js`, `parts.js` and `hall.js`; long lists go into `data/`). The game finds a file by itself. So several people can work on different
-stations without changing the same file. `bukitbintang.js` is the example.
+(except the helpers `index.js`, `boards.js`, `parts.js` and `hall.js`; long lists go into `data/`, more pieces of one place into a folder with its name, as for Bukit Bintang). The game finds a file by itself. So several people can work on different
+stations without changing the same file. `bukitbintang.js` is the example. Its folder `bukitbintang/` has one file for each place
+(`lot10.js`, `sungeiwang.js`, `fahrenheit.js`, `starhill.js`, `pavilion.js`, `crossing.js`), one for the street furniture and one for the
+monorail track, `helpers.js` for what they share, and `look.js`, which puts them together. A big station should do the same, so that
+two people can build two malls without meeting in one file.
 
 **1. What the map has wrong** goes into `SITES` in `shared/stations.js`: the codes of the stations, the real exits, buildings
-and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`). The comment at the top
+and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`). The comment at the top
 explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here.
 
 **2. The file** exports all of this; leave out what the station does not need:
@@ -16,6 +19,8 @@ export default {
   x: 0, z: 0, r: 150,                // middle and radius of everything it builds, in metres of the world
   bare: [[x, z, x, z, width]],       // strips where no trees may grow
   boards: { mall: { text: 'Name', back: '#0a7', w: 512, h: 96 } }, // all names, see boards.js
+  // A board can also have a picture: paint(g, w, h). `slant: true` makes leaning letters.
+  pictures: { front: { w: 300, h: 184, paint(g, w, h) {} } }, // a second sheet, for the fronts of houses, see below
   *far(t) {},                        // seen from far away: fronts and names of malls, roofs of bridges
   *near(t) {},                       // only close by: bus stops, yellow paving, motorbikes, stalls
   // Stations below ground:
@@ -32,6 +37,13 @@ export default {
 ```
 
 `far` and `near` must both be there, and an own `entrances` needs every exit of the station.
+
+**`boards` and `pictures`.** All boards of a file are painted into one sheet of at most 2048 × 2048 dots. A place with many names and
+pictures (Bukit Bintang has 136 boards in 87 % of the first sheet) puts the pictures of its house fronts into `pictures`: the same kind
+of list, painted into a sheet of its own. It works in `far` and `near`, not in the ticket hall. `t.part(name)` finds a name in either list
+and gives **five** numbers: the place in the sheet (left, top, right, bottom, from 0 to 1) and, fifth, which sheet it is (0 for
+`boards`, 1 for `pictures`). `t.signs.add(corners, part)` needs all five. Whoever cuts a piece out of a part has to hand the fifth on,
+or the board is painted from the wrong sheet. `tests/stations.test.js` watches this. The names must be different in both lists.
 
 **`t`** has `b` (a `Build`, see [the landmarks](../landmarks/README.md)), `g` (the same for glass), `plain` (a weak device:
 build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into) and `part(name)` (a board). `yield` now and then: the

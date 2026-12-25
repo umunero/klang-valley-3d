@@ -10,24 +10,39 @@ import { arrange, draw, partOf } from './boards.js';
 // Vite puts the list of files in here. The tests run without it and add theirs with know().
 const files = import.meta.env ? import.meta.glob(['./*.js', '!./index.js', '!./parts.js', '!./boards.js', '!./hall.js'], { eager: true, import: 'default' }) : {};
 
-class Own {
-  constructor(site, file) {
-    Object.assign(this, { site, file, plan: arrange(file.boards ?? {}) });
-    this.part = (name) => partOf(this.plan, name);
+// One picture with many boards, painted when the first one is needed.
+class Sheet {
+  constructor(boards) {
+    Object.assign(this, { boards, plan: arrange(boards) });
   }
 
-  // The picture with all its boards, painted when the first one is needed.
-  get map() {
-    return (this.paint ??= texture(draw(this.file.boards, this.plan, this.plain ? 0.5 : 1)));
+  map(plain) {
+    return (this.paint ??= texture(draw(this.boards, this.plan, plain ? 0.5 : 1)));
+  }
+}
+
+class Own {
+  constructor(site, file) {
+    // The names of the station and its street, and the pictures on the houses around it.
+    Object.assign(this, { site, file, sheets: [new Sheet(file.boards ?? {}), new Sheet(file.pictures ?? {})] });
+    // Its place in the picture; the fifth number says in which one.
+    this.part = (name) => {
+      const on = name in this.sheets[0].plan.at ? 0 : 1;
+      return [...partOf(this.sheets[on].plan, name), on];
+    };
   }
 
   get material() {
-    return (this.day ??= signMaterial(this.map));
+    return (this.day ??= signMaterial(this.sheets[0].map(this.plain)));
+  }
+
+  get houses() {
+    return (this.front ??= signMaterial(this.sheets[1].map(this.plain)));
   }
 
   // Below ground.
   get lit() {
-    return (this.deep ??= signMaterial(this.map, 1.7));
+    return (this.deep ??= signMaterial(this.sheets[0].map(this.plain), 1.7));
   }
 }
 const list = [];
@@ -68,17 +83,18 @@ export class Streets {
 
   *build(s, part) {
     const { stations } = this, { world, quality } = stations;
-    const { own, x, z, st } = s, b = new Build(), g = new Build(), signs = new Signs(), walls = [];
+    const { own, x, z, st } = s, b = new Build(), g = new Build(), boards = [new Signs(), new Signs()], walls = [];
     const move = (px, y, pz) => [px - x, y - st.y, pz - z];
     b.move = g.move = move;
     yield* own.file[part]({
-      b, g, signs, move, plain: quality.plain, part: own.part, ground: (px, pz) => world.terrain.at(px, pz),
+      b, g, signs: { add: (corners, part) => boards[part[4] ?? 0].add(corners, part) }, move, plain: quality.plain, part: own.part, ground: (px, pz) => world.terrain.at(px, pz),
       wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi),
     });
     yield;
     if (b.idx.length) stations.put(s, part, meshOf(b, stations.solid), stations.open);
     yield;
-    stations.put(s, part, signs.mesh(own.material), stations.open, false);
+    stations.put(s, part, boards[0].mesh(own.material), stations.open, false);
+    if (own.file.pictures) stations.put(s, part, boards[1].mesh(own.houses), stations.open, false);
     if (g.idx.length) stations.put(s, part, meshOf(g, stations.glass), stations.open, false).renderOrder = 5;
     if (walls.length) s[part].entries.push(world.solids.add(x, z, s.r, walls));
   }
