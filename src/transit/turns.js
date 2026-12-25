@@ -1,0 +1,85 @@
+// The way through the ticket hall of a station above the ground: where to turn to get around its gates and stairs. Places are
+// [along the platform, across it], as in shared/station.js.
+
+import { EXIT, GATES, STAIR } from '../../shared/station.js';
+
+// The gates behind a door, across its middle: railings on both sides, between them three machines with two lanes.
+export const RAIL = EXIT / 2 + 0.05, MACHINES = [-1.5, 0, 1.5], THICK = 0.13, HALF = 0.75; // half as thick and as long as a machine
+const LANE = 0.75;
+const END = GATES + HALF; // from the door to the end of the railings
+
+const BODY = 0.36; // people keep this far from things: a little more than they are wide
+const TURN = 0.45; // and turn this far from a corner
+const EACH = 0.3; // a way with one turn less may be this much longer
+
+// The doors of a hall that have gates: to the street, to bridges of its own and to the galleries. at(a, d): the place a metres
+// along the wall from the middle of the door and d metres into the hall.
+export function gatesOf({ L, exits, galleries, own }) {
+  const sides = [...exits, ...(own?.file.doors ?? [])].filter((e) => !e.shape?.gallery).map((e) => {
+    const wall = e.side > 0 ? L.v1 : L.v0;
+    return { exits: [e], axis: 'z', at: (a, d) => [e.u + a, wall - e.side * d] };
+  });
+  return [...sides, ...galleries.map((g) => ({ exits: g.exits, axis: 'x', at: (a, d) => [g.u0 - Math.sign(g.u0) * d, g.v + a] }))];
+}
+
+// What people walk around in a hall, as [u0, u1, v0, v1], and the places where they turn.
+function planOf(s) {
+  const { L } = s, boxes = [], turns = [];
+  const box = ([u0, v0], [u1, v1]) => boxes.push([Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)]);
+  for (const { at } of gatesOf(s)) {
+    const [, middle, last] = MACHINES;
+    box(at(middle - THICK, GATES - HALF), at(middle + THICK, END));
+    for (const k of [-1, 1]) {
+      box(at(k * (last - THICK), 0), at(k * (RAIL + 0.05), END)); // the railing with the machine beside it
+      turns.push(at(k * (RAIL + TURN), END + TURN), at(k * LANE, END + TURN), at(k * LANE, GATES - HALF - TURN));
+    }
+  }
+  // Up to raised platforms the stairs stand in the hall, open only at their foot. On the ground they begin outside.
+  if (L.raised) {
+    for (const { u0, u1, v } of L.stairs) {
+      box([u0, v - STAIR / 2], [u1, v + STAIR / 2]);
+      const k = Math.sign(u1 - u0);
+      for (const side of [-1, 1]) for (const u of [u0 - k * TURN, u1 + k * TURN]) turns.push([u, v + side * (STAIR / 2 + TURN)]);
+    }
+  }
+  const room = [-L.hall.u + BODY, L.hall.u - BODY, L.v0 + BODY, L.v1 - BODY];
+  return { boxes, turns: turns.filter((p) => within(room, p, 0) && !boxes.some((b) => within(b, p, BODY))) };
+}
+
+const within = ([u0, u1, v0, v1], [u, v], more) => u > u0 - more && u < u1 + more && v > v0 - more && v < v1 + more;
+
+// Does the straight way from p to q keep clear of a box? Whoever stands right beside it only has to get past the box itself.
+function clear(box, p, q) {
+  const more = within(box, p, BODY) || within(box, q, BODY) ? 0 : BODY;
+  let from = 0, to = 1;
+  for (const k of [0, 1]) {
+    const low = box[2 * k] - more, high = box[2 * k + 1] + more, d = q[k] - p[k];
+    if (Math.abs(d) < 1e-9) {
+      if (p[k] <= low || p[k] >= high) return true;
+      continue;
+    }
+    const a = (low - p[k]) / d, c = (high - p[k]) / d;
+    from = Math.max(from, Math.min(a, c));
+    to = Math.min(to, Math.max(a, c));
+  }
+  return from >= to;
+}
+
+// The places to turn on the shortest way from one place in the hall of a station to another.
+export function turnsBetween(s, from, to) {
+  const { boxes, turns } = (s.plan ??= planOf(s)), at = [from, ...turns, to], last = at.length - 1;
+  const far = at.map((_, i) => (i ? Infinity : 0)), before = [], done = [];
+  for (;;) {
+    let i = -1;
+    for (let k = 0; k <= last; k++) if (!done[k] && far[k] < (i < 0 ? Infinity : far[i])) i = k;
+    if (i < 0 || i === last) break;
+    done[i] = true;
+    for (let k = 1; k <= last; k++) {
+      const d = far[i] + Math.hypot(at[k][0] - at[i][0], at[k][1] - at[i][1]) + EACH;
+      if (d < far[k] && boxes.every((b) => clear(b, at[i], at[k]))) [far[k], before[k]] = [d, i];
+    }
+  }
+  const out = [];
+  for (let k = before[last]; k > 0; k = before[k]) out.unshift(at[k]);
+  return out;
+}

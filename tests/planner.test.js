@@ -481,7 +481,7 @@ test('the guide leads along the streets once the way is known', async () => {
   const soon = () => new Promise((done) => setImmediate(done));
   // A long house is in between: around it on the south side.
   const around = (from) => ({ open: true, goal: 0, points: Float32Array.from([from.x, here.z + 60, 0, here.x + 100, here.z + 60, 0, park.x, here.z + 60, 0]) });
-  game.world = { solids: { version: 1, news: () => false }, findWay: async (from) => around(asked[asked.push({ ...from }) - 1]) };
+  game.world = { solids: { version: 1, news: () => false, sweep: () => 1 }, findWay: async (from) => around(asked[asked.push({ ...from }) - 1]) };
   const [route] = world.planner.routes(here, park);
   assert.equal(route.legs.length, 1);
   guide.start(route);
@@ -526,7 +526,7 @@ test('the guide takes the entrance with the shortest way', async () => {
   const klcc = station('KLCC', 'KJ'), from = { x: klcc.x + 300, z: klcc.z + 200, name: 'Here' }, bangsar = station('Bangsar');
   const world = new World(from), { guide, game } = world;
   let asked = null;
-  game.world = { solids: { version: 1, news: () => false }, findWay: async (_, doors) => ((asked = doors), { open: true, goal: doors.length - 1, points: new Float32Array(0) }) };
+  game.world = { solids: { version: 1, news: () => false, sweep: () => 1 }, findWay: async (_, doors) => ((asked = doors), { open: true, goal: doors.length - 1, points: new Float32Array(0) }) };
   const [route] = world.planner.routes(from, { station: bangsar.id });
   guide.start(route);
   await new Promise((done) => setImmediate(done));
