@@ -129,8 +129,8 @@ Triangles, strong devices / weak devices, against the usual station (`inner` is 
 | MR10 | 7,540 / 5,800 | 5,528 | 4,366 / 2,334 | 2,970 |
 | MR11 | 5,808 / 4,186 | 3,794 | 4,317 / 2,227 | 2,692 |
 
-So the hall and the platforms have 1,790 to 2,060 triangles more on strong devices (the limit is 5,000) and 220 to 400 more on weak ones (the limit is
-1,500). The street has about 1,400 more on strong devices and about 600 fewer on weak ones. `tests/monorail.look.test.js` keeps these limits.
+So the hall and the platforms have 1,790 to 2,060 triangles more on strong devices (the limit is 5,000) and 260 to 390 more on weak ones (the limit is
+1,500). The street has 1,390 to 1,630 more on strong devices and 470 to 670 fewer on weak ones. `tests/monorail.look.test.js` keeps these limits.
 
 Not done: the half-high screens at the platform edge (the usual MR station has none, and the leaves that open with the train are only built for
 the MRT), a bench of bent tubes and the red help point (the usual benches and boards stay, in the colour of `seat`), and the name of the station on
