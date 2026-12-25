@@ -36,7 +36,7 @@ const WAY = 1.6, ARCH = 2.1; // half the width of the walkway, and of the round 
 
 // A round roof from `from` to `to` along x, its feet 2.7 m over the floor, which falls by `drop` over `run` metres from x = `top`.
 // Outside the ribbed metal, inside pale.
-function arch(o, { from, to, top, run, drop, color, plain }) {
+export function arch(o, { from, to, top, run, drop, color, plain }) {
   const { b } = o, n = plain ? 5 : 10, floor = (x) => -Math.max(0, ((x - top) / run) * drop);
   const ring = (x, up) => Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [x, floor(x) + 2.7 + Math.sin(q) * (1.25 + up), -Math.cos(q) * (ARCH + up)]; });
   const cuts = [from, ...(top > from && top < to ? [top] : []), to], outer = cuts.map((x) => ring(x, 0.08)), inner = cuts.map((x) => ring(x, 0));
@@ -57,7 +57,7 @@ export const supports = ({ start: [u, vS], corner: [, vC] }) => (Math.abs(vC - v
 
 // One way from the hall to the street: the covered bridge over the street, a landing, and the stairs along the platform. `e.shape` has its
 // places in station coordinates: start (at the wall of the hall), corner, top of the stairs, and the run and drop of the stairs.
-function* way(t, e, tint) {
+export function* way(t, e, tint) {
   const { L, plain } = t, { shape, drop, side } = e, y = L.hall.y, run = shape.run, n = plain ? 5 : 10;
   const [u0, vS] = shape.start, vC = shape.corner[1], span = Math.abs(vC - vS), top = shape.top[0] - u0, north = -side;
   const cap = (o, x, low, color, to) => {

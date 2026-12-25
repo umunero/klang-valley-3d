@@ -7,7 +7,7 @@
 import { KIND } from '../../world/build.js';
 import { boardAcross } from '../parts.js';
 
-const CONCRETE = 0xa9aaa6, RIB = 0x3c4247, PIER = 0xb4b6b3, RUST = 0xa9522a, LAMP = 0xfff4dc;
+const CONCRETE = 0x9a9b97, RIB = 0x3a3d40, PIER = 0xb4b6b3, RUST = 0xa9522a, LAMP = 0xfff4dc;
 const MEDIAN = -0.3; // across the platform: the piers stand in the planted strip between the two carriageways
 export const PIERS = [-24, -12, 0, 12, 24];
 const REACH = 26; // the box reaches this far along the platform to each side
@@ -44,7 +44,7 @@ export const shell = {
     for (const [from, to] of [[-U, -L.hall.u], [L.hall.u, U]]) b.box(from, to, y - 0.05, y - 0.02, V0, V1, 'Y');
     yield;
     // The ribs under it: dark steel across, every 3 m, and V braces from the edge to the middle.
-    b.use(RIB, KIND.steel, { night: 0.25 });
+    b.use(RIB, KIND.paint, { night: 0.25 });
     const step = plain ? 6 : 3;
     for (let u = -U + 1.5; u < U; u += step) {
       b.box(u - 0.14, u + 0.14, y - 1.45, y - 1.0, V0 + 0.3, V1 - 0.3, 'xXyzZ');
