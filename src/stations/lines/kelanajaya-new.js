@@ -9,7 +9,7 @@
 // kiosks with a green screen. Platforms with a glass fence along the street, seats of steel, white round posts under a long white roof.
 
 import { KIND } from '../../world/build.js';
-import { gates, ends, stands, roof } from './parts.js';
+import { columns, gates, guide, ends, stands, roof, together } from './parts.js';
 
 const RASP = 0xa50f3c, WHITE = 0xf2f4f4, GREY = 0xd9dcdd, STEEL = 0xc3c9cc, BLACK = 0x1b1e22;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
@@ -28,6 +28,9 @@ export default {
   inside: {
     floor: GREY,
     ceiling: 0xb4babe,
+
+    // Square white columns in a row along the middle of the hall, and the yellow path for blind people from the gates to the stairs.
+    more: together(columns({ kind: 'square', color: WHITE, foot: 0x8d959a, wide: 0.6, every: 10 }), guide()),
 
     // White walls with a band of grey louvres under the ceiling. Doors keep the usual frame in the colour of the line.
     *walls({ b, usual }, { wide, high, door }) {
