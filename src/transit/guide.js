@@ -4,6 +4,7 @@
 
 import { FLOOR, LANE, toWorld, stationLayout } from '../../shared/station.js';
 import { clamp } from '../core/math.js';
+import { inside } from './lesson.js';
 import { DETOUR, WALK, platformAt } from './planner.js';
 
 const NEAR = 6; // metres from an entrance that count as being there
@@ -30,11 +31,20 @@ export class Guide {
   // whole: leads out to the street at the end too, not only to the station.
   start(route, { whole = false } = {}) {
     this.stop(); // nothing of an old route stays
-    this.route = route;
     this.whole = whole;
+    this.route = this.upTo(route);
     this.cool = 0;
     this.go(0);
     this.update(0);
+  }
+
+  // As far as people are led. Who only wants to come to a station has arrived in it, see onFoot(): the way out at the end is not for
+  // them, and its time does not count. On a practice trip it does, but not for those who come there on foot, outside the gates of its hall.
+  upTo(route) {
+    const { legs, to } = route, { network: { stations }, passages } = this.planner, goal = stations[to.station], last = legs.at(-2);
+    if (!goal || !last || legs.at(-1).part !== 'out') return route;
+    const way = passages.get(goal.id), before = last.kind === 'change' && (way ? way !== passages.get(last.from.station) || !inside(stations[last.from.station], goal) : goal.kind !== 'under');
+    return this.whole && !before ? route : this.planner.total(route, legs.slice(0, -1));
   }
 
   stop() {
@@ -138,9 +148,11 @@ export class Guide {
     } else if (leg.kind === 'wait') {
       if (wrongPlatform(leg.station)) this.again(at);
     } else if (leg.kind === 'change') {
-      const goal = leg.to.station;
+      const here = !at.way && at.station === leg.to.station;
       const more = this.route.legs.slice(this.index).some((g) => g.kind === 'ride');
-      if (!at.way && at.station === goal && (!more || (at.platform && this.rightPlatform(at)))) next();
+      // On a practice trip who is behind the gates goes out again, also where the route ends before them, see upTo().
+      if (here && this.whole && at.gates === 'behind' && this.index === this.route.legs.length - 1) this.again(at);
+      else if (here && (!more || (at.platform && this.rightPlatform(at)))) next();
     } else if (leg.part === 'in') {
       if (at.station === leg.to.station) {
         // Already on the way to the other station: no need to see the platform of this one first.
@@ -223,7 +235,7 @@ export class Guide {
     this.cool = COOL;
     const [route] = this.planner.routes(this.from(at), this.route.to);
     if (!route) return;
-    this.route = route;
+    this.route = this.upTo(route);
     this.closest = Infinity;
     this.go(0);
   }
@@ -351,6 +363,14 @@ export class Guide {
     if (leg?.part !== 'street' || leg.to.station !== station || leg.to.exit === exit) return;
     const { x, z } = this.planner.exits[station][exit], spot = { ...leg.to, x, z, exit };
     this.route = { ...route, legs: route.legs.map((g, i) => (i === k ? { ...g, to: spot } : i === k + 1 && g.part === 'in' ? { ...g, from: spot } : g)) };
+  }
+
+  // They go out by another exit than planned: the rest of the trip begins there. The lesson, the map and the bar at the top show the route.
+  leave({ station, exit }) {
+    const { leg, route: { legs }, planner, index } = this, next = legs[index + 1];
+    if (leg.part !== 'out' || (leg.to.station === station && leg.to.exit === exit)) return;
+    const { exit: spot, leg: out } = planner.inOut(planner.network.stations[station], planner.exits[station][exit], 'out');
+    this.route = planner.total(this.route, [...legs.slice(0, index), out, ...(next?.part === 'street' ? [planner.street(spot, next.to)] : []), ...legs.slice(index + 2)]);
   }
 
   // The entrance to go back in from the street: the one the way leads to, or the closest.
@@ -517,8 +537,11 @@ export class Guide {
     if (leg.kind === 'change' && passage.plan.goals.others) return 'others';
     const { player } = this.game, path = this.path?.rooms === passage ? this.path : null; // not one of another place
     if (path && !part.deep && part.platform === undefined && part.side === undefined) return path.goal;
-    // Once they are on the way to an exit of this station, it stays that one.
-    return path?.exit?.station === at.station ? path.goal : passage.exitFor(part, player.x, player.y, player.z, leg.to);
+    // Once they are on the way to an exit of this station, it stays that one. Else it is the planned one, if there is no much shorter way
+    // out, and at the other station the best one for the place in the street.
+    if (path?.exit?.station === at.station) return path.goal;
+    const next = this.route.legs[this.index + 1], to = next?.part === 'street' && leg.to.station !== at.station ? next.to : leg.to;
+    return passage.exitFor(part, player.x, player.y, player.z, to);
   }
 
   // The next point on that way, or null on the platform it leads to.
@@ -535,6 +558,7 @@ export class Guide {
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
       const lefts = points.map((p) => way.metres[p.i] ?? 0), beside = clear && passage.aside(part, first, goal, player.x, player.y, player.z, clear), next = points[1];
       this.path = { key: `foot ${goal}`, goal, points, lefts, rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };
+      if (to) this.leave(to);
       // The first point lies behind them then: what counts is the way from beside it to the second one.
       if (beside) {
         points[0] = beside;
@@ -818,11 +842,7 @@ export class Guide {
       const name = this.stationName(leg.to.station);
       return at.street ? `Go into ${name} for trains to ${this.towards(wait)}` : `Go to the platform for trains to ${this.towards(wait)}`;
     }
-    if (leg.part === 'out') {
-      // The way may lead to another exit than planned, see inside().
-      const led = (path?.lefts && path.exit) || leg.to;
-      return `Leave ${this.stationName(led.station)} by ${this.exitName(led)}`;
-    }
+    if (leg.part === 'out') return `Leave ${this.stationName(leg.to.station)} by ${this.exitName(leg.to)}`;
     if (leg.to.station === undefined) return `Walk to ${leg.to.name}`;
     return `Walk to ${leg.to.name}, ${this.exitName(leg.to)}`;
   }

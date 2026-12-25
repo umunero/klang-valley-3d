@@ -495,9 +495,10 @@ test('the guide leads out of both raised halls, past the gates and down to the s
     const far = { x: e.x + (e.x - AG.x) * 1.5, z: e.z + (e.z - AG.z) * 1.5, name: 'the river' };
     await picture(game);
     guide.start({ legs: [{ kind: 'walk', part: 'out', from: { station: AG.id }, to: { ...e, station: AG.id, exit: planned }, seconds: 60, metres: 60 },
-      { kind: 'walk', part: 'street', from: { ...e }, to: far, seconds: 60, metres: 60 }], to: far, end: far, total: 120 });
+      { kind: 'walk', part: 'street', from: { ...e, station: AG.id, exit: planned }, to: far, seconds: 60, metres: 60 }], to: far, end: far, total: 120 });
     guide.update(0.1);
     assert.equal(guide.text, `Leave Masjid Jamek by ${name}`);
+    assert.deepEqual([guide.route.legs[0].to.exit, guide.route.legs[1].from.exit], [own, own], 'the rest of the trip begins at that exit, too');
     let seconds = 0;
     for (; seconds < 60 && !(guide.leg?.part === 'street' && !game.travel.at && !partOf(game)); seconds += 1 / 30) {
       await picture(game, guide.target);
