@@ -75,9 +75,14 @@ clash, but for one line of KL Sentral: of the two `import ... from './kinds.js'`
 
 ## Checked
 
-- `npm test`: 378 pass, 0 fail. `npm run build` works.
-- Joined with each of these branches as they were at 09:47, everything passes: `bukit-bintang-monorail`, `place-imbi-hang-tuah`,
-  `place-trx-cochrane`, `place-abdullah-hukum-bandar-utama`, `place-masjid-jamek`, `klcc-platform`, Pasar Seni.
+- `npm test`: 408 pass, 0 fail. `npm run build` works.
+- Joined with each of these branches as they were at 10:26, everything passes: `bukit-bintang-monorail`, `place-imbi-hang-tuah`,
+  `place-trx-cochrane`, `place-abdullah-hukum-bandar-utama`, `place-masjid-jamek`, `b1-helper-lalaport`, `klcc-platform`, KLCC,
+  KL Sentral, Pasar Seni, `trains`, `avatar`.
+- The look of a line: with no file in `src/stations/lines/` all 175 stations are the same as before, triangle by triangle and wall by
+  wall. With the example: 6,864 walks from everywhere in ten ticket halls, all arrive; looked at in the game at Kelana Jaya Line
+  stations (hall, platform, street, entrances of two stations below ground), by day and night, and on a phone screen on "lowest". The
+  test of the files was broken on purpose in five ways, and noticed all five.
 - A test walks at 10 kinds of stations out by every exit, in to every platform, from bridges, stairs and beside the stairs, and from
   everywhere in the ticket hall. A probe over all stations above the ground: 1,808 walks, none with a jumping arrow, 5 stuck. Another
   one from every free place of ten ticket halls: 6,973 walks, all arrive.
@@ -93,6 +98,7 @@ clash, but for one line of KL Sentral: of the two `import ... from './kinds.js'`
 ## Not checked
 
 - A real phone, Safari, Firefox, a simple graphics chip. `npm run check:devices`: the long test of C comes next.
+- The example look at the monorail, the MRT and stations on the ground: only by the tests and the walks, not with the eye.
 - The game does not know houses and columns of the tracks: look at the picture after moving an exit.
 - Putra Heights: the stairs of its two stations stand in each other. Old, from the map.
 - Walking back in the street, the arrow can stay on a point far ahead (27 of 13,900 m in a probe). Old.
