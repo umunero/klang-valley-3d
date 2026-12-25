@@ -31,10 +31,10 @@ export function mapIn(x0, z0, x1, z1) {
     for (let tz = Math.floor((z0 - 50) / TILE); tz <= Math.floor((z1 + 50) / TILE); tz++) {
       const t = tileAt(tx, tz), { ox, oz } = t;
       for (const b of t.buildings) {
-        const ring = b.rings[0].map((v, i) => v + (i % 2 ? oz : ox)), xs = ring.filter((_, i) => !(i % 2)), zs = ring.filter((_, i) => i % 2);
+        const put = (r) => [...r].map((v, i) => v + (i % 2 ? oz : ox)), ring = put(b.rings[0]), whole = put(b.whole ?? b.rings[0]), xs = ring.filter((_, i) => !(i % 2)), zs = ring.filter((_, i) => i % 2);
         if (Math.max(...xs) < x0 || Math.min(...xs) > x1 || Math.max(...zs) < z0 || Math.min(...zs) > z1) continue;
-        const land = xs.map((x, i) => terrain.at(x, zs[i])), low = Math.min(...land), mid = (low + Math.max(...land)) / 2;
-        houses.push({ ring, lo: b.min <= 0 ? low - 0.5 : mid + b.min, hi: mid + b.h, at: `${(xs.reduce((a, c) => a + c) / xs.length).toFixed(0)}, ${(zs.reduce((a, c) => a + c) / zs.length).toFixed(0)}` });
+        const land = whole.flatMap((x, i) => (i % 2 ? [] : [terrain.at(x, whole[i + 1])])), low = Math.min(...land), mid = (low + Math.max(...land)) / 2;
+        houses.push({ ring, lo: b.from ?? (b.min <= 0 ? low - 0.5 : mid + b.min), hi: b.to ?? mid + b.h, at: `${(xs.reduce((a, c) => a + c) / xs.length).toFixed(0)}, ${(zs.reduce((a, c) => a + c) / zs.length).toFixed(0)}` });
       }
       const { pos, idx, high } = buildRoads(t, terrain, 2, null).mesh;
       for (let i = 0; i < high; i += 3) {

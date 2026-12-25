@@ -21,11 +21,14 @@
 // corners: corners of buildings that the map has wrong, as points [x, z]: a corner within 0.2 m of one is taken out, so that a notch becomes a straight wall.
 // style: the look of a building that the map draws wrong, by the middle of its corners: [x, z, radius, STYLE]. A "shop" of 4200 m2 or more is drawn as a
 // shopping centre, with made-up shop names and posters: for a real mall or station that is wrong, so it gets a look without them.
+// through: where a way on foot leads through buildings of the map: [x, z, x, z, half its width, height of its floor and of its roof in the world]. They are
+// cut open there, see through.js.
 // paved: squares that the map lacks, each with its corners.
 
 import { toWorld } from './station.js';
 import { TILE } from './geo.js';
 import { AREA, BRIDGE, ONEWAY, ROAD, STYLE, ZEBRA } from './kinds.js';
+import { through } from './through.js';
 
 const LIFTED = 64;
 
@@ -199,6 +202,8 @@ export function mend(tile, sites = SITES) {
         });
       }
     }
+    const ways = site.through?.filter(near) ?? [];
+    if (ways.length) through(tile, ways);
     if (site.yellow && near(site.yellow)) {
       const [x, z, r, width] = site.yellow, here = (px, pz) => within(px, pz)([x, z, r]);
       for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && here(e.pts[0], e.pts[1])) Object.assign(e, { width, flags: e.flags | ONEWAY }); // see roadMaterial
