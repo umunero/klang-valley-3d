@@ -5,6 +5,7 @@ import { Seen } from '../core/seen.js';
 import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { tune } from '../world/shade.js';
+import { fixed } from '../world/shortway.js';
 import { LOOKS, familyOf } from './cars.js';
 import { DOORWAYS } from './network.js';
 
@@ -27,27 +28,26 @@ const PAINT = `vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * aTint, aInfo.w / 255.0)
   if (aMore.z > 0.5) { vPaint.rgb = aTilt.w > 0.0 ? vec3(1.0, 0.97, 0.9) : vec3(0.9, 0.05, 0.03); vPaint.a = aTilt.w > 0.0 ? 1.0 : 0.8; }`;
 const NORMAL = `{ float nc = cos(aAt.w), ns = sin(aAt.w); objectNormal = vec3(objectNormal.x * nc - objectNormal.z * ns, objectNormal.y, objectNormal.z * nc + objectNormal.x * ns); }`;
 
+const ROW = 11; // numbers for every car: place and turn 4, slope, doors and lamps 4, colour 3
+
 class Fleet {
   constructor(group, shapes, max, materials, shadows) {
     this.max = max;
     this.n = 0;
-    const attr = (size, Type = Float32Array, norm = false) => {
-      const a = new THREE.InstancedBufferAttribute(new Type(max * size), size, norm);
-      a.setUsage(THREE.DynamicDrawUsage);
-      return a;
-    };
-    this.at = attr(4);
-    this.tilt = attr(4);
-    this.tint = attr(3, Uint8Array, true);
+    // All in one list, so that it is sent in one go.
+    const rows = (this.rows = new THREE.InstancedInterleavedBuffer(new Float32Array(max * ROW), ROW));
+    rows.setUsage(THREE.DynamicDrawUsage);
+    this.used = { start: 0, count: 0 }; // the part of it that is sent
+    const at = new THREE.InterleavedBufferAttribute(rows, 4, 0), tilt = new THREE.InterleavedBufferAttribute(rows, 4, 4), tint = new THREE.InterleavedBufferAttribute(rows, 3, 8);
     this.meshes = [];
     for (const [k, material] of [['solid', materials.solid], ['glass', materials.glass]]) {
       if (!shapes[k]) continue;
-      const g = new THREE.InstancedBufferGeometry(), { index, attributes } = geometryOf(shapes[k]);
+      const g = fixed(new THREE.InstancedBufferGeometry()), { index, attributes } = geometryOf(shapes[k]);
       g.index = index;
       for (const a in attributes) g.setAttribute(a, attributes[a]);
-      g.setAttribute('aAt', this.at);
-      g.setAttribute('aTilt', this.tilt);
-      g.setAttribute('aTint', this.tint);
+      g.setAttribute('aAt', at);
+      g.setAttribute('aTilt', tilt);
+      g.setAttribute('aTint', tint);
       const m = new THREE.Mesh(g, material);
       m.frustumCulled = m.matrixAutoUpdate = false;
       if (k === 'glass') m.renderOrder = 7;
@@ -62,13 +62,11 @@ class Fleet {
   }
 
   add(x, y, z, turn, slope, left, right, lamps, tint) {
-    const i = this.n;
-    if (i >= this.max) return;
-    this.n++;
-    const a = this.at.array, t = this.tilt.array, c = this.tint.array;
-    a[i * 4] = x; a[i * 4 + 1] = y; a[i * 4 + 2] = z; a[i * 4 + 3] = turn;
-    t[i * 4] = slope; t[i * 4 + 1] = left; t[i * 4 + 2] = right; t[i * 4 + 3] = lamps;
-    c[i * 3] = tint >> 16; c[i * 3 + 1] = (tint >> 8) & 255; c[i * 3 + 2] = tint & 255;
+    if (this.n >= this.max) return;
+    const a = this.rows.array, i = this.n++ * ROW;
+    a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = turn;
+    a[i + 4] = slope; a[i + 5] = left; a[i + 6] = right; a[i + 7] = lamps;
+    a[i + 8] = (tint >> 16) / 255; a[i + 9] = ((tint >> 8) & 255) / 255; a[i + 10] = (tint & 255) / 255;
   }
 
   show() {
@@ -76,7 +74,11 @@ class Fleet {
       m.visible = this.n > 0;
       m.geometry.instanceCount = this.n;
     }
-    if (this.n) this.at.needsUpdate = this.tilt.needsUpdate = this.tint.needsUpdate = true;
+    if (this.n) {
+      this.used.count = this.n * ROW;
+      this.rows.updateRanges[0] = this.used; // three.js empties the list when it has sent it
+      this.rows.needsUpdate = true;
+    }
     this.n = 0;
   }
 }
@@ -118,6 +120,7 @@ export class Trains {
     const shadow = tune(new THREE.MeshDepthMaterial(), 'car-shadow', { vertexTop: TOP, vertex: PLACE });
     const materials = { solid, glass, shadow };
     this.fleets = {};
+    this.all = []; // every one of them
     for (const line of network.lines) {
       const f = familyOf(line.id);
       line.family = f;
@@ -126,6 +129,7 @@ export class Trains {
       if (this.fleets[f]) continue;
       const make = (list) => list.map((shape, level) => new Fleet(this.group, shape, MAX[level], materials, quality.shadows && level < 2));
       this.fleets[f] = { end: make(shapes[f].end), mid: make(shapes[f].mid) };
+      this.all.push(...this.fleets[f].end, ...this.fleets[f].mid);
     }
     this.seen = new Seen();
     this.now = {};
@@ -200,13 +204,15 @@ export class Trains {
           best = d;
           this.nearest = { line, k, d, v: t.v, stop: t.stop, y: p0[1] };
         }
+        const wide = shadows ? 14 : 3; // metres that count around a car, with its shadow
+        if (!seen.has(p0[0] - eye.x, p0[1] + 1.8 - eye.y, p0[2] - eye.z, long / 2 + wide)) continue;
         const open = t.doors ? 1 - (1 - t.doors) ** 2 : 0;
         const side = t.stop?.side ?? 0;
         for (let c = 0; c < line.cars; c++) {
           const q = this.car(line, t, c, pose);
           const last = c === 0, first = c === line.cars - 1;
           const x = q.x - eye.x, y = q.y - eye.y, z = q.z - eye.z;
-          if (!seen.has(x, y + 1.8, z, line.carLen / 2 + (shadows ? 14 : 3))) continue;
+          if (!seen.has(x, y + 1.8, z, line.carLen / 2 + wide)) continue;
           const away = Math.max(0, Math.sqrt(x * x + y * y + z * z) - line.carLen / 2), level = away < seats ? 0 : away < windows ? 1 : 2;
           const L = side < 0 ? open : 0, R = side > 0 ? open : 0;
           const group = (last || first ? f.end : f.mid)[level];
@@ -215,7 +221,7 @@ export class Trains {
         }
       }
     }
-    for (const f of Object.values(this.fleets)) for (const k in f) for (const level of f[k]) level.show();
+    for (const fleet of this.all) fleet.show();
   }
 
   // The train standing at a platform edge with open doors, if any.
