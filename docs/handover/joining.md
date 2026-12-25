@@ -1,16 +1,18 @@
 # What the MacBook made, and how it goes together
 
 For the leader (A) and for the session that looks after the shared code (C). Written on 25 December 2026 by the session that leads B1 to B6.
-Nothing of this is in `main`: that needs the owner's yes.
+
+**The owner said yes.** On 25 December 2026 they were asked "May everything go into `main`, Bukit Bintang too?" and answered "Yes, all" (about 15:37). They were told before
+that `walks` is not joined yet, and what was not checked (see below). Nothing is in `main` yet: A does the joining.
 
 ## The order
 
-Steps 1 to 15 were tried in this order, with the last commits of 25 December 2026, 15:15. The table is newer than the one in `docs/NEXT.md`.
+Steps 1 to 15 were tried in this order, with the last commits of 25 December 2026, 15:40. The table is newer than the one in `docs/NEXT.md`.
 
 | | Pull request | Branch | What it brings |
 | --- | --- | --- | --- |
 | 1 | 8 | `claude/intelligent-rosalind-d60f31` | the walk at Masjid Jamek |
-| 2 | none yet | `bukit-bintang-looks` | Bukit Bintang: the streets and the station below them |
+| 2 | 25 | `bukit-bintang-looks` | Bukit Bintang: the streets and the station below them |
 | 3 | 6 | `claude/place-klcc-e5a298` | KLCC |
 | 4 | 5 | `claude/place-kl-sentral-80661d` | KL Sentral and Muzium Negara |
 | 5 | 10 | `shared-code` | the code that all stations share |
@@ -18,7 +20,7 @@ Steps 1 to 15 were tried in this order, with the last commits of 25 December 202
 | 7 | 23 | `exits-clear` | faults that were found at all stations, and this page |
 | 8 | 7 | `claude/place-pasar-seni-312d2f` | Pasar Seni, Merdeka, Plaza Rakyat |
 | 9 | 9 | `klcc-platform` | the platform of KLCC |
-| 10 | none yet | `bukit-bintang-monorail` | the monorail station of Bukit Bintang |
+| 10 | 26 | `bukit-bintang-monorail` | the monorail station of Bukit Bintang |
 | 11 | 11, 12, 13, 15 | `place-abdullah-hukum-bandar-utama`, `place-trx-cochrane`, `place-masjid-jamek`, `place-imbi-hang-tuah` | four more places |
 | 12 | 14 | `trains` | a look of its own for the trains of each line |
 | 13 | 16, then 17, 18, 19, 20 | `lines-kelana-jaya`, `lines-ampang-sri-petaling`, `lines-monorail`, `lines-mrt`, `lines-shah-alam-klia` | a look of its own for the stations of each line |
@@ -26,7 +28,7 @@ Steps 1 to 15 were tried in this order, with the last commits of 25 December 202
 | 15 | 22 | `weak-phones` | the work of C: less to do for weak phones |
 | 16 | none yet | `walks` | the work of C: ways on foot between the lines. **Not tried**, it needs more than keeping lines, see below |
 
-For 2 and 10 there is no pull request, because the owner wanted to see Bukit Bintang first.
+Pull requests 25 and 26 are new since 15:39, because the owner wanted to see Bukit Bintang first. Their branches did not change.
 
 ## Where they clash
 
@@ -41,7 +43,8 @@ Everything else joins by itself. In each place both sides stay:
 - **`tests/klsentral.test.js`**, after step 8: take out the line that expects nothing for `KG16`. Git does not see this one, the test fails.
 - **`src/stations/index.js`**, step 15: the lines with `boards[0]` and `boards[1]` stay, but the glass is made with `yield* meshing(g, stations.glass)`.
 
-**`walks`** (tried with 2e4e2ef) clashes in five files. Most of it is of the same kind, but one fault was mended twice, on the same afternoon and without knowing of each
+**`walks`** (4641f84 of 15:28, which holds pull requests 8, 10 and 21 already) clashes with steps 1 to 15 in six files: `shared/stations.js`, `src/city.js`,
+`src/stations/README.md`, `src/stations/hall.js`, `src/transit/stations.js` and `tests/klsentral.test.js`. Most of it is of the same kind, but one fault was mended twice, on the same afternoon and without knowing of each
 other: the rods of hanging boards that end below the roof. Commit 0ba50e6 of `walks` works the height out from the usual roofs and from `high` of a look; pull request 23
 measures it on what the shell really draws, so a look need not say anything, and does it for the boards over the stairs too. Both are needed, because only `walks`
 looks after the halls and the ways on foot. My proposal for `hanging()` in `src/transit/stations.js`: the options of 23 with `top` as one more, and a rod ends at `over(...)`,
