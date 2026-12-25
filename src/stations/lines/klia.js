@@ -69,7 +69,7 @@ export default {
 
     // A plain office window under a magenta band; kiosks with a magenta head; a map of the line.
     ends: ends({
-      counter: { kind: 'desk', d: 0.8, w: 3.4, base: 0xe4e7e8, fascia: MAGENTA, frame: 0x8f979c, top: 0x2b2f33, sign: 'office' },
+      counter: { kind: 'window', base: 0xe4e7e8, fascia: MAGENTA, frame: 0x8f979c, top: 0x2b2f33, sign: 'office' },
       machines: { kind: 'kiosk', count: 2, sign: 'tickets', body: 0xb7bdc1, trim: MAGENTA, header: MAGENTA, led: 0x39d36b },
       map: { kind: 'wall' },
     }),

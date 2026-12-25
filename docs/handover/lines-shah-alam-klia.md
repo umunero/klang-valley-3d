@@ -135,7 +135,7 @@ with a ticket hall on a bridge over the tracks. Kept smaller than the Shah Alam 
 | Hall ceiling | Narrow slats along the hall with round lamps: grey aluminium; dark gold at the airport | Putrajaya & Cyberjaya, KLIA T1 |
 | Hall walls | White (the usual walls and windows in white) | Putrajaya & Cyberjaya |
 | Gates | The steel gates of the Shah Alam file (`steelGates`): sloping steel cabinets with red flaps and green arrows | Salak Tinggi, KLIA T1 |
-| Customer service | A plain office window in the wall, under a magenta band with the words "Customer Service" and "Khidmat Pelanggan" (`parts.js`, kind `desk`, made 0.8 m deep so that it fits the 1.2 m of the end walls) | Salak Tinggi |
+| Customer service | A plain office window in the wall, under a magenta band with the words "Customer Service" and "Khidmat Pelanggan" (`parts.js`, kind `window`: flat, made for the 1.2 m of the end walls of a hall on the ground) | Salak Tinggi |
 | Ticket machines | Two kiosks with a magenta head, a blue board "Tickets · Tiket", a map of the line | |
 | Platform | Light grey floor, yellow-orange line, steel benches, boards | all three |
 | Roof | A flat concrete deck with beams under it, a dark soffit and a thin edge in the colour of the line (teal), on white round columns. The columns stand where the usual posts stand (`t.posts`), so the benches keep clear of them. At the airport the columns stand in the middle, two beside the stairs | Putrajaya & Cyberjaya, Salak Tinggi, KLIA T2 |
