@@ -21,6 +21,12 @@ const dim = (hex, light) => `vec3(${[16, 8, 0].map((k) => n((((hex >> k) & 255) 
 const even = (level) => SMOOTH[level].map(([a, c]) => `stripe(u - ${n((a + c) / 2)}, ${n((c - a) / 2)}, soft.x)`).join(' + ');
 // What stands on the floor and takes light from it: benches and posts of platform 2, then those of platform 1. [along, across, half of both]
 const stands = PLACES.map(({ benches, posts }) => [...benches.map(([u, d, long]) => [u, GLASS - d, Math.abs(long) / 2 - 0.05, 0.2]), ...posts.map(([u, d]) => [u, GLASS - d, 0.07, 0.24])]);
+// The one nearest to p.x, for the program: it halves the list again and again. A loop over all of them took longer than all that is mirrored.
+const nearest = ([...list]) => {
+  if (list.length < 2) return `vec4(${list[0].map(n).join(', ')})`;
+  const half = list.sort((a, b) => a[0] - b[0]).length >> 1, [[u0, , l0], [u1, , l1]] = [list[half - 1], list[half]];
+  return `(p.x < ${n((u0 + l0 + u1 - l1) / 2)} ? ${nearest(list.slice(0, half))} : ${nearest(list.slice(half))})`;
+};
 const beam = (HIGH.beams[1][0] + HIGH.beams[1][1]) / 2, line = HIGH.beams.map(([, c]) => c - 1.2);
 
 const TOP = /* glsl */ `
@@ -300,7 +306,6 @@ float linesSeen(vec3 p, vec3 r, float rough) {
   return stripe(d - ${n(LINES.near)}, ${n(LINES.thin)}, aside) * smoothstep(HALF, HALF + 0.06, c) + stripe(d - ${n(LINES.far)}, ${n(LINES.wide)}, aside);
 }
 
-const vec4 STANDS[${stands.flat().length}] = vec4[](${stands.flat().map((q) => `vec4(${q.map(n).join(', ')})`).join(', ')});
 // The light that falls on a place: from the lines along the doors, from the lamps, and what the pale surfaces give back.
 float roomLight(vec3 p, vec3 w) {
   int level = p.y > UPPER - 0.4 ? 1 : 0;
@@ -313,10 +318,10 @@ float roomLight(vec3 p, vec3 w) {
     e = 0.36 + 0.46 * line * sqrt(line) + mix(0.29 * rows * (1.0 + 0.2 * pool), 0.30, tall);
     if (h < 0.3) {
       e *= 1.0 - 0.34 * exp(-max(${n(GLASS - RED)} - d, 0.0) / 0.4) - 0.22 * exp(-max(d, 0.0) / 0.22);
-      for (int i = level * ${stands[0].length}; i < (level == 0 ? ${stands[0].length} : ${stands.flat().length}); i++) {
-        vec2 q = max(abs(p.xz - STANDS[i].xy) - STANDS[i].zw, 0.0);
-        e *= 1.0 - 0.5 * exp(-dot(q, q) * 34.0);
-      }
+      // A soft shadow round the bench or the post that is there
+      vec4 stand = level == 0 ? ${nearest(stands[0])} : ${nearest(stands[1])};
+      vec2 q = max(abs(p.xz - stand.xy) - stand.zw, 0.0);
+      e *= 1.0 - 0.5 * exp(-dot(q, q) * 34.0);
     }
   } else if (w.y < -0.5) {
     // Ceilings get what the floor gives back: little over the black stone.

@@ -384,7 +384,7 @@ function* red(k) {
   const { b, F, level } = k, put = onRed(k), upper = FLOORS.upper;
   const run = (u0, u1, y0, y1) => redWall(k, { u0, u1, y0: y0 - upper, y1: y1 - upper, put });
   const foot = (u0, u1, y) => { b.use(SKIRT, KIND.glass, { lit: 0.6 }); k.block(u0, u1, y, y + 0.22, BACK - 0.03, BACK, 'zY'); k.along(u0, u1, y, y + 0.22, RED + 0.03, DOORS); };
-  const over = 0.226, low = F + over, high = F + CEILINGS.lower + GAP; // over: a little more than the foot of the wall, or the two flicker
+  const over = 0.226, low = F + over, high = F + CEILINGS.lower + GAP + 0.02; // a little above the foot of the wall and behind the black ceiling, or they flicker
   if (level) {
     const [{ u0 }, { u1 }] = HOLES;
     yield* run(REDFROM, u0, low, high);

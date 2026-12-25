@@ -186,6 +186,14 @@ test('the coach for women stops at the four doors in the middle', () => {
   assert.deepEqual(mine.map((m) => +m.toFixed(3)), [-8.475, -2.825, 2.825, 8.475]);
 });
 
+test('between two benches or posts there is room along the platform: each place lies in the shadow of one at most', () => {
+  // The program of the floor in mirror.js only asks for the one that is nearest along the platform.
+  for (const { benches, posts } of PLACES) {
+    const all = [...benches.map(([u, , long]) => [u, Math.abs(long) / 2]), ...posts.map(([u]) => [u, 0.1])].sort((p, q) => p[0] - q[0]);
+    for (const [i, [u, half]] of all.entries()) if (i) assert.ok(u - half - all[i - 1][0] - all[i - 1][1] > 0.8, `the things at ${all[i - 1][0]} and ${u}`);
+  }
+});
+
 test('the display counts whole minutes and calls out a train that is there', () => {
   const [one, two] = display.says([[{ to: 'Kwasa Damansara', wait: 0 }, { to: 'Kwasa Damansara', wait: 95 }], [{ to: 'Kajang', wait: 25 }, { to: 'Kajang', wait: 610 }]], '8:05');
   assert.deepEqual(two, ['8:05', ['KWASA DAMANSARA', 'now'], ['KWASA DAMANSARA', '2 min.']], 'platform 2, the lower one');
