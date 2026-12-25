@@ -61,7 +61,24 @@ export const LOOKS = {
       ],
     },
   },
-  SA: { body: 0xeceff0, mask: 0x101418, seat: 0x3b7fae, seat2: 0x86b7d3, floor: 0x81878b, nose: 1.7, high: 3.68 },
+  // Shah Alam Line (LRT3): silver-grey, a long sleek nose with a wide black window, curved lamps at the sides, a dark blue stripe and one in the
+  // colour of the line under the windows. No photo of the inside was found: it keeps the colours it had.
+  SA: {
+    body: 0xcdd2d6, mask: 0x101418, lines: [[0x23418c, 1.5, 1.57], ['line', 1.6, 1.72]],
+    seat: 0x3b7fae, seat2: 0x86b7d3, floor: 0x81878b, nose: 1.7, high: 3.68,
+    face: {
+      skin: 0xc9ced2, c: [0, 2.05], flat: 0.35, edge: 2.0, lean: 0.2, bumps: [{ z: 0, y: 1.0, w: 0.9, h: 0.4, amp: 0.25 }],
+      open: { cx: 0, cy: 2.55, w: 0.95, h: 0.5, r: 0.2 },
+      decals: [
+        { s: 'rrect', c: [0, 2.55], w: 1.08, h: 0.72, r: 0.32, color: 0x0e1114 }, // the black frame
+        { s: 'rrect', c: [0, 2.5], w: 0.98, h: 0.58, r: 0.26, color: 0x232a31, kind: 'glass', off: 0.014, lod: 1 }, // the window
+        { s: 'rrect', c: [0, 3.1], w: 0.5, h: 0.05, r: 0.03, color: 0xff7a2d, glow: 0.5, off: 0.02, lod: 1 }, // the display with the way
+        { s: 'ellipse', c: [1.03, 1.55], a: 0.25, b: 0.05, ang: 1.4, color: 0xffe9b8, lamp: true, mirror: true, off: 0.016 }, // curved lamps
+        { s: 'rrect', c: [0, 1.25], w: 0.42, h: 0.05, r: 0.025, color: 0x2a4aa0, off: 0.012, lod: 0 }, // the name
+        { s: 'rrect', c: [0, 0.62], w: 1.05, h: 0.12, r: 0.06, color: 0x3a3f44, lod: 0 }, // the bumper
+      ],
+    },
+  },
   // Kajang Line, Siemens Inspiro: silver-white with a thin red stripe and one in the colour of the line, dark doors, small windows, a boxy face
   // with a big black window. Inside: blue seats and doors, yellow poles at the doors, a blue pole that splits in two, blue loops to hold on to.
   KG: {
@@ -293,7 +310,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
           const a = k < 0 ? d - DOOR : d + 0.004, c = k < 0 ? d - 0.004 : d + DOOR;
           const o = 0.02, m = look.doorGlass ?? 0.1;
           paintDoor();
-          if (plain && look.door !== undefined) { // from afar a leaf is a plate with a dark window
+          if (plain) { // from afar a leaf is a plate with a dark window
             wall(s, a, c, DECK - 0.05, HEAD, o);
             if (look.door !== 'line') stripe(s, a, c, o + 0.006);
             b.use(look.mask, KIND.glass, OUTSIDE);

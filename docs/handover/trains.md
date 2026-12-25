@@ -54,6 +54,13 @@ white moulded walls, **green seats with red ones at the ends**, stainless poles,
 the white moulded pods in the middle of the aisle (wheel housings with seats on them): they would stand in the middle, which
 `tests/riding.test.js` and `tests/crowd.test.js` keep free, and `seatsOf()` may not change.
 
+## Shah Alam (SA), LRT3
+
+Photo against table: the table said white with a black face. The one good photo (train 3092 at a platform) shows a **silver-grey** body, a
+long sleek nose, one wide black window under a display with the way in orange, curved amber lamps on both sides of the window, the name
+on the grey lower face, a dark blue stripe and one in the colour of the line under the windows. **No photo of the inside was found**
+(searched Commons three times), so the inside keeps the colours it had and nothing is invented.
+
 ## Numbers (triangles of one car: end car / middle car; limits 10,000 / 1,600 / 250)
 
 Measured with `studio.stats()`, in the studio (a car alone):
