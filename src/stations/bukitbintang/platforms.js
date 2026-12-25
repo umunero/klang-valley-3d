@@ -15,6 +15,7 @@ import { redWall } from './redwall.js';
 import { ABOVE, openings, railings, shaft } from './shaft.js';
 import { TALL } from './signs.js';
 import { things } from './things.js';
+import { under } from './under.js';
 
 const { u0: EAST, u1: WEST } = PLATFORM, BACK = GLASS - RED; // BACK: how deep the room is
 
@@ -428,7 +429,10 @@ export function* platform(t, { F, level }) {
   if (level) {
     railings(k);
     yield* openings(k);
-  } else yield* shaft(k);
+  } else {
+    yield* shaft(k);
+    yield* under(k);
+  }
   yield* things(k);
   k.done();
 }

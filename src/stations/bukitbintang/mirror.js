@@ -198,6 +198,15 @@ float roomLight(vec3 p, vec3 w) {
   }
   return e;
 }
+
+// The sheets of brushed steel round the escalators, see under.js: nearly all of their light comes from the room. No sheet lies quite like the
+// one beside it, and none is quite flat. What they show has a sharp core and a wide soft rim.
+vec3 steelLook(vec3 c, float sheet, vec2 at, vec3 p, vec3 w, vec3 e) {
+  vec3 lie = vec3(hash(vec3(sheet, 3.0, 1.0)), hash(vec3(sheet, 8.0, 2.0)), hash(vec3(sheet, 5.0, 7.0))) - 0.5, wave = texture2D(uNoise, at * 0.045 + sheet * 0.13).rgb - 0.5;
+  vec3 r = reflect(e, normalize(w + lie * 0.014 + wave * 0.022));
+  float fres = 0.62 + 0.38 * pow(1.0 - max(dot(-e, w), 0.0), 5.0);
+  return c * WARM * roomLight(p, w) * 0.08 + (roomSeen(p + w * 0.002, r, 0.022) * 0.55 + roomSeen(p + w * 0.002, r, 0.15) * 0.45) * c * 1.75 * fres;
+}
 `;
 
 // This place, the direction of the surface and that of the look at it, turned into the coordinates of the platforms.
@@ -214,6 +223,8 @@ const ROOM = {
       {
         vec2 dots = fwidth(vM); // how much of the surface one dot of the screen shows
         float wide = max(dots.x, dots.y);
+        // Brushed steel: its fine lines only show from near.
+        if (kind == 14) diffuseColor.rgb = lin(vPaint.rgb) * (0.94 + 0.12 * mix(0.5, texture2D(uNoise, vec2(vM.x * 0.4, vM.y * 7.0)).r, 1.0 - smoothstep(0.002, 0.012, wide)));
         if (kind == 1) {
           // Granite is made of pale and dark grains.
           float pale = smoothstep(0.02, 0.2, diffuseColor.g), near = 1.0 - smoothstep(0.0015, 0.012, wide);
@@ -232,8 +243,9 @@ const ROOM = {
       }`,
   light: `{${PLACE}
       if (p.y > ${n(HALL_FLOOR)}) glow = hallLook(diffuseColor.rgb, vPaint.a, lit, kind, polish, vM, p, w, e);
+      else if (kind == 14) glow = steelLook(diffuseColor.rgb, vInfo.w, vM, p, w, e);
       else glow = diffuseColor.rgb * (vPaint.a * 2.4 + WARM * roomLight(p, w) * lit / 0.84);
-      if (polish > 0.001 && vPaint.a < 0.02 && p.y < ${n(HALL_FLOOR)}) {
+      if (polish > 0.001 && vPaint.a < 0.02 && kind != 14 && p.y < ${n(HALL_FLOOR)}) {
         float dark = 1.0 - smoothstep(0.015, 0.10, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), rough = 0.05, base = 0.045, share = 1.0;
         vec3 tint = vec3(1.0);
         if (kind == 1) {

@@ -16,11 +16,11 @@ const { white: WHITE, skirt: SKIRT, frame: FRAME, pane: PANE, steel: STEEL } = T
 const FOOT = 0.22, JOINT = [2.195, 2.225], TOP = CEILINGS.lower + 0.32; // a black foot, a thin dark joint, and up behind the ceiling
 const LIGHT = [[FOOT, 0.88], [1.6, 1], [2.2, 1.04], [3.3, 0.92]]; // brighter towards the lamps
 
-function lay(k, a, c) {
+export function lay(k, a, c) {
   const { b, F } = k, long = Math.hypot(c[0] - a[0], c[1] - a[1]), du = (c[0] - a[0]) / long, dv = (c[1] - a[1]) / long, to = [-dv, 0, du];
   const p = (s, h, out = 0) => [a[0] + du * s - dv * out, F + h, a[1] + dv * s + du * out];
   const w = {
-    long, p, along: [du, 0, dv],
+    long, p, to, along: [du, 0, dv],
     face(s0, s1, h0, h1, out = 0) { flat(b, [p(s0, h0, out), p(s1, h0, out), p(s1, h1, out), p(s0, h1, out)], to, [[s0, h0], [s1, h0], [s1, h1], [s0, h1]]); },
     // Something that stands out of the wall
     box(s0, s1, h0, h1, out, from = 0) {
