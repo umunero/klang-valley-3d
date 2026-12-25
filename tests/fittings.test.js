@@ -93,6 +93,20 @@ function near(list, u, v) {
   return best;
 }
 
+// How far one sees from a place in a direction (1 long) up to the first piece.
+function sight(list, from, way) {
+  const by = (a, c) => a[0] * c[0] + a[1] * c[1] + a[2] * c[2], less = (a, c) => [a[0] - c[0], a[1] - c[1], a[2] - c[2]];
+  let best = Infinity;
+  for (const { p, n } of list) {
+    const turned = by(n, way), far = turned ? by(n, less(p[0], from)) / turned : 0;
+    if (Math.abs(turned) < 1e-9 || far <= 1e-6 || far >= best) continue;
+    const at = from.map((v, k) => v + way[k] * far);
+    const inside = p.every((a, i) => { const e = less(p[(i + 1) % 3], a), q = less(at, a); return by(n, [e[1] * q[2] - e[2] * q[1], e[2] * q[0] - e[0] * q[2], e[0] * q[1] - e[1] * q[0]]) > -1e-9; });
+    if (inside) best = far;
+  }
+  return best;
+}
+
 // Everybody who walks at it from around stops in front of it: not inside it, and not far off. [u, v]: a place in its middle. wall: the v of
 // the wall that it stands at, nobody comes from behind it.
 function closed(hall, [u, v], { from = 5, gap = 0.3, wall = Infinity } = {}) {
@@ -104,6 +118,8 @@ function closed(hall, [u, v], { from = 5, gap = 0.3, wall = Infinity } = {}) {
     assert.ok(s < 1, `one can walk into it from ${((a * 180) / Math.PI).toFixed(0)} degrees`);
     const d = near(list, x + (u - x) * s, z + (v - z) * s);
     assert.ok(d > PERSON - 0.06, `who comes from ${((a * 180) / Math.PI).toFixed(0)} degrees stands ${(PERSON - d).toFixed(2)} m inside it`);
+    const far = Math.hypot(u - x, v - z), free = sight(list, [x, F + 1, z], [(u - x) / far, 0, (v - z) / far]) - far * s;
+    assert.ok(free > PERSON - 0.06, `who comes from ${((a * 180) / Math.PI).toFixed(0)} degrees walks ${(PERSON - free).toFixed(2)} m through its front`);
     assert.ok(d < PERSON + gap, `who comes from ${((a * 180) / Math.PI).toFixed(0)} degrees stops ${(d - PERSON).toFixed(2)} m before it`);
   }
 }
@@ -179,7 +195,9 @@ test('nothing of the gates stands in a lane: the flaps are open', () => {
 test('gates: as high as real ones, no flicker, less of them on weak devices', () => {
   const make = (t) => things.gateRow(t, F, { u: 31.3, ...ROWS[1] });
   const { b, pictures } = sound(make, { top: F + 1.12, most: 3200 });
-  assert.ok(Math.max(...b.pos.filter((_, i) => i % 3 === 1)) > F + 0.95);
+  assert.ok(Math.max(...b.pos.filter((_, i) => i % 3 === 1)) > F + 1.09, 'the flaps');
+  const row = pieces(put(make));
+  for (const v of things.lanesOf(ROWS[1]).posts) assert.ok(Math.abs(3 - sight(row, [31.3, F + 3, v], [0, -1, 0]) - 0.99) < 0.02, 'the machines themselves');
   assert.ok(pictures.length >= 2 && pictures.every((p) => p.part[4] === 'wheelchair'), 'the wide lane has its sign, on both sides');
   assert.equal(put((t) => things.gateRow(t, F, { u: 0, ...ROWS[0] })).pictures.length, 0, 'no sign without a wide lane');
 });
@@ -196,6 +214,7 @@ test('the round desk: nobody walks into it, nothing of it flickers, less of it o
 
 test('the round desk hides the skirting of its wall', () => {
   const upright = ({ p }) => p.every(([u]) => Math.abs(u - p[0][0]) < 1e-6) && p.some(([, y]) => y < F + 0.25);
+  for (const plain of [false, true]) assert.ok(Math.abs(sight(pieces(put(desk({ turn: 0 }), { plain })), [5, F + 1.5, -2], [-1, 0, 0]) - 1.97) < 0.01, 'the room inside has a wall of its own');
   for (const { p } of pieces(put(desk({ turn: 0 }))).filter(upright)) assert.ok(p[0][0] - 3 > SKIRTING + 0.009, `${(p[0][0] - 3).toFixed(3)} m before the wall`);
 });
 
@@ -204,6 +223,16 @@ test('the round desk keeps in front of its wall and inside its circle, whichever
     for (const { p } of pieces(put(desk({ turn })))) for (const [u, , v] of p) {
       assert.ok((u - 3) * ahead[0] + (v + 2) * ahead[1] > -1e-6, 'behind the wall');
       assert.ok(Math.hypot(u - 3, v + 2) < 2.6 + 0.001, `${Math.hypot(u - 3, v + 2).toFixed(3)} m from its middle`);
+    }
+  }
+});
+
+test('nothing from the room inside comes through the front of the round desk, however small it is', () => {
+  for (const r of [1.5, 1.9, 2, 2.6, 2.9]) for (const plain of [false, true]) {
+    const list = pieces(put(desk({ turn: 0, r }), { plain })), flat = plain ? 0.96 : 0.99; // its round front has flat parts
+    for (let i = -8; i <= 8; i++) for (const y of [0.5, 0.85, 1.8]) {
+      const a = (i / 8) * 1.4, way = [-Math.cos(a), 0, -Math.sin(a)], seen = r + 1 - sight(list, [3 + Math.cos(a) * (r + 1), F + y, -2 + Math.sin(a) * (r + 1)], way), front = r - (y > 1 ? 0.36 : 0.2);
+      assert.ok(seen > front * flat - 0.03 && seen < front + 0.03, `r ${r}, ${y} m high, ${((a * 180) / Math.PI).toFixed(0)} degrees: seen ${seen.toFixed(2)} m from the middle, the front is at ${front.toFixed(2)}`);
     }
   }
 });
@@ -248,6 +277,18 @@ test('a column stands from the floor to the ceiling, and nobody walks into it', 
   assert.ok(Math.abs(Math.max(...us) - Math.min(...us) - 1.9) < 0.03 && Math.abs(Math.max(...vs) - Math.min(...vs) - 0.9) < 0.03, 'long along the hall');
 });
 
+test('one cannot look through a column or a block of ticket machines, on no device', () => {
+  const block = { make: (t) => things.machines(t, F, R, { u: 0, v: 0, turn: 0 }), at: [-0.8, 0], half: [0.77, 2.17] }; // without the outermost 2 cm: so deep is the joint that runs around it
+  for (const [name, { make, at: [u, v], half }] of Object.entries({ column: { make: column(), at: [11.1, -1.5], half: [0.92, 0.42] }, 'ticket machines': block })) for (const plain of [false, true]) {
+    const list = pieces(put(make, { plain }));
+    for (const y of [0.3, 1.5, 2.3, 2.9]) for (const k of [0, 1]) {
+      let open = 0;
+      for (let q = -half[k]; q <= half[k]; q += 0.002) if (sight(list, k ? [u - 5, F + y, v + q] : [u + q, F + y, v - 5], k ? [1, 0, 0] : [0, 0, 1]) > 9) open++;
+      assert.equal(open, 0, `${name}${plain ? ', weak device' : ''}: ${open} open slits ${y} m above the floor`);
+    }
+  }
+});
+
 test('a column has a dark red stripe on its two short sides, from the foot to the ceiling', () => {
   const { b } = put(column()), red = [[], []];
   for (let i = 0; i < b.pos.length / 3; i++) {
@@ -285,6 +326,34 @@ for (const [name, { make, at, from, wall, most }] of Object.entries(THINGS)) {
   });
 }
 
+test('in a narrow kiosk the till stands beside the machine for the coffee, or there is none', () => {
+  for (const w of [2, 2.5, 3, 3.4, 5]) {
+    const list = pieces(put((t) => things.kiosk(t, F, R, { u: 0, v: 0, turn: 0, w }))), part = (high) => list.filter(({ p }) => Math.abs(Math.max(...p.map((c) => c[1])) - F - high) < 1e-6 && p.every((c) => c[1] > F + 1.02 && c[0] > 1)).flatMap(({ p }) => p.map((c) => c[2]));
+    const machine = part(1.42), till = part(1.34);
+    assert.ok(machine.length, `${w} m wide`);
+    assert.ok(till.length || w < 2.6, `${w} m wide: a till`);
+    if (till.length) assert.ok(Math.min(...till) > Math.max(...machine) + 0.02 && Math.max(...till) < 0.1, `${w} m wide: the till from ${Math.min(...till).toFixed(2)} to ${Math.max(...till).toFixed(2)}, the machine up to ${Math.max(...machine).toFixed(2)}`);
+  }
+});
+
+test('in a narrow shop the name and the pictures on the menus stay where they belong', () => {
+  for (const w of [2, 2.4, 3.6, 6]) {
+    const hall = put((t) => things.shop(t, F, R, { u: 0, v: 0, turn: 0, w, name: 'shop' }), { boards: { ...FITTINGS, ...OWN } }), list = pieces(hall), z = ({ p }) => [Math.min(...p.map((c) => c[2])), Math.max(...p.map((c) => c[2]))];
+    for (const q of list) assert.ok(z(q)[0] > -w / 2 - 0.02 && z(q)[1] < w / 2 + 0.02, `${w} m wide: something reaches from ${z(q)[0].toFixed(2)} to ${z(q)[1].toFixed(2)}`);
+    const menus = list.filter(({ p }) => p.every((c) => Math.abs(c[0] - 0.08) < 1e-6 && c[1] > F + 1.4)).map(z), on = list.filter(({ p }) => p.every((c) => c[0] > 0.085 && c[0] < 0.2 && c[1] > F + 1.4));
+    assert.ok(menus.length >= 4 && on.length > 20, `${w} m wide: ${menus.length} and ${on.length}`);
+    for (const [a, c] of on.map(z)) assert.ok(menus.some(([a1, c1]) => a > a1 - 1e-6 && c < c1 + 1e-6), `${w} m wide: from ${a.toFixed(2)} to ${c.toFixed(2)} beside its menu`);
+  }
+});
+
+test('under a low ceiling the goods and the menus stay below the ceiling of the kiosk and of the shop', () => {
+  for (const high of [2.5, 2.6, 2.75, 3.5]) for (const plain of [false, true]) for (const [name, make, low] of [['kiosk', things.kiosk, 0.52], ['shop', things.shop, 0.5]]) {
+    const list = pieces(put((t) => make(t, F, F + high, { u: 0, v: 0, turn: 0 }), { plain })), own = Math.min(2.8, high - 0.08) - low;
+    const top = Math.max(...list.filter(({ p }) => p.every((c) => c[0] < 0.36)).flatMap(({ p }) => p.map((c) => c[1]))) - F;
+    assert.ok(top < own + 1e-6, `${name} under ${high} m${plain ? ', weak device' : ''}: something at its back reaches up to ${top.toFixed(2)}, its ceiling is at ${own.toFixed(2)}`);
+  }
+});
+
 const FLAT = {
   frame: { make: (t) => things.frame(t, F, { u: 1, v: 3.9, turn: -QUARTER, name: 'map' }), out: 0.07 },
   'fire box': { make: (t) => things.fireBox(t, F, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.12 },
@@ -313,6 +382,7 @@ test('a frame holds its board where it is asked to, readable for who looks at th
 test('queue posts have a band from each to the next, and nobody walks through it', () => {
   const points = [[0, 0], [1.5, 0], [1.5, 1.5]], make = (t) => things.posts(t, F, points), hall = sound(make, { most: 300, top: F + 1.1 });
   assert.ok(hall.solids.sweep(0.75, F + 1, -1.5, 0.75, F + 1, 1, 0.3) < 1 && hall.solids.sweep(3, F + 1, 0.75, 0.5, F + 1, 0.75, 0.3) < 1);
+  for (const plain of [false, true]) for (const [from, way] of [[[0.75, F + 0.9, -1], [0, 0, 1]], [[2.5, F + 0.9, 0.75], [-1, 0, 0]]]) assert.ok(Math.abs(sight(pieces(put(make, { plain })), from, way) - 1) < 0.01, 'one sees the band');
   assert.equal(hall.solids.sweep(-1, F + 1, 0.8, -1, F + 1, 3, 0.3), 1);
   assert.equal(hall.solids.sweep(0, F + 1, 0.8, 0.9, F + 1, 0.8, 0.3), 1, 'from the third to the first there is none');
 });
@@ -394,7 +464,11 @@ function paint({ w, h, paint: work }, W = w, H = h) {
   g.fillText = (text, x, y) => {
     const m = g.measureText(text), { a, d, e, f } = g.getTransform();
     const { data } = g.getImageData(Math.max(0, Math.round(e + a * (x + (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2))), Math.round(f + d * y), 1, 1);
-    texts.push({ text, ground: [...data], x0: e + a * (x - m.actualBoundingBoxLeft), x1: e + a * (x + m.actualBoundingBoxRight), y0: f + d * (y - m.actualBoundingBoxAscent), y1: f + d * (y + m.actualBoundingBoxDescent), ink: g.fillStyle, size: parseFloat(/([\d.]+)px/.exec(g.font)[1]) * d });
+    // How much of the place where the letters go has another colour than its middle: a picture, a line, or another word
+    const box = [Math.floor(e + a * (x - m.actualBoundingBoxLeft)) + 1, Math.floor(f + d * (y - m.actualBoundingBoxAscent)) + 1, Math.max(1, Math.ceil(a * (m.actualBoundingBoxLeft + m.actualBoundingBoxRight)) - 2), Math.max(1, Math.ceil(d * (m.actualBoundingBoxAscent + m.actualBoundingBoxDescent)) - 2)], { data: all } = g.getImageData(...box);
+    let other = 0;
+    for (let i = 0; i < all.length; i += 4) if ([0, 1, 2].some((k) => Math.abs(all[i + k] - data[k]) > 12)) other++;
+    texts.push({ text, ground: [...data], other: other / (all.length / 4), x0: e + a * (x - m.actualBoundingBoxLeft), x1: e + a * (x + m.actualBoundingBoxRight), y0: f + d * (y - m.actualBoundingBoxAscent), y1: f + d * (y + m.actualBoundingBoxDescent), ink: g.fillStyle, size: parseFloat(/([\d.]+)px/.exec(g.font)[1]) * d });
     own(text, x, y);
   };
   g.save();
@@ -412,6 +486,7 @@ function fits(board, name) {
     assert.ok(q.x0 > 0.5 && q.x1 < W - 0.5 && q.y0 > 0.5 && q.y1 < H - 0.5, `${name}: "${q.text}" from ${q.x0.toFixed(1)}, ${q.y0.toFixed(1)} to ${q.x1.toFixed(1)}, ${q.y1.toFixed(1)} on ${W} x ${H}`);
     const clear = contrast([1, 3, 5].map((k) => parseInt(q.ink.slice(k, k + 2), 16)), q.ground);
     if (q.text.length > 2) assert.ok(clear > 3, `${name}: "${q.text}" in ${q.ink} on ${q.ground}: ${clear.toFixed(1)}`);
+    assert.ok(q.other < 0.02, `${name}: "${q.text}" is written over something, ${(q.other * 100).toFixed(0)} % of its place`);
     for (const p of texts.slice(i + 1)) assert.ok(q.x1 < p.x0 + 0.5 || p.x1 < q.x0 + 0.5 || q.y1 < p.y0 + 0.5 || p.y1 < q.y0 + 0.5, `${name}: "${q.text}" lies on "${p.text}"`);
   }
   return texts;
@@ -513,6 +588,18 @@ test('a place name is as dark as the rest and a bit smaller, it stands behind a 
   }
 });
 
+test('a row of a plate that has no room for its words only shows its pictures, and the other rows stay readable', () => {
+  const texts = fits(plate([OUT, { way: 'left', icon: 'toilet', text: 'Tandas', sub: 'Toilet' }], { w: 98, h: 80 }), 'too narrow'), out = texts.find((q) => q.text === 'Keluar');
+  assert.ok(out && out.size > 8 && !texts.some((q) => q.text === 'Tandas'), texts.map((q) => q.text).join());
+  fits(plate([OUT, { way: 'left', mark: 'KG18A', icon: 'toilet', text: 'Tandas', at: 'Bukit Bintang', end: 'KG' }], { w: 200, h: 80 }), 'full of pictures');
+});
+
+test('without English words a row of a plate stands in the middle of its height', () => {
+  const texts = fits(plate([{ way: 'up', text: 'Pintu A', sub: 'Changkat Bukit Bintang & Jln Alor' }, { way: 'left', text: 'Pintu E' }], { w: 300, h: 80 }), 'in two lines');
+  const [a, sub, e] = ['Pintu A', 'Changkat Bukit Bintang & Jln Alor', 'Pintu E'].map((text) => texts.find((q) => q.text === text));
+  assert.ok(sub.y0 > a.y1 - 6 && Math.abs((e.y0 + e.y1) / 2 - 60) < 3, `from ${e.y0.toFixed(1)} to ${e.y1.toFixed(1)}, its row from 40 to 80`);
+});
+
 test('place names only stand below each other where that does not make the letters much smaller', () => {
   const rows = [{ way: 'up', mark: 'KG', text: 'Platform 1 dan 2', at: 'Kajang' }, { way: 'left', text: 'Pintu A', at: 'Changkat Bukit Bintang & Jln Alor' }];
   const texts = fits(plate(rows, { w: 440, h: 79 }), 'long and short'), [one, two] = rows.map((r) => texts.find((q) => q.text === r.at));
@@ -592,6 +679,11 @@ test('lists of exits and places fit on their boards, however they are given', ()
     for (const place of places) if (all.includes(place)) assert.ok(texts.some((q) => q.text.includes(place)), `${name}: ${place} is cut in two`);
     assert.ok(Math.min(...texts.map((q) => q.size)) > 7, `${name}: ${texts.map((q) => q.size)}`);
   }
+});
+
+test('a list does not cut a name because of the comma behind it', () => {
+  const texts = fits(list('Pintu', [['D', 'Jalan Bukit Bintang', 'Pavilion KL', 'JW Marriott'], ['E', 'Jalan Sultan Ismail', 'Lot 10']], { w: 260, h: 237 }), 'with commas').map((q) => q.text);
+  for (const name of ['Jalan Bukit Bintang,', 'Pavilion KL,', 'JW Marriott', 'Jalan Sultan Ismail,', 'Lot 10']) assert.ok(texts.some((t) => t.includes(name)), `"${name}" in ${texts.join(' / ')}`);
 });
 
 test('the letters of a narrow list are not small', () => {
