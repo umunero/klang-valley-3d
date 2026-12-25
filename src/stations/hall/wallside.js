@@ -1,5 +1,6 @@
 // What stands before the walls of a ticket hall, lies flat in them or sticks out of them, beside the pieces in fittings.js: a wide grey board with
-// a map, a stand where a robot makes coffee, doors one hardly sees, a sign one sees from afar, and the green lamp over the way out.
+// a map, a stand where a robot makes coffee, doors one hardly sees, the side of the ticket machines with the fares, high tables, a sign one
+// sees from afar, and the green lamp over the way out.
 // t, F, R, u, v and turn are as in fittings.js. The boards they ask for by themselves are FITTINGS in plates.js.
 
 import { KIND } from '../../world/build.js';
@@ -96,6 +97,58 @@ export function hatch(t, F, R, { u, v, turn, w = 1.8, h = 1.85, left = 0.65, rig
     if (plain) return;
     b.use(0x74201c, KIND.paint, ON);
     block(b, 0, 0.035, 1.38, 1.48, -c - right / 2 - 0.05, -c - right / 2 + 0.05, 'XYyzZ', 1);
+  });
+}
+
+// A white door that lies flat in a white wall: one only sees the thin line around it, its handle and a small dark plate.
+export function leaf(t, F, { u, v, turn, w = 0.86, h = 2.08 }) {
+  const x = 0.024, c = w / 2;
+  standing(t, u, F, v, turn, ({ b, plain }) => {
+    b.use(0x4c4d4e, KIND.paint, ON);
+    pad(b, x, 0, h + 0.01, -c - 0.01, c + 0.01);
+    if (plain) return;
+    b.use(BLACK, KIND.paint, ON);
+    pad(b, x + PROUD * 2, 1.5, 1.56, -0.17, 0.15);
+    b.use(0x8d959a, KIND.steel, ON);
+    block(b, x + PROUD * 2, x + 0.065, 1.0, 1.025, -c + 0.05, -c + 0.17, 'XYyzZ', 1);
+  });
+  standing({ ...t, b: t.own ?? t.b }, u, F, v, turn, ({ b }) => { b.use(0xf2f2ee, KIND.paint, ON); pad(b, x + PROUD, 0.01, h, -c, c); });
+}
+
+// The side of the white block with the ticket machines: flat white panels before a wall, with all that one reads before one buys a ticket. From
+// the left: the board `rules`, four sheets with a long list beside them, and at the corner on the right, on its narrow side, a small sticker.
+export function fares(t, F, R, { u, v, turn, w = 3.6, deep = 0.4, rules }) {
+  const high = R - F, c = w / 2, line = JOINT < high ? JOINT : high, x = deep + PROUD, at = (s) => c - s; // s: metres from the left
+  standing({ ...t, b: t.own ?? t.b }, u, F, v, turn, ({ b }) => { b.use(0xf2f2ee, KIND.paint, ON); b.box(0, deep, 0.2, high, -c, c, 'XzZ'); });
+  standing(t, u, F, v, turn, (o) => {
+    const { b, plain } = o;
+    b.use(BLACK, KIND.paint, ON).box(0, deep - 0.015, 0, 0.2, -c + 0.015, c - 0.015, 'XzZ');
+    around(o, 0, deep, -c, c, high);
+    board(o, 'fares', [[x, 0.8, at(1.43)], [x, 0.8, at(3.05)], [x, 2.46, at(3.05)], [x, 2.46, at(1.43)]]);
+    if (rules) board(o, rules, [[x, 1.1, at(0.45)], [x, 1.1, at(0.83)], [x, 1.63, at(0.83)], [x, 1.63, at(0.45)]]);
+    if (plain) return;
+    b.use(0x5c5d5e, KIND.paint, ON);
+    for (const s of [0.24, 0.94, 1.36, 2.5, 3.1]) for (const [y0, y1] of s === 2.5 ? [[0.2, 0.79]] : [[0.2, line - 0.02], [line + 0.02, high]]) if (y1 - y0 > 0.05) pad(b, x, y0, y1, at(s) - 0.005, at(s) + 0.005);
+    if (line < high) { b.use(BLACK, KIND.paint, ON); pad(b, x, line - 0.007, line + 0.007, -c, c); }
+    b.use(0x2b2e32, KIND.paint, ON);
+    for (const y of [0.56, 0.66]) pad(b, x, y, y + 0.05, at(2.6), at(2.55));
+    const z = -c - PROUD;
+    board(o, 'sticker', [[deep - 0.09, 1.5, z], [deep - 0.29, 1.5, z], [deep - 0.29, 1.82, z], [deep - 0.09, 1.82, z]]);
+  });
+}
+
+// High narrow tables of dark steel side by side along a wall, to stand at with a cup.
+export function ledge(t, F, { u, v, turn, w = 3, deep = 0.36, high = 1.08, n = 3 }) {
+  standing(t, u, F, v, turn, (o) => {
+    const { b, plain } = o, c = w / 2, each = w / n, thin = 0.035;
+    b.use(0x3a302c, KIND.paint, ON);
+    block(b, 0.03, deep, high - 0.045, high, -c, c, 'XYyzZ', 1);
+    b.use(0x26221f, KIND.steel, ON);
+    for (let i = 0; i < n; i++) {
+      for (const z of [-c + i * each + 0.06, -c + (i + 1) * each - 0.06]) for (const x of plain ? [deep - 0.05] : [0.07, deep - 0.05]) b.box(x - thin / 2, x + thin / 2, 0, high - 0.045, z - thin / 2, z + thin / 2, plain ? 'X' : 'xXzZ');
+      if (!plain) b.box(deep - 0.05 - thin / 2, deep - 0.05 + thin / 2, 0.18, 0.18 + thin, -c + i * each + 0.08, -c + (i + 1) * each - 0.08, 'XYy');
+    }
+    around(o, 0, deep, -c, c, high);
   });
 }
 

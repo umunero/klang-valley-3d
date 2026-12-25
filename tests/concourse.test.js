@@ -6,7 +6,7 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { INSIDE, SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { INSIDE, OUTSIDE, SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
 import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { lanesOf } from '../src/stations/hall/fittings.js';
@@ -207,6 +207,21 @@ test('three lines of light hang between two columns, from the beam over them to 
   assert.ok(strip[3] - strip[2] > 1.1 && strip[4] < 0.05, 'the strip is wide and flat');
 });
 
+test('towards Pavilion the walls are as empty as in the film: two maps and a pair of doors behind the gates, no adverts', () => {
+  const east = OUTSIDE.filter(([, u]) => u < GATES[0].u), on = (v0, v1, u0, u1) => east.filter(([, u, v]) => u > u0 && u < u1 && v > v0 && v < v1).map(([name]) => name);
+  assert.deepEqual(on(3.7, 3.9, -67, GATES[0].u).sort(), ['areaMap', 'cityMap', 'doors'], 'the long wall');
+  assert.deepEqual(on(-5, -3.5, -90, -69), [], 'the wall opposite the way to Pintu F');
+  for (const [name] of east) assert.ok(!['evening', 'batik', 'food', 'gate', 'silent', 'rain'].includes(name), `${name} is an advert`);
+  assert.ok(east.some(([name]) => name === 'doors'));
+});
+
+test('before the gates lies grey stone, every tile a little different; between them the floor is calm', () => {
+  const [, ...before] = hall.floor.parts;
+  assert.equal(before.length, 2);
+  for (const part of before) assert.equal(part.kind, KIND.tile);
+  assert.equal(hall.floor.kind, KIND.panel);
+});
+
 test('inside the gates the long wall is as empty as in the film, and what hangs there hangs beside each other', () => {
   const own = INSIDE.map(([name, u, w]) => [name, u - w / 2, u + w / 2]).sort((a, b) => a[1] - b[1]);
   for (let i = 1; i < own.length; i++) assert.ok(own[i][1] > own[i - 1][2] - 1e-9, `${own[i][0]} hangs over ${own[i - 1][0]}`);
@@ -217,13 +232,13 @@ test('inside the gates the long wall is as empty as in the film, and what hangs 
   assert.ok(a > own.find(([name]) => name === 'areaMap')[2]);
 });
 
-test('the long wall is smooth, all other walls have joints', async () => {
-  const smooth = hall.wall.smooth, kinds = new Set(), long = new Set(), { b } = stage((t) => open(t, hall));
-  assert.ok(smooth.length >= 1);
+test('the long walls are smooth, all others have joints', async () => {
+  const kinds = new Set(), long = new Set(), { b } = stage((t) => open(t, hall)), smooth = (us, vs) => hall.wall.smooth.some(([u0, u1, v0, v1]) => us.every((u) => u > u0 - 0.02 && u < u1 + 0.02) && vs.every((v) => v > v0 && v < v1));
+  assert.ok(smooth([-60, 50], [HALL_WALL]) && smooth([-88, -70], [-4]), 'the one along the hall, and the one opposite Pintu F');
   for (let i = 0; i < b.idx.length; i += 3) {
     const c = [0, 1, 2].map((k) => b.idx[i + k]), y = c.map((n) => b.pos[n * 3 + 1]), v = c.map((n) => b.pos[n * 3 + 2]), u = c.map((n) => b.pos[n * 3]);
     if (Math.max(...y) - Math.min(...y) < 2 || b.paint[c[0] * 4] < 250) continue; // only the high white pieces
-    (v.every((x) => Math.abs(x - HALL_WALL) < 0.02) && Math.min(...u) > -67 && Math.max(...u) < 57.5 ? long : kinds).add(b.info[c[0] * 4] % 128);
+    (smooth(u, v) ? long : kinds).add(b.info[c[0] * 4] % 128);
   }
   assert.deepEqual([...long], [KIND.paint]);
   assert.deepEqual([...kinds], [KIND.panel]);

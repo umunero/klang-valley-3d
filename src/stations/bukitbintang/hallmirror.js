@@ -4,7 +4,7 @@
 // stands in the hall is not in it. All sizes come from where the hall is drawn. Coordinates: along, height above the lower rails, across.
 
 import { JOINT } from '../hall/fittings.js';
-import { SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
+import { SHINES, SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
 import { BLACK, COLUMNS, FLOORS, GATES, HALL_RED, HALL_WALL, RED } from './plan.js';
 
 const n = (x) => x.toFixed(4), NONE = 999;
@@ -28,13 +28,24 @@ const { lines, beams } = hall.ceiling, every = lines[0].every, main = lines[0], 
 const stretches = lines.slice(3); // those in the ways to the exits. What is left are the long way and the side of the openings
 const [strip, strip2] = beams.filter(([, , , v1, deep]) => deep < 0.05 && v1 >= HALL_WALL); // dark and flat, along the long walls
 
+// Numbers in a row, for the program.
+const vec = (...x) => `vec${x.length}(${x.map(n).join(', ')})`, many = (type, list) => `${type}[${list.length}](${list.join(', ')})`;
+
 export const HALL_FLOOR = FLOORS.hall - 0.02; // from here up it is the hall
 
+// How many things shine in its walls. Windows writes out a loop when it knows how long it is, and needed four seconds more to make this program:
+// so it is told only when the picture is drawn.
+export const HALL_NUMBERS = { uShines: { value: SHINES.length } };
+
 export const HALL_MIRROR = /* glsl */ `
+uniform int uShines;
 const float HF = ${n(FLOORS.hall)}, HR = ${n(FLOORS.hall + hall.high)}, HN = ${n(HALL_WALL)}, HS = ${n(RED)}, ROW = ${n(COLUMNS.v)}, HLONG = ${n(COLUMNS.long / 2)}, HWIDE = ${n(COLUMNS.wide / 2)};
 const float ROWS[${rows.length}] = float[${rows.length}](${rows.map(({ v }) => n(v)).join(', ')}); // the columns, the first one is the long row
 const vec3 HWHITE = vec3(0.51, 0.497, 0.468);
 float hallLamps = 1.0; // how strongly lamps and lines of light show, see hallLook()
+// What shines in the walls: where its middle is and which way it looks, its middle and half its size, and its light.
+const vec4 SHINEAT[${SHINES.length}] = ${many('vec4', SHINES.map(({ u, v, turn }) => vec(u, v, Math.cos(turn), Math.sin(turn))))};
+const vec3 SHINEBOX[${SHINES.length}] = ${many('vec3', SHINES.map(({ wide, y0, y1 }) => vec(wide / 2, (y0 + y1) / 2, (y1 - y0) / 2)))}, SHINEHUE[${SHINES.length}] = ${many('vec3', SHINES.map(({ light }) => vec(...light)))};
 
 // The floor: black stone round the openings, pale tiles between the gates, darker ones before them.
 vec3 hallFloor(vec2 q, float soft) {
@@ -96,6 +107,32 @@ vec4 columnSeen(vec3 p, vec3 r, vec2 rough, float best) {
   return seen;
 }
 
+// The shops and machines with screens that the ray meets, over what lies behind them.
+vec3 shinesSeen(vec3 p, vec3 r, vec2 rough, float best, vec3 c) {
+  for (int i = 0; i < uShines; i++) {
+    vec4 a = SHINEAT[i];
+    float away = -dot(r.xz, a.zw), t = dot(p.xz - a.xy, a.zw) / max(away, 1e-3); // it is only seen from its front
+    if (away < 1e-3 || t < 0.0 || t > min(best + 4.0, 30.0)) continue;
+    vec3 box = SHINEBOX[i];
+    float along = dot(p.xz + r.xz * t - a.xy, vec2(-a.w, a.z)), side = rough.y * t / max(away, 0.1) + 0.01, soft = rough.x * t + 0.01;
+    c = mix(c, SHINEHUE[i], stripe(along, box.x, side) * stripe(p.y + r.y * t - HF - box.y, box.z, soft));
+  }
+  return c;
+}
+
+// The light that falls from them on a place. The ceiling is not quite matt: over the shop it glows orange.
+vec3 shinesOn(vec3 p, vec3 w) {
+  vec3 sum = vec3(0.0);
+  for (int i = 0; i < uShines; i++) {
+    vec4 a = SHINEAT[i];
+    vec3 box = SHINEBOX[i], d = vec3(a.x, HF + box.y, a.y) - p;
+    float q = dot(d, d);
+    if (q > 90.0) continue;
+    sum += SHINEHUE[i] * max(0.0, -dot(d.xz, a.zw)) * max(0.0, dot(w, d)) * box.x * box.z / (q * (q + 0.6)) * (1.0 - smoothstep(50.0, 90.0, q));
+  }
+  return sum * (w.y < -0.5 ? 6.0 : 1.4);
+}
+
 // What a ray meets that leaves the place p in the direction r. rough: how much the surface blurs it up and down, and to the sides.
 vec3 hallSeen(vec3 p, vec3 r, vec2 rough) {
   float best = 60.0, t;
@@ -123,7 +160,7 @@ vec3 hallSeen(vec3 p, vec3 r, vec2 rough) {
       c = mix(c, vec3(0.075, 0.009, 0.010), stripe(q.x - 28.6, 8.2, side)); // beside Pintu C
     }
   }
-  return mix(c, column.rgb, column.a);
+  return mix(shinesSeen(p, r, rough, best, c), column.rgb, column.a);
 }
 
 // The light that falls on a place: more under the lines of light than under the slats, less where a wall or a column stands on the floor.
@@ -160,7 +197,13 @@ vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, ve
       c *= 1.0 + near * ((textureLod(uNoise, m * 3.1, level).r - 0.5) * 0.55 + (textureLod(uNoise, m.yx * 5.3 + 0.41, level).r - 0.5) * 0.45);
     }
   }
-  vec3 glow = c * (self * 2.4 + WARM * hallLight(p, w) * lit / 0.84);
+  if (w.y > 0.5 && kind == 1) {
+    // The grey stone before the gates is cloudy, and every tile was cut from another place.
+    vec2 own = floor(tile);
+    vec4 cloud = textureLod(uNoise, at * 0.045 + hash(vec3(own, 4.0)) * 0.05, max(0.0, log2(length(vFar) * 0.0009 / max(dot(-e, w), 0.05) * 0.045 * float(textureSize(uNoise, 0).x))));
+    c *= 1.0 + (cloud.b - 0.5) * 0.55 + (cloud.g - 0.5) * 0.25 + (hash(vec3(own, 6.0)) - 0.5) * 0.16;
+  }
+  vec3 glow = c * (self * 2.4 + (WARM * hallLight(p, w) + shinesOn(p, w)) * lit / 0.84);
   if (self > 0.02 || polish < 0.001) return glow;
   float dark = 1.0 - smoothstep(0.015, 0.10, dot(c, vec3(0.3, 0.6, 0.1))), rough, base, share, most = 0.42; // what is not polished never becomes a mirror
   vec3 tint = vec3(1.0);
