@@ -2,6 +2,7 @@
 
 import { AREA, PITCHED } from '../../shared/kinds.js';
 import { TILE } from '../../shared/geo.js';
+import { mendLinks } from '../../shared/links.js';
 import { mend } from '../../shared/stations.js';
 
 function reader(a) {
@@ -54,7 +55,7 @@ export function decode(t, tx, tz) {
   while (r.more()) tile.areas.push({ kind: r.next(), rings: r.rings() });
   r = reader(t.w);
   while (r.more()) tile.rivers.push({ width: r.next() / 10, pts: r.points(r.next()) });
-  return mend(tile);
+  return mendLinks(mend(tile));
 }
 
 // Is this a sports field that gets white lines? Areas are cut 4 m outside of the tile: not a field then.
