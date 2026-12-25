@@ -1,7 +1,7 @@
 // The open shaft between the two platforms of the MRT station Bukit Bintang. The middle of the lower platform is a high room: pale metal
 // over the platform doors, two white beams across, ceilings that follow the escalators down on both sides. In its middle one looks up
 // through the floor of platform 1. Above platform 1 two openings lead on into the hall. The escalators and stairs are in concourse.js.
-// Heights are metres above the lower rails, measured in photos, see docs/places/bukitbintang-platforms.md. Nothing here needs three.js.
+// Heights are metres above the lower rails, measured in photos, see docs/places/bukitbintang-mrt.md. Nothing here needs three.js.
 
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
@@ -90,12 +90,12 @@ export function* shaft(k) {
   k.ceiling(STAIRS.u1, HOLE.u0, RED, STAIRS.v1, UPPER - 0.8);
   k.along(STAIRS.u0, STAIRS.u1, UPPER - 3.2, UPPER - TRIM, STAIRS.v1, ROOM);
   k.across(STAIRS.u1, UPPER - 0.8, UPPER - TRIM, RED, STAIRS.v1, -1);
-  k.across(u0, UNDER, high + 0.4, RED, STAIRS.v1, 1);
+  k.across(u0 + 0.006, UNDER, high + 0.4, RED, STAIRS.v1, 1); // before the edges of the red panels that end here
   k.across(HOLE.u0, UPPER - 0.8, UPPER - TRIM, RED, STAIRS.v1, 1);
   b.use(STEEL, KIND.steel, { lit });
   k.along(STAIRS.u0, STAIRS.u1, UPPER - TRIM, UPPER, STAIRS.v1, ROOM);
   k.across(STAIRS.u1, UPPER - TRIM, UPPER, RED, STAIRS.v1, -1);
-  k.across(STAIRS.u0, UPPER - TRIM, UPPER, RED, STAIRS.v1, 1);
+  k.across(STAIRS.u0 - 0.005, UPPER - TRIM, UPPER, RED, STAIRS.v1, 1); // just behind the last step
   yield;
   // The edge of the opening in the floor of platform 1: a steel trim, under it two rows of white panels.
   edge(k, [[HOLE.u0, EDGE], [HOLE.u1, EDGE]], [0, 0, -1], high, UPPER);
@@ -111,7 +111,7 @@ function edge(k, [a, c], to, low, floor) {
   b.use(WHITE, KIND.paint, { lit });
   k.shade((u, y) => ramp(y, [[low, 0.9], [floor, 1.02]]), () => face(low, floor - TRIM));
   b.use(STEEL, KIND.steel, { lit });
-  face(floor - TRIM, floor);
+  face(floor - TRIM, floor, -0.004); // the side of an escalator lies right at the edge
   line(k, () => {
     const m = (low + floor - TRIM) / 2, long = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(long / 1.6));
     face(m - 0.005, m + 0.005, 0.003);

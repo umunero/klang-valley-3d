@@ -234,6 +234,10 @@ function wheel(b, s, y, q) {
     b.use(0x2c2f33, KIND.paint, { lit: LIT });
     for (let i = 0; i < 6; i++) flat(b, [...ring(0.25, i * 4 + 1, i * 4 + 4, 24), ...ring(0.1, i * 4 + 1, i * 4 + 4, 24).reverse()].map((p) => [...p, q + k * 0.018]), [0, 0, k]);
   }
+  // Its rim, or one would look in between both sides.
+  b.use(0x8f959a, KIND.steel, { lit: LIT });
+  const rim = ring(0.3);
+  rim.forEach((p, i) => { const r = rim[(i + 1) % rim.length]; flat(b, [[...p, q - 0.012], [...r, q - 0.012], [...r, q + 0.012], [...p, q + 0.012]], [(p[0] + r[0]) / 2 - s, (p[1] + r[1]) / 2 - y, 0]); });
 }
 
 // The two notices, on the inside of both ends: to the right of whoever steps on the yellow one, to the left the white one. Steel sides lean
@@ -241,7 +245,12 @@ function wheel(b, s, y, q) {
 function notices(o, f, E, [careful, left], glass) {
   const paste = (name, s, y, k, w, h) => {
     const side = (up) => k * (glass ? RAIL - 0.03 : INNER + 0.005 + ((RAIL - INNER - 0.02) * (up - DECK)) / (TOP - DECK)), a = s - (k * w) / 2, c = s + (k * w) / 2, base = y < (f.y0 + f.y1) / 2 ? f.y0 : f.y1, [q, r] = [side(y - base), side(y + h - base)];
-    if (name) board(o, name, [[c, y, q], [a, y, q], [a, y + h, r], [c, y + h, r]]);
+    if (!name) return;
+    board(o, name, [[c, y, q], [a, y, q], [a, y + h, r], [c, y + h, r]]);
+    if (!glass) return;
+    // From outside one sees its back through the glass.
+    o.b.use(0xd9dad6, KIND.paint, { lit: LIT });
+    flat(o.b, [[a, y], [c, y], [c, y + h], [a, y + h]].map((p) => [...p, q + k * 0.004]), [0, 0, k]);
   };
   for (const [s, y, k] of [[-E + 0.35, f.y0, 1], [f.long + E - 0.35, f.y1, -1]]) {
     paste(careful, s, y + 0.24, k, 0.44, 0.6);

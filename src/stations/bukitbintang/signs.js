@@ -90,24 +90,29 @@ const door = (number, to, way, sponsor) => ({
   },
 });
 
-// Boards that hang from the ceiling: three rows, only the first one is in use.
+// Boards that hang from the ceiling: three rows with thin lines between them, only the first one is in use. So each board is a
+// picture of its first row (ROW: how much of the board that is), and all have the same picture of the two empty ones, `rows`.
+const HIGH = 152, FIRST = 55, SCALE = 508 / 700;
+export const ROW = FIRST / HIGH;
+const between = (g, y) => area(g, '#a9a9a4', 0, y - 1, 700, 2);
 const hanging = (write) => ({
-  w: 620, h: 186,
+  w: 508, h: FIRST,
   paint(g) {
-    const w = 700, h = 210;
-    g.scale(620 / w, 186 / h);
-    area(g, PLATE, 0, 0, w, h);
-    g.strokeStyle = '#a9a9a4';
-    g.lineWidth = 2;
-    for (const y of [0.36, 0.68]) {
-      g.beginPath();
-      g.moveTo(0, h * y);
-      g.lineTo(w, h * y);
-      g.stroke();
-    }
-    write(g, h * 0.19, w);
+    g.scale(SCALE, SCALE);
+    area(g, PLATE, 0, 0, 700, 80);
+    between(g, FIRST / SCALE);
+    write(g, 40, 700);
   },
 });
+const empty = {
+  w: 40, h: HIGH - FIRST,
+  paint(g) {
+    g.scale(SCALE, SCALE);
+    area(g, PLATE, 0, 0, 700, 140);
+    between(g, 0);
+    between(g, 67);
+  },
+};
 const keluar = hanging((g, y) => {
   arrow(g, 40, y, 24, 0);
   const long = say(g, 'Keluar', 80, y + 2, 58, { weight: 700 });
@@ -152,7 +157,13 @@ const lift = (left) => ({
 // The plate on the posts: which platform this is, and the stations one can get to from here.
 const NORTH = ['Merdeka', 'Pasar Seni', 'Muzium Negara', 'Semantan', 'Pusat Bandar Damansara', 'Phileo Damansara', 'TTDI', 'Bandar Utama', 'Mutiara Damansara', 'Surian', 'Kota Damansara', 'Kwasa Sentral', 'Kwasa Damansara'];
 const SOUTH = ['Tun Razak Exchange', 'Cochrane', 'Maluri', 'Taman Pertama', 'Taman Midah', 'Taman Mutiara', 'Taman Connaught', 'Taman Suntex', 'Sri Raya', 'Bandar Tun Hussein Onn', 'Batu 11 Cheras', 'Bukit Dukung', 'Sungai Jernih', 'Stadium Kajang', 'Kajang'];
-const CHANGE = { Merdeka: ['#e57200', '#76232f'], 'Pasar Seni': ['#e0004d'], 'Muzium Negara': ['#6fa52a', '#1b75bc'], 'Tun Razak Exchange': ['#ffcd00'], Maluri: ['#e57200'] };
+// Where one changes to other lines, in the colours that these lines have in the game. At Muzium Negara: those of KL Sentral.
+const KJ = '#e0115f', AG = '#fe8e10', PY = '#f7c600';
+const CHANGE = {
+  Merdeka: [AG, '#8e2434'], 'Pasar Seni': [KJ], 'Muzium Negara': [KJ, '#7dba00', '#139593'], 'Bandar Utama': ['#5bb4ea'], 'Kwasa Damansara': [PY],
+  'Tun Razak Exchange': [PY], Maluri: [AG],
+};
+export const LISTS = { north: NORTH, south: SOUTH, change: CHANGE }; // the test compares them with the lines
 const post = (number, to, stations) => ({
   w: 200, h: 696,
   paint(g) {
@@ -262,7 +273,7 @@ const adverts = {
       say(g, 'Jalan Alor', 30, 78, 66, { weight: 700, color: '#7a1712' });
       say(g, 'opens when the sun sets', 32, 124, 25, { weight: 500, color: '#7a1712' });
       say(g, 'Pintu A', 30, h - 78, 44, { weight: 700, color: '#1a1b1d' });
-      say(g, 'up, and it is behind you', 32, h - 40, 24, { weight: 400, color: '#1a1b1d' });
+      say(g, 'then a short walk', 32, h - 40, 24, { weight: 400, color: '#1a1b1d' });
     },
   },
   // Tall ones for the screens on the columns.
@@ -290,7 +301,7 @@ const adverts = {
       say(g, 'Kad yang sama, dua kali', 24, h - 36, 18, { weight: 400, color: '#d6dcff' });
     },
   },
-  quiet: {
+  silent: {
     w: 246, h: 437,
     paint(g) {
       const w = 270, h = 480;
@@ -317,9 +328,9 @@ const adverts = {
       area(g, '#2a2f36', w / 2 - 3, h * 0.36, 6, 172);
       for (let i = 0; i < 22; i++) area(g, '#6aa6c8', 20 + ((i * 53) % 232), 172 + ((i * 37) % 58), 3, 15);
       say(g, 'Hujan?', 24, 62, 52, { weight: 700, color: '#d3302a' });
-      say(g, 'Walk to the malls', 24, 108, 25, { weight: 500, color: '#2a2f36' });
-      say(g, 'without getting wet.', 24, 138, 25, { weight: 500, color: '#2a2f36' });
-      say(g, 'Pintu D: Lot 10, Pavilion', 24, h - 34, 20, { weight: 600, color: '#2a2f36' });
+      say(g, 'The malls are close.', 24, 108, 25, { weight: 500, color: '#2a2f36' });
+      say(g, 'Pusat beli-belah dekat.', 24, 138, 20, { weight: 400, color: '#2a2f36' });
+      say(g, 'Pintu D: Lot 10', 24, h - 34, 24, { weight: 600, color: '#2a2f36' });
     },
   },
 };
@@ -362,12 +373,13 @@ const small = {
 
 export const rooms = {
   door1: door('1', 'Kajang', 1, false), door2: door('2', 'Kwasa Damansara', -1, true),
-  keluar, toPlatform1: toTrain('1', 'Kajang', 0.5), toPlatform2: toTrain('2', 'Kwasa Damansara', 0.5), downTo2: toTrain('2', 'Kwasa Damansara', 1),
+  rows: empty, keluar, rightTo1: toTrain('1', 'Kajang', 0.5), rightTo2: toTrain('2', 'Kwasa Damansara', 0.5), leftTo1: toTrain('1', 'Kajang', -0.5), leftTo2: toTrain('2', 'Kwasa Damansara', -0.5),
+  upTo1: toTrain('1', 'Kajang', 0), downTo2: toTrain('2', 'Kwasa Damansara', 1),
   exitLeft: exit(true), exitRight: exit(false), liftLeft: lift(true), liftRight: lift(false),
   post1: post('1', 'Kajang', SOUTH), post2: post('2', 'Kwasa Damansara', NORTH),
   ...adverts, ...small,
 };
-export const WIDE = ['evening', 'batik', 'food'], TALL = ['gate', 'quiet', 'rain'];
+export const WIDE = ['evening', 'batik', 'food'], TALL = ['gate', 'silent', 'rain'];
 
 // The displays over the platforms, for `display` in the rooms of the station: blue, with the next three trains of one platform. Both platforms
 // share one picture, side by side.

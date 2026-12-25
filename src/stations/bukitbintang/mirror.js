@@ -103,7 +103,11 @@ vec3 roomSeen(vec3 p, vec3 r, float rough) {
     if (r.z > 1e-4) {
       t = (${n(GLASS - HIGH.wall)} - p.z) / r.z;
       float y = p.y + r.y * t;
-      if (t > 0.0 && t < best && y > LOWER + 3.07) return y < 5.25 ? vec3(0.36, 0.36, 0.35) : y < 5.5 ? vec3(0.005) : y < 5.65 ? vec3(0.36) : y < HIGH ? vec3(0.10) : vec3(0.40);
+      if (t > 0.0 && t < best && y > LOWER + 3.07) {
+        // Pale panels, a black gap, dark steel, and white panels above the edge of the floor of platform 1.
+        float soft = rough * t * 1.6 + 0.02;
+        return vec3(0.36) - 0.355 * stripe(y - 5.375, 0.125, soft) - 0.26 * smoothstep(-soft, soft, y - 5.65) + 0.30 * smoothstep(-soft, soft, y - HIGH);
+      }
     }
     if (r.y > 1e-4) {
       float s = r.x > 0.0 ? 1.0 : -1.0;
@@ -111,7 +115,7 @@ vec3 roomSeen(vec3 p, vec3 r, float rough) {
       float y = p.y + r.y * t;
       if (t > 0.0 && t < best && y < HIGH) return vec3(0.27, 0.265, 0.255);
       t = (HIGH - p.y) / r.y;
-      if (t > 0.0 && t < best) return abs(p.x + r.x * t) < 5.7 ? vec3(0.16) : vec3(0.27, 0.265, 0.255);
+      if (t > 0.0 && t < best) return vec3(0.27, 0.265, 0.255) - 0.11 * stripe(p.x + r.x * t, 5.7, rough * t * 2.0 + 0.05);
     }
   }
   vec3 q = p + r * best;
@@ -223,7 +227,7 @@ const ROOM = {
         if (kind == 1) {
           // No tile lies quite like the one beside it.
           vec2 tile = floor(vM / 0.6);
-          w.xz += (vec2(hash(vec3(tile, 2.0)), hash(vec3(tile, 7.0))) - 0.5) * mix(0.004, 0.011, dark);
+          w.xz += (vec2(hash(vec3(tile, 2.0)), hash(vec3(tile, 7.0))) - 0.5) * mix(0.003, 0.004, dark);
           rough = mix(0.055, 0.011, dark);
           base = mix(0.03, 0.075, dark);
           share = polish * mix(1.3, 2.0, dark);

@@ -81,9 +81,9 @@ below ground (Tun Razak Exchange, Maluri, Titiwangsa and others) `plan.js` needs
 
 ### Through a single station
 
-A station whose rooms are all built by its own file (`room` with `whole`, a `hall` with an `outline`) can be one place on foot: no dark moment between
-the hall and the platforms, only between the hall and the street. The first one is the MRT station Bukit Bintang,
-`src/transit/walks/bukitbintang.js`. Copy it for the next one.
+A station whose rooms are all built by its own file can be one place on foot: no dark moment between the hall and the platforms, only between the hall and the
+street. Its `room` has `whole`, and what leads up from the platforms, also the hall, hangs on `above`. It has no `hall` of its own beside that. The first one is
+the MRT station Bukit Bintang, `src/transit/walks/bukitbintang.js`. Copy it for the next one, and add it to `PLACES` in `src/transit/passage.js`: that switches the way on.
 
 - `codes` has one station, `numbers` one pair: the names of its platforms, the lower one first.
 - `build([st])` makes parts, points, links, goals and words from the `plan.js` of the station. It draws nothing and hangs no signs: the file of the station does that.

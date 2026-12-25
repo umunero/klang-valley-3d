@@ -2,7 +2,10 @@
 
 Begun on 25 December 2026, after the owner said: "the mrt bukit bintang station inside all wrong". All three devices work on it, see
 [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). The street above it and the monorail are in
-[bukitbintang.md](bukitbintang.md), the two platforms in detail in `bukitbintang-platforms.md`.
+[bukitbintang.md](bukitbintang.md).
+
+**Where it stands, 26 December 2026.** On the branch `bukitbintang-mrt` one walks through all of it in the game. Both platforms, the open shaft, the red wall, the escalators and the
+stairs are built. In the hall stands a plain white stand-in (`src/stations/bukitbintang/standin.js`) until the real one is ready, and the lift is missing.
 
 Every size stands once, in [src/stations/bukitbintang/plan.js](../../src/stations/bukitbintang/plan.js). This page says where the sizes
 come from and what the station looks like.
@@ -69,6 +72,46 @@ For the hall, from the film and from photos [P]:
 The shaft between the platforms: from the edge of the floor of platform 1 hang 2.9 m of white panels. Over the escalators the ceilings are
 slanted and follow them down, with small round lamps. Two white beams go across at the height of the middle floor.
 
+## The two platforms
+
+Files in `src/stations/bukitbintang/`: `platforms.js` (doors, columns, floor, ceilings, walls), `doors.js` (the leaves that move), `redwall.js`,
+`shaft.js` (the open middle, railings, the edges of the openings), `things.js` (benches, posts, displays, hanging signs), `signs.js` (all pictures), `kit.js`
+(sizes that these files share), `mirror.js` (the surface that mirrors, only on strong devices), `room.js` (puts them together).
+
+How the photos were measured: the columns stand every 11.3 m and the doors every 5.65 m. With one length known, and with the lines that run
+together in the picture, one can work out where the camera stood and how it looked. Then every other place in the photo can be measured. The studio page
+`dev/rooms.html` (with `npm run dev`) shows the platforms from any place in two seconds, so the picture can be laid beside the photo.
+
+Metres. "From the glass" is the distance from the platform doors into the room, "up" the height over the floor. [P] if nothing else is said.
+
+| What | Size |
+| --- | --- |
+| Platform | 92.8 m long, 9.85 m from the glass to the red wall |
+| Doors | Black glass 2.21 high. Over each door a sign of 1.96 × 0.4 (green above, grey below) and a small white lamp, then pale metal up to 3.12 |
+| Between two doors | A column behind every second door. In between by turns an advert of 3.38 × 2.07 on the glass, or only dark glass |
+| Columns | White, 1.84 × 0.87, a red stripe of 0.12 on the narrow sides, a black joint 2.19 up, a black foot of 0.2. On the front a screen of 0.97 × 1.69 in a black case, on one column of each platform a yellow telephone for help |
+| Floor | Pale granite in tiles of 0.6. A dark strip with grooves 0.3 wide, its middle 2.32 from the glass. Before every door a black polished field with a white arrow. Around the escalators black polished stone in tiles of 1.2 × 0.6 |
+| Ceiling along the doors | Smooth, 3.12 up, 2.44 deep, with two lines of light: a thin one at 0.36 and one of 0.2 at 1.5 from the glass |
+| Ceiling behind it | Slats across the platform, one every 0.353, 0.075 wide, in two fields half a step apart. Round lamps in white tubes every 5.65 in two rows, black grilles for the air |
+| Smooth panels with dark slots instead of slats | On the lower platform at the north-east end and beside the open shaft |
+| Red wall | One pattern from the hall down to platform 2: rows of 0.2855, cells of 1.239, slanted 30° like the escalators. Eight cells repeat: a dark sheet of glass (2 cells, 1 row), a red plate (2 cells, 2 rows), a lighter one (1 cell, 2 rows). The plates are folded and stand out up to 0.09 |
+| End walls and the wall beside the lift | White metal panels, a black foot, a black joint 2.2 up. In the end walls a cream escape door, a hose for the fire brigade, a telephone, black glass beside the platform doors |
+| Open shaft (platform 2) | 34.6 long. Over the doors white panels up to 4.2, a black gap, dark steel up to 11.65. Two white beams, 4.45 up, 1.6 high. Glass against smoke hangs down to 2.4 along the shaft and across the platform |
+| Benches | Steel sheet between two black sides, 0.95 to 2.4 long, 0.45 high |
+
+Colours were set so that the picture in the game has the mean colour of the photo at the same place (columns, stone, metal, red wall): they agree to about a tenth.
+
+**Signs.** They say only what is true in the game: the end of the line, the number of the platform, the stations that still come and where one can change, the next three
+trains. Arrows point to an escalator or stairs ahead, or to the doors at the side; a test checks each one. The adverts are ours, without brands. Where a photo does
+not show the words of a sign, we chose them.
+
+**Strong devices** (`medium`, `high`): black stone, glass, steel and the red plates mirror the room. The program for the graphics chip works out what a mirrored
+ray meets in a simple picture of the platforms. It does not know people, trains, benches and escalators. On a MacBook with an Apple chip and 2880 × 1800 dots it takes
+about 1 of 13 ms. **Weak devices** get the same rooms with a quarter of the triangles and without the mirror.
+
+`tests/bukitbintang-platforms.test.js` looks from 60 places on both platforms into 76 directions each: no hole and no wall from behind. It also checks the signs, the
+railings, the red wall and the weak version.
+
 ## The tracks
 
 The station was moved by itself, without writing the whole map anew: `npm run data:stations` reads
@@ -83,7 +126,7 @@ which room somebody is in, how high the camera may go there, and leads from ever
 Only between the hall and the street the picture goes dark for a moment.
 
 `tests/bukitbintang-walk.test.js` walks all of it: every Pintu to both platforms and out again, from platform to platform, and from 5 places in every
-room to everywhere. From the street to the train takes 36 to 100 seconds of walking, by Pintu.
+room to everywhere. It walks through the rooms as they are really built. From the street to the train takes 36 to 100 seconds of walking, by Pintu.
 
 ## Where people bump their heads
 
@@ -103,7 +146,7 @@ slanted ceiling has to be there: 2.65 m over the steps.
 | --- | --- |
 | H | Cross-section of the station in [SEAGS & AGSSEA Journal, Vol. 47 No. 4, December 2016](https://ph01.tci-thaijo.org/index.php/SEAGS_AGSSEA_Journal/article/download/259173/173278/984742), figure 5A: street 49.50, hall 39.50, upper rails 32.00, middle floor 25.13, lower rails 18.50; the box is 150 × 23 × 33.5 m |
 | M | OpenStreetMap, © OpenStreetMap contributors: the map of the inside, looked at on 25 December 2026 |
-| P | Photos of Wikimedia Commons, measured by the lines that run together in them |
+| P | Photos of Wikimedia Commons, measured by the lines that run together in them: [Bukit Bintang MRT station](https://commons.wikimedia.org/wiki/Category:Bukit_Bintang_MRT_station). For the platforms: "Bukit Bintang MRT Station Platform 1 (211212)", "Platform 2 (211212)", "02" and "03", "Platform 1 to Platform 2 (211212)", "platform 1 from escalator (211212)", "KG18A Bukit Bintang MRT Platform 2 20221215" (five photos), "SBK Line Bukit Bintang Station Platform 1 1", "SBK Line Bukit Bintang Escalators 1" and "2", "Bukit Bintang MRT Station platform 2", "platform (241213) 01" and "02". Taken from 2017 to December 2024 |
 | P | Films of the channel [Jalan Jalan MRT](https://www.youtube.com/@jalanjalanmrt): [the walk the owner chose](https://www.youtube.com/watch?v=uB41XuiGTuo), [platform 1 to Pintu A](https://www.youtube.com/watch?v=SmSBLLaBLz0), [all Pintu](https://www.youtube.com/watch?v=xOrrJWXHXt0) |
 
 Three ways of measuring (the engineers, the map, photos) agree to about 0.6 m.
