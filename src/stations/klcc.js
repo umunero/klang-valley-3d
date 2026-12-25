@@ -109,7 +109,7 @@ export const hall = {
   boards: [
     { at: [-19, 0], dir: west, board: 'exitSign', w: 3.4, h: 0.96, rear: 'ticketBack' },
     { at: [-39.95, 9.2], dir: west, board: 'ticketGo', w: 3.3, h: 1.2, low: 1.78 },
-    { at: [LANE, 15.4], dir: south, board: 'exitSign', w: 3.4, h: 0.96, rear: 'toLrt' }, // hangs at the mouth of the tunnel (photo on the page of the operator)
+    { at: [LANE, 15.27], dir: south, board: 'exitSign', w: 3.4, h: 0.96, rear: 'toLrt', low: 2.3 }, // at the mouth of the tunnel (photo on the page of the operator), under the yellow beam (it starts 3.35 m over the floor) and 7 cm behind it, 2.26 m of room under it
     { at: [ROAD, 38], dir: south, board: 'junction', w: 3.6, h: 1.3, rear: 'junctionBack' },
     { at: [ROAD, 122.8], dir: south, board: 'toSuria', w: 4, h: 0.9, low: 2.2 }, // 13 cm in front of the bars of the lit wall, so that they do not run across the letters
   ],
@@ -196,6 +196,9 @@ export const hall = {
       b.box(u, u + 0.3, F, R, 14.9, 15.2, 'xXzZ');
       wall(u, 14.9, u + 0.3, 14.9, F - 0.2, R); wall(u + 0.3, 14.9, u + 0.3, 15.2, F - 0.2, R); wall(u + 0.3, 15.2, u, 15.2, F - 0.2, R); wall(u, 15.2, u, 14.9, F - 0.2, R);
     }
+    // Two straps hold the exit sign under the beam: it hangs 7 cm behind the beam and under it, so that the beam does not hide it (see `boards`).
+    b.use(0x3c4147, KIND.steel, { lit });
+    for (const k of [-1, 1]) b.box(LANE + k * 1.36 - 0.02, LANE + k * 1.36 + 0.02, F + 3.28, F + 3.35, 15.1, 15.3, 'xXzZ');
     // At the end of the tunnel: glass doors of Suria KLCC, with warm light behind them.
     yield;
     const V = 123;
