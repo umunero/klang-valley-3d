@@ -237,8 +237,8 @@ const ROOM = {
           // No tile lies quite like the one beside it.
           vec2 tile = floor(vM / 0.6);
           w.xz += (vec2(hash(vec3(tile, 2.0)), hash(vec3(tile, 7.0))) - 0.5) * mix(0.003, 0.004, dark);
-          rough = mix(0.055, 0.011, dark);
-          base = mix(0.03, 0.075, dark);
+          rough = mix(0.055, 0.045, dark);
+          base = mix(0.03, 0.07, dark);
           share = polish * mix(1.3, 2.0, dark);
         } else if (kind == 9) { rough = 0.006; base = 0.075; }
         else if (kind == 5) { rough = 0.085; base = 0.55; tint = diffuseColor.rgb * 1.3; }
@@ -263,8 +263,8 @@ const PANE = {
   light: `{${PLACE}
       glow = diffuseColor.rgb * 0.5;
       if (gl_FrontFacing) {
-        float fres = 0.028 + 0.7 * pow(1.0 - max(dot(-e, w), 0.0), 5.0);
-        diffuseColor.a = 1.0 - 0.6 * (1.0 - fres);
+        float fres = 0.05 + 0.7 * pow(1.0 - max(dot(-e, w), 0.0), 5.0);
+        diffuseColor.a = 1.0 - 0.45 * (1.0 - fres);
         glow += roomSeen(p + w * 0.002, reflect(e, w), 0.006) * fres / diffuseColor.a;
       }
     }`,

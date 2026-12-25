@@ -28,7 +28,7 @@ export const SMOOTH = [[[PLATFORM.u0, -33.9], [-22.6, SHAFT.u0], [SHAFT.u1, 22.6
 export const SLOTS = [[2.86, 3.15], [4.95, 5.25], [7.15, 7.45], [9.1, 9.4]];
 export const REDFROM = BEHIND.upper.at(-1)[0]; // from here to the west the wall behind the platforms is the red one
 // Colours that several of the files use, by eye.
-export const TONE = { white: 0xdedfdc, granite: 0xb5b1a8, stone: 0x1a1b1c, skirt: 0x141416, frame: 0x24272a, pane: 0x0b0c0f, steel: 0xb0b2b1, panel: 0x6f675d, smooth: 0x665c50, dark: 0x1b1b1b, lamp: 0xfff8ea };
+export const TONE = { white: 0xdedfdc, granite: 0xb5b1a8, stone: 0x2c2b2b, skirt: 0x141416, frame: 0x24272a, pane: 0x0b0c0f, steel: 0xb0b2b1, panel: 0x6f675d, smooth: 0x665c50, dark: 0x1b1b1b, lamp: 0xfff8ea };
 // The high middle of the lower platform: how far from the doors the wall over them stands, and the two white beams across, along the
 // platform and up.
 export const HIGH = { wall: 2.14, beams: [[-5.2, -3.05], [3.05, 5.2]], beam: [5.5, 7.1], landing: -7.3 };
@@ -56,6 +56,12 @@ export function kit(t, up) {
     ceiling(u0, u1, v0, v1, y, uvs = null) { flat(b, [[u0, y, v0], [u1, y, v0], [u1, y, v1], [u0, y, v1]], DOWN, uvs); return k; },
     // A box by depths: d0 is the side at the doors.
     block(u0, u1, y0, y1, d0, d1, sides = 'xXyYzZ') { b.box(u0, u1, y0, y1, at(d1), at(d0), sides); return k; },
+    // A round thing under a ceiling: its side, and its lower end if it has one.
+    knob(u, v, y0, y1, r0, r1, n, end = true) {
+      b.tube([u, y0, v], [u, y1, v], r0, r1, n, false);
+      if (end) flat(b, Array.from({ length: n }, (_, i) => [u + Math.cos((i / n) * Math.PI * 2) * r0, y0, v + Math.sin((i / n) * Math.PI * 2) * r0]), DOWN);
+      return k;
+    },
     // Thin joints between panels, each one flat piece of 1 cm. They get the colour and the kind of the panels; mirror.js makes them darker or
     // brighter: `share` is what is left of that colour, 0 to 2. Far away a joint is thinner than a dot of the screen: single dots of it would
     // be left, which glitter when one walks. So it fades into the panel there. Its mark says which way it is thin. Weak devices have no joints.

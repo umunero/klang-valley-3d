@@ -241,8 +241,8 @@ function* ceiling(k) {
     // Loudspeakers, smoke detectors and small cameras.
     b.use(0xd9d6ce, KIND.plain, { lit });
     for (const u of range(EAST + 2, WEST - 2, 5.65)) {
-      b.tube([u, y(LOW.high - 0.02), at(1.78)], [u, y(LOW.high), at(1.78)], 0.13, 0.13, 14);
-      b.tube([u + 1.9, y(LOW.high - 0.06), at(1.02)], [u + 1.9, y(LOW.high), at(1.02)], 0.045, 0.06, 10);
+      k.knob(u, at(1.78), y(LOW.high - 0.02), y(LOW.high), 0.13, 0.13, 14);
+      k.knob(u + 1.9, at(1.02), y(LOW.high - 0.06), y(LOW.high), 0.045, 0.06, 8);
     }
   }
   yield;
@@ -301,7 +301,7 @@ function* slats(k, a, c, top) {
         b.use(SLATSIDE, KIND.screen, { lit: 0.6, tint: 1 });
         k.across(u - SLATS.wide / 2, y, y + SLATS.high, v0, v1, -1);
         k.across(u + SLATS.wide / 2, y, y + SLATS.high, v0, v1, 1);
-        for (const [v, to] of [[v0, ROOM], [v1, DOORS]]) k.along(u - SLATS.wide / 2, u + SLATS.wide / 2, y, y + SLATS.high, v, to);
+        for (const [v, to] of [[v0, ROOM], [v1, DOORS]]) if (v > RED + 0.01) k.along(u - SLATS.wide / 2, u + SLATS.wide / 2, y, y + SLATS.high, v, to);
       }
     }
   }
@@ -340,8 +340,10 @@ function crossed(ring, u) {
 
 function lamp(k, u, d, y) {
   const { b, plain } = k, n = plain ? 6 : 12, v = at(d);
-  b.use(TUBE, KIND.plain, { lit: 0.8 }).tube([u, y - 0.05, v], [u, y + 0.14, v], 0.085, 0.085, n, false);
-  b.use(LAMP, KIND.plain, { glow: 1 }).tube([u, y - 0.085, v], [u, y - 0.05, v], 0.09, 0.09, n);
+  b.use(TUBE, KIND.plain, { lit: 0.8 });
+  k.knob(u, v, y - 0.05, y + 0.14, 0.085, 0.085, n, false);
+  b.use(LAMP, KIND.plain, { glow: 1 });
+  k.knob(u, v, y - 0.085, y - 0.05, 0.09, 0.09, n);
 }
 
 // Smooth metal panels with four long dark slots, in the slots short lamps and grilles.
@@ -371,7 +373,7 @@ function* panels(k, a, c, top) {
   for (const [u, to] of [[a, -1], [c, 1]]) if (Math.abs(u) > SHAFT.u1 + 0.1 && Math.abs(u) < WEST - 0.1) k.across(u, y, top, RED, at(LOW.gap), to);
   if (!plain) {
     b.use(0xd9d6ce, KIND.plain, { lit });
-    for (let u = a + 2.1; u < c - 0.5; u += 4.2375) b.tube([u, y - 0.02, at(4.05)], [u, y, at(4.05)], 0.13, 0.13, 14); // loudspeakers
+    for (let u = a + 2.1; u < c - 0.5; u += 4.2375) k.knob(u, at(4.05), y - 0.02, y, 0.13, 0.13, 14); // loudspeakers
   }
   // The joints are paler than the panels.
   k.joints(SMOOTHED, KIND.screen, 1.5, () => {
