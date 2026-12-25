@@ -82,5 +82,6 @@ Checked:
 
 **Not checked:** on a real phone; on the levels "high" and "low"; a train arriving at the platforms; the guide on the links (it only leads to the
 exits). **Not known:** the real heights of both links; what holds them up; the names of the exits on the boards (the data has A and B from OSM, and
-the game uses them); the inside of the mall behind the end wall. The shop signs on the block of 1 Utama E are made up by the world's generator
-(for example a hairdresser and a stationer): they are **not** the real shops, see the hand-over.
+the game uses them); the inside of the mall behind the end wall. The world's generator put made-up shop signs on the block of 1 Utama E (for
+example a hairdresser and a stationer): they were **not** the real shops. The key `style` in `shared/stations.js` now draws the block as a plain
+office block, so those signs are gone; the real shops are not built.

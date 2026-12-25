@@ -18,11 +18,14 @@
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
 // steel: raised footpaths that the file of the station draws itself, [x, z, radius]. Their floor and walls to walk on stay.
 // tall: how high buildings really are, by the middle of their corners: [x, z, radius, metres].
+// corners: corners of buildings that the map has wrong, as points [x, z]: a corner within 0.2 m of one is taken out, so that a notch becomes a straight wall.
+// style: the look of a building that the map draws wrong, by the middle of its corners: [x, z, radius, STYLE]. A "shop" of 4200 m2 or more is drawn as a
+// shopping centre, with made-up shop names and posters: for a real mall or station that is wrong, so it gets a look without them.
 // paved: squares that the map lacks, each with its corners.
 
 import { toWorld } from './station.js';
 import { TILE } from './geo.js';
-import { AREA, BRIDGE, ONEWAY, ROAD, ZEBRA } from './kinds.js';
+import { AREA, BRIDGE, ONEWAY, ROAD, STYLE, ZEBRA } from './kinds.js';
 
 const LIFTED = 64;
 
@@ -129,6 +132,25 @@ export const SITES = [
       own(wide([[-10337.22, 1225.59, 9.9], [-10342, 1228.4, 9.92], [-10352.7, 1225.8, 10.09], [-10362.2, 1209.3, 10.43], [-10370.7, 1194.6, 10.72], [-10379.7, 1179.2, 10.36]], 3.2)),
       own(wide([[-10318.75, 1257.41, 9.02], [-10323.5, 1260.2, 8.71], [-10327, 1272.2, 8.01], [-10326.1, 1286.7, 7.36], [-10320.6, 1300, 6.85], [-10322.4, 1303.8, 6.61], [-10322.3, 1308.2, 6.42], [-10321.2, 1313.3, 6.2], [-10318.6, 1318, 6.01], [-10304.5, 1348.8, 5.8]], 3.2)),
     ],
+    // 1 Utama E: the map's block of 22 m is drawn as a shopping centre with made-up shop names and a poster. They are not real.
+    style: [[-10469.4, 1056.2, 4, STYLE.office]],
+  },
+  {
+    // KL Sentral: the Kelana Jaya Line, KLIA Transit and the monorail. The open lot under the monorail has no paving on the map.
+    id: 'klsentral', codes: ['KJ15', 'KT1', 'MR1'],
+    // The NU Sentral podium and the main hall of the station are drawn as shopping centres, with made-up shop names on their walls: no.
+    style: [[-2710, 2696, 4, STYLE.office], [-2801, 2677, 4, STYLE.office]],
+    paved: [[[-2650, 2768], [-2637, 2766], [-2622, 2786], [-2600, 2812], [-2634, 2800], [-2652, 2781]]],
+  },
+  {
+    // Muzium Negara: entrances A and B as in OpenStreetMap (25 December 2026). Entrance C is inside the gates, the start of the walkway to KL Sentral.
+    id: 'muziumnegara', codes: ['KG15'],
+    // The map has both entrances as small buildings, 12 m and 6.6 m high: the file draws the glass entrances itself.
+    hide: [[-2658.6, 2266, 5], [-2632.5, 2311.3, 5]],
+    // The National Museum: its eaves are 8.4 m over the floor of the map's building. The map has a shallow notch of 3.3 m in the middle of the
+    // front, where the porch stands; the file builds the porch (src/stations/muziumnegara/museum.js), so the front becomes one straight wall.
+    tall: [[-2691, 2233, 3, 8.4]],
+    corners: [[-2683.7, 2248.5], [-2697.3, 2248.7]],
   },
 ];
 
@@ -161,8 +183,8 @@ export function mend(tile, sites = SITES) {
     const near = ([x, z]) => x > x0 && x < x1 && z > z0 && z < z1, mine = ([x, z]) => Math.floor(x / TILE) === tile.tx && Math.floor(z / TILE) === tile.tz;
     const hide = site.hide?.filter(near) ?? [], cut = site.cut?.filter(near) ?? [];
     const within = (x, z) => ([cx, cz, r]) => Math.hypot(ox + x - cx, oz + z - cz) < r;
-    const tall = site.tall?.filter(near) ?? [];
-    if (hide.length || tall.length) {
+    const tall = site.tall?.filter(near) ?? [], corners = site.corners?.filter(near) ?? [], looks = site.style?.filter(near) ?? [];
+    if (hide.length || tall.length || looks.length) {
       tile.buildings = tile.buildings.filter((b) => {
         const [ring] = b.rings;
         let x = 0, z = 0;
@@ -172,8 +194,19 @@ export function mend(tile, sites = SITES) {
         }
         const right = tall.find(within(x, z));
         if (right && !b.min) b.h = right[3];
+        const look = looks.find(within(x, z));
+        if (look) b.style = look[3];
         return !hide.some(within(x, z));
       });
+    }
+    if (corners.length) {
+      for (const b of tile.buildings) {
+        b.rings = b.rings.map((ring) => {
+          const keep = [];
+          for (let i = 0; i < ring.length; i += 2) if (!corners.some(([x, z]) => Math.hypot(ox + ring[i] - x, oz + ring[i + 1] - z) < 0.2)) keep.push(ring[i], ring[i + 1]);
+          return keep.length >= 6 && keep.length < ring.length ? Float32Array.from(keep) : ring;
+        });
+      }
     }
     if (site.yellow && near(site.yellow)) {
       const [x, z, r, width] = site.yellow, here = (px, pz) => within(px, pz)([x, z, r]);

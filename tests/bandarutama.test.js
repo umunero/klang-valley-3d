@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import { AREA, ROAD } from '../shared/kinds.js';
+import { AREA, ROAD, STYLE } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { toWorld } from '../shared/station.js';
 import { SITES, exitsOf } from '../shared/stations.js';
@@ -237,5 +237,22 @@ test('where a link crosses a mapped road, there is room for vehicles under its f
         if (near.road < 0) assert.ok(up >= 3.5, `the link is ${up.toFixed(1)} m over a road at ${x.toFixed(0)}, ${z.toFixed(0)}`);
       }
     }
+  }
+});
+
+test('1 Utama E is not drawn as a shopping centre with made-up shop names and a poster', () => {
+  const { style } = site;
+  assert.ok(style?.length >= 1);
+  for (const [x, z, r, look] of style) {
+    const found = tiles.flatMap((t) => t.buildings.filter((b) => {
+      const [ring] = b.rings;
+      let mx = 0, mz = 0;
+      for (let i = 0; i < ring.length; i += 2) { mx += (ring[i] * 2) / ring.length; mz += (ring[i + 1] * 2) / ring.length; }
+      return Math.hypot(t.ox + mx - x, t.oz + mz - z) < r;
+    }));
+    assert.equal(found.length, 1, `one building at ${x}, ${z}`);
+    assert.equal(found[0].style, look);
+    assert.notEqual(found[0].style, STYLE.mall);
+    assert.ok(found[0].h > 15, 'a big block, not a shophouse');
   }
 });

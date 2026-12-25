@@ -18,11 +18,12 @@ No file in `src/transit/`, `src/world/` or `src/core/` was changed. No shape com
 
 1. **`steel` holds one circle, and a second site overwrites the first.** See [Abdullah Hukum, point 1](abdullahhukum.md): `mend()` marks links made with `own(...)`
    as steel itself, and Bandar Utama uses the same. Nothing more is needed here, but the key should add and not overwrite.
-2. **1 Utama E is a solid block, drawn by the world, with made-up shops.** OpenStreetMap has it as one thin building (way 825111129, retail, 4
-   levels, 300 m long) that includes the 223 m passage. The world draws it as a style 10 ("mall") block of 22 m, and the generator of shop fronts puts
-   made-up shops and a poster on it: a hairdresser, a stationer, a durian stall. **They are not real.** The two links end at its south-east wall
-   with a board that says "on through the building". Two things would help: a rule that blocks of style 10 get no made-up shop names, and a way to enter
-   a mall (`rooms` or a landmark with an inside). B3 built no landmark for 1 Utama: its outside was not looked at from all sides.
+2. **1 Utama E is a solid block, drawn by the world, without a way in.** OpenStreetMap has it as one thin building (way 825111129, retail, 4
+   levels, 300 m long) that includes the 223 m passage. The world draws it as a style 10 ("mall") block of 22 m, and the generator of shop fronts put
+   made-up shops and a poster on it: a hairdresser, a stationer, a durian stall. **They were not real.** They are gone now: `style` at
+   `id: 'bandarutama'` in `shared/stations.js` (the key that B3 made for KL Sentral, PR 5) draws the block as a plain office block, and a test checks
+   it. The two links end at its south-east wall with a board that says "on through the building". Still open: a way to enter a mall (`rooms` or a
+   landmark with an inside). B3 built no landmark for 1 Utama: its outside was not looked at from all sides.
 3. **Links cannot start at the end of a gallery.** The real entrances are at 64 m and −53 m from the middle of the hall, where the real links begin.
    A gallery under the platforms leads there, but it is closed by a railing, so the game starts both links at the doors of the hall (18.4 m). The
    bridge to 1 Utama is then 70 m, in reality 35 m [paultan.org, 2018]. A `door` that can open on the end of a gallery would fix it.
