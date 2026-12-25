@@ -157,8 +157,9 @@ than the usual one on weak devices, counted on the inside). Numbers after round 
 | PY17, PY20, PY21 (below, the last two stacked) | 7,908, 9,060, 8,692 / the same / 7,456, 8,592, 8,282 |
 | PY23 (below) | 8,324 / 8,324 / 7,972 |
 
-Round 2 added about 900 to 1,400 triangles at a raised station (the columns, the path, the pale band with its chevrons; the fans were
-there already) and 76 below ground (the grey band). On weak devices the most above usual is PY15, +444.
+Round 2 added 870 to 1,370 triangles at a raised station (the columns, the path, the pale band with its chevrons; the fans were
+there already), 570 at PY15, and 76 below ground (the grey band). Most above usual: +1,994 at PY15 (the limit is 5,000). On weak devices
+the most above usual is +468 at PY20, below ground (the limit is 1,500).
 
 The test does not count the **outside** of a station. Measured on its own in round 1: the shell is **lighter** than the usual one, KG27
 5,206 → 2,234 and KG35 5,218 → 2,246, PY14 5,352 → 3,516 and PY34 5,170 → 3,334, because the usual arched ribbed roof has many faces
@@ -170,7 +171,7 @@ Checked (25 December 2026, after round 2: `npm test` 487 tests pass, `npm run bu
 
 - `tests/lines.test.js` and `tests/linesparts.test.js`: every raised, ground, below and stacked kind with both looks, the triangle limits,
   people in and out by every exit, nothing to walk through, one look per line id (or per code).
-- `tests/linesmrt.test.js` (25 tests, round 1 had 11): every KG and PY station gets the look of its line or the small file of its code;
+- `tests/linesmrt.test.js` (27 tests, round 1 had 11): every KG and PY station gets the look of its line or the small file of its code;
   the roof pieces of `mrt/body.js`; a black **chevron at every door** below ground on the floor of its **own level**; **no dark tile over
   the stairs** at the Kajang stations, also on weak devices; the six small files change the colour of the walls (green, red-brown with a
   copper ceiling, orange, white, a brown timber ceiling) and leave all the rest to the line; a **grey band** under the chevrons below ground,
