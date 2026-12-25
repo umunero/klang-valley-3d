@@ -51,7 +51,7 @@ or else at `top(...)`, or else after 1.1 m. Then `tests/boards-hang.test.js` and
 
 Two states. The first is steps 1 to 14, the second steps 1 to 15 in the order above.
 
-- **Tests:** 769 of 769 in the first (15:24, with 25431c2 of `place-imbi-hang-tuah`), 786 of 786 in the second (15:16, before that commit, after the line for `KG16` is out). Both build.
+- **Tests:** 769 of 769 in the first (15:24, with 25431c2 of `place-imbi-hang-tuah`), 788 of 788 in the second (15:26, with that commit too, after the line for `KG16` is out). Both build.
 - **Speed**, `npm run check:devices` on the MacBook Air M5 with the first state, 15:07 to 15:14, nothing else running but a service of macOS that has used two cores since
   yesterday: weak phone, cheap phone, good phone, tablet, old laptop, laptop and desktop 60 pictures a second, 99 to 100 % even. Very weak phone 57 (light version). The same as
   at 13:20, before the last rounds.
