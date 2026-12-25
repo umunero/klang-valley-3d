@@ -30,7 +30,7 @@ export default {
     stairs: 0xe6e8e9,
 
     // A dark ceiling with round lamps in a grid.
-    ceiling: lamps({ color: 0x6a7077, r: 0.14, every: [3, 3] }),
+    ceiling: lamps({ color: 0x7b8289, r: 0.14, every: [3, 3] }),
 
     // Square white columns in a row along the middle of the hall, and the yellow path for blind people from the gates to the stairs.
     more: together(columns({ kind: 'square', color: WHITE, foot: 0x8d959a, wide: 0.6, every: 10 }), guide()),

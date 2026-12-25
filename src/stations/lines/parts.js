@@ -965,7 +965,7 @@ export function free({ x0, x1, z0, z1, holes }) {
 // lamps(look) is a whole `inside.ceiling`: the underside of what is above in a dark colour, with round lamps in a grid, none over an opening
 // of the stairs. Weak devices get square lamps, and every second one. look: color (of the ceiling), lamp (the glow), r (of a lamp, 0.14),
 // every ([along, across]: metres between two lamps, [3, 3]), ring (a colour for a rim round each lamp, off by default).
-export const LAMPS = { color: 0x6a7077, lamp: 0xfff4dc, r: 0.14, every: [3, 3], ring: null };
+export const LAMPS = { color: 0x7b8289, lamp: 0xfff4dc, r: 0.14, every: [3, 3], ring: null };
 export const lamps = (look = {}) => function* (t, room) {
   const { b, plain } = t, o = { ...LAMPS, ...look }, { x0, x1, z0, z1, high, holes } = room;
   b.use(o.color, KIND.panel, { night: 0.62 });
