@@ -152,12 +152,30 @@ export class Build {
     return this;
   }
 
-  // Everything as plain lists of numbers.
+  // Everything as plain lists of numbers. In pieces, because somebody may be playing: long lists take a while.
+  *lists() {
+    const out = { pos: new Float32Array(this.pos) };
+    yield;
+    out.dir = new Int8Array(this.dir);
+    yield;
+    out.paint = new Uint8Array(this.paint);
+    yield;
+    out.info = new Uint8Array(this.info);
+    yield;
+    out.uv = new Float32Array(this.uv);
+    out.more = this.extra.length ? new Float32Array(this.extra) : null;
+    yield;
+    out.idx = this.pos.length / 3 > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx);
+    return out;
+  }
+
+  // The same at once.
   data() {
-    return {
-      pos: new Float32Array(this.pos), dir: new Int8Array(this.dir), paint: new Uint8Array(this.paint), info: new Uint8Array(this.info), uv: new Float32Array(this.uv),
-      more: this.extra.length ? new Float32Array(this.extra) : null, idx: this.pos.length / 3 > 65535 ? new Uint32Array(this.idx) : new Uint16Array(this.idx),
-    };
+    const lists = this.lists();
+    for (;;) {
+      const { done, value } = lists.next();
+      if (done) return value;
+    }
   }
 }
 

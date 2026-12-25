@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
+import { fixed } from '../world/shortway.js';
 
 const MOST = 260; // people
 const SIZE = 0.6, LIFT = 0.032; // metres: how far a spot reaches, and how high it lies above the ground
@@ -11,7 +12,7 @@ const FAR = 60; // metres up to which they are drawn
 export class DarkSpots {
   // strong: 0 to 1, how dark they are
   constructor(scene, strong = 1) {
-    const g = new THREE.InstancedBufferGeometry();
+    const g = fixed(new THREE.InstancedBufferGeometry());
     g.setAttribute('position', new THREE.Float32BufferAttribute([-1, 0, -1, -1, 0, 1, 1, 0, 1, 1, 0, -1], 3));
     g.setIndex([0, 1, 2, 0, 2, 3]);
     this.rows = new THREE.InstancedBufferAttribute(new Float32Array(MOST * 4), 4); // x, y, z, how dark

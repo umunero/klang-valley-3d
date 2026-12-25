@@ -47,7 +47,13 @@ export class CityLight {
     this.todo = [];
     shared.uOpen.value = this.open.texture;
 
-    if (!shadows) return;
+    if (!shadows) {
+      // Nobody looks at it then, but the programs want something in its place, see shortway.js.
+      const none = shared.uFarShadow.value = new THREE.DepthTexture(1, 1);
+      none.compareFunction = THREE.AlwaysCompare;
+      none.needsUpdate = true;
+      return;
+    }
     const reversed = (this.reversed = renderer.capabilities.reversedDepthBuffer);
     const depth = new THREE.DepthTexture(DOTS, DOTS, THREE.FloatType);
     depth.compareFunction = reversed ? THREE.GreaterEqualCompare : THREE.LessEqualCompare;

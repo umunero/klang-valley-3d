@@ -5,16 +5,19 @@ import * as THREE from 'three';
 import { REGIONS, TILE, WORLD, inWorld, tileKey } from '../../shared/geo.js';
 import { Chores } from '../core/chores.js';
 import { handheld } from '../core/settings.js';
+import { resting } from '../core/settle.js';
 import { dataUrl } from '../load.js';
+import { surround } from './built.js';
 import { exactBitmapOf, paintsBehind } from './canvas.js';
 import { CAST } from './citylight.js';
-import { detailOf } from './detail.js';
+import { detailOf, hazeEnd } from './detail.js';
 import { BLOCK, EVERY } from './distance.js';
 import { Greenery } from './greenery.js';
 import { Here } from './here.js';
 import { farGroundMaterial, groundMaterial } from './materials.js';
 import { Lamps } from './lamps.js';
 import { LampLight, shared } from './shade.js';
+import { fixed } from './shortway.js';
 import { Solids } from './solids.js';
 import { squares } from './squares.js';
 import Builder from './worker.js?worker';
@@ -73,9 +76,9 @@ export class World {
     this.cuts = new Map(); // the same with exact edges
     this.underground = false; // the player is below the ground
     this.showDeep = false; // tunnels are visible
-    this.group = new THREE.Group();
+    this.group = resting(new THREE.Group());
     scene.add(this.group);
-    this.surface = new THREE.Group(); // everything that is hidden while underground
+    this.surface = resting(new THREE.Group()); // everything that is hidden while underground
     this.group.add(this.surface);
 
     Object.assign(this, given);
@@ -151,7 +154,7 @@ export class World {
     for (const { x, z, pos, dir, uv } of land) {
       const lists = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(dir, 3), uv: new THREE.BufferAttribute(uv, 2) };
       const grids = GRIDS.map(({ index }) => {
-        const g = new THREE.BufferGeometry();
+        const g = fixed(new THREE.BufferGeometry());
         for (const k in lists) g.setAttribute(k, lists[k]);
         g.setIndex(index);
         return g;
@@ -163,9 +166,8 @@ export class World {
     }
     this.towers = [];
     for (const { ox, oz, at, ...data } of towers) {
-      const mesh = new THREE.Mesh(this.buildingGeometry(data), this.buildings);
+      const mesh = new THREE.Mesh(surround(this.buildingGeometry(data)), this.buildings);
       mesh.position.set(ox, 0, oz);
-      mesh.geometry.computeBoundingSphere();
       this.surface.add(mesh);
       this.finished(mesh);
       this.distant.push({ mesh, x: ox + BLOCK / 2, z: oz + BLOCK / 2 });
@@ -205,7 +207,7 @@ export class World {
   }
 
   buildingGeometry(m) {
-    const g = new THREE.BufferGeometry();
+    const g = fixed(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(m.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(m.dir, 4, true));
     g.setAttribute('aUv', new THREE.BufferAttribute(m.a, 2));
@@ -229,8 +231,7 @@ export class World {
     const { lookAt } = this, now = performance.now();
     if (now < lookAt.next && Math.hypot(x - lookAt.x, z - lookAt.z) < 15) return;
     Object.assign(lookAt, { x, z, next: now + 1000 });
-    // Beyond this the haze hides everything.
-    const hidden = this.quality.view * (this.quality.plain ? 2.6 : 3.4);
+    const hidden = hazeEnd(this.quality);
     for (const { mesh, grids, x: bx, z: bz } of this.distant) {
       const away = Math.hypot(Math.max(0, Math.abs(bx - x) - BLOCK / 2), Math.max(0, Math.abs(bz - z) - BLOCK / 2));
       mesh.visible = away < hidden && mesh.geometry.drawRange.count > 0;
@@ -398,7 +399,7 @@ export class World {
     this.renderer.initTexture(map);
     yield 'frame';
     this.surface.add(group);
-    const g = new THREE.BufferGeometry();
+    const g = fixed(new THREE.BufferGeometry());
     g.setAttribute('position', new THREE.BufferAttribute(out.ground.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(out.ground.dir, 4, true));
     g.setAttribute('uv', new THREE.BufferAttribute(out.ground.uv, 2));

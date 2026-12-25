@@ -2,8 +2,10 @@
 
 import * as THREE from 'three';
 import { clamp, time } from '../core/math.js';
+import { surround } from '../world/built.js';
 import { brushFor } from '../world/canvas.js';
 import { tune } from '../world/shade.js';
+import { fixed } from '../world/shortway.js';
 import { ROW, platformNo } from './passage.js';
 
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -11,12 +13,14 @@ const BOARD = '#15181d';
 
 // glow: how much they shine by day too, as boards below ground do. aGone: how much of a board is left out, see Hanging.
 export function signMaterial(map, glow = 0) {
-  return tune(new THREE.MeshLambertMaterial({ map }), 'sign', {
+  const material = tune(new THREE.MeshLambertMaterial({ map }), 'sign', {
     uniforms: { uShine: { value: glow } }, top: 'uniform float uShine; varying float vGone;',
     vertexTop: 'attribute float aGone; varying float vGone;', vertex: 'vGone = aGone;',
     color: 'if (vGone > 0.0 && vGone > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;',
     light: 'totalEmissiveRadiance += diffuseColor.rgb * max(uShine, 0.22 + 0.62 * uNight);',
   });
+  material.kin = `sign ${glow}`; // they differ only in their picture, see shortway.js
+  return material;
 }
 
 export const texture = (canvas) => {
@@ -378,14 +382,13 @@ export class Signs {
 
   mesh(material) {
     if (!this.idx.length) return null;
-    const g = new THREE.BufferGeometry(), gone = new THREE.Float32BufferAttribute(new Float32Array(this.pos.length / 3), 1);
+    const g = fixed(new THREE.BufferGeometry()), gone = new THREE.Float32BufferAttribute(new Float32Array(this.pos.length / 3), 1);
     g.setAttribute('position', new THREE.Float32BufferAttribute(this.pos, 3));
     g.setAttribute('normal', new THREE.Float32BufferAttribute(this.dir, 3));
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('aGone', gone);
     g.setIndex(this.idx);
-    g.computeBoundingSphere();
-    const mesh = new THREE.Mesh(g, material);
+    const mesh = new THREE.Mesh(surround(g), material);
     if (this.boards.length) mesh.userData.hanging = new Hanging(this.boards, gone);
     return mesh;
   }

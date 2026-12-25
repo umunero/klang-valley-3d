@@ -5,10 +5,9 @@ import * as THREE from 'three';
 import { LANDMARKS } from '../../shared/landmarks.js';
 import { meshOf } from '../world/built.js';
 import { CAST } from '../world/citylight.js';
+import { famousOf } from '../world/detail.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import Maker from './worker.js?worker';
-
-const VIEW = 26000; // metres: beyond this they are not drawn at all
 
 export class Landmarks {
   constructor(world) {
@@ -77,14 +76,14 @@ export class Landmarks {
     this.ready = true;
   }
 
-  // Asks for one building at a time. Until it is there, the old version stays.
-  update(x, z) {
+  // Asks for one building at a time. Until it is there, the old version stays. dots: see famousOf().
+  update(x, z, dots) {
     if (!this.ready || this.busy) return;
-    const near = this.world.quality.famous; // metres up to which they have all details
+    const { quality } = this.world;
     let next = null, close = Infinity;
     for (const l of this.list) {
       const d = Math.hypot(l.x - x, l.z - z) - l.r;
-      l.want = d < near * (l.shown === 'near' ? 1.25 : 1) ? 'near' : d < VIEW ? 'far' : null;
+      l.want = famousOf(quality, l, d, l.shown, dots);
       if (l.want !== l.shown && d < close) [next, close] = [l, d];
     }
     if (!next) return;

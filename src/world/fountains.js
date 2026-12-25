@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { shared } from './shade.js';
+import { fixed } from './shortway.js';
 
 const PARTS = 9; // pieces along every jet
 
@@ -48,7 +49,7 @@ export class Fountains {
       return { x, y, z };
     });
 
-    const g = new THREE.InstancedBufferGeometry(), corners = [], idx = [];
+    const g = fixed(new THREE.InstancedBufferGeometry()), corners = [], idx = [];
     for (let i = 0; i <= PARTS; i++) corners.push(-1, i / PARTS, 0, 1, i / PARTS, 0);
     for (let i = 0; i < PARTS; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 3, i * 2, i * 2 + 3, i * 2 + 2);
     g.setAttribute('position', new THREE.Float32BufferAttribute(corners, 3)); // across from -1 to 1, along from 0 to 1

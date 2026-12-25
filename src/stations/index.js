@@ -3,7 +3,7 @@
 
 import { SITES } from '../../shared/stations.js';
 import { Build } from '../world/build.js';
-import { meshOf } from '../world/built.js';
+import { meshing } from '../world/built.js';
 import { Signs, signMaterial, texture } from '../transit/signs.js';
 import { arrange, draw, partOf } from './boards.js';
 
@@ -106,11 +106,11 @@ export class Streets {
       wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi),
     });
     yield;
-    if (b.idx.length) stations.put(s, part, meshOf(b, stations.solid), stations.open);
+    if (b.idx.length) stations.put(s, part, yield* meshing(b, stations.solid), stations.open);
     yield;
     stations.put(s, part, boards[0].mesh(own.material), stations.open, false);
     if (own.file.pictures) stations.put(s, part, boards[1].mesh(own.houses), stations.open, false);
-    if (g.idx.length) stations.put(s, part, meshOf(g, stations.glass), stations.open, false).renderOrder = 5;
+    if (g.idx.length) stations.put(s, part, yield* meshing(g, stations.glass), stations.open, false).renderOrder = 5;
     if (walls.length) s[part].entries.push(world.solids.add(x, z, s.r, walls));
   }
 }

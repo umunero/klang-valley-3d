@@ -250,7 +250,9 @@ const GROUND = {
 };
 
 export function groundMaterial(map) {
-  return tune(lambert({ map }), 'ground', { ...GROUND, uniforms: { uLoaded: { value: null }, uArea: { value: new THREE.Vector4() } } });
+  const material = tune(lambert({ map }), 'ground', { ...GROUND, uniforms: { uLoaded: { value: null }, uArea: { value: new THREE.Vector4() } } });
+  material.kin = 'ground'; // the tiles differ only in their picture, see shortway.js
+  return material;
 }
 
 export function farGroundMaterial(map, loaded, area) {

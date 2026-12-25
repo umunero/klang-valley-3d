@@ -38,6 +38,7 @@ import { Pieces } from './world/pieces.js';
 import { Programs } from './world/programs.js';
 import { shared, useNoise } from './world/shade.js';
 import { makeShopArt } from './world/shopart.js';
+import { shortWay } from './world/shortway.js';
 import { Sky } from './world/sky.js';
 import { World, loadLand } from './world/world.js';
 
@@ -50,6 +51,7 @@ const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 const CITY = {
   async open() {
     const renderer = (this.renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, powerPreference: 'high-performance' }));
+    this.longWay = shortWay(renderer, shared);
     this.holder.append(renderer.domElement);
     renderer.domElement.addEventListener('webglcontextlost', (e) => {
       e.preventDefault();
@@ -69,12 +71,17 @@ const CITY = {
     renderer.shadowMap.enabled = this.quality.shadows;
     this.picture = new Picture(renderer, this.quality);
     this.scene = new THREE.Scene();
-    this.scene.matrixWorldAutoUpdate = false; // see render()
+    this.scene.matrixWorldAutoUpdate = this.scene.matrixAutoUpdate = false; // see render()
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.12, 70000);
     this.follow = new Follow(this.camera);
     if (this.turning) this.follow.speed = this.turning;
     this.spare = 3; // milliseconds per picture for work that can wait
     this.keepPace();
+    // Asking for the size at every picture would make the browser look through the whole page each time.
+    const resized = () => (this.resized = true);
+    addEventListener('resize', resized);
+    new ResizeObserver(resized).observe(renderer.domElement.parentElement);
+    resized();
     this.fit(); // programs want to know what kind of picture they paint, see programs.js
   },
 
@@ -119,7 +126,7 @@ const CITY = {
       // There are no pictures yet that could come late. With nothing to do the page waits for its helpers.
       await (world.chores.busy ? rest() : new Promise((r) => setTimeout(r, 8)));
       world.update(x, z);
-      landmarks.update(x, z);
+      landmarks.update(x, z, this.dots);
       world.chores.run(10);
       progress?.(0.5 + 0.5 * (1 - world.waiting / all));
     }
@@ -176,11 +183,13 @@ const CITY = {
 
   // Makes the picture as large as its place on the screen.
   fit() {
-    const { renderer, camera } = this;
-    const c = renderer.domElement;
-    const w = c.parentElement.clientWidth, h = c.parentElement.clientHeight;
-    if (this.w !== w || this.h !== h || this.dpr !== window.devicePixelRatio) this.measured(w, h);
-    const { scale } = this;
+    const { renderer, camera } = this, c = renderer.domElement;
+    if (this.resized || this.dpr !== window.devicePixelRatio) {
+      const { clientWidth, clientHeight } = c.parentElement;
+      this.resized = false;
+      if (this.w !== clientWidth || this.h !== clientHeight || this.dpr !== window.devicePixelRatio) this.measured(clientWidth, clientHeight);
+    }
+    const { scale, w, h } = this;
     if (this.fits !== this.picture.w || this.ratio !== scale || this.high !== h) {
       this.ratio = scale;
       this.high = h;
@@ -192,6 +201,7 @@ const CITY = {
       camera.aspect = w / h;
       camera.fov = w < h ? 74 : 60;
       camera.updateProjectionMatrix();
+      this.dots = (camera.projectionMatrix.elements[5] * h) / 2; // see famousOf()
     }
   },
 
@@ -547,7 +557,7 @@ export async function openCity(game, lines, loading, back) {
           Object.assign(last, { x, z, deep, past: 0 });
           game.tracks.update(x, z);
           game.stations.update(x, z);
-          game.landmarks.update(x, z);
+          game.landmarks.update(x, z, game.dots);
           game.fountains.update(x, z);
         }
         game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y);
@@ -575,6 +585,7 @@ export async function openCity(game, lines, loading, back) {
   game.render();
   game.run();
   game.ready = true;
+  programs.every = 90;
   if (programs.behind) {
     // The longest programs are made while the city can already be used.
     game.completeAt = 0;
