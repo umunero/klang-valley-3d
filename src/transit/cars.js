@@ -21,7 +21,26 @@ const SILL = 1.78, TOPW = 2.74; // windows
 //   pitch: the distance between round windows; lines: thin stripes along the body [[colour or 'line', from y, to y], ...])
 //   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas, see noses.js.
 export const LOOKS = {
-  KJ: { body: 0xe4e8ea, mask: 0x14171b, seat: 0x2d62a6, seat2: 0xb63a44, floor: 0x7f868a, nose: 1.35, high: 3.62 },
+  // Kelana Jaya Line, Innovia ART 200: white, a round nose with a wide black window, a swoosh in the colour of the line across the face, a blue
+  // edge. Inside: stainless steel, navy seats with red ones at the ends, red loops to hold on to.
+  KJ: {
+    body: 0xeceff0, mask: 0x14171b, lines: [[0x1d3f93, 0.82, 0.95], ['line', 0.99, 1.04]],
+    seat: 0x26376b, seat2: 0x26376b, ends: 0xc5283a, floor: 0x5d6368, wall: 0xe8ebed, ceil: 0xd3d8db, grip: 0xc72a3a, strap: 'loop', nose: 1.35, high: 3.62,
+    face: {
+      skin: 0xeceff0, c: [0, 2.0], flat: 0.3, edge: 2.1, lean: 0.14, bumps: [{ z: 0, y: 0.95, w: 0.8, h: 0.3, amp: 0.15 }],
+      open: { cx: 0, cy: 2.6, w: 0.85, h: 0.45, r: 0.2 },
+      decals: [
+        { s: 'rrect', c: [0, 2.72], w: 0.98, h: 0.52, r: 0.3, color: 0x15191d, kind: 'glass' }, // the wide black window
+        { s: 'rrect', c: [0, 3.36], w: 0.2, h: 0.07, r: 0.03, color: 0x1a1d20, lod: 0 }, // the number of the train
+        { s: 'ellipse', c: [0.32, 1.28], a: 0.9, b: 0.12, ang: 0.78, color: 0xffffff, tint: true, off: 0.012 }, // the swoosh
+        { s: 'ellipse', c: [0.62, 1.1], a: 0.09, b: 0.09, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016 }, // two lamps on each side
+        { s: 'ellipse', c: [0.9, 1.1], a: 0.09, b: 0.09, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016 },
+        { s: 'rrect', c: [0, 0.55], w: 1.1, h: 0.06, r: 0.03, color: 0x1d3f93, lod: 1 }, // the blue edge
+        { s: 'rrect', c: [0, 0.72], w: 0.5, h: 0.12, r: 0.05, color: 0x2a2d31, lod: 0 }, // the cover of the coupler
+        { s: 'rrect', c: [1.05, 2.6], w: 0.08, h: 0.5, r: 0.05, color: 0x15191d, mirror: true, lod: 1 }, // the black side of the cab
+      ],
+    },
+  },
   AG: { body: 0xdfe3e6, mask: 0x1a1d22, seat: 0x2f6d86, seat2: 0xd58b2c, floor: 0x8a8781, nose: 1.0, high: 3.72 },
   SA: { body: 0xeceff0, mask: 0x101418, seat: 0x3b7fae, seat2: 0x86b7d3, floor: 0x81878b, nose: 1.7, high: 3.68 },
   // Kajang Line, Siemens Inspiro: silver-white with a thin red stripe and one in the colour of the line, dark doors, small windows, a boxy face

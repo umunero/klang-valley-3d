@@ -132,7 +132,8 @@ export function nose(b, { f, xa, L, line, detail = 'near' }) {
   const covered = new Uint8Array(skin.length), cuts = [];
   for (const d of f.decals ?? []) {
     for (const m of d.mirror ? [1, -1] : [1]) {
-      let loop = outlineOf(d, D.round).map(([z, y]) => [d.c[0] * m + z * m, d.c[1] + y]);
+      const [cz, cy] = d.c ?? [0, 0]; // a poly has its points in the plane already
+      let loop = outlineOf(d, D.round).map(([z, y]) => [cz * m + z * m, cy + y]);
       let area = 0;
       for (let i = 0; i < loop.length; i++) { const [az, ay] = loop[i], [bz, by] = loop[(i + 1) % loop.length]; area += az * by - bz * ay; }
       if (area < 0) loop = loop.reverse();

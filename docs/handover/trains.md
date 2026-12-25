@@ -26,6 +26,15 @@ the line), dark doors, small separate windows (not one band), a boxy face with o
 bumper. Inside: blue seats, blue doors, yellow pole at each side of a door, a blue pole in the aisle that splits in two at the top, blue
 loops (not triangles) to hold on to, grey ceiling with a louvre in the middle, a map screen above the doors.
 
+## Kelana Jaya (KJ), Innovia ART 200
+
+Photo against table: the table said a red/blue swoosh; the photos show more than one livery on the line (white with a red swoosh on the
+older sets, white with blue wedges round the window on the newer 285/290 sets). The first kind follows the older set: a white round
+nose, one wide black window with the number of the train above it, twin round lamps on each side, a swoosh across the face (drawn in the
+colour of the line, so it is rose-red here), a blue edge at the bottom, a blue stripe along the body. Inside: stainless steel poles
+and rails, navy seats with red ones at the ends, thin red loops to hold on to, white walls, two grilles in the ceiling.
+The second kind (blue wedges) is left for later, as asked.
+
 ## Numbers (triangles of one car: end car / middle car; limits 10,000 / 1,600 / 250)
 
 Measured with `studio.stats()`, in the studio (a car alone):
