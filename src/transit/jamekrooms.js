@@ -148,7 +148,7 @@ function boards(t, b, g, passage, deep) {
   for (const q of passage.signs) {
     const part = passage.parts.find((p) => p.id === q.part);
     if (!!part.deep !== deep) continue;
-    const p = sheet(t, b, g, passage.stations[q.f]), [a, c] = q.face, { wide: w, low, top } = q, h = (top - low) / q.lines, n = q.rows.length;
+    const p = sheet(t, b, g, passage.frames[q.f]), [a, c] = q.face, { wide: w, low, top } = q, h = (top - low) / q.lines, n = q.rows.length;
     const y = (low + top - n * h) / 2, blue = t.partOf(q.rows[0]), l = w / 2 + 0.04; // one row in the middle, if the other side has two
     // x is the way people walk who read it, from its middle.
     const at = { move: (x, h1, z) => p.move(q.u + a * x - c * z, h1, q.v + c * x + a * z) };

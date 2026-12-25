@@ -82,10 +82,10 @@ export class Guide {
     if (mode) return { car: true };
     // On the way on foot to a joined station. Only its platforms count as platforms.
     const { part, passage } = travel.foot ?? {};
-    if (part && part.platform === undefined) return { station: passage.stations[part.f].id, platform: false, under: !!part.deep, part, passage };
+    if (part && part.platform === undefined) return { station: passage.home(part).id, platform: false, under: !!part.deep, part, passage };
     if (part) {
       const { at } = travel;
-      return { station: passage.stations[part.f].id, platform: true, under: !!part.deep, level: part.platform, u: at?.u, edges: at?.edges, part, passage };
+      return { station: passage.home(part).id, platform: true, under: !!part.deep, level: part.platform, u: at?.u, edges: at?.edges, part, passage };
     }
     if (travel.room) return { station: travel.room.id, platform: true, under: true, level: travel.at?.platform, u: travel.at?.u, edges: travel.at?.edges };
     if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, v: travel.at.v, edges: travel.at.edges };

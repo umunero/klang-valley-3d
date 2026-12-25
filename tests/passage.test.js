@@ -193,7 +193,7 @@ test('on wide stairs the way leads beside the handrail in the middle', () => {
   const wide = passage.parts.filter((p) => p.y2 !== undefined && (p.along === 'v' ? p.u1 - p.u0 : p.v1 - p.v0) > 3.6);
   assert.deepEqual(wide.map((p) => p.id), ['up', 'up1', 'steps']);
   for (const p of wide) {
-    const st = passage.stations[p.f], [lo, hi] = p.along === 'v' ? [p.u0, p.u1] : [p.v0, p.v1], step = (hi - lo) / 2 - 1.28; // an escalator on both sides
+    const st = passage.frames[p.f], [lo, hi] = p.along === 'v' ? [p.u0, p.u1] : [p.v0, p.v1], step = (hi - lo) / 2 - 1.28; // an escalator on both sides
     for (const { id, x, z } of p.points) {
       const dx = x - st.x, dz = z - st.z, off = Math.abs((p.along === 'v' ? dx * st.tx + dz * st.tz : -dx * st.tz + dz * st.tx) - (lo + hi) / 2);
       assert.ok(off > 0.3 && off < step - 0.3, `${id} is ${off.toFixed(2)} m from the middle of ${p.id}, the steps end at ${step.toFixed(2)}`);
@@ -434,7 +434,7 @@ test('the closed rooms of the way have no gap in their walls', () => {
   // Looks around at the height of the eyes, and closely past the ends of all walls there, where thin slits are. Where nothing
   // is in the way, there has to be another room.
   const within = (p, x, z, more) => {
-    const st = passage.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+    const st = passage.frames[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
     return u > p.u0 - more && u < p.u1 + more && v > p.v0 - more && v < p.v1 + more;
   };
   const walls = [...world.solids.extras].flatMap(({ walls: w }) => Array.from({ length: w.length / 6 }, (_, i) => w.subarray(i * 6, i * 6 + 6)));
@@ -478,7 +478,7 @@ test('nobody looks through the stairs, past the ends of the steps', () => {
   const meshes = [KJ, AG].flatMap((st) => stations.list[st.id].inner.objects).filter((m) => m.isMesh && !m.geometry.isInstancedBufferGeometry);
   const ray = new THREE.Raycaster(new THREE.Vector3(), new THREE.Vector3(0, -1, 0), 0, 1.4), slits = new Map();
   for (const id of ['up', 'steps', 'up1', 'up2', 'out']) {
-    const p = passage.parts.find((q) => q.id === id), st = passage.stations[p.f], along = p.along === 'v' ? 1 : 0;
+    const p = passage.parts.find((q) => q.id === id), st = passage.frames[p.f], along = p.along === 'v' ? 1 : 0;
     const [a0, a1, c0, c1] = along ? [p.v0, p.v1, p.u0, p.u1] : [p.u0, p.u1, p.v0, p.v1];
     for (const k of [0.12, 0.5, 0.88]) {
       const mid = [a0 + (a1 - a0) * k, (c0 + c1) / 2], near = around(meshes, ...toWorld(st, ...(along ? mid.reverse() : mid)), (c1 - c0) / 2 + 0.3);
@@ -521,7 +521,7 @@ test('nothing is drawn across the way, or people think there is no door', () => 
     const x = a.x + (b.x - a.x) * k, y = a.y + (b.y - a.y) * k, z = a.z + (b.z - a.z) * k;
     let floor = y, least = 2;
     for (const p of passage.parts) {
-      const st = passage.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+      const st = passage.frames[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
       if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
       const f = floorOf(p, u, v);
       if (Math.abs(f - y) < least) [floor, least] = [f, Math.abs(f - y)];

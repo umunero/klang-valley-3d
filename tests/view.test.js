@@ -119,7 +119,7 @@ test('nothing that cannot be seen hangs from the ceiling of the stairs', () => {
   const bad = [];
   for (const p of passage.parts) {
     if (p.y2 === undefined || p.shaft) continue;
-    const st = passage.stations[p.f], middle = p.along === 'v' ? (p.u0 + p.u1) / 2 : (p.v0 + p.v1) / 2, half = p.along === 'v' ? (p.u1 - p.u0) / 2 : (p.v1 - p.v0) / 2;
+    const st = passage.frames[p.f], middle = p.along === 'v' ? (p.u0 + p.u1) / 2 : (p.v0 + p.v1) / 2, half = p.along === 'v' ? (p.u1 - p.u0) / 2 : (p.v1 - p.v0) / 2;
     const on = (t, side, up) => {
       const at = p.foot + (p.head - p.foot) * t, [x, z] = p.along === 'v' ? toWorld(st, middle + side, at) : toWorld(st, at, middle + side);
       return [x, p.y + (p.y2 - p.y) * t + up, z];

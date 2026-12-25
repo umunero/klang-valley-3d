@@ -21,12 +21,12 @@ export const ROW = { w: 768, h: 118 };
 export class Passage extends Rooms {
   constructor(plan, all) {
     const two = plan.codes.map((code) => all.find((st) => Object.values(st.codes).includes(code))), layouts = two.map(stationLayout);
-    const { parts, points, links, oneWay = [], signs } = plan.build(two, layouts);
-    super(two, parts);
+    const { parts, points, links, oneWay = [], signs, frames = [] } = plan.build(two, layouts);
+    super(two, parts, [...two, ...frames]);
     this.plan = plan;
     this.layouts = layouts;
     this.points = Object.entries(points).map(([id, [f, u, v, y, near = 0.6]], i) => {
-      const [x, z] = toWorld(this.stations[f], u, v);
+      const [x, z] = toWorld(this.frames[f], u, v);
       return { id, i, x, y, z, near };
     });
     this.at = new Map(this.points.map((p) => [p.id, p]));
@@ -53,7 +53,12 @@ export class Passage extends Rooms {
     const [a, b] = this.stations;
     this.x = (a.x + b.x) / 2;
     this.z = (a.z + b.z) / 2;
-    this.r = Math.hypot(a.x - b.x, a.z - b.z) / 2 + 75;
+    this.r = Math.max(...parts.flatMap(({ f, u0, u1, v0, v1 }) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const [x, z] = toWorld(this.frames[f], u, v); return Math.max(Math.abs(x - this.x), Math.abs(z - this.z)); })));
+  }
+
+  // The station a part belongs to: its trains and exits are the ones that count there.
+  home(part) {
+    return this.stations[part.home ?? part.f];
   }
 
   // The part of the way somebody is in, or null.
@@ -168,7 +173,7 @@ export class Passage extends Rooms {
   // The arrow on a sign: ahead, left, right or back, with up or down where stairs begin. It shows the farthest point of
   // the way that people can walk straight to from there, or the turn that comes soon after the sign.
   arrow(sign, goal) {
-    const st = this.stations[sign.f], part = this.parts.find((p) => p.id === sign.part), { next } = this.to(goal), [a, b] = sign.face;
+    const st = this.frames[sign.f], part = this.parts.find((p) => p.id === sign.part), { next } = this.to(goal), [a, b] = sign.face;
     const from = sign.from ? this.at.get(sign.from) : null, [x, z] = from ? [from.x, from.z] : toWorld(st, sign.u, sign.v);
     const turned = (dx, dz) => {
       const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
@@ -188,7 +193,7 @@ export class Passage extends Rooms {
   // on its floor are in the way.
   straight(part, x, z, p) {
     if (Math.hypot(p.x - x, p.z - z) < 1) return true;
-    const st = this.stations[part.f], own = (px, pz) => { const dx = px - st.x, dz = pz - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
+    const st = this.frames[part.f], own = (px, pz) => { const dx = px - st.x, dz = pz - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
     const a = own(x, z), b = own(p.x, p.z);
     return inside(part, b) && !this.parts.some((q) => q.y2 !== undefined && q.f === part.f && (Math.abs(q.y - part.y) < 1 || Math.abs(q.y2 - part.y) < 1) && !inside(q, a) && crosses(q, a, b));
   }
@@ -197,7 +202,7 @@ export class Passage extends Rooms {
   // dark it is, what has to be drawn and how high the camera may go. The change between the city and the
   // rooms below happens in the closed stairs, where both are drawn.
   look(part, x, y, z) {
-    const { now } = this, st = this.stations[part.f], dx = x - st.x, dz = z - st.z;
+    const { now } = this, st = this.frames[part.f], dx = x - st.x, dz = z - st.z;
     const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
     const top = part.top ?? (part.deep ? Infinity : -Infinity); // where the street begins
     now.room = y < top;

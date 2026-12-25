@@ -162,7 +162,7 @@ export class Walk {
 
   // Where the player is, in the coordinates of the part they are in.
   get place() {
-    const { player } = this, { part } = this.travel.foot, st = passage.stations[part.f], dx = player.x - st.x, dz = player.z - st.z;
+    const { player } = this, { part } = this.travel.foot, st = passage.frames[part.f], dx = player.x - st.x, dz = player.z - st.z;
     return `${part.id} ${(dx * st.tx + dz * st.tz).toFixed(1)}, ${(-dx * st.tz + dz * st.tx).toFixed(1)}`;
   }
 
@@ -204,7 +204,7 @@ export class Walk {
       if (turn && this.opens(turn)) [way, turn] = [turn, null];
       if (!turn) sign = this.see(goals, way, read) ?? sign;
       if (sign && Math.hypot(sign.at[0] - player.x, sign.at[1] - player.z) < (sign.flat && sign.part === this.travel.foot.part.id ? 6.5 : 0.5)) {
-        const st = passage.stations[sign.f], { arrow } = sign.rows.find((r) => goals.includes(r.goal)), [a, b] = sign.face;
+        const st = passage.frames[sign.f], { arrow } = sign.rows.find((r) => goals.includes(r.goal)), [a, b] = sign.face;
         const world = ([u, v]) => [st.tx * u - st.tz * v, st.tz * u + st.tx * v];
         way = world(arrow === 'back' ? [-a, -b] : [a, b]);
         turn = arrow === 'left' ? world([b, -a]) : arrow === 'right' ? world([-b, a]) : null;
@@ -230,7 +230,7 @@ export class Walk {
     let best = null, near = 32;
     for (const s of passage.signs) {
       if (read.has(s) || !s.rows.some((r) => goals.includes(r.goal)) || !looksInto(this.travel.foot.part, s.part)) continue;
-      const st = passage.stations[s.f];
+      const st = passage.frames[s.f];
       s.at ??= toWorld(st, s.u, s.v);
       const dx = s.at[0] - x, dz = s.at[1] - z, l = Math.hypot(dx, dz) || 1, up = s.floor + 2.6 - y - 1.6;
       if (l >= near || Math.abs(up) > 2 + l * 0.7) continue;
@@ -253,7 +253,7 @@ export function fromAnywhere() {
   const lost = [];
   for (const part of passage.parts) {
     if (part.id === 'out') continue; // nobody is led there
-    const st = passage.stations[part.f];
+    const st = passage.frames[part.f];
     for (let n = 0; n < 5; n++) {
       const u = part.u0 + 0.6 + (part.id === 'plaza' ? 2 : 0) + random() * (part.u1 - part.u0 - (part.id === 'plaza' ? 3.2 : 1.2)), v = part.v0 + 0.6 + random() * (part.v1 - part.v0 - 1.2), [x, z] = toWorld(st, u, v);
       world.underground = !!part.deep;

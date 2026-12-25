@@ -2,7 +2,7 @@
 // are, how high the ceiling is, and where stairs lead from one to the next. roomsOf() makes them for every station. A way on
 // foot between two stations has its own, see passage.js.
 //
-// A room is { id, f, u0, u1, v0, v1, y, high }. f: which station its coordinates belong to, y: the floor, high: from there up to
+// A room is { id, f, u0, u1, v0, v1, y, high }. f: in which frame its coordinates are, a station or a piece of a passage, y: the floor, high: from there up to
 // the ceiling, in metres or as a function of u and v. Stairs rise along 'u' or 'v', from y at the foot to y2 at the head. What only some have:
 //   max: the camera is no further away there
 //   shaft: stairs without a ceiling of their own, open up to that of the room above
@@ -22,8 +22,9 @@ export const ROOF = 2.75; // from the floor of these ways up to their roof
 export const roofFrom = (L) => Math.max(...L.stairs.map((q) => Math.abs(q.u1))) - 1;
 
 export class Rooms {
-  constructor(stations, parts) {
+  constructor(stations, parts, frames = stations) {
     this.stations = stations;
+    this.frames = frames; // each with x, z, tx and tz
     this.parts = parts;
     this.around = parts; // also those next to them, which only the camera has to know
     this.spot = { ceiling: Infinity, rail: false, outside: true };
@@ -33,7 +34,7 @@ export class Rooms {
   // The one somebody is in, or null.
   part(x, y, z) {
     for (const p of this.parts) {
-      const st = this.stations[p.f], dx = x - st.x, dz = z - st.z;
+      const st = this.frames[p.f], dx = x - st.x, dz = z - st.z;
       const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
       if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
       const up = y - floorOf(p, u, v);
@@ -50,7 +51,7 @@ export class Rooms {
     spot.rail = false;
     spot.outside = true;
     for (const p of this.around) {
-      const st = this.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+      const st = this.frames[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
       if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
       const floor = floorOf(p, u, v);
       if (Math.abs(floor - y) > STOREY) continue;
@@ -65,7 +66,7 @@ export class Rooms {
 
   // The same for somebody in a room: how high the camera may go, and how far away it may be.
   from(p, x, z) {
-    const { view } = this, st = this.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+    const { view } = this, st = this.frames[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
     view.roof = floorOf(p, u, v) + highOf(p, u, v) - UNDER;
     view.max = p.max ?? 3.4;
     return view;
