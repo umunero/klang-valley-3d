@@ -43,6 +43,7 @@ export class Programs {
     Object.assign(this, { renderer, scene, picture, light, sky });
     this.jobs = [];
     this.lanes = 0;
+    this.every = 10; // milliseconds between two looks whether a program is ready. Longer while somebody plays, see city.js
     this.used = new Set(); // programs that have been used once
     this.made = new Map(); // material -> resolves when it can be drawn
     this.eye = camera.clone();
@@ -115,12 +116,15 @@ export class Programs {
   }
 
   // Asks the browser for the program of a thing. target: the picture it will be drawn into. where: what is around it.
-  order(thing, target, where = this.scene) {
+  async order(thing, target, where = this.scene) {
     const { renderer } = this;
     renderer.setRenderTarget(target);
-    const done = renderer.compileAsync({ traverse: (fn) => fn(thing), traverseVisible() {} }, this.eye, where);
+    const all = renderer.compile({ traverse: (fn) => fn(thing), traverseVisible() {} }, this.eye, where);
     renderer.setRenderTarget(null);
-    return done;
+    for (const material of all) {
+      const { currentProgram: program } = renderer.properties.get(material); // none if it is no longer needed
+      while (program && !program.isReady()) await new Promise((done) => setTimeout(done, this.every));
+    }
   }
 
   // Learns the names of what new programs want to know. Only a broken one is asked for its faults: that takes long.

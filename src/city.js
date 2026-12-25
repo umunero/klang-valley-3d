@@ -583,6 +583,7 @@ export async function openCity(game, lines, loading, back) {
   game.render();
   game.run();
   game.ready = true;
+  programs.every = 90;
   if (programs.behind) {
     // The longest programs are made while the city can already be used.
     game.completeAt = 0;
