@@ -1,7 +1,7 @@
 // The open shaft between the two platforms of the MRT station Bukit Bintang. The middle of the lower platform is a high room: pale metal
 // over the platform doors, two white beams across, ceilings that follow the escalators down on both sides. In its middle one looks up
 // through the floor of platform 1. Above platform 1 two openings lead on into the hall. The escalators and stairs are in concourse.js.
-// Heights are metres above the lower rails, measured in photos, see docs/places/bukitbintang-platforms.md. Nothing here needs three.js.
+// Heights are metres above the lower rails, measured in photos, see docs/places/bukitbintang-mrt.md. Nothing here needs three.js.
 
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';

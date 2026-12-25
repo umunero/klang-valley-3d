@@ -21,6 +21,7 @@ export default {
   boards: { mall: { text: 'Name', back: '#0a7', w: 512, h: 96 } }, // all names, see boards.js
   // A board can also have a picture: paint(g, w, h). `slant: true` makes leaning letters.
   pictures: { front: { w: 300, h: 184, paint(g, w, h) {} } }, // a second sheet, for the fronts of houses, see below
+  rooms: { way: { w: 508, h: 152, paint(g, w, h) {} } },      // a third sheet, for boards that hang only in its rooms below ground
   *far(t) {},                        // seen from far away: fronts and names of malls, roofs of bridges
   *near(t) {},                       // only close by: bus stops, yellow paving, motorbikes, stalls
   // Stations below ground:
@@ -45,7 +46,10 @@ pictures (Bukit Bintang has 136 boards in 87 % of the first sheet) puts the pict
 of list, painted into a sheet of its own. It works in `far` and `near`, not in the ticket hall. `t.part(name)` finds a name in either list
 and gives **five** numbers: the place in the sheet (left, top, right, bottom, from 0 to 1) and, fifth, which sheet it is (0 for
 `boards`, 1 for `pictures`). `t.signs.add(corners, part)` needs all five. Whoever cuts a piece out of a part has to hand the fifth on,
-or the board is painted from the wrong sheet. `tests/stations.test.js` watches this. The names must be different in both lists.
+or the board is painted from the wrong sheet. `tests/stations.test.js` watches this. The names must be different in all lists.
+
+**`rooms`** is a third list of that kind (the fifth number is 2), for a station below ground with many boards of its own. It is painted only
+when somebody comes near its rooms. In `room` such boards go into `t.rooms` instead of `t.signs`: `board({ ...t, signs: t.rooms }, name, corners)`.
 
 **`t`** has `b` (a `Build`, see [the landmarks](../landmarks/README.md)), `g` (the same for glass), `plain` (a weak device:
 build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into) and `part(name)` (a board). `yield` now and then: the
@@ -79,6 +83,26 @@ doors that move with the train. Floor, ceiling, walls, the glass between the doo
   `[along, across]`. Nobody stands there. `pieces([outline, ...openings])` in [hall/outline.js](hall/outline.js) cuts a floor or a
   ceiling around them.
 - `build` finds the doors in `t.s.edges`: each has `platform`, `side` (-1: at `p.a`, 1: at `p.b`) and `doors`, their middles along the platform.
+  It is called once for each platform.
+- `*above(t) {}`: everything that leads up from the platforms, called once, after both of them: escalators, stairs, the hall and the ways up.
+  The usual escalators are not there then. `t` is the same, with heights above the middle of the station.
+
+Such a station can also bring what the usual code gives to all others. All of it may be missing. The example is
+[bukitbintang/room.js](bukitbintang/room.js):
+
+- `leaf({ b, g, moves, stays, plain }) {}`: its platform doors, one opening with everything up to the middle between two doors. `b` gets what
+  is solid, `g` the glass. `x` is along the platform from the middle of the opening, `y` up from the platform, `z` towards the tracks from the
+  leaves. After `moves(-1)` or `moves(1)` comes the leaf that slides to that side, after `stays()` what does not move.
+- `display: { w, h, next, says(rows, now), paint(g, w, h, says) }`: its displays. `rows` has a list for each direction with the next trains,
+  `{ to, wait }`, as many as `next`; `wait` is in **seconds**, `now` the time of day. `says` turns that into words. Only when the words change `paint` is
+  called. Put the screens into `t.led`, with the part of the picture they show.
+- `tunnel: 0.03`: how much light is in the tunnel behind the glass. Without it 0.3.
+- `surfaces: () => import('./bukitbintang/mirror.js')` and `pictures(part)`: surfaces of its own on strong devices, for example a floor that mirrors
+  the room. The file gives `roomSurface(place)` and `paneSurface(place, moving)`, the second one for the glass of the doors that move. `place` has the
+  station `st`, `up` (how much higher its lower rails are than its middle), `map` (the sheet of `rooms`) and what `pictures(part)` returns. It is loaded and its programs are made in the
+  background when somebody comes near; until then, and always on weak devices, the usual surface is there. **Only what goes into `t.own`
+  instead of `t.b` gets it**, and it shows only the front of a face: wind every face to the right side (`flat(b, corners, towards)` in
+  [world/fronts.js](../world/fronts.js) does it). `t.own` is the same as `t.b` where there is no such surface.
 
 **`shell`** has four parts. One that is missing stays as at all stations, `false` leaves it out. `yield* t.usual()` in one draws the usual
 one, for a station that only adds something to it.

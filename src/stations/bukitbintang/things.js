@@ -1,6 +1,6 @@
 // What stands and hangs on the two platforms of the MRT station Bukit Bintang: benches of folded steel, dark posts with the list of
 // stations, blue displays, light boards that hang from the ceiling on two dark rods, green boxes that show the way out. Places after
-// photos, see docs/places/bukitbintang-platforms.md. Nothing here needs three.js.
+// photos, see docs/places/bukitbintang-mrt.md. Nothing here needs three.js.
 
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';

@@ -1,4 +1,4 @@
-// The two platforms of the MRT station Bukit Bintang as they are drawn, see docs/places/bukitbintang-platforms.md. One walks through
+// The two platforms of the MRT station Bukit Bintang as they are drawn, see docs/places/bukitbintang-mrt.md. One walks through
 // them in bukitbintang-walk.test.js, their boards over the doors are read in readable.test.js.
 // Run: node --test tests/bukitbintang-platforms.test.js
 

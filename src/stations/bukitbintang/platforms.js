@@ -1,6 +1,6 @@
 // The two platforms of the MRT station Bukit Bintang, 13.5 m one above the other: glass doors with green signs, white columns with a
 // red stripe and lit adverts, pale granite and black polished stone, slats under the ceiling, and one red wall from the hall down to
-// the lower platform. Built after photos of Wikimedia Commons, the sizes measured in them, see docs/places/bukitbintang-platforms.md.
+// the lower platform. Built after photos of Wikimedia Commons, the sizes measured in them, see docs/places/bukitbintang-mrt.md.
 // Benches, signs and displays are in things.js, the high middle in shaft.js, the escalators, the stairs, the lift and the hall in
 // concourse.js. Nothing here needs three.js.
 
