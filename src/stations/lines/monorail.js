@@ -30,7 +30,7 @@ const usualEnds = ends({ counter: OFFICE, machines: MACHINES, map: MAP, adverts:
 
 // ---------- the roof, the deck and the ways, seen from the street ----------
 
-const SHELL = {
+const shellOf = (S) => ({
   // One vault over both platforms: a skin of tin, pale inside, on white bows. The posts stand outside the back of each platform, in pairs that lean
   // together at a bow, red below and cream above.
   *roof({ b, L, plain }) {
@@ -45,7 +45,7 @@ const SHELL = {
     let len = [0];
     for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(inner[0][k][1] - inner[0][k - 1][1], inner[0][k][2] - inner[0][k - 1][2]));
     const uvs = (r, k) => [[us[r - 1], len[k]], [us[r - 1], len[k + 1]], [us[r], len[k + 1]], [us[r], len[k]]];
-    b.use(TIN, KIND.ribs, { night: 0.06 }).skin(outer, { closed: false, uvs });
+    b.use(S.roof, KIND.ribs, { night: 0.06 }).skin(outer, { closed: false, uvs });
     b.use(0xeeece4, KIND.ribs, { night: 0.55 }).skin([...inner].reverse(), { closed: false, uvs: (r, k) => uvs(us.length - r, k) });
     b.use(GREY, KIND.paint, { night: 0.3 });
     for (const [r, flip] of [[0, false], [us.length - 1, true]]) for (let k = 0; k < N; k++) {
@@ -72,7 +72,7 @@ const SHELL = {
     const sides = plain ? 4 : 6, eaves = [[L.v0 - 0.04, w0 + 0.05, -1], [L.v1 + 0.04, w1 - 0.05, 1]];
     for (const u of range(-22.5, 22.6, 9)) for (const [v, to, k] of eaves) for (const d of [-0.9, 0.9]) {
       const foot = [u + d, FLOOR - 0.15, v], top = [u, base - 0.14, to], knee = foot.map((c, i) => c + (top[i] - c) * 0.42);
-      if (!plain) b.use(POST, KIND.paint, { night: 0.45 }).tube(foot, knee, 0.12, 0.12, sides, false);
+      if (!plain) b.use(S.post, KIND.paint, { night: 0.45 }).tube(foot, knee, 0.12, 0.12, sides, false);
       b.use(CREAM, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, top, 0.1, 0.1, sides, false);
     }
     yield;
@@ -115,17 +115,17 @@ const SHELL = {
   // The ways down: a covered bridge from the hall over the street, a landing, and the stairs. Every one has a round roof.
   *ways(t) {
     for (const e of t.exits) {
-      yield* way(t, e);
+      yield* way(t, e, S);
       yield;
     }
   },
-};
+});
 
 const WAY = 1.6, ARCH = 2.1; // half the width of the walkway, and of the round roof over it
 
 // A round roof from `from` to `to` along x. Its feet are 2.7 m over the floor, which falls by `drop` over `run` metres from x = `top`.
 // Outside the ribbed metal, inside pale.
-function arch(o, { from, to, top, run, drop, plain }) {
+function arch(o, { from, to, top, run, drop, plain, S }) {
   const { b } = o, n = plain ? 4 : 8, floor = (x) => -Math.max(0, ((x - top) / run) * drop);
   const ring = (x, up) => Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [x, floor(x) + 2.7 + Math.sin(q) * (1.25 + up), -Math.cos(q) * (ARCH + up)]; });
   const cuts = [from, ...(top > from && top < to ? [top] : []), to], outer = cuts.map((x) => ring(x, 0.08)), inner = cuts.map((x) => ring(x, 0));
@@ -133,9 +133,9 @@ function arch(o, { from, to, top, run, drop, plain }) {
   for (let r = 1; r < cuts.length; r++) {
     for (let i = 0; i < n; i++) {
       const dir = [0, Math.sin(Math.PI * ((i + 0.5) / n)) + 0.05, -Math.cos(Math.PI * ((i + 0.5) / n))];
-      b.use(TIN, KIND.ribs, { night: 0.25 });
+      b.use(S.way, S.wayKind, { night: 0.25 });
       flat(b, [outer[r - 1][i], outer[r - 1][i + 1], outer[r][i + 1], outer[r][i]], dir, uvs(r, i));
-      b.use(0xe8eae8, 0, { night: 0.5, lit: 0.08 });
+      b.use(S.wayInner, 0, { night: 0.5, lit: 0.08 });
       flat(b, [inner[r - 1][i], inner[r - 1][i + 1], inner[r][i + 1], inner[r][i]], dir.map((d) => -d));
     }
   }
@@ -146,7 +146,7 @@ const supports = ({ start: [u, vS], corner: [, vC] }) => (Math.abs(vC - vS) > 9 
 
 // One way from the hall to the street. `e.shape` has its places in station coordinates: start (at the wall of the hall), corner, top of the stairs,
 // the direction of the stairs (step) and their run; `e.drop` is how far they go down. The bridge runs along v, the stairs along any way.
-function* way(t, e) {
+function* way(t, e, S) {
   const { L, plain } = t, { shape, drop } = e, y = L.hall.y, [u0, vS] = shape.start, vC = shape.corner[1], span = Math.abs(vC - vS), run = shape.run;
   const [sx, sz] = shape.step, head = Math.sign(vC - vS), n = plain ? 4 : 8, top = Math.hypot(shape.top[0] - u0, shape.top[1] - vC);
   const straight = Math.abs(sz) > 0.9, right = -sx * head; // the stairs leave to the right of the bridge, when this is above 0
@@ -167,7 +167,7 @@ function* way(t, e) {
     if (!straight) c.box(end - 0.04, end, 0, 0.95, -WAY, WAY, 'xXyYzZ');
     c.use(CREAM, KIND.paint, { night: 0.45 });
     for (let x = 0.4; x < end - 0.2; x += plain ? 6.4 : 3.2) for (const k of [-1, 1]) c.tube([x, 0, k * (ARCH - 0.1)], [x, 2.78, k * (ARCH - 0.1)], 0.06, 0.06, plain ? 4 : 6, false);
-    arch(o, { from: 0, to: end + 0.4, top: 1e4, run: 1, drop: 0, plain });
+    arch(o, { from: 0, to: end + 0.4, top: 1e4, run: 1, drop: 0, plain, S });
     if (!straight) cap(o, end + 0.41, 0, 0xdfe2e0);
   });
   yield;
@@ -185,7 +185,7 @@ function* way(t, e) {
     }
     c.use(CREAM, KIND.paint, { night: 0.45 });
     for (let x = top + 0.4; x < top + run - 0.2; x += plain ? 6.8 : 3.4) for (const k of [-1, 1]) c.tube([x, -((x - top) / run) * drop, k * (ARCH - 0.1)], [x, -((x - top) / run) * drop + 2.78, k * (ARCH - 0.1)], 0.06, 0.06, plain ? 4 : 6, false);
-    arch(o, { from: straight ? 0 : WAY, to: top + run + 0.7, top, run, drop, plain });
+    arch(o, { from: straight ? 0 : WAY, to: top + run + 0.7, top, run, drop, plain, S });
   });
   yield;
   // A white round column under the landing, and under a long bridge another one in the middle.
@@ -199,7 +199,14 @@ function* way(t, e) {
   }
 }
 
-export default {
+// What a station may change: the outside of the vault (`roof`), the lower part of the posts (`post`), the round roofs of the ways down (`way`, its kind
+// of surface `wayKind` and the colour under it `wayInner`), the squares between the black tiles of the platform (`squares`) and the plaster of the
+// stairwells (`stairs`). A file for single stations calls `monorail()` with its own: monorail-teal.js, monorail-tunsambanthan.js.
+const STYLE = { roof: TIN, post: POST, way: TIN, wayKind: KIND.ribs, wayInner: 0xe8eae8, squares: 0xd9ccaa, stairs: 0xd9cfb4 };
+
+export const monorail = (style = {}) => {
+  const S = { ...STYLE, ...style };
+  return {
   lines: ['MR'],
   signs: { back: '#2e8b57', ink: '#ffffff', soft: '#d3e8da' }, // green plates with white words
   escalator: 0xb8bfc3,
@@ -211,7 +218,7 @@ export default {
 
   inside: {
     floor: 0xc7c9ca, // big pale grey tiles
-    stairs: 0xd9cfb4, // the cream plaster of the stairwells
+    stairs: S.stairs, // the cream plaster of the stairwells
 
     // Slim round steel columns in a row beside the middle of the hall (the photos of Chow Kit and Titiwangsa show them near the gates), and the yellow
     // tactile path from every gate to the foot of every stair.
@@ -324,22 +331,25 @@ export default {
       }
     },
 
-    // Cream squares between the black tiles, in rows that are shifted by half a step, but not on the stairs.
+    // Squares between the black tiles (the photos show cream and orange ones, about 0.6 m wide), in rows that are shifted by half a step, but not on the stairs.
     *more({ b, s, plain }, { p, end, level }) {
       if (plain) return;
       const holes = s.L.stairs.filter((q) => q.platform === level).map((q) => [Math.min(q.u0, q.u1), Math.max(q.u0, q.u1), q.v]);
       const A = p.edges[0] >= 0 ? 0.8 : 0, B = p.edges[1] >= 0 ? 0.8 : 0;
-      b.use(0xd9ccaa, KIND.tile, PLATFORM);
+      b.use(S.squares, KIND.tile, PLATFORM);
       for (const [i, u] of range(-end + 1.2, end - 0.8, 1.8).entries()) {
         const a = p.a(u) + A + 0.6, c = p.b(u) - B - 0.6, rows = Math.max(1, Math.floor((c - a) / 1.3));
         for (let j = 0; j <= rows; j++) {
           const v = a + ((c - a) * j) / rows, x = u + (j % 2 ? 0.9 : 0);
           if (holes.some(([x0, x1, z]) => x > x0 - 0.5 && x < x1 + 0.5 && Math.abs(v - z) < 1.9)) continue;
-          if (i % 2 === 0 && j % 2 === 0) b.box(x - 0.16, x + 0.16, 0.012, 0.012, v - 0.16, v + 0.16, 'Y');
+          if ((i + j) % 2 === 0) b.box(x - 0.28, x + 0.28, 0.012, 0.012, v - 0.28, v + 0.28, 'Y');
         }
       }
     },
   },
 
-  shell: SHELL,
+  shell: shellOf(S),
+  };
 };
+
+export default monorail();
