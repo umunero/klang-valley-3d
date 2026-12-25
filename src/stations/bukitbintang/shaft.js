@@ -235,8 +235,29 @@ export const ABOVE = OPENINGS.hall.map((ring, i) => {
   return [ring[0], [pair.from, RED], [pair.from, pair.v1], ring[3], ring[4], [single.from, EDGE], [single.from, single.v0], [ring[0][0], single.v0]];
 });
 
+// The sides of those openings: from the ceiling of platform 1, or from the upper end of a rise, up to the floor of the hall. Each looks into its
+// opening (`to`) and stands a little behind the sides of the escalators that pass it. Along the red wall there is none.
+const BACK = 0.008;
+export const SIDES = OPENINGS.hall.flatMap((ring) => {
+  const n = ring.length, look = ring.map(([u, v], i) => { const [p, q] = ring[(i + 1) % n], long = Math.hypot(p - u, q - v); return [-(q - v) / long, 0, (p - u) / long]; });
+  const corners = ring.map(([u, v], i) => [u - (look[i][0] + look[(i + n - 1) % n][0]) * BACK, v - (look[i][2] + look[(i + n - 1) % n][2]) * BACK]);
+  return ring.flatMap(([u, v], i) => {
+    const [p, q] = ring[(i + 1) % n], a = corners[i], c = corners[(i + 1) % n];
+    if (v === RED && q === RED) return [];
+    const stops = u === p && Math.min(v, q) < -7.3 && Math.max(v, q) > -7.3 ? [[v, a], [-7.3, [a[0], -7.3]], [q, c]] : [[v, a], [q, c]];
+    return stops.slice(1).map(([v1, end], j) => {
+      const [v0, start] = stops[j], rise = u === p && RISES.find((r) => r.edge === u && r.v0 === Math.min(v0, v1) && r.v1 === Math.max(v0, v1));
+      return { a: start, c: end, to: look[i], low: rise ? rise.high : CEILING };
+    });
+  });
+});
+
 export function* openings(k) {
   const { b, lit } = k;
+  for (const { a, c, to, low } of SIDES) {
+    edge(k, [a, c], to, low, FLOORS.hall);
+    yield;
+  }
   for (const { from, edge, high: top, v0, v1 } of RISES) {
     b.use(PALE, KIND.paint, { lit });
     flat(b, [[from, CEILING, v0], [from, CEILING, v1], [edge, top, v1], [edge, top, v0]], [0, -1, 0]);

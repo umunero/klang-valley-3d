@@ -267,6 +267,11 @@ function* slats(k, a, c, top) {
   const { b, F, plain, lit, level } = k, y = F + CEILINGS[level ? 'upper' : 'lower'], holes = level ? ABOVE : [];
   b.use(DARK, KIND.screen, { lit: 0.34, tint: 1 });
   for (const q of pieces([[[a, RED], [c, RED], [c, at(LOW.to)], [a, at(LOW.to)]], ...holes])) flat(b, q.map(([u, v]) => [u, top, v]), [0, -1, 0]);
+  // It comes down round the holes, or one would look past the last slat into them. It stands behind the sides of the holes, see shaft.js.
+  if (!plain) for (const h of holes) h.forEach(([u, v], i) => {
+    const [p, q] = h[(i + 1) % h.length], du = Math.sign(q - v) * 0.02, dv = Math.sign(u - p) * 0.02;
+    if (v !== RED || q !== RED) flat(b, [[u + du, y, v + dv], [p + du, y, q + dv], [p + du, top, q + dv], [u + du, top, v + dv]], [du, 0, dv]);
+  });
   if (plain) {
     b.use(0x7d7062, KIND.louver, { lit: 0.6 });
     for (const q of pieces([[[a, RED], [c, RED], [c, at(LOW.gap)], [a, at(LOW.gap)]], ...holes])) flat(b, q.map(([u, v]) => [u, y, v]), [0, -1, 0], q.map(([u, v]) => [v, u * (0.2 / SLATS.every)]));
