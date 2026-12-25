@@ -3,6 +3,7 @@
 
 import { Build, KIND } from '../world/build.js';
 import { DOORWAYS } from './network.js';
+import { bulkhead, nose as faceNose, rrect, wallWithHole } from './noses.js';
 
 export const DECK = 1.05; // floor of the car, level with the platform
 export const CEIL = 3.2;
@@ -10,17 +11,41 @@ const DOOR = 0.7; // half of a doorway
 const HEAD = 2.95; // top of the doorway
 const SILL = 1.78, TOPW = 2.74; // windows
 
-// Looks of each family of trains.
+// Looks of each family of trains. Colours are 0xrrggbb. What a line has of its own, and where it shows:
+//   body, mask, band, door, doorFrame, doorGlass, stripe, windows: the outside (mask: windows and frames; band: the strip above the windows;
+//   door: 'line' for the colour of the line; doorGlass: the width of the frame beside the window of a door leaf; windows: 'round' for round
+//   corners in a plain panel; stripe: false for no stripe in the colour of the line)
+//   seat, seat2, pattern, ends, floor, floorBand, wall, ceil, doorIn, pole, poles, grip: the inside (pattern: colours of the seats one after the
+//   other; ends: the seats at the ends of a car; poles: 2 for a pair; grip: the handle of a strap)
+//   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas, see noses.js.
 export const LOOKS = {
   KJ: { body: 0xe4e8ea, mask: 0x14171b, seat: 0x2d62a6, seat2: 0xb63a44, floor: 0x7f868a, nose: 1.35, high: 3.62 },
   AG: { body: 0xdfe3e6, mask: 0x1a1d22, seat: 0x2f6d86, seat2: 0xd58b2c, floor: 0x8a8781, nose: 1.0, high: 3.72 },
   SA: { body: 0xeceff0, mask: 0x101418, seat: 0x3b7fae, seat2: 0x86b7d3, floor: 0x81878b, nose: 1.7, high: 3.68 },
-  MRT: { body: 0xe9ebec, mask: 0x121519, seat: 0x3c4c99, seat2: 0xb7394a, floor: 0x868b90, nose: 1.5, high: 3.82 },
+  KG: { body: 0xe9ebec, mask: 0x121519, seat: 0x3c4c99, seat2: 0xb7394a, floor: 0x868b90, nose: 1.5, high: 3.82 },
+  // Putrajaya Line, Hyundai Rotem: a red face with a black shield, yellow doors, a red band over the windows, blue and yellow inside.
+  PY: {
+    body: 0xe4e7e8, mask: 0x101317, band: 0xc8102e, door: 'line', doorFrame: 'door', doorGlass: 0.19, stripe: false, windows: 'round',
+    seat: 0x2457c5, seat2: 0xf2b21d, pattern: [0x1f4fb8, 0x62b0ef, 0x62b0ef, 0x1f4fb8], ends: 0xf2b21d, floor: 0x8e9398, floorBand: 0x294ba3,
+    wall: 0xe9ebec, ceil: 0xf4f6f7, doorIn: 0x1f46a8, pole: 0xf2b705, poles: 2, grip: 0x2b4fc0, nose: 1.5, high: 3.82, strap: 'ring',
+    face: {
+      skin: 0xcc1a2d, c: [0, 2.05], flat: 0.4, edge: 2.3, lean: 0.1, bumps: [{ z: 0, y: 0.95, w: 0.8, h: 0.35, amp: 0.22 }],
+      open: { cx: 0, cy: 2.55, w: 0.95, h: 0.5, r: 0.2 },
+      decals: [
+        { s: 'rrect', c: [0, 2.35], w: 1.2, h: 1.08, r: 0.45, color: 0x0b0d10 }, // the black shield
+        { s: 'rrect', c: [0, 2.75], w: 0.92, h: 0.55, r: 0.2, color: 0x252d36, kind: 'glass', off: 0.014 }, // the window
+        { s: 'rrect', c: [0, 3.2], w: 0.55, h: 0.045, r: 0.03, color: 0xffa930, glow: 0.5, off: 0.02, lod: 0 }, // the board with the destination
+        { s: 'ellipse', c: [0.86, 1.6], a: 0.36, b: 0.09, ang: 0.9, color: 0xffffff, lamp: true, mirror: true, off: 0.018 }, // slanted lamps
+        { s: 'rrect', c: [0, 0.62], w: 1.05, h: 0.12, r: 0.08, color: 0x2a2d31, lod: 0 }, // the bumper
+        { s: 'rrect', c: [0, 1.38], w: 0.22, h: 0.07, r: 0.04, color: 0xdfe3e6, off: 0.014, lod: 0 }, // the little sign
+      ],
+    },
+  },
   KT: { body: 0xd7dbde, mask: 0x181b20, seat: 0x6a3352, seat2: 0x46506e, floor: 0x6d6a70, nose: 2.6, high: 3.86 },
   // The monorail sits on its beam: the body reaches down on both sides of it and hides the wheels.
   MR: { body: 0xf0f2f1, mask: 0x14171b, seat: 0x3f7f3a, seat2: 0x8cc63f, floor: 0x7d8488, nose: 1.15, high: 3.62, low: -1.05 },
 };
-export const familyOf = (id) => ({ KJ: 'KJ', AG: 'AG', SP: 'AG', SA: 'SA', KG: 'MRT', PY: 'MRT', KT: 'KT', MR: 'MR' })[id];
+export const familyOf = (id) => ({ KJ: 'KJ', AG: 'AG', SP: 'AG', SA: 'SA', KG: 'KG', PY: 'PY', KT: 'KT', MR: 'MR' })[id];
 
 const OUTSIDE = { night: 0.12 };
 const INSIDE = { lit: 0.52 };
@@ -28,15 +53,33 @@ const INSIDE = { lit: 0.52 };
 // The outline of the body from the floor to the middle of the roof, for the right side.
 const outline = (W, H, low = 0.34) => [[W * 0.93, low], [W, 0.78], [W, SILL], [W * 0.985, TOPW], [W * 0.95, HEAD + 0.08], [W * 0.82, H - 0.24], [W * 0.5, H - 0.06], [0, H]];
 
+// A strap that hangs from the rail, with a handle at its end. Most are three bars; look.strap 'ring' is a flat triangle, a quarter of the pieces.
+function strap(b, look, x, z) {
+  if (look.strap !== 'ring') {
+    b.use(0x33383d, KIND.cloth, INSIDE).box(x - 0.011, x + 0.011, 2.775, 2.93, z - 0.002, z + 0.002, 'xXzZ');
+    b.use(look.grip ?? 0xd9a92c, KIND.paint, INSIDE);
+    for (const k of [-1, 1]) b.beam([x + k * 0.006, 2.782, z], [x + k * 0.05, 2.7, z], 0.011);
+    b.beam([x - 0.054, 2.7, z], [x + 0.054, 2.7, z], 0.013);
+    return;
+  }
+  b.use(look.grip, KIND.paint, INSIDE);
+  const both = (q) => { b.face(q); b.face([...q].reverse()); };
+  both([[x - 0.011, 2.782, z], [x + 0.011, 2.782, z], [x + 0.011, 2.93, z], [x - 0.011, 2.93, z]]);
+  const out = [[x, 2.785, z], [x - 0.058, 2.69, z], [x + 0.058, 2.69, z]], cy = 2.721;
+  const inn = out.map(([px, py, pz]) => [x + (px - x) * 0.5, cy + (py - cy) * 0.5, pz]);
+  for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; both([out[i], out[j], inn[j], inn[i]]); }
+}
+
 // plain: without straps to hold on to and with benches in place of single seats. far: only what can be seen
 // from far away, with painted windows.
 export function buildCar({ len, width, doors: n, look, end, plain = false, far = false }) {
   const b = new Build(), g = new Build();
-  const W = width / 2, H = look.high, X = len / 2 - 0.16;
+  const W = width / 2, H = look.high, X = len / 2 - 0.16, iw = W - 0.13; // iw: the wall inside
   const low = look.low ?? 0.34; // lower edge of the body
   const line = outline(W, H, look.low);
   const nose = end ? look.nose : 0;
   const x1 = X - nose + (end ? 0.16 : 0), x0 = -X;
+  const detail = far ? 'far' : plain ? 'plain' : 'near';
   b.more = g.more = [0, 0, 0, 0];
   const doorXs = Array.from({ length: n }, (_, k) => (k - (n - 1) / 2) * (len / n));
   // Side by side: s is 1 for the right side, -1 for the left. Points are [x, y, z].
@@ -46,6 +89,64 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     return 0;
   };
   const wall = (s, xa, xb, ya, yb, out = 0) => side(s, [[xa, ya, s * (onWall(ya) + out)], [xb, ya, s * (onWall(ya) + out)], [xb, yb, s * (onWall(yb) + out)], [xa, yb, s * (onWall(yb) + out)]]);
+  const inner = (s, p, q, ya, yb, za = iw, zb = iw) => side(-s, [[p, ya, s * za], [q, ya, s * za], [q, yb, s * zb], [p, yb, s * zb]]);
+  const tinted = () => b.use(0xffffff, KIND.paint, { tint: 1, night: 0.12 }); // in the colour of the line
+  const paintDoor = () => (look.door === 'line' ? tinted() : b.use(look.door ?? look.body, KIND.paint, OUTSIDE));
+  const stripe = (s, xa, xb, out) => { if (look.stripe !== false) { tinted(); wall(s, xa, xb, 1.28, 1.52, out); } };
+  const round = look.windows === 'round' && !plain && !far, steps = 3;
+
+  // Windows as a black band with panes in it.
+  const band = (s, xa, xb) => {
+    const m = Math.max(1, Math.round((xb - xa - 0.3) / 1.9));
+    const pane = (xb - xa - 0.24 - (m - 1) * 0.16) / m;
+    let x = xa;
+    b.use(look.mask, KIND.glass, OUTSIDE);
+    const list = [];
+    for (let k = 0; k < m; k++) {
+      const p0 = xa + 0.12 + k * (pane + 0.16);
+      if (pane < 0.35) continue;
+      list.push([p0, p0 + pane]);
+    }
+    for (const [p0, p1] of list) {
+      wall(s, x, p0, SILL, TOPW);
+      wall(s, p0, p1, SILL, SILL + 0.07);
+      wall(s, p0, p1, TOPW - 0.08, TOPW);
+      x = p1;
+    }
+    wall(s, x, xb, SILL, TOPW);
+    b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE);
+    x = xa;
+    for (const [p0, p1] of list) {
+      inner(s, x, p0, SILL + 0.05, TOPW - 0.06);
+      x = p1;
+      g.use(0x9ab4ba, KIND.glass, { glow: 0.02 });
+      const zo = onWall(2.2) - 0.03;
+      g.face([[p0, SILL + 0.07, s * zo], [p1, SILL + 0.07, s * zo], [p1, TOPW - 0.08, s * zo], [p0, TOPW - 0.08, s * zo]]);
+    }
+    inner(s, x, xb, SILL + 0.05, TOPW - 0.06);
+  };
+
+  // Windows with round corners in a plain panel: a frame, and glass in it.
+  const windows = (s, xa, xb) => {
+    const m = Math.max(1, Math.round((xb - xa - 0.3) / 2.1)), pitch = (xb - xa) / m, cy = (SILL + TOPW) / 2;
+    const out = (pts) => side(s, pts.map(([x, y]) => [x, y, s * (onWall(y) - 0.012)]));
+    const panel = (pts) => side(s, pts.map(([x, y]) => [x, y, s * onWall(y)]));
+    const behind = (pts) => side(-s, pts.map(([x, y]) => [x, y, s * iw]));
+    for (let k = 0; k < m; k++) {
+      const c0 = xa + k * pitch, c1 = c0 + pitch, cx = (c0 + c1) / 2, w = pitch / 2 - 0.17, h = (TOPW - SILL) / 2 - 0.07, t = 0.05;
+      if (w < 0.3) { b.use(look.body, KIND.paint, OUTSIDE); wall(s, c0, c1, SILL, TOPW); b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE); inner(s, c0, c1, SILL + 0.05, TOPW - 0.06); continue; }
+      b.use(look.body, KIND.paint, OUTSIDE);
+      wallWithHole(panel, c0, c1, SILL, TOPW, { cx, cy, w, h, r: 0.2 }, steps);
+      const a = rrect(w, h, 0.2, steps), c = rrect(w - t, h - t, 0.2 - t, steps);
+      b.use(look.mask, KIND.glass, OUTSIDE);
+      for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; out([[cx + a[i][0], cy + a[i][1]], [cx + a[j][0], cy + a[j][1]], [cx + c[j][0], cy + c[j][1]], [cx + c[i][0], cy + c[i][1]]]); }
+      b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE);
+      wallWithHole(behind, c0, c1, SILL + 0.05, TOPW - 0.06, { cx, cy, w: w - t, h: h - t, r: 0.2 - t }, steps);
+      g.use(0x9ab4ba, KIND.glass, { glow: 0.02 });
+      const zo = onWall(2.2) - 0.03;
+      g.face(c.map(([x, y]) => [cx + x, cy + y, s * zo]));
+    }
+  };
 
   for (const s of [-1, 1]) {
     b.use(look.low ? look.body : 0x3d4247, KIND.paint, OUTSIDE);
@@ -53,15 +154,14 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     if (far) {
       b.use(look.body, KIND.paint, OUTSIDE);
       wall(s, x0, x1, 0.78, SILL);
-      b.use(0x8a8f94, KIND.screen, { tint: 0 });
       b.more = [0, 0, 0, 1]; // windows that shine at night
       b.use(0x14181c, KIND.glass, OUTSIDE);
       wall(s, x0, x1, SILL, TOPW);
       b.more = [0, 0, 0, 0];
-      b.use(look.body, KIND.paint, OUTSIDE);
+      b.use(look.band ?? look.body, KIND.paint, OUTSIDE);
       wall(s, x0, x1, TOPW, HEAD + 0.08);
-      b.use(0xffffff, KIND.paint, { tint: 1, night: 0.12 });
-      wall(s, x0, x1, 1.28, 1.52, 0.012);
+      stripe(s, x0, x1, 0.012);
+      if (look.door) for (const d of doorXs) { paintDoor(); wall(s, d - DOOR, d + DOOR, DECK - 0.04, HEAD, 0.02); }
     } else {
       // Panels between the doors
       const cuts = [x0, ...doorXs.flatMap((d) => [d - DOOR, d + DOOR]), x1];
@@ -70,44 +170,16 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
         if (xb - xa < 0.05) continue;
         b.use(look.body, KIND.paint, OUTSIDE);
         wall(s, xa, xb, 0.78, SILL);
+        b.use(look.band ?? look.body, KIND.paint, OUTSIDE);
         wall(s, xa, xb, TOPW, HEAD + 0.08);
-        b.use(0xffffff, KIND.paint, { tint: 1, night: 0.12 });
-        wall(s, xa, xb, 1.28, 1.52, 0.006);
-        // The black window band with panes in it
-        const m = Math.max(1, Math.round((xb - xa - 0.3) / 1.9));
-        const pane = (xb - xa - 0.24 - (m - 1) * 0.16) / m;
-        let x = xa;
-        b.use(look.mask, KIND.glass, OUTSIDE);
-        const list = [];
-        for (let k = 0; k < m; k++) {
-          const p0 = xa + 0.12 + k * (pane + 0.16);
-          if (pane < 0.35) continue;
-          list.push([p0, p0 + pane]);
-        }
-        for (const [p0, p1] of list) {
-          wall(s, x, p0, SILL, TOPW);
-          wall(s, p0, p1, SILL, SILL + 0.07);
-          wall(s, p0, p1, TOPW - 0.08, TOPW);
-          x = p1;
-        }
-        wall(s, x, xb, SILL, TOPW);
-        // Inside of the wall
-        const iw = W - 0.13;
-        const inner = (p, q, ya, yb, za = iw, zb = iw) => side(-s, [[p, ya, s * za], [q, ya, s * za], [q, yb, s * zb], [p, yb, s * zb]]);
-        b.use(0xd4d8da, KIND.plain, INSIDE);
-        inner(xa, xb, DECK, SILL + 0.05);
-        inner(xa, xb, TOPW - 0.06, 2.86);
-        x = xa;
-        for (const [p0, p1] of list) {
-          inner(x, p0, SILL + 0.05, TOPW - 0.06);
-          x = p1;
-          g.use(0x9ab4ba, KIND.glass, { glow: 0.02 });
-          const zo = onWall(2.2) - 0.03;
-          g.face([[p0, SILL + 0.07, s * zo], [p1, SILL + 0.07, s * zo], [p1, TOPW - 0.08, s * zo], [p0, TOPW - 0.08, s * zo]]);
-        }
-        inner(x, xb, SILL + 0.05, TOPW - 0.06);
-        b.use(0xeef0f0, KIND.plain, INSIDE);
-        inner(xa, xb, 2.86, CEIL, iw, iw - 0.34);
+        stripe(s, xa, xb, 0.006);
+        // Inside of the wall, below and above the windows
+        b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE);
+        inner(s, xa, xb, DECK, SILL + 0.05);
+        inner(s, xa, xb, TOPW - 0.06, 2.86);
+        (round ? windows : band)(s, xa, xb);
+        b.use(look.ceil ?? 0xeef0f0, KIND.plain, INSIDE);
+        inner(s, xa, xb, 2.86, CEIL, iw, iw - 0.34);
         // Door posts
         b.use(0xb9bfc3, KIND.plain, INSIDE);
         for (const [q, k] of [[xa, -1], [xb, 1]]) {
@@ -121,10 +193,10 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
         // Above and below the doorway
         b.use(look.body, KIND.paint, OUTSIDE);
         wall(s, d - DOOR, d + DOOR, 0.78, DECK - 0.02);
+        b.use(look.band ?? look.body, KIND.paint, OUTSIDE);
         wall(s, d - DOOR, d + DOOR, HEAD, HEAD + 0.08);
         b.use(0xc9ced1, KIND.steel, INSIDE).face([[d - DOOR, DECK, s * (W - 0.14)], [d + DOOR, DECK, s * (W - 0.14)], [d + DOOR, DECK, s * W], [d - DOOR, DECK, s * W]].reverse().slice(0, 4));
-        const iw = W - 0.13;
-        b.use(0xe3e6e6, KIND.plain, INSIDE);
+        b.use(look.wall ?? 0xe3e6e6, KIND.plain, INSIDE);
         side(-s, [[d - DOOR, HEAD - 0.1, s * iw], [d + DOOR, HEAD - 0.1, s * iw], [d + DOOR, CEIL, s * (iw - 0.34)], [d - DOOR, CEIL, s * (iw - 0.34)]]);
         // A line map above the door
         b.use(0xffffff, KIND.paint, { tint: 1, lit: 0.6 });
@@ -133,40 +205,33 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
         for (const k of [-1, 1]) {
           b.more = g.more = [k * 0.68, s, 0, 0];
           const a = k < 0 ? d - DOOR : d + 0.004, c = k < 0 ? d - 0.004 : d + DOOR;
-          const o = 0.02;
-          b.use(look.body, KIND.paint, OUTSIDE);
+          const o = 0.02, m = look.doorGlass ?? 0.1;
+          paintDoor();
           wall(s, a, c, DECK - 0.05, SILL - 0.05, o);
-          b.use(0xffffff, KIND.paint, { tint: 1, night: 0.12 });
-          wall(s, a, c, 1.28, 1.52, o + 0.006);
-          b.use(look.mask, KIND.glass, OUTSIDE);
-          wall(s, a, a + 0.1, SILL - 0.05, HEAD, o);
-          wall(s, c - 0.1, c, SILL - 0.05, HEAD, o);
-          wall(s, a + 0.1, c - 0.1, TOPW, HEAD, o);
-          wall(s, a + 0.1, c - 0.1, SILL - 0.05, SILL + 0.02, o);
-          b.use(0xc2c8cb, KIND.steel, INSIDE);
+          if (look.door !== 'line') stripe(s, a, c, o + 0.006);
+          if (look.doorFrame === 'door') paintDoor();
+          else b.use(look.mask, KIND.glass, OUTSIDE);
+          wall(s, a, a + m, SILL - 0.05, HEAD, o);
+          wall(s, c - m, c, SILL - 0.05, HEAD, o);
+          wall(s, a + m, c - m, TOPW, HEAD, o);
+          wall(s, a + m, c - m, SILL - 0.05, SILL + 0.02, o);
+          b.use(look.doorIn ?? 0xc2c8cb, look.doorIn ? KIND.paint : KIND.steel, INSIDE);
           const back = (p, q, ya, yb) => side(-s, [[p, ya, s * (W - 0.05)], [q, ya, s * (W - 0.05)], [q, yb, s * (W - 0.06)], [p, yb, s * (W - 0.06)]]);
           back(a, c, DECK, SILL + 0.02);
           back(a, c, TOPW, HEAD);
-          back(a, a + 0.1, SILL + 0.02, TOPW);
-          back(c - 0.1, c, SILL + 0.02, TOPW);
+          back(a, a + m, SILL + 0.02, TOPW);
+          back(c - m, c, SILL + 0.02, TOPW);
           const zo = onWall(2.2);
-          g.use(0x9ab4ba, KIND.glass, { glow: 0.02 }).face([[a + 0.1, SILL + 0.02, s * zo], [c - 0.1, SILL + 0.02, s * zo], [c - 0.1, TOPW, s * zo], [a + 0.1, TOPW, s * zo]]);
+          g.use(0x9ab4ba, KIND.glass, { glow: 0.02 }).face([[a + m, SILL + 0.02, s * zo], [c - m, SILL + 0.02, s * zo], [c - m, TOPW, s * zo], [a + m, TOPW, s * zo]]);
         }
         b.more = g.more = [0, 0, 0, 0];
         // Poles beside the doorway, and one in the middle
-        b.use(0xc9ced2, KIND.steel, INSIDE);
-        for (const k of [-1, 1]) b.tube([d + k * (DOOR + 0.08), DECK, s * (W - 0.6)], [d + k * (DOOR + 0.08), CEIL - 0.02, s * (W - 0.6)], 0.018, 0.018, plain ? 3 : 6, false);
+        b.use(look.pole ?? 0xc9ced2, KIND.steel, INSIDE);
+        for (const k of [-1, 1]) for (const o of look.poles === 2 && !plain ? [-0.04, 0.04] : [0]) b.tube([d + k * (DOOR + 0.08) + o, DECK, s * (W - 0.6)], [d + k * (DOOR + 0.08) + o, CEIL - 0.02, s * (W - 0.6)], 0.018, 0.018, plain ? 3 : 6, false);
       }
       b.use(0xc9ced2, KIND.steel, INSIDE);
       b.tube([x0 + 0.5, 2.92, s * 0.52], [x1 - 0.3, 2.92, s * 0.52], 0.016, 0.016, plain ? 3 : 5, false);
-      if (!plain) for (let x = x0 + 0.9; x < x1 - 0.5; x += 0.55) {
-        // A strap with a triangle to hold on to
-        const z = s * 0.52;
-        b.use(0x33383d, KIND.cloth, INSIDE).box(x - 0.011, x + 0.011, 2.775, 2.93, z - 0.002, z + 0.002, 'xXzZ');
-        b.use(0xd9a92c, KIND.paint, INSIDE);
-        for (const k of [-1, 1]) b.beam([x + k * 0.006, 2.782, z], [x + k * 0.05, 2.7, z], 0.011);
-        b.beam([x - 0.054, 2.7, z], [x + 0.054, 2.7, z], 0.013);
-      }
+      if (!plain) for (let x = x0 + 0.9; x < x1 - 0.5; x += 0.55) strap(b, look, x, s * 0.52);
     }
     // Roof
     b.use(far ? 0xb4babd : 0xb9bfc2, KIND.paint, OUTSIDE);
@@ -198,14 +263,25 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   if (!far) {
     // Floor, ceiling, lamps
     b.use(look.floor, KIND.cloth, INSIDE).box(x0, x1 + nose * 0.55, DECK - 0.02, DECK, -W + 0.13, W - 0.13, 'Y');
-    b.use(0xe9ebeb, KIND.plain, INSIDE).box(x0, x1, CEIL, CEIL + 0.01, -(W - 0.47), W - 0.47, 'y');
+    if (look.floorBand) {
+      b.use(look.floorBand, KIND.cloth, INSIDE);
+      for (const d of doorXs) b.box(d - 0.95, d + 0.95, DECK - 0.012, DECK + 0.004, -iw, iw, 'Y');
+    }
+    b.use(look.ceil ?? 0xe9ebeb, KIND.plain, INSIDE).box(x0, x1, CEIL, CEIL + 0.01, -(W - 0.47), W - 0.47, 'y');
     b.use(0xfff8ea, 0, { glow: 0.85 });
     for (const z of [-0.42, 0.42]) b.box(x0 + 0.3, x1 - 0.2, CEIL - 0.012, CEIL, z - 0.07, z + 0.07, 'y');
   }
   // Ends
   gangway(b, x0, -1, W, H, line, far);
-  if (end) front(b, look, x1, X + 0.16, W, H, line, far, plain);
-  else gangway(b, X, 1, W, H, line, far);
+  if (!end) gangway(b, X, 1, W, H, line, far);
+  else if (look.face) {
+    faceNose(b, { f: look.face, xa: x1, L: nose, line, detail });
+    if (!far) {
+      b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE);
+      bulkhead(b, { x: x1 + 0.02, W: iw, floor: DECK, ceil: CEIL + 0.05, open: look.face.open, detail });
+      b.use(0x2b3035, KIND.plain, INSIDE).box(x1 - 0.3, x1 + 0.02, look.face.open.cy - look.face.open.h - 0.05, look.face.open.cy - look.face.open.h, -iw, iw, 'yY');
+    }
+  } else front(b, look, x1, X + 0.16, W, H, line, far, plain);
   return { solid: b.data(), glass: far ? null : g.data() };
 }
 
@@ -247,7 +323,8 @@ function seats(b, look, xa, xb, s, iw, screenA, screenB) {
   if (!n) return;
   for (let i = 0; i < n; i++) {
     const x = xa + 0.12 + i * w;
-    b.use(i % 4 === 3 ? look.seat2 : look.seat, KIND.paint, INSIDE);
+    const end = look.ends !== undefined && ((i === 0 && !screenA) || (i === n - 1 && !screenB));
+    b.use(end ? look.ends : look.pattern ? look.pattern[i % look.pattern.length] : i % 4 === 3 ? look.seat2 : look.seat, KIND.paint, INSIDE);
     // The sides of a seat stand up a little.
     const across = [[x + 0.01, 0.016, -0.35], [x + 0.06, 0, -0.1], [x + w - 0.06, 0, 0.1], [x + w - 0.01, 0.016, 0.35]];
     for (let c = 1; c < across.length; c++) {
@@ -272,7 +349,7 @@ function seats(b, look, xa, xb, s, iw, screenA, screenB) {
 function bench(b, look, xa, xb, s, iw) {
   if (!row(xa, xb).n) return;
   const at = ([out, up], x) => [x, DECK + up, s * (iw - out)];
-  b.use(look.seat, KIND.paint, INSIDE);
+  b.use(look.pattern ? look.pattern[0] : look.seat, KIND.paint, INSIDE);
   const line = [SEAT[0], SEAT[3], SEAT[7], SEAT[9]];
   for (let k = 1; k < line.length; k++) {
     const f = [at(line[k - 1], xa + 0.12), at(line[k - 1], xb - 0.12), at(line[k], xb - 0.12), at(line[k], xa + 0.12)];
