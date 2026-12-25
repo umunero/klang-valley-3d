@@ -9,6 +9,7 @@ import ampang from './lines/ampang.js';
 import kajang from './lines/kajang.js';
 import { aeon, aeonNear } from './maluri/aeon.js';
 import { boards } from './maluri/boards.js';
+import { aboveDoors } from './maluri/ceiling.js';
 import { entrances } from './maluri/entrances.js';
 import { hall } from './maluri/hall.js';
 import { house } from './maluri/link.js';
@@ -37,7 +38,7 @@ export default {
   // Below ground: the look of the Kajang Line. Raised: the look of the Ampang Line. Both lines have a look of their own for what a file has once,
   // like the colour of the hanging signs; where they differ, the LRT wins (docs/handover/maluri.md, "Needed from the shared code").
   room: kajang.room, seat: kajang.seat, escalator: kajang.escalator,
-  signs: ampang.signs, inside: ampang.inside, platform: ampang.platform, shell: ampang.shell,
+  signs: ampang.signs, inside: { ...ampang.inside, ceiling: aboveDoors(ampang.inside.ceiling) }, platform: ampang.platform, shell: ampang.shell,
   *far(t) { yield* aeon(t); yield* velocity(t); yield* school(t); },
   *near(t) { yield* stops(t); yield* parking(t); yield* aeonNear(t); yield* velocityNear(t); yield* schoolNear(t); },
 };

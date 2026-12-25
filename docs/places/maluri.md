@@ -49,7 +49,9 @@ Map nodes are in game metres (x east, z south, the Petronas Towers at 0, 0).
 | Street entrance | unnamed `subway_entrance` at (1727.8, 3816.9), in the covered passage that runs under the station at ground level | OSM, P1 ("one more entrance for LRT Maluri station which is also a link to Jalan Cheras"). **Not drawn by the file:** the shared look of the Ampang Line draws its stairs |
 | The way from the MRT | the end of the linkway at the west end of the concourse, near (1692, 3837) | OSM |
 
-The old data of the LRT station had two made-up exits "A" and "B". They are replaced.
+The data of the LRT station still has the two exits "A" and "B" that the data script made up (stairs down from both long walls of the hall, at 17.5 m from
+its middle): they are **not replaced**. The street entrance of the map lies at the east end of the hall (in the station's own frame: 21.7 m along, 0.4 m across),
+and the model of a raised station has no exit through an end wall. Not checked against the real stairs.
 
 ## The MRT station
 
