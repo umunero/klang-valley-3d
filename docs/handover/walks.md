@@ -1,7 +1,7 @@
 # Ways on foot between two stations (step 5 of part C, job 7a)
 
-In `main` since 25 December 2026. A second reader then looked for faults, and on the branch `walk-repairs` they were mended, see
-[below](#mended-after-the-second-reading).
+In `main` since 25 December 2026. Two readers who had not written them then looked for faults, one after the other, and on the branch
+`walk-repairs` they were mended, see [below](#mended-after-two-readings).
 
 ## What is there
 
@@ -17,7 +17,7 @@ At all three, in both directions:
 - The guide says one step at a time and points to it. The signs alone are enough too: they show the number of the line, its colour and an arrow on
   the platform and at every corner.
 - Both lines have their names, and the platforms their real numbers.
-- The planner counts the real length and time of this way. The lesson tells it in the same steps. At KL Sentral it tells what lies between the two
+- The planner counts the real length and time of this way, also for who only wants to come to the other station. The lesson tells it in the same steps. At KL Sentral it tells what lies between the two
   rows of gates, because there one pays again. When the trip was started from the lesson, its step on the screen changes on the way: out through the
   gate, walk, a new token, find the platform. The button to try the gate or the machine comes where these stand.
 - From the street one comes into the hall of the MRT and walks to both lines, and back out by the exit the guide names.
@@ -42,11 +42,13 @@ Every room and every piece of the way is a part. `guide.where()` says in which o
 
 | Mark | What it means | Who reads it |
 | --- | --- | --- |
-| `unpaid`, `row` | outside the ticket gates; on a piece with gates, how many metres along they stand. `outside()` finds it out: all that one cannot reach from the platform without passing a row of gates | `Passage.gates()` says behind, before or far from the gates. The lesson picks its step from that, the sentences say "Go in through the gates" |
+| `unpaid`, `row` | outside the ticket gates; on a piece with gates, how many metres along they stand. `outside()` finds it out: all that one cannot reach from the platform without passing a row of gates. The raised hall has no such mark: its gates stand close behind the doors, wherever these are | `Passage.gates()` says behind, before or far from the gates. Where there is no mark, `OnFoot.gates` keeps the side somebody comes from. The lesson picks its step from that, the sentences say "Go in through the gates" |
 | `top`, `hole`, `sees` | stairs that come up out of the ground; a piece from where one looks down them; places near their ends. `openings()` finds them | `Passage.look()`: which of the two worlds is drawn, below or above the ground, or both |
-| `home` | the station a part belongs to | "You have arrived", the board with the trains, the exits |
+| `home` | the station a part belongs to | the board with the trains, the exits |
+| `own` | a piece of the way that is a room of its station: with the one named in `begins` the raised station begins, at KL Sentral the main hall | "You have arrived", the time and metres left, the step "Change" |
 
-Masjid Jamek has no marks for gates: all of it is behind them.
+Masjid Jamek has no marks for gates: all of it is behind them. At all other raised stations `guide.where()` says it from the platform somebody was on
+last (`travel.from`).
 
 ## Make a new place
 
@@ -119,7 +121,7 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
 - One can walk through the handrail in the middle of wide stairs, as at Masjid Jamek. Tried with a wall there and taken back: the guide got stuck and the
   camera jumped up to 2.4 m at Masjid Jamek. The guide and the camera would need a lane on each side of it first.
 
-## Mended after the second reading
+## Mended after two readings
 
 | What one saw | Why | Now |
 | --- | --- | --- |
@@ -131,20 +133,26 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
 | Sky at the lower end of stairs when one looked down from the hall of Plaza Rakyat and the walkway at KL Sentral | the rooms below were only drawn on the piece right behind the stairs | drawn within 11 m of their head |
 | 22 boards stayed in front of the camera | they hang more than 40 m from their station | the boards of a way count while one is on it |
 | The page stood still for 39 ms at the start | all four ways were worked out in one go | one by one, with a break after each |
+| Who took the MRT to go to KL Sentral had only arrived behind the gates of the LRT. A practice trip led in through them and out again | the way counted as "not there yet" up to the hall of the LRT | arrived in the main hall. A practice trip to any station ends in its hall if one comes to it from outside |
+| Who only wanted to come to the other station, without a train, was sent over the street. The time left stood still, or counted up to the platform | the planner used the ways on foot only after a ride | over the way, and time and metres up to where one has arrived |
+| "Buy a token" behind the gates, to somebody whose trip begins on a platform | only the place counted, not where somebody comes from | it counts where they come from, at every raised station |
+| Who walked on to the other station did not hear "Go out through the gate" any more | the lesson knew the gates of one station only | those of both |
+| Whom the steps lifted in a jump counted as up to 0.3 m in the air: the camera dipped, the shadow lay too low | the height was counted from the wrong floor | from the step they stand on |
 
 A robot found one more: put from one place straight to the next one, the guide looked for the exit of the first place there, and there was an error at every
 picture. A player cannot do that today. Mended all the same.
 
 ## Checked
 
-- `npm test`: 969 of 969, `npm run build`. The tests walk all three ways in both directions, with the guide and by the signs alone, from the train
+- `npm test`: 985 of 985, `npm run build`. The tests walk all three ways in both directions, with the guide and by the signs alone, from the train
   and from the street, and also from places where nobody should stand. They look for holes in the walls, wrong or hidden signs, corners without a sign,
   arrows that lead back, places between two rooms, and things of the map in the way.
+- 49 faults put into the repaired code on purpose, one at a time: a test notices each of them. Five were not noticed at first, and two more showed code that was not needed.
 - Once with a script, at all 175 stations: 1,812 walks with the guide (2 end at a wall, at Exit C of the monorail station Hang Tuah, issue 33), 3,540
   hanging boards, 1,052 stairs.
 - Played in the game with the repairs, by a robot that presses the game's own keys and follows the guide: all 18 changes on foot or by a jump at Masjid Jamek, Pasar Seni,
-  Merdeka and KL Sentral, some with a finger on 320 x 568; six times "Skip the walk", with the guide and without; four trips with the lesson on. All of them end in the
-  right train, without an error in the console.
+  Merdeka and KL Sentral, some with a finger on 320 x 568; six times "Skip the walk", with the guide and without; nine trips with the lesson on, four of them to the other
+  station itself. All of them end in the right train or in the right hall, without an error in the console.
 - The same robot in the middle of every piece at KL Sentral and Pasar Seni, asking the guide only there: 32 of 32 trips end in the right train. From each of these pieces one gets
   away with the map, and everything is as usual there.
 - Looked at in the game: all three ways in both directions, by day and by night, on "high" and "lowest", from inside and from the street. The screen of a
@@ -161,7 +169,7 @@ picture. A player cannot do that today. Mended all the same.
 
 - Two raised stations, two below ground, platforms one above the other (job 7a). The monorail and KLIA Transit at KL Sentral through NU Sentral.
 - The small faults of issue 33, and the handrail in the middle of wide stairs (issue 34).
-- Who stands on the platform of Muzium Negara and asks for KL Sentral, without having come by train, is sent over the street (504 s). The covered way takes 388 s. The planner uses the
-  ways on foot only after a ride.
+- Who leaves the way at the other station than the one that was planned is led out there, but the lesson still names the exit and the metres of the first one.
+- A trip that ends with a way on foot and an exit counts the seconds up to the street until one has arrived, 105 to 150 s, as at all stations.
 - In the main hall of KL Sentral no sign shows the way to KLIA Transit and the monorail yet.
 - KLIA T2: the way in the street leads through a corner of a building of the map at (-2551, 45777).
