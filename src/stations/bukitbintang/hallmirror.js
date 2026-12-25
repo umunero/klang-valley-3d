@@ -147,7 +147,8 @@ float hallLight(vec3 p, vec3 w) {
   return e;
 }
 
-// What one sees of a surface of the hall. c: its colour, self: how much it glows, lit: how much light it gets, at: metres along it, e: the look at it.
+// What one sees of a surface of the hall, but for what it mirrors: that is asked for later, see seenFrom in mirror.js.
+// c: its colour, self: how much it glows, lit: how much light it gets, at: metres along it, e: the look at it.
 vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, vec3 p, vec3 w, vec3 e) {
   vec2 tile = at / (kind == 6 ? vec2(1.2, 0.9) : vec2(0.6)); // which tile of the floor, or which panel: see open.js
   if (w.y > 0.5 && kind == 6) {
@@ -192,8 +193,11 @@ vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, ve
   } else return glow;
   w = normalize(w);
   float fres = min(base + (1.0 - base) * pow(1.0 - max(dot(-e, w), 0.0), 5.0), most) * share * (1.0 - rough * 3.0);
-  vec3 r = reflect(e, w);
+  seenFrom = p + w * 0.002;
+  hallRay = reflect(e, w);
   // Something not quite polished blurs a flat look much more up and down than to the sides: lamps become long streaks.
-  return glow * (1.0 - fres) + hallSeen(p + w * 0.002, r, vec2(rough, w.y > 0.5 ? rough * max(r.y, 0.12) : rough)) * tint * fres;
+  hallRough = vec2(rough, w.y > 0.5 ? rough * max(hallRay.y, 0.12) : rough);
+  seenShare = tint * fres;
+  return glow * (1.0 - fres);
 }
 `;

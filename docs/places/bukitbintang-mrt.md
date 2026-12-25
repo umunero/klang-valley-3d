@@ -53,7 +53,8 @@ Metres above the rails of the lower track. In the game these lie at 21.32 m abov
 - The stairs between the platforms are at the north-east end of the open shaft: two flights up to the middle floor, turn round, three flights up.
 - One more stair begins right behind the north-east gates and leads to the end of platform 1: down to the south-east, round to the north-east,
   round again, and out beside the wall of the platform. For Lot 10 and Pavilion it is the shortest way.
-- The lift stands behind the red wall, north-east of the escalators.
+- The lift stands back in a niche of the wall, north-east of the escalators, right before the red wall begins. On platform 2 a slanted white wall with doors
+  for the staff leads to it [P].
 - In the hall one row of white columns goes from end to end. Over the platforms there is one behind every second door of the trains (11.3 m), beyond
   them they stand closer together. Two stand beside the row, before Pintu C.
 - Between the two rows of gates one has paid. At both of them stands a round white desk with its back at a wall.

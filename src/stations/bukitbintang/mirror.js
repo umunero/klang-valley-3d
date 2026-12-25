@@ -25,9 +25,13 @@ const float DOORS = ${n(GLASS)}, REDWALL = ${n(RED)}, LOWER = ${n(FLOORS.lower)}
 const float EVERY = ${n(COLUMNS.every)}, GRID = ${n(DOORS)}, HALF = ${n(COLUMN.half)}, DEEP = ${n(COLUMN.deep)};
 const vec3 WARM = vec3(1.0, 0.975, 0.93), SHINE = WARM * 2.6; // a lamp in the mirror
 vec3 LAMP = WARM * 6.0; // the same on the platforms, less for what is not polished
+// What this place mirrors: from where a ray leaves it, which way it goes into the room of the platforms and into the hall, how much each is blurred, and
+// how much of what it meets is seen. A surface only writes that down. roomSeen() and hallSeen() are called once each, at the end of ROOM.light:
+// Windows writes such a function out anew at every place that calls it, and with six places it took 41 seconds to make this program instead of 7.
+vec3 seenFrom, roomRay = vec3(0.0), hallRay = vec3(0.0), seenShare = vec3(0.0);
+vec2 roomRough = vec2(0.05), hallRough = vec2(0.05);
 
 float sq(float x) { return x * x; }
-vec3 hallSeen(vec3 p, vec3 r, vec2 rough); // see hallmirror.js
 // How much of a stripe is mirrored, so wide to both sides of its middle, by a surface that blurs what it shows.
 float stripe(float off, float wide, float blur) { return smoothstep(-blur, blur, off + wide) - smoothstep(-blur, blur, off - wide); }
 
@@ -308,30 +312,46 @@ float roomLight(vec3 p, vec3 w) {
 
 // The sheets of brushed steel round the escalators, see under.js: nearly all of their light comes from the room. No sheet lies quite like the
 // one beside it, and none is quite flat. They blur everything, only the lines of light stay sharp.
-vec3 steelLook(vec3 c, float sheet, vec2 at, vec3 p, vec3 w, vec3 e) {
-  vec3 lie = vec3(hash(vec3(sheet, 3.0, 1.0)), hash(vec3(sheet, 8.0, 2.0)), hash(vec3(sheet, 5.0, 7.0))) - 0.5, wave = texture2D(uNoise, at * 0.045 + sheet * 0.13).rgb - 0.5, r;
-  // From the ceiling of platform 1 up the sides stand in the light of the hall: its lamps are long wavy streaks in them.
-  float up = abs(w.y) < 0.6 ? smoothstep(UPPER + 2.6, UPPER + 3.5, p.y) : 0.0;
-  p += w * 0.002;
+// From the ceiling of platform 1 up the sides stand in the light of the hall: its lamps are long wavy streaks in them.
+float inHall(vec3 p, vec3 w) { return abs(w.y) < 0.6 ? smoothstep(UPPER + 2.6, UPPER + 3.5, p.y) : 0.0; }
+
+// Which way its rays go
+void steelRays(float sheet, vec2 at, vec3 p, vec3 w, vec3 e) {
+  vec3 lie = vec3(hash(vec3(sheet, 3.0, 1.0)), hash(vec3(sheet, 8.0, 2.0)), hash(vec3(sheet, 5.0, 7.0))) - 0.5, wave = texture2D(uNoise, at * 0.045 + sheet * 0.13).rgb - 0.5;
+  float up = inHall(p, w);
+  seenFrom = p + w * 0.002;
   LAMP = SHINE;
+  roomRough = vec2(0.12);
   if (w.y > 0.6) {
     // Beside the handrails it looks up
-    r = reflect(e, normalize(w + lie * 0.02 + wave * 0.05));
-    return c * WARM * (0.42 + 0.06 * sin(p.x * 1.9 + sheet) + 0.55 * min(p.y > UPPER + 0.5 ? hallSeen(p, r, vec2(0.10, 0.02)) : roomSeen(p, r, vec2(0.12)), vec3(1.6)));
+    vec3 r = reflect(e, normalize(w + lie * 0.02 + wave * 0.05));
+    hallRough = vec2(0.10, 0.02);
+    if (seenFrom.y > UPPER + 0.5) hallRay = r; else roomRay = r;
+    return;
   }
-  vec3 hall = vec3(0.0);
+  if (up <= 0.99) roomRay = reflect(e, normalize(w + lie * 0.012 + wave * 0.02));
   if (up > 0.0) {
     // Long smooth waves, a few for every sheet
     wave = sin(vec3(at.x * 1.1 + at.y * 0.5, at.y * 1.7 - at.x * 0.6, at.x * 0.8 + at.y * 1.3) + sheet * vec3(1.7, 2.3, 3.1)) + 0.4 * sin(vec3(at.y * 3.1, at.x * 2.7, at.x * 2.1 - at.y * 2.9) + sheet);
-    r = reflect(e, normalize(w + lie * 0.08 + wave * 0.055));
-    hall = r.y > 0.0 ? hallSeen(p, r, vec2(0.05, 0.007)) * 1.4 : vec3(0.10);
+    hallRay = reflect(e, normalize(w + lie * 0.08 + wave * 0.055));
+    hallRough = vec2(0.05, 0.007);
+    if (hallRay.y <= 0.0) hallRay = vec3(0.0);
+  }
+}
+
+// What one sees of it, when it is known what its rays meet
+vec3 steelLook(vec3 c, float sheet, vec3 p, vec3 w, vec3 e, vec3 room, vec3 hall) {
+  float up = inHall(p, w);
+  p += w * 0.002;
+  if (w.y > 0.6) return c * WARM * (0.42 + 0.06 * sin(p.x * 1.9 + sheet) + 0.55 * min(room + hall, vec3(1.6)));
+  if (up > 0.0) {
+    hall = hallRay.y > 0.0 ? hall * 1.4 : vec3(0.10);
     hall = c * WARM * (vec3(0.33, 0.32, 0.30) + mix(hall, vec3(dot(hall, vec3(0.3, 0.6, 0.1))), 0.45));
     if (up > 0.99) return hall;
   }
-  r = reflect(e, normalize(w + lie * 0.012 + wave * 0.02));
   // The walls at the ends of the closed spaces look into the dark between the escalators. In one of them is a long lamp.
   float ends = abs(w.x) > 0.7 && abs(w.y) < 0.2 ? 0.4 : 1.0, lamp = length(max(abs(p - vec3(${[ENDLAMP.u, FLOORS.lower + ENDLAMP.h, ENDLAMP.v].map(n).join(', ')})) - vec3(0.0, 0.0, ${n(ENDLAMP.half)}), 0.0));
-  return mix(c * WARM * ((roomLight(p, w) * 0.08 + (roomSeen(p, r, vec2(0.12)) + linesSeen(p, r, 0.006) * 2.5) * (0.9 + 0.5 * pow(1.0 - max(dot(-e, w), 0.0), 5.0))) * ends + 0.75 * exp(-lamp * 2.6)), hall, up);
+  return mix(c * WARM * ((roomLight(p, w) * 0.08 + (room + linesSeen(p, roomRay, 0.006) * 2.5) * (0.9 + 0.5 * pow(1.0 - max(dot(-e, w), 0.0), 5.0))) * ends + 0.75 * exp(-lamp * 2.6)), hall, up);
 }
 `;
 
@@ -369,7 +389,7 @@ const ROOM = {
       }`,
   light: `{${PLACE}
       if (p.y > ${n(HALL_FLOOR)}) glow = hallLook(diffuseColor.rgb, vPaint.a, lit, kind, polish, vM, p, w, e);
-      else if (kind == 14) glow = steelLook(diffuseColor.rgb, vInfo.w, vM, p, w, e);
+      else if (kind == 14) steelRays(vInfo.w, vM, p, w, e);
       else glow = diffuseColor.rgb * (vPaint.a * 2.4 + WARM * roomLight(p, w) * lit / 0.84);
       if (polish > 0.001 && vPaint.a < 0.02 && kind != 14 && p.y < ${n(HALL_FLOOR)}) {
         float dark = 1.0 - smoothstep(0.015, 0.10, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), base = 0.045, share = 1.0, most = 0.42; // what is not polished never becomes a mirror
@@ -399,10 +419,20 @@ const ROOM = {
         } else if (kind == 5) { rough = vec2(0.085); base = 0.55; tint = diffuseColor.rgb * 1.3; most = 1.0; LAMP = SHINE; }
         else share = 0.0;
         w = normalize(w);
-        vec3 r = reflect(e, w);
         float fres = min(base + (1.0 - base) * pow(1.0 - max(dot(-e, w), 0.0), 5.0), most) * share;
-        if (share > 0.0) glow = glow * (1.0 - fres * (kind == 5 ? 0.0 : 1.0)) + roomSeen(p + w * 0.002, r, rough) * tint * fres;
+        if (share > 0.0) {
+          seenFrom = p + w * 0.002;
+          roomRay = reflect(e, w);
+          roomRough = rough;
+          seenShare = tint * fres;
+          glow *= 1.0 - fres * (kind == 5 ? 0.0 : 1.0);
+        }
       }
+      vec3 room = vec3(0.0), hall = vec3(0.0);
+      if (dot(roomRay, roomRay) > 0.5) room = roomSeen(seenFrom, roomRay, roomRough); // the only places that ask, see seenFrom
+      if (dot(hallRay, hallRay) > 0.5) hall = hallSeen(seenFrom, hallRay, hallRough);
+      if (kind == 14 && p.y <= ${n(HALL_FLOOR)}) glow = steelLook(diffuseColor.rgb, vInfo.w, p, w, e, room, hall);
+      else glow += (room + hall) * seenShare;
     }`,
 };
 
