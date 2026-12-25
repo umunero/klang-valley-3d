@@ -126,6 +126,20 @@ export const SITES = [
   {
     // Imbi: the monorail station over Jalan Imbi, and Berjaya Times Square. See docs/places/imbi.md.
     id: 'imbi', codes: ['MR5'],
+    // The five entrances as in OpenStreetMap (25 December 2026): the stairs end within 3 m of them. A, C and D lead along the platform, B
+    // and E too (E: the steel stair tower of Berjaya Times Square). See docs/places/imbi.md for the places.
+    exits: {
+      MR5: [
+        { name: 'A', u: 26, side: -1, out: 11.4, dir: 1 }, { name: 'B', u: 3, side: -1, out: 3.6, dir: 0 }, { name: 'C', u: 28.5, side: 1, out: 9.8, dir: 1 },
+        { name: 'D', u: 2.6, side: 1, out: 6.6, dir: -1 }, { name: 'E', u: 12, side: 1, out: 20.8, dir: -1 },
+      ],
+    },
+    // The raised footways and steps of the map around the station: the file of the station builds one way for each exit, and these would
+    // hang in the air beside them (the long steps from A and C stop at 1.2 m and at the first bridge).
+    drop: [
+      [-209.4, 1638.8, -223.5, 1644.9], [-194.6, 1678.4, -216.2, 1685.2], [-225.2, 1687.9, -227.6, 1688.6], [-237.5, 1658.6, -239.8, 1651.3],
+      [-236.7, 1680.5, -235.3, 1685.7], [-243.8, 1688.5, -235.3, 1685.7], [-239.8, 1651.3, -232.1, 1648.6],
+    ],
   },
   {
     // Hang Tuah: the LRT and the monorail station, the link between them, and LaLaport. See docs/places/hangtuah.md.
