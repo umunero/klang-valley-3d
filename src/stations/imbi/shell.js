@@ -40,9 +40,11 @@ export const shell = {
     yield;
     // Ribs across below, and lamps.
     b.use(BLACK, KIND.paint, { night: 0.25 });
-    for (let u = -U + 1.3; u < U; u += step) b.box(u - 0.07, u + 0.07, low - 0.22, low, V0 + 0.2, V1 - 0.2, 'xXyzZ');
+    const ribs = [];
+    for (let u = -U + 1.3; u < U; u += step) { ribs.push(u); b.box(u - 0.07, u + 0.07, low - 0.22, low, V0 + 0.2, V1 - 0.2, 'xXyzZ'); }
     b.use(LAMP, 0, { glow: 0.85 });
-    for (let u = -U + 3; u < U - 1; u += plain ? 12 : 6) for (const v of [V0 + 2.2, V1 - 2.2]) b.box(u, u + 1.6, low - 0.24, low - 0.22, v - 0.1, v + 0.1, 'y');
+    // Every second rib has a strip lamp, hung on it (in both forms, so none stays in the air).
+    for (const u of ribs.filter((r, i) => i % 2 === 1 && r + 0.8 < U - 0.2)) for (const v of [V0 + 2.2, V1 - 2.2]) b.box(u - 0.8, u + 0.8, low - 0.24, low - 0.22, v - 0.1, v + 0.1, 'y');
   },
 
   // Slim steel piers that branch in a Y under the deck.

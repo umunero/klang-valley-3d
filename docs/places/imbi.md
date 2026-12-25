@@ -85,6 +85,22 @@ What differs from the real place:
 - A long covered footway of the map along the north side (flag "covered", 250 m from (-75, 1602) to (-321, 1678)) is not drawn: in
   Street View it is the pavement under the guideway and the arcades of the shops, and the game already has both.
 
+## Round 3b: the lead's checks (floating parts, flicker), what was mended and what is open
+
+Mended: the strip lamps under the deck hang on every second rib now, in both forms (before, on weak devices and at some places on strong ones, they missed the
+ribs). They were the loose lamps at y -7.54.
+
+Open (written down, not done; found by the checks of the lead):
+
+- Two thin posts (0.1 x 2.78 m, bottom y -5.65, at u -0.3 v 18.7 and u 14.8 v 34.9) and six lamps (y -3.72 at (-2.2, 16.7), (-0.5, -16.3), (12.9, 32.9); y -2.72 at
+  u 22.2, 25.5, 28.9) touch nothing. The posts and the lamps of the covered ways are made in `way()` of `src/stations/bukitbintang/shell.js` (Imbi uses it).
+  Not looked at in the game: to find which way they belong to, and why the roof is not there, needs a look from inside the way.
+- The parapet panels of the bridges to Berjaya Times Square (the blue floor): a white panel stands across the floor at u -0.8, v 15.6 to 16.8 and at u 14.4,
+  v 30 to 31.6, where one piece of the bridge meets the next (people walk through it), and at the end of the bridge at v -14.5 / -15.3 the parapet in front of a brown
+  front with windows can be walked through. Needs a look from the height of the eyes, by day.
+- The name boards of the platform stands (u 22, 4.3 x 0.7 m, foot 1.38 m over the floor) touch nothing at MR4 and MR5: the usual rail at the back is at 1.1 m.
+  The boards are made in the shared code (`stands` in `src/transit/stations.js`). In the look of the other monorail stations (branch `lines-monorail`) the rail is
+  at 1.3 m and the boards rest on it. For every station a foot at 1.2 m like the posters of the stands would be the one change.
 ## Needed from the shared code
 
 - (Done by the last `shared-code`, 25 December 2026: `yield* t.usual()` in a shell part draws the usual one and lets the file add to it. The

@@ -102,6 +102,15 @@ What differs from the real place (all as far as seen):
   stay two stations: you leave one and walk in the street to the other. The real free change needs a shared **passage** (see below).
 - The number and the distance of the piers (five, 12 m apart) are a guess from two pictures.
 
+## Round 3b: the lead's checks (floating parts, flicker), what was mended and what is open
+
+Mended: the T caps of the piers in the median are 1 cm bigger than the beams they carry (the dark beams and the concrete had the same underside and the same
+sides: 13 m2 and 8 m2 of torn paper seen from the street). The strip lamps under the deck hang on every second rib, in both forms.
+
+Open (not done): on both platforms of Hang Tuah LRT (AG9, `hangtuahlrt.js`) a column of the roof stands in front of six posters (u -31.77, 22.69 and 31.77, at v -8.93
+and 8.91); the posters are drawn by the shared code at fixed places. The row of columns has to leave 0.7 m free beside each poster (0.88 m wide). Not changed: it
+needs a look at the roof first. The name boards of the platform stands touch nothing at MR4 (see `imbi.md`).
+
 ## Needed from the shared code
 
 - **A passage between the two stations of Hang Tuah.** `src/transit/passage.js` has only Masjid Jamek in `PLACES`. For Hang Tuah the

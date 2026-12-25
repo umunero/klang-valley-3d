@@ -47,16 +47,17 @@ export const shell = {
     yield;
     // The ribs under it: dark steel across, every 3 m, and V braces from the edge to the middle.
     b.use(RIB, KIND.paint, { night: 0.25 });
-    const step = plain ? 6 : 3;
+    const step = plain ? 6 : 3, ribs = [];
     for (let u = -U + 1.5; u < U; u += step) {
+      ribs.push(u);
       b.box(u - 0.14, u + 0.14, y - 1.45, y - 1.0, V0 + 0.3, V1 - 0.3, 'xXyzZ');
       if (!plain) for (const [v, k] of [[V0 + 0.4, 1], [V1 - 0.4, -1]]) b.beam([u, y - 1.0, v], [u + 1.5, y - 1.45, v + k * 4.5], 0.1, 0.14);
     }
     for (const v of [V0 + 0.6, MEDIAN - 1.2, MEDIAN + 1.2, V1 - 0.6]) b.box(-U, U, y - 1.7, y - 1.45, v - 0.2, v + 0.2, 'xXyzZ');
     yield;
-    // The lamps under it.
+    // The lamps under it: every second rib has a strip lamp, hung on its underside (in both forms, so none stays in the air).
     b.use(LAMP, 0, { glow: 0.85 });
-    for (let u = -U + 3; u < U - 1; u += plain ? 12 : 6) for (const v of [V0 + 2.2, V1 - 2.2]) b.box(u, u + 1.6, y - 1.72, y - 1.7, v - 0.1, v + 0.1, 'y');
+    for (const u of ribs.filter((r, i) => i % 2 === 1 && r + 0.8 < U - 0.2)) for (const v of [V0 + 2.2, V1 - 2.2]) b.box(u - 0.8, u + 0.8, y - 1.47, y - 1.45, v - 0.1, v + 0.1, 'y');
     // The board at both ends, over the middle of the street.
     boardAcross(t, 'hangTuah', U + 0.03, y - 0.97, MEDIAN, 6.4, 0.9, 1);
     boardAcross(t, 'hangTuah', -U - 0.03, y - 0.97, MEDIAN, 6.4, 0.9, -1);
@@ -69,7 +70,7 @@ export const shell = {
       yield;
       const low = ground(u, MEDIAN) - 0.4, top = y - 1.7, r = 1.05;
       b.use(PIER, KIND.concrete, { night: 0.2 }).tube([u, low, MEDIAN], [u, top, MEDIAN], r, r, plain ? 8 : 16, false);
-      b.box(u - 1.6, u + 1.6, top, top + 0.25, MEDIAN - 1.4, MEDIAN + 1.4, 'xXyYzZ');
+      b.box(u - 1.6, u + 1.6, top - 0.01, top + 0.26, MEDIAN - 1.41, MEDIAN + 1.41, 'xXyYzZ'); // 1 cm bigger than the beams on it, no common plane
       for (const [p, q] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) wall(u + p * 0.95, MEDIAN + q * 0.95, u + q * 0.95, MEDIAN - p * 0.95, low, top);
       if (Math.abs(u) > 20) b.use(RUST, KIND.paint, { night: 0.2 }).box(u + r - 0.05, u + r + 0.2, low, top - 0.6, MEDIAN - 0.18, MEDIAN + 0.18, 'xXzZ');
     }
