@@ -17,7 +17,7 @@ const SILL = 1.78, TOPW = 2.74; // windows
 //   corners in a plain panel; stripe: false for no stripe in the colour of the line)
 //   seat, seat2, pattern, ends, floor, floorBand, wall, ceil, doorIn, pole, poles, grip: the inside (pattern: colours of the seats one after the
 //   other; ends: the seats at the ends of a car; poles: 2 for a pair; grip: the handle of a strap; strap: 'ring' or 'loop' for a flat handle;
-//   paneW: the distance between panes of a window band; lampW and lampColor: the ceiling lamps; every: the distance between straps ('none': no straps); rail: the colour of the rail they hang from; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; lampZ: where the lamps hang;
+//   paneW: the distance between panes of a window band; lampW and lampColor: the ceiling lamps; every: the distance between straps ('none': no straps); rail: the colour of the rail they hang from; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; cove: the colour of a lit strip along both edges of the ceiling; lampZ: where the lamps hang;
 //   pitch: the distance between round windows; endBody: another colour for the sides of the end cars; wedge: { color, len } for red wedges at
 //   the ends of the cars; lines: thin stripes along the body [[colour or 'line', from y, to y], ...])
 //   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas, see noses.js.
@@ -62,10 +62,12 @@ export const LOOKS = {
     },
   },
   // Shah Alam Line (LRT3): silver-grey, a long sleek nose with a wide black window, curved lamps at the sides, a dark blue stripe and one in the
-  // colour of the line under the windows. No photo of the inside was found: it keeps the colours it had.
+  // colour of the line under the windows. Inside (one photo): a silver ceiling with dark louvres and a blue lit strip along both edges, thick stainless poles, clear loops on stainless
+  // bars. No seat was to be seen, so they keep their blue.
   SA: {
-    body: 0xcdd2d6, mask: 0x101418, lines: [[0x23418c, 1.5, 1.57], ['line', 1.6, 1.72]],
+    body: 0xd8dcdf, mask: 0x101418, lines: [[0x23418c, 1.5, 1.57], ['line', 1.6, 1.72]],
     seat: 0x3b7fae, seat2: 0x86b7d3, floor: 0x81878b, nose: 1.7, high: 3.68,
+    ceil: 0xcdd2d6, wall: 0xe6e9ea, vent: true, cove: 0x2f9dff, lampColor: 0xffffff, pole: 0xd2d7db, rail: 0xd2d7db, grip: 0xdfe8ee, strap: 'loop', every: 0.9,
     face: {
       skin: 0xc9ced2, c: [0, 2.05], flat: 0.35, edge: 2.0, lean: 0.2, bumps: [{ z: 0, y: 1.0, w: 0.9, h: 0.4, amp: 0.25 }],
       open: { cx: 0, cy: 2.55, w: 0.95, h: 0.5, r: 0.2 },
@@ -422,6 +424,10 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     b.use(look.lampColor ?? 0xfff8ea, 0, { glow: 0.85 });
     const lz = look.lampZ ?? 0.42, lw = look.lampW ?? 0.07;
     for (const z of [-lz, lz]) b.box(x0 + 0.3, x1 - 0.2, CEIL - 0.012, CEIL, z - lw, z + lw, 'y');
+    if (look.cove && !plain) {
+      b.use(look.cove, 0, { glow: 1 });
+      for (const z of [-(W - 0.47), W - 0.47]) b.box(x0 + 0.1, x1 - 0.1, CEIL - 0.016, CEIL, z - 0.03, z + 0.03, 'y');
+    }
   }
   // Ends
   gangway(b, x0, -1, W, H, line, far);

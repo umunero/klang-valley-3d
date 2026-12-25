@@ -41,12 +41,19 @@ function radii(rim, [cz, cy], n = 720) {
 export function skinOf(f, L, rim) {
   const c = f.c, radius = radii(rim, c);
   const rho = (z, y) => Math.hypot(z - c[0], y - c[1]) / radius(Math.atan2(y - c[1], z - c[0])); // 0 in the middle, 1 at the outline
-  const height = (z, y) => {
+  const raw = (z, y) => {
     const p = rho(z, y), t = clamp((p - f.flat) / (1 - f.flat), 0, 1), k = 1 - Math.min(1, p) ** 2;
     let h = L * (1 - t ** f.edge) ** (1 / f.edge) - (f.lean ?? 0) * (y - c[1]) * k;
     for (const m of f.bumps ?? []) h += m.amp * Math.exp(-(((z - m.z) / m.w) ** 2 + ((y - m.y) / m.h) ** 2)) * k;
     return Math.max(0, h);
   };
+  // The lean and the bumps push the lower part out further than L. The whole skin is pressed back until its tip is at L,
+  // so that a train is not longer than its cars say, and platforms and buffer stops keep their places.
+  let [z0, z1, y0, y1, top] = [Infinity, -Infinity, Infinity, -Infinity, 0];
+  for (const [z, y] of rim) { z0 = Math.min(z0, z); z1 = Math.max(z1, z); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24; j++) top = Math.max(top, raw(z0 + ((z1 - z0) * i) / 24, y0 + ((y1 - y0) * j) / 24));
+  const press = top > L ? L / top : 1;
+  const height = (z, y) => raw(z, y) * press;
   const normal = (z, y) => {
     const e = 0.012;
     return unit([1, -(height(z, y + e) - height(z, y - e)) / (2 * e), -(height(z + e, y) - height(z - e, y)) / (2 * e)]);

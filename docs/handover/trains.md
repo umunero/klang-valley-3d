@@ -56,10 +56,15 @@ the white moulded pods in the middle of the aisle (wheel housings with seats on 
 
 ## Shah Alam (SA), LRT3
 
-Photo against table: the table said white with a black face. The one good photo (train 3092 at a platform) shows a **silver-grey** body, a
-long sleek nose, one wide black window under a display with the way in orange, curved amber lamps on both sides of the window, the name
-on the grey lower face, a dark blue stripe and one in the colour of the line under the windows. **No photo of the inside was found**
-(searched Commons three times), so the inside keeps the colours it had and nothing is invented.
+Photo against table: the table said white with a black face. The photos show a **silver-grey** body (a little warm at the station Bandar Utama), a
+long sleek nose, one wide black window under a display with the way in orange, curved amber lamps at both sides of the window, the name
+on the grey lower face, a dark blue stripe and one in the colour of the line under the windows. Not drawn: the web address along the top
+of the side and the yellow-black marks at the door frames.
+
+**Inside** (one photo, `Inside the crowded Rapid KL LRT Shah Alam Line CRRC Train (260704).jpg`; the Commons media search did not find it,
+the search API did): a silver ceiling with dark louvres, a **blue lit strip along both edges of the ceiling**, thick stainless poles and
+rails, clear loop straps on stainless bars, white walls. The new knob `cove` draws the lit strip. No seat was to be seen: the seats keep their
+blue, and that is a guess. The window frames look lilac on the photo (not drawn).
 
 ## KLIA Transit (KT), Siemens Desiro
 
