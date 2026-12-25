@@ -146,13 +146,22 @@ export const SITES = [
     // the long escalators). The stairs lead down toward the station in both.
     id: 'dangwangi', codes: ['KJ12'],
     exits: { KJ12: [{ name: 'A', x: -1021.5, z: 192.5, a: -2.2 }, { name: 'B', x: -1096.65, z: 112.83, a: -0.43 }] },
+    // The footbridge over Jalan Ampang, its two flights of steps, and the escalators below it are the way on foot to Bukit Nanas
+    // (src/transit/walks/dangwangi.js): the map's own would lie in the same place. The roof of the covered walkway at -851, 164 as well.
+    drop: [[-1028.3, 192.6, -1027.6, 192], [-1000, 202.3, -1001.4, 200.4], [-994.3, 209.8, -1000, 202.3], [-994.3, 209.8, -985.8, 203.7]],
+    cut: [[-1046.5, 162.8, 18], [-1078, 109.3, 14]],
+    hide: [[-851, 164, 3]],
   },
   {
     // Bukit Nanas (MR8): the exits as in OpenStreetMap (25 December 2026). A is the foot of the long west stair, B the stair block on the north-east
     // side, C the stair block at the bridge to Menara Bangkok Bank. The places are where the feet of the stairs come to in the street, within a few metres.
     // The script had made up its own A, 30 m too far south, and had no B.
     id: 'bukitnanas', codes: ['MR8'],
-    exits: { MR8: [{ name: 'A', u: 3.8, side: -1, out: 12.3, dir: 1 }, { name: 'B', u: -4.2, side: 1, out: 8.4, dir: 1 }, { name: 'C', u: -17.5, side: 1, out: 7.5, dir: -1 }] },
+    // The long west stair (A) and the end of the covered walkway are built by the way on foot from Dang Wangi. B, the stair block on the
+    // north-east side, is not built: with its gates beside the middle of the hall it shuts the way to the stair of the second platform, and
+    // anywhere else a stair of that length lands on the roads there. The covered bridge from the hall to Berjaya Central Park leaves at its door.
+    cut: [[-777.3, 186.2, 16], [-783.9, 168.9, 6]],
+    exits: { MR8: [{ name: 'C', u: -17.5, side: 1, out: 7.5, dir: -1 }] },
   },
   {
     id: 'abdullahhukum', codes: ['KJ17'],

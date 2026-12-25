@@ -36,7 +36,7 @@ function* near(t) {
 }
 
 // The door in the +v wall of the hall, from which the covered bridge leaves for the tower of Berjaya Central Park (the map has the bridge).
-const doors = [{ u: -0.7, side: 1, board: 'toBerjaya' }];
+const doors = [{ u: 0, side: 1, board: 'toBerjaya' }];
 
 export default {
   id: 'bukitnanas', x: -750, z: 195, r: 190,

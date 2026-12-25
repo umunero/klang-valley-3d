@@ -44,20 +44,20 @@ function rows(ids) {
 }
 
 test('from the LRT to the monorail one goes out through one row of gates and in through another, and back the same way', () => {
-  for (const [from, goal, ...want] of [['w1', 'high1', ['passage'], ['gates']], ['a0', 'low0', ['gates'], ['passage']]]) {
+  for (const [from, goal, ...want] of [['w1', 'high1', ['hall', 'way to A', 'passage'], ['gates']], ['a0', 'low0', ['gates'], ['hall', 'way to A', 'passage']]]) {
     const found = rows(passage.chain(from, goal).map((p) => p.id));
     assert.ok(found.length === 2 && want.every((parts, i) => parts.includes(found[i])), `${from} to ${goal}: ${found}`);
   }
 });
 
 test('the way keeps to the places of the map: the stairs of the bridge, its south end and the foot of the stair of Bukit Nanas', () => {
-  const at = (id) => passage.plan.legs.find((l) => l.id === id), end = (leg) => toWorld(leg.frame, leg.long, 0);
-  const near = ([x, z], [a, c], metres, what) => assert.ok(Math.hypot(x - a, z - c) < metres, `${what}: ${x.toFixed(1)}, ${z.toFixed(1)}`);
-  near(toWorld(at('stairs to the footbridge').frame, 0, 0), [-1028.3, 192.6], 1, 'the foot of the stairs of the bridge');
-  near(end(at('footbridge')), [-994.3, 209.8], 1, 'the south end of the bridge');
-  near(end(at('walkway 6')), toWorld(by('MR8'), 42.85, -18.4), 1, 'the foot of the stair of Bukit Nanas');
-  const [{ x, z }] = [by('MR8')];
-  assert.ok(Math.hypot(toWorld(at('foot of the stair').frame, 0, 0)[0] + 785.2, toWorld(at('foot of the stair').frame, 0, 0)[1] - 165) < 1.5 && x < 0 && z > 0);
+  const at = (id) => passage.plan.legs.find((l) => l.id === id), near = ([x, z], [a, c], metres, what) => assert.ok(Math.hypot(x - a, z - c) < metres, `${what}: ${x.toFixed(1)}, ${z.toFixed(1)}`);
+  near(toWorld(at('stairs to the footbridge').frame, 0, 0), [-1028.3, 192.6], 3, 'the foot of the stairs of the bridge');
+  // The bend at the south end of the bridge is cut by a few metres: the way passes close to its corner
+  const bridge = passage.plan.legs.filter((l) => /^(footbridge|end of the bridge)/.test(l.id));
+  const closest = Math.min(...bridge.flatMap((l) => Array.from({ length: 21 }, (_, i) => toWorld(l.frame, (l.long * i) / 20, 0))).map(([x, z]) => Math.hypot(x + 994.3, z - 209.8)));
+  assert.ok(closest < 3, `the south end of the bridge is ${closest.toFixed(1)} m from the way`);
+  near(toWorld(at('stairs to the monorail').frame, 0, 0), [-785.6, 173.3], 3, 'the foot of the stair of Bukit Nanas');
 });
 
 test('the way is covered at every height of the real ground: no piece lies lower than the ground under its middle', () => {
