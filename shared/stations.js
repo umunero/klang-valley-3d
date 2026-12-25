@@ -301,6 +301,10 @@ export const SITES = [
     // Hang Tuah, the LRT: the Ampang and Sri Petaling lines in one station on the ground, with the white building of the link beside it.
     id: 'hangtuahlrt', codes: ['AG9', 'SP9'],
   },
+  // mapOnly: no file in src/stations belongs to this site, it only mends the map around a station that has the look of its line.
+  // KLIA T1 (KT5): the map has a canopy here (style 7, 113 corners, 4.2 to 4.9 m above its own ground). Where it lies by the stairs of
+  // exit A the street is higher, so it ends up as a big white slab at waist height.
+  { id: 'klia-t1', mapOnly: true, codes: ['KT5'], hide: [[-846.1, 44560.8, 5]] },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
