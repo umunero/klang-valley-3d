@@ -5,6 +5,10 @@ Built on 25 and 26 December 2026 by B9. Code: `src/stations/bandartasikselatan.j
 `shared/stations.js`, the test `tests/bandartasikselatan.test.js`. What the shared code still has to do:
 [docs/handover/bandartasikselatan.md](../handover/bandartasikselatan.md).
 
+> **Status, 26 December 2026: this place rests, because of [issue 61](https://github.com/umunero/klang-valley-3d/issues/61)** (everybody works on the inside of
+> Bukit Bintang first). Branch `place-bandar-tasik-selatan`; the last commit with code is `1649483`, and the tip of the branch is the commit that adds this note.
+> Nothing is half done. `npm test` and `npm run build` pass. The place has no issue of its own. No pull request was opened. How to go on: [the end of this page](#where-to-go-on).
+
 **No KTM.** The KTM Komuter station stands in the middle of this place and its trains stop here, but nothing of it is built or named on a
 board. Where the real bridge runs through the KTM ticket area, the game draws a plain covered bridge.
 
@@ -125,3 +129,72 @@ the door of TBS (through the join), and back: every point at the height of the f
 - The real heights of the bridges between the known points, and the real number of flights of stairs in the tower.
 - How the real TBS is held up inside, and how its two levels join in the middle. The game draws the outside and the doors only.
 - Whether TBS has level numbers on the signs that match the guides (the guides disagree about "Level 2" and "Level 3").
+
+## Where to go on
+
+Written on 26 December 2026 for a session that does not know this work.
+
+**What is built.** Everything in the table "What the game builds": both stations with their roofs, the long covered bridge from the LRT hall to TBS and the footbridge of KLIA Transit
+that joins it at J (−78.9, 8964.2), with piers and four signs, and TBS with its entrance, its canopy and a taxi lane. From every platform one walks to the door of TBS and back,
+in the tests and in the game. The numbers of the bridges (corners, heights, gates) are in [docs/handover/bandartasikselatan.md](../handover/bandartasikselatan.md).
+
+**What is missing, in the order that I would do it.**
+
+1. **The guide.** It leads to exits only. It knows no door of a ticket hall and no place "TBS", so nobody is led to the bus terminal, although the bridge can be walked. This is shared code:
+   [issue 35](https://github.com/umunero/klang-valley-3d/issues/35) (ways that begin at a door of the ticket hall), [issue 36](https://github.com/umunero/klang-valley-3d/issues/36) (ticket halls of raised stations),
+   [issue 37](https://github.com/umunero/klang-valley-3d/issues/37) (small wishes of the places). The list "Needed from the shared code" in the hand-over says what this place needs.
+2. **TBS.** The glass tower where the bridge turns (round, with stairs and lifts, at about −68, 8935); the bus bays under the block (60 platforms, with numbers); the rounded west end; the real
+   bands of the front; road names; yellow paving beyond the taxi lane. The inside only if the owner asks: the order was that the way ends at the doors.
+3. **KT2.** The second entrance at the end of the footbridge (OSM node −114.1, 8979.0) with a flight of stairs down to it. The real station has two island platforms and four tracks; the data of the game has
+   one pair of tracks and two side platforms (changing that means `npm run data:build`: do not).
+4. **SP15.** The low canopy at exit A with brick walls and white lattice arches; the white concrete and the pink brick of the real hall; lattice trusses instead of tubes in the vault.
+5. **KTM.** Never. No KTM in the game.
+
+**Sources that I still wanted to look at.** Looking only: nothing of them goes into the game or the repository.
+
+- Street View on the bridge itself and in the concourse: the real signs (wording, colours, whether levels are called "Level 2" or "Level 3"), the width and the roof of the bridge.
+- Pictures of the glass tower, from the street and from the bridge.
+- The real heights of the bridge. Only three are from data (10.8 m at TBS, 5.8 m over the KTM concourse, 6.3 m at the LRT); the rest is **[G]**.
+- The front of TBS (colours, bands), its west end, the numbers of the bus bays: newer pictures in the category "Terminal Bersepadu Selatan" on Wikimedia Commons, and Street View of March 2024 for the roads.
+- KLIA Transit: the road side and the second entrance (category "Bandar Tasik Selatan ERL Station"), and how the real footbridge of 95 m reaches the KTM concourse.
+
+**Next step.**
+
+1. `git fetch`, `git merge origin/main` on this branch. It joins without conflicts (a trial merge with `84b13b1` passed 1,050 tests). Then `npm test`.
+2. Look at issues 35, 36, 37 and 52. When the guide can lead through a door of a ticket hall: add the place "TBS" (its door is `TBS.door` in `plan.js`) and the ways. `viaDoor()` in `tests/bandartasikselatan.test.js`
+   is the way from a platform to a door, made with the functions that `Stations.way()` uses.
+3. Then one looks round with the sources above: first the glass tower and the bus bays (they are seen first), then the canopy at exit A. Small steps: tests, commit, push.
+
+**How to look at it.**
+
+- `npm run dev:still -- --port <your port> --strictPort`, open `/?3d`, click "Start walking". In the console: `game.player.place(x, y, z, 0)` jumps (the ground at TBS is 44.8 m over the sea, the hall of SP15 is at 54.13,
+  the hall of KT2 at 51.62). Wait 10 to 50 seconds for the tiles. A free camera: `game.still = true; const c = game.camera; c.position.set(x, y, z); c.lookAt(x, y, z); game.render()`.
+  That stops the clock too: for the night set `game.still = false; game.time = 21 * 60`, wait 4 seconds, and then place the camera. Hide the start menu with `document.querySelector('.kv').style.display = 'none'`.
+- Pictures: `check-results/tools/stations/look.mjs` with a `views.json` of your own (see `check-results/tools/README.md`). Views that I used, in metres of the world, heights above the ground (`from` and `to` of a `spot` are in the
+  places of the station: along, up from the rails, across):
+
+| View | Position |
+| --- | --- |
+| SP15 and TBS from the south-east | at 8, 14, 9060, to −70, 8, 8960, fov 62 |
+| The bridge on the way to TBS | at −57.5, 9.2, 8987, to −78.9, 9.2, 8964.2, fov 64 |
+| The sign at the join | at −68.9, 9.5, 8974.9, to −72, 9.8, 8971.6, fov 50 |
+| The door of TBS at the end of the bridge | at −75.6, 12.4, 8920.3, to −85, 12.6, 8901.8, fov 66 |
+| TBS and the bridge from the south-east | at −8, 14, 8935, to −80, 9, 8890, fov 60 |
+| The taxi lane | at −47.5, 2, 8903, to −56, 2.4, 8888, fov 66 |
+| Under TBS | at −35, 1.7, 8880, to −62, 3, 8893, fov 70 |
+| The join from the air | at −20, 40, 8975, to −80, 8, 8955, fov 60 |
+| The footbridge of KT2 from the street | at −190, 14, 9105, to −130, 6, 9040, fov 62 |
+| SP15 exit A, KT2 exit A | `near` SP15 or KT2, exit 0, d 11 |
+| SP15 hall: the door to TBS | `spot` SP15, from −2.2, 8.5, −3, to −2.2, 8.7, 9.2, fov 70 |
+| SP15 platform with the vault | `spot` SP15, from 18, 2.7, 2.2, to −8, 4.4, 1.2, fov 72 |
+| KT2 hall: exit A and the door | `spot` KT2, from 0, 8.5, −5.5, to 0, 8.7, 8.5, fov 74 |
+
+- At TBS keep the camera on the south-east side of the front (the line from 54.5, 8833.6 to −85, 8901.8). The block stands on columns: under it one sees columns only.
+
+**Traps, and things that look like faults.**
+
+- A new file in `src/stations/` needs `touch src/stations/index.js` and a reload of the page: the files are found by a glob.
+- A line of `links` in `shared/stations.js` belongs to the tile of its first point and gets a floor only 40 m beyond that tile. So the bridge is made of pieces that are cut at z = 9000. A test checks it.
+- People stop 0.4 m before the glass of the door of TBS (a wall of 0.08 m stands in front of it). A test that walks to the door must end within 0.45 m, and a walk back must begin 0.7 m inside the end, or the player is pushed into the wall and falls.
+- The two covered ramps of the map beside the tower end in the air at the new bridge. They are left as they are.
+- The covered path of the map on the ground under the footbridge of KLIA Transit cannot be dropped (it is not a lifted road). It stays.

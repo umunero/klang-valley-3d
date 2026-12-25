@@ -2,6 +2,7 @@
 
 B9, 25 and 26 December 2026. What it looks like and where it differs from the real place: [docs/places/bandartasikselatan.md](../places/bandartasikselatan.md).
 Branch `place-bandar-tasik-selatan`, cut from `main`. No pull request was opened (the order of the lead).
+**This place rests since 26 December 2026, because of [issue 61](https://github.com/umunero/klang-valley-3d/issues/61).** What is missing and the next step: the end of the places page.
 
 ## What is in it
 
@@ -77,6 +78,9 @@ towards TBS one turns left, towards SP15 right. From the hall of SP15 the floor 
 landing) to the level part; from KT2 it goes down 0.7 m and then up the same 4.5 m. The two flights are at 109 to 126 m of the LRT bridge, the landing between them is 10 m.
 
 ## Needed from the shared code
+
+Related issues: [35](https://github.com/umunero/klang-valley-3d/issues/35) (ways that begin at a door of the ticket hall), [36](https://github.com/umunero/klang-valley-3d/issues/36) (ticket halls of raised stations),
+[37](https://github.com/umunero/klang-valley-3d/issues/37) (small wishes of the places), [52](https://github.com/umunero/klang-valley-3d/issues/52) (two ways from one station: SP15 needs one to KT2 and one to TBS).
 
 1. **Two doors on one wall of a hall of 10 m do not fit, and the guide's foot of the stairs is wrong beside a door.** The gate line of a door is 3.3 m wide (railings at u ± 1.65). At KT2 the
    stairs of the platform on the same wall have their foot at u ±3.6 (`Stations.foot`): exit A (u 1.6) and the door to the bridge (u −1.9) leave 1.45 m between the railing of the door
