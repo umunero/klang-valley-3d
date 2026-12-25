@@ -5,7 +5,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Build } from '../src/world/build.js';
 import { RAIL, THICK } from '../src/transit/turns.js';
-import { bench, bin, counter, ends, gates, lineMap, machine, machines, MAP, SIZE, stands } from '../src/stations/lines/parts.js';
+import { bench, bin, counter, COUNTER, ends, gates, lineMap, machine, machines, MAP, roof, SIZE, stands } from '../src/stations/lines/parts.js';
+import { FLOOR, STAIR } from '../shared/station.js';
 import { built } from './built.js';
 
 const RED = 0xc81e28, GREEN = 0x1fa347, BLUE = 0x1f3fa8, GOLD = 0xe0a020, PINK = 0xd0338a;
@@ -208,5 +209,61 @@ test('all pieces together build in a station above the ground, with the line dra
     console.log(`${code}: ${mine} triangles with the pieces, ${weak} on weak devices, usually ${usual}`);
     assert.ok(mine > usual && mine < usual + 5000, `${code}: ${mine} against ${usual}`);
     assert.ok(weak < mine && weak < usual + 1500, `${code}: ${weak} on weak devices`);
+  }
+});
+
+// ---------- roofs ----------
+
+// A stand-in for what a file gets in shell.roof: the platforms with their edges, the stairs, and where the usual posts stand.
+function over(platforms, stairs, posts, look, plain = false) {
+  const t = { ...tools(plain), L: { platforms, stairs }, posts };
+  for (const _ of roof('shed', look)(t));
+  return t;
+}
+const SIDE = { a: () => 4.55, b: () => 9.8, edges: [1, -1] }, ISLAND = { a: () => -4.4, b: () => 4.4, edges: [0, 1] };
+const STAIRS = [{ u0: 4, u1: 14.3, v: 0, platform: 0 }, { u0: -4, u1: -14.3, v: 0, platform: 0 }];
+
+test('a roof stands over its platform, on posts where the usual ones stand, and over nothing else', () => {
+  const posts = [-27, -18, -9, 0, 9, 18, 27];
+  for (const [name, platform, v0, v1] of [['beside a track', SIDE, 3.3, 10.3], ['between two tracks', ISLAND, -5.5, 5.5]]) {
+    const t = over([platform], [], posts, { round: name === 'beside a track' });
+    assert.ok(triangles(t) > 100 && triangles(t) < 1500, `${name}: ${triangles(t)} triangles`);
+    for (const [x, y, z] of points(t)) {
+      assert.ok(x > -29.1 && x < 29.1, `${name}: ${x} is beyond the posts`);
+      assert.ok(y > FLOOR - 1e-6 && y < FLOOR + 4.6, `${name}: ${y} is not between the platform and the roof`);
+      assert.ok(z > v0 && z < v1, `${name}: ${z} is not over the platform`);
+    }
+    // Each post stands on the platform: something reaches down to its floor at the place of the post.
+    for (const u of posts) assert.ok(points(t).some(([x, y]) => Math.abs(x - u) < 0.2 && y < FLOOR + 0.01), `${name}: no post at ${u}`);
+    const weak = over([platform], [], posts, {}, true);
+    assert.ok(triangles(weak) <= triangles(t), `${name}: weak devices get a heavier roof`);
+    console.log(`roof ${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices`);
+  }
+});
+
+test('a roof between two tracks keeps its posts out of the way of the stairs', () => {
+  const t = over([ISLAND], STAIRS, [-18, -9, 0, 9, 18]);
+  for (const [x, y, z] of points(t)) if (y < FLOOR + 0.01 && Math.abs(Math.abs(x) - 9) < 5 && Math.abs(Math.abs(x) - 9) > 0.01) assert.ok(Math.abs(z) > STAIR / 2, `a post stands on the stairs at ${x}, ${z}`);
+  // At the stairs there are two posts, one on each side; elsewhere one in the middle.
+  const feet = (u) => new Set(points(t).filter(([x, y]) => Math.abs(x - u) < 0.2 && y < FLOOR + 0.01).map(([, , z]) => Math.round(z * 2) / 2));
+  assert.ok(feet(9).size >= 2 && ![...feet(9)].some((z) => Math.abs(z) < STAIR / 2), 'no posts beside the stairs');
+  assert.ok([...feet(0)].some((z) => Math.abs(z) < 0.2), 'no post in the middle');
+});
+
+test('where the ticket hall lies between two roofs, nothing hangs over it', () => {
+  const t = over([SIDE], [], [-30, -21, -12, 12, 21, 30], {});
+  for (const [x] of points(t)) assert.ok(Math.abs(x) > 12 - 2.2 - 1e-6, `something hangs over the hall at ${x}`);
+});
+
+test('a counter needs only the room it says: the file asks for it when the place is deep enough', () => {
+  for (const kind of ['booth', 'desk']) {
+    const t = tools();
+    const d = counter(t, kind, 0, 3.6, {});
+    assert.ok(d <= COUNTER[kind] + 0.4 && d >= COUNTER[kind], `${kind}: ${d} deep, ${COUNTER[kind]} said`);
+    const [a, b2] = [tools(), tools()];
+    for (const _ of ends({ counter: { kind } })(a, { n: 0, wide: 12, deep: COUNTER[kind] + 0.1 }));
+    for (const _ of ends({ counter: { kind } })(b2, { n: 0, wide: 12, deep: COUNTER[kind] + 0.05 }));
+    assert.ok(a.boxes.length > 0, `${kind}: not built in a place that is deep enough`);
+    assert.equal(b2.boxes.length, 0, `${kind}: built in a place that is too shallow`);
   }
 });

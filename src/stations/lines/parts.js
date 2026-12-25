@@ -6,6 +6,7 @@
 // A piece that people could walk into calls t.stand() itself, so a file does not have to.
 
 import { KIND } from '../../world/build.js';
+import { FLOOR, STAIR } from '../../../shared/station.js';
 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 
@@ -190,10 +191,13 @@ export function machines(t, kind, x0, n, look = {}, z = 0) {
 // counter(t, kind, x0, x1, look) draws an office for the customers against the wall, from x0 to x1. kind: 'booth' (glass on all
 // sides, a coloured band over it and a roof) or 'desk' (a closed cabin with a window and a hood). look: base fascia stripe frame top
 // glass roof lamp (colours), d (how deep), sign (a board of the file for the band). Returns how deep it is.
+// How deep each kind of counter is, with its step for people, when it has no other size.
+export const COUNTER = { booth: 2.1, desk: 1.5 };
+
 export function counter(t, kind, x0, x1, look = {}) {
   const { b, g, plain } = t, o = mix('counter', look), m = (x0 + x1) / 2;
   if (kind === 'booth') {
-    const d = o.d ?? 2.1, h = 2.95, top = 2.35;
+    const d = o.d ?? COUNTER.booth, h = 2.95, top = 2.35;
     b.use(o.base, KIND.panel, HALL).box(x0, x1, 0, 1, 0, d, 'xXZ');
     b.use(o.top, KIND.stone, HALL).box(x0 - 0.04, x1 + 0.04, 1, 1.05, d - 0.4, d + 0.05);
     b.use(o.frame, KIND.steel, HALL);
@@ -216,7 +220,7 @@ export function counter(t, kind, x0, x1, look = {}) {
     return d + 0.1;
   }
   // 'desk': solid walls, a hood, a window with a shelf, a board over it.
-  const d = o.d ?? 1.5, h = 2.5;
+  const d = o.d ?? COUNTER.desk, h = 2.5;
   b.use(o.base, KIND.panel, HALL).box(x0, x1, 0, h, 0, d, 'xXYZ');
   b.use(o.fascia ?? t.color, KIND.paint, HALL).box(x0 - 0.04, x1 + 0.04, h - 0.04, h + 0.12, 0, d + 0.12).box(x0 - 0.02, x1 + 0.02, 0, 0.1, 0.02, d + 0.02, 'xXZ');
   const [w0, w1] = [x0 + 0.4, x1 - 0.4];
@@ -281,12 +285,13 @@ export function lineMap(t, kind, x, z, look = {}) {
 
 // ---------- the free places at the end walls ----------
 // ends(look) is a whole `ends` of a ticket hall: in the widest place an office, then ticket machines, a map and adverts; in the others
-// machines, a map and adverts. look: { counter: { kind, ...}, machines: { kind, count, ...}, map: { kind, ...}, steps: 'name of a board
-// of the file', adverts: true }. Leave a key out, or set it to false, and that is not made.
+// machines, a map and adverts. look: { counter: { kind, ...}, machines: { kind, count, sign, reload: { colours } , ...}, map: { kind, ...},
+// steps: 'name of a board of the file', adverts: true }. Leave a key out, or set it to false, and that is not made. reload: one machine
+// for the card after the row of ticket machines.
 export const ends = (look = {}) => function* (t, { n, wide, deep }) {
   const { sign, plain } = t, left = -wide / 2 + 0.15, right = wide / 2 - 0.15;
   let x = left;
-  if (look.counter && !n && wide > 8 && deep > 2.4) {
+  if (look.counter && !n && wide > 8 && deep >= (look.counter.d ?? COUNTER[look.counter.kind]) + 0.1) {
     const w = look.counter.w ?? 3.6;
     counter(t, look.counter.kind, x, x + w, look.counter);
     x += w + 0.6;
@@ -296,8 +301,10 @@ export const ends = (look = {}) => function* (t, { n, wide, deep }) {
   if (m) {
     const w = SIZE[m.kind][0] + 0.04, many = Math.min(m.count ?? 3, Math.floor((right - x) / w));
     if (many > 0) {
-      const x1 = machines(t, m.kind, x, many, m);
+      let x1 = machines(t, m.kind, x, many, m);
       if (m.sign && x1 - x > 0.9) sign(m.sign, (x + x1) / 2, 2.05, 0.05, Math.min(2.4, x1 - x), Math.min(2.4, x1 - x) / 8);
+      // One more for the card, if there is room.
+      if (m.reload && right - x1 > SIZE.reload[0] + 0.3) x1 = machines(t, 'reload', x1 + 0.3, 1, { ...m.reload, w: undefined });
       x = x1 + 0.3;
       yield;
     }
@@ -367,4 +374,108 @@ export const stands = (look = {}) => function* (t, { n, wide, island }) {
     bench(t, kind, x, -0.02, room, look.bench, -1);
   } else bench(t, kind, x, 0.2, room, look.bench);
   if (bins) bin(t, wide / 2 - 0.3, island ? 0.9 : 0.55, look.bin === true ? {} : look.bin);
+};
+
+// ---------- roofs ----------
+// roof(kind, look) is a whole `shell.roof`: the roof over the platforms, and its posts where the usual ones stand (t.posts), so that the
+// seats keep clear of them. kind: 'shed' (a corrugated roof that rises towards the track, on square posts with a rafter, a strut and a
+// red rod each; over a platform between two tracks it is a V, with the post in the middle). look: post, truss, rod, sheet, under, edge,
+// lamp (colours; edge is the colour of the line if it is missing), round (true: round posts).
+const ROOF = { post: 0x1f4f9e, truss: 0x1f4f9e, rod: 0xc8242f, sheet: 0xcfd3d4, under: 0xe9ebec, edge: null, lamp: 0xfff4dc };
+
+const spread = (from, to, step) => {
+  const n = Math.max(1, Math.round((to - from) / step));
+  return Array.from({ length: n + 1 }, (_, i) => from + ((to - from) * i) / n);
+};
+
+// The height of the underside of a ring of points [u, y, v] (from low v to high v) at v.
+const under = (ring, v) => {
+  for (let k = 1; k < ring.length; k++) {
+    const [p, q] = [ring[k - 1], ring[k]];
+    if (v <= q[2] || k === ring.length - 1) return p[1] + ((q[1] - p[1]) * Math.min(1, Math.max(0, (v - p[2]) / (q[2] - p[2]))));
+  }
+  return ring[0][1];
+};
+
+export const roof = (kind = 'shed', look = {}) => function* (t) {
+  if (kind !== 'shed') throw new Error(`There is no kind of roof "${kind}"`);
+  const o = { ...ROOF, ...look }, { b, L, posts, plain } = t, edge = o.edge ?? t.color;
+  // One roof for every stretch of posts: on the ground the ticket hall lies between two of them.
+  const stretches = [];
+  for (const u of posts) {
+    const last = stretches.at(-1);
+    if (last && u - last.at(-1) < 15) last.push(u);
+    else stretches.push([u]);
+  }
+  for (const [i, p] of L.platforms.entries()) {
+    const island = p.edges[0] >= 0 && p.edges[1] >= 0, track = p.edges[1] >= 0 ? 1 : -1;
+    const busy = L.stairs.filter((q) => q.platform === i).map((q) => [Math.min(q.u0, q.u1), Math.max(q.u0, q.u1)]);
+    for (const list of stretches) {
+      yield;
+      const [from, to] = [list[0] - 2, list.at(-1) + 2], us = spread(from, to, 6);
+      const ring = (u) => {
+        const [a, c] = [p.a(u), p.b(u)];
+        if (island) return [[u, FLOOR + 4.15, a - 0.3], [u, FLOOR + 3.55, (a + c) / 2], [u, FLOOR + 4.15, c + 0.3]];
+        const [lo, hi] = [FLOOR + 3.25, FLOOR + 3.95];
+        return track > 0 ? [[u, lo, a - 0.35], [u, hi, c + 1.1]] : [[u, hi, a - 1.1], [u, lo, c + 0.35]];
+      };
+      const rings = us.map(ring), lifted = rings.map((r) => r.map(([x, y, z]) => [x, y + 0.12, z]));
+      const n = rings[0].length;
+      const uv = (r, k) => [[k * 0.8, us[r - 1]], [k * 0.8 + 0.8, us[r - 1]], [k * 0.8 + 0.8, us[r]], [k * 0.8, us[r]]].map(([v, u]) => [u, v]);
+      b.use(o.sheet, KIND.ribs, { night: 0.06 }).skin(lifted, { closed: false, uvs: uv });
+      b.use(o.under, 0, { night: 0.45, lit: 0.27 }).skin([...rings].reverse(), { closed: false });
+      b.use(edge, KIND.paint, { night: 0.3 });
+      for (let r = 1; r < us.length; r++) {
+        for (const [k, flip] of [[0, true], [n - 1, false]]) {
+          const q = [rings[r - 1][k], rings[r][k], lifted[r][k], lifted[r - 1][k]];
+          b.face(flip ? q.reverse() : q);
+        }
+      }
+      for (const [r, flip] of [[0, false], [us.length - 1, true]]) {
+        for (let k = 0; k < n - 1; k++) {
+          const q = [rings[r][k], rings[r][k + 1], lifted[r][k + 1], lifted[r][k]];
+          b.face(flip ? q.reverse() : q);
+        }
+      }
+      // Posts, with a rafter, a strut and a rod.
+      for (const u of list) {
+        yield;
+        const r = ring(u), [a, c] = [p.a(u), p.b(u)];
+        const post = (v, h) => {
+          b.use(o.post, KIND.steel, { night: 0.4 });
+          if (o.round) b.tube([u, FLOOR, v], [u, h, v], 0.17, 0.15, plain ? 6 : 10, false);
+          else b.box(u - 0.14, u + 0.14, FLOOR, h, v - 0.14, v + 0.14, 'xXzZ');
+        };
+        const arm = (v0, v1, y0, y1, w, h) => b.beam([u, y0, v0], [u, y1, v1], w, h);
+        if (island) {
+          const m = (a + c) / 2, stairs = busy.some(([x, y]) => u > x - 0.6 && u < y + 0.6);
+          for (const v of stairs ? [m - STAIR / 2 - 0.3, m + STAIR / 2 + 0.3] : [m]) {
+            post(v, under(r, v) - 0.02);
+            b.use(o.truss, KIND.steel, { night: 0.4 });
+            for (const e of [a + 0.4, c - 0.4]) if (!stairs || Math.sign(e - m) === Math.sign(v - m)) arm(v, e, FLOOR + 2.85, under(r, e) - 0.05, 0.12, 0.2);
+            if (!plain) {
+              b.use(o.rod, KIND.paint, { night: 0.5 });
+              for (const e of [a + 0.4, c - 0.4]) if (!stairs || Math.sign(e - m) === Math.sign(v - m)) arm(v, e, FLOOR + 3.2, under(r, e) - 0.05, 0.03, 0.03);
+            }
+          }
+        } else {
+          const v = track > 0 ? a + 0.16 : c - 0.16, tip = track > 0 ? c + 0.9 : a - 0.9, mid = (v + tip) / 2;
+          post(v, under(r, v) - 0.02);
+          b.use(o.truss, KIND.steel, { night: 0.4 });
+          arm(v, tip, under(r, v) - 0.1, under(r, tip) - 0.06, 0.12, 0.2);
+          arm(v, mid, FLOOR + 2.6, under(r, mid) - 0.08, 0.1, 0.14);
+          if (!plain) {
+            b.use(o.rod, KIND.paint, { night: 0.5 });
+            arm(v, tip, FLOOR + 3.0, under(r, tip) - 0.06, 0.03, 0.03);
+          }
+        }
+      }
+      // Lamps under the roof.
+      b.use(o.lamp, 0, { glow: 0.9 });
+      for (let u = from + 1.5; u < to - 2; u += 3.6) {
+        const r = ring(u), [a, c] = [p.a(u), p.b(u)];
+        for (const v of island ? [a + (c - a) * 0.25, a + (c - a) * 0.75] : [(a + c) / 2]) b.box(u, u + 1.5, under(r, v) - 0.09, under(r, v) - 0.04, v - 0.07, v + 0.07, 'yxXzZ');
+      }
+    }
+  }
 };
