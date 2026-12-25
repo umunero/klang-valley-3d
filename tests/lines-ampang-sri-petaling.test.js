@@ -52,12 +52,12 @@ test('a station gets the old look, the newer look, or none, as its line says', (
   assert.equal(built('KJ33').own, null, 'other lines keep the usual look');
 });
 
-test('the looks add little: at most 3,000 triangles inside and 2,500 outside, and on weak devices nothing outside and 1,000 inside', () => {
+test('the looks add little: at most 3,500 triangles inside and 2,500 outside, and on weak devices nothing outside and 1,000 inside', () => {
   for (const code of [...OLD, ...NEW, ...Object.keys(OWN)]) {
     for (const plain of [false, true]) {
       const s = built(code, undefined, null, { plain }), was = usual[`${code} ${plain}`];
       const more = { inner: triangles(s, 'inner') - was.inner, outer: triangles(s, 'outer') - was.outer };
-      assert.ok(more.inner <= (plain ? 1000 : 3000) && more.outer <= (plain ? 0 : 2500) && more.inner + more.outer <= (plain ? 1500 : 5000), `${code}${plain ? ' on weak devices' : ''}: ${more.inner} inside, ${more.outer} outside`);
+      assert.ok(more.inner <= (plain ? 1000 : 3500) && more.outer <= (plain ? 0 : 2500) && more.inner + more.outer <= (plain ? 1500 : 5000), `${code}${plain ? ' on weak devices' : ''}: ${more.inner} inside, ${more.outer} outside`);
     }
   }
 });
@@ -75,6 +75,24 @@ test('the old stations have blue columns, the newer ones a maroon band, and each
     assert.ok(painted(s, MAROON, 'outer').length > 0, `${code}: maroon bands on the roof`);
     assert.ok(painted(s, SLAT, 'inner').length > 0, `${code}: a dark ceiling`);
     assert.equal(painted(s, INLAY, 'inner').length, 0, `${code}: no diamonds`);
+  }
+});
+
+test('the old halls have round columns, big fans and the yellow path for blind people, Pudu has orange columns, the newer halls only the path', () => {
+  const PATH = 0xf2c200, FAN = 0x2b2f33, ORANGE = 0xe39a4e;
+  for (const code of [...OLD, 'SP17']) {
+    for (const plain of [false, true]) {
+      const s = built(code, undefined, null, { plain }), at = `${code}${plain ? ' on weak devices' : ''}`;
+      assert.ok(painted(s, PATH, 'inner').length > 0, `${at}: the yellow path`);
+      assert.ok(painted(s, FAN, 'inner').length > 0, `${at}: fans`);
+      assert.equal(painted(s, ORANGE, 'inner').length, 0, `${at}: blue columns`);
+    }
+  }
+  for (const code of ['AG10', 'SP10']) assert.ok(painted(built(code), ORANGE, 'inner').length > 0, `${code}: orange columns`);
+  for (const code of NEW) {
+    const s = built(code);
+    assert.ok(painted(s, PATH, 'inner').length > 0, `${code}: the yellow path`);
+    assert.equal(painted(s, FAN, 'inner').length, 0, `${code}: no fans`);
   }
 });
 

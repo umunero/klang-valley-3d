@@ -2,36 +2,32 @@
 // pictures show and what is not known: docs/handover/lines-ampang-sri-petaling.md. The newer ones (Awan Besar to Putra Heights) are in
 // sripetaling.js, and the stations with a file of their own (Masjid Jamek, Plaza Rakyat, Hang Tuah) keep it.
 //
-// The look in short: round blue columns and blue boards, steel gates with red wings, grey ticket machines with a red frame, pale tiles
-// with dark diamonds, white beams under the ceiling; on the platform grey tiles, a wide yellow strip with yellow-black diamonds, arched green
+// The look in short: round blue columns with the name on a plate and blue boards, steel gates with red wings, grey ticket machines with a
+// red frame, pale tiles with dark diamonds, a yellow path for blind people, white beams and big fans under the ceiling; on the platform grey tiles, a wide yellow strip with yellow-black diamonds, arched green
 // steel trusses over the raised ones and a dark corrugated roof over the ones on the ground.
 
 import { FLOOR } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
-import { ends, gates, stands } from './parts.js';
+import { beams, columns, ends, fan, gates, guide, stands, together } from './parts.js';
 
 const WHITE = 0xece9e2, PANEL = 0xe3e1da, BLUE = 0x1d4e9f, STEEL = 0xc2c8cb, DARK = 0x2a2e33, GLASS = 0x9fc4cc, LAMP = 0xfff4dc;
 const TILE = 0xb9b5ac, INLAY = 0x36404c;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const GREEN = 0x2f8f5b;
 
-// The underside of the platforms above: white beams along and across, grey corrugated sheet between them, strip lights in the bays.
-// bay and beam: the colour of the sheet and of the beams, so that a station with another ceiling can use this one.
-export const ceilingOf = ({ bay = 0xb9bcbd, beam = WHITE } = {}) => function* ceiling({ b, plain }, { x0, x1, z0, z1, high, clear }) {
-  const bays = Math.max(1, Math.round((z1 - z0) / 3.2)), wide = (z1 - z0) / bays, rows = Array.from({ length: bays + 1 }, (_, i) => z0 + i * wide);
-  b.use(bay, KIND.ribs, { night: 0.62, lit: 0.3 });
-  for (let i = 0; i < bays; i++) for (const [p, q] of clear(rows[i], rows[i + 1])) b.face([[p, high, rows[i]], [q, high, rows[i]], [q, high, rows[i + 1]], [p, high, rows[i + 1]]]);
-  yield;
-  b.use(beam, KIND.paint, { night: 0.62, lit: 0.3 });
-  for (const z of rows) for (const [p, q] of clear(z - 0.1, z + 0.1)) b.box(p, q, high - 0.4, high, z - 0.1, z + 0.1, 'xXyzZ');
-  if (!plain) for (const [p, q] of clear(z0, z1)) for (let x = Math.ceil((p + 1.2) / 3.6) * 3.6; x < q - 1; x += 3.6) b.box(x - 0.1, x + 0.1, high - 0.4, high, z0, z1, 'xXyzZ');
-  yield;
-  b.use(LAMP, 0, { glow: 0.85 });
-  for (let i = 1; i < bays; i += 2) {
-    const z = (rows[i] + rows[i + 1]) / 2;
-    for (const [p, q] of clear(z - 0.1, z + 0.1)) for (let x = p + 1.2; x < q - 2.4; x += plain ? 7.2 : 3.6) b.box(x, x + 1.2, high - 0.44, high - 0.36, z - 0.07, z + 0.07, 'yxXzZ');
+// A few big ceiling fans in a row along the hall, where the ceiling is not open for the stairs: four, or two on weak devices.
+function* fans(t, { z0, z1, high, clear }) {
+  const z = z0 + 0.3 * (z1 - z0), most = t.plain ? 2 : 4;
+  let n = 0;
+  for (const [p, q] of clear(z - 1.4, z + 1.4)) {
+    for (let x = p + 3; x < q - 1.5 && n < most; x += t.plain ? 24 : 12, n++) fan(t, x, z, { high });
   }
-};
+  yield;
+}
+
+// The hall of an old station: round columns with the name of the station on a plate, the yellow guide path from the gates to the stairs,
+// and the fans. look: what to change in the columns (the colour, mostly).
+export const moreOf = (look = {}) => together(columns({ kind: 'round', color: BLUE, wide: 0.5, every: 9, plate: 'front', ...look }), guide(), fans);
 
 // Over the raised platforms: an arch of corrugated roof on blue columns, with green steel arches and a strip of glass at the top.
 // Over those on the ground: a flat roof that leans a little, on the same columns.
@@ -130,7 +126,8 @@ export default {
       }
     },
 
-    ceiling: ceilingOf(),
+    ceiling: beams({ sheet: 0xb9bcbd, beam: WHITE }),
+    more: moreOf(),
 
     // White panel up to the sill, blue steel frames with glass above: from the street and from the hall.
     *walls({ b, g }, { wide, high, door, end }) {

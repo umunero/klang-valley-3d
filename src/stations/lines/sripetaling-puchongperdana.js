@@ -10,5 +10,5 @@ const { codes: _codes, ...NEW } = SP;
 export default {
   ...NEW,
   codes: ['SP28'],
-  shell: { ...SP.shell, roof: roofOf({ sheet: [0xf2f3f3, KIND.panel], under: 0xb9bec2, band: 0xdfe2e3, rib: 0xf2f3f3, skylight: false, lean: 0.55, droop: 0.5 }) },
+  shell: { ...SP.shell, roof: roofOf({ sheet: [0xf2f3f3, KIND.panel], under: 0xb9bec2, band: 0xdfe2e3, rib: 0xf2f3f3, ribEvery: 20, skylight: false, lean: 0.55, droop: 0.5 }) },
 };
