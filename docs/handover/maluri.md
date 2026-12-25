@@ -114,8 +114,10 @@ Nothing here blocks the place. These are things the shared code could do better;
 7. **The piers of the bridge to Sunway Velocity** are generic grey; the real ones are red-orange. A colour option for bridge piers (`style` in `shared/stations.js`) would do.
 8. **The red base and the blue name sign "MALURI" of AG13** seen from the street are not in the Ampang look (`shell`); not built.
 9. **`wrap.js` buries its ground band on slopes** (the helper's `Skin` follows the ground); the pavilions A and A2 could look newer (cream tiles, a mosaic wall).
-10. **A floating grey slab and a thin dark line in the sky** are seen from about (1840, 1.7, 3600) looking north-east in some pictures. The files of this place were
-    searched (no long thin or high faces); it looks like something of the generic city (a pylon or wire of the map). Not found.
+10. **Found, not a fault: the "floating grey slab and thin dark line in the sky"** of some pictures. Rays through the pixels in the built game hit the buildings mesh of the
+    tile, not a file of this place. The camera of those pictures (1840, 1.7, 3600) stood *inside the footprint of the AEON Old Wing*, a solid building of the map (its walls
+    are in `solids`, so a player cannot get there). From underneath the roof is not drawn: one sees the sky, a box on the roof (the slab) and the long edge of
+    the south-east wall (the line). From the roof, from the street and in the overview, the building is closed. No change needed. Take such pictures from outside the footprint.
 
 ## What is open at Maluri
 
