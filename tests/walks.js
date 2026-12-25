@@ -152,6 +152,13 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
   test(`${name}: nobody looks through the stairs, past the ends of the steps`, () => assert.deepEqual(closed.slits(stairs.map((p) => p.id)), []));
   test(`${name}: there is a roof wherever the ground is open`, () => assert.deepEqual(closed.holes(), []));
   test(`${name}: nothing is drawn across the way, or people think there is no door`, () => assert.deepEqual(closed.across(), []));
+  test(`${name}: by day the rooms above the ground are lit as those under any roof, and those below not at all`, () => {
+    for (const [st, roofed] of [[low, 0], [high, 1]]) {
+      const kinds = stations.list[st.id].inner.objects.filter((o) => o.material === stations.room).flatMap(({ geometry: { attributes: { aInfo } } }) => Array.from({ length: aInfo.count }, (_, i) => aInfo.getX(i)));
+      assert.ok(kinds.length > 100, `${kinds.length} corners`);
+      assert.ok(kinds.every((kind) => +(kind > 127) === roofed), st === low ? 'below the ground' : 'above it'); // see richMaterial in materials.js
+    }
+  });
   test(`${name}: nobody comes through the walls from the street`, () => {
     // What stands on the ground, piece by piece: of stairs the part above it
     const { legs } = plan, open = legs.filter((leg) => !leg.deep || leg.top !== undefined).map((leg) => {

@@ -367,6 +367,29 @@ test('no bench stands where people come up the stairs to a platform', () => {
   }
 });
 
+test('the walls around the stairs can have the colour of the line', () => {
+  for (const code of ['KJ33', 'KJ31', 'AG12']) {
+    const usual = built(code), s = built(code, undefined, { inside: { stairs: RED } });
+    assert.ok(painted(s, RED, 'outer').length > 0 && !painted(usual, RED, 'outer').length && count(s, 'outer') === count(usual, 'outer'), code);
+  }
+});
+
+// Under a roof the light of the day is not blue, see richMaterial in materials.js.
+test('what is inside a station, and the floor of its platforms, is marked as under a roof', () => {
+  const marks = (s, part) => s[part].objects.map((o) => o.geometry.attributes.aInfo).filter(Boolean).map(({ array }) => {
+    let roofed = 0;
+    for (let i = 0; i < array.length; i += 4) if (array[i] > 127) roofed++;
+    return roofed / (array.length / 4);
+  });
+  for (const code of ['KJ33', 'AG12']) {
+    const s = built(code);
+    assert.ok(marks(s, 'inner')[0] === 1, `${code}: everything inside`);
+    const outside = marks(s, 'outer')[0];
+    assert.ok(outside > 0 && outside < 0.7, `${code}: outside only the floors and the walls of the stairs, ${outside}`);
+  }
+  assert.ok(marks(built('KJ12'), 'inner').every((share) => share === 0), 'below the ground there is no light of the day');
+});
+
 test('the usual benches can have the colour of the line', () => {
   for (const code of ['KJ33', 'KJ31', 'KJ9']) {
     const usual = built(code), s = built(code, undefined, { seat: RED });

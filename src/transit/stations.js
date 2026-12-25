@@ -236,7 +236,9 @@ export class Stations {
       legs: () => legs(tools, s),
       ways: () => waysShell(b, s, b.move),
     };
+    b.roofed = true;
     yield* platformShell(b, s);
+    b.roofed = false;
     for (const name in usual) {
       yield;
       if (mine[name]) yield* mine[name]({ ...tools, usual: usual[name] });
@@ -244,7 +246,9 @@ export class Stations {
       if (name === 'deck') s.roofAt = roofOver([b, g]); // what the boards over the platforms hang from
     }
     if (st.sunken) cutWalls(b, s);
+    b.roofed = true;
     if (L.stairs.length) yield* stairShafts(b, s);
+    b.roofed = false;
     yield;
     if (s.passage) yield* drawn(s.passage).shell(b, s, s.passage, terrain, { g, signs, walls, part: s.own?.part, plain: this.quality.plain });
     this.put(s, 'outer', meshOf(b, this.solid), this.open);
@@ -271,6 +275,7 @@ export class Stations {
       for (let i = 2; i < q.length; i++) tools.floors.push(...q[0], ...q[i - 1], ...q[i]);
     };
     const under = s.kind === 'under';
+    b.roofed = !under;
     if (under) {
       yield* this.entrances(s);
       yield* underRooms(tools);
@@ -320,6 +325,7 @@ export class Stations {
     if (under) yield* below(tools, passage);
     else {
       const rooms = new Build();
+      rooms.roofed = true;
       yield* above(tools, rooms, tools.g, passage, this.world.terrain);
       outline(tools, passage, this.world.terrain);
       yield;
@@ -942,14 +948,14 @@ function stairRoof(L, q) {
 
 // The walls around the stairs, where they pass through floors.
 function* stairShafts(b, s) {
-  const { L } = s;
+  const { L } = s, color = s.own?.file.inside?.stairs ?? C.panel;
   const raised = s.kind === 'high';
   for (const q of L.stairs) {
     yield;
     const [x0, x1] = span(q);
     const z0 = q.v - STAIR / 2, z1 = q.v + STAIR / 2;
     const hall = L.hall.y;
-    b.use(C.panel, KIND.panel, { night: 0.7 });
+    b.use(color, KIND.panel, { night: 0.7 });
     if (raised) {
       b.box(x0, x1, -2.05, FLOOR, z0, z1 + 0.001, '');
       b.face([[x0, -2.05, z0], [x1, -2.05, z0], [x1, FLOOR, z0], [x0, FLOOR, z0]]);
@@ -961,7 +967,7 @@ function* stairShafts(b, s) {
     // Closed sides below the steps.
     const lo = Math.min(hall, FLOOR), hi = Math.max(hall, FLOOR);
     const foot = raised ? q.u0 : q.u1, head = raised ? q.u1 : q.u0;
-    b.use(C.panel, KIND.panel, { night: 0.55 });
+    b.use(color, KIND.panel, { night: 0.55 });
     for (const [z, k] of [[z0, -1], [z1, 1]]) {
       const thin = 0.35;
       // Beside the front of the building it stands behind the windows, not in the same plane as the front: there the two would flicker.
@@ -983,7 +989,7 @@ function* stairShafts(b, s) {
       for (const u of range(from + 0.6, to - 0.6, 3.4)) for (const z of [z0, z1]) b.box(u - 0.05, u + 0.05, h(u), h(u) + ROOF + 0.05, z - 0.05, z + 0.05, 'xXzZ');
     } else {
       const f = [[head, lo, z0], [head, lo, z1], [head, -2.05, z1], [head, -2.05, z0]];
-      b.use(C.panel, KIND.panel, { night: 0.6 }).face(head > foot ? f.reverse() : f);
+      b.use(color, KIND.panel, { night: 0.6 }).face(head > foot ? f.reverse() : f);
     }
   }
 }
