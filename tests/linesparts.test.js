@@ -5,7 +5,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Build } from '../src/world/build.js';
 import { RAIL, THICK } from '../src/transit/turns.js';
-import { bench, bin, counter, ends, gates, lineMap, machine, machines, MAP, SIZE, stands } from '../src/stations/lines/parts.js';
+import { bench, bin, counter, COUNTER, ends, gates, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, wind } from '../src/stations/lines/parts.js';
+import { FLOOR, STAIR } from '../shared/station.js';
+import newLook from '../src/stations/lines/kelanajaya-new.js';
+import oldLook from '../src/stations/lines/kelanajaya.js';
 import { built } from './built.js';
 
 const RED = 0xc81e28, GREEN = 0x1fa347, BLUE = 0x1f3fa8, GOLD = 0xe0a020, PINK = 0xd0338a;
@@ -103,12 +106,13 @@ test('a row of machines has a stop around it and says where it ends', () => {
 
 // ---------- counters ----------
 
-test('both kinds of counter fill their place, stop people, and carry a board', () => {
+test('every kind of counter fills its place, stops people, and carries a board', () => {
   const seen = new Set();
-  for (const kind of ['booth', 'desk']) {
+  for (const kind of ['booth', 'desk', 'window']) {
     const t = tools(), d = counter(t, kind, -1.8, 1.8, { fascia: RED, frame: BLUE, sign: 'office' }), plain = tools(true);
     counter(plain, kind, -1.8, 1.8, {});
-    assert.ok(d > 1 && d < 2.6, `${kind}: ${d} deep`);
+    assert.ok(d > 0.5 && d < 2.6 && (kind !== 'window' || d <= 1), `${kind}: ${d} deep`);
+    assert.equal(d, room(kind));
     assert.equal(t.signs.length, 1);
     assert.equal(t.signs[0][0], 'office');
     assert.equal(t.boxes.length, 1);
@@ -121,8 +125,9 @@ test('both kinds of counter fill their place, stop people, and carry a board', (
     seen.add(key(t));
     console.log(`counter ${kind}: ${triangles(t)} triangles`);
   }
-  assert.equal(seen.size, 2);
+  assert.equal(seen.size, 3);
   assert.equal(run((t) => counter(t, 'booth', -1, 1)).signs.length, 0, 'a board without being asked for');
+  assert.throws(() => counter(tools(), 'nothing', 0, 3), /no kind of counter/);
 });
 
 // ---------- maps of the line ----------
@@ -147,6 +152,62 @@ test('every kind of line map has a band in the colour of the line, stops people 
   assert.throws(() => lineMap(tools(), 'nothing', 0, 0), /no kind of map/);
 });
 
+test('a map draws its line thick and its dots large, in rows that share the stops, and marks the station of the hall', () => {
+  // The first maps had a line of 2.4 cm and dots of 2.8 cm: a hair with specks.
+  for (const kind of Object.keys(MAP)) {
+    const [fw, fh] = mapFace(kind);
+    for (const n of [2, 5, 12, 25, 37, 60]) {
+      const { counts, dot, thick, at } = wind(n, fw, fh);
+      assert.equal(at.length, n);
+      assert.equal(counts.reduce((a, c) => a + c, 0), n);
+      assert.ok(Math.max(...counts) - Math.min(...counts) <= 1, `${kind} ${n}: ${counts}`);
+      assert.ok(dot > thick, 'the dots are wider than the line');
+      for (const [x, y] of at) assert.ok(Math.abs(x) + dot / 2 <= fw / 2 + 1e-9 && Math.abs(y) + dot / 2 <= fh / 2 + 1e-9, `${kind} ${n}: a dot is out of the face`);
+      const near = Math.min(Infinity, ...at.slice(1).map(([x, y], i) => Math.hypot(x - at[i][0], y - at[i][1])).filter((d) => d > 1e-9));
+      assert.ok(near >= dot * 1.3 - 1e-9, `${kind} ${n}: dots too close, ${near} for ${dot}`);
+      if (n <= 37) assert.ok(thick >= 0.055 && dot >= 0.085, `${kind} ${n}: line ${thick}, dots ${dot}`);
+    }
+  }
+  assert.ok(wind(37, ...mapFace('stand')).thick >= 0.065, 'the line of a standing map is three times as thick as the first one');
+  // A line of 37 stops with an interchange, and the hall at the twelfth.
+  const vertices = (t, hex) => {
+    const want = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], c = t.b.paint;
+    let n = 0;
+    for (let i = 0; i < c.length; i += 4) if (want.every((v, k) => c[i + k] === v)) n++;
+    return n;
+  };
+  const stops = Array.from({ length: 37 }, (_, i) => ({ station: { codes: { KJ: `KJ${i}` }, stops: [{ l: 0 }] } }));
+  const make = (swap) => {
+    const list = stops.map((q, i) => (swap && i === 30 ? { station: { ...q.station, codes: { KJ: 'KJ31', AG: 'AG12' } } } : q));
+    return { st: stops[12].station, lines: [{ id: 'KJ', stops: [list] }] };
+  };
+  for (const kind of Object.keys(MAP)) {
+    const draw = (s, plain = false) => {
+      const t = tools(plain);
+      t.s = s;
+      lineMap(t, kind, 0, kind === 'stand' ? 0.3 : 0.02, { band: RED });
+      return t;
+    };
+    const [flat, cross, weak] = [draw(make(false)), draw(make(true)), draw(make(false), true)], ink = 0x23272b;
+    assert.equal(vertices(flat, 0xffc928), 12, `${kind}: one halo round the station of the hall`);
+    assert.equal(vertices(weak, 0xffc928), 4);
+    assert.equal(vertices(flat, 0xffffff), 37 * 8, `${kind}: a white dot for each stop`);
+    assert.equal(vertices(cross, ink) - vertices(flat, ink), 8, `${kind}: the interchange is marked`);
+    assert.ok(vertices(weak, 0xffffff) > 0 && vertices(weak, 0xffffff) < vertices(flat, 0xffffff) / 2, `${kind}: weak devices draw every second dot`);
+    assert.ok(triangles(weak) < triangles(flat));
+    assert.equal(loose(flat).length, 0, `${kind}: ${loose(flat)[0]}`);
+    console.log(`map ${kind}, 37 stops: ${triangles(flat)} triangles, ${triangles(weak)} on weak devices`);
+  }
+  // A board of the file fills the whole face, and the face tells how large that is.
+  for (const kind of Object.keys(MAP)) {
+    const t = run((q) => lineMap(q, kind, 0, 0.1, { board: 'map', w: MAP[kind][0] + 0.4, h: MAP[kind][1] + 0.2 })), [fw, fh] = mapFace(kind, { w: MAP[kind][0] + 0.4, h: MAP[kind][1] + 0.2 });
+    assert.equal(t.signs.length, 1);
+    assert.ok(Math.abs(t.signs[0][4] - fw) < 1e-9 && Math.abs(t.signs[0][5] - fh) < 1e-9, `${kind}: the board is not the shape of the face`);
+    assert.ok(fw > mapFace(kind)[0] && fh > mapFace(kind)[1], 'a larger map has a larger face');
+  }
+  assert.throws(() => mapFace('nothing'), /no kind of map/);
+});
+
 // ---------- the end walls and the platform ----------
 
 const LOOK = { counter: { kind: 'booth', sign: 'office' }, machines: { kind: 'cabinet', sign: 'tickets' }, map: { kind: 'stand' }, steps: 'steps' };
@@ -167,8 +228,30 @@ test('the places at the end walls are filled from the left, in the order of the 
   const wide = run((q) => ends(LOOK)(q, { n: 0, wide: 12, deep: 3 })).signs.map(([what]) => what);
   assert.deepEqual(wide.slice(0, 2), ['office', 'tickets']);
   assert.ok(wide.some((what) => typeof what === 'number'), 'no adverts in a wide place');
-  assert.ok(!run((q) => ends(LOOK)(q, { n: 0, wide: 12, deep: 2 })).signs.some(([what]) => what === 'office'), 'an office where there is no room');
+  assert.ok(!run((q) => ends(LOOK)(q, { n: 0, wide: 12, deep: 0.9 })).signs.some(([what]) => what === 'office'), 'an office where there is no room');
   assert.ok(run((q) => ends(LOOK)(q, { n: 0, wide: 12, deep: 3 }, true)).boxes.length >= 3, 'office, machines and map stop people');
+});
+
+test('adverts are few and large: four in a place at the most, with room between them, and no two places begin with the same one', () => {
+  const posters = (n, wide, plain = false, look = {}) => run((q) => ends(look)(q, { n, wide, deep: 2.4 }), plain).signs.filter(([what]) => typeof what === 'number');
+  const first = [];
+  for (const [n, wide] of [[0, 18], [1, 14], [2, 2.4], [3, 1.2], [0, 30]]) {
+    const list = posters(n, wide);
+    assert.ok(list.length <= 4, `${n}: ${list.length} adverts`);
+    assert.equal(new Set(list.map(([what]) => what % 8)).size, list.length, `${n}: an advert twice`);
+    for (let i = 1; i < list.length; i++) assert.ok(list[i][1] - list[i - 1][1] - list[i][4] >= 1.2 - 1e-9, `${n}: the adverts are too close`);
+    for (const [, x, y, , w, h] of list) {
+      assert.ok(Math.abs(x) + w / 2 <= wide / 2 + 1e-9, `${n}: an advert outside its place`);
+      assert.ok(w >= 1 && h >= 2 && y + h < 2.9, `${n}: an advert of ${w} by ${h} at ${y}`);
+    }
+    assert.ok(posters(n, wide, true).length <= 2, 'weak devices get at most two');
+    if (n < 2 && wide < 20) first.push(list[0][0] % 8);
+  }
+  assert.equal(posters(0, 30).length, 4, 'a wide place gets four');
+  assert.equal(posters(2, 2.4).length, 1, 'one large advert in a place of 2.4 m');
+  assert.equal(posters(3, 1.2).length, 0, 'a place of 1.2 m is too narrow for a large advert');
+  assert.equal(new Set(first).size, first.length, `two walls begin with the same advert: ${first}`);
+  assert.equal(posters(0, 18, false, { adverts: false }).length, 0);
 });
 
 test('benches, a bin and the stands of a platform stop people, on both sides of an island', () => {
@@ -208,5 +291,97 @@ test('all pieces together build in a station above the ground, with the line dra
     console.log(`${code}: ${mine} triangles with the pieces, ${weak} on weak devices, usually ${usual}`);
     assert.ok(mine > usual && mine < usual + 5000, `${code}: ${mine} against ${usual}`);
     assert.ok(weak < mine && weak < usual + 1500, `${code}: ${weak} on weak devices`);
+  }
+});
+
+// ---------- roofs ----------
+
+// A stand-in for what a file gets in shell.roof: the platforms with their edges, the stairs, and where the usual posts stand.
+function over(platforms, stairs, posts, look, plain = false) {
+  const t = { ...tools(plain), L: { platforms, stairs }, posts };
+  for (const _ of roof('shed', look)(t));
+  return t;
+}
+const SIDE = { a: () => 4.55, b: () => 9.8, edges: [1, -1] }, ISLAND = { a: () => -4.4, b: () => 4.4, edges: [0, 1] };
+const STAIRS = [{ u0: 4, u1: 14.3, v: 0, platform: 0 }, { u0: -4, u1: -14.3, v: 0, platform: 0 }];
+
+test('a roof stands over its platform, on posts where the usual ones stand, and over nothing else', () => {
+  const posts = [-27, -18, -9, 0, 9, 18, 27];
+  for (const [name, platform, v0, v1] of [['beside a track', SIDE, 3.3, 10.3], ['between two tracks', ISLAND, -5.5, 5.5]]) {
+    const t = over([platform], [], posts, { round: name === 'beside a track' });
+    assert.ok(triangles(t) > 100 && triangles(t) < 1500, `${name}: ${triangles(t)} triangles`);
+    for (const [x, y, z] of points(t)) {
+      assert.ok(x > -29.1 && x < 29.1, `${name}: ${x} is beyond the posts`);
+      assert.ok(y > FLOOR - 1e-6 && y < FLOOR + 4.6, `${name}: ${y} is not between the platform and the roof`);
+      assert.ok(z > v0 && z < v1, `${name}: ${z} is not over the platform`);
+    }
+    // Each post stands on the platform: something reaches down to its floor at the place of the post.
+    for (const u of posts) assert.ok(points(t).some(([x, y]) => Math.abs(x - u) < 0.2 && y < FLOOR + 0.01), `${name}: no post at ${u}`);
+    const weak = over([platform], [], posts, {}, true);
+    assert.ok(triangles(weak) <= triangles(t), `${name}: weak devices get a heavier roof`);
+    console.log(`roof ${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices`);
+  }
+});
+
+test('a roof between two tracks keeps its posts out of the way of the stairs', () => {
+  const t = over([ISLAND], STAIRS, [-18, -9, 0, 9, 18]);
+  for (const [x, y, z] of points(t)) if (y < FLOOR + 0.01 && Math.abs(Math.abs(x) - 9) < 5 && Math.abs(Math.abs(x) - 9) > 0.01) assert.ok(Math.abs(z) > STAIR / 2, `a post stands on the stairs at ${x}, ${z}`);
+  // At the stairs there are two posts, one on each side; elsewhere one in the middle.
+  const feet = (u) => new Set(points(t).filter(([x, y]) => Math.abs(x - u) < 0.2 && y < FLOOR + 0.01).map(([, , z]) => Math.round(z * 2) / 2));
+  assert.ok(feet(9).size >= 2 && ![...feet(9)].some((z) => Math.abs(z) < STAIR / 2), 'no posts beside the stairs');
+  assert.ok([...feet(0)].some((z) => Math.abs(z) < 0.2), 'no post in the middle');
+});
+
+test('where the ticket hall lies between two roofs, nothing hangs over it', () => {
+  const t = over([SIDE], [], [-30, -21, -12, 12, 21, 30], {});
+  for (const [x] of points(t)) assert.ok(Math.abs(x) > 12 - 2.2 - 1e-6, `something hangs over the hall at ${x}`);
+});
+
+test('a counter needs only the room it says; where the place is not deep enough a flatter kind is built, or none', () => {
+  const stops = (kind, deep, wide = 12) => {
+    const t = tools();
+    for (const _ of ends({ counter: { kind } })(t, { n: 0, wide, deep })) { /* run it */ }
+    return t.boxes.filter(([x0, x1, , z1]) => x1 - x0 > 2 && z1 > 0.5);
+  };
+  for (const kind of ['booth', 'desk', 'window']) {
+    const t = tools(), d = counter(t, kind, 0, 3.6, {});
+    assert.ok(d <= COUNTER[kind] + 0.4 && d >= COUNTER[kind], `${kind}: ${d} deep, ${COUNTER[kind]} said`);
+    const [here] = stops(kind, room(kind) + 0.1);
+    assert.ok(here && Math.abs(here[3] - room(kind)) < 1e-9, `${kind}: not built in a place that is deep enough`);
+  }
+  // The same file in places of 2.4 m (above the ground), 1.2 m (on the ground), and 0.9 m.
+  const depth = (deep) => stops('booth', deep)[0]?.[3];
+  assert.ok(Math.abs(depth(2.4) - room('booth')) < 1e-9, 'a booth in 2.4 m');
+  assert.ok(Math.abs(depth(2) - room('desk')) < 1e-9, 'a desk where the booth does not fit');
+  assert.ok(Math.abs(depth(1.2) - room('window')) < 1e-9, 'a window on the ground');
+  assert.equal(depth(0.9), undefined, 'something in a place that is too shallow');
+  for (const deep of [2.4, 2, 1.2, 0.95]) assert.ok(stops('booth', deep)[0][3] <= deep, `sticks out of ${deep} m`);
+  // The widest place only, and wide enough: 2.4 m for a window, with the machines beside it.
+  assert.equal(stops('window', 1.2, 6).length, 0, 'a window in a place that is too narrow');
+  assert.equal(stops('window', 1.2, 7.5).length, 1);
+  assert.throws(() => stops('nothing', 2.4), /no kind of counter/);
+});
+
+test('at real stations, a hall on the ground gets a flat counter by itself, and still has room for machines, a map and adverts', () => {
+  const look = { counter: { kind: 'booth', sign: 'office' }, machines: { kind: 'cabinet', sign: 'tickets', count: 3 }, map: { kind: 'stand' }, steps: 'steps' };
+  const boards = { office: { text: 'Office' }, tickets: { text: 'Tickets' }, steps: { text: 'Steps' } };
+  for (const code of ['KJ4', 'AG12']) {
+    const s = built(code, undefined, { boards, inside: { ends: ends(look) } }), flat = s.stands.filter(([x0, x1, z0, z1]) => x1 - x0 > 0.7 && x1 - x0 < 1.1 && z1 - z0 > 2.3);
+    assert.equal(flat.length, 1, `${code}: ${flat.length} flat counters, stands ${JSON.stringify(s.stands.map((a) => a.map((v) => +v.toFixed(1))))}`);
+    assert.ok(s.stands.length > 3, `${code}: no machines or map beside it`);
+  }
+});
+
+// The places of real halls are 2.4 m deep above the ground, not what a test would choose. A counter that asks for more than that never appears.
+const COUNTERS = (s) => s.stands.filter(([x0, x1, z0, z1]) => Math.min(x1 - x0, z1 - z0) > 1.7 && Math.max(x1 - x0, z1 - z0) > 3.3);
+test('at real stations, in the real places, the counter is built', () => {
+  for (const [code, look] of [['KJ21', oldLook], ['KJ20', oldLook], ['KJ31', newLook], ['KJ33', newLook], ['KG05', null]]) {
+    const usual = built(code, undefined, { inside: {} }), mine = look ? built(code, undefined, look) : null;
+    assert.equal(COUNTERS(usual).length, 0, `${code}: the usual hall has a counter`);
+    for (const kind of ['booth', 'desk']) {
+      const s = built(code, undefined, { boards: { office: { text: 'Office' } }, inside: { ends: ends({ counter: { kind, sign: 'office' } }) } });
+      assert.equal(COUNTERS(s).length, 1, `${code} ${kind}: ${COUNTERS(s).length} counters in a place of 2.4 m`);
+    }
+    if (mine) assert.equal(COUNTERS(mine).length, 1, `${code}: its own look has no counter`);
   }
 });
