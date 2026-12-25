@@ -73,9 +73,12 @@ test('its walls are closed on both sides, and where one looks in from the hall t
   for (const way of WAYS) for (const k of [-1, 1]) {
     const { faces, g } = made(way), l = Math.hypot(...way.dir), n = [(-way.dir[1] / l) * -k, (way.dir[0] / l) * -k];
     // At 2.5 m up over the steps, 5 m from the hall.
-    const [u, v] = spot(way, 5, k * way.half), hit = (list) => list.some(({ p, n: m }) => m[0] * n[0] + m[2] * n[1] > 0.95 && cover(p, n, u, F + 3.2, v));
-    assert.ok(hit(faces) === (way.glass !== k), `side ${k}`);
-    if (way.glass === k) assert.ok(g.idx.length > 0);
+    const hit = (s, y) => { const [u, v] = spot(way, s, k * way.half); return faces.some(({ p, n: m }) => m[0] * n[0] + m[2] * n[1] > 0.95 && cover(p, n, u, F + y, v)); };
+    assert.ok(hit(5, 3.2) === (way.glass !== k), `side ${k}`);
+    if (way.glass !== k) continue;
+    assert.ok(g.idx.length > 0);
+    // The ceiling of the hall reaches up to the glass. The white wall over it begins above that ceiling, or its lower edge shines below it.
+    for (const s of [6, 7, 8]) assert.deepEqual([hit(s, hall.high + 0.005), hit(s, hall.high + 0.04)], [false, true], `${s} m from the hall`);
   }
 });
 
