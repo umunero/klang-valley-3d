@@ -6,7 +6,7 @@
 
 import * as THREE from 'three';
 import { richMaterial } from '../../world/materials.js';
-import { HALL_FLOOR, HALL_MIRROR, HALL_NUMBERS } from './hallmirror.js';
+import { HALL_FLOOR, HALL_MIRROR } from './hallmirror.js';
 import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, REDFROM, SLOTS, SMOOTH, TONE } from './kit.js';
 import { BEHIND, BLACK, COLUMNS, DOORS, EDGE, FLOORS, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
 import { PATTERN } from './redwall.js';
@@ -458,7 +458,7 @@ function surface(key, { color, light }, { st, up, map, wide, tall, over }, optio
     ...moving, options, top: TOP + HALL_MIRROR, color, light,
     uniforms: {
       uRoom: { value: new THREE.Vector3(st.x, st.y + up, st.z) }, uAlong: { value: new THREE.Vector2(st.tx, st.tz) }, uBoards: { value: map },
-      uWide: { value: list(wide, WIDES * 2) }, uTall: { value: list(tall, COUNT * 2) }, uOver: { value: list(over, 2) }, ...HALL_NUMBERS,
+      uWide: { value: list(wide, WIDES * 2) }, uTall: { value: list(tall, COUNT * 2) }, uOver: { value: list(over, 2) },
     },
   });
 }

@@ -151,8 +151,8 @@ shows in it, but the lamps do, as long streaks. The white panels are glossy and 
 new surface takes at most 0.7 of 2.7 ms, the mirror alone 0.2 ms. Weak devices keep the usual surface.
 
 **How long the program of the mirrors takes to be made.** It is made in the background when somebody comes near, and until then the usual surface is there. On Windows this
-took 45 seconds for a while, and nobody saw it on the Mac: Windows writes out a function anew at every place that calls it, and a loop once for every round. So the room and the hall are each looked into at one place only
-(`seenFrom` in [mirror.js](../../src/stations/bukitbintang/mirror.js)), and the lights of the shops are counted in a loop whose length is a uniform. Now it takes about 13 seconds on a Surface Pro 7+.
+took 45 seconds for a while, and nobody saw it on the Mac: Windows writes out a function anew at every place that calls it. So the room and the hall are each looked into at one place only
+(`seenFrom` in [mirror.js](../../src/stations/bukitbintang/mirror.js)). A loop whose length is a uniform is made quicker still (4 seconds less for the lights of the shops), but it costs 1.5 to 2 ms more in every picture: so no.
 
 **In the game:** 2 m over the hall the picture goes dark for a moment and the street begins. What is above that is only there to be looked at.
 

@@ -33,12 +33,7 @@ const vec = (...x) => `vec${x.length}(${x.map(n).join(', ')})`, many = (type, li
 
 export const HALL_FLOOR = FLOORS.hall - 0.02; // from here up it is the hall
 
-// How many things shine in its walls. Windows writes out a loop when it knows how long it is, and needed four seconds more to make this program:
-// so it is told only when the picture is drawn.
-export const HALL_NUMBERS = { uShines: { value: SHINES.length } };
-
 export const HALL_MIRROR = /* glsl */ `
-uniform int uShines;
 const float HF = ${n(FLOORS.hall)}, HR = ${n(FLOORS.hall + hall.high)}, HN = ${n(HALL_WALL)}, HS = ${n(RED)}, ROW = ${n(COLUMNS.v)}, HLONG = ${n(COLUMNS.long / 2)}, HWIDE = ${n(COLUMNS.wide / 2)};
 const float ROWS[${rows.length}] = float[${rows.length}](${rows.map(({ v }) => n(v)).join(', ')}); // the columns, the first one is the long row
 const vec3 HWHITE = vec3(0.51, 0.497, 0.468);
@@ -109,7 +104,7 @@ vec4 columnSeen(vec3 p, vec3 r, vec2 rough, float best) {
 
 // The shops and machines with screens that the ray meets, over what lies behind them.
 vec3 shinesSeen(vec3 p, vec3 r, vec2 rough, float best, vec3 c) {
-  for (int i = 0; i < uShines; i++) {
+  for (int i = 0; i < ${SHINES.length}; i++) {
     vec4 a = SHINEAT[i];
     float away = -dot(r.xz, a.zw), t = dot(p.xz - a.xy, a.zw) / max(away, 1e-3); // it is only seen from its front
     if (away < 1e-3 || t < 0.0 || t > min(best + 4.0, 30.0)) continue;
@@ -123,7 +118,7 @@ vec3 shinesSeen(vec3 p, vec3 r, vec2 rough, float best, vec3 c) {
 // The light that falls from them on a place. The ceiling is not quite matt: over the shop it glows orange.
 vec3 shinesOn(vec3 p, vec3 w) {
   vec3 sum = vec3(0.0);
-  for (int i = 0; i < uShines; i++) {
+  for (int i = 0; i < ${SHINES.length}; i++) {
     vec4 a = SHINEAT[i];
     vec3 box = SHINEBOX[i], d = vec3(a.x, HF + box.y, a.y) - p;
     float q = dot(d, d);
