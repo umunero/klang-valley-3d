@@ -31,16 +31,21 @@ Faults mended on the way. All but the last three are in `main` too:
 - People walked right through the columns below raised stations. They are solid now.
 - A door between about 2 and 15 m from the middle opened behind the stairs, at stations with a platform on each side. It moves
   to the closer end of the stairs now (0.9 or 16.05 m).
+- Behind such a door the arrow led people back into the gates, because it let them turn to the stairs before the end of the railing: in by
+  B and D at Imbi they stood still (mended at 11:55).
 - A bench could stand 2 m before the stairs of a platform in the middle, right where the arrow points (Pasar Seni).
 - Two exits that share a gallery: the arrow took the first one, not the one of the route.
 - Where the stairs of a far exit lead back towards the middle, people fell through its bridge. The same for walls that a `shell`
   draws far from the middle of its station: nobody bumped into them.
 - The beams between the columns hung 25 cm through the ceiling of a gallery.
+- **What a file puts into a ticket hall** (new in this branch, mended at 11:40): the arrow led people from the gates to the stairs, and
+  from one platform to the other, straight into it. On the ground that happened with everything 1.2 m deep at the end walls. Now
+  the usual way is taken only where nothing stands on it. At the foot of the stairs nobody is led back into their railing any more.
 
 ## For the places
 
 **All**: two exits on one side need 3.5 m between their bridges. A test walks through every station that has such exits, also those
-you add (Imbi has five exits, it passes). A station file without an entry in `shared/stations.js` is left out with a message now;
+you add, and another one lets the arrow lead in and out by every exit in `shared/stations.js` (Imbi has five exits, it passes). A station file without an entry in `shared/stations.js` is left out with a message now;
 before, no station could be built then.
 
 **B2 KLCC**, tried in the game: top level `escalator: 0x1c9aa0`; in `room` `column: { wide: 1.1, color: 0xa9aeb2, foot: 0x7d8387 },
@@ -75,14 +80,17 @@ clash, but for one line of KL Sentral: of the two `import ... from './kinds.js'`
 
 ## Checked
 
-- `npm test`: 408 pass, 0 fail. `npm run build` works.
+- `npm test`: 425 pass, 0 fail. `npm run build` works.
 - Joined with each of these branches as they were at 10:26, everything passes: `bukit-bintang-monorail`, `place-imbi-hang-tuah`,
   `place-trx-cochrane`, `place-abdullah-hukum-bandar-utama`, `place-masjid-jamek`, `b1-helper-lalaport`, `klcc-platform`, KLCC,
   KL Sentral, Pasar Seni, `trains`, `avatar`.
 - The look of a line: with no file in `src/stations/lines/` all 175 stations are the same as before, triangle by triangle and wall by
   wall. With the example: 6,864 walks from everywhere in ten ticket halls, all arrive; looked at in the game at Kelana Jaya Line
-  stations (hall, platform, street, entrances of two stations below ground), by day and night, and on a phone screen on "lowest". The
-  test of the files was broken on purpose in five ways, and noticed all five.
+  stations (hall, platform, street, entrances of two stations below ground), by day and night, and on a phone screen on "lowest".
+- Things in the halls: 1,808 walks through all 153 stations above the ground, with every free place at the end walls and on the platforms
+  full, and four times more with up to 2,300 things standing all over the halls. Nobody is led back or into them, but for three
+  walks at KJ4, where something stood 0.5 m before the usual ticket machines. The same 5 walks as above get stuck.
+- The code was broken on purpose in 26 ways, and the tests noticed all of them.
 - A test walks at 10 kinds of stations out by every exit, in to every platform, from bridges, stairs and beside the stairs, and from
   everywhere in the ticket hall. A probe over all stations above the ground: 1,808 walks, none with a jumping arrow, 5 stuck. Another
   one from every free place of ten ticket halls: 6,973 walks, all arrive.
@@ -91,7 +99,8 @@ clash, but for one line of KL Sentral: of the two `import ... from './kinds.js'`
   and night, and from its hall; Pasar Seni from its hall; Bangsar from the bridge.
 - Looked at: platform of KLCC; Pasar Seni out by D; Bukit Bintang with own roof, deck, moved columns and road, by day and night,
   from the street, on the platform and out of the train, on "high" and on "lowest"; other monorail stations from the train.
-- Two reviews by helpers that did not see each other. What they found is mended or stands under "Not checked" and "Ideas".
+- Three reviews by helpers that did not see each other, the last one of the looks of the lines. What they found is mended or stands
+  under "Not checked" and "Ideas".
 - The time of one game step while somebody walks, on the desktop PC, in millionths of a second: `main` 44 to 73, with the walk 63 to
   89, with this branch 64 to 95. The differences between the last two are smaller than between two rounds.
 
