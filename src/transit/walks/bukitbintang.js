@@ -4,7 +4,7 @@
 // high the ceiling is there, where to go and what to do. All sizes and coordinates come from plan.js there.
 
 import { GATE, gateRow } from '../../../shared/station.js';
-import { BEHIND, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, OPENINGS, OVER, PLATFORM, RED, SHAFT, SIDE_OPENING, SIDE_STAIR, STAIRS } from '../../stations/bukitbintang/plan.js';
+import { BEHIND, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, OPENINGS, OVER, PLATFORM, RED, SHAFT, SIDE_OPENING, SIDE_STAIR, STAIRS } from '../../stations/bukitbintang/plan.js';
 import { BODY, views } from '../turns.js';
 
 const TURN = ESCALATOR.plate + 0.8; // so far from the slope of an escalator people turn to it, and away from it
@@ -20,7 +20,7 @@ const FAR = 45; // metres: points in the hall that are further apart are not lin
 // escalators and behind the columns, then outside them towards Lot 10 and Pavilion, then towards Low Yat and Jalan Alor.
 const SPOTS = [
   ...[-38.6, -33, -26, -20.2, -12.4, -4.7, 0.4, 5.5, 13, 21, 25.4, 29.4].map((u) => [u, PAST]), ...[-38.6, -28.2, -17, -5.6, 5.6, 17, 25].map((u) => [u, BEYOND]),
-  [-50.8, -5], [-50.8, 1], [-60, 0.6], [-61, -8], [-70.6, 0.8], [-71.6, 5.4], [-80, 0.8], [-91, 1], [-98.5, -4], [-103, -8], [-108, 0.5], [-116, 1.6], [-118, -7.5], [-131, -8], [-138, -9.2], [-136, -12.6],
+  [-50.8, -5], [-50.8, 1], [-60, 0.6], [-61, -8], [-70.6, 0.8], [-71.6, 5.4], [-80, 0.8], [-91, 1], [-98.5, -4], [-103, -8], [-108, 0.5], [-116, 1.6], [-118, -7.5], [-125.2, -5.4], [-131, -8], [-133.8, -12.9],
   [34.6, -0.7], [38, -4.5], [41.4, -8.2], [43, -12.5], [42, -0.8], [49, 1], [55.5, 1], [62.4, 0.9], [66.6, 2.4], [69, 6.4],
 ];
 
@@ -156,7 +156,7 @@ function build([st]) {
     const dx = q.x + q.tx * u - q.tz * v - st.x, dz = q.z + q.tz * u + q.tx * v - st.z;
     return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx];
   };
-  const walls = HALL.map((p, i) => [p, HALL[(i + 1) % HALL.length]]), stands = ([u, v]) => !boxes.some(([a, b, c, d]) => u > a - BODY && u < b + BODY && v > c - BODY && v < d + BODY) && walls.every(([a, b]) => beside([u, v], a, b) > BODY);
+  const walls = [HALL, BOX].flatMap((ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]])), stands = ([u, v]) => !boxes.some(([a, b, c, d]) => u > a - BODY && u < b + BODY && v > c - BODY && v < d + BODY) && walls.every(([a, b]) => beside([u, v], a, b) > BODY);
   const free = hall.filter((id) => stands(place(id))), spots = free.map(place);
   for (const id of hall) if (!free.includes(id)) delete points[id];
   const known = links.filter((row) => row.every((id) => points[id])); // a lane behind which a column stands is none

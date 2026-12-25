@@ -8,7 +8,7 @@ import * as THREE from 'three';
 import { toWorld } from '../shared/station.js';
 import station from '../src/stations/bukitbintang.js';
 import { Follow } from '../src/life/player.js';
-import { SIGNS } from '../src/stations/bukitbintang/concourse.js';
+import { SIGNS, hall } from '../src/stations/bukitbintang/concourse.js';
 import { COLUMNS, EDGE, ESCALATORS, FLOORS, PLATFORM } from '../src/stations/bukitbintang/plan.js';
 import { Planner } from '../src/transit/planner.js';
 import { built, terrain } from './built.js';
@@ -69,6 +69,15 @@ test('every place in the station is reached from every other', () => {
     const { seconds } = passage.to(goal);
     assert.deepEqual(passage.points.filter((p) => seconds[p.i] === Infinity).map((p) => p.id), [], goal);
   }
+});
+
+test('no straight way of the guide in the hall leads through a wall as it is drawn', () => {
+  const { points, links, frames } = passage.plan, edges = [hall.outline, ...hall.blocks].flatMap((ring) => ring.map((p, i) => [p, ring[(i + 1) % ring.length]]));
+  const at = (id) => { const [f, u, v] = points[id], q = frames[f - 1]; return f ? own({ x: q.x + q.tx * u - q.tz * v, z: q.z + q.tz * u + q.tx * v }) : [u, v]; };
+  const side = ([a, b], [c, d], [e, f]) => Math.sign((c - a) * (f - b) - (d - b) * (e - a)), crosses = (p, q, a, b) => side(p, q, a) * side(p, q, b) < 0 && side(a, b, p) * side(a, b, q) < 0;
+  const flat = links.flatMap((row) => row.slice(1).map((id, i) => [row[i], id])).filter((pair) => pair.every((id) => Math.abs(points[id][3] - (st.ys[0] + FLOORS.hall)) < 0.01));
+  assert.ok(flat.length > 300, `${flat.length} ways`);
+  assert.deepEqual(flat.filter(([p, q]) => edges.some(([a, b]) => crosses(at(p), at(q), a, b))).map((pair) => pair.map((id) => `${id} (${at(id).map((n) => n.toFixed(1))})`).join(' to ')), []);
 });
 
 test('the rooms it knows have their floors where people stand', () => {
