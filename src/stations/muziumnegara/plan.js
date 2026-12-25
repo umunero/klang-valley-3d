@@ -14,8 +14,8 @@ export const PLAN = {
   // The two escalators from the platform come up through the floor.
   wells: [{ level: 0, at: [WELL.head, 0], dir: west, long, half: WELL.half, open: true }, { level: 0, at: [-WELL.head, 0], dir: east, long, half: WELL.half, open: true }],
   exits: [
-    { name: 'A', at: [-65.5, -24], dir: south, board: 'pintuA', way: [[-18, 3.6], [-20, 0], [-65.5, 0]] },
-    { name: 'B', at: [-44.5, 25], dir: north, board: 'pintuB', way: [[-18, 3.6], [-20, 0], [-44.5, 0]] },
+    { name: 'A', at: [-65.5, -24], dir: south, board: 'pintuA' },
+    { name: 'B', at: [-44.5, 25], dir: north, board: 'pintuB' },
   ],
   // To KL Sentral: no street, but it lies behind the gates.
   links: [{ name: 'C', at: [62.6, -7], dir: south, long: 1, half: 3.5, open: true }],

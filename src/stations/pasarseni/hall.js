@@ -59,7 +59,6 @@ export const boards = {
   goWest: { lines: [['B', 'Jalan Sultan Mohamed, bus hub', 'left'], ['C', 'LRT Pasar Seni', 'right'], [null, 'A: behind you', 'down']], w: 510, h: 184, back: SIGN },
   toA: { lines: [['A', 'Jalan Sultan', 'up'], [null, 'Petaling Street']], w: 381, h: 118, back: SIGN },
   trains: { lines: [['1', 'to Kajang', 'up'], ['2', 'to Kwasa Damansara', 'up']], w: 381, h: 118, back: MRT },
-  platform: { lines: [['1', 'to Kajang', 'down'], ['2', 'to Kwasa Damansara', 'down']], w: 600, h: 131, back: MRT },
   ...Object.fromEntries(['A', 'B', 'C'].map((k) => [`floor${k}`, { text: k, ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 }])),
   rivers: { w: 480, h: 120, paint: rivers },
 };

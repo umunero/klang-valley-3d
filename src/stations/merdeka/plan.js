@@ -16,9 +16,9 @@ export const PLAN = {
   // The two escalators from the platform come up through the floor.
   wells: [{ level: 0, at: [WELL.head, 0], dir: toAD, long, half: WELL.half, open: true }, { level: 0, at: [-WELL.head, 0], dir: toB, long, half: WELL.half, open: true }],
   exits: [
-    { name: 'A', at: [25, 13], dir: north, board: 'pintuA', way: [[26, 0], [25, 9]] },
-    { name: 'B', at: [-72, -9], dir: toB, board: 'pintuB', way: [[-24, -8.2], [-34, -8.2]] },
-    { name: 'D', at: [25, -11], dir: south, board: 'pintuD', way: [[26, 0], [25, -9]] },
+    { name: 'A', at: [25, 13], dir: north, board: 'pintuA' },
+    { name: 'B', at: [-72, -9], dir: toB, board: 'pintuB' },
+    { name: 'D', at: [25, -11], dir: south, board: 'pintuD' },
   ],
   // The way to the LRT: no street, no ticket.
   links: [{ name: 'C', at: [11, 12], dir: north, long: 1, half: 2.4, open: true }],

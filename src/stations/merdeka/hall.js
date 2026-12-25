@@ -195,7 +195,6 @@ export const boards = {
   goAD: { lines: [['A', 'Jalan Hang Jebat', 'up'], ['D', '118 Mall', 'up'], ['C', 'Plaza Rakyat LRT', 'right']], w: 510, h: 184, back: SIGN },
   backB: { lines: [['B', 'Stadium Negara', 'up'], ['C', 'Plaza Rakyat LRT', 'left']], w: 381, h: 118, back: SIGN },
   toTrains: { lines: [[null, 'to Kajang', 'up'], [null, 'to Kwasa Damansara', 'up']], w: 381, h: 118, back: MRT },
-  platform: { lines: [[null, 'to Kajang', 'down'], [null, 'to Kwasa Damansara', 'down']], w: 600, h: 131, back: MRT },
   ...Object.fromEntries(['A', 'B', 'C', 'D'].map((k) => [`floor${k}`, { text: k, ink: '#15181d', back: '#f2c417', w: 88, h: 88, weight: 800 }])),
   ...Object.fromEntries(STATES.map((name, i) => [`state${i}`, pillar(name)])),
   rukun: { w: 900, h: 212, paint: rukun },

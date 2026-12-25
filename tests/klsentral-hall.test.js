@@ -109,7 +109,7 @@ test('whoever walks in the hall gets from every stair to every other', () => {
   for (const from of ends) {
     for (const to of ends) {
       if (from === to) continue;
-      const spots = [front(from), ...ends.flatMap((e) => e.way ?? []), ...plan.corners, front(to)], seen = new Set([0]), next = [0];
+      const spots = [front(from), ...plan.corners, front(to)], seen = new Set([0]), next = [0];
       while (next.length) {
         const i = next.pop();
         spots.forEach((q, k) => { if (!seen.has(k) && open(spots[i], q)) seen.add(k), next.push(k); });
@@ -127,7 +127,7 @@ test('whoever walks in the hall gets from every stair to every other', () => {
     }
   }
   // The ticket machines stand along a wall, and the stair of the exit is clear of them.
-  for (const e of plan.exits) for (const w of walls) assert.ok(!meet([...e.way.at(-1), ...front(e)], w), `a wall on the last way to ${e.name}`);
+  for (const e of plan.exits) assert.ok(plan.corners.some((c) => !walls.some((w) => meet([...c, ...front(e)], w))), `from no corner one gets straight to ${e.name}`);
 });
 
 // ---------- the walk ----------

@@ -99,7 +99,7 @@ test('what stands on the floor and hangs in the hall is right', () => {
   for (const { at } of plan.marks) assert.ok(inRoom(...at) && !over(at, 0.6) && !post(at, 0.6), `the arrow at ${at}`);
   for (const { at, w = 0 } of plan.boards) assert.ok(inRoom(...at) && !over(at, w / 2) && !post(at, w / 2), `the board at ${at}`);
   // The names on the boards to the trains are those of the line.
-  const board = merdeka.boards.platform.lines, line = network.lines.find((l) => l.stops.flat().some((q) => q.station === mrt));
+  const board = merdeka.boards.toTrains.lines, line = network.lines.find((l) => l.stops.flat().some((q) => q.station === mrt));
   assert.deepEqual(board.map((row) => row[1].replace('to ', '')).sort(), [...line.ends].sort());
 });
 

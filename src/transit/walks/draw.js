@@ -1,5 +1,5 @@
 // What the ways on foot between two stations are drawn with: floors, walls with doors and windows, stairs with escalators, lamps,
-// columns and the boards that show the way. jamekrooms.js and walkrooms.js build their rooms from them.
+// columns and the boards that show the way. jamekrooms.js and rooms.js build their rooms from them.
 
 import earcut from 'earcut';
 import { toWorld } from '../../../shared/station.js';
