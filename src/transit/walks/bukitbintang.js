@@ -5,15 +5,15 @@
 
 import { GATE, gateRow } from '../../../shared/station.js';
 import { BEHIND, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, OPENINGS, OVER, PLATFORM, RED, SHAFT, SIDE_OPENING, SIDE_STAIR, STAIRS } from '../../stations/bukitbintang/plan.js';
+import { floorOf } from '../rooms.js';
 import { BODY, views } from '../turns.js';
 
-const TURN = ESCALATOR.plate + 0.8; // so far from the slope of an escalator people turn to it, and away from it
+const TURN = ESCALATOR.plate + 0.3; // so far from the slope of an escalator people turn to it, and away from it
 const PAST = (EDGE + COLUMNS.v - COLUMNS.wide / 2) / 2; // the middle of the way past the escalators, on both platforms and in the hall
 const BEYOND = (COLUMNS.v + COLUMNS.wide / 2 + HALL_WALL) / 2; // and of the other half of the hall, behind the columns
 const BACK = Math.min(...BEHIND.lower.map(([, v]) => v)); // the platforms reach back into the niche of the lift
 const SLOPE = Math.sqrt(3); // metres forward for every metre up
 const FOOT = ESCALATOR.rail; // from the mouth of a way to the street to its first step
-const WELL = 2.9; // over the stairs between the platforms up to the floor of platform 1, where that is lowest
 const FAR = 45; // metres: points in the hall that are further apart are not linked, there are others in between
 
 // Where people turn in the hall, besides the points at the escalators, the gates and the ways to the street: inside the gates past the
@@ -60,13 +60,21 @@ function build([st]) {
     starts[`low${platform}`] = way[1];
   });
 
+  // How high the ceiling is over platform 2: under the slanted ceilings of the open shaft there is more room, and past the escalators it is high.
+  const shaft = (u, v) => (Math.abs(u) > SHAFT.u1 ? CEILINGS.lower : v > EDGE ? SHAFT.high - FLOORS.lower : Math.min(SHAFT.high - FLOORS.lower, CEILINGS.lower + (SHAFT.u1 - Math.abs(u)) / SLOPE));
+
   // ---------- stairs from one platform to the other ----------
 
-  const [one, two] = STAIRS.halves, [u0, u1, v0, v1] = STAIRS.landing;
-  const half = (h) => ({ id: 'stairs', f: 0, u0: Math.min(h.foot, h.top), u1: Math.max(h.foot, h.top), v0: h.v - h.wide / 2, v1: h.v + h.wide / 2, along: 'u', foot: h.foot, head: h.top, y: at(h.low), y2: at(h.high), high: WELL, deep: true, unpaid: false });
+  // Over the first half the ceiling is slanted, over the second one flat, and behind that one looks up to the floor of platform 1 and through its opening.
+  const [one, two] = STAIRS.halves, [u0, u1, v0, v1] = STAIRS.landing, [[[from]], [, [until]]] = OPENINGS.upper, open = FLOORS.upper + CEILINGS.upper;
+  const over = (u, v) => (u > from ? open : v > STAIRS.wall[0] ? FLOORS.lower + shaft(u, v) : u > SHAFT.lane ? SHAFT.high : u > until ? SHAFT.dark : open);
+  const half = ({ v, wide, foot, top: head, low: y, high: y2 }) => {
+    const p = { id: 'stairs', f: 0, u0: Math.min(foot, head), u1: Math.max(foot, head), v0: v - wide / 2, v1: v + wide / 2, along: 'u', foot, head, y: at(y), y2: at(y2), deep: true, unpaid: false };
+    return { ...p, high: (a, c) => st.ys[0] + over(a, c) - floorOf(p, a, c) };
+  };
   const climb = [['s0', one.foot - 1.2, one.v, 'lower'], ['s1', one.top + 1.1, one.v, 'middle'], ['s2', two.foot + 1.1, one.v, 'middle'], ['s3', two.foot + 1.1, two.v, 'middle'], ['s4', two.top - 1.2, two.v, 'upper']].map(([id, u, v, level]) => add(id, u, v, at(level)));
   links.push(climb);
-  parts.push({ ...half(one), at: climb.slice(0, 2) }, { ...half(two), at: climb.slice(3) }, { id: 'stairs', f: 0, u0, u1, v0, v1, y: at('middle'), high: WELL, max: 2.8, deep: true, unpaid: false, at: climb.slice(1, 4) });
+  parts.push({ ...half(one), at: climb.slice(0, 2) }, { ...half(two), at: climb.slice(3) }, { id: 'stairs', f: 0, u0, u1, v0, v1, y: at('middle'), high: (u, v) => over(u, v) - FLOORS.middle, max: 2.8, deep: true, unpaid: false, at: climb.slice(1, 4) });
   for (const [i, id] of [[0, 's0'], [1, 's4']]) {
     low[i].push(id);
     arrive[i].push(id);
@@ -94,8 +102,6 @@ function build([st]) {
 
   // ---------- platforms ----------
 
-  // Under the slanted ceilings of the open shaft there is more room, and past the escalators it is high.
-  const shaft = (u, v) => (Math.abs(u) > SHAFT.u1 ? CEILINGS.lower : v > EDGE ? SHAFT.high - FLOORS.lower : Math.min(SHAFT.high - FLOORS.lower, CEILINGS.lower + (SHAFT.u1 - Math.abs(u)) / SLOPE));
   ['lower', 'upper'].forEach((level, i) => {
     const mine = ESCALATORS.filter((e) => e.low === level), y = at(level), [a, c] = [-1, 1].map((k) => k * (Math.max(...mine.filter((e) => e.foot * k > 0).map((e) => e.foot * k)) + TURN));
     const row = [-42, -33, a, -12, 0, 12, c, 33, 42].map((u, n) => add(`p${i}${n}`, u, PAST, y)), turn = add(`p${i}s`, a, i ? two.v + 1.8 : one.v, y);

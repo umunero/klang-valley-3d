@@ -6,7 +6,7 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { ENDING, INSIDE, OUTSIDE, SIGNS, STRIPS, TICKETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { ENDING, INSIDE, OUTSIDE, SIGNS, STRIPS, TICKETS, TOILETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
 import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { PITCH, lanesOf } from '../src/stations/hall/fittings.js';
@@ -84,9 +84,9 @@ test('through the gates one gets to every way up, and past them to none', () => 
 
 test('between the two openings stands a white wall, as high as the hall, and the red one only behind the openings', () => {
   const to = (u) => { const [x, z] = toWorld(st, u, -7.6), [a, c] = toWorld(st, u, RED - 0.6), y = st.y + HALL + 1.2; return -7.6 + (RED - 0.6 + 7.6) * solids.clear(x, y, z, a, y, c); };
-  for (const u of [-6, -3, 0, 4, 7.8]) assert.ok(Math.abs(to(u) - RED - 0.5) < 0.05, `at ${u} one gets to ${to(u).toFixed(2)}`);
+  for (const u of [TOILETS.u0 + 0.4, -3, 0, 4, TOILETS.u1 - 0.4]) assert.ok(Math.abs(to(u) - RED - 0.5) < 0.05, `at ${u} one gets to ${to(u).toFixed(2)}`);
   // Its boxes end at the openings, so that nothing hangs over them.
-  for (const u of [-6.7, 8.5]) assert.ok(OPENINGS.hall.some((ring) => ring.some(([a]) => Math.abs(a - u) < 0.2)), `an opening begins at ${u}`);
+  for (const u of [TOILETS.u0 - 0.05, TOILETS.u1 + 0.05]) assert.ok(OPENINGS.hall.some((ring) => ring.some(([a]) => Math.abs(a - u) < 0.2) && !within([ring], u, RED + 0.2)), `an opening begins at ${u}`);
 });
 
 test('beside Pintu C one walks as far as one sees, up to the dark red wall', () => {

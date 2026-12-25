@@ -3,7 +3,7 @@
 // docs/places/bukitbintang-mrt.md. The names on the signs are the real ones. Nothing here needs three.js.
 
 import { KIND } from '../../world/build.js';
-import { DOWN, UP, flat } from '../../world/fronts.js';
+import { UP, flat } from '../../world/fronts.js';
 import { JOINT, PITCH, column, counter, doors, frame, gateRow, hanging, kiosk, machines, overGates, parcels, posts, standee, vending } from '../hall/fittings.js';
 import { LIFT_WIDE, STEEL_FRAME, cafe, escape, exitLamp, fares, flag, gadget, hatch, leaf, ledge, maps, note, sheets, shutter, steelFrame, streetLift, totem } from '../hall/wallside.js';
 import { SHOP_OPENING, TEA_OPENING, shop, teaShop } from '../hall/shops.js';
@@ -283,8 +283,9 @@ const box = [[BOX.u0, behind(BOX.u0)], [BOX.u1, behind(BOX.u1)], [BOX.u1, BOX.v1
 
 // ---------- the hall ----------
 
-// Between the two openings stands a white wall before the red one, with the toilets behind it.
-export const TOILETS = { u0: -6.5, u1: 8.3, v: RED + 0.5, door: 6.3 };
+// Between the two openings stands a white wall before the red one, with the toilets behind it: from right behind one to right before the other.
+const [[, [ENDS]], [[BEGINS]]] = OPENINGS.hall;
+export const TOILETS = { u0: ENDS + 0.1, u1: BEGINS - 0.13, v: RED + 0.5, door: 6.3 };
 const white = [[TOILETS.u0, RED], [TOILETS.u1, RED], [TOILETS.u1, TOILETS.v], [TOILETS.u0, TOILETS.v]];
 // Beside the escalators of Pintu C one looks through glass: from u to u the wall of the hall is open there.
 const SIDE = { u0: 20.4, u1: 36.8, v: -10.4 };
@@ -353,35 +354,18 @@ export function* concourse(tools) {
 // ---------- the escalators, the stairs and the lift ----------
 
 function* flights(t) {
-  const { comb, rail, plate } = ESCALATOR;
+  const { comb, rail, plate, deep: body } = ESCALATOR;
   for (const { foot, top, v, low, high, runs } of ESCALATORS) {
     // Their sides, their undersides and the closed spaces below them: under.js
-    yield* escalator(t, { foot: [foot, v], top: [top, v], y0: FLOORS[low], y1: FLOORS[high], comb, rail, plate, wide: widthAt(v), runs, through: low === 'lower' ? [FLOORS.upper] : [], bare: true, notes: NOTES });
+    yield* escalator(t, { foot: [foot, v], top: [top, v], y0: FLOORS[low], y1: FLOORS[high], comb, rail, plate, wide: widthAt(v), runs, through: low === 'lower' ? [FLOORS.upper] : [], bare: true, body, notes: NOTES });
   }
-  for (const h of STAIRS.halves) yield* stairs(t, { foot: [h.foot, h.v], top: [h.top, h.v], y0: FLOORS[h.low], y1: FLOORS[h.high], wide: h.wide, steps: h.steps, flights: h.flights, rest: STAIRS.rest, shut: h.low !== 'lower' });
+  // Of the stairs between the platforms only the steps. All that is round them: stairs.js
+  for (const h of STAIRS.halves) {
+    yield* stairs(t, { foot: [h.foot, h.v], top: [h.top, h.v], y0: FLOORS[h.low], y1: FLOORS[h.high], wide: h.wide, steps: h.steps, flights: h.flights, rest: STAIRS.rest, rails: [false, false], front: 0xa5a29b, line: 0x2f2e2d, nose: 0x2f2e2d, shut: false });
+  }
   yield;
-  landing(t);
   yield* sideStair(t, hall.wall);
   liftDoor(t, F, CEILINGS.hall); // on the platforms: ends.js
-}
-
-// Half way up the stairs turn round on a landing beside the red wall.
-function landing(t) {
-  const { b } = t, y = FLOORS.middle, [u0, u1, v0, v1] = STAIRS.landing, [, two] = STAIRS.halves, turn = two.foot, side = two.v + two.wide / 2;
-  const rings = [[[turn, v0], [u1, v0], [u1, v1], [turn, v1]], [[u0, side], [turn, side], [turn, v1], [u0, v1]]];
-  for (const ring of rings) {
-    b.use(0xa9a7a2, KIND.stone, { lit: LIT });
-    flat(b, ring.map(([u, v]) => [u, y, v]), UP);
-    b.use(STEEL, KIND.panel, { lit: 0.6 });
-    flat(b, ring.map(([u, v]) => [u, y - 0.35, v]), DOWN);
-    t.floor(ring.map(([u, v]) => [u, y, v]));
-  }
-  b.use(STEEL, KIND.steel, { lit: LIT });
-  flat(b, [[u1, y - 0.35, v0], [u1, y - 0.35, v1], [u1, y, v1], [u1, y, v0]], [1, 0, 0]);
-  flat(b, [[u0, y - 0.35, v1], [u1, y - 0.35, v1], [u1, y, v1], [u0, y, v1]], [0, 0, 1]);
-  railing(t, y, [u1 - 0.05, v0], [u1 - 0.05, v1 - 0.05]);
-  railing(t, y, [u1 - 0.05, v1 - 0.05], [u0, v1 - 0.05]);
-  t.wall(u0, side, turn, side, y - 0.3, y + 1.2);
 }
 
 // The door of the lift in the hall.
@@ -491,7 +475,7 @@ function* things(t) {
   }
   flag(t, F, { u: -1.05, ...long, names: ['toiletsRight', 'toiletsLeft'] });
   // Before the railing beside the escalator down, for who comes from the other end.
-  stand(t, { u: 8.1, v: EDGE - 0.95, turn: WEST, name: 'stand' });
+  stand(t, { u: BEGINS - 0.33, v: EDGE - 0.95, turn: WEST, name: 'stand' });
   // Outside the gates: lockers for parcels, a second kiosk, and a blue carpet behind red ropes for whoever wants to show something.
   yield* parcels(t, F, { u: 47.45, ...long, n: 4, name: 'lockers' });
   yield* kiosk(t, F, R, KIOSK);

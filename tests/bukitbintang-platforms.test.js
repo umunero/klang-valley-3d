@@ -60,6 +60,35 @@ test('the hall, the platforms and the steel round the escalators have a surface 
   });
 });
 
+test('what the steel round the escalators and stairs mirrors jumps only where there is a joint between two sheets', () => {
+  const [{ geometry: { attributes: { position, aInfo }, index, groups }, position: o }] = s.inner.own, minus = (p, q) => p.map((x, i) => x - q[i]), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const triangles = (start, count, which) => {
+    const out = [];
+    for (let i = start; i < start + count; i += 3) {
+      const ids = [0, 1, 2].map((n) => index.getX(i + n));
+      if (!which(ids[0])) continue;
+      const p = ids.map((id) => local([position.getX(id) + o.x, position.getY(id) + o.y, position.getZ(id) + o.z])), n = cross(minus(p[1], p[0]), minus(p[2], p[0])), l = Math.hypot(...n);
+      out.push({ number: aInfo.getW(ids[0]), p, n: n.map((x) => x / l) });
+    }
+    return out;
+  };
+  const sheets = triangles(groups[2].start, groups[2].count, () => true), joints = triangles(0, index.count, (id) => aInfo.getX(id) % 128 === KIND.steel && aInfo.getW(id) >= 100), edges = new Map();
+  for (const t of sheets) for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
+    if (Math.abs(t.n[1]) > 0.7 && Math.abs(t.p[i][2] - t.p[j][2]) < 0.1) continue; // two escalators side by side
+    const key = [t.p[i], t.p[j]].map((q) => q.map((x) => Math.round(x * 500)).join()).sort().join(' ');
+    edges.set(key, [...(edges.get(key) ?? []), { ...t, middle: t.p[i].map((x, k) => (x + t.p[j][k]) / 2) }]);
+  }
+  const on = (q, { p: [a, b, c], n }) => Math.abs(dot(minus(q, a), n)) < 0.01 && [[a, b], [b, c], [c, a]].every(([f, g]) => dot(cross(minus(g, f), minus(q, f)), n) > -1e-3);
+  let seams = 0;
+  for (const [one, ...more] of edges.values()) {
+    if (!more.some((t) => t.number !== one.number && dot(t.n, one.n) > 0.9)) continue;
+    seams++;
+    assert.ok(joints.some((t) => on(one.middle, t)), `no joint at ${one.middle.map((x) => x.toFixed(2))}`);
+  }
+  assert.ok(seams > 60, `${seams} seams`);
+});
+
 // All that is drawn, a place in the world as station coordinates, and 76 ways to look.
 const { around, seen } = look([st]), base = st.ys[0];
 const local = ([x, y, z]) => { const dx = x - st.x, dz = z - st.z; return [dx * st.tx + dz * st.tz, y - base, dz * st.tx - dx * st.tz]; };
@@ -129,12 +158,15 @@ test('narrow places are closed too: beside the lines of light, in the joints, wh
     for (const v of [-12, -12.6]) for (const [y, h] of [[1.6, 2.222], [2.7, 2.198]]) add('a dark joint of the wall in the niche of the lift', [-31.6, F + y, v], [-30.65, F + h, v + 0.1]);
   }
   for (const v of [-11, -10, -9, -8]) add('the floor beside the landing', [-5, FLOORS.middle + 1.6, -9], [-3.6, FLOORS.middle, v]);
-  for (const u of [-17, -16.3, -15.6]) add('the side of the stairs, beside the escalator', [u - 1, stepsAt(ESCALATORS[0], u - 1) + 1.6, ESCALATORS[0].v], [u, stepsAt(ESCALATORS[0], u) + 0.2, -7.25]);
+  // The steps of the stairs reach to the side of the escalator, and the walls below both meet.
+  const [low, half] = STAIRS.halves, side = low.v + low.wide / 2 + 0.01;
+  for (const u of [-17, -16.3, -15.6]) add('the side of the stairs, beside the escalator', [u - 1.5, FLOORS.lower + 1.9, low.v], [u, FLOORS.lower + ((u - low.foot) / 0.3) * 0.174, side]);
+  for (const y of [0.5, 1.2, 1.8]) add('where the walls below the stairs and the escalator meet', [-6, FLOORS.lower + 1.6, -8], [-12.1, FLOORS.lower + y, side]);
   for (const d of SLOTS.slice(0, 3)) for (const [u, to] of [[SHAFT.u0, 1], [SHAFT.u1, -1]]) add('the end of a slot in the ceiling', [u - to * 1.2, FLOORS.lower + 1.6, at((d[0] + d[1]) / 2)], [u, FLOORS.lower + CEILINGS.lower + 0.06, at((d[0] + d[1]) / 2)]);
   for (const u of [-13, -11, -9]) add('the joint over the doors, from the escalator', [u, stepsAt(ESCALATORS[0], u) + 1.6, ESCALATORS[0].v], [u + 1, FLOORS.lower + 4.1, at(HIGH.wall)]);
   add('between the last step and the floor of the hall', [-36.775, FLOORS.hall + 1.6, -9.2], [-36.9, FLOORS.hall, -8.4025]);
   // Here one saw the front of something far behind
-  const half = STAIRS.halves[1], { top: corner } = SIDE_STAIR.flights[0], beside = SIDE_STAIR.landings[0][3];
+  const { top: corner } = SIDE_STAIR.flights[0], beside = SIDE_STAIR.landings[0][3];
   add('the side of the stairs over the landing', [-8.9, FLOORS.middle + 2.3, -6.35], [half.foot - 0.5, FLOORS.middle + 0.012, half.v + half.wide / 2]);
   add('the edge of the door beside the lift', [-31.4, FLOORS.lower + 1.6, -10], [-35.354, FLOORS.lower + 0.45, -10.7055]);
   for (const [y, out] of [[0.36, 0], [0.1, 0.01]]) add('the wall where the stair to the gates comes out', [-39, FLOORS.upper + 1.6, -4.9], [corner + out, FLOORS.upper + y, beside + 0.01 + out]);

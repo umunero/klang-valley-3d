@@ -45,7 +45,7 @@ export function* things(k) {
   for (const [u, d, east, west] of mine.boards) hang(k, u, at(d), y(2.42), 1.58, 0.405, { east, west, rods: [-0.6, 0.6], to: y(slats), row: ROW });
   // The way out is towards the red wall: to the right of those who look east, to the left of those who look west.
   for (const [u, d] of mine.exits) out(k, u, at(d), y(2.6), y(d > LOW.to ? slats : LOW.high));
-  for (const [u, v] of mine.lifts ?? []) hang(k, u, v, y(2.53), 0.5, 0.25, { east: 'liftAhead', rods: [], to: 0 });
+  for (const [u, v] of mine.lifts ?? []) hang(k, u, v, y(2.35), 0.5, 0.25, { east: 'liftAhead', rods: [], to: 0 });
   // Where the lift is: a small board on the edge of the red wall.
   hang(k, REDFROM, RED + 0.37, y(2.16), 0.5, 0.25, { east: 'liftRight', west: 'liftLeft', rods: [], to: 0 });
 }
