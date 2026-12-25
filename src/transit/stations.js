@@ -266,9 +266,10 @@ export class Stations {
     yield;
     s.inner.map = map;
     s.inner.material = signMaterial(map);
-    const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs();
+    const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs(), rooms = new Signs();
     b.move = g.move = this.frame(st);
-    const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, s, walls: [], floors: [], over: [], move: b.move, st };
+    // boards, rooms: the station's own boards, those that hang only in its rooms below ground have a picture of their own
+    const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], move: b.move, st };
     s.stands = []; // what people walk around in the ticket hall
     s.plan = null;
     tools.wall = (x0, z0, x1, z1, lo, hi) => tools.walls.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo, st.y + hi);
@@ -303,6 +304,7 @@ export class Stations {
     this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
+    if (rooms.idx.length) this.put(s, 'inner', rooms.mesh(s.own.below), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
     s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
@@ -1851,7 +1853,7 @@ function* underRooms(t) {
     }
     if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
     // Escalators up to the street
-    for (const k of [-1, 1]) {
+    if (!whole) for (const k of [-1, 1]) {
       yield;
       // Straight below the openings of the hall above, also where the platform is curved.
       const z = well ? 0 : island ? m(k * 13) : p.edges[0] < 0 ? p.a(0) + 1.15 : p.b(0) - 1.15;
