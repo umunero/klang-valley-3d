@@ -359,9 +359,12 @@ export function* waysOneByOne(stations) {
   known.set(stations, out);
 }
 
+// Stations without a way on foot whose numbers somebody looked up, in the same form. Bukit Bintang: "Platform 2, Kwasa Damansara" is the lower one.
+const NUMBERS = [{ codes: ['KG18A'], numbers: [[2, 1]] }];
+
 // The number on the sign of a platform. Where nobody looked it up, the directions are only counted.
 export function platformNo(st, d) {
-  for (const { codes, numbers } of PLACES) {
+  for (const { codes, numbers } of [...PLACES, ...NUMBERS]) {
     const f = codes.findIndex((code) => Object.values(st.codes).includes(code));
     if (f >= 0) return numbers[f][d];
   }

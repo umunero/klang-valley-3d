@@ -18,7 +18,7 @@ const corners = (s) => s.inner.objects.filter((o) => !o.geometry.isInstancedBuff
 // Those of them in the room over a platform, but not where the escalators stand.
 const inRoom = (s, lv) => {
   const p = s.L.platforms[lv], F = floorOf(s, lv);
-  return corners(s).filter(([u, y, v]) => Math.abs(u) < s.L.long + 4.7 && (Math.abs(u) < 6 || Math.abs(u) > 20) && v > p.a(u) + 0.3 && v < p.b(u) - 0.3 && y > F - 0.02 && y < F + ROOM + 0.02);
+  return corners(s).filter(([u, y, v]) => Math.abs(u) < s.L.end - 0.3 && (Math.abs(u) < 6 || Math.abs(u) > 20) && v > p.a(u) + 0.3 && v < p.b(u) - 0.3 && y > F - 0.02 && y < F + ROOM + 0.02);
 };
 
 const stand = (s, lv, u, v) => { const [x, z] = toWorld(s.st, u, v); return s.solids.floor(x, z, s.st.y + floorOf(s, lv) + 0.3, 0.6) - s.st.y; };
@@ -33,13 +33,13 @@ test('without the switch the room of a platform is drawn as always', () => {
 
 test('with it nothing stands or hangs there, and the station is asked for both levels', () => {
   for (const lv of [0, 1]) assert.equal(inRoom(mine, lv).length, 0, `level ${lv}`);
-  assert.deepEqual(told, [0, 1].map((lv) => [lv, floorOf(mine, lv), mine.L.long + 5]));
+  assert.deepEqual(told, [0, 1].map((lv) => [lv, floorOf(mine, lv), mine.L.end]));
 });
 
 test('people still stand on the platforms and stop at their walls and ends', () => {
   for (const lv of [0, 1]) {
-    const p = mine.L.platforms[lv], y = mine.st.y + floorOf(mine, lv) + 1, back = p.edges[0] < 0 ? p.a : p.b, end = mine.L.long + 5;
-    for (const u of [-45, -24, 0, 3, 30, 50]) {
+    const p = mine.L.platforms[lv], y = mine.st.y + floorOf(mine, lv) + 1, back = p.edges[0] < 0 ? p.a : p.b, { end } = mine.L;
+    for (const u of [-45, -24, 0, 3, 30, 45]) {
       assert.ok(Math.abs(stand(mine, lv, u, middle(p, u)) - floorOf(mine, lv)) < 0.01, `no floor at ${u} on level ${lv}`);
       const [x, z] = toWorld(mine.st, u, middle(p, u)), [a, c] = toWorld(mine.st, u, back(u) + Math.sign(back(u) - middle(p, u)) * 1.5);
       assert.ok(mine.solids.clear(x, y, z, a, y, c) < 1, `through the wall at ${u} on level ${lv}`);

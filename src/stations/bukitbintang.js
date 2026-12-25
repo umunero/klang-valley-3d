@@ -190,7 +190,7 @@ const room = {
 // Simplified: the real one is longer and has shops. Its arms lead to the exits in the real order along Jalan Bukit Bintang.
 const west = [-1, 0], east = [1, 0], north = [0, 1], south = [0, -1];
 export const hall = {
-  y: 16.2, high: 4,
+  y: 21, high: 4,
   look: { floor: 0xc9c7c2, wall: 0xe9e6df, ceiling: 0x4a423b },
   // [from, to along the platform, from, to across it]
   rooms: [[-30, 40, -8, 8], [-58, -30, -3, 3], [-58, -52, -12, -3], [-58, -52, 3, 12], [-27, -21, 8, 17], [31, 37, -17, -8], [40, 60, -3, 3]],
