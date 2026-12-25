@@ -1,7 +1,7 @@
 # Ways on foot between two stations (step 5 of part C, job 7a)
 
-Branch `walks`, 25 December 2026. It is built on `shared-code` (pull request 10) and has the branches of Pasar Seni with Merdeka (pull request 7) and of
-KL Sentral with Muzium Negara (pull request 5) in it, because the ways begin in their ticket halls. So it goes into `main` after these three.
+In `main` since 25 December 2026. A second reader then looked for faults, and on the branch `walk-repairs` they were mended, see
+[below](#mended-after-the-second-reading).
 
 ## What is there
 
@@ -18,10 +18,11 @@ At all three, in both directions:
   the platform and at every corner.
 - Both lines have their names, and the platforms their real numbers.
 - The planner counts the real length and time of this way. The lesson tells it in the same steps. At KL Sentral it tells what lies between the two
-  rows of gates, because there one pays again.
+  rows of gates, because there one pays again. When the trip was started from the lesson, its step on the screen changes on the way: out through the
+  gate, walk, a new token, find the platform. The button to try the gate or the machine comes where these stand.
 - From the street one comes into the hall of the MRT and walks to both lines, and back out by the exit the guide names.
-
-"Skip the walk" stays, as at Masjid Jamek.
+- "Skip the walk" stays, as at Masjid Jamek, and is offered in both halls.
+- At KL Sentral who changes to KLIA Transit or the monorail walks up to the main hall. From there on it is still a jump.
 
 ## How it works
 
@@ -35,6 +36,18 @@ At all three, in both directions:
 | `src/stations/<place>/plan.js` | The ticket hall as numbers, read by the hall and by the way |
 | `shared/through.js` | Cuts buildings of the map open where a way leads through them (`through` in `shared/stations.js`) |
 
+### Where somebody is, and what follows from it
+
+Every room and every piece of the way is a part. `guide.where()` says in which one somebody is. These marks are on the parts, made by `plan.js`:
+
+| Mark | What it means | Who reads it |
+| --- | --- | --- |
+| `unpaid`, `row` | outside the ticket gates; on a piece with gates, how many metres along they stand. `outside()` finds it out: all that one cannot reach from the platform without passing a row of gates | `Passage.gates()` says behind, before or far from the gates. The lesson picks its step from that, the sentences say "Go in through the gates" |
+| `top`, `hole`, `sees` | stairs that come up out of the ground; a piece from where one looks down them; places near their ends. `openings()` finds them | `Passage.look()`: which of the two worlds is drawn, below or above the ground, or both |
+| `home` | the station a part belongs to | "You have arrived", the board with the trains, the exits |
+
+Masjid Jamek has no marks for gates: all of it is behind them.
+
 ## Make a new place
 
 1. **Look at the real way first** (videos, OpenStreetMap): where does it begin, where does it turn, is it behind the gates? Write that down in
@@ -45,7 +58,7 @@ At all three, in both directions:
    `src/transit/passage.js`. What each key means is written at the top of `plan.js`. Now one can walk there, with a plain look.
 4. **The test:** copy `tests/pasarseni-walk.test.js`, give it the codes, trips and platform numbers, and run it. It walks there with the guide and by the
    signs alone, and finds walls with gaps, wrong arrows, corners without a sign, buildings of the map in the way and what the camera should not
-   see. Go on until all of it passes.
+   see. It also jumps on all stairs, reads the lesson, and compares the time and metres left with the real walk. Go on until all of it passes.
 5. **Houses of the map in the way:** `hide` takes a block away, `through` cuts it open.
 6. **The look:** `walk` in the file of one of the two stations: [src/stations/README.md](../../src/stations/README.md), section `walk`.
 7. **Look at it** by day, by night and on "lowest".
@@ -61,6 +74,8 @@ below ground (Tun Razak Exchange, Maluri, Titiwangsa and others) `plan.js` needs
 - `near` (6.4 m, KL Sentral 5): where on the platform the signs to the two escalators hang. In the middle both are as good, and the signs on the two
   sides of one board would show different ways.
 - What the camera sees around a corner has to be drawn too. The tests say from where something is missing.
+- A station can only have one way on foot so far. A second one would take the place of the first, and `tests/passages.test.js` says so.
+- When the page starts, the ways are worked out one by one with a break after each (`waysOneByOne()`), about 10 ms each on this PC.
 
 ### Signs that people understand
 
@@ -82,6 +97,11 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
 - **No slits in the stairs.** Beside every escalator to the street one looked down on the road through a gap of 5 cm (`tests/slits.test.js`).
 - **The arrow leads on, never back.** Whoever stood beside a stall, a travelator or a column was sent back to the beginning of that piece, up to
   40 m, because the arrow could not see the next corner. Now it leads to the middle of the way and on.
+- **Who runs and jumps on stairs stays between the steps and the ceiling**, at all stations, also at 20 pictures a second. Before, one came out below the steps
+  on the way up, and on top of the ceiling on the way down: into the street, or falling for ever. `Travel.after()` calls `jumping()` in `src/world/solids.js`.
+  The right place for it would be `Player.walk()`, but the avatar belongs to B.
+- **Small arrows lie on the steps.** They were up to 0.8 m below them on stairs.
+- **On a small phone nothing covers the button "Map"** while the lesson is on (320 x 568, 360 x 560, 568 x 320).
 - **No place between two rooms.** The rooms of two pieces met in a line, and for one picture somebody could be in neither of them.
 - **The names of all stations fit on narrow phones.** At 320 pixels 39 names were cut at the top left, held sideways 48.
 - No bench stands where people come up the stairs to a platform.
@@ -99,51 +119,37 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
 - One can walk through the handrail in the middle of wide stairs, as at Masjid Jamek. Tried with a wall there and taken back: the guide got stuck and the
   camera jumped up to 2.4 m at Masjid Jamek. The guide and the camera would need a lane on each side of it first.
 
-## For A: joining
+## Mended after the second reading
 
-**This branch comes last**, after everything in the list of `docs/handover/joining.md` (branch `exits-clear`). Tried on 25 December 2026 at 16:10 on
-top of all of it: clashes in six files, solved as in the second table, then 933 of 933 tests pass, the build works, and the three ways look right by day,
-by night and on a phone. When the others are in `main`, C can merge `main` into this branch the same way, so that the pull request shows only its own
-work.
+| What one saw | Why | Now |
+| --- | --- | --- |
+| Who ran and jumped on stairs came out below the steps or on top of the ceiling | up the stairs the steps rise faster than the jump, down them the ceiling comes down on the head | see above |
+| "You have arrived" up to 280 m too early | the way counted as the station it leads to | only in the rooms of the station itself |
+| On the escalators beside the stairs the arrow led to the middle, against the side | points only in the middle | it leads straight on in the lane where one is |
+| The step of the lesson did not change on the way, "Stay inside the gates" was said outside them, and "Leave Merdeka by exit A" for an exit of Plaza Rakyat | nobody knew on which side of the gates one was | marks, see above |
+| The time left was up to 107 s too short, beside the way up to 30 s too long | the rest of the walk was not counted | at most 3 % off the real walk |
+| Sky at the lower end of stairs when one looked down from the hall of Plaza Rakyat and the walkway at KL Sentral | the rooms below were only drawn on the piece right behind the stairs | drawn within 11 m of their head |
+| 22 boards stayed in front of the camera | they hang more than 40 m from their station | the boards of a way count while one is on it |
+| The page stood still for 39 ms at the start | all four ways were worked out in one go | one by one, with a break after each |
 
-Files of other sessions that this branch changes, and why:
-
-| File | Why |
-| --- | --- |
-| `src/stations/hall.js`, `parts.js`, `README.md` | open ends and escalators where a way begins; `travelator`, `gates`, `sides` |
-| `src/stations/pasarseni/`, `merdeka/`, `muziumnegara/`: new `plan.js`, `hall.js` | the numbers of the hall moved into `plan.js`, so that the way can read them; signs that show the way |
-| `src/stations/pasarseni.js`, `merdeka.js`, `klsentral.js`, `muziumnegara.js`, new `link.js` | the look of the way |
-| `shared/stations.js` | `hide`: Entrance C and the bridge at Pasar Seni, as closed blocks; `through` at KL Sentral |
-| `tests/pasarseni-hall.test.js`, `merdeka-hall.test.js`, `klsentral-hall.test.js`, `klsentral.test.js` | what is checked for all ways stands in `tests/walks.js` now |
-| `docs/places/` | what is walked now |
-
-What clashes, and what is right:
-
-| File | Take |
-| --- | --- |
-| `shared/stations.js` | every place from the branch that made it, plus from here: `through` at KL Sentral, the two circles of `hide` at Pasar Seni (Entrance C and the bridge) |
-| `src/city.js` | both: `game.stations.update(x, z, game.travel.foot.passage); game.landmarks.update(x, z, game.dots);` |
-| `src/stations/hall.js` | the start of `build()` from the branches of the lines, the gates from here with their colour: `gates(t, F, row, LIT, plan.gateColor)` |
-| `src/stations/README.md` | both |
-| `src/transit/stations.js` | from here `drawn(s.passage).shell(...)`, after it the last line of `weak-phones`: `this.put(s, 'outer', yield* meshing(b, this.solid), this.open)` |
-| `tests/klsentral.test.js` | this version, with the line for `KG14` of the other branch. The line for `KG16` goes when Pasar Seni has its look |
-
-- Pull requests 21 (`roof-light`) and 23 (`exits-clear`) are in this branch too, because 23 and the walks change the same lines of `src/transit/stations.js`.
-  Both measured how high the roof is over a board. Here is one version of it: the one of pull request 23 for the platforms, this one for halls and ways.
+A robot found one more: put from one place straight to the next one, the guide looked for the exit of the first place there, and there was an error at every
+picture. A player cannot do that today. Mended all the same.
 
 ## Checked
 
-- `npm test`: 642 of 642, `npm run build`. New tests walk all three ways in both directions, with the guide and by the signs alone, from the train
+- `npm test`: 969 of 969, `npm run build`. The tests walk all three ways in both directions, with the guide and by the signs alone, from the train
   and from the street, and also from places where nobody should stand. They look for holes in the walls, wrong or hidden signs, corners without a sign,
   arrows that lead back, places between two rooms, and things of the map in the way.
-- Once with a script, at all 175 stations: 1,780 walks with the guide (2 end at a wall, at Exit C of the monorail station Hang Tuah, as before), 3,540
+- Once with a script, at all 175 stations: 1,812 walks with the guide (2 end at a wall, at Exit C of the monorail station Hang Tuah, issue 33), 3,540
   hanging boards, 1,052 stairs.
-- Played in the game joined with all other branches, by a robot that presses the game's own keys and follows the guide: nine trips, each by train, on
-  foot over one of these places, and into the right next train. Six with the keyboard (all three places, both directions), three with a finger on
-  320 x 568. The screen was never dark on the way, nobody jumped or got stuck, no error in the console.
+- Played in the game with the repairs, by a robot that presses the game's own keys and follows the guide: all 18 changes on foot or by a jump at Masjid Jamek, Pasar Seni,
+  Merdeka and KL Sentral, some with a finger on 320 x 568; six times "Skip the walk", with the guide and without; four trips with the lesson on. All of them end in the
+  right train, without an error in the console.
+- The same robot in the middle of every piece at KL Sentral and Pasar Seni, asking the guide only there: 32 of 32 trips end in the right train. From each of these pieces one gets
+  away with the map, and everything is as usual there.
 - Looked at in the game: all three ways in both directions, by day and by night, on "high" and "lowest", from inside and from the street. The screen of a
-  phone with the guide on, 320 x 568 and 390 x 844. The lesson of six trips over these places on 320 x 568.
-- Work per picture beside the ways on "lowest": 0.02 to 0.14 ms more on this PC (0.4 to 0.5 ms before), 6 more things to draw at KL Sentral. The longest
+  phone with the guide on, 320 x 568 and 390 x 844, and with the lesson on, also held sideways.
+- Work per picture beside the ways on "lowest", before the repairs: 0.02 to 0.14 ms more on this PC (0.4 to 0.5 ms before), 6 more things to draw at KL Sentral. The longest
   piece of work while the rooms are made: 2.3 ms (1.2 ms before).
 
 ## Not checked
@@ -151,10 +157,11 @@ What clashes, and what is right:
 - A real phone, Safari, Firefox, a simple graphics chip. `npm run check:devices`: the long test comes after this.
 - Nobody who knows the real places has walked there.
 
-## Lines for NEXT.md
+## Open
 
-**In the table at the top:** 7a: "Masjid Jamek, Pasar Seni, Merdeka with Plaza Rakyat, and Muzium Negara with KL Sentral are done, 16 places are open".
-
-**In "Who does what", C, step 5:** done, see the pull request.
-
-**Still open in 7a:** two raised stations, two below ground, the monorail and KLIA Transit at KL Sentral through NU Sentral.
+- Two raised stations, two below ground, platforms one above the other (job 7a). The monorail and KLIA Transit at KL Sentral through NU Sentral.
+- The small faults of issue 33, and the handrail in the middle of wide stairs (issue 34).
+- Who stands on the platform of Muzium Negara and asks for KL Sentral, without having come by train, is sent over the street (504 s). The covered way takes 388 s. The planner uses the
+  ways on foot only after a ride.
+- In the main hall of KL Sentral no sign shows the way to KLIA Transit and the monorail yet.
+- KLIA T2: the way in the street leads through a corner of a building of the map at (-2551, 45777).
