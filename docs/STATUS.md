@@ -12,7 +12,7 @@ On 25 December 2026 several sessions on three devices built this version at the 
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows this version since 25 December 2026, 19:15. Only the owner can open it.
+- **The private page on claude.ai** shows the version of 25 December 2026, 19:15. The last repairs of the walks are not in it yet. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
 
@@ -73,13 +73,16 @@ On 25 December 2026 several sessions on three devices built this version at the 
 
 ## How it was checked
 
-- `npm test`: 939 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 985 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.
 - **This version, with everything joined** (25 December 2026): on the Surface in hidden Chrome the avatar, all trains from outside and inside, platforms and halls of each line, the
   new walks by day and raised stations by night, without an error. Scripts looked for faults at all 175 stations; what is left is small and stands in
   [handover/joining.md](handover/joining.md). A robot made nine trips by train and on foot over the new walks, six with keys and three with a finger on 320 × 568.
+- **The repairs of the walks** (in `main` since 20:14): on the Surface 746 times running and jumping on the stairs of the four walks and of twelve stations. Before, 449 of them ended
+  below the steps, in no room or in an endless fall, now none. On seven small screens with the lesson on every button is free. On the PC a robot made all 18 changes on foot, 32 trips
+  from the middle of a way, and nine trips with the lesson on, most of them before the last small repairs. [handover/walks.md](handover/walks.md)
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers

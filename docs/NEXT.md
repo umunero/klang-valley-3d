@@ -20,21 +20,21 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 
 ## Who does what
 
-Kept by the leader, the session on the Surface. As of 25 December 2026, 18:00.
+Kept by the leader, the session on the Surface. As of 25 December 2026, 20:14.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
-**Everything that was finished today is in `main`** since 17:24, after the owner's yes: the pull requests 5 to 26 and the branch `walks` with its three repairs.
-All 939 tests pass. More repairs of the walks are in work on the branch `walk-repairs` of C, and come as a pull request.
+**Everything that is finished is in `main`**, after the owner's yes: the pull requests 5 to 26, the branch `walks`, and since 20:14 the repairs of the walks from
+`walk-repairs` (pull request 51). All 985 tests pass.
 
-**So begin all new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches (only C
-with `walk-repairs`), do not join them again, and do not use `everything` any more.
+**So begin all new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
+join them again, and do not use `everything` any more. Who is in the middle of a job, like C on `fix-trains`, brings the new `main` in with `git merge origin/main` and goes on.
 
 | Session | Device | Its job now | New branches |
 | --- | --- | --- | --- |
 | **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, joins it, puts it into `main` after the owner's yes, keeps this page and the issues. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | `joined-...` |
 | **B** | MacBook Air M5 (24 GB). One session leads the others and divides the list | [The next places](#the-mac-b), with the walks between their lines, and the issues with the label [`mac`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Amac) | `place-...`, `fix-...`, one for each place or issue |
-| **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | [The issues with the label](#the-pc-c-in-this-order) [`pc`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Apc), and the other kinds of walks. First `walk-repairs`, then the long test | `long-test`, `fix-...`, `walk-...` |
+| **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | [The issues with the label](#the-pc-c-in-this-order) [`pc`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Apc), and the other kinds of walks. First weak phones on `fix-trains`, and the long test as soon as nobody uses the PC | `long-test`, `fix-...`, `walk-...` |
 
 **Finished, so nobody builds it again.** The notes are in `docs/handover/` and `docs/places/`:
 
@@ -51,7 +51,8 @@ One place or issue is for one session only. **The next places.** The first three
 
 1. **Maluri** (KG22 below ground, AG13 raised), 151 m apart.
 2. **Dang Wangi with Bukit Nanas** (KJ12 below ground, MR8 raised), 337 m apart, and the way to KL Tower.
-3. **Titiwangsa** (PY17 below ground, AG3 with SP3 and MR11 raised), and **Hospital Kuala Lumpur** (PY18).
+3. **Titiwangsa** (PY17 below ground, AG3 with SP3 and MR11 raised), and **Hospital Kuala Lumpur** (PY18). Titiwangsa needs two walks from one station, to the LRT and to the
+   monorail. The code can only do one for each station so far; C changes that first ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). Until it is in `main`, take 4 and 5.
 4. **Bandar Tasik Selatan** (SP15, KT2) with the bus terminal TBS.
 5. **KLIA T1 and T2** (KT5, KT6), where visitors arrive, and **Putrajaya Sentral** (PY41, KT3).
 
@@ -70,16 +71,16 @@ the middle, up to a raised one. These three are like that in the map data. The o
 
 ### The PC: C, in this order
 
-0. **Finish `walk-repairs`** and open a pull request: jumps on stairs, "You have arrived" too early, and what else the second reading found.
 1. **The long test**, while nobody uses the PC ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)). What the Surface measured stands [here](devices.md#everything-joined) already.
-2. **Weak phones:** all trains in one list, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)).
+2. **Weak phones:** all trains in one list, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). In work on the branch `fix-trains`.
 3. **What people see at once:** boards hidden by stairs ([issue 31](https://github.com/umunero/klang-valley-3d/issues/31)), small faults of the guide ([issue 33](https://github.com/umunero/klang-valley-3d/issues/33)), walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)).
-4. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.
+4. **Two walks from one station** ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). B needs it for Titiwangsa.
+5. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.
    First where both stand side by side: Tun Razak Exchange (18 m), Putra Heights (21 m, there the stairs of both stations stand in each other today), Kwasa Damansara (25 m),
    Sungai Besi (42 m). Then Bukit Bintang to the monorail (75 m), many people change there.
-5. **Bridges and tunnels** for the guide ([issue 35](https://github.com/umunero/klang-valley-3d/issues/35)), the small wishes of the places ([issue 37](https://github.com/umunero/klang-valley-3d/issues/37)), ticket halls of their own ([issue 36](https://github.com/umunero/klang-valley-3d/issues/36)), the size of the city file
+6. **Bridges and tunnels** for the guide ([issue 35](https://github.com/umunero/klang-valley-3d/issues/35)), the small wishes of the places ([issue 37](https://github.com/umunero/klang-valley-3d/issues/37)), ticket halls of their own ([issue 36](https://github.com/umunero/klang-valley-3d/issues/36)), the size of the city file
    ([issue 30](https://github.com/umunero/klang-valley-3d/issues/30)).
-6. Not urgent: posts and handrails that are not solid ([issue 34](https://github.com/umunero/klang-valley-3d/issues/34)), quicker tests ([issue 38](https://github.com/umunero/klang-valley-3d/issues/38)).
+7. Not urgent: posts and handrails that are not solid ([issue 34](https://github.com/umunero/klang-valley-3d/issues/34)), quicker tests ([issue 38](https://github.com/umunero/klang-valley-3d/issues/38)), a test that sometimes fails on a busy computer ([issue 53](https://github.com/umunero/klang-valley-3d/issues/53)).
 
 ### Blender
 
@@ -119,8 +120,8 @@ Since 25 December 2026 the owner allows it: "can use blender". The way into the 
 Only A puts something into `main`, and only when the owner said yes to it in A's own chat. A takes the finished pull requests, joins them, runs all tests and the build,
 looks at it in the game, and asks.
 
-**What is in `main` now** was checked on the Surface on 25 December 2026: 939 of 939 tests, the build, all checks of `station-checks` for the 175 stations. Looked at in the
-game: the avatar, all trains from outside and inside, platforms, halls, the three new walks by day, raised stations by night. **Not checked by anybody:** a real phone or
+**What is in `main` now** was checked on the Surface on 25 December 2026: 985 of 985 tests, the build, and all checks of `station-checks` for the 175 stations (before
+the repairs of the walks, which change nothing in how the stations are built). Looked at in the game: the avatar, all trains from outside and inside, platforms, halls, the walks by day, raised stations by night, and 746 jumps on the stairs of the four walks and of twelve stations. **Not checked by anybody:** a real phone or
 tablet, Safari, Firefox, the long test.
 
 **The owner decides**, and nobody has to wait for it: names, shops and the clock ([issue 49](https://github.com/umunero/klang-valley-3d/issues/49)), the phones ([issue 50](https://github.com/umunero/klang-valley-3d/issues/50)), and when and where the game goes
@@ -257,7 +258,7 @@ on the floor, and the guide and the lesson say one step at a time. At the other 
 | | Places |
 | --- | --- |
 | **Done** | Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, KL Sentral (LRT) with Muzium Negara |
-| Below ground to raised, the tool can do it | Maluri (151 m), Dang Wangi with Bukit Nanas (337 m), Titiwangsa (178 m) |
+| Below ground to raised, the tool can do it | Maluri (151 m), Dang Wangi with Bukit Nanas (337 m), Titiwangsa (178 m; it needs two walks, see [issue 52](https://github.com/umunero/klang-valley-3d/issues/52)) |
 | Two raised stations | Putra Heights (21 m), Kwasa Damansara (25 m), Sungai Besi (42 m), Glenmarie with Glenmarie 2 (191 m), Bandar Utama (208 m), Sultan Ismail with Medan Tuanku (575 m) |
 | Two below ground, or platforms one above the other | Tun Razak Exchange (18 m), Bukit Bintang (75 m), Ampang Park (223 m) |
 | With a station on the ground | Putrajaya Sentral (64 m), Hang Tuah (91 m), Chan Sow Lin (121 m), Bandar Tasik Selatan (123 m) |
