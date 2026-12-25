@@ -18,7 +18,7 @@ const PLACES = [
   ['where all columns stand in the middle', 'SP22', [{ name: 'A', u: 40, side: 1, out: 3, dir: -1 }, { name: 'B', u: -37, side: -1, out: 3, dir: 1 }]],
   ['on both sides of one end', 'KJ27', [{ name: 'A', u: 30, side: 1, out: 2, dir: 1 }, { name: 'B', u: 30, side: -1, out: 2, dir: 1 }]],
   ['one behind the other, and straight on', 'KJ14', [{ name: 'A', u: -30, side: 1, out: 2, dir: 0 }, { name: 'B', u: -42, side: 1, out: 4, dir: -1 }]],
-  ['with stairs that lead back towards the middle', 'MR6', [{ name: 'A', u: 45, side: 1, out: 1.5, dir: -1 }, { name: 'B', u: -56, side: -1, out: 1.5, dir: 1 }]],
+  ['with stairs that lead back towards the middle', 'MR9', [{ name: 'A', u: 45, side: 1, out: 1.5, dir: -1 }, { name: 'B', u: -56, side: -1, out: 1.5, dir: 1 }]],
   ['close to the end of the hall', 'KJ14', [{ name: 'A', u: 20.4, side: 1, out: 2, dir: 1 }, { name: 'B', u: -21.9, side: -1, out: 2, dir: -1 }]],
 ];
 const made = new Map();
