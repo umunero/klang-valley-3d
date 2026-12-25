@@ -1,5 +1,6 @@
 // The ticket hall of the MRT Merdeka below ground: its plan is sound, and the real player, guide and stations walk through
 // it: in from the three streets, down to the platform, up again to the three exits, and over to the LRT by the link of Entrance C.
+// The way to the LRT itself, with its signs: tests/plazarakyat-walk.test.js.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -7,7 +8,7 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { createCanvas } from '@napi-rs/canvas';
-import { FLOOR, stationLayout } from '../shared/station.js';
+import { stationLayout, UPPER, WELL } from '../shared/station.js';
 import { exitsOf } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Player } from '../src/life/player.js';
@@ -53,19 +54,10 @@ function made(plain) {
   while (!run.next().done);
   for (const q of [b, g]) assert.ok(q.pos.every(Number.isFinite) && q.idx.every((i) => i >= 0 && i < q.pos.length / 3));
   assert.ok(walls.flat().every(Number.isFinite));
-  return { triangles: (b.idx.length + g.idx.length + signs.idx.length) / 3, walls, boards: signs.all.length };
+  return { triangles: (b.idx.length + g.idx.length + signs.idx.length) / 3, boards: signs.all.length };
 }
 
-// Line pieces cross.
-const meet = ([ax, az, bx, bz], [cx, cz, dx, dz]) => {
-  const d = (bx - ax) * (dz - cz) - (bz - az) * (dx - cx);
-  if (Math.abs(d) < 1e-9) return false;
-  const t = ((cx - ax) * (dz - cz) - (cz - az) * (dx - cx)) / d, u = ((cx - ax) * (bz - az) - (cz - az) * (bx - ax)) / d;
-  return t > 0 && t < 1 && u > 0 && u < 1;
-};
-
 const KG = { ...mrt };
-const ends = [...plan.wells, ...plan.exits, ...plan.links];
 const inRoom = (u, v) => plan.rooms.some(([u0, u1, v0, v1]) => u > u0 && u < u1 && v > v0 && v < v1);
 const name = (e) => e.name ?? `well at ${e.at}`;
 
@@ -78,8 +70,9 @@ test('the plan of the hall of Merdeka fits the station and is not too heavy', ()
   assert.deepEqual(plan.wells.map((w) => w.level), [0, 0]);
   assert.deepEqual(plan.exits.map((e) => e.name), exitsOf(KG).map((e) => e.name));
   assert.deepEqual(plan.links.map((e) => e.name), ['C']);
-  // High enough above the platform for the way up from it: the escalator ends in the zone of the hall at 1.8 m above the floor.
-  assert.ok(plan.y - 4.2 - 0.4 > FLOOR + 1.8 + 0.5, 'the platform lifts would never reach the hall');
+  // The escalators of the platform end on its floor.
+  assert.equal(plan.y, UPPER);
+  for (const w of plan.wells) assert.deepEqual([w.open, Math.abs(w.at[0]), w.at[1], w.long], [true, WELL.head, 0, WELL.foot - WELL.head]);
   // Every board of the plan has its picture, and stairs start at the edge of a room and lead out of it.
   const used = [...plan.wells, ...plan.exits, ...plan.links, ...plan.boards].flatMap((e) => [e.board, e.rear]).filter(Boolean);
   for (const n of [...used, ...plan.marks.flatMap((m) => m.letters)]) assert.ok(n in merdeka.boards, n);
@@ -88,31 +81,10 @@ test('the plan of the hall of Merdeka fits the station and is not too heavy', ()
     assert.ok(!inRoom(e.at[0] + e.dir[0] * 1, e.at[1] + e.dir[1] * 1), `${name(e)}: the stairs lead out of the room`);
   }
   // A well lies wholly in a room, and the gates cross wholly a way between two rooms.
-  for (const w of plan.wells) for (const k of [0, 1]) for (const [u, v] of [[w.at[0], w.at[1] - 1.5], [w.at[0] + w.dir[0] * 6.7, w.at[1] + 1.5]]) assert.ok(inRoom(u, v + k * 0.1), `well at ${w.at}`);
+  for (const w of plan.wells) for (const v of [-w.half - 0.1, w.half + 0.1]) for (const u of [w.at[0], w.at[0] + w.dir[0] * w.long]) assert.ok(inRoom(u, w.at[1] + v), `well at ${w.at}`);
 });
 
-test('the hall leads from every well to every exit and the link, and back', () => {
-  const { walls } = made(false), body = 0.32, F = plan.y;
-  const solid = walls.filter((w) => w[4] < F + 0.6 && w[5] > F + 0.6);
-  const open = (p, q) => {
-    const l = Math.hypot(q[0] - p[0], q[1] - p[1]) || 1, n = [(-(q[1] - p[1]) / l) * body, ((q[0] - p[0]) / l) * body];
-    for (const k of [-1, 0, 1]) for (const w of solid) if (meet([p[0] + n[0] * k, p[1] + n[1] * k, q[0] + n[0] * k, q[1] + n[1] * k], w)) return false;
-    return true;
-  };
-  const front = ({ at, dir }) => [at[0] - dir[0] * 0.8, at[1] - dir[1] * 0.8];
-  for (const from of ends) {
-    for (const to of ends) {
-      if (from === to) continue;
-      const spots = [front(from), ...ends.flatMap((e) => e.way), ...plan.corners, front(to)], seen = new Set([0]), next = [0];
-      while (next.length) {
-        const i = next.pop();
-        spots.forEach((q, k) => { if (!seen.has(k) && open(spots[i], q)) seen.add(k), next.push(k); });
-      }
-      assert.ok(seen.has(spots.length - 1), `no way from ${name(from)} to ${name(to)}`);
-    }
-  }
-  // All places of the guide lie in a room.
-  for (const spot of [...ends.flatMap((e) => e.way), ...plan.corners]) assert.ok(inRoom(...spot), `${spot} is in no room`);
+test('what stands on the floor and hangs in the hall is right', () => {
   // An arrow on the floor points to the exit that its letter names: that lies ahead of it.
   for (const { at, dir, letters } of plan.marks) {
     for (const letter of letters) {
@@ -120,6 +92,12 @@ test('the hall leads from every well to every exit and the link, and back', () =
       assert.ok(ahead > 2, `the arrow to ${letter} at ${at}`);
     }
   }
+  // No arrow lies over the openings or below a pillar, and no board of the hall hangs there: over the escalators are the signs of the
+  // way to the LRT.
+  const over = ([u, v], out) => plan.wells.some((w) => { const [a, c] = [w.at[0], w.at[0] + w.dir[0] * w.long]; return u > Math.min(a, c) - out && u < Math.max(a, c) + out && Math.abs(v - w.at[1]) < w.half + out; });
+  const post = ([u, v], out) => plan.posts.some(([pu, pv, a, c]) => Math.abs(u - pu) < a + out && Math.abs(v - pv) < c + out);
+  for (const { at } of plan.marks) assert.ok(inRoom(...at) && !over(at, 0.6) && !post(at, 0.6), `the arrow at ${at}`);
+  for (const { at, w = 0 } of plan.boards) assert.ok(inRoom(...at) && !over(at, w / 2) && !post(at, w / 2), `the board at ${at}`);
   // The names on the boards to the trains are those of the line.
   const board = merdeka.boards.platform.lines, line = network.lines.find((l) => l.stops.flat().some((q) => q.station === mrt));
   assert.deepEqual(board.map((row) => row[1].replace('to ', '')).sort(), [...line.ends].sort());

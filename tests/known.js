@@ -2,6 +2,7 @@
 // import this before place.js.
 
 import { know } from '../src/stations/index.js';
+import merdeka from '../src/stations/merdeka.js';
 import pasarSeni from '../src/stations/pasarseni.js';
 
-know(pasarSeni);
+[pasarSeni, merdeka].forEach((file) => know(file));

@@ -2,8 +2,9 @@
 // north-west, joined by a covered link. Around them 118 Mall with the Merdeka 118 tower, Stadium Negara and Stadium Merdeka.
 // Looked up on 25 December 2026, see docs/places/merdeka.md for every source. The exits stand where OpenStreetMap has them.
 // Simplified: D, which really leads up inside 118 Mall, is the door of the mall on Jalan Hang Jebat (see merdeka/entrances.js); the hall
-// is one level (merdeka/hall.js); the covered link to Plaza Rakyat is only a change of station. Built in their own files: the
-// stadiums (merdeka/negara.js, merdeka/stadium.js) and the covered walkway from Plaza Rakyat to Pudu Sentral (merdeka/walkway.js).
+// is one level (merdeka/hall.js, its shape in merdeka/plan.js). Built in their own files: the stadiums (merdeka/negara.js,
+// merdeka/stadium.js) and the covered walkway from Plaza Rakyat to Pudu Sentral (merdeka/walkway.js). The way on foot between the two
+// stations, all of it behind the gates: src/transit/walks/plazarakyat.js.
 
 import { SITES } from '../../shared/stations.js';
 import { KIND } from '../world/build.js';

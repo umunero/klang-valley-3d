@@ -73,6 +73,31 @@ export function behind({ low, high, passage }) {
     return [...bad].map(([where, n]) => `${where} (${n})`);
   }
 
+  // Places in the rooms below from which one looks up stairs to where they are above the ground, while the city is not drawn. What
+  // lies above that height is drawn with the city.
+  function shut() {
+    const bad = new Map(), eye = 2.3, { solids } = world;
+    for (const { id, frame, half, long, y, y2, top } of passage.plan.legs ?? []) {
+      if (top === undefined) continue;
+      const above = [];
+      for (let u = 0; u <= long; u += 0.8) {
+        const h = y + ((y2 - y) * u) / long;
+        if (h > top + 0.2) for (const v of [-0.7, 0, 0.7]) for (const up of [0.4, 1.4, 2.4]) above.push([...toWorld(frame, u, v * half), h + up]);
+      }
+      for (const part of passage.parts) {
+        if (!part.deep || part.y2 !== undefined) continue;
+        for (let u = part.u0 + 0.5; u < part.u1; u += 1) for (let v = part.v0 + 0.5; v < part.v1; v += 1) {
+          const [x, z] = toWorld(passage.frames[part.f], u, v);
+          if (Math.hypot(x - frame.x, z - frame.z) > 25) continue; // from there the ceiling hides it
+          const here = passage.part(x, part.y, z);
+          if (!here?.deep || here.y2 !== undefined || passage.look(here, x, part.y, z).open) continue;
+          if (above.some(([tx, tz, ty]) => solids.clear(x, part.y + eye, z, tx, ty, tz) === 1 && solids.between(x, part.y + eye, z, tx, ty, tz, 0) === 1)) bad.set(`${id} from ${here.id}`, (bad.get(`${id} from ${here.id}`) ?? 0) + 1);
+        }
+      }
+    }
+    return [...bad].map(([where, n]) => `${where} (${n})`);
+  }
+
   // Walks a way at 60 pictures a second and turns at the corners as somebody would with a finger or the mouse. Told is how
   // far the camera moves from one picture to the next, measured from the player and from where they look.
   function evenly(from, goal, pitch, tell) {
@@ -154,5 +179,5 @@ export function behind({ low, high, passage }) {
     return { bad, count };
   }
 
-  return { between, empty, jumps, unseen, loose };
+  return { between, empty, shut, jumps, unseen, loose };
 }

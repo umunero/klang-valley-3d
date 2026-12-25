@@ -50,8 +50,7 @@ export function closedOf({ low, high, passage }) {
       for (const k of [0.12, 0.5, 0.88]) {
         const a = a0 + (a1 - a0) * k, at = (c) => (along ? [c, a] : [a, c]), [mx, mz] = toWorld(st, ...at((c0 + c1) / 2));
         around({ x: mx, y: floorOf(p, ...at((c0 + c1) / 2)), z: mz }, (c1 - c0) / 2 + 1.5);
-        const edge = p.deep && p.shaft ? 0.1 : 0.03; // the escalators of a platform follow its curve
-        for (let c = c0 + edge; c < c1 - edge + 0.01; c += 0.02) {
+        for (let c = c0 + 0.03; c < c1 - 0.02; c += 0.02) {
           const [x, z] = toWorld(st, ...at(c)), y = floorOf(p, ...at(c)) + 1.2;
           if (!seen(x, y, z, x, y - 1.4, z)) found.set(p.id, [...(found.get(p.id) ?? []), +(c - c0).toFixed(2)]);
         }

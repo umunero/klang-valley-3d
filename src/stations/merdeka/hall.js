@@ -8,14 +8,15 @@
 // Plaza Rakyat).
 // Simplified: the real station has two halls on top of each other, an upper one (B1) with the entrances, the art walls and the way
 // to 118 Mall, and a lower one (B2) with the ticket gates, the customer service and the way to the LRT. Here both are one level:
-// three unpaid rooms, the ticket gates, and the paid hall with the wells. Its shape is made up: only the places of the entrances
-// and the start of the link are from the map. Not known: the shops, the lift, the toilets, the customer service, how many pillars
-// the hall has and in which order the states stand, and what the crests look like (they are not drawn).
+// three unpaid rooms, the ticket gates, and the paid hall with the wells, see plan.js. Its shape is made up: only the places of the
+// entrances and the start of the link are from the map. Not known: the shops, the lift, the toilets, the customer service, how many
+// pillars the hall has and in which order the states stand, and what the crests look like (they are not drawn).
 
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
 import { board } from '../parts.js';
 import { frame, machines, onWall, rect, sides } from '../pasarseni/hall.js';
+import { PLAN } from './plan.js';
 
 const SIGN = '#22262b', MRT = '#0b8a43';
 const WHITE = 0xf1f2f0, BLACK = 0x15171a, GRANITE = 0xcfcdc8, GOLD = 0xe3ab12;
@@ -239,38 +240,17 @@ function blades(t, { R, lit, F }, { u, v0, v1 }, s) {
 }
 
 export const hall = {
-  y: 9, high: 4.2,
+  ...PLAN,
   look: { floor: GRANITE, wall: WHITE, ceiling: 0x3a3d41 },
-  // The paid hall over the platform | the unpaid corridor to B | the unpaid hall to A and D, and its two arms.
-  // [from, to along the platform, from, to across it]
-  // The two arms are short, so that the stairs of A and D end beside the stairs from the street, not under them.
-  rooms: [[-28, 16, -13, 12], [-72, -28, -13, -5], [16, 34, -6, 6], [20, 30, 6, 13], [20, 30, -11, -6]],
-  wells: [
-    { level: 0, at: [8, 5], dir: toB, board: 'platform', way: [[12, 0], [9, 2]] },
-    { level: 0, at: [-8, -5], dir: toAD, board: 'platform', way: [[-12, -3]] },
-  ],
-  exits: [
-    { name: 'A', at: [25, 13], dir: north, board: 'pintuA', way: [[12, 0], [22, 0], [25, 9]] },
-    { name: 'B', at: [-72, -9], dir: toB, board: 'pintuB', way: [[-24, -8.2], [-34, -8.2]] },
-    { name: 'D', at: [25, -11], dir: south, board: 'pintuD', way: [[12, 0], [22, 0], [25, -9]] },
-  ],
-  // The way to the LRT: no street, no ticket. For now the stairs change the station.
-  links: [{ name: 'C', at: [11, 12], dir: north, board: 'pintuC', way: [[9, 2], [10, 9]] }],
-  // The gates let through only those who walk straight, so the corners lie on the lines through them (v = -8.2 in the west, v = 0 in the east).
-  // The guide only points at places that a person (0.35 m to each side) can walk to in a straight line, also through the gates.
-  body: 0.35,
-  corners: [[-22, -8.2], [-34, -8.2], [-55, -8.2], [-10, -2], [0, 0], [9, 2], [12, 0], [20, 0], [25, 9], [25, -9], [10, 9]],
-  // Five gates in the west (the way to B leads through the fourth gap) and eight in the east (the way to A and D through the middle one).
-  gates: [{ u: -28, v0: -13, v1: -5 }, { u: 16, v0: -6, v1: 6 }],
   boards: [
-    { at: [-14, 1.6], dir: toB, board: 'toB', w: 3.6, h: 0.98, rear: 'toAD' },
-    { at: [12, -2.2], dir: toAD, board: 'goAD', w: 3.6, h: 1.3, rear: 'backB' },
-    { at: [-45, -8.2], dir: toAD, board: 'toTrains', w: 2.9, h: 0.9 }, { at: [19.5, 0], dir: toB, board: 'toTrains', w: 2.9, h: 0.9 },
+    { at: [-14, -5], dir: toB, board: 'toB', w: 3.6, h: 0.98, rear: 'toAD' },
+    { at: [4.5, -4.4], dir: toAD, board: 'goAD', w: 3.6, h: 1.3, rear: 'backB' },
+    { at: [-45, -8.2], dir: toAD, board: 'toTrains', w: 2.9, h: 0.9 }, { at: [26, 0], dir: toB, board: 'toTrains', w: 2.9, h: 0.9 },
   ],
   marks: [
     { at: [-20, -8.2], dir: toB, letters: ['floorB'] }, { at: [-38, -8.2], dir: toB, letters: ['floorB'] }, { at: [-60, -8.2], dir: toB, letters: ['floorB'] },
-    { at: [10, 0], dir: toAD, letters: ['floorA', 'floorD'] }, { at: [25, 3], dir: north, letters: ['floorA'] }, { at: [25, -3], dir: south, letters: ['floorD'] },
-    { at: [8, 8.5], dir: north, letters: ['floorC'] }, { at: [-12, -1.5], dir: toB, letters: ['floorB'] },
+    { at: [13.5, 3.4], dir: toAD, letters: ['floorA', 'floorD'] }, { at: [25, 3], dir: north, letters: ['floorA'] }, { at: [25, -3], dir: south, letters: ['floorD'] },
+    { at: [11, 6.8], dir: north, letters: ['floorC'] }, { at: [-12, -3.6], dir: toB, letters: ['floorB'] },
   ],
   // Black stone round the wells, the white pillars with the states, the gold blades over the gates, the wall of the Rukun Negara,
   // the mural of the flag, small flags, black beams in the ceiling, ticket machines.
@@ -280,11 +260,8 @@ export const hall = {
     for (const w of hall.wells) frame(b, F, rect(w), 1);
     for (const g of hall.gates) sides(t, F, g, lit);
     yield;
-    // Two rows of seven pillars in the paid hall, one for every state and the federal territory of Kuala Lumpur. Not known: the real ones.
-    for (let i = 0; i < 7; i++) {
-      post(t, F, R, -22.5 + 4.9 * i, -10.6, `state${i}`, lit, plain);
-      post(t, F, R, -22.5 + 4.9 * i, 9, `state${7 + i}`, lit, plain);
-    }
+    // Two rows of seven pillars in the paid hall, one for every state and the federal territory of Kuala Lumpur.
+    for (const [i, [u, v]] of PLAN.posts.entries()) post(t, F, R, u, v, `state${i}`, lit, plain);
     yield;
     if (!plain) {
       blades(t, { F, R, lit }, hall.gates[0], -1);
@@ -301,9 +278,9 @@ export const hall = {
     if (!plain) {
       // Small flags: a row over the mural, and some on the glass of the wells.
       for (let i = 0; i < 14; i++) onWallU(t, 'flag', 34, -5.2 + i * 0.8, -4.8 + i * 0.8, F + 3.5, 0.2, -1);
-      for (let u = 1.9; u < 7.4; u += 1.15) {
-        onWall(t, 'flag', u, u + 0.5, F + 0.55, 0.28, 3.46, -1);
-        onWall(t, 'flag', -u - 0.5, -u, F + 0.55, 0.28, -3.46, 1);
+      for (const w of hall.wells) {
+        const [u0, u1, v0, v1] = rect(w);
+        for (let u = u0 + 0.6; u < u1 - 0.6; u += 1.15) for (const [v, k] of [[v0 - 0.11, -1], [v1 + 0.11, 1]]) onWall(t, 'flag', u, u + 0.5, F + 0.55, 0.28, v, k);
       }
     }
     yield;

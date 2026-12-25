@@ -23,6 +23,7 @@ const CORNER = 0.5; // people turn this far beside the railing of an opening
 const FRONT = 1.2; // and so far before the open side of the escalators
 const GATE = { long: 0.75, half: 0.13, each: 1.6 }; // the posts between the lanes, as in src/stations/hall.js
 const EVERY = 38; // metres between two signs in a long passage
+const SEES = 11; // so far from their foot one looks up stairs into the city
 
 export const walk = (place) => ({ ...place, build: (stations, layouts, stands) => build(place, stations, layouts, stands) });
 
@@ -161,7 +162,7 @@ function hallBelow({ place: { hall }, stations: [st], mid, points, links, parts,
   rooms.forEach(([u0, u1, v0, v1], i) => {
     const mine = free.filter(([, [, u, v]]) => u > u0 - 0.01 && u < u1 + 0.01 && v > v0 - 0.01 && v < v1 + 0.01).map(([id]) => id), first = legs[0];
     const at = [lu - du * 0.1, lv - dv * 0.1], begins = at[0] > u0 && at[0] < u1 && at[1] > v0 && at[1] < v1;
-    parts.push({ id: names[i] ?? `room ${i}`, f: 0, u0, u1, v0, v1, y: mid, high: hall.high, deep: true, at: mine, room: i, ...(begins && first.top !== undefined ? { sees: [[lu, lv, 9]] } : {}) });
+    parts.push({ id: names[i] ?? `room ${i}`, f: 0, u0, u1, v0, v1, y: mid, high: hall.high, deep: true, at: mine, room: i, ...(begins && first.top !== undefined ? { sees: [[lu, lv, SEES]] } : {}) });
   });
 }
 
@@ -181,6 +182,7 @@ function passage({ place, stations, layouts, mid, top, points, links, parts, fra
       return after.stairs ? ['c0-'] : ['c0-', put('c0+', 0, APART, 0, after.y)];
     }
     if (after?.stairs) return [put(`c${i}-`, i, -APART, Corridor.lane(after), after.y)];
+    if (!after && before.stairs) return ['d0']; // behind the door, see raised()
     if (before?.stairs) return [put(`c${i}+`, i - 1, before.long + APART, Corridor.lane(before), before.y2)];
     if (!after) return [put(`c${i}-`, i - 1, before.long - APART, 0, before.y2)];
     return [put(`c${i}`, i, 0, 0, after.y)];
@@ -203,12 +205,12 @@ function passage({ place, stations, layouts, mid, top, points, links, parts, fra
       ...(stairs ? { y2: Math.max(y, y2), along: 'u', foot: up ? 0 : long, head: up ? long : 0, rail: true } : {}),
       ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}) });
   });
-  // Where stairs come up out of the ground: the piece above them shows what is below, the one at their foot what is above.
+  // Where stairs come up out of the ground: the piece above them shows what is below, those near their foot what is above.
   legs.forEach((leg, i) => {
     if (leg.top === undefined) return;
-    const part = (n) => parts.find((q) => q.leg === n), above = part(i + 1), below = part(i - 1);
+    const part = (n) => parts.find((q) => q.leg === n), above = part(i + 1);
     if (above) above.hole = true;
-    if (below) (below.sees ??= []).push([legs[i - 1].long, 0, 9]);
+    for (let n = i - 1, far = 0; n >= 0 && far < SEES && !legs[n].stairs; far += legs[n--].long) (part(n).sees ??= []).push([...into(legs[n].frame, [leg.frame.x, leg.frame.z]), SEES]);
   });
 }
 
@@ -220,13 +222,9 @@ function raised({ place, stands, stations: [, st], layouts: [, L], top, high, po
   // The door: where the passage ends, in the wall it comes to.
   const { frame, long, half } = legs.at(-1), [du, dv] = into(st, toWorld(frame, long, 0)), U = L.hall.u, off = [[Math.abs(dv - L.v0), 'v', -1], [Math.abs(dv - L.v1), 'v', 1], [Math.abs(du + U), 'u', -1], [Math.abs(du - U), 'u', 1]].sort((p, q) => p[0] - q[0])[0];
   if (off[0] > 0.5) throw new Error(`The passage to ${st.name} ends ${off[0].toFixed(1)} m from its hall, at ${du.toFixed(1)}, ${dv.toFixed(1)}`);
-  if (off[1] === 'v') {
-    doors.push([off[2], du - half, du + half]);
-    add('d0', du, (off[2] < 0 ? L.v0 : L.v1) - off[2] * 1.3);
-  } else {
-    ends.push([off[2], dv - half, dv + half]);
-    add('d0', off[2] * (U - 1.3), dv);
-  }
+  if (off[1] === 'v') doors.push([off[2], du - half, du + half]);
+  else ends.push([off[2], dv - half, dv + half]);
+  add('d0', ...into(st, toWorld(frame, long + 1.3, legs.at(-1).stairs ? Corridor.lane(legs.at(-1)) : 0)));
   // Around the gates and the stairs, and whatever else stands there
   const { boxes, turns } = planOf({ L, exits, galleries, own: { file: { doors: place.bridges ?? [] } }, stands });
   turns.forEach(([u, v], i) => add(`t${i}`, u, v));

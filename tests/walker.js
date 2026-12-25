@@ -248,7 +248,7 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
     // Does a way open there, and not the one they come from?
     opens([dx, dz]) {
       const { x, y, z } = this.player, part = passage.part(x + dx * 2.5, y + 0.8, z + dz * 2.5);
-      return part && (part === this.travel.foot.part ? part.y2 === undefined : !this.parts.includes(part.id)) && world.solids.clear(x, y + 0.8, z, x + dx * 2.5, y + 0.8, z + dz * 2.5) === 1;
+      return part && (part === this.travel.foot.part ? part.y2 === undefined : !this.parts.includes(part.id)) && world.solids.sweep(x, y + 0.8, z, x + dx * 2.5, y + 0.8, z + dz * 2.5, 0.3) === 1;
     }
 
     see(goals, way, read) {

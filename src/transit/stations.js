@@ -1778,7 +1778,8 @@ function* underRooms(t) {
     // Escalators up to the street
     for (const k of [-1, 1]) {
       yield;
-      const z = island ? m(k * 13) : p.edges[0] < 0 ? p.a(0) + 1.15 : p.b(0) - 1.15;
+      // Straight below the openings of the hall above, also where the platform is curved.
+      const z = well ? 0 : island ? m(k * 13) : p.edges[0] < 0 ? p.a(0) + 1.15 : p.b(0) - 1.15;
       const w = 1.05, x0 = k * 17.5, x1 = k * 8.4;
       const up = (Math.abs(x0) - Math.abs(x1)) / RUN;
       const [xa, xb, ya, yb] = k > 0 ? [x1, x0, F + up, F] : [x0, x1, F, F + up];

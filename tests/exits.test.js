@@ -132,11 +132,13 @@ test('the beams between the columns stay above the ceiling of a gallery', () => 
 
 test('a gallery is closed at its sides and at its end, and the other end of the hall stays shut', () => {
   const s = station('AG8', PLACES[2][2]), [e] = s.exits, v = local(s, s.all.way(s, 0, 0)[4])[1];
-  const stopped = (from, to) => assert.match(walk(s, [place(s, ...from), place(s, ...to)]) ?? 'gets through', /^stuck/, `from ${from} to ${to}`);
+  const stopped = (from, to, at = s) => assert.match(walk(at, [place(at, ...from), place(at, ...to)]) ?? 'gets through', /^stuck/, `from ${from} to ${to}`);
   for (const u of [-23, -30, -38, e.u + EXIT / 2 + 0.6]) for (const k of [-1, 1]) stopped([u, v], [u, v + k * 4]);
   stopped([e.u, v], [e.u, v - 4]); // opposite the bridge
   stopped([e.u, v], [e.u - 5, v]);
-  stopped([HALL - 4, v], [HALL + 4, v]);
+  // Not at Plaza Rakyat: at the other end of its hall the way on foot to Merdeka begins.
+  const other = station('KJ19', PLACES[1][2]), w = local(other, other.all.way(other, 0, 0)[4])[1];
+  stopped([4 - HALL, w], [-4 - HALL, w], other);
 });
 
 // Otherwise the guide sends somebody who stands there to the foot of the stairs, straight through the railing.

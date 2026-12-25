@@ -168,6 +168,7 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
   test(`${name}: nothing comes between the camera and somebody who walks there`, () => few(ways.flatMap((way) => camera.between(way))));
   test(`${name}: the camera moves evenly behind them`, () => few(ways.flatMap((way) => camera.jumps(way)), 'jumps'));
   test(`${name}: all that the camera sees there is drawn`, () => assert.deepEqual(camera.empty(ways), []));
+  test(`${name}: who looks up the stairs into the city sees it, from every place below`, () => assert.deepEqual(camera.shut(), []));
   test(`${name}: nothing that cannot be seen hangs from the ceiling of the stairs`, () => few(camera.unseen()));
   test(`${name}: every board hangs on two rods that go with it`, () => assert.deepEqual(camera.loose().bad, []));
 

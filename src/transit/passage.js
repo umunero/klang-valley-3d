@@ -8,13 +8,14 @@ import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
 import { Rooms } from './rooms.js';
 import { PASAR_SENI } from './walks/pasarseni.js';
+import { PLAZA_RAKYAT } from './walks/plazarakyat.js';
 
 const PACE = 1.35; // metres a second on the flat
 const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
-const PLACES = [MASJID_JAMEK, PASAR_SENI];
+const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT];
 
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
 export const ROW = { w: 768, h: 118 };
@@ -207,7 +208,8 @@ export class Passage extends Rooms {
     const turn = turned(to.x - x, to.z - z), side = (t) => (t > 0 ? 'right' : 'left'), rise = to.y - sign.floor;
     if (Math.abs(turn) >= AHEAD) return Math.abs(turn) > BEHIND ? 'back' : side(turn);
     if (Math.abs(rise) > 1) return rise > 0 ? 'up' : 'down';
-    const then = this.points[next[to.i]], after = then && part.at.includes(to.id) && Math.hypot(to.x - x, to.z - z) < SOON ? turned(then.x - to.x, then.z - to.z) : 0;
+    // Both turns together: who turns right to that point, and right again there, goes round to the right.
+    const then = this.points[next[to.i]], after = then && part.at.includes(to.id) && Math.hypot(to.x - x, to.z - z) < SOON ? turn + round(turned(then.x - to.x, then.z - to.z) - turn) : 0;
     return Math.abs(after) > AHEAD ? side(after) : 'ahead';
   }
 
@@ -242,6 +244,7 @@ function seesOut({ sees }, u, v) {
   return false;
 }
 
+const round = (turn) => ((turn + 540) % 360) - 180; // the short way round, in degrees
 const inside = (p, [u, v]) => u > p.u0 && u < p.u1 && v > p.v0 && v < p.v1;
 
 // Does a straight line lead through a part? Both ends are [u, v].
