@@ -504,10 +504,10 @@ export class Guide {
     }
     // To a line that no way on foot leads to yet: to the place where one can change to it.
     if (leg.kind === 'change' && passage.plan.goals.others) return 'others';
-    if (!part.deep && part.platform === undefined && part.side === undefined && this.path?.goal && passage.plan.goals[this.path.goal]) return this.path.goal;
+    const { player } = this.game, path = this.path?.rooms === passage ? this.path : null; // not one of another place
+    if (path && !part.deep && part.platform === undefined && part.side === undefined) return path.goal;
     // Once they are on the way to an exit of this station, it stays that one.
-    const { player } = this.game, before = this.path?.lefts && passage.exitOf(this.path.goal);
-    return before?.station === at.station ? this.path.goal : passage.exitFor(part, player.x, player.y, player.z, leg.to);
+    return path?.exit?.station === at.station ? path.goal : passage.exitFor(part, player.x, player.y, player.z, leg.to);
   }
 
   // The next point on that way, or null on the platform it leads to.

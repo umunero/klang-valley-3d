@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
+import { Guide } from '../src/transit/guide.js';
 import { Network } from '../src/transit/network.js';
 import { Planner } from '../src/transit/planner.js';
 import { passages, waysOneByOne } from '../src/transit/passage.js';
@@ -26,6 +27,26 @@ test('the ways are worked out one by one, so that the page can answer in between
 test('no station has two ways on foot: the second one would take the place of the first', () => {
   const ways = passages(network().stations);
   assert.equal(ways.size, new Set(ways.values()).size * 2);
+});
+
+test('the guide does not look for the exit of one place at the next one', () => {
+  const { stations } = network(), ways = [...new Set(passages(stations).values())], wrong = new Set();
+  for (const rooms of ways) {
+    for (const passage of ways) {
+      if (passage === rooms) continue;
+      for (const goal of Object.keys(rooms.plan.goals)) {
+        const exit = rooms.exitOf(goal);
+        if (!exit) continue;
+        for (const part of passage.parts) {
+          const [{ x, y, z }] = part.points, station = passage.stations[part.home ?? part.f].id, guide = Object.assign(Object.create(Guide.prototype), { game: { player: { x, y, z } }, path: { goal, exit, rooms, lefts: [] } });
+          guide.index = 0;
+          guide.route = { legs: [{ kind: 'walk', part: 'out', from: { station }, to: { station, exit: 0, x, z } }] };
+          if (!passage.plan.goals[guide.inside({ passage, part, station })]) wrong.add(`${goal} of ${rooms.stations[1].name} at ${passage.stations[1].name}`);
+        }
+      }
+    }
+  }
+  assert.deepEqual([...wrong], []);
 });
 
 test('an exit of a way is the same object every time, because the guide asks for it at every picture', () => {

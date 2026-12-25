@@ -22,6 +22,7 @@ export class Travel {
     this.room = null; // underground station the player is in
     this.from = null; // station of the platform they were on last, as long as they are not back in the street
     this.joined = new Map(); // station -> the other ones behind the same gates or close by, see changes()
+    this.offers = []; // those of them that are offered right now
     game.limit = (x, z, player) => this.limit(x, z, player);
   }
 
@@ -302,18 +303,26 @@ export class Travel {
   }
 
   changeHint(s) {
-    const { game } = this, { guide } = game, all = this.changes(s).filter((o) => !o.walk || this.helps(o.to));
+    const { game, offers } = this, { guide } = game, wait = guide?.route && !guide.done ? guide.coming() : null;
+    let led = null;
+    offers.length = 0; // the same list at every picture
+    for (const o of this.changes(s)) {
+      if (o.walk && !this.helps(o.to)) continue;
+      offers.push(o);
+      if (wait && o.to.id === wait.station) led ??= o;
+    }
     // Whoever is led to one of these lines is only offered that one.
-    const wait = guide?.route && !guide.done ? guide.coming() : null, led = wait && all.find((o) => o.to.id === wait.station), list = led ? led.only ??= [led] : all;
-    if (!list.length) return;
-    game.hint(list.length === 1 && list[0].walk ? 'skip' : 'use', list.length === 1 ? list[0].text : 'Change to another line', async () => {
-      if (list.length === 1) return list[0].go();
-      game.busy = true;
-      const i = await game.choose('Change to', list);
-      game.busy = false;
-      if (i >= 0) list[i].go();
-      return null;
-    });
+    const only = led ?? (offers.length === 1 ? offers[0] : null);
+    if (only) return game.hint(only.walk ? 'skip' : 'use', only.text, () => only.go());
+    if (offers.length) game.hint('use', 'Change to another line', () => this.pick([...offers]));
+  }
+
+  async pick(options) {
+    const { game } = this;
+    game.busy = true;
+    const i = await game.choose('Change to', options);
+    game.busy = false;
+    if (i >= 0) options[i].go();
   }
 
   async change(from, to) {
