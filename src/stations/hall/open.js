@@ -1,7 +1,6 @@
 // A ticket hall with any outline: slanted walls, openings in its floor through which one sees the platforms, a ceiling with fields of
-// its own. hall.js calls it for a `hall` with an `outline`. Nothing here needs three.js.
-//
-// All places are [along the platform, across it]. What a plan can say is in ../README.md.
+// its own. A station calls it in `above` of its room, see bukitbintang/concourse.js: from such a hall one walks on down to the platforms.
+// All places are [along the platform, across it]. Nothing here needs three.js.
 
 import { toWorld } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
@@ -51,8 +50,9 @@ function* floors(t, { y: F, floor }, shape) {
   for (const q of pieces(shape, LAP)) t.floor(q.map(([u, v]) => [u, F, v]));
   for (const { rings, color, kind } of [{ rings: rest, ...floor }, ...parts]) {
     yield;
-    b.use(color, kind ?? KIND.tile, { lit: LIT });
-    for (const q of pieces(rings)) flat(b, q.map(([u, v]) => [u, F, v]), UP);
+    b.use(color, kind ?? KIND.tile, { lit: floor.lit ?? LIT });
+    // The tiles mirror rows of lamps along their first direction. The lines of light run across the hall, so that is across it too.
+    for (const q of pieces(rings)) flat(b, q.map(([u, v]) => [u, F, v]), UP, q.map(([u, v]) => [v, u]));
   }
 }
 
@@ -60,7 +60,7 @@ function* floors(t, { y: F, floor }, shape) {
 // next, under a dark ceiling. lines: strips of light across the hall. holes: where stairs to the street go through it.
 function* ceilings(t, { y: F, high, ceiling }, shape) {
   const { b, plain } = t, R = F + high, { parts, rest } = split(shape[0], ceiling.parts ?? [], [...shape.slice(1), ...(ceiling.holes ?? [])]);
-  const cover = (rings, y) => { for (const q of pieces(rings)) flat(b, q.map(([u, v]) => [u, y, v]), DOWN); };
+  const cover = (rings, y, across) => { for (const q of pieces(rings)) flat(b, q.map(([u, v]) => [u, y, v]), DOWN, across ? q.map(([u, v]) => [v, u]) : null); };
   b.use(ceiling.color, ceiling.kind ?? KIND.panel, { lit: 0.55 });
   cover(rest, R + (ceiling.up ?? 0));
   for (const { rings, color, kind, up = 0, slats, wide = 0.11, deep = 0.2 } of parts) {
@@ -68,7 +68,7 @@ function* ceilings(t, { y: F, high, ceiling }, shape) {
     const y = R + up;
     if (!slats || plain) {
       b.use(color, slats ? KIND.louver : kind ?? KIND.panel, { lit: 0.5 });
-      cover(rings, y);
+      cover(rings, y, slats);
     } else {
       b.use(0x141210, KIND.paint, { lit: 0.3 });
       cover(rings, y + deep);
@@ -111,40 +111,65 @@ function sides(b, field, shape, y, top, R) {
   }
 }
 
-// A round lamp in the ceiling.
+// A round lamp in the ceiling. It hangs down a little, so that one sees it from far away too.
 function spot(b, [u, v], y) {
-  b.face(Array.from({ length: 8 }, (_, i) => { const a = (i / 8) * Math.PI * 2; return [u + 0.09 * Math.cos(a), y, v + 0.09 * Math.sin(a)]; }));
+  const ring = Array.from({ length: 6 }, (_, i) => { const a = (i / 6) * Math.PI * 2; return [0.08 * Math.cos(a), 0.08 * Math.sin(a)]; }), low = y - 0.035;
+  flat(b, ring.map(([p, q]) => [u + p, low, v + q]), DOWN);
+  ring.forEach(([p, q], i) => { const [r, s] = ring[(i + 1) % 6]; flat(b, [[u + p, low, v + q], [u + r, low, v + s], [u + r * 1.2, y, v + s * 1.2], [u + p * 1.2, y, v + q * 1.2]], [p + r, 0, q + s]); });
 }
 
 // White shiny panels with a dark foot and a dark band that leans over to the ceiling. gaps: where a way begins. leave: walls that somebody
 // else draws, as rectangles their middle lies in; people still bump into them.
 function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
-  const { b } = t, R = F + high, foot = 0.25, band = wall.band === undefined ? 0 : 0.3, joint = 0.9 / (wall.joint ?? 2.3);
+  const { b } = t, R = F + high, foot = 0.25, band = wall.band === undefined ? 0 : 0.42, lean = band * 1.25, joint = 0.9 / (wall.joint ?? 2.3);
+  const all = edges(shape, gaps).map((e) => ({ ...e, drawn: !leave.some((box) => boxed(middle([e.a, e.b]), box)) }));
   let n = 0;
-  for (const { a, b: c, n: to } of edges(shape, gaps)) {
+  for (const piece of all) {
+    const { a, b: c, n: to, drawn } = piece;
     if (n++ % 6 === 0) yield;
     t.wall(...a, ...c, F - 0.5, R + 0.5);
-    if (leave.some((box) => boxed([(a[0] + c[0]) / 2, (a[1] + c[1]) / 2], box))) continue;
-    const long = Math.hypot(c[0] - a[0], c[1] - a[1]), out = [to[0], 0, to[1]];
-    const sheet = (y0, y1, off = 0, over = off) => flat(b, [[a[0] + to[0] * off, y0, a[1] + to[1] * off], [c[0] + to[0] * off, y0, c[1] + to[1] * off], [c[0] + to[0] * over, y1, c[1] + to[1] * over], [a[0] + to[0] * over, y1, a[1] + to[1] * over]], out,
+    if (!drawn) continue;
+    const long = Math.hypot(c[0] - a[0], c[1] - a[1]), out = [to[0], 0, to[1]], [p, q] = ends(all, piece, lean);
+    const at = (end, { into }, off, y) => [end[0] + into[0] * off, y, end[1] + into[1] * off];
+    const sheet = (y0, y1, off = 0, over = off) => flat(b, [at(a, p, off, y0), at(c, q, off, y0), at(c, q, over, y1), at(a, p, over, y1)], out,
       [[0, (y0 - F) * joint], [long, (y0 - F) * joint], [long, (y1 - F) * joint], [0, (y1 - F) * joint]]);
-    b.use(wall.color, wall.kind ?? KIND.panel, { lit: LIT });
+    b.use(wall.color, wall.kind ?? KIND.panel, { lit: wall.lit ?? LIT });
     sheet(F + foot, R + 0.3);
     b.use(wall.skirting ?? 0x17171a, KIND.paint, { lit: LIT });
     sheet(F, F + foot, 0.012);
     if (band) {
       b.use(wall.band, KIND.paint, { lit: LIT });
-      sheet(R - band, R + 0.01, 0.012, band);
+      sheet(R - band, R + 0.01, 0.012, lean);
+      for (const [end, side, k] of [[a, p, -1], [c, q, 1]]) {
+        if (side.open) flat(b, [at(end, side, 0, R - band), at(end, side, lean, R + 0.01), at(end, side, 0, R + 0.01)], [((c[0] - a[0]) / long) * k, 0, ((c[1] - a[1]) / long) * k]);
+      }
     }
   }
 }
 
-// The openings in the floor: closed sides down to `rim`, a steel edge, and a glass railing but where an escalator arrives (`heads`).
+// What hangs before a wall goes on at its two ends: `into`, so far into the room for each metre before the wall. Around a corner that is the place
+// where the lines before both walls meet. open: nothing goes on there, one sees its end.
+function ends(all, wall, most) {
+  const { a, b, n, ring } = wall, long = Math.hypot(b[0] - a[0], b[1] - a[1]), along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long];
+  const same = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-6;
+  const list = [[a, 'b', 'a', -1], [b, 'a', 'b', 1]].map(([end, near, far, k]) => {
+    const next = all.find((e) => e !== wall && e.ring === ring && same(e[near], end));
+    if (!next) return { into: n, open: true };
+    if (!next.drawn) return { into: n, open: (next[far][0] - end[0]) * n[0] + (next[far][1] - end[1]) * n[1] < 1e-6 }; // in a corner of the room it ends at that wall
+    const both = Math.max(0.5, 1 + n[0] * next.n[0] + n[1] * next.n[1]), into = [(n[0] + next.n[0]) / both, (n[1] + next.n[1]) / both];
+    return { into, open: false, short: -(into[0] * along[0] + into[1] * along[1]) * k * most };
+  });
+  // In a narrow niche the two would pass each other: there they simply go into the walls beside them.
+  return (list[0].short ?? 0) + (list[1].short ?? 0) < long ? list : list.map((e) => (e.short > 0 ? { into: n, open: false } : e));
+}
+
+// The openings in the floor: a glass railing but where an escalator arrives (`heads`), closed sides down to `rim` with a steel edge. Without a
+// `rim` the room below draws the sides.
 function* wells(t, { y: F, rim, openings = [], heads = [], well = {} }, shape) {
   const { b } = t, first = shape.length - openings.length;
   if (!openings.length) return;
   yield;
-  for (const { a, b: c, n, ring } of edges(shape)) {
+  if (rim !== undefined) for (const { a, b: c, n, ring } of edges(shape)) {
     if (ring < first) continue;
     const into = [-n[0], 0, -n[1]], sheet = (y0, y1) => flat(b, [[a[0], y0, a[1]], [c[0], y0, c[1]], [c[0], y1, c[1]], [a[0], y1, a[1]]], into);
     b.use(STEEL, KIND.steel, { lit: LIT });

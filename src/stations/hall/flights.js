@@ -117,7 +117,7 @@ const along = (t, f, make) => standing(t, ...[f.place(0)[0], 0, f.place(0)[1]], 
 // [careful, stand on the left].
 export function* escalator(t, flight) {
   const { wide = 1.7, comb = 1.9, rail = 2.75, plate = 4, glass = true, belly = 0x5b1d21, through = [], shut = true, notes = null, runs = 'up' } = flight;
-  const f = lay(flight), half = wide / 2, { long, at, y0, y1 } = f, { plain } = t, E = rail - ROUND, from = -rail + 0.12, to = long + rail - 0.12;
+  const f = lay({ ...flight, steps: 0 }), half = wide / 2, { long, at, y0, y1 } = f, { plain } = t, E = rail - ROUND, from = -rail + 0.12, to = long + rail - 0.12;
   walkable(t, f, -comb, long + comb + 0.3, 0.7);
   along(t, f, (o) => steps(o.b, f, comb, plain));
   yield;

@@ -44,11 +44,26 @@ test('nobody leaves it to the sides or falls beside it', () => {
   }
 });
 
+// The street is in the game at the same time as the hall, 8 to 10 m over its floor. The way up must not reach into it.
+test('what one stands on and bumps into ends below the street, and nobody falls there', () => {
+  for (const way of WAYS) {
+    const { solids } = made(way), wide = (2 * way.half) / way.lanes.length, [{ walls, floors }] = solids.extras;
+    for (let i = 5; i < walls.length; i += 6) assert.ok(walls[i] <= F + 6, `a wall up to ${(walls[i] - F).toFixed(2)} m`);
+    for (let i = 2; i < floors.length; i += 3) assert.ok(floors[i] <= F + 3.51, `a floor at ${(floors[i] - F).toFixed(2)} m`);
+    way.lanes.forEach((lane, i) => {
+      const q = -way.half + wide * (i + 0.5);
+      let high = 0;
+      assert.throws(() => walk(solids, [spot(way, -1.5, q), spot(way, 14, q)], F, { most: 900, look: ({ y }) => (high = y - F) }), /stuck/, `nothing stops them on ${lane}`);
+      assert.ok(high > 2.6 && high < 3.6, `comes to ${high.toFixed(2)} m on ${lane}`);
+    });
+  }
+});
+
 test('over the head is always room, and one sees no hole in its ceiling from below', () => {
   for (const way of WAYS) {
-    const { faces, solids } = made(way);
+    const { faces } = made(way);
     for (let s = 0.1; s < 16; s += 0.9) for (const q of [-way.half + 0.4, way.half - 0.4]) {
-      const [u, v] = spot(way, s, q), feet = solids.floor(u, v, F + 12, 14), over = heights(faces, u, v, -1).filter((y) => y > feet + 0.4);
+      const [u, v] = spot(way, s, q), feet = Math.max(...heights(faces, u, v, 1)), over = heights(faces, u, v, -1).filter((y) => y > feet + 0.4);
       assert.ok(over.length && over[0] > feet + 2.6, `${over.length ? (over[0] - feet).toFixed(2) : 'no ceiling'} at ${s.toFixed(1)}`);
     }
   }
