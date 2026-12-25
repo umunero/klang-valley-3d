@@ -1233,7 +1233,7 @@ function* platformInside(t) {
       let n = i * 3;
       for (const place of look.stands === undefined ? range(from + 5, to - 5, 9) : []) {
         if (!clear(place, 2)) continue;
-        const u = n % 3 !== 1 && postsOf(s).some((q) => Math.abs(q - place) < 0.75) ? place + 1.1 : place; // no post of the roof before a poster
+        const u = n % 3 !== 1 && !s.own?.file.shell?.roof && postsOf(s).some((q) => Math.abs(q - place) < 0.75) ? place + 1.1 : place; // no post of the usual roof before a poster
         const f = k > 0 ? 'Z' : 'z';
         if (n % 3 === 1) {
           b.use(0x1b1e22, 0, { night: 0.3 }).box(u - 2.14, u + 2.14, FLOOR + 1.38, FLOOR + 2.08, z - 0.03, z + 0.04);
