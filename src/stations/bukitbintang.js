@@ -3,12 +3,13 @@
 // klia2.info and in Google Street View; the entrances stand where OpenStreetMap has them. Simplified: the lifts at the
 // entrances are missing, and the walls below ground have many more shades of red.
 
-import { FLOOR, toWorld } from '../../shared/station.js';
+import { FLOOR } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
+import { shell } from './bukitbintang/shell.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
 import { boardAcross, board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
@@ -260,7 +261,7 @@ export const MONO_AT = { x: -11.03, y: 61.75, z: 1307.69, tx: -0.30029, tz: -0.9
 const doors = [{ u: -18.4, side: 1, board: 'toLot10' }, { u: -18.4, side: -1, board: 'toSungei' }];
 
 function* monorail(t) {
-  const M = MONO_AT, { b, plain } = t;
+  const M = MONO_AT, { b } = t;
   yield;
   standing(t, M.x, M.y, M.z, Math.atan2(M.tz, M.tx), (o) => {
     for (const [k, v] of [[-1, M.v0], [1, M.v1]]) {
@@ -276,39 +277,6 @@ function* monorail(t) {
   ends(t, M);
   bands(t, M);
   boxes(t);
-  // A round metal roof over the stairs to the street, with a green board.
-  const st = { ...M, kind: 'high' };
-  for (const [name, side, out, roof] of [['C', 1, 4.6, 0x6f9aa0], ['A', -1, 11.5, 0xc3c9cc]]) {
-    yield;
-    const v = (side > 0 ? M.v1 : M.v0) + side * (out + 1.6), top = 1.6;
-    let run = 9.8;
-    const place = (u) => toWorld(st, u, v);
-    for (let i = 0; i < 4; i++) run = (M.hall - t.ground(...place(top + run))) * 1.6;
-    const [x, z] = place(top), drop = run / 1.6;
-    standing(t, x, M.hall, z, Math.atan2(M.tz, M.tx), (o) => {
-      const n = plain ? 5 : 10, W = 2.12, arch = (a, up) => Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [a, 2.7 - Math.max(0, (a / run) * drop) + Math.sin(q) * (1.25 + up), -Math.cos(q) * (W + up)]; });
-      const from = -3.3, ends = [from, 0, run + 0.7], uvs = (r, i) => [[ends[r - 1], i * 0.5], [ends[r - 1], i * 0.5 + 0.5], [ends[r], i * 0.5 + 0.5], [ends[r], i * 0.5]];
-      const outer = ends.map((a) => arch(a, 0.08)), inner = ends.map((a) => arch(a, 0));
-      for (let r = 1; r < ends.length; r++) {
-        for (let i = 0; i < n; i++) {
-          const dir = [0, Math.sin(Math.PI * ((i + 0.5) / n)) + 0.05, -Math.cos(Math.PI * ((i + 0.5) / n))];
-          b.use(roof, KIND.ribs, { night: 0.25 });
-          flat(b, [outer[r - 1][i], outer[r - 1][i + 1], outer[r][i + 1], outer[r][i]], dir, uvs(r, i));
-          b.use(0xe8eae8, 0, { night: 0.5, lit: 0.08 });
-          flat(b, [inner[r - 1][i], inner[r - 1][i + 1], inner[r][i + 1], inner[r][i]], dir.map((d) => -d));
-        }
-      }
-      // The front with the name of the station.
-      const y = 2.7 - drop, a = run + 0.72;
-      b.use(0x5fa52a, KIND.paint, { night: 0.6, lit: 0.06 });
-      flat(b, [...arch(a, 0.08)], [1, 0, 0]);
-      boardAcross(o, 'mono', a + 0.03, y + 0.1, 0, 3.6, 0.46, 1);
-      void name;
-    });
-  }
-  // A column where the way to the west side is longest.
-  const [x, z] = toWorld(st, 0, M.v0 - 10.6), y = t.ground(x, z);
-  b.use(0xb9b6ae, KIND.concrete, { night: 0.2 }).tube([x, y - 0.4, z], [x, M.hall - 0.42, z], 0.5, 0.5, plain ? 8 : 14, false);
 }
 
 // ---------- fronts and names ----------
@@ -420,7 +388,7 @@ export default {
   id: 'bukitbintang', x: -20, z: 1290, r: 190,
   // Strips without trees: [x, z, x, z, width].
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
-  boards, entrances, room, hall, doors, seat: 0x33363b,
+  boards, entrances, room, hall, doors, seat: 0x33363b, shell,
   // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {
