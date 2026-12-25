@@ -9,8 +9,8 @@ Branch `fix-guide`, part C, 25 December 2026. State: finished, for one pull requ
 | Hang Tuah and Imbi, both monorail | The arrow ended at a wall | It led between the gates of another door | Around the gates of all doors, not only of its own |
 | Bandar Utama, Abdullah Hukum | It pointed down through the floor of the platform | The hall below was nearer than the foot of the stairs | Another storey counts 100 times |
 | Chan Sow Lin, Bandar Tun Razak, Bandar Tasik Selatan, Bukit Bintang | People stood still at a post or a machine beside the stairs | The ways beside the stairs did not know what stands there | `lane()` in `src/transit/stations.js` looks for a free one |
-| 14 stations on the Ampang, Sri Petaling and KLIA Transit lines, and Sri Rampai | From one platform to the other: stuck at a machine in the hall | People turned 70 cm before the point | 30 cm where something stands in the way |
-| Bukit Bintang (monorail) | On the last steps the arrow showed the train through the side wall | One counts as on the platform 90 cm below it | First up to the end of the stairs |
+| 14 stations on the Ampang, Sri Petaling and KLIA Transit lines, and Sri Rampai | From one platform to the other: one ran into the side of a machine in the hall and slipped past it | People turned 70 cm before the point | 30 cm where something stands in the way |
+| Bukit Bintang (monorail) | On the last steps the arrow showed the train through the side wall. One slipped along it, 2 s longer | One counts as on the platform 90 cm below it | First up to the end of the stairs |
 | In every train | "Get off at Masjid Jamek" right after getting on | Offered at every stop | "Get off too early, at ..." before the right stop |
 | Masjid Jamek | The yellow line on the pavement ran into the small house | The pavement of the map goes on below it | It ends with a field of dots, and slabs lead around the corner |
 | Every station above the ground | The board over the stairs from the street did not say which lines stop there | | The numbers of all lines, at Masjid Jamek also the direction, because each of its stairs leads to one platform only |
@@ -34,16 +34,17 @@ Branch `fix-guide`, part C, 25 December 2026. State: finished, for one pull requ
 
 ## Checked
 
-- `npm test`: 1,147 of 1,147, `npm run build`.
+- `npm test`: 1,190 of 1,190, `npm run build`. Together with the open pull requests 54, 56, 59 and 60: 1,210 of 1,210.
 - 1,812 walks from every platform out by every exit and back in, 2,136 from one platform to the other: all arrive, and no arrow
   jumps back and forth.
 - 6,593 ways in the street around all stations: 55 places where a way led through a building before, 22 now. These 22 begin in
   yards that are closed all around.
-- Faults put into the new code on purpose, one at a time: a test notices each of them but three. Nobody notices when streets are
-  not taken out in the real game (looked at instead), when the arrow keeps 40 cm from the gates of other doors instead of 20, and
-  when the way from one platform to the other forgets the stairs people come down.
+- 52 faults put into the new code on purpose, one at a time: a test notices each. Three more nobody notices: when the running game
+  does not take the pavement out (looked at instead), when the arrow keeps 40 cm from the gates of other doors instead of 20, and
+  when the way from one platform to the other forgets the stairs one comes down (nobody gets stuck by it).
 - Looked at in the game: the boards, the pavement, the entrance of the KLIA Transit and the signs at KL Sentral, by day and by
-  night, and "Get off too early" on 320 x 568 and on a desktop.
+  night; "Get off too early" on 320 x 568 and on a desktop; a whole trip with the lesson, Semantan to KL Sentral on foot, on 320 x 568;
+  walks from one platform to the other at 9 stations.
 
 ## Not checked
 
