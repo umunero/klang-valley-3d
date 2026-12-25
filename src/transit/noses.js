@@ -7,7 +7,7 @@ import { KIND } from '../world/build.js';
 
 // How fine it is made: rings and segments of the skin, points in a round corner of a painted area (an ellipse has 8 + 4 times that).
 // A painted area with lod 0 is only drawn near, with lod 1 also at the middle distance, and by default (lod 2) at every distance.
-const DETAIL = { near: { rings: 10, segs: 48, round: 5 }, plain: { rings: 3, segs: 18, round: 2 }, far: { rings: 2, segs: 12, round: 1 } };
+export const DETAIL = { near: { rings: 10, segs: 48, round: 5 }, plain: { rings: 3, segs: 18, round: 2 }, far: { rings: 2, segs: 12, round: 1 } };
 const LEVEL = { near: 0, plain: 1, far: 2 };
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const unit = (v) => { const l = Math.hypot(...v) || 1; return v.map((x) => x / l); };
@@ -49,7 +49,7 @@ export function skinOf(f, L, rim) {
     return Math.max(0, h);
   };
   const bulges = (f.bulges ?? []).map((m) => {
-    const loop = outlineOf(m, 5), radial = radii(loop, m.c), q = m.q ?? 3;
+    const o = outlineOf(m, 5), loop = m.s === 'poly' || m.s === 'taper' ? o : o.map(([z, y]) => [m.c[0] + z, m.c[1] + y]), radial = radii(loop, m.c), q = m.q ?? 3; // a rrect or an ellipse is drawn round its own middle
     return { m, loop, rise: (z, y) => { const p = Math.hypot(z - m.c[0], y - m.c[1]) / radial(Math.atan2(y - m.c[1], z - m.c[0])); return p >= 1 ? 0 : m.out * (1 - p ** q) ** (1 / q); } };
   });
   const lift = (z, y) => { let h = 0; for (const m of bulges) h += m.rise(z, y); return h; };
@@ -57,7 +57,7 @@ export function skinOf(f, L, rim) {
   // so that a train is not longer than its cars say, and platforms and buffer stops keep their places.
   let [z0, z1, y0, y1, top] = [Infinity, -Infinity, Infinity, -Infinity, 0];
   for (const [z, y] of rim) { z0 = Math.min(z0, z); z1 = Math.max(z1, z); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
-  for (let i = 0; i <= 24; i++) for (let j = 0; j <= 24; j++) { const z = z0 + ((z1 - z0) * i) / 24, y = y0 + ((y1 - y0) * j) / 24; top = Math.max(top, raw(z, y) + lift(z, y)); }
+  for (let i = 0; i <= 48; i++) for (let j = 0; j <= 48; j++) { const z = z0 + ((z1 - z0) * i) / 48, y = y0 + ((y1 - y0) * j) / 48; top = Math.max(top, raw(z, y) + lift(z, y)); }
   const press = top > L ? L / top : 1;
   const height = (z, y) => raw(z, y) * press;
   const normalOf = (h) => (z, y) => {
@@ -176,7 +176,7 @@ export function nose(b, { f, xa, L, line, detail = 'near' }) {
         if (Math.max(tri[0].y, tri[1].y, tri[2].y) < lo[1] || Math.min(tri[0].y, tri[1].y, tri[2].y) > hi[1]) return;
         const poly = clip(tri, loop);
         if (!poly) return;
-        if (poly.length === 3 && poly.every((w) => w.some((v) => v > 1 - 1e-9))) covered[i] = 1; // all three corners are inside
+        if (poly.length === 3 && [0, 1, 2].every((k) => poly.some((w) => w[k] > 1 - 1e-9))) covered[i] = 1; // all three corners are inside (not one edge that only touches)
         pieces.push(poly.map((w) => {
           const p = [0, 0, 0], n = [0, 0, 0];
           for (let k = 0; k < 3; k++) for (let a = 0; a < 3; a++) { p[a] += w[k] * tri[k].p[a]; n[a] += w[k] * tri[k].n[a]; }
@@ -198,11 +198,13 @@ export function nose(b, { f, xa, L, line, detail = 'near' }) {
     for (const q of pieces) piece(b, q.map((v) => v.p), q.map((v) => v.n), [1, 0, 0]);
   }
   b.more = [0, 0, 0, 0];
-  // Parts that stand out of the skin: a skin of their own, with its edge just under the main skin, in the colour of the skin.
-  b.use(f.skin, KIND.paint, { night: 0.12, tint: f.tint ? 1 : 0 });
+  // Parts that stand out of the skin: a skin of their own, with its edge just under the main skin, in the colour of the skin (or its own).
   for (const { m, loop, rise } of S.bulges) {
     if ((m.lod ?? 1) < LEVEL[detail]) continue;
-    const rings = detail === 'near' ? 5 : 2, segs = detail === 'near' ? 40 : 14, radial = radii(loop, m.c), net = new Map();
+    b.use(m.color ?? f.skin, KIND.paint, { night: 0.12, tint: f.tint ? 1 : 0 });
+    // Fine enough for its size: a part of 1 m round gets about 16 segments, a big one at most 40.
+    const per = loop.reduce((all, q, i) => all + Math.hypot(q[0] - loop[(i + 1) % loop.length][0], q[1] - loop[(i + 1) % loop.length][1]), 0);
+    const rings = detail === 'near' ? 4 : 2, segs = detail === 'near' ? clamp(Math.round(per / 0.1), 16, 40) : 14, radial = radii(loop, m.c), net = new Map();
     const at = (k, j) => {
       const id = k === 0 ? 0 : k * segs + (j % segs) + 1;
       if (!net.has(id)) {

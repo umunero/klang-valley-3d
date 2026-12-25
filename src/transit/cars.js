@@ -23,25 +23,30 @@ const SILL = 1.78, TOPW = 2.74; // windows
 //   bays: the colour of the first and the last seat of every bench; screens: { glass, pole } for clear screens with a bent pole at the ends of a
 //   bench, in place of white panels; ceilLit: how much of its own colour the ceiling shows (0 to 1, default 0.9; the walls have 0.52. A
 //   ceiling looks down, so the ground would tint it beige); cab: { w, y0, y1, rake, gap }, a small black window in the side of an end car just behind the nose.
+//   roofStripes: { color, len, z: [[from, to], ...] } stripes over the roof of an end car from its nose backwards, measured from the middle (right half, mirrored);
+//   tall: the colour of a headrest, and the seat backs are high; screens: { kind: 'glass' | 'shield' | 'low', glass, pole, color }, see seats();
 //   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas and bulges, see noses.js.
 export const LOOKS = {
   // Kelana Jaya Line, Innovia ART 200: white, a round nose with a wide black window, a swoosh in the colour of the line across the face, a blue
   // edge. Inside: stainless steel, navy seats with red ones at the ends, red loops to hold on to.
   KJ: {
     body: 0xeceff0, mask: 0x14171b, lines: [[0x1d3f93, 0.82, 0.95], ['line', 0.99, 1.04]],
-    seat: 0x26376b, seat2: 0x26376b, ends: 0xc5283a, floor: 0x5d6368, wall: 0xe8ebed, ceil: 0xd3d8db, grip: 0xc72a3a, strap: 'loop', nose: 1.35, high: 3.62,
+    seat: 0xc5283a, seat2: 0xc5283a, floor: 0x5d6368, wall: 0xe8ebed, ceil: 0xd3d8db, grip: 0x16191c, screens: { kind: 'low', color: 0x3d4348 }, strap: 'loop', nose: 1.35, high: 3.62,
     face: {
       skin: 0xeceff0, c: [0, 2.0], flat: 0.3, edge: 2.1, lean: 0.14, bumps: [{ z: 0, y: 0.95, w: 0.8, h: 0.3, amp: 0.15 }],
-      open: { cx: 0, cy: 2.6, w: 0.85, h: 0.45, r: 0.2 },
+      open: { cx: 0, cy: 2.4, w: 0.7, h: 0.46, r: 0.1 },
       decals: [
-        { s: 'rrect', c: [0, 2.72], w: 0.98, h: 0.52, r: 0.3, color: 0x15191d, kind: 'glass' }, // the wide black window
+        { s: 'poly', pts: [[-0.84, 2.97], [0.84, 2.97], [0.92, 2.88], [0.64, 1.86], [0.54, 1.78], [-0.54, 1.78], [-0.64, 1.86], [-0.92, 2.88]], color: 0xa9b0b5, lod: 1 }, // the silver frame of the window
+        { s: 'poly', pts: [[-0.8, 2.93], [0.8, 2.93], [0.88, 2.84], [0.6, 1.87], [0.5, 1.82], [-0.5, 1.82], [-0.6, 1.87], [-0.88, 2.84]], color: 0x1f262b, kind: 'glass', off: 0.014 }, // the window: wide at the top, narrow at the bottom
+        { s: 'poly', pts: [[1.27, 2.8], [1.27, 1.8], [0.66, 1.5]], color: 0x14181c, mirror: true, off: 0.01 }, // black three-cornered windows round the corners; the white posts between make a V
+        { s: 'poly', pts: [[-0.46, 1.74], [-0.46, 1.36], [-0.16, 1.2], [0.12, 1.42], [-0.1, 1.62]], color: 0xffffff, tint: true, off: 0.012, lod: 1 }, // the red brush stroke, in the colour of the line: two pieces
+        { s: 'poly', pts: [[-0.16, 1.2], [-0.02, 0.97], [0.32, 0.97], [0.26, 1.2], [0.12, 1.42]], color: 0xffffff, tint: true, off: 0.012, lod: 1 },
+        { s: 'rrect', c: [0.92, 1.08], w: 0.3, h: 0.13, r: 0.06, color: 0x14171a, mirror: true, off: 0.01, lod: 1 }, // one black housing for two lamps on each side
+        { s: 'ellipse', c: [0.8, 1.08], a: 0.075, b: 0.075, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016, lod: 1 },
+        { s: 'ellipse', c: [1.04, 1.08], a: 0.075, b: 0.075, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016, lod: 1 },
+        { s: 'rrect', c: [0, 0.68], w: 0.7, h: 0.3, r: 0.08, color: 0x101215, lod: 1 }, // the black hole for the coupler, 1.4 m wide
+        { s: 'poly', pts: [[0.72, 0.52], [1.3, 0.72], [1.3, 0.6], [0.72, 0.4]], color: 0x1d3f93, mirror: true, off: 0.012, lod: 1 }, // blue only at the lowest edge
         { s: 'rrect', c: [0, 3.36], w: 0.2, h: 0.07, r: 0.03, color: 0x1a1d20, lod: 0 }, // the number of the train
-        { s: 'ellipse', c: [-0.6, 1.35], a: 0.72, b: 0.2, ang: -0.92, color: 0xffffff, tint: true, off: 0.012 }, // the swoosh: a wide crescent that rises to the right
-        { s: 'ellipse', c: [0.62, 1.1], a: 0.09, b: 0.09, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016 }, // two lamps on each side
-        { s: 'ellipse', c: [0.9, 1.1], a: 0.09, b: 0.09, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016 },
-        { s: 'rrect', c: [0, 0.55], w: 1.1, h: 0.06, r: 0.03, color: 0x1d3f93, lod: 1 }, // the blue edge
-        { s: 'rrect', c: [0, 0.72], w: 0.5, h: 0.12, r: 0.05, color: 0x2a2d31, lod: 0 }, // the cover of the coupler
-        { s: 'poly', pts: [[1.08, 3.2], [1.6, 3.2], [1.6, 2.9], [1.08, 2.0]], color: 0x15191d, mirror: true, lod: 1 }, // the black panes that wrap round the corners (the goggles)
       ],
     },
   },
@@ -49,20 +54,23 @@ export const LOOKS = {
   // blue and line-coloured stripes. Inside: grey seats, white walls, yellow-green poles and rails, nothing to hang from.
   AG: {
     body: 0xe9ecee, mask: 0x15181c, lines: [[0x2e4fa3, 0.95, 1.02], ['line', 1.05, 1.12]],
-    seat: 0x959ca1, seat2: 0x959ca1, floor: 0x3f4348, wall: 0xe9ebec, ceil: 0xe8eaeb, pole: 0xd6da3a, rail: 0xd6da3a, strap: 'none', lampZ: 0.5, nose: 1.0, high: 3.72,
+    seat: 0x959ca1, seat2: 0x959ca1, floor: 0x3f4348, wall: 0xe9ebec, ceil: 0xe8eaeb, pole: 0xd6da3a, rail: 0xd6da3a, strap: 'none', lampZ: 0.5, nose: 1.0, high: 3.72, cab: { w: 0.9, y0: 1.95, y1: 3.05, rake: 0 }, screens: { kind: 'shield', color: 0xf2f4f5, pole: 0xe8c51a },
     face: {
       skin: 0xdde1e3, c: [0, 2.05], flat: 0.72, edge: 3.6, lean: 0.06,
-      open: { cx: 0, cy: 2.6, w: 0.95, h: 0.5, r: 0.12 },
+      open: { cx: 0, cy: 2.69, w: 0.9, h: 0.5, r: 0.1 },
+      bulges: [{ s: 'rrect', c: [0.95, 0.7], w: 0.16, h: 0.11, r: 0.04, out: 0.14, q: 5, color: 0x15181b, lod: 0 }, { s: 'rrect', c: [-0.95, 0.7], w: 0.16, h: 0.11, r: 0.04, out: 0.14, q: 5, color: 0x15181b, lod: 0 }], // two black buffers that stick out
       decals: [
-        { s: 'rrect', c: [0, 2.68], w: 0.96, h: 0.66, r: 0.1, color: 0x101316 }, // the big black window
-        { s: 'rrect', c: [0, 2.62], w: 0.86, h: 0.52, r: 0.06, color: 0x3b444b, kind: 'glass', off: 0.014, lod: 1 },
-        { s: 'rrect', c: [1.13, 2.1], w: 0.18, h: 1.35, r: 0.1, color: 0xd02632, mirror: true }, // the red sides of the face
+        { s: 'poly', pts: [[-1.08, 2.03], [1.08, 2.03], [1.08, 3.35], [0.95, 3.5], [-0.95, 3.5], [-1.08, 3.35]], color: 0x101316 }, // black up to the roof
+        { s: 'rrect', c: [0, 2.69], w: 0.95, h: 0.55, r: 0.07, color: 0x3b444b, kind: 'glass', off: 0.014, lod: 1 }, // the window
+        { s: 'rrect', c: [0, 3.38], w: 0.7, h: 0.05, r: 0.025, color: 0x3d444b, off: 0.012, lod: 1 }, // a lighter band for the destination
+        { s: 'rrect', c: [0, 3.38], w: 0.3, h: 0.022, r: 0.01, color: 0xffa930, glow: 0.5, off: 0.02, lod: 0 }, // the way
+        { s: 'ellipse', c: [1.0, 3.38], a: 0.045, b: 0.045, color: 0xff3a44, glow: 0.8, mirror: true, off: 0.02, lod: 1 }, // a small red lamp in each upper corner
+        { s: 'poly', pts: [[1.1, 3.3], [1.38, 3.3], [1.38, 1.9], [1.16, 1.9]], color: 0xd02632, mirror: true }, // the red corner: a straight upright band with a waist
+        { s: 'poly', pts: [[1.16, 1.9], [1.38, 1.9], [1.38, 0.9], [1.06, 0.9], [1.1, 1.4]], color: 0xd02632, mirror: true },
+        { s: 'poly', pts: [[-0.9, 3.66], [0.9, 3.66], [0.95, 3.52], [-0.95, 3.52]], color: 0xd02632, lod: 1 }, // at the top it runs on along the roof edge
         { s: 'rrect', c: [0, 1.58], w: 0.5, h: 0.06, r: 0.03, color: 0x2a4aa0, off: 0.012, lod: 0 }, // the name on the white panel
-        { s: 'rrect', c: [0, 3.48], w: 0.98, h: 0.1, r: 0.05, color: 0x15191d }, // the band with the destination, above the window
-        { s: 'rrect', c: [0, 3.48], w: 0.34, h: 0.028, r: 0.012, color: 0xffa930, glow: 0.5, off: 0.02, lod: 0 }, // the way
-        { s: 'ellipse', c: [0.93, 3.48], a: 0.075, b: 0.075, color: 0xffffff, lamp: true, mirror: true, off: 0.02 }, // white lamps at the ends of the band
-        { s: 'ellipse', c: [0.82, 1.3], a: 0.08, b: 0.08, color: 0xffe3b0, lamp: true, mirror: true, off: 0.016, lod: 1 }, // lower lamps: white in front, red at the back
-        { s: 'rrect', c: [0, 0.62], w: 1.0, h: 0.12, r: 0.05, color: 0x30343a, lod: 0 }, // the skirt
+        { s: 'ellipse', c: [0.9, 1.68], a: 0.12, b: 0.12, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // white lamp: red at the back
+        { s: 'ellipse', c: [0.9, 1.36], a: 0.13, b: 0.13, color: 0xd0222c, glow: 0.7, mirror: true, off: 0.016, lod: 1 }, // red lamp
       ],
     },
   },
@@ -70,19 +78,20 @@ export const LOOKS = {
   // colour of the line under the windows. Inside (one photo): a silver ceiling with dark louvres and a blue lit strip along both edges, thick stainless poles, clear loops on stainless
   // bars. No seat was to be seen, so they keep their blue.
   SA: {
-    body: 0xd8dcdf, mask: 0x101418, lines: [[0x23418c, 1.5, 1.57], ['line', 1.6, 1.72]],
+    body: 0xb7b4ae, mask: 0x101418, lines: [[0x23418c, 1.5, 1.57], ['line', 1.6, 1.72]],
     seat: 0x3b7fae, seat2: 0x86b7d3, floor: 0x81878b, nose: 1.7, high: 3.68,
-    ceil: 0xcdd2d6, wall: 0xe6e9ea, vent: true, cove: 0x2f9dff, lampColor: 0xffffff, pole: 0xd2d7db, rail: 0xd2d7db, grip: 0xdfe8ee, strap: 'loop', every: 0.9,
+    ceil: 0xcdd2d6, wall: 0xe6e9ea, vent: true, cove: 0x2f9dff, screens: { pole: 0xd2d7db }, lampColor: 0xffffff, pole: 0xd2d7db, rail: 0xd2d7db, grip: 0xdfe8ee, strap: 'loop', every: 0.9,
     face: {
-      skin: 0xc9ced2, c: [0, 2.05], flat: 0.35, edge: 2.0, lean: 0.2, bumps: [{ z: 0, y: 1.0, w: 0.9, h: 0.4, amp: 0.25 }],
-      open: { cx: 0, cy: 2.55, w: 0.95, h: 0.5, r: 0.2 },
+      skin: 0xb3b0aa, c: [0, 2.05], flat: 0.45, edge: 2.4, lean: 0.2,
+      open: { cx: 0, cy: 2.35, w: 0.85, h: 0.5, r: 0.12 },
+      bulges: [{ s: 'rrect', c: [0, 0.52], w: 1.22, h: 0.17, r: 0.1, out: 0.12, q: 4, lod: 1 }], // the lowest part sticks out like a lip
       decals: [
-        { s: 'rrect', c: [0, 2.55], w: 1.08, h: 0.72, r: 0.32, color: 0x0e1114 }, // the black frame
-        { s: 'rrect', c: [0, 2.5], w: 0.98, h: 0.58, r: 0.26, color: 0x232a31, kind: 'glass', off: 0.014, lod: 1 }, // the window
-        { s: 'rrect', c: [0, 3.1], w: 0.5, h: 0.05, r: 0.03, color: 0xff7a2d, glow: 0.5, off: 0.02, lod: 1 }, // the display with the way
-        { s: 'ellipse', c: [1.03, 1.55], a: 0.25, b: 0.05, ang: 1.4, color: 0xffe9b8, lamp: true, mirror: true, off: 0.016 }, // curved lamps
-        { s: 'rrect', c: [0, 1.25], w: 0.42, h: 0.05, r: 0.025, color: 0x2a4aa0, off: 0.012, lod: 0 }, // the name
-        { s: 'rrect', c: [0, 0.62], w: 1.05, h: 0.12, r: 0.06, color: 0x3a3f44, lod: 0 }, // the bumper
+        { s: 'poly', pts: [[-1.02, 3.2], [1.02, 3.2], [1.1, 3.12], [1.08, 2.05], [0.68, 1.32], [-0.68, 1.32], [-1.08, 2.05], [-1.1, 3.12]], color: 0x101418 }, // the black shield: straight at the sides, narrow to the bottom
+        { s: 'poly', pts: [[-0.96, 2.96], [0.96, 2.96], [1, 2.1], [0.62, 1.62], [-0.62, 1.62], [-1, 2.1]], color: 0x232a31, kind: 'glass', off: 0.014, lod: 1 }, // the window
+        { s: 'rrect', c: [0, 3.07], w: 0.625, h: 0.05, r: 0.03, color: 0xff7a2d, glow: 0.45, off: 0.02, lod: 1 }, // the display, 1.25 m wide
+        { s: 'rrect', c: [0.82, 3.07], w: 0.07, h: 0.05, r: 0.02, color: 0xff9d24, glow: 0.7, mirror: true, off: 0.02, lod: 1 }, // small orange lamps in the upper corners
+        { s: 'poly', pts: [[1.12, 2.03], [1.22, 1.97], [0.9, 1.38], [0.79, 1.44]], color: 0xffe9b8, lamp: true, mirror: true, off: 0.016 }, // lamps along the slanted lower edges, outside the black
+        { s: 'rrect', c: [0, 1.17], w: 0.42, h: 0.05, r: 0.025, color: 0x2a4aa0, off: 0.012, lod: 0 }, // the name
       ],
     },
   },
@@ -90,20 +99,20 @@ export const LOOKS = {
   // with a big black window. Inside: blue seats and doors, yellow poles at the doors, a blue pole that splits in two, blue loops to hold on to.
   KG: {
     body: 0xe1e4e6, mask: 0x14181b, door: 0x2b3136, doorGlass: 0.07, windows: 'round', pitch: 1.5, lines: [[0xd3242f, 1.16, 1.2], ['line', 1.23, 1.3]],
-    seat: 0x2b86c5, seat2: 0x2b86c5, floor: 0x83888c, floorBand: 0x3a3e43, wall: 0xe8ebec, ceil: 0xb1b7bb, doorIn: 0x1f66b5, pole: 0xe5b523,
-    grip: 0x2b7fd0, strap: 'loop', every: 0.75, yPoles: 0x2d84d4, vent: true, lampZ: 0.8, nose: 1.5, high: 3.82,
+    seat: 0x2b86c5, seat2: 0x2b86c5, floor: 0x83888c, floorBand: 0x3a3e43, wall: 0xe8ebec, ceil: 0xdde2e5, doorIn: 0x1f66b5, pole: 0xe5b523,
+    grip: 0x2b7fd0, strap: 'loop', every: 0.75, yPoles: 0x2d84d4, vent: true, lampZ: 0.8, nose: 1.5, high: 3.82, screens: { pole: 0xe5b523 },
     face: {
-      skin: 0xdfe2e4, c: [0, 2.05], flat: 0.55, edge: 3, lean: 0.2, bumps: [{ z: 0, y: 0.85, w: 1.1, h: 0.3, amp: 0.16 }],
-      open: { cx: 0, cy: 2.5, w: 1.0, h: 0.55, r: 0.2 },
+      skin: 0xdfe2e4, c: [0, 2.05], flat: 0.62, edge: 3.4, lean: 0.2,
+      open: { cx: 0, cy: 2.6, w: 0.85, h: 0.48, r: 0.15 },
+      bulges: [{ s: 'taper', rows: [[1.25, 0.5], [1.12, 0.66], [0.9, 0.7], [0.62, 0.6], [0.55, 0.45]], c: [0, 0.9], out: 0.14, q: 4, lod: 1 }], // the white chin that sticks out
       decals: [
-        { s: 'taper', rows: [[3.45, 1.12], [2.9, 1.14], [2.0, 1.1], [1.6, 0.98], [1.4, 0.8]], smooth: 2, color: 0x0f1215 }, // the black mask: window and panel below it, narrower at the bottom
-        { s: 'rrect', c: [0, 2.62], w: 1.0, h: 0.62, r: 0.2, color: 0x2a3138, kind: 'glass', off: 0.014 }, // the window
-        { s: 'rrect', c: [0, 1.72], w: 0.2, h: 0.05, r: 0.03, color: 0xff9d24, glow: 0.5, off: 0.014, lod: 0 }, // the number of the train
-        { s: 'ellipse', c: [0.93, 1.62], a: 0.2, b: 0.045, ang: 1.38, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // slim lamps, almost upright
-        { s: 'rrect', c: [1.18, 0.66], w: 0.32, h: 0.13, r: 0.08, color: 0x4b5157, mirror: true, off: 0.012, lod: 1 }, // the dark ends of the bumper
-        { s: 'rrect', c: [0, 0.9], w: 0.16, h: 0.05, r: 0.025, color: 0xd9282f, off: 0.014, lod: 0 }, // the sign of the line
-        { s: 'rrect', c: [0, 0.85], w: 1.35, h: 0.17, r: 0.1, color: 0xb4babe, lod: 1 }, // the bumper
-        { s: 'rrect', c: [0, 0.6], w: 1.25, h: 0.1, r: 0.06, color: 0x2b2f33, lod: 0 }, // the dark skirt
+        { s: 'poly', pts: [[-0.76, 3.7], [0.76, 3.7], [0.88, 2.9], [1, 1.9], [0.72, 1.27], [-0.72, 1.27], [-1, 1.9], [-0.88, 2.9]], color: 0x0f1215 }, // the black shield: flat faces, clear edges, up to the roof
+        { s: 'poly', pts: [[-0.72, 3.62], [0.72, 3.62], [0.8, 3.14], [-0.8, 3.14]], color: 0x333a40, off: 0.011, lod: 1 }, // dark grey above the window
+        { s: 'poly', pts: [[-0.8, 3.08], [0.8, 3.08], [0.92, 2.14], [-0.92, 2.14]], color: 0x2a3138, kind: 'glass', off: 0.014 }, // the window
+        { s: 'poly', pts: [[0.98, 1.95], [0.88, 1.95], [0.7, 1.38], [0.76, 1.38]], color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // slanted bars of light inside the lower edges of the shield
+        { s: 'rrect', c: [0, 1.45], w: 0.2, h: 0.05, r: 0.03, color: 0xff9d24, glow: 0.5, off: 0.014, lod: 0 }, // the number of the train
+        { s: 'poly', pts: [[0.62, 1.2], [1.52, 1.2], [1.5, 0.6], [0.72, 0.6]], color: 0x6f7682, mirror: true, off: 0.01, lod: 1 }, // blue-grey cheeks round both corners
+        { s: 'rrect', c: [0, 0.5], w: 1.25, h: 0.1, r: 0.06, color: 0x2b2f33, lod: 0 }, // the dark skirt
         { s: 'rrect', c: [1.43, 2.3], w: 0.07, h: 0.45, r: 0.04, color: 0x14181b, mirror: true, lod: 1 }, // the narrow window by the face
       ],
     },
@@ -114,7 +123,7 @@ export const LOOKS = {
     cab: { w: 0.36, y0: 2.1, y1: 2.8, rake: 0.2 },
     seat: 0x2457c5, seat2: 0xf2b21d, pattern: [0x1f4fb8, 0x62b0ef, 0x62b0ef, 0x1f4fb8], bays: 0xf2b21d, floor: 0x8e9398, floorBand: 0x294ba3,
     screens: { glass: 0xcfe3ec, pole: 0xf2b705 },
-    wall: 0xe9ebec, ceil: 0xb8c1c7, doorIn: 0x1f46a8, pole: 0xf2b705, poles: 2, grip: 0x2b4fc0, nose: 1.5, high: 3.82, strap: 'ring',
+    wall: 0xe9ebec, ceil: 0xdbe2e6, doorIn: 0x1f46a8, pole: 0xf2b705, poles: 2, grip: 0x2b4fc0, nose: 1.5, high: 3.82, strap: 'ring',
     // The face, from a photo (measured by eye, about 10 cm): a black shield that starts on the roof and narrows to a round point; slanted black
     // lamps in the red beside it, the white light in the upper end; a red bill that stands out in front; white at the lower corners with the number.
     face: {
@@ -140,17 +149,19 @@ export const LOOKS = {
   // front; here they keep the places of the benches.) The newer kind with the oval black face is left for later.
   KT: {
     body: 0xe9ebed, mask: 0x14171b, paneW: 0.78, lines: [['line', 1.0, 1.08]],
-    seat: 0x7a2c8a, seat2: 0x7a2c8a, floor: 0x9a9fa2, wall: 0xc9d5c7, ceil: 0xe9e4d3, lampZ: 0.62, lampW: 0.2, lampColor: 0xffe7a8, strap: 'none',
+    seat: 0x7a2c8a, seat2: 0x7a2c8a, floor: 0x9a9fa2, wall: 0xc9d5c7, ceil: 0xe9e4d3, lampZ: 0.62, lampW: 0.2, lampColor: 0xffe7a8, strap: 'none', screens: { glass: 0xa6d3b4, pole: 0xd2d7db }, tall: 0xcfd2d6,
     nose: 2.6, high: 3.86,
     face: {
-      skin: 0xe9ebed, c: [0, 1.95], flat: 0.5, edge: 2.5, lean: 0.7, bumps: [{ z: 0, y: 0.8, w: 0.9, h: 0.5, amp: 0.3 }],
-      open: { cx: 0, cy: 2.9, w: 0.95, h: 0.4, r: 0.15 },
+      skin: 0xe9ebed, c: [0, 1.3], flat: 0.3, edge: 1.3, lean: 0.6, bumps: [{ z: 0, y: 0.8, w: 0.9, h: 0.5, amp: 0.3 }],
+      open: { cx: 0, cy: 2.78, w: 0.85, h: 0.5, r: 0.15 },
       decals: [
-        { s: 'rrect', c: [0, 2.95], w: 1.22, h: 1.0, r: 0.35, color: 0x0c0e11 }, // the black visor
-        { s: 'rrect', c: [0, 3.05], w: 1.05, h: 0.42, r: 0.12, color: 0x4c565f, kind: 'glass', off: 0.014, lod: 1 }, // the window
-        { s: 'rrect', c: [0, 2.28], w: 0.42, h: 0.03, r: 0.015, color: 0xff9d24, glow: 0.5, off: 0.014, lod: 0 }, // the way on the display
-        { s: 'ellipse', c: [0.55, 2.0], a: 0.06, b: 0.06, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // lamps
-        { s: 'rrect', c: [0, 0.9], w: 0.85, h: 0.55, r: 0.12, color: 0x131518, lod: 1 }, // the black bumper
+        { s: 'poly', pts: [[-1.07, 3.47], [1.07, 3.47], [0.78, 1.44], [-0.78, 1.44]], color: 0x8d3b94 }, // the purple stripe round the visor
+        { s: 'poly', pts: [[-1, 3.4], [1, 3.4], [0.72, 1.5], [-0.72, 1.5]], color: 0x0c0e11, off: 0.011 }, // the black visor: narrower at the bottom, white cheeks of 0.4 m
+        { s: 'poly', pts: [[-0.93, 3.3], [0.93, 3.3], [0.8, 2.25], [-0.8, 2.25]], color: 0x4c565f, kind: 'glass', off: 0.014, lod: 1 }, // the glass
+        { s: 'rrect', c: [0, 2.05], w: 0.42, h: 0.035, r: 0.015, color: 0xff9d24, glow: 0.5, off: 0.016, lod: 0 }, // orange text
+        { s: 'ellipse', c: [0.44, 1.72], a: 0.05, b: 0.05, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // lamps in pairs
+        { s: 'ellipse', c: [0.56, 1.72], a: 0.05, b: 0.05, color: 0xffffff, lamp: true, mirror: true, off: 0.016 },
+        { s: 'rrect', c: [0, 0.78], w: 0.45, h: 0.28, r: 0.1, color: 0x131518, lod: 1 }, // the hole for the coupler, only 0.9 m wide
       ],
     },
   },
@@ -158,19 +169,22 @@ export const LOOKS = {
   // at the joints, a thin blue stripe over the windows, a short round nose with a wide black window in a blue frame. Inside: white moulded walls,
   // green seats with red ones at the ends, stainless poles, green hangers to hold on to.
   MR: {
-    body: 0xf2f3f2, endBody: 0xd3262c, wedge: { color: 0xd3262c, len: 2.4 }, mask: 0x171c1a, lines: [[0x2d50a8, 2.78, 2.86]], windows: 'round', pitch: 1.5,
+    body: 0xf2f3f2, endBody: 0xd3262c, wedge: { color: 0xd3262c, len: 2.4 }, roofStripes: { color: 0xd3262c, len: 4, z: [[0, 0.3], [0.42, 0.72]] }, mask: 0x171c1a, lines: [[0x2d50a8, 2.78, 2.86]], windows: 'round', pitch: 1.5,
     seat: 0x69c24a, seat2: 0x69c24a, ends: 0xd0302f, floor: 0x50565b, wall: 0xf1f2f0, ceil: 0xf0f1f0, grip: 0x7fcf5a, strap: 'loop', nose: 1.15, high: 3.62, low: -1.05,
     face: {
-      skin: 0xf2f3f2, c: [0, 1.5], flat: 0.35, edge: 2.2, lean: 0.18,
-      open: { cx: 0, cy: 2.62, w: 1.0, h: 0.45, r: 0.2 },
+      skin: 0xf2f3f2, c: [0, 1.5], flat: 0.2, edge: 1.3, lean: 0.4,
+      open: { cx: 0, cy: 2.64, w: 1.1, h: 0.5, r: 0.2 },
       decals: [
-        { s: 'rrect', c: [0, 2.64], w: 1.24, h: 0.58, r: 0.28, color: 0x2d50a8 }, // the blue frame
-        { s: 'rrect', c: [0, 2.64], w: 1.16, h: 0.5, r: 0.24, color: 0x1b2126, kind: 'glass', off: 0.014 }, // the window
+        { s: 'rrect', c: [0, 2.68], w: 1.3, h: 0.625, r: 0.3, color: 0x1b2126, kind: 'glass' }, // the window, 2.6 x 1.25 m, almost as wide as the car
+        { s: 'rrect', c: [0, 2.02], w: 1.22, h: 0.016, r: 0.008, color: 0x2d50a8, off: 0.012, lod: 1 }, // only a thin blue line under it
+        { s: 'ellipse', c: [1.12, 1.5], a: 0.23, b: 0.08, ang: 0.45, color: 0x15181b, mirror: true, off: 0.01 }, // slanted black almonds at the outer corners of the white chin
+        { s: 'ellipse', c: [1.12, 1.5], a: 0.15, b: 0.04, ang: 0.45, color: 0xffffff, lamp: true, mirror: true, off: 0.016, lod: 1 }, // and the lamps in them
+        { s: 'poly', pts: [[-0.75, 1.22], [0.75, 1.22], [0.7, 0.8], [-0.7, 0.8]], color: 0x15181b, off: 0.01 }, // under the chin: a black opening 1.5 m wide with the coupler
+        { s: 'poly', pts: [[-0.54, 0.8], [0.54, 0.8], [0.54, -1.2], [-0.54, -1.2]], color: 0x15181b, lod: 1 }, // the beam goes through: white legs stand on both sides
         { s: 'rrect', c: [0, 3.02], w: 0.2, h: 0.04, r: 0.02, color: 0xf3f5f6, off: 0.02, lod: 0 }, // the number of the train, white above the window
-        { s: 'ellipse', c: [1.02, 1.55], a: 0.2, b: 0.055, ang: 0.25, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // slim lamps under the corners of the window
-        { s: 'taper', rows: [[1.0, 0.25], [0.88, 0.42], [0.5, 0.5], [-0.4, 0.54], [-1.2, 0.54]], smooth: 2, color: 0x15181b, lod: 1 }, // the arch: the beam goes through it
-        { s: 'rrect', c: [0.05, 1.4], w: 0.55, h: 0.06, r: 0.03, color: 0x2d50a8, off: 0.012, lod: 0 }, // the name
-        { s: 'rrect', c: [0, 3.36], w: 0.45, h: 0.22, r: 0.05, color: 0xd3262c, off: 0.01, lod: 1 }, // the red stripe over the nose
+        { s: 'rrect', c: [0, 1.74], w: 0.4, h: 0.045, r: 0.02, color: 0x2d50a8, off: 0.014, lod: 0 }, // the name, on the white chin between the lamps
+        { s: 'poly', pts: [[-0.3, 3.62], [0.3, 3.62], [0.3, 3.3], [-0.3, 3.3]], color: 0xd3262c, off: 0.01, lod: 1 }, // three red stripes over the roof from the window backwards: the middle one is 0.6 m wide
+        { s: 'poly', pts: [[0.42, 3.6], [0.72, 3.6], [0.72, 3.26], [0.42, 3.24]], color: 0xd3262c, mirror: true, off: 0.01, lod: 1 },
       ],
     },
   },
@@ -191,7 +205,7 @@ function ceilPaint(hex) {
 }
 
 // The outline of the body from the floor to the middle of the roof, for the right side.
-const outline = (W, H, low = 0.34) => [[W * 0.93, low], [W, 0.78], [W, SILL], [W * 0.985, TOPW], [W * 0.95, HEAD + 0.08], [W * 0.82, H - 0.24], [W * 0.5, H - 0.06], [0, H]];
+export const outline = (W, H, low = 0.34) => [[W * 0.93, low], [W, 0.78], [W, SILL], [W * 0.985, TOPW], [W * 0.95, HEAD + 0.08], [W * 0.82, H - 0.24], [W * 0.5, H - 0.06], [0, H]];
 
 // A strap that hangs from the rail, with a handle at its end. Most are three bars; look.strap 'ring' is a flat triangle and 'loop' a flat
 // rounded loop, a quarter of the pieces.
@@ -328,7 +342,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
         inner(s, xa, xb, DECK, SILL + 0.05);
         inner(s, xa, xb, TOPW - 0.06, 2.86);
         (round ? windows : band)(s, xa, xb);
-        b.use(ceilPaint(look.ceil ?? 0xeef0f0), KIND.plain, { lit: look.ceilLit ?? 0.9 });
+        b.use(ceilPaint(look.ceil ?? 0xeef0f0), KIND.paint, { lit: look.ceilLit ?? 0.9 });
         inner(s, xa, xb, 2.86, CEIL, iw, iw - 0.34);
         // Door posts
         b.use(0xb9bfc3, KIND.plain, INSIDE);
@@ -416,6 +430,12 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
       const [za, ya] = line[i], [zb, yb] = line[i + 1];
       side(s, [[x0, ya, s * za], [x1, ya, s * za], [x1, yb, s * zb], [x0, yb, s * zb]]);
     }
+    // Stripes over the roof of an end car, from the window backwards: on the flat of the roof, [from the middle, to the side] for the right half
+    if (look.roofStripes && end && !far) {
+      const { color, len, z } = look.roofStripes, zr = W * 0.5, rise = (q) => H - 0.06 * (q / zr) + 0.006;
+      b.use(color, KIND.paint, OUTSIDE);
+      for (const [zi, zo] of z) side(s, [[x1 - len, rise(zo), s * zo], [x1, rise(zo), s * zo], [x1, rise(zi), s * zi], [x1 - len, rise(zi), s * zi]]);
+    }
   }
 
   // A pole in the aisle at every door that splits in two at the top
@@ -452,7 +472,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
       b.use(look.floorBand, KIND.cloth, INSIDE);
       for (const d of doorXs) b.box(d - 0.95, d + 0.95, DECK - 0.012, DECK + 0.004, -iw, iw, 'Y');
     }
-    b.use(ceilPaint(look.ceil ?? 0xe9ebeb), KIND.plain, { lit: look.ceilLit ?? 0.9 }).box(x0, x1, CEIL, CEIL + 0.01, -(W - 0.47), W - 0.47, 'y');
+    b.use(ceilPaint(look.ceil ?? 0xe9ebeb), KIND.paint, { lit: look.ceilLit ?? 0.9 }).box(x0, x1, CEIL, CEIL + 0.01, -(W - 0.47), W - 0.47, 'y');
     if (look.vent) b.use(0x585e63, KIND.louver, INSIDE).box(x0 + 0.3, x1 - 0.2, CEIL - 0.008, CEIL, -0.12, 0.12, 'y');
     b.use(look.lampColor ?? 0xfff8ea, 0, { glow: 0.85 });
     const lz = look.lampZ ?? 0.42, lw = look.lampW ?? 0.07;
@@ -479,11 +499,14 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
 // A moulded seat: distance from the wall and height above the floor, from the top of the back
 // over the hollow to the rounded front edge.
 const SEAT = [[0.035, 0.90], [0.05, 0.72], [0.085, 0.54], [0.135, 0.455], [0.215, 0.428], [0.35, 0.432], [0.43, 0.442], [0.468, 0.428], [0.482, 0.392], [0.47, 0.352]];
-const SEAT_UP = SEAT.map(([d, y], i) => {
-  const [a, b] = [SEAT[Math.max(0, i - 1)], SEAT[Math.min(SEAT.length - 1, i + 1)]];
+const upOf = (profile) => profile.map(([d, y], i) => {
+  const [a, b] = [profile[Math.max(0, i - 1)], profile[Math.min(profile.length - 1, i + 1)]];
   const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
   return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; // away from the wall, up
 });
+const SEAT_UP = upOf(SEAT);
+const SEAT_TALL = [[0.035, 1.22], [0.05, 0.96], ...SEAT.slice(2)]; // a high back, with room for a headrest
+const SEAT_TALL_UP = upOf(SEAT_TALL);
 
 // How many seats fit between two doors, and how wide each is.
 function row(xa, xb) {
@@ -512,6 +535,7 @@ export function seatsOf(line, end) {
 function seats(b, look, xa, xb, s, iw, screenA, screenB, g) {
   const { n, w } = row(xa, xb);
   if (!n) return;
+  const PROFILE = look.tall ? SEAT_TALL : SEAT, UP = look.tall ? SEAT_TALL_UP : SEAT_UP;
   for (let i = 0; i < n; i++) {
     const x = xa + 0.12 + i * w;
     const first = i === 0, last = i === n - 1;
@@ -523,29 +547,45 @@ function seats(b, look, xa, xb, s, iw, screenA, screenB, g) {
     const across = [[x + 0.01, 0.016, -0.35], [x + 0.06, 0, -0.1], [x + w - 0.06, 0, 0.1], [x + w - 0.01, 0.016, 0.35]];
     for (let c = 1; c < across.length; c++) {
       const [p, q] = [across[c - 1], across[c]];
-      for (let k = 1; k < SEAT.length; k++) {
-        const at = ([px, lift], j) => [px, DECK + SEAT[j][1] + SEAT_UP[j][1] * lift, s * (iw - SEAT[j][0] - SEAT_UP[j][0] * lift)];
-        const up = ([, , lean], j) => { const m = Math.hypot(1, lean); return [-lean / m, SEAT_UP[j][1] / m, (-s * SEAT_UP[j][0]) / m]; };
+      for (let k = 1; k < PROFILE.length; k++) {
+        const at = ([px, lift], j) => [px, DECK + PROFILE[j][1] + UP[j][1] * lift, s * (iw - PROFILE[j][0] - UP[j][0] * lift)];
+        const up = ([, , lean], j) => { const m = Math.hypot(1, lean); return [-lean / m, UP[j][1] / m, (-s * UP[j][0]) / m]; };
         const f = [at(p, k - 1), at(q, k - 1), at(q, k), at(p, k)], d = [up(p, k - 1), up(q, k - 1), up(q, k), up(p, k)];
         if (s > 0) b.face(f, d);
         else b.face(f.reverse(), d.reverse());
       }
     }
   }
+  if (look.tall) { // a headrest on every seat
+    b.use(look.tall, KIND.cloth, INSIDE);
+    for (let i = 0; i < n; i++) b.box(xa + 0.12 + i * w + 0.08, xa + 0.12 + (i + 1) * w - 0.08, DECK + 0.98, DECK + 1.2, s * (iw - 0.115), s * (iw - 0.02), s > 0 ? 'xXyYz' : 'xXyYZ');
+  }
   b.use(0x9aa1a6, KIND.steel, INSIDE).box(xa + 0.12, xb - 0.12, DECK, DECK + 0.36, s * (iw - 0.3), s * (iw - 0.3) + 0.01, s > 0 ? 'z' : 'Z');
   b.use(0x8d959b, KIND.steel, INSIDE).box(xa + 0.1, xb - 0.1, DECK + 0.335, DECK + 0.36, s * (iw - 0.46), s * iw, 'yY');
   // Small screens at the ends of a bench: white panels, or clear glass with a pole that bends at the top
   if (look.screens) {
-    const { glass = 0xcfe3ec, pole = 0xf2b705 } = look.screens, z0 = s * (iw - 0.5), z1 = s * iw;
+    const { kind = 'glass', glass = 0xcfe3ec, pole = 0xf2b705, color = 0xf2f4f5 } = look.screens, z0 = s * (iw - 0.5), z1 = s * iw;
     for (const [q, on] of [[xa + 0.06, screenA], [xb - 0.06, screenB]]) {
       if (!on) continue;
-      const pane = [[q, DECK + 0.3, z0], [q, DECK + 0.3, z1], [q, DECK + 1.3, z1], [q, DECK + 1.3, z0]];
-      g.use(glass, KIND.glass, { glow: 0.03 });
-      g.face(pane);
-      g.face([...pane].reverse());
-      b.use(pole, KIND.steel, INSIDE);
-      const bend = [[q, DECK, z0], [q, DECK + 1.2, z0], [q, DECK + 1.7, z0 + s * 0.05], [q, DECK + 2.05, z0 + s * 0.2]];
-      for (let k = 1; k < bend.length; k++) b.tube(bend[k - 1], bend[k], 0.02, 0.02, 6, false);
+      if (kind === 'shield') { // a tall white shield, moulded round at the top towards the aisle, with a bar that follows its edge
+        const rim = [[0.5, 0.25], [0.5, 1.25], [0.45, 1.5], [0.33, 1.66], [0.15, 1.73], [0, 1.76]]; // [distance from the wall, height]
+        const pane = [[0, 0.25], ...rim].map(([u, v]) => [q, DECK + v, s * (iw - u)]);
+        b.use(color, KIND.paint, INSIDE);
+        b.face(s > 0 ? pane : [...pane].reverse());
+        b.face(s > 0 ? [...pane].reverse() : pane);
+        b.use(pole, KIND.steel, INSIDE);
+        for (let k = 1; k < rim.length; k++) b.tube([q, DECK + rim[k - 1][1], s * (iw - rim[k - 1][0])], [q, DECK + rim[k][1], s * (iw - rim[k][0])], 0.02, 0.02, 5, false);
+      } else if (kind === 'low') { // a low bench end in dark grey
+        b.use(color, KIND.paint, INSIDE).box(q - 0.03, q + 0.03, DECK + 0.05, DECK + 0.78, s * (iw - 0.5), s * iw, s > 0 ? 'xXzY' : 'xXZY');
+      } else { // clear glass with a pole that bends at the top
+        const pane = [[q, DECK + 0.3, z0], [q, DECK + 0.3, z1], [q, DECK + 1.3, z1], [q, DECK + 1.3, z0]];
+        g.use(glass, KIND.glass, { glow: 0.03 });
+        g.face(pane);
+        g.face([...pane].reverse());
+        b.use(pole, KIND.steel, INSIDE);
+        const bend = [[q, DECK, z0], [q, DECK + 1.2, z0], [q, DECK + 1.7, z0 + s * 0.05], [q, DECK + 2.05, z0 + s * 0.2]];
+        for (let k = 1; k < bend.length; k++) b.tube(bend[k - 1], bend[k], 0.02, 0.02, 5, false);
+      }
     }
     return;
   }

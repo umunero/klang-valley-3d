@@ -18,6 +18,56 @@ line was opened to check the face (the file in bold). File names are written as 
 | Shah Alam (SA) | search pages "Shah Alam Line", "LRT3 train Shah Alam", "Shah Alam Line train interior" and a search with the Commons API; `Inside the crowded Rapid KL LRT Shah Alam Line CRRC Train (260704).jpg` (inside), `Passengers Boarding and Alighting the Newly Opened Shah Alam Line LRT at Bandar Utama Station.jpg` (outside) | Silver-grey, not white. A long smooth nose, one wide black window under an orange display, curved lamps at the sides, a blue lit strip along the ceiling |
 | KLIA Transit (KT) | search pages "KLIA Ekspres Transit Siemens Desiro train", "KLIA Transit train" (small pictures only) | The table was right: a tall black visor that leans back, purple seats in long rows, warm lamps. The seats in rows that face the front are not built (see below) |
 
+## Round 2: the shapes of the faces (second message of the lead)
+
+The lead said that six of seven faces had the same fault: the black part was always a rounded box, but real trains are told apart by its
+shape. Every black part is now a `poly` (straight edges) with the numbers of the lead (`[z, y]` in metres, right half, mirrored; by eye
+from the photos, and where my own eye differed from the numbers, the eye counted, see "Where I differ"). Photos looked at in this round (full
+size, in the browser only): `MRT Kajang Line Siemens Inspiro @ Pusat Bandar Damansara 20230709 (53332349319).jpg`, `Rapid KL LRT Shah Alam
+Line CRRC Trainset 305 at Stadium Shah Alam LRT Station (260704) 02.jpg`, `LRT Kelana Jaya Line INNOVIA ART 200 @ Taman Jaya 20230709
+(53332009586).jpg`, `Ampang LRT train for Ampang Line & Sri Petaling Line.png`, `SCOMI Sutra for Rapid Rail.jpg`, `KLIAtransit at KLIA.jpg`.
+
+- **A hole in the nose (KLIA Transit, beside the right lamp, z -0.71, y 1.91).** In `nose()` a skin triangle was marked "covered" (not drawn)
+  when a painted area only touched it with one edge. Now it is marked only if all three corners are inside
+  (`[0, 1, 2].every((k) => poly.some((w) => w[k] > 1 - 1e-9))`). **New test** "a nose has no holes": it lays the triangles of a nose over a grid of
+  2 cm cells (as seen from the front) and fails if a cell inside the outline of the skin has no triangle. Without the fix it failed (41
+  cells of KLIA Transit at the near level); with it every kind has none, at all three levels.
+- **Kajang (KG):** a black shield with eight corners (six sides up to the roof), dark grey above the window, a window with slanted sides, black
+  below it; the lamps are slanted white bars inside the lower edges of the shield (no ovals), the number in orange below. The white chin
+  sticks out (a `bulge`, 0.14 m); the cheeks are blue-grey and go round both corners.
+- **Shah Alam (SA):** a shield that is straight at the sides and narrow at the bottom, the lamps along its slanted lower edges (outside the black),
+  a display 1.25 m wide with a small orange lamp in each upper corner. The body is darker and warmer (steel, `0xb7b4ae`), the lowest 0.35 m
+  sticks out like a lip (a `bulge`).
+- **Kelana Jaya (KJ, older set):** a window that is wide at the top and narrow at the bottom, in a silver frame; black three-cornered side windows
+  round the corners, so the white posts between make a V; the red is a broad brush stroke in two pieces (in the colour of the line, as
+  before); one black housing with two warm lamps on each side; a black hole of 1.4 m for the coupler; blue only at the lowest edge; no black box above the window.
+- **Ampang and Sri Petaling (AG):** black up to the roof, a lighter band for the destination and a small red lamp in each upper corner; a white
+  lamp and a red lamp on the white panel; two black buffers that stick out (bulges with their own colour: `color` in a bulge is new); a red
+  corner band with a waist that runs on along the roof edge; a black window of 0.9 m in the side of the cab (`cab`).
+- **Monorail (MR):** a window of 2.6 by 1.25 m with only a thin blue line under it, a white chin with slanted black almonds (lamps) at its outer
+  corners, a black opening of 1.5 m under it and the beam arch below with white legs on both sides; three red stripes over the nose and four
+  metres back along the roof of an end car (`roofStripes` is new). The nose leans back more (see below).
+- **KLIA Transit (KT):** a black visor that is narrower at the bottom with white cheeks of 0.4 m, glass at 2.25 to 3.3 m, orange text at 2.05 m,
+  the lamps in pairs, a coupler hole of only 0.9 m, **and the purple stripe round the visor** (the photo `KLIAtransit at KLIA.jpg` shows it, with
+  the stripe running back along the roof edge; the part along the roof edge is not built). The nose leans back at about 45 degrees from 1.5 m up
+  (`c [0, 1.3]`, `lean 0.6`, found by fitting `skinOf()` to the profile of the photo; the Monorail got the same kind of fit).
+
+**Where I differ from the lead's numbers:** (1) the red brush stroke of Kelana Jaya starts under the corner of the window that is on the **left of the
+train** (seen from the front it is on the right), because that is what the photo shows; the numbers had it on the other side. (2) The lower
+outer corner of the Kajang lamp bar is 0.76 m, not 0.78 m, so that it stays inside the shield.
+
+**Inside:**
+
+- Ceilings are smooth now (`KIND.paint` instead of the cloudy `KIND.plain`) and pale grey or white; only KLIA Transit stays warm (see "Ceilings").
+- The ends of the benches differ (`screens` has three kinds, `tall` is new): clear glass with a bent pole in Putrajaya, Kajang (yellow pole) and Shah
+  Alam (steel pole); a tall white moulded shield with a bar that follows its curved edge in Ampang; low dark grey bench ends in Kelana Jaya, where
+  the seats are red and the loops black; green-tinted glass in KLIA Transit, with high seat backs and a headrest on every seat. The Monorail keeps the
+  white boxes. The seats keep their places and the way stays free (`seatsOf()` did not change; `tests/riding.test.js` and `tests/crowd.test.js` pass).
+
+**Not built from the lead's list:** the red of the sides of the Monorail that begins behind the cab door in a long curve (the end cars are still
+red from the nose backwards: the first door is too near the nose for a white cab part to fit without covering it); the blue line of Ampang that climbs in an S
+behind the cab; the purple stripe along the roof edge of KLIA Transit.
+
 ## What was built
 
 - `src/transit/cars.js`: `LOOKS` has one look for every kind of train. A look is plain data (colours, a few numbers, `face`). The list of
@@ -27,11 +77,12 @@ line was opened to check the face (the file in bold). File names are written as 
   Since the Putrajaya work it has two more things:
   - `taper`: a painted area given as rows `[height, half width]` from the top down, with round corners (`smooth` is how often they are cut).
     Painted areas have to be convex. `tests/trains.test.js` checks it.
-  - `bulges`: pieces of the skin that stand out of the nose with a steep edge (the red bill of Putrajaya). `out` is how far, `q` how square.
+  - `bulges`: pieces of the skin that stand out of the nose with a steep edge (the red bill of Putrajaya, the chin of Kajang, the lip of Shah Alam,
+    the buffers of Ampang). `out` is how far, `q` how square, `color` another colour than the skin. A big bulge is cut finer than a small one.
 - `dev/trains.html` and `dev/trains.js`: a studio, see below.
-- `tests/trains.test.js`: 8 tests (every line has a look, no two look alike, the nose keeps the length of the car, every kind is built at
+- `tests/trains.test.js`: 9 tests (every line has a look, no two look alike, the nose keeps the length of the car, every kind is built at
   three distances inside the triangle limits, an end car stays inside its outline, the lamps are white in front and red behind, painted
-  areas are convex, tapers are in order).
+  areas are convex, tapers are in order, **a nose has no holes**).
 
 ## The studio (`dev/trains.html`)
 
@@ -78,11 +129,12 @@ To build it, `room()` needs a small block (about 0.2 m round) at the middle of e
 ## Ceilings
 
 A ceiling looks down at the warm ground, and the lamps are warm. By day a pale ceiling turned beige in every car (measured in the studio:
-it showed 0.90 of its red, 0.85 of its green and 0.78 of its blue). `ceilPaint()` in `cars.js` now makes the paint a little cooler, so
+it showed 0.90 of its red, 0.85 of its green and 0.78 of its blue). `ceilPaint()` in `cars.js` makes the paint a little cooler, so
 `ceil` in a look is the colour one sees. The blue cannot go over 255, so the brightest ceiling one can see is 199 in its strongest colour: a pale
-grey, never white. Putrajaya is a cool pale grey (183, 194, 200 in the studio). Kelana Jaya, Ampang, the Monorail and Shah Alam are neutral grey now,
-Kajang is darker, KLIA Transit is still cream. `ceilLit` (default 0.9, the walls have 0.52) says how much of its own colour a ceiling shows.
-At night a ceiling is darker and a little bluer (157, 167, 179 for Putrajaya), still a grey.
+grey, never white. In round 2 the lead found them still "cloudy beige": the ceilings were made of the cloudy kind of paint (`KIND.plain`).
+They are `KIND.paint` now (smooth), and Putrajaya and Kajang got lighter colours, so that all but KLIA Transit are pale grey (the colours
+one sees: about 195, 199, 200 for most). KLIA Transit is cream on purpose (the lead: only KLIA is warm). `ceilLit` (default 0.9, the walls
+have 0.52) says how much of its own colour a ceiling shows. At night a ceiling is darker and a little bluer, still a grey.
 
 ## Line by line
 
@@ -98,7 +150,8 @@ floor. Family `PY` is new; `KG` is the old `MRT` look (now Kajang only).
 Silver-white body with two thin stripes (red, and one in the colour of the line), dark doors, small separate windows (not one band), a
 boxy face with one big black window and a mask that gets narrower at the bottom, slim lamps low at the corners (almost upright), a grey
 bumper with dark ends and a small red sign of the line. Inside: blue seats, blue doors, yellow pole at each side of a door, a blue pole in the
-aisle that splits in two at the top, blue loops (not triangles), grey ceiling with a louvre in the middle, a map screen above the doors.
+aisle that splits in two at the top, blue loops (not triangles), a pale ceiling with a louvre in the middle, a map screen above the doors. Round 2: the
+face is a black shield with flat faces and a white chin (see above); the benches end in clear glass with a yellow bent pole.
 
 ### Kelana Jaya (KJ), Innovia ART 200
 
@@ -107,6 +160,8 @@ the newer 285/290 sets). The first kind follows the older set: a white round nos
 it, black panes that wrap round the corners, twin round lamps on each side, a wide crescent in the colour of the line that rises to the right
 (rose-red here), a blue edge at the bottom, a blue stripe along the body. Inside: stainless steel poles and rails, navy seats with red ones at
 the ends, thin red loops to hold on to, white walls, two grilles in the ceiling. The second kind (blue wedges) is left for later, as asked.
+Round 2: the face has a window that is wide at the top, black three-cornered side windows (the V), a broad brush stroke; the seats are red
+with low dark grey bench ends and black loops (the lead's message), no longer navy.
 
 ### Ampang and Sri Petaling (AG, SP), CRRC
 
@@ -115,7 +170,8 @@ with a white lamp at each end, white lamps lower down, and the red is a wide str
 the cab (no red above the window). Thin blue stripe and one in the colour of the line along the body. Inside: white moulded walls, grey
 seats, dark floor, poles and rails in yellow-green, single poles at the doors (the double poles are Putrajaya), and **no straps** (a hand rail
 only). Both lines drive the same train; the colour of the line (orange on Ampang, maroon on Sri Petaling) shows in one stripe and in the map
-above the doors.
+above the doors. Round 2: black up to the roof, two black buffers, the red corner as a band with a waist, tall white shields at the ends of the
+benches with a yellow bar.
 
 ### KL Monorail (MR), Scomi SUTRA
 
@@ -123,7 +179,7 @@ White cars with big red wedges at the joints of the cars (tall at the joint, thi
 red doors), a thin blue stripe over the windows, a short round nose, white with a wide black window in a blue frame, slim slanted lamps
 under the corners of the window, a dark arch under the nose for the beam, the number in white above the window, a red stripe over the nose.
 Windows are separate with dark frames and green-tinted glass. Inside: white moulded walls, **green seats with red ones at the ends**,
-stainless poles, hangers in green (drawn as flat loops), dark floor. **Not built:** the white moulded pods in the middle of the aisle (wheel
+stainless poles, hangers in green (drawn as flat loops), dark floor. Round 2: a window of 2.6 m by 1.25 m, a white chin with black almonds, a black opening under it, red stripes over the roof. **Not built:** the white moulded pods in the middle of the aisle (wheel
 housings with seats on them): they would stand in the middle, which `tests/riding.test.js` and `tests/crowd.test.js` keep free, and
 `seatsOf()` may not change.
 
@@ -135,7 +191,7 @@ the windows. Not drawn: the web address along the top of the side and the yellow
 
 **Inside** (one photo; the Commons media search did not find it, the search API did): a silver ceiling with dark louvres, a **blue lit strip
 along both edges of the ceiling**, thick stainless poles and rails, clear loop straps on stainless bars, white walls. The knob `cove` draws the
-lit strip. No seat was to be seen: the seats keep their blue, and that is a guess. The window frames look lilac on the photo (not drawn).
+lit strip. No seat was to be seen: the seats keep their blue, and that is a guess. The window frames look lilac on the photo (not drawn). Round 2: a darker, warmer body, a shield with the lamps along its slanted edges, a lip at the bottom; clear glass with a steel pole at the bench ends.
 
 ### KLIA Transit (KT), Siemens Desiro
 
@@ -143,7 +199,7 @@ White, tall narrow dark windows in a row (drawn as narrow panes), a long wedge n
 a display below it, the lamps low in the visor, a black bumper. A stripe in the colour of the line (teal) at the bottom. Inside: purple seats,
 pale green-grey walls, two wide warm lamp panels, stainless poles, no straps. **Not the same as the photos:** the real seats stand in rows
 that face the front, here they keep the places of the benches (the layout is fixed by `seatsOf()`). The newer kind with the oval black face
-and a purple stripe is left for later, as asked.
+and a purple stripe is left for later, as asked. Round 2: the visor and the stripe round it, green-tinted glass, high seat backs with headrests.
 
 ## The nose and the length of the car
 
@@ -159,15 +215,16 @@ Measured in the studio (`studio.stats()`), and checked by `tests/trains.test.js`
 
 | kind | near | plain (22 to 120 m) | far |
 |---|---|---|---|
-| PY | 9,599 / 8,038 | 1,393 / 1,074 | 214 / 114 |
-| KG | 9,517 / 8,004 | 1,529 / 1,204 | 243 / 122 |
-| KJ | 6,158 / 5,002 | 1,261 / 986 | 225 / 106 |
-| AG, SP | 6,363 / 4,570 | 1,364 / 1,026 | 221 / 106 |
-| MR | 5,338 / 4,130 | 998 / 762 | 208 / 122 |
-| SA | 7,266 / 5,964 | 1,387 / 1,172 | 193 / 106 |
-| KT | 5,272 / 4,578 | 1,196 / 1,034 | 175 / 102 |
+| PY | 9,435 / 7,942 | 1,393 / 1,074 | 214 / 114 |
+| KG | 9,914 / 8,420 | 1,528 / 1,204 | 197 / 122 |
+| KJ | 6,618 / 5,002 | 1,356 / 986 | 182 / 106 |
+| AG, SP | 7,236 / 5,194 | 1,388 / 1,026 | 215 / 106 |
+| MR | 5,435 / 4,130 | 1,013 / 762 | 205 / 122 |
+| SA | 7,919 / 6,380 | 1,439 / 1,172 | 186 / 106 |
+| KT | 6,057 / 5,366 | 1,254 / 1,034 | 210 / 102 |
 
-Kajang and Putrajaya are close to the limit (near and plain). Whoever adds to their noses has to take something away.
+Kajang (near 9,914, plain 1,528) and Putrajaya (near 9,435) are close to the limit. The glass screens with their bent poles cost most in Kajang (about
+360 triangles in an end car); whoever adds to these cars has to take something away. The first thing to cut is the number of sides of the poles (now 5).
 
 How the limits are kept: the nose is cut into fewer rings at the plain and far levels, small painted areas have `lod` (they are left out
 farther away), the plain form has single poles, no straps, one plate for each door leaf, and the far form is a box with the nose and a few
@@ -180,14 +237,22 @@ middle car (42 shapes):
 
 | | before | now |
 |---|---|---|
-| In Node, the first run (like a worker) | 37 ms (6 kinds) | 67 to 73 ms (7 kinds) |
-| In Node, best of 15 warm runs | 20 ms | 38 to 39 ms |
-| In the studio, main thread (`studio.buildMs`) | 27 ms, Mac idle | 46 ms at best (measured before the last changes, other sessions were running) |
+| In Node, the first run (like a worker) | 37 ms (6 kinds) | 84 ms (7 kinds, after round 2; 67 to 73 ms before it) |
+| In Node, best of 15 warm runs | 20 ms | 43 ms (median 47 ms) |
+| In the studio, main thread (`studio.buildMs`) | 27 ms, Mac idle | 46 ms at best (measured before round 2, other sessions were running; not measured again) |
 
-So it costs about 35 ms more of work in the background, a part of it for the seventh kind (Putrajaya is now its own kind). Not measured on a
+So it costs about 40 to 45 ms more of work in the background, a part of it for the seventh kind (Putrajaya is now its own kind). Not measured on a
 phone. `npm run check:devices` was **not measured** (six sessions share the Mac).
 
 ## Looking at the trains in the city
+
+**Round 2 (25 December 2026, dev server, `?3d`):** the monorail at Bukit Bintang (MR6, raised, on its beam) by day (11:00) and at night (21:00); the Kelana
+Jaya older set at Taman Jaya (KJ20, raised) by day and at night, two trains side by side; Kajang at Pasar Seni (KG16, under the ground) by day, face in the tunnel. All
+three are known at once, by day and by night: the lamps shine in front, the V and the brush stroke of Kelana Jaya, the shield and the orange number of
+Kajang, the red stripes over the Monorail. Nothing was wrong that needed a change, except that the blue name of the Monorail sat on the black opening: it is now
+on the white chin. The studio sheet with all seven trains from the angle of the photos: `check-results/trains/r2/photo-sheet.jpg` (not in git).
+
+Round 1:
 
 Done on 25 December 2026 on the dev server of the session (`?3d`, "Start walking"), by day (11:00). Pictures are in `check-results/trains/`
 (not in git).
@@ -248,19 +313,21 @@ To ride: with the train standing, `game.travel.board(g.e, g.e.doors[Math.floor(g
 
 Checked:
 
-- `npm test`: 181 pass, 0 fail (173 before, 8 new in `tests/trains.test.js`). `npm run build` passes.
+- `npm test`: 182 pass, 0 fail (173 before, 9 new in `tests/trains.test.js`). `npm run build` passes.
 - Pictures in the studio, one platform with a train of each line, 13 views for each (platform, close, front, side, the two simple forms,
   far, roof, inside, across, cab, night outside, night inside), before and after: `check-results/trains/all-lines.jpg` (not in git).
 - Each face against a full photo: where the black part begins and ends, where the lamps are, what sticks out (Putrajaya, Kajang,
   Kelana Jaya, Ampang, Monorail). Shah Alam and KLIA Transit were checked against photos in the first round.
 - All seven kinds in the city (see above): in a tunnel, on a viaduct, at a platform with platform doors, and from inside while a
   Putrajaya train ran.
-- Plain and far forms keep the colours, so the line is known from afar.
+- Plain and far forms keep the colours, so the line is known from afar (round 2: `check-results/trains/r2/levels.jpg`, all seven at the three levels).
+- Round 2: the hole test fails on the old code and passes on the new; the new faces and the inside of every line in the studio
+  (`check-results/trains/r2/`), three lines in the city by day and two by night.
 
 Not checked:
 
-- By night in the city: the outsides on a viaduct (the studio has night views for every line), and a viaduct for Kajang, Kelana Jaya and
-  Putrajaya (they were only seen in tunnels). The inside while moving was only looked at for Putrajaya.
+- By night in the city (round 2): Kajang, Ampang, Shah Alam, KLIA Transit and Putrajaya (the studio has night views for every line). The inside
+  while moving was only looked at for Putrajaya, and not again after round 2. Ampang, Shah Alam and KLIA Transit were not looked at in the city in round 2.
 - A phone or an old device. No tests on the owner's phone, no Safari or Firefox.
 - The speed of the picture in the city with the new trains (`check:devices`): **not measured**.
 - Details that no photo showed: the seats of Shah Alam (blue is a guess), the colour of the floor of Shah Alam and KLIA Transit.

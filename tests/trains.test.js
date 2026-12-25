@@ -4,8 +4,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
-import { buildCar, familyOf, layoutOf, LOOKS, seatsOf } from '../src/transit/cars.js';
-import { outlineOf } from '../src/transit/noses.js';
+import { buildCar, familyOf, layoutOf, LOOKS, outline, seatsOf } from '../src/transit/cars.js';
+import { Build } from '../src/world/build.js';
+import { DETAIL, nose, outlineOf, rimOf, skinOf } from '../src/transit/noses.js';
 import { DOORWAYS, Network } from '../src/transit/network.js';
 
 const network = new Network(JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url)))));
@@ -112,6 +113,51 @@ test('a taper has rows from the top down, and its width stays inside the car', (
   for (const [family, look] of Object.entries(LOOKS)) {
     for (const d of [...(look.face.decals ?? []), ...(look.face.bulges ?? [])].filter((x) => x.s === 'taper')) {
       d.rows.forEach(([y, half], i) => { if (i) assert.ok(y < d.rows[i - 1][0], `${family}: rows go down`); assert.ok(half >= 0 && half < 2, `${family}: a sensible width`); });
+    }
+  }
+});
+
+// The end of a car seen from the front is drawn on a grid of cells of 2 cm: every triangle of the nose (skin and painted areas) marks the cells
+// it covers. A hole is a cell inside the outline that nothing covers.
+function holesOf(family, line, detail) {
+  const look = LOOKS[family], W = line.width / 2, rim = rimOf(outline(W, look.high, look.low));
+  const S = skinOf(look.face, look.nose, rim), b = new Build();
+  nose(b, { f: look.face, xa: 0, L: look.nose, line: outline(W, look.high, look.low), detail });
+  const cell = 0.02, nz = Math.ceil((2 * W) / cell), ny = Math.ceil((look.high + 0.1) / cell), seen = new Uint8Array(nz * ny), p = b.pos, idx = b.idx;
+  for (let t = 0; t < idx.length; t += 3) {
+    const [a, c, d] = [idx[t], idx[t + 1], idx[t + 2]].map((i) => [p[i * 3 + 2], p[i * 3 + 1]]); // [z, y]
+    const z0 = Math.max(0, Math.floor((Math.min(a[0], c[0], d[0]) + W) / cell)), z1 = Math.min(nz - 1, Math.ceil((Math.max(a[0], c[0], d[0]) + W) / cell));
+    const y0 = Math.max(0, Math.floor(Math.min(a[1], c[1], d[1]) / cell)), y1 = Math.min(ny - 1, Math.ceil(Math.max(a[1], c[1], d[1]) / cell));
+    const edge = (u, v, z, y) => (v[0] - u[0]) * (y - u[1]) - (v[1] - u[1]) * (z - u[0]);
+    for (let j = y0; j <= y1; j++) {
+      for (let i = z0; i <= z1; i++) {
+        const z = (i + 0.5) * cell - W, y = (j + 0.5) * cell, e = [edge(a, c, z, y), edge(c, d, z, y), edge(d, a, z, y)];
+        if (e.every((v) => v >= -1e-9) || e.every((v) => v <= 1e-9)) seen[j * nz + i] = 1;
+      }
+    }
+  }
+  // What the skin has to cover: the corners of its outer ring joined by straight lines, a little smaller (3 %).
+  const c = look.face.c, ring = Array.from({ length: DETAIL[detail].segs }, (_, j) => { const a = (j / DETAIL[detail].segs) * Math.PI * 2, r = S.radius(a) * 0.97; return [c[0] + Math.cos(a) * r, c[1] + Math.sin(a) * r]; });
+  const inside = (z, y) => {
+    let n = false;
+    for (let i = 0, k = ring.length - 1; i < ring.length; k = i++) if (ring[i][1] > y !== ring[k][1] > y && z < ((ring[k][0] - ring[i][0]) * (y - ring[i][1])) / (ring[k][1] - ring[i][1]) + ring[i][0]) n = !n;
+    return n;
+  };
+  const holes = [];
+  for (let j = 0; j < ny; j++) {
+    for (let i = 0; i < nz; i++) {
+      const z = (i + 0.5) * cell - W, y = (j + 0.5) * cell;
+      if (!seen[j * nz + i] && inside(z, y)) holes.push([+z.toFixed(2), +y.toFixed(2)]);
+    }
+  }
+  return holes;
+}
+
+test('a nose has no holes: every place inside the outline is covered by the skin or by a painted area', () => {
+  for (const [family, line] of kinds) {
+    for (const detail of ['near', 'plain', 'far']) {
+      const holes = holesOf(family, line, detail);
+      assert.equal(holes.length, 0, `${family} (${detail}) has ${holes.length} cells with a hole, for example at z ${holes[0]?.[0]}, y ${holes[0]?.[1]}`);
     }
   }
 });
