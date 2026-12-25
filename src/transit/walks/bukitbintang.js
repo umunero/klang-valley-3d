@@ -153,5 +153,6 @@ function build([st]) {
 export const BUKIT_BINTANG = {
   codes: ['KG18A'],
   numbers: [[2, 1]], // "Platform 2, Kwasa Damansara" is the lower one
+  signed: { MR6: ['C', 'D'] }, // the signs in the hall send people to the monorail by these exits, so the guide does it too
   build,
 };

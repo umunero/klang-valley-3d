@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
 import station from '../src/stations/bukitbintang.js';
+import { SIGNS } from '../src/stations/bukitbintang/concourse.js';
 import { COLUMNS, EDGE, ESCALATORS, FLOORS, GATES, PLATFORM } from '../src/stations/bukitbintang/plan.js';
 import { Planner } from '../src/transit/planner.js';
 import { built, terrain } from './built.js';
@@ -115,6 +116,16 @@ test('from one platform to the other the stairs beside the red wall are the shor
     assert.deepEqual([rooms, dark, asked], [[`platform${from}`, 'stairs', `platform${to}`], 0, []], `${door}`);
     assert.ok(said.some((text) => text.startsWith(`Take the stairs ${words}`)), said.join(' / '));
     assert.ok(slow < 1.5, `they stand still for ${slow.toFixed(1)} s`);
+  }
+});
+
+test('to the monorail the guide goes out by an exit that the signs of the hall name for it', () => {
+  const named = new Set(SIGNS.flatMap(({ front, back }) => [...front, ...back]).filter(({ at }) => at?.startsWith('Monorail')).map(({ text }) => text.at(-1)));
+  assert.deepEqual([...named].sort(), ['C', 'D']);
+  const to = planner.platformSpot(network.stations.find(({ codes }) => Object.values(codes).includes('MR6')));
+  for (const part of passage.parts) for (const { x, y, z } of part.points) {
+    const { name } = st.exits[+passage.exitFor(part, x, y, z, to).slice(1)];
+    assert.ok(named.has(name), `from ${where({ x, y, z })} in ${part.id} by Pintu ${name}`);
   }
 });
 
