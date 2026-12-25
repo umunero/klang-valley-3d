@@ -57,7 +57,9 @@ for (const [name, look] of looks) {
       assert.ok(wide <= 0.32, `${wide.toFixed(3)} m from the middle, at most 0.32`);
       for (let i = 0; i < shape.skin.length; i += 4) {
         assert.ok(shape.skin[i] < COUNT && shape.skin[i + 1] < COUNT, 'a bone that is there');
-        assert.ok(shape.skin[i + 3] % 12 < 12 && shape.skin[i + 3] < 36, 'a colour that is there (and where the print goes round)');
+        // the slot, and the part that the print goes round (0 the body, 1 a sleeve, 2 the collar): the shader takes them apart the same way
+        const frame = Math.floor((shape.skin[i + 3] + 0.5) / 12), slot = shape.skin[i + 3] - 12 * frame;
+        assert.ok(frame <= 2 && slot >= 0 && slot < 12, `a colour that is there (${slot}), and a part of the print (${frame})`);
       }
       for (const index of shape.idx) assert.ok(index < shape.pos.length / 3);
     });
@@ -271,6 +273,35 @@ test('when the train code tells where the rail is, the hand on that side holds i
     assert.ok(Math.abs(grip[1] - 1.84) < 0.04, `the grip is ${grip[1].toFixed(3)} m high, the rail 1.84 m`);
     assert.ok(Math.abs(grip[2] - z) < 0.07, `the grip is at ${grip[2].toFixed(3)} sideways, the rail at ${z}`);
   }
+});
+
+test('when a hand takes hold of the rail, the forearm turns the short way, whichever way the body faces', () => {
+  for (let k = 0; k < 24; k++) {
+    for (const z of [-0.9, -0.45, -0.2, 0.2, 0.4, 0.9]) {
+      const face = (k / 24) * Math.PI * 2, rail = (z < 0 ? -0.52 : 0.52) - z; // as the train code tells it
+      const rig = new Rig(), p = state({ turn: face, railX: rail * Math.sin(face), railZ: rail * Math.cos(face) });
+      let most = 0;
+      for (let i = 0; i < 240; i++) {
+        p.x += 20 * FRAME;
+        rig.update(FRAME, p);
+        most = Math.max(most, Math.abs(rig.angle[B.farmL * 3 + 1]), Math.abs(rig.angle[B.farmR * 3 + 1]));
+      }
+      assert.ok(most <= Math.PI + 1e-9, `the forearm turns ${most.toFixed(2)} rad (facing ${face.toFixed(2)}, ${z} m from the middle of the car)`);
+    }
+  }
+});
+
+test('a train that climbs a slope is not a stair: nobody leans forward for it', () => {
+  const lean = (grade) => {
+    const rig = new Rig(), p = state();
+    for (let i = 0; i < 400; i++) {
+      p.x += 20 * FRAME;
+      p.y += 20 * grade * FRAME;
+      rig.update(FRAME, p);
+    }
+    return rig.angle[B.chest * 3 + 2];
+  };
+  assert.ok(Math.abs(lean(0.05) - lean(0)) < 0.004, `${lean(0).toFixed(3)} rad on the level, ${lean(0.05).toFixed(3)} rad on a slope of 5 in 100`);
 });
 
 test('somebody who walks on a train does not hold on as if it were a train', () => {

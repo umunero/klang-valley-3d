@@ -78,7 +78,7 @@ and `src/life/avatar.js` (`outfit()`, the batik).
 | `src/life/people.js` | The materials of the crowd are made only when a crowd asks (lazy), so nobody pays for them with `people: 0` |
 | `src/life/player.js` | Class `Player` uses `Avatar` with `LOOKS.traveller` |
 | `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet or a grid of pictures |
-| `tests/avatar.test.js` | 23 tests: skeleton, triangles and size per level, no corner without a direction, the hem higher at the sides, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, no belt and a moustache, a loose fist when running, shorter steps on a stair down, sitting, train grip, phone, rail, no NaN in 4000 random frames |
+| `tests/avatar.test.js` | 25 tests: skeleton, triangles and size per level, no corner without a direction, the hem higher at the sides, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, no belt and a moustache, a loose fist when running, shorter steps on a stair down, sitting, train grip, phone, rail, the hand takes the short way round, a slope is not a stair, no NaN in 4000 random frames |
 
 No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac). The buffers are 108 KB (the limit is 150 KB),
 46 KB on `low` and `lowest`.
@@ -140,6 +140,29 @@ The strong level has about 210 triangles left. A watch, laces, glasses and the m
   hem I could not find it again, but I did not look on a real flight of stairs in the game.
 - Close to the face the lips are flat and the mouth is mostly paint. From the distance of the game camera they read as a mouth.
 - Standing in a train, the hand holds a place in the air in the middle of the car if the train code does not tell where the rail is (below).
+
+## An independent read (25 December, 14:50)
+
+A second reader (a fresh agent that had not seen these notes) read the whole branch, read-only, and ran small node scripts. No browser, no GPU.
+
+- **Found and fixed** (each with a test that fails without the fix):
+  - When a hand took hold of the rail, the twist of the forearm could grow to 5 rad (it went the long way round), so the hand and the watch spun
+    on every grab. The twist is now wrapped to the short way (`reach()` in `rig.js`).
+  - A train that climbs a slope was read as a stair (3 to 5 degrees of forward lean for a man who stands). While the hand holds on, there is no stair pose.
+  - A test line that could not fail (`% 12 < 12`) now takes the slot and the part of the print apart the way the shader does.
+- **Found and NOT fixed:**
+  - The rig takes its time step from the clock at the moment of drawing, while the game moves the player with its own (clamped) step. In a
+    train at 20 m/s, a jitter of 0.3 ms in the time of the picture gives a random lean of about 2 degrees (RMS) to a man who stands; one stop of 120 ms
+    gives 2.6 degrees. The cure needs the step of the game: `player.draw(dt)` in `src/city.js` (line 161), then `Player.draw(dt)` and
+    `avatar.draw(p, dt)`. I did not do it: it is a third change in `src/city.js` and the viewer calls `draw(p, now)`. Small, and only seen in a fast train.
+  - When the body stands at exactly 90 degrees to the way the train goes, the palm side of the hand can flip by half a turn in one picture
+    (the rule that the palm looks to the middle of the body). Seen in a script, not in the game. Rare.
+- **Looked at, no defect found:** numbers (about 450,000 pictures with odd input: steps from 0 to a billion seconds, negative speed, teleports: all matrices
+  stayed finite); nothing new is made at every picture (`Rig.update`, `Avatar.draw`, `Player.draw`, `Ride.update`); the pixel shader indexes `uColor` only
+  with constants and has no loops; the slot and the part of the print are taken apart the same way in the vertex and the pixel shader; both
+  materials go through `tune()`; all closed tubes wind outward; 3,673 corners fit a 16-bit index; the hand reaches the rail within 3 cm in 605
+  of 606 reachable poses; `src/city.js` is the only place that makes a `Player`.
+- **Not covered by the reader:** a real shader compile on a weak GPU, and where the feet are half-way through sitting down.
 
 ## Needed from the shared code
 

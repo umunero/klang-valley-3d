@@ -270,6 +270,7 @@ export class Rig {
         const x0x = fz * ny - fy * nz, x0y = fx * nz - fz * nx, x0z = fy * nx - fx * ny; // the x axis of the hand before it twists
         palm = Math.atan2(-(qx * nx + qy * ny + qz * nz), qx * x0x + qy * x0y + qz * x0z);
         if (Math.sin(palm) * x0z + Math.cos(palm) * nz < 0) palm += PI;
+        palm -= TAU * Math.round(palm / TAU); // the short way round: the twist grows from 0, and more than half a turn would spin the hand
       }
     }
     const rz = Math.atan2(ucx, -ucy), rx = Math.asin(clamp(-ucz, -1, 1));
@@ -327,8 +328,8 @@ export class Rig {
       this.vx = this.vz = this.ax = this.az = this.rise = 0;
       this.fresh = 2;
     }
-    const up = clamp(this.rise / 0.9, 0, 1) * (1 - air); // climbing: a stair, a ramp
-    const dn = clamp(-this.rise / 0.9, 0, 1) * (1 - air); // going down
+    const up = clamp(this.rise / 0.9, 0, 1) * (1 - air) * (1 - this.hold); // climbing: a stair, a ramp (a train that climbs is not a stair)
+    const dn = clamp(-this.rise / 0.9, 0, 1) * (1 - air) * (1 - this.hold); // going down
     this.idle = stride < 0.25 && air < 0.1 ? this.idle + dt : 0;
 
     // In a train that moves, the floor goes faster than the feet do: the body leans into what the train does, the legs are wide apart,
