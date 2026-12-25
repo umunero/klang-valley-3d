@@ -4,10 +4,10 @@
 // Places in this file: `shell` in station coordinates (u along the platforms to the south-west, v across them to the north-west, y up from the rails).
 
 import KT from './lines/klia.js';
-import { roof } from './lines/parts.js';
 import { pylon, signpost } from './parts.js';
 import { HALF, LOOK, bridge, piers } from './bandartasikselatan/bridge.js';
 import { DOORS, ERL_BRIDGE, ERL_PIERS } from './bandartasikselatan/plan.js';
+import { vault } from './bandartasikselatan/vault.js';
 
 const { lines, ...line } = KT;
 void lines;
@@ -21,7 +21,7 @@ const boards = {
 
 function* far(t) {
   // The footbridge ends at the wall of the bridge of the LRT, 2 m short of its middle line.
-  yield* bridge(t, ERL_BRIDGE[0], LOOK, { trimTo: HALF + 0.25 });
+  for (const [i, piece] of ERL_BRIDGE.entries()) yield* bridge(t, piece, LOOK, i === ERL_BRIDGE.length - 1 ? { trimTo: HALF + 0.25 } : {}); // the last piece ends at the wall of the other bridge
   piers(t, ERL_PIERS, ERL_BRIDGE);
 }
 
@@ -39,7 +39,8 @@ export default {
   id: 'bandartasikselatanerl', x: -120, z: 9020, r: 100,
   ...line,
   boards,
-  shell: { ...KT.shell, roof: roof('shed', { post: 0xf1f2f2, truss: 0xe2e5e6, rod: 0xb7bdc1, sheet: 0xdde0e2, under: 0xeff0f1, round: true }) },
+  // Grey barrel vaults on white round columns (photos, 2026).
+  shell: { ...KT.shell, high: 5.0, roof: vault({ top: 0xa9afb3, under: 0xd9dcde, arch: 0xeceeee, columns: 0xf1f2f2, spring: 3.4, rise: 1.7, every: 7.5, reach: 1.6 }) },
   doors: [{ u: DOORS.KT2, side: 1, board: 'toTBS' }],
   far, near,
 };

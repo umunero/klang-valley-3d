@@ -8,10 +8,11 @@
 import { FLOOR } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
-import AMPANG, { roofOf } from './lines/ampang.js';
+import AMPANG from './lines/ampang.js';
 import { busStop, pylon } from './parts.js';
 import { HALF, LOOK, bridge, piers } from './bandartasikselatan/bridge.js';
 import { DOORS, JOIN, LRT_BRIDGE, LRT_PIERS } from './bandartasikselatan/plan.js';
+import { vault } from './bandartasikselatan/vault.js';
 import { BOARDS as TBS_BOARDS, block, canopy } from './bandartasikselatan/tbs.js';
 
 const { lines, ...line } = AMPANG; // the look of the line (the hall, the platform, the boards) stays; the building outside is made here
@@ -26,9 +27,11 @@ const boards = {
   post: { text: 'LRT', sub: ['Bandar Tasik', 'Selatan'], ink: '#ffffff', back: '#1d4f91', w: 256, h: 640 },
 };
 
+// The island platform lies under a white vault of corrugated sheet on white steel arches, on blue round columns with a red band (photos, 2026).
 export const shell = {
   ...AMPANG.shell,
-  roof: roofOf(),
+  high: 5.2,
+  roof: vault({ top: 0xf0f2f2, under: 0xdde1e3, arch: 0xf4f5f5, columns: 0x1d4e9f, band: 0xc8242f, spring: 3.2, rise: 2.0, every: 7.5 }),
 };
 
 function* far(t) {

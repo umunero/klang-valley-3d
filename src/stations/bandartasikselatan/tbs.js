@@ -101,7 +101,7 @@ function entrance(t, deck) {
   const q = (s, h) => move(...P(s, 1.45, h));
   signs.add([q(2.6, 2.45), q(-2.6, 2.45), q(-2.6, 2.95), q(2.6, 2.95)], part('entrance'));
   // The wall that stops people at the glass.
-  const [x0, , z0] = P(-half, 0.3, 0), [x1, , z1] = P(half, 0.3, 0);
+  const [x0, , z0] = P(-half, 0.08, 0), [x1, , z1] = P(half, 0.08, 0); // a person (0.32 m round) stops 0.4 m from the glass: the way of the guide ends at the door
   wall(x0, z0, x1, z1, deck - 0.6, deck + 3.5);
 }
 

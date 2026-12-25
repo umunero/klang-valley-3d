@@ -7,11 +7,12 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import { AREA, ROAD } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
+import { TILE } from '../shared/geo.js';
 import { toWorld } from '../shared/station.js';
 import { SITES, exitsOf } from '../shared/stations.js';
 import { Player } from '../src/life/player.js';
-import erl from '../src/stations/bandartasikselatanerl.js';
-import lrt from '../src/stations/bandartasikselatan.js';
+import erl_file from '../src/stations/bandartasikselatanerl.js';
+import lrt_file from '../src/stations/bandartasikselatan.js';
 import { AT_DOOR, ENTRY, FACE } from '../src/stations/bandartasikselatan/tbs.js';
 import { DOORS, ERL_BRIDGE, ERL_PIERS, JOIN, LRT_BRIDGE, LRT_PIERS, TBS } from '../src/stations/bandartasikselatan/plan.js';
 import { Network } from '../src/transit/network.js';
@@ -24,7 +25,8 @@ const packs = new Set(JSON.parse(data('ground.json')).files);
 const tiles = [[-1, 8], [-1, 9], [0, 8]].map(([x, z]) => decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(x, z, packs)}.bin`), x, z))), x, z));
 const net = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
 const sites = { lrt: SITES.find((s) => s.id === 'bandartasikselatan'), erl: SITES.find((s) => s.id === 'bandartasikselatanerl') };
-const S = { SP15: built('SP15'), KT2: built('KT2') };
+// In Node the files of the stations are not found by themselves: each is given to the station it is for.
+const S = { SP15: built('SP15', undefined, lrt_file), KT2: built('KT2', undefined, erl_file) };
 
 // OpenStreetMap, 25 December 2026: entrance A of the LRT (subway_entrance) and the entrance of KLIA Transit on the road side.
 const REAL = { SP15: [-3.6, 9067.4], KT2: [-174.4, 9058.6] };
@@ -46,6 +48,26 @@ function walk(s, [from, ...way]) {
   }
   return null;
 }
+
+// The floors of bridges in a test world, as the tile makes them (src/world/roads.js): a line belongs to the tile of its first point, and one finds its floor only
+// from 40 m outside that tile (Solids.floor). Half a width of 1.6 m.
+function pave(s, lines) {
+  for (const line of lines) {
+    const tx = Math.floor(line[0][0] / TILE), tz = Math.floor(line[0][1] / TILE), key = `${tx},${tz}`;
+    const t = s.world.tiles.get(key) ?? s.world.tiles.set(key, { ox: tx * TILE, oz: tz * TILE, lifts: [] }).get(key);
+    for (let i = 1; i < line.length; i++) {
+      const [a, c] = [line[i - 1], line[i]];
+      t.lifts.push(a[0], a[1], terrain.at(a[0], a[1]) + a[2], c[0], c[1], terrain.at(c[0], c[1]) + c[2], 1.6);
+    }
+  }
+}
+// Lines that follow each other as one list of places { x, y, z }.
+const route = (lines) => lines.flatMap((l, k) => (k ? l.slice(1) : l)).map(([x, z, up]) => ({ x, z, y: terrain.at(x, z) + up }));
+// A place a few metres from the first one, away from the second.
+const before = (a, b, m) => {
+  const l = Math.hypot(b.x - a.x, b.z - a.z), x = a.x - ((b.x - a.x) / l) * m, z = a.z - ((b.z - a.z) / l) * m;
+  return { x, z, y: a.y };
+};
 
 // The way of the guide, with a few steps in the street before it.
 function ways(s, exit, platform) {
@@ -90,19 +112,19 @@ test('the hall is the way between the street and the platform, as high as the da
 });
 
 test('boards: every door has its board, and nothing speaks of KTM', () => {
-  for (const file of [lrt, erl]) {
+  for (const file of [lrt_file, erl_file]) {
     for (const door of file.doors) assert.ok(door.board in file.boards, `no board ${door.board}`);
     assert.ok(!/ktm/i.test(JSON.stringify(file.boards)), 'a board names KTM');
     assert.ok(!/ktm/i.test(JSON.stringify(file.doors)));
   }
-  for (const name of ['tbs', 'entrance', 'toTBS', 'post', 'bus']) assert.ok(name in lrt.boards, `no board ${name}`);
-  assert.ok('toTBS' in erl.boards && 'post' in erl.boards);
-  assert.equal(lrt.id, sites.lrt.id);
-  assert.equal(erl.id, sites.erl.id);
+  for (const name of ['tbs', 'entrance', 'toTBS', 'post', 'bus']) assert.ok(name in lrt_file.boards, `no board ${name}`);
+  assert.ok('toTBS' in erl_file.boards && 'post' in erl_file.boards);
+  assert.equal(lrt_file.id, sites.lrt.id);
+  assert.equal(erl_file.id, sites.erl.id);
 });
 
 test('the door of each hall opens on its bridge, at the height of the floor of the hall', () => {
-  for (const [code, file, bridge] of [['SP15', lrt, LRT_BRIDGE[0]], ['KT2', erl, ERL_BRIDGE[0]]]) {
+  for (const [code, file, bridge] of [['SP15', lrt_file, LRT_BRIDGE[0]], ['KT2', erl_file, ERL_BRIDGE[0]]]) {
     const s = S[code], [door] = file.doors, [x, z] = toWorld(s.st, door.u, door.side > 0 ? s.L.v1 : s.L.v0), [start] = bridge;
     assert.equal(door.u, DOORS[code]);
     assert.ok(Math.abs(door.u) + 1.6 < s.L.hall.u, 'the door is inside the hall');
@@ -131,9 +153,9 @@ test('the lines of the bridges in the files are those of the list of places, and
     });
   }
   // The footbridge of KLIA Transit ends in the bridge of the LRT, at the same height.
-  const join = LRT_BRIDGE[0].find((p) => p[0] === JOIN[0] && p[1] === JOIN[1]);
+  const join = LRT_BRIDGE.flat().find((p) => p[0] === JOIN[0] && p[1] === JOIN[1]);
   assert.ok(join, 'the bridge of the LRT has a point where the footbridge comes in');
-  assert.deepEqual(ERL_BRIDGE[0].at(-1), join);
+  assert.deepEqual(ERL_BRIDGE.at(-1).at(-1), join);
 });
 
 test('the bridge ends at the main door of TBS, at the face of the block, 10.6 m over the ground', () => {
@@ -164,7 +186,7 @@ test('what the sites change in the map: TBS and its canopy are gone to be drawn 
   const steps = tiles.flatMap((t) => t.roads.filter((e) => e.cls === ROAD.steps && !e.lift && Math.hypot(t.ox + e.pts[0] + 5.3, t.oz + e.pts[1] - 9063.5) < 1));
   assert.equal(steps.length, 0, 'the covered steps of entrance A are still there');
   const up = tiles.flatMap((t) => t.roads.filter((e) => e.cls === ROAD.steps && e.lift && Math.hypot(t.ox + e.pts[e.n * 2 - 2] - JOIN[0], t.oz + e.pts[e.n * 2 - 1] - JOIN[1]) < 0.2));
-  assert.ok(up.length >= 1 && up.every((e) => Math.abs(e.lift[e.n - 1] - LRT_BRIDGE[0].find((p) => p[0] === JOIN[0] && p[1] === JOIN[1])[2]) < 0.05), 'the escalator does not end on the bridge');
+  assert.ok(up.length >= 1 && up.every((e) => Math.abs(e.lift[e.n - 1] - LRT_BRIDGE.flat().find((p) => p[0] === JOIN[0] && p[1] === JOIN[1])[2]) < 0.05), 'the escalator does not end on the bridge');
 });
 
 // Distance from a point to the closest road, footpath, house, water and track, and whether it is in a house or in water.
@@ -262,8 +284,45 @@ test('where a bridge crosses a mapped road or the tracks, there is room for vehi
 
 test('the bridges are at least 1.7 m from each other, but where they meet', () => {
   // The footbridge of KLIA Transit and the bridge of the LRT run side by side only at the end: the closest approach of the two lines elsewhere is large.
-  for (const [x, z] of ERL_BRIDGE[0].slice(0, -2)) {
+  for (const [x, z] of ERL_BRIDGE.flat().slice(0, -3)) {
     const { d } = deckAt(LRT_BRIDGE, x, z);
     assert.ok(d > 8, `the footbridge is ${d.toFixed(1)} m from the bridge of the LRT at ${x}, ${z}`);
+  }
+});
+
+// The way from the door of the hall to a platform, in the order and with the points of the guide's way from an exit (Stations.way): through the gates of the door,
+// along the hall, to the foot of the stairs and up them. The guide itself knows the exits only; the one for these doors is the work of C.
+function viaDoor(s, door, platform) {
+  const A = s.all, { st, L } = s, gate = door.u + 0.75, stairs = A.stairs(s, platform, gate, null), [fu, fv] = A.foot(s, stairs);
+  const wall = door.side > 0 ? L.v1 : L.v0, lane = wall - door.side * 4;
+  // The guide's foot of the stairs lies at u = +-3.6, 0.05 m from the railing of the gates of the door at KT2 (u = -1.9): the turn to the stairs is made 0.4 m farther out.
+  const foot = [fu + Math.sign(fu) * 0.4, fv];
+  const gates = [[gate, wall - door.side * 1.2, 0.3], [gate, wall - door.side * 3.7, 0.3], ...(st.kind === 'high' ? [[gate, lane, 1.3]] : [])];
+  return [...A.inHall(s, [...gates, [foot[0], lane, 0.3], [...foot, 0.7]], 1), ...A.climb(s, stairs, null)];
+}
+
+// From a platform to the door of the hall, over the bridge to the door of TBS, and back. Nobody may fall or get stuck, with the floors of the bridges as the
+// tile makes them, and the walls of the bridge (and of TBS) in the way. At TBS the way ends at the glass.
+test('people walk from every platform over the bridges to the door of TBS and back', () => {
+  const lrt = route(LRT_BRIDGE), erl = route(ERL_BRIDGE);
+  for (const [code, bridge, file] of [['SP15', lrt, lrt_file], ['KT2', erl, erl_file]]) {
+    const s = S[code], [door] = file.doors;
+    pave(s, [...LRT_BRIDGE, ...ERL_BRIDGE]);
+    assert.ok(s.outer?.objects.length, `${code}: nothing is built around the station`);
+    for (const platform of s.L.platforms.keys()) {
+      const hall = viaDoor(s, door, platform), there = [...[...hall].reverse(), ...bridge];
+      assert.ok(hall.length > 2, `${code}: a way from the door to platform ${platform}`);
+      assert.equal(walk(s, there), null, `${code}: from platform ${platform} to the end of its bridge`);
+      assert.equal(walk(s, [...there].reverse().map((p, i, all) => (i && i < all.length - 1 ? p : p))), null, `${code}: from the end of its bridge to platform ${platform}`);
+    }
+  }
+  // The footbridge of KLIA Transit comes in at the join. In the world of the LRT station it ends in the gap of the wall of its bridge, then goes to the door of TBS.
+  const s = S.SP15, join = erl.at(-1), way = [...erl.slice(-4), ...lrt.slice(lrt.findIndex((p) => Math.hypot(p.x - join.x, p.z - join.z) < 0.2) + 1)];
+  assert.equal(walk(s, way), null, 'from the footbridge of KLIA Transit to the door of TBS');
+  assert.equal(walk(s, [...way].reverse()), null, 'from the door of TBS to the footbridge of KLIA Transit');
+  // And each of the lines starts and ends within 35 m of the tile of its first point.
+  for (const line of [...LRT_BRIDGE, ...ERL_BRIDGE]) {
+    const ox = Math.floor(line[0][0] / TILE) * TILE, oz = Math.floor(line[0][1] / TILE) * TILE;
+    for (const [x, z] of line) assert.ok(x - ox > -35 && z - oz > -35 && x - ox < TILE + 35 && z - oz < TILE + 35, `a line starting at ${line[0]} reaches ${x}, ${z}`);
   }
 });

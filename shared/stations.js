@@ -335,8 +335,10 @@ export const SITES = [
     move: [[[-78.9, 8964.2], [-78.9, 8964.2, 6.69]]],
     // One bridge from the north-west door of the hall to the main door of TBS (bandartasikselatan.js draws it): 3.2 m wide, 109 m on a gentle slope to the foot of the
     // tower, two flights of steps up (2.3 and 2.2 m) with a landing between, then 48 m level to the door. The footbridge of KLIA Transit ends in it at [-78.9, 8964.2].
+    // The slope is two lines, cut where the next tile begins (z = 9000): a line belongs to the tile of its first point, and people find its floor only 40 m beyond that tile.
     links: [
-      own(wide([[-41.7, 9036.4, 7.52], [-44.1, 9033.9, 7.69], [-38.8, 9028.3, 7.46], [-32.4, 9022, 7.19], [-32.1, 9017.6, 7.2], [-33.6, 9016, 7.24], [-40.8, 9004.5, 7.49], [-48.5, 8996.9, 7.66], [-66.1, 8977.9, 7.24], [-78.9, 8964.2, 6.69], [-87.8, 8954.6, 6.3]], 3.2)),
+      own(wide([[-41.7, 9036.4, 7.52], [-44.1, 9033.9, 7.69], [-38.8, 9028.3, 7.46], [-32.4, 9022, 7.19], [-32.1, 9017.6, 7.2], [-33.6, 9016, 7.24], [-40.8, 9004.5, 7.49], [-48.5, 8996.9, 7.66]], 3.2)),
+      own(wide([[-48.5, 8996.9, 7.66], [-66.1, 8977.9, 7.24], [-78.9, 8964.2, 6.69], [-87.8, 8954.6, 6.3]], 3.2)),
       own(wide(stairs([[-87.8, 8954.6, 6.3], [-85.3, 8952.1, 8.58]]), 3.2)),
       own(wide([[-85.3, 8952.1, 8.58], [-77.9, 8944.8, 8.52]], 3.2)),
       own(wide(stairs([[-77.9, 8944.8, 8.52], [-75.4, 8942.3, 10.7]]), 3.2)),
@@ -349,7 +351,11 @@ export const SITES = [
     id: 'bandartasikselatanerl', codes: ['KT2'],
     // Entrance A of OpenStreetMap on the side of the road, 1.2 m from where the stairs end. The data's second way, on the south-east side, is made up.
     exits: { KT2: [{ name: 'A', u: 1.6, side: 1, out: 0.2, dir: 0 }] },
-    links: [own(wide([[-161.2, 9065.7, 7.32], [-164.1, 9063.1, 7.32], [-165.7, 9058.2, 7.31], [-164.5, 9051.9, 7.29], [-159.8, 9044, 7.27], [-152.2, 9035.8, 7.25], [-117.3, 9000, 7.1], [-99.7, 8981.9, 6.9], [-78.9, 8964.2, 6.69]], 3.2))],
+    // The footbridge, 95 m: from the north-west door of the hall to the bridge of the LRT. Two lines, cut where the next tile begins (see the LRT entry above).
+    links: [
+      own(wide([[-161.8, 9066.4, 7.32], [-164.7, 9063.8, 7.32], [-165.7, 9058.2, 7.31], [-164.5, 9051.9, 7.29], [-159.8, 9044, 7.27], [-152.2, 9035.8, 7.25], [-117.3, 9000, 7.1], [-99.7, 8981.9, 6.9]], 3.2)),
+      own(wide([[-99.7, 8981.9, 6.9], [-78.9, 8964.2, 6.69]], 3.2)),
+    ],
   },
   // mapOnly: no file in src/stations belongs to this site, it only mends the map around a station that has the look of its line.
   // KLIA T1 (KT5): the map has a canopy here (style 7, 113 corners, 4.2 to 4.9 m above its own ground). Where it lies by the stairs of
