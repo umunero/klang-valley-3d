@@ -10,6 +10,7 @@ import { platformNo } from './passage.js';
 
 const OPEN = 0.55; // doors this far open can be walked through
 const MARGIN = 0.36; // distance people keep from the platform edge
+const TALL = 1.75; // the player, as in src/life/player.js
 
 export class Travel {
   constructor(game) {
@@ -19,8 +20,9 @@ export class Travel {
     this.at = null; // where in a station the player is
     this.inside = 0; // 1 is deep below the ground
     this.room = null; // underground station the player is in
-    this.from = null; // station of the platform they were on last, as long as they are not back in the street
+    this.from = null; // station of the platform they were on last, or behind whose gates they were put, as long as they are not back in the street
     this.joined = new Map(); // station -> the other ones behind the same gates or close by, see changes()
+    this.offers = []; // those of them that are offered right now
     game.limit = (x, z, player) => this.limit(x, z, player);
   }
 
@@ -115,10 +117,11 @@ export class Travel {
     return { x: wx, z: wz };
   }
 
-  // Called after the player has moved: did they walk into a train?
+  // Called after the player has moved: are they still between floor and ceiling, and did they walk into a train?
   after() {
-    const e = this.enter;
+    const e = this.enter, { player, world } = this.game;
     this.enter = null;
+    if (!player.ground) world.solids.jumping(player, TALL);
     if (e && !this.game.mode) this.start(e.train, e.x, e.z);
   }
 
@@ -300,18 +303,26 @@ export class Travel {
   }
 
   changeHint(s) {
-    const { game } = this, { guide } = game, all = this.changes(s).filter((o) => !o.walk || this.helps(o.to));
+    const { game, offers } = this, { guide } = game, wait = guide?.route && !guide.done ? guide.coming() : null;
+    let led = null;
+    offers.length = 0; // the same list at every picture
+    for (const o of this.changes(s)) {
+      if (o.walk && !this.helps(o.to)) continue;
+      offers.push(o);
+      if (wait && o.to.id === wait.station) led ??= o;
+    }
     // Whoever is led to one of these lines is only offered that one.
-    const wait = guide?.route && !guide.done ? guide.coming() : null, led = wait && all.find((o) => o.to.id === wait.station), list = led ? led.only ??= [led] : all;
-    if (!list.length) return;
-    game.hint(list.length === 1 && list[0].walk ? 'skip' : 'use', list.length === 1 ? list[0].text : 'Change to another line', async () => {
-      if (list.length === 1) return list[0].go();
-      game.busy = true;
-      const i = await game.choose('Change to', list);
-      game.busy = false;
-      if (i >= 0) list[i].go();
-      return null;
-    });
+    const only = led ?? (offers.length === 1 ? offers[0] : null);
+    if (only) return game.hint(only.walk ? 'skip' : 'use', only.text, () => only.go());
+    if (offers.length) game.hint('use', 'Change to another line', () => this.pick([...offers]));
+  }
+
+  async pick(options) {
+    const { game } = this;
+    game.busy = true;
+    const i = await game.choose('Change to', options);
+    game.busy = false;
+    if (i >= 0) options[i].go();
   }
 
   async change(from, to) {
@@ -343,7 +354,8 @@ export class Travel {
       this.room = null;
       this.inside = 0;
       if (goal) return this.foot.put(passage, goal);
-      const [x, z] = toWorld(st, st.kind === 'high' ? 0 : 0, (L.v0 + L.v1) / 2);
+      this.from = to;
+      const [x, z] = toWorld(st, 0, (L.v0 + L.v1) / 2);
       const turn = Math.atan2(st.tz, st.tx);
       game.player.place(x, st.y + L.hall.y, z, turn);
       game.follow.yaw = -turn - Math.PI / 2;

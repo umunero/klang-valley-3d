@@ -72,18 +72,20 @@ export class Marker {
   }
 
   // From the player's feet through a station and up and down its stairs. They lie still as well: they are
-  // counted from the end of the way.
-  indoors({ points, lefts }, player, clock) {
+  // counted from the end of the way. The points are some way before and behind the stairs, so the straight line between two of
+  // them is no slope of steps: rooms knows how high the floor is.
+  indoors({ points, lefts, rooms }, player, clock) {
     let n = 0, ax = player.x, ay = player.y, az = player.z, left = lefts[0] + Math.hypot(points[0].x - ax, points[0].y - ay, points[0].z - az);
     let s = Math.floor((left - 0.9) / INSIDE) * INSIDE;
     for (let i = 0; i < points.length && n < STEPS; i++) {
-      const b = points[i], dx = b.x - ax, dy = b.y - ay, dz = b.z - az, flat = Math.hypot(dx, dz), long = Math.hypot(flat, dy) || 1;
+      const b = points[i], dx = b.x - ax, dy = b.y - ay, dz = b.z - az, flat = Math.hypot(dx, dz) || 1, long = Math.hypot(flat, dy);
       const end = left - long;
       for (; s >= end && s > 0.4 && n < STEPS; s -= INSIDE) {
-        const t = (left - s) / long;
+        const t = (left - s) / long, x = ax + dx * t, z = az + dz * t, room = rooms.part(x, ay + dy * t + 0.9, z), ex = (dx / flat) * 0.3, ez = (dz / flat) * 0.3;
+        const y = room ? rooms.floor(room, x, z) : ay + dy * t, rise = room ? (rooms.floor(room, x + ex, z + ez) - rooms.floor(room, x - ex, z - ez)) / 0.6 : dy / flat;
         // On stairs a little higher, above the edges of the steps.
-        pos.set(ax + dx * t, ay + dy * t + (Math.abs(dy) > 0.3 ? 0.2 : 0.07), az + dz * t);
-        turn.setFromAxisAngle(up, -Math.atan2(dz, dx)).multiply(lean.setFromAxisAngle(across, Math.atan2(dy, flat)));
+        pos.set(x, y + (Math.abs(rise) > 0.1 ? 0.2 : 0.07), z);
+        turn.setFromAxisAngle(up, -Math.atan2(dz, dx)).multiply(lean.setFromAxisAngle(across, Math.atan(rise)));
         size.setScalar(SMALL * (1 + 0.2 * Math.sin(clock * 5 - n * 0.7)) * clamp((STEPS - n) / 5, 0.35, 1));
         this.steps.setMatrixAt(n++, put.compose(pos, turn, size));
       }

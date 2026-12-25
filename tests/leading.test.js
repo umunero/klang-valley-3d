@@ -5,8 +5,10 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { EXIT, toWorld } from '../shared/station.js';
 import { built, terrain } from './built.js';
-import { led, legsOf } from './walker.js';
+import { led, legsOf, play } from './walker.js';
 import { Guide } from '../src/transit/guide.js';
+import { lesson, stepAt } from '../src/transit/lesson.js';
+import { Planner } from '../src/transit/planner.js';
 import { Solids } from '../src/world/solids.js';
 
 // One station of each kind: one platform, between the tracks, beside them (with the exits at the ends, in the middle, only one), on
@@ -301,4 +303,51 @@ test('before a corner in the street the arrow stays at it while a house stands i
     Object.assign(player, { x, z });
   }
   assert.ok(Math.hypot(player.x - goal.x, player.z - goal.z) <= 1);
+});
+
+// ---------- the ticket gates in the hall ----------
+
+// Somebody who comes from one place into the hall of a station, with the game, and the step the lesson shows there.
+function inHall(s, from, trip) {
+  const { st, L, world, all: stations } = s, { network } = stations, planner = new Planner(network), game = play(from, [], { world, terrain, stations, network, planner }), { travel, guide, player } = game;
+  const [x, z] = toWorld(st, 0.5, (L.v0 + L.v1) / 2), [route] = planner.routes(trip, { station: network.stations.find((o) => o.name === 'Gombak').id }), { steps } = lesson(network, route);
+  world.underground = false;
+  travel.update(1 / 30);
+  guide.start(route, { whole: true });
+  player.place(x, st.y + L.hall.y, z);
+  travel.update(1 / 30);
+  assert.ok(travel.at.hall, `${st.name}: not in the hall`);
+  return { ...game, step: () => steps[stepAt(network, steps, route, guide.index, guide.where())].kind };
+}
+
+test('in the hall the lesson knows that who comes from a platform has a token already', () => {
+  for (const code of KINDS) {
+    const s = stationOf(code), { st } = s, { sx: x, sz: z } = s.exits[0];
+    for (const platform of s.L.platforms.keys()) {
+      const step = inHall(s, places(s, platform)[0], { station: st.id, platform: true }).step();
+      assert.ok(['change', 'platform', 'out'].includes(step), `${code}, from platform ${platform}: ${step}`);
+    }
+    assert.equal(inHall(s, { x, y: terrain.at(x, z), z }, { station: st.id }).step(), 'ticket', `${code}, from the street`);
+  }
+});
+
+test('who changes to another line by the list is behind its gates, too', async () => {
+  const s = stationOf('MR4'), { all: stations } = s, other = stations.list[stations.network.hubs.get(s.st.hub).find((o) => o !== s.st && o.kind !== 'under').id];
+  const { travel, guide } = inHall(s, places(s, 0)[0], { station: s.id, platform: true });
+  await travel.change(s, other);
+  travel.update(1 / 30);
+  assert.deepEqual([travel.at.s.name, travel.at.hall, guide.where().gates], [other.name, true, 'behind']);
+});
+
+test('a practice trip to a station that one comes to through the street ends in its hall, before the gates', () => {
+  for (const code of KINDS) {
+    const s = stationOf(code), { st } = s, { sx: x, sz: z } = s.exits[0], mid = { x: st.x, z: st.z, name: st.name, station: st.id }, from = { x, z, name: 'another station', station: -1 };
+    const walk = { kind: 'walk', seconds: 60, metres: 60 }, route = { from, to: mid, end: mid, legs: [{ ...walk, kind: 'change', from, to: mid }, { ...walk, part: 'out', from: mid, to: { ...mid, x, z, exit: 0 } }] };
+    for (const [start, done] of [[{ x, y: terrain.at(x, z), z }, true], [places(s, 0)[0], false]]) {
+      const { guide } = inHall(s, start, { station: st.id });
+      guide.start(route, { whole: true });
+      guide.update(1 / 30);
+      assert.equal(guide.done, done, `${code}, from ${done ? 'the street' : 'a train'}`);
+    }
+  }
 });
