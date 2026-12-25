@@ -16,16 +16,19 @@ export function arrange(boards) {
 
 function place(boards, WIDTH) {
   const list = Object.entries(boards).map(([name, { w = 512, h = 96 }]) => ({ name, w: Math.min(w, WIDTH), h })).sort((a, b) => b.h - a.h || b.w - a.w);
-  const at = {}, rows = [];
+  const at = {}, free = [];
   let H = 0;
   for (const { name, w, h } of list) {
-    let row = rows.find((r) => r.h >= h && r.h <= h * 1.6 && r.x + w <= WIDTH);
-    if (!row) {
-      rows.push((row = { x: 0, y: H, h }));
+    let spot = free.find((f) => f.w >= w && f.h >= h);
+    if (!spot) {
+      free.push((spot = { x: 0, y: H, w: WIDTH, h })); // a new row
       H += h + GAP;
     }
-    at[name] = [row.x, row.y, w, h];
-    row.x += w + GAP;
+    at[name] = [spot.x, spot.y, w, h];
+    // Below it and beside it others find a place.
+    free.push({ x: spot.x, y: spot.y + h + GAP, w, h: spot.h - h - GAP });
+    spot.x += w + GAP;
+    spot.w -= w + GAP;
   }
   return { W: WIDTH, H, at };
 }

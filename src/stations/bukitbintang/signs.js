@@ -90,24 +90,29 @@ const door = (number, to, way, sponsor) => ({
   },
 });
 
-// Boards that hang from the ceiling: three rows, only the first one is in use.
+// Boards that hang from the ceiling: three rows with thin lines between them, only the first one is in use. So each board is a
+// picture of its first row (ROW: how much of the board that is), and all have the same picture of the two empty ones, `rows`.
+const HIGH = 152, FIRST = 55, SCALE = 508 / 700;
+export const ROW = FIRST / HIGH;
+const between = (g, y) => area(g, '#a9a9a4', 0, y - 1, 700, 2);
 const hanging = (write) => ({
-  w: 508, h: 152,
+  w: 508, h: FIRST,
   paint(g) {
-    const w = 700, h = 210;
-    g.scale(508 / w, 152 / h);
-    area(g, PLATE, 0, 0, w, h);
-    g.strokeStyle = '#a9a9a4';
-    g.lineWidth = 2;
-    for (const y of [0.36, 0.68]) {
-      g.beginPath();
-      g.moveTo(0, h * y);
-      g.lineTo(w, h * y);
-      g.stroke();
-    }
-    write(g, h * 0.19, w);
+    g.scale(SCALE, SCALE);
+    area(g, PLATE, 0, 0, 700, 80);
+    between(g, FIRST / SCALE);
+    write(g, 40, 700);
   },
 });
+const empty = {
+  w: 40, h: HIGH - FIRST,
+  paint(g) {
+    g.scale(SCALE, SCALE);
+    area(g, PLATE, 0, 0, 700, 140);
+    between(g, 0);
+    between(g, 67);
+  },
+};
 const keluar = hanging((g, y) => {
   arrow(g, 40, y, 24, 0);
   const long = say(g, 'Keluar', 80, y + 2, 58, { weight: 700 });
@@ -296,7 +301,7 @@ const adverts = {
       say(g, 'Kad yang sama, dua kali', 24, h - 36, 18, { weight: 400, color: '#d6dcff' });
     },
   },
-  quiet: {
+  silent: {
     w: 246, h: 437,
     paint(g) {
       const w = 270, h = 480;
@@ -368,13 +373,13 @@ const small = {
 
 export const rooms = {
   door1: door('1', 'Kajang', 1, false), door2: door('2', 'Kwasa Damansara', -1, true),
-  keluar, rightTo1: toTrain('1', 'Kajang', 0.5), rightTo2: toTrain('2', 'Kwasa Damansara', 0.5), leftTo1: toTrain('1', 'Kajang', -0.5), leftTo2: toTrain('2', 'Kwasa Damansara', -0.5),
+  rows: empty, keluar, rightTo1: toTrain('1', 'Kajang', 0.5), rightTo2: toTrain('2', 'Kwasa Damansara', 0.5), leftTo1: toTrain('1', 'Kajang', -0.5), leftTo2: toTrain('2', 'Kwasa Damansara', -0.5),
   upTo1: toTrain('1', 'Kajang', 0), downTo2: toTrain('2', 'Kwasa Damansara', 1),
   exitLeft: exit(true), exitRight: exit(false), liftLeft: lift(true), liftRight: lift(false),
   post1: post('1', 'Kajang', SOUTH), post2: post('2', 'Kwasa Damansara', NORTH),
   ...adverts, ...small,
 };
-export const WIDE = ['evening', 'batik', 'food'], TALL = ['gate', 'quiet', 'rain'];
+export const WIDE = ['evening', 'batik', 'food'], TALL = ['gate', 'silent', 'rain'];
 
 // The displays over the platforms, for `display` in the rooms of the station: blue, with the next three trains of one platform. Both platforms
 // share one picture, side by side.

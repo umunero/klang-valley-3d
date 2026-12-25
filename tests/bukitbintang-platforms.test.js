@@ -71,6 +71,11 @@ function words(board) {
   return said.join(' ');
 }
 
+test('no board of the hall has the name of a board of the platforms: they lie in one picture', async () => {
+  const { boards = {} } = await import('../src/stations/bukitbintang/concourse.js').catch(() => ({}));
+  assert.deepEqual(Object.keys(boards).filter((name) => name in rooms), []);
+});
+
 test('the boards name the right platforms, stations and lines', () => {
   for (const [level, door, post] of [[0, 'door2', 'post2'], [1, 'door1', 'post1']]) {
     const stop = s.edges.find((e) => e.platform === level).stops.find((q) => q.line === LINE), end = LINE.ends[stop.d], number = level ? '1' : '2';
