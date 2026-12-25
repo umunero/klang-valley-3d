@@ -160,9 +160,9 @@ vec3 dressed(vec3 c) {
     // short hair fades into the skin at its lower edge (the edge itself is in avatar-dress.js: hairline(1.69, 1.655, 1.58))
     float round = abs(atan(b.z, b.x));
     float edge = round < 0.5 ? 1.69 : round < 1.5 ? mix(1.69, 1.655, smoothstep(0.0, 1.0, round - 0.5)) : mix(1.655, 1.58, smoothstep(0.0, 1.0, (round - 1.5) / 1.64));
-    c = mix(lin(uColor[0]) * 0.78, c, smoothstep(0.0, 0.024, b.y - edge));
+    c = mix(lin(uColor[0]) * 0.78, c, max(smoothstep(0.0, 0.024, b.y - edge), step(0.05, b.x) * step(b.y, 1.6))); // (not the moustache, which is hair too)
     // an older man has thin hair on the crown: the scalp shows through
-    return mix(c, lin(uColor[0]) * 0.85, smoothstep(1.715, 1.742, b.y) * (0.3 + 0.5 * n.r));
+    return mix(c, lin(uColor[0]) * 0.85, smoothstep(1.73, 1.765, b.y) * (0.12 + 0.35 * n.r));
   }
   if (slot == 5) return c * (0.9 + 0.2 * m.r);
   return outfit(c, slot, b, side, fine, n, m, frame);

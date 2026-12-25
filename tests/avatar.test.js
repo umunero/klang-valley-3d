@@ -6,7 +6,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { Avatar } from '../src/life/avatar.js';
 import { LOOKS, buildShape } from '../src/life/avatar-dress.js';
-import { FINE, PLAIN, faceX } from '../src/life/avatar-shape.js';
+import { COLLAR, FINE, PLAIN, SLEEVE, faceX } from '../src/life/avatar-shape.js';
 import { peopleMaterials } from '../src/life/people.js';
 import { B, COUNT, JOINT, PARENT, Rig, STRAP } from '../src/life/rig.js';
 
@@ -173,6 +173,43 @@ test('running, the hands are loose fists; walking, they are only a little curled
   const walk = play(3, { stride: 1, step: 1, speed: 1.4 }).rig, run = play(3, { stride: 2, step: 0.6, speed: 5 }).rig;
   const bend = (rig) => Math.abs(rig.angle[B.fingR * 3]);
   assert.ok(bend(run) > bend(walk) + 0.4, `fingers: ${bend(walk).toFixed(2)} walking, ${bend(run).toFixed(2)} running`);
+});
+
+test('every corner has a direction to shade by, also where the hem of the shirt is pulled up onto a line', () => {
+  for (const level of [FINE, PLAIN]) {
+    const shape = buildShape(LOOKS.traveller, level);
+    for (let i = 0; i < shape.nor.length; i += 4) assert.ok(Math.hypot(shape.nor[i], shape.nor[i + 1], shape.nor[i + 2]) > 100, 'a direction of full length (127 is one)');
+  }
+});
+
+test('the hem of the shirt is higher at the sides than in front and behind, and the print goes round the sleeves and the collar on its own', () => {
+  const shape = buildShape(LOOKS.traveller, FINE), slots = new Set();
+  let front = 9, side = 9;
+  for (let i = 0; i < shape.skin.length / 4; i++) {
+    const slot = shape.skin[i * 4 + 3], x = shape.pos[i * 3], y = shape.pos[i * 3 + 1], z = shape.pos[i * 3 + 2];
+    slots.add(slot);
+    if (slot !== 2 || y > 1.0) continue; // the shirt itself, near its hem
+    if (Math.abs(z) < 0.04 && Math.abs(x) > 0.1) front = Math.min(front, y);
+    if (Math.abs(x) < 0.04 && Math.abs(z) > 0.12) side = Math.min(side, y);
+  }
+  assert.ok(side > front + 0.05, `the hem is ${front.toFixed(3)} m high in front and ${side.toFixed(3)} m at the sides: a shirt tail`);
+  assert.ok(slots.has(2 + SLEEVE) && slots.has(2 + COLLAR), 'sleeves and collar have their own cells');
+});
+
+test('going down a stair, the steps are shorter than on the flat', () => {
+  const reach = (descend) => {
+    const rig = new Rig(), p = state({ stride: 1, speed: 1.7 });
+    let hip = -9;
+    for (let i = 0; i < 500; i++) {
+      p.step += FRAME * 5.5;
+      if (descend) p.y -= 0.96 * FRAME;
+      rig.update(FRAME, p);
+      if (i > 250) hip = Math.max(hip, rig.angle[B.thighL * 3 + 2], rig.angle[B.thighR * 3 + 2]);
+    }
+    return hip;
+  };
+  const flat = reach(false), down = reach(true);
+  assert.ok(down < flat - 0.03, `the thigh goes ${flat.toFixed(2)} rad forward on the flat and ${down.toFixed(2)} rad down a stair`);
 });
 
 test('somebody who sits sinks into the seat', () => {

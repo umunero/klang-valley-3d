@@ -131,16 +131,17 @@ const hairline = (front, side, back) => (th) => {
 // Over the crown the hair is a bigger egg round the skull. side and top say how much bigger it is at the widest place and on top.
 const WIDEST = 1.66, EGG = 0.082; // where the head is widest, and how high the skull goes above that
 const DOME = [0.3, 0.55, 0.74, 0.88, 0.96, 0.995]; // rings of the egg, as a share of its height
-function dome(d, side, top) {
-  const [cx, , , a, b] = skullRing(WIDEST, 0), h = EGG + top, k = Math.sqrt(Math.max(0, 1 - d * d));
-  return [cx * k, WIDEST + d * h, 0, (a + side) * k, (b + side) * k];
+// sweep: [forward, to the right]: the top of the hair is brushed that far, more the higher up (a quiff, a side parting)
+function dome(d, side, top, sweep = [0, 0]) {
+  const [cx, , , a, b] = skullRing(WIDEST, 0), h = EGG + top, k = Math.sqrt(Math.max(0, 1 - d * d)), w = d * d;
+  return [cx * k + sweep[0] * w, WIDEST + d * h, sweep[1] * w, (a + side) * k, (b + side) * k];
 }
 
 // Hair as a cap that follows the head. grow: how thick it is at a height below the crown; side and top: how thick over the crown.
-function cap(m, grow, floor, { side = grow(WIDEST), top = 0.02, y0 = 1.575, jaw = 1 } = {}) {
+function cap(m, grow, floor, { side = grow(WIDEST), top = 0.02, y0 = 1.575, jaw = 1, sweep } = {}) {
   const rows = [];
   for (const y of [1.575, 1.6, 1.63, 1.66]) if (y >= y0) rows.push(skullRing(y, grow(y), jaw));
-  for (const d of DOME) rows.push(dome(d, side, top));
+  for (const d of DOME) rows.push(dome(d, side, top, sweep));
   m.tube(rows, { sides: 20, slot: HAIR, skin: bone(B.head), caps: 'end', thin: false, floor });
 }
 
@@ -212,7 +213,7 @@ LOOKS.traveller = {
     watch(m, f);
     // grey hair, high on the forehead
     const grow = (y) => 0.008 + 0.004 * smooth01((y - 1.6) / 0.06);
-    cap(m, grow, hairline(1.69, 1.655, 1.58), { top: 0.022, jaw: 1.06 });
+    cap(m, grow, hairline(1.69, 1.655, 1.58), { top: 0.024, jaw: 1.06, sweep: [0.011, 0.007] });
     moustache(m, this.face.jaw);
     glasses(m, {});
     // a camera on a strap
