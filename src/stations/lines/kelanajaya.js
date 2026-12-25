@@ -10,7 +10,7 @@
 // head. Platforms with a green steel fence along the street, steel benches, blue posts under a corrugated roof.
 
 import { KIND } from '../../world/build.js';
-import { gates, ends, stands, roof } from './parts.js';
+import { diamonds, gates, ends, stands, roof } from './parts.js';
 
 const BLUE = 0x1f4f9e, NAVY = 0x17305e, RED = 0xc8242f, CREAM = 0xdcd5c3, SLATE = 0x9aa5b1, TEAL = 0x2a8f86, STEEL = 0xbfc6ca;
 const HALL = { night: 0.8 };
@@ -38,6 +38,8 @@ export default {
   },
 
   inside: {
+    stairs: 0xd6d2c6,
+
     // Large squares of cream and slate, like a chess board. Weak devices get squares twice as large.
     *floor({ b, plain }, { x0, x1, z0, z1 }) {
       b.use(CREAM, KIND.tile, { night: 0.85 }).box(x0, x1, -0.02, 0, z0, z1, 'Y');
@@ -94,5 +96,8 @@ export default {
     },
 
     stands: stands({ bench: { kind: 'plank', seat: 0x9ea6ab, frame: BLUE }, board: { frame: NAVY }, bin: { body: 0x2a8f86 } }),
+
+    // Yellow diamonds in the floor.
+    more: diamonds({ color: 0xe3b50b, every: 3.6, long: 1.2, wide: 0.7 }),
   },
 };

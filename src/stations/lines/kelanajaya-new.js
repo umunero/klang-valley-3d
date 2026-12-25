@@ -9,7 +9,7 @@
 // kiosks with a green screen. Platforms with a glass fence along the street, seats of steel, white round posts under a long white roof.
 
 import { KIND } from '../../world/build.js';
-import { columns, gates, guide, ends, stands, roof, together } from './parts.js';
+import { columns, diamonds, gates, guide, ends, lamps, stands, roof, together } from './parts.js';
 
 const RASP = 0xa50f3c, WHITE = 0xf2f4f4, GREY = 0xd9dcdd, STEEL = 0xc3c9cc, BLACK = 0x1b1e22;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
@@ -27,7 +27,10 @@ export default {
 
   inside: {
     floor: GREY,
-    ceiling: 0xb4babe,
+    stairs: 0xe6e8e9,
+
+    // A dark ceiling with round lamps in a grid.
+    ceiling: lamps({ color: 0x6a7077, r: 0.14, every: [3, 3] }),
 
     // Square white columns in a row along the middle of the hall, and the yellow path for blind people from the gates to the stairs.
     more: together(columns({ kind: 'square', color: WHITE, foot: 0x8d959a, wide: 0.6, every: 10 }), guide()),
@@ -44,13 +47,14 @@ export default {
 
     ends: ends({
       counter: { kind: 'booth', base: 0xe8ecee, fascia: RASP, stripe: 0xf4f6f7, frame: STEEL },
-      machines: { kind: 'kiosk', count: 3, sign: 'tickets', body: 0xb9bfc3, header: 0xc8242f, trim: 0xc8242f, led: 0x39d36b, reload: true },
+      machines: { kind: 'kiosk', count: 3, sign: 'tickets', body: 0xb9bfc3, header: 0xc8242f, trim: 0xc8242f, led: 0x39d36b, reload: true, niche: { back: 0x3a3f45, frame: 0xe6e8e9 } },
       map: { kind: 'wall', band: RASP },
       steps: 'steps',
     }),
   },
 
-  shell: { roof: roof('shed', { post: WHITE, truss: WHITE, rod: STEEL, sheet: 0xe3e7e9, under: 0xf4f6f7, edge: RASP, round: true }) },
+  // White posts that fork like trees under a pale sheet that lets the light through (weak devices get an opaque one).
+  shell: { roof: roof('shed', { post: WHITE, truss: WHITE, rod: STEEL, sheet: 0xe9eef0, under: 0xf4f6f7, edge: RASP, round: true, tree: true, glass: 0.5, bars: 0xdfe3e5, lit: 0.45 }) },
 
   platform: {
     floor: 0xd3d6d8, edge: 0xbfc3c5, line: 0xf0b90b,
@@ -66,5 +70,8 @@ export default {
     },
 
     stands: stands({ bench: { kind: 'shell', seat: 0xb9bfc3, frame: 0x6c7378 }, board: { frame: 0x6c7378 }, bin: { body: 0xb9bfc3 } }),
+
+    // Grey diamonds in the floor, each with a pale one inside.
+    more: diamonds({ color: 0xaab0b5, inner: 0xeceeef, long: 1.5, wide: 0.95 }),
   },
 };

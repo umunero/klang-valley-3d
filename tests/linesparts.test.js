@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Build } from '../src/world/build.js';
 import { gatesOf, RAIL, THICK } from '../src/transit/turns.js';
-import { beams, bench, bin, blocks, columns, counter, COUNTER, ends, fan, gates, guide, guidePaths, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, together, wind } from '../src/stations/lines/parts.js';
+import { beams, bench, bin, blocks, columns, counter, COUNTER, diamonds, ends, fan, free, gates, guide, guidePaths, lamps, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, together, wind } from '../src/stations/lines/parts.js';
 import { FLOOR, STAIR } from '../shared/station.js';
 import newLook from '../src/stations/lines/kelanajaya-new.js';
 import oldLook from '../src/stations/lines/kelanajaya.js';
@@ -501,5 +501,93 @@ test('columns, the guide, beams and fans fit in the budget at real stations, and
     console.log(`${code}: ${mine} triangles with all pieces, ${weak} on weak devices, usually ${usual}`);
     assert.ok(mine > usual && mine < usual + 5000, `${code}: ${mine} against ${usual}`);
     assert.ok(weak < mine && weak < usual + 1500, `${code}: ${weak} on weak devices against ${usual}`);
+  }
+});
+
+// ---------- the dark ceiling with lamps, the niche, tree posts, a see-through roof and diamonds in the floor ----------
+
+test('a dark ceiling with round lamps leaves the openings of the stairs free, and weak devices get fewer and square lamps', () => {
+  const holes = [[4, 14.3, -1.3, 1.3], [-14.3, -4, -1.3, 1.3]], facts = { x0: -21, x1: 21, z0: -9, z1: 9, high: 3.3, holes };
+  const spots = free(facts);
+  assert.equal(spots.reduce((sum, [a, c, d, e]) => sum + (c - a) * (e - d), 0).toFixed(3), (42 * 18 - 2 * 10.3 * 2.6).toFixed(3), 'the free parts are not the ceiling less the openings');
+  const a = run((t) => lamps({ lamp: 0x0f1e2d })(t, facts)), weak = run((t) => lamps({ lamp: 0x0f1e2d })(t, facts), true);
+  for (const t of [a, weak]) {
+    for (const [x, y, z] of points(t)) assert.ok(y > 3.2 && y <= 3.3 + 1e-6 && !holes.some(([x0, x1, z0, z1]) => x > x0 + 1e-6 && x < x1 - 1e-6 && z > z0 + 1e-6 && z < z1 - 1e-6), `a ceiling piece hangs in an opening or too low: ${[x, y, z]}`);
+    assert.ok(painted(t, 0x0f1e2d), 'no lamps');
+  }
+  assert.ok(triangles(a) > 200 && triangles(a) < 900 && triangles(weak) < triangles(a) / 2, `lamps: ${triangles(a)} triangles, ${triangles(weak)} on weak devices`);
+  console.log(`lamps in a hall of 42 x 18 m: ${triangles(a)} triangles, ${triangles(weak)} on weak devices`);
+});
+
+test('machines in a niche have a back, two fins and a lintel, and everything people could bump into is a stop', () => {
+  const look = (niche) => ({ machines: { kind: 'kiosk', count: 3, reload: true, niche } });
+  const stops = (niche, wide = 12) => {
+    const t = tools();
+    for (const _ of ends(look(niche))(t, { n: 1, wide, deep: 2.4 })) { /* run it */ }
+    return t;
+  };
+  const plain = stops(undefined), niched = stops({ back: 0x0a1b2c, frame: 0x0a1b2d });
+  assert.ok(triangles(niched) > triangles(plain) + 30 && triangles(niched) < triangles(plain) + 160, `a niche costs ${triangles(niched) - triangles(plain)} triangles`);
+  assert.ok(painted(niched, 0x0a1b2c) && painted(niched, 0x0a1b2d));
+  assert.equal(niched.boxes.length, plain.boxes.length + 2, 'a niche has two fins that stop people');
+  const row = niched.boxes.find(([x0, x1, , z1, h]) => x1 - x0 > 1.5 && z1 < 0.7 && h < 2), [fa, fb] = niched.boxes.slice(-2);
+  assert.ok(fa[1] < row[0] && fb[0] > row[1] && fa[3] >= 0.7 && fb[3] >= 0.7, 'the fins are not beside the row');
+  // The row is still inside its place, with the fins.
+  for (const [x] of points(niched)) assert.ok(x > -6 && x < 6, `${x} is out of the place`);
+  assert.equal(loose(niched, () => false).length, 0, `people walk through ${loose(niched, () => false)[0]}`);
+});
+
+// A stand-in for a station that has only what the pieces of a platform ask for.
+const standIn = (platforms, stairs, plain = false) => ({ ...tools(plain), s: { L: { platforms, stairs } } });
+
+test('diamonds lie in rows along the floor of a platform, away from the stairs and the edge to the track', () => {
+  const SIDE2 = { ...SIDE, edges: [1, -1] }, ISLAND2 = { ...ISLAND, edges: [0, 1] };
+  for (const [name, p, stairs, rows] of [['beside a track', SIDE2, [], 1], ['between two tracks', ISLAND2, STAIRS, 2]]) {
+    const t = standIn([p], stairs), weak = standIn([p], stairs, true);
+    for (const _ of diamonds({ color: 0x0b1c2d, inner: 0x0b1c2e })({ ...t }, { p, end: 39 }));
+    for (const _ of diamonds({ color: 0x0b1c2d, inner: 0x0b1c2e })({ ...weak }, { p, end: 39 }));
+    const got = (q, hex) => { const c = q.b.paint; let n = 0; for (let i = 0; i < c.length; i += 4) if (c[i] === ((hex >> 16) & 255) && c[i + 1] === ((hex >> 8) & 255) && c[i + 2] === (hex & 255)) n++; return n / 4; };
+    const outer = got(t, 0x0b1c2d), inner = got(t, 0x0b1c2e);
+    assert.ok(outer > 10 && inner === outer, `${name}: ${outer} diamonds with ${inner} inside`);
+    assert.equal(got(weak, 0x0b1c2e), 0, `${name}: weak devices get an inner diamond`);
+    assert.ok(got(weak, 0x0b1c2d) > 0 && got(weak, 0x0b1c2d) <= outer / (rows === 2 ? 2 : 1) + 1, `${name}: weak devices get ${got(weak, 0x0b1c2d)}`);
+    const vs = new Set(points(t).map(([, , z]) => Math.round(z * 2)));
+    assert.ok(vs.size >= rows * 3, `${name}: ${vs.size} different places across`);
+    for (const [x, y, z] of points(t)) {
+      assert.ok(y > 0.005 && y < 0.02 && x > -39 && x < 39, `${name}: a diamond at ${[x, y, z]} is not in the floor`);
+      assert.ok(z > p.a(x) + (p.edges[0] >= 0 ? 0.85 : 0) - 1e-6 && z < p.b(x) - (p.edges[1] >= 0 ? 0.85 : 0) + 1e-6, `${name}: ${z} is in the edge to the track`);
+      for (const q of stairs) assert.ok(!(Math.abs(z - q.v) < STAIR / 2 + 0.3 && x > Math.min(q.u0, q.u1) - 0.3 && x < Math.max(q.u0, q.u1) + 0.3), `${name}: a diamond on the stairs at ${[x, z]}`);
+    }
+    console.log(`diamonds ${name}: ${outer} of them, ${triangles(t)} triangles, ${triangles(weak)} on weak devices`);
+  }
+});
+
+test('a roof can stand on posts that fork like trees, with a pale sheet that lets the light through; weak devices get plain posts and an opaque sheet', () => {
+  const posts = [-27, -18, -9, 0, 9, 18, 27], look = { sheet: 0x0e1f2a, tree: true, glass: 0.5, bars: 0x0e1f2b, round: true };
+  for (const [name, platform, v0, v1] of [['beside a track', SIDE, 3.3, 10.3], ['between two tracks', ISLAND, -5.5, 5.5]]) {
+    const plainRoof = over([platform], [], posts, { round: true }), t = over([platform], [], posts, look), weak = over([platform], [], posts, look, true);
+    assert.ok(t.g.idx.length > 0 && painted(t, 0x0e1f2a) === false, `${name}: the sheet is not in the glass`);
+    assert.equal(weak.g.idx.length, 0, `${name}: weak devices get a see-through sheet`);
+    assert.ok(painted(weak, 0x0e1f2a), `${name}: weak devices get no sheet`);
+    assert.ok(triangles(t) > triangles(plainRoof) && triangles(t) < 3500 && triangles(weak) < triangles(t), `${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices, ${triangles(plainRoof)} without trees`);
+    for (const [x, y, z] of points(t)) {
+      assert.ok(x > -29.1 && x < 29.1 && y > FLOOR - 1e-6 && y < FLOOR + 4.6 && z > v0 && z < v1, `${name}: ${[x, y, z]} is out of the roof`);
+    }
+    for (const u of posts) {
+      assert.ok(points(t).some(([x, y]) => Math.abs(x - u) < 0.2 && y < FLOOR + 0.01), `${name}: no post at ${u}`);
+      // The branches go to the roof from a fork at the top of the post: in both directions along the platform.
+      for (const d of [-1.9, 1.9]) assert.ok(points(t).some(([x, y]) => Math.abs(x - (u + d)) < 0.05 && y > FLOOR + 3), `${name}: no branch from ${u} towards ${u + d}`);
+    }
+    console.log(`roof with trees ${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices, ${triangles(plainRoof)} without`);
+  }
+});
+
+test('at real stations the new Kelana Jaya platforms have tree posts, a see-through roof and diamonds, in the budget', () => {
+  for (const code of ['KJ31', 'KJ33', 'KJ36']) {
+    const usual = count(built(code, undefined, { inside: {} })), mine = built(code, undefined, newLook), weak = built(code, undefined, newLook, { plain: true });
+    const extra = (s) => count(s) - usual;
+    assert.ok(extra(mine) < 5000 && count(weak) - count(built(code, undefined, { inside: {} }, { plain: true })) < 1500, `${code}: ${extra(mine)} more triangles`);
+    assert.ok(mine.outer.objects.some((o) => o.material.transparent), `${code}: no see-through roof`);
+    assert.ok(!weak.outer.objects.some((o) => o.material.transparent && o.geometry.index.count > 600), `${code}: weak devices get a large see-through surface`);
   }
 });

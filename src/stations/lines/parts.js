@@ -380,6 +380,19 @@ function office(want, deep, wide) {
   return null;
 }
 
+// A niche round a row of machines from x0 to x1 at the wall: a dark back, a fin at each end and a lintel with a lit underside. The wall cannot
+// be cut, so it stands in front of it, 0.8 m deep. look: back (the dark panel), frame (the fins and the lintel), lamp, high (2.6), deep (0.8).
+const NICHE = { back: 0x3a3f45, frame: 0xe6e8e9, lamp: 0xfff4dc, high: 2.6, deep: 0.8, side: 0.16, fin: 0.1 };
+function niche(t, x0, x1, look) {
+  const { b, plain } = t, o = { ...NICHE, ...(look === true ? {} : look) }, a = x0 - o.side, c = x1 + o.side, top = o.high - 0.28;
+  b.use(o.back, KIND.panel, HALL).box(a + o.fin, c - o.fin, 0, top, 0.01, 0.03, 'xXZ');
+  b.use(o.frame, KIND.panel, HALL).box(a, a + o.fin, 0, o.high, 0, o.deep, 'xXZ').box(c - o.fin, c, 0, o.high, 0, o.deep, 'xXZ').box(a, c, top, o.high, 0, o.deep, 'xXyYZ');
+  b.use(o.lamp, KIND.screen, { glow: 0.85 }).box(a + o.fin + 0.1, c - o.fin - 0.1, top - 0.004, top, 0.1, o.deep - 0.1, 'y');
+  if (!plain) b.use(o.back, KIND.paint, HALL).box(a + o.fin, c - o.fin, 0, 0.1, 0.03, 0.05, 'YZ'); // a dark plinth
+  t.stand?.(a, a + o.fin, 0, o.deep, o.high);
+  t.stand?.(c - o.fin, c, 0, o.deep, o.high);
+}
+
 export const ends = (look = {}) => function* (t, { n, wide, deep }) {
   const { sign, plain } = t, left = -wide / 2 + 0.15, right = wide / 2 - 0.15;
   let x = left;
@@ -389,16 +402,18 @@ export const ends = (look = {}) => function* (t, { n, wide, deep }) {
     x += mine.w + 0.6;
     yield;
   }
-  const m = look.machines;
+  const m = look.machines, pad = m?.niche ? NICHE.side + 0.02 : 0; // a niche takes a little room at each end
   if (m) {
-    const w = SIZE[m.kind][0] + 0.04, many = Math.min(m.count ?? 3, Math.floor((right - x) / w));
+    const w = SIZE[m.kind][0] + 0.04, many = Math.min(m.count ?? 3, Math.floor((right - x - 2 * pad) / w));
     if (many > 0) {
+      const x0 = (x += pad);
       let x1 = machines(t, m.kind, x, many, m);
       if (m.soffit) t.b.use(m.soffit, KIND.paint, HALL).box(x - 0.1, x1 + 0.1, 2.3, 2.9, 0, 0.85, 'xXyYZ'); // a band over the row, high above heads
       if (m.sign && x1 - x > 0.9) sign(m.sign, (x + x1) / 2, 2.05, 0.05, Math.min(2.4, x1 - x), Math.min(2.4, x1 - x) / 8);
       // One more for the card, if there is room.
-      if (m.reload && right - x1 > SIZE.reload[0] + 0.3) x1 = machines(t, 'reload', x1 + 0.3, 1, { ...m.reload, w: undefined });
-      x = x1 + 0.3;
+      if (m.reload && right - pad - x1 > SIZE.reload[0] + 0.3) x1 = machines(t, 'reload', x1 + 0.3, 1, { ...m.reload, w: undefined });
+      if (m.niche) niche(t, x0, x1, m.niche);
+      x = x1 + 0.3 + pad;
       yield;
     }
   }
@@ -478,7 +493,18 @@ export const stands = (look = {}) => function* (t, { n, wide, island }) {
 // seats keep clear of them. kind: 'shed' (a corrugated roof that rises towards the track, on square posts with a rafter, a strut and a
 // red rod each; over a platform between two tracks it is a V, with the post in the middle). look: post, truss, rod, sheet, under, edge,
 // lamp (colours; edge is the colour of the line if it is missing), round (true: round posts).
-const ROOF = { post: 0x1f4f9e, truss: 0x1f4f9e, rod: 0xc8242f, sheet: 0xcfd3d4, under: 0xe9ebec, edge: null, lamp: 0xfff4dc };
+const ROOF = { post: 0x1f4f9e, truss: 0x1f4f9e, rod: 0xc8242f, sheet: 0xcfd3d4, under: 0xe9ebec, edge: null, lamp: 0xfff4dc, lit: 0.27, tree: false, glass: 0, bars: null };
+
+// A post that forks at the top like a tree: the trunk goes up to h, a collar, then thin branches to the places [u, y, v] under the roof.
+// Weak devices get a trunk with fewer sides and no collar.
+function fork(t, o, u, v, h, ends) {
+  const { b, plain } = t;
+  b.use(o.post, KIND.steel, { night: 0.4 });
+  b.tube([u, FLOOR, v], [u, h, v], 0.17, 0.14, plain ? 6 : 10, false);
+  if (!plain) b.tube([u, h, v], [u, h + 0.22, v], 0.14, 0.085, 10, false);
+  b.use(o.truss, KIND.steel, { night: 0.4 });
+  for (const e of ends) b.tube([u, h + (plain ? 0 : 0.2), v], e, 0.065, 0.04, plain ? 4 : 6, false);
+}
 
 const spread = (from, to, step) => {
   const n = Math.max(1, Math.round((to - from) / step));
@@ -496,7 +522,7 @@ const under = (ring, v) => {
 
 export const roof = (kind = 'shed', look = {}) => function* (t) {
   if (kind !== 'shed') throw new Error(`There is no kind of roof "${kind}"`);
-  const o = { ...ROOF, ...look }, { b, L, posts, plain } = t, edge = o.edge ?? t.color;
+  const o = { ...ROOF, ...look }, { b, g, L, posts, plain } = t, edge = o.edge ?? t.color, milky = o.glass > 0 && !plain; // weak devices get no see-through roof
   // One roof for every stretch of posts: on the ground the ticket hall lies between two of them.
   const stretches = [];
   for (const u of posts) {
@@ -519,8 +545,18 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
       const rings = us.map(ring), lifted = rings.map((r) => r.map(([x, y, z]) => [x, y + 0.12, z]));
       const n = rings[0].length;
       const uv = (r, k) => [[k * 0.8, us[r - 1]], [k * 0.8 + 0.8, us[r - 1]], [k * 0.8 + 0.8, us[r]], [k * 0.8, us[r]]].map(([v, u]) => [u, v]);
-      b.use(o.sheet, KIND.ribs, { night: 0.06 }).skin(lifted, { closed: false, uvs: uv });
-      b.use(o.under, 0, { night: 0.45, lit: 0.27 }).skin([...rings].reverse(), { closed: false });
+      if (milky) {
+        // A pale sheet that lets the light through, with bars under it every 1.5 m, from the low side to the high side.
+        g.use(o.sheet, KIND.glass, { glow: o.glass }).skin(lifted, { closed: false });
+        b.use(o.bars ?? o.under, 0, { night: 0.45, lit: o.lit });
+        for (let u = from + 0.75; u < to; u += 1.5) {
+          const [r0, r1] = [ring(u - 0.03), ring(u + 0.03)];
+          for (let k = 1; k < r0.length; k++) b.face([[u - 0.03, r0[k - 1][1] - 0.01, r0[k - 1][2]], [u - 0.03, r0[k][1] - 0.01, r0[k][2]], [u + 0.03, r1[k][1] - 0.01, r1[k][2]], [u + 0.03, r1[k - 1][1] - 0.01, r1[k - 1][2]]].reverse());
+        }
+      } else {
+        b.use(o.sheet, KIND.ribs, { night: 0.06 }).skin(lifted, { closed: false, uvs: uv });
+        b.use(o.under, 0, { night: 0.45, lit: o.lit }).skin([...rings].reverse(), { closed: false });
+      }
       b.use(edge, KIND.paint, { night: 0.3 });
       for (let r = 1; r < us.length; r++) {
         for (const [k, flip] of [[0, true], [n - 1, false]]) {
@@ -547,9 +583,15 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
         if (island) {
           const m = (a + c) / 2, stairs = busy.some(([x, y]) => u > x - 0.6 && u < y + 0.6);
           for (const v of stairs ? [m - STAIR / 2 - 0.3, m + STAIR / 2 + 0.3] : [m]) {
+            const sides = [a + 0.4, c - 0.4].filter((e) => !stairs || Math.sign(e - m) === Math.sign(v - m));
+            if (o.tree) {
+              const along = plain ? [] : [-1.9, 1.9].map((d) => [u + d, under(ring(u + d), v) - 0.04, v]);
+              fork(t, o, u, v, FLOOR + 2.55, [...sides.map((e) => [u, under(r, e) - 0.05, e]), ...along]);
+              continue;
+            }
             post(v, under(r, v) - 0.02);
             b.use(o.truss, KIND.steel, { night: 0.4 });
-            for (const e of [a + 0.4, c - 0.4]) if (!stairs || Math.sign(e - m) === Math.sign(v - m)) arm(v, e, FLOOR + 2.85, under(r, e) - 0.05, 0.12, 0.2);
+            for (const e of sides) arm(v, e, FLOOR + 2.85, under(r, e) - 0.05, 0.12, 0.2);
             if (!plain) {
               b.use(o.rod, KIND.paint, { night: 0.5 });
               for (const e of [a + 0.4, c - 0.4]) if (!stairs || Math.sign(e - m) === Math.sign(v - m)) arm(v, e, FLOOR + 3.2, under(r, e) - 0.05, 0.03, 0.03);
@@ -557,6 +599,11 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
           }
         } else {
           const v = track > 0 ? a + 0.16 : c - 0.16, tip = track > 0 ? c + 0.9 : a - 0.9, mid = (v + tip) / 2;
+          if (o.tree) {
+            const along = plain ? [] : [-1.9, 1.9].map((d) => [u + d, under(ring(u + d), v) - 0.04, v]);
+            fork(t, o, u, v, FLOOR + 2.4, [[u, under(r, tip) - 0.06, tip], [u, under(r, mid) - 0.08, mid], ...along]);
+            continue;
+          }
           post(v, under(r, v) - 0.02);
           b.use(o.truss, KIND.steel, { night: 0.4 });
           arm(v, tip, under(r, v) - 0.1, under(r, tip) - 0.06, 0.12, 0.2);
@@ -574,6 +621,34 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
         for (const v of island ? [a + (c - a) * 0.25, a + (c - a) * 0.75] : [(a + c) / 2]) b.box(u, u + 1.5, under(r, v) - 0.09, under(r, v) - 0.04, v - 0.07, v + 0.07, 'yxXzZ');
       }
     }
+  }
+};
+
+// ---------- the floor of a platform ----------
+// diamonds(look) is a whole `platform.more`: diamonds in the floor, in rows along the platform, away from the stairs and from the edge to
+// the track. A platform between two tracks gets two rows, the others one in the middle (weak devices: one row, and no inner diamond).
+// look: color, inner (a second colour for a smaller diamond inside, or null), every (2.4 m between two), long and wide (the sizes), edge
+// (how far from a track the rows stay, 0.85), rows (across the platform from 0 to 1: [0.28, 0.72] between two tracks, [0.5] beside one).
+export const DIAMONDS = { color: 0xaab0b5, inner: null, every: 2.4, long: 1.3, wide: 0.8, edge: 0.85, rows: null };
+export const diamonds = (look = {}) => function* (t, { p, end }) {
+  const { b, s, plain } = t, o = { ...DIAMONDS, ...look }, island = p.edges[0] >= 0 && p.edges[1] >= 0;
+  const stairs = s.L.stairs.filter((q) => q.platform === s.L.platforms.indexOf(p)), A = p.edges[0] >= 0 ? o.edge : 0, B = p.edges[1] >= 0 ? o.edge : 0;
+  const rows = plain ? [0.5] : o.rows ?? (island ? [0.28, 0.72] : [0.5]), y = 0.01, [h, w] = [o.long / 2, o.wide / 2];
+  const diamond = (u, v, k, up) => b.face([[u - h * k, up, v], [u, up, v + w * k], [u + h * k, up, v], [u, up, v - w * k]]);
+  for (const f of rows) {
+    const spots = [];
+    for (let u = -end + 2 + h; u < end - 2 - h; u += o.every) {
+      const v = (p.a(u) + A) * (1 - f) + (p.b(u) - B) * f;
+      if (stairs.some((q) => Math.abs(v - q.v) < STAIR / 2 + w + 0.3 && u + h > Math.min(q.u0, q.u1) - 0.3 && u - h < Math.max(q.u0, q.u1) + 0.3)) continue;
+      spots.push([u, v]);
+    }
+    b.use(o.color, KIND.tile, PLATFORM);
+    for (const [u, v] of spots) diamond(u, v, 1, y);
+    if (o.inner && !plain) {
+      b.use(o.inner, KIND.tile, PLATFORM);
+      for (const [u, v] of spots) diamond(u, v, 0.5, y + 0.003);
+    }
+    yield;
   }
 };
 
@@ -868,5 +943,50 @@ export const beams = (look = {}) => function* (t, { x0, x1, z0, z1, high, clear 
   for (let i = 1; i < bays; i += 2) {
     const z = (rows[i] + rows[i + 1]) / 2;
     for (const [p, q] of clear(z - 0.1, z + 0.1)) for (let x = p + 1.2; x < q - 2.4; x += plain ? 2 * o.every : o.every) b.box(x, x + 1.2, high - o.deep - 0.04, high - o.deep + 0.04, z - 0.07, z + 0.07, 'yxXzZ');
+  }
+};
+
+// ---------- a dark ceiling with round lamps ----------
+// The free parts of a ceiling as [x0, x1, z0, z1]: all of it but the openings of the stairs (room.holes), cut where an opening begins or ends.
+export function free({ x0, x1, z0, z1, holes }) {
+  const cuts = [...new Set([x0, x1, ...holes.flatMap((h) => [h[0], h[1]])].filter((x) => x >= x0 && x <= x1))].sort((p, q) => p - q), out = [];
+  for (let i = 1; i < cuts.length; i++) {
+    const [u0, u1] = [cuts[i - 1], cuts[i]], mid = (u0 + u1) / 2;
+    let z = z0;
+    for (const h of holes.filter((q) => mid > q[0] && mid < q[1]).sort((p, q) => p[2] - q[2])) {
+      if (h[2] > z + 0.02) out.push([u0, u1, z, h[2]]);
+      z = Math.max(z, h[3]);
+    }
+    if (z < z1 - 0.02) out.push([u0, u1, z, z1]);
+  }
+  return out;
+}
+
+// lamps(look) is a whole `inside.ceiling`: the underside of what is above in a dark colour, with round lamps in a grid, none over an opening
+// of the stairs. Weak devices get square lamps, and every second one. look: color (of the ceiling), lamp (the glow), r (of a lamp, 0.14),
+// every ([along, across]: metres between two lamps, [3, 3]), ring (a colour for a rim round each lamp, off by default).
+export const LAMPS = { color: 0x6a7077, lamp: 0xfff4dc, r: 0.14, every: [3, 3], ring: null };
+export const lamps = (look = {}) => function* (t, room) {
+  const { b, plain } = t, o = { ...LAMPS, ...look }, { x0, x1, z0, z1, high, holes } = room;
+  b.use(o.color, KIND.panel, { night: 0.62 });
+  for (const [u0, u1, v0, v1] of free(room)) b.face([[u0, high, v0], [u1, high, v0], [u1, high, v1], [u0, high, v1]]);
+  yield;
+  const nu = Math.max(1, Math.round((x1 - x0) / (o.every[0] * (plain ? 2 : 1)))), nv = Math.max(1, Math.round((z1 - z0) / o.every[1])), y = high - 0.01;
+  const flat = (x, z, r, sides) => b.face(Array.from({ length: sides }, (_, i) => [x + Math.cos(((i + 0.5) / sides) * Math.PI * 2) * r, y, z + Math.sin(((i + 0.5) / sides) * Math.PI * 2) * r]));
+  const spots = [];
+  for (let i = 0; i < nu; i++) {
+    for (let j = 0; j < nv; j++) {
+      const u = x0 + ((i + 0.5) * (x1 - x0)) / nu, v = z0 + ((j + 0.5) * (z1 - z0)) / nv;
+      if (!holes.some((h) => u > h[0] - 0.4 && u < h[1] + 0.4 && v > h[2] - 0.4 && v < h[3] + 0.4)) spots.push([u, v]);
+    }
+  }
+  if (o.ring && !plain) {
+    b.use(o.ring, KIND.paint, { night: 0.62 });
+    for (const [u, v] of spots) flat(u, v, o.r + 0.04, 8);
+  }
+  b.use(o.lamp, 0, { glow: 0.9 });
+  for (const [u, v] of spots) {
+    if (plain) b.face([[u - o.r, y - 0.005, v - o.r], [u + o.r, y - 0.005, v - o.r], [u + o.r, y - 0.005, v + o.r], [u - o.r, y - 0.005, v + o.r]]);
+    else flat(u, v, o.r, 10);
   }
 };
