@@ -383,12 +383,18 @@ export class Guide {
   // Is a point of the way in the street reached, so that the next one can be shown? Only when they can walk on to that one: around
   // a corner they first have to come to the point.
   passed(p, to) {
-    const { player, world } = this.game, away = this.away(p);
-    if (away >= p.near || Math.abs(p.y - player.y) > 2) return false;
-    if (away < 1) return true;
+    const away = this.away(p);
+    if (away >= p.near || Math.abs(p.y - this.game.player.y) > 2) return false;
+    if (away < 1 || this.free(to, 40)) return true;
+    // Something stands on the point itself: then the first metres are enough.
+    return !this.free(p, 5) && this.free(to, 5);
+  }
+
+  // Can they walk straight to a point, or at least so many metres towards it?
+  free(p, metres) {
+    const { player: { x, y, z }, world: { solids } } = this.game, k = Math.min(1, metres / (this.away(p) || 1)), x1 = x + (p.x - x) * k, y1 = y + (p.y - y) * k, z1 = z + (p.z - z) * k;
     // Some walls end below the chest, others begin above the knees.
-    const { x, y, z } = player, k = Math.min(1, 5 / this.away(to)), x1 = x + (to.x - x) * k, z1 = z + (to.z - z) * k, { solids } = world;
-    return solids.sweep(x, y + 0.6, z, x1, y + 0.6, z1, 0.3) === 1 && solids.sweep(x, y + 1.5, z, x1, y + 1.5, z1, 0.3) === 1;
+    return solids.sweep(x, y + 0.6, z, x1, y1 + 0.6, z1, 0.3) === 1 && solids.sweep(x, y + 1.5, z, x1, y1 + 1.5, z1, 0.3) === 1;
   }
 
   // The stop of a waiting leg at its station, for each line that will do. Asked at every picture, so it is only looked
