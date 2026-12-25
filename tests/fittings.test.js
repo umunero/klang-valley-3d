@@ -8,7 +8,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import * as usual from '../src/stations/hall/fittings.js';
 import * as more from '../src/stations/hall/wallside.js';
 import * as shops from '../src/stations/hall/shops.js';
-import { FITTINGS, list, notice, plate } from '../src/stations/hall/plates.js';
+import { FITTINGS, list, nearby, notice, plate } from '../src/stations/hall/plates.js';
 import { Signs } from '../src/transit/signs.js';
 import { Build, KIND } from '../src/world/build.js';
 import { Solids } from '../src/world/solids.js';
@@ -391,6 +391,12 @@ const FLAT = {
   doors: { make: (t) => things.doors(t, F, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.15 },
   hatch: { make: (t) => things.hatch(t, F, R, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.06 },
   leaf: { make: (t) => things.leaf(t, F, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.1 },
+  sheets: { make: (t) => things.sheets(t, F, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.05 },
+  shutter: { make: (t) => things.shutter(t, F, R, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.08 },
+  'the lift to the street': { make: (t) => things.streetLift(t, F, R, { u: 1, v: 3.9, turn: -QUARTER, sign: 'map', level: 'map' }), out: 0.2 },
+  'a note': { make: (t) => things.note(t, F, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.03 },
+  'a machine in a steel frame': { make: (t) => things.steelFrame(t, F, R, { u: 1, v: 3.9, turn: -QUARTER, machine: true }), out: 0.14 },
+  'doors in a steel frame': { make: (t) => things.steelFrame(t, F, R, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.14 },
   'one door with a board': { make: (t) => things.doors(t, F, { u: 1, v: 3.9, turn: -QUARTER, n: 1, name: 'map' }), out: 0.15 },
 };
 
@@ -404,6 +410,30 @@ for (const [name, { make, out }] of Object.entries(FLAT)) {
     }
   });
 }
+
+test('beside the doors of the fire service the red button is on the side one asks for', () => {
+  for (const button of [-1, 1]) {
+    const red = pieces(put((t) => things.hatch(t, F, R, { u: 0, v: 0, turn: 0, button }), { boards: FITTINGS })).filter(({ p }) => p.every(([, y]) => y > F + 1.37 && y < F + 1.49) && p.some(([x]) => x > 0.03));
+    assert.ok(red.length && red.every(({ p }) => p.every(([, , z]) => z * button > 0.9 && z * button < 1.8)), `button: ${button}`);
+  }
+});
+
+test('a frame of steel holds two leaves of a door with slits over them, and a white one beside them; it reaches up to the line of all panels', () => {
+  const list = pieces(put((t) => things.steelFrame(t, F, R, { u: 0, v: 0, turn: 0 }))), { w } = things.STEEL_FRAME, far = (y, z) => 4 - sight(list, [4, F + y, z], [-1, 0, 0]);
+  assert.ok(w > 2.9 && w < 3.4, `${w} m wide`);
+  for (const z of [w / 2 - 0.1, -w / 2 + 0.1, 0]) assert.ok(far(1.2, z) > 0.08, `a post at ${z}`);
+  assert.ok(far(2.42, 0.8) > 0.08 && far(2.6, 0.8) < 0, 'the frame ends 2.5 m up');
+  for (const z of [0.8, -0.8]) assert.ok(far(1, z) > 0 && far(1, z) < 0.06, `it is closed at ${z}`);
+});
+
+test('the list of what lies near one exit: a small plate with a dark cap, all names on it, a line below each one', () => {
+  for (const places of [['Jalan Bukit Bintang', 'Pavilion KL'], ['Jalan Bukit Bintang', 'Pavilion KL', 'JW Marriott', 'Fahrenheit 88', 'Lot 10', 'The Westin']]) {
+    const board = nearby('Pintu D', places), texts = fits(board, 'nearby'), { at } = paint(board);
+    assert.deepEqual(texts.map((q) => q.text), ['Pintu D', ...places]);
+    assert.ok(texts[0].size > texts[1].size * 1.25 && texts[1].size >= 9, texts.map((q) => q.size).join());
+    assert.ok(at(3, board.h / 2)[0] < 0x60 && at(board.w * 0.5, board.h - 4)[0] > 0xb8, 'the cap is on the left');
+  }
+});
 
 // ---------- the shop with the donuts ----------
 
@@ -454,6 +484,48 @@ test('over the shop stand golden letters that shine, before the wall and as wide
     assert.ok(Math.min(...y) > F + 2.12 && Math.max(...y) < F + 2.95 && Math.max(...y) - Math.min(...y) > 0.5, `${Math.min(...y)} to ${Math.max(...y)}`);
     assert.ok(Math.max(...z) - Math.min(...z) > 2.2 && Math.max(...z) - Math.min(...z) < 3 && Math.abs((Math.max(...z) + Math.min(...z) - left - right) / 2) < 0.2);
   }
+});
+
+test('every letter that shines is filled up to its edge, and no two pieces of it cover each other', () => {
+  const area = (p) => p.reduce((sum, [x, y], i) => { const [a, c] = p[(i + 1) % p.length]; return sum + (x * c - a * y) / 2; }, 0);
+  for (const c of 'DONUTSEHIM') for (const n of [2, 4]) {
+    const { w, flats, rims } = things.LETTERS[c](n), [outer, ...holes] = rims, all = flats.flat();
+    const inside = Math.abs(area(outer)) - holes.reduce((sum, p) => sum + Math.abs(area(p)), 0), filled = flats.reduce((sum, p) => sum + Math.abs(area(p)), 0);
+    assert.ok(Math.abs(inside - filled) < 1e-6, `${c}: ${filled.toFixed(3)} of ${inside.toFixed(3)}`);
+    assert.ok(all.every(([x, y]) => x > -1e-9 && x < w + 1e-9 && y > -1e-9 && y < 1 + 1e-9), c);
+  }
+});
+
+// ---------- the shop with the tea ----------
+
+const tea = (t) => things.teaShop(t, F, R, { u: 0, v: 0, turn: 0, w: 6.3 });
+
+test('the tea shop fits between floor and ceiling, nothing flickers, weak devices get less of it', () => { sound(tea, { most: 2400 }); });
+
+test('its front is a white wall with one opening, over it a violet box with white letters that shine', () => {
+  const [left, right] = things.TEA_OPENING;
+  for (const plain of [false, true]) {
+    const hall = put(tea, { plain }), list = pieces(hall), far = (y, z) => 4 - sight(list, [4, F + y, z], [-1, 0, 0]), { b } = hall;
+    for (const z of [3.05, left + 0.4, right - 0.4, -3.05]) for (const y of [0.6, 1.4, 2.2]) assert.ok(Math.abs(far(y, z)) < 0.06, `the wall at ${z}, ${y} m up: ${far(y, z).toFixed(2)}`);
+    for (const z of [left - 0.3, (left + right) / 2, right + 0.3]) assert.ok(far(0.7, z) < -0.9 && far(0.7, z) > -2, `the counter at ${z.toFixed(1)}: ${far(0.7, z).toFixed(2)}`);
+    const shine = (test, y0) => Array.from({ length: b.pos.length / 3 }, (_, i) => [b.paint.slice(i * 4, i * 4 + 4), b.pos.slice(i * 3, i * 3 + 3)]).filter(([c, [x, y]]) => c[3] > 90 && x > 0 && y > F + y0 && test(c)).map(([, p]) => p);
+    const white = shine(([r, g, c]) => r > 200 && g > 210 && c > 220, 2.45), box = shine(([r, g, c]) => c > r * 1.6 && c > g * 1.6, 2.4), span = (l, k) => [Math.min(...l.map((p) => p[k])), Math.max(...l.map((p) => p[k]))];
+    assert.ok(white.length > 30 && box.length >= 4);
+    const [a0, a1] = span(white, 2), [b0, b1] = span(box, 2);
+    assert.ok(b0 < a0 && b1 > a1 && a1 - a0 > 2 && b0 <= right + 0.01 && b1 >= left - 0.01, 'the letters stand on the box, and it is as wide as the opening');
+  }
+});
+
+test('one cannot look past the room of the tea shop into nothing, and walks up to its counter', () => {
+  const { solids, ...hall } = put(tea), list = pieces(hall), [left, right] = things.TEA_OPENING;
+  for (const z of [left - 0.05, 0.4, -1.2, right + 0.05]) for (let a = -70; a <= 70; a += 10) for (const y of [0.4, 1.6, 2.3]) {
+    const k = (a * Math.PI) / 180;
+    if (Math.abs(z + Math.tan(k) * 0.4) > 3.1) continue; // past the end of the front
+    const d = sight(list, [0.4, F + y, z], [-Math.cos(k), y < 1 ? -0.05 : 0.08, Math.sin(k)]);
+    assert.ok(d < 9, `from ${z.toFixed(2)}, ${y} m up, ${a} degrees`);
+  }
+  assert.ok(!solids.push(-0.5, 0, 0.3, F + 0.3, F + 1.7).hit, 'before the counter there is room');
+  for (const [x, z] of [[-1.3, 0], [0.1, left + 0.6], [0.1, right - 0.6]]) assert.ok(solids.push(x, z, 0.3, F + 0.3, F + 1.7).hit, `${x}, ${z}`);
 });
 
 test('a frame holds its board where it is asked to, readable for who looks at the wall', () => {

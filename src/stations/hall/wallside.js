@@ -1,11 +1,11 @@
 // What stands before the walls of a ticket hall, lies flat in them or sticks out of them, beside the pieces in fittings.js: a wide grey board with
-// a map, a stand where a robot makes coffee, doors one hardly sees, the side of the ticket machines with the fares, high tables, a sign one
-// sees from afar, and the green lamp over the way out.
+// a map, a stand where a robot makes coffee, doors one hardly sees, the side of the ticket machines with the fares, a roller shutter, grey doors
+// in a frame of steel, the lift to the street, high tables, a sign one sees from afar, and the green lamp over the way out.
 // t, F, R, u, v and turn are as in fittings.js. The boards they ask for by themselves are FITTINGS in plates.js.
 
 import { KIND } from '../../world/build.js';
 import { board, standing } from '../parts.js';
-import { BLACK, JOINT, ON, PANE, PROUD, STEEL, around, block, pad, soft } from './fittings.js';
+import { BLACK, JOINT, LIT, ON, PANE, PROUD, STEEL, around, block, pad, shade, soft } from './fittings.js';
 
 // A grey board on a black foot. Above it shows a map behind glass, below it is plain and pale. name: the board of the map, about 3 : 4.
 export function totem(t, F, { u, v, turn, name, w = 1.1, high = 2.7 }) {
@@ -76,8 +76,9 @@ export function cafe(t, F, R, { u, v, turn, w = 1.9, deep = 1.3, name = 'cafe' }
 }
 
 // Doors for the fire service, flat in a white wall: one only sees their joints, a small lock and a red sign. left, right: how wide the panels
-// beside them are; in the right one there is a red button. Over all of it runs a black line, as high as the one in the columns.
-export function hatch(t, F, R, { u, v, turn, w = 1.8, h = 1.85, left = 0.65, right = 0.75 }) {
+// beside them are; in one of them there is a red button, in the left one if button is 1. Over all of it runs a black line, as high as the one in
+// the columns.
+export function hatch(t, F, R, { u, v, turn, w = 1.8, h = 1.85, left = 0.65, right = 0.75, button = -1 }) {
   standing(t, u, F, v, turn, (o) => {
     const { b, plain } = o, c = w / 2, x = PROUD, foot = 0.25, top = R - F - 0.02, m = -c / 2, line = JOINT < top ? JOINT : top;
     const upright = (z, y1) => pad(b, x, foot, y1, z - 0.006, z + 0.006);
@@ -96,7 +97,8 @@ export function hatch(t, F, R, { u, v, turn, w = 1.8, h = 1.85, left = 0.65, rig
     board(o, 'hoseReel', [[x + PROUD, 1.28, m + 0.16], [x + PROUD, 1.28, m - 0.16], [x + PROUD, 1.72, m - 0.16], [x + PROUD, 1.72, m + 0.16]]);
     if (plain) return;
     b.use(0x74201c, KIND.paint, ON);
-    block(b, 0, 0.035, 1.38, 1.48, -c - right / 2 - 0.05, -c - right / 2 + 0.05, 'XYyzZ', 1);
+    const red = button > 0 ? c + left / 2 : -c - right / 2;
+    block(b, 0, 0.035, 1.38, 1.48, red - 0.05, red + 0.05, 'XYyzZ', 1);
   });
 }
 
@@ -113,6 +115,131 @@ export function leaf(t, F, { u, v, turn, w = 0.86, h = 2.08 }) {
     block(b, x + PROUD * 2, x + 0.065, 1.0, 1.025, -c + 0.05, -c + 0.17, 'XYyzZ', 1);
   });
   standing({ ...t, b: t.own ?? t.b }, u, F, v, turn, ({ b }) => { b.use(0xf2f2ee, KIND.paint, ON); pad(b, x + PROUD, 0.01, h, -c, c); });
+}
+
+// Sheets of paper flat on a wall: the fares, the rules, and a long list beside them.
+export function sheets(t, F, { u, v, turn, w = 1.62, h = 1.66, y = 0.8 }) {
+  standing(t, u, F, v, turn, (o) => {
+    const { b, plain } = o, c = w / 2, x = PROUD * 2;
+    if (!plain) { b.use(0x8f9490, KIND.paint, ON); pad(b, PROUD, y - 0.008, y + h + 0.008, -c - 0.008, c + 0.008); } // their thin edge
+    board(o, 'fares', [[x, y, c], [x, y, -c], [x, y + h, -c], [x, y + h, c]]);
+  });
+}
+
+// A closed roller shutter, flat in a white wall.
+export function shutter(t, F, R, { u, v, turn, w = 2.15, h = 2.46 }) {
+  standing(t, u, F, v, turn, ({ b, plain }) => {
+    const c = w / 2, x = 0.024, high = Math.min(h, R - F - 0.04);
+    b.use(0x3f4144, KIND.paint, ON);
+    pad(b, x, 0, high + 0.02, -c - 0.02, c + 0.02);
+    b.use(0xb7bdc2, KIND.steel, ON);
+    pad(b, x + PROUD, 0.012, high, -c, c);
+    if (plain) return;
+    b.use(0x8b9197, KIND.paint, ON);
+    for (let y = 0.22; y < high - 0.04; y += 0.115) pad(b, x + PROUD * 2, y, y + 0.012, -c, c);
+    b.use(0x9aa0a5, KIND.steel, ON);
+    block(b, x + PROUD, x + 0.045, 0.012, 0.1, -c + 0.02, c - 0.02, 'XYzZ', 0.9); // the bar at its foot
+  });
+}
+
+// A small white note on a wall.
+export function note(t, F, { u, v, turn, w = 0.31, h = 0.2, y = 1.4 }) {
+  standing(t, u, F, v, turn, ({ b, plain }) => {
+    const c = w / 2, x = PROUD;
+    b.use(0xfafaf6, KIND.paint, ON);
+    pad(b, x, y, y + h, -c, c);
+    if (plain) return;
+    b.use(0x6d7174, KIND.paint, ON);
+    for (const [i, long] of [0.8, 0.66, 0.74, 0.4].entries()) pad(b, x + PROUD * 0.5, y + h * (0.76 - i * 0.18), y + h * (0.82 - i * 0.18), c - 0.03 - (w - 0.06) * long, c - 0.03);
+  });
+}
+
+// The lift up to the street: two leaves of brown steel in a frame that reaches up to the ceiling, over them a lit sign and a green light. On the wall
+// beside it, to the right of who stands before it or to the left if side is 1, hangs which level this is, how the lift is used, and a telephone.
+// sign, level: the names of the boards over it and beside it, 1.28 by 0.33 m and 0.44 by 0.34 m.
+export const LIFT_WIDE = 1.81;
+export function streetLift(t, F, R, { u, v, turn, side = -1, sign, level }) {
+  standing(t, u, F, v, turn, (o) => {
+    const { b, plain } = o, c = LIFT_WIDE / 2, door = 0.65, head = 2.23, high = R - F, deep = 0.1, x = 0.024, STEELY = 0x8d8a84, z = side * (c + 0.45);
+    b.use(STEELY, KIND.steel, ON);
+    for (const k of [-1, 1]) block(b, 0, deep, 0, high, Math.min(k * door, k * c), Math.max(k * door, k * c), 'XzZ', 0.86);
+    b.box(0, deep, head, high, -door, door, 'Xy');
+    b.use(0x141517, KIND.paint, ON);
+    pad(b, x, 0, head, -door, door);
+    b.use(0x766c61, KIND.steel, ON);
+    for (const k of [-1, 1]) { pad(b, x + PROUD, 0.012, head, k < 0 ? -door : 0.005, k < 0 ? -0.005 : door); shade(b, 0.82, 0.82, 1, 1); }
+    // Over the door
+    const y0 = Math.min(2.65, high - 0.36), e = deep + PROUD;
+    b.use(0x2b2e32, KIND.paint, ON).box(deep, deep + 0.05, y0 - 0.02, y0 + 0.35, -0.66, 0.66, plain ? 'X' : 'XYyzZ');
+    board(o, sign, [[e + 0.05, y0, 0.64], [e + 0.05, y0, -0.64], [e + 0.05, y0 + 0.33, -0.64], [e + 0.05, y0 + 0.33, 0.64]]);
+    b.use(0x101215, KIND.paint, ON);
+    pad(b, e, y0 - 0.25, y0 - 0.12, -0.37, 0.37);
+    b.use(0x8df03a, 0, { glow: 0.85 });
+    pad(b, e + PROUD, y0 - 0.215, y0 - 0.155, -0.2, 0.2);
+    // Beside it
+    board(o, level, [[PROUD, 1.95, z + 0.22], [PROUD, 1.95, z - 0.22], [PROUD, 2.29, z - 0.22], [PROUD, 2.29, z + 0.22]]);
+    if (plain) return;
+    b.use(0xd9dbd8, KIND.paint, ON);
+    pad(b, PROUD, 1.58, 1.91, z - 0.155, z + 0.155);
+    b.use(0x5b5f63, KIND.paint, ON);
+    for (const y of [1.65, 1.72, 1.79, 1.85]) pad(b, PROUD * 1.5, y, y + 0.02, z - 0.12, z + 0.1);
+    b.use(0xd8c23a, KIND.paint, ON);
+    block(b, 0, 0.05, 1.3, 1.51, z - 0.1, z + 0.1, 'XYyzZ', 1);
+    block(b, 0, 0.035, 0.94, 1.3, z - 0.04, z + 0.04, 'XyzZ', 0.9);
+    b.use(STEEL, KIND.steel, ON); // the button on the frame
+    const m = side * (door + c) / 2;
+    block(b, deep, deep + 0.02, 0.98, 1.3, m - 0.06, m + 0.06, 'XYyzZ', 1);
+    b.use(0x2fd3ff, 0, { glow: 0.8 });
+    pad(b, deep + 0.02 + PROUD * 0.5, 1.12, 1.16, m - 0.02, m + 0.02);
+  });
+}
+
+// A frame of steel in a white wall: in it a pair of grey doors and a white panel, each below slits for the air; with `machine` there is a dark niche
+// in place of the panel, and in it a machine in orange and blue. It is so wide, and from the left its parts are so wide.
+const PARTS = [0.25, 1.16, 0.27, 1.23, 0.25];
+export const STEEL_FRAME = { w: PARTS.reduce((sum, w) => sum + w), h: 2.5 };
+export function steelFrame(t, F, R, { u, v, turn, machine = false }) {
+  standing(t, u, F, v, turn, ({ b, plain }) => {
+    const deep = 0.12, slits = 2.13, head = 2.3, h = Math.min(STEEL_FRAME.h, R - F - 0.04), COLOR = 0x8a8782, x = plain ? 0.06 : 0.024;
+    let from = STEEL_FRAME.w / 2;
+    if (plain) { b.use(COLOR, KIND.steel, ON); block(b, 0, x - PROUD, 0, h, -from, from, 'XzZ', 0.86); } // one flat board, the doors on it
+    for (const [i, w] of PARTS.entries()) {
+      const z1 = from, z0 = from - w, m = (z0 + z1) / 2;
+      from = z0;
+      if (i % 2 === 0) { if (!plain) { b.use(COLOR, KIND.steel, ON); block(b, 0, deep, 0, h, z0, z1, 'XYzZ', 0.86); } continue; }
+      if (!plain) b.use(COLOR, KIND.steel, ON).box(0, deep, head, h, z0, z1, 'XYy');
+      b.use(0x1a1c1f, KIND.paint, ON);
+      pad(b, x, 0, head, z0, z1);
+      b.use(i === 1 ? 0x77797a : 0x3a3c3e, KIND.paint, ON);
+      for (let y = slits + 0.012; y < head - 0.02 && !plain; y += 0.035) pad(b, x + PROUD, y, y + 0.018, z0 + 0.02, z1 - 0.02);
+      b.use(i === 1 ? 0xaeb1b2 : 0xf0f0ec, KIND.paint, ON);
+      for (const [a, c] of i === 1 ? [[m + 0.004, z1 - 0.01], [z0 + 0.01, m - 0.004]] : [[z0 + 0.012, z1 - 0.012]]) { pad(b, x + PROUD, 0.012, slits - 0.012, a, c); shade(b, 0.86, 0.86, 1, 1); }
+      if (machine && i === 3) {
+        const p = x + PROUD * 2, a = m - 0.4, c = m + 0.24; // the machine stands a little to the right, a bin to its left
+        b.use(0x26282a, KIND.paint, ON);
+        pad(b, p, 0.012, plain ? 2.1 : slits - 0.012, z0 + 0.012, z1 - 0.012);
+        if (!plain) { b.use(0x17181a, KIND.paint, ON); block(b, p, p + 0.05, 0.02, 0.86, c + 0.06, c + 0.32, 'XYzZ', 0.8); }
+        b.use(0x2a4fa8, KIND.paint, { lit: LIT, glow: 0.1 });
+        pad(b, p + PROUD, 0.03, 0.36, a, c);
+        b.use(0xf09a1c, KIND.paint, { lit: LIT, glow: 0.12 });
+        pad(b, p + PROUD, 0.36, 0.78, a, c);
+        pad(b, p + PROUD, 1.52, 2.04, a, c);
+        b.use(0x14161c, KIND.paint, ON);
+        pad(b, p + PROUD, 0.78, 1.52, a, c);
+        b.use(0x3a7be0, KIND.screen, { glow: 0.6 });
+        pad(b, p + PROUD * 2, 0.98, 1.44, a + 0.08, c - 0.08);
+        if (plain) continue;
+        b.use(0xf4f8ff, KIND.screen, { glow: 0.7 });
+        pad(b, p + PROUD * 3, 1.16, 1.3, m - 0.14, m - 0.02);
+        b.use(0x2b2622, KIND.paint, ON);
+        pad(b, p + PROUD * 2, 1.76, 1.82, a + 0.1, c - 0.1);
+        continue;
+      }
+      if (plain || i !== 1) continue;
+      b.use(0x55585b, KIND.steel, ON);
+      block(b, x + PROUD, x + 0.05, 0.34, 0.42, z1 - 0.32, z1 - 0.24, 'XYyzZ', 1); // a socket
+    }
+  });
 }
 
 // The side of the white block with the ticket machines: flat white panels before a wall, with all that one reads before one buys a ticket. From
