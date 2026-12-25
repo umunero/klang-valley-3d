@@ -1,6 +1,6 @@
 # Bandar Tasik Selatan (LRT SP15, KLIA Transit KT2) and the bus terminal TBS
 
-Built on 25 December 2026 by B9. Code: `src/stations/bandartasikselatan.js` (the LRT station, the bridges, TBS and its street),
+Built on 25 and 26 December 2026 by B9. Code: `src/stations/bandartasikselatan.js` (the LRT station, the bridges, TBS and its street),
 `src/stations/bandartasikselatanerl.js` (the KLIA Transit station), the two entries `bandartasikselatan` and `bandartasikselatanerl` in
 `shared/stations.js`, the test `tests/bandartasikselatan.test.js`. What the shared code still has to do:
 [docs/handover/bandartasikselatan.md](../handover/bandartasikselatan.md).
