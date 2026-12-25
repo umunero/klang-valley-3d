@@ -140,6 +140,21 @@ export const SITES = [
     hide: [[108, -69, 14]],
   },
   {
+    // Dang Wangi (KJ12), looked up on 25 December 2026, see docs/places/dangwangi.md. The map had two exits: the west one is real (OpenStreetMap:
+    // "Jalan Raja Abdullah"), but the second one, B at -780, 183, was the foot of the west stair of Bukit Nanas, 300 m away: the script had put it there.
+    // The real second exit is the escalator house on Jalan Ampang, at the foot of the footbridge (OpenStreetMap: the footway from -1021, 193 down to
+    // the long escalators). The stairs lead down toward the station in both.
+    id: 'dangwangi', codes: ['KJ12'],
+    exits: { KJ12: [{ name: 'A', x: -1021.5, z: 192.5, a: -2.2 }, { name: 'B', x: -1096.65, z: 112.83, a: -0.43 }] },
+  },
+  {
+    // Bukit Nanas (MR8): the exits as in OpenStreetMap (25 December 2026). A is the foot of the long west stair, B the stair block on the north-east
+    // side, C the stair block at the bridge to Menara Bangkok Bank. The places are where the feet of the stairs come to in the street, within a few metres.
+    // The script had made up its own A, 30 m too far south, and had no B.
+    id: 'bukitnanas', codes: ['MR8'],
+    exits: { MR8: [{ name: 'A', u: 3.8, side: -1, out: 12.3, dir: 1 }, { name: 'B', u: -4.2, side: 1, out: 8.4, dir: 1 }, { name: 'C', u: -17.5, side: 1, out: 7.5, dir: -1 }] },
+  },
+  {
     id: 'abdullahhukum', codes: ['KJ17'],
     // Entrances as in OpenStreetMap (25 December 2026): on the side of Jalan Bangsar, 12.8 and 45.6 m along the platforms. The first one moves
     // to 16 m, behind the stairs to the platform; the second is beyond the hall, so a gallery leads there. Both go down along the front.

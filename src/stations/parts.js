@@ -44,9 +44,10 @@ function plate(b, ring, x0, x1) {
 // x0, x1: from the mouth to the back. w: half the width. h0, h1: height in front and behind. slant: how much higher the right side is.
 // name: the board above the stairs. frame: colour of the doorway. down: the board behind the stairs. bare: a side without glass.
 // rim: colour of the metal round the mouth; edge: a colour for a lit strip along the top of it, if there is one. tint: the colour of the glass.
-export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high, rim = GREY, edge, tint = GLASS }) {
+// tail: where the white wall behind the stairs stands (4.5), with the closed end of glass up to x1 behind it.
+export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, down, frame = GREY, bare = 0, high, rim = GREY, edge, tint = GLASS, tail = 4.5 }) {
   const { b, g, plain } = t;
-  const top = (x, z) => mix(h0, h1, (x - x0) / (x1 - x0)) + (slant * z) / w, lean = 0.22, ends = -3.3, tail = 4.5;
+  const top = (x, z) => mix(h0, h1, (x - x0) / (x1 - x0)) + (slant * z) / w, lean = 0.22, ends = -3.3;
   const rise = (x) => high(x, 0), step = plain ? 3.4 : 1.7;
   const row = (from, to) => {
     const n = Math.max(1, Math.round((to - from) / step));

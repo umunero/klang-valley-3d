@@ -21,7 +21,8 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
   const lists = [low, high].map((st) => stations.list[st.id]), name = `${low.name} (${lower} and ${upper})`;
   const here = (id) => (low.codes[id] ? low : high), first = { [low.id]: low.y + FLOOR, [high.id]: high.y + FLOOR };
   // Where somebody stands who has just got off a train at one of the platforms, some metres from its middle
-  const off = (st, platform, u) => { const p = stations.list[st.id].L.platforms[platform]; return [st, u, p.edges[0] < 0 ? p.b(u) - 0.9 : p.a(u) + 0.9, first[st.id]]; };
+  // (a short platform, such as that of a monorail, does not reach as far as the long ones: u stays on it)
+  const off = (st, platform, at) => { const { L } = stations.list[st.id], p = L.platforms[platform], u = Math.max(1.5 - L.long, Math.min(L.long - 1.5, at)); return [st, u, p.edges[0] < 0 ? p.b(u) - 0.9 : p.a(u) + 0.9, first[st.id]]; };
   const goalsTo = (st, platform) => (st === low ? ['low', `low${platform}`] : ['high', `high${platform}`]);
   const starts = (st) => stations.list[st.id].edges.filter((e) => e.stops.length).map((e) => e.platform);
   const paid = inside(network.stations[low.id], network.stations[high.id]); // is it all behind the same gates?
