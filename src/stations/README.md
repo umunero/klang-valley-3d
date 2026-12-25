@@ -85,7 +85,7 @@ doors that move with the train. Floor, ceiling, walls, the glass between the doo
 - `build` finds the doors in `t.s.edges`: each has `platform`, `side` (-1: at `p.a`, 1: at `p.b`) and `doors`, their middles along the platform.
   It is called once for each platform.
 - `*above(t) {}`: everything that leads up from the platforms, called once, after both of them: escalators, stairs, the hall and the ways up.
-  The usual escalators are not there then. `t` is the same, with heights above the middle of the station.
+  The usual escalators are not there then. `t` is the same, with heights above the middle of the station. Building blocks for all of it: [hall/README.md](hall/README.md).
 
 Such a station can also bring what the usual code gives to all others. All of it may be missing. The example is
 [bukitbintang/room.js](bukitbintang/room.js):

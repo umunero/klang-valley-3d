@@ -52,6 +52,14 @@ test('each part of the floor and of the ceiling has its own look', () => {
   for (const [u, v, color] of [[3, 3, 0xcfc6b4], [8, 3, 0x222222], [12, 6, 0x222222], [36, 2, 0x777777], [42, 11, 0x777777], [28, 12, 0xcfc6b4]]) assert.equal(at(hall, u, v, F), color, `at ${u}, ${v}`);
 });
 
+test('a floor that shines less mirrors less of the lamps and is as bright as before', () => {
+  // The surface adds colour x (glow x 2.4 + lit) as light, and what it mirrors x 1.6 lit, at most all of it: see materials.js.
+  const looks = (shine) => { const { b } = stage((t) => open(t, { ...plan, floor: { ...plan.floor, shine } })), at = b.paint.findIndex((c, i) => i % 4 === 0 && c === 0xcf && b.paint[i + 1] === 0xc6) / 4; return { light: (b.paint[at * 4 + 3] / 255) * 2.4 + b.info[at * 4 + 2] / 255, mirrors: Math.min(1, (b.info[at * 4 + 2] / 255) * 1.6) }; };
+  const [usual, half] = [looks(undefined), looks(0.5)];
+  assert.equal(usual.mirrors, 1);
+  assert.ok(Math.abs(half.mirrors - 0.5) < 0.01 && Math.abs(half.light - usual.light) < 0.01, JSON.stringify([usual, half]));
+});
+
 test('nobody gets out but where a way begins, and nobody falls into an opening', () => {
   const { solids } = hall, sweep = (a, b) => solids.sweep(a[0], F + 1, a[1], b[0], F + 1, b[1], 0.3);
   // From a place to all sides: they stay in the hall.

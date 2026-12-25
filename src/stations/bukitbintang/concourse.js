@@ -185,9 +185,9 @@ const heads = ESCALATORS.map(({ v, foot, top }) => ({ at: [top + Math.sign(top -
 export const hall = {
   y: F, high: CEILINGS.hall,
   outline: HALL, openings: OPENINGS.hall, blocks: [box, white], heads, // the sides of the openings belong to the platform below
-  floor: { color: 0xc8beb2, kind: KIND.tile, parts: [
-    { u0: BLACK.hall[0], u1: BLACK.hall[1], v0: BLACK.hall[2], v1: BLACK.hall[3], color: 0x1d1c1d, kind: KIND.stone }, // black polished stone round the openings
-    { u0: GATES[1].u, color: 0x969390 }, { u1: GATES[0].u, color: 0x969390 }, // before the gates darker, grey stone
+  floor: { color: 0xbcae9b, kind: KIND.tile, shine: 0.4, parts: [
+    { u0: BLACK.hall[0], u1: BLACK.hall[1], v0: BLACK.hall[2], v1: BLACK.hall[3], color: 0x313032, kind: KIND.stone, shine: 0.6 }, // dark polished stone round the openings
+    { u0: GATES[1].u, color: 0x8b8680 }, { u1: GATES[0].u, color: 0x8b8680 }, // before the gates darker, grey stone
   ] },
   ceiling: {
     color: 0x7b6e64, kind: KIND.panel, parts: [SLATS], lamps,
@@ -229,7 +229,7 @@ function* flights(t) {
   for (const h of STAIRS.halves) yield* stairs(t, { foot: [h.foot, h.v], top: [h.top, h.v], y0: FLOORS[h.low], y1: FLOORS[h.high], wide: h.wide, steps: h.steps, flights: h.flights, rest: STAIRS.rest });
   yield;
   landing(t);
-  for (const [y, R1] of [[FLOORS.lower, CEILINGS.lower], [FLOORS.upper, CEILINGS.upper], [F, CEILINGS.hall]]) liftDoor(t, y, R1, y === F ? 0.05 : 0.45);
+  for (const y of [FLOORS.lower, FLOORS.upper, F]) liftDoor(t, y, y === F ? CEILINGS.hall : 2.45); // so high is the hole in the walls of the platforms
 }
 
 // Half way up the stairs turn round on a landing beside the red wall.
@@ -251,9 +251,9 @@ function landing(t) {
   t.wall(u0, side, turn, side, y - 0.3, y + 1.2);
 }
 
-// The door of the lift, on all three levels. It stands out so far that the plates of the red wall end beside it.
-function liftDoor(t, y, high, deep) {
-  const half = (LIFT.u1 - LIFT.u0) / 2;
+// The door of the lift, on all three levels.
+function liftDoor(t, y, high) {
+  const half = (LIFT.u1 - LIFT.u0) / 2, deep = 0.05;
   standing(t, (LIFT.u0 + LIFT.u1) / 2, y, RED, NORTH, (o) => {
     const { b } = o, top = high + 0.05, w = 0.6, h = 2.15;
     b.use(0xf0f0ed, KIND.panel, { lit: LIT });
@@ -281,8 +281,8 @@ function besideC(t) {
   const to = foot - (R + 1 - F) * Math.sqrt(3), us = [u1, foot - Math.sqrt(3), to, u0];
   b.use(DARK_RED, KIND.panel, { lit: LIT });
   for (let i = 1; i < us.length; i++) if (us[i] < us[i - 1]) flat(b, [[us[i], F, w - 0.1], [us[i - 1], F, w - 0.1], [us[i - 1], low(us[i - 1]) + 0.02, w - 0.1], [us[i], low(us[i]) + 0.02, w - 0.1]], [0, 0, 1]);
-  b.use(0x1d1c1d, KIND.stone, { lit: LIT }).box(u0, u1, F, F, w - 0.1, v, 'Y');
-  b.use(0x7b6e64, KIND.panel, { lit: 0.55 }).box(u0, u1, R, R, w - 0.1, v, 'y');
+  b.use(0x1d1c1d, KIND.stone, { lit: LIT }).box(u0, u1, F, F + 0.004, w - 0.1, v, 'Y');
+  b.use(0x7b6e64, KIND.panel, { lit: 0.55 }).box(u0, u1, R - 0.004, R, w - 0.1, v, 'y');
   // Steel posts from the side of the escalator up to the ceiling.
   b.use(STEEL, KIND.steel, { lit: LIT });
   for (let u = u1 - 0.1; steps(u) + 0.95 < R - 0.1; u -= plain ? 2.4 : 1.2) b.box(u - 0.025, u + 0.025, steps(u) + 0.85, R, w - 0.09, w - 0.03, 'xXZ');
@@ -292,7 +292,7 @@ function besideC(t) {
 function* gates(t) {
   for (const row of ROWS) yield* gateRow(t, F, row);
   // The yellow signs over them, for both sides, between the columns and the long wall.
-  for (const { u } of GATES) for (const turn of [WEST, EAST]) overGates(t, F, R, { u: u + (turn === WEST ? -0.1 : 0.1), v0: COLUMN[1], v1: HALL_WALL - 1.4, turn });
+  for (const { u, v0, v1 } of ROWS) if (v0 === COLUMN[1]) for (const turn of [WEST, EAST]) overGates(t, F, R, { u: u + (turn === WEST ? -0.1 : 0.1), v0, v1: Math.min(v1, HALL_WALL - 1.4), turn });
   // Where a row does not reach a wall, a railing does. In the west the column stands in the row.
   const { u, v0 } = GATES[0];
   railing(t, F, [u, wallAt(u, RED)], [u, v0 - 0.1]);
