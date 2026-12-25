@@ -5,6 +5,12 @@ import { Crowd, PLAYER_SHAPE } from './people.js';
 
 const WALK = 1.7, JOG = 3.7, SPRINT = 7.6;
 const RADIUS = 0.32, TALL = 1.75;
+const ROOM = 0.25; // between the camera and a wall: nearer than this, the picture would begin behind it
+const UNDER = 0.35; // between the camera and a ceiling
+const SIDE = 0.42; // the camera looks past the right shoulder of the player
+const RISE = 4; // metres a second: how fast the camera comes up again from under a ceiling
+const LOW = 0.3; // above the feet of the player: lower it does not go to look through a door
+const KEEP = 0.3; // so far above the middle of the picture the head of the player may be, as an angle
 
 export class Player {
   constructor(scene, materials, options) {
@@ -117,6 +123,13 @@ export class Follow {
     this.pitch = -0.12;
     this.far = 4.6; // distance the player chose
     this.now = 4.6;
+    this.want = 4.6; // as far as it would like to be here
+    this.free = false; // not in a train, in the last picture
+    this.room = Infinity; // from the player's feet up to where the ceiling stops the camera
+    this.up = 0; // and up to where it was in the last picture
+    this.lift = 0; // how much of their jump it does not follow
+    this.side = SIDE; // so far to the right of them it stands
+    this.lean = 1; // it looks past their shoulder there. 0: from their head, to come around a wall on that side
     this.first = false; // looking through the eyes
     this.speed = 0.0024;
     this.shake = 0;
@@ -136,8 +149,9 @@ export class Follow {
     }
   }
 
-  // Looks at a point, from behind, and moves closer when a wall is in the way.
-  update(dt, x, y, z, { height = 1.55, max = Infinity, solids, roof = Infinity, side = 0.42, floor = -Infinity, sides = null } = {}) {
+  // Looks at a point, from behind, and moves closer when a wall is in the way. roof: how high it may go. rooms: knows
+  // what is at every place, for example another ceiling above the camera than above the player. high: how high they jump just now.
+  update(dt, x, y, z, { height = 1.55, max = Infinity, solids, roof = Infinity, rooms = null, side = SIDE, floor = -Infinity, sides = null, high = 0 } = {}) {
     const c = this.camera;
     const cp = Math.cos(this.pitch), sp = Math.sin(this.pitch);
     const dx = -Math.sin(this.yaw) * cp, dz = -Math.cos(this.yaw) * cp, dy = sp;
@@ -147,26 +161,57 @@ export class Follow {
       this.now = 0;
       return;
     }
-    let want = Math.min(this.far, max);
+    // From room to room softly: how far it wants to be, and below another ceiling. Into a train and out of it at once.
+    const long = Math.min(this.far, max), soft = this.free && !!solids, want = (this.want = soft ? ease(this.want, long, 5, dt) : long);
+    this.free = !!solids;
+    // In a jump it stays almost where it is: one sees the jump, and does not come above the lower edge of a door with it.
+    this.lift = soft ? ease(this.lift, Math.min(high, 1), 12, dt) : 0;
+    y -= this.lift;
     const close = clamp(1 - (want - 2) / 10, 0, 1);
-    const rx = Math.cos(this.yaw) * side * close, rz = -Math.sin(this.yaw) * side * close;
-    const tx = x + rx, ty = y + height + 0.05 * want, tz = z + rz;
+    const ty = y + height + 0.05 * want, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    // Beside the player, as far as there is room: they can come closer to a wall than that.
+    let aside = this.side * close;
+    if (solids) aside *= solids.sweep(x, ty, z, x + rx * aside, ty, z + rz * aside, ROOM + 0.01);
+    const ex = x + rx * aside - dx * want, ez = z + rz * aside - dz * want;
+    // Above the stairs behind them, and the floor these come from, as in the open above the ground.
+    const up = Math.max(ty - dy * want, solids ? solids.over(x, ty, z, ex, ez, y) : -Infinity);
+    // Not above the ceiling there, nor so high that the wall above a door is in between. What lies behind a wall does not count.
+    const reach = rooms && solids ? solids.sweep(x, ty, z, ex, ty, ez, ROOM) : 1, here = rooms?.place(x + (ex - x) * reach, z + (ez - z) * reach, y);
+    this.side = ease(this.side, here?.rail ? 0 : side, 4, dt);
+    const lid = here && here.ceiling < Infinity ? here.ceiling - UNDER : roof, door = solids ? Math.max(y + LOW, solids.under(x, ty, z, ex, ez, y)) : Infinity, top = Math.min(lid, door);
+    // Softly from where it is, but never through what is above it. Outside, beside the roof over the player, nothing is.
+    const most = Math.min(here?.outside ? Infinity : lid, door) + UNDER / 2;
+    this.room = soft ? Math.min(clamp(top - y, Math.min(this.room, this.up) - RISE * dt, this.room + RISE * dt), most - y) : top - y;
+    const ey = Math.min(up, y + this.room);
+    // Has it to stand lower than it would like to, it looks up a little more, so that the player stays in the picture.
+    c.rotation.x = this.pitch + Math.max(0, Math.atan2(ty - ey, cp * want) - this.pitch - KEEP);
+    // The way there begins at the shoulder. Is it longer from the head? Then from there, at once.
+    let clear = 1;
+    this.lean = ease(this.lean, 1, 3, dt);
     if (solids) {
-      const line = [x, ty, z, tx - dx * (want + 0.35), ty - dy * (want + 0.35), tz - dz * (want + 0.35)];
-      want = Math.max(0.35, Math.min(want, (want + 0.35) * solids.clear(...line) - 0.35, (want + 0.35) * solids.between(...line)));
+      clear = this.way(solids, x + rx * aside * this.lean, ty, z + rz * aside * this.lean, ex, ey, ez);
+      const head = clear < 1 ? this.way(solids, x, ty, z, ex, ey, ez) : 0;
+      if (head > clear) [clear, this.lean] = [head, 0];
     }
+    const sx = x + rx * aside * this.lean, sz = z + rz * aside * this.lean, ux = (ex - sx) / want, uz = (ez - sz) / want;
+    let far = want * clear;
     if (sides) {
       // Platform edges with a train or a glass screen
-      const v = -(tx - sides.x) * sides.tz + (tz - sides.z) * sides.tx, dv = dx * sides.tz - dz * sides.tx;
-      if (dv < -0.01) want = Math.min(want, Math.max(0.35, (sides.v0 - v) / dv));
-      if (dv > 0.01) want = Math.min(want, Math.max(0.35, (sides.v1 - v) / dv));
+      const v = -(sx - sides.x) * sides.tz + (sz - sides.z) * sides.tx, dv = uz * sides.tx - ux * sides.tz;
+      if (dv < -0.01) far = Math.min(far, Math.max(0.35, (sides.v0 - v) / dv));
+      if (dv > 0.01) far = Math.min(far, Math.max(0.35, (sides.v1 - v) / dv));
     }
     // Closer at once, further away smoothly.
-    this.now = want < this.now ? want : ease(this.now, want, 5, dt);
-    let cy = ty - dy * this.now;
-    const cx = tx - dx * this.now, cz = tz - dz * this.now;
+    this.now = far < this.now ? far : ease(this.now, far, 5, dt);
+    const cx = sx + ux * this.now, cz = sz + uz * this.now;
+    let cy = ty + ((ey - ty) * this.now) / want;
     if (solids && !solids.world.underground && !solids.open(cx, cz)) cy = Math.max(cy, solids.world.terrain.at(cx, cz) + 0.28);
-    cy = clamp(cy, floor, roof);
-    c.position.set(cx, cy, cz);
+    c.position.set(cx, clamp(cy, floor, y + this.room), cz);
+    this.up = c.position.y - y;
+  }
+
+  // How far the camera gets on a line before a wall, a floor or a ceiling is in the way, 0 to 1.
+  way(solids, x0, y0, z0, x1, y1, z1) {
+    return Math.min(solids.sweep(x0, y0, z0, x1, y1, z1, ROOM), solids.between(x0, y0, z0, x1, y1, z1));
   }
 }

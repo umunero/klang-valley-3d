@@ -28,8 +28,11 @@ export default {
   room: { wall: 0x9c1510, floor: 0xc9c7c2, ceiling: 0x25272b, thick: 0.13, *build(t, { p, F, R, end, level }) {} },
   hall: { y: 16.2, high: 4, look: {}, rooms: [], wells: [], exits: [], corners: [], gates: [], boards: [], marks: [], *more(t, { F, R }) {} },
   seat: 0x33363b,                    // colour of the benches
+  escalator: 0x1c9aa0,               // colour of the sides of the escalators
   // Raised stations: more doors in the ticket hall, for bridges.
   doors: [{ u: -18.4, side: 1, board: 'mall' }],
+  // Raised stations and those on the ground: the building, as people see it from the street.
+  shell: { high: 3.4, *roof(t) {}, *deck(t) {}, *legs(t) {}, *ways(t) {} },
 };
 ```
 
@@ -53,8 +56,37 @@ game goes on with it at the next picture. Import only what needs no three.js, so
 - `entrances`: x runs down the stairs, z to the right, y = 0 is the ground at the exit. The stairs lie between x = -3.3 and 3.8
   and are there already, with low walls up to 4.5. `t.high(x, z)` is the height of the land.
 - `hall`: see below.
-- `room`: along the platform, across it, and up from the rails, as in `shared/station.js`. `p` is the platform, `F` its
-  floor, `R` the ceiling.
+- `room` and `shell`: along the platform, across it, and up from the rails, as in `shared/station.js`. For `room` `p` is the
+  platform, `F` its floor, `R` the ceiling.
+
+**`room`** can also have, without any code:
+
+- `column: { wide: 1.1, deep: 0.8, color: 0xa9aeb2, foot: 0x7d8387 }`: square columns in the middle of the platform. `wide` is
+  along it, `deep` across it (the same as `wide` if it is missing), `foot` a strip at the floor. `column: false`: no columns.
+- `screens: { frame: 0xa3abb0, header: 0x5a6268, strip: 0xd6006e, ads: true }`: the colours of the platform doors (frames, the
+  beam over them, the line on it), and adverts on the glass between them: `true` for those of the game, or names from `boards`.
+
+**`shell`** has four parts. One that is missing stays as at all stations, `false` leaves it out:
+
+- `roof`: over the platforms, with its posts and lamps. `deck`: the floor of the ticket hall from below and from the side, and the
+  edge over its windows. `legs`: the columns. `ways`: the covered bridges and stairs to the street.
+- `high`: how far the roof is above the platform, for the camera: metres, or `(u, v) => metres`.
+- The platforms, the walls and doors of the hall and the stairs inside stay. The platform lies 1.05 above the rails, the
+  ceiling of the hall 2.05 below them, its floor 5.4 (on the ground: 6.9 above).
+- `t` has more here: `L` (all sizes, see `stationLayout()` in `shared/station.js`), `exits` and `galleries` (each with its
+  `shape`), `columns` as `[along, across]`, `color` of the line, `ground(along, across)`. `wall` takes the same places:
+  columns need one, or people walk through them.
+- Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
+
+**Exits of raised stations** in `SITES`: `{ name, u, side, out, dir }`. `u` is along the platform, `side` 1 or -1 across it. The
+bridge goes `out` metres before the stairs begin; they lead along the platform (`dir` 1 or -1) or straight on (0).
+
+- Up to 19 m from the middle the door is in the side wall of the hall. Where the stairs to a platform lead along this wall it
+  moves to the closest free place: less than 1 m from the middle, or 16 m and more.
+- Farther away a gallery leads there below the platforms, from a door in the end wall. The bridge from it moves to the closest
+  gap between two columns. `v` puts the gallery somewhere else across the platform.
+- The game knows nothing about houses, roads and columns of the tracks there: look at the picture.
+- On the ground `u` has to stay inside the hall, up to 3 m from the middle.
 
 **`hall`** is the ticket hall between the street and the platforms. With it people come up from the platform into the hall, see
 which way each exit is, walk there and go up. Without it the escalator asks which exit they want. All places are

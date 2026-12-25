@@ -325,16 +325,8 @@ export class Finder {
 
   // Where the player is. Null while there is no city yet.
   here() {
-    const { player, travel } = this.game;
-    if (!player) return null;
-    if (travel?.ride) {
-      const { now, line } = travel.ride;
-      const stop = now.stop ?? now.next;
-      return { x: player.x, z: player.z, name: 'Where I am', aboard: { line: line.index, d: now.d, i: stop.i, left: now.stop ? 0 : now.left } };
-    }
-    const station = travel?.room?.id ?? travel?.at?.s?.id;
-    if (station !== undefined) return { x: player.x, z: player.z, name: 'Where I am', station, platform: travel.room ? true : !!travel.at.on };
-    return { x: player.x, z: player.z, name: 'Where I am' };
+    const { player, guide } = this.game;
+    return player && guide ? { ...guide.from(), x: player.x, z: player.z, name: 'Where I am' } : null;
   }
 
   // A search result, a station group or a point as the value of a field.

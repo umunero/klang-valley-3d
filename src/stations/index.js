@@ -1,7 +1,7 @@
 // Stations with a look of their own, and the street around them. Every file here with the name of a station is one place,
 // see README.md. transit/stations.js asks ownOf() while it builds a station; the street is built by Streets.
 
-import { SITES, siteOf } from '../../shared/stations.js';
+import { SITES } from '../../shared/stations.js';
 import { Build } from '../world/build.js';
 import { meshOf } from '../world/built.js';
 import { Signs, signMaterial, texture } from '../transit/signs.js';
@@ -46,13 +46,13 @@ class Own {
   }
 }
 const list = [];
-export const know = (file) => list.push(new Own(SITES.find((s) => s.id === file.id), file));
-Object.values(files).forEach(know);
+export const know = (file, site = SITES.find((s) => s.id === file.id)) => list.push(new Own(site, file));
+Object.values(files).forEach((file) => know(file));
 
 // What a station has of its own, or null.
-export function ownOf(st) {
-  const site = siteOf(st);
-  return list.find((o) => o.site === site) ?? null;
+export function ownOf({ codes }) {
+  const mine = Object.values(codes);
+  return list.find((o) => o.site.codes.some((c) => mine.includes(c))) ?? null;
 }
 
 // The streets around these stations, in two parts: what is seen from far away, and small things close by.

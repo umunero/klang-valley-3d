@@ -3,7 +3,7 @@
 // coordinates (x along the platform, y above the rails, z to the right) and appears nearby only.
 
 import * as THREE from 'three';
-import { CUT, EXIT, FLOOR, RUN, STAIR, exitShape, stationLayout, toWorld } from '../../shared/station.js';
+import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
@@ -11,12 +11,17 @@ import { geometryOf, meshOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
+import * as jamek from './jamekrooms.js';
 import { doorsOf } from './network.js';
-import { Display, PART, Signs, posterMap, signMaterial, stationSigns } from './signs.js';
+import { passages } from './passage.js';
+import { ROOF, Rooms, roofFrom, roomsOf, waysOut } from './rooms.js';
+import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
 const ROOM = 3.9; // height of an underground platform hall
+const SIGN = 2.3; // the sign over the stairs from the street hangs so high
+const DOOR = 2.55; // height of the doors of a ticket hall
 
 const C = {
   floor: 0xbdb7ab, hall: 0xc9c3b7, edge: 0x8f8b84, yellow: 0xe9b220, concrete: 0xb9b6ae, dark: 0x3c4147, steel: 0xb4bbc0, frame: 0x5d666d,
@@ -44,6 +49,7 @@ export class Stations {
     this.display = new Display();
     this.led = signMaterial(this.display.map);
     this.leaves = { full: leafShape(2.25), half: leafShape(1.32) };
+    this.passages = passages(network.stations); // ways on foot between two stations, see passage.js
     this.list = network.stations.map((st) => this.prepare(st));
     this.streets = new Streets(this);
   }
@@ -53,6 +59,7 @@ export class Stations {
     const { terrain } = this.world;
     const s = { st, L, id: st.id, name: st.name, x: st.x, z: st.z, kind: st.kind, lines: [...new Set(st.stops.map((q) => q.l))].map((l) => this.network.lines[l]) };
     s.own = ownOf(st); // what only this station has, see src/stations/README.md
+    s.passage = this.passages.get(st.id) ?? null;
     s.style = s.lines[0].id;
     s.vault = ['KG', 'PY', 'SA', 'MR'].includes(s.style);
     s.color = parseInt(s.lines[0].color.slice(1), 16);
@@ -64,6 +71,7 @@ export class Stations {
       e.doors = e.stops.length ? doorsOf(e.stops[0].line) : [];
       for (const q of e.stops) q.edge = e;
     }
+    s.galleries = []; // to exits beyond the ends of the hall
     let r = L.long + 12;
     if (st.kind === 'under') {
       s.exits = st.exits.map((e) => ({ ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI }));
@@ -88,8 +96,9 @@ export class Stations {
         this.tracks.keepClear(ax, az, bx, bz, 8);
         this.tracks.keepClear(cx, cz, sx, sz, 8);
         const out = Math.atan2(st.tz * shape.step[0] + st.tx * shape.step[1], st.tx * shape.step[0] - st.tz * shape.step[1]);
-        return { ...e, shape, drop, sx, sz, out };
+        return { ...e, u: shape.corner[0], shape, drop, sx, sz, out };
       });
+      s.galleries = galleriesOf(s.exits);
       const m = (L.v0 + L.v1) / 2;
       if (st.sunken) {
         const [x, z] = toWorld(st, 0, m);
@@ -98,24 +107,40 @@ export class Stations {
       this.tracks.keepClear(...toWorld(st, -L.long, m), ...toWorld(st, L.long, m), L.v1 - L.v0 + 6);
     }
     s.r = r;
+    s.rooms = new Rooms([st], roomsOf(s));
+    if (s.passage) {
+      if (st.kind !== 'under') s.passage.around = [...s.passage.parts, ...waysOut(s, s.passage.stations.indexOf(st))];
+      jamek.prepare(this, s, s.passage);
+    }
     return s;
   }
 
   // Opens the ground where stairs lead down.
   cutGround(e, c, q) {
-    const at = (l, w) => [e.x + c * l - q * w, e.z + q * l + c * w];
     // The picture of the ground has soft edges, so the cut lies under the slab in front and in the walls around.
     const [w, back] = this.quality.plain ? [2.1, 4.6] : [1.8, 4.2]; // half the dots on weak devices, so the edges are softer still
-    const ring = [[-4.4, -w], [back, -w], [back, w], [-4.4, w]].flatMap(([l, z]) => at(l, z));
-    const { holes } = this.world;
-    for (let tx = Math.floor((e.x - 6) / TILE); tx <= Math.floor((e.x + 6) / TILE); tx++) {
-      for (let tz = Math.floor((e.z - 6) / TILE); tz <= Math.floor((e.z + 6) / TILE); tz++) {
+    this.hole(e.x, e.z, c, q, -4.4, back, w);
+    this.world.solids.pits.push({ x: e.x, z: e.z, c, s: q, x0: -3.3, x1: 4.3, w: 1.6 });
+  }
+
+  // The same in station coordinates and with exact edges, for stairs with thin walls: from u0 to u1 the ground is gone,
+  // up to end nobody stands on it.
+  openGround(st, u0, u1, v, w, from, end) {
+    const [x, z] = toWorld(st, (u0 + u1) / 2, v), m = (u0 + u1) / 2;
+    this.hole(x, z, st.tx, st.tz, u0 - m, u1 - m, w, this.world.cuts);
+    this.world.solids.pits.push({ x, z, c: st.tx, s: st.tz, x0: from - m, x1: end - m, w: w + 0.02, r: 16 });
+  }
+
+  hole(x, z, c, q, l0, l1, w, holes = this.world.holes) {
+    const ring = [[l0, -w], [l1, -w], [l1, w], [l0, w]].flatMap(([l, k]) => [x + c * l - q * k, z + q * l + c * k]);
+    const r = Math.hypot(Math.max(-l0, l1), w) + 1;
+    for (let tx = Math.floor((x - r) / TILE); tx <= Math.floor((x + r) / TILE); tx++) {
+      for (let tz = Math.floor((z - r) / TILE); tz <= Math.floor((z + r) / TILE); tz++) {
         const key = tileKey(tx, tz);
         if (!holes.has(key)) holes.set(key, []);
         holes.get(key).push(ring.map((v, i) => v - (i % 2 ? tz : tx) * TILE));
       }
     }
-    this.world.solids.pits.push({ x: e.x, z: e.z, c, s: q, x0: -3.3, x1: 4.3, w: 1.6 });
   }
 
   // ---------- what is shown ----------
@@ -161,6 +186,8 @@ export class Stations {
     s[part].entries?.forEach((e) => this.world.solids.remove(e));
     s[part].map?.dispose();
     s[part].material?.dispose();
+    s[part].boards?.map.dispose();
+    s[part].boards?.dispose();
     if (part === 'inner') s.gates = null;
     s[part] = null;
   }
@@ -188,22 +215,34 @@ export class Stations {
 
   *outside(s) {
     if (s.kind === 'under') return;
-    const { st, L } = s;
-    const b = new Build();
-    b.move = this.frame(st);
+    const { st, L } = s, { terrain } = this.world, mine = s.own?.file.shell ?? {}; // what the station builds itself
+    const b = new Build(), g = new Build(), signs = new Signs(), walls = [];
+    b.move = g.move = this.frame(st);
+    const tools = {
+      b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, color: s.color,
+      wall: (u0, v0, u1, v1, lo, hi) => walls.push(...toWorld(st, u0, v0), ...toWorld(st, u1, v1), st.y + lo, st.y + hi),
+      ground: (u, v) => terrain.at(...toWorld(st, u, v)) - st.y,
+    };
+    const usual = {
+      roof: () => (s.vault ? vaultRoof(b, s) : wingRoof(b, s)),
+      deck: () => hallShell(b, s),
+      legs: () => legs(tools, s),
+      ways: () => waysShell(b, s, b.move),
+    };
     yield* platformShell(b, s);
-    yield* s.vault ? vaultRoof(b, s) : wingRoof(b, s);
-    yield;
-    hallShell(b, s);
-    if (st.sunken) cutWalls(b, s);
-    yield* legs(b, s, this.world.terrain);
-    for (const e of s.exits) {
+    for (const name in usual) {
       yield;
-      walkwayShell(b, s, e, this.frame(st));
+      if (mine[name]) yield* mine[name](tools);
+      else if (mine[name] !== false) yield* usual[name]();
     }
+    if (st.sunken) cutWalls(b, s);
     if (L.stairs.length) yield* stairShafts(b, s);
     yield;
+    if (s.passage) yield* jamek.shell(b, s, s.passage, terrain);
     this.put(s, 'outer', meshOf(b, this.solid), this.open);
+    if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
+    if (g.idx.length) this.put(s, 'outer', meshOf(g, this.glass), this.open, false).renderOrder = 5;
+    if (walls.length) s.outer.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls));
   }
 
   *inside(s) {
@@ -214,8 +253,9 @@ export class Stations {
     s.inner.material = signMaterial(map);
     const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs();
     b.move = g.move = this.frame(st);
-    const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, s, walls: [], floors: [], move: b.move, st };
+    const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, s, walls: [], floors: [], over: [], move: b.move, st };
     tools.wall = (x0, z0, x1, z1, lo, hi) => tools.walls.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo, st.y + hi);
+    tools.lintel = (x0, z0, x1, z1, lo) => tools.over.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo); // above a door
     tools.floor = (p) => {
       const q = p.map(([x, y, z]) => [...toWorld(st, x, z), st.y + y]);
       for (let i = 2; i < q.length; i++) tools.floors.push(...q[0], ...q[i - 1], ...q[i]);
@@ -233,20 +273,45 @@ export class Stations {
         yield;
         walkwayInside(tools, e, this.frame(st));
       }
+      for (const g of s.galleries) {
+        yield;
+        galleryInside(tools, g);
+      }
     }
     yield;
+    if (s.passage) yield* this.wayOnFoot(s, tools);
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', meshOf(b, under ? this.room : this.solid), group, this.shadows && !under);
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
-    if (s.own) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
+    if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
     s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
     const pane = this.put(s, 'inner', meshOf(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
     yield;
-    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors));
+    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over));
     this.platformDoors(s, group);
+  }
+
+  // The rooms of a way on foot to another station: what is below the ground belongs to the lower one.
+  *wayOnFoot(s, tools) {
+    const under = s.kind === 'under', group = under ? this.deep : this.open, { passage } = s;
+    const mine = passage.signs.filter((q) => !!passage.parts.find((p) => p.id === q.part).deep === under);
+    const { map, part } = passageSigns(mine, passage.plan.boards, this.network.lines);
+    s.inner.boards = signMaterial(map);
+    Object.assign(tools, { kit: { railing, sign, bench, poster, escalator, side }, boards: new Signs(), partOf: part });
+    yield;
+    if (under) yield* jamek.below(tools, passage);
+    else {
+      const rooms = new Build();
+      yield* jamek.above(tools, rooms, tools.g, passage);
+      jamek.outline(tools, passage);
+      yield;
+      this.put(s, 'inner', meshOf(rooms, this.room), group, false);
+    }
+    this.put(s, 'inner', tools.boards.mesh(s.inner.boards), group, false);
+    yield;
   }
 
   // Sliding doors at the platform edge, which open together with the doors of the train.
@@ -314,7 +379,20 @@ export class Stations {
     }
   }
 
-  // Where in a station somebody is: the platform, its coordinates and the edges with trains.
+  // Boards that hang between the camera and the player get out of the way. eye: where the camera is, or null when it
+  // is not behind the player: in a train, or when they look through their own eyes.
+  aside(dt, eye, { x, y, z }) {
+    for (const s of this.list) {
+      if (!s.inner?.ready || s.away > 40) continue;
+      for (const { userData: { hanging } } of s.inner.objects) {
+        if (eye) hanging?.update(dt, true, eye.x - s.x, eye.y - s.st.y, eye.z - s.z, x - s.x, y - s.st.y, z - s.z);
+        else hanging?.update(dt, false);
+      }
+    }
+  }
+
+  // Where in a station somebody is: the platform, its coordinates and the edges with trains, or the ticket hall. The stairs
+  // between the two belong to the hall.
   locate(x, y, z) {
     for (const s of this.list) {
       if (!s.inner?.ready || s.away > 0) continue;
@@ -326,47 +404,75 @@ export class Stations {
         const base = st.stacked ? st.ys[i] : st.y;
         if (Math.abs(y - base - FLOOR) < 0.9 && v > p.a(u) - 2 && v < p.b(u) + 2 && Math.abs(u) < L.long + 5) return { s, u, v, platform: i, on: true, edges: s.edges.filter((e) => e.platform === i) };
       }
-      if (st.kind !== 'under' && Math.abs(y - st.y - L.hall.y) < 1 && Math.abs(u) < L.hall.u && v > L.v0 && v < L.v1) return { s, u, v, hall: true };
+      if (st.kind === 'under') continue;
+      const hall = st.y + L.hall.y;
+      if (Math.abs(y - hall) < 1 && Math.abs(u) < L.hall.u && v > L.v0 && v < L.v1) return { s, u, v, hall: true };
+      for (const q of L.stairs) {
+        const t = (u - q.u0) / (q.u1 - q.u0), floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR;
+        if (t > -0.1 && t < 1.1 && Math.abs(v - q.v) < STAIR / 2 && Math.abs(y - hall - (floor - hall) * t) < 1) return { s, u, v, hall: true };
+      }
     }
     return null;
   }
 
-  // The way from the street up to a platform: points to walk to, one after the other.
-  // Underground stations have none, their stairs lead there by themselves.
-  way(s, exit, platform) {
-    const { st, L } = s, e = s.exits[exit];
-    const point = (u, v, y, near = 0.6) => {
-      const [x, z] = toWorld(st, u, v);
-      return { x, y, z, near };
-    };
-    const hall = st.y + L.hall.y, wall = e.side > 0 ? L.v1 : L.v0, gate = e.u + 0.75, lane = wall - e.side * 4;
-    const stairs = L.stairs.filter((q) => q.platform === platform).reduce((a, q) => (Math.abs(q.u0 - gate) < Math.abs(a.u0 - gate) ? q : a));
-    const up = Math.sign(stairs.u1 - stairs.u0), foot = stairs.u0 - up * (st.kind === 'high' ? 1.2 : 1.4);
-    const { shape } = e;
+  // The way from the street up to a platform: points to walk to, one after the other, and how close to each people have to
+  // come. who: somebody at u, v on that platform, for the way back. Underground stations have none, their stairs lead there
+  // by themselves.
+  way(s, exit, platform, who = null) {
+    const { st, L } = s, e = s.exits[exit], y = st.y + L.hall.y, { shape } = e, { gallery } = shape, gate = e.u + 0.75;
+    const point = (u, v, near) => spot(st, u, v, y, near), stairs = this.stairs(s, platform, gate, who);
+    // Through the end wall they come in between the platforms, and go along the side where their stairs are.
+    const side = gallery && !st.island ? Math.sign(stairs.v - (L.v0 + L.v1) / 2) : e.side, wall = side > 0 ? L.v1 : L.v0, lane = wall - side * 4;
+    const k = gallery && Math.sign(gallery.u0), inside = gallery && gallery.u0 - k * 3.7;
+    // On the half of the street stairs with the steps: before the first one, not beside it, and at the top.
+    const [a, c] = shape.step, street = spot(st, shape.foot[0] + a * 1.5 - c * STEPS, shape.foot[1] + c * 1.5 + a * STEPS, 0, 0.7);
+    street.y = this.world.terrain.at(street.x, street.z);
     return [
-      { x: e.sx, z: e.sz, y: this.world.terrain.at(e.sx, e.sz), near: 1.2 },
-      point(...shape.top, hall), point(...shape.corner, hall), point(...shape.start, hall),
-      point(gate, wall - e.side * 1.2, hall, 0.35), point(gate, wall - e.side * 3.7, hall, 0.35),
-      ...(st.kind === 'high' ? [point(gate, lane, hall)] : []),
-      point(foot, lane, hall, 0.8), point(foot, stairs.v, hall, 0),
-      point(stairs.u1 + up * 0.8, stairs.v, (st.stacked ? st.ys[platform] : st.y) + FLOOR, 0.6),
+      street, point(shape.top[0] - c * STEPS, shape.top[1] + a * STEPS), point(...shape.corner), point(...shape.start),
+      ...(gallery ? [point(e.u, gallery.v), point(gallery.u0 - k * 1.2, gallery.v + 0.75, 0.3), point(inside, gallery.v + 0.75, 0.3), point(inside, lane)]
+        : [point(gate, wall - side * 1.2, 0.3), point(gate, wall - side * 3.7, 0.3), ...(st.kind === 'high' ? [point(gate, lane)] : [])]),
+      ...this.climb(s, stairs, lane, who),
     ];
   }
 
-  // The same from one platform to another through the hall.
-  across(s, from, to) {
-    const near = s.exits.reduce((a, e, i) => (Math.abs(e.u) < Math.abs(s.exits[a].u) ? i : a), 0);
-    return [...this.way(s, near, from).slice(-3).reverse(), ...this.way(s, near, to).slice(-3)];
+  // The stairs of a platform with the shortest way to a place u in the hall.
+  stairs({ L }, platform, u, who) {
+    const far = (q) => Math.abs(q.u0 - u) + (who ? Math.abs(q.u1 - who.u) : 0);
+    return L.stairs.filter((q) => q.platform === platform).reduce((a, q) => (far(q) < far(a) ? q : a));
   }
 
-  // How high the camera may go here, so it does not poke through ceilings.
-  ceiling(x, y, z) {
-    const at = this.locate(x, y, z);
-    if (!at) return null;
-    const { st, L } = at.s;
-    if (st.kind === 'under') return { roof: (st.stacked ? st.ys[at.platform] : st.y) + FLOOR + ROOM - 0.3, max: 3.4 };
-    if (at.hall) return { roof: st.y + L.hall.y + 3.05, max: 3.2 };
-    return { roof: st.y + FLOOR + 3.0, max: 3.8 };
+  // From the hall up some stairs, and around them to somebody who stands behind them.
+  climb(s, q, lane, who) {
+    const { st, L } = s, hall = st.y + L.hall.y, floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR, up = Math.sign(q.u1 - q.u0);
+    const foot = q.u0 - up * (st.kind === 'high' ? 1.2 : 1.4), head = q.u1 + up * 0.8;
+    const points = [spot(st, foot, lane, hall, 1.5), spot(st, foot, q.v + STEPS, hall, 0.7), spot(st, head, q.v + STEPS, floor, 0.5)];
+    if (!who || (who.u - q.u1) * up > 0) return points;
+    const v = q.v + this.passing(s, q, who) * (STAIR / 2 + 0.7);
+    points.push(spot(st, head, v, floor));
+    if ((who.u - q.u0) * up < 0) points.push(spot(st, q.u0 - up * 0.7, v, floor));
+    return points;
+  }
+
+  // To a platform for somebody at u, v on another one or in the hall, without going out.
+  across(s, who, to) {
+    const down = who.level === undefined ? null : this.stairs(s, who.level, who.u, who), up = this.stairs(s, to, down?.u0 ?? who.u);
+    const lane = (q) => q.v + this.passing(s, q, who) * (STAIR / 2 + 1.4);
+    return [...(down ? this.climb(s, down, lane(down), who).reverse() : []), ...this.climb(s, up, lane(up))];
+  }
+
+  // On which side somebody can walk past some stairs: where they are, or where the track is.
+  passing({ st, L }, q, who) {
+    return Math.sign(st.island ? who.v - q.v : (L.v0 + L.v1) / 2 - q.v) || 1;
+  }
+
+  // What the camera behind somebody has to know about the rooms of a station around them, or null where there are none.
+  view(x, y, z) {
+    for (const s of this.list) {
+      if (!s.inner?.ready || s.away > 0) continue;
+      const part = s.rooms.part(x, y, z);
+      if (part) return s.rooms.from(part, x, z);
+    }
+    return null;
   }
 
   // How far the camera may go sideways on a platform: glass screens and trains are in its way.
@@ -416,7 +522,7 @@ export class Stations {
       b.box(l1 - 0.7, l1, low, 0.95, -inner, inner, 'xXY');
       b.use(0x8d8a84, KIND.panel, { lit: 0.4 }).face([[l1 - 0.7, -5, -inner], [l1 - 0.7, -5, inner], [l1 - 0.7, low, inner], [l1 - 0.7, low, -inner]]);
       // Next to the stairs an escalator, where the look is a real one.
-      if (look) escalator({ b }, l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, -inner, -0.12);
+      if (look) escalator({ b, s }, l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, -inner, -0.12);
       b.use(0xa8a297, KIND.stone, { night: 0.7, lit: 0.12 }).steps(l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, look ? -0.12 : -inner, inner);
       b.use(0x77736b, KIND.tile).box(l0 - 0.8, l0 + 1.2, low, 0.03, -w, w, 'xXYzZ');
       // Light at the bottom of the stairs.
@@ -459,7 +565,7 @@ export class Stations {
     if (!b.idx.length) return;
     this.put(s, 'inner', meshOf(b, this.solid), this.open);
     this.put(s, 'inner', signs.mesh(s.inner.material), this.open, false);
-    if (look) this.put(s, 'inner', boards.mesh(s.own.material), this.open, false);
+    if (boards.idx.length) this.put(s, 'inner', boards.mesh(s.own.material), this.open, false);
     const pane = this.put(s, 'inner', meshOf(g, this.glass), this.open, false);
     pane.renderOrder = 5;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors));
@@ -467,6 +573,12 @@ export class Stations {
 }
 
 // ---------- parts of a station above the ground ----------
+
+// A place people walk to, and how close they have to come to it before they turn to the next one.
+function spot(st, u, v, y, near = 1.3) {
+  const [x, z] = toWorld(st, u, v);
+  return { x, y, z, near };
+}
 
 const range = (from, to, step) => {
   const n = Math.max(1, Math.round((to - from) / step));
@@ -526,7 +638,7 @@ function* platformShell(b, s) {
 // Curved roofs over each platform, held by a row of posts.
 function* wingRoof(b, s) {
   const { L } = s;
-  const parts = s.kind === 'high' ? [[-L.long + 1.5, L.long - 1.5]] : [[-L.long + 1.5, -10.6], [10.6, L.long - 1.5]];
+  const parts = s.kind === 'high' ? [[-L.long + 1.5, L.long - 1.5]] : [[-L.long + 1.5, -roofFrom(L)], [roofFrom(L), L.long - 1.5]];
   for (const [i, p] of L.platforms.entries()) {
     const island = p.edges[0] >= 0 && p.edges[1] >= 0;
     for (const [from, to] of parts) {
@@ -597,7 +709,7 @@ function* wingRoof(b, s) {
 // One big vault over tracks and platforms, as on the MRT.
 function* vaultRoof(b, s) {
   const { L } = s;
-  const parts = s.kind === 'high' ? [[-L.long, L.long]] : [[-L.long, -10.6], [10.6, L.long]];
+  const parts = s.kind === 'high' ? [[-L.long, L.long]] : [[-L.long, -roofFrom(L)], [roofFrom(L), L.long]];
   const w0 = L.v0 - 1.1, w1 = L.v1 + 1.1, m = (w0 + w1) / 2, half = (w1 - w0) / 2;
   const base = FLOOR + (s.st.sunken ? 4.9 : 3.3), rise = Math.min(5.2, half * 0.42);
   const N = 14;
@@ -690,7 +802,7 @@ function cutWalls(b, s, wall = null) {
 }
 
 // The ticket hall: under the platforms of raised stations, a bridge above the tracks elsewhere.
-function hallShell(b, s) {
+function* hallShell(b, s) {
   const { L } = s;
   const { u: U, y } = L.hall;
   const raised = s.kind === 'high';
@@ -708,8 +820,8 @@ function hallShell(b, s) {
 }
 
 // Columns down to the ground, with a beam across every pair.
-function* legs(b, s, terrain) {
-  const { st, L } = s;
+function* legs({ b, wall, ground }, s) {
+  const { st, L } = s, w = 0.65;
   const rows = new Map();
   for (const [u, v] of st.columns ?? []) {
     const k = u.toFixed(1);
@@ -722,13 +834,34 @@ function* legs(b, s, terrain) {
     const top = Math.abs(u) < L.hall.u + 0.8 ? L.hall.y - 0.44 : -1.9;
     b.use(C.concrete, KIND.concrete, { night: 0.15 });
     for (const [, v] of row) {
-      const g = terrain.at(...toWorld(st, u, v)) - st.y - 0.4;
+      const g = ground(u, v) - 0.4;
       if (g > top - 0.8) continue;
       b.tube([u, g, v], [u, top - 0.9, v], 0.72, 0.72, 14, false);
+      for (const [p, q] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) wall(u + p * w, v + q * w, u + q * w, v - p * w, g, top - 0.9);
     }
     const vs = row.map((q) => q[1]);
     b.box(u - 0.75, u + 0.75, top - 1.0, top, Math.min(...vs, L.v0 + 1.5) - 0.9, Math.max(...vs, L.v1 - 1.5) + 0.9, 'xXyzZ');
   }
+}
+
+// A roof that follows stairs from x0 to x1, with y0 and y1 as the heights of the steps there. o: how far it reaches to each side of z.
+function slopingRoof(b, s, x0, x1, y0, y1, z, o) {
+  const top = [[x0, y0 + ROOF + 0.12, z - o], [x0, y0 + ROOF + 0.12, z + o], [x1, y1 + ROOF + 0.12, z + o], [x1, y1 + ROOF + 0.12, z - o]];
+  b.use(C.roof, KIND.ribs).face(top);
+  b.use(C.under, 0, { night: 0.45, lit: 0.27 }).face(top.map(([p, q, r]) => [p, q - 0.12, r]).reverse());
+  b.use(s.color, KIND.paint, { night: 0.35 });
+  for (const k of [-1, 1]) {
+    const f = [[x0, y0 + ROOF, z + k * o], [x1, y1 + ROOF, z + k * o], [x1, y1 + ROOF + 0.12, z + k * o], [x0, y0 + ROOF + 0.12, z + k * o]];
+    b.face(k > 0 ? f : f.reverse());
+  }
+}
+
+// The roof over the stairs of a station on the ground: from where to where, and how high the steps are there. It goes from the
+// hall to a little below the roof of the platform.
+function stairRoof(L, q) {
+  const far = Math.sign(q.u1) * (roofFrom(L) + 0.3), h = (u) => FLOOR + ((q.u1 - u) / (q.u1 - q.u0)) * (L.hall.y - FLOOR);
+  const [x0, x1] = [q.u0, far].sort((p, r) => p - r);
+  return { x0, x1, y0: h(x0), y1: h(x1), far, h };
 }
 
 // The walls around the stairs, where they pass through floors.
@@ -766,6 +899,10 @@ function* stairShafts(b, s) {
       const t = 0.35;
       const f = [[foot + Math.sign(head - foot) * t * RUN, lo, z0], [head, hi - t, z0], [head, hi - t, z1], [foot + Math.sign(head - foot) * t * RUN, lo, z1]];
       b.use(C.under, 0, { night: 0.4, lit: 0.22 }).face(head > foot ? f : f.reverse());
+      const { x0: from, x1: to, y0, y1, h } = stairRoof(L, q);
+      slopingRoof(b, s, from, to, y0, y1, q.v, STAIR / 2 + 0.2);
+      b.use(C.frame, 0, { night: 0.4 });
+      for (const u of range(from + 0.6, to - 0.6, 3.4)) for (const z of [z0, z1]) b.box(u - 0.05, u + 0.05, h(u), h(u) + ROOF + 0.05, z - 0.05, z + 0.05, 'xXzZ');
     } else {
       const f = [[head, lo, z0], [head, lo, z1], [head, -2.05, z1], [head, -2.05, z0]];
       b.use(C.panel, KIND.panel, { night: 0.6 }).face(head > foot ? f.reverse() : f);
@@ -779,20 +916,47 @@ function stairFrame(frame, shape) {
   return (a, y, c) => frame(tx + sx * a - sz * c, y, tz + sz * a + sx * c);
 }
 
+// A covered bridge as high as the ticket hall, along z from z0 to z1 with its middle at x. gaps: where another one leaves at
+// its side, there are no posts: from z, to z and the side.
+function bridge(b, s, x, z0, z1, gaps = []) {
+  const { y } = s.L.hall, w = EXIT / 2, on = z1 > z0, [lo, hi] = on ? [z0, z1] : [z1, z0];
+  b.use(C.concrete, KIND.concrete, { night: 0.3 }).box(x - w - 0.15, x + w + 0.15, y - 0.42, y - 0.02, lo, hi, on ? 'xXyZ' : 'xXyz');
+  b.use(C.hall, KIND.tile, { night: 0.75 }).box(x - w, x + w, y - 0.1, y, lo, hi, 'Y');
+  // Roof
+  b.use(C.roof, KIND.ribs).box(x - w - 0.35, x + w + 0.35, y + ROOF, y + ROOF + 0.12, lo - (on ? 0 : 0.35), hi + (on ? 0.35 : 0), 'xXYzZ');
+  b.use(C.under, 0, { night: 0.45, lit: 0.27 }).box(x - w - 0.35, x + w + 0.35, y + ROOF, y + ROOF + 0.12, lo - (on ? 0 : 0.35), hi + (on ? 0.35 : 0), 'y');
+  b.use(C.frame, 0, { night: 0.4 });
+  for (const z of range(lo + 0.3, hi - 0.3, 3.5)) {
+    for (const k of [-1, 1]) if (!gaps.some((g) => g[2] === k && z > g[0] && z < g[1])) b.box(x + k * w - 0.05, x + k * w + 0.05, y, y + ROOF, z - 0.05, z + 0.05, 'xXzZ');
+  }
+}
+
+// The gallery to exits beyond the end of the hall: from there along the platforms.
+function galleryShell(b, s, { u0, u1, v, exits }, frame) {
+  const k = Math.sign(u0), w = EXIT / 2;
+  b.move = (x, y, z) => frame(u0 + k * z, y, v - k * x);
+  bridge(b, s, 0, 0, Math.abs(u1 - u0) + w, exits.map((e) => [Math.abs(e.u - u0) - w, Math.abs(e.u - u0) + w, -k * e.side]));
+  b.move = frame;
+}
+
+// All ways from the hall to the street.
+function* waysShell(b, s, frame) {
+  for (const e of s.exits) {
+    yield;
+    walkwayShell(b, s, e, frame);
+  }
+  for (const g of s.galleries) {
+    yield;
+    galleryShell(b, s, g, frame);
+  }
+}
+
 function walkwayShell(b, s, e, frame) {
   const { L } = s;
   const { shape, drop, side } = e;
   const y = L.hall.y, w = EXIT / 2;
-  const z0 = shape.start[1], z1 = shape.corner[1] + side * w;
-  const [lo, hi] = side > 0 ? [z0, z1] : [z1, z0];
   b.move = frame;
-  b.use(C.concrete, KIND.concrete, { night: 0.3 }).box(e.u - w - 0.15, e.u + w + 0.15, y - 0.42, y - 0.02, lo, hi, side > 0 ? 'xXyZ' : 'xXyz');
-  b.use(C.hall, KIND.tile, { night: 0.75 }).box(e.u - w, e.u + w, y - 0.1, y, lo, hi, 'Y');
-  // Roof
-  b.use(C.roof, KIND.ribs).box(e.u - w - 0.35, e.u + w + 0.35, y + 2.75, y + 2.87, lo - (side < 0 ? 0.35 : 0), hi + (side > 0 ? 0.35 : 0), 'xXYzZ');
-  b.use(C.under, 0, { night: 0.45, lit: 0.27 }).box(e.u - w - 0.35, e.u + w + 0.35, y + 2.75, y + 2.87, lo - (side < 0 ? 0.35 : 0), hi + (side > 0 ? 0.35 : 0), 'y');
-  b.use(C.frame, 0, { night: 0.4 });
-  for (const z of range(lo + 0.3, hi - 0.3, 3.5)) for (const k of [-1, 1]) b.box(e.u + k * w - 0.05, e.u + k * w + 0.05, y, y + 2.75, z - 0.05, z + 0.05, 'xXzZ');
+  bridge(b, s, e.u, shape.start[1], shape.corner[1] + side * w);
   if (drop < 0.4) return;
   b.move = stairFrame(frame, shape);
   const run = shape.run;
@@ -809,15 +973,7 @@ function walkwayShell(b, s, e, frame) {
     b.use(C.frame, 0, { night: 0.4 });
     for (const q of range(0.3, run - 0.2, 3.4)) b.box(q - 0.05, q + 0.05, y - (q / run) * drop, y - (q / run) * drop + 2.8, z - 0.05, z + 0.05, 'xXzZ');
   }
-  const o = w + 0.35;
-  const top = [[-0.2, y + 2.87, -o], [-0.2, y + 2.87, o], [run + 0.3, y - drop + 2.87, o], [run + 0.3, y - drop + 2.87, -o]];
-  b.use(C.roof, KIND.ribs).face(top);
-  b.use(C.under, 0, { night: 0.45, lit: 0.27 }).face(top.map(([p, q, r]) => [p, q - 0.12, r]).reverse());
-  b.use(s.color, KIND.paint, { night: 0.35 });
-  for (const k of [-1, 1]) {
-    const f = [[-0.2, y + 2.75, k * o], [run + 0.3, y - drop + 2.75, k * o], [run + 0.3, y - drop + 2.87, k * o], [-0.2, y + 2.87, k * o]];
-    b.face(k > 0 ? f : f.reverse());
-  }
+  slopingRoof(b, s, -0.2, run + 0.3, y, y - drop, 0, w + 0.35);
   b.move = frame;
 }
 
@@ -839,30 +995,32 @@ function railing(t, a, c, { high = 1.08, glass = true, wall = true, night = 0.5 
   if (wall) t.wall(a[0], a[2], c[0], c[2], Math.min(a[1], c[1]) - 0.2, Math.max(a[1], c[1]) + high);
 }
 
-// A sign. facing: which way it looks: 'x', 'X', 'z' or 'Z' (capital is towards higher numbers).
-function sign(t, list, part, [x, y, z], w, h, facing) {
-  const k = facing === 'Z' || facing === 'x' ? 1 : -1;
+// A sign. facing: which way it looks: 'x', 'X', 'z' or 'Z' (capital is towards higher numbers). slope: on a wall that
+// does not run straight along x, how much z grows with every metre.
+function sign(t, list, part, [x, y, z], w, h, facing, slope = 0) {
+  const k = facing === 'Z' || facing === 'x' ? 1 : -1, r = (k * w) / 2;
   const pts = facing === 'z' || facing === 'Z'
-    ? [[x - (k * w) / 2, y, z], [x + (k * w) / 2, y, z], [x + (k * w) / 2, y + h, z], [x - (k * w) / 2, y + h, z]]
+    ? [[x - r, y, z - r * slope], [x + r, y, z + r * slope], [x + r, y + h, z + r * slope], [x - r, y + h, z - r * slope]]
     : [[x, y, z - (k * w) / 2], [x, y, z + (k * w) / 2], [x, y + h, z + (k * w) / 2], [x, y + h, z - (k * w) / 2]];
   list.add(pts.map((p) => t.move(...p)), part);
 }
 
 // A board hanging from the roof, readable from both sides.
 function hanging(t, part, [x, y, z], w, h, axis, list = t.signs) {
-  const { b } = t;
-  b.use(0x1b1e22, 0, { night: 0.2 });
-  if (axis === 'x') b.box(x - 0.05, x + 0.05, y - 0.03, y + h + 0.03, z - w / 2 - 0.03, z + w / 2 + 0.03);
-  else b.box(x - w / 2 - 0.03, x + w / 2 + 0.03, y - 0.03, y + h + 0.03, z - 0.05, z + 0.05);
-  for (const k of [-1, 1]) {
-    const f = axis === 'x' ? (k < 0 ? 'x' : 'X') : k < 0 ? 'z' : 'Z';
-    sign(t, list, part, axis === 'x' ? [x + k * 0.058, y, z] : [x, y, z + k * 0.058], w, h, f);
-  }
-  b.use(C.frame);
-  for (const k of [-0.38, 0.38]) {
-    const p = axis === 'x' ? [x, z + k * w] : [x + k * w, z];
-    b.box(p[0] - 0.015, p[0] + 0.015, y + h, y + h + 1.1, p[1] - 0.015, p[1] + 0.015, 'xXzZ');
-  }
+  const dark = list === t.signs ? PART.name : part, l = w / 2 + 0.03;
+  list.hang(() => {
+    for (const k of [-1, 1]) {
+      const f = axis === 'x' ? (k < 0 ? 'x' : 'X') : k < 0 ? 'z' : 'Z';
+      sign(t, list, part, axis === 'x' ? [x + k * 0.058, y, z] : [x, y, z + k * 0.058], w, h, f);
+    }
+    if (axis === 'x') list.case(t.move, x - 0.05, x + 0.05, y - 0.03, y + h + 0.03, z - l, z + l, dark);
+    else list.case(t.move, x - l, x + l, y - 0.03, y + h + 0.03, z - 0.05, z + 0.05, dark);
+  }, () => {
+    for (const k of [-0.38, 0.38]) {
+      const p = axis === 'x' ? [x, z + k * w] : [x + k * w, z];
+      list.case(t.move, p[0] - 0.015, p[0] + 0.015, y + h, y + h + 1.1, p[1] - 0.015, p[1] + 0.015, dark);
+    }
+  });
 }
 
 function bench(t, x, y, z, along = 'x', wide = 1.9) {
@@ -920,7 +1078,7 @@ function* platformInside(t) {
       b.box(from, to, FLOOR, FLOOR + 1.05, z - 0.05, z + 0.05, 'YzZ');
       b.use(s.color, KIND.paint, { night: 0.6 }).box(from, to, FLOOR + 0.82, FLOOR + 0.92, z - 0.058, z + 0.058, 'zZ');
       b.use(C.steel, KIND.steel, { night: 0.5 }).beam([from, FLOOR + 1.1, z], [to, FLOOR + 1.1, z], 0.08, 0.06);
-      t.wall(from, back + k * 0.1, to, back + k * 0.1, FLOOR - 0.3, FLOOR + 2.4);
+      t.wall(from, back + k * 0.1, to, back + k * 0.1, FLOOR - 0.3, FLOOR + 3.3); // up to the roof, for the camera
       const busy = L.stairs.filter((q) => q.platform === i).map(span);
       const clear = (u, r) => !busy.some(([x, y]) => u > x - r && u < y + r);
       let n = i * 3;
@@ -985,6 +1143,7 @@ function* platformInside(t) {
     // Half steps, half escalator.
     b.use(0xa8a39a, KIND.concrete, { night: 0.8 }).steps(x0, x1, ya, yb, z0 + 0.1, q.v + 0.18);
     escalator(t, x0, x1, ya, yb, q.v + 0.24, z1 - 0.08);
+    side(t, x0, x1, ya, yb, q.v + 0.28);
     t.floor([[x0, ya, z0], [x0, ya, z1], [x1, yb, z1], [x1, yb, z0]]);
     const slope = (yb - ya) / (x1 - x0);
     const h = (x) => ya + (x - x0) * slope;
@@ -998,13 +1157,14 @@ function* platformInside(t) {
       railing(t, [q.u0, FLOOR, z0], [q.u0, FLOOR, z1], { wall: false });
       t.wall(q.u0, z0, q.u0, z1, FLOOR - 0.3, FLOOR + 1.1);
       t.wall(q.u1, z0, q.u1, z1, hall, 0.1);
-      sign(t, t.signs, PART[`exit${Math.min(3, Math.max(0, st.exits.length - 1))}`], [q.u1 + (up ? 0.02 : -0.02), FLOOR + 2.5, q.v], 1.5, 0.75, up ? 'X' : 'x');
+      // Where a way on foot begins, its signs show the exit too.
+      if (!s.passage) sign(t, t.signs, PART[`exit${Math.min(3, Math.max(0, st.exits.length - 1))}`], [q.u1 + (up ? 0.02 : -0.02), FLOOR + 2.5, q.v], 1.5, 0.75, up ? 'X' : 'x');
     } else {
       // The steps stand on the platform: walls at the sides, and nobody walks under the low part.
-      for (const z of [z0, z1]) {
-        t.wall(x0, z, x1, z, FLOOR, hall + 1.1);
-        b.use(C.steel, KIND.steel, { night: 0.6 });
-      }
+      for (const z of [z0, z1]) t.wall(x0, z, x1, z, FLOOR, hall + 1.1);
+      const r = stairRoof(L, q), o = STAIR / 2 + 0.2;
+      t.floor([[r.x0, r.y0 + ROOF, q.v - o], [r.x0, r.y0 + ROOF, q.v + o], [r.x1, r.y1 + ROOF, q.v + o], [r.x1, r.y1 + ROOF, q.v - o]]);
+      t.lintel(r.far, q.v - o, r.far, q.v + o, r.h(r.far) + ROOF);
     }
   }
   void g;
@@ -1013,7 +1173,7 @@ function* platformInside(t) {
 function escalator(t, x0, x1, y0, y1, z0, z1) {
   const { b } = t;
   b.use(0x2b2e31, KIND.ribs, { night: 0.6 }).steps(x0, x1, y0, y1, z0 + 0.08, z1 - 0.08, 0.21);
-  b.use(0x9aa1a6, KIND.steel, { night: 0.6 });
+  b.use(t.s?.own?.file.escalator ?? 0x9aa1a6, KIND.steel, { night: 0.6 });
   for (const z of [z0 + 0.04, z1 - 0.04]) {
     const f = [[x0, y0, z], [x1, y1, z], [x1, y1 + 0.82, z], [x0, y0 + 0.82, z]];
     b.face(f).face(f.slice().reverse());
@@ -1022,8 +1182,20 @@ function escalator(t, x0, x1, y0, y1, z0, z1) {
   for (const z of [z0 + 0.04, z1 - 0.04]) b.beam([x0, y0 + 0.86, z], [x1, y1 + 0.86, z], 0.09, 0.06);
 }
 
-// Glass screens along the platform edge between two places, leaving the doorways open.
-function screen(t, u0, u1, f, doors, side, high, y = FLOOR) {
+// The side of an escalator at z, next to steps or to another escalator: nobody walks across it, and the camera does not look
+// through it. A wall that rises with it in short pieces. At its ends it lies a little to one side, so that whoever comes right
+// at it gets past. at: turns a place along and across it into station coordinates.
+function side(t, x0, x1, y0, y1, z, at = (x, q) => [x, q]) {
+  const n = Math.max(2, Math.ceil(Math.abs(x1 - x0) / 0.7));
+  for (let i = 0; i < n; i++) {
+    const a = i / n, c = (i + 1) / n, ya = y0 + (y1 - y0) * a, yc = y0 + (y1 - y0) * c;
+    t.wall(...at(x0 + (x1 - x0) * a, z - (i ? 0 : 0.1)), ...at(x0 + (x1 - x0) * c, z + (i < n - 1 ? 0 : 0.1)), Math.min(ya, yc) - 0.3, Math.max(ya, yc) + 0.9);
+  }
+}
+
+// Glass screens along the platform edge between two places, leaving the doorways open. look: the colour of their frames, and
+// what hangs on the glass between the doors: names of boards, or true for the adverts of the game.
+function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, ads = null } = {}) {
   const { b, g } = t;
   const W = 0.98; // half of a doorway
   let from = u0;
@@ -1036,11 +1208,21 @@ function screen(t, u0, u1, f, doors, side, high, y = FLOOR) {
   if (from < u1 - 0.05) parts.push([from, u1]);
   for (const [x, c] of parts) {
     const za = f(x) - side * 0.1, zb = f(c) - side * 0.1;
-    b.use(0xb9c1c6, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
+    b.use(frame, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
     for (const [q, z] of [[x + 0.06, za], [c - 0.06, zb]]) b.box(q - 0.06, q + 0.06, y, y + high, z - 0.07, z + 0.07, 'xXYzZ');
     b.beam([x, y + high - 0.05, za], [c, y + high - 0.05, zb], 0.12, 0.1);
     b.beam([x, y + 0.12, za], [c, y + 0.12, zb], 0.12, 0.24);
     g.use(C.glass, KIND.glass, { glow: 0.03, lit: t.lit ?? 0 }).face([[x, y + 0.24, za], [c, y + 0.24, zb], [c, y + high - 0.1, zb], [x, y + high - 0.1, za]]);
+    if (ads) adverts(t, ads, x + 0.14, c - 0.14, (q) => za + ((zb - za) * (q - x)) / (c - x) - side * 0.03, side, y + 0.3, high - 0.46);
+  }
+}
+
+// Adverts side by side on the glass from x0 to x1, h high, as many as have room. They face the platform.
+function adverts(t, ads, x0, x1, at, side, y, h) {
+  const own = ads === true ? null : ads, w = h * 0.52, n = Math.floor((x1 - x0) / (w + 0.12)), slope = (at(x1) - at(x0)) / (x1 - x0);
+  for (let i = 0; i < n; i++) {
+    const x = x0 + ((x1 - x0) * (i + 0.5)) / n, k = Math.abs(Math.round(x)) + i;
+    sign(t, own ? t.boards : t.ads, own ? t.s.own.part(own[k % own.length]) : poster(k + t.st.id), [x, y, at(x)], w, h, side > 0 ? 'z' : 'Z', slope);
   }
 }
 
@@ -1075,12 +1257,13 @@ function* hallInside(t) {
     } else for (let u = -U + 1; u < U - 1.5; u += 4) b.box(u, u + 2, top - 0.05, top, z - 0.09, z + 0.09, 'yxXzZ');
   }
   // Outer walls: a low solid part, glass above, and doorways to the walkways.
-  const ways = [...s.exits, ...(s.own?.file.doors ?? [])]; // to the street, and to bridges of its own
-  const doorsAt = (side) => ways.filter((e) => e.side === side).map((e) => e.u);
+  const all = [...s.exits, ...(s.own?.file.doors ?? [])], ways = all.filter((e) => !e.shape?.gallery); // to the street, and to bridges of its own
+  const more = s.passage?.plan.doors ?? []; // on the way on foot to another station
+  const doorsAt = (side) => [...ways.filter((e) => e.side === side).map((e) => [e.u - EXIT / 2, e.u + EXIT / 2]), ...more.filter((d) => d[0] === side).map((d) => d.slice(1))];
   for (const side of [-1, 1]) {
     yield;
     const z = side < 0 ? L.v0 + 0.06 : L.v1 - 0.06;
-    const open = doorsAt(side).map((u) => [u - EXIT / 2, u + EXIT / 2]);
+    const open = doorsAt(side);
     let from = -U;
     const parts = [];
     for (const [x, c] of [...open].sort((p, q) => p[0] - q[0])) {
@@ -1088,7 +1271,8 @@ function* hallInside(t) {
       from = c;
       b.use(s.color, KIND.paint, { night: 0.8 });
       for (const q of [x, c]) b.box(q - 0.12, q + 0.12, y, top, z - 0.14, z + 0.14, 'xXzZ');
-      b.box(x, c, y + 2.55, top, z - 0.12, z + 0.12, 'yzZ');
+      b.box(x, c, y + DOOR, top, z - 0.12, z + 0.12, 'yzZ');
+      t.lintel(x, z, c, z, y + DOOR);
     }
     parts.push([from, U]);
     for (const [x, c] of parts) {
@@ -1116,20 +1300,29 @@ function* hallInside(t) {
     const x = k * (U - 0.06);
     b.use(C.panel, KIND.panel, { night: 0.8 });
     let from = L.v0;
-    const gaps = raised ? [] : L.stairs.filter((q) => Math.sign(q.u0) === k).sort((p, q) => p.v - q.v);
+    // Open to the galleries of raised stations, and to the stairs of the others.
+    const wide = raised ? EXIT : STAIR, high = y + (raised ? DOOR : ROOF);
+    const gaps = (raised ? s.galleries : L.stairs).filter((q) => Math.sign(q.u0) === k).sort((p, q) => p.v - q.v);
     for (const q of [...gaps, null]) {
-      const to = q ? q.v - STAIR / 2 : L.v1;
+      const to = q ? q.v - wide / 2 : L.v1;
       if (to - from > 0.1) {
         b.box(x - 0.06, x + 0.06, y, top, from, to, 'xXzZ');
         t.wall(x, from, x, to, y - 0.3, top);
       }
       if (!q) break;
-      from = q.v + STAIR / 2;
-      b.box(x - 0.06, x + 0.06, y + 2.75, top, to, from, 'xXy');
+      from = q.v + wide / 2;
+      if (raised) {
+        b.use(s.color, KIND.paint, { night: 0.8 });
+        for (const z of [to, from]) b.box(x - 0.14, x + 0.14, y, top, z - 0.12, z + 0.12, 'xXzZ');
+      }
+      b.box(x - 0.06, x + 0.06, high, top, to, from, 'xXy');
+      b.use(C.panel, KIND.panel, { night: 0.8 });
+      t.lintel(x, to, x, from, high);
+      t.wall(x, to, x, from, high, top);
     }
     const f = k > 0 ? 'x' : 'X';
     for (const z of range(L.v0 + 1.6, L.v1 - 1.6, 2.1)) {
-      if (!raised && L.stairs.some((q) => Math.abs(q.v - z) < STAIR / 2 + 1)) continue;
+      if (gaps.some((q) => Math.abs(q.v - z) < wide / 2 + 1)) continue;
       if (n % 3 === 0) {
         const d = x - k * 0.45;
         b.use(0x28508c, KIND.paint, { night: 0.7 }).box(d - 0.33, d + 0.33, y, y + 1.85, z - 0.45, z + 0.45);
@@ -1146,38 +1339,85 @@ function* hallInside(t) {
   if (!raised) {
     // Openings in the end walls for the stairs down to the platforms are left by the stairs' walls.
     for (const q of L.stairs) hanging(t, PART[`dir${s.edges.find((e) => e.platform === q.platform)?.stops[0]?.d ?? 0}`], [Math.sign(q.u0) * (U - 0.7), y + 2.45, q.v], 2.4, 0.3, 'x');
-  } else {
+  } else if (!s.passage) {
     for (const q of L.stairs) {
       const e = s.edges.filter((k) => k.platform === q.platform).flatMap((k) => k.stops);
       const d = e[q.u0 > 0 ? 0 : e.length - 1]?.d ?? 0;
       hanging(t, PART[`dir${d}`], [q.u0 - Math.sign(q.u0) * 0.5, y + 2.5, q.v], 2.4, 0.3, 'x');
     }
   }
-  // Ticket gates in front of every exit.
-  for (const [i, e] of ways.entries()) {
+  // Ticket gates in front of every exit, with its sign.
+  const name = (list, at, axis) => list.forEach((e, n) => {
+    const own = e.board && s.own, most = (EXIT - 0.1 * (list.length - 1)) / list.length, [w, h] = own ? [2.9, 0.5] : [1.6, 0.64], small = Math.min(1, most / w);
+    const [x, z] = at((n - (list.length - 1) / 2) * (most + 0.1), 0.6), part = own ? s.own.part(e.board) : PART[`exit${Math.min(3, all.indexOf(e))}`];
+    hanging(t, part, [x, y + (own ? 2.42 : 2.35), z], w * small, h * small, axis, own ? t.boards : t.signs);
+  });
+  for (const e of ways) {
     yield;
-    const z = (e.side > 0 ? L.v1 : L.v0) - e.side * 2.3;
-    const wall = e.side > 0 ? L.v1 : L.v0;
-    for (const k of [-1, 1]) railing(t, [e.u + k * (EXIT / 2 + 0.05), y, wall], [e.u + k * (EXIT / 2 + 0.05), y, z - e.side * 0.75], { night: 0.8 });
-    for (const x of [-1.5, 0, 1.5]) {
-      b.use(0xc9ced1, KIND.steel, { night: 0.8 }).box(e.u + x - 0.13, e.u + x + 0.13, y, y + 1.0, z - 0.75, z + 0.75);
-      b.use(0x1d6fd1, KIND.screen, { glow: 0.5 }).box(e.u + x - 0.1, e.u + x + 0.1, y + 1.0, y + 1.03, z - 0.7, z - 0.4);
-      b.use(0x2fd06a, KIND.screen, { glow: 0.7 }).box(e.u + x - 0.06, e.u + x + 0.06, y + 0.7, y + 0.82, z - e.side * 0.752 - 0.004, z - e.side * 0.752 + 0.004);
-      for (const k of [-0.13, 0.13]) t.wall(e.u + x + k, z - 0.75, e.u + x + k, z + 0.75, y, y + 1);
-    }
-    if (e.board) hanging(t, s.own.part(e.board), [e.u, y + 2.42, wall - e.side * 0.6], 2.9, 0.5, 'z', t.boards);
-    else hanging(t, PART[`exit${Math.min(3, i)}`], [e.u, y + 2.35, wall - e.side * 0.6], 1.6, 0.8 * 0.8, 'z');
+    const wall = e.side > 0 ? L.v1 : L.v0, at = (a, d) => [e.u + a, wall - e.side * d];
+    gates(t, at);
+    name([e], at, 'z');
   }
+  for (const g of s.galleries) {
+    yield;
+    const at = (a, d) => [g.u0 - Math.sign(g.u0) * d, g.v + a];
+    gates(t, at);
+    name(g.exits, at, 'x');
+  }
+}
+
+// Ticket gates behind a door of the hall, between two railings. at(a, d): the place a metres along the wall from the middle of
+// the door and d metres into the hall.
+function gates(t, at) {
+  const { b, s: { L: { hall: { y } } } } = t, w = EXIT / 2 + 0.05;
+  const box = (a, wide, y0, y1, d0, d1) => {
+    const [p, q] = [at(a - wide, d0), at(a + wide, d1)];
+    b.box(Math.min(p[0], q[0]), Math.max(p[0], q[0]), y + y0, y + y1, Math.min(p[1], q[1]), Math.max(p[1], q[1]));
+  };
+  for (const k of [-1, 1]) {
+    const [p, q] = [at(k * w, 0), at(k * w, GATES + 0.75)];
+    railing(t, [p[0], y, p[1]], [q[0], y, q[1]], { night: 0.8 });
+  }
+  for (const a of [-1.5, 0, 1.5]) {
+    b.use(0xc9ced1, KIND.steel, { night: 0.8 });
+    box(a, 0.13, 0, 1, GATES - 0.75, GATES + 0.75);
+    b.use(0x1d6fd1, KIND.screen, { glow: 0.5 });
+    box(a, 0.1, 1, 1.03, GATES + 0.4, GATES + 0.7);
+    b.use(0x2fd06a, KIND.screen, { glow: 0.7 });
+    box(a, 0.06, 0.7, 0.82, GATES + 0.748, GATES + 0.756);
+    for (const k of [-0.13, 0.13]) t.wall(...at(a + k, GATES - 0.75), ...at(a + k, GATES + 0.75), y, y + 1);
+  }
+}
+
+// The gallery from close by: its floor, railings and lamps. Its sides are open where the walkways leave.
+function galleryInside(t, { u0, u1, v, exits }) {
+  const { b, s } = t, { y } = s.L.hall, w = EXIT / 2, o = w + 0.35, k = Math.sign(u0), end = u1 + k * w;
+  t.floor([[u0, y, v - w], [u0, y, v + w], [end, y, v + w], [end, y, v - w]]);
+  t.floor([[u0, y + ROOF, v - o], [u0, y + ROOF, v + o], [end + k * 0.35, y + ROOF, v + o], [end + k * 0.35, y + ROOF, v - o]]);
+  const look = { high: 1.15, night: 0.7 };
+  for (const side of [-1, 1]) {
+    let from = u0;
+    for (const e of exits.filter((q) => q.side === side).sort((p, q) => Math.abs(p.u) - Math.abs(q.u))) {
+      railing(t, [from, y, v + side * w], [e.u - k * w, y, v + side * w], look);
+      from = e.u + k * w;
+    }
+    railing(t, [from, y, v + side * w], [end, y, v + side * w], look);
+  }
+  railing(t, [end, y, v - w], [end, y, v + w], look);
+  b.use(C.lamp, 0, { glow: 0.85 });
+  for (const u of range(Math.min(u0, end) + 1.2, Math.max(u0, end) - 1.2, 4)) b.box(u - 0.08, u + 0.08, y + 2.68, y + 2.74, v - 0.6, v + 0.6, 'yxXzZ');
 }
 
 function walkwayInside(t, e, frame) {
   const { s, b, signs } = t;
   const { L } = s;
-  const { shape, drop, side, dir } = e;
+  const { shape, drop, side: out, dir } = e;
   const y = L.hall.y, w = EXIT / 2;
-  const z0 = shape.start[1], z1 = shape.corner[1] + side * w;
+  const z0 = shape.start[1], z1 = shape.corner[1] + out * w;
   t.floor([[e.u - w, y, z0], [e.u - w, y, z1], [e.u + w, y, z1], [e.u + w, y, z0]]);
-  const turnAt = shape.corner[1] - side * w;
+  const end = z1 + out * 0.35;
+  t.floor([[e.u - w - 0.35, y + ROOF, z0], [e.u - w - 0.35, y + ROOF, end], [e.u + w + 0.35, y + ROOF, end], [e.u + w + 0.35, y + ROOF, z0]]);
+  const turnAt = shape.corner[1] - out * w;
   for (const k of [-1, 1]) railing(t, [e.u + k * w, y, z0], [e.u + k * w, y, dir === k ? turnAt : z1], { high: 1.15, night: 0.7 });
   if (dir) railing(t, [e.u - w, y, z1], [e.u + w, y, z1], { high: 1.15, night: 0.7 });
   b.use(C.lamp, 0, { glow: 0.85 });
@@ -1189,6 +1429,7 @@ function walkwayInside(t, e, frame) {
     b.move = turn;
     b.use(0xa8a39a, KIND.concrete, { night: 0.75 }).steps(0, run, y, y - drop, -w + 0.1, 0.55);
     escalator({ ...t, b }, 0, run, y, y - drop, 0.6, w - 0.1);
+    side(t, 0, run, y, y - drop, 0.64, (a, c) => { const [u, , v] = local(a, 0, c); return [u, v]; });
     b.use(C.steel, KIND.steel, { night: 0.5 });
     b.beam([0, y + 0.95, -w + 0.16], [run, y - drop + 0.95, -w + 0.16], 0.05);
     b.use(C.lamp, 0, { glow: 0.85 });
@@ -1206,6 +1447,8 @@ function walkwayInside(t, e, frame) {
         t.wall(a[0], a[2], c[0], c[2], y - (q1 / run) * drop - 2.4, y - (q0 / run) * drop + 1.1);
       }
     }
+    const o = w + 0.35;
+    t.floor([[-0.2, y + ROOF, -o], [-0.2, y + ROOF, o], [run + 0.3, y - drop + ROOF, o], [run + 0.3, y - drop + ROOF, -o]].map((r) => local(...r)));
     // Too low to walk under near the bottom.
     const near = Math.min(run, LOW * RUN);
     const a = local(run - near, 0, -w), c = local(run - near, 0, w);
@@ -1215,8 +1458,10 @@ function walkwayInside(t, e, frame) {
   // The sign on the street
   const i = Math.min(3, s.exits.indexOf(e));
   const p = (a, h, c) => frame(...local(a, h, c));
-  const g = y - drop;
-  signs.add([p(run + 0.36, g + 2.3, w + 0.2), p(run + 0.36, g + 2.3, -w - 0.2), p(run + 0.36, g + 2.76, -w - 0.2), p(run + 0.36, g + 2.76, w + 0.2)], PART.front);
+  const g = y - drop, low = (drop > 0.4 ? g : y) + SIGN, left = local(run + 0.36, 0, -w - 0.35), right = local(run + 0.36, 0, w + 0.35);
+  t.lintel(left[0], left[2], right[0], right[2], low); // the camera passes below it, and below the edge of the roof behind it
+  t.wall(left[0], left[2], right[0], right[2], low, low + 0.57);
+  signs.add([p(run + 0.36, low, w + 0.2), p(run + 0.36, low, -w - 0.2), p(run + 0.36, low + 0.46, -w - 0.2), p(run + 0.36, low + 0.46, w + 0.2)], PART.front);
   b.move = turn;
   b.use(C.frame, KIND.steel, { night: 0.5 }).box(run + 0.5, run + 0.62, g - 0.3, g + 3.2, w + 0.6, w + 0.72);
   b.move = frame;
@@ -1234,7 +1479,7 @@ function* underRooms(t) {
   s.lifts = [];
   const end = L.long + 5;
   const bare = s.style === 'KT'; // the airport trains have no platform doors
-  const look = s.own?.file.room ?? {}, thick = look.thick ?? 0; // how far its wall stands out
+  const look = s.own?.file.room ?? {}, thick = look.thick ?? 0, { screens = {}, column = {} } = look; // thick: how far its wall stands out
   const paint = look.wall ?? [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
   const levels = st.stacked ? [0, 1] : [0];
   for (const lv of levels) {
@@ -1242,7 +1487,9 @@ function* underRooms(t) {
     const dy = (st.stacked ? st.ys[lv] : st.y) - st.y;
     const F = FLOOR + dy, R = F + ROOM;
     const island = p.edges[0] >= 0 && p.edges[1] >= 0;
-    const us = range(-end, end, 6);
+    // Where a hall lies above, the escalators lead up through the ceiling.
+    const well = s.passage ? { u0: 8.4, u1: 17.5, w: 1.1 } : null;
+    const us = [...new Set([...range(-end, end, 6), ...(well ? [-well.u1, -well.u0, well.u0, well.u1] : [])])].sort((q, r) => q - r);
     const track = (e) => (e ? L.right : L.left);
     for (let k = 1; k < us.length; k++) {
       if (k % 2 === 0) yield;
@@ -1265,7 +1512,11 @@ function* underRooms(t) {
       if (look.ceiling) b.use(look.ceiling, KIND.louver, { lit: 0.5 });
       else b.use(0xe4e4df, KIND.panel, { lit: 0.78 });
       const w = (u) => p.b(u) - p.a(u);
-      quad((u) => p.a(u) + w(u) * 0.16, (u) => p.b(u) - w(u) * 0.16, R, false);
+      const mid = Math.abs(u0 + u1) / 2;
+      if (well && mid > well.u0 && mid < well.u1) {
+        quad((u) => p.a(u) + w(u) * 0.16, () => -well.w, R, false);
+        quad(() => well.w, (u) => p.b(u) - w(u) * 0.16, R, false);
+      } else quad((u) => p.a(u) + w(u) * 0.16, (u) => p.b(u) - w(u) * 0.16, R, false);
       b.use(0x555a5f, KIND.louver, { lit: 0.5 });
       quad(p.a, (u) => p.a(u) + w(u) * 0.16, R - 0.25, false);
       quad((u) => p.b(u) - w(u) * 0.16, p.b, R - 0.25, false);
@@ -1290,16 +1541,16 @@ function* underRooms(t) {
           if (Math.abs((u0 + u1) / 2) > L.long) railing(t, [u0, F, f(u0) - k1 * 0.1], [u1, F, f(u1) - k1 * 0.1], { night: 0.8 });
           continue;
         }
-        if (Math.abs((u0 + u1) / 2) < L.long + 2) screen(t, u0, u1, f, doors, k1, 2.25, F);
+        if (Math.abs((u0 + u1) / 2) < L.long + 2) screen(t, u0, u1, f, doors, k1, 2.25, F, screens);
         else {
-          b.use(0xb9c1c6, KIND.steel, { lit });
+          b.use(screens.frame ?? 0xb9c1c6, KIND.steel, { lit });
           const q = [[u0, F, f(u0)], [u1, F, f(u1)], [u1, F + 2.3, f(u1)], [u0, F + 2.3, f(u0)]];
           b.face(k1 < 0 ? q : q.slice().reverse());
         }
-        b.use(0x2b3036, KIND.paint, { lit });
+        b.use(screens.header ?? 0x2b3036, KIND.paint, { lit });
         const h = [[u0, F + 2.25, f(u0) - k1 * 0.18], [u1, F + 2.25, f(u1) - k1 * 0.18], [u1, R, f(u1) - k1 * 0.18], [u0, R, f(u0) - k1 * 0.18]];
         b.face(k1 < 0 ? h : h.slice().reverse());
-        b.use(s.color, KIND.paint, { lit });
+        b.use(screens.strip ?? s.color, KIND.paint, { lit });
         const c = h.map(([x, y, z], i) => [x, i < 2 ? F + 2.3 : F + 2.42, z - k1 * 0.006]);
         b.face(k1 < 0 ? c : c.reverse());
       }
@@ -1340,13 +1591,8 @@ function* underRooms(t) {
       yield;
       if (Math.abs(Math.abs(u) - 13) < 7.5) continue;
       if (island) {
-        b.use(0xe7e4dc, KIND.panel, { lit }).tube([u, F, m(u)], [u, R, m(u)], 0.42, 0.42, 18, false);
-        b.use(s.color, KIND.paint, { lit }).tube([u, F + 2.1, m(u)], [u, F + 2.5, m(u)], 0.43, 0.43, 18, false);
-        for (let k = 0; k < 8; k++) {
-          const q = (k / 8) * Math.PI * 2, q2 = ((k + 1) / 8) * Math.PI * 2;
-          t.wall(u + Math.cos(q) * 0.42, m(u) + Math.sin(q) * 0.42, u + Math.cos(q2) * 0.42, m(u) + Math.sin(q2) * 0.42, F, R);
-        }
-        bench(t, u + 2.2, F, m(u), 'z', 1.9);
+        if (column) pillar(t, column, u, m(u), F, R);
+        if (!well || Math.abs(Math.abs(u + 2.2) - well.u1) > 4) bench(t, u + 2.2, F, m(u), 'z', 1.9);
       } else {
         const back = p.edges[0] < 0 ? p.a(u) : p.b(u), k = p.edges[0] < 0 ? 1 : -1;
         if (n % 2) sign(t, t.signs, PART.name, [u, F + 1.5, back + k * (0.03 + thick)], 3.6, 0.52, k > 0 ? 'Z' : 'z');
@@ -1360,7 +1606,11 @@ function* underRooms(t) {
       if (p.edges[e] < 0) continue;
       const edge = s.edges.find((q) => q.platform === (st.stacked ? lv : 0) && q.track === p.edges[e]);
       const d = edge?.stops[0]?.d ?? 0, k = e ? -1 : 1;
-      if (!bare) for (const u of range(-L.long + 6, L.long - 6, 12)) sign(t, t.signs, Math.round(u / 12) % 2 ? PART.name : PART[`dir${d}`], [u, F + 2.62, f(u) + k * 0.2], 4.0, 0.5, k > 0 ? 'Z' : 'z');
+      // On every second piece of the wall over the doors a board. The pieces are flat, also where the platform is curved.
+      if (!bare) {
+        const flat = us.slice(1).map((u1, i) => [us[i], u1]).filter(([u0, u1]) => u1 - u0 > 4.5 && Math.abs(u0 + u1) / 2 < L.long - 3);
+        for (const [i, [u0, u1]] of flat.entries()) if (i % 2 === 0) sign(t, t.signs, i % 4 ? PART.name : PART[`dir${d}`], [(u0 + u1) / 2, F + 2.62, (f(u0) + f(u1)) / 2 + k * 0.2], 4.0, 0.5, k > 0 ? 'Z' : 'z', (f(u1) - f(u0)) / (u1 - u0));
+      }
       else for (const u of [-30, -12, 12, 30]) hanging(t, u % 4 ? PART.name : PART[`dir${d}`], [u, F + 2.5, f(u) + k * 1.4], 2.7, 0.34, 'z');
       for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led);
     }
@@ -1375,6 +1625,7 @@ function* underRooms(t) {
       escalator(t, xa, xb, ya, yb, z - w, z - 0.06);
       escalator(t, xa, xb, ya, yb, z + 0.06, z + w);
       t.floor([[xa, ya, z - w], [xa, ya, z + w], [xb, yb, z + w], [xb, yb, z - w]]);
+      side(t, x0, x1, F, F + up, z); // whoever comes along the middle gets to their own side, see LANE
       // The shaft: closed sides, and light from above.
       b.use(0xe7e4dc, KIND.panel, { lit: 0.75 });
       for (const q of [z - w - 0.04, z + w + 0.04]) {
@@ -1386,13 +1637,31 @@ function* underRooms(t) {
       }
       b.box(Math.min(x1, x1 + k * 0.05), Math.max(x1, x1 + k * 0.05), F, R, z - w, z + w, 'xX');
       t.wall(x1, z - w, x1, z + w, F - 0.4, F + 2.6);
-      b.use(C.lamp, 0, { glow: 0.8 }).face([[x1 + k * 0.06, R - 1.4, z - w], [x1 + k * 0.06, R - 1.4, z + w], [x1 + k * 0.06, R - 0.02, z + w], [x1 + k * 0.06, R - 0.02, z - w]]);
+      if (!well) b.use(C.lamp, 0, { glow: 0.8 }).face([[x1 + k * 0.06, R - 1.4, z - w], [x1 + k * 0.06, R - 1.4, z + w], [x1 + k * 0.06, R - 0.02, z + w], [x1 + k * 0.06, R - 0.02, z - w]]);
       s.lifts.push({ x: x0, z, k, y: F, platform: st.stacked ? lv : 0 });
       const f = [0, 1, 2, 3].slice(0, Math.max(1, Math.min(2, s.exits.length)));
-      if (!s.own?.file.hall) f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x'));
+      if (!well && !s.own?.file.hall) f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x'));
     }
   }
   void g;
+}
+
+// A column in the middle of an island platform: round and white with a ring in the colour of the line, or as its station has it.
+function pillar(t, { wide, deep = wide, color = 0xe7e4dc, foot }, u, v, F, R) {
+  const { b, s, lit } = t;
+  b.use(color, KIND.panel, { lit });
+  if (!wide) {
+    b.tube([u, F, v], [u, R, v], 0.42, 0.42, 18, false);
+    b.use(s.color, KIND.paint, { lit }).tube([u, F + 2.1, v], [u, F + 2.5, v], 0.43, 0.43, 18, false);
+  } else {
+    b.box(u - wide / 2, u + wide / 2, F, R, v - deep / 2, v + deep / 2, 'xXzZ');
+    if (foot) b.use(foot, KIND.paint, { lit }).box(u - wide / 2 - 0.01, u + wide / 2 + 0.01, F, F + 0.2, v - deep / 2 - 0.01, v + deep / 2 + 0.01, 'xXYzZ');
+  }
+  const ring = wide ? [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [(p * wide) / 2, (q * deep) / 2]) : Array.from({ length: 8 }, (_, k) => [Math.cos(k * Math.PI / 4) * 0.42, Math.sin(k * Math.PI / 4) * 0.42]);
+  ring.forEach(([p, q], k) => {
+    const [p2, q2] = ring[(k + 1) % ring.length];
+    t.wall(u + p, v + q, u + p2, v + q2, F, R);
+  });
 }
 
 function leafShape(high) {
