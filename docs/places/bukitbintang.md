@@ -140,7 +140,7 @@ The test "the guide finds a way from the crossing to every entrance" passes. A r
 
 ## Weak devices
 
-The whole street counts: `far` 27,895 triangles on strong devices (limit 40,000) and 9,797 on weak ones (limit 10,000), `near` 25,479 and 8,276
+The whole street counts: `far` 27,687 triangles on strong devices (limit 40,000) and 9,691 on weak ones (limit 10,000), `near` 25,379 and 8,176
 (limits 30,000 and 10,000). **The street is at its limit for weak devices.** Anything new needs a trim elsewhere. Trims so far: fewer ledges at
 Redland and the hotels beside WOLO, 8 bands on the red tower, plain roofs on the bridges, a plain dark ramp in place of the steps at Sungei Wang,
 fewer corners at Starhill, less detail at Pavilion and Fahrenheit 88. "lowest" was looked at in the game for the crossing, the station and the
@@ -149,6 +149,48 @@ bridges, Sungei Wang with its stairs, Fahrenheit 88, Starhill and Pavilion: all 
 The shell of the monorail station (what is seen from the street) has 3,704 corners on weak devices and 7,924 on strong ones. The shell of the shared code
 has 6,080 on both. The old round roofs over the stairs and the lone column are gone from `monorail()` in the street's `far`, so that part of the street
 is a little lighter than before. `npm run check:devices` was not run.
+
+### How heavy the monorail station is, in triangles (25 December 2026)
+
+The leader asked for it after the Surface measured this street ([devices.md](devices.md#everything-joined): the picture on the platform has 80,000
+triangles more than on `main`, 308,000 to 389,000). Counted with the helpers of the tests (`tests/built.js`, the same way as `tests/stations.test.js`),
+and in the game with `renderer.info`.
+
+| What | Strong devices ("medium", "high") | Weak devices ("low", "lowest") |
+| --- | --- | --- |
+| The usual shell of the shared code | 3,040 | 3,040 |
+| The shell of this station (strong: roof 2,448, deck 304, ways 900, the rest 324) | 3,976 | 1,856 |
+| `far` of the street: the old round roofs over the stairs and the lone column are gone | −210 | −108 |
+| **What the new station adds to one picture** | **+726** | **−1,292** |
+| The room of the platform, the same with both shells | 6,112 | 6,112 |
+
+- On the platform of the monorail the whole picture has 387,619 triangles on "medium" (the main pass, `renderer.info.render.triangles`, one
+  direction, with the new station). The station is 0.2 % of it. The extra 80,000 do not come from the station. They come from the file of the street, which is older
+  (`bukit-bintang-looks`).
+- **Where the weight of the street is** (strong / weak): `far` 27,687 / 9,691 and `near` 25,379 / 8,176.
+
+  | Part | Strong | Weak |
+  | --- | --- | --- |
+  | `far`: the fronts of the malls | 18,479 | 6,487 |
+  | `far`: the footbridges | 8,240 | 2,720 |
+  | `far`: the ends, bands and boxes of the monorail platform | 884 | 400 |
+  | `near`: Jalan Alor (stalls, tables, lanterns) | 6,170 | 1,368 |
+  | `near`: parked motorbikes, two rows of 11 and 9 | 3,840 | 504 |
+  | `near`: the rails of the footbridges | 2,782 | 790 |
+  | `near`: hedges | 2,080 | 800 |
+  | `near`: railings | 1,212 | 636 |
+  | `near`: Pavilion, Sungei Wang, the crystal fountain | 1,120, 1,115, 1,112 | 184, 220, 278 |
+  | `near`: Lot 10, Fahrenheit 88, Starhill | 772, 540, 360 | 308, 144, 108 |
+  | `near`: the 64 shop signs | 640 | 640 |
+  | `near`: the rest (stalls, bus stops, posts, paving, lamps) | about 2,900 | |
+
+- **Nothing in the station costs much and shows little.** Most of the roof is the white bows and the slanted posts under it, and those are what one
+  sees from the platform. Nothing was taken out.
+- **Why the whole street counts, also what is behind you:** `far` and `near` of a file are one mesh each (`meshOf()` in `src/world/built.js`), so a
+  part like Jalan Alor (250 m from the platform) is drawn in every picture inside the site. If the shared code cut `far` and `near` into cells of
+  about 60 m, only the cells in view would be drawn. That would save more than any trim here. It belongs to session C (`src/stations/index.js`).
+- If the street has to get lighter anyway, these show the least for what they cost (strong devices, nothing of it done): the second row of motorbikes at
+  the foot of the monorail (the weak devices go without it): 1,728; wheels of 8 sides in place of 12 on all 20 bikes: 640; the hedges: 2,080.
 
 ## What was checked, and what was not
 
