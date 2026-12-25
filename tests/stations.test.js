@@ -67,8 +67,8 @@ function made(file, run, plain) {
 test('every site has a file, and its stations exist', () => {
   assert.deepEqual(files.map((f) => f.id).sort(), SITES.map((s) => s.id).sort());
   for (const site of SITES) for (const code of site.codes) assert.equal(siteOf(stationOf(code)), site, code);
-  assert.equal(siteOf(stationOf('KJ10')), null);
-  assert.equal(exitsOf(stationOf('KJ10')), stationOf('KJ10').exits);
+  assert.equal(siteOf(stationOf('KJ20')), null);
+  assert.equal(exitsOf(stationOf('KJ20')), stationOf('KJ20').exits);
 });
 
 test('boards do not overlap in their picture', () => {

@@ -26,26 +26,38 @@ const rect = ({ at: [u, v], dir: [du, dv] }) => {
 export function* build(t, plan) {
   const { b, plain } = t, { y: F, high, rooms, wells, exits, look } = plan, R = F + high, night = 0.7;
   const ups = exits.map(rect), downs = wells.map(rect);
+  // What people bump into is looked up in a circle round the station (`s.r`, with the stairs in it). A long tunnel can reach out
+  // of that circle, and then people stop at its end: so the rooms raise it. (Needed from the shared code: the same where `s.r` is made.)
+  if (t.s && t.st) {
+    for (const [u0, u1, v0, v1] of rooms) {
+      for (const [u, v] of [[u0, v0], [u0, v1], [u1, v0], [u1, v1]]) {
+        const [x, z] = toWorld(t.st, u, v);
+        t.s.r = Math.max(t.s.r, Math.hypot(x - t.s.x, z - t.s.z));
+      }
+    }
+  }
   // The rooms are cut into cells along all their edges. A wall stands where a cell ends and nothing follows.
   const edges = (k) => [...new Set([...rooms, ...ups, ...downs].flatMap((r) => [r[k], r[k + 1]]))].sort((p, q) => p - q);
   const us = edges(0), vs = edges(2), room = (u, v) => rooms.some((r) => inside(r, u, v)), open = (u, v) => room(u, v) || ups.some((r) => inside(r, u, v));
+  // A room may have colours of its own as a fifth item, { floor, wall, ceiling, ceilingKind }; the first one that has some wins.
+  const looks = rooms.filter((r) => r[4]);
   for (let i = 1; i < us.length; i++) {
     yield;
     for (let k = 1; k < vs.length; k++) {
       const [u0, u1, v0, v1] = [us[i - 1], us[i], vs[k - 1], vs[k]], u = (u0 + u1) / 2, v = (v0 + v1) / 2;
       if (!room(u, v)) continue;
-      const c = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
-      b.use(look.ceiling, KIND.louver, { lit: 0.5 });
+      const c = [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], own = looks.find((q) => inside(q, u, v))?.[4], here = own ? { ...look, ...own } : look;
+      b.use(here.ceiling, here.ceilingKind ?? KIND.louver, { lit: 0.5 });
       flat(b, c.map(([p, q]) => [p, R, q]), [0, -1, 0]);
       if (!downs.some((r) => inside(r, u, v))) {
-        b.use(look.floor, KIND.tile, { lit: LIT });
+        b.use(here.floor, KIND.tile, { lit: LIT });
         flat(b, c.map(([p, q]) => [p, F, q]), UP);
         t.floor(c.map(([p, q]) => [p, F, q]));
       }
       for (const [p, q, du, dv] of [[c[0], c[1], 0, -1], [c[2], c[3], 0, 1], [c[1], c[2], 1, 0], [c[3], c[0], -1, 0]]) {
         const [mu, mv] = [(p[0] + q[0]) / 2 + du * 0.01, (p[1] + q[1]) / 2 + dv * 0.01];
         if (open(mu, mv)) continue;
-        b.use(look.wall, KIND.panel, { lit: LIT });
+        b.use(here.wall, KIND.panel, { lit: LIT });
         flat(b, [[p[0], F, p[1]], [q[0], F, q[1]], [q[0], R, q[1]], [p[0], R, p[1]]], [-du, 0, -dv]);
         b.use(0x17171a, KIND.paint, { lit: LIT });
         const s = ([x, z], h) => [x - du * 0.02, h, z - dv * 0.02];
@@ -77,7 +89,7 @@ export function* build(t, plan) {
         flat(b, [[0, 0, k * HALF], [RUN, RISE, k * HALF], [RUN, RISE + top, k * HALF], [0, high, k * HALF]], [0, 0, -k]);
         o.wall(0, k * HALF, RUN, k * HALF, -0.5, RISE + 3);
       }
-      b.use(look.ceiling, KIND.louver, { lit: 0.5 });
+      b.use(look.ceiling, look.ceilingKind ?? KIND.louver, { lit: 0.5 });
       flat(b, [[0, high, -HALF], [0, high, HALF], [RUN, RISE + top, HALF], [RUN, RISE + top, -HALF]], [0, -1, 0]);
       b.use(0xdfeaf2, 0, { glow: 0.85 }).face([[RUN, RISE, HALF], [RUN, RISE, -HALF], [RUN, RISE + top, -HALF], [RUN, RISE + top, HALF]].reverse());
       o.wall(RUN, -HALF, RUN, HALF, 0, RISE + 3);
@@ -132,7 +144,7 @@ export function* build(t, plan) {
     const n = Math.round((v1 - v0) / 1.6);
     for (let i = 0; i < n; i++) {
       const v = v0 + ((i + 0.5) * (v1 - v0)) / n;
-      b.use(0xb9c1c6, KIND.steel, { lit: LIT }).box(u - 0.75, u + 0.75, F, F + 1.02, v - 0.13, v + 0.13, 'xXYzZ');
+      b.use(plan.gateColor ?? 0xb9c1c6, KIND.steel, { lit: LIT }).box(u - 0.75, u + 0.75, F, F + 1.02, v - 0.13, v + 0.13, 'xXYzZ');
       b.use(0x0b8a43, 0, { glow: 0.7 });
       for (const k of [-1, 1]) b.box(u + k * 0.76 - 0.01, u + k * 0.76 + 0.01, F + 0.72, F + 0.86, v - 0.07, v + 0.07, k < 0 ? 'x' : 'X');
       for (const k of [-0.13, 0.13]) t.wall(u - 0.75, v + k, u + 0.75, v + k, F - 0.2, F + 1.2);

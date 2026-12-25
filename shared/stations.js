@@ -86,6 +86,15 @@ export const SITES = [
       [[175.4, 1139.5], [168.6, 1129.7], [167.2, 1121.6], [173.1, 1114.9], [176.5, 1110.1], [182.6, 1102], [188.2, 1100.3], [238.9, 1095.7], [239.4, 1101.5], [189.4, 1106], [186.1, 1107], [183.3, 1109.5], [181.1, 1113.5], [179.7, 1118.2], [177.7, 1120], [174.9, 1120.8], [173, 1123.9], [174.1, 1127.5], [177.8, 1133.6], [180.2, 1136.2]],
     ],
   },
+  {
+    id: 'klcc', codes: ['KJ10'],
+    // The two street stairs in front of Suria KLCC as in OpenStreetMap (24 December 2026): they lead down to the tunnel
+    // between Suria KLCC and Avenue K and face each other. The map's own steps there are gone.
+    exits: { KJ10: [{ name: 'A', x: 124.2, z: -95.3, a: -2.923 }, { name: 'B', x: 101.1, z: -100.5, a: 0.266 }] },
+    cut: [[112, -98, 16]],
+    // The roof of the covered drive in front of Suria KLCC (way 567789248): the file draws its own canopy there.
+    hide: [[108, -69, 14]],
+  },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));

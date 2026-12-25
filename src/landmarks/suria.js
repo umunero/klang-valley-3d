@@ -121,17 +121,23 @@ function sign(b, w, all) {
 
   // x and y count in metres from the middle of the wheel, x to the right for people in the park
   const at = (x, y, o) => w.at(MID - x, y0 + 6 + y, o);
+  wheel(b, (x, y) => at(x, y, 9.65), w.out);
+  b.use(COL.letter, KIND.paint, { night: 1 });
+  write(b, 'SURIA KLCC', 0.27, (x, y) => at(x, y - 5.4, 10.2));
+}
+
+// The wheel of twelve curved blades, 3.5 m from its middle to its tips (times `size`). at(x, y) gives the place of a point of it,
+// x to the right and y up for people who look at it. to: where its face looks. The same wheel is on the entrance from Jalan Ampang.
+export function wheel(b, at, to, size = 1) {
   b.use(COL.purple, KIND.paint, { night: 1 });
   const blades = 12, parts = 4;
   for (let i = 0; i < blades; i++) {
     const side = (q, k) => {
-      const r = mix(0.95, 3.5, q), turn = (i / blades) * Math.PI * 2 - 1.2 * q + k * mix(0.2, 0.025, q);
-      return at(Math.cos(turn) * r, Math.sin(turn) * r, 9.65);
+      const r = mix(0.95, 3.5, q) * size, turn = (i / blades) * Math.PI * 2 - 1.2 * q + k * mix(0.2, 0.025, q);
+      return at(Math.cos(turn) * r, Math.sin(turn) * r);
     };
-    for (let j = 0; j < parts; j++) flat(b, [side(j / parts, -1), side(j / parts, 1), side((j + 1) / parts, 1), side((j + 1) / parts, -1)], w.out);
+    for (let j = 0; j < parts; j++) flat(b, [side(j / parts, -1), side(j / parts, 1), side((j + 1) / parts, 1), side((j + 1) / parts, -1)], to);
   }
-  b.use(COL.letter, KIND.paint, { night: 1 });
-  write(b, 'SURIA KLCC', 0.27, (x, y) => at(x, y - 5.4, 10.2));
 }
 
 // Letters made of straight bars, on a grid 4 wide and 6 high.
@@ -146,12 +152,14 @@ const LETTERS = {
   C: [[4, 5, 3, 6, 1, 6, 0, 5, 0, 1, 1, 0, 3, 0, 4, 1]],
 };
 
-function write(b, text, size, at) {
+// at(x, y): the place of a point, x to the right and y up for people who look at it, in metres from the middle of the first line.
+// thick: the width of the bars.
+export function write(b, text, size, at, thick = 0.22) {
   const wide = (c) => (c === 'I' ? 1.6 : c === ' ' ? 3 : 5.6), long = [...text].reduce((sum, c) => sum + wide(c), -1.6);
   let x = -long / 2;
   for (const c of text) {
     for (const line of LETTERS[c] ?? []) {
-      for (let i = 2; i < line.length; i += 2) b.beam(at((x + line[i - 2]) * size, line[i - 1] * size), at((x + line[i]) * size, line[i + 1] * size), 0.22);
+      for (let i = 2; i < line.length; i += 2) b.beam(at((x + line[i - 2]) * size, line[i - 1] * size), at((x + line[i]) * size, line[i + 1] * size), thick);
     }
     x += wide(c);
   }
