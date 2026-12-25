@@ -6,7 +6,7 @@
 import { stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
-import { Rooms } from './rooms.js';
+import { Rooms, floorOf } from './rooms.js';
 import { KL_SENTRAL } from './walks/klsentral.js';
 import { PASAR_SENI } from './walks/pasarseni.js';
 import { PLAZA_RAKYAT } from './walks/plazarakyat.js';
@@ -242,10 +242,10 @@ export class Passage extends Rooms {
 
   // What the game has to know about somebody in a part of the way: whether they are below the ground, how
   // dark it is, what has to be drawn and how high the camera may go. The change between the city and the
-  // rooms below happens in the closed stairs, where both are drawn.
-  look(part, x, y, z) {
+  // rooms below happens in the closed stairs, where both are drawn. What counts is the step below them, not how high they jump.
+  look(part, x, z) {
     const { now } = this, st = this.frames[part.f], dx = x - st.x, dz = z - st.z;
-    const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+    const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx, y = floorOf(part, u, v);
     const top = part.top ?? (part.deep ? Infinity : -Infinity); // where the street begins
     now.room = y < top;
     now.dark = part.top ? 1 - smooth(part.top - 6, part.top + 1.5, y) : part.deep ? 1 : 0;

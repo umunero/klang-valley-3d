@@ -19,11 +19,12 @@ export class OnFoot {
   // Finds out where the player is. room: the underground station they are in so far. Gives the one from now
   // on; where no such way is near, that stays as it is.
   update(room) {
-    const { player, stations, world } = this.game, { x, y, z } = player, { list } = stations;
+    const { player, stations, world } = this.game, { x, y, z } = player, { list } = stations, { part: last, passage: on } = this;
     this.clear();
     this.ways ??= [...new Set(stations.passages.values())];
     for (let i = 0; i < this.ways.length; i++) {
-      const passage = this.ways[i], part = passage.part(x, y, z);
+      // Who jumps far down the stairs comes higher above them than a room is counted: still the same one.
+      const passage = this.ways[i], part = passage.part(x, y, z) ?? (passage === on && !player.ground ? last : null);
       if (!part) continue;
       // The rooms below come with the one station, those above with the other.
       const low = list[passage.stations[0].id], high = list[passage.stations[1].id];
@@ -34,7 +35,7 @@ export class OnFoot {
       this.part = part;
       this.passage = passage;
       this.station = list[passage.home(part).id];
-      this.look = passage.look(part, x, y, z);
+      this.look = passage.look(part, x, z);
       // In the street above or below the rooms of a raised station nothing changes.
       world.underground = this.look.room;
       return this.look.room ? low : null;

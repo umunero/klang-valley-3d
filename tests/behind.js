@@ -91,7 +91,7 @@ export function behind({ low, high, passage }) {
           const [x, z] = toWorld(passage.frames[part.f], u, v);
           if (Math.hypot(x - frame.x, z - frame.z) > 25) continue; // from there the ceiling hides it
           const here = passage.part(x, part.y, z);
-          if (!here?.deep || here.y2 !== undefined || passage.look(here, x, part.y, z).open) continue;
+          if (!here?.deep || here.y2 !== undefined || passage.look(here, x, z).open) continue;
           if (above.some(([tx, tz, ty]) => solids.clear(x, part.y + eye, z, tx, ty, tz) === 1 && solids.between(x, part.y + eye, z, tx, ty, tz, 0) === 1)) bad.set(`${id} from ${here.id}`, (bad.get(`${id} from ${here.id}`) ?? 0) + 1);
         }
       }

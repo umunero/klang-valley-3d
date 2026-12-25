@@ -10,6 +10,7 @@ import { platformNo } from './passage.js';
 
 const OPEN = 0.55; // doors this far open can be walked through
 const MARGIN = 0.36; // distance people keep from the platform edge
+const TALL = 1.75; // the player, as in src/life/player.js
 
 export class Travel {
   constructor(game) {
@@ -115,10 +116,11 @@ export class Travel {
     return { x: wx, z: wz };
   }
 
-  // Called after the player has moved: did they walk into a train?
+  // Called after the player has moved: are they still between floor and ceiling, and did they walk into a train?
   after() {
-    const e = this.enter;
+    const e = this.enter, { player, world } = this.game;
     this.enter = null;
+    if (!player.ground) world.solids.between(player, TALL);
     if (e && !this.game.mode) this.start(e.train, e.x, e.z);
   }
 

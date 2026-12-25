@@ -7,6 +7,7 @@ import { Game } from '../src/game.js';
 import { Player } from '../src/life/player.js';
 import { Guide } from '../src/transit/guide.js';
 import { Planner } from '../src/transit/planner.js';
+import { floorOf } from '../src/transit/rooms.js';
 import { Trains } from '../src/transit/trains.js';
 import { Travel } from '../src/transit/travel.js';
 import * as jamek from './jamek.js';
@@ -133,6 +134,39 @@ export async function picture(game, to = null) {
 
 export const below = () => world.underground && world.showDeep, above = () => !world.underground && world.surface.visible;
 export const partOf = (game) => game.travel.foot?.part?.id;
+
+// Runs down and up all stairs of a passage, and jumps from every place on them. Gives the jumps after which somebody is in no room or
+// does not stand on its floor.
+export function jumps(passage, dt = 1 / 30) {
+  const game = play(passage.points[0]), { player, travel } = game, { solids } = world, bad = [];
+  const at = (part, x, z) => { const st = passage.frames[part.f], dx = x - st.x, dz = z - st.z; return floorOf(part, dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx); };
+  for (const part of passage.parts.filter((p) => p.y2 !== undefined)) {
+    const st = passage.frames[part.f], long = part.along === 'v', wide = long ? [part.u0, part.u1] : [part.v0, part.v1], [from, to] = [Math.min(part.foot, part.head), Math.max(part.foot, part.head)];
+    for (const side of wide[1] - wide[0] > 3 ? [0.27, 0.73] : [0.5]) for (const down of [true, false]) for (const [speed, y, run] of [[1.7, 0.5, false], [3.7, 1, false], [7.6, 1, true]]) {
+      const k = Math.sign(part.head - part.foot) * (down ? -1 : 1), aside = wide[0] + (wide[1] - wide[0]) * side, [ax, az] = long ? [-st.tz * k, st.tx * k] : [st.tx * k, st.tz * k];
+      for (let s = from + 0.4; s < to - 0.4; s += 0.4) {
+        const [x, z] = toWorld(st, ...(long ? [aside, s] : [s, aside])), floor = at(part, x, z);
+        world.underground = floor < (part.top ?? (part.deep ? Infinity : -Infinity));
+        if (Math.abs(solids.floor(x, z, floor + 0.2) - floor) > 0.35) continue; // here it is not open, for example under the hall
+        player.place(x, solids.floor(x, z, floor + 0.2), z, Math.atan2(az, ax));
+        travel.update(dt);
+        Object.assign(player, { vx: ax * speed, vz: az * speed });
+        let why = null, high = 0;
+        for (let n = 0; n < 3 / dt && !why && !(n > 2 && player.ground); n++) {
+          player.walk(dt, { x: 0, y }, Math.atan2(-ax, -az), { run, jump: !n, solids, limit: game.limit });
+          travel.after();
+          travel.update(dt);
+          if (!travel.foot.part) why = `in no room, ${(player.y - floor).toFixed(1)} m up`;
+          else if (player.ground && Math.abs(player.y - at(travel.foot.part, player.x, player.z)) > 0.4) why = `lands ${(player.y - at(travel.foot.part, player.x, player.z)).toFixed(1)} m above ${travel.foot.part.id}`;
+          high = Math.max(high, player.y - floor);
+        }
+        if (!why && !player.ground) why = 'still falls';
+        if (why) bad.push(`${part.id} ${down ? 'down' : 'up'} at ${speed} m/s from ${s.toFixed(1)}: ${why}`);
+      }
+    }
+  }
+  return bad;
+}
 
 // Where the way of a passage is too narrow for somebody as wide as people are, or leads through a wall or a railing.
 export function tight(passage, wide = 0.3) {

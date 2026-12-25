@@ -10,7 +10,7 @@ import { closedOf } from './closed.js';
 import { mapIn } from './map.js';
 import { signsOf } from './onway.js';
 import { by, joined, line, network, planner, stations, stop, terrain, world } from './place.js';
-import { above, below, partOf, picture, play, settled, tight, walkerOf } from './walker.js';
+import { above, below, jumps, partOf, picture, play, settled, tight, walkerOf } from './walker.js';
 
 // lower, upper: a code of each station. trips: { from, to: codes of stations with a change here, id: the line to change to, d: its
 // direction, over: parts they come through }. numbers: of the platforms of both stations, by where their trains go, as in reality.
@@ -96,6 +96,10 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
       assert.deepEqual([partOf(game), game.dark, game.asked], [st === low ? 'platform' : 'upper', 1, []], how);
       assert.match(game.guide.text, st === low ? /^Take the/ : /^Go up to/, how);
     }
+  });
+
+  test(`${name}: who runs and jumps on the stairs stays below their ceiling and lands on their steps`, () => {
+    assert.deepEqual([...jumps(passage, 0.05), ...jumps(passage, 1 / 60)], []);
   });
 
   test(`${name}: from any corner of the way the guide leads to every platform`, () => {
