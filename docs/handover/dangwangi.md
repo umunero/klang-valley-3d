@@ -3,6 +3,23 @@
 Branch `place-dang-wangi`, no pull request yet (the lead decides). It is built on `main` of 26 December 2026 (cb207ef) and has nothing else in it.
 What matches the real place and what does not: [dangwangi.md](../places/dangwangi.md). Every source and date is there.
 
+## Status: rests, because of issue 61 (26 December 2026)
+
+Everybody works on the inside of the MRT station Bukit Bintang first ([issue 61](https://github.com/umunero/klang-valley-3d/issues/61)); this place rests as it is pushed.
+There is no issue of its own for this place, so this page is the note. Branch `place-dang-wangi`, last code commit `02b41ab`; this page is committed right after it. No pull request.
+
+- **Works:** everything under "Done" below. **No test is red.** After the last code change `npm test` passed 1088 of 1088 and `npm run build` passed (both through `queue.sh tests`);
+  `all.mjs` names only the known false alarms at KJ12 and MR8. Nothing was run after that: only notes changed since.
+- **Missing:** see "Seen, not built" and "Still a guess" below, and the sources at the end of [dangwangi.md](../places/dangwangi.md) ("Where to go on").
+- **Next step:** (1) merge `main` into the branch and run `npm test` and `npm run build` through the queue; (2) look at the name on Menara Bangkok Bank (32 m up, a guess) from the street,
+  the stair of exit C and the platforms; (3) then the open sides of the footbridge and the walkway, and the escalator house of exit A; (4) then the pull request, if the lead says so.
+- **When it is merged with `place-maluri`:** `tests/passages.test.js` and `src/transit/passage.js` clash. Take my `tests/passages.test.js` (it counts no places, so it fits any number) and keep both lines in
+  `PLACES`. Their new option `by` in `src/transit/walks/plan.js` solves the same clash on a narrow island platform as my `mend()` in `src/transit/walks/dangwangi.js`: after the merge look at the signs beside
+  the escalators of KJ12 once, and take `mend()` out if `by` does the job.
+- **To look at it:** `npx vite --mode still --port <your port> --strictPort`, open `/?3d`, click "KLCC" and then "Start walking", and put the player with `game.player.place(x, y, z, heading)`; places:
+  exit A of KJ12 (-1021.5, 192.5), exit B (-1096.65, 112.83), the foot of the west stair of Bukit Nanas (-783.2, 169.1), the foot of the stair of exit C (-717.6, 219.9), the porch of KL Tower (-865.6, 578.2).
+  Mode "still" does not reload by itself. A camera in a station: `x = st.x + u * st.tx - v * st.tz`, `z = st.z + u * st.tz + v * st.tx`, `y = st.y + height` (`st.y` is the height of the rails).
+
 ## Done
 
 - **Dang Wangi (KJ12), below Jalan Ampang.** Exit A on Jalan Ampang at the foot of the footbridge, exit B on the west side towards Jalan Raja Abdullah (both from

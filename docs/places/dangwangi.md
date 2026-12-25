@@ -134,3 +134,18 @@ place would say the same. The sources are those at the top.
 
 The signposts on this way are ours: they are there so that somebody who has not been there finds the way. They stand 1.5 m to
 the right of the footway and use the brown that road signs in Malaysia have for places to visit (not checked on this way).
+
+## Where to go on (26 December 2026: the place rests, because of issue 61)
+
+Branch `place-dang-wangi`, last code commit `02b41ab`. What is built and what is missing: [docs/handover/dangwangi.md](../handover/dangwangi.md). The sources I still wanted to look at:
+
+1. **The name signs on the two towers** (Menara Bangkok Bank, Renaissance Kuala Lumpur Hotel): where they are, how high, which colours. Street View from Jalan Sultan Ismail and Jalan Ampang. Now they are guesses (32 m and 30 m up).
+2. **The last part of the way to KL Tower**, on Street View or in a video: the steps on Jalan Puncak (near (-703, 612) and (-569, 657)), the 17 m between the end of the map's footway and the foot of the tower stairs
+   ((-862.6, 588)), the shuttle stop at the foot of Jalan Puncak, and whether the way is lit and open at night.
+3. **The hall of Dang Wangi:** size, number of gates, place of the booth (the official Rapid KL page for the station, more videos from inside), and whether the west exit has gates of its own.
+4. **Exit B of Dang Wangi:** the covered steel bridge over the river channel (Street View of August 2025), and whether it is open at night.
+5. **Bukit Nanas:** the real exit letters (mrt.com.my says A, B, D, OpenStreetMap says A, B, C), the red and cream posts of the platforms against the look of the line, and the taxi lay-by.
+6. **The Centrix site:** how far it has come (Street View newer than August 2025, the developer's page). **The Forest Eco Park gate** (brick forecourt, guard booth) half way along the walkway.
+7. **The open sides** of the footbridge and the covered walkway, the escalator house of exit A, and the curved roofs (Blender candidates, see the handover).
+
+**Next step:** merge `main`, run the tests and the build through `check-results/tools/queue.sh tests ...`, then take the list above from the top.
