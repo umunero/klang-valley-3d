@@ -291,7 +291,8 @@ export const WORDS = [
 ];
 
 // The number of the step somebody is at on the way. index: the leg the guide is at. at: where they are,
-// as the guide sees it: { ride }, { station, platform } or { street }. done(step): was it done already?
+// as the guide sees it: { ride }, { station, platform } or { street }. On a way on foot also gates: where they are, see Passage.gates().
+// done(step): was it done already?
 export function stepAt(network, steps, route, index, at, done = () => false) {
   const { stations } = network;
   const next = route.legs.findIndex((g, i) => i >= index && g.kind === 'ride');
@@ -308,9 +309,15 @@ export function stepAt(network, steps, route, index, at, done = () => false) {
     return i !== null && !done(steps[i]) ? i : null;
   };
   const here = at.station === undefined ? null : stations[at.station];
-  if (next < 0) return (here ? todo('out') : null) ?? steps.length - 1;
+  const { gates } = at, out = steps[find('out')];
+  if (next < 0) return (here && (!gates || (gates === 'behind' && here.id === out?.station)) ? todo('out') : null) ?? steps.length - 1;
   const goal = stations[route.legs[next].stations[0]];
   if (!here) return find('walk') ?? find('change') ?? find('ticket') ?? from;
+  // Out through one row of gates, over to the next one, and in there
+  if (gates && out) {
+    if (gates === 'behind') return (here === goal ? find('platform') : todo('out') ?? find('walk')) ?? from;
+    if (gates === 'far' || here !== goal) return find('walk') ?? from;
+  }
   if (!inside(here, goal)) return todo('out') ?? find('walk') ?? from;
   if (at.platform) return (here === goal ? null : find('change')) ?? find('platform') ?? from;
   return todo('ticket') ?? todo('in') ?? (here === goal ? null : find('change')) ?? find('platform') ?? from;

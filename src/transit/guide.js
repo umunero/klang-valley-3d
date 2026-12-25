@@ -77,21 +77,20 @@ export class Guide {
 
   // Where the player is: in a train, a car, a station (on a platform or not) or the street.
   where() {
-    const { travel, mode } = this.game;
+    const { travel, mode, player } = this.game;
     if (travel.ride) return { ride: travel.ride };
     if (mode) return { car: true };
     // On the way on foot to a joined station. Only its platforms count as platforms.
     const { part, passage } = travel.foot ?? {};
-    if (part && part.platform === undefined) return { station: passage.home(part).id, platform: false, under: !!part.deep, part, passage };
     if (part) {
-      const { at } = travel;
-      return { station: passage.home(part).id, platform: true, under: !!part.deep, level: part.platform, u: at?.u, edges: at?.edges, part, passage };
+      const on = part.platform === undefined ? null : travel.at;
+      return { station: passage.home(part).id, platform: part.platform !== undefined, under: !!part.deep, level: part.platform, u: on?.u, edges: on?.edges, gates: passage.gates(part, player.x, player.z), part, passage };
     }
     if (travel.room) return { station: travel.room.id, platform: true, under: true, level: travel.at?.platform, u: travel.at?.u, edges: travel.at?.edges };
     if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, v: travel.at.v, edges: travel.at.edges };
     // exit: the one on whose bridge or stairs they stand, between the street and a hall above it. Whoever is led there stays on
     // them until they are out from between the walls, others come onto them with the first step.
-    const { stations, player } = this.game, leg = this.route?.legs[this.index];
+    const { stations } = this.game, leg = this.route?.legs[this.index];
     return { street: true, exit: stations?.descent?.(player.x, player.y, player.z, this.path ? 0.35 : -0.3, leg?.part === 'out' ? leg.to : leg?.from) };
   }
 
@@ -523,8 +522,14 @@ export class Guide {
     if (path?.goal !== goal || path.points[0] !== first) {
       const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to?.station === passage.stations[1].id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
-      if (clear) points[0] = passage.aside(part, first, goal, player.x, player.y, player.z, clear) ?? first;
-      this.path = { key: `foot ${goal}`, goal, points, lefts: points.map((p) => way.metres[p.i] ?? 0), rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };
+      const lefts = points.map((p) => way.metres[p.i] ?? 0), beside = clear && passage.aside(part, first, goal, player.x, player.y, player.z, clear), next = points[1];
+      this.path = { key: `foot ${goal}`, goal, points, lefts, rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };
+      // The first point lies behind them then: what counts is the way from beside it to the second one.
+      if (beside) {
+        points[0] = beside;
+        lefts[0] = lefts[1] + Math.hypot(next.x - beside.x, next.y - beside.y, next.z - beside.z);
+        this.path.seconds = way.seconds[next.i] + passage.time(beside, next);
+      }
     }
     this.path.part = part;
     return this.walkLeft(this.path);
@@ -789,7 +794,7 @@ export class Guide {
     if (leg.part === 'out') {
       // The way may lead to another exit than planned, see inside().
       const led = (path?.lefts && path.exit) || leg.to;
-      return `Leave ${this.stationName(leg.from.station)} by ${this.exitName(led)}`;
+      return `Leave ${this.stationName(led.station)} by ${this.exitName(led)}`;
     }
     if (leg.to.station === undefined) return `Walk to ${leg.to.name}`;
     return `Walk to ${leg.to.name}, ${this.exitName(leg.to)}`;
@@ -857,7 +862,7 @@ export class Guide {
       else if (i > this.index) t += g.seconds;
       else if (g.kind === 'ride') t += at.ride ? this.rideLeft(at.ride, g) : g.seconds;
       else if (g.part === 'street') t += this.inTheWay(at) ? g.seconds : (this.metres * (this.goal && this.way?.real ? 1 : DETOUR)) / WALK;
-      else if (this.path?.lefts && g.kind === 'change') t += this.path.seconds;
+      else if (this.path?.lefts && g.kind === 'change') t += this.path.seconds + this.path.rooms.time(this.game.player, this.path.points[0]);
       else t += Math.max(15, g.seconds - this.since);
     }
     return t;

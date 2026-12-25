@@ -52,8 +52,7 @@ export class Passage extends Rooms {
     this.links = this.points.map(() => []); // from where one gets to each point
     const link = (row, back) => {
       for (let i = 1; i < row.length; i++) {
-        const a = this.at.get(row[i - 1]), b = this.at.get(row[i]), flat = Math.hypot(a.x - b.x, a.z - b.z), high = Math.abs(a.y - b.y);
-        const g = { metres: Math.hypot(flat, high), seconds: flat / PACE + high * CLIMB };
+        const a = this.at.get(row[i - 1]), b = this.at.get(row[i]), g = { metres: Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), seconds: this.time(a, b) };
         this.links[b.i].push({ to: a.i, ...g });
         if (back) this.links[a.i].push({ to: b.i, ...g });
       }
@@ -62,6 +61,11 @@ export class Passage extends Rooms {
     for (const row of oneWay) link(row, false);
     for (const p of this.parts) p.points = p.at.map((id) => this.at.get(id));
     this.found = new Map();
+  }
+
+  // Seconds to walk straight from one place to another.
+  time(a, b) {
+    return Math.hypot(a.x - b.x, a.z - b.z) / PACE + Math.abs(a.y - b.y) * CLIMB;
   }
 
   // What a station's file puts into the raised hall is only known once that is drawn: from then on the way leads around it.
@@ -79,6 +83,14 @@ export class Passage extends Rooms {
   // The part of the way somebody is in, or null.
   part(x, y, z) {
     return Math.abs(x - this.x) > this.r || Math.abs(z - this.z) > this.r ? null : super.part(x, y, z);
+  }
+
+  // Where are the ticket gates for somebody in a part? 'behind' them: they went through. 'before' them: outside, in the room where these
+  // gates stand. 'far': outside, between the gates of two stations.
+  gates({ f, leg, unpaid = false, row }, x, z) {
+    const st = this.frames[f], out = row === undefined ? unpaid : (x - st.x) * st.tx + (z - st.z) * st.tz < row === unpaid;
+    if (!out) return 'behind';
+    return leg === undefined || row !== undefined ? 'before' : 'far';
   }
 
   // From every point the next one on the way to a goal, and what is left from there.
