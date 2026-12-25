@@ -103,8 +103,9 @@ What differs from the real place (all as far as seen):
   player should walk from the LRT hall (ground floor, `hangtuahlrt`) through the paid link to the monorail hall (`hangtuah`) without a
   new ticket, and the guide should say "change here". The way is the corridor of the map: LRT hall, corner (-617, 1947), (-603, 1927),
   link to the monorail hall door at (-613, 1912).
-- **Shell parts that can use the usual part.** A `shell` part that is defined replaces the usual part entirely, so Hang Tuah and Imbi
-  cannot add a deck and keep the usual roof from the same code path except by leaving the roof out of the shell (what they do now).
+- **Shell parts that can use the usual part.** Done by the last `shared-code` (25 December 2026): `yield* t.usual()` in a `shell` part draws
+  the usual one, and the file can add to it. The files of Hang Tuah and Imbi were made before: they keep the usual roof as it is, or leave
+  it out of the shell, and add nothing to it.
 - **Dev server:** `npm run dev:still` resolves `import.meta.glob` for the station files when it starts, so a new station file is only
   seen after the server is restarted.
 

@@ -79,7 +79,8 @@ What differs from the real place:
 
 ## Needed from the shared code
 
-- A shell part that is defined replaces the usual part, so the usual roof cannot be kept and changed (only kept or left out).
+- (Done by the last `shared-code`, 25 December 2026: `yield* t.usual()` in a shell part draws the usual one and lets the file add to it. The
+  files of Imbi were made before and still keep or leave out the usual roof; nothing is added to it.)
 - Stairs that bend (landings and flights) would give exit E its real look; today `exitShape` allows only one straight flight.
 - **Dev server:** a new station file is only seen after `npm run dev:still` is restarted.
 
