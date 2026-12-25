@@ -4,8 +4,11 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as THREE from 'three';
 import { toWorld } from '../shared/station.js';
 import station from '../src/stations/bukitbintang.js';
+import { Follow } from '../src/life/player.js';
+import { SIGNS } from '../src/stations/bukitbintang/concourse.js';
 import { COLUMNS, EDGE, ESCALATORS, FLOORS, GATES, PLATFORM } from '../src/stations/bukitbintang/plan.js';
 import { Planner } from '../src/transit/planner.js';
 import { built, terrain } from './built.js';
@@ -116,6 +119,38 @@ test('from one platform to the other the stairs beside the red wall are the shor
     assert.ok(said.some((text) => text.startsWith(`Take the stairs ${words}`)), said.join(' / '));
     assert.ok(slow < 1.5, `they stand still for ${slow.toFixed(1)} s`);
   }
+});
+
+test('to the monorail the guide goes out by an exit that the signs of the hall name for it', () => {
+  const named = new Set(SIGNS.flatMap(({ front, back }) => [...front, ...back]).filter(({ at }) => at?.startsWith('Monorail')).map(({ text }) => text.at(-1)));
+  assert.deepEqual([...named].sort(), ['C', 'D']);
+  const to = planner.platformSpot(network.stations.find(({ codes }) => Object.values(codes).includes('MR6')));
+  for (const part of passage.parts) for (const { x, y, z } of part.points) {
+    const { name } = st.exits[+passage.exitFor(part, x, y, z, to).slice(1)];
+    assert.ok(named.has(name), `from ${where({ x, y, z })} in ${part.id} by Pintu ${name}`);
+  }
+});
+
+test('whoever comes out into the street sees it from above at once, not from below the ground', () => {
+  s.exits.forEach((e, i) => {
+    const game = play(beside(1, 7), [], city), { player, travel } = game, { x, y, z } = passage.at.get(passage.plan.starts[`o${i}`]);
+    const { camera } = (game.follow = new Follow(new THREE.PerspectiveCamera(60, 16 / 9, 0.12, 100)));
+    const high = () => {
+      travel.update(1 / 30);
+      game.follow.update(1 / 30, player.x, player.y, player.z, { solids, ...game.view });
+      return camera.position.y - terrain.at(camera.position.x, camera.position.z);
+    };
+    s.world.underground = true;
+    travel.room = s;
+    player.place(x, y, z);
+    for (let n = 0; n < 30; n++) assert.ok(high() < -4, `Pintu ${e.name}: not in the hall`);
+    game.busy = true; // the screen is dark, on a slow device for a second and more
+    travel.goUp(s, i);
+    for (let n = 0; n < 45; n++) {
+      const now = high();
+      assert.ok(now > 1, `Pintu ${e.name}: the camera is ${now.toFixed(1)} m over the street after ${(n / 30).toFixed(1)} s`);
+    }
+  });
 });
 
 test('from anywhere in the station one gets to both platforms and to every Pintu', async () => {

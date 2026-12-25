@@ -271,7 +271,7 @@ export class Stations {
     s.inner.material = signMaterial(map);
     const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs(), rooms = new Signs();
     // own: the rooms of a station with surfaces of its own on strong devices, see `surfaces` in src/stations/README.md
-    const own = this.ready && !this.quality.plain && s.own?.file.room?.surfaces ? new Build() : b;
+    const own = this.ready && !this.quality.plain && roomOf(s)?.surfaces ? new Build() : b;
     b.move = g.move = own.move = this.frame(st);
     // boards, rooms: the station's own boards, those that hang only in its rooms below ground have a picture of their own
     const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], move: b.move, st };
@@ -312,7 +312,7 @@ export class Stations {
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
     if (rooms.idx.length) this.put(s, 'inner', rooms.mesh(s.own.below), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
-    s.ledMesh = this.put(s, 'inner', led.mesh(s.own?.file.room?.display ? this.bright : this.led), group, false);
+    s.ledMesh = this.put(s, 'inner', led.mesh(roomOf(s)?.display ? this.bright : this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
     const pane = this.put(s, 'inner', yield* meshing(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
@@ -357,7 +357,7 @@ export class Stations {
   platformDoors(s, group) {
     const under = s.kind === 'under';
     if (s.style === 'KT' || (!under && !['KG', 'PY'].includes(s.style))) return;
-    const { leaf } = (under && s.own?.file.room) || {}, shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : under ? this.leaves.full : this.leaves.half;
+    const { leaf } = roomOf(s) ?? {}, shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : under ? this.leaves.full : this.leaves.half;
     s.gates = s.edges.filter((e) => e.stops.length).map((e) => {
       const n = e.doors.length;
       const rows = new Float32Array(n * 4);
@@ -413,7 +413,7 @@ export class Stations {
     const now = Math.floor(this.network.clock);
     if (here && now !== this.shown) {
       this.shown = now;
-      const look = here.own?.file.room?.display;
+      const look = roomOf(here)?.display;
       this.display.draw([0, 1].map((d) => here.st.stops.filter((q) => q.d === d).flatMap((q) => {
         const stop = here.edges.flatMap((e) => e.stops).find((k) => k.l === q.l && k.d === q.d);
         return stop && stop.i < stop.line.stops[d].length - 1 ? this.network.waits(stop, look?.next ?? 2).map((wait) => ({ to: stop.line.ends[d], wait })) : [];
@@ -675,6 +675,8 @@ export class Stations {
 
 // Masjid Jamek has rooms of its own. All other ways on foot are drawn from the pieces of their plan.
 const drawn = ({ plan }) => (plan.legs ? walks : jamek);
+// What the file of a station gives for its rooms below ground. A raised station beside it can have the same file, and has nothing of that.
+const roomOf = (s) => (s.kind === 'under' ? s.own?.file.room : undefined);
 
 // ---------- parts of a station above the ground ----------
 
@@ -1716,7 +1718,7 @@ function* underRooms(t) {
   const bare = s.style === 'KT'; // the airport trains have no platform doors
   // thick: how far its wall stands out. whole: the station draws the whole room itself, here it only gets what people stand on and bump into.
   // behind: it also sets the wall behind the platform. tunnel: how much light is in the tunnel behind the glass, if it is darker than usual
-  const look = s.own?.file.room ?? {}, thick = look.thick ?? 0, { screens = {}, column = {}, whole = false } = look;
+  const look = roomOf(s) ?? {}, thick = look.thick ?? 0, { screens = {}, column = {}, whole = false } = look;
   const paint = look.wall ?? [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
   const levels = st.stacked ? [0, 1] : [0];
   for (const lv of levels) {
