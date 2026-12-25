@@ -67,7 +67,38 @@ function* shut(t, leg, ground) {
   skirt(t, leg, ground);
 }
 
-const closed = (look) => ({ ...look, outline: false, shell: shut });
+// Long stairs stand on columns, and below their floor the real ones are open. Here that is shut (people must not walk in below them),
+// so a dark panel with columns in front of it shows the shade there, and not a white wall as big as a house.
+const SHADE = 0x394045, CONCRETE = 0xb9b6ae, SLAB = 0.45, OUT = 0.06;
+
+function* onColumns(t, leg, ground) {
+  yield* shut(t, leg, ground);
+  const { half, long, y, y2, frame } = leg, { b } = t, w = half + WALL + OUT, up = y2 > y;
+  const height = (u) => y + ((y2 - y) * u) / long, at = (u, v) => ground.at(...toWorld(frame, u, v));
+  const n = Math.max(2, Math.ceil(long / 1.5));
+  for (const s of [-1, 1]) {
+    b.use(SHADE, KIND.panel, { night: 0.15 });
+    for (let i = 0; i < n; i++) {
+      const [p, r] = [(long * i) / n, (long * (i + 1)) / n], [a, c] = [p, r].map((u) => at(u, s * w) - 0.3), [d, e] = [p, r].map((u) => Math.max(at(u, s * w) - 0.3, height(u) - SLAB));
+      if (d - a < 0.05 && e - c < 0.05) continue;
+      const f = [[p, a, s * w], [r, c, s * w], [r, e, s * w], [p, d, s * w]];
+      b.face(s > 0 ? f : f.reverse());
+    }
+    b.use(CONCRETE, KIND.concrete, { night: 0.3 });
+    for (let u = 2.2; u < long - 1; u += 4) {
+      const g = at(u, s * w) - 0.5, top = height(u) - SLAB;
+      if (top - g > 1.5) b.box(u - 0.22, u + 0.22, g, top, s > 0 ? w - 0.1 : -w - 0.34, s > 0 ? w + 0.34 : -w + 0.1, 'xXYzZ');
+    }
+  }
+  // The end below the last steps
+  const k = up ? 1 : -1, e = (up ? long : 0) + k * OUT, top = Math.max(y, y2) - SLAB, g = Math.min(...[-w, w].map((v) => at(up ? long : 0, v))) - 0.3;
+  if (top > g + 0.1) {
+    const v = half + WALL, f = [[e, g, v], [e, g, -v], [e, top, -v], [e, top, v]];
+    b.use(SHADE, KIND.panel, { night: 0.15 }).face(k > 0 ? f : f.reverse());
+  }
+}
+
+const closed = (look) => ({ shell: shut, ...look, outline: false });
 
 const WINDOWS = { floor: TAN, wall: WHITE, ceiling: 0xdfe9e7, outside: STEEL, roof: TEAL, windows: [0.95, 2.75] };
 
@@ -78,7 +109,7 @@ export const walk = {
     'foot of the escalators': DEEP,
     forecourt: HALL,
     'foot of the stairs': HALL,
-    'stairs to the footbridge': { wall: WHITE, outside: 0xdfe2e3, roof: GREY, windows: [0.9, 2.7] },
+    'stairs to the footbridge': { wall: WHITE, outside: 0xdfe2e3, roof: GREY, windows: [0.9, 2.7], shell: onColumns },
     'top of the stairs': BRIDGE,
     footbridge: BRIDGE,
     walkway: WALKWAY,
