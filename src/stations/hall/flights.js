@@ -337,14 +337,15 @@ export function* stairs(t, flight) {
   yield;
 }
 
-// Two steel bars on posts, as handrails beside stairs.
+// Two steel bars on posts, as handrails beside stairs. Each post stands in the middle of a step: in the plane of its front it would flicker.
 export function bars(b, f, from, to, q, plain) {
   const ss = cuts(f, from, to, Infinity);
   b.use(BRIGHT, KIND.steel, { lit: LIT });
   for (const h of [0.62, 0.93]) for (let i = 1; i < ss.length; i++) b.beam([ss[i - 1], f.at(ss[i - 1]) + h, q], [ss[i], f.at(ss[i]) + h, q], 0.05);
   const n = Math.max(1, Math.round((to - from) / (plain ? 3 : 1.5)));
   for (let i = 0; i <= n; i++) {
-    const s = from + 0.03 + ((to - from - 0.06) * i) / n, y = f.at(s);
+    const p = from + 0.03 + ((to - from - 0.06) * i) / n, on = f.ramps.find((r) => p > r.first - 0.03 && p < r.first + (r.n - 1) * f.deep + 0.03);
+    const s = on ? on.first + (Math.floor((p - on.first) / f.deep) + 0.5) * f.deep : p, y = f.at(s);
     b.box(s - 0.022, s + 0.022, y - 0.05, y + 0.93, q - 0.022, q + 0.022, 'xXzZ');
   }
 }

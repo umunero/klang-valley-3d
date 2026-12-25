@@ -93,7 +93,7 @@ export function hatch(t, F, R, { u, v, turn, w = 1.8, h = 1.85, left = 0.65, rig
     }
     b.use(BLACK, KIND.paint, ON);
     pad(b, x, line, line + 0.015, -c - right, c + left);
-    b.use(0x9c1a15, KIND.paint, ON).box(0, PROUD, 1.27, 1.73, m - 0.17, m + 0.17, plain ? 'X' : 'XYyzZ');
+    b.use(0x9c1a15, KIND.paint, ON).box(0, PROUD + 0.004, 1.27, 1.73, m - 0.17, m + 0.17, plain ? 'X' : 'XYyzZ'); // before the joints, or it flickers where one runs through it
     board(o, 'hoseReel', [[x + PROUD, 1.28, m + 0.16], [x + PROUD, 1.28, m - 0.16], [x + PROUD, 1.72, m - 0.16], [x + PROUD, 1.72, m + 0.16]]);
     if (plain) return;
     b.use(0x74201c, KIND.paint, ON);

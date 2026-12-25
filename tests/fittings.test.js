@@ -13,6 +13,7 @@ import { FITTINGS, list, nearby, notice, plate } from '../src/stations/hall/plat
 import { Signs } from '../src/transit/signs.js';
 import { Build, KIND } from '../src/world/build.js';
 import { Solids } from '../src/world/solids.js';
+import { flicker } from './flicker.js';
 
 const things = { ...usual, ...more, ...shops };
 const F = 10, R = 13.05, QUARTER = Math.PI / 2; // the hall of Bukit Bintang is 3.05 m high
@@ -56,34 +57,6 @@ function pieces({ b, g, pictures }) {
 }
 
 const count = ({ b, g }) => (b.idx.length + g.idx.length) / 3;
-
-// Pairs of pieces that lie in one plane, or nearly, and cover each other: they flicker. A picture needs more room than paint.
-function flicker(list) {
-  const found = [], shown = (q) => `${q.what} ${q.p.map((c) => c.map((v) => v.toFixed(3)).join(' ')).join(', ')}`;
-  const planes = list.map(({ p, n, what }) => {
-    const k = n.findIndex((v) => Math.abs(v) > 0.01), s = Math.sign(n[k]), m = n.map((v) => v * s);
-    const big = m.map(Math.abs).indexOf(Math.max(...m.map(Math.abs))), flat = p.map((c) => c.filter((_, i) => i !== big));
-    return { m, d: m[0] * p[0][0] + m[1] * p[0][1] + m[2] * p[0][2], big, flat, what, lo: [0, 1].map((i) => Math.min(...flat.map((c) => c[i]))), hi: [0, 1].map((i) => Math.max(...flat.map((c) => c[i]))) };
-  });
-  const apart = (a, c) => { // is there a line between the two triangles? What only touches lies side by side.
-    for (const [q, r] of [[a, c], [c, a]]) for (let i = 0; i < 3; i++) {
-      const [x, y] = q[i], [x1, y1] = q[(i + 1) % 3], nx = y1 - y, ny = x - x1, l = Math.hypot(nx, ny) || 1, far = (o) => o.map(([px, py]) => ((px - x) * nx + (py - y) * ny) / l), mine = far(q), other = far(r);
-      if (Math.max(...mine) < Math.min(...other) + 1e-3 || Math.max(...other) < Math.min(...mine) + 1e-3) return true;
-    }
-    return false;
-  };
-  for (let i = 0; i < planes.length; i++) {
-    const a = planes[i];
-    for (let k = i + 1; k < planes.length; k++) {
-      const c = planes[k], room = a.what === 'picture' || c.what === 'picture' ? 0.0075 : 0.003;
-      if (a.big !== c.big || Math.abs(a.m[0] * c.m[0] + a.m[1] * c.m[1] + a.m[2] * c.m[2]) < 0.9995) continue;
-      if (a.lo[0] > c.hi[0] || a.hi[0] < c.lo[0] || a.lo[1] > c.hi[1] || a.hi[1] < c.lo[1]) continue;
-      const x = list[k].p[0], off = Math.abs(a.m[0] * x[0] + a.m[1] * x[1] + a.m[2] * x[2] - a.d);
-      if (off < room && !apart(a.flat, c.flat)) found.push(`${off.toFixed(4)} m apart: ${shown(list[i])} | ${shown(list[k])}`);
-    }
-  }
-  return found;
-}
 
 // How far a place is from what is drawn between the knees and the head of a person, seen from above.
 function near(list, u, v) {
@@ -535,7 +508,7 @@ test('the list of what lies near one exit: a small plate with a dark cap, all na
 
 const FRONT = 7.8, donuts = (more) => (t) => things.shop(t, F, R, { u: 0, v: 0, turn: 0, w: FRONT, ...more });
 
-test('the shop fits between floor and ceiling, nothing flickers, weak devices get less of it', () => { sound(donuts(), { most: 3600 }); });
+test('the shop fits between floor and ceiling, nothing flickers, weak devices get less of it', () => { sound(donuts(), { low: F - 0.1, most: 3600 }); });
 
 test('its front is a white wall as long as asked, with a door, two pictures and one opening; through that one looks at the counter', () => {
   for (const plain of [false, true]) {
@@ -568,6 +541,18 @@ test('one walks up to the counter of the shop, and not through it or through its
   for (const k of [-1, 1]) assert.ok(hall.solids.sweep(-0.7, F + 1, m, -0.7, F + 1, m + k * 4, PERSON) < 0.6, 'not through its side walls');
 });
 
+test('under the front of a shop one cannot look out: the floor of the hall ends there, and the black foot lies a little behind that', () => {
+  for (const [make, [left, right], w] of [[donuts(), things.SHOP_OPENING, FRONT], [tea, things.TEA_OPENING, 6.3]]) for (const plain of [false, true]) {
+    const list = pieces(put(make, { plain })), open = [];
+    for (let z = 0.05 - w / 2; z < w / 2; z += 0.1) for (const near of [0.33, 1.2, 4]) {
+      if (z > right - 0.02 && z < left + 0.02) continue; // there one looks into the shop
+      const way = [-near - 0.001, -1.65, 0], l = Math.hypot(...way); // from somebody's eyes to the end of the floor, and just past it
+      if (sight(list, [near, F + 1.65, z], way.map((k) => k / l)) > l + 0.12) open.push(`${z.toFixed(2)} from ${near} m`);
+    }
+    assert.deepEqual(open, [], plain ? 'weak device' : '');
+  }
+});
+
 test('over the shop stand golden letters that shine, before the wall and as wide as in the film', () => {
   for (const plain of [false, true]) {
     const { b } = put(donuts(), { plain }), all = [];
@@ -596,7 +581,7 @@ test('every letter that shines is filled up to its edge, and no two pieces of it
 
 const tea = (t) => things.teaShop(t, F, R, { u: 0, v: 0, turn: 0, w: 6.3 });
 
-test('the tea shop fits between floor and ceiling, nothing flickers, weak devices get less of it', () => { sound(tea, { most: 2400 }); });
+test('the tea shop fits between floor and ceiling, nothing flickers, weak devices get less of it', () => { sound(tea, { low: F - 0.1, most: 2400 }); });
 
 test('its front is a white wall with one opening, over it a violet box with white letters that shine', () => {
   const [left, right] = things.TEA_OPENING;

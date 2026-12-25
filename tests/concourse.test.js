@@ -6,16 +6,18 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { ENDING, INSIDE, OUTSIDE, SCREENS, SIGNS, STRIPS, TICKETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { DONUTS, ENDING, INSIDE, OUTSIDE, SCREENS, SIGNS, STRIPS, TICKETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
 import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { PITCH, lanesOf } from '../src/stations/hall/fittings.js';
 import { open } from '../src/stations/hall/open.js';
+import { SHOP_OPENING } from '../src/stations/hall/shops.js';
 import { edges, within } from '../src/stations/hall/outline.js';
 import { KIND } from '../src/world/build.js';
 import { Passage } from '../src/transit/passage.js';
 import { BUKIT_BINTANG } from '../src/transit/walks/bukitbintang.js';
 import { built } from './built.js';
+import { flicker } from './flicker.js';
 import { spread } from './spread.js';
 import { stage } from './stage.js';
 
@@ -135,6 +137,51 @@ test('nowhere in the hall one looks in between a floor, a wall and a ceiling', a
   }
   assert.ok(rays > 3000, `${rays} looks`);
   assert.deepEqual(wrong, []);
+});
+
+test('no wall and no other thing hides a sign or a picture of the hall', async () => {
+  const { by } = await import('./place.js'), { look } = await import('./drawn.js');
+  const kl = by('KG18A'), { around, seen } = look([kl]), base = kl.ys[0], hidden = [];
+  const put = stage((t) => concourse({ ...t, rooms: t.signs })).boards, world = ([u, y, v]) => { const [x, z] = toWorld(kl, u, v); return [x, base + y, z]; };
+  assert.ok(put.length > 100, `${put.length} boards`);
+  for (const { name, corners: [a, b, , d] } of put) {
+    const e = b.map((q, i) => q - a[i]), f = d.map((q, i) => q - a[i]);
+    if (Math.min(Math.hypot(...e), Math.hypot(...f)) < 0.1) continue; // a rod or a rim
+    const n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n);
+    const at = (p, q, off) => world(a.map((c, i) => c + e[i] * p + f[i] * q + (n[i] / l) * off)), [x, y, z] = at(0.5, 0.5, 0);
+    around({ x, y, z }, 3);
+    for (const [p, q] of [[0.5, 0.5], [0.1, 0.1], [0.9, 0.1], [0.1, 0.9], [0.9, 0.9]]) {
+      const first = seen(...at(p, q, 0.2), ...at(p, q, 0.004));
+      if (first && first.what !== 'a sign') { hidden.push(`${name} at ${a[0].toFixed(1)}, ${a[2].toFixed(1)}: ${first.what} ${(20 - first.at * 19.6).toFixed(1)} cm before it`); break; }
+    }
+  }
+  assert.deepEqual(hidden, []);
+});
+
+test('no two faces of the hall that look the same way lie in one plane: they would flicker', () => {
+  for (const plain of [false, true]) {
+    const { b, faces, boards: put } = stage((t) => concourse({ ...t, rooms: t.signs }), { plain }), list = [];
+    const add = (p, what, way) => {
+      const [e, f] = [p[1], p[2]].map((c) => c.map((q, i) => q - p[0][i])), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n), to = way && way[0] * n[0] + way[1] * n[1] + way[2] * n[2] < 0 ? -l : l;
+      if (l > 1e-7) list.push({ p, what, n: n.map((q) => q / to) });
+    };
+    faces.forEach(({ p, n }, i) => { const c = b.idx[i * 3]; add(p, `${[0, 1, 2].map((k) => b.paint[c * 4 + k].toString(16).padStart(2, '0')).join('')}, ${b.info[c * 4] % 128}`, n); });
+    for (const { corners: [p, q, r, s] } of put) { add([p, q, r], 'picture'); add([p, r, s], 'picture'); }
+    assert.ok(list.length > (plain ? 15000 : 40000), `${list.length} faces`);
+    assert.deepEqual(flicker(list, { same: true }).slice(0, 12), [], plain ? 'on weak devices' : '');
+  }
+});
+
+test('in the shop with the donuts one looks over the counter as far as its own back wall and what stands there', async () => {
+  const { by } = await import('./place.js'), { look } = await import('./drawn.js');
+  const kl = by('KG18A'), { around, seen } = look([kl]), y = kl.ys[0] + HALL, [, right] = SHOP_OPENING, { u, v, turn } = DONUTS;
+  const at = (out, along) => toWorld(kl, u + out * Math.cos(turn) - along * Math.sin(turn), v + out * Math.sin(turn) + along * Math.cos(turn));
+  for (const along of [right + 0.4, right + 0.6, right + 0.8]) {
+    const [x, z] = at(4, along), [x1, z1] = at(-4, along);
+    around({ x, y, z }, 9);
+    const far = 8 * (seen(x, y + 1.6, z, x1, y + 1.2, z1)?.at ?? 0) - 4;
+    assert.ok(far > 2.5 && far < 3.4, `${far.toFixed(2)} m behind the front, ${along.toFixed(2)} along it`);
+  }
 });
 
 test('the hall is built in short steps, or the picture stands still on weak phones', () => {
