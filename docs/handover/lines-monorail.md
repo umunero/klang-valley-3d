@@ -84,7 +84,8 @@ In `src/stations/lines/monorail.js`, key `inside`. The pieces of `parts.js` are 
 | Part | What it is | Why |
 | --- | --- | --- |
 | Floor | Pale grey tiles | Chow Kit, Titiwangsa |
-| Ceiling | Own: the grey underside of the deck, cream beams across wherever no stairs open it (every 2.7 m), a tube lamp under every second beam | the roof sheets and cream beams of Chow Kit |
+| Ceiling | Own (round 2): the underside of the roof sheets, folded metal in pale cream with the ribs along the hall; cream beams across every 2.7 m (5.4 m on weak devices) that stop at the opening of a stair, so that stations with stairs have them too; a duct and a conduit along the hall (not on weak devices); plain tube lamps under every second beam, not near a stair | the roof sheets, cream beams and plain tubes of Chow Kit |
+| Stairs | `inside.stairs`: the cream of the stairwells (0xd9cfb4) | the old stairwells with cream plaster |
 | Walls, long sides | Own: a low panel of dark mesh with a steel rail, clear glass above, cream posts every 2.4 m, cream braces in every third bay, a dark beam on top. A doorway has two cream posts and a dark lintel with a line in the colour of the line | the open concourse with the cream steel frame behind the gates |
 | Walls, ends | Own: plain plaster with a dark skirting | the old stairwells |
 | Gates | `gates('flap')`: steel posts, black tops, red flaps, yellow plates, bars at the sides | red flaps on all photos. `flap` is the closest kind, the glass fence of Kelana Jaya is not seen here |
@@ -109,6 +110,7 @@ In `src/stations/lines/monorail.js`, keys `platform` and `shell`. The stairs, bo
 | Roof | Own: one vault over both platforms (a circle segment, the eaves 3.05 m over the platform), a skin of tin outside and pale inside, white bows every 4.5 m (9 m on weak devices), tube lamps | the barrel vault on white arches |
 | Posts | Own: in pairs every 9 m, outside the back of each platform, from the edge of the slab up and out to the eave, leaning together at a bow, red below and cream above (cream only on weak devices) | the slanted posts in orange and cream |
 | Deck | Own: a box of black steel under the hall with a truss on each side (a chord above and below, diagonals every 3.2 m, 6.4 m on weak devices), a green band along the top, ribs and lamps below | the black truss under the stations |
+| Lid | Round 2, `lid()` in `src/stations/monorail/lid.js`: a slab of concrete between the beams, from the edge of one platform to the edge of the other, as long as the hall (from the platform to the far edge of the hall at the end stations). Without it one looked down through the track into the hall: the monorail has one beam for each track and nothing between them, the other lines have a track bed | the fault that the lead found at Chow Kit |
 | Piers | The usual round columns. MR8 has none in the map data | |
 | Ways | Own: the bridge over the street and the stairs, each with a round roof of tin (white ribs, pale inside), cream posts, a white round column under the landing (two under a bridge over 9 m). It works for stairs that turn left or right at the landing and for stairs that go straight on (MR9 exit A) | the covered stairs of Chow Kit and Raja Chulan, and of Imbi and Bukit Bintang |
 
@@ -116,16 +118,16 @@ Triangles, strong devices / weak devices, against the usual station (`inner` is 
 
 | Station | inner | usual | outer | usual |
 | --- | --- | --- | --- | --- |
-| MR1 | 4,976 / 3,892 | 3,646 | 4,344 / 2,342 | 2,854 |
-| MR2 | 6,734 / 5,598 | 5,508 | 4,578 / 2,554 | 3,208 |
-| MR3 | 6,758 / 5,624 | 5,514 | 4,610 / 2,570 | 3,208 |
-| MR7 | 6,874 / 5,736 | 5,626 | 4,528 / 2,472 | 3,158 |
-| MR8 | 7,292 / 6,156 | 6,066 | 4,448 / 2,300 | 2,990 |
-| MR9 | 6,702 / 5,566 | 5,456 | 4,535 / 2,499 | 3,168 |
-| MR10 | 6,774 / 5,640 | 5,528 | 4,348 / 2,316 | 2,970 |
-| MR11 | 5,122 / 4,040 | 3,794 | 4,299 / 2,209 | 2,692 |
+| MR1 | 5,128 / 3,952 | 3,646 | 4,362 / 2,360 | 2,854 |
+| MR2 | 6,896 / 5,662 | 5,508 | 4,596 / 2,572 | 3,208 |
+| MR3 | 6,920 / 5,688 | 5,514 | 4,628 / 2,588 | 3,208 |
+| MR7 | 7,036 / 5,800 | 5,626 | 4,546 / 2,490 | 3,158 |
+| MR8 | 7,454 / 6,220 | 6,066 | 4,466 / 2,318 | 2,990 |
+| MR9 | 6,864 / 5,630 | 5,456 | 4,553 / 2,517 | 3,168 |
+| MR10 | 6,936 / 5,704 | 5,528 | 4,366 / 2,334 | 2,970 |
+| MR11 | 5,274 / 4,100 | 3,794 | 4,317 / 2,227 | 2,692 |
 
-So the hall and the platforms have about 1,300 triangles more on strong devices (the limit is 5,000) and 90 to 250 more on weak ones (the limit is
+So the hall and the platforms have 1,390 to 1,480 triangles more on strong devices (the limit is 5,000) and 150 to 310 more on weak ones (the limit is
 1,500). The street has about 1,400 more on strong devices and about 600 fewer on weak ones. `tests/monorail.look.test.js` keeps these limits.
 
 Not done: the half-high screens at the platform edge (the usual MR station has none, and the leaves that open with the train are only built for
@@ -136,18 +138,22 @@ the green band of the deck (see below).
 
 - Nothing is missing for the hall. The office needed `ends()` to ask for less than 2.4 m of depth: done in `lines-kelana-jaya`.
 - `outside()` in `src/transit/stations.js`: the tools of `shell` have no `station` (the boards of the station, as the entrances get them). With it the green band of the deck could carry the name of the station, as on the real ones. Now the usual green name boards on the slab are the only names.
+- The lid between the beams is better in `track.js`: the monorail track is drawn there, and every monorail station (also Kuala Lumpur Sentral's and any later one) would have it without a call in its `deck`. Today the four decks that replace the usual one call `lid()` (this look, Hang Tuah, Imbi, Bukit Bintang); the usual deck (`hallShell`) has no top between the platforms either.
 - `postsOf()` is empty for a vault (MR, KG, PY, SA), so `standsOn()` does not keep clear of the posts of an own roof. The monorail posts stand outside the back of the platform, so nothing needs it here.
 
 ## Checked, and not checked
 
-- `npm test` (455 tests) and `npm run build` pass, after the merge of `lines-kelana-jaya` (the shared `ends()`, `COUNTER`, `gates()`).
+- `npm test` (457 tests) and `npm run build` pass, after the merge of `roof-light` (grey looks grey under a roof) and of `lines-kelana-jaya`.
   `tests/lines.test.js` checks the look (people get in and out, nothing they walk through, the budget). `tests/monorail.look.test.js` builds
   all eight stations in strong and weak form: the hall and the platforms stay under +5,000 triangles on strong devices and +1,500 on weak
   ones, and the street is not heavier on weak devices.
-- By eye in the game, 3 to 6 m from each part: the hall at Chow Kit (MR10) by day and by night on "medium", and again after the last merge (office
-  with the red panel, machines, map, gates); MR1, the hall with stairs that open the ceiling; the platform and the street at MR10 and MR9 by day and
-  by night; MR11 and MR8 on "lowest" (the way with the longest stairs, the platform with one track).
-- The before / after sheet: `check-results/monorail-before-after.jpg` (9 views of Chow Kit by day and by night, the same camera for both, level
-  "medium"). The folder is not in git: the sheet is also in the shared notes folder of the lead session.
-- Not looked at one by one: MR2, MR3 and MR7. They use the same code as MR9 and MR10, only with other lengths of the stairs.
+- By eye in the game, 3 to 6 m from each part. Round 1: the hall, platform and street at MR10 and MR9 by day and night, MR11 and MR8 on "lowest".
+  Round 2: by day the ceiling of the hall, the platform and the lid at MR10, MR2, MR3 and MR7 (and the street at MR2); the ceiling where stairs open it
+  (MR10, MR2, MR3, MR7) and at the end station MR1; by night the hall and the lid at MR10; on "lowest" the hall, the platform and the lid at MR1 (one
+  platform: the lid reaches to the far edge of the hall). The colours after `roof-light` are right at all of them: grey floor, cream stair walls, black
+  platform, cream sheets. MR8, MR9 and MR11 were not looked at again (same code).
+- The lid is also in Hang Tuah, Imbi and Bukit Bintang (branch `place-imbi-hang-tuah`, pull request 15): looked at from a platform at all three.
+- The before / after sheet of round 1: `check-results/monorail-before-after.jpg`. The folder is not in git: see the shared notes folder of the lead session.
+- **Waiting for B6:** the yellow strips for blind people from the stairs to the gates (`guide`) that the photos show, and columns (`columns`) if there are
+  any in the real halls. They are not in `lines-kelana-jaya` yet.
 - Not checked: other devices than this Mac (no `npm run check:devices`, as asked), and the lowest level at every station.

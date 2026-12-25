@@ -11,11 +11,12 @@
 import { FLOOR } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
+import { lid } from '../monorail/lid.js';
 import { standing } from '../parts.js';
 import { COUNTER, ends, gates } from './parts.js';
 
 const GREEN = 0x2e8b57, CREAM = 0xdcd3bd, BEAM = 0xf2ebd9, PLASTER = 0xd8ceb6, DECK = 0xc3c8ca, DARK = 0x2b2f33, STEEL = 0xbfc6ca, MESH = 0x4b5256;
-const GLASS = 0xa9c8d0, LAMP = 0xfff4dc, RED = 0xa8202a, SHEET = 0xe6e1d0, LID = 0x9d9a92, DUCT = 0xb7bcbd;
+const GLASS = 0xa9c8d0, LAMP = 0xfff4dc, RED = 0xa8202a, SHEET = 0xe6e1d0, DUCT = 0xb7bcbd;
 const BLACK = 0x2a2d30, GREY = 0x939ba0, WHITE = 0xf2f2ee, TIN = 0xaeb6ba, PALE = 0xdadddb, POST = 0xc23a2b, TUBE = 0xe9e6dc;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const range = (from, to, step) => Array.from({ length: Math.max(0, Math.ceil((to - from) / step - 1e-9)) }, (_, i) => from + i * step);
@@ -28,23 +29,6 @@ const MAP = { kind: 'stand', plinth: RED, frame: 0xe8ecee };
 const usualEnds = ends({ counter: OFFICE, machines: MACHINES, map: MAP, adverts: true });
 
 // ---------- the roof, the deck and the ways, seen from the street ----------
-
-// The lid of the hall between the platforms. The monorail has one beam for each track and nothing between them, so from above one would look through the
-// track into the hall. A slab of concrete closes it under the beams, from the edge of one platform to the edge of the other (at the end stations to the far
-// edge of the hall), as long as the hall, cut every 6 m to follow the track.
-function lid(b, L) {
-  const H = L.hall.u, n = Math.ceil((2 * H) / 6), [p, q] = L.platforms, top = -1.6, low = -2.0;
-  const edge = (u) => [p.b(u), q ? q.a(u) : L.v1];
-  b.use(LID, KIND.concrete, { night: 0.2 });
-  for (let i = 0; i < n; i++) {
-    const u0 = -H + (2 * H * i) / n, u1 = -H + (2 * H * (i + 1)) / n, [a0, c0] = edge(u0), [a1, c1] = edge(u1);
-    b.face([[u0, top, a0], [u0, top, c0], [u1, top, c1], [u1, top, a1]]);
-  }
-  for (const e of [-H, H]) {
-    const [a, c] = edge(e), pts = [[e, low, a], [e, low, c], [e, top, c], [e, top, a]];
-    b.face(e < 0 ? pts : pts.reverse());
-  }
-}
 
 const SHELL = {
   // One vault over both platforms: a skin of tin, pale inside, on white bows. The posts stand outside the back of each platform, in pairs that lean
