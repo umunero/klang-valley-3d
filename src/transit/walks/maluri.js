@@ -36,7 +36,7 @@ export const MALURI = walk({
   hall: PLAN,
   half: 2.4,
   near: 2.7,
-  by: 4,
+  by: null,
   way(line, { stations: [k, a], layouts: [, L], top }) {
     const [link] = PLAN.links, walkTo = (id, to) => line.walk(id, to, { words: along });
     line.climb('up', toWorld(k, link.at[0] - 30, link.at[1]), top, { deep: true, top: 42.9, words: ['Go up the long escalator', 'Go down the long escalator'] });
@@ -53,15 +53,24 @@ export const MALURI = walk({
     walkTo('door', toWorld(a, DOOR, L.v0));
   },
   signs: [
+    // The platform below, beyond the foot of the escalators: where those who walked too far turn round. The island is only 7 m wide, so these are
+    // narrow, and they hang beside the board over the foot, not behind it.
+    ...[-1, 1].flatMap((s) => [-1, 1].map((k) => ['platform', s * 19.4, k * 2.7, [s, 0], ['high'], ['high'], [], { wide: 1.8 }])),
+    // The MRT hall. From the head of an escalator one has to go back round its opening, to the wing in the south-west.
     ['hall', 8, 0, [1, 0], ['low'], ['high']],
     ['hall', -8, 0, [-1, 0], ['low'], ['high']],
-    // Beside the openings: the escalators begin on their other side.
-    ['hall', 9.8, 3.4, [-1, 0], ['low'], ['high']],
-    ['hall', -9.8, 3.4, [1, 0], ['low'], ['o2']],
-    ['hall', 19.5, 4.5, [1, 0], ['high'], ['low']],
-    ['hall', -21, -6.5, [0, -1], ['high'], ['low']],
-    ['wing', -23, -19, [0, -1], ['high'], ['low']],
-    ['way to C', -34, -27, [-1, 0], ['high'], ['low']],
+    ['hall', -11.5, -5.4, [0, -1], ['high'], ['low']],
+    ['hall', -21.5, -5.6, [-1, 0], ['high'], ['low']],
+    ['hall', -6, -3.8, [1, 0], ['low'], ['high']],
+    ['wing', -23, -17, [0, -1], ['high'], ['low']],
+    // At the end of the wing the arm begins, to the west. The arrows to the side count at once, so these hang where the turn is.
+    ['wing', -23.2, -23, [0, -1], ['high'], ['low']],
+    ['wing', -26.5, -24.2, [1, 0], ['low'], ['high']],
+    ['hall', -23.5, -6.5, [0, 1], ['low'], ['high']],
+    ['way to C', -44, -27, [-1, 0], ['high'], ['low']],
     ['way to C', -58, -27, [-1, 0], ['high'], ['low']],
+    // The LRT hall: from the door the stairs begin 14 m further on, and one goes round to them.
+    ['upper', -6, -1.8, [1, 0], ['high0', 'high1'], ['low']],
+    ['upper', -13.5, -3.5, [-1, 0], ['low'], ['high0', 'high1']],
   ],
 });
