@@ -2,16 +2,17 @@
 
 ## Summary
 
-The session that made the game so far was stopped and archived by the owner on 25 December 2026. This is how it leaves the game:
+On 25 December 2026 several sessions on three devices built this version at the same time, and the leader joined it.
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
-  the 3D city. A robot went from KLCC to Bukit Bintang without getting stuck. What is missing: the way on foot from one line to
-  another inside a station, see job 7a in [NEXT.md](NEXT.md).
+  the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
+  screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
+- **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
+  its own stations, and the avatar is a traveller in a batik shirt. Nobody who knows the places has looked at them yet.
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
-  versions. No real tablet and no weak phone was tried. The imitated weak phone has 28 to 52 pictures a second.
-- **Started, not finished:** less work for weak phones, on the branch `job-4`. It is not in `main`, and a measurement at full
-  speed speaks against it, see [job 4a](NEXT.md#4a-less-work-for-weak-phones). The desktop PC goes on with it.
-- **`main`** is the last version that was measured on all imitated devices. The private page on claude.ai shows the same game.
+  versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
+  less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
+- **The private page on claude.ai** still shows an older version, without all of this.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
 
@@ -30,18 +31,30 @@ The session that made the game so far was stopped and archived by the owner on 2
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
   ground-level stations follow the real ones. Timetable, travel times and route planner. One can sit down on the seats.
   At the end of a line the train says so and goes back; the rails end there at a buffer stop.
+- **Seven different trains**, outside and inside, after photos: Kajang, Putrajaya, Kelana Jaya, Ampang with Sri Petaling, Shah Alam, Monorail and KLIA
+  Transit. [handover/trains.md](handover/trains.md)
+- **The avatar**: a traveller with grey hair, glasses, a moustache, a batik shirt and a camera. The body is one piece and bends at the joints, the feet roll,
+  and in the train a hand holds the rail. [handover/avatar.md](handover/avatar.md)
+- **Changing on foot** at Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, and KL Sentral (LRT) with Muzium Negara: stairs, passages and bridges between the two
+  stations, signs with the number and colour of the line at every corner, arrows on the floor. The guide, the lesson and the planner know the way and its
+  real length. [handover/walks.md](handover/walks.md)
 - **Landmarks**: Petronas Towers, Suria KLCC with the lake and its fountains, KL Convention Centre, KL Tower, Merdeka 118,
   Exchange 106, Batu Caves, Merdeka Square, National Mosque, Masjid Jamek, Thean Hou Temple, Bukit Jalil stadium, Sunway
   Pyramid, Blue Mosque, Putra Mosque. Those at KLCC were modelled after photos.
-- **Stations with a look of their own**: Bukit Bintang (MRT and monorail), after photos: five glass entrances at their real
-  places with escalator and stairs, the red wall below ground, a ticket hall to walk through, with signs, and letters and
-  arrows on the floor, to Pintu A, C, D, E and F, the monorail with its green signs, the footbridges from its ticket hall to
-  Lot 10 and Sungei Wang after photos (white steel, a round cream roof over the street, blue columns, dark steel at Sungei Wang), names on malls and hotels, the names of 64 shops and food places from OpenStreetMap, bus stops,
-  signposts, yellow paving, parked motorbikes, food stalls. The crossing after photos: yellow stripes from corner to corner,
-  red ground for motorbikes, giant screens above McDonald's, WOLO with its brick foot and red screens, Lot 10 with shop windows
-  and its green band, Yayasan Selangor with its pale ledges, all as high as in Street View, a red banner along the monorail,
-  screens around its columns, hedges with banners, railings, traffic lights, the cube on the pavement. Around it Sungei Wang, Fahrenheit 88, Starhill, the gate and the
-  fountain of Pavilion, and Jalan Alor with red lanterns and stalls.
+- **The stations of each line look different**: halls, gates, counters, line maps, platforms, columns and roofs, some stations with a variant of their own.
+  [handover/lines.md](handover/lines.md)
+- **Places like the real ones**, after photos, videos, Street View and OpenStreetMap, with the street in front of them. What matches and what does not stands in
+  [places/](places):
+  - **Bukit Bintang** (MRT and monorail): five glass entrances, the red wall below ground, a ticket hall to walk through, the roofed bridges to Lot 10 and
+    Sungei Wang, the crossing with its giant screens, Lot 10, WOLO, Fahrenheit 88, Starhill, the gate of Pavilion, Jalan Alor, the names of 64 shops
+  - **KLCC**: street stairs A and B, the hall with both rows of gates, the tunnel to the doors of Suria KLCC, the front of Avenue K, the platform
+  - **KL Sentral** and **Muzium Negara**: glass entrances, the front of the National Museum, the walkway between them, the main hall
+  - **Pasar Seni**, **Merdeka** and **Plaza Rakyat**: both ticket halls, the gates of Petaling Street, the temple, Central Market, Stadium Merdeka and Stadium Negara
+  - **Masjid Jamek** (the building with the arches, the walk between the lines), **Abdullah Hukum** (bridge to KL Eco City), **Bandar Utama** (bridge to 1 Utama)
+  - **Tun Razak Exchange** and **Cochrane**: their halls and entrances, the ways to The Exchange TRX, MyTOWN and IKEA
+  - **Imbi** with Berjaya Times Square, **Hang Tuah** with LaLaport
+- **Mended at all 175 stations**: stairs that ended on roads or in rivers, boards and lamps that hung in the air, walls that flickered, benches in the way,
+  walls that nobody could see. On narrow phones the whole name of every station fits.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
   devices that are much too slow get the lesson and the map; they can still ask for the city.
@@ -60,9 +73,13 @@ The session that made the game so far was stopped and archived by the owner on 2
 
 ## How it was checked
 
-- `npm test`: 168 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 933 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
-  landmarks, stations with a look of their own).
+  landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
+  MacBook Air M5, 5 on the Surface.
+- **This version, with everything joined** (25 December 2026): on the Surface in hidden Chrome the avatar, all trains from outside and inside, platforms and halls of each line, the
+  new walks by day and raised stations by night, without an error. Scripts looked for faults at all 175 stations; what is left is small and stands in
+  [handover/joining.md](handover/joining.md). A robot made nine trips by train and on foot over the new walks, six with keys and three with a finger on 320 × 568.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -92,7 +109,10 @@ The next steps are in [NEXT.md](NEXT.md).
   station; now it takes one second. A laptop, a Mac with Safari and Firefox, and the
   imitated phones are smooth, but a weak one has only 28 to 52 pictures a second, see [devices.md](devices.md).
 - The new start and the city without people and cars were tried in Chrome and in Safari on an imitated iPhone. Safari on a
-  Mac, Firefox and real phones are still missing, see job 8 in [NEXT.md](NEXT.md).
+  Mac, Firefox and real phones are still missing, see job 8 in [NEXT.md](NEXT.md). The new trains, stations and the avatar were seen in Chrome only.
+- Nobody has ridden along every line from end to end with all new stations and trains.
+- The colours and shapes were read from photos by eye. Many heights and lengths are guesses, the pages in [places/](places) say which.
+- At KL Sentral one still jumps to KLIA Transit and to the monorail. The guide does not know the bridges that begin at a door of a ticket hall.
 - Bukit Bintang was looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
   into all entrances, through the hall to both platforms, back out by every exit, and over the bridges. An imitated good phone
   is as smooth there as before (60 pictures a second); for the weak one see [devices.md](devices.md). Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
@@ -103,8 +123,7 @@ The next steps are in [NEXT.md](NEXT.md).
   traffic lights at the crossing stay dark. The pictures on the
   screens are made up, and the water of the fountain at Pavilion stands still. The low food houses beside Lot 10
   look like the usual shops of the city, and the wall painting beside the bridge at Sungei Wang is missing.
-- The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits. Exit B
-  of Tun Razak Exchange still stands in the middle of a zebra crossing.
+- The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits.
 - On a laptop with a simple graphics chip nearly all pictures come on time in a window of 1366 × 768. In a window of 1920 × 1080
   the monorail has only about 50 pictures a second, and about 20 of 100 come late.
 - GitHub Pages and Vercel were prepared, but nobody has tried them.
