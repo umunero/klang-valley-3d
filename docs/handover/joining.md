@@ -51,7 +51,7 @@ or else at `top(...)`, or else after 1.1 m. Then `tests/boards-hang.test.js` and
 
 Two states. The first is steps 1 to 14, the second steps 1 to 15 in the order above.
 
-- **Tests:** 767 of 767 in the first, 786 of 786 in the second (after the line for `KG16` is out). Both build.
+- **Tests:** 769 of 769 in the first (15:24, with 25431c2 of `place-imbi-hang-tuah`), 786 of 786 in the second (15:16, before that commit, after the line for `KG16` is out). Both build.
 - **Speed**, `npm run check:devices` on the MacBook Air M5 with the first state, 15:07 to 15:14, nothing else running but a service of macOS that has used two cores since
   yesterday: weak phone, cheap phone, good phone, tablet, old laptop, laptop and desktop 60 pictures a second, 99 to 100 % even. Very weak phone 57 (light version). The same as
   at 13:20, before the last rounds.
@@ -61,6 +61,8 @@ Two states. The first is steps 1 to 14, the second steps 1 to 15 in the order ab
   - five name boards of the monorail at KL Sentral, Hang Tuah and Imbi that stand a little above the rail they should rest on, and three lamps at Imbi that touch nothing;
   - an upright sign that touches nothing at Dang Wangi and at Kampung Baru;
   - the things under "Faults that are left".
+- **Exits**: at the 22 stations with buildings of their own, no wall stands between the stairs to the street and the station. Exit E of Imbi was inside Berjaya Times Square
+  until 25431c2.
 - **Pictures** of all lines by day and by night, of the footbridges and of the avatar, in the first state. The page had no errors.
 
 The scripts are on the branch `station-checks`, in `scripts/stations/`: `node scripts/stations/all.mjs` runs them all in about 70 seconds. They are not ready for `main`,
