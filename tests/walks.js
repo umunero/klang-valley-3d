@@ -10,7 +10,7 @@ import { closedOf } from './closed.js';
 import { mapIn } from './map.js';
 import { signsOf } from './onway.js';
 import { by, joined, line, network, planner, stations, stop, terrain, world } from './place.js';
-import { above, below, partOf, picture, play, tight, walkerOf } from './walker.js';
+import { above, below, partOf, picture, play, settled, tight, walkerOf } from './walker.js';
 
 // lower, upper: a code of each station. trips: { from, to: codes of stations with a change here, id: the line to change to, d: its
 // direction, over: parts they come through }. numbers: of the platforms of both stations, by where their trains go, as in reality.
@@ -69,6 +69,34 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
       assert.deepEqual(lost, []);
     });
   }
+
+  test(`${name}: in both halls one can skip the walk, but nobody is offered to go back to where they come from`, async () => {
+    const hall = new Map([[low, passage.at.get('w1')], [high, passage.at.get('f0')]]), others = network.hubs.get(low.hub).length > 2, walk = /^Skip the walk to the /;
+    for (const { from, to, id, d } of trips) for (const led of [true, false]) {
+      const st = here(id), other = st === low ? high : low, [, u, v, y] = off(other, starts(other)[0], 26), [x, z] = toWorld(other, u, v), game = play({ x, y, z }), how = `${from} to ${to}${led ? '' : ', without a guide'}`;
+      const offers = async (p) => {
+        game.player.place(p.x, p.y, p.z);
+        for (let n = 0; n < 2; n++) {
+          await picture(game);
+          game.guide.update(1 / 30);
+        }
+        return game.hints.map((h) => h.text);
+      };
+      if (led) game.guide.start(change(from, to, id, d));
+      await picture(game);
+      assert.ok(!(await offers(hall.get(st))).some((text) => walk.test(text)), `${how}: back from ${partOf(game)}`);
+      const [text, ...more] = await offers(hall.get(other)), where = partOf(game), direct = led || !others;
+      assert.ok(!more.length && (direct ? walk.test(text) : text === 'Change to another line'), `${how}: ${text} in ${where}`);
+      game.hints[0].run();
+      await settled();
+      if (!direct) assert.match(game.asked[0].options[0].text, walk);
+      if (!led) continue;
+      await picture(game);
+      game.guide.update(1 / 30);
+      assert.deepEqual([partOf(game), game.dark, game.asked], [st === low ? 'platform' : 'upper', 1, []], how);
+      assert.match(game.guide.text, st === low ? /^Take the/ : /^Go up to/, how);
+    }
+  });
 
   test(`${name}: from any corner of the way the guide leads to every platform`, () => {
     const ends = [...new Map(trips.map((t) => [`${t.id}${t.d}`, [t.d, t.id, t.to]])).values()], { walks, lost } = fromAnywhere(ends);
