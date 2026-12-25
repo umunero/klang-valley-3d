@@ -15,7 +15,7 @@ import { standing } from '../parts.js';
 import { COUNTER, ends, gates } from './parts.js';
 
 const GREEN = 0x2e8b57, CREAM = 0xdcd3bd, BEAM = 0xf2ebd9, PLASTER = 0xd8ceb6, DECK = 0xc3c8ca, DARK = 0x2b2f33, STEEL = 0xbfc6ca, MESH = 0x4b5256;
-const GLASS = 0xa9c8d0, LAMP = 0xfff4dc, RED = 0xa8202a;
+const GLASS = 0xa9c8d0, LAMP = 0xfff4dc, RED = 0xa8202a, SHEET = 0xe6e1d0, LID = 0x9d9a92, DUCT = 0xb7bcbd;
 const BLACK = 0x2a2d30, GREY = 0x939ba0, WHITE = 0xf2f2ee, TIN = 0xaeb6ba, PALE = 0xdadddb, POST = 0xc23a2b, TUBE = 0xe9e6dc;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const range = (from, to, step) => Array.from({ length: Math.max(0, Math.ceil((to - from) / step - 1e-9)) }, (_, i) => from + i * step);
@@ -28,6 +28,23 @@ const MAP = { kind: 'stand', plinth: RED, frame: 0xe8ecee };
 const usualEnds = ends({ counter: OFFICE, machines: MACHINES, map: MAP, adverts: true });
 
 // ---------- the roof, the deck and the ways, seen from the street ----------
+
+// The lid of the hall between the platforms. The monorail has one beam for each track and nothing between them, so from above one would look through the
+// track into the hall. A slab of concrete closes it under the beams, from the edge of one platform to the edge of the other (at the end stations to the far
+// edge of the hall), as long as the hall, cut every 6 m to follow the track.
+function lid(b, L) {
+  const H = L.hall.u, n = Math.ceil((2 * H) / 6), [p, q] = L.platforms, top = -1.6, low = -2.0;
+  const edge = (u) => [p.b(u), q ? q.a(u) : L.v1];
+  b.use(LID, KIND.concrete, { night: 0.2 });
+  for (let i = 0; i < n; i++) {
+    const u0 = -H + (2 * H * i) / n, u1 = -H + (2 * H * (i + 1)) / n, [a0, c0] = edge(u0), [a1, c1] = edge(u1);
+    b.face([[u0, top, a0], [u0, top, c0], [u1, top, c1], [u1, top, a1]]);
+  }
+  for (const e of [-H, H]) {
+    const [a, c] = edge(e), pts = [[e, low, a], [e, low, c], [e, top, c], [e, top, a]];
+    b.face(e < 0 ? pts : pts.reverse());
+  }
+}
 
 const SHELL = {
   // One vault over both platforms: a skin of tin, pale inside, on white bows. The posts stand outside the back of each platform, in pairs that lean
@@ -86,6 +103,7 @@ const SHELL = {
   // A box of black steel under the hall and the platforms with a truss on each side, a green band along its top, and ribs below.
   *deck({ b, L, plain, color }) {
     const y = L.hall.y, U = L.long - 1, V0 = L.v0 - 1.0, V1 = L.v1 + 0.5, low = y - 1.9;
+    lid(b, L);
     b.use(BLACK, KIND.paint, { night: 0.25 }).box(-U, U, low, y - 0.02, V0, V1, 'xXyzZ');
     b.use(0x5b6065, KIND.paint, { night: 0.25 });
     for (const [from, to] of [[-U, -L.hall.u], [L.hall.u, U]]) b.box(from, to, y - 0.05, y - 0.02, V0, V1, 'Y');
@@ -209,29 +227,48 @@ export default {
 
   inside: {
     floor: 0xc7c9ca, // big pale grey tiles
+    stairs: 0xd9cfb4, // the cream plaster of the stairwells
 
-    // The pale underside of the deck, with cream beams across where no stairs open it, and tube lamps under them.
-    *ceiling({ b, plain }, { x0, x1, z0, z1, high, holes, clear }) {
+    // The underside of the roof sheets: folded metal in pale cream, cream beams across (they stop at the opening of a stair, the sheets leave it free), a
+    // duct and a conduit along the hall and plain tube lamps under some of the beams.
+    *ceiling({ b, plain }, { x0, x1, z0, z1, high, holes }) {
       const cuts = [...new Set([x0, x1, ...holes.flatMap((h) => [h[0], h[1]])])].sort((p, q) => p - q);
-      b.use(DECK, KIND.panel, { night: 0.5 });
+      const sheet = (u0, u1, za, zb) => b.face([[u0, high, za], [u1, high, za], [u1, high, zb], [u0, high, zb]], null, [[za, u0], [za, u1], [zb, u1], [zb, u0]]);
+      b.use(SHEET, KIND.ribs, { night: 0.5 });
       for (let i = 1; i < cuts.length; i++) {
         const [u0, u1] = [cuts[i - 1], cuts[i]], mid = (u0 + u1) / 2;
         let z = z0;
         for (const h of holes.filter((q) => mid > q[0] && mid < q[1]).sort((p, q) => p[2] - q[2])) {
-          if (h[2] > z + 0.02) b.face([[u0, high, z], [u1, high, z], [u1, high, h[2]], [u0, high, h[2]]]);
+          if (h[2] > z + 0.02) sheet(u0, u1, z, h[2]);
           z = h[3];
         }
-        if (z < z1 - 0.02) b.face([[u0, high, z], [u1, high, z], [u1, high, z1], [u0, high, z1]]);
+        if (z < z1 - 0.02) sheet(u0, u1, z, z1);
       }
       yield;
+      const near = (x, z, m) => holes.some((h) => x > h[0] - m && x < h[1] + m && z > h[2] - m && z < h[3] + m);
       const step = plain ? 5.4 : 2.7;
       let n = 0;
-      for (const [a, c] of clear(z0, z1)) {
-        for (let x = a + 0.9; x < c - 0.4; x += step, n++) {
-          b.use(BEAM, KIND.paint, { night: 0.7 }).box(x - 0.1, x + 0.1, high - 0.4, high, z0, z1, 'xXy');
-          if (n % 2 === 0) for (const z of [z0 + (z1 - z0) * 0.3, z0 + (z1 - z0) * 0.7]) b.use(LAMP, 0, { glow: 0.85 }).box(x - 0.6, x + 0.6, high - 0.44, high - 0.4, z - 0.06, z + 0.06, 'y');
+      for (let x = x0 + 0.9; x < x1 - 0.4; x += step, n++) {
+        const parts = [];
+        let z = z0;
+        for (const h of holes.filter((q) => x + 0.1 > q[0] && x - 0.1 < q[1]).sort((p, q) => p[2] - q[2])) {
+          if (h[2] > z + 0.3) parts.push([z, h[2]]);
+          z = Math.max(z, h[3]);
+        }
+        if (z1 > z + 0.3) parts.push([z, z1]);
+        b.use(BEAM, KIND.paint, { night: 0.7 });
+        for (const [za, zb] of parts) b.box(x - 0.1, x + 0.1, high - 0.4, high, za, zb, 'xXyzZ');
+        if (n % 2) continue;
+        for (const f of [0.25, 0.75]) {
+          const lz = z0 + (z1 - z0) * f;
+          if (!near(x, lz, 0.8)) b.use(LAMP, 0, { glow: 0.85 }).box(x - 0.6, x + 0.6, high - 0.44, high - 0.4, lz - 0.06, lz + 0.06, 'y');
         }
       }
+      if (plain) return;
+      const zm = (z0 + z1) / 2;
+      if (near(x0, zm - 0.2, 0.1) || near(x1, zm + 0.5, 0.1) || holes.some((h) => h[2] < zm + 0.5 && h[3] > zm - 0.2)) return;
+      b.use(DUCT, KIND.steel, HALL).tube([x0 + 0.2, high - 0.5, zm], [x1 - 0.2, high - 0.5, zm], 0.1, 0.1, 8, false);
+      b.use(0x9aa0a3, KIND.steel, HALL).tube([x0 + 0.2, high - 0.46, zm + 0.34], [x1 - 0.2, high - 0.46, zm + 0.34], 0.045, 0.045, 6, false);
     },
 
     // The long sides: a low panel of mesh with a rail, glass above it between cream posts, and braces in some of the bays. A doorway has two
