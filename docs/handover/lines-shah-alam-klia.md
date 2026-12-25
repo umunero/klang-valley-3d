@@ -83,4 +83,41 @@ colour of the data is `#139593`), "KLIA ekspres" purple. (The game has no Ekspre
 - Nothing with a logo or the words of a brand: boards have the name of the station, "Tickets", "Customer Service" and the like.
 - The roof of the Shah Alam stations is an envelope of the platform. It is a simple one: the real one has more folds than the game needs from 3 to 6 m away.
 
-(The rest of this file, what was drawn and what was checked, follows with each part.)
+
+## Shah Alam Line: what was drawn (`src/stations/lines/shahalam.js`)
+
+One file for all 20 stations (`lines: ['SA']`). All are raised, so the hall lies under the platforms and the roof is one for all.
+
+| Part | What the game shows now | From the photos |
+| --- | --- | --- |
+| Hall floor | Cream tiles (the usual floor in cream). A dark strip with dots, 40 cm wide, from every door to the middle of the hall and along it. It stops before the stairs | floor, guide strip |
+| Hall ceiling | One flat ceiling of white squares with round lamps. It stays open over the stairs, as the usual one does | ceiling |
+| Hall walls | Long walls: grey metal seen from the street, white from the hall, up to the sill. Over it windows of grey louvres in dark frames, 1.8 m apart. The doors and the end walls are the usual ones | walls, the foot of the box from outside |
+| Gates | Own: low steel cabinets with a sloping top and round ends, a red three-cornered flap against each side of a lane, a dark reader with a green arrow, a red mark on the other end, a glass fence at the sides. 40 triangles for a cabinet, a box on weak devices | gates |
+| Customer service | The booth of `parts.js`: red base, blue frame, glass, red band with the words "Customer Service" and "Khidmat Pelanggan" | counter |
+| Ticket machines | Two steel cabinets with a blue front and screen, a blue board "Tickets · Tiket" over them | machines |
+| Platform | Cream floor, yellow dotted line, a dark dotted strip 2 m from each edge (it stops before the stairs), steel benches back to back on an island | floor |
+| Platform, beside the street | White panels on a grey foot, a band in the colour of the line, a steel rail, and louvres up to the roof | side platforms |
+| Roof | One roof over everything: dark charcoal standing seams, 1 m of eave all around, a steep slope at both ends with a band of louvres in it, dark steel trusses under it (about every 9 m, from screen to screen), a beam in the colour of the line over each platform with long white lamps. It is 3.7 m over the platform at the eave and more than 5 m in the middle | roof from inside and outside |
+| Screens | White louvres on a grey foot with a thin red line, along the outside of the outer tracks (island stations). With a side platform the wall behind it does this | island platform |
+| Boards | Blue boards with white words (`signs`), a red board for customer service | signs |
+
+The hall and the platform keep to the places the game keeps free for people: the gates stay inside the walls of the usual lanes, the strips lie flat
+on the floor, and nothing new stands where people walk. The roof has no posts on the platform (the screens carry it, as in the photos). The usual
+roof of this line is a vault, so the game gives no post places, and the benches can stand anywhere between the stairs.
+
+**Cost.** The look is *lighter* than the usual station: the usual vault roof of the platforms is 2,000 to 3,000 triangles; the roof here is about 1,300
+with its trusses. Counted with `inner` and `outer` together, against the usual station (change in the last column; normal, then weak devices):
+
+| Station | Usual (in + out) | Mine, normal | Mine, weak | Change |
+| --- | --- | --- | --- | --- |
+| SA1 (one platform) | 4,812 + 3,958 | 5,072 + 1,790 | 4,166 + 1,548 | −1,908 and −3,056 |
+| SA15 (two platforms) | 7,042 + 4,168 | 7,140 + 1,684 | 5,786 + 1,528 | −2,386 and −3,896 |
+| SA17 (island) | 5,292 + 4,262 | 5,732 + 1,980 | 4,608 + 1,626 | −1,842 and −3,320 |
+
+The limit is 5,000 more (1,500 on weak devices), so there is a lot of room. It was kept free for the lowest level and for the next change.
+
+**Not the same as the real station, or not known:** the roof is a simple hipped roof (the real one has more folds; "steep at one end" is drawn at both ends);
+the white square columns of the real halls are not there (the game's hall has none); the escalators and the covered links to the street
+(`shell.ways`) keep the usual look, so their roofs are pale and the roof of the platform is dark; the band of the booth says "Customer Service" and not the
+name of the station; the blue of the signs is a guess from photos; the stairs are the usual ones.
