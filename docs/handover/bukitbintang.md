@@ -1144,7 +1144,8 @@ Before you start: read [18](#18-traps), and raise the limits in `tests/stations.
 19,000 triangles, `near` 21,882 of 24,000. The whole picture at the crossing has about 1,000,000 on "high", so 20,000 more are 2 to 3 %. Our plan: `far` 40,000,
 `near` 30,000 for strong devices; **weak devices stay at 8,000 to 10,000 each** (now 7,739 and 7,360), with `if (!t.plain)`. Then `npm run check:devices` before and after.
 
-*Status on 25 December 2026: the numbers 1, 2, 3 and 5 to 9 are built on this branch (what matches and what does not: `docs/places/bukitbintang.md`). Number 4 waits for the shared code. Number 10 was
+*Status on 25 December 2026: the numbers 1, 2, 3 and 5 to 9 are built on this branch (what matches and what does not: `docs/places/bukitbintang.md`). Number 4 is built on the branch
+`bukit-bintang-monorail`, which has the shared code of session C: the roof, the underside of the deck, the two street stairs, the road and the columns (see the note under number 4). Number 10 was
 done with the builder's own eyes, on one Mac. The limits of the street are raised (`far` 40,000, `near` 30,000, weak 10,000 each); `npm run check:devices` was not run.*
 
 1. **Walkways** ([6](#6-the-walkways)). Files: `src/stations/bukitbintang/bridges.js` (`BRIDGES`, `STAIRS`, `PIERS`, `GAPS`, `ROOFS`, `ends`, `bridgeRails`), `links` and `move` in
@@ -1168,6 +1169,12 @@ done with the builder's own eyes, on one Mac. The limits of the street are raise
    - For the whole line: recess, rails and brackets on the beams, net walkway: `monorail()` in `src/transit/track.js:309`.
    - **Leave for later**, because stairs, footbridges and the guide hang on them: the floor of the hall is 2 m too low (y 56.35, in reality 58.3), there is one hall in place
      of two, beams and platforms are 1.1 to 1.3 m too high.
+   - *Status on 25 December 2026, branch `bukit-bintang-monorail` (cut from `bukit-bintang-looks`, joined with `origin/shared-code`).* Built: the switch (`shell`, by session C), the road
+     (`oneway` and `roads`) and the columns (`columns`) in the entry; the roof, the underside of the deck and the two street stairs in `src/stations/bukitbintang/shell.js`; the old round roofs
+     and the lone column are out of `monorail()`. A robot walks both doors to both platforms and back (`tests/monorail.test.js`). **Seen in Street View on 25 December 2026:** north of the
+     crossing the west carriageway of Jalan Sultan Ismail goes north (3 lanes) and the east one goes south (2 lanes, 5.3 to 5.8 m east of the axis of the track); OpenStreetMap has both north.
+     The corner of Jalan Bukit Bintang slides 7.9 m along the street (ideal (−30.6, 1232.7), set (−29.7, 1232)). Left: the three painted columns east of the station and Lot 10's flat square
+     canopy; the trusses of the roof; the hall floor, two halls; the foot of A (6 m too far south); the round grey platform at the foot of C.
 5. **Sungei Wang** ([8](#8-sungei-wang-and-the-lane-north-of-it)): `sungei`, and the canopies of the map that look like a slab.
 6. **Fahrenheit 88** ([9](#9-fahrenheit-88)): `fahrenheit`, the dark tower and the flats (the map draws one block today).
 7. **Starhill** ([10](#10-starhill)): `starhill`. **Pavilion** ([11](#11-pavilion)): `pavilion`, `crystalFountain`.
@@ -1194,8 +1201,8 @@ Seen on 25 December 2026, from all sides.
 - **Lot 10:** grey ribs at the south end where the green and pink steps should be, a gap to the glass part, the glass part is flat and 27 m high. Folded metal and red strip 3 to 4 m too low.
   Made-up shops of the city (KEDAI RUNCIT AZIZ, KOMPUTER & GAMES, OPTIK CAHAYA). Food houses with streaky wood. Bare brown ground.
 - **Sungei Wang:** a huge white slab on thin posts at (−20, 1360–1420).
-- **Monorail:** two smooth beams with nothing between them. The underside of the station is a flat brown slab. White tubs and a grey box at its ends, a white half barrel as roof. The hall
-  hangs below the platforms without a visible joint. Columns beside the track. Road with a double white line and long concrete blocks.
+- **Monorail:** two smooth beams with nothing between them (the net walkway only over the crossing). The roof, the underside of the deck, the road and the stairs were built on the branch
+  `bukit-bintang-monorail` and look like the real ones; the hall floor is still 2 m too low, so the underside hangs 2 m too low and the hall is a box below the platforms.
 - **Fahrenheit 88:** pale panels, no dark tower, the screen is not bent. **Starhill:** rows of facets and a brown band. **Pavilion:** silver walls, open gate, no large canopy, no screen block.
 - **McDonald's:** two screens above each other. **Traffic lights:** dark lamps; `green(j, g)` of `src/life/traffic.js` is not handed to the stations.
 - The ground at Jalan Walter Grenier is about 2 m too high.
@@ -1203,7 +1210,7 @@ Seen on 25 December 2026, from all sides.
 **Not sure, the sources differ:** height of the halls (west 57.5, east 58.4) · width of Pavilion's gate (12 or 17 m) · whether the 132 m walk is the way before Sungei Wang or that with Gate A/B ·
 places of the food house roofs (± 3 m) · size of the screen on the gold wall · what hides below the cream block on the stairs to Lot 10 (an escalator?).
 
-**Not known:** the finished corner of Lot 10 · height of its spiral ramp · its north front in metres · ridge of the station roof · number of steps of the two street stairs · lamps of the monorail at night
+**Not known:** the finished corner of Lot 10 · height of its spiral ramp · its north front in metres · ridge of the station roof (read off pictures, ±0.5 m) · number of steps of the two street stairs · lamps of the monorail at night
 in numbers · how far the net walkway goes to the south · where the two narrow flights end inside Lot 10 · whether KUAFOOD and the screens of PAYGOPLUS still stood in December
 2026 · the west side of the red board in 2026 · lifts inside the station · how the lower door of Sungei Wang joins the lobby above.
 
@@ -1235,6 +1242,10 @@ in numbers · how far the net walkway goes to the south · where the two narrow 
 names are there, no error in the console. Numbers of the roads: compared with the map data by a script.
 
 **Checked before, for the branch:** looked at by day and by night, on "high" and "lowest", in one browser on one Mac. A robot walked through the ticket hall to every exit.
+
+**Checked on 25 December 2026 for the monorail station (branch `bukit-bintang-monorail`):** `npm test` (370) and `npm run build`; the station looked at by day from all four sides, from above, from
+the street under the deck and from the platform, by night at A and on the platform, and on "lowest"; the robot of `tests/monorail.test.js` walks both doors to both platforms and back; Street View again for the road.
+Not checked: `npm run check:devices`, a phone, the guide by hand in the game, the underside of the deck at night.
 
 **Not checked:**
 

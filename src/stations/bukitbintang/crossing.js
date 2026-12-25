@@ -148,7 +148,7 @@ export function redTower(t, street) {
 
 // Traffic lights: a pole at the kerb with an arm over the road. [x, z, the way the cars go, length of the arm; under 0 it points to the left].
 // The game does not tell the city which light is on, so the lamps stay dark.
-export const LIGHTS = [[-41.6, 1265.2, -1.89, 5.2], [-22.6, 1262.1, -1.89, -5.2], [-2, 1219, 2.51, 5.2], [-12, 1207.1, 2.51, -5.2]];
+export const LIGHTS = [[-41.6, 1265.2, -1.89, 5.2], [-26.4, 1262.1, -1.89, -5.2], [-2, 1219, 2.51, 5.2], [-12, 1207.1, 2.51, -5.2]];
 export function lights(t) {
   for (const [x, z, turn, arm] of LIGHTS) standing(t, x, t.ground(x, z), z, turn, (o) => {
     const { b } = o, m = t.plain ? 5 : 6;

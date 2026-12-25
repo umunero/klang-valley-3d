@@ -5,6 +5,11 @@ Code: `src/stations/bukitbintang.js` and `src/stations/bukitbintang/` (one file 
 entry `bukitbintang` in `shared/stations.js`. Fahrenheit 88 with Starhill, Pavilion and Sungei Wang were first built by helper
 sessions, one for each. The builder looked at every result in the game before it went in.
 
+**The monorail station** (roof, underside of the deck, the two street stairs, the road below it, the columns) was built later on 25 December
+2026 on the branch `bukit-bintang-monorail`, with the `shell` of the shared code (session C, `src/stations/README.md`). Code:
+`src/stations/bukitbintang/shell.js`; test: `tests/monorail.test.js`. For the road under the track the place was looked at again in Street
+View (SV2).
+
 The builder did **not** look the place up again and watched no video. Sizes, colours and places are those of the handover. It took
 them from Street View, videos and photos, and marks every number: **[M]** measured in several pictures, **[R]** read off a picture
 by eye, **[G]** a guess. Photos, videos and map data are only for looking. Nothing of them is in the game or in the repository. All
@@ -18,6 +23,7 @@ All are in chapter 15 of the handover, with the minutes to look at. Dates are th
 | --- | --- | --- |
 | H | The handover itself: sizes, places and colours of every part, each with [M], [R] or [G] | 24 and 25 December 2026 |
 | SV | Google Street View of the streets, the bridges (9 cameras, 302 readings) and the monorail | May and June 2024; the bridges also August 2025 |
+| SV2 | Google Street View again on 25 December 2026, with the satellite view: the road under the track north of the crossing, the underside of the deck from the Sungei Wang road at z 1310, the east hall (ceiling, gates) | May and June 2024; the hall August 2025 |
 | V1 | Video `FbHauh5I8aA`: along Sungei Wang, the lane and Redland, the screen of McDonald's, the corner of Lot 10, Fahrenheit 88 | 22 and 23 December 2026, the newest |
 | V2 | Video `tp7C1zGHAPE`: fountain, Starhill, Fahrenheit 88, Pavilion, the crossing, Lot 10, the red board from below, entrance A | 7 June 2026 |
 | V3 | Video `cPDGcFQH-Zw`: a ride; both platforms, the food houses from the train, over the crossing | 31 May 2026 |
@@ -49,7 +55,7 @@ The letters A to I are those of chapter 6 of the handover. The code is `bridges.
 | D, over Jalan Sultan Ismail | H 6.3, V4, SV | Round roof of cream plastic in pieces, a low flat roof of bronze glass where the monorail passes (x −5 to 4), low walls with two pipes, 4 steps at the east end, a green band with the name | Height 5.8 m (real 6.1). One round concrete column with a head stands at (4.5, 1346.5); the measured one is at (0.3, 1347.7). The brown ribbed double column at (−16, 1355.5) is not built |
 | E, up to the west hall | H 6.3, V4 | The ramp now ends at the real south exit of the west hall (−25.2, 1323.7), so the hole and the bare beams are gone. White-cream beams, a nearly flat peach roof, long lamps under it, one blue column with its head at (−20.2, 1338.8), the lift beside it (pale metal, dark fields to the street, black foot) | The ramp is almost level (5.8 to 6.1 m). The real one climbs about 1.5 m (5 %), and its hall is 2 m higher. The real ramp has three blue columns, the other two are not coloured here. The cable tray along it is not built |
 | F, end at Sungei Wang | H 6.3, V4, P | Level to a cream wall with a brown-framed double door and the name. **Below it: no bare ramp any more**, in its place a dark staircase 4 m wide, 12 steps up 2.0 m, a landing and a second brown-framed door in a box, low dark walls with steel rails, three black stone balls at the foot. Beside it our own painting of faces in red, blue, orange and white on the old house, 8 m long | The number of steps is not known. The rail is not curved round the first blue column. The painted piano keys and pond on the ground are not built. How the lower door joins the lobby: not known, ours has a warm room behind it. The painting is **not** a copy: the faces, their colours and places are ours |
-| H, the street stairs of the station (A and C) | H 6.3 | Not changed by this work | Both feet are 10 to 12 m too far south. The silver ribbed roof and the portals are not built. See "Needed from the shared code" |
+| H, the street stairs of the station (C in the east, A in the west) | H 6.3, V2, V5, SV | Built with the station, see "The monorail" below. Both go down to the north. Bridge from the hall, landing, stairs, one round ribbed roof over all of it (C silver `#a3a9b3`, A pale `#c3c9cc`), a thin cream post every 3.4 m, green front with the name at the foot, a white round column with a T head under the landing | The feet stand at z 1277.3 (C, real 1278 to 1280) and z 1288.9 (A, real 1283: 6 m too far south, the doors of the shared hall cannot come closer than u = 16). Real C has three flights with two landings, the game one flight. Not built: the round grey platform with the thin white canopy on four posts at the foot of C (first post (−6.8, 1274.5)), the portal of A with the dark band "BUKIT BINTANG" and the light blue board (a green front with the name stands there) |
 | I, level bridge into Lot 10 | H 6.3, V5 | Green frame with the word "Welcome", white ceiling, grey floor | 6.4 m wide (real 6.5 to 7.4, 9 to 10 at the wall). The roller shutter, the red "Lot 10" under its edge: not built |
 
 ## Lot 10 and the ground before it
@@ -67,16 +73,21 @@ Code: `lot10.js`. All heights H of chapter 5 of the handover (y = H + 48.8).
 
 ## The monorail: track, deck, columns
 
-Code: `track.js`, `deck.js`, the entrance code in `bukitbintang.js`. Only what the files of the station can do alone.
+Code: `shell.js` (roof, underside of the deck, the two street stairs), `deck.js` (ends, bands, boxes), `track.js`, and the entry `bukitbintang`
+in `shared/stations.js` (exits, road, columns). The station draws its roof, deck and stairs itself; its columns beside the track are left out.
 
 | Part | Source | Matches | Still differs, and why |
 | --- | --- | --- | --- |
+| Roof of the station | H 7.3 and 7.6 [M], V3, V5, SV2 | A low shell of dark grey ribbed metal (top `#97999b`, edge `#3f434c`), 71 m long (−33.6 to 37.5 along the platform), 18.3 m wide at the fronts and 23.5 m in the middle, the side 2.4 m (3.0 m at the fronts) over the platform, the ridge up to 8.4 m. Under it pale ribbed sheet (`#d9d8d2`), white bows every 6.5 m on slanted round posts in pairs (red below, cream above), long lamps, a pale line along the west half | The curve over the track is an arch of 8 to 10 pieces. The real roof has small trusses between the bows (not built). The ridge height is read off pictures [R], ±0.5 m. The seams across the track are texture, not shape. Weak devices: fewer pieces, one cream post in place of two colours |
+| Underside of the deck | H 7.3, SV2 (Sungei Wang road, May 2024) | 61.2 × 18.6 m (−28.5 to 32.7 along the platform, so 2.1 m north of the middle of the hall), a spine of dark brown-grey 7 m wide, 15 ribs 0.5 m wide every 4.38 m rising to the outer edge, square lamps, a cream line along the rim | The hall is 2 m too low in the game, so the whole underside hangs 2 m too low. The real ribs are a little curved |
+| Columns | H 7.2 and 7.6, SV2 | The three columns inside the two long boxes stay. The round columns beside the track that the shared code draws are left out (`legs: false`). Seven columns of the track and five of the station stand where Street View shows them (`columns` in the entry); two inside the station are taken out. A white round column with a T head carries the landing of each street stair, and one more stands in the middle of the long bridge of A | The column of A's bridge is a guess [G]. **Not built:** the three painted columns east of the station, at (1.8, 1294), (4.5, 1302.2) and (7.6, 1311.7), and the flat square canopy of Lot 10 that they probably carry |
+| The road under the track | SV2 (May and June 2024), satellite view, H 7.5 | Jalan Sultan Ismail north of the crossing: the west carriageway (3 lanes) goes **north**, the east one (2 lanes) goes **south**, 5.3 to 5.8 m east of the axis of the track, with a narrow median with the columns. The roads along Lot 10 and Sungei Wang move as far as 7.9 m east (the corner with Jalan Bukit Bintang slides along that street). Eight roads are one-way (`oneway`). Things beside them moved with them: the cube of screens (0.8 m), the second pier of the bridge, two hedges, a pole of the traffic lights (now in the median) | OpenStreetMap has both carriageways going north; the arrows on the lanes and the cars in Street View say otherwise. Places are good to 1.5 to 2 m: measured in pictures from the street, not on the ground |
 | Red board under the beams over the crossing | H 7, V2 (6:55), V6 | 23.7 m long, 1.9 m high, 0.6 m thick, black frame, half round black ends, dark red with white words on both sides, lit at night | The west side of the board in 2026: not known |
 | Net walkway between the beams | H 7, V5 (0:47) | A strip 3.1 m wide, from (−19.25, 1282) just north of the station to (−44.9, 1205), over the crossing | From above it looks like a smooth plate, not like a net (there is no cut-out material in stations). How far it goes south in reality: not known. The shared code draws no walkway along the rest of the line |
-| The two columns of the crossing (K0, KN) | H 7, V8 | A black coat, a black head under the beams and a cube of screens on each | They stand on the columns of the map. The real ones are 8 m (K0) and 4 m (KN) away. The pictures on the screens are made up |
+| The two columns of the crossing (K0, KN) | H 7, V8 | A black coat, a black head under the beams and a cube of screens on each | They stand on the real columns now (K0 at (−27.8, 1253.2), KN at (−40.8, 1213.8), moved in the entry). The pictures on the screens are made up |
 | Both ends of the deck | H 7, V3, V5 | Cream bands with a bow below, a green plate with the name in the middle, white plates up to the platforms. The platform ends are open now (a skirt of white metal, grey mesh, pale green glass) and no longer white tubs | The bands sit 2 m too low because the hall is 2 m too low. The colours change over the years (white 2017 to 2018, green 2020 to 2024, cream since April 2026): cream is built |
-| Two long boxes in the planted strip | H 7, V6 | Cream yellow, a bright green north end, adverts | They stand on the road line of the game, which lies about 6 m too far west, under the track (shared data) |
-| The rest of the line | H 7 | Not changed by this work | The white barrel roof, the flat brown underside, the columns beside the track, the recess, rails and brackets on the beams: see "Needed from the shared code" |
+| Two long boxes in the planted strip | H 7, V6 | Cream yellow, a bright green north end, adverts | They stand beside the road where it really is now. Not looked at again from the street by night |
+| The rest of the line | H 7 | Not changed by this work | The recess, rails and brackets on the beams, and the columns of the line further away: see "Needed from the shared code" |
 
 ## Sungei Wang
 
@@ -118,7 +129,7 @@ Code: `crossing.js`, `look.js` (the pictures), `street.js` (hedges, railings, la
 
 The real way, from chapter 6.1 of the handover. The game has the same shape except where it says so.
 
-- The monorail station has two street stairs, A in the west and C in the east. Both go **down to the north**. In the game the feet of both stairs are 10 to 12 m too far south.
+- The monorail station has two street stairs, A in the west and C in the east. Both go **down to the north**. In the game the feet are at z 1277.3 (C, real 1278 to 1280) and z 1288.9 (A, real 1283, 6 m too far south). A robot walks from both doors to both platforms and back (`tests/monorail.test.js`).
 - From the east hall: south door, walkway A, platform B. Real: 10 steps down. Game: level.
 - From B to the **east**: 13 steps up, a landing, two narrow flights further up, into Lot 10. From B to the **west**: 4 steps down, the bridge over the street, the west junction.
 - At the junction: **straight on** to the upper door of Sungei Wang (no steps), or **north up a ramp** (no steps) to the west hall, with the lift beside it.
@@ -129,11 +140,57 @@ The test "the guide finds a way from the crossing to every entrance" passes. A r
 
 ## Weak devices
 
-The whole street counts: `far` 27,895 triangles on strong devices (limit 40,000) and 9,797 on weak ones (limit 10,000), `near` 25,479 and 8,276
+The whole street counts: `far` 27,687 triangles on strong devices (limit 40,000) and 9,691 on weak ones (limit 10,000), `near` 25,379 and 8,176
 (limits 30,000 and 10,000). **The street is at its limit for weak devices.** Anything new needs a trim elsewhere. Trims so far: fewer ledges at
 Redland and the hotels beside WOLO, 8 bands on the red tower, plain roofs on the bridges, a plain dark ramp in place of the steps at Sungei Wang,
 fewer corners at Starhill, less detail at Pavilion and Fahrenheit 88. "lowest" was looked at in the game for the crossing, the station and the
 bridges, Sungei Wang with its stairs, Fahrenheit 88, Starhill and Pavilion: all read well, with fewer details.
+
+The shell of the monorail station (what is seen from the street) has 3,704 corners on weak devices and 7,924 on strong ones. The shell of the shared code
+has 6,080 on both. The old round roofs over the stairs and the lone column are gone from `monorail()` in the street's `far`, so that part of the street
+is a little lighter than before. `npm run check:devices` was not run.
+
+### How heavy the monorail station is, in triangles (25 December 2026)
+
+The leader asked for it after the Surface measured this street ([devices.md](devices.md#everything-joined): the picture on the platform has 80,000
+triangles more than on `main`, 308,000 to 389,000). Counted with the helpers of the tests (`tests/built.js`, the same way as `tests/stations.test.js`),
+and in the game with `renderer.info`.
+
+| What | Strong devices ("medium", "high") | Weak devices ("low", "lowest") |
+| --- | --- | --- |
+| The usual shell of the shared code | 3,040 | 3,040 |
+| The shell of this station (strong: roof 2,448, deck 304, ways 900, the rest 324) | 3,976 | 1,856 |
+| `far` of the street: the old round roofs over the stairs and the lone column are gone | −210 | −108 |
+| **What the new station adds to one picture** | **+726** | **−1,292** |
+| The room of the platform, the same with both shells | 6,112 | 6,112 |
+
+- On the platform of the monorail the whole picture has 387,619 triangles on "medium" (the main pass, `renderer.info.render.triangles`, one
+  direction, with the new station). The station is 0.2 % of it. The extra 80,000 do not come from the station. They come from the file of the street, which is older
+  (`bukit-bintang-looks`).
+- **Where the weight of the street is** (strong / weak): `far` 27,687 / 9,691 and `near` 25,379 / 8,176.
+
+  | Part | Strong | Weak |
+  | --- | --- | --- |
+  | `far`: the fronts of the malls | 18,479 | 6,487 |
+  | `far`: the footbridges | 8,240 | 2,720 |
+  | `far`: the ends, bands and boxes of the monorail platform | 884 | 400 |
+  | `near`: Jalan Alor (stalls, tables, lanterns) | 6,170 | 1,368 |
+  | `near`: parked motorbikes, two rows of 11 and 9 | 3,840 | 504 |
+  | `near`: the rails of the footbridges | 2,782 | 790 |
+  | `near`: hedges | 2,080 | 800 |
+  | `near`: railings | 1,212 | 636 |
+  | `near`: Pavilion, Sungei Wang, the crystal fountain | 1,120, 1,115, 1,112 | 184, 220, 278 |
+  | `near`: Lot 10, Fahrenheit 88, Starhill | 772, 540, 360 | 308, 144, 108 |
+  | `near`: the 64 shop signs | 640 | 640 |
+  | `near`: the rest (stalls, bus stops, posts, paving, lamps) | about 2,900 | |
+
+- **Nothing in the station costs much and shows little.** Most of the roof is the white bows and the slanted posts under it, and those are what one
+  sees from the platform. Nothing was taken out.
+- **Why the whole street counts, also what is behind you:** `far` and `near` of a file are one mesh each (`meshOf()` in `src/world/built.js`), so a
+  part like Jalan Alor (250 m from the platform) is drawn in every picture inside the site. If the shared code cut `far` and `near` into cells of
+  about 60 m, only the cells in view would be drawn. That would save more than any trim here. It belongs to session C (`src/stations/index.js`).
+- If the street has to get lighter anyway, these show the least for what they cost (strong devices, nothing of it done): the second row of motorbikes at
+  the foot of the monorail (the weak devices go without it): 1,728; wheels of 8 sides in place of 12 on all 20 bikes: 640; the hedges: 2,080.
 
 ## What was checked, and what was not
 
@@ -152,6 +209,25 @@ Not checked:
 - The words of the lesson and of the guide were not read in the game after the change.
 - The names on boards were not checked against the real boards again.
 
+### The monorail station (25 December 2026, branch `bukit-bintang-monorail`)
+
+Checked in the built-in browser of the Mac, on one Mac that other sessions also used:
+
+- `npm test` (370 tests) and `npm run build` pass. `tests/monorail.test.js` is new, 6 tests: the two street stairs have their names and sides; a robot walks
+  with the real walking code from both doors to both platforms and back (8 walks, also in the street before the stairs); nobody walks through the white
+  columns; the camera stays below the roof along both platforms; the shell stays within its budget of corners (strong < 9,000, weak < 4,600). The robot did
+  not stop on the lowest steps of A.
+- Looked at on "high" by day: the station from the north, the east, the west and from above; from the street under the deck; the roof from the platform;
+  the stairs C and A from the street, and C from the stairs. By night (hour 22): A and the platform. On "lowest": the station from the north, A, and the platform.
+- Looked at again in Street View (SV2): both carriageways, the median, the columns, the underside of the deck, the east hall.
+
+Not checked:
+
+- `npm run check:devices`; a phone, Safari, Firefox, Windows.
+- The guide was walked by the robot of the test, not by hand in the game. The arrow of the guide on the steps of A was not watched.
+- By night the roof was seen from the street and the platform only for a moment; the underside of the deck at night, and both stairs from inside by night, not.
+- Nothing was compared with new pictures after it was built, except the road (SV2).
+
 ## Shapes from Blender
 
 **None so far.** Since 25 December 2026 the shared Blender tool may be used (`models/README.md`): all models of one place together at most 150 KB, only for clumsy
@@ -166,22 +242,24 @@ three could be made with the tool later, if somebody finds the code shape clumsy
 
 ## Needed from the shared code
 
-Not in the files of the station. Session C owns them. In this order:
+Not in the files of the station. Session C owns them. What is done is marked.
 
-1. **Raise the hall floor of MR6 by about 2 m.** `shared/station.js` puts the hall floor of every raised station 5.4 m below the rails, here y 56.35. Real is 57.5 (west hall) to 58.4 (east hall). Then: walkway A gets its 10 steps (`BRIDGES` `hall`, `door` and `level` in `bridges.js`), the cream bands at the deck ends (`deck.js`) move up by 2 m, and the doors of the hall can follow the real gates.
-2. **Doors of the hall and the feet of the street stairs** (`src/transit/stations.js`). Real: gate A at z 1301, gate C at z 1293, feet at z 1283 (A) and z 1278 to 1280 (C), both stairs going down to the north. Game: both doors at u = 0, the feet 10 to 12 m too far south. The doors cannot move while the inner stairs of the shared hall hang on them.
-3. **A switch "this station draws its own roof, deck and columns"** in `src/transit/stations.js`: `vaultRoof` (line 195), `hallShell` (197), `legs` (199), `walkwayShell` (202). Today the white barrel roof, the flat brown underside and the columns beside the track can only be covered, not replaced. The height of the ridge of the real roof is not known (H 17).
-4. **The road under the track.** `move` in `shared/stations.js` moves footpaths only. `mend()` needs a new field that moves the points of a **road** and makes it one-way. The road along Lot 10 lies about 6 m too far west, under the track, and counts as two-way. The 31 MB of map files need not be built again for this.
-5. **The columns along the line:** `beamColumns()` and `stationColumns()` in `scripts/lib/site.mjs`, baked into `public/data/transit.bin`. The real columns near the crossing stand 8 m and 4 m from the ones of the map.
-6. **The whole line:** `monorail()` in `src/transit/track.js:309` should draw the recess, the rails and brackets on the beams and the net walkway along all of the line, not only over the crossing. Beams and platforms are 1.1 to 1.3 m too high. The real station has two halls and a wider hall; the game has one.
+1. **Raise the hall floor of MR6 by about 2 m.** `shared/station.js` puts the hall floor of every raised station 5.4 m below the rails, here y 56.35. Real is 57.5 (west hall) to 58.4 (east hall). Then: walkway A gets its 10 steps (`BRIDGES` `hall`, `door` and `level` in `bridges.js`), the cream bands at the deck ends (`deck.js`) move up by 2 m, the underside of the deck (`shell.js`) rises by 2 m, and the doors of the hall can follow the real gates. **Still open.**
+2. **Doors of the hall and the feet of the street stairs.** *Partly done:* the exits of MR6 are in the entry now (`exits`), both stairs go down to the north and the feet are at z 1277.3 (C) and z 1288.9 (A). Still open: the real gate A is at z 1301 (u = 6.9) and the game puts it at u = 16, because the stairs to the platforms hang on the side walls up to there; so the foot of A is 6 m too far south.
+3. **A switch "this station draws its own roof, deck and columns".** *Done* (`shell` in the file of the station).
+4. **The road under the track.** *Done* (`oneway` and `roads` in the entry; the 31 MB of map files were not built again).
+5. **The columns along the line.** *Done near the station* (`columns` in the entry, seven of the track and five of the station). The columns far from the station still come from `beamColumns()` and `stationColumns()` in `scripts/lib/site.mjs`, baked into `public/data/transit.bin`.
+6. **The whole line:** `monorail()` in `src/transit/track.js:309` should draw the recess, the rails and brackets on the beams and the net walkway along all of the line, not only over the crossing. Beams and platforms are 1.1 to 1.3 m too high. The real station has two halls and a wider hall; the game has one. **Still open.**
 7. **Traffic lights:** `green(j, g)` of `src/life/traffic.js` is not handed to the stations. The lamps of the poles stay dark.
 8. **The ground at Jalan Walter Grenier** is about 2 m too high. The food houses, the canopies and the foot of the big grey roof stand 2 m too high against Lot 10.
+9. `tests/moved.test.js` (session C's file) got one small change: the test "columns of a station move…" takes the `columns` of the Bukit Bintang entry out while it runs and puts them back, because the entry has its own now. `tests/built.js` takes a fourth argument, `options`, like `{ plain: true }`.
 
 ## To do
 
 For the owner: nothing is open about Lot 10's corner. They chose the white folded metal on 25 December 2026, and it is built. If they want the real corner of
 today after it is finished, `corner()` in `lot10.js` is the part to change. The pull request waits for the owner's yes.
 
-For the builder, in this order: the items marked "Not built" in the tables above; the real 10 steps in walkway A after number 1; look at
+For the builder, in this order: the items marked "Not built" in the tables above (for the monorail: the painted columns east of the station, the canopy of Lot 10,
+the small trusses of the roof, the round grey platform at the foot of C); the real 10 steps in walkway A after number 1, and the underside of the deck 2 m higher; look at
 Fahrenheit 88, Starhill, Pavilion and Lot 10 at night; `npm run check:devices` before and after anything that changes the weak numbers;
 one test on a phone at the very end.

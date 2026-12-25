@@ -45,7 +45,7 @@ export const SITES = [
         { name: 'A', x: -177.86, z: 1299.66, a: 0.925 }, { name: 'C', x: -104.47, z: 1304.63, a: 2.49 }, { name: 'D', x: 3.57, z: 1219.42, a: 2.49 },
         { name: 'E', x: 4.36, z: 1196.54, a: 2.454 }, { name: 'F', x: -59.45, z: 1218.18, a: 1.237 },
       ],
-      MR6: [{ name: 'C', u: 0, side: 1, out: 4.6, dir: 1 }, { name: 'A', u: 0, side: -1, out: 11.5, dir: 1 }],
+      MR6: [{ name: 'C', u: 15.4, side: 1, out: 4.6, dir: 1 }, { name: 'A', u: 16, side: -1, out: 11.5, dir: 1 }],
     },
     hide: [
       [-174.9, 1303.1, 3], [-125.5, 1321, 6], [4.4, 1219.6, 5], [0, 1200.4, 4], [-55.6, 1216.6, 3],
@@ -80,6 +80,36 @@ export const SITES = [
     move: [
       [[-58, 1221.1], [-63.4, 1219.6]], [[-63.2, 1203.7], [-63.6, 1206]], [[-60.1, 1202.7], [-61.7, 1207.3]], [[-60, 1202.5], [-61.5, 1207.6]], [[-56.9, 1215.1], [-60, 1210.6]], [[-55.4, 1216.7], [-61.6, 1212]],
       [[-172.7, 1306.4], [-181.8, 1294.5]], [[1, 1200.5], [9.4, 1192.4]], [[4.4, 1221.6], [8.2, 1219.7]], [[3.1, 1222.5], [9.7, 1216]],
+    ],
+    // The road under the monorail, chapter 7.5 of docs/handover/bukitbintang.md: two one-way roads with a planted strip between them. The one on the Lot 10 side
+    // runs south and lies about 6 m too far west in the map, right under the track; the one on the Sungei Wang side runs north already. Taken from
+    // tests/moved.test.js, where it is tried against the map. North of the crossing, seen in Street View (Jun 2024, May 2024): the west carriageway
+    // runs north, the east one south, with arrows on the road and the cars facing the right way; the map has the east one the wrong way round.
+    // The corner moves 7.9 m along Jalan Bukit Bintang because the road moves east: not measured by itself, it follows from the road.
+    oneway: [
+      [-36, 1236.8, -32.6, 1245.8], [-32.6, 1245.8, 0, 1348.9], [0, 1348.9, 15.7, 1398.6], [15.7, 1398.6, 21.4, 1417.6],
+      [-39.4, 1223.2, -37.6, 1230.4], [-52.5, 1171.2, -47.6, 1189.7], [-54.8, 1162.7, -52.5, 1171.2], [-61.1, 1139.8, -59.8, 1147.3],
+    ],
+    roads: [
+      // Lot 10 side, from the crossing southwards. Behind the last column it runs into the map again.
+      [[-36, 1236.8], [-29.7, 1232]], [[-32.6, 1245.8], [-25.3, 1246]], [[0, 1348.9], [0, 1329]], [[15.7, 1398.6], [21.6, 1398.6]],
+      [[21.4, 1417.6], [27, 1417.6]], [[27.6, 1437.1], [33.5, 1437.1]], [[35.3, 1461.5], [38.5, 1461.5]],
+      // Sungei Wang side.
+      [[6.4, 1403.2], [10, 1403.2]], [[0, 1382.9], [0, 1371]], [[-10.6, 1349.3], [-6.8, 1349.3]], [[-11.2, 1347.4], [-7.4, 1347.4]],
+      [[-19.1, 1322.3], [-15.2, 1322.3]], [[-34.5, 1266.4], [-32.5, 1266.4]], [[-37.4, 1258.1], [-35, 1258.1]], [[-39.9, 1250.2], [-38, 1250.2]],
+      // The first corner above slides along Jalan Bukit Bintang. These two points of that street make room, so that it stays straight.
+      [[-28.3, 1230.9], [-26, 1229.1]], [[-33, 1234.7], [-28, 1230.7]],
+      // The lanes that leave this corner northwards go east with it, and so miss the column there. North of the crossing the road keeps 5.3 m
+      // from the axis of the track (Street View, Jun 2024: a narrow median with the columns, then the lanes) and does not cut back under it.
+      [[-36.5, 1234.7], [-30.9, 1229.9]], [[-37.6, 1230.4], [-33.1, 1225.6]], [[-39.4, 1223.2], [-35.5, 1218.4]],
+      [[-47.6, 1189.7], [-44, 1189.7]], [[-52.5, 1171.2], [-49.1, 1171.2]],
+    ],
+    // The columns of the track, to where the real ones stand (chapter 7.2), and those of the station: moved or, without a second place, taken away
+    // (the real ones below the station are in boxes and under the deck, see shell.js).
+    columns: [
+      [[-41, 1217.5], [-40.8, 1213.8, 0]], [[-31.5, 1245.7], [-27.8, 1253.2, 0]], [[-21.8, 1274.1], [-20.3, 1278.9, 0]],
+      [[5.3, 1360.6], [3.9, 1359.6, 0]], [[14, 1389.4], [12, 1386, 0]], [[25.6, 1427.7], [21.4, 1416.1, 0]], [[34.4, 1456.4], [30.5, 1444.8, 0]],
+      [[2.9, 1328.5], [-3.7, 1332.6]], [[-0.7, 1317], [-8.8, 1315.9]], [[-7.9, 1294.1], [-15, 1295.8]], [[-4.3, 1305.6]], [[-11.5, 1282.7]],
     ],
     // No green strips beside the streets here: [x, z, radius].
     town: [-30, 1270, 160],
