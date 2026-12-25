@@ -16,9 +16,9 @@ const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.
 const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin')), transit = zlib.gunzipSync(data('transit.bin'));
 export const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
 
-// change: what is different about the station. file: what it brings of its own.
+// change: what is different about the station. file: what it brings of its own. options: what the stations are told to do, like { plain: true }.
 let files = 0;
-export function built(code, change = () => {}, file = null) {
+export function built(code, change = () => {}, file = null, options = {}) {
   const network = new Network(JSON.parse(transit)), st = network.stations.find((s) => Object.values(s.codes).includes(code));
   change(st);
   if (file) {
@@ -29,7 +29,7 @@ export function built(code, change = () => {}, file = null) {
   const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, chores: {
     add(work, { done }) { for (const _ of work); done(); return { over: true }; }, finish() {}, cancel() {} } };
   world.solids = new Solids(world);
-  const stations = new Stations(network, world, { keepClear() {} }, { plain: false, shadows: false, shells: 100, halls: 100 });
+  const stations = new Stations(network, world, { keepClear() {} }, { plain: false, shadows: false, shells: 100, halls: 100, ...options });
   const s = stations.list[st.id];
   for (const other of stations.list) other.away = Infinity; // there is only this one
   stations.need(s);

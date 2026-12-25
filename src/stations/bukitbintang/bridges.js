@@ -82,7 +82,8 @@ export const BRIDGES = [
 ];
 const by = (name) => BRIDGES.find((q) => q.name === name);
 // Columns the map does not have: [x, z, thickness, colour].
-export const PIERS = [[-20.2, 1338.8, 0.34, 0x414f7c], [4.5, 1346.5, 0.45, 0xb9b6ae], [19.6, 1339.85, 0.45, 0xc9c7c0]];
+// The one in the planted strip is where it was measured (0.3, 1347.7) since the road of the Lot 10 side lies where it really is (shared/stations.js, `roads`).
+export const PIERS = [[-20.2, 1338.8, 0.34, 0x414f7c], [0.3, 1347.7, 0.45, 0xb9b6ae], [19.6, 1339.85, 0.45, 0xc9c7c0]];
 // From the end of a rail to the wall of the station: [x, z], [x, z], metres above the ground.
 const GAPS = [[[-14.12, 1326.61], [-14.22, 1326.3], 6.35], [[-13.36, 1329.05], [-13.26, 1329.36], 6.35], [[3.2, 1321.56], [2.1, 1321.5], 6.5]];
 
