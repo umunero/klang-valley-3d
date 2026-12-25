@@ -141,7 +141,7 @@ export default {
           const rings = us.map((u) => Array.from({ length: N + 1 }, (_, k) => at(u, k / N)));
           const lift = rings.map((r) => r.map(([x, y, z]) => [x, y + 0.14, z]));
           const uv = (r, k) => [[k * 1.2, us[r - 1]], [k * 1.2 + 1.2, us[r - 1]], [k * 1.2 + 1.2, us[r]], [k * 1.2, us[r]]].map(([v, u]) => [u, v]);
-          b.use(0x8e969b, KIND.ribs, { night: 0.06 }).skin(lift, { closed: false, uvs: uv });
+          b.use(raised ? 0x8e969b : 0x6b757b, KIND.ribs, { night: 0.06 }).skin(lift, { closed: false, uvs: uv });
           b.use(0xa3abaf, KIND.ribs, { night: 0.45, lit: 0.3 }).skin([...rings].reverse(), { closed: false });
           b.use(0x6f777c, KIND.paint, { night: 0.3 });
           for (let r = 1; r < us.length; r++) for (const [k, flip] of [[0, true], [N, false]]) {
@@ -151,6 +151,12 @@ export default {
           for (const [r, flip] of [[0, false], [us.length - 1, true]]) for (let k = 0; k < N; k++) {
             const q = [rings[r][k], rings[r][k + 1], lift[r][k + 1], lift[r][k]];
             b.face(flip ? q.reverse() : q);
+          }
+          // A blue band along both eaves, so that the roof shows from the street.
+          b.use(BLUE, KIND.paint, { night: 0.5 });
+          for (const k of [0, 1]) {
+            const [a, c] = [at(from, k), at(to, k)];
+            b.beam([a[0], a[1] + 0.06, a[2]], [c[0], c[1] + 0.06, c[2]], 0.12, 0.4);
           }
           // A strip of glass along the top.
           if (raised && !plain) {
