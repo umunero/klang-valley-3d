@@ -399,8 +399,8 @@ function signs(p) {
     for (const u of at) hang(id, u, 0, [1, 0], ['high'], ['low']);
   });
 
-  // The raised hall: on the frame of the door to the passage, outside for those who come and inside for those who go. In the middle
-  // of the hall one board that hangs would be hidden behind the frame for the first. thick: from the middle of the wall
+  // The raised hall: a board on each side of the frame of its door, outside for those who come and inside for those who go. One
+  // that hangs in the hall would be hidden behind the frame for those who come. thick: from the middle of the wall
   const frame = (u, v, [a, c], thick) => {
     for (const [k, goal, strip] of [[1, 'high', legs.at(-1).high], [-1, 'low', parts.find((q) => q.id === 'upper').high]]) hang('upper', u + a * k * thick, v + c * k * thick, [-a * k + 0, -c * k + 0], [goal], [], [], { flat: true, strip });
   };

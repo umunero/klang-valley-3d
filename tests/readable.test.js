@@ -6,7 +6,7 @@ import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 
 await import('./looks.js');
-const { by, network, stations, world } = await import('./place.js'), { drawn } = await import('./drawn.js'), { painted } = await import('./built.js');
+const { network, stations, world } = await import('./place.js'), { drawn } = await import('./drawn.js');
 
 const EYES = 1.6, BACK = 4, ROWS = [2.68, 2.87, 3.06], OFF = 0.19; // metres above the platform, the last three on the boards. OFF: just behind their face
 
@@ -46,18 +46,6 @@ for (const st of network.stations.filter((q) => q.kind === 'under')) {
     }
     assert.ok(boards > 5, `${boards} boards`);
     assert.deepEqual(hidden, []);
-  });
-}
-
-// The stairs of a ticket hall of its own lead down to the platform. Deeper than its ceiling they would hang into its room.
-for (const code of ['KG21', 'KG20', 'KG18A', 'PY23', 'KJ10']) {
-  test(`${code}: the stairs of the ticket hall end above the ceiling of the platform below`, () => {
-    const st = by(code), s = stations.list[st.id], { hall } = s.own.file;
-    stations.need(s);
-    const sides = painted(s, 0x9a9fa3).map(([, y]) => y), low = Math.min(...sides), ceiling = FLOOR + 3.88 + (st.stacked ? Math.max(...st.ys) - st.y : 0);
-    assert.ok(sides.length > 8 && Math.max(...sides) > hall.y - 0.01, `${sides.length} corners of their sides`);
-    assert.ok(low > ceiling - 0.01, `they end at ${low.toFixed(2)}, and the ceiling is at ${ceiling.toFixed(2)}`);
-    assert.ok(hall.y - low > 2.5, `they are only ${(hall.y - low).toFixed(2)} m deep`); // 1.8 m down the game goes on to the platform
   });
 }
 

@@ -117,8 +117,12 @@ export function* build(t, plan) {
     stairs(t, at, dir, F, -deep, (o) => {
       const W = HALF;
       b.use(0x9a9fa3, KIND.panel, { lit: 0.5 });
-      for (const k of [-1, 1]) flat(b, [[0, 0, k * W], [down, 0, k * W], [down, -deep, k * W], [0, -deep, k * W]], [0, 0, -k]);
+      for (const k of [-1, 1]) {
+        flat(b, [[0, 0, k * W], [down, 0, k * W], [down, -deep, k * W], [0, -deep, k * W]], [0, 0, -k]);
+        o.wall(0, k * W, down, k * W, -deep, 0);
+      }
       flat(b, [[down, 0, -W], [down, 0, W], [down, -deep, W], [down, -deep, -W]], [-1, 0, 0]);
+      o.wall(down, -W, down, W, -deep, 0); // who runs and jumps is here before the picture is dark
       for (const k of [-1, 1]) rail(o, 0, k * (W + 0.06), down + 0.06, k * (W + 0.06));
       rail(o, down + 0.06, -W - 0.06, down + 0.06, W + 0.06);
       b.use(0x1b1e22, 0, { night }).box(down, down + 0.1, 2.15, 2.95, -1.65, 1.65);
