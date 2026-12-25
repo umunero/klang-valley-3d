@@ -9,7 +9,7 @@ import * as usual from '../src/stations/hall/fittings.js';
 import * as more from '../src/stations/hall/wallside.js';
 import { FITTINGS, list, notice, plate } from '../src/stations/hall/plates.js';
 import { Signs } from '../src/transit/signs.js';
-import { Build } from '../src/world/build.js';
+import { Build, KIND } from '../src/world/build.js';
 import { Solids } from '../src/world/solids.js';
 
 const things = { ...usual, ...more };
@@ -191,6 +191,30 @@ test('nothing of the gates stands in a lane: the flaps are open', () => {
       const d = near(pieces(hall), u + x, v);
       assert.ok(d > half - 0.1, `${(half - d).toFixed(2)} m of the lane at ${v.toFixed(2)} are taken`);
     }
+  }
+});
+
+test('a ticket gate is open in its middle, below its arch: one looks through it between two tubes', () => {
+  const u = 31.3, { posts } = things.lanesOf(ROWS[1]), list = pieces(put((t) => things.gateRow(t, F, { u, ...ROWS[1] }))).filter((q) => q.what === 'solid'), v = posts[3];
+  // From the middle of the lane before it to the one behind it, 1.15 m farther.
+  const through = (x, y) => sight(list, [u + x, F + y, v - 0.4], [0, 0, 1]) > 0.8;
+  for (const y of [0.3, 0.6, 0.8]) for (const x of [-0.2, 0, 0.2]) assert.ok(through(x, y), `${y} m over the floor, ${x} m from its middle`);
+  for (const [x, y] of [[0, 0.94], [0, 0.12], [-0.45, 0.5], [0.45, 0.5], [0.07, 0.5], [-0.07, 0.5]]) assert.ok(!through(x, y), `not ${y} m over the floor, ${x} m from its middle`);
+});
+
+test('the arch of a ticket gate is round, not made of flat pieces: where two of them meet, both look the same way', () => {
+  const { posts } = things.lanesOf(ROWS[1]);
+  for (const plain of [false, true]) {
+    const { b } = put((t) => things.gateRow(t, F, { u: 31.3, ...ROWS[1] }), { plain }), looks = new Map();
+    b.pos.forEach((_, k) => {
+      if (k % 3) return;
+      const n = k / 3, [x, y, z] = b.pos.slice(k, k + 3), d = b.dir.slice(n * 4, n * 4 + 3).map((v) => v / 127);
+      if (b.info[n * 4] !== KIND.steel || y < F + 0.69 || posts.every((v) => Math.abs(z - v) > 0.141) || d[2] || d[0] * (x - 31.3) < -0.01 || d[1] < -0.01) return; // the arch is all steel up there that does not look aside, inwards or down
+      const key = [x, y, z].map((v) => v.toFixed(3)).join(' ');
+      looks.set(key, [...(looks.get(key) ?? []), d]);
+    });
+    assert.ok(looks.size > 60);
+    for (const [at, all] of looks) for (const d of all) assert.ok(Math.abs(Math.hypot(...d) - 1) < 0.02 && d[0] * all[0][0] + d[1] * all[0][1] > 0.99, `${plain ? 'weak device, ' : ''}${at}: ${all.map((e) => e.map((v) => v.toFixed(2))).join(' and ')}`);
   }
 });
 
