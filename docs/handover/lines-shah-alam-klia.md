@@ -1,7 +1,7 @@
 # The look of the Shah Alam Line (SA) and of KLIA Transit (KT)
 
 Job 9c, B3, branch `lines-shah-alam-klia` (cut from `lines-kelana-jaya`). Files: `src/stations/lines/shahalam.js`, `src/stations/lines/klia.js`,
-`tests/shahalamklia.test.js`. Stations with a file of their own stay as they are: for these two lines that is only KL Sentral (KT1).
+`src/stations/lines/kliasalak.js` (round 3), `tests/shahalamklia.test.js`. Stations with a file of their own stay as they are: for these two lines that is only KL Sentral (KT1).
 
 **Round 2 (25 December 2026, same branch and pull request).** `origin/roof-light` (PR 21) is merged: the blue light of the sky no longer lights what
 stands under a roof, so a colour in a file is now the colour on the screen. The floors, the stone, the walls and the ceilings were chosen again by eye against
@@ -9,6 +9,15 @@ the photos. New: `inside.stairs` (the big walls round the stairs); the shared pi
 columns with a green exit sign, the dark path with dots); the dark strip on the platforms moved to just inside the yellow dots; round white columns with a
 steel ring in the hall of the airport; a darker ceiling at the airport. The colours were chosen by eye next to the photos and checked with the shader as
 pushed in `roof-light` (`materials.js` is not changed here), in a page that was reloaded first.
+
+**Round 3 (25 December 2026, same branch and pull request): the shape of the roofs.** Looked at in photos of Johan Setia, Klang Jaya and Salak Tinggi (only
+looked at, nothing taken). Shah Alam: the roof is no longer the same at both ends. The low end (−u) keeps the slope with the band of louvres; the high end
+(+u) is a straight end wall under a **prow**: the sheet reaches 2.4 m beyond the wall and ends in a point, as in the photos (a steep dark roof that ends in a
+sharp nose over the end of the platform). Salak Tinggi (KT4) has a file of its own now, `kliasalak.js` (`codes: ['KT4']`, the look of the line with another
+roof): a long roof of grey standing seams over each platform that **rises and falls like a wave**, a crest at both ends and one trough between (one wave is
+about 46 m long), an arch across the platform (2.4 m high at a crest), a thin edge, white round columns that reach up to the shell, long white lamps under it.
+KLIA T2 (KT6) has no roof of its own: the six photos of it show only an indoor platform in the terminal (white columns, dark ceiling), nothing from outside,
+so it keeps the deck of the line. The pictures of round 3 are in `check-results/lines/` (names start with `r3-`).
 
 **A trap when you look at colours.** After a jump with the console from a station below ground to a raised one, the light stays dim and yellow
 (`game.world.underground`, `game.travel.inside`, `game.travel.room`). Reload the page before you look. For a while I took this for a bug in the shader
@@ -92,7 +101,8 @@ colour of the data is `#139593`), "KLIA ekspres" purple. (The game has no Ekspre
 - One hall for every station of a kind: the Shah Alam Line has the hall under the platforms (42 m long, 9 to 21 m wide), the KLIA stations a
   bridge over the tracks (10 m long, 16 to 29 m wide). The real halls of the airport are far bigger. The look is only colours, shapes, gates, counter, machines, seats and roof.
 - Nothing with a logo or the words of a brand: boards have the name of the station, "Tickets", "Customer Service" and the like.
-- The roof of the Shah Alam stations is an envelope of the platform. It is a simple one: the real one has more folds than the game needs from 3 to 6 m away.
+- The roof of the Shah Alam stations is an envelope of the platform. It has the prow at one end and the slope at the other (round 3); the side wall that
+  leans and the band of coloured glass under the eave are not drawn. The roof of Salak Tinggi is a plain arch with a wave along it: the real shell is bigger and curls up at the ends.
 
 
 ## Shah Alam Line: what was drawn (`src/stations/lines/shahalam.js`)
@@ -110,7 +120,7 @@ One file for all 20 stations (`lines: ['SA']`). All are raised, so the hall lies
 | Ticket machines | Two steel cabinets with a blue front and screen, a blue board "Tickets · Tiket" over them | machines |
 | Platform | Cream floor, yellow dotted line, a dark dotted strip 1.2 m from each edge, just inside the yellow dots (it stops before the stairs), steel benches back to back on an island | floor |
 | Platform, beside the street | White panels on a grey foot, a band in the colour of the line, a steel rail, and louvres up to the roof | side platforms |
-| Roof | One roof over everything: dark charcoal standing seams, 1 m of eave all around, a steep slope at both ends with a band of louvres in it, dark steel trusses under it (about every 9 m, from screen to screen), a beam in the colour of the line over each platform with long white lamps. It is 3.7 m over the platform at the eave and more than 5 m in the middle | roof from inside and outside |
+| Roof | One roof over everything: dark charcoal standing seams, 1 m of eave all around, a slope with a band of louvres at the low end (−u), and a straight end wall with a panel of louvres under a prow at the high end (+u: the roof reaches 2.4 m beyond the wall and ends in a point), dark steel trusses under it (about every 9 m, from screen to screen), a beam in the colour of the line over each platform with long white lamps. It is 3.7 m over the platform at the eave and more than 5 m in the middle | roof from inside and outside |
 | Screens | White louvres on a grey foot with a thin red line, along the outside of the outer tracks (island stations). With a side platform the wall behind it does this | island platform |
 | Boards | Blue boards with white words (`signs`), a red board for customer service | signs |
 
@@ -124,22 +134,22 @@ then weak devices; on weak devices the guide has no dots and the columns are pla
 
 | Station | Usual (in + out) | Mine, normal | Mine, weak | Change |
 | --- | --- | --- | --- | --- |
-| SA1 (one platform) | 4,812 + 3,958 | 6,576 + 1,790 | 4,258 + 1,548 | −404 and −2,964 |
+| SA1 (one platform) | 4,812 + 3,958 | 6,576 + 1,792 | 4,258 + 1,548 | −402 and −2,964 |
 | SA15 (two platforms) | 7,042 + 4,168 | 10,080 + 1,684 | 5,958 + 1,528 | +554 and −3,724 |
-| SA17 (island) | 5,292 + 4,262 | 7,656 + 1,980 | 4,732 + 1,626 | +82 and −3,196 |
+| SA17 (island) | 5,292 + 4,262 | 7,656 + 1,984 | 4,732 + 1,628 | +86 and −3,194 |
 
 The limit is 5,000 more (1,500 on weak devices): the largest change is +554 (SA15). The largest station is SA15 with 11,764 triangles in all, on normal.
 The dots are the most of it (10 small boxes for every metre of path): `pattern: 'ribs'` would be about 2,000 triangles cheaper at SA15.
 
-**Not the same as the real station, or not known:** the roof is a simple hipped roof (the real one has more folds; "steep at one end" is drawn at both ends);
+**Not the same as the real station, or not known:** the roof has the prow at one end and the slope at the other, but not the other folds of the real one (the leaning side wall, the coloured glass under the eave);
 the columns are the shared square ones; the real green exit sign is a long board near the top, the game's is a small board on the two faces along the hall, and the map boards on black plinths beside the columns are not drawn; the escalators and the covered links to the street
 (`shell.ways`) keep the usual look, so their roofs are pale and the roof of the platform is dark; the band of the booth says "Customer Service" and not the
 name of the station; the blue of the signs is a guess from photos; the stairs are the usual ones.
 
-## KLIA Transit: what was drawn (`src/stations/lines/klia.js`, `kliabts.js`)
+## KLIA Transit: what was drawn (`src/stations/lines/klia.js`, `kliabts.js`, `kliasalak.js`)
 
 `klia.js` is for the whole line (`lines: ['KT']`): KT3, KT4, KT5, KT6. `kliabts.js` (`codes: ['KT2']`) is the same look with another roof for Bandar
-Tasik Selatan, which has a white canopy in the photos. KT1 KL Sentral has a file of its own (PR 5) and keeps it. All five stations stand on the ground,
+Tasik Selatan, which has a white canopy in the photos; `kliasalak.js` (`codes: ['KT4']`) the same with the wave roof of Salak Tinggi. KT1 KL Sentral has a file of its own (PR 5) and keeps it. All five stations stand on the ground,
 with a ticket hall on a bridge over the tracks. Kept smaller than the Shah Alam Line, as asked: about as heavy as the usual station.
 
 | Part | What the game shows now | From the photos |
@@ -153,8 +163,9 @@ with a ticket hall on a bridge over the tracks. Kept smaller than the Shah Alam 
 | Customer service | A plain office window in the wall, under a magenta band with the words "Customer Service" and "Khidmat Pelanggan" (`parts.js`, kind `window`: flat, made for the 1.2 m of the end walls of a hall on the ground) | Salak Tinggi |
 | Ticket machines | Two kiosks with a magenta head, a blue board "Tickets · Tiket", a map of the line | |
 | Platform | Light grey floor, yellow-orange line, steel benches, boards | all three |
-| Roof | A flat concrete deck with beams under it, a dark soffit and a thin edge in the colour of the line (teal), on white round columns. The columns stand where the usual posts stand (`t.posts`), so the benches keep clear of them. At the airport the columns stand in the middle, two beside the stairs | Putrajaya & Cyberjaya, Salak Tinggi, KLIA T2 |
+| Roof | A flat concrete deck with beams under it, a dark soffit and a thin edge in the colour of the line (teal), on white round columns. The columns stand where the usual posts stand (`t.posts`), so the benches keep clear of them. At the airport the columns stand in the middle, two beside the stairs | Putrajaya & Cyberjaya, KLIA T2 |
 | Bandar Tasik Selatan | The canopy of `parts.js` (`roof('shed')`) in white: round posts, light struts, a pale ribbed roof, an edge in teal | Bandar Tasik Selatan |
+| Salak Tinggi | A shell of grey standing seams over each platform (`kliasalak.js`): an arch across, a wave along (crests at both ends), a thin grey edge, a light soffit with long lamps, the white round columns of the line reaching up to it | Salak Tinggi |
 
 **Cost** against the usual station (inner + outer triangles; normal, then weak devices):
 
@@ -162,29 +173,31 @@ with a ticket hall on a bridge over the tracks. Kept smaller than the Shah Alam 
 | --- | --- | --- | --- | --- |
 | KT2 | 5,264 + 2,526 | 5,288 + 2,238 | 4,326 + 1,918 | −264 and −1,546 |
 | KT3 | 5,142 + 2,526 | 5,262 + 2,014 | 4,300 + 1,726 | −392 and −1,642 |
-| KT4 | 5,214 + 2,526 | 5,284 + 2,014 | 4,324 + 1,726 | −442 and −1,690 |
+| KT4 | 5,214 + 2,526 | 5,284 + 2,654 | 4,324 + 1,822 | +198 and −1,594 |
 | KT5 | 3,924 + 1,826 | 5,231 + 1,442 | 4,042 + 1,298 | +923 and −410 |
 | KT6 | 3,554 + 1,762 | 4,668 + 1,378 | 3,566 + 1,234 | +730 and −516 |
 
 **Not the same as the real station, or not known:** no glass doors at the edge of the platform of KLIA T1 (the game has no such piece, and the trains
 would have to open them); the columns of the airport hall are few (8 and 4), the real hall has many more, about 1 m wide with panel joints, here 0.84 m and smooth;
 the hall is 10 m long for every station, the real ones at the airport are far bigger; the roof of Putrajaya & Cyberjaya is drawn with the same deck as
-Salak Tinggi and KLIA T2, which have a different roof in the photos, but not in a way that I could tell apart from 3 to 6 m away; the posts of the canopy
+KLIA T2 (its photos show only an indoor platform, so nothing is known about a roof); the posts of the canopy
 at Bandar Tasik Selatan do not lean; the "triangles" at the foot of the real halls (a pattern in the concrete) are not drawn; the colours of the stone
 and of the bronze are guesses from photos; "KLIA Ekspres" does not exist in the game, so there is no purple board.
 
 ## What was checked
 
-- `npm test` (475 tests) and `npm run build` pass. Never `npm run check:devices`: the lead does it.
+- `npm test` (479 tests) and `npm run build` pass. Never `npm run check:devices`: the lead does it.
 - `tests/shahalamklia.test.js`: weight of every kind of station against the usual one (normal and weak), the parts that mark each look (flaps, booth,
   magenta, bronze, dark triangles), the roof over the heads, trusses, screens, columns where the usual posts stand, seats clear of the columns; round 2:
   the dark strip on the platforms (0.95 to 1.45 m from a track edge, none inside the stairs), the airport columns (steel ring only at KT5 and KT6,
-  place, 1.1 m beside the stairs, solid, people can still walk, white at the top), the colours of the walls round the stairs.
+  place, 1.1 m beside the stairs, solid, people can still walk, white at the top), the colours of the walls round the stairs; round 3: the prow (the roof reaches
+  further at +u than at −u), the wave of Salak Tinggi (crests, height, the heads of the columns under the sheet).
 - By eye, in the running game, after the merge of `roof-light` (the page reloaded before each look): SA17 by day (hall, counter, gates, booth,
   platform), SA1 by day (street, platform, roof, hall, gates) and by night, SA17 on "lowest" (hall, gates, platform); KT3, KT4, KT5, KT6 by day (hall,
   gates, platform, street). Each time 3 to 6 m away, next to a photo. Round 1 looked at SA17, SA15, KT3 and KT5 by night, before `roof-light`.
-  Pictures: `check-results/lines/` (not in git).
-- **Not checked:** SA15 and KT2 in round 2, the other 17 stations of the Shah Alam Line (only by the tests), the KLIA stations at night and on "lowest" in round 2,
+  Round 3, by eye: SA17 from outside (both ends, the side, from above) and from the platform; SA15 by day and by night (hall, platform, roof, both ends,
+  from above); KT4 by day (platform, roof, hall, both ends, from three sides) and by night. Pictures: `check-results/lines/` (not in git).
+- **Not checked:** KT2 in rounds 2 and 3, the other 17 stations of the Shah Alam Line (only by the tests), the KLIA stations other than KT4 at night and on "lowest" in rounds 2 and 3,
   SA17 at night (my first night pictures were day: the sky does not change while the free camera is on), the phone, Safari and Firefox,
   `npm run check:devices`, a ride in a train past these stations. The real stations were never visited: all from photos.
 
@@ -195,7 +208,7 @@ and of the bronze are guesses from photos; "KLIA Ekspres" does not exist in the 
 - The airport columns of `klia.js` are drawn by hand because `columnSpots` puts a row at fractions of the hall width and one column for each `every`
   metres of a hall of only 10 m; the clearances of `blocks()` (gates, machines) are better than my check for the stairs only. A `rows` option with metres
   (not fractions) would let `klia.js` use `columns()`.
-- `shell` tools do not know which station they build. A line file cannot give one station its own roof, so Bandar Tasik Selatan needed a file of its own
+- `shell` tools do not know which station they build. A line file cannot give one station its own roof, so Bandar Tasik Selatan and Salak Tinggi each needed a file of their own
   (`codes`). A `t.station` (the code) in the tools of `shell` would do. It would also let the roof show the name of the station (the screens of the Shah Alam Line carry
   it in red letters).
 - At the stations of a `vault` style (all of the Shah Alam Line) `t.posts` is empty: the game gives no places for posts and the benches can stand anywhere
