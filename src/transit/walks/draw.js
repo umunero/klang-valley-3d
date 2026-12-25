@@ -76,8 +76,9 @@ export function side(t, [x0, z0], [x1, z1], y0, y1, { gaps = [], hex = C.wall, b
 }
 
 // Closed stairs from the foot (x0, y0) to the head (x1, y1) between z0 and z1: steps with an escalator on
-// one or on both sides. cap: the walls end here, where the stairs come out in a room above.
-export function* flight(t, { x0, x1, y0, y1, z0, z1, high = 3.1, cap = Infinity, sides = [true, true], posters = false, hex = C.white, deep = y0 - 0.4, seed = 0 }) {
+// one or on both sides. cap: the walls end here, where the stairs come out in a room above. light: { from, to, windows }, where
+// along them there are windows, and from how high above the steps to how high.
+export function* flight(t, { x0, x1, y0, y1, z0, z1, high = 3.1, cap = Infinity, sides = [true, true], posters = false, hex = C.white, deep = y0 - 0.4, seed = 0, light = null }) {
   const { b, kit } = t, up = Math.sign(x1 - x0), long = Math.abs(x1 - x0), wide = z1 - z0;
   const h = (x) => y0 + ((x - x0) / (x1 - x0)) * (y1 - y0);
   const [xa, xb] = up > 0 ? [x0, x1] : [x1, x0], two = wide > 3.6;
@@ -99,12 +100,19 @@ export function* flight(t, { x0, x1, y0, y1, z0, z1, high = 3.1, cap = Infinity,
   yield;
   // Where the ceiling meets the room above, the stairs are open to it.
   const end = cap < y1 + high ? x0 + ((cap - high - y0) / (y1 - y0)) * (x1 - x0) : x1;
-  const n = Math.ceil(long / 1.8), cuts = [...new Set([...Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n), end])].sort((p, q) => (p - q) * up);
+  const n = Math.ceil(long / 1.8), within = (x) => (x - x0) * up > 0 && (x1 - x) * up > 0, bright = (x) => !!light && x > light.from && x < light.to;
+  const cuts = [...new Set([...Array.from({ length: n + 1 }, (_, i) => x0 + ((x1 - x0) * i) / n), end, ...(light ? [light.from, light.to].filter(within) : [])])].sort((p, q) => (p - q) * up);
   for (const [k, z] of [[0, z0], [1, z1]]) {
     if (!sides[k]) continue;
     for (let i = 1; i < cuts.length; i++) {
-      const [p, q] = [cuts[i - 1], cuts[i]], top = (x) => Math.min(cap, h(x) + high);
-      b.use(hex, KIND.panel, { lit: LIT }).face([[p, h(p) - 0.05, z], [q, h(q) - 0.05, z], [q, top(q), z], [p, top(p), z]]);
+      const [p, q] = [cuts[i - 1], cuts[i]], top = (x) => Math.min(cap, h(x) + high), over = (m) => (x) => h(x) + m;
+      const strip = (lo, hi) => [[p, lo(p), z], [q, lo(q), z], [q, hi(q), z], [p, hi(p), z]];
+      b.use(hex, KIND.panel, { lit: LIT });
+      if (bright((p + q) / 2)) {
+        const [sill, head] = light.windows.map(over);
+        b.face(strip(over(-0.05), sill)).face(strip(head, top));
+        t.g.use(0xa9c8d0, KIND.glass, { glow: 0.03 }).face(strip(sill, head));
+      } else b.face(strip(over(-0.05), top));
       t.wall(p, z, q, z, Math.max(deep, Math.min(h(p), h(q)) - 0.6), Math.min(cap, Math.max(h(p), h(q)) + high));
     }
   }
@@ -121,6 +129,7 @@ export function* flight(t, { x0, x1, y0, y1, z0, z1, high = 3.1, cap = Infinity,
   let i = seed;
   for (let x = x0 + up * 2.2; (x1 - x) * up > 1; x += up * 2.6) {
     if (h(x) + 3 > cap) break;
+    if (bright(x - 0.4) || bright(x + 0.4)) continue;
     for (const [k, z] of [[1, z0], [-1, z1]]) kit.sign(t, t.ads, kit.poster(i++ * 3 + (k > 0 ? 1 : 0)), [x, h(x) + 1.15, z + k * 0.03], 0.75, 1.45, k > 0 ? 'Z' : 'z');
   }
 }
