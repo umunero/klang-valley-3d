@@ -8,7 +8,7 @@
 
 import { FLOOR } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
-import { ends, gates, guide, stands } from './parts.js';
+import { columns, ends, gates, guide, stands, together } from './parts.js';
 
 const MAROON = 0x8e2434, STEEL = 0xc2c8cb, PANEL = 0xdcdfe0, DARK = 0x2a2d31, GLASS = 0x9fc4cc, LAMP = 0xfff4dc, YELLOW = 0xf2c40e;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
@@ -189,7 +189,8 @@ export default {
     // The big walls round the stairs: a grey a little darker than the light walls, so that the block in the middle of the hall can be seen.
     stairs: 0x9ea2a7,
     // The yellow path for blind people from the gates to the stairs.
-    more: guide(),
+    // Tall round columns of steel in the halls, as in the photos of Awan Besar and Muhibbah, and the path for blind people.
+    more: together(columns({ kind: 'round', color: 0xc1c8cc, foot: 0x6d7479, wide: 0.5, every: 14, rows: [0.25, 0.75] }), guide()),
     gates: gatesAndSign,
 
     // At the end walls: a red office with a big window and a white ledge, ticket machines, a tall map, adverts.

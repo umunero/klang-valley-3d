@@ -12,6 +12,7 @@ import ampang from '../src/stations/lines/ampang.js';
 import sripetaling from '../src/stations/lines/sripetaling.js';
 import pudu from '../src/stations/lines/ampang-pudu.js';
 import bukitjalil from '../src/stations/lines/ampang-bukitjalil.js';
+import louvres from '../src/stations/lines/ampang-louvres.js';
 import ioi from '../src/stations/lines/sripetaling-ioi.js';
 import tamanperindustrian from '../src/stations/lines/sripetaling-tamanperindustrian.js';
 import puchongperdana from '../src/stations/lines/sripetaling-puchongperdana.js';
@@ -20,9 +21,9 @@ import { built, painted } from './built.js';
 const triangles = (s, part) => s[part].objects.reduce((n, o) => n + o.geometry.index.count / 3, 0);
 // Raised with two side platforms, on the ground with side platforms, on the ground with one island platform; raised with side platforms,
 // raised with an island, raised with one platform at the end of the line.
-const OLD = ['AG13', 'AG12', 'SP15'], NEW = ['SP20', 'SP27', 'SP31'];
+const OLD = ['AG13', 'AG15', 'SP15'], NEW = ['SP20', 'SP27', 'SP31'];
 // The stations with a roof or a hall of their own, and the file of each.
-const OWN = { AG10: pudu, SP10: pudu, SP17: bukitjalil, SP24: ioi, SP26: tamanperindustrian, SP28: puchongperdana };
+const OWN = { AG12: louvres, AG14: louvres, AG10: pudu, SP10: pudu, SP17: bukitjalil, SP24: ioi, SP26: tamanperindustrian, SP28: puchongperdana };
 const NEWER = [sripetaling, ioi, tamanperindustrian, puchongperdana], NEWER_CODES = NEWER.flatMap((f) => f.codes);
 
 // What the usual stations have, before the looks are known.
@@ -30,7 +31,7 @@ const usual = Object.fromEntries([...OLD, ...NEW, ...Object.keys(OWN)].flatMap((
   const s = built(code, undefined, null, { plain });
   return [`${code} ${plain}`, { inner: triangles(s, 'inner'), outer: triangles(s, 'outer') }];
 })));
-for (const file of [pudu, bukitjalil, ioi, tamanperindustrian, puchongperdana, ampang, sripetaling]) knowLine(file);
+for (const file of [pudu, bukitjalil, louvres, ioi, tamanperindustrian, puchongperdana, ampang, sripetaling]) knowLine(file);
 const { network: { stations } } = built('SP20').all;
 const number = (st) => Math.max(...Object.values(st.codes).filter((c) => c.startsWith('SP')).map((c) => +c.slice(2)), 0);
 
@@ -125,10 +126,22 @@ test('the vault of every newer station stands on pale columns that reach from th
   }
 });
 
+test('Miharja and Pandan Jaya have louvres in their windows, the other old halls clear glass', () => {
+  const LOUVRE = 0xd3d8da;
+  for (const code of ['AG12', 'AG14']) assert.ok(painted(built(code), LOUVRE, 'inner').length >= 16, `${code}: louvres in the windows`);
+  for (const code of ['AG13', 'AG15', 'SP15', 'SP20']) assert.equal(painted(built(code), LOUVRE, 'inner').length, 0, `${code}: no louvres`);
+});
+
+test('the newer halls have tall round columns of steel, also on weak devices', () => {
+  const STEEL = 0xc1c8cc;
+  for (const code of ['SP19', 'SP20', 'SP27', 'SP31']) for (const plain of [false, true]) assert.ok(painted(built(code, undefined, null, { plain }), STEEL, 'inner').length > 0, `${code}${plain ? ' on weak devices' : ''}: steel columns in the hall`);
+  assert.equal(painted(built('AG13'), STEEL, 'inner').length, 0, 'the old halls have blue columns');
+});
+
 test('Pudu has a hall with an orange ceiling, Bukit Jalil orange-red arches over a roof of white cloth', () => {
   const ORANGE_CEILING = 0x8f3d2f, STEEL = 0xd9542d, CLOTH = 0xf8f6ef;
   for (const code of ['AG10', 'SP10']) assert.ok(painted(built(code), ORANGE_CEILING, 'inner').length > 0, `${code}: orange ceiling`);
-  assert.equal(painted(built('AG12'), ORANGE_CEILING, 'inner').length, 0, 'the other stations keep the grey ceiling');
+  assert.equal(painted(built('AG15'), ORANGE_CEILING, 'inner').length, 0, 'the other stations keep the grey ceiling');
   const s = built('SP17');
   assert.ok(painted(s, STEEL, 'outer').length > 0, 'orange-red arches');
   assert.ok(painted(s, CLOTH, 'outer').length > 0, 'a white roof');
