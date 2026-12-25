@@ -81,7 +81,10 @@ site and the two stations look nothing alike: `hangtuah` (monorail MR4, `src/sta
   drum with the banner "BBCC - Hang Tuah". Heights are guessed (about 16 m for the hub, 7.4 m for the drum).
 - **The street** (`street.js`): the covered path from A to B with the fence of panels with a star pattern.
 - **LRT** (`hangtuahlrt.js`): the hub as above, and a wide flat red ribbed roof on white posts over the entrance A, with its name board.
-- **LaLaport**: see `docs/places/lalaport.md` (made by a helper session).
+- **LaLaport**: see `docs/places/lalaport.md` (made by a helper session): the real outline with the round bronze west end, the glass along the
+  Grand Steps and the louvre wall along Jalan Pudu. The link ends at its west door (porch floor 6.5 m over the street). The door is shut by an invisible
+  wall, because the mall has no inside; nobody can walk through it. The map's five boxes of the mall and the two grey boxes of the covered link
+  and the covered escalator (`hide` in `shared/stations.js`) are not drawn any more.
 
 Checked: `tests/hangtuah.test.js` (exits near the map, the link line, a robot that walks with the guide from every exit to both
 platforms and back, also at the LRT), `tests/stations.test.js` (triangle budgets); by eye by day and by night on "high" and "lowest"
