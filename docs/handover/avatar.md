@@ -104,8 +104,10 @@ The strong level has about 210 triangles left. A watch, laces, glasses and the m
   starting, with the phone, sitting with the phone. The pictures are in `check-results/avatar/` (not in git); the last sheet is `final-sheet.jpg`
   (before and after: from behind, front and side, walking, on stairs, in a train, and eight pictures from the game).
 - **In the game** (`?3d`, Bukit Bintang): the street by day and by night; the ticket hall of the MRT station; the platform; climbing the stairs
-  (the shirt, the watch); standing in a train at a standing platform; holding on in a train that moves; sitting; on `lowest` by day and by night;
-  **first person**: no body is seen, also when one looks down, so glasses and hair cannot be in the way.
+  and going down the stairs of an exit (the shirt, the watch); standing in a car at a platform; **holding on in a car that moves** (with the last commit
+  of the pull request in place: the right hand goes up to the rail over the aisle); **sitting on a seat of a real car**, seen from the aisle (the
+  hands on the lap, the shirt, the watch and the camera on its strap are right); on `lowest` by day and by night; **first person**: no body is
+  seen, also when one looks down, so glasses and hair cannot be in the way.
 - Faces from 2 m and from 25 cm: calm and friendly, the moustache grey, the lips with a bow. The hem and the slit in walking, running, going up
   and down stairs, sitting: the trousers do not come through the shirt (looked at close from the side seam).
 
@@ -117,10 +119,12 @@ The strong level has about 210 triangles left. A watch, laces, glasses and the m
 - The game in the in-app browser runs at 1.5 pictures a second (software graphics), so nothing about speed was learned from it. Walking and running
   were looked at in the viewer only, the game only showed standing, climbing and the hold in the train.
 - The shadow was looked at only by eye. The depth material of the shadow follows the skin (a test checks that it is there and uses the same bones).
-- The car of the train was not drawn around the avatar in my pictures of sitting and holding on: I moved the avatar and the clock with console
-  helpers. The poses are right in the viewer (with a strap) and the standing picture inside a car is fine.
-- Going down real stairs in the game: the new gait is checked in the viewer (the legs, with the ground going down under the body), not on a
-  real flight of stairs.
+- Sitting was looked at from the aisle only: in a car the camera turns with the view, so I did not get a picture of the front of the sitting man.
+  The car, the seat and the hold on the rail were looked at with console helpers (I put the avatar beside a seat and called `sit()`), not by
+  walking to a seat with the keys.
+- Going down real stairs in the game: the new gait is checked in the viewer (the legs, with the ground going down under the body). On a real
+  flight the game camera stands behind the avatar and the edge of the steps hides the legs, so the gait is not seen there. The pitch of the
+  camera can not go above the avatar (it stops at -0.08), so I could not look down on the legs from over the stairs.
 - In the console, after jumping around with helpers, I saw `Cannot read properties of undefined (reading 'drawRange')` in `World.update`
   (`src/world/world.js` line 235; `grids[...]` has no entry for a far block). Not the avatar. I did not look at it further.
 - Photos: I looked at some pictures of batik shirts in the browser to see where the collar, the yoke, the slits and the buttons are. Nothing was
