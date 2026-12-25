@@ -79,6 +79,20 @@ below ground (Tun Razak Exchange, Maluri, Titiwangsa and others) `plan.js` needs
 - A station can only have one way on foot so far. A second one would take the place of the first, and `tests/passages.test.js` says so.
 - When the page starts, the ways are worked out one by one with a break after each (`waysOneByOne()`), about 10 ms each on this PC.
 
+### Through a single station
+
+A station whose rooms are all built by its own file (`room` with `whole`, a `hall` with an `outline`) can be one place on foot: no dark moment between
+the hall and the platforms, only between the hall and the street. The first one is the MRT station Bukit Bintang,
+`src/transit/walks/bukitbintang.js`. Copy it for the next one.
+
+- `codes` has one station, `numbers` one pair: the names of its platforms, the lower one first.
+- `build([st])` makes parts, points, links, goals and words from the `plan.js` of the station. It draws nothing and hangs no signs: the file of the station does that.
+- `goals.o0`, `o1` … are the exits in the order of `st.exits`, `starts.o0` … the places where one comes in there. `goals.low0` and `low1` are the platforms.
+- Escalators are one part each, with `runs`: 1 up, -1 down. Nobody is led against the steps, and one hears them (`Passage.rolling()`).
+- `s.lifts` of such a station is empty: it has none of the usual escalators.
+- The part `out` is a way up to the street. Its floor ends 4 m over the hall: from 1.8 m on the game goes on in the street.
+- The test is `tests/bukitbintang-walk.test.js`.
+
 ### Signs that people understand
 
 Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows is from that and from the tests.
