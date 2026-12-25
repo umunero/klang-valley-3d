@@ -139,7 +139,7 @@ export function* above(t, b, g, passage) {
   // Small shops along the wall.
   for (const [v, hex] of [[-24.2, 0xb3261e], [-31.8, 0x28508c], [-39.2, 0xb3261e]]) {
     const u = P.u0 + 1.1;
-    b.use(hex, KIND.paint, { lit: LIT }).box(P.u0 + 0.05, u + 0.9, P.y, P.y + 0.95, v - 1.9, v + 1.9).box(P.u0 + 0.05, u + 1.1, P.y + 2.3, P.y + 2.75, v - 2, v + 2);
+    b.use(hex, KIND.paint, { lit: LIT }).box(P.u0 + 0.05, u + 0.9, P.y, P.y + 0.95, v - 1.9, v + 1.9, 'xXYzZ').box(P.u0 + 0.05, u + 1.1, P.y + 2.3, P.y + 2.75, v - 2, v + 2);
     b.use(0x33383d, 0, { lit: 0.7 }).box(P.u0 + 0.05, P.u0 + 0.12, P.y + 0.95, P.y + 2.3, v - 1.9, v + 1.9, 'X');
     // Two shelves, and what stands on them.
     for (const y of [P.y + 1.06, P.y + 1.68]) {

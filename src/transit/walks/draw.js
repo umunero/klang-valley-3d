@@ -162,7 +162,8 @@ export function boards(t, b, g, passage, deep) {
       q.rows.forEach((r, i) => t.kit.sign(at, t.boards, t.partOf(r), [-0.06, y + (n - 1 - i) * h, 0], w, h, 'x'));
       if (!q.back) t.boards.case(at.move, -0.05, 0.05, low - 0.04, top + 0.04, -l, l, blue);
     };
-    const ceiling = (k) => q.floor + (part.platform === undefined || part.deep ? part.high : t.kit.roof(part.platform, q.u - c * k, q.v + a * k));
+    // Up to the ceiling of the room, or to the roof over the platform.
+    const ceiling = (k) => (part.platform === undefined || part.deep ? q.floor + part.high : t.s.st.y + (t.kit.over?.(...at.move(0, top + 0.05, k)) ?? top + 1.1 - t.s.st.y));
     const rods = () => {
       if (!q.back) for (const k of [-0.38 * w, 0.38 * w]) t.boards.case(at.move, -0.015, 0.015, top + 0.04, ceiling(k), k - 0.015, k + 0.015, blue);
     };

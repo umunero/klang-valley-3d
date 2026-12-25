@@ -76,8 +76,7 @@ one, for a station that only adds something to it.
 - `roof`: over the platforms, with its posts and lamps. `deck`: the floor of the ticket hall from below and from the side, and the
   edge over its windows; on the ground also the roof and the ceiling of the hall. `legs`: the columns. `ways`: the covered bridges
   and stairs to the street.
-- `high`: how far the roof is above the platform, for the camera and for the rods the signs hang on: metres, or `(u, v) => metres`.
-  Give it with every `roof` that is not the usual one. Without it both take 3.35 m.
+- `high`: how far the roof is above the platform, for the camera: metres, or `(u, v) => metres`. The signs find the roof by themselves.
 - The platforms, the walls and doors of the hall and the stairs inside stay. The platform lies 1.05 above the rails, the
   ceiling of the hall 2.05 below them, its floor 5.4 (on the ground: 6.9 above, half-sunken: 5.45 above).
 - `t` has more here: `L` (all sizes, see `stationLayout()` in `shared/station.js`), `exits` (each with its `shape`), `galleries`

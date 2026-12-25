@@ -76,8 +76,10 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
 
 ## Better in the whole game
 
-- **Signs hang from something.** At each of the 12 kinds of stations tried, rods of hanging boards ended in the air or went through the roof. Now each
-  ends at the roof or the ceiling above it, at all stations. A station with its own roof (`shell.roof`) has to say how high it is: `shell.high`.
+- **Signs hang from something.** The rods of hanging boards ended in the air or went through the roof. Now each ends at what is above it, at all 175
+  stations (3,540 boards looked at). Over the platforms of raised stations that is the roof that was really drawn (`s.roofAt`, from pull request 23), elsewhere
+  the ceiling. The file of a station has nothing to say for it.
+- **No slits in the stairs.** Beside every escalator to the street one looked down on the road through a gap of 5 cm (`tests/slits.test.js`).
 - No bench stands where people come up the stairs to a platform.
 - A building of the map can be cut open, on the ground, raised, and across the edge of a map tile.
 - `travelator`, `gates` and `sides` in `src/stations/parts.js`.
@@ -105,7 +107,8 @@ After pull requests 10, 7 and 5. Files of other sessions that this branch change
 | `docs/places/` | what is walked now |
 
 - `shared/stations.js` and `tests/klsentral.test.js`: pull requests 5 and 7 are already joined here, take this version.
-- `bukit-bintang-monorail` has a `shell.roof` of its own: it needs `high`, or its signs hang 3.35 m below nothing.
+- Pull requests 21 (`roof-light`) and 23 (`exits-clear`) are in this branch too, because 23 and the walks change the same lines of `src/transit/stations.js`.
+  Both measured how high the roof is over a board. Here is one version of it: the one of pull request 23 for the platforms, this one for halls and ways.
 
 ## Not checked
 
