@@ -416,9 +416,20 @@ const overlap = ([a0, a1, c0, c1], [b0, b1, d0, d1]) => a0 < b1 - 1e-6 && a1 > b
 // The bodies of the stairs in the hall, where there are any (above the ground the stairs begin in the hall).
 const bodies = (s) => (s.L.raised ? s.L.stairs.map(({ u0, u1, v }) => [Math.min(u0, u1), Math.max(u0, u1), v - STAIR / 2, v + STAIR / 2]) : []);
 
+// Runs a piece that is cut into pieces to its end and gives its value.
+const finish = (g) => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
+
+test('guidePaths works in pieces: it yields after every gate, and the result comes at the end', () => {
+  const { s, room } = furnished('KJ33'), g = guidePaths(s, room, GUIDE);
+  let steps = 0, r = g.next();
+  while (!r.done) { steps++; r = g.next(); }
+  assert.ok(steps >= 1, 'no break between two gates');
+  assert.ok(r.value.ways.length > 0 && r.value.lines.u.length + r.value.lines.v.length > 0, 'the result is at the end');
+});
+
 test('the guide path leads from every gate to the foot of every stair, straight, in right angles, and never through what stops people', () => {
   for (const code of HALLS) {
-    const { s, room } = furnished(code), { ways, goals, lines } = guidePaths(s, room, GUIDE), solid = [...blocks(s, room, { stairs: false }), ...bodies(s)];
+    const { s, room } = furnished(code), { ways, goals, lines } = finish(guidePaths(s, room, GUIDE)), solid = [...blocks(s, room, { stairs: false }), ...bodies(s)];
     assert.ok(goals.length > 0 && goals.length === s.L.stairs.length, `${code}: ${goals.length} goals for ${s.L.stairs.length} stairs`);
     for (const [i, goal] of goals.entries()) assert.ok(ways.some((w) => near(w.at(-1), goal.end)), `${code}: no path to stair ${i} at ${goal.end}`);
     // Each way starts where a lane comes out of the gates, and every gate has one.

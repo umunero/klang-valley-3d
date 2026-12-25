@@ -502,10 +502,10 @@ const ROOF = { post: 0x1f4f9e, truss: 0x1f4f9e, rod: 0xc8242f, sheet: 0xcfd3d4, 
 
 // A post that forks at the top like a tree: the trunk goes up to h, a collar, then thin branches to the places [u, y, v] under the roof.
 // Weak devices get a trunk with fewer sides and no collar.
-function fork(t, o, u, v, h, ends) {
+function fork(t, o, u, v, h, ends, foot = FLOOR) {
   const { b, plain } = t;
   b.use(o.post, KIND.steel, { night: 0.4 });
-  b.tube([u, FLOOR, v], [u, h, v], 0.17, 0.14, plain ? 6 : 10, false);
+  b.tube([u, foot, v], [u, h, v], 0.17, 0.14, plain ? 6 : 10, false);
   if (!plain) b.tube([u, h, v], [u, h + 0.22, v], 0.14, 0.085, 10, false);
   b.use(o.truss, KIND.steel, { night: 0.4 });
   for (const e of ends) b.tube([u, h + (plain ? 0 : 0.2), v], e, 0.065, 0.04, plain ? 4 : 6, false);
@@ -585,10 +585,13 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
       for (const u of list) {
         yield;
         const r = ring(u), [a, c] = [p.a(u), p.b(u)];
-        const post = (v, h) => {
+        // Where a stair of a raised station comes up through the platform the post stands on its steps, not in the air: it starts at the height of the step there.
+        const stair = L.raised ? L.stairs.find((q) => q.platform === i && u > Math.min(q.u0, q.u1) && u < Math.max(q.u0, q.u1)) : null;
+        const foot = stair ? Math.min(FLOOR, FLOOR + ((stair.u1 - u) / (stair.u1 - stair.u0)) * (L.hall.y - FLOOR)) : FLOOR;
+        const post = (v, h, from = FLOOR) => {
           b.use(o.post, KIND.steel, { night: 0.4 });
-          if (o.round) b.tube([u, FLOOR, v], [u, h, v], 0.17, 0.15, plain ? 6 : 10, false);
-          else b.box(u - 0.14, u + 0.14, FLOOR, h, v - 0.14, v + 0.14, 'xXzZ');
+          if (o.round) b.tube([u, from, v], [u, h, v], 0.17, 0.15, plain ? 6 : 10, false);
+          else b.box(u - 0.14, u + 0.14, from, h, v - 0.14, v + 0.14, 'xXzZ');
         };
         const arm = (v0, v1, y0, y1, w, h) => b.beam([u, y0, v0], [u, y1, v1], w, h);
         if (island) {
@@ -612,10 +615,10 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
           const v = track > 0 ? a + 0.19 : c - 0.19, tip = track > 0 ? c + 0.9 : a - 0.9, mid = (v + tip) / 2; // 3 cm in: no face in the plane of a fence at the back
           if (o.tree) {
             const along = plain ? [] : [-1.9, 1.9].map((d) => [u + d, under(ring(u + d), v) - 0.04, v]);
-            fork(t, o, u, v, FLOOR + 2.4, [[u, under(r, tip) - 0.06, tip], [u, under(r, mid) - 0.08, mid], ...along]);
+            fork(t, o, u, v, FLOOR + 2.4, [[u, under(r, tip) - 0.06, tip], [u, under(r, mid) - 0.08, mid], ...along], foot);
             continue;
           }
-          post(v, under(r, v) - 0.02);
+          post(v, under(r, v) - 0.02, foot);
           b.use(o.truss, KIND.steel, { night: 0.4 });
           arm(v, tip, under(r, v) - 0.1, under(r, tip) - 0.06, 0.12, 0.2);
           arm(v, mid, FLOOR + 2.6, under(r, mid) - 0.08, 0.1, 0.14);
@@ -841,7 +844,7 @@ function router(area, boxes, from, places, turn = 1.2) {
 // The places the guide path goes through, as lines { u: [[v, from, to]...], v: [[u, from, to]...] }, spots [[u, v, 'turn' | 'end']], the
 // ways (lists of corners, from the exit of a lane of the gates to the end of its path) and the goals (where each stair is reached).
 // Used by guide() and by the tests.
-export function guidePaths(s, room, look = {}) {
+export function* guidePaths(s, room, look = {}) { // cut into pieces: it yields after every gate, and its value (what `yield*` gives) is the result
   const o = { ...GUIDE, ...look }, half = o.width / 2, m = half + 0.3, stairs = stairsOf(s), raised = s.L.raised;
   const boxes = blocks(s, room, { stairs: false }).map(([u0, u1, v0, v1]) => [u0 - m, u1 + m, v0 - m, v1 + m]);
   if (raised) for (const { body: [a, b, c, d], k } of stairs) boxes.push([a - (k > 0 ? 0 : m), b + (k > 0 ? m : 0), c - m, d + m]); // open at the foot, where people come
@@ -864,6 +867,7 @@ export function guidePaths(s, room, look = {}) {
       }
       if (best) ways.push(best);
     }
+    yield;
   }
   // Lines of the same place that touch or overlap become one.
   const raw = { u: new Map(), v: new Map() }, spots = new Map();
@@ -894,7 +898,7 @@ export function guidePaths(s, room, look = {}) {
 }
 
 export const guide = (look = {}) => function* (t, room) {
-  const { b, plain } = t, o = { ...GUIDE, ...look }, half = o.width / 2, { lines, spots } = guidePaths(t.s, room, o), Y = 0.02, LIT = { night: 0.85 };
+  const { b, plain } = t, o = { ...GUIDE, ...look }, half = o.width / 2, { lines, spots } = yield* guidePaths(t.s, room, o), Y = 0.02, LIT = { night: 0.85 };
   b.use(o.color, KIND.tile, LIT);
   for (const [v, a, c] of lines.u) b.box(a - half, c + half, Y - 0.004, Y, v - half, v + half, 'Y');
   for (const [u, a, c] of lines.v) b.box(u - half, u + half, Y - 0.004, Y, a - half, c + half, 'Y');
