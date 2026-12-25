@@ -89,10 +89,10 @@ Checked:
   of each of them; no train is left out that can be seen or whose shadow can; the platforms and the sound know the trains wherever one looks; one list for each shape; the
   quick way for trains and player; nothing is worked out for trains out of sight. The real three.js draws them on a pretended graphics chip. 19 faults put into the code
   on purpose, one at a time: a test notices each of them. In `tests/shortway.test.js` the quick way sets up the same for them as three.js does.
-- Old and new side by side in the game, with all trains and the player at the same place in both: 95 pictures at seven places, on "lowest", "low" and "high", by day and by night,
-  in the street, on platforms and through the eyes of the player. 76 are the same dot by dot. The other 19 were not in one of the runs: single dots at Plaza Rakyat, a gate or a
-  stool at the edge of the picture at the monorail, the light just after the start at Bangsar, and the player who had come to stand somewhere else at the monorail by night. Each
-  of these scenes was the same dot by dot in another run, and `main` against itself shows the same kinds of differences.
+- Old and new side by side in the game, with all trains and the player at the same place in both: 140 pictures at seven places, on "lowest", "low" and "high", by day and by night,
+  in the street, on platforms and through the eyes of the player. 137 are the same dot by dot. The other three, all on "high", differ in single dots at the edges of shadows, at
+  most 0.04 % of the picture; `main` against itself does so, too, up to 0.15 %. Who compares pictures like this: wait until the map is loaded, and put the player at
+  exactly the same place. 0.02 mm are enough for single dots all over the picture.
 - Read by somebody who had not written it: the old and the new trains on two pretended chips are the same in 6,829 pictures from places by chance, the body of the player
   in 428,844 poses. They found no fault that one would see, but that no test looked at what reaches the chip, and a small list that was made anew at every picture. Both are mended.
 
