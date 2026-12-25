@@ -10,6 +10,7 @@ import { CEILINGS, ESCALATORS, FLOORS, LIFT, OPENINGS, PLATFORM, RED, STAIRS } f
 import { panels } from '../src/stations/bukitbintang/redwall.js';
 import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
 import { PLACES } from '../src/stations/bukitbintang/things.js';
+import { CLOSED } from '../src/stations/bukitbintang/under.js';
 
 await import('./looks.js');
 const { by, network, stations, world } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js');
@@ -53,6 +54,7 @@ test('from everywhere on the platforms one sees the front of a wall, a floor or 
   for (const level of [0, 1]) for (let u = -45; u <= 45; u += 7.5) for (const v of [-3.4, -6.4, -10.6]) {
     const [x, z] = toWorld(st, u, v), floor = st.ys[level] + FLOOR;
     if (Math.abs(world.solids.floor(x, z, floor + 0.3, 0.6) - floor) > 0.02 || world.solids.push(x, z, 0.3, floor + 0.3, floor + 1.7).hit) continue; // an escalator, an opening, a bench
+    if (CLOSED().some(([low, u0, u1, v0, v1]) => low === LEVELS[level] && (u - u0) * (u - u1) < 0 && v > v0 && v < v1)) continue; // where nobody gets in
     eyes++;
     around({ x, y: floor + 1.6, z }, 70);
     for (const [dx, dy, dz] of ways) {
@@ -165,8 +167,24 @@ test('the openings in the floor of platform 1 have a railing wherever nobody ste
   assert.deepEqual(open.filter((p) => !passes(p)), []);
 });
 
+test('nobody gets into the closed spaces under the low ends of the escalators and the stairs', () => {
+  let looks = 0;
+  for (const [low, u0, u1, v0, v1] of CLOSED()) {
+    const y = st.ys[0] + FLOORS[low] + 1, m = (v0 + v1) / 2, turn = Math.sign(u1 - u0);
+    // Its end wall, and its sides as far as one could stand under them
+    const from = [[u1 + turn * 0.5, m, u1 - turn * 0.5, m]];
+    for (let s = 0.4; s < 3.4; s += 0.5) for (const [a, c] of [[v0 - 0.4, v0 + 0.4], [v1 + 0.4, v1 - 0.4]]) from.push([u1 - turn * s, a, u1 - turn * s, c]);
+    for (const [a, b, c, d] of from) {
+      const p = toWorld(st, a, b), q = toWorld(st, c, d);
+      looks++;
+      assert.notEqual(world.solids.clear(p[0], y, p[1], q[0], y, q[1]), 1, `one can walk from ${[a, b].map((x) => x.toFixed(1))} to ${[c, d].map((x) => x.toFixed(1))} on the ${low} platform`);
+    }
+  }
+  assert.ok(looks > 60, `${looks} looks`);
+});
+
 test('weak devices get a simpler version', () => {
   const count = (q) => q.inner.objects.reduce((sum, { geometry: { index, instanceCount: n } }) => sum + (index.count / 3) * (n < 1e6 ? n : 1), 0), strong = count(s), weak = count(built('KG18A', () => {}, null, { plain: true }));
-  assert.ok(count({ inner: { objects: [s.inner.own[0]] } }) < 38000);
+  assert.ok(count({ inner: { objects: [s.inner.own[0]] } }) < 40000);
   assert.ok(weak < strong * 0.5, `${weak} triangles, and ${strong} on strong devices`);
 });

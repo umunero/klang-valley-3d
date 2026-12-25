@@ -35,6 +35,13 @@ function flight(i) {
 }
 export const endOf = (i, floor) => { const f = flight(i); return f.u(f.meets(FLOORS[floor] + END)); }; // where on the platform its closed space ends
 
+// The closed spaces under the low ends, where nobody gets in: the platform, from where along it (on the floor) to the wall at the end, and from v to v.
+// For the tests.
+export const CLOSED = () => [
+  ...LANES.flatMap(({ of, v, ends }) => Object.keys(ends).map((floor) => { const f = flight(of); return [floor, f.u(f.meets(FLOORS[floor])), f.u(f.meets(FLOORS[floor] + END)), ...v]; })),
+  [UP.low, UP.foot, UP.foot + STOP, UP.v - UP.wide / 2, UP.v + UP.wide / 2],
+];
+
 // For mirror.js. The first half of the stairs, `DEEP` metres from its steps to the black ceiling below it, that begins `OVER` metres above the platform; the lamp
 // in the wall under the first escalator; and of all flights, those farther away first: the foot, whether it goes up to the west, the floor there, its
 // two sides, whether it is black from below, how high it goes, and how high the closed space below it is.
