@@ -142,12 +142,16 @@ arched ribbed roof has many faces and mine are flat boxes.
 
 ## 5. Checked, and not checked
 
-Checked (25 December 2026, `npm test` 447 of 447, `npm run build`):
+Checked (25 December 2026, `npm test`, `npm run build`):
 
 - `tests/lines.test.js` and `tests/linesparts.test.js`: every raised, ground, below and stacked kind with both looks, the triangle limits,
   people in and out by every exit, nothing to walk through, one look per line id.
+- `tests/linesmrt.test.js` (new, 11 tests): every KG and PY station gets the look of its line and none is on both lines; the roof pieces
+  of `mrt/body.js`; a black **chevron at every door** on the floor of its **own level**, also at the stacked PY20 and PY21; **no dark
+  tile over the stairs** at the raised Kajang stations, also on weak devices. Each of these fails when the code is broken on purpose.
 - In the game (port 5182, built-in browser, level **high**), from 3 to 6 m, **by day (11:00) and by night (21:00)**: KG27 Taman Suntex
-  and PY14 Kentonmen (street, platform, gates, hall), KG22 Maluri and PY22 Conlay (entrance, platform).
+  and PY14 Kentonmen (street, platform, gates, hall), KG22 Maluri and PY22 Conlay (entrance, platform), PY20 Ampang Park (both
+  platforms, by day only).
 - On level **lowest**: KG27 (street, hall), PY14 (street, platform, hall), KG22 and PY22 (entrance, platform). The wide panels and the
   fewer posts still read as the line.
 - The sheet `check-results/lines-mrt/sheet.html` (before, after by day, after by night, after on lowest) is a local file and not in the
@@ -155,7 +159,9 @@ Checked (25 December 2026, `npm test` 447 of 447, `npm run build`):
 
 Not checked:
 
-- **PY20 Ampang Park and PY21 Persiaran KLCC** (two levels) only by the tests, not looked at in the game.
+- **PY21 Persiaran KLCC** (two levels) only by the tests (the chevrons on both levels are tested), not looked at in the game. Its twin
+  PY20 Ampang Park was looked at on both platforms: pale floor, black chevrons at the doors, full-height doors with the yellow strip,
+  and it looks right.
 - Of the entrances only exit B of KG22 and of PY22 was looked at. The other exits use the same build (`all`).
 - Safari, Firefox and a phone; no `check:devices` (the order said not to).
 - The look of the stairs and the lift cores, because a look cannot reach them (see below).
