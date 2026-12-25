@@ -1534,8 +1534,8 @@ What is drawn of `far` + `near` at the street on "medium" (mean of eight directi
 - At the platform (left) the same cut gives 52,541 (−37,300); `near` without shadows another −12,200.
 - The calls are of both passes together. More calls cost on weak processors; 4,000 is the softer choice (−29,300 for 18 more calls).
 - The cut costs 17 ms of work for `far` and 11 ms for `near` (in pieces, with `yield`), and 1 to 2.5 % more points, because the corners on the cut are made twice.
-- On "low" and "lowest" there are no shadows, and the cut gives little: 12,300 instead of 14,800 drawn (the pieces are mostly all in the picture), for 19 more
-  calls. So the patch does not cut there.
+- On "low" and "lowest" there are no shadows, and the cut gives little: 12,300 instead of 14,800 drawn (the pieces are mostly all in the picture), for about
+  4 more calls (the street, mean of eight directions). So the patch does not cut there; to try it on the Surface, take `quality.shadows ? ... : [b]` out of the line.
 - Taking the shadows away from `near` (small things: stalls, railings, lanterns, bikes) is a change of the look and the decision of the lead; it is not in the patch.
 - With the cut and a `near` without shadows the lead's count would be about 337,000 at the street (403,000 − 14,700 − 38,700 − 12,200), still 7,000 over the aim.
   Outside these files are: the avatar (6,500 to 11,600, drawn twice), the shells and halls of all stations (`transit/stations.js`: railings 1,560, escalators 900,
