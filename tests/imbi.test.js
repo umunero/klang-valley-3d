@@ -2,9 +2,14 @@
 // Run: node --test tests/imbi.test.js
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
+import zlib from 'node:zlib';
+import { fileOf, takeTile } from '../shared/pack.js';
+import { SITES } from '../shared/stations.js';
 import { Player } from '../src/life/player.js';
 import imbi from '../src/stations/imbi.js';
+import { decode } from '../src/world/tile.js';
 import { built, terrain } from './built.js';
 
 // The tests do not load the files of the stations by themselves.
@@ -59,4 +64,24 @@ test('the guide walks from every exit to every platform, and back', () => {
       assert.equal(walk(s, [...way].reverse()), null, `out through ${e.name} from platform ${platform}`);
     }
   }
+});
+
+// The tile of the map with Times Square (x -1000 to 0, z 1000 to 2000), after the map is put right for the sites.
+test('the 29 buildings of the map that Times Square draws again are gone, and the two low ones in front of the hotel stay', () => {
+  const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
+  const files = new Set(JSON.parse(data('ground.json')).files);
+  const tile = decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(-1, 1, files)}.bin`), -1, 1))), -1, 1);
+  const middle = ({ rings: [ring] }) => {
+    let x = 0, z = 0;
+    for (let i = 0; i < ring.length; i += 2) [x, z] = [x + (ring[i] * 2) / ring.length, z + (ring[i + 1] * 2) / ring.length];
+    return [tile.ox + x, tile.oz + z];
+  };
+  const site = SITES.find((q) => q.id === 'imbi');
+  assert.equal(site.hide.length, 29);
+  // No circle catches a building any more, and no tall building stands in the area of the mall.
+  for (const [cx, cz, r] of site.hide) assert.ok(!tile.buildings.some((b) => Math.hypot(...middle(b).map((n, i) => n - [cx, cz][i])) < r), `a building at ${cx}, ${cz}`);
+  const area = tile.buildings.filter((b) => { const [x, z] = middle(b); return x > -265 && x < 10 && z > 1630 && z < 1870; });
+  assert.equal(area.length, 16, 'the buildings of the map in the area of the mall, after the 29 are gone');
+  assert.ok(area.every((b) => b.h < 100), 'no tower of the map is left');
+  for (const [x, z] of [[-240.2, 1654.6], [-229.9, 1686.6]]) assert.ok(area.some((b) => Math.hypot(...middle(b).map((n, i) => n - [x, z][i])) < 1.5), `the low building at ${x}, ${z} stays`);
 });
