@@ -241,6 +241,9 @@ export const SITES = [
     hide: [[1722.82, 3607.52, 4], [1692.8, 3668.5, 4], [1783.88, 3715.35, 4]],
     // The map draws the steps of Entrance B on top of the ground: they are inside the pavilion, below ground.
     cut: [[1701.35, 3678.75, 16]],
+    // The long escalator from the footway up to the covered bridge of Sunway Velocity over Jalan Cheras (OpenStreetMap way 1060208534, 34 m, 5.8 m up):
+    // the map has the bridge but no way up to it. The file draws it (src/stations/maluri/velocity-near.js), the link only holds the walls.
+    links: [own(wide([[1534.6, 3533.8, 0], [1503.4, 3520.2, 5.8]], 2.2))],
     // The covered way from Entrance C to the LRT hall is at the height of the hall (the file and the walk build it); the map has it 0.5 m up.
     drop: [[1760.4, 3771.7, 1764.5, 3778.7], [1760.4, 3771.7, 1757.8, 3769.9], [1684.1, 3821.7, 1687.9, 3828.6], [1687.9, 3828.6, 1689.5, 3831.3]],
     // AEON (both wings) and Sunway Velocity are shopping centres of 4200 m2 or more: the map would give them shop names that do not exist.

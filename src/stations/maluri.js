@@ -11,14 +11,29 @@ import { aeon, aeonNear } from './maluri/aeon.js';
 import { boards } from './maluri/boards.js';
 import { entrances } from './maluri/entrances.js';
 import { hall } from './maluri/hall.js';
+import { house } from './maluri/link.js';
 import { school, schoolNear } from './maluri/school.js';
 import { parking, stops } from './maluri/street.js';
 import { velocity, velocityNear } from './maluri/velocity.js';
 
+// The way on foot from the MRT to the LRT: the building of Entrance C over the long escalator (link.js), and the covered way over Jalan Cheras.
+// Not known: the real inside of the covered way. The outside has a blue roof, as in the pictures; the sides are grey concrete with glass above.
+const CONCRETE = 0xb9bbb6, BLUE = 0x2f5bb7;
+const covered = { floor: 0xb4b3ad, wall: 0xe6e6e2, outside: CONCRETE, roof: BLUE, windows: [1.1, 2.6] };
+const walk = {
+  legs: {
+    up: { shell: house, windows: null }, // inside the building: no windows
+    landing: { windows: null },
+    bridge: covered,
+    turn: covered,
+    door: covered,
+  },
+};
+
 export default {
   id: 'maluri', x: 1640, z: 3560, r: 330,
   bare: [],
-  boards, entrances, hall,
+  boards, entrances, hall, walk,
   // Below ground: the look of the Kajang Line. Raised: the look of the Ampang Line. Both lines have a look of their own for what a file has once,
   // like the colour of the hanging signs; where they differ, the LRT wins (docs/handover/maluri.md, "Needed from the shared code").
   room: kajang.room, seat: kajang.seat, escalator: kajang.escalator,
