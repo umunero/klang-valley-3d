@@ -8,38 +8,42 @@ import { DOOR, FLOOR, toWorld } from '../shared/station.js';
 await import('./looks.js');
 const { network, stations, world } = await import('./place.js'), { drawn } = await import('./drawn.js');
 
-const EYES = 1.6, BACK = 4; // metres above the platform, and how far people step back
-const USUAL = { rows: [2.68, 2.87, 3.06], off: 0.19 }; // places on the boards, above the platform. off: just behind their face, from the edge of the platform
-const OWN = { KG18A: { rows: [2.4, 2.51, 2.62], off: 0.23 } }; // where a station has boards of its own over the doors
+const EYES = 1.6, BACK = 4, OFF = 0.19; // metres above the platform, metres back from the doors. OFF: just behind the face of the boards
+// Three heights on a board: on the usual ones, and on those of Bukit Bintang, which hang lower, right over the glass.
+const ROWS = [[2.68, 2.87, 3.06], [2.38, 2.51, 2.64]];
 
 for (const st of network.stations.filter((q) => q.kind === 'under')) {
   const s = stations.list[st.id];
   if (s.style === 'KT') continue; // there no doors stand before the train, and the boards hang from the ceiling
 
-  const code = Object.values(st.codes)[0], { rows, off } = OWN[code] ?? USUAL;
-
-  test(`${code} ${st.name}: one can read the boards over the platform doors`, () => {
+  test(`${Object.values(st.codes)[0]} ${st.name}: one can read the boards over the platform doors`, () => {
     const { around, seen } = drawn(st), hidden = [];
     let boards = 0;
     for (const [lv, p] of s.L.platforms.entries()) for (const [e, f] of [[0, p.a], [1, p.b]]) {
       if (p.edges[e] < 0) continue;
       const floor = (st.stacked ? st.ys[lv] : st.y) + FLOOR, k = e ? -1 : 1, at = (u, away) => toWorld(st, u, f(u) + k * away);
       const free = (u, away) => { const [x, z] = at(u, away); return !world.solids.push(x, z, 0.32, floor + 0.45, floor + 1.75).hit; };
-      const board = (u, h) => { const a = at(u, 0.3), b = at(u, off); return seen(a[0], floor + h, a[1], b[0], floor + h, b[1])?.what === 'a sign'; };
+      const board = (u, h) => { const a = at(u, 0.3), b = at(u, OFF); return seen(a[0], floor + h, a[1], b[0], floor + h, b[1])?.what === 'a sign'; };
+      const near = (u) => { const [x, z] = at(u, 2); around({ x, y: floor + 2, z }, 4); };
+      let rows = null;
+      for (let u = -s.L.long; u <= s.L.long && !rows; u += 0.2) {
+        near(u);
+        rows = ROWS.find(([, h]) => board(u, h));
+      }
+      if (!rows) continue;
       let one = null;
       const over = () => {
         if (one && one.not / one.all > 0.15) hidden.push(`platform ${lv}, side ${e}, at ${((one.from + one.to) / 2).toFixed(1)}: ${Math.round((one.not / one.all) * 100)} %`);
         one = null;
       };
       for (let u = -s.L.long; u <= s.L.long; u += 0.2) {
-        const [x, z] = at(u, 2);
-        around({ x, y: floor + 2, z }, 4);
+        near(u);
         if (!board(u, rows[1])) { over(); continue; }
         if (!one) { one = { from: u, to: u, all: 0, not: 0 }; boards++; }
         one.to = u;
         let away = 0.8;
         while (away < BACK && free(u, away + 0.2)) away += 0.2;
-        const eye = at(u, away), to = at(u, off);
+        const eye = at(u, away), to = at(u, OFF);
         for (const h of rows) {
           one.all++;
           const hit = seen(eye[0], floor + EYES, eye[1], to[0], floor + h, to[1]);

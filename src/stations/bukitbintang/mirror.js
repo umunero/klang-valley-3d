@@ -31,8 +31,8 @@ vec3 redAt(float u, float up, float blur) {
   if (u < ${n(REDFROM)}) return vec3(0.42);
   float k = (up - ${n(PATTERN.low)}) / ${n(PATTERN.row)}, j = (${n(PATTERN.from - (PATTERN.slant / PATTERN.row) * PATTERN.low)} - ${n(PATTERN.slant)} * k - u) / ${n(PATTERN.cell)};
   float c = mod(floor(j) + 3.0 * floor(k), 8.0);
-  vec3 one = abs(c - 3.5) < 0.6 ? vec3(0.012, 0.004, 0.004) : c > 6.5 || abs(c - 2.0) < 0.1 ? vec3(0.30, 0.022, 0.016) : vec3(0.23, 0.013, 0.010);
-  return mix(one, vec3(0.20, 0.013, 0.010), smoothstep(0.15, 0.7, blur));
+  vec3 one = abs(c - 3.5) < 0.6 ? vec3(0.012, 0.004, 0.004) : c > 6.5 || abs(c - 2.0) < 0.1 ? vec3(0.30, 0.040, 0.032) : vec3(0.23, 0.026, 0.021);
+  return mix(one, vec3(0.20, 0.024, 0.019), smoothstep(0.15, 0.7, blur));
 }
 
 // The wall with the doors behind the columns: h metres above the platform.
@@ -209,6 +209,8 @@ const ROOM = {
           float pale = smoothstep(0.02, 0.2, diffuseColor.g), near = 1.0 - smoothstep(0.0015, 0.012, wide);
           vec4 a = texture2D(uNoise, vM * 3.1), b = texture2D(uNoise, vM.yx * 5.3 + 0.41);
           diffuseColor.rgb *= 1.0 + pale * near * ((a.r - 0.5) * 0.55 + (b.r - 0.5) * 0.45);
+          // The joints between black tiles are paler than the stone.
+          diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.083, 0.078), (1.0 - pale) * clamp(1.0 - polish * 2.0, 0.0, 1.0));
         }
         // Slats far away are smaller than a dot: there they all take the same colour, or they would flicker.
         if (vInfo.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.054, 0.047), smoothstep(9.0, 26.0, length(vFar)));
@@ -229,8 +231,8 @@ const ROOM = {
         else if (kind == 5) { rough = 0.085; base = 0.55; tint = diffuseColor.rgb * 1.3; }
         else if (kind == 11) {
           vec4 wave = texture2D(uNoise, vM * 0.11);
-          w += (wave.rgb - 0.5) * 0.012;
-          rough = 0.055;
+          w += (wave.rgb - 0.5) * 0.007;
+          rough = 0.065;
           share = 0.8;
         } else share = 0.0;
         w = normalize(w);

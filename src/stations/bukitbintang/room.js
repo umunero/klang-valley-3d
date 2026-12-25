@@ -12,7 +12,7 @@ export const room = {
   high: CEILINGS.lower,
   openings: [[], OPENINGS.upper],
   tunnel: 0.03, // the real tunnel is dark behind the glass
-  build: platform,
+  build: (t, place) => platform({ ...t, b: t.own ?? t.b }, place), // t.own gets the surfaces for strong devices
   leaf,
   display,
   // The surfaces for strong devices, and which pictures they mirror: over the doors, between them, and on the columns.
