@@ -3,7 +3,8 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MACHINES, MAP, OPENINGS, PLATFORM, RAILS, RED, SHAFT, SHOP, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { doorsOf } from '../src/transit/network.js';
+import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MACHINES, MAP, OPENINGS, OVER, PLATFORM, RAILS, RED, SHAFT, SHOP, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
 
 const HEAD = 2.2; // so much room somebody needs over their feet
 const TRUSS = 1.2; // so deep an escalator reaches below its steps
@@ -29,14 +30,14 @@ test('the heights are those of the engineers', () => {
 });
 
 test('the escalators climb at 30 degrees, start on a platform and end in the hall', () => {
-  // Where their handrails end in photos of the platforms, and in the map of the hall (u of the map).
-  const feet = [-20.9, 21.7, 21.7, -23.2, 24, 24], heads = [62.9, 25, 25, 36.7, 51, 51];
+  // Where their handrails end in photos of the platforms, in the map of the hall (u of the map), and in a film of the hall.
+  const feet = [-21.3, 22.1, 22.1, -23.6, 24.4, 24.4], heads = [62.9, 25, 25, 36.7, 51, 51], film = [19.4, -18.7, -18.7, -7.2, 7.6, 7.6];
   assert.equal(ESCALATORS.length, 6);
   for (const [i, e] of ESCALATORS.entries()) {
     const rise = FLOORS[e.high] - FLOORS[e.low];
     assert.ok(Math.abs(rise / Math.abs(e.top - e.foot) - Math.tan(Math.PI / 6)) < 1e-6, e.name);
     assert.ok(Math.abs(e.foot - to(e) * ESCALATOR.rail - feet[i]) < 0.3, `${e.name}: its foot is where the photos show it`);
-    assert.ok(Math.abs(e.top + to(e) * ESCALATOR.rail - (heads[i] + MAP.u)) < 0.6, `${e.name}: its head is where the map shows it`);
+    for (const head of [heads[i] + MAP.u, film[i]]) assert.ok(Math.abs(e.top + to(e) * ESCALATOR.rail - head) < 0.6, `${e.name}: its head is where the map and the film show it`);
     assert.ok(inBox([e.foot - to(e) * ESCALATOR.plate, e.v], BLACK[e.low]), `${e.name}: one steps on from the black floor`);
     // Its comb is at the edge of an opening of the hall, and behind it there is floor.
     const comb = e.top + to(e) * ESCALATOR.comb;
@@ -59,12 +60,28 @@ test('nobody hits their head on the escalators', () => {
         }
         if (e.low !== 'lower' || y > FLOORS.upper - SLAB || OPENINGS.upper.some((ring) => inside([u, v], ring))) continue;
         // The slanted ceiling of the shaft, and the usual one outside of it.
-        const from = u < 0 ? SHAFT.u0 : SHAFT.u1, edge = u < 0 ? -5.7 : 5.5, low = FLOORS.lower + CEILINGS.lower;
+        const from = u < 0 ? SHAFT.u0 : SHAFT.u1, edge = OPENINGS.upper[0][u < 0 ? 0 : 1][0], low = FLOORS.lower + CEILINGS.lower;
         const ceiling = within(u, SHAFT.u0, SHAFT.u1) ? low + (SHAFT.high - low) * Math.min(1, (u - from) / (edge - from)) : low;
         assert.ok(y + HEAD <= ceiling + 0.05, `${e.name}: ${(ceiling - y).toFixed(2)} m below the ceiling at u ${u.toFixed(1)}`);
       }
     }
   }
+});
+
+test('over the two single escalators the ceiling of platform 1 has to rise before the edge of the hole', () => {
+  const low = FLOORS.upper + CEILINGS.upper, seen = [];
+  for (const e of ESCALATORS) {
+    for (const ring of OPENINGS.hall) {
+      if (!sides(e).every((v) => ring.some(([, w]) => w < v) && ring.some(([, w]) => w > v))) continue;
+      // Where the steps pass below the edge of this hole
+      const [edge] = ring.map(([u]) => u).filter((u) => { const y = stepsAt(e, u); return y !== null && y > FLOORS.upper - 0.5 && y < FLOORS.hall - 1 && !inside([u - to(e) * 0.1, e.v], ring) && inside([u + to(e) * 0.1, e.v], ring); });
+      if (edge === undefined) continue;
+      const room = low - stepsAt(e, edge), slanted = stepsAt(e, edge) + OVER;
+      seen.push([e.name, room < HEAD]);
+      assert.ok(slanted < FLOORS.hall - SLAB, `${e.name}: ${slanted.toFixed(2)} is below the floor of the hall`);
+    }
+  }
+  assert.deepEqual(seen.filter(([, tight]) => tight).map(([name]) => name).filter((name) => name.endsWith('single')), ['platform 2 to hall, single', 'platform 1 to hall, single']);
 });
 
 test('the stairs lead from one platform to the other, and the long escalators pass over them', () => {
@@ -106,9 +123,15 @@ test('the walls of the hall do not cross, and everything in it lies inside', () 
   }
   for (const u of COLUMNS.hall) {
     assert.ok(inside([u, COLUMNS.v], HALL));
-    assert.ok(COLUMNS.v - 0.6 - EDGE > 2.5, 'between a column and an opening one can walk');
+    assert.ok(COLUMNS.v - COLUMNS.wide / 2 - EDGE > 2.5, 'between a column and an opening one can walk');
   }
-  for (const u of COLUMNS.platform) assert.ok(Math.abs(u / COLUMNS.every - Math.round(u / COLUMNS.every)) < 0.01 && within(u, PLATFORM.u0, PLATFORM.u1));
+  const doors = doorsOf({ id: 'KG', cars: 4, carLen: 22.6 });
+  assert.equal(COLUMNS.platform.length, 7);
+  for (const u of [...COLUMNS.platform, ...COLUMNS.hall]) assert.ok(Math.abs(u / COLUMNS.every - Math.round(u / COLUMNS.every)) < 0.01);
+  for (const u of COLUMNS.platform) {
+    const near = doors.map((d) => Math.abs(d - u)).sort((a, b) => a - b);
+    assert.ok(within(u, PLATFORM.u0, PLATFORM.u1) && Math.abs(near[0] - near[1]) < 0.1, `the column at ${u} stands in the middle between two doors`);
+  }
   for (const { u, v0, v1 } of GATES) {
     assert.ok(inside([u, v0 + 0.1], HALL) && inside([u, v1 - 0.1], HALL) && within(v1, HALL_WALL, HALL_WALL), 'the gates reach from wall to wall');
     assert.ok(!OPENINGS.hall.some((ring) => ring.some(([a]) => Math.abs(a - u) < 5)), 'before the gates there is room to stand');

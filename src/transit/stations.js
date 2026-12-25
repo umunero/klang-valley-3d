@@ -427,7 +427,7 @@ export class Stations {
       if (Math.abs(u) > L.long + 6 || v < L.v0 - 14 || v > L.v1 + 14) continue;
       for (const [i, p] of L.platforms.entries()) {
         const base = st.stacked ? st.ys[i] : st.y;
-        if (Math.abs(y - base - FLOOR) < 0.9 && v > p.a(u) - 2 && v < p.b(u) + 2 && Math.abs(u) < L.long + 5) return { s, u, v, platform: i, on: true, edges: s.edges.filter((e) => e.platform === i) };
+        if (Math.abs(y - base - FLOOR) < 0.9 && v > p.a(u) - 2 && v < p.b(u) + 2 && Math.abs(u) < L.end) return { s, u, v, platform: i, on: true, edges: s.edges.filter((e) => e.platform === i) };
       }
       if (st.kind === 'under') continue;
       const hall = st.y + L.hall.y;
@@ -1694,7 +1694,7 @@ function* underRooms(t) {
   t.lit = lit;
   b.always = 0.6;
   s.lifts = [];
-  const end = L.long + 5;
+  const { end } = L;
   const bare = s.style === 'KT'; // the airport trains have no platform doors
   // thick: how far its wall stands out. whole: the station draws the whole room itself, here it only gets what people stand on and bump into
   const look = s.own?.file.room ?? {}, thick = look.thick ?? 0, { screens = {}, column = {}, whole = false } = look;
@@ -1803,6 +1803,11 @@ function* underRooms(t) {
           const u = (u0 + u1) / 2;
           sign(t, t.ads, poster(k + st.id), [u, F + 0.35, z(u, far - k1 * 0.05)], 1.0, 1.95, k1 > 0 ? 'z' : 'Z');
         }
+      }
+      // A room that ends before the tunnel begins: from its end wall on there is a wall beside the track.
+      if (end < st.platform / 2 + 8) for (const [u0, u1] of [[long[0], -end], [end, long.at(-1)]]) {
+        const z = (u) => L.at(lane, u) - (st.width / 2 + 0.12) * k1;
+        b.use(0x6f7376, KIND.concrete, { lit: 0.3 }).face([[u0, dy - 0.4, z(u0)], [u1, dy - 0.4, z(u1)], [u1, R, z(u1)], [u0, R, z(u0)]]);
       }
     }
     // End walls
