@@ -114,7 +114,7 @@ the line map and the adverts), the **platform** (floor, edge, line, stands, a pa
 the roof over the platform and the long walls). Where a station is not raised, `shell.roof` hands over to the usual roof.
 
 `mrt/body.js` is a plain builder file and not a look, so it sits in a folder (the game loads `lines/*.js` only). Both lines use it:
-`roofOver` (roof, underside, edge, skylight, lamps), `longWalls` (the long walls in bands: foot, glass, louvres or slats, steel
+`roofOver` (roof, underside, an own colour for the underside near the eaves, edge, skylight, lamps), `longWalls` (the long walls in bands: foot, glass, louvres or slats, steel
 posts; one face per side with upright slats) and `facing` (turns a face to the side the viewer is on). Other lines can use it too.
 
 | | Kajang Line (KG) | Putrajaya Line (PY) |
@@ -152,6 +152,7 @@ walls of a hall in two colours) and `seatBlocks(front, back)` (the platform seat
 
 | File | Stations | What is different |
 | --- | --- | --- |
+| `kajang.js` (every raised KG station) | all 22 | Roof: the underside is **dusty pink** over the outer half of each slope (`eaveUnder` of `roofOver`) and pale grey in the middle (five photos: Taman Connaught, Bandar Tun Hussein Onn, Bukit Dukung, Sungai Jernih, Stadium Kajang) |
 | `kajang-kwasa.js` | KG04 Kwasa Damansara | Hall: thick (0.9 m) round columns in pale olive green, a plain grey floor, no stripes |
 | `kajang-dark.js` | KG06 Kota Damansara, KG12 Phileo Damansara | Hall: a dark polished floor, no light stripes |
 | `putrajaya-jinjang.js` | PY11 Jinjang | Hall: a pale floor with a **dark** path for blind people, white columns and walls |
@@ -161,7 +162,8 @@ walls of a hall in two colours) and `seatBlocks(front, back)` (the platform seat
 | `putrajaya-amber.js` | PY10 Kepong Baru | Platform seats: red blocks with amber ones behind |
 | `putrajaya-blue.js` | PY12 Sri Delima | Platform seats: blue blocks with yellow ones behind |
 
-Looked at in the game (by day, level high, from 3 to 6 m): the hall of KG04 (two views) and of KG12 (two views), the hall of PY11 (two
+Looked at in the game (by day, level high, from 3 to 6 m): the pink roof at KG27 (two colours tried: a rose that is lighter and bluer than it
+is in the photos, because the warm light of the game turns a plain pink into terracotta), the hall of KG04 (two views) and of KG12 (two views), the hall of PY11 (two
 views), the platform of PY06, and the platform of PY17 and PY24 below ground. Not looked at in the game, only tested: PY10, PY12 (same code as
 PY06 with other colours), KG06 (same file as KG12).
 
@@ -208,11 +210,11 @@ and mine are flat boxes.
 
 ## 5. Checked, and not checked
 
-Checked (25 December 2026, after round 3: `npm test` 501 tests pass, `npm run build` works):
+Checked (25 December 2026, after round 3: `npm test` 502 tests pass, `npm run build` works):
 
 - `tests/lines.test.js` and `tests/linesparts.test.js`: every raised, ground, below and stacked kind with both looks, the triangle limits,
   people in and out by every exit, nothing to walk through, one look per line id (or per code).
-- `tests/linesmrt.test.js` (34 tests, round 1 had 11): every KG and PY station gets the look of its line or the small file of its code;
+- `tests/linesmrt.test.js` (35 tests, round 1 had 11): every KG and PY station gets the look of its line or the small file of its code;
   the roof pieces of `mrt/body.js`; a black **chevron at every door** below ground on the floor of its **own level**; **no dark tile over
   the stairs** at the Kajang stations, also on weak devices; the six small files change the colour of the walls (green, red-brown with a
   copper ceiling, orange, white, a brown timber ceiling) and leave all the rest to the line; a **grey band** under the chevrons below ground,
@@ -227,15 +229,15 @@ Checked (25 December 2026, after round 3: `npm test` 501 tests pass, `npm run bu
   the fans and the finer stripes go.
 - Round 3 tests: the columns of Kwasa Damansara and the dark floor of Kota Damansara and Phileo Damansara; the hall of Jinjang; the
   frame behind the exit board at PY15 (fails when `nameFrames` is taken out: checked); the seat colours of PY06, PY10, PY12 (and red at
-  PY14); the walls and ceilings of PY17 and PY24; and that every station of both lines still gets the file of its code.
+  PY14); the walls and ceilings of PY17 and PY24; the pink under the eaves of the roof of a Kajang station on both slopes, and none at Putrajaya
+  (fails without the colour: checked); and that every station of both lines still gets the file of its code.
 - The sheet `check-results/lines-mrt/sheet-round2.html` (before round 2 and after, day, night, lowest) is a local file and not in the
   repository; a copy is in the notes folder of the lead session.
 
 Not checked:
 
-- **Photos seen in round 3 but not built:** (1) a **pink band under the edge of the platform roof** on the Kajang Line (Taman Connaught,
-  Bandar Tun Hussein Onn, Bukit Dukung, Sungai Jernih, Stadium Kajang); (2) **navy round columns on the platform** at Phileo Damansara and
-  Kajang (the platforms have none); (3) at Kwasa Damansara a floor pattern of black and cream triangles in front of the gates; (4) at Chan
+- **Photos seen in round 3 but not built:** (1) **navy round columns on the platform** at Phileo Damansara, Kajang, Taman Connaught and
+  Sungai Jernih (the platforms have none: they need places that keep clear of the stairs, the seats and the doors); (3) at Kwasa Damansara a floor pattern of black and cream triangles in front of the gates; (4) at Chan
   Sow Lin the red-orange ceiling is a feature over the stairs, here it is the colour of the whole room; (5) the teal wall of the hall of
   Titiwangsa (no hall below ground, section 6); (6) the green faceted columns on the platforms of PY06, PY07 and PY13.
 - **Not looked at in round 3:** the streets and exits of any station (only PY15 and Cochrane, by order), the platforms of the Kajang
