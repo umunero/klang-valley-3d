@@ -75,7 +75,9 @@ export const roofOf = (o = {}) => {
           const out = side > 0 ? a : c, over = side > 0 ? c + 1.0 : a - 1.0, z = out - side * 0.5 + (over - out + side * 0.5) * t;
           return [u, FLOOR + (raised ? 3.0 + 1.5 * Math.sin(Math.PI * (0.06 + 0.8 * t)) : 3.0 + 0.55 * t), z];
         };
-        const rings = us.map((u) => Array.from({ length: N + 1 }, (_, k) => at(u, k / N)));
+        // The rings run from the north to the south, whichever side the platform is on: then the sheet shows its top to the sky and its underside to the
+        // platform on both sides (on the south side of a ground station the roof was black from below).
+        const rings = us.map((u) => Array.from({ length: N + 1 }, (_, k) => at(u, side > 0 ? k / N : 1 - k / N)));
         const lift = rings.map((r) => r.map(([x, y, z]) => [x, y + 0.14, z]));
         const uv = (r, k) => [[k * 1.2, us[r - 1]], [k * 1.2 + 1.2, us[r - 1]], [k * 1.2 + 1.2, us[r]], [k * 1.2, us[r]]].map(([v, u]) => [u, v]);
         b.use(raised ? top[0] : top[1], skin, { night: 0.06 }).skin(lift, { closed: false, uvs: uv });
@@ -92,7 +94,7 @@ export const roofOf = (o = {}) => {
         // A band along both eaves (blue), so that the roof shows from the street.
         b.use(band, KIND.paint, { night: 0.5 });
         for (const k of [0, 1]) {
-          const [a, c] = [at(from, k), at(to, k)];
+          const [a, c] = [at(from + 0.01, k), at(to - 0.01, k)]; // 1 cm short of both ends, so that no face lies in the plane of the end of the sheet
           b.beam([a[0], a[1] + 0.06, a[2]], [c[0], c[1] + 0.06, c[2]], 0.12, 0.4);
         }
         // A strip of glass along the top.
