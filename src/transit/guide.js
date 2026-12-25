@@ -356,14 +356,17 @@ export class Guide {
     // The entrance is only known exactly when the station is built.
     if (way.open && points[last] !== goal) points[last] = Object.assign(goal, { left: 0 });
     way.off = Infinity;
-    let next = way.i;
+    let next = way.i, least = Infinity;
     for (let i = Math.max(1, way.i - 1); i <= Math.min(last, way.i + 3); i++) {
       const a = points[i - 1], b = points[i], dx = b.x - a.x, dz = b.z - a.z;
       const t = clamp(((player.x - a.x) * dx + (player.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
       // Under a bridge they are not on it.
       const lost = Math.abs(a.y + (b.y - a.y) * t - player.y) > 2;
       const off = Math.hypot(a.x + dx * t - player.x, a.z + dz * t - player.z) + (lost ? 3 : 0);
-      if (off < way.off - 0.1) {
+      // Just around a corner the piece before it is still closer: only somebody who really goes back is led there again.
+      const rank = i < way.i ? off + 4 : off;
+      if (rank < least - 0.1) {
+        least = rank;
         way.off = off;
         way.lost = lost;
         way.left = a.left + (b.left - a.left) * t;

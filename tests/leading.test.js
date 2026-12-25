@@ -182,3 +182,20 @@ test('where no way leads to an entrance the arrow does not swing back and forth'
   }
   assert.deepEqual(seen.map((p) => p.x), [25, 40], 'first to the end of the way, then to the entrance');
 });
+
+test('at a sharp corner in the street the arrow does not go back to the corner', () => {
+  const points = [[0, 0], [30, 0], [5, 8], [5, 40]].map(([x, z]) => ({ x, y: 0, z, near: 3.5, left: 0 })), goal = points.at(-1), player = { ...points[0] }, seen = [];
+  const guide = new Guide({ player, world: { findWay: () => new Promise(() => {}), solids: { version: 1, sweep: () => 1 } } }, null);
+  guide.way = { goal, points, i: 1, off: 0, left: 0, real: true, open: true, version: 1 };
+  for (let n = 0; n < 2000 && Math.hypot(player.x - goal.x, player.z - goal.z) > 1; n++) {
+    const to = guide.along(goal), d = Math.hypot(to.x - player.x, to.z - player.z);
+    if (seen.at(-1) !== to) seen.push(to);
+    player.x += ((to.x - player.x) / d) * 0.05;
+    player.z += ((to.z - player.z) / d) * 0.05;
+  }
+  assert.deepEqual(seen.map((p) => points.indexOf(p)), [1, 2, 3]);
+  // Whoever really goes back along the street is led to the corner again.
+  Object.assign(player, { x: 15, z: 0 });
+  guide.way.i = 2;
+  assert.equal(guide.along(goal), points[1]);
+});
