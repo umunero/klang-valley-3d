@@ -60,6 +60,9 @@ In the console of the game (port 5173 or 5180): jump to `KG22` / `AG13` with the
 A **new station file is not seen by `npm run dev` until `touch src/stations/index.js`**.
 Pictures: `node check-results/tools/stations/look.mjs "$PWD" <folder> 5187 high <set>` (after `npm run build`) with the sets of `check-results/views.json`;
 `ways.mjs` takes a picture at every piece of the walk.
+**Routes on foot:** [maluri-routes.js](maluri-routes.js) is a bot for the console (start the game, press Start, paste the file, `await maluriRoutes()`).
+It walks the player from every exit to the doors of AEON and Sunway Velocity over the real ground and says `ok` or `FAIL` for each route. It takes about 30 s on the
+Mac. Run it again after a change in `solids`, the ground, the city tiles or the escalator links (`links` in `shared/stations.js`).
 
 ## How it was checked (26 December 2026)
 
@@ -78,6 +81,14 @@ On the Mac, with Chrome and `node`, through the queue. Not on a phone, in Safari
   the covered way from below, AEON from five sides, Sunway Velocity (drum, footway roof, escalator, bridge), the school, the LRT hall from the street and inside (the door
   with its board, from three places), every piece of the walk from KG22 (`ways.mjs`, day and night) and from AG13. Everything on the list is seen at full size at
   least once. What looks wrong but is not: bare ground while the Mac is busy, a tree in front of the lens, the camera inside a wall.
+- **Routes on foot, by the real way** (the bot of [maluri-routes.js](maluri-routes.js) in the built game, hidden Chrome, 26 December 2026): all 10 routes end within 0.5 m
+  of the goal. KG22 exit A and exit A2 to the door of AEON (18 s, 1 s); KG22 exit D to the shop entrance of AEON by the paving of the map (32 s); KG22 exit B and exit A
+  to the door of Sunway Velocity: over the open ground to the foot of the escalator, up the 34 m escalator (the `links` entry), over the footbridge to its north end,
+  5.80 m above the ground (92 s, 77 s); AG13 exits A and B to the door of AEON (60 s, 53 s) and to the door of Sunway Velocity (129 s, 120 s); and from the door of
+  Sunway Velocity down the escalator back to KG22 exit B (92 s). Where the map has a footway the bot walks the paving, where it has not it searches a way in cells of
+  1 m, with a body of 0.4 m (the player has 0.32). The first runs found nothing wrong at Maluri: the bot was stuck at the corner of a building of the map (1572, 3595), because its own search let the path cut a corner. The search now keeps 0.4 m away from walls and tests three points between two cells.
+  This shows that nothing shuts the way. It does not show that the way is the shortest or that the signs lead there: the signs of the ways to the street are in
+  the tests of the hall. Inside the buildings nothing is built, so "the door" is the apron or the footbridge end.
 - **Not checked:** a real phone, Safari, Firefox; `npm run check:devices` (only the lead runs it); the speed on a weak graphics chip (only triangles are counted);
   AG13's exits (generic); the inside of the buildings (not built).
 
