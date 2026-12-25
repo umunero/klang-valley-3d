@@ -10,8 +10,9 @@
 //   half: half as wide as the passage is
 //   way(line, { stations, layouts, top }): lays the passage from there into the raised hall, see corridor.js. Its pieces also say
 //     deep: below the ground, top: the height from which on the street begins, in stairs that come up out of the ground
-//     home: 0 or 1, the station they belong to, words: what to do there, [on the way up, on the way down]
+//     home: 0 or 1, the station they belong to, words: what to do there, [on the way up, on the way down, on the way up to `others`]
 //     gates: so many metres along a level piece stands a row of ticket gates
+//     others: [u, v] on a level piece: there people change to the lines of this place that have no way on foot yet
 //   paid: is it all behind the gates?
 //   say: what to do in other rooms than its pieces, by their names: [on the way up, on the way down], where the usual words do not fit
 //   near: so far from the middle of the platform below hang the signs that show to one of its escalators (6.4 m). At that place both
@@ -160,13 +161,13 @@ function hallBelow({ place: { hall }, stations: [st], mid, points, links, parts,
   rooms.forEach(([u0, u1, v0, v1], i) => {
     const mine = free.filter(([, [, u, v]]) => u > u0 - 0.01 && u < u1 + 0.01 && v > v0 - 0.01 && v < v1 + 0.01).map(([id]) => id), first = legs[0];
     const at = [lu - du * 0.1, lv - dv * 0.1], begins = at[0] > u0 && at[0] < u1 && at[1] > v0 && at[1] < v1;
-    parts.push({ id: names[i] ?? `room ${i}`, f: 0, u0, u1, v0, v1, y: mid, high: hall.high, deep: true, at: mine, room: i, ...(begins && first.top !== undefined ? { sees: [[lu, lv, SEES]] } : {}) });
+    parts.push({ id: names[i] ?? `room ${i}`, f: 0, u0, u1, v0, v1, y: mid, high: hall.high, deep: true, at: mine, room: i, ...(u0 < 0 && u1 > 0 && v0 < 0 && v1 > 0 ? { change: true } : {}), ...(begins && first.top !== undefined ? { sees: [[lu, lv, SEES]] } : {}) });
   });
 }
 
 // ---------- the passage ----------
 
-function passage({ place, stations, layouts, mid, top, points, links, parts, frames, legs }) {
+function passage({ place, stations, layouts, mid, top, points, links, oneWay, parts, frames, legs, goals }) {
   const [link] = place.hall.links, line = new Corridor(toWorld(stations[0], ...link.at), mid, place.half);
   place.way(line, { stations, layouts, top });
   legs.push(...line.bends());
@@ -205,14 +206,21 @@ function passage({ place, stations, layouts, mid, top, points, links, parts, fra
   });
   if (!legs[last - 1].stairs) rows.at(-1).push('d0');
   links.push(...rows);
+  // No other way leads over this point, so nothing leads away from it.
+  legs.forEach(({ others, y }, i) => {
+    if (!others) return;
+    points.others = [2 + i, ...others, y];
+    oneWay.push(...[joints[i].at(-1), joints[i + 1][0]].map((id) => [id, 'others']));
+    goals.others = ['others'];
+  });
   legs.forEach((leg, i) => {
     const { id, frame, half, high, long, y, y2, stairs, deep = false, top: street, home = deep ? 0 : 1, max } = leg, up = y2 >= y, wide = (bend) => Math.abs(bend) * half + SEAM;
     frames.push(frame);
     leg.f = 2 + i;
-    const at = [...new Set([...joints[i], ...lanes[i].flat(), ...joints[i + 1], ...(i === last - 1 ? ['d0'] : [])])];
+    const at = [...new Set([...joints[i], ...lanes[i].flat(), ...joints[i + 1], ...(i === last - 1 ? ['d0'] : []), ...(leg.others ? ['others'] : [])])];
     parts.push({ id, f: leg.f, home, u0: -wide(leg.start), u1: long + wide(leg.end), v0: -half, v1: half, y: Math.min(y, y2), high, at, leg: i,
       ...(stairs ? { y2: Math.max(y, y2), along: 'u', foot: up ? 0 : long, head: up ? long : 0, rail: true } : {}),
-      ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}) });
+      ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}), ...(leg.others ? { change: true } : {}) });
   });
   // Where stairs come up out of the ground: the piece above them shows what is below, those near their foot what is above.
   legs.forEach((leg, i) => {
@@ -395,4 +403,6 @@ function sentences({ place: { names, lines, numbers, paid = true, say: own = {} 
       else say[id] = down ? `Go down the stairs. ${follow(f)}` : `Go down and cross over to platform ${mine.join(' or ')}`;
     }
   }
+  // To the lines without a way of their own. Everywhere else it is enough to say to which one they change.
+  words.others = Object.fromEntries(legs.slice(0, Math.max(0, legs.findIndex((leg) => leg.others))).map(({ id, words: own }) => [id, own?.[2] ?? own?.[0]]));
 }

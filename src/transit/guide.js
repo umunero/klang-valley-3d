@@ -346,9 +346,8 @@ export class Guide {
 
   // The entrance to go back in from the street: the one the way leads to, or the closest.
   gate(station) {
-    const { way } = this, { exits } = this.planner;
-    if (way?.station !== station || way.exit === undefined) return this.entrance(station, this.game.player);
-    return this.exit({ ...exits[station][way.exit], station, exit: way.exit });
+    const { way, planner } = this;
+    return way?.station === station && way.exit !== undefined ? way.exit : planner.nearestExit(planner.network.stations[station], this.game.player).exit;
   }
 
   // Finds out where on the way they are. i: the point to walk to next, off: metres beside the way,
@@ -383,12 +382,18 @@ export class Guide {
   // Is a point of the way in the street reached, so that the next one can be shown? Only when they can walk on to that one: around
   // a corner they first have to come to the point.
   passed(p, to) {
-    const { player, world } = this.game, away = this.away(p);
-    if (away >= p.near || Math.abs(p.y - player.y) > 2) return false;
-    if (away < 1) return true;
+    const away = this.away(p);
+    if (away >= p.near || Math.abs(p.y - this.game.player.y) > 2) return false;
+    if (away < 1 || this.free(to, 40)) return true;
+    // Something stands on the point itself: then the first metres are enough.
+    return !this.free(p, 5) && this.free(to, 5);
+  }
+
+  // Can they walk straight to a point, or at least so many metres towards it?
+  free(p, metres) {
+    const { player: { x, y, z }, world: { solids } } = this.game, k = Math.min(1, metres / (this.away(p) || 1)), x1 = x + (p.x - x) * k, y1 = y + (p.y - y) * k, z1 = z + (p.z - z) * k;
     // Some walls end below the chest, others begin above the knees.
-    const { x, y, z } = player, k = Math.min(1, 5 / this.away(to)), x1 = x + (to.x - x) * k, z1 = z + (to.z - z) * k, { solids } = world;
-    return solids.sweep(x, y + 0.6, z, x1, y + 0.6, z1, 0.3) === 1 && solids.sweep(x, y + 1.5, z, x1, y + 1.5, z1, 0.3) === 1;
+    return solids.sweep(x, y + 0.6, z, x1, y1 + 0.6, z1, 0.3) === 1 && solids.sweep(x, y + 1.5, z, x1, y1 + 1.5, z1, 0.3) === 1;
   }
 
   // The stop of a waiting leg at its station, for each line that will do. Asked at every picture, so it is only looked
@@ -497,6 +502,8 @@ export class Guide {
       const wait = this.coming(), stop = wait?.station === station ? this.stopsFor(wait)[0] : null;
       return stop ? passage.goalOf(stop) : passage.plan.platforms[passage.stations[0].id === station ? 0 : 1][0];
     }
+    // To a line that no way on foot leads to yet: to the place where one can change to it.
+    if (leg.kind === 'change' && passage.plan.goals.others) return 'others';
     if (!part.deep && part.platform === undefined && part.side === undefined && this.path?.goal && passage.plan.goals[this.path.goal]) return this.path.goal;
     // Once they are on the way to an exit of this station, it stays that one.
     const { player } = this.game, before = this.path?.lefts && passage.exitOf(this.path.goal);
@@ -658,8 +665,11 @@ export class Guide {
     }
     if (leg.kind === 'wait' || leg.kind === 'change') {
       const station = leg.station ?? leg.to.station;
-      // Out in the street again: back in through the nearest entrance.
-      if (at.street) return this.along(this.gate(station), station);
+      // Out in the street again: back in through the nearest entrance, and up to the platform of a raised station.
+      if (at.street) {
+        const exit = this.gate(station), door = this.exit({ ...this.planner.exits[station][exit], station, exit });
+        return (this.away(door) > 25 ? null : this.through(at, station, exit, false)) ?? this.along(door, station);
+      }
       const elsewhere = leg.kind === 'change' && at.station !== station && leg.from.station !== station;
       if (elsewhere) return this.toHall(at);
       const right = this.rightPlatform(at) && at.platform;

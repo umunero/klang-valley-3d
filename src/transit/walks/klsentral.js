@@ -11,7 +11,7 @@ import { walk } from './plan.js';
 const GROUND = 36.5; // of the landing where the escalators come out of the ground: that is 36.2 m high there
 const FLOOR = 44.2; // of the walkway and the main hall
 const HALL = -52, ASIDE = 30, V = -1.4; // across the platforms of the LRT: the middle of the main hall; along them: the way to the LRT; and where that comes into its hall
-const pair = (up, down) => ({ words: [up, down] });
+const pair = (...words) => ({ words });
 
 export const KL_SENTRAL = walk({
   codes: ['KG15', 'KJ15'],
@@ -25,7 +25,7 @@ export const KL_SENTRAL = walk({
   way(line, { stations: [k, j], layouts: [, L], top }) {
     const [{ at: [u, v] }] = PLAN.links, south = (m) => toWorld(k, u, v - m), at = (a, c) => toWorld(j, a, c), deep = { deep: true };
     const along = pair('Go along the passage to KL Sentral', 'Go along the passage to the MRT'), up = pair('Go up the escalators', 'Go down the escalators');
-    const over = pair('Go over the walkway to KL Sentral', 'Go over the walkway to Muzium Negara'), hall = pair('Go through the main hall to the LRT', 'Go through the main hall to the walkway');
+    const over = pair('Go over the walkway to KL Sentral', 'Go over the walkway to Muzium Negara'), hall = pair('Go through the main hall to the LRT', 'Go through the main hall to the walkway', 'Go into the main hall');
     const trains = pair('Go to the trains of the LRT', 'Go out through the gates. Follow number 9');
     line.walk('corridor', south(40), { ...deep, ...along });
     line.walk('lobby', south(50), { ...deep, half: 5, ...along });
@@ -34,7 +34,8 @@ export const KL_SENTRAL = walk({
     line.climb('escalators to the walkway', south(90), FLOOR, up);
     line.walk('walkway', at(100.5, HALL), over);
     line.walk('entrance', at(91, HALL), hall);
-    line.walk('main hall', at(46, HALL), { half: 7.5, high: 6.5, ...hall });
+    // The real ways to KLIA Transit and to the monorail, through NU Sentral, begin in this hall, too. One changes to them before the counters.
+    line.walk('main hall', at(46, HALL), { half: 7.5, high: 6.5, others: [18, 3], ...hall });
     line.walk('arcade', at(ASIDE, HALL), hall);
     line.walk('corner', at(ASIDE, HALL + 9), hall);
     line.climb('stairs to the LRT', at(ASIDE, 0), top, pair('Go up the stairs to the LRT', 'Go down the stairs to the main hall'));
