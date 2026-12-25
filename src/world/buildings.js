@@ -96,7 +96,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
     // ---------- walls ----------
     // Windows run on around gentle bends, so round towers get them too. Only sharp corners start anew.
     let first = unseen.from[at]; // of the walls of this ring
-    for (const r of b.rings) {
+    for (const r of b.bridge ? [] : b.rings) {
       const n = r.length / 2, sides = [];
       for (let i = 0; i < n; i++) {
         const k = (i + 1) % n;
@@ -176,6 +176,10 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
       pitchedRoof(face, box, top, color, roof);
       continue;
     }
+    if (b.bridge) {
+      footbridge(face, mesh, b.rings, bottom, top, color, put, detail, plain, (x, z) => terrain.at(ox + x, oz + z) - 0.3);
+      continue;
+    }
     flat(mesh, b.rings, top, true, roof, ROOF, put);
     if (b.min > 0 && detail > 0) flat(mesh, b.rings, bottom, false, style === STYLE.canopy ? color : [150, 150, 146], PLAIN, put);
     if (detail < 2) continue;
@@ -206,6 +210,37 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
   const out = mesh.done();
   if (out) out.shine = Float32Array.from(shine);
   return out;
+}
+
+// A covered footbridge has no walls with windows: solid sides up to the chest, open above them, and a roof on thin posts.
+function footbridge(face, mesh, rings, bottom, top, color, put, detail, plain, ground) {
+  const side = bottom + 1.3, edge = top - 0.3, thick = 0.12;
+  for (const r of rings) {
+    for (let i = 0; i < r.length; i += 2) {
+      const k = (i + 2) % r.length, ax = r[i], az = r[i + 1], bx = r[k], bz = r[k + 1], len = Math.hypot(bx - ax, bz - az);
+      if (len < 0.3) continue;
+      const dx = (bx - ax) / len, dz = (bz - az) / len, at = (d, q) => [ax + dx * d - dz * q, az + dz * d + dx * q]; // d along the side, q inwards
+      const [px, pz] = at(thick, thick), [qx, qz] = at(len - thick, thick);
+      for (const [y0, y1] of [[bottom, side], [edge, top]]) {
+        face([[bx, y0, bz], [ax, y0, az], [ax, y1, az], [bx, y1, bz]], color, PLAIN);
+        if (detail > 0) face([[px, y0, pz], [qx, y0, qz], [qx, y1, qz], [px, y1, pz]], color, PLAIN);
+      }
+      if (detail < 2) continue;
+      face([[bx, side, bz], [ax, side, az], [px, side, pz], [qx, side, qz]], color, PLAIN);
+      const n = Math.max(1, Math.round(len / (plain ? 9 : 4.5)));
+      for (let p = 0; p < n; p++) {
+        const [x, z] = at((len * (p + 0.5)) / n, 0.1);
+        block(face, x, z, 0.08, 0.08, dx, dz, side - 0.1, edge + 0.1, [122, 130, 137], false);
+      }
+      const [x, z] = at(0.6, 0.6); // a column of concrete at each corner
+      block(face, x, z, 0.35, 0.35, dx, dz, ground(x, z), bottom, [205, 205, 200], false);
+    }
+  }
+  flat(mesh, rings, top, true, color, ROOF, put);
+  if (detail === 0) return;
+  flat(mesh, rings, bottom, false, color, PLAIN, put);
+  flat(mesh, rings, bottom + 0.15, true, [168, 166, 160], PLAIN, put);
+  flat(mesh, rings, edge, false, color, PLAIN, put);
 }
 
 // The top of a tower: a wall around the roof (not if plain), a smaller storey for lifts and machines,
