@@ -151,6 +151,7 @@ export class UI {
     this.strip.update(dt);
     this.speed.update();
     setClass(this.root, 'kv--trains', !this.departures.node.hidden || !this.strip.node.hidden);
+    setClass(this.root, 'kv--lesson', !this.coach.node.hidden);
     this.minimap.update(dt);
     this.touch?.update();
   }
