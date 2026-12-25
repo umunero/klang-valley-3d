@@ -71,6 +71,15 @@ game goes on with it at the next picture. Import only what needs no three.js, so
 - `screens: { frame: 0xa3abb0, header: 0x5a6268, strip: 0xd6006e, ads: true }`: the colours of the platform doors (frames, the
   beam over them, the line on it), and adverts on the glass between them: `true` for those of the game, or names from `boards`.
 
+A station that wants to look like the real one in everything draws the whole room itself: `whole: true`. Then the usual code only
+keeps what does not show: the floor people stand on, what holds them back at the edge, at the wall and at the ends, the tunnel, and the
+doors that move with the train. Floor, ceiling, walls, the glass between the doors, columns, benches and signs come from `build`.
+
+- `openings: [[], [ring]]`: for each level the openings in its floor, where escalators pass through, as lists of corners
+  `[along, across]`. Nobody stands there. `pieces([outline, ...openings])` in [hall/outline.js](hall/outline.js) cuts a floor or a
+  ceiling around them.
+- `build` finds the doors in `t.s.edges`: each has `platform`, `side` (-1: at `p.a`, 1: at `p.b`) and `doors`, their middles along the platform.
+
 **`shell`** has four parts. One that is missing stays as at all stations, `false` leaves it out. `yield* t.usual()` in one draws the usual
 one, for a station that only adds something to it.
 

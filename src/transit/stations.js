@@ -14,6 +14,7 @@ import { glassMaterial, richMaterial } from '../world/materials.js';
 import { fixed } from '../world/shortway.js';
 import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
+import { pieces } from '../stations/hall/outline.js';
 import * as jamek from './jamekrooms.js';
 import * as walks from './walks/rooms.js';
 import { doorsOf } from './network.js';
@@ -1695,7 +1696,8 @@ function* underRooms(t) {
   s.lifts = [];
   const { end } = L;
   const bare = s.style === 'KT'; // the airport trains have no platform doors
-  const look = s.own?.file.room ?? {}, thick = look.thick ?? 0, { screens = {}, column = {} } = look; // thick: how far its wall stands out
+  // thick: how far its wall stands out. whole: the station draws the whole room itself, here it only gets what people stand on and bump into
+  const look = s.own?.file.room ?? {}, thick = look.thick ?? 0, { screens = {}, column = {}, whole = false } = look;
   const paint = look.wall ?? [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
   const levels = st.stacked ? [0, 1] : [0];
   for (const lv of levels) {
@@ -1707,9 +1709,20 @@ function* underRooms(t) {
     const well = s.passage ? { u0: 8.4, u1: 17.5, w: 1.1 } : null;
     const us = [...new Set([...range(-end, end, 6), ...(well ? [-well.u1, -well.u0, well.u0, well.u1] : [])])].sort((q, r) => q - r);
     const track = (e) => (e ? L.right : L.left);
+    if (whole) {
+      const rim = [...us.map((u) => [u, p.a(u)]), ...[...us].reverse().map((u) => [u, p.b(u)])];
+      for (const q of pieces([rim, ...(look.openings?.[lv] ?? [])])) t.floor(q.map(([u, v]) => [u, F, v]));
+    }
     for (let k = 1; k < us.length; k++) {
       if (k % 2 === 0) yield;
       const u0 = us[k - 1], u1 = us[k];
+      for (const [e, f] of [[0, p.a], [1, p.b]]) {
+        const out = e ? 0.05 : -0.05;
+        if (p.edges[e] < 0) t.wall(u0, f(u0) - out, u1, f(u1) - out, F - 0.5, R);
+        // Up to there the rule of the platform edge holds people back, behind it the wall.
+        else if (!bare && Math.max(Math.abs(u0), Math.abs(u1)) > L.long + 0.5) t.wall(u0, f(u0) - 2 * out, u1, f(u1) - 2 * out, F - 0.4, F + 2.6);
+      }
+      if (whole) continue;
       const quad = (f0, f1, h, up = true) => {
         const q = [[u0, h, f0(u0)], [u0, h, f1(u0)], [u1, h, f1(u1)], [u1, h, f0(u1)]];
         b.face(up ? q : q.reverse());
@@ -1749,7 +1762,6 @@ function* underRooms(t) {
           b.use(paint, KIND.panel, { lit });
           const q = [[u0, F, f(u0)], [u1, F, f(u1)], [u1, R, f(u1)], [u0, R, f(u0)]];
           b.face(k1 < 0 ? q : q.reverse());
-          t.wall(u0, f(u0) - k1 * 0.05, u1, f(u1) - k1 * 0.05, F - 0.5, R);
           continue;
         }
         // Screens with doors, a header above them, and the lit tunnel wall behind.
@@ -1758,8 +1770,6 @@ function* underRooms(t) {
           if (Math.abs((u0 + u1) / 2) > L.long) railing(t, [u0, F, f(u0) - k1 * 0.1], [u1, F, f(u1) - k1 * 0.1], { night: 0.8 });
           continue;
         }
-        // Up to there the rule of the platform edge holds people back, behind it the wall.
-        if (Math.max(Math.abs(u0), Math.abs(u1)) > L.long + 0.5) t.wall(u0, f(u0) - k1 * 0.1, u1, f(u1) - k1 * 0.1, F - 0.4, F + 2.6);
         if (Math.abs((u0 + u1) / 2) < L.long + 2) screen(t, u0, u1, f, doors, k1, 2.25, F, screens);
         else {
           b.use(screens.frame ?? 0xb9c1c6, KIND.steel, { lit });
@@ -1789,7 +1799,7 @@ function* underRooms(t) {
         b.face([[u0, dy - 0.4, z(u0, far)], [u1, dy - 0.4, z(u1, far)], [u1, R, z(u1, far)], [u0, R, z(u0, far)]]);
         b.face([[u0, R - 0.1, z(u0, far)], [u1, R - 0.1, z(u1, far)], [u1, R - 0.1, z(u1, near)], [u0, R - 0.1, z(u0, near)]]);
         b.face([[u0, dy - 0.4, z(u0, near)], [u1, dy - 0.4, z(u1, near)], [u1, F, z(u1, near)], [u0, F, z(u0, near)]]);
-        if (Math.abs((u0 + u1) / 2) < L.long && k % 2) {
+        if (!whole && Math.abs((u0 + u1) / 2) < L.long && k % 2) {
           const u = (u0 + u1) / 2;
           sign(t, t.ads, poster(k + st.id), [u, F + 0.35, z(u, far - k1 * 0.05)], 1.0, 1.95, k1 > 0 ? 'z' : 'Z');
         }
@@ -1803,15 +1813,16 @@ function* underRooms(t) {
     // End walls
     b.use(paint, KIND.panel, { lit });
     for (const e of [-end, end]) {
+      t.wall(e * 0.997, p.a(e) - 1, e * 0.997, p.b(e) + 1, F - 0.5, R);
+      if (whole) continue;
       const q = [[e, F, p.a(e)], [e, F, p.b(e)], [e, R, p.b(e)], [e, R, p.a(e)]];
       b.face(q);
-      t.wall(e * 0.997, p.a(e) - 1, e * 0.997, p.b(e) + 1, F - 0.5, R);
       sign(t, t.signs, PART.name, [e * 0.996, F + 2.2, (p.a(e) + p.b(e)) / 2], Math.min(4, p.b(e) - p.a(e) - 0.6), 0.6, e < 0 ? 'X' : 'x');
     }
     // Columns, benches, boards
     const m = (u) => (p.a(u) + p.b(u)) / 2;
     let n = st.id;
-    const spots = range(-end + 5, end - 5, 9).filter((u) => Math.abs(Math.abs(u) - 13) >= 7.5); // not beside the escalators
+    const spots = whole ? [] : range(-end + 5, end - 5, 9).filter((u) => Math.abs(Math.abs(u) - 13) >= 7.5); // not beside the escalators
     for (const u of spots) {
       yield;
       if (island) {
@@ -1827,7 +1838,7 @@ function* underRooms(t) {
     }
     for (const [e, f] of [[0, p.a], [1, p.b]]) {
       yield;
-      if (p.edges[e] < 0) continue;
+      if (whole || p.edges[e] < 0) continue;
       const edge = s.edges.find((q) => q.platform === (st.stacked ? lv : 0) && q.track === p.edges[e]);
       const d = edge?.stops[0]?.d ?? 0, k = e ? -1 : 1;
       // On every second piece of the wall over the doors a board. The pieces are flat, also where the platform is curved.
