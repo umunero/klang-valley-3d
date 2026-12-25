@@ -160,7 +160,7 @@ export function* escalator(t, flight) {
       b.use(0xc9cccd, KIND.steel, { lit: LIT });
       for (const [p, r] of plain ? [[0, 1]] : [[0, 0.49], [0.51, 1]]) b.box(e + (s + d * (plate - comb) - e) * p, e + (s + d * (plate - comb) - e) * r, y, y + 0.012, -q, q, 'Y');
     }
-    if (notes) notices(o, f, E, notes);
+    if (notes) notices(o, f, E, notes, glass);
     if (!glass) arrows(b, f, E, runs);
     // Its sides from inside, and from outside where somebody can stand beside it.
     for (const k of [-1, 1]) {
@@ -173,10 +173,10 @@ export function* escalator(t, flight) {
 
 // The steps: level ones at both ends, and between them one above the other. A yellow line runs along the back and both sides of each.
 function steps(b, f, comb, plain) {
-  const n = Math.max(1, Math.round((f.long * 1) / TREAD)), d = f.long / n, more = Math.ceil(comb / d), list = [];
+  const n = Math.max(1, Math.round(f.long / TREAD)), d = f.long / n, more = Math.ceil(comb / d), list = [];
   for (let i = -more; i < n + more; i++) {
     const a = Math.max(-comb, i * d), c = Math.min(f.long + comb, (i + 1) * d);
-    if (c - a > 0.01) list.push([a, c, f.at((i + 0.5) * d)]);
+    if (c - a > 0.01) list.push([a, c, f.at((i + 0.5) * d) + 0.006]); // over the floor below the level ones, or both would flicker
   }
   const line = plain ? 0 : 0.045;
   b.use(BLACK, KIND.ribs, { lit: LIT });
@@ -240,12 +240,14 @@ function wheel(b, s, y, q) {
   rim.forEach((p, i) => { const r = rim[(i + 1) % rim.length]; flat(b, [[...p, q - 0.012], [...r, q - 0.012], [...r, q + 0.012], [...p, q + 0.012]], [(p[0] + r[0]) / 2 - s, (p[1] + r[1]) / 2 - y, 0]); });
 }
 
-// The two notices, on the inside of both ends: to the right of whoever steps on the yellow one, to the left the white one.
-function notices(o, f, E, [careful, left]) {
+// The two notices, on the inside of both ends: to the right of whoever steps on the yellow one, to the left the white one. Steel sides lean
+// outwards, and the notices with them.
+function notices(o, f, E, [careful, left], glass) {
   const paste = (name, s, y, k, w, h) => {
-    const q = k * (RAIL - 0.03), a = s - (k * w) / 2, c = s + (k * w) / 2;
+    const side = (up) => k * (glass ? RAIL - 0.03 : INNER + 0.005 + ((RAIL - INNER - 0.02) * (up - DECK)) / (TOP - DECK)), a = s - (k * w) / 2, c = s + (k * w) / 2, base = y < (f.y0 + f.y1) / 2 ? f.y0 : f.y1, [q, r] = [side(y - base), side(y + h - base)];
     if (!name) return;
-    board(o, name, [[c, y, q], [a, y, q], [a, y + h, q], [c, y + h, q]]);
+    board(o, name, [[c, y, q], [a, y, q], [a, y + h, r], [c, y + h, r]]);
+    if (!glass) return;
     // From outside one sees its back through the glass.
     o.b.use(0xd9dad6, KIND.paint, { lit: LIT });
     flat(o.b, [[a, y], [c, y], [c, y + h], [a, y + h]].map((p) => [...p, q + k * 0.004]), [0, 0, k]);
@@ -284,7 +286,7 @@ export function* stairs(t, flight) {
     b.use(tread, KIND.stone, { lit: LIT });
     for (const [s, e, y] of treads) if (e > s) b.box(s + edge, e, y, y, -half, half, 'Y');
     b.use(front, KIND.stone, { lit: LIT });
-    for (const [s, , y] of treads) b.face([[s, y - r, -half], [s, y - r, half], [s, y, half], [s, y, -half]]);
+    treads.forEach(([s, , y], i) => { const x = i < treads.length - 1 ? s : s - 0.005; b.face([[x, y - r, -half], [x, y - r, half], [x, y, half], [x, y, -half]]); }); // the last one before the edge of the floor
     if (edge) {
       b.use(line, KIND.paint, { lit: LIT });
       for (const [s, e, y] of treads) if (e > s) b.box(s, s + edge, y, y, -half, half, 'Y');

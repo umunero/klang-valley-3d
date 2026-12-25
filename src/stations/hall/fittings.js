@@ -882,7 +882,7 @@ export function hanging(t, F, R, { u, v, turn, w, h = 0.36, front, back }) {
     const face = o.part(front), dark = spot(face, (0.012 * h) / w, 0.012), x = 0.045 + PROUD;
     hung(o, () => {
       put(o, inner(face), [-x, y, -c], [-x, y, c], [-x, top, c], [-x, top, -c]);
-      put(o, back ? inner(o.part(back)) : spot(o.part('quiet'), 0.5, 0.5), [x, y, c], [x, y, -c], [x, top, -c], [x, top, c]);
+      put(o, back ? inner(o.part(back)) : spot(o.part('blank'), 0.5, 0.5), [x, y, c], [x, y, -c], [x, top, -c], [x, top, c]);
       cased(o, dark, -0.045, 0.045, low, top + RIM, -c - RIM, c + RIM);
     }, () => rodsOf(o, dark, top + RIM, high, c + RIM));
   });

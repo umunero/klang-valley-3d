@@ -155,6 +155,32 @@ test('people beside the foot and the head bump into its sides, not through them'
   }
 });
 
+test('nothing of an escalator lies in the plane of the floors at its ends, or both would flicker', () => {
+  for (const f of [LONG, SHORT]) for (const plain of [false, true]) {
+    const { faces } = stage((t) => escalator(t, f), { plain }), { long, dir } = lay(f), along = ([x, , z]) => (x - f.foot[0]) * dir[0] + (z - f.foot[1]) * dir[1];
+    for (const [y, there] of [[f.y0, (s) => s < -0.7], [f.y1, (s) => s > long + 0.7]]) {
+      const flat = faces.filter(({ p, n }) => n[1] > 0.9 && p.every((q) => there(along(q)) && Math.abs(q[1] - y) < 0.05));
+      assert.ok(flat.length > 2 && flat.every(({ p }) => p.every((q) => q[1] > y + 0.003)), `at ${y}`);
+    }
+  }
+});
+
+test('nothing hides the notices at the ends of an escalator', () => {
+  for (const f of [LONG, SHORT]) {
+    const { faces, boards } = stage((t) => escalator(t, { ...f, notes: ['careful', 'left'] })), mid = f.foot[1];
+    assert.equal(boards.length, 4);
+    for (const { corners, name } of boards) for (const [x, y, z] of corners) {
+      // Where the sides of the escalator are at x, y, seen from the middle of its steps.
+      const to = Math.sign(z - mid), at = faces.flatMap(({ p: [a, b, c], n }) => {
+        if (n[2] * to > -0.3) return [];
+        const d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), q = ((x - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / d, r = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (x - a[0])) / d;
+        return q >= 0 && r >= 0 && q + r <= 1 ? [(a[2] + q * (b[2] - a[2]) + r * (c[2] - a[2]) - mid) * to] : [];
+      }).filter((q) => q > 0);
+      assert.ok(at.every((q) => q > (z - mid) * to + 0.004), `${name} at ${((z - mid) * to).toFixed(3)}, a side at ${at.map((q) => q.toFixed(3))}`);
+    }
+  }
+});
+
 test('weak devices get much less to draw', () => {
   const full = alone(escalator, LONG), plain = alone(escalator, LONG, { plain: true });
   assert.ok(plain.b.idx.length < full.b.idx.length * 0.6, `${plain.b.idx.length / 3} of ${full.b.idx.length / 3} triangles`);
