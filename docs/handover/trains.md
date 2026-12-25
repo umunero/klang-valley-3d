@@ -64,9 +64,8 @@ outer corner of the Kajang lamp bar is 0.76 m, not 0.78 m, so that it stays insi
   the seats are red and the loops black; green-tinted glass in KLIA Transit, with high seat backs and a headrest on every seat. The Monorail keeps the
   white boxes. The seats keep their places and the way stays free (`seatsOf()` did not change; `tests/riding.test.js` and `tests/crowd.test.js` pass).
 
-**Not built from the lead's list:** the red of the sides of the Monorail that begins behind the cab door in a long curve (the end cars are still
-red from the nose backwards: the first door is too near the nose for a white cab part to fit without covering it); the blue line of Ampang that climbs in an S
-behind the cab. (The purple stripe along the roof edge of KLIA Transit was built in round 3.)
+**Not built from the lead's list in round 2:** the red of the sides of the Monorail that begins behind the cab door in a long curve; the blue line of Ampang that
+climbs in an S behind the cab. (The purple stripe along the roof edge of KLIA Transit was built in round 3, the other two in round 4 below.)
 
 ## Round 3 (25 December 2026): the two small things that were left open
 
@@ -90,9 +89,30 @@ Line INNOVIA ART 200 @ Taman Jaya 20230709 (53332009586).jpg`.
 - Tests (2 new in `tests/trains.test.js`, now 11): the bars are thin, do not overlap, are 0.2 m high and read left to right; there are two lamps and no wide
   rounded box; the stripe has 8 corners on the slanted wall between the two heights, from one end of the car body to the other, at the three distances, and on
   the nose of an end car it goes on. Whole suite on the branch: 184 / 184, `npm run build` ok.
-- Still **not built**: the red of the Monorail sides behind the cab door in a long curve (needs a curved edge between white and red, and the first door
-  stands very near the nose), and the blue line of Ampang that climbs in an S behind the cab. Both need a curve drawn on the side wall; I left them: more
-  than the half hour the lead allowed for a point.
+- The Monorail red and the Ampang S were still open after round 3: built in round 4 (next section).
+
+## Round 4 (25 December 2026, afternoon): the two open points of the lead's list
+
+The owner lifted the half-hour limit, so the two things that were left open are built. Photos (looked at, not copied): `SCOMI Sutra for Rapid Rail.jpg` and
+`KL Monorail Scomi trainset approaching Hang Tuah.jpg` (Monorail), `Ampang LRT train for Ampang Line & Sri Petaling Line.png` (Ampang).
+
+- **Monorail, end cars** (`look.cabWhite`, `look.skirtWave`): the panel between the first door and the nose is white (1 m, with its round window), the red begins
+  behind it. Under the red, the skirt (below the sill, down to the lower edge of the body) is white, and the red goes down over it in a **long curve**: it reaches almost to
+  the bottom at the cab end and rises (a smooth step, 10 strips, 5 on weak devices) to the sill at the joint, as on the end cars in the photos. The red lies
+  6 mm out of the white skirt. The white panel and the curve are only drawn near and plain; far away the end car is red all over, as before. Middle cars did not
+  change (white with the red wedges). From the platform side the skirt is hidden by the platform edge, as in the photos; you see it from the street.
+- **Ampang and Sri Petaling, end cars** (`look.lineRise`, 0.5 m): the two lines along the side (blue and the colour of the line) start 0.5 m low on the panel next to the
+  nose and climb in an S (smooth step, 8 strips, 4 on weak devices) to their usual height at the first door; behind it they run straight. Middle cars and the far form
+  did not change.
+- Cost (near / plain / far, end car, before in brackets): MR 5,475 (5,435) / 1,033 (1,013) / 205 (205); AG and SP 7,292 (7,236) / 1,412 (1,388) / 215 (215). Limits 10,000 /
+  1,600 / 250.
+- Tests (2 new in `tests/trains.test.js`, now 13): the panel next to the nose has no red; the red reaches below 0 m at the cab end and rises by more than 0.5 m to the
+  joint, near and plain; far it is red down to the bottom; a middle car has no red below the sill. The blue line starts at least 0.45 m low next to the nose, only climbs
+  towards the rear, runs straight behind the first door, and is straight on middle cars and far away. Whole suite on the branch: 186 / 186, `npm run build` ok.
+- Looked at in the studio from the side that has no platform (the platform hides the skirt of the Monorail), by day. **Not looked at:** in the game at the real
+  stations of the Monorail, at night, on "lowest", on a phone.
+- Still **not built** (ideas): the red stripes over the roof of the Monorail nose are there; the thin red edge on the leading side of the red body (it is a straight
+  line now, in the photos it leans back a little at the bottom); the blue line of Ampang starts at the nose, in the photos at the rear edge of the cab door.
 
 ## What was built
 
@@ -106,7 +126,7 @@ Line INNOVIA ART 200 @ Taman Jaya 20230709 (53332009586).jpg`.
   - `bulges`: pieces of the skin that stand out of the nose with a steep edge (the red bill of Putrajaya, the chin of Kajang, the lip of Shah Alam,
     the buffers of Ampang). `out` is how far, `q` how square, `color` another colour than the skin. A big bulge is cut finer than a small one.
 - `dev/trains.html` and `dev/trains.js`: a studio, see below.
-- `tests/trains.test.js`: 11 tests (every line has a look, no two look alike, the nose keeps the length of the car, every kind is built at
+- `tests/trains.test.js`: 13 tests (every line has a look, no two look alike, the nose keeps the length of the car, every kind is built at
   three distances inside the triangle limits, an end car stays inside its outline, the lamps are white in front and red behind, painted
   areas are convex, tapers are in order, **a nose has no holes**).
 
@@ -201,8 +221,8 @@ benches with a yellow bar.
 
 ### KL Monorail (MR), Scomi SUTRA
 
-White cars with big red wedges at the joints of the cars (tall at the joint, thin where they stop), the two end cars red along the sides (and
-red doors), a thin blue stripe over the windows, a short round nose, white with a wide black window in a blue frame, slim slanted lamps
+White cars with big red wedges at the joints of the cars (tall at the joint, thin where they stop), the two end cars red along the sides behind a white panel at the nose (and
+red doors, the red going down over a white skirt in a long curve, round 4), a thin blue stripe over the windows, a short round nose, white with a wide black window in a blue frame, slim slanted lamps
 under the corners of the window, a dark arch under the nose for the beam, the number in white above the window, a red stripe over the nose.
 Windows are separate with dark frames and green-tinted glass. Inside: white moulded walls, **green seats with red ones at the ends**,
 stainless poles, hangers in green (drawn as flat loops), dark floor. Round 2: a window of 2.6 m by 1.25 m, a white chin with black almonds, a black opening under it, red stripes over the roof. **Not built:** the white moulded pods in the middle of the aisle (wheel
@@ -244,8 +264,8 @@ Measured in the studio (`studio.stats()`), and checked by `tests/trains.test.js`
 | PY | 9,435 / 7,942 | 1,393 / 1,074 | 214 / 114 |
 | KG | 9,914 / 8,420 | 1,528 / 1,204 | 197 / 122 |
 | KJ | 6,763 / 5,002 | 1,412 / 986 | 182 / 106 |
-| AG, SP | 7,236 / 5,194 | 1,388 / 1,026 | 215 / 106 |
-| MR | 5,435 / 4,130 | 1,013 / 762 | 205 / 122 |
+| AG, SP | 7,292 / 5,194 | 1,412 / 1,026 | 215 / 106 |
+| MR | 5,475 / 4,130 | 1,033 / 762 | 205 / 122 |
 | SA | 7,919 / 6,380 | 1,439 / 1,172 | 186 / 106 |
 | KT | 6,107 / 5,370 | 1,270 / 1,038 | 224 / 106 |
 

@@ -206,3 +206,56 @@ test('the stripe along the roof edge of KLIA Transit runs the length of every ca
     }
   }
 });
+
+test('the end cars of the Monorail are white next to the nose, their red goes down over a white skirt in a long curve, and far away it is all red', () => {
+  const line = kinds.get('MR'), look = LOOKS.MR, W = line.width / 2, X = line.carLen / 2 - 0.16, x1 = X - look.nose + 0.16, red = [(look.endBody >> 16) & 255, (look.endBody >> 8) & 255, look.endBody & 255];
+  const sideRed = (r, ok) => {
+    const p = r.solid.pos, c = r.solid.paint, out = [];
+    for (let i = 0; i < p.length / 3; i++) {
+      if (c[i * 4] !== red[0] || c[i * 4 + 1] !== red[1] || c[i * 4 + 2] !== red[2]) continue;
+      const [x, y, z] = [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
+      if (Math.abs(z) > W * 0.92 && ok(x, y)) out.push([x, y, z]);
+    }
+    return out;
+  };
+  const tris = (r) => r.solid.idx.length / 3;
+  const near = make(line, true, 0), plain = make(line, true, 1), far = make(line, true, 2), middle = make(line, false, 0);
+  // Next to the nose, between the sill and the roof, there is no red: the panel is white.
+  for (const [name, r] of [['near', near], ['plain', plain]]) assert.equal(sideRed(r, (x, y) => x > x1 - look.cabWhite + 0.02 && y > 0.8 && y < 2.8).length, 0, `${name}: the panel next to the nose is not white`);
+  // The red goes down below the sill at the cab end (a long way) and stops higher and higher towards the joint.
+  for (const [name, r] of [['near', near], ['plain', plain]]) {
+    const low = (from, to) => Math.min(...sideRed(r, (x, y) => x > from && x < to && y < 0.8).map(([, y]) => y));
+    const atCab = low(x1 - look.cabWhite - 1.2, x1 - look.cabWhite + 0.01), atJoint = low(-X - 0.01, -X + 1.2);
+    assert.ok(atCab < 0, `${name}: at the cab end the red reaches down to ${atCab}`);
+    assert.ok(atJoint - atCab > 0.5, `${name}: the red must rise towards the joint (${atCab} to ${atJoint})`);
+  }
+  // Far away it is red all the way down, as before.
+  assert.ok(sideRed(far, (x, y) => y < -0.5).length > 0, 'far: red skirt');
+  // A middle car has no red below the sill: its wedges stand higher.
+  assert.equal(sideRed(middle, (x, y) => y < 0.8).length, 0);
+  assert.ok(tris(plain) < tris(near) && tris(far) < tris(plain));
+});
+
+test('the blue line of Ampang starts low behind the nose of an end car and climbs in an S, and runs straight everywhere else', () => {
+  const line = kinds.get('AG'), look = LOOKS.AG, W = line.width / 2, X = line.carLen / 2 - 0.16, x1 = X - look.nose + 0.16, blue = [0x2e, 0x4f, 0xa3], high = look.lines[0][1];
+  const ys = (r, ok) => {
+    const p = r.solid.pos, c = r.solid.paint, out = [];
+    for (let i = 0; i < p.length / 3; i++) {
+      if (c[i * 4] !== blue[0] || c[i * 4 + 1] !== blue[1] || c[i * 4 + 2] !== blue[2]) continue;
+      const [x, y, z] = [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
+      if (Math.abs(z) > W * 0.9 && y < 1.5 && ok(x)) out.push([x, y]);
+    }
+    return out;
+  };
+  for (const level of [0, 1]) {
+    const r = make(line, true, level), nosePanel = ys(r, (x) => x > x1 - 1.4), behind = ys(r, (x) => x < x1 - 3);
+    assert.ok(nosePanel.length > 8, `level ${level}: the S is drawn next to the nose`);
+    const low = Math.min(...nosePanel.map(([, y]) => y)), top = Math.max(...nosePanel.map(([, y]) => y));
+    assert.ok(low < high - look.lineRise + 0.02 && top <= high + 0.08 + 1e-6, `level ${level}: it starts ${high - low} m low`);
+    // It climbs: the further from the nose, the higher, never down again.
+    const lows = [...new Set(nosePanel.map(([x]) => x))].sort((a, b) => a - b).map((x) => Math.min(...nosePanel.filter(([q]) => q === x).map(([, y]) => y)));
+    assert.ok(lows.every((y, k) => k === 0 || y <= lows[k - 1] + 1e-9), `level ${level}: the line must only climb towards the rear`);
+    assert.ok(behind.every(([, y]) => y >= high - 1e-6 && y <= look.lines[0][2] + 1e-6), `level ${level}: straight behind the first door`);
+  }
+  for (const [name, r] of [['middle car', make(line, false, 0)], ['far', make(line, true, 2)]]) assert.ok(ys(r, () => true).every(([, y]) => y >= high - 1e-6), `${name}: runs straight`);
+});

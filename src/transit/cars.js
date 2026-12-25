@@ -39,7 +39,7 @@ export function numberDecals(text, [cz, cy], h, color, extra = {}) {
 //   seat, seat2, pattern, ends, floor, floorBand, wall, ceil, doorIn, pole, poles, grip: the inside (pattern: colours of the seats one after the
 //   other; ends: the seats at the ends of a car; poles: 2 for a pair; grip: the handle of a strap; strap: 'ring' or 'loop' for a flat handle;
 //   paneW: the distance between panes of a window band; lampW and lampColor: the ceiling lamps; every: the distance between straps ('none': no straps); rail: the colour of the rail they hang from; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; cove: the colour of a lit strip along both edges of the ceiling; lampZ: where the lamps hang;
-//   pitch: the distance between round windows; endBody: another colour for the sides of the end cars; wedge: { color, len } for red wedges at
+//   pitch: the distance between round windows; lineRise: the lines of an end car start this much lower at the nose and climb in an S behind it, cabWhite: how long the white panel next to the nose is, skirtWave: the red of an end car goes down in a long curve over a white skirt; endBody: another colour for the sides of the end cars; wedge: { color, len } for red wedges at
 //   the ends of the cars; lines: thin stripes along the body [[colour or 'line', from y, to y], ...])
 //   bays: the colour of the first and the last seat of every bench; screens: { glass, pole } for clear screens with a bent pole at the ends of a
 //   bench, in place of white panels; ceilLit: how much of its own colour the ceiling shows (0 to 1, default 0.9; the walls have 0.52. A
@@ -78,7 +78,7 @@ export const LOOKS = {
   // Ampang and Sri Petaling Lines, CRRC: white, a flat upright face with a big black window over a white panel, red sides of the face, thin
   // blue and line-coloured stripes. Inside: grey seats, white walls, yellow-green poles and rails, nothing to hang from.
   AG: {
-    body: 0xe9ecee, mask: 0x15181c, lines: [[0x2e4fa3, 0.95, 1.02], ['line', 1.05, 1.12]],
+    body: 0xe9ecee, mask: 0x15181c, lines: [[0x2e4fa3, 0.95, 1.02], ['line', 1.05, 1.12]], lineRise: 0.5,
     seat: 0x959ca1, seat2: 0x959ca1, floor: 0x3f4348, wall: 0xe9ebec, ceil: 0xe8eaeb, pole: 0xd6da3a, rail: 0xd6da3a, strap: 'none', lampZ: 0.5, nose: 1.0, high: 3.72, cab: { w: 0.9, y0: 1.95, y1: 3.05, rake: 0 }, screens: { kind: 'shield', color: 0xf2f4f5, pole: 0xe8c51a },
     face: {
       skin: 0xdde1e3, c: [0, 2.05], flat: 0.72, edge: 3.6, lean: 0.06,
@@ -195,7 +195,7 @@ export const LOOKS = {
   // at the joints, a thin blue stripe over the windows, a short round nose with a wide black window in a blue frame. Inside: white moulded walls,
   // green seats with red ones at the ends, stainless poles, green hangers to hold on to.
   MR: {
-    body: 0xf2f3f2, endBody: 0xd3262c, wedge: { color: 0xd3262c, len: 2.4 }, roofStripes: { color: 0xd3262c, len: 4, z: [[0, 0.3], [0.42, 0.72]] }, mask: 0x171c1a, lines: [[0x2d50a8, 2.78, 2.86]], windows: 'round', pitch: 1.5,
+    body: 0xf2f3f2, endBody: 0xd3262c, cabWhite: 1, skirtWave: true, wedge: { color: 0xd3262c, len: 2.4 }, roofStripes: { color: 0xd3262c, len: 4, z: [[0, 0.3], [0.42, 0.72]] }, mask: 0x171c1a, lines: [[0x2d50a8, 2.78, 2.86]], windows: 'round', pitch: 1.5,
     seat: 0x69c24a, seat2: 0x69c24a, ends: 0xd0302f, floor: 0x50565b, wall: 0xf1f2f0, ceil: 0xf0f1f0, grip: 0x7fcf5a, strap: 'loop', nose: 1.15, high: 3.62, low: -1.05,
     face: {
       skin: 0xf2f3f2, c: [0, 1.5], flat: 0.2, edge: 1.3, lean: 0.4,
@@ -266,6 +266,8 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   const nose = end ? look.nose : 0;
   const skin = end && look.endBody !== undefined ? look.endBody : look.body; // the colour of the sides: the end cars may differ
   const x1 = X - nose + (end ? 0.16 : 0), x0 = -X;
+  // The panel next to the nose is white where look.cabWhite (a length in metres) says so: the red of the end car begins behind the cab door.
+  const cabWhite = end && look.cabWhite ? look.cabWhite : 0, paintOf = (xb) => (cabWhite && xb > x1 - 0.01 ? look.body : skin);
   const detail = far ? 'far' : plain ? 'plain' : 'near';
   b.more = g.more = [0, 0, 0, 0];
   const doorXs = Array.from({ length: n }, (_, k) => (k - (n - 1) / 2) * (len / n));
@@ -279,8 +281,19 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   const inner = (s, p, q, ya, yb, za = iw, zb = iw) => side(-s, [[p, ya, s * za], [q, ya, s * za], [q, yb, s * zb], [p, yb, s * zb]]);
   const tinted = () => b.use(0xffffff, KIND.paint, { tint: 1, night: 0.12 }); // in the colour of the line
   const paintDoor = () => (look.door === 'line' ? tinted() : b.use(look.door ?? skin, KIND.paint, OUTSIDE));
+  // The lines along the sides. On the panel next to the nose of an end car they may start low and climb in an S towards the rear (look.lineRise: how low).
   const stripe = (s, xa, xb, out) => {
-    if (look.lines) for (const [c, y0, y1] of look.lines) { if (c === 'line') tinted(); else b.use(c, KIND.paint, OUTSIDE); wall(s, xa, xb, y0, y1, out); }
+    const rise = end && !far && look.lineRise && xb > x1 - 0.01 ? look.lineRise : 0;
+    const one = (c, y0, y1) => {
+      if (c === 'line') tinted(); else b.use(c, KIND.paint, OUTSIDE);
+      if (!rise) return wall(s, xa, xb, y0, y1, out);
+      const n = plain ? 4 : 8, z = (y) => s * (onWall(y) + out), drop = (x) => { const t = (x - xa) / (xb - xa); return rise * t * t * (3 - 2 * t); };
+      for (let i = 0; i < n; i++) {
+        const p = xa + ((xb - xa) * i) / n, q = xa + ((xb - xa) * (i + 1)) / n, [dp, dq] = [drop(p), drop(q)];
+        side(s, [[p, y0 - dp, z(y0 - dp)], [q, y0 - dq, z(y0 - dq)], [q, y1 - dq, z(y1 - dq)], [p, y1 - dp, z(y1 - dp)]]);
+      }
+    };
+    if (look.lines) for (const [c, y0, y1] of look.lines) one(c, y0, y1);
     else if (look.stripe !== false) { tinted(); wall(s, xa, xb, 1.28, 1.52, out); }
   };
   const round = look.windows === 'round' && !plain && !far, steps = 3;
@@ -324,8 +337,8 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     const behind = (pts) => side(-s, pts.map(([x, y]) => [x, y, s * iw]));
     for (let k = 0; k < m; k++) {
       const c0 = xa + k * pitch, c1 = c0 + pitch, cx = (c0 + c1) / 2, w = pitch / 2 - 0.17, h = (TOPW - SILL) / 2 - 0.07, t = 0.05;
-      if (w < 0.3) { b.use(skin, KIND.paint, OUTSIDE); wall(s, c0, c1, SILL, TOPW); b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE); inner(s, c0, c1, SILL + 0.05, TOPW - 0.06); continue; }
-      b.use(skin, KIND.paint, OUTSIDE);
+      if (w < 0.3) { b.use(paintOf(c1), KIND.paint, OUTSIDE); wall(s, c0, c1, SILL, TOPW); b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE); inner(s, c0, c1, SILL + 0.05, TOPW - 0.06); continue; }
+      b.use(paintOf(c1), KIND.paint, OUTSIDE);
       wallWithHole(panel, c0, c1, SILL, TOPW, { cx, cy, w, h, r: 0.2 }, steps);
       const a = rrect(w, h, 0.2, steps), c = rrect(w - t, h - t, 0.2 - t, steps);
       b.use(look.mask, KIND.glass, OUTSIDE);
@@ -339,8 +352,21 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   };
 
   for (const s of [-1, 1]) {
-    b.use(look.low ? skin : 0x3d4247, KIND.paint, OUTSIDE);
-    wall(s, x0, x1, low, 0.78);
+    if (end && look.skirtWave && !far) {
+      // A white skirt under the red: the red reaches far down at the cab end and rises in a long curve towards the joint.
+      b.use(look.body, KIND.paint, OUTSIDE);
+      wall(s, x0, x1, low, 0.78);
+      b.use(skin, KIND.paint, OUTSIDE);
+      const xr = x1 - cabWhite, n = plain ? 5 : 10, dip = low + 0.45, bottom = (t) => dip + (0.78 - dip) * t * t * (3 - 2 * t); // t: 0 at the cab end, 1 at the joint
+      const z = (y) => s * (onWall(y) + 0.006); // 6 mm out of the white wall
+      for (let i = 0; i < n; i++) {
+        const xa = x0 + ((xr - x0) * i) / n, xb = x0 + ((xr - x0) * (i + 1)) / n, ya = bottom(1 - i / n), yb = bottom(1 - (i + 1) / n);
+        side(s, [[xa, ya, z(ya)], [xb, yb, z(yb)], [xb, 0.78, z(0.78)], [xa, 0.78, z(0.78)]]);
+      }
+    } else {
+      b.use(look.low ? skin : 0x3d4247, KIND.paint, OUTSIDE);
+      wall(s, x0, x1, low, 0.78);
+    }
     if (far) {
       b.use(skin, KIND.paint, OUTSIDE);
       wall(s, x0, x1, 0.78, SILL);
@@ -358,7 +384,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
       for (let i = 0; i < cuts.length; i += 2) {
         const [xa, xb] = [cuts[i], cuts[i + 1]];
         if (xb - xa < 0.05) continue;
-        b.use(skin, KIND.paint, OUTSIDE);
+        b.use(paintOf(xb), KIND.paint, OUTSIDE);
         wall(s, xa, xb, 0.78, SILL);
         b.use(look.band ?? look.body, KIND.paint, OUTSIDE);
         wall(s, xa, xb, TOPW, HEAD + 0.08);
