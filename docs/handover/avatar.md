@@ -40,7 +40,7 @@ A new body for the player, in one piece. The crowd (`people.js`) keeps its old d
 | `src/life/people.js` | The materials of the crowd are made only when a crowd asks (lazy), so nobody pays for them with `people: 0` |
 | `src/life/player.js` | Class `Player` uses `Avatar`. `?avatar=student\|office\|traveller` picks a draft. **Temporary**, gone after the choice |
 | `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet of pictures |
-| `tests/avatar.test.js` | 22 tests: skeleton, triangles and size per look and level, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, sitting, train grip, phone, rail, no NaN in 4000 random frames |
+| `tests/avatar.test.js` | 25 tests: skeleton, triangles and size per look and level, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, the tudung over the sleeves, no belt and a moustache on C, a loose fist when running, sitting, train grip, phone, rail, no NaN in 4000 random frames |
 
 No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac for one look). The buffers are about 100 KB (the
 limit is 150 KB), 45 KB on `low` and `lowest`.
@@ -65,16 +65,34 @@ Four things for all three looks, after the first drafts went to the owner:
 4. **Head.** The crown is round (`dome()` and `cap()` in `avatar-dress.js`): hair is an egg a little larger than the skull, the headscarf of B
    is round too. The student's hair is thicker.
 
-Not part of it, and waiting for the owner's choice (they count only for the look that stays): B the headscarf as a real one (lies round over the
-head, covers the forehead, soft folds, falls over shoulders and chest); C the batik shirt without a belt, larger flowers with more room, a
-moustache with a shape; A the gap between neck and hood.
+## Round 2 (25 December, evening: the owner said "keep tuning"; small points seen from close by)
+
+All three looks are still there, the owner has not chosen.
+
+- **A, the hood.** The rim of the hood fits round the neck (it was 1 to 2 cm away, so one could look through the gap), and the edges of its
+  opening run from low on the chest up to the neck (`gap()` in the build of A), so that nothing hangs in the air. The ribbed collar is closer to
+  the neck. Seen from the front at some angles, the edge of the hood is a thin line (it has no thickness).
+- **B, the tudung.** One round, loose cloth: full at the back of the head (`room()`, more than before, and a back that hangs from the crown and
+  does not go in to the neck, `nape()`), closed round the neck (no hole under the chin), and down over the shoulders like a cape: it is wider than
+  the sleeves, so that no white shoulder shows beside the neck (a test checks 6 mm more than the sleeve). The hem is a soft point, lowest in
+  front (1.20 m), a little higher at the back, highest at the sides (1.30 m), made by `floor` in `Mesh.tube()`. A few soft folds on the shoulders
+  and the chest (`dent` with negative numbers; not on `plain`, where a few sides could not show them). 32 sides on strong devices (a smoother
+  edge round the face), 24 as before on `plain`. The pass on its ribbon hangs from under the hem. Skin showed through the crown when the
+  middles of the rings moved too fast (the rings lean, see `room()`): `room()` now dies away slowly.
+- **C, the traveller.** The batik shirt hangs loose from the chest (`loose` in `shirt()`), and the belt is gone (it showed through the shirt).
+  New batik, painted in `manDress()` in `avatar.js`: flowers with five petals and leaves in gold and olive on dark brown, 13 cm high, with room
+  between them, going round the shirt (and the same on both sides of the middle, as on a real shirt). **A moustache**: a little shape of grey
+  hair over the lip (`moustache()` in `avatar-dress.js`, 3 to 6 mm out from the face, shaped like the lips), about 110 triangles on strong devices;
+  on `plain` it is only painted, with a shape now (thick in the middle, thin and low at the corners).
+- **All three, from 2 m** (`m2`, `m2s`, `m2f` in the viewer): faces, hands, shoes standing, walking, running. What looked like a doll: the hands
+  when running. They are loose fists now (`curl` in `Rig.arm()`). The rest looked right from 2 m: faces calm, shoes plain but fine.
 
 ## Limits
 
 | | Limit | Now |
 | --- | --- | --- |
-| Triangles, strong devices | 6,000 | A 5,536, B 5,070, C 4,880 |
-| Triangles, `low` and `lowest` (`plain`) | 3,000 | A 2,357, B 2,328, C 2,073 |
+| Triangles, strong devices | 6,000 | A 5,532, B 5,342, C 4,948 |
+| Triangles, `low` and `lowest` (`plain`) | 3,000 | A 2,353, B 2,289, C 2,051 |
 | Drawings | 1 | 1 (and one for the shadow, as before) |
 | Height, radius | 1.75 m, 0.32 m | 1.77 m highest point, 0.30 m widest (the backpack of A; a test checks it) |
 | Uniforms for the bones | | 81 of the 128 vectors that WebGL 1 must give (a test checks `<= 96`) |
@@ -82,7 +100,7 @@ moustache with a shape; A the gap between neck and hood.
 
 ## What was checked
 
-- `npm test`: 195 pass (173 before, 22 new). `npm run build` passes.
+- `npm test`: 198 pass (173 before, 25 new). `npm run build` passes.
 - Pictures from the viewer, all three looks, strong and `plain` level: front, back, side, three quarters, face from the front and the side,
   hands, feet, hips; standing, walking, running, jumping, stairs up and down, sitting, standing in a moving train (with a strap), braking,
   starting, with the phone, sitting with the phone. Everything in `check-results/avatar/` (not in git). After the round of 25 December
@@ -94,6 +112,9 @@ moustache with a shape; A the gap between neck and hood.
   once in the shade of the shop at the corner): all three looked calm, no shelf on the lips, the brows show. One picture of the six:
   `check-results/avatar/faces-11h.jpg` (not in git).
 - The weak level (`?plain`) looked at again at the end: walking, running, sitting, stairs, hips and the headscarf.
+- **Round 2**: before and after, front, side and back, by day: `check-results/avatar/round2-before-after.jpg`; all three together in the city
+  (Jalan Bukit Bintang, 11:00, in the sun, from the front, 4 m): `check-results/avatar/round2-city-after.jpg`; the neck, face and shoulders close
+  (viewer, strong level), `plain` and by night (21:00); standing, walking and running from 2 m. All not in git.
 
 ## What was NOT checked
 
@@ -101,16 +122,18 @@ moustache with a shape; A the gap between neck and hood.
 - No real old phone or old graphics chip. The 81 vectors fit on paper. Not Safari on the iPhone, not Firefox.
 - The game in the in-app browser runs at 1.5 pictures a second (software graphics), so nothing about speed was learned from it.
 - The shadow was looked at only by eye. The depth material of the shadow follows the skin (a test checks that it is there and uses the same bones).
-- Only the student was looked at in the game. B and C only in the viewer.
+- In the game, all three were looked at once by day (11:00, standing); walking and running only in the viewer. By night in the game: only the student (KLCC).
 - Photos: I looked at a few in the browser while making the drafts, nothing was copied, no logos, no real person.
 - First person (the camera hides the body): not looked at.
 
 ## What is not good yet
 
 - The shoes are plain (a sole, a toe, a heel). The white sneakers of A have little contrast to their soles.
-- Faces are a little stern. Student hair is a bit blocky. The headscarf of B still looks like a tight hood (its crown is round now). The shirt of C is boxy.
+- Faces are a little stern. Student hair is a bit blocky. The folds of the tudung of B are soft and few (5 mm), from far away only the shading shows them.
+- The shirt of C has no hem that rises at the sides, no pocket flap, and its collar is a flat ring. The moustache is one shape: no single hairs.
+- The hood of A seen from the front at some angles: a thin line where its edge is (no thickness, and no inside).
 - Close to the face the lips are flat and the mouth is mostly paint. From the distance of the game camera they read as a mouth.
-- The edge of the face opening of the headscarf (B) is a little ragged close up (it is cut by the 24 sides of the tube).
+- The edge of the face opening of the headscarf (B) is still a little ragged close up (32 sides now on strong devices; a `window` cut with a rolled edge would be cleaner).
 - **Stairs, going up, with the leg high:** the thigh can show a small patch at the hem of a short shirt (C). Walking, running and sitting are clean.
   The lower sides of a shirt ride on the thighs a little, that is what keeps them clean; a real cloth would do better.
 - Going down stairs uses the walk. There is no special gait.

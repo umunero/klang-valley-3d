@@ -72,11 +72,12 @@ const shoulders = (x, y, z, px, py, pz) => {
 };
 const hung = (x, y, z, px, py, pz) => (y < 0.93 ? skirt(x, y, z, px, py, pz) : shoulders(x, y, z, px, py, pz));
 
-function shirt(m, fig, { hem, t = 0.01, flare = 0, slot = TOP, top = 1.485, sides = 20 }) {
+// loose: how much room there is round the waist and the hips (a shirt that is worn outside the trousers and hangs from the chest)
+function shirt(m, fig, { hem, t = 0.01, flare = 0, slot = TOP, top = 1.485, sides = 20, loose = 0 }) {
   if (m.level === PLAIN) t += 0.008; // with few rings the trousers would show through at the hips
   // below the hips a shirt hangs straight down
   // (and a little looser than on the trunk, so that the thighs stay inside)
-  const out = (y) => t + 0.006 * smooth01((1 - y) / 0.12) + flare * (1 - smooth01((y - hem) / 0.09));
+  const out = (y) => t + 0.006 * smooth01((1 - y) / 0.12) + flare * (1 - smooth01((y - hem) / 0.09)) + loose * smooth01((1.34 - y) / 0.3);
   const ring = (y) => (y < 0.92 ? [...trunk(0.92, fig, out(y))].map((v, i) => (i === 1 ? y : v)) : trunk(y, fig, out(y)));
   m.tube(grid(hem, top).map(ring), { sides, slot, skin: hung, caps: 'none' });
 }
@@ -163,6 +164,17 @@ function glasses(m, { r = 0.0185, y = 1.6335, gap = 0.031, w = 0.0016, slot = DA
   m.tube([[x1, y + 0.006, -(gap - r)], [x1 + 0.004, y + 0.01, 0], [x1, y + 0.006, gap - r]].map((q) => [...q, w, w]), { sides: 4, slot, skin: bone(B.head), caps: 'both', thin: false, fine: true });
 }
 
+// A moustache: grey hair over the lip, thickest in the middle, getting thinner and lower towards the corners of the mouth. Like the lips,
+// it lies on the face (it follows faceX), is sunk a little into the skin and is shaded like the skin round it. The weak level has it only painted.
+function moustache(m, jaw = 1) {
+  const wide = m.grow(8), lean = [0.984, -0.18, 0];
+  const rows = [-0.037, -0.028, -0.019, -0.0095, 0, 0.0095, 0.019, 0.028, 0.037].map((z) => {
+    const u = Math.abs(z) / 0.037, y = 1.5835 - 0.01 * u ** 1.6, tall = 0.0046 * (1 - 0.5 * u * u) + 0.0006, out = 0.0042 * (1 - 0.65 * u * u) + 0.0006, a = 0.002 + out;
+    return [faceX(y, z, jaw) + out - a * wide, y, z, a, tall * wide];
+  });
+  m.tube(rows, { sides: 6, slot: HAIR, skin: bone(B.head), caps: 'both', thin: false, fine: true, ref: lean, soft: [...lean, 0.5] });
+}
+
 // ---------- the drafts ----------
 
 export const LOOKS = {};
@@ -183,9 +195,11 @@ LOOKS.student = {
     shirt(m, f, { hem: 0.8, t: 0.013, flare: 0.004 });
     m.tube(grid(0.79, 0.84).map((y) => trunk(y, f, 0.017)), { sides: 20, slot: TOP2, skin: TORSO, caps: 'none', thin: false });
     sleeves(m, f, { end: 0.89, t: 0.011, cuff: 0.035 });
-    // The hood lies on the shoulders, open at the front
-    m.tube([[-0.03, 1.4, 0, 0.1, 0.13], [-0.045, 1.44, 0, 0.1, 0.12], [-0.05, 1.49, 0, 0.088, 0.1], [-0.04, 1.525, 0, 0.07, 0.082], [-0.028, 1.535, 0, 0.058, 0.07]], { sides: 16, slot: TOP, skin: NECK, caps: 'none', window: () => 0.95 });
-    m.tube([[-0.024, 1.46, 0, 0.065, 0.069], [-0.012, 1.512, 0, 0.057, 0.06]], { sides: 14, slot: TOP2, skin: NECK, caps: 'none', thin: false });
+    // The hood lies on the shoulders. Its rim fits round the neck, and its edges open from low on the chest up to the neck, so that
+    // there is no gap between the neck and the hood to look through
+    const gap = (y) => lerp(0.3, 1.35, smooth01((y - 1.43) / 0.1));
+    m.tube([[-0.03, 1.4, 0, 0.1, 0.13], [-0.045, 1.44, 0, 0.1, 0.12], [-0.05, 1.485, 0, 0.086, 0.096], [-0.034, 1.52, 0, 0.065, 0.073], [-0.017, 1.54, 0, 0.056, 0.062]], { sides: 16, slot: TOP, skin: NECK, caps: 'none', window: gap });
+    m.tube([[-0.02, 1.455, 0, 0.061, 0.066], [-0.011, 1.512, 0, 0.056, 0.059]], { sides: 14, slot: TOP2, skin: NECK, caps: 'none', thin: false });
     // Strings
     for (const s of [-1, 1]) m.tube([[0.118, 1.43, s * 0.03, 0.004, 0.004], [0.133, 1.36, s * 0.034, 0.004, 0.004], [0.133, 1.27, s * 0.036, 0.004, 0.004], [0.131, 1.215, s * 0.036, 0.005, 0.005]], { sides: 5, slot: TRIM, skin: TORSO, caps: 'both', fine: true });
     // jeans
@@ -231,18 +245,28 @@ LOOKS.office = {
     // trousers with a wide leg, flat shoes
     trousers(m, f, { t: 0.01, hem: 0.05, belt: false, waist: 1.02, flare: 0.006, wide: 0.02 });
     for (const s of [-1, 1]) shoe(m, s, { sole: 0.016, high: 0.8, round: 0.9, toe: 0.232, midsole: SOLE, upper: SHOE });
-    // the tudung: over the head, round the neck and down over the shoulders. The face is left open by sinking the cloth into the skin there.
-    const veil = [[1.2, 0.72], [1.225, 0.93], [1.27, 1], [1.32, 1], [1.37, 1], [1.405, 1], [1.43, 1]].map(([y, k]) => {
-      const [x, yy, z, a, b] = trunk(y, f, lerp(0.024, 0.016, smooth01((y - 1.3) / 0.13)) + (m.level === PLAIN ? 0.007 : 0)); // few sides: the sleeves would show through
-      return [x, yy, z, a * k, b * k];
+    // the tudung: a round, loose cloth over the head, closed round the neck, and down over the shoulders like a cape that ends in a soft point
+    // on the chest, longer in front and behind than at the sides. The face is left open by sinking the cloth into the skin there.
+    const few = m.level === PLAIN ? 0.007 : 0; // few sides: the sleeves would show through
+    // [height, more room in front and behind, more room at the sides]: the cape lies over the sleeves, so that no white shoulder shows
+    const cape = [[1.19, 0.022, 0.026], [1.25, 0.024, 0.034], [1.32, 0.026, 0.05], [1.37, 0.026, 0.056], [1.41, 0.024, 0.052], [1.44, 0.02, 0.046], [1.465, 0.018, 0.034], [1.485, 0.018, 0.018], [1.5, 0.018, 0.017]].map(([y, ta, tb]) => {
+      const [x, yy, z, a, b] = trunk(y, f, 0);
+      return [x, yy, z, a + ta + few, b + tb + few];
     });
-    const room = (y) => 0.022 * smooth01((y - 1.53) / 0.06) * (1 - smooth01((y - 1.64) / 0.09)); // a little more room at the back of the head
-    const around = [[-0.003, 1.455, 0, 0.074, 0.126], [-0.01, 1.483, 0, 0.066, 0.084], [-0.01, 1.5, 0, 0.066, 0.07], [-0.007, 1.512, 0, 0.065, 0.069], ...[1.524, 1.538, 1.56, 1.6, 1.64, 1.664].map((y) => {
-      const [x, yy, z, a, b] = skullRing(y, 0.016, 0.93);
-      return [x - room(y) / 2, yy, z, a + room(y) / 2, b + 0.003];
-    }), ...DOME.map((d) => dome(d, 0.02, 0.014))]; // over the crown: round
+    // more room at the back of the head: the cloth is full there. It dies away slowly towards the crown, because the rings of a tube
+    // lean when their middles move, and a face that leans too much would show the skin through the cloth
+    const room = (y) => 0.03 * smooth01((y - 1.53) / 0.07) * (1 - smooth01((y - 1.6) / 0.1));
+    const nape = (y) => -(0.085 + 0.2 * (y - 1.5)); // the back hangs from the back of the head and does not go in to the neck
+    const crown = (y) => {
+      const [x, yy, z, a, b] = skullRing(y, 0.016, 0.93), front = x + a, back = Math.min(x - a - room(y), nape(y));
+      return [(front + back) / 2, yy, z, (front - back) / 2, Math.max(b + 0.004, 0.073)];
+    };
+    const top = DOME.map((d) => dome(d, 0.024, 0.018)); // over the crown: round
     const open = (th, y) => 0.021 * (1 - smooth01((Math.abs(th) - 0.6) / 0.3)) * smooth01((y - 1.503) / 0.02) * (1 - smooth01((y - 1.686) / 0.02)); // the opening reaches just over the brows
-    m.tube([...veil, ...around], { sides: 24, slot: TOP2, skin: NECK, caps: 'both', thin: false, dent: open });
+    // a few soft folds on the shoulders and the chest (not on the plain level, where a few sides could not show them)
+    const fold = m.level === PLAIN ? () => 0 : (th, y) => 0.0066 * smooth01((1.47 - y) / 0.1) * (0.6 * Math.sin(5 * th + 0.5 + y * 7) + 0.4 * Math.sin(3 * th - 1 - y * 5));
+    const hem = (th) => 1.2 + 0.1 * Math.abs(Math.sin(th)) ** 1.3 + 0.03 * smooth01((Math.abs(th) - 2.4) / 0.7);
+    m.tube([...cape, [-0.003, 1.512, 0, 0.066, 0.076 + few], ...[1.524, 1.545, 1.57, 1.6, 1.64, 1.664].map(crown), ...top], { sides: m.level === PLAIN ? 24 : 32, slot: TOP2, skin: NECK, caps: 'end', thin: false, dent: (th, y) => open(th, y) - fold(th, y), floor: hem }); // (more sides: a smoother edge round the face)
     // a pass on a ribbon, coming out from under the tudung
     for (const s of [-1, 1]) m.tube([[0.129, 1.226, s * 0.034, 0.0026, 0.007], [0.133, 1.205, s * 0.018, 0.0026, 0.007], [0.134, 1.188, 0, 0.0026, 0.007]], { sides: 4, slot: ACCENT, skin: bone(B.dangle), caps: 'both', thin: false, ref: [1, 0, 0] });
     m.tube([[0.1335, 1.19, 0, 0.0028, 0.027], [0.1335, 1.118, 0, 0.0028, 0.027]], { sides: 8, slot: LIGHT, skin: bone(B.dangle), caps: 'both', thin: false, round: 0.4, ref: [1, 0, 0] });
@@ -266,17 +290,18 @@ LOOKS.traveller = {
     head(m, this);
     hand(m, -1, this);
     hand(m, 1, this);
-    // batik shirt, short sleeves, worn outside
-    shirt(m, f, { hem: 0.77, t: 0.012, flare: 0.006 });
+    // batik shirt, short sleeves, worn outside the trousers: it hangs loose from the chest, so there is no belt to be seen over it
+    shirt(m, f, { hem: 0.77, t: 0.012, flare: 0.008, loose: 0.022 });
     forearms(m, f, 1.21);
     sleeves(m, f, { end: 1.18, t: 0.012 });
     m.tube([[-0.014, 1.462, 0, 0.066, 0.07], [-0.008, 1.494, 0, 0.062, 0.066]], { sides: 14, slot: TRIM, skin: NECK, caps: 'none', thin: false, window: () => 0.42 });
-    // khaki trousers, a belt, brown shoes
-    trousers(m, f, { t: 0.011, hem: 0.045, belt: true, waist: 1.04, flare: 0.004 });
+    // khaki trousers, brown shoes (the belt is under the shirt)
+    trousers(m, f, { t: 0.011, hem: 0.045, belt: false, waist: 1.04, flare: 0.004 });
     for (const s of [-1, 1]) shoe(m, s, { sole: 0.03, midsole: SOLE, upper: SHOE, toe: 0.226, wide: 1.05 });
     // grey hair, high on the forehead
     const grow = (y) => 0.008 + 0.004 * smooth01((y - 1.6) / 0.06);
     cap(m, grow, hairline(1.69, 1.655, 1.58), { top: 0.016, jaw: 1.06 });
+    moustache(m, this.face.jaw);
     glasses(m, {});
     // a camera on a strap
     for (const s of [-1, 1]) m.tube([[-0.06, 1.5, s * 0.04, 0.0035, 0.011], [-0.02, 1.48, s * 0.078, 0.0035, 0.011], [0.05, 1.46, s * 0.075, 0.0035, 0.011], [0.115, 1.395, s * 0.05, 0.0035, 0.011], [0.152, 1.29, s * 0.045, 0.0035, 0.011], [0.17, 1.23, s * 0.04, 0.0035, 0.011]], { sides: 4, slot: ACCENT, skin: bone(B.dangle), caps: 'both', thin: false, ref: [1, 0, 0] });

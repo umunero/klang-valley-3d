@@ -115,6 +115,13 @@ const VIEWS = {
   hipback2: { dx: -1.9, dy: 1.0, dz: -0.6, aim: 0.88, fov: 24 },
   hipzoom: { dx: -1.5, dy: 0.95, dz: 1.2, aim: 0.93, fov: 9 },
   hipzoom2: { dx: -1.9, dy: 1.0, dz: -0.6, aim: 0.93, fov: 9 },
+  neckf: { dx: 1.1, dy: 1.56, dz: 0.5, aim: 1.47, fov: 22 },
+  necks: { dx: 0.2, dy: 1.52, dz: 1.2, aim: 1.47, fov: 22 },
+  neckb: { dx: -1.1, dy: 1.58, dz: 0.55, aim: 1.47, fov: 22 },
+  topf: { dx: 1.2, dy: 1.98, dz: 0.3, aim: 1.68, fov: 16 },
+  m2: { dx: 2.0, dy: 1.15, dz: 0, aim: 1.0, fov: 44 },
+  m2s: { dx: 0, dy: 1.15, dz: 2.0, aim: 1.0, fov: 44 },
+  m2f: { dx: 2.0, dy: 0.7, dz: 0.3, aim: 0.45, fov: 36 },
   handup: { dx: 0.8, dy: 1.75, dz: 0.95, aim: 1.68, fov: 26 },
   handph: { dx: 0.9, dy: 1.45, dz: 0.5, aim: 1.15, fov: 26 },
 };

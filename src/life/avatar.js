@@ -60,7 +60,9 @@ vec3 faceOf(vec3 c, vec3 b) {
     float along = dot(q, vec2(0.4244, -0.9055));
     c *= 1.0 - 0.3 * smoothstep(0.0018, 0.0004, abs(dot(q, vec2(0.9055, 0.4244)))) * step(0.0, along) * step(along, 0.0353);
     c *= 1.0 - 0.14 * smoothstep(0.0035, 0.0, abs(b.y - 1.6165) - 0.0015) * smoothstep(0.01, 0.018, side) * smoothstep(0.05, 0.04, side);
-    c = mix(c, vec3(0.5, 0.5, 0.5) * c.g * 2.2, 0.55 * once(b.y, 1.5765, 1.589, fwidth(b.y)) * smoothstep(0.03, 0.022, side));
+    // (the moustache is a little shape of hair, in avatar-dress.js: here it is only painted, and this is all there is on the weak level)
+    float mu = side / 0.037, mid = 1.5835 - 0.01 * pow(mu, 1.6), tall = 0.0046 * (1.0 - 0.5 * mu * mu) + 0.0006;
+    c = mix(c, vec3(0.5, 0.5, 0.5) * c.g * 2.2, 0.6 * smoothstep(tall, tall * 0.55, abs(b.y - mid)) * smoothstep(1.0, 0.85, mu));
     c *= 1.0 - 0.18 * smoothstep(1.575, 1.55, b.y) * step(b.y, 1.575) * smoothstep(0.55, 0.9, texture2D(uNoise, b.zy * 60.0).g) * step(1.508, b.y);
   }
   return c;
@@ -133,16 +135,24 @@ vec3 womanDress(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m
 
 vec3 manDress(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m) {
   if (slot == 2) {
-    // Batik: rings, dots and flecks in gold on dark brown, a pocket on the chest
-    float aa = max(max(fwidth(b.y), fwidth(b.z)) * 24.0, 0.06);
-    vec2 p = vec2(b.z, b.y) * 24.0;
-    p.x += 0.5 * mod(floor(p.y), 2.0);
-    float d = length(fract(p) - 0.5);
-    float ring = 1.0 - smoothstep(0.035, 0.035 + aa, abs(d - 0.33));
-    float spot = 1.0 - smoothstep(0.1, 0.1 + aa, d);
-    float fleck = 1.0 - smoothstep(0.05, 0.05 + aa, length((fract(p + 0.5) - 0.5) * vec2(1.6, 1.0)));
-    float motif = clamp(max(max(ring, spot * 0.9), fleck * 0.8), 0.0, 1.0);
-    c = mix(c * (0.75 + 0.5 * n.g), lin(uColor[10]) * (0.8 + 0.3 * m.r), motif * 0.9);
+    // Batik: big flowers with five petals and leaves, in gold on dark brown, with room between them. The pattern goes round the shirt
+    // (the same on both sides of the middle, as on a real shirt) and is 13 cm high, so that it is seen from a long way.
+    vec2 q = vec2(abs(atan(b.z, b.x - 0.01)) * 0.19, b.y) * 7.5;
+    float aa = clamp(max(fwidth(q.x), fwidth(q.y)) * 1.3, 0.05, 0.5);
+    q.x += 0.5 * mod(floor(q.y), 2.0);
+    vec2 f = fract(q) - 0.5, e = abs(f);
+    float r = length(f);
+    float flower = 1.0 - smoothstep(0.25 + 0.1 * cos(5.0 * atan(f.y, f.x)), 0.25 + 0.1 * cos(5.0 * atan(f.y, f.x)) + aa, r);
+    float heart = 1.0 - smoothstep(0.085, 0.085 + aa, r);
+    vec2 w = vec2(e.x + e.y, e.x - e.y) * 0.7071;
+    float leaf = (1.0 - smoothstep(1.0, 1.0 + aa * 4.0, length(vec2((w.x - 0.47) / 0.17, w.y / 0.062)))) * (1.0 - flower);
+    float bud = 1.0 - smoothstep(0.06, 0.06 + aa, length(e - 0.5));
+    vec3 gold = lin(uColor[10]) * (0.8 + 0.3 * m.r);
+    c *= 0.75 + 0.5 * n.g;
+    vec3 ground = c;
+    c = mix(c, gold * vec3(0.62, 0.74, 0.5), max(leaf, bud) * 0.92);
+    c = mix(c, gold, flower * 0.94);
+    c = mix(c, ground * 0.7, heart);
     float pocket = once(b.y, 1.17, 1.25, fwidth(b.y)) * once(b.z, -0.125, -0.045, fwidth(b.z)) * step(0.09, b.x);
     float edge = max(once(abs(b.y - 1.17), 0.0, 0.003, fwidth(b.y)) * once(b.z, -0.125, -0.045, fwidth(b.z)), max(once(abs(b.z + 0.125), 0.0, 0.003, fwidth(b.z)), once(abs(b.z + 0.045), 0.0, 0.003, fwidth(b.z))) * once(b.y, 1.17, 1.25, fwidth(b.y))) * step(0.09, b.x);
     c *= 1.0 - 0.3 * edge;

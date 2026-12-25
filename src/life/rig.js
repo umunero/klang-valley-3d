@@ -183,7 +183,7 @@ export class Rig {
     a[f + 2] = elbow;
     a[h + 2] = -0.1 * g - 0.1 * sit; // the wrist hangs a little
     // The hand is a little open, more when it swings; the thumb stays forward
-    const curl = lerp(0.3, 0.5, g);
+    const curl = lerp(0.3, 0.5, g) + 0.55 * r * g; // running: a loose fist
     a[K.fing * 3] = -K.out * curl;
     a[K.find * 3] = -K.out * curl * 0.9;
     a[K.thumb * 3] = -K.out * 0.1;

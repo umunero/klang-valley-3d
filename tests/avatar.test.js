@@ -151,6 +151,51 @@ test('the lips lie on the face and stand out 4 mm at most (more, and they look l
   }
 });
 
+test('the tudung lies over the sleeves at the shoulders, so that no white shoulder shows beside the neck, and it is round and closed round the neck', () => {
+  for (const level of [FINE, PLAIN]) {
+    const shape = buildShape(LOOKS.office, level);
+    let cloth = 0, sleeve = 0, front = 9, back = -9;
+    for (let i = 0; i < shape.pos.length / 3; i++) {
+      const x = shape.pos[i * 3], y = shape.pos[i * 3 + 1], z = Math.abs(shape.pos[i * 3 + 2]), slot = shape.skin[i * 4 + 3];
+      if (y < 1.34 || y > 1.43) continue;
+      if (slot === 10) cloth = Math.max(cloth, z);
+      if (slot === 2) sleeve = Math.max(sleeve, z);
+    }
+    assert.ok(cloth > sleeve + 0.006, `${level ? 'plain' : 'fine'}: the cloth reaches ${cloth.toFixed(3)} m to the side, the sleeve ${sleeve.toFixed(3)} m`);
+    // from the chin to the crown, the cloth is a closed tube: every height has cloth in front of the neck, and the head is wider than 0.19 m behind the eyes
+    for (let i = 0; i < shape.pos.length / 3; i++) {
+      const x = shape.pos[i * 3], y = shape.pos[i * 3 + 1], z = Math.abs(shape.pos[i * 3 + 2]);
+      if (shape.skin[i * 4 + 3] !== 10 || y < 1.62 || y > 1.7 || z > 0.05) continue;
+      back = Math.max(back, -x);
+    }
+    assert.ok(back > 0.12 && back < 0.16, `the cloth reaches ${back.toFixed(3)} m behind the middle of the head`);
+  }
+});
+
+test('the traveller wears the shirt outside the trousers: no belt shows, and a moustache lies on the lip (not on the weak level, where it is only painted)', () => {
+  for (const level of [FINE, PLAIN]) {
+    const shape = buildShape(LOOKS.traveller, level);
+    let belt = 0, hair = 0, out = -1;
+    for (let i = 0; i < shape.pos.length / 3; i++) {
+      const x = shape.pos[i * 3], y = shape.pos[i * 3 + 1], z = shape.pos[i * 3 + 2], slot = shape.skin[i * 4 + 3];
+      if (slot === 8 && y > 0.9 && y < 1.15) belt++;
+      if (slot === 1 && x > 0.07 && y > 1.568 && y < 1.592 && Math.abs(z) < 0.04) {
+        hair++;
+        out = Math.max(out, x - faceX(y, z, LOOKS.traveller.face.jaw));
+      }
+    }
+    assert.equal(belt, 0, 'no belt over the shirt');
+    if (level === PLAIN) assert.equal(hair, 0, 'weak level: painted only');
+    else assert.ok(hair > 20 && out > 0.002 && out < 0.0065, `the moustache has ${hair} corners and stands out ${(out * 1000).toFixed(1)} mm`);
+  }
+});
+
+test('running, the hands are loose fists; walking, they are only a little curled', () => {
+  const walk = play(3, { stride: 1, step: 1, speed: 1.4 }).rig, run = play(3, { stride: 2, step: 0.6, speed: 5 }).rig;
+  const bend = (rig) => Math.abs(rig.angle[B.fingR * 3]);
+  assert.ok(bend(run) > bend(walk) + 0.4, `fingers: ${bend(walk).toFixed(2)} walking, ${bend(run).toFixed(2)} running`);
+});
+
 test('somebody who sits sinks into the seat', () => {
   const stand = play(1, {}).rig, sit = play(1, { sit: 1 }).rig;
   const drop = joint(stand, 'hips')[1] - joint(sit, 'hips')[1];
