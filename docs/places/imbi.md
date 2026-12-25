@@ -62,7 +62,7 @@ Built on the branch `place-imbi-hang-tuah` (25 December 2026); the files are `sr
   place 2 m farther out, the map entrance is 2.9 m away.
 - **The shell** (`shell.js`): a deck of black steel with a truss on each side, ribs across below and lamp strips; five slim grey steel
   piers with a Y at the top in the strip between the two carriageways; the ways down are those of Bukit Bintang in a paler metal
-  (`way()` of `src/stations/bukitbintang/shell.js`, which is exported now). The board of the arches says "Imbi" and MR5.
+  (`way()` of `src/stations/bukitbintang/shell.js`, which is exported now; its stairs lead towards +u, towards -u or straight on, as `shape.step` says). The board of the arches says "Imbi" and MR5.
 - **The street**: the bus stop "Monorel Imbi / Times Square" (KL121) with a shelter, as in the map.
 - **Berjaya Times Square**: see `docs/places/timessquare.md` (made by a helper session). Two things of it live in the station's own
   files: the `hide` list of the site in `shared/stations.js` (23 circles of 1.5 m take away the map's 23 boxes that the mall draws again,
@@ -92,22 +92,24 @@ What differs from the real place:
 Mended: the strip lamps under the deck hang on every second rib now, in both forms (before, on weak devices and at some places on strong ones, they missed the
 ribs). They were the loose lamps at y -7.54.
 
-Open (written down, not done; found by the checks of the lead):
+Mended in round 3c (25 December 2026, the lead found the cause): `way()` of `src/stations/bukitbintang/shell.js`, the ways down that Imbi shares with Bukit Bintang,
+only knew stairs towards +u. At Imbi A and C lead towards +u, but D and E lead towards -u and B straight on, away from the hall (`dir` -1 and 0): the steps went the right
+way, but the slab, the side walls, the round roof and the green front stood on the other side, in the middle of the houses of the map, and the parapet of the bridge ran
+across the head of the stairs (33 of 33 rays at B, D and E, none at A and C). These were the wedge of the white panel across the floor, the parapet that could not be
+walked through at the end of the bridge, and the two thin posts and six of the lamps that touched nothing. The stairs take their way from `shape.step` now; the parapet of the
+bridge is open on the side where the stairs leave (+u for `dir` 1, -u for `dir` -1), and straight on (`dir` 0) both sides go on to the head of the stairs and the end has
+no parapet and no cap. Looked at in the game by day, from the bridge and from the street, at B, D and E. The test `nothing lies across the head of the stairs ...` in
+`tests/imbi.test.js` shoots 33 rays across the head of every stairs (also at Bukit Bintang); it fails on the old `way()`. Bukit Bintang (all `dir` 1) is the same triangle
+for triangle (a hash of all triangles of MR6 before and after).
 
-- Two thin posts (0.1 x 2.78 m, bottom y -5.65, at u -0.3 v 18.7 and u 14.8 v 34.9) and six lamps (y -3.72 at (-2.2, 16.7), (-0.5, -16.3), (12.9, 32.9); y -2.72 at
-  u 22.2, 25.5, 28.9) touch nothing. The posts and the lamps of the covered ways are made in `way()` of `src/stations/bukitbintang/shell.js` (Imbi uses it).
-  Not looked at in the game: to find which way they belong to, and why the roof is not there, needs a look from inside the way.
-- The parapet panels of the bridges to Berjaya Times Square (the blue floor): a white panel stands across the floor at u -0.8, v 15.6 to 16.8 and at u 14.4,
-  v 30 to 31.6, where one piece of the bridge meets the next (people walk through it), and at the end of the bridge at v -14.5 / -15.3 the parapet in front of a brown
-  front with windows can be walked through. Needs a look from the height of the eyes, by day. The panels are `C.panel` of the usual exits (bridge, landing, stairs,
-  `src/transit/stations.js` around lines 934 to 1027), so the change belongs in the shared code; none of the files of Imbi draws a `C.panel`.
-  Looked at again by day after the two houses were hidden: the brown front with windows at v -15 was one of them and is gone, the end of the bridge looks over the
-  street to a glass building now, with a white parapet across the end. The wedge at u -0.8, v 15.6 to 16.8 is still there (the side wall of the stairs, a
-  triangle, starts on the landing and stands across the floor). At u 14.4, v 30 the covered bridge ends at the wall of Times Square. Whether people can walk
-  through the parapet at the end was not tried.
+Open (written down, not done):
+
 - The name boards of the platform stands (u 22, 4.3 x 0.7 m, foot 1.38 m over the floor) touch nothing at MR4 and MR5: the usual rail at the back is at 1.1 m.
   The boards are made in the shared code (`stands` in `src/transit/stations.js`). In the look of the other monorail stations (branch `lines-monorail`) the rail is
   at 1.3 m and the boards rest on it. For every station a foot at 1.2 m like the posters of the stands would be the one change.
+- Three lamps of the ceiling of the hall (y -2.72, at u 22.2, 25.5 and 28.9 in the middle, 1.2 m wide) touch nothing: there is no ceiling above them. Not looked at; the
+  lamps along the middle of the ceiling are made by the shared code of the hall.
+
 ## Needed from the shared code
 
 - (Done by the last `shared-code`, 25 December 2026: `yield* t.usual()` in a shell part draws the usual one and lets the file add to it. The

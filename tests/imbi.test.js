@@ -6,8 +6,10 @@ import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
 import { fileOf, takeTile } from '../shared/pack.js';
+import { EXIT } from '../shared/station.js';
 import { SITES } from '../shared/stations.js';
 import { Player } from '../src/life/player.js';
+import bukitbintang from '../src/stations/bukitbintang.js';
 import imbi from '../src/stations/imbi.js';
 import { decode } from '../src/world/tile.js';
 import { built, terrain } from './built.js';
@@ -87,5 +89,57 @@ test('the 23 buildings of the map that Times Square draws again and the two roof
   // The six boxes that the file of Times Square does not draw.
   for (const p of [[-56.1, 1727.7], [-228.1, 1744.6], [-217.9, 1776.4], [-51.9, 1808.3], [-38, 1730.6], [-21.2, 1726.3]]) {
     assert.ok(area.some((b) => near(b, p)), `the building at ${p} stays`);
+  }
+});
+
+// Does the triangle a, b, c lie across the segment from o along d (Moeller and Trumbore)?
+function crosses(o, d, [a, b, c]) {
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1], p[2] - q[2]], dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const x = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const e1 = sub(b, a), e2 = sub(c, a), h = x(d, e2), det = dot(e1, h);
+  if (Math.abs(det) < 1e-9) return false;
+  const f = 1 / det, from = sub(o, a), u = f * dot(from, h);
+  if (u < 0 || u > 1) return false;
+  const q = x(from, e1), v = f * dot(d, q);
+  if (v < 0 || u + v > 1) return false;
+  const t = f * dot(e2, q);
+  return t > 0.001 && t < 0.999;
+}
+
+// How many of the 33 rays across the head of the stairs of every way to the street meet a triangle of the station: the rays run from 0.9 m before the head
+// of the stairs to 0.9 m behind it, 0.2, 0.5 and 0.8 m over the floor of the hall, over the width of the stairs. Imbi once drew its stairs towards +u only: at B,
+// D and E (stairs towards -u and straight on) the parapet of the bridge ran across their head, and the roof, the walls and the front stood on the wrong side.
+function blocked(s) {
+  const { st, L } = s, tris = [], out = {};
+  for (const which of ['outer', 'inner']) for (const mesh of s[which]?.objects ?? []) {
+    if (mesh.isInstancedMesh || !mesh.geometry?.index) continue;
+    const { position: p } = mesh.geometry.attributes, { index } = mesh.geometry;
+    for (let k = 0; k < index.count; k += 3) {
+      tris.push([0, 1, 2].map((q) => {
+        const i = index.getX(k + q), x = p.getX(i) + mesh.position.x - s.x, z = p.getZ(i) + mesh.position.z - s.z;
+        return [x * st.tx + z * st.tz, p.getY(i) + mesh.position.y - st.y, z * st.tx - x * st.tz];
+      }));
+    }
+  }
+  for (const e of s.exits) {
+    if (!e.shape || e.drop < 0.4) continue;
+    const [a, c] = e.shape.step, [u, v] = e.shape.top;
+    let hit = 0;
+    for (let q = -EXIT / 2 + 0.45; q <= EXIT / 2 - 0.45; q += 0.23) {
+      for (const h of [0.2, 0.5, 0.8]) {
+        const from = [u - a * 0.9 - c * q, L.hall.y + h, v - c * 0.9 + a * q], d = [a * 1.8, 0, c * 1.8];
+        if (tris.some((t) => crosses(from, d, t))) hit++;
+      }
+    }
+    out[e.name] = hit;
+  }
+  return out;
+}
+
+test('nothing lies across the head of the stairs of any way to the street at Imbi (stairs towards +u and -u, and straight on) and at Bukit Bintang', () => {
+  for (const [name, s] of [['Imbi', station()], ['Bukit Bintang', built('MR6', undefined, bukitbintang)]]) {
+    const hits = blocked(s);
+    assert.ok(Object.keys(hits).length >= 2, `${name}: ways to the street`);
+    for (const [exit, hit] of Object.entries(hits)) assert.ok(hit <= 2, `${name} ${exit}: ${hit} of 33 rays meet something across the head of the stairs`);
   }
 });
