@@ -18,6 +18,8 @@
 //   say: what to do in other rooms than its pieces, by their names: [on the way up, on the way down], where the usual words do not fit
 //   near: so far from the middle of the platform below hang the signs that show to one of its escalators (6.4 m). At that place both
 //     escalators must not be about as good, or the signs on the two sides contradict each other
+//   by: so far beyond the foot of the escalators hang the signs beside them (1.7 m). On a narrow platform they must not hang right behind the board
+//     that stands over the foot, or this hides them
 //   signs: the signs in the hall below, [room, u, v, [the way people walk who read them], goals in front, goals on the back, [from, back]]
 
 import { FLOOR, GATE, LANE, OUT, RUN, STAIR, STEPS, UPPER, WELL, exitShape, galleriesOf, gateRow, toWorld } from '../../../shared/station.js';
@@ -376,7 +378,7 @@ function signs(p) {
   const q = K.platforms[0], aside = (u, k) => middle(q.a(u), q.b(u)) + k * (0.3 + 0.275 * (q.b(u) - q.a(u)));
   for (const s of [-1, 1]) {
     for (const k of [-1, 1]) {
-      const [near, by] = [s * (place.near ?? 6.4), s * (foot + 1.7)]; // where one turns to the escalator
+      const [near, by] = [s * (place.near ?? 6.4), s * (foot + (place.by ?? 1.7))]; // where one turns to the escalator
       hang('platform', near, aside(near, k), [s, 0], ['high'], trains(0, 0, -s, aside(near, k), near).filter(([, side]) => side === hand(-s, k)));
       hang('platform', by, aside(by, k), [s, 0], ['high'], ['high'], [], { over: 3.36 });
     }

@@ -8,6 +8,7 @@ import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
 import { Rooms, floorOf } from './rooms.js';
 import { KL_SENTRAL } from './walks/klsentral.js';
+import { MALURI } from './walks/maluri.js';
 import { PASAR_SENI } from './walks/pasarseni.js';
 import { PLAZA_RAKYAT } from './walks/plazarakyat.js';
 
@@ -16,7 +17,7 @@ const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
-const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL];
+const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL, MALURI];
 
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
 export const ROW = { w: 768, h: 118 };

@@ -5,8 +5,8 @@
 // and white squares) on the walls. The shape of the rooms is in plan.js. Simplified: the real halls are curved and have shops and a counter.
 
 import { KIND } from '../../world/build.js';
-import { UP, flat } from '../../world/fronts.js';
-import { board, sides } from '../parts.js';
+import { sides } from '../parts.js';
+import { onWall, patch, rect } from '../pasarseni/hall.js';
 import { PLAN } from './plan.js';
 
 const NIGHT = '#15181d', WHITE = '#f1f1ee', GREEN = '#1c9b4a', YELLOW = '#f2b705';
@@ -94,12 +94,6 @@ export const boards = {
 const nw = [1, 0], se = [-1, 0];
 const BLACK = 0x1f2226, TILE = 0xd3cbb9;
 
-// A board on a wall at v, from u = a to c, as somebody sees it who stands in the room. k: the room lies to the side of k.
-function onWall(t, name, a, c, y, h, v, k) {
-  const [p, q] = k > 0 ? [a, c] : [c, a];
-  board(t, name, [[p, y, v + k * 0.05], [q, y, v + k * 0.05], [q, y + h, v + k * 0.05], [p, y + h, v + k * 0.05]]);
-}
-
 // A column clothed in white, with a green, yellow and blue stripe on its faces along the hall and a black foot.
 function pillar({ b, wall }, F, R, u, v, lit, plain) {
   b.use(0xf0f0ed, KIND.panel, { lit }).box(u - 0.35, u + 0.35, F + 0.2, R, v - 0.35, v + 0.35, 'xXYzZ');
@@ -150,8 +144,11 @@ export const hall = {
   *more(t, { F, R, lit, plain }) {
     const { b } = t;
     yield;
+    // Black polished stone between the gates, with the openings of the two wells left out.
+    const holes = PLAN.wells.map(rect).sort((p, q) => p[0] - q[0]), [W0, W1] = [PLAN.gates[1].u, PLAN.gates[0].u];
     b.use(BLACK, KIND.tile, { lit });
-    flat(b, [[-28, F + 0.004, -9], [28, F + 0.004, -9], [28, F + 0.004, 9], [-28, F + 0.004, 9]], UP);
+    for (const [a, c] of [[W0, holes[0][0]], [holes[0][1], holes[1][0]], [holes[1][1], W1]]) patch(b, F, a, c, -9, 9);
+    for (const [u0, u1, v0, v1] of holes) { patch(b, F, u0, u1, -9, v0); patch(b, F, u0, u1, v1, 9); }
     for (const g of PLAN.gates) sides(t, F, g, lit);
     yield;
     for (const [u, v] of PLAN.posts) pillar(t, F, R, u, v, lit, plain);
@@ -161,7 +158,7 @@ export const hall = {
     machines(t, F, 9, -1, [-52, -54.1, -56.2], lit);
     yield;
     // Mosaic panels on the long walls: two groups in each of the halls.
-    for (const [u0, u1, v, k, name, h] of [[34, 40, -12, 1, 'mosaicWide', 1.5], [50, 56, 14, -1, 'mosaicWide', 1.5], [-6, 2, -9, 1, 'mosaicWide', 1.5], [-6, 2, 9, -1, 'mosaicWide', 1.5],
+    for (const [u0, u1, v, k, name, h] of [[30, 36, -12, 1, 'mosaicWide', 1.5], [50, 56, 14, -1, 'mosaicWide', 1.5], [-6, 2, -9, 1, 'mosaicWide', 1.5], [-6, 2, 9, -1, 'mosaicWide', 1.5],
       [-56, -50, -3, 1, 'mosaicWide', 1.5], [-60, -46, -33, 1, 'mosaicWide', 1.5]]) {
       onWall(t, name, u0, u1, F + 1.5, h, v, k);
     }
