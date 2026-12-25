@@ -73,7 +73,7 @@ On 25 December 2026 several sessions on three devices built this version at the 
 
 ## How it was checked
 
-- `npm test`: 933 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 939 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.

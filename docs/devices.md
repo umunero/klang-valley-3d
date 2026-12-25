@@ -70,8 +70,8 @@ best round.
 
 ## Everything joined
 
-Measured on 25 December 2026, 16:33 to 16:40, on the Surface: `main` (`9fff47c`) and the branch `everything` with the pull requests 5 to 26 and the walks, see
-[the way into main](NEXT.md#the-way-into-main). Both games were open at the same time in two hidden browsers and drew in turns, so heat slows both down
+Measured on 25 December 2026, 16:33 to 16:40, on the Surface: `main` as it was before (`9fff47c`) and the version with the pull requests 5 to 26 and the
+walks, which is in `main` since 17:24 of that day. Both games were open at the same time in two hidden browsers and drew in turns, so heat slows both down
 the same. 1366 × 768, full sharpness, eight directions at each place. The table shows how long one picture takes, the middle of six rounds.
 
 | Level | Place | `main` | joined | Difference | Slower in |
