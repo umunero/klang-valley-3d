@@ -13,7 +13,7 @@ export default {
   signs: { back: '#17305e', ink: '#fff', soft: '#c3d0e6' }, // boards of the station: their colour, the words, the small words
   seat: 0x2f6fb5, escalator: 0xbfc6ca,                      // the usual benches, the sides of the escalators
   // Above the ground:
-  inside: { floor, ceiling, walls, ends, gates, more },     // the ticket hall
+  inside: { floor, ceiling, walls, stairs, ends, gates, more }, // the ticket hall
   platform: { floor, edge, line, back, stands, more },      // the platforms
   shell: {},                  // the roof and the building, see ../README.md
   // Below the ground:
@@ -38,6 +38,7 @@ open, and the lanes of the gates stay free. The openings for the stairs and the 
 | `inside` | What it is, and where | Facts |
 | --- | --- | --- |
 | `walls` | One piece of wall, or one door, at a time. It fills z from 0 (the street) to 0.12 (the hall). People see both sides | `wide`; `high`; `door`: how high its opening is, or 0; `end`: at an end of the hall, where the usual wall has no windows |
+| `stairs` | The big walls around the stairs in the middle of the hall. Only a colour: take that of your walls | |
 | `gates` | Behind each door, z = 0 | `lanes`: the middle of both lanes, 1.2 wide each. The machines stand beside them from z = `from` to `to`, railings lead there at half of `wide` to each side |
 | `ends` | Each free place at the end walls, z = 0: ticket machines, a counter, maps, adverts | `n`: 0 is the widest place; `wide`; `deep`: so far it may reach into the hall |
 | `floor`, `ceiling`, `more` | The whole hall: x along it from `x0` to `x1`, z across it from `z0` to `z1` | `high`; `holes`: openings for stairs as `[x, x, z, z]`; `clear(z0, z1)`: from where to where along x there is none; `split`: a wall stands at z = 0 (Masjid Jamek) |
@@ -61,7 +62,8 @@ usual posts stand. Put its posts there, then `stands` keeps clear of them.
   `front`, `dir0`, `dir1`, `exit0` to `exit3`), or a number for an advert of the game.
 - Shapes from Blender: `model(t, SHAPE, { x, z, turn: Math.PI / 2 })`. The front looks at the people then.
 
-Light: `{ night: 0.8 }` in the hall, `{ night: 0.6 }` on a platform: so much the lamps there give after dark.
+Light: `{ night: 0.8 }` in the hall, `{ night: 0.6 }` on a platform: so much the lamps there give after dark. By day everything inside and the floor of the
+platforms is marked as under a roof (`b.roofed`): the light of the sky is not blue there, so write the colour you want to see.
 
 **`entrances`**: `stone` alone gives the usual ones walls in another colour, without it an own one has the usual walls. One exit can have
 its own: `A: { w, build(t) {} }`. Those of a line do not know the names of its stations. `t.station` has the boards of the station: with `{ ...t, ...t.station }` in place of `t`
