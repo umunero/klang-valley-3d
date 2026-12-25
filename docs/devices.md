@@ -70,28 +70,33 @@ best round.
 
 ## Everything joined
 
-Measured on 25 December 2026, about 08:50, on the Surface: `main` (`ede66a1`) and all open branches together, as in
-[the way into main](NEXT.md#the-way-into-main), without the last two commits of Pasar Seni. Both games were open at the same time in two hidden browsers and drew in turns, so heat slows both down
-the same. Level "medium", 1366 × 768, full sharpness, eight directions at each place. The table shows how long one picture takes, the middle of six rounds.
+Measured on 25 December 2026, 16:33 to 16:40, on the Surface: `main` (`9fff47c`) and the branch `everything` with the pull requests 5 to 26 and the walks, see
+[the way into main](NEXT.md#the-way-into-main). Both games were open at the same time in two hidden browsers and drew in turns, so heat slows both down
+the same. 1366 × 768, full sharpness, eight directions at each place. The table shows how long one picture takes, the middle of six rounds.
 
-| Place | `main` | joined | Difference | Slower in |
-| --- | --- | --- | --- | --- |
-| KLCC park | 67.5 ms | 70.2 ms | 4 % | 4 of 6 rounds |
-| Bukit Bintang, crossing | 28.2 ms | 29.0 ms | 3 % | 4 of 6 |
-| Bukit Bintang, street before Lot 10 | 26.9 ms | 31.0 ms | **15 %** | 6 of 6 |
-| Bukit Bintang, monorail platform | 29.6 ms | 33.0 ms | **12 %** | 3 of 6 |
-| Jalan Alor | 25.2 ms | 25.7 ms | 2 % | 3 of 6 |
-| Pasar Seni, temple | 23.8 ms | 21.4 ms | −10 % | 0 of 6 |
-| National Museum | 20.4 ms | 16.4 ms | −20 % | 2 of 6 |
-| Stadium Merdeka | 28.4 ms | 18.3 ms | −36 % | 1 of 6 |
+| Level | Place | `main` | joined | Difference | Slower in |
+| --- | --- | --- | --- | --- | --- |
+| medium | Bukit Bintang, crossing | 55.4 ms | 47.6 ms | −14 % | 4 of 6 rounds |
+| medium | Bukit Bintang, street before Lot 10 | 37.1 ms | 38.8 ms | 5 % | 4 of 6 |
+| medium | Bukit Bintang, monorail platform | 39.4 ms | 42.3 ms | 7 % | 4 of 6 |
+| medium | Imbi, Berjaya Times Square | 39.4 ms | 34.5 ms | −13 % | 2 of 6 |
+| medium | Tun Razak Exchange, plaza | 29.1 ms | 29.0 ms | 0 % | 2 of 6 |
+| medium | KL Sentral, street | 26.9 ms | 30.7 ms | 14 % | 2 of 6 |
+| lowest | KLCC park | 41.2 ms | 42.4 ms | 3 % | 4 of 6 |
+| lowest | Bukit Bintang, crossing | 20.8 ms | 22.2 ms | 7 % | 6 of 6 |
+| lowest | Bukit Bintang, street before Lot 10 | 19.0 ms | 22.9 ms | **21 %** | 6 of 6 |
+| lowest | Bukit Bintang, monorail platform | 23.4 ms | 22.0 ms | −6 % | 3 of 6 |
 
-- **About as fast as `main`, except at Bukit Bintang.** There the picture has about 80,000 triangles more than before (308,000 → 389,000 on the
-  platform of the monorail). So do not make that street heavier.
+- **About as fast as `main`, except in the street before Lot 10.** So do not make that street heavier. On "medium" its picture has 403,000 triangles (306,000 in `main`),
+  the platform of the monorail 406,000 (307,000).
+- The rounds differ a lot, because the Surface was warm and ran at a bit more than half its speed. A difference below 10 % says little.
 - These times are only for comparing. The game itself draws less sharply, and the camera does not jump round like here.
-- **Every step of the game takes 0.1 to 0.4 ms longer**, 0.1 to 0.2 ms of it with the walk alone. That is nothing on this computer. On a phone with a
-  processor ten times slower it may be 1 to 4 ms for every picture. The long test has to look at that.
-- `npm run check:devices -- desktop` on the same morning: joined 27, 28, 37 and 32 pictures a second, `main` 30, 32, 55 and 34. But `main` had 59
-  the night before. Something slowed the Surface down, nobody knows what, so do not compare these numbers with other tables.
+- **The page itself has a little less to do for each picture**, thanks to the quicker way to draw: 1.0 to 1.2 ms instead of 1.3 on "lowest".
+- **One step of the game takes longer:** 0.40 ms instead of 0.34 at the crossing of Bukit Bintang, 0.22 instead of 0.19 at KLCC park. Half of that is the new avatar. That is nothing on
+  this computer. The long test on the PC has to show what it is on a weak phone.
+- **The start** in an empty browser, four times each: 9.1 s instead of 8.5 s. The longest standstill of the page was 1.1 s instead of 1.0 s.
+- `npm run check:devices` on the MacBook Air M5 with everything but the walks and the work for weak phones, 15:07 to 15:14: weak phone, cheap phone, good phone, tablet, old
+  laptop, laptop and desktop 60 pictures a second, 99 to 100 % even. Very weak phone 57 (light version).
 
 ## At a new place
 
