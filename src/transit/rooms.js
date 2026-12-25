@@ -43,6 +43,12 @@ export class Rooms {
     return null;
   }
 
+  // How high the floor of a part is at a place.
+  floor(p, x, z) {
+    const st = this.frames[p.f], dx = x - st.x, dz = z - st.z;
+    return floorOf(p, dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx);
+  }
+
   // What the camera behind somebody at height y has to know about its own place: how high the ceiling is there, and
   // whether something leads down the middle of the stairs.
   place(x, z, y) {

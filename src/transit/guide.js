@@ -518,13 +518,13 @@ export class Guide {
     const { player, world } = this.game, { path } = this;
     if (path?.goal === goal && path.part === part && this.look > 0 && !this.reached(path.points[0])) return this.walkLeft(path);
     this.look = LOOK;
-    const eye = player.y + 0.5, clear = world?.solids ? (p) => world.solids.clear(player.x, eye, player.z, p.x, p.y + 0.5, p.z) === 1 : null;
+    const clear = world?.solids ? (p, from = player) => world.solids.clear(from.x, from.y + 0.5, from.z, p.x, p.y + 0.5, p.z) === 1 : null;
     const first = passage.first(part, goal, player.x, player.y, player.z, clear, clear), way = passage.to(goal);
     if (path?.goal !== goal || path.points[0] !== first) {
       const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to?.station === passage.stations[1].id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
       if (clear) points[0] = passage.aside(part, first, goal, player.x, player.y, player.z, clear) ?? first;
-      this.path = { key: `foot ${goal}`, goal, points, lefts: points.map((p) => way.metres[p.i] ?? 0), i: 0, seconds: way.seconds[first.i], exit: to };
+      this.path = { key: `foot ${goal}`, goal, points, lefts: points.map((p) => way.metres[p.i] ?? 0), rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };
     }
     this.path.part = part;
     return this.walkLeft(this.path);

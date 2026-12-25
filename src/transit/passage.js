@@ -120,18 +120,31 @@ export class Passage extends Rooms {
     return p;
   }
 
-  // Somebody on a piece of a way is past the point p that first() gave, but something beside them hides the next one, a stall or a
-  // column: the place in the middle of the way to go to, a little ahead or, right behind a column, a step back. Null where p itself is right.
+  // Somebody on a piece of a way is past the point p that first() gave, but something beside them hides the next one, a stall, a column
+  // or the railing of the stairs: the place to go to before it. Null where p itself is right.
+  // clear(p, from): is nothing in between? Without from: from the player on.
   aside(part, p, goal, x, y, z, clear) {
     if (part.leg === undefined) return null;
     const next = this.points[this.to(goal).next[p.i]];
     if (!next || !passed(p, next, x, y, z, Infinity)) return null;
-    const dx = next.x - p.x, dy = next.y - p.y, dz = next.z - p.z, long = Math.hypot(dx, dz), t = ((x - p.x) * dx + (z - p.z) * dz) / (long * long);
-    for (const ahead of [2, 1, 0, -1, -2]) {
-      const k = Math.min(1, Math.max(0, t + ahead / long)), q = { x: p.x + dx * k, y: p.y + dy * k, z: p.z + dz * k, i: p.i };
-      if (clear(q)) return q;
-    }
-    return null;
+    const dx = next.x - p.x, dz = next.z - p.z, long = Math.hypot(dx, dz), t = ((x - p.x) * dx + (z - p.z) * dz) / (long * long), side = ((x - p.x) * dz - (z - p.z) * dx) / (long * long);
+    // Some metres ahead: in the middle of the way, or as far beside it as they are now
+    const at = (ahead, beside) => {
+      const k = Math.min(1, Math.max(0, t + ahead / long)), q = { x: p.x + dx * k + dz * beside, y: 0, z: p.z + dz * k - dx * beside, i: p.i };
+      q.y = this.floor(part, q.x, q.z);
+      return q;
+    };
+    const middle = (ahead) => { const q = at(ahead, 0); return clear(q) ? q : null; };
+    // Between a railing or a column and the wall: straight on, to where one can see the next point or the middle.
+    const beside = () => {
+      for (let ahead = 1; ahead < (1 - t) * long + 1; ahead++) {
+        const q = at(ahead, side);
+        if (!clear(q)) return null;
+        if (clear(next, q) || clear(at(ahead, 0), q)) return q;
+      }
+      return null;
+    };
+    return middle(2) ?? middle(1) ?? middle(0) ?? beside() ?? middle(-1) ?? middle(-2);
   }
 
   // The goal of the exit that is best for a place in the street, of the station a part belongs to. Where the hall below has only one

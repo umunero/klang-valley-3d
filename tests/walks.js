@@ -10,7 +10,7 @@ import { closedOf } from './closed.js';
 import { mapIn } from './map.js';
 import { signsOf } from './onway.js';
 import { by, joined, line, network, planner, stations, stop, terrain, world } from './place.js';
-import { above, below, jumps, partOf, picture, play, settled, tight, walkerOf } from './walker.js';
+import { above, arrows, below, jumps, partOf, picture, play, settled, tight, walkerOf } from './walker.js';
 
 // lower, upper: a code of each station. trips: { from, to: codes of stations with a change here, id: the line to change to, d: its
 // direction, over: parts they come through }. numbers: of the platforms of both stations, by where their trains go, as in reality.
@@ -37,9 +37,11 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
     test(`${name}, from ${from} to ${to}: the guide leads from train to train`, () => {
       const route = change(from, to, id, d);
       for (const [platform, u] of [[starts(other)[0], -30], [starts(other).at(-1), 26]]) {
-        const walk = new Walk(...off(other, platform, u));
+        const walk = new Walk(...off(other, platform, u)), lost = arrows(walk, passage);
         walk.led(route);
         const { travel, parts, said } = walk;
+        assert.ok(walk.arrows > 500, `only ${walk.arrows} small arrows`);
+        few(lost, 'small arrows beside the floor');
         assert.ok(travel.at.edges.some((e) => e.track === want.track), 'at the right platform');
         assert.ok(st === low ? below() && !world.surface.visible : above() && !world.showDeep, `what is drawn at the end, in ${parts.at(-1)}`);
         for (const part of over) assert.ok(parts.includes(part), `not over ${part}: ${parts.join(', ')}`);
@@ -119,17 +121,18 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
     assert.deepEqual(lost, []);
   });
 
-  test(`${name}: wherever one stands on a level piece the arrow points ahead, also between things that stand there`, () => {
+  test(`${name}: wherever one stands on a piece of the way the arrow points ahead, also between things that stand there and beside a railing`, () => {
     const back = [];
     let places = 0;
-    for (const { id, frame, long, half, y } of plan.legs.filter((l) => !l.stairs)) {
+    for (const { id, frame, long, half, y: low, y2 } of plan.legs) {
       for (const [goal, d] of [[plan.platforms[1][0], 1], [plan.platforms[0][0], -1]]) {
-        for (let u = 1; u < long - 1; u += 1) for (let v = 0.35 - half; v < half - 0.3; v += 0.3) {
-          const [x, z] = toWorld(frame, u, v), part = passage.part(x, y, z);
+        for (let u = 1; u < long - 1; u += y2 === undefined ? 1 : 0.5) for (let v = 0.35 - half; v < half - 0.3; v += 0.3) {
+          const [x, z] = toWorld(frame, u, v), y = low + ((y2 ?? low) - low) * (u / long), part = passage.part(x, y, z);
+          world.underground = y < (part?.top ?? (part?.deep ? Infinity : -Infinity));
           if (part?.leg === undefined || world.solids.push(x, z, 0.3, y + 0.45, y + 1.75).hit) continue;
           places++;
           // As the guide looks for its next point, half a metre above the floor
-          const clear = (p) => world.solids.clear(x, y + 0.5, z, p.x, p.y + 0.5, p.z) === 1, first = passage.first(part, goal, x, y, z, clear, clear), next = passage.aside(part, first, goal, x, y, z, clear) ?? first;
+          const clear = (p, from = { x, y, z }) => world.solids.clear(from.x, from.y + 0.5, from.z, p.x, p.y + 0.5, p.z) === 1, first = passage.first(part, goal, x, y, z, clear, clear), next = passage.aside(part, first, goal, x, y, z, clear) ?? first;
           const on = ((next.x - x) * frame.tx + (next.z - z) * frame.tz) * d;
           // Right behind a column one has to step back to the middle of the way first, but no more than 2 m
           const open = [0, 1, 2].some((k) => { const [mx, mz] = toWorld(frame, u + d * k, 0); return clear({ x: mx, y, z: mz }); });
