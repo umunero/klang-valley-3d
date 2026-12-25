@@ -11,6 +11,7 @@ import { SITES } from '../shared/stations.js';
 import { Player } from '../src/life/player.js';
 import bukitbintang from '../src/stations/bukitbintang.js';
 import imbi from '../src/stations/imbi.js';
+import { ALL, uvOf } from '../src/stations/imbi/timesplan.js';
 import { decode } from '../src/world/tile.js';
 import { built, terrain } from './built.js';
 
@@ -142,4 +143,24 @@ test('nothing lies across the head of the stairs of any way to the street at Imb
     assert.ok(Object.keys(hits).length >= 2, `${name}: ways to the street`);
     for (const [exit, hit] of Object.entries(hits)) assert.ok(hit <= 2, `${name} ${exit}: ${hit} of 33 rays meet something across the head of the stairs`);
   }
+});
+
+test('the stairs to the street stand in front of Berjaya Times Square, not inside it', () => {
+  const { st, exits } = station();
+  const inside = (poly, [u, v]) => poly.reduce((hit, [a, b], i) => {
+    const [c, d] = poly[(i + 1) % poly.length];
+    return (b > v) !== (d > v) && u < a + ((c - a) * (v - b)) / (d - b) ? !hit : hit;
+  }, false);
+  for (const { name, shape: { top, foot, step: [a, c] } } of exits) { // from the head of the stairs on: the end of the bridge of E touches the wall
+    for (let k = 0; k <= 20; k++) for (const side of [-1, 1]) {
+      const off = side * (EXIT / 2 + 0.1), u = top[0] + ((foot[0] - top[0]) * k) / 20 - c * off, v = top[1] + ((foot[1] - top[1]) * k) / 20 + a * off;
+      const at = uvOf(st.x + st.tx * u - st.tz * v, st.z + st.tz * u + st.tx * v);
+      assert.ok(!ALL.some(({ poly }) => inside(poly, at)), `${name}: ${u.toFixed(1)}, ${v.toFixed(1)} is inside the mall`);
+    }
+  }
+});
+
+test('no column of the map that holds nothing stands beside the station', () => {
+  const site = SITES.find((s) => s.id === 'imbi');
+  assert.deepEqual(site.columns, [[[-245.3, 1645.1]], [[-232, 1695.8]]]);
 });

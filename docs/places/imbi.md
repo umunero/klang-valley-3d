@@ -55,11 +55,12 @@ Built on the branch `place-imbi-hang-tuah` (25 December 2026); the files are `sr
 - **Exits**: the five real ones, A to E. Their stairs end within 4 m of the entrances of OpenStreetMap: A and B on the north side of Jalan
   Imbi, C, D and E on the south side, E at the front of the mall. The loose raised footways of the map around the station (grey slabs that
   hung in the air with nothing to hold them) are dropped (`drop` in `shared/stations.js`), as at Bukit Bintang.
-  B stands 1.5 m to the west of the first place and E 2 m farther out from the track (round 2): a pier of the footbridge of the map stood in
-  front of the stairs of B, and the foot of E stood in the edge of a building of the map (16 m high). Both buildings (the one at the foot of E and the one the stairs of B crossed) are no houses: in OpenStreetMap (ways 583622245 and 583622244) they have
+  B stands 1.5 m to the west of the first place (round 2): a pier of the footbridge of the map stood in front of its stairs. That pier and the one beside
+  the foot of E hold nothing since the footbridges are dropped, so they are gone too (`columns` of the site). E stood 2 m farther out at first, because its foot stood
+  in the edge of a building of the map (16 m high), and so its stairs lay inside the wall of the hotel of Times Square. Now it comes down in front of that wall
+  (`out: 18.3`, 2.5 m nearer than the entrance of the map). Both buildings (the one at the foot of E and the one the stairs of B crossed) are no houses: in OpenStreetMap (ways 583622245 and 583622244) they have
   only `building=yes` and `layer=2`, they are the roofs over the stairs of the station itself, and no shop houses show in a satellite picture. `hide` of the site takes
-  them away since 25 December 2026 (the middles of their corners at (-229.9, 1686.6) and (-240.2, 1654.6)). The stairs of B and D come out of the open now; E keeps its
-  place 2 m farther out, the map entrance is 2.9 m away.
+  them away since 25 December 2026 (the middles of their corners at (-229.9, 1686.6) and (-240.2, 1654.6)). The stairs of B, D and E come down in the open now.
 - **The shell** (`shell.js`): a deck of black steel with a truss on each side, ribs across below and lamp strips; five slim grey steel
   piers with a Y at the top in the strip between the two carriageways; the ways down are those of Bukit Bintang in a paler metal
   (`way()` of `src/stations/bukitbintang/shell.js`, which is exported now; its stairs lead towards +u, towards -u or straight on, as `shape.step` says). The board of the arches says "Imbi" and MR5.
@@ -126,5 +127,4 @@ Open (written down, not done):
 - The stairs of B, D and E after round 3d were looked at by day on a strong device only: not at night, not on weak devices (`plain`: the round roof and the walls have
   fewer parts), and nobody walked down them (only what is drawn was changed, not the floor or the walls people stop at). Whether people can walk through the parapet of the
   bridge was not tried.
-- From the code, not seen: the cream posts that carry the roof of a bridge stand 2.0 m from its middle. On the side where the stairs leave, the one nearest to the landing
-  stands 0.4 m behind the head of the stairs, so it may stand on the first steps (at Bukit Bintang A and C too, as before).
+- The post of the bridge roof that stood on the first step (at E, and at Bukit Bintang A and C) is gone: `way()` leaves out the posts where the stairs begin.

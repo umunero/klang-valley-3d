@@ -81,7 +81,10 @@ export function* way(t, e, tint) {
       c.box(end - 0.04, end, 0, 0.95, -WAY, WAY, 'xXyYzZ');
     } else for (const k of [-1, 1]) c.box(0.1, end, 0, 0.95, k * WAY - 0.04, k * WAY + 0.04, 'xXyYzZ'); // straight on: both sides go on as the walls of the stairs, the end is open
     c.use(CREAM, KIND.paint, { night: 0.45 });
-    for (let x = 0.4; x < end - 0.2; x += plain ? 6.4 : 3.2) for (const k of [-1, 1]) c.tube([x, 0, k * (ARCH - 0.1)], [x, 2.78, k * (ARCH - 0.1)], 0.06, 0.06, plain ? 4 : 6, false);
+    for (let x = 0.4; x < end - 0.2; x += plain ? 6.4 : 3.2) for (const k of [-1, 1]) {
+      if (dir && k === open && x > span - WAY - 0.1) continue; // no post where the stairs begin
+      c.tube([x, 0, k * (ARCH - 0.1)], [x, 2.78, k * (ARCH - 0.1)], 0.06, 0.06, plain ? 4 : 6, false);
+    }
     arch(o, { from: 0, to: dir ? end + 0.4 : end, top: 1e4, run: 1, drop: 0, color: tint, plain });
     if (dir) cap(o, end + 0.41, 0, 0xdfe2e0, 1);
   });
