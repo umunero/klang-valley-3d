@@ -86,6 +86,8 @@ In `src/stations/lines/monorail.js`, key `inside`. The pieces of `parts.js` are 
 | Floor | Pale grey tiles | Chow Kit, Titiwangsa |
 | Ceiling | Own (round 2): the underside of the roof sheets, folded metal in pale cream with the ribs along the hall; cream beams across every 2.7 m (5.4 m on weak devices) that stop at the opening of a stair, so that stations with stairs have them too; a duct and a conduit along the hall (not on weak devices); plain tube lamps under every second beam, not near a stair | the roof sheets, cream beams and plain tubes of Chow Kit |
 | Stairs | `inside.stairs`: the cream of the stairwells (0xd9cfb4) | the old stairwells with cream plaster |
+| Columns | `columns()` of `parts.js` (B6): slim round steel columns, 0.3 m, light steel grey on a dark foot, every 10.5 m in one row a little beside the middle of the hall; the piece keeps them away from gates, machines and stairs | Chow Kit concourse 1 and 3 and Titiwangsa concourse 13 show slim round columns near the gates |
+| Guide path | `guide()` of `parts.js` (B6): the yellow ribbed path with dots at the turns from every gate to the foot of every stair; flat on weak devices | yellow tactile strips from the stairs to the gates on all concourse photos |
 | Walls, long sides | Own: a low panel of dark mesh with a steel rail, clear glass above, cream posts every 2.4 m, cream braces in every third bay, a dark beam on top. A doorway has two cream posts and a dark lintel with a line in the colour of the line | the open concourse with the cream steel frame behind the gates |
 | Walls, ends | Own: plain plaster with a dark skirting | the old stairwells |
 | Gates | `gates('flap')`: steel posts, black tops, red flaps, yellow plates, bars at the sides | red flaps on all photos. `flap` is the closest kind, the glass fence of Kelana Jaya is not seen here |
@@ -118,16 +120,16 @@ Triangles, strong devices / weak devices, against the usual station (`inner` is 
 
 | Station | inner | usual | outer | usual |
 | --- | --- | --- | --- | --- |
-| MR1 | 5,128 / 3,952 | 3,646 | 4,362 / 2,360 | 2,854 |
-| MR2 | 6,896 / 5,662 | 5,508 | 4,596 / 2,572 | 3,208 |
-| MR3 | 6,920 / 5,688 | 5,514 | 4,628 / 2,588 | 3,208 |
-| MR7 | 7,036 / 5,800 | 5,626 | 4,546 / 2,490 | 3,158 |
-| MR8 | 7,454 / 6,220 | 6,066 | 4,466 / 2,318 | 2,990 |
-| MR9 | 6,864 / 5,630 | 5,456 | 4,553 / 2,517 | 3,168 |
-| MR10 | 6,936 / 5,704 | 5,528 | 4,366 / 2,334 | 2,970 |
-| MR11 | 5,274 / 4,100 | 3,794 | 4,317 / 2,227 | 2,692 |
+| MR1 | 5,440 / 4,000 | 3,646 | 4,362 / 2,360 | 2,854 |
+| MR2 | 7,570 / 5,768 | 5,508 | 4,596 / 2,572 | 3,208 |
+| MR3 | 7,524 / 5,784 | 5,514 | 4,628 / 2,588 | 3,208 |
+| MR7 | 7,674 / 5,902 | 5,626 | 4,546 / 2,490 | 3,158 |
+| MR8 | 8,128 / 6,326 | 6,066 | 4,466 / 2,318 | 2,990 |
+| MR9 | 7,468 / 5,726 | 5,456 | 4,553 / 2,517 | 3,168 |
+| MR10 | 7,540 / 5,800 | 5,528 | 4,366 / 2,334 | 2,970 |
+| MR11 | 5,808 / 4,186 | 3,794 | 4,317 / 2,227 | 2,692 |
 
-So the hall and the platforms have 1,390 to 1,480 triangles more on strong devices (the limit is 5,000) and 150 to 310 more on weak ones (the limit is
+So the hall and the platforms have 1,790 to 2,060 triangles more on strong devices (the limit is 5,000) and 220 to 400 more on weak ones (the limit is
 1,500). The street has about 1,400 more on strong devices and about 600 fewer on weak ones. `tests/monorail.look.test.js` keeps these limits.
 
 Not done: the half-high screens at the platform edge (the usual MR station has none, and the leaves that open with the train are only built for
@@ -154,6 +156,7 @@ the green band of the deck (see below).
   platform, cream sheets. MR8, MR9 and MR11 were not looked at again (same code).
 - The lid is also in Hang Tuah, Imbi and Bukit Bintang (branch `place-imbi-hang-tuah`, pull request 15): looked at from a platform at all three.
 - The before / after sheet of round 1: `check-results/monorail-before-after.jpg`. The folder is not in git: see the shared notes folder of the lead session.
-- **Waiting for B6:** the yellow strips for blind people from the stairs to the gates (`guide`) that the photos show, and columns (`columns`) if there are
-  any in the real halls. They are not in `lines-kelana-jaya` yet.
+- The pieces of B6 (`columns`, `guide`, merged from `lines-kelana-jaya`, 71c9db1 and dd05662) are used: looked at at MR10 and MR1 by day (the path
+  runs from the gates around the machines and columns to the stairs, with dots at the turns). Not used: `beams()` and `fan()` (the ceiling is my own,
+  it was made after the photos before the shared one existed; the photos show no fans).
 - Not checked: other devices than this Mac (no `npm run check:devices`, as asked), and the lowest level at every station.

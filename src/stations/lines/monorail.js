@@ -13,7 +13,7 @@ import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
 import { lid } from '../monorail/lid.js';
 import { standing } from '../parts.js';
-import { COUNTER, ends, gates } from './parts.js';
+import { COUNTER, columns, ends, gates, guide, together } from './parts.js';
 
 const GREEN = 0x2e8b57, CREAM = 0xdcd3bd, BEAM = 0xf2ebd9, PLASTER = 0xd8ceb6, DECK = 0xc3c8ca, DARK = 0x2b2f33, STEEL = 0xbfc6ca, MESH = 0x4b5256;
 const GLASS = 0xa9c8d0, LAMP = 0xfff4dc, RED = 0xa8202a, SHEET = 0xe6e1d0, DUCT = 0xb7bcbd;
@@ -212,6 +212,13 @@ export default {
   inside: {
     floor: 0xc7c9ca, // big pale grey tiles
     stairs: 0xd9cfb4, // the cream plaster of the stairwells
+
+    // Slim round steel columns in a row beside the middle of the hall (the photos of Chow Kit and Titiwangsa show them near the gates), and the yellow
+    // tactile path from every gate to the foot of every stair.
+    more: together(
+      columns({ kind: 'round', color: 0xb9bfc2, foot: 0x4b5256, wide: 0.3, every: 10.5, rows: [0.42] }),
+      guide({ color: 0xf2c200, pattern: 'ribs' }),
+    ),
 
     // The underside of the roof sheets: folded metal in pale cream, cream beams across (they stop at the opening of a stair, the sheets leave it free), a
     // duct and a conduit along the hall and plain tube lamps under some of the beams.
