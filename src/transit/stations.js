@@ -1331,7 +1331,7 @@ function escalator(t, x0, x1, y0, y1, z0, z1) {
   const { b } = t;
   b.use(0x2b2e31, KIND.ribs, { night: 0.6 }).steps(x0, x1, y0, y1, z0 + 0.08, z1 - 0.08, 0.21);
   b.use(t.s?.own?.file.escalator ?? 0x9aa1a6, KIND.steel, { night: 0.6 });
-  const sides = [z0 + 0.04, z1 - 0.07]; // the second one stays clear of the wall of the hall, which is 0.12 thick
+  const sides = [z0 + 0.04, z1 - 0.09]; // the second one stays clear of the wall of the hall, which is up to 0.15 thick
   for (const z of sides) {
     const f = [[x0, y0, z], [x1, y1, z], [x1, y1 + 0.82, z], [x0, y0 + 0.82, z]];
     b.face(f).face(f.slice().reverse());
@@ -1483,7 +1483,8 @@ function* hallInside(t) {
     for (const q of [...gaps, null]) {
       const to = q ? q.v - wide / 2 : L.v1, z0 = from;
       if (to - z0 > 0.1) {
-        yield* wall(z0, q ? to : to - 0.002, 0, (color = C.panel) => b.use(color, KIND.panel, { night: 0.8 }).box(x - 0.06, x + 0.06, y, top, z0, to, 'xXzZ'));
+        const z1 = q ? to : to - 0.002;
+        yield* wall(z0, z1, 0, (color = C.panel) => b.use(color, KIND.panel, { night: 0.8 }).box(x - 0.06, x + 0.06, y, top, z0, z1, 'xXzZ'));
         t.wall(x, z0, x, to, y - 0.3, top);
       }
       if (!q) break;
