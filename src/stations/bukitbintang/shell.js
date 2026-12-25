@@ -8,6 +8,7 @@
 import { FLOOR } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
+import { lid } from '../monorail/lid.js';
 import { boardAcross, standing } from '../parts.js';
 
 const DARK = 0x97999b, EDGE = 0x3f434c, PALE = 0xd9d8d2, CREAM = 0xcfc8b8, RED = 0xb5402f, WHITE = 0xf0f0ec, LAMP = 0xfff4dd;
@@ -157,6 +158,7 @@ export const shell = {
   // A flat spine 7 m wide below the hall, and on both sides a rib every 4.38 m that rises to the outer edge.
   *deck({ b, L, plain }) {
     const y = L.hall.y, [D0, D1] = DECK, [V0, V1] = deckSides(L), U = L.hall.u, ribs = 15;
+    lid(b, L);
     b.use(BROWN, KIND.concrete, { night: 0.3 }).box(D0, D1, y - 0.25, y - 0.02, V0, V1, 'xXyzZ');
     b.box(D0, D1, y - 1.1, y - 0.25, MID - 3.5, MID + 3.5, 'xXyzZ');
     // Beyond the platform the floor of the deck has a top, so that one does not look through it.
