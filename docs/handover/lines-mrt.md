@@ -178,6 +178,10 @@ Also in round 3:
 - **KG21 Cochrane, entrance A and B.** The dark band over the entrance had no name, no line sign and no letter: the board was drawn inside
   the band. Fixed on the branch `place-trx-cochrane` (commit `303cbb4`, PR 12), because the files are there: the boards are the file's own
   (`boards.js`: `plaza`, `letterA`, `letterB`), since the shared code on that branch does not give an entrance the `station`.
+- **The panel over the doors of an exit** (`kajang.js`, `putrajaya.js`). Its underside lay in the same plane as the underside of the coloured
+  frame under it and flickered over the head of anybody who walks out (found by the lead's `flicker.mjs`). The underside is left out now
+  (`'zZ'`): the tool finds no door panel any more. What it still lists at KG35 (6 entries) and PY03 (8) lies in the walls of the stairs, the
+  corners of the halls and the posts of the benches: shared code, the lead's pull request 23 and `parts.js` of B6, not here.
 
 ## 4. Weight
 
@@ -249,6 +253,8 @@ Not checked:
   a curve. See section 6.
 - Of the entrances only exit B of KG22 and of PY22 was looked at. The other exits use the same build (`all`).
 - Levels between lowest and high; Safari, Firefox and a phone; no `check:devices` (the order said not to).
+- After 14:49 three small fixes were made and not looked at in the game (the Mac had to be quiet): the door panels (above), two boards of
+  KLCC (branch `klcc-platform`) and a note on the stairs of Cochrane and TRX (branch `place-trx-cochrane`, item 9 of its page).
 - The look of the stairs and the lift cores, apart from the colour of the walls round the stairs.
 
 ## 6. Needed from the shared code
