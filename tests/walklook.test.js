@@ -10,7 +10,8 @@ import { look } from './drawn.js';
 import { joined, stations, terrain, world } from './place.js';
 
 const { low, high } = joined('KG16', 'KJ14'), lists = [low, high].map((st) => stations.list[st.id]);
-lists.forEach((s) => stations.need(s));
+lists[0].own.file.walk = undefined; // what is counted here is compared with a way that has no looks of its own
+lists.forEach((s) => { for (const part of ['inner', 'outer']) if (s[part]) stations.drop(s, part); stations.need(s); });
 
 // Builds both stations anew with other looks, and gives what `check` finds there.
 function withLook(walk, check) {
