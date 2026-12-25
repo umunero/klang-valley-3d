@@ -91,8 +91,8 @@ export class Guide {
     if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, v: travel.at.v, edges: travel.at.edges };
     // exit: the one on whose bridge or stairs they stand, between the street and a hall above it. Whoever is led there stays on
     // them until they are out from between the walls, others come onto them with the first step.
-    const { stations, player } = this.game;
-    return { street: true, exit: stations?.descent?.(player.x, player.y, player.z, this.path ? 0.35 : -0.3) };
+    const { stations, player } = this.game, leg = this.route?.legs[this.index];
+    return { street: true, exit: stations?.descent?.(player.x, player.y, player.z, this.path ? 0.35 : -0.3, leg?.part === 'out' ? leg.to : leg?.from) };
   }
 
   go(index) {
@@ -559,24 +559,28 @@ export class Guide {
     const { stations } = this.game;
     const s = stations?.list[station];
     if (!s || s.kind === 'under' || !stations.way || !s.exits.length) return null;
-    const i = Math.min(exit ?? 0, s.exits.length - 1);
+    const i = Math.min(exit ?? 0, s.exits.length - 1), hall = !at.platform && at.u !== undefined;
     if (out) {
       const from = at.platform ? (at.level ?? 0) : (this.path?.level ?? 0);
-      const point = this.lead(`out ${station} ${i} ${from}`, () => stations.way(s, i, from, at.platform ? at : null).reverse());
+      const point = this.lead(`out ${station} ${i} ${from}`, () => (hall ? stations.out(s, i, at) : stations.way(s, i, from, at.platform ? at : null).reverse()));
       this.path.level = from;
       return point;
     }
     const stop = this.coming() && this.stopsFor(this.coming())[0];
     const to = stop?.edge?.platform ?? 0;
     if (at.platform && at.level === to) return null;
-    if (at.platform || exit === null) return this.lead(`across ${station} ${to}`, () => stations.across(s, at, to));
+    const { player, player: { x, y, z } } = this.game, { path } = this, goal = `${station} ${to}`;
+    // In the hall they go on the way they came in, whichever door that was.
+    const key = hall && path?.to === goal ? path.key : at.platform || hall ? `across ${goal}` : `in ${goal} ${i}`;
     // Beside the stairs from the street their top lies behind a wall: first around its end to their foot. Only from there up.
-    const { player, player: { x, y, z } } = this.game, { path } = this;
     const low = at.street && !at.exit && !(path && !path.points[path.i].low && stations.descent(x, y, z, BEFORE));
-    return this.lead(`in ${station} ${i} ${to}`, () => {
+    const point = this.lead(key, () => {
+      if (at.platform || hall) return stations.across(s, at, to);
       const way = stations.way(s, i, to), corner = low && this.corner(s.exits[i], player);
       return corner ? [corner, ...way] : way;
     }, low);
+    this.path.to = goal;
+    return point;
   }
 
   // The way up out of a platform: the escalator below ground, the ticket hall above it.

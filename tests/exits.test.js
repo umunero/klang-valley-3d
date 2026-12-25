@@ -157,6 +157,24 @@ test('the guide leads through a far exit, from the train to a shop in the street
   }
 });
 
+test('where two exits share a gallery the guide leads out by the one of the route', () => {
+  const [, code, exits] = PLACES[5], s = station(code, exits), { st, L } = s, mid = { x: st.x, z: st.z, name: st.name, station: st.id }, walk = { kind: 'walk', seconds: 60, metres: 60 };
+  for (const [exit, e] of s.exits.entries()) {
+    const foot = { ...mid, x: e.sx, z: e.sz, exit }, shop = { x: e.sx + Math.cos(e.out) * 40, z: e.sz + Math.sin(e.out) * 40, name: 'a shop' };
+    const legs = [{ ...walk, part: 'out', from: mid, to: foot }, { ...walk, part: 'street', from: foot, to: shop }];
+    // From a platform, and from the hall behind the gates.
+    for (const from of [place(s, 22, (L.platforms[0].a(22) + L.platforms[0].b(22)) / 2, st.y + 1.05), place(s, -16.5, (L.v0 + L.v1) / 2)]) {
+      let away = Infinity;
+      const { back } = led(s, { from: mid, to: shop, end: shop, legs }, from, ({ guide, player }) => {
+        away = Math.hypot(player.x - e.sx, player.z - e.sz);
+        return guide.leg.part === 'street';
+      });
+      assert.ok(away < 3, `${e.name}: comes down ${away.toFixed(1)} m from its stairs`);
+      assert.equal(back, 0, e.name);
+    }
+  }
+});
+
 // Where the middle of each board is that hangs in the hall: along the platform, up from the floor, across, and how wide it is.
 const boards = (s, material) => hung(s, material).map((q) => {
   const [us, ys, vs] = [0, 1, 2].map((k) => q.map((p) => p[k])), mid = (l) => (Math.min(...l) + Math.max(...l)) / 2;

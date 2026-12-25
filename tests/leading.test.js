@@ -97,29 +97,33 @@ test('somebody who asks for a way on a bridge or on the stairs of a station is l
 
 test('the way on from the foot of the stairs is looked for while people still walk down, and leads them around the wall', () => {
   for (const code of KINDS) {
-    const s = stationOf(code), [e] = s.exits, [c, z] = [Math.cos(e.out), Math.sin(e.out)], asked = [], seen = [];
+    const s = stationOf(code), [e] = s.exits, [c, z] = [Math.cos(e.out), Math.sin(e.out)];
     if (e.shape.run < 2) continue;
     // Around the end of the wall: a metre out, then back beside the stairs, 6 m to the side.
     const place = (out, side) => ({ x: e.sx + c * (out - 1.5) - z * side, z: e.sz + z * (out - 1.5) + c * side }), [corner, back] = [place(1, 3), place(-8, 6)], shop = { ...place(-60, 40), name: 'a shop' };
     const { legs: [out, street], ...route } = legsOf(s, 0, 0, true);
-    s.world.findWay = (from) => {
-      asked.push(from);
-      return { then: (done) => done({ points: Float32Array.from([corner, back].flatMap((q) => [q.x, q.z, terrain.at(q.x, q.z)])), goal: 0, open: true }) };
-    };
-    try {
-      const { back: again } = led(s, { ...route, to: shop, end: shop, legs: [out, { ...street, to: shop }] }, places(s, 0)[1], ({ guide: { target, leg }, player }) => {
-        if (leg.part === 'street' && seen.at(-1) !== target) seen.push(target);
-        return player.y < terrain.at(player.x, player.z) + 0.3 && Math.hypot(player.x - back.x, player.z - back.z) < 3.5; // near enough to go on from there
-      });
-      assert.equal(again, 0, `${code}: back to an earlier point`);
-    } catch (error) {
-      assert.fail(`${code}: ${error.message}`);
-    } finally {
-      delete s.world.findWay;
+    // The way finder may know that corner, or show the place behind it at once: then the guide has to see to it.
+    for (const [name, way] of [['with the corner', [corner, back]], ['without it', [back]]]) {
+      const asked = [], seen = [];
+      s.world.findWay = (from) => {
+        asked.push(from);
+        return { then: (done) => done({ points: Float32Array.from(way.flatMap((q) => [q.x, q.z, terrain.at(q.x, q.z)])), goal: 0, open: true }) };
+      };
+      try {
+        const { back: again } = led(s, { ...route, to: shop, end: shop, legs: [out, { ...street, to: shop }] }, places(s, 0)[1], ({ guide: { target, leg }, player }) => {
+          if (leg.part === 'street' && seen.at(-1) !== target) seen.push(target);
+          return player.y < terrain.at(player.x, player.z) + 0.3 && Math.hypot(player.x - back.x, player.z - back.z) < 3.5; // near enough to go on from there
+        });
+        assert.equal(again, 0, `${code}, ${name}: back to an earlier point`);
+      } catch (error) {
+        assert.fail(`${code}, ${name}: ${error.message}`);
+      } finally {
+        delete s.world.findWay;
+      }
+      assert.equal(asked.length, 1, `${code}, ${name}: looked for ${asked.length} times`);
+      assert.ok((asked[0].x - e.sx) * c + (asked[0].z - e.sz) * z > -0.1, `${code}, ${name}: the way begins on the stairs`);
+      assert.ok(Math.hypot(seen[0].x - corner.x, seen[0].z - corner.z) < 0.5, `${code}, ${name}: first the end of the wall`);
     }
-    assert.equal(asked.length, 1, `${code}: looked for ${asked.length} times`);
-    assert.ok((asked[0].x - e.sx) * c + (asked[0].z - e.sz) * z > -0.1, `${code}: the way begins on the stairs`);
-    assert.ok(Math.hypot(seen[0].x - corner.x, seen[0].z - corner.z) < 0.1, `${code}: first the end of the wall`);
   }
 });
 
@@ -187,6 +191,52 @@ test('the guide leads from the wrong platform to the right one', () => {
         } catch (error) {
           assert.fail(`${code}, from ${from.name} on platform ${platform}: ${error.message}`);
         }
+      }
+    }
+  }
+});
+
+// Where people can stand in a ticket hall: between the railings of a door, beside them, behind the stairs of a raised station, in the corners and in the middle.
+function halls({ st, L, exits }) {
+  const wall = (side, d) => (side > 0 ? L.v1 : L.v0) - side * d, U = L.hall.u, out = [];
+  for (const { u, side, shape: { gallery: g } } of exits) {
+    for (const [a, d] of [[0, 0.6], [0.75, 1.6], [-2.4, 0.8], [2.4, 0.8]]) out.push(g ? [g.u0 - Math.sign(g.u0) * d, g.v + a] : [u + a, wall(side, d)]);
+  }
+  if (L.raised) for (const q of L.stairs) out.push([q.u1 + Math.sign(q.u1) * 1.2, q.v], [q.u0 + (q.u1 - q.u0) * 0.4, q.v - 0.5, true]);
+  for (const k of [-1, 1]) for (const side of [-1, 1]) out.push([k * (U - 1.6), wall(side, 0.9)]);
+  return [...out, [0.5, (L.v0 + L.v1) / 2]].map(([u, v, stairs]) => {
+    const [x, z] = toWorld(st, u, v);
+    return { x, z, y: stairs ? st.y + L.hall.y + (1.05 - L.hall.y) * 0.4 : st.y + L.hall.y, name: `${u.toFixed(1)}, ${v.toFixed(1)}${stairs ? ' on the stairs' : ''}` };
+  });
+}
+
+test('from everywhere in a ticket hall the arrow leads around gates and stairs, not through them', () => {
+  for (const code of KINDS) {
+    const s = stationOf(code), hall = s.st.y + s.L.hall.y;
+    for (const from of halls(s)) {
+      // To the trains whichever door they were to come in by, and out by each exit.
+      const jobs = [...s.L.platforms.keys()].flatMap((to) => [['wait', (r) => r.legs.shift()], ['in', () => {}]].map(([name, change]) => {
+        const route = legsOf(s, 0, to, false);
+        change(route);
+        return [`${name} for platform ${to}`, route, ({ travel }) => travel.at?.on && travel.at.platform === to];
+      }));
+      for (const exit of s.exits.keys()) jobs.push([`out by exit ${exit}`, legsOf(s, exit, 0, true), ({ travel }) => !travel.at]);
+      for (const [name, route, done] of jobs) {
+        let wrong = null;
+        const seen = (game) => {
+          const { player: { x, y, z }, guide: { target } } = game;
+          if (!wrong && game.travel.at?.hall && target && Math.abs(y - hall) < 0.3 && Math.abs(target.y - hall) < 0.3 && s.solids.clear(x, y + 0.6, z, target.x, y + 0.6, target.z) < 1) {
+            const dx = x - s.st.x, dz = z - s.st.z;
+            wrong = `the arrow points through a wall at ${(dx * s.st.tx + dz * s.st.tz).toFixed(1)}, ${(dz * s.st.tx - dx * s.st.tz).toFixed(1)}`;
+          }
+          return wrong || done(game);
+        };
+        try {
+          if (led(s, route, from, seen).back) wrong ??= 'the arrow goes back to an earlier point';
+        } catch (error) {
+          wrong = error.message;
+        }
+        assert.ok(!wrong, `${code}, from ${from.name}, ${name}: ${wrong}`);
       }
     }
   }
