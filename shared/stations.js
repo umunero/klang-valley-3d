@@ -93,6 +93,14 @@ export const SITES = [
       [[175.4, 1139.5], [168.6, 1129.7], [167.2, 1121.6], [173.1, 1114.9], [176.5, 1110.1], [182.6, 1102], [188.2, 1100.3], [238.9, 1095.7], [239.4, 1101.5], [189.4, 1106], [186.1, 1107], [183.3, 1109.5], [181.1, 1113.5], [179.7, 1118.2], [177.7, 1120], [174.9, 1120.8], [173, 1123.9], [174.1, 1127.5], [177.8, 1133.6], [180.2, 1136.2]],
     ],
   },
+  {
+    // Masjid Jamek: the three lines, the raised station and the one below ground. Only the street in front is looked after here (the file),
+    // the walk inside is src/transit/masjidjamek.js.
+    id: 'masjidjamek', codes: ['KJ13', 'AG7', 'SP7'],
+    // The map has the long white building with the arches, north of the mosque (OpenStreetMap building 581467276), as a house of 16 m with shops
+    // ("GIM KUAT", "CAFE LORONG"). It has none: the file builds the real one. [x, z, radius] round the middle of its corners.
+    hide: [[-1752.2, 937.8, 3]],
+  },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
