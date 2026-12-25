@@ -171,5 +171,4 @@ picture. A player cannot do that today. Mended all the same.
 - The small faults of issue 33, and the handrail in the middle of wide stairs (issue 34).
 - Who leaves the way at the other station than the one that was planned is led out there, but the lesson still names the exit and the metres of the first one.
 - A trip that ends with a way on foot and an exit counts the seconds up to the street until one has arrived, 105 to 150 s, as at all stations.
-- In the main hall of KL Sentral no sign shows the way to KLIA Transit and the monorail yet.
 - KLIA T2: the way in the street leads through a corner of a building of the map at (-2551, 45777).
