@@ -12,7 +12,7 @@ On 25 December 2026 several sessions on three devices built this version at the 
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows the version of 25 December 2026, 19:15. The last repairs of the walks are not in it yet. Only the owner can open it.
+- **The private page on claude.ai** shows this version since 25 December 2026, 21:18. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
 
