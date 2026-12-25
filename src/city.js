@@ -100,7 +100,7 @@ const CITY = {
     await rest();
     this.peopleMaterials = peopleMaterials();
     this.spots = new DarkSpots(scene, quality.shadows ? 0.6 : 1);
-    this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows, spots: this.spots });
+    this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows, plain: quality.plain, spots: this.spots });
     this.world.paintLand(await files.land);
     this.programs.more();
     progress?.(0.5);
@@ -141,6 +141,7 @@ const CITY = {
   update(dt) {
     const { input, player, follow } = this;
     this.clock += dt;
+    player.dt = dt; // the step of this picture: the avatar works out from it how fast the floor goes
     this.time = (this.time + dt / MINUTE) % 1440;
     this.sky.set(this.hours);
     this.hints = [];

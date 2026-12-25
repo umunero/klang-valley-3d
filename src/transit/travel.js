@@ -533,6 +533,10 @@ export class Ride {
     player.sit = ease(player.sit, this.sitting ? 1 : 0, 9, dt);
     player.air = 0;
     player.speed = v;
+    // where the rail above is, seen from the body: the avatar holds on with the hand on that side
+    const rail = (this.z < 0 ? -0.52 : 0.52) - this.z;
+    player.railX = rail * Math.sin(this.face);
+    player.railZ = rail * Math.cos(this.face);
 
     if (input.hit('view')) this.camera = (this.camera + 1) % 3;
     this.see(dt, q);

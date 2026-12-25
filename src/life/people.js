@@ -239,9 +239,24 @@ vec3 pose(vec3 p, bool place) {
 }
 `;
 
+// The crowd's two materials are made when somebody asks for them: the person you control has its own (see avatar.js), so with no crowd the
+// program for them is not built or warmed up at all.
 export function peopleMaterials() {
   const light = { value: 0 }; // light inside trains and stations
-  const body = tune(new THREE.MeshLambertMaterial(), 'people', {
+  let body = null, shadow = null;
+  return {
+    light,
+    get body() {
+      return (body ??= bodyMaterial(light));
+    },
+    get shadow() {
+      return (shadow ??= shadowMaterial());
+    },
+  };
+}
+
+function bodyMaterial(light) {
+  return tune(new THREE.MeshLambertMaterial(), 'people', {
     vertexTop: MOVE,
     normal: 'objectNormal = pose(objectNormal, false);',
     vertex: `vBody = position; vSlot = vec2(aPart.y, fract(dot(iTop, vec3(12.98, 78.23, 37.72)) * 43.75));
@@ -305,8 +320,10 @@ export function peopleMaterials() {
     }`,
     uniforms: { uInside: light },
   });
-  const shadow = tune(new THREE.MeshDepthMaterial(), 'people-shadow', { vertexTop: MOVE.replace('varying vec3 vPaint, vBody; flat varying vec2 vSlot;', ''), vertex: 'transformed = pose(transformed, true) + iAt.xyz;' });
-  return { body, shadow, light };
+}
+
+function shadowMaterial() {
+  return tune(new THREE.MeshDepthMaterial(), 'people-shadow', { vertexTop: MOVE.replace('varying vec3 vPaint, vBody; flat varying vec2 vSlot;', ''), vertex: 'transformed = pose(transformed, true) + iAt.xyz;' });
 }
 
 export const SHAPES = [{}, { hood: true, dress: true }, { long: true }, { shorts: true, long: true }];
