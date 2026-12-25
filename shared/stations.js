@@ -221,6 +221,22 @@ export const SITES = [
     // flats). The files in src/stations/merdeka build them. Circles around the middle of the corners.
     hide: [[-972, 1896, 8], [-941, 1847, 8], [-1214, 2049, 12], [-1264.7, 2033.8, 6]],
   },
+  // Tun Razak Exchange: two stations on two files, one for each line, because each has a hall of its own (src/stations/trx.js and
+  // trxputrajaya.js, see docs/places/trx.md). This one is the Kajang Line; the Putrajaya Line has its own record below, with the same hides.
+  {
+    id: 'trx', codes: ['KG20'],
+    // Pintu A and Pintu B as in OpenStreetMap (25 December 2026). The data of the game had B in the zebra crossing, 10 m too far west.
+    exits: { KG20: [{ name: 'A', x: 903.85, z: 1636.06, a: 1.05 }, { name: 'B', x: 935.2, z: 1696.1, a: 1.99 }] },
+    // The map's block of the plaza canopy (it is a flat 4 m block there), the block of Entrance B, the made-up block in front of the
+    // mall, and the canopies of the bus stops: trx.js builds the plaza, the canopies and the entrances itself.
+    hide: [[919.3, 1624.5, 6], [941, 1699.3, 4], [935.9, 1706.9, 4], [947.1, 1677.4, 4]],
+    // The Exchange TRX has five floors to the roof garden: 27 m, not the 32 m of the map. Entrance B is low, with a glass band on top (Street View, October 2025): 6.8 m, not 11.5 m.
+    tall: [[827.4, 1662.5, 2, 27.4], [953.6, 1717, 2, 6.8]],
+  },
+  { id: 'trxputrajaya', codes: ['PY23'], exits: { PY23: [{ name: 'A', x: 898.14, z: 1636.35, a: 1.04 }, { name: 'B', x: 939.1, z: 1708.34, a: 2.01 }] } },
+  // Cochrane. Its two exits are those of the data: B is 4 m from the node "Pintu B" of OpenStreetMap (25 December 2026), A lies where
+  // a steps way of 14 m starts, that ends at the node "Pintu A".
+  { id: 'cochrane', codes: ['KG21'] },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
