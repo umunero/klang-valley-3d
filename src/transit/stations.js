@@ -1715,7 +1715,7 @@ function* underRooms(t) {
   const { end } = L;
   const bare = s.style === 'KT'; // the airport trains have no platform doors
   // thick: how far its wall stands out. whole: the station draws the whole room itself, here it only gets what people stand on and bump into.
-  // tunnel: how much light is in the tunnel behind the glass, if it is darker than usual
+  // behind: it also sets the wall behind the platform. tunnel: how much light is in the tunnel behind the glass, if it is darker than usual
   const look = s.own?.file.room ?? {}, thick = look.thick ?? 0, { screens = {}, column = {}, whole = false } = look;
   const paint = look.wall ?? [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
   const levels = st.stacked ? [0, 1] : [0];
@@ -1737,7 +1737,7 @@ function* underRooms(t) {
       const u0 = us[k - 1], u1 = us[k];
       for (const [e, f] of [[0, p.a], [1, p.b]]) {
         const out = e ? 0.05 : -0.05;
-        if (p.edges[e] < 0) t.wall(u0, f(u0) - out, u1, f(u1) - out, F - 0.5, R);
+        if (p.edges[e] < 0) { if (!look.behind) t.wall(u0, f(u0) - out, u1, f(u1) - out, F - 0.5, R); }
         // Up to there the rule of the platform edge holds people back, behind it the wall.
         else if (!bare && Math.max(Math.abs(u0), Math.abs(u1)) > L.long + 0.5) t.wall(u0, f(u0) - 2 * out, u1, f(u1) - 2 * out, F - 0.4, F + 2.6);
       }

@@ -4,12 +4,13 @@
 // high the ceiling is there, where to go and what to do. All sizes and coordinates come from plan.js there.
 
 import { GATE, gateRow } from '../../../shared/station.js';
-import { CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, OPENINGS, OVER, PLATFORM, RED, SHAFT, STAIRS } from '../../stations/bukitbintang/plan.js';
+import { BEHIND, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, OPENINGS, OVER, PLATFORM, RED, SHAFT, STAIRS } from '../../stations/bukitbintang/plan.js';
 import { BODY, views } from '../turns.js';
 
 const TURN = ESCALATOR.plate + 0.8; // so far from the slope of an escalator people turn to it, and away from it
 const PAST = (EDGE + COLUMNS.v - COLUMNS.wide / 2) / 2; // the middle of the way past the escalators, on both platforms and in the hall
 const BEYOND = (COLUMNS.v + COLUMNS.wide / 2 + HALL_WALL) / 2; // and of the other half of the hall, behind the columns
+const BACK = Math.min(...BEHIND.lower.map(([, v]) => v)); // the platforms reach back into the niche of the lift
 const SLOPE = Math.sqrt(3); // metres forward for every metre up
 const FOOT = ESCALATOR.rail; // from the mouth of a way to the street to its first step
 const WELL = 2.9; // over the stairs between the platforms up to the floor of platform 1, where that is lowest
@@ -78,7 +79,7 @@ function build([st]) {
     const row = [-42, -33, a, -12, 0, 12, c, 33, 42].map((u, n) => add(`p${i}${n}`, u, PAST, y)), turn = add(`p${i}s`, a, i ? two.v + 1.8 : one.v, y);
     links.push(row, [row[2], turn, i ? 's4' : 's0']);
     ESCALATORS.forEach((e, n) => { if (e.low === level) links.push([row[e.foot < 0 ? 2 : 6], `e${n}a`]); });
-    parts.push({ id: `platform${i}`, f: 0, u0: PLATFORM.u0, u1: PLATFORM.u1, v0: RED, v1: PLATFORM.doors + 1.2, y, high: i ? CEILINGS.upper : shaft, deep: true, unpaid: false, platform: i, at: [...low[i], ...row, turn] });
+    parts.push({ id: `platform${i}`, f: 0, u0: PLATFORM.u0, u1: PLATFORM.u1, v0: BACK, v1: PLATFORM.doors + 1.2, y, high: i ? CEILINGS.upper : shaft, deep: true, unpaid: false, platform: i, at: [...low[i], ...row, turn] });
     goals[`low${i}`] = arrive[i];
   });
 
