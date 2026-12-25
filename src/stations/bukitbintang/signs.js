@@ -3,7 +3,7 @@
 // They share one picture of their own, see `rooms` in ../README.md. The letters are Signika, much like the ones on the real boards.
 
 const FONT = '"Signika Variable", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
-const GREEN = '#0a9a3f', GREY = '#6d6170', PLATE = '#d9d8d2', INK = '#1a1b1d', ORANGE = '#ee6b3c';
+const GREEN = '#0a9a3f', GREY = '#6d6170', PLATE = '#c3c0ba', INK = '#1a1b1d', ORANGE = '#ee6b3c';
 
 // One line of text, never wider than max.
 function say(g, text, x, y, size, { max = Infinity, weight = 500, align = 'left', color = INK, style = '' } = {}) {
@@ -92,7 +92,7 @@ const door = (number, to, way, sponsor) => ({
 
 // Boards that hang from the ceiling: three rows with thin lines between them, only the first one is in use. So each board is a
 // picture of its first row (ROW: how much of the board that is), and all have the same picture of the two empty ones, `rows`.
-const HIGH = 152, FIRST = 55, SCALE = 508 / 700;
+const HIGH = 130, FIRST = 55, SCALE = 508 / 700;
 export const ROW = FIRST / HIGH;
 const between = (g, y) => area(g, '#a9a9a4', 0, y - 1, 700, 2);
 const hanging = (write) => ({
@@ -110,7 +110,7 @@ const empty = {
     g.scale(SCALE, SCALE);
     area(g, PLATE, 0, 0, 700, 140);
     between(g, 0);
-    between(g, 67);
+    between(g, 52);
   },
 };
 const keluar = hanging((g, y) => {
@@ -128,23 +128,25 @@ const toTrain = (number, to, turn) => hanging((g, y, w) => {
   say(g, 'KG', w - 33, y + 2, 15, { weight: 700, color: '#ffffff', align: 'center' });
 });
 
+// left: which way its arrow points. Right over a way out it has none.
 const exit = (left) => ({
   w: 230, h: 70,
   paint(g, w, h) {
     area(g, '#0f7a55', 0, 0, w, h);
+    if (left === null) return say(g, 'KELUAR', w / 2, h / 2 + 3, 54, { weight: 600, color: '#ffffff', align: 'center', max: w - 20 });
     say(g, 'KELUAR', left ? w - 10 : 10, h / 2 + 3, 50, { weight: 600, color: '#ffffff', align: left ? 'right' : 'left', max: w - 66 });
     arrow(g, left ? 32 : w - 32, h / 2, 22, left ? -0.5 : 0.5, '#ffffff');
   },
 });
 
-// Where the lift is: an arrow, and people in a box.
+// Where the lift is: an arrow, and people in a box. left: which way the arrow points, null: straight on.
 const lift = (left) => ({
   w: 220, h: 110,
   paint(g, w, h) {
     area(g, '#26282b', 0, 0, w, h);
     const x = left ? h * 1.08 : h * 0.06, s = h * 0.88, y = h * 0.06;
     area(g, '#e9e9e4', x, y, s, s);
-    arrow(g, left ? h * 0.52 : w - h * 0.52, h / 2, h * 0.24, left ? -0.5 : 0.5, '#f2f2ee');
+    arrow(g, left ? h * 0.52 : w - h * 0.52, h / 2, h * 0.24, left === null ? 0 : left ? -0.5 : 0.5, '#f2f2ee');
     for (const k of [0.27, 0.5, 0.73]) {
       disc(g, INK, x + s * k, y + s * 0.42, s * 0.07);
       area(g, INK, x + s * (k - 0.075), y + s * 0.51, s * 0.15, s * 0.36);
@@ -153,6 +155,31 @@ const lift = (left) => ({
     shape(g, INK, [x + s * 0.54, y + s * 0.12], [x + s * 0.7, y + s * 0.12], [x + s * 0.62, y + s * 0.26]);
   },
 });
+
+// Over the doors of the lift: it goes up to the way out.
+const liftOut = {
+  w: 380, h: 64,
+  paint(g, w, h) {
+    area(g, PLATE, 0, 0, w, h);
+    const y = h / 2, x = 84;
+    arrow(g, 30, y, 21, 0);
+    // Somebody in a wheelchair
+    disc(g, INK, x - 3, y - 22, 5);
+    g.strokeStyle = INK;
+    g.lineWidth = 5;
+    g.beginPath();
+    g.moveTo(x - 3, y - 15);
+    g.lineTo(x - 3, y + 1);
+    g.lineTo(x + 12, y + 1);
+    g.lineTo(x + 18, y + 18);
+    g.stroke();
+    g.beginPath();
+    g.arc(x - 1, y + 8, 14, 0.25, 4.2);
+    g.stroke();
+    const long = say(g, 'Keluar', 122, y + 2, 44, { weight: 700 });
+    say(g, 'Way Out', 122 + long + 14, y + 2, 44, { weight: 400, color: ORANGE, style: 'italic', max: w - long - 146 });
+  },
+};
 
 // The plate on the posts: which platform this is, and the stations one can get to from here.
 const NORTH = ['Merdeka', 'Pasar Seni', 'Muzium Negara', 'Semantan', 'Pusat Bandar Damansara', 'Phileo Damansara', 'TTDI', 'Bandar Utama', 'Mutiara Damansara', 'Surian', 'Kota Damansara', 'Kwasa Sentral', 'Kwasa Damansara'];
@@ -165,16 +192,16 @@ const CHANGE = {
 };
 export const LISTS = { north: NORTH, south: SOUTH, change: CHANGE }; // the test compares them with the lines
 const post = (number, to, stations) => ({
-  w: 200, h: 696,
+  w: 186, h: 744,
   paint(g) {
-    const w = 236, h = 820;
-    g.scale(200 / w, 696 / h);
+    const w = 236, h = 944;
+    g.scale(186 / w, 744 / h);
     area(g, PLATE, 0, 0, w, h);
     say(g, 'Platform', w / 2, 56, 38, { weight: 500, align: 'center' });
     say(g, number, w / 2, 134, 112, { weight: 500, align: 'center' });
     area(g, GREEN, 0, 200, w, 20);
     say(g, to, w / 2, 211, 15, { weight: 600, color: '#ffffff', align: 'center' });
-    const y0 = 262, step = (h - y0 - 90) / stations.length, x = 26;
+    const y0 = 262, step = 31.2, x = 26;
     area(g, INK, x - 1.5, y0, 3, step * (stations.length - 1));
     stations.forEach((name, i) => {
       const y = y0 + i * step;
@@ -183,8 +210,14 @@ const post = (number, to, stations) => ({
       say(g, name, x + 22, y + 1, 17, { weight: i === stations.length - 1 ? 700 : 500, max: 128 });
       (CHANGE[name] ?? []).forEach((color, k) => area(g, color, w - 32 - k * 18, y - 7, 14, 14));
     });
-    say(g, 'Bukit Bintang  KG18A', w / 2, h - 42, 18, { weight: 600, align: 'center' });
-    say(g, 'Anda di sini   You are here', w / 2, h - 20, 12, { weight: 400, align: 'center' });
+    say(g, 'Bukit Bintang  KG18A', w / 2, h - 182, 18, { weight: 600, align: 'center' });
+    say(g, 'Anda di sini   You are here', w / 2, h - 158, 12, { weight: 400, align: 'center' });
+    // Below it a small map of the way
+    g.strokeStyle = INK;
+    g.lineWidth = 2;
+    g.strokeRect(40, h - 118, w - 80, 78);
+    for (const [px, py, pw, ph] of [[48, 110, 140, 6], [48, 96, 60, 14], [122, 92, 66, 18], [48, 66, 34, 18], [94, 62, 94, 14]]) area(g, '#a9a8a2', px, h - py, pw, ph);
+    disc(g, '#d3302a', w / 2, h - 80, 6);
   },
 });
 
@@ -375,7 +408,7 @@ export const rooms = {
   door1: door('1', 'Kajang', 1, false), door2: door('2', 'Kwasa Damansara', -1, true),
   rows: empty, keluar, rightTo1: toTrain('1', 'Kajang', 0.5), rightTo2: toTrain('2', 'Kwasa Damansara', 0.5), leftTo1: toTrain('1', 'Kajang', -0.5), leftTo2: toTrain('2', 'Kwasa Damansara', -0.5),
   upTo1: toTrain('1', 'Kajang', 0), downTo2: toTrain('2', 'Kwasa Damansara', 1),
-  exitLeft: exit(true), exitRight: exit(false), liftLeft: lift(true), liftRight: lift(false),
+  exitLeft: exit(true), exitRight: exit(false), exitHere: exit(null), liftOut, liftLeft: lift(true), liftRight: lift(false), liftAhead: lift(null),
   post1: post('1', 'Kajang', SOUTH), post2: post('2', 'Kwasa Damansara', NORTH),
   ...adverts, ...small,
 };

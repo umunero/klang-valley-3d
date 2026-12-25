@@ -30,15 +30,16 @@ function above(mesh, from = F - 0.01) {
   return out;
 }
 
-test('the floor, the walls and the columns of the hall mirror it', () => {
+test('the floor, the walls and the columns of the hall mirror it', async () => {
+  const { rowsOf } = await import('../src/stations/bukitbintang/hallmirror.js');
   const mirrors = above(s.inner.own[0]), sum = (list) => list.reduce((a, q) => a + q.area, 0);
   const floor = mirrors.filter(({ p, up }) => Math.abs(up) > 0.99 && p.every((q) => Math.abs(q[1] - F) < 0.01));
   assert.ok(sum(floor) > 2500, `${sum(floor).toFixed(0)} square metres of floor`);
   const walls = mirrors.filter(({ up }) => Math.abs(up) < 0.1);
   assert.ok(sum(walls) > 1400, `${sum(walls).toFixed(0)} square metres of walls`);
-  for (const u of COLUMNS.hall) {
-    const own = walls.filter(({ p }) => p.every((q) => Math.abs(q[0] - u) < COLUMNS.long / 2 + 0.01 && Math.abs(q[2] - COLUMNS.v) < COLUMNS.wide / 2 + 0.01));
-    assert.ok(sum(own) > 14, `the column at ${u}: ${sum(own).toFixed(1)} square metres`);
+  for (const { v, us } of rowsOf(COLUMNS.hall, COLUMNS.v)) for (const u of us) {
+    const own = walls.filter(({ p }) => p.every((q) => Math.abs(q[0] - u) < COLUMNS.long / 2 + 0.01 && Math.abs(q[2] - v) < COLUMNS.wide / 2 + 0.01));
+    assert.ok(sum(own) > 14, `the column at ${u}, ${v}: ${sum(own).toFixed(1)} square metres`);
   }
 });
 
@@ -130,6 +131,16 @@ test('the mirror knows where the walls along the hall stand, also outside the ga
     if (Math.abs(north(u) - b) > 0.3 || Math.abs(south(u) - a) > 0.3) off.push(`${u}: ${south(u).toFixed(1)} to ${north(u).toFixed(1)}, not ${a.toFixed(1)} to ${b.toFixed(1)}`);
   }
   assert.ok(off.length < all * 0.06, `${off.length} of ${all}: ${off.join(' | ')}`);
+});
+
+// Windows writes a function out anew at every place that calls it: for a while this program took 45 seconds to be made. On a Mac nobody sees that.
+test('the program of the mirrors stays short on Windows: it looks into the room and into the hall at one place each', async () => {
+  const { ShaderLib: { lambert } } = await import('three'), program = { uniforms: {}, vertexShader: lambert.vertexShader, fragmentShader: lambert.fragmentShader };
+  made.onBeforeCompile(program);
+  const text = program.fragmentShader.replace(/\/\/.*$/gm, ''), calls = (name) => text.split(`${name}(`).length - 2; // without the place where it stands itself
+  for (const name of ['roomSeen', 'hallSeen', 'lanesSeen', 'shinesSeen', 'shinesOn', 'columnSeen', 'roomLight']) assert.ok(calls(name) >= 1, `${name} is never asked`);
+  assert.equal(calls('roomSeen'), 1);
+  assert.equal(calls('hallSeen'), 1);
 });
 
 test('the mirror finds the next column wherever the columns stand', async () => {

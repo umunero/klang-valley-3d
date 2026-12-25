@@ -82,6 +82,8 @@ doors that move with the train. Floor, ceiling, walls, the glass between the doo
 - `openings: [[], [ring]]`: for each level the openings in its floor, where escalators pass through, as lists of corners
   `[along, across]`. Nobody stands there. `pieces([outline, ...openings])` in [hall/outline.js](hall/outline.js) cuts a floor or a
   ceiling around them.
+- `behind: true`: the wall behind the platforms does not run straight: it has a niche, or a stair leads through it. The station puts it up itself,
+  with `t.wall` for what stops people.
 - `build` finds the doors in `t.s.edges`: each has `platform`, `side` (-1: at `p.a`, 1: at `p.b`) and `doors`, their middles along the platform.
   It is called once for each platform.
 - `*above(t) {}`: everything that leads up from the platforms, called once, after both of them: escalators, stairs, the hall and the ways up.

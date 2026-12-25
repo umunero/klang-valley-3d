@@ -29,6 +29,7 @@ export class Passage extends Rooms {
     super(two, parts, [...two, ...frames]);
     this.plan = { ...plan, ...built };
     this.outs = new Map(); // see exitOf()
+    this.signed = new Map(Object.entries(plan.signed ?? {}).map(([code, names]) => [all.find((st) => Object.values(st.codes).includes(code))?.id, names])); // another station -> the exits that the signs name for it
     this.layouts = layouts;
     this.lay(built);
     this.signs = signs;
@@ -198,10 +199,11 @@ export class Passage extends Rooms {
   // The goal of the exit that is best for a place in the street, of the station a part belongs to. Where the hall below has only one
   // way up to the street, people choose their exit there.
   exitFor(part, x, y, z, to) {
-    const f = part.home ?? part.f, { exits } = this.stations[f], { goals } = this.plan;
+    const f = part.home ?? part.f, { exits } = this.stations[f], { goals } = this.plan, named = this.signed.get(to?.station);
     if (!f && !goals.o0) return 'out';
     let best = null, least = Infinity;
     exits.forEach((e, i) => {
+      if (named && !named.includes(e.name)) return;
       const goal = `${f ? 'x' : 'o'}${i}`, way = this.to(goal), p = this.first(part, goal, x, y, z), end = f ? this.at.get(goals[goal][0]) : e;
       const t = way.seconds[p.i] + (to ? (Math.hypot(end.x - to.x, end.z - to.z) * 1.3) / PACE : 0);
       if (t < least) [best, least] = [goal, t];

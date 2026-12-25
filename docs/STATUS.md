@@ -1,18 +1,24 @@
-# What is done and what is not (25 December 2026)
+# What is done and what is not (26 December 2026)
 
 ## Summary
 
 On 25 December 2026 several sessions on three devices built this version at the same time, and the leader joined it.
 
+**New: the MRT station Bukit Bintang, inside.** The owner knows the station and found that the old one was "all wrong". It was built anew after a film, a cross-section of the engineers
+and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
+above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. Nobody
+who knows the station has walked through the new one yet.
+
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
 - **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
-  its own stations, and the avatar is a traveller in a batik shirt. Nobody who knows the places has looked at them yet.
+  its own stations, and the avatar is a traveller in a batik shirt. The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it is built anew now. So the insides of the
+  other underground stations are not to be trusted either, until somebody compares them with a film.
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows this version since 25 December 2026, 21:18. Only the owner can open it.
+- **The private page on claude.ai** shows the version of 25 December 2026, 20:14 (`a0f5a6b`), without the quicker trains and the boards that can be read again. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
 
@@ -45,7 +51,7 @@ On 25 December 2026 several sessions on three devices built this version at the 
   [handover/lines.md](handover/lines.md)
 - **Places like the real ones**, after photos, videos, Street View and OpenStreetMap, with the street in front of them. What matches and what does not stands in
   [places/](places):
-  - **Bukit Bintang** (MRT and monorail): five glass entrances, the red wall below ground, a ticket hall to walk through, the roofed bridges to Lot 10 and
+  - **Bukit Bintang** (MRT and monorail): five glass entrances, the whole MRT station below them at its real place and with its real sizes, the roofed bridges to Lot 10 and
     Sungei Wang, the crossing with its giant screens, Lot 10, WOLO, Fahrenheit 88, Starhill, the gate of Pavilion, Jalan Alor, the names of 64 shops
   - **KLCC**: street stairs A and B, the hall with both rows of gates, the tunnel to the doors of Suria KLCC, the front of Avenue K, the platform
   - **KL Sentral** and **Muzium Negara**: glass entrances, the front of the National Museum, the walkway between them, the main hall
@@ -73,7 +79,7 @@ On 25 December 2026 several sessions on three devices built this version at the 
 
 ## How it was checked
 
-- `npm test`: 985 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 1,038 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.
@@ -83,6 +89,9 @@ On 25 December 2026 several sessions on three devices built this version at the 
 - **The repairs of the walks** (in `main` since 20:14): on the Surface 746 times running and jumping on the stairs of the four walks and of twelve stations. Before, 449 of them ended
   below the steps, in no room or in an endless fall, now none. On seven small screens with the lesson on every button is free. On the PC a robot made all 18 changes on foot, 32 trips
   from the middle of a way, and nine trips with the lesson on, most of them before the last small repairs. [handover/walks.md](handover/walks.md)
+- **The quicker trains and the boards** (in `main` since 25 December, 23:46): on the Surface 55 of 56 pictures of the trains are the same as before, dot by dot, and one dot of the last one differs.
+  Drawing is 15 to 19 % faster on "lowest". One can read every board over the platform doors and over the doors to the walks. 864 runs down the stairs of five halls ended where they should;
+  before, 324 ended below them.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -116,10 +125,12 @@ The next steps are in [NEXT.md](NEXT.md).
 - Nobody has ridden along every line from end to end with all new stations and trains.
 - The colours and shapes were read from photos by eye. Many heights and lengths are guesses, the pages in [places/](places) say which.
 - At KL Sentral one still jumps to KLIA Transit and to the monorail. The guide does not know the bridges that begin at a door of a ticket hall.
-- Bukit Bintang was looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
-  into all entrances, through the hall to both platforms, back out by every exit, and over the bridges. An imitated good phone
-  is as smooth there as before (60 pictures a second); for the weak one see [devices.md](devices.md). Simplified: the hall is shorter than the real one and has no shops, there are no lifts, Pintu B
-  is missing because the map shows none that is open, the screen goes dark for a moment on the escalators, shop names hang on
+- **The new inside of the MRT station Bukit Bintang** was looked at in hidden Chrome on the Surface, by day and by night, on "medium" and "lowest", from every escalator and out of a train, and
+  somebody followed the guide in by Pintu D, out by Pintu F and out by Pintu C. One picture takes 6 to 9 ms there on "medium" (4 to 5 in the old station), about 2 ms on "lowest" as before.
+  Not tried: real phones and tablets, Safari, Firefox. One cannot ride in the lift, and Pintu B is missing because it is not open.
+- The streets around Bukit Bintang were looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
+  into all entrances and over the bridges. An imitated good phone
+  is as smooth there as before (60 pictures a second); for the weak one see [devices.md](devices.md). Simplified: shop names hang on
   the closest shop front of the map, and the places of bus stops, stalls and motorbikes are typical. The new crossing and malls
   were looked at on the same Mac, by day and by night, on "high" and three of them on "lowest"; their speed was not measured.
   They have 18,600 triangles seen from afar and 21,900 more close by (7,700 and 7,400 on weak devices). The lamps of the

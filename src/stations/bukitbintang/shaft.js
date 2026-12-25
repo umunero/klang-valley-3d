@@ -6,7 +6,7 @@
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
 import { DOORS, HIGH, LOW, ROOM, at, ramp, range } from './kit.js';
-import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, OVER, RED, SHAFT, stepsAt } from './plan.js';
+import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, OVER, RED, SHAFT, SIDE_OPENING, stepsAt } from './plan.js';
 
 const PALE = 0xb8b8b2, WHITE = 0xdedcd6, DARKSTEEL = 0x6f706e, STEEL = 0xa9aaa8, BLACK = 0x0c0c0d, LAMP = 0xfff8ea;
 const LOWER = FLOORS.lower, UPPER = FLOORS.upper;
@@ -89,7 +89,17 @@ export function* shaft(k) {
   k.ceiling(STAIRS.u1, HOLE.u0, RED, STAIRS.v1, UPPER - 0.8);
   k.along(STAIRS.u0, STAIRS.u1, UPPER - 3.2, UPPER - TRIM, STAIRS.v1, ROOM);
   k.across(STAIRS.u1, UPPER - 0.8, UPPER - TRIM, RED, STAIRS.v1, -1);
-  k.across(u0 + 0.006, UNDER, high + 0.4, RED, STAIRS.v1, 1); // before the edges of the red panels that end here
+  // At its western end a slanted band leads down to the low ceiling, as beside the escalators.
+  const inner = u0 + 0.8, y = UNDER + 1.5;
+  k.across(inner, y, high, RED, STAIRS.v1, 1);
+  line(k, WHITE, () => {
+    for (const h of range(y, high, 1.2)) k.across(inner + 0.003, h - 0.005, h + 0.005, RED, STAIRS.v1, 1);
+    k.across(inner + 0.003, y, high, (RED + STAIRS.v1) / 2 - 0.005, (RED + STAIRS.v1) / 2 + 0.005, 1);
+  });
+  b.use(PALE, KIND.steel, { lit });
+  flat(b, [[u0, UNDER, RED], [u0, UNDER, STAIRS.v1], [inner, y, STAIRS.v1], [inner, y, RED]], [1, -0.6, 0]);
+  down(k, u0 + 0.4, UNDER + 0.75, (RED + STAIRS.v1) / 2);
+  b.use(WHITE, KIND.paint, { lit });
   k.across(HOLE.u0, UPPER - 0.8, UPPER - TRIM, RED, STAIRS.v1, 1);
   b.use(STEEL, KIND.steel, { lit });
   k.along(STAIRS.u0, STAIRS.u1, UPPER - TRIM, UPPER, STAIRS.v1, ROOM);
@@ -229,11 +239,11 @@ export const RISES = OPENINGS.hall.flatMap((ring, i) => [[ring[0][0], ESCALATORS
   const over = (u) => stepsAt(e, u) + OVER, run = (e.top - e.foot) / (FLOORS[e.high] - FLOORS[e.low]);
   return { from: edge - (over(edge) - CEILING) * run, edge, high: over(edge), v0, v1 };
 }));
-// The openings in the ceiling of platform 1: those of the hall's floor together with their rises.
-export const ABOVE = OPENINGS.hall.map((ring, i) => {
+// The openings in the ceiling of platform 1: those of the hall's floor together with their rises, and the one over the stair to its gates.
+export const ABOVE = [...OPENINGS.hall.map((ring, i) => {
   const [single, pair] = RISES.slice(i * 2);
   return [ring[0], [pair.from, RED], [pair.from, pair.v1], ring[3], ring[4], [single.from, EDGE], [single.from, single.v0], [ring[0][0], single.v0]];
-});
+}), SIDE_OPENING.ceiling];
 
 // The sides of those openings: from the ceiling of platform 1, or from the upper end of a rise, up to the floor of the hall. Each looks into its
 // opening (`to`) and stands a little behind the sides of the escalators that pass it. Along the red wall there is none.
