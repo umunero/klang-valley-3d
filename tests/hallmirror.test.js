@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { hall } from '../src/stations/bukitbintang/concourse.js';
+import { SHINES, hall } from '../src/stations/bukitbintang/concourse.js';
 import { COLUMNS, FLOORS } from '../src/stations/bukitbintang/plan.js';
 import { within } from '../src/stations/hall/outline.js';
 
@@ -39,6 +39,32 @@ test('the floor, the walls and the columns of the hall mirror it', () => {
   for (const u of COLUMNS.hall) {
     const own = walls.filter(({ p }) => p.every((q) => Math.abs(q[0] - u) < COLUMNS.long / 2 + 0.01 && Math.abs(q[2] - COLUMNS.v) < COLUMNS.wide / 2 + 0.01));
     assert.ok(sum(own) > 14, `the column at ${u}: ${sum(own).toFixed(1)} square metres`);
+  }
+});
+
+test('what shines in the walls shows in the mirrors, and it lies where something bright is drawn', async () => {
+  const { HALL_MIRROR } = await import('../src/stations/bukitbintang/hallmirror.js');
+  assert.ok(SHINES.length >= 5 && HALL_MIRROR.includes(`SHINEAT[${SHINES.length}]`));
+  const bright = [];
+  for (const mesh of s.inner.objects) {
+    const { position: at, aPaint } = mesh.geometry.attributes, { index } = mesh.geometry;
+    if (!aPaint || !index || mesh.isInstancedMesh) continue;
+    for (let i = 0; i < index.count; i += 3) {
+      const ids = [0, 1, 2].map((k) => index.getX(i + k));
+      if (aPaint.array[ids[0] * aPaint.itemSize + 3] < 30) continue; // it does not shine
+      const p = ids.map((n) => { const x = at.getX(n) + mesh.position.x - st.x, z = at.getZ(n) + mesh.position.z - st.z; return [x * st.tx + z * st.tz, at.getY(n) + mesh.position.y - st.ys[0] - F, z * st.tx - x * st.tz]; });
+      const [a, b] = [1, 2].map((k) => p[k].map((v, n) => v - p[0][n])), c = [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+      bright.push({ m: [0, 1, 2].map((k) => (p[0][k] + p[1][k] + p[2][k]) / 3), area: Math.hypot(...c) / 2 });
+    }
+  }
+  for (const [i, { u, v, turn, wide, y0, y1, light }] of SHINES.entries()) {
+    const [c, z] = [Math.cos(turn), Math.sin(turn)], inside = bright.filter(({ m: [mu, y, mv] }) => {
+      const off = (mu - u) * c + (mv - v) * z, along = (mv - v) * c - (mu - u) * z;
+      return Math.abs(along) < wide / 2 + 0.05 && y > y0 - 0.05 && y < y1 + 0.05 && off < 0.3 && off > -3.5;
+    });
+    const area = inside.reduce((n, q) => n + q.area, 0);
+    assert.ok(area > 0.18 * wide * (y1 - y0), `number ${i} at ${u.toFixed(1)}, ${v.toFixed(1)}: ${area.toFixed(2)} square metres shine there`);
+    assert.ok(light.length === 3 && light.every((k) => k >= 0 && k < 4));
   }
 });
 
