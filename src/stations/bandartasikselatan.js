@@ -1,0 +1,63 @@
+// Bandar Tasik Selatan, the LRT station (SP15, Sri Petaling Line) with the bus terminal TBS and the covered bridge between them. Looked up on 25 December
+// 2026 in OpenStreetMap, Google Street View and satellite view and in the guides of Rapid KL; see docs/places/bandartasikselatan.md. The KLIA Transit station
+// (KT2) stands 123 m to the west and has its own file, bandartasikselatanerl.js: one station has one look, so each has a file. KTM stops here too; it is not
+// built (no KTM in the game).
+// Places in this file: `shell` in station coordinates (u along the platform to the south-west, v across it to the north-west, y up from the rails),
+// `far` and `near` in metres of the world.
+
+import { FLOOR } from '../../shared/station.js';
+import { KIND } from '../world/build.js';
+import { UP, flat, mix } from '../world/fronts.js';
+import AMPANG, { roofOf } from './lines/ampang.js';
+import { busStop, pylon } from './parts.js';
+import { HALF, LOOK, bridge, piers } from './bandartasikselatan/bridge.js';
+import { DOORS, JOIN, LRT_BRIDGE, LRT_PIERS } from './bandartasikselatan/plan.js';
+import { BOARDS as TBS_BOARDS, block, canopy } from './bandartasikselatan/tbs.js';
+
+const { lines, ...line } = AMPANG; // the look of the line (the hall, the platform, the boards) stays; the building outside is made here
+void lines;
+
+const boards = {
+  ...AMPANG.boards,
+  ...TBS_BOARDS,
+  toTBS: { text: 'Bus terminal TBS', sub: 'Terminal Bersepadu Selatan  ·  KLIA Transit', ink: '#ffffff', back: '#1d4e9f', w: 520, h: 120 },
+  bus: { text: 'LRT Bandar Tasik Selatan', back: '#1d4f91', w: 640, h: 54 },
+  busPost: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
+  post: { text: 'LRT', sub: ['Bandar Tasik', 'Selatan'], ink: '#ffffff', back: '#1d4f91', w: 256, h: 640 },
+};
+
+export const shell = {
+  ...AMPANG.shell,
+  roof: roofOf(),
+};
+
+function* far(t) {
+  yield* block(t);
+  yield* canopy(t);
+  // The covered bridge to the station: its door is in the north-west wall of the hall. The footbridge of KLIA Transit comes in from the left at JOIN.
+  const gaps = [[JOIN[0], JOIN[1], 2.5, 1]];
+  for (const piece of LRT_BRIDGE) yield* bridge(t, piece, LOOK, { gaps });
+  piers(t, LRT_PIERS, LRT_BRIDGE);
+}
+
+function* near(t) {
+  // A white post with the name of the station at the foot of the stairs of entrance A.
+  pylon(t, -7.4, 9076.2, 2.2, 'post', 0x1d4f91);
+  yield;
+  // The bus stops of OpenStreetMap (25 December 2026) at the station.
+  busStop(t, -8.8, 8905.2, 2.2, 'bus', { buses: 'busPost' });
+  yield;
+  if (t.plain) return;
+  busStop(t, 49.5, 9036.7, 2.2, 'bus', { buses: 'busPost' });
+}
+
+export default {
+  id: 'bandartasikselatan', x: -75, z: 8930, r: 215,
+  ...line,
+  boards,
+  shell,
+  doors: [{ u: DOORS.SP15, side: 1, board: 'toTBS' }],
+  far, near,
+};
+
+void HALF; void FLOOR; void KIND; void UP; void flat; void mix;

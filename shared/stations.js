@@ -315,6 +315,42 @@ export const SITES = [
     // Hang Tuah, the LRT: the Ampang and Sri Petaling lines in one station on the ground, with the white building of the link beside it.
     id: 'hangtuahlrt', codes: ['AG9', 'SP9'],
   },
+  {
+    // Bandar Tasik Selatan, the LRT station (SP15): the bus terminal TBS and the covered bridges to it, and the street. src/stations/bandartasikselatan.js
+    // draws them; the KLIA Transit station (KT2) is the next entry. Looked up on 25 December 2026, see docs/places/bandartasikselatan.md.
+    id: 'bandartasikselatan', codes: ['SP15'],
+    // Entrance A of OpenStreetMap, on the south-east side (the side of the bus stops, the shops and the car park). The data has two made-up ways: one on the
+    // north-west side that leads to nothing, and one on the south-east side that ends in the middle of the road. The north-west side has the bridge (a door).
+    exits: { SP15: [{ name: 'A', u: -3, side: -1, out: 18.5, dir: 0 }] },
+    // The grey box of the map that stands for TBS and the canopy west of it: drawn again, with the bridge going into the building. And the 16 m "shop" of
+    // 8000 m2 south of the line is the TEKUN and Menara KK offices (satellite view, 2026), not a mall with made-up shops.
+    hide: [[-61.8, 8845.3, 3], [-181.7, 8906, 3]],
+    style: [[-59.7, 9150.3, 4, STYLE.office]],
+    // The footways of the map between TBS and the station: the bridge is made new below, as the walk of OpenStreetMap shows it (25 December 2026), with the heights
+    // as the hall (54.1 m above the sea) and the door of TBS (55.4 m, 10.6 m over the ground) give them. The two paths that start 14 m from the hall, and the one that
+    // leads along its north-west side, are made up by the data script. The covered steps of entrance A (they run beside the stairs of the exit) are cut.
+    drop: [[-85, 8901.8, -79.9, 8911.8], [-68, 8935, -75.4, 8942.3], [-75.4, 8942.3, -77.9, 8944.8], [-77.9, 8944.8, -85.3, 8952.1], [-85.3, 8952.1, -87.8, 8954.6], [-87.8, 8954.6, -79.5, 8963.6], [-79.5, 8963.6, -78.9, 8964.2], [-78.9, 8964.2, -75, 8968.4], [-75, 8968.4, -74.4, 8969], [-74.4, 8969, -66.1, 8977.9], [-49.1, 8996.3, -48.5, 8996.9], [-48.5, 8996.9, -45.3, 9000], [-45.3, 9000, -40.8, 9004.5], [-34.1, 9015.4, -33.6, 9016], [-33.6, 9016, -30, 9019.8], [-30, 9019.8, -53.9, 9043.3], [-13.9, 9038.3, -27.7, 9052], [-13.9, 9038.3, -7.6, 9056.7]],
+    cut: [[-3.6, 9067.4, 6]],
+    // The steps of the map up from the footbridge of KLIA Transit (the ground path of the map ends at their foot) now end on the bridge, as high as its floor.
+    move: [[[-78.9, 8964.2], [-78.9, 8964.2, 6.69]]],
+    // One bridge from the north-west door of the hall to the main door of TBS (bandartasikselatan.js draws it): 3.2 m wide, 109 m on a gentle slope to the foot of the
+    // tower, two flights of steps up (2.3 and 2.2 m) with a landing between, then 48 m level to the door. The footbridge of KLIA Transit ends in it at [-78.9, 8964.2].
+    links: [
+      own(wide([[-41.7, 9036.4, 7.52], [-44.1, 9033.9, 7.69], [-38.8, 9028.3, 7.46], [-32.4, 9022, 7.19], [-32.1, 9017.6, 7.2], [-33.6, 9016, 7.24], [-40.8, 9004.5, 7.49], [-48.5, 8996.9, 7.66], [-66.1, 8977.9, 7.24], [-78.9, 8964.2, 6.69], [-87.8, 8954.6, 6.3]], 3.2)),
+      own(wide(stairs([[-87.8, 8954.6, 6.3], [-85.3, 8952.1, 8.58]]), 3.2)),
+      own(wide([[-85.3, 8952.1, 8.58], [-77.9, 8944.8, 8.52]], 3.2)),
+      own(wide(stairs([[-77.9, 8944.8, 8.52], [-75.4, 8942.3, 10.7]]), 3.2)),
+      own(wide([[-75.4, 8942.3, 10.7], [-68, 8935, 10.64], [-71.4, 8928.4, 10.64], [-74.7, 8921.8, 10.63], [-79.9, 8911.8, 10.63], [-85, 8901.8, 10.62]], 3.2)),
+    ],
+  },
+  {
+    // Bandar Tasik Selatan, KLIA Transit (KT2): 123 m from the LRT. Its ticket hall is on a bridge over the tracks; from there the covered footbridge (95 m in
+    // reality) leads north-east to the bridge of the LRT. The map has it flat on the ground. src/stations/bandartasikselatanerl.js.
+    id: 'bandartasikselatanerl', codes: ['KT2'],
+    // Entrance A of OpenStreetMap on the side of the road, 1.2 m from where the stairs end. The data's second way, on the south-east side, is made up.
+    exits: { KT2: [{ name: 'A', u: 1.6, side: 1, out: 0.2, dir: 0 }] },
+    links: [own(wide([[-161.2, 9065.7, 7.32], [-164.1, 9063.1, 7.32], [-165.7, 9058.2, 7.31], [-164.5, 9051.9, 7.29], [-159.8, 9044, 7.27], [-152.2, 9035.8, 7.25], [-117.3, 9000, 7.1], [-99.7, 8981.9, 6.9], [-78.9, 8964.2, 6.69]], 3.2))],
+  },
   // mapOnly: no file in src/stations belongs to this site, it only mends the map around a station that has the look of its line.
   // KLIA T1 (KT5): the map has a canopy here (style 7, 113 corners, 4.2 to 4.9 m above its own ground). Where it lies by the stairs of
   // exit A the street is higher, so it ends up as a big white slab at waist height.
