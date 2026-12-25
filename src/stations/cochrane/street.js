@@ -4,7 +4,7 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat } from '../../world/fronts.js';
-import { LAMP, STEEL, boardAcross, busStop, clad, motorbikes, nameOn } from '../parts.js';
+import { LAMP, STEEL, board, busStop, clad, motorbikes, nameOn } from '../parts.js';
 
 const block = (t, x, z, a, c, lo, hi) => {
   t.wall(x - a, z - c, x + a, z - c, lo, hi); t.wall(x + a, z - c, x + a, z + c, lo, hi);
@@ -13,7 +13,7 @@ const block = (t, x, z, a, c, lo, hi) => {
 
 // An entrance building: a white box with a grey roof of louvers over the stairs, open at the front, with the name on the front.
 // x runs down the stairs, z to the right.
-export function entrance(t) {
+export function entrance(t, letter) {
   const { b, plain } = t, w = 2.4, x0 = -6.2, x1 = 5.2, top = 4.6;
   b.use(0xe5e7e5, KIND.panel, { night: 0.55, lit: 0.1 });
   for (const k of [-1, 1]) {
@@ -25,7 +25,11 @@ export function entrance(t) {
   // roof of louvers
   b.use(0x6b7176, KIND.louver, { night: 0.5, lit: 0.05 }).box(x0 - 0.3, x1 + 0.1, top, top + 0.35, -w - 0.7, w + 0.7, 'xXyYzZ');
   b.use(0x3c4146, KIND.paint, { night: 0.4 }).box(x0 - 0.3, x0 - 0.2, top - 0.9, top + 0.35, -w - 0.7, w + 0.7, 'xXyYzZ');
-  boardAcross(t, 'plaza', x0 - 0.22, top - 0.82, 0, 3.4, 0.47, -1);
+  // On the dark band: the name with the line (KG21) and beside it the letter of the exit. Both look against x, to the street, and stand
+  // 3 cm in front of the band: inside it they could not be seen.
+  const fx = x0 - 0.33, fy = top - 0.7;
+  board(t, 'plaza', [[fx, fy, -1.7], [fx, fy, 1.7], [fx, fy + 0.425, 1.7], [fx, fy + 0.425, -1.7]]);
+  board(t, `letter${letter}`, [[fx, fy - 0.04, 2.0], [fx, fy - 0.04, 2.5], [fx, fy + 0.46, 2.5], [fx, fy + 0.46, 2.0]]);
   // light inside
   b.use(LAMP, 0, { glow: 0.8 }).box(x0 + 1, x1 - 1, top - 0.06, top, -0.12, 0.12, 'y');
   if (plain) return;

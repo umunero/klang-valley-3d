@@ -51,6 +51,12 @@ const exit = (letter, text, text2) => ({ w: 640, h: 150, paint(g, w, h) {
   words(g, text2, h * 0.9 + w * 0.04, h * 0.77, h * 0.2, '#4a4d50', 'left', 600);
 } });
 
+const letter = (ch) => ({ w: 128, h: 128, paint(g, w, h) {
+  g.fillStyle = '#f2b705';
+  g.fillRect(0, 0, w, h);
+  words(g, ch, w / 2, h * 0.54, h * 0.8, NIGHT, 'center', 800);
+} });
+
 export const boards = {
   platforms,
   platformsFlat,
@@ -63,7 +69,19 @@ export const boards = {
   pintuA: exit('A', 'Jalan Cochrane', 'MyTOWN  Bas  Teksi'),
   pintuB: exit('B', 'Jalan Peel', 'Sunway Velocity  Jalan Shelley'),
   // the street
-  plaza: { text: 'MRT Cochrane', ink: '#e4e7e8', back: '#4d5459', w: 460, h: 64, weight: 600 },
+  // on the dark band of the entrances: the line (KG21, green) and the name; and the letter of the exit on yellow
+  plaza: { w: 640, h: 80, paint(g, w, h) {
+    g.fillStyle = '#4d5459';
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = GREEN;
+    g.beginPath();
+    g.roundRect(w * 0.035, h * 0.16, h * 1.9, h * 0.68, h * 0.16);
+    g.fill();
+    words(g, 'KG21', w * 0.035 + h * 0.95, h * 0.51, h * 0.4, '#ffffff', 'center', 700);
+    words(g, 'MRT Cochrane', w * 0.035 + h * 2.15, h * 0.53, h * 0.5, '#e4e7e8', 'left', 600);
+  } },
+  letterA: letter('A'),
+  letterB: letter('B'),
   stopA: { text: 'Stesen MRT Cochrane Pintu A', back: '#1d4f91', w: 640, h: 54 },
   bus: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
   myTown: { text: 'MyTOWN', ink: '#e6e7e8', back: '#3b3f44', w: 520, h: 80, weight: 700 },

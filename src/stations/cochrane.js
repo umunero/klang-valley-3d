@@ -32,7 +32,7 @@ const room = {
   },
 };
 
-const entrances = { stone: 0x77777a, A: { w: 2.4, build: entrance }, B: { w: 2.4, build: entrance } };
+const entrances = { stone: 0x77777a, A: { w: 2.4, build: (t) => entrance(t, 'A') }, B: { w: 2.4, build: (t) => entrance(t, 'B') } };
 
 export default {
   id: 'cochrane', x: 1269, z: 2800, r: 160,
