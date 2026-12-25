@@ -1,0 +1,133 @@
+// The two platforms of the MRT station Bukit Bintang as they are drawn, see docs/places/bukitbintang-mrt.md. One walks through
+// them in bukitbintang-walk.test.js, their boards over the doors are read in readable.test.js.
+// Run: node --test tests/bukitbintang-platforms.test.js
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { FLOOR, toWorld } from '../shared/station.js';
+import { at } from '../src/stations/bukitbintang/kit.js';
+import { CEILINGS, ESCALATORS, FLOORS, LIFT, OPENINGS, PLATFORM, RED, STAIRS } from '../src/stations/bukitbintang/plan.js';
+import { panels } from '../src/stations/bukitbintang/redwall.js';
+import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
+import { PLACES } from '../src/stations/bukitbintang/things.js';
+
+await import('./looks.js');
+const { by, network, stations, world } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js');
+const st = by('KG18A'), s = stations.list[st.id], LEVELS = ['lower', 'upper'], LINE = network.lines.find((l) => l.id === 'KG');
+
+// As on strong devices: the rooms get a surface of their own as soon as its program is made.
+let made = 0;
+stations.ready = async (material) => { made++; return material; };
+stations.need(s);
+for (let i = 0; i < 400 && s.inner.own[0].material === stations.room; i++) await new Promise((done) => setTimeout(done, 5));
+
+test('strong devices get the surfaces that mirror the room, for its walls and for the glass of the doors', () => {
+  const [walls, ...panes] = s.inner.own;
+  assert.equal(made, 2);
+  assert.notEqual(walls.material, stations.room);
+  assert.equal(panes.length, 2, 'the doors of both platforms');
+  for (const pane of panes) assert.notEqual(pane.material, stations.leafGlass);
+});
+
+test('from everywhere on the platforms one sees the front of a wall, a floor or a ceiling, and no hole', () => {
+  const { around, seen } = look([st]), base = st.ys[0], wrong = new Map();
+  const local = ([x, y, z]) => { const dx = x - st.x, dz = z - st.z; return [dx * st.tx + dz * st.tz, y - base, dz * st.tx - dx * st.tz]; };
+  const ways = Array.from({ length: 76 }, (_, i) => { const y = 1 - (2 * i + 1) / 76, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
+  let eyes = 0;
+  for (const level of [0, 1]) for (let u = -45; u <= 45; u += 7.5) for (const v of [-3.4, -6.4, -10.6]) {
+    const [x, z] = toWorld(st, u, v), floor = st.ys[level] + FLOOR;
+    if (Math.abs(world.solids.floor(x, z, floor + 0.3, 0.6) - floor) > 0.02 || world.solids.push(x, z, 0.3, floor + 0.3, floor + 1.7).hit) continue; // an escalator, an opening, a bench
+    eyes++;
+    around({ x, y: floor + 1.6, z }, 70);
+    for (const [dx, dy, dz] of ways) {
+      const eye = [x, floor + (eyes % 2 ? 1.6 : 2.7), z], to = [eye[0] + dx * 70, eye[1] + dy * 70, eye[2] + dz * 70], hit = seen(...eye, ...to, true);
+      if (hit && !hit.back) continue;
+      // Where it leaves the room of the platforms: into the tunnel and into the hall one may look out.
+      const a = local(eye), b = local(hit ? eye.map((p, k) => p + (to[k] - p) * hit.at) : to), top = FLOORS.upper + CEILINGS.upper;
+      if (b[2] > PLATFORM.doors - 0.02 || b[1] > top - 0.02) continue;
+      // The door of the lift stands in the red wall and is in another file.
+      const door = a[0] + ((b[0] - a[0]) * (RED - a[2])) / (b[2] - a[2]);
+      if (b[2] < RED && door > LIFT.u0 && door < LIFT.u1) continue;
+      const place = b.map((p) => p.toFixed(1)).join(', ');
+      wrong.set(place, `${hit ? 'the back of a wall' : 'nothing'} at ${place}, from ${a.map((p) => p.toFixed(1)).join(', ')}`);
+    }
+  }
+  assert.ok(eyes > 55, `${eyes} places`);
+  assert.deepEqual([...wrong.values()].slice(0, 12), []);
+});
+
+test('the red wall is one closed wall: its plates leave only thin joints and do not lie on each other', () => {
+  let plates = 0;
+  const size = (ring) => Math.abs(ring.reduce((sum, [u, y], i) => { const [p, q] = ring[(i + 1) % ring.length]; return sum + u * q - p * y; }, 0)) / 2;
+  for (const { ring } of panels(-17.3, 17.3, -13.28, 0.226)) plates += size(ring);
+  const wall = 34.6 * 13.506;
+  assert.ok(plates < wall && plates > wall * 0.955, `${plates.toFixed(1)} of ${wall.toFixed(1)} m2`);
+});
+
+// What somebody reads on a board: all its words, one after the other.
+function words(board) {
+  const said = [], g = new Proxy({}, { get: (_, name) => (name === 'fillText' ? (text) => said.push(text) : name === 'measureText' ? () => ({ width: 10 }) : name === 'createLinearGradient' ? () => ({ addColorStop() {} }) : () => {}), set: () => true });
+  board.paint(g, board.w, board.h);
+  return said.join(' ');
+}
+
+test('the boards name the right platforms, stations and lines', () => {
+  for (const [level, door, post] of [[0, 'door2', 'post2'], [1, 'door1', 'post1']]) {
+    const stop = s.edges.find((e) => e.platform === level).stops.find((q) => q.line === LINE), end = LINE.ends[stop.d], number = level ? '1' : '2';
+    assert.ok(words(rooms[door]).includes(end) && words(rooms[door]).endsWith(number), words(rooms[door]));
+    assert.ok(words(rooms[post]).startsWith(`Platform ${number} ${end}`), words(rooms[post]));
+    // The list on the post: every station that still comes.
+    const names = LINE.stops[stop.d].slice(stop.i + 1).map((q) => q.station.name.replace('Taman Tun Dr Ismail', 'TTDI'));
+    assert.deepEqual(level ? LISTS.south : LISTS.north, names);
+  }
+  // Coloured squares show where one changes to other lines.
+  for (const [name, colors] of Object.entries(LISTS.change)) for (const color of colors) assert.ok(network.lines.some((l) => l.id !== 'KG' && l.color === color), `${name}: ${color}`);
+  // An advert says how long the train takes.
+  const from = LINE.stops[0].find((q) => q.station === st), to = LINE.stops[0].find((q) => q.station.name === 'Muzium Negara');
+  assert.ok(words(rooms.evening).includes(`Muzium Negara: ${Math.round((to.arrive - from.arrive) / 60)} minutes`), words(rooms.evening));
+});
+
+test('an arrow on a board points to what it names', () => {
+  for (const [level, { boards }] of PLACES.entries()) for (const [u, d, east, west] of boards) for (const [name, to] of [[east, -1], [west, 1]]) {
+    if (!name) continue;
+    const where = `${name} at ${u} on the ${LEVELS[level]} platform`, ahead = (x, far) => (x - u) * to > 0 && (x - u) * to < far;
+    if (name === 'keluar') {
+      const up = ESCALATORS.filter((e) => e.runs === 'up' && e.low === LEVELS[level]);
+      assert.ok(up.some((e) => ahead(e.foot, 8) && Math.sign(e.top - e.foot) === to), `${where}: no escalator ahead goes up`);
+    } else if (/^(left|right)/.test(name)) {
+      // Who looks east has the doors to the left.
+      assert.equal(name, `${to < 0 ? 'left' : 'right'}To${level ? 1 : 2}`, where);
+    } else {
+      const half = STAIRS.halves[level ? 1 : 0], step = level ? half.top : half.foot;
+      assert.equal(name, level ? 'downTo2' : 'upTo1', where);
+      assert.ok(ahead(step, 5) && Math.abs(at(d) - half.v) < 2, `${where}: the stairs are elsewhere`);
+    }
+  }
+});
+
+test('the display counts whole minutes and calls out a train that is there', () => {
+  const [one, two] = display.says([[{ to: 'Kwasa Damansara', wait: 0 }, { to: 'Kwasa Damansara', wait: 95 }], [{ to: 'Kajang', wait: 25 }, { to: 'Kajang', wait: 610 }]], '8:05');
+  assert.deepEqual(two, ['8:05', ['KWASA DAMANSARA', 'now'], ['KWASA DAMANSARA', '2 min.']], 'platform 2, the lower one');
+  assert.deepEqual(one, ['8:05', ['KAJANG', '1 min.'], ['KAJANG', '10 min.']]);
+});
+
+test('the openings in the floor of platform 1 have a railing wherever nobody steps on or off', () => {
+  const y = st.ys[0] + FLOORS.upper + 0.9, open = [];
+  for (const ring of OPENINGS.upper) ring.forEach(([u0, v0], i) => {
+    const [u1, v1] = ring[(i + 1) % ring.length], long = Math.hypot(u1 - u0, v1 - v0), n = [(v0 - v1) / long, (u1 - u0) / long];
+    if (Math.abs(v0 - RED) < 0.01 && Math.abs(v1 - RED) < 0.01) return; // the red wall
+    for (let a = 0.5; a < long - 0.4; a += 0.5) {
+      const u = u0 + ((u1 - u0) * a) / long, v = v0 + ((v1 - v0) * a) / long, p = toWorld(st, u - n[0] * 0.6, v - n[1] * 0.6), q = toWorld(st, u + n[0] * 0.6, v + n[1] * 0.6);
+      if (world.solids.clear(p[0], y, p[1], q[0], y, q[1]) === 1) open.push([u, v]);
+    }
+  });
+  // Escalators that pass, and the first step of the stairs.
+  const passes = ([u, v]) => ESCALATORS.some((e) => Math.abs(v - e.v) < 1.1 && (u - e.foot) * (u - e.top) < 0) || (Math.abs(u - STAIRS.halves[1].top) < 0.3 && Math.abs(v - STAIRS.halves[1].v) < 1.2);
+  assert.deepEqual(open.filter((p) => !passes(p)), []);
+});
+
+test('weak devices get a simpler version', () => {
+  const count = (q) => q.inner.objects.reduce((sum, { geometry: { index, instanceCount: n } }) => sum + (index.count / 3) * (n < 1e6 ? n : 1), 0), strong = count(s), weak = count(built('KG18A', () => {}, null, { plain: true }));
+  assert.ok(count({ inner: { objects: [s.inner.own[0]] } }) < 38000);
+  assert.ok(weak < strong * 0.5, `${weak} triangles, and ${strong} on strong devices`);
+});
