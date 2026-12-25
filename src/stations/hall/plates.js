@@ -1,5 +1,5 @@
 // Boards for a ticket hall that paint themselves, for `boards: {}` of a station's file (see ../README.md): { w, h, paint(g, w, h) {} }.
-// They look like the signs of the MRT: light grey plates with black letters, the English words smaller and orange, and green for the line.
+// They look like the signs of the MRT: light grey plates with black letters, the English words smaller and orange-red, and green for the line.
 //   plate(rows, { w, h }): a sign, for example to hang from the ceiling. list(title, rows, { w, h }): a white list of exits or places on a wall.
 //   notice(kind, { w, h }): a map of the 'lines', a map of the 'area' or a timetable ('times'), for a frame on a wall.
 //   FITTINGS: the boards that the things in fittings.js ask for by themselves.
@@ -7,7 +7,10 @@
 // Nothing here needs three.js or a browser.
 
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
-const INK = '#17181b', SOFT = '#d9742b', LINE = '#0b8a43', PLATE = '#e4e6e3', PAPER = '#f4f5f3', WHITE = '#ffffff';
+// Boards shine, so in the game all colours look lighter than they are painted here. Measured in pictures of the hall: SOFT looks like #e2705a
+// there (thin letters, whose edges mix with the plate), LINE like #0b8a43, LIGHT like #8fce3c, CAP like #5b5e62.
+const SOFT = '#ae4c3b', LINE = '#0e683a', LIGHT = '#6f9f3d', CAP = '#47494d';
+const INK = '#17181b', PLATE = '#e4e6e3', THIN = '#7d817e', PAPER = '#f4f5f3', WHITE = '#ffffff';
 
 const font = (g, size, weight = 600) => { g.font = `${weight} ${size}px ${FONT}`; };
 const long = (g, text, size, weight) => { font(g, size, weight); return g.measureText(text).width; };
@@ -52,23 +55,28 @@ function mark(g, text, x, y, w, h, back = LINE) {
   write(g, text, x + w / 2, y + h / 2, h * 0.72, w * 0.84, { weight: 700, ink: WHITE, align: 'center' });
 }
 
-// An arrow, r dots to each side of its middle. It is drawn, because phones show some arrows as pictures.
-const WAYS = { up: 0, upright: 0.25, right: 0.5, down: 1, left: -0.5, upleft: -0.25 };
+// An arrow, r dots to each side of its middle, with an open head. It is drawn, because phones show some arrows as pictures.
+// aheadleft, aheadright: go on, then turn. A stem goes up and bends to the side.
+const WAYS = { up: 0, upright: 0.25, right: 0.5, down: 1, left: -0.5, upleft: -0.25 }, BENT = { aheadleft: -1, aheadright: 1 };
 function arrow(g, x, y, r, way) {
-  if (WAYS[way] === undefined) throw new Error(`There is no way "${way}"`);
+  if (WAYS[way] === undefined && !BENT[way]) throw new Error(`There is no way "${way}"`);
+  const stroke = (...points) => points.forEach(([u, v], i) => (i ? g.lineTo(u * r, v * r) : g.moveTo(u * r, v * r)));
   g.save();
   g.translate(x, y);
-  g.rotate(WAYS[way] * Math.PI);
   g.strokeStyle = INK;
   g.lineWidth = r * 0.32;
   g.lineJoin = 'miter';
   g.lineCap = 'butt';
   g.beginPath();
-  g.moveTo(0, r);
-  g.lineTo(0, -r * 0.7);
-  g.moveTo(-r * 0.78, -r * 0.02);
-  g.lineTo(0, -r * 0.78);
-  g.lineTo(r * 0.78, -r * 0.02);
+  if (BENT[way]) {
+    g.scale(BENT[way], 1);
+    stroke([-0.8, 1], [-0.8, -0.3], [0.7, -0.3]);
+    stroke([0.16, -0.92], [0.78, -0.3], [0.16, 0.32]);
+  } else {
+    g.rotate(WAYS[way] * Math.PI);
+    stroke([0, 1], [0, -0.7]);
+    stroke([-0.78, -0.02], [0, -0.78], [0.78, -0.02]);
+  }
   g.stroke();
   g.restore();
 }
@@ -126,6 +134,15 @@ const ICONS = {
     fill(g, WHITE, 8.2, 6, 2.8, 11.6);
     fill(g, WHITE, 12, 6, 2.8, 11.6);
   },
+  // The front of a train on its rails
+  train(g) {
+    round(g, LIGHT, -24, -24, 48, 48, 5);
+    round(g, WHITE, -12.5, -19, 25, 28, 6);
+    round(g, LIGHT, -8.6, -13, 17.2, 10, 2);
+    for (const x of [-6.6, 6.6]) dot(g, LIGHT, x, 3.4, 2.5);
+    for (const k of [-1, 1]) area(g, WHITE, [[k * 5, 11], [k * 9, 11], [k * 15, 20], [k * 10.6, 20]]);
+    fill(g, WHITE, -10, 13.6, 20, 2.8);
+  },
   // A cabin with people in it, and arrows up and down
   lift(g) {
     round(g, INK, -24, -24, 48, 48, 5);
@@ -170,35 +187,60 @@ function before(g, { way, mark: line, icon: picture }, x, m, h, show = true) {
   return x;
 }
 
-// How large the letters of a sign are, the same in all its rows: { size, small: of the English words, beside: these stand beside the others and not
-// below them }, whatever makes them larger. rows: [{ text, sub, room: how wide the words can be }, ...], h: how high a row is.
-const BESIDE = { size: 0.76, small: 0.5, gap: 0.3 }, BELOW = { size: 0.56, small: 0.34 };
-function letters(g, rows, h) {
-  const least = (part) => Math.min(1, ...rows.map(part));
-  const next = least(({ text, sub, room }) => room / (long(g, text, h * BESIDE.size) + (sub ? h * BESIDE.gap + long(g, sub, h * BESIDE.small, 500) : 0)));
-  const over = least(({ text, room }) => room / long(g, text, h * BELOW.size));
-  if (!rows.some((r) => r.sub) || next * BESIDE.size > over * BELOW.size * 1.12) return { size: h * BESIDE.size * next, small: h * BESIDE.small * next, gap: h * BESIDE.gap * next, beside: true };
-  return { size: h * BELOW.size * over, small: h * BELOW.small * least(({ sub, room }) => (sub ? room / long(g, sub, h * BELOW.small, 500) : 1)), beside: false };
+// What stands at the end of a row: a train in a light green square, or the letters of a line on a dark green label. Returns where it begins.
+function behind(g, what, x, m, h, show = true) {
+  const s = h * 0.6, wide = what === 'train' ? s : Math.max(s, long(g, what, s * 0.72, 700) + h * 0.16);
+  if (show && what === 'train') icon(g, what, x - s / 2, m, s);
+  else if (show) mark(g, what, x - wide, m - s / 2, wide, s);
+  return x - wide;
 }
 
-// rows: [{ way: 'up', 'down', 'left', 'right', 'upleft', 'upright' or null, text: 'Keluar', sub: 'Way Out', mark: 'KG' or null,
-// icon: 'toilet', 'lift', 'wheelchair' or null }, ...]
+// How large the letters of a sign are, the same in all its rows, and where they stand, as parts of the height of a row.
+// BESIDE: all in one line: the words, after a gap the English ones, then a thin line in the middle of some room, and the name of a place.
+// BELOW: the English words under the others.
+const BESIDE = { size: 0.76, small: 0.5, gap: 0.3, room: 0.56, name: 0.608 }, BELOW = { size: 0.56, small: 0.34 };
+// rows: [{ text, sub, at, x, end: from where to where the words can go }, ...], h: how high a row is. Without names of places it takes what
+// makes the letters larger. column: where the room before the names begins, for all rows, if that does not make the letters much smaller.
+function letters(g, rows, h) {
+  const least = (list) => Math.min(1, ...list), room = ({ x, end }) => end - x;
+  const words = rows.map(({ text, sub }) => long(g, text, h * BESIDE.size) + (sub ? h * BESIDE.gap + long(g, sub, h * BESIDE.small, 500) : 0));
+  const names = rows.map(({ at }) => (at ? h * BESIDE.room + long(g, at, h * BESIDE.name) : 0)), named = rows.map((r, i) => i).filter((i) => names[i]);
+  const own = least(rows.map((r, i) => room(r) / (words[i] + names[i]))), table = least([own, ...named.flatMap((i) => named.map((k) => (rows[i].end - rows[k].x) / (words[k] + names[i])))]);
+  const together = table > own * 0.85, k = together ? table : own, beside = Object.fromEntries(Object.entries(BESIDE).map(([key, v]) => [key, v * h * k]));
+  if (named.length) return { ...beside, beside: true, column: together ? Math.max(...named.map((i) => rows[i].x + words[i] * k)) : undefined };
+  const over = least(rows.map((r) => room(r) / long(g, r.text, h * BELOW.size)));
+  if (!rows.some((r) => r.sub) || own * BESIDE.size > over * BELOW.size * 1.12) return { ...beside, beside: true };
+  return { size: h * BELOW.size * over, small: h * BELOW.small * least(rows.map((r) => (r.sub ? room(r) / long(g, r.sub, h * BELOW.small, 500) : 1))), beside: false };
+}
+
+// rows: [{ way: 'up', 'down', 'left', 'right', 'upleft', 'upright', 'aheadleft', 'aheadright' or null, text: 'Keluar', sub: 'Way Out' (English
+// words), at: 'Kajang' (the name of a place), mark: 'KG' or null, icon: 'toilet', 'lift', 'wheelchair' or null, end: 'KG', 'train' or null (a small mark at the end) }, ...]
 export function plate(rows, { w, h }) {
   return { w, h, paint(g, W = w, H = h) {
-    const edge = ground(g, W, H, PLATE), high = (H - edge * 2) / rows.length, x0 = edge + high * 0.24, end = W - x0;
-    const all = rows.map((r) => ({ ...r, x: before(g, r, x0, 0, high, false) })), set = letters(g, all.filter((r) => r.text).map((r) => ({ ...r, room: end - r.x })), high), soft = { weight: 500, ink: SOFT };
+    // The light plate lies between two dark caps.
+    const edge = ground(g, W, H, CAP), high = (H - edge * 2) / rows.length, side = edge + Math.min(high * 0.35, W * 0.06), x0 = side + high * 0.24;
+    fill(g, PLATE, side, edge, W - side * 2, H - edge * 2);
+    const all = rows.map((r) => ({ ...r, last: r.end, x: before(g, r, x0, 0, high, false), end: r.end ? behind(g, r.end, W - x0, 0, high, false) - high * 0.26 : W - x0 }));
+    const set = letters(g, all.filter((r) => r.text), high), soft = { weight: 500, ink: SOFT };
     all.forEach((r, i) => {
-      const y = edge + high * i, m = y + high / 2, max = end - r.x;
-      if (i) fill(g, '#bcbfbb', edge, y - 0.5, W - edge * 2, 1);
+      const y = edge + high * i, m = y + high / 2;
+      if (i) fill(g, '#bcbfbb', side, y - 0.5, W - side * 2, 1);
       before(g, r, x0, m, high);
+      if (r.last) behind(g, r.last, W - x0, m, high);
       if (!r.text) return;
-      if (!r.sub || set.beside) {
-        const next = r.x + write(g, r.text, r.x, m, set.size, max) + set.gap;
-        if (r.sub) write(g, r.sub, next, m + set.size * 0.066, set.small, end - next, soft);
-      } else {
-        write(g, r.text, r.x, y + high * 0.33, set.size, max);
-        write(g, r.sub, r.x, y + high * 0.77, set.small, max, soft);
+      if (!set.beside) {
+        write(g, r.text, r.x, y + high * 0.33, set.size, r.end - r.x + 1);
+        if (r.sub) write(g, r.sub, r.x, y + high * 0.77, set.small, r.end - r.x + 1, soft);
+        return;
       }
+      // All letters of a row stand on one line.
+      const level = (size) => m + (set.size - size) * 0.35;
+      let x = r.x + write(g, r.text, r.x, m, set.size, r.end - r.x + 1);
+      if (r.sub) x += set.gap + write(g, r.sub, x + set.gap, level(set.small), set.small, r.end - x - set.gap + 1, soft);
+      if (!r.at) return;
+      x = set.column ?? x;
+      fill(g, THIN, Math.round(x + set.room * 0.46), m - high * 0.3, 1, high * 0.6);
+      write(g, r.at, x + set.room, level(set.name), set.name, r.end - x - set.room + 1);
     });
   } };
 }
@@ -278,7 +320,7 @@ const NOTICES = {
     ground(g, W, H, '#121922', '#0b0f14');
     const head = Math.min(H * 0.16, W * 0.13), pad = W * 0.05, at = ([x, y]) => [pad + x * (W - pad * 2), head + y * (H - head) * 0.97];
     write(g, 'Peta Laluan', pad, head * 0.6, head * 0.58, W * 0.5, { ink: WHITE });
-    write(g, 'Route Map', W - pad, head * 0.62, head * 0.44, W * 0.34, { weight: 500, ink: '#f0a35e', align: 'right' });
+    write(g, 'Route Map', W - pad, head * 0.62, head * 0.44, W * 0.34, { weight: 500, ink: SOFT, align: 'right' });
     const wide = Math.min(W, H - head) * 0.026;
     g.lineJoin = g.lineCap = 'round';
     for (const [colour, , , corners] of MAP) {
@@ -383,7 +425,9 @@ export const FITTINGS = {
     const size = h * 0.56, name = 'Bukit Bintang', y = h * 0.33, wide = long(g, name, size), code = h * 1.02, x = (w - wide - code - h * 0.16) / 2;
     mark(g, 'KG18A', x, y - h * 0.2, code, h * 0.4);
     write(g, name, x + code + h * 0.16, y, size, w - x - code - h * 0.16);
-    write(g, 'Perkhidmatan Pelanggan', w / 2, h * 0.78, h * 0.33, w * 0.9, { ink: SOFT, align: 'center' });
+    const below = ['Perkhidmatan Pelanggan', 'Customer Service'], small = h * 0.3, all = below.map((text) => long(g, text, small, 500)), gap = h * 0.24, x1 = (w - all[0] - all[1] - gap) / 2;
+    write(g, below[0], x1, h * 0.79, small, w, { weight: 500 });
+    write(g, below[1], x1 + all[0] + gap, h * 0.79, small, w, { weight: 500, ink: SOFT });
   } },
   // Over the ticket machines
   tickets: { w: 176, h: 28, paint(g, w, h) {
