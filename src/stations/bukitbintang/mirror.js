@@ -27,6 +27,7 @@ const vec3 WARM = vec3(1.0, 0.975, 0.93), SHINE = WARM * 2.6; // a lamp in the m
 vec3 LAMP = WARM * 6.0; // the same on the platforms, less for what is not polished
 
 float sq(float x) { return x * x; }
+vec3 hallSeen(vec3 p, vec3 r, vec2 rough); // see hallmirror.js
 // How much of a stripe is mirrored, so wide to both sides of its middle, by a surface that blurs what it shows.
 float stripe(float off, float wide, float blur) { return smoothstep(-blur, blur, off + wide) - smoothstep(-blur, blur, off - wide); }
 
@@ -293,6 +294,14 @@ float roomLight(vec3 p, vec3 w) {
   } else {
     e = h < 3.3 ? 0.70 + 0.10 * smoothstep(0.0, 2.6, h) : 0.74;
     if (h < 0.6) e *= 1.0 - 0.2 * exp(-h / 0.25);
+    if (w.z < -0.5 && h > 3.35 && abs(p.z - ${n(EDGE)}) < 0.35) {
+      // The wall of an opening: it is dim below the escalator that runs along it.
+      for (int i = 0; i < MANY_LANES; i++) {
+        vec4 l = LANE[i];
+        float up = l.z - 1.0 + (p.x - l.x) * 0.57735 * l.y - p.y;
+        if (l.w > ${n(EDGE - 0.3)} && up > -0.2 && up + p.y < BELOW[i].z) e *= mix(0.2, 1.0, smoothstep(-0.2, 2.8, up));
+      }
+    }
   }
   return e;
 }
@@ -300,14 +309,29 @@ float roomLight(vec3 p, vec3 w) {
 // The sheets of brushed steel round the escalators, see under.js: nearly all of their light comes from the room. No sheet lies quite like the
 // one beside it, and none is quite flat. They blur everything, only the lines of light stay sharp.
 vec3 steelLook(vec3 c, float sheet, vec2 at, vec3 p, vec3 w, vec3 e) {
-  if (w.y > 0.6) return c * WARM * (0.52 + 0.10 * sin(p.x * 1.9 + sheet)); // looks up into the light
-  vec3 lie = vec3(hash(vec3(sheet, 3.0, 1.0)), hash(vec3(sheet, 8.0, 2.0)), hash(vec3(sheet, 5.0, 7.0))) - 0.5, wave = texture2D(uNoise, at * 0.045 + sheet * 0.13).rgb - 0.5;
-  vec3 r = reflect(e, normalize(w + lie * 0.012 + wave * 0.02));
+  vec3 lie = vec3(hash(vec3(sheet, 3.0, 1.0)), hash(vec3(sheet, 8.0, 2.0)), hash(vec3(sheet, 5.0, 7.0))) - 0.5, wave = texture2D(uNoise, at * 0.045 + sheet * 0.13).rgb - 0.5, r;
+  // From the ceiling of platform 1 up the sides stand in the light of the hall: its lamps are long wavy streaks in them.
+  float up = abs(w.y) < 0.6 ? smoothstep(UPPER + 2.6, UPPER + 3.5, p.y) : 0.0;
   p += w * 0.002;
   LAMP = SHINE;
+  if (w.y > 0.6) {
+    // Beside the handrails it looks up
+    r = reflect(e, normalize(w + lie * 0.02 + wave * 0.05));
+    return c * WARM * (0.42 + 0.06 * sin(p.x * 1.9 + sheet) + 0.55 * min(p.y > UPPER + 0.5 ? hallSeen(p, r, vec2(0.10, 0.02)) : roomSeen(p, r, vec2(0.12)), vec3(1.6)));
+  }
+  vec3 hall = vec3(0.0);
+  if (up > 0.0) {
+    // Long smooth waves, a few for every sheet
+    wave = sin(vec3(at.x * 1.1 + at.y * 0.5, at.y * 1.7 - at.x * 0.6, at.x * 0.8 + at.y * 1.3) + sheet * vec3(1.7, 2.3, 3.1)) + 0.4 * sin(vec3(at.y * 3.1, at.x * 2.7, at.x * 2.1 - at.y * 2.9) + sheet);
+    r = reflect(e, normalize(w + lie * 0.08 + wave * 0.055));
+    hall = r.y > 0.0 ? hallSeen(p, r, vec2(0.05, 0.007)) * 1.4 : vec3(0.10);
+    hall = c * WARM * (vec3(0.33, 0.32, 0.30) + mix(hall, vec3(dot(hall, vec3(0.3, 0.6, 0.1))), 0.45));
+    if (up > 0.99) return hall;
+  }
+  r = reflect(e, normalize(w + lie * 0.012 + wave * 0.02));
   // The walls at the ends of the closed spaces look into the dark between the escalators. In one of them is a long lamp.
   float ends = abs(w.x) > 0.7 && abs(w.y) < 0.2 ? 0.4 : 1.0, lamp = length(max(abs(p - vec3(${[ENDLAMP.u, FLOORS.lower + ENDLAMP.h, ENDLAMP.v].map(n).join(', ')})) - vec3(0.0, 0.0, ${n(ENDLAMP.half)}), 0.0));
-  return c * WARM * ((roomLight(p, w) * 0.08 + (roomSeen(p, r, vec2(0.12)) + linesSeen(p, r, 0.006) * 2.5) * (0.9 + 0.5 * pow(1.0 - max(dot(-e, w), 0.0), 5.0))) * ends + 0.75 * exp(-lamp * 2.6));
+  return mix(c * WARM * ((roomLight(p, w) * 0.08 + (roomSeen(p, r, vec2(0.12)) + linesSeen(p, r, 0.006) * 2.5) * (0.9 + 0.5 * pow(1.0 - max(dot(-e, w), 0.0), 5.0))) * ends + 0.75 * exp(-lamp * 2.6)), hall, up);
 }
 `;
 
