@@ -13,7 +13,7 @@ plain letters, without logos.
 [13 Pintu D](#13-pintu-d) · [14 Runs and festivals](#14-runs-and-festivals) · [15 Sources](#15-sources) ·
 [16 Open, in this order](#16-open-in-this-order) · [17 Known faults](#17-known-faults-in-the-game) · [18 Traps](#18-traps) ·
 [19 Checked and not checked](#19-checked-and-not-checked) · [20 Lines for the other pages](#20-lines-for-the-other-pages) ·
-[21 Measuring scripts](#21-measuring-scripts)
+[21 Measuring scripts](#21-measuring-scripts) · [22 The weight of the picture](#22-the-weight-of-the-picture-issue-27)
 
 **[M]** = measured in several pictures. **[R]** = read off a picture by eye. **[G]** = guess. Colours are for daylight, ± 10 %.
 
@@ -1351,3 +1351,79 @@ export function dot(c, [px, py], [w, tall]) { // a dot as a ray: { o: camera, d:
 export function onWall(c, d2, size, a, b) { const { o, d } = dot(c, d2, size), ex = b[0] - a[0], ez = b[1] - a[1], k = ((a[0] - o[0]) * ez - (a[1] - o[2]) * ex) / (d[0] * ez - d[2] * ex); return o.map((v, i) => v + d[i] * k); }
 export function onLevel(c, d2, size, y = 0) { const { o, d } = dot(c, d2, size), k = (y - o[1]) / d[1]; return o.map((v, i) => v + d[i] * k); }
 ```
+
+## 22. The weight of the picture (issue 27)
+
+Job of 25 December 2026, 23:00: the street before Lot 10 draws too much for weak devices. The lead measured **403,000 triangles on "medium"**
+(306,000 before 25 December) and 22.9 ms on "lowest" on the Surface (19.0 ms). Aim: at most 330,000 triangles on "medium" at the street and at the
+platform of the monorail, and clearly fewer on "lowest" (at most 20 ms on the Surface; only the lead can measure that).
+
+### 22.1 How it was counted
+
+One picture is drawn with `renderer.info.autoReset = false`, because the last step of a picture (one triangle) would reset the counts. Every call of
+`renderBufferDirect` is logged for its object, and the objects are given to their owners: `streets.list[i].far/near.objects` (my files),
+`stations.list[i].outer/inner.objects` (the shells and halls), the city by the lists of numbers its meshes have. The shadows of the sun
+(`MeshDepthMaterial`) are a second pass of the same objects: **on "medium" and "high" every object of a street or station that throws a shadow is drawn
+twice.** Both places are counted from eight directions (0°, 45°, … 315°). Street: x −60, z 1270, eye 1.7 m. Platform: the middle of the platform
+(u 0, v −6.16 or 6.08), eye 2.75 m over the rails.
+
+```js
+// In the page, after the city has loaded. owners = what the street and station files made. Gives the triangles of one picture.
+const tris = (g, o, grp) => { const n = g.index ? g.index.count : g.attributes.position.count, r = g.drawRange; let a = r.start, b = Math.min(r.start + r.count, n);
+  if (grp) { a = Math.max(a, grp.start); b = Math.min(b, grp.start + grp.count); } return (Math.max(0, b - a) / 3) * (o.isInstancedMesh ? o.count : 1); };
+const log = new Map(), R = game.renderer, was = R.renderBufferDirect;
+R.renderBufferDirect = function (cam, scene, g, m, o, grp) { if (log.on) { const k = m.isMeshDepthMaterial ? 'shadow' : 'main', e = log.get(o) ?? log.set(o, { main: 0, shadow: 0 }).get(o); e[k] += tris(g, o, grp); } return was.call(this, cam, scene, g, m, o, grp); };
+const owner = new Map();
+for (const s of game.stations.streets.list) for (const p of ['far', 'near']) (s[p]?.objects ?? []).forEach((o) => owner.set(o, `street ${s.own.file.id} ${p}`));
+for (const s of game.stations.list) for (const p of ['outer', 'inner']) (s[p]?.objects ?? []).forEach((o) => owner.set(o, `station ${s.name} ${p}`));
+R.info.autoReset = false; game.render(); log.clear(); R.info.reset(); log.on = true; game.render(); log.on = false;
+const by = {}; for (const [o, e] of log) { const k = owner.get(o) ?? 'city and the rest'; by[k] = (by[k] ?? 0) + e.main + e.shadow; }
+console.log(R.info.render.triangles, R.info.render.calls, by);
+```
+
+To look in a direction, put the camera by hand (`game.still = true; camera.position.set(x, y, z); camera.lookAt(...)`): `game.follow.yaw` does not turn it.
+The pace keeper makes the view shorter when the Mac is busy: hold it with `game.pace.change = () => {}; game.pace.work = 0; game.adapt()`.
+**The city part moves by tens of thousands** with how far it has loaded and with the size of the page, so only the parts of Bukit Bintang are
+exact, and the same every time. The totals below are from one page, one run, 23:40, 1024 × 768 (dpr 2), 11:00.
+
+### 22.2 The state before: branch tip `9932d2f` (`main` of 17:24 with nothing changed)
+
+One picture, mean of eight directions, main picture and shadows together (triangles):
+
+| Level | Place | Total, biggest | Total, mean | Calls | far | near | station inner | station outer | city | avatar | rest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| medium | street before Lot 10 | 353,413 | 340,071 | 134 | 54,498 | 50,029 | 18,102 | 5,752 | 143,319 | 6,512 | 61,845 |
+| medium | platform, left | 373,669 | 344,895 | 132 | 54,498 | 50,029 | 21,982 | 8,366 | 141,172 | 11,576 | 57,257 |
+| lowest | street before Lot 10 | 134,747 | 118,008 | 53 | 9,691 | 8,173 | 6,008 | 697 | 70,572 | 2,363 | 20,502 |
+| lowest | platform, left | 148,322 | 121,142 | 57 | 9,691 | 8,173 | 9,948 | 1,856 | 68,659 | 2,363 | 20,450 |
+
+- The right platform is the same as the left one within 1 %. The old version (`9fff47c`, same page, same way): on "lowest" the street had 126,479 at most
+  (107,915 mean) and the platform 140,886 (112,719); on "medium" `far` 5,556 and `near` 7,014 triangles, each drawn twice.
+- **What grew since 24 December:** `far` from about 5,600 to 27,687 and `near` from about 7,000 to 25,379 built triangles. On "medium" both are drawn twice
+  (main picture and shadows), so they weigh 104,500 of one picture, 25,000 before: **+80,000 of the +97,000** that the lead saw. The new avatar adds
+  5,600 and the station shells 1,000; the rest is in the city. On "lowest" there are no shadows, and `far` + `near` went from 5,900 to 17,900 (+12,000;
+  the totals of the street went up by 10,800 on average).
+- **A street or station mesh is drawn whole, in every direction.** It is one mesh with one ball round all of it, so it is never left out of the picture, and
+  on "medium" it is always in the shadows too, whatever the sun does. Only the city is cut into tiles that can be left out.
+- The sun's shadow picture is drawn at every picture (every second or third one when the device is struggling, `shade` in `src/core/looks.js`).
+  The far shadows of the district (`CityLight`) are drawn only now and then and are not in these numbers.
+
+Triangles that are built (made by `far(t)` and `near(t)`, counted in Node with the `Build` wrapped; "weak" is what `plain` makes, for "low" and "lowest"):
+
+| Part | far full | far weak | near full | near weak |
+| --- | ---: | ---: | ---: | ---: |
+| the bridges | 8,240 | 2,720 | 2,782 | 790 |
+| street (hedges, railings, lamps, Jalan Alor) | 0 | 0 | 10,062 | 3,260 |
+| the file itself (signs, paving, posts, bus stops, bikes, stalls, platform plates) | 84 | 84 | 7,014 | 2,458 |
+| the crossing | 6,175 | 2,099 | 320 | 280 |
+| Lot 10 | 4,726 | 1,890 | 850 | 350 |
+| Pavilion | 1,466 | 674 | 2,232 | 462 |
+| Sungei Wang | 2,378 | 792 | 1,115 | 220 |
+| Fahrenheit 88 | 2,580 | 562 | 540 | 144 |
+| Starhill | 926 | 350 | 360 | 108 |
+| monorail deck | 884 | 400 | 0 | 0 |
+| monorail track | 228 | 120 | 104 | 104 |
+| **All** | **27,687** | **9,691** | **25,379** | **8,176** |
+
+The shell and the hall of the monorail station (`station Bukit Bintang`): 9,700 triangles built, of which 3,900 are in `shell.js` (roof 2,600, deck and
+ways the rest) and 5,800 in `src/transit/stations.js` (railings of the platforms 1,560, escalators 900, the floors of the platforms and walkways).
