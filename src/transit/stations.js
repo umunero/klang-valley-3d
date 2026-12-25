@@ -273,6 +273,7 @@ export class Stations {
     // own: the rooms of a station with surfaces of its own on strong devices, see `surfaces` in src/stations/README.md
     const own = this.ready && !this.quality.plain && s.own?.file.room?.surfaces ? new Build() : b;
     b.move = g.move = own.move = this.frame(st);
+    // boards, rooms: the station's own boards, those that hang only in its rooms below ground have a picture of their own
     const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], move: b.move, st };
     s.stands = []; // what people walk around in the ticket hall
     s.plan = null;
@@ -308,8 +309,8 @@ export class Stations {
     this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
     if (own !== b) s.inner.own = [this.put(s, 'inner', yield* meshing(own, this.room), group, false)];
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
-    if (rooms.idx.length) this.put(s, 'inner', rooms.mesh(s.own.below), group, false);
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
+    if (rooms.idx.length) this.put(s, 'inner', rooms.mesh(s.own.below), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
     s.ledMesh = this.put(s, 'inner', led.mesh(s.own?.file.room?.display ? this.bright : this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
@@ -1870,9 +1871,9 @@ function* underRooms(t) {
       else for (const u of [-30, -12, 12, 30]) hanging(t, u % 4 ? PART.name : PART[`dir${d}`], [u, F + 2.5, f(u) + k * 1.4], 2.7, 0.34, 'z', t.signs, { over: () => R });
       for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led, { over: () => R });
     }
-    if (look.build) yield* look.build({ ...t, b: t.own, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
+    if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
     // Escalators up to the street
-    for (const k of [-1, 1]) {
+    if (!whole) for (const k of [-1, 1]) {
       yield;
       // Straight below the openings of the hall above, also where the platform is curved.
       const z = well ? 0 : island ? m(k * 13) : p.edges[0] < 0 ? p.a(0) + 1.15 : p.b(0) - 1.15;
