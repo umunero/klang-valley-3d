@@ -101,6 +101,8 @@ test('with the guide on, getting off is offered as too early at every stop befor
     guide.index = i;
     assert.deepEqual(offers(), names.map((name) => (name === 'Bangsar' ? 'Get off at Bangsar' : `Get off too early, at ${name}`)), route.legs[i].kind);
   }
+  guide.arrive();
+  assert.deepEqual(offers(), names.map((name) => `Get off at ${name}`), 'the trip is over, and they ride on');
 });
 
 test('whoever sits is seen from inside the same car', () => {

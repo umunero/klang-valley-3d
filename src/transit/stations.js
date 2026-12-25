@@ -264,7 +264,6 @@ export class Stations {
     if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
     if (g.idx.length) this.put(s, 'outer', yield* meshing(g, this.glass), this.open, false).renderOrder = 5;
     if (walls.length) s.outer.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls));
-    s.lanes = null; // see lane()
   }
 
   *inside(s) {
@@ -317,7 +316,6 @@ export class Stations {
     if (pane) pane.renderOrder = 5;
     yield;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over));
-    s.lanes = null;
     this.platformDoors(s, group);
   }
 
@@ -485,7 +483,8 @@ export class Stations {
   inHall(s, points, from, up, down) {
     const { st, L, stands } = s, { gates } = (s.plan ??= planOf(s)), last = points.at(-1);
     const top = (q) => (q ? [[q.u1, q.v + STEPS, 0]] : []), all = [...top(down), ...points, ...top(up)];
-    const way = passes(stands, all) && passes(gates, all, 0.2) ? points : [...points.slice(0, from + 1), ...turnsBetween(s, points[from], last).map((p) => [...p, 0.3]), last];
+    const led = () => [points[from], ...turnsBetween(s, points[from], last)].map(([u, v]) => [u, v, 0.3]);
+    const way = passes(stands, all) && passes(gates, all, 0.2) ? points : [...points.slice(0, from), ...led(), last];
     return way.map(([u, v, near]) => spot(st, u, v, st.y + L.hall.y, near));
   }
 
@@ -519,6 +518,13 @@ export class Stations {
     return L.stairs.find((q) => Math.abs(v - q.v) < STAIR / 2 && (u - q.u0) * (u - q.u1) < 0);
   }
 
+  // The upper end of the stairs on which somebody at u, v stands who is almost up on a platform, or null. Their side wall is between
+  // them and the train until there.
+  head(s, who) {
+    const q = s.kind === 'under' ? null : this.flight(s, who);
+    return q ? this.climb(s, q)[0] : null;
+  }
+
   // Where people stand in the hall before they go up some stairs.
   foot({ st }, q) {
     return [q.u0 - Math.sign(q.u1 - q.u0) * (st.kind === 'high' ? 1.2 : 1.4), q.v + STEPS];
@@ -534,8 +540,8 @@ export class Stations {
   climb(s, q, who) {
     const { st } = s, floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR, up = Math.sign(q.u1 - q.u0), head = (u) => spot(st, u, q.v + STEPS, floor, 0.5);
     if (!who || (who.u - q.u1) * up > 0) return [head(q.u1 + up * 0.8)];
-    const { v, turn, near } = this.lane(s, q, this.passing(s, q, who), floor), points = [head(turn), spot(st, turn, v, floor, near)];
-    if ((who.u - q.u0) * up < 0) points.push(spot(st, q.u0 - up * 0.7, v, floor, near));
+    const { v, turn } = this.lane(s, q, this.passing(s, q, who), floor), points = [head(turn), spot(st, turn, v, floor)];
+    if ((who.u - q.u0) * up < 0) points.push(spot(st, q.u0 - up * 0.7, v, floor));
     return points;
   }
 
@@ -544,20 +550,18 @@ export class Stations {
   lane(s, q, side, floor) {
     const lanes = (s.lanes ??= new Map()), key = `${s.L.stairs.indexOf(q)} ${side}`;
     if (lanes.has(key)) return lanes.get(key);
-    const { st, L } = s, { solids } = this.world, p = L.platforms[q.platform], up = Math.sign(q.u1 - q.u0), from = q.u0 - up * 0.7;
+    const { st } = s, up = Math.sign(q.u1 - q.u0), from = q.u0 - up * 0.7, usual = { v: q.v + side * (STAIR / 2 + 0.7), turn: q.u1 + up * 0.8 };
     const free = (u0, v0, u1, v1) => {
-      const [x0, z0, x1, z1] = [...toWorld(st, u0, v0), ...toWorld(st, u1, v1)];
-      return [0.6, 1.5].every((y) => solids.sweep(x0, floor + y, z0, x1, floor + y, z1, 0.4) === 1);
+      const [x0, z0, x1, z1] = [...toWorld(st, u0, v0), ...toWorld(st, u1, v1)], y = floor + 0.5; // above that people touch everything
+      return this.world.solids.sweep(x0, y, z0, x1, y, z1, 0.4) === 1;
     };
-    const usual = { v: q.v + side * (STAIR / 2 + 0.7), turn: q.u1 + up * 0.8, near: 1.3 };
     let lane = null;
     for (let aside = 0; !lane && aside < 2.2; aside += 0.3) for (let on = 0; !lane && on < 1.8; on += 0.5) {
       const v = usual.v + side * aside, turn = usual.turn + up * on;
-      if ([from, turn].some((u) => v < p.a(u) + 0.6 || v > p.b(u) - 0.6) || !free(from, v, turn, v) || !free(turn, v, turn, q.v + STEPS)) continue;
-      lane = aside || on ? { v, turn, near: 0.3 } : usual;
+      if (free(from, v, turn, v) && free(turn, v, turn, q.v + STEPS)) lane = { v, turn };
     }
-    lanes.set(key, lane ?? usual);
-    return lane ?? usual;
+    lanes.set(key, (lane ??= usual));
+    return lane;
   }
 
   // To a platform for somebody at u, v on another one or in the hall, without going out.

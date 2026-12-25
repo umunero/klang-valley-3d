@@ -208,6 +208,15 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
         assert.ok(Math.abs(street.metres - far) < 1, `${street.metres.toFixed(0)} m from there, it should be ${far.toFixed(0)} ${how}`);
         assert.ok(Math.abs(legs.reduce((sum, g) => sum + g.seconds, 0) - total) < 1e-6, how);
       }
+      // To a shop right before one of the exits there they are led to that one, wherever the first station would have let them out.
+      for (const [exit, { x, z }] of planner.exits[st.id].entries()) {
+        const near = { x, z, name: `a shop before exit ${exit}` }, { exit: planned, leg: out } = planner.inOut(other, near, 'out');
+        guide.route = planner.total(route, [...route.legs.slice(0, k), out, planner.street(planned, near)]);
+        guide.path = null;
+        guide.go(k);
+        guide.update(1 / 30);
+        assert.deepEqual(guide.path.exit, { station: st.id, exit }, `to ${near.name} of ${st.name}`);
+      }
     }
   });
 

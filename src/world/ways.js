@@ -365,15 +365,12 @@ function finish(net, { way, open, free }, from, to, terrain) {
   // Beside a road the corner of a building may be in the way: there back onto the road.
   const clear = ([ax, az], [bx, bz]) => !net.walls.crossed(ax, az, bx, bz);
   const back = (i) => {
-    const p = pts[i], { x, z } = way[a + i] ?? {};
-    if (!p || (p[0] === x && p[1] === z)) return false;
-    [p[0], p[1]] = [x, z];
-    return true;
+    if (pts[i]) [pts[i][0], pts[i][1]] = [way[a + i].x, way[a + i].z];
   };
   for (let i = 0; i < pts.length + (open ? 1 : 0); i++) {
     if (clear(pts[i - 1] ?? [from.x, from.z], pts[i] ?? [to.x, to.z])) continue;
-    const one = back(i - 1), other = back(i);
-    if (one || other) i = Math.max(-1, i - 2); // now the pieces before are others, too
+    back(i - 1);
+    back(i);
   }
   // Even steps, so there is always a next point close by.
   const out = [];

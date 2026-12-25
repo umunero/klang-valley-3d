@@ -80,7 +80,7 @@ test('ways to stations go around buildings', { timeout: 300000 }, () => {
 
 test('no way cuts the corner of a building, and none leads out to where nobody knows what stands there', () => {
   // [station, x, z of the start, what was wrong there]. The game knows the buildings up to 260 m beside the straight line.
-  const PLACES = [['KG16', -1420, 1959, 'corner'], ['KG08', -11155, 544, 'corner'], ['KJ15', -2835, 2883, 'corner'], ['KJ14', -2129, 2065, 'corner'], ['KG35', 9101, 19203, 'corner'], ['KT6', -2660, 45952, 'edge']], bad = [];
+  const PLACES = [['KG16', -1420, 1959, 'corner'], ['KG08', -11155, 544, 'corner'], ['KJ15', -2835, 2883, 'corner'], ['KJ14', -2129, 2065, 'corner'], ['KG35', 9101, 19203, 'corner'], ['SA5', -12774, 3477, 'corner'], ['KT6', -2660, 45952, 'edge'], ['KT6', -2680, 46040, 'edge'], ['KT6', -2560, 45860, 'edge']], bad = [];
   for (const [code, x, z, why] of PLACES) {
     const st = stations.find((s) => Object.values(s.codes).includes(code)), from = { x, z }, to = st.exits.map((e) => ({ x: e.x ?? st.x, z: e.z ?? st.z })), xs = [x, ...to.map((p) => p.x)], zs = [z, ...to.map((p) => p.z)];
     const box = { x0: Math.min(...xs) - 260, x1: Math.max(...xs) + 260, z0: Math.min(...zs) - 260, z1: Math.max(...zs) + 260 }, tiles = [];

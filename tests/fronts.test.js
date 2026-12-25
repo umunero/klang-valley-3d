@@ -4,8 +4,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCanvas } from '@napi-rs/canvas';
+import { toWorld } from '../shared/station.js';
 import { PART, stationSigns } from '../src/transit/signs.js';
-import { by, network, stations } from './place.js';
+import { by, network, stations, world } from './place.js';
 
 // All words in one piece of the picture of a station, with the dots they cover: [words, left, right, top, bottom].
 function words(st, part, look) {
@@ -72,6 +73,11 @@ test('at Masjid Jamek each of the two stairs from the street says which trains l
     const gap = front[1] - front[5] / 2 - (trains[1] + trains[5] / 2);
     assert.ok(gap >= 0 && gap < 0.1, `exit ${e.name}: the trains stand ${gap.toFixed(2)} m below the name`);
     assert.ok(trains[1] - trains[5] / 2 > s.L.hall.y - e.drop + 2.25, `exit ${e.name}: one bumps into the board`);
+    // The camera does not get into them.
+    for (const [u, y, v, a, c] of [front, trains]) {
+      const [[x0, z0], [x1, z1]] = [0.5, -0.5].map((k) => toWorld(s.st, u + a * k, v + c * k));
+      assert.ok(world.solids.clear(x0, s.st.y + y, z0, x1, s.st.y + y, z1) < 1, `exit ${e.name}: a hole behind the board`);
+    }
   }
 });
 

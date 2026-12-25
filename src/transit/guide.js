@@ -370,7 +370,7 @@ export class Guide {
     const { leg, route: { legs }, planner, index } = this, next = legs[index + 1];
     if (leg.part !== 'out' || (leg.to.station === station && leg.to.exit === exit)) return;
     const { exit: spot, leg: out } = planner.inOut(planner.network.stations[station], planner.exits[station][exit], 'out');
-    this.route = planner.total(this.route, [...legs.slice(0, index), out, ...(next?.part === 'street' ? [planner.street(spot, next.to)] : []), ...legs.slice(index + 2)]);
+    this.route = planner.total(this.route, [...legs.slice(0, index), out, ...(next?.part === 'street' ? [planner.street(spot, next.to)] : [])]);
   }
 
   // The entrance to go back in from the street: the one the way leads to, or the closest.
@@ -455,12 +455,16 @@ export class Guide {
     return this.stopsFor(wait).some((want) => at.edges.some((e) => e.stops.some((q) => q.line.index === want.line.index && q.d === want.d)));
   }
 
-  // Where to stand for the next train: at the nearest door once they are on the platform, so that
+  // Where to stand for the next train: at the nearest door once they are on the platform and off its stairs, so that
   // the way there never leads into the stairs or the escalator.
   platform(station, at) {
     const wait = this.coming();
     const stop = wait && wait.station === station ? this.stopsFor(wait)[0] : null;
-    if (stop) return at?.platform && at.station === station && at.u !== undefined ? this.door(stop, at.u) : platformAt(stop);
+    if (stop && at?.platform && at.station === station && at.u !== undefined) {
+      const { stations } = this.game;
+      return stations?.head?.(stations.list[station], at) ?? this.door(stop, at.u);
+    }
+    if (stop) return platformAt(stop);
     const st = this.planner.network.stations[station];
     return { x: st.x, z: st.z, y: st.y };
   }
