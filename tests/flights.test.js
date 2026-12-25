@@ -4,10 +4,8 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { Player } from '../src/life/player.js';
 import { escalator, lay, stairs } from '../src/stations/hall/flights.js';
-import { Build } from '../src/world/build.js';
-import { Solids } from '../src/world/solids.js';
+import { stage, walk } from './stage.js';
 
 const near = (a, b, more = 1e-6, what = '') => assert.ok(Math.abs(a - b) <= more, `${what} ${a} is not ${b}`);
 // The long escalator from platform 2 to the hall, the short one from platform 1, one that leads to the street at an angle, and stairs with landings.
@@ -15,43 +13,27 @@ const LONG = { foot: [-18, -6], top: [16.55, -6], y0: 1.05, y1: 21 }, SHORT = { 
 const SLANT = { foot: [-70, 9], top: [-70 - 0.385 * 16.5, 9 + 0.923 * 16.5], y0: 21, y1: 30.5, glass: false };
 const STEPS = { foot: [-19, -8], top: [-8.6, -8], y0: 1.05, y1: 6.63, wide: 1.6, steps: 32, flights: 2, rest: 1.4 };
 
-// A world with one flight and the two floors it joins, 12 m long each. more: how it differs.
-function stage(make, f, more = {}) {
-  const walls = [], floors = [], boards = [], b = new Build(), g = new Build(), t = {
-    b, g, plain: false, move: (x, y, z) => [x, y, z], part: (name) => name, signs: { add: (corners, name) => boards.push({ corners, name }) },
-    wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi), lintel() {},
-    floor: (p) => { const q = p.map(([x, y, z]) => [x, z, y]); for (let i = 2; i < q.length; i++) floors.push(...q[0], ...q[i - 1], ...q[i]); }, ...more,
-  };
-  t.floors = floors;
-  const laid = lay(f), slab = (from, to, y) => t.floor([[from, -3], [to, -3], [to, 3], [from, 3]].map(([s, q]) => { const [u, v] = laid.place(s, q); return [u, y, v]; }));
-  b.move = g.move = t.move;
-  for (const _ of make(t, f)) void _;
-  slab(-14, 3, f.y0);
-  slab(laid.long + (laid.flat || 0), laid.long + 14, f.y1);
-  const solids = new Solids({ terrain: { at: () => 200 }, tiles: new Map(), underground: true });
-  solids.add(0, 0, 100, walls, floors);
-  return { t, laid, solids, b, g, boards, walls };
+// One flight and the two floors it joins, 12 m long each. more: how its world differs.
+function alone(make, f, more) {
+  const laid = lay(f), out = stage(function* (t) {
+    const slab = (from, to, y) => t.floor([[from, -3], [to, -3], [to, 3], [from, 3]].map(([s, q]) => { const [u, v] = laid.place(s, q); return [u, y, v]; }));
+    yield* make(t, f);
+    slab(-14, 3, f.y0);
+    slab(laid.long + laid.flat, laid.long + 14, f.y1);
+  }, more);
+  return { ...out, laid };
 }
 
-// Walks from one place on the flight to another, [metres from the foot, to the right], pushing so far to a side. Gives how high they
-// end, the highest step and how far from its middle they came.
-function walk({ laid, solids }, from, to, y, aside = 0) {
-  const player = Object.create(Player.prototype), [x, z] = laid.place(...from), [tx, tz] = laid.place(...to);
-  Object.assign(player, { turn: 0, step: 0, stride: 0, sit: 0, air: 0 });
-  player.place(x, y, z);
-  const l = Math.hypot(tx - x, tz - z), way = [(tx - x) / l, (tz - z) / l];
+// Walks from one place on the flight to another, so many metres from its foot, and pushes to a side. Gives how high they end, the
+// highest step and how far from its middle they came.
+function ride({ laid, solids }, from, to, y, aside = 0) {
   let high = 0, wide = 0;
-  for (let n = 0; n < 4000; n++) {
-    const left = (tx - player.x) * way[0] + (tz - player.z) * way[1];
-    if (left < 0.1) break;
-    const before = player.y;
-    player.walk(1 / 30, { x: 0, y: 0.5 }, Math.atan2(-(way[0] - way[1] * aside), -(way[1] + way[0] * aside)), { solids });
-    assert.ok(player.ground, `falls ${left.toFixed(1)} m before the end`);
-    high = Math.max(high, Math.abs(player.y - before));
-    const dx = player.x - laid.place(0)[0], dz = player.z - laid.place(0)[1], s = dx * laid.dir[0] + dz * laid.dir[1];
-    if (s > 0 && s < laid.long) wide = Math.max(wide, Math.abs(-dx * laid.dir[1] + dz * laid.dir[0]));
-  }
-  return { y: player.y, high, wide };
+  const [u, v] = laid.place(0), look = (player, step) => {
+    const x = player.x - u, z = player.z - v, s = x * laid.dir[0] + z * laid.dir[1];
+    high = Math.max(high, Math.abs(step));
+    if (s > 0 && s < laid.long) wide = Math.max(wide, Math.abs(-x * laid.dir[1] + z * laid.dir[0]));
+  };
+  return { y: walk(solids, [laid.place(from), laid.place(to)], y, { aside, look }).y, high, wide };
 }
 
 test('an escalator is flat at both ends, bends softly and climbs at 30 degrees', () => {
@@ -91,15 +73,15 @@ test('to the right of a flight is to the right of whoever goes up', () => {
 
 test('one walks up and down, also when pushing against a side, and gets off at the other end', () => {
   for (const [make, f] of [[escalator, LONG], [escalator, SHORT], [escalator, SLANT], [stairs, STEPS]]) {
-    const s = stage(make, f), end = s.laid.long + 6;
+    const s = alone(make, f), end = s.laid.long + 6;
     for (const aside of [0, 0.5, -0.5]) {
-      const up = walk(s, [-6, 0], [end, 0], f.y0, 0), pushed = walk(s, [-1, 0], [s.laid.long + 1, 0], f.y0, aside);
+      const up = ride(s, -6, end, f.y0), pushed = ride(s, -1, s.laid.long + 1, f.y0, aside);
       near(up.y, f.y1, 0.01, 'up');
       near(pushed.y, f.y1, 0.12, `up, pushing ${aside}`);
       const half = (f.wide ?? 1.3) / 2;
       assert.ok(pushed.wide < half, `beside it: ${pushed.wide.toFixed(2)}`);
       if (aside) assert.ok(pushed.wide > 0.2, 'it is wide enough to step aside');
-      near(walk(s, [end, 0], [-6, 0], f.y1).y, f.y0, 0.01, 'down');
+      near(ride(s, end, -6, f.y1).y, f.y0, 0.01, 'down');
       assert.ok(up.high < 0.2, `a step of ${up.high.toFixed(2)}`);
     }
   }
@@ -107,13 +89,12 @@ test('one walks up and down, also when pushing against a side, and gets off at t
 
 test('feet stand on the steps that are drawn', () => {
   for (const [make, f] of [[escalator, LONG], [escalator, SLANT], [stairs, STEPS]]) {
-    const { b, laid, solids } = stage(make, f), { pos, dir, idx } = b, tops = [];
+    const { faces, laid, solids } = alone(make, f), tops = [];
     // All flat pieces that look up, with their middle in coordinates of the flight.
-    for (let i = 0; i < idx.length; i += 3) {
-      if (dir[idx[i] * 4 + 1] < 120) continue;
-      const c = [0, 1, 2].map((k) => idx[i + k] * 3), x = (pos[c[0]] + pos[c[1]] + pos[c[2]]) / 3 - f.foot[0], z = (pos[c[0] + 2] + pos[c[1] + 2] + pos[c[2] + 2]) / 3 - f.foot[1];
-      const s = x * laid.dir[0] + z * laid.dir[1], q = -x * laid.dir[1] + z * laid.dir[0];
-      if (Math.abs(q) < 0.4 && s > -1.8 && s < laid.long + 1.8) tops.push([s, q, pos[c[0] + 1]]);
+    for (const { p, n } of faces) {
+      if (n[1] < 0.95) continue;
+      const x = (p[0][0] + p[1][0] + p[2][0]) / 3 - f.foot[0], z = (p[0][2] + p[1][2] + p[2][2]) / 3 - f.foot[1], s = x * laid.dir[0] + z * laid.dir[1], q = -x * laid.dir[1] + z * laid.dir[0];
+      if (Math.abs(q) < 0.4 && s > -1.8 && s < laid.long + 1.8) tops.push([s, q, p[0][1]]);
     }
     assert.ok(tops.length > f.y1 - f.y0, `${tops.length} steps`);
     for (const [s, q, y] of tops) {
@@ -125,7 +106,7 @@ test('feet stand on the steps that are drawn', () => {
 
 test('nothing hangs or stands in the way of who rides up', () => {
   for (const [make, f] of [[escalator, LONG], [escalator, SHORT], [stairs, STEPS]]) {
-    const { b, laid } = stage(make, f);
+    const { b, laid } = alone(make, f);
     for (let i = 0; i < b.pos.length; i += 3) {
       const x = b.pos[i] - f.foot[0], z = b.pos[i + 2] - f.foot[1], s = x * laid.dir[0] + z * laid.dir[1], q = -x * laid.dir[1] + z * laid.dir[0], h = b.pos[i + 1] - laid.at(s);
       if (Math.abs(q) < 0.49 && s > -1.9 && s < laid.long + 1.9) assert.ok(h < 0.14 || h > 2.2, `${h.toFixed(2)} m above the steps at ${s.toFixed(1)}, ${q.toFixed(2)}`);
@@ -135,7 +116,7 @@ test('nothing hangs or stands in the way of who rides up', () => {
 
 test('nobody gets below a flight where they would hit their head', () => {
   for (const [make, f] of [[escalator, LONG], [stairs, { ...STEPS, y1: 6.63 }]]) {
-    const { laid, solids } = stage(make, f), half = (f.wide ?? 1.7) / 2, low = (s) => laid.at(s) - (f.steps ? 0.35 : 1.2) - f.y0 < 2.15, free = (s) => {
+    const { laid, solids } = alone(make, f), half = (f.wide ?? 1.7) / 2, low = (s) => laid.at(s) - (f.steps ? 0.35 : 1.2) - f.y0 < 2.15, free = (s) => {
       const [x0, z0] = laid.place(s, half + 0.6), [x1, z1] = laid.place(s, -half - 0.6);
       return solids.sweep(x0, f.y0 + 0.6, z0, x1, f.y0 + 0.6, z1, 0.3) === 1;
     };
@@ -145,7 +126,7 @@ test('nobody gets below a flight where they would hit their head', () => {
 });
 
 test('people beside the foot and the head bump into its sides, not through them', () => {
-  const { laid, solids } = stage(escalator, SHORT);
+  const { laid, solids } = alone(escalator, SHORT);
   for (const [s, y] of [[-1.5, SHORT.y0], [0.5, SHORT.y0], [laid.long + 2.3, SHORT.y1]]) for (const k of [-1, 1]) {
     const [x0, z0] = laid.place(s, k * 2), [x1, z1] = laid.place(s, 0), got = solids.clear(x0, y + 0.8, z0, x1, y + 0.8, z1);
     near(2 - got * 2, 0.85, 0.03, `at ${s.toFixed(1)}:`);
@@ -153,7 +134,7 @@ test('people beside the foot and the head bump into its sides, not through them'
 });
 
 test('weak devices get much less to draw', () => {
-  const full = stage(escalator, LONG), plain = stage(escalator, LONG, { plain: true });
+  const full = alone(escalator, LONG), plain = alone(escalator, LONG, { plain: true });
   assert.ok(plain.b.idx.length < full.b.idx.length * 0.6, `${plain.b.idx.length / 3} of ${full.b.idx.length / 3} triangles`);
   assert.ok(full.b.idx.length / 3 < 3200, `${full.b.idx.length / 3} triangles`);
   assert.deepEqual(plain.walls, full.walls, 'but the same walls');
