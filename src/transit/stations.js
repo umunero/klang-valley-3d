@@ -16,7 +16,7 @@ import { doorsOf } from './network.js';
 import { passages } from './passage.js';
 import { ROOF, Rooms, roofFrom, roomsOf, waysOut } from './rooms.js';
 import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
-import { HALF, LANE as WAY, MACHINES, RAIL, THICK, endsOf, gatesOf, turnsBetween } from './turns.js';
+import { HALF, LANE as WAY, MACHINES, RAIL, THICK, endsOf, gatesOf, passes, turnsBetween } from './turns.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
@@ -438,17 +438,21 @@ export class Stations {
   // come. who: somebody at u, v on that platform, for the way back. Underground stations have none, their stairs lead there
   // by themselves.
   way(s, exit, platform, who = null) {
-    const { st, L } = s, e = s.exits[exit], y = st.y + L.hall.y, { gallery } = e.shape, gate = e.u + 0.75;
-    const point = (u, v, near) => spot(st, u, v, y, near), stairs = this.stairs(s, platform, gate, who);
+    const { st, L } = s, e = s.exits[exit], { gallery } = e.shape, gate = e.u + 0.75, stairs = this.stairs(s, platform, gate, who), foot = this.foot(s, stairs);
     // Through the end wall they come in between the platforms, and go along the side where their stairs are.
     const side = gallery && !st.island ? Math.sign(stairs.v - (L.v0 + L.v1) / 2) : e.side, wall = side > 0 ? L.v1 : L.v0, lane = wall - side * 4;
     const k = gallery && Math.sign(gallery.u0), inside = gallery && gallery.u0 - k * 3.7;
-    return [
-      ...this.approach(s, exit),
-      ...(gallery ? [point(gallery.u0 - k * 1.2, gallery.v + 0.75, 0.3), point(inside, gallery.v + 0.75, 0.3), point(inside, lane)]
-        : [point(gate, wall - side * 1.2, 0.3), point(gate, wall - side * 3.7, 0.3), ...(st.kind === 'high' ? [point(gate, lane)] : [])]),
-      ...this.climb(s, stairs, lane, who),
-    ];
+    const gates = gallery ? [[gallery.u0 - k * 1.2, gallery.v + 0.75, 0.3], [inside, gallery.v + 0.75, 0.3], [inside, lane, 1.3]]
+      : [[gate, wall - side * 1.2, 0.3], [gate, wall - side * 3.7, 0.3], ...(st.kind === 'high' ? [[gate, lane, 1.3]] : [])];
+    return [...this.approach(s, exit), ...this.inHall(s, [...gates, [foot[0], lane, 1.5], [...foot, 0.7]], 1), ...this.climb(s, stairs, who)];
+  }
+
+  // Through the ticket hall from point to point, [u, v, near]. If a station or a line has put something in the way: around it, from the
+  // point with the number `from` to the last one.
+  inHall(s, points, from) {
+    const { st, L, stands } = s, last = points.at(-1);
+    const way = passes(stands, points) ? points : [...points.slice(0, from + 1), ...turnsBetween(s, points[from], last).map((p) => [...p, 0.3]), last];
+    return way.map(([u, v, near]) => spot(st, u, v, st.y + L.hall.y, near));
   }
 
   // The part of that way before the ticket hall: up the stairs from the street and along the bridge and the gallery.
@@ -492,11 +496,10 @@ export class Stations {
     return L.stairs.filter((q) => q.platform === platform).reduce((a, q) => (far(q) < far(a) ? q : a));
   }
 
-  // From the hall up some stairs, and around them to somebody who stands behind them.
-  climb(s, q, lane, who) {
-    const { st, L } = s, hall = st.y + L.hall.y, floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR, up = Math.sign(q.u1 - q.u0);
-    const [foot, step] = this.foot(s, q), head = q.u1 + up * 0.8;
-    const points = [spot(st, foot, lane, hall, 1.5), spot(st, foot, step, hall, 0.7), spot(st, head, step, floor, 0.5)];
+  // Up some stairs from their foot in the hall, and around them to somebody who stands behind them.
+  climb(s, q, who) {
+    const { st } = s, floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR, up = Math.sign(q.u1 - q.u0), head = q.u1 + up * 0.8;
+    const points = [spot(st, head, q.v + STEPS, floor, 0.5)];
     if (!who || (who.u - q.u1) * up > 0) return points;
     const v = q.v + this.passing(s, q, who) * (STAIR / 2 + 0.7);
     points.push(spot(st, head, v, floor));
@@ -507,13 +510,12 @@ export class Stations {
   // To a platform for somebody at u, v on another one or in the hall, without going out.
   across(s, who, to) {
     if (who.level === undefined) {
-      const on = this.flight(s, who), up = on?.platform === to ? on : this.stairs(s, to, who.u), [, foot, head] = this.climb(s, up, 0);
-      const way = this.around(s, who, this.foot(s, up));
-      return on === up ? [way[0], head] : [...way, foot, head];
+      const on = this.flight(s, who), up = on?.platform === to ? on : this.stairs(s, to, who.u), foot = this.foot(s, up), way = this.around(s, who, foot);
+      return [...(on === up ? way.slice(0, 1) : [...way, ...this.inHall(s, [[...foot, 0.7]], 0)]), ...this.climb(s, up)];
     }
     const down = this.stairs(s, who.level, who.u, who), up = this.stairs(s, to, down.u0);
-    const lane = (q) => q.v + this.passing(s, q, who) * (STAIR / 2 + 1.4);
-    return [...this.climb(s, down, lane(down), who).reverse(), ...this.climb(s, up, lane(up))];
+    const lane = (q) => q.v + this.passing(s, q, who) * (STAIR / 2 + 1.4), [a, b] = [down, up].map((q) => this.foot(s, q));
+    return [...this.climb(s, down, who).reverse(), ...this.inHall(s, [[...a, 0.7], [a[0], lane(down), 1.5], [b[0], lane(up), 1.5], [...b, 0.7]], 0), ...this.climb(s, up)];
   }
 
   // On which side somebody can walk past some stairs: where they are, or where the track is.
@@ -567,10 +569,10 @@ export class Stations {
       const base = e.y - s.st.y;
       const at = (x, y, z) => [e.x - s.x + c * x - q * z, base + y, e.z - s.z + q * x + c * z];
       b.move = g.move = at;
-      const mine = look?.[e.name] ?? look?.all, l0 = -ENTRY.l / 2, l1 = ENTRY.l / 2, w = mine?.w ?? ENTRY.w / 2, inner = 1.36, stone = look ? look.stone : 0xa8a297;
+      const mine = look?.[e.name] ?? look?.all, stone = look?.stone, l0 = -ENTRY.l / 2, l1 = ENTRY.l / 2, w = mine?.w ?? ENTRY.w / 2, inner = 1.36;
       const low = Math.min(...[[l0, w], [l0, -w], [l1, w], [l1, -w]].map(([x, z]) => terrain.at(e.x + c * x - q * z, e.z + q * x + c * z))) - e.y - 0.3;
       // The walls around the stairs, wide enough to cover the edge of the opening.
-      b.use(stone, look ? KIND.tile : KIND.stone, { night: 0.5, lit: look ? 0.02 : 0.1 });
+      b.use(stone ?? 0xa8a297, stone === undefined ? KIND.stone : KIND.tile, { night: 0.5, lit: stone === undefined ? 0.1 : 0.02 });
       for (const k of [-1, 1]) {
         b.box(l0 + 1.2, l1, low, 0.95, Math.min(k * inner, k * w), Math.max(k * inner, k * w), 'xXYzZ');
         b.box(l0 + 1.2, l1, -5, low, k * inner, k * w, k > 0 ? 'z' : 'Z');
@@ -578,8 +580,8 @@ export class Stations {
       b.box(l1 - 0.7, l1, low, 0.95, -inner, inner, 'xXY');
       b.use(0x8d8a84, KIND.panel, { lit: 0.4 }).face([[l1 - 0.7, -5, -inner], [l1 - 0.7, -5, inner], [l1 - 0.7, low, inner], [l1 - 0.7, low, -inner]]);
       // Next to the stairs an escalator, where the look is a real one.
-      if (look) escalator({ b, s }, l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, -inner, -0.12);
-      b.use(0xa8a297, KIND.stone, { night: 0.7, lit: 0.12 }).steps(l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, look ? -0.12 : -inner, inner);
+      if (mine) escalator({ b, s }, l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, -inner, -0.12);
+      b.use(0xa8a297, KIND.stone, { night: 0.7, lit: 0.12 }).steps(l0 + 1.2, l1 - 0.7, 0.02, -(ENTRY.l - 1.9) / RUN, mine ? -0.12 : -inner, inner);
       b.use(0x77736b, KIND.tile).box(l0 - 0.8, l0 + 1.2, low, 0.03, -w, w, 'xXYzZ');
       // Light at the bottom of the stairs.
       b.use(C.lamp, 0, { glow: 0.8 }).box(l1 - 2.6, l1 - 0.72, -2.1, -2.0, -0.5, 0.5);
@@ -591,7 +593,7 @@ export class Stations {
       const deep = -(ENTRY.l - 1.9) / RUN;
       const f4 = [[...wp(l0 + 1.1, -inner), e.y], [...wp(l0 + 1.1, inner), e.y], [...wp(l1 - 0.7, inner), e.y + deep], [...wp(l1 - 0.7, -inner), e.y + deep]];
       floors.push(...f4[0], ...f4[1], ...f4[2], ...f4[0], ...f4[2], ...f4[3]);
-      if (look) {
+      if (mine) {
         const wall = (x0, z0, x1, z1, lo, hi) => walls.push(...wp(x0, z0), ...wp(x1, z1), e.y + lo, e.y + hi);
         const station = { signs, part: (name) => PART[name === 'exit' ? `exit${Math.min(3, i)}` : name] }; // the boards of the station, not those of the file
         mine.build({ b, g, signs: boards, move: at, wall, exit: e.name, station, color: s.color, plain: this.quality.plain, part: s.own.part, high: (x, z) => terrain.at(...wp(x, z)) - e.y });
@@ -655,34 +657,28 @@ function* platformShell(b, s) {
       const u0 = cuts[k - 1], u1 = cuts[k];
       const mid = (u0 + u1) / 2;
       const a = (u) => p.a(u), c = (u) => p.b(u);
-      const strip = (f0, f1, y, up = true) => {
-        const pts = [[u0, y, f0(u0)], [u0, y, f1(u0)], [u1, y, f1(u1)], [u1, y, f0(u1)]];
-        b.face(up ? pts : pts.reverse());
+      const strip = (color, kind, f0, f1) => {
+        if (color !== false) b.use(color, kind, { night: 0.85 }).face([[u0, FLOOR, f0(u0)], [u0, FLOOR, f1(u0)], [u1, FLOOR, f1(u1)], [u1, FLOOR, f0(u1)]]);
       };
       const A = p.edges[0] >= 0 ? 0.8 : 0, B = p.edges[1] >= 0 ? 0.8 : 0;
-      b.use(floor, KIND.tile, { night: 0.85 });
       const hole = holes.find((q) => mid > span(q)[0] && mid < span(q)[1]);
       if (hole) {
-        if (hole.v - STAIR / 2 - a(mid) - A > 0.05) strip((u) => a(u) + A, () => hole.v - STAIR / 2, FLOOR);
-        if (c(mid) - B - hole.v - STAIR / 2 > 0.05) strip(() => hole.v + STAIR / 2, (u) => c(u) - B, FLOOR);
-      } else strip((u) => a(u) + A, (u) => c(u) - B, FLOOR);
+        if (hole.v - STAIR / 2 - a(mid) - A > 0.05) strip(floor, KIND.tile, (u) => a(u) + A, () => hole.v - STAIR / 2);
+        if (c(mid) - B - hole.v - STAIR / 2 > 0.05) strip(floor, KIND.tile, () => hole.v + STAIR / 2, (u) => c(u) - B);
+      } else strip(floor, KIND.tile, (u) => a(u) + A, (u) => c(u) - B);
       // Along the track: a stone edge, then yellow dots.
       if (A) {
-        b.use(edge, KIND.concrete, { night: 0.85 });
-        strip(a, (u) => a(u) + 0.42, FLOOR);
-        b.use(line, KIND.bumps, { night: 0.85 });
-        strip((u) => a(u) + 0.42, (u) => a(u) + 0.8, FLOOR);
+        strip(edge, KIND.concrete, a, (u) => a(u) + 0.42);
+        strip(line, KIND.bumps, (u) => a(u) + 0.42, (u) => a(u) + 0.8);
       }
       if (B) {
-        b.use(edge, KIND.concrete, { night: 0.85 });
-        strip((u) => c(u) - 0.42, c, FLOOR);
-        b.use(line, KIND.bumps, { night: 0.85 });
-        strip((u) => c(u) - 0.8, (u) => c(u) - 0.42, FLOOR);
+        strip(edge, KIND.concrete, (u) => c(u) - 0.42, c);
+        strip(line, KIND.bumps, (u) => c(u) - 0.8, (u) => c(u) - 0.42);
       }
       b.use(C.concrete, KIND.concrete, { night: 0.25 });
       b.face([[u1, low, a(u1)], [u0, low, a(u0)], [u0, FLOOR, a(u0)], [u1, FLOOR, a(u1)]]);
       b.face([[u0, low, c(u0)], [u1, low, c(u1)], [u1, FLOOR, c(u1)], [u0, FLOOR, c(u0)]]);
-      if (raised && !(Math.abs(mid) < L.hall.u)) strip(a, c, low, false);
+      if (raised && !(Math.abs(mid) < L.hall.u)) b.face([[u1, low, a(u1)], [u1, low, c(u1)], [u0, low, c(u0)], [u0, low, a(u0)]]);
     }
     b.use(C.concrete, KIND.concrete);
     for (const e of [-L.long, L.long]) {
