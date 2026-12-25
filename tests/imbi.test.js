@@ -67,7 +67,7 @@ test('the guide walks from every exit to every platform, and back', () => {
 });
 
 // The tile of the map with Times Square (x -1000 to 0, z 1000 to 2000), after the map is put right for the sites.
-test('the 23 buildings of the map that Times Square draws again are gone, and the six boxes it does not draw stay', () => {
+test('the 23 buildings of the map that Times Square draws again and the two roofs over the stairs are gone, and the six boxes it does not draw stay', () => {
   const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
   const files = new Set(JSON.parse(data('ground.json')).files);
   const tile = decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(-1, 1, files)}.bin`), -1, 1))), -1, 1);
@@ -78,14 +78,14 @@ test('the 23 buildings of the map that Times Square draws again are gone, and th
   };
   const near = (b, [x, z]) => Math.hypot(middle(b)[0] - x, middle(b)[1] - z) < 1.5;
   const site = SITES.find((q) => q.id === 'imbi');
-  assert.equal(site.hide.length, 23);
+  assert.equal(site.hide.length, 25, '23 of Times Square and the two roofs over the stairs of the station (OpenStreetMap ways 583622245 and 583622244)');
   // No circle catches a building any more, and no tower of the map is left in the area of the mall.
   for (const [cx, cz] of site.hide) assert.ok(!tile.buildings.some((b) => near(b, [cx, cz])), `a building at ${cx}, ${cz}`);
   const area = tile.buildings.filter((b) => { const [x, z] = middle(b); return x > -265 && x < 10 && z > 1630 && z < 1870; });
-  assert.equal(area.length, 22, 'the buildings of the map in the area of the mall: the 23 are gone, 22 stay');
+  assert.equal(area.length, 20, 'the buildings of the map in the area of the mall: the 23 and the two roofs are gone, 20 stay');
   assert.ok(area.every((b) => b.h < 200), 'no tower of 203 m is left');
-  // The two low buildings in front of the hotel (the station's), and the six boxes that the file of Times Square does not draw.
-  for (const p of [[-240.2, 1654.6], [-229.9, 1686.6], [-56.1, 1727.7], [-228.1, 1744.6], [-217.9, 1776.4], [-51.9, 1808.3], [-38, 1730.6], [-21.2, 1726.3]]) {
+  // The six boxes that the file of Times Square does not draw.
+  for (const p of [[-56.1, 1727.7], [-228.1, 1744.6], [-217.9, 1776.4], [-51.9, 1808.3], [-38, 1730.6], [-21.2, 1726.3]]) {
     assert.ok(area.some((b) => near(b, p)), `the building at ${p} stays`);
   }
 });

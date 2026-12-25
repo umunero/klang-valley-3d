@@ -151,6 +151,10 @@ export const SITES = [
       [-66.2, 1696.0, 1.5], [-202.9, 1737.6, 1.5], [-192.8, 1769.4, 1.5], [-142.8, 1770.5, 1.5], [-158.3, 1795.0, 1.5], [-129.4, 1741.1, 1.5],
       [-64.0, 1785.6, 1.5], [-136.6, 1713.9, 1.5], [-47.3, 1666.3, 1.5], [-33.1, 1710.7, 1.5], [-38.9, 1688.0, 1.5], [-222.0, 1766.9, 1.5],
       [-230.3, 1745.3, 1.5], [-183.6, 1765.4, 1.5], [-158.8, 1701.5, 1.5], [-125.4, 1694.4, 1.5], [-80.9, 1733.8, 1.5],
+      // Two more of the map that are no houses: the roofs over the stairs of the station itself (OpenStreetMap ways 583622245 and 583622244,
+      // `building=yes` and `layer=2`, nothing else; a satellite picture shows no shop houses there). The game drew them as four-storey houses with
+      // shops, 24 m long, right on top of the stairs of B and D.
+      [-229.9, 1686.6, 1.5], [-240.2, 1654.6, 1.5],
     ],
   },
   {
