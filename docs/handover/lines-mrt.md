@@ -6,6 +6,9 @@ take it for a look: it only loads `lines/*.js`).
 
 Round 2 (the second part of the same day: floors without the blue light, columns, path, small files) is part of every section below. Stations with a file of their own keep it: Muzium Negara, Pasar Seni, Merdeka, Bukit Bintang, Tun Razak Exchange, Cochrane, Bandar Utama.
 
+Round 3 (the same day, 14:00 to 15:00: single stations from photos, the exit board at PY15, the entrance of Cochrane) is described in
+section 3 under "Round 3". Eight small files are new or changed, and `kajang.js` and `putrajaya.js` export the pieces they use.
+
 In this game the two lines have **no station in common**. Each station has one code, `KG..` or `PY..` (Kwasa Damansara is two stations,
 KG04 and PY01). So `lines: ['KG']` and `lines: ['PY']` is enough.
 
@@ -13,7 +16,7 @@ KG04 and PY01). So `lines: ['KG']` and `lines: ['PY']` is enough.
 | --- | --- | --- |
 | Raised stations | 22: KG04 to KG14, KG23 to KG35 (Bandar Utama has a file) | 26: PY01, PY03 to PY14, PY27 to PY41 |
 | On the ground | none | PY15 Jalan Ipoh |
-| Below ground, no file of their own | KG22 Maluri | PY16 to PY22, PY24 (8). Six of them have a small file for the colour of the walls |
+| Below ground, no file of their own | KG22 Maluri | PY16 to PY22, PY24 (8). All eight have a small file for the colour of the walls (round 3 added Titiwangsa and Chan Sow Lin) |
 | Colour of the line | green | yellow |
 
 ## 1. What was looked at (25 December 2026)
@@ -134,11 +137,44 @@ posts; one face per side with upright slats) and `facing` (turns a face to the s
   each edge) lies under the chevrons, not over the ways up.
 - **Small files** for the colour of the walls (each takes the look of the line with `...PY` and changes one or two colours of `room`):
   `putrajaya-ampang.js` (PY20, green wall), `putrajaya-sentul.js` (PY16, red-brown wall, copper ceiling), `putrajaya-conlay.js` (PY22,
-  orange timber), `putrajaya-hospital.js` (PY18, white wall, brown timber ceiling), `putrajaya-white.js` (PY19 and PY21, white wall).
-  Titiwangsa (PY17), Chan Sow Lin (PY24) keep the cream wall of the line: **not seen** (see section 1).
+  orange timber), `putrajaya-hospital.js` (PY18, white wall, brown timber ceiling), `putrajaya-white.js` (PY17, PY19 and PY21, white wall),
+  `putrajaya-sowlin.js` (PY24, white wall, red-orange ceiling). Titiwangsa and Chan Sow Lin were seen in photos in round 3.
 - **Kajang Line** (only KG22 Maluri): `room` has a **dark floor with two pale stripes**, white piers, white screens with adverts and a dark
   brown ceiling. `entrances` have the **portal** of two thick columns with a deep beam, the name board on the beam and a flat
   dark roof with two tube lamps.
+
+### Round 3: single stations (25 December 2026, 14:00 to 15:00)
+
+The order: look once more at every kind of station beside its photos and build what is different at single stations, in small files with
+`codes`. Photos on Wikimedia Commons, only looked at (no download, nothing of them in the game). A small file takes the look of its line
+(`...KG` or `...PY`) and changes one or two things; `kajang.js` exports `stripes`, `putrajaya.js` exports `fans`, `wallsOf(low, top)` (the
+walls of a hall in two colours) and `seatBlocks(front, back)` (the platform seats in two colours), so that a file can put them together.
+
+| File | Stations | What is different |
+| --- | --- | --- |
+| `kajang-kwasa.js` | KG04 Kwasa Damansara | Hall: thick (0.9 m) round columns in pale olive green, a plain grey floor, no stripes |
+| `kajang-dark.js` | KG06 Kota Damansara, KG12 Phileo Damansara | Hall: a dark polished floor, no light stripes |
+| `putrajaya-jinjang.js` | PY11 Jinjang | Hall: a pale floor with a **dark** path for blind people, white columns and walls |
+| `putrajaya-white.js` | PY17 Titiwangsa (new), PY19, PY21 | Below ground: white walls, dark ceiling |
+| `putrajaya-sowlin.js` | PY24 Chan Sow Lin | Below ground: white walls, a red-orange ceiling |
+| `putrajaya-orange.js` | PY06 Sri Damansara Barat | Platform seats: orange blocks with blue ones behind |
+| `putrajaya-amber.js` | PY10 Kepong Baru | Platform seats: red blocks with amber ones behind |
+| `putrajaya-blue.js` | PY12 Sri Delima | Platform seats: blue blocks with yellow ones behind |
+
+Looked at in the game (by day, level high, from 3 to 6 m): the hall of KG04 (two views) and of KG12 (two views), the hall of PY11 (two
+views), the platform of PY06, and the platform of PY17 and PY24 below ground. Not looked at in the game, only tested: PY10, PY12 (same code as
+PY06 with other colours), KG06 (same file as KG12).
+
+Also in round 3:
+
+- **PY15 Jalan Ipoh, the name board of the exit.** The street here is level with the hall (the exit drops 0.22 m), and then the shared
+  code (`walkwayInside` in `src/transit/stations.js`, the sign on the street, when `drop <= 0.4`) hangs the board 3.6 m wide with no stairs, no
+  roof and no post that holds it. `nameFrames` in `putrajaya.js` (inside `shell.roof`, only on the ground) puts a dark bar behind the board
+  and a post at each end, which stop people too. The lead's `floating.mjs` lists no loose part at PY15 any more. The better place for this is
+  the shared code (item 11 in section 6).
+- **KG21 Cochrane, entrance A and B.** The dark band over the entrance had no name, no line sign and no letter: the board was drawn inside
+  the band. Fixed on the branch `place-trx-cochrane` (commit `303cbb4`, PR 12), because the files are there: the boards are the file's own
+  (`boards.js`: `plaza`, `letterA`, `letterB`), since the shared code on that branch does not give an entrance the `station`.
 
 ## 4. Weight
 
@@ -161,17 +197,22 @@ Round 2 added 870 to 1,370 triangles at a raised station (the columns, the path,
 there already), 570 at PY15, and 76 below ground (the grey band). Most above usual: +1,994 at PY15 (the limit is 5,000). On weak devices
 the most above usual is +468 at PY20, below ground (the limit is 1,500).
 
+Round 3 (inside, high / weak devices, above usual): KG04 9,860 / 7,544 (+1,492, weak -824), KG12 10,998 / 8,672 (+1,678, weak -648), PY11
+9,586 / 7,740 (+1,634, weak -212), PY06 9,754 / 7,906, PY10 9,592 / 7,760, PY12 8,752 / 7,148, PY17 and PY24 7,908 (+452, weak +452). The
+seats of PY06, PY10 and PY12 weigh the same as the red ones. The most above usual is still PY15 (+1,994, limit 5,000); on weak devices
+still PY20 (+468, limit 1,500). The frame at PY15 is outside (not counted by the test): three boxes.
+
 The test does not count the **outside** of a station. Measured on its own in round 1: the shell is **lighter** than the usual one, KG27
 5,206 → 2,234 and KG35 5,218 → 2,246, PY14 5,352 → 3,516 and PY34 5,170 → 3,334, because the usual arched ribbed roof has many faces
 and mine are flat boxes.
 
 ## 5. Checked, and not checked
 
-Checked (25 December 2026, after round 2: `npm test` 487 tests pass, `npm run build` works):
+Checked (25 December 2026, after round 3: `npm test` 501 tests pass, `npm run build` works):
 
 - `tests/lines.test.js` and `tests/linesparts.test.js`: every raised, ground, below and stacked kind with both looks, the triangle limits,
   people in and out by every exit, nothing to walk through, one look per line id (or per code).
-- `tests/linesmrt.test.js` (27 tests, round 1 had 11): every KG and PY station gets the look of its line or the small file of its code;
+- `tests/linesmrt.test.js` (34 tests, round 1 had 11): every KG and PY station gets the look of its line or the small file of its code;
   the roof pieces of `mrt/body.js`; a black **chevron at every door** below ground on the floor of its **own level**; **no dark tile over
   the stairs** at the Kajang stations, also on weak devices; the six small files change the colour of the walls (green, red-brown with a
   copper ceiling, orange, white, a brown timber ceiling) and leave all the rest to the line; a **grey band** under the chevrons below ground,
@@ -184,14 +225,22 @@ Checked (25 December 2026, after round 2: `npm test` 487 tests pass, `npm run bu
   on **both levels** (looked at for the first time: white panels, grey band with chevrons, orange timber at the ways up), PY19 Raja Uda
   and PY18 Hospital Kuala Lumpur (the platform, once). **By night** (21:00): KG27 and PY14 (hall, platform). On level **lowest** by day: KG27 and PY14 (hall, platform): the columns and the path stay,
   the fans and the finer stripes go.
+- Round 3 tests: the columns of Kwasa Damansara and the dark floor of Kota Damansara and Phileo Damansara; the hall of Jinjang; the
+  frame behind the exit board at PY15 (fails when `nameFrames` is taken out: checked); the seat colours of PY06, PY10, PY12 (and red at
+  PY14); the walls and ceilings of PY17 and PY24; and that every station of both lines still gets the file of its code.
 - The sheet `check-results/lines-mrt/sheet-round2.html` (before round 2 and after, day, night, lowest) is a local file and not in the
   repository; a copy is in the notes folder of the lead session.
 
 Not checked:
 
-- **PY17 Titiwangsa and PY24 Chan Sow Lin** keep the cream wall of the line, and only the tests know them. The **platform of Titiwangsa
-  was not seen**, and Chan Sow Lin only in two pictures (a red-orange ceiling over the stairs: **not built**, the room has one ceiling
-  colour). Night below ground, and the lowest level below ground, were not looked at (no sky; the platform room is the same).
+- **Photos seen in round 3 but not built:** (1) a **pink band under the edge of the platform roof** on the Kajang Line (Taman Connaught,
+  Bandar Tun Hussein Onn, Bukit Dukung, Sungai Jernih, Stadium Kajang); (2) **navy round columns on the platform** at Phileo Damansara and
+  Kajang (the platforms have none); (3) at Kwasa Damansara a floor pattern of black and cream triangles in front of the gates; (4) at Chan
+  Sow Lin the red-orange ceiling is a feature over the stairs, here it is the colour of the whole room; (5) the teal wall of the hall of
+  Titiwangsa (no hall below ground, section 6); (6) the green faceted columns on the platforms of PY06, PY07 and PY13.
+- **Not looked at in round 3:** the streets and exits of any station (only PY15 and Cochrane, by order), the platforms of the Kajang
+  Line apart from the two above, the seats of the other raised PY stations (PY05 has the red blocks of the line, the others were not seen).
+  Night below ground, and the lowest level below ground, were not looked at (no sky; the platform room is the same).
 - The **tulip** columns are plain: one colour, straight rings. The real ones at UPM have dark branches, the grey ones at Taman Suntex
   a curve. See section 6.
 - Of the entrances only exit B of KG22 and of PY22 was looked at. The other exits use the same build (`all`).
@@ -204,7 +253,8 @@ For `parts.js` (B6), `src/transit/` and `src/stations/` (C). Nothing here blocks
 
 1. **Platform doors.** The low screens on raised platforms (half-height, leaves) cannot be coloured by a look. Real KG screens are black with
    adverts, real PY screens have orange-yellow frames and a rail on top. A `platform.doors { frame, leaf, rail }` would do.
-2. **Seat colour per station.** `seat` is one colour. Real Kajang blocks are blue, yellow or green.
+2. **Seat colour per station.** `seat` is one colour. Real Kajang blocks are blue, yellow or green. On the Putrajaya platforms round 3
+   did it with `seatBlocks(front, back)` and three small files; for the Kajang blocks below ground it is still one colour.
 3. **Two colours for a tulip column** (`columns`, kind `tulip`): a sand shaft with a **dark top** (UPM, Metro Prima), a pale shaft with a
    metal ring (Taman Suntex). Today the whole column is one colour. A curved flare would be nearer to the grey ones, too.
 4. **The guide path at a slant.** The Kajang photos show the yellow strip running diagonally from the gates to the stairs. `guide` goes in
@@ -220,3 +270,7 @@ For `parts.js` (B6), `src/transit/` and `src/stations/` (C). Nothing here blocks
    src/stations/index.js` or restart.
 10. **No hall below ground.** The stations below ground have only the platform room, so the real halls there (white panels, a teal wall at
    Titiwangsa) cannot be styled. Nothing to do now.
+11. **The exit board at a ground station.** `walkwayInside` in `src/transit/stations.js` draws the exit's name board (the sign on the street)
+   with one post and no stairs, roof or side wall when the street is less than 0.4 m below the hall (`drop <= 0.4`), so the board floats
+   0.4 m from its post: seen at PY15. `nameFrames` in `putrajaya.js` holds it there; the same fix in the shared code (two posts and a bar
+   behind the board, in any case) would help every line with a ground station.
