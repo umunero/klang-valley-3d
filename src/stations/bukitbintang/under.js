@@ -147,7 +147,12 @@ function* escalators(k, { of, v: [v0, v1], pair, lamp: lit, ends }) {
   // Beside the handrails: steel as well, above the steps' sides
   for (const e of ESCALATORS.filter((e) => e.foot === ESCALATORS[of].foot && e.v <= v1 && e.v >= v0)) {
     const line = [from, ...low, ...high, last];
-    for (const o of [-1, 1]) for (let i = 1; i < line.length; i++) { const [s, t] = [line[i - 1], line[i]], [a, c] = [e.v + o * INNER, e.v + (o * widthAt(e.v)) / 2]; sheet(k, [[u(s), top(s), a], [u(t), top(t), a], [u(t), top(t), c], [u(s), top(s), c]], ABOVE); }
+    for (const o of [-1, 1]) {
+      const a = e.v + o * INNER, c = e.v + (o * widthAt(e.v)) / 2;
+      for (let i = 1; i < line.length; i++) { const [s, t] = [line[i - 1], line[i]]; sheet(k, [[u(s), top(s), a], [u(t), top(t), a], [u(t), top(t), c], [u(s), top(s), c]], ABOVE); }
+      // and beyond the last step down to the floor
+      for (const [s, t] of [[from, -ESCALATOR.comb], [long + ESCALATOR.comb, last]]) sheet(k, [[u(s), at(s), a], [u(t), at(t), a], [u(t), top(t), a], [u(s), top(s), a]], [0, 0, -o]);
+    }
   }
   yield;
   const floors = Object.keys(ends);
