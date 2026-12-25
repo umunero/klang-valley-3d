@@ -1,18 +1,20 @@
 // All that is drawn in some stations, as triangles in the world, and what of it is seen first from a place. For view.test.js
-// and street.test.js.
+// and street.test.js. glass: what one can look through counts as well.
 
 import * as THREE from 'three';
-import { stations } from './jamek.js';
+import { stations } from './place.js';
 
-export function drawn(...places) {
+export const drawn = (...places) => look(places);
+
+export function look(places, { glass = false } = {}) {
   const corners = [], middles = [], of = [], names = [], first = [], fades = [], below = [];
   for (const st of places) {
     const s = stations.list[st.id];
     if (!s.inner?.ready) stations.need(s);
     for (const mesh of [...s.outer.objects, ...s.inner.objects]) {
       const { geometry: { attributes: { position: at, aGone }, index }, material, position: o } = mesh;
-      if (material.transparent || mesh.isInstancedMesh) continue;
-      names.push(aGone ? 'a sign' : 'a wall or a ceiling');
+      if ((material.transparent && !glass) || mesh.isInstancedMesh || mesh.geometry.isInstancedBufferGeometry) continue;
+      names.push(aGone ? 'a sign' : material.transparent ? 'a pane' : 'a wall or a ceiling');
       fades.push(aGone);
       below.push(mesh.parent === stations.deep);
       for (let i = 0; i < index.count; i += 3) {

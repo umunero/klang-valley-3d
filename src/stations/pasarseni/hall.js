@@ -168,9 +168,11 @@ export const hall = {
   // The black stone, the blue shards and the river panels, the white columns, the wave of timber over the paid halls, ticket machines.
   *more(t, { F, R, lit, plain }) {
     const { b } = t;
+    // Along the middle, and around the openings over the escalators.
+    const holes = hall.wells.map(rect).sort((p, q) => p[0] - q[0]);
     b.use(BLACK, KIND.tile, { lit });
-    patch(b, F, MIDDLE[0], END, -3.15, 3.15);
-    for (const w of hall.wells) frame(b, F, rect(w), 1);
+    for (const [i, u] of [MIDDLE[0], ...holes.map((r) => r[1])].entries()) patch(b, F, u, holes[i]?.[0] ?? END, -3.15, 3.15);
+    for (const [u0, u1, v0, v1] of holes) for (const [a, c] of [[-3.15, v0], [v1, 3.15]]) patch(b, F, u0, u1, a, c);
     for (const g of hall.gates) sides(t, F, g, lit);
     yield;
     // The columns stand near both long walls, and in the arm.

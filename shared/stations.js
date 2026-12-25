@@ -107,8 +107,9 @@ export const SITES = [
     },
     // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple. It also has the roof over
     // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
-    // gates and the lamps of the green roof that the file builds, so it goes.
-    hide: [[-1704.5, 1599, 8], [-1556.4, 1494.6, 3], [-1519.4, 1408.3, 3]],
+    // gates and the lamps of the green roof that the file builds, so it goes. The last two are Entrance C and the bridge over the
+    // road to the LRT, as closed blocks: one walks through both, see src/transit/walks/pasarseni.js.
+    hide: [[-1704.5, 1599, 8], [-1556.4, 1494.6, 3], [-1519.4, 1408.3, 3], [-1760, 1701.6, 3], [-1788.5, 1700, 3]],
   },
   {
     id: 'merdeka', codes: ['KG17', 'AG8', 'SP8'],

@@ -148,13 +148,15 @@ export class Stations {
 
   // ---------- what is shown ----------
 
-  // Starts to build what is missing, one part at a time. The inside of a station close by comes first.
-  update(x, z) {
+  // Starts to build what is missing, one part at a time. The inside of a station close by comes first. walk: the way on foot
+  // that somebody is on, if any: it needs both of its stations, however far away they are.
+  update(x, z, walk = null) {
     const idle = !this.job || this.job.over;
     const { shells, halls } = this.quality; // metres from which the outside and the inside are shown
     let best = null, near = Infinity, part = '';
     for (const s of this.list) {
-      const d = (s.away = Math.hypot(s.x - x, s.z - z) - s.r);
+      s.away = Math.hypot(s.x - x, s.z - z) - s.r;
+      const d = walk && s.passage === walk ? Math.min(0, s.away) : s.away;
       if (!s.outer && d < shells && d < near) [best, near, part] = [s, d, 'outer'];
       else if (s.outer && !s.inner && d < halls && d - 2000 < near) [best, near, part] = [s, d - 2000, 'inner'];
       if (s.inner && d > halls + 90) this.drop(s, 'inner');
@@ -1271,8 +1273,8 @@ function* platformInside(t) {
     const hall = L.hall.y;
     const up = q.u1 > q.u0;
     const [ya, yb] = up ? [hall, FLOOR] : [FLOOR, hall];
-    // Half steps, half escalator.
-    b.use(0xa8a39a, KIND.concrete, { night: 0.8 }).steps(x0, x1, ya, yb, z0 + 0.1, q.v + 0.18);
+    // Half steps, half escalator, with no slit between them through which one looks down.
+    b.use(0xa8a39a, KIND.concrete, { night: 0.8 }).steps(x0, x1, ya, yb, z0, q.v + 0.28);
     escalator(t, x0, x1, ya, yb, q.v + 0.24, z1 - 0.08);
     side(t, x0, x1, ya, yb, q.v + 0.28);
     t.floor([[x0, ya, z0], [x0, ya, z1], [x1, yb, z1], [x1, yb, z0]]);
@@ -1783,6 +1785,8 @@ function* underRooms(t) {
       escalator(t, xa, xb, ya, yb, z + 0.06, z + w);
       t.floor([[xa, ya, z - w], [xa, ya, z + w], [xb, yb, z + w], [xb, yb, z - w]]);
       side(t, x0, x1, F, F + up, z); // whoever comes along the middle gets to their own side, see LANE
+      // Below them it is closed, or one looks down between the two.
+      b.use(0x2b2e31, KIND.steel, { lit: 0.4 }).face([[xa, ya - 0.05, z - w - 0.04], [xa, ya - 0.05, z + w + 0.04], [xb, yb - 0.05, z + w + 0.04], [xb, yb - 0.05, z - w - 0.04]]);
       // The shaft: closed sides, and light from above.
       b.use(0xe7e4dc, KIND.panel, { lit: 0.75 });
       for (const q of [z - w - 0.04, z + w + 0.04]) {

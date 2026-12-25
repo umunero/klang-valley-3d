@@ -545,7 +545,7 @@ export async function openCity(game, lines, loading, back) {
         if (last.past > 0.25 || Math.abs(x - last.x) > 2 || Math.abs(z - last.z) > 2 || deep !== last.deep) {
           Object.assign(last, { x, z, deep, past: 0 });
           game.tracks.update(x, z);
-          game.stations.update(x, z);
+          game.stations.update(x, z, game.travel.foot.passage);
           game.landmarks.update(x, z);
           game.fountains.update(x, z);
         }

@@ -5,8 +5,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { platformNo } from '../src/transit/passage.js';
+import { behind } from './behind.js';
+import { closedOf } from './closed.js';
+import { mapIn } from './map.js';
 import { signsOf } from './onway.js';
-import { by, joined, line, network, planner, stations, stop, world } from './place.js';
+import { by, joined, line, network, planner, stations, stop, terrain, world } from './place.js';
 import { above, below, partOf, picture, play, tight, walkerOf } from './walker.js';
 
 // lower, upper: a code of each station. trips: { from, to: codes of stations with a change here, id: the line to change to, d: its
@@ -96,6 +99,77 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
     for (const goal of plan.platforms.flat()) for (const part of passage.parts) if (part.exit === undefined && !passage.say(part, goal, 'Kelana Jaya Line to Putra Heights')) mute.push(`${part.id} to ${goal}`);
     assert.deepEqual(mute, []);
   });
+
+  test(`${name}: both stations stay on the whole way, also where only what is close is built`, () => {
+    const { quality, streets } = stations, game = play(passage.at.get(plan.goals.low[0])), gone = new Set(), missing = new Set(), away = stations.list.map((s) => s.away);
+    let begun = null;
+    Object.assign(stations, { quality: { ...quality, shells: 1, halls: 1 }, streets: { update() {} }, begin: (s, part) => (begun = [s, part]),
+      drop: (s, part) => { if (lists.includes(s)) gone.add(`${part} of station ${s.id}, from ${partOf(game)}`); } });
+    try {
+      for (const { x, y, z } of passage.parts.flatMap((p) => p.at.map((id) => passage.at.get(id)))) {
+        if (!passage.part(x, y, z)) continue; // on the way out it ends in the street
+        game.player.place(x, y, z);
+        game.travel.update(1 / 30);
+        stations.update(x, z, game.travel.foot.passage);
+        for (const s of lists) {
+          const { inner } = s;
+          s.inner = begun = null;
+          stations.update(x, z, game.travel.foot.passage);
+          if (begun?.[0] !== s || begun[1] !== 'inner') missing.add(`station ${s.id}, from ${partOf(game)}`);
+          s.inner = inner;
+        }
+      }
+    } finally {
+      Object.assign(stations, { quality, streets });
+      stations.list.forEach((s, i) => (s.away = away[i]));
+      delete stations.begin;
+      delete stations.drop;
+    }
+    assert.deepEqual({ gone: [...gone], missing: [...missing] }, { gone: [], missing: [] });
+  });
+
+  test(`${name}: nothing of the map stands in the way, and the ground lies over what is deep and below the rest`, () => {
+    const corners = plan.legs.flatMap(({ frame, long, half }) => [[0, -half], [0, half], [long, -half], [long, half]].map((p) => toWorld(frame, ...p))), xs = corners.map(([x]) => x), zs = corners.map(([, z]) => z);
+    const map = mapIn(Math.min(...xs) - 2, Math.min(...zs) - 2, Math.max(...xs) + 2, Math.max(...zs) + 2), found = new Set();
+    for (const { id, frame, long, half, y, y2, high, deep, top } of plan.legs) {
+      for (let u = 0; u <= long; u += 0.5) {
+        for (const v of [-half - 0.14, -half / 2, 0, half / 2, half + 0.14]) {
+          const [x, z] = toWorld(frame, u, v), floor = y + ((y2 - y) * u) / long, ground = terrain.at(x, z), below = deep && (top === undefined || floor < top);
+          const thing = map(x, z, below ? floor : Math.max(floor, ground) + 0.1, below ? Math.min(floor + high, ground - 0.6) : floor + high);
+          if (thing) found.add(`${thing} in ${id}`);
+          if (deep && top === undefined && floor + high > ground - 0.2) found.add(`${id} comes out of the ground`);
+          if (!deep && ground > floor + 0.05) found.add(`the ground comes into ${id}`);
+        }
+      }
+    }
+    assert.deepEqual([...found], []);
+  });
+
+  // ---------- the rooms ----------
+
+  const closed = closedOf(place), rooms = passage.parts.filter((p) => p.y2 === undefined && (p.room !== undefined || p.leg !== undefined)), stairs = passage.parts.filter((p) => p.y2 !== undefined);
+  test(`${name}: the rooms and the passage have no gap in their walls`, () => assert.deepEqual(closed.gaps(rooms.map((p) => p.id)), []));
+  test(`${name}: nobody looks through the stairs, past the ends of the steps`, () => assert.deepEqual(closed.slits(stairs.map((p) => p.id)), []));
+  test(`${name}: there is a roof wherever the ground is open`, () => assert.deepEqual(closed.holes(), []));
+  test(`${name}: nothing is drawn across the way, or people think there is no door`, () => assert.deepEqual(closed.across(), []));
+  test(`${name}: nobody comes through the walls from the street`, () => {
+    // What stands on the ground, piece by piece: of stairs the part above it
+    const { legs } = plan, open = legs.filter((leg) => !leg.deep || leg.top !== undefined).map((leg) => {
+      const { id, frame, long, half, y, y2 } = leg, from = leg.top === undefined ? 0 : ((leg.top - y) / (y2 - y)) * long;
+      return y2 >= y ? [id, frame, from, long, -half, half] : [id, frame, 0, leg.top === undefined ? long : from, -half, half];
+    });
+    assert.deepEqual(closed.intruders(open), []);
+  });
+
+  // ---------- the camera ----------
+
+  const camera = behind(place), few = (bad, what = 'places') => assert.equal(bad.length, 0, `${bad.length} ${what}, such as ${bad.slice(0, 4).join(' | ')}`);
+  const ways = [...plan.goals.low.flatMap((id) => plan.platforms[1].map((goal) => [id, goal])), ...plan.platforms[1].flatMap((goal) => plan.goals[goal].map((id) => [id, 'low0']))];
+  test(`${name}: nothing comes between the camera and somebody who walks there`, () => few(ways.flatMap((way) => camera.between(way))));
+  test(`${name}: the camera moves evenly behind them`, () => few(ways.flatMap((way) => camera.jumps(way)), 'jumps'));
+  test(`${name}: all that the camera sees there is drawn`, () => assert.deepEqual(camera.empty(ways), []));
+  test(`${name}: nothing that cannot be seen hangs from the ceiling of the stairs`, () => few(camera.unseen()));
+  test(`${name}: every board hangs on two rods that go with it`, () => assert.deepEqual(camera.loose().bad, []));
 
   // ---------- the street ----------
 
