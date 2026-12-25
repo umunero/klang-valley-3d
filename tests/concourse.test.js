@@ -6,13 +6,15 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { ROWS, SIGNS, STRIPS, WAYS, boards } from '../src/stations/bukitbintang/concourse.js';
+import { ROWS, SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
 import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, OPENINGS, RED, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { lanesOf } from '../src/stations/hall/fittings.js';
+import { edges, within } from '../src/stations/hall/outline.js';
 import { Passage } from '../src/transit/passage.js';
 import { BUKIT_BINTANG } from '../src/transit/walks/bukitbintang.js';
 import { built } from './built.js';
+import { stage } from './stage.js';
 
 const s = built('KG18A'), { st, solids } = s, HALL = FLOORS.hall;
 s.world.underground = true;
@@ -78,6 +80,51 @@ test('between the two openings stands a white wall, as high as the hall, and the
   for (const u of [-6.7, 8.5]) assert.ok(OPENINGS.hall.some((ring) => ring.some(([a]) => Math.abs(a - u) < 0.2)), `an opening begins at ${u}`);
 });
 
+test('beside Pintu C one walks as far as one sees, up to the dark red wall', () => {
+  for (const u of [21, 23.5, 26]) {
+    const [x, z] = toWorld(st, u, -8), [a, c] = toWorld(st, u, -11.5), y = st.y + HALL + 1, v = -8 - 3.5 * solids.sweep(x, y, z, a, y, c, 0.32);
+    assert.ok(v < -10.35 && v > -10.8, `at ${u} one gets to ${v.toFixed(2)}`);
+    assert.ok(Math.abs(stand(u, v, HALL) - HALL) < 0.02, `and stands on the floor at ${u}`);
+  }
+});
+
+test('nowhere in the hall one looks in between a floor, a wall and a ceiling', async () => {
+  const { by } = await import('./place.js'), { look } = await import('./drawn.js'); // only now, when the looks of the stations are known
+  const kl = by('KG18A'), { around, seen } = look([kl]), base = kl.ys[0], F = base + HALL, R = F + hall.high, shape = [hall.outline, ...hall.blocks, ...hall.openings], first = 1 + hall.blocks.length;
+  const walls = edges(shape), wrong = [];
+  let rays = 0, seed = 7;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const [u, v] of [[-122, -3], [-104, 3], [-76, 4], [-70, 0], [-38, 1], [-20, -3.6], [-3, 1], [12, -3.6], [24, -4], [44, -3], [69, 4]]) {
+    assert.ok(within(shape, u, v));
+    const [x, z] = toWorld(kl, u, v);
+    around({ x, y: F, z }, 45);
+    for (const { a, b, n, ring } of walls) {
+      const long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      if ((u - a[0]) * n[0] + (v - a[1]) * n[1] < 0.2) continue; // one does not see this wall from there
+      for (let k = 0; k < long; k++) {
+        const s = random(), p = [a[0] + (b[0] - a[0]) * s, a[1] + (b[1] - a[1]) * s], far = Math.hypot(p[0] - u, p[1] - v), [px, pz] = toWorld(kl, ...p);
+        if (far > 24) continue;
+        // To the edge of the floor, over the dark foot of the wall and to the edge of the ceiling, and on behind them.
+        for (const h of ring < first ? [F, F + 0.25, R] : [F]) {
+          const eye = F + (rays++ % 2 ? 1.6 : 2.6), y = h + (random() - 0.5) * 0.02, l = 1 + 20 / far;
+          if (!seen(x, eye, z, x + (px - x) * l, eye + (y - eye) * l, z + (pz - z) * l, true)) wrong.push([...p, y - base].map((q) => q.toFixed(2)).join(', '));
+        }
+      }
+    }
+  }
+  assert.ok(rays > 3000, `${rays} looks`);
+  assert.deepEqual(wrong, []);
+});
+
+test('the hall is built in short steps, or the picture stands still on weak phones', () => {
+  const steps = [];
+  stage(function* (t) {
+    let before = 0;
+    for (const step of concourse({ ...t, rooms: t.signs })) { const now = (t.b.idx.length + t.g.idx.length) / 3; steps.push(now - before); before = now; yield step; }
+  });
+  assert.ok(steps.length > 60 && Math.max(...steps) < 1300, `${Math.max(...steps)} triangles in one step, step ${steps.indexOf(Math.max(...steps))} of ${steps.length}`);
+});
+
 test('no board of the hall has the name of one on the platforms: they share a picture', () => {
   assert.deepEqual(Object.keys(boards).filter((name) => name in rooms), []);
 });
@@ -111,13 +158,25 @@ function onwards([u, v], goal) {
   return [(p.x - x) * st.tx + (p.z - z) * st.tz, (p.z - z) * st.tx - (p.x - x) * st.tz];
 }
 
+// The exits that a row of a sign names: "Pintu A", or several, "Pintu D, E, F", also behind "Keluar".
+const pintus = ({ text = '', at = '' }) => [text, at].flatMap((q) => (q.startsWith('Pintu ') ? q.slice(6).split(', ').map((letter) => `Pintu ${letter}`) : []));
+
+test('who comes up an escalator reads at once which way each Pintu is', () => {
+  const up = ESCALATORS.filter((e) => e.high === 'hall' && e.runs === 'up');
+  assert.equal(up.length, 4);
+  for (const { name, foot, top, v } of up) {
+    const to = Math.sign(top - foot), ahead = SIGNS.filter(({ at }) => (at[0] - top) * to > 0 && (at[0] - top) * to < 8 && Math.abs(at[1] - v) < 2.5);
+    const read = ahead.flatMap(({ walks, front, back }) => (Math.cos(walks) * to > 0.5 ? front : back)).flatMap(pintus).sort();
+    assert.deepEqual(read, ['Pintu A', 'Pintu C', 'Pintu D', 'Pintu E', 'Pintu F'], name);
+  }
+});
+
 test('every arrow on a sign points to where the way really goes', () => {
   const goals = { 'Platform 1': 'low1', 'Platform 2': 'low0', ...Object.fromEntries(st.exits.map(({ name }, i) => [`Pintu ${name}`, `o${i}`])) };
-  const TURNS = { up: 0, down: 0, upright: 45, aheadright: 45, right: 90, upleft: -45, aheadleft: -45, left: -90 }, wrong = [];
+  const TURNS = { up: 0, down: 0, upright: 45, aheadright: 45, right: 90, upleft: -45, aheadleft: -45, left: -90, backleft: 180, backright: 180 }, wrong = [];
   let n = 0;
-  for (const { at, walks, front, back } of SIGNS) for (const [rows, turn] of [[front, walks], [back, walks + Math.PI]]) for (const { text, way } of rows) {
-    if (!goals[text]) continue;
-    const [du, dv] = onwards(at, goals[text]), lies = (Math.atan2(dv * Math.cos(turn) - du * Math.sin(turn), du * Math.cos(turn) + dv * Math.sin(turn)) * 180) / Math.PI;
+  for (const { at, walks, front, back } of SIGNS) for (const [rows, turn] of [[front, walks], [back, walks + Math.PI]]) for (const row of rows) for (const text of goals[row.text] ? [row.text] : pintus(row)) {
+    const { way } = row, [du, dv] = onwards(at, goals[text]), lies = (Math.atan2(dv * Math.cos(turn) - du * Math.sin(turn), du * Math.cos(turn) + dv * Math.sin(turn)) * 180) / Math.PI;
     n++;
     if (Math.abs(((lies - TURNS[way] + 540) % 360) - 180) > 50) wrong.push(`${text} at ${at}: the arrow points ${way}, but the way goes ${Math.round(lies)} degrees to the right`);
   }

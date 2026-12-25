@@ -666,6 +666,16 @@ test('the arrow of a plate points the right way', () => {
     assert.ok(tip < (b.y0 + b.y1) / 2 - 4, `${way}: its tip lies high up on the side it points to`);
     assert.equal(strokes(column(Math.round(b.x1 - size * 0.36))), 3, `${way}: an open head`);
   }
+
+  // "Turn round": up on one side, over the top, and down on the other side, where the head is.
+  for (const [way, k] of [['backright', 1], ['backleft', -1]]) {
+    const rows = drawn(way).map((r) => (k > 0 ? r : [...r].reverse())), b = box(rows), size = Math.max(b.x1 - b.x0, b.y1 - b.y0), as = Math.max(usual.x1 - usual.x0, usual.y1 - usual.y0), beside = b.x0 + wide + 4;
+    const [left, right] = [rows.map((r) => r.slice(0, beside)), rows.map((r) => r.slice(beside))], end = box(right).y1, at = (part) => right[Math.round(end - size * part)], stem = left[b.y1 - 6];
+    assert.ok(Math.abs(size / as - 1) < 0.1, `${way}: ${size} dots large, the others ${as}`);
+    assert.ok(strokes(stem) === 1 && stem.indexOf(true) <= b.x0 + 1 && Math.abs(first(stem) - wide) <= 1, `${way}: a stem on its first side, as thick as those of the others`);
+    assert.deepEqual([strokes(rows[b.y0 + 2]), strokes(rows[Math.round(b.y0 + size * 0.36)])], [1, 2], `${way}: over the top`);
+    assert.ok(strokes(at(0.02)) === 1 && first(at(0.02)) <= wide * 1.5 && strokes(at(0.36)) === 3, `${way}: down to an open head`);
+  }
 });
 
 test('lists of exits and places fit on their boards, however they are given', () => {

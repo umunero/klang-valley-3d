@@ -96,20 +96,23 @@ function* ceilings(t, { y: F, high, ceiling }, shape) {
       }
     }
   }
-  for (const { at, up = 0 } of ceiling.lamps ?? []) spot(b, at, R + up);
+  for (const [i, { at, up = 0 }] of (ceiling.lamps ?? []).entries()) {
+    if (i % 40 === 0) yield;
+    spot(b, at, R + up);
+  }
   // Long dark beams under it.
   b.use(0x17181a, KIND.paint, { lit: LIT });
   for (const [u0, u1, v0, v1, deep] of ceiling.beams ?? []) b.box(u0, u1, R - deep, R + 0.02, v0, v1, 'xXyzZ');
 }
 
-// The closed sides of a field of the ceiling that lies higher or lower than the ceiling around it, R. Where it ends at a wall there is none.
+// The closed sides of a field of the ceiling that lies higher or lower than the ceiling around it, R. A lower one needs none where it ends at a wall.
+// A higher one does: the wall may end at R, when somebody else draws it. There it begins a little lower and before the wall.
 function sides(b, field, shape, y, top, R) {
   b.use(0x1b1a19, KIND.paint, { lit: LIT });
   for (const { a, b: c, n } of edges([field])) {
-    if (!within(shape, (a[0] + c[0]) / 2 - n[0] * 0.05, (a[1] + c[1]) / 2 - n[1] * 0.05)) continue;
-    const sheet = (lo, hi, k) => flat(b, [[a[0], lo, a[1]], [c[0], lo, c[1]], [c[0], hi, c[1]], [a[0], hi, a[1]]], [n[0] * k, 0, n[1] * k]);
-    if (top > R) sheet(Math.max(y, R), top, 1);
-    if (y < R) sheet(y, R, -1);
+    const sheet = (lo, hi, k, off = 0) => flat(b, [[a, lo], [c, lo], [c, hi], [a, hi]].map(([p, h]) => [p[0] + n[0] * off, h, p[1] + n[1] * off]), [n[0] * k, 0, n[1] * k]), open = within(shape, (a[0] + c[0]) / 2 - n[0] * 0.05, (a[1] + c[1]) / 2 - n[1] * 0.05);
+    if (top > R) sheet(Math.max(y, R) - (open ? 0 : 0.02), top, 1, open ? 0 : 0.04);
+    if (y < R && open) sheet(y, R, -1);
   }
 }
 
@@ -179,8 +182,11 @@ function* wells(t, { y: F, rim, openings = [], heads = [], well = {} }, shape) {
     b.use(well.color ?? 0xe9e8e3, KIND.panel, { lit: LIT });
     sheet(rim, F - TRIM);
   }
-  yield;
-  for (const { a, b: c, ring } of edges(shape, heads)) if (ring >= first) railing(t, F, a, c);
+  for (const { a, b: c, ring } of edges(shape, heads)) {
+    if (ring < first) continue;
+    yield;
+    railing(t, F, a, c);
+  }
 }
 
 // Glass between steel posts with a round bar on top, from place to place.
