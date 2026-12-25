@@ -275,6 +275,15 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
     }
   }
 
+  // The route of somebody who changes here to a train: its direction and line, and a station it goes to.
+  function onto(d, id, to) {
+    const here = low.codes[id] ? low : high, q = stop(id, d, here);
+    const wait = { kind: 'wait', station: here.id, line: q.line.index, d, towards: q.line.ends[d], seconds: 60 };
+    const ride = { kind: 'ride', line: q.line.index, d, stations: q.line.stops[d].slice(q.i).map((o) => o.station.id), seconds: 600 };
+    const change = { kind: 'change', seconds: 120, metres: 100, from: planner.platformSpot(here === low ? high : low), to: planner.platformSpot(here) };
+    return { legs: [change, wait, ride], to: { station: by(to).id }, end: { name: by(to).name }, total: 1000 };
+  }
+
   // Walks with the guide from places in every part of the way to every platform: how many there were, and what went wrong.
   // ends: the trains to take there, as [direction, line, station they go to]. closed: where nobody can stand.
   function fromAnywhere(ends, closed = () => false) {
@@ -291,14 +300,10 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
         if (closed(part, u, v) || (part.deep && part.platform !== undefined && Math.abs(v) < 1.6 && Math.abs(u) > 8 && Math.abs(u) < 17.7)) continue; // closed off below the escalators
         if (y === -Infinity || passage.part(x, y, z) !== part || world.solids.floor(x, z, y, part.side === undefined ? 1.6 : 6.4) > y + 0.7 || world.solids.push(x, z, 0.35, y + 0.45, y + 1.7).hit) continue;
         for (const [d, id, to] of ends) {
-          const walk = new Walk(st, u, v, y), here = low.codes[id] ? low : high, q = stop(id, d, here);
-          const wait = { kind: 'wait', station: here.id, line: q.line.index, d, towards: q.line.ends[d], seconds: 60 };
-          const ride = { kind: 'ride', line: q.line.index, d, stations: q.line.stops[d].slice(q.i).map((o) => o.station.id), seconds: 600 };
-          const change = { kind: 'change', seconds: 120, metres: 100, from: planner.platformSpot(here === low ? high : low), to: planner.platformSpot(here) };
-          const spot = `${part.id} ${u.toFixed(1)}, ${v.toFixed(1)} to ${to}`;
+          const walk = new Walk(st, u, v, y), spot = `${part.id} ${u.toFixed(1)}, ${v.toFixed(1)} to ${to}`;
           try {
-            walk.led({ legs: [change, wait, ride], to: { station: by(to).id }, end: { name: by(to).name }, total: 1000 });
-            assert.ok(walk.travel.at.edges.some((e) => e.track === q.track), 'wrong platform');
+            walk.led(onto(d, id, to));
+            assert.ok(walk.travel.at.edges.some((e) => e.track === stop(id, d, low.codes[id] ? low : high).track), 'wrong platform');
           } catch (err) {
             lost.push(`${spot}: ${err.message}`);
           }
@@ -323,7 +328,7 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
     return assert.fail(`${from} to ${to} changes at ${elsewhere}`);
   }
 
-  return { Walk, fromAnywhere, change };
+  return { Walk, fromAnywhere, change, onto };
 }
 
 // Masjid Jamek

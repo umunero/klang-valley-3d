@@ -515,6 +515,7 @@ export class Guide {
     if (path?.goal !== goal || path.points[0] !== first) {
       const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to?.station === passage.stations[1].id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
+      if (clear) points[0] = passage.aside(part, first, goal, player.x, player.y, player.z, clear) ?? first;
       this.path = { key: `foot ${goal}`, goal, points, lefts: points.map((p) => way.metres[p.i] ?? 0), i: 0, seconds: way.seconds[first.i], exit: to };
     }
     this.path.part = part;

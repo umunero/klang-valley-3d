@@ -145,5 +145,44 @@ export function closedOf({ low, high, passage }) {
     return [...found];
   }
 
-  return { gaps, slits, holes, across, intruders };
+  // Between two rooms that somebody walks through there must be no place that belongs to neither, however narrow: whoever is in it is
+  // on no way at all for one picture. Exact, along everything the guide knows and beside it.
+  function seams() {
+    const found = new Set(), { points, parts } = passage;
+    // From where to where a line lies in a part, as shares of its length, or null.
+    const share = (p, [x0, y0, z0], [x1, y1, z1]) => {
+      const [u0, v0] = into(p, x0, z0), [u1, v1] = into(p, x1, z1);
+      let from = 0, to = 1;
+      for (const [a, b, lo, hi] of [[u0, u1, p.u0, p.u1], [v0, v1, p.v0, p.v1]]) {
+        if (Math.abs(b - a) < 1e-9) {
+          if (a < lo || a > hi) return null;
+          continue;
+        }
+        const [q, r] = [(lo - a) / (b - a), (hi - a) / (b - a)];
+        [from, to] = [Math.max(from, Math.min(q, r)), Math.min(to, Math.max(q, r))];
+      }
+      const m = (from + to) / 2;
+      return from < to && Math.abs(y0 + (y1 - y0) * m - floorOf(p, u0 + (u1 - u0) * m, v0 + (v1 - v0) * m)) < 1 ? [from, to] : null;
+    };
+    passage.links.forEach((list, i) => {
+      const a = points[i];
+      for (const { to } of list) {
+        const b = points[to], long = Math.hypot(b.x - a.x, b.z - a.z), [sx, sz] = [-(b.z - a.z) / long, (b.x - a.x) / long];
+        for (const aside of [-1.5, -1, -0.5, 0, 0.5, 1, 1.5]) {
+          const [from, till] = [a, b].map((q) => [q.x + sx * aside, q.y, q.z + sz * aside]);
+          let end = null;
+          for (const [q, r] of parts.map((p) => share(p, from, till)).filter(Boolean).sort((p, q) => p[0] - q[0])) {
+            if (end !== null && q > end) {
+              const k = (end + q) / 2, [x, y, z] = from.map((v, n) => v + (till[n] - v) * k);
+              if (world.solids.clear(points[i].x, a.y + 0.9, points[i].z, x, y + 0.9, z) === 1) found.add(`${((q - end) * long * 1000).toFixed(2)} mm between ${a.id} and ${b.id}, ${aside} m to the side`);
+            }
+            end = Math.max(end ?? 0, r);
+          }
+        }
+      }
+    });
+    return [...found];
+  }
+
+  return { gaps, seams, slits, holes, across, intruders };
 }

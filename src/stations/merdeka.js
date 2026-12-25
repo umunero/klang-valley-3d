@@ -4,13 +4,14 @@
 // Simplified: D, which really leads up inside 118 Mall, is the door of the mall on Jalan Hang Jebat (see merdeka/entrances.js); the hall
 // is one level (merdeka/hall.js, its shape in merdeka/plan.js). Built in their own files: the stadiums (merdeka/negara.js,
 // merdeka/stadium.js) and the covered walkway from Plaza Rakyat to Pudu Sentral (merdeka/walkway.js). The way on foot between the two
-// stations, all of it behind the gates: src/transit/walks/plazarakyat.js.
+// stations, all of it behind the gates: src/transit/walks/plazarakyat.js, its look in merdeka/link.js.
 
 import { SITES } from '../../shared/stations.js';
 import { KIND } from '../world/build.js';
 import { clad, nameOn, pylon, signpost, tactile } from './parts.js';
 import { entrances } from './merdeka/entrances.js';
 import { boards as hallBoards, hall, room } from './merdeka/hall.js';
+import { boards as linkBoards, walk } from './merdeka/link.js';
 import { boards as negaraBoards, negara } from './merdeka/negara.js';
 import { boards as stadiumBoards, stadium } from './merdeka/stadium.js';
 import { WALKWAY, boards as walkBoards, walkway } from './merdeka/walkway.js';
@@ -28,8 +29,8 @@ const boards = {
   mall: { text: '118 MALL', ink: '#ffffff', back: '#3b4047', w: 700, h: 100, weight: 700 },
   pudu: { text: 'PUDU SENTRAL', ink: '#ffffff', back: '#1d4f91', w: 640, h: 90, weight: 700 },
   door: { text: '118 MALL', ink: '#ffffff', back: '#3b4047', w: 520, h: 80, weight: 700 },
-  // The ticket hall, the stadiums and the walkway to Pudu Sentral have boards of their own, in their files.
-  ...hallBoards, ...negaraBoards, ...stadiumBoards, ...walkBoards,
+  // The ticket hall, the way to the LRT, the stadiums and the walkway to Pudu Sentral have boards of their own, in their files.
+  ...hallBoards, ...linkBoards, ...negaraBoards, ...stadiumBoards, ...walkBoards,
 };
 
 const EXITS = SITES.find((s) => s.id === 'merdeka').exits.KG17;
@@ -111,7 +112,7 @@ export default {
   id: 'merdeka', x: -1097, z: 1778, r: 400,
   // No trees on the walkway to Pudu Sentral and inside Stadium Merdeka (the oval of the stands, 22.7 degrees east of north).
   bare: [...WALKWAY.slice(1).map(([x, z], i) => [...WALKWAY[i], x, z, 5]), [-1239.9, 2157.3, -1158.9, 1963.5, 140]],
-  boards, entrances, doors: [], hall, room,
+  boards, entrances, doors: [], hall, room, walk,
   *far(t) { yield* far(t); yield* negara(t); yield* stadium(t); yield* walkway(t); },
   *near(t) { yield* near(t); },
 };

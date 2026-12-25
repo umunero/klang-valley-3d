@@ -18,8 +18,8 @@ function drawn(draw, plain = false) {
 test('a travelator: one walks over its belt, bumps into its handrails, and weak devices draw less of it', () => {
   const place = { u0: 2, u1: 42, v0: 1.2, v1: 2.4 }, F = 10, make = (plain) => drawn((t) => travelator(t, F, place, 0.8), plain), full = make(false), less = make(true);
   for (const { points, walls } of [full, less]) {
-    // Two walls along it, from one end to the other, as high as a hand, and none across it
-    for (const v of [place.v0, place.v1]) assert.ok(walls.some(([a, p, c, q, lo, hi]) => p === v && q === v && a <= place.u0 && c >= place.u1 && lo < F && hi > F + 0.9 && hi < F + 1.3), `the handrail at ${v}`);
+    // Two walls along it, from one end to the other, as high as a hand, and none across it. The arrow looks for its way below them
+    for (const v of [place.v0, place.v1]) assert.ok(walls.some(([a, p, c, q, lo, hi]) => p === v && q === v && a <= place.u0 && c >= place.u1 && lo > F + 0.5 && lo < F + 0.7 && hi > F + 0.9 && hi < F + 1.3), `the handrail at ${v}`);
     assert.ok(walls.every(([, p, , q]) => p === q && [place.v0, place.v1].includes(p)));
     // Between the handrails there is no step
     for (const [u, y, v] of points) if (v > place.v0 + 0.1 && v < place.v1 - 0.1) assert.ok(y > F && y < F + 0.02, `a step of ${(y - F).toFixed(3)} m at ${u.toFixed(1)}`);

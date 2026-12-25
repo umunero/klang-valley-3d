@@ -23,6 +23,7 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
   const off = (st, platform, u) => { const p = stations.list[st.id].L.platforms[platform]; return [st, u, p.edges[0] < 0 ? p.b(u) - 0.9 : p.a(u) + 0.9, first[st.id]]; };
   const goalsTo = (st, platform) => (st === low ? ['low', `low${platform}`] : ['high', `high${platform}`]);
   const starts = (st) => stations.list[st.id].edges.filter((e) => e.stops.length).map((e) => e.platform);
+  const few = (bad, what = 'places') => assert.equal(bad.length, 0, `${bad.length} ${what}, such as ${bad.slice(0, 4).join(' | ')}`);
   // The trains that a row of a sign means: those to the places it names.
   const trains = {};
   for (const { goal } of passage.signs.flatMap((s) => s.rows.filter((r) => r.train))) {
@@ -73,6 +74,26 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
     const ends = [...new Map(trips.map((t) => [`${t.id}${t.d}`, [t.d, t.id, t.to]])).values()], { walks, lost } = fromAnywhere(ends);
     assert.ok(walks > passage.parts.length * 3, `${walks} walks`);
     assert.deepEqual(lost, []);
+  });
+
+  test(`${name}: wherever one stands on a level piece the arrow points ahead, also between things that stand there`, () => {
+    const back = [];
+    let places = 0;
+    for (const { id, frame, long, half, y } of plan.legs.filter((l) => !l.stairs)) {
+      for (const [goal, d] of [[plan.platforms[1][0], 1], [plan.platforms[0][0], -1]]) {
+        for (let u = 1; u < long - 1; u += 1) for (let v = 0.35 - half; v < half - 0.3; v += 0.3) {
+          const [x, z] = toWorld(frame, u, v), part = passage.part(x, y, z);
+          if (part?.leg === undefined || world.solids.push(x, z, 0.3, y + 0.45, y + 1.75).hit) continue;
+          places++;
+          // As the guide looks for its next point, half a metre above the floor
+          const clear = (p) => world.solids.clear(x, y + 0.5, z, p.x, p.y + 0.5, p.z) === 1, first = passage.first(part, goal, x, y, z, clear, clear), next = passage.aside(part, first, goal, x, y, z, clear) ?? first;
+          const on = ((next.x - x) * frame.tx + (next.z - z) * frame.tz) * d;
+          if (on < -0.5) back.push(`${on.toFixed(1)} m from ${u}, ${v.toFixed(1)} in ${id} to ${goal}, by ${first.id}`);
+        }
+      }
+    }
+    assert.ok(places > 100, `${places} places`);
+    few(back);
   });
 
   test(`${name}: every sign shows the way, and none is hidden or in the way`, () => {
@@ -149,6 +170,7 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
 
   const closed = closedOf(place), rooms = passage.parts.filter((p) => p.y2 === undefined && (p.room !== undefined || p.leg !== undefined)), stairs = passage.parts.filter((p) => p.y2 !== undefined);
   test(`${name}: the rooms and the passage have no gap in their walls`, () => assert.deepEqual(closed.gaps(rooms.map((p) => p.id)), []));
+  test(`${name}: between two rooms there is no place that belongs to neither`, () => assert.deepEqual(closed.seams(), []));
   test(`${name}: nobody looks through the stairs, past the ends of the steps`, () => assert.deepEqual(closed.slits(stairs.map((p) => p.id)), []));
   test(`${name}: there is a roof wherever the ground is open`, () => assert.deepEqual(closed.holes(), []));
   test(`${name}: nothing is drawn across the way, or people think there is no door`, () => assert.deepEqual(closed.across(), []));
@@ -170,7 +192,7 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
 
   // ---------- the camera ----------
 
-  const camera = behind(place), few = (bad, what = 'places') => assert.equal(bad.length, 0, `${bad.length} ${what}, such as ${bad.slice(0, 4).join(' | ')}`);
+  const camera = behind(place);
   const ways = [...plan.goals.low.flatMap((id) => plan.platforms[1].map((goal) => [id, goal])), ...plan.platforms[1].flatMap((goal) => plan.goals[goal].map((id) => [id, 'low0']))];
   test(`${name}: nothing comes between the camera and somebody who walks there`, () => few(ways.flatMap((way) => camera.between(way))));
   test(`${name}: the camera moves evenly behind them`, () => few(ways.flatMap((way) => camera.jumps(way)), 'jumps'));

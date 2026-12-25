@@ -114,8 +114,24 @@ export class Passage extends Rooms {
       if (all < least && (!clear || clear(p))) [best, least] = [p, all];
     }
     let p = best ?? spare;
-    for (let next; (next = this.points[way.next[p.i]]) && (passed(p, next, x, y, z) || (Math.hypot(p.x - x, p.z - z) < CLOSE && Math.abs(p.y - y) < 1)) && (!on || on(next)); ) p = next;
+    // On a piece of a way it is enough to be past this point, if one can go straight to the next. In a hall one has to go around things.
+    const wide = on && part.leg !== undefined ? Infinity : CLOSE;
+    for (let next; (next = this.points[way.next[p.i]]) && (passed(p, next, x, y, z, wide) || (Math.hypot(p.x - x, p.z - z) < CLOSE && Math.abs(p.y - y) < 1)) && (!on || on(next)); ) p = next;
     return p;
+  }
+
+  // Somebody on a piece of a way is past the point p that first() gave, but something beside them hides the next one, a stall or a
+  // column: the place in the middle of the way to step back to, a little ahead, or null where p itself is right.
+  aside(part, p, goal, x, y, z, clear) {
+    if (part.leg === undefined) return null;
+    const next = this.points[this.to(goal).next[p.i]];
+    if (!next || !passed(p, next, x, y, z, Infinity)) return null;
+    const dx = next.x - p.x, dy = next.y - p.y, dz = next.z - p.z, long = Math.hypot(dx, dz), t = ((x - p.x) * dx + (z - p.z) * dz) / (long * long);
+    for (const ahead of [2, 1, 0]) {
+      const k = Math.min(1, t + ahead / long), q = { x: p.x + dx * k, y: p.y + dy * k, z: p.z + dz * k, i: p.i };
+      if (clear(q)) return q;
+    }
+    return null;
   }
 
   // The goal of the exit that is best for a place in the street, of the station a part belongs to. Where the hall below has only one
@@ -265,9 +281,9 @@ function crosses({ u0, u1, v0, v1 }, a, b) {
 }
 
 // Is somebody already between two points of the way?
-function passed(a, b, x, y, z) {
+function passed(a, b, x, y, z, wide = CLOSE) {
   const dx = b.x - a.x, dz = b.z - a.z, t = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1);
-  return t > 0 && t < 1 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < CLOSE && Math.abs(a.y + (b.y - a.y) * t - y) < 1.5;
+  return t > 0 && t < 1 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < wide && Math.abs(a.y + (b.y - a.y) * t - y) < 1.5;
 }
 
 // The ways on foot of a network, by station number. They are worked out once.

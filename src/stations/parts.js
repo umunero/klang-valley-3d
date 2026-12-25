@@ -194,7 +194,7 @@ export function* travelator(t, F, { u0, u1, v0, v1 }, lit) {
       b.use(0x17181a, KIND.plain, { lit });
       for (let i = 1; i < arc.length; i++) b.beam(arc[i - 1], arc[i], 0.08, 0.06);
     }
-    wall(u0 - 0.36, v, u1 + 0.36, v, F - 0.2, F + 1);
+    wall(u0 - 0.36, v, u1 + 0.36, v, F + 0.6, F + 1); // the arrow looks for its way half a metre above the floor: it must not turn back here
     yield;
   }
 }

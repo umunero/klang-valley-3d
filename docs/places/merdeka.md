@@ -16,7 +16,8 @@ station exists. Where a picture gives no answer, the code says "not known" and t
 against an official source), [klia2.info Plaza Rakyat](https://www.klia2.info/?p=364), [Commons: Merdeka MRT station](https://commons.wikimedia.org/wiki/Category:Merdeka_MRT_station).
 
 Files: `src/stations/merdeka.js` (the station, 118 Mall, signs), and in `src/stations/merdeka/`: `hall.js` (the ticket hall), `entrances.js`
-(the street entrances), `negara.js`, `stadium.js`, `walkway.js`. Tests: `tests/merdeka-hall.test.js`, `tests/stations.test.js`.
+(the street entrances), `link.js` (the way on foot to the LRT), `negara.js`, `stadium.js`, `walkway.js`. Tests: `tests/merdeka-hall.test.js`,
+`tests/plazarakyat-walk.test.js`, `tests/stations.test.js`.
 
 ## The MRT station
 
@@ -28,13 +29,13 @@ Files: `src/stations/merdeka.js` (the station, 118 Mall, signs), and in `src/sta
 | Entrance D | OSM; videos | A pale portal with a flat roof and glass sides, "118 MALL" along its front, the name of the station, the way to the trains. | The inside of the mall at D: **not known**. |
 | Ticket hall | videos, Commons photos, Wikipedia, Malay Mail | White wall panels, light grey stone floor, a dark ceiling with black beams and white light strips, black stone round the escalator wells, ticket machines, ticket gates under a white wall with 14 folded gold blades (the arms of the star of the Federation), white pillars with a black panel for each state (flag and name), small Jalur Gemilang flags on the glass round the wells, the **Rukun Negara wall** (buff stone, big raised words, "rukun negara 1970"), the **halftone flag** on glass at the end of the east hall. | The real station has **two** halls (B1 upper, unpaid, with the Rukun Negara wall; B2 lower, paid, with the gates); here it is one level with gates. The shape and sizes of the rooms are made up: only the places of the entrances and of the link are from the map. The number and the order of the pillars are **not known** (14 states, Johor first), the crests on the panels are not drawn (a gold ring stands for them), and the flags are simplified. The blades really hang over the escalators between B1 and B2; here they hang over the gate rows. Customer service, lift, toilets and shops: not built, **not known**. |
 | Platform | videos | The shared look: black floor, white walls, silver ribbed ceiling, doors at the edge, green band. | The yellow stripes on the wall panels and the green sign: not built. |
-| Link C (180 m) | all sources; videos; OSM | People walk it, behind the gates all the way: from the paid hall an escalator up, the passage along the line of the map with its bends, one long escalator up under the viaduct into the hall of the LRT, and back. Signs with the number of the line and an arrow at every corner. Tests: `tests/plazarakyat-walk.test.js`. | The passage ends below the viaduct from the side; here it turns once more, because the hall of the LRT in the game has its free wall at the end. How the climb of 15 m is shared between the escalators: **not known**. |
+| Link C (180 m) | all sources; videos; OSM | People walk it, behind the gates all the way: from the paid hall an escalator up, the passage along the line of the map with its bends, one long escalator up under the viaduct into the hall of the LRT, and back. Signs with the number of the line and an arrow at every corner. How it looks: see "The way on foot (Exit C)". Tests: `tests/plazarakyat-walk.test.js`. | The passage ends below the viaduct from the side; here it turns once more, because the hall of the LRT in the game has its free wall at the end. How the climb of 15 m is shared between the escalators: **not known**. |
 
 ## The LRT station and what is around it
 
 | Part | Source | Matches | Still differs / not known |
 | --- | --- | --- | --- |
-| Plaza Rakyat exits | Wikipedia, klia2, mrt.com.my | One way out: the covered walkway to Pudu Sentral. The old data had two made-up exits. In the game it is exit A, 46.4 m north-west of the middle of the station (`u` -46.38 in `shared/stations.js`). It was at -48, where a column of the viaduct stands (at -48.8) beside the stairs, so nobody could walk in or out. Walked with the guide from both platforms to the street and back (`tests/ways-out.test.js`). | The place of the real exit on the street: from the old data, **not checked**. The station itself is the game's raised concrete one with the orange sign. Real: an old station with a concourse of cream round columns with bands, a dark ceiling with pipes, and a long escalator up to a side platform. Not built. |
+| Plaza Rakyat exits | Wikipedia, klia2, mrt.com.my | One way out: the covered walkway to Pudu Sentral. The old data had two made-up exits. In the game it is exit A, 46.4 m north-west of the middle of the station (`u` -46.38 in `shared/stations.js`). It was at -48, where a column of the viaduct stands (at -48.8) beside the stairs, so nobody could walk in or out. Walked with the guide from both platforms to the street and back (`tests/ways-out.test.js`). | The place of the real exit on the street: from the old data, **not checked**. The station itself is the game's raised concrete one with the orange sign. Real: an old station with a concourse of cream round columns with bands, a dark ceiling with pipes, and a long escalator up to a side platform. The look of the concourse is on the way from the MRT (see "The way on foot (Exit C)"); the rest of the station is not built to match. |
 | Walkway Plaza Rakyat to Pudu Sentral | videos (2024/25) | About 90 m of cover in three stretches: a closed corridor with corrugated sides (the video shows it under works), a long stretch of grey louvres with wire mesh and a white roof on trusses, and the last 30 m beside the car park ramp with a stainless railing and a ceiling of dark timber slats. | Its look after the repairs announced in 2024: **not known**. Heights, widths, the lengths of the stretches and all signs: **not known**. The map has the walkway as footways on the ground; here it is on the ground too (the real one is partly raised). |
 | 118 Mall | OSM; klia2; Street View Jun 2024 | Name board on the front on Jalan Hang Jebat; the door at D. **A plain front on every wall of the block**, from the ground to 19.2 m (see "The fronts of 118 Mall and Pudu Sentral" below). | Real fronts: **not known**. Inside: skipped. |
 | Merdeka 118 tower | OSM footprint (way 645604854, 678.9 m, 118 floors) | The model in `src/landmarks/merdeka118.js` has the OSM plan corners; its middle lies 4 m east and 7 m north of the OSM building middle. Height 679 m matches. | Not changed. It is now called "Menara Merdeka Maybank" (klia2, July 2026); the game keeps "Merdeka 118" until the owner decides. The glass was not compared with photos. |
@@ -42,6 +43,40 @@ Files: `src/stations/merdeka.js` (the station, 118 Mall, signs), and in `src/sta
 | Stadium Merdeka | Commons pictures, OSM, Wikipedia | See the table below ("Stadiums"). | See below. |
 | Pudu Sentral | OSM | Name board on its south front. **A plain front on every wall of its three blocks** (the main one, 138 m x 46 m, and two narrow ones at its west end), same as 118 Mall (see below). | Real front: **not looked up**, not known. |
 | Tung Shin Hospital, Methodist boys' school, Victoria Institution | – | not built | Open. |
+
+## The way on foot (Exit C)
+
+From the paid hall of the MRT to the hall of the LRT, behind the gates all the way. Where it runs: `src/transit/walks/plazarakyat.js`. How it looks:
+`src/stations/merdeka/link.js`. Looked up on 25 December 2026. What the pictures show (looked at only):
+
+- Wikimedia Commons, [walkway to Plaza Rakyat 2](https://commons.wikimedia.org/wiki/File:SBK_Line_Merdeka_Station_Walkway_to_Plaza_Rakyat_2.jpg) (18 Jul 2017,
+  towards the MRT): glossy white wall panels, black skirting, large light grey granite tiles, a dark ribbed strip for blind people, a dark ceiling with strips
+  of light across, a skylight along one side with a saw-tooth edge, the travelator behind.
+- Commons, [walkway to Plaza Rakyat 3](https://commons.wikimedia.org/wiki/File:SBK_Line_Merdeka_Station_Walkway_to_Plaza_Rakyat_3.jpg) (date not read): the
+  same; the dark line turns at a corner; a dark sign "Plaza Rakyat" hangs from the ceiling.
+- Commons, [the travelator](https://commons.wikimedia.org/wiki/File:Merdeka_MRT_Station_travelator_%28211106%29.jpg) (6 Nov 2021, towards Plaza Rakyat): at
+  the right wall, glass balustrades with black handrails and round ends on a steel base, a dark ribbed belt; a thin dark joint in the wall panels about 2 m
+  up; the skylight along the left side.
+- Commons, [the entrance from the MRT](https://commons.wikimedia.org/wiki/File:Plaza_Rakyat_LRT_Station_entrance_from_MRT_%28211106%29.jpg) (6 Nov 2021, by
+  *angys*, CC BY-SA 4.0): a white frame with a dark board, "Plaza Rakyat" at the left, the badges AG8 and SP8 at the right, a white strip below with "LRT
+  Laluan Ampang · Sri Petaling"; beyond it the line in the floor is yellow.
+- Commons, [the old concourse](https://commons.wikimedia.org/wiki/File:Plaza_Rakyat_LRT_Station_concourse_%28211106%29.jpg) (6 Nov 2021): slender cream
+  round columns with darker bands, a grey-brown floor with a yellow line, a dark ceiling with a flat recess in the middle, strip lights along its edges and
+  round lamps, cream walls.
+- [klia2.info](https://www.klia2.info/rail/rapidkl-lrt/ampang-line/plaza-rakyat/): 180 m, covered, air-conditioned, lit by skylights; it starts one level
+  below the fare gates of the LRT.
+  [Wikipedia Merdeka](https://en.wikipedia.org/wiki/Merdeka_MRT_station): a 180 m paid link with an escalator and a travelator.
+
+| Part | Source | Matches | Still differs / not known |
+| --- | --- | --- | --- |
+| Corridor (`landing`, `passage`, `bend`) | Commons photos; videos | White panels, black skirting, a thin joint line 2 m up, light granite, a black line for blind people left of the middle and round the bends, a grey ceiling with strips of light across. | A flat grey strip along the middle of the ceiling covers the usual lamps; the photos have none. The tiles are the game's 0.6 m ones, the real ones are larger. The line is flat, without ribs. Doors, maps and posters on the walls: **not known**. |
+| Travelator (in the `passage`) | Commons photo 6 Nov 2021; videos | One, at the right wall, 64 m long, 1.1 m between its handrails: a dark belt with light stripes, steel comb plates with yellow teeth, glass balustrades on steel bases, black handrails with round ends. | It does not move anybody. Its real length and where it begins: **not known**. In the game it begins 24 m into the passage, well clear of the corner. The arrow looks under its handrails, so that it does not turn back beside them. |
+| Skylight | Commons photos; klia2.info | 28 m along the left side of the passage: glowing panels between thin beams with a saw-tooth edge, lighting the wall below. | Its real length and place: **not known**. No hole in the street above; it shines by night too. |
+| Portal | Commons photo 6 Nov 2021 | A white frame with the board: name, AG8 and SP8, the white strip. 4.1 m wide and 2.65 m high inside. | Its place along the way is estimated. The map and notices beside it: not built. |
+| Old concourse (`under the viaduct`, `end`) | Commons photo 6 Nov 2021; videos | Cream walls and half-round columns with brown bands about every 5.5 m, a darker floor with a yellow line, a dark ceiling with a flat middle, strips of light along its edges, round lamps and pipes. | The real one is a wide hall; here the way keeps its width and the columns stand against the walls. The colours of the pipes: **not known** (grey here). |
+| Long escalator | no picture from outside | Pale panels and windows, a grey roof, a concrete plinth where it comes out of the ground. | What the real one looks like from outside: **not known**. |
+
+About 2,000 triangles, 560 on weak devices. Looked at in the game on "high" by day and by night, every piece in both directions, and on "lowest".
 
 ## Stadiums
 

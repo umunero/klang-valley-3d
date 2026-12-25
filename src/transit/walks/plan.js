@@ -27,6 +27,7 @@ const CORNER = 0.5; // people turn this far beside the railing of an opening
 const FRONT = 1.2; // and so far before the open side of the escalators
 const EVERY = 38; // metres between two signs in a long passage
 const SEES = 11; // so far from their foot one looks up stairs into the city
+const SEAM = 0.02; // the rooms of two pieces overlap by this, or somebody could be in neither of them for one picture
 
 export const walk = (place) => ({ ...place, build: (stations, layouts, stands) => build(place, stations, layouts, stands) });
 
@@ -205,7 +206,7 @@ function passage({ place, stations, layouts, mid, top, points, links, parts, fra
   if (!legs[last - 1].stairs) rows.at(-1).push('d0');
   links.push(...rows);
   legs.forEach((leg, i) => {
-    const { id, frame, half, high, long, y, y2, stairs, deep = false, top: street, home = deep ? 0 : 1, max } = leg, up = y2 >= y, wide = (bend) => Math.abs(bend) * half;
+    const { id, frame, half, high, long, y, y2, stairs, deep = false, top: street, home = deep ? 0 : 1, max } = leg, up = y2 >= y, wide = (bend) => Math.abs(bend) * half + SEAM;
     frames.push(frame);
     leg.f = 2 + i;
     const at = [...new Set([...joints[i], ...lanes[i].flat(), ...joints[i + 1], ...(i === last - 1 ? ['d0'] : [])])];
