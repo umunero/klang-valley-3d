@@ -5,7 +5,7 @@ Begun on 25 December 2026, after the owner said: "the mrt bukit bintang station 
 [bukitbintang.md](bukitbintang.md).
 
 **Where it stands, 26 December 2026.** On the branch `bukitbintang-mrt` one walks through all of it in the game. Both platforms, the open shaft, the red wall, the escalators and the
-stairs are built. In the hall stands a plain white stand-in (`src/stations/bukitbintang/standin.js`) until the real one is ready, and the lift is missing.
+stairs are built, the hall with its gates, signs and ways up too. The lift has its doors on all three levels, but one cannot ride in it.
 
 Every size stands once, in [src/stations/bukitbintang/plan.js](../../src/stations/bukitbintang/plan.js). This page says where the sizes
 come from and what the station looks like.
@@ -111,6 +111,33 @@ about 1 of 13 ms. **Weak devices** get the same rooms with a quarter of the tria
 
 `tests/bukitbintang-platforms.test.js` looks from 60 places on both platforms into 76 directions each: no hole and no wall from behind. It also checks the signs, the
 railings, the red wall and the weak version.
+
+## The hall
+
+[concourse.js](../../src/stations/bukitbintang/concourse.js) says what stands where, the blocks it is made of are in [src/stations/hall/](../../src/stations/hall/README.md). Where things
+stand was read from three films, second by second, and set against the map of the inside [M]. Places are `u` (to the south-west) and `v` (to the tracks), in metres from the middle of the platforms.
+
+| What | Where | From |
+| --- | --- | --- |
+| Outline | 48 corners, some walls are slanted | [M] |
+| Two openings to the platforms | `u` -17.3 to -6.6 and 8.4 to 19.5, from the red wall to `v` -5.5 | [M, P] |
+| White wall with the toilets between them, 0.5 m before the red one | `u` -6.5 to 8.3 | [P], seen at 0:31 of the walk |
+| Ten columns, one row | every 11.3 m from `u` -56.5 to 45.2, along `v` -2.2 | [M, P] |
+| Gates | `u` -43.6 (8 lanes) and 34.5 (7), on both sides of a column. One lane in each row is wide | [M], the number of lanes [E] |
+| Round desks | At the wall 9 m behind the north-east gates, and in the row of the south-west gates | [P] |
+| Ticket machines | 5 in a white block at `u` -66, 4 in the wall at `u` 51 | [P], their number [E] |
+| Shop, kiosks, vending machines, lockers | Beside the round desk and along the long wall | [P], all names and goods are ours |
+| Signs | 15 hanging ones. Each arrow is checked against the way the guide really leads | [P], some places [E] |
+| Pintu A, D, F | An escalator up beside stairs. Down one walks | [M, P] |
+| Pintu E | Only stairs | [M] |
+| Pintu C | Two escalators, no stairs. From inside the gates one looks at them through glass | [M, P] |
+
+**Simplified:** the ways up are one straight flight. In real life some of them turn, and the lifts to the street are missing. The glass against smoke stands at two places only. There
+are no moving pictures on the screens. The adverts and the shops are our own.
+
+**In the game:** 2 m over the hall the picture goes dark for a moment and the street begins. What is above that is only there to be looked at.
+
+`tests/concourse.test.js` rides on every escalator, walks to every Pintu through the gates and tries to get past them, checks all arrows, the strips in the floor and the names of the boards.
 
 ## The tracks
 
