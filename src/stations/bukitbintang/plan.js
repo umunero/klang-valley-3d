@@ -89,7 +89,7 @@ export const HALL = [
   [-100.5, -15], [-89.6, -3.9], [-68.8, -4.4], // Pintu D, and the narrow part below the crossing
   [-66.8, -11.2], [-65.7, -13.2], [-63.8, -18.1], [-58, -18.2], [-57.9, -13.5], [-56.6, -9.4], // the shop
   [-48.6, -9.5], [-47.2, -8.3], [-44.4, -12], [-33.2, RED], [20.4, RED], // the counter, the lift, the red wall
-  [20.4, -10.4], [36.8, -10.4], [36.8, -19.3], [53.2, -19.4], [56.5, -15.9], [56.6, -12.3], [51.1, -11.8], [51.3, -3.6], [54, -1.3], // Pintu C
+  [20.4, -10.4], [36.8, -10.4], [36.8, -15.4], [53.2, -15.4], [56.5, -15.9], [56.6, -12.3], [51.1, -11.8], [51.3, -3.6], [54, -1.3], // Pintu C
   [65.9, -1.4], [71.1, 3.7], [71.6, 9.9], // the way to Pintu A
 ];
 export const HALL_RED = [-18.5, 20.4]; // so far the wall at RED is the red one. The rest of the hall is white. [M, P]
@@ -103,13 +103,13 @@ export const SHOP = { u0: -63.8, u1: -58, v: -13.2 }; // its front, open to the 
 export const MACHINES = [{ u: -66.4, v: -7.2, faces: 1 }, { u: 50.6, v: -7.7, faces: -1 }]; // ticket machines, and to which side along u they look [M]
 
 // The ways up to the street: where the escalator (up, or down for a second one that runs down) and the stairs begin in the hall, and the
-// way they lead. Pintu B is not open. [M]
+// way they lead. Pintu B is not open. [M] Which one stands to the left and to the right at Pintu C and F: [P], from a film.
 export const EXITS = [
   { name: 'A', dir: [0, 1], up: [70.1, 9.9], stairs: [68.3, 9.9] },
-  { name: 'C', dir: [-1, 0], up: [36.8, -11.7], down: [36.8, -17] },
+  { name: 'C', dir: [-1, 0], up: [36.8, -13.5], down: [36.8, -11.7] }, // side by side, a steel deck of 0.45 m between them
   { name: 'D', dir: [-1, 0], up: [-110.2, -13.6], stairs: [-110.2, -11.4] },
   { name: 'E', dir: [-1, 0], stairs: [-120.9, 4.9] },
-  { name: 'F', dir: [-0.385, 0.923], up: [-70.9, 9.3], stairs: [-72.6, 8.6] },
+  { name: 'F', dir: [-0.385, 0.923], up: [-72.6, 8.6], stairs: [-70.9, 9.3] },
 ];
 
 // How high the steps of an escalator are at u, with the level parts at both ends, or null beside it.
