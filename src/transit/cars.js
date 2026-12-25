@@ -17,7 +17,7 @@ const SILL = 1.78, TOPW = 2.74; // windows
 //   corners in a plain panel; stripe: false for no stripe in the colour of the line)
 //   seat, seat2, pattern, ends, floor, floorBand, wall, ceil, doorIn, pole, poles, grip: the inside (pattern: colours of the seats one after the
 //   other; ends: the seats at the ends of a car; poles: 2 for a pair; grip: the handle of a strap; strap: 'ring' or 'loop' for a flat handle;
-//   every: the distance between straps ('none': no straps); rail: the colour of the rail they hang from; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; lampZ: where the lamps hang;
+//   paneW: the distance between panes of a window band; lampW and lampColor: the ceiling lamps; every: the distance between straps ('none': no straps); rail: the colour of the rail they hang from; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; lampZ: where the lamps hang;
 //   pitch: the distance between round windows; endBody: another colour for the sides of the end cars; wedge: { color, len } for red wedges at
 //   the ends of the cars; lines: thin stripes along the body [[colour or 'line', from y, to y], ...])
 //   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas, see noses.js.
@@ -117,7 +117,25 @@ export const LOOKS = {
       ],
     },
   },
-  KT: { body: 0xd7dbde, mask: 0x181b20, seat: 0x6a3352, seat2: 0x46506e, floor: 0x6d6a70, nose: 2.6, high: 3.86 },
+  // KLIA Transit, Siemens Desiro: white with tall narrow dark windows, a long wedge nose with a black visor that leans back, a stripe in the colour
+  // of the line at the bottom. Inside: purple seats, pale green walls, warm lamps, stainless poles. (The real seats stand in rows that face the
+  // front; here they keep the places of the benches.) The newer kind with the oval black face is left for later.
+  KT: {
+    body: 0xe9ebed, mask: 0x14171b, paneW: 0.78, lines: [['line', 1.0, 1.08]],
+    seat: 0x7a2c8a, seat2: 0x7a2c8a, floor: 0x9a9fa2, wall: 0xc9d5c7, ceil: 0xe9e4d3, lampZ: 0.62, lampW: 0.2, lampColor: 0xffe7a8, strap: 'none',
+    nose: 2.6, high: 3.86,
+    face: {
+      skin: 0xe9ebed, c: [0, 1.95], flat: 0.5, edge: 2.5, lean: 0.7, bumps: [{ z: 0, y: 0.8, w: 0.9, h: 0.5, amp: 0.3 }],
+      open: { cx: 0, cy: 2.9, w: 0.95, h: 0.4, r: 0.15 },
+      decals: [
+        { s: 'rrect', c: [0, 2.95], w: 1.22, h: 1.0, r: 0.35, color: 0x0c0e11 }, // the black visor
+        { s: 'rrect', c: [0, 3.05], w: 1.05, h: 0.42, r: 0.12, color: 0x4c565f, kind: 'glass', off: 0.014, lod: 1 }, // the window
+        { s: 'rrect', c: [0, 2.28], w: 0.42, h: 0.03, r: 0.015, color: 0xff9d24, glow: 0.5, off: 0.014, lod: 0 }, // the way on the display
+        { s: 'ellipse', c: [0.55, 2.0], a: 0.06, b: 0.06, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // lamps
+        { s: 'rrect', c: [0, 0.9], w: 0.85, h: 0.55, r: 0.12, color: 0x131518, lod: 1 }, // the black bumper
+      ],
+    },
+  },
   // KL Monorail, Scomi SUTRA, on its beam: the body reaches down on both sides of it and hides the wheels. White, red end cars, big red wedges
   // at the joints, a thin blue stripe over the windows, a short round nose with a wide black window in a blue frame. Inside: white moulded walls,
   // green seats with red ones at the ends, stainless poles, green hangers to hold on to.
@@ -200,7 +218,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
 
   // Windows as a black band with panes in it.
   const band = (s, xa, xb) => {
-    const m = Math.max(1, Math.round((xb - xa - 0.3) / 1.9));
+    const m = Math.max(1, Math.round((xb - xa - 0.3) / (look.paneW ?? 1.9)));
     const pane = (xb - xa - 0.24 - (m - 1) * 0.16) / m;
     let x = xa;
     b.use(look.mask, KIND.glass, OUTSIDE);
@@ -401,9 +419,9 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     }
     b.use(look.ceil ?? 0xe9ebeb, KIND.plain, INSIDE).box(x0, x1, CEIL, CEIL + 0.01, -(W - 0.47), W - 0.47, 'y');
     if (look.vent) b.use(0x585e63, KIND.louver, INSIDE).box(x0 + 0.3, x1 - 0.2, CEIL - 0.008, CEIL, -0.12, 0.12, 'y');
-    b.use(0xfff8ea, 0, { glow: 0.85 });
-    const lz = look.lampZ ?? 0.42;
-    for (const z of [-lz, lz]) b.box(x0 + 0.3, x1 - 0.2, CEIL - 0.012, CEIL, z - 0.07, z + 0.07, 'y');
+    b.use(look.lampColor ?? 0xfff8ea, 0, { glow: 0.85 });
+    const lz = look.lampZ ?? 0.42, lw = look.lampW ?? 0.07;
+    for (const z of [-lz, lz]) b.box(x0 + 0.3, x1 - 0.2, CEIL - 0.012, CEIL, z - lw, z + lw, 'y');
   }
   // Ends
   gangway(b, x0, -1, W, H, line, far);

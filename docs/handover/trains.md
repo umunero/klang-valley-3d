@@ -61,6 +61,15 @@ long sleek nose, one wide black window under a display with the way in orange, c
 on the grey lower face, a dark blue stripe and one in the colour of the line under the windows. **No photo of the inside was found**
 (searched Commons three times), so the inside keeps the colours it had and nothing is invented.
 
+## KLIA Transit (KT), Siemens Desiro
+
+Photo against table: the table said a tall black window that leans back, purple seat rows, warm lamps: the photos agree. Outside: white, tall
+narrow dark windows in a row (drawn as narrow panes), a long wedge nose whose black visor leans back with a lighter window in it, a
+display below it, the lamps low in the visor, a black bumper. A stripe in the colour of the line (teal) at the bottom. Inside: purple
+seats, pale green-grey walls, two wide warm lamp panels, stainless poles, no straps. **Not the same as the photos:** the real seats stand
+in rows that face the front, here they keep the places of the benches (the layout is fixed by `seatsOf()`). The newer kind with the oval
+black face and a purple stripe is left for later, as asked.
+
 ## Numbers (triangles of one car: end car / middle car; limits 10,000 / 1,600 / 250)
 
 Measured with `studio.stats()`, in the studio (a car alone):
