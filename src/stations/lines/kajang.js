@@ -12,7 +12,7 @@ const WALL = 0x7b838a, TOP = 0x3e444a, FRAME = 0xa7aeb3;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 
 // Long stripes of dark and light stone along the hall, not over the openings for the stairs.
-function* stripes({ b, plain }, { x0, x1, z0, z1, clear }) {
+export function* stripes({ b, plain }, { x0, x1, z0, z1, clear }) {
   const step = plain ? 4.8 : 2.4;
   for (let z = z0 + 0.4; z + 0.6 < z1; z += step) {
     for (const [a, c] of clear(z, z + 0.6)) {

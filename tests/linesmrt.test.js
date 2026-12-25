@@ -7,6 +7,8 @@ import test from 'node:test';
 import { FLOOR, STAIR } from '../shared/station.js';
 import { knowLine, ownOf } from '../src/stations/index.js';
 import kajang from '../src/stations/lines/kajang.js';
+import dark from '../src/stations/lines/kajang-dark.js';
+import kwasa from '../src/stations/lines/kajang-kwasa.js';
 import { facing, heightAt, sectionOf } from '../src/stations/lines/mrt/body.js';
 import putrajaya from '../src/stations/lines/putrajaya.js';
 import ampang from '../src/stations/lines/putrajaya-ampang.js';
@@ -20,6 +22,8 @@ const BLACK = 0x1c1f22, TILE = 0x50545a, BAND = 0xc9c7c0, GREY_BAND = 0x9fa1a4;
 // Six stations below ground have walls of their own: a small file with the look of the line and one or two colours changed. One file is
 // for two stations (white walls).
 const SMALL = { PY20: ampang, PY22: conlay, PY18: hospital, PY16: sentul, PY19: white, PY21: white };
+// Three stations of the Kajang Line have halls of their own: green columns at Kwasa Damansara, a dark floor at Kota Damansara and Phileo Damansara.
+const SMALL_KG = { KG04: kwasa, KG06: dark, KG12: dark };
 const near = (got, want, name = '') => assert.ok(Math.abs(got - want) < 1e-9, `${name} ${got} is not ${want}`);
 
 // ---------- which stations get them ----------
@@ -28,12 +32,13 @@ test('every station of the two lines has the look of its line (or its own small 
   knowLine(kajang);
   knowLine(putrajaya);
   for (const file of Object.values(SMALL)) knowLine(file);
+  for (const file of new Set(Object.values(SMALL_KG))) knowLine(file);
   const { network: { stations } } = built('KG27').all, got = { KG: 0, PY: 0 };
   for (const st of stations) {
     const ids = Object.keys(st.codes).filter((id) => id in got);
     assert.ok(ids.length < 2, `${st.name} is on both lines: its look then needs a list of codes`);
     for (const id of ids) {
-      assert.equal(ownOf(st).file, id === 'KG' ? kajang : SMALL[st.codes[id]] ?? putrajaya, `${st.name}`);
+      assert.equal(ownOf(st).file, id === 'KG' ? SMALL_KG[st.codes[id]] ?? kajang : SMALL[st.codes[id]] ?? putrajaya, `${st.name}`);
       got[id]++;
     }
   }
@@ -248,4 +253,25 @@ test('at PY15 the street is level with the hall: the name board over the exit ha
   assert.ok(Math.min(...us) <= -1.95 && Math.max(...us) >= 1.95, 'wider than the board (3.6 m)');
   assert.ok(Math.min(...ys) <= hall.y - 0.25, 'the posts reach the ground');
   assert.ok(Math.max(...ys) >= hall.y + 2.7, 'the bar is as high as the board');
+});
+
+test('Kwasa Damansara has thick columns in pale olive green in its hall, and no stripes on the floor', () => {
+  const s = built('KG04', undefined, kwasa), thick = s.stands.filter((q) => SQUARE(q, 0.98)); // 0.9 m and 4 cm each side that stop people
+  assert.ok(thick.length >= 4, `${thick.length} thick columns`);
+  assert.ok(painted(s, 0xa3b080).length > 0, 'the columns are drawn in olive green');
+  assert.equal(painted(s, 0x70727a).length, 0, 'there are no dark stripes on the floor');
+  assert.ok(painted(s, 0xe0c24a).length >= 16, 'the yellow path is still there');
+  assert.equal(kwasa.platform, kajang.platform, 'the platform is the line\'s');
+});
+
+test('Kota Damansara and Phileo Damansara have a dark floor in the hall, with the columns and the path of the line', () => {
+  const grey = hue(dark.inside.floor);
+  assert.ok(grey[0] < 0x50 && grey[1] < 0x50 && grey[2] < 0x50, 'the floor is dark');
+  for (const code of ['KG06', 'KG12']) {
+    const s = built(code, undefined, dark);
+    assert.equal(painted(s, 0x70727a).length, 0, `${code}: no stripes on the floor`);
+    assert.ok(s.stands.filter((q) => SQUARE(q, 0.5)).length >= 2, `${code}: the thin columns stand`);
+    assert.ok(painted(s, 0xe0c24a).length >= 16, `${code}: the yellow path`);
+  }
+  for (const key of ['signs', 'seat', 'platform', 'shell', 'entrances', 'room']) assert.equal(dark[key], kajang[key], `${key} is the line's`);
 });
