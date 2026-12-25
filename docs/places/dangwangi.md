@@ -95,10 +95,10 @@ place would say the same. The sources are those at the top.
 | What | In the game | In the real place | |
 | --- | --- | --- | --- |
 | Where | Below Jalan Ampang, one island platform with platform doors, the look of the Kelana Jaya Line (pink band, grey) | Below Jalan Ampang, one island platform with platform doors (Wikipedia, mrt.com.my, videos) | matches |
-| Exit A, east, Jalan Ampang | A glass entrance with a grey canopy over the stairs, the board "Dang Wangi KJ12", the pillar "A", yellow guide strip, a signpost, a bus stop "LRT Dang Wangi" | At the same place (OpenStreetMap). The real one is an escalator house at the head of the long escalators, at the foot of the footbridge (videos) | place matches, form differs |
+| Exit A, east, Jalan Ampang | A glass entrance with a grey canopy over the stairs, the name board of the station, the pillar "A", yellow guide strip, a signpost, a bus stop "LRT Dang Wangi" | At the same place (OpenStreetMap). The real one is an escalator house at the head of the long escalators, at the foot of the footbridge (videos) | place matches, form differs |
 | Exit B, west | A glass entrance with the pillar "B", at the OpenStreetMap node toward Jalan Raja Abdullah | One entrance with 15 steps and a covered steel footbridge over the river channel (OpenStreetMap, Street View Aug 2025). The game has the glass entrance only, not the bridge | place matches, bridge not built |
 | Ticket hall | Beige walls, pale floor, dark slat ceiling, a row of gates at each end, a short arm to each exit | Beige walls, pale floor, dark slat ceiling, grey flap gates, a service booth (videos). Size, gate count and booth place not known | look matches, size not known |
-| Way to the monorail | Out through the gates, a passage of 21 m, 34 m of long escalators up (21 m of height), a glazed forecourt on Jalan Ampang | A passage and two long escalator runs (videos). The forecourt is a brick-paved open court | partly: the court is a glazed hall here |
+| Way to the monorail | Out through the gates, a passage of 26 m, 34 m of long escalators up (21 m of height), a glazed forecourt on Jalan Ampang | A passage and two long escalator runs (videos). The forecourt is a brick-paved open court | partly: the court is a glazed hall here |
 | Centrix | A building site: blue hoardings on three sides, a netted block of 50 m with a dark band at each floor, a name board, a gap in the fence where the escalators come up | A tower being built on top of the station, green netting, blue hoardings, "coming soon" boards (Street View 2024, 2025, OpenStreetMap: building=construction) | matches in kind; the height of the netting is a guess |
 | Streets | Houses of the map, two signposts (Bukit Nanas monorail, KL Tower, LRT Dang Wangi, Jalan Raja Abdullah), yellow guide strips, bus stops | Yellow guide strips on the footways and a bus stop at the station (OpenStreetMap, Street View) | matches; the signposts are ours (see below) |
 
@@ -116,19 +116,19 @@ place would say the same. The sources are those at the top.
 
 | What | In the game | In the real place | |
 | --- | --- | --- | --- |
-| Station | The raised monorail station with teal glass and teal roofs (the look of the line), a concourse with gates | Raised, two side platforms, over Jalan Sultan Ismail; teal glass and roofs on the stairs; red and cream posts on the platforms (videos, mrt.com.my) | matches |
+| Station | The raised monorail station with teal glass and teal roofs (the look of the line), a concourse with gates, two side platforms | Raised, two side platforms, over Jalan Sultan Ismail; teal glass and roofs on the stairs; red and cream posts on the platforms (videos, mrt.com.my) | stairs and roofs match; the platforms are the look of the line, not compared with the real posts |
 | Exit A (OpenStreetMap letters) | The long west stair at the end of the walk | The foot of the long west stair, in the street | matches |
 | Exit C | The stair block of the line's look (teal glass and roof) on the east side; the first signpost of the way to KL Tower stands at its foot | The stair block at the bridge to Menara Bangkok Bank (OpenStreetMap) | place matches, the letters of other pages differ |
 | Exit B | Not built (it would shut the way to the stair of the second platform) | A stair block on the north-east side (OpenStreetMap) | not built |
 | Covered bridge to Berjaya Central Park | A door in the hall with a board; the bridge is the map's | "Direct Link Bridge" to Menara Bangkok Bank (OpenStreetMap) | door place approximate |
 | Towers | Names on Menara Bangkok Bank (west face, 25 m up) and on the Renaissance hotel (south face, 30 m up); the shapes are those of the map | The two towers beside the station | shapes match the map; the height of the names is a guess |
-| Bus stop, taxi lay-by | A bus stop "Stesen Monorel Bukit Nanas" with a shelter; no taxi lay-by | Both at (-766, 195) and (-732, 198) (OpenStreetMap) | bus stop matches |
+| Bus stop, taxi lay-by | A bus stop "Stesen Monorel Bukit Nanas" with a shelter; no taxi lay-by | A bus stop at (-766, 195) and a taxi lay-by at (-732, 198) (OpenStreetMap) | bus stop matches, lay-by not built |
 
 ### The way to KL Tower
 
 | What | In the game | In the real place | |
 | --- | --- | --- | --- |
-| Route | 10 signposts from the foot of the stair of exit C to the foot of the stairs of the tower, 1,006 m: "KL Tower . 900 m" and "Bukit Nanas . 100 m" at the second post, and so on, brown boards. Weak devices keep four of them | Footway, cycleway, steps and Jalan Puncak (OpenStreetMap); the free shuttle on Jalan Puncak (official page) | the way matches the map; the signs are ours, nobody checked what is posted |
+| Route | 10 signposts from the foot of the stair of exit C to the foot of the stairs of the tower, 1,006 m: "KL Tower · 900 m" and "Bukit Nanas · 100 m" at the second post, and so on, brown boards. Weak devices keep four of them | Footway, cycleway, steps and Jalan Puncak (OpenStreetMap); the free shuttle on Jalan Puncak (official page) | the way matches the map; the signs are ours, nobody checked what is posted |
 | Walked in the game | From the foot of the stair to the porch of the tower by a script that steers along the posts: no wall stopped it. No test keeps it so | | |
 | Shuttle bus | Not built | Free, every 15 minutes, 9:00 to 18:00 | not built |
 
