@@ -6,6 +6,7 @@ import { EARTH, GROUND, MAP } from '../../shared/palette.js';
 import { TILE } from '../../shared/geo.js';
 import { toPaper } from '../../shared/paper.js';
 import { brushFor, newCanvas, pictureOf } from './canvas.js';
+import { cutOut, seal } from './cut.js';
 import { pavementWidth } from './roads.js';
 import { limitOf, spots } from './spots.js';
 import { isField } from './tile.js';
@@ -13,7 +14,8 @@ import { isField } from './tile.js';
 const HOLE = 99;
 const N = 16; // ground cells per tile
 
-export function groundMesh(tile, terrain) {
+// cuts: openings with exact edges, as rings in metres of the tile
+export function groundMesh(tile, terrain, cuts) {
   const step = TILE / N;
   const side = N + 1;
   const pos = new Float32Array((side * side + side * 4) * 3);
@@ -29,11 +31,11 @@ export function groundMesh(tile, terrain) {
     return v++;
   };
   for (let j = 0; j < side; j++) for (let i = 0; i < side; i++) put(i, j, 0);
-  const idx = [];
+  const idx = [], flat = [];
   for (let j = 0; j < N; j++) {
     for (let i = 0; i < N; i++) {
       const k = j * side + i;
-      idx.push(k, k + side, k + 1, k + side + 1, k + 1, k + side);
+      flat.push(k, k + side, k + 1, k + side + 1, k + 1, k + side);
     }
   }
   // A curtain around the edge hides tiny gaps to coarser ground.
@@ -49,7 +51,8 @@ export function groundMesh(tile, terrain) {
       last = [top, low];
     }
   }
-  return { pos, dir, idx: Uint16Array.from(idx) };
+  const mesh = { pos, dir, idx: Uint16Array.from([...idx, ...flat]), high: idx.length };
+  return cuts ? seal(cutOut(mesh, cuts), v) : mesh;
 }
 
 const path = (g, rings, k) => {

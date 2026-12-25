@@ -5,11 +5,16 @@
 export const FLOOR = 1.05; // platform floor, level with the train floor
 export const SIDE = 4.8; // width of a platform beside the track
 export const STAIR = 2.6; // width of the stairs between ticket hall and platform
+export const STEPS = -0.5; // from their middle to where one walks: the other half is an escalator
+export const LANE = 0.55; // below ground two escalators stand side by side: from their middle to where one walks up, and as far to the other side down
 export const RUN = 1.6; // length of a stair per metre climbed
 export const EXIT = 3.2; // width of a walkway to the street
+export const GATES = 2.3; // from a door of the ticket hall to the middle of its gates
 export const CUT = 5.2; // half-sunken stations: how far the rails lie below the street
 
 const LANE_STEP = 6;
+const COLUMN = 0.72; // half the width of the columns below a raised station
+const CLEAR = EXIT / 2 + COLUMN + 0.1; // from the middle of a walkway to that of a column beside it
 
 export function stationLayout(st) {
   const long = st.platform / 2 + 3; // platforms reach a little past the train
@@ -56,21 +61,81 @@ export function stationLayout(st) {
     const v = st.island ? centre : i === 0 ? v0 + STAIR / 2 : v1 - STAIR / 2;
     return [1, -1].map((s) => ({ platform: i, v, u0: s * from, u1: s * (from + run) }));
   });
-  return { long, edge, at, left, right, platforms, stairs, hall, v0, v1, doors: raised ? [0, -17.5, 17.5] : [0] };
+  return { long, edge, at, left, right, platforms, stairs, hall, v0, v1, raised, columns: st.columns ?? [], doors: raised ? [0, -17.5, 17.5] : [0] };
 }
 
 // Turns station coordinates into world x and z.
 export const toWorld = (st, u, v) => [st.x + st.tx * u - st.tz * v, st.z + st.tz * u + st.tx * v];
 
+// The place between lo and hi closest to x where a walkway passes between these columns, or x if there is none.
+function between(x, columns, lo, hi) {
+  const free = [x, ...columns.flatMap((c) => [c - CLEAR, c + CLEAR])].filter((p) => p >= lo && p <= hi && columns.every((c) => Math.abs(c - p) > CLEAR - 0.001));
+  return free.length ? free.reduce((a, p) => (Math.abs(p - x) < Math.abs(a - x) ? p : a)) : Math.max(lo, Math.min(hi, x));
+}
+
+// A door in the side wall of a raised hall, as close to u as the stairs along that wall allow: they need room at their foot,
+// and behind their head there is a door again.
+function aside({ stairs, v0, v1 }, u, side) {
+  const q = stairs.find((p) => p.u0 > 0 && Math.abs(p.v - (side > 0 ? v1 : v0)) < STAIR), a = Math.abs(u), k = Math.sign(u);
+  if (!q) return u;
+  const before = q.u0 - EXIT / 2 - 1.5, behind = q.u1 + EXIT / 2 + 0.13;
+  return a <= before || a >= behind ? u : k * (a - before < behind - a ? before : behind);
+}
+
+// Where along the platform an exit leaves. Beyond the ends of the hall of a raised station a gallery leads there from the end
+// wall, below the platforms: lane is where it lies across them, or null for a door in the side of the hall. Both keep away
+// from the columns. Close to the end of the hall it may be nearer to take the last door inside.
+function leave(layout, { u, v, side, out }) {
+  const { raised, hall, columns, v0, v1 } = layout, w = EXIT / 2, last = hall.u - w - 0.12, first = hall.u + w + 0.4, k = Math.sign(u);
+  if (!raised) return { u, lane: null };
+  if (Math.abs(u) <= last) return { u: aside(layout, u, side), lane: null };
+  const behind = columns.filter((c) => c[0] * k > hall.u), across = behind.map((c) => c[1]), mid = (v0 + v1) / 2;
+  const taken = across.some((c) => Math.abs(c - mid) < CLEAR); // with columns in the middle it goes beside them, on the side of the exit
+  const lane = v ?? between(taken ? mid + side * CLEAR : mid, across, v0 + w + 0.3, v1 - w - 0.3);
+  const end = (side > 0 ? v1 : v0) + side * (out + EXIT + COLUMN), beside = behind.filter((c) => (c[1] - lane) * side > 0 && (c[1] - end) * side < 0).map((c) => c[0]);
+  const far = between(u, beside, k > 0 ? first : -Infinity, k > 0 ? Infinity : -first);
+  return Math.abs(far - u) < Math.abs(k * last - u) ? { u: far, lane } : { u: k * last, lane: null };
+}
+
 // The walkway from the ticket hall to the street, as station coordinates. An exit is
 // { u, side, out, dir }: it leaves the hall at u, goes out metres sideways, then the stairs
-// go down along the platforms (dir 1 or -1) or straight on (dir 0).
+// go down along the platforms (dir 1 or -1) or straight on (dir 0). Where the hall does not reach that far, the walkway
+// begins at the side of a gallery { u0, u1, v }: from the end of the hall to where the walkway leaves, and its middle across.
+// Such an exit may say with v where that is, if the free lane closest to the middle is not the right one.
 export function exitShape(layout, exit, drop) {
-  const start = exit.side > 0 ? layout.v1 : layout.v0;
-  const end = start + exit.side * (exit.out + EXIT / 2);
+  const { u, lane } = leave(layout, exit), wall = exit.side > 0 ? layout.v1 : layout.v0;
+  const start = lane === null ? wall : lane + (exit.side * EXIT) / 2;
+  const end = wall + exit.side * (exit.out + EXIT / 2);
   const run = drop * RUN;
-  const top = exit.dir ? [exit.u + (exit.dir * EXIT) / 2, end] : [exit.u, end + (exit.side * EXIT) / 2];
+  const top = exit.dir ? [u + (exit.dir * EXIT) / 2, end] : [u, end + (exit.side * EXIT) / 2];
   const step = exit.dir ? [exit.dir, 0] : [0, exit.side];
   const foot = [top[0] + step[0] * run, top[1] + step[1] * run];
-  return { start: [exit.u, start], corner: [exit.u, end], top, foot, step, run };
+  return { start: [u, start], corner: [u, end], top, foot, step, run, gallery: lane === null ? null : { u0: Math.sign(u) * layout.hall.u, u1: u, v: lane } };
+}
+
+// The galleries of a station. Exits behind the same door share one: it reaches to the one farthest away.
+export function galleriesOf(exits) {
+  const out = [];
+  for (const e of exits) {
+    const { gallery } = e.shape;
+    if (!gallery) continue;
+    let mine = out.find((g) => g.u0 === gallery.u0 && Math.abs(g.v - gallery.v) < 0.01);
+    if (!mine) out.push((mine = { ...gallery, exits: [] }));
+    mine.exits.push(e);
+    if (Math.abs(gallery.u1) > Math.abs(mine.u1)) mine.u1 = gallery.u1;
+  }
+  return out;
+}
+
+// Did somebody who went from one place in the ticket hall to another one pass its gates?
+export function passedGates({ L, exits, galleries }, u0, v0, u1, v1) {
+  for (const e of exits) {
+    const line = (e.side > 0 ? L.v1 : L.v0) - e.side * GATES;
+    if (!e.shape.gallery && Math.abs(u1 - e.u) < 2.2 && (v0 - line) * (v1 - line) < 0) return true;
+  }
+  for (const g of galleries) {
+    const line = g.u0 - Math.sign(g.u0) * GATES;
+    if (Math.abs(v1 - g.v) < 2.2 && (u0 - line) * (u1 - line) < 0) return true;
+  }
+  return false;
 }

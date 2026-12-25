@@ -77,7 +77,7 @@ starts the check. `npm run check:devices` does it for eight imitated devices in 
 ## How it is made
 
 [three.js](https://threejs.org) draws the city. Models, trains, stations and sounds are made in
-code. Some shapes may come from Blender, but nobody needs Blender to play or to build the game.
+code. Some shapes may come from Blender, see [models](models/README.md), but nobody needs Blender to play or to build the game.
 
 | Folder | What is in it |
 | --- | --- |

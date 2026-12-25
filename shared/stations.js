@@ -8,12 +8,19 @@
 // drop: raised footways and steps of the map that do not exist or are made new in `links`: [x, z, x, z] are the first two points.
 // move: puts a point of a footpath somewhere else, so that it goes around an entrance: [x, z] becomes [x, z]. A third
 // number is the new height of a raised one, in metres above the ground.
+// oneway: roads for cars that are one-way in reality, each as [x, z, x, z]: its first two points the way the cars drive.
+// A road that the map has the other way round is turned round.
+// roads: puts a point of roads for cars somewhere else, for all roads there but flyovers: [x, z] becomes [x, z].
+// columns: puts a column of a track, a flyover or a station somewhere else: [x, z] becomes [x, z]. Without a second place it is
+// gone. For those of a track a third number is the new legs, 0 for one column right below it, see feet() in src/world/roads.js.
+// In oneway, roads and columns a place is always where the map has it, not where one of these fields puts it.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
 // steel: raised footpaths that the file of the station draws itself, [x, z, radius]. Their floor and walls to walk on stay.
 // tall: how high buildings really are, by the middle of their corners: [x, z, radius, metres].
 // paved: squares that the map lacks, each with its corners.
 
+import { toWorld } from './station.js';
 import { TILE } from './geo.js';
 import { AREA, BRIDGE, ONEWAY, ROAD, ZEBRA } from './kinds.js';
 
@@ -97,10 +104,23 @@ export function exitsOf(st) {
   return Object.values(st.codes).map((c) => exits?.[c]).find(Boolean) ?? st.exits;
 }
 
+// The columns below a station, as [along the platform, across it].
+export function columnsOf(st) {
+  const { columns } = siteOf(st) ?? {};
+  if (!columns || !st.columns) return st.columns;
+  return st.columns.flatMap(([u, v]) => {
+    const [x, z] = toWorld(st, u, v), found = columns.find(([p]) => Math.hypot(x - p[0], z - p[1]) <= 0.12);
+    if (!found) return [[u, v]];
+    if (!found[1]) return [];
+    const dx = found[1][0] - st.x, dz = found[1][1] - st.z;
+    return [[dx * st.tx + dz * st.tz, dz * st.tx - dx * st.tz]];
+  });
+}
+
 // Puts a map tile right, straight after it was unpacked.
-export function mend(tile) {
+export function mend(tile, sites = SITES) {
   const { ox, oz } = tile, x0 = ox - 100, z0 = oz - 100, x1 = ox + TILE + 100, z1 = oz + TILE + 100;
-  for (const site of SITES) {
+  for (const site of sites) {
     const near = ([x, z]) => x > x0 && x < x1 && z > z0 && z < z1, mine = ([x, z]) => Math.floor(x / TILE) === tile.tx && Math.floor(z / TILE) === tile.tz;
     const hide = site.hide?.filter(near) ?? [], cut = site.cut?.filter(near) ?? [];
     const within = (x, z) => ([cx, cz, r]) => Math.hypot(ox + x - cx, oz + z - cz) < r;
@@ -143,6 +163,50 @@ export function mend(tile) {
           if (lift) lift[i] = to[2];
         }
       }
+    }
+    // Is a point of the tile at a place of the map?
+    const at = (x, z, [px, pz]) => Math.hypot(ox + x - px, oz + z - pz) <= 0.12;
+    // The direction comes first, while the points are still where the map has them.
+    for (const [x1, z1, x2, z2] of site.oneway?.filter(near) ?? []) {
+      for (const e of tile.roads) {
+        const { cls, pts, n, lift } = e, is = (i, x, z) => at(pts[i * 2], pts[i * 2 + 1], [x, z]);
+        if (cls > ROAD.service) continue;
+        if (!(is(0, x1, z1) && is(1, x2, z2))) {
+          if (!(is(n - 1, x1, z1) && is(n - 2, x2, z2))) continue;
+          // A one-way road runs from its first point to its last, so this one is turned round.
+          e.pts = pts.map((_, i) => pts[i ^ 1]).reverse(); // the points from the end, each still x before z
+          e.lift = lift && lift.slice().reverse();
+          [e.a, e.b, e.ta, e.tb] = [e.b, e.a, e.tb, e.ta];
+        }
+        e.flags |= ONEWAY;
+      }
+    }
+    const shifts = site.roads?.filter(([p]) => near(p)) ?? [];
+    if (shifts.length) {
+      for (const { cls, pts, n, lift } of tile.roads) {
+        if (cls > ROAD.service || lift) continue;
+        for (let i = 0; i < n; i++) {
+          // Looked up once for each point: one that has moved is not moved again.
+          const to = shifts.find(([p]) => at(pts[i * 2], pts[i * 2 + 1], p))?.[1];
+          if (!to) continue;
+          pts[i * 2] = to[0] - ox;
+          pts[i * 2 + 1] = to[1] - oz;
+        }
+      }
+    }
+    const cols = site.columns?.filter(([p]) => near(p)) ?? [];
+    if (cols.length) {
+      // A new list: the old one belongs to the data of the map. A column that goes to another tile stays in this one.
+      const c = tile.columns, list = [];
+      for (let i = 0; i < c.length; i += 6) {
+        const found = cols.find(([p]) => at(c[i] / 10, c[i + 1] / 10, p));
+        if (!found) list.push(...c.slice(i, i + 6));
+        else if (found[1]) {
+          const [x, z, legs = c[i + 5] / 10] = found[1];
+          list.push(Math.round((x - ox) * 10), Math.round((z - oz) * 10), c[i + 2], c[i + 3], c[i + 4], Math.round(legs * 10));
+        }
+      }
+      tile.columns = list;
     }
     for (const line of site.links?.filter(([p]) => mine(p)) ?? []) {
       tile.roads.push({

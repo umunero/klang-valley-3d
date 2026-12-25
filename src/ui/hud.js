@@ -12,7 +12,8 @@ export const KEY_NAMES = { use: 'E', car: 'F', map: 'M', view: 'V', try: 'T', le
 
 const two = (n) => String(n).padStart(2, '0');
 const minutes = (s) => (s < 30 ? 'now' : `${Math.max(1, Math.round(s / 60))} min`);
-const metres = (m) => (m < 950 ? `${Math.max(0, Math.round(m / 10) * 10)} m` : `${(m / 1000).toFixed(1)} km`);
+// Never '0 m': as long as a way is shown there is still something to walk.
+const metres = (m) => (m < 30 ? `${Math.max(1, Math.round(m / 5)) * 5} m` : m < 950 ? `${Math.round(m / 10) * 10} m` : `${(m / 1000).toFixed(1)} km`);
 
 // ---------- place and time, top left ----------
 
@@ -61,7 +62,7 @@ export class Place {
     if (this.bigLeft > 0 && (this.bigLeft -= dt) <= 0) this.big.classList.remove('kv-on');
     // Once a second is enough, but at once on getting in or out of a train, car or station.
     const { travel, mode } = this.game;
-    const inside = travel?.ride ?? mode ?? travel?.at?.s ?? travel?.room ?? null;
+    const inside = travel?.ride ?? mode ?? travel?.station ?? null;
     if (inside !== this.within) {
       this.within = inside;
       this.wait = 0;
@@ -71,7 +72,12 @@ export class Place {
     const { x, z } = this.game.player;
     this.landmark(x, z);
     this.name(x, z);
-    setText(this.street, this.where(x, z));
+    this.greet();
+    // In a station its own name is the one that counts.
+    const at = travel?.ride ? null : travel?.station;
+    setText(this.area, at?.name ?? this.areaName ?? 'Klang Valley');
+    setText(this.street, at ? (this.areaName ? `Station in ${this.areaName}` : 'Station') : this.where(x, z));
+    setClass(this.node, 'kv-place--station', !!at);
     show(this.street, !!this.street.textContent);
   }
 
@@ -94,11 +100,16 @@ export class Place {
       this.maybe = name;
       if (this.areaName) return;
     }
-    const first = !this.areaName;
     this.areaName = name;
-    setText(this.area, name);
-    const now = this.game.clock ?? 0;
-    if (!first && now - (this.seen.get(name) ?? -999) > 90 && this.bigLeft <= 0) this.announce(name, '');
+  }
+
+  // The name of a quarter in large letters, for people who come into it. Not in a station or a train, where it would
+  // be taken for the name of the stop: then it comes up when they are out in the street.
+  greet() {
+    const { areaName: name, game: { travel, clock: now = 0 } } = this;
+    if (!name || name === this.greeted || travel?.ride || travel?.station) return;
+    if (this.greeted && now - (this.seen.get(name) ?? -999) > 90 && this.bigLeft <= 0) this.announce(name, '');
+    this.greeted = name;
     this.seen.set(name, now);
   }
 
@@ -119,12 +130,10 @@ export class Place {
     this.bigLeft = 3 + (info ? 1.5 : 0);
   }
 
-  // The station, the train line or the street.
+  // The train line or the street.
   where(x, z) {
     const { game } = this;
-    const at = game.travel?.at?.s ?? game.travel?.room;
     if (game.travel?.ride) return `On the ${game.travel.ride.line.name}`;
-    if (at) return `${at.name} station`;
     if (game.mode?.isCar) return game.mode.road || '';
     return this.road(x, z);
   }
@@ -367,6 +376,9 @@ export class Departures {
   station() {
     const travel = this.game.travel;
     if (!travel || travel.ride || this.game.mode) return null;
+    // On the way from one platform to another the signs are more useful, and a panel would hide them.
+    const part = travel.foot?.part;
+    if (part && part.platform === undefined) return null;
     const at = travel.at;
     const s = at?.s ?? travel.room;
     return s ? { s, on: !!at?.on, edges: at?.on ? at.edges : s.edges } : null;

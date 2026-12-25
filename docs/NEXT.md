@@ -22,7 +22,7 @@ branches.
 
 | Session | Device | Job | Branch, already there |
 | --- | --- | --- | --- |
-| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | `blender`, ready to use |
+| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | |
 | **B1** | MacBook Air M5 (24 GB) | **Bukit Bintang** (H7) | `bukit-bintang-looks` |
 | **B2** | MacBook Air M5 | **KLCC** (H3) | `claude/place-klcc-e5a298` |
 | **B3** | MacBook Air M5 | **KL Sentral and Muzium Negara** (H4) | `claude/place-kl-sentral-80661d` |
@@ -62,10 +62,10 @@ version of the walk, only kept to compare.
 
 ### Blender
 
-Since 25 December 2026 the owner allows it: "can use blender". The way into the game is ready, on the branch `blender`:
+Since 25 December 2026 the owner allows it: "can use blender". The way into the game is ready and in `main`:
 
-- **Get it:** `git fetch`, then `git merge origin/blender` on your own branch. It only adds files and clashes with no branch. Then read
-  `models/README.md`. The example is a small shelter, `models/shelter.py`.
+- **Get it:** `git fetch`, then `git merge origin/main` on your own branch. Who has brought in `origin/blender` already has all of it. Then read
+  [models/README.md](../models/README.md). The example is a small shelter, [models/shelter.py](../models/shelter.py).
 - **One way for all.** A shape from Blender becomes a part of a `Build`, like everything else, so it gets the same light and the same tests, and
   the tool makes a lighter form for weak devices. Nobody writes a loader of their own. If something is missing, write it into your notes,
   under "Needed from the shared code"; A adds it.
@@ -92,7 +92,7 @@ Since 25 December 2026 the owner allows it: "can use blender". The way into the 
 
 ### The way into `main`
 
-One after the other, each after the owner's yes. `blender` can go in at any time: it only adds files, and nothing in the game uses them yet.
+One after the other, each after the owner's yes. The Blender tool is in since 25 December 2026.
 
 1. The walk at Masjid Jamek.
 2. `bukit-bintang-looks`. The owner held it back until the place is right. But KLCC, KL Sentral and Pasar Seni are built on it and use its
