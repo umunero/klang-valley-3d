@@ -100,7 +100,7 @@ const CITY = {
     await rest();
     this.peopleMaterials = peopleMaterials();
     this.spots = new DarkSpots(scene, quality.shadows ? 0.6 : 1);
-    this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows, spots: this.spots });
+    this.player = new Player(scene, this.peopleMaterials, { shadows: quality.shadows, plain: quality.plain, spots: this.spots });
     this.world.paintLand(await files.land);
     this.programs.more();
     progress?.(0.5);
