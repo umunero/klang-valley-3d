@@ -1,0 +1,194 @@
+// Somebody who walks through the two stations of Masjid Jamek with the real walls, floors and stairs: led by the guide,
+// or by nothing but the signs. For passage.test.js, guided.test.js and unguided.test.js.
+
+import assert from 'node:assert/strict';
+import { toWorld } from '../shared/station.js';
+import { Game } from '../src/game.js';
+import { Player } from '../src/life/player.js';
+import { Guide } from '../src/transit/guide.js';
+import { Trains } from '../src/transit/trains.js';
+import { Travel } from '../src/transit/travel.js';
+import { AG, KJ, by, line, looksInto, network, passage, planner, sight, stations, terrain, world } from './jamek.js';
+
+// Is a train with open doors at a platform edge?
+export const standing = (edge) => {
+  for (const q of edge.stops) {
+    for (let k = 0; k < q.line.count; k++) {
+      const t = network.train(q.line, k, {});
+      if (t.stop === q && t.doors > 0.6) return { line: q.line, stop: q, k, doors: t.doors };
+    }
+  }
+  return null;
+};
+
+// The real Travel with a player and a guide, but without pictures. dark: how often the screen went dark, asked: the
+// menus that came up, answers: what is chosen there, one after the other. Without an answer nothing is chosen.
+export function play({ x, y, z }, answers = []) {
+  const player = Object.create(Player.prototype);
+  Object.assign(player, { turn: 0, step: 0, stride: 0, sit: 0, air: 0 });
+  player.place(x, y, z);
+  const game = {
+    player, world, terrain, stations, network, dark: 0, asked: [], hints: [], busy: false, mode: null,
+    follow: { now: 2, first: false }, sky: { dome: {} }, peopleMaterials: { light: { value: 0 } },
+    trains: { standing, near: () => false, car: Trains.prototype.car }, hint: Game.prototype.hint,
+    fade(change) { this.dark++; change(); return Promise.resolve(); },
+    choose(title, options) { this.asked.push({ title, options }); return Promise.resolve(answers.shift() ?? -1); },
+  };
+  game.travel = new Travel(game);
+  game.guide = new Guide(game, planner);
+  // As they come out of a train, in the light of that place. The rooms below are lower than any street here.
+  world.underground = y < 30;
+  game.travel.inside = y < 30 ? 1 : 0;
+  return game;
+}
+
+// Until all that was waiting for something has gone on.
+export const settled = () => new Promise((r) => setImmediate(r));
+
+// One picture of the game: Travel looks after the player, then they walk on towards a point.
+export async function picture(game, to = null) {
+  const { player, travel } = game;
+  game.hints.length = 0;
+  travel.update(1 / 30);
+  await settled();
+  if (to) player.walk(1 / 30, { x: 0, y: 0.5 }, Math.atan2(player.x - to.x, player.z - to.z), { solids: world.solids, limit: game.limit });
+}
+
+export const below = () => world.underground && world.showDeep, above = () => !world.underground && world.surface.visible;
+export const partOf = (game) => game.travel.foot?.part?.id;
+
+// Somebody who walks through the station, led by the guide or by the signs.
+export class Walk {
+  constructor(st, u, v, y) {
+    const [x, z] = toWorld(st, u, v);
+    this.game = play({ x, y, z });
+    Object.assign(this, { player: this.game.player, travel: this.game.travel, guide: this.game.guide, under: world.underground });
+    this.said = [];
+    this.parts = [];
+    this.seconds = 0;
+    this.metres = 0;
+    this.look();
+  }
+
+  look(dt = 1 / 30) {
+    const { travel, player, game } = this;
+    game.hints.length = 0;
+    travel.update(dt);
+    const { part } = travel.foot ?? {};
+    assert.ok(part, `off the way at ${player.x.toFixed(1)}, ${player.y.toFixed(1)}, ${player.z.toFixed(1)}`);
+    assert.equal(travel.station?.name, 'Masjid Jamek', part.id);
+    assert.ok(world.showDeep || world.surface.visible, `nothing to see in ${part.id}`);
+    assert.equal(game.sky.dome.visible, world.surface.visible, `the sky in ${part.id}`);
+    assert.ok(game.view?.roof > player.y + 2, `the camera has no room in ${part.id}`);
+    // Between the street and the rooms below it changes where both are drawn, so nobody sees it.
+    if (world.underground !== this.under) assert.ok(world.showDeep && world.surface.visible, `something disappears in ${part.id}`);
+    this.under = world.underground;
+    if (this.parts.at(-1) !== part.id) this.parts.push(part.id);
+  }
+
+  // From train to train nobody is left in the dark or asked where to go.
+  bright() {
+    const { dark, asked, busy } = this.game, where = this.parts.at(-1);
+    assert.equal(dark, 0, `the screen goes dark in ${where}`);
+    assert.deepEqual(asked.map((q) => q.title), [], `a menu comes up in ${where}`);
+    assert.ok(!busy, `the game stops in ${where}`);
+  }
+
+  // Where the player is, in the coordinates of the part they are in.
+  get place() {
+    const { player } = this, { part } = this.travel.foot, st = passage.stations[part.f], dx = player.x - st.x, dz = player.z - st.z;
+    return `${part.id} ${(dx * st.tx + dz * st.tz).toFixed(1)}, ${(-dx * st.tz + dz * st.tx).toFixed(1)}`;
+  }
+
+  step(x, z, dt = 1 / 30) {
+    const { player, game } = this, dx = x - player.x, dz = z - player.z, l = Math.hypot(dx, dz);
+    const from = { ...player };
+    player.walk(dt, l > 0.12 ? { x: 0, y: 0.5 } : { x: 0, y: 0 }, Math.atan2(-dx, -dz), { solids: world.solids, limit: game.limit });
+    assert.ok(player.ground, `falls at ${this.parts.at(-1)}`);
+    assert.ok(Math.hypot(player.x - from.x, player.y - from.y, player.z - from.z) < 0.6, `jumps at ${this.parts.at(-1)}`);
+    this.metres += Math.hypot(player.x - from.x, player.z - from.z);
+    this.seconds += dt;
+    network.clock += dt;
+    this.look(dt);
+  }
+
+  // Follows the guide until it says to take the train at the platform.
+  led(route) {
+    const { guide } = this;
+    guide.start(route);
+    while (this.seconds < 400) {
+      guide.update(1 / 30);
+      if (this.said.at(-1) !== guide.text) this.said.push(guide.text);
+      const { target, leg } = guide;
+      if (leg.kind === 'wait' && this.travel.at?.on && guide.away(target) < 0.5) return;
+      if (target) this.step(target.x, target.z);
+      this.bright();
+    }
+    assert.fail(`stuck at ${this.place} after ${this.parts.slice(-12).join(', ')}: ${guide.text}`);
+  }
+
+  // Follows the signs that show one of the goals, like somebody who looks around: to the next sign, then the way its
+  // arrow shows, until another one can be read. An arrow to the side counts where a way opens to that side: from a
+  // hanging sign on, or in the last metres before a sign on a wall of the same room.
+  bySigns(goals, end, way = null) {
+    const { player } = this, read = new Set();
+    let sign = null, turn = null;
+    while (this.seconds < 300) {
+      if (this.travel.foot.part.id === end) return;
+      if (turn && this.opens(turn)) [way, turn] = [turn, null];
+      if (!turn) sign = this.see(goals, way, read) ?? sign;
+      if (sign && Math.hypot(sign.at[0] - player.x, sign.at[1] - player.z) < (sign.flat && sign.part === this.travel.foot.part.id ? 6.5 : 0.5)) {
+        const st = passage.stations[sign.f], { arrow } = sign.rows.find((r) => goals.includes(r.goal)), [a, b] = sign.face;
+        const world = ([u, v]) => [st.tx * u - st.tz * v, st.tz * u + st.tx * v];
+        way = world(arrow === 'back' ? [-a, -b] : [a, b]);
+        turn = arrow === 'left' ? world([b, -a]) : arrow === 'right' ? world([-b, a]) : null;
+        read.add(sign);
+        this.read = [...(this.read ?? []), `${sign.part} ${arrow} (${sign.u.toFixed(0)}, ${sign.v.toFixed(0)})`];
+        sign = null;
+        continue;
+      }
+      this.step(...(sign ? sign.at : [player.x + way[0], player.z + way[1]]));
+      this.bright();
+    }
+    assert.fail(`lost at ${this.place} after ${this.parts.join(', ')} by ${this.read?.join(', ')}`);
+  }
+
+  // Does a way open there, and not the one they come from?
+  opens([dx, dz]) {
+    const { x, y, z } = this.player, part = passage.part(x + dx * 2.5, y + 0.8, z + dz * 2.5);
+    return part && (part === this.travel.foot.part ? part.y2 === undefined : !this.parts.includes(part.id)) && world.solids.clear(x, y + 0.8, z, x + dx * 2.5, y + 0.8, z + dz * 2.5) === 1;
+  }
+
+  see(goals, way, read) {
+    const { x, y, z } = this.player;
+    let best = null, near = 32;
+    for (const s of passage.signs) {
+      if (read.has(s) || !s.rows.some((r) => goals.includes(r.goal)) || !looksInto(this.travel.foot.part, s.part)) continue;
+      const st = passage.stations[s.f];
+      s.at ??= toWorld(st, s.u, s.v);
+      const dx = s.at[0] - x, dz = s.at[1] - z, l = Math.hypot(dx, dz) || 1, up = s.floor + 2.6 - y - 1.6;
+      if (l >= near || Math.abs(up) > 2 + l * 0.7) continue;
+      const fx = st.tx * s.face[0] - st.tz * s.face[1], fz = st.tz * s.face[0] + st.tx * s.face[1];
+      if ((dx * fx + dz * fz) / l < 0.5 || (way && (dx * way[0] + dz * way[1]) / l < 0.1)) continue;
+      const [ax, az] = [s.at[0] - (dx / l) * 0.2, s.at[1] - (dz / l) * 0.2];
+      // It can be read, and nothing is in the way there: below its middle, or beside that where it hangs over two escalators.
+      const free = (k) => world.solids.clear(x, y + 0.8, z, ax - fz * k, s.floor + 0.8, az + fx * k) === 1;
+      if (!sight(x, y + 1.6, z, ax, (s.low + s.top) / 2, az) || !(free(0) || free(0.55) || free(-0.55))) continue;
+      [best, near] = [s, l];
+    }
+    return best;
+  }
+}
+
+// A route with a change at Masjid Jamek, from the moment the first train has stopped there.
+export function change(from, to, id, d) {
+  const routes = planner.routes({ station: by(from).id }, { station: by(to).id }, { max: 5 });
+  const rides = (r) => r.legs.filter((g) => g.kind === 'ride');
+  const route = routes.find((r) => rides(r).length === 2 && (rides(r)[1].any ?? [rides(r)[1]]).some((c) => line(id).index === c.line && c.d === d));
+  assert.ok(route, `${from} to ${to}`);
+  const at = route.legs.findIndex((g) => g.kind === 'change');
+  assert.equal(network.stations[route.legs[at].from.station].name, 'Masjid Jamek');
+  return { ...route, legs: route.legs.slice(at) };
+}
+
+export const low = KJ.y + 1.05, high = AG.y + 1.05;

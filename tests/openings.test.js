@@ -1,5 +1,5 @@
 // The stairs of all stations below ground are open: no path, pavement or street of the map lies over them, and beside
-// them nothing is missing.
+// them nothing is missing. Where stairs come up inside a house, the ground itself is cut exactly.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -12,6 +12,7 @@ import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Network } from '../src/transit/network.js';
 import { Stations } from '../src/transit/stations.js';
 import { cutOut } from '../src/world/cut.js';
+import { groundMesh } from '../src/world/paint.js';
 import { buildRoads } from '../src/world/roads.js';
 import { decode } from '../src/world/tile.js';
 
@@ -24,9 +25,9 @@ const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
 
 // The openings as the game makes them.
 function openings(plain) {
-  const world = { terrain, tiles: new Map(), holes: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, solids: { pits: [], add: () => ({}) } };
+  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, solids: { pits: [], add: () => ({}) } };
   const stations = new Stations(network, world, { keepClear() {} }, { plain, shadows: false, shells: 100, halls: 100 });
-  return { holes: world.holes, exits: stations.list.filter((s) => s.st.kind === 'under').flatMap((s) => s.exits.map((e) => ({ ...e, station: s.name }))) };
+  return { holes: world.holes, cuts: world.cuts, exits: stations.list.filter((s) => s.st.kind === 'under').flatMap((s) => s.exits.map((e) => ({ ...e, station: s.name }))) };
 }
 
 const flatParts = ({ pos, idx, high = 0 }) => {
@@ -82,3 +83,46 @@ for (const plain of [false, true]) {
     assert.ok(covered > 20);
   });
 }
+
+test('the ground is cut exactly where stairs come up inside a house, on every device', () => {
+  const { cuts, holes } = openings(false);
+  assert.ok(cuts.size, 'there are such stairs');
+  for (const [key, rings] of cuts) {
+    const [tx, tz] = key.split('_').map(Number), tile = { ox: tx * 1000, oz: tz * 1000 };
+    const whole = flatParts(groundMesh(tile, terrain)), mesh = groundMesh(tile, terrain, rings), left = flatParts(mesh), corners = mesh.pos.length / 3;
+    assert.ok(mesh.pos.every(Number.isFinite) && mesh.idx.every((i) => i < corners) && mesh.dir.length === corners * 4);
+    const at = (parts, x, z) => parts.filter((t) => over(x, z, t)).map(([a, b, c]) => {
+      const n = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), u = ((x - a[0]) * (c[1] - a[1]) - (z - a[1]) * (c[0] - a[0])) / n, v = ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])) / n;
+      return a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
+    });
+    let gone = 0;
+    for (const ring of rings) {
+      const c = [0, 1, 2, 3].map((i) => [ring[i * 2], ring[i * 2 + 1]]), [o, p, , q] = c, l = Math.hypot(p[0] - o[0], p[1] - o[1]), w = Math.hypot(q[0] - o[0], q[1] - o[1]);
+      // On the edge of a tile hangs a curtain, which would stay in the opening. Nobody needs that so far.
+      assert.ok(c.every((r) => r.every((n) => n > 1 && n < 999)), 'an opening on the edge of a tile');
+      gone += l * w;
+      for (let a = -3; a <= l + 3; a += 0.31) {
+        for (let b = -3; b <= w + 3; b += 0.29) {
+          const x = o[0] + ((p[0] - o[0]) * a) / l + ((q[0] - o[0]) * b) / w, z = o[1] + ((p[1] - o[1]) * a) / l + ((q[1] - o[1]) * b) / w;
+          const out = Math.max(-a, a - l, -b, b - w), is = at(left, x, z);
+          if (out < -0.005) assert.deepEqual(is, [], 'the ground sticks into the stairs');
+          else if (out > 0.005) assert.ok(is.length && is.every((h) => Math.abs(h - at(whole, x, z)[0]) < 0.01), `the ground is missing ${out.toFixed(2)} m beside the stairs`);
+        }
+      }
+      // The picture of the ground has one dot for a metre or two: a hole painted there has a soft edge, which looks like water.
+      for (const painted of holes.get(key) ?? []) for (let i = 0; i < painted.length; i += 2) assert.ok(Math.hypot(painted[i] - o[0], painted[i + 1] - o[1]) > 12, 'the opening is painted as well');
+    }
+    assert.ok(Math.abs(area(whole) - area(left) - gone) < 0.1, `${(area(whole) - area(left)).toFixed(2)} m2 are gone, not ${gone.toFixed(2)}`);
+    // No corner lies on the edge of another triangle, or the sky shines through there in single dots.
+    const all = left.flat();
+    for (const t of left) {
+      for (let k = 0; k < 3; k++) {
+        const [a, b] = [t[k], t[(k + 1) % 3]], dx = b[0] - a[0], dz = b[1] - a[1], long = Math.hypot(dx, dz);
+        for (const p of all) {
+          const s = ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / long, off = Math.abs((p[0] - a[0]) * dz - (p[1] - a[1]) * dx) / long;
+          assert.ok(s < 0.002 || s > long - 0.002 || off > 5e-4, `a corner at ${p.map((n) => n.toFixed(2))} on the edge of another triangle`);
+        }
+      }
+    }
+  }
+});

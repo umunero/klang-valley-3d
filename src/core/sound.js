@@ -741,7 +741,7 @@ export class Sound {
     const { game } = this;
     const { travel, player } = game;
     if (travel?.ride) return 'train';
-    if (travel?.room || travel?.at) return 'tile';
+    if (travel?.station) return 'tile';
     const ground = game.terrain?.at(player.x, player.z) ?? player.y;
     return player.y - ground < 0.1 && this.around.lawn(game.world, player.x, player.z) ? 'grass' : 'street'; // a pavement is higher
   }
@@ -749,7 +749,7 @@ export class Sound {
   footfall(floor, options) {
     const { travel } = this.game;
     const under = !!travel?.room && !travel.ride;
-    const echo = travel?.ride ? 0.1 : under ? 0.3 : travel?.at ? 0.3 : 0;
+    const echo = travel?.ride ? 0.1 : travel?.station ? 0.3 : 0;
     footstep(this, floor, { echo, long: under, ...options });
   }
 

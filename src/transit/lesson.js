@@ -3,6 +3,7 @@
 // Where the facts come from is listed in docs/how-to-travel.md.
 
 import { RAPID, SHAH_ALAM } from './faretable.js';
+import { passages, platformNo } from './passage.js';
 
 // KLIA Transit, adult single fares in ringgit, from https://www.kliaekspres.com/products-fares/klia-transit
 const KLIA = {
@@ -191,13 +192,19 @@ export function lesson(network, route, pay = 'token') {
   function platform(g, leg, part) {
     const line = lines[g.line];
     add('platform', leg, `Find the platform to ${towards(g)}`, [
-      `The signs show where the train ends, not your stop. Yours goes to ${towards(g)}.${g.any ? ' Both stop where you want to go, so take the first one.' : ''}`,
+      `The signs show where the train ends, not your stop. Yours goes to ${towards(g)}${place(g)}.${g.any ? ' Both stop where you want to go, so take the first one.' : ''}`,
       'Wait behind the yellow line. Let people get off first, then get on.',
     ], {
       line: g.line, d: g.d, any: g.any, towards: towards(g), station: g.stations[0], system: part.system,
       every: Math.round(line.headway / (g.any ? 2 : 1) / 60),
       tip: WOMEN[line.id] ?? 'On escalators stand on the left and leave the right side free.',
     });
+  }
+
+  // ', platform 2, Ampang Line' where the platform is known and trains of two lines stop at it.
+  function place(g) {
+    const st = stations[g.stations[0]];
+    return passages(stations).has(st.id) ? `: platform ${platformNo(st, g.d)}, ${lineName(g).replace(/^LRT /, '')}` : '';
   }
 
   function rideTo(g, leg, n) {
@@ -215,10 +222,26 @@ export function lesson(network, route, pay = 'token') {
     const line = lines[next.line];
     const name = stations[next.stations[0]].name;
     const thing = passOf(part.system, pay);
+    const steps = change?.same ? [] : onFoot(legs[ride], next);
+    if (steps.length) {
+      add('change', leg, `Change to the ${lineName(next)}`, [
+        `Follow the signs for number ${line.no}. It is ${minutes(change?.seconds ?? 60)} on foot.`, ...steps.map((s) => `${s}.`),
+        `Do not go out through a gate. Your ${thing} is still good.`,
+      ], { line: next.line, seconds: change?.seconds ?? 0, station: next.stations[0], same: false });
+      return;
+    }
     add('change', leg, `Change to the ${lineName(next)}`, [
       change?.same ? 'Stay on this platform. Your next train stops here too.' : `Follow the signs for number ${line.no}${change && change.from.name !== name ? ` to ${name}` : ''}. It is ${minutes(change?.seconds ?? 60)} on foot.`,
       change?.same ? null : `Do not go out through a gate. Your ${thing} is still good.`,
     ], { line: next.line, seconds: change?.seconds ?? 0, station: next.stations[0], same: !!change?.same });
+  }
+
+  // The way from one train to the next in single steps, where it is known.
+  function onFoot(last, next) {
+    const from = stations[last.stations.at(-1)], to = stations[next.stations[0]], passage = passages(stations).get(from.id);
+    if (!passage || passage !== passages(stations).get(to.id)) return [];
+    const stop = (g, st) => lines[g.line].stops[g.d].find((q) => q.station === st);
+    return passage.tell(stop(last, from), stop(next, to), `${lineName(next).replace(/^LRT /, '')} to ${towards(next)}`);
   }
 
   function leaveGate(part, leg) {

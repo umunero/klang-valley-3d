@@ -2,7 +2,8 @@
 
 import { gunzip } from './core/inflate.js';
 
-export const DATA = `${import.meta.env.BASE_URL}data/`;
+// The tests read this file without Vite.
+export const DATA = `${(import.meta.env ?? { BASE_URL: '/' }).BASE_URL}data/`;
 
 // __STAMP__ is a mark for the state of the map files, see vite.config.js. With __TEXT__ all of them are
 // plain JSON: transit.bin.json in place of transit.bin (see scripts/build-claude.mjs).

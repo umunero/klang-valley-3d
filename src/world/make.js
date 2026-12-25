@@ -60,6 +60,8 @@ function pave(tile) {
 // with job.paper in the light colours of the map screen.
 // job.plain: for weak devices, with fewer details.
 // job.way: only a way on foot, { from, to }.
+// job.holes, job.cuts: openings in the ground, the first ones painted, with a soft edge that thick walls have to cover,
+// the others cut exactly.
 export function* makeTile(tile, job, terrain) {
   if (job.map) return { image: paintMap(tile, job.size, job.paper) };
   if (job.way) return { way: yield* findWay(tile, job.way, terrain) };
@@ -72,7 +74,7 @@ export function* makeTile(tile, job, terrain) {
   const plan = {};
   const trees = plantTrees(tile, terrain, detail, job.trees, job.avoid, plan);
   yield;
-  const ground = groundMesh(tile, terrain);
+  const ground = groundMesh(tile, terrain, job.cuts), open = [...(job.holes ?? []), ...(job.cuts ?? [])];
   ground.uv = new Float32Array((ground.pos.length / 3) * 2);
   for (let i = 0; i < ground.uv.length / 2; i++) {
     ground.uv[i * 2] = ground.pos[i * 3] / TILE;
@@ -80,13 +82,14 @@ export function* makeTile(tile, job, terrain) {
   }
   ground.ball = balls(ground, [0, ground.idx.length]);
   const image = paintGround(tile, job.paint, detail, trees);
+  for (const ring of job.cuts ?? []) tile.areas.push({ kind: 99, rings: [ring] }); // no grass there, and a hole on the map
   yield;
   const buildings = buildBuildings(city, terrain, detail, near ? walls : null, plain);
   if (buildings) buildings.lists = [squares(buildings)];
   yield;
   const roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
   if (roads.mesh) {
-    if (job.holes) cutOut(roads.mesh, job.holes); // no path over the stairs of a station
+    if (open.length) cutOut(roads.mesh, open); // no path over the stairs of a station
     // First what throws shadows, then the flat streets. Weak devices draw no shadows, so there it is one list.
     const { high, idx } = roads.mesh, cuts = plain || !high || high === idx.length ? [0, idx.length] : [0, high, idx.length];
     roads.mesh.lists = cuts.slice(1).map((to, i) => squares(roads.mesh, cuts[i], to));

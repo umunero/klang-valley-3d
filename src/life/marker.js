@@ -6,7 +6,8 @@ import { clamp, ease } from '../core/math.js';
 
 const YELLOW = new THREE.Color(0xffc62b).multiplyScalar(1.5);
 const STEPS = 18, GAP = 5; // small arrows on the ground, and the metres between them
-const pos = new THREE.Vector3(), turn = new THREE.Quaternion(), size = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), put = new THREE.Matrix4();
+const INSIDE = 1.7, SMALL = 0.62; // the same in a station: closer together and smaller
+const pos = new THREE.Vector3(), turn = new THREE.Quaternion(), lean = new THREE.Quaternion(), size = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0), across = new THREE.Vector3(0, 0, 1), put = new THREE.Matrix4();
 
 function chevron() {
   const shape = new THREE.BufferGeometry();
@@ -63,10 +64,32 @@ export class Marker {
         steps.setMatrixAt(n++, put.compose(pos, turn, size));
       }
     }
+    if (guide.target && guide.path?.lefts) n = this.indoors(guide.path, guide.game.player, clock);
     steps.visible = n > 0;
     if (!n) return;
     steps.count = n;
     steps.instanceMatrix.needsUpdate = true;
+  }
+
+  // From the player's feet through a station and up and down its stairs. They lie still as well: they are
+  // counted from the end of the way.
+  indoors({ points, lefts }, player, clock) {
+    let n = 0, ax = player.x, ay = player.y, az = player.z, left = lefts[0] + Math.hypot(points[0].x - ax, points[0].y - ay, points[0].z - az);
+    let s = Math.floor((left - 0.9) / INSIDE) * INSIDE;
+    for (let i = 0; i < points.length && n < STEPS; i++) {
+      const b = points[i], dx = b.x - ax, dy = b.y - ay, dz = b.z - az, flat = Math.hypot(dx, dz), long = Math.hypot(flat, dy) || 1;
+      const end = left - long;
+      for (; s >= end && s > 0.4 && n < STEPS; s -= INSIDE) {
+        const t = (left - s) / long;
+        // On stairs a little higher, above the edges of the steps.
+        pos.set(ax + dx * t, ay + dy * t + (Math.abs(dy) > 0.3 ? 0.2 : 0.07), az + dz * t);
+        turn.setFromAxisAngle(up, -Math.atan2(dz, dx)).multiply(lean.setFromAxisAngle(across, Math.atan2(dy, flat)));
+        size.setScalar(SMALL * (1 + 0.2 * Math.sin(clock * 5 - n * 0.7)) * clamp((STEPS - n) / 5, 0.35, 1));
+        this.steps.setMatrixAt(n++, put.compose(pos, turn, size));
+      }
+      [ax, ay, az, left] = [b.x, b.y, b.z, end];
+    }
+    return n;
   }
 
   update(dt, guide, camera, clock) {

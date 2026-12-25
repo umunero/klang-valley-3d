@@ -1,0 +1,109 @@
+// The rooms of a station, as far as the camera behind somebody has to know them (see Follow in src/life/player.js): where they
+// are, how high the ceiling is, and where stairs lead from one to the next. roomsOf() makes them for every station. A way on
+// foot between two stations has its own, see passage.js.
+//
+// A room is { id, f, u0, u1, v0, v1, y, high }. f: which station its coordinates belong to, y: the floor, high: from there up to
+// the ceiling. Stairs rise along 'u' or 'v', from y at the foot to y2 at the head. What only some have:
+//   max: the camera is no further away there
+//   shaft: stairs without a ceiling of their own, open up to that of the room above
+//   cap: here the ceiling of the stairs ends and that of the room above begins
+//   rail: a handrail leads down the middle, or the edges of two escalators
+
+import { EXIT, FLOOR, STAIR } from '../../shared/station.js';
+
+const TALL = 2.6; // somebody this far above a floor is not in that room
+const STOREY = 2.9; // rooms further up or down are on another level
+const UNDER = 0.35; // between the camera and a ceiling
+const EAVES = 0.3; // so far the roofs over stairs and ways to the street reach over their ends
+export const ROOF = 2.75; // from the floor of these ways up to their roof
+
+// So far from the middle of a station on the ground the roof over its platforms begins: there the stairs up to the hall are low
+// enough to pass below it. Up to there they have a roof of their own.
+export const roofFrom = (L) => Math.max(...L.stairs.map((q) => Math.abs(q.u1))) - 1;
+
+export class Rooms {
+  constructor(stations, parts) {
+    this.stations = stations;
+    this.parts = parts;
+    this.around = parts; // also those next to them, which only the camera has to know
+    this.spot = { ceiling: Infinity, rail: false, outside: true };
+    this.view = { roof: 0, max: 0, sides: null, rooms: this };
+  }
+
+  // The one somebody is in, or null.
+  part(x, y, z) {
+    for (const p of this.parts) {
+      const st = this.stations[p.f], dx = x - st.x, dz = z - st.z;
+      const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+      if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
+      const up = y - floorOf(p, u, v);
+      if (up > -0.8 && up < TALL) return p;
+    }
+    return null;
+  }
+
+  // What the camera behind somebody at height y has to know about its own place: how high the ceiling is there, and
+  // whether something leads down the middle of the stairs.
+  place(x, z, y) {
+    const { spot } = this;
+    spot.ceiling = Infinity;
+    spot.rail = false;
+    spot.outside = true;
+    for (const p of this.around) {
+      const st = this.stations[p.f], dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+      if (u < p.u0 || u > p.u1 || v < p.v0 || v > p.v1) continue;
+      const floor = floorOf(p, u, v);
+      if (Math.abs(floor - y) > STOREY) continue;
+      if (!p.shaft && !(floor + p.high > p.cap)) spot.ceiling = floor + p.high;
+      spot.rail = !!p.rail;
+      spot.outside = false;
+      break;
+    }
+    return spot;
+  }
+
+  // The same for somebody in a room: how high the camera may go, and how far away it may be.
+  from(p, x, z) {
+    const { view } = this, st = this.stations[p.f], dx = x - st.x, dz = z - st.z;
+    view.roof = floorOf(p, dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx) + p.high - UNDER;
+    view.max = p.max ?? 3.4;
+    return view;
+  }
+}
+
+// Height of the floor in a part. Stairs rise along u or v, from y at the foot to y2 at the head.
+export function floorOf(p, u, v) {
+  if (p.y2 === undefined) return p.y;
+  const at = p.along === 'v' ? v : u;
+  return p.y + (p.y2 - p.y) * Math.max(0, Math.min(1, (at - p.foot) / (p.head - p.foot)));
+}
+
+const between = (a, b, more = 0) => [Math.min(a, b) - more, Math.max(a, b) + more];
+
+// The covered ways from the hall of a station to the street: a bridge and stairs each, see walkwayShell() in stations.js.
+export function waysOut({ st, L, exits }, f = 0) {
+  const hall = st.y + L.hall.y, w = EXIT / 2;
+  return exits.flatMap(({ u, side, dir, drop, shape: { start, corner, top, foot } }) => {
+    const [v0, v1] = between(start[1], corner[1] + side * w), bridge = { id: 'bridge', f, u0: u - w - EAVES, u1: u + w + EAVES, v0, v1, y: hall, high: ROOF };
+    if (drop < 0.4) return [bridge];
+    const k = dir ? 0 : 1, long = between(top[k], foot[k] + Math.sign(foot[k] - top[k]) * EAVES), wide = between(corner[1 - k], corner[1 - k], w + EAVES);
+    const [[a0, a1], [c0, c1]] = dir ? [long, wide] : [wide, long];
+    return [{ id: 'down', f, u0: a0, u1: a1, v0: c0, v1: c1, along: dir ? 'u' : 'v', foot: foot[k], head: top[k], y: hall - drop, y2: hall, high: ROOF }, bridge];
+  });
+}
+
+export function roomsOf(s) {
+  const { st, L, kind } = s, long = L.long + 5, platform = { id: 'platform', f: 0, u0: -long, u1: long, v0: L.v0, v1: L.v1, y: st.y + FLOOR, high: 3.35, max: 3.8 };
+  if (kind === 'under') return (st.stacked ? st.ys : [st.y]).map((y) => ({ ...platform, y: y + FLOOR, high: 3.9, max: 3.4 }));
+  const raised = kind === 'high', y = st.y + L.hall.y, hall = { id: 'hall', f: 0, u0: -L.hall.u, u1: L.hall.u, v0: L.v0, v1: L.v1, y, high: raised ? 3.35 : 3.28, max: 3.2 };
+  // Stairs come before the rooms at their ends, where they begin.
+  const stairs = L.stairs.map(({ v, u0, u1 }) => {
+    const [a, b] = between(u0, u1), up = raised ? { foot: u0, head: u1, y, y2: platform.y, high: 3.3, shaft: true } : { foot: u1, head: u0, y: platform.y, y2: y, high: ROOF };
+    return { id: 'stairs', f: 0, u0: a, u1: b, v0: v - STAIR / 2, v1: v + STAIR / 2, along: 'u', ...up };
+  });
+  const rooms = [...stairs, ...waysOut(s), hall];
+  if (raised) return [...rooms, platform];
+  // On the ground the platforms have no roof in the middle, below the hall.
+  const from = roofFrom(L);
+  return [...rooms, { ...platform, u1: -from }, { ...platform, u0: from }, { ...platform, u0: -from, u1: from, high: L.hall.y - 0.45 - FLOOR }];
+}
