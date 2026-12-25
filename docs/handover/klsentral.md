@@ -185,6 +185,12 @@ a long glass-sided bridge (3:10) to the monorail platform (3:29). About 280 m.
    `tests/klsentral-hall.test.js` compares them with the real `lifts`.
 5. Not mine, only seen: KT1 exit "C" on Jalan Tun Sambanthan (-2653, 2779) is not confirmed wrong; Street View shows the NU Sentral podium
    with a taxi drop-off and no ERL sign.
+6. **A post of the usual roof hides the poster in the middle of the back wall of KJ15** (found by the check over all stations, 25 December 2026): on both
+   platforms (u 0, v -8.65 and 8.51) a post of the usual wing roof stands 24 cm wide over the poster, which is 88 cm wide. Both rows are made by the shared code
+   with `range()`: posts `range(from + 2, to - 2, 9)` in `roofs()` / `wingRoof`, posters `range(from + 5, to - 5, 9)` in the back wall of `platformInside`. For a
+   platform of `long` 39 (72 m trains) both rows have a member at u 0. A station file cannot move the usual posts, so nothing was changed here. Abdullah Hukum
+   has its own roof and is mended in its file (PR 11). For the shared code one line does it, in the loop of the posters: skip the poster (or hang it
+   at the next free place) when `postsOf(s).some((q) => Math.abs(q - u) < 0.8)`; or let the posters of the back wall use `standsOn()`, which already keeps clear of the posts.
 
 ## Questions for the owner
 

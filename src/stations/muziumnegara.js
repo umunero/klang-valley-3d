@@ -151,4 +151,7 @@ export default {
   id: 'muziumnegara', x: -2720, z: 2370, r: 200,
   bare: [],
   boards, entrances, hall, seat: 0x33363b, far, near,
+  // The shaft over the escalators at the platform: the white of the ceiling, not the blue-grey of the usual station, so that it does not look like a closed
+  // wall. (`inside.stairs` is read once the branch `roof-light` is in; before that it does nothing.)
+  inside: { stairs: 0xeef0ef },
 };

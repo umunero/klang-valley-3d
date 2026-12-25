@@ -38,7 +38,9 @@ export const THINGS = [
   ['signpost', -2648, 2770, 0.2], ['pylon', -2640, 2775, 0.45], ['stop', -2667, 2789, 1],
 ];
 // Rows of parked motorbikes under the monorail: klia2 says they stand in the open space under the station.
-export const BIKES = [[at(-16, 7), at(-4, 7)], [at(6, 7), at(16, 7)]];
+// They stand 9.8 m from the monorail (v), beyond the stairs of the exits: the stairs of exit A of the monorail run along the platform at 4.7 to 7.9 m,
+// and the entrance C of KT1 comes up at about 7.3 m. The test in klsentral.test.js keeps 4 m in front of every exit free.
+export const BIKES = [[at(-16, 9.8), at(-4, 9.8)], [at(6, 9.8), at(16, 9.8)]];
 
 // The building of pink-brown granite with rows of arches, next to the road (22.6 m high on the map): its four walls from the ground to
 // the top in bands: a dark base, then granite and a dark slit for each floor, so that from far away the rows of arches show.
