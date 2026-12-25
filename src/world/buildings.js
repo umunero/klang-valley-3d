@@ -176,14 +176,17 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
       pitchedRoof(face, box, top, color, roof);
       continue;
     }
-    if (b.bridge) footbridge(face, mesh, b.rings, bottom, top, color, put, detail, plain);
+    if (b.bridge) {
+      footbridge(face, mesh, b.rings, bottom, top, color, put, detail, plain, (x, z) => terrain.at(ox + x, oz + z) - 0.3);
+      continue;
+    }
     flat(mesh, b.rings, top, true, roof, ROOF, put);
     if (b.min > 0 && detail > 0) flat(mesh, b.rings, bottom, false, style === STYLE.canopy ? color : [150, 150, 146], PLAIN, put);
     if (detail < 2) continue;
 
     // Posts under roofs and under buildings that a road passes through.
     if (b.min > 2) {
-      const w = style === STYLE.canopy && !b.bridge ? 0.13 : 0.35;
+      const w = style === STYLE.canopy ? 0.13 : 0.35;
       const every = Math.max(2, Math.ceil(outer.length / 24) * 2);
       for (let i = 0; i < outer.length; i += every) {
         const l = Math.hypot(cx - outer[i], cz - outer[i + 1]) || 1;
@@ -209,9 +212,8 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
   return out;
 }
 
-// A covered footbridge has no walls with windows: solid sides up to the chest, open above them, and a roof on thin posts. The outside of
-// the roof and the bottom are drawn like those of other buildings.
-function footbridge(face, mesh, rings, bottom, top, color, put, detail, plain) {
+// A covered footbridge has no walls with windows: solid sides up to the chest, open above them, and a roof on thin posts.
+function footbridge(face, mesh, rings, bottom, top, color, put, detail, plain, ground) {
   const side = bottom + 1.3, edge = top - 0.3, thick = 0.12;
   for (const r of rings) {
     for (let i = 0; i < r.length; i += 2) {
@@ -230,9 +232,13 @@ function footbridge(face, mesh, rings, bottom, top, color, put, detail, plain) {
         const [x, z] = at((len * (p + 0.5)) / n, 0.1);
         block(face, x, z, 0.08, 0.08, dx, dz, side - 0.1, edge + 0.1, [122, 130, 137], false);
       }
+      const [x, z] = at(0.6, 0.6); // a column of concrete at each corner
+      block(face, x, z, 0.35, 0.35, dx, dz, ground(x, z), bottom, [205, 205, 200], false);
     }
   }
+  flat(mesh, rings, top, true, color, ROOF, put);
   if (detail === 0) return;
+  flat(mesh, rings, bottom, false, color, PLAIN, put);
   flat(mesh, rings, bottom + 0.15, true, [168, 166, 160], PLAIN, put);
   flat(mesh, rings, edge, false, color, PLAIN, put);
 }

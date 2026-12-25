@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR } from '../shared/station.js';
-import { built } from './built.js';
+import { built, painted } from './built.js';
 
 const THICK = 0.03; // of a rod
 const HIGH = FLOOR + 3.5; // boards over a platform end below this. What hangs higher belongs to a ticket hall over the platforms
@@ -58,5 +58,15 @@ test('over the head of the stairs hangs a board, not only a picture in the air',
   for (const q of L.stairs) {
     const x = st.tx * q.u1 - st.tz * q.v, z = st.tz * q.u1 + st.tx * q.v;
     assert.equal(all.filter((r) => Math.hypot(r[0] - x, r[1] - z) < 0.7).length, 2, `stairs at ${q.u1.toFixed(1)}, ${q.v.toFixed(1)}`);
+  }
+});
+
+test('no post of the roof stands before a poster on the wall behind the platform', () => {
+  for (const code of ['KJ15', 'KJ22', 'KJ7']) {
+    const s = built(code), round = (list) => [...new Set(list.map(([u, , v]) => `${u.toFixed(2)} ${Math.sign(v)}`))].map((q) => q.split(' ').map(Number));
+    const frames = round(painted(s, 0x2a2e33, 'inner').filter(([, y]) => y > FLOOR + 1.1 && y < FLOOR + 3.1)), posts = round(painted(s, 0xb4bbc0, 'outer').filter(([, y]) => Math.abs(y - FLOOR) < 0.01));
+    const posters = frames.filter(([u, side]) => frames.some(([w, other]) => other === side && Math.abs(w - u - 1.1) < 0.02));
+    assert.ok(posters.length > 3 && posts.length > 3, `${code}: ${posters.length} posters, ${posts.length} edges of posts`);
+    for (const [u, side] of posters) assert.ok(!posts.some(([w, other]) => other === side && w > u + 0.05 && w < u + 1.05), `${code}: a post before the poster at ${(u + 0.55).toFixed(1)}`);
   }
 });
