@@ -12,28 +12,130 @@ import { ends, gates, stands } from './parts.js';
 
 const MAROON = 0x8e2434, STEEL = 0xc2c8cb, PANEL = 0xdcdfe0, DARK = 0x2a2d31, GLASS = 0x9fc4cc, LAMP = 0xfff4dc, YELLOW = 0xf2c40e;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
+const RED_LED = 0xff3a2a;
+const FLAPS = gates('flap', { body: 0xc9cfd2, top: 0x2a2d31, wing: 0xb3203a, fence: 'glass', rail: STEEL });
 const along = (a, b, step) => Array.from({ length: Math.ceil((b - a) / step) + 1 }, (_, i) => Math.min(b, a + i * step));
 
+// The gates, and over them a dark box on two rods from the ceiling, with a red lit slot and red letters, readable from both sides.
+function* gatesAndSign(t, facts) {
+  yield* FLAPS(t, facts);
+  const { b, plain, L } = t, { wide, from, to } = facts;
+  const top = L.raised ? -2.05 - L.hall.y : 3.28, z = (from + to) / 2, x = wide / 2 - 0.3, y = top - 0.95;
+  b.use(DARK, KIND.paint, HALL).box(-x, x, y, y + 0.34, z - 0.09, z + 0.09);
+  b.use(RED_LED, KIND.screen, { glow: 0.95 });
+  b.box(-x + 0.06, x - 0.06, y + 0.03, y + 0.07, z + 0.09, z + 0.096, 'Z').box(-x + 0.06, x - 0.06, y + 0.03, y + 0.07, z - 0.096, z - 0.09, 'z');
+  t.sign('led', 0, y + 0.09, z + 0.1, 2, 0.25);
+  t.sign('led', 0, y + 0.09, z - 0.1, -2, 0.25);
+  if (plain) return;
+  b.use(STEEL, KIND.steel, HALL);
+  for (const k of [-1, 1]) b.box(k * (x - 0.4) - 0.015, k * (x - 0.4) + 0.015, y + 0.34, top, z - 0.015, z + 0.015, 'xXzZ');
+}
+
+// One long vault over the tracks and both platforms. Dark panels below, white ribbed sheet above, a strip of glass along the top,
+// a maroon band at each eave, white ribs and rows of lights that hang down.
+// What a station with another roof can change: sheet ([colour, kind] of the sheet above), under (the colour of the panels below), band (at
+// the eaves), rib and ribEvery (the colour of the ribs on top, and the metres between them), skylight (a strip of glass along the top),
+// lean (1: the top is in the middle, less than 1: it moves towards the first side, like a wing), droop (0 to 1: how much lower the roof is at
+// the two ends),
+// and extra: `*(tools, shape) {}` draws more.
+export const roofOf = ({ sheet = [0xe6e9ea, KIND.ribs], under = 0x80868c, band = MAROON, rib = 0xcfd4d6, ribEvery = 10, skylight = true, lean = 1, droop = 0, extra } = {}) => {
+  const [sheetColor, sheetKind] = sheet;
+  const step = lean === 1 ? 2 : 1; // a rib is straight: on a bent roof it needs more pieces, or it hangs below the sheet
+  return function* roof(tools) {
+    const { b, g, L, plain } = tools;
+    const w0 = L.v0 - 0.6, w1 = L.v1 + 0.6, m = (w0 + w1) / 2, half = (w1 - w0) / 2;
+    const base = FLOOR + 3.3, rise = Math.min(4.4, half * 0.4), N = plain ? 10 : 20, gap = skylight && !plain ? 1 : 0; // gap: segments left open at the top
+    const low = (u) => 1 - droop * Math.min(1, Math.abs(u) / (L.long - 1.5)) ** 3; // 1 in the middle, less towards the ends
+    const arch = (u, lift = 0) => Array.from({ length: N + 1 }, (_, k) => {
+      const a = Math.PI * (k / N), h = Math.PI * (k / N) ** lean; // a: where it is across, h: how high it is there
+      return [u, base + Math.sin(h) ** 0.8 * rise * low(u) + lift, m - Math.cos(a) * (half + lift * 0.6)];
+    });
+    const from = -L.long + 1.5, to = L.long - 1.5, us = along(from, to, 16);
+    const inner = us.map((u) => arch(u)), outer = us.map((u) => arch(u, 0.22));
+    const keep = [[0, N / 2 - gap], [N / 2 + gap, N]]; // the two sides, without the opening at the top
+    const side = (rings, [k0, k1]) => rings.map((r) => r.slice(k0, k1 + 1));
+    let len = [0];
+    for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(inner[0][k][1] - inner[0][k - 1][1], inner[0][k][2] - inner[0][k - 1][2]));
+    for (const [k0, k1] of keep) {
+      yield;
+      const uvs = (r, k) => [[us[r - 1], len[k0 + k]], [us[r - 1], len[k0 + k + 1]], [us[r], len[k0 + k + 1]], [us[r], len[k0 + k]]];
+      b.use(sheetColor, sheetKind, { night: 0.05 }).skin(side(outer, [k0, k1]), { closed: false, uvs });
+      b.use(under, KIND.panel, { night: 0.5, lit: 0.2 }).skin(side([...inner].reverse(), [k0, k1]), { closed: false, uvs: (r, k) => uvs(us.length - r, k) });
+    }
+    if (gap) {
+      const [k0, k1] = [N / 2 - gap, N / 2 + gap];
+      g.use(0xaed4da, KIND.glass, { glow: 0.12 }).skin(side(outer, [k0, k1]), { closed: false });
+    }
+    // The two ends, between the dark and the white, and the maroon band along each eave.
+    b.use(0xb4bbbf, KIND.steel, { night: 0.3 });
+    for (const [r, flip] of [[0, false], [us.length - 1, true]]) {
+      for (let k = 0; k < N; k++) {
+        if (gap && k >= N / 2 - gap && k < N / 2 + gap) continue;
+        const q = [inner[r][k], inner[r][k + 1], outer[r][k + 1], outer[r][k]];
+        b.face(flip ? q.reverse() : q);
+      }
+    }
+    b.use(band, KIND.paint, { night: 0.4 });
+    for (const k of [0, N]) b.box(from, to, base - 0.1, base + 0.3, inner[0][k][2] - 0.1, inner[0][k][2] + 0.1, 'xXyYzZ');
+    yield;
+    // Ribs on top of the sheet, now and then, and lights that hang from them over each platform.
+    b.use(rib, KIND.steel, { night: 0.35 });
+    for (const u of along(from + 1, to - 1, plain ? 32 : ribEvery)) {
+      const r = arch(u, 0.3);
+      for (let k = 0; k < N; k += step) {
+        if (gap && k >= N / 2 - gap && k < N / 2 + gap) continue;
+        b.beam(r[k], r[k + step > N ? N : k + step], 0.14, 0.2);
+      }
+    }
+    yield;
+    if (extra) yield* extra(tools, { N, arch, inner, outer, us, from, to, m, half, base, rise, gap, len });
+    b.use(LAMP, 0, { glow: 0.95 });
+    const light = FLOOR + 3.5;
+    for (const p of L.platforms) {
+      const wide = p.edges[0] >= 0 && p.edges[1] >= 0;
+      for (let u = from + 2; u < to - 3; u += plain ? 9 : 4.5) {
+        const v = (p.a(u) + p.b(u)) / 2;
+        for (const z of wide ? [p.a(u) + 1.6, p.b(u) - 1.6] : [v]) b.box(u, u + 2.4, light - 0.03, light + 0.03, z - 0.08, z + 0.08);
+      }
+      yield;
+    }
+    if (plain) return;
+    b.use(STEEL, KIND.steel, { night: 0.4 });
+    for (const p of L.platforms) {
+      for (const u of along(from + 4, to - 4, 16)) {
+        const zs = p.edges[0] >= 0 && p.edges[1] >= 0 ? [p.a(u) + 1.6, p.b(u) - 1.6] : [(p.a(u) + p.b(u)) / 2];
+        for (const z of zs) {
+          const x = Math.acos(Math.max(-1, Math.min(1, (m - z) / half))) / Math.PI;
+          b.box(u - 0.02, u + 0.02, light + 0.03, base + Math.sin(Math.PI * x ** lean) ** 0.8 * rise * low(u), z - 0.02, z + 0.02, 'xXzZ');
+        }
+      }
+    }
+  };
+};
+
 export default {
-  codes: ['SP19', 'SP20', 'SP21', 'SP22', 'SP24', 'SP25', 'SP26', 'SP27', 'SP28', 'SP29', 'SP31'],
+  // SP24, SP26 and SP28 have a roof of their own: sripetaling-ioi.js, sripetaling-tamanperindustrian.js, sripetaling-puchongperdana.js.
+  codes: ['SP19', 'SP20', 'SP21', 'SP22', 'SP25', 'SP27', 'SP29', 'SP31'],
   // Maroon boards with white letters.
   signs: { back: '#7a1a2d', ink: '#fff', soft: '#ecd5da' },
   boards: {
     tickets: { text: 'Tiket  ·  Ticket', back: '#7a1a2d', w: 512, h: 64 },
     office: { text: 'Customer Service', back: '#7a1a2d', w: 512, h: 64 },
+    // The red letters over the gates.
+    led: { text: 'Masuk  ·  Keluar', ink: '#ff3a2a', back: '#150808', w: 512, h: 64 },
   },
 
   inside: {
     // Big dark tiles that shine: a pale line between them, and nothing else.
     *floor({ b }, { x0, x1, z0, z1 }) {
-      b.use(0x7d7772, KIND.tile, { night: 0.9 }).box(x0, x1, -0.02, 0, z0, z1, 'Y');
+      b.use(0x8a8d90, KIND.tile, { night: 0.9 }).box(x0, x1, -0.02, 0, z0, z1, 'Y');
       yield;
     },
 
     // A dark ceiling of metal panels, with two long rows of lights.
     *ceiling({ b, plain }, { x0, x1, z0, z1, high, clear }) {
       const bays = Math.max(1, Math.round((z1 - z0) / 3.2)), wide = (z1 - z0) / bays, rows = Array.from({ length: bays + 1 }, (_, i) => z0 + i * wide);
-      b.use(0x555a61, KIND.panel, { night: 0.62, lit: 0.2 });
+      b.use(0x80868c, KIND.panel, { night: 0.62, lit: 0.2 });
       for (let i = 0; i < bays; i++) for (const [p, q] of clear(rows[i], rows[i + 1])) b.face([[p, high, rows[i]], [q, high, rows[i]], [q, high, rows[i + 1]], [p, high, rows[i + 1]]]);
       yield;
       b.use(LAMP, 0, { glow: 0.9 });
@@ -67,7 +169,9 @@ export default {
     },
 
     // Stainless gates with red wings, and glass at their sides.
-    gates: gates('flap', { body: 0xc9cfd2, top: 0x2a2d31, wing: 0xb3203a, fence: 'glass', rail: STEEL }),
+    // The big walls round the stairs: a grey a little darker than the light walls, so that the block in the middle of the hall can be seen.
+    stairs: 0x9ea2a7,
+    gates: gatesAndSign,
 
     // At the end walls: a red office with a big window and a white ledge, ticket machines, a tall map, adverts.
     ends: ends({
@@ -80,7 +184,7 @@ export default {
 
   // Black tiles that shine, a red edge along the track, glass screens at the back, seats of steel.
   platform: {
-    floor: 0x554e4a, edge: MAROON, line: YELLOW,
+    floor: 0x5a5e62, edge: MAROON, line: YELLOW,
 
     // The wall behind the platform: a low panel and a screen of glass on thin steel posts.
     *back({ b, g, plain }, { wide }) {
@@ -112,74 +216,6 @@ export default {
   },
 
   shell: {
-    // One long vault over the tracks and both platforms. Dark panels below, white ribbed sheet above, a strip of glass along the top,
-    // a maroon band at each eave, white ribs and rows of lights that hang down.
-    *roof({ b, g, L, plain }) {
-      const w0 = L.v0 - 0.6, w1 = L.v1 + 0.6, m = (w0 + w1) / 2, half = (w1 - w0) / 2;
-      const base = FLOOR + 3.3, rise = Math.min(4.4, half * 0.4), N = plain ? 10 : 20, gap = plain ? 0 : 1; // gap: segments left open at the top
-      const arch = (u, lift = 0) => Array.from({ length: N + 1 }, (_, k) => {
-        const t = Math.PI * (k / N);
-        return [u, base + Math.sin(t) ** 0.8 * rise + lift, m - Math.cos(t) * (half + lift * 0.6)];
-      });
-      const from = -L.long + 1.5, to = L.long - 1.5, us = along(from, to, 16);
-      const inner = us.map((u) => arch(u)), outer = us.map((u) => arch(u, 0.22));
-      const keep = [[0, N / 2 - gap], [N / 2 + gap, N]]; // the two sides, without the opening at the top
-      const side = (rings, [k0, k1]) => rings.map((r) => r.slice(k0, k1 + 1));
-      let len = [0];
-      for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(inner[0][k][1] - inner[0][k - 1][1], inner[0][k][2] - inner[0][k - 1][2]));
-      for (const [k0, k1] of keep) {
-        yield;
-        const uvs = (r, k) => [[us[r - 1], len[k0 + k]], [us[r - 1], len[k0 + k + 1]], [us[r], len[k0 + k + 1]], [us[r], len[k0 + k]]];
-        b.use(0xe6e9ea, KIND.ribs, { night: 0.05 }).skin(side(outer, [k0, k1]), { closed: false, uvs });
-        b.use(0x555a61, KIND.panel, { night: 0.5, lit: 0.2 }).skin(side([...inner].reverse(), [k0, k1]), { closed: false, uvs: (r, k) => uvs(us.length - r, k) });
-      }
-      if (gap) {
-        const [k0, k1] = [N / 2 - gap, N / 2 + gap];
-        g.use(0xaed4da, KIND.glass, { glow: 0.12 }).skin(side(outer, [k0, k1]), { closed: false });
-      }
-      // The two ends, between the dark and the white, and the maroon band along each eave.
-      b.use(0xb4bbbf, KIND.steel, { night: 0.3 });
-      for (const [r, flip] of [[0, false], [us.length - 1, true]]) {
-        for (let k = 0; k < N; k++) {
-          if (gap && k >= N / 2 - gap && k < N / 2 + gap) continue;
-          const q = [inner[r][k], inner[r][k + 1], outer[r][k + 1], outer[r][k]];
-          b.face(flip ? q.reverse() : q);
-        }
-      }
-      b.use(MAROON, KIND.paint, { night: 0.4 });
-      for (const k of [0, N]) b.box(from, to, base - 0.1, base + 0.3, inner[0][k][2] - 0.1, inner[0][k][2] + 0.1, 'xXyYzZ');
-      yield;
-      // Ribs on top of the sheet, now and then, and lights that hang from them over each platform.
-      b.use(0xcfd4d6, KIND.steel, { night: 0.35 });
-      for (const u of along(from + 1, to - 1, plain ? 32 : 10)) {
-        const r = arch(u, 0.3);
-        for (let k = 0; k < N; k += 2) {
-          if (gap && k >= N / 2 - gap && k < N / 2 + gap) continue;
-          b.beam(r[k], r[k + 2 > N ? N : k + 2], 0.14, 0.2);
-        }
-      }
-      yield;
-      b.use(LAMP, 0, { glow: 0.95 });
-      const light = FLOOR + 3.5;
-      for (const p of L.platforms) {
-        const wide = p.edges[0] >= 0 && p.edges[1] >= 0;
-        for (let u = from + 2; u < to - 3; u += plain ? 9 : 4.5) {
-          const v = (p.a(u) + p.b(u)) / 2;
-          for (const z of wide ? [p.a(u) + 1.6, p.b(u) - 1.6] : [v]) b.box(u, u + 2.4, light - 0.03, light + 0.03, z - 0.08, z + 0.08);
-        }
-        yield;
-      }
-      if (plain) return;
-      b.use(STEEL, KIND.steel, { night: 0.4 });
-      for (const p of L.platforms) {
-        for (const u of along(from + 4, to - 4, 16)) {
-          const zs = p.edges[0] >= 0 && p.edges[1] >= 0 ? [p.a(u) + 1.6, p.b(u) - 1.6] : [(p.a(u) + p.b(u)) / 2];
-          for (const z of zs) {
-            const t = Math.acos(Math.max(-1, Math.min(1, (m - z) / half)));
-            b.box(u - 0.02, u + 0.02, light + 0.03, base + Math.sin(t) ** 0.8 * rise, z - 0.02, z + 0.02, 'xXzZ');
-          }
-        }
-      }
-    },
+    roof: roofOf(),
   },
 };
