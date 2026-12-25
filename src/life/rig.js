@@ -61,7 +61,8 @@ const PI = Math.PI, TAU = Math.PI * 2;
 
 // Where a hand goes, in the standing body (x forward, y up, z to the right). The strap is fixed to the train: the body may sink or rise under it.
 // The phone and the lap go with the body.
-export const STRAP = [0.18, 1.7, 0.24]; // a strap or the rail above, in a train that moves
+export const STRAP = [0.18, 1.7, 0.24]; // a strap or the rail above, in a train that moves, when nobody tells where it is
+const RAIL = 1.84; // the rail above the aisle of a train is 1.87 m high
 const PHONE = [0.27, 1.19, 0.09]; // the phone, in front of the chest
 const LAP = [0.2, 0.99, 0.12]; // a hand on the lap, on the top of a thigh
 
@@ -102,7 +103,11 @@ export class Rig {
     this.lastVy = 0;
     this.fresh = 2; // pictures until the speed is known
     this.carry = 0; // how fast the floor itself goes, in a train
-    this.grip = 0; // a hand holds on above (0 to 1)
+    this.hold = 0; // the train goes fast enough to hold on, and it has not stopped
+    this.grip = this.gripL = this.gripR = 0; // a hand holds on above (0 to 1)
+    this.gx = STRAP[0]; // where it holds on
+    this.gy = STRAP[1];
+    this.gz = STRAP[2];
     this.phone = 0; // the phone is out (0 to 1)
     this.pushF = this.pushS = 0; // the lean into what the floor does: forward and to the right
     this.dirX = 1; // which way the train goes, in the world
@@ -128,7 +133,7 @@ export class Rig {
     knee = lerp(knee, lead ? -1.1 : -0.6, air);
     pitch = lerp(pitch, -0.3, air);
     hip = lerp(hip, 1.5, sit);
-    knee = lerp(knee, -1.5, sit);
+    knee = lerp(knee, -1.2, sit); // the feet a little in front of the knees
     pitch = lerp(pitch, 0, sit);
     a[t + 2] = hip;
     a[t] = K.out * (0.02 + 0.05 * r * g + 0.03 * sit + 0.045 * spread); // the legs are a little apart
@@ -273,9 +278,15 @@ export class Rig {
     const vy = p.vy ?? 0, rising = clamp(0.5 + vy / 8, 0, 1), turn = p.turn ?? 0;
 
     // How the world moves under the feet, and what the body feels of it
-    if (Number.isNaN(this.px)) [this.px, this.py, this.pz] = [p.x, p.y, p.z];
+    if (Number.isNaN(this.px)) {
+      this.px = p.x;
+      this.py = p.y;
+      this.pz = p.z;
+    }
     const dx = p.x - this.px, dz = p.z - this.pz, dy = p.y - this.py;
-    [this.px, this.py, this.pz] = [p.x, p.y, p.z];
+    this.px = p.x;
+    this.py = p.y;
+    this.pz = p.z;
     if (Math.abs(dx) + Math.abs(dz) + Math.abs(dy) < 4) {
       const vx = dx / dt, vz = dz / dt;
       if (this.fresh > 0) this.fresh--;
@@ -297,13 +308,32 @@ export class Rig {
     // and a hand holds on above
     const world = this.fresh > 0 ? 0 : Math.hypot(this.vx, this.vz);
     this.carry = ease(this.carry, Math.max(0, world - (p.speed ?? 0)), 6, dt);
-    const ride = smooth(1.5, 4, this.carry) * (1 - sit) * (1 - air);
-    this.grip = ease(this.grip, ride, 5, dt);
+    if (this.carry > 2) this.hold = 1;
+    else if (this.carry < 0.7) this.hold = 0;
+    const ride = this.hold * (1 - sit) * (1 - air);
     const c = Math.cos(turn), s = Math.sin(turn);
     if (world > 3) {
       this.dirX = ease(this.dirX, this.vx / world, 8, dt);
       this.dirZ = ease(this.dirZ, this.vz / world, 8, dt);
     }
+    // Which hand holds on, and where. The train code may tell where the rail is (p.railX, p.railZ: the nearest point of it, seen from the
+    // body, x ahead and z to the right); the hand on that side holds it. If nobody tells, the right hand holds something at the right.
+    // The rail lies along the way the train goes.
+    const left = p.railZ < 0, dl = Math.hypot(this.dirX, this.dirZ) || 1;
+    const bx = (this.dirX * c + this.dirZ * s) / dl, bz = (this.dirZ * c - this.dirX * s) / dl;
+    let tx = STRAP[0], ty = STRAP[1], tz = STRAP[2];
+    if (p.railZ !== undefined) {
+      const along = clamp((0.1 - p.railX) * bx + ((left ? -0.2 : 0.2) - p.railZ) * bz, -0.35, 0.35); // near the front of the shoulder
+      tx = p.railX + along * bx;
+      ty = RAIL;
+      tz = p.railZ + along * bz;
+    }
+    this.gx = ease(this.gx, tx, 8, dt);
+    this.gy = ease(this.gy, ty, 8, dt);
+    this.gz = ease(this.gz, tz, 8, dt);
+    this.gripL = ease(this.gripL, left ? ride : 0, 4, dt);
+    this.gripR = ease(this.gripR, left ? 0 : ride, 4, dt);
+    this.grip = Math.max(this.gripL, this.gripR);
     const push = (1 - g) * (1 - sit) * (1 - air);
     this.pushF = ease(this.pushF, clamp((this.ax * c + this.az * s) / 9.8, -0.14, 0.14) * push, 4, dt);
     this.pushS = ease(this.pushS, clamp((this.az * c - this.ax * s) / 9.8, -0.14, 0.14) * push, 4, dt);
@@ -367,17 +397,18 @@ export class Rig {
     let down = (1 - air) * (1 - sit) * -floor - sit * SIT;
     down += (1 - air) * r * g * 0.04 * Math.abs(Math.cos(step));
 
-    // A hand holds on above: the right one. It slides on the rail when somebody walks
     // The hands lie on the lap when somebody sits; the right one only while it holds no phone
     for (let i = 0; i < 2; i++) {
       const K = SIDE[i], w = sit * (i === 1 ? 1 - phone : 1);
       this.reach(i, LAP[0], LAP[1], -K.out * LAP[2], -0.3, -0.6, -K.out * 0.5, w, -K.out * 1.2, 0.04, 0, 0);
       this.fist(i, w, 0.4, 0.15);
     }
-    // (the bar, a strap or the rail, lies along the way the train goes)
-    const dl = Math.hypot(this.dirX, this.dirZ) || 1;
-    this.reach(1, STRAP[0], STRAP[1] - down, STRAP[2], 0, -1, 0.3, this.grip, 0, 0.06, (this.dirX * c + this.dirZ * s) / dl, (this.dirZ * c - this.dirX * s) / dl);
-    this.fist(1, this.grip, 1.3, 0.7);
+    // A hand holds on above, and slides on the rail when somebody walks
+    for (let i = 0; i < 2; i++) {
+      const K = SIDE[i], w = i === 0 ? this.gripL : this.gripR;
+      this.reach(i, this.gx, this.gy - down, this.gz, 0, -1, -K.out * 0.3, w, 0, 0.06, bx, bz);
+      this.fist(i, w, 1.3, 0.7);
+    }
     // The phone is in the right hand, in front of the chest, a little lower when somebody sits; the palm is up, the wrist bent a little
     this.reach(1, PHONE[0], PHONE[1] - sit * 0.07, PHONE[2], -0.2, -1, 0.6, phone, -1.2, 0.04, 0, 0);
     this.fist(1, phone, 0.7, 0.2);

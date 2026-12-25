@@ -2,7 +2,7 @@
 // the owner can choose from. Shells follow the same rings as the body, a little wider, so a sleeve never leaves its arm.
 
 import { B } from './rig.js';
-import { ACCENT, ARM, BAG, BOTTOM, DARK, FOOT, HAIR, LEG, Mesh, NECK, SHOE, SKIN, SLOT, SOLE, TOP, TOP2, TORSO, TRIM, at, bone, faceX, head, hand, lerp, skullHalf, skullRing, smooth01 } from './avatar-shape.js';
+import { ACCENT, ARM, BAG, BOTTOM, DARK, FOOT, HAIR, LEG, Mesh, NECK, PLAIN, SHOE, SKIN, SLOT, SOLE, TOP, TOP2, TORSO, TRIM, at, bone, faceX, head, hand, lerp, skullHalf, skullRing, smooth01 } from './avatar-shape.js';
 
 const LIGHT = SLOT.light;
 
@@ -57,6 +57,7 @@ function legRings(s, y0, y1, t, limb = 1, flare = 0, wide = 0) {
 // ---------- the pieces of clothes ----------
 
 function shirt(m, fig, { hem, t = 0.01, flare = 0, slot = TOP, top = 1.485, sides = 20 }) {
+  if (m.level === PLAIN) t += 0.008; // with few rings the trousers would show through at the hips
   // below the hips a shirt hangs straight down
   const ring = (y) => (y < 0.92 ? [...trunk(0.92, fig, t + flare * (1 - smooth01((y - hem) / 0.09)))].map((v, i) => (i === 1 ? y : v)) : trunk(y, fig, t + flare * (1 - smooth01((y - hem) / 0.09))));
   m.tube(grid(hem, top).map(ring), { sides, slot, skin: TORSO, caps: 'none' });
