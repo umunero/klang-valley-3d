@@ -1,0 +1,71 @@
+# Hang Tuah (LRT AG9 and SP9, Monorail MR4) and LaLaport
+
+Studied on 25 December 2026 for the branch `place-imbi-hang-tuah`. Code (when built): `src/stations/hangtuah.js` and
+`src/stations/hangtuah/`, the entry `hangtuah` in `shared/stations.js` (one site, three codes).
+
+Marks as in [bukitbintang.md](bukitbintang.md): **[M]** measured in several pictures, **[R]** read off a picture by eye, **[G]** a guess.
+Photos, videos and map data are only for looking. Nothing of them is in the game or in the repository. Names are plain letters, without logos.
+
+## Sources
+
+| Short | What | Date |
+| --- | --- | --- |
+| SV | Google Street View on Jalan Hang Tuah, cars: "10 Jln Hang Tuah" (x -640, z 1925, three directions), "Jln Hang Tuah" (x -582, z 1877, two directions), the corner (x -581, z 1806), a covered path west of the LRT station (x -642, z 1983) | June and September 2024 |
+| OSM | OpenStreetMap through Overpass: the entrances, the corridors (layer 1), the covered paths, the rails | 25 December 2026 |
+| W | Wikipedia, "Hang Tuah station": levels, history, what is around | read 25 December 2026 |
+| KLW | KL Walk Guide, "LRT Hang Tuah station to LaLaport mall": the way, in words | November 2022, read 25 December 2026 |
+| Map | The map of the game (`public/data`) and the stations in `public/data/transit.bin` | as in the repository |
+
+## What the places are
+
+Two stations that are one: the **LRT** (AG9 Ampang Line, SP9 Sri Petaling Line; opened 1996) and the **monorail** (MR4; opened 31 August
+2003). Since 2012 to 2013 the paid areas are linked (W), so people change lines without a ticket, and the link goes on to LaLaport.
+
+- **LRT** (W): the platforms are below the street in a cutting, with a ticket hall on the ground above them, reached by stairs, escalators
+  and lifts; exit to Jalan Hang Tuah. OSM has the rails in a tunnel (layer -1) at the station. In the game: kind "ground", hall 5.45 m
+  above the rails, one exit A, platforms at 9.0 m from the middle.
+- **Monorail** (W): elevated, over Jalan Hang Tuah, "longer than other monorail stations"; two exits to both sides of the street, before the
+  link. In the game: kind "high" (hall 5.4 m under the rails), made-up exits B and C.
+- **The way** (KLW, OSM): LRT ticket hall, escalators up to the link, the monorail station, out through the gates on the right, over the
+  link bridge to LaLaport. "The whole walk takes about four minutes." In OSM it is one covered corridor from the monorail hall to the
+  corner at (-603, 1927) and on to LaLaport (-529, 1922); a second corridor leaves the corner towards the LRT hall through (-617, 1947)
+  and (-631, 1966) to (-605, 1985): about 80 m.
+
+| Where | OSM place (x, z) | In the frame of MR4 (u along the track towards north-east, v positive to the south-east) |
+| --- | --- | --- |
+| Exit A | -641, 1902 | u -14.9, v -16.5: west side of the street |
+| Exit B | -609, 1877 | u 25.7, v -14.6: west side, north-east end |
+| Exit C | -631, 1938 | u -30.8, v 17.3: east side, south-west end |
+| Exit D | -555, 1907 | u 47.0, v 43.4: by LaLaport, an escalator up (OSM) to the link at (-574, 1923) |
+| The corner of the links | -603, 1927 | u -2.4, v 27.2 |
+| LaLaport, west door | -529, 1922 | u 56.9, v 71.7 |
+| LaLaport north door | -407, 1816 | |
+| LaLaport south door | -414, 1986 | |
+
+The two stations are 90 m apart: MR4 at (-619, 1905), AG9 and SP9 at (-607, 1995).
+
+## What Street View shows (SV, June and September 2024)
+
+1. **The monorail station from below**: a big grey concrete box over the street with a dark underside of steel ribs, a round concrete
+   pier, scaffolding and an orange ladder on the pier. On its side a long **blue name board** "BBCC - Hang Tuah" with the three codes
+   MR4, AG9, SP9 in coloured boxes and "LRT Ampang/Sri Petaling Line". **[R]**
+2. **The hub building**, new (2012 to 2013): a white box of three levels, **horizontal louvres** in white and grey over most of its front,
+   a thin white eave at the second level, shutters at the ground; at its north end a **grey ribbed drum** with the name board. **[R]**
+3. **The LRT entrance**: a **red ribbed roof** over the entrance with a white and grey box behind it, on the east side of the street. **[R]**
+4. **A long covered path** along the west side of the street, a flat roof on slim columns and panels with a star pattern, a green
+   fence behind. **[R]**
+5. **LaLaport**: big white walls, blue banners, a curved front with a canopy at the corner, a tower with a green net being built
+   behind it (BBCC). The link bridge reaches the mall at the first floor. **[R]**
+6. South of the LRT station: shophouses (Lorong Merbau), a covered path of corrugated sheet along a white wall to the LRT station
+   from the west. **[R]**
+7. Jalan Hang Tuah: three lanes each way, a median with the concrete pier of the monorail; the black and white painted kerb. **[R]**
+
+## What the game has now, and what differs
+
+- Two usual stations with made-up exits and the usual vault roofs, 90 m apart, with no link between them.
+- The map shows no LaLaport and no hub building.
+
+## Not seen yet
+
+- The platforms, the concourse and the gates (no picture), the inside of the link, how it meets the LRT hall, the north and south front of
+  LaLaport, Victoria Institution.
