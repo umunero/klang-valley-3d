@@ -68,7 +68,7 @@ const SHELL = {
     // The posts: from the edge of the platform up and out to the eave, in pairs.
     const sides = plain ? 4 : 6, eaves = [[L.v0 - 0.04, w0 + 0.05, -1], [L.v1 + 0.04, w1 - 0.05, 1]];
     for (const u of range(-22.5, 22.6, 9)) for (const [v, to, k] of eaves) for (const d of [-0.9, 0.9]) {
-      const foot = [u + d, -0.9, v], top = [u, base - 0.14, to], knee = foot.map((c, i) => c + (top[i] - c) * 0.42);
+      const foot = [u + d, FLOOR - 0.15, v], top = [u, base - 0.14, to], knee = foot.map((c, i) => c + (top[i] - c) * 0.42);
       if (!plain) b.use(POST, KIND.paint, { night: 0.45 }).tube(foot, knee, 0.12, 0.12, sides, false);
       b.use(CREAM, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, top, 0.1, 0.1, sides, false);
     }
@@ -154,7 +154,7 @@ function* way(t, e) {
   standing(t, u0, y, vS, head * (Math.PI / 2), (o) => {
     const { b: c } = o, end = span + WAY;
     c.use(0xb9b6ae, KIND.concrete, { night: 0.3 }).box(0, end, -0.42, -0.02, -WAY - 0.15, WAY + 0.15, 'xXyzZ');
-    c.use(0x8a8f92, KIND.steel, { night: 0.3 }).box(0, end, -0.1, 0, -WAY, WAY, 'Y');
+    c.use(0xc7c9ca, KIND.tile, { night: 0.75 }).box(0, end, -0.1, 0, -WAY, WAY, 'Y');
     c.use(PALE, KIND.panel, { night: 0.35 });
     for (const k of [-1, 1]) {
       const open = !straight && k * right > 0; // where the stairs leave there is no panel
