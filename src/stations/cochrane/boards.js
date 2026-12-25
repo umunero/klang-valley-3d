@@ -1,0 +1,66 @@
+// The boards of Cochrane station. The wording comes from the walking videos (docs/places/cochrane.md, 25 December 2026): the hanging
+// signs of the lower concourse, the plate of the platform, the plate of the bus stop at Entrance A. Words only.
+
+const NIGHT = '#15181d', WHITE = '#f1f1ee', GREEN = '#1c9b4a';
+
+const words = (g, text, x, y, size, color, align = 'left', weight = 600) => {
+  g.fillStyle = color;
+  g.font = `${weight} ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+  g.textAlign = align;
+  g.textBaseline = 'middle';
+  g.fillText(text, x, y);
+};
+
+// The sign over the gates: the two platforms, one under the other, in the green of the Kajang Line.
+const platforms = { w: 600, h: 230, paint(g, w, h) {
+  g.fillStyle = WHITE;
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#d4d5d2';
+  g.fillRect(0, 0, w, h * 0.04);
+  g.fillRect(0, h * 0.96, w, h * 0.04);
+  [['1', 'Kajang'], ['2', 'Kwasa Damansara']].forEach(([n, to], i) => {
+    const y = h * (0.27 + i * 0.4);
+    g.fillStyle = GREEN;
+    g.fillRect(w * 0.04, y - h * 0.16, w * 0.92, h * 0.32);
+    words(g, `Platform ${n}`, w * 0.08, y, h * 0.17, '#ffffff', 'left', 700);
+    words(g, to, w * 0.4, y, h * 0.17, '#ffffff', 'left', 700);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = h * 0.035;
+    const x = w * 0.9;
+    g.beginPath();
+    g.moveTo(x, y - h * 0.1);
+    g.lineTo(x, y + h * 0.1);
+    g.moveTo(x - h * 0.07, y + h * 0.03);
+    g.lineTo(x, y + h * 0.1);
+    g.lineTo(x + h * 0.07, y + h * 0.03);
+    g.stroke();
+  });
+} };
+
+const exit = (letter, text, text2) => ({ w: 640, h: 150, paint(g, w, h) {
+  g.fillStyle = WHITE;
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = '#f2b705';
+  g.fillRect(w * 0.03, h * 0.14, h * 0.72, h * 0.72);
+  words(g, letter, w * 0.03 + h * 0.36, h * 0.52, h * 0.55, NIGHT, 'center', 800);
+  words(g, 'Keluar  Exit', h * 0.9 + w * 0.04, h * 0.25, h * 0.2, '#4a4d50', 'left', 500);
+  words(g, text, h * 0.9 + w * 0.04, h * 0.5, h * 0.25, NIGHT, 'left', 700);
+  words(g, text2, h * 0.9 + w * 0.04, h * 0.77, h * 0.2, '#4a4d50', 'left', 600);
+} });
+
+export const boards = {
+  platforms,
+  down12: { lines: [['1', 'Kajang', 'down'], ['2', 'Kwasa Damansara', 'down']], w: 480, h: 150, back: GREEN },
+  wayOut: { lines: [['A', 'Jalan Cochrane  MyTOWN', 'up'], ['B', 'Jalan Peel  Sunway Velocity', 'up']], w: 640, h: 190, back: WHITE, ink: NIGHT },
+  wayOutBack: { lines: [[null, 'Platform  Platform', 'down']], w: 400, h: 90, back: WHITE, ink: NIGHT },
+  toMyTown: { lines: [[null, 'MyTOWN  IKEA Cheras', 'up'], [null, 'Pintu A  Exit A', 'up']], w: 520, h: 160, back: WHITE, ink: NIGHT },
+  fromMyTown: { lines: [[null, 'Stesen MRT  MRT station', 'up']], w: 480, h: 90, back: WHITE, ink: NIGHT },
+  ticket: { lines: [[null, 'Tiket  Ticket', 'down']], w: 330, h: 90, back: WHITE, ink: NIGHT },
+  pintuA: exit('A', 'Jalan Cochrane', 'MyTOWN  Bas  Teksi'),
+  pintuB: exit('B', 'Jalan Peel', 'Sunway Velocity  Jalan Shelley'),
+  // the street
+  plaza: { text: 'MRT Cochrane', ink: '#e4e7e8', back: '#4d5459', w: 460, h: 64, weight: 600 },
+  stopA: { text: 'Stesen MRT Cochrane Pintu A', back: '#1d4f91', w: 640, h: 54 },
+  bus: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
+  myTown: { text: 'MyTOWN', ink: '#e6e7e8', back: '#3b3f44', w: 520, h: 80, weight: 700 },
+};

@@ -1,0 +1,92 @@
+// What stands in the street around Cochrane: the two white entrance buildings, the glass pyramid of the plaza between them, the bus stop
+// of Entrance A, and the fronts of MyTOWN across Jalan Cochrane. Places are from OpenStreetMap (25 December 2026), the shapes from
+// the walking videos and Street View of July 2019 (docs/places/cochrane.md).
+
+import { KIND } from '../../world/build.js';
+import { DOWN, UP, flat } from '../../world/fronts.js';
+import { LAMP, STEEL, boardAcross, busStop, clad, motorbikes, nameOn } from '../parts.js';
+
+const block = (t, x, z, a, c, lo, hi) => {
+  t.wall(x - a, z - c, x + a, z - c, lo, hi); t.wall(x + a, z - c, x + a, z + c, lo, hi);
+  t.wall(x + a, z + c, x - a, z + c, lo, hi); t.wall(x - a, z + c, x - a, z - c, lo, hi);
+};
+
+// An entrance building: a white box with a grey roof of louvers over the stairs, open at the front, with the name on the front.
+// x runs down the stairs, z to the right.
+export function entrance(t) {
+  const { b, plain } = t, w = 2.4, x0 = -6.2, x1 = 5.2, top = 4.6;
+  b.use(0xe5e7e5, KIND.panel, { night: 0.55, lit: 0.1 });
+  for (const k of [-1, 1]) {
+    b.box(x0, x1, -1.5, top, k * (w + 0.1), k * (w + 0.5), 'xXYzZ');
+    t.wall(x0, k * (w + 0.1), x1, k * (w + 0.1), -1.5, top); t.wall(x0, k * (w + 0.5), x1, k * (w + 0.5), -1.5, top);
+  }
+  b.box(x1 - 0.4, x1, -1.5, top, -w - 0.5, w + 0.5, 'xXYzZ');
+  t.wall(x1, -w - 0.5, x1, w + 0.5, -1.5, top);
+  // roof of louvers
+  b.use(0x6b7176, KIND.louver, { night: 0.5, lit: 0.05 }).box(x0 - 0.3, x1 + 0.1, top, top + 0.35, -w - 0.7, w + 0.7, 'xXyYzZ');
+  b.use(0x3c4146, KIND.paint, { night: 0.4 }).box(x0 - 0.3, x0 - 0.2, top - 0.9, top + 0.35, -w - 0.7, w + 0.7, 'xXyYzZ');
+  boardAcross(t, 'plaza', x0 - 0.22, top - 0.82, 0, 3.4, 0.47, -1);
+  // light inside
+  b.use(LAMP, 0, { glow: 0.8 }).box(x0 + 1, x1 - 1, top - 0.06, top, -0.12, 0.12, 'y');
+  if (plain) return;
+  // a grey band low on the front
+  b.use(0x8f979b, KIND.steel, { night: 0.4 }).box(x0 - 0.02, x0 + 0.02, 0, 0.45, -w - 0.5, -w - 0.1, 'xXzZ');
+  b.box(x0 - 0.02, x0 + 0.02, 0, 0.45, w + 0.1, w + 0.5, 'xXzZ');
+}
+
+// The plaza between the entrances has a glass pyramid over the upper concourse: 11 m square, 6 m high, in a steel frame.
+const PYRAMID = [1272, 2800];
+export function* pyramid(t) {
+  const { b, g, plain } = t, [px, pz] = PYRAMID, y = t.ground(px, pz), s = 5.5, h = 6;
+  const corners = [[px - s, pz - s], [px + s, pz - s], [px + s, pz + s], [px - s, pz + s]];
+  const apex = [px, y + h, pz];
+  b.use(0x5a6167, KIND.concrete, { night: 0.4 }).box(px - s - 0.3, px + s + 0.3, y - 0.3, y + 0.7, pz - s - 0.3, pz + s + 0.3, 'xXYzZ');
+  corners.forEach(([x, z], i) => {
+    const [qx, qz] = corners[(i + 1) % 4];
+    g.use(0xa9c8d0, KIND.glass, { glow: 0.06 });
+    const face = [[x, y + 0.7, z], [qx, y + 0.7, qz], apex];
+    flat(g, face, [(z + qz) / 2 - pz, 0.8, -((x + qx) / 2 - px)].map((v, k) => (k === 0 ? (qz - z) : k === 2 ? -(qx - x) : v)));
+    flat(g, face, [-(qz - z), -0.8, qx - x]);
+    b.use(STEEL, KIND.steel, { night: 0.5 }).beam([x, y + 0.7, z], apex, 0.12, 0.12);
+    if (!plain) b.beam([x, y + 0.7, z], [qx, y + 0.7, qz], 0.1, 0.1);
+  });
+  block(t, px, pz, s + 0.3, s + 0.3, y - 0.5, y + 0.7);
+  yield;
+}
+
+// MyTOWN across Jalan Cochrane: the south front of the mall (OpenStreetMap way 408780563), grey patterned panels over dark glass, with the name.
+const MYTOWN = [[1262.1, 2643.8], [1313.7, 2687.6], [1359.5, 2678]];
+export function* myTown(t) {
+  const y = t.ground(1313, 2687), top = y + 32;
+  clad(t, MYTOWN, [1300, 2560], y, [
+    { to: y + 0.6, color: 0x3a3b3d, kind: KIND.tile, night: 0.4 },
+    { to: y + 7.5, color: 0x24292d, kind: KIND.paint, night: 0.7, lit: 0.04, glow: 0.3, out: 0.1 },
+    { to: y + 8.4, color: 0x585b5e, kind: KIND.paint, night: 0.4, out: 0.8 },
+    { to: top, color: (n) => (n % 3 ? 0x8a8c8e : 0x77797c), kind: KIND.panel, night: 0.3, lit: 0.03, out: 0.3 },
+  ], { panel: 2.4, off: 0.5 });
+  yield;
+  nameOn(t, 'myTown', MYTOWN[1], MYTOWN[2], [1300, 2560], y + 10, 12, 1.9, { s: 0.35, off: 1.0, color: 0x2a2d30 });
+  yield;
+}
+
+// Bus stop of Entrance A on Jalan Cochrane, taxis' lay-by with bollards, parked motorbikes and lamps: close by.
+export function* stop(t) {
+  const { b, plain } = t;
+  busStop(t, 1237, 2718, 0, 'stopA', { buses: 'bus' });
+  yield;
+  if (!plain) {
+    motorbikes(t, [1228, 2735], [1228, 2750]);
+    motorbikes(t, [1224.5, 2736], [1224.5, 2748]);
+    b.use(0x6c7378, KIND.steel, { night: 0.4 });
+    for (const [x, z] of [[1240, 2745], [1240, 2747.5], [1240, 2750], [1240, 2752.5], [1240, 2755]]) {
+      const y = t.ground(x, z);
+      b.tube([x, y, z], [x, y + 0.85, z], 0.09, 0.09, 6, true);
+    }
+    yield;
+  }
+  for (const [x, z] of [[1252, 2750], [1268, 2790], [1285, 2848], [1262, 2770], [1280, 2830]].slice(0, plain ? 1 : 5)) {
+    const y = t.ground(x, z);
+    b.use(0x596066, KIND.steel, { night: 0.4 }).tube([x, y - 0.2, z], [x, y + 7, z], 0.09, 0.06, 6, true);
+    b.use(LAMP, 0, { glow: 0.9 }).box(x - 0.45, x + 0.45, y + 7, y + 7.08, z - 0.1, z + 0.1, 'yxXzZ');
+  }
+}
