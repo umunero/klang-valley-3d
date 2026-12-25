@@ -23,6 +23,17 @@ for (const code of ['KG21', 'KG20', 'KG18A', 'PY23', 'KJ10']) {
   });
 
   if (!CLOSED.includes(code)) {
+    test(`${code}: the hole in the floor of the hall is as long as these stairs`, () => {
+      const { around, seen } = drawn(st), F = st.y + hall.y, long = (hall.y - low) * 1.6, wrong = [];
+      for (const { at: [u, v], dir: [du, dv] } of hall.wells) for (const aside of [-1, 0, 1]) for (const [along, closed] of [[-0.2, true], [long - 0.3, false], [long + 0.4, true]]) {
+        const [x, z] = toWorld(st, u + du * along - dv * aside, v + dv * along + du * aside);
+        around({ x, y: F, z }, 3);
+        const hit = seen(x, F + 0.5, z, x, F - 0.5, z);
+        if (closed ? !hit : hit) wrong.push(`${aside} m aside, ${along.toFixed(1)} m along: ${hit ? 'closed' : 'open'}`);
+      }
+      assert.deepEqual(wrong, []);
+    });
+
     test(`${code}: from the hall one sees the steps, not a floor over them`, () => {
       const { around, seen } = drawn(st), closed = [], F = st.y + hall.y;
       for (const { at: [u, v], dir: [du, dv] } of hall.wells) for (const aside of [-0.8, 0.8]) for (const along of [2.6, 3.4, 4.2]) {
@@ -39,7 +50,7 @@ for (const code of ['KG21', 'KG20', 'KG18A', 'PY23', 'KJ10']) {
   test(`${code}: who runs and jumps down these stairs is still on them when the picture is dark`, () => {
     const out = [];
     let tries = 0;
-    for (const { at: [u, v], dir: [du, dv] } of hall.wells) for (const aside of [-1.1, -0.6, 0, 0.6, 1.1]) for (const run of [true, false]) for (const from of [null, -0.3, 0.5, 1.2, 2, 2.8]) {
+    for (const { at: [u, v], dir: [du, dv] } of hall.wells) for (const aside of [-1.1, -0.6, 0, 0.6, 1.1]) for (const slant of [-0.6, 0, 0.6]) for (const run of [true, false]) for (const from of [null, -0.3, 0.5, 1.2, 2, 2.8]) {
       const at = (a) => toWorld(st, u + du * a - dv * aside, v + dv * a + du * aside), [x, z] = at(-3), [ex, ez] = at(9), dt = 1 / 30;
       const player = Object.assign(Object.create(Player.prototype), { vx: 0, vy: 0, vz: 0, turn: 0, step: 0, stride: 0, sit: 0, air: 0 });
       player.place(x, st.y + hall.y, z, 0);
@@ -48,13 +59,14 @@ for (const code of ['KG21', 'KG20', 'KG18A', 'PY23', 'KJ10']) {
       for (let t = 0; t < 6 && dark < DARK; t += dt) {
         const jump = from !== null && !jumped && along() >= from;
         jumped ||= jump;
-        player.walk(dt, { x: 0, y: dark ? 0 : 1 }, Math.atan2(x - ex, z - ez), { run, jump, solids: world.solids });
+        player.walk(dt, { x: 0, y: dark ? 0 : 1 }, Math.atan2(x - ex, z - ez) + (along() > 1 ? slant : 0), { run, jump, solids: world.solids });
         if (dark || player.y - st.y < hall.y - TURN) dark += dt;
       }
       tries++;
-      const how = `${run ? 'running' : 'walking'}, ${aside} m aside, ${from === null ? 'no jump' : `jump at ${from}`}: ${along().toFixed(1)} m along`;
-      if (!dark) out.push(`${how}, never got down`);
-      else if (player.y - st.y < low - 0.05) out.push(`${how}, ${(player.y - st.y).toFixed(1)} m above the rails, the stairs end at ${low.toFixed(1)}`);
+      const how = `${run ? 'running' : 'walking'}, ${aside} m aside, turned by ${slant}, ${from === null ? 'no jump' : `jump at ${from}`}: ${along().toFixed(1)} m along`;
+      const jumpedOver = !dark && slant && Math.abs(player.y - st.y - hall.y) < 0.1; // over the railing, back into the hall
+      if (!dark && !jumpedOver) out.push(`${how}, never got down`);
+      else if (dark && player.y - st.y < low - 0.05) out.push(`${how}, ${(player.y - st.y).toFixed(1)} m above the rails, the stairs end at ${low.toFixed(1)}`);
     }
     assert.ok(tries >= 60, `${tries} tries`);
     assert.equal(out.length, 0, `${out.length} of ${tries}, such as ${out.slice(0, 3).join(' | ')}`);

@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FLOOR, toWorld } from '../shared/station.js';
+import { DOOR, FLOOR, toWorld } from '../shared/station.js';
 
 await import('./looks.js');
 const { network, stations, world } = await import('./place.js'), { drawn } = await import('./drawn.js');
@@ -73,5 +73,11 @@ for (const passage of new Set(stations.passages.values())) {
     }
     assert.ok(passage.signs.length > 20, `${passage.signs.length} boards`);
     assert.deepEqual(hidden, []);
+  });
+
+  test(`${low.name}, the way on foot: a board over a door is no higher than its frame`, () => {
+    const over = passage.signs.filter((s) => s.strip);
+    assert.ok(over.length >= 2, `${over.length} boards`);
+    for (const s of over) assert.ok(s.low - s.floor > DOOR + 0.02 && s.top - s.floor < s.strip - 0.02, `${s.part}: from ${(s.low - s.floor).toFixed(2)} to ${(s.top - s.floor).toFixed(2)}, the frame from ${DOOR} to ${s.strip}`);
   });
 }
