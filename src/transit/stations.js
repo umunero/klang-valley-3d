@@ -3,7 +3,7 @@
 // coordinates (x along the platform, y above the rails, z to the right) and appears nearby only.
 
 import * as THREE from 'three';
-import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, stationLayout, toWorld } from '../../shared/station.js';
+import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onWay, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
@@ -83,7 +83,7 @@ export class Stations {
       }
     } else {
       const floor = st.y + L.hall.y;
-      s.exits = st.exits.map((e) => {
+      s.exits = st.exits.map((e, i) => {
         let drop = floor - terrain.at(...toWorld(st, e.u, (e.side > 0 ? L.v1 : L.v0) + e.side * (e.out + EXIT / 2)));
         let shape = exitShape(L, e, Math.max(0, drop));
         for (let i = 0; i < 4; i++) {
@@ -96,7 +96,7 @@ export class Stations {
         this.tracks.keepClear(ax, az, bx, bz, 8);
         this.tracks.keepClear(cx, cz, sx, sz, 8);
         const out = Math.atan2(st.tz * shape.step[0] + st.tx * shape.step[1], st.tx * shape.step[0] - st.tz * shape.step[1]);
-        return { ...e, u: shape.corner[0], shape, drop, sx, sz, out };
+        return { ...e, station: s.id, i, u: shape.corner[0], shape, drop, sx, sz, out };
       });
       s.galleries = galleriesOf(s.exits);
       const m = (L.v0 + L.v1) / 2;
@@ -411,6 +411,17 @@ export class Stations {
         const t = (u - q.u0) / (q.u1 - q.u0), floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR;
         if (t > -0.1 && t < 1.1 && Math.abs(v - q.v) < STAIR / 2 && Math.abs(y - hall - (floor - hall) * t) < 1) return { s, u, v, hall: true };
       }
+    }
+    return null;
+  }
+
+  // The exit on whose gallery, bridge or stairs to the street somebody stands, or null. Only of stations above the ground. more:
+  // see onWay() in shared/station.js.
+  descent(x, y, z, more) {
+    for (const s of this.list) {
+      if (s.kind === 'under' || s.away > 0) continue;
+      const { st, L } = s, dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx, up = y - st.y - L.hall.y;
+      for (const e of s.exits) if (onWay(e.shape, u, v, up, more)) return e;
     }
     return null;
   }
