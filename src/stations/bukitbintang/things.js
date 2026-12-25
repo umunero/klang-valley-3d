@@ -10,21 +10,22 @@ import { CEILINGS, RED } from './plan.js';
 
 const STEEL = 0xb9bab8, BLACK = 0x17181a, BODY = 0x34373b, LAMP = 0xf4f2ea;
 
-// Along the platform and metres from the doors, for the lower platform and the upper one.
-const PLACES = [
+// Along the platform and metres from the doors, for the lower platform and the upper one. An arrow points to what is ahead (the foot of
+// an escalator, the stairs) or to the doors at the side: tests/bukitbintang-platforms.test.js holds the boards to it.
+export const PLACES = [
   {
     displays: [[-37.2, 2.36], [-20.2, 2.36], [11.3, 1.8], [28.3, 2.36]],
     posts: [[-33.2, 5.3, 'post2'], [35.6, 7.85, 'post2']],
     benches: [[-27.3, 8.6, 1.9], [39, 6, 0.95], [4.4, 5.6, 2.4], [8.4, 5.6, 2.4]],
     // [along, from the doors, what those see who look to the east, and to the west]
-    boards: [[-23.4, 6.1, 'keluar', 'keluar'], [24.2, 8, 'keluar', 'toPlatform2'], [-20.9, 7.9, null, 'toPlatform1']],
+    boards: [[-23.4, 6.1, 'leftTo2', 'keluar'], [24.2, 8, 'keluar', 'rightTo2'], [-20.9, 7.9, null, 'upTo1']],
     exits: [[-22.6, 2.44], [22.6, 2.44]],
   },
   {
     displays: [[-37.2, 2.36], [-8.5, 2.36], [25.5, 2.36]],
     posts: [[-35.4, 5.3, 'post1'], [35.6, 5.3, 'post1']],
     benches: [[17.1, 4.85, 1.9], [-39.6, 7.2, 1.9], [39.2, 6, 0.95], [31.4, 6.6, 1.9]],
-    boards: [[25.9, 7.6, 'keluar', 'toPlatform1'], [-24.4, 4.9, 'keluar', 'keluar'], [-23.6, 8.6, null, 'downTo2']],
+    boards: [[25.9, 7.6, 'keluar', 'rightTo1'], [-24.4, 4.9, 'leftTo1', 'keluar'], [-23.6, 8.6, null, 'downTo2']],
     exits: [[-28.3, 2.44], [5.65, 2.44], [31, 2.44]],
   },
 ];

@@ -95,7 +95,7 @@ export function* shaft(k) {
   b.use(STEEL, KIND.steel, { lit });
   k.along(STAIRS.u0, STAIRS.u1, UPPER - TRIM, UPPER, STAIRS.v1, ROOM);
   k.across(STAIRS.u1, UPPER - TRIM, UPPER, RED, STAIRS.v1, -1);
-  k.across(STAIRS.u0, UPPER - TRIM, UPPER, RED, STAIRS.v1, 1);
+  k.across(STAIRS.u0 - 0.005, UPPER - TRIM, UPPER, RED, STAIRS.v1, 1); // just behind the last step
   yield;
   // The edge of the opening in the floor of platform 1: a steel trim, under it two rows of white panels.
   edge(k, [[HOLE.u0, EDGE], [HOLE.u1, EDGE]], [0, 0, -1], high, UPPER);

@@ -5,7 +5,7 @@
 // concourse.js. Nothing here needs three.js.
 
 import { KIND } from '../../world/build.js';
-import { flat } from '../../world/fronts.js';
+import { DOWN, flat } from '../../world/fronts.js';
 import { pieces } from '../hall/outline.js';
 import { board, boardAcross } from '../parts.js';
 import { COLUMN, DOOR, DOORS, GLASS, LAMPS, LINES, LOW, REDFROM, ROOM, SLOTS, SMOOTH, at, kit, ramp, range } from './kit.js';
@@ -162,7 +162,8 @@ function* floor(k) {
     b.use(BLACKSTONE, KIND.glass, { lit });
     if (plain) field([[-w, d0], [w, d0], [w, d1], [-w, d1]], 0);
     else {
-      field([[-i, d0], [i, d0], [i, bend], [w, d1], [-w, d1], [-i, bend]], 0);
+      field([[-i, d0], [i, d0], [i, bend], [-i, bend]], 0);
+      field([[-i, bend], [i, bend], [w, d1], [-w, d1]], 0);
       b.use(CREAM, KIND.stone, { lit });
       for (const s of [-1, 1]) field([[s * i, d0], [s * w, d0], [s * w, d1], [s * i, bend]], 0);
     }
@@ -272,11 +273,11 @@ function* slats(k, a, c, top) {
     yield* lamps(k, a, c, y, holes);
     return;
   }
-  // A slat ends where a hole begins.
+  // A slat ends just before a hole begins: at its edge stand other walls.
   const free = (u, d0, d1) => {
     let runs = [[at(d1), at(d0)]];
     for (const h of holes) {
-      for (const [v0, v1] of crossed(h, u)) runs = runs.flatMap(([p, q]) => (v0 >= q || v1 <= p ? [[p, q]] : [[p, v0], [v1, q]].filter(([m, n]) => n - m > 0.05)));
+      for (const [v0, v1] of crossed(h, u)) runs = runs.flatMap(([p, q]) => (v0 >= q || v1 <= p ? [[p, q]] : [[p, v0 - 0.04], [v1 + 0.04, q]].filter(([m, n]) => n - m > 0.05)));
     }
     return runs;
   };
@@ -324,6 +325,7 @@ function crossed(ring, u) {
 function lamp(k, u, d, y) {
   const { b, plain } = k, n = plain ? 6 : 12;
   b.use(0xdedbd3, KIND.plain, { lit: 0.8 }).tube([u, y - 0.09, at(d)], [u, y + 0.14, at(d)], 0.085, 0.085, n, false);
+  if (!plain) flat(b, Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return [u + Math.cos(a) * 0.085, y - 0.09, at(d) + Math.sin(a) * 0.085]; }), DOWN); // its rim
   b.use(LAMP, KIND.plain, { glow: 1 }).tube([u, y - 0.095, at(d)], [u, y - 0.07, at(d)], 0.07, 0.07, n);
 }
 
@@ -369,7 +371,7 @@ function* red(k) {
   const { b, F, level } = k, put = onRed(k), upper = FLOORS.upper;
   const run = (u0, u1, y0, y1) => redWall(k, { u0, u1, y0: y0 - upper, y1: y1 - upper, put });
   const foot = (u0, u1, y) => { b.use(SKIRT, KIND.glass, { lit: 0.6 }); k.block(u0, u1, y, y + 0.22, BACK - 0.03, BACK, 'zY'); k.along(u0, u1, y, y + 0.22, RED + 0.03, DOORS); };
-  const low = F + 0.22, high = F + CEILINGS.lower + GAP;
+  const over = 0.226, low = F + over, high = F + CEILINGS.lower + GAP; // over: a little more than the foot of the wall, or the two flicker
   if (level) {
     yield* run(REDFROM, HALL_RED[0], low, high);
     yield* run(HALL_RED[1], WEST, low, high);
@@ -380,9 +382,9 @@ function* red(k) {
     for (const [p, q] of [...gaps, [WEST, WEST]]) { foot(from, p, F); from = q; }
   } else {
     yield* run(REDFROM, SHAFT.u0, low, high);
-    yield* run(SHAFT.u0, SHAFT.u1, low, upper + 0.22);
+    yield* run(SHAFT.u0, SHAFT.u1, low, upper + over);
     yield* run(SHAFT.u1, WEST, low, high);
-    yield* run(OPENINGS.upper[1][0][0], SHAFT.u0, SHAFT.high, upper + 0.22); // beside the upper part of the stairs
+    yield* run(OPENINGS.upper[1][0][0], SHAFT.u0, SHAFT.high, upper + over); // beside the upper part of the stairs
     foot(REDFROM, WEST, F);
   }
 }
@@ -396,6 +398,8 @@ function* white(k) {
     const [from, till] = u0 === u1 ? [v0, v1] : [u0, u1];
     b.use(SKIRT, KIND.glass, { lit: 0.6 });
     face(from, till, 0, 0.22, 0.02);
+    const [a, c] = [0, to * 0.02].sort((p, q) => p - q); // the top of the foot
+    if (u0 === u1) k.floor(u0 + a, u0 + c, v0, v1, y(0.22)); else k.floor(u0, u1, v0 + a, v0 + c, y(0.22));
     b.use(WHITE, KIND.paint, { lit });
     k.shade((u, h) => ramp(h - F, [[0.22, 0.88], [1.6, 1], [2.2, 1.04], [3.3, 0.92]]), () => { face(from, till, 0.22, 2.19, 0); face(from, till, 2.25, top, 0); });
     b.use(SKIRT, KIND.plain, { lit: 0.4 });
