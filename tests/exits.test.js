@@ -115,6 +115,22 @@ test('a gallery is closed at its sides and at its end, and the other end of the 
   stopped([HALL - 4, v], [HALL + 4, v]);
 });
 
+// Otherwise the guide sends somebody who stands there to the foot of the stairs, straight through the railing.
+test('every place on the galleries and bridges belongs to an exit', () => {
+  for (const [what, code, exits] of PLACES) {
+    const s = station(code, exits), { L } = s, y = s.st.y + L.hall.y, missed = [];
+    const floor = (u, v) => { const { x, z } = place(s, u, v); return Math.abs(s.solids.floor(x, z, y, 0.1) - y) < 0.03; };
+    for (let u = -80.03; u < 80; u += 0.4) {
+      for (let v = L.v0 - 20.03; v < L.v1 + 20; v += 0.4) {
+        if (Math.abs(u) < HALL + 0.2 && v > L.v0 - 0.2 && v < L.v1 + 0.2) continue; // in the hall
+        const { x, z } = place(s, u, v), level = floor(u, v) && floor(u - 0.1, v) && floor(u + 0.1, v) && floor(u, v - 0.1) && floor(u, v + 0.1);
+        if (level && !s.all.descent(x, y, z, 0)) missed.push(`${u.toFixed(1)} ${v.toFixed(1)}`); // not level: the roof over the stairs
+      }
+    }
+    assert.deepEqual(missed, [], what);
+  }
+});
+
 test('the camera knows the ceiling of a gallery', () => {
   for (const [code, exits, u] of [['AG8', PLACES[2][2], -35], ['KJ14', PLACES[1][2], 50]]) {
     const s = station(code, exits), v = local(s, s.all.way(s, 0, 0)[4])[1], { x, y, z } = place(s, u, v);

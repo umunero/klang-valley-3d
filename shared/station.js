@@ -121,7 +121,8 @@ export function onWay({ start, corner, top, step: [a, c], run, gallery }, u, v, 
   if (Math.abs(up) > 1) return false;
   const side = Math.sign(corner[1] - start[1]);
   if (Math.abs(u - corner[0]) < W && (v - start[1]) * side > -0.5 && (corner[1] - v) * side > -W) return true;
-  return !!gallery && Math.abs(v - gallery.v) < W && (u - gallery.u0) * (u - gallery.u1) < 0;
+  // The floor of the gallery goes on up to the far side of the bridge.
+  return !!gallery && Math.abs(v - gallery.v) < W && (u - gallery.u0) * (u - gallery.u1 - Math.sign(gallery.u0) * W) < 0;
 }
 
 // The galleries of a station. Exits behind the same door share one: it reaches to the one farthest away.
