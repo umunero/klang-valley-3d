@@ -354,6 +354,19 @@ test('the boards of a station can have the colours of its line', () => {
   for (const color of [[0xff, 0xee, 0], [0, 0xee, 0x11]]) assert.ok(dots(s, ...color) > 50 && !dots(usual, ...color), `words in ${color}`);
 });
 
+test('no bench stands where people come up the stairs to a platform', () => {
+  for (const code of ['KJ15', 'KJ4', 'KJ34', 'KG14', 'SA5']) {
+    const s = built(code), bad = [];
+    for (const { platform, v, u0, u1 } of s.L.stairs) {
+      for (const d of [0.4, 0.9, 1.4, 1.9]) for (const aside of [-0.9, -0.5, 0, 0.5, 0.9]) {
+        const u = u1 + Math.sign(u1 - u0) * d, y = s.st.y + FLOOR;
+        if (s.solids.push(...toWorld(s.st, u, v + aside), 0.25, y + 0.3, y + 1.6).hit) bad.push(`platform ${platform} at ${u.toFixed(1)}, ${(v + aside).toFixed(1)}`);
+      }
+    }
+    assert.deepEqual(bad, [], code);
+  }
+});
+
 test('the usual benches can have the colour of the line', () => {
   for (const code of ['KJ33', 'KJ31', 'KJ9']) {
     const usual = built(code), s = built(code, undefined, { seat: RED });

@@ -1205,8 +1205,8 @@ function* platformInside(t) {
         b.use(C.steel, KIND.steel, { night: 0.5 }).beam([from, FLOOR + 1.1, z], [to, FLOOR + 1.1, z], 0.08, 0.06);
       });
       t.wall(from, back + k * 0.1, to, back + k * 0.1, FLOOR - 0.3, FLOOR + 3.3); // up to the roof, for the camera
-      const busy = L.stairs.filter((q) => q.platform === i).map(span);
-      const clear = (u, r) => !busy.some(([x, y]) => u > x - r && u < y + r);
+      const own = L.stairs.filter((q) => q.platform === i), busy = own.map(span);
+      const clear = (u, r) => !busy.some(([x, y]) => u > x - r && u < y + r), arrive = (u) => own.some(({ u0, u1 }) => Math.abs(u - u1 - Math.sign(u1 - u0)) < 1.95); // is a bench there in the way of people who come up?
       let n = i * 3;
       for (const u of look.stands === undefined ? range(from + 5, to - 5, 9) : []) {
         if (!clear(u, 2)) continue;
@@ -1218,7 +1218,7 @@ function* platformInside(t) {
         else {
           b.use(0x2a2e33).box(u - 0.55, u + 0.55, FLOOR + 1.2, FLOOR + 3.02, z - 0.04, z + 0.04);
           sign(t, t.ads, poster(n + st.id), [u, FLOOR + 1.25, z + k * 0.05], 0.88, 1.72, f);
-          bench(t, u + 2.6, FLOOR, back + k * 0.55);
+          bench(t, u + (arrive(u + 2.6) ? -2.6 : 2.6), FLOOR, back + k * 0.55);
         }
         n++;
       }
