@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { doorsOf } from '../src/transit/network.js';
-import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MACHINES, MAP, OPENINGS, PLATFORM, RAILS, RED, SHAFT, SHOP, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MACHINES, MAP, OPENINGS, OVER, PLATFORM, RAILS, RED, SHAFT, SHOP, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
 
 const HEAD = 2.2; // so much room somebody needs over their feet
 const TRUSS = 1.2; // so deep an escalator reaches below its steps
@@ -66,6 +66,22 @@ test('nobody hits their head on the escalators', () => {
       }
     }
   }
+});
+
+test('over the two single escalators the ceiling of platform 1 has to rise before the edge of the hole', () => {
+  const low = FLOORS.upper + CEILINGS.upper, seen = [];
+  for (const e of ESCALATORS) {
+    for (const ring of OPENINGS.hall) {
+      if (!sides(e).every((v) => ring.some(([, w]) => w < v) && ring.some(([, w]) => w > v))) continue;
+      // Where the steps pass below the edge of this hole
+      const [edge] = ring.map(([u]) => u).filter((u) => { const y = stepsAt(e, u); return y !== null && y > FLOORS.upper - 0.5 && y < FLOORS.hall - 1 && !inside([u - to(e) * 0.1, e.v], ring) && inside([u + to(e) * 0.1, e.v], ring); });
+      if (edge === undefined) continue;
+      const room = low - stepsAt(e, edge), slanted = stepsAt(e, edge) + OVER;
+      seen.push([e.name, room < HEAD]);
+      assert.ok(slanted < FLOORS.hall - SLAB, `${e.name}: ${slanted.toFixed(2)} is below the floor of the hall`);
+    }
+  }
+  assert.deepEqual(seen.filter(([, tight]) => tight).map(([name]) => name).filter((name) => name.endsWith('single')), ['platform 2 to hall, single', 'platform 1 to hall, single']);
 });
 
 test('the stairs lead from one platform to the other, and the long escalators pass over them', () => {

@@ -36,6 +36,8 @@ export const GUIDE = { wide: 0.3, platform: -4.07, cross: -30.9, hall: -3.18 };
 // Escalators. The slope of 30 degrees reaches from `foot` to `top`. Beyond both ends the steps run on level for a bit up to the comb, then
 // comes a steel plate in the floor, and the handrail ends in between.
 export const ESCALATOR = { wide: 1.7, steps: 1, comb: 1.9, rail: 2.9, plate: 4 }; // the last three: metres from the end of the slope
+// A slanted ceiling follows an escalator, so high over its steps, wherever the usual ceiling would be lower. [P: 2.3 to 2.75 m]
+export const OVER = 2.65;
 const SLOPE = Math.sqrt(3); // metres forward for every metre up
 const LANES = { wall: -10.1, middle: -8.3, edge: -6.35 }; // [P]
 const flight = (name, runs, lane, low, high, foot, to) => ({ name, runs, v: LANES[lane], low, high, foot, top: foot + to * (FLOORS[high] - FLOORS[low]) * SLOPE });
