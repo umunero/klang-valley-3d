@@ -4,12 +4,23 @@
 
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
-import { ends, gates, stands } from './parts.js';
+import { columns, ends, gates, guide, stands, together } from './parts.js';
 import { facing, longWalls, roofOver } from './mrt/body.js';
 
 const STEEL = 0xc3c8cc, DARK = 0x23272b, BLUE = 0x2f6fa8, LAMP = 0xf4f7ff, GLASS = 0x8fa9b3;
 const WALL = 0x7b838a, TOP = 0x3e444a, FRAME = 0xa7aeb3;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
+
+// Long stripes of dark and light stone along the hall, not over the openings for the stairs.
+function* stripes({ b, plain }, { x0, x1, z0, z1, clear }) {
+  const step = plain ? 4.8 : 2.4;
+  for (let z = z0 + 0.4; z + 0.6 < z1; z += step) {
+    for (const [a, c] of clear(z, z + 0.6)) {
+      b.use(0x70727a, KIND.tile, HALL).face([[a, 0.01, z], [a, 0.01, z + 0.6], [c, 0.01, z + 0.6], [c, 0.01, z]]);
+      if (!plain) b.use(0xe7e6e2, KIND.tile, HALL).face([[a, 0.01, z + 0.9], [a, 0.01, z + 1.2], [c, 0.01, z + 1.2], [c, 0.01, z + 0.9]]);
+    }
+  }
+}
 
 export default {
   lines: ['KG'],
@@ -27,16 +38,14 @@ export default {
     floor: 0xbab9b5,
     stairs: 0x5a6068,
 
-    // Long stripes of dark and light stone along the hall, not over the openings for the stairs.
-    *more({ b, plain }, { x0, x1, z0, z1, clear }) {
-      const step = plain ? 4.8 : 2.4;
-      for (let z = z0 + 0.4; z + 0.6 < z1; z += step) {
-        for (const [a, c] of clear(z, z + 0.6)) {
-          b.use(0x70727a, KIND.tile, HALL).face([[a, 0.01, z], [a, 0.01, z + 0.6], [c, 0.01, z + 0.6], [c, 0.01, z]]);
-          if (!plain) b.use(0xe7e6e2, KIND.tile, HALL).face([[a, 0.01, z + 0.9], [a, 0.01, z + 1.2], [c, 0.01, z + 1.2], [c, 0.01, z + 0.9]]);
-        }
-      }
-    },
+    // Big grey columns that open towards the ceiling, and thin round ones in brass, in rows along the hall; the yellow path for blind people
+    // from the gates to the stairs; long stripes of dark and light stone along the hall, not over the openings for the stairs.
+    more: together(
+      columns({ kind: 'tulip', color: 0xd3d6d8, foot: 0x3b3f43, wide: 0.7, flare: 2.2, every: 21, rows: [0.3] }),
+      columns({ kind: 'round', color: 0xb0a07f, foot: 0x3b3f43, wide: 0.42, every: 8, rows: [0.14, 0.86] }),
+      guide({ color: 0xe0c24a, rib: 0xb89c2e, dot: 0xa88a20 }),
+      stripes,
+    ),
 
     // Dark panels with long white tubes in lines.
     *ceiling({ b }, { z0, z1, high, clear }) {

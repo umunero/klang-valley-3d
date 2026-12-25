@@ -4,27 +4,36 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FLOOR } from '../shared/station.js';
+import { FLOOR, STAIR } from '../shared/station.js';
 import { knowLine, ownOf } from '../src/stations/index.js';
 import kajang from '../src/stations/lines/kajang.js';
 import { facing, heightAt, sectionOf } from '../src/stations/lines/mrt/body.js';
 import putrajaya from '../src/stations/lines/putrajaya.js';
+import ampang from '../src/stations/lines/putrajaya-ampang.js';
+import conlay from '../src/stations/lines/putrajaya-conlay.js';
+import hospital from '../src/stations/lines/putrajaya-hospital.js';
+import sentul from '../src/stations/lines/putrajaya-sentul.js';
+import white from '../src/stations/lines/putrajaya-white.js';
 import { built, painted } from './built.js';
 
-const BLACK = 0x1c1f22, TILE = 0x50545a;
+const BLACK = 0x1c1f22, TILE = 0x50545a, BAND = 0xc9c7c0, GREY_BAND = 0x9fa1a4;
+// Six stations below ground have walls of their own: a small file with the look of the line and one or two colours changed. One file is
+// for two stations (white walls).
+const SMALL = { PY20: ampang, PY22: conlay, PY18: hospital, PY16: sentul, PY19: white, PY21: white };
 const near = (got, want, name = '') => assert.ok(Math.abs(got - want) < 1e-9, `${name} ${got} is not ${want}`);
 
 // ---------- which stations get them ----------
 
-test('every station of the two lines has the look of its line, and none is on both', () => {
+test('every station of the two lines has the look of its line (or its own small file), and none is on both', () => {
   knowLine(kajang);
   knowLine(putrajaya);
+  for (const file of Object.values(SMALL)) knowLine(file);
   const { network: { stations } } = built('KG27').all, got = { KG: 0, PY: 0 };
   for (const st of stations) {
     const ids = Object.keys(st.codes).filter((id) => id in got);
     assert.ok(ids.length < 2, `${st.name} is on both lines: its look then needs a list of codes`);
     for (const id of ids) {
-      assert.equal(ownOf(st).file, id === 'KG' ? kajang : putrajaya, `${st.name}`);
+      assert.equal(ownOf(st).file, id === 'KG' ? kajang : SMALL[st.codes[id]] ?? putrajaya, `${st.name}`);
       got[id]++;
     }
   }
@@ -118,3 +127,113 @@ for (const code of ['KG27', 'KG35', 'KG34', 'KG23']) {
     }
   });
 }
+
+// ---------- Putrajaya Line below ground: the wall colour of four stations, a grey band under the chevrons ----------
+
+const hue = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
+
+test('six stations below ground have the colour of their walls: green, red-brown with a copper ceiling, orange timber, white, and a brown timber ceiling', () => {
+  const [r, g, b] = [hue(ampang.room.wall), hue(sentul.room.wall), hue(conlay.room.wall)].map((c) => c);
+  assert.ok(r[1] > r[0] && r[1] > r[2], 'Ampang Park is green');
+  assert.ok(g[0] > g[1] + 0x20 && g[1] > g[2], 'Sentul Barat is red-brown');
+  assert.ok(hue(sentul.room.ceiling)[0] > hue(sentul.room.ceiling)[2] + 0x20, 'with a copper ceiling');
+  assert.ok(b[0] > 0xb0 && b[0] > b[1] + 0x30 && b[1] > b[2] + 0x30, 'Conlay is orange');
+  assert.ok(hue(hospital.room.ceiling)[0] > hue(hospital.room.ceiling)[2] + 0x20, 'Hospital Kuala Lumpur has a ceiling of brown timber');
+  for (const [code, file] of Object.entries(SMALL)) {
+    assert.ok(file.codes.includes(code), `${code} is not in the codes of its file`);
+    assert.ok(file.room.wall !== putrajaya.room.wall || file.room.ceiling !== putrajaya.room.ceiling, `${code} changes nothing`);
+    for (const key of ['signs', 'seat', 'escalator', 'boards', 'entrances', 'inside', 'platform', 'shell']) assert.equal(file[key], putrajaya[key], `${code}: ${key} is the line's`);
+    assert.equal(file.room.build, putrajaya.room.build, `${code}: the chevrons and the timber are the line's`);
+  }
+});
+
+for (const [code, file] of Object.entries(SMALL)) {
+  test(`${code}: the walls and the ceiling are drawn in the colours of its small file`, () => {
+    const s = built(code, undefined, file);
+    assert.ok(painted(s, file.room.wall).length > 0 || painted(s, file.room.wall, 'outer').length > 0, `${code}: nothing in the colour of the wall`);
+    assert.ok(painted(s, file.room.ceiling).length > 0 || painted(s, file.room.ceiling, 'outer').length > 0, `${code}: nothing in the colour of the ceiling`);
+  });
+}
+
+for (const code of ['PY22', 'PY20', 'PY21']) {
+  test(`${code}: a grey band lies along each edge of a platform, under the chevrons, and never over the ways up`, () => {
+    const s = built(code, undefined, putrajaya), { st, L } = s, grey = painted(s, GREY_BAND);
+    for (const lv of st.stacked ? [0, 1] : [0]) {
+      const p = L.platforms[lv], F = FLOOR + (st.stacked ? st.ys[lv] - st.y : 0), faces = [];
+      const at = grey.filter(([, y]) => Math.abs(y - (F + 0.007)) < 1e-6);
+      for (let i = 0; i + 3 < at.length; i += 4) faces.push(at.slice(i, i + 4));
+      const edges = [0, 1].filter((e) => p.edges[e] >= 0).length;
+      assert.ok(faces.length >= edges * 8, `${code}, level ${lv}: ${faces.length} pieces of the band for ${edges} edges`);
+      for (const face of faces) {
+        const [us, vs] = [0, 2].map((k) => face.map((c) => c[k])), [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+        const m = (v0 + v1) / 2, u = (u0 + u1) / 2, off = Math.min(...[0, 1].filter((e) => p.edges[e] >= 0).map((e) => Math.abs(m - [p.a, p.b][e](u))));
+        assert.ok(off > 0.8 && off < 2, `${code}, level ${lv}: the band is ${off.toFixed(2)} m from an edge`);
+        for (const q of L.stairs.filter((q) => q.platform === lv)) {
+          const over = u0 < Math.max(q.u0, q.u1) - 0.01 && u1 > Math.min(q.u0, q.u1) + 0.01 && v0 < q.v + STAIR / 2 - 0.01 && v1 > q.v - STAIR / 2 + 0.01;
+          assert.ok(!over, `${code}, level ${lv}: the band lies over the ways up at ${q.v.toFixed(1)} m`);
+        }
+      }
+    }
+  });
+}
+
+// ---------- Putrajaya Line, raised: a pale band beside the doors with chevrons on it ----------
+
+for (const code of ['PY14', 'PY07', 'PY04']) {
+  test(`${code}: a pale band lies beside the doors of each raised platform, with a chevron at the doors, and the band leaves the stairs free`, () => {
+    for (const plain of [false, true]) {
+      const s = built(code, undefined, putrajaya, { plain }), { L } = s, band = painted(s, BAND), chevrons = painted(s, BLACK).filter(([, y]) => Math.abs(y - (FLOOR + 0.02)) < 1e-6), faces = [];
+      assert.equal(s.kind, 'high');
+      for (let i = 0; i + 3 < band.length; i += 4) faces.push(band.slice(i, i + 4));
+      assert.ok(faces.length >= 8, `${code}: ${faces.length} pieces of the band`);
+      for (const face of faces) {
+        assert.ok(face.every(([, y]) => Math.abs(y - (FLOOR + 0.01)) < 1e-6), `${code}: the band does not lie on the floor`);
+        const [us, vs] = [0, 2].map((k) => face.map((c) => c[k])), [u0, u1, v0, v1] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
+        for (const q of L.stairs) {
+          const over = u0 < Math.max(q.u0, q.u1) - 0.01 && u1 > Math.min(q.u0, q.u1) + 0.01 && v0 < q.v + STAIR / 2 - 0.01 && v1 > q.v - STAIR / 2 + 0.01;
+          assert.ok(!over, `${code}${plain ? ' (weak)' : ''}: the band lies over the stairs at ${q.v.toFixed(1)} m, u ${u0.toFixed(1)} to ${u1.toFixed(1)}`);
+        }
+      }
+      assert.ok(chevrons.length >= 8 && chevrons.length % 8 === 0, `${code}: ${chevrons.length} corners of chevrons, two bars of four for each`);
+      // Every chevron lies on the band: between 0.85 and 2.85 m from the edge of a platform.
+      for (const [u, , v] of chevrons) {
+        const off = Math.min(...L.platforms.flatMap((p) => [0, 1].filter((e) => p.edges[e] >= 0).map((e) => Math.abs(v - [p.a, p.b][e](u)))));
+        assert.ok(off > 0.8 && off < 2.9, `${code}: a chevron ${off.toFixed(2)} m from the edge`);
+      }
+    }
+  });
+}
+
+// ---------- raised halls of both lines: columns, the path for blind people, fans ----------
+
+const SQUARE = (q, w) => Math.abs(q[1] - q[0] - w) < 0.01 && Math.abs(q[3] - q[2] - w) < 0.01;
+
+test('the hall of a raised Kajang station has big grey columns that open towards the ceiling and thin brass ones, all stopping people, and the yellow path from the gates to the stairs', () => {
+  const s = built('KG27', undefined, kajang), tulips = s.stands.filter((q) => SQUARE(q, 0.78)), thin = s.stands.filter((q) => SQUARE(q, 0.5));
+  assert.ok(tulips.length >= 2, `${tulips.length} big columns`);
+  assert.ok(thin.length >= 4, `${thin.length} thin columns`);
+  assert.ok(painted(s, 0xd3d6d8).length > 0 && painted(s, 0xb0a07f).length > 0, 'the columns are drawn');
+  const path = painted(s, 0xe0c24a);
+  assert.ok(path.length >= 16, `${path.length} corners of the path`);
+  assert.ok(path.every(([, y]) => y < 0.1), 'the path lies on the floor of the hall');
+});
+
+test('the hall of a raised Putrajaya station has thick sand columns that open towards the ceiling, cream path for blind people on a dark floor, and big black fans between the columns', () => {
+  const s = built('PY14', undefined, putrajaya), columns = s.stands.filter((q) => SQUARE(q, 0.88));
+  assert.ok(columns.length >= 4, `${columns.length} columns`);
+  assert.ok(painted(s, 0xd9c9a4).length > 0, 'the columns are drawn');
+  assert.ok(painted(s, 0xeee3b0).length >= 16, 'the path is drawn');
+  const fans = painted(s, 0x2b2f33);
+  assert.ok(fans.length >= 3 * 8, `${fans.length} corners of the fans`);
+  const sand = hue(putrajaya.inside.floor);
+  assert.ok(sand[0] < 0x60 && sand[1] < 0x60 && sand[2] < 0x60, 'the floor of the hall is dark grey');
+});
+
+test('the walls around the stairs of a hall have the colour of the line: slate grey at the Kajang Line, sand at the Putrajaya Line', () => {
+  assert.equal(kajang.inside.stairs, 0x5a6068);
+  assert.equal(putrajaya.inside.stairs, 0xcdb98a);
+  for (const [code, file] of [['KG27', kajang], ['PY14', putrajaya]]) {
+    const s = built(code, undefined, file);
+    assert.ok(painted(s, file.inside.stairs, 'outer').length > 8, `${code}: no wall in the colour of the stairs`);
+  }
+});

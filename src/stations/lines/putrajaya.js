@@ -4,8 +4,9 @@
 // one-sided roof, tall timber slats and a band of green diamonds.
 
 import { KIND } from '../../world/build.js';
+import { STAIR } from '../../../shared/station.js';
 import { board } from '../parts.js';
-import { ends, gates, stands } from './parts.js';
+import { columns, ends, fan, gates, guide, stands, together } from './parts.js';
 import { facing, longWalls, roofOver } from './mrt/body.js';
 
 const STEEL = 0xb9c0c4, DARK = 0x23272b, LAMP = 0xfff1d6, MUSTARD = 0xdca72a, SAND = 0xd9c9a4, GREY = 0x4d5258, BLUE = 0x2f7be8, RED = 0xc8302f;
@@ -18,6 +19,15 @@ function chevron(b, y, d, v, k) {
   for (const side of [-1, 1]) {
     const [ua, va, ub, vb] = [d + side * 0.45, v + k * 0.55, d, v], len = Math.hypot(ub - ua, vb - va), nu = (-(vb - va) / len) * 0.07, nv = ((ub - ua) / len) * 0.07;
     facing(b, [[ua + nu, y, va + nv], [ua - nu, y, va - nv], [ub - nu, y, vb - nv], [ub + nu, y, vb + nv]], [0, 1, 0]);
+  }
+}
+
+// A few big black fans in the middle of the hall, where there is room.
+function* fans(t, { x0, x1, z0, z1, high, clear }) {
+  const zc = (z0 + z1) / 2, count = Math.max(2, Math.floor((x1 - x0) / 10));
+  for (let i = 0; i < count; i++) {
+    const x = x0 + ((i + 0.5) * (x1 - x0)) / count;
+    if (clear(zc - 1.4, zc + 1.4).some(([a, c]) => x - 1.4 > a && x + 1.4 < c)) fan(t, x, zc, { high });
   }
 }
 
@@ -51,20 +61,13 @@ export default {
       }
     },
 
-    *more({ b, plain }, { x0, x1, z0, z1, high, clear }) {
-      const zc = (z0 + z1) / 2, count = Math.max(2, Math.floor((x1 - x0) / 10));
-      b.use(0x2b2f33, KIND.paint, HALL);
-      for (let i = 0; i < count; i++) {
-        const x = x0 + ((i + 0.5) * (x1 - x0)) / count, y = high - 0.5;
-        if (!clear(zc - 1.4, zc + 1.4).some(([a, c]) => x - 1.4 > a && x + 1.4 < c)) continue;
-        b.box(x - 0.03, x + 0.03, y + 0.1, high, zc - 0.03, zc + 0.03, 'xXzZ').box(x - 0.16, x + 0.16, y, y + 0.1, zc - 0.16, zc + 0.16);
-        const blades = plain ? 3 : 4;
-        for (let k = 0; k < blades; k++) {
-          const a = (k * Math.PI * 2) / blades + 0.4;
-          b.beam([x, y + 0.05, zc], [x + Math.cos(a) * 1.25, y + 0.05, zc + Math.sin(a) * 1.25], 0.2, 0.025);
-        }
-      }
-    },
+    // Thick columns in sand colour that open towards the ceiling, the path for blind people (cream on the dark floor) from the gates to the
+    // stairs, and a few big black fans.
+    more: together(
+      columns({ kind: 'tulip', color: SAND, foot: 0x3d4146, wide: 0.8, flare: 2.1, every: 12, rows: [0.3, 0.7] }),
+      guide({ color: 0xeee3b0, rib: 0xcabd84, dot: 0xb7a964 }),
+      fans,
+    ),
 
     // Mustard panels below, clear panes above, sand at the top. The doors have a dark frame.
     *walls({ b, g }, { wide, high, door, end }) {
@@ -117,15 +120,20 @@ export default {
       }
     },
 
-    // A pale band along each edge, 2 m wide, not over the stairs, and a black chevron on it in front of every door.
+    // A pale band along each edge, 2 m wide, and a black chevron on it in front of every door. Where the stairs come up the band is
+    // narrower, so that it stays clear of their opening.
     *more({ b, s, plain }, { p, end }) {
       const at = s.L.platforms.indexOf(p), stairs = s.L.stairs.filter((q) => q.platform === at), sides = [[0, p.a, 1], [1, p.b, -1]].filter(([e]) => p.edges[e] >= 0);
-      b.use(0xc9c7c0, KIND.tile, PLATFORM);
+      b.use(0xc9c7c0, KIND.tile, { night: 0.85 });
       for (const [, f, k] of sides) {
         for (let u = -end + 2; u < end - 2; u += 6) {
-          const u1 = Math.min(u + 6, end - 2), [v0, v1, w0, w1] = [f(u) + k * 0.85, f(u1) + k * 0.85, f(u) + k * 2.85, f(u1) + k * 2.85];
-          if (stairs.some((q) => Math.abs((v0 + w0) / 2 - q.v) < 2.6 && u1 > Math.min(q.u0, q.u1) - 0.3 && u < Math.max(q.u0, q.u1) + 0.3)) continue;
-          facing(b, [[u, 0.01, v0], [u, 0.01, w0], [u1, 0.01, w1], [u1, 0.01, v1]], [0, 1, 0]);
+          const u1 = Math.min(u + 6, end - 2), start = (f(u) + f(u1)) / 2 + k * 0.85;
+          let wide = 2;
+          for (const q of stairs) {
+            if (u1 > Math.min(q.u0, q.u1) - 0.3 && u < Math.max(q.u0, q.u1) + 0.3 && Math.sign(q.v - start) === k) wide = Math.min(wide, Math.abs(q.v - start) - STAIR / 2 - 0.05);
+          }
+          if (wide < 0.4) continue;
+          facing(b, [[u, 0.01, f(u) + k * 0.85], [u, 0.01, f(u) + k * (0.85 + wide)], [u1, 0.01, f(u1) + k * (0.85 + wide)], [u1, 0.01, f(u1) + k * 0.85]], [0, 1, 0]);
         }
       }
       b.use(BLACK, KIND.paint, PLATFORM);
@@ -138,10 +146,10 @@ export default {
   },
 
   // Below ground (Sentul Barat to Chan Sow Lin): a pale floor, a dark ceiling with long white lamps, tall black doors with a yellow strip on
-  // top, orange timber on the ways up. In life the wall has another colour in each station (see putrajaya-*.js): white where nothing else
-  // is known, as at Raja Uda and Persiaran KLCC.
+  // top, orange timber on the ways up. In life the wall has another colour in each station: the stations that were looked at have a small
+  // file of their own (putrajaya-*.js). Cream is for those that were not (Titiwangsa and Chan Sow Lin).
   room: {
-    wall: 0xe6e5e1, floor: 0xd9d6ce, ceiling: 0x2a2d31, edge: 0x2a2d31,
+    wall: 0xd8cfbd, floor: 0xd9d6ce, ceiling: 0x2a2d31, edge: 0x2a2d31,
     screens: { frame: 0x15171a, header: 0x1f2226, strip: YELLOW },
     *build(t, { p, F, R, end, level }) {
       const { b, s, st } = t, island = p.edges[0] >= 0 && p.edges[1] >= 0, m = (u) => (p.a(u) + p.b(u)) / 2, y = F + 0.012;

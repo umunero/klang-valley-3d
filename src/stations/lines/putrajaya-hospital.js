@@ -3,4 +3,4 @@
 
 import PY from './putrajaya.js';
 
-export default { ...PY, codes: ['PY18'], room: { ...PY.room, ceiling: 0x7b4a2d } };
+export default { ...PY, codes: ['PY18'], room: { ...PY.room, wall: 0xe6e5e1, ceiling: 0x7b4a2d } };
