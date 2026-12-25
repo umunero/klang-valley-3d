@@ -64,7 +64,7 @@ export default {
     *walls({ b, g }, { wide, high, door, end }) {
       const x = wide / 2;
       if (door) {
-        b.use(WALL, KIND.panel, HALL).box(-x, x, door, high, 0, 0.12, 'yzZ');
+        b.use(WALL, KIND.panel, HALL).box(-x, x, door, high, 0, 0.12, 'zZ'); // no underside: the frame below covers it
         b.use(BLUE, KIND.paint, HALL).box(-x, x, door, door + 0.16, -0.02, 0.15, 'yYzZ');
         for (const k of [-1, 1]) b.box(k * x - 0.08, k * x + 0.08, 0, door + 0.16, -0.02, 0.15, 'xXzZ');
         return;
