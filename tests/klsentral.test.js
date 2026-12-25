@@ -7,6 +7,7 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import { ROAD, STYLE, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
+import { exitShape, stationLayout, toWorld } from '../shared/station.js';
 import { SITES, exitsOf, mend, siteOf } from '../shared/stations.js';
 import sentral, { BIKES, MONO_AT, THINGS } from '../src/stations/klsentral.js';
 import museum, { LOCO, THINGS as GATES } from '../src/stations/muziumnegara.js';
@@ -89,5 +90,31 @@ test('things in the street stand clear of roads and houses', () => {
     const { road, house } = around(x, z);
     assert.ok(road > room, `${name} at ${x.toFixed(1)}, ${z.toFixed(1)} is ${road.toFixed(1)} m from a road`);
     assert.ok(house > room, `${name} at ${x.toFixed(1)}, ${z.toFixed(1)} is ${house.toFixed(1)} m from a house`);
+  }
+});
+
+// Where people come up from the stations of KL Sentral: the walkway or the stairs, and 4 m in front of them, must be free of parked motorbikes. Each is a line
+// in the world with 2.3 m on each side: half of the walkway (1.6 m) and the length of a bike.
+test('KL Sentral: the parked motorbikes keep clear of every exit, its stairs and 4 m in front of them', () => {
+  const lines = [];
+  for (const code of ['KJ15', 'KT1', 'MR1']) {
+    const st = stationOf(code), L = stationLayout(st);
+    for (const e of exitsOf(st)) {
+      if (e.u === undefined) { // below ground: the stairs lead down in direction a from x, z; the street end is 8 m before it
+        const c = Math.cos(e.a), s = Math.sin(e.a);
+        lines.push({ name: `${code} ${e.name}`, line: [e.x - c * 8, e.z - s * 8, e.x + c * 3, e.z + s * 3] });
+      } else { // above ground: the stairs lie along the platform (a long drop, to be safe), then 4 m further
+        const { top, foot, step } = exitShape(L, e, 9);
+        lines.push({ name: `${code} ${e.name}`, line: [...toWorld(st, ...top), ...toWorld(st, foot[0] + step[0] * 4, foot[1] + step[1] * 4)] });
+      }
+    }
+  }
+  assert.ok(lines.length >= 4, 'the exits were found');
+  for (const [a, c] of BIKES) {
+    const n = Math.ceil(Math.hypot(c[0] - a[0], c[1] - a[1]) / 0.5);
+    for (let i = 0; i <= n; i++) {
+      const x = a[0] + ((c[0] - a[0]) * i) / n, z = a[1] + ((c[1] - a[1]) * i) / n;
+      for (const { name, line } of lines) assert.ok(reach(x, z, ...line) >= 2.3, `a motorbike at ${x.toFixed(1)}, ${z.toFixed(1)} is ${reach(x, z, ...line).toFixed(1)} m from the way of exit ${name}`);
+    }
   }
 });
