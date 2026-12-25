@@ -48,19 +48,28 @@ const LEG_Y = [0.12, 0.22, 0.34, 0.43, 0.49, 0.55, 0.64, 0.76, 0.88, 0.97];
 function legRings(s, y0, y1, t, limb = 1, flare = 0, wide = 0) {
   const ys = LEG_Y.filter((y) => y > y0 + 0.02 && y < y1 - 0.03);
   return [y0, ...ys, y1].map((y) => {
-    const top = smooth01((y - 0.86) / 0.14); // the thigh runs into the hip
-    const r = at(LEG_R, y)[0] * limb + t + flare * (1 - smooth01((y - y0) / 0.1)) + wide * smooth01((0.85 - y) / 0.8) - 0.03 * top;
+    const top = smooth01((y - 0.78) / 0.22); // the thigh runs into the hip
+    const r = at(LEG_R, y)[0] * limb + t + flare * (1 - smooth01((y - y0) / 0.1)) + wide * smooth01((0.85 - y) / 0.8) - 0.032 * top;
     return [y < 0.45 ? -0.004 : 0.003, y, s * (0.09 + 0.0015 * y - 0.016 * top), r, r * 0.97];
   });
 }
 
 // ---------- the pieces of clothes ----------
 
+// Below the hips a shirt hangs from the hips, but the sides ride on the thighs a little (more, the lower they are), so that a leg
+// that swings does not come out through the hem
+const skirt = (x, y, z, px, py, pz) => {
+  if (y > 0.93 || pz === undefined) return TORSO(x, y);
+  return [B.hips, pz < 0 ? B.thighL : B.thighR, smooth01((0.93 - y) / 0.14) * 0.6 * smooth01(Math.abs(pz) / 0.08)];
+};
+
 function shirt(m, fig, { hem, t = 0.01, flare = 0, slot = TOP, top = 1.485, sides = 20 }) {
   if (m.level === PLAIN) t += 0.008; // with few rings the trousers would show through at the hips
   // below the hips a shirt hangs straight down
-  const ring = (y) => (y < 0.92 ? [...trunk(0.92, fig, t + flare * (1 - smooth01((y - hem) / 0.09)))].map((v, i) => (i === 1 ? y : v)) : trunk(y, fig, t + flare * (1 - smooth01((y - hem) / 0.09))));
-  m.tube(grid(hem, top).map(ring), { sides, slot, skin: TORSO, caps: 'none' });
+  // (and a little looser than on the trunk, so that the thighs stay inside)
+  const out = (y) => t + 0.006 * smooth01((1 - y) / 0.12) + flare * (1 - smooth01((y - hem) / 0.09));
+  const ring = (y) => (y < 0.92 ? [...trunk(0.92, fig, out(y))].map((v, i) => (i === 1 ? y : v)) : trunk(y, fig, out(y)));
+  m.tube(grid(hem, top).map(ring), { sides, slot, skin: hem < 0.92 ? skirt : TORSO, caps: 'none' });
 }
 
 function sleeves(m, fig, { end, t, slot = TOP, cuff = 0, cuffSlot = TOP2 }) {

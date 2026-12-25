@@ -52,7 +52,7 @@ class Mesh {
     this.idx = [];
   }
 
-  // path: rings [x, y, z, a, b]. skin: [bone, other bone, share] or a function of the middle of a ring. window: half the angle of a hole in
+  // path: rings [x, y, z, a, b]. skin: [bone, other bone, share] or a function of the middle of a ring (and of the corner: x, y, z, px, py, pz). window: half the angle of a hole in
   // front that follows the rings (a face in a scarf). dent: how far to sink the tube into what is under it at an angle and height (a face
   // in a scarf, with soft edges). floor: how low the tube goes at every angle (a hair line).
   tube(path, { sides = 12, slot = SKIN, skin = bone(B.hips), ref, round = 1, fine = false, caps = 'both', thin = true, window = null, floor = null, closed = false, dent = null } = {}) {
@@ -90,7 +90,6 @@ class Mesh {
     const alive = []; // which quads are drawn
     for (let i = 0; i < n; i++) {
       const [x, y, z, a0, b0] = pts[i], [, , , ux, uy, uz, vx, vy, vz] = frames[i];
-      const w = weight(x, y, z);
       const hole = window ? window(y) : 0;
       for (let j = 0; j < sides; j++) {
         let th = (j / sides) * 2 * PI;
@@ -113,6 +112,7 @@ class Mesh {
             pz = lerp(z1, z2, t) + uz * aa * c + vz * bb * s;
           }
         }
+        const w = weight(x, y, z, px, py, pz); // the middle of the ring, then the corner
         this.pos.push(px, py, pz);
         this.nor.push(0, 0, 0);
         this.skin.push(w[0], w[1], Math.round(w[2] * 255), slot);
