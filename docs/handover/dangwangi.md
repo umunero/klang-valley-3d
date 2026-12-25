@@ -26,17 +26,17 @@ What matches the real place and what does not: [dangwangi.md](../places/dangwang
 - **The circle of the Bukit Nanas file is not at the station:** `x -740, z 400, r 360`, between the station and the tower, so that the posts all along the way are inside the
   circle and are built when somebody walks there (`Streets.update`). The walls of the file are the posts only; the station itself is built by the look of the line.
 - **Tests** (all in `npm test`): `tests/dangwangi-walk.test.js` (the shared `walkTests` for both directions, and 4 of its own: the gates, the places of the map, the cover over the real ground, what the guide says at the gates),
-  `tests/dangwangi-streets.test.js` (1, new, see below), small additions in `tests/stations.test.js` (limits) and `tests/known.js`.
-  On 26 December: `npm test` 1088 of 1088, `npm run build` passes. Triangles (full / weak devices): Bukit Nanas far 158 / 40, near 822 / 338; Dang Wangi far 468 / 120, near 498 / 250.
+  `tests/dangwangi-streets.test.js` (1, new, see below); `tests/stations.test.js` holds my files to its limits for triangles with no change (both files are found by the glob; `tests/known.js` knows them for the walk tests).
+  On 26 December, after the last change: `npm test` 1088 of 1088, `npm run build` passes, `all.mjs` has nothing at KJ12 and MR8 but what is listed below. Triangles (full / weak devices): Bukit Nanas far 158 / 40, near 822 / 338; Dang Wangi far 468 / 120, near 498 / 250.
 
 ## How it was checked, and what was not
 
 - Looked at in the game (the browser pane of the app, port 5188), by day on `high`, and at night, and on `lowest` (simple city): exit A and exit B of KJ12 from the street, the Centrix site, the platform of KJ12,
-  the concourse of MR8, exit C and its stair, the bus stop, all ten signposts, the Renaissance sign, the way to KL Tower from the stair to the tower stairs, every piece of the walk from inside.
+  the concourse and both platforms of MR8, the arm to exit B of KJ12, exit C and its stair, the bus stop, all ten signposts, the Renaissance sign, the way to KL Tower from the stair to the tower stairs, every piece of the walk from inside.
   The whole walk was also walked by script after the last change (LRT passage to the door of the monorail hall and back, no stuck).
 - Station checks (`all.mjs`, 26 December): nothing new at KJ12 and MR8 except what is under "Known false alarms" below.
-- **Not looked at:** the platforms of MR8 from inside, the hall of exit B of KJ12 from inside, the walk at night from inside (below ground there is no sky, the lit tubes were seen), anything on a phone
-  or on a weak device in the real world (the rules say not to ask the owner; `check:devices` was not run), the Bangkok Bank sign at 25 m after it was raised (seen at 16 m, flush).
+- **Not looked at:** the walk at night from inside (below ground there is no sky; the lit tubes were seen from outside), anything on a phone or on a weak device in the real world (the rules say not to
+  ask the owner; `check:devices` was not run), the real signs on the two towers (no photograph was checked).
 
 ## Known false alarms of the station checks at KJ12 and MR8
 
@@ -82,7 +82,7 @@ Nothing blocks this place. What would make the next one easier (found while buil
 
 - The size, the gates and the booth of the Dang Wangi hall; the way the arms to the exits run.
 - The height of the Centrix netting (50 m) and where the hoarding runs; the real route of the footways round the site. The 47 storeys of the listings are not used.
-- The place and height of the names on Menara Bangkok Bank (25 m, west face) and on the Renaissance hotel (30 m, south face): no photograph of the real signs was checked.
+- The place and height of the names on Menara Bangkok Bank (32 m, west face) and on the Renaissance hotel (30 m, south face): no photograph of the real signs was checked.
 - The place of the door to the Berjaya bridge (`u 17.5`), the corners of the bridge (3 to 7 m from the real kerb), the lean of the landing (11.5 degrees).
 - The brown of the signposts (the colour for places to visit) and their wording.
 - The last 17 m to the stairs of the tower (the map's footway loops 200 m round).
@@ -100,7 +100,7 @@ the far end of the footbridge. Both are straight boxes now. Stairs, walls, halls
 
 ## Open, in order
 
-1. The Bangkok Bank sign at 25 m: look at it from the street and from the stair of exit C.
+1. The Bangkok Bank sign at 32 m: look at it from the street, the stair of exit C and the platforms.
 2. A picture of the real signs on the two towers, and of the real way to the tower door, if the owner has one (the places document lists what is not known).
 3. The guide along streets (a way that leads along a footway, not only to an exit): then the signposts to KL Tower can become a lesson.
 4. The open sides of the footbridge and the walkway, and the escalator house of exit A, as a model.

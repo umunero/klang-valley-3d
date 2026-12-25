@@ -82,7 +82,7 @@ found by a script, with the map origin of the game from `shared/geo.js`):
   construction, as in 2025. Property listings say 47 storeys and completion in 2027 (marketing pages, not checked against the
   developer or any official record): the game does not claim a height, its netted block of 50 m is a guess.
 - Whether the steps on the way to KL Tower (at (-703, 612) and (-569, 657)) and the cycleway are lit and open at night.
-- How far up the Renaissance hotel and Menara Bangkok Bank carry their names. The game puts the name boards 25 to 30 m up, on the
+- How far up the Renaissance hotel and Menara Bangkok Bank carry their names. The game puts the name boards 30 to 32 m up, on the
   faces that look at the street; no picture was checked for them.
 
 ## Matches and differences
@@ -121,7 +121,7 @@ place would say the same. The sources are those at the top.
 | Exit C | The stair block of the line's look (teal glass and roof) on the east side; the first signpost of the way to KL Tower stands at its foot | The stair block at the bridge to Menara Bangkok Bank (OpenStreetMap) | place matches, the letters of other pages differ |
 | Exit B | Not built (it would shut the way to the stair of the second platform) | A stair block on the north-east side (OpenStreetMap) | not built |
 | Covered bridge to Berjaya Central Park | A door in the hall with a board; the bridge is the map's | "Direct Link Bridge" to Menara Bangkok Bank (OpenStreetMap) | door place approximate |
-| Towers | Names on Menara Bangkok Bank (west face, 25 m up) and on the Renaissance hotel (south face, 30 m up); the shapes are those of the map | The two towers beside the station | shapes match the map; the height of the names is a guess |
+| Towers | Names on Menara Bangkok Bank (west face, 32 m up) and on the Renaissance hotel (south face, 30 m up); the shapes are those of the map | The two towers beside the station | shapes match the map; the height of the names is a guess |
 | Bus stop, taxi lay-by | A bus stop "Stesen Monorel Bukit Nanas" with a shelter; no taxi lay-by | A bus stop at (-766, 195) and a taxi lay-by at (-732, 198) (OpenStreetMap) | bus stop matches, lay-by not built |
 
 ### The way to KL Tower

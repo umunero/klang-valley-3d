@@ -28,9 +28,9 @@ function* far(t) {
   yield;
   if (t.plain) return;
   // The names of the two towers, on the faces that look at the station and at Jalan Sultan Ismail (outlines of OpenStreetMap, the same as the
-  // walls of the map): the west face of Menara Bangkok Bank, 25 m up (over the stair), and the south face of the Renaissance hotel, 30 m up.
+  // walls of the map): the west face of Menara Bangkok Bank, 32 m up (over the stair and over the roof of the station), and the south face of the Renaissance hotel, 30 m up.
   const high = (x, z, up) => t.ground(x, z) + up;
-  nameOn(t, 'bangkok', [-720.3, 185.4], [-701.1, 223.3], [-692.6, 201.3], high(-711, 204, 25), 12, 3.2);
+  nameOn(t, 'bangkok', [-720.3, 185.4], [-701.1, 223.3], [-692.6, 201.3], high(-711, 204, 32), 12, 3.2);
   nameOn(t, 'renaissance', [-725.8, 86.7], [-709.8, 90.1], [-715.6, 73.2], high(-718, 88, 30), 14, 2.2, { off: 0.6 });
   yield;
 }
