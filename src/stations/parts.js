@@ -138,10 +138,10 @@ export function signpost(t, x, z, arms) {
 }
 
 // A row of ticket gates across a room, from v0 to v1 at u: posts with a green light, and people walk through between them.
-export function gates({ b, wall }, F, { u, v0, v1 }, lit) {
+export function gates({ b, wall }, F, { u, v0, v1 }, lit, color = 0xb9c1c6) {
   const { long, half } = GATE;
   for (const v of gateRow({ v0, v1 }).posts) {
-    b.use(0xb9c1c6, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, v - half, v + half, 'xXYzZ');
+    b.use(color, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, v - half, v + half, 'xXYzZ');
     b.use(0x0b8a43, 0, { glow: 0.7 });
     for (const k of [-1, 1]) b.box(u + k * (long + 0.01) - 0.01, u + k * (long + 0.01) + 0.01, F + 0.72, F + 0.86, v - 0.07, v + 0.07, k < 0 ? 'x' : 'X');
     for (const k of [-half, half]) wall(u - long, v + k, u + long, v + k, F - 0.2, F + 1.2);

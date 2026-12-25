@@ -140,7 +140,7 @@ export function* build(t, plan) {
   // Ticket gates: a row of posts across the hall. People walk through between them.
   for (const row of plan.gates) {
     yield;
-    gates(t, F, row, LIT);
+    gates(t, F, row, LIT, plan.gateColor);
   }
   if (plan.more) yield* plan.more(t, { F, R, lit: LIT, plain });
 }
