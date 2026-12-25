@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { Player } from '../src/life/player.js';
+import { know } from '../src/stations/index.js';
 import { Guide } from '../src/transit/guide.js';
 import { built, hung, terrain } from './built.js';
 
@@ -128,6 +129,28 @@ test('a platform below ground can do without columns', () => {
   assert.ok(!painted(none, none.color).some(([u, y, v]) => Math.abs(v - middle(none, u)) < 0.5 && y > FLOOR + 1.9 && y < FLOOR + 2.7));
 });
 
+test('a station is told where the columns of its platform stand', () => {
+  const told = (column) => {
+    let list;
+    const s = built('KJ10', undefined, { room: { column, *build(t, { columns }) { yield (list = columns); } } });
+    return { s, list };
+  };
+  const { s, list } = told({ wide: 1.2, color: GREY }), seen = apart(painted(s, GREY)).map((mine) => (Math.min(...mine.map((p) => p[0])) + Math.max(...mine.map((p) => p[0]))) / 2);
+  assert.ok(seen.length >= 4);
+  assert.deepEqual(list.map((u) => u.toFixed(2)), seen.map((u) => u.toFixed(2)));
+  assert.deepEqual(told(false).list, []);
+});
+
+test('the ceiling over the platform doors can have a colour of its own, and is as flat as the rest then', () => {
+  const SLATS = 0x555a5f, usual = built('KJ10'), s = built('KJ10', undefined, { room: { edge: TEAL } }), mine = painted(s, TEAL);
+  const over = (points) => points.filter(([u, , v]) => usual.L.platforms.some((p) => Math.min(Math.abs(v - p.a(u)), Math.abs(v - p.b(u))) < 0.05));
+  assert.ok(over(painted(usual, SLATS)).length > 40);
+  assert.equal(over(painted(s, SLATS)).length, 0);
+  assert.equal(over(mine).length, over(painted(usual, SLATS)).length);
+  const low = painted(usual, SLATS)[0][1];
+  for (const [, y] of mine) assert.ok(Math.abs(y - low - 0.25) < 0.01, `${(y - low).toFixed(2)} m above the slats`);
+});
+
 test('a station can have escalators and platform doors in its own colours', () => {
   const s = built('KJ10', undefined, { escalator: TEAL, room: { screens: { frame: 0x101214, header: 0x202224, strip: 0x303234 } } });
   const edge = (hex) => painted(s, hex).filter(([u, y, v]) => s.L.platforms.some((p) => Math.min(Math.abs(v - p.a(u)), Math.abs(v - p.b(u))) < 0.3 && y >= FLOOR));
@@ -207,6 +230,24 @@ test('what a station builds itself can be bumped into, shine, carry its boards, 
   s.all.drop(s, 'outer');
   assert.equal(solids.clear(ax, y + 1, az, bx, y + 1, bz), 1);
   assert.equal(gone, 0);
+});
+
+test('a station file without an entry in shared/stations.js is left out, the other stations stay', (t) => {
+  const said = t.mock.method(console, 'error', () => {});
+  know({ id: 'nowhere', x: 0, z: 0, r: 1 });
+  assert.ok(built('KJ37').exits.length > 0);
+  assert.match(said.mock.calls[0].arguments[0], /nowhere/);
+});
+
+test('people also bump into what a station builds far from its middle', () => {
+  const s = built('MR6', undefined, shell({ *legs(t) {
+    for (const u of [20, 80]) t.wall(u, -6, u, 6, -20, 0);
+    yield;
+  } })), { st, solids } = s;
+  for (const u of [20, 80]) {
+    const [x, z] = toWorld(st, u - 0.1, 0), y = terrain.at(x, z);
+    assert.ok(solids.push(x, z, 0.32, y + 0.45, y + 1.75).hit, `the wall ${u} m from the middle`);
+  }
 });
 
 test('the camera stays below the roof a station draws itself', () => {

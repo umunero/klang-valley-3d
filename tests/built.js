@@ -31,6 +31,7 @@ export function built(code, change = () => {}, file = null) {
   world.solids = new Solids(world);
   const stations = new Stations(network, world, { keepClear() {} }, { plain: false, shadows: false, shells: 100, halls: 100 });
   const s = stations.list[st.id];
+  for (const other of stations.list) other.away = Infinity; // there is only this one
   stations.need(s);
   return Object.assign(s, { all: stations, world, solids: world.solids });
 }

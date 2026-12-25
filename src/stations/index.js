@@ -46,7 +46,10 @@ class Own {
   }
 }
 const list = [];
-export const know = (file, site = SITES.find((s) => s.id === file.id)) => list.push(new Own(site, file));
+export const know = (file, site = SITES.find((s) => s.id === file.id)) => {
+  if (site) list.push(new Own(site, file));
+  else console.error(`The station file "${file.id}" has no entry in shared/stations.js`);
+};
 Object.values(files).forEach((file) => know(file));
 
 // What a station has of its own, or null.

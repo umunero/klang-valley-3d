@@ -63,19 +63,23 @@ game goes on with it at the next picture. Import only what needs no three.js, so
 
 - `column: { wide: 1.1, deep: 0.8, color: 0xa9aeb2, foot: 0x7d8387 }`: square columns in the middle of the platform. `wide` is
   along it, `deep` across it (the same as `wide` if it is missing), `foot` a strip at the floor. `column: false`: no columns.
+  Where they stand, `build(t, { p, F, R, end, columns })` is told: a list of places along the platform.
+- `edge: 0xe4e4df`: the ceiling over the platform doors in this colour and as flat as the rest, not dark slats.
 - `screens: { frame: 0xa3abb0, header: 0x5a6268, strip: 0xd6006e, ads: true }`: the colours of the platform doors (frames, the
   beam over them, the line on it), and adverts on the glass between them: `true` for those of the game, or names from `boards`.
 
 **`shell`** has four parts. One that is missing stays as at all stations, `false` leaves it out:
 
 - `roof`: over the platforms, with its posts and lamps. `deck`: the floor of the ticket hall from below and from the side, and the
-  edge over its windows. `legs`: the columns. `ways`: the covered bridges and stairs to the street.
+  edge over its windows; on the ground also the roof and the ceiling of the hall. `legs`: the columns. `ways`: the covered bridges
+  and stairs to the street.
 - `high`: how far the roof is above the platform, for the camera: metres, or `(u, v) => metres`.
 - The platforms, the walls and doors of the hall and the stairs inside stay. The platform lies 1.05 above the rails, the
-  ceiling of the hall 2.05 below them, its floor 5.4 (on the ground: 6.9 above).
-- `t` has more here: `L` (all sizes, see `stationLayout()` in `shared/station.js`), `exits` and `galleries` (each with its
-  `shape`), `columns` as `[along, across]`, `color` of the line, `ground(along, across)`. `wall` takes the same places:
-  columns need one, or people walk through them.
+  ceiling of the hall 2.05 below them, its floor 5.4 (on the ground: 6.9 above, half-sunken: 5.45 above).
+- `t` has more here: `L` (all sizes, see `stationLayout()` in `shared/station.js`), `exits` (each with its `shape`), `galleries`
+  as `{ u0, u1, v, exits }` (from the end of the hall to the farthest bridge, and their middle across), `columns` as
+  `[along, across]`, `color` of the line, `ground(along, across)`. `wall` takes the same places: columns need one, or people
+  walk through them.
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
 
 **Exits of raised stations** in `SITES`: `{ name, u, side, out, dir }`. `u` is along the platform, `side` 1 or -1 across it. The
@@ -85,6 +89,9 @@ bridge goes `out` metres before the stairs begin; they lead along the platform (
   moves to the closest free place: less than 1 m from the middle, or 16 m and more.
 - Farther away a gallery leads there below the platforms, from a door in the end wall. The bridge from it moves to the closest
   gap between two columns. `v` puts the gallery somewhere else across the platform.
+- Two exits on the same side need 3.5 m between their bridges, after the game has moved them, and the stairs of one must not
+  lead to the bridge of the other: otherwise a railing stands in the way. `npm test` walks through such stations.
+- At Masjid Jamek (AG7) a wall divides the hall: a gallery there needs `v`.
 - The game knows nothing about houses, roads and columns of the tracks there: look at the picture.
 - On the ground `u` has to stay inside the hall, up to 3 m from the middle.
 
