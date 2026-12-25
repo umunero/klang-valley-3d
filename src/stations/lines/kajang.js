@@ -1,0 +1,119 @@
+// The look of the Kajang Line (KG, Sungai Buloh to Kajang), from photos: see docs/handover/lines-mrt.md. Cool and grey, with steel blue.
+// Raised: a hall with striped stone floor, a dark ceiling with white tubes, steel gates with clear flaps; platforms with a grey tile
+// pattern; a long grey box with a low roof, a blue band at the foot and a dark window band.
+
+import { KIND } from '../../world/build.js';
+import { ends, gates, stands } from './parts.js';
+import { longWalls, roofOver } from './mrt/body.js';
+
+const STEEL = 0xc3c8cc, DARK = 0x23272b, BLUE = 0x2f6fa8, LAMP = 0xf4f7ff, GLASS = 0x8fa9b3;
+const WALL = 0x7b838a, TOP = 0x3e444a, FRAME = 0xa7aeb3;
+const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
+
+export default {
+  lines: ['KG'],
+  signs: { back: '#eef1f0', ink: '#15191d', soft: '#59636b' },
+  seat: 0x3a4046,
+  escalator: STEEL,
+  boards: {
+    tickets: { text: 'Tickets  ·  Tiket', back: '#1f7a45', w: 512, h: 64 },
+    office: { text: 'Customer Service', sub: 'Khidmat Pelanggan', back: '#1f7a45', w: 512, h: 96 },
+  },
+
+  inside: {
+    floor: 0xb7babc,
+
+    // Long stripes of dark and light stone along the hall, not over the openings for the stairs.
+    *more({ b, plain }, { x0, x1, z0, z1, clear }) {
+      const step = plain ? 4.8 : 2.4;
+      for (let z = z0 + 0.4; z + 0.6 < z1; z += step) {
+        for (const [a, c] of clear(z, z + 0.6)) {
+          b.use(0x8c9296, KIND.tile, HALL).face([[a, 0.01, z], [a, 0.01, z + 0.6], [c, 0.01, z + 0.6], [c, 0.01, z]]);
+          if (!plain) b.use(0xdcdede, KIND.tile, HALL).face([[a, 0.01, z + 0.9], [a, 0.01, z + 1.2], [c, 0.01, z + 1.2], [c, 0.01, z + 0.9]]);
+        }
+      }
+    },
+
+    // Dark panels with long white tubes in lines.
+    *ceiling({ b }, { z0, z1, high, clear }) {
+      const n = Math.round((z1 - z0) / 1.5), wide = (z1 - z0) / n;
+      for (let i = 0; i < n; i++) {
+        const [a, c] = [z0 + i * wide, z0 + (i + 1) * wide];
+        for (const [x0, x1] of clear(a, c)) {
+          b.use(i % 2 ? 0x747b82 : 0x6a7077, KIND.panel, { night: 0.62 }).face([[x0, high, a], [x1, high, a], [x1, high, c], [x0, high, c]]);
+          if (i % 3 === 1) b.use(LAMP, 0, { glow: 0.9 }).box(x0 + 0.5, x1 - 0.5, high - 0.04, high, (a + c) / 2 - 0.06, (a + c) / 2 + 0.06, 'yxXzZ');
+        }
+        if (i % 4 === 3) yield;
+      }
+    },
+
+    // Grey panels, big panes in thin steel, and steel-blue frames round the doors.
+    *walls({ b, g }, { wide, high, door, end }) {
+      const x = wide / 2;
+      if (door) {
+        b.use(WALL, KIND.panel, HALL).box(-x, x, door, high, 0, 0.12, 'yzZ');
+        b.use(BLUE, KIND.paint, HALL).box(-x, x, door, door + 0.16, -0.02, 0.15, 'yYzZ');
+        for (const k of [-1, 1]) b.box(k * x - 0.08, k * x + 0.08, 0, door + 0.16, -0.02, 0.15, 'xXzZ');
+        return;
+      }
+      b.use(WALL, KIND.panel, HALL).box(-x, x, 0, end ? high : 1.05, 0, 0.12, end ? 'xXzZ' : 'YzZ');
+      if (end) return;
+      b.use(TOP, KIND.panel, HALL).box(-x, x, high - 0.5, high, 0, 0.12, 'yzZ');
+      g.use(GLASS, KIND.glass, { glow: 0.04 }).face([[-x, 1.05, 0.06], [x, 1.05, 0.06], [x, high - 0.5, 0.06], [-x, high - 0.5, 0.06]]);
+      const n = Math.max(1, Math.round(wide / 2.4));
+      b.use(FRAME, KIND.steel, HALL);
+      for (let i = 0; i <= n; i++) b.box(-x + (wide * i) / n - 0.03, -x + (wide * i) / n + 0.03, 1.05, high - 0.5, 0.01, 0.11, 'xXzZ');
+    },
+
+    // Low steel gates with clear flaps and a small screen with an arrow.
+    gates: gates('glass', { body: 0xd2d6d9, top: 0x1d2125, wing: 0x39c46a, pass: 0x2fd06a, stop: 0xe2392f, glass: 0xaed2da, rail: 0xbfc6ca, fence: 'glass', high: 1.0 }),
+
+    // A glass office, grey cabinets with a yellow running text and a blue screen, the map of the line, and adverts.
+    ends: ends({
+      counter: { kind: 'booth', sign: 'office', base: 0xc4c9cc, frame: 0xaeb5ba, glass: 0x9fc4cc },
+      machines: { kind: 'cabinet', sign: 'tickets', body: 0xc9cdd0, trim: 0x1b2631, dark: 0x1b1f24, screen: 0x4aa3ff, led: 0xf2c417 },
+      map: { kind: 'stand', line: 'KG' },
+      adverts: true,
+    }),
+  },
+
+  platform: {
+    floor: 0xb1b4b6, edge: 0xd0d3d3, line: 0xf0b90b,
+    back: 0x6f777d,
+    stands: stands({ bench: { kind: 'plank', seat: 0x3a4046, frame: 0x8d959a }, board: { frame: 0x23272b, pole: 0xbfc6ca }, bin: true }),
+
+    // A slanting pattern of dark tiles across the platform, cut where the stairs go down.
+    *more({ b, s, plain }, { p, end }) {
+      const stairs = s.L.stairs.filter((q) => q.platform === s.L.platforms.indexOf(p));
+      const A = p.edges[0] >= 0 ? 0.85 : 0, B = p.edges[1] >= 0 ? 0.85 : 0, step = plain ? 7.2 : 3.6, w = plain ? 2.4 : 1.2;
+      b.use(0x7f8589, KIND.tile, PLATFORM);
+      for (let u = -end + 2; u < end - 4; u += step) {
+        const [a, c] = [p.a(u) + A, p.b(u) - B], d = (c - a) * 0.35, at = (v) => (u + (d * (v - a)) / (c - a));
+        const cuts = [a, ...stairs.flatMap((q) => [q.v - 1.5, q.v + 1.5]).filter((v) => v > a && v < c).sort((x, y) => x - y), c];
+        for (let k = 1; k < cuts.length; k++) {
+          const [v0, v1] = [cuts[k - 1], cuts[k]], mid = (v0 + v1) / 2;
+          if (stairs.some((q) => Math.abs(mid - q.v) < 1.5 && at(v1) + w > Math.min(q.u0, q.u1) - 0.3 && at(v0) < Math.max(q.u0, q.u1) + 0.3)) continue;
+          b.face([[at(v0), 0.01, v0], [at(v1), 0.01, v1], [at(v1) + w, 0.01, v1], [at(v0) + w, 0.01, v0]]);
+        }
+      }
+    },
+  },
+
+  shell: {
+    // A long grey box on the deck: a low roof with a skylight along the ridge, a blue band at the foot, dark panes, white louvres.
+    *roof(t) {
+      if (!t.L.raised) return yield* t.usual(); // on the ground the hall stands between two roofs: the usual ones
+      const m = (t.L.v0 + t.L.v1) / 2;
+      const pts = yield* roofOver(t, { shape: 'gable', eave: 3.9, ridge: 5.9, skylight: 1.0, over: 0.55, top: 0x4a5057, under: 0x6c747b, edge: 0x7d858b, lamps: [m - 3.2, m + 3.2] });
+      yield* longWalls(t, {
+        pts,
+        bands: [
+          { y0: -0.35, y1: 0.55, color: BLUE, kind: KIND.paint, out: 0.14 },
+          { y0: 0.55, y1: 3.3, color: 0x31424c, glass: true },
+          { y0: 3.3, y1: 9, color: 0xe3e7e9, kind: KIND.louver, night: 0.4 },
+        ],
+        posts: { color: 0x8b9399, every: 2.4, y0: 0.55, y1: 3.3 },
+      });
+    },
+  },
+};
