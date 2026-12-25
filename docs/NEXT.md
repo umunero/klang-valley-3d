@@ -24,7 +24,7 @@ branches.
 | --- | --- | --- | --- | --- |
 | **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | | |
 | **B1** | MacBook Air M5 (24 GB) | **Bukit Bintang** (H7) | `bukit-bintang-looks` | Built, except the roof and deck of the monorail station and the road below it: the code for them is there now, see below |
-| **B2** | MacBook Air M5 | **KLCC** (H3) | `claude/place-klcc-e5a298` | Done, pull request 6. Can go on with the look of the platform, see below |
+| **B2** | MacBook Air M5 | **KLCC** (H3) | `claude/place-klcc-e5a298`, `klcc-platform` | Done, pull request 6, and 9 for the look of the platform |
 | **B3** | MacBook Air M5 | **KL Sentral and Muzium Negara** (H4) | `claude/place-kl-sentral-80661d` | Done, pull request 5 |
 | **B4** | MacBook Air M5 | **Pasar Seni**, then Merdeka and Plaza Rakyat (H5, H6) | `claude/place-pasar-seni-312d2f` | Done, pull request 7, and still going on |
 | **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | **The walk at Masjid Jamek** (H1), then the long test, the code that all stations share (H8), and weak phones (job 4a) | `claude/intelligent-rosalind-d60f31`, `shared-code` | The walk is done, pull request 8. The shared code works, its pull request is missing. The long test has not begun |
@@ -40,7 +40,7 @@ version of the walk, only kept to compare.
 - What is open, and in which order, stands in the notes on each branch, in `docs/handover/`: `bukitbintang.md` (chapter 16),
   `klcc.md`, `klsentral.md`, `pasarseni.md`.
 - **The shared code of C is there.** `git merge origin/shared-code` on your own branch, then read "For the places" in `docs/handover/shared-code.md`.
-  B1: the monorail with its own roof, deck and columns, and the road below it. B2: the look of the platform. B4 has it already.
+  B1: the monorail with its own roof, deck and columns, and the road below it. B2 and B4 have it already.
 - Still waiting for C: the ways on foot to Muzium Negara and through NU Sentral (B3), and the two links between the lines (B4).
 - After that, so that no two take the same: B1 Imbi and Hang Tuah, B2 Tun Razak Exchange and Cochrane, B3 Abdullah Hukum and Bandar
   Utama, B4 Masjid Jamek from outside (H2). Each on a new branch.
@@ -96,10 +96,11 @@ Only after the owner's yes, in this order. The Blender tool is in since 25 Decem
 1. The walk at Masjid Jamek, pull request 8.
 2. `bukit-bintang-looks`. The owner held it back until the place is right. KLCC, KL Sentral and Pasar Seni have all of it in them, so they
    cannot go in without it.
-3. KLCC (6), KL Sentral (5), `shared-code`, and Pasar Seni (7), which has `shared-code` in it.
+3. KLCC (6), KL Sentral (5), `shared-code`, then Pasar Seni (7) and the platform of KLCC (9), which both have `shared-code` in them.
 4. `job-4` later. It clashes with the walk in `signs.js` and `stations.js`, and with Bukit Bintang in `src/stations/index.js`.
 
-**Tried on the Surface on 25 December 2026, 09:00.** All of 1 to 3 together build, and 408 of 408 tests pass. Each branch passes its own tests, too.
+**Tried on the Surface on 25 December 2026, 09:00.** All of 1 to 3 without pull request 9 together build, and 408 of 408 tests pass. Each branch passes its own tests, too, also
+pull request 9 (375), and that one joins the rest without a clash.
 Looked at in the game: Lot 10, Sungei Wang, the museum, the temple, Stadium Merdeka and Suria KLCC by day, the crossing at night, the hall at Masjid
 Jamek. No errors. States: walk `528023d`, Bukit Bintang `eb678e6`, KLCC `a4f7b45`, KL Sentral `a825187`, `shared-code` `9200511`, Pasar Seni
 `93b680f`. [How fast it is](devices.md#everything-joined). Not tried: a phone, Safari, Firefox, and weak phones.
