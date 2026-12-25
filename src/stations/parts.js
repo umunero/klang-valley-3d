@@ -159,6 +159,46 @@ export function sides({ b, wall }, F, { u, v0, v1 }, lit) {
   }
 }
 
+// A travelator from u0 to u1, with its two handrails at v0 and v1: a dark belt level with the floor, thin light stripes across it, a
+// comb plate of steel at both ends, and on both sides glass with a black handrail. One walks over it: it does not move anybody.
+export function* travelator(t, F, { u0, u1, v0, v1 }, lit) {
+  const { b, g, wall, plain } = t, top = F + 0.92, across = (a, c, in0, y) => flat(b, [[a, y, v0 + in0], [c, y, v0 + in0], [c, y, v1 - in0], [a, y, v1 - in0]], UP);
+  b.use(0x2b2e32, KIND.plain, { lit });
+  across(u0, u1, 0.05, F + 0.004);
+  b.use(0x939a9f, KIND.plain, { lit });
+  for (let u = u0 + 0.3, n = 0; u < u1 - 0.1; u += plain ? 2.4 : 0.6) {
+    across(u, u + 0.045, 0.05, F + 0.008);
+    if (++n % 50 === 0) yield;
+  }
+  for (const [from, to, teeth] of [[u0 - 0.45, u0, u0 - 0.06], [u1, u1 + 0.45, u1]]) {
+    b.use(0xb6bcc1, KIND.steel, { lit });
+    across(from, to, 0.045, F + 0.01);
+    b.use(0xdaa21d, KIND.paint, { lit });
+    across(teeth, teeth + 0.06, 0.05, F + 0.014);
+  }
+  yield;
+  for (const v of [v0, v1]) {
+    b.use(0xb6bcc1, KIND.steel, { lit }).box(u0, u1, F, F + 0.2, v - 0.045, v + 0.045, 'YzZ');
+    // Its glass is lit, so that it mirrors the lamps and not the sky.
+    g.use(0x8fb9c4, KIND.glass, { glow: 0.12, lit }).face([[u0, F + 0.2, v], [u1, F + 0.2, v], [u1, top, v], [u0, top, v]]);
+    b.use(0x17181a, KIND.plain, { lit }).beam([u0, top, v], [u1, top, v], 0.08, 0.06);
+    // The round ends, where the handrail turns down
+    for (const [u, k] of [[u0, -1], [u1, 1]]) {
+      if (plain) {
+        b.beam([u, F, v], [u, top, v], 0.08);
+        continue;
+      }
+      const r = 0.36, arc = [0, 1, 2, 3, 4].map((i) => [u + k * r * Math.sin((Math.PI * i) / 4), top - r + r * Math.cos((Math.PI * i) / 4), v]);
+      b.use(0xb6bcc1, KIND.steel, { lit }).box(u, u + k * r, F, F + 0.2, v - 0.045, v + 0.045, 'xXYzZ');
+      g.use(0x8fb9c4, KIND.glass, { glow: 0.12, lit }).face(arc);
+      b.use(0x17181a, KIND.plain, { lit });
+      for (let i = 1; i < arc.length; i++) b.beam(arc[i - 1], arc[i], 0.08, 0.06);
+    }
+    wall(u0 - 0.36, v, u1 + 0.36, v, F - 0.2, F + 1);
+    yield;
+  }
+}
+
 // Yellow paving that blind people can feel, along a line of places. Where the line bends or ends lies a square of dots.
 export function tactile(t, line, { wide = 0.42, high = 0.055 } = {}) {
   const { b } = t, y = (x, z) => t.ground(x, z) + high;
