@@ -82,6 +82,21 @@ test('a change behind the gates keeps the token, one outside costs a new one', (
   assert.ok(paid.price.cash > paid.parts[0].fare.cash);
 });
 
+test('a way on foot outside the gates is told step by step, from the gate you go out by to the gate you go in by', () => {
+  const steps = (a, b) => lesson(network, best(a, b)).steps, walk = (a, b) => steps(a, b).find((s, i, all) => s.kind === 'walk' && all[i - 1]?.kind === 'out' && all[i + 1]?.kind === 'ticket').text;
+  assert.deepEqual(walk('KG12', 'KJ20').slice(1), [
+    'Follow number 5 to KL Sentral.', 'Go along the passage to KL Sentral.', 'Go up the escalators.', 'Go over the walkway to KL Sentral.',
+    'Go through the main hall to the LRT.', 'Go up the stairs to the LRT.',
+  ]);
+  assert.deepEqual(walk('KJ20', 'KG12').slice(1), [
+    'Go on to the stairs down.', 'Go down the stairs to the main hall.', 'Go through the main hall to the walkway.', 'Go over the walkway to Muzium Negara.',
+    'Go down the escalators.', 'Go along the passage to the MRT.',
+  ]);
+  for (const [a, b] of [['KG12', 'KJ20'], ['KJ20', 'KG12']]) assert.match(walk(a, b)[0], /^(KL Sentral|Muzium Negara) is 4\d0 m from .*, about \d minutes on foot\. Follow the signs for number [59]\.$/);
+  // Where the game has no such way, the signs have to do.
+  assert.match(walk('KG12', 'MR3').join(' '), /Follow the signs\. Look for the sign of/);
+});
+
 test('steps follow the route for trips all over the network', () => {
   const pick = network.stations.filter((_, i) => i % 9 === 4);
   for (const a of pick) {
