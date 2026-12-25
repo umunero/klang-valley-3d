@@ -88,6 +88,9 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
 - Over the head of an escalator whose way leads around its own opening, the back of the sign starts from there: `[undefined, 'e1']`.
 - Over the escalators of the usual platform a sign hangs at 8 m from the middle. At 9 m one reads it too late.
 - One hangs in the raised hall, where the way turns to the stairs of the platforms.
+- Over a door with a coloured frame a board is **on the frame**, one on each side (`strip`: how high the ceiling is before it), not hanging behind it.
+  At all four places the board for those who come hung there, and nobody could read it. `tests/readable.test.js` looks at every board of the ways
+  from where people walk towards it, with what is really drawn.
 - Every hanging sign has text on both sides. None hangs in front of another one within 6 m, and none where the camera goes through.
 - The pieces of the way get their signs by themselves: at both ends, and every 38 m.
 

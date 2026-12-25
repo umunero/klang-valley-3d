@@ -399,10 +399,15 @@ function signs(p) {
     for (const u of at) hang(id, u, 0, [1, 0], ['high'], ['low']);
   });
 
-  // The raised hall: over the door of the passage, where the stairs begin, and opposite the gates
+  // The raised hall: a board on each side of the frame of its door, outside for those who come and inside for those who go. One
+  // that hangs in the hall would be hidden behind the frame for those who come. thick: from the middle of the wall
+  const frame = (u, v, [a, c], thick) => {
+    for (const [k, goal, strip] of [[1, 'high', legs.at(-1).high], [-1, 'low', parts.find((q) => q.id === 'upper').high]]) hang('upper', u + a * k * thick, v + c * k * thick, [-a * k + 0, -c * k + 0], [goal], [], [], { flat: true, strip });
+  };
+  for (const [side, u0, u1] of doors) frame(middle(u0, u1), (side < 0 ? L.v0 : L.v1) - side * 0.06, [0, side], 0.08);
+  for (const [side, v0, v1] of ends) frame(side * (L.hall.u - 0.06), middle(v0, v1), [side, 0], 0.02);
+  // Where the stairs begin, and opposite the gates
   const all = stations[1].exits.length > 1 ? 'exits' : 'x0', up = L.platforms.map((_, i) => `high${i}`);
-  for (const [side, u0, u1] of doors) hang('upper', middle(u0, u1), (side < 0 ? L.v0 : L.v1) - side * 0.25, [0, -side], ['high'], ['low']);
-  for (const [side, v0, v1] of ends) hang('upper', side * (L.hall.u - 0.25), middle(v0, v1), [-side, 0], ['high'], ['low']);
   for (const { platform, v, u0, u1 } of L.stairs) {
     const s = Math.sign(u1);
     hang('upper', u0 - s * 0.6, v, [s, 0], [up[platform]], ['low', all]);
