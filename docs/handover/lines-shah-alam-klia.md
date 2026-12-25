@@ -19,6 +19,9 @@ about 46 m long), an arch across the platform (2.4 m high at a crest), a thin ed
 KLIA T2 (KT6) has no roof of its own: the six photos of it show only an indoor platform in the terminal (white columns, dark ceiling), nothing from outside,
 so it keeps the deck of the line. The pictures of round 3 are in `check-results/lines/` (names start with `r3-`).
 
+**A second trap.** After a jump the light of a hall comes slowly: pictures taken 20 s after the jump showed the hall of KT3 dark and brown (floor about 96), 9 s later
+the same view read (161, 158, 153), as at KT4. Wait about 10 s in the place before you look at a hall, and look again when something seems dark.
+
 **A trap when you look at colours.** After a jump with the console from a station below ground to a raised one, the light stays dim and yellow
 (`game.world.underground`, `game.travel.inside`, `game.travel.room`). Reload the page before you look. For a while I took this for a bug in the shader
 (a white wall read (82, 81, 77)): it was not. With a reloaded page, SA17 at 11:00 on "auto" reads about (207, 189, 167) for the floor `0xf6e0c8`.
@@ -196,8 +199,9 @@ and of the bronze are guesses from photos; "KLIA Ekspres" does not exist in the 
   platform), SA1 by day (street, platform, roof, hall, gates) and by night, SA17 on "lowest" (hall, gates, platform); KT3, KT4, KT5, KT6 by day (hall,
   gates, platform, street). Each time 3 to 6 m away, next to a photo. Round 1 looked at SA17, SA15, KT3 and KT5 by night, before `roof-light`.
   Round 3, by eye: SA17 from outside (both ends, the side, from above) and from the platform; SA15 by day and by night (hall, platform, roof, both ends,
-  from above); KT4 by day (platform, roof, hall, both ends, from three sides) and by night. Pictures: `check-results/lines/` (not in git).
-- **Not checked:** KT2 in rounds 2 and 3, the other 17 stations of the Shah Alam Line (only by the tests), the KLIA stations other than KT4 at night and on "lowest" in rounds 2 and 3,
+  from above); KT4 by day (platform, roof, hall, both ends, from three sides), by night and on "lowest"; KT2 by day (street, platform, roof); KT3 by day
+  (street, hall, gates); KT5 by night (hall, platform, roof). Pictures: `check-results/lines/` (not in git).
+- **Not checked:** KT2 and KT3 at night, KT2 on "lowest", the other 17 stations of the Shah Alam Line (only by the tests), KT3, KT5 and KT6 on "lowest", KT6 at night,
   SA17 at night (my first night pictures were day: the sky does not change while the free camera is on), the phone, Safari and Firefox,
   `npm run check:devices`, a ride in a train past these stations. The real stations were never visited: all from photos.
 
