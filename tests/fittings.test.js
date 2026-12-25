@@ -8,6 +8,7 @@ import { createCanvas } from '@napi-rs/canvas';
 import * as usual from '../src/stations/hall/fittings.js';
 import * as more from '../src/stations/hall/wallside.js';
 import * as shops from '../src/stations/hall/shops.js';
+import { strips } from '../src/stations/hall/strips.js';
 import { FITTINGS, list, nearby, notice, plate } from '../src/stations/hall/plates.js';
 import { Signs } from '../src/transit/signs.js';
 import { Build, KIND } from '../src/world/build.js';
@@ -16,6 +17,7 @@ import { Solids } from '../src/world/solids.js';
 const things = { ...usual, ...more, ...shops };
 const F = 10, R = 13.05, QUARTER = Math.PI / 2; // the hall of Bukit Bintang is 3.05 m high
 const SKIRTING = 0.012; // so far it stands out of the walls there, 0.25 m high
+const BLOCK = { kinds: ['ticket', 'slim', 'panel', 'ticket'], deep: 1.6, left: 0.46, right: 0.76 }; // ticket machines in a white block of their own
 
 // An empty hall to put one thing into: what is drawn, what people bump into, and the boards.
 function empty({ plain = false, boards = FITTINGS } = {}) {
@@ -305,7 +307,7 @@ test('a column stands from the floor to the ceiling, and nobody walks into it', 
 });
 
 test('one cannot look through a column or a block of ticket machines, on no device', () => {
-  const block = { make: (t) => things.machines(t, F, R, { u: 0, v: 0, turn: 0 }), at: [-0.8, 0.125], half: [0.77, 2.505] }; // without the outermost 2 cm: so deep is the joint that runs around it
+  const block = { make: (t) => things.machines(t, F, R, { u: 0, v: 0, turn: 0, ...BLOCK }), at: [-0.8, -0.15], half: [0.77, 3.25] }; // without the outermost 2 cm: so deep is the joint that runs around it
   for (const [name, { make, at: [u, v], half }] of Object.entries({ column: { make: column(), at: [11.1, -1.5], half: [0.92, 0.42] }, 'ticket machines': block })) for (const plain of [false, true]) {
     const list = pieces(put(make, { plain }));
     for (const y of [0.3, 1.5, 2.3, 2.9]) for (const k of [0, 1]) {
@@ -316,15 +318,45 @@ test('one cannot look through a column or a block of ticket machines, on no devi
   }
 });
 
-test('ticket machines stand before the wall, each in a bay between posts of steel; over them runs the line of all panels, and white panels up to the ceiling', () => {
-  for (const plain of [false, true]) {
-    const list = pieces(put((t) => things.machines(t, F, R, { u: 0, v: 0, turn: 0, n: 5 }), { plain })), far = (y, v) => 3 - sight(list, [3, F + y, v], [-1, 0, 0]);
-    for (let i = -2; i <= 2; i++) assert.ok(far(0.3, i * 1.05) > 0.09, `machine ${i} stands out of the wall`);
-    for (let i = -2.5; i <= 2.5; i++) for (const y of [0.3, 1.5, 2.2]) assert.ok(Math.abs(far(y, i * 1.05) - 0.04) < 0.01, `a post beside machine ${i}, ${y} m up`);
-    for (let i = -2; i <= 2; i++) assert.ok(far(2.2, i * 1.05) < 0.02, 'a grille over every machine');
-    for (const v of [-2.7, 0, 3]) assert.ok(Math.abs(far(2.8, v)) < 1e-6, 'white panels over them, in one plane with those at both ends');
-    assert.ok(Math.abs(far(1, 3)) < 1e-6 && Math.abs(far(1, -2.8)) < 1e-6 && far(1, 3.2) < -1 && far(1, -2.95) < -1, 'a wide white end on the left, a narrow one on the right');
+// Seen from its front the left end of a row lies at +v. bay(0) is the middle of the first bay from the left, bay(-0.5) that of the post before it.
+const bay = (i, n = 4) => ((n - 1) / 2 - i) * things.PITCH;
+test('ticket machines stand in bays of 1.33 m between posts of steel, below a beam and a black gap: large ones, narrow ones, and empty bays with a white panel', () => {
+  assert.ok(Math.abs(things.PITCH - 1.33) < 0.01);
+  for (const plain of [false, true]) for (const deep of [0, 1.6]) {
+    const list = pieces(put((t) => things.machines(t, F, R, { u: 0, v: 0, turn: 0, ...BLOCK, deep }), { plain })), far = (y, v) => 3 - sight(list, [3, F + y, v], [-1, 0, 0]); // the kinds: ticket, slim, panel, ticket
+    for (let i = 0; i <= 4; i++) for (const y of [0.3, 1.5, 2.15, 2.4]) assert.ok(Math.abs(far(y, bay(i - 0.5)) - 0.045) < 0.015, `post ${i}, ${y} m up`);
+    for (let i = 0; i < 4; i++) {
+      assert.ok(Math.abs(far(2.36, bay(i)) - 0.04) < 0.015, `the beam over bay ${i}`);
+      assert.ok(far(2.15, bay(i)) < 0.035, `the gap below it, bay ${i}`);
+    }
+    for (const i of [0, 3]) for (const [y, z] of [[0.3, 0], [1.75, 0], [1, 0.52], [1, -0.52]]) assert.ok(far(y, bay(i) + z) > 0.09, `a large machine fills its bay: ${y} m up, ${z} beside its middle`);
+    assert.ok(far(0.3, bay(1)) > 0.09 && far(1.7, bay(1)) > 0.09, 'a narrow machine');
+    for (const [y, z] of [[1.9, 0], [1, 0.45], [1, -0.45]]) assert.ok(Math.abs(far(y, bay(1) + z) - 0.024) < 0.007, `white around it: ${y} m up, ${z} beside its middle`);
+    for (const y of [0.1, 1, 1.9]) assert.ok(Math.abs(far(y, bay(2)) - 0.024) < 0.007, `an empty bay, ${y} m up`);
+    for (const v of [-3, 0, 2.9]) assert.ok(deep ? Math.abs(far(2.8, v)) < 0.013 : far(2.8, v) < 0.013, 'white panels over them, or the wall of the hall');
+    if (deep) assert.ok(Math.abs(far(1, 2.95)) < 1e-6 && Math.abs(far(1, -3.2)) < 1e-6 && far(1, 3.2) < -1 && far(1, -3.5) < -1, 'a white end on both sides');
+    else assert.ok(far(1, 2.95) < -1 && far(1, -2.95) < -1, 'a row in the wall has no ends of its own');
   }
+});
+
+test('a row of ticket machines in the wall of the hall: all of it lies before that wall and its skirting, and people only bump into the machines', () => {
+  const make = (t) => things.machines(t, F, R, { u: 0, v: 3.9, turn: -QUARTER, kinds: BLOCK.kinds, signs: true }), hall = sound(make);
+  for (const plain of [false, true]) for (const { p } of pieces(put(make, { plain }))) {
+    const off = p.map(([, , v]) => 3.9 - v), low = p.some(([, y]) => y < F + 0.25);
+    assert.ok(Math.min(...off) > -1e-6 && Math.max(...off) < 0.32, `from ${Math.min(...off).toFixed(3)} to ${Math.max(...off).toFixed(3)} m before the wall`);
+    if (Math.max(...off) - Math.min(...off) < 1e-6) assert.ok(off[0] > (low ? SKIRTING : 0) + 0.005, `a face ${off[0].toFixed(3)} m before the wall`);
+  }
+  for (const i of [0, 1, 3]) assert.ok(hall.solids.sweep(bay(i), F + 1, 1, bay(i), F + 1, 3.9, 0.3) < 0.98, `into the machine in bay ${i}`);
+  assert.equal(hall.solids.sweep(bay(2), F + 1, 1, bay(2), F + 1, 3.55, 0.3), 1, 'before the empty bay one walks up to the wall');
+});
+
+test('two small signs hang over the ticket machines: one on the white pier at their left, one two and a half bays further', () => {
+  const { pictures } = put((t) => things.machines(t, F, R, { u: 0, v: 0, turn: 0, ...BLOCK, signs: true })), small = pictures.filter(({ part }) => part[4] === 'tickets');
+  assert.equal(small.length, 2);
+  const [a, c] = small.map(({ points }) => points.reduce((s, p) => s + p[2], 0) / 4).sort((p, q) => q - p), edge = bay(-0.5);
+  assert.ok(a > edge + 0.1 && a < edge + 0.6, `the one on the pier, ${(a - edge).toFixed(2)} m beside the first post`);
+  assert.ok(Math.abs(edge - c - 2.5 * things.PITCH) < 0.05, 'the other one');
+  for (const { points } of small) assert.ok(points.every(([x, y]) => x > 0.03 && y > F + 2.52 && y < R), 'over the line of the panels');
 });
 
 test('a column has a dark red stripe on its two short sides, from the foot to the ceiling', () => {
@@ -346,8 +378,8 @@ test('a column has a dark red stripe on its two short sides, from the foot to th
 // All of these stand on the floor. at: a place inside. boards: those they need, besides their own.
 const OWN = Object.fromEntries(['map', 'shop', 'advert', 'out', 'trains'].map((name) => [name, { w: 100, h: 20 }]));
 const THINGS = {
-  machines: { make: (t) => things.machines(t, F, R, { u: 4, v: 2, turn: Math.PI }), at: [4.8, 2], most: 1500 },
-  'two machines': { make: (t) => things.machines(t, F, R, { u: 4, v: 2, turn: 0, n: 2, deep: 1.2 }), at: [3.4, 2] },
+  machines: { make: (t) => things.machines(t, F, R, { u: 4, v: 2, turn: Math.PI, ...BLOCK, signs: true }), at: [4.8, 2], most: 1500 },
+  'two machines': { make: (t) => things.machines(t, F, R, { u: 4, v: 2, turn: 0, kinds: ['ticket', 'slim'], deep: 1.2 }), at: [3.4, 2] },
   vending: { make: (t) => things.vending(t, F, { u: 0, v: 3.9, turn: -QUARTER, kinds: ['ice', 'blue', 'white', 'red', 'orange', 'photo'] }), at: [0, 3.5], from: 8, wall: 3.9, most: 2600 },
   'one of them': { make: (t) => things.vending(t, F, { u: 0, v: 3.9, turn: -QUARTER, kinds: ['blue'] }), at: [0, 3.5], wall: 3.9 },
   kiosk: { make: (t) => things.kiosk(t, F, R, { u: 0, v: 3.9, turn: -QUARTER }), at: [0, 2.65], from: 6, wall: 3.9, most: 1500 },
@@ -395,6 +427,11 @@ const FLAT = {
   shutter: { make: (t) => things.shutter(t, F, R, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.08 },
   'the lift to the street': { make: (t) => things.streetLift(t, F, R, { u: 1, v: 3.9, turn: -QUARTER, sign: 'map', level: 'map' }), out: 0.2 },
   'a note': { make: (t) => things.note(t, F, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.03 },
+  'a wide door with two plates': { make: (t) => things.leaf(t, F, { u: 1, v: 3.9, turn: -QUARTER, w: 1.86, h: 2.49, n: 2, color: 0xe9e3d2, plates: [[-0.45, 0.5, 1.49, 1.59], [-0.45, 0.32, 1.35, 1.45]] }), out: 0.1 },
+  'a door with locks': { make: (t) => things.leaf(t, F, { u: 1, v: 3.9, turn: -QUARTER, w: 1.27, h: 2.49, plates: [[0, 0.6, 1.6, 1.72]], locks: true }), out: 0.1 },
+  'two maps': { make: (t) => things.maps(t, F, R, { u: 1, v: 3.9, turn: -QUARTER, names: ['map', 'advert'] }), out: 0.1 },
+  'an escape door': { make: (t) => things.escape(t, F, R, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.16 },
+  'a red button': { make: (t) => things.gadget(t, F, { u: 1, v: 3.9, turn: -QUARTER, y: 1.3, w: 0.2, h: 0.2, color: 0xc4201a, mark: 0xf4f4f1 }), out: 0.06 },
   'a machine in a steel frame': { make: (t) => things.steelFrame(t, F, R, { u: 1, v: 3.9, turn: -QUARTER, machine: true }), out: 0.14 },
   'doors in a steel frame': { make: (t) => things.steelFrame(t, F, R, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.14 },
   'one door with a board': { make: (t) => things.doors(t, F, { u: 1, v: 3.9, turn: -QUARTER, n: 1, name: 'map' }), out: 0.15 },
@@ -416,6 +453,53 @@ test('beside the doors of the fire service the red button is on the side one ask
     const red = pieces(put((t) => things.hatch(t, F, R, { u: 0, v: 0, turn: 0, button }), { boards: FITTINGS })).filter(({ p }) => p.every(([, y]) => y > F + 1.37 && y < F + 1.49) && p.some(([x]) => x > 0.03));
     assert.ok(red.length && red.every(({ p }) => p.every(([, , z]) => z * button > 0.9 && z * button < 1.8)), `button: ${button}`);
   }
+});
+
+// The four-cornered pieces of one kind of surface, seen from above.
+const plans = ({ b }, kind) => Array.from({ length: b.pos.length / 12 }, (_, i) => [0, 1, 2, 3].map((k) => i * 4 + k)).filter(([i]) => b.info[i * 4] % 128 === kind).map((ids) => ids.map((i) => [b.pos[i * 3], b.pos[i * 3 + 2]]));
+const field = (p) => Math.abs(p.reduce((n, [u, v], i) => n + u * p[(i + 1) % p.length][1] - p[(i + 1) % p.length][0] * v, 0) / 2);
+
+test('where a strip turns at a right angle lies a square of dots, flush with its outer edges, and at both ends lies one in its middle', () => {
+  const hall = put((t) => strips(t, F, [[[0, 0], [5, 0], [5, 4]]])), dots = plans(hall, KIND.bumps), grooves = plans(hall, KIND.ribs);
+  const spans = (list) => { const us = list.flat().map(([u]) => u), vs = list.flat().map(([, v]) => v); return [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)].map((n) => Math.round(n * 1000) / 1000); };
+  const at = (u, v) => dots.filter((p) => { const [a, b, c, d] = spans([p]); return u > a && u < b && v > c && v < d; });
+  assert.deepEqual(spans(at(5, 0)), [4.73, 5.15, -0.15, 0.27], 'the bend');
+  assert.deepEqual(spans(at(0, 0)), [-0.21, 0.21, -0.21, 0.21], 'one end');
+  assert.deepEqual(spans(at(5, 4)), [4.79, 5.21, 3.79, 4.21], 'the other end');
+  // Along its middle the strip lies between them and reaches a little below them: at the edge of a square one does not see the floor through the step.
+  const under = grooves.reduce((n, p) => n + field(p), 0) / 0.3 - (5 + 4 - 0.21 * 2 - 0.27 * 2);
+  assert.ok(under > 4 * 0.03 && under < 4 * 0.1, `${under.toFixed(3)} m below four edges`);
+});
+
+test('at any other bend a strip is cut so that its two pieces fit, without dots', () => {
+  const hall = put((t) => strips(t, F, [[[0, 0], [5, 0], [8, 3], [8.5, 6]]])), grooves = plans(hall, KIND.ribs);
+  const near = (p, [u, v]) => p.filter((q) => Math.hypot(q[0] - u, q[1] - v) < 0.3).map((q) => q.map((n) => n.toFixed(3)).join()).sort();
+  for (const bend of [[5, 0], [8, 3]]) {
+    const ends = grooves.map((p) => near(p, bend)).filter((q) => q.length);
+    assert.equal(ends.length, 2, `${bend}: two pieces`);
+    assert.deepEqual(ends[0], ends[1], `${bend}: with the same two corners`);
+  }
+  assert.equal(plans(hall, KIND.bumps).length, 2, 'only at both ends');
+});
+
+test('the grooves of a strip run along it, four ribs side by side, whichever way it goes', () => {
+  for (const line of [[[0, 0], [5, 0]], [[0, 0], [0, 5]], [[0, 0], [3, 4]]]) {
+    const { b } = put((t) => strips(t, F, [line])), n = b.pos.length / 3, l = Math.hypot(...line[1]), d = line[1].map((q) => q / l);
+    const own = Array.from({ length: n }, (_, i) => i).filter((i) => b.info[i * 4] % 128 === KIND.ribs);
+    assert.ok(own.length >= 4);
+    for (const i of own) {
+      const [u, v] = [b.pos[i * 3], b.pos[i * 3 + 2]], across = v * d[0] - u * d[1];
+      assert.ok(Math.abs(Math.abs(b.uv[i * 2] - 0.6) - Math.abs(across) * 4) < 0.001, `a rib is as wide as a quarter of the strip: ${b.uv[i * 2]} at ${across}`);
+    }
+  }
+});
+
+test('two maps hang in one dark case, from below the hips up to the line of all panels: the first on the left for who looks at them', () => {
+  const hall = put((t) => things.maps(t, F, R, { u: 0, v: 0, turn: 0, names: ['map', 'advert'] }), { boards: OWN }), of = (name) => hall.pictures.find(({ part }) => part[4] === name).points;
+  assert.ok(Math.min(...of('map').map((p) => p[2])) > Math.max(...of('advert').map((p) => p[2])), 'side by side');
+  const ys = pieces(hall).flatMap(({ p }) => p.map((c) => c[1] - F)), vs = pieces(hall).flatMap(({ p }) => p.map((c) => c[2]));
+  assert.ok(Math.abs(Math.max(...ys) - 2.49) < 0.02 && Math.min(...ys) > 0.85 && Math.min(...ys) < 1);
+  assert.ok(Math.abs(Math.max(...vs) - Math.min(...vs) - 2.3) < 0.1);
 });
 
 test('a frame of steel holds two leaves of a door with slits over them, and a white one beside them; it reaches up to the line of all panels', () => {
@@ -885,13 +969,13 @@ test('the maps and the timetable are painted, and their words fit', () => {
 });
 
 test('the boards that the things ask for by themselves are small, and their words fit', () => {
-  for (const [name, board] of Object.entries(FITTINGS)) if (name === 'desk') fits(board, name);
+  for (const [name, board] of Object.entries(FITTINGS)) if (['desk', 'ticketLine', 'ticketScreen'].includes(name)) fits(board, name);
   const desk = fits(FITTINGS.desk, 'desk'), ink = (text) => desk.find((q) => q.text === text)?.ink;
   assert.ok(ink('Bukit Bintang') === DARK && ink('Perkhidmatan Pelanggan') === DARK, 'on the desk the name and the Malay words are dark');
   assert.equal(ink('Customer Service'), ORANGE);
-  assert.deepEqual(Object.keys(FITTINGS).sort(), ['blank', 'cafe', 'desk', 'donutsLeft', 'donutsRight', 'fares', 'fire', 'go', 'hoseReel', 'sticker', 'stop', 'wayOut', 'wheelchair']);
+  assert.deepEqual(Object.keys(FITTINGS).sort(), ['blank', 'cafe', 'desk', 'donutsLeft', 'donutsRight', 'fares', 'fire', 'go', 'hoseReel', 'sticker', 'stop', 'ticketLine', 'ticketScreen', 'tickets', 'wayOut', 'wheelchair']);
   const dots = Object.values(FITTINGS).reduce((n, b) => n + b.w * b.h, 0);
-  assert.ok(dots < 75000, `${dots} dots`);
+  assert.ok(dots < 90000, `${dots} dots`);
 });
 
 // ---------- signs that stick out of a wall, and the green lamps over the way out ----------

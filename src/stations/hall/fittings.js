@@ -351,84 +351,145 @@ export function column(t, F, R, { u, v, long = 1.9, wide = 0.9 }) {
 
 // ---------- ticket machines ----------
 
-const BLUE = 0x3a97f2, PITCH = 1.05;
+const BLUE = 0x3a97f2, DULL = 0x8d8a84; // the brown steel of the posts
+export const PITCH = 1.33; // from one bay to the next
+const POST = 0.1, HEAD = 2.24, BEAM = 2.47, BEHIND = 0.024, DESK = 0.23; // half as wide as a post; where the beam over the machines begins and ends; the back of a bay; so far they stick out
 
-// One ticket machine, its middle at z: a dark grey body before the wall with a light front. On it a line of amber text, a desk that sticks out with a
-// blue screen and a reader for cards, slots below it, and a dark tray.
+// One ticket machine, its middle at z: a dark body that fills its bay, with a light front. On it a line of amber letters, what to read, a slanted
+// desk with a blue screen and a reader for cards, below it the slots for notes and coins, a box with one more reader, and the slot for the tokens.
 function ticketMachine(o, z) {
-  const { b, plain } = o, d = 0.1, at = (x, y0, y1, a, c) => pad(b, x, y0, y1, z - c, z - a); // a to c: from left to right, 0 in the middle
-  b.use(0x43464b, KIND.paint, ON);
-  block(b, 0, d, 0, 2, z - 0.454, z + 0.454, 'XYzZ', 0.8);
+  const { b, plain } = o, d = 0.1, x = d + PROUD, on = x + PROUD, at = (from, y0, y1, a, c) => pad(b, from, y0, y1, z - c, z - a); // a to c: from left to right, 0 in the middle
+  b.use(0x2c2e32, KIND.paint, ON);
+  block(b, BEHIND + 0.01, d, 0, 2.06, z - 0.55, z + 0.55, 'XYzZ', 0.8);
   b.use(0xc4c8cb, KIND.steel, ON);
-  at(d + PROUD, 0.52, 1.88, -0.37, 0.37);
-  shade(b, 0.84, 0.84, 1.02, 1.02);
+  if (plain) at(x, 0.47, 2, -0.5, 0.5);
+  else flat(b, [[-0.5, 0.51], [-0.46, 0.47], [0.46, 0.47], [0.5, 0.51], [0.5, 1.96], [0.46, 2], [-0.46, 2], [-0.5, 1.96]].map(([a, y]) => [x, y, z - a]), [1, 0, 0]);
+  board(o, 'ticketLine', [[on, 1.79, z + 0.367], [on, 1.79, z - 0.353], [on, 1.9, z - 0.353], [on, 1.9, z + 0.367]]);
   b.use(0x101114, KIND.screen, ON);
-  at(d + PROUD * 2, 1.68, 1.8, -0.29, 0.2);
-  at(d + PROUD * 2, 0.6, 0.76, -0.24, 0.26);
-  b.use(0xffa01c, KIND.screen, { glow: 0.7 });
-  at(d + PROUD * 3, 1.748, 1.774, -0.26, 0.02);
-  if (!plain) at(d + PROUD * 3, 1.704, 1.73, -0.26, 0.14);
-  // The desk, slanted like a book on a stand: p gives a place on it, from the left and from below, so far before it.
-  const low = 1.06, up = 1.52, out = 0.12, p = (a, y, before = 0) => [d + PROUD + mix(out, 0.012, (y - low) / (up - low)) + before, y, z - a];
+  at(on, 0.56, 0.68, -0.433, 0.273);
+  // The desk is slanted like a book on a stand: p gives a place on it, from the left and from below, so far before it.
+  const low = 1.04, up = 1.41, out = 0.1, p = (a, y, before = 0) => [x + mix(out, 0.012, (y - low) / (up - low)) + before, y, z - a];
   const lie = (y0, y1, a, c, before) => soft(b, [p(a, y0, before), p(c, y0, before), p(c, y1, before), p(a, y1, before)], [1, 0.2, 0], [0.95, 0.95, 1.05, 1.05]);
-  b.use(0xd6d9db, KIND.steel, ON);
-  lie(low, up, -0.37, 0.37, 0);
-  soft(b, [p(-0.37, low), p(0.37, low), [d + PROUD, low - 0.06, z - 0.37], [d + PROUD, low - 0.06, z + 0.37]], [0.5, -1, 0], [0.6, 0.6, 0.5, 0.5]);
-  for (const k of [-0.37, 0.37]) soft(b, [p(k, low), p(k, up), [d + PROUD, up, z - k], [d + PROUD, low - 0.06, z - k]], [0, 0, -k], [0.72, 0.8, 0.8, 0.7]);
+  b.use(0xd3d6d8, KIND.steel, ON);
+  lie(low, up, -0.47, 0.45, 0);
+  soft(b, [p(-0.47, low), p(0.45, low), [x, low - 0.03, z - 0.45], [x, low - 0.03, z + 0.47]], [0.5, -1, 0], [0.6, 0.6, 0.5, 0.5]);
+  for (const [k, side] of [[-0.47, 1], [0.45, -1]]) soft(b, [p(k, low), p(k, up), [x, up, z - k], [x, low - 0.03, z - k]], [0, 0, side], [0.72, 0.8, 0.8, 0.7]);
   b.use(BLUE, KIND.screen, { glow: 0.72 });
-  lie(1.13, 1.46, -0.32, 0.08, PROUD);
+  lie(1.05, 1.39, -0.443, 0.163, PROUD);
+  board(o, 'ticketScreen', [p(-0.433, 1.06, PROUD * 2), p(0.153, 1.06, PROUD * 2), p(0.153, 1.38, PROUD * 2), p(-0.433, 1.38, PROUD * 2)]);
+  b.use(0x17181b, KIND.screen, ON);
+  lie(1.17, 1.37, 0.193, 0.352, PROUD);
   if (plain) return;
-  b.use(0xeaf6ff, KIND.screen, { glow: 0.62 });
-  lie(1.4, 1.435, -0.3, 0.02, PROUD * 2);
-  for (const [i, a] of [-0.29, -0.17].entries()) for (const y of [1.17, 1.28]) { b.use(i ? 0xff8a3c : 0xeaf6ff, KIND.screen, { glow: 0.55 }); lie(y, y + 0.085, a, a + 0.1, PROUD * 2); }
-  b.use(0x1c1e22, KIND.screen, ON);
-  lie(1.25, 1.46, 0.14, 0.32, PROUD);
-  lie(1.12, 1.2, 0.14, 0.32, PROUD);
-  b.use(0x9ca1a5, KIND.screen, ON);
-  for (const y of [1.29, 1.335, 1.38]) lie(y, y + 0.028, 0.17, 0.29, PROUD * 2);
-  b.use(0x58d8ff, KIND.screen, { glow: 0.7 });
-  lie(1.15, 1.17, 0.17, 0.29, PROUD * 2);
-  // Notes, coins and cards go in below it, tokens and change come out into the tray.
-  b.use(0x24262a, KIND.paint, ON);
-  at(d + PROUD * 2, 0.86, 0.94, -0.3, -0.04);
-  at(d + PROUD * 2, 0.86, 0.94, 0.06, 0.12);
-  at(d + PROUD * 2, 0.86, 0.94, 0.18, 0.31);
-  b.use(0x57d0ff, KIND.screen, { glow: 0.7 });
-  at(d + PROUD * 3, 0.895, 0.907, -0.27, -0.07);
-  b.use(0x7a5cff, KIND.screen, { glow: 0.6 });
-  at(d + PROUD * 3, 0.62, 0.64, -0.2, 0.22);
+  for (const [a, c] of [[0.2, 0.26], [0.285, 0.37]]) lie(1.06, 1.11, a, c, PROUD);
+  b.use(0x474b51, KIND.screen, ON);
+  lie(1.205, 1.335, 0.222, 0.323, PROUD * 1.5);
+  b.use(0x8f93a0, KIND.paint, ON); // what to read
+  for (const [a, c] of [[-0.46, -0.4], [-0.36, -0.06], [-0.02, 0.4]]) at(on, 1.62, 1.68, a, c);
+  b.use(0xeceef0, KIND.paint, ON);
+  at(on, 1.445, 1.59, -0.46, 0.42);
+  b.use(0x9a9ea6, KIND.paint, ON);
+  at(on + 0.005, 1.51, 1.52, -0.44, 0.4);
+  // Notes and coins go in here, and the tokens come out below.
+  b.use(0x4b4e53, KIND.paint, ON);
+  at(on, 0.83, 1.01, -0.447, -0.26);
+  b.use(0x141518, KIND.paint, ON);
+  at(on + 0.005, 0.93, 0.96, -0.42, -0.285);
+  at(on, 0.88, 1.01, -0.22, -0.1);
+  b.use(0xaab0b4, KIND.steel, ON);
+  at(on + 0.005, 0.91, 0.98, -0.175, -0.145);
+  b.use(0xd3d6d8, KIND.steel, ON);
+  block(b, x, x + 0.08, 0.76, 1.01, z - 0.42, z + 0.034, 'XYyzZ', 0.8);
+  b.use(0xf4f0ee, KIND.paint, ON);
+  at(x + 0.08 + PROUD, 0.82, 0.98, 0.03, 0.15);
+  b.use(0xd8432f, KIND.paint, ON);
+  at(x + 0.085 + PROUD, 0.85, 0.94, 0.055, 0.125);
+  b.use(0x17181b, KIND.screen, ON);
+  at(x + 0.08 + PROUD, 0.84, 0.98, 0.25, 0.355);
+  b.use(0x3a3d42, KIND.paint, ON);
+  at(on + 0.005, 0.575, 0.665, -0.42, -0.27);
+  b.use(0x9aa0a5, KIND.steel, ON);
+  for (const a of [-0.42, 0.34]) at(x, 0.19, 0.215, a, a + 0.07);
 }
 
-// Ticket machines side by side, each in a bay of its own between posts of steel, below a black grille. White panels stand at both ends and go on
-// over them up to the ceiling. u, v: the middle of the machines, where the panels are. deep: how far the white block reaches back from there.
-// left, right: how wide its white ends are, for who looks at it.
-export function* machines(t, F, R, { u, v, turn, n = 4, deep = 1.6, left = 0.55, right = 0.3 }) {
-  const { plain } = t, high = R - F, w = (n * PITCH) / 2, post = (PITCH - 0.92) / 2, z0 = -w - right, z1 = w + left, line = JOINT < high - 0.1 ? JOINT : high, top = line - 0.12;
-  const here = (make) => standing(t, u, F, v, turn, make);
+// A narrow machine for cards: dark, with a light front, an upright blue screen under a hood and a small one for the money.
+function cardMachine(o, z) {
+  const { b, plain } = o, d = 0.12, x = d + PROUD, on = x + PROUD, at = (from, y0, y1, a, c) => pad(b, from, y0, y1, z - c, z - a);
+  b.use(0x2c2e32, KIND.paint, ON);
+  block(b, BEHIND + 0.01, d, 0, 1.76, z - 0.355, z + 0.355, 'XYzZ', 0.8);
+  b.use(0xb9bec1, KIND.steel, ON);
+  at(x, 0.46, 1.65, -0.31, 0.31);
+  b.use(0x121316, KIND.screen, ON);
+  at(on, 1.1, 1.53, -0.29, 0.02);
+  b.use(0x2f7fe6, KIND.screen, { glow: 0.66 });
+  at(on + PROUD, 1.13, 1.47, -0.265, -0.01);
+  if (plain) return;
+  b.use(0xcfe6ff, KIND.screen, { glow: 0.66 });
+  at(on + PROUD * 1.5, 1.24, 1.38, -0.21, -0.07);
+  b.use(0x121316, KIND.screen, ON);
+  at(on, 1.08, 1.21, 0.06, 0.24);
+  at(on, 0.78, 1.03, -0.29, -0.11);
+  at(on, 0.9, 1.04, 0.11, 0.21);
+  b.use(0xe6e8ea, KIND.screen, ON);
+  at(on + 0.005, 1.12, 1.17, 0.1, 0.19);
+  b.use(0xc98a86, KIND.paint, ON);
+  at(on, 0.9, 1.05, -0.07, 0.05);
+  b.use(0x9aa0a4, KIND.steel, ON);
+  block(b, x, x + 0.07, 0.79, 0.85, z - 0.27, z + 0.08, 'XYyzZ', 0.8);
+}
+
+// A row of bays between posts of steel, below a beam and a black gap. kinds: what stands in them, from left to right, for who looks at them: 'ticket',
+// 'slim' (a machine for cards) or 'panel' (nothing: a white panel). u, v: the middle of the bays. deep: the row is the front of a white block that
+// reaches so far back; without it the row lies in a wall of the hall. left, right: from the middle of the first and of the last post to where that
+// wall or block ends. signs: the two small ones over the machines.
+export function* machines(t, F, R, { u, v, turn, kinds, deep = 0, left = 0.46, right = 0.76, signs = false }) {
+  const { plain } = t, high = R - F, n = kinds.length, w = (n * PITCH) / 2, z0 = -w - right, z1 = w + left, half = PITCH / 2 - POST, line = JOINT < high - 0.1 ? JOINT : high, mid = (i) => w - (i + 0.5) * PITCH;
+  const here = (make, tools = t) => standing(tools, u, F, v, turn, make), mirror = { ...t, b: t.own ?? t.b };
   here((o) => {
     const { b } = o;
-    b.use(BLACK, KIND.paint, ON).box(-deep + 0.015, -0.015, 0, plain ? 0.2 : high, z0 + 0.015, z1 - 0.015, plain ? 'xzZ' : 'xzZX'); // the skirting, and behind the joints
-    if (plain) pad(b, -0.015, 0, line, z0 + 0.015, z1 - 0.015);
-    b.use(STEEL, KIND.steel, ON);
-    for (let i = 0; i <= n; i++) block(b, -0.015, 0.04, 0, top, i * PITCH - w - post, i * PITCH - w + post, 'XzZ', 0.8);
-    block(b, -0.015, 0.04, top, line - GAP, -w - post, w + post, 'XyzZ', 1);
-    if (!plain) b.use(0x3a3c40, KIND.steel, ON);
-    for (let i = 0; i < n && !plain; i++) for (let y = 2.05; y < top - 0.03; y += 0.075) pad(b, 0, y, y + 0.022, i * PITCH - w + post, (i + 1) * PITCH - w - post);
-    around(o, -deep, 0, z0, z1, high);
-    around(o, 0, 0.23, -w - post, w + post, high); // the desks stick out so far
+    if (deep) {
+      b.use(BLACK, KIND.paint, ON).box(-deep + 0.015, -0.015, 0, plain ? 0.2 : high, z0 + 0.015, z1 - 0.015, plain ? 'xzZ' : 'xzZX'); // the skirting, and behind the joints
+      if (plain) pad(b, -0.015, 0, line, z0 + 0.015, z1 - 0.015);
+      around(o, -deep, 0, z0, z1, high);
+    }
+    b.use(BLACK, KIND.paint, ON);
+    for (const [i, kind] of kinds.entries()) pad(b, BEHIND, kind === 'ticket' ? 0 : 2.08, HEAD + 0.01, mid(i) - half, mid(i) + half);
+    pad(b, PROUD, BEAM, line + GAP, -w - POST, w + POST);
+    b.use(DULL, KIND.steel, ON);
+    for (let i = 0; i <= n; i++) block(b, 0, 0.05, 0, BEAM, w - i * PITCH - POST, w - i * PITCH + POST, 'XzZ', 0.8);
+    for (let i = 0; i < n; i++) block(b, 0, 0.04, HEAD, BEAM, mid(i) - half, mid(i) + half, 'Xy', 1.08);
+    if (!plain) {
+      b.use(0x34363a, KIND.paint, ON); // slits for the air
+      for (const [i, kind] of kinds.entries()) for (let y = 2.09; y < HEAD - 0.03 && kind === 'ticket'; y += 0.045) pad(b, BEHIND + 0.006, y, y + 0.018, mid(i) - half, mid(i) + half);
+      b.use(0x8a8c8d, KIND.paint, ON); // the joints between white panels
+      for (const [i, kind] of kinds.entries()) for (const y of kind === 'ticket' ? [] : [0.19, 0.96, 1.74]) pad(b, BEHIND + 0.006, y - 0.003, y + 0.003, mid(i) - half, mid(i) + half);
+      for (let i = 0; i <= n && line < high; i++) pad(b, PROUD, line + GAP, high, w - i * PITCH - 0.004, w - i * PITCH + 0.004);
+    }
+    // People bump into the machines, but not into an empty bay.
+    for (let i = 0, from = 0; i <= n; i++) if (i === n || kinds[i] === 'panel') { if (i > from) around(o, 0, DESK, w - i * PITCH - POST, w - from * PITCH + POST, high); from = i + 1; }
   });
-  standing({ ...t, b: t.own ?? t.b }, u, F, v, turn, (o) => {
+  here((o) => {
+    o.b.use(WHITE, KIND.paint, ON);
+    for (const [i, kind] of kinds.entries()) if (kind !== 'ticket') { pad(o.b, BEHIND, 0, 2.08, mid(i) - half, mid(i) + half); shade(o.b, 0.88, 0.88, 1, 1); }
+    if (!deep) return;
     for (const [z, k] of [[z0, -1], [z1, 1]]) panels(o, [-deep, z], [0, z], [0, 0, k], 0.2, high, 0.95);
-    panels(o, [0, w + post], [0, z1], [1, 0, 0], 0.2, line - GAP);
-    panels(o, [0, z0], [0, -w - post], [1, 0, 0], 0.2, line - GAP);
+    panels(o, [0, w + POST], [0, z1], [1, 0, 0], 0.2, line - GAP);
+    panels(o, [0, z0], [0, -w - POST], [1, 0, 0], 0.2, line - GAP);
     panels(o, [-deep, z0], [-deep, z1], [-1, 0, 0], 0.2, high, 0.95);
-    if (line < high) panels(o, [0, z0], [0, z1], [1, 0, 0], line + GAP, high);
-  });
+    if (line < high) panels(o, [0, z0], [0, z1], [1, 0, 0], line + GAP, high, 1, Infinity);
+  }, mirror);
   yield;
-  for (let i = 0; i < n; i++) {
-    here((o) => ticketMachine(o, (i - (n - 1) / 2) * PITCH));
+  for (const [i, kind] of kinds.entries()) {
+    if (kind !== 'panel') here((o) => (kind === 'ticket' ? ticketMachine : cardMachine)(o, mid(i)));
     if (i % 2) yield;
   }
+  if (signs) here((o) => {
+    const s = 0.18, y = Math.min(2.6, high - 0.42);
+    for (const z of [z1 - 0.28, w - 2.5 * PITCH]) {
+      o.b.use(0x1b1d20, KIND.paint, ON);
+      block(o.b, 0, 0.1, y - 0.02, y + s * 2 + 0.02, z - s - 0.02, z + s + 0.02, plain ? 'XzZ' : 'XYyzZ', 0.9);
+      board(o, 'tickets', [[0.1 + PROUD, y, z + s], [0.1 + PROUD, y, z - s], [0.1 + PROUD, y + s * 2, z - s], [0.1 + PROUD, y + s * 2, z + s]]);
+    }
+  });
 }
 
 // ---------- vending machines ----------
@@ -738,8 +799,8 @@ export function* kiosk(t, F, R, { u, v, turn, w = 5, deep = 2.5 }) {
 
 // ---------- small things ----------
 
-// A wall of red lockers for parcels, n columns of 0.46 m, 2 m high and 0.5 deep, with a screen in one of them.
-export function* parcels(t, F, { u, v, turn, n = 6 }) {
+// A wall of red lockers for parcels, n columns of 0.46 m, 2 m high and 0.5 deep, with a screen in one of them. name: a board over them, 0.18 m high.
+export function* parcels(t, F, { u, v, turn, n = 6, name }) {
   const { plain } = t, w = 0.46, half = (n * w) / 2, high = 2, x = 0.5, own = Math.floor(n / 2);
   const ROWS = [[0.3, 0.3, 0.2, 0.2, 0.42, 0.42], [0.42, 0.2, 0.2, 0.3, 0.3, 0.42], [0.2, 0.42, 0.3, 0.3, 0.2, 0.42], [0.62, 0.3, 0.2, 0.42, 0.3]];
   standing(t, u, F, v, turn, (o) => {
@@ -749,6 +810,9 @@ export function* parcels(t, F, { u, v, turn, n = 6 }) {
     b.use(0xb51a17, KIND.paint, ON);
     block(b, 0.01, x, 0, high, -half, half, 'YzZ');
     around(o, 0, x, -half, half, high);
+    if (!name) return;
+    block(b, 0.05, x - 0.02, high, high + 0.22, -half, half, plain ? 'XzZ' : 'XYzZ', 1);
+    board(o, name, [[x - 0.02 + PROUD, high + 0.02, half - 0.02], [x - 0.02 + PROUD, high + 0.02, 0.02 - half], [x - 0.02 + PROUD, high + 0.2, 0.02 - half], [x - 0.02 + PROUD, high + 0.2, half - 0.02]]);
   });
   yield;
   standing(t, u, F, v, turn, (o) => {

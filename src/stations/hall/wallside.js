@@ -102,19 +102,78 @@ export function hatch(t, F, R, { u, v, turn, w = 1.8, h = 1.85, left = 0.65, rig
   });
 }
 
-// A white door that lies flat in a white wall: one only sees the thin line around it, its handle and a small dark plate.
-export function leaf(t, F, { u, v, turn, w = 0.86, h = 2.08 }) {
+// A white door that lies flat in a white wall: one only sees the thin line around it, its handle and a small dark plate. n: its leaves, side by
+// side. plates: [where the middle of a plate is, how wide it is, from which height to which]; + is to the left. locks: two round ones at its left
+// edge in place of a handle.
+export function leaf(t, F, { u, v, turn, w = 0.86, h = 2.08, n = 1, color = 0xf2f2ee, plates = [[-0.01, 0.32, 1.5, 1.56]], locks = false }) {
   const x = 0.024, c = w / 2;
   standing(t, u, F, v, turn, ({ b, plain }) => {
     b.use(0x4c4d4e, KIND.paint, ON);
     pad(b, x, 0, h + 0.01, -c - 0.01, c + 0.01);
     if (plain) return;
     b.use(BLACK, KIND.paint, ON);
-    pad(b, x + PROUD * 2, 1.5, 1.56, -0.17, 0.15);
+    for (const [z, wide, y0, y1] of plates) pad(b, x + PROUD * 2, y0, y1, z - wide / 2, z + wide / 2);
+    if (locks) for (const y of [0.99, 1.07]) pad(b, x + PROUD * 2, y, y + 0.035, c - 0.085, c - 0.05);
     b.use(0x8d959a, KIND.steel, ON);
-    block(b, x + PROUD * 2, x + 0.065, 1.0, 1.025, -c + 0.05, -c + 0.17, 'XYyzZ', 1);
+    const z = n > 1 ? 0.05 : -c + 0.05;
+    if (!locks) block(b, x + PROUD * 2, x + 0.065, 1.0, 1.025, z, z + 0.12, 'XYyzZ', 1);
   });
-  standing({ ...t, b: t.own ?? t.b }, u, F, v, turn, ({ b }) => { b.use(0xf2f2ee, KIND.paint, ON); pad(b, x + PROUD, 0.01, h, -c, c); });
+  standing({ ...t, b: t.own ?? t.b }, u, F, v, turn, ({ b }) => { b.use(color, KIND.paint, ON); for (let i = 0; i < n; i++) pad(b, x + PROUD, 0.01, h, -c + (i / n) * w + (i ? 0.004 : 0), -c + ((i + 1) / n) * w - (i < n - 1 ? 0.004 : 0)); });
+}
+
+// Two maps side by side in one dark case, from below the hips up to the line of all panels. names: the left and the right one, 1.1 by 1.4 m.
+export function maps(t, F, R, { u, v, turn, names }) {
+  standing(t, u, F, v, turn, (o) => {
+    const { b, plain } = o, c = 1.15, x = 0.06, y0 = 0.92, y1 = Math.min(JOINT - 0.01, R - F - 0.04), e = x + PROUD;
+    b.use(0x2c2f33, KIND.paint, ON);
+    if (plain) pad(b, x, y0, y1, -c, c);
+    else block(b, 0, x, y0, y1, -c, c, 'XYyzZ', 1);
+    for (const [i, name] of names.entries()) { const z = c - 0.04 - i * 1.12; board(o, name, [[e, y0 + 0.03, z], [e, y0 + 0.03, z - 1.1], [e, y1 - 0.12, z - 1.1], [e, y1 - 0.12, z]]); }
+  });
+}
+
+// The door of an escape way: a wide and a narrow white leaf in a frame of steel, with a bar to push, a red plate and a red sign.
+export function escape(t, F, R, { u, v, turn }) {
+  standing(t, u, F, v, turn, ({ b, plain }) => {
+    const c = 0.9, door = 0.78, deep = 0.13, x = 0.024, head = 2.2, top = Math.min(2.7, R - F - 0.02), split = 0.17; // the wide leaf is on the right
+    b.use(0x8d8a84, KIND.steel, ON);
+    if (plain) pad(b, x, 0, top, -c, c);
+    else {
+      for (const k of [-1, 1]) block(b, 0, deep, 0, top, Math.min(k * door, k * c), Math.max(k * door, k * c), 'XYzZ', 0.86);
+      b.box(0, deep, head, top, -door, door, 'XYy');
+      b.use(0x1a1c1f, KIND.paint, ON);
+      pad(b, x, 0, head, -door, door);
+    }
+    b.use(0xe4e4de, KIND.paint, ON);
+    for (const [a, z] of [[-door + 0.01, split - 0.005], [split + 0.005, door - 0.01]]) { pad(b, x + PROUD, 0.012, head - 0.01, a, z); shade(b, 0.84, 0.84, 1, 1); }
+    b.use(0xc4201a, KIND.paint, ON);
+    pad(b, x + PROUD * 2, 1.11, 1.33, -0.68, 0.08);
+    if (plain) return;
+    pad(b, x + PROUD * 2, 1.53, 1.68, -0.47, -0.13);
+    b.use(0xf4f4f1, KIND.paint, ON);
+    pad(b, x + PROUD * 2.5, 1.18, 1.26, -0.6, 0);
+    pad(b, x + PROUD * 2.5, 1.585, 1.625, -0.43, -0.17);
+    b.use(STEEL, KIND.steel, ON);
+    block(b, x + PROUD * 2, x + 0.09, 0.98, 1.02, -0.7, 0.1, 'XYyzZ', 1); // the bar
+    b.use(0x3a3c40, KIND.paint, ON);
+    block(b, x + PROUD * 2, x + 0.08, 2.08, 2.15, -0.62, -0.3, 'XYyzZ', 1); // what pulls it shut
+    pad(b, x + PROUD * 2, 1.49, 1.6, 0.3, 0.6);
+  });
+}
+
+// A small box on a wall: a red or a green button, a reader for cards, a bell, a cabinet. y: its lower edge. mark: the colour of what is in its
+// middle; name: a board on it instead.
+export function gadget(t, F, { u, v, turn, y, w, h, deep = 0.035, color, mark, name }) {
+  standing(t, u, F, v, turn, (o) => {
+    const { b, plain } = o, c = w / 2, x = deep + PROUD;
+    b.use(color, KIND.paint, ON);
+    if (plain && deep < 0.1) pad(b, deep, y, y + h, -c, c);
+    else block(b, 0, deep, y, y + h, -c, c, plain ? 'XzZ' : 'XYyzZ', 1);
+    if (name) board(o, name, [[x, y + 0.02, c - 0.02], [x, y + 0.02, 0.02 - c], [x, y + h - 0.02, 0.02 - c], [x, y + h - 0.02, c - 0.02]]);
+    if (mark === undefined || plain) return;
+    b.use(mark, KIND.paint, ON);
+    pad(b, deep + PROUD * 0.5, y + h * 0.3, y + h * 0.7, -c * 0.45, c * 0.45);
+  });
 }
 
 // Sheets of paper flat on a wall: the fares, the rules, and a long list beside them.
