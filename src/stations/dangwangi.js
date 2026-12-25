@@ -28,7 +28,8 @@ const boards = {
 const names = { name: 'station', down: 'trains' };
 const entrances = {
   stone: 0x2d2e31,
-  A: { w: 2.4, build: (t) => crystal(t, { x0: -5.2, x1: -1, tail: -1.4, w: 2.4, h0: 4.4, h1: 3.5, slant: 0.3, frame: 0x6f7880, rim: 0x6f7880, ...names, high: t.high }) },
+  // A is as long as its stairs and no longer: behind it, 3 m on, rises the stair of the footbridge.
+  A: { w: 2.4, build: (t) => crystal(t, { x0: -5.2, x1: 4.6, tail: 4.2, w: 2.4, h0: 4.4, h1: 3.5, slant: 0.3, frame: 0x6f7880, rim: 0x6f7880, ...names, high: t.high }) },
   B: { w: 2.2, build: (t) => crystal(t, { x0: -5.5, x1: 12, w: 2.2, h0: 4.2, h1: 3.4, slant: -0.3, frame: 0x6f7880, rim: 0x6f7880, ...names, high: t.high }) },
 };
 

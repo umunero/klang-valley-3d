@@ -106,7 +106,7 @@ const made = walk({
     ...on('door of the hall', 5),
     // In the raised hall, behind the door: the stairs to the two platforms lie along its walls, on both sides of the door.
     // Before the stairs on the far side, where the way to the second platform turns: the stairs of the first one begin beside the door.
-    ['upper', -1.5, 2.5, [0, 1], ['high1'], ['low']],
+    ['upper', -1.2, 7.6, [0, 1], ['high1'], ['low']],
   ],
 });
 

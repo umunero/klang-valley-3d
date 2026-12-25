@@ -118,6 +118,11 @@ export function closedOf({ low, high, passage }) {
       const dx = x - frame.x, dz = z - frame.z, u = dx * frame.tx + dz * frame.tz, v = dz * frame.tx - dx * frame.tz;
       return stairs && u > 0 && u < long && Math.abs(v) < half && y0 + ((y2 - y0) * u) / long > y;
     });
+    // On the inside of a bend the ring around one piece lies in the next one, between its walls and under its floor: no street.
+    const between = (x, z, own) => places.some(([name, st, u0, u1, v0, v1]) => {
+      const dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz;
+      return name !== own && u > u0 && u < u1 && v > v0 && v < v1;
+    });
     world.underground = false;
     for (const [name, st, u0, u1, v0, v1] of places) {
       const starts = [], long = u1 - u0 > v1 - v0;
@@ -126,7 +131,7 @@ export function closedOf({ low, high, passage }) {
       for (const [u, v] of starts) {
         const [x, z] = toWorld(st, u, v), y = terrain.at(x, z);
         const [mx, mz] = toWorld(st, long ? Math.min(u1 - 1, Math.max(u0 + 1, u)) : (u0 + u1) / 2, long ? (v0 + v1) / 2 : Math.min(v1 - 1, Math.max(v0 + 1, v)));
-        if (world.solids.push(x, z, 0.32, y + 0.45, y + 1.75).hit || passage.part(x, y, z) || under(x, z, y)) continue; // another wall stands there, or it is a door
+        if (world.solids.push(x, z, 0.32, y + 0.45, y + 1.75).hit || passage.part(x, y, z) || under(x, z, y) || between(x, z, name)) continue; // another wall stands there, or it is a door
         for (const [aside, run, jump] of [[-0.9, false, false], [0, false, false], [0.9, false, false], [-0.5, true, true], [0, true, true], [0.5, true, true]]) {
           const player = Object.create(Player.prototype);
           Object.assign(player, { turn: 0, step: 0, stride: 0, sit: 0, air: 0 });
