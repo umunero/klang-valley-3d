@@ -31,13 +31,15 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >
 > | Session | Its part | Branch | State |
 > | --- | --- | --- | --- |
-> | **A** | the plan with the real sizes, the place of the station in the city, the walk and the guide, putting it together, all checks | `bukitbintang-mrt` | done; checks go on |
-> | **B** | both platforms, the open shaft, the red wall, ceilings and signs of the platforms | `bukitbintang-platforms` | in the game; tests and notes are missing |
-> | **C** | escalators, stairs, lift, the ticket hall with everything in it, the ways up to the street | `bukitbintang-hall` | escalators, stairs and the shell of the ways are in the game; the hall itself, its signs and the lift are missing, a plain white one stands there |
+> | **A** | the plan with the real sizes, the place of the station in the city, the walk and the guide, putting it together, all checks | `bukitbintang-mrt` | done; checks go on, then the owner decides about `main` |
+> | **B** | both platforms, the open shaft, the red wall, ceilings and signs of the platforms | `bukitbintang-platforms` | finished and joined |
+> | **C** | escalators, stairs, lift, the ticket hall with everything in it, the ways up to the street | `bukitbintang-hall` | finished and joined (26 December, 01:45). Two things more: a floor that mirrors, also in the hall, and the letters of the Pintu on the signs at the heads of the escalators |
+>
+> **When a test fails only because two parts were put together, A repairs it.** B and C write one line in the issue then. Three times two devices repaired the same thing in the same minutes.
 >
 > All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in `docs/places/bukitbintang-mrt.md`, both on that branch.
 
-Kept by the leader, the session on the Surface. As of 26 December 2026, 01:30.
+Kept by the leader, the session on the Surface. As of 26 December 2026, 01:50.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
