@@ -5,17 +5,15 @@
 
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
-import { DOORS, ROOM, at, ramp, range } from './kit.js';
-import { CEILINGS, EDGE, FLOORS, OPENINGS, RED, SHAFT } from './plan.js';
+import { DOORS, HIGH, LOW, ROOM, at, ramp, range } from './kit.js';
+import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, OVER, RED, SHAFT, stepsAt } from './plan.js';
 
 const PALE = 0xb8b8b2, WHITE = 0xdedcd6, DARKSTEEL = 0x6f706e, STEEL = 0xa9aaa8, BLACK = 0x0c0c0d, JOINT = 0x4a4946, LAMP = 0xfff8ea;
-const LOWER = FLOORS.lower, UPPER = FLOORS.upper, HALL = FLOORS.hall;
-export const WALL = 2.1; // how far from the doors the wall above them stands
-const LOW = 1.9; // where the low ceiling along the doors ends below it
+const LOWER = FLOORS.lower, UPPER = FLOORS.upper;
 const TRIM = 0.27; // the steel edge of a floor
 const { u0, u1, high } = SHAFT, UNDER = LOWER + CEILINGS.lower;
 const [HOLE, STAIRS] = OPENINGS.upper.map((h) => ({ u0: h[0][0], u1: h[1][0], v0: RED, v1: h[2][1] }));
-const BEAMS = [[-5.1, -3], [3, 5.1]], BEAM = { low: LOWER + 4.45, high: LOWER + 6.05 };
+const [BEAM_LOW, BEAM_HIGH] = HIGH.beam, CURTAINS = [-22.6, 22.6]; // where panes hang across the platform
 
 // Along the slanted ceilings: from the edge of the low ceiling up to the edge of the opening.
 const slope = (u) => UNDER + (high - UNDER) * (u < 0 ? (u - u0) / (HOLE.u0 - u0) : (u1 - u) / (u1 - HOLE.u1));
@@ -24,11 +22,11 @@ const slope = (u) => UNDER + (high - UNDER) * (u < 0 ? (u - u0) / (HOLE.u0 - u0)
 const line = (k, make) => { if (k.plain) return; k.b.use(JOINT, KIND.plain, { lit: 0.5 }); make(); };
 
 export function* shaft(k) {
-  const { b, g, plain, lit } = k, w = at(WALL), top = (h) => LOWER + h;
+  const { b, plain, lit } = k, w = at(HIGH.wall), top = (h) => LOWER + h;
   // Above the doors: the edge of the low ceiling, pale panels, a black gap, and dark shiny steel up to the ceiling.
   b.use(STEEL, KIND.steel, { lit });
-  k.ceiling(u0, u1, w, at(LOW), top(3.07));
-  k.along(u0, u1, top(3.07), top(3.14), at(LOW), DOORS);
+  k.ceiling(u0, u1, w, at(LOW.tall), top(3.07));
+  k.along(u0, u1, top(3.07), top(3.14), at(LOW.tall), DOORS);
   k.shade((u, y) => ramp(y - LOWER, [[3.07, 1.06], [3.6, 0.98], [4.2, 0.92]]), () => {
     b.use(PALE, KIND.paint, { lit });
     k.along(u0, u1, top(3.07), top(4.09), w, ROOM).along(u0, u1, top(4.11), top(4.2), w, ROOM);
@@ -42,12 +40,12 @@ export function* shaft(k) {
   b.use(DARKSTEEL, KIND.steel, { lit });
   k.shade((u, y) => ramp(y, [[5.6, 1.12], [8, 0.9], [high, 0.78]]), () => { for (const [a, c] of [[5.65, 7.6], [7.6, 9.6], [9.6, high]]) k.along(u0, u1, a, c, w, ROOM); });
   line(k, () => {
-    for (const u of range(u0, u1, 0.925)) k.along(u - 0.005, u + 0.005, top(3.07), top(4.2), w - 0.003, ROOM);
+    for (const u of range(u0, u1, 0.94)) k.along(u - 0.005, u + 0.005, top(3.07), top(4.2), w - 0.003, ROOM);
     k.along(u0, u1, top(4.6) - 0.012, top(4.6), w - 0.003, ROOM);
   });
   b.use(0x9a9a96, KIND.steel, { lit });
   if (!plain) {
-    for (const u of range(u0, u1, 1.24)) k.along(u - 0.008, u + 0.008, 5.65, high, w - 0.004, ROOM);
+    for (const u of range(u0, u1, 1.26)) k.along(u - 0.008, u + 0.008, 5.65, high, w - 0.004, ROOM);
     for (const y of [7.6, 9.6]) k.along(u0, u1, y - 0.008, y + 0.008, w - 0.004, ROOM);
   }
   yield;
@@ -69,14 +67,14 @@ export function* shaft(k) {
     down(k, end + to * 0.4, UNDER + 0.75, (EDGE + w) / 2);
     // Behind the edge of the low ceiling there is nothing to see.
     b.use(BLACK, KIND.plain, { lit: 0.3 });
-    k.across(end, top(3.05), top(3.74), at(2.55), at(LOW - 0.02), to);
+    k.across(end, top(3.05), top(3.74), at(LOW.gap + 0.02), at(LOW.tall - 0.02), to);
   }
   yield;
 
   // The ceilings that follow the escalators: over all lanes in the west, in the east only as far as the stairs.
   for (const [from, to, back] of [[u0, HOLE.u0, STAIRS.v1], [u1, HOLE.u1, RED]]) {
     b.use(PALE, KIND.paint, { lit });
-    k.shade((u) => ramp(Math.abs(u), [[5.5, 0.84], [17, 1.02]]), () => { flat(b, [[from, UNDER, back], [from, UNDER, EDGE], [to, high, EDGE], [to, high, back]], [0, -1, 0]); });
+    k.shade((u) => ramp(Math.abs(u), [[5.6, 0.84], [17.3, 1.02]]), () => { flat(b, [[from, UNDER, back], [from, UNDER, EDGE], [to, high, EDGE], [to, high, back]], [0, -1, 0]); });
     line(k, () => {
       for (const s of [0.25, 0.5, 0.75]) { const u = from + (to - from) * s, y = slope(u) - 0.003, d = 0.006 * Math.sign(to - from); flat(b, [[u - d, y - 0.004, back], [u - d, y - 0.004, EDGE], [u + d, y + 0.004, EDGE], [u + d, y + 0.004, back]], [0, -1, 0]); }
     });
@@ -105,7 +103,6 @@ export function* shaft(k) {
   edge(k, [[HOLE.u0, STAIRS.v1], [HOLE.u0, EDGE]], [1, 0, 0], high, UPPER);
   b.use(STEEL, KIND.steel, { lit });
   k.across(HOLE.u0, UPPER - TRIM, UPPER, RED, STAIRS.v1, 1);
-  void g;
 }
 
 // A white wall below the edge of a floor, from a to c, that looks towards `to`.
@@ -137,40 +134,40 @@ function down(k, u, y, v) {
 
 // The two white beams. The stairs turn round on the eastern one: under their landing it is lower, with a thin wall on its west side.
 function* beams(k) {
-  const { b, plain, lit } = k, w = at(WALL), landing = -7.3;
-  for (const [a, c] of BEAMS) {
+  const { b, plain, lit } = k, w = at(HIGH.wall), { landing } = HIGH;
+  for (const [a, c] of HIGH.beams) {
     const east = a < 0;
     b.use(WHITE, KIND.paint, { lit });
     const faces = (u, to, v0, v1, y1) => {
       b.use(WHITE, KIND.paint, { lit });
-      k.shade((p, y) => ramp(y, [[BEAM.low, 1.05], [BEAM.high, 0.94]]), () => k.across(u, BEAM.low, y1, v0, v1, to));
-      line(k, () => { for (const v of range(RED, w, 0.885)) if (v > v0 + 0.05 && v < v1 - 0.05) k.across(u + to * 0.003, BEAM.low, y1, v - 0.005, v + 0.005, to); });
+      k.shade((p, y) => ramp(y, [[BEAM_LOW, 1.05], [BEAM_HIGH, 0.94]]), () => k.across(u, BEAM_LOW, y1, v0, v1, to));
+      line(k, () => { for (const v of range(RED, w, 0.9)) if (v > v0 + 0.05 && v < v1 - 0.05) k.across(u + to * 0.003, BEAM_LOW, y1, v - 0.005, v + 0.005, to); });
     };
-    faces(c, 1, RED, w, BEAM.high);
+    faces(c, 1, RED, w, BEAM_HIGH);
     if (east) {
-      faces(a, -1, landing, w, BEAM.high);
+      faces(a, -1, landing, w, BEAM_HIGH);
       faces(a, -1, RED, landing, FLOORS.middle - 0.23);
       b.use(WHITE, KIND.paint, { lit });
-      k.floor(a, c, landing, w, BEAM.high);
-      k.floor(c - 0.15, c, RED, landing, BEAM.high);
-      k.across(c - 0.15, FLOORS.middle - 0.3, BEAM.high, RED, landing, -1);
-      k.along(a, c, FLOORS.middle - 0.3, BEAM.high, landing, ROOM);
+      k.floor(a, c, landing, w, BEAM_HIGH);
+      k.floor(c - 0.15, c, RED, landing, BEAM_HIGH);
+      k.across(c - 0.15, FLOORS.middle - 0.3, BEAM_HIGH, RED, landing, -1);
+      k.along(a, c, FLOORS.middle - 0.3, BEAM_HIGH, landing, ROOM);
     } else {
-      faces(a, -1, RED, w, BEAM.high);
-      k.floor(a, c, RED, w, BEAM.high);
+      faces(a, -1, RED, w, BEAM_HIGH);
+      k.floor(a, c, RED, w, BEAM_HIGH);
     }
     yield;
     // The shiny underside with its line of light, and the lamps on the side that one sees first.
     b.use(PALE, KIND.steel, { lit });
-    k.ceiling(a, c, RED, w, BEAM.low);
+    k.ceiling(a, c, RED, w, BEAM_LOW);
     b.use(LAMP, KIND.plain, { glow: 1 });
-    const m = east ? c - 1.2 : c - 1.2;
-    k.ceiling(m - 0.05, m + 0.05, RED + 0.4, w - 0.3, BEAM.low - 0.004);
+    const m = c - 1.2;
+    k.ceiling(m - 0.05, m + 0.05, RED + 0.4, w - 0.3, BEAM_LOW - 0.004);
     for (const [u, to] of [[c, 1], [a, -1]]) {
-      for (const d of [5.1, 7.8]) {
+      for (const d of [5.2, 7.9]) {
         if (to < 0 && east && at(d) < landing) continue;
         b.use(LAMP, KIND.plain, { glow: 0.95 });
-        const y = (BEAM.low + BEAM.high) / 2, n = plain ? 2 : 6, end = (s) => Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n - 0.5) * s; return [at(d) + s * 0.28 + Math.cos(q) * 0.05 * s, y + Math.sin(q) * 0.05]; });
+        const y = (BEAM_LOW + BEAM_HIGH) / 2, n = plain ? 2 : 6, end = (s) => Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n - 0.5) * s; return [at(d) + s * 0.28 + Math.cos(q) * 0.05 * s, y + Math.sin(q) * 0.05]; });
         flat(b, [...end(1), ...end(-1)].map(([v, h]) => [u + to * 0.012, h, v]), [to, 0, 0]);
       }
     }
@@ -180,17 +177,17 @@ function* beams(k) {
 
 // Panes that keep smoke from spreading: along the low ceiling, and across the platform where the smooth ceiling ends.
 function* curtains(k) {
-  const { b, g, plain, lit } = k, low = LOWER + 2.33, d = at(LOW - 0.04);
+  const { b, g, plain, lit } = k, low = LOWER + 2.42, d = at(LOW.tall - 0.04);
   g.use(0x2b3436, KIND.glass, { glow: 0.02, lit: 0.6 });
   flat(g, [[u0, low, d], [u1, low, d], [u1, LOWER + 3.12, d], [u0, LOWER + 3.12, d]], ROOM);
-  for (const u of [-22.2, 22.2]) flat(g, [[u, low, RED + 0.1], [u, low, at(0.15)], [u, LOWER + 3.36, at(0.15)], [u, LOWER + 3.36, RED + 0.1]], [1, 0, 0]);
+  for (const u of CURTAINS) flat(g, [[u, low, RED + 0.1], [u, low, at(0.15)], [u, LOWER + 3.36, at(0.15)], [u, LOWER + 3.36, RED + 0.1]], [1, 0, 0]);
   b.use(STEEL, KIND.steel, { lit });
   b.box(u0, u1, low - 0.05, low, d - 0.02, d + 0.02);
-  for (const u of [-22.2, 22.2]) b.box(u - 0.02, u + 0.02, low - 0.05, low, RED + 0.02, at(0.12));
+  for (const u of CURTAINS) b.box(u - 0.02, u + 0.02, low - 0.05, low, RED + 0.02, at(0.12));
   if (plain) return;
   yield;
-  for (const u of range(u0 + 0.6, u1 - 0.6, 1.35)) b.box(u - 0.008, u + 0.008, low, LOWER + 3.12, d - 0.008, d + 0.008, 'xXzZ');
-  for (const u of [-22.2, 22.2]) for (const v of range(RED + 0.8, at(0.5), 2.2)) b.box(u - 0.008, u + 0.008, low, LOWER + (v > at(2.4) ? 3.12 : 3.4), v - 0.008, v + 0.008, 'xXzZ');
+  for (const u of range(u0 + 0.6, u1 - 0.6, 1.37)) b.box(u - 0.008, u + 0.008, low, LOWER + 3.12, d - 0.008, d + 0.008, 'xXzZ');
+  for (const u of CURTAINS) for (const v of range(RED + 0.8, at(0.5), 2.2)) b.box(u - 0.008, u + 0.008, low, LOWER + (v > at(LOW.to) ? 3.12 : 3.4), v - 0.008, v + 0.008, 'xXzZ');
 }
 
 // ---------- platform 1: the railings around the openings, and the openings above it ----------
@@ -225,36 +222,27 @@ export function railings(k) {
   railing(k, [STAIRS.u1 + 0.06, STAIRS.v1 + 0.06], [STAIRS.u1 + 0.06, RED + 0.05], F, 1);
 }
 
-// Where the escalators to the hall pass the ceiling of platform 1 it rises in front of the opening, or people would hit their heads.
-const LANE = [-7.3, EDGE];
-export const RISES = [[-19.5, OPENINGS.hall[0][0][0]], [6.2, OPENINGS.hall[1][0][0]]];
-export const ABOVE = [...OPENINGS.hall.map((ring, i) => {
-  // The outline of an opening together with its rise: the corner at the lane of the single escalator moves east.
-  const [from] = RISES[i], start = ring[0][0];
-  return [[start, RED], ring[1], ring[2], ring[3], ring[4], [from, LANE[1]], [from, LANE[0]], [start, LANE[0]]];
-})];
+// Where the escalators to the hall pass the edge of an opening above platform 1, its ceiling rises in front of that edge, or people would
+// hit their heads: a slanted piece over the lane, always so high over the steps as everywhere else. For both openings one from the west
+// and one from the east: along the platform from its beginning to the edge, how high it gets, and its lane across.
+const CEILING = UPPER + CEILINGS.upper;
+export const RISES = OPENINGS.hall.flatMap((ring, i) => [[ring[0][0], ESCALATORS[i ? 0 : 3], -7.3, EDGE], [ring[1][0], ESCALATORS[i ? 4 : 1], RED, -7.3]].map(([edge, e, v0, v1]) => {
+  const over = (u) => stepsAt(e, u) + OVER, run = (e.top - e.foot) / (FLOORS[e.high] - FLOORS[e.low]);
+  return { from: edge - (over(edge) - CEILING) * run, edge, high: over(edge), v0, v1 };
+}));
+// The openings in the ceiling of platform 1: those of the hall's floor together with their rises.
+export const ABOVE = OPENINGS.hall.map((ring, i) => {
+  const [single, pair] = RISES.slice(i * 2);
+  return [ring[0], [pair.from, RED], [pair.from, pair.v1], ring[3], ring[4], [single.from, EDGE], [single.from, single.v0], [ring[0][0], single.v0]];
+});
 
 export function* openings(k) {
-  const { b, lit } = k, low = UPPER + CEILINGS.upper;
-  for (const ring of OPENINGS.hall) {
-    for (let i = 0; i < ring.length; i++) {
-      const p = ring[i], q = ring[(i + 1) % ring.length];
-      if (p[1] === RED && q[1] === RED) continue; // the red wall goes on
-      // The inside of the outline lies to the left, the rings run counter-clockwise.
-      const long = Math.hypot(q[0] - p[0], q[1] - p[1]), to = [-(q[1] - p[1]) / long, 0, (q[0] - p[0]) / long];
-      const east = p[0] === q[0] && p[0] === ring[0][0]; // the side with the rise
-      if (!east) edge(k, [p, q], to, low, HALL);
-      else {
-        edge(k, [[p[0], RED], [p[0], LANE[0]]], to, low, HALL);
-        edge(k, [[p[0], LANE[0]], [p[0], LANE[1]]], to, 19.1, HALL);
-      }
-      yield;
-    }
-  }
-  for (const [a, c] of RISES) {
+  const { b, lit } = k;
+  for (const { from, edge, high: top, v0, v1 } of RISES) {
     b.use(PALE, KIND.paint, { lit });
-    flat(b, [[a, low, LANE[0]], [a, low, LANE[1]], [c, 19.1, LANE[1]], [c, 19.1, LANE[0]]], [0, -1, 0]);
+    flat(b, [[from, CEILING, v0], [from, CEILING, v1], [edge, top, v1], [edge, top, v0]], [0, -1, 0]);
     b.use(WHITE, KIND.paint, { lit });
-    for (const [v, to] of [[LANE[0], DOORS], [LANE[1], ROOM]]) flat(b, [[a, low, v], [c, low, v], [c, 19.1, v]], to);
+    for (const [v, to] of [[v0, DOORS], [v1, ROOM]]) if (v !== RED) flat(b, [[from, CEILING, v], [edge, CEILING, v], [edge, top, v]], to);
+    yield;
   }
 }

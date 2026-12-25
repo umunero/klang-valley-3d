@@ -108,7 +108,7 @@ const hanging = (write) => ({
     write(g, h * 0.19, w);
   },
 });
-const wayOut = hanging((g, y) => {
+const keluar = hanging((g, y) => {
   arrow(g, 40, y, 24, 0);
   const long = say(g, 'Keluar', 80, y + 2, 58, { weight: 700 });
   say(g, 'Way Out', 80 + long + 18, y + 2, 58, { weight: 400, color: ORANGE, style: 'italic' });
@@ -362,7 +362,7 @@ const small = {
 
 export const rooms = {
   door1: door('1', 'Kajang', 1, false), door2: door('2', 'Kwasa Damansara', -1, true),
-  wayOut, toPlatform1: toTrain('1', 'Kajang', 0.5), toPlatform2: toTrain('2', 'Kwasa Damansara', 0.5), downTo2: toTrain('2', 'Kwasa Damansara', 1),
+  keluar, toPlatform1: toTrain('1', 'Kajang', 0.5), toPlatform2: toTrain('2', 'Kwasa Damansara', 0.5), downTo2: toTrain('2', 'Kwasa Damansara', 1),
   exitLeft: exit(true), exitRight: exit(false), liftLeft: lift(true), liftRight: lift(false),
   post1: post('1', 'Kajang', SOUTH), post2: post('2', 'Kwasa Damansara', NORTH),
   ...adverts, ...small,

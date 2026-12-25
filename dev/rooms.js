@@ -12,12 +12,13 @@ import { FLOOR } from '../shared/station.js';
 import { LEVELS } from '../src/core/settings.js';
 import { loadData } from '../src/load.js';
 import { ownOf } from '../src/stations/index.js';
-import { PLATFORM, RAILS, RED } from '../src/stations/bukitbintang/plan.js';
-import { platforms } from '../src/stations/bukitbintang/platforms.js';
+import { DOORS, PLATFORM, RAILS, RED } from '../src/stations/bukitbintang/plan.js';
+import { room } from '../src/stations/bukitbintang/room.js';
+import { roomSurface, paneSurface } from '../src/stations/bukitbintang/mirror.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
 import { arrange } from '../src/stations/boards.js';
 import { Network } from '../src/transit/network.js';
-import { Display, Signs, posterMap, signMaterial } from '../src/transit/signs.js';
+import { Signs, posterMap, signMaterial, texture } from '../src/transit/signs.js';
 import { Trains, trainShapes } from '../src/transit/trains.js';
 import { Build, KIND } from '../src/world/build.js';
 import { geometryOf, meshOf } from '../src/world/built.js';
@@ -50,12 +51,22 @@ open.needsUpdate = true;
 shared.uOpen.value = open;
 shared.uReach.value = quality.reach;
 
+// The doors move as in transit/stations.js.
+const LEAF_VERTEX = 'attribute vec4 aAt; attribute float aOpen; attribute vec4 aMore;';
+const LEAF = `transformed.x += aMore.x * aOpen;
+  { float tc = cos(aAt.w), ts = sin(aAt.w); transformed = vec3(transformed.x * tc - transformed.z * ts, transformed.y, transformed.z * tc + transformed.x * ts) + aAt.xyz; }`;
+const LEAF_NORMAL = '{ float nc = cos(aAt.w), ns = sin(aAt.w); objectNormal = vec3(objectNormal.x * nc - objectNormal.z * ns, objectNormal.y, objectNormal.z * nc + objectNormal.x * ns); }';
+const moving = { vertexTop: LEAF_VERTEX, vertex: LEAF, normal: LEAF_NORMAL };
+const canvas = Object.assign(document.createElement('canvas'), { width: room.display.w, height: room.display.h }), blue = texture(canvas);
+{
+  const g = canvas.getContext('2d');
+  g.textBaseline = 'middle';
+  room.display.paint(g, canvas.width, canvas.height, [[{ to: 'Kajang', wait: 4 }, { to: 'Kajang', wait: 11 }], [{ to: 'Kwasa Damansara', wait: 0.4 }, { to: 'Kwasa Damansara', wait: 7 }]], '15:04');
+}
 const materials = {
   room: richMaterial('room', { options: { side: THREE.DoubleSide } }), glass: glassMaterial('station'),
-  poster: signMaterial(posterMap()), display: new Display(),
+  poster: signMaterial(posterMap()), led: signMaterial(blue, 1.25), leaf: richMaterial('leaf', moving), leafGlass: glassMaterial('leaf', moving),
 };
-materials.led = signMaterial(materials.display.map);
-materials.display.draw([[{ to: 'Kwasa Damansara', wait: 3 }, { to: 'Kwasa Damansara', wait: 10 }], [{ to: 'Kajang', wait: 4 }, { to: 'Kajang', wait: 11 }]]);
 
 const network = new Network(await loadData('transit.bin'));
 const st = network.stations.find((s) => s.codes.KG === 'KG18A' || Object.values(s.codes).includes('KG18A'));
@@ -64,7 +75,7 @@ if (!own.file.rooms) Object.assign(own.sheets[2], { boards: rooms, plan: arrange
 
 // The platforms as they will stand in the game: both behind the same track, one above the other.
 const HIGH = [RAILS.lower, RAILS.upper], EDGE = PLATFORM.doors, BACK = RED, LONG = PLATFORM.u1;
-const middles = Array.from({ length: 16 }, (_, i) => (i - 7.5) * 5.55);
+const middles = Array.from({ length: 16 }, (_, i) => (i - 7.5) * DOORS);
 
 let made = null;
 function build(plain) {
@@ -73,28 +84,48 @@ function build(plain) {
   const b = new Build(), g = new Build(), boards = new Signs(), ads = new Signs(), led = new Signs(), below = new Signs(), move = (x, y, z) => [x, y, z];
   b.always = 0.6;
   const s = { edges: [0, 1].map((platform) => ({ platform, side: 1, doors: middles })), st, L: { long: 45.2 } };
-  const t = { b, g, plain, boards, signs: { add: (points, part) => (part[4] === 2 ? below : boards).add(points, part) }, ads, led, move, s, st, lit: 0.84, part: own.part, walls: 0, wall() { this.walls++; }, floor() {}, lintel() {} };
+  const t = { b, g, plain, boards, signs: boards, rooms: below, ads, led, move, s, st, lit: 0.84, part: own.part, walls: 0, wall() { this.walls++; }, floor() {}, lintel() {} };
   const from = performance.now();
+  const tunnel = new Build();
+  tunnel.always = 0;
   for (const level of [0, 1]) {
     const F = HIGH[level] + FLOOR;
-    for (const _ of platforms.build(t, { p: { a: () => BACK, b: () => EDGE, edges: [-1, 0] }, F, R: F + 3.9, end: LONG + 0.0, level, columns: [] })) void _;
-    // What the game itself builds: the tunnel, and the doors that move with the train.
-    b.use(0x6f7376, KIND.concrete, { lit: 0.3 });
+    for (const _ of room.build(t, { p: { a: () => BACK, b: () => EDGE, edges: [-1, 0] }, F, R: F + 3.9, end: LONG + 0.0, level, columns: [] })) void _;
+    // What the game itself builds: the tunnel.
+    tunnel.use(0x6f7376, KIND.concrete, { lit: room.tunnel });
     const z = 2.35, near = -1.72, y = HIGH[level];
-    b.face([[-70, y - 0.4, z], [70, y - 0.4, z], [70, F + 3.9, z], [-70, F + 3.9, z]].reverse()).face([[-70, F + 3.8, near], [70, F + 3.8, near], [70, F + 3.8, z], [-70, F + 3.8, z]]);
-    b.face([[-70, y - 0.4, near], [70, y - 0.4, near], [70, F, near], [-70, F, near]]).face([[-70, y - 0.4, z], [70, y - 0.4, z], [70, y - 0.4, near], [-70, y - 0.4, near]]);
+    tunnel.face([[-70, y - 0.4, z], [70, y - 0.4, z], [70, F + 3.9, z], [-70, F + 3.9, z]].reverse()).face([[-70, F + 3.8, near], [70, F + 3.8, near], [70, F + 3.8, z], [-70, F + 3.8, z]]);
+    tunnel.face([[-70, y - 0.4, near], [70, y - 0.4, near], [70, F, near], [-70, F, near]]).face([[-70, y - 0.4, z], [70, y - 0.4, z], [70, y - 0.4, near], [-70, y - 0.4, near]]);
   }
   const ms = performance.now() - from, list = [];
   const put = (m, order = 0) => { if (m) { m.renderOrder = order; scene.add(m); list.push(m); } };
-  put(meshOf(b, plain ? materials.room : (materials.mirror ??= platforms.material({ st: { x: 0, y: 0, z: 0, tx: 1, tz: 0 }, up: 0, map: own.sheets[2].map(false), part: own.part }))));
+  const place = { st: { x: 0, y: 0, z: 0, tx: 1, tz: 0 }, up: 0, map: own.sheets[2].map(false), ...room.pictures(own.part) };
+  put(meshOf(b, plain ? materials.room : (materials.mirror ??= roomSurface(place))));
+  put(meshOf(tunnel, materials.room));
   put(boards.mesh(own.lit));
   if (below.idx.length) put(below.mesh(own.below));
   put(ads.mesh(materials.poster));
   put(led.mesh(materials.led));
   if (g.idx.length) put(meshOf(g, materials.glass), 5);
+  // The doors, closed. open: metres.
+  const solid = new Build(), panes = new Build(), more = (k) => { solid.more = panes.more = [k * 0.94, 0, 0, 0]; };
+  room.leaf({ b: solid, g: panes, plain, moves: more, stays: () => more(0) });
+  const rows = Float32Array.from([0, 1].flatMap((level) => middles.flatMap((u) => [u, HIGH[level] + FLOOR, EDGE + 0.03, 0])));
+  doors = new THREE.InstancedBufferAttribute(new Float32Array(32), 1);
+  for (const [made2, material, order] of [[solid, materials.leaf, 0], [panes, plain ? materials.leafGlass : (materials.pane ??= paneSurface(place, moving)), 6]]) {
+    const q = geometryOf(made2), i = new THREE.InstancedBufferGeometry();
+    i.index = q.index;
+    for (const a in q.attributes) i.setAttribute(a, q.attributes[a]);
+    i.setAttribute('aAt', new THREE.InstancedBufferAttribute(rows, 4));
+    i.setAttribute('aOpen', doors);
+    i.instanceCount = 32;
+    const m = new THREE.Mesh(i, material);
+    m.frustumCulled = false;
+    put(m, order);
+  }
   made = { plain, list, ms: +ms.toFixed(1), triangles: b.idx.length / 3, glass: g.idx.length / 3, walls: t.walls };
 }
-void geometryOf;
+let doors = null;
 
 let trains = null;
 async function train(level, away, ey) {
@@ -129,6 +160,8 @@ async function show(v) {
   camera.rotateZ((-lean * Math.PI) / 180);
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld(true);
+  doors.array.fill(v.open ?? 0);
+  doors.needsUpdate = true;
   sky.set(hours);
   shared.uEye.value.copy(camera.position);
   if (v.train !== undefined) await train(level, v.train, camera.position);
