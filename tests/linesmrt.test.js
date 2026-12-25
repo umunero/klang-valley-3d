@@ -16,13 +16,14 @@ import conlay from '../src/stations/lines/putrajaya-conlay.js';
 import hospital from '../src/stations/lines/putrajaya-hospital.js';
 import jinjang from '../src/stations/lines/putrajaya-jinjang.js';
 import sentul from '../src/stations/lines/putrajaya-sentul.js';
+import sowlin from '../src/stations/lines/putrajaya-sowlin.js';
 import white from '../src/stations/lines/putrajaya-white.js';
 import { built, painted } from './built.js';
 
 const BLACK = 0x1c1f22, TILE = 0x50545a, BAND = 0xc9c7c0, GREY_BAND = 0x9fa1a4;
-// Six stations below ground have walls of their own: a small file with the look of the line and one or two colours changed. One file is
-// for two stations (white walls).
-const SMALL = { PY20: ampang, PY22: conlay, PY18: hospital, PY16: sentul, PY19: white, PY21: white };
+// Eight stations below ground have walls of their own: a small file with the look of the line and one or two colours changed. One file is
+// for three stations (white walls).
+const SMALL = { PY20: ampang, PY22: conlay, PY18: hospital, PY16: sentul, PY17: white, PY19: white, PY21: white, PY24: sowlin };
 // Three stations of the Kajang Line have halls of their own: green columns at Kwasa Damansara, a dark floor at Kota Damansara and Phileo Damansara.
 const SMALL_KG = { KG04: kwasa, KG06: dark, KG12: dark };
 // And one raised station of the Putrajaya Line has a hall of its own: pale floor and white walls at Jinjang.
@@ -141,13 +142,15 @@ for (const code of ['KG27', 'KG35', 'KG34', 'KG23']) {
 
 const hue = (c) => [(c >> 16) & 255, (c >> 8) & 255, c & 255];
 
-test('six stations below ground have the colour of their walls: green, red-brown with a copper ceiling, orange timber, white, and a brown timber ceiling', () => {
+test('eight stations below ground have the colour of their walls: green, red-brown with a copper ceiling, orange timber, white, a brown timber ceiling, and white with a red-orange one', () => {
   const [r, g, b] = [hue(ampang.room.wall), hue(sentul.room.wall), hue(conlay.room.wall)].map((c) => c);
   assert.ok(r[1] > r[0] && r[1] > r[2], 'Ampang Park is green');
   assert.ok(g[0] > g[1] + 0x20 && g[1] > g[2], 'Sentul Barat is red-brown');
   assert.ok(hue(sentul.room.ceiling)[0] > hue(sentul.room.ceiling)[2] + 0x20, 'with a copper ceiling');
   assert.ok(b[0] > 0xb0 && b[0] > b[1] + 0x30 && b[1] > b[2] + 0x30, 'Conlay is orange');
   assert.ok(hue(hospital.room.ceiling)[0] > hue(hospital.room.ceiling)[2] + 0x20, 'Hospital Kuala Lumpur has a ceiling of brown timber');
+  assert.ok(hue(sowlin.room.ceiling)[0] > hue(sowlin.room.ceiling)[1] + 0x50, 'Chan Sow Lin has a red-orange ceiling');
+  assert.ok(hue(white.room.wall).every((c) => c > 0xd8) && sowlin.room.wall === white.room.wall, 'Titiwangsa and Chan Sow Lin have white walls');
   for (const [code, file] of Object.entries(SMALL)) {
     assert.ok(file.codes.includes(code), `${code} is not in the codes of its file`);
     assert.ok(file.room.wall !== putrajaya.room.wall || file.room.ceiling !== putrajaya.room.ceiling, `${code} changes nothing`);
