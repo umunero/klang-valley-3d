@@ -952,9 +952,11 @@ function* stairShafts(b, s) {
     b.use(C.panel, KIND.panel, { night: 0.55 });
     for (const [z, k] of [[z0, -1], [z1, 1]]) {
       const thin = 0.35;
+      // Beside the front of the building it stands behind the windows, not in the same plane as the front: there the two would flicker.
+      const at = Math.abs(z - (k < 0 ? L.v0 : L.v1)) < 0.08 ? z - k * 0.08 : z;
       const f = raised
-        ? [[foot, lo, z], [head, lo, z], [head, hi - 0.02, z], [foot, lo + 0.02, z]]
-        : [[foot, lo, z], [foot + Math.sign(head - foot) * thin * RUN, lo, z], [head, hi - thin, z], [head, hi, z]];
+        ? [[foot, lo, at], [head, lo, at], [head, hi - 0.02, at], [foot, lo + 0.02, at]]
+        : [[foot, lo, at], [foot + Math.sign(head - foot) * thin * RUN, lo, at], [head, hi - thin, at], [head, hi, at]];
       const ccw = (head > foot) === (k > 0);
       b.face(ccw ? f : f.reverse());
     }
@@ -1028,7 +1030,7 @@ function walkwayShell(b, s, e, frame) {
   b.use(C.concrete, KIND.concrete, { night: 0.25 });
   b.face([[0, y - 0.42, -w], [run, y - drop - 0.3, -w], [run, y - drop - 0.3, w], [0, y - 0.42, w]].reverse());
   for (const k of [-1, 1]) {
-    const z = k * w;
+    const z = k * (w + 0.01); // just outside the slab of the bridge
     const f = [[0, y - 0.42, z], [run, y - drop - 0.5, z], [run, y - drop + 0.95, z], [0, y + 0.95, z]];
     b.use(C.panel, KIND.panel, { night: 0.35 }).face(k > 0 ? f : f.slice().reverse());
     const g = f.map(([p, q, r]) => [p, q, r - k * 0.09]);
@@ -1297,7 +1299,7 @@ function* platformInside(t) {
     const [ya, yb] = up ? [hall, FLOOR] : [FLOOR, hall];
     // Half steps, half escalator.
     b.use(0xa8a39a, KIND.concrete, { night: 0.8 }).steps(x0, x1, ya, yb, z0 + 0.1, q.v + 0.18);
-    escalator(t, x0, x1, ya, yb, q.v + 0.24, z1 - 0.08);
+    escalator(t, x0, x1, ya, yb, q.v + 0.24, z1 - 0.12); // its side stays clear of the wall of the hall, which is 0.12 thick
     side(t, x0, x1, ya, yb, q.v + 0.28);
     t.floor([[x0, ya, z0], [x0, ya, z1], [x1, yb, z1], [x1, yb, z0]]);
     const slope = (yb - ya) / (x1 - x0);
@@ -1472,13 +1474,13 @@ function* hallInside(t) {
   for (const k of [-1, 1]) {
     yield;
     const x = k * (U - 0.06);
-    let from = L.v0;
+    let from = L.v0 + 0.002; // its ends stay a little behind the long walls, whatever colours a line gives them
     // Open to the galleries of raised stations, and to the stairs of the others.
     const wide = raised ? EXIT : STAIR, clear = raised ? DOOR : ROOF;
     const wall = (z0, z1, door, usual) => part(t, look.walls, [k * U, y, (z0 + z1) / 2], [-k, 0], { wide: z1 - z0, high, door, end: true }, usual);
     const gaps = (raised ? s.galleries : L.stairs).filter((q) => Math.sign(q.u0) === k).sort((p, q) => p.v - q.v);
     for (const q of [...gaps, null]) {
-      const to = q ? q.v - wide / 2 : L.v1, z0 = from;
+      const to = q ? q.v - wide / 2 : L.v1 - 0.002, z0 = from;
       if (to - z0 > 0.1) {
         yield* wall(z0, to, 0, (color = C.panel) => b.use(color, KIND.panel, { night: 0.8 }).box(x - 0.06, x + 0.06, y, top, z0, to, 'xXzZ'));
         t.wall(x, z0, x, to, y - 0.3, top);
