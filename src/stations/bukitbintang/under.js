@@ -6,8 +6,8 @@
 // s: metres along a flight from its foot, as in ../hall/flights.js. h: metres above the floor of a platform.
 
 import { KIND } from '../../world/build.js';
-import { DOWN, flat } from '../../world/fronts.js';
-import { BODY, DECK, lay } from '../hall/flights.js';
+import { DOWN, UP as ABOVE, flat } from '../../world/fronts.js';
+import { BODY, DECK, INNER, lay } from '../hall/flights.js';
 import { lay as wall } from './ends.js';
 import { DOORS, ROOM, TONE, ramp, range } from './kit.js';
 import { ESCALATOR, ESCALATORS, FLOORS, RED, STAIRS } from './plan.js';
@@ -35,12 +35,23 @@ function flight(i) {
 }
 export const endOf = (i, floor) => { const f = flight(i); return f.u(f.meets(FLOORS[floor] + END)); }; // where on the platform its closed space ends
 
+// For mirror.js. The first half of the stairs, `DEEP` metres from its steps to the black ceiling below it, that begins `OVER` metres above the platform; the lamp
+// in the wall under the first escalator; and of all flights, those farther away first: the foot, whether it goes up to the west, the floor there, its
+// two sides, whether it is black from below, how high it goes, and how high the closed space below it is.
+const DEEP = 0.75, OVER = 2.15;
+const [UP] = STAIRS.halves, climb = lay({ foot: [UP.foot, UP.v], top: [UP.top, UP.v], y0: FLOORS[UP.low], y1: FLOORS[UP.high], steps: UP.steps, flights: UP.flights, rest: STAIRS.rest });
+const last = climb.ramps.at(-1), CLIMB = (last.y1 - last.y0) / (last.b - last.a), STOP = last.a + (FLOORS[UP.low] + OVER + DEEP - last.y0) / CLIMB;
+export const ENDLAMP = { u: endOf(0, 'lower'), v: LANES[0].v[1] - 0.91, half: 0.67, h: 3.07 };
+export const SEEN = [
+  ...[1, 3].map((i) => LANES[i]), [UP.foot + STOP - (OVER + BODY) * Math.sqrt(3), 1, FLOORS[UP.low], UP.v + UP.wide / 2, UP.v - UP.wide / 2, 1, FLOORS[UP.high], OVER], ...[0, 2].map((i) => LANES[i]),
+].map((x) => { if (Array.isArray(x)) return x; const e = ESCALATORS[x.of]; return [e.foot, Math.sign(e.top - e.foot), FLOORS[e.low], x.v[1], x.v[0], +!!x.pair, FLOORS[e.high], END]; });
+
 // ---------- steel ----------
 
 // A sheet of brushed steel. On strong devices it shows nothing but the room in front of it, and no sheet lies quite like the one beside it: each has a
 // number, see mirror.js. Weak devices paint it by its height.
 let count = 0;
-function sheet(k, points, to, uvs = null) {
+export function sheet(k, points, to, uvs = null) {
   const { b, lit, plain } = k;
   b.use(SHEET, plain ? KIND.steel : KIND.gold, { lit, tint: plain ? 0 : (1 + (count++ % 47)) / 255 });
   const draw = () => flat(b, points, to, uvs);
@@ -126,6 +137,12 @@ function* escalators(k, { of, v: [v0, v1], pair, lamp: lit, ends }) {
     for (let i = 1; i < seam.length; i++) { const [s, e] = [seam[i - 1], seam[i]]; flat(b, [[u(s), under(s), v + o], [u(e), under(e), v + o], [u(e), under(e) + 0.03, v + o], [u(s), under(s) + 0.03, v + o]], side); }
     yield;
   }
+  // Beside the handrails: steel as well, above the steps' sides
+  for (const e of ESCALATORS.filter((e) => e.foot === ESCALATORS[of].foot && e.v <= v1 && e.v >= v0)) {
+    const line = [from, ...low, ...high, last];
+    for (const o of [-1, 1]) for (let i = 1; i < line.length; i++) { const [s, t] = [line[i - 1], line[i]], [a, c] = [e.v + o * INNER, e.v + (o * widthAt(e.v)) / 2]; sheet(k, [[u(s), top(s), a], [u(t), top(t), a], [u(t), top(t), c], [u(s), top(s), c]], ABOVE); }
+  }
+  yield;
   const floors = Object.keys(ends);
   for (const [i, floor] of floors.entries()) {
     const F = FLOORS[floor], q = { ...k, F }, foot = meets(F + FOOT), stop = meets(F + END);
@@ -141,7 +158,7 @@ function* escalators(k, { of, v: [v0, v1], pair, lamp: lit, ends }) {
     }
     yield;
     const w = end(q, [u(stop), to > 0 ? v1 : v0], [u(stop), to > 0 ? v0 : v1], ends[floor], END);
-    if (lit === floor) { b.use(LAMP, KIND.plain, { glow: 1 }); w.face(0.24, 1.58, 3.02, 3.12, 0.004); }
+    if (lit === floor) { b.use(LAMP, KIND.plain, { glow: 1 }); w.face(0.91 - ENDLAMP.half, 0.91 + ENDLAMP.half, ENDLAMP.h - 0.05, ENDLAMP.h + 0.05, 0.004); }
     // Its underside, from there to the next floor
     const next = floors[i + 1] ? [meets(FLOORS[floors[i + 1]])] : [...high, long + ESCALATOR.comb], line = [stop, ...next], y = (s) => at(s) - BODY;
     const piece = (s, e, a, c) => [[u(s), y(s), a], [u(e), y(e), a], [u(e), y(e), c], [u(s), y(s), c]];
@@ -163,12 +180,10 @@ function* escalators(k, { of, v: [v0, v1], pair, lamp: lit, ends }) {
 
 // ---------- the stairs ----------
 
-// The first half of the stairs, from platform 2 up to the landing: a black ceiling `DEEP` metres below the steps, and where it gets too low a wall with a door.
-const DEEP = 0.75, OVER = 2.15;
+// The first half of the stairs, from platform 2 up to the landing: a black ceiling below the steps, and where it gets too low a wall with a door.
 function* stairs(k) {
-  const { b } = k, [h] = STAIRS.halves, f = lay({ foot: [h.foot, h.v], top: [h.top, h.v], y0: FLOORS[h.low], y1: FLOORS[h.high], steps: h.steps, flights: h.flights, rest: STAIRS.rest });
-  const F = f.y0, q = { ...k, F }, u = (s) => h.foot + s, v0 = h.v - h.wide / 2, v1 = h.v + h.wide / 2, [first, last] = f.ramps, rise = (last.y1 - last.y0) / (last.b - last.a);
-  const stop = last.a + (F + OVER + DEEP - last.y0) / rise, high = f.y1 - DEEP, y = (s) => f.at(s) - DEEP;
+  const { b } = k, h = UP, f = climb, F = f.y0, q = { ...k, F }, u = (s) => h.foot + s, v0 = h.v - h.wide / 2, v1 = h.v + h.wide / 2;
+  const [first] = f.ramps, rise = CLIMB, stop = STOP, high = f.y1 - DEEP, y = (s) => f.at(s) - DEEP;
   end(q, [u(stop), v1 + 0.1], [u(stop), v0], [[0.12], [0.86, 'door']], OVER);
   // The side of the closed space towards the red wall, up to the steel beside the steps
   const HIDE = 0.3, begin = (up) => first.a + ((up + HIDE) * (first.b - first.a)) / (first.y1 - first.y0), line = [begin(FOOT), first.b, last.a, stop];

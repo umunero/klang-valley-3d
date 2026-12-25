@@ -15,7 +15,8 @@ const BEND = 0.7; // before and after both ends of its slope it bends so far
 export const BODY = 1; // how deep escalators reach below their steps
 const SLAB = 0.35; // and stairs
 const HEAD = 2.2; // so much room somebody needs over their feet
-const INNER = 0.5, RAIL = 0.6; // half the width of the steps, and from their middle to the handrail
+export const INNER = 0.5; // half the width of the steps
+const RAIL = 0.6; // from their middle to the handrail
 export const DECK = 0.17; // the steel beside the steps lies so high above them
 const TOP = 0.93; // and the handrail
 const ROUND = 0.43; // the round ends of the handrails
@@ -144,7 +145,7 @@ export function* escalator(t, flight) {
       // The steel beside the handrail, and the side one sees from outside, down to the floor or to its belly.
       b.use(BRIGHT, KIND.steel, { lit: LIT });
       const inner = glass ? INNER : RAIL, down = (s) => Math.max(y0, at(s) - BODY);
-      strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4), [deck, k * inner], [deck, k * half], UP);
+      if (!bare) strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4), [deck, k * inner], [deck, k * half], UP);
       b.use(STEEL, KIND.steel, { lit: LIT });
       if (!bare) strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4, under(f, BODY, 0.02)), [deck, k * half], [down, k * half], [0, 0, k]);
       if (glass) for (const [s, y, d] of [[from, y0, -1], [to, y1, 1]]) flat(b, [[s, y, k * INNER], [s, y, k * half], [s, y + DECK, k * half], [s, y + DECK, k * INNER]], [d, 0, 0]);

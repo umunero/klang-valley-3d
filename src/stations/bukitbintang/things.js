@@ -8,6 +8,7 @@ import { boardAcross } from '../parts.js';
 import { LOW, REDFROM, at } from './kit.js';
 import { CEILINGS, RED } from './plan.js';
 import { ROW } from './signs.js';
+import { sheet } from './under.js';
 
 const STEEL = 0x9d9c9b, BLACK = 0x17181a, BODY = 0x383c42, METAL = 0xa8a49e;
 
@@ -95,10 +96,10 @@ const SIDE = [[0, 0.49], [0.47, 0.49], [0.55, 0.44], [0.97, 0.44], [1.05, 0.38],
 function bench(k, u, d, long) {
   const { b, F, lit, plain } = k, v = at(d), turn = Math.sign(long), half = 0.25, l = Math.abs(long) / 2;
   const ring = SIDE.map(([s, h]) => [u + turn * (s - 0.95) * (l / 0.95), F + h]), edge = (i) => [ring[i], ring[(i + 1) % ring.length]];
-  b.use(STEEL, KIND.steel, { lit });
   ring.forEach((_, i) => {
     const [[p, h0], [q, h1]] = edge(i);
-    flat(b, [[p, h0, v - half], [q, h1, v - half], [q, h1, v + half], [p, h0, v + half]], [(h0 - h1) * turn, (q - p) * turn, 0]);
+    sheet(k, [[p, h0, v - half], [q, h1, v - half], [q, h1, v + half], [p, h0, v + half]], [(h0 - h1) * turn, (q - p) * turn, 0]);
+    b.use(STEEL, KIND.steel, { lit });
     if (plain) return;
     // The rim of the sheet, 2 cm thick
     const l = Math.hypot(q - p, h1 - h0), n = [((h1 - h0) * turn * 0.02) / l, (-(q - p) * turn * 0.02) / l];
