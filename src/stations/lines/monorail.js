@@ -12,7 +12,7 @@ import { FLOOR } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
 import { standing } from '../parts.js';
-import { counter, gates, lineMap, machines } from './parts.js';
+import { COUNTER, ends, gates } from './parts.js';
 
 const GREEN = 0x2e8b57, CREAM = 0xdcd3bd, BEAM = 0xf2ebd9, PLASTER = 0xd8ceb6, DECK = 0xc3c8ca, DARK = 0x2b2f33, STEEL = 0xbfc6ca, MESH = 0x4b5256;
 const GLASS = 0xa9c8d0, LAMP = 0xfff4dc, RED = 0xa8202a;
@@ -20,10 +20,12 @@ const BLACK = 0x2a2d30, GREY = 0x939ba0, WHITE = 0xf2f2ee, TIN = 0xaeb6ba, PALE 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const range = (from, to, step) => Array.from({ length: Math.max(0, Math.ceil((to - from) / step - 1e-9)) }, (_, i) => from + i * step);
 
-// What is built at the end walls: an office with glass on all sides, then two machines, a map on a red foot and the adverts. It is the
-// flow of `ends()` in parts.js, but the office comes where 2.3 m are free, the red panel stands at its side.
-const OFFICE = { kind: 'booth', sign: 'office', base: 0xa9bcc3, w: 3.6 }, MACHINES = { kind: 'cabinet', count: 2, body: 0xe9ecec, trim: 0xd4501f, dark: 0x1d2024, screen: 0x8fd0ff, sign: 'tickets' };
+// What is built at the end walls is the flow of `ends()` in parts.js: an office with glass on all sides, two machines, a map on a red foot and the adverts.
+// The file adds a slim red panel at the side of the office.
+const OFFICE = { kind: 'booth', sign: 'office', base: 0xa9bcc3, w: 3.6 };
+const MACHINES = { kind: 'cabinet', count: 2, body: 0xe9ecec, trim: 0xd4501f, dark: 0x1d2024, screen: 0x8fd0ff, sign: 'tickets' };
 const MAP = { kind: 'stand', plinth: RED, frame: 0xe8ecee };
+const usualEnds = ends({ counter: OFFICE, machines: MACHINES, map: MAP, adverts: true });
 
 // ---------- the roof, the deck and the ways, seen from the street ----------
 
@@ -268,29 +270,13 @@ export default {
     // Flaps in red, steel posts, railings of bars at the sides.
     gates: gates('flap', { body: 0xb9c0c3, top: 0x202427, wing: RED, plate: 0xf2c417, fence: 'bars', rail: 0xaab2b6 }),
 
-    *ends(t, { n, wide, deep }) {
-      const { sign, plain, b } = t, right = wide / 2 - 0.15;
-      let x = -wide / 2 + 0.15;
-      if (!n && wide > 8 && deep > 2.3) {
-        const d = counter(t, OFFICE.kind, x, x + OFFICE.w, OFFICE);
-        const [r0, r1] = [x + OFFICE.w + 0.04, x + OFFICE.w + 0.52]; // the red panel beside its front, from the floor to the band
-        b.use(RED, KIND.paint, HALL).box(r0, r1, 0, 2.95, d - 0.2, d - 0.08, 'xXYzZ');
-        t.stand(r0, r1, d - 0.2, d - 0.08, 2.95);
-        x += OFFICE.w + 0.75;
-        yield;
-      }
-      const w = 0.66, many = Math.min(MACHINES.count, Math.floor((right - x) / w));
-      if (many > 0) {
-        const x1 = machines(t, MACHINES.kind, x, many, MACHINES);
-        if (x1 - x > 0.9) sign(MACHINES.sign, (x + x1) / 2, 2.05, 0.05, Math.min(2.4, x1 - x), Math.min(2.4, x1 - x) / 8);
-        x = x1 + 0.3;
-        yield;
-      }
-      if (right - x > 1.25 && (n % 2 === 0 || !many)) {
-        lineMap(t, MAP.kind, x + 0.475, 0.3, MAP);
-        x += 1.25;
-      }
-      for (let i = n; x + 1.1 < right; x += plain ? 2.4 : 1.2, i++) sign(i, x + 0.55, 0.65, 0.03, 0.95, 1.85);
+    *ends(t, facts) {
+      yield* usualEnds(t, facts);
+      const { n, wide, deep } = facts, d = COUNTER.booth;
+      if (n || wide <= 8 || deep < d + 0.1) return; // the office is at the widest place only
+      const [r0, r1] = [-wide / 2 + 0.15 + OFFICE.w + 0.04, -wide / 2 + 0.15 + OFFICE.w + 0.52]; // a red panel beside its front, from the floor to the band
+      t.b.use(RED, KIND.paint, HALL).box(r0, r1, 0, 2.95, d - 0.2, d - 0.08, 'xXYzZ');
+      t.stand(r0, r1, d - 0.2, d - 0.08, 2.95);
     },
   },
 

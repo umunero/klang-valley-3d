@@ -93,7 +93,8 @@ In `src/stations/lines/monorail.js`, key `inside`. The pieces of `parts.js` are 
 | Map | `lineMap('stand')`, a white frame with the band of the line on a red foot | the map on a red post at Raja Chulan |
 | Name plates | `signs`: green with white words, the same green as Imbi and Bukit Bintang | all photos |
 
-The file has its own `*ends`: the same flow as `ends()` in `parts.js`, but the office comes where 2.3 m are free. All end places are exactly 2.4 m deep, and `ends()` asks for more than 2.4, so it draws no office yet. B6 is mending that. When that is in, `inside.ends` can be `ends({ ... })` again.
+`inside.ends` is `ends({ ... })` of `parts.js` with the slim red panel added at the side of the office. All places at the end walls are exactly 2.4 m deep, so the
+office needed the fix of `ends()` in `lines-kelana-jaya` (the office when 2.2 m are free), which is merged here.
 
 Triangles of the hall (`inner`, hall and platforms), strong devices / weak devices, against the usual station: MR1 4,554 / 3,632 (usual 3,646),
 MR2 6,028 / 5,098 (5,508), MR3 6,048 / 5,120 (5,514), MR7 6,168 / 5,236 (5,626), MR8 6,586 / 5,656 (6,066), MR9 5,988 / 5,062 (5,456), MR10 6,062 / 5,136
@@ -135,7 +136,7 @@ the green band of the deck (see below).
 
 ## Needed from the shared code
 
-- `ends()` in `parts.js`: the office needs `deep > 2.3`, not `> 2.4` (B6 knows).
+- Nothing is missing for the hall. The office needed `ends()` to ask for less than 2.4 m of depth: done in `lines-kelana-jaya`.
 - `outside()` in `src/transit/stations.js`: the tools of `shell` have no `station` (the boards of the station, as the entrances get them). With it the green band of the deck could carry the name of the station, as on the real ones. Now the usual green name boards on the slab are the only names.
 - `postsOf()` is empty for a vault (MR, KG, PY, SA), so `standsOn()` does not keep clear of the posts of an own roof. The monorail posts stand outside the back of the platform, so nothing needs it here.
 
