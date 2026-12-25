@@ -238,12 +238,12 @@ export class Stations {
       yield;
       if (mine[name]) yield* mine[name]({ ...tools, usual: usual[name] });
       else if (mine[name] !== false) yield* usual[name]();
+      if (name === 'deck') s.roofAt = roofOver([b, g]); // what the boards over the platforms hang from
     }
     if (st.sunken) cutWalls(b, s);
     if (L.stairs.length) yield* stairShafts(b, s);
     yield;
     if (s.passage) yield* jamek.shell(b, s, s.passage, terrain);
-    s.roofAt = roofOver([b, g]);
     this.put(s, 'outer', meshOf(b, this.solid), this.open);
     if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
     if (g.idx.length) this.put(s, 'outer', meshOf(g, this.glass), this.open, false).renderOrder = 5;
@@ -1299,7 +1299,7 @@ function* platformInside(t) {
     const [ya, yb] = up ? [hall, FLOOR] : [FLOOR, hall];
     // Half steps, half escalator.
     b.use(0xa8a39a, KIND.concrete, { night: 0.8 }).steps(x0, x1, ya, yb, z0 + 0.1, q.v + 0.18);
-    escalator(t, x0, x1, ya, yb, q.v + 0.24, z1 - 0.12); // its side stays clear of the wall of the hall, which is 0.12 thick
+    escalator(t, x0, x1, ya, yb, q.v + 0.24, z1 - 0.08);
     side(t, x0, x1, ya, yb, q.v + 0.28);
     t.floor([[x0, ya, z0], [x0, ya, z1], [x1, yb, z1], [x1, yb, z0]]);
     const slope = (yb - ya) / (x1 - x0);
@@ -1331,12 +1331,13 @@ function escalator(t, x0, x1, y0, y1, z0, z1) {
   const { b } = t;
   b.use(0x2b2e31, KIND.ribs, { night: 0.6 }).steps(x0, x1, y0, y1, z0 + 0.08, z1 - 0.08, 0.21);
   b.use(t.s?.own?.file.escalator ?? 0x9aa1a6, KIND.steel, { night: 0.6 });
-  for (const z of [z0 + 0.04, z1 - 0.04]) {
+  const sides = [z0 + 0.04, z1 - 0.07]; // the second one stays clear of the wall of the hall, which is 0.12 thick
+  for (const z of sides) {
     const f = [[x0, y0, z], [x1, y1, z], [x1, y1 + 0.82, z], [x0, y0 + 0.82, z]];
     b.face(f).face(f.slice().reverse());
   }
   b.use(0x17181a, 0, { night: 0.4 });
-  for (const z of [z0 + 0.04, z1 - 0.04]) b.beam([x0, y0 + 0.86, z], [x1, y1 + 0.86, z], 0.09, 0.06);
+  for (const z of sides) b.beam([x0, y0 + 0.86, z], [x1, y1 + 0.86, z], 0.09, 0.06);
 }
 
 // The side of an escalator at z, next to steps or to another escalator: nobody walks across it, and the camera does not look
@@ -1474,15 +1475,15 @@ function* hallInside(t) {
   for (const k of [-1, 1]) {
     yield;
     const x = k * (U - 0.06);
-    let from = L.v0 + 0.002; // its ends stay a little behind the long walls, whatever colours a line gives them
+    let from = L.v0 + 0.002; // the ends of these walls stay a little behind the long ones, whatever colours a line gives them
     // Open to the galleries of raised stations, and to the stairs of the others.
     const wide = raised ? EXIT : STAIR, clear = raised ? DOOR : ROOF;
     const wall = (z0, z1, door, usual) => part(t, look.walls, [k * U, y, (z0 + z1) / 2], [-k, 0], { wide: z1 - z0, high, door, end: true }, usual);
     const gaps = (raised ? s.galleries : L.stairs).filter((q) => Math.sign(q.u0) === k).sort((p, q) => p.v - q.v);
     for (const q of [...gaps, null]) {
-      const to = q ? q.v - wide / 2 : L.v1 - 0.002, z0 = from;
+      const to = q ? q.v - wide / 2 : L.v1, z0 = from;
       if (to - z0 > 0.1) {
-        yield* wall(z0, to, 0, (color = C.panel) => b.use(color, KIND.panel, { night: 0.8 }).box(x - 0.06, x + 0.06, y, top, z0, to, 'xXzZ'));
+        yield* wall(z0, q ? to : to - 0.002, 0, (color = C.panel) => b.use(color, KIND.panel, { night: 0.8 }).box(x - 0.06, x + 0.06, y, top, z0, to, 'xXzZ'));
         t.wall(x, z0, x, to, y - 0.3, top);
       }
       if (!q) break;
