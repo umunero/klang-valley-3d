@@ -1701,13 +1701,15 @@ function walkwayInside(t, e, frame) {
     t.wall(a[0], a[2], c[0], c[2], y - drop - 1, y - drop + near / RUN - 0.4);
     b.move = frame;
   }
-  // The sign on the street
-  const i = Math.min(3, s.exits.indexOf(e));
+  // The sign on the street. Where each platform has a hall of its own, another one below it says which trains leave there.
+  const i = Math.min(3, s.exits.indexOf(e)), only = s.passage?.plan.split && s.edges.find((q) => q.platform === (out < 0 ? 0 : 1)), more = only ? 0.47 : 0;
   const p = (a, h, c) => frame(...local(a, h, c));
   const g = y - drop, low = (drop > 0.4 ? g : y) + SIGN, left = local(run + 0.36, 0, -w - 0.35), right = local(run + 0.36, 0, w + 0.35);
   t.lintel(left[0], left[2], right[0], right[2], low); // the camera passes below it, and below the edge of the roof behind it
-  t.wall(left[0], left[2], right[0], right[2], low, low + 0.57);
-  signs.add([p(run + 0.36, low, w + 0.2), p(run + 0.36, low, -w - 0.2), p(run + 0.36, low + 0.46, -w - 0.2), p(run + 0.36, low + 0.46, w + 0.2)], PART.front);
+  t.wall(left[0], left[2], right[0], right[2], low, low + more + 0.57);
+  const over = (h, part) => signs.add([p(run + 0.36, h, w + 0.2), p(run + 0.36, h, -w - 0.2), p(run + 0.36, h + 0.46, -w - 0.2), p(run + 0.36, h + 0.46, w + 0.2)], part);
+  over(low + more, PART.front);
+  if (only) over(low, PART[`dir${only.stops[0].d}`]);
   b.move = turn;
   b.use(C.frame, KIND.steel, { night: 0.5 }).box(run + 0.5, run + 0.62, g - 0.3, g + 3.2, w + 0.6, w + 0.72);
   b.move = frame;
