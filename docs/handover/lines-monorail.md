@@ -96,9 +96,7 @@ In `src/stations/lines/monorail.js`, key `inside`. The pieces of `parts.js` are 
 `inside.ends` is `ends({ ... })` of `parts.js` with the slim red panel added at the side of the office. All places at the end walls are exactly 2.4 m deep, so the
 office needed the fix of `ends()` in `lines-kelana-jaya` (the office when 2.2 m are free), which is merged here.
 
-Triangles of the hall (`inner`, hall and platforms), strong devices / weak devices, against the usual station: MR1 4,554 / 3,632 (usual 3,646),
-MR2 6,028 / 5,098 (5,508), MR3 6,048 / 5,120 (5,514), MR7 6,168 / 5,236 (5,626), MR8 6,586 / 5,656 (6,066), MR9 5,988 / 5,062 (5,456), MR10 6,062 / 5,136
-(5,528), MR11 4,694 / 3,776 (3,794). That is +520 to +908 on strong devices, and on weak devices a little less than the usual station.
+The numbers of the whole station (hall and platforms, then the street) are in the table of part 3 below.
 
 ## The platform, the roof and the shell (part 3)
 
@@ -118,16 +116,16 @@ Triangles, strong devices / weak devices, against the usual station (`inner` is 
 
 | Station | inner | usual | outer | usual |
 | --- | --- | --- | --- | --- |
-| MR1 | 4,850 / 3,880 | 3,646 | 4,344 / 2,342 | 2,854 |
-| MR2 | 6,620 / 5,594 | 5,508 | 4,578 / 2,554 | 3,208 |
-| MR3 | 6,640 / 5,616 | 5,514 | 4,610 / 2,570 | 3,208 |
-| MR7 | 6,760 / 5,732 | 5,626 | 4,528 / 2,472 | 3,158 |
-| MR8 | 7,178 / 6,152 | 6,066 | 4,448 / 2,300 | 2,990 |
-| MR9 | 6,580 / 5,558 | 5,456 | 4,535 / 2,499 | 3,168 |
-| MR10 | 6,654 / 5,632 | 5,528 | 4,348 / 2,316 | 2,970 |
-| MR11 | 4,990 / 4,024 | 3,794 | 4,299 / 2,209 | 2,692 |
+| MR1 | 4,976 / 3,892 | 3,646 | 4,344 / 2,342 | 2,854 |
+| MR2 | 6,734 / 5,598 | 5,508 | 4,578 / 2,554 | 3,208 |
+| MR3 | 6,758 / 5,624 | 5,514 | 4,610 / 2,570 | 3,208 |
+| MR7 | 6,874 / 5,736 | 5,626 | 4,528 / 2,472 | 3,158 |
+| MR8 | 7,292 / 6,156 | 6,066 | 4,448 / 2,300 | 2,990 |
+| MR9 | 6,702 / 5,566 | 5,456 | 4,535 / 2,499 | 3,168 |
+| MR10 | 6,774 / 5,640 | 5,528 | 4,348 / 2,316 | 2,970 |
+| MR11 | 5,122 / 4,040 | 3,794 | 4,299 / 2,209 | 2,692 |
 
-So the hall and the platforms have about 1,100 triangles more on strong devices (the limit is 5,000) and about 100 more on weak ones (the limit is
+So the hall and the platforms have about 1,300 triangles more on strong devices (the limit is 5,000) and 90 to 250 more on weak ones (the limit is
 1,500). The street has about 1,400 more on strong devices and about 600 fewer on weak ones. `tests/monorail.look.test.js` keeps these limits.
 
 Not done: the half-high screens at the platform edge (the usual MR station has none, and the leaves that open with the train are only built for
@@ -142,6 +140,14 @@ the green band of the deck (see below).
 
 ## Checked, and not checked
 
-- `npm test`: the look of the file passes `tests/lines.test.js` (people get in and out, nothing they walk through, the budget).
-- By eye in the game: the hall at Chow Kit (MR10) by day and by night on "medium"; the platform and the street at MR10 and MR9 by day and by night; MR11 and MR8 on "lowest" (the way with the longest stairs, the platform with one track). Not yet from 3 to 6 m at every part, and not MR1, MR2, MR3, MR7.
-- `npm test` (444 tests) and `npm run build` pass. `tests/monorail.look.test.js` builds all eight stations in strong and weak form.
+- `npm test` (455 tests) and `npm run build` pass, after the merge of `lines-kelana-jaya` (the shared `ends()`, `COUNTER`, `gates()`).
+  `tests/lines.test.js` checks the look (people get in and out, nothing they walk through, the budget). `tests/monorail.look.test.js` builds
+  all eight stations in strong and weak form: the hall and the platforms stay under +5,000 triangles on strong devices and +1,500 on weak
+  ones, and the street is not heavier on weak devices.
+- By eye in the game, 3 to 6 m from each part: the hall at Chow Kit (MR10) by day and by night on "medium", and again after the last merge (office
+  with the red panel, machines, map, gates); MR1, the hall with stairs that open the ceiling; the platform and the street at MR10 and MR9 by day and
+  by night; MR11 and MR8 on "lowest" (the way with the longest stairs, the platform with one track).
+- The before / after sheet: `check-results/monorail-before-after.jpg` (9 views of Chow Kit by day and by night, the same camera for both, level
+  "medium"). The folder is not in git: the sheet is also in the shared notes folder of the lead session.
+- Not looked at one by one: MR2, MR3 and MR7. They use the same code as MR9 and MR10, only with other lengths of the stairs.
+- Not checked: other devices than this Mac (no `npm run check:devices`, as asked), and the lowest level at every station.
