@@ -54,7 +54,7 @@ const BUS = [[-1019.5, 191.7, 0.86], [-958.1, 184, -1.93]]; // the two stops "LR
 // The site as OpenStreetMap has it (building=construction). Centrix is a tower of 47 storeys on top of the station, listed for 2027. How far
 // it had come in December 2025 is not known: the pictures show green netting and blue hoardings, and the game builds a netted block of about 50 m.
 const SITE = [[-1078.2, 173.5], [-1061.2, 181.9], [-1053.1, 189.8], [-1024.9, 164], [-1032.9, 145], [-1037.6, 127.2], [-1046.3, 117.7]];
-const HOARDING = 0x2a62b0, POST = 0xe9ecee, NET = 0x4f9a52, NET_DARK = 0x2f6a38, SLAB = 0x8f918f;
+const HOARDING = 0x2a62b0, POST = 0xe9ecee, NET = 0x467f4b, NET_DARK = 0x2b5736, SLAB = 0x8f918f;
 
 // The long escalators of the walk come up through the line of the hoarding (and the forecourt after them): the fence stops at their walls.
 // The numbers are those of the legs 'foot of the escalators' to 'forecourt' in src/transit/walks/dangwangi.js; tests/dangwangi-streets.test.js
@@ -85,9 +85,10 @@ function fence(t, a, c) {
     const p = [a[0] + ((c[0] - a[0]) * i) / n, a[1] + ((c[1] - a[1]) * i) / n], q = [a[0] + ((c[0] - a[0]) * (i + 1)) / n, a[1] + ((c[1] - a[1]) * (i + 1)) / n];
     const y = Math.max(t.ground(...p), t.ground(...q));
     b.use(HOARDING, KIND.panel, { night: 0.45 }).beam([p[0], y + 1.2, p[1]], [q[0], y + 1.2, q[1]], 0.12, 2.6);
-    if (!plain) b.use(POST, KIND.paint, { night: 0.55 }).beam([p[0], y + 1.2, p[1]], [p[0], y + 1.25, p[1]], 0.2, 2.7);
+    if (!plain) b.use(POST, KIND.paint, { night: 0.55 }).beam([p[0], y - 0.1, p[1]], [p[0], y + 2.75, p[1]], 0.2, 0.2);
     t.wall(p[0], p[1], q[0], q[1], y - 1, y + 2.6);
   }
+  if (!plain) b.use(POST, KIND.paint, { night: 0.55 }).beam([c[0], t.ground(...c) - 0.1, c[1]], [c[0], t.ground(...c) + 2.75, c[1]], 0.2, 0.2);
 }
 
 function* site(t) {
@@ -106,7 +107,7 @@ function* site(t) {
     const { b: c } = o, net = H - 7;
     c.use(NET, KIND.cloth, { night: 0.1 }).box(-A, A, 0, net + 1, -W, W, 'xXzZ');
     c.use(NET_DARK, KIND.cloth, { night: 0.08 });
-    for (let k = 1; k < floors - 1 && !plain; k += 2) c.box(-A - 0.03, A + 0.03, 1 + k * 3.6, 1 + k * 3.6 + 1.2, -W - 0.03, W + 0.03, 'xXzZ');
+    for (let k = 1; k < floors - 1 && !plain; k++) c.box(-A - 0.03, A + 0.03, 1 + k * 3.6 - 0.2, 1 + k * 3.6 + 0.9, -W - 0.03, W + 0.03, 'xXzZ');
     c.use(SLAB, KIND.concrete, { night: 0.15 }).box(-A, A, net + 1, net + 1.3, -W, W, 'xXyYzZ');
     for (let k = 0; k < floors; k++) if (1 + k * 3.6 > net) c.box(-A, A, 1 + k * 3.6, 1 + k * 3.6 + 0.3, -W, W, 'xXyYzZ');
     for (const [x, z] of plain ? [[-A, -W], [A, W]] : [[-A, -W], [A, -W], [A, W], [-A, W], [0, -W], [0, W]]) c.box(x - 0.35, x + 0.35, net + 1, H + 1, z - 0.35, z + 0.35, 'xXzZ');
