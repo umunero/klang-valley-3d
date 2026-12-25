@@ -1,5 +1,6 @@
-// The look of the KL Monorail: every station of the line that has no file of its own (MR1 to MR3 and MR7 to MR11). Hang Tuah, Imbi and Bukit
-// Bintang have files of their own and are its brothers: green name plates, cream steel, red and cream slanted posts, black steel under the hall.
+// The look of the KL Monorail: every station of the line that has no file of its own (MR1 to MR3 and MR7 to MR11). Hang Tuah and Imbi have files of their
+// own for what one sees from the street, and take the ticket hall, the platforms and the vault from here, in their colours (`monorail()` below). Bukit
+// Bintang is its brother: green name plates, cream steel, red and cream slanted posts, black steel under the hall.
 // Made after photos of Titiwangsa, Chow Kit and Raja Chulan, see docs/handover/lines-monorail.md. How a look is written: README.md here.
 //
 // The ticket hall is a roofed deck, open to the sides. In the game it is a room under the platforms, so the walls are a railing of mesh, glass and cream
@@ -46,7 +47,7 @@ const shellOf = (S) => ({
     for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(inner[0][k][1] - inner[0][k - 1][1], inner[0][k][2] - inner[0][k - 1][2]));
     const uvs = (r, k) => [[us[r - 1], len[k]], [us[r - 1], len[k + 1]], [us[r], len[k + 1]], [us[r], len[k]]];
     b.use(S.roof, KIND.ribs, { night: 0.06 }).skin(outer, { closed: false, uvs });
-    b.use(0xeeece4, KIND.ribs, { night: 0.55 }).skin([...inner].reverse(), { closed: false, uvs: (r, k) => uvs(us.length - r, k) });
+    b.use(S.vault, KIND.ribs, { night: 0.55 }).skin([...inner].reverse(), { closed: false, uvs: (r, k) => uvs(us.length - r, k) });
     b.use(GREY, KIND.paint, { night: 0.3 });
     for (const [r, flip] of [[0, false], [us.length - 1, true]]) for (let k = 0; k < N; k++) {
       const q = [inner[r][k], inner[r][k + 1], outer[r][k + 1], outer[r][k]];
@@ -62,7 +63,7 @@ const shellOf = (S) => ({
       const z = m + half * ((2 * k) / M - 1);
       return [u, base + Math.sqrt(R * R - (z - m) ** 2) - cut - 0.12, z];
     });
-    b.use(WHITE, KIND.paint, { night: 0.45 });
+    b.use(S.bow, KIND.paint, { night: 0.45 });
     for (const u of range(-22.5, 22.6, plain ? 9 : 4.5)) {
       const q = bow(u);
       for (let k = 1; k <= M; k++) b.beam(q[k - 1], q[k], 0.12, 0.2);
@@ -73,7 +74,7 @@ const shellOf = (S) => ({
     for (const u of range(-22.5, 22.6, 9)) for (const [v, to, k] of eaves) for (const d of [-0.9, 0.9]) {
       const foot = [u + d, FLOOR - 0.15, v], top = [u, base - 0.14, to], knee = foot.map((c, i) => c + (top[i] - c) * 0.42);
       if (!plain) b.use(S.post, KIND.paint, { night: 0.45 }).tube(foot, knee, 0.12, 0.12, sides, false);
-      b.use(CREAM, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, top, 0.1, 0.1, sides, false);
+      b.use(S.head, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, top, 0.1, 0.1, sides, false);
     }
     yield;
     // Tube lamps under the roof, above the platforms.
@@ -200,10 +201,11 @@ function* way(t, e, S) {
   }
 }
 
-// What a station may change: the outside of the vault (`roof`), the lower part of the posts (`post`), the round roofs of the ways down (`way`, its kind
-// of surface `wayKind` and the colour under it `wayInner`), the squares between the black tiles of the platform (`squares`) and the plaster of the
-// stairwells (`stairs`). A file for single stations calls `monorail()` with its own: monorail-teal.js, monorail-tunsambanthan.js, monorail-amber.js.
-const STYLE = { roof: TIN, post: POST, way: TIN, wayKind: KIND.ribs, wayInner: 0xe8eae8, squares: 0xd9ccaa, stairs: 0xd9cfb4 };
+// What a station may change: the outside of the vault (`roof`), its bows (`bow`), the lower and the upper part of the posts (`post`, `head`), the round
+// roofs of the ways down (`way`, its kind of surface `wayKind` and the colour under it `wayInner`), the squares between the black tiles of the platform
+// (`squares`) and the plaster of the stairwells (`stairs`). A file for single stations calls `monorail()` with its own: monorail-teal.js,
+// monorail-tunsambanthan.js, monorail-amber.js, and ../imbi.js and ../hangtuah.js.
+const STYLE = { roof: TIN, vault: 0xeeece4, bow: WHITE, post: POST, head: CREAM, way: TIN, wayKind: KIND.ribs, wayInner: 0xe8eae8, squares: 0xd9ccaa, stairs: 0xd9cfb4, floor: 0xc7c9ca };
 
 export const monorail = (style = {}) => {
   const S = { ...STYLE, ...style };
@@ -219,7 +221,7 @@ export const monorail = (style = {}) => {
   },
 
   inside: {
-    floor: 0xc7c9ca, // big pale grey tiles
+    floor: S.floor, // big tiles
     stairs: S.stairs, // the cream plaster of the stairwells
 
     // Slim round steel columns in a row beside the middle of the hall (the photos of Chow Kit and Titiwangsa show them near the gates), and the yellow

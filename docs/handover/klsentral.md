@@ -1,7 +1,7 @@
 # Hand-over: KL Sentral and Muzium Negara (25 December 2026; round three by B3 at the end)
 
 ## Done (commit 76758a0, this file in the next commit)
-- `src/stations/klsentral.js` (KJ15, KT1, MR1) and `src/stations/muziumnegara.js` (KG15), two entries in `SITES` in
+- `src/stations/klsentral.js` (KJ15, KT1; MR1 took the look of its line in issue 40) and `src/stations/muziumnegara.js` (KG15), two entries in `SITES` in
   `shared/stations.js`, `tests/klsentral.test.js`, `docs/places/klsentral.md`.
 - Muzium Negara: glass entrances A and B (B with a glass lift), posts, signposts, the museum front (murals, porch, horned roof),
   a locomotive, name boards and plain bases on Q Sentral and Menara CIMB. The map's two small entrance buildings are hidden.

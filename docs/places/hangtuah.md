@@ -15,6 +15,7 @@ Photos, videos and map data are only for looking. Nothing of them is in the game
 | W | Wikipedia, "Hang Tuah station": levels, history, what is around | read 25 December 2026 |
 | KLW | KL Walk Guide, "LRT Hang Tuah station to LaLaport mall": the way, in words | November 2022, read 25 December 2026 |
 | Map | The map of the game (`public/data`) and the stations in `public/data/transit.bin` | as in the repository |
+| WC | Wikimedia Commons, "Category:Hang Tuah Monorail Station": the platforms, the hall, the gates, the station from the street | October 2021, seen 25 December 2026 |
 
 ## What the places are
 
@@ -72,7 +73,10 @@ site and the two stations look nothing alike: `hangtuah` (monorail MR4, `src/sta
   at LaLaport) is not built: it belongs to the link and to the mall.
 - **The box** (`monorail.js`): a slab of grey concrete 52 m long over both carriageways, dark ribs under it with braces, lamp strips, the blue
   board "BBCC - Hang Tuah" with the three code chips at both ends, and five big round piers in the median with a T on top and a rust
-  coloured duct on the end ones. The roof over the platforms and the stairs are the usual ones: the roof was not seen from above.
+  coloured duct on the end ones. The stairs to the street are the usual ones.
+- **Platforms, vault and hall** (issue 40, 25 December 2026): the look of the line (`monorail()` of `src/stations/lines/monorail.js`) in the colours of the photos
+  (WC): a grey ribbed vault on grey bows, slanted posts that are green below and grey above, black tiles with orange-brown squares, dark grey signs with white words;
+  in the hall a grey ceiling with round lamps and a dark office. The name boards of the platforms rest on the rail now (before, they touched nothing).
 - **The link** (`link.js`): from a door in the south-east wall of the hall (the hall is 8 m over the street) the covered link
   runs over the road, along the grey round building (the "drum") and over the shops to the west door of LaLaport at 6.6 m. It is
   3.2 m wide with green glass sides, a ribbed grey roof and round white columns every 15 m; the line is the same in `shared/stations.js`
@@ -97,7 +101,8 @@ on strong devices and -36 on weak ones (the slab with its ribs 668, the piers 23
 
 What differs from the real place (all as far as seen):
 
-- The real roof over the platforms is not known; the game has the usual vault.
+- The slanted ribs of concrete at the sides and the green glass in front of the platforms (WC, from the street) are not built. The real ceiling of the hall has
+  slats; the game has plain grey panels.
 - The inside of the paid link, the gates and the way between the LRT hall and the monorail hall are not built. In the game the two stations
   stay two stations: you leave one and walk in the street to the other. The real free change needs a shared **passage** (see below).
 - The number and the distance of the piers (five, 12 m apart) are a guess from two pictures.
@@ -109,7 +114,7 @@ sides: 13 m2 and 8 m2 of torn paper seen from the street). The strip lamps under
 
 Open (not done): on both platforms of Hang Tuah LRT (AG9, `hangtuahlrt.js`) a column of the roof stands in front of six posters (u -31.77, 22.69 and 31.77, at v -8.93
 and 8.91); the posters are drawn by the shared code at fixed places. The row of columns has to leave 0.7 m free beside each poster (0.88 m wide). Not changed: the columns are not in `hangtuahlrt.js` (that file is only the entrance), they
-come from the shared code for the platforms of the older LRT lines, so the change belongs there (skip a column within 0.7 m + 0.44 m of a poster, or move the posters). The name boards of the platform stands touch nothing at MR4 (see `imbi.md`).
+come from the shared code for the platforms of the older LRT lines, so the change belongs there (skip a column within 0.7 m + 0.44 m of a poster, or move the posters).
 
 ## Needed from the shared code
 
@@ -118,12 +123,11 @@ come from the shared code for the platforms of the older LRT lines, so the chang
   new ticket, and the guide should say "change here". The way is the corridor of the map: LRT hall, corner (-617, 1947), (-603, 1927),
   link to the monorail hall door at (-613, 1912).
 - **Shell parts that can use the usual part.** Done by the last `shared-code` (25 December 2026): `yield* t.usual()` in a `shell` part draws
-  the usual one, and the file can add to it. The files of Hang Tuah and Imbi were made before: they keep the usual roof as it is, or leave
-  it out of the shell, and add nothing to it.
+  the usual one, and the file can add to it.
 - **Dev server:** `npm run dev:still` resolves `import.meta.glob` for the station files when it starts, so a new station file is only
   seen after the server is restarted.
 
 ## Not seen yet
 
-- The platforms, the concourse and the gates (no picture), the inside of the link, how it meets the LRT hall, the north and south front of
-  LaLaport, Victoria Institution, the roof of the monorail station and the top of the box from above.
+- The inside of the link, how it meets the LRT hall, the north and south front of LaLaport, Victoria Institution, the monorail station from
+  above.

@@ -269,8 +269,9 @@ export const SITES = [
     ],
   },
   {
-    // KL Sentral: the Kelana Jaya Line, KLIA Transit and the monorail. The open lot under the monorail has no paving on the map.
-    id: 'klsentral', codes: ['KJ15', 'KT1', 'MR1'],
+    // KL Sentral: the Kelana Jaya Line and KLIA Transit, and the open lot under the monorail, which has no paving on the map. The monorail station itself (MR1)
+    // has the look of its line, src/stations/lines/monorail.js.
+    id: 'klsentral', codes: ['KJ15', 'KT1'],
     // The NU Sentral podium and the main hall of the station are drawn as shopping centres, with made-up shop names on their walls: no.
     style: [[-2710, 2696, 4, STYLE.office], [-2801, 2677, 4, STYLE.office]],
     // The way on foot from Muzium Negara, see src/transit/walks/klsentral.js. The map has the walkway as one closed block on posts.

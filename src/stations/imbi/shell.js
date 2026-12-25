@@ -1,9 +1,10 @@
 // The monorail station of Imbi as seen from Jalan Imbi: a deck of black steel with trusses on both sides, slim grey steel piers that branch
 // in a Y, and the five ways down with round roofs (Street View, May 2024, see docs/places/imbi.md). It is the `shell` of the station for
-// src/transit/stations.js, see src/stations/README.md. The roof over the platforms is the usual one: it was not seen yet.
+// src/transit/stations.js, see src/stations/README.md. The vault over the platforms is that of the line, see ../imbi.js.
 // Places are along the platform (u), up from the rails (y) and across it (v). The ways are those of Bukit Bintang, in a paler metal.
 
 import { KIND } from '../../world/build.js';
+import { flat } from '../../world/fronts.js';
 import { way } from '../bukitbintang/shell.js';
 import { lid } from '../monorail/lid.js';
 
@@ -11,6 +12,34 @@ const BLACK = 0x2a2d30, GREY = 0x939ba0, PALE = 0xdadddb, LAMP = 0xfff4dc;
 const LINE = -3.3; // across the platform: where the piers stand, between the two carriageways of Jalan Imbi
 export const PIERS = [-24, -12, 0, 12, 24];
 const REACH = 26; // the deck reaches this far along the platform to each side
+
+// The passage from the end of the hall to exits A and C, over the middle of the street. The deck ends before it does, so its last part has a floor of its own,
+// on two girders. The beams of the monorail are only 3.9 m above the floor and the ends of the platforms 3.35 m: the roof here is flat, and those of the two
+// ways that begin here are flatter than elsewhere (LOW: how much higher their middle is than their feet).
+const WAY = 1.6, ROOF = 2.75, ARCH = 2.1, LOW = 0.55, INNER = 0xe8eae8;
+function passage({ b, L, plain }, { u0, u1, v, exits }) {
+  const y = L.hall.y, end = u1 + WAY, n = plain ? 5 : 10;
+  b.use(0xb9b6ae, KIND.concrete, { night: 0.3 }).box(REACH, end, y - 0.42, y - 0.02, v - WAY, v + WAY, 'XyzZ');
+  b.use(0x8a8f92, KIND.steel, { night: 0.3 }).box(u0, end, y - 0.1, y, v - WAY, v + WAY, 'Y');
+  b.use(BLACK, KIND.paint, { night: 0.25 });
+  for (const k of [-1, 1]) b.box(REACH, end, y - 0.9, y - 0.42, v + k * 1.1 - 0.09, v + k * 1.1 + 0.09, 'XyzZ');
+  b.use(PALE, KIND.ribs, { night: 0.25 }).box(u0, end + 0.35, y + ROOF, y + ROOF + 0.12, v - WAY, v + WAY, 'XYzZ');
+  b.use(INNER, 0, { night: 0.5, lit: 0.08 }).box(u0, end + 0.35, y + ROOF, y + ROOF + 0.12, v - WAY, v + WAY, 'y');
+  // Posts at the corners, and on both sides of the two bridges.
+  b.use(0xcfc8b8, KIND.paint, { night: 0.45 });
+  for (const k of [-1, 1]) {
+    const gaps = exits.filter((e) => e.side === k).flatMap((e) => [e.u - WAY, e.u + WAY]);
+    for (const u of new Set([u0 + 0.3, ...gaps, end])) b.box(u - 0.05, u + 0.05, y, y + ROOF, v + k * WAY - 0.05, v + k * WAY + 0.05, 'xXzZ');
+  }
+  // The round roofs of the bridges begin here: above the flat one their ends are closed, on both sides.
+  for (const { side, shape: { start: [u, from] } } of exits) {
+    const end = (up, z) => Array.from({ length: n + 1 }, (_, i) => { const q = (Math.PI * i) / n; return [u - Math.cos(q) * (ARCH + up), y + 2.7 + Math.sin(q) * (LOW + up), z]; });
+    b.use(PALE, KIND.paint, { night: 0.3 });
+    flat(b, end(0.08, from), [0, 0, -side]);
+    b.use(INNER, 0, { night: 0.5, lit: 0.08 });
+    flat(b, end(0, from + side * 0.03), [0, 0, side]);
+  }
+}
 
 export const BOARDS = {
   mono: { text: 'Imbi', ink: '#ffffff', back: '#2e8b57', code: ['MR5', '#1f6b3e'], w: 700, h: 88 },
@@ -64,8 +93,9 @@ export const shell = {
 
   *ways(t) {
     for (const e of t.exits) {
-      yield* way(t, e, PALE);
+      yield* way(t, e, PALE, e.shape.gallery ? LOW : undefined);
       yield;
     }
+    for (const g of t.galleries ?? []) passage(t, g);
   },
 };
