@@ -225,10 +225,15 @@ export class Avatar {
     this.last = NaN;
   }
 
-  // p: the player (or anything with x, y, z, turn, step, stride, sit, air, speed, vy, high).
-  draw(p, now = typeof performance === 'undefined' ? 0 : performance.now()) {
-    const dt = Number.isNaN(this.last) ? 0.016 : (now - this.last) / 1000;
-    this.last = now;
+  // p: the player (or anything with x, y, z, turn, step, stride, sit, air, speed, vy, high). dt: the step of the game in seconds, the one that
+  // moved the player; told that, the body feels exactly what the player did. If nobody tells it, the step comes from the clock, which is as
+  // uneven as the time the game needed before this call: in a train at 20 m/s, one millisecond too much looks like a push.
+  draw(p, dt) {
+    if (typeof dt !== 'number' || !(dt >= 0)) {
+      const now = typeof performance === 'undefined' ? 0 : performance.now();
+      dt = Number.isNaN(this.last) ? 0.016 : (now - this.last) / 1000;
+      this.last = now;
+    }
     this.rig.update(dt, p);
     this.mesh.position.set(p.x, p.y, p.z);
     this.mesh.visible = p.visible !== false;

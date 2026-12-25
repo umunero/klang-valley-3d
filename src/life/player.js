@@ -104,8 +104,9 @@ export class Player {
     this.speed = 0;
   }
 
-  draw() {
-    this.avatar.draw(this);
+  // dt: the step of the game that moved the player (the avatar works out from it how fast the floor goes)
+  draw(dt) {
+    this.avatar.draw(this, dt);
     this.spots?.player(this.x, this.y, this.z, this.turn, this.sit, this.high, this.visible);
     this.spots?.show();
   }

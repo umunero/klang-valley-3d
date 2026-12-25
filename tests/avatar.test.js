@@ -304,6 +304,42 @@ test('a train that climbs a slope is not a stair: nobody leans forward for it', 
   assert.ok(Math.abs(lean(0.05) - lean(0)) < 0.004, `${lean(0).toFixed(3)} rad on the level, ${lean(0.05).toFixed(3)} rad on a slope of 5 in 100`);
 });
 
+test('in a train at a steady speed the body does not tremble, when the avatar is told the step of the game', () => {
+  const scene = new THREE.Scene(), light = peopleMaterials().light;
+  let seed = 3;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  // Pictures of 14 to 20 ms, a train at 20 m/s. The game moves the player by its step. The avatar is told that step, or one that is up to 1 ms
+  // off, as a clock gives it when the game needed a different time before the call.
+  const lean = (told) => {
+    const avatar = new Avatar(scene, light, { look: LOOKS.traveller, shadows: true }), p = state();
+    avatar.reset();
+    let most = 0;
+    for (let i = 0; i < 900; i++) {
+      const dt = 0.014 + random() * 0.006;
+      p.x += 20 * dt;
+      avatar.draw(p, told ? dt : dt + (random() - 0.5) * 0.002);
+      if (i > 120) most = Math.max(most, Math.abs(avatar.rig.pushF), Math.abs(avatar.rig.pushS));
+    }
+    return most;
+  };
+  const told = lean(true), off = lean(false);
+  assert.ok(told < 0.005, `told the step of the game, the lean is at most ${told.toFixed(4)} rad`);
+  assert.ok(off > 0.02, `a step that is 1 ms off makes the body lean ${off.toFixed(3)} rad, so this test can see the fault`);
+});
+
+test('a step from the platform into a car, 0.6 m in one picture, is not a train: the hand does not go for the rail', () => {
+  for (const when of [[30], [30, 31], [3]]) {
+    const rig = new Rig(), p = state();
+    let grip = 0;
+    for (let i = 0; i < 240; i++) {
+      if (when.includes(i)) p.x += 0.6;
+      rig.update(FRAME, p);
+      grip = Math.max(grip, rig.grip);
+    }
+    assert.ok(grip < 0.02 && rig.hold === 0, `the grip went up to ${grip.toFixed(2)} after steps in pictures ${when}`);
+  }
+});
+
 test('somebody who walks on a train does not hold on as if it were a train', () => {
   // walking at 1.7 m/s on the ground: the floor itself does not move
   const { rig } = play(4, { stride: 1, speed: 1.7 }, (p) => {

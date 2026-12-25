@@ -112,6 +112,7 @@ export class Rig {
     this.lastVy = 0;
     this.fresh = 2; // pictures until the speed is known
     this.carry = 0; // how fast the floor itself goes, in a train
+    this.carryT = 0; // for how long it has gone fast, in seconds
     this.hold = 0; // the train goes fast enough to hold on, and it has not stopped
     this.grip = this.gripL = this.gripR = 0; // a hand holds on above (0 to 1)
     this.gx = STRAP[0]; // where it holds on
@@ -335,8 +336,10 @@ export class Rig {
     // In a train that moves, the floor goes faster than the feet do: the body leans into what the train does, the legs are wide apart,
     // and a hand holds on above
     const world = this.fresh > 0 ? 0 : Math.hypot(this.vx, this.vz);
-    this.carry = ease(this.carry, Math.max(0, world - (p.speed ?? 0)), 6, dt);
-    if (this.carry > 2) this.hold = 1;
+    this.carry = ease(this.carry, Math.max(0, Math.min(world, 50) - (p.speed ?? 0)), 6, dt); // 50 m/s: no train is faster, more is a step
+    // A fast floor for a moment is a step (from the platform into a car: 0.6 m in one picture), not a train. Hold on when it lasts.
+    this.carryT = this.carry > 2 ? this.carryT + dt : 0;
+    if (this.carryT > 0.3) this.hold = 1;
     else if (this.carry < 0.7) this.hold = 0;
     const ride = this.hold * (1 - sit) * (1 - air);
     const c = Math.cos(turn), s = Math.sin(turn);

@@ -150,7 +150,6 @@ const strap = new THREE.Group();
   scene.add(strap);
 }
 const TITLES = { old: 'before (main)', traveller: 'after' };
-let clock = 1000;
 async function tile(ctx, who, pose, view, hours, x0, y0, w, h, label) {
   const v = VIEWS[view], { at } = people[who];
   for (const k of names) {
@@ -169,7 +168,7 @@ async function tile(ctx, who, pose, view, hours, x0, y0, w, h, label) {
     one.avatar.reset();
     for (let i = 0; i < frames; i++) {
       tick?.(p, i);
-      one.avatar.draw(p, (clock += 16));
+      one.avatar.draw(p, 0.016);
     }
   }
   renderer.setSize(w, h);

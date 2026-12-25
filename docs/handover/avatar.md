@@ -150,11 +150,15 @@ A second reader (a fresh agent that had not seen these notes) read the whole bra
     on every grab. The twist is now wrapped to the short way (`reach()` in `rig.js`).
   - A train that climbs a slope was read as a stair (3 to 5 degrees of forward lean for a man who stands). While the hand holds on, there is no stair pose.
   - A test line that could not fail (`% 12 < 12`) now takes the slot and the part of the print apart the way the shader does.
-- **Found and NOT fixed:**
-  - The rig takes its time step from the clock at the moment of drawing, while the game moves the player with its own (clamped) step. In a
-    train at 20 m/s, a jitter of 0.3 ms in the time of the picture gives a random lean of about 2 degrees (RMS) to a man who stands; one stop of 120 ms
-    gives 2.6 degrees. The cure needs the step of the game: `player.draw(dt)` in `src/city.js` (line 161), then `Player.draw(dt)` and
-    `avatar.draw(p, dt)`. I did not do it: it is a third change in `src/city.js` and the viewer calls `draw(p, now)`. Small, and only seen in a fast train.
+- **Two more faults, found by the lead's reader at 14:55, and fixed:**
+  - The body trembled in a fast train. The avatar worked out the speed of the floor with its own clock, while the game moved the player by the
+    game's step; at 20 m/s one millisecond of difference looks like a push (a random lean of 0.02 to 0.04 rad, peaks of 0.1). Now `player.draw(dt)`
+    (`src/city.js`, one word, in a commit of its own) gives the step to `Player.draw(dt)` and `avatar.draw(p, dt)`. The clock is used only when no step
+    is given (the only callers are `city.js` and the viewer). A step of 0 is clamped by the rig to 1 ms, and a long picture is at most 50 ms (the game clamps it).
+  - The arm jerked up when one boarded a standing train: the step from the platform into the car (0.6 m in one picture) counted as a fast floor, so
+    the hand went for the rail (grip up to 0.66) and dropped again. Now the floor must go fast for 0.3 s before the hand holds on (`carryT` in
+    `rig.js`), and one picture counts for at most 50 m/s.
+- **Found by the first reader and NOT fixed:**
   - When the body stands at exactly 90 degrees to the way the train goes, the palm side of the hand can flip by half a turn in one picture
     (the rule that the palm looks to the middle of the body). Seen in a script, not in the game. Rare.
 - **Looked at, no defect found:** numbers (about 450,000 pictures with odd input: steps from 0 to a billion seconds, negative speed, teleports: all matrices
@@ -166,8 +170,9 @@ A second reader (a fresh agent that had not seen these notes) read the whole bra
 
 ## Needed from the shared code
 
-Two things, both small. Nothing in the game breaks without them. They are the **last commit of the pull request, on their own**, so that the
-session that owns `src/city.js` and `src/transit/travel.js` can take it or leave it.
+Three things, all small. Nothing in the game breaks without them (without the third, the body may lean a little at random in a fast train, as
+before). Items 1 and 2 are one commit of their own, and item 3 is the **last commit of the pull request, on its own**, so that the session that owns
+`src/city.js` and `src/transit/travel.js` can take them or leave them.
 
 1. **`src/city.js` line 103.** The avatar makes itself plain on weak levels because `shadows` is false there. It is better to say it:
 
@@ -186,6 +191,14 @@ session that owns `src/city.js` and `src/transit/travel.js` can take it or leave
    ```
 
    `Player.place()` clears both when somebody leaves the train. The poles beside the doors are not used (the hand goes to the rail over the aisle).
+
+3. **`src/city.js` line 161, in `Game.update(dt)`.** The step of the game goes to the avatar, the same one that moved the player:
+
+   ```js
+   player.draw(dt);
+   ```
+
+   `Player.draw(dt)` passes it on to `avatar.draw(p, dt)`. Without it the avatar takes the step from the clock and trembles a little in a fast train.
 
 ## How to look
 
