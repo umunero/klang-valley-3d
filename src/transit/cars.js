@@ -16,13 +16,34 @@ const SILL = 1.78, TOPW = 2.74; // windows
 //   door: 'line' for the colour of the line; doorGlass: the width of the frame beside the window of a door leaf; windows: 'round' for round
 //   corners in a plain panel; stripe: false for no stripe in the colour of the line)
 //   seat, seat2, pattern, ends, floor, floorBand, wall, ceil, doorIn, pole, poles, grip: the inside (pattern: colours of the seats one after the
-//   other; ends: the seats at the ends of a car; poles: 2 for a pair; grip: the handle of a strap)
+//   other; ends: the seats at the ends of a car; poles: 2 for a pair; grip: the handle of a strap; strap: 'ring' or 'loop' for a flat handle;
+//   every: the distance between straps; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; lampZ: where the lamps hang;
+//   pitch: the distance between round windows; lines: thin stripes along the body [[colour or 'line', from y, to y], ...])
 //   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas, see noses.js.
 export const LOOKS = {
   KJ: { body: 0xe4e8ea, mask: 0x14171b, seat: 0x2d62a6, seat2: 0xb63a44, floor: 0x7f868a, nose: 1.35, high: 3.62 },
   AG: { body: 0xdfe3e6, mask: 0x1a1d22, seat: 0x2f6d86, seat2: 0xd58b2c, floor: 0x8a8781, nose: 1.0, high: 3.72 },
   SA: { body: 0xeceff0, mask: 0x101418, seat: 0x3b7fae, seat2: 0x86b7d3, floor: 0x81878b, nose: 1.7, high: 3.68 },
-  KG: { body: 0xe9ebec, mask: 0x121519, seat: 0x3c4c99, seat2: 0xb7394a, floor: 0x868b90, nose: 1.5, high: 3.82 },
+  // Kajang Line, Siemens Inspiro: silver-white with a thin red stripe and one in the colour of the line, dark doors, small windows, a boxy face
+  // with a big black window. Inside: blue seats and doors, yellow poles at the doors, a blue pole that splits in two, blue loops to hold on to.
+  KG: {
+    body: 0xe1e4e6, mask: 0x14181b, door: 0x2b3136, doorGlass: 0.07, windows: 'round', pitch: 1.5, lines: [[0xd3242f, 1.16, 1.2], ['line', 1.23, 1.3]],
+    seat: 0x2b86c5, seat2: 0x2b86c5, floor: 0x83888c, floorBand: 0x3a3e43, wall: 0xe8ebec, ceil: 0xb1b7bb, doorIn: 0x1f66b5, pole: 0xe5b523,
+    grip: 0x2b7fd0, strap: 'loop', every: 0.75, yPoles: 0x2d84d4, vent: true, lampZ: 0.8, nose: 1.5, high: 3.82,
+    face: {
+      skin: 0xdfe2e4, c: [0, 2.05], flat: 0.55, edge: 3, lean: 0.2, bumps: [{ z: 0, y: 0.85, w: 1.1, h: 0.3, amp: 0.16 }],
+      open: { cx: 0, cy: 2.5, w: 1.0, h: 0.55, r: 0.2 },
+      decals: [
+        { s: 'rrect', c: [0, 2.4], w: 1.14, h: 1.0, r: 0.34, color: 0x0f1215 }, // the black face
+        { s: 'rrect', c: [0, 2.62], w: 1.0, h: 0.62, r: 0.2, color: 0x2a3138, kind: 'glass', off: 0.014 }, // the window
+        { s: 'rrect', c: [0, 1.72], w: 0.2, h: 0.05, r: 0.03, color: 0xff9d24, glow: 0.5, off: 0.014, lod: 0 }, // the number of the train
+        { s: 'ellipse', c: [0.9, 1.68], a: 0.15, b: 0.08, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // lamps
+        { s: 'rrect', c: [0, 0.85], w: 1.35, h: 0.17, r: 0.1, color: 0xb4babe, lod: 1 }, // the bumper
+        { s: 'rrect', c: [0, 0.6], w: 1.25, h: 0.1, r: 0.06, color: 0x2b2f33, lod: 0 }, // the dark skirt
+        { s: 'rrect', c: [1.43, 2.3], w: 0.07, h: 0.45, r: 0.04, color: 0x14181b, mirror: true, lod: 1 }, // the narrow window by the face
+      ],
+    },
+  },
   // Putrajaya Line, Hyundai Rotem: a red face with a black shield, yellow doors, a red band over the windows, blue and yellow inside.
   PY: {
     body: 0xe4e7e8, mask: 0x101317, band: 0xc8102e, door: 'line', doorFrame: 'door', doorGlass: 0.19, stripe: false, windows: 'round',
@@ -53,9 +74,10 @@ const INSIDE = { lit: 0.52 };
 // The outline of the body from the floor to the middle of the roof, for the right side.
 const outline = (W, H, low = 0.34) => [[W * 0.93, low], [W, 0.78], [W, SILL], [W * 0.985, TOPW], [W * 0.95, HEAD + 0.08], [W * 0.82, H - 0.24], [W * 0.5, H - 0.06], [0, H]];
 
-// A strap that hangs from the rail, with a handle at its end. Most are three bars; look.strap 'ring' is a flat triangle, a quarter of the pieces.
+// A strap that hangs from the rail, with a handle at its end. Most are three bars; look.strap 'ring' is a flat triangle and 'loop' a flat
+// rounded loop, a quarter of the pieces.
 function strap(b, look, x, z) {
-  if (look.strap !== 'ring') {
+  if (!look.strap) {
     b.use(0x33383d, KIND.cloth, INSIDE).box(x - 0.011, x + 0.011, 2.775, 2.93, z - 0.002, z + 0.002, 'xXzZ');
     b.use(look.grip ?? 0xd9a92c, KIND.paint, INSIDE);
     for (const k of [-1, 1]) b.beam([x + k * 0.006, 2.782, z], [x + k * 0.05, 2.7, z], 0.011);
@@ -64,10 +86,15 @@ function strap(b, look, x, z) {
   }
   b.use(look.grip, KIND.paint, INSIDE);
   const both = (q) => { b.face(q); b.face([...q].reverse()); };
-  both([[x - 0.011, 2.782, z], [x + 0.011, 2.782, z], [x + 0.011, 2.93, z], [x - 0.011, 2.93, z]]);
-  const out = [[x, 2.785, z], [x - 0.058, 2.69, z], [x + 0.058, 2.69, z]], cy = 2.721;
-  const inn = out.map(([px, py, pz]) => [x + (px - x) * 0.5, cy + (py - cy) * 0.5, pz]);
-  for (let i = 0; i < 3; i++) { const j = (i + 1) % 3; both([out[i], out[j], inn[j], inn[i]]); }
+  const ring = (out, inn) => { for (let i = 0; i < out.length; i++) { const j = (i + 1) % out.length; both([out[i], out[j], inn[j], inn[i]].map(([px, py]) => [px, py, z])); } };
+  if (look.strap === 'ring') {
+    both([[x - 0.011, 2.782, z], [x + 0.011, 2.782, z], [x + 0.011, 2.93, z], [x - 0.011, 2.93, z]]);
+    const out = [[x, 2.785], [x - 0.058, 2.69], [x + 0.058, 2.69]], cy = 2.721;
+    ring(out, out.map(([px, py]) => [x + (px - x) * 0.5, cy + (py - cy) * 0.5]));
+  } else {
+    both([[x - 0.011, 2.8, z], [x + 0.011, 2.8, z], [x + 0.011, 2.93, z], [x - 0.011, 2.93, z]]);
+    ring([[x - 0.052, 2.655], [x + 0.052, 2.655], [x + 0.052, 2.8], [x - 0.052, 2.8]], [[x - 0.034, 2.673], [x + 0.034, 2.673], [x + 0.034, 2.782], [x - 0.034, 2.782]]);
+  }
 }
 
 // plain: without straps to hold on to and with benches in place of single seats. far: only what can be seen
@@ -92,7 +119,10 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   const inner = (s, p, q, ya, yb, za = iw, zb = iw) => side(-s, [[p, ya, s * za], [q, ya, s * za], [q, yb, s * zb], [p, yb, s * zb]]);
   const tinted = () => b.use(0xffffff, KIND.paint, { tint: 1, night: 0.12 }); // in the colour of the line
   const paintDoor = () => (look.door === 'line' ? tinted() : b.use(look.door ?? look.body, KIND.paint, OUTSIDE));
-  const stripe = (s, xa, xb, out) => { if (look.stripe !== false) { tinted(); wall(s, xa, xb, 1.28, 1.52, out); } };
+  const stripe = (s, xa, xb, out) => {
+    if (look.lines) for (const [c, y0, y1] of look.lines) { if (c === 'line') tinted(); else b.use(c, KIND.paint, OUTSIDE); wall(s, xa, xb, y0, y1, out); }
+    else if (look.stripe !== false) { tinted(); wall(s, xa, xb, 1.28, 1.52, out); }
+  };
   const round = look.windows === 'round' && !plain && !far, steps = 3;
 
   // Windows as a black band with panes in it.
@@ -128,7 +158,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
 
   // Windows with round corners in a plain panel: a frame, and glass in it.
   const windows = (s, xa, xb) => {
-    const m = Math.max(1, Math.round((xb - xa - 0.3) / 2.1)), pitch = (xb - xa) / m, cy = (SILL + TOPW) / 2;
+    const m = Math.max(1, Math.round((xb - xa - 0.3) / (look.pitch ?? 2.1))), pitch = (xb - xa) / m, cy = (SILL + TOPW) / 2;
     const out = (pts) => side(s, pts.map(([x, y]) => [x, y, s * (onWall(y) - 0.012)]));
     const panel = (pts) => side(s, pts.map(([x, y]) => [x, y, s * onWall(y)]));
     const behind = (pts) => side(-s, pts.map(([x, y]) => [x, y, s * iw]));
@@ -207,6 +237,15 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
           const a = k < 0 ? d - DOOR : d + 0.004, c = k < 0 ? d - 0.004 : d + DOOR;
           const o = 0.02, m = look.doorGlass ?? 0.1;
           paintDoor();
+          if (plain && look.door !== undefined) { // from afar a leaf is a plate with a dark window
+            wall(s, a, c, DECK - 0.05, HEAD, o);
+            if (look.door !== 'line') stripe(s, a, c, o + 0.006);
+            b.use(look.mask, KIND.glass, OUTSIDE);
+            wall(s, a + m, c - m, SILL + 0.02, TOPW, o + 0.004);
+            b.use(look.doorIn ?? 0xc2c8cb, look.doorIn ? KIND.paint : KIND.steel, INSIDE);
+            side(-s, [[a, DECK, s * (W - 0.05)], [c, DECK, s * (W - 0.05)], [c, HEAD, s * (W - 0.06)], [a, HEAD, s * (W - 0.06)]]);
+            continue;
+          }
           wall(s, a, c, DECK - 0.05, SILL - 0.05, o);
           if (look.door !== 'line') stripe(s, a, c, o + 0.006);
           if (look.doorFrame === 'door') paintDoor();
@@ -231,7 +270,7 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
       }
       b.use(0xc9ced2, KIND.steel, INSIDE);
       b.tube([x0 + 0.5, 2.92, s * 0.52], [x1 - 0.3, 2.92, s * 0.52], 0.016, 0.016, plain ? 3 : 5, false);
-      if (!plain) for (let x = x0 + 0.9; x < x1 - 0.5; x += 0.55) strap(b, look, x, s * 0.52);
+      if (!plain) for (let x = x0 + 0.9; x < x1 - 0.5; x += look.every ?? 0.55) strap(b, look, x, s * 0.52);
     }
     // Roof
     b.use(far ? 0xb4babd : 0xb9bfc2, KIND.paint, OUTSIDE);
@@ -241,6 +280,14 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     }
   }
 
+  // A pole in the aisle at every door that splits in two at the top
+  if (look.yPoles && !far) {
+    b.use(look.yPoles, KIND.paint, INSIDE);
+    for (const d of doorXs) {
+      b.tube([d, DECK, 0], [d, 2.4, 0], 0.022, 0.022, plain ? 3 : 6, false);
+      if (!plain) for (const k of [-1, 1]) b.beam([d, 2.4, 0], [d, CEIL - 0.02, k * 0.36], 0.02);
+    }
+  }
   // Under the floor and on the roof
   b.use(0x2a2d30, KIND.plain);
   b.box(x0 + 0.6, X - 0.6, 0.36, 0.42, -W * 0.92, W * 0.92, 'y');
@@ -268,8 +315,10 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
       for (const d of doorXs) b.box(d - 0.95, d + 0.95, DECK - 0.012, DECK + 0.004, -iw, iw, 'Y');
     }
     b.use(look.ceil ?? 0xe9ebeb, KIND.plain, INSIDE).box(x0, x1, CEIL, CEIL + 0.01, -(W - 0.47), W - 0.47, 'y');
+    if (look.vent) b.use(0x585e63, KIND.louver, INSIDE).box(x0 + 0.3, x1 - 0.2, CEIL - 0.008, CEIL, -0.12, 0.12, 'y');
     b.use(0xfff8ea, 0, { glow: 0.85 });
-    for (const z of [-0.42, 0.42]) b.box(x0 + 0.3, x1 - 0.2, CEIL - 0.012, CEIL, z - 0.07, z + 0.07, 'y');
+    const lz = look.lampZ ?? 0.42;
+    for (const z of [-lz, lz]) b.box(x0 + 0.3, x1 - 0.2, CEIL - 0.012, CEIL, z - 0.07, z + 0.07, 'y');
   }
   // Ends
   gangway(b, x0, -1, W, H, line, far);

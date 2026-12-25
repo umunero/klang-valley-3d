@@ -1,0 +1,39 @@
+# The trains (job 9b), notes of B6
+
+One line after the other, each with its own commit. What the photos said where they differ from the table in `docs/NEXT.md`:
+the photo counts. Photos were only looked at in the browser (Wikimedia Commons); nothing from them is in the game or in the repository.
+
+## What was built
+
+- `src/transit/cars.js`: `LOOKS` has one look for every kind of train. A look is plain data (colours, a few numbers, `face`). The list of
+  what a look can say is in the comment above `LOOKS`. A kind that says nothing looks as before.
+- `src/transit/noses.js`: the nose kit. A nose is one smooth skin; painted areas (black window, lamps, number) are cut out of the skin's own
+  triangles, so they fit at every level of detail. `bulkhead()` is the wall inside the first car with the opening for the front window.
+- `dev/trains.html` (port 5186 in `.claude/launch.json` of the session, not committed): a studio. One platform, one train of a line, many
+  cameras: `studio.views('PY')`, `studio.send(views, 'after/PY')`, `studio.stats()`. `dev/trains-receiver.mjs` saves what the studio sends,
+  `dev/trains-sheet.mjs` puts pictures on one sheet. Pictures go to `check-results/trains/` (not in git).
+
+## Putrajaya (PY), Hyundai Rotem
+
+Photo against table: the table had "like Kajang". The real train has a red face with a big black shield, a red band over the windows,
+yellow doors, blue doors inside, yellow double poles, blue straps, seats in two blues with yellow priority seats at the ends, a blue band
+in the floor at the doors. Done as in the photos. Family `PY` is new; `KG` is the old `MRT` look (now Kajang only).
+
+## Kajang (KG), Siemens Inspiro
+
+Photo against table: the table said blue/yellow lines. The real train: silver-white body with two thin stripes (red, and one in the colour of
+the line), dark doors, small separate windows (not one band), a boxy face with one big black window, lamps low at the corners, a grey
+bumper. Inside: blue seats, blue doors, yellow pole at each side of a door, a blue pole in the aisle that splits in two at the top, blue
+loops (not triangles) to hold on to, grey ceiling with a louvre in the middle, a map screen above the doors.
+
+## Numbers (triangles of one car: end car / middle car; limits 10,000 / 1,600 / 250)
+
+Measured with `studio.stats()`, in the studio (a car alone):
+
+| kind | near | plain | far |
+|---|---|---|---|
+| PY | 8,604 / 7,526 | 1,289 / 1,074 | 223 / 114 |
+| KG | 9,351 / 8,004 | 1,499 / 1,204 | 231 / 122 |
+
+Time to build all kinds at the start (`studio.buildMs`, same machine, nothing else running): before 27 ms, now see the last section.
+`npm run check:devices` was **not measured** (six sessions share the Mac).
