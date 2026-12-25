@@ -88,7 +88,9 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
           // As the guide looks for its next point, half a metre above the floor
           const clear = (p) => world.solids.clear(x, y + 0.5, z, p.x, p.y + 0.5, p.z) === 1, first = passage.first(part, goal, x, y, z, clear, clear), next = passage.aside(part, first, goal, x, y, z, clear) ?? first;
           const on = ((next.x - x) * frame.tx + (next.z - z) * frame.tz) * d;
-          if (on < -0.5) back.push(`${on.toFixed(1)} m from ${u}, ${v.toFixed(1)} in ${id} to ${goal}, by ${first.id}`);
+          // Right behind a column one has to step back to the middle of the way first, but no more than 2 m
+          const open = [0, 1, 2].some((k) => { const [mx, mz] = toWorld(frame, u + d * k, 0); return clear({ x: mx, y, z: mz }); });
+          if (on < (open ? -0.5 : -2.1)) back.push(`${on.toFixed(1)} m from ${u}, ${v.toFixed(1)} in ${id} to ${goal}, by ${first.id}`);
         }
       }
     }

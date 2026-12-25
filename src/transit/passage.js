@@ -121,14 +121,14 @@ export class Passage extends Rooms {
   }
 
   // Somebody on a piece of a way is past the point p that first() gave, but something beside them hides the next one, a stall or a
-  // column: the place in the middle of the way to step back to, a little ahead, or null where p itself is right.
+  // column: the place in the middle of the way to go to, a little ahead or, right behind a column, a step back. Null where p itself is right.
   aside(part, p, goal, x, y, z, clear) {
     if (part.leg === undefined) return null;
     const next = this.points[this.to(goal).next[p.i]];
     if (!next || !passed(p, next, x, y, z, Infinity)) return null;
     const dx = next.x - p.x, dy = next.y - p.y, dz = next.z - p.z, long = Math.hypot(dx, dz), t = ((x - p.x) * dx + (z - p.z) * dz) / (long * long);
-    for (const ahead of [2, 1, 0]) {
-      const k = Math.min(1, t + ahead / long), q = { x: p.x + dx * k, y: p.y + dy * k, z: p.z + dz * k, i: p.i };
+    for (const ahead of [2, 1, 0, -1, -2]) {
+      const k = Math.min(1, Math.max(0, t + ahead / long)), q = { x: p.x + dx * k, y: p.y + dy * k, z: p.z + dz * k, i: p.i };
       if (clear(q)) return q;
     }
     return null;
