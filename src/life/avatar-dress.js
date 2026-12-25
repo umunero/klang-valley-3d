@@ -1,5 +1,6 @@
-// What the avatar wears: shells around the body, shoes, hair and the things somebody carries. The drafts at the end are the three people
-// the owner can choose from. Shells follow the same rings as the body, a little wider, so a sleeve never leaves its arm.
+// What the avatar wears: shells around the body, shoes, hair and the things somebody carries. At the end is the one person the owner chose
+// (25 December 2026): a traveller of about fifty-five in a batik shirt. The student and the office worker are in commit 835a39b, see
+// docs/handover/avatar.md. Shells follow the same rings as the body, a little wider, so a sleeve never leaves its arm.
 
 import { ARM_Z, B } from './rig.js';
 import { ACCENT, ARM, BAG, BOTTOM, DARK, FOOT, HAIR, LEG, Mesh, NECK, PLAIN, SHOE, SKIN, SLOT, SOLE, TOP, TOP2, TORSO, TRIM, at, bone, faceX, head, hand, lerp, skullHalf, skullRing, smooth01 } from './avatar-shape.js';
@@ -131,23 +132,6 @@ function cap(m, grow, floor, { side = grow(WIDEST), top = 0.02, y0 = 1.575, jaw 
   m.tube(rows, { sides: 20, slot: HAIR, skin: bone(B.head), caps: 'end', thin: false, floor });
 }
 
-// A lock of hair, lying on the head
-function lock(m, pts, w = 0.022, h = 0.0075) {
-  const n = pts.length;
-  m.tube(pts.map(([x, y, z], i) => [x, y, z, h * (i === 0 ? 0.7 : i === n - 1 ? 0.35 : 1), w * (i === 0 ? 0.7 : i === n - 1 ? 0.4 : 1)]), { sides: 6, slot: HAIR, skin: bone(B.head), caps: 'end', thin: false, fine: true });
-}
-
-// A band over the head (headphones, glasses) that sits on the hair
-function band(m, grow, { side = grow(WIDEST), top = 0.02, lift = 0.011, radius = [0.0125, 0.0045], y0 = 1.628, slot = DARK }) {
-  const left = [[-0.006, y0, -(skullHalf(y0) + grow(y0) + lift), ...radius], [-0.006, WIDEST, -(skullHalf(WIDEST) + side + lift), ...radius]];
-  for (const d of [0.3, 0.55, 0.74, 0.88]) {
-    const [, y, , , b] = dome(d, side, top);
-    left.push([-0.006, y, -(b + lift), ...radius]);
-  }
-  const right = [...left].reverse().map(([x, y, z, a, b]) => [x, y, -z, a, b]);
-  m.tube([...left, [-0.006, WIDEST + EGG + top + lift - 0.003, 0, ...radius], ...right], { sides: 6, slot, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
-}
-
 // Glasses: two frames, a bridge and the arms to the ears
 function glasses(m, { r = 0.0185, y = 1.6335, gap = 0.031, w = 0.0016, slot = DARK, stand = 0.013 }) {
   for (const s of [-1, 1]) {
@@ -175,112 +159,13 @@ function moustache(m, jaw = 1) {
   m.tube(rows, { sides: 6, slot: HAIR, skin: bone(B.head), caps: 'both', thin: false, fine: true, ref: lean, soft: [...lean, 0.5] });
 }
 
-// ---------- the drafts ----------
+// ---------- the person ----------
 
 export const LOOKS = {};
-
-// A student: slim, tall for the age, short untidy hair, headphones, a backpack, a teal sweatshirt.
-LOOKS.student = {
-  name: 'student',
-  style: 0,
-  fig: { ...FIG, sh: 0.97, wa: 0.93, hp: 0.95, limb: 0.9 },
-  face: { nose: 1, lips: 0.95 },
-  colors: { skin: 0xc58f66, hair: 0x15110f, top: 0x2b8088, bottom: 0x2b3f63, shoe: 0xe8e5dc, sole: 0x2b2b2e, trim: 0xece8de, bag: 0x30353b, dark: 0x1b1c1f, accent: 0xd8573d, top2: 0x236a71, light: 0xffffff },
-  build(m) {
-    const f = this.fig;
-    head(m, this);
-    hand(m, -1, this);
-    hand(m, 1, this);
-    // sweatshirt
-    shirt(m, f, { hem: 0.8, t: 0.013, flare: 0.004 });
-    m.tube(grid(0.79, 0.84).map((y) => trunk(y, f, 0.017)), { sides: 20, slot: TOP2, skin: TORSO, caps: 'none', thin: false });
-    sleeves(m, f, { end: 0.89, t: 0.011, cuff: 0.035 });
-    // The hood lies on the shoulders. Its rim fits round the neck, and its edges open from low on the chest up to the neck, so that
-    // there is no gap between the neck and the hood to look through
-    const gap = (y) => lerp(0.3, 1.35, smooth01((y - 1.43) / 0.1));
-    m.tube([[-0.03, 1.4, 0, 0.1, 0.13], [-0.045, 1.44, 0, 0.1, 0.12], [-0.05, 1.485, 0, 0.086, 0.096], [-0.034, 1.52, 0, 0.065, 0.073], [-0.017, 1.54, 0, 0.056, 0.062]], { sides: 16, slot: TOP, skin: NECK, caps: 'none', window: gap });
-    m.tube([[-0.02, 1.455, 0, 0.061, 0.066], [-0.011, 1.512, 0, 0.056, 0.059]], { sides: 14, slot: TOP2, skin: NECK, caps: 'none', thin: false });
-    // Strings
-    for (const s of [-1, 1]) m.tube([[0.118, 1.43, s * 0.03, 0.004, 0.004], [0.133, 1.36, s * 0.034, 0.004, 0.004], [0.133, 1.27, s * 0.036, 0.004, 0.004], [0.131, 1.215, s * 0.036, 0.005, 0.005]], { sides: 5, slot: TRIM, skin: TORSO, caps: 'both', fine: true });
-    // jeans
-    trousers(m, f, { t: 0.011, hem: 0.045, belt: false, waist: 1.02, flare: 0.004 });
-    for (const s of [-1, 1]) shoe(m, s, { sole: 0.034, lace: true, midsole: TRIM, upper: SHOE });
-    // hair: short and untidy, a bit longer on top
-    const grow = (y) => 0.01 + 0.004 * smooth01((y - 1.6) / 0.06);
-    cap(m, grow, hairline(1.7, 1.646, 1.586), { top: 0.02 });
-    for (const z of [-0.04, -0.004, 0.034]) lock(m, [[0.0, 1.771, z * 0.5], [0.05, 1.761, z * 0.9], [0.088, 1.736, z * 1.1], [0.108, 1.7, z * 1.2]], 0.017, 0.006);
-    // headphones: a band over the head, a cup over each ear
-    band(m, grow, { top: 0.02 });
-    for (const s of [-1, 1]) {
-      m.ball(-0.006, 1.628, s * 0.101, 0.036, 0.043, 0.0135, { slot: DARK, skin: bone(B.head), rows: 4 });
-      m.ball(-0.006, 1.628, s * 0.1145, 0.02, 0.026, 0.005, { slot: ACCENT, skin: bone(B.head), rows: 3, fine: true });
-    }
-    // a backpack with two straps
-    m.tube([[-0.2, 0.96, 0, 0.065, 0.115], [-0.205, 1.0, 0, 0.082, 0.14], [-0.208, 1.15, 0, 0.088, 0.148], [-0.205, 1.3, 0, 0.084, 0.145], [-0.195, 1.4, 0, 0.07, 0.13], [-0.18, 1.445, 0, 0.045, 0.095], [-0.175, 1.462, 0, 0.02, 0.05]], { sides: 14, slot: BAG, skin: bone(B.pack), caps: 'start', round: 0.7, thin: false });
-    m.tube([[-0.29, 1.1, 0, 0.012, 0.09], [-0.292, 1.2, 0, 0.012, 0.09], [-0.288, 1.32, 0, 0.012, 0.08]], { sides: 8, slot: BAG, skin: bone(B.pack), caps: 'both', round: 0.6, fine: true });
-    for (const s of [-1, 1]) {
-      const z = s * 0.088;
-      m.tube([[-0.16, 1.4, z, 0.0055, 0.0125], [-0.04, 1.465, z, 0.0055, 0.0125], [0.07, 1.447, z * 1.05, 0.0055, 0.0125], [0.125, 1.375, z * 1.15, 0.0055, 0.0125], [0.13, 1.27, z * 1.4, 0.0055, 0.0125], [0.07, 1.17, s * 0.186, 0.0055, 0.0125], [-0.05, 1.12, s * 0.185, 0.0055, 0.0125], [-0.13, 1.06, s * 0.15, 0.0055, 0.0125]], { sides: 5, slot: BAG, skin: TORSO, caps: 'both', thin: false, ref: [0, 1, 0] });
-    }
-  },
-};
-
-// An office worker: a woman of about thirty, a tudung, a blouse, trousers, flat shoes, a pass on a ribbon and a bag in the hand.
-LOOKS.office = {
-  name: 'office',
-  style: 1,
-  ears: false,
-  hand: 0.92,
-  fig: { ...FIG, sh: 0.88, wa: 0.84, hp: 1.07, bust: 0.016, hpd: 0.006, limb: 0.88, arm: 0.89 },
-  face: { nose: 0.88, lips: 1.1, jaw: 0.93, wings: 0.9 },
-  colors: { skin: 0xd5a07a, hair: 0x2a1f1a, top: 0xefe7da, bottom: 0x2f3441, shoe: 0x201d1d, sole: 0x3a3532, trim: 0xece8de, bag: 0xae7a4c, dark: 0x2a2a2e, accent: 0x2e7fbf, top2: 0x8a5d78, light: 0xf4f4f2 },
-  build(m) {
-    const f = this.fig;
-    head(m, this);
-    hand(m, -1, this);
-    hand(m, 1, this);
-    // blouse, with long sleeves
-    shirt(m, f, { hem: 0.79, t: 0.01, flare: 0.007, top: 1.41 });
-    sleeves(m, f, { end: 0.885, t: 0.008 });
-    // trousers with a wide leg, flat shoes
-    trousers(m, f, { t: 0.01, hem: 0.05, belt: false, waist: 1.02, flare: 0.006, wide: 0.02 });
-    for (const s of [-1, 1]) shoe(m, s, { sole: 0.016, high: 0.8, round: 0.9, toe: 0.232, midsole: SOLE, upper: SHOE });
-    // the tudung: a round, loose cloth over the head, closed round the neck, and down over the shoulders like a cape that ends in a soft point
-    // on the chest, longer in front and behind than at the sides. The face is left open by sinking the cloth into the skin there.
-    const few = m.level === PLAIN ? 0.007 : 0; // few sides: the sleeves would show through
-    // [height, more room in front and behind, more room at the sides]: the cape lies over the sleeves, so that no white shoulder shows
-    const cape = [[1.19, 0.022, 0.026], [1.25, 0.024, 0.034], [1.32, 0.026, 0.05], [1.37, 0.026, 0.056], [1.41, 0.024, 0.052], [1.44, 0.02, 0.046], [1.465, 0.018, 0.034], [1.485, 0.018, 0.018], [1.5, 0.018, 0.017]].map(([y, ta, tb]) => {
-      const [x, yy, z, a, b] = trunk(y, f, 0);
-      return [x, yy, z, a + ta + few, b + tb + few];
-    });
-    // more room at the back of the head: the cloth is full there. It dies away slowly towards the crown, because the rings of a tube
-    // lean when their middles move, and a face that leans too much would show the skin through the cloth
-    const room = (y) => 0.03 * smooth01((y - 1.53) / 0.07) * (1 - smooth01((y - 1.6) / 0.1));
-    const nape = (y) => -(0.085 + 0.2 * (y - 1.5)); // the back hangs from the back of the head and does not go in to the neck
-    const crown = (y) => {
-      const [x, yy, z, a, b] = skullRing(y, 0.016, 0.93), front = x + a, back = Math.min(x - a - room(y), nape(y));
-      return [(front + back) / 2, yy, z, (front - back) / 2, Math.max(b + 0.004, 0.073)];
-    };
-    const top = DOME.map((d) => dome(d, 0.024, 0.018)); // over the crown: round
-    const open = (th, y) => 0.021 * (1 - smooth01((Math.abs(th) - 0.6) / 0.3)) * smooth01((y - 1.503) / 0.02) * (1 - smooth01((y - 1.686) / 0.02)); // the opening reaches just over the brows
-    // a few soft folds on the shoulders and the chest (not on the plain level, where a few sides could not show them)
-    const fold = m.level === PLAIN ? () => 0 : (th, y) => 0.0066 * smooth01((1.47 - y) / 0.1) * (0.6 * Math.sin(5 * th + 0.5 + y * 7) + 0.4 * Math.sin(3 * th - 1 - y * 5));
-    const hem = (th) => 1.2 + 0.1 * Math.abs(Math.sin(th)) ** 1.3 + 0.03 * smooth01((Math.abs(th) - 2.4) / 0.7);
-    m.tube([...cape, [-0.003, 1.512, 0, 0.066, 0.076 + few], ...[1.524, 1.545, 1.57, 1.6, 1.64, 1.664].map(crown), ...top], { sides: m.level === PLAIN ? 24 : 32, slot: TOP2, skin: NECK, caps: 'end', thin: false, dent: (th, y) => open(th, y) - fold(th, y), floor: hem }); // (more sides: a smoother edge round the face)
-    // a pass on a ribbon, coming out from under the tudung
-    for (const s of [-1, 1]) m.tube([[0.129, 1.226, s * 0.034, 0.0026, 0.007], [0.133, 1.205, s * 0.018, 0.0026, 0.007], [0.134, 1.188, 0, 0.0026, 0.007]], { sides: 4, slot: ACCENT, skin: bone(B.dangle), caps: 'both', thin: false, ref: [1, 0, 0] });
-    m.tube([[0.1335, 1.19, 0, 0.0028, 0.027], [0.1335, 1.118, 0, 0.0028, 0.027]], { sides: 8, slot: LIGHT, skin: bone(B.dangle), caps: 'both', thin: false, round: 0.4, ref: [1, 0, 0] });
-    // a bag in the left hand
-    const hz = ARM_Z[2] * f.arm, z = -(hz + 0.023);
-    m.tube([[0.0, 0.54, z, 0.095, 0.036], [0.0, 0.58, z, 0.14, 0.046], [0.0, 0.68, z, 0.15, 0.05], [0.0, 0.77, z, 0.138, 0.045], [0.0, 0.79, z, 0.1, 0.034]], { sides: 12, slot: BAG, skin: bone(B.handL), caps: 'both', round: 0.5, thin: false });
-    m.tube([[-0.07, 0.78, z, 0.003, 0.012], [-0.03, 0.835, z * 0.95, 0.003, 0.012], [0.0, 0.845, -hz, 0.003, 0.012], [0.03, 0.835, z * 0.95, 0.003, 0.012], [0.07, 0.78, z, 0.003, 0.012]], { sides: 5, slot: DARK, skin: bone(B.handL), caps: 'both', thin: false, ref: [0, 0, 1] });
-  },
-};
 
 // A traveller: a man of about fifty-five, a little heavy, grey short hair, glasses, a batik shirt, khaki trousers and a camera.
 LOOKS.traveller = {
   name: 'traveller',
-  style: 2,
   hand: 1.06,
   fig: { ...FIG, sh: 1.03, wa: 1.1, hp: 1.04, belly: 0.05, back: 0.006, hpd: 0.008, bust: 0.01, limb: 1.1, arm: 0.97 },
   face: { nose: 1.12, lips: 0.88, jaw: 1.06, wings: 1.1, ears: 1.0, neck: 1.1 },

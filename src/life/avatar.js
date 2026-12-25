@@ -29,30 +29,29 @@ vec3 skinnedDir(vec3 n) {
 
 const PAINT = /* glsl */ `
 uniform vec3 uColor[12];
-uniform float uStyle, uInside;
+uniform float uInside;
 varying vec3 vPaint, vBody; flat varying float vSlot;
-// Eyes, brows, lips and a little colour in the cheeks. uStyle: 0 a young man, 1 a woman, 2 an older man.
+// Eyes, brows, lips and a little colour in the cheeks: the face of a man of about fifty-five.
 vec3 faceOf(vec3 c, vec3 b) {
   float side = abs(b.z);
-  float lady = step(0.5, uStyle) * step(uStyle, 1.5), elder = step(1.5, uStyle);
-  float open = length(vec2((side - 0.031) / (0.0138 + 0.0008 * lady), (b.y - 1.6335) / 0.0064));
+  float open = length(vec2((side - 0.031) / 0.0138, (b.y - 1.6335) / 0.0064));
   float iris = length(vec2(side - 0.031, b.y - 1.6335));
-  vec3 eye = mix(vec3(0.78, 0.76, 0.72) * (1.0 - 0.12 * elder), vec3(0.03, 0.017, 0.012), smoothstep(0.0068, 0.0054, iris));
-  c *= 1.0 - (0.3 + 0.1 * elder) * smoothstep(0.036, 0.012, length(vec2((side - 0.031) * 0.8, b.y - 1.641)));
-  c = mix(c, c * vec3(1.07, 0.8, 0.78), smoothstep(0.03, 0.0, length(vec2(side - 0.045, b.y - 1.588))) * (0.45 + 0.3 * lady));
-  c = mix(c, vec3(0.02), smoothstep(1.3, 1.02, open) * step(1.6335, b.y) * (0.85 + 0.15 * lady));
+  vec3 eye = mix(vec3(0.78, 0.76, 0.72) * 0.88, vec3(0.03, 0.017, 0.012), smoothstep(0.0068, 0.0054, iris));
+  c *= 1.0 - 0.4 * smoothstep(0.036, 0.012, length(vec2((side - 0.031) * 0.8, b.y - 1.641)));
+  c = mix(c, c * vec3(1.07, 0.8, 0.78), smoothstep(0.03, 0.0, length(vec2(side - 0.045, b.y - 1.588))) * 0.45);
+  c = mix(c, vec3(0.02), smoothstep(1.3, 1.02, open) * step(1.6335, b.y) * 0.85);
   c = mix(c, eye, smoothstep(1.04, 0.92, open));
   // Thin brows, high over the eyes, with an arch: highest over the eye and falling away to the temple, a little thinner there
-  float th = (0.0031 - 0.0007 * lady + 0.0007 * elder) * (1.0 - 0.45 * smoothstep(0.034, 0.054, side));
+  float th = 0.0038 * (1.0 - 0.45 * smoothstep(0.034, 0.054, side));
   float arch = side - 0.036;
-  float brow = smoothstep(th, th * 0.45, abs(b.y - 1.6675 - lady * 0.0012 + arch * arch * (mix(4.0, 11.0, step(0.0, arch)) + 3.0 * lady))) * smoothstep(0.01, 0.018, side) * smoothstep(0.054, 0.046, side);
-  c = mix(c, mix(vec3(0.025, 0.017, 0.013), vec3(0.2, 0.2, 0.21), elder), brow * 0.85);
+  float brow = smoothstep(th, th * 0.45, abs(b.y - 1.6675 + arch * arch * mix(4.0, 11.0, step(0.0, arch)))) * smoothstep(0.01, 0.018, side) * smoothstep(0.054, 0.046, side);
+  c = mix(c, vec3(0.2, 0.2, 0.21), brow * 0.85);
   // The lips are only a little darker than the skin, and the colour goes a little past the edge of the lips, so that there is no pale outline
   float mouth = length(vec2(b.z / 0.031, (b.y - 1.5655) / 0.0125));
-  c = mix(c, c * mix(vec3(0.94, 0.8, 0.78), vec3(0.88, 0.66, 0.66), lady), smoothstep(1.25, 0.8, mouth));
+  c = mix(c, c * vec3(0.94, 0.8, 0.78), smoothstep(1.25, 0.8, mouth));
   c *= 1.0 - 0.4 * smoothstep(0.0016, 0.0004, abs(b.y - 1.5655)) * smoothstep(0.026, 0.02, side);
   c *= 1.0 - 0.5 * smoothstep(0.012, 0.004, length(vec2(side - 0.0075, b.y - 1.5925))) * step(0.09, b.x);
-  if (elder > 0.5) {
+  {
     // lines on the forehead, from the nose to the mouth, bags under the eyes, a grey moustache and a little stubble
     float cell = 0.0105;
     c *= 1.0 - 0.14 * (1.0 - smoothstep(0.0003, 0.0011, abs(fract((b.y - 1.68) / cell) - 0.5) * cell)) * step(1.68, b.y) * step(b.y, 1.71) * smoothstep(0.052, 0.038, side);
@@ -68,72 +67,7 @@ vec3 faceOf(vec3 c, vec3 b) {
   return c;
 }
 
-vec3 youngDress(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m) {
-  if (slot == 2 || slot == 10) {
-    // The sweatshirt: knitted ribs at the cuffs and the hem, a pocket in front, folds at the elbows
-    if (slot == 10) c *= 0.78 + 0.22 * step(0.5, fract((b.y < 1.0 ? b.z + b.x : b.x + b.z) * 120.0));
-    else {
-      float pocket = once(b.y, 0.86, 1.02, fwidth(b.y)) * once(side, 0.0, 0.125, fwidth(b.z)) * step(0.09, b.x);
-      float edge = max(once(b.y, 0.855, 0.862, fwidth(b.y)) * once(side, 0.0, 0.125, fwidth(b.z)), once(side, 0.12, 0.128, fwidth(b.z)) * once(b.y, 0.86, 1.02, fwidth(b.y))) * step(0.09, b.x);
-      c *= 1.0 - 0.06 * pocket - 0.25 * edge * fine;
-      c *= 1.0 - 0.16 * smoothstep(0.0, 0.45, 1.3 - b.y) * (0.6 + 0.4 * n.g) * step(b.y, 1.18);
-    }
-    return c * (0.9 + 0.2 * n.g) * (0.92 + 0.16 * m.r);
-  }
-  if (slot == 3) {
-    // Jeans: faded at the thighs and knees, stitches, and pockets at the back
-    float wear = smoothstep(0.62, 0.8, b.y) * (1.0 - smoothstep(0.9, 1.0, b.y)) * 0.2 + smoothstep(0.43, 0.52, b.y) * (1.0 - smoothstep(0.52, 0.6, b.y)) * 0.16;
-    c = mix(c, c * vec3(1.5, 1.45, 1.3), wear * (0.5 + n.g));
-    float pocket = once(b.y, 0.86, 0.98, fwidth(b.y)) * once(side, 0.02, 0.118, fwidth(b.z)) * step(b.x, -0.085);
-    float edge = max(once(abs(b.y - 0.98), 0.0, 0.004, fwidth(b.y)) * once(side, 0.02, 0.118, fwidth(b.z)), once(abs(side - 0.07), 0.0, 0.003, fwidth(b.z)) * once(b.y, 0.86, 0.98, fwidth(b.y))) * step(b.x, -0.085);
-    c = mix(c, vec3(0.62, 0.45, 0.2) * c.g * 3.0, 0.45 * edge * fine);
-    c *= 1.0 - 0.14 * pocket;
-    c *= 1.0 - 0.2 * once(b.y, 1.004, 1.034, fwidth(b.y));
-    return c * (0.8 + 0.36 * n.g + 0.14 * m.r);
-  }
-  if (slot == 4) return c * (0.9 + 0.2 * m.r) * (1.0 - 0.2 * smoothstep(0.075, 0.1, b.y));
-  if (slot == 6) return mix(c, vec3(0.04), smoothstep(0.0095, 0.004, b.y) * 0.8) * (0.9 + 0.2 * m.r);
-  if (slot == 7) {
-    c *= 0.82 + 0.3 * n.g;
-    c *= 1.0 - 0.5 * fine * max(once(abs(b.y - 1.05), 0.0, 0.003, fwidth(b.y)), once(abs(b.y - 1.34), 0.0, 0.003, fwidth(b.y)));
-    return c;
-  }
-  return c * (0.9 + 0.2 * m.r);
-}
-
-vec3 womanDress(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m) {
-  if (slot == 2) {
-    // A blouse: soft folds, a row of buttons down the front
-    c *= 0.93 + 0.05 * sin(b.z * 70.0 + sin(b.y * 9.0) * 1.5 + n.r * 2.0) + 0.04 * n.g;
-    float front = step(0.09, b.x) * step(0.9, b.y) * step(b.y, 1.42);
-    c = mix(c, vec3(0.8), smoothstep(0.0045, 0.0025, length(vec2(b.z, (fract(b.y / 0.085) - 0.5) * 0.085))) * front * fine);
-    c *= 1.0 - 0.1 * smoothstep(0.003, 0.0008, abs(b.z)) * front;
-    return c;
-  }
-  if (slot == 10) {
-    // The tudung: cloth with soft folds
-    float w = 0.5 + 0.5 * sin(b.z * 55.0 + b.y * 22.0 + n.r * 3.0), w2 = 0.5 + 0.5 * sin(b.y * 40.0 - b.z * 30.0 + m.g * 4.0);
-    return c * (0.84 + 0.12 * w + 0.08 * w2);
-  }
-  if (slot == 3) {
-    // Trousers: a fine weave and a crease down the front of each leg
-    float crease = smoothstep(0.004, 0.001, abs(side - 0.09)) * step(0.0, b.x) * step(b.y, 0.9);
-    return c * (0.88 + 0.16 * m.r + 0.06 * sin(b.y * 300.0)) * (1.0 - 0.2 * crease);
-  }
-  if (slot == 4) return c * (0.75 + 0.5 * m.r);
-  if (slot == 7) {
-    c *= 0.85 + 0.25 * n.g;
-    return c * (1.0 - 0.3 * once(abs(b.y - 0.745), 0.0, 0.002, fwidth(b.y)));
-  }
-  if (slot == 11) {
-    // The pass: a photo and two lines
-    c = mix(c, lin(vec3(0.25, 0.4, 0.6)), once(b.y, 1.15, 1.178, fwidth(b.y)) * once(b.z, -0.019, 0.001, fwidth(b.z)));
-    return mix(c, vec3(0.2), once(b.y, 1.128, 1.134, fwidth(b.y)) * once(b.z, -0.02, 0.02, fwidth(b.z)) * 0.7);
-  }
-  return c * (0.9 + 0.2 * m.r);
-}
-
-vec3 manDress(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m) {
+vec3 outfit(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m) {
   if (slot == 2) {
     // Batik: big flowers with five petals and leaves, in gold on dark brown, with room between them. The pattern goes round the shirt
     // (the same on both sides of the middle, as on a real shirt) and is 13 cm high, so that it is seen from a long way.
@@ -190,19 +124,17 @@ vec3 dressed(vec3 c) {
   if (slot == 1) {
     c *= 0.7 + 0.6 * texture2D(uNoise, vec2(b.z * 5.0 + b.x * 3.0, b.y * 0.8)).r;
     // an older man has thin hair on the crown: the scalp shows through
-    return mix(c, lin(uColor[0]) * 0.85, step(1.5, uStyle) * smoothstep(1.715, 1.742, b.y) * (0.3 + 0.5 * n.r));
+    return mix(c, lin(uColor[0]) * 0.85, smoothstep(1.715, 1.742, b.y) * (0.3 + 0.5 * n.r));
   }
   if (slot == 5) return c * (0.9 + 0.2 * m.r);
-  if (uStyle < 0.5) return youngDress(c, slot, b, side, fine, n, m);
-  if (uStyle < 1.5) return womanDress(c, slot, b, side, fine, n, m);
-  return manDress(c, slot, b, side, fine, n, m);
+  return outfit(c, slot, b, side, fine, n, m);
 }
 `;
 
 // Two materials for one person: the body, and the shadow it casts. Every avatar has its own bones, so it needs its own pair.
 // light: the light inside trains and stations, shared with the people in the crowd (see peopleMaterials).
 export function avatarMaterials(light, look, bones) {
-  const colors = new Float32Array(36), style = { value: look.style ?? 0 };
+  const colors = new Float32Array(36);
   Object.entries(SLOT).forEach(([name, i]) => {
     const hex = look.colors[name] ?? 0x808080;
     colors[i * 3] = ((hex >> 16) & 255) / 255;
@@ -219,15 +151,15 @@ export function avatarMaterials(light, look, bones) {
       vec3 wn = transpose(mat3(viewMatrix)) * normal;
       totalEmissiveRadiance += diffuseColor.rgb * (vec3(1.0, 0.68, 0.36) * lampAt(cameraPosition + vFar) * (0.65 + 0.35 * wn.y) + vec3(0.62, 0.63, 0.64) * uInside * (0.72 + 0.42 * wn.y));
     }`,
-    uniforms: { uInside: light, uBone: bones, uColor: { value: colors }, uStyle: style },
+    uniforms: { uInside: light, uBone: bones, uColor: { value: colors } },
   });
   const shadow = tune(new THREE.MeshDepthMaterial(), 'avatar-shadow', { vertexTop: SKIN_CODE, vertex: 'transformed = skinned(position);', uniforms: { uBone: bones } });
-  return { body, shadow, style };
+  return { body, shadow };
 }
 
 export class Avatar {
-  // light: see peopleMaterials. look: one of LOOKS. plain: a simpler body for weak devices.
-  constructor(scene, light, { look = LOOKS.student, shadows = true, plain = false } = {}) {
+  // light: see peopleMaterials. look: the person to draw (LOOKS.traveller). plain: a simpler body for weak devices.
+  constructor(scene, light, { look = LOOKS.traveller, shadows = true, plain = false } = {}) {
     this.look = look;
     this.rig = new Rig(look.fig?.arm ?? 1);
     this.bones = { value: this.rig.matrices };

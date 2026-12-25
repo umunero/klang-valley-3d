@@ -11,8 +11,7 @@ export class Player {
   constructor(scene, materials, options) {
     this.spots = options?.spots;
     // Weak devices (no shadows) get the plain body
-    const look = LOOKS[globalThis.location ? new URLSearchParams(globalThis.location.search).get('avatar') : null] ?? LOOKS.student; // TEMPORARY: until the owner has chosen
-    this.avatar = new Avatar(scene, materials.light, { look, shadows: options?.shadows ?? true, plain: options?.plain ?? options?.shadows === false });
+    this.avatar = new Avatar(scene, materials.light, { look: LOOKS.traveller, shadows: options?.shadows ?? true, plain: options?.plain ?? options?.shadows === false });
     this.x = this.z = this.y = 0;
     this.vx = this.vz = this.vy = 0;
     this.turn = 0; // direction the body faces

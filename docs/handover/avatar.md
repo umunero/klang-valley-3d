@@ -162,7 +162,19 @@ Two things, both small. Nothing in the game breaks without them.
 
    `Player.place()` clears both when somebody leaves the train. The poles beside the doors are not used (the hand goes to the rail over the aisle).
 
-## What happens after the choice
+## The three looks, and where to find them again
+
+The owner chose **C, the traveller in the batik shirt** (25 December 2026). A (the student with the hood and the backpack) and B (the office
+worker with the tudung) were deleted from the code. The last commit that has **all three** is `835a39b` ("Avatar round 2", on the branch
+`avatar`; `c1fba2c` is the one before round 2). To bring one back:
+
+```bash
+git show 835a39b:src/life/avatar-dress.js   # the looks (LOOKS.student, LOOKS.office, LOOKS.traveller) and their pieces
+git show 835a39b:src/life/avatar.js         # the painted details: youngDress(), womanDress(), uStyle
+git checkout 835a39b -- dev/avatar.js tests/avatar.test.js   # the viewer and the tests that know the three
+```
+
+## What happens after the choice (done on 25 December 2026, see the next section)
 
 When the lead brings the answer (A, B, C or something from one into another):
 

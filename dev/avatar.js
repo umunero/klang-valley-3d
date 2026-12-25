@@ -142,7 +142,7 @@ const strap = new THREE.Group();
   strap.visible = false;
   scene.add(strap);
 }
-const TITLES = { old: 'today', student: 'A student', office: 'B office', traveller: 'C traveller' };
+const TITLES = { old: 'before (main)', traveller: 'after' };
 let clock = 1000;
 async function tile(ctx, who, pose, view, hours, x0, y0, w, h, label) {
   const v = VIEWS[view], { at } = people[who];

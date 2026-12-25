@@ -70,13 +70,13 @@ test('plain bodies are made of fewer, simpler shapes', () => {
 
 test('one mesh, one draw call; the shadow is made by the same skin', () => {
   const scene = new THREE.Scene(), light = peopleMaterials().light;
-  const avatar = new Avatar(scene, light, { look: LOOKS.student, shadows: true });
+  const avatar = new Avatar(scene, light, { look: LOOKS.traveller, shadows: true });
   assert.equal(scene.children.length, 1);
   assert.equal(avatar.mesh.isMesh, true);
   assert.ok(avatar.mesh.customDepthMaterial, 'shadows use their own depth material');
   assert.equal(avatar.bones.value, avatar.rig.matrices, 'the shader reads the matrices of the rig');
   assert.ok(avatar.triangles <= 6000);
-  const plain = new Avatar(new THREE.Scene(), light, { look: LOOKS.student, shadows: false, plain: true });
+  const plain = new Avatar(new THREE.Scene(), light, { look: LOOKS.traveller, shadows: false, plain: true });
   assert.ok(plain.triangles <= 3000, `${plain.triangles} triangles for weak devices`);
 });
 
@@ -148,27 +148,6 @@ test('the lips lie on the face and stand out 4 mm at most (more, and they look l
       out = Math.max(out, x - faceX(y, z, look.face?.jaw ?? 1));
     }
     assert.ok(out > 0.0015 && out < 0.0045, `${name}, ${level ? 'plain' : 'fine'}: the lips stand out ${(out * 1000).toFixed(1)} mm`);
-  }
-});
-
-test('the tudung lies over the sleeves at the shoulders, so that no white shoulder shows beside the neck, and it is round and closed round the neck', () => {
-  for (const level of [FINE, PLAIN]) {
-    const shape = buildShape(LOOKS.office, level);
-    let cloth = 0, sleeve = 0, front = 9, back = -9;
-    for (let i = 0; i < shape.pos.length / 3; i++) {
-      const x = shape.pos[i * 3], y = shape.pos[i * 3 + 1], z = Math.abs(shape.pos[i * 3 + 2]), slot = shape.skin[i * 4 + 3];
-      if (y < 1.34 || y > 1.43) continue;
-      if (slot === 10) cloth = Math.max(cloth, z);
-      if (slot === 2) sleeve = Math.max(sleeve, z);
-    }
-    assert.ok(cloth > sleeve + 0.006, `${level ? 'plain' : 'fine'}: the cloth reaches ${cloth.toFixed(3)} m to the side, the sleeve ${sleeve.toFixed(3)} m`);
-    // from the chin to the crown, the cloth is a closed tube: every height has cloth in front of the neck, and the head is wider than 0.19 m behind the eyes
-    for (let i = 0; i < shape.pos.length / 3; i++) {
-      const x = shape.pos[i * 3], y = shape.pos[i * 3 + 1], z = Math.abs(shape.pos[i * 3 + 2]);
-      if (shape.skin[i * 4 + 3] !== 10 || y < 1.62 || y > 1.7 || z > 0.05) continue;
-      back = Math.max(back, -x);
-    }
-    assert.ok(back > 0.12 && back < 0.16, `the cloth reaches ${back.toFixed(3)} m behind the middle of the head`);
   }
 });
 
