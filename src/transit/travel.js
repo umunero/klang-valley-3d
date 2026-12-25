@@ -57,6 +57,7 @@ export class Travel {
       this.entrance();
       if (at?.hall) this.changeHint(at.s);
     } else if (this.room) this.lifts();
+    if (foot.part?.change) this.changeHint(foot.station);
     if (at?.on) {
       const near = this.nearEdge(at);
       if (near) {
@@ -299,8 +300,9 @@ export class Travel {
   }
 
   changeHint(s) {
-    const { game } = this;
-    const list = this.changes(s).filter((o) => !o.walk || this.helps(o.to));
+    const { game } = this, { guide } = game, all = this.changes(s).filter((o) => !o.walk || this.helps(o.to));
+    // Whoever is led to one of these lines is only offered that one.
+    const wait = guide?.route && !guide.done ? guide.coming() : null, led = wait && all.find((o) => o.to.id === wait.station), list = led ? led.only ??= [led] : all;
     if (!list.length) return;
     game.hint(list.length === 1 && list[0].walk ? 'skip' : 'use', list.length === 1 ? list[0].text : 'Change to another line', async () => {
       if (list.length === 1) return list[0].go();

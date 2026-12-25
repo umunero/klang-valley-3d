@@ -6,11 +6,12 @@ import './known.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { stop, world } from './place.js';
+import { by, line, planner, stop, world } from './place.js';
+import { picture, settled } from './walker.js';
 import { walkTests } from './walks.js';
 
 const over = ['way to KL Sentral', 'corridor', 'walkway', 'main hall', 'gates'], mrt = ['way to KL Sentral', 'hall'];
-const { low, high, passage } = walkTests('KG15', 'KJ15', {
+const { low, high, passage, Walk } = walkTests('KG15', 'KJ15', {
   trips: [
     { from: 'KG08', to: 'KJ25', id: 'KJ', d: 1, over },
     { from: 'KG10', to: 'KJ28', id: 'KJ', d: 1, over },
@@ -62,6 +63,34 @@ test('the guide says at which gates one goes out, and at which one goes in', () 
       at = next;
     }
     for (const what of [/^Go out through the gates/, /^Go through the gates/]) assert.equal(all.filter((s) => what.test(s)).length, 1, all.join(' | '));
+  }
+});
+
+// ---------- the lines without a way of their own ----------
+
+test('KL Sentral: who changes to the airport train or the monorail is led into the main hall, and changes there', async () => {
+  for (const [code, id, name, to] of [['KT1', 'KT', 'KLIA Transit', 'KT2'], ['MR1', 'MR', 'KL Monorail', 'MR2']]) {
+    const goal = by(code), q = [0, 1].map((d) => stop(id, d, goal)).find((s) => s && s.i < line(id).stops[s.d].length - 1), train = { line: q.line.index, d: q.d, towards: q.line.ends[q.d] };
+    for (const [st, u, v, over] of [[low, -30, 3.4, ['corridor', 'walkway']], [low, 26, -3.4, ['lobby', 'entrance']], [high, 26, 4.6, ['gates', 'arcade']]]) {
+      const route = { legs: [planner.changeLeg(st, goal), { ...train, kind: 'wait', station: goal.id, seconds: 60 }, { ...train, kind: 'ride', stations: [goal.id, by(to).id], seconds: 600 }], to: { station: by(to).id }, end: { name: by(to).name }, total: 1000 };
+      const walk = new Walk(st, u, v, st.y + 1.05), { guide, travel, game } = walk, said = new Set(), how = `from ${st.name} to the ${name}`;
+      guide.start(route);
+      for (;;) {
+        guide.update(1 / 30);
+        said.add(guide.text);
+        if (travel.foot.part.id === 'main hall' && guide.away(guide.target) < 0.5) break;
+        assert.ok(walk.seconds < 400 && guide.target, `${how}: stuck at ${walk.place}, ${guide.text}`);
+        walk.step(guide.target.x, guide.target.z);
+        walk.bright();
+      }
+      for (const part of over) assert.ok(walk.parts.includes(part), `${how}: not over ${part}: ${walk.parts.join(', ')}`);
+      for (const text of said) assert.doesNotMatch(text, /LRT|MRT|number/, how);
+      assert.deepEqual(game.hints.map((h) => h.text), [`Change to ${name}`], how);
+      game.hints[0].run();
+      await settled();
+      await picture(game);
+      assert.deepEqual([travel.station.st.name, travel.station.id, game.dark, game.asked], [goal.name, goal.id, 1, []], how);
+    }
   }
 });
 

@@ -497,6 +497,8 @@ export class Guide {
       const wait = this.coming(), stop = wait?.station === station ? this.stopsFor(wait)[0] : null;
       return stop ? passage.goalOf(stop) : passage.plan.platforms[passage.stations[0].id === station ? 0 : 1][0];
     }
+    // To a line that no way on foot leads to yet: to the place where one can change to it.
+    if (leg.kind === 'change' && passage.plan.goals.others) return 'others';
     if (!part.deep && part.platform === undefined && part.side === undefined && this.path?.goal && passage.plan.goals[this.path.goal]) return this.path.goal;
     // Once they are on the way to an exit of this station, it stays that one.
     const { player } = this.game, before = this.path?.lefts && passage.exitOf(this.path.goal);
