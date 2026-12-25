@@ -2,14 +2,14 @@
 // or by nothing but the signs. For passage.test.js, guided.test.js and unguided.test.js.
 
 import assert from 'node:assert/strict';
-import { toWorld } from '../shared/station.js';
+import { FLOOR, toWorld } from '../shared/station.js';
 import { Game } from '../src/game.js';
 import { Player } from '../src/life/player.js';
 import { Guide } from '../src/transit/guide.js';
 import { Planner } from '../src/transit/planner.js';
 import { Trains } from '../src/transit/trains.js';
 import { Travel } from '../src/transit/travel.js';
-import { AG, KJ, by, line, looksInto, network, passage, planner, sight, stations, terrain, world } from './jamek.js';
+import { AG, KJ, by, line, looksInto, network, passage, planner, sight, stations, stop, terrain, world } from './jamek.js';
 
 // Is a train with open doors at a platform edge?
 export const standing = (edge) => {
@@ -73,6 +73,7 @@ export function led(s, route, from, done) {
     assert.ok(target, `the guide has no point at ${where}`);
     const spot = `${leg.kind} ${target.x.toFixed(1)}, ${target.z.toFixed(1)}`;
     if (spot !== last && shown.has(spot) && ++back > 20) assert.fail(`the guide goes back and forth at ${where}`);
+    if (spot !== last) best = Infinity;
     shown.add(last = spot);
     const d = Math.hypot(target.x - player.x, target.z - player.z);
     if (d < best - 0.02 || d > best + 1) [best, still] = [d, 0];
@@ -88,6 +89,23 @@ export function led(s, route, from, done) {
     assert.ok(player.ground, `falls at ${where}`);
   }
   return assert.fail(`${legs.join(' ')}, and then no end: ${guide.text}`);
+}
+
+// As the guide leads: out by every exit from beside a train, and in from the street to every platform.
+export function walked(s, name) {
+  const { st, L, exits } = s;
+  for (const [exit, e] of exits.entries()) for (const [platform, p] of L.platforms.entries()) {
+    if (!s.edges.some((q) => q.platform === platform && q.stops.length)) continue; // the second platform at the end of some lines
+    const [x, z] = toWorld(st, 0.5, p.edges[1] < 0 ? p.a(0.5) + 1 : p.b(0.5) - 1), out = [Math.cos(e.out), Math.sin(e.out)], street = { x: e.sx + out[0] * 4, z: e.sz + out[1] * 4 };
+    const gone = ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3;
+    for (const [how, from, there] of [['out', { x, y: (st.stacked ? st.ys[platform] : st.y) + FLOOR, z }, gone], ['in', { ...street, y: terrain.at(street.x, street.z) }, ({ travel }) => travel.at?.on && travel.at.platform === platform]]) {
+      try {
+        assert.equal(led(s, legsOf(s, exit, platform, how === 'out'), from, there).back, 0, 'back to an earlier point');
+      } catch (error) {
+        assert.fail(`${name}: ${how} by exit ${e.name ?? exit}, platform ${platform}: ${error.message}`);
+      }
+    }
+  }
 }
 
 // Until all that was waiting for something has gone on.
@@ -226,6 +244,39 @@ export class Walk {
     }
     return best;
   }
+}
+
+// Walks with the guide from places in every part of the way to every platform: how many there were, and what went wrong.
+export function fromAnywhere() {
+  let seed = 7, walks = 0;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const lost = [];
+  for (const part of passage.parts) {
+    if (part.id === 'out') continue; // nobody is led there
+    const st = passage.stations[part.f];
+    for (let n = 0; n < 5; n++) {
+      const u = part.u0 + 0.6 + (part.id === 'plaza' ? 2 : 0) + random() * (part.u1 - part.u0 - (part.id === 'plaza' ? 3.2 : 1.2)), v = part.v0 + 0.6 + random() * (part.v1 - part.v0 - 1.2), [x, z] = toWorld(st, u, v);
+      world.underground = !!part.deep;
+      const y = world.solids.floor(x, z, (part.y2 === undefined ? part.y : Math.max(part.y, part.y2)) + 0.2, 0.1);
+      if (part.id === 'platformK' && Math.abs(v) < 1.6 && Math.abs(u) > 8 && Math.abs(u) < 17.7) continue; // closed off below the escalators
+      if (y === -Infinity || passage.part(x, y, z) !== part || world.solids.floor(x, z, y, part.side === undefined ? 1.6 : 6.4) > y + 0.7 || world.solids.push(x, z, 0.35, y + 0.45, y + 1.7).hit) continue;
+      for (const [d, id, to] of [[0, 'AG', 'AG18'], [1, 'AG', 'AG1'], [0, 'KJ', 'KJ1']]) {
+        const walk = new Walk(st, u, v, y), here = id === 'KJ' ? KJ : AG, q = stop(id, d, here);
+        const wait = { kind: 'wait', station: here.id, line: q.line.index, d, towards: q.line.ends[d], seconds: 60 };
+        const ride = { kind: 'ride', line: q.line.index, d, stations: q.line.stops[d].slice(q.i).map((o) => o.station.id), seconds: 600 };
+        const change = { kind: 'change', seconds: 120, metres: 100, from: planner.platformSpot(here === KJ ? AG : KJ), to: planner.platformSpot(here) };
+        const spot = `${part.id} ${u.toFixed(1)}, ${v.toFixed(1)} to ${to}`;
+        try {
+          walk.led({ legs: [change, wait, ride], to: { station: by(to).id }, end: { name: by(to).name }, total: 1000 });
+          assert.ok(walk.travel.at.edges.some((e) => e.track === q.track), 'wrong platform');
+        } catch (err) {
+          lost.push(`${spot}: ${err.message}`);
+        }
+        walks++;
+      }
+    }
+  }
+  return { walks, lost };
 }
 
 // A route with a change at Masjid Jamek, from the moment the first train has stopped there.

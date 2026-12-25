@@ -12,6 +12,7 @@ const BODY = 0.36; // people keep this far from things: a little more than they 
 const TURN = 0.45; // and turn this far from a corner
 const EACH = 0.3; // a way with one turn less may be this much longer
 const PASS = 1.3; // so much room stays beside gates and stairs
+const FOOT = 0.6; // and before the lowest step: nobody turns right at the end of the railing
 
 // The doors of a hall that have gates: to the street, to bridges of its own and to the galleries. at(a, d): the place a metres
 // along the wall from the middle of the door and d metres into the hall.
@@ -55,9 +56,10 @@ function planOf(s) {
   // Up to raised platforms the stairs stand in the hall, open only at their foot. On the ground they begin outside.
   if (L.raised) {
     for (const { u0, u1, v } of L.stairs) {
+      const k = Math.sign(u1 - u0), foot = u0 - k * FOOT;
       box([u0, v - STAIR / 2], [u1, v + STAIR / 2]);
-      const k = Math.sign(u1 - u0);
-      for (const side of [-1, 1]) for (const u of [u0 - k * TURN, u1 + k * TURN]) turns.push([u, v + side * (STAIR / 2 + TURN)]);
+      box([foot, v - STAIR / 2], [u0, v + STAIR / 2]);
+      for (const side of [-1, 1]) for (const u of [foot - k * TURN, u1 + k * TURN]) turns.push([u, v + side * (STAIR / 2 + TURN)]);
     }
   }
   // What a station or a line puts there itself.
@@ -71,9 +73,8 @@ function planOf(s) {
 
 const within = ([u0, u1, v0, v1], [u, v], more) => u > u0 - more && u < u1 + more && v > v0 - more && v < v1 + more;
 
-// Does the straight way from p to q keep clear of a box? Whoever stands right beside it only has to get past the box itself.
-function clear(box, p, q) {
-  const more = within(box, p, BODY) || within(box, q, BODY) ? 0 : BODY;
+// Does the straight way from p to q keep clear of a box? more: by how much.
+function clear(box, p, q, more) {
   let from = 0, to = 1;
   for (const k of [0, 1]) {
     const low = box[2 * k] - more, high = box[2 * k + 1] + more, d = q[k] - p[k];
@@ -88,18 +89,33 @@ function clear(box, p, q) {
   return from >= to;
 }
 
+const metres = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
+
+// Does nothing stand in the way of somebody who walks from point to point, and back? points: [u, v, how close they come to it before
+// they turn to the next one].
+export function passes(boxes, points) {
+  return !boxes.length || [points, [...points].reverse()].every(([at, ...rest]) => rest.every(([u, v, near]) => {
+    const p = at, d = metres(p, [u, v]), t = Math.max(0, 1 - near / d);
+    if (d > 0) at = [p[0] + (u - p[0]) * t, p[1] + (v - p[1]) * t];
+    return boxes.every((b) => clear(b, p, at, BODY));
+  }));
+}
+
 // The places to turn on the shortest way from one place in the hall of a station to another.
 export function turnsBetween(s, from, to) {
   const { boxes, turns } = (s.plan ??= planOf(s)), at = [from, ...turns, to], last = at.length - 1;
-  const far = at.map((_, i) => (i ? Infinity : 0)), before = [], done = [];
+  // Whoever stands right beside a box only has to get past the box itself, and whoever stands before the lowest step may leave.
+  const near = (b, p, q, more) => within(b, p, more) || within(b, q, more);
+  const free = (p, q) => boxes.every((b) => near(b, p, q, 0) || clear(b, p, q, near(b, p, q, BODY) ? 0 : BODY));
+  const far = at.map((_, i) => (i ? Infinity : 0)), rest = at.map((p) => metres(p, to)), before = [], done = [];
   for (;;) {
-    let i = -1;
-    for (let k = 0; k <= last; k++) if (!done[k] && far[k] < (i < 0 ? Infinity : far[i])) i = k;
+    let i = -1; // the next one: where the whole way over it would be the shortest
+    for (let k = 0; k <= last; k++) if (!done[k] && far[k] + rest[k] < (i < 0 ? Infinity : far[i] + rest[i])) i = k;
     if (i < 0 || i === last) break;
     done[i] = true;
     for (let k = 1; k <= last; k++) {
-      const d = far[i] + Math.hypot(at[k][0] - at[i][0], at[k][1] - at[i][1]) + EACH;
-      if (d < far[k] && boxes.every((b) => clear(b, at[i], at[k]))) [far[k], before[k]] = [d, i];
+      const d = far[i] + metres(at[i], at[k]) + EACH;
+      if (d < far[k] && free(at[i], at[k])) [far[k], before[k]] = [d, i];
     }
   }
   const out = [];

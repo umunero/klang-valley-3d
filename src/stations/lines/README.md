@@ -27,7 +27,7 @@ export default {
 - a colour: the usual thing in this colour (not for `more` and `stands`),
 - `*name(t, facts) {}`: the file draws it. To add something to the usual one: `yield* t.usual()`, or `t.usual(0x818283)` in another colour
   (not for `ends`, `stands` and `more`),
-- `false`: nothing is there.
+- `false`: nothing is there. Without its `floor` people see through the platform: draw another one in `more`.
 
 People walk and bump into walls, doors and gates where they always do, whatever is drawn. So a wall has to fill its place, a door stays
 open, and the lanes of the gates stay free. The openings for the stairs and the signs that show the way come from the game, too.
@@ -43,30 +43,32 @@ open, and the lanes of the gates stay free. The openings for the stairs and the 
 
 | `platform` | What it is, and where | Facts |
 | --- | --- | --- |
-| `floor`, `edge`, `line` | Only colours: the floor, the stone at the edge, the yellow line | |
+| `floor`, `edge`, `line` | The floor, the stone at the edge, the yellow line: only a colour, or `false` | |
 | `back` | The low wall along the platform. It fills z from 0 (the street) to 0.1 | `wide` |
 | `stands` | A place about every 9 m, between the posts of the roof and away from the stairs: seats, boards, bins | `n`; `wide`; `deep`; `island`: in the middle between two tracks, so z goes to both sides. If not, z = 0 is the wall |
 | `more` | The whole platform: x from `-end` to `end`, z from `p.a(x)` to `p.b(x)` | `p`; `end`; `level` |
 
-The ceiling of a station on the ground belongs to its `deck`: there `ceiling` draws the lamps. An own `shell.roof` learns from `t.posts` where the
+The ceiling of a station on the ground belongs to its `deck`: there `ceiling` draws only the lamps, and a colour changes nothing. An own `shell.roof` learns from `t.posts` where the
 usual posts stand. Put its posts there, then `stands` keeps clear of them.
 
 **`t`** has `b`, `g`, `plain`, `signs`, `part(name)` and `wall()` as in the file of a station, `color` (of the line), `L` (all sizes), and:
 
 - `stand(x0, x1, z0, z1, high)`: something stands here. People bump into it, and in the hall the arrow leads around it. Everything that
-  people could walk into needs it.
+  people could walk into needs it, also glass and boards. Leave 1.3 m between two things, so that people can pass. The usual ticket
+  machines at the end walls are 0.8 m deep.
 - `sign(what, x, y, z, wide, high)`: a board, with its lower middle at x, y, z. `what` is a name from `boards`, one of the station (`name`,
   `front`, `dir0`, `dir1`, `exit0` to `exit3`), or a number for an advert of the game.
 - Shapes from Blender: `model(t, SHAPE, { x, z, turn: Math.PI / 2 })`. The front looks at the people then.
 
 Light: `{ night: 0.8 }` in the hall, `{ night: 0.6 }` on a platform: so much the lamps there give after dark.
 
-**`entrances`** of a line do not know the names of its stations. `t.station` has the boards of the station: with `{ ...t, ...t.station }` in place of `t`
+**`entrances`**: `stone` alone gives the usual ones walls in another colour, without it an own one has the usual walls. One exit can have
+its own: `A: { w, build(t) {} }`. Those of a line do not know the names of its stations. `t.station` has the boards of the station: with `{ ...t, ...t.station }` in place of `t`
 the pieces in `../parts.js` take `front` (its name) and `exit` (the letter of this exit). `t.exit` is the name of the exit.
 
 **A station with a file of its own** can use the same keys, also from a line: `import KJ from './lines/kelanajaya.js'`, then
 `inside: KJ.inside`. It has to bring the boards for it: `boards: { ...KJ.boards }`.
 
-**Checking**: `npm test` tries every file at one station of each kind of its line. People have to get in and out by every exit, nothing may
-stand there that they walk through, and it may have 5,000 triangles more than the usual station (1,500 on weak devices). Then look at it: hall,
+**Checking**: `npm test` tries every file at one station of each kind of its line, and at Masjid Jamek. People have to get in and out by every
+exit, nothing may stand there that they walk through, and it may have 5,000 triangles more than the usual station (1,500 on weak devices). Then look at it: hall,
 platform and street, by day and by night, also on the level "lowest".
