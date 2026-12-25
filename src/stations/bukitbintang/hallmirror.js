@@ -6,7 +6,23 @@
 import { SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
 import { BLACK, COLUMNS, FLOORS, GATES, HALL_RED, HALL_WALL, RED } from './plan.js';
 
-const n = (x) => x.toFixed(4), [first, last] = [COLUMNS.hall[0], COLUMNS.hall.at(-1)];
+const n = (x) => x.toFixed(4), NONE = 999;
+
+// The columns, row by row. In the plan stands how far along the hall each one is, or [along, across] for one beside the row.
+export function rowsOf(columns, v) {
+  const rows = new Map();
+  for (const c of columns) { const [u, w] = Array.isArray(c) ? c : [c, v]; rows.set(w, [...(rows.get(w) ?? []), u].sort((a, b) => a - b)); }
+  return [...rows].map(([w, us]) => ({ v: w, us }));
+}
+
+// Finds the first of these numbers that is not below x, for the program of the graphics chip: it halves the list again and again.
+export function nextOf(list, after = NONE) {
+  if (!list.length) return n(after);
+  const half = list.length >> 1;
+  return `(x <= ${n(list[half])} ? ${half ? nextOf(list.slice(0, half), list[half]) : n(list[0])} : ${nextOf(list.slice(half + 1), after)})`;
+}
+
+const rows = rowsOf(COLUMNS.hall, COLUMNS.v);
 const { lines } = hall.ceiling, every = lines[0].every, main = lines[0], side = lines[1];
 const stretches = lines.slice(3); // those in the ways to the exits. What is left are the long way and the side of the openings
 
@@ -14,7 +30,7 @@ export const HALL_FLOOR = FLOORS.hall - 0.02; // from here up it is the hall
 
 export const HALL_MIRROR = /* glsl */ `
 const float HF = ${n(FLOORS.hall)}, HR = ${n(FLOORS.hall + hall.high)}, HN = ${n(HALL_WALL)}, HS = ${n(RED)}, ROW = ${n(COLUMNS.v)}, HLONG = ${n(COLUMNS.long / 2)}, HWIDE = ${n(COLUMNS.wide / 2)};
-const float MID = ${n((first + last) / 2 / COLUMNS.every)}, MANY = ${n((last - first) / 2 / COLUMNS.every + 0.1)}; // the columns, counted
+const float ROWS[${rows.length}] = float[${rows.length}](${rows.map(({ v }) => n(v)).join(', ')}); // the columns, the first one is the long row
 const vec3 HWHITE = vec3(0.62, 0.605, 0.57);
 
 // The floor: black stone round the openings, pale tiles between the gates, darker ones before them.
@@ -53,17 +69,28 @@ vec3 hallTop(vec2 q, vec2 way, vec2 blur) {
   return mix(mix(even, slats, open), vec3(0.006), beam);
 }
 
-// The columns stand in one row: the colour of the one a ray meets before it is 'best' metres long, and how much of the ray it stops.
+// The next column from x on in a row, for somebody who walks along the hall (s = 1) or back (s = -1). x and the answer count that way.
+float nextColumn(int row, float s, float x) {
+${rows.map(({ us }, i) => `  ${i < rows.length - 1 ? `if (row == ${i}) ` : ''}return s > 0.0 ? ${nextOf(us)} : ${nextOf(us.map((u) => 0 - u).reverse())};`).join('\n')}
+}
+
+// The columns: the colour of the one a ray meets first, and how much of the ray it stops. best: how far the ray comes.
 // go: the way of the ray along the row, always forward, m: the middle of the next column.
 vec4 columnSeen(vec3 p, vec3 r, vec2 rough, float best) {
-  float z = abs(r.z) < 1e-4 ? 1e-4 : r.z, near = (ROW - p.z) / z, half1 = HWIDE / abs(z), from = max(0.0, near - half1), to = min(best, near + half1);
-  if (to <= from) return vec4(0.0);
-  float s = r.x < 0.0 ? -1.0 : 1.0, go = (p.x + r.x * from) * s, end = (p.x + r.x * to) * s, i = ceil((go - HLONG + 0.02) / EVERY), m = i * EVERY, side = rough.y * from + 0.004;
-  float on = smoothstep(-side, side, end - m + HLONG) * smoothstep(-side, side, m + HLONG - go) * step(abs(i * s - MID), MANY);
-  if (on < 0.01) return vec4(0.0);
-  float t = go > m - HLONG ? from : (m - HLONG - p.x * s) / max(abs(r.x), 1e-4), h = p.y + r.y * t - HF, soft = rough.x * t + 0.004;
-  float red = go > m - HLONG ? 0.0 : stripe(p.z + r.z * t - ROW, 0.225, side); // the red stripe on its short side
-  return vec4(mix(HWHITE * 0.95, vec3(0.115, 0.007, 0.012), red) * smoothstep(-soft, soft, h - 0.2) * (1.0 - 0.9 * stripe(h - 2.3, 0.012, soft)), on);
+  vec4 seen = vec4(0.0);
+  float s = r.x < 0.0 ? -1.0 : 1.0, z = abs(r.z) < 1e-4 ? 1e-4 : r.z, thick = HWIDE / abs(z);
+  for (int i = 0; i < ${rows.length}; i++) {
+    float row = ROWS[i], near = (row - p.z) / z, from = max(0.0, near - thick), to = min(best, near + thick);
+    if (to <= from) continue;
+    float go = (p.x + r.x * from) * s, end = (p.x + r.x * to) * s, m = nextColumn(i, s, go - HLONG + 0.02), side = rough.y * from + 0.004;
+    float on = smoothstep(-side, side, end - m + HLONG) * smoothstep(-side, side, m + HLONG - go);
+    if (on < 0.01) continue;
+    float t = go > m - HLONG ? from : (m - HLONG - p.x * s) / max(abs(r.x), 1e-4), h = p.y + r.y * t - HF, soft = rough.x * t + 0.004;
+    float red = go > m - HLONG ? 0.0 : stripe(p.z + r.z * t - row, 0.225, side); // the red stripe on its short side
+    seen = vec4(mix(HWHITE * 0.95, vec3(0.115, 0.007, 0.012), red) * smoothstep(-soft, soft, h - 0.2) * (1.0 - 0.9 * stripe(h - 2.3, 0.012, soft)), on);
+    best = min(best, t);
+  }
+  return seen;
 }
 
 // What a ray meets that leaves the place p in the direction r. rough: how much the surface blurs it up and down, and to the sides.
@@ -98,10 +125,14 @@ vec3 hallSeen(vec3 p, vec3 r, vec2 rough) {
 
 // The light that falls on a place: more under the lines of light than under the slats, less where a wall or a column stands on the floor.
 float hallLight(vec3 p, vec3 w) {
-  float h = p.y - HF, c = abs(fract(p.x / EVERY + 0.5) - 0.5) * EVERY, gap = 9.0, e;
-  if (p.x > ${n(first - 2)} && p.x < ${n(last + 2)}) gap = length(max(vec2(c - HLONG, abs(p.z - ROW) - HWIDE), 0.0));
+  float h = p.y - HF, e;
   float dim = stripe(p.x - ${n((SLATS.u0 + SLATS.u1) / 2)}, ${n((SLATS.u1 - SLATS.u0) / 2)}, 2.5) * smoothstep(1.5, -1.5, p.z - ${n(SLATS.v1)});
   if (w.y > 0.5) {
+    float gap = 9.0; // to the next column
+    for (int i = 0; i < ${rows.length}; i++) {
+      float c = min(nextColumn(i, 1.0, p.x) - p.x, nextColumn(i, -1.0, -p.x) + p.x);
+      gap = min(gap, length(max(vec2(c - HLONG, abs(p.z - ROWS[i]) - HWIDE), 0.0)));
+    }
     e = mix(0.98, 0.84, dim);
     e *= 1.0 - 0.32 * exp(-gap / 0.28) - 0.24 * exp(-abs(HN - p.z) / 0.3);
   } else if (w.y < -0.5) e = 0.42;

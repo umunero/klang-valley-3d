@@ -80,3 +80,15 @@ test('the program of the mirror knows the hall, and all its numbers are numbers'
   assert.deepEqual(kept, null);
   assert.ok(made, 'its program is made before one comes up');
 });
+
+test('the mirror finds the next column wherever the columns stand', async () => {
+  const { HALL_MIRROR, nextOf, rowsOf } = await import('../src/stations/bukitbintang/hallmirror.js');
+  // Uneven gaps, as in real life, and two that stand beside the row.
+  const uneven = [-56.4, -48.2, -33.9, -22.6, 0, 11.3, 33.9, [46.9, -3.9], [47, -13.1]], rows = rowsOf(uneven, -2.19);
+  assert.deepEqual(rows, [{ v: -2.19, us: [-56.4, -48.2, -33.9, -22.6, 0, 11.3, 33.9] }, { v: -3.9, us: [46.9] }, { v: -13.1, us: [47] }]);
+  for (const { us } of rows) for (const list of [us, us.map((u) => 0 - u).reverse()]) {
+    const next = new Function('x', `return ${nextOf(list)};`); // these few signs mean the same here and on the graphics chip
+    for (let x = -70; x < 70; x += 0.37) assert.equal(next(x), list.find((u) => u >= x) ?? 999, `from ${x.toFixed(2)}`);
+  }
+  assert.ok(COLUMNS.hall.every((c) => HALL_MIRROR.includes((c[0] ?? c).toFixed(4))), 'every column of the plan is in it');
+});
