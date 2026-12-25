@@ -92,6 +92,8 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
   game below them, as at all raised stations.
 - KLIA Transit (KT1) and the monorail (MR1) at KL Sentral are still jumps. NU Sentral is not built inside.
 - Travelators do not carry anybody.
+- One can walk through the handrail in the middle of wide stairs, as at Masjid Jamek. Tried with a wall there and taken back: the guide got stuck and the
+  camera jumped up to 2.4 m at Masjid Jamek. The guide and the camera would need a lane on each side of it first.
 
 ## For A: joining
 
