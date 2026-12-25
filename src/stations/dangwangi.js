@@ -56,7 +56,30 @@ const BUS = [[-1019.5, 191.7, 0.86], [-958.1, 184, -1.93]]; // the two stops "LR
 const SITE = [[-1078.2, 173.5], [-1061.2, 181.9], [-1053.1, 189.8], [-1024.9, 164], [-1032.9, 145], [-1037.6, 127.2], [-1046.3, 117.7]];
 const HOARDING = 0x2a62b0, POST = 0xe9ecee, NET = 0x4f9a52, NET_DARK = 0x2f6a38, SLAB = 0x8f918f;
 
+// The long escalators of the walk come up through the line of the hoarding (and the forecourt after them): the fence stops at their walls.
+// The numbers are those of the legs 'foot of the escalators' to 'forecourt' in src/transit/walks/dangwangi.js; tests/dangwangi-streets.test.js
+// walks the way and finds every wall of this file that has come into it.
+const TUBE = { x: -1068.04, z: 159.4, tx: 0.6587, tz: 0.7524, u0: -1, u1: 49, side: 2.4 + 0.14 + 0.3 };
+
+// The parts of a line, from a to c, that lie outside the tube: [[from, to], ...] as shares of the line.
+function outside(a, c) {
+  const { x, z, tx, tz, u0, u1, side } = TUBE, at = (p) => [(p[0] - x) * tx + (p[1] - z) * tz, (p[1] - z) * tx - (p[0] - x) * tz];
+  const [ua, va] = at(a), [uc, vc] = at(c);
+  let s0 = 0, s1 = 1;   // the share of the line that lies in the tube: where u and v are inside their limits
+  for (const [p, q, lo, hi] of [[ua, uc, u0, u1], [va, vc, -side, side]]) {
+    if (Math.abs(q - p) < 1e-9) { if (p < lo || p > hi) return [[0, 1]]; continue; }
+    const [e0, e1] = [(lo - p) / (q - p), (hi - p) / (q - p)].sort((m, n) => m - n);
+    s0 = Math.max(s0, e0);
+    s1 = Math.min(s1, e1);
+  }
+  return s0 >= s1 ? [[0, 1]] : [[0, s0], [s1, 1]].filter(([m, n]) => n - m > 0.02);
+}
+
 function hoarding(t, a, c) {
+  for (const [m, n] of outside(a, c)) fence(t, [a[0] + (c[0] - a[0]) * m, a[1] + (c[1] - a[1]) * m], [a[0] + (c[0] - a[0]) * n, a[1] + (c[1] - a[1]) * n]);
+}
+
+function fence(t, a, c) {
   const { b, plain } = t, n = Math.max(1, Math.round(Math.hypot(c[0] - a[0], c[1] - a[1]) / (plain ? 12 : 6)));
   for (let i = 0; i < n; i++) {
     const p = [a[0] + ((c[0] - a[0]) * i) / n, a[1] + ((c[1] - a[1]) * i) / n], q = [a[0] + ((c[0] - a[0]) * (i + 1)) / n, a[1] + ((c[1] - a[1]) * (i + 1)) / n];
@@ -81,10 +104,10 @@ function* site(t) {
   const low = Math.min(...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([i, k]) => t.ground(cx + Math.cos(turn) * A * i - Math.sin(turn) * W * k, cz + Math.sin(turn) * A * i + Math.cos(turn) * W * k)));
   standing(t, cx, low - 1, cz, turn, (o) => {
     const { b: c } = o, net = H - 7;
-    c.use(NET, KIND.cloth, { night: 0.35 }).box(-A, A, 0, net + 1, -W, W, 'xXzZ');
-    c.use(NET_DARK, KIND.cloth, { night: 0.3 });
+    c.use(NET, KIND.cloth, { night: 0.1 }).box(-A, A, 0, net + 1, -W, W, 'xXzZ');
+    c.use(NET_DARK, KIND.cloth, { night: 0.08 });
     for (let k = 1; k < floors - 1 && !plain; k += 2) c.box(-A - 0.03, A + 0.03, 1 + k * 3.6, 1 + k * 3.6 + 1.2, -W - 0.03, W + 0.03, 'xXzZ');
-    c.use(SLAB, KIND.concrete, { night: 0.3 }).box(-A, A, net + 1, net + 1.3, -W, W, 'xXyYzZ');
+    c.use(SLAB, KIND.concrete, { night: 0.15 }).box(-A, A, net + 1, net + 1.3, -W, W, 'xXyYzZ');
     for (let k = 0; k < floors; k++) if (1 + k * 3.6 > net) c.box(-A, A, 1 + k * 3.6, 1 + k * 3.6 + 0.3, -W, W, 'xXyYzZ');
     for (const [x, z] of plain ? [[-A, -W], [A, W]] : [[-A, -W], [A, -W], [A, W], [-A, W], [0, -W], [0, W]]) c.box(x - 0.35, x + 0.35, net + 1, H + 1, z - 0.35, z + 0.35, 'xXzZ');
     o.wall(-A, -W, A, -W, -2, 6);
