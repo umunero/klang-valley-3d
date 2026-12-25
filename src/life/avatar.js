@@ -236,6 +236,12 @@ export class Avatar {
     scene.add(this.mesh);
   }
 
+  // Somebody who is put in a new place has forgotten what they were doing.
+  reset() {
+    this.rig.reset();
+    this.last = NaN;
+  }
+
   // p: the player (or anything with x, y, z, turn, step, stride, sit, air, speed, vy, high).
   draw(p, now = typeof performance === 'undefined' ? 0 : performance.now()) {
     const dt = Number.isNaN(this.last) ? 0.016 : (now - this.last) / 1000;

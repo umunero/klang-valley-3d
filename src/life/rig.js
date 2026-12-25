@@ -38,6 +38,16 @@ add('phone', 'handR', 0, 0.8, 0.208); // only there while somebody looks at it
 export const COUNT = PARENT.length;
 export const JOINT = Float64Array.from(place);
 
+// The bones of the left (0) and the right (1) side, and how long the two bones of the arm are.
+const gap = (a, b) => Math.hypot(place[a * 3] - place[b * 3], place[a * 3 + 1] - place[b * 3 + 1], place[a * 3 + 2] - place[b * 3 + 2]);
+const SIDE = ['L', 'R'].map((k) => {
+  const o = { out: k === 'L' ? 1 : -1 }; // out: which way is away from the body, in the sign of the angle
+  for (const n of ['uarm', 'farm', 'hand', 'fing', 'find', 'thumb', 'thigh', 'shin', 'foot', 'toe']) o[n] = B[n + k];
+  o.l1 = gap(o.uarm, o.farm);
+  o.l2 = gap(o.farm, o.hand);
+  return o;
+});
+
 // What the sole of a foot reaches, in the standing body: heel and tip, for grounding.
 const HEEL = -0.062, TIP = 0.218;
 const SIT = 0.4; // how far the hips sink when somebody sits: the seats are 0.43 m high
@@ -49,6 +59,12 @@ const smooth = (a, b, x) => {
 };
 const PI = Math.PI, TAU = Math.PI * 2;
 
+// Where a hand goes, in the standing body (x forward, y up, z to the right). The strap is fixed to the train: the body may sink or rise under it.
+// The phone and the lap go with the body.
+export const STRAP = [0.18, 1.7, 0.24]; // a strap or the rail above, in a train that moves
+const PHONE = [0.27, 1.19, 0.09]; // the phone, in front of the chest
+const LAP = [0.2, 0.99, 0.12]; // a hand on the lap, on the top of a thigh
+
 // Pitch of a foot against the ground while it goes round: heel down, flat, heel up, swinging, heel down again.
 function footPitch(psi, run) {
   const q = ((((psi - PI / 2) % TAU) + TAU) % TAU) + PI / 2; // from a quarter turn to five quarters
@@ -59,13 +75,21 @@ function footPitch(psi, run) {
   return lerp(-0.15, strike, smooth(2 * PI, 2.5 * PI, q));
 }
 
+// Height of a point of the sole, (x, 0, z) of the standing body, in the pose of the bone whose matrix starts at o.
+const sole = (m, o, x, z) => m[o + 4] * x + m[o + 6] * z + m[o + 7];
+
 export class Rig {
   constructor() {
     this.angle = new Float64Array(COUNT * 3); // rx (sideways), ry (twist), rz (forward and back) of every bone
     this.G = new Float64Array(COUNT * 12); // a turn (three rows of three) and the place of every joint now
     this.matrices = new Float32Array(COUNT * 12); // three rows of four numbers for every bone, for the vertex shader
+    this.reset();
+  }
+
+  // Forgets what the body was doing: for somebody who is put in a new place.
+  reset() {
     this.time = 0;
-    this.idle = 0; // seconds of standing still
+    this.idle = 0; // seconds of standing or sitting still
     this.sway = 0; // which leg carries the weight when somebody stands
     this.sq = 0; // how far somebody has sunk after landing, and how fast that goes
     this.sqv = 0;
@@ -77,13 +101,18 @@ export class Rig {
     this.rise = 0; // how fast the ground goes up under the feet
     this.lastVy = 0;
     this.fresh = 2; // pictures until the speed is known
+    this.carry = 0; // how fast the floor itself goes, in a train
+    this.grip = 0; // a hand holds on above (0 to 1)
+    this.phone = 0; // the phone is out (0 to 1)
+    this.pushF = this.pushS = 0; // the lean into what the floor does: forward and to the right
+    this.dirX = 1; // which way the train goes, in the world
+    this.dirZ = 0;
   }
 
-  // Sets the angles for one leg. psi: where the leg is in its step.
-  leg(k, psi, g, r, air, sit, up, kneeBend, unload) {
-    const { angle: a } = this;
-    const t = B[`thigh${k}`], s = B[`shin${k}`], f = B[`foot${k}`], e = B[`toe${k}`];
-    const out = k === 'L' ? 1 : -1;
+  // Sets the angles for one leg (0 left, 1 right). psi: where the leg is in its step.
+  leg(i, psi, g, r, air, sit, up, kneeBend, unload, spread) {
+    const { angle: a } = this, K = SIDE[i];
+    const t = K.thigh * 3, s = K.shin * 3, f = K.foot * 3, e = K.toe * 3;
     let hip = Math.sin(psi) * g * lerp(0.46, 0.56, r) + r * 0.1 * g;
     const back = Math.max(0, Math.cos(psi));
     let knee = -(0.1 * g + back * g * lerp(0.85, 1.75, r) + r * 0.25 * g);
@@ -91,27 +120,27 @@ export class Rig {
     // Up a stair: the knee comes up higher
     hip += up * back * g * 0.55;
     knee -= up * back * g * 0.45;
-    hip += kneeBend * 0.5 + unload * 0.05;
-    knee -= kneeBend + unload * 0.12;
+    hip += kneeBend * 0.5 + unload * 0.05 + spread * 0.04;
+    knee -= kneeBend + unload * 0.12 + spread * 0.1;
     // In the air: one knee up, one leg behind, as in a jump
-    const lead = k === 'L';
+    const lead = i === 0;
     hip = lerp(hip, lead ? 0.7 : -0.12, air);
     knee = lerp(knee, lead ? -1.1 : -0.6, air);
     pitch = lerp(pitch, -0.3, air);
     hip = lerp(hip, 1.5, sit);
     knee = lerp(knee, -1.5, sit);
     pitch = lerp(pitch, 0, sit);
-    a[t * 3 + 2] = hip;
-    a[t * 3] = out * (0.02 + 0.05 * r * g + 0.03 * sit); // the legs are a little apart
-    a[s * 3 + 2] = knee;
-    a[f * 3 + 2] = pitch - hip - knee;
-    a[e * 3 + 2] = clamp(-pitch * 0.9, 0, 0.7) * (1 - sit);
+    a[t + 2] = hip;
+    a[t] = K.out * (0.02 + 0.05 * r * g + 0.03 * sit + 0.045 * spread); // the legs are a little apart
+    a[s + 2] = knee;
+    a[f + 2] = pitch - hip - knee;
+    a[f] = -a[t]; // the sole stays flat
+    a[e + 2] = clamp(-pitch * 0.9, 0, 0.7) * (1 - sit);
   }
 
-  arm(k, swing, g, r, air, sit, rising) {
-    const { angle: a } = this;
-    const u = B[`uarm${k}`], f = B[`farm${k}`], h = B[`hand${k}`];
-    const out = k === 'L' ? 1 : -1;
+  arm(i, swing, g, r, air, sit, rising) {
+    const { angle: a } = this, K = SIDE[i];
+    const u = K.uarm * 3, f = K.farm * 3, h = K.hand * 3;
     let shoulder = swing * g * lerp(0.42, 0.95, r) + 0.03 + 0.1 * r;
     let elbow = 0.12 + g * lerp(0.18, 1.45, r) + 0.28 * Math.max(0, swing) * g * (1 - r);
     let abd = 0.03 + 0.1 * r * g;
@@ -123,16 +152,113 @@ export class Rig {
     shoulder = lerp(shoulder, 0.42, sit);
     elbow = lerp(elbow, 1.38, sit);
     abd = lerp(abd, 0.02, sit);
-    a[u * 3 + 2] = shoulder;
-    a[u * 3] = out * abd;
-    a[f * 3 + 2] = elbow;
-    a[h * 3 + 2] = -0.1 * g - 0.1 * sit; // the wrist hangs a little
+    a[u + 2] = shoulder;
+    a[u] = K.out * abd;
+    a[f + 2] = elbow;
+    a[h + 2] = -0.1 * g - 0.1 * sit; // the wrist hangs a little
     // The hand is a little open, more when it swings; the thumb stays forward
     const curl = lerp(0.3, 0.5, g);
-    a[B[`fing${k}`] * 3] = -out * curl;
-    a[B[`find${k}`] * 3] = -out * curl * 0.9;
-    a[B[`thumb${k}`] * 3] = -out * 0.1;
-    a[B[`thumb${k}`] * 3 + 2] = 0.15;
+    a[K.fing * 3] = -K.out * curl;
+    a[K.find * 3] = -K.out * curl * 0.9;
+    a[K.thumb * 3] = -K.out * 0.1;
+    a[K.thumb * 3 + 2] = 0.15;
+  }
+
+  // The hand of one side goes to (tx, ty, tz) in the standing body; the elbow bends towards (px, py, pz). w: how much (0 to 1), palm: the
+  // twist of the forearm, grab: how far beyond the wrist the thing in the hand is. Two bones, so this is a shoulder and an elbow, worked out
+  // from the places of the joints after compose().
+  // A horizontal axis (bx, bz) different from zero means the hand closes about a bar along it, and the twist is made for that.
+  reach(i, tx, ty, tz, px, py, pz, w, palm, grab, bx, bz) {
+    if (w < 0.002) return;
+    const { G, angle: a } = this, K = SIDE[i], o = K.uarm * 12, c = B.chest * 12;
+    const shx = G[o + 9], shy = G[o + 10], shz = G[o + 11]; // the shoulder
+    const l1 = K.l1, l2 = K.l2;
+    let wx = tx, wy = ty, wz = tz;
+    let ux = 0, uy = -1, uz = 0, fx = 0, fy = -1, fz = 0; // the upper arm and the forearm, one length each
+    for (let pass = 0; pass < 2; pass++) {
+      let dx = wx - shx, dy = wy - shy, dz = wz - shz;
+      const d = Math.hypot(dx, dy, dz) || 1e-6;
+      dx /= d;
+      dy /= d;
+      dz /= d;
+      const far = clamp(d, Math.abs(l1 - l2) + 0.01, l1 + l2 - 0.003);
+      const q = px * dx + py * dy + pz * dz;
+      let qx = px - q * dx, qy = py - q * dy, qz = pz - q * dz;
+      const ql = Math.hypot(qx, qy, qz) || 1;
+      qx /= ql;
+      qy /= ql;
+      qz /= ql;
+      const along = (l1 * l1 - l2 * l2 + far * far) / (2 * far);
+      const across = Math.sqrt(Math.max(0, l1 * l1 - along * along));
+      const ex = dx * along + qx * across, ey = dy * along + qy * across, ez = dz * along + qz * across; // the elbow, from the shoulder
+      ux = ex / l1;
+      uy = ey / l1;
+      uz = ez / l1;
+      fx = (dx * far - ex) / l2;
+      fy = (dy * far - ey) / l2;
+      fz = (dz * far - ez) / l2;
+      wx = tx - fx * grab;
+      wy = ty - fy * grab;
+      wz = tz - fz * grab;
+    }
+    // The elbow bends about an axis across both bones
+    let nx = uy * fz - uz * fy, ny = uz * fx - ux * fz, nz = ux * fy - uy * fx;
+    const nl = Math.hypot(nx, ny, nz);
+    const flex = Math.atan2(nl, ux * fx + uy * fy + uz * fz);
+    if (nl < 1e-3) {
+      // A straight arm: any axis across it will do, the one of the chest is the natural one
+      const k = G[c + 2] * ux + G[c + 5] * uy + G[c + 8] * uz;
+      nx = G[c + 2] - k * ux;
+      ny = G[c + 5] - k * uy;
+      nz = G[c + 8] - k * uz;
+      const m = Math.hypot(nx, ny, nz) || 1;
+      nx /= m;
+      ny /= m;
+      nz /= m;
+    } else {
+      nx /= nl;
+      ny /= nl;
+      nz /= nl;
+    }
+    // Both in the frame of the chest, which is what the angles of the shoulder are made in
+    const ucx = G[c] * ux + G[c + 3] * uy + G[c + 6] * uz;
+    const ucy = G[c + 1] * ux + G[c + 4] * uy + G[c + 7] * uz;
+    const ucz = G[c + 2] * ux + G[c + 5] * uy + G[c + 8] * uz;
+    const ncx = G[c] * nx + G[c + 3] * ny + G[c + 6] * nz;
+    const ncy = G[c + 1] * nx + G[c + 4] * ny + G[c + 7] * nz;
+    const ncz = G[c + 2] * nx + G[c + 5] * ny + G[c + 8] * nz;
+    // The twist of the forearm: the fingers close about the bar, and the palm looks to the middle of the body
+    if (bx !== 0 || bz !== 0) {
+      const k = bx * fx + bz * fz;
+      let qx = bx - k * fx, qy = -k * fy, qz = bz - k * fz;
+      const ql = Math.hypot(qx, qy, qz);
+      if (ql > 0.2) {
+        qx /= ql;
+        qy /= ql;
+        qz /= ql;
+        const x0x = fz * ny - fy * nz, x0y = fx * nz - fz * nx, x0z = fy * nx - fx * ny; // the x axis of the hand before it twists
+        palm = Math.atan2(-(qx * nx + qy * ny + qz * nz), qx * x0x + qy * x0y + qz * x0z);
+        if (Math.sin(palm) * x0z + Math.cos(palm) * nz < 0) palm += PI;
+      }
+    }
+    const rz = Math.atan2(ucx, -ucy), rx = Math.asin(clamp(-ucz, -1, 1));
+    const cz = Math.cos(rz), sn = Math.sin(rz), cx = Math.cos(rx), sx = Math.sin(rx);
+    // The upper arm turns about itself until the elbow bends the way the forearm goes
+    const tw = Math.atan2(ncx * cz + ncy * sn, -(-ncx * sn + ncy * cz) * sx + ncz * cx);
+    const U = K.uarm * 3, F = K.farm * 3;
+    a[U + 2] = lerp(a[U + 2], rz, w);
+    a[U] = lerp(a[U], rx, w);
+    a[U + 1] = lerp(a[U + 1], tw, w);
+    a[F + 2] = lerp(a[F + 2], flex, w);
+    a[F + 1] = lerp(a[F + 1], palm, w);
+  }
+
+  // How tight the hand is closed (0 open, 1 a fist) and where the thumb goes.
+  fist(i, w, close, thumb) {
+    const { angle: a } = this, K = SIDE[i];
+    a[K.fing * 3] = lerp(a[K.fing * 3], -K.out * close, w);
+    a[K.find * 3] = lerp(a[K.find * 3], -K.out * close * 1.05, w);
+    a[K.thumb * 3] = lerp(a[K.thumb * 3], -K.out * thumb, w);
   }
 
   // p: the player, with x y z turn step stride sit air speed vy and high.
@@ -144,7 +270,7 @@ export class Rig {
     const t = this.time;
     const stride = p.stride ?? 0, sit = clamp(p.sit ?? 0, 0, 1), air = clamp(p.air ?? 0, 0, 1);
     const g = Math.min(stride, 1), r = clamp(stride - 1, 0, 1), step = p.step ?? 0;
-    const vy = p.vy ?? 0, rising = clamp(0.5 + vy / 8, 0, 1);
+    const vy = p.vy ?? 0, rising = clamp(0.5 + vy / 8, 0, 1), turn = p.turn ?? 0;
 
     // How the world moves under the feet, and what the body feels of it
     if (Number.isNaN(this.px)) [this.px, this.py, this.pz] = [p.x, p.y, p.z];
@@ -167,6 +293,21 @@ export class Rig {
     const up = clamp(this.rise / 0.9, 0, 1) * (1 - air); // climbing: a stair, a ramp
     this.idle = stride < 0.25 && air < 0.1 ? this.idle + dt : 0;
 
+    // In a train that moves, the floor goes faster than the feet do: the body leans into what the train does, the legs are wide apart,
+    // and a hand holds on above
+    const world = this.fresh > 0 ? 0 : Math.hypot(this.vx, this.vz);
+    this.carry = ease(this.carry, Math.max(0, world - (p.speed ?? 0)), 6, dt);
+    const ride = smooth(1.5, 4, this.carry) * (1 - sit) * (1 - air);
+    this.grip = ease(this.grip, ride, 5, dt);
+    const c = Math.cos(turn), s = Math.sin(turn);
+    if (world > 3) {
+      this.dirX = ease(this.dirX, this.vx / world, 8, dt);
+      this.dirZ = ease(this.dirZ, this.vz / world, 8, dt);
+    }
+    const push = (1 - g) * (1 - sit) * (1 - air);
+    this.pushF = ease(this.pushF, clamp((this.ax * c + this.az * s) / 9.8, -0.14, 0.14) * push, 4, dt);
+    this.pushS = ease(this.pushS, clamp((this.az * c - this.ax * s) / 9.8, -0.14, 0.14) * push, 4, dt);
+
     // Landing: sink, and come up again
     if (this.high > 0.05 && (p.high ?? 0) < 0.02 && this.lastVy < -1) this.sqv = clamp(-this.lastVy * 0.03, 0.1, 0.3) * 8;
     this.high = p.high ?? 0;
@@ -175,51 +316,82 @@ export class Rig {
     this.sq += this.sqv * dt;
     const squat = clamp(this.sq, 0, 0.3);
 
+    // After a few seconds of standing or sitting, the phone comes out for a while, and goes away again. Not in a train that moves: a hand is busy.
+    const wait = this.idle - 5;
+    this.phone = ease(this.phone, wait > 0 && wait % 22 < 12 && ride < 0.2 && air < 0.1 ? 1 : 0, 3.5, dt);
+    const phone = this.phone * (1 - this.grip);
+
     // Weight shifts from one leg to the other while somebody stands
     const still = (1 - g) * (1 - sit) * (1 - air);
     const shift = Math.sin(t * 0.62) * 0.7 + Math.sin(t * 0.27 + 1) * 0.3;
     this.sway = ease(this.sway, shift, 3, dt);
-    const roll = (-Math.cos(step) * 0.04 * g * (1 - sit) + this.sway * 0.035 * still) * (1 - air);
+    const roll = (-Math.cos(step) * 0.04 * g * (1 - sit) + this.sway * 0.035 * still * (1 - this.grip * 0.7)) * (1 - air);
+    const load = still * (1 - this.grip);
 
-    this.leg('L', step, g, r, air, sit, up, squat * 5, Math.max(0, -this.sway) * still);
-    this.leg('R', step + PI, g, r, air, sit, up, squat * 5, Math.max(0, this.sway) * still);
+    this.leg(0, step, g, r, air, sit, up, squat * 5, Math.max(0, -this.sway) * load, this.grip);
+    this.leg(1, step + PI, g, r, air, sit, up, squat * 5, Math.max(0, this.sway) * load, this.grip);
     a[B.thighL * 3] -= roll;
     a[B.thighR * 3] -= roll;
-    this.arm('L', -Math.sin(step), g, r, air, sit, rising);
-    this.arm('R', Math.sin(step), g, r, air, sit, rising);
+    this.arm(0, -Math.sin(step), g, r, air, sit, rising);
+    this.arm(1, Math.sin(step), g, r, air, sit, rising);
 
     // The upper body: the hips turn one way, the shoulders the other, and it leans into a run
     const yaw = -Math.sin(step) * g * lerp(0.11, 0.2, r) * (1 - sit) * (1 - air);
-    const lean = (r * 0.17 + g * 0.03 + up * 0.1) * (1 - sit) + air * 0.08 + squat * 2.2;
+    const lean = (r * 0.17 + g * 0.03 + up * 0.1) * (1 - sit) + air * 0.08 + squat * 2.2 + this.pushF + phone * 0.08;
     const breathe = Math.sin(t * 1.7) * 0.012;
     a[B.hips * 3 + 1] = yaw;
     a[B.hips * 3] = roll;
     a[B.spine * 3 + 1] = -yaw;
-    a[B.spine * 3] = -roll * 0.6;
+    a[B.spine * 3] = -roll * 0.6 - this.pushS * 0.5;
     a[B.spine * 3 + 2] = -lean * 0.45 + sit * 0.05;
     a[B.chest * 3 + 1] = -yaw * 1.2;
     a[B.chest * 3 + 2] = -lean * 0.55 + breathe * (1 - g);
-    a[B.chest * 3] = -roll * 0.4;
-    // The head looks ahead, and around when somebody stands still
-    const look = smooth(0.8, 2.5, this.idle) * (1 - sit * 0.4);
+    a[B.chest * 3] = -roll * 0.4 - this.pushS * 0.5;
+    // The head looks ahead, and around when somebody stands still; at the phone, down
+    const look = smooth(0.8, 2.5, this.idle) * (1 - sit * 0.4) * (1 - phone * 0.85);
     const ly = (Math.sin(t * 0.43) * Math.sin(t * 0.17 + 2) + 0.3 * Math.sin(t * 1.1)) * 0.5 * look;
     const lx = Math.sin(t * 0.31 + 1) * 0.06 * look;
     this.lookX = ease(this.lookX, lx, 6, dt);
     this.lookY = ease(this.lookY, ly, 6, dt);
     a[B.head * 3 + 1] = this.lookY + 0.96 * yaw;
-    a[B.head * 3 + 2] = lean * 0.85 + this.lookX - squat * 0.5;
+    a[B.head * 3] = this.pushS * 0.9;
+    a[B.head * 3 + 2] = lean * 0.85 + this.lookX - squat * 0.5 - phone * 0.5;
     a[B.pack * 3 + 2] = -Math.sin(step * 2 + 0.4) * 0.02 * g - this.ax * 0.004;
     a[B.dangle * 3 + 2] = Math.sin(step * 2 + 1) * 0.04 * g * (1 + r) - this.ax * 0.01;
 
-    // Everything stands at the place of its joints; then the lowest sole is put on the ground
-    this.compose(p.turn ?? 0, 0, 0, 0);
+    // The standing body at the places of its joints, with no turn yet: the lowest sole is put on the ground, and the hands reach
+    this.compose(0, 0, 0, 0);
     const m = this.matrices;
-    const low = (o, x, z) => m[o + 4] * x + m[o + 6] * z + m[o + 7]; // height of a point of the sole, the standing body at y = 0
     const lf = B.footL * 12, lt = B.toeL * 12, rf = B.footR * 12, rt = B.toeR * 12;
-    const floor = Math.min(low(lf, HEEL, -0.09), low(lt, TIP, -0.09), low(rf, HEEL, 0.09), low(rt, TIP, 0.09));
+    const floor = Math.min(sole(m, lf, HEEL, -0.09), sole(m, lt, TIP, -0.09), sole(m, rf, HEEL, 0.09), sole(m, rt, TIP, 0.09));
     let down = (1 - air) * (1 - sit) * -floor - sit * SIT;
     down += (1 - air) * r * g * 0.04 * Math.abs(Math.cos(step));
+
+    // A hand holds on above: the right one. It slides on the rail when somebody walks
+    // The hands lie on the lap when somebody sits; the right one only while it holds no phone
+    for (let i = 0; i < 2; i++) {
+      const K = SIDE[i], w = sit * (i === 1 ? 1 - phone : 1);
+      this.reach(i, LAP[0], LAP[1], -K.out * LAP[2], -0.3, -0.6, -K.out * 0.5, w, -K.out * 1.2, 0.04, 0, 0);
+      this.fist(i, w, 0.4, 0.15);
+    }
+    // (the bar, a strap or the rail, lies along the way the train goes)
+    const dl = Math.hypot(this.dirX, this.dirZ) || 1;
+    this.reach(1, STRAP[0], STRAP[1] - down, STRAP[2], 0, -1, 0.3, this.grip, 0, 0.06, (this.dirX * c + this.dirZ * s) / dl, (this.dirZ * c - this.dirX * s) / dl);
+    this.fist(1, this.grip, 1.3, 0.7);
+    // The phone is in the right hand, in front of the chest, a little lower when somebody sits; the palm is up, the wrist bent a little
+    this.reach(1, PHONE[0], PHONE[1] - sit * 0.07, PHONE[2], -0.2, -1, 0.6, phone, -1.2, 0.04, 0, 0);
+    this.fist(1, phone, 0.7, 0.2);
+    a[SIDE[1].hand * 3] = lerp(a[SIDE[1].hand * 3], 0.45, phone);
+
+    // The turn, and the whole body up or down
+    this.compose(turn, 0, 0, 0);
     this.lift(down);
+    // The phone grows in the hand and shrinks to nothing when it is put away
+    const o = B.phone * 12, k = smooth(0.02, 0.4, phone);
+    for (let row = 0; row < 3; row++) {
+      for (let col = 0; col < 3; col++) m[o + row * 4 + col] *= k;
+      m[o + row * 4 + 3] = (1 - k) * (this.G[o + 9 + row] + (row === 1 ? down : 0)) + k * m[o + row * 4 + 3];
+    }
   }
 
   // Moves the whole body up or down.

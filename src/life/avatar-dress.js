@@ -255,10 +255,19 @@ LOOKS.traveller = {
   },
 };
 
+// A phone, on the right hand. It is there only when somebody looks at it: see rig.js, where it grows out of the hand and shrinks again.
+// It lies on the palm, with the screen to the side the palm looks to.
+function phone(m) {
+  const z = 0.212 - 0.0245, skin = bone(B.phone);
+  m.tube([[0.004, 0.722, z, 0.034, 0.0045], [0.004, 0.878, z, 0.034, 0.0045]], { sides: 12, slot: DARK, skin, caps: 'both', thin: false, round: 0.35, ref: [1, 0, 0] });
+  m.tube([[0.004, 0.73, z - 0.0051, 0.0305, 0.0006], [0.004, 0.87, z - 0.0051, 0.0305, 0.0006]], { sides: 8, slot: LIGHT, skin, caps: 'both', thin: false, round: 0.3, ref: [1, 0, 0] });
+}
+
 // Build the shape of a look at a level of detail.
 export function buildShape(look, level = 0) {
   const m = new Mesh(level);
   look.build(m);
+  phone(m);
   return m.done();
 }
 

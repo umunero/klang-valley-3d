@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { LEVELS } from '../src/core/settings.js';
 import { Avatar } from '../src/life/avatar.js';
 import { LOOKS } from '../src/life/avatar-dress.js';
+import { STRAP } from '../src/life/rig.js';
 import { Crowd, PLAYER_SHAPE, peopleMaterials } from '../src/life/people.js';
 import { CityLight } from '../src/world/citylight.js';
 import { Picture } from '../src/world/picture.js';
@@ -63,14 +64,34 @@ names.forEach((name, k) => {
   }
 });
 
-// Where somebody stands, and how: the same fields as the player.
+// Where somebody stands, and how: the same fields as the player. The pose is played for a while before the picture is taken: a train goes
+// at 20 m/s, a phone comes out after five seconds, a stair goes up under the feet.
+const TRAIN = 20 * 0.016;
+const PLAY = {
+  train: { frames: 150, tick: (p) => (p.x += TRAIN) },
+  brake: { frames: 150, tick: (p, i) => (p.x += TRAIN - 1.2 * 0.016 * 0.016 * i) },
+  start: { frames: 150, tick: (p, i) => (p.x += 1.2 * 0.016 * 0.016 * i) },
+  phone: { frames: 480 },
+  phonesit: { frames: 480, set: { sit: 1 } },
+  up: { frames: 40, set: { stride: 1, step: 1, speed: 1.7 }, tick: (p) => (p.y += 0.96 * 0.016) },
+  down: { frames: 40, set: { stride: 1, step: 1, speed: 1.7 }, tick: (p) => (p.y -= 0.96 * 0.016) },
+};
 const state = (pose, at) => {
   const p = { x: at.x, y: 0, z: at.z, turn: 0, step: 0, stride: 0, sit: 0, air: 0, speed: 0, vy: 0, high: 0 };
   if (pose === 'walk') Object.assign(p, { stride: 1, step: 1.0, speed: 1.4 });
   if (pose === 'run') Object.assign(p, { stride: 2, step: 0.6, speed: 5 });
   if (pose === 'sit') Object.assign(p, { sit: 1 });
   if (pose === 'jump') Object.assign(p, { air: 1, vy: 3, high: 0.4, y: 0.4 });
-  return p;
+  const play = PLAY[pose] ?? { frames: 4 };
+  Object.assign(p, play.set);
+  if (play.tick) {
+    // Start far enough back that the picture is taken where the camera looks
+    const d = { x: 0, y: 0 };
+    for (let i = 0; i < play.frames; i++) play.tick(d, i);
+    p.x -= d.x;
+    p.y -= d.y;
+  }
+  return { p, ...play };
 };
 const VIEWS = {
   front: { dx: 3.6, dy: 1.15, dz: 0, aim: 0.9, fov: 32 },
@@ -83,8 +104,26 @@ const VIEWS = {
   hands: { dx: 1.3, dy: 0.9, dz: 0.9, aim: 0.85, fov: 30 },
   feet: { dx: 1.6, dy: 0.5, dz: 1.2, aim: 0.3, fov: 30 },
   back2: { dx: -2.2, dy: 1.5, dz: -1.0, aim: 1.2, fov: 30 },
+  handup: { dx: 0.8, dy: 1.75, dz: 0.95, aim: 1.68, fov: 26 },
+  handph: { dx: 0.9, dy: 1.45, dz: 0.5, aim: 1.15, fov: 26 },
 };
 
+// A strap in a train, at the place the right hand goes to, so that the grip can be seen
+const strap = new THREE.Group();
+{
+  const dark = new THREE.MeshBasicMaterial({ color: 0x23272b }), yellow = new THREE.MeshBasicMaterial({ color: 0xd9a92c });
+  const band = new THREE.Mesh(new THREE.BoxGeometry(0.022, 0.17, 0.006), dark);
+  band.position.y = 0.085;
+  band.rotation.y = 0;
+  const bar = new THREE.Mesh(new THREE.BoxGeometry(0.11, 0.014, 0.014), yellow);
+  const rail = new THREE.Mesh(new THREE.CylinderGeometry(0.016, 0.016, 2, 6), dark);
+  rail.rotation.z = Math.PI / 2;
+  rail.position.y = 0.17;
+  strap.add(band, bar, rail);
+  strap.position.y = 1.62;
+  strap.visible = false;
+  scene.add(strap);
+}
 const TITLES = { old: 'today', student: 'A student', office: 'B office', traveller: 'C traveller' };
 let clock = 1000;
 async function tile(ctx, who, pose, view, hours, x0, y0, w, h, label) {
@@ -94,12 +133,19 @@ async function tile(ctx, who, pose, view, hours, x0, y0, w, h, label) {
     if (p.old) p.old.hide(0), p.old.show(0);
     if (p.avatar) p.avatar.mesh.visible = false;
   }
-  const p = state(pose, at), one = people[who];
+  const { p, frames, tick } = state(pose, at), one = people[who];
+  strap.visible = pose === 'train' || pose === 'brake' || pose === 'start';
+  strap.position.set(at.x + STRAP[0], STRAP[1], at.z + STRAP[2]);
   if (one.old) {
+    for (let i = 0; i < frames; i++) tick?.(p, i);
     one.old.set(0, p.x, p.y, p.z, p.turn, p.step, p.stride, p.sit, p.air);
     one.old.show(1);
   } else {
-    for (let i = 0; i < 4; i++) one.avatar.draw(p, (clock += 16));
+    one.avatar.reset();
+    for (let i = 0; i < frames; i++) {
+      tick?.(p, i);
+      one.avatar.draw(p, (clock += 16));
+    }
   }
   renderer.setSize(w, h);
   picture.resize(w, h);

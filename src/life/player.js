@@ -28,6 +28,7 @@ export class Player {
 
   place(x, y, z, turn = this.turn) {
     Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, up: NaN }); // up: not known yet
+    this.avatar?.reset();
   }
 
   // want: { x, y } from the input, yaw: camera direction
