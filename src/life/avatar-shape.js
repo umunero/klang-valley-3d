@@ -228,9 +228,11 @@ export function head(m, look) {
   m.ball(0.094, 1.594, 0, 0.0085, 0.0085, 0.0165 * (k.wings ?? 1), { slot: SKIN, skin: bone(B.head), rows: 3 });
   // Lips and chin
   const lip = k.lips ?? 1;
-  // (the two lips overlap a little, so that there is no gap: the line between them is only painted and shaded)
-  m.tube([-0.027, -0.015, 0, 0.015, 0.027].map((z) => [0.0908 - 3.4 * z * z, 1.5712, z, 0.0054 * lip, 0.0062]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
-  m.tube([-0.025, -0.013, 0, 0.013, 0.025].map((z) => [0.0888 - 3.4 * z * z, 1.5595, z, 0.006 * lip, 0.0075]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
+  // (the two lips overlap a little, so that there is no gap: the line between them is only painted and shaded; they get thinner towards
+  // the corners of the mouth, where they meet at the line)
+  const LIP = [[-0.027, 0.5], [-0.0145, 0.88], [0, 1], [0.0145, 0.88], [0.027, 0.5]];
+  m.tube(LIP.map(([z, f]) => [0.0908 - 3.4 * z * z, 1.565 + 0.0062 * f, z, 0.0054 * f * lip, 0.0062 * f]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
+  m.tube(LIP.map(([z, f]) => [0.0888 - 3.4 * z * z, 1.567 - 0.0075 * f, z, 0.006 * f * lip, 0.0075 * f]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
   // Ears
   if (look.ears !== false) for (const s of [-1, 1]) {
     const e = k.ears ?? 1;
