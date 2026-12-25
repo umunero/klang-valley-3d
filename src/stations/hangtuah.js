@@ -1,37 +1,35 @@
-// Hang Tuah (LRT AG9 and SP9, Monorail MR4), the link between them, and LaLaport. See docs/places/hangtuah.md.
+// Hang Tuah, the monorail station MR4 with the covered link over the street and on to LaLaport, and LaLaport. See docs/places/hangtuah.md.
+// The LRT station next to it (AG9, SP9) and the white building of the link are in hangtuahlrt.js: one station has one look, so each has a file.
 // As at Bukit Bintang, every place has a file of its own in the folder hangtuah/, and this file puts them together.
 
 import { BOARDS as AT_LALA, PICTURES as FRONTS_LALA, lalaport, lalaportNear } from './hangtuah/lalaport.js';
-import { KIND } from '../world/build.js';
-import { LAMP, busStop } from './parts.js';
+import { link } from './hangtuah/link.js';
+import { BOARDS as AT_MONORAIL, shell } from './hangtuah/monorail.js';
+import { PICTURES as FRONTS_STREET, coveredPath } from './hangtuah/street.js';
 
 const boards = {
-  busHangTuah: { text: 'Hang Tuah', back: '#1d4f91', w: 508, h: 54 },
-  bus: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
+  ...AT_MONORAIL,
+  toLala: { text: 'LaLaport', sub: 'Link bridge', back: '#1d4f91', w: 360, h: 88 },
   ...AT_LALA,
 };
-const FRONTS = { ...FRONTS_LALA };
+const FRONTS = { ...FRONTS_LALA, ...FRONTS_STREET };
 
-// PLACEHOLDER street lamps along Jalan Hang Tuah, until the real street furniture is built.
-function lamps(t, from, to, n) {
-  const { b } = t;
-  for (let i = 0; i < n; i++) {
-    const x = from[0] + ((to[0] - from[0]) * i) / (n - 1), z = from[1] + ((to[1] - from[1]) * i) / (n - 1), y = t.ground(x, z);
-    b.use(0x4b545c, KIND.steel, { night: 0.5 }).tube([x, y, z], [x, y + 7, z], 0.07, 0.05, t.plain ? 4 : 8);
-    b.use(LAMP, 0, { glow: 0.9 }).box(x - 0.6, x + 0.6, y + 7, y + 7.12, z - 0.2, z + 0.2, 'xXyYzZ');
-  }
-}
+// The door in the middle of the hall, on the south side, to the covered link: it leads over the street, along the roof of the round
+// building beside the LRT station and on to LaLaport.
+const doors = [{ u: 0, side: 1, board: 'toLala' }];
 
 export default {
   id: 'hangtuah', x: -520, z: 1930, r: 260,
   boards,
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
+  doors,
+  shell,
   *far(t) {
+    yield* link(t);
     yield* lalaport(t);
   },
   *near(t) {
-    busStop(t, -566, 1850, 2.4, 'busHangTuah', { buses: 'bus' });
-    lamps(t, [-575, 1840], [-640, 1930], t.plain ? 4 : 10);
+    yield* coveredPath(t);
     yield* lalaportNear(t);
   },
 };

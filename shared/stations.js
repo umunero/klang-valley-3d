@@ -142,8 +142,21 @@ export const SITES = [
     ],
   },
   {
-    // Hang Tuah: the LRT and the monorail station, the link between them, and LaLaport. See docs/places/hangtuah.md.
-    id: 'hangtuah', codes: ['AG9', 'SP9', 'MR4'],
+    // Hang Tuah, the monorail station and the way to LaLaport. See docs/places/hangtuah.md. The LRT station next to it is `hangtuahlrt`: one
+    // station has one look, so each has its own file.
+    // Entrances as in OpenStreetMap (25 December 2026), with the stairs along the street as in Street View (Jun 2024): A and B on the north side,
+    // C on the south side. Entrance D of OpenStreetMap is the escalator up to the link bridge, see `links`.
+    id: 'hangtuah', codes: ['MR4'],
+    exits: {
+      MR4: [{ name: 'A', u: -0.5, side: -1, out: 6.4, dir: -1 }, { name: 'B', u: 16.1, side: -1, out: 4.5, dir: 1 }, { name: 'C', u: -16.5, side: 1, out: 6.5, dir: -1 }],
+    },
+    // The covered link from the door of the hall (the hall is 7.9 m over the street here) over the road and the roof of the round building
+    // beside the LRT station, and on to the west door of LaLaport. The same line is `LINK` in src/stations/hangtuah/link.js, and a test checks it.
+    links: [own(wide([[-612.9, 1911.8, 8.05], [-602.9, 1927.3, 8], [-591.1, 1930.8, 7.6], [-529, 1921.8, 6.6]], 3.2))],
+  },
+  {
+    // Hang Tuah, the LRT: the Ampang and Sri Petaling lines in one station on the ground, with the white building of the link beside it.
+    id: 'hangtuahlrt', codes: ['AG9', 'SP9'],
   },
 ];
 
