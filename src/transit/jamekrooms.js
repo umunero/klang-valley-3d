@@ -22,10 +22,15 @@ export function prepare(all, s, passage) {
     return;
   }
   all.openGround(A, m.s1Head - 0.1, q.shell, m.s1.v, m.s1.half + 0.1, m.s1Head - 0.1, q.shell);
-  const { plaza: p, land } = q, mid = (p.u0 + p.u1) / 2;
+  const { plaza: p, land } = q, mid = (p.u0 + p.u1) / 2, o = slabs(q);
+  all.clearStreet(A, o.u0, o.wall + 0.3, o.v0, o.v1);
   all.tracks.keepClear(...toWorld(A, mid, p.v0), ...toWorld(A, mid, m.L.v0), p.u1 - p.u0 + 11);
   all.tracks.keepClear(...toWorld(A, land.u0, 12), ...toWorld(A, q.door.u1, 12), 15);
 }
+
+// The pavement of the map goes on into the house over the stairs to platform 1: from here on it is made anew, up to the wall.
+// v0, v1: its edges, up: how high it lies.
+const slabs = ({ land }) => ({ wall: land.u0 - 0.25, u0: land.u0 - 3.25, v0: 8.7, v1: 11.08, up: 0.15 });
 
 const facts = (passage) => ({ SPOT, K: passage.stations[0], A: passage.stations[1], m: measure(passage.stations, passage.layouts) });
 
@@ -225,6 +230,14 @@ export function* shell(b, s, passage, ground) {
   // Its end reaches down to the ceiling of the stairs, not into them.
   b.box(a0, a1, y(Math.min(m.b1 + (lobby.u0 - a1) / RUN + 3.1, low(a1, a1, turn, b1) + 0.47)), y(h0), turn - 0.12, b1, 'X');
   b.use(C.roof, KIND.ribs).box(a0 - 0.3, a1 + 0.3, y(h0), y(h0 + 0.2), mid, b1 + 0.4, 'xXyYZ');
+  yield;
+  // The yellow line on the pavement ends before this house with a field of dots, and slabs lead around the corner.
+  const o = slabs(SPOT), lay = (up, ...pts) => b.face(pts.map(([u, v]) => [u, y(ground.at(...toWorld(A, u, v)) + up), v]));
+  b.use(0xa9a299, KIND.tile, dry);
+  for (const [p, q] of [[o.u0, o.u0 + 1.5], [o.u0 + 1.5, a0]]) lay(o.up, [p, o.v0], [p, o.v1], [q, o.v1], [q, o.v0]);
+  lay(0.05, [a0 - 3.8, 11.2], [a0 - 2.75, 13.95], [a0, 12.9], [a0, 11.2]);
+  b.use(0xe9b220, KIND.bumps, dry);
+  lay(o.up + 0.01, [o.u0, 9.39], [o.u0, 10.29], [o.u0 + 0.9, 10.29], [o.u0 + 0.9, 9.39]);
   // The second stairs stand on the ground up to here; behind it people walk below them.
   const e = door.u1 + 0.85, ub = a1 - 1, under = (u) => land.y + (u - m.s1Head) / RUN - 0.5, x0 = m.s2Head;
   const line = [[a0, h0 + 0.2], [m.s1Head, h0 + 0.2], [x0, h1], [e, h1]];

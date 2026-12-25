@@ -138,6 +138,12 @@ export class Stations {
     this.world.solids.pits.push({ x, z, c: st.tx, s: st.tz, x0: from - m, x1: end - m, w: w + 0.02, r: 16 });
   }
 
+  // Streets, paths and pavements of the map are gone from u0 to u1 and v0 to v1, the ground stays: for what a station paves itself.
+  clearStreet(st, u0, u1, v0, v1) {
+    const u = (u0 + u1) / 2;
+    this.hole(...toWorld(st, u, (v0 + v1) / 2), st.tx, st.tz, u0 - u, u1 - u, (v1 - v0) / 2, this.world.bare);
+  }
+
   hole(x, z, c, q, l0, l1, w, holes = this.world.holes) {
     const ring = [[l0, -w], [l1, -w], [l1, w], [l0, w]].flatMap(([l, k]) => [x + c * l - q * k, z + q * l + c * k]);
     const r = Math.hypot(Math.max(-l0, l1), w) + 1;
