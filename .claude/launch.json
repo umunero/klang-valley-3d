@@ -4,14 +4,86 @@
     {
       "name": "game",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev"],
+      "runtimeArgs": [
+        "run",
+        "dev"
+      ],
       "port": 5173
     },
     {
       "name": "game-tests",
       "runtimeExecutable": "npm",
-      "runtimeArgs": ["run", "dev:still"],
+      "runtimeArgs": [
+        "run",
+        "dev:still"
+      ],
       "port": 5180
+    },
+    {
+      "name": "joined",
+      "runtimeExecutable": "C:/Users/UMU/AppData/Roaming/fnm/node-versions/v24.22.1/installation/node.exe",
+      "runtimeArgs": [
+        "C:/Users/UMU/AppData/Local/Temp/claude/s/726555985000/scratchpad/joined/node_modules/vite/bin/vite.js",
+        "C:/Users/UMU/AppData/Local/Temp/claude/s/726555985000/scratchpad/joined",
+        "--mode",
+        "still",
+        "--port",
+        "5190",
+        "--strictPort"
+      ],
+      "port": 5190
+    },
+    {
+      "name": "long-main",
+      "runtimeExecutable": "C:/Users/UMU/AppData/Roaming/fnm/node-versions/v24.22.1/installation/node.exe",
+      "runtimeArgs": [
+        "F:/Personal/klang-valley-3d/node_modules/vite/bin/vite.js",
+        "preview",
+        "C:/Users/UMU/AppData/Local/Temp/claude/s/726555985000/scratchpad/long/main",
+        "--port",
+        "5191",
+        "--strictPort"
+      ],
+      "port": 5191
+    },
+    {
+      "name": "long-job4",
+      "runtimeExecutable": "C:/Users/UMU/AppData/Roaming/fnm/node-versions/v24.22.1/installation/node.exe",
+      "runtimeArgs": [
+        "F:/Personal/klang-valley-3d/node_modules/vite/bin/vite.js",
+        "preview",
+        "C:/Users/UMU/AppData/Local/Temp/claude/s/726555985000/scratchpad/long/job4",
+        "--port",
+        "5192",
+        "--strictPort"
+      ],
+      "port": 5192
+    },
+    {
+      "name": "long-walk",
+      "runtimeExecutable": "C:/Users/UMU/AppData/Roaming/fnm/node-versions/v24.22.1/installation/node.exe",
+      "runtimeArgs": [
+        "F:/Personal/klang-valley-3d/node_modules/vite/bin/vite.js",
+        "preview",
+        "C:/Users/UMU/AppData/Local/Temp/claude/s/726555985000/scratchpad/long/walk",
+        "--port",
+        "5193",
+        "--strictPort"
+      ],
+      "port": 5193
+    },
+    {
+      "name": "shared-build",
+      "runtimeExecutable": "C:/Users/UMU/AppData/Roaming/fnm/node-versions/v24.22.1/installation/node.exe",
+      "runtimeArgs": [
+        "F:/Personal/klang-valley-3d/node_modules/vite/bin/vite.js",
+        "preview",
+        "F:/Personal/klang-valley-3d",
+        "--port",
+        "5194",
+        "--strictPort"
+      ],
+      "port": 5194
     }
   ]
 }
