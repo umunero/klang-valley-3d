@@ -4,7 +4,7 @@ B1, 25 December 2026, branch `lines-monorail` (cut from `lines-kelana-jaya`). Th
 MR3 and MR7 to MR11. Hang Tuah (MR4), Imbi (MR5) and Bukit Bintang (MR6) have files of their own and keep them. The others have to look like their
 brothers: the same colours, the same slanted posts, the same black steel under the hall.
 
-**State:** photos and these notes (part 1). The hall, the platform and the roof follow, each in its own commit.
+**State:** photos and these notes (part 1), the ticket hall (part 2). The platform and the roof follow, each in its own commit.
 
 ## Sources
 
@@ -77,10 +77,33 @@ to the platform; stations with lifts have a grey tower for them. Every part belo
 
 Budget: 5,000 triangles more than the usual station, 1,500 on weak devices.
 
+## The ticket hall (part 2)
+
+In `src/stations/lines/monorail.js`, key `inside`. The pieces of `parts.js` are used in the colours of the photos, the rest is drawn in the file:
+
+| Part | What it is | Why |
+| --- | --- | --- |
+| Floor | Pale grey tiles | Chow Kit, Titiwangsa |
+| Ceiling | Own: the grey underside of the deck, cream beams across wherever no stairs open it (every 2.7 m), a tube lamp under every second beam | the roof sheets and cream beams of Chow Kit |
+| Walls, long sides | Own: a low panel of dark mesh with a steel rail, clear glass above, cream posts every 2.4 m, cream braces in every third bay, a dark beam on top. A doorway has two cream posts and a dark lintel with a line in the colour of the line | the open concourse with the cream steel frame behind the gates |
+| Walls, ends | Own: plain plaster with a dark skirting | the old stairwells |
+| Gates | `gates('flap')`: steel posts, black tops, red flaps, yellow plates, bars at the sides | red flaps on all photos. `flap` is the closest kind, the glass fence of Kelana Jaya is not seen here |
+| Office | `counter('booth')`: glass on all sides, a base of pale blue-grey, the band in the colour of the line with the board "Customer Service". Own: a slim red panel beside its front | Chow Kit, Titiwangsa |
+| Machines | `machines('cabinet')`, two, white with an orange-red face, the board "Mesin Tiket" over them | Titiwangsa |
+| Map | `lineMap('stand')`, a white frame with the band of the line on a red foot | the map on a red post at Raja Chulan |
+| Name plates | `signs`: green with white words, the same green as Imbi and Bukit Bintang | all photos |
+
+The file has its own `*ends`: the same flow as `ends()` in `parts.js`, but the office comes where 2.3 m are free. All end places are exactly 2.4 m deep, and `ends()` asks for more than 2.4, so it draws no office yet. B6 is mending that. When that is in, `inside.ends` can be `ends({ ... })` again.
+
+Triangles of the hall (`inner`, hall and platforms), strong devices / weak devices, against the usual station: MR1 4,554 / 3,632 (usual 3,646),
+MR2 6,028 / 5,098 (5,508), MR3 6,048 / 5,120 (5,514), MR7 6,168 / 5,236 (5,626), MR8 6,586 / 5,656 (6,066), MR9 5,988 / 5,062 (5,456), MR10 6,062 / 5,136
+(5,528), MR11 4,694 / 3,776 (3,794). That is +520 to +908 on strong devices, and on weak devices a little less than the usual station.
+
 ## Needed from the shared code
 
-Nothing so far.
+- `ends()` in `parts.js`: the office needs `deep > 2.3`, not `> 2.4` (B6 knows).
 
 ## Checked, and not checked
 
-Not built yet.
+- `npm test`: the look of the file passes `tests/lines.test.js` (people get in and out, nothing they walk through, the budget).
+- By eye in the game at Chow Kit: the hall by day and by night on "medium". Not yet on "lowest", and not from 3 to 6 m at every part.
