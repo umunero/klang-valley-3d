@@ -32,6 +32,11 @@ class Own {
     };
   }
 
+  // The picture with the names, for those who ask for it alone.
+  get map() {
+    return this.sheets[0].map(this.plain);
+  }
+
   get material() {
     return (this.day ??= signMaterial(this.sheets[0].map(this.plain)));
   }
