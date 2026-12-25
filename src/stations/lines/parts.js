@@ -6,7 +6,8 @@
 // A piece that people could walk into calls t.stand() itself, so a file does not have to.
 
 import { KIND } from '../../world/build.js';
-import { FLOOR, STAIR } from '../../../shared/station.js';
+import { FLOOR, GATES, STAIR } from '../../../shared/station.js';
+import { gatesOf, HALF, LANE, MACHINES as MIDDLE, RAIL, THICK } from '../../transit/turns.js';
 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 
@@ -573,5 +574,299 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
         for (const v of island ? [a + (c - a) * 0.25, a + (c - a) * 0.75] : [(a + c) / 2]) b.box(u, u + 1.5, under(r, v) - 0.09, under(r, v) - 0.04, v - 0.07, v + 0.07, 'yxXzZ');
       }
     }
+  }
+};
+
+// ---------- the hall: what people walk around ----------
+// The pieces below (guide, columns) need to know what stands in the hall, so that they keep clear of it. That is what the pieces made a
+// stop for (t.stand), the machines and railings of the gates, the stairs with the 0.6 m before their lowest step, and the wall in the
+// middle of a double hall. Boxes are [u0, u1, v0, v1], u along the hall and v across it, as in the facts of `inside.more`.
+const PASS = 1.3; // the room that stays free between two things, the rule of the game (turns.js)
+const FOOT = 0.6; // before the lowest step
+const STOP = 0.04; // how far the stop of a column reaches round it
+
+// The stairs that start in the hall: where the lowest step is (u0), where they go (k: +1 to higher u), and their boxes.
+function stairsOf(s) {
+  return s.L.stairs.map(({ u0, u1, v }) => {
+    const k = Math.sign(u1 - u0) || 1, [a, b] = [Math.min(u0, u1), Math.max(u0, u1)], f = u0 - k * FOOT;
+    return { u0, k, v, body: [a, b, v - STAIR / 2, v + STAIR / 2], foot: [Math.min(u0, f), Math.max(u0, f), v - STAIR / 2, v + STAIR / 2] };
+  });
+}
+
+// Each gate: the places where its two lanes come out into the hall (a metres sideways, d metres from the door).
+function gatesInHall(s) {
+  const end = GATES + HALF;
+  return gatesOf(s).map(({ at }) => ({ at, lanes: [-LANE, LANE].map((a) => ({ start: at(a, end + 0.05), out: at(a, end + 0.9) })) }));
+}
+
+export function blocks(s, room, { stairs = true } = {}) {
+  const out = (s.stands ?? []).map((q) => q.slice(0, 4)), box = ([a, b], [c, d]) => out.push([Math.min(a, c), Math.max(a, c), Math.min(b, d), Math.max(b, d)]);
+  for (const { at } of gatesOf(s)) {
+    const [, middle, last] = MIDDLE, end = GATES + HALF;
+    box(at(middle - THICK, GATES - HALF), at(middle + THICK, end));
+    for (const k of [-1, 1]) box(at(k * (last - THICK), 0), at(k * (RAIL + 0.05), end));
+  }
+  if (stairs && s.L.raised) for (const { body, foot } of stairsOf(s)) out.push(body, foot);
+  if (room.split) out.push([room.x0, room.x1, -0.1, 0.1]);
+  return out;
+}
+
+const inside = (boxes, u, v, more = 0) => boxes.some(([u0, u1, v0, v1]) => u > u0 - more + 1e-6 && u < u1 + more - 1e-6 && v > v0 - more + 1e-6 && v < v1 + more - 1e-6);
+
+// together(...pieces) joins several pieces of one part (for `inside.more`, which a look has only once) into one. Put the columns first:
+// the guide goes around what stands before it.
+export const together = (...pieces) => function* (t, facts) {
+  for (const piece of pieces) {
+    const done = piece(t, facts);
+    if (done?.next) yield* done;
+  }
+};
+
+// ---------- columns ----------
+// columns(look) is a whole `inside.more` (or part of one, see together): columns in the hall, in rows along it, where nothing is in the
+// way: not near doors, gates, machines, counters or stairs (1.3 m stay free to pass). Each stops people. look: kind ('round', 'square' or
+// 'tulip': round and opening towards the ceiling), color, foot, band (a colour, for a ring round the shaft, true: the colour of the line),
+// wide (across the shaft), every (metres between two), rows (where across the hall, from 0 to 1), plate (a board for a plate with the name,
+// 'front' is the name of the station), flare (how much wider than the shaft a tulip is at the top).
+export const COLUMNS = { kind: 'round', color: 0xe9ecee, foot: 0x555a5f, band: null, wide: 0.5, every: 9, rows: [0.5], plate: null, flare: 2.4 };
+
+// Where the columns of a hall stand, as [u, v].
+export function columnSpots(s, room, look = {}) {
+  const o = { ...COLUMNS, ...look }, boxes = blocks(s, room), out = [], half = o.wide / 2 + STOP;
+  const n = Math.max(1, Math.round((room.x1 - room.x0) / o.every));
+  for (const f of o.rows) {
+    for (let i = 0; i < n; i++) {
+      const u = room.x0 + ((i + 0.5) * (room.x1 - room.x0)) / n, v = room.z0 + f * (room.z1 - room.z0);
+      const near = [...boxes, ...out.map(([a, c]) => [a - half, a + half, c - half, c + half])];
+      if (u - half < room.x0 + PASS || u + half > room.x1 - PASS || v - half < room.z0 + PASS || v + half > room.z1 - PASS) continue;
+      if (near.some(([u0, u1, v0, v1]) => u + half > u0 - PASS && u - half < u1 + PASS && v + half > v0 - PASS && v - half < v1 + PASS)) continue;
+      out.push([u, v]);
+    }
+  }
+  return out;
+}
+
+export const columns = (look = {}) => function* (t, room) {
+  const { b, plain } = t, o = { ...COLUMNS, ...look }, half = o.wide / 2, high = room.high, sides = plain ? 6 : 12;
+  if (!['round', 'square', 'tulip'].includes(o.kind)) throw new Error(`There is no kind of column "${o.kind}"`);
+  for (const [u, v] of columnSpots(t.s, room, o)) {
+    const round = o.kind !== 'square', r = half;
+    b.use(o.color, KIND.panel, HALL);
+    if (o.kind === 'round') b.tube([u, 0.1, v], [u, high, v], r, r, sides, false);
+    else if (o.kind === 'square') b.box(u - half, u + half, 0.1, high, v - half, v + half, 'xXzZ');
+    else { // a tulip: the shaft goes up, then opens
+      const rings = plain ? [[0.1, r], [high * 0.6, r], [high, r * o.flare]] : [[0.1, r], [high * 0.5, r], [high * 0.75, r * (1 + (o.flare - 1) * 0.3)], [high, r * o.flare]];
+      for (let i = 1; i < rings.length; i++) b.tube([u, rings[i - 1][0], v], [u, rings[i][0], v], rings[i - 1][1], rings[i][1], sides, false);
+    }
+    if (!plain) {
+      b.use(o.foot, KIND.paint, HALL);
+      if (round) b.tube([u, 0, v], [u, 0.12, v], r + 0.05, r + 0.04, sides, true);
+      else b.box(u - half - 0.04, u + half + 0.04, 0, 0.12, v - half - 0.04, v + half + 0.04, 'xXyYzZ');
+      if (o.band) {
+        b.use(o.band === true ? t.color : o.band, KIND.paint, { night: 0.7, lit: 0.1 });
+        if (round) b.tube([u, 1.0, v], [u, 1.14, v], r + 0.012, r + 0.012, sides, false);
+        else b.box(u - half - 0.012, u + half + 0.012, 1.0, 1.14, v - half - 0.012, v + half + 0.012, 'xXzZ');
+      }
+    }
+    if (o.plate) t.sign(o.plate, u, 1.4, v + (round ? r * 0.96 : half) + 0.012, o.wide * 0.8, o.wide * 0.8 * 0.2);
+    t.stand(u - half - STOP, u + half + STOP, v - half - STOP, v + half + STOP, high);
+    yield;
+  }
+};
+
+// ---------- the guide path ----------
+// guide(look) is a whole `inside.more` (or part of one, see together, after the columns): the path for blind people on the floor, from every
+// gate to the foot of every stair, straight, with right angles, never through a wall, a gate, a column or anything else that stops people.
+// look: color, rib (the colour of the ribs), dot (of the dots), width (0.4 m), pattern ('ribs', 'dots' or 'plain'), warning (dots where it
+// turns or ends, true).
+export const GUIDE = { color: 0xf2c200, rib: 0xc99a00, dot: 0xb88a00, width: 0.4, pattern: 'ribs', warning: true };
+
+// A binary heap of [cost, state], the smallest first.
+class Heap {
+  constructor() { this.a = []; }
+  get size() { return this.a.length; }
+  push(item) {
+    const a = this.a;
+    let i = a.push(item) - 1;
+    while (i > 0 && a[(i - 1) >> 1][0] > a[i][0]) [a[(i - 1) >> 1], a[i], i] = [a[i], a[(i - 1) >> 1], (i - 1) >> 1];
+  }
+  pop() {
+    const a = this.a, top = a[0], last = a.pop();
+    if (a.length) {
+      a[0] = last;
+      for (let i = 0; ;) {
+        let m = i;
+        for (const c of [2 * i + 1, 2 * i + 2]) if (c < a.length && a[c][0] < a[m][0]) m = c;
+        if (m === i) break;
+        [a[m], a[i], i] = [a[i], a[m], m];
+      }
+    }
+    return top;
+  }
+}
+
+// The shortest way along u and v only, around boxes, that turns little: the lines of the grid are the edges of the boxes and the places
+// the way must pass. Returns a function from a place to the list of corners of the way to it from `from`, or null.
+function router(area, boxes, from, places, turn = 1.2) {
+  const [a0, a1, c0, c1] = area, near = (p, q) => Math.abs(p - q) < 1e-6;
+  const lines = (values, lo, hi) => {
+    const out = [];
+    for (const x of values.filter((x) => x >= lo - 1e-9 && x <= hi + 1e-9).sort((p, q) => p - q)) if (!out.length || !near(out.at(-1), x)) out.push(x);
+    return out;
+  };
+  const X = lines([a0, a1, from[0], ...places.map((p) => p[0]), ...boxes.flatMap((q) => [q[0], q[1]])], a0, a1);
+  const Z = lines([c0, c1, from[1], ...places.map((p) => p[1]), ...boxes.flatMap((q) => [q[2], q[3]])], c0, c1);
+  const free = X.map((x) => Z.map((z) => !inside(boxes, x, z)));
+  const open = (i, j, k, l) => free[i][j] && free[k][l] && !inside(boxes, (X[i] + X[k]) / 2, (Z[j] + Z[l]) / 2);
+  const at = (p) => [X.findIndex((x) => near(x, p[0])), Z.findIndex((z) => near(z, p[1]))];
+  const [i0, j0] = at(from);
+  if (i0 < 0 || j0 < 0 || !free[i0][j0]) return () => null;
+  const nz = Z.length, cost = new Float64Array(X.length * nz * 4).fill(Infinity), before = new Int32Array(cost.length).fill(-1), heap = new Heap();
+  const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  for (let d = 0; d < 4; d++) { cost[(i0 * nz + j0) * 4 + d] = 0; heap.push([0, (i0 * nz + j0) * 4 + d]); }
+  while (heap.size) {
+    const [c, state] = heap.pop();
+    if (c > cost[state]) continue;
+    const d = state & 3, j = ((state >> 2) % nz), i = ((state >> 2) - j) / nz;
+    DIRS.forEach(([di, dj], e) => {
+      const k = i + di, l = j + dj;
+      if (k < 0 || l < 0 || k >= X.length || l >= nz || !open(i, j, k, l)) return;
+      const next = (k * nz + l) * 4 + e, extra = c === 0 && state === (i0 * nz + j0) * 4 + d ? 0 : e === d ? 0 : turn;
+      const total = c + Math.abs(X[k] - X[i]) + Math.abs(Z[l] - Z[j]) + extra;
+      if (total < cost[next]) { cost[next] = total; before[next] = state; heap.push([total, next]); }
+    });
+  }
+  return (place) => {
+    const [i, j] = at(place);
+    if (i < 0 || j < 0) return null;
+    let best = -1;
+    for (let d = 0; d < 4; d++) if (cost[(i * nz + j) * 4 + d] < (best < 0 ? Infinity : cost[best])) best = (i * nz + j) * 4 + d;
+    if (best < 0) return null;
+    const out = [];
+    for (let state = best; state >= 0; state = before[state]) {
+      const n = state >> 2, j2 = n % nz, i2 = (n - j2) / nz, p = [X[i2], Z[j2]], q = out.at(-1), r = out.at(-2);
+      if (q && r && ((near(q[0], p[0]) && near(q[0], r[0])) || (near(q[1], p[1]) && near(q[1], r[1])))) out.pop(); // on a straight line
+      if (!q || !near(q[0], p[0]) || !near(q[1], p[1])) out.push(p);
+    }
+    return out.reverse();
+  };
+}
+
+// The places the guide path goes through, as lines { u: [[v, from, to]...], v: [[u, from, to]...] }, spots [[u, v, 'turn' | 'end']], the
+// ways (lists of corners, from the exit of a lane of the gates to the end of its path) and the goals (where each stair is reached).
+// Used by guide() and by the tests.
+export function guidePaths(s, room, look = {}) {
+  const o = { ...GUIDE, ...look }, half = o.width / 2, m = half + 0.3, stairs = stairsOf(s), raised = s.L.raised;
+  const boxes = blocks(s, room, { stairs: false }).map(([u0, u1, v0, v1]) => [u0 - m, u1 + m, v0 - m, v1 + m]);
+  if (raised) for (const { body: [a, b, c, d], k } of stairs) boxes.push([a - (k > 0 ? 0 : m), b + (k > 0 ? m : 0), c - m, d + m]); // open at the foot, where people come
+  if (room.split) boxes.push([room.x0, room.x1, -0.1 - m, 0.1 + m]);
+  const area = [room.x0 + m + 0.1, room.x1 - m - 0.1, room.z0 + m + 0.1, room.z1 - m - 0.1];
+  const goals = stairs.map(({ u0, k, v }) => (raised
+    ? { end: [u0 - k * 0.3, v], pre: [u0 - k * 1.2, v] }
+    : { end: [Math.sign(u0) * (room.x1 - 0.3), v], pre: [Math.sign(u0) * (room.x1 - 1.3), v] }));
+  const gates = gatesInHall(s), ways = [];
+  for (const g of gates) {
+    const lanes = g.lanes.filter(({ out }) => !inside(boxes, out[0], out[1]) && out[0] > area[0] && out[0] < area[1] && out[1] > area[2] && out[1] < area[3]);
+    const found = lanes.map((lane) => ({ lane, go: router(area, boxes, lane.out, goals.map((q) => q.pre)) }));
+    for (const goal of goals) {
+      let best = null, length = Infinity;
+      for (const { lane, go } of found) {
+        const way = go(goal.pre);
+        if (!way) continue;
+        const long = way.slice(1).reduce((sum, p, i) => sum + Math.abs(p[0] - way[i][0]) + Math.abs(p[1] - way[i][1]), 0) + way.length * 1.2;
+        if (long < length) { length = long; best = [lane.start, ...way, goal.end]; }
+      }
+      if (best) ways.push(best);
+    }
+  }
+  // Lines of the same place that touch or overlap become one.
+  const raw = { u: new Map(), v: new Map() }, spots = new Map();
+  const key = (n) => Math.round(n * 1000), cell = (p) => `${Math.round(p[0] / 0.05)},${Math.round(p[1] / 0.05)}`;
+  const spot = (p, what) => { if (!spots.has(cell(p)) || what === 'end') spots.set(cell(p), [p[0], p[1], what]); };
+  for (const way of ways) {
+    way.forEach((p, i) => {
+      if (i === 0) return;
+      const q = way[i - 1];
+      if (Math.abs(p[1] - q[1]) < 1e-6) (raw.u.get(key(p[1])) ?? raw.u.set(key(p[1]), []).get(key(p[1]))).push([p[1], Math.min(p[0], q[0]), Math.max(p[0], q[0])]);
+      else (raw.v.get(key(p[0])) ?? raw.v.set(key(p[0]), []).get(key(p[0]))).push([p[0], Math.min(p[1], q[1]), Math.max(p[1], q[1])]);
+      if (i < way.length - 1) spot(p, 'turn');
+    });
+    spot(way.at(-1), 'end');
+  }
+  const merged = { u: [], v: [] };
+  for (const axis of ['u', 'v']) {
+    for (const list of raw[axis].values()) {
+      list.sort((p, q) => p[1] - q[1]);
+      let cur = null;
+      for (const [at, a, c] of list) {
+        if (cur && a <= cur[2] + 1e-6) cur[2] = Math.max(cur[2], c);
+        else merged[axis].push((cur = [at, a, c]));
+      }
+    }
+  }
+  return { lines: merged, spots: [...spots.values()], ways, goals };
+}
+
+export const guide = (look = {}) => function* (t, room) {
+  const { b, plain } = t, o = { ...GUIDE, ...look }, half = o.width / 2, { lines, spots } = guidePaths(t.s, room, o), Y = 0.02, LIT = { night: 0.85 };
+  b.use(o.color, KIND.tile, LIT);
+  for (const [v, a, c] of lines.u) b.box(a - half, c + half, Y - 0.004, Y, v - half, v + half, 'Y');
+  for (const [u, a, c] of lines.v) b.box(u - half, u + half, Y - 0.004, Y, a - half, c + half, 'Y');
+  yield;
+  if (!plain && o.pattern !== 'plain') {
+    if (o.pattern === 'ribs') {
+      b.use(o.rib, KIND.tile, LIT);
+      for (const off of [-0.12, 0, 0.12]) {
+        for (const [v, a, c] of lines.u) if (c - a > 0.3) b.box(a + 0.05, c - 0.05, Y, Y + 0.003, v + off - 0.025, v + off + 0.025, 'Y');
+        for (const [u, a, c] of lines.v) if (c - a > 0.3) b.box(u + off - 0.025, u + off + 0.025, Y, Y + 0.003, a + 0.05, c - 0.05, 'Y');
+      }
+    } else {
+      b.use(o.dot, KIND.tile, LIT);
+      for (const [v, a, c] of lines.u) for (let u = a + 0.1; u < c - 0.05; u += 0.2) for (const off of [-0.1, 0.1]) b.box(u - 0.03, u + 0.03, Y, Y + 0.003, v + off - 0.03, v + off + 0.03, 'Y');
+      for (const [u, a, c] of lines.v) for (let v = a + 0.1; v < c - 0.05; v += 0.2) for (const off of [-0.1, 0.1]) b.box(u + off - 0.03, u + off + 0.03, Y, Y + 0.003, v - 0.03, v + 0.03, 'Y');
+    }
+    yield;
+  }
+  if (o.warning) {
+    b.use(o.dot, KIND.tile, LIT);
+    for (const [u, v] of spots) {
+      if (plain) { b.box(u - half, u + half, Y, Y + 0.003, v - half, v + half, 'Y'); continue; }
+      for (const i of [-1, 0, 1]) for (const j of [-1, 0, 1]) b.box(u + i * 0.12 - 0.035, u + i * 0.12 + 0.035, Y, Y + 0.006, v + j * 0.12 - 0.035, v + j * 0.12 + 0.035, 'Y');
+    }
+  }
+};
+
+// ---------- fans and beams ----------
+// fan(t, x, z, look) draws a big ceiling fan at x, z of the hall (the place of `inside.more`). look: high (how high the ceiling is: it
+// hangs from there), color, span (a blade from the middle), blades, drop (how far it hangs), turn (the angle of the first blade).
+const FAN = { high: 3.3, color: 0x2b2f33, span: 1.25, blades: 4, drop: 0.5, turn: 0.4 };
+export function fan(t, x, z, look = {}) {
+  const { b, plain } = t, o = { ...FAN, ...look }, y = o.high - o.drop, blades = plain ? 3 : o.blades;
+  b.use(o.color, KIND.paint, HALL);
+  b.box(x - 0.03, x + 0.03, y + 0.1, o.high, z - 0.03, z + 0.03, 'xXzZ').box(x - 0.16, x + 0.16, y, y + 0.1, z - 0.16, z + 0.16);
+  for (let k = 0; k < blades; k++) {
+    const a = (k * Math.PI * 2) / blades + o.turn;
+    b.beam([x, y + 0.05, z], [x + Math.cos(a) * o.span, y + 0.05, z + Math.sin(a) * o.span], 0.2, 0.025);
+  }
+}
+
+// beams(look) is a whole `inside.ceiling`: the underside of what is above, white beams along and across, corrugated sheet between them and
+// strip lights in the bays. It leaves the openings of the stairs free (clear). look: sheet, beam, lamp (colours), bay (how wide a bay is),
+// every (metres between the beams across), deep (how far the beams hang).
+const BEAMS = { sheet: 0xb9bcbd, beam: 0xece9e2, lamp: 0xfff4dc, bay: 3.2, every: 3.6, deep: 0.4 };
+export const beams = (look = {}) => function* (t, { x0, x1, z0, z1, high, clear }) {
+  const { b, plain } = t, o = { ...BEAMS, ...look }, bays = Math.max(1, Math.round((z1 - z0) / o.bay)), wide = (z1 - z0) / bays;
+  const rows = Array.from({ length: bays + 1 }, (_, i) => z0 + i * wide);
+  b.use(o.sheet, KIND.ribs, { night: 0.62, lit: 0.3 });
+  for (let i = 0; i < bays; i++) for (const [p, q] of clear(rows[i], rows[i + 1])) b.face([[p, high, rows[i]], [q, high, rows[i]], [q, high, rows[i + 1]], [p, high, rows[i + 1]]]);
+  yield;
+  b.use(o.beam, KIND.paint, { night: 0.62, lit: 0.3 });
+  for (const z of rows) for (const [p, q] of clear(z - 0.1, z + 0.1)) b.box(p, q, high - o.deep, high, z - 0.1, z + 0.1, 'xXyzZ');
+  if (!plain) for (const [p, q] of clear(z0, z1)) for (let x = Math.ceil((p + 1.2) / o.every) * o.every; x < q - 1; x += o.every) b.box(x - 0.1, x + 0.1, high - o.deep, high, z0, z1, 'xXyzZ');
+  yield;
+  b.use(o.lamp, 0, { glow: 0.85 });
+  for (let i = 1; i < bays; i += 2) {
+    const z = (rows[i] + rows[i + 1]) / 2;
+    for (const [p, q] of clear(z - 0.1, z + 0.1)) for (let x = p + 1.2; x < q - 2.4; x += plain ? 2 * o.every : o.every) b.box(x, x + 1.2, high - o.deep - 0.04, high - o.deep + 0.04, z - 0.07, z + 0.07, 'yxXzZ');
   }
 };
