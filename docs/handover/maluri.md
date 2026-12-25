@@ -4,6 +4,15 @@ Branch `place-maluri`, no pull request (the lead opens it). Made by session B7 o
 What matches the real place and what does not, with the source of each: [maluri.md](../places/maluri.md).
 Everything that is read from pictures says "by eye" there (heights are good to 1 or 2 m).
 
+## Where it stands (26 December 2026): rests, because of issue 61
+
+Nothing is half done. The code of the branch is `c89cb0d`: the whole `npm test` (1094 of 1094) and `npm run build` passed there. After it only documents changed
+(this file, `maluri-routes.js`, `maluri-views.json`, the places notes). Works: all of "What is there", and the routes on foot (see "How it was checked").
+Missing: "What is open at Maluri". The sources I still wanted to look at and the next step stand in
+[maluri.md](../places/maluri.md#where-it-stands-26-december-2026-rests-because-of-issue-61). No dev server is running (port 5187 is free).
+The picture sets are saved here as [maluri-views.json](maluri-views.json): copy it to `check-results/views.json` (that folder is ignored by git), build the game, and use
+`look.mjs` as described under "How to look at it". Sets: `final` and `finalnight` (the whole place by day and by night), `door`, `more`, `house`, `house2`, `malls2`, `night2`.
+
 ## What is there
 
 The MRT station **KG22** (Kajang Line, under Jalan Cheras) and the LRT station **AG13** (Ampang Line, raised), 150 m apart, with the way on foot

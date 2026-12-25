@@ -6,6 +6,25 @@ Code: `src/stations/maluri.js`, helpers in `src/stations/maluri/`, the walk in `
 Names are written in plain letters, without logos. How it is built and what is open: `docs/handover/maluri.md`. Heights read from
 pictures are good to 1 or 2 m and say "by eye".
 
+## Where it stands (26 December 2026): rests, because of issue 61
+
+Branch `place-maluri`, pushed, no pull request, not in `main`. The work was stopped on purpose, so that everybody can work on the inside of Bukit Bintang first.
+Nothing is half done. The last change of code is `c89cb0d`: there `npm test` passed (1094 of 1094) and `npm run build` passed. After it only documents changed.
+
+- **Built:** the MRT station KG22 with its hall, gates and the exits A, A2, B and D; the LRT station AG13 in the look of the Ampang Line; the walk between the lines in both
+  directions (house of Entrance C, covered way); AEON (both wings), Sunway Velocity (footway, escalator, bridge), SMK Yaacob Latiff, bus stops, paving. A bot walks 10 routes from the
+  exits to the doors of AEON and Sunway Velocity and reaches every goal (`docs/handover/maluri-routes.js`).
+- **Missing:** see "Not known" at the end and "What is open at Maluri" in `docs/handover/maluri.md`. The main things: the inside of AEON, Sunway Velocity and the house of Entrance C;
+  the real inside of the covered way (blue frame, arched roof); the real street entrance of AG13 (its exits are the generic A and B, see "The LRT station"); the red base and the blue
+  name sign of AG13; the blue arched footbridge to Park and Ride (79 m); the AEON Old Wing is 16 m high here, the real one 18 to 21 m. Not checked at all: a real phone, Safari,
+  Firefox, `npm run check:devices`; the way from the LRT to the MRT is walked by the tests, but there are no pictures of it in that direction.
+- **Sources I still wanted to look at:** the walking videos of the way between the stations (never watched); more photos of the inside of the covered way and of the concourse of AG13;
+  the real number and place of the fare gates; the real height of the Old Wing; the bus lines of the stops (the Rapid KL route list); whether the lift in the house of Entrance C is
+  for the public; the middle part of the AEON passage.
+- **Next step:** (1) join `main` into the branch, run `npm test` and `npm run build` (through `queue.sh`) and tell the lead; the lead opens the pull request when the owner wants
+  the place back. (2) Then the open points, in this order: pictures of the way from the LRT to the MRT; the street entrance of AG13 (the shared model of raised stations has no exit
+  through an end wall: see "Needed from the shared code" in the handover); the height of the Old Wing; the inside of the covered way. (3) The insides of the malls only if the owner asks.
+
 ## Sources
 
 | Short | What | Date |
