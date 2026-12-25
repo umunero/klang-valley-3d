@@ -54,14 +54,15 @@ export const PART = {
   exit0: [0, 0.8, 0.25, 1], exit1: [0.25, 0.8, 0.5, 1], exit2: [0.5, 0.8, 0.75, 1], exit3: [0.75, 0.8, 1, 1],
 };
 
-export function stationSigns(st, lines) {
+// back, ink, soft: the colours of the boards, their words and the small words, see src/stations/README.md.
+export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b9c0c8' } = {}) {
   const W = 1024, H = 640, R = 128;
   const c = document.createElement('canvas');
   c.width = W;
   c.height = H;
   const g = c.getContext('2d');
   g.textBaseline = 'middle';
-  g.fillStyle = BOARD;
+  g.fillStyle = back;
   g.fillRect(0, 0, W, H);
   const codes = Object.entries(st.codes);
   const colorOf = (id) => lines.find((l) => l.id === id)?.color ?? '#888';
@@ -76,7 +77,7 @@ export function stationSigns(st, lines) {
     pill(g, x, 28, 150, 62, colorOf(id), code, 44);
     x += 166;
   }
-  g.fillStyle = '#fff';
+  g.fillStyle = ink;
   fit(g, st.name, W - x - 30, 76);
   g.fillText(st.name, x + 6, 60);
 
@@ -87,19 +88,19 @@ export function stationSigns(st, lines) {
     const ends = [...new Set(stops.map((s) => lines[s.l].ends[d]))];
     g.fillStyle = stops.length ? lines[stops[0].l].color : '#444';
     g.fillRect(0, y, 18, R);
-    g.fillStyle = '#fff';
+    g.fillStyle = ink;
     g.beginPath();
     g.arc(86, y + 64, 40, 0, 7);
     g.fill();
-    g.fillStyle = BOARD;
+    g.fillStyle = back;
     g.textAlign = 'center';
     g.font = `700 56px ${FONT}`;
     g.fillText(String(platformNo(st, d)), 86, y + 67);
     g.textAlign = 'left';
-    g.fillStyle = '#b9c0c8';
+    g.fillStyle = soft;
     g.font = `400 26px ${FONT}`;
     g.fillText('Trains to  ·  Tren ke', 156, y + 32);
-    g.fillStyle = '#fff';
+    g.fillStyle = ink;
     fit(g, ends.join('  /  '), W - 190, 58);
     g.fillText(ends.join('  /  '), 154, y + 82);
   }

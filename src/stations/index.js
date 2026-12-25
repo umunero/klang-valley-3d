@@ -1,7 +1,7 @@
 // Stations with a look of their own, and the street around them. Every file here with the name of a station is one place,
 // see README.md. transit/stations.js asks ownOf() while it builds a station; the street is built by Streets.
 
-import { SITES, siteOf } from '../../shared/stations.js';
+import { SITES } from '../../shared/stations.js';
 import { Build } from '../world/build.js';
 import { meshOf } from '../world/built.js';
 import { Signs, signMaterial, texture } from '../transit/signs.js';
@@ -51,13 +51,22 @@ class Own {
   }
 }
 const list = [];
-export const know = (file) => list.push(new Own(SITES.find((s) => s.id === file.id), file));
-Object.values(files).forEach(know);
+export const know = (file, site = SITES.find((s) => s.id === file.id)) => {
+  if (site) list.push(new Own(site, file));
+  else console.error(`The station file "${file.id}" has no entry in shared/stations.js`);
+};
+Object.values(files).forEach((file) => know(file));
 
-// What a station has of its own, or null.
-export function ownOf(st) {
-  const site = siteOf(st);
-  return list.find((o) => o.site === site) ?? null;
+// The looks of whole lines, see lines/README.md. Such a file says for which lines it is, or for which stations of a line.
+const looks = import.meta.env ? import.meta.glob(['./lines/*.js', '!./lines/parts.js'], { eager: true, import: 'default' }) : {}, lines = [];
+export const knowLine = (file) => lines.push(new Own(null, file));
+Object.values(looks).forEach(knowLine);
+
+// What a station has of its own, or the look of its line, or null. One for single stations goes before one for the whole line.
+export function ownOf({ codes }) {
+  const mine = Object.values(codes), some = (all) => all?.some((c) => mine.includes(c));
+  return list.find((o) => some(o.site.codes)) ?? lines.find((o) => some(o.file.codes))
+    ?? Object.keys(codes).map((id) => lines.find(({ file }) => !file.codes && file.lines.includes(id))).find(Boolean) ?? null;
 }
 
 // The streets around these stations, in two parts: what is seen from far away, and small things close by.
@@ -65,6 +74,7 @@ export class Streets {
   constructor(stations) {
     this.stations = stations;
     const { world } = stations;
+    for (const own of lines) own.plain = stations.quality.plain;
     this.list = list.map((own) => {
       const { x, z, r, bare = [] } = own.file;
       own.plain = stations.quality.plain;

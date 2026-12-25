@@ -10,6 +10,7 @@
 //   sound.set({ on, voice, volume });
 //   sound.setRain(0.6);
 
+import { passedGates } from '../../shared/station.js';
 import { settings } from './settings.js';
 import Maker from './sounds/maker.js?worker';
 import { Announcer, arriveText, nextText } from './sounds/announce.js';
@@ -712,13 +713,8 @@ export class Sound {
       this.gateV = null;
       return;
     }
-    const { L, exits } = at.s;
-    for (let i = 0; i < exits.length; i++) {
-      const e = exits[i];
-      if (Math.abs(at.u - e.u) > 2.2) continue;
-      const z = (e.side > 0 ? L.v1 : L.v0) - e.side * 2.3;
-      if (this.gateV !== null && (this.gateV - z) * (at.v - z) < 0) gateBeep(this);
-    }
+    if (this.gateV !== null && passedGates(at.s, this.gateU, this.gateV, at.u, at.v)) gateBeep(this);
+    this.gateU = at.u;
     this.gateV = at.v;
   }
 
