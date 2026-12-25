@@ -3,6 +3,7 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import * as THREE from 'three';
 import { EXIT, exitShape, passedGates, stationLayout, toWorld } from '../shared/station.js';
 import { Player } from '../src/life/player.js';
 import { Planner } from '../src/transit/planner.js';
@@ -17,6 +18,7 @@ const PLACES = [
   ['where all columns stand in the middle', 'SP22', [{ name: 'A', u: 40, side: 1, out: 3, dir: -1 }, { name: 'B', u: -37, side: -1, out: 3, dir: 1 }]],
   ['on both sides of one end', 'KJ27', [{ name: 'A', u: 30, side: 1, out: 2, dir: 1 }, { name: 'B', u: 30, side: -1, out: 2, dir: 1 }]],
   ['one behind the other, and straight on', 'KJ14', [{ name: 'A', u: -30, side: 1, out: 2, dir: 0 }, { name: 'B', u: -42, side: 1, out: 4, dir: -1 }]],
+  ['with stairs that lead back towards the middle', 'MR9', [{ name: 'A', u: 45, side: 1, out: 1.5, dir: -1 }, { name: 'B', u: -56, side: -1, out: 1.5, dir: 1 }]],
   ['close to the end of the hall', 'KJ14', [{ name: 'A', u: 20.4, side: 1, out: 2, dir: 1 }, { name: 'B', u: -21.9, side: -1, out: 2, dir: -1 }]],
 ];
 const made = new Map();
@@ -106,6 +108,22 @@ test('no column stands in a gallery or on the bridge behind it', () => {
   }
 });
 
+test('the beams between the columns stay above the ceiling of a gallery', () => {
+  const ray = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0);
+  for (const [what, code, exits] of PLACES) {
+    const s = station(code, exits), objects = [...s.outer.objects, ...s.inner.objects];
+    for (const o of objects) o.updateMatrixWorld(true);
+    for (const { u0, u1, v } of s.galleries) {
+      for (let d = 0.25; d < Math.abs(u1 - u0); d += 0.5) {
+        const { x, y, z } = place(s, u0 + Math.sign(u0) * d, v + 0.3);
+        ray.set(new THREE.Vector3(x, y + 1.6, z), up);
+        const high = 1.6 + (ray.intersectObjects(objects, false)[0]?.distance ?? 0); // a lamp is 7 cm thick
+        assert.ok(high > 2.65 && high < 2.76, `${what}: ${high.toFixed(2)} m above the floor, ${d.toFixed(1)} m behind the door`);
+      }
+    }
+  }
+});
+
 test('a gallery is closed at its sides and at its end, and the other end of the hall stays shut', () => {
   const s = station('AG8', PLACES[2][2]), [e] = s.exits, v = local(s, s.all.way(s, 0, 0)[4])[1];
   const stopped = (from, to) => assert.match(walk(s, [place(s, ...from), place(s, ...to)]) ?? 'gets through', /^stuck/, `from ${from} to ${to}`);
@@ -113,6 +131,22 @@ test('a gallery is closed at its sides and at its end, and the other end of the 
   stopped([e.u, v], [e.u, v - 4]); // opposite the bridge
   stopped([e.u, v], [e.u - 5, v]);
   stopped([HALL - 4, v], [HALL + 4, v]);
+});
+
+// Otherwise the guide sends somebody who stands there to the foot of the stairs, straight through the railing.
+test('every place on the galleries and bridges belongs to an exit', () => {
+  for (const [what, code, exits] of PLACES) {
+    const s = station(code, exits), { L } = s, y = s.st.y + L.hall.y, missed = [];
+    const floor = (u, v) => { const { x, z } = place(s, u, v); return Math.abs(s.solids.floor(x, z, y, 0.1) - y) < 0.03; };
+    for (let u = -80.03; u < 80; u += 0.4) {
+      for (let v = L.v0 - 20.03; v < L.v1 + 20; v += 0.4) {
+        if (Math.abs(u) < HALL + 0.2 && v > L.v0 - 0.2 && v < L.v1 + 0.2) continue; // in the hall
+        const { x, z } = place(s, u, v), level = floor(u, v) && floor(u - 0.1, v) && floor(u + 0.1, v) && floor(u, v - 0.1) && floor(u, v + 0.1);
+        if (level && !s.all.descent(x, y, z, 0)) missed.push(`${u.toFixed(1)} ${v.toFixed(1)}`); // not level: the roof over the stairs
+      }
+    }
+    assert.deepEqual(missed, [], what);
+  }
 });
 
 test('the camera knows the ceiling of a gallery', () => {
@@ -138,6 +172,24 @@ test('the guide leads through a far exit, from the train to a shop in the street
       assert.deepEqual(led(s, { ...here, legs: here.legs.slice(last) }, from, arrived), { legs: 'out street', back: 0 }, code);
     }
     assert.deepEqual(led(s, back, { x, y: terrain.at(x, z), z }, ({ guide, travel }) => guide.leg.kind === 'wait' && travel.at?.on), { legs: 'street in', back: 0 }, code);
+  }
+});
+
+test('where two exits share a gallery the guide leads out by the one of the route', () => {
+  const [, code, exits] = PLACES[5], s = station(code, exits), { st, L } = s, mid = { x: st.x, z: st.z, name: st.name, station: st.id }, walk = { kind: 'walk', seconds: 60, metres: 60 };
+  for (const [exit, e] of s.exits.entries()) {
+    const foot = { ...mid, x: e.sx, z: e.sz, exit }, shop = { x: e.sx + Math.cos(e.out) * 40, z: e.sz + Math.sin(e.out) * 40, name: 'a shop' };
+    const legs = [{ ...walk, part: 'out', from: mid, to: foot }, { ...walk, part: 'street', from: foot, to: shop }];
+    // From a platform, and from the hall behind the gates.
+    for (const from of [place(s, 22, (L.platforms[0].a(22) + L.platforms[0].b(22)) / 2, st.y + 1.05), place(s, -16.5, (L.v0 + L.v1) / 2)]) {
+      let away = Infinity;
+      const { back } = led(s, { from: mid, to: shop, end: shop, legs }, from, ({ guide, player }) => {
+        away = Math.hypot(player.x - e.sx, player.z - e.sz);
+        return guide.leg.part === 'street';
+      });
+      assert.ok(away < 3, `${e.name}: comes down ${away.toFixed(1)} m from its stairs`);
+      assert.equal(back, 0, e.name);
+    }
   }
 });
 
@@ -182,6 +234,26 @@ test('the planner lets people out where the stairs of a far exit really end', ()
       assert.ok(Math.hypot(p.x - e.sx, p.z - e.sz) < 5, `${code} ${e.name}: ${Math.hypot(p.x - e.sx, p.z - e.sz).toFixed(1)} m apart`);
     }
   }
+});
+
+// Those of one station that leave on the same side as another one, and what stops people on the way in or out by them.
+function blocked(s) {
+  const out = [];
+  for (const [i, e] of s.exits.entries()) {
+    if (!s.exits.some((other) => other !== e && other.side === e.side)) continue;
+    const way = ways(s, i, 0), why = walk(s, way) ?? walk(s, [...way].reverse());
+    if (why) out.push(`${e.name}: ${why}`);
+  }
+  return out;
+}
+
+test('where two exits leave on one side of a station, neither is in the way of the other', () => {
+  for (const { kind, codes, exits = [] } of built('KJ35').all.network.stations) {
+    if (kind !== 'under' && exits.some((a) => exits.some((b) => a !== b && a.side === b.side))) assert.deepEqual(blocked(built(Object.values(codes)[0])), [], Object.keys(codes).join());
+  }
+  // This is how it looks when they are too close: the railing of one bridge stands across the other.
+  assert.notEqual(blocked(station('KJ14', [{ name: 'A', u: 17.5, side: 1, out: 3, dir: -1 }, { name: 'B', u: 21, side: 1, out: 3, dir: 1 }])).length, 0);
+  assert.equal(blocked(station('KJ14', [{ name: 'A', u: 14, side: -1, out: 3, dir: -1 }, { name: 'B', u: 17.4, side: -1, out: 3, dir: 1 }])).length, 0);
 });
 
 test('the exits of the map stay where they are, at raised stations and on the ground', () => {

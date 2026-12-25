@@ -44,6 +44,16 @@ export function play({ x, y, z }, answers = [], { planner: plan, ...city } = { w
   return game;
 }
 
+// The parts of a route that lead out of a station, or in to a train at one of its platforms.
+export function legsOf(s, exit, platform, out) {
+  const { st } = s, e = s.exits[exit], stop = s.edges.find((q) => q.platform === platform && q.stops.length)?.stops[0];
+  const mid = { x: st.x, z: st.z, name: st.name, station: st.id }, spot = { ...mid, x: e.sx, z: e.sz, exit };
+  const shop = { x: e.sx + Math.cos(e.out) * 40, z: e.sz + Math.sin(e.out) * 40, name: 'a shop' }, walk = { kind: 'walk', seconds: 60, metres: 60 };
+  if (out) return { from: mid, to: shop, end: shop, legs: [{ ...walk, part: 'out', from: mid, to: spot }, { ...walk, part: 'street', from: spot, to: shop }] };
+  const train = { line: stop.line.index, d: stop.d, towards: '' };
+  return { from: shop, to: mid, end: mid, legs: [{ ...walk, part: 'in', from: spot, to: mid }, { ...train, kind: 'wait', seconds: 60, station: st.id }, { ...train, kind: 'ride', seconds: 60, stations: [st.id, st.id] }] };
+}
+
 // Somebody who does what the guide says in a station made by built.js, until done(game) holds: straight to each point it shows.
 // They only step aside for what is as small as a bench or a board. Gives the parts of the route they came through, and how often the guide went back to an earlier point.
 export function led(s, route, from, done) {

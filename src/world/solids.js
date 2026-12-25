@@ -8,6 +8,16 @@ const OVER = 160; // a building belongs to the tile of its middle and can reach 
 const STEEP = 0.7; // more than the steepest stairs
 const PARTS = new Float64Array(4 * 80); // see over()
 
+// How far the corners in a list are from a place, at most. Each wall or floor has size numbers, with the x and z of a corner every
+// apart numbers.
+function reach(x, z, list, size, corners, apart) {
+  let r = 0;
+  for (let i = 0; i < list.length; i += size) {
+    for (let k = i; k < i + corners * apart; k += apart) r = Math.max(r, Math.abs(list[k] - x), Math.abs(list[k + 1] - z));
+  }
+  return r;
+}
+
 export class Solids {
   constructor(world) {
     this.world = world;
@@ -17,8 +27,9 @@ export class Solids {
   }
 
   // walls: x0, z0, x1, z1, bottom, top. floors: triangles as x, z, y three times. over: the walls above doors, which only
-  // the camera has to know: x0, z0, x1, z1, bottom. World positions.
+  // the camera has to know: x0, z0, x1, z1, bottom. World positions. r: about how far they reach from x, z.
   add(x, z, r, walls, floors = [], over = []) {
+    r = Math.max(r, reach(x, z, walls, 6, 2, 2), reach(x, z, floors, 9, 3, 3), reach(x, z, over, 5, 2, 2));
     const e = { x, z, r, walls: Float64Array.from(walls), floors: Float64Array.from(floors), over: Float64Array.from(over), on: true, since: ++this.version };
     this.extras.add(e);
     return e;

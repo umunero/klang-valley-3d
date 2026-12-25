@@ -71,6 +71,10 @@ test('every site has a file, and its stations exist', () => {
   assert.equal(exitsOf(stationOf('KJ10')), stationOf('KJ10').exits);
 });
 
+test('an exit asks only for boards that its file has', () => {
+  for (const { id, exits = {} } of SITES) for (const { board, name } of Object.values(exits).flat()) assert.ok(!board || files.find((f) => f.id === id).boards[board], `${id}: board of exit ${name}`);
+});
+
 test('boards do not overlap in their picture', () => {
   for (const { boards, pictures = {} } of files) for (const list of [boards, pictures]) {
     const { W, H, at } = arrange(list), all = Object.values(at);

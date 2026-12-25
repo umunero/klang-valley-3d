@@ -46,13 +46,22 @@ class Own {
   }
 }
 const list = [];
-export const know = (file, site = SITES.find((s) => s.id === file.id)) => list.push(new Own(site, file));
+export const know = (file, site = SITES.find((s) => s.id === file.id)) => {
+  if (site) list.push(new Own(site, file));
+  else console.error(`The station file "${file.id}" has no entry in shared/stations.js`);
+};
 Object.values(files).forEach((file) => know(file));
 
-// What a station has of its own, or null.
+// The looks of whole lines, see lines/README.md. Such a file says for which lines it is, or for which stations of a line.
+const looks = import.meta.env ? import.meta.glob(['./lines/*.js', '!./lines/parts.js'], { eager: true, import: 'default' }) : {}, lines = [];
+export const knowLine = (file) => lines.push(new Own(null, file));
+Object.values(looks).forEach(knowLine);
+
+// What a station has of its own, or the look of its line, or null. One for single stations goes before one for the whole line.
 export function ownOf({ codes }) {
-  const mine = Object.values(codes);
-  return list.find((o) => o.site.codes.some((c) => mine.includes(c))) ?? null;
+  const mine = Object.values(codes), some = (all) => all?.some((c) => mine.includes(c));
+  return list.find((o) => some(o.site.codes)) ?? lines.find((o) => some(o.file.codes))
+    ?? Object.keys(codes).map((id) => lines.find(({ file }) => !file.codes && file.lines.includes(id))).find(Boolean) ?? null;
 }
 
 // The streets around these stations, in two parts: what is seen from far away, and small things close by.
@@ -60,6 +69,7 @@ export class Streets {
   constructor(stations) {
     this.stations = stations;
     const { world } = stations;
+    for (const own of lines) own.plain = stations.quality.plain;
     this.list = list.map((own) => {
       const { x, z, r, bare = [] } = own.file;
       own.plain = stations.quality.plain;

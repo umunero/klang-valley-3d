@@ -5,8 +5,9 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { Player } from '../src/life/player.js';
+import { know } from '../src/stations/index.js';
 import { Guide } from '../src/transit/guide.js';
-import { built, hung, terrain } from './built.js';
+import { built, hung, painted, terrain } from './built.js';
 
 // How many corners each of its things has.
 const corners = (s) => [...s.outer.objects, ...s.inner.objects].map((o) => o.geometry.attributes.position.count);
@@ -66,18 +67,6 @@ for (const code of ['KJ10', 'KG17', 'PY23', 'KJ9']) {
 
 // ---------- the look of a platform below ground ----------
 
-// All corners in one colour, as [along the platform, up from the rails, across it].
-function painted(s, hex, part = 'inner') {
-  const want = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], { tx, tz } = s.st, out = [];
-  for (const { geometry: { attributes: { position: p, aPaint: c } } } of s[part].objects) {
-    for (let i = 0; c && i < c.count; i++) {
-      if (want.some((v, k) => c.array[i * c.itemSize + k] !== v)) continue;
-      const x = p.getX(i), z = p.getZ(i);
-      out.push([x * tx + z * tz, p.getY(i), z * tx - x * tz]);
-    }
-  }
-  return out;
-}
 const middle = (s, u) => (s.L.platforms[0].a(u) + s.L.platforms[0].b(u)) / 2;
 // The corners of every column for itself: along the platform there are metres between two.
 function apart(points) {
@@ -198,6 +187,9 @@ for (const code of ['KJ37', 'MR7', 'KG04']) {
       const spots = painted(mine, ROOF, 'outer');
       assert.deepEqual([0, 1, 2].map((k) => [Math.min, Math.max].map((f) => Math.round(f(...spots.map((q) => q[k])) * 100) / 100)), [[-3, 7], [4, 5], [-2, 1]], name);
       assert.equal(mine.inner.objects.length, usual.inner.objects.length, `${name}: inside it stays as it is`);
+      // Or it keeps the usual one and adds to it.
+      const more = built(code, undefined, shell({ *[name](t) { yield* t.usual(); t.b.use(ROOF).box(-3, 7, 4, 5, -2, 1); } }));
+      assert.equal(outside(more), all + 24, `${name}: the usual one with something new`);
     }
     // Each of them leaves out its own part only.
     assert.equal(all - outside(bare), parts);
@@ -229,6 +221,24 @@ test('what a station builds itself can be bumped into, shine, carry its boards, 
   s.all.drop(s, 'outer');
   assert.equal(solids.clear(ax, y + 1, az, bx, y + 1, bz), 1);
   assert.equal(gone, 0);
+});
+
+test('a station file without an entry in shared/stations.js is left out, the other stations stay', (t) => {
+  const said = t.mock.method(console, 'error', () => {});
+  know({ id: 'nowhere', x: 0, z: 0, r: 1 });
+  assert.ok(built('KJ37').exits.length > 0);
+  assert.match(said.mock.calls[0].arguments[0], /nowhere/);
+});
+
+test('people also bump into what a station builds far from its middle', () => {
+  const s = built('MR6', undefined, shell({ *legs(t) {
+    for (const u of [20, 80]) t.wall(u, -6, u, 6, -20, 0);
+    yield;
+  } })), { st, solids } = s;
+  for (const u of [20, 80]) {
+    const [x, z] = toWorld(st, u - 0.1, 0), y = terrain.at(x, z);
+    assert.ok(solids.push(x, z, 0.32, y + 0.45, y + 1.75).hit, `the wall ${u} m from the middle`);
+  }
 });
 
 test('the camera stays below the roof a station draws itself', () => {

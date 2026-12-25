@@ -42,3 +42,16 @@ export function hung(s, material) {
   for (let i = 0; p && i + 3 < p.count; i += 4) out.push([0, 1, 2, 3].map((k) => [p.getX(i + k) * tx + p.getZ(i + k) * tz, p.getY(i + k), p.getZ(i + k) * tx - p.getX(i + k) * tz]));
   return out;
 }
+
+// All corners in one colour, as [along the platform, up from the rails, across it].
+export function painted(s, hex, part = 'inner') {
+  const want = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], { tx, tz } = s.st, out = [];
+  for (const { geometry: { attributes: { position: p, aPaint: c } } } of s[part].objects) {
+    for (let i = 0; c && i < c.count; i++) {
+      if (want.some((v, k) => c.array[i * c.itemSize + k] !== v)) continue;
+      const x = p.getX(i), z = p.getZ(i);
+      out.push([x * tx + z * tz, p.getY(i), z * tx - x * tz]);
+    }
+  }
+  return out;
+}
