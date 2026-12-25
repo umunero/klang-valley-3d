@@ -294,7 +294,7 @@ export class Rig {
     a[K.thumb * 3] = lerp(a[K.thumb * 3], -K.out * thumb, w);
   }
 
-  // p: the player, with x y z turn step stride sit air speed vy and high.
+  // p: the player, with x y z turn step stride sit air speed vy and high. visible: false while nobody sees them.
   update(dt, p) {
     const { angle: a } = this;
     a.fill(0);
@@ -386,6 +386,18 @@ export class Rig {
     // drops), the shoulders tilt the other way. sway is 1 when the left leg carries the weight and -1 when the right one does.
     const stand = (1 - g) * (1 - sit) * (1 - air) * (1 - this.grip);
     this.sway = ease(this.sway, Math.sin(t * 0.23) + 0.6 * Math.sin(t * 0.071 + 1) > 0 ? 1 : -1, 1.6, dt);
+
+    // The head looks ahead, and around when somebody stands still; at the phone, down
+    const look = smooth(0.8, 2.5, this.idle) * (1 - sit * 0.4) * (1 - phone * 0.85);
+    const ly = (Math.sin(t * 0.43) * Math.sin(t * 0.17 + 2) + 0.3 * Math.sin(t * 1.1)) * 0.5 * look;
+    const lx = Math.sin(t * 0.31 + 1) * 0.06 * look;
+    this.lookX = ease(this.lookX, lx, 6, dt);
+    this.lookY = ease(this.lookY, ly, 6, dt);
+
+    // Up to here the body feels what happens. While nobody sees it (somebody looks through its eyes), that is all: the pose, which is
+    // most of the work, comes from this alone, and is there again with the first picture that shows it.
+    if (p.visible === false) return;
+
     const sw = this.sway * stand;
     const tilt = 0.06 * sw;
     const drop = 0.184 * Math.sin(Math.abs(tilt)); // how much lower the hip of the free leg is
@@ -413,12 +425,6 @@ export class Rig {
     a[B.chest * 3 + 1] = -yaw * 1.2;
     a[B.chest * 3 + 2] = -lean * 0.55 + breathe * (1 - g);
     a[B.chest * 3] = -roll * 0.5 - this.pushS * 0.5;
-    // The head looks ahead, and around when somebody stands still; at the phone, down
-    const look = smooth(0.8, 2.5, this.idle) * (1 - sit * 0.4) * (1 - phone * 0.85);
-    const ly = (Math.sin(t * 0.43) * Math.sin(t * 0.17 + 2) + 0.3 * Math.sin(t * 1.1)) * 0.5 * look;
-    const lx = Math.sin(t * 0.31 + 1) * 0.06 * look;
-    this.lookX = ease(this.lookX, lx, 6, dt);
-    this.lookY = ease(this.lookY, ly, 6, dt);
     a[B.head * 3 + 1] = this.lookY + 0.96 * yaw;
     a[B.head * 3] = this.pushS * 0.9 + roll * 0.4;
     a[B.head * 3 + 2] = lean * 0.85 + this.lookX - squat * 0.5 - phone * 0.5;
