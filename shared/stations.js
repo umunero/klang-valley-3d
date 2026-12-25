@@ -114,8 +114,8 @@ export const SITES = [
     // Plaza Rakyat has one way out: the covered bridge towards Pudu Sentral (the old list had a second, made-up one).
     exits: {
       KG17: [{ name: 'A', x: -1051.71, z: 1712.64, a: 6.29 }, { name: 'B', x: -971.68, z: 1796.7, a: 2.75 }, { name: 'D', x: -1069.6, z: 1753.2, a: 0.51 }],
-      AG8: [{ name: 'A', u: -48, side: 1, out: 6.5, dir: -1 }],
-      SP8: [{ name: 'A', u: -48, side: 1, out: 6.5, dir: -1 }],
+      AG8: [{ name: 'A', u: -46.38, side: 1, out: 6.5, dir: -1 }],
+      SP8: [{ name: 'A', u: -46.38, side: 1, out: 6.5, dir: -1 }],
     },
     // The map has plain blocks for the stadiums: Stadium Negara (the round building and its curved front) and Stadium Merdeka (one
     // block of 28 000 m2, and the grandstand on its west side as a second block of 94 m x 31 m, 23.8 m high: the city drew it as a block of

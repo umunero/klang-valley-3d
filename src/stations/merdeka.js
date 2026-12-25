@@ -6,7 +6,8 @@
 // stadiums (merdeka/negara.js, merdeka/stadium.js) and the covered walkway from Plaza Rakyat to Pudu Sentral (merdeka/walkway.js).
 
 import { SITES } from '../../shared/stations.js';
-import { nameOn, pylon, signpost, tactile } from './parts.js';
+import { KIND } from '../world/build.js';
+import { clad, nameOn, pylon, signpost, tactile } from './parts.js';
 import { entrances } from './merdeka/entrances.js';
 import { boards as hallBoards, hall, room } from './merdeka/hall.js';
 import { boards as negaraBoards, negara } from './merdeka/negara.js';
@@ -45,9 +46,28 @@ export const THINGS = [
   ['signpost', ...byExit('A', -10, -6.5), 0.2], ['signpost', ...byExit('B', -10, -4.5), 0.2],
 ];
 
+// 118 Mall: the block of the map (9 corners, 38.2 m high, the style "mall"). The city paints made-up shops on the ground floor of
+// such a wall, and made-up signs and posters up to 18.7 m above the floor (src/world/facade.js, style 10, 5.4 m a storey): names like
+// a hardware shop or a nasi lemak stall that are not in the real mall. No real front is known (the last picture of it, Street View of
+// June 2024, shows the mall still under building behind hoardings and scaffolding), so nothing of that is shown: a plain front of pale
+// stone panels stands 0.5 m before every wall, from the ground to above the highest sign.
+const MALL = [[-1152.4, 1746.7], [-1117.2, 1731.1], [-1069.6, 1753.2], [-1013.9, 1777.1], [-1015.6, 1802.6], [-1068.1, 1931.6], [-1092.5, 1943.7], [-1174.3, 1915.3], [-1207.7, 1886.6], [-1152.4, 1746.7]];
+const MALL_SIGNS = 19.2, MALL_OFF = 0.5;
+
+function mallFront(t) {
+  // As the city does it: the floor is half way between the lowest and the highest ground at the corners.
+  const ground = MALL.slice(1).map(([x, z]) => t.ground(x, z)), low = Math.min(...ground), floor = (low + Math.max(...ground)) / 2;
+  clad(t, MALL, [-1101, 1832], low - 0.6, [
+    { to: floor + 0.9, color: 0x77746d, kind: KIND.stone, night: 0.3 },
+    { to: floor + MALL_SIGNS, color: (n) => (n % 2 ? 0xd6d1c6 : 0xcfcabf), kind: KIND.panel, night: 0.3, lit: 0.02 },
+  ], { panel: 4.8, off: MALL_OFF });
+}
+
 function* far(t) {
   const g = (x, z) => t.ground(x, z);
   // 118 Mall, on the side of Jalan Hang Jebat where people come out of D and A.
+  mallFront(t);
+  yield;
   nameOn(t, 'mall', [-1117.2, 1731.1], [-1069.6, 1753.2], [-1100, 1800], g(-1093, 1742) + 8.5, 16, 2.3, { s: 0.5, off: 0.9, color: 0x2a2e33 });
   yield;
   // The door of the mall, where exit D comes up, is part of the entrance D, see merdeka/entrances.js.
