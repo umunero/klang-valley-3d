@@ -1,0 +1,127 @@
+// The stairs to the street of every raised station end where somebody can walk away: not on a road, not in a river, not behind a
+// column, and no tree of the map stands in front of them. Run: node --test tests/exits-clear.test.js
+
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import test from 'node:test';
+import zlib from 'node:zlib';
+import { createCanvas } from '@napi-rs/canvas';
+import { betterExits } from '../shared/exits.js';
+import { TILE } from '../shared/geo.js';
+import { AREA, ROAD } from '../shared/kinds.js';
+import { fileOf, takeTile } from '../shared/pack.js';
+import { EXIT } from '../shared/station.js';
+import { siteOf } from '../shared/stations.js';
+import { Network } from '../src/transit/network.js';
+import { Stations } from '../src/transit/stations.js';
+import { plantTrees } from '../src/world/plants.js';
+import { columnSpots } from '../src/world/roads.js';
+import { Solids } from '../src/world/solids.js';
+import { decode } from '../src/world/tile.js';
+import { terrain } from './built.js';
+
+const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
+const raw = JSON.parse(zlib.gunzipSync(data('transit.bin'))), network = new Network(raw);
+const files = new Set(JSON.parse(data('ground.json')).files), tiles = new Map();
+const strips = []; // where no tree may grow, as the stations ask for it: [x, z, x, z, width]
+const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: { add() {} }, group: { add() {} } };
+world.solids = new Solids(world);
+const stations = new Stations(network, world, { keepClear: (...strip) => strips.push(strip) }, { plain: false, shadows: false, shells: 100, halls: 100 });
+const raised = stations.list.filter((s) => s.kind !== 'under' && !s.st.sunken);
+
+function tileAt(x, z) {
+  const tx = Math.floor(x / TILE), tz = Math.floor(z / TILE), key = `${tx}_${tz}`;
+  if (!tiles.has(key)) {
+    const file = fileOf(tx, tz, files), t = file && decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${file}.bin`), tx, tz))), tx, tz);
+    if (t) t.spots = columnSpots(t);
+    tiles.set(key, t);
+  }
+  return tiles.get(key);
+}
+const inside = (r, x, z) => {
+  let c = false;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) c = !c;
+  return c;
+};
+// The distance to a line of points, and which part of it is closest.
+function distance(p, x, z) {
+  let best = [Infinity, 0, 0];
+  for (let i = 2; i < p.length; i += 2) {
+    const dx = p[i] - p[i - 2], dz = p[i + 1] - p[i - 1], t = Math.max(0, Math.min(1, ((x - p[i - 2]) * dx + (z - p[i - 1]) * dz) / (dx * dx + dz * dz || 1)));
+    const d = Math.hypot(x - p[i - 2] - dx * t, z - p[i - 1] - dz * t);
+    if (d < best[0]) best = [d, i / 2 - 1, t];
+  }
+  return best;
+}
+// What the ground is at a place in the world: 'water', 'road' for all but small service roads, or null.
+function ground(x, z) {
+  const t = tileAt(x, z), px = x - t?.ox, pz = z - t?.oz;
+  if (!t) return null;
+  if (t.areas.some((a) => a.kind === AREA.water && a.rings.reduce((c, r) => c !== inside(r, px, pz), false)) || t.rivers.some((r) => distance(r.pts, px, pz)[0] < r.width / 2)) return 'water';
+  return t.roads.some((e) => {
+    if (e.cls > ROAD.street) return false;
+    const [d, i, q] = distance(e.pts, px, pz);
+    return d < e.width / 2 && Math.abs(e.lift ? e.lift[i] + (e.lift[i + 1] - e.lift[i]) * q : 0) < 0.6;
+  }) ? 'road' : null;
+}
+const code = (s) => Object.values(s.st.codes)[0];
+const ways = raised.flatMap((s) => s.exits.map((e) => ({ s, e, c: Math.cos(e.out), q: Math.sin(e.out), name: `${code(s)} ${s.name} ${e.name}` })));
+
+test('no stairs from a raised station end in water or on a road', () => {
+  const bad = ways.flatMap(({ e, c, q, name }) => {
+    const seen = [-1, 0, 1].flatMap((d) => [-1, 0, 1].map((w) => ground(e.sx + c * d - q * w, e.sz + q * d + c * w))).filter(Boolean);
+    return seen.length >= 3 ? [`${name}: ${seen.length} of 9 points at its foot are ${seen[0]}`] : [];
+  });
+  assert.deepEqual(bad, []);
+  assert.ok(ways.length > 280, 'all of them were looked at');
+});
+
+test('no column of a track stands in front of the stairs', () => {
+  const bad = ways.filter(({ s }) => !siteOf(s.st)?.exits).flatMap(({ e, c, q, name }) => [[0, 0], [12, 0], [-12, 0], [0, 12], [0, -12]].flatMap(([dx, dz]) => {
+    const t = tileAt(e.sx + dx, e.sz + dz), out = [];
+    for (let i = 0; i < (t?.spots.length ?? 0); i += 3) {
+      const x = t.spots[i] + t.ox - e.sx, z = t.spots[i + 1] + t.oz - e.sz, along = x * c + z * q;
+      if (along > -1.6 && along < 3 && Math.abs(z * c - x * q) < EXIT / 2) out.push(`${name}: a column ${along.toFixed(1)} m in front`);
+    }
+    return out;
+  }));
+  assert.deepEqual([...new Set(bad)], []);
+});
+
+test('no tree stands in front of the stairs, or so close to a raised station that it grows into it', () => {
+  globalThis.document = { createElement: () => createCanvas(1024, 1024) };
+  const planted = new Map(), CROWNS = [5.5, 4.1]; // half of the widest crown of each kind
+  const trees = (x, z) => {
+    const t = tileAt(x, z);
+    if (!t) return [];
+    if (!planted.has(t)) {
+      const avoid = strips.flatMap(([ax, az, bx, bz, w]) => [ax - t.ox, az - t.oz, bx - t.ox, bz - t.oz, w]);
+      planted.set(t, plantTrees({ ...t, beyond: { roads: [], buildings: [] } }, terrain, 2, 1, Float32Array.from(avoid)));
+    }
+    return planted.get(t);
+  };
+  for (const s of raised) {
+    const t = tileAt(s.x, s.z), { L, st } = s;
+    for (const [kind, rows] of trees(s.x, s.z).entries()) {
+      for (let i = 0; i < rows.length; i += 6) {
+        const x = rows[i] + t.ox, z = rows[i + 2] + t.oz, u = (x - s.x) * st.tx + (z - s.z) * st.tz, v = (z - s.z) * st.tx - (x - s.x) * st.tz;
+        const crown = Math.min(CROWNS[kind] * Math.min(1, rows[i + 3]), 5.5);
+        assert.ok(Math.abs(u) > L.hall.u || v < L.v0 - crown || v > L.v1 + crown, `${code(s)} ${s.name}: a tree ${v.toFixed(1)} m from the middle grows into the hall`);
+        for (const e of s.exits) {
+          const along = (x - e.sx) * Math.cos(e.out) + (z - e.sz) * Math.sin(e.out), beside = Math.abs((z - e.sz) * Math.cos(e.out) - (x - e.sx) * Math.sin(e.out));
+          assert.ok(along < -1.5 || along > 6 || beside > EXIT / 2, `${code(s)} ${s.name} ${e.name}: a tree ${along.toFixed(1)} m in front of the stairs`);
+        }
+      }
+    }
+  }
+});
+
+test('the list of better places only has exits that are there, and every name fits on a board', () => {
+  for (const st of raw.stations) {
+    const better = betterExits(st);
+    assert.equal(better.length, st.exits.length);
+    assert.equal(new Set(better.map((e) => e.name)).size, better.length, `${st.name}: two exits with one letter`);
+    if (better !== st.exits) assert.notDeepEqual(better, st.exits, st.name);
+  }
+  for (const st of network.stations) for (const e of st.exits) assert.match(e.name, /^[A-Z]\d?$/, `${st.name}: ${e.name}`);
+});

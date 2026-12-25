@@ -16,6 +16,7 @@
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
 // paved: squares that the map lacks, each with its corners.
 
+import { betterExits } from './exits.js';
 import { toWorld } from './station.js';
 import { TILE } from './geo.js';
 import { AREA, BRIDGE, ONEWAY, ROAD, ZEBRA } from './kinds.js';
@@ -56,10 +57,10 @@ export const SITES = [
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
 export const siteOf = (st) => Object.values(st.codes).map((c) => byCode.get(c)).find(Boolean) ?? null;
 
-// The ways to the street of a station: the real ones where we know them.
+// The ways to the street of a station: the real ones where we know them, or those of the map, some of them in a better place.
 export function exitsOf(st) {
   const { exits } = siteOf(st) ?? {};
-  return Object.values(st.codes).map((c) => exits?.[c]).find(Boolean) ?? st.exits;
+  return Object.values(st.codes).map((c) => exits?.[c]).find(Boolean) ?? betterExits(st);
 }
 
 // The columns below a station, as [along the platform, across it].

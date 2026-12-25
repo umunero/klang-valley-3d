@@ -24,6 +24,8 @@ const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
 const ROOM = 3.9; // height of an underground platform hall
 const SIGN = 2.3; // the sign over the stairs from the street hangs so high
 const DOOR = 2.55; // height of the doors of a ticket hall
+const CROWN = 6; // metres from a raised station to the closest tree: the widest crowns reach 5.5 m
+const AHEAD = 7; // so far in front of the stairs to the street no tree stands in the way
 
 const C = {
   floor: 0xbdb7ab, hall: 0xc9c3b7, edge: 0x8f8b84, yellow: 0xe9b220, concrete: 0xb9b6ae, dark: 0x3c4147, steel: 0xb4bbc0, frame: 0x5d666d,
@@ -96,8 +98,8 @@ export class Stations {
         const [ax, az] = toWorld(st, ...shape.start), [bx, bz] = toWorld(st, ...shape.corner), [cx, cz] = toWorld(st, ...shape.top);
         r = Math.max(r, Math.hypot(sx - st.x, sz - st.z) + 4, Math.hypot(bx - st.x, bz - st.z) + 4); // where stairs lead back the bridge is farther out
         this.tracks.keepClear(ax, az, bx, bz, 8);
-        this.tracks.keepClear(cx, cz, sx, sz, 8);
         const out = Math.atan2(st.tz * shape.step[0] + st.tx * shape.step[1], st.tx * shape.step[0] - st.tz * shape.step[1]);
+        this.tracks.keepClear(cx, cz, sx + Math.cos(out) * AHEAD, sz + Math.sin(out) * AHEAD, 8);
         return { ...e, station: s.id, i, u: shape.corner[0], shape, drop, sx, sz, out };
       });
       s.galleries = galleriesOf(s.exits);
@@ -106,7 +108,7 @@ export class Stations {
         const [x, z] = toWorld(st, 0, m);
         this.world.solids.pits.push({ x, z, c: st.tx, s: st.tz, x0: -L.long - 1.4, x1: L.long + 1.4, w: (L.v1 - L.v0) / 2 + 0.1, r: L.long + 12 });
       }
-      this.tracks.keepClear(...toWorld(st, -L.long, m), ...toWorld(st, L.long, m), L.v1 - L.v0 + 6);
+      this.tracks.keepClear(...toWorld(st, -L.long, m), ...toWorld(st, L.long, m), L.v1 - L.v0 + CROWN * 2);
     }
     s.r = r;
     s.rooms = new Rooms([st], roomsOf(s));
