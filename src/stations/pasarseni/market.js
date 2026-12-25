@@ -9,7 +9,7 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat, front as lineOf } from '../../world/fronts.js';
-import { board } from '../parts.js';
+import { board, clad } from '../parts.js';
 
 const TURQUOISE = 0x80bfd5, WHITE = 0xf1f5f4, SHADE = 0xcbd7da, GLASS = 0x183f48, DARK = 0x1d4452;
 const SIGN = '#70a8bb', LETTERS = '#f4f8f7', SANS = '"Futura", "Century Gothic", "Avenir Next", "Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -104,7 +104,24 @@ export const boards = {
   flag: { w: 128, h: 64, paint: flag },
 };
 
+// The other walls of the block of the map: south, west and north (the front is `market()` below). The city paints made-up shops on them, with
+// signs such as a hardware shop or a noodle stall: those are not in the real Central Market. What the real sides look like is not known, so they are
+// plain: pale panels over a stone plinth with a white band along the top, as high as the block (9 m). The block is one of the style "mall" of the map.
+const SIDES = [[-1767.4, 1407.5], [-1773.3, 1412.6], [-1827.9, 1404], [-1831.4, 1399], [-1804.8, 1281.8], [-1756.3, 1287.5]];
+
+function sides(t) {
+  // As the city does it: the floor is half way between the lowest and the highest ground at the corners.
+  const ground = SIDES.map(([x, z]) => t.ground(x, z)), low = Math.min(...ground), floor = (low + Math.max(...ground)) / 2;
+  clad(t, SIDES, [-1790, 1345], low - 0.6, [
+    { to: floor + 1.1, color: 0x9fb4ba, kind: KIND.stone, night: 0.3 },
+    { to: floor + 8.5, color: (n) => (n % 2 ? SHADE : 0xd4dfe1), kind: KIND.panel, night: 0.3, lit: 0.02 },
+    { to: floor + 9.1, color: WHITE, kind: KIND.panel, night: 0.3, lit: 0.02 },
+  ], { panel: 4.8, off: 0.5 });
+}
+
 export function* market(t) {
+  sides(t);
+  yield;
   const { b, plain } = t;
   const from = [-1756.3, 1287.5], to = [-1766.4, 1383.5], end = [-1767.4, 1407.5];
   // The front is two walls that meet at `to` with a small bend; s is the way along both, from `from`.

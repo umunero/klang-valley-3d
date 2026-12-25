@@ -34,13 +34,13 @@ Files: `src/stations/merdeka.js` (the station, 118 Mall, signs), and in `src/sta
 
 | Part | Source | Matches | Still differs / not known |
 | --- | --- | --- | --- |
-| Plaza Rakyat exits | Wikipedia, klia2, mrt.com.my | One way out: the covered walkway to Pudu Sentral. The old data had two made-up exits. | The station itself is the game's raised concrete one with the orange sign. Real: an old station with a concourse of cream round columns with bands, a dark ceiling with pipes, and a long escalator up to a side platform. Not built. |
+| Plaza Rakyat exits | Wikipedia, klia2, mrt.com.my | One way out: the covered walkway to Pudu Sentral. The old data had two made-up exits. In the game it is exit A, 46.4 m north-west of the middle of the station (`u` -46.38 in `shared/stations.js`). It was at -48, where a column of the viaduct stands (at -48.8) beside the stairs, so nobody could walk in or out. Walked with the guide from both platforms to the street and back (`tests/ways-out.test.js`). | The place of the real exit on the street: from the old data, **not checked**. The station itself is the game's raised concrete one with the orange sign. Real: an old station with a concourse of cream round columns with bands, a dark ceiling with pipes, and a long escalator up to a side platform. Not built. |
 | Walkway Plaza Rakyat to Pudu Sentral | videos (2024/25) | About 90 m of cover in three stretches: a closed corridor with corrugated sides (the video shows it under works), a long stretch of grey louvres with wire mesh and a white roof on trusses, and the last 30 m beside the car park ramp with a stainless railing and a ceiling of dark timber slats. | Its look after the repairs announced in 2024: **not known**. Heights, widths, the lengths of the stretches and all signs: **not known**. The map has the walkway as footways on the ground; here it is on the ground too (the real one is partly raised). |
-| 118 Mall | OSM; klia2 | Name board on the front on Jalan Hang Jebat; the door at D. | Real fronts: **not known**; the map's made-up shop fronts remain. Inside: skipped. |
+| 118 Mall | OSM; klia2; Street View Jun 2024 | Name board on the front on Jalan Hang Jebat; the door at D. **A plain front on every wall of the block**, from the ground to 19.2 m (see "The fronts of 118 Mall and Pudu Sentral" below). | Real fronts: **not known**. Inside: skipped. |
 | Merdeka 118 tower | OSM footprint (way 645604854, 678.9 m, 118 floors) | The model in `src/landmarks/merdeka118.js` has the OSM plan corners; its middle lies 4 m east and 7 m north of the OSM building middle. Height 679 m matches. | Not changed. It is now called "Menara Merdeka Maybank" (klia2, July 2026); the game keeps "Merdeka 118" until the owner decides. The glass was not compared with photos. |
 | Stadium Negara | Commons pictures, OSM, Wikipedia | See the table below ("Stadiums"). | See below. |
 | Stadium Merdeka | Commons pictures, OSM, Wikipedia | See the table below ("Stadiums"). | See below. |
-| Pudu Sentral | OSM | Name board on its south front. | Real front: not known. |
+| Pudu Sentral | OSM | Name board on its south front. **A plain front on every wall of its three blocks** (the main one, 138 m x 46 m, and two narrow ones at its west end), same as 118 Mall (see below). | Real front: **not looked up**, not known. |
 | Tung Shin Hospital, Methodist boys' school, Victoria Institution | – | not built | Open. |
 
 ## Stadiums
@@ -72,6 +72,23 @@ closed, the roof is over the west stands from one end of the grandstand to the o
 the grandstand is a foyer in the shape of the corners of the map (the wings 7.5 m and 8 m, the middle 11.7 m behind the wall). The heights are estimated from
 the photographs: the front edge of the roof 9.9 m, the back 11.2 m over the pitch. The wall of the stands in the west runs straight, 69 m from the middle of the
 pitch; the map has it 66 m to 71 m away, so the corners at its two ends move by up to 2.6 m.
+
+## The fronts of 118 Mall and Pudu Sentral
+
+The city paints made-up shops on the long walls of every block of the style "mall" and of the shophouse style: shop fronts on the ground floor, name signs
+and giant posters (up to 18.7 m over the floor on the blocks of the style "mall"), with names such as "HARDWARE KIM SENG", "NASI LEMAK WANGI", "TEH TARIK HOUSE"
+or "LAKSA & MEE KARI". They came out on the walls of a real mall (seen from the street in front of door D) and of the bus terminal Pudu Sentral. The rule is: no
+made-up shop names on real malls and other well-known buildings. So all walls of these blocks are covered (`plainFront()` in `src/stations/merdeka.js`, with `clad()`
+from `src/stations/parts.js`): a stone-grey plinth 0.9 m high, then pale panels in two tones, 4.8 m wide, up to 19.2 m over the floor. Above that the plain upper
+wall of the map stays; it has no shop art. Ordinary shophouses along the streets keep the made-up shops of the city.
+
+- Known: the plans (OpenStreetMap, nine corners for 118 Mall; the blocks of Pudu Sentral are the map's: 137.8 m x 46.3 m, 27.7 m high) and the names. The real
+  heights are **not known**.
+- Not known: the real fronts. Street View of Jun 2024 (the newest there is) shows 118 Mall still under building work, behind green hoardings and scaffolding; it
+  opened on 1 Nov 2026 (klia2, not checked against an official source). Pudu Sentral was not looked up. So the panels are a plain stand-in, not a copy.
+- Looked at in the game on "lowest": 118 Mall from door D by day and by night and from the street on the west side; Pudu Sentral from the south and the south-east,
+  by day and by night.
+- Central Market (Pasar Seni) had the same fault on its south, west and north walls: see [pasarseni.md](pasarseni.md).
 
 ## Blender
 

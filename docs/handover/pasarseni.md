@@ -1,6 +1,8 @@
 # Handover: Pasar Seni, Merdeka, Plaza Rakyat (25 December 2026)
 
-Branch `claude/place-pasar-seni-312d2f`, pull request against `main` (it needs `bukit-bintang-looks` first: the branch was cut from it).
+Branch `claude/place-pasar-seni-312d2f`, pull request 7 against `main`. **It needs `shared-code` and `bukit-bintang-looks` in `main` first**: `bukit-bintang-looks` is
+merged into the branch, and `shared-code` too (the guide walks to the exits of the raised stations, the gallery for far exits). Without `shared-code` nobody can
+leave Plaza Rakyat on foot and exit D of the LRT Pasar Seni does not work.
 What matches the real places and what does not: [pasarseni.md](../places/pasarseni.md), [merdeka.md](../places/merdeka.md).
 
 ## Done
@@ -20,7 +22,19 @@ What matches the real places and what does not: [pasarseni.md](../places/pasarse
   The east side is an open terrace with the old scoreboard. Sources and what is not known: the part "What stands on the west side" in
   [merdeka.md](../places/merdeka.md).
 
+- **Second round, 25 December 2026 (the lead's questions):**
+  - `origin/shared-code` merged into the branch (twice, the second time for the guide that leads down to the foot of a bridge or stairs first). No clash.
+  - Plaza Rakyat: exit A (AG8 and SP8) from `u` -48 to -46.38, because a column of the viaduct stands at -48.8 next to the stairs.
+  - Exit D of the LRT KJ14: looked up. The map's block there is a real covered corridor (Street View Oct 2024, OpenStreetMap), so nothing was hidden and
+    the exit stays where it works (27 m). Sources in [pasarseni.md](../places/pasarseni.md), "Exit D of the LRT".
+  - 118 Mall, Pudu Sentral and the sides of Central Market: a plain front over the made-up shop names the city painted on their walls (`plainFront()` in
+    `src/stations/merdeka.js`, `sides()` in `src/stations/pasarseni/market.js`). [merdeka.md](../places/merdeka.md), "The fronts of 118 Mall and Pudu Sentral".
+  - New test `tests/ways-out.test.js`: with the real guide, from every exit to every platform and back, at KJ14 (exits D, E) and AG8/SP8 (exit A). The two MRT
+    stations are walked the same way, all exits and both directions, in `tests/pasarseni-hall.test.js` and `tests/merdeka-hall.test.js`.
+
 ## Joining with the other places
+
+Since the second round `shared-code` is merged into this branch, without a clash; the clashes below were found by the lead before that and may be out of date.
 
 Told by the lead session. It tried this on 25 December 2026 in a test copy, in this order: `main` (ede66a1), the walk at Masjid Jamek (6c63698),
 `bukit-bintang-looks` (eb678e6), KLCC (a4f7b45), KL Sentral (aa4bf70), Pasar Seni (52dee99). I did not try it myself.
@@ -36,7 +50,7 @@ Told by the lead session. It tried this on 25 December 2026 in a test copy, in t
   measure that.
 - The stadium fix of the same day (after that test) changes only `src/stations/merdeka/stadium.js` and one `hide` line of Merdeka in `shared/stations.js`.
 
-## For session C: the two links and exit D of KJ14
+## For session C: the two links
 
 Nothing of this is built. The game only changes the station (`plan.links` calls `travel.changes(s)`, "Change to ..."). Written down here:
 
@@ -62,15 +76,23 @@ Nothing of this is built. The game only changes the station (`plan.links` calls 
 - The MRT hall floor is at y 43.0, the ground at Plaza Rakyat about y 50.6: the way climbs about 8 m. Not known: how the climb is shared between the
   escalators at the start and the slope.
 
-**3. Exit D of the LRT KJ14.** Really about 59 m north of the middle of the station. `src/transit/stations.js` only puts exits near the hall (here at 27 m).
-It needs a longer exit shape (a walk under the viaduct or a stair at the end of the platform).
+**3. Exit D of the LRT KJ14: decided, nothing to build.** The real exit D is about 59 m north of the middle, in a covered corridor at level 1 that the city
+map draws as a closed block. The block is real, so the game keeps D at 27 m, where the gallery of the shared code reaches it. See
+[pasarseni.md](../places/pasarseni.md), "Exit D of the LRT". If somebody wants it at the real place later: the corridor needs a way through the block
+(open sides, not a house) and a longer gallery; that is shared code, not a station file.
 
-**What a walkable link needs from the shared code:** a place for the corridor between two stations that are not one room (the two halls are 115 m and 270 m
+## Needed from the shared code
+
+**What a walkable link needs:** a place for the corridor between two stations that are not one room (the two halls are 115 m and 270 m
 apart); the player's height following the floor along the corridor; `world.underground` and `travel.room` for a way that is under the ground for a part
 and over it for another; the other station's concourse as a room (the LRT stations have none: they are raised, with a generic concourse); the guide
 pointing along the corridor (`Hall.next()` now sends it to `plan.links[0]` on a `change` leg and stops there).
 
-**Smaller things for the shared code**
+**Smaller things**
+- Island platform of the raised stations (KJ14 is one): a bench 1.9 m wide stands in the middle of the platform 2.2 m in front of the top of the stairs
+  (the rule `busy.some(... u > x - 2 ...)` in `src/transit/stations.js` keeps benches 2 m from the stairs), and the point of the guide is just behind it.
+  Somebody who walks straight to the point is stopped by the bench and has to step around it. The test walker does that; a player will too, but the arrow
+  leads into the bench. The point or the bench could move to the side.
 - `hallInside` at `src/transit/stations.js:1168` reads `s.own.part(...)`. A station without a file of its own (a test without the file glob) crashes it.
   Guard it with `s.own &&`.
 - Hall exits that are named differently from `s.exits` end up as exit 0 (`Hall.up()` looks the name up).
@@ -90,6 +112,10 @@ pointing along the corridor (`Hall.next()` now sends it to `plan.links[0]` on a 
 - Heights of the stadiums and of the floodlight towers (estimated from pictures); the places of the 14 openings of Stadium Merdeka; the doors and windows of the
   back of its grandstand; the span of its roof (no source found).
 - Merdeka 118: plan matches OpenStreetMap, glass not compared with photos. Not changed. The name "Menara Merdeka Maybank" is an owner question.
+- 118 Mall, Pudu Sentral, the sides of Central Market: the plain fronts (panels, plinth, band) are stand-ins: the real fronts are **not known** (118 Mall: Street
+  View Jun 2024 shows it under building works; Pudu Sentral and the sides of the market were not looked up).
+- Other well-known buildings in the three places (Dayabumi, the post office, the schools, the hospital): not built, so nothing was covered. If somebody builds a front
+  on a block of the map, look at its other walls: the city paints made-up shops there.
 
 ## Blender (allowed since 25 December 2026)
 
@@ -115,7 +141,7 @@ Needed from the shared code for Blender: nothing so far.
 
 ## Open, in order
 
-1. A walkable link at both places (job 7a, session C), then the two exit-D-like things above.
+1. A walkable link at both places (job 7a, session C).
 2. The look of the raised stations KJ14 and AG8/SP8 and of Plaza Rakyat's old concourse, after videos.
 3. Hospital Tung Shin, the schools, Pudu Sentral itself.
 4. Merdeka 118 glass after photos; the owner's decision about the name.
