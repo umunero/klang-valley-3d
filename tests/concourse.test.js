@@ -6,8 +6,9 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { ROWS, SIGNS, WAYS } from '../src/stations/bukitbintang/concourse.js';
-import { ESCALATOR, ESCALATORS, FLOORS, GATES, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { ROWS, SIGNS, STRIPS, WAYS, boards } from '../src/stations/bukitbintang/concourse.js';
+import { rooms } from '../src/stations/bukitbintang/signs.js';
+import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, OPENINGS, RED, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { lanesOf } from '../src/stations/hall/fittings.js';
 import { Passage } from '../src/transit/passage.js';
 import { BUKIT_BINTANG } from '../src/transit/walks/bukitbintang.js';
@@ -68,6 +69,37 @@ test('through the gates one gets to every way up, and past them to none', () => 
   }
   // Also not from one side of the gates to the other through the gap at a wall or a column.
   for (const p of [[48, 0], [-50, 0]]) assert.deepEqual([open(p), shut(p)], [true, false], `${p}`);
+});
+
+test('between the two openings stands a white wall, as high as the hall, and the red one only behind the openings', () => {
+  const to = (u) => { const [x, z] = toWorld(st, u, -7.6), [a, c] = toWorld(st, u, RED - 0.6), y = st.y + HALL + 1.2; return -7.6 + (RED - 0.6 + 7.6) * solids.clear(x, y, z, a, y, c); };
+  for (const u of [-6, -3, 0, 4, 7.8]) assert.ok(Math.abs(to(u) - RED - 0.5) < 0.05, `at ${u} one gets to ${to(u).toFixed(2)}`);
+  // Its boxes end at the openings, so that nothing hangs over them.
+  for (const u of [-6.7, 8.5]) assert.ok(OPENINGS.hall.some((ring) => ring.some(([a]) => Math.abs(a - u) < 0.2)), `an opening begins at ${u}`);
+});
+
+test('no board of the hall has the name of one on the platforms: they share a picture', () => {
+  assert.deepEqual(Object.keys(boards).filter((name) => name in rooms), []);
+});
+
+test('both sides of a sign are of one size, and no row on it is lower than 0.3 m', () => {
+  SIGNS.forEach(({ front, back, ahead, behind, w }, i) => {
+    const a = boards[ahead], b = boards[behind];
+    assert.deepEqual([a.w, a.h], [b.w, b.h], `sign ${i}`);
+    assert.ok(a.h / Math.max(front.length, back.length) >= 0.3 * (a.w / w) - 1, `sign ${i}: ${a.h} dots`);
+  });
+});
+
+test('the strips in the floor lead through the wide gates to every way up, without a gap', () => {
+  const free = reached([0, 0], false), near = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
+  const off = (p, line) => Math.min(...line.slice(1).map((q, i) => { const o = line[i], l = near(o, q) ** 2, t = Math.max(0, Math.min(1, ((p[0] - o[0]) * (q[0] - o[0]) + (p[1] - o[1]) * (q[1] - o[1])) / l)); return near(p, [o[0] + (q[0] - o[0]) * t, o[1] + (q[1] - o[1]) * t]); }));
+  STRIPS.slice(1).forEach((line, i) => assert.ok(STRIPS.slice(0, i + 1).some((other) => off(line[0], other) < 0.01), `strip ${i + 1} begins nowhere`));
+  for (const [name, p] of doorsteps) assert.ok(STRIPS.some((line) => near(line.at(-1), p) < 1.6), `none ends before Pintu ${name}`);
+  for (const line of STRIPS) for (let i = 1; i < line.length; i++) for (let k = 0; k <= 40; k++) {
+    const p = [0, 1].map((n) => line[i - 1][n] + ((line[i][n] - line[i - 1][n]) * k) / 40);
+    if (COLUMNS.hall.some((u) => Math.abs(p[0] - u) < COLUMNS.long / 2 + 0.4) && Math.abs(p[1] - COLUMNS.v) < 1) continue; // along the columns it lies closer to them than people are wide
+    assert.ok(free(p), `something stands on the strip at ${p.map((n) => n.toFixed(1))}`);
+  }
 });
 
 // Where somebody under a sign goes on: the first point of the guide's way that is some metres off, from there.

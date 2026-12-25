@@ -439,7 +439,7 @@ export const FITTINGS = {
     write(g, 'Tickets', x + a + h * 0.4, h * 0.54, h * 0.56, w, { weight: 500, ink: SOFT });
   } },
   // The back of a sign that is read from one side only
-  quiet: { w: 8, h: 8, paint(g, w, h) { fill(g, '#8c8e8b', 0, 0, w, h); } },
+  blank: { w: 8, h: 28, paint(g, w, h) { fill(g, '#8c8e8b', 0, 0, w, h); } },
   // For the fire service: beside doors and over the cabinets with a hose. An extinguisher and a flame
   fire: { w: 33, h: 33, paint(g, w, h) {
     fill(g, '#cc2019', 0, 0, w, h);
