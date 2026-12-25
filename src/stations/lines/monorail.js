@@ -3,7 +3,7 @@
 // Made after photos of Titiwangsa, Chow Kit and Raja Chulan, see docs/handover/lines-monorail.md. How a look is written: README.md here.
 //
 // The ticket hall is a roofed deck, open to the sides. In the game it is a room under the platforms, so the walls are a railing of mesh, glass and cream
-// steel, and the ceiling shows beams and the dark underside of the deck. Seen from the street the station is a black steel deck on piers, a long
+// steel, and the ceiling shows cream beams and the pale underside of the deck. Seen from the street the station is a black steel deck on piers, a long
 // vault on white bows with red and cream posts in pairs, and ways down with round roofs.
 //
 // Places are along the platform (u), up from the rails (y) and across it (v), as in src/stations/README.md.
@@ -210,7 +210,7 @@ export default {
   inside: {
     floor: 0xc7c9ca, // big pale grey tiles
 
-    // The dark underside of the deck, with cream beams across where no stairs open it, and tube lamps under them.
+    // The pale underside of the deck, with cream beams across where no stairs open it, and tube lamps under them.
     *ceiling({ b, plain }, { x0, x1, z0, z1, high, holes, clear }) {
       const cuts = [...new Set([x0, x1, ...holes.flatMap((h) => [h[0], h[1]])])].sort((p, q) => p - q);
       b.use(DECK, KIND.panel, { night: 0.5 });
