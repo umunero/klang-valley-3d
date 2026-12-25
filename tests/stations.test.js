@@ -5,15 +5,18 @@ import assert from 'node:assert/strict';
 import fs, { readdirSync } from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import { ROAD, ZEBRA } from '../shared/kinds.js';
+import { ONEWAY, ROAD, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { FLOOR, stationLayout, toWorld } from '../shared/station.js';
 import { SITES, exitsOf, siteOf } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { arrange, partOf } from '../src/stations/boards.js';
 import { BIKES, MONO_AT, PAVING, THINGS } from '../src/stations/bukitbintang.js';
+import { BRIDGES, PIERS } from '../src/stations/bukitbintang/bridges.js';
+import { ALOR_STALLS, COLUMNS, LIGHTS, RAILINGS, hedgePieces } from '../src/stations/bukitbintang/look.js';
 import { SHOPS } from '../src/stations/data/bukitbintang-shops.js';
 import { build as buildHall } from '../src/stations/hall.js';
+import { columnSpots } from '../src/world/roads.js';
 import { Network } from '../src/transit/network.js';
 import { Build } from '../src/world/build.js';
 import { decode } from '../src/world/tile.js';
@@ -39,6 +42,7 @@ class Boards {
 
   add(points, part) {
     assert.ok(points.length === 4 && points.flat().every(Number.isFinite) && part.every(Number.isFinite));
+    assert.ok(part[4] === 0 || part[4] === 1, 'the fifth number, which says in which picture the board is, got lost');
     this.all.push(points);
     this.idx.push(0, 1, 2, 0, 2, 3);
   }
@@ -46,8 +50,9 @@ class Boards {
 
 // What a file builds: triangles and walls.
 function made(file, run, plain) {
-  const b = new Build(), g = new Build(), signs = new Boards(), walls = [], plan = arrange(file.boards);
-  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part: (name) => partOf(plan, name), ground: (x, z) => terrain.at(x, z), wall: (...w) => walls.push(w) };
+  const b = new Build(), g = new Build(), signs = new Boards(), walls = [], plans = [file.boards, file.pictures ?? {}].map(arrange);
+  const part = (name) => { const on = plans.findIndex((p) => name in p.at); return [...partOf(plans[on], name), on]; };
+  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, ground: (x, z) => terrain.at(x, z), wall: (...w) => walls.push(w) };
   b.move = g.move = t.move;
   const steps = run(t);
   if (steps?.next) while (!steps.next().done);
@@ -71,8 +76,8 @@ test('an exit asks only for boards that its file has', () => {
 });
 
 test('boards do not overlap in their picture', () => {
-  for (const { boards } of files) {
-    const { W, H, at } = arrange(boards), all = Object.values(at);
+  for (const { boards, pictures = {} } of files) for (const list of [boards, pictures]) {
+    const { W, H, at } = arrange(list), all = Object.values(at);
     assert.ok(W <= 2048 && H <= 2048, `${H} dots high`);
     all.forEach(([x, y, w, h], i) => {
       assert.ok(x >= 0 && y >= 0 && x + w <= W && y + h <= H);
@@ -81,12 +86,15 @@ test('boards do not overlap in their picture', () => {
   }
 });
 
+// The street of Bukit Bintang was full at 19,000 and 24,000 triangles, and it is where real places are built after photos. The whole
+// picture at the crossing has about 1,000,000 triangles on "high", so 20,000 more are 2 to 3 %. Weak devices stay at 10,000 each.
 test('the streets are not too heavy, and lighter for weak devices', () => {
   for (const file of files) {
-    for (const [part, most] of [['far', 14000], ['near', 16000]]) {
+    for (const [part, most, weak] of [['far', 40000, 10000], ['near', 30000, 10000]]) {
       const full = made(file, (t) => file[part](t), false), less = made(file, (t) => file[part](t), true);
       console.log(`${file.id} ${part}: ${full.triangles} triangles, ${less.triangles} on weak devices, ${full.boards} boards`);
       assert.ok(full.triangles > 100 && full.triangles < most && less.triangles < full.triangles * 0.65);
+      assert.ok(less.triangles < weak, `${file.id} ${part}: ${less.triangles} triangles on weak devices, at most ${weak}`);
     }
   }
 });
@@ -159,6 +167,7 @@ test('entrances stand clear of roads and houses, and people can walk in', () => 
 });
 
 test('nothing in the street stands in the way', () => {
+  const columns = tiles.flatMap((t) => Array.from({ length: columnSpots(t).length / 3 }, (_, i) => [t.ox + columnSpots(t)[i * 3], t.oz + columnSpots(t)[i * 3 + 1]]));
   const houses = exitsOf(KG).map(entrance);
   const free = (what, x, z, room) => {
     const near = around(x, z);
@@ -171,6 +180,28 @@ test('nothing in the street stands in the way', () => {
   };
   for (const [what, x, z, room] of THINGS) free(what, x, z, room);
   for (const [[ax, az], [bx, bz]] of BIKES) for (let k = 0; k <= 10; k++) free('motorbike', ax + ((bx - ax) * k) / 10, az + ((bz - az) * k) / 10, 1.1);
+  for (const [x, z, r] of PIERS) free('a column of the footbridge', x, z, r + 0.1);
+  for (const [x, z] of ALOR_STALLS) {
+    const near = around(x, z);
+    assert.ok(near.house > 2.5 && near.road > 1.3 && near.path > 1.3, `the stall in Jalan Alor at ${x}, ${z}: ${JSON.stringify(near)}`);
+  }
+  // Hedges and banners keep off the roads, the stripes and the footpaths, and leave the entrances open.
+  for (const [p, q] of hedgePieces()) for (let k = 0; k <= 8; k++) {
+    const x = p[0] + ((q[0] - p[0]) * k) / 8, z = p[1] + ((q[1] - p[1]) * k) / 8, near = around(x, z);
+    assert.ok(near.house > 1 && near.road > 0.42 && near.crossing > 1 && near.path > 0.8, `a hedge at ${x}, ${z}: ${JSON.stringify(near)}`);
+    for (const [what, a, c, room] of THINGS) assert.ok(Math.hypot(x - a, z - c) > room + 0.45, `a hedge at ${x}, ${z} meets the ${what}`);
+    for (const line of PAVING) for (let i = 1; i < line.length; i++) assert.ok(reach(x, z, ...line[i - 1], ...line[i]) > 0.8, `a hedge at ${x}, ${z} on the yellow paving`);
+  }
+  // So do the railings and the poles of the traffic lights.
+  const thin = [...RAILINGS.flatMap(([p, q]) => Array.from({ length: 11 }, (_, k) => [p[0] + ((q[0] - p[0]) * k) / 10, p[1] + ((q[1] - p[1]) * k) / 10])), ...LIGHTS];
+  for (const [x, z] of thin) {
+    const near = around(x, z);
+    assert.ok(near.house > 1 && near.road > 0.3 && near.crossing > 0.8 && near.path > 0.8, `a railing or pole at ${x}, ${z}: ${JSON.stringify(near)}`);
+    for (const [what, a, c, room] of THINGS) assert.ok(Math.hypot(x - a, z - c) > room + 0.1, `a railing or pole at ${x}, ${z} meets the ${what}`);
+    for (const line of PAVING) for (let i = 1; i < line.length; i++) assert.ok(reach(x, z, ...line[i - 1], ...line[i]) > 0.6, `a railing or pole at ${x}, ${z} on the yellow paving`);
+  }
+  // The screens around the columns stand on columns of the map.
+  for (const [x, z] of COLUMNS) assert.ok(columns.some(([a, c]) => Math.hypot(a - x, c - z) < 0.3), `no column at ${x}, ${z}`);
   // The yellow paving leads over no road and into no house, and nothing stands on it.
   const { walls } = made(bb, (t) => bb.near(t), false);
   for (const line of PAVING) {
@@ -214,6 +245,15 @@ test('the monorail station and its bridges fit together', () => {
     assert.ok(Math.hypot(near[0] - x, near[1] - z) < 0.5, `no bridge at the door ${side}`);
     assert.ok(Math.abs(terrain.at(near[0], near[1]) + near[2] - MR.y - L.hall.y) < 0.15, `a step at the door ${side}`);
   }
+});
+
+test('the steel footbridges lie where the map has them', () => {
+  const on = ([x, z, up], line) => line.some((q, i) => i && reach(x, z, ...line[i - 1].slice(0, 2), ...q.slice(0, 2)) < 0.3 && Math.min(q[2], line[i - 1][2]) - 0.05 <= up && Math.max(q[2], line[i - 1][2]) + 0.05 >= up);
+  const map = tiles.flatMap((t) => t.roads.filter((e) => e.steel && !e.own).map((e) => Array.from({ length: e.n }, (_, i) => [t.ox + e.pts[i * 2], t.oz + e.pts[i * 2 + 1], e.lift[i]])));
+  assert.ok(map.length >= 5);
+  // Whatever has no concrete shape gets a steel one, and there is no steel where nobody can walk.
+  for (const p of map.flat()) assert.ok(BRIDGES.some(({ line }) => on(p, line)), `no steel at ${p}`);
+  for (const p of BRIDGES.flatMap((q) => q.line)) assert.ok(map.some((line) => on(p, line)), `no footway at ${p}`);
 });
 
 test('the red wall leaves the platform free', () => {
@@ -289,4 +329,17 @@ test('the names of the shops hang on houses, with nothing over them', () => {
     return { name, x, z, y, w, h };
   });
   ends.forEach((a, i) => { for (const b of ends.slice(i + 1)) assert.ok(Math.hypot(a.x - b.x, a.z - b.z) > 1.5 || Math.abs(a.y - b.y) > a.h, `${a.name} and ${b.name}`); });
+});
+
+test('the stripes of the crossing are yellow and wide, and the guide still uses them', () => {
+  let yellow = 0;
+  for (const t of tiles) {
+    for (const e of t.roads) {
+      if (!(e.flags & ZEBRA)) continue;
+      const far = Math.hypot(t.ox + e.pts[0] + 50, t.oz + e.pts[1] - 1236);
+      assert.equal(e.flags & ONEWAY ? 'yellow' : 'white', far < 60 ? 'yellow' : 'white');
+      if (far < 60) yellow++, assert.ok(e.width > 4);
+    }
+  }
+  assert.ok(yellow > 10, `${yellow} pieces`);
 });
