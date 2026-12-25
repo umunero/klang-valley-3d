@@ -4,7 +4,7 @@
 import { KIND } from '../../world/build.js';
 import { flat, mix } from '../../world/fronts.js';
 import { board, standing } from '../parts.js';
-import { BLACK, JOINT, LIT, ON, PANE, PROUD, STEEL, around, block, menu, pad, ring, shade, soft } from './fittings.js';
+import { BLACK, JOINT, LIT, ON, PANE, PROUD, STEEL, around, block, menu, pad, ring, soft } from './fittings.js';
 import { leaf } from './wallside.js';
 
 // ---------- letters that shine ----------

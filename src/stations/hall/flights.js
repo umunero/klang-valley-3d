@@ -151,7 +151,7 @@ export function* escalator(t, flight) {
       if (!bare) strip(b, f, glass ? ss : cuts(f, -E, long + E, 2.4, under(f, BODY, 0.02)), [deck, k * half], [down, k * half], [0, 0, k]);
       if (glass) for (const [s, y, d] of [[from, y0, -1], [to, y1, 1]]) flat(b, [[s, y, k * INNER], [s, y, k * half], [s, y + DECK, k * half], [s, y + DECK, k * INNER]], [d, 0, 0]);
       else for (const [s, y, d] of [[-E, y0, -1], [long + E, y1, 1]]) round(b, s, y, d, k, half, plain);
-      handrail(b, f, E, k, plain, glass && !plain);
+      handrail(b, f, E, k, plain, glass);
       if (glass && !plain) for (const [s, y] of [[-E, y0], [long + E, y1]]) hub(b, s, y + TOP - ROUND, k * RAIL);
     }
   });
@@ -205,13 +205,15 @@ function steps(b, list, i, n, plain) {
   }
 }
 
-// Half a circle that bulges towards d along the flight, from its lowest point to its highest.
-const arc = (s, y, r, d, n) => Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + (Math.PI * i) / n; return [s + d * r * Math.cos(a), y + r * Math.sin(a)]; });
+// Half a circle that bulges towards d along the flight, from its lowest point to its highest. from: or from higher up, an angle.
+const arc = (s, y, r, d, n, from = -Math.PI / 2) => Array.from({ length: n + 1 }, (_, i) => { const a = from + ((Math.PI / 2 - from) * i) / n; return [s + d * r * Math.cos(a), y + r * Math.sin(a)]; });
 
-// The black handrail: round the lower end, up, and round the upper end. steel: it runs on a steel rail that sits on the glass.
-function handrail(b, f, E, k, plain, steel) {
+// The black handrail: round the lower end, up, and round the upper end. glass: it runs on a steel rail that sits on the glass, and at both ends it
+// dives into the steel beside the steps, so steeply that no thin end lies on the steel. On steel sides it goes round the whole end.
+function handrail(b, f, E, k, plain, glass) {
   const n = plain ? 3 : 7, h = 0.055, w = 0.05, mid = TOP - ROUND, q = k * RAIL;
-  const line = [...arc(-E, f.y0 + mid, ROUND, -1, n), ...f.bends.map((s) => [s, f.at(s) + TOP]), ...arc(f.long + E, f.y1 + mid, ROUND, 1, n).reverse()];
+  const end = (s, y, d) => (!glass ? arc(s, y + mid, ROUND, d, n) : plain ? arc(s, y + mid, ROUND, d, n, -1.05) : [[s + d * 0.255, y + 0.115], ...arc(s, y + mid, ROUND, d, n - 1, -0.61)]);
+  const line = [...end(-E, f.y0, -1), ...f.bends.map((s) => [s, f.at(s) + TOP]), ...end(f.long + E, f.y1, 1).reverse()];
   const way = (i) => { const [p, r] = [line[Math.max(0, i)], line[Math.min(line.length - 1, i + 1)]], l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; return [-(r[1] - p[1]) / l, (r[0] - p[0]) / l]; };
   // At every point it looks half way between the two pieces that meet there.
   const off = (h) => line.map(([s, y], i) => {
@@ -224,7 +226,7 @@ function handrail(b, f, E, k, plain, steel) {
     flat(b, [[...P, q - w], [...R, q - w], [...R, q + w], [...P, q + w]], [out[0], out[1], 0]);
     for (const e of [-1, 1]) flat(b, [[...p, q + e * w], [...r, q + e * w], [...R, q + e * w], [...P, q + e * w]], [0, 0, e]);
   }
-  if (!steel) return;
+  if (!glass || plain) return;
   const inner = off(-0.065), v = w - 0.008;
   b.use(STEEL, KIND.steel, { lit: LIT });
   for (let i = 1; i < line.length; i++) {

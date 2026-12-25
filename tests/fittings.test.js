@@ -487,6 +487,37 @@ test('two maps hang in one dark case, from below the hips up to the line of all 
   assert.ok(Math.abs(Math.max(...vs) - Math.min(...vs) - 2.3) < 0.1);
 });
 
+// What one sees along a level line on the front of a thing, from one side to the other: [how bright, how wide] one after another.
+function across({ b }, y, from, to) {
+  const runs = [], step = 0.002, corner = (i) => [b.pos[i * 3], b.pos[i * 3 + 1] - F, b.pos[i * 3 + 2]];
+  for (let z = from; z < to; z += step) {
+    let near = -Infinity, bright = null;
+    for (let i = 0; i < b.idx.length; i += 3) {
+      const [p, q, r] = [0, 1, 2].map((k) => corner(b.idx[i + k])), d = (q[2] - p[2]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[2] - p[2]);
+      const m = ((z - p[2]) * (r[1] - p[1]) - (y - p[1]) * (r[2] - p[2])) / d, n = ((q[2] - p[2]) * (y - p[1]) - (q[1] - p[1]) * (z - p[2])) / d;
+      if (!(m >= 0 && n >= 0 && m + n <= 1)) continue;
+      const x = p[0] + m * (q[0] - p[0]) + n * (r[0] - p[0]), c = b.idx[i] * 4;
+      if (x > near) { near = x; bright = Math.round((b.paint[c] + b.paint[c + 1] + b.paint[c + 2]) / 3); }
+    }
+    if (runs.length && runs.at(-1)[0] === bright) runs.at(-1)[1] += step;
+    else runs.push([bright, step]);
+  }
+  return runs;
+}
+
+test('on weak devices the dark lines round flat doors are wide enough for few dots: thin ones break into dashes', () => {
+  const at = { u: 0, v: 0, turn: 0 }, all = {
+    leaf: (t) => things.leaf(t, F, at), 'two leaves': (t) => things.leaf(t, F, { ...at, w: 1.86, n: 2 }), hatch: (t) => things.hatch(t, F, R, at),
+    steelFrame: (t) => things.steelFrame(t, F, R, at), streetLift: (t) => things.streetLift(t, F, R, { ...at, sign: 'map', level: 'map' }),
+  };
+  for (const [name, make] of Object.entries(all)) for (const plain of [false, true]) {
+    const runs = across(put(make, { plain, boards: { ...FITTINGS, map: FITTINGS.hoseReel } }), 1.25, -1.6, 1.6), lines = runs.filter(([bright, wide], i) => i && i < runs.length - 1 && wide < 0.1 && bright !== null && [runs[i - 1], runs[i + 1]].every(([other]) => other === null || other > bright + 40));
+    assert.ok(lines.length, `${name}: no line found`);
+    const thin = Math.min(...lines.map(([, wide]) => wide));
+    assert.ok(plain ? thin > 0.019 : thin < 0.02, `${name}${plain ? ' on weak devices' : ''}: ${(thin * 1000).toFixed(0)} mm`);
+  }
+});
+
 test('a frame of steel holds two leaves of a door with slits over them, and a white one beside them; it reaches up to the line of all panels', () => {
   const list = pieces(put((t) => things.steelFrame(t, F, R, { u: 0, v: 0, turn: 0 }))), { w } = things.STEEL_FRAME, far = (y, z) => 4 - sight(list, [4, F + y, z], [-1, 0, 0]);
   assert.ok(w > 2.9 && w < 3.4, `${w} m wide`);

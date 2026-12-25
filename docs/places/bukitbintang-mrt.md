@@ -70,6 +70,8 @@ For the hall, from the film and from photos [P]:
   flat strip of 1.3 m along the long wall. Over the openings brown slats with round lamps.
 - **Floor** light cream stone, black stone round the openings, a dark grey strip with grooves beside the columns.
 - **Railings** of glass with steel posts. White plates stand in front of the heads of the escalators.
+- **Escalators** to the platforms with sides of glass: the ends are round with a steel knob in the middle, a steel rail runs under the black handrail. The ways up have sides of
+  dark steel. Beside every step shines a small white light, and a yellow line runs round the step.
 - **Gates** round steel bodies with wings of glass.
 - **Signs** light grey in dark frames, with black letters, orange for the second language, and a green square with KG.
 - Ticket machines stand at both ends in bays of steel, with the fares on the side of their block. Behind those at the Lot 10 end a shop with donuts
@@ -166,14 +168,28 @@ stand was read from three films, second by second, and set against the map of th
 | Gates at the Low Yat end | `u` 32.2, `v` -8.7 to -3.1, the lane at the south-east end is wide. One more wide lane at `u` 27.4, `v` -1 | [P] |
 | Round desks | `u` -45.3 at the wall beside the stair, `u` 30.3 at the long wall, 3.2 m from the middle to the edge | [P] |
 | Stair to platform 1 | 39 steps of 0.165 m in three flights with two landings. One steps in at `u` -36.8, `v` -8.4 and comes out at `u` -38.7, `v` -9.4 | [P], the landings [E] |
-| Ticket machines | 5 in a white block at `u` -66, 4 in the wall at `u` 51. Beside those a lift to the street, only its door | [P], their number [E] |
+| Ticket machines | Lot 10 end: five and a slim one in a white block, `u` -65.7 round `v` -8.5. Low Yat end: three, an empty bay and a slim one in the wall, `u` 51.2 round `v` -7.7. Beside those a lift to the street, only its door | [P] |
 | Donut shop, kiosks, vending machines, lockers | The shop in the bay behind the ticket machines, `u` -65.7 to -57.9. The others along the long wall | [P], all names and goods are ours |
 | Signs | 17 hanging ones. Each arrow is checked against the way the guide really leads. At the head of every escalator the letters of all five Pintu stand on one sign | [P], some places [E] |
 | Pintu A, D, F | An escalator up beside stairs. Down one walks | [M, P] |
 | Pintu E | Only stairs | [M] |
-| Pintu C | Two escalators, no stairs. From inside the gates one looks at them through glass | [M, P] |
+| Pintu C | Two escalators. **The films show stairs beside them, too**, see below. From inside the gates one looks at them through glass | [M, P] |
+| What hangs on the walls | `INSIDE`, `OUTSIDE` and `ENDING` in `concourse.js` name every door, map, cabinet and notice with its place. `SCREENS` are the blue screens, `LAMPS` the green lamps over the ways out | [P] |
 
-**Simplified:** the lanes between the gates are wider than in real life (0.87 m instead of about 0.6), so there are fewer of them. The ways up are one straight flight. In real life some of them turn, and the lifts to the street are missing. The glass against smoke stands at two places only. There
+**How the places were measured:** in a single picture of a film the columns and the gates are known places. From them one works out where the camera stood and where it looked, and
+then the rest. Close by that is good to 0.2 m, far away to half a metre. Where several pictures show the same thing, it was worked out from all of them together.
+
+**Seen in the films, not built like that yet.** These sizes stand in `plan.js`, and the guide, the tests and the street above read them too:
+
+| What | Films | Game |
+| --- | --- | --- |
+| Stairs at Pintu C | North-west of the escalators, outside the gates: 3 m wide with the side to the hall at `v` -9.6. First step at `u` 27, up to the north-east at 30°, a landing 2.1 m up from `u` 23.5 to 21.9, then on through the ceiling. Their side is grey steel down to the floor with glass and two handrails on it, black from below | None. A dark red wall stands there |
+| Escalators of Pintu C | First step at `u` 36, their middles at `v` -15 (down) and -16.8 (up), the wall beside them at -18.4 | `u` 36.8, `v` -11.7 and -13.5, the wall at -15.4 |
+| Railing before them | One straight line on `v` -9 from the opening to the gates, before it at `u` 22.7 a slim white pillar "Platform 2" | On `v` -10.4, no pillar |
+| Columns at the mouth of Pintu C | 32.6, -12.7 with the lists of all Pintu, and 45.6, -12.6 | 32.9, -10.4 and 47, -13.1 |
+| Gates at the Low Yat end | Six lanes in the same length | Four |
+
+**Simplified:** the lanes between the gates are wider than in real life (0.87 m instead of about 0.6), so there are fewer of them. The ways up are one straight flight, in real life some of them turn. Of the lifts to the street one sees only the doors. The glass against smoke stands at two places only. There
 are no moving pictures on the screens. The adverts and the shops are our own.
 
 **Strong devices** mirror the hall in its floor, its white walls and its columns ([hallmirror.js](../../src/stations/bukitbintang/hallmirror.js)). In the film the black stone is matt: a white wall hardly
@@ -195,6 +211,8 @@ numbers here are from the Surface (built-in graphics, Windows, "medium", 1366 ×
 **In the game:** 2 m over the hall the picture goes dark for a moment and the street begins. What is above that is only there to be looked at.
 
 `tests/concourse.test.js` rides on every escalator, walks to every Pintu through the gates and tries to get past them, checks all arrows, the strips in the floor and the names of the boards.
+It looks at every sign from close by, whether something hides it, and at all faces of the hall, whether two of them lie in one plane and would flicker. Each single thing has its test in
+`tests/fittings.test.js`, escalators and stairs in `tests/flights.test.js`.
 `tests/hallmirror.test.js` looks that nobody sees a mirroring surface from behind and that weak devices do not get it.
 
 ## The tracks

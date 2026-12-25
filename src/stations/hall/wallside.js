@@ -7,6 +7,9 @@ import { KIND } from '../../world/build.js';
 import { board, standing } from '../parts.js';
 import { BLACK, JOINT, LIT, ON, PANE, PROUD, STEEL, around, block, pad, shade, soft } from './fittings.js';
 
+// Half of a thin dark line. On the few dots of weak devices it has to be wider, or it breaks into dashes.
+const line = (plain) => (plain ? 0.011 : 0.005);
+
 // A grey board on a black foot. Above it shows a map behind glass, below it is plain and pale. name: the board of the map, about 3 : 4.
 export function totem(t, F, { u, v, turn, name, w = 1.1, high = 2.7 }) {
   standing(t, u, F, v, turn, (o) => {
@@ -80,19 +83,19 @@ export function cafe(t, F, R, { u, v, turn, w = 1.9, deep = 1.3, name = 'cafe' }
 // the columns.
 export function hatch(t, F, R, { u, v, turn, w = 1.8, h = 1.85, left = 0.65, right = 0.75, button = -1 }) {
   standing(t, u, F, v, turn, (o) => {
-    const { b, plain } = o, c = w / 2, x = PROUD, foot = 0.25, top = R - F - 0.02, m = -c / 2, line = JOINT < top ? JOINT : top;
-    const upright = (z, y1) => pad(b, x, foot, y1, z - 0.006, z + 0.006);
+    const { b, plain } = o, c = w / 2, x = PROUD, foot = 0.25, top = R - F - 0.02, m = -c / 2, joint = Math.min(JOINT, top);
+    const thin = line(plain), upright = (z, y1) => pad(b, x, foot, y1, z - thin, z + thin);
     b.use(0x5c5d5e, KIND.paint, ON);
-    for (const z of plain ? [c, -c] : [c + left, c, -c, -c - right]) upright(z, line);
+    for (const z of plain ? [c, -c] : [c + left, c, -c, -c - right]) upright(z, joint);
     if (!plain) {
       upright(0, h);
-      for (const z of [c + left, c, -c, -c - right]) pad(b, x, line + 0.015, top, z - 0.006, z + 0.006);
-      pad(b, x, h, h + 0.012, -c + 0.006, c - 0.006);
+      for (const z of [c + left, c, -c, -c - right]) pad(b, x, joint + 0.015, top, z - thin, z + thin);
+      pad(b, x, h, h + 0.012, -c + thin, c - thin);
       b.use(BLACK, KIND.paint, ON);
       for (const y of [0.98, 1.05, 1.12]) pad(b, x, y, y + 0.03, -0.075, -0.045);
     }
     b.use(BLACK, KIND.paint, ON);
-    pad(b, x, line, line + 0.015, -c - right, c + left);
+    pad(b, x, joint, joint + 0.015, -c - right, c + left);
     b.use(0x9c1a15, KIND.paint, ON).box(0, PROUD + 0.004, 1.27, 1.73, m - 0.17, m + 0.17, plain ? 'X' : 'XYyzZ'); // before the joints, or it flickers where one runs through it
     board(o, 'hoseReel', [[x + PROUD, 1.28, m + 0.16], [x + PROUD, 1.28, m - 0.16], [x + PROUD, 1.72, m - 0.16], [x + PROUD, 1.72, m + 0.16]]);
     if (plain) return;
@@ -108,8 +111,9 @@ export function hatch(t, F, R, { u, v, turn, w = 1.8, h = 1.85, left = 0.65, rig
 export function leaf(t, F, { u, v, turn, w = 0.86, h = 2.08, n = 1, color = 0xf2f2ee, plates = [[-0.01, 0.32, 1.5, 1.56]], locks = false }) {
   const x = 0.024, c = w / 2;
   standing(t, u, F, v, turn, ({ b, plain }) => {
+    const rim = line(plain) * 2;
     b.use(0x4c4d4e, KIND.paint, ON);
-    pad(b, x, 0, h + 0.01, -c - 0.01, c + 0.01);
+    pad(b, x, 0, h + rim, -c - rim, c + rim);
     if (plain) return;
     b.use(BLACK, KIND.paint, ON);
     for (const [z, wide, y0, y1] of plates) pad(b, x + PROUD * 2, y0, y1, z - wide / 2, z + wide / 2);
@@ -118,7 +122,7 @@ export function leaf(t, F, { u, v, turn, w = 0.86, h = 2.08, n = 1, color = 0xf2
     const z = n > 1 ? 0.05 : -c + 0.05;
     if (!locks) block(b, x + PROUD * 2, x + 0.065, 1.0, 1.025, z, z + 0.12, 'XYyzZ', 1);
   });
-  standing({ ...t, b: t.own ?? t.b }, u, F, v, turn, ({ b }) => { b.use(color, KIND.paint, ON); for (let i = 0; i < n; i++) pad(b, x + PROUD, 0.01, h, -c + (i / n) * w + (i ? 0.004 : 0), -c + ((i + 1) / n) * w - (i < n - 1 ? 0.004 : 0)); });
+  standing({ ...t, b: t.own ?? t.b }, u, F, v, turn, ({ b, plain }) => { b.use(color, KIND.paint, ON); for (let i = 0; i < n; i++) pad(b, x + PROUD, line(plain) * 2, h, -c + (i / n) * w + (i ? line(plain) : 0), -c + ((i + 1) / n) * w - (i < n - 1 ? line(plain) : 0)); });
 }
 
 // Two maps side by side in one dark case, from below the hips up to the line of all panels. names: the left and the right one, 1.1 by 1.4 m.
@@ -251,7 +255,7 @@ export function streetLift(t, F, R, { u, v, turn, side = -1, sign, level }) {
     b.use(0x141517, KIND.paint, ON);
     pad(b, x, 0, head, -door, door);
     b.use(0x766c61, KIND.steel, ON);
-    for (const k of [-1, 1]) { pad(b, x + PROUD, 0.012, head, k < 0 ? -door : 0.005, k < 0 ? -0.005 : door); shade(b, 0.82, 0.82, 1, 1); }
+    for (const k of [-1, 1]) { pad(b, x + PROUD, 0.012, head, k < 0 ? -door : line(plain), k < 0 ? -line(plain) : door); shade(b, 0.82, 0.82, 1, 1); }
     // Over the door
     const y0 = Math.min(2.65, high - 0.36), e = deep + PROUD;
     b.use(0x2b2e32, KIND.paint, ON).box(deep, deep + 0.05, y0 - 0.02, y0 + 0.35, -0.66, 0.66, plain ? 'X' : 'XYyzZ');
@@ -297,7 +301,8 @@ export function steelFrame(t, F, R, { u, v, turn, machine = false }) {
       b.use(i === 1 ? 0x77797a : 0x3a3c3e, KIND.paint, ON);
       for (let y = slits + 0.012; y < head - 0.02 && !plain; y += 0.035) pad(b, x + PROUD, y, y + 0.018, z0 + 0.02, z1 - 0.02);
       b.use(i === 1 ? 0xaeb1b2 : 0xf0f0ec, KIND.paint, ON);
-      for (const [a, c] of i === 1 ? [[m + 0.004, z1 - 0.01], [z0 + 0.01, m - 0.004]] : [[z0 + 0.012, z1 - 0.012]]) { pad(b, x + PROUD, 0.012, slits - 0.012, a, c); shade(b, 0.86, 0.86, 1, 1); }
+      const thin = line(plain), rim = thin * 2;
+      for (const [a, c] of i === 1 ? [[m + thin, z1 - rim], [z0 + rim, m - thin]] : [[z0 + rim, z1 - rim]]) { pad(b, x + PROUD, 0.012, slits - 0.012, a, c); shade(b, 0.86, 0.86, 1, 1); }
       if (machine && i === 3) {
         const p = x + PROUD * 2, a = m - 0.4, c = m + 0.24; // the machine stands a little to the right, a bin to its left
         b.use(0x26282a, KIND.paint, ON);

@@ -217,7 +217,7 @@ test('in the round glass end of an escalator sit a small hub and a steel rail un
     const q = ((s - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / d, r = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (s - a[0])) / d;
     return q >= 0 && r >= 0 && q + r <= 1;
   });
-  for (const [s, y, d] of [[-2.32, LONG.y0 + 0.5, -1], [long + 2.32, LONG.y1 + 0.5, 1]]) for (const k of [-1, 1]) for (const from of [-1, 1]) for (const a of [-1.3, -0.7, 0, 0.6, 1.2]) {
+  for (const [s, y, d] of [[-2.32, LONG.y0 + 0.5, -1], [long + 2.32, LONG.y1 + 0.5, 1]]) for (const k of [-1, 1]) for (const from of [-1, 1]) for (const a of [-0.7, -0.35, 0, 0.6, 1.2]) {
     const at = (r) => hidden(s + d * r * Math.cos(a), y + r * Math.sin(a), k, from), where = `at ${s.toFixed(1)}, side ${k}, from ${from}, ${a} round`;
     assert.ok(at(0.02), `the hub ${where}`);
     for (const r of [0.08, 0.15, 0.22, 0.3, 0.34]) assert.ok(!at(r), `clear glass ${r} m from the hub, ${where}`);
@@ -225,6 +225,22 @@ test('in the round glass end of an escalator sit a small hub and a steel rail un
   }
   // The steel goes on along the whole handrail.
   for (const s of [0, long / 3, long / 2, long]) for (const k of [-1, 1]) for (const from of [-1, 1]) assert.ok(hidden(s, lay(LONG).at(s) + 0.89, k, from) && !hidden(s, lay(LONG).at(s) + 0.6, k, from), `at ${s.toFixed(1)}`);
+});
+
+test('the handrail dives into the steel at both ends: nothing of it ends in the open or lies flat on the steel', () => {
+  for (const plain of [false, true]) {
+    const { faces } = stage((t) => escalator(t, LONG), { plain }), { long } = lay(LONG);
+    for (const [e, y, d] of [[-2.32, LONG.y0, -1], [long + 2.32, LONG.y1, 1]]) for (const k of [-1, 1]) {
+      const cut = []; // where it goes through a plane 3 mm over the steel, counted from the middle of the round end outwards
+      for (const { p } of faces) {
+        const c = p.map(([x, h, z]) => [d * (x - LONG.foot[0] - e), h - y - 0.173, (z - LONG.foot[1]) * k]);
+        if (c.some((q) => Math.abs(q[2] - 0.6) > 0.06 || q[0] < -1)) continue; // further off the handrail goes down the slope
+        c.forEach((q, i) => { const r = c[(i + 1) % 3]; if (q[1] * r[1] < 0) cut.push(q[0] + ((r[0] - q[0]) * q[1]) / (q[1] - r[1])); });
+      }
+      const from = Math.min(...cut), to = Math.max(...cut);
+      assert.ok(from > 0.2 && to < 0.4 && to - from < (plain ? 0.08 : 0.155), `from ${from.toFixed(3)} to ${to.toFixed(3)} m${plain ? ' on weak devices' : ''}`);
+    }
+  }
 });
 
 test('weak devices get much less to draw', () => {
