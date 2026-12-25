@@ -108,6 +108,19 @@ test('the program of the mirror knows the hall, and all its numbers are numbers'
   assert.ok(made, 'its program is made before one comes up');
 });
 
+// Windows writes a function out anew at every place that calls it, and a loop once for every round: for a while its program took 45 seconds to be made
+// instead of 13. On a Mac nobody sees that.
+test('the program of the mirrors stays short on Windows: it looks into the room and into the hall at one place each', async () => {
+  const { ShaderLib: { lambert } } = await import('three'), program = { uniforms: {}, vertexShader: lambert.vertexShader, fragmentShader: lambert.fragmentShader };
+  made.onBeforeCompile(program);
+  const text = program.fragmentShader.replace(/\/\/.*$/gm, ''), calls = (name) => text.split(`${name}(`).length - 2; // without the place where it stands itself
+  for (const name of ['roomSeen', 'hallSeen', 'lanesSeen', 'shinesSeen', 'shinesOn', 'columnSeen', 'roomLight']) assert.ok(calls(name) >= 1, `${name} is never asked`);
+  assert.equal(calls('roomSeen'), 1);
+  assert.equal(calls('hallSeen'), 1);
+  assert.equal(program.uniforms.uShines.value, SHINES.length);
+  assert.ok(!text.includes(`i < ${SHINES.length}; i++) {\n    vec4 a = SHINEAT`), 'the length of the loops over the lights comes from outside');
+});
+
 test('the mirror finds the next column wherever the columns stand', async () => {
   const { HALL_MIRROR, nextOf, rowsOf } = await import('../src/stations/bukitbintang/hallmirror.js');
   // Uneven gaps, as in real life, and two that stand beside the row.

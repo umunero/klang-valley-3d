@@ -72,7 +72,10 @@ For the hall, from the film and from photos [P]:
 - **Railings** of glass with steel posts. White plates stand in front of the heads of the escalators.
 - **Gates** round steel bodies with wings of glass.
 - **Signs** light grey in dark frames, with black letters, orange for the second language, and a green square with KG.
-- Ticket machines stand at both ends, a shop at the Lot 10 end.
+- Ticket machines stand at both ends in bays of steel, with the fares on the side of their block. Behind those at the Lot 10 end a shop with donuts
+  closes the whole bay: its shining letters light the floor and the ceiling before it.
+- **Outside the gates towards Pavilion** the floor is grey stone where every tile is a little different, and the long walls are empty and white: two
+  maps side by side, a pair of doors, then nothing up to the kiosk.
 
 The shaft between the platforms: from the edge of the floor of platform 1 hang 2.9 m of white panels. Over the escalators the ceilings are
 slanted and follow them down, with small round lamps. Two white beams go across at the height of the middle floor.
@@ -134,7 +137,7 @@ stand was read from three films, second by second, and set against the map of th
 | Round desks | `u` -45.3 at the wall beside the stair, `u` 30.3 at the long wall, 3.2 m from the middle to the edge | [P] |
 | Stair to platform 1 | 39 steps of 0.165 m in three flights with two landings. One steps in at `u` -36.8, `v` -8.4 and comes out at `u` -38.7, `v` -9.4 | [P], the landings [E] |
 | Ticket machines | 5 in a white block at `u` -66, 4 in the wall at `u` 51. Beside those a lift to the street, only its door | [P], their number [E] |
-| Shop, kiosks, vending machines, lockers | Beside the round desk and along the long wall | [P], all names and goods are ours |
+| Donut shop, kiosks, vending machines, lockers | The shop in the bay behind the ticket machines, `u` -65.7 to -57.9. The others along the long wall | [P], all names and goods are ours |
 | Signs | 17 hanging ones. Each arrow is checked against the way the guide really leads. At the head of every escalator the letters of all five Pintu stand on one sign | [P], some places [E] |
 | Pintu A, D, F | An escalator up beside stairs. Down one walks | [M, P] |
 | Pintu E | Only stairs | [M] |
@@ -146,6 +149,10 @@ are no moving pictures on the screens. The adverts and the shops are our own.
 **Strong devices** mirror the hall in its floor, its white walls and its columns ([hallmirror.js](../../src/stations/bukitbintang/hallmirror.js)). In the film the black stone is matt: a white wall hardly
 shows in it, but the lamps do, as long streaks. The white panels are glossy and none is quite flat, so the lines of light in them are wavy. On an RTX 4060 and 1920 × 1080 dots the whole
 new surface takes at most 0.7 of 2.7 ms, the mirror alone 0.2 ms. Weak devices keep the usual surface.
+
+**How long the program of the mirrors takes to be made.** It is made in the background when somebody comes near, and until then the usual surface is there. On Windows this
+took 45 seconds for a while, and nobody saw it on the Mac: Windows writes out a function anew at every place that calls it, and a loop once for every round. So the room and the hall are each looked into at one place only
+(`seenFrom` in [mirror.js](../../src/stations/bukitbintang/mirror.js)), and the lights of the shops are counted in a loop whose length is a uniform. Now it takes about 13 seconds on a Surface Pro 7+.
 
 **In the game:** 2 m over the hall the picture goes dark for a moment and the street begins. What is above that is only there to be looked at.
 
