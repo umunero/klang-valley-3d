@@ -6,7 +6,7 @@ import { toWorld } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat } from '../../world/fronts.js';
 import { GLASS, LAMP } from '../parts.js';
-import { clip, edges, pieces, spans, within } from './outline.js';
+import { behind, clip, edges, pieces, spans, within } from './outline.js';
 
 const LIT = 0.84;
 const LAP = 0.002; // so far pieces of a floor reach over each other
@@ -124,7 +124,7 @@ function spot(b, [u, v], y) {
 // else draws, as rectangles their middle lies in; people still bump into them.
 function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
   const { b } = t, R = F + high, foot = 0.25, band = wall.band === undefined ? 0 : 0.42, lean = band * 1.25, joint = 0.9 / (wall.joint ?? 2.3);
-  const all = edges(shape, gaps).map((e) => ({ ...e, drawn: !leave.some((box) => boxed(middle([e.a, e.b]), box)) }));
+  const all = edges(shape, [...gaps, ...behind(shape)]).map((e) => ({ ...e, drawn: !leave.some((box) => boxed(middle([e.a, e.b]), box)) }));
   let n = 0;
   for (const piece of all) {
     const { a, b: c, n: to, drawn } = piece;
@@ -136,7 +136,7 @@ function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
     const sheet = (y0, y1, off = 0, over = off) => flat(b, [at(a, p, off, y0), at(c, q, off, y0), at(c, q, over, y1), at(a, p, over, y1)], out,
       [[0, (y0 - F) * joint], [long, (y0 - F) * joint], [long, (y1 - F) * joint], [0, (y1 - F) * joint]]);
     b.use(wall.color, wall.kind ?? KIND.panel, { lit: wall.lit ?? LIT });
-    sheet(F + foot, R + 0.3);
+    sheet(F + foot - 0.1, R + 0.3); // it goes on behind its foot, which stands a little before it
     b.use(wall.skirting ?? 0x17171a, KIND.paint, { lit: LIT });
     sheet(F, F + foot, 0.012);
     if (band) {

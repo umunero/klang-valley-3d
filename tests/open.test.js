@@ -100,6 +100,23 @@ test('the dark band under the ceiling goes round every corner, and is closed whe
   }
 });
 
+test('behind a block at a wall there is no wall, and beside it the band under the ceiling goes on', () => {
+  const block = [[24, 14], [28, 14], [28, 11], [24, 11]], { faces, solids } = stage((t) => open(t, { ...plan, blocks: [block] })), upright = faces.filter(({ n }) => Math.abs(n[1]) < 0.9);
+  const at = (u, lo, hi) => upright.filter(({ p }) => p.every((q) => q[2] > 13 && q[1] > lo && q[1] < hi) && Math.min(...p.map((q) => q[0])) < u && Math.max(...p.map((q) => q[0])) > u);
+  assert.equal(at(26, F - 1, F + 9).length, 0, 'the wall behind the block');
+  for (const u of [12, 38]) {
+    assert.ok(at(u, F + 3, F + 4).length >= 2, `the band at ${u}`);
+    assert.ok(at(u, F - 1, F + 9).every(({ n }) => n[2] < -0.3), `the wall at ${u} looks into the hall`);
+  }
+  assert.ok(solids.sweep(26, F + 1, 8, 26, F + 1, 16, 0.3) < 1, 'nobody walks into the block');
+});
+
+test('from above one does not look in between a wall and its dark foot', () => {
+  // The foot stands a little before the wall. So the wall goes on behind it.
+  const walls = hall.faces.filter(({ p, n }) => Math.abs(n[1]) < 0.1 && p.every((q) => Math.abs(q[2] - 14) < 0.005)).flatMap(({ p }) => p.map((q) => q[1]));
+  assert.ok(walls.length && Math.min(...walls) < F + 0.2, `it ends ${(Math.min(...walls) - F).toFixed(2)} over the floor`);
+});
+
 test('what somebody else draws is only bumped into', () => {
   const walls = (u0, u1) => hall.faces.filter(({ p, n }) => n[2] > 0.9 && p.every(([x, , z]) => Math.abs(z) < 0.03 && x > u0 - 0.01 && x < u1 + 0.01) && Math.max(...p.map((q) => q[1])) > F + 2);
   assert.equal(walls(5, 26).length, 0);
