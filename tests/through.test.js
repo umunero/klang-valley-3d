@@ -6,6 +6,7 @@ import test from 'node:test';
 import { STYLE } from '../shared/kinds.js';
 import { mend } from '../shared/stations.js';
 import { buildBuildings } from '../src/world/buildings.js';
+import { beyond, rimOf } from '../src/world/tile.js';
 
 const OX = 3000, OZ = -2000, GROUND = 40, H = 20;
 const land = { at: (x) => GROUND + (x - OX - 100) * 0.02 }; // it rises to the east
@@ -137,4 +138,13 @@ test('a way is found in every tile that it leads through, not only in the one wh
     mend(t, [{ through: [way] }]);
     assert.ok(t.buildings.length > before, `nothing happens in tile ${t.tx}`);
   }
+});
+
+test('the tile next to it knows the pieces, too, all of them in its own metres', () => {
+  const west = cut(tile(block(960, 100, 1010, 160)), [900, 130, 1100, 130, 3, 46, 50]), near = beyond([rimOf(west)], { ox: OX + 1000, oz: OZ }).buildings;
+  assert.ok(near.length > 1 && near.length === west.buildings.length);
+  near.forEach((b, i) => {
+    const own = west.buildings[i];
+    for (const [there, here] of [[b.whole, own.whole], [b.rings[0], own.rings[0]]]) assert.deepEqual([...there], [...here].map((v, n) => (n % 2 ? v : v - 1000)));
+  });
 });
