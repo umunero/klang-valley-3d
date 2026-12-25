@@ -50,9 +50,34 @@ Photos, videos and map data are only for looking. Nothing of them is in the game
 
 ## What the game has now, and what differs
 
-- The station has the usual vault roof, the usual hall box and two stairs that the data script made up.
-- The map has the footbridges of OSM already (lifted paths at 5.8 m), but all as plain grey slabs.
-- The towers of Times Square are plain glass boxes.
+Built on the branch `place-imbi-hang-tuah` (25 December 2026); the files are `src/stations/imbi.js` and the folder `src/stations/imbi/`.
+
+- **Exits**: the five real ones, A to E. Their stairs end within 4 m of the entrances of OpenStreetMap: A and B on the north side of Jalan
+  Imbi, C, D and E on the south side, E at the front of the mall. The loose raised footways of the map around the station (grey slabs that
+  hung in the air with nothing to hold them) are dropped (`drop` in `shared/stations.js`), as at Bukit Bintang.
+- **The shell** (`shell.js`): a deck of black steel with a truss on each side, ribs across below and lamp strips; five slim grey steel
+  piers with a Y at the top in the strip between the two carriageways; the ways down are those of Bukit Bintang in a paler metal
+  (`way()` of `src/stations/bukitbintang/shell.js`, which is exported now). The board of the arches says "Imbi" and MR5.
+- **The street**: the bus stop "Monorel Imbi / Times Square" (KL121) with a shelter, as in the map.
+- **Berjaya Times Square**: see `docs/places/timessquare.md` (made by a helper session).
+
+Checked: `tests/imbi.test.js` (the five entrances, a robot that walks with the guide from every exit to both platforms and back),
+`tests/stations.test.js` (budgets, weak devices); by eye by day and by night on "high" and "lowest" from the street and from above.
+
+What differs from the real place:
+
+- The roof over the platforms is the usual vault; the real roof was not seen.
+- The steel stair tower of exit E is a zigzag of three flights in real life. The stairs of the game are straight and as long as the drop
+  needs, so E has a straight stair with the usual covered bridge.
+- The number and distance of the piers (12 m) and the pattern of the truss are guessed from the pictures of the deck from below.
+- A long covered footway of the map along the north side (flag "covered", 250 m from (-75, 1602) to (-321, 1678)) is not drawn: in
+  Street View it is the pavement under the guideway and the arcades of the shops, and the game already has both.
+
+## Needed from the shared code
+
+- A shell part that is defined replaces the usual part, so the usual roof cannot be kept and changed (only kept or left out).
+- Stairs that bend (landings and flights) would give exit E its real look; today `exitShape` allows only one straight flight.
+- **Dev server:** a new station file is only seen after `npm run dev:still` is restarted.
 
 ## Not seen yet
 

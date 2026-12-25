@@ -62,10 +62,50 @@ The two stations are 90 m apart: MR4 at (-619, 1905), AG9 and SP9 at (-607, 1995
 
 ## What the game has now, and what differs
 
-- Two usual stations with made-up exits and the usual vault roofs, 90 m apart, with no link between them.
-- The map shows no LaLaport and no hub building.
+Built on the branch `place-imbi-hang-tuah` (25 December 2026). Two sites, one file each, because one shell serves all stations of a
+site and the two stations look nothing alike: `hangtuah` (monorail MR4, `src/stations/hangtuah.js`) and `hangtuahlrt` (AG9 and SP9,
+`src/stations/hangtuahlrt.js`). The parts are in `src/stations/hangtuah/`.
+
+- **Exits of MR4**: A, B and C at the real entrances (the stairs end 1.6 m, 5.7 m and 1.7 m from the OpenStreetMap entrances). B is the
+  one that is off: the stairs of the game are 12 m long and may not begin nearer than 16 m to the middle of the hall, and the real
+  entrance is 25 m from it. A and B stand on the north-west pavement, C on the south-east one, as in Street View. Exit D (the escalator
+  at LaLaport) is not built: it belongs to the link and to the mall.
+- **The box** (`monorail.js`): a slab of grey concrete 52 m long over both carriageways, dark ribs under it with braces, lamp strips, the blue
+  board "BBCC - Hang Tuah" with the three code chips at both ends, and five big round piers in the median with a T on top and a rust
+  coloured duct on the end ones. The roof over the platforms and the stairs are the usual ones: the roof was not seen from above.
+- **The link** (`link.js`): from a door in the south-east wall of the hall (the hall is 8 m over the street) the covered link
+  runs over the road, along the grey round building (the "drum") and over the shops to the west door of LaLaport at 6.6 m. It is
+  3.2 m wide with green glass sides, a ribbed grey roof and round white columns every 15 m; the line is the same in `shared/stations.js`
+  (a test checks this). The player walks on it.
+- **The hub** (`hub.js`): the white three-level building of the LRT entrance, with shutters at the ground, louvres above and the grey
+  drum with the banner "BBCC - Hang Tuah". Heights are guessed (about 16 m for the hub, 7.4 m for the drum).
+- **The street** (`street.js`): the covered path from A to B with the fence of panels with a star pattern.
+- **LRT** (`hangtuahlrt.js`): the hub as above, and a wide flat red ribbed roof on white posts over the entrance A, with its name board.
+- **LaLaport**: see `docs/places/lalaport.md` (made by a helper session).
+
+Checked: `tests/hangtuah.test.js` (exits near the map, the link line, a robot that walks with the guide from every exit to both
+platforms and back, also at the LRT), `tests/stations.test.js` (triangle budgets); by eye by day and by night on "high" and "lowest"
+from the street at both ends and from above.
+
+What differs from the real place (all as far as seen):
+
+- The real roof over the platforms is not known; the game has the usual vault.
+- The inside of the paid link, the gates and the way between the LRT hall and the monorail hall are not built. In the game the two stations
+  stay two stations: you leave one and walk in the street to the other. The real free change needs a shared **passage** (see below).
+- The number and the distance of the piers (five, 12 m apart) are a guess from two pictures.
+
+## Needed from the shared code
+
+- **A passage between the two stations of Hang Tuah.** `src/transit/passage.js` has only Masjid Jamek in `PLACES`. For Hang Tuah the
+  player should walk from the LRT hall (ground floor, `hangtuahlrt`) through the paid link to the monorail hall (`hangtuah`) without a
+  new ticket, and the guide should say "change here". The way is the corridor of the map: LRT hall, corner (-617, 1947), (-603, 1927),
+  link to the monorail hall door at (-613, 1912).
+- **Shell parts that can use the usual part.** A `shell` part that is defined replaces the usual part entirely, so Hang Tuah and Imbi
+  cannot add a deck and keep the usual roof from the same code path except by leaving the roof out of the shell (what they do now).
+- **Dev server:** `npm run dev:still` resolves `import.meta.glob` for the station files when it starts, so a new station file is only
+  seen after the server is restarted.
 
 ## Not seen yet
 
 - The platforms, the concourse and the gates (no picture), the inside of the link, how it meets the LRT hall, the north and south front of
-  LaLaport, Victoria Institution.
+  LaLaport, Victoria Institution, the roof of the monorail station and the top of the box from above.
