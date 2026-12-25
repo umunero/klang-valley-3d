@@ -444,7 +444,9 @@ export class Ride {
 
   ends() {
     const { line, look } = this;
-    const far = line.carLen / 2 - look.nose * 0.62 - 0.42;
+    // The room of the first and the last car ends at the wall behind the nose (bulkhead() in noses.js, at carLen / 2 - nose + 0.02), and the desk in front of it is 0.3 m deep: stand 0.15 m before it.
+    // A look without a wall of its own (front() in cars.js) keeps the old limit.
+    const far = look.face ? line.carLen / 2 - look.nose - 0.45 : line.carLen / 2 - look.nose * 0.62 - 0.42;
     return [this.car === 0 ? -far : -Infinity, this.car === line.cars - 1 ? far : Infinity];
   }
 
@@ -644,7 +646,7 @@ export class Ride {
     // there. It also stays away from the rails with the straps, which hang 0.5 m from the middle.
     const lz = clamp((-dx * q.s + dz * q.c) * 0.5, -0.24, 0.24);
     let lx = dx * q.c + dz * q.s;
-    const end = line.carLen / 2 - this.look.nose * 0.5;
+    const end = this.look.face ? line.carLen / 2 - this.look.nose - 0.15 : line.carLen / 2 - this.look.nose * 0.5; // before the wall behind the nose, as far as the camera can see without the nose inside
     if (this.car === line.cars - 1) lx = Math.min(lx, end);
     if (this.car === 0) lx = Math.max(lx, -end);
     c.x = q.x + q.c * lx - q.s * lz;
