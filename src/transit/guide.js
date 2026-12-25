@@ -346,9 +346,8 @@ export class Guide {
 
   // The entrance to go back in from the street: the one the way leads to, or the closest.
   gate(station) {
-    const { way } = this, { exits } = this.planner;
-    if (way?.station !== station || way.exit === undefined) return this.entrance(station, this.game.player);
-    return this.exit({ ...exits[station][way.exit], station, exit: way.exit });
+    const { way, planner } = this;
+    return way?.station === station && way.exit !== undefined ? way.exit : planner.nearestExit(planner.network.stations[station], this.game.player).exit;
   }
 
   // Finds out where on the way they are. i: the point to walk to next, off: metres beside the way,
@@ -666,8 +665,11 @@ export class Guide {
     }
     if (leg.kind === 'wait' || leg.kind === 'change') {
       const station = leg.station ?? leg.to.station;
-      // Out in the street again: back in through the nearest entrance.
-      if (at.street) return this.along(this.gate(station), station);
+      // Out in the street again: back in through the nearest entrance, and up to the platform of a raised station.
+      if (at.street) {
+        const exit = this.gate(station), door = this.exit({ ...this.planner.exits[station][exit], station, exit });
+        return (this.away(door) > 25 ? null : this.through(at, station, exit, false)) ?? this.along(door, station);
+      }
       const elsewhere = leg.kind === 'change' && at.station !== station && leg.from.station !== station;
       if (elsewhere) return this.toHall(at);
       const right = this.rightPlatform(at) && at.platform;
