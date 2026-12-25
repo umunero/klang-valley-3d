@@ -63,7 +63,7 @@ const between = (w, s0, s1) => range(s0, s1, 1.12).slice(1).filter((s) => s < w.
 function over(k, w, s0, s1) {
   const { b, lit } = k;
   b.use(SKIRT, KIND.plain, { lit: 0.4 });
-  w.face(s0, s1, ...JOINT, -0.015);
+  w.face(s0, s1, JOINT[0] - 0.05, JOINT[1] + 0.05, -0.015); // it goes on behind the panels, or one looks past it through the joint
   b.use(WHITE, KIND.paint, { lit });
   k.shade((u, y) => ramp(y - k.F, LIGHT), () => w.face(s0, s1, JOINT[1], w.top));
   k.joints(WHITE, KIND.paint, 0.55, () => { for (const s of between(w, s0, s1)) w.face(s - 0.005, s + 0.005, JOINT[1], w.top, 0.003); });
