@@ -23,7 +23,7 @@ function chevron(b, y, d, v, k) {
 }
 
 // A few big black fans in the middle of the hall, where there is room.
-function* fans(t, { x0, x1, z0, z1, high, clear }) {
+export function* fans(t, { x0, x1, z0, z1, high, clear }) {
   const zc = (z0 + z1) / 2, count = Math.max(2, Math.floor((x1 - x0) / 10));
   for (let i = 0; i < count; i++) {
     const x = x0 + ((i + 0.5) * (x1 - x0)) / count;
@@ -54,6 +54,30 @@ function* nameFrames({ b, L, exits, wall }) {
     yield;
   }
 }
+
+// The walls of a hall: low panels in one colour, clear panes above them, a band in another colour at the top (mustard and sand in most
+// halls). The doors have a dark frame.
+export const wallsOf = (low, top) => function* ({ b, g }, { wide, high, door, end }) {
+  const x = wide / 2;
+  if (door) {
+    b.use(top, KIND.panel, HALL).box(-x, x, door, high, 0, 0.12, 'yzZ');
+    b.use(GREY, KIND.paint, HALL).box(-x, x, door, door + 0.16, -0.02, 0.15, 'yYzZ');
+    for (const k of [-1, 1]) b.box(k * x - 0.08, k * x + 0.08, 0, door + 0.16, -0.02, 0.15, 'xXzZ');
+    return;
+  }
+  if (end) {
+    b.use(top, KIND.panel, HALL).box(-x, x, 0, high, 0, 0.12, 'xXzZ');
+    b.use(low, KIND.panel, HALL).box(-x, x, 0.7, 1.35, -0.01, 0.13, 'zZ');
+    return;
+  }
+  b.use(low, KIND.panel, HALL).box(-x, x, 0, 1.1, 0, 0.12, 'YzZ');
+  b.use(GREY, KIND.paint, HALL).box(-x, x, 1.1, 1.2, -0.01, 0.13, 'zZ');
+  b.use(top, KIND.panel, HALL).box(-x, x, high - 0.55, high, 0, 0.12, 'yzZ');
+  g.use(0xa9c8d0, KIND.glass, { glow: 0.04 }).face([[-x, 1.2, 0.06], [x, 1.2, 0.06], [x, high - 0.55, 0.06], [-x, high - 0.55, 0.06]]);
+  const n = Math.max(1, Math.round(wide / 2.4));
+  b.use(STEEL, KIND.steel, HALL);
+  for (let i = 0; i <= n; i++) b.box(-x + (wide * i) / n - 0.03, -x + (wide * i) / n + 0.03, 1.2, high - 0.55, 0.01, 0.11, 'xXzZ');
+};
 
 const advert = stands({ board: { frame: 0x23272b, pole: 0xbfc6ca } });
 
@@ -93,28 +117,8 @@ export default {
       fans,
     ),
 
-    // Mustard panels below, clear panes above, sand at the top. The doors have a dark frame.
-    *walls({ b, g }, { wide, high, door, end }) {
-      const x = wide / 2;
-      if (door) {
-        b.use(SAND, KIND.panel, HALL).box(-x, x, door, high, 0, 0.12, 'yzZ');
-        b.use(GREY, KIND.paint, HALL).box(-x, x, door, door + 0.16, -0.02, 0.15, 'yYzZ');
-        for (const k of [-1, 1]) b.box(k * x - 0.08, k * x + 0.08, 0, door + 0.16, -0.02, 0.15, 'xXzZ');
-        return;
-      }
-      if (end) {
-        b.use(SAND, KIND.panel, HALL).box(-x, x, 0, high, 0, 0.12, 'xXzZ');
-        b.use(MUSTARD, KIND.panel, HALL).box(-x, x, 0.7, 1.35, -0.01, 0.13, 'zZ');
-        return;
-      }
-      b.use(MUSTARD, KIND.panel, HALL).box(-x, x, 0, 1.1, 0, 0.12, 'YzZ');
-      b.use(GREY, KIND.paint, HALL).box(-x, x, 1.1, 1.2, -0.01, 0.13, 'zZ');
-      b.use(SAND, KIND.panel, HALL).box(-x, x, high - 0.55, high, 0, 0.12, 'yzZ');
-      g.use(0xa9c8d0, KIND.glass, { glow: 0.04 }).face([[-x, 1.2, 0.06], [x, 1.2, 0.06], [x, high - 0.55, 0.06], [-x, high - 0.55, 0.06]]);
-      const n = Math.max(1, Math.round(wide / 2.4));
-      b.use(STEEL, KIND.steel, HALL);
-      for (let i = 0; i <= n; i++) b.box(-x + (wide * i) / n - 0.03, -x + (wide * i) / n + 0.03, 1.2, high - 0.55, 0.01, 0.11, 'xXzZ');
-    },
+    // Mustard panels below, clear panes above, sand at the top.
+    walls: wallsOf(MUSTARD, SAND),
 
     // Steel posts with blue flaps that glow.
     gates: gates('glass', { body: STEEL, top: 0x2a2f34, wing: BLUE, pass: 0x2fd06a, stop: 0xe2392f, glass: 0x3b82f0, rail: 0x9aa3a8, fence: 'glass', high: 1.05 }),
