@@ -20,7 +20,7 @@ import { doorsOf } from './network.js';
 import { passages } from './passage.js';
 import { ROOF, Rooms, roofFrom, roomsOf, waysOut } from './rooms.js';
 import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
-import { HALF, LANE as WAY, MACHINES, RAIL, THICK, endsOf, gatesOf, passes, turnsBetween } from './turns.js';
+import { HALF, LANE as WAY, MACHINES, RAIL, THICK, endsOf, gatesOf, passes, planOf, turnsBetween } from './turns.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
@@ -258,6 +258,7 @@ export class Stations {
     if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
     if (g.idx.length) this.put(s, 'outer', yield* meshing(g, this.glass), this.open, false).renderOrder = 5;
     if (walls.length) s.outer.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls));
+    s.lanes = null; // see lane()
   }
 
   *inside(s) {
@@ -310,6 +311,7 @@ export class Stations {
     if (pane) pane.renderOrder = 5;
     yield;
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over));
+    s.lanes = null;
     this.platformDoors(s, group);
   }
 
@@ -468,14 +470,16 @@ export class Stations {
       : [[gate, wall - side * 1.2, 0.3], [gate, wall - side * 3.7, 0.3], ...(st.kind === 'high' ? [[gate, lane, 1.3]] : [])];
     // So early they may turn to the stairs: beside the gates of a door not before their railing ends.
     const early = gallery ? 1.5 : clamp(Math.abs(foot[0] - e.u) - RAIL - 0.05, 0.3, 1.5);
-    return [...this.approach(s, exit), ...this.inHall(s, [...gates, [foot[0], lane, early], [...foot, 0.7]], 1), ...this.climb(s, stairs, who)];
+    return [...this.approach(s, exit), ...this.inHall(s, [...gates, [foot[0], lane, early], [...foot, 0.7]], 1, stairs), ...this.climb(s, stairs, who)];
   }
 
-  // Through the ticket hall from point to point, [u, v, near]. If a station or a line has put something in the way: around it, from the
-  // point with the number `from` to the last one.
-  inHall(s, points, from) {
-    const { st, L, stands } = s, last = points.at(-1);
-    const way = passes(stands, points) ? points : [...points.slice(0, from + 1), ...turnsBetween(s, points[from], last).map((p) => [...p, 0.3]), last];
+  // Through the ticket hall from point to point, [u, v, near]. If a station or a line has put something in the way, or the gates of
+  // another door are there: around it, from the point with the number `from` to the last one. Who only brushes a railing slips past it.
+  // up, down: the stairs they go up after it, and those they come down before it. There they turn before they are at the foot.
+  inHall(s, points, from, up, down) {
+    const { st, L, stands } = s, { gates } = (s.plan ??= planOf(s)), last = points.at(-1);
+    const top = (q) => (q ? [[q.u1, q.v + STEPS, 0]] : []), all = [...top(down), ...points, ...top(up)];
+    const way = passes(stands, all) && passes(gates, all, 0.2) ? points : [...points.slice(0, from + 1), ...turnsBetween(s, points[from], last).map((p) => [...p, 0.3]), last];
     return way.map(([u, v, near]) => spot(st, u, v, st.y + L.hall.y, near));
   }
 
@@ -522,13 +526,32 @@ export class Stations {
 
   // Up some stairs from their foot in the hall, and around them to somebody who stands behind them.
   climb(s, q, who) {
-    const { st } = s, floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR, up = Math.sign(q.u1 - q.u0), head = q.u1 + up * 0.8;
-    const points = [spot(st, head, q.v + STEPS, floor, 0.5)];
-    if (!who || (who.u - q.u1) * up > 0) return points;
-    const v = q.v + this.passing(s, q, who) * (STAIR / 2 + 0.7);
-    points.push(spot(st, head, v, floor));
-    if ((who.u - q.u0) * up < 0) points.push(spot(st, q.u0 - up * 0.7, v, floor));
+    const { st } = s, floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR, up = Math.sign(q.u1 - q.u0), head = (u) => spot(st, u, q.v + STEPS, floor, 0.5);
+    if (!who || (who.u - q.u1) * up > 0) return [head(q.u1 + up * 0.8)];
+    const { v, turn, near } = this.lane(s, q, this.passing(s, q, who), floor), points = [head(turn), spot(st, turn, v, floor, near)];
+    if ((who.u - q.u0) * up < 0) points.push(spot(st, q.u0 - up * 0.7, v, floor, near));
     return points;
+  }
+
+  // Where to walk along some stairs on their platform, on the one side or the other, and where to turn to their head: right beside them,
+  // or as close to them as posts and other things there leave room.
+  lane(s, q, side, floor) {
+    const lanes = (s.lanes ??= new Map()), key = `${s.L.stairs.indexOf(q)} ${side}`;
+    if (lanes.has(key)) return lanes.get(key);
+    const { st, L } = s, { solids } = this.world, p = L.platforms[q.platform], up = Math.sign(q.u1 - q.u0), from = q.u0 - up * 0.7;
+    const free = (u0, v0, u1, v1) => {
+      const [x0, z0, x1, z1] = [...toWorld(st, u0, v0), ...toWorld(st, u1, v1)];
+      return [0.6, 1.5].every((y) => solids.sweep(x0, floor + y, z0, x1, floor + y, z1, 0.4) === 1);
+    };
+    const usual = { v: q.v + side * (STAIR / 2 + 0.7), turn: q.u1 + up * 0.8, near: 1.3 };
+    let lane = null;
+    for (let aside = 0; !lane && aside < 2.2; aside += 0.3) for (let on = 0; !lane && on < 1.8; on += 0.5) {
+      const v = usual.v + side * aside, turn = usual.turn + up * on;
+      if ([from, turn].some((u) => v < p.a(u) + 0.6 || v > p.b(u) - 0.6) || !free(from, v, turn, v) || !free(turn, v, turn, q.v + STEPS)) continue;
+      lane = aside || on ? { v, turn, near: 0.3 } : usual;
+    }
+    lanes.set(key, lane ?? usual);
+    return lane ?? usual;
   }
 
   // To a platform for somebody at u, v on another one or in the hall, without going out.
@@ -539,7 +562,7 @@ export class Stations {
     }
     const down = this.stairs(s, who.level, who.u, who), up = this.stairs(s, to, down.u0);
     const lane = (q) => q.v + this.passing(s, q, who) * (STAIR / 2 + 1.4), [a, b] = [down, up].map((q) => this.foot(s, q));
-    return [...this.climb(s, down, who).reverse(), ...this.inHall(s, [[...a, 0.7], [a[0], lane(down), 1.5], [b[0], lane(up), 1.5], [...b, 0.7]], 0), ...this.climb(s, up)];
+    return [...this.climb(s, down, who).reverse(), ...this.inHall(s, [[...a, 0.7], [a[0], lane(down), 1.5], [b[0], lane(up), 1.5], [...b, 0.7]], 0, up, down), ...this.climb(s, up)];
   }
 
   // On which side somebody can walk past some stairs: where they are, or where the track is.

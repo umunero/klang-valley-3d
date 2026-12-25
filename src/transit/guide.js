@@ -15,6 +15,7 @@ const COOL = 3; // seconds between two new routes
 const SHOWN = 6; // seconds the arrival is shown
 const LEFT = 3; // metres beside the way through a station, from there on they have left it
 const LOOK = 0.25; // seconds between two looks around on the way through a station
+const STOREY = 3; // metres up or down: from there on something is on another storey
 const BEFORE = 2.2; // metres before the stairs of a station that belong to them: the way in begins there
 const SLIP = 12; // seconds the guide says that this is the wrong train
 
@@ -500,7 +501,8 @@ export class Guide {
   beside(points, i, from = Math.max(i - 1, 0)) {
     const { player } = this.game, a = points[from], b = points[i], dx = b.x - a.x, dz = b.z - a.z;
     const t = clamp(((player.x - a.x) * dx + (player.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1), y = a.y + (b.y - a.y) * t;
-    return Math.hypot(a.x + dx * t - player.x, a.z + dz * t - player.z) + 2 * Math.abs(y - (player.y ?? y));
+    const high = Math.abs(y - (player.y ?? y));
+    return Math.hypot(a.x + dx * t - player.x, a.z + dz * t - player.z) + high * (high > STOREY ? 100 : 2);
   }
 
   // Where the way on foot through joined stations has to lead: a platform or a way out.
