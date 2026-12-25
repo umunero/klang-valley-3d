@@ -53,7 +53,11 @@ export const shell = {
       // Blue frames every 6 m: an outer post, an inner post and a beam across, with a bracket out to the eave.
       const busy = L.stairs.filter((q) => q.platform === i).map((q) => [Math.min(q.u0, q.u1), Math.max(q.u0, q.u1)]);
       const outerV = S.outer - S.k * 0.3, innerV = S.edge + S.k * 1.7;
-      for (let u = -36; u <= 36; u += plain ? 12 : 6) {
+      // A poster hangs on the back wall in the middle (the shared code puts it there, every 8.5 m from 5 m inside the end), so the frame that would
+      // stand there stands twice, 2 m to each side of it, between the two stairs.
+      const frames = [];
+      for (let u = -36; u <= 36; u += plain ? 12 : 6) frames.push(...(u === 0 ? [-2, 2] : [u]));
+      for (const u of frames) {
         if (busy.some(([a, c]) => u > a - 0.7 && u < c + 0.7)) continue;
         b.use(BLUE, KIND.paint, { night: 0.4 });
         for (const v of [outerV, innerV]) {

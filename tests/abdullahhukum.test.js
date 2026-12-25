@@ -7,7 +7,7 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import { AREA, ROAD, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
-import { toWorld } from '../shared/station.js';
+import { FLOOR, toWorld } from '../shared/station.js';
 import { SITES, exitsOf } from '../shared/stations.js';
 import { Player } from '../src/life/player.js';
 import file, { LINK, PIERS } from '../src/stations/abdullahhukum.js';
@@ -203,5 +203,43 @@ test('where the bridge crosses a mapped road, there is room for vehicles under i
         if (near.road < 0) assert.ok(up >= 3.5, `the bridge is ${up.toFixed(1)} m over a road at ${x.toFixed(0)}, ${z.toFixed(0)}`);
       }
     }
+  }
+});
+
+// All corners drawn in one colour, as [along the platforms, up from the rails, across], in the metres of the station.
+function painted(st, hex, part = 'outer') {
+  const want = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], { tx, tz } = st.st, out = [];
+  for (const { geometry: { attributes: { position: p, aPaint: c } } } of st[part].objects) {
+    for (let i = 0; c && i < c.count; i++) {
+      if (want.some((v, k) => c.array[i * c.itemSize + k] !== v)) continue;
+      const x = p.getX(i), z = p.getZ(i);
+      out.push([x * tx + z * tz, p.getY(i), z * tx - x * tz]);
+    }
+  }
+  return out;
+}
+
+// The shared code hangs a poster on the back wall of each platform, 8.5 m apart from 5 m inside the ends: one hangs in the middle. A post of the
+// roof once stood 7 cm in front of it and hid a third of it. The posts keep clear now, and two stand beside the middle one.
+test('Abdullah Hukum: no post of the roof stands within 0.7 m of a poster on the back wall, and a post stands on each side of the middle one', () => {
+  const k = built('KJ17', undefined, file);
+  // The middles of the groups of numbers that lie no more than gap apart.
+  const groups = (list, gap) => {
+    const us = [...list].sort((a, b) => a - b), out = [];
+    for (let i = 0, from = 0; i < us.length; i++) {
+      if (i === us.length - 1 || us[i + 1] - us[i] > gap) { out.push((us[from] + us[i]) / 2); from = i + 1; }
+    }
+    return out;
+  };
+  for (const side of [-1, 1]) {
+    const back = (c) => c.filter(([, , v]) => v * side > 7.7 && v * side < 8.4);
+    // A poster hangs on a dark panel 1.1 m wide, 1.2 m over the platform; a post of the roof is a blue box that stands on the platform.
+    const posters = groups(back(painted(k, 0x2a2e33, 'inner')).filter(([, y]) => Math.abs(y - (FLOOR + 1.2)) < 0.01).map((c) => c[0]), 2);
+    const posts = groups(back(painted(k, 0x2447a0, 'outer')).filter(([, y]) => Math.abs(y - FLOOR) < 0.01).map((c) => c[0]), 0.5);
+    assert.ok(posters.length >= 4, `${posters.length} posters on side ${side}`);
+    assert.ok(posts.length >= 8, `${posts.length} posts on side ${side}`);
+    assert.ok(posters.some((u) => Math.abs(u) < 0.1), `side ${side}: a poster in the middle`);
+    for (const p of posts) for (const q of posters) assert.ok(Math.abs(p - q) >= 0.7, `side ${side}: a post at ${p.toFixed(2)} stands ${Math.abs(p - q).toFixed(2)} m from the poster at ${q.toFixed(2)}`);
+    assert.ok(posts.some((u) => u > 0 && u < 3.3) && posts.some((u) => u < 0 && u > -3.3), `side ${side}: a post on each side of the middle poster`);
   }
 });
