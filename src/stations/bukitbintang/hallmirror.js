@@ -43,8 +43,6 @@ export const alongside = (list) => (list.length === 1 ? `(${n(list[0][1])} + ${n
 // Numbers in a row, for the program.
 const vec = (...x) => `vec${x.length}(${x.map(n).join(', ')})`, many = (type, list) => `${type}[${list.length}](${list.join(', ')})`;
 
-export const HALL_FLOOR = FLOORS.hall - 0.02; // from here up it is the hall
-
 export const HALL_MIRROR = /* glsl */ `
 const float HF = ${n(FLOORS.hall)}, HR = ${n(FLOORS.hall + hall.high)}, HN = ${n(HALL_WALL)}, HS = ${n(RED)}, ROW = ${n(COLUMNS.v)}, HLONG = ${n(COLUMNS.long / 2)}, HWIDE = ${n(COLUMNS.wide / 2)};
 const float ROWS[${rows.length}] = float[${rows.length}](${rows.map(({ v }) => n(v)).join(', ')}); // the columns, the first one is the long row

@@ -548,7 +548,7 @@ export function richMaterial(key, { options = {}, vertexTop = '', vertex = '', n
   });
 }
 
-// See-through panes. The colour is what they add, the light of the sky does the rest.
+// See-through panes. The colour is what they add, the light of the sky does the rest: less of it with `tint`, how clean the glass is.
 export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', normal = '' } = {}) {
   return tune(lambert({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), `glass-${key}`, {
     vertexTop: RICH_VERTEX + vertexTop,
@@ -560,10 +560,10 @@ export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', norm
       vec3 wn = transpose(mat3(viewMatrix)) * normal, dir = normalize(vFar);
       vec3 r = reflect(dir, wn);
       float fres = pow(1.0 - abs(dot(dir, wn)), 3.0);
-      float lit = vInfo.z / 255.0;
+      float lit = vInfo.z / 255.0, dull = 1.0 - vInfo.w / 255.0;
       vec3 seen = mix(skyLight(vec3(r.x, max(r.y, 0.0), r.z)) * smoothstep(-0.1, 0.2, r.y), vec3(0.35), step(0.02, lit));
-      totalEmissiveRadiance += seen * (0.10 + 0.9 * fres);
-      diffuseColor.a = min(1.0, diffuseColor.a + fres * 0.6);
+      totalEmissiveRadiance += seen * (0.10 + 0.9 * fres) * dull;
+      diffuseColor.a = min(1.0, diffuseColor.a + fres * 0.6 * dull);
     }`,
   });
 }

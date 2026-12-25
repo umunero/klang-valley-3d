@@ -20,6 +20,11 @@ export const COLUMN = { half: COLUMNS.long / 2, deep: GLASS - COLUMNS.v + COLUMN
 // a dark groove.
 export const LOW = { high: DOOR.top, to: 2.44, tall: 1.935, gap: 2.58 };
 export const LINES = { near: 0.355, thin: 0.055, far: 1.5, wide: 0.06, groove: [0.6, 0.71] };
+// Above platform 1 the ceiling is open twice, for the escalators to the hall. Round both openings it is smooth and low, as along the doors: up to
+// `side` metres from the doors, and over a strip at the east end. At the west end it rises along the pair of escalators, over `rise` metres, to a white wall. Beside
+// it runs a black gap, and panes of glass hang round the opening, so far from the doors and down to `down` over the floor. [P: a film, its
+// camera worked out at four places]
+export const OPEN = { side: 3.3, gap: 0.08, strip: 0.75, rise: 2.65, glass: 3.46, down: 2.42 };
 // The round lamps between the slats: along the platform, one at every column and two in between by each of them, and metres from the doors.
 export const LAMPS = { every: EVERY * 0.75, first: 0, rows: [3.25, 6.2, 9.15] };
 // Where smooth panels with slots hang instead of slats, along the lower platform and the upper one: at both ends, and beside the open
@@ -28,7 +33,7 @@ export const SMOOTH = [[[PLATFORM.u0, -33.9], [-22.6, SHAFT.u0], [SHAFT.u1, 22.6
 export const SLOTS = [[2.86, 3.15], [4.95, 5.25], [7.15, 7.45], [9.1, 9.4]];
 export const REDFROM = BEHIND.upper.at(-1)[0]; // from here to the west the wall behind the platforms is the red one
 // Colours that several of the files use, by eye.
-export const TONE = { white: 0xdedfdc, granite: 0xb5b1a8, stone: 0x2c2b2b, skirt: 0x141416, frame: 0x24272a, pane: 0x0b0c0f, steel: 0xb0b2b1, sheet: 0xc8c1b6, panel: 0x6f675d, smooth: 0x665c50, dark: 0x1b1b1b, lamp: 0xfff8ea };
+export const TONE = { white: 0xdedfdc, granite: 0xc5c2b9, stone: 0x464544, skirt: 0x141416, frame: 0x24272a, pane: 0x0b0c0f, steel: 0xb0b2b1, sheet: 0xc4c1ba, panel: 0x6f675d, smooth: 0x665c50, dark: 0x1b1b1b, lamp: 0xfff8ea };
 // The high middle of the lower platform: how far from the doors the wall over them stands, and the two white beams across, along the
 // platform and up.
 export const HIGH = { wall: 2.14, beams: [[-5.2, -3.05], [3.05, 5.2]], beam: [5.5, 7.1], landing: -7.3 };

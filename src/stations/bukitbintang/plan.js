@@ -113,12 +113,13 @@ export const CLOSED = [[PLATFORM.u0, RED], [-33.3, RED], ...BEHIND.lower.slice(0
 export const LIFTDOOR = -31.65; // the middle of its door on both platforms, in the back wall of the niche
 
 export const HALL_RED = [-18.5, 20.4]; // so far the wall at RED is the red one. The rest of the hall is white. [M, P]
-// The hall: its walls, corner by corner, from the way to Pintu A along the long wall to Lot 10 and back. [M, simplified]
+// The hall: its walls, corner by corner, from the way to Pintu A along the long wall to Lot 10 and back. [M, simplified] At the far end the map counts
+// rooms to it that lie behind walls: one behind the roller shutter beside Pintu E, and the shaft of the lift to the street. There it is as in a film. [P]
 export const HALL = [
   [67.1, 9.9], [67.1, 5.6], [64.3, 3], [57, HALL_WALL], [-66.7, HALL_WALL], [-68.8, 5.2], // the long wall
   [-70.1, 9.6], [-74.5, 7.8], [-75, 5.9], // the way to Pintu F
-  [-99.4, 6.2], [-120.9, 6.4], [-120.9, 3.4], // the way to Pintu E
-  [-126.4, 3.2], [-126.5, -2.7], [-135.2, -2.7], [-135.2, -4.8], [-143.6, -5], [-146.1, -7.3], [-146.1, -11.1], [-140.9, -11.2], [-140.9, -14.7], // the end, with the lift to the street
+  [-99.4, 6.2], [-120.9, 6.4], [-120.9, -3.2], // the way to Pintu E, whose stairs begin in the last wall
+  [-135.2, -3.2], [-135.2, -4.8], [-138.7, -4.8], [-138.7, -11.1], [-135.2, -11.1], [-135.2, -14.7], // the end: the bay with the tea shop, the lift to the street
   [-100.5, -15], [-89.6, -3.9], [-68.8, -4.4], // Pintu D, and the narrow part below the crossing
   [-66.8, -11.2], [-65.7, -13.2], [-63.8, -13.2], [-63.8, -15], [-58, -15], [-57.9, -13.5], [-56.6, -9.4], // the bay with the shop. Behind its counter nobody gets
   [-48.6, -9.5], [-42.4, -9.5], [-42, -9.85], // the office with the round desk before it [P]
@@ -127,6 +128,9 @@ export const HALL = [
   [HALL_RED[1], -10.4], [36.8, -10.4], [36.8, -15.4], [52.6, -15.4], [52.6, -12.4], [51.1, -11.8], [51.3, -3.6], [54, -1.3], // Pintu C, the lift to the street
   [65.9, -1.4], [71.1, 3.7], [71.6, 9.9], // the way to Pintu A
 ];
+
+// The way up to Pintu D stands in the hall as a white box, open to the west.
+export const BOX = [[-123, -14.75], [-110.2, -14.9], [-110.2, -8.8], [-123, -9.8]];
 
 // The ticket gates: rows across the hall, from v0 to v1. Between them one has paid. aisles: the middles of the lanes one walks through, wide:
 // at which ends of a row lies a wide one, for wheelchairs. counter: the half round desk beside it, with its back at a wall. fences: railings

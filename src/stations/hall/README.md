@@ -10,7 +10,7 @@ thing looks: 0 along the platform, `Math.PI / 2` across it. Those with a star ar
 | --- | --- |
 | [open.js](open.js) | `*open(t, hall)`: floor, walls and ceiling of a hall with any outline. `railing(t, F, from, to)`: glass between steel posts |
 | [outline.js](outline.js) | `pieces(rings)` cuts a floor with openings into pieces, `edges(rings, gaps)` gives its walls, `within(rings, u, v)` whether a place is inside |
-| [flights.js](flights.js) | `*escalator(t, { foot, top, y0, y1, … })` and `*stairs(…)` that people really walk on, with what is closed below them |
+| [flights.js](flights.js) | `*escalator(t, { foot, top, y0, y1, … })` and `*stairs(…)` that people really walk on, with what is closed below them. With `bare: true` an escalator is only steps, glass and handrails: the station draws its sides and what one sees from below itself, as in [bukitbintang/under.js](../bukitbintang/under.js) |
 | [ways.js](ways.js) | `*wayUp(t, hall, { at, dir, half, lanes, rise, … })`: a way to the street with escalators, stairs and daylight |
 | [fittings.js](fittings.js) | What stands and hangs there: gates, the round desk, columns, machines, a kiosk, a shop, lockers, doors, frames, signs |
 | [plates.js](plates.js) | Boards that paint themselves: `plate(rows, size)` for signs, `list(title, rows, size)`, `notice('lines' \| 'area' \| 'times', size)`, `FITTINGS` |

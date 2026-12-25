@@ -13,8 +13,8 @@ const { by, stations, world } = await import('./place.js'), { look } = await imp
 const st = by('KG18A'), s = stations.list[st.id], F = FLOORS.hall;
 
 // As on strong devices: the rooms get a surface of their own as soon as its program is made.
-let made = null;
-stations.ready = async (material) => { made ??= material; return material; };
+const made = [];
+stations.ready = async (material) => { made.push(material); return material; };
 stations.need(s);
 for (let i = 0; i < 400 && s.inner.own[0].material === stations.room; i++) await new Promise((done) => setTimeout(done, 5));
 
@@ -105,7 +105,7 @@ test('the program of the mirror knows the hall, and all its numbers are numbers'
   // Words that this language keeps for itself: a graphics chip refuses the whole program, and the hall is black.
   const kept = HALL_MIRROR.replace(/\/\/.*/g, '').match(/\b(flat|long|short|double|half|fixed|input|output|common|partition|active|filter|sample|patch|smooth|centroid|resource|class|union|enum|template|this|packed|goto|inline|static|public|extern|interface|using|cast|namespace|volatile|varying|attribute)\b/g);
   assert.deepEqual(kept, null);
-  assert.ok(made, 'its program is made before one comes up');
+  assert.equal(made.length, 4, 'its programs are made before one comes up');
 });
 
 test('the mirror knows every row of lamps in the ceiling, and none where there is no hall', async () => {
@@ -134,13 +134,19 @@ test('the mirror knows where the walls along the hall stand, also outside the ga
 });
 
 // Windows writes a function out anew at every place that calls it: for a while this program took 45 seconds to be made. On a Mac nobody sees that.
-test('the program of the mirrors stays short on Windows: it looks into the room and into the hall at one place each', async () => {
-  const { ShaderLib: { lambert } } = await import('three'), program = { uniforms: {}, vertexShader: lambert.vertexShader, fragmentShader: lambert.fragmentShader };
-  made.onBeforeCompile(program);
-  const text = program.fragmentShader.replace(/\/\/.*$/gm, ''), calls = (name) => text.split(`${name}(`).length - 2; // without the place where it stands itself
-  for (const name of ['roomSeen', 'hallSeen', 'lanesSeen', 'shinesSeen', 'shinesOn', 'columnSeen', 'roomLight']) assert.ok(calls(name) >= 1, `${name} is never asked`);
-  assert.equal(calls('roomSeen'), 1);
-  assert.equal(calls('hallSeen'), 1);
+test('the programs of the mirrors stay short on Windows: each looks into the room and into the hall at one place at most, and has nothing of the others', async () => {
+  const { ShaderLib: { lambert } } = await import('three'), [hall, platforms, steel, doors] = made.map((material) => {
+    const program = { uniforms: {}, vertexShader: lambert.vertexShader, fragmentShader: lambert.fragmentShader };
+    material.onBeforeCompile(program);
+    return program.fragmentShader.replace(/\/\/.*$/gm, '');
+  });
+  const calls = (text, name) => (text.match(new RegExp(`(?<!(?:void|float|vec[234]) )\\b${name}\\(`, 'g')) ?? []).length; // without the place where it stands itself
+  const counts = (text) => ['roomSeen', 'hallSeen', 'roomLight', 'hallLook', 'steelLook'].map((name) => calls(text, name));
+  assert.deepEqual(counts(hall), [0, 1, 0, 1, 0]);
+  assert.deepEqual(counts(platforms), [1, 0, 1, 0, 0]);
+  assert.deepEqual(counts(steel), [1, 1, 1, 0, 1]);
+  assert.deepEqual(counts(doors), [1, 0, 0, 0, 0]);
+  for (const text of [platforms, doors]) assert.ok(!text.includes('SHINEAT'), 'only those that show the hall know it');
 });
 
 test('the mirror finds the next column wherever the columns stand', async () => {

@@ -113,8 +113,8 @@ const empty = {
     between(g, 52);
   },
 };
-const keluar = hanging((g, y) => {
-  arrow(g, 40, y, 24, 0);
+const wayOut = (turn) => hanging((g, y) => {
+  arrow(g, 40, y, 24, turn);
   const long = say(g, 'Keluar', 80, y + 2, 58, { weight: 700 });
   say(g, 'Way Out', 80 + long + 18, y + 2, 58, { weight: 400, color: ORANGE, style: 'italic' });
 });
@@ -130,9 +130,9 @@ const toTrain = (number, to, turn) => hanging((g, y, w) => {
 
 // left: which way its arrow points. Right over a way out it has none.
 const exit = (left) => ({
-  w: 230, h: 70,
+  w: 230, h: 64,
   paint(g, w, h) {
-    area(g, '#0f7a55', 0, 0, w, h);
+    area(g, '#0f8a4c', 0, 0, w, h);
     if (left === null) return say(g, 'KELUAR', w / 2, h / 2 + 3, 54, { weight: 600, color: '#ffffff', align: 'center', max: w - 20 });
     say(g, 'KELUAR', left ? w - 10 : 10, h / 2 + 3, 50, { weight: 600, color: '#ffffff', align: left ? 'right' : 'left', max: w - 66 });
     arrow(g, left ? 32 : w - 32, h / 2, 22, left ? -0.5 : 0.5, '#ffffff');
@@ -218,6 +218,47 @@ const post = (number, to, stations) => ({
     g.strokeRect(40, h - 118, w - 80, 78);
     for (const [px, py, pw, ph] of [[48, 110, 140, 6], [48, 96, 60, 14], [122, 92, 66, 18], [48, 66, 34, 18], [94, 62, 94, 14]]) area(g, '#a9a8a2', px, h - py, pw, ph);
     disc(g, '#d3302a', w / 2, h - 80, 6);
+  },
+});
+
+// ---------- the coach for women only ----------
+
+// Half a woman from the front, for the edge of a door: from her middle to one side and from her head down, as shares of her height.
+const HEAD = Array.from({ length: 9 }, (_, i) => { const a = (i / 8 - 0.5) * Math.PI; return [Math.cos(a) * 0.105, 0.105 + Math.sin(a) * 0.105]; });
+export const WOMAN = [...HEAD, [0.004, 0.225], [0.105, 0.23], [0.14, 0.265], [0.238, 0.575], [0.224, 0.612], [0.186, 0.6], [0.112, 0.38], [0.195, 0.715], [0.082, 0.715], [0.082, 0.965], [0.062, 0.995], [0.02, 0.995], [0.004, 0.965]];
+// All of her. x: her middle, y: the top of her head, tall: how tall she is. She can lie, with a turn.
+function woman(g, x, y, tall, color = '#ffffff') {
+  shape(g, color, ...WOMAN.map(([p, q]) => [x + p * tall, y + q * tall]), ...WOMAN.map(([p, q]) => [x - p * tall, y + q * tall]).reverse());
+}
+const PINK = '#d24a78', WORDS = { color: '#ffffff' };
+const women = {
+  w: 544, h: 144,
+  paint(g, w, h) {
+    area(g, PINK, 0, 0, w, h);
+    // Five of them, the ones outside paler
+    for (const [i, share] of [[-2, 0.35], [2, 0.35], [-1, 0.6], [1, 0.6], [0, 1]]) woman(g, 56 + i * 17, 42 - share * 8, 62 + share * 16, `rgba(255, 255, 255, ${share})`);
+    const x = 118, long = say(g, 'Koc ', x, 58, 38, { ...WORDS, weight: 600 });
+    say(g, 'WANITA SAHAJA', x + long + 2, 58, 45, { ...WORDS, weight: 700, max: w - x - long - 12 });
+    say(g, 'WOMEN ONLY Coach', x + 34, 99, 31, { ...WORDS, weight: 500, style: 'italic', max: w - x - 60 });
+  },
+};
+// On the floor, for those who look at the doors. left: it lies to the left of a door, and the words are beside the door.
+const sticker = (left) => ({
+  w: 200, h: 208,
+  paint(g, w, h) {
+    area(g, PINK, 0, 0, w, h);
+    g.strokeStyle = '#ffffff';
+    g.lineWidth = 2.5;
+    g.strokeRect(9, 9, w - 18, h - 18);
+    const x = left ? w - 94 : 18, edge = left ? w - 9 : 9, to = left ? -1 : 1;
+    woman(g, left ? 60 : w - 60, 24, 160);
+    shape(g, '#ffffff', [edge, 9], [edge + to * 46, 9], [edge, 55]);
+    say(g, 'Koc', x, 78, 16, { ...WORDS, weight: 500, max: 74 });
+    say(g, 'WANITA', x, 97, 25, { ...WORDS, weight: 700, max: 76 });
+    say(g, 'SAHAJA', x, 118, 17, { ...WORDS, weight: 500, max: 76 });
+    area(g, '#ffffff', x, 130, 74, 2);
+    say(g, 'WOMEN', x, 147, 25, { ...WORDS, weight: 700, max: 76 });
+    say(g, 'ONLY Coach', x, 168, 16, { ...WORDS, weight: 500, max: 76 });
   },
 });
 
@@ -406,13 +447,13 @@ const small = {
 
 export const rooms = {
   door1: door('1', 'Kajang', 1, false), door2: door('2', 'Kwasa Damansara', -1, true),
-  rows: empty, keluar, rightTo1: toTrain('1', 'Kajang', 0.5), rightTo2: toTrain('2', 'Kwasa Damansara', 0.5), leftTo1: toTrain('1', 'Kajang', -0.5), leftTo2: toTrain('2', 'Kwasa Damansara', -0.5),
+  rows: empty, keluar: wayOut(0), outLeft: wayOut(-0.5), outRight: wayOut(0.5), rightTo1: toTrain('1', 'Kajang', 0.5), rightTo2: toTrain('2', 'Kwasa Damansara', 0.5), leftTo1: toTrain('1', 'Kajang', -0.5), leftTo2: toTrain('2', 'Kwasa Damansara', -0.5),
   upTo1: toTrain('1', 'Kajang', 0), downTo2: toTrain('2', 'Kwasa Damansara', 1),
   exitLeft: exit(true), exitRight: exit(false), exitHere: exit(null), liftOut, liftLeft: lift(true), liftRight: lift(false), liftAhead: lift(null),
   post1: post('1', 'Kajang', SOUTH), post2: post('2', 'Kwasa Damansara', NORTH),
+  women, womanLeft: sticker(true), womanRight: sticker(false), pink: { w: 8, h: 8, paint: (g, w, h) => area(g, PINK, 0, 0, w, h) },
   ...adverts, ...small,
 };
-export const WIDE = ['evening', 'batik', 'food'], TALL = ['gate', 'silent', 'rain'];
 
 // The displays over the platforms, for `display` in the rooms of the station: blue, with the next three trains of one platform. Both platforms
 // share one picture, side by side.

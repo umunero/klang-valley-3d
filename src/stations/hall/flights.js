@@ -299,7 +299,7 @@ export function* stairs(t, flight) {
       b.use(tread, KIND.stone, { lit: LIT });
       for (const [s, e, y] of some) if (e > s) b.box(s + edge, e, y, y, -half, half, 'Y');
       b.use(front, KIND.stone, { lit: LIT });
-      for (const q of some) { const [s, , y] = q, x = q === treads.at(-1) ? s - 0.005 : s; b.face([[x, y - r, -half], [x, y - r, half], [x, y, half], [x, y, -half]]); } // the last one before the edge of the floor
+      for (const q of some) { const [s, , y] = q, x = q === treads.at(-1) ? s - 0.005 : s; b.face([[x, y - r, -half], [x, y - r, half], [s, y, half], [s, y, -half]]); } // the last one before the edge of the floor, and up to it
       if (!edge) return;
       b.use(line, KIND.paint, { lit: LIT });
       for (const [s, e, y] of some) if (e > s) b.box(s, s + edge, y, y, -half, half, 'Y');
