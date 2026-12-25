@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { open } from '../src/stations/hall/open.js';
+import { KIND } from '../src/world/build.js';
 import { within } from '../src/stations/hall/outline.js';
 import { heights, stage, walk } from './stage.js';
 
@@ -145,4 +146,45 @@ test('the station knows how far the hall reaches, or people would stop at the ed
 test('weak devices get much less to draw', () => {
   assert.ok(low.b.idx.length < hall.b.idx.length * 0.6, `${low.b.idx.length / 3} of ${hall.b.idx.length / 3} triangles`);
   assert.deepEqual(low.walls, hall.walls);
+});
+
+test('lines of light that are far apart are all there on weak devices too, and between two of them lies a dark joint', () => {
+  const lines = (every, plain, joint) => {
+    const { b } = stage((t) => open(t, { ...plan, ceiling: { ...plan.ceiling, lines: [{ u0: 25, u1: 25 + every * 4, v0: 1, v1: 5, every, joint }] } }), { plain }), out = { light: new Set(), dark: new Set() };
+    for (let i = 0; i < b.idx.length; i += 6) { // one flat piece looking down at a time
+      const c = [...new Set(b.idx.slice(i, i + 6))].map((n) => [b.pos[n * 3], b.pos[n * 3 + 1], b.pos[n * 3 + 2], b.paint[n * 4 + 3], b.paint[n * 4]]), us = c.map((q) => q[0]), wide = Math.max(...us) - Math.min(...us);
+      if (wide > 0.2 || wide < 0.01 || !c.every((q) => Math.abs(q[1] - c[0][1]) < 1e-6 && q[1] > F + HIGH - 0.1 && q[1] < F + HIGH)) continue;
+      out[c[0][4] > 200 ? 'light' : 'dark'].add(((Math.max(...us) + Math.min(...us)) / 2).toFixed(2));
+    }
+    return [[...out.light], [...out.dark]].map((l) => l.map(Number).sort((a, d) => a - d));
+  };
+  assert.deepEqual(lines(3.5, false, 0.03), [[26.75, 30.25, 33.75, 37.25], [28.5, 32, 35.5]]);
+  assert.deepEqual(lines(3.5, true, 0.03), [[26.75, 30.25, 33.75, 37.25], []]);
+  assert.equal(lines(2, false)[0].length, 4);
+  assert.equal(lines(2, true)[0].length, 2);
+});
+
+test('the round lamps shine, also beside lines of light with dark joints between them', () => {
+  const lamps = [{ at: [30, 2] }, { at: [30, 13] }], { b } = stage((t) => open(t, { ...plan, ceiling: { ...plan.ceiling, lamps, lines: [{ u0: 26, u1: 40, v0: 4, v1: 6, every: 3.5, joint: 0.03 }] } }));
+  for (const { at: [u, v] } of lamps) {
+    const own = [...b.idx].filter((n) => Math.hypot(b.pos[n * 3] - u, b.pos[n * 3 + 2] - v) < 0.12 && b.pos[n * 3 + 1] > F + HIGH - 0.1);
+    assert.ok(own.length > 12 && own.every((n) => b.paint[n * 4] > 200 && b.paint[n * 4 + 3] > 200), `the lamp at ${u}, ${v}`);
+  }
+});
+
+test('a floor of panels has a joint every `tile` metres, in all its fields that have no look of their own', () => {
+  const { b } = stage((t) => open(t, { ...plan, floor: { color: 0xcfc6b4, kind: KIND.panel, tile: 0.6, parts: [{ u0: 6, u1: 24, v0: 0, v1: 6.5, color: 0x222222, kind: KIND.stone }, { u0: 34, color: 0x777777 }] } }));
+  const per = new Map(); // of the panels of a wall one is 1.2 m wide and 0.9 m high
+  for (let i = 0; i < b.idx.length; i += 3) {
+    const c = [0, 1, 2].map((k) => b.idx[i + k]), at = c.map((n) => [b.pos[n * 3], b.pos[n * 3 + 2], b.uv[n * 2], b.uv[n * 2 + 1]]);
+    if (!c.every((n) => Math.abs(b.pos[n * 3 + 1] - F) < 1e-6 && b.dir[n * 4 + 1] > 100)) continue;
+    const color = b.paint[c[0] * 4], kind = b.info[c[0] * 4];
+    for (const [p, q] of [[0, 1], [1, 2]]) {
+      if (Math.abs(at[p][0] - at[q][0]) > 0.5) per.set(`${color} ${kind} along`, (at[p][3] - at[q][3]) / (at[p][0] - at[q][0]));
+      if (Math.abs(at[p][1] - at[q][1]) > 0.5) per.set(`${color} ${kind} across`, (at[p][2] - at[q][2]) / (at[p][1] - at[q][1]));
+    }
+  }
+  for (const [color, kind, along, across] of [[0xcf, KIND.panel, 0.9 / 0.6, 1.2 / 0.6], [0x77, KIND.panel, 0.9 / 0.6, 1.2 / 0.6], [0x22, KIND.stone, 1, 1]]) {
+    assert.ok(Math.abs(per.get(`${color} ${kind} along`) - along) < 1e-4 && Math.abs(per.get(`${color} ${kind} across`) - across) < 1e-4, JSON.stringify([...per]));
+  }
 });

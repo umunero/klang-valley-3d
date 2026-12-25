@@ -48,18 +48,21 @@ function split(outline, parts, holes) {
 function* floors(t, { y: F, floor }, shape) {
   const { b, own = b } = t, { parts, rest } = split(shape[0], floor.parts ?? [], shape.slice(1));
   for (const q of pieces(shape, LAP)) t.floor(q.map(([u, v]) => [u, F, v]));
-  for (const { rings, color, kind, shine = floor.shine ?? 1 } of [{ rings: rest, ...floor }, ...parts]) {
+  for (const { rings, color, kind = floor.kind ?? KIND.tile, shine = floor.shine ?? 1 } of [{ rings: rest, ...floor }, ...parts]) {
     yield;
+    // tile: how long one tile is, when the floor has the calm surface of the panels. There one is 1.2 x 0.9 m.
+    const [p, r] = kind === KIND.panel && floor.tile ? [1.2 / floor.tile, 0.9 / floor.tile] : [1, 1];
     // shine: below 1 it mirrors less of the lamps. That depends on its light (materials.js), so the rest of its light comes as glow.
     const all = floor.lit ?? LIT, lit = shine < 1 && own === b ? Math.min(all, shine / 1.6) : all;
-    own.use(color, kind ?? KIND.tile, { lit, glow: (all - lit) / 2.4 });
+    own.use(color, kind, { lit, glow: (all - lit) / 2.4 });
     // The tiles mirror rows of lamps along their first direction. The lines of light run across the hall, so that is across it too.
-    for (const q of pieces(rings)) flat(own, q.map(([u, v]) => [u, F, v]), UP, q.map(([u, v]) => [v, u]));
+    for (const q of pieces(rings)) flat(own, q.map(([u, v]) => [u, F, v]), UP, q.map(([u, v]) => [v * p, u * r]));
   }
 }
 
 // parts: fields with a look of their own. `up`: so much higher or lower than the rest. `slats`: beams across the hall, so many metres from one to the
-// next, under a dark ceiling. lines: strips of light across the hall. holes: where stairs to the street go through it.
+// next, under a dark ceiling. lines: strips of light across the hall, and `joint` metres wide a dark gap between two of them. holes: where stairs
+// to the street go through it.
 function* ceilings(t, { y: F, high, ceiling }, shape) {
   const { b, plain } = t, R = F + high, { parts, rest } = split(shape[0], ceiling.parts ?? [], [...shape.slice(1), ...(ceiling.holes ?? [])]);
   const cover = (rings, y, across) => { for (const q of pieces(rings)) flat(b, q.map(([u, v]) => [u, y, v]), DOWN, across ? q.map(([u, v]) => [v, u]) : null); };
@@ -85,23 +88,22 @@ function* ceilings(t, { y: F, high, ceiling }, shape) {
     if (Math.abs(top - R) > 0.005) sides(b, rings[0], shape, y, top, R + (ceiling.up ?? 0));
   }
   yield;
-  b.use(LAMP, 0, { glow: 0.95 });
-  for (const { u0, u1, v0, v1, every, up = 0 } of ceiling.lines ?? []) {
-    const step = plain ? every * 2 : every, n = Math.max(1, Math.round((u1 - u0) / step));
-    for (let i = 0; i < n; i++) {
-      const u = u0 + ((u1 - u0) * (i + 0.5)) / n;
-      for (const [a, c] of spans([shape[0], ...shape.slice(1), ...(ceiling.holes ?? [])], u)) {
-        const [p, q] = [Math.max(a + 0.35, v0), Math.min(c - 0.35, v1)];
-        if (q - p > 0.6) b.box(u - 0.04, u + 0.04, R + up - 0.03, R + up, p, q, 'yxXzZ');
-      }
-    }
+  for (const { u0, u1, v0, v1, every, joint, up = 0 } of ceiling.lines ?? []) {
+    const n = Math.max(1, Math.round((u1 - u0) / (plain && every < 3 ? every * 2 : every))), at = (i) => u0 + ((u1 - u0) * i) / n;
+    const across = (u, draw) => { for (const [a, c] of spans([shape[0], ...shape.slice(1), ...(ceiling.holes ?? [])], u)) { const [p, q] = [Math.max(a + 0.35, v0), Math.min(c - 0.35, v1)]; if (q - p > 0.6) draw(p, q); } };
+    b.use(LAMP, 0, { glow: 0.95 });
+    for (let i = 0; i < n; i++) { const u = at(i + 0.5); across(u, (p, q) => b.box(u - 0.04, u + 0.04, R + up - 0.03, R + up, p, q, 'yxXzZ')); }
+    if (!joint || plain) continue;
+    b.use(0x1b1a1a, KIND.paint, { lit: 0.5 });
+    for (let i = 1; i < n; i++) { const u = at(i); across(u, (p, q) => b.box(u - joint / 2, u + joint / 2, R + up - 0.006, R + up, p, q, 'y')); }
   }
+  b.use(LAMP, 0, { glow: 0.95 });
   for (const [i, { at, up = 0 }] of (ceiling.lamps ?? []).entries()) {
     if (i % 40 === 0) yield;
     spot(b, at, R + up);
   }
   // Long dark beams under it.
-  b.use(0x17181a, KIND.paint, { lit: LIT });
+  b.use(0x232224, KIND.paint, { lit: LIT });
   for (const [u0, u1, v0, v1, deep] of ceiling.beams ?? []) b.box(u0, u1, R - deep, R + 0.02, v0, v1, 'xXyzZ');
 }
 
@@ -124,7 +126,7 @@ function spot(b, [u, v], y) {
 }
 
 // White shiny panels with a dark foot and a dark band that leans over to the ceiling. gaps: where a way begins. leave: walls that somebody
-// else draws, as rectangles their middle lies in; people still bump into them.
+// else draws, as rectangles their middle lies in; people still bump into them. wall.smooth: such rectangles for walls without joints.
 function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
   const { b: usual, own: b = usual } = t, R = F + high, foot = 0.25, band = wall.band === undefined ? 0 : 0.42, lean = band * 1.25, joint = 0.9 / (wall.joint ?? 2.3);
   const all = edges(shape, [...gaps, ...behind(shape)]).map((e) => ({ ...e, drawn: !leave.some((box) => boxed(middle([e.a, e.b]), box)) }));
@@ -138,7 +140,7 @@ function* walls(t, { y: F, high, wall, gaps = [], leave = [] }, shape) {
     const at = (end, { into }, off, y) => [end[0] + into[0] * off, y, end[1] + into[1] * off];
     const sheet = (y0, y1, off = 0, over = off) => flat(b, [at(a, p, off, y0), at(c, q, off, y0), at(c, q, over, y1), at(a, p, over, y1)], out,
       [[0, (y0 - F) * joint], [long, (y0 - F) * joint], [long, (y1 - F) * joint], [0, (y1 - F) * joint]]);
-    b.use(wall.color, wall.kind ?? KIND.panel, { lit: wall.lit ?? LIT });
+    b.use(wall.color, wall.smooth?.some((box) => boxed(middle([a, c]), box)) ? KIND.paint : wall.kind ?? KIND.panel, { lit: wall.lit ?? LIT });
     sheet(F + foot - 0.1, R + 0.3); // it goes on behind its foot, which stands a little before it
     b.use(wall.skirting ?? 0x17171a, KIND.paint, { lit: LIT });
     sheet(F, F + foot, 0.012);
