@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { clamp, sum } from '../core/math.js';
+import { resting } from '../core/settle.js';
 import { stationLayout } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { CAST } from '../world/citylight.js';
@@ -77,8 +78,8 @@ export class Tracks {
     this.beam = network.lines.findIndex((l) => l.type === 'Monorail');
     this.material = richMaterial('track');
     this.inside = richMaterial('tunnel', { options: { side: THREE.DoubleSide } });
-    this.open = new THREE.Group(); // seen from outside
-    this.deep = new THREE.Group(); // seen only underground
+    this.open = resting(new THREE.Group()); // seen from outside
+    this.deep = resting(new THREE.Group()); // seen only underground
     world.surface.add(this.open);
     world.group.add(this.deep);
     this.deep.visible = false;

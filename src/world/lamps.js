@@ -20,7 +20,7 @@ export class Lamps {
     shape.instanceCount = 0;
     this.mesh = new THREE.Mesh(shape, lampMaterial());
     this.mesh.frustumCulled = false; // they stand all around
-    this.mesh.visible = false;
+    this.mesh.matrixAutoUpdate = this.mesh.visible = false;
     scene.add(this.mesh);
     this.last = null;
   }
@@ -44,6 +44,7 @@ export class Lamps {
       }
     }
     this.mesh.position.set(x, 0, z);
+    this.mesh.updateMatrix();
     this.mesh.geometry.instanceCount = k / 4;
     this.mesh.visible = k > 0;
     rows.clearUpdateRanges();

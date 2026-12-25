@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { REGIONS, TILE, WORLD, inWorld, tileKey } from '../../shared/geo.js';
 import { Chores } from '../core/chores.js';
 import { handheld } from '../core/settings.js';
+import { resting } from '../core/settle.js';
 import { dataUrl } from '../load.js';
 import { exactBitmapOf, paintsBehind } from './canvas.js';
 import { CAST } from './citylight.js';
@@ -74,9 +75,9 @@ export class World {
     this.cuts = new Map(); // the same with exact edges
     this.underground = false; // the player is below the ground
     this.showDeep = false; // tunnels are visible
-    this.group = new THREE.Group();
+    this.group = resting(new THREE.Group());
     scene.add(this.group);
-    this.surface = new THREE.Group(); // everything that is hidden while underground
+    this.surface = resting(new THREE.Group()); // everything that is hidden while underground
     this.group.add(this.surface);
 
     Object.assign(this, given);

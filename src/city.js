@@ -71,12 +71,17 @@ const CITY = {
     renderer.shadowMap.enabled = this.quality.shadows;
     this.picture = new Picture(renderer, this.quality);
     this.scene = new THREE.Scene();
-    this.scene.matrixWorldAutoUpdate = false; // see render()
+    this.scene.matrixWorldAutoUpdate = this.scene.matrixAutoUpdate = false; // see render()
     this.camera = new THREE.PerspectiveCamera(60, 1, 0.12, 70000);
     this.follow = new Follow(this.camera);
     if (this.turning) this.follow.speed = this.turning;
     this.spare = 3; // milliseconds per picture for work that can wait
     this.keepPace();
+    // Asking for the size at every picture would make the browser look through the whole page each time.
+    const resized = () => (this.resized = true);
+    addEventListener('resize', resized);
+    new ResizeObserver(resized).observe(renderer.domElement.parentElement);
+    resized();
     this.fit(); // programs want to know what kind of picture they paint, see programs.js
   },
 
@@ -177,11 +182,13 @@ const CITY = {
 
   // Makes the picture as large as its place on the screen.
   fit() {
-    const { renderer, camera } = this;
-    const c = renderer.domElement;
-    const w = c.parentElement.clientWidth, h = c.parentElement.clientHeight;
-    if (this.w !== w || this.h !== h || this.dpr !== window.devicePixelRatio) this.measured(w, h);
-    const { scale } = this;
+    const { renderer, camera } = this, c = renderer.domElement;
+    if (this.resized || this.dpr !== window.devicePixelRatio) {
+      const { clientWidth, clientHeight } = c.parentElement;
+      this.resized = false;
+      if (this.w !== clientWidth || this.h !== clientHeight || this.dpr !== window.devicePixelRatio) this.measured(clientWidth, clientHeight);
+    }
+    const { scale, w, h } = this;
     if (this.fits !== this.picture.w || this.ratio !== scale || this.high !== h) {
       this.ratio = scale;
       this.high = h;

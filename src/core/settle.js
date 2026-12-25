@@ -19,6 +19,12 @@ export function settle(o, moved = false) {
   for (let i = 0; i < children.length; i++) settle(children[i], moved);
 }
 
+// A group that stays where it is.
+export function resting(group) {
+  group.matrixAutoUpdate = false;
+  return group;
+}
+
 // For checks: how many things are drawn somewhere else than where they were put. That happens when
 // something has matrixAutoUpdate = false and moves without updateMatrix().
 export function misplaced(o, parent = null) {

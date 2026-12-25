@@ -3,6 +3,7 @@
 // coordinates (x along the platform, y above the rails, z to the right) and appears nearby only.
 
 import * as THREE from 'three';
+import { resting } from '../core/settle.js';
 import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onWay, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { CAST } from '../world/citylight.js';
@@ -38,8 +39,8 @@ const LEAF_NORMAL = `{ float nc = cos(aAt.w), ns = sin(aAt.w); objectNormal = ve
 export class Stations {
   constructor(network, world, tracks, quality) {
     Object.assign(this, { network, world, tracks, quality, shadows: quality.shadows });
-    this.open = new THREE.Group();
-    this.deep = new THREE.Group();
+    this.open = resting(new THREE.Group());
+    this.deep = resting(new THREE.Group());
     world.surface.add(this.open);
     world.group.add(this.deep);
     this.solid = richMaterial('station');

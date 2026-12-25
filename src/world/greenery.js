@@ -32,8 +32,7 @@ export class Greenery {
         mesh.castShadow = shadows;
       }
       mesh.receiveShadow = shadows;
-      mesh.frustumCulled = false;
-      mesh.visible = false;
+      mesh.frustumCulled = mesh.matrixAutoUpdate = mesh.visible = false;
       if (shade) {
         const first = new THREE.Mesh(g, this.materials.first);
         first.frustumCulled = first.matrixAutoUpdate = false;
@@ -113,6 +112,7 @@ export class Greenery {
 
   show({ mesh, rows, k }, x, z) {
     mesh.position.set(x, 0, z);
+    mesh.updateMatrix();
     mesh.geometry.instanceCount = k;
     mesh.visible = k > 0;
     rows.clearUpdateRanges();
