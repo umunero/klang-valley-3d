@@ -104,8 +104,9 @@ const made = walk({
     ...on('walkway 4', 8),
     ...on('gates', 3, 9),
     ...on('door of the hall', 5),
-    // In the raised hall, behind the door: the stairs to the two platforms lie along its walls, on both sides of the door.
-    // Before the stairs on the far side, where the way to the second platform turns: the stairs of the first one begin beside the door.
+    // In the raised hall, behind the door: the stairs of the first platform begin beside it, to the left, those of the second lie across
+    // the hall. The first board says which way the first platform is, before the door; the second stands where the way to the other turns.
+    ['door of the hall', 10.3, 0, [1, 0], ['high0'], ['low']],
     ['upper', -1.2, 7.6, [0, 1], ['high1'], ['low']],
   ],
 });
@@ -117,12 +118,6 @@ function mend(plan) {
     if (/^platform[12]$/.test(sign.part) && Math.abs(sign.u) === 30) sign.u = Math.sign(sign.u) * 24;
     // The signs before the escalators of the LRT: that of the escalator itself, 1.2 m behind it, hides their inner edge.
     if (sign.part === 'platform' && sign.over === 3.36) sign.v = Math.sign(sign.v) * 2.7;
-    // The sign over the door of the hall of Bukit Nanas names both platforms: the stairs of the first begin beside the door, to the
-    // left, and those of the second lie across the hall.
-    if (sign.part === 'upper' && Math.abs(sign.u) < 0.01 && sign.v < -8) {
-      sign.lines = 2;
-      if (!sign.back) sign.show = ['high0', 'high1'];
-    }
   }
   return plan;
 }
