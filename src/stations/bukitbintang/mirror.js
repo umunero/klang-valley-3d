@@ -1,12 +1,13 @@
 // The surfaces of the platforms of the MRT station Bukit Bintang on strong devices. The black polished stone, the glass, the steel and the
 // red panels there mirror the room: the program works out what a mirrored ray meets in a simple picture of the platforms (the doors
 // with their columns, screens and signs, the red wall with its pattern, the lines of light, the lamps, the high middle with its beams).
-// What lies above the floor of the ticket hall mirrors the hall, see hallmirror.js.
+// What lies above the floor of the ticket hall mirrors the hall, see hallmirror.js. There are three programs: for the hall, for the platforms and
+// for the steel. One for all was too much for a weak graphics chip: every picture took longer, wherever one looked.
 // The light is worked out too: bright under the lines and lamps, dim in the corners. Weak devices use the usual surface of rooms.
 
 import * as THREE from 'three';
 import { richMaterial } from '../../world/materials.js';
-import { HALL_FLOOR, HALL_MIRROR } from './hallmirror.js';
+import { HALL_MIRROR } from './hallmirror.js';
 import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, OPEN, REDFROM, SLOTS, SMOOTH, TONE } from './kit.js';
 import { BEHIND, BLACK, COLUMNS, DOORS, EDGE, FLOORS, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
 import { PATTERN } from './redwall.js';
@@ -37,8 +38,8 @@ const float EVERY = ${n(COLUMNS.every)}, GRID = ${n(DOORS)}, HALF = ${n(COLUMN.h
 const vec3 PINK = ${dim(PINK, 0.75)}, WARM = vec3(1.0, 0.975, 0.93), SHINE = WARM * 2.6; // a lamp in the mirror
 vec3 LAMP = WARM * 6.0; // the same on the platforms, less for what is not polished
 // What this place mirrors: from where a ray leaves it, which way it goes into the room of the platforms and into the hall, how much each is blurred, and
-// how much of what it meets is seen. A surface only writes that down. roomSeen() and hallSeen() are called once each, at the end of ROOM.light:
-// Windows writes such a function out anew at every place that calls it, and with six places it took 41 seconds to make this program instead of 7.
+// how much of what it meets is seen. A surface only writes that down. roomSeen() and hallSeen() are called at one place each, at the end of its program:
+// Windows writes such a function out anew at every place that calls it, and with six places it took 41 seconds to make the program instead of 7.
 vec3 seenFrom, roomRay = vec3(0.0), hallRay = vec3(0.0), seenShare = vec3(0.0);
 vec2 roomRough = vec2(0.05), hallRough = vec2(0.05);
 
@@ -436,14 +437,8 @@ const ROOM = {
         }
       }`,
   light: `{${PLACE}
-      float light = 0.0;
-      if (p.y > ${n(HALL_FLOOR)}) glow = hallLook(diffuseColor.rgb, vPaint.a, lit, kind, polish, vM, p, w, e);
-      else {
-        light = roomLight(p, w);
-        if (kind == 14) steelRays(vInfo.w, vM, p, w, e);
-        else glow = diffuseColor.rgb * (vPaint.a * 2.4 + WARM * light * lit / 0.84);
-      }
-      if (kind == 15 && w.y < -0.4 && vPaint.a < 0.02 && p.y < ${n(HALL_FLOOR)}) {
+      glow = diffuseColor.rgb * (vPaint.a * 2.4 + WARM * roomLight(p, w) * lit / 0.84);
+      if (kind == 15 && w.y < -0.4 && vPaint.a < 0.02) {
         // The smooth ceilings and the undersides of the slats have a satin shine: who looks along them sees the pale floor in them.
         float skim = 1.0 - max(dot(-e, w), 0.0);
         if (skim > 0.5) {
@@ -452,7 +447,7 @@ const ROOM = {
           glow += WARM * floorAt(vec3(q.x, 0.0, q.y), vec2(1.0, 0.0), vec2(1.2, 0.8)) * 0.24 * pow(skim, 4.0) * smoothstep(0.012, 0.06, diffuseColor.g);
         }
       }
-      if (polish > 0.001 && vPaint.a < 0.02 && kind != 14 && p.y < ${n(HALL_FLOOR)}) {
+      if (polish > 0.001 && vPaint.a < 0.02) {
         float dark = 1.0 - smoothstep(0.08, 0.25, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), base = 0.045, share = 1.0, most = 0.42; // what is not polished never becomes a mirror
         vec2 rough = vec2(0.05);
         vec3 tint = vec3(1.0);
@@ -489,11 +484,29 @@ const ROOM = {
           glow *= 1.0 - fres * (kind == 5 ? 0.0 : 1.0);
         }
       }
+      // The only place that asks, see seenFrom. No lamp is brighter in a mirror.
+      if (dot(roomRay, roomRay) > 0.5) glow += min(roomSeen(seenFrom, roomRay, roomRough) * seenShare, SHINE);
+    }`,
+};
+
+// The hall, see hallmirror.js
+const HALL = {
+  color: ROOM.color,
+  light: `{${PLACE}
+      glow = hallLook(diffuseColor.rgb, vPaint.a, lit, kind, polish, vM, p, w, e);
+      if (dot(hallRay, hallRay) > 0.5) glow += min(hallSeen(seenFrom, hallRay, hallRough) * seenShare, SHINE);
+    }`,
+};
+
+// The steel round the escalators and that of the benches. It stands between the platforms and the hall, and shows both.
+const SHEETS = {
+  color: ROOM.color,
+  light: `{${PLACE}
       vec3 room = vec3(0.0), hall = vec3(0.0);
-      if (dot(roomRay, roomRay) > 0.5) room = roomSeen(seenFrom, roomRay, roomRough); // the only places that ask, see seenFrom
+      steelRays(vInfo.w, vM, p, w, e);
+      if (dot(roomRay, roomRay) > 0.5) room = roomSeen(seenFrom, roomRay, roomRough);
       if (dot(hallRay, hallRay) > 0.5) hall = hallSeen(seenFrom, hallRay, hallRough);
-      if (kind == 14 && p.y <= ${n(HALL_FLOOR)}) glow = steelLook(diffuseColor.rgb, vInfo.w, p, w, e, light, room, hall);
-      else glow += min((room + hall) * seenShare, SHINE); // no lamp is brighter in a mirror
+      glow = steelLook(diffuseColor.rgb, vInfo.w, p, w, e, roomLight(p, w), room, hall);
     }`,
 };
 
@@ -515,12 +528,13 @@ const PANE = {
 // in it. moving: how the leaves of the doors move, for their glass alone.
 function surface(key, { color, light }, { st, up, map, over }, options, moving = {}) {
   return richMaterial(key, {
-    ...moving, options, top: TOP + HALL_MIRROR, color, light,
+    ...moving, options, top: light.includes('hallSeen(') ? TOP + HALL_MIRROR : TOP, color, light,
     uniforms: {
       uRoom: { value: new THREE.Vector3(st.x, st.y + up, st.z) }, uAlong: { value: new THREE.Vector2(st.tx, st.tz) }, uBoards: { value: map },
       uOver: { value: over.map((part) => new THREE.Vector4(...part.slice(0, 4))) },
     },
   });
 }
-export const roomSurface = (place) => surface('bintang', ROOM, place, {});
+// In the order of `parts` in room.js
+export const roomSurface = (place) => [surface('bintang-hall', HALL, place, {}), surface('bintang', ROOM, place, {}), surface('bintang-steel', SHEETS, place, {})];
 export const paneSurface = (place, moving) => surface('bintang-pane', PANE, place, { transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }, moving);

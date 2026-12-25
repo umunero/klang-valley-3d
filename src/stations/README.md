@@ -104,9 +104,12 @@ Such a station can also bring what the usual code gives to all others. All of it
   station `st`, `up` (how much higher its lower rails are than its middle), `map` (the sheet of `rooms`) and what `pictures(part)` returns. It is loaded and its programs are made in the
   background when somebody comes near; until then, and always on weak devices, the usual surface is there. **Only what goes into `t.own`
   instead of `t.b` gets it**, and it shows only the front of a face: wind every face to the right side (`flat(b, corners, towards)` in
-  [world/fronts.js](../world/fronts.js) does it). `t.own` is the same as `t.b` where there is no such surface. Two things make such a program slow, and one computer alone
-  does not show both: Windows writes a function out anew at every place that calls it, so call a long one at one place; and a loop that begins or ends at a number worked out
-  in the program, or goes over a long list, costs time in every picture. Measure before and after.
+  [world/fronts.js](../world/fronts.js) does it). `t.own` is the same as `t.b` where there is no such surface. Three things make such a program slow, and one computer alone
+  does not show all of them: Windows writes a function out anew at every place that calls it, so call a long one at one place; a loop that begins or ends at a number worked out
+  in the program, or goes over a long list, costs time in every picture; and a weak graphics chip slows down as a whole when a program gets too long. Measure before and after.
+- `parts: { at, of: (kind, above) => 0 }`: when `roomSurface(place)` gives a list of surfaces instead of one. Everything is cut at the height `at` over the lower rails, and
+  `of` says for each triangle which surface it gets, by its `KIND` and by whether it lies above that. So several small programs can do what one big one did, and they are made
+  side by side. If a graphics chip refuses one of them, that part keeps the usual surface.
 
 **`shell`** has four parts. One that is missing stays as at all stations, `false` leaves it out. `yield* t.usual()` in one draws the usual
 one, for a station that only adds something to it.
