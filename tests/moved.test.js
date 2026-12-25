@@ -297,7 +297,9 @@ test('Bukit Bintang: both streets run on into the map without a sharp bend', () 
 
 test('columns of a station move and go like those of a track, and its exits know the new ones', () => {
   const raw = JSON.parse(zlib.gunzipSync(data('transit.bin'))), find = (code) => new Network(structuredClone(raw)).stations.find((s) => Object.values(s.codes).includes(code));
-  const site = siteOf({ codes: { MR: 'MR6' } }), before = find('MR6'), other = find('KJ14').columns;
+  const site = siteOf({ codes: { MR: 'MR6' } }), own = site.columns, other = find('KJ14').columns;
+  delete site.columns; // the entry of Bukit Bintang has its own list by now: begin with the map as it is
+  const before = find('MR6');
   // As in reality: three under the middle of the station. The map has five beside it, on the road of the other side.
   site.columns = [
     [[2.9, 1328.5], [-3.7, 1332.6]], [[-0.7, 1317], [-8.8, 1315.9]], [[-7.9, 1294.1], [-15, 1295.8]], [[-4.3, 1305.6]], [[-11.5, 1282.7]],
@@ -314,4 +316,5 @@ test('columns of a station move and go like those of a track, and its exits know
     delete site.columns;
   }
   assert.deepEqual(find('MR6').columns, before.columns);
+  site.columns = own;
 });

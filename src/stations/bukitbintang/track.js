@@ -77,11 +77,11 @@ export function ribbons(t) {
   board23(t);
 }
 
-// The two columns of the crossing, K0 in the south and KN in the north, are the columns of the map: they get a black coat, a
-// black head under the beams, and a cube of screens. Their places are those of the map and not the real ones, which lie 8 m and 4 m
-// away. The pictures are made up.
+// The two columns of the crossing, K0 in the south and KN in the north, are columns of the map: they get a black coat, a
+// black head under the beams, and a cube of screens. The map has them 8 m and 4 m away from where they stand in reality; `columns` of the site
+// in shared/stations.js moves them, and these are the real places (chapter 7.2). The pictures are made up.
 // [x, z, the way of the line, along the track, across it, lower and upper edge of the screens, lower and upper edge of the head]
-export const COLUMNS = [[-28.2, 1244.54, -1.91, 4.4, 2.1, 3.5, 6.4, 7.0, 8.3, 5.4, 4.95], [-36.25, 1215.9, -1.89, 3.8, 1.8, 4.1, 6.4, 6.7, 8.6, 6.0, 4.8]];
+export const COLUMNS = [[-27.8, 1253.2, -1.91, 4.4, 2.1, 3.5, 6.4, 7.0, 8.3, 5.4, 4.95], [-40.8, 1213.8, -1.89, 3.8, 1.8, 4.1, 6.4, 6.7, 8.6, 6.0, 4.8]];
 export function wraps(t) {
   COLUMNS.forEach(([x, z, turn, along, across, low, high, h0, h1, headAlong, headAcross], i) => {
     const ground = t.ground(x, z), top = beamTop(z) - DEEP - ground; // the underside of the beams

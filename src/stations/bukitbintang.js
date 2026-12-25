@@ -346,7 +346,7 @@ export const THINGS = [
   ['pylon', -183.4, 1300.6, 0.45], ['pylon', -101.6, 1297.2, 0.45], ['pylon', 17.4, 1205.2, 0.45], ['pylon', -2.9, 1198.7, 0.45], ['pylon', -63.6, 1236.6, 0.45],
   ['signpost', -58.5, 1262.8, 0.2], ['signpost', -13.6, 1240.9, 0.2], ['signpost', -12, 1196.3, 0.2],
   ['stop', -29.6, 1321.4, 1], ['stop', 119.6, 1135, 0.8],
-  ['cube', -16.6, 1253.6, 3.6], ['lantern', -62.6, 1246.6, 0.2], ['lantern', -11.6, 1230.2, 0.2], ['lantern', -57, 1276, 0.2],
+  ['cube', -15.8, 1253.6, 3.6], ['lantern', -62.6, 1246.6, 0.2], ['lantern', -11.6, 1230.2, 0.2], ['lantern', -57, 1276, 0.2],
   ['stall', -163.9, 1321.2, 1.2], ['stall', -20.6, 1366.2, 1.2], ['stall', -16.4, 1376.2, 1.2], ['stall', 7.1, 1317.6, 1.2],
   ['lift', -27.3, 1323, 1.3],
   // Before the food houses: the columns of the wavy canopies, the palms, the foot of the big roof, the kiosk and two sign posts.
