@@ -277,7 +277,7 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
 
     // Follows the signs that show one of the goals, like somebody who looks around: to the next sign, then the way its
     // arrow shows, until another one can be read. An arrow to the side counts where a way opens to that side: from a
-    // hanging sign on, or in the last metres before a sign on a wall of the same room.
+    // hanging sign on, or in the last metres before a sign on a wall of the same room. Under a sign over a door they walk through.
     bySigns(goals, end, way = null) {
       const { player } = this, read = new Set();
       let sign = null, turn = null;
@@ -285,7 +285,7 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
         if (this.travel.foot.part.id === end) return;
         if (turn && this.opens(turn)) [way, turn] = [turn, null];
         if (!turn) sign = this.see(goals, way, read) ?? sign;
-        if (sign && Math.hypot(sign.at[0] - player.x, sign.at[1] - player.z) < (sign.flat && sign.part === this.travel.foot.part.id ? 6.5 : 0.5)) {
+        if (sign && Math.hypot(sign.at[0] - player.x, sign.at[1] - player.z) < (sign.flat && !sign.strip && sign.part === this.travel.foot.part.id ? 6.5 : 0.5)) {
           const st = passage.frames[sign.f], { arrow } = sign.rows.find((r) => goals.includes(r.goal)), [a, b] = sign.face;
           const world = ([u, v]) => [st.tx * u - st.tz * v, st.tz * u + st.tx * v];
           way = world(arrow === 'back' ? [-a, -b] : [a, b]);

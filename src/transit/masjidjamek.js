@@ -141,7 +141,8 @@ function build(stations, layouts) {
 
   // The signs. face: which way people walk who read the front. front and back: the goals on the two sides, on the
   // platforms also trains, with the side of their track. A sign on a wall has only a front, and from is the point
-  // where people turn who read it. over: how high its upper edge is, where another board hangs below it.
+  // where people turn who read it. over: how high its upper edge is, where another board hangs below it. strip: it is on the frame
+  // over a door, and so high is the ceiling before it.
   const signs = [];
   const NARROW = ['tunnel', 'gallery', 'hall2', 'hall1', 'platform1', 'platform2', 'landing'];
   const put = (part, f, u, v, floor, face, show, more) => signs.push({ part, f, u, v, floor, face, show, lines: show.length, wide: NARROW.includes(part) ? 2.3 : 2.9, ...more });
@@ -194,7 +195,9 @@ function build(stations, layouts) {
   hang('plaza', 0, m.upHead + 0.8, up.v, plaza.y, W1, ['ampang'], ['kelana']);
   hang('plaza', 1, -2.6, -27.6, plaza.y, S1, ['ampang'], ['kelana']);
   hang('plaza', 1, steps.u, m.stepsFoot - 0.7, plaza.y, S1, ['ampang'], ['kelana']);
-  hang('hall2', 1, steps.u, L.v0 + 0.25, top, S1, ['ampang'], ['kelana']);
+  // Over the door on both sides: one board that hangs in the hall would be hidden behind the frame for those who come up
+  put('hall2', 1, steps.u, L.v0 - 0.02, top, S1, ['ampang'], { flat: true, strip: 3.1 });
+  put('hall2', 1, steps.u, L.v0 + 0.14, top, N1, ['kelana'], { flat: true, strip: 3.35 });
   wall('hall2', 1, steps.u, -0.1, top, S1, 'ph', 'ampang');
   // From the street: on the wall opposite the gates, and before the stairs
   wall('hall2', 1, 16.3, -0.1, top, S1, `x${north}5`, 'ampang', 'kelana');

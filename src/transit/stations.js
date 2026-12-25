@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { resting } from '../core/settle.js';
-import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onWay, stationLayout, toWorld } from '../../shared/station.js';
+import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onWay, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { clamp } from '../core/math.js';
 import { CAST } from '../world/citylight.js';
@@ -26,7 +26,6 @@ const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
 const ROOM = 3.9; // height of an underground platform hall
 const SIGN = 2.3; // the sign over the stairs from the street hangs so high
-const DOOR = 2.55; // height of the doors of a ticket hall
 const CROWN = 6; // metres from a raised station to the closest tree: the widest crowns reach 5.5 m
 const AHEAD = 7; // so far in front of the stairs to the street no tree stands in the way
 
