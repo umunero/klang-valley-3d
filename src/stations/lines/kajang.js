@@ -152,7 +152,7 @@ export default {
     *roof(t) {
       if (!t.L.raised) return yield* t.usual(); // on the ground the hall stands between two roofs: the usual ones
       const m = (t.L.v0 + t.L.v1) / 2;
-      const pts = yield* roofOver(t, { shape: 'gable', eave: 3.9, ridge: 5.9, skylight: 1.0, over: 0.55, top: 0x4a5057, under: 0x6c747b, edge: 0x7d858b, lamps: [m - 3.2, m + 3.2] });
+      const pts = yield* roofOver(t, { shape: 'gable', eave: 3.9, ridge: 5.9, skylight: 1.0, over: 0.55, top: 0x4a5057, under: 0xb3bbc1, edge: 0x7d858b, lamps: [m - 3.2, m + 3.2] });
       yield* longWalls(t, {
         pts,
         bands: [
