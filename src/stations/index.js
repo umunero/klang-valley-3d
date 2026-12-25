@@ -23,11 +23,11 @@ class Sheet {
 
 class Own {
   constructor(site, file) {
-    // The names of the station and its street, and the pictures on the houses around it.
-    Object.assign(this, { site, file, sheets: [new Sheet(file.boards ?? {}), new Sheet(file.pictures ?? {})] });
+    // The names of the station and its street, the pictures on the houses around it, and the boards that hang only in its rooms below ground.
+    Object.assign(this, { site, file, sheets: [file.boards, file.pictures, file.rooms].map((boards) => new Sheet(boards ?? {})) });
     // Its place in the picture; the fifth number says in which one.
     this.part = (name) => {
-      const on = name in this.sheets[0].plan.at ? 0 : 1;
+      const on = Math.max(0, this.sheets.findIndex(({ plan }) => name in plan.at));
       return [...partOf(this.sheets[on].plan, name), on];
     };
   }
@@ -48,6 +48,10 @@ class Own {
   // Below ground.
   get lit() {
     return (this.deep ??= signMaterial(this.sheets[0].map(this.plain), 1.7));
+  }
+
+  get below() {
+    return (this.under ??= signMaterial(this.sheets[2].map(this.plain), 1.25));
   }
 }
 const list = [];
