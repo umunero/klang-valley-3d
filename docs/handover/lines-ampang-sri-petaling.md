@@ -1,8 +1,8 @@
 # Handover: the look of the Ampang and Sri Petaling Lines (job 9c, session B4)
 
-Branch `lines-ampang-sri-petaling`, made from `origin/lines-kelana-jaya`, 25 December 2026. Round 1 and round 2 (the second round of "keep tuning") are both in
-this page. Files: `src/stations/lines/ampang.js` (the old stations), `src/stations/lines/sripetaling.js` (the newer ones), five small files for stations that look
-different (`ampang-pudu.js`, `ampang-bukitjalil.js`, `sripetaling-ioi.js`, `sripetaling-tamanperindustrian.js`, `sripetaling-puchongperdana.js`),
+Branch `lines-ampang-sri-petaling`, made from `origin/lines-kelana-jaya`, 25 December 2026. Round 1 and round 2 (the second round of "keep tuning", in two parts: before and
+after the lead's list of faults of 14:00) are all in this page. Files: `src/stations/lines/ampang.js` (the old stations), `src/stations/lines/sripetaling.js` (the newer ones), seven small
+files for stations that look different (`ampang-pudu.js`, `ampang-bukitjalil.js`, `ampang-louvres.js`, `ampang-sripetaling.js`, `sripetaling-ioi.js`, `sripetaling-tamanperindustrian.js`, `sripetaling-puchongperdana.js`),
 `tests/lines-ampang-sri-petaling.test.js`, this page. Stations with a file of their own keep it (Masjid Jamek, Plaza Rakyat, Hang Tuah).
 Round 2 merged `roof-light` (the light inside is no longer blue) and, once, `lines-kelana-jaya` (the shared pieces `beams`, `columns`, `guide`, `fan`, `together`).
 
@@ -97,24 +97,24 @@ They draw the rest themselves. Since `roof-light` the light inside is no longer 
 | Part | Old stations (`ampang.js`) | Newer stations (`sripetaling.js`) |
 | --- | --- | --- |
 | Boards | Blue, white letters. "Tiket · Ticket", "Ticket Office" | Maroon, white letters. "Tiket · Ticket", "Customer Service", and `led`: "Masuk · Keluar" in red |
-| Hall floor | Warm grey tiles (`0xb9b5ac`) with a dark **diamond** in every other 2.4 m square (every 4.8 m on weak devices) | Big mid-grey tiles (`0x8a8d90`) |
+| Hall floor | Pale grey tiles (`0xc3c9cb`) with a small darker **diamond** (`0x7d8791`, 0.54 m across) in every other 2.4 m square (every 4.8 m on weak devices), as in the photos of the floors of Miharja and Sungai Besi: not a big black plate | Big mid-grey tiles (`0x8a8d90`) |
 | Hall ceiling | `beams` (white beams along and across, grey corrugated sheet between them, strip lights in every second bay) | Dark charcoal panels (`0x80868c`), two long rows of lights |
 | Hall walls | White panel, **blue** steel frames and skirting, glass above the sill; blue door frames | Light grey panel, glass, thin steel posts, a maroon band at the top |
 | Stair walls (`inside.stairs`, new key) | `0xc9d3df`, the trial value of the lead | `0x9ea2a7`: the trial value `0x6b6f75` looked too heavy next to the light walls |
-| Columns | `columns`: round, **blue**, every 9 m along the middle of the hall, with a small plate with the name of the station (`plate: 'front'`). Each one stops people; 1.3 m stays free round gates, machines and stairs | none: the pictures show few columns |
+| Columns | `columns`: round, **blue**, every 9 m along the middle of the hall, with a small plate with the name of the station (`plate: 'front'`). Each one stops people; 1.3 m stays free round gates, machines and stairs | `columns`: tall round **steel** columns (`0xc1c8cc`), two rows (a quarter and three quarters across the hall) every 14 m, as in the photos of the halls of Awan Besar and Muhibbah. Where something is in the way there are fewer: 2 at Muhibbah, 11 at Awan Besar |
 | Guide path | `guide()`: the yellow path for blind people from every gate to the foot of every stair | the same |
 | Fans | Four big ceiling fans in a row (two on weak devices), only where the ceiling is not open for the stairs | none: not in the pictures |
 | Gates | `flap`, stainless, red wings, steel bars at the sides | `flap`, stainless, red wings, glass at the sides, and over them a **dark box on two rods with a red lit slot and red letters "Masuk · Keluar"**, on both sides |
 | Office, machines, map | Closed cabin with a blue hood, grey machines with a red frame under a blue board, a map on the wall | Red cabin with a white ledge and a maroon hood, the same machines, a tall map on a stand |
 | Platform | Grey tiles (`0xa09e97`), pale edge, yellow line, white wall with a **blue** stripe and a steel rail on blue posts, plank benches, yellow and black diamonds every 18 m | Dark tiles (`0x5a5e62`, black in the photos), a **red** edge, yellow line, low panel with a **glass** screen and a maroon rail, shell seats, yellow patches with dark diamonds every 18 m |
-| Roof, raised | **Arched** roof of corrugated sheet on **blue** round columns, green steel arches every 18 m, a strip of glass along the top, lamps, a blue band along both eaves | One long **vault** over tracks and platforms: dark panels below, white ribbed sheet above, a strip of glass along the top, a maroon band at each eave, white ribs every 10 m, lights hanging over the platforms |
-| Roof, ground | A flat dark corrugated roof that leans a little, on the same columns, two parts (before and after the hall); an island has a shallow V | (all newer stations are raised) |
+| Roof, raised | **Arched** roof of corrugated sheet on **blue** round columns, green steel arches every 18 m, a strip of glass along the top, lamps, a blue band along both eaves | One long **vault** over tracks and platforms: dark panels below, white ribbed sheet above, a strip of glass along the top, a maroon band at each eave, white ribs every 10 m, lights hanging over the platforms. It stands on **pale square columns** (`0xc8ccce`, 0.5 m) at every post of the game (every 9 m): one at the outer edge of a side platform, two a metre in from the edges of an island. The lamp bars and their rods keep out of the open slot at the top |
+| Roof, ground | A flat dark corrugated roof that leans a little, on the same columns, two parts (before and after the hall); an island has a shallow V (three rings; before round 2.2 it was drawn flat at the high edge and the lamps hung 0.9 m under it) | (all newer stations are raised) |
 | Bridge hall (ground) | The slab with a band in the colour of the line, a **curved white roof** with wide eaves and a blue band (as at Cahaya and Cheras) | — |
 
-`ampang.js` exports `moreOf(look)` (columns, guide path and fans together) and `roofOf(look)` (the arched roof); `sripetaling.js` exports `roofOf(look)` (the vault). The five small
-files use them. A look file may export named things (they are not read as looks); a helper file in `lines/` would be.
+`ampang.js` exports `moreOf(look)` (columns, guide path and fans together), `roofOf(look)` (the arched roof), `beamsOf(look)` (the shared `beams`, 2 cm lower and with the rows ending inside the walls) and
+`floorOf(tile, inlay, square)` (the floor); `sripetaling.js` exports `roofOf(look)` (the vault). The small files use them. A look file may export named things (they are not read as looks); a helper file in `lines/` would be.
 
-### Five stations that look different (round 2)
+### Seven stations that look different (round 2)
 
 Each is a small file with `codes`: it takes the look of its line and changes what differs, as `kelanajaya-ampang.js` of B6 does. A file with `codes` goes before the look of the line.
 
@@ -125,24 +125,46 @@ Each is a small file with `codes`: it takes the look of its line and changes wha
 | `sripetaling-ioi.js` | IOI Puchong Jaya, SP24 | Silver roof sheet with **red and white louvre panels** (2.4 m wide, 4.8 m on weak devices) along both sides of the vault, in two groups |
 | `sripetaling-tamanperindustrian.js` | Taman Perindustrian Puchong, SP26 | Silver roof with big silver-white **steel arches** every 24 m and two **red lit slots** along the underside (neither on weak devices) |
 | `sripetaling-puchongperdana.js` | Puchong Perdana, SP28 | A white roof like a **wing**: the top is off the middle (`lean 0.55`) and the ends are lower (`droop 0.5`) |
+| `ampang-louvres.js` | Miharja AG12, Pandan Jaya AG14 | A bank of **louvres** (`0xd3d8da`) in every window field of the hall (4 fields at Miharja: the hall of a ground station is a small bridge box in the game) |
+| `ampang-sripetaling.js` | Sri Petaling, SP18 | A pale **pink** hall floor (`0xcdb4a8`) with dark brown **squares** (`0x94695c`) every 2.4 m, as in six photos of the hall (the hall in the photos is open to the air under white trusses and brown sheet: not built) |
+
+### Round 2, second part: faults from the lead's tools (14:00 to 14:35)
+
+| What | Where | What was done |
+| --- | --- | --- |
+| The whole roof stood on nothing (200 to 410 parts loose, `floating.mjs`) | SP19 to SP31 (11 stations, also the own files that call `roofOf`) | `roofOf` of the vault puts a column at every post (`t.posts`): the top is the height of the sheet at that place (read from the ring points), so a column never ends in the glass. Test: pale columns from the platform to the sheet at six stations, also on weak devices |
+| Lamp bars hung in the open slot with nothing over them | SP19, SP24 and others | Lamps, stems and columns whose place falls in the open slot (a strip as wide as the glass, plus 0.5 m) move to the edge of the slot; the stems end at the sheet |
+| Ten strip lamps hung under the roof | SP15 and other islands on the ground | The V is drawn now (3 rings), the lamps are 2 to 10 cm under it |
+| Tan ragged patches in the ceiling | halls on the ground (AG11, AG12, AG14 to AG18, SP12 to SP15, SP18) | The deck draws its own ceiling at the height of mine. Mine is 2 cm lower (`beamsOf` in `ampang.js` wraps `beams`, also for Pudu and Bukit Jalil) |
+| Ends of the beams in the plane of the end wall | Pudu and about 20 old stations | `beamsOf` ends the rows 1 cm before the end walls and 11 cm before the walls at the sides |
+| Door headers and window sills coplanar with their frames | 22 old and 11 newer stations | The panel over a door has no underside; sill and bar stand 1 cm out of the panel; the panels are 5 mm thinner than the frames |
+| Floor diamonds like loose plates | old halls | Smaller (0.54 m, was 0.9 m), lighter (`0x7d8791`), 1 cm over the floor |
+| Steel columns in the newer halls | SP19 to SP31 | see the table |
+| Louvres in the windows | Miharja AG12 and Pandan Jaya AG14 | `ampang-louvres.js`: a bank of louvres (`0xd3d8da`) in every window field of the hall (4 at Miharja). It is small because the game's hall of a ground station is a bridge box; the long louvred buildings of the photos are not built |
+| Pink hall floor | Sri Petaling SP18 | `ampang-sripetaling.js` with `floorOf`; the Pudu floor has no marks, this one has squares |
 
 ### Triangles
 
-Added to the usual station, normal devices, inside / outside: at most +3,066 / +972 (AG13, old raised). Largest sums: **AG13 +4,038**, Pudu +3,818, Taman Perindustrian Puchong
-+3,788, Bukit Jalil +3,768. The other stations tested: Bandar Tasik Selatan SP15 +1,954, Miharja AG12 +1,452 (the usual ground roof is replaced, so the outside gets lighter by up to 1,300),
-Muhibbah +2,798, Putra Heights SP31 +3,204, IOI +3,578, Puchong Perdana +3,268. Weak devices: at most +500 inside (SP15); the outside is 700 to 2,100 lighter. The rule was 5,000 and 1,500.
+Added to the usual station, normal devices, inside / outside: at most +3,394 / +1,268 (Taman Perindustrian Puchong). Largest sums: **Taman Perindustrian Puchong +4,662**, IOI +4,408,
+AG13 +4,034, Pudu +3,814, Bukit Jalil +3,764. The other stations tested: Bandar Tasik Selatan SP15 +2,018, Miharja AG12 +1,440 (the usual ground roof is replaced, so the outside gets lighter by up to 1,300; the louvres
+add about 100), Muhibbah +3,112, Putra Heights SP31 +3,584, Puchong Perdana +3,582. Weak devices: at most +492 inside (SP15); the outside is 600 to 1,900 lighter. The rule is 5,000 and 1,500.
 
 ## What was checked
 
-- `npm test` (474 tests) and `npm run build` pass. `tests/lines-ampang-sri-petaling.test.js` (9 tests): the newer look is for exactly SP19 to SP31 with no code twice; each station
+- `npm test` (480 tests) and `npm run build` pass. `tests/lines-ampang-sri-petaling.test.js` (13 tests; the new ones: columns under every vault, Sri Petaling's pink floor, louvres at AG12 and AG14 only, steel columns in the newer halls): the newer look is for exactly SP19 to SP31 with no code twice; each station
   gets the right file (also the six with an own file); the budget (3,500 inside and 2,500 outside; on weak devices 1,000 inside and nothing outside; 5,000 and 1,500 in all);
   blue columns and diamonds only in the old look, maroon and the dark ceiling only in the newer one; old halls (and Bukit Jalil) have the yellow path and fans, also on weak devices,
   Pudu has orange columns, newer halls have the path and no fans; every roof is at least 2.9 m over the platform; the strip of glass is there and is left out on weak devices; Pudu orange ceiling,
   Bukit Jalil orange-red arches and cloth, IOI red and white louvres, Taman Perindustrian Puchong arches and slot, Puchong Perdana's top off the middle and Muhibbah's in the middle.
   `tests/lines.test.js` also tries every look file at one station of each kind and walks people through every hall.
+- The lead's tools, in the scratchpad of the session (`floating.mjs`: parts that touch nothing; `flicker.mjs`: faces that lie in one plane): before, 11 newer stations had a whole roof loose and SP15 had ten lamps;
+  after, **no loose part** (boards left out) at AG12, AG14, SP15, SP19 to SP22, SP24 to SP29 and SP31, normal and weak devices. Flicker: the big patches of mine are gone (ground ceiling, door headers, sills, beam ends).
+  What is left in these stations is not mine: the walls of the stairs (`c9d3df/6 + ece9e2/6`, `9ea2a7/6 + dcdfe0/6`), bench posts (`56616b/5 + 8d959a/5`), corners of halls (`b9b6ae/3 + dadddc/6`), direction boards
+  (`board/-1 + c8ccce/11`, 0.17 and 0.33 m² at SP19 and SP27: a direction board and one of my vault columns touch), and spots of 0.01 to 0.1 m².
 - Looked at in the game, **before and after**, at "high", by day (11:00): Pudu, Muhibbah (halls, platforms, the gates with the red sign from the door and from the hall, the door), Miharja (ground hall and platform),
   Bandar Tasik Selatan SP15 (island hall and platform), Bukit Jalil (street, hall, platform), and the roofs of IOI, Taman Perindustrian Puchong and Puchong Perdana from above, from the end and from the street.
-  By night (21:00): Muhibbah gates, hall and platform; Pudu hall, gates and platform. On "lowest": Pudu hall and gates; Muhibbah gates, hall and platform. From 3 to 6 m at the gates, the door and the columns.
+  By night (21:00): Muhibbah gates, hall and platform; Pudu hall, gates and platform. Part 2: by day SP20 and SP19 platforms (columns, lamps), SP15 island platform and hall (V, lamps, ceiling, floor), SP19 and SP20 halls (steel columns),
+  AG12 from both streets; by night SP20 and SP19 platforms, SP20 hall and AG12 from the street (sheets `s20.jpg` to `s25.jpg` in the scratchpad of the session, not in git). On "lowest": Pudu hall and gates; Muhibbah gates, hall and platform. From 3 to 6 m at the gates, the door and the columns.
   The sheet with before and after of round 2: `check-results/lines-ampang-sri-petaling/round2-before-after.jpg` in the worktree `.claude/worktrees/b4-pasar-seni-94ed8b` (not in git).
   Round 1: `before-after.jpg`, `night-and-lowest.jpg`, `island-and-end.jpg`.
 - To switch between the usual look and the new one in the same game, without a second checkout: in the console set `game.stations.list[i].own = null` (and drop `inner` and `outer`
@@ -152,12 +174,17 @@ Muhibbah +2,798, Putra Heights SP31 +3,204, IOI +3,578, Puchong Perdana +3,268. 
 ## Not checked, not done
 
 - **Not run**: `npm run check:devices` (told not to), a phone, Safari and Firefox. Not looked at one by one: the other stations of the line; they use the same code and the tests.
-- **Not looked at**: night for Bukit Jalil and the three roofs, "lowest" for Bukit Jalil (the roofs are simpler there), the guide path and the columns at Awan Besar, Bandar Puteri, Putra Heights and
-  Bandar Tasik Selatan after round 2 (tests walk people through those halls, but nobody looked). The name plate on the columns is small (0.4 m by 0.08 m): it was counted in the model, not read in a picture.
+- **Not looked at**: night for Bukit Jalil and the three roofs, "lowest" for Bukit Jalil and for the new columns (the roofs are simpler there), the guide path and the columns at Bandar Puteri, Putra Heights and
+  Bandar Tasik Selatan (tests walk people through those halls, but nobody looked). The name plate on the old columns is small (0.4 m by 0.08 m): it was counted in the model, not read in a picture.
+  The vault columns of the newer stations were not checked in the pictures of IOI, Taman Perindustrian Puchong and Puchong Perdana (the floating tool says they stand; the test counts their corners).
+- **Not known**: the real shape and colour of the roof columns of the newer platforms (square and pale grey was chosen from small photos of Awan Besar and Muhibbah; the real ones may be steel boxes with a coat of paint) and
+  how many steel columns each newer hall has (the game puts them where nothing is in the way).
 - The colours and the shapes were read from small pictures by eye. The blue (`0x1d4e9f`), the green of the arches (`0x2f8f5b`) and the maroon are close, not measured.
-- Seen in the pictures but **not built**: green "Keluar / Exit" boards (see below); louvred street buildings of the old ground stations (Miharja, Pandan Jaya); the salmon-pink hall floor of Sri Petaling SP18
-  (one line in my notes, not enough to give it a file); the real roofs of the other eight newer stations (none seen from outside).
-- The hall of a ground station is a bridge: the old look draws its roof and band, but the glass and the walls are the usual ones.
+- Seen in the pictures but **not built**: green "Keluar / Exit" boards (see below); **the long louvred street buildings of Miharja and Pandan Jaya** (white buildings with a barrel roof, banks of louvre windows, a tall stair box and a
+  canopy of white trusses, next to a car park; Pandan Jaya has blue columns and a round balcony). Only the windows of the bridge hall have louvres now. The covered walks with a ribbed barrel roof from the street to the
+  stations (both) are not there; the open hall of Sri Petaling SP18 (white trusses, brown sheet, no ceiling); the real roofs of the other eight newer stations (none seen from outside).
+- The hall of Miharja in the photos has an **open roof with green steel trusses and a brown sheet**, a high space with fans; the game's ground hall has a flat ceiling at 3.3 m which belongs to the `deck` (shared code). Not built.
+- The hall of a ground station is a bridge: the old look draws its roof and band and now the louvres of two stations, but the walls are the usual ones.
 
 ## Needed from the shared code
 
@@ -177,6 +204,7 @@ Done by B6 since round 1 and used here: `beams`, `columns` (with the name plate)
 
 ## For `docs/NEXT.md`
 
-- Old halls: louvred street fronts of the ground stations; the salmon-pink floor of Sri Petaling.
-- Newer halls: the green exit boards (needs C); roofs for the eight stations without their own (need pictures from outside first).
+- Old halls: the long louvred street buildings and the covered walks of Miharja and Pandan Jaya (needs a street-level building for ground stations in the shared code, not only the bridge hall); the open truss roofs of the halls of Miharja and Sri Petaling (the ceiling belongs to the `deck`).
+- Newer halls: the green exit boards (needs C); roofs for the eight stations without their own (need pictures from outside first); a photo check of the shape of the roof columns.
+- At SP19 and SP27 a direction board of the island touches one of my vault columns: keep the boards 0.3 m from `posts` in the shared code.
 - Pictures of the other stations of the line, one by one, and the real colours from a photo on a phone.

@@ -35,6 +35,20 @@ export const beamsOf = (look) => {
   };
 };
 
+// The floor of a hall: tiles with a small darker mark (about one tile big) in every other 2.4 m square, as in the photos: not a big black plate.
+// The mark is a diamond, or a square (`square`) as in the hall of Sri Petaling.
+export const floorOf = (tile = TILE, inlay = INLAY, square = false) => function* floor({ b, plain }, { x0, x1, z0, z1 }) {
+  b.use(tile, KIND.tile, { night: 0.85 }).box(x0, x1, -0.02, 0, z0, z1, 'Y');
+  b.use(inlay, KIND.tile, { night: 0.85 });
+  const s = plain ? 4.8 : 2.4, r = plain ? 0.4 : 0.27, h = r * 0.75;
+  for (let x = x0 + s / 2; x < x1; x += s) {
+    for (let z = z0 + s / 2; z < z1; z += s) {
+      b.face(square ? [[x - h, 0.01, z - h], [x - h, 0.01, z + h], [x + h, 0.01, z + h], [x + h, 0.01, z - h]] : [[x - r, 0.01, z], [x, 0.01, z + r], [x + r, 0.01, z], [x, 0.01, z - r]]);
+    }
+    yield;
+  }
+};
+
 // The hall of an old station: round columns with the name of the station on a plate, the yellow guide path from the gates to the stairs,
 // and the fans. look: what to change in the columns (the colour, mostly).
 export const moreOf = (look = {}) => together(columns({ kind: 'round', color: BLUE, wide: 0.5, every: 9, plate: 'front', ...look }), guide(), fans);
@@ -126,16 +140,7 @@ export default {
   },
 
   inside: {
-    // Pale tiles with a small darker diamond (about one tile) in every other 2.4 m square, as in the photos: not a big black plate.
-    *floor({ b, plain }, { x0, x1, z0, z1 }) {
-      b.use(TILE, KIND.tile, { night: 0.85 }).box(x0, x1, -0.02, 0, z0, z1, 'Y');
-      b.use(INLAY, KIND.tile, { night: 0.85 });
-      const s = plain ? 4.8 : 2.4, r = plain ? 0.4 : 0.27;
-      for (let x = x0 + s / 2; x < x1; x += s) {
-        for (let z = z0 + s / 2; z < z1; z += s) b.face([[x - r, 0.01, z], [x, 0.01, z + r], [x + r, 0.01, z], [x, 0.01, z - r]]);
-        yield;
-      }
-    },
+    floor: floorOf(),
 
     ceiling: beamsOf({ sheet: 0xb9bcbd, beam: WHITE }),
     more: moreOf(),

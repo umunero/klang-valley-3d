@@ -13,6 +13,7 @@ import sripetaling from '../src/stations/lines/sripetaling.js';
 import pudu from '../src/stations/lines/ampang-pudu.js';
 import bukitjalil from '../src/stations/lines/ampang-bukitjalil.js';
 import louvres from '../src/stations/lines/ampang-louvres.js';
+import petaling from '../src/stations/lines/ampang-sripetaling.js';
 import ioi from '../src/stations/lines/sripetaling-ioi.js';
 import tamanperindustrian from '../src/stations/lines/sripetaling-tamanperindustrian.js';
 import puchongperdana from '../src/stations/lines/sripetaling-puchongperdana.js';
@@ -23,7 +24,7 @@ const triangles = (s, part) => s[part].objects.reduce((n, o) => n + o.geometry.i
 // raised with an island, raised with one platform at the end of the line.
 const OLD = ['AG13', 'AG15', 'SP15'], NEW = ['SP20', 'SP27', 'SP31'];
 // The stations with a roof or a hall of their own, and the file of each.
-const OWN = { AG12: louvres, AG14: louvres, AG10: pudu, SP10: pudu, SP17: bukitjalil, SP24: ioi, SP26: tamanperindustrian, SP28: puchongperdana };
+const OWN = { SP18: petaling, AG12: louvres, AG14: louvres, AG10: pudu, SP10: pudu, SP17: bukitjalil, SP24: ioi, SP26: tamanperindustrian, SP28: puchongperdana };
 const NEWER = [sripetaling, ioi, tamanperindustrian, puchongperdana], NEWER_CODES = NEWER.flatMap((f) => f.codes);
 
 // What the usual stations have, before the looks are known.
@@ -31,7 +32,7 @@ const usual = Object.fromEntries([...OLD, ...NEW, ...Object.keys(OWN)].flatMap((
   const s = built(code, undefined, null, { plain });
   return [`${code} ${plain}`, { inner: triangles(s, 'inner'), outer: triangles(s, 'outer') }];
 })));
-for (const file of [pudu, bukitjalil, louvres, ioi, tamanperindustrian, puchongperdana, ampang, sripetaling]) knowLine(file);
+for (const file of [pudu, bukitjalil, louvres, petaling, ioi, tamanperindustrian, puchongperdana, ampang, sripetaling]) knowLine(file);
 const { network: { stations } } = built('SP20').all;
 const number = (st) => Math.max(...Object.values(st.codes).filter((c) => c.startsWith('SP')).map((c) => +c.slice(2)), 0);
 
@@ -124,6 +125,14 @@ test('the vault of every newer station stands on pale columns that reach from th
       assert.ok(Math.max(...corners.map((c) => c[1])) >= FLOOR + 3.3, `${at}: the columns reach the sheet`);
     }
   }
+});
+
+test('Sri Petaling has a pale pink hall floor with dark brown squares, the other old halls a grey one', () => {
+  const PINK = 0xcdb4a8, BROWN = 0x94695c;
+  const sp = built('SP18');
+  assert.ok(painted(sp, PINK, 'inner').length > 0 && painted(sp, BROWN, 'inner').length > 0, 'pink tiles and brown squares');
+  assert.equal(painted(sp, 0x7d8791, 'inner').length, 0, 'no grey diamonds');
+  for (const code of ['AG13', 'AG15', 'SP15']) assert.equal(painted(built(code), PINK, 'inner').length, 0, `${code}: grey floor`);
 });
 
 test('Miharja and Pandan Jaya have louvres in their windows, the other old halls clear glass', () => {
