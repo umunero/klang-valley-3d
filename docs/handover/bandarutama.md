@@ -2,6 +2,7 @@
 
 B3, 25 December 2026. What it looks like and where it differs from the real place: [docs/places/bandarutama.md](../places/bandarutama.md).
 Branch `place-abdullah-hukum-bandar-utama` (the same as [Abdullah Hukum](abdullahhukum.md)), cut from `shared-code`, with `bukit-bintang-looks` merged in.
+`shared-code` was merged in again later the same day (up to `f22f160`, with the new walking tests of the stations): 398 tests pass.
 
 ## What is in it
 
