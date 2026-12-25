@@ -1,7 +1,7 @@
 # KLCC (KJ10) and the buildings around it
 
-Looked up on 25 December 2026, in two rounds: first photos and the map, then walking videos, Street View of Jalan Ampang and the
-page of the operator. Code: `src/stations/klcc.js` and `src/stations/klcc/` (`boards.js`, `street.js`, `entrance.js`), the entry
+Looked up on 25 December 2026, in three rounds: first photos and the map, then walking videos, Street View of Jalan Ampang and the
+page of the operator, then the platform (photo of 2021 and the walk of 2022, frame by frame). Code: `src/stations/klcc.js` and `src/stations/klcc/` (`boards.js`, `street.js`, `entrance.js`), the entry
 `klcc` in `shared/stations.js`. Photos, videos and map data are only for looking. Nothing of them is in the game or in the
 repository. The videos were watched through screenshots, without sound.
 
@@ -17,7 +17,7 @@ repository. The videos were watched through screenshots, without sound.
 | P3 | Commons, [KJ10 KLCC LRT Concourse](https://commons.wikimedia.org/wiki/File:KJ10_KLCC_LRT_Concourse_20260101_151247.jpg) (the exit sign) | photo of 1 January 2026 |
 | P4 | Commons, [KLCC LRT station faregates](https://commons.wikimedia.org/wiki/File:KLCC_LRT_station_faregates.jpg) and the [location map](https://commons.wikimedia.org/wiki/File:KLCC_LRT_station_map_(20240408_173330).jpg) | uploaded 2025; map photo of 8 April 2024 |
 | P5 | Commons, [Avenue K (entrance)](https://commons.wikimedia.org/wiki/File:Avenue_K_(entrance),_Kuala_Lumpur.jpg), [Suria KLCC (Ampang exit)](https://commons.wikimedia.org/wiki/File:Suria_KLCC_(Ampang_exit),_Kuala_Lumpur.jpg), [Park KLCC and Suria KLCC](https://commons.wikimedia.org/wiki/File:2016_Kuala_Lumpur,_Park_KLCC_i_Suria_KLCC.jpg), [Convention Centre, north-east](https://commons.wikimedia.org/wiki/File:Kuala_Lumpur_Convention_Centre_(northeastern_exterior),_Kuala_Lumpur.jpg) | uploaded in 2026; the photos themselves are older (the 2016 one is dated) |
-| V1 | Video "Walking From KLCC Station To Avenue K" (Walking Withme), `U5uevfFmmEQ` | 2022 |
+| V1 | Video "Walking From KLCC Station To Avenue K" (Walking Withme), `U5uevfFmmEQ`, 13:15. It starts on the platform: frames at 0:02, 0:24, 0:57 and 1:19 show the platform; 2:01 to 2:46 the hall and the gates | 2022 |
 | V2 | Video "KLCC LRT Station to Suria KLCC and the Petronas Twin Towers \| Walking Guide" (Jalan Jalan MRT), `DcIbd3TcLXg`, 3:32 | date not noted |
 | V3 | Video "KLCC LRT to Avenue K's Food City" (Jalan Jalan MRT), `ReTbA83BKS4`, and a walk of "JC's", `7lXqWlAnfNc` | dates not noted |
 | V4 | Three videos of lifts: `rfRqSkSROPk` and `QaVDbiI31BI` (the lift to the platform), `DYYzv_FFr_4` (lifts towards the atrium of Avenue K) | dates not noted |
@@ -43,7 +43,7 @@ The photos are not all new. Signs and adverts may have changed since.
 | Customer service | OP | A counter near the gates with a wall of frosted glass bricks | Ours is a closed cabin of frosted glass between the two rows of gates; the real one is open at the counter. Its exact place: not known |
 | Entrance of Avenue K | V1, V3, OP (photos 10, 12), P2 | About 8 m beyond the gates, on the north side: a cream wall with glass doors, the name in magenta neon ("AVENUE K / SHOPPING MALL") and a CU shop beside it | The real way goes on into the mall (lifts, escalators, the atrium with H&M). Here it ends at the shop front. Names of other shops: not known |
 | Lifts | OP, V4, a video description, an article of 2010 | The operator lists "Escalator & Lift". Two lifts are known: one in the paid area down to the platform (its upper door opens on the paid hall, next to a stand with a map), one in the free area beside Avenue K, from the ground floor. A third kind, hydraulic lifts towards the atrium of Avenue K, is in V4 | **Not built.** The game has no lifts in a hall (shared code). Their places in our hall: not known. The article of 2010 also names a folded stair lift on the stairs to Suria: not known whether it is still there |
-| Platform | Wiki, P2, V2 | One island platform, two tracks, KJ1 Gombak to the left and KJ37 Putra Heights to the right (sign). Teal escalators, square grey columns, screen doors (V2) | The look is the shared platform of the game (dark walls, round white columns with a red band). The real one has grey walls, square grey columns and screen doors with adverts. Stairs: the real ones stand in the middle (P2), ours at the ends. Depth below the street: not known. **Left out on purpose** until the shared code can change it (see below) |
+| Platform | Wiki, P2 (photo of 31 October 2021), V1 (frames 0:02 to 1:19), V2 | One island platform, two tracks, KJ1 Gombak to the left and KJ37 Putra Heights to the right (sign on the stairs). A flat pale ceiling with long lamps and small round ones; a floor of pale speckled granite with black bars let in, in staggered rows; screen doors with silver frames, dark glass and, below the glass and on the header, printed panels in teal, purple and green; square columns wrapped in teal, a tall white panel with red circles (what is not allowed) on their faces, a steel rail at the foot; black benches; escalators with teal sides; yellow tactile paving with a dotted pattern at the edge | Made like that with the shared keys `column`, `screens` and `escalator` (since 25 December 2026) and boards of our own (`safety`, `adTeal`, `adPurple`, `adGreen`: colours and dots only, no words and no signs of the sponsors, who change). **Differs:** the real columns carry sponsor wraps with logos (V1 0:57), ours are plain teal; the real sign "KJ1 Gombak / KJ37 Putra Heights" hangs over the stairs, ours hangs between the columns; the real stairs at the platform ends stand in the middle (P2), ours at the ends; the bars in our floor are rows of equal bars, the real ones are less regular; the dark slatted ceiling over the doors of the shared code is covered by pale strips from our file (see "Needed", number 2). Depth below the street: not known |
 | Names and codes | Wiki, OSM | KLCC, KJ10, Kelana Jaya Line | |
 
 ## The buildings
@@ -76,12 +76,17 @@ Checked, 25 December 2026:
 - The tests (`tests/klcc.test.js`, 10): both stairs, in and out, the length of the tunnel, the two rows of gates side by side, the
   walk from the top of the escalators to the door of Suria KLCC and to the shop front of Avenue K, the canopy and its columns.
   `npm test` 180 pass.
+- The platform, third round, in the game on "high", "medium" and "lowest" (day 11:00 and night 21:00 on "medium" and "high", day
+  on "lowest"), from the middle, from both ends and from below at the doors, against the photo P2 and the frames of V1. One test more
+  (`tests/klcc.test.js`, 11 in all): the columns of the shared code stand where our panels are, the signs hang between them.
+  `npm test` 375 pass.
 - In the game on "medium", "high" and "lowest": the canopy from the street by day (11:00) and at night (21:00); the paid hall,
   the free hall and the tunnel to the door, mostly by day (the halls are lit the same at night).
 - Street View, the videos and the page of the operator, as in the table of sources.
 
 Not checked: a phone or an old device; `npm run check:devices`; a real floor plan (none found); the shape of the platform;
-anything inside the malls.
+anything inside the malls. The colours of the platform are by eye from the photo and the frames. The wraps change with the
+sponsors: the columns are light grey with a teal side in P2 (2021) and wrapped fully in teal in V1 (2022). Ours follow V1.
 
 ## Needed from the shared code
 
@@ -91,8 +96,13 @@ For the session that owns `src/transit/`:
    (made at lines 63 to 100, used at lines 248 and 465). It covers the stairs but not the rooms of a hall. The tunnel to Suria KLCC
    reaches 148 m from the middle of the station, the circle only 118 m, and people stopped 5 m before the door. For now
    `src/stations/hall.js` raises `s.r` when it builds the rooms. Better: make `s.r` from the plan where it is made.
-2. **A look for the platform of a station.** A way for a station file to replace the round white columns with a red band and the
-   dark walls: grey walls, square grey columns, screen doors with adverts, teal escalators (V2, P2).
+2. **The platform look: done with the new keys** (`column`, `screens`, `escalator`). Two things are still open. (a) The ceiling over
+   the screen doors is drawn in dark slats (`0x555a5f`, `KIND.louver`, the outer 16 % of the platform on each side, a step of
+   0.25 m below the middle). At KLCC it is as pale as the rest (P2, V1). Now `src/stations/klcc.js` lays pale strips and a riser
+   below them, 60 quads in pieces of 6 m, because the platform is curved. A key like `room.edge: colour | false` would remove
+   this. (b) The columns stand at `range(-long, long, 9)`, that is in equal steps (4.3, 21.7, 30.3 and 39 m from the middle
+   at KLCC), not every 9 m. A station that hangs boards between the columns has to copy the rule (`columns()` in `klcc.js`, tested).
+   `room.build` could be given the list of places.
 3. **Lifts.** A lift in a hall that takes people between the platform and a hall floor. The real ones: V4. Their places in
    our hall: not known.
 4. **Places inside a hall as a goal.** "Avenue K" and "Suria KLCC door" are real goals for a tourist, but the guide only knows
@@ -104,7 +114,8 @@ For the session that owns `src/transit/`:
 ## To do
 
 - Lifts: find their exact places in a video of the paid area and of the Avenue K side.
-- The platform: waits for number 2 above.
+- The platform: columns with the sponsor wraps (real logos: not drawn, so plain teal for now); the sign "KJ1 Gombak / KJ37 Putra
+  Heights" over the stairs instead of between the columns; the stairs in the middle of the platform (shared code, `escalator()`).
 - Compare the Petronas Towers again when the trees are cut, or with a closer photo: the exact floors of the setbacks.
 - The purple directory post at the north-east corner of Suria KLCC, and the shops beside its portal: look up and build, or decide
   with the owner about the generic shops.

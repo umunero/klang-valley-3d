@@ -1,8 +1,24 @@
 # KLCC (KJ10) hand-over
 
-Branch `claude/place-klcc-e5a298`, pushed. Second round of 25 December 2026 (job H3). What matches and what differs, with sources and
-dates, is in [docs/places/klcc.md](../places/klcc.md). `bukit-bintang-looks` has to go into `main` first; this branch has merged it
-already.
+Branch `claude/place-klcc-e5a298` (pull request 6, stays as it is) and, on top of it and of `shared-code`, branch `klcc-platform`
+(the platform, third round of 25 December 2026). What matches and what differs, with sources and dates, is in
+[docs/places/klcc.md](../places/klcc.md). Order of merging: `bukit-bintang-looks`, then `shared-code`, then pull request 6, then
+`klcc-platform`.
+
+## Third round: the platform (branch `klcc-platform`)
+- The shared keys: `escalator: 0x1c9aa0` (teal sides), `room.column` (square, 1.1 x 0.9 m, teal, a steel-grey foot), `room.screens`
+  (silver frames, teal header, silver strip, printed panels from our boards `adTeal`, `adPurple`, `adGreen`). Our own columns are out of
+  `room.build`; the signs hang between the shared ones.
+- In `room.build`: black bars in the floor (rows along the platform, 2 or 4 by level), the tall white panel with red circles on both
+  faces of every column (board `safety`), the sign "KJ1 Gombak / KJ37 Putra Heights" at u = -26 and 26, and pale strips under the dark
+  slats of the ceiling over the doors (see "Needed", number 6).
+- Black benches (`seat`), flat pale ceiling (no `room.ceiling`, so the shared flat panel).
+- Trap: the shared columns stand in equal steps from `-long` to `long`, not every 9 m. Boards for the platform have to be placed with
+  `columns()` from `klcc.js`. A test (`tests/klcc.test.js`) finds the columns by their walls and compares.
+- Trap: the platform is curved (`p.a(u)`, `p.b(u)` change by 1 m over its length). A strip or a sign made from the two ends of the platform
+  lies wrong in the middle; cut it in pieces like the shared code does (6 m).
+- Checked in the game by day and night on "high", "medium", "lowest" against the Commons photo of 31 October 2021 and V1 (2022). Not
+  checked: a phone, an old device, `check:devices`. `npm test` 375 pass. `npm run build` works.
 
 ## Done in the second round
 - **Avenue K lies on the right.** Who comes up from the platform looks west: both rows of gates are straight ahead, Suria KLCC to
@@ -39,7 +55,7 @@ Shapes that may become Blender models later (curved, folded or rounded). What it
 ## Not built
 - **Lifts.** Known: one in the paid area down to the platform, one in the free area beside Avenue K, hydraulic ones towards the atrium of
   Avenue K. Places in our hall: not known. The game has no lifts in halls.
-- **The platform look** (grey walls, square grey columns, screen doors, teal escalators): left out as asked, waits for a shared-code switch.
+- The sponsor wraps with logos on the platform columns and the sign over the platform stairs (see the notes of the platform).
 - The purple directory post at the north-east corner of Suria KLCC; the shops beside its portal (the generic city draws them).
 - Made-up shops at the foot of the towers (for example "Satay" on Menara Maxis): from the generic city (`src/world/buildings.js`,
   `shopart.js`), not from KLCC files. The owner has to decide.
@@ -47,10 +63,12 @@ Shapes that may become Blender models later (curved, folded or rounded). What it
 ## Needed from the shared code (`src/transit/`)
 1. The circle of a station `s.r` (`src/transit/stations.js`, made at lines 63 to 100) should cover all rooms of the hall plan.
    `src/stations/hall.js` raises it for now, in `build()`, so that KLCC works.
-2. A way for a station file to replace the shared platform look.
+2. (Done with the keys `column`, `screens`, `escalator`.) Still open: a key for the colour of the ceiling over the doors (`room.edge`),
+   and the list of column places given to `room.build`.
 3. Lifts in halls.
 4. Places inside a hall as goals of the guide ("Avenue K", "Suria KLCC door"), and an exit into a mall.
 5. Slanted rooms (the real tunnel from the stairs is diagonal).
+6. A colour key for the ceiling over the platform doors, and the list of column places for `room.build` (see the places note, number 2).
 
 ## Trap: walls of the street stairs
 The walls of street stairs (`entrances()` in `stations.js`) reach down to `e.y - 6` and block a hall floor under them. Keep the
@@ -60,15 +78,16 @@ foot of hall escalators out of the stairs' footprint. At KLCC exit A must start 
 - Checked: tests (including the walk from the escalators to the door of Suria KLCC and to Avenue K, and both stairs both ways);
   the guide from the platform to three places on the street; the canopy, the halls and the tunnel in the game on "medium", "high" and
   "lowest", by day and at night; Street View, videos and the page of the operator.
-- Not checked: a phone or an old device; `check:devices`; a real floor plan; the platform; the lifts; anything inside the malls.
+- Not checked: a phone or an old device; `check:devices`; a real floor plan; the lifts; anything inside the malls.
 
 ## Lines for NEXT.md
-- KLCC: lifts (find their places in a video of the paid area); the platform look and a lift mechanism need the shared code
-  (docs/places/klcc.md, "Needed from the shared code"); the purple post and the shops beside the portal of Suria KLCC; decide about
+- KLCC: lifts (find their places in a video of the paid area); a lift mechanism and a key for the ceiling over the doors need the
+  shared code (docs/places/klcc.md, "Needed from the shared code"); the purple post and the shops beside the portal of Suria KLCC; decide about
   made-up shops on towers (whole city).
 
 ## Lines for STATUS.md
 - KLCC has its own street stairs (A, B), a walkable hall with both rows of gates side by side (Suria KLCC left, Avenue K right), a
-  tunnel of 93 m to the glass doors of Suria KLCC, the front of Avenue K and the dark canopy of Suria KLCC on Jalan Ampang. Checked
-  against walking videos, Street View of 2018 to 2024 and the page of the operator (25 Dec 2026). Lifts, the platform look and the mall
-  floors are open.
+  tunnel of 93 m to the glass doors of Suria KLCC, the front of Avenue K and the dark canopy of Suria KLCC on Jalan Ampang, and a
+  platform that looks like the real one (teal columns, silver screen doors with printed panels, pale ceiling, black floor bars).
+  Checked against walking videos, Street View of 2018 to 2024, the page of the operator and a photo of 2021 (25 Dec 2026). Lifts and
+  the mall floors are open.

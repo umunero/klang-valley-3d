@@ -6,7 +6,7 @@
 //   them one free hall with the ticket machines, the entrance of Avenue K and the mouth of the tunnel; one island platform below.
 
 import { KIND } from '../world/build.js';
-import { UP, flat } from '../world/fronts.js';
+import { UP, DOWN, flat } from '../world/fronts.js';
 import { YELLOW, boardAcross, clad, nameOn } from './parts.js';
 import { boards } from './klcc/boards.js';
 import { STOPS, POSTS, stairs, street } from './klcc/street.js';
@@ -15,24 +15,55 @@ import { entrance as suria } from './klcc/entrance.js';
 const entrance = { w: 2.5, build: stairs };
 const entrances = { stone: 0x93938f, A: entrance, B: entrance };
 
-// The platform: grey walls, pale stone floor, white ceiling, as on the photos of 2021.
+// The platform, as on the photo of 31 October 2021 and in the video of 2022 (docs/places/klcc.md): pale granite with black bars let
+// into it, a flat pale ceiling, silver platform doors with printed panels in teal and purple below and above them, and square
+// columns wrapped in teal, with the no-smoking sign on them. The columns, the doors and the colour of the escalators are keys of
+// the shared code (src/stations/README.md). Here: the bars in the floor, and the sign of the two directions between the columns.
+// Where the shared code puts its columns: along the platform in nine equal steps, none beside the escalators (about 13 m out).
+export const columns = (long) => {
+  const n = Math.max(1, Math.round((2 * long) / 9));
+  return Array.from({ length: n + 1 }, (_, i) => -long + (2 * long * i) / n).filter((u) => Math.abs(Math.abs(u) - 13) >= 7.5);
+};
+// Where the sign of the two directions hangs: between the columns at 21.7 and 30.3 on each side.
+export const SIGNS = [-26, 26];
 const room = {
-  wall: 0xb9bdc0, floor: 0xcdcbc6, ceiling: 0xe3e4e2, thick: 0.05,
+  wall: 0xb9bdc0, floor: 0xbcb9b3, thick: 0.05,
+  column: { wide: 1.1, deep: 0.9, color: 0x1f9a99, foot: 0x6c7378 },
+  screens: { frame: 0xb4b9bc, header: 0x3f8f91, strip: 0xb4b9bc, ads: ['adTeal', 'adPurple', 'adTeal', 'adGreen'] },
   *build(t, { p, F, R, end }) {
     const { b, plain } = t;
     yield;
-    // Grey columns in the middle of the platform, with the sign of the two directions between them.
-    for (const u of plain ? [-30, 30] : [-36, -24, 24, 36]) {
-      if (Math.abs(u) > end - 1) continue;
-      const v = (p.a(u) + p.b(u)) / 2;
-      b.use(0xa9aeb2, KIND.panel, { lit: 0.8 }).box(u - 0.55, u + 0.55, F, R, v - 0.55, v + 0.55, 'xXzZ');
-      b.use(0x7d8387, KIND.paint, { lit: 0.8 }).box(u - 0.56, u + 0.56, F, F + 0.25, v - 0.56, v + 0.56, 'xXzZ');
-      t.wall(u - 0.55, v - 0.55, u + 0.55, v - 0.55, F - 0.2, R);
-      t.wall(u + 0.55, v - 0.55, u + 0.55, v + 0.55, F - 0.2, R);
-      t.wall(u + 0.55, v + 0.55, u - 0.55, v + 0.55, F - 0.2, R);
-      t.wall(u - 0.55, v + 0.55, u - 0.55, v - 0.55, F - 0.2, R);
+    // The shared code draws the ceiling over the doors as dark slats: here it is as pale as the rest (photo and video), so pale
+    // strips go just below them, in the same pieces of about 6 m (the platform bends). Needed from the shared code: a key for this.
+    b.use(0xe4e4df, KIND.panel, { lit: 0.78 });
+    const pieces = Math.max(1, Math.round((2 * end) / 6)), cuts = Array.from({ length: pieces + 1 }, (_, i) => -end + (2 * end * i) / pieces);
+    const step = (u) => (p.b(u) - p.a(u)) * 0.16 + 0.06;
+    for (const [out, inn, k] of [[(u) => p.a(u) - 0.1, (u) => p.a(u) + step(u), 1], [(u) => p.b(u) + 0.1, (u) => p.b(u) - step(u), -1]]) {
+      for (let i = 1; i < cuts.length; i++) {
+        const [u0, u1] = [cuts[i - 1], cuts[i]], y = R - 0.4;
+        flat(b, [[u0, y, out(u0)], [u0, y, inn(u0)], [u1, y, inn(u1)], [u1, y, out(u1)]], DOWN);
+        // The step up to the middle of the ceiling, closed, so that nobody looks into the dark above the slats.
+        flat(b, [[u0, y, inn(u0)], [u1, y, inn(u1)], [u1, R, inn(u1)], [u0, R, inn(u0)]], [0, 0, k]);
+        if (i % 5 === 0) yield;
+      }
     }
-    for (const u of [-30, 30]) {
+    // Black bars in rows along the platform, as on the floor of the halls. Not where the escalators and the columns stand.
+    b.use(0x1d1f22, KIND.tile, { lit: 0.8 });
+    const rows = plain ? [-3, 3] : [-4.2, -2, 2, 4.2];
+    rows.forEach((v, k) => {
+      for (let u = -end + 4 + (k % 2) * 1.9; u < end - 5; u += plain ? 7.6 : 3.8) {
+        const m = (p.a(u) + p.b(u)) / 2;
+        if (Math.abs(Math.abs(u) - 13) < 7.5 && Math.abs(v) < 2.6) continue;
+        flat(b, [[u, F + 0.004, m + v - 0.07], [u + 1.3, F + 0.004, m + v - 0.07], [u + 1.3, F + 0.004, m + v + 0.07], [u, F + 0.004, m + v + 0.07]], UP);
+      }
+    });
+    // The tall white panel with the red circles is on the two faces of each column that look along the platform.
+    for (const u of columns(end - 5)) {
+      const v = (p.a(u) + p.b(u)) / 2;
+      for (const to of [-1, 1]) boardAcross(t, 'safety', u + to * 0.563, F + 1.0, v, 0.28, 1.1, to);
+    }
+    // The sign of the two directions hangs between the columns (they stand at 4.3, 21.7, 30.3 and 39 on both sides).
+    for (const u of SIGNS) {
       const v = (p.a(u) + p.b(u)) / 2;
       for (const to of [-1, 1]) boardAcross(t, 'platformSign', u + to * 0.6, F + 2.2, v, 2.4, 0.45, to);
     }
@@ -78,9 +109,9 @@ export const hall = {
   boards: [
     { at: [-19, 0], dir: west, board: 'exitSign', w: 3.4, h: 0.96, rear: 'ticketBack' },
     { at: [-39.95, 9.2], dir: west, board: 'ticketGo', w: 3.3, h: 1.2, low: 1.78 },
-    { at: [LANE, 15.4], dir: south, board: 'exitSign', w: 3.4, h: 0.96, rear: 'toLrt' }, // hangs at the mouth of the tunnel (photo on the page of the operator)
+    { at: [LANE, 15.27], dir: south, board: 'exitSign', w: 3.4, h: 0.96, rear: 'toLrt', low: 2.3 }, // at the mouth of the tunnel (photo on the page of the operator), under the yellow beam (it starts 3.35 m over the floor) and 7 cm behind it, 2.26 m of room under it
     { at: [ROAD, 38], dir: south, board: 'junction', w: 3.6, h: 1.3, rear: 'junctionBack' },
-    { at: [ROAD, 122.93], dir: south, board: 'toSuria', w: 4, h: 0.9, low: 2.2 },
+    { at: [ROAD, 122.8], dir: south, board: 'toSuria', w: 4, h: 0.9, low: 2.2 }, // 13 cm in front of the bars of the lit wall, so that they do not run across the letters
   ],
   marks: [
     { at: [ROAD, 42], dir: south, letters: ['floorA', 'floorB'] },
@@ -165,6 +196,9 @@ export const hall = {
       b.box(u, u + 0.3, F, R, 14.9, 15.2, 'xXzZ');
       wall(u, 14.9, u + 0.3, 14.9, F - 0.2, R); wall(u + 0.3, 14.9, u + 0.3, 15.2, F - 0.2, R); wall(u + 0.3, 15.2, u, 15.2, F - 0.2, R); wall(u, 15.2, u, 14.9, F - 0.2, R);
     }
+    // Two straps hold the exit sign under the beam: it hangs 7 cm behind the beam and under it, so that the beam does not hide it (see `boards`).
+    b.use(0x3c4147, KIND.steel, { lit });
+    for (const k of [-1, 1]) b.box(LANE + k * 1.36 - 0.02, LANE + k * 1.36 + 0.02, F + 3.28, F + 3.35, 15.1, 15.3, 'xXzZ');
     // At the end of the tunnel: glass doors of Suria KLCC, with warm light behind them.
     yield;
     const V = 123;
@@ -200,7 +234,7 @@ export default {
   id: 'klcc', x: 180, z: -125, r: 175,
   // No trees on the stairs, the posts and the bus stops, nor under the canopy of Suria KLCC.
   bare: [[96, -97, 128, -99, 9], [70, -116, 82, -116, 7], [74, -155, 80, -155, 7], [96, -69, 120, -69, 28]],
-  boards, entrances, room, hall, seat: 0x7d8387,
+  boards, entrances, room, hall, seat: 0x1d1f22, escalator: 0x1c9aa0,
   *far(t) { yield* avenueK(t); yield* suria(t); },
   *near(t) { yield* street(t); },
 };

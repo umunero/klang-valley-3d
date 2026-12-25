@@ -3,6 +3,7 @@
 
 const NIGHT = '#15181d', WHITE = '#f4f4f2', RED = '#e0115f';
 const GREY = '#4a4d50';
+const RED_SIGN = '#d3202a';
 
 // Small words in a fixed place of a painted board.
 const words = (g, text, x, y, size, color, align = 'left', weight = 600) => {
@@ -23,6 +24,26 @@ const arrow = (g, x, y, r, color) => {
   g.lineTo(x + r * 0.7, y - r * 0.1);
   g.stroke();
 };
+
+// What hangs on the glass of the platform doors (video of 2022): dark glass above and a printed panel below it, in the colours of
+// the sponsor's wraps, teal into purple or green. Colours and dots only: no words and no signs of the sponsors.
+const print = (top, bottom, dots) => ({ w: 130, h: 250, paint(g, w, h) {
+  g.fillStyle = '#1a2327';
+  g.fillRect(0, 0, w, h);
+  g.fillStyle = 'rgba(255, 255, 255, 0.05)';
+  g.fillRect(w * 0.12, h * 0.06, w * 0.18, h * 0.38);
+  const y = h * 0.5, gradient = g.createLinearGradient(0, y, 0, h);
+  gradient.addColorStop(0, top);
+  gradient.addColorStop(1, bottom);
+  g.fillStyle = gradient;
+  g.fillRect(0, y, w, h - y);
+  g.fillStyle = dots;
+  for (let r = 0; r < 7; r++) for (let c = 0; c < 6; c++) {
+    g.beginPath();
+    g.arc(w * (0.1 + c * 0.16 + (r % 2) * 0.08), y + h * (0.2 + r * 0.05), 2.6, 0, Math.PI * 2);
+    g.fill();
+  }
+} });
 
 export const boards = {
   station: { text: 'KLCC', ink: NIGHT, back: WHITE, code: ['KJ10', RED], w: 520, h: 96 },
@@ -98,6 +119,26 @@ export const boards = {
     words(g, 'Gombak', w * 0.04 + 104, h * 0.5, 44, '#ffffff', 'left', 700);
     words(g, 'Putra Heights', w * 0.55 + 128, h * 0.5, 44, '#ffffff', 'left', 700);
   } },
+  // The tall white panel on the columns of the platform: five red circles, each with a bar across and a small dark shape.
+  safety: { w: 64, h: 256, paint(g, w, h) {
+    g.fillStyle = '#f3f3f0';
+    g.fillRect(0, 0, w, h);
+    g.strokeStyle = RED_SIGN;
+    g.fillStyle = '#2b2d30';
+    for (let k = 0; k < 5; k++) {
+      const x = w / 2, y = h * (0.1 + k * 0.18), r = w * 0.36;
+      g.lineWidth = w * 0.09;
+      g.beginPath();
+      g.arc(x, y, r, 0, Math.PI * 2);
+      g.moveTo(x - r * 0.7, y - r * 0.7);
+      g.lineTo(x + r * 0.7, y + r * 0.7);
+      g.stroke();
+      g.fillRect(x - r * 0.38, y - r * 0.1, r * 0.76, r * 0.2);
+    }
+  } },
+  adTeal: print('#0f8187', '#2aa79b', 'rgba(255,255,255,0.18)'),
+  adPurple: print('#6a3f9c', '#2f9a96', 'rgba(255,255,255,0.2)'),
+  adGreen: print('#1f8a6b', '#4cb487', 'rgba(255,255,255,0.16)'),
   toSuria: { text: 'Suria KLCC', ink: '#ffffff', back: '#3b2a68', w: 400, h: 90, weight: 700 },
   // The entrance of Avenue K, seen from the free hall: the name in pink neon on a cream wall.
   avenueK: { w: 640, h: 190, paint(g, w, h) {
