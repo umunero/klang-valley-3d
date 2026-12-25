@@ -34,6 +34,19 @@ const { around, seen } = look([st]), base = st.ys[0];
 const local = ([x, y, z]) => { const dx = x - st.x, dz = z - st.z; return [dx * st.tx + dz * st.tz, y - base, dz * st.tx - dx * st.tz]; };
 const ways = Array.from({ length: 76 }, (_, i) => { const y = 1 - (2 * i + 1) / 76, r = Math.sqrt(1 - y * y), a = i * 2.39996; return [Math.cos(a) * r, y, Math.sin(a) * r]; });
 
+test('the monorail station beside it has the same file, but nothing of these rooms: its own display, no mirrors made for its place', () => {
+  const high = stations.list[by('MR6').id], { display: screen } = stations, drawn = [];
+  stations.need(high);
+  assert.equal(high.own, s.own);
+  assert.equal(high.inner.own, undefined);
+  assert.equal(high.ledMesh.material, stations.led);
+  assert.equal(s.ledMesh.material, stations.bright);
+  stations.display = { draw: (rows, look) => drawn.push(look) };
+  for (const at of [high, s, high]) stations.tick(0.1, { openAt: () => 0 }, at);
+  stations.display = screen;
+  assert.deepEqual(drawn, [undefined, display, undefined]);
+});
+
 test('from everywhere on the platforms one sees the front of a wall, a floor or a ceiling, and no hole', () => {
   const wrong = new Map();
   let eyes = 0;
