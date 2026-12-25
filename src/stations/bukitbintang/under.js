@@ -199,7 +199,7 @@ function* escalators(k, { of, v: [v0, v1], pair, lamp: lit, ends }) {
 
 // The first half of the stairs, from platform 2 up to the landing: a black ceiling below the steps, and where it gets too low a wall with a door.
 function* stairs(k) {
-  const { b } = k, h = UP, f = climb, F = f.y0, q = { ...k, F }, u = (s) => h.foot + s, v0 = h.v - h.wide / 2, v1 = h.v + h.wide / 2;
+  const { b } = k, h = UP, f = climb, F = f.y0, q = { ...k, F }, u = (s) => h.foot + s, v0 = h.v - h.wide / 2 - 0.005, v1 = h.v + h.wide / 2 + 0.005; // just before the sides of its steps
   const [first] = f.ramps, rise = CLIMB, stop = STOP, high = f.y1 - DEEP, y = (s) => f.at(s) - DEEP;
   end(q, [u(stop), v1 + 0.1], [u(stop), v0], [[0.12], [0.86, 'door']], OVER);
   // The side of the closed space towards the red wall, up to the steel beside the steps

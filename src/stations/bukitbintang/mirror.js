@@ -347,7 +347,7 @@ const ROOM = {
         float dark = 1.0 - smoothstep(0.015, 0.10, dot(diffuseColor.rgb, vec3(0.3, 0.6, 0.1))), base = 0.045, share = 1.0, most = 0.42; // what is not polished never becomes a mirror
         vec2 rough = vec2(0.05);
         vec3 tint = vec3(1.0);
-        if (kind == 1 || (kind == 9 && w.y > 0.5)) {
+        if (kind == 1 || (kind == 9 && w.y > 0.5 && min(abs(p.y - LOWER), abs(p.y - UPPER)) < 0.05)) {
           // No tile lies quite like the one beside it. Polished stone blurs a flat look more up and down than to the sides.
           vec2 tile = floor(vM / 0.6);
           w.xz += (vec2(hash(vec3(tile, 2.0)), hash(vec3(tile, 7.0))) - 0.5) * mix(0.003, 0.007, dark);

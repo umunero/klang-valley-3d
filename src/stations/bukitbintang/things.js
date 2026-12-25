@@ -24,7 +24,7 @@ export const PLACES = [
     boards: [[-25.9, 5.4, 'leftTo2', 'keluar'], [24.2, 8, 'keluar', 'rightTo2'], [-20.9, 7.9, 'leftTo2', 'upTo1']],
     exits: [[-25.6, 2.7], [25.6, 2.7]],
     // Small boards at the steel under the escalators: the lift is further on to the east. [along, across]
-    lifts: [[endOf(0, 'lower') + 0.06, -5.48], [15.5, -7.2]],
+    lifts: [[endOf(0, 'lower') + 0.06, -5.48], [endOf(1, 'lower') + 0.06, -7.36]],
   },
   {
     displays: [[-20.2, 2.36], [25.5, 2.36], [31, 1.75]],
