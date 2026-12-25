@@ -138,6 +138,21 @@ test('the guide leads in from the street to every platform, without going back a
   }
 });
 
+test('who goes out into the street while waiting for the train is led back up to the platform', () => {
+  for (const code of KINDS) {
+    const s = stationOf(code);
+    for (const [exit, e] of s.exits.entries()) {
+      const x = e.sx + Math.cos(e.out) * 5, z = e.sz + Math.sin(e.out) * 5, platform = s.L.platforms.length - 1, route = legsOf(s, exit, platform, false);
+      route.legs.shift();
+      try {
+        assert.deepEqual(led(s, route, { x, y: terrain.at(x, z), z }, ({ travel }) => travel.at?.on && travel.at.platform === platform), { legs: 'wait', back: 0 });
+      } catch (error) {
+        assert.fail(`${code}, exit ${exit}: ${error.message}`);
+      }
+    }
+  }
+});
+
 test('on the stairs between platform and hall people are still in the station', () => {
   for (const code of KINDS) {
     const s = stationOf(code), { st, L } = s;
