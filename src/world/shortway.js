@@ -13,17 +13,14 @@ const LIGHTS = ['sunLights', 'directionalLights', 'spotLights', 'rectAreaLights'
   'sunLightShadows', 'directionalLightShadows', 'spotLightShadows', 'pointLightShadows', 'spotLightMap'];
 const isNumber = (type) => type === 5124 || type === 5126 || (type >= 35664 && type <= 35676); // or a list or a table of numbers
 
-// For the shapes of plain meshes whose lists stay the same ones for good. What is in the lists may change.
+// For the shapes of plain meshes with corner lists (an index) that stay the same ones for good. What is in the lists may change.
 export function fixed(shape) {
   shape.ways = []; // how to draw it: one entry for every program that has drawn it before
   shape.addEventListener('dispose', forget);
   return shape;
 }
 
-function forget({ target: { ways } }) {
-  for (const way of ways) way.gone = true;
-  ways.length = 0;
-}
+const forget = ({ target }) => (target.ways.length = 0);
 
 // Teaches a renderer the quicker ways. common: values that many materials share, see shade.js. Their pictures stay in one place
 // on the chip. Materials with the same `kin` are alike but for their picture (map).
@@ -35,9 +32,9 @@ export function shortWay(renderer, common = {}) {
   // What is set up on the graphics chip just now. It holds for the same camera in the same picture.
   let frame = -1, eye = null, onScreen = false, quick = false, lights = -1;
   let surface = null, shown = null, version = 0, side = 0, shaded = false, program = null, at = null;
-  // What three.js believes, from the last thing that went the long way: its material, its shape and how that is set up.
-  let mine = null, shape0 = null, way0 = null, list0 = null;
-  let away = false, other = false; // is another shape, or are the values of another material set up instead?
+  // What three.js believes is set up, from the last thing that went the long way: its material and its list.
+  let mine = null, list = null;
+  let away = false, other = false; // is another list, or are the values of another material set up instead?
 
   const know = (shape, program) => {
     const { ways } = shape;
@@ -100,7 +97,7 @@ export function shortWay(renderer, common = {}) {
         continue;
       }
       const { __version, __webglTexture } = properties.get(t);
-      if (!__webglTexture || (!t.isRenderTargetTexture && t.version > 0 && t.version !== __version)) return false; // it has to be sent first
+      if (t.version !== __version) return false; // it has to be sent first
       sent[i] = __webglTexture;
     }
     state.useProgram(plan.program.program);
@@ -143,9 +140,14 @@ export function shortWay(renderer, common = {}) {
   const listOf = (way) => {
     if (!away) {
       away = true;
-      list0 ??= gl.getParameter(gl.VERTEX_ARRAY_BINDING);
+      list = gl.getParameter(gl.VERTEX_ARRAY_BINDING);
     }
     gl.bindVertexArray(way.list);
+  };
+  const { deleteVertexArray } = gl;
+  gl.deleteVertexArray = (gone) => {
+    if (gone === list) list = null; // three.js sets up a new one then
+    deleteVertexArray.call(gl, gone);
   };
 
   const short = (way, shape, thing, material, from, count) => {
@@ -171,27 +173,24 @@ export function shortWay(renderer, common = {}) {
 
   const whole = (camera, scene, shape, material, thing, group) => {
     // three.js believes that the last thing it has drawn itself is still set up, and so leaves out what would be the same.
-    if (away && shape === shape0 && !(way0 && (way0.gone || !way0.program.usedTimes))) gl.bindVertexArray(list0);
+    if (away) gl.bindVertexArray(list);
     if (other && material === mine) state.useProgram(null);
     away = other = false;
     long(camera, scene, shape, material, thing, group);
+    const props = properties.get(material), { ways, index } = shape;
     mine = material;
-    shape0 = shape;
-    way0 = list0 = surface = null;
-    const { ways, index } = shape;
-    if (!ways || group || material.wireframe || thing.matrixWorld.determinantAffine() < 0) return;
-    const props = properties.get(material);
+    surface = null;
+    if (!ways || material.wireframe || thing.matrixWorld.determinantAffine() < 0) return;
     if (props.needsLights) lights = props.lightsStateVersion;
     program = props.currentProgram;
     at = program.getUniforms().map;
-    way0 = ways.find((w) => w.program === program);
-    if (!way0) {
+    let way = ways.find((w) => w.program === program);
+    if (!way) {
       const wide = index.array.BYTES_PER_ELEMENT === 4;
-      way0 = { program, list: gl.getParameter(gl.VERTEX_ARRAY_BINDING), type: wide ? INT : SHORT, bytes: wide ? 4 : 2, version: 0, gone: false };
-      ways.push(way0);
+      way = { program, list: gl.getParameter(gl.VERTEX_ARRAY_BINDING), type: wide ? INT : SHORT, bytes: wide ? 4 : 2, version: 0 };
+      ways.push(way);
     }
-    way0.version = index.version;
-    list0 = way0.list;
+    way.version = index.version;
     note(material, thing);
     if ((quick || scene === thing) && !(material.plan && holds(material.plan, props, scene, material))) material.plan = planFor(material, props, scene);
   };
@@ -212,7 +211,7 @@ export function shortWay(renderer, common = {}) {
       quick = !onScreen && !renderer.shadowMap.enabled && !!scene?.isScene && camera.reversedDepth === state.buffers.depth.getReversed();
     }
     const { ways } = shape;
-    if (ways && !group) {
+    if (ways && !group && !material.wireframe) {
       const { start, count } = shape.drawRange, from = Math.max(0, start), n = Math.min(start + count, shape.index.count) - from;
       if (n < 0 || (!n && ways.length)) return; // no part of it can be seen
       if (!material.uniformsNeedUpdate && thing.matrixWorld.determinantAffine() > 0) {
@@ -236,14 +235,13 @@ export function shortWay(renderer, common = {}) {
   // One step of the picture, with nothing else in the scene.
   const step = (thing, camera) => {
     const { material, geometry: shape } = thing, { plan } = material;
-    if (!plan?.values || material.uniformsNeedUpdate) return false;
+    if (!plan?.values) return false;
     const props = properties.get(material), into = renderer.getRenderTarget();
     if (into && (into.samples || into.texture.generateMipmaps)) return false;
     begin(camera);
     const way = holds(plan, props, thing, material) && know(shape, plan.program);
     if (!way || !turnTo(plan, camera, material, thing)) return false;
     if (renderer.autoClear) {
-      state.buffers.depth.setMask(true);
       renderer.clear(renderer.autoClearColor, renderer.autoClearDepth, renderer.autoClearStencil);
       state.buffers.depth.setMask(material.depthWrite);
     }

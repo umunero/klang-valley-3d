@@ -1,9 +1,10 @@
 // A pretended graphics chip, for shortway.test.js: the real three.js runs on it. It draws nothing, but it remembers what is set
-// up whenever something is drawn: the program with all its values and pictures, the lists of the shape, and every switch.
+// up whenever something is drawn: the program with all its values and pictures, the lists of the shape with what is in them, and
+// every switch. Whoever uses something that has been deleted gets a line in `faults`. `gone`: how many of what have been deleted.
 
 const NUMBERS = {
-  TRIANGLES: 4, UNSIGNED_SHORT: 5123, UNSIGNED_INT: 5125, FLOAT: 5126, TEXTURE_2D: 3553, TEXTURE0: 33984, // shortway.js and three.js know these by heart
-  COLOR_BUFFER_BIT: 16384, DEPTH_BUFFER_BIT: 256, STENCIL_BUFFER_BIT: 1024, NO_ERROR: 0, NONE: 0,
+  LINES: 1, TRIANGLES: 4, UNSIGNED_SHORT: 5123, UNSIGNED_INT: 5125, FLOAT: 5126, TEXTURE_2D: 3553, TEXTURE0: 33984, // shortway.js and three.js know these by heart
+  SAMPLER_2D: 35678, SAMPLER_2D_SHADOW: 35682, COLOR_BUFFER_BIT: 16384, DEPTH_BUFFER_BIT: 256, STENCIL_BUFFER_BIT: 1024, NO_ERROR: 0, NONE: 0,
 };
 const TYPES = {
   float: 5126, vec2: 35664, vec3: 35665, vec4: 35666, int: 5124, uint: 5125, bool: 35670, ivec2: 35667, ivec3: 35668, ivec4: 35669, mat2: 35674, mat3: 35675, mat4: 35676,
@@ -57,8 +58,15 @@ function wanted({ shaders }) {
   return [...out.values()];
 }
 
+// A short name for what is in a list.
+function sum(data) {
+  let h = 0x811c9dc5;
+  for (const v of new Uint8Array(data.buffer, data.byteOffset, data.byteLength)) h = Math.imul(h ^ v, 0x01000193);
+  return (h >>> 0).toString(36);
+}
+
 export function chip() {
-  const numbers = new Map(Object.entries(NUMBERS)), names = new Map(), counts = {}, drawn = [], faults = [];
+  const numbers = new Map(Object.entries(NUMBERS)), names = new Map(), counts = {}, gone = {}, drawn = [], faults = [];
   let next = 1e6;
   const number = (name) => {
     if (!numbers.has(name)) numbers.set(name, ++next);
@@ -66,6 +74,13 @@ export function chip() {
     return numbers.get(name);
   };
   const make = (kind) => ({ kind, id: (counts[kind] = (counts[kind] ?? 0) + 1) }), nameOf = (o) => (o ? `${o.kind} ${o.id}` : 'none');
+  const full = (o) => (o ? `${nameOf(o)} with ${o.holds ?? 'nothing'}` : 'none'); // and what is in it
+  const alive = (o) => { if (o?.gone) faults.push(`${nameOf(o)} is used, but it has been deleted`); return o; };
+  const remove = (o) => {
+    if (!o || o.gone) return;
+    o.gone = true;
+    gone[o.kind] = (gone[o.kind] ?? 0) + 1;
+  };
   const base = { ...make('list'), points: new Map(), index: null };
   const now = { program: null, list: base, array: null, unit: 0, pictures: new Map(), on: new Set(), rest: new Map() };
 
@@ -74,22 +89,23 @@ export function chip() {
     const { program, list } = now, values = {};
     for (const { name, type } of program.wants) {
       const v = program.values.get(name);
-      if (type === TYPES.sampler2D || type === TYPES.sampler2DShadow) values[name] = nameOf(now.pictures.get((v ?? 0) + number('TEXTURE0')));
+      if (type === TYPES.sampler2D || type === TYPES.sampler2DShadow) values[name] = full(now.pictures.get((v ?? 0) + number('TEXTURE0')));
       else values[name] = v;
     }
-    const points = [...list.points].filter(([, p]) => p.on).sort(([a], [b]) => a - b).map(([i, p]) => `${i}: ${p.at} by ${p.each ?? 0}`);
-    return { program: nameOf(program), values, points, index: nameOf(list.index), on: [...now.on].sort(), rest: Object.fromEntries([...now.rest].sort()) };
+    const points = [...list.points].filter(([, p]) => p.on).sort(([a], [b]) => a - b).map(([i, p]) => `${i}: ${p.from?.holds} ${p.at} by ${p.each ?? 0}`);
+    return { program: nameOf(program), values, points, index: list.index?.holds, on: [...now.on].sort(), rest: Object.fromEntries([...now.rest].sort()) };
   };
   const draw = (what) => (...args) => {
     if (!now.program) faults.push('nothing to draw with');
     else drawn.push({ what, args, ...setup() });
   };
+  const buffer = (target) => ({ ELEMENT_ARRAY_BUFFER: now.list.index, ARRAY_BUFFER: now.array })[names.get(target)], picture = () => now.pictures.get(now.unit);
   const point = (i) => { if (!now.list.points.has(i)) now.list.points.set(i, {}); return now.list.points.get(i); };
 
   const gl = {
     canvas: null, drawingBufferWidth: 800, drawingBufferHeight: 600, drawingBufferColorSpace: 'srgb', unpackColorSpace: 'srgb',
     getContextAttributes: () => ({ alpha: false, depth: false, stencil: false, antialias: false, premultipliedAlpha: true }),
-    getExtension: () => null,
+    getExtension: (name) => (name === 'EXT_clip_control' ? { LOWER_LEFT_EXT: 'low', ZERO_TO_ONE_EXT: 'from 0', NEGATIVE_ONE_TO_ONE_EXT: 'from -1', clipControlEXT: (...how) => void now.rest.set('clip', how.join(' ')) } : null),
     getShaderPrecisionFormat: () => ({ rangeMin: 127, rangeMax: 127, precision: 23 }),
     getParameter(p) {
       const name = names.get(p);
@@ -119,19 +135,39 @@ export function chip() {
     getUniformBlockIndex: () => 0xffffffff,
     getActiveAttrib: (p, i) => ({ name: attributesOf(p)[i], type: TYPES.vec4, size: 1 }),
     getAttribLocation: (p, name) => attributesOf(p).indexOf(name),
-    useProgram: (p) => void (now.program = p),
+    useProgram: (p) => void (now.program = alive(p)),
     createVertexArray: () => ({ ...make('list'), points: new Map(), index: null }),
-    bindVertexArray: (v) => void (now.list = v ?? base),
+    bindVertexArray: (v) => void (now.list = alive(v) ?? base),
     bindBuffer(target, b) {
-      if (names.get(target) === 'ELEMENT_ARRAY_BUFFER') now.list.index = b;
-      else if (names.get(target) === 'ARRAY_BUFFER') now.array = b;
+      if (names.get(target) === 'ELEMENT_ARRAY_BUFFER') now.list.index = alive(b);
+      else if (names.get(target) === 'ARRAY_BUFFER') now.array = alive(b);
+    },
+    bufferData(target, data) {
+      const b = buffer(target);
+      if (b) b.holds = sum((b.data = data.slice()));
+    },
+    bufferSubData(target, at, data, from = 0, n = data.length - from) {
+      const b = buffer(target);
+      b.data.set(data.subarray(from, from + n), at / data.BYTES_PER_ELEMENT);
+      b.holds = sum(b.data);
     },
     enableVertexAttribArray: (i) => void (point(i).on = true),
     disableVertexAttribArray: (i) => void (point(i).on = false),
-    vertexAttribPointer: (i, ...how) => void (point(i).at = `${nameOf(now.array)} ${how.map((h) => names.get(h) ?? h)}`),
+    vertexAttribPointer: (i, ...how) => void (Object.assign(point(i), { from: now.array, at: how.map((h) => names.get(h) ?? h).join(' ') })),
     vertexAttribDivisor: (i, each) => void (point(i).each = each),
     activeTexture: (unit) => void (now.unit = unit),
-    bindTexture: (target, t) => void now.pictures.set(now.unit, t),
+    bindTexture: (target, t) => void now.pictures.set(now.unit, alive(t)),
+    texSubImage2D: (...args) => void (picture().holds = sum(args.at(-1))),
+    generateMipmap: () => void drawn.push({ what: 'smaller pictures', of: nameOf(picture()) }),
+    blitFramebuffer: () => void drawn.push({ what: 'copy', into: now.rest.get('into') }),
+    deleteVertexArray(v) {
+      remove(v);
+      if (now.list === v) now.list = base;
+    },
+    deleteTexture(t) {
+      remove(t);
+      for (const [unit, other] of now.pictures) if (other === t) now.pictures.set(unit, null);
+    },
     enable: (what) => void now.on.add(names.get(what)),
     disable: (what) => void now.on.delete(names.get(what)),
     drawElements: draw('shape'),
@@ -158,9 +194,10 @@ export function chip() {
         place.p.values.set(place.name, typeof v === 'object' ? [...v].join(' ') : args.length > 1 ? args.join(' ') : v);
       });
       if (/^create/.test(name)) return (o[name] = () => make(name.slice(6).toLowerCase()));
+      if (/^delete/.test(name)) return (o[name] = remove);
       return (o[name] = () => {}); // the rest changes nothing that a drawing would show
     },
   });
   gl.canvas = { width: 800, height: 600, style: {}, addEventListener() {}, removeEventListener() {}, getContext: () => proxy };
-  return { gl: proxy, canvas: gl.canvas, drawn, faults };
+  return { gl: proxy, canvas: gl.canvas, drawn, faults, gone };
 }

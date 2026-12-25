@@ -28,25 +28,37 @@ function dice(seed) {
   return { roll, upTo: (n) => Math.floor(roll() * n), of: (list) => list[Math.floor(roll() * list.length)] };
 }
 
-const picture = () => {
-  const t = new THREE.DataTexture(new Uint8Array(16), 2, 2);
+let painted = 0;
+const paint = (t) => {
+  t.image.data.fill(++painted % 251);
   t.needsUpdate = true;
   return t;
 };
+const picture = () => paint(new THREE.DataTexture(new Uint8Array(16), 2, 2));
 const box = (kind) => geometryOf(new Build().use(0x887766, kind).box(0, 1, 0, 1, 0, 1));
+const far = () => Object.assign(new THREE.DepthTexture(4, 4), { compareFunction: THREE.LessEqualCompare, needsUpdate: true });
+// A surface that gets another number for every single thing, the way three.js wants it.
+const each = () => new THREE.ShaderMaterial({ uniforms: { uMine: { value: 0 } }, vertexShader: 'void main() { gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'uniform float uMine; void main() { gl_FragColor = vec4(uMine); }' });
+function before(renderer, scene, camera, shape, material) {
+  if (!material.uniforms?.uMine) return;
+  material.uniforms.uMine.value = this.id;
+  material.uniformsNeedUpdate = true;
+}
 
-function city(shadows) {
-  const chips = [chip(), chip()], [plain, quick] = chips.map((c) => new THREE.WebGLRenderer({ canvas: c.canvas, context: c.gl, antialias: false, depth: false }));
-  for (const r of [plain, quick]) r.shadowMap.enabled = shadows;
+// Two renderers for one scene: the first is three.js as it comes, the second knows the quick way.
+function city({ shadows = false, reversed = false } = {}) {
+  const chips = [chip(), chip()], both = chips.map((c) => new THREE.WebGLRenderer({ canvas: c.canvas, context: c.gl, antialias: false, depth: false, reversedDepthBuffer: reversed })), [, quick] = both;
+  for (const r of both) r.shadowMap.enabled = shadows;
   const asked = { long: 0 }, usual = quick.renderBufferDirect;
   quick.renderBufferDirect = (...args) => { asked.long++; usual(...args); };
   shortWay(quick, shared);
 
   for (const name of ['uNoise', 'uLamps', 'uOpen', 'uSigns', 'uShops']) shared[name].value = picture();
-  shared.uFarShadow.value = new THREE.DepthTexture(4, 4);
-  Object.assign(shared.uFarShadow.value, { compareFunction: THREE.LessEqualCompare, needsUpdate: true });
-  const scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 2), camera = new THREE.PerspectiveCamera(60, 4 / 3, 0.1, 1000);
+  shared.uFarShadow.value = far();
+  const scene = new THREE.Scene(), sun = new THREE.DirectionalLight(0xffffff, 2);
   scene.fog = new THREE.FogExp2(0xffffff, 0.001);
+  sun.castShadow = shadows;
+  sun.shadow.mapSize.set(64, 64);
   scene.add(sun, new THREE.HemisphereLight(0xffffff, 0x444444, 1));
   const maps = [picture(), picture(), picture()], shapes = [box(KIND.paint), box(KIND.tile), box(KIND.steel), fixed(new THREE.BoxGeometry(1, 1, 1)), new THREE.BoxGeometry(1, 2, 1)];
   const many = fixed(new THREE.InstancedBufferGeometry()), one = box(KIND.concrete);
@@ -55,56 +67,87 @@ function city(shadows) {
   many.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(40), 4));
   many.instanceCount = 6;
   shapes.push(many);
-  const materials = [richMaterial('one'), richMaterial('two', { color: 'diffuseColor.r *= 0.5;' }), glassMaterial(), ...maps.map((map) => groundMaterial(map)), ...maps.map((map) => signMaterial(map)),
-    signMaterial(maps[0], 0.5), new THREE.MeshLambertMaterial({ color: 0x336699, side: THREE.DoubleSide }), new THREE.MeshBasicMaterial({ map: maps[1] })];
+  const materials = [richMaterial('one'), richMaterial('two', { color: 'diffuseColor.r *= 0.5;' }), richMaterial('many', { vertexTop: 'attribute vec4 aAt;', vertex: 'transformed += aAt.xyz;' }), glassMaterial(),
+    ...maps.map((map) => groundMaterial(map)), ...maps.map((map) => signMaterial(map)), signMaterial(maps[0], 0.5), new THREE.MeshLambertMaterial({ color: 0x336699, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({ map: maps[1] }), each()];
   const passes = [new Pass('uniform sampler2D tFrom; uniform vec2 uStep; void main() { gl_FragColor = texture2D(tFrom, vUv + uStep); }', { tFrom: { value: null }, uStep: { value: new THREE.Vector2() } }),
     new Pass('uniform sampler2D tFrom; uniform float uSeed; void main() { gl_FragColor = texture2D(tFrom, vUv) * uSeed; }', { tFrom: { value: null }, uSeed: { value: 1 } })];
   const wide = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType }), small = new THREE.WebGLRenderTarget(16, 16, { depthBuffer: false });
+  const c = { chips, both, asked, scene, sun, one, camera: new THREE.PerspectiveCamera(60, 4 / 3, 0.1, 1000), maps, shapes, materials, passes, wide, small };
 
-  // One picture, as the game makes it: the city into a picture of its own, then the steps up to the screen.
-  const draw = () => {
-    for (const r of [plain, quick]) {
+  const show = (r, what = scene) => {
+    // Both begin with the same: without what the other one has left in the things (shadows get that) and in the camera.
+    what.traverse((thing) => thing.normalMatrix.identity());
+    c.camera._reversedDepth = false;
+    c.camera.updateProjectionMatrix();
+    r.render(what, c.camera);
+  };
+  // The city into a picture of its own, or to the screen.
+  c.only = (what, into = wide) => both.forEach((r) => { r.setRenderTarget(into); show(r, what); });
+  // One picture, as the game makes it: the city, then the steps up to the screen.
+  c.draw = () => {
+    for (const r of both) {
       r.setRenderTarget(wide);
-      r.render(scene, camera);
+      show(r);
       passes[0].uniforms.tFrom.value = wide.texture;
       passes[0].draw(r, small);
       passes[1].uniforms.tFrom.value = small.texture;
       passes[1].draw(r, null);
     }
   };
-  return { chips, asked, scene, sun, camera, maps, shapes, materials, passes, draw };
+  c.put = (shape, material, x = 0, order = 0) => {
+    const m = new THREE.Mesh(shape, material);
+    m.position.set(x, 0, -8);
+    m.frustumCulled = false;
+    m.renderOrder = order;
+    m.receiveShadow = true;
+    m.onBeforeRender = before;
+    scene.add(m);
+    return m;
+  };
+  return c;
 }
 
 // Both chips have drawn the same. three.js also asks for no triangles at all, the quick way leaves that out.
-function same(chips, when) {
+function same({ chips, both }, when) {
   const [plain, quick] = chips.map(({ drawn }) => drawn.splice(0).filter(({ args }) => args?.[1] !== 0));
   assert.deepEqual(chips[1].faults, [], when);
+  assert.deepEqual(chips[1].gone, chips[0].gone, `${when}: what is deleted`);
   assert.equal(quick.length, plain.length, `${when}: number of drawings`);
   for (const [i, a] of plain.entries()) for (const part in a) assert.deepEqual(quick[i][part], a[part], `${when}, drawing ${i + 1} of ${plain.length}, ${part}`);
+  assert.equal(both[1].info.render.frame, both[0].info.render.frame, `${when}: number of pictures`);
+  assert.equal(both[1].info.render.triangles, both[0].info.render.triangles, `${when}: number of triangles`);
+  return plain.filter(({ what }) => what.startsWith('shape')).length;
 }
 
-// Forty things from few shapes and surfaces, like houses and roads.
-function fill({ scene, shapes, materials }, { of, roll }) {
-  return Array.from({ length: 40 }, () => {
-    const m = new THREE.Mesh(of(shapes), of(materials));
+// Forty things from few shapes and surfaces, like houses and roads, and one with a surface for each side.
+function fill(c, { of, roll }) {
+  const things = Array.from({ length: 40 }, () => {
+    const m = c.put(of(c.shapes), of(c.materials));
     m.position.set(roll() * 20 - 10, roll() * 6, -5 - roll() * 30);
-    m.frustumCulled = false;
-    scene.add(m);
+    m.receiveShadow = roll() < 0.5;
+    m.castShadow = roll() < 0.5;
     return m;
   });
+  c.put(c.shapes[3], Array.from({ length: 6 }, () => of(c.materials.filter((m) => !m.uniforms))));
+  return things;
 }
 
 test('while nothing changes, nearly everything is drawn the quick way, and like three.js does it', () => {
   for (const shadows of [false, true]) {
-    const c = city(shadows);
-    fill(c, dice(1));
-    for (let n = 1; n <= 5; n++) {
+    const c = city({ shadows });
+    c.materials.pop(); // what gets new numbers for every thing always takes the long way
+    c.shapes.splice(4, 1); // and what is not fixed
+    fill(c, dice(1)).at(-1);
+    c.scene.remove(c.scene.children.at(-1)); // and what has several surfaces
+    for (let n = 1; n <= 8; n++) {
+      if (n === 4) for (const s of c.shapes) s.index.needsUpdate = true;
+      if (n === 6) for (const m of c.materials) m.needsUpdate = true;
       c.asked.long = 0;
       c.draw();
-      const all = c.chips[0].drawn.filter(({ what }) => what !== 'clear').length, { long } = c.asked;
-      same(c.chips, `picture ${n}`);
+      const all = same(c, `picture ${n}`), { long } = c.asked;
       // With shadows only what follows a thing with the same surface is quick.
-      if (n > 2) assert.ok(long < all * (shadows ? 0.75 : 0.2), `${long} of ${all} drawings took the long way`);
+      if (n % 2) assert.ok(n === 1 || long <= all * (shadows ? 0.75 : 0), `${long} of ${all} drawings took the long way in picture ${n}`);
     }
   }
 });
@@ -112,7 +155,8 @@ test('while nothing changes, nearly everything is drawn the quick way, and like 
 test('whatever changes between two pictures, the quick way sets up the same as three.js', () => {
   for (const shadows of [false, true]) {
     for (let seed = 1; seed <= 12; seed++) {
-      const c = city(shadows), d = dice(seed), { of, roll, upTo } = d, things = fill(c, d), lamp = new THREE.PointLight(0xffaa66, 5), done = [];
+      const c = city({ shadows, reversed: seed % 2 > 0 }), d = dice(seed), { of, roll, upTo } = d, things = fill(c, d), lamp = new THREE.PointLight(0xffaa66, 5), done = [], shadow = shared.uFarShadow.value;
+      const mapped = c.materials.filter((m) => m.map), lists = c.shapes.map((s) => s.attributes.position);
       const changes = {
         'a thing moves': () => of(things).position.set(roll() * 20 - 10, roll() * 6, -5 - roll() * 30),
         'a thing is mirrored': () => (of(things).scale.x *= -1),
@@ -120,23 +164,31 @@ test('whatever changes between two pictures, the quick way sets up the same as t
         'a thing gets another surface': () => (of(things).material = of(c.materials)),
         'a thing gets another shape': () => (of(things).geometry = of(c.shapes)),
         'a thing takes shadows or not': () => { const m = of(things); m.receiveShadow = !m.receiveShadow; },
+        'a thing throws a shadow or not': () => { const m = of(things); m.castShadow = !m.castShadow; },
         'things come in another order': () => (of(things).renderOrder = upTo(3)),
         'part of a shape is drawn': () => of(c.shapes).setDrawRange(upTo(3) * 6, of([0, 6, 12, Infinity])),
-        'a shape gets other corners': () => (of(c.shapes).index.needsUpdate = true),
-        'points of a shape move': () => (of(c.shapes).attributes.position.needsUpdate = true),
+        'a shape gets other corners': () => { const { index } = of(c.shapes); index.array.set([upTo(8), upTo(8)]); index.needsUpdate = true; },
+        'points of a shape move': () => { const p = of(lists); p.array[upTo(9)] = roll(); p.needsUpdate = true; },
         'a shape is thrown away and used again': () => of(c.shapes).dispose(),
-        'there are more or fewer of a shape': () => (c.shapes.at(-1).instanceCount = 1 + upTo(9)),
+        'there are more or fewer of a shape': () => (c.shapes.at(-1).instanceCount = 1 + upTo(10)),
         'a surface is made anew': () => (of(c.materials).needsUpdate = true),
         'a surface shows its other side': () => { const m = of(c.materials); m.side = of([THREE.FrontSide, THREE.DoubleSide, THREE.BackSide]); m.needsUpdate = true; },
-        'a surface gets another picture': () => { const m = of(c.materials.filter((q) => q.map)); m.map = of(c.maps); },
-        'a picture is painted anew': () => (of([...c.maps, shared.uLamps.value, shared.uNoise.value]).needsUpdate = true),
-        'a shared picture is another one': () => (shared.uLamps.value = of(c.maps)),
+        'a surface shows only its lines': () => { const m = of(c.materials); m.wireframe = !m.wireframe; },
+        'a surface gets another picture': () => (of(mapped).map = of(c.maps)),
+        'a surface gets a new picture': () => (of(mapped).map = picture()),
+        'a surface is thrown away and used again': () => of(c.materials).dispose(),
+        'a picture is painted anew': () => paint(of([...c.maps, shared.uLamps.value, shared.uNoise.value])),
+        'a picture is thrown away and used again': () => of([...c.maps, shared.uLamps.value]).dispose(),
+        'a shared picture is another one': () => (shared.uLamps.value = of([...c.maps, picture()])),
+        'there is no shadow of far houses': () => (shared.uFarShadow.value = of([null, shadow, shadow])),
         'time passes': () => { shared.uTime.value += 0.016; shared.uNight.value = roll(); },
         'the sun moves': () => { c.sun.position.set(roll(), roll(), roll()); c.sun.intensity = roll() * 3; },
-        'the haze changes': () => (c.scene.fog.density = roll() * 0.01),
+        'the haze changes': () => { if (c.scene.fog) c.scene.fog.density = roll() * 0.01; },
+        'there is another haze': () => (c.scene.fog = of([null, new THREE.FogExp2(0xffffff, roll() * 0.01), new THREE.FogExp2(0xffffff, 0.002)])),
         'a lamp is switched on or off': () => (lamp.parent ? c.scene.remove(lamp) : c.scene.add(lamp)),
         'somebody walks and looks round': () => { c.camera.position.x = roll() * 4; c.camera.rotation.y = roll() - 0.5; },
-        'the camera sees wider': () => { c.camera.fov = 50 + roll() * 30; c.camera.updateProjectionMatrix(); },
+        'the camera sees wider': () => { c.camera.zoom = 1 + roll(); c.camera.updateProjectionMatrix(); },
+        'there is another camera': () => (c.camera = roll() < 0.7 ? new THREE.PerspectiveCamera(50 + roll() * 30, 4 / 3, 0.1, 1000) : new THREE.OrthographicCamera(-9, 9, 9, -9, 0.1, 1000)),
         'the last step changes': () => { c.passes[1].uniforms.uSeed.value = roll(); c.passes[0].uniforms.uStep.value.set(roll(), roll()); },
         nothing: () => {},
       };
@@ -145,8 +197,125 @@ test('whatever changes between two pictures, the quick way sets up the same as t
         for (const name of names) changes[name]();
         done.push(names.join(', '));
         c.draw();
-        same(c.chips, `shadows ${shadows}, seed ${seed}, picture ${n}, after: ${done.slice(-3).join(' | ')}`);
+        same(c, `shadows ${shadows}, seed ${seed}, picture ${n}, after: ${done.slice(-3).join(' | ')}`);
       }
     }
   }
 });
+
+// What hardly ever comes together by chance. Every one gets a new city, with nothing in it.
+const RARE = {
+  'the same picture again and again, without steps after it'(c, look) {
+    c.put(c.shapes[0], c.materials[0]);
+    for (let n = 0; n < 4; n++) { c.camera.position.x = n; c.only(); look(); }
+  },
+  'one thing always takes the long way, and is the last one of a picture and the first one of the next'(c, look) {
+    for (const k of [1, 2]) c.put(c.shapes[0], c.materials[0], k);
+    c.put(c.shapes[4], c.materials.at(-3), 3); // not fixed
+    for (let n = 0; n < 4; n++) { c.only(); look(); }
+    c.shapes[4].dispose();
+    for (let n = 0; n < 2; n++) { c.only(); look(); }
+    c.materials.at(-3).dispose();
+    for (let n = 0; n < 2; n++) { c.only(); look(); }
+  },
+  'a lamp goes on, a surface gets another picture, the lamp goes off'(c, look) {
+    const [, , , , ground] = c.materials, lamp = new THREE.PointLight(0xffaa66, 5);
+    c.put(c.shapes[0], ground);
+    for (const change of [() => {}, () => {}, () => c.scene.add(lamp), () => (ground.map = c.maps[2]), () => c.scene.remove(lamp), () => {}, () => (ground.map = c.maps[1]), () => {}]) { change(); c.draw(); look(); }
+  },
+  'the same, but the lamp goes on while the city is drawn to the screen'(c, look) {
+    const [, , , , ground] = c.materials, lamp = new THREE.PointLight(0xffaa66, 5);
+    c.put(c.shapes[0], ground);
+    for (let n = 0; n < 3; n++) { c.only(); look(); }
+    c.scene.add(lamp);
+    c.only(c.scene, null);
+    look();
+    c.scene.remove(lamp);
+    c.only(c.scene, null);
+    look();
+    ground.map = c.maps[2];
+    for (let n = 0; n < 3; n++) { c.only(); look(); }
+  },
+  'the city is drawn to the screen, brighter every time'(c, look) {
+    c.put(c.shapes[0], new THREE.MeshLambertMaterial());
+    for (const r of c.both) r.toneMapping = THREE.ACESFilmicToneMapping;
+    for (let n = 1; n < 5; n++) {
+      for (const r of c.both) r.toneMappingExposure = n;
+      c.only(c.scene, null);
+      look();
+    }
+  },
+  'every picture has a new camera'(c, look) {
+    c.put(c.shapes[0], c.materials[0]);
+    for (let n = 1; n < 5; n++) { c.camera = new THREE.PerspectiveCamera(50 + n, 4 / 3, 0.1, 1000); c.only(); look(); }
+  },
+  'two lights throw shadows'(c, look) {
+    const second = new THREE.DirectionalLight(0xffffff, 1);
+    second.position.set(5, 5, 0);
+    second.castShadow = true;
+    second.shadow.mapSize.set(64, 64);
+    c.scene.add(second);
+    for (const k of [0, 1]) c.put(c.shapes[k], c.materials[0], k).castShadow = true;
+    for (let n = 0; n < 4; n++) { c.only(); look(); }
+  },
+  'two scenes with other lights use the same surfaces'(c, look) {
+    const other = new THREE.Scene(), sun = new THREE.DirectionalLight(0xff0000, 7);
+    sun.position.set(3, 1, 0);
+    other.add(sun, new THREE.HemisphereLight(0x00ff00, 0x0000ff, 4));
+    other.fog = c.scene.fog;
+    c.put(c.shapes[0], c.materials[0]);
+    other.add(c.put(c.shapes[1], c.materials[0]).clone());
+    for (let n = 0; n < 8; n++) { c.only(n % 4 > 1 ? other : c.scene); look(); }
+  },
+  'one step draws to the screen and into a picture'(c, look) {
+    for (let n = 0; n < 8; n++) {
+      for (const r of c.both) c.passes[0].draw(r, n % 4 > 1 ? null : c.small);
+      look();
+    }
+  },
+  'steps into pictures with soft edges, and into those that need smaller copies of themselves'(c, look) {
+    const soft = new THREE.WebGLRenderTarget(16, 16, { samples: 4 }), copies = new THREE.WebGLRenderTarget(16, 16, { generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter });
+    for (let n = 0; n < 4; n++) for (const target of [soft, copies, c.small]) {
+      for (const r of c.both) c.passes[0].draw(r, target);
+      look();
+    }
+  },
+  'signs with another picture between two things of one surface'(c, look) {
+    const [a, b] = c.materials.filter((m) => m.kin?.startsWith('sign'));
+    c.put(c.shapes[0], a, 0);
+    c.put(c.shapes[0], b, 1);
+    for (let n = 0; n < 3; n++) { c.only(); look(); }
+    c.put(c.shapes[1], a, 2, 1); // comes last, and has never been drawn: that takes the long way
+    c.only();
+    look();
+  },
+  'more of a shape are asked for than its list has'(c, look) {
+    c.put(c.shapes.at(-1), c.materials[2]);
+    for (const n of [3, 14, 14, 2, 14]) { c.shapes.at(-1).instanceCount = n; c.only(); look(); }
+  },
+  'two shapes share their lists: these change, then one shape after the other is thrown away'(c, look) {
+    const { one } = c, many = c.shapes.at(-1), again = () => { for (let n = 0; n < 3; n++) { c.only(); look(); } };
+    c.put(one, c.materials[0]);
+    c.put(many, c.materials[2]);
+    again();
+    for (const list of [one.index, one.attributes.position]) { list.array[1] = 2; list.needsUpdate = true; again(); }
+    for (const shape of [one, many, one]) { shape.dispose(); again(); }
+  },
+  'only one of two alike surfaces is changed'(c, look) {
+    const [a, b] = c.materials.filter((m) => m.kin === 'ground');
+    c.put(c.shapes[0], a, 0);
+    c.put(c.shapes[0], b, 1);
+    for (let n = 0; n < 3; n++) { c.only(); look(); }
+    Object.assign(b, { alphaTest: 0.5, needsUpdate: true });
+    for (let n = 0; n < 3; n++) { c.only(); look(); }
+  },
+};
+for (const [name, run] of Object.entries(RARE)) {
+  test(name, () => {
+    for (const options of [{}, { reversed: true }, { shadows: true }]) {
+      const c = city(options);
+      let n = 0;
+      run(c, () => same(c, `${Object.keys(options)} picture ${++n}`));
+    }
+  });
+}
