@@ -141,6 +141,7 @@ const CITY = {
   update(dt) {
     const { input, player, follow } = this;
     this.clock += dt;
+    player.dt = dt; // the step of this picture: the avatar works out from it how fast the floor goes
     this.time = (this.time + dt / MINUTE) % 1440;
     this.sky.set(this.hours);
     this.hints = [];
@@ -158,7 +159,7 @@ const CITY = {
       player.visible = !follow.first && follow.now > 0.7;
       follow.update(dt, player.x, player.y, player.z, { solids: this.world.solids, ...this.view });
     }
-    player.draw(dt);
+    player.draw();
     this.world.update(player.x, player.z);
     const from = performance.now(), { chores } = this.world;
     // While the graphics chip catches up in the dark, nothing new is built that can wait.
