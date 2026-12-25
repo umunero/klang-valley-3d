@@ -72,6 +72,38 @@ export function* myTown(t) {
   yield;
 }
 
+// IKEA Cheras (OpenStreetMap way 405795473): a big plain blue box with its name in yellow letters on the south wall, as on Street View of May 2024
+// (Jalan Cochrane, from the road south of it). The map gives it 22 m. Only the wall along Jalan Cochrane and the ends of it are clothed;
+// the glazed stair tower at the east end of the south wall and the chimney behind are not made.
+const IKEA = [[996.8, 2560.4], [986, 2600.8], [1091.3, 2628.7], [1104.4, 2579.8]];
+export function* ikea(t) {
+  const y = Math.min(...IKEA.map(([x, z]) => t.ground(x, z))) - 0.3, top = y + 22.3;
+  clad(t, IKEA, [1050, 2500], y, [
+    { to: y + 0.6, color: 0x40454b, kind: KIND.tile, night: 0.4 },
+    { to: top - 1.6, color: 0x0a4fb4, kind: KIND.paint, night: 0.35, lit: 0.03 },
+    { to: top, color: 0x083f93, kind: KIND.paint, night: 0.35, out: 0.2 },
+  ], { panel: 6, off: 0.5 });
+  yield;
+  nameOn(t, 'ikea', IKEA[2], IKEA[1], [1050, 2500], y + 13, 20, 5, { s: 0.65, off: 0.62, color: 0x0a4fb4 });
+  yield;
+}
+
+// Sunway Velocity Mall (OpenStreetMap way 458630896): the wall that turns towards Lingkaran SV, as large panels in orange, yellow, pale blue and
+// white over a dark ground floor (Street View of May 2024: the walls along Lingkaran SV and Jalan Cheras). The pattern is by eye: the real one
+// is made of slanted shapes. The map gives the building 22 m; the real walls are higher (6 to 7 floors).
+const SUNWAY = [[1394.5, 3277.5], [1357.5, 3301.7], [1334.1, 3341.9], [1318.2, 3369.1]];
+const PATCHES = [0xe9e7e2, 0xe9e7e2, 0xf08a4b, 0xf6c244, 0xc3ccd6, 0xe9e7e2, 0xe9714f, 0xc3ccd6, 0xf6c244, 0xe9e7e2];
+export function* sunwayVelocity(t) {
+  const y = Math.min(...SUNWAY.map(([x, z]) => t.ground(x, z))) - 0.3, top = y + 22.3;
+  clad(t, SUNWAY, [1430, 3340], y, [
+    { to: y + 5.2, color: 0x353a40, kind: KIND.paint, night: 0.5, lit: 0.05, glow: 0.2 },
+    { to: top, color: (n) => PATCHES[(n * 3 + (n >> 1)) % PATCHES.length], kind: KIND.panel, night: 0.3, lit: 0.03, out: 0.15 },
+  ], { panel: 5, off: 0.5 });
+  yield;
+  nameOn(t, 'sunway', SUNWAY[1], SUNWAY[2], [1430, 3340], y + 6.5, 16, 1.8, { s: 0.5, off: 0.8, color: 0x2b2d31 });
+  yield;
+}
+
 // Bus stop of Entrance A on Jalan Cochrane, taxis' lay-by with bollards, parked motorbikes and lamps: close by.
 export function* stop(t) {
   const { b, plain } = t;

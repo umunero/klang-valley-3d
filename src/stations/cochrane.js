@@ -7,7 +7,7 @@
 import { KIND } from '../world/build.js';
 import { boards } from './cochrane/boards.js';
 import { hall } from './cochrane/hall.js';
-import { entrance, myTown, pyramid, stop } from './cochrane/street.js';
+import { entrance, ikea, myTown, pyramid, stop, sunwayVelocity } from './cochrane/street.js';
 
 // Where the shared code puts its columns: along the platform in equal steps, none beside the escalators (about 13 m out).
 export const columns = (long) => {
@@ -38,6 +38,6 @@ export default {
   id: 'cochrane', x: 1269, z: 2800, r: 160,
   bare: [[1232, 2760, 1262, 2770, 8], [1282, 2862, 1304, 2868, 8], [1260, 2790, 1285, 2812, 14], [1232, 2716, 1242, 2722, 6]],
   boards, entrances, room, hall, seat: 0x33363b, escalator: 0x9aa3a8,
-  *far(t) { yield* pyramid(t); yield* myTown(t); },
+  *far(t) { yield* pyramid(t); yield* myTown(t); yield* ikea(t); yield* sunwayVelocity(t); },
   *near(t) { yield* stop(t); },
 };

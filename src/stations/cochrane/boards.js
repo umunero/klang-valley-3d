@@ -67,4 +67,11 @@ export const boards = {
   stopA: { text: 'Stesen MRT Cochrane Pintu A', back: '#1d4f91', w: 640, h: 54 },
   bus: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
   myTown: { text: 'MyTOWN', ink: '#e6e7e8', back: '#3b3f44', w: 520, h: 80, weight: 700 },
+  // Plain letters of the names, no logos: yellow on the blue wall of the store, dark on the white of the mall.
+  ikea: { w: 640, h: 160, paint(g, w, h) {
+    g.fillStyle = '#0a4fb4';
+    g.fillRect(0, 0, w, h);
+    words(g, 'IKEA', w / 2, h * 0.53, h * 0.86, '#ffd51a', 'center', 900);
+  } },
+  sunway: { text: 'Sunway Velocity Mall', ink: '#2b2d31', back: '#eceae5', w: 800, h: 90, weight: 700 },
 };
