@@ -6,10 +6,10 @@ import { readdirSync } from 'node:fs';
 import test from 'node:test';
 import { EXIT, FLOOR, GATES, toWorld } from '../shared/station.js';
 import { arrange } from '../src/stations/boards.js';
-import { know, knowLine, ownOf } from '../src/stations/index.js';
+import { Streets, know, knowLine, ownOf } from '../src/stations/index.js';
 import { board } from '../src/stations/parts.js';
 import { PART } from '../src/transit/signs.js';
-import { endsOf, gatesOf } from '../src/transit/turns.js';
+import { endsOf, gatesOf, passes, turnsBetween } from '../src/transit/turns.js';
 import { built, hung, painted, terrain } from './built.js';
 import example from './line.js';
 import { led, legsOf } from './walker.js';
@@ -80,6 +80,17 @@ test('a file can add to a part and keep the usual one, also in another colour', 
       const plain = built(code, undefined, { [where]: { *[name](t) { t.b.use(GREEN).box(-0.1, 0.1, 1, 1.2, 0, 0.1); } } });
       assert.equal(JSON.stringify(painted(more, GREEN)), JSON.stringify(painted(plain, GREEN)), `${code}: ${name}`);
     }
+  }
+});
+
+test('a file that draws every part as usual changes nothing, also not what is drawn after it', () => {
+  const same = function* ({ usual }) { yield* usual(); }, nothing = function* () { yield; };
+  for (const code of ['KJ33', 'AG12']) {
+    const usual = built(code), s = built(code, undefined, { inside: { floor: same, ceiling: same, walls: same, gates: same, more: nothing }, platform: { back: same, more: nothing } });
+    for (const part of ['inner', 'outer']) s[part].objects.forEach(({ geometry: { attributes: { position } } }, i) => {
+      const was = usual[part].objects[i].geometry.attributes.position.array, at = position.array.findIndex((n, k) => n !== was[k]);
+      assert.ok(at < 0 && was.length === position.array.length, `${code}: ${part} ${i}, corner ${Math.floor(at / 3)}`);
+    });
   }
 });
 
@@ -168,6 +179,66 @@ test('people bump into what a file puts into the hall, and the arrow leads aroun
   for (let i = 1; i < way.length; i++) assert.equal(solids.clear(...[at(...way[i - 1]), at(...way[i])].flatMap(([x, z]) => [x, y + 0.6, z])), 1, `from ${way[i - 1]} to ${way[i]}`);
 });
 
+// As the guide leads: out by every exit from beside a train, and in from the street to every platform.
+function walked(s, name) {
+  const { st, L, exits } = s;
+  for (const [exit, e] of exits.entries()) for (const [platform, p] of L.platforms.entries()) {
+    const [x, z] = toWorld(st, 0.5, p.edges[1] < 0 ? p.a(0.5) + 1 : p.b(0.5) - 1), out = [Math.cos(e.out), Math.sin(e.out)], street = { x: e.sx + out[0] * 4, z: e.sz + out[1] * 4 };
+    const gone = ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3;
+    for (const [how, from, there] of [['out', { x, y: (st.stacked ? st.ys[platform] : st.y) + FLOOR, z }, gone], ['in', { ...street, y: terrain.at(street.x, street.z) }, ({ travel }) => travel.at?.on && travel.at.platform === platform]]) {
+      try {
+        assert.equal(led(s, legsOf(s, exit, platform, how === 'out'), from, there).back, 0, 'back to an earlier point');
+      } catch (error) {
+        assert.fail(`${name}: ${how} by exit ${e.name ?? exit}, platform ${platform}: ${error.message}`);
+      }
+    }
+  }
+}
+
+test('whatever stands in a hall, the arrow leads people around it on their way to the trains and to the street', () => {
+  walked(built('KJ33', undefined, { inside: { *more({ stand }) { stand(-11, -9, 3, 8.6, 2.2); } } }), 'KJ33, a box between gates and stairs');
+  // As deep as they may be, the things at the end walls of a hall on the ground reach up to where people walk.
+  for (const code of ['AG11', 'AG12', 'KJ4']) walked(built(code, undefined, { inside: { *ends({ stand }, { wide, deep }) { stand(-wide / 2, wide / 2, 0, deep, 2); } } }), `${code}, full end walls`);
+  // In the middle of the longest part of the usual way through the hall, also in through a gallery and from one platform to the other.
+  for (const code of ['KJ31', 'KJ22', 'KJ14', 'AG12', 'MR2']) {
+    const { st, L, all, exits } = built(code), way = all.way(all.list[st.id], exits.length - 1, 0).filter((p) => Math.abs(p.y - st.y - L.hall.y) < 0.01).map((p) => [(p.x - st.x) * st.tx + (p.z - st.z) * st.tz, (p.z - st.z) * st.tx - (p.x - st.x) * st.tz]).filter(([u, v]) => Math.abs(u) < L.hall.u - 1 && v > L.v0 + 3.5 && v < L.v1 - 3.5);
+    const far = (i) => Math.hypot(way[i][0] - way[i - 1][0], way[i][1] - way[i - 1][1]), i = way.slice(1).reduce((best, _, k) => (far(k + 1) > far(best) ? k + 1 : best), 1), [u, v] = [0, 1].map((k) => (way[i][k] + way[i - 1][k]) / 2);
+    assert.ok(far(i) > 2, `${code}: only ${far(i).toFixed(1)} m`);
+    walked(built(code, undefined, { inside: { *more({ stand }) { stand(u - 0.5, u + 0.5, v - 0.5, v + 0.5, 2); } } }), `${code}, a box at ${u.toFixed(1)}, ${v.toFixed(1)}`);
+  }
+});
+
+test('the usual way is taken where nothing stands on it, there and back', () => {
+  // To the right, then up. People turn 1.5 m before the corner: on the way there they cut it above, on the way back on the left.
+  const way = [[0, 0, 0.3], [5, 0, 1.5], [5, 5, 0.3]], box = (u, v) => [[u - 0.1, u + 0.1, v - 0.1, v + 0.1]];
+  assert.ok(passes([], way) && passes(box(2, 3), way) && passes(box(5.9, 0), way), 'beside the way, or in the corner nobody walks to');
+  for (const [u, v, name] of [[2, 0, 'there'], [5, 3, 'there and back'], [3, 0.9, 'back'], [4.2, 1.9, 'there, after the corner']]) assert.ok(!passes(box(u, v), way), name);
+});
+
+test('the arrow leads away from right beside a thing, and from before the lowest step', () => {
+  const s = built('KJ33', undefined, { inside: { *more({ stand }) { stand(6, 8, -3, 3, 1.2); } } }), { st, L, solids } = s, y = st.y + L.hall.y + 0.6;
+  const { u0, u1, v } = L.stairs[0], k = Math.sign(u1 - u0);
+  for (const [name, from, to] of [['beside a thing', [5.68, 0], [11, 0]], ['before the lowest step', [u0 - k * 0.35, v], [u1 + k * 2, v]]]) {
+    const way = [from, ...turnsBetween(s, from, to), to].map(([a, c]) => toWorld(st, a, c));
+    assert.ok(way.length >= 4, `${name}: straight through`);
+    for (let i = 1; i < way.length; i++) assert.equal(solids.clear(way[i - 1][0], y, way[i - 1][1], way[i][0], y, way[i][1]), 1, `${name}: part ${i}`);
+  }
+});
+
+test('the arrow knows what a file puts there after it has looked for a way', () => {
+  // A hall is built in pieces, while people may be on their way to it.
+  const s = built('KJ33', undefined, { inside: { *more({ s: hall, stand }) { turnsBetween(hall, [3, 0], [11, 0]); stand(6, 8, -3, 3, 1.2); } } });
+  assert.ok(turnsBetween(s, [3, 0], [11, 0]).length >= 2);
+});
+
+test('from the foot of the stairs nobody is led back into their railing', () => {
+  // A counter through the whole hall. The gap in it lies beside the stairs, 4 m behind their foot.
+  for (const code of ['KJ25', 'KJ33']) {
+    const { L } = built(code), { u0, u1, v } = L.stairs.find((q) => q.v > (L.v0 + L.v1) / 2), gap = u0 + Math.sign(u1 - u0) * 2.8, mid = (L.v0 + L.v1) / 2, end = L.hall.u - 1.4;
+    walked(built(code, undefined, { inside: { *more({ stand }) { for (const [a, c] of [[-end, gap - 1], [gap + 1, end]]) stand(a, c, mid - 0.4, mid + 0.4); } } }), `${code}, a counter with a gap beside the stairs at ${u0}, ${v.toFixed(1)}`);
+  }
+});
+
 test('the walls a file draws leave the doors open, and people cannot walk through them', () => {
   for (const code of KINDS) {
     const got = [], s = built(code, undefined, { inside: { *walls({ at }, q) { got.push({ ...q, at: at(0, 0) }); } } }), usual = built(code);
@@ -206,6 +277,18 @@ test('the floor of a platform, its edge and the line on it can have other colour
       assert.equal(painted(usual, hex, 'outer').length, 0);
     }
     assert.equal(count(s, 'outer'), count(usual, 'outer'));
+  }
+});
+
+test('the floor of a platform, its edge and the line on it can be left out', () => {
+  for (const code of KINDS) {
+    const all = count(built(code), 'outer');
+    for (const [k, part] of ['floor', 'edge', 'line'].entries()) {
+      const colors = [RED, GREEN, 0x1234fe], s = built(code, undefined, { platform: { floor: RED, edge: GREEN, line: 0x1234fe, [part]: false } });
+      assert.deepEqual(colors.map((hex) => painted(s, hex, 'outer').length > 0), [0, 1, 2].map((i) => i !== k), `${code} without ${part}`);
+      assert.equal(painted(s, 0, 'outer').length, 0, `${code}: ${part} is black`);
+      assert.ok(count(s, 'outer') < all);
+    }
   }
 });
 
@@ -259,6 +342,10 @@ test('what stands on a platform keeps clear of the posts of the roof, also of a 
   }
 });
 
+test('what stands on a platform is not in the way in the hall below it', () => {
+  assert.deepEqual(built('KJ33', undefined, { platform: { *stands({ stand }) { stand(-1, 1, 0, 0.5); } } }).stands, []);
+});
+
 test('more things on the platform stand along it, across it and up from its floor', () => {
   const s = built('KJ31', undefined, { platform: { *more({ b }, { p, end, level }) { assert.equal(level, 0); b.use(GREEN).box(0, end, 0, 1, p.a(0), p.b(0)); yield; } } }), p = s.L.platforms[0];
   same(ends(painted(s, GREEN)), [[0, s.L.long], [FLOOR, FLOOR + 1], [p.a(0), p.b(0)]]);
@@ -273,12 +360,50 @@ test('the boards of a station can have the colours of its line', () => {
     assert.deepEqual(dot(built('KJ33'), 1000, y), [0x15, 0x18, 0x1d]);
     assert.deepEqual(dot(built('KJ33', undefined, { signs: { back: '#14387f', ink: '#ffee00' } }), 1000, y), [0x14, 0x38, 0x7f]);
   }
+  const dots = (s, ...want) => {
+    const { image } = s.inner.map, { data } = image.getContext('2d').getImageData(0, 0, image.width, image.height);
+    let n = 0;
+    for (let i = 0; i < data.length; i += 4) if (want.every((v, k) => data[i + k] === v)) n++;
+    return n;
+  };
+  const s = built('KJ33', undefined, { signs: { ink: '#ffee00', soft: '#00ee11' } }), usual = built('KJ33');
+  for (const color of [[0xff, 0xee, 0], [0, 0xee, 0x11]]) assert.ok(dots(s, ...color) > 50 && !dots(usual, ...color), `words in ${color}`);
+});
+
+test('the usual benches can have the colour of the line', () => {
+  for (const code of ['KJ33', 'KJ31', 'KJ9']) {
+    const usual = built(code), s = built(code, undefined, { seat: RED });
+    assert.ok(painted(s, RED).length > 0 && !painted(usual, RED).length && count(s) === count(usual), code);
+  }
+});
+
+test('on weak devices the boards of a line are painted smaller, like those of a station', () => {
+  const sizes = [false, true].map((plain) => {
+    const id = `T${plain ? 5 : 4}`;
+    knowLine({ lines: [id], boards: { a: { text: 'x' } } });
+    new Streets({ world: { terrain, keepClear() {} }, quality: { plain } });
+    return ownOf({ codes: { [id]: id } }).map.image.width;
+  });
+  assert.equal(sizes[1], sizes[0] / 2);
 });
 
 test('one entrance can be for every exit of a station below ground', () => {
   const names = [], s = built('KJ9', undefined, { entrances: { stone: RED, all: { w: 2.2, build(t) { names.push(t.exit); t.b.use(GREEN).box(0, 1, 1, 2, 0, 1); } } } });
   assert.deepEqual(names, s.exits.map((e) => e.name));
   assert.equal(painted(s, GREEN).length, 24 * names.length);
+});
+
+test('the entrances of a line can be the usual ones with walls in another colour, or its own ones with the usual walls', () => {
+  for (const code of ['KJ9', 'KG16']) {
+    const usual = built(code), all = count(usual), stone = built(code, undefined, { entrances: { stone: RED } }), own = built(code, undefined, { entrances: { all: { build() {} } } });
+    assert.ok(painted(stone, RED).length > 0 && count(stone) === all, `${code}: only the colour of the walls changes`);
+    assert.equal(painted(own, 0).length, 0, `${code}: the walls are black`);
+    const some = built(code, undefined, { entrances: { stone: RED, A: { build() {} } } });
+    assert.ok(count(some) < all && count(some) > count(own), `${code}: the other exits have the usual one`);
+    // Beside the stairs of an own one runs an escalator.
+    const moving = (entrances) => painted(built(code, undefined, { escalator: GREEN, entrances }), GREEN).length;
+    assert.ok(moving({ stone: RED }) === moving(undefined) && moving({ A: { build() {} } }) > moving(undefined), `${code}: escalators`);
+  }
 });
 
 test('an entrance of a line shows the name of each station and the letter of each exit', () => {
@@ -312,7 +437,7 @@ test('the usual gates and those of a file have the same lanes', () => {
 
 const folder = new URL('../src/stations/lines/', import.meta.url), names = readdirSync(folder).filter((f) => f.endsWith('.js') && f !== 'parts.js');
 const looks = [['the example', example], ...(await Promise.all(names.map(async (f) => [f, (await import(new URL(f, folder))).default])))];
-const { lines, stations } = built('KJ33').all.network, triangles = (s) => s.inner.objects.reduce((n, o) => n + o.geometry.index.count / 3, 0);
+const { list, network: { lines, stations } } = built('KJ33').all, triangles = (s) => s.inner.objects.reduce((n, o) => n + o.geometry.index.count / 3, 0);
 
 test('each look is for lines or stations that exist, and for each of them there is only one', () => {
   const taken = new Set();
@@ -326,23 +451,35 @@ test('each look is for lines or stations that exist, and for each of them there 
   }
 });
 
-// One station of each kind that has this look.
+// One station of each kind that has this look: raised, on the ground or below it, with the hall over or under the platforms, with these
+// platforms, that many exits and galleries, and with a wall through its hall or not.
 function kindsOf({ lines: ids = [], codes }) {
   const kinds = new Map();
-  for (const st of stations) {
+  for (const { st, kind, L, exits, galleries, passage } of list) {
     if (!(codes ? Object.values(st.codes).some((c) => codes.includes(c)) : Object.keys(st.codes).some((id) => ids.includes(id)))) continue;
-    kinds.set([st.kind, st.island, st.stacked, st.tracks?.length, st.exits.length].join(), Object.values(st.codes)[0]);
+    const key = [kind, L.hall?.y > 0, ...L.platforms.map((p) => p.edges.map((e) => e >= 0)), exits.length, galleries.length, !!passage].join();
+    if (!kinds.has(key)) kinds.set(key, Object.values(st.codes)[0]);
   }
   return [...kinds.values()];
 }
 
+test('each kind of station a look is for gets tried', () => {
+  const kinds = (...ids) => [...new Set(kindsOf({ lines: ids }).map((code) => list.find((s) => Object.values(s.st.codes).includes(code))).map((s) => `${s.kind} ${s.L.platforms.length}${s.passage ? ' split' : ''}`))].sort();
+  assert.deepEqual(kinds('MR'), ['high 1', 'high 2']);
+  assert.deepEqual(kinds('AG', 'SP'), ['ground 1', 'ground 2', 'high 1', 'high 2', 'high 2 split']);
+  assert.deepEqual(kinds('KJ'), ['ground 2', 'high 1', 'high 2', 'under 1', 'under 1 split']);
+});
+
 // The same look, but it notes where its corners are (along the platform, up from the rails, across it), and what people cannot walk into.
 function watched(file, seen) {
   const watch = (draw) => (typeof draw !== 'function' ? draw : function* (t, q) {
-    const from = t.b.pos.length, { st } = t, boxes = [];
-    yield* draw({ ...t, stand(x0, x1, z0, z1, high) { boxes.push([t.at(x0, z0), t.at(x1, z1)]); t.stand(x0, x1, z0, z1, high); } }, q);
-    for (let i = from; i < t.b.pos.length; i += 3) {
-      const [x, y, z] = t.b.pos.slice(i, i + 3), u = x * st.tx + z * st.tz, v = z * st.tx - x * st.tz;
+    const { st } = t, boxes = [], hung = [], drawn = [t.b, t.g, t.signs].map(({ pos }) => [pos, pos.length]);
+    yield* draw({ ...t,
+      stand(x0, x1, z0, z1, high) { boxes.push([t.at(x0, z0), t.at(x1, z1)]); t.stand(x0, x1, z0, z1, high); },
+      sign(what, x, y, z, wide, high) { hung.push(...[-1, 1].flatMap((k) => [y, y + high].flatMap((h) => t.move(x + (k * wide) / 2, h, z)))); t.sign(what, x, y, z, wide, high); },
+    }, q);
+    for (const [pos, from] of [...drawn, [hung, 0]]) for (let i = from; i < pos.length; i += 3) {
+      const [x, y, z] = pos.slice(i, i + 3), u = x * st.tx + z * st.tz, v = z * st.tx - x * st.tz;
       if (!boxes.some(([p, q]) => u > Math.min(p[0], q[0]) - 0.1 && u < Math.max(p[0], q[0]) + 0.1 && v > Math.min(p[1], q[1]) - 0.1 && v < Math.max(p[1], q[1]) + 0.1)) seen.push([u, y, v]);
     }
   });
@@ -350,25 +487,42 @@ function watched(file, seen) {
   return { ...file, inside: all(file.inside), platform: all(file.platform) };
 }
 
-for (const [name, file] of looks) {
-  test(`the look of ${name}: people get in and out, bump into what stands there, and it is not too heavy`, () => {
-    for (const code of kindsOf(file)) {
-      const seen = [], s = built(code, undefined, watched(file, seen)), { st, L } = s, usual = triangles(built(code)), all = triangles(s), less = triangles(built(code, undefined, file, { plain: true }));
-      console.log(`${name} at ${code} (${s.kind}): ${all} triangles, ${less} on weak devices, usually ${usual}`);
-      assert.ok(all < usual + 5000 && less < usual + 1500 && less <= all, `${code}: too heavy`);
-      if (s.kind === 'under') continue;
+// What every look has to keep to, at one station of each kind it is for. Says how heavy it is there.
+function check(file) {
+  return kindsOf(file).map((code) => {
+    const seen = [], s = built(code, undefined, watched(file, seen)), { st, L } = s, usual = triangles(built(code)), all = triangles(s), less = triangles(built(code, undefined, file, { plain: true }));
+    assert.ok(all < usual + 5000 && less < usual + 1500 && less <= all, `${code}: too heavy, ${all} triangles, ${less} on weak devices, usually ${usual}`);
+    if (s.kind !== 'under') {
       for (const [u, y, v] of seen) {
         const floor = L.raised === y > (L.raised ? 0 : L.hall.y - 0.5) ? FLOOR : L.hall.y; // the hall is below the platforms, or above them
         if (y < floor + 0.3 || y > floor + 1.6) continue;
         const [x, z] = toWorld(st, u, v), feet = st.y + floor;
         assert.ok(s.solids.push(x, z, 0.32, feet + 0.45, feet + 1.75).hit, `${code}: people walk through what is at ${u.toFixed(1)}, ${v.toFixed(1)}, ${(y - floor).toFixed(1)} above the floor`);
       }
-      for (const [exit, e] of s.exits.entries()) for (const platform of L.platforms.keys()) {
-        const [x, z] = toWorld(st, 0.5, L.stairs.find((q) => q.platform === platform).v), street = { x: e.sx + Math.cos(e.out) * 4, z: e.sz + Math.sin(e.out) * 4 };
-        const gone = ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3;
-        assert.equal(led(s, legsOf(s, exit, platform, true), { x, y: st.y + FLOOR, z }, gone).back, 0, `${code}: out by exit ${exit}`);
-        assert.equal(led(s, legsOf(s, exit, platform, false), { ...street, y: terrain.at(street.x, street.z) }, ({ travel }) => travel.at?.on && travel.at.platform === platform).back, 0, `${code}: in by exit ${exit}`);
-      }
+      if (!s.passage) walked(s, code); // Masjid Jamek has its own way through both halls, see jameklines.test.js
     }
+    return `${code} (${s.kind}): ${all} triangles, ${less} on weak devices, usually ${usual}`;
   });
 }
+
+for (const [name, file] of looks) {
+  test(`the look of ${name}: people get in and out, bump into what stands there, and it is not too heavy`, () => {
+    for (const line of check(file)) console.log(`${name} at ${line}`);
+  });
+}
+
+test('a file may fill every place it gets, at each kind of station of all lines', () => {
+  check({
+    lines: lines.map((l) => l.id),
+    inside: { *ends({ stand }, { wide, deep }) { stand(-wide / 2, wide / 2, 0, deep, 2); } },
+    platform: { *stands({ stand }, { wide, deep, island }) { stand(-wide / 2, wide / 2, island ? -deep / 2 : 0, island ? deep / 2 : deep, 2); } },
+  });
+});
+
+test('things people walk through are found: walls, glass and boards', () => {
+  const box = (t, what) => (what === 'board' ? t.sign('name', 0, 0.8, 0, 1.6, 0.3) : t[what].use(GREEN).box(-0.4, 0.4, 0, 1.2, -0.4, 0.4));
+  for (const where of ['inside', 'platform']) for (const what of ['b', 'g', 'board']) {
+    assert.throws(() => check({ codes: ['KJ33'], [where]: { *more(t) { box(t, what); } } }), /people walk through what is at/, `${what} ${where}`);
+    check({ codes: ['KJ33'], [where]: { *more(t) { box(t, what); t.stand(-0.9, 0.9, -0.5, 0.5, 1.2); } } });
+  }
+});
