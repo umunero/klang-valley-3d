@@ -16,7 +16,8 @@ const look = { floor: 0xd3cbb9, wall: 0xe9e8e4, ceiling: 0x4d413a };
 export const hall = {
   y: 8, high: 4.4, look,
   // [from, to along the platform, from, to across it]
-  rooms: [[-GATE, GATE, -W, W], [GATE, LONG, -W, W], [-LONG, -GATE, -W, W], [LONG, END, TUNNEL[0], TUNNEL[1]]],
+  // The paid area has a black, polished floor. As the colour of its room it stays open over the stairs down.
+  rooms: [[-GATE, GATE, -W, W, { floor: 0x1f2226 }], [GATE, LONG, -W, W], [-LONG, -GATE, -W, W], [LONG, END, TUNNEL[0], TUNNEL[1]]],
   // Two ways down to the one island platform, one each side of the lane through the middle of the paid area.
   wells: [
     { level: 0, at: [1.5, -4], dir: [-1, 0], board: 'down12', way: [[22, 0], [10, 0], [5, -1]] },
@@ -40,10 +41,6 @@ export const hall = {
   marks: [],
   *more(t, { F, R, lit, plain }) {
     const { b, wall } = t;
-    yield;
-    // The floor of the paid area: black and polished.
-    b.use(0x1f2226, KIND.tile, { lit });
-    flat(b, [[-GATE, F + 0.004, -W], [GATE, F + 0.004, -W], [GATE, F + 0.004, W], [-GATE, F + 0.004, W]], UP);
     // Columns clothed in white, with an orange stripe on the two sides along the hall, and a black foot.
     yield;
     for (const n of [-7, 7]) for (const e of [-6.8, 6.8]) {
