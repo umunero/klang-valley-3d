@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
-import { buildCar, familyOf, layoutOf, LOOKS, outline, seatsOf } from '../src/transit/cars.js';
+import { buildCar, familyOf, layoutOf, LOOKS, numberDecals, outline, seatsOf } from '../src/transit/cars.js';
 import { Build } from '../src/world/build.js';
 import { DETAIL, nose, outlineOf, rimOf, skinOf } from '../src/transit/noses.js';
 import { DOORWAYS, Network } from '../src/transit/network.js';
@@ -158,6 +158,51 @@ test('a nose has no holes: every place inside the outline is covered by the skin
     for (const detail of ['near', 'plain', 'far']) {
       const holes = holesOf(family, line, detail);
       assert.equal(holes.length, 0, `${family} (${detail}) has ${holes.length} cells with a hole, for example at z ${holes[0]?.[0]}, y ${holes[0]?.[1]}`);
+    }
+  }
+});
+
+test('the number above the window of Kelana Jaya is printed bars, not a box, in the order one reads them from the front', () => {
+  const bars = numberDecals('167', [0, 3.36], 0.2, 0x1a1d20);
+  assert.equal(bars.length, 9, 'a 1 is one bar, a 6 is six, a 7 is two');
+  const box = (d) => { const z = d.pts.map((q) => q[0]), y = d.pts.map((q) => q[1]); return [Math.min(...z), Math.max(...z), Math.min(...y), Math.max(...y)]; };
+  const boxes = bars.map(box);
+  for (const [z0, z1, y0, y1] of boxes) assert.ok(Math.min(z1 - z0, y1 - y0) < 0.04, 'every bar is thin: there is no black box');
+  for (let i = 0; i < boxes.length; i++) {
+    for (let j = i + 1; j < boxes.length; j++) {
+      const [a, b] = [boxes[i], boxes[j]];
+      assert.ok(a[1] <= b[0] + 1e-9 || b[1] <= a[0] + 1e-9 || a[3] <= b[2] + 1e-9 || b[3] <= a[2] + 1e-9, `bars ${i} and ${j} overlap`);
+    }
+  }
+  const [one, six, seven] = [boxes.slice(0, 1), boxes.slice(1, 7), boxes.slice(7)], lowest = (g) => Math.min(...g.map((q) => q[0])), highest = (g) => Math.max(...g.map((q) => q[1]));
+  assert.ok(lowest(one) > highest(six) && lowest(six) > highest(seven), 'the 1 is on the left of the picture, which is the largest z');
+  const all = [one, six, seven].flat(), [zLow, zHigh, yLow, yHigh] = [Math.min(...all.map((q) => q[0])), Math.max(...all.map((q) => q[1])), Math.min(...all.map((q) => q[2])), Math.max(...all.map((q) => q[3]))];
+  assert.ok(Math.abs(yHigh - yLow - 0.2) < 1e-9 && Math.abs((yHigh + yLow) / 2 - 3.36) < 1e-9, 'the number is 0.2 m high, with its middle at 3.36 m');
+  assert.ok(zHigh - zLow > 0.3 && zHigh - zLow < 0.4, `the number is about 0.35 m wide (${(zHigh - zLow).toFixed(3)})`);
+  const kj = LOOKS.KJ.face.decals;
+  assert.ok(!kj.some((d) => d.s === 'rrect' && d.c[1] > 3.2 && d.w > 0.1), 'no black box above the window');
+  assert.equal(kj.filter((d) => d.s === 'ellipse' && d.mirror && d.c[1] > 3.2).length, 2, 'a dark ring and a red lens for the small lamps in the upper corners');
+});
+
+test('the stripe along the roof edge of KLIA Transit runs the length of every car on the slanted wall and goes on over the shoulder of the nose', () => {
+  const line = kinds.get('KT'), look = LOOKS.KT, W = line.width / 2, { color, from, to } = look.roofLine;
+  const rgb = [(color >> 16) & 255, (color >> 8) & 255, color & 255], X = line.carLen / 2 - 0.16;
+  for (const end of [true, false]) {
+    const x1 = X - (end ? look.nose : 0) + (end ? 0.16 : 0);
+    for (const level of [0, 1, 2]) {
+      const r = make(line, end, level), p = r.solid.pos, c = r.solid.paint, body = [], nose = [];
+      for (let i = 0; i < p.length / 3; i++) {
+        if (c[i * 4] !== rgb[0] || c[i * 4 + 1] !== rgb[1] || c[i * 4 + 2] !== rgb[2]) continue;
+        const [x, y, z] = [p[i * 3], p[i * 3 + 1], p[i * 3 + 2]];
+        if (y < from - 1e-3 || y > to + 1e-3 || Math.abs(z) < W * 0.8) continue; // only the shoulder: not the stripe round the visor, not the seats
+        (x <= x1 + 1e-3 ? body : nose).push([x, y, z]);
+      }
+      const where = `${end ? 'end' : 'middle'} car at level ${level}`;
+      assert.equal(body.length, 8, `${where}: one band of four corners on each side`);
+      assert.ok(Math.abs(Math.min(...body.map((q) => q[0])) + X) < 1e-3 && Math.abs(Math.max(...body.map((q) => q[0])) - x1) < 1e-3, `${where}: from one end of the car body to the other`);
+      assert.ok(body.every(([, y, z]) => Math.abs(y - from) < 1e-3 || Math.abs(y - to) < 1e-3) && body.every(([, , z]) => Math.abs(z) > W * 0.82 && Math.abs(z) < W * 0.95 + 0.02), `${where}: on the slanted wall, between the two heights`);
+      if (end) assert.ok(nose.length > 0, `${where}: the stripe goes on over the shoulder of the nose`);
+      else assert.equal(nose.length, 0, `${where}: a middle car has no nose`);
     }
   }
 });

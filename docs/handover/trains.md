@@ -40,7 +40,7 @@ Line CRRC Trainset 305 at Stadium Shah Alam LRT Station (260704) 02.jpg`, `LRT K
   sticks out like a lip (a `bulge`).
 - **Kelana Jaya (KJ, older set):** a window that is wide at the top and narrow at the bottom, in a silver frame; black three-cornered side windows
   round the corners, so the white posts between make a V; the red is a broad brush stroke in two pieces (in the colour of the line, as
-  before); one black housing with two warm lamps on each side; a black hole of 1.4 m for the coupler; blue only at the lowest edge; no black box above the window.
+  before); one black housing with two warm lamps on each side; a black hole of 1.4 m for the coupler; blue only at the lowest edge; the number above the window (round 3: printed in black bars, with a small red lamp in each upper corner; the photos show no box).
 - **Ampang and Sri Petaling (AG):** black up to the roof, a lighter band for the destination and a small red lamp in each upper corner; a white
   lamp and a red lamp on the white panel; two black buffers that stick out (bulges with their own colour: `color` in a bulge is new); a red
   corner band with a waist that runs on along the roof edge; a black window of 0.9 m in the side of the cab (`cab`).
@@ -49,7 +49,7 @@ Line CRRC Trainset 305 at Stadium Shah Alam LRT Station (260704) 02.jpg`, `LRT K
   metres back along the roof of an end car (`roofStripes` is new). The nose leans back more (see below).
 - **KLIA Transit (KT):** a black visor that is narrower at the bottom with white cheeks of 0.4 m, glass at 2.25 to 3.3 m, orange text at 2.05 m,
   the lamps in pairs, a coupler hole of only 0.9 m, **and the purple stripe round the visor** (the photo `KLIAtransit at KLIA.jpg` shows it, with
-  the stripe running back along the roof edge; the part along the roof edge is not built). The nose leans back at about 45 degrees from 1.5 m up
+  the stripe running back along the roof edge; built in round 3, see below). The nose leans back at about 45 degrees from 1.5 m up
   (`c [0, 1.3]`, `lean 0.6`, found by fitting `skinOf()` to the profile of the photo; the Monorail got the same kind of fit).
 
 **Where I differ from the lead's numbers:** (1) the red brush stroke of Kelana Jaya starts under the corner of the window that is on the **left of the
@@ -66,7 +66,33 @@ outer corner of the Kajang lamp bar is 0.76 m, not 0.78 m, so that it stays insi
 
 **Not built from the lead's list:** the red of the sides of the Monorail that begins behind the cab door in a long curve (the end cars are still
 red from the nose backwards: the first door is too near the nose for a white cab part to fit without covering it); the blue line of Ampang that climbs in an S
-behind the cab; the purple stripe along the roof edge of KLIA Transit.
+behind the cab. (The purple stripe along the roof edge of KLIA Transit was built in round 3.)
+
+## Round 3 (25 December 2026): the two small things that were left open
+
+The lead's list for round 2 ended with "the stripe of the KLIA train along the edge of the roof and the black box above the window of the Kelana Jaya
+train". Photos looked at, in the browser only (Commons, nothing downloaded): `KLIAtransit at KLIA.jpg`, `Kelana Jaya Line LRT Train.jpg`, `LRT Kelana Jaya
+Line INNOVIA ART 200 @ Taman Jaya 20230709 (53332009586).jpg`.
+
+- **KLIA Transit: the stripe along the roof edge.** In the photo the purple band starts at the top of the visor, goes round the shoulder of the nose
+  and runs back along the shoulder of the roof over the whole train, about 0.3 m wide, above the windows. It is `roofLine: { color, from, to }`, a new key of a
+  look in `cars.js` (heights 3.17 to 3.47 m, on the slanted wall between 3.03 m and the roof): one quad on each side of every car, at all three distances
+  (4 triangles in a car), 8 numbers in the test. On the nose it goes on with one painted area (`mirror`) from the corner of the visor frame to the rim,
+  so that stripe and frame make one band. The colour is the purple of the frame (0x8d3b94), not the colour of the line. Looked at in the studio from the
+  front, from the side and from 40 m (level 2): the train reads as white with a purple line over it, as in the photo.
+- **Kelana Jaya: the "black box" above the window.** The photos show **no box**. The number of the train (137 and 167 in the two photos) is printed in
+  black straight on the white, and in each upper corner, beside the number, there is a small round lamp with a dark ring and a red lens. The old face had a
+  black rounded box of 0.4 by 0.14 m there (the number of the train): that was the wrong part, so it is gone. `numberDecals('167', [0, 3.36], 0.2, colour)` in
+  `cars.js` makes the number of bars in the shape of a seven-segment display (9 painted areas, `lod 0`: only near); the first digit has the largest z, so
+  one reads it from the front. The two lamps are an `ellipse` pair with `mirror` (ring `lod 1`, lens glows a little, always red, not a head lamp).
+- Cost (triangles of one car, near / plain / far, was in brackets): KJ end car 6,763 (6,618) / 1,412 (1,356) / 182 (182); KT end car 6,107 (6,057) / 1,270 (1,254) /
+  224 (210), KT middle car 5,370 (5,366) / 1,038 (1,034) / 106 (102). The limits are 10,000 / 1,600 / 250: KT far is the nearest (224 of 250).
+- Tests (2 new in `tests/trains.test.js`, now 11): the bars are thin, do not overlap, are 0.2 m high and read left to right; there are two lamps and no wide
+  rounded box; the stripe has 8 corners on the slanted wall between the two heights, from one end of the car body to the other, at the three distances, and on
+  the nose of an end car it goes on. Whole suite on the branch: 184 / 184, `npm run build` ok.
+- Still **not built**: the red of the Monorail sides behind the cab door in a long curve (needs a curved edge between white and red, and the first door
+  stands very near the nose), and the blue line of Ampang that climbs in an S behind the cab. Both need a curve drawn on the side wall; I left them: more
+  than the half hour the lead allowed for a point.
 
 ## What was built
 
@@ -80,7 +106,7 @@ behind the cab; the purple stripe along the roof edge of KLIA Transit.
   - `bulges`: pieces of the skin that stand out of the nose with a steep edge (the red bill of Putrajaya, the chin of Kajang, the lip of Shah Alam,
     the buffers of Ampang). `out` is how far, `q` how square, `color` another colour than the skin. A big bulge is cut finer than a small one.
 - `dev/trains.html` and `dev/trains.js`: a studio, see below.
-- `tests/trains.test.js`: 9 tests (every line has a look, no two look alike, the nose keeps the length of the car, every kind is built at
+- `tests/trains.test.js`: 11 tests (every line has a look, no two look alike, the nose keeps the length of the car, every kind is built at
   three distances inside the triangle limits, an end car stays inside its outline, the lamps are white in front and red behind, painted
   areas are convex, tapers are in order, **a nose has no holes**).
 
@@ -217,11 +243,11 @@ Measured in the studio (`studio.stats()`), and checked by `tests/trains.test.js`
 |---|---|---|---|
 | PY | 9,435 / 7,942 | 1,393 / 1,074 | 214 / 114 |
 | KG | 9,914 / 8,420 | 1,528 / 1,204 | 197 / 122 |
-| KJ | 6,618 / 5,002 | 1,356 / 986 | 182 / 106 |
+| KJ | 6,763 / 5,002 | 1,412 / 986 | 182 / 106 |
 | AG, SP | 7,236 / 5,194 | 1,388 / 1,026 | 215 / 106 |
 | MR | 5,435 / 4,130 | 1,013 / 762 | 205 / 122 |
 | SA | 7,919 / 6,380 | 1,439 / 1,172 | 186 / 106 |
-| KT | 6,057 / 5,366 | 1,254 / 1,034 | 210 / 102 |
+| KT | 6,107 / 5,370 | 1,270 / 1,038 | 224 / 106 |
 
 Kajang (near 9,914, plain 1,528) and Putrajaya (near 9,435) are close to the limit. The glass screens with their bent poles cost most in Kajang (about
 360 triangles in an end car); whoever adds to these cars has to take something away. The first thing to cut is the number of sides of the poles (now 5).

@@ -11,6 +11,27 @@ const DOOR = 0.7; // half of a doorway
 const HEAD = 2.95; // top of the doorway
 const SILL = 1.78, TOPW = 2.74; // windows
 
+// The number printed on a face, as black bars in the shape of a seven-segment display (a 1 is one bar in the middle). text: the digits as one reads
+// them from the front, c: the middle of the number [z, y], h: the height of a digit. Right of the car (+z) is left of the picture, so the first digit
+// has the largest z. Every bar is a painted area of its own (lod 0: only near, a bar is a few centimetres).
+const BARS = { 0: 'abcdef', 2: 'abged', 3: 'abgcd', 4: 'fgbc', 5: 'afgcd', 6: 'afgedc', 7: 'abc', 8: 'abcdefg', 9: 'abcdfg' };
+export function numberDecals(text, [cz, cy], h, color, extra = {}) {
+  const w = h * 0.5, t = h * 0.14, pitch = w + h * 0.2, out = [];
+  const bar = (u0, u1, y0, y1) => out.push({ s: 'poly', pts: [[cz - u1, y0], [cz - u0, y0], [cz - u0, y1], [cz - u1, y1]], color, lod: 0, ...extra });
+  [...text].forEach((ch, k) => {
+    const u = (k - (text.length - 1) / 2) * pitch, [l, r, lo, hi] = [u - w / 2, u + w / 2, cy - h / 2, cy + h / 2];
+    if (ch === '1') { bar(u - t / 2, u + t / 2, lo, hi); return; }
+    const set = BARS[ch] ?? '', mid = set.includes('g');
+    const seg = { a: [l, r, hi - t, hi], g: [l, r, cy - t / 2, cy + t / 2], d: [l, r, lo, lo + t], b: [r - t, r, cy + t / 2, hi - t], c: [r - t, r, lo + t, cy - t / 2], f: [l, l + t, cy + t / 2, hi - t], e: [l, l + t, lo + t, cy - t / 2] };
+    if (!mid) { seg.b = [r - t, r, lo + t, hi - t]; seg.f = [l, l + t, lo + t, hi - t]; } // without the middle bar the two verticals of a side are one
+    for (const name of set) {
+      if (!mid && ((name === 'c' && set.includes('b')) || (name === 'e' && set.includes('f')))) continue; // joined with the bar above it
+      bar(...seg[name]);
+    }
+  });
+  return out;
+}
+
 // Looks of each family of trains. Colours are 0xrrggbb. What a line has of its own, and where it shows:
 //   body, mask, band, door, doorFrame, doorGlass, stripe, windows: the outside (mask: windows and frames; band: the strip above the windows;
 //   door: 'line' for the colour of the line; doorGlass: the width of the frame beside the window of a door leaf; windows: 'round' for round
@@ -24,6 +45,8 @@ const SILL = 1.78, TOPW = 2.74; // windows
 //   bench, in place of white panels; ceilLit: how much of its own colour the ceiling shows (0 to 1, default 0.9; the walls have 0.52. A
 //   ceiling looks down, so the ground would tint it beige); cab: { w, y0, y1, rake, gap }, a small black window in the side of an end car just behind the nose.
 //   roofStripes: { color, len, z: [[from, to], ...] } stripes over the roof of an end car from its nose backwards, measured from the middle (right half, mirrored);
+//   roofLine: { color, from, to } a stripe along the shoulder of the roof over the whole length of every car, from one height to another (both inside the
+//   slanted part of the outline, between 3.03 m and the height minus 0.24 m). It stops where the nose begins: the face goes on with a painted area of its own;
 //   tall: the colour of a headrest, and the seat backs are high; screens: { kind: 'glass' | 'shield' | 'low', glass, pole, color }, see seats();
 //   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas and bulges, see noses.js.
 export const LOOKS = {
@@ -46,7 +69,9 @@ export const LOOKS = {
         { s: 'ellipse', c: [1.04, 1.08], a: 0.075, b: 0.075, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016, lod: 1 },
         { s: 'rrect', c: [0, 0.68], w: 0.7, h: 0.3, r: 0.08, color: 0x101215, lod: 1 }, // the black hole for the coupler, 1.4 m wide
         { s: 'poly', pts: [[0.72, 0.52], [1.3, 0.72], [1.3, 0.6], [0.72, 0.4]], color: 0x1d3f93, mirror: true, off: 0.012, lod: 1 }, // blue only at the lowest edge
-        { s: 'rrect', c: [0, 3.36], w: 0.2, h: 0.07, r: 0.03, color: 0x1a1d20, lod: 0 }, // the number of the train
+        ...numberDecals('167', [0, 3.36], 0.2, 0x1a1d20), // the number of the train, printed in black on the white above the window (the photos show no box)
+        { s: 'ellipse', c: [0.96, 3.3], a: 0.052, b: 0.052, color: 0x2a1a1c, mirror: true, off: 0.01, lod: 1 }, // a small lamp in each upper corner: a dark ring...
+        { s: 'ellipse', c: [0.96, 3.3], a: 0.034, b: 0.034, color: 0xd3262c, glow: 0.5, mirror: true, off: 0.014, lod: 1 }, // ...with a red lens
       ],
     },
   },
@@ -148,7 +173,7 @@ export const LOOKS = {
   // of the line at the bottom. Inside: purple seats, pale green walls, warm lamps, stainless poles. (The real seats stand in rows that face the
   // front; here they keep the places of the benches.) The newer kind with the oval black face is left for later.
   KT: {
-    body: 0xe9ebed, mask: 0x14171b, paneW: 0.78, lines: [['line', 1.0, 1.08]],
+    body: 0xe9ebed, mask: 0x14171b, paneW: 0.78, lines: [['line', 1.0, 1.08]], roofLine: { color: 0x8d3b94, from: 3.17, to: 3.47 },
     seat: 0x7a2c8a, seat2: 0x7a2c8a, floor: 0x9a9fa2, wall: 0xc9d5c7, ceil: 0xe9e4d3, lampZ: 0.62, lampW: 0.2, lampColor: 0xffe7a8, strap: 'none', screens: { glass: 0xa6d3b4, pole: 0xd2d7db }, tall: 0xcfd2d6,
     nose: 2.6, high: 3.86,
     face: {
@@ -156,6 +181,7 @@ export const LOOKS = {
       open: { cx: 0, cy: 2.78, w: 0.85, h: 0.5, r: 0.15 },
       decals: [
         { s: 'poly', pts: [[-1.07, 3.47], [1.07, 3.47], [0.78, 1.44], [-0.78, 1.44]], color: 0x8d3b94 }, // the purple stripe round the visor
+        { s: 'poly', pts: [[1.0, 3.47], [1.211, 3.47], [1.308, 3.17], [1.0, 3.17]], color: 0x8d3b94, mirror: true }, // ...and on, over the shoulder of the nose, into the stripe along the roof edge (roofLine)
         { s: 'poly', pts: [[-1, 3.4], [1, 3.4], [0.72, 1.5], [-0.72, 1.5]], color: 0x0c0e11, off: 0.011 }, // the black visor: narrower at the bottom, white cheeks of 0.4 m
         { s: 'poly', pts: [[-0.93, 3.3], [0.93, 3.3], [0.8, 2.25], [-0.8, 2.25]], color: 0x4c565f, kind: 'glass', off: 0.014, lod: 1 }, // the glass
         { s: 'rrect', c: [0, 2.05], w: 0.42, h: 0.035, r: 0.015, color: 0xff9d24, glow: 0.5, off: 0.016, lod: 0 }, // orange text
@@ -429,6 +455,12 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     for (let i = 4; i < line.length - 1; i++) {
       const [za, ya] = line[i], [zb, yb] = line[i + 1];
       side(s, [[x0, ya, s * za], [x1, ya, s * za], [x1, yb, s * zb], [x0, yb, s * zb]]);
+    }
+    // A stripe along the shoulder of the roof, the whole length of the car (between two heights on the slanted part of the outline)
+    if (look.roofLine) {
+      const { color, from, to } = look.roofLine;
+      if (color === 'line') tinted(); else b.use(color, KIND.paint, OUTSIDE);
+      wall(s, x0, x1, from, to, 0.006);
     }
     // Stripes over the roof of an end car, from the window backwards: on the flat of the roof, [from the middle, to the side] for the right half
     if (look.roofStripes && end && !far) {
