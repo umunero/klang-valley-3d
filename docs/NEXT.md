@@ -3,37 +3,40 @@
 Every job stands on its own, so several devices can work at the same time. The heavy ones are here so that the
 computer on which the game was made does not have to do them.
 
+**What only needs tuning is an [issue on GitHub](https://github.com/umunero/klang-valley-3d/issues).** Its label says who does it: [`mac`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Amac), [`pc`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Apc) or [`owner`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Aowner). An issue says what is
+wrong, where, and when it is done. That does not stand here again. The order is in [Who does what](#who-does-what).
+
 | Job | What it needs | Load | Time |
 | --- | --- | --- | --- |
-| [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone |
+| [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone, [issue 50](https://github.com/umunero/klang-valley-3d/issues/50) |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
-| [4a. Less work for weak phones](#4a-less-work-for-weak-phones) | a computer that does nothing else meanwhile | heavy | built, the long test is missing |
+| [4a. Less work for weak phones](#4a-less-work-for-weak-phones) | a computer that does nothing else meanwhile | heavy | built, open: issues [28](https://github.com/umunero/klang-valley-3d/issues/28) and [29](https://github.com/umunero/klang-valley-3d/issues/29) |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | 4 of 20 places are built, 16 are open |
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
-| [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes |
-| [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, waits for the owner's yes |
+| [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47) |
+| [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built and in `main`, details: issues [41](https://github.com/umunero/klang-valley-3d/issues/41), [42](https://github.com/umunero/klang-valley-3d/issues/42), [46](https://github.com/umunero/klang-valley-3d/issues/46) |
 
 ## Who does what
 
-Kept by the leader, the session on the Surface. As of 25 December 2026, 17:00.
+Kept by the leader, the session on the Surface. As of 25 December 2026, 18:00.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
-**Everything that was finished today is joined on the branch `everything`**: the pull requests 5 to 26 and the branch `walks`. All 933 tests
-pass there. It goes into `main` as soon as the owner says yes to A, see [below](#the-way-into-main).
+**Everything that was finished today is in `main`** since 17:24, after the owner's yes: the pull requests 5 to 26 and the branch `walks` with its three repairs.
+All 939 tests pass. More repairs of the walks are in work on the branch `walk-repairs` of C, and come as a pull request.
 
-**So begin all new work at `origin/everything`**, or at `origin/main` once it is in there: `git fetch`, then
-`git switch -c <new branch> origin/everything`. Do not go on with the old branches, and do not join them again.
+**So begin all new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches (only C
+with `walk-repairs`), do not join them again, and do not use `everything` any more.
 
 | Session | Device | Its job now | New branches |
 | --- | --- | --- | --- |
-| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: joins, puts it into `main` after the owner's yes, keeps this table. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | `everything` |
-| **B** | MacBook Air M5 (24 GB). One session leads the others and divides the list | [The next places](#the-mac-b), with the walks between their lines | `place-...`, one for each place |
-| **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | [The long test](#the-pc-c-in-this-order), then the code that all stations share | `long-test`, `shared-code-2` |
+| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, joins it, puts it into `main` after the owner's yes, keeps this page and the issues. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | `joined-...` |
+| **B** | MacBook Air M5 (24 GB). One session leads the others and divides the list | [The next places](#the-mac-b), with the walks between their lines, and the issues with the label [`mac`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Amac) | `place-...`, `fix-...`, one for each place or issue |
+| **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | [The issues with the label](#the-pc-c-in-this-order) [`pc`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Apc), and the other kinds of walks. First `walk-repairs`, then the long test | `long-test`, `fix-...`, `walk-...` |
 
-**Finished, so nobody builds it again.** The notes are in `docs/handover/` and `docs/places/` on `everything`:
+**Finished, so nobody builds it again.** The notes are in `docs/handover/` and `docs/places/`:
 
 - **Walks from train to train:** Masjid Jamek, Pasar Seni, Merdeka with Plaza Rakyat, Muzium Negara with KL Sentral.
 - **Places like the real ones:** Bukit Bintang, KLCC, KL Sentral, Muzium Negara, Pasar Seni, Merdeka, Plaza Rakyat, Abdullah Hukum, Bandar Utama,
@@ -44,7 +47,7 @@ pass there. It goes into `main` as soon as the owner says yes to A, see [below](
 
 ### The Mac: B
 
-One place is for one session only. The first three are the most useful, because there people change trains:
+One place or issue is for one session only. **The next places.** The first three are the most useful, because there people change trains:
 
 1. **Maluri** (KG22 below ground, AG13 raised), 151 m apart.
 2. **Dang Wangi with Bukit Nanas** (KJ12 below ground, MR8 raised), 337 m apart, and the way to KL Tower.
@@ -56,23 +59,27 @@ For each one: the station, the street in front of it and what it leads to ([job 
 between the lines. How to make a walk stands in `docs/handover/walks.md`, under "Make a new place". So far it goes from a station below ground, with one platform in
 the middle, up to a raised one. These three are like that in the map data. The other kinds are with C.
 
-Besides, for one session of the Mac:
+**The issues for other sessions of the Mac**, the first ones first:
 
-- **Safari and Firefox**, [job 8](#8-the-new-start-in-safari-and-firefox), with the branch `everything`. Nobody has opened it there yet.
-- **The checks for all stations** on the branch `station-checks`: tidy them, so that `npm run check:stations` starts them, and open a pull request.
+1. Small faults that one sees: the yellow fields and the posts of the old Ampang stations ([issue 39](https://github.com/umunero/klang-valley-3d/issues/39)), boards and lamps of the monorail ([issue 40](https://github.com/umunero/klang-valley-3d/issues/40)).
+2. The street before Lot 10 is too heavy for weak devices ([issue 27](https://github.com/umunero/klang-valley-3d/issues/27)).
+3. Safari and Firefox ([issue 47](https://github.com/umunero/klang-valley-3d/issues/47)), then `npm run check:stations` ([issue 48](https://github.com/umunero/klang-valley-3d/issues/48)).
+4. The real entrances of Masjid Jamek ([issue 45](https://github.com/umunero/klang-valley-3d/issues/45)).
+5. When there is time: Bukit Bintang ([issue 43](https://github.com/umunero/klang-valley-3d/issues/43)), Berjaya Times Square and LaLaport ([issue 44](https://github.com/umunero/klang-valley-3d/issues/44)), the second kind of train ([issue 41](https://github.com/umunero/klang-valley-3d/issues/41)), Miharja and Pandan Jaya
+   ([issue 46](https://github.com/umunero/klang-valley-3d/issues/46)), the avatar from near ([issue 42](https://github.com/umunero/klang-valley-3d/issues/42)).
 
 ### The PC: C, in this order
 
-1. **The long test**, while nobody uses the PC: `npm run check:devices` for `main` (`9fff47c`) and for `everything`, in turns, three rounds, a bit more than an hour.
-   Each version gets a folder and a build of its own. Never two tests at once, they use the same port. The numbers go into
-   [devices.md](devices.md), on the branch `long-test`. Look at the weak phones first. What the Surface measured stands
-   [there](devices.md#everything-joined) already.
-2. **The rest of `job-4`**, now that the new trains and the avatar are there: one list for all trains, no work for trains outside the view, `fixed()` for their shapes.
-3. **The wishes for the shared code:** `docs/handover/joining.md` on `everything`, points 1 to 14, and "Needed from the shared code" in `trx-cochrane.md` and
-   `abdullahhukum.md`. Also the spots that flicker most, from the check of A: Bukit Bintang (KG18A, 16 m²), Tun Razak Exchange (15 m²), Merdeka with Pasar Seni (8 m²),
-   Muzium Negara and Bukit Bintang's monorail (6 m² each).
-4. **The other kinds of walks:** between two raised stations, between two below ground, and from platforms that lie one above the other. First where both stand side by
-   side: Tun Razak Exchange (18 m), Putra Heights (21 m), Kwasa Damansara (25 m), Sungai Besi (42 m). Then Bukit Bintang to the monorail (75 m), many people change there.
+0. **Finish `walk-repairs`** and open a pull request: jumps on stairs, "You have arrived" too early, and what else the second reading found.
+1. **The long test**, while nobody uses the PC ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)). What the Surface measured stands [here](devices.md#everything-joined) already.
+2. **Weak phones:** all trains in one list, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)).
+3. **What people see at once:** boards hidden by stairs ([issue 31](https://github.com/umunero/klang-valley-3d/issues/31)), small faults of the guide ([issue 33](https://github.com/umunero/klang-valley-3d/issues/33)), walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)).
+4. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.
+   First where both stand side by side: Tun Razak Exchange (18 m), Putra Heights (21 m, there the stairs of both stations stand in each other today), Kwasa Damansara (25 m),
+   Sungai Besi (42 m). Then Bukit Bintang to the monorail (75 m), many people change there.
+5. **Bridges and tunnels** for the guide ([issue 35](https://github.com/umunero/klang-valley-3d/issues/35)), the small wishes of the places ([issue 37](https://github.com/umunero/klang-valley-3d/issues/37)), ticket halls of their own ([issue 36](https://github.com/umunero/klang-valley-3d/issues/36)), the size of the city file
+   ([issue 30](https://github.com/umunero/klang-valley-3d/issues/30)).
+6. Not urgent: posts and handrails that are not solid ([issue 34](https://github.com/umunero/klang-valley-3d/issues/34)), quicker tests ([issue 38](https://github.com/umunero/klang-valley-3d/issues/38)).
 
 ### Blender
 
@@ -94,37 +101,30 @@ Since 25 December 2026 the owner allows it: "can use blender". The way into the 
 
 ### So that nothing is done twice
 
-- Before you start, `git fetch`. If somebody has already begun on your branch ("Started by ..."), stop and ask the owner. If not, push an
-  empty commit "Started by B", with your own letter.
-- Push at least once an hour, also what is not finished. What is not pushed, the others cannot see. Only A pushes to `main` and to `everything`.
-- Do not start anything that is not on this page. Write the idea into your notes.
+- Before you start, `git fetch`. Look whether somebody has begun: a branch with "Started by ...", or a comment "Started by ..." in the issue. If so, take the next one.
+  If not, push an empty commit "Started by B" on your new branch, with your own letter, and write the same as a comment into the issue.
+- Push at least once an hour, also what is not finished. What is not pushed, the others cannot see. Only A pushes to `main`.
+- Do not start anything that is neither on this page nor in an issue. Did you find a fault, or have an idea? Look whether there is an issue for it. If not, make one with the
+  label of the device that has the files, and go on with your own job.
 - **Files:** B has `src/stations/`, `shared/stations.js`, new files in `src/transit/walks/`, single buildings in `src/landmarks/`, the avatar, the trains, and its
   models in `models/` and `src/models/`. C has all other code, except what turns models from Blender into the game, that is with A. In `parts.js`, `hall.js`,
   `boards.js`, `index.js`, `passage.js` and `tests/stations.test.js` B makes only small additions. Who needs something in the files of the
-  other writes it into the notes, under "Needed from the shared code".
+  other makes an issue. An issue may name an exception.
 - Leave `docs/NEXT.md` and `docs/STATUS.md` alone on a branch. Write into `docs/handover/` and `docs/places/`; A brings it over.
-- When a job is done, open a pull request that says what was checked and what was not. Then go on without waiting.
+- When a job is done, open a pull request against `main`. It says what was checked and what was not, and has a line like `Closes #39`, so that the issue closes by itself.
+  Then go on without waiting.
 
 ### The way into `main`
 
-Only after the owner's yes. The Mac wrote down that the owner said "Yes, all" there at 15:37. A still needs to hear it in its own chat.
+Only A puts something into `main`, and only when the owner said yes to it in A's own chat. A takes the finished pull requests, joins them, runs all tests and the build,
+looks at it in the game, and asks.
 
-**`everything` is ready.** Then it is one step for A, and all pull requests from 5 to 26 close by themselves.
+**What is in `main` now** was checked on the Surface on 25 December 2026: 939 of 939 tests, the build, all checks of `station-checks` for the 175 stations. Looked at in the
+game: the avatar, all trains from outside and inside, platforms, halls, the three new walks by day, raised stations by night. **Not checked by anybody:** a real phone or
+tablet, Safari, Firefox, the long test.
 
-- **Checked on the Surface on 25 December 2026, 16:15 to 16:50:** 933 of 933 tests, the build, all checks of `station-checks` for the 175 stations. Looked at in the game: the avatar, all
-  trains from outside and inside, platforms, halls, the three new walks by day, raised stations by night. No errors. About as fast as `main`
-  ([numbers](devices.md#everything-joined)). C joined the same branches, too, solved the clashes in the same way and got the same 933. C's robot made nine trips over the new walks.
-- **Not checked:** `npm run check:devices` with everything (the Mac did it without the walks and without the work for weak phones: 57 to 60 pictures a second on all imitated
-  devices), a real phone or tablet, Safari, Firefox.
-- The file of the city grew from 967 to 1,553 kB (packed 292 to 515), so the build warns. It is only a warning.
-
-**The owner decides**, and nobody has to wait for it:
-
-- May `everything` go into `main` now?
-- "KL Sentral" or "KL Sentral-redONE" on the signs of the LRT?
-- "Merdeka 118", or "Menara Merdeka Maybank"?
-- Leave out the made-up shops at the foot of the towers?
-- Real phones, and the Surface by touch ([job 1](#1-real-phones-and-tablets)). When and where the game goes online ([job 5](#5-put-it-online)).
+**The owner decides**, and nobody has to wait for it: names, shops and the clock ([issue 49](https://github.com/umunero/klang-valley-3d/issues/49)), the phones ([issue 50](https://github.com/umunero/klang-valley-3d/issues/50)), and when and where the game goes
+online ([job 5](#5-put-it-online)).
 
 ## Start
 
@@ -212,20 +212,14 @@ of the ground was found. On the level "medium" a picture is about 950 calls to t
 
 ### 4a. Less work for weak phones
 
-**Where it stands.** Built by C in pull request 22, and in `everything`. It draws quicker (`src/world/shortway.js`), does not work out again what never moves, builds stations
+**Where it stands.** Built by C in pull request 22, and in `main`. It draws quicker (`src/world/shortway.js`), does not work out again what never moves, builds stations
 in shorter pieces, and leaves out famous buildings that would be only a few dots high. All about it stands in `docs/handover/weak-phones.md`.
 
 **What is known.** On the desktop PC the processor needs 24 to 40 % less time for a picture on "lowest" at KLCC park and Bukit Bintang, 19 to 29 % less on "low", and about the
 same where there is little to draw. The pictures are the same, dot by dot. The old way is still there as `game.longWay`, for comparing.
 
-**What is open**
-
-- **The long test**, first in the list of [C](#the-pc-c-in-this-order). Before the work, an imitated weak phone had 28 to 52 pictures a second.
-- **The rest of the branch `job-4`:** all trains send their numbers in one list, trains outside the view are skipped, and their shapes get `fixed()`. The same for the avatar.
-- `toil` in `src/core/settings.js` decides how a weak phone starts. It has to be measured anew.
-
-**Done when** the imitated weak phone has more pictures a second than `9fff47c` in several runs in turns, no other device has fewer, and `npm test` passes. Real weak
-phones are job 1.
+**What is open:** the long test, with a new number for `toil` in `src/core/settings.js` ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)), and the rest of the branch `job-4` ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). Real weak phones are
+job 1.
 
 ## 5. Put it online
 
@@ -280,8 +274,7 @@ Chan Sow Lin (11 stations). After that one goes to Ampang and the other to Putra
 
 The guide knows this already: it names both lines where either train will do, says "This train goes to Putra Heights. Wait for the one to Ampang", and so does the button.
 
-**Also open:** the guide does not know the bridges that start at a door of the ticket hall, at Bukit Bintang (to Lot 10 and Sungei Wang) and Abdullah Hukum (to
-Mid Valley). It still goes down to the street.
+**Also open:** the guide does not know the bridges and tunnels that start at a door of the ticket hall. It still goes down to the street ([issue 35](https://github.com/umunero/klang-valley-3d/issues/35)).
 
 **A place is done when** somebody who has never been there walks from the one train into the right next one, and back, without the screen going dark: once with the
 guide, once by the signs alone, and on a phone too. Tests play these walks (copy `tests/pasarseni-walk.test.js`), and `npm test` passes.
@@ -343,7 +336,7 @@ graphics chip are made while the files are still on their way (`src/workshop/`, 
 `src/city.js`). It has been tried in Chrome and in Safari on an imitated iPhone. A real iPhone, Safari on a Mac and Firefox
 are still missing. The other people and all cars went away on the same day.
 
-Take the branch `everything` for it: the new trains, the avatar and the quicker way to draw have never been opened in Safari or Firefox.
+Take `main` for it: the new trains, the avatar and the quicker way to draw have never been opened in Safari or Firefox.
 
 1. `npm run build`, `npm run preview`, then open the address in Safari and in Firefox, each time in a new private window.
 2. While the city is loading, type a trip into From and To. The page has to answer at once.
@@ -360,19 +353,15 @@ opens the lesson and the map.
 
 ## 9. Avatar, trains and stations that do not look common
 
-The owner on 25 December 2026: the avatar and the public transport look too common. The Mac made all three parts on the same day. They are in `everything`,
-**the owner has to look at them**:
+The owner on 25 December 2026: the avatar and the public transport look too common. The Mac made all three parts on the same day. They are in `main`:
 
 - **The avatar** (pull request 24): one for everybody, a traveller with grey hair, glasses, a batik shirt and a camera. The body is one piece, the feet roll, and in the
   train a hand holds the rail. `docs/handover/avatar.md`
 - **The trains** (14): seven different ones, outside and inside, after photos. `docs/handover/trains.md`
 - **The stations of each line** (16 to 20): halls, gates, platforms and roofs. `docs/handover/lines.md` and the pages beside it.
 
-**What is left**, when there is time:
-
-- The second kind of train on two lines: Kelana Jaya (Innovia Metro 300, flatter, with blue edges) and KLIA Transit (CRRC "Equator", an oval black face with a purple line).
-- What the notes list under "Not built", for example red hanging boards at the older stations below ground, and the long street buildings of Miharja and Pandan Jaya.
-- The wishes of these sessions for the shared code are with C.
+**What is left**, when there is time: the second kind of train on two lines ([issue 41](https://github.com/umunero/klang-valley-3d/issues/41)), the avatar from near ([issue 42](https://github.com/umunero/klang-valley-3d/issues/42)), the long street buildings of Miharja and Pandan
+Jaya ([issue 46](https://github.com/umunero/klang-valley-3d/issues/46)), and the wishes of these sessions for the shared code ([issue 37](https://github.com/umunero/klang-valley-3d/issues/37)).
 
 **Rules that stay:** photos are only looked at, none goes into the game. Names in plain letters, no logos. A car has at most 10,000 triangles close by, 1,600 from some metres away and
 250 from far away, the avatar 6,000 and 3,000 on weak devices.
