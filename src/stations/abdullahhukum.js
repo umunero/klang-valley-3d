@@ -19,8 +19,6 @@ const boards = {
   ecoCity: { text: 'KL Eco City', sub: 'The Gardens and Mid Valley: through the building', ink: '#ffffff', back: '#2f343b', w: 520, h: 120 },
   bus: { text: 'LRT Abdullah Hukum', back: '#1d4f91', w: 508, h: 54 },
   busPost: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
-  armLrt: { text: 'LRT Abdullah Hukum', back: '#1f4aa0', w: 336, h: 56 },
-  armLink: { text: 'KL Eco City, Mid Valley', back: '#5b4636', w: 336, h: 56 },
 };
 
 // ---------- the building: roof, front and columns ----------
@@ -182,6 +180,23 @@ function piers(t) {
   }
 }
 
+// The end of the bridge. The real one goes on inside KL Eco City (a corridor and a second bridge to The Gardens and Mid Valley, not built): here a
+// wall of dark panels with two glass doors shuts it, and a board says where it leads. People walking along the bridge see it from the front.
+function end({ b, g, signs, part, move, wall }, w, p, floor) {
+  const E = w.long - 0.05, back = [-w.along[0], 0, -w.along[2]];
+  b.use(DARK, KIND.panel, { night: 0.35 });
+  flat(b, [p(E, -HALF, -0.45), p(E, HALF, -0.45), p(E, HALF, 2.85), p(E, -HALF, 2.85)], back);
+  b.use(DARK, KIND.steel, { night: 0.3 });
+  for (const o of [-1.3, 0, 1.3]) b.beam(p(E - 0.03, o, 0), p(E - 0.03, o, 2.4), 0.1, 0.1);
+  b.beam(p(E - 0.03, -1.3, 2.4), p(E - 0.03, 1.3, 2.4), 0.1, 0.1);
+  g.use(GLASS, KIND.glass, { glow: 0.03 });
+  for (const [o0, o1] of [[-1.25, -0.05], [0.05, 1.25]]) flat(g, [p(E - 0.02, o0, 0), p(E - 0.02, o1, 0), p(E - 0.02, o1, 2.35), p(E - 0.02, o0, 2.35)], back);
+  const q = (o, h) => move(...p(E - 0.06, o, h));
+  signs.add([q(1.25, 2.45), q(-1.25, 2.45), q(-1.25, 2.83), q(1.25, 2.83)], part('ecoCity'));
+  const [a, c] = [w.at(E, 0, HALF + 0.1), w.at(E, 0, -HALF - 0.1)];
+  wall(a[0], a[2], c[0], c[2], floor - 0.6, floor + 3.4);
+}
+
 // A covered bridge made of straight pieces: dark panels below, glass above, a copper-coloured ceiling under a silver roof.
 function* link(t) {
   const { b, g, plain } = t;
@@ -223,6 +238,7 @@ function* link(t) {
       for (const k of [-1, 1]) flat(b, [p(a, k * (HALF + 0.2), 2.8), p(e, k * (HALF + 0.2), 2.8), p(e, k * (HALF + 0.2), 2.92), p(a, k * (HALF + 0.2), 2.92)], [w.out[0] * k, 0, w.out[2] * k]);
       b.use(LAMP, 0, { glow: 0.9 });
       for (let s = 1.2; s < w.long - 1.6; s += plain ? 8 : 4) flat(b, [p(s, -0.12, 2.78), p(s + 1.4, -0.12, 2.78), p(s + 1.4, 0.12, 2.78), p(s, 0.12, 2.78)], [0, -1, 0]);
+      if (last && n === LINK.length - 1) end(t, w, p, y1);
     }
   }
 }
