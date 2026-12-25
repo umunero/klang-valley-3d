@@ -107,8 +107,6 @@ const box = [[BOX.u0, behind(BOX.u0)], [BOX.u1, behind(BOX.u1)], [BOX.u1, BOX.v1
 
 // ---------- the hall ----------
 
-// The wall in the south is the red one between these two corners: whoever draws the platforms draws it, from below up to this ceiling.
-const outline = HALL.flatMap((p, i) => (p[1] === RED && HALL[i + 1]?.[1] === RED ? [p, [HALL_RED[0], RED]] : [p]));
 // Beside the escalators of Pintu C one looks through glass: from u to u the wall of the hall is open there.
 const SIDE = { u0: 20.4, u1: 36.8, v: -10.4 };
 // Over the openings the ceiling has brown slats from the columns to the red wall, with round lamps between them. Everywhere else it is flat,
@@ -122,7 +120,7 @@ const heads = ESCALATORS.map(({ v, foot, top }) => ({ at: [top + Math.sign(top -
 
 export const hall = {
   y: F, high: CEILINGS.hall,
-  outline, openings: OPENINGS.hall, blocks: [box], heads, // the sides of the openings belong to the platform below
+  outline: HALL, openings: OPENINGS.hall, blocks: [box], heads, // the sides of the openings belong to the platform below
   floor: { color: 0xc8beb2, kind: KIND.tile, parts: [
     { u0: BLACK.hall[0], u1: BLACK.hall[1], v0: BLACK.hall[2], v1: BLACK.hall[3], color: 0x1d1c1d, kind: KIND.stone }, // black polished stone round the openings
     { u0: GATES[1].u, color: 0x969390 }, { u1: GATES[0].u, color: 0x969390 }, // before the gates darker, grey stone
@@ -133,6 +131,7 @@ export const hall = {
     beams: [[-66.5, 50.9, COLUMNS.v - 0.45, COLUMNS.v + 0.45, 0.2]],
   },
   wall: { color: 0xffffff, lit: 0.95, skirting: 0x17171a, band: 0x151517 },
+  // The red wall belongs to whoever draws the platforms: it goes from below up to this ceiling.
   leave: [[...HALL_RED, RED - 0.1, RED + 0.1], [SIDE.u0, SIDE.u1, SIDE.v - 0.1, SIDE.v + 0.1]],
   gaps: WAYS.map(({ at, half }) => ({ at, half })),
   exits: WAYS.map(({ name, at, dir }) => ({ name, at, dir })),
@@ -289,8 +288,8 @@ function* things(t) {
 // Where the wall of the hall is at u, the nearest one to v.
 function wallAt(u, near) {
   let best = Infinity;
-  outline.forEach(([a, c], i) => {
-    const [p, q] = outline[(i + 1) % outline.length];
+  HALL.forEach(([a, c], i) => {
+    const [p, q] = HALL[(i + 1) % HALL.length];
     if (a === p || (u - a) * (u - p) > 0) return;
     const v = c + ((q - c) * (u - a)) / (p - a);
     if (Math.abs(v - near) < Math.abs(best - near)) best = v;

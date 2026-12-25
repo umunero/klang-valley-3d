@@ -1,13 +1,14 @@
 // The red wall of the MRT station Bukit Bintang. It is one wall from the ticket hall down to the lower platform, with one pattern
 // that repeats exactly, measured in photos: slanted at 30 degrees like the escalators in front of it, rows of 0.2855 m, cells of
-// 1.217 m. Eight cells are one piece of the pattern: a dark sheet of glass of 2 cells in one row, a red panel of 2 cells in two rows
+// 1.239 m. Eight cells are one piece of the pattern: a dark sheet of glass of 2 cells in one row, a red panel of 2 cells in two rows
 // and one of 1 cell in two rows. Nothing here needs three.js.
 
 import { KIND } from '../../world/build.js';
 
-const ROW = 0.2855, CELL = 1.217, SLANT = 0.4945; // how high a row is, how long a cell, and how much further east the next row begins
-const FROM = 31.87, LOW = 0.225; // where the first cell begins on the floor of the upper platform, and the first row above it
+const ROW = 0.2855, CELL = 1.239, SLANT = 0.4945; // how high a row is, how long a cell, and how much further east the next row begins
+const FROM = 32.45, LOW = 0.225; // where the first cell begins on the floor of the upper platform, and the first row above it
 const JOINT = 0.006;
+export const PATTERN = { row: ROW, cell: CELL, slant: SLANT, from: FROM, low: LOW }; // for mirror.js
 
 // Corners of the pattern: j cells to the east, k rows up. Gives [along the platform, up from the floor of the upper platform].
 const corner = (j, k) => [FROM - CELL * j - (SLANT / ROW) * LOW - SLANT * k, LOW + ROW * k];
@@ -15,9 +16,9 @@ const corner = (j, k) => [FROM - CELL * j - (SLANT / ROW) * LOW - SLANT * k, LOW
 // The three kinds of panel: where in the piece of the pattern they begin, how many cells and rows they have, their colour, and how far
 // their four corners stand out from the wall: low east, low west, high west, high east. The wall is folded forward and back.
 const PANELS = [
-  { j: 3, k: 0, cells: 2, rows: 1, color: 0x31100f, out: [0.012, 0.012, 0.012, 0.012], glass: true },
-  { j: 5, k: 0, cells: 2, rows: 2, color: 0xa5231e, out: [0.075, 0.045, 0.03, 0.06] },
-  { j: 7, k: 0, cells: 1, rows: 2, color: 0xb82f29, out: [0.035, 0.075, 0.085, 0.045] },
+  { j: 3, k: 0, cells: 2, rows: 1, color: 0x2c1312, out: [0.012, 0.012, 0.012, 0.012], glass: true },
+  { j: 5, k: 0, cells: 2, rows: 2, color: 0x8c2623, out: [0.075, 0.045, 0.03, 0.06] },
+  { j: 7, k: 0, cells: 1, rows: 2, color: 0x9e332d, out: [0.035, 0.075, 0.085, 0.045] },
 ];
 
 // Cuts an outline of [u, y, out] at a line: keeps what lies on the side where at() is not negative.
@@ -54,7 +55,7 @@ export function* panels(u0, u1, y0, y1) {
   }
 }
 
-// Draws them. put(points, towards): lays one flat piece, its points as [u, y, metres out from the wall]. light(u, y): how bright it is there.
+// Draws them. put(points, towards): lays one flat piece, its points as [u, y, metres out from the wall]. towards: 'out', or a direction.
 export function* redWall({ b, lit, plain }, { u0, u1, y0, y1, put }) {
   b.use(0x160908, KIND.plain, { lit: 0.5 });
   put([[u0, y0, 0], [u1, y0, 0], [u1, y1, 0], [u0, y1, 0]], 'out');
@@ -66,6 +67,10 @@ export function* redWall({ b, lit, plain }, { u0, u1, y0, y1, put }) {
     if (plain || glass) continue;
     // The edges of the red panels, which stand out a little.
     b.use(0x5d120d, KIND.paint, { lit: lit * 0.7 });
-    ring.forEach((p, i) => { const q = ring[(i + 1) % ring.length]; put([[p[0], p[1], 0], [q[0], q[1], 0], q, p], null); });
+    const mu = ring.reduce((s, p) => s + p[0], 0) / ring.length, my = ring.reduce((s, p) => s + p[1], 0) / ring.length;
+    ring.forEach((p, i) => {
+      const q = ring[(i + 1) % ring.length], n = [q[1] - p[1], p[0] - q[0]], away = n[0] * (p[0] - mu) + n[1] * (p[1] - my) < 0 ? -1 : 1;
+      put([[p[0], p[1], 0], [q[0], q[1], 0], q, p], [n[0] * away, n[1] * away, 0]);
+    });
   }
 }

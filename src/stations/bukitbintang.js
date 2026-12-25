@@ -1,22 +1,21 @@
 // Bukit Bintang: the MRT station below the crossing (KG18A), the monorail above Jalan Sultan Ismail (MR6), the pavements
 // between them and the malls around. Looked up on 24 December 2026 in photos on Wikipedia, Wikimedia Commons and
 // klia2.info and in Google Street View; the entrances stand where OpenStreetMap has them. Simplified: the lifts at the
-// entrances are missing, and the walls below ground have many more shades of red.
+// entrances are missing. The MRT station below ground: bukitbintang/plan.js and docs/places/bukitbintang-mrt.md.
 
 import { FLOOR } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
-import { UP, flat, mix } from '../world/fronts.js';
+import { mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { hall, boards as inside } from './bukitbintang/concourse.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
-import { CEILINGS } from './bukitbintang/plan.js';
-import { platforms } from './bukitbintang/platforms.js';
-import { rooms } from './bukitbintang/signs.js';
+import { room } from './bukitbintang/room.js';
 import { shell } from './bukitbintang/shell.js';
+import { rooms } from './bukitbintang/signs.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
-import { boardAcross, board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
+import { board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
 
 const MRT = '#0b8a43', GREEN = 0x0b8a43;
 const NIGHT = '#15181d', WHITE = '#f4f5f3';
@@ -240,7 +239,9 @@ export default {
   id: 'bukitbintang', x: -20, z: 1290, r: 190,
   // Strips without trees: [x, z, x, z, width].
   bare: [[-24, 1250, -8, 1257, 13], [-215, 1089, -248, 1143, 13], [-181, 1295, -166, 1315, 9], [-101, 1301, -140, 1331, 11], [18, 1208, -9, 1229, 12], [9, 1193, -7, 1206, 9], [-62, 1206, -54, 1226, 9], [-25, 1318, -32, 1322, 9], [-20, 1362, -15, 1380, 9], [-164, 1321, -165, 1322, 8], [4, 1290, 10, 1332, 8]],
-  boards, entrances, room: { ...platforms, high: CEILINGS.lower }, rooms: { ...rooms, ...inside }, hall, doors, seat: 0x33363b, shell,
+  boards, entrances, doors, seat: 0x33363b, shell,
+  // Below ground: both platforms, the hall over them, and the boards that hang there.
+  room, hall, rooms: { ...rooms, ...inside },
   // The pictures on the fronts of the malls, in a second sheet. Left out as long as no place has one.
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   *far(t) {

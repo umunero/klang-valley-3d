@@ -7,6 +7,7 @@ import { DOOR, stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
 import { Rooms, floorOf } from './rooms.js';
+import { BUKIT_BINTANG } from './walks/bukitbintang.js';
 import { KL_SENTRAL } from './walks/klsentral.js';
 import { PASAR_SENI } from './walks/pasarseni.js';
 import { PLAZA_RAKYAT } from './walks/plazarakyat.js';
@@ -16,7 +17,7 @@ const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
-const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL];
+const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL, BUKIT_BINTANG];
 
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
 export const ROW = { w: 768, h: 118 };
@@ -379,12 +380,9 @@ export function* waysOneByOne(stations) {
   known.set(stations, out);
 }
 
-// Stations without a way on foot whose numbers somebody looked up, in the same form. Bukit Bintang: "Platform 2, Kwasa Damansara" is the lower one.
-const NUMBERS = [{ codes: ['KG18A'], numbers: [[2, 1]] }];
-
 // The number on the sign of a platform. Where nobody looked it up, the directions are only counted.
 export function platformNo(st, d) {
-  for (const { codes, numbers } of [...PLACES, ...NUMBERS]) {
+  for (const { codes, numbers } of PLACES) {
     const f = codes.findIndex((code) => Object.values(st.codes).includes(code));
     if (f >= 0) return numbers[f][d];
   }

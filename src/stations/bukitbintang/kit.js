@@ -1,13 +1,32 @@
-// What the files of the underground rooms of Bukit Bintang share: flat pieces that lie along the platform (u), across it (v) or level,
-// and light that is painted onto them. Nothing here needs three.js.
+// What the files of the two platforms of Bukit Bintang share: their sizes, flat pieces that lie along the platform (u), across it (v)
+// or level, and light that is painted onto them. Nothing here needs three.js.
 //
-// Heights are metres above the lower rails, as in plan.js. d is a depth: metres from the glass of the platform doors into the room.
+// Heights are metres above the lower rails, as in plan.js, or h: metres above the floor of a platform. d is a depth: metres from the
+// glass of the platform doors into the room, the way photos show it.
 
 import { DOWN, UP, flat } from '../../world/fronts.js';
-import { PLATFORM } from './plan.js';
+import { COLUMNS, DOORS as EVERY, PLATFORM, SHAFT } from './plan.js';
 
-export const at = (d) => PLATFORM.doors - d;
+// The fixed glass between the doors. The leaves that move stand 0.13 m behind it, see doors.js.
+export const GLASS = -1.75;
+export const at = (d) => GLASS - d;
 export const ROOM = [0, 0, -1], DOORS = [0, 0, 1]; // what the door wall looks at, and what the red wall looks at
+
+// A platform door: half of the opening with its frame, how high it is, the metal above it with its joint, and how far that stands out.
+export const DOOR = { half: 1.11, high: 2.21, top: 3.12, joint: 2.73, out: 0.1 };
+export const COLUMN = { half: COLUMNS.long / 2, deep: GLASS - COLUMNS.v + COLUMNS.wide / 2 };
+// Along the doors the ceiling is lower and smooth: up to `to`, in the high middle of the lower platform only up to `tall`. Behind it comes
+// a dark gap, then the slats. In the smooth ceiling lie two lines of light: the middle of each, and half of how wide it is.
+export const LOW = { high: DOOR.top, to: 2.44, tall: 1.935, gap: 2.58 };
+export const LINES = { near: 0.355, thin: 0.05, far: 1.5, wide: 0.0975 };
+// The round lamps between the slats: along the platform, and metres from the doors.
+export const LAMPS = { every: EVERY, first: EVERY / 2, rows: [3.67, 7.13] };
+// Where the lower platform has smooth panels with slots instead of slats: along the platform. The slots: from, to in d.
+export const SMOOTH = [[PLATFORM.u0, -31.55], [-22.6, SHAFT.u0], [SHAFT.u1, 22.6]], SLOTS = [[2.86, 3.15], [4.9, 5.2], [7.23, 7.54]];
+export const REDFROM = -29.5; // from here to the west the wall behind the platforms is the red one
+// The high middle of the lower platform: how far from the doors the wall over them stands, and the two white beams across, along the
+// platform and up.
+export const HIGH = { wall: 2.14, beams: [[-5.2, -3.05], [3.05, 5.2]], beam: [5.5, 7.1], landing: -7.3 };
 
 export const range = (from, to, step) => {
   const n = Math.max(1, Math.round((to - from) / step));

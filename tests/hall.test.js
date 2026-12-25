@@ -1,5 +1,5 @@
-// A station below ground without a hall of its own asks where to go: walked through with the real player, guide and stations. Those that
-// have a hall are walked through in trx.test.js, cochrane.test.js and bukitbintang-walk.test.js.
+// The hall below ground at Tun Razak Exchange, walked through with the real player, guide and stations: in from the street,
+// down to both platforms, and out again by every exit. A station without a hall still asks where to go.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -9,6 +9,8 @@ import * as THREE from 'three';
 import { createCanvas } from '@napi-rs/canvas';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Player } from '../src/life/player.js';
+import { know } from '../src/stations/index.js';
+import trx from '../src/stations/trx.js';
 import { Guide } from '../src/transit/guide.js';
 import { Network } from '../src/transit/network.js';
 import { Planner } from '../src/transit/planner.js';
@@ -18,6 +20,7 @@ import { Solids } from '../src/world/solids.js';
 
 globalThis.document ??= { createElement: () => createCanvas(1, 1) };
 
+know(trx);
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
 const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin'));
 const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
@@ -30,6 +33,7 @@ const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), su
 world.solids = new Solids(world);
 const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });
 const by = (code) => stations.list.find((s) => Object.values(s.st.codes).includes(code));
+const KG = by('KG20');
 
 // A player with a guide. asked: the titles of the menus that came up.
 function start(s) {
@@ -68,8 +72,37 @@ async function goIn(game, s, i) {
   await walk(game, () => ({ x: e.x + Math.cos(e.a) * 4, z: e.z + Math.sin(e.a) * 4 }), () => !!travel.room, `into ${s.name} by ${e.name}`, 15);
 }
 
+test('in by every exit of Tun Razak Exchange, through the hall, to the platform the guide wants', async () => {
+  for (const i of KG.exits.keys()) {
+    for (const [level, name] of [[0, 'Merdeka'], [1, 'Cochrane']]) {
+      const game = start(KG), { travel, guide, player } = game;
+      await goIn(game, KG, i);
+      assert.ok(Math.abs(player.y - KG.st.y - KG.own.file.hall.y) < 0.3, 'people come into the hall first');
+      guide.start(planner.routes({ station: KG.st.id }, { station: network.stations.find((s) => s.name === name).id })[0]);
+      await walk(game, () => { guide.update(1 / 30); return guide.target; }, () => travel.at?.s === KG && travel.at.on, `from ${KG.exits[i].name} to ${name}`);
+      assert.equal(travel.at.platform, level);
+      assert.equal(game.asked.length, 0, 'no menu');
+    }
+  }
+});
+
+test('up from both platforms, through the hall, and out by every exit', async () => {
+  for (const level of [0, 1]) {
+    for (const [i, e] of KG.exits.entries()) {
+      const game = start(KG), { travel, guide, player } = game;
+      travel.placeBelow(KG, level);
+      travel.update(1 / 30, {});
+      const route = planner.routes({ station: KG.st.id }, { x: e.sx, z: e.sz, name: 'Test' })[0];
+      guide.start(route, { whole: true });
+      await walk(game, () => { guide.update(1 / 30); return guide.target; }, () => !travel.room, `from platform ${level} to ${e.name}`, 90);
+      assert.ok(!world.underground && Math.hypot(player.x - e.sx, player.z - e.sz) < 1, `out at ${KG.exits[i].name}`);
+      assert.equal(game.asked.length, 0, 'no menu');
+    }
+  }
+});
+
 test('a station without a hall still asks', async () => {
-  for (const [code, menus] of [['KG20', 1], ['KG21', 0]]) {
+  for (const [code, menus] of [['PY21', 1], ['KG21', 0]]) {
     const s = by(code), game = start(s), { travel, player } = game;
     assert.equal(travel.hall.of(s), null);
     await goIn(game, s, 0);

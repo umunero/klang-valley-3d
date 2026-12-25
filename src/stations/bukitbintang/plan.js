@@ -82,6 +82,7 @@ export const BLACK = { lower: [-26.5, 26.9, RED, -4.75], upper: [-27.5, 27.6, RE
 // The lift from the hall to both platforms: its door looks towards the tracks. [M, P]
 export const LIFT = { u0: -33.2, u1: -30, v0: -14.2, v1: RED };
 
+export const HALL_RED = [-18.5, 20.4]; // so far the wall at RED is the red one. The rest of the hall is white. [M, P]
 // The hall: its walls, corner by corner, from the way to Pintu A along the long wall to Lot 10 and back. [M, simplified]
 export const HALL = [
   [67.1, 9.9], [67.1, 5.6], [64.3, 3], [57, HALL_WALL], [-66.7, HALL_WALL], [-68.8, 5.2], // the long wall
@@ -90,11 +91,10 @@ export const HALL = [
   [-126.4, 3.2], [-126.5, -2.7], [-135.2, -2.7], [-135.2, -4.8], [-143.6, -5], [-146.1, -7.3], [-146.1, -11.1], [-140.9, -11.2], [-140.9, -14.7], // the end, with the lift to the street
   [-100.5, -15], [-89.6, -3.9], [-68.8, -4.4], // Pintu D, and the narrow part below the crossing
   [-66.8, -11.2], [-65.7, -13.2], [-63.8, -18.1], [-58, -18.2], [-57.9, -13.5], [-56.6, -9.4], // the shop
-  [-48.6, -9.5], [-47.2, -8.3], [-44.4, -12], [-33.2, RED], [20.4, RED], // the counter, the lift, the red wall
-  [20.4, -10.4], [36.8, -10.4], [36.8, -15.4], [53.2, -15.4], [56.5, -15.9], [56.6, -12.3], [51.1, -11.8], [51.3, -3.6], [54, -1.3], // Pintu C
+  [-48.6, -9.5], [-47.2, -8.3], [-44.4, -12], [-33.2, RED], [HALL_RED[0], RED], [HALL_RED[1], RED], // the counter, the lift, the red wall
+  [HALL_RED[1], -10.4], [36.8, -10.4], [36.8, -15.4], [53.2, -15.4], [56.5, -15.9], [56.6, -12.3], [51.1, -11.8], [51.3, -3.6], [54, -1.3], // Pintu C
   [65.9, -1.4], [71.1, 3.7], [71.6, 9.9], // the way to Pintu A
 ];
-export const HALL_RED = [-18.5, 20.4]; // so far the wall at RED is the red one. The rest of the hall is white. [M, P]
 
 // The ticket gates, two rows across the hall: between them one has paid. aisles: the middles of the lanes one walks through, on both sides
 // of a column; the wide one for wheelchairs is the first in the north-east and the last in the south-west. [M, P]

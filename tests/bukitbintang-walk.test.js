@@ -1,22 +1,17 @@
 // The way on foot through the MRT station Bukit Bintang: src/transit/walks/bukitbintang.js. Somebody walks from every Pintu to both
-// platforms, back up to the street and from one platform to the other, led by the guide, through the rooms that are really built.
+// platforms, back up to the street and from one platform to the other, led by the guide, in the rooms as they are in the game.
 // Run: node --test tests/bukitbintang-walk.test.js
 
-import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
+import station from '../src/stations/bukitbintang.js';
 import { COLUMNS, EDGE, ESCALATORS, FLOORS, GATES, PLATFORM } from '../src/stations/bukitbintang/plan.js';
-import { Passage, passages } from '../src/transit/passage.js';
 import { Planner } from '../src/transit/planner.js';
-import { BUKIT_BINTANG } from '../src/transit/walks/bukitbintang.js';
 import { built, terrain } from './built.js';
 import { jumps, legsOf, play } from './walker.js';
 
-// ---------- the station ----------
-
-const s = built('KG18A', (st, { stations }) => passages(stations).set(st.id, new Passage(BUKIT_BINTANG, stations)));
-const { st, passage, solids } = s, { network } = s.all, planner = new Planner(network);
+const s = built('KG18A', undefined, station), { st, passage, solids } = s, { network } = s.all, planner = new Planner(network);
 
 const own = ({ x, z }) => { const dx = x - st.x, dz = z - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
 const where = (p) => `${own(p).map((n) => n.toFixed(1)).join(', ')}, ${(p.y - st.y).toFixed(1)} above the rails`;
@@ -135,8 +130,10 @@ test('from anywhere in the station one gets to both platforms and to every Pintu
       const y = solids.floor(x, z, want + 0.3, 0.3);
       // Where nobody can stand, or where a wall is right beside them, and not below an escalator.
       if (Math.abs(y - want) > 0.3 || passage.part(x, y + 0.1, z) !== part || solids.push(x, z, 0.4, y + 0.45, y + 1.7).hit || solids.floor(x, z, y + 2.4, 0) > y + 0.7) continue;
-      if (part.platform !== undefined && (v < EDGE || COLUMNS.platform.some((c) => Math.abs(u - c) < COLUMNS.long / 2 && Math.abs(v - COLUMNS.v) < COLUMNS.wide / 2))) continue; // closed off between and below the escalators, or in a column
+      if (part.platform !== undefined && v < EDGE) continue; // closed off between and below the escalators
       if (part.y === st.y + FLOORS.hall && GATES.some(({ office: o }) => o && u > o.u0 && u < o.u1 && v > o.v0)) continue;
+      // Inside a column nothing is near, but nobody gets there.
+      if (part.platform !== undefined && COLUMNS.platform.some((c) => Math.abs(u - c) < COLUMNS.long / 2 + 0.4) && v > COLUMNS.v - COLUMNS.wide / 2 - 0.4) continue;
       i++;
       const exit = i % s.exits.length, e = s.exits[exit];
       for (const [how, route, done] of [['platform 2', onto(0), there(0)], ['platform 1', onto(1), there(1)], [`Pintu ${e.name}`, legsOf(s, exit, 0, true), ({ player }) => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && player.y > terrain.at(player.x, player.z) - 0.3]]) {

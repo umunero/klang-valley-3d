@@ -108,7 +108,7 @@ const hanging = (write) => ({
     write(g, h * 0.19, w);
   },
 });
-const wayOut = hanging((g, y) => {
+const keluar = hanging((g, y) => {
   arrow(g, 40, y, 24, 0);
   const long = say(g, 'Keluar', 80, y + 2, 58, { weight: 700 });
   say(g, 'Way Out', 80 + long + 18, y + 2, 58, { weight: 400, color: ORANGE, style: 'italic' });
@@ -362,34 +362,40 @@ const small = {
 
 export const rooms = {
   door1: door('1', 'Kajang', 1, false), door2: door('2', 'Kwasa Damansara', -1, true),
-  wayOut, toPlatform1: toTrain('1', 'Kajang', 0.5), toPlatform2: toTrain('2', 'Kwasa Damansara', 0.5), downTo2: toTrain('2', 'Kwasa Damansara', 1),
+  keluar, toPlatform1: toTrain('1', 'Kajang', 0.5), toPlatform2: toTrain('2', 'Kwasa Damansara', 0.5), downTo2: toTrain('2', 'Kwasa Damansara', 1),
   exitLeft: exit(true), exitRight: exit(false), liftLeft: lift(true), liftRight: lift(false),
   post1: post('1', 'Kajang', SOUTH), post2: post('2', 'Kwasa Damansara', NORTH),
   ...adverts, ...small,
 };
 export const WIDE = ['evening', 'batik', 'food'], TALL = ['gate', 'quiet', 'rain'];
 
-// The displays over the platforms: blue, with the next three trains of one platform. Both share one picture, side by side.
-export function display(g, w, h, rows, now) {
-  rows.forEach((trains, i) => {
-    const x = (i * w) / 2, long = w / 2, line = (text, at, y, size, align, color = '#ffffff', weight = 500) => {
-      do g.font = `${weight} ${size}px ${FONT}`;
-      while (g.measureText(text).width > long * 0.62 && (size -= 1) > 8);
-      g.textAlign = align;
-      g.fillStyle = color;
-      g.fillText(text, x + at * long, y);
-    };
-    area(g, '#0c1016', x, 0, long, h);
-    area(g, '#1f63d8', x, h * 0.2, long, h * 0.8);
-    line(`Platform ${i + 1}`, 0.5, h * 0.085, h * 0.1, 'center', '#d7e3c0');
-    if (now) line(now, 0.97, h * 0.085, h * 0.075, 'right');
-    for (const [text, at, align] of [['Train', 0.03, 'left'], ['Destination', 0.27, 'left'], ['Time', 0.97, 'right']]) line(text, at, h * 0.155, h * 0.062, align, '#b9c4d6');
-    ['1st', '2nd', '3rd'].forEach((place, k) => {
-      const y = h * (0.32 + k * 0.25), next = trains[k];
-      if (!next) return;
-      line(place, 0.03, y, h * 0.115, 'left');
-      line(next.to.toUpperCase(), 0.2, y, h * 0.105, 'left');
-      line(next.wait < 1 ? 'now' : `${Math.round(next.wait)} min.`, 0.97, y, h * 0.105, 'right', next.wait < 1 ? '#ffe45a' : '#ffffff');
+// The displays over the platforms, for `display` in the rooms of the station: blue, with the next three trains of one platform. Both platforms
+// share one picture, side by side.
+export const display = {
+  w: 1024, h: 256, next: 3,
+  // Direction 0 is Kwasa Damansara, platform 2.
+  says: ([two, one], now) => [one, two].map((trains) => [now, ...trains.map(({ to, wait }) => [to.toUpperCase(), wait < 20 ? 'now' : `${Math.max(1, Math.round(wait / 60))} min.`])]),
+  paint(g, w, h, both) {
+    both.forEach(([now, ...trains], i) => {
+      const x = (i * w) / 2, long = w / 2, line = (text, at, y, size, align, color = '#ffffff', weight = 500) => {
+        do g.font = `${weight} ${size}px ${FONT}`;
+        while (g.measureText(text).width > long * 0.62 && (size -= 1) > 8);
+        g.textAlign = align;
+        g.fillStyle = color;
+        g.fillText(text, x + at * long, y);
+      };
+      area(g, '#0c1016', x, 0, long, h);
+      area(g, '#1f63d8', x, h * 0.2, long, h * 0.8);
+      line(`Platform ${i + 1}`, 0.5, h * 0.085, h * 0.1, 'center', '#d7e3c0');
+      line(now, 0.97, h * 0.085, h * 0.075, 'right');
+      for (const [text, at, align] of [['Train', 0.03, 'left'], ['Destination', 0.2, 'left'], ['Time', 0.97, 'right']]) line(text, at, h * 0.155, h * 0.062, align, '#b9c4d6');
+      ['1st', '2nd', '3rd'].forEach((place, k) => {
+        if (!trains[k]) return;
+        const y = h * (0.32 + k * 0.25), [to, when] = trains[k];
+        line(place, 0.03, y, h * 0.115, 'left');
+        line(to, 0.2, y, h * 0.105, 'left');
+        line(when, 0.97, y, h * 0.105, 'right', when === 'now' ? '#ffe45a' : '#ffffff');
+      });
     });
-  });
-}
+  },
+};
