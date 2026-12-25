@@ -8,6 +8,7 @@ import { toWorld } from '../shared/station.js';
 import { Player } from '../src/life/player.js';
 import hangtuah from '../src/stations/hangtuah.js';
 import { LINK } from '../src/stations/hangtuah/link.js';
+import { HIDE as LALAPORT } from '../src/stations/hangtuah/lalaport.js';
 import lrt from '../src/stations/hangtuahlrt.js';
 import { built, terrain } from './built.js';
 
@@ -100,4 +101,11 @@ test('the link starts at the door of the hall and ends at the door of LaLaport, 
     const [a, b] = [LINK[i - 1], LINK[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
     assert.ok(b[2] <= a[2] + 0.1 && Math.abs(b[2] - a[2]) / long < 1 / 12, `piece ${i} of the link`);
   }
+});
+
+test('the map boxes of the covered link and of LaLaport are hidden, because they are drawn here', () => {
+  const site = SITES.find((q) => q.id === 'hangtuah');
+  for (const circle of LALAPORT) assert.ok(site.hide.some((h) => h.every((n, i) => n === circle[i])), `LaLaport hides ${circle}`);
+  // The two grey boxes (9.9 m high) of the covered link stand where the link goes.
+  for (const [x, z] of [[-555, 1929.4], [-566.7, 1917.1]]) assert.ok(site.hide.some(([hx, hz]) => hx === x && hz === z), `the box at ${x}, ${z} is hidden`);
 });
