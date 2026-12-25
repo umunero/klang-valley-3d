@@ -56,8 +56,10 @@ Built on the branch `place-imbi-hang-tuah` (25 December 2026); the files are `sr
   Imbi, C, D and E on the south side, E at the front of the mall. The loose raised footways of the map around the station (grey slabs that
   hung in the air with nothing to hold them) are dropped (`drop` in `shared/stations.js`), as at Bukit Bintang.
   B stands 1.5 m to the west of the first place and E 2 m farther out from the track (round 2): a pier of the footbridge of the map stood in
-  front of the stairs of B, and the foot of E stood in the edge of a building of the map (16 m high). The stairs of B still cross a building of the
-  map (also 16 m), as the footbridge of the map does; nothing there to see from the platform.
+  front of the stairs of B, and the foot of E stood in the edge of a building of the map (16 m high). Both buildings (the one at the foot of E and the one the stairs of B crossed) are no houses: in OpenStreetMap (ways 583622245 and 583622244) they have
+  only `building=yes` and `layer=2`, they are the roofs over the stairs of the station itself, and no shop houses show in a satellite picture. `hide` of the site takes
+  them away since 25 December 2026 (the middles of their corners at (-229.9, 1686.6) and (-240.2, 1654.6)). The stairs of B and D come out of the open now; E keeps its
+  place 2 m farther out, the map entrance is 2.9 m away.
 - **The shell** (`shell.js`): a deck of black steel with a truss on each side, ribs across below and lamp strips; five slim grey steel
   piers with a Y at the top in the strip between the two carriageways; the ways down are those of Bukit Bintang in a paler metal
   (`way()` of `src/stations/bukitbintang/shell.js`, which is exported now). The board of the arches says "Imbi" and MR5.
@@ -99,6 +101,10 @@ Open (written down, not done; found by the checks of the lead):
   v 30 to 31.6, where one piece of the bridge meets the next (people walk through it), and at the end of the bridge at v -14.5 / -15.3 the parapet in front of a brown
   front with windows can be walked through. Needs a look from the height of the eyes, by day. The panels are `C.panel` of the usual exits (bridge, landing, stairs,
   `src/transit/stations.js` around lines 934 to 1027), so the change belongs in the shared code; none of the files of Imbi draws a `C.panel`.
+  Looked at again by day after the two houses were hidden: the brown front with windows at v -15 was one of them and is gone, the end of the bridge looks over the
+  street to a glass building now, with a white parapet across the end. The wedge at u -0.8, v 15.6 to 16.8 is still there (the side wall of the stairs, a
+  triangle, starts on the landing and stands across the floor). At u 14.4, v 30 the covered bridge ends at the wall of Times Square. Whether people can walk
+  through the parapet at the end was not tried.
 - The name boards of the platform stands (u 22, 4.3 x 0.7 m, foot 1.38 m over the floor) touch nothing at MR4 and MR5: the usual rail at the back is at 1.1 m.
   The boards are made in the shared code (`stands` in `src/transit/stations.js`). In the look of the other monorail stations (branch `lines-monorail`) the rail is
   at 1.3 m and the boards rest on it. For every station a foot at 1.2 m like the posters of the stands would be the one change.
