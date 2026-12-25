@@ -107,9 +107,10 @@ const shellOf = (S) => ({
     yield;
     // Ribs across below, and lamps.
     b.use(BLACK, KIND.paint, { night: 0.25 });
-    for (let u = -U + 1.3; u < U; u += plain ? 6.4 : 3.2) b.box(u - 0.07, u + 0.07, low - 0.22, low, V0 + 0.2, V1 - 0.2, 'xXyzZ');
+    const ribs = range(-U + 1.3, U, plain ? 6.4 : 3.2);
+    for (const u of ribs) b.box(u - 0.07, u + 0.07, low - 0.22, low, V0 + 0.2, V1 - 0.2, 'xXyzZ');
     b.use(LAMP, 0, { glow: 0.85 });
-    for (let u = -U + 3; u < U - 1; u += plain ? 12.8 : 6.4) for (const v of [V0 + 2.2, V1 - 2.2]) b.box(u, u + 1.6, low - 0.24, low - 0.22, v - 0.1, v + 0.1, 'y');
+    for (const u of ribs.filter((r, i) => i % 2 === 1 && r + 0.8 < U - 0.2)) for (const v of [V0 + 2.2, V1 - 2.2]) b.box(u - 0.8, u + 0.8, low - 0.24, low - 0.22, v - 0.1, v + 0.1, 'y'); // every second rib has a lamp: it hangs on it
   },
 
   // The ways down: a covered bridge from the hall over the street, a landing, and the stairs. Every one has a round roof.
@@ -256,7 +257,7 @@ export const monorail = (style = {}) => {
         }
         if (z1 > z + 0.3) parts.push([z, z1]);
         b.use(BEAM, KIND.paint, { night: 0.7 });
-        for (const [za, zb] of parts) b.box(x - 0.1, x + 0.1, high - 0.4, high, za, zb, 'xXyzZ');
+        for (const [za, zb] of parts) b.box(x - 0.1, x + 0.1, high - 0.4, high, za === z0 ? za - 0.015 : za, zb === z1 ? zb + 0.015 : zb, 'xXyzZ'); // the ends at the walls go 1.5 cm into them
         if (n % 2) continue;
         for (const f of [0.25, 0.75]) {
           const lz = z0 + (z1 - z0) * f;
@@ -276,8 +277,8 @@ export const monorail = (style = {}) => {
       const x = wide / 2;
       if (door) {
         b.use(BEAM, KIND.paint, HALL);
-        for (const k of [-1, 1]) b.box(k * x - 0.07, k * x + 0.07, 0, high, -0.02, 0.14, 'xXzZ');
-        b.use(DARK, KIND.paint, HALL).box(-x, x, door, high, 0, 0.12, 'yzZ');
+        for (const k of [-1, 1]) b.box(k * x - 0.07, k * x + 0.07, 0, high, -0.03, 0.15, 'xXzZ'); // 1 cm out of the frame
+        b.use(DARK, KIND.paint, HALL).box(-x, x, door, high, 0, 0.12, 'zZ'); // no underside: the frame below has one
         b.use(color, KIND.paint, HALL).box(-x, x, door, door + 0.07, -0.02, 0.14, 'yzZ');
         return;
       }
@@ -294,7 +295,7 @@ export const monorail = (style = {}) => {
       b.use(BEAM, KIND.paint, HALL);
       for (let i = 1; i < bays; i++) {
         const p = -x + (wide * i) / bays;
-        b.box(p - 0.05, p + 0.05, 0, high - 0.3, -0.01, 0.13, 'xXzZ');
+        b.box(p - 0.05, p + 0.05, 0, high - 0.3, -0.02, 0.14, 'xXzZ'); // 1 cm out of the rail and the lintel
       }
       if (plain) return;
       for (let i = 0; i < bays; i += 3) {
@@ -323,12 +324,12 @@ export const monorail = (style = {}) => {
     *back({ b, g }, { wide }) {
       const x = wide / 2, n = Math.round(wide / 2.25);
       b.use(MESH, KIND.steel, PLATFORM).box(-x, x, 0, 0.5, -0.05, 0.05, 'YzZ');
-      b.use(STEEL, KIND.steel, PLATFORM).beam([-x, 1.22, 0], [x, 1.22, 0], 0.07, 0.07);
-      g.use(GLASS, KIND.glass, { glow: 0.03 }).face([[-x, 0.5, 0], [x, 0.5, 0], [x, 1.2, 0], [-x, 1.2, 0]]);
+      b.use(STEEL, KIND.steel, PLATFORM).beam([-x, 1.3, 0], [x, 1.3, 0], 0.07, 0.07); // the name board of the stands (usual code) has its foot at 1.38 m
+      g.use(GLASS, KIND.glass, { glow: 0.03 }).face([[-x, 0.5, 0], [x, 0.5, 0], [x, 1.28, 0], [-x, 1.28, 0]]);
       b.use(BEAM, KIND.paint, PLATFORM);
       for (let i = 0; i <= n; i++) {
         const p = -x + (wide * i) / n;
-        b.box(p - 0.045, p + 0.045, 0, 1.22, -0.05, 0.05, 'xXYzZ');
+        b.box(p - 0.045, p + 0.045, 0, 1.3, -0.06, 0.06, 'xXYzZ'); // 1 cm out of the mesh, no common plane
       }
     },
 

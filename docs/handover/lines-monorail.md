@@ -162,6 +162,15 @@ Not built, in the order I would do it:
   MR2, MR3, MR9, MR10 and MR11 had been taken before the sky had changed (the Browser pane is a hidden page) and showed day: they were taken again with a
   pause of 14 s. Nothing was wrong at night. The board over the platform of MR1 shows no words at that moment (the usual station has it too).
 
+## Round 3b: faults found by the lead's checks (floating parts, flicker)
+
+- The name boards of the platform stands (shared code, `stations.js`, foot at 1.38 m over the floor) hung above the rail at the back of the platform
+  (1.22 m) and touched nothing. The rail is now at 1.3 m, the board rests on it. The glass and the posts follow.
+- Coplanar faces, mended: the posts at the back of the platform and in the hall stand 1 cm out of the mesh, the rail and the lintel; the cream beams of the
+  ceiling go 1.5 cm into the walls; the dark lintel over a door has no underside (the green frame has one).
+- The lamps under the deck hang on a rib now, also on weak devices (every second rib has one; before, they were 12.8 m apart there and missed the ribs).
+- Left to the shared code (pull request 23): the stair walls and the escalator sides that stand in the plane of the mesh wall of the hall (`4b5256` and `2b2f33` with `d9cfb4`, `b8bfc3`).
+
 ## Needed from the shared code
 
 - Nothing is missing for the hall. The office needed `ends()` to ask for less than 2.4 m of depth: done in `lines-kelana-jaya`.
