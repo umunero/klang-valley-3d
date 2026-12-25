@@ -67,7 +67,7 @@ export class Greenery {
       lo = Math.min(lo, rows[i + 1]);
       hi = Math.max(hi, rows[i + 1]);
     }
-    const g = new THREE.InstancedBufferGeometry();
+    const g = fixed(new THREE.InstancedBufferGeometry());
     g.index = this.flat.index;
     for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, this.flat.attributes[k]);
     const b = new THREE.InstancedInterleavedBuffer(rows, 6);
