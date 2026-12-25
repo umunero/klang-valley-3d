@@ -27,6 +27,7 @@ export class Passage extends Rooms {
     const built = plan.build(two, layouts), { parts, signs, frames = [] } = built;
     super(two, parts, [...two, ...frames]);
     this.plan = { ...plan, ...built };
+    this.outs = new Map(); // see exitOf()
     this.layouts = layouts;
     this.lay(built);
     this.signs = signs;
@@ -173,10 +174,14 @@ export class Passage extends Rooms {
     return best;
   }
 
-  // The exit that a goal means, or null where it is none.
+  // The exit that a goal means, or null where it is none. The guide asks for it at every picture, so it is made only once.
   exitOf(goal) {
-    const f = goal[0] === 'x' ? 1 : /^o\d/.test(goal) ? 0 : -1;
-    return f < 0 ? null : { station: this.stations[f].id, exit: Number(goal.slice(1)) };
+    let exit = this.outs.get(goal);
+    if (exit === undefined) {
+      const f = goal[0] === 'x' ? 1 : /^o\d/.test(goal) ? 0 : -1;
+      this.outs.set(goal, (exit = f < 0 ? null : { station: this.stations[f].id, exit: Number(goal.slice(1)) }));
+    }
+    return exit;
   }
 
   // Can somebody who comes in there get to a platform without going back below the street?
@@ -274,15 +279,16 @@ export class Passage extends Rooms {
     const top = part.top ?? (part.deep ? Infinity : -Infinity); // where the street begins
     now.room = y < top;
     now.dark = part.top ? 1 - smooth(part.top - 6, part.top + 1.5, y) : part.deep ? 1 : 0;
-    now.deep = part.deep || !!part.top || !!part.hole;
-    now.open = !part.deep || !!part.top || seesOut(part, u, v);
+    const through = seesThrough(part, u, v);
+    now.deep = part.deep || !!part.top || !!part.hole || through;
+    now.open = !part.deep || !!part.top || through;
     this.from(part, x, z);
     return now;
   }
 }
 
-// Is the city seen from a place in the rooms below, up the stairs that lead there?
-function seesOut({ sees }, u, v) {
+// Does one see along stairs from a place in the rooms below into the city, or from above into the rooms below?
+function seesThrough({ sees }, u, v) {
   if (sees) for (let i = 0; i < sees.length; i++) if (Math.hypot(u - sees[i][0], v - sees[i][1]) < sees[i][2]) return true;
   return false;
 }
@@ -311,17 +317,23 @@ function passed(a, b, x, y, z, wide = CLOSE) {
   return t > 0 && t < 1 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < wide && Math.abs(a.y + (b.y - a.y) * t - y) < 1.5;
 }
 
-// The ways on foot of a network, by station number. They are worked out once.
+// The ways on foot of a network, by station number. They are worked out once. A station can only have one so far.
 const known = new WeakMap();
 export function passages(stations) {
   let out = known.get(stations);
-  if (out) return out;
-  known.set(stations, (out = new Map()));
+  if (!out) for (const ways of waysOneByOne(stations)) out = ways;
+  return out;
+}
+
+// The same, one after the other, for the start of the page: after each of them there can be a break.
+export function* waysOneByOne(stations) {
+  const out = new Map();
   for (const plan of PLACES) {
     const p = new Passage(plan, stations);
     for (const st of p.stations) out.set(st.id, p);
+    yield out;
   }
-  return out;
+  known.set(stations, out);
 }
 
 // The number on the sign of a platform. Where nobody looked it up, the directions are only counted.

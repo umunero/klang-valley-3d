@@ -27,7 +27,7 @@ const SIDES = [['w', -1], ['e', 1]]; // the two escalators from the platform bel
 const CORNER = 0.5; // people turn this far beside the railing of an opening
 const FRONT = 1.2; // and so far before the open side of the escalators
 const EVERY = 38; // metres between two signs in a long passage
-const SEES = 11; // so far from their foot one looks up stairs into the city
+const SEES = 11; // so far from their foot one looks up stairs into the city, and from their head down into the rooms below it
 const SEAM = 0.02; // the rooms of two pieces overlap by this, or somebody could be in neither of them for one picture
 
 export const walk = (place) => ({ ...place, build: (stations, layouts, stands) => build(place, stations, layouts, stands) });
@@ -44,6 +44,7 @@ function build(place, stations, layouts, stands = []) {
   passage(p);
   hallBelow(p);
   raised(p);
+  openings(p);
   // Stairs come before the rooms at their ends, where they begin.
   p.parts.sort((q, r) => (r.y2 === undefined ? 0 : 1) - (q.y2 === undefined ? 0 : 1));
   boards(p);
@@ -244,14 +245,22 @@ function passage({ place, stations, layouts, mid, top, points, links, oneWay, pa
       ...(stairs ? { y2: Math.max(y, y2), along: 'u', foot: up ? 0 : long, head: up ? long : 0, rail: true } : {}),
       ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}), ...(leg.others ? { change: true } : {}) });
   });
-  // Where stairs come up out of the ground: the piece above them shows what is below, those near their foot what is above.
+}
+
+// Where stairs come up out of the ground: from near their foot one sees what is above it, and from their head what is below.
+function openings({ stations, parts, legs }) {
+  const part = (n) => parts.find((q) => (legs[n] ? q.leg === n : q.id === 'upper'));
+  const near = (n, x, z) => (part(n).sees ??= []).push([...into(legs[n]?.frame ?? stations[1], [x, z]), SEES]);
+  // The whole piece behind them, and of the hall there only what is near.
+  const behind = (n) => { if (legs[n]) part(n).hole = true; else near(n, ...toWorld(legs[n - 1].frame, legs[n - 1].long, 0)); };
   legs.forEach((leg, i) => {
     if (leg.top === undefined) return;
-    const part = (n) => parts.find((q) => q.leg === n), above = part(i + 1);
-    if (above) above.hole = true;
-    // From more stairs behind a short landing one looks down there, too.
-    if (above && legs[i + 1].long < SEES && legs[i + 2]?.stairs) part(i + 2).hole = true;
-    for (let n = i - 1, far = 0; n >= 0 && far < SEES && !legs[n].stairs; far += legs[n--].long) (part(n).sees ??= []).push([...into(legs[n].frame, [leg.frame.x, leg.frame.z]), SEES]);
+    for (let n = i - 1, far = 0; n >= 0 && far < SEES && !legs[n].stairs; far += legs[n--].long) near(n, leg.frame.x, leg.frame.z);
+    behind(i + 1);
+    // From more stairs behind a short landing one looks down there, too, and still from where these end.
+    if (!(legs[i + 1]?.long < SEES && legs[i + 2]?.stairs)) return;
+    behind(i + 2);
+    near(i + 3, ...toWorld(legs[i + 2].frame, legs[i + 2].long, 0));
   });
 }
 

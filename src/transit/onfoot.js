@@ -31,11 +31,11 @@ export class OnFoot {
       if (!(part.deep ? low : high).inner?.ready) continue;
       // From here one gets into the rooms of the other station, so now they have to be there.
       if (part.top !== undefined && !high.inner?.ready) stations.need(high);
-      if (part.hole && !low.inner?.ready) stations.need(low);
       this.part = part;
       this.passage = passage;
       this.station = list[passage.home(part).id];
       this.look = passage.look(part, x, z);
+      if (this.look.deep && !low.inner?.ready) stations.need(low); // one looks down there
       // In the street above or below the rooms of a raised station nothing changes.
       world.underground = this.look.room;
       return this.look.room ? low : null;

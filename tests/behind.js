@@ -13,7 +13,7 @@ const CHEST = 1.2, HEAD = 1.6, STEP = 0.3;
 const BLINK = 2; // so many steps the edge of a door or a handrail may be in the way, when the camera passes it
 const PITCHES = [-0.35, -0.12, 0.05]; // how far people look down or up
 
-export function behind({ low, high, passage }) {
+export function behind({ low, high, passage, sight }) {
   const { around, seen } = drawn(low, high);
 
   // Somebody walks from a point to a goal with the camera behind them. see(camera, player, part) is asked all the time.
@@ -74,29 +74,34 @@ export function behind({ low, high, passage }) {
     return [...bad].map(([where, n]) => `${where} (${n})`);
   }
 
-  // Places in the rooms below from which one looks up stairs to where they are above the ground, while the city is not drawn. What
-  // lies above that height is drawn with the city.
+  // Places from which one looks along stairs that come up out of the ground to where nothing is drawn: from the rooms below up to the
+  // height of the street, while the city is not drawn, and from above down below it, while the rooms there are not drawn.
   function shut() {
-    const bad = new Map(), eye = 2.3, { solids } = world;
+    const bad = new Map();
     for (const { id, frame, half, long, y, y2, top } of passage.plan.legs ?? []) {
       if (top === undefined) continue;
-      const above = [];
+      const above = [], under = [];
       for (let u = 0; u <= long; u += 0.8) {
         const h = y + ((y2 - y) * u) / long;
-        if (h > top + 0.2) for (const v of [-0.7, 0, 0.7]) for (const up of [0.4, 1.4, 2.4]) above.push([...toWorld(frame, u, v * half), h + up]);
+        for (const v of [-0.7, 0, 0.7]) for (const up of [0.4, 1.4, 2.4]) if (h > top + 0.2) above.push([...toWorld(frame, u, v * half), h + up]);
+          else if (h + up < top - 0.2) under.push([...toWorld(frame, u, v * half), h + up]);
       }
       for (const part of passage.parts) {
-        if (!part.deep || part.y2 !== undefined) continue;
+        if (part.y2 !== undefined) continue;
         for (let u = part.u0 + 0.5; u < part.u1; u += 1) for (let v = part.v0 + 0.5; v < part.v1; v += 1) {
           const [x, z] = toWorld(passage.frames[part.f], u, v);
-          if (Math.hypot(x - frame.x, z - frame.z) > 25) continue; // from there the ceiling hides it
+          const [fx, fz] = part.deep ? [frame.x, frame.z] : toWorld(frame, long, 0);
+          if (Math.hypot(x - fx, z - fz) > 25) continue; // from there the ceiling hides it
           const here = passage.part(x, part.y, z);
-          if (!here?.deep || here.y2 !== undefined || passage.look(here, x, z).open) continue;
-          if (above.some(([tx, tz, ty]) => solids.clear(x, part.y + eye, z, tx, ty, tz) === 1 && solids.between(x, part.y + eye, z, tx, ty, tz, 0) === 1)) bad.set(`${id} from ${here.id}`, (bad.get(`${id} from ${here.id}`) ?? 0) + 1);
+          if (!here || !here.deep !== !part.deep || here.y2 !== undefined) continue;
+          const look = passage.look(here, x, z);
+          if (part.deep ? look.open : look.deep) continue;
+          const sees = (eye) => (part.deep ? above : under).some(([tx, tz, ty]) => sight(x, part.y + eye, z, tx, ty, tz));
+          if (part.deep ? sees(2.3) : sees(1.6) || sees(2.9)) bad.set(`${id} from ${here.id}`, [...(bad.get(`${id} from ${here.id}`) ?? []), Math.hypot(x - fx, z - fz)]);
         }
       }
     }
-    return [...bad].map(([where, n]) => `${where} (${n})`);
+    return [...bad].map(([where, far]) => `${where} (${far.length}, up to ${Math.max(...far).toFixed(1)} m away)`);
   }
 
   // Walks a way at 60 pictures a second and turns at the corners as somebody would with a finger or the mouse. Told is how

@@ -350,6 +350,33 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
   test(`${name}: nothing that cannot be seen hangs from the ceiling of the stairs`, () => few(camera.unseen()));
   test(`${name}: every board hangs on two rods that go with it`, () => assert.deepEqual(camera.loose().bad, []));
 
+  test(`${name}: every board of the way fades out while it is between the camera and the player, however far from its station`, () => {
+    const { streets } = stations, away = stations.list.map((s) => s.away), still = [], shut = [];
+    const boards = lists.flatMap((s) => s.inner.objects.flatMap((o) => o.userData.hanging?.boards ?? []).map((b) => ({ b, x: s.x + b.x, z: s.z + b.z, low: s.st.y + b.low, top: s.st.y + b.top })));
+    Object.assign(stations, { streets: { update() {} }, begin() {} });
+    try {
+      for (const { f, u, v, face: [a, c], floor, low, top, part } of passage.signs) {
+        const [x, z] = toWorld(passage.frames[f], u, v), found = boards.find((b) => Math.hypot(b.x - x, b.z - z) < 0.4 && Math.abs(b.low - low) < 0.3 && Math.abs(b.top - top) < 0.3);
+        if (!found) continue; // it hangs on a wall
+        // They stand 1 m behind it, and the camera as far before it, so high that it looks right through its middle.
+        const st = passage.frames[f], dx = st.tx * a - st.tz * c, dz = st.tz * a + st.tx * c, player = { x: x + dx, y: floor, z: z + dz }, eye = { x: x - dx, y: low + top - floor - 1.2, z: z - dz };
+        stations.update(player.x, player.z, passage);
+        stations.aside(1, eye, player);
+        if (found.b.gone !== 1) still.push(`${part} ${u.toFixed(0)}, ${v.toFixed(1)}`);
+        stations.aside(1, null, player);
+        if (found.b.gone !== 0) shut.push(`${part} ${u.toFixed(0)}, ${v.toFixed(1)}`);
+      }
+    } finally {
+      stations.streets = streets;
+      delete stations.begin;
+      stations.list.forEach((s, i) => (s.away = away[i]));
+      for (const { b } of boards) b.gone = 0;
+    }
+    assert.ok(boards.length > 20, `${boards.length} boards`);
+    few(still, 'boards that stay in the way');
+    few(shut, 'boards that do not come back');
+  });
+
   // ---------- the street ----------
 
   const [s] = lists;
