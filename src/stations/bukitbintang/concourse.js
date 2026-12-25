@@ -370,21 +370,21 @@ function bin(t, u, v) {
 const wide = [2.4, 1.53, 0.8], tall = [0.9, 1.6, 0.7], sheet = [0.9, 1.3, 0.9];
 const FRAMES = {
   lineMap: [1.8, 1.1, 1.05], areaMap: [1.1, 1.5, 0.8], exitList: [1.5, 1.9, 0.6], times: [0.8, 1.1, 1], rules: [0.5, 0.7, 1.3], listA: sheet, listC: sheet, listD: sheet,
-  evening: wide, batik: wide, food: wide, gate: tall, quiet: tall, rain: tall, // the adverts are those of the platforms, see signs.js
+  evening: wide, batik: wide, food: wide, gate: tall, silent: tall, rain: tall, // the adverts are those of the platforms, see signs.js
 };
 // Each hangs on the wall that is nearest to its place [u, v].
 const HANGS = {
   // inside the gates
-  lineMap: [[18, 3.8]], areaMap: [[15.9, 3.8], [0.1, 3.8]], exitList: [[-1.6, 3.8]], rules: [[-3.2, 3.8]], evening: [[-11, 3.8]], quiet: [[-24.4, 3.8]], food: [[22, 3.8]],
+  lineMap: [[18, 3.8]], areaMap: [[15.9, 3.8], [0.1, 3.8]], exitList: [[-1.6, 3.8]], rules: [[-3.2, 3.8]], evening: [[-11, 3.8]], silent: [[-24.4, 3.8]], food: [[22, 3.8]],
 };
 const OUTSIDE = [
   // towards Low Yat and Jalan Alor
   ['lineMap', 49, 3.8], ['areaMap', 51.4, 3.8], ['listC', 43.2, -15.4], ['areaMap', 45.2, -15.4], ['batik', 48.7, -15.4], ['gate', 56, -1.4], ['times', 58.6, 3.6], ['food', 60.4, -1.4],
   ['areaMap', 61.4, 3.3], ['exitList', 67.1, 7.7], ['listA', 71.35, 6.9],
   // towards Lot 10 and Pavilion
-  ['evening', -51.6, 3.8], ['lineMap', -61, 3.8], ['areaMap', -63.2, 3.8], ['exitList', -72.4, -4.2], ['lineMap', -74.6, -4.2], ['areaMap', -76.8, -4.2], ['quiet', -80.4, -4.1], ['gate', -81.8, -4.1],
-  ['rain', -66.25, -12.2], ['quiet', -57.25, -11.45], ['batik', -80.2, 6], ['food', -87.4, 6], ['areaMap', -99.8, 6.2], ['lineMap', -101.8, 6.2], ['evening', -109.3, 6.3], ['rain', -116.8, 6.4],
-  ['food', -94.6, -9], ['times', -123.6, 3.3], ['quiet', -139.5, -4.9],
+  ['evening', -51.6, 3.8], ['lineMap', -61, 3.8], ['areaMap', -63.2, 3.8], ['exitList', -72.4, -4.2], ['lineMap', -74.6, -4.2], ['areaMap', -76.8, -4.2], ['silent', -80.4, -4.1], ['gate', -81.8, -4.1],
+  ['rain', -66.25, -12.2], ['silent', -57.25, -11.45], ['batik', -80.2, 6], ['food', -87.4, 6], ['areaMap', -99.8, 6.2], ['lineMap', -101.8, 6.2], ['evening', -109.3, 6.3], ['rain', -116.8, 6.4],
+  ['food', -94.6, -9], ['times', -123.6, 3.3], ['silent', -139.5, -4.9],
 ];
 
 function onWalls(t) {
