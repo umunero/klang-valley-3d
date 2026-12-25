@@ -108,8 +108,8 @@ Mended: the T caps of the piers in the median are 1 cm bigger than the beams the
 sides: 13 m2 and 8 m2 of torn paper seen from the street). The strip lamps under the deck hang on every second rib, in both forms.
 
 Open (not done): on both platforms of Hang Tuah LRT (AG9, `hangtuahlrt.js`) a column of the roof stands in front of six posters (u -31.77, 22.69 and 31.77, at v -8.93
-and 8.91); the posters are drawn by the shared code at fixed places. The row of columns has to leave 0.7 m free beside each poster (0.88 m wide). Not changed: it
-needs a look at the roof first. The name boards of the platform stands touch nothing at MR4 (see `imbi.md`).
+and 8.91); the posters are drawn by the shared code at fixed places. The row of columns has to leave 0.7 m free beside each poster (0.88 m wide). Not changed: the columns are not in `hangtuahlrt.js` (that file is only the entrance), they
+come from the shared code for the platforms of the older LRT lines, so the change belongs there (skip a column within 0.7 m + 0.44 m of a poster, or move the posters). The name boards of the platform stands touch nothing at MR4 (see `imbi.md`).
 
 ## Needed from the shared code
 
