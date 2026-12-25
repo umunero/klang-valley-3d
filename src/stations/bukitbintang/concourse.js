@@ -215,7 +215,8 @@ const HALF = { A: 1.85, C: 1.85, D: 1.85, E: 1.4, F: 1.7 };
 // The hall as one sees it. The outline in plan.js is the one of the map, and at the far end the map counts rooms to it that lie behind walls: one
 // behind the roller shutter beside Pintu E, and the shaft of the lift to the street. The wall with the lift is as far behind the one beside the stairs
 // as in the films. In its bay is the room of the shop with the tea.
-const END = { u: -120.9, v: -3.2 }, FAR = -135.2, BAY = [-4.8, -11.1];
+export const END = { u: -120.9, v: -3.2 }, FAR = -135.2;
+const BAY = [-4.8, -11.1];
 const corner = (u, v) => HALL.findIndex(([p, q]) => p === u && q === v);
 const OUTLINE = [
   ...HALL.slice(0, corner(END.u, 6.4) + 1),
@@ -263,12 +264,14 @@ const lamps = Array.from({ length: SPOTS.many[0] * SPOTS.many[1] }, (_, i) => ({
 // Escalators arrive here: the railings are open.
 const heads = ESCALATORS.map(({ v, foot, top }) => ({ at: [top + Math.sign(top - foot) * ESCALATOR.comb, v], half: 0.86 }));
 
+const STONE = { color: 0xa5a5a0, kind: KIND.tile, long: 2 };
+
 export const hall = {
   y: F, high: CEILINGS.hall,
   outline: OUTLINE, openings: OPENINGS.hall, blocks: [box, white], heads, // the sides of the openings belong to the platform below
   floor: { color: 0xb4aca2, kind: KIND.panel, tile: 0.6, shine: 0.4, parts: [ // no tile is darker than the one beside it: only thin joints show
     { u0: BLACK.hall[0], u1: BLACK.hall[1], v0: BLACK.hall[2], v1: BLACK.hall[3], color: 0x313032, kind: KIND.stone, shine: 0.6 }, // dark polished stone round the openings
-    { u0: GATES[1].u, color: 0x8b8680, kind: KIND.tile }, { u1: GATES[0].u, color: 0x8b8680, kind: KIND.tile }, // before the gates grey stone, every tile a little different
+    { u0: GATES[1].u, ...STONE }, { u1: GATES[0].u, ...STONE }, // before the gates polished grey stone, every tile a little different
   ] },
   ceiling: {
     color: 0x8c7e73, kind: KIND.panel, lamps,

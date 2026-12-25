@@ -48,10 +48,11 @@ function split(outline, parts, holes) {
 function* floors(t, { y: F, floor }, shape) {
   const { b, own = b } = t, { parts, rest } = split(shape[0], floor.parts ?? [], shape.slice(1));
   for (const q of pieces(shape, LAP)) t.floor(q.map(([u, v]) => [u, F, v]));
-  for (const { rings, color, kind = floor.kind ?? KIND.tile, shine = floor.shine ?? 1 } of [{ rings: rest, ...floor }, ...parts]) {
+  for (const { rings, color, kind = floor.kind ?? KIND.tile, shine = floor.shine ?? 1, long = 1 } of [{ rings: rest, ...floor }, ...parts]) {
     yield;
-    // tile: how long one tile is, when the floor has the calm surface of the panels. There one is 1.2 x 0.9 m.
-    const [p, r] = kind === KIND.panel && floor.tile ? [1.2 / floor.tile, 0.9 / floor.tile] : [1, 1];
+    // tile: how long one tile is, when the floor has the calm surface of the panels. There one is 1.2 x 0.9 m. Other tiles are 0.6 m wide, and
+    // `long` times as long, along the hall.
+    const [p, r] = kind === KIND.panel && floor.tile ? [1.2 / floor.tile, 0.9 / floor.tile] : [1, 1 / long];
     // shine: below 1 it mirrors less of the lamps. That depends on its light (materials.js), so the rest of its light comes as glow.
     const all = floor.lit ?? LIT, lit = shine < 1 && own === b ? Math.min(all, shine / 1.6) : all;
     own.use(color, kind, { lit, glow: (all - lit) / 2.4 });
