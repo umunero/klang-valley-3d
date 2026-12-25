@@ -58,32 +58,37 @@ export function arch(o, { from, to, top, run, drop, color, plain }) {
 export const supports = ({ start: [u, vS], corner: [, vC] }) => (Math.abs(vC - vS) > 9 ? [[u, vC], [u, (vS + vC) / 2]] : [[u, vC]]);
 
 // One way from the hall to the street: the covered bridge over the street, a landing, and the stairs along the platform. `e.shape` has its
-// places in station coordinates: start (at the wall of the hall), corner, top of the stairs, and the run and drop of the stairs.
+// places in station coordinates: start (at the wall of the hall), corner, top of the stairs, the way they lead (`step`), and the run and drop.
+// The stairs leave the landing towards +u (`dir` 1, as at Bukit Bintang), towards -u (-1), or straight on, away from the hall (0, the bridge
+// goes on as the stairs): the roof, the walls and the front over the stairs follow `step`, and the parapet of the bridge is open on that side.
 export function* way(t, e, tint) {
   const { L, plain } = t, { shape, drop, side } = e, y = L.hall.y, run = shape.run, n = plain ? 5 : 10;
-  const [u0, vS] = shape.start, vC = shape.corner[1], span = Math.abs(vC - vS), top = shape.top[0] - u0, north = -side;
+  const [u0, vS] = shape.start, [cu, vC] = shape.corner, span = Math.abs(vC - vS), north = -side;
+  const [sx, sz] = shape.step, dir = sx, top = Math.hypot(shape.top[0] - cu, shape.top[1] - vC); // top: from the middle of the landing to the head of the stairs
   const cap = (o, x, low, color, to) => {
     o.b.use(color, KIND.paint, { night: 0.4 });
     flat(o.b, Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [x, low + 2.7 + Math.sin(q) * 1.33, -Math.cos(q) * (ARCH + 0.08)]; }), [to, 0, 0]);
   };
   // The bridge, from the wall of the hall out over the street: x runs outwards, z is to the north when `side` is -1.
   standing(t, u0, y, vS, (side * Math.PI) / 2, (o) => {
-    const { b: c } = o, end = span + WAY;
+    const { b: c } = o, end = span + WAY, open = dir * north; // `open`: the side of the landing (z = open * WAY) where the stairs leave; +u is z = north * WAY
     c.use(0xb9b6ae, KIND.concrete, { night: 0.3 }).box(0, end, -0.42, -0.02, -WAY - 0.15, WAY + 0.15, 'xXyzZ');
     c.use(0x8a8f92, KIND.steel, { night: 0.3 }).box(0, end, -0.1, 0, -WAY, WAY, 'Y');
     c.use(0xdadddc, KIND.panel, { night: 0.35 });
-    c.box(0.1, end, 0, 0.95, -north * WAY - 0.04, -north * WAY + 0.04, 'xXyYzZ'); // the side away from the stairs
-    c.box(0.1, span - WAY, 0, 0.95, north * WAY - 0.04, north * WAY + 0.04, 'xXyYzZ'); // the other, open where the stairs begin
-    c.box(end - 0.04, end, 0, 0.95, -WAY, WAY, 'xXyYzZ');
+    if (dir) {
+      c.box(0.1, end, 0, 0.95, -open * WAY - 0.04, -open * WAY + 0.04, 'xXyYzZ'); // the side away from the stairs
+      c.box(0.1, span - WAY, 0, 0.95, open * WAY - 0.04, open * WAY + 0.04, 'xXyYzZ'); // the other, open where the stairs begin
+      c.box(end - 0.04, end, 0, 0.95, -WAY, WAY, 'xXyYzZ');
+    } else for (const k of [-1, 1]) c.box(0.1, end, 0, 0.95, k * WAY - 0.04, k * WAY + 0.04, 'xXyYzZ'); // straight on: both sides go on as the walls of the stairs, the end is open
     c.use(CREAM, KIND.paint, { night: 0.45 });
     for (let x = 0.4; x < end - 0.2; x += plain ? 6.4 : 3.2) for (const k of [-1, 1]) c.tube([x, 0, k * (ARCH - 0.1)], [x, 2.78, k * (ARCH - 0.1)], 0.06, 0.06, plain ? 4 : 6, false);
-    arch(o, { from: 0, to: end + 0.4, top: 1e4, run: 1, drop: 0, color: tint, plain });
-    cap(o, end + 0.41, 0, 0xdfe2e0, 1);
+    arch(o, { from: 0, to: dir ? end + 0.4 : end, top: 1e4, run: 1, drop: 0, color: tint, plain });
+    if (dir) cap(o, end + 0.41, 0, 0xdfe2e0, 1);
   });
   yield;
-  // The stairs: x runs down them from the middle of the landing, z is to the east. A slab below the steps, side walls with a rail,
-  // the round roof over them, and at the foot a front with the name of the station.
-  standing(t, u0, y, vC, 0, (o) => {
+  // The stairs: x runs down them from the middle of the landing along `step`, z is to the left of that. A slab below the steps, side walls with
+  // a rail, the round roof over them, and at the foot a front with the name of the station.
+  standing(t, cu, y, vC, Math.atan2(sz, sx), (o) => {
     const { b: c } = o, w = WAY;
     c.use(0xb9b6ae, KIND.concrete, { night: 0.25 });
     flat(c, [[top, -0.42, -w], [top + run, -drop - 0.3, -w], [top + run, -drop - 0.3, w], [top, -0.42, w]], [0, -1, 0]);
