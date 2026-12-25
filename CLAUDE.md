@@ -16,6 +16,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
   front of them, then the malls, schools, hospitals and other places they lead to. The rest of the city comes later.
 - Teach people how to use Rapid KL by "From" and "To", also inside a station: which way to walk from one train to the next,
   and which train to take where two lines share a platform. Both are open: job 7 in [docs/NEXT.md](docs/NEXT.md).
+- The avatar and the public transport should not look common (25 December 2026): one knows each line by its train and its stations. Job 9 in
+  [docs/NEXT.md](docs/NEXT.md).
 - No other people and no cars, to save work for the processor (24 December 2026). Their code is still there, but not loaded:
   the numbers of `people` and `cars` in `src/core/settings.js` are 0. With other numbers they come back.
 - It must run on every device, and smoothly. Weak devices get a simpler city, very weak or old ones the lesson and the map.

@@ -13,37 +13,40 @@ computer on which the game was made does not have to do them.
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | open |
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes |
+| [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | open, **new wish of the owner** |
 
 ## Who does what
 
-Kept by the leader, the session on the Surface. As of 25 December 2026, 09:00.
+Kept by the leader, the session on the Surface. As of 25 December 2026, 09:30.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
 | Session | Device | Job | Branch, already there | State |
 | --- | --- | --- | --- | --- |
 | **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | | |
-| **B1** | MacBook Air M5 (24 GB) | **Bukit Bintang** (H7) | `bukit-bintang-looks` | Built, except the roof and deck of the monorail station and the road below it: the code for them is there now, see below |
-| **B2** | MacBook Air M5 | **KLCC** (H3) | `claude/place-klcc-e5a298`, `klcc-platform` | Done, pull request 6, and 9 for the look of the platform |
-| **B3** | MacBook Air M5 | **KL Sentral and Muzium Negara** (H4) | `claude/place-kl-sentral-80661d` | Done, pull request 5 |
-| **B4** | MacBook Air M5 | **Pasar Seni**, then Merdeka and Plaza Rakyat (H5, H6) | `claude/place-pasar-seni-312d2f` | Done, pull request 7, and still going on |
+| **B1** | MacBook Air M5 (24 GB) | **Bukit Bintang** (H7), now Imbi and Hang Tuah | `bukit-bintang-looks`, `bukit-bintang-monorail`, `place-imbi-hang-tuah` | Bukit Bintang is built, now also its monorail station. Has begun Imbi and Hang Tuah |
+| **B2** | MacBook Air M5 | **KLCC** (H3), now Tun Razak Exchange and Cochrane | `claude/place-klcc-e5a298`, `klcc-platform`, `place-trx-cochrane` | KLCC is done, pull request 6, and 9 for the look of the platform. Has begun Tun Razak Exchange |
+| **B3** | MacBook Air M5 | **KL Sentral and Muzium Negara** (H4), now Abdullah Hukum and Bandar Utama | `claude/place-kl-sentral-80661d`, `place-abdullah-hukum-bandar-utama` | KL Sentral is done, pull request 5. Abdullah Hukum is built |
+| **B4** | MacBook Air M5 | **Pasar Seni**, Merdeka and Plaza Rakyat (H5, H6), now Masjid Jamek from outside (H2) | `claude/place-pasar-seni-312d2f`, `place-masjid-jamek` | The first three are done, pull request 7. Has begun Masjid Jamek |
+| **B5** | MacBook Air M5, a new session | **The avatar** ([job 9a](#9a-the-avatar)) | `avatar`, make it from `origin/main` | **Free, begin now.** New wish of the owner |
+| **B6** | MacBook Air M5, a new session | **The trains** ([job 9b](#9b-the-trains)), then the stations of each line ([job 9c](#9c-the-stations-of-each-line)) | `trains`, make it from `origin/main` | **Free, begin now.** New wish of the owner |
 | **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | **The walk at Masjid Jamek** (H1), then the long test, the code that all stations share (H8), and weak phones (job 4a) | `claude/intelligent-rosalind-d60f31`, `shared-code` | The walk is done, pull request 8. The shared code works, its pull request is missing. The long test has not begun |
 
-H1 to H8 are explained in [the handover of the Mac](handover/README.md). The four sessions on the Mac work at the same time, each in
+H1 to H8 are explained in [the handover of the Mac](handover/README.md). The sessions on the Mac work at the same time, each in
 a folder (worktree) of its own. With fewer sessions, begin at the top. Nobody goes on with `claude/job-7a-again-5348db`: it is a second
 version of the walk, only kept to compare.
 
-### The Mac: B1 to B4
+### The Mac: B1 to B6
 
-- Go on with the branch in the table, do not build anything again. B2, B3 and B4 first bring in `origin/bukit-bintang-looks`: the
-  pieces that all stations share are newer there.
+- **New: B5 and B6.** The owner finds the avatar and the public transport too common. All they need stands in
+  [job 9](#9-avatar-trains-and-stations-that-do-not-look-common). They do not have to wait for B1 to B4.
+- Go on with the newest branch in the table, do not build anything again.
 - What is open, and in which order, stands in the notes on each branch, in `docs/handover/`: `bukitbintang.md` (chapter 16),
   `klcc.md`, `klsentral.md`, `pasarseni.md`.
 - **The shared code of C is there.** `git merge origin/shared-code` on your own branch, then read "For the places" in `docs/handover/shared-code.md`.
-  B1: the monorail with its own roof, deck and columns, and the road below it. B2 and B4 have it already.
+  The new branches of B1 to B4 have it already. C still adds to it, so bring it in again now and then.
 - Still waiting for C: the ways on foot to Muzium Negara and through NU Sentral (B3), and the two links between the lines (B4).
-- After that, so that no two take the same: B1 Imbi and Hang Tuah, B2 Tun Razak Exchange and Cochrane, B3 Abdullah Hukum and Bandar
-  Utama, B4 Masjid Jamek from outside (H2). Each on a new branch.
+- When your place is done, go on with [job 9c](#9c-the-stations-of-each-line). Which line is yours stands there, so that no two take the same.
 - B1 also does [job 8](#8-the-new-start-in-safari-and-firefox) when the walk and Bukit Bintang are in `main`.
 
 ### The PC: C, in this order
@@ -55,6 +58,9 @@ version of the walk, only kept to compare.
    graphics chip, so A checks on a simple one. Look at the weak phones first: with the walk every step of the game takes a little longer
    ([numbers](devices.md#everything-joined)).
 3. **Shared code for the stations** (H8), on the branch `shared-code`. What the Mac waited for is there. Open a pull request.
+   **New, for [job 9c](#9c-the-stations-of-each-line):** a file in `src/stations/lines/` gives a line its look, and `ownOf()` takes it where a station has no file of its own. It
+   can also draw the inside of a raised ticket hall (gates, ticket machines, counter, walls) and what stands on a platform, in place of the common
+   things. B6 needs that when the trains are done.
 4. **Weak phones** ([job 4a](#4a-less-work-for-weak-phones)): keep only what the long test shows to be faster.
 5. Ways on foot at more places ([job 7a](#7a-change-trains-on-foot)): Pasar Seni, Merdeka to Plaza Rakyat, KL Sentral to Muzium Negara.
 
@@ -82,9 +88,11 @@ Since 25 December 2026 the owner allows it: "can use blender". The way into the 
   empty commit "Started by B2", with your own letter.
 - Push at least once an hour, also what is not finished. What is not pushed, the others cannot see. Only A pushes to `main`.
 - Do not start anything that is not in this table. Write the idea into your notes.
-- **Files:** B has `src/stations/`, `shared/stations.js`, single buildings in `src/landmarks/`, and its models in `models/` and `src/models/`. C has all
+- **Files, new:** B5 has `src/life/people.js` and the class `Player` in `src/life/player.js`. B6 has `src/transit/cars.js` and `src/transit/trains.js`. Both have what
+  they add. C leaves these alone; what `job-4` changes there, C puts in again when the new avatar and trains are in `main`.
+- **Files:** B1 to B4 have `src/stations/`, `shared/stations.js`, single buildings in `src/landmarks/`, and its models in `models/` and `src/models/`. C has all
   other code, except what turns models from Blender into the game, that is with A. In `parts.js`, `hall.js`,
-  `boards.js`, `index.js` and `tests/stations.test.js` the four sessions of B make only small additions. Who needs something in the files of the
+  `boards.js`, `index.js` and `tests/stations.test.js` all sessions of B make only small additions. Who needs something in the files of the
   other writes it into the notes, under "Needed from the shared code". C reads all notes before step 3.
 - Leave `docs/NEXT.md` and `docs/STATUS.md` alone on a branch. Write into `docs/handover/` and `docs/places/`; A brings it over.
 - When a job is done, open a pull request that says what was checked and what was not. Then go on without waiting.
@@ -97,7 +105,8 @@ Only after the owner's yes, in this order. The Blender tool is in since 25 Decem
 2. `bukit-bintang-looks`. The owner held it back until the place is right. KLCC, KL Sentral and Pasar Seni have all of it in them, so they
    cannot go in without it.
 3. KLCC (6), KL Sentral (5), `shared-code`, then Pasar Seni (7) and the platform of KLCC (9), which both have `shared-code` in them.
-4. `job-4` later. It clashes with the walk in `signs.js` and `stations.js`, and with Bukit Bintang in `src/stations/index.js`.
+4. `bukit-bintang-monorail`: the monorail station at Bukit Bintang. It has `bukit-bintang-looks` and `shared-code` in it. Not tried together with the others yet.
+5. `job-4` later. It clashes with the walk in `signs.js` and `stations.js`, and with Bukit Bintang in `src/stations/index.js`.
 
 **Tried on the Surface on 25 December 2026, 09:00.** All of 1 to 3 without pull request 9 together build, and 408 of 408 tests pass. Each branch passes its own tests, too, also
 pull request 9 (375), and that one joins the rest without a clash.
@@ -120,6 +129,7 @@ The file of the city grew from 967 to 1,253 kB, so the build warns now. It is on
 - "KL Sentral" or "KL Sentral-redONE" on the signs of the LRT?
 - "Merdeka 118", or "Menara Merdeka Maybank"?
 - Leave out the made-up shops at the foot of the towers?
+- One avatar, or several to choose from in the game? So far it is one, see [job 9a](#9a-the-avatar): B5 shows three drafts, the owner chooses.
 - Real phones, and the Surface by touch ([job 1](#1-real-phones-and-tablets)). When and where the game goes online ([job 5](#5-put-it-online)).
 
 ## Start
@@ -410,6 +420,132 @@ there can go then.
 **If something is missing or the city does not open:** the result names the error. `?2d` at the end of the address always
 opens the lesson and the map.
 
+## 9. Avatar, trains and stations that do not look common
+
+The owner on 25 December 2026: the avatar and the public transport look too common. The Mac makes them better. This is how it is today,
+seen in the game on that day:
+
+- **The avatar** is a plain doll in a yellow shirt.
+- **The trains** all come out of one function. White body, dark blue face, the same inside. Only the stripe, the seat colours and the length
+  of the nose are different. Hardly any real one looks like that. The Putrajaya Line has not even a kind of its own, it drives with the
+  trains of the Kajang Line.
+- **The stations** without a file of their own share two roofs, one platform and one ticket hall: a grey room with white tiles and
+  some posters at the end. The halls of Bangsar (LRT), Taman Tun Dr Ismail (MRT) and Maharajalela (monorail) look exactly the same.
+
+There are three parts. B5 does 9a. B6 does 9b, then 9c. If more sessions are too much for the Mac, one session does all, in this order.
+
+**For all three**
+
+- Look at photos first, and put none of them into the game. Names in plain letters, no logos.
+- Curved and rounded shapes come from Blender, by [the one way](#blender). Names of models begin with `avatar-` or `train-`. All models together
+  may have 1 MB, so the avatar gets 150 KB and the trains 250 KB.
+- Before you finish something, show the owner pictures of before and after, and ask.
+- Look at it by day, by night, below ground and on the level `lowest`. If the Mac is not quiet enough for `npm run check:devices`, write "not
+  measured" into the notes, then C and A measure it.
+- Begin at `origin/main`. Notes go into `docs/handover/avatar.md` and `docs/handover/trains.md`. Each part is a pull request of its own.
+
+### 9a. The avatar
+
+**Where:** the body is `person()` and its movement `pose()`, both in `src/life/people.js`. The avatar is `PLAYER_SHAPE`, its colours are in
+`src/life/player.js`. There, change only the class `Player`: C has changed the camera below it.
+
+**Why it looks common:** arms and legs are separate tubes that slide into each other, so there are seams at shoulders, elbows, hips and knees.
+The hands have no fingers, the hair is a cap, the clothes have no collar, no hem and no folds. Only arms and legs swing: the feet do not roll,
+hips and shoulders do not turn, and who stands still is a statue.
+
+**What to do**
+
+1. **Three drafts first**, as pictures from the game: three clearly different people who belong in KL. For example a student with headphones and a
+   backpack, somebody from an office with a card on a ribbon and a shoulder bag, a traveller in a batik shirt. **The owner chooses one.**
+2. **The body in one piece.** The skin bends at the joints: a number for every corner, how far it follows the lower part, is enough. Real
+   proportions, hands with fingers, a face with nose, lips and ears, hair with a shape, clothes with collar, hem and folds, shoes with soles.
+3. **The movement.** Feet roll from heel to toe, hips and shoulders turn against each other. Who stands shifts the weight and looks around, on the
+   platform also at the phone. In a moving train a hand holds a pole or a strap. Who sits has the hands on the lap.
+
+**What has to stay:** 1.75 m tall and 0.32 m around, because walls, stairs and seats are made for that. Walking, running, jumping, sitting, the shadow. The
+other people (`crowd.js`) are switched off but use the same file, they have to go on working.
+
+**The Blender tool cannot do bodies yet:** it does not know which limb a corner belongs to. B5 may add that in `scripts/export-model.py`,
+`scripts/build-models.mjs` and `src/world/model.js`. Afterwards `npm run models -- all` still has to give the same shelter.
+
+**Limits:** 6,000 triangles (today 2,986 on every device), on `low` and `lowest` 3,000. One drawing, as today. No new lists or objects at every picture.
+
+**Done when** the owner likes it, it looks right from all sides and close to the face, standing, walking, running, jumping, on stairs and sitting in a
+train, and `npm test` passes.
+
+### 9b. The trains
+
+**Where:** `buildCar()` and `front()` in `src/transit/cars.js`. `LOOKS` has the colours, `familyOf()` says which line gets which kind.
+`src/transit/trains.js` draws them. `buildCar()` runs in the background, and `model()` from `src/world/model.js` works there, too.
+
+**The real ones**, as seen on photos on [Wikimedia Commons](https://commons.wikimedia.org/) (look for these file names):
+
+| Line | Real train | What people know it by | Photos |
+| --- | --- | --- | --- |
+| Putrajaya (PY) | Hyundai Rotem, 4 cars | A round **red** face around a black window, white lamps at a slant, [called the "duck face"][duck]. Yellow doors. Inside blue seats and yellow ones, yellow poles | `Putrajaya Line Hyundai Rotem train approaching Kentonmen station.jpg`, `MRT Putrajaya Line Train 1.jpg` |
+| Kajang (KG) | Siemens Inspiro, 4 cars, [designed by Designworks][inspiro] | White and grey, a face with many corners, the window in a grey frame, lamps low at both sides. Inside blue poles that split like a Y, blue seats and doors, yellow handles | `MRT Kajang Line Siemens Inspiro @ Kwasa Sentral 20230709 (53331133312).jpg`, `Siemens Inspiro of MRT Kajang Line set 7 interior 20240121 113120.jpg` |
+| Kelana Jaya (KJ) | Two kinds, 4 cars: Bombardier Innovia ART 200 and the newer [Innovia Metro 300][innovia] | The older one: a round white nose, wide black panes around the corners like goggles, the number of the train above the window, a red or blue swoosh. The newer one: flatter, one large window in a frame with blue edges | `Kelana Jaya Line LRT Train.jpg`, `Innovia Metro 200 MLR and 300 at KL Sentral.jpg` |
+| Ampang and Sri Petaling (AG, SP) | CRRC Zhuzhou, 6 cars | An upright flat face, white with a thick **red** frame around it, a black band of windows along the side. Inside yellow double poles | `LRT Ampang Line CSR Zhuzhou @ Miharja (2) 20230710 (53332009881).jpg`, `LRT Ampang Line Train Interior.jpg` |
+| Monorail (MR) | Scomi SUTRA, 4 cars | Short and round, bold stripes in red or blue over roof and nose. Inside white moulded walls and green seats in the middle, back to back above the wheels | `KL Monorail Scomi trainset approaching Hang Tuah.jpg`, `KL Monorail 4 car train interior.jpg` |
+| Shah Alam (SA) | [CRRC Zhuzhou, 3 cars][sa], since June 2026 | White with a black face. There are few photos yet, look also at videos | `Jalan Meru LRT Station platform with trainset 321 (260719).jpg` |
+| KLIA Transit (KT) | Two kinds, 4 cars: Siemens Desiro ET 425 M and [CRRC "Equator"][equator] | Siemens: white, a tall black window that leans back from the coupler to the roof. CRRC: an oval black face, a purple line along the side. Inside rows of purple seats as in a train for long ways, warm lamps | `KLIA Transit train set T1-02.jpg`, `KLIA Transit train set T2-07.jpg`, `KLIA Transit (train interior).jpg` |
+
+**What to do**, one line after the other, in the order of the table: Putrajaya is the most wrong. First give it a kind of its own in `familyOf()`.
+
+1. **Outside:** the nose with window, lamps and coupler, the colours of body and doors, the band of windows, the roof with its boxes, the wheels.
+2. **Inside:** kind, colour and place of the seats, poles and straps, the frame of the doors with the line map, lamps, the passage to the next car.
+3. The simple form and the one for far away get the same colours, so that one knows the train from afar.
+
+One kind for each line first. The second kinds of KJ and KT come later, if there is time.
+
+**What has to stay:** length and width of the cars, the floor at 1.05 m, number and places of the doors (`DOORWAYS`, `doorsOf()`), because platforms and
+platform doors are made for them. If they are wrong, write it into the notes. Who moves seats also changes `layoutOf()` and `seatsOf()`:
+`tests/riding.test.js` and `tests/crowd.test.js` see to it that each seat can be reached and the way through the car is free.
+
+**Stay in code:** doors that slide, head lamps that are red at the back, and the board with the destination (`b.more`), the Blender tool does not know them.
+The colour of the line works in Blender: `tint=1`.
+
+**Limits** for one car: 10,000 triangles close by (today 3,800 to 8,300), 1,600 from some metres away (840 to 1,410), 250 from far away (90 to 170).
+
+**To see all kinds side by side**, before and after: `npm run dev:still`, start the city, and paste this into the console right away. Tried on 25 December 2026.
+
+```js
+{ // all kinds of trains, 70 m above KLCC Park
+  const g = game, c = g.camera, T = g.trains, y = 70 + g.terrain.at(197, 183), kinds = {};
+  g.still = true; // the game stands still. false: it goes on
+  for (const l of g.network.lines) kinds[l.family] ??= l;
+  c.position.set(224, y + 5.5, 196); c.rotation.order = 'YXZ'; c.lookAt(203, y + 1.6, 183);
+  T.group.position.copy(c.position);
+  Object.values(kinds).forEach((l, i) => { const f = T.fleets[l.family], z = 183 + (i - 2.5) * 4.6;
+    [[f.end, 197, 1], [f.mid, 197 - l.carLen, 0]].forEach(([shapes, x, lamps]) => shapes[0].add(x - c.position.x, y - c.position.y, z - c.position.z, 0, 0, 0, 0, lamps, l.tint)); });
+  for (const f of Object.values(T.fleets)) for (const k in f) for (const v of f[k]) v.show();
+  for (let i = 0; i < 8; i++) g.render();
+}
+```
+
+**Done when** the owner knows each line by its train, from outside and from inside, without reading a sign, and `npm test` passes.
+
+### 9c. The stations of each line
+
+**Begin at `origin/shared-code`**, or at `origin/main` when it is in there. C makes the place for these looks in the shared code first, see point 3 of [C's list](#the-pc-c-in-this-order).
+`src/transit/stations.js` stays with C.
+
+**What:** every station without a file of its own gets the look of its line. In this order, because everybody walks through it:
+
+1. The ticket hall: gates, ticket machines, a counter, line maps, walls, floor and ceiling.
+2. The platform: benches, boards, lamps, the line on the floor, walls and columns.
+3. The roof, as seen from the street and from the train.
+
+**Who:** B6 first makes the pieces that all lines share (gates, ticket machine, counter, line map) and the Kelana Jaya Line as the example. When their places
+are done, B1 takes the monorail, B2 the two MRT lines, B3 Shah Alam and KLIA Transit, B4 Ampang and Sri Petaling. Each on a new branch.
+
+**How:** one file for each line in `src/stations/lines/`, with the keys that the file of a station can have (`shell`, `room`, `seat`, `escalator`, `entrances`), and those that
+C adds for the hall and the platform. What is still missing goes into the notes, under "Needed from the shared code".
+
+Old and new stations of one line can differ: the Kelana Jaya and Sri Petaling Lines were made longer later. The stations of B1 to B4 have their own look and stay as they are.
+
+**Done when** nobody mixes up the hall or the platform of two lines any more, and `npm test` passes.
+
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
 [trx]: https://en.wikipedia.org/wiki/Tun_Razak_Exchange_MRT_station
@@ -420,3 +556,8 @@ opens the lesson and the map.
 [cochrane]: https://en.wikipedia.org/wiki/Cochrane_MRT_station
 [hukum]: https://www.edgeprop.my/content/1610680/pedestrian-bridge-linking-lrt-ktm-komuter-stations-mid-valley-opened
 [utama]: https://paultan.org/2018/02/01/1-utama-link-to-bandar-utama-mrt-station-now-open
+[duck]: https://www.malaymail.com/news/malaysia/2022/05/22/mrt-2-putrajaya-line-to-start-operations-on-16-june/8171
+[inspiro]: https://press.bmwgroup.com/global/article/detail/T0172706EN/a-new-metro-for-kuala-lumpur
+[innovia]: https://www.railwaygazette.com/kuala-lumpur-light-metro-train-unveiled/41944.article
+[sa]: https://rollingstockworld.com/lrv/malaysia-inaugurates-driverless-light-rail-line-with-crrcs-rolling-stock/
+[equator]: https://railtravelstation.com/klia-transit-kl-sentral-to-klia2-by-new-crrc-changchun-equator-emu/
