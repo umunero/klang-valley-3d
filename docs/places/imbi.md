@@ -92,7 +92,7 @@ What differs from the real place:
 Mended: the strip lamps under the deck hang on every second rib now, in both forms (before, on weak devices and at some places on strong ones, they missed the
 ribs). They were the loose lamps at y -7.54.
 
-Mended in round 3c (25 December 2026, the lead found the cause): `way()` of `src/stations/bukitbintang/shell.js`, the ways down that Imbi shares with Bukit Bintang,
+Mended in round 3d (25 December 2026, the lead found the cause): `way()` of `src/stations/bukitbintang/shell.js`, the ways down that Imbi shares with Bukit Bintang,
 only knew stairs towards +u. At Imbi A and C lead towards +u, but D and E lead towards -u and B straight on, away from the hall (`dir` -1 and 0): the steps went the right
 way, but the slab, the side walls, the round roof and the green front stood on the other side, in the middle of the houses of the map, and the parapet of the bridge ran
 across the head of the stairs (33 of 33 rays at B, D and E, none at A and C). These were the wedge of the white panel across the floor, the parapet that could not be
