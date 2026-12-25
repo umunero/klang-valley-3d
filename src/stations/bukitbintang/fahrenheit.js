@@ -4,8 +4,8 @@
 
 import { KIND } from '../../world/build.js';
 import { UP, back, flat, front, mix, slab } from '../../world/fronts.js';
-import { board, clad } from '../parts.js';
-import { off, outside, screen } from './helpers.js';
+import { board } from '../parts.js';
+import { cladding as clad, off, outside, screen } from './helpers.js';
 
 // ---------- the pictures (all made up; the names are plain letters, no logos) ----------
 

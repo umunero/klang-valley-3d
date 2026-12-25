@@ -14,6 +14,7 @@
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, back, flat, front, mix } from '../../world/fronts.js';
 import { board, boardAcross, standing } from '../parts.js';
+import { rod } from './helpers.js';
 
 const LAMP = 0xfff4dc, CREAM = 0xe6d3b8, TOP = 0xc9b596;
 
@@ -127,8 +128,9 @@ function pieces(t, bridge) {
   });
 }
 
-// A bar with four sides and open ends, `wide` across and `high` up.
+// A bar with four sides and open ends, `wide` across and `high` up. Thin ones (a hand or less) have three sides: nobody counts them.
 function bar(b, a, c, wide, high = wide) {
+  if (wide <= 0.2 && high <= 0.2) return rod(b, a, c, Math.max(wide, high));
   const d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], l = Math.hypot(...d) || 1, flatLong = Math.hypot(d[0], d[2]);
   const r = flatLong > 1e-3 ? [d[2] / flatLong, 0, -d[0] / flatLong] : [1, 0, 0];
   const u = [(d[1] * r[2] - d[2] * r[1]) / l, (d[2] * r[0] - d[0] * r[2]) / l, (d[0] * r[1] - d[1] * r[0]) / l];

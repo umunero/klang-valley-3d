@@ -44,3 +44,70 @@ export function screen(t, name, line, inside, y0, y1, { out = 0.8, deep = 0.5, e
     flat(b, [[p[0], y0 - edge, p[1]], [r[0], y0 - edge, r[1]], [r[0], y1 + edge, r[1]], [p[0], y1 + edge, p[1]]], w.map((v) => v * k));
   }
 }
+
+// The same as clad() in parts.js, but only the bands whose colour is a function of the panel are cut into panels. A band of one colour is
+// one piece for every wall, so a wall of 20 bands and 30 panels is 20 pieces and not 600. The picture is the same. The ledge of a band that
+// stands out has its top and its underside only where somebody can see them: the top where the band above is not as far out, the underside
+// where the band below is not.
+export function cladding(t, line, inside, from, bands, { panel = 0, off = 0.45 } = {}) {
+  const { b } = t, last = bands.length - 1;
+  const sides = line.slice(1).map((q, i) => { const w = front(line[i], q), m = w.at(w.long / 2); return w.out[0] * (m[0] - inside[0]) + w.out[2] * (m[2] - inside[1]) < 0 ? { ...w, out: back(w.out) } : w; });
+  const corner = (i, o) => {
+    const n0 = sides[Math.max(0, i - 1)].out, n1 = sides[Math.min(sides.length - 1, i)].out, x = n0[0] + n1[0], z = n0[2] + n1[2], l = x * x + z * z || 1;
+    return [line[i][0] + (x * 2 * o) / l, line[i][1] + (z * 2 * o) / l];
+  };
+  const inward = ([x, y, z], w, o) => [x - w.out[0] * o, y, z - w.out[2] * o];
+  let along = 0, number = 0;
+  for (const [i, w] of sides.entries()) {
+    const n = panel ? Math.max(1, Math.round(w.long / (t.plain ? panel * 3 : panel))) : 1;
+    let low = from;
+    for (const [j, { to, color, kind = KIND.panel, night = 0.25, lit = 0, glow = 0, out = 0 }] of bands.entries()) {
+      const o = off + out, p = corner(i, o), q = corner(i + 1, o), at = (s, y) => [mix(p[0], q[0], s), y, mix(p[1], q[1], s)];
+      const cut = typeof color === 'function' ? n : 1, below = j ? bands[j - 1].out ?? 0 : 0, above = j < last ? bands[j + 1].out ?? 0 : -1;
+      for (let k = 0; k < cut; k++) {
+        const s0 = k / cut, s1 = (k + 1) / cut;
+        b.use(typeof color === 'function' ? color(number + k) : color, kind, { night, lit, glow });
+        flat(b, [at(s0, low), at(s1, low), at(s1, to), at(s0, to)], w.out, [[along + s0 * w.long, low], [along + s1 * w.long, low], [along + s1 * w.long, to], [along + s0 * w.long, to]]);
+        if (out > 0.02 && above < out - 0.02 || j === last) flat(b, [at(s0, to), at(s1, to), inward(at(s1, to), w, o), inward(at(s0, to), w, o)], [0, 1, 0]);
+        if (out > 0.02 && below < out - 0.02) flat(b, [at(s0, low), at(s1, low), inward(at(s1, low), w, o), inward(at(s0, low), w, o)], [0, -1, 0]);
+      }
+      low = to;
+    }
+    number += n;
+    along += w.long;
+  }
+  // The two open ends.
+  for (const [i, w, k] of [[0, sides[0], -1], [line.length - 1, sides.at(-1), 1]]) {
+    let low = from;
+    for (const { to, color, kind = KIND.panel, night = 0.25, lit = 0, glow = 0, out = 0 } of bands) {
+      const p = corner(i, off + out), q = line[i];
+      b.use(typeof color === 'function' ? color(0) : color, kind, { night, lit, glow });
+      flat(b, [[q[0], low, q[1]], [p[0], low, p[1]], [p[0], to, p[1]], [q[0], to, q[1]]], [w.along[0] * k, 0, w.along[2] * k]);
+      low = to;
+    }
+  }
+}
+
+// Round things with an upright axis at x, z (lanterns, lamp heads): `profile` is [height, radius] from the bottom to the top, `sides` corners round.
+// The bottom and the top stay open unless `caps` has 'b' or 't': nobody looks into a lantern, and a tube would pay 2 caps of its own.
+export function lathe(b, x, z, profile, sides, caps = '') {
+  const rings = profile.map(([y, r]) => Array.from({ length: sides }, (_, i) => { const a = (i / sides) * Math.PI * 2; return [x + Math.cos(a) * r, y, z - Math.sin(a) * r]; }));
+  b.skin(rings);
+  if (caps.includes('b')) b.face([...rings[0]].reverse());
+  if (caps.includes('t')) b.face(rings.at(-1));
+}
+
+// A thin rod between two points: a prism of three sides with open ends, 6 triangles where a beam has 12. For things a hand wide or less (wires, poles,
+// forks, rails), seen from further than a few steps. w is about as wide as a beam of the same name would be.
+export function rod(b, a, c, w) {
+  const d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], l = Math.hypot(...d) || 1, f = d.map((v) => v / l), up = Math.abs(f[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
+  let s = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]];
+  const sl = Math.hypot(...s);
+  s = s.map((v) => v / sl);
+  const u = [f[1] * s[2] - f[2] * s[1], f[2] * s[0] - f[0] * s[2], f[0] * s[1] - f[1] * s[0]], r = w * 0.65;
+  const corner = (k) => { const q = Math.PI / 2 + (k / 3) * Math.PI * 2; return [Math.cos(q), Math.sin(q)]; };
+  for (let k = 0; k < 3; k++) {
+    const [p, q] = [corner(k), corner(k + 1)], at = (e, [x, y]) => e.map((v, n) => v + (s[n] * x + u[n] * y) * r);
+    flat(b, [at(a, p), at(a, q), at(c, q), at(c, p)], s.map((v, n) => v * (p[0] + q[0]) + u[n] * (p[1] + q[1])));
+  }
+}

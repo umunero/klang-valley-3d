@@ -8,11 +8,12 @@ import { KIND } from '../world/build.js';
 import { UP, flat, mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
+import { motorbikes } from './bukitbintang/bikes.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { shell } from './bukitbintang/shell.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
-import { boardAcross, board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
+import { boardAcross, board, busStop, crystal, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
 
 const MRT = '#0b8a43', GREEN = 0x0b8a43;
 const NIGHT = '#15181d', WHITE = '#f4f5f3';

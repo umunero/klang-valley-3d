@@ -3,7 +3,7 @@
 import { KIND } from '../../world/build.js';
 import { back, flat, front, mix } from '../../world/fronts.js';
 import { boardAcross, stall, standing } from '../parts.js';
-import { DARK, LAMP } from './helpers.js';
+import { DARK, LAMP, lathe, rod } from './helpers.js';
 
 // ---------- on the pavement ----------
 
@@ -23,11 +23,12 @@ export function* hedges(t) {
   let flag = 0;
   for (const [i, [p, q]] of hedgePieces().entries()) {
     if (i % 3 === 0) yield;
-    const w = front(p, q), n = Math.max(1, Math.round(w.long / (plain ? 6 : 2.4))), turn = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    const w = front(p, q), n = Math.max(1, Math.round(w.long / (plain ? 6 : 3.2))), turn = Math.atan2(q[1] - p[1], q[0] - p[0]);
     for (let k = 0; k < n; k++) {
       const [x, , z] = w.at((w.long * (k + 0.5)) / n), half = w.long / n / 2, high = 0.72 + ((i * 5 + k * 3) % 4) * 0.07;
       standing(t, x, t.ground(x, z), z, turn, (o) => {
-        o.b.use([0x2f4f22, 0x375a28, 0x29461e][(i + k) % 3], KIND.cloth, { night: 0.5 }).box(-half, half, 0.1, high, -0.42, 0.42, 'xXYzZ');
+        // The ends of the pieces touch, so only the ends of the whole hedge are closed.
+        o.b.use([0x2f4f22, 0x375a28, 0x29461e][(i + k) % 3], KIND.cloth, { night: 0.5 }).box(-half, half, 0.1, high, -0.42, 0.42, `YzZ${k ? '' : 'x'}${k < n - 1 ? '' : 'X'}`);
         if (!plain && !(k % 2)) o.b.use(0x3f6a2d, KIND.cloth, { night: 0.5 }).box(-half * 0.5, half * 0.6, high - 0.05, high + 0.16, -0.3, 0.26, 'xXYzZ');
       });
     }
@@ -38,7 +39,7 @@ export function* hedges(t) {
     for (let s = 1.6; s < w.long - 0.5; s += plain ? 9 : 4.6) {
       const [x, , z] = w.at(s);
       standing(t, x, t.ground(x, z), z, turn, ({ b: c }) => {
-        c.use(0x9aa0a5, KIND.steel, { night: 0.5 }).beam([0, 0, 0], [0.45, 3.9, 0], 0.06);
+        rod(c.use(0x9aa0a5, KIND.steel, { night: 0.5 }), [0, 0, 0], [0.45, 3.9, 0], 0.08);
         c.use(FLAGS[flag++ % FLAGS.length], KIND.cloth, { night: 0.7, lit: 0.05 });
         for (const k of [-1, 1]) flat(c, [[0.17, 1.5, 0.03 * k], [0.42, 1.8, 0.03 * k], [0.98, 3.5, 0.03 * k], [1.12, 4.05, 0.03 * k], [0.75, 4.15, 0.03 * k], [0.45, 3.9, 0.03 * k]], [0, 0, k]);
       });
@@ -56,10 +57,10 @@ export function railings(t) {
     t.b.use(0xaeb3b5, KIND.steel, { night: 0.6 });
     for (let i = 0; i <= n; i++) {
       const a = foot((w.long * i) / n);
-      t.b.beam(a, up(a, 1.05), 0.07);
+      rod(t.b, a, up(a, 1.05), 0.09);
       if (i === n) continue;
       const c = foot((w.long * (i + 1)) / n);
-      t.b.beam(up(a, 1.02), up(c, 1.02), 0.06);
+      rod(t.b, up(a, 1.02), up(c, 1.02), 0.08);
       if (t.plain) continue;
       // Flat bars are enough: nobody sees how thick they are.
       const bar = (u0, u1, h0, h1) => {
@@ -101,11 +102,12 @@ export function* alor(t) {
     const s = ((i + 0.5) * w.long) / n, [mx, , mz] = w.at(s, 0, 0), y = ground(mx, mz) + 5.6, dip = (o) => y - 1.1 * (1 - (o / half) ** 2), count = plain ? 4 : 6;
     b.use(0x2a2a2a, KIND.paint, { night: 0.4 });
     // A house stands at the west side of the first metres.
-    for (const k of s > 5 && s < 26 ? [1] : [-1, 1]) b.tube(w.at(s, y - 6, k * half), w.at(s, y + 0.2, k * half), 0.05, 0.05, 4);
+    for (const k of s > 5 && s < 26 ? [1] : [-1, 1]) rod(b, w.at(s, y - 6, k * half), w.at(s, y + 0.2, k * half), 0.1);
     for (let k = 0; k < count; k++) {
-      const a = mix(-half, half, k / count), c = mix(-half, half, (k + 1) / count), m = (a + c) / 2, h = dip(m) - 0.35;
-      b.use(0x2a2a2a, KIND.paint, { night: 0.4 }).beam(w.at(s, dip(a), a), w.at(s, dip(c), c), 0.03);
-      b.use(0xd81c1c, KIND.cloth, { night: 0.5, glow: 0.16, lit: 0.1 }).tube(w.at(s, h - 0.22, m), w.at(s, h, m), 0.16, 0.27, plain ? 5 : 6).tube(w.at(s, h, m), w.at(s, h + 0.22, m), 0.27, 0.16, plain ? 5 : 6);
+      const a = mix(-half, half, k / count), c = mix(-half, half, (k + 1) / count), m = (a + c) / 2, h = dip(m) - 0.35, [lx, , lz] = w.at(s, 0, m);
+      rod(b.use(0x2a2a2a, KIND.paint, { night: 0.4 }), w.at(s, dip(a), a), w.at(s, dip(c), c), 0.05);
+      // A lantern is two cones, a round one of 3 rings with its foot closed: nobody looks into it from above.
+      lathe(b.use(0xd81c1c, KIND.cloth, { night: 0.5, glow: 0.16, lit: 0.1 }), lx, lz, [[h - 0.22, 0.16], [h, 0.27], [h + 0.22, 0.16]], plain ? 5 : 6, 'b');
     }
   }
   const stalls = [['satay', 0xc8372d], ['noodles', 0xe07b1a], ['coconut', 0x1f7a3d], ['lemak', 0xf2c417]], many = plain ? 4 : ALOR_STALLS.length;
