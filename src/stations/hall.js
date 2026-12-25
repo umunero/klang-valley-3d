@@ -99,6 +99,7 @@ export function* build(t, plan) {
       o.wall(RUN, -HALF, RUN, HALF, 0, RISE + 3);
       b.use(0x1b1e22, 0, { night }).box(-0.42, -0.3, 2.55, 3.35, -2.05, 2.05);
       face(o, name, -0.43, 2.6, 4, 0.7, -1);
+      quiet(b, -0.3, 2.59, 3.31, 2.01, night);
     });
   }
   // Down to the platforms: an opening in the floor with a glass railing.
@@ -116,6 +117,7 @@ export function* build(t, plan) {
       b.use(0x1b1e22, 0, { night }).box(RUN, RUN + 0.1, 2.15, 2.95, -1.65, 1.65);
       for (const k of [-1.4, 1.4]) b.box(RUN + 0.03, RUN + 0.07, 0, high, k - 0.02, k + 0.02, 'xXzZ');
       face(o, name, RUN - 0.012, 2.2, 3.2, 0.7, -1);
+      quiet(b, RUN + 0.1, 2.19, 2.91, 1.61, night);
     });
   }
   // Boards under the ceiling: what somebody reads who walks in the direction `dir`, and on
@@ -127,6 +129,7 @@ export function* build(t, plan) {
       if (low === undefined) for (const k of [-1, 1]) b.box(0, 0.04, y + h, high, k * w * 0.4 - 0.02, k * w * 0.4 + 0.02, 'xXzZ');
       face(o, name, -0.012, y, w, h, -1);
       if (rear) { const rh = Math.min(0.9, h - 0.08); face(o, rear, 0.062, y + (h - rh) / 2, (rh * 2.9) / 0.9, rh, 1); } // inside the box, also on a low board
+      else if (low === undefined) quiet(b, 0.05, y, y + h, w / 2, night);
     });
   }
   // The same on the floor: the letters, and an arrow in front of them.
@@ -160,6 +163,9 @@ export function* build(t, plan) {
 
 // A board across x, readable for somebody who looks along x (to: -1) or against it (1).
 const face = (o, name, x, y, w, h, to) => board(o, name, [[x, y, (to * w) / 2], [x, y, (-to * w) / 2], [x, y + h, (-to * w) / 2], [x, y + h, (to * w) / 2]]);
+
+// The back of a sign that nobody has to read: a quiet grey plate instead of a black hole. x: where the box of the sign ends, half: half its width.
+const quiet = (b, x, y0, y1, half, night) => b.use(0x9aa1a6, 0, { night }).box(x + 0.001, x + 0.006, y0, y1, -half, half, 'X');
 
 function rail({ b, g, wall }, x0, z0, x1, z1) {
   g.use(0xa9c8d0, KIND.glass, { glow: 0.03, lit: LIT }).face([[x0, 0.06, z0], [x1, 0.06, z1], [x1, 1, z1], [x0, 1, z0]]);

@@ -2,7 +2,8 @@
 
 One file here gives all stations of a line their look: the ticket hall, the platforms, the roof, the way down from the street. A
 station with a file of its own (in the folder above) keeps that. The game finds the files by itself. Copy
-[tests/line.js](../../../tests/line.js), it is a whole example. `parts.js` is kept free for pieces that several lines share: it is no look.
+[tests/line.js](../../../tests/line.js), it is a whole example. `parts.js` has the pieces that several lines share (gates, ticket machines,
+counters, maps, benches, see the end of this file): it is no look.
 
 ```js
 export default {
@@ -71,6 +72,58 @@ the pieces in `../parts.js` take `front` (its name) and `exit` (the letter of th
 **A station with a file of its own** can use the same keys, also from a line: `import KJ from './lines/kelanajaya.js'`, then
 `inside: KJ.inside`. It has to bring the boards for it: `boards: { ...KJ.boards }`.
 
+**New file?** The dev server finds a file that you add here only after a restart, or after `touch src/stations/index.js` (Vite keeps the list of files).
+
 **Checking**: `npm test` tries every file at one station of each kind of its line, and at Masjid Jamek. People have to get in and out by every
 exit, nothing may stand there that they walk through, and it may have 5,000 triangles more than the usual station (1,500 on weak devices). Then look at it: hall,
 platform and street, by day and by night, also on the level "lowest".
+
+## Pieces that lines share: `parts.js`
+
+Seven lines must not get the same gate in seven colours. So every piece has a few **kinds**, with shapes from real stations, and you give
+it colours and a few sizes. A look is then short:
+
+```js
+import { counter, ends, gates, lineMap, machines, stands } from './parts.js';
+
+export default {
+  lines: ['KJ'],
+  boards: { office: { text: 'Customer Service', back: '#17305e', w: 512, h: 96 }, tickets: { text: 'Tickets', back: '#1d4f9e', w: 512, h: 64 } },
+  inside: {
+    gates: gates('flap', { body: 0xc4cacd, top: 0x1b1e22, wing: 0xb3203a }),
+    ends: ends({ counter: { kind: 'booth', sign: 'office' }, machines: { kind: 'cabinet', sign: 'tickets' }, map: { kind: 'stand' }, adverts: true }),
+  },
+  platform: { stands: stands({ bench: { kind: 'shell', seat: 0x2f6fb5 }, bin: true }) },
+};
+```
+
+| Piece | Kinds | Colours and sizes (all are optional) |
+| --- | --- | --- |
+| `gates(kind, look)`: a whole `inside.gates` | `flap`: slim steel posts, a flap in a colour on each side of the lane. `glass`: taller posts, clear flaps, a lit top. `tripod`: cabinets with a turnstile | `body top wing plate pass stop glass rail`, `fence`: `'glass'`, `'bars'` or `'none'` (the sides), `stripes`: `[dark, light]` (a zebra crossing on the floor), `high` |
+| `ends(look)`: a whole `inside.ends` | The widest place gets the counter, then machines (and one `reload` for the card), a map, a board of steps, adverts. Other places: machines, map, adverts. The counter is of the kind you ask for if the place is deep enough (`room(kind)` says how much a kind needs, 2.4 m above the ground), else of the next flatter kind by itself: a hall on the ground (1.2 m) gets a `window`. Adverts: a few large ones, four in a place at the most, 1.2 m or more between them, and each place begins with another one | `{ counter, machines, map, steps: 'name of a board', adverts }`: the first three are `{ kind, sign, ...}` as below, `machines` can also have `count`, `soffit` (a band over the row), `reload` (colours of the card machine, or `true`) and `niche` (a dark back, a fin at each end and a lintel with a lit underside round the row, in front of the wall: `{ back, frame, lamp, high, deep }`, or `true`); leave one out and it is not made |
+| `machine(t, kind, x, z, look)`, `machines(t, kind, x0, n, look)`: ticket machines at a wall, a row stops people | `cabinet`: tall steel, screen in a frame. `kiosk`: slimmer, lit head that leans back. `reload`: a card machine, green | `body trim dark screen header led`, `w d h`; for the row also `sign`, `count` in `ends` |
+| `counter(t, kind, x0, x1, look)`: an office against a wall | `booth`: glass on all sides, a band over it, a roof (2.2 m deep). `desk`: closed cabin with a window and a hood (1.85 m). `window`: flat, a window in a panel of the wall with a shelf, a band and a lamp (0.85 m, for halls on the ground) | `base fascia` (the colour of the line if you say nothing) `stripe frame top glass roof lamp`, `d`, `sign`: a board for the band |
+| `lineMap(t, kind, x, z, look)`: a lit map with a band on top | `stand`: on a dark foot, in the hall. `wall`: a frame on a wall. `strip`: long and low | `frame band` (the colour of the line) `face plinth ink`, `board`: a board of the file for its face, else the line is drawn: a thick line that winds in rows, a white dot with a dark ring for each stop, the station of the hall in a golden halo, stations with several lines with a dark centre. `line`: id like `'KJ'`, `w` and `h` (to make it larger), `y`. `mapFace(kind, look)` says how large the face is in metres, so that a board for it can have the same shape: it fills the whole face |
+| `roof(kind, look)`: a whole `shell.roof`, with its posts where the usual ones stand | `shed`: a corrugated roof that rises towards the track, on posts with a rafter, a strut and a rod each; between two tracks a V, with the post in the middle (two beside the stairs) | `post truss rod sheet under edge lamp` (colours; `edge` is the colour of the line), `round: true` for round posts, `tree: true` for posts that fork at the top into thin branches (two across and two along the platform; weak devices get two), `glass` (0 to 1: a pale sheet that lets the light through, this opaque, with `bars` under it and `lit` for how bright the underside is; weak devices get the opaque sheet), `arch: true` (a curved canopy: the roof is an arc with seven points, five on weak devices, springing at the wall and with its crown over the track, or over the middle of an island) |
+| `stands(look)`: a whole `platform.stands`; `bench(t, kind, x, z, wide, look, facing)`, `bin(t, x, z, look)` | `plank`: a steel plank with a back. `shell`: a seat for everybody | `{ bench: { kind, seat, frame, back }, board: { frame, pole }, bin }` |
+| `diamonds(look)`: a whole `platform.more` | Diamonds in the floor of the platform, in rows along it (two between two tracks, one beside one), away from the stairs and from the edge to the track | `color`, `inner` (a smaller diamond of another colour inside each), `every` (2.4 m), `long` and `wide` (the size), `edge` (0.85), `rows` |
+| `lamps(look)`: a whole `inside.ceiling`; `free(room)` | A dark ceiling with round lamps in a grid, none over an opening of the stairs. `free(room)` gives the parts of a ceiling that are not over an opening, as `[x0, x1, z0, z1]` | `color`, `lamp` (the glow), `r` (0.14), `every` (`[along, across]`, `[3, 3]`), `ring`. Weak devices get fewer, square lamps |
+| `columns(look)`: a whole `inside.more` (or part of one, see `together`) | `round`, `square` and `tulip` (round, and opens towards the ceiling). In rows along the hall, only where nothing is in the way: 1.3 m from doors, gates, machines, counters, stairs, walls and each other. Each one stops people | `color foot band` (a ring round the shaft: a colour, or `true` for the line), `wide` (0.5), `every` (metres between two, 9), `rows` (where across the hall, 0 to 1, `[0.5]`), `plate` (a board: `'name'` is the name of the station), `flare` (how much wider a tulip is at the top, 2.4). `columnSpots(s, room, look)` says where they stand |
+| `guide(look)`: a whole `inside.more` (or part of one, see `together`) | The path for blind people on the floor from every gate to the foot of every stair: straight, with right angles, never through a wall, a gate, a machine, a column or anything else that stops people. Put it after the columns | `color rib dot` (yellow at most lines; dark grey with dots at the Shah Alam Line), `width` (0.4), `pattern` (`ribs`, `dots` or `plain`), `warning` (dots where it turns and ends, `true`). Weak devices get the flat strip. `guidePaths(s, room, look)` gives the ways |
+| `together(...pieces)` | Joins pieces of one part into one: `inside.more` is one function, so `more: together(columns(...), guide(...))` | |
+| `beams(look)`: a whole `inside.ceiling` | The underside of what is above: white beams along and across, corrugated sheet between them, strip lights in the bays. The openings of the stairs stay free | `sheet beam lamp` (colours), `bay` (3.2), `every` (3.6, across), `deep` (0.4) |
+| `fan(t, x, z, look)`: one big ceiling fan, for your own `*more` | A black hub on a stem, 3 or 4 long blades. Put it where `clear(z - 1.4, z + 1.4)` has room | `high` (of the ceiling), `color span blades drop turn` |
+
+- The pieces call `t.stand()` for what people could bump into and draw less when `t.plain` is set. Draw your own things next to them the usual way.
+- Each piece is a plain function of the tools `t`: from your own `*gates(t, facts)` you can call `yield* gates('glass', look)(t, facts)`, or `machines(t, 'kiosk', x, 3, look)`
+  from your own `*ends`. A kind that does not exist throws at once.
+- A line that wants another shape (a door, a column wrapper) draws that itself. If a piece misses a knob that more lines need, write it in your notes under
+  "Needed from the shared code" and tell the one who owns `parts.js` (B6, for now).
+- Rules of the game for what stands in a hall (see above): leave 1.3 m between two things that people could walk between. The things of
+  `ends` stand in a row at a wall, 0.3 to 0.6 m apart: nobody can enter these gaps and the arrow does not lead there. The row is filled from
+  one side, and what is deeper than its place is not built. Everything that people could walk into is stopped, also glass, maps and boards.
+  The usual ticket machines are 0.8 m deep; those of `parts.js` are 0.46 to 0.55 m, as the real ones.
+- Two faces never lie in one plane, or they flicker when somebody walks: what lies on something else stands out by at least 5 mm (better 1 cm), and what is covered has no face there (`'zZ'`, not `'yzZ'`, under a frame).
+- Gates, counters, machines and the roof were drawn after photos of Kelana Jaya Line stations (old and new). The other kinds are made for the lines that come next: look at a photo of your station and
+  pick the kind that is closest, then say in your notes why.
+- `tests/linesparts.test.js` tries every kind alone and in a station.
