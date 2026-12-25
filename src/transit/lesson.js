@@ -291,7 +291,8 @@ export const WORDS = [
 ];
 
 // The number of the step somebody is at on the way. index: the leg the guide is at. at: where they are,
-// as the guide sees it: { ride }, { station, platform } or { street }. done(step): was it done already?
+// as the guide sees it: { ride }, { station, platform } or { street }. On a way on foot also gates: on which side of them they are,
+// see Passage.gates(), and way: are they between the two stations, not in the rooms of one? done(step): was it done already?
 export function stepAt(network, steps, route, index, at, done = () => false) {
   const { stations } = network;
   const next = route.legs.findIndex((g, i) => i >= index && g.kind === 'ride');
@@ -308,10 +309,19 @@ export function stepAt(network, steps, route, index, at, done = () => false) {
     return i !== null && !done(steps[i]) ? i : null;
   };
   const here = at.station === undefined ? null : stations[at.station];
-  if (next < 0) return (here ? todo('out') : null) ?? steps.length - 1;
+  const { gates, way = false } = at;
+  if (next < 0) {
+    // Out through the gates of the station where that has to be. On the way there one walks first, but whoever has gone another way has to
+    // go out there, too.
+    const there = !way && here?.id === steps[find('out')]?.station;
+    const must = gates ? gates === 'behind' && (there || route.legs[index]?.part === 'out') : here;
+    return (must ? todo('out') : null) ?? steps.length - 1;
+  }
   const goal = stations[route.legs[next].stations[0]];
   if (!here) return find('walk') ?? find('change') ?? find('ticket') ?? from;
-  if (!inside(here, goal)) return todo('out') ?? find('walk') ?? from;
-  if (at.platform) return (here === goal ? null : find('change')) ?? find('platform') ?? from;
-  return todo('ticket') ?? todo('in') ?? (here === goal ? null : find('change')) ?? find('platform') ?? from;
+  // same: are both stations behind the same gates? paid: did they go in through those here already?
+  const same = inside(here, goal), paid = gates ? gates === 'behind' : at.platform;
+  if (gates === 'far' || (gates === 'before' && !same)) return find('walk') ?? from;
+  if (!same) return todo('out') ?? find('walk') ?? from;
+  return (paid ? null : todo('ticket') ?? todo('in')) ?? (here === goal && !way ? null : find('change')) ?? find('platform') ?? from;
 }

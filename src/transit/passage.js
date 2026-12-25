@@ -6,7 +6,7 @@
 import { stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
-import { Rooms } from './rooms.js';
+import { Rooms, floorOf } from './rooms.js';
 import { KL_SENTRAL } from './walks/klsentral.js';
 import { PASAR_SENI } from './walks/pasarseni.js';
 import { PLAZA_RAKYAT } from './walks/plazarakyat.js';
@@ -27,6 +27,7 @@ export class Passage extends Rooms {
     const built = plan.build(two, layouts), { parts, signs, frames = [] } = built;
     super(two, parts, [...two, ...frames]);
     this.plan = { ...plan, ...built };
+    this.outs = new Map(); // see exitOf()
     this.layouts = layouts;
     this.lay(built);
     this.signs = signs;
@@ -52,16 +53,23 @@ export class Passage extends Rooms {
     this.links = this.points.map(() => []); // from where one gets to each point
     const link = (row, back) => {
       for (let i = 1; i < row.length; i++) {
-        const a = this.at.get(row[i - 1]), b = this.at.get(row[i]), flat = Math.hypot(a.x - b.x, a.z - b.z), high = Math.abs(a.y - b.y);
-        const g = { metres: Math.hypot(flat, high), seconds: flat / PACE + high * CLIMB };
+        const a = this.at.get(row[i - 1]), b = this.at.get(row[i]), g = { metres: Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z), seconds: this.time(a, b) };
         this.links[b.i].push({ to: a.i, ...g });
         if (back) this.links[a.i].push({ to: b.i, ...g });
       }
     };
     for (const row of links) link(row, true);
     for (const row of oneWay) link(row, false);
-    for (const p of this.parts) p.points = p.at.map((id) => this.at.get(id));
+    for (const p of this.parts) {
+      p.points = p.at.map((id) => this.at.get(id));
+      if (this.within(p)) for (const q of p.points) q.home = this.home(p); // the station in whose rooms it lies
+    }
     this.found = new Map();
+  }
+
+  // Seconds to walk straight from one place to another.
+  time(a, b) {
+    return Math.hypot(a.x - b.x, a.z - b.z) / PACE + Math.abs(a.y - b.y) * CLIMB;
   }
 
   // What a station's file puts into the raised hall is only known once that is drawn: from then on the way leads around it.
@@ -76,9 +84,23 @@ export class Passage extends Rooms {
     return this.stations[part.home ?? part.f];
   }
 
+  // Is a part one of the rooms of its station, or does it only lead there?
+  within({ leg, own = false }) {
+    return leg === undefined || own;
+  }
+
   // The part of the way somebody is in, or null.
   part(x, y, z) {
     return Math.abs(x - this.x) > this.r || Math.abs(z - this.z) > this.r ? null : super.part(x, y, z);
+  }
+
+  // Where are the ticket gates for somebody in a part? 'behind' them: they went through. 'before' them: outside, in the room where these
+  // gates stand. 'far': outside, between the gates of two stations. null: the part does not tell, see OnFoot.
+  gates({ f, leg, platform, unpaid, row }, x, z) {
+    if (unpaid === undefined && platform === undefined) return null;
+    const st = this.frames[f], out = row === undefined ? unpaid : (x - st.x) * st.tx + (z - st.z) * st.tz < row === unpaid;
+    if (!out) return 'behind';
+    return leg === undefined || row !== undefined ? 'before' : 'far';
   }
 
   // From every point the next one on the way to a goal, and what is left from there.
@@ -120,18 +142,31 @@ export class Passage extends Rooms {
     return p;
   }
 
-  // Somebody on a piece of a way is past the point p that first() gave, but something beside them hides the next one, a stall or a
-  // column: the place in the middle of the way to go to, a little ahead or, right behind a column, a step back. Null where p itself is right.
+  // Somebody on a piece of a way is past the point p that first() gave, but something beside them hides the next one, a stall, a column
+  // or the railing of the stairs: the place to go to before it. Null where p itself is right.
+  // clear(p, from): is nothing in between? Without from: from the player on.
   aside(part, p, goal, x, y, z, clear) {
     if (part.leg === undefined) return null;
     const next = this.points[this.to(goal).next[p.i]];
     if (!next || !passed(p, next, x, y, z, Infinity)) return null;
-    const dx = next.x - p.x, dy = next.y - p.y, dz = next.z - p.z, long = Math.hypot(dx, dz), t = ((x - p.x) * dx + (z - p.z) * dz) / (long * long);
-    for (const ahead of [2, 1, 0, -1, -2]) {
-      const k = Math.min(1, Math.max(0, t + ahead / long)), q = { x: p.x + dx * k, y: p.y + dy * k, z: p.z + dz * k, i: p.i };
-      if (clear(q)) return q;
-    }
-    return null;
+    const dx = next.x - p.x, dz = next.z - p.z, long = Math.hypot(dx, dz), t = ((x - p.x) * dx + (z - p.z) * dz) / (long * long), side = ((x - p.x) * dz - (z - p.z) * dx) / (long * long);
+    // Some metres ahead: in the middle of the way, or as far beside it as they are now
+    const at = (ahead, beside) => {
+      const k = Math.min(1, Math.max(0, t + ahead / long)), q = { x: p.x + dx * k + dz * beside, y: 0, z: p.z + dz * k - dx * beside, i: p.i };
+      q.y = this.floor(part, q.x, q.z);
+      return q;
+    };
+    const middle = (ahead) => { const q = at(ahead, 0); return clear(q) ? q : null; };
+    // Between a railing or a column and the wall: straight on, to where one can see the next point or the middle.
+    const beside = () => {
+      for (let ahead = 1; ahead < (1 - t) * long + 1; ahead++) {
+        const q = at(ahead, side);
+        if (!clear(q)) return null;
+        if (clear(next, q) || clear(at(ahead, 0), q)) return q;
+      }
+      return null;
+    };
+    return middle(2) ?? middle(1) ?? middle(0) ?? beside() ?? middle(-1) ?? middle(-2);
   }
 
   // The goal of the exit that is best for a place in the street, of the station a part belongs to. Where the hall below has only one
@@ -148,10 +183,14 @@ export class Passage extends Rooms {
     return best;
   }
 
-  // The exit that a goal means, or null where it is none.
+  // The exit that a goal means, or null where it is none. The guide asks for it at every picture, so it is made only once.
   exitOf(goal) {
-    const f = goal[0] === 'x' ? 1 : /^o\d/.test(goal) ? 0 : -1;
-    return f < 0 ? null : { station: this.stations[f].id, exit: Number(goal.slice(1)) };
+    let exit = this.outs.get(goal);
+    if (exit === undefined) {
+      const f = goal[0] === 'x' ? 1 : /^o\d/.test(goal) ? 0 : -1;
+      this.outs.set(goal, (exit = f < 0 ? null : { station: this.stations[f].id, exit: Number(goal.slice(1)) }));
+    }
+    return exit;
   }
 
   // Can somebody who comes in there get to a platform without going back below the street?
@@ -180,6 +219,15 @@ export class Passage extends Rooms {
     if (a === b) return null;
     const way = this.to(b), i = this.plan.goals[a].map((id) => this.at.get(id).i).reduce((p, q) => (way.seconds[q] < way.seconds[p] ? q : p));
     return { seconds: way.seconds[i], metres: way.metres[i] };
+  }
+
+  // The same for somebody who only wants to come to the other station: from the platform or the hall of one to where the rooms of the
+  // other begin.
+  over(a, b, platform) {
+    const [from, goal] = [a, b].map((st) => this.plan.platforms[this.stations.indexOf(st)][0]), way = this.to(goal), points = this.chain(this.nearestOf(from, goal), goal);
+    const halls = this.parts.filter((p) => p.platform === undefined && p.y2 === undefined);
+    const i = (platform ? points[0] : points.find((p) => halls.some((q) => q.points.includes(p)))).i, end = points.find((p) => p.home === b).i;
+    return { seconds: way.seconds[i] - way.seconds[end], metres: way.metres[i] - way.metres[end] };
   }
 
   // What to do in a part of the way, in one short sentence. train: 'Ampang Line to Ampang'.
@@ -242,22 +290,23 @@ export class Passage extends Rooms {
 
   // What the game has to know about somebody in a part of the way: whether they are below the ground, how
   // dark it is, what has to be drawn and how high the camera may go. The change between the city and the
-  // rooms below happens in the closed stairs, where both are drawn.
-  look(part, x, y, z) {
+  // rooms below happens in the closed stairs, where both are drawn. What counts is the step below them, not how high they jump.
+  look(part, x, z) {
     const { now } = this, st = this.frames[part.f], dx = x - st.x, dz = z - st.z;
-    const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
+    const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx, y = floorOf(part, u, v);
     const top = part.top ?? (part.deep ? Infinity : -Infinity); // where the street begins
     now.room = y < top;
     now.dark = part.top ? 1 - smooth(part.top - 6, part.top + 1.5, y) : part.deep ? 1 : 0;
-    now.deep = part.deep || !!part.top || !!part.hole;
-    now.open = !part.deep || !!part.top || seesOut(part, u, v);
+    const through = seesThrough(part, u, v);
+    now.deep = part.deep || !!part.top || !!part.hole || through;
+    now.open = !part.deep || !!part.top || through;
     this.from(part, x, z);
     return now;
   }
 }
 
-// Is the city seen from a place in the rooms below, up the stairs that lead there?
-function seesOut({ sees }, u, v) {
+// Does one see along stairs from a place in the rooms below into the city, or from above into the rooms below?
+function seesThrough({ sees }, u, v) {
   if (sees) for (let i = 0; i < sees.length; i++) if (Math.hypot(u - sees[i][0], v - sees[i][1]) < sees[i][2]) return true;
   return false;
 }
@@ -286,17 +335,23 @@ function passed(a, b, x, y, z, wide = CLOSE) {
   return t > 0 && t < 1 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < wide && Math.abs(a.y + (b.y - a.y) * t - y) < 1.5;
 }
 
-// The ways on foot of a network, by station number. They are worked out once.
+// The ways on foot of a network, by station number. They are worked out once. A station can only have one so far.
 const known = new WeakMap();
 export function passages(stations) {
   let out = known.get(stations);
-  if (out) return out;
-  known.set(stations, (out = new Map()));
+  if (!out) for (const ways of waysOneByOne(stations)) out = ways;
+  return out;
+}
+
+// The same, one after the other, for the start of the page: after each of them there can be a break.
+export function* waysOneByOne(stations) {
+  const out = new Map();
   for (const plan of PLACES) {
     const p = new Passage(plan, stations);
     for (const st of p.stations) out.set(st.id, p);
+    yield out;
   }
-  return out;
+  known.set(stations, out);
 }
 
 // The number on the sign of a platform. Where nobody looked it up, the directions are only counted.

@@ -20,6 +20,7 @@ const { low, high, passage, Walk } = walkTests('KG15', 'KJ15', {
   ],
   numbers: [{ Kajang: 1, 'Kwasa Damansara': 2 }, { Gombak: 1, 'Putra Heights': 2 }],
   metres: [380, 560], seconds: [280, 520],
+  into: ['main hall'],
 });
 
 // The rows of ticket gates on a way: where something as high as a hand is close by on both sides, and free above it.
@@ -73,7 +74,9 @@ test('KL Sentral: who changes to the airport train or the monorail is led into t
     const goal = by(code), q = [0, 1].map((d) => stop(id, d, goal)).find((s) => s && s.i < line(id).stops[s.d].length - 1), train = { line: q.line.index, d: q.d, towards: q.line.ends[q.d] };
     for (const [st, u, v, over] of [[low, -30, 3.4, ['corridor', 'walkway']], [low, 26, -3.4, ['lobby', 'entrance']], [high, 26, 4.6, ['gates', 'arcade']]]) {
       const route = { legs: [planner.changeLeg(st, goal), { ...train, kind: 'wait', station: goal.id, seconds: 60 }, { ...train, kind: 'ride', stations: [goal.id, by(to).id], seconds: 600 }], to: { station: by(to).id }, end: { name: by(to).name }, total: 1000 };
-      const walk = new Walk(st, u, v, st.y + 1.05), { guide, travel, game } = walk, said = new Set(), how = `from ${st.name} to the ${name}`;
+      const walk = new Walk(st, u, v, st.y + 1.05), { guide, travel, game } = walk, said = new Set(), how = `from ${st.name} to the ${name}`, change = { ...route, legs: route.legs.slice(0, 1) };
+      guide.start(change);
+      const { left } = guide;
       guide.start(route);
       for (;;) {
         guide.update(1 / 30);
@@ -83,6 +86,8 @@ test('KL Sentral: who changes to the airport train or the monorail is led into t
         walk.step(guide.target.x, guide.target.z);
         walk.bright();
       }
+      guide.start(change);
+      assert.ok(left > 90 && guide.left < 3, `${how}: ${left.toFixed(0)} s at the start, and still ${guide.left.toFixed(0)} s where one changes`);
       for (const part of over) assert.ok(walk.parts.includes(part), `${how}: not over ${part}: ${walk.parts.join(', ')}`);
       for (const text of said) assert.doesNotMatch(text, /LRT|MRT|number/, how);
       assert.deepEqual(game.hints.map((h) => h.text), [`Change to ${name}`], how);

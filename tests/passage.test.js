@@ -242,6 +242,7 @@ test('from the street every entrance leads into the hall above the platform', as
     await picture(game);
     assert.equal(partOf(game), 'hall', `by exit ${e.name}`);
     assert.ok(below() && game.travel.room.st === KJ, `by exit ${e.name}`);
+    assert.equal(game.travel.foot.gates, 'behind', 'the gates came up as pictures on the way down');
     assert.equal(game.dark, 1);
     assert.deepEqual(game.asked, []);
   }

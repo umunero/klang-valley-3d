@@ -147,4 +147,8 @@ test('the step on the way follows where the player is', () => {
   const r = free.legs.findIndex((g) => g.kind === 'ride');
   const arrive = free.legs[r].stations.at(-1);
   assert.equal(f[stepAt(network, f, free, r + 1, { station: arrive, platform: true })].kind, 'change');
+  // Where the trip ends at the other station behind the same gates one walks over first, and goes out there.
+  const last = best('KJ10', 'AG7'), l = lesson(network, last).steps, to = last.legs.findLastIndex((g) => g.kind === 'ride');
+  const over = (code) => l[stepAt(network, l, last, to + 1, { station: by(code).id, platform: false, gates: 'behind' })].kind;
+  assert.deepEqual([over('KJ13'), over('AG7')], ['walk', 'out']);
 });

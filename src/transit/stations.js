@@ -156,6 +156,7 @@ export class Stations {
   // that somebody is on, if any: it needs both of its stations, however far away they are.
   update(x, z, walk = null) {
     const idle = !this.job || this.job.over;
+    this.walk = walk;
     const { shells, halls } = this.quality; // metres from which the outside and the inside are shown
     let best = null, near = Infinity, part = '';
     for (const s of this.list) {
@@ -406,7 +407,8 @@ export class Stations {
   // is not behind the player: in a train, or when they look through their own eyes.
   aside(dt, eye, { x, y, z }) {
     for (const s of this.list) {
-      if (!s.inner?.ready || s.away > 40) continue;
+      // Some boards of a way on foot hang far from the station they belong to.
+      if (!s.inner?.ready || (s.away > 40 && !(this.walk && s.passage === this.walk))) continue;
       for (const { userData: { hanging } } of s.inner.objects) {
         if (eye) hanging?.update(dt, true, eye.x - s.x, eye.y - s.st.y, eye.z - s.z, x - s.x, y - s.st.y, z - s.z);
         else hanging?.update(dt, false);
