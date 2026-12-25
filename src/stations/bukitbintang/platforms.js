@@ -9,6 +9,7 @@ import { pieces } from '../hall/outline.js';
 import { board, boardAcross } from '../parts.js';
 import { DOORS, ROOM, at, kit, ramp, range } from './kit.js';
 import { BLACK, CEILINGS, COLUMNS, FLOORS, HALL_RED, LIFT, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
+import { LAMPS, mirrorMaterial } from './mirror.js';
 import { redWall } from './redwall.js';
 import { ABOVE, openings, railings, shaft } from './shaft.js';
 import { TALL, WIDE } from './signs.js';
@@ -18,7 +19,7 @@ const BACK = PLATFORM.doors - RED; // how deep the room is
 
 // Colours, by eye.
 const WHITE = 0xdedfdc, FASCIA = 0xb4b2ac, FRAME = 0x24272a, PANE = 0x0b0c0f, SKIRT = 0x141416, STRIPE = 0xc4261f, JOINT = 0x55524c;
-const GRANITE = 0xb4b3af, BLACKSTONE = 0x1a1b1c, CREAM = 0xe2e1da, GROOVE = 0x4c4844, STEEL = 0xa7a8a6;
+const GRANITE = 0xa8a6a1, BLACKSTONE = 0x1a1b1c, CREAM = 0xe2e1da, GROOVE = 0x4c4844, STEEL = 0xa7a8a6;
 const PANEL = 0xa3a09a, SLAT = 0xbdae9d, SLATSIDE = 0x514b46, DARK = 0x1b1b1b, LAMP = 0xfff8ea;
 
 // The platform doors: half of an opening with its frame, how high it is, and the metal above it.
@@ -27,12 +28,16 @@ const COLUMN = { half: 0.885, deep: 0.85 };
 // Along the doors the ceiling is lower and smooth. Behind it comes a dark gap, then the slats.
 const LOW = { high: DOOR.top, to: 2.4, tall: 1.9, gap: 2.53 };
 const TACTILE = [2.13, 2.43];
+// Which picture hangs between two doors without a column, and on which column: from east to west, on the lower platform and on the upper one.
+const POSTERS = [[1, 2, null, 0, 1, null, 2, 0], [0, null, 2, 1, null, 0, 1, 2]];
+const PHONE = [5, 1]; // the column with the telephone instead of a screen
+const screenOn = (level, i) => (i === PHONE[level] ? null : TALL[(i + level) % TALL.length]);
 const FLAT = [[EAST, -31], [-22.2, SHAFT.u0], [SHAFT.u1, 22.2]]; // where the lower platform has smooth panels instead of slats
 
 // ---------- the wall with the doors ----------
 
 function* doorWall(k) {
-  const { b, F, doors, plain, lit } = k, posters = k.level ? [0, null, 2, 1, null, 0, 1, 2] : [1, 2, null, 0, 1, null, 2, 0];
+  const { b, F, doors, plain, lit } = k, posters = POSTERS[k.level];
   const y = (h) => F + h, wide = 1.87;
   let from = EAST, n = 0;
   for (const m of [...doors, null]) {
@@ -96,17 +101,17 @@ function columns(k) {
     b.use(JOINT, KIND.plain, { lit: 0.5 });
     if (!plain) for (const u of [-0.62, 0.62]) k.along(c + u - 0.005, c + u + 0.005, y(2.25), y(DOOR.top), at(deep + 0.003), ROOM);
     // A screen with an advert in a black case, or a telephone for help.
-    const phone = i === (level ? 1 : 5);
+    const screen = screenOn(level, i);
     b.use(PANE, KIND.steel, { lit: 0.6 });
     k.block(c - 0.575, c + 0.575, y(0.21), y(2.19), deep, deep + 0.05, 'xXYz');
-    if (phone) {
+    if (!screen) {
       b.use(0xe0b416, KIND.paint, { lit });
       k.block(c - 0.14, c + 0.14, y(1.05), y(1.5), deep + 0.05, deep + 0.14, 'xXyYz');
       b.use(SKIRT, KIND.plain, { lit });
       k.block(c - 0.03, c + 0.03, y(1.12), y(1.44), deep + 0.14, deep + 0.18, 'xXyYz');
       board(k, 'help', [[c + 0.17, y(1.56), at(deep + 0.056)], [c - 0.17, y(1.56), at(deep + 0.056)], [c - 0.17, y(1.985), at(deep + 0.056)], [c + 0.17, y(1.985), at(deep + 0.056)]]);
     } else {
-      board(k, TALL[(i + level) % TALL.length], [[c + 0.475, y(0.31), at(deep + 0.055)], [c - 0.475, y(0.31), at(deep + 0.055)], [c - 0.475, y(2), at(deep + 0.055)], [c + 0.475, y(2), at(deep + 0.055)]]);
+      board(k, screen, [[c + 0.475, y(0.31), at(deep + 0.055)], [c - 0.475, y(0.31), at(deep + 0.055)], [c - 0.475, y(2), at(deep + 0.055)], [c + 0.475, y(2), at(deep + 0.055)]]);
       b.use(0x33363a, KIND.steel, { lit });
       if (!plain) for (const h of [2.105, 2.13, 2.155, 2.18]) k.along(c - 0.5, c + 0.5, y(h - 0.007), y(h + 0.003), at(deep + 0.053), ROOM);
     }
@@ -245,7 +250,7 @@ function split(a, c, marks) {
 const SLATS = { every: 0.35, wide: 0.075, high: 0.17, middle: 5.5 };
 function* slats(k, a, c, top) {
   const { b, F, plain, lit, level } = k, y = F + CEILINGS[level ? 'upper' : 'lower'], holes = level ? ABOVE : [];
-  b.use(DARK, KIND.plain, { lit: 0.34 });
+  b.use(DARK, KIND.screen, { lit: 0.34, tint: 1 });
   for (const q of pieces([[[a, RED], [c, RED], [c, at(LOW.to)], [a, at(LOW.to)]], ...holes])) flat(b, q.map(([u, v]) => [u, top, v]), [0, -1, 0]);
   if (plain) {
     b.use(0x7d7062, KIND.louver, { lit: 0.6 });
@@ -265,9 +270,9 @@ function* slats(k, a, c, top) {
     for (let u = a + SLATS.every / 2 + shift; u < c - SLATS.wide; u += SLATS.every) {
       if (++n % 30 === 0) yield;
       for (const [v0, v1] of free(u, d0, d1)) {
-        b.use(SLAT, KIND.screen, { lit });
+        b.use(SLAT, KIND.screen, { lit, tint: 1 });
         k.ceiling(u - SLATS.wide / 2, u + SLATS.wide / 2, v0, v1, y);
-        b.use(SLATSIDE, KIND.screen, { lit: 0.6 });
+        b.use(SLATSIDE, KIND.screen, { lit: 0.6, tint: 1 });
         k.across(u - SLATS.wide / 2, y, y + SLATS.high, v0, v1, -1);
         k.across(u + SLATS.wide / 2, y, y + SLATS.high, v0, v1, 1);
         for (const [v, to] of [[v0, ROOM], [v1, DOORS]]) k.along(u - SLATS.wide / 2, u + SLATS.wide / 2, y, y + SLATS.high, v, to);
@@ -277,8 +282,8 @@ function* slats(k, a, c, top) {
   yield;
   // Lamps in white tubes that hang between the slats, and black grilles for the air.
   const open = (u, d) => !holes.some((h) => crossed(h, u).some(([v0, v1]) => at(d) > v0 - 0.3 && at(d) < v1 + 0.3));
-  for (const u of range(a + 1.6, c - 1.6, 5.55)) {
-    for (const d of [3.6, 7]) if (open(u, d)) lamp(k, u, d, y);
+  for (let u = LAMPS.first + Math.ceil((a + 0.6 - LAMPS.first) / LAMPS.every) * LAMPS.every; u < c - 0.6; u += LAMPS.every) {
+    for (const d of LAMPS.rows) if (open(u, d)) lamp(k, u, d, y);
     b.use(0x0f0f10, KIND.louver, { lit: 0.5 });
     for (const d of [4.6, 8.4]) if (open(u + 2.8, d) && u + 3.5 < c) k.block(u + 2.35, u + 3.3, y - 0.012, y + 0.05, d - 0.25, d + 0.25, 'xXyzZ');
   }
@@ -298,9 +303,7 @@ function crossed(ring, u) {
 function lamp(k, u, d, y) {
   const { b } = k;
   b.use(0xdedbd3, KIND.plain, { lit: 0.8 }).tube([u, y - 0.09, at(d)], [u, y + 0.14, at(d)], 0.085, 0.085, 12, false);
-  b.use(0xf6f3ea, KIND.plain, { lit: 1 });
-  k.block(u - 0.06, u + 0.06, y - 0.088, y - 0.08, d - 0.06, d + 0.06, 'y');
-  b.use(LAMP, KIND.plain, { glow: 1 }).tube([u, y - 0.086, at(d)], [u, y - 0.08, at(d)], 0.072, 0.072, 12);
+  b.use(LAMP, KIND.plain, { glow: 1 }).tube([u, y - 0.095, at(d)], [u, y - 0.07, at(d)], 0.07, 0.07, 12);
 }
 
 // Smooth metal panels with long dark slots, in the slots short lamps and grilles.
@@ -391,23 +394,31 @@ function* white(k) {
   k.b.use(WHITE, KIND.paint, { lit });
   yield;
   for (const [u, to] of [[EAST, 1], [WEST, -1]]) {
-    const face = wall(u, u, RED, at(0), to), door = (v, w) => {
-      b.use(0xcfc6ae, KIND.paint, { lit });
-      face(v - w / 2, v + w / 2, 0.02, 2.12, 0.012);
-      b.use(0x6d6a62, KIND.steel, { lit });
-      for (const s of [-1, 1]) face(v + s * (w / 2 + 0.03) - 0.02, v + s * (w / 2 + 0.03) + 0.02, 0, 2.17, 0.016);
-      face(v - w / 2 - 0.05, v + w / 2 + 0.05, 2.12, 2.17, 0.016);
-      b.use(STEEL, KIND.steel, { lit });
-      k.b.box(u + to * 0.012, u + to * 0.07, y(1.0), y(1.05), v - w / 2 + 0.06, v - w / 2 + 0.2);
-      boardAcross(k, 'staff', u + to * 0.03, y(1.52), v, 0.42, 0.112, to);
-    };
-    door(at(4.2), 0.95);
-    // The hose for the fire brigade, and the telephone.
-    boardAcross(k, 'hose', u + to * 0.03, y(1.35), at(6.4), 0.3, 0.43, to);
+    const face = wall(u, u, RED, at(1.9), to), put = (d0, d1, h0, h1, off) => face(at(d1), at(d0), h0, h1, off);
+    // The way into the tunnel, for the staff: black glass beside the platform doors.
+    b.use(PANE, KIND.glass, { lit: 0.5 });
+    put(0, 1.9, 0.1, 2.21, 0.01);
+    b.use(FRAME, KIND.steel, { lit });
+    put(0, 1.9, 0, 0.1, 0.03);
+    for (const d of [0.06, 0.95, 1.86]) put(d - 0.04, d + 0.04, 0.1, 2.21, 0.03);
+    b.use(WHITE, KIND.paint, { lit });
+    put(0, 1.9, 2.21, top, 0);
+    // The escape door, as wide as two: a bar to push it open, a red and white notice, and the green sign above.
+    b.use(0xd9d2c2, KIND.paint, { lit });
+    put(2.9, 4.5, 0.02, 2.16, 0.012);
+    b.use(JOINT, KIND.plain, { lit: 0.5 });
+    for (const d of [2.88, 3.7, 4.52]) put(d - 0.008, d + 0.008, 0.02, 2.16, 0.016);
+    b.use(0xc9c9c6, KIND.steel, { lit });
+    for (const d of [3.29, 4.11]) k.b.box(u + to * 0.02, u + to * 0.09, y(1.0), y(1.06), at(d + 0.33), at(d - 0.33));
+    b.use(0xb52a24, KIND.paint, { lit });
+    put(3.95, 4.4, 1.3, 1.36, 0.018);
+    boardAcross(k, 'staff', u + to * 0.03, y(1.46), at(4.11), 0.42, 0.112, to);
+    boardAcross(k, 'exitRight', u + to * 0.06, y(2.36), at(3.7), 0.62, 0.19, to);
+    // The hose for the fire brigade, and the telephone in its narrow panel.
+    boardAcross(k, 'hose', u + to * 0.03, y(1.35), at(6.9), 0.3, 0.43, to);
     b.use(0xe0b416, KIND.paint, { lit });
-    b.box(u, u + to * 0.1, y(1.05), y(1.42), at(2.9) - 0.09, at(2.9) + 0.09);
-    boardAcross(k, 'help', u + to * 0.03, y(1.5), at(2.9), 0.26, 0.325, to);
-    boardAcross(k, 'exitRight', u + to * 0.06, y(2.32), at(4.2), 0.62, 0.19, to);
+    b.box(u, u + to * 0.1, y(1.02), y(1.36), at(2.4) - 0.08, at(2.4) + 0.08);
+    boardAcross(k, 'help', u + to * 0.03, y(1.46), at(2.4), 0.26, 0.325, to);
     yield;
   }
   void level;
@@ -416,6 +427,12 @@ function* white(k) {
 export const platforms = {
   whole: true,
   openings: [[], OPENINGS.upper],
+  // The surface on strong devices, see mirror.js. up: how much higher the lower rails are than the middle of the station.
+  material: ({ st, up, map, part }) => mirrorMaterial({
+    st, up, map, over: ['door2', 'door1'].map(part),
+    wide: POSTERS.flat().map((i) => (i === null ? null : part(WIDE[i]))),
+    tall: [0, 1].flatMap((level) => COLUMNS.platform.map((_, i) => screenOn(level, i)).map((name) => name && part(name))),
+  }),
   *build(t, { F, level }) {
     const floorOf = level ? FLOORS.upper : FLOORS.lower, k = kit(t, F - floorOf);
     k.F = floorOf;

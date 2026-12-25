@@ -86,7 +86,7 @@ function build(plain) {
   }
   const ms = performance.now() - from, list = [];
   const put = (m, order = 0) => { if (m) { m.renderOrder = order; scene.add(m); list.push(m); } };
-  put(meshOf(b, materials.room));
+  put(meshOf(b, plain ? materials.room : (materials.mirror ??= platforms.material({ st: { x: 0, y: 0, z: 0, tx: 1, tz: 0 }, up: 0, map: own.sheets[2].map(false), part: own.part }))));
   put(boards.mesh(own.lit));
   if (below.idx.length) put(below.mesh(own.below));
   put(ads.mesh(materials.poster));

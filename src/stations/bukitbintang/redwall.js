@@ -8,6 +8,7 @@ import { KIND } from '../../world/build.js';
 const ROW = 0.2855, CELL = 1.217, SLANT = 0.4945; // how high a row is, how long a cell, and how much further east the next row begins
 const FROM = 31.87, LOW = 0.225; // where the first cell begins on the floor of the upper platform, and the first row above it
 const JOINT = 0.006;
+export const PATTERN = { row: ROW, cell: CELL, slant: SLANT, from: FROM, low: LOW }; // for mirror.js
 
 // Corners of the pattern: j cells to the east, k rows up. Gives [along the platform, up from the floor of the upper platform].
 const corner = (j, k) => [FROM - CELL * j - (SLANT / ROW) * LOW - SLANT * k, LOW + ROW * k];
@@ -15,9 +16,9 @@ const corner = (j, k) => [FROM - CELL * j - (SLANT / ROW) * LOW - SLANT * k, LOW
 // The three kinds of panel: where in the piece of the pattern they begin, how many cells and rows they have, their colour, and how far
 // their four corners stand out from the wall: low east, low west, high west, high east. The wall is folded forward and back.
 const PANELS = [
-  { j: 3, k: 0, cells: 2, rows: 1, color: 0x31100f, out: [0.012, 0.012, 0.012, 0.012], glass: true },
-  { j: 5, k: 0, cells: 2, rows: 2, color: 0xa5231e, out: [0.075, 0.045, 0.03, 0.06] },
-  { j: 7, k: 0, cells: 1, rows: 2, color: 0xb82f29, out: [0.035, 0.075, 0.085, 0.045] },
+  { j: 3, k: 0, cells: 2, rows: 1, color: 0x2c1312, out: [0.012, 0.012, 0.012, 0.012], glass: true },
+  { j: 5, k: 0, cells: 2, rows: 2, color: 0x8c2623, out: [0.075, 0.045, 0.03, 0.06] },
+  { j: 7, k: 0, cells: 1, rows: 2, color: 0x9e332d, out: [0.035, 0.075, 0.085, 0.045] },
 ];
 
 // Cuts an outline of [u, y, out] at a line: keeps what lies on the side where at() is not negative.
