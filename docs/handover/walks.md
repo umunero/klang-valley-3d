@@ -80,9 +80,13 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
   stations (3,540 boards looked at). Over the platforms of raised stations that is the roof that was really drawn (`s.roofAt`, from pull request 23), elsewhere
   the ceiling. The file of a station has nothing to say for it.
 - **No slits in the stairs.** Beside every escalator to the street one looked down on the road through a gap of 5 cm (`tests/slits.test.js`).
+- **The arrow leads on, never back.** Whoever stood beside a stall, a travelator or a column was sent back to the beginning of that piece, up to
+  40 m, because the arrow could not see the next corner. Now it leads to the middle of the way and on.
+- **No place between two rooms.** The rooms of two pieces met in a line, and for one picture somebody could be in neither of them.
+- **The names of all stations fit on narrow phones.** At 320 pixels 39 names were cut at the top left, held sideways 48.
 - No bench stands where people come up the stairs to a platform.
 - A building of the map can be cut open, on the ground, raised, and across the edge of a map tile.
-- `travelator`, `gates` and `sides` in `src/stations/parts.js`.
+- `travelator`, `gates` and `sides` in `src/stations/parts.js`. `gates` can have the colour of the line, for the looks of the lines.
 
 ## Simplified
 
@@ -97,7 +101,12 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
 
 ## For A: joining
 
-After pull requests 10, 7 and 5. Files of other sessions that this branch changes, and why:
+**This branch comes last**, after everything in the list of `docs/handover/joining.md` (branch `exits-clear`). Tried on 25 December 2026 at 16:10 on
+top of all of it: clashes in six files, solved as in the second table, then 933 of 933 tests pass, the build works, and the three ways look right by day,
+by night and on a phone. When the others are in `main`, C can merge `main` into this branch the same way, so that the pull request shows only its own
+work.
+
+Files of other sessions that this branch changes, and why:
 
 | File | Why |
 | --- | --- |
@@ -108,9 +117,31 @@ After pull requests 10, 7 and 5. Files of other sessions that this branch change
 | `tests/pasarseni-hall.test.js`, `merdeka-hall.test.js`, `klsentral-hall.test.js`, `klsentral.test.js` | what is checked for all ways stands in `tests/walks.js` now |
 | `docs/places/` | what is walked now |
 
-- `shared/stations.js` and `tests/klsentral.test.js`: pull requests 5 and 7 are already joined here, take this version.
+What clashes, and what is right:
+
+| File | Take |
+| --- | --- |
+| `shared/stations.js` | every place from the branch that made it, plus from here: `through` at KL Sentral, the two circles of `hide` at Pasar Seni (Entrance C and the bridge) |
+| `src/city.js` | both: `game.stations.update(x, z, game.travel.foot.passage); game.landmarks.update(x, z, game.dots);` |
+| `src/stations/hall.js` | the start of `build()` from the branches of the lines, the gates from here with their colour: `gates(t, F, row, LIT, plan.gateColor)` |
+| `src/stations/README.md` | both |
+| `src/transit/stations.js` | from here `drawn(s.passage).shell(...)`, after it the last line of `weak-phones`: `this.put(s, 'outer', yield* meshing(b, this.solid), this.open)` |
+| `tests/klsentral.test.js` | this version, with the line for `KG14` of the other branch. The line for `KG16` goes when Pasar Seni has its look |
+
 - Pull requests 21 (`roof-light`) and 23 (`exits-clear`) are in this branch too, because 23 and the walks change the same lines of `src/transit/stations.js`.
   Both measured how high the roof is over a board. Here is one version of it: the one of pull request 23 for the platforms, this one for halls and ways.
+
+## Checked
+
+- `npm test`: 642 of 642, `npm run build`. New tests walk all three ways in both directions, with the guide and by the signs alone, from the train
+  and from the street, and also from places where nobody should stand. They look for holes in the walls, wrong or hidden signs, corners without a sign,
+  arrows that lead back, places between two rooms, and things of the map in the way.
+- Once with a script, at all 175 stations: 1,780 walks with the guide (2 end at a wall, at Exit C of the monorail station Hang Tuah, as before), 3,540
+  hanging boards, 1,052 stairs.
+- Looked at in the game: all three ways in both directions, by day and by night, on "high" and "lowest", from inside and from the street. The screen of a
+  phone with the guide on, 320 x 568 and 390 x 844. The lesson of six trips over these places on 320 x 568.
+- Work per picture beside the ways on "lowest": 0.02 to 0.14 ms more on this PC (0.4 to 0.5 ms before), 6 more things to draw at KL Sentral. The longest
+  piece of work while the rooms are made: 2.3 ms (1.2 ms before).
 
 ## Not checked
 
