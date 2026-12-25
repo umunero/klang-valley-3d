@@ -59,11 +59,11 @@ Checked:
 
 - The tests: the walk from both exits to both platforms and back with the guide, the exits against OpenStreetMap, the bridge (its lines, its height
   at the door, its slopes, its piers clear of roads, paths, houses and water, room under it over a road).
-- The game, on "auto" and on "lowest": the front from Jalan Bangsar, both platforms, the hall, the bridge inside and from outside and its end, by day
+- The game, on "auto" (it was "medium" on this Mac) and on "lowest": the front from Jalan Bangsar, both platforms, the hall, the bridge inside and from outside and its end, by day
   and by night.
 - Somebody walked the whole bridge in the game on "lowest", from the hall door to the glass doors: 25 pieces, no fall, no stop.
 
-**Not checked:** on a real phone; on the levels "low" and "medium"; a train arriving at the platforms; the guide on the bridge (it only leads to the
+**Not checked:** on a real phone; on the levels "high" and "low"; a train arriving at the platforms; the guide on the bridge (it only leads to the
 exits). **Not known:** the names of the exits (the LRT has no letters for them on the boards seen, so the game's A and B are its own); the real
 heights of the bridge; what holds up the long span over the roads; the inside of the bridge's end. The covered walkway along Jalan Bangsar (a barrel
 roof in silver [SV 2025]) is not built, because its place is not known.

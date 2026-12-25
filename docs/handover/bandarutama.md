@@ -57,6 +57,6 @@ No file in `src/transit/`, `src/world/` or `src/core/` was changed. No shape com
 ## Checked
 
 `npm test` and `npm run build` pass on this branch (see the pull request for the numbers). In the game: the station from both sides, the hall,
-both doors, both links inside and out, their ends, the stairs and the bus stops, by day and night, on "auto" and "lowest"; both links walked in the game
+both doors, both links inside and out, their ends, the stairs and the bus stops, by day and night, on "auto" (it was "medium" on this Mac) and "lowest"; both links walked in the game
 on "lowest" in both directions, and the guide's way from each exit to each platform and back, with the walls of the real map.
-Not checked: real phone, Safari, Firefox, the levels "low" and "medium", `npm run check:devices` (by the order of the lead).
+Not checked: real phone, Safari, Firefox, the levels "high" and "low", `npm run check:devices` (by the order of the lead).

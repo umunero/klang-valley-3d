@@ -75,12 +75,12 @@ Checked:
   start of each link (the floor of the link begins inside the wall, so that nobody falls at the door); the lines of the links; the end of
   each link at a wall of the map; the piers clear of roads, paths, houses and water; room for vehicles under the links where they cross a road; the map's old
   footway to the car park gone.
-- The game, on "auto" and on "lowest": the station from the highway side and from the lane, the hall with its two doors, both links inside and
+- The game, on "auto" (it was "medium" on this Mac) and on "lowest": the station from the highway side and from the lane, the hall with its two doors, both links inside and
   from outside and their ends, the stairs, the bus stops, by day and by night.
 - In the game on "lowest" somebody walked both links from the hall door to the end wall and back, and the guide's way from each exit to each
   platform and back, with the walls of the real map: no fall, no stop.
 
-**Not checked:** on a real phone; on the levels "low" and "medium"; a train arriving at the platforms; the guide on the links (it only leads to the
+**Not checked:** on a real phone; on the levels "high" and "low"; a train arriving at the platforms; the guide on the links (it only leads to the
 exits). **Not known:** the real heights of both links; what holds them up; the names of the exits on the boards (the data has A and B from OSM, and
 the game uses them); the inside of the mall behind the end wall. The shop signs on the block of 1 Utama E are made up by the world's generator
 (for example a hairdresser and a stationer): they are **not** the real shops, see the hand-over.

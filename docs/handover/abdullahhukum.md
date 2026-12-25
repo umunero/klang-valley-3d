@@ -48,5 +48,5 @@ No file in `src/transit/`, `src/world/` or `src/core/` was changed.
 ## Checked
 
 `npm test` and `npm run build` pass on this branch (see the pull request for the numbers). In the game: both platforms, the hall, the front, the
-bridge inside and out, by day and night, on "auto" and "lowest"; the whole bridge walked in the game on "lowest".
-Not checked: real phone, Safari, Firefox, the levels "low" and "medium", `npm run check:devices` (by the order of the lead).
+bridge inside and out, by day and night, on "auto" (it was "medium" on this Mac) and "lowest"; the whole bridge walked in the game on "lowest".
+Not checked: real phone, Safari, Firefox, the levels "high" and "low", `npm run check:devices` (by the order of the lead).
