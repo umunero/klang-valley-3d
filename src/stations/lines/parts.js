@@ -189,13 +189,38 @@ export function machines(t, kind, x0, n, look = {}, z = 0) {
 
 // ---------- counters ----------
 // counter(t, kind, x0, x1, look) draws an office for the customers against the wall, from x0 to x1. kind: 'booth' (glass on all
-// sides, a coloured band over it and a roof) or 'desk' (a closed cabin with a window and a hood). look: base fascia stripe frame top
-// glass roof lamp (colours), d (how deep), sign (a board of the file for the band). Returns how deep it is.
-// How deep each kind of counter is, with its step for people, when it has no other size.
-export const COUNTER = { booth: 2.1, desk: 1.5 };
+// sides, a coloured band over it and a roof), 'desk' (a closed cabin with a window and a hood) or 'window' (flat, for halls on the
+// ground: a window in a panel of the wall, with a shelf, a band and a lamp). look: base fascia stripe frame top glass roof lamp
+// (colours), d (how deep), sign (a board of the file for the band). Returns how deep it is, with its step or shelf.
+// How deep the body of each kind is when the file has no other size, what is in front of it (a step, a shelf), and how wide it is.
+export const COUNTER = { booth: 2.1, desk: 1.5, window: 0.55 };
+const STEP = { booth: 0.1, desk: 0.35, window: 0.3 };
+export const COUNTER_WIDE = { booth: 3.6, desk: 3.6, window: 2.4 };
+// How much room a counter takes in all, from the wall to the front of its step.
+export const room = (kind, look = {}) => (look.d ?? COUNTER[kind]) + STEP[kind];
 
 export function counter(t, kind, x0, x1, look = {}) {
   const { b, g, plain } = t, o = mix('counter', look), m = (x0 + x1) / 2;
+  if (!COUNTER[kind]) throw new Error(`There is no kind of counter "${kind}"`);
+  if (kind === 'window') {
+    const d = o.d ?? COUNTER.window, top = 2.2, h = 2.72, w0 = x0 + 0.3, w1 = x1 - 0.3, front = d + STEP.window;
+    b.use(o.base, KIND.panel, HALL).box(x0, x1, 0, top, 0, d, 'xXZ');
+    b.use(o.fascia ?? t.color, KIND.paint, { night: 0.6, lit: 0.08 }).box(x0 - 0.04, x1 + 0.04, top, h, 0, d + 0.06);
+    b.use(o.frame, KIND.steel, HALL).box(w0 - 0.05, w1 + 0.05, 0.98, 2.1, d, d + 0.03, 'xXyYZ');
+    g.use(o.glass, KIND.glass, { glow: 0.1 }).face([[w0, 1.04, d + 0.035], [w1, 1.04, d + 0.035], [w1, 2.04, d + 0.035], [w0, 2.04, d + 0.035]]);
+    b.use(o.top, KIND.stone, HALL).box(w0 - 0.12, w1 + 0.12, 0.93, 1, d, front - 0.02);
+    if (!plain) {
+      b.use(o.top, KIND.paint, HALL).box(x0 - 0.02, x1 + 0.02, 0, 0.1, 0, d + 0.02, 'xXZ');
+      b.use(o.frame, KIND.steel, HALL).box(m - 0.02, m + 0.02, 1, 2.08, d + 0.03, d + 0.06, 'xXzZ');
+      b.use(o.lamp, 0, { glow: 0.8 }).box(w0 + 0.25, w1 - 0.25, top - 0.06, top - 0.02, d + 0.03, d + 0.2, 'yxXzZ');
+    }
+    if (o.sign) {
+      const wide = Math.min(2.6, x1 - x0 - 0.2);
+      t.sign(o.sign, m, top + 0.05, d + 0.065, wide, wide * 0.19);
+    }
+    t.stand(x0 - 0.05, x1 + 0.05, 0, front, h);
+    return front;
+  }
   if (kind === 'booth') {
     const d = o.d ?? COUNTER.booth, h = 2.95, top = 2.35;
     b.use(o.base, KIND.panel, HALL).box(x0, x1, 0, 1, 0, d, 'xXZ');
@@ -216,8 +241,8 @@ export function counter(t, kind, x0, x1, look = {}) {
       for (const p of [m - 0.9, m + 0.9]) b.box(p - 0.25, p + 0.25, 1.12, 1.46, 1.3, 1.34, 'xXYyzZ');
     }
     if (o.sign) t.sign(o.sign, m, top + 0.05, d + 0.06, Math.min(2.6, x1 - x0 - 0.3), 0.49);
-    t.stand(x0 - 0.05, x1 + 0.05, 0, d + 0.1, h);
-    return d + 0.1;
+    t.stand(x0 - 0.05, x1 + 0.05, 0, d + STEP.booth, h);
+    return d + STEP.booth;
   }
   // 'desk': solid walls, a hood, a window with a shelf, a board over it.
   const d = o.d ?? COUNTER.desk, h = 2.5;
@@ -233,44 +258,95 @@ export function counter(t, kind, x0, x1, look = {}) {
     b.use(o.lamp, 0, { glow: 0.8 }).box(w0 + 0.3, w1 - 0.3, h - 0.07, h - 0.04, d + 0.04, d + 0.1, 'yxXzZ');
   }
   if (o.sign) t.sign(o.sign, m, h + 0.16, d + 0.13, Math.min(2.6, x1 - x0), 0.49);
-  t.stand(x0 - 0.05, x1 + 0.05, 0, d + 0.35, h + 0.12);
-  return d + 0.35;
+  t.stand(x0 - 0.05, x1 + 0.05, 0, d + STEP.desk, h + 0.12);
+  return d + STEP.desk;
 }
 
 // ---------- maps of the line ----------
 // lineMap(t, kind, x, z, look) draws a lit map with a band on top. kind: 'stand' (on a dark foot, in the hall), 'wall' (a frame on a
 // wall) or 'strip' (long and low, for the wall of a platform). x: its middle. look: frame band face plinth ink (colours), board (a
-// board of the file for its face; without one the line is drawn as a row of dots), line (id of the line, like 'KJ'), w, y.
-// Returns [w, h].
-export const MAP = { stand: [0.95, 1.95], wall: [1.1, 0.72], strip: [2.6, 0.3] };
+// board of the file for its face; without one the line is drawn), line (id of the line, like 'KJ'), w and h (metres, to make it larger).
+// Returns [w, h]. mapFace(kind, look) says how large the face is, in metres: a file that paints a board for it makes that board the
+// same shape, and the board fills the whole face.
+export const MAP = { stand: [1.1, 1.95], wall: [1.5, 0.95], strip: [3, 0.42] };
 
-// The stops of a line as dots: from x0 to x1 (or from y0 to y1 up) at the face of the map. The station of the hall is large and white.
-function dots(t, o, face, [x0, y0, x1, y1], z) {
-  const { b } = t, id = o.line, line = t.s?.lines?.find((l) => l.id === id) ?? t.s?.lines?.[0];
-  const color = o.color ?? t.color ?? 0xb3203a, list = line?.stops?.[0] ?? [], n = Math.max(list.length, 2);
-  const [dx, dy] = [x1 - x0, y1 - y0], r = 0.014;
-  b.use(color, KIND.paint, { lit: 0.35, night: 0.5 }).box(Math.min(x0, x1) - 0.012, Math.max(x0, x1) + 0.012, Math.min(y0, y1) - 0.012, Math.max(y0, y1) + 0.012, z, z + 0.002, 'Z');
-  for (let i = 0; i < n; i++) {
-    const stop = list[i], p = i / (n - 1), [x, y] = [x0 + dx * p, y0 + dy * p];
-    const here = stop?.station === t.s?.st, swap = stop && new Set(stop.station.stops.map((q) => q.l)).size > 1;
-    if (!here && !swap && t.plain && i % 2) continue;
-    b.use(here ? 0xffffff : face, KIND.paint, { lit: 0.35, night: 0.5 }).box(x - r * (here ? 1.9 : swap ? 1.5 : 1), x + r * (here ? 1.9 : swap ? 1.5 : 1), y - r * (here ? 1.9 : swap ? 1.5 : 1), y + r * (here ? 1.9 : swap ? 1.5 : 1), z + 0.002, z + 0.004, 'Z');
-    if (here || swap) b.use(here ? color : 0x23272b, KIND.paint, { lit: 0.35, night: 0.5 }).box(x - r * (here ? 1.1 : 0.7), x + r * (here ? 1.1 : 0.7), y - r * (here ? 1.1 : 0.7), y + r * (here ? 1.1 : 0.7), z + 0.004, z + 0.006, 'Z');
+export function mapFace(kind, look = {}) {
+  const size = MAP[kind];
+  if (!size) throw new Error(`There is no kind of map "${kind}"`);
+  const w = look.w ?? size[0], h = look.h ?? size[1], band = Math.min(0.16, h * 0.14);
+  return kind === 'stand' ? [w - 0.08, h - band - 0.38 - 0.08] : [w - 0.06, h - band - 0.04];
+}
+
+// Where the n stops of a line go on a face of w by h metres: in rows that run to and fro, as many rows as make the dots largest, so
+// that the line can be thick and the dots big. The stops are shared out evenly, so no row ends with one lonely dot. Returns
+// { counts (stops in each row), dot (the width of a dot), thick (of the line), at } with the places of the stops from the middle of
+// the face, the first at the top left.
+export function wind(n, w, h) {
+  const edge = Math.min(0.1, w * 0.28, h * 0.28), aw = w - 2 * edge, ah = h - 2 * edge;
+  let best = null;
+  for (let rows = 1; rows <= Math.min(10, n); rows++) {
+    const cols = Math.ceil(n / rows), sx = cols > 1 ? aw / (cols - 1) : 0, sy = rows > 1 ? ah / (rows - 1) : 0;
+    const dot = Math.min(cols > 1 ? sx * 0.62 : 1, rows > 1 ? sy * 0.62 : 1, 0.115);
+    if (!best || dot > best.dot + 1e-9) best = { rows, dot, sy };
   }
+  const { rows, dot, sy } = best, counts = Array.from({ length: rows }, (_, r) => Math.floor(n / rows) + (r < n % rows ? 1 : 0)), at = [];
+  counts.forEach((k, r) => {
+    for (let c = 0; c < k; c++) at.push([k > 1 ? (r % 2 ? aw / 2 - (c * aw) / (k - 1) : -aw / 2 + (c * aw) / (k - 1)) : 0, rows > 1 ? ah / 2 - r * sy : 0]);
+  });
+  return { counts, dot, thick: Math.min(0.072, dot * 0.68), at };
+}
+
+// A flat disc of r metres facing the hall, with this many sides.
+function disc(b, x, y, z, r, sides) {
+  const points = [];
+  for (let i = 0; i < sides; i++) {
+    const a = ((i + 0.5) / sides) * Math.PI * 2;
+    points.push([x + Math.cos(a) * r, y + Math.sin(a) * r, z]);
+  }
+  b.face(points);
+}
+
+// The stops of a line on the face of a map, which is w by h metres around [cx, cy]: a thick line that winds in rows, a white dot with
+// a dark ring for each stop, bigger where the line meets another, and the station of the hall in a golden halo. Weak devices get
+// square dots without rings, and only every second one. Each layer lies 3 mm above the one under it.
+function dots(t, o, [cx, cy, w, h], z) {
+  const { b, plain } = t, id = o.line, line = t.s?.lines?.find((l) => l.id === id) ?? t.s?.lines?.[0];
+  const color = o.color ?? t.color ?? 0xb3203a, list = line?.stops?.[0] ?? [], stops = list.length > 1 ? list : [list[0] ?? null, null];
+  const { counts, dot, thick, at } = wind(stops.length, w, h), R = dot / 2, T = thick / 2, shine = { lit: 0.35, night: 0.5 }, layer = (k) => z + 0.003 * k;
+  b.use(color, KIND.paint, shine);
+  let first = 0;
+  counts.forEach((k, r) => { // the line: a bar along each row and a short one at each turn
+    const row = at.slice(first, first + k), xs = row.map(([x]) => x), y = row[0][1], next = at[first + k];
+    b.box(cx + Math.min(...xs) - T, cx + Math.max(...xs) + T, cy + y - T, cy + y + T, z, layer(1), 'Z');
+    if (next) b.box(cx + next[0] - T, cx + next[0] + T, cy + next[1] - T, cy + y + T, z, layer(1), 'Z');
+    first += k;
+  });
+  const sides = plain ? 4 : 8, white = { glow: 0.3, lit: 0.2 };
+  stops.forEach((stop, i) => {
+    const [x, y] = [cx + at[i][0], cy + at[i][1]], here = !!stop && stop.station === t.s?.st;
+    const swap = !!stop && (Object.keys(stop.station.codes ?? {}).length > 1 || new Set(stop.station.stops.map((q) => q.l)).size > 1);
+    if (!here && !swap && plain && i % 2) return;
+    const r = here ? R * 1.25 : swap ? R * 1.3 : R;
+    if (here) b.use(0xffc928, KIND.paint, { lit: 0.5, night: 0.6 }), disc(b, x, y, layer(2), R * 2, plain ? 4 : 12);
+    if (!plain) b.use(o.ink, KIND.paint, shine), disc(b, x, y, layer(3), r * 1.2, sides);
+    b.use(0xffffff, KIND.screen, white), disc(b, x, y, layer(4), r, sides);
+    if (here) b.use(color, KIND.paint, shine), disc(b, x, y, layer(5), r * 0.5, 8);
+    else if (swap && !plain) b.use(o.ink, KIND.paint, shine), disc(b, x, y, layer(5), r * 0.4, 8);
+  });
 }
 
 export function lineMap(t, kind, x, z, look = {}) {
-  const { b, plain } = t, o = mix('map', look), size = MAP[kind];
+  const { b } = t, o = mix('map', look), size = MAP[kind];
   if (!size) throw new Error(`There is no kind of map "${kind}"`);
-  const w = o.w ?? size[0], h = size[1], band = Math.min(0.16, h * 0.14), color = o.band ?? t.color;
+  const w = o.w ?? size[0], h = o.h ?? size[1], band = Math.min(0.16, h * 0.14), color = o.band ?? t.color, [fw, fh] = mapFace(kind, o);
   if (kind === 'stand') {
     const [foot, d] = [0.38, 0.12], top = h - band;
     b.use(o.plinth, KIND.paint, HALL).box(x - w / 2 + 0.03, x + w / 2 - 0.03, 0, foot, z, z + d, 'xXYZ');
     b.use(o.frame, KIND.paint, { night: 0.7, lit: 0.1 }).box(x - w / 2, x + w / 2, foot, top, z, z + d, 'xXZ').box(x - w / 2, x + w / 2, foot, top, z, z + d, 'yY');
     b.use(color, KIND.paint, { night: 0.7, lit: 0.12 }).box(x - w / 2, x + w / 2, top, h, z, z + d);
     b.use(o.face, KIND.screen, { glow: 0.3, lit: 0.2 }).box(x - w / 2 + 0.04, x + w / 2 - 0.04, foot + 0.04, top - 0.04, z + d, z + d + 0.006, 'Z');
-    if (o.board) t.sign(o.board, x, foot + 0.04, z + d + 0.012, w - 0.1, top - foot - 0.08);
-    else dots(t, o, o.ink, [x, foot + 0.2, x, top - 0.2], z + d + 0.006);
+    if (o.board) t.sign(o.board, x, foot + 0.04, z + d + 0.012, fw, fh);
+    else dots(t, o, [x, foot + 0.04 + fh / 2, fw, fh], z + d + 0.006);
     t.stand(x - w / 2, x + w / 2, z, z + d, h);
     return [w, h];
   }
@@ -278,23 +354,38 @@ export function lineMap(t, kind, x, z, look = {}) {
   b.use(o.frame, KIND.paint, { night: 0.7, lit: 0.1 }).box(x - w / 2, x + w / 2, y, y + h, z, z + d, 'xXyYZ');
   b.use(color, KIND.paint, { night: 0.7, lit: 0.12 }).box(x - w / 2, x + w / 2, y + h - band, y + h, z + d, z + d + 0.004, 'Z');
   b.use(o.face, KIND.screen, { glow: 0.3, lit: 0.2 }).box(x - w / 2 + 0.03, x + w / 2 - 0.03, y + 0.03, y + h - band - 0.01, z + d, z + d + 0.006, 'Z');
-  if (o.board) t.sign(o.board, x, y + 0.03, z + d + 0.012, w - 0.06, h - band - 0.04);
-  else dots(t, o, o.ink, kind === 'strip' ? [x - w / 2 + 0.15, y + (h - band) / 2, x + w / 2 - 0.15, y + (h - band) / 2] : [x - w / 2 + 0.12, y + (h - band) / 2, x + w / 2 - 0.12, y + (h - band) / 2], z + d + 0.006);
+  if (o.board) t.sign(o.board, x, y + 0.03, z + d + 0.012, fw, fh);
+  else dots(t, o, [x, y + 0.03 + fh / 2, fw, fh], z + d + 0.006);
   return [w, h];
 }
 
 // ---------- the free places at the end walls ----------
 // ends(look) is a whole `ends` of a ticket hall: in the widest place an office, then ticket machines, a map and adverts; in the others
-// machines, a map and adverts. look: { counter: { kind, ...}, machines: { kind, count, sign, reload: { colours } , ...}, map: { kind, ...},
+// machines, a map and adverts. look: { counter: { kind, ...}, machines: { kind, count, sign, soffit: colour, reload: { colours } , ...}, map: { kind, ...},
 // steps: 'name of a board of the file', adverts: true }. Leave a key out, or set it to false, and that is not made. reload: one machine
-// for the card after the row of ticket machines.
+// for the card after the row of ticket machines. soffit: a band in this colour over the row. The counter is of the kind that the file
+// asks for where the place is deep enough (2.4 m in halls above the ground), and of the next flatter kind where it is not: a hall on
+// the ground (1.2 m) gets a 'window'. Adverts: a few large posters, four at the most in a place, and no two places begin with the same one.
+const KINDS = ['booth', 'desk', 'window']; // from the deepest to the flattest
+
+// The counter that fits a place: the one the file asked for, or the next flatter one. Without one that fits, nothing.
+function office(want, deep, wide) {
+  const from = KINDS.indexOf(want.kind);
+  if (from < 0) throw new Error(`There is no kind of counter "${want.kind}"`);
+  for (const kind of KINDS.slice(from)) {
+    const look = kind === want.kind ? want : { ...want, kind, d: undefined, w: undefined }, w = look.w ?? COUNTER_WIDE[kind];
+    if (deep >= room(kind, look) + 0.1 - 1e-9 && wide > w + 4.4) return { look, w };
+  }
+  return null;
+}
+
 export const ends = (look = {}) => function* (t, { n, wide, deep }) {
   const { sign, plain } = t, left = -wide / 2 + 0.15, right = wide / 2 - 0.15;
   let x = left;
-  if (look.counter && !n && wide > 8 && deep >= (look.counter.d ?? COUNTER[look.counter.kind]) + 0.1) {
-    const w = look.counter.w ?? 3.6;
-    counter(t, look.counter.kind, x, x + w, look.counter);
-    x += w + 0.6;
+  const mine = look.counter && !n && office(look.counter, deep, wide);
+  if (mine) {
+    counter(t, mine.look.kind, x, x + mine.w, mine.look);
+    x += mine.w + 0.6;
     yield;
   }
   const m = look.machines;
@@ -302,6 +393,7 @@ export const ends = (look = {}) => function* (t, { n, wide, deep }) {
     const w = SIZE[m.kind][0] + 0.04, many = Math.min(m.count ?? 3, Math.floor((right - x) / w));
     if (many > 0) {
       let x1 = machines(t, m.kind, x, many, m);
+      if (m.soffit) t.b.use(m.soffit, KIND.paint, HALL).box(x - 0.1, x1 + 0.1, 2.3, 2.9, 0, 0.85, 'xXyYZ'); // a band over the row, high above heads
       if (m.sign && x1 - x > 0.9) sign(m.sign, (x + x1) / 2, 2.05, 0.05, Math.min(2.4, x1 - x), Math.min(2.4, x1 - x) / 8);
       // One more for the card, if there is room.
       if (m.reload && right - x1 > SIZE.reload[0] + 0.3) x1 = machines(t, 'reload', x1 + 0.3, 1, { ...m.reload, w: undefined });
@@ -309,7 +401,7 @@ export const ends = (look = {}) => function* (t, { n, wide, deep }) {
       yield;
     }
   }
-  if (look.map && right - x > MAP[look.map.kind][0] + 0.3 && (n % 2 === 0 || !m)) {
+  if (look.map && right - x > (look.map.w ?? MAP[look.map.kind][0]) + 0.3 && (n % 2 === 0 || !m)) {
     const w = look.map.w ?? MAP[look.map.kind][0];
     lineMap(t, look.map.kind, x + w / 2, look.map.kind === 'stand' ? 0.3 : 0.02, look.map);
     x += w + 0.3;
@@ -318,7 +410,11 @@ export const ends = (look = {}) => function* (t, { n, wide, deep }) {
     sign(look.steps, x + 0.8, 1.15, 0.03, 1.6, 0.72);
     x += 1.9;
   }
-  if (look.adverts !== false) for (let i = n; x + 1.1 < right; x += plain ? 2.4 : 1.2, i++) sign(i, x + 0.55, 0.65, 0.03, 0.95, 1.85);
+  if (look.adverts !== false) {
+    const space = right - x, wide = 1.05, k = Math.min(plain ? 2 : 4, Math.floor((space + 1.2) / (wide + 1.2)));
+    const pitch = k > 1 ? Math.min(3.2, (space - wide) / (k - 1)) : 0, first = [0, 4, 2, 6][n % 4]; // eight posters in the game
+    for (let j = 0; j < k; j++) sign(first + j, x + space / 2 + (j - (k - 1) / 2) * pitch, 0.5, 0.03, wide, wide * 2);
+  }
 };
 
 // ---------- the platform ----------

@@ -27,7 +27,7 @@ export default {
 
   inside: {
     floor: GREY,
-    ceiling: 0xf0f2f2,
+    ceiling: 0xb4babe,
 
     // White walls with a band of grey louvres under the ceiling. Doors keep the usual frame in the colour of the line.
     *walls({ b, usual }, { wide, high, door }) {
