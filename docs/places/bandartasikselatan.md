@@ -1,0 +1,74 @@
+# Bandar Tasik Selatan (LRT SP15, KLIA Transit KT2) and the bus terminal TBS
+
+Built on 25 December 2026 by B9. Code: `src/stations/bandartasikselatan.js` (the LRT station, the bridges, TBS and its street),
+`src/stations/bandartasikselatanerl.js` (the KLIA Transit station), the two entries `bandartasikselatan` and `bandartasikselatanerl` in
+`shared/stations.js`, the test `tests/bandartasikselatan.test.js`. What the shared code still has to do:
+[docs/handover/bandartasikselatan.md](../handover/bandartasikselatan.md).
+
+**No KTM.** The KTM Komuter station stands in the middle of this place and its trains stop here, but nothing of it is built or named on a
+board. Where the real bridge runs through the KTM ticket area, the game draws a plain covered bridge.
+
+Photos, videos, Street View and map data were only looked at. Nothing of them is in the game or in the repository. All boards are painted by us, in
+plain letters, without logos. Marks: **[R]** read off a picture by eye, **[G]** a guess, **[OSM]** from OpenStreetMap, **[W]** from the article of
+Wikipedia. "Weak" is the level "low" and "lowest".
+
+## Sources
+
+| Short | What | Date |
+| --- | --- | --- |
+| OSM | OpenStreetMap through Overpass: the station buildings (SP15 way 24375110, the ERL station way 43191005, TBS way 122345016), the entrances, the platforms, the bridges and covered footways, the bus stops and taxi bays, the car park, Menara KK | 25 December 2026 |
+| W | Wikipedia, "Bandar Tasik Selatan station": what the three stations are, their platforms, the footbridge of 95 m, TBS (60 bus platforms, 150 taxi bays, 1,000 car bays) | read on 25 December 2026 |
+| C | Wikimedia Commons, the categories "Bandar Tasik Selatan LRT Station", "…ERL Station", "…Railway Station" and "Terminal Bersepadu Selatan": 60 or so pictures, looked at on a contact sheet | 2016 to 2025 |
+| SV | Google Street View: the LRT entrance in the south-east (July 2016), the station from the car park, the roads under the ramps of TBS, the south-west face and the west end of TBS (March 2024) | see each |
+| Sat | Google Maps satellite view of the whole place | 2026 |
+| G | Guides for travellers (what is on which level of TBS, where the bridge begins) | read on 25 December 2026 |
+| Map | The map of the game (`public/data`), decoded: the shapes, the heights and the footways of the map | as in the repository |
+
+## The real place
+
+Three stations and one bus terminal make one complex of covered bridges. Walking from the LRT platform to the bus tickets takes about 5 minutes
+over three covered bridges.
+
+- **The LRT station (SP15).** One island platform on the **ground** [W, C]. The concourse is a white-painted concrete structure **over the platform**
+  [C]. The platform has a white arched roof of steel trusses on blue columns with red bands [C]; the floor is grey tiles with a yellow tactile
+  strip and a red edge [C]. The main entrance is in the **south-east**, the south-east access point of the whole complex [W]: a low canopy with the name
+  on a blue plate, pink brick walls, wide shallow brick steps up to the ticket area, stainless gates with dark red wings under white lattice
+  arches [C]. OSM has one entrance here: **A**, at (−3.6, 9067.4), and covered steps from it. The long covered bridge from TBS comes in at the
+  north-west side of the concourse and goes through it [OSM].
+- **The KTM station** (not built). Two raised side platforms, a concourse with gates, "linkbridge to LRT, ERL and TBS" [W].
+- **The KLIA Transit station (KT2).** A **separate structure** north-west of the KTM station, with its own road access (from the road between Kampung
+  Malaysia Tambahan and Jalan Sungai Besi) [W]. Two island platforms with four tracks [W]; KLIA Transit uses two of them. Big grey **barrel
+  vaults** (curved, corrugated) over the concourse and the platforms on **white round columns**, magenta signs, a magenta ticket office
+  [C, W]. The only way on foot to the other two stations is a **footbridge of 95 m** over the tracks, into the KTM ticket area [W]. It is a covered bridge with a
+  flat grey ribbed roof, white slanting struts, steel railings, frosted white panels at the sides and a tiled floor with a yellow strip [C]. OSM has two
+  entrances: one at the road side in the south-west, (−174.4, 9058.6), and one at the bridge end, (−114.1, 8979.0).
+- **TBS, Terminal Bersepadu Selatan.** Opened 1 January 2011. 60 bus platforms, 150 taxi bays, 1,000 car bays [W]. A long grey and white building of about
+  196 by 101 m [OSM, Map] with ribbons of green-tinted windows between ribbed grey bands [C]; **one huge white canopy of tubular steel trusses, sloping
+  over the bus bays on tall white round columns** [C, SV]; a rounded west end [Sat]. Buses and taxis stand on the lower level, passengers wait
+  and buy tickets on the **upper level**, which the bridge reaches [G]. Since January 2026 the gates take a QR code, and the ticket counters are closed [W]. The
+  taxi lane is marked "TEKSI SAHAJA" under a lean-to canopy [C]. The roads of the buses run on **raised ramps of grey concrete on massive piers**, some painted yellow [C, SV].
+
+### The bridges
+
+OSM has the way [OSM]: from the main entrance of TBS (−85.0, 8901.8) a covered bridge on layer 2 runs south-south-east to (−68, 8935), where there is a **round
+glass stair and lift tower** [Sat]. From there the bridge goes down by stairs (layer 1) and on at the level of the KTM concourse to (−48, 8997), along the
+KTM building to (−33, 9012), through the LRT concourse (a "building passage") to (−17, 9034), and down by steps to the entrance A at the south-east. A branch
+leaves the tower to the south-west to the KTM ticket area [OSM, Sat]; the 95 m footbridge of the KLIA Transit station joins it there.
+
+The map of the game has the bridge from TBS as a covered footway at **10.8 m** over the ground at the doors of TBS, going down in three flights to **5.8 m** over
+the KTM concourse and 6.3 m at the LRT. That is the only height data. **[G]** for everything in between.
+
+## What the game builds, and how it differs
+
+Written while building; see "What was checked" at the end for what has been looked at.
+
+| Part | Source | Matches | Still differs, and why |
+| --- | --- | --- | --- |
+| (filled in with the build) | | | |
+
+## What is not known
+
+- Which letters the real exits carry. OSM has only the letter **A** (LRT, south-east). The game's second exit is a bridge door with a board, not a letter.
+- The real heights of the bridges between the known points, and the real number of flights of stairs in the tower.
+- How the real TBS is held up inside, and how its two levels join in the middle. The game draws the outside and the doors only.
+- Whether TBS has level numbers on the signs that match the guides (the guides disagree about "Level 2" and "Level 3").
