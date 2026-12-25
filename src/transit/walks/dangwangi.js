@@ -26,7 +26,7 @@ const pair = (...words) => ({ words });
 const along = ([x, z], turn, metres) => [x + Math.cos(turn) * metres, z + Math.sin(turn) * metres];
 // The foot of the stairs of the bridge, from the map: 2.2 m to the left of it, and the stairs are narrower, 3.2 m, as the real ones. The glass roof
 // of the entrance A of the LRT stands to the right of the real stairs: in a corridor of 4.8 m it would stand inside it.
-const A_FOOT = along([-1028.3, 192.6], STAIRS - Math.PI / 2, 2.2), NARROW = 1.6;
+const A_FOOT = along([-1028.3, 192.6], STAIRS - Math.PI / 2, 2.2), NARROW = 1.7;
 
 // A sign over the middle of a piece, for those who walk along it: the way to the monorail in front, to the LRT on its back.
 const on = (id, ...at) => at.map((u) => [id, u, 0, [1, 0], ['high'], ['low']]);
@@ -42,7 +42,7 @@ export const DANG_WANGI = walk({
   paid: false,
   begins: 'stairs to the monorail',
   // The door in the wall on the right side of the hall that leads to the covered bridge to Berjaya Central Park (src/stations/bukitnanas.js)
-  bridges: [{ u: 0, side: 1 }],
+  bridges: [{ u: 17.5, side: 1 }],
   way(line, { stations: [k, m], layouts: [, L], top }) {
     const [{ at: [u, v] }] = PLAN.links, deep = { deep: true }, there = (a, c) => toWorld(m, a, c);
     const to = pair('Go along the passage to Jalan Ampang', 'Go along the passage to the LRT'), up = pair('Go up the long escalators', 'Go down the long escalators');
@@ -105,7 +105,7 @@ export const DANG_WANGI = walk({
     line.walk('walkway 6', there(FOOT + 5 + TURN, V - TURN), further);
     arc('turn to the stair', [FOOT + 5 + TURN, V - TURN], 90, 180, TURN, further);
     line.walk('foot of the stair', there(FOOT, V), pair('Go to the stair up to the monorail', 'Go to the covered walkway'));
-    line.climb('stairs to the monorail', there(TOP, V), top, pair('Go up the stairs to the monorail', 'Go down the stairs to the covered walkway'));
+    line.climb('stairs to the monorail', there(TOP, V), top, { half: NARROW, ...pair('Go up the stairs to the monorail', 'Go down the stairs to the covered walkway') });
     line.walk('gates', there(DOOR + ROUND, V), { half: 1.6, gates: TOP - DOOR - ROUND - 3, ...gates });
     arc('turn to the hall', [DOOR + ROUND, V], 180, 90, ROUND, { half: 1.6, ...gates });
     line.walk('door of the hall', there(DOOR, L.v0), { half: 1.6, ...gates });
@@ -117,10 +117,9 @@ export const DANG_WANGI = walk({
     ['hall', 9.8, 3.4, [-1, 0], ['low'], ['high']],
     ['hall', -9.8, 3.4, [1, 0], ['low'], ['high']],
     // In the arm to the exit A, where the way from Jalan Ampang comes in: to the gates, along the lane in front of the third pair of posts.
-    ['way to A', -21, 3.3, [1, 0], ['low'], ['high']],
+    ['way to A', -27, 3.3, [1, 0], ['low'], ['high']],
     // Along the bends: its pieces are short, and who goes from sign to sign looks for the next one at the end of the piece. Lines of
     // the real covered way carry signs of this kind about every 15 metres.
-    ...on('bend of the passage 1', 2.3),
     ...on('bend of the bridge 1', 2.3),
     ...on('bend of the bridge 2', 2.3),
     ...on('bend of the bridge 3', 2.3),

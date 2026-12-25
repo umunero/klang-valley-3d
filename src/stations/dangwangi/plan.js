@@ -25,9 +25,9 @@ export const PLAN = {
   ],
   // To the monorail: not a street, but it leaves the arm to A through its south-east wall, a few metres behind the gates. The
   // real passage to Jalan Ampang leaves the hall to the south-east (OpenStreetMap).
-  links: [{ name: 'C', at: [-26, 7], dir: [0, 1], long: 1, half: 2.4, open: true }],
+  links: [{ name: 'C', at: [-32, 7], dir: [0, 1], long: 1, half: 2.4, open: true }],
   // Places from which one sees into the arms.
-  corners: [[-44, 0], [-34, 0], [-16, 3.6], [-16, -3.6], [0, 0], [-26, 4.5], [16, 3.6], [16, -3.6], [30, 0], [36, 0]],
+  corners: [[-44, 0], [-34, 0], [-16, 3.6], [-16, -3.6], [0, 0], [-32, 4.5], [16, 3.6], [16, -3.6], [30, 0], [36, 0]],
   // Eight gates at each end, with a closed side at both walls.
   gates: [{ u: -18, v0: -6.6, v1: 6.6, shut: 0.8 }, { u: 18, v0: -6.6, v1: 6.6, shut: 0.8 }],
 };
