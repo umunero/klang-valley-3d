@@ -16,7 +16,7 @@ export const ERL_BRIDGE = [[[-161.2, 9065.7, 7.32], [-164.1, 9063.1, 7.32], [-16
 export const JOIN = [-78.9, 8964.2];
 
 // Piers: [x, z, half the distance between two columns: 0 for one column]. Clear of roads, paths, houses and the tracks (a test checks it).
-export const LRT_PIERS = [[-33.1, 9016.5, 0], [-49.2, 8996.2, 0], [-60.1, 8984.4, 0], [-77.7, 8965.5, 0], [-77, 8917.4, 0]];
+export const LRT_PIERS = [[-33.1, 9016.5, 0], [-49.2, 8996.2, 0], [-60.1, 8984.4, 0], [-77.7, 8965.5, 0], [-85.3, 8952.1, 0], [-77.9, 8944.8, 0], [-68, 8935, 0], [-77, 8917.4, 0]];
 export const ERL_PIERS = [[-158.8, 9042.9, 2.4], [-140.7, 9024, 2.4], [-122.5, 9005.4, 2.4], [-104.4, 8986.7, 2.4], [-85.2, 8969.6, 0]];
 
 // The doors of the two halls to the bridges: along the platforms, on the north-west wall.

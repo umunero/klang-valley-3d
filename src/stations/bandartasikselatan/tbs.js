@@ -18,11 +18,15 @@ export const BOARDS = {
 
 const [D, A, E, B, C] = TBS.corners;
 export const FACE = front(A, B); // the long south-east face: s along it from A, o out of the block (to the south-east)
+// The corner of the map at the door lies 0.4 m off the line from A to B: the frame of the entrance is that line moved to it.
+const SHIFT = (E[0] - A[0]) * FACE.out[0] + (E[1] - A[1]) * FACE.out[2];
+export const ENTRY = front([A[0] + FACE.out[0] * SHIFT, A[1] + FACE.out[2] * SHIFT], [B[0] + FACE.out[0] * SHIFT, B[1] + FACE.out[2] * SHIFT]);
 export const AT_DOOR = (E[0] - A[0]) * FACE.along[0] + (E[1] - A[1]) * FACE.along[2]; // metres along that face to the main door
 export const FLOOR_DOOR = 10.62; // the floor of the entrance, over the ground there (the bridge arrives at this height)
 
 // A point on the south-east face: s along it, o out of the block (negative: into it), y absolute.
 export const at = (s, o, y) => FACE.at(s, y, o);
+const atDoor = (s, o, y) => ENTRY.at(s, y, o); // the same at the entrance
 
 const ring = [D, A, E, B, C];
 
@@ -81,16 +85,16 @@ export function* block(t) {
 // bridge ends here: a wall in front of the glass stops people at the doors, and a board says where the doors lead.
 function entrance(t, deck) {
   const { b, g, wall, part, move, signs } = t, S = AT_DOOR, half = 6.5;
-  const P = (s, o, h) => at(S + s, o, deck + h);
+  const P = (s, o, h) => atDoor(S + s, o, deck + h);
   b.use(WHITE, KIND.paint, { night: 0.45 });
   for (const s of [-half, -3.3, 0, 3.3, half]) b.beam(P(s, 0.1, 0), P(s, 0.1, 3), 0.16, 0.2);
   b.beam(P(-half, 0.1, 3), P(half, 0.1, 3), 0.2, 0.3);
   b.beam(P(-half, 0.1, 0.05), P(half, 0.1, 0.05), 0.2, 0.2);
   g.use(GLASS, KIND.glass, { glow: 0.08 });
-  for (const [s0, s1] of [[-half, -3.3], [-3.3, 0], [0, 3.3], [3.3, half]]) flat(g, [P(s0, 0.06, 0.1), P(s1, 0.06, 0.1), P(s1, 0.06, 2.95), P(s0, 0.06, 2.95)], FACE.out);
+  for (const [s0, s1] of [[-half, -3.3], [-3.3, 0], [0, 3.3], [3.3, half]]) flat(g, [P(s0, 0.06, 0.1), P(s1, 0.06, 0.1), P(s1, 0.06, 2.95), P(s0, 0.06, 2.95)], ENTRY.out);
   // A canopy over the doors: white, 1.4 m deep.
   b.use(WHITE, KIND.panel, { night: 0.45, lit: 0.2 });
-  slab(b, FACE, S - half - 0.6, S + half + 0.6, deck + 3.0, deck + 3.3, 0, 1.4);
+  slab(b, ENTRY, S - half - 0.6, S + half + 0.6, deck + 3.0, deck + 3.3, 0, 1.4);
   // The plate: blue, the name in white, on the parapet over the canopy.
   const plate = [P(half + 0.6, 0.12, 3.4), P(-half - 0.6, 0.12, 3.4), P(-half - 0.6, 0.12, 4.5), P(half + 0.6, 0.12, 4.5)];
   signs.add(plate.map((q) => move(...q)), part('tbs'));
