@@ -23,7 +23,8 @@ export const SIDE_WALLS = { top: TOP, begin: BEGIN, between: BETWEEN[1], front: 
 const lie = ({ along, foot, top, at, wide, low: y0, high: y1, steps }) => ({ foot: along === 'u' ? [foot, at] : [at, foot], top: along === 'u' ? [top, at] : [at, top], y0, y1, wide, steps });
 const box = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 
-export function* sideStair(t) {
+// hall: the walls of the hall over it, { color, lit, joint }.
+export function* sideStair(t, hall) {
   const { b, own = b } = t;
   for (const [i, flight] of [low, middle, high].entries()) yield* stairs(t, { ...lie(flight), shut: !i });
   glass(t, low);
@@ -35,7 +36,7 @@ export function* sideStair(t) {
   }
   yield;
   // White panels from a to c, both [u, v], between two heights, that look towards `to`. Their joints go on from those in the hall above.
-  const s = 0.9 / 2.3, wall = ([u0, v0], [u1, v1], y0, y1, [du, dv], off = 0) => {
+  const s = 0.9 / hall.joint, wall = ([u0, v0], [u1, v1], y0, y1, [du, dv], off = 0) => {
     const along = ([u, v]) => (dv ? u - EDGE : BETWEEN[0] - v), ends = [[u0, v0], [u1, v1]];
     const at = ([u, v], y) => [u + du * off, y, v + dv * off];
     flat(own, [at(ends[0], y0), at(ends[1], y0), at(ends[1], y1), at(ends[0], y1)], [du, 0, dv], [[ends[0], y0], [ends[1], y0], [ends[1], y1], [ends[0], y1]].map(([p, y]) => [along(p), (y - HALL) * s]));
@@ -56,7 +57,7 @@ export function* sideStair(t) {
   wall([FAR, BACK], [FAR, FRONT], middle.high - 0.1, HALL, EAST);
   wall([NEAR, BETWEEN[0]], [NEAR, FRONT], middle.high - 0.1, HALL, WEST);
   // The walls of the hall go on over the opening without their black foot: a strip before it. Below the long wall one sees the edge of the floor.
-  own.use(0xffffff, KIND.panel, { lit: 0.95 });
+  own.use(hall.color, KIND.panel, { lit: hall.lit });
   wall([EDGE, BACK], [FAR, BACK], HALL - 0.03, HALL + 0.26, NORTH, 0.02);
   wall([EDGE, BACK], [EDGE, BETWEEN[0]], HALL - 0.03, HALL + 0.26, WEST, 0.02);
   own.use(WHITE, KIND.panel, { lit: LIT });

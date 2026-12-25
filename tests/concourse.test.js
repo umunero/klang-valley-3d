@@ -6,11 +6,13 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { INSIDE, SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
-import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { lanesOf } from '../src/stations/hall/fittings.js';
+import { open } from '../src/stations/hall/open.js';
 import { edges, within } from '../src/stations/hall/outline.js';
+import { KIND } from '../src/world/build.js';
 import { Passage } from '../src/transit/passage.js';
 import { BUKIT_BINTANG } from '../src/transit/walks/bukitbintang.js';
 import { built } from './built.js';
@@ -192,4 +194,37 @@ test('every arrow on a sign points to where the way really goes', () => {
   }
   assert.deepEqual(wrong, []);
   assert.ok(n > 30, `${n} rows`);
+});
+
+test('three lines of light hang between two columns, from the beam over them to the dark strip at the long wall', () => {
+  const { lines, beams } = hall.ceiling, [main] = lines, every = COLUMNS.every / 3;
+  for (const { u0, u1, every: step } of lines) {
+    assert.ok(Math.abs(step - every) < 1e-9);
+    assert.ok(Math.abs((u0 - main.u0) / every - Math.round((u0 - main.u0) / every)) < 1e-6 && Math.abs((u1 - u0) / every - Math.round((u1 - u0) / every)) < 1e-6, 'all lie in one raster: the floor mirrors them so');
+  }
+  const over = beams.find(([a, b, c, d]) => a < 0 && b > 0 && c < COLUMNS.v && d > COLUMNS.v), strip = beams.find(([a, b, c, d]) => a < 0 && b > 0 && Math.abs(d - HALL_WALL) < 0.01);
+  assert.ok(Math.abs(main.v0 - over[3]) < 0.05 && main.v1 < strip[2] && strip[2] - main.v1 < 0.05, 'they reach from one to the other');
+  assert.ok(strip[3] - strip[2] > 1.1 && strip[4] < 0.05, 'the strip is wide and flat');
+});
+
+test('inside the gates the long wall is as empty as in the film, and what hangs there hangs beside each other', () => {
+  const own = INSIDE.map(([name, u, w]) => [name, u - w / 2, u + w / 2]).sort((a, b) => a[1] - b[1]);
+  for (let i = 1; i < own.length; i++) assert.ok(own[i][1] > own[i - 1][2] - 1e-9, `${own[i][0]} hangs over ${own[i - 1][0]}`);
+  // Nothing but the board with the map between the doors at the toilets and those before the gates, and nothing between the machines and the doors at the first column.
+  for (const [from, to, most] of [[-21.4, -2.4, 1], [8.95, 23, 0]]) assert.ok(own.filter(([, a, b]) => a < to && b > from).length <= most, `from ${from} to ${to}`);
+  const [, a, b] = own.find(([name]) => name === 'robot'), [, c, d] = own.find(([name]) => name === 'machines');
+  assert.ok(b <= c && c - b < 0.3 && d < 9, 'the robot stands beside the machines');
+  assert.ok(a > own.find(([name]) => name === 'areaMap')[2]);
+});
+
+test('the long wall is smooth, all other walls have joints', async () => {
+  const smooth = hall.wall.smooth, kinds = new Set(), long = new Set(), { b } = stage((t) => open(t, hall));
+  assert.ok(smooth.length >= 1);
+  for (let i = 0; i < b.idx.length; i += 3) {
+    const c = [0, 1, 2].map((k) => b.idx[i + k]), y = c.map((n) => b.pos[n * 3 + 1]), v = c.map((n) => b.pos[n * 3 + 2]), u = c.map((n) => b.pos[n * 3]);
+    if (Math.max(...y) - Math.min(...y) < 2 || b.paint[c[0] * 4] < 250) continue; // only the high white pieces
+    (v.every((x) => Math.abs(x - HALL_WALL) < 0.02) && Math.min(...u) > -67 && Math.max(...u) < 57.5 ? long : kinds).add(b.info[c[0] * 4] % 128);
+  }
+  assert.deepEqual([...long], [KIND.paint]);
+  assert.deepEqual([...kinds], [KIND.panel]);
 });

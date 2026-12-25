@@ -10,9 +10,10 @@ import { KIND, cross } from '../../world/build.js';
 import { UP, dot, flat, minus, mix } from '../../world/fronts.js';
 import { board, standing } from '../parts.js';
 
-const LIT = 0.84, ON = { lit: LIT };
-const WHITE = 0xf2f2ee, BLACK = 0x17181b, DARK = 0x2b2e32, STEEL = 0xcfd5d8, WINE = 0x6d1016, PANE = 0xa9c8d0, WARM = 0xffe3b8;
-const PROUD = 0.012; // so far before a face lies what is on it
+export const LIT = 0.84, ON = { lit: LIT };
+export const BLACK = 0x17181b, STEEL = 0xcfd5d8, PANE = 0xa9c8d0;
+const WHITE = 0xf2f2ee, DARK = 0x2b2e32, WINE = 0x6d1016, WARM = 0xffe3b8;
+export const PROUD = 0.012; // so far before a face lies what is on it
 
 // Below the ground the light has no direction, so all upright faces are equally bright. What should look round, or like steel, and every
 // edge between two white faces brings its own shades: here for the corners of the last piece, 1 is the colour itself.
@@ -24,7 +25,7 @@ function shade(b, ...tones) {
 }
 
 // A flat piece that looks towards `to`, with a shade for every corner.
-function soft(b, points, to, tones) {
+export function soft(b, points, to, tones) {
   const turned = dot(cross(minus(points[1], points[0]), minus(points[2], points[0])), to) < 0;
   b.face(turned ? [...points].reverse() : points);
   shade(b, ...(turned ? [...tones].reverse() : tones));
@@ -32,7 +33,7 @@ function soft(b, points, to, tones) {
 
 // A box as in Build. Its front and back (along x) are lighter than its sides, and all are darker towards the floor.
 const TONE = { x: 0.95, X: 1, z: 0.86, Z: 0.9 };
-function block(b, x0, x1, y0, y1, z0, z1, sides = 'xXYzZ', low = 0.92) {
+export function block(b, x0, x1, y0, y1, z0, z1, sides = 'xXYzZ', low = 0.92) {
   for (const s of sides) {
     b.box(x0, x1, y0, y1, z0, z1, s);
     const k = TONE[s];
@@ -41,11 +42,12 @@ function block(b, x0, x1, y0, y1, z0, z1, sides = 'xXYzZ', low = 0.92) {
 }
 
 // A piece that looks ahead, along x.
-const pad = (b, x, y0, y1, z0, z1) => b.box(x, x, y0, y1, z0, z1, 'X');
+export const pad = (b, x, y0, y1, z0, z1) => b.box(x, x, y0, y1, z0, z1, 'X');
 
-// White glossy panels on an upright wall from p to q, both [x, z], that looks towards `to`. Between them are thin joints, one of them at
-// 2.3 m as everywhere in this hall. Through a joint one sees what is behind the panels, so that has to be dark.
-const JOINT = 2.3, GAP = 0.006, rise = (h) => mix(0.88, 1, Math.min(1, h / 1.6));
+// White glossy panels on an upright wall from p to q, both [x, z], that looks towards `to`. Between them are thin joints, one of them as
+// high as everywhere in this hall. Through a joint one sees what is behind the panels, so that has to be dark.
+export const JOINT = 2.5;
+const GAP = 0.006, rise = (h) => mix(0.88, 1, Math.min(1, h / 1.6));
 function panels(o, p, q, to, low, high, tone = 1, every = 1.1) {
   const { b, plain } = o, l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = plain ? 1 : Math.max(1, Math.round(l / every)), at = (s, y) => [mix(p[0], q[0], s), y, mix(p[1], q[1], s)];
   b.use(WHITE, KIND.paint, ON);
@@ -75,7 +77,7 @@ function cased(o, part, x0, x1, y0, y1, z0, z1, ends = true) {
 const inner = ([x0, y0, x1, y1, sheet]) => [mix(x0, x1, 0.004), mix(y0, y1, 0.02), mix(x1, x0, 0.004), mix(y1, y0, 0.02), sheet];
 
 // People bump into all four sides of a box.
-function around(o, x0, x1, z0, z1, high) {
+export function around(o, x0, x1, z0, z1, high) {
   for (const z of [z0, z1]) o.wall(x0, z, x1, z, -0.2, high);
   for (const x of [x0, x1]) o.wall(x, z0, x, z1, -0.2, high);
 }
@@ -304,7 +306,7 @@ export function* counter(t, F, R, { u, v, r = 2.6, turn, name = 'desk', wide = 3
 
 // ---------- columns ----------
 
-// A white column, long along u: glossy panels on a black foot, with a thin dark joint at 2.3 m, and on its two short sides a dark red stripe.
+// A white column, long along u: glossy panels on a black foot, with a thin dark joint, and on its two short sides a dark red stripe.
 export function column(t, F, R, { u, v, long = 1.9, wide = 0.9 }) {
   standing(t, u, F, v, 0, (o) => {
     const { b, plain } = o, a = long / 2, c = wide / 2, high = R - F, red = 0.225; // red: half the width of the stripe

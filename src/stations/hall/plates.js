@@ -472,6 +472,34 @@ export const FITTINGS = {
     g.quadraticCurveTo(13.6, -4, 11, -14);
     g.fill();
   } },
+  // On the doors of the fire service: a rolled up hose, a flame and what it is
+  hoseReel: { w: 48, h: 66, paint(g, w, h) {
+    fill(g, '#cc2019', 0, 0, w, h);
+    g.strokeStyle = WHITE;
+    for (const [r, wide] of [[0.27, 0.06], [0.17, 0.05], [0.07, 0.05]]) { g.lineWidth = w * wide; g.beginPath(); g.arc(w * 0.5, h * 0.33, w * r, 0, Math.PI * 2); g.stroke(); }
+    fill(g, WHITE, w * 0.22, h * 0.57, w * 0.56, h * 0.025);
+    for (const [text, y] of [['GELUNG HOS', 0.7], ['HOSE REEL', 0.85]]) { const size = Math.min(h * 0.12, (h * 0.12 * w * 0.86) / long(g, text, h * 0.12)); write(g, text, w / 2, h * y, size, w * 0.9, { ink: WHITE, align: 'center' }); }
+  } },
+  // Over the stand of the robot
+  cafe: { w: 150, h: 30, paint(g, w, h) {
+    fill(g, '#e07f1a', 0, 0, w, h);
+    write(g, 'ROBOT CAFE', w / 2, h * 0.52, h * 0.74, w * 0.94, { weight: 800, ink: WHITE, align: 'center' });
+  } },
+  // Under the green lamps: the way out, and somebody who runs through a door
+  wayOut: { w: 130, h: 42, paint(g, w, h) {
+    fill(g, '#19a06c', 0, 0, w, h);
+    const ink = '#e9fff2';
+    write(g, 'KELUAR', w * 0.05, h * 0.53, h * 0.68, w * 0.68, { weight: 700, ink });
+    round(g, ink, w * 0.77, h * 0.1, w * 0.19, h * 0.8, 2);
+    g.translate(w * 0.86, h * 0.5);
+    g.scale(h / 42, h / 42);
+    g.fillStyle = g.strokeStyle = '#19a06c';
+    g.beginPath(); g.arc(1.6, -10.5, 2.7, 0, Math.PI * 2); g.fill();
+    g.lineWidth = 3; g.lineCap = g.lineJoin = 'round';
+    g.beginPath(); g.moveTo(0.8, -6); g.lineTo(-1.2, 1.5); g.lineTo(3.6, 5); g.lineTo(2.4, 12); g.moveTo(-1.2, 1.5); g.lineTo(-3.4, 7); g.lineTo(-8.4, 7.4); g.stroke();
+    g.lineWidth = 2.2;
+    g.beginPath(); g.moveTo(0.8, -5); g.lineTo(5.4, -1.2); g.lineTo(8, -3.4); g.moveTo(0.4, -5.2); g.lineTo(-5, -3.6); g.lineTo(-6.2, 0.4); g.stroke();
+  } },
   // Over the gates: here one goes through, and here not. The corners are dark, for the case of the board.
   go: { w: 40, h: 40, paint(g, w, h) {
     sign(g, w, h);

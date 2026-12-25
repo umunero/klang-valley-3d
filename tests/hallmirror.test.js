@@ -30,15 +30,16 @@ function above(mesh, from = F - 0.01) {
   return out;
 }
 
-test('the floor, the walls and the columns of the hall mirror it', () => {
+test('the floor, the walls and the columns of the hall mirror it', async () => {
+  const { rowsOf } = await import('../src/stations/bukitbintang/hallmirror.js');
   const mirrors = above(s.inner.own[0]), sum = (list) => list.reduce((a, q) => a + q.area, 0);
   const floor = mirrors.filter(({ p, up }) => Math.abs(up) > 0.99 && p.every((q) => Math.abs(q[1] - F) < 0.01));
   assert.ok(sum(floor) > 2500, `${sum(floor).toFixed(0)} square metres of floor`);
   const walls = mirrors.filter(({ up }) => Math.abs(up) < 0.1);
   assert.ok(sum(walls) > 1400, `${sum(walls).toFixed(0)} square metres of walls`);
-  for (const u of COLUMNS.hall) {
-    const own = walls.filter(({ p }) => p.every((q) => Math.abs(q[0] - u) < COLUMNS.long / 2 + 0.01 && Math.abs(q[2] - COLUMNS.v) < COLUMNS.wide / 2 + 0.01));
-    assert.ok(sum(own) > 14, `the column at ${u}: ${sum(own).toFixed(1)} square metres`);
+  for (const { v, us } of rowsOf(COLUMNS.hall, COLUMNS.v)) for (const u of us) {
+    const own = walls.filter(({ p }) => p.every((q) => Math.abs(q[0] - u) < COLUMNS.long / 2 + 0.01 && Math.abs(q[2] - v) < COLUMNS.wide / 2 + 0.01));
+    assert.ok(sum(own) > 14, `the column at ${u}, ${v}: ${sum(own).toFixed(1)} square metres`);
   }
 });
 
@@ -79,4 +80,16 @@ test('the program of the mirror knows the hall, and all its numbers are numbers'
   const kept = HALL_MIRROR.replace(/\/\/.*/g, '').match(/\b(flat|long|short|double|half|fixed|input|output|common|partition|active|filter|sample|patch|smooth|centroid|resource|class|union|enum|template|this|packed|goto|inline|static|public|extern|interface|using|cast|namespace|volatile|varying|attribute)\b/g);
   assert.deepEqual(kept, null);
   assert.ok(made, 'its program is made before one comes up');
+});
+
+test('the mirror finds the next column wherever the columns stand', async () => {
+  const { HALL_MIRROR, nextOf, rowsOf } = await import('../src/stations/bukitbintang/hallmirror.js');
+  // Uneven gaps, as in real life, and two that stand beside the row.
+  const uneven = [-56.4, -48.2, -33.9, -22.6, 0, 11.3, 33.9, [46.9, -3.9], [47, -13.1]], rows = rowsOf(uneven, -2.19);
+  assert.deepEqual(rows, [{ v: -2.19, us: [-56.4, -48.2, -33.9, -22.6, 0, 11.3, 33.9] }, { v: -3.9, us: [46.9] }, { v: -13.1, us: [47] }]);
+  for (const { us } of rows) for (const list of [us, us.map((u) => 0 - u).reverse()]) {
+    const next = new Function('x', `return ${nextOf(list)};`); // these few signs mean the same here and on the graphics chip
+    for (let x = -70; x < 70; x += 0.37) assert.equal(next(x), list.find((u) => u >= x) ?? 999, `from ${x.toFixed(2)}`);
+  }
+  assert.ok(COLUMNS.hall.every((c) => HALL_MIRROR.includes((c[0] ?? c).toFixed(4))), 'every column of the plan is in it');
 });

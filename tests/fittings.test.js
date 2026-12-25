@@ -5,12 +5,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCanvas } from '@napi-rs/canvas';
-import * as things from '../src/stations/hall/fittings.js';
+import * as usual from '../src/stations/hall/fittings.js';
+import * as more from '../src/stations/hall/wallside.js';
 import { FITTINGS, list, notice, plate } from '../src/stations/hall/plates.js';
 import { Signs } from '../src/transit/signs.js';
 import { Build } from '../src/world/build.js';
 import { Solids } from '../src/world/solids.js';
 
+const things = { ...usual, ...more };
 const F = 10, R = 13.05, QUARTER = Math.PI / 2; // the hall of Bukit Bintang is 3.05 m high
 const SKIRTING = 0.012; // so far it stands out of the walls there, 0.25 m high
 
@@ -316,6 +318,8 @@ const THINGS = {
   shop: { make: (t) => things.shop(t, F, R, { u: 0, v: 3.9, turn: -QUARTER, name: 'shop' }), at: [0, 3], from: 7, wall: 3.9, most: 1500 },
   parcels: { make: (t) => things.parcels(t, F, { u: 0, v: 3.9, turn: -QUARTER }), at: [0, 3.65], wall: 3.9, most: 800 },
   standee: { make: (t) => things.standee(t, F, { u: 0, v: 0, turn: 0.4, name: 'advert' }), at: [0, 0], most: 200 },
+  totem: { make: (t) => things.totem(t, F, { u: 0, v: 0, turn: 0.4, name: 'map' }), at: [0, 0], most: 200 },
+  cafe: { make: (t) => things.cafe(t, F, R, { u: 0, v: 3.9, turn: -QUARTER }), at: [0, 3.2], from: 6, wall: 3.9, most: 500 },
 };
 
 for (const [name, { make, at, from, wall, most }] of Object.entries(THINGS)) {
@@ -358,6 +362,7 @@ const FLAT = {
   frame: { make: (t) => things.frame(t, F, { u: 1, v: 3.9, turn: -QUARTER, name: 'map' }), out: 0.07 },
   'fire box': { make: (t) => things.fireBox(t, F, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.12 },
   doors: { make: (t) => things.doors(t, F, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.15 },
+  hatch: { make: (t) => things.hatch(t, F, R, { u: 1, v: 3.9, turn: -QUARTER }), out: 0.06 },
   'one door with a board': { make: (t) => things.doors(t, F, { u: 1, v: 3.9, turn: -QUARTER, n: 1, name: 'map' }), out: 0.15 },
 };
 
@@ -733,7 +738,37 @@ test('the boards that the things ask for by themselves are small, and their word
   const desk = fits(FITTINGS.desk, 'desk'), ink = (text) => desk.find((q) => q.text === text)?.ink;
   assert.ok(ink('Bukit Bintang') === DARK && ink('Perkhidmatan Pelanggan') === DARK, 'on the desk the name and the Malay words are dark');
   assert.equal(ink('Customer Service'), ORANGE);
-  assert.deepEqual(Object.keys(FITTINGS).sort(), ['blank', 'desk', 'fire', 'go', 'stop', 'tickets', 'wheelchair']);
+  assert.deepEqual(Object.keys(FITTINGS).sort(), ['blank', 'cafe', 'desk', 'fire', 'go', 'hoseReel', 'stop', 'tickets', 'wayOut', 'wheelchair']);
   const dots = Object.values(FITTINGS).reduce((n, b) => n + b.w * b.h, 0);
   assert.ok(dots < 60000, `${dots} dots`);
+});
+
+// ---------- signs that stick out of a wall, and the green lamps over the way out ----------
+
+// Of a board on both sides of a thing at `middle`: it looks away from there, and its first corner is the lower left one for who reads it.
+function readable(pictures, middle) {
+  for (const { points: [a, c, d, e], part } of pictures) {
+    const right = c.map((x, k) => x - a[k]), up = e.map((x, k) => x - a[k]), n = [right[1] * up[2] - right[2] * up[1], right[2] * up[0] - right[0] * up[2], right[0] * up[1] - right[1] * up[0]];
+    assert.ok(up[1] > 0.1 && Math.abs(right[1]) < 1e-6 && Math.abs(d[1] - e[1]) < 1e-6, `${part[4]} stands upright`);
+    assert.ok(n.reduce((sum, x, k) => sum + x * ((a[k] + d[k]) / 2 - middle[k]), 0) > 0, `${part[4]} looks away from the thing it hangs on`);
+  }
+}
+
+test('a sign that sticks out of a wall is read from both sides, and people walk below it', () => {
+  const boards = { ...FITTINGS, ...OWN }, make = (t) => things.flag(t, F, { u: 1, v: 3.9, turn: -QUARTER, names: ['map', 'advert'], y: 2.7 }), hall = put(make, { boards }), all = pieces(hall).flatMap(({ p }) => p);
+  assert.deepEqual(hall.pictures.map(({ part }) => part[4]), ['map', 'advert']);
+  readable(hall.pictures, [1, F + 2.86, 3.5]);
+  assert.ok(Math.min(...all.map((c) => c[1])) >= F + 2.7 - 1e-6 && Math.max(...all.map((c) => c[2])) < 3.9 + 1e-6 && Math.min(...all.map((c) => c[2])) > 3.1, 'from the wall 0.7 m into the hall');
+  // The first one is for who comes along the wall with the wall to the left.
+  assert.ok(hall.pictures[0].points.every(([u]) => u > 1) !== hall.pictures[1].points.every(([u]) => u > 1));
+  assert.deepEqual(flicker(pieces(hall)), []);
+  assert.equal(hall.walls.length, 0);
+});
+
+test('the green lamp over a way out hangs at the ceiling and is read from both sides', () => {
+  const make = (t) => things.exitLamp(t, F, R, { u: 2, v: 1, turn: 0.3, name: 'wayOut' }), hall = put(make), ys = pieces(hall).flatMap(({ p }) => p.map((c) => c[1]));
+  assert.equal(hall.pictures.length, 2);
+  readable(hall.pictures, [2, R - 0.2, 1]);
+  assert.ok(Math.max(...ys) < R + 1e-6 && Math.max(...ys) > R - 0.01 && Math.min(...ys) > R - 0.35, 'right under the ceiling');
+  assert.deepEqual(flicker(pieces(hall)), []);
 });
