@@ -147,13 +147,14 @@ them, no logos): Medan Tuanku 44 photos, Bukit Nanas 30, Tun Sambanthan 22, Maha
 | Station | What the photos show | In the game |
 | --- | --- | --- |
 | MR8 Bukit Nanas, MR9 Medan Tuanku, MR10 Chow Kit | The roofs over the stairs and the covered bridges are clear teal panels on white tubes (10, 13, 14 at Bukit Nanas; 11, 21 to 24 and 27 to 31 at Medan Tuanku) | `monorail-teal.js`: the ways have a smooth teal roof, pale teal inside. Seen from the street at all three |
-| MR2 Tun Sambanthan | A newer station: a roof of blue-grey metal (photos 3, 4, 13 to 16), white and light grey walls in the hall, not cream plaster (5 to 12) | `monorail-tunsambanthan.js`: a blue-grey skin on the vault (it shows from above and at the ends of the vault, not from the street below it) and light grey stairwells |
-| All | The platform floors are black with much larger squares in cream and orange (Medan Tuanku 38 to 42, Titiwangsa 10 to 12 and 21 to 23, Maharajalela 9 to 11) | In `monorail.js`: 0.56 m squares in a lattice instead of 0.32 m ones in a loose grid. Cream only |
+| MR2 Tun Sambanthan | A newer station: a roof of blue-grey metal (photos 3, 4, 13 to 16), white and light grey walls in the hall, not cream plaster (5 to 12) | `monorail-tunsambanthan.js`: a blue-grey skin on the vault (it shows from above and at the ends of the vault, not from the street below it), light grey stairwells, amber squares |
+| MR3 Maharajalela, MR7 Raja Chulan, MR11 Titiwangsa | The platform floors are black with large orange and tan squares or diamonds (Maharajalela 9 to 11, Raja Chulan 2 and 3, Titiwangsa 10 to 12 and 21 to 23, Tun Sambanthan 17 to 21). At Medan Tuanku (38 to 42) they are cream and tan | `monorail-amber.js`: amber squares. The others keep cream |
+| All | The squares on the photos are much larger than ours were | In `monorail.js`: 0.56 m squares in a lattice instead of 0.32 m ones in a loose grid |
 
 Not built, in the order I would do it:
 
 - White round roofs over the ways at Raja Chulan (2007) and Maharajalela (photo 2, a white steel arch with lamps). One more file with `codes: ['MR3', 'MR7']` and `monorail({ way: 0xeceeed })`.
-- Orange squares (Titiwangsa, Maharajalela): the floor takes one colour for all of its squares. For two it needs a second pass in `platform.more`.
+- Two colours in the floor (orange and tan, as at Titiwangsa and Maharajalela): the floor takes one colour for all of its squares. For two it needs a second pass in `platform.more`.
 - KL Sentral (MR1): the photos show a hall of timber slats and a long covered walk with a skylight (photos 14 and 15), which is part of the mall. Not built.
 - Titiwangsa (MR11): a big sweeping blue-grey roof over the interchange (photos 18 to 20); the photos show it only from far.
 - Night: looked at in round 3 at MR9 (street and platform), MR8 (street) and MR2 (hall and platform): the teal roofs stay teal under the lamps, the light grey
