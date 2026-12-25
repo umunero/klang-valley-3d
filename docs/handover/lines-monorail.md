@@ -4,7 +4,7 @@ B1, 25 December 2026, branch `lines-monorail` (cut from `lines-kelana-jaya`). Th
 MR3 and MR7 to MR11. Hang Tuah (MR4), Imbi (MR5) and Bukit Bintang (MR6) have files of their own and keep them. The others have to look like their
 brothers: the same colours, the same slanted posts, the same black steel under the hall.
 
-**State:** photos and these notes (part 1), the ticket hall (part 2). The platform and the roof follow, each in its own commit.
+**State:** photos and these notes (part 1), the ticket hall (part 2), the platform, the roof and the shell (part 3). Looking at every part from close by (part 4) is next.
 
 ## Sources
 
@@ -99,11 +99,48 @@ Triangles of the hall (`inner`, hall and platforms), strong devices / weak devic
 MR2 6,028 / 5,098 (5,508), MR3 6,048 / 5,120 (5,514), MR7 6,168 / 5,236 (5,626), MR8 6,586 / 5,656 (6,066), MR9 5,988 / 5,062 (5,456), MR10 6,062 / 5,136
 (5,528), MR11 4,694 / 3,776 (3,794). That is +520 to +908 on strong devices, and on weak devices a little less than the usual station.
 
+## The platform, the roof and the shell (part 3)
+
+In `src/stations/lines/monorail.js`, keys `platform` and `shell`. The stairs, boards, benches and the track side of the platform stay as they are.
+
+| Part | What it is | Why |
+| --- | --- | --- |
+| Platform floor | Black tiles (dark grey in the light of the game), cream squares in rows that shift by half a step, none on the stairs and none on weak devices | black floor with cream squares on the photos |
+| Platform back | Own: a low panel of dark mesh, clear glass over it between cream posts, a steel rail | the railing at Chow Kit and Raja Chulan |
+| Roof | Own: one vault over both platforms (a circle segment, the eaves 3.05 m over the platform), a skin of tin outside and pale inside, white bows every 4.5 m (9 m on weak devices), tube lamps | the barrel vault on white arches |
+| Posts | Own: in pairs every 9 m, outside the back of each platform, from the edge of the slab up and out to the eave, leaning together at a bow, red below and cream above (cream only on weak devices) | the slanted posts in orange and cream |
+| Deck | Own: a box of black steel under the hall with a truss on each side (a chord above and below, diagonals every 3.2 m, 6.4 m on weak devices), a green band along the top, ribs and lamps below | the black truss under the stations |
+| Piers | The usual round columns. MR8 has none in the map data | |
+| Ways | Own: the bridge over the street and the stairs, each with a round roof of tin (white ribs, pale inside), cream posts, a white round column under the landing (two under a bridge over 9 m). It works for stairs that turn left or right at the landing and for stairs that go straight on (MR9 exit A) | the covered stairs of Chow Kit and Raja Chulan, and of Imbi and Bukit Bintang |
+
+Triangles, strong devices / weak devices, against the usual station (`inner` is the hall and the platforms, `outer` is the street):
+
+| Station | inner | usual | outer | usual |
+| --- | --- | --- | --- | --- |
+| MR1 | 4,850 / 3,880 | 3,646 | 4,344 / 2,342 | 2,854 |
+| MR2 | 6,620 / 5,594 | 5,508 | 4,578 / 2,554 | 3,208 |
+| MR3 | 6,640 / 5,616 | 5,514 | 4,610 / 2,570 | 3,208 |
+| MR7 | 6,760 / 5,732 | 5,626 | 4,528 / 2,472 | 3,158 |
+| MR8 | 7,178 / 6,152 | 6,066 | 4,448 / 2,300 | 2,990 |
+| MR9 | 6,580 / 5,558 | 5,456 | 4,535 / 2,499 | 3,168 |
+| MR10 | 6,654 / 5,632 | 5,528 | 4,348 / 2,316 | 2,970 |
+| MR11 | 4,990 / 4,024 | 3,794 | 4,299 / 2,209 | 2,692 |
+
+So the hall and the platforms have about 1,100 triangles more on strong devices (the limit is 5,000) and about 100 more on weak ones (the limit is
+1,500). The street has about 1,400 more on strong devices and about 600 fewer on weak ones. `tests/monorail.look.test.js` keeps these limits.
+
+Not done: the half-high screens at the platform edge (the usual MR station has none, and the leaves that open with the train are only built for
+the MRT), a bench of bent tubes and the red help point (the usual benches and boards stay, in the colour of `seat`), and the name of the station on
+the green band of the deck (see below).
+
 ## Needed from the shared code
 
 - `ends()` in `parts.js`: the office needs `deep > 2.3`, not `> 2.4` (B6 knows).
+- `outside()` in `src/transit/stations.js`: the tools of `shell` have no `station` (the boards of the station, as the entrances get them). With it the green band of the deck could carry the name of the station, as on the real ones. Now the usual green name boards on the slab are the only names.
+- `postsOf()` is empty for a vault (MR, KG, PY, SA), so `standsOn()` does not keep clear of the posts of an own roof. The monorail posts stand outside the back of the platform, so nothing needs it here.
 
 ## Checked, and not checked
 
 - `npm test`: the look of the file passes `tests/lines.test.js` (people get in and out, nothing they walk through, the budget).
-- By eye in the game at Chow Kit: the hall by day and by night on "medium". Not yet on "lowest", and not from 3 to 6 m at every part.
+- By eye in the game: the hall at Chow Kit (MR10) by day and by night on "medium"; the platform and the street at MR10 and MR9 by day and by night; MR11 and MR8 on "lowest" (the way with the longest stairs, the platform with one track). Not yet from 3 to 6 m at every part, and not MR1, MR2, MR3, MR7.
+- `npm test` (444 tests) and `npm run build` pass. `tests/monorail.look.test.js` builds all eight stations in strong and weak form.
