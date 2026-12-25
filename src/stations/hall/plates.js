@@ -199,13 +199,13 @@ function behind(g, what, x, m, h, show = true) {
 // BESIDE: all in one line: the words, after a gap the English ones, then a thin line in the middle of some room, and the name of a place.
 // BELOW: the English words under the others.
 const BESIDE = { size: 0.76, small: 0.5, gap: 0.3, room: 0.56, name: 0.608 }, BELOW = { size: 0.56, small: 0.34 };
-// rows: [{ text, sub, at, x, end: from where to where the words can go }, ...], h: how high a row is. Without names of places it takes what
+// rows: [{ text, sub, at, x, stop: from where to where the words can go }, ...], h: how high a row is. Without names of places it takes what
 // makes the letters larger. column: where the room before the names begins, for all rows, if that does not make the letters much smaller.
 function letters(g, rows, h) {
-  const least = (list) => Math.min(1, ...list), room = ({ x, end }) => end - x;
+  const least = (list) => Math.min(1, ...list), room = ({ x, stop }) => stop - x;
   const words = rows.map(({ text, sub }) => long(g, text, h * BESIDE.size) + (sub ? h * BESIDE.gap + long(g, sub, h * BESIDE.small, 500) : 0));
   const names = rows.map(({ at }) => (at ? h * BESIDE.room + long(g, at, h * BESIDE.name) : 0)), named = rows.map((r, i) => i).filter((i) => names[i]);
-  const own = least(rows.map((r, i) => room(r) / (words[i] + names[i]))), table = least([own, ...named.flatMap((i) => named.map((k) => (rows[i].end - rows[k].x) / (words[k] + names[i])))]);
+  const own = least(rows.map((r, i) => room(r) / (words[i] + names[i]))), table = least([own, ...named.flatMap((i) => named.map((k) => (rows[i].stop - rows[k].x) / (words[k] + names[i])))]);
   const together = table > own * 0.85, k = together ? table : own, beside = Object.fromEntries(Object.entries(BESIDE).map(([key, v]) => [key, v * h * k]));
   if (named.length) return { ...beside, beside: true, column: together ? Math.max(...named.map((i) => rows[i].x + words[i] * k)) : undefined };
   const over = least(rows.map((r) => room(r) / long(g, r.text, h * BELOW.size)));
@@ -214,33 +214,35 @@ function letters(g, rows, h) {
 }
 
 // rows: [{ way: 'up', 'down', 'left', 'right', 'upleft', 'upright', 'aheadleft', 'aheadright' or null, text: 'Keluar', sub: 'Way Out' (English
-// words), at: 'Kajang' (the name of a place), mark: 'KG' or null, icon: 'toilet', 'lift', 'wheelchair' or null, end: 'KG', 'train' or null (a small mark at the end) }, ...]
+// words), at: 'Kajang' (the name of a place), mark: 'KG' or null, icon: 'toilet', 'lift', 'wheelchair' or null, end: 'KG', 'train' or null (a
+// small mark at the end of the row) }, ...]
+// Names of places need room: with rows of 0.36 m the letters of "Platform 2 | Kwasa Damansara" and a mark are half a row high from 3.2 m on.
 export function plate(rows, { w, h }) {
   return { w, h, paint(g, W = w, H = h) {
     // The light plate lies between two dark caps.
     const edge = ground(g, W, H, CAP), high = (H - edge * 2) / rows.length, side = edge + Math.min(high * 0.35, W * 0.06), x0 = side + high * 0.24;
     fill(g, PLATE, side, edge, W - side * 2, H - edge * 2);
-    const all = rows.map((r) => ({ ...r, last: r.end, x: before(g, r, x0, 0, high, false), end: r.end ? behind(g, r.end, W - x0, 0, high, false) - high * 0.26 : W - x0 }));
+    const all = rows.map((r) => ({ ...r, x: before(g, r, x0, 0, high, false), stop: r.end ? behind(g, r.end, W - x0, 0, high, false) - high * 0.26 : W - x0 }));
     const set = letters(g, all.filter((r) => r.text), high), soft = { weight: 500, ink: SOFT };
     all.forEach((r, i) => {
       const y = edge + high * i, m = y + high / 2;
       if (i) fill(g, '#bcbfbb', side, y - 0.5, W - side * 2, 1);
       before(g, r, x0, m, high);
-      if (r.last) behind(g, r.last, W - x0, m, high);
+      if (r.end) behind(g, r.end, W - x0, m, high);
       if (!r.text) return;
       if (!set.beside) {
-        write(g, r.text, r.x, y + high * 0.33, set.size, r.end - r.x + 1);
-        if (r.sub) write(g, r.sub, r.x, y + high * 0.77, set.small, r.end - r.x + 1, soft);
+        write(g, r.text, r.x, y + high * 0.33, set.size, r.stop - r.x + 1);
+        if (r.sub) write(g, r.sub, r.x, y + high * 0.77, set.small, r.stop - r.x + 1, soft);
         return;
       }
       // All letters of a row stand on one line.
       const level = (size) => m + (set.size - size) * 0.35;
-      let x = r.x + write(g, r.text, r.x, m, set.size, r.end - r.x + 1);
-      if (r.sub) x += set.gap + write(g, r.sub, x + set.gap, level(set.small), set.small, r.end - x - set.gap + 1, soft);
+      let x = r.x + write(g, r.text, r.x, m, set.size, r.stop - r.x + 1);
+      if (r.sub) x += set.gap + write(g, r.sub, x + set.gap, level(set.small), set.small, r.stop - x - set.gap + 1, soft);
       if (!r.at) return;
       x = set.column ?? x;
       fill(g, THIN, Math.round(x + set.room * 0.46), m - high * 0.3, 1, high * 0.6);
-      write(g, r.at, x + set.room, level(set.name), set.name, r.end - x - set.room + 1);
+      write(g, r.at, x + set.room, level(set.name), set.name, r.stop - x - set.room + 1);
     });
   } };
 }

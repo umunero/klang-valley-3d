@@ -893,7 +893,7 @@ function rodsOf(o, dark, y, high, half) {
   for (const s of [-1, 1]) { const z = s * 0.76 * (half - 0.035); cased(o, dark, -0.012, 0.012, y, high, z - 0.012, z + 0.012, false); }
 }
 
-// The black board over the middle of a row of gates from v0 to v1, 1.6 m long: four yellow squares with round signs, for those who walk in the
+// The black board over the middle of a row of gates from v0 to v1, 1.55 m long: four yellow squares with round signs, for those who walk in the
 // direction `turn`. Its back is black. For both directions hang two of them back to back, 0.2 m apart.
 export function overGates(t, F, R, { u, v0, v1, turn }) {
   const high = R - F, size = 0.35, [low, k] = hangs(high, size), s = size * k, y = low + RIM, step = s + 0.03, half = step * 2 - 0.015 + RIM;
