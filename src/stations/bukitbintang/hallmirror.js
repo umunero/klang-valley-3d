@@ -1,10 +1,11 @@
 // The ticket hall of the MRT station Bukit Bintang on strong devices: its floor, its walls and its columns mirror the hall, and the light on
 // them is worked out. As on the platforms (mirror.js, which asks here for all that lies above the floor of the hall) a mirrored ray meets
-// a simple picture: four planes, the red wall with its pattern, the columns, the lines of light and the lamps between the slats. What
-// stands in the hall is not in it. All sizes come from where the hall is drawn. Coordinates: along, height above the lower rails, across.
+// a simple picture: the floor, the ceiling, the walls along the hall and across its ends, the red wall with its pattern, the columns, the lines
+// of light and the lamps between the slats. What stands in the hall is not in it. All sizes come from where the hall is drawn. Coordinates: along, height above the lower rails, across.
 
 import { JOINT } from '../hall/fittings.js';
-import { SHINES, SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
+import { spans } from '../hall/outline.js';
+import { END, FAR, SHINES, SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
 import { BLACK, COLUMNS, FLOORS, GATES, HALL_RED, HALL_WALL, RED } from './plan.js';
 
 const n = (x) => x.toFixed(4), NONE = 999;
@@ -24,9 +25,20 @@ export function nextOf(list, after = NONE) {
 }
 
 const rows = rowsOf(COLUMNS.hall, COLUMNS.v);
-const { lines, beams } = hall.ceiling, every = lines[0].every, main = lines[0], side = lines[1];
-const stretches = lines.slice(3); // those in the ways to the exits. What is left are the long way and the side of the openings
+const { lines, beams } = hall.ceiling, every = lines[0].every, main = lines[0];
 const [strip, strip2] = beams.filter(([, , , v1, deep]) => deep < 0.05 && v1 >= HALL_WALL); // dark and flat, along the long walls
+
+// From where to where the line of light over q reaches across the hall. Without one it stays as it is.
+export const REACH = lines.map(({ u0, u1, v0, v1 }) => `if (q.x > ${n(u0)} && q.x < ${n(u1)} && q.y > ${n(v0 - 0.5)} && q.y < ${n(v1 + 0.5)}) reach = vec2(${n(v0)}, ${n(v1)});`).join('\n  ');
+
+// The walls along the hall, to the north and to the south: straight pieces from one corner to the next. Each is [to, v, k]: up to x = to it stands
+// at v + k * x. What stands in the hall as a block belongs to them, but for the toilets.
+const rings = [hall.outline, hall.blocks[0]];
+const CUTS = rings.flat().map(([u]) => u).filter((u) => u >= FAR && u < 71).concat(71).sort((a, b) => a - b).reduce((list, u) => (u - (list.at(-1) ?? -NONE) > 0.05 ? [...list, u] : list), []);
+const across = (u) => { const all = spans(rings, u); return { south: all[0][0], north: all.at(-1)[1] }; };
+const wall = (side) => CUTS.slice(1).map((to, i) => { const [a, b] = [CUTS[i] + 0.02, to - 0.02], [v0, v1] = [across(a)[side], across(b)[side]], k = (v1 - v0) / (b - a); return [to, v0 - k * a, k]; });
+export const WALLS = { north: wall('north'), south: wall('south') };
+export const alongside = (list) => (list.length === 1 ? `(${n(list[0][1])} + ${n(list[0][2])} * x)` : (() => { const half = list.length >> 1; return `(x < ${n(list[half - 1][0])} ? ${alongside(list.slice(0, half))} : ${alongside(list.slice(half))})`; })());
 
 // Numbers in a row, for the program.
 const vec = (...x) => `vec${x.length}(${x.map(n).join(', ')})`, many = (type, list) => `${type}[${list.length}](${list.join(', ')})`;
@@ -38,6 +50,9 @@ const float HF = ${n(FLOORS.hall)}, HR = ${n(FLOORS.hall + hall.high)}, HN = ${n
 const float ROWS[${rows.length}] = float[${rows.length}](${rows.map(({ v }) => n(v)).join(', ')}); // the columns, the first one is the long row
 const vec3 HWHITE = vec3(0.51, 0.497, 0.468);
 float hallLamps = 1.0; // how strongly lamps and lines of light show, see hallLook()
+// Where the walls along the hall stand at x.
+float northWall(float x) { return ${alongside(WALLS.north)}; }
+float southWall(float x) { return ${alongside(WALLS.south)}; }
 // What shines in the walls: where its middle is and which way it looks, its middle and half its size, and its light.
 const vec4 SHINEAT[${SHINES.length}] = ${many('vec4', SHINES.map(({ u, v, turn }) => vec(u, v, Math.cos(turn), Math.sin(turn))))};
 const vec3 SHINEBOX[${SHINES.length}] = ${many('vec3', SHINES.map(({ wide, y0, y1 }) => vec(wide / 2, (y0 + y1) / 2, (y1 - y0) / 2)))}, SHINEHUE[${SHINES.length}] = ${many('vec3', SHINES.map(({ light }) => vec(...light)))};
@@ -46,7 +61,7 @@ const vec3 SHINEBOX[${SHINES.length}] = ${many('vec3', SHINES.map(({ wide, y0, y
 vec3 hallFloor(vec2 q, float soft) {
   float black = stripe(q.x - ${n((BLACK.hall[0] + BLACK.hall[1]) / 2)}, ${n((BLACK.hall[1] - BLACK.hall[0]) / 2)}, soft) * smoothstep(soft, -soft, q.y - ${n(BLACK.hall[3])});
   float paid = stripe(q.x - ${n((GATES[0].u + GATES[1].u) / 2)}, ${n((GATES[1].u - GATES[0].u) / 2)}, soft);
-  return mix(mix(vec3(0.215, 0.198, 0.18), vec3(0.385, 0.33, 0.265), paid), vec3(0.027, 0.026, 0.027), black);
+  return mix(mix(vec3(0.317, 0.317, 0.296), vec3(0.385, 0.33, 0.265), paid), vec3(0.027, 0.026, 0.027), black);
 }
 
 // The ceiling at q, met by a ray that runs in the direction way, seen from above. blur: how far it is blurred along that way and across it.
@@ -54,8 +69,8 @@ vec3 hallTop(vec2 q, vec2 way, vec2 blur) {
   float along = length(way * blur) + 0.006, across = length(way.yx * blur) + 0.006;
   float open = stripe(q.x - ${n((SLATS.u0 + SLATS.u1) / 2)}, ${n((SLATS.u1 - SLATS.u0) / 2)}, along) * smoothstep(across, -across, q.y - ${n(SLATS.v1)});
   // Lines of light, one every ${every} m. Where they are blurred wider than that, all is evenly bright.
-  vec2 reach = q.y > ROW ? vec2(${n(main.v0)}, ${n(main.v1)}) : vec2(${n(side.v0)}, ${n(side.v1)});
-  ${stretches.map(({ u0, u1, v0, v1 }) => `if (q.x > ${n(u0 - every / 2)} && q.x < ${n(u1 + every / 2)}) reach = vec2(${n(v0)}, ${n(v1)});`).join('\n  ')}
+  vec2 reach = vec2(0.0);
+  ${REACH}
   float x = (fract((q.x - ${n(main.u0 + every / 2)}) / ${n(every)} + 0.5) - 0.5) * ${n(every)};
   float line = mix(stripe(x, 0.04, min(along, ${n(every / 2)})), ${n(0.08 / every)}, smoothstep(${n(every * 0.22)}, ${n(every / 2)}, along)) * stripe(q.y - (reach.x + reach.y) * 0.5, (reach.y - reach.x) * 0.5, across);
   vec3 even = vec3(0.111, 0.087, 0.071) * (1.0 - 0.86 * smoothstep(-across, across, q.y - (q.x > ${n(strip[0])} ? ${n(strip[2])} : ${n(strip2[2])}))) + SHINE * hallLamps * line;
@@ -130,30 +145,42 @@ vec3 shinesOn(vec3 p, vec3 w) {
 
 // What a ray meets that leaves the place p in the direction r. rough: how much the surface blurs it up and down, and to the sides.
 vec3 hallSeen(vec3 p, vec3 r, vec2 rough) {
-  float best = 60.0, t;
+  float upright = 60.0, level = 60.0, t; // how far it is to the next wall, and to the ceiling or the floor
   int what = 0;
-  if (r.z > 1e-4) { t = (HN - p.z) / r.z; if (t > 0.0 && t < best) { best = t; what = 1; } }
-  if (r.z < -1e-4) { t = (HS - p.z) / r.z; if (t > 0.0 && t < best) { best = t; what = 2; } }
-  if (r.y > 1e-4) { t = (HR - p.y) / r.y; if (t > 0.0 && t < best) { best = t; what = 3; } }
-  if (r.y < -1e-4) { t = (HF - p.y) / r.y; if (t > 0.0 && t < best) { best = t; what = 4; } }
+  if (r.z > 1e-4) { t = (northWall(p.x) - p.z) / r.z; if (t > 0.0 && t < upright) { upright = t; what = 1; } }
+  if (r.z < -1e-4) { t = (southWall(p.x) - p.z) / r.z; if (t > 0.0 && t < upright) { upright = t; what = 2; } }
+  if (r.x < -1e-4) {
+    // The end of the hall towards Pavilion: the wall beside Pintu E, and the one behind it.
+    t = (${n(END.u)} - p.x) / r.x;
+    if (t < 0.0 || p.z + r.z * t < ${n(END.v)}) t = (${n(FAR)} - p.x) / r.x;
+    if (t > 0.0 && t < upright) { upright = t; what = 1; }
+  }
+  if (abs(r.y) > 1e-4) { t = ((r.y > 0.0 ? HR : HF) - p.y) / r.y; if (t > 0.0) level = t; }
+  float best = min(upright, level);
   vec4 column = columnSeen(p, r, rough, best);
   if (column.a > 0.99) return column.rgb;
-  vec3 q = p + r * best, c;
   // Between the two openings a white wall stands before the red one.
-  if (what == 2 && abs(q.x - ${n((white.u0 + white.u1) / 2)}) < ${n((white.u1 - white.u0) / 2)} && p.z > ${n(white.v + 0.01)}) { best = (${n(white.v)} - p.z) / r.z; q = p + r * best; }
-  vec2 way = normalize(r.xz + vec2(1e-5)); // the ray seen from above
-  vec2 blur = rough * best;
-  float h = q.y - HF, soft = blur.x + 0.004, side = blur.y / max(abs(r.z), 0.1) + 0.004, rise = max(abs(r.y), 0.02);
-  if (what == 3) c = hallTop(q.xz, way, vec2(blur.x / rise, blur.y));
-  else if (what == 4) c = hallFloor(q.xz, soft / rise);
-  else {
+  if (what == 2 && abs(p.x + r.x * upright - ${n((white.u0 + white.u1) / 2)}) < ${n((white.u1 - white.u0) / 2)} && p.z > ${n(white.v + 0.01)}) upright = (${n(white.v)} - p.z) / r.z;
+  vec3 c = vec3(0.0);
+  // Where the wall meets the ceiling or the floor both show, over the more of the picture the more it is blurred.
+  float y = p.y + r.y * upright, wall = smoothstep(rough.x * upright + 0.004, -rough.x * upright - 0.004, r.y > 0.0 ? y - HR : HF - y);
+  if (wall < 0.99) {
+    vec2 q = p.xz + r.xz * level, way = normalize(r.xz + vec2(1e-5)), blur = rough * level; // way: the ray seen from above
+    float rise = max(abs(r.y), 0.02);
+    c = r.y > 0.0 ? hallTop(q, way, vec2(blur.x / rise, blur.y)) : hallFloor(q, (blur.x + 0.004) / rise);
+  }
+  if (wall > 0.01) {
     // White walls with a black foot, and the red wall.
-    c = HWHITE * smoothstep(-soft, soft, h - 0.25);
+    vec3 q = p + r * upright, up = c;
+    vec2 blur = rough * upright;
+    float soft = blur.x + 0.004, side = blur.y / max(abs(r.z), 0.1) + 0.004;
+    c = HWHITE * smoothstep(-soft, soft, q.y - HF - 0.25);
     if (what == 2) {
       float red = stripe(q.x - ${n((HALL_RED[0] + HALL_RED[1]) / 2)}, ${n((HALL_RED[1] - HALL_RED[0]) / 2)}, side) * (1.0 - stripe(q.x - ${n((white.u0 + white.u1) / 2)}, ${n((white.u1 - white.u0) / 2)}, side));
       if (red > 0.01) c = mix(c, redAt(q.x, q.y - UPPER, blur.x) * 1.3, red);
       c = mix(c, vec3(0.075, 0.009, 0.010), stripe(q.x - 28.6, 8.2, side)); // beside Pintu C
     }
+    c = mix(up, c, wall);
   }
   return mix(shinesSeen(p, r, rough, best, c), column.rgb, column.a);
 }
@@ -214,8 +241,9 @@ vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, ve
     // No tile lies quite like the one beside it.
     tile = floor(tile);
     w.xz += (vec2(hash(vec3(tile, 2.0)), hash(vec3(tile, 7.0))) - 0.5) * mix(0.003, 0.004, dark);
-    rough = mix(0.10, 0.040, dark);
+    rough = mix(kind == 1 ? 0.026 : 0.10, 0.040, dark); // the grey stone before the gates is polished: every line of light shows in it
     base = mix(0.035, 0.045, dark);
+    if (kind == 1) hallLamps = 2.4;
     most = mix(0.42, 0.15, dark); // the black stone is matt: in the film a white wall hardly shows in it, the lamps do
     share = mix(clamp(polish * (kind == 6 ? 4.0 : 2.0), 0.0, 1.0), 1.0, dark);
   } else if (abs(w.y) < 0.5 && (kind == 6 || kind == 11)) {

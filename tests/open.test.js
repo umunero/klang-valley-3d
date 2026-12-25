@@ -172,6 +172,20 @@ test('the round lamps shine, also beside lines of light with dark joints between
   }
 });
 
+test('the tiles of a field can be longer along the hall, there they are as wide as the others', () => {
+  const { b } = stage((t) => open(t, { ...plan, floor: { color: 0xcfc6b4, kind: KIND.tile, parts: [{ u0: 34, color: 0x777777, long: 2 }] } })), per = new Map();
+  for (let i = 0; i < b.idx.length; i += 3) {
+    const c = [0, 1, 2].map((k) => b.idx[i + k]);
+    if (!c.every((n) => Math.abs(b.pos[n * 3 + 1] - F) < 1e-6 && b.dir[n * 4 + 1] > 100)) continue;
+    for (const [p, q] of [[0, 1], [1, 2]]) {
+      const [du, dv, da, dc] = [b.pos[c[p] * 3] - b.pos[c[q] * 3], b.pos[c[p] * 3 + 2] - b.pos[c[q] * 3 + 2], b.uv[c[p] * 2 + 1] - b.uv[c[q] * 2 + 1], b.uv[c[p] * 2] - b.uv[c[q] * 2]];
+      if (Math.abs(du) > 0.5) per.set(`${b.paint[c[0] * 4]} along`, da / du);
+      if (Math.abs(dv) > 0.5) per.set(`${b.paint[c[0] * 4]} across`, dc / dv);
+    }
+  }
+  for (const [color, along] of [[0xcf, 1], [0x77, 0.5]]) assert.ok(Math.abs(per.get(`${color} along`) - along) < 1e-4 && Math.abs(per.get(`${color} across`) - 1) < 1e-4, JSON.stringify([...per]));
+});
+
 test('a floor of panels has a joint every `tile` metres, in all its fields that have no look of their own', () => {
   const { b } = stage((t) => open(t, { ...plan, floor: { color: 0xcfc6b4, kind: KIND.panel, tile: 0.6, parts: [{ u0: 6, u1: 24, v0: 0, v1: 6.5, color: 0x222222, kind: KIND.stone }, { u0: 34, color: 0x777777 }] } }));
   const per = new Map(); // of the panels of a wall one is 1.2 m wide and 0.9 m high

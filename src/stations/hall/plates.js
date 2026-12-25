@@ -302,6 +302,25 @@ export function list(title, rows, { w, h }) {
   } };
 }
 
+// What lies near one exit: a small grey plate with a dark cap on its left, a thin line below every name, and a small picture of each place.
+export function nearby(title, places, { w = 172, h = 190 } = {}) {
+  return { w, h, paint(g, W = w, H = h) {
+    const cap = W * 0.2, x = cap + W * 0.045, side = W * 0.15, room = W * 0.94 - side - x, head = H * 0.19, row = Math.min(H * 0.2, (H * 0.97 - head) / places.length);
+    fill(g, '#cdcfcd', 0, 0, W, H);
+    fill(g, '#46484c', 0, 0, cap, H);
+    write(g, title, x, head * 0.56, head * 0.62, W - x - 4, { weight: 700 });
+    let size = Math.min(H * 0.07, row * 0.5);
+    while (size > 6 && places.some((p) => long(g, p, size, 500) > room)) size -= 0.25;
+    places.forEach((place, i) => {
+      const y = head + row * i;
+      write(g, place, x, y + row * 0.5, size, room, { weight: 500 });
+      fill(g, '#9a9d9b', x, y + row - 1, W * 0.97 - x, 1);
+      fill(g, '#a9b6bf', W * 0.97 - side, y + 2, side, row - 5);
+      fill(g, ['#4d5258', '#6a5f55', '#3f4a52'][i % 3], W * 0.97 - side * (0.85 - (i % 2) * 0.2), y + 2 + row * (0.12 + (i % 3) * 0.1), side * 0.55, row * (0.88 - (i % 3) * 0.1) - 5);
+    });
+  } };
+}
+
 // ---------- what hangs in the frames on the walls ----------
 
 // Lines as one could draw them on a napkin, not to scale: [colour, code, where the code stands, corners from 0 to 1].

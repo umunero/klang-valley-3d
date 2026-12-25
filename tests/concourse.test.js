@@ -6,7 +6,7 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { INSIDE, OUTSIDE, SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { ENDING, INSIDE, OUTSIDE, SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
 import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { lanesOf } from '../src/stations/hall/fittings.js';
@@ -103,7 +103,7 @@ test('nowhere in the hall one looks in between a floor, a wall and a ceiling', a
   const walls = edges(shape), wrong = [];
   let rays = 0, seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const [u, v] of [[-122, -3], [-104, 3], [-76, 4], [-70, 0], [-38, 1], [-20, -3.6], [-3, 1], [12, -3.6], [24, -4], [44, -3], [69, 4]]) {
+  for (const [u, v] of [[-119, -3], [-128, -7], [-104, 3], [-76, 4], [-70, 0], [-38, 1], [-20, -3.6], [-3, 1], [12, -3.6], [24, -4], [44, -3], [69, 4]]) {
     assert.ok(within(shape, u, v));
     const [x, z] = toWorld(kl, u, v);
     around({ x, y: F, z }, 45);
@@ -213,6 +213,37 @@ test('towards Pavilion the walls are as empty as in the film: two maps and a pai
   assert.deepEqual(on(-5, -3.5, -90, -69), [], 'the wall opposite the way to Pintu F');
   for (const [name] of east) assert.ok(!['evening', 'batik', 'food', 'gate', 'silent', 'rain'].includes(name), `${name} is an advert`);
   assert.ok(east.some(([name]) => name === 'doors'));
+});
+
+test('at the far end the hall stops where one sees it stop: behind the shutter beside Pintu E and behind the lift there is no hall', () => {
+  const here = (u, v) => within([hall.outline], u, v), E = WAYS.find((w) => w.name === 'E');
+  for (const [u, v] of [[-123, 2], [-126, -2], [-133, -2], [-137, -13], [-142, -8]]) assert.ok(!here(u, v), `${u}, ${v}`);
+  for (const [u, v] of [[-119, 2], [-119, 5.5], [-122, -5], [-134, -4], [-134, -14], [-137, -8]]) assert.ok(here(u, v), `${u}, ${v}`);
+  // In the film the wall with the lift stands 13 to 15 m behind the one beside the stairs, and both look straight at who comes.
+  const walls = edges([hall.outline]).filter(({ a, b, n }) => n[0] > 0.999 && a[0] < -118 && Math.abs(b[1] - a[1]) > 1), us = [...new Set(walls.map(({ a }) => a[0]))].sort((p, q) => q - p);
+  assert.ok(Math.abs(us[0] - E.at[0]) < 0.01, 'the wall goes on where the mouth of the stairs is');
+  assert.ok(us[0] - us[1] > 13 && us[0] - us[1] < 15.6, `${(us[0] - us[1]).toFixed(1)} m`);
+});
+
+test('beside the stairs of Pintu E and on the wall behind them everything has its place: nothing hangs over a corner or over its neighbour', () => {
+  const walls = edges([hall.outline]);
+  for (const u of new Set(ENDING.map((e) => e.u))) {
+    const list = ENDING.filter((e) => e.u === u).map(({ name, v, w }) => [name, v - w / 2, v + w / 2]).sort((a, b) => a[1] - b[1]), here = walls.filter(({ a, b, n }) => n[0] > 0.999 && Math.abs(a[0] - u) < 0.01 && Math.abs(b[0] - u) < 0.01);
+    assert.ok(list.length >= 2 && here.length, `${u}`);
+    list.forEach(([name, a, b], i) => {
+      if (i) assert.ok(a > list[i - 1][2] - 1e-9, `${name} stands over ${list[i - 1][0]}`);
+      if (name !== 'tea') assert.ok(here.some((w) => Math.min(w.a[1], w.b[1]) < a + 1e-6 && Math.max(w.a[1], w.b[1]) > b - 1e-6), `${name} reaches over the end of its wall`);
+    });
+  }
+  const E = WAYS.find((w) => w.name === 'E'), first = Math.max(...ENDING.filter((e) => e.u === E.at[0]).map((e) => e.v + e.w / 2));
+  assert.ok(first < E.at[1] - E.half - 0.1, 'beside the mouth of the stairs is some white wall');
+});
+
+test('before Pintu E hangs on the long wall what hangs there in the film, from left to right, and nothing on the box of Pintu D', () => {
+  const list = OUTSIDE.filter(([, u, v]) => u < -100 && v > 5).sort((a, b) => b[1] - a[1]);
+  assert.deepEqual(list.map(([name]) => name), ['cityMap', 'areaMap', 'sheets', 'nearE', 'hose', 'note']);
+  assert.ok(boards.nearD && boards.nearE && !('listD' in boards));
+  for (const [name, u, v] of OUTSIDE) assert.ok(!(u < -110.5 && u > -124 && v < -8 && v > -10.5), `${name} hangs on the box of Pintu D`);
 });
 
 test('before the gates lies grey stone, every tile a little different; between them the floor is calm', () => {
