@@ -50,6 +50,18 @@ export function kit(t, up) {
     ceiling(u0, u1, v0, v1, y, uvs = null) { flat(b, [[u0, y, v0], [u1, y, v0], [u1, y, v1], [u0, y, v1]], DOWN, uvs); return k; },
     // A box by depths: d0 is the side at the doors.
     block(u0, u1, y0, y1, d0, d1, sides = 'xXyYzZ') { b.box(u0, u1, y0, y1, at(d1), at(d0), sides); return k; },
+    // Thin joints between panels, each one flat piece of 1 cm. They get the colour and the kind of the panels; mirror.js makes them darker or
+    // brighter: `share` is what is left of that colour, 0 to 2. Far away a joint is thinner than a dot of the screen: single dots of it would
+    // be left, which glitter when one walks. So it fades into the panel there. Its mark says which way it is thin. Weak devices have no joints.
+    joints(color, kind, share, make) {
+      if (t.plain) return k;
+      const from = b.pos.length / 3;
+      b.use(color, kind, { lit: k.lit });
+      make();
+      const span = (i, n) => { const q = [0, 2, 4, 6].map((j) => b.uv[i * 2 + j + n]); return Math.max(...q) - Math.min(...q); };
+      for (let i = from; i < b.pos.length / 3; i += 4) for (let j = 3; j < 16; j += 4) b.info[i * 4 + j] = (span(i, 0) < span(i, 1) ? 100 : 150) + Math.round(share * 20);
+      return k;
+    },
     // Makes what `make` draws brighter or darker, corner by corner: how(u, y, v) gives a factor.
     shade(how, make) {
       const from = b.paint.length / 4, places = [], was = b.move;

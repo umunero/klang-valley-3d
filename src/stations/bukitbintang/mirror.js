@@ -207,7 +207,8 @@ const ROOM = {
   color: `float polish = gloss; gloss = 0.0;
       int kind = int(vInfo.x + 0.5) % 128;
       {
-        float wide = max(fwidth(vM.x), fwidth(vM.y));
+        vec2 dots = fwidth(vM); // how much of the surface one dot of the screen shows
+        float wide = max(dots.x, dots.y);
         if (kind == 1) {
           // Granite is made of pale and dark grains.
           float pale = smoothstep(0.02, 0.2, diffuseColor.g), near = 1.0 - smoothstep(0.0015, 0.012, wide);
@@ -217,7 +218,12 @@ const ROOM = {
           diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.085, 0.083, 0.078), (1.0 - pale) * clamp(1.0 - polish * 2.0, 0.0, 1.0));
         }
         // Slats far away are smaller than a dot: there they all take the same colour, or they would flicker.
-        if (vInfo.w > 0.5) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.054, 0.047), smoothstep(9.0, 26.0, length(vFar)));
+        if (vInfo.w > 200.0) diffuseColor.rgb = mix(diffuseColor.rgb, vec3(0.062, 0.054, 0.047), smoothstep(9.0, 26.0, length(vFar)));
+        else if (vInfo.w > 50.0) {
+          // A joint between two panels, see kit.js: the thinner it is on the screen, the more it looks like the panel.
+          float way = step(145.0, vInfo.w), share = (vInfo.w - 100.0 - 50.0 * way) / 20.0;
+          diffuseColor.rgb *= mix(1.0, share, smoothstep(0.1, 1.0, 0.011 / mix(dots.x, dots.y, way)));
+        }
       }`,
   light: `{${PLACE}
       glow = diffuseColor.rgb * (vPaint.a * 2.4 + WARM * roomLight(p, w) * lit / 0.84);

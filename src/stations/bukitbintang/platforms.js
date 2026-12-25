@@ -20,7 +20,7 @@ const { u0: EAST, u1: WEST } = PLATFORM, BACK = GLASS - RED; // BACK: how deep t
 // Colours, by eye.
 const WHITE = 0xdedfdc, FASCIA = 0xb4b2ac, FRAME = 0x24272a, PANE = 0x0b0c0f, SKIRT = 0x141416, STRIPE = 0xc4261f, JOINT = 0x55524c;
 const GRANITE = 0xa8a6a1, BLACKSTONE = 0x1a1b1c, CREAM = 0xe2e1da, GROOVE = 0x4c4844, RIB = 0x67625c, STEEL = 0xa7a8a6;
-const PANEL = 0xa3a09a, SLAT = 0xbdae9d, SLATSIDE = 0x514b46, DARK = 0x1b1b1b, LAMP = 0xfff8ea;
+const PANEL = 0xa3a09a, SMOOTHED = 0x8a867e, SLAT = 0xbdae9d, SLATSIDE = 0x514b46, DARK = 0x1b1b1b, LAMP = 0xfff8ea;
 
 const TACTILE = [GLASS - GUIDE.platform - GUIDE.wide / 2, GLASS - GUIDE.platform + GUIDE.wide / 2];
 // Which picture hangs between two doors without a column, and on which column: from east to west, on the lower platform and on the upper one.
@@ -68,10 +68,9 @@ function* doorWall(k) {
     board(k, k.level ? 'door1' : 'door2', [[m + 1.04, y(2.33), at(DOOR.out + 0.04)], [m - 0.885, y(2.33), at(DOOR.out + 0.04)], [m - 0.885, y(2.69), at(DOOR.out + 0.04)], [m + 1.04, y(2.69), at(DOOR.out + 0.04)]]);
     b.use(LAMP, KIND.plain, { glow: 0.55 });
     k.block(m - 0.11, m + 0.22, y(2.265), y(2.31), DOOR.out, DOOR.out + 0.05, 'xXyz');
-    if (!plain) {
-      b.use(JOINT, KIND.plain, { lit: 0.5 });
+    k.joints(FASCIA, KIND.paint, 0.1, () => {
       for (const [u, h0, h1] of [[1.23, 2.21, 2.73], [-1.09, 2.21, 2.73], [wide, 2.73, 3.12], [-wide, 2.73, 3.12], [0, 2.73, 3.12]]) k.along(m + u - 0.006, m + u + 0.006, y(h0), y(h1), at(DOOR.out + 0.003), ROOM);
-    }
+    });
   }
   // The pale metal above the doors, in one piece from end to end. The line of light in front of it shows on it as a soft stripe.
   b.use(FASCIA, KIND.paint, { lit });
@@ -84,8 +83,9 @@ function* doorWall(k) {
   // Its back, for those who look out of a train. It reaches up to the roof of the tunnel.
   b.use(DARK, KIND.plain, { lit: 0.2 });
   k.along(EAST, WEST, y(DOOR.high), y(3.9), at(-0.1), DOORS);
-  b.use(JOINT, KIND.plain, { lit: 0.5 });
-  k.along(EAST, WEST, y(2.724), y(2.736), at(DOOR.out + 0.003), ROOM);
+  const long = () => k.along(EAST, WEST, y(2.724), y(2.736), at(DOOR.out + 0.003), ROOM);
+  if (!plain) k.joints(FASCIA, KIND.paint, 0.1, long);
+  else { b.use(JOINT, KIND.plain, { lit: 0.5 }); long(); }
 }
 
 // ---------- the columns ----------
@@ -106,8 +106,7 @@ function columns(k) {
     b.use(STRIPE, KIND.paint, { lit });
     for (const s of [-1, 1]) k.across(c + s * (half + 0.004), y(0.2), y(DOOR.top), at(0.56), at(0.68), s);
     // The lines of light shine on the upper part, as far as it stands beside them.
-    b.use(JOINT, KIND.plain, { lit: 0.5 });
-    if (!plain) for (const u of [-0.63, 0.63]) k.along(c + u - 0.005, c + u + 0.005, y(2.25), y(DOOR.top), at(deep + 0.003), ROOM);
+    k.joints(WHITE, KIND.paint, 0.1, () => { for (const u of [-0.63, 0.63]) k.along(c + u - 0.005, c + u + 0.005, y(2.25), y(DOOR.top), at(deep + 0.003), ROOM); });
     // A screen with an advert in a black case, or a telephone for help.
     const screen = screenOn(level, i);
     b.use(PANE, KIND.steel, { lit: 0.6 });
@@ -232,8 +231,9 @@ function* ceiling(k) {
   const row = [EAST - 0.5, ...COLUMNS.platform, WEST + 0.5];
   for (let i = 1; i < row.length; i++) k.ceiling(Math.max(EAST, row[i - 1] + COLUMN.half + 0.03), Math.min(WEST, row[i] - COLUMN.half - 0.03), at(near - thin), at(near + thin), y(LOW.high - 0.004));
   if (!plain) {
-    b.use(0x6d675f, KIND.plain, { lit: 0.5 });
-    for (const u of range(EAST, WEST, 1.27)) for (const [d0, d1] of [[0.43, 1.38], [1.63, LOW.tall]]) k.ceiling(u - 0.006, u + 0.006, at(d0), at(d1), y(LOW.high - 0.003));
+    k.joints(PANEL, KIND.screen, 0.25, () => {
+      for (const u of range(EAST, WEST, 1.27)) for (const [d0, d1] of [[0.43, 1.38], [1.63, LOW.tall]]) k.ceiling(u - 0.006, u + 0.006, at(d0), at(d1), y(LOW.high - 0.003));
+    });
     yield;
     // Loudspeakers, smoke detectors and small cameras.
     b.use(0xd9d6ce, KIND.plain, { lit });
@@ -333,7 +333,7 @@ function lamp(k, u, d, y) {
 function* panels(k, a, c, top) {
   const { b, F, plain, lit } = k, y = F + CEILINGS.lower;
   let from = LOW.gap;
-  b.use(0x8a867e, KIND.screen, { lit });
+  b.use(SMOOTHED, KIND.screen, { lit });
   for (const [d0, d1] of [...SLOTS, [BACK, BACK]]) { k.ceiling(a, c, at(from), at(d0), y); from = d1; }
   yield;
   for (const [d0, d1] of SLOTS) {
@@ -353,13 +353,13 @@ function* panels(k, a, c, top) {
   k.ceiling(a, c, at(LOW.to), at(LOW.gap), top);
   k.along(a, c, y, top, at(LOW.gap), DOORS);
   for (const [u, to] of [[a, -1], [c, 1]]) if (Math.abs(u) > SHAFT.u1 + 0.1 && Math.abs(u) < WEST - 0.1) k.across(u, y, top, RED, at(LOW.gap), to);
-  if (plain) return;
-  b.use(0x5d5850, KIND.plain, { lit: 0.5 });
-  for (const d of [4.07, 6.2, 8.45, 8.51]) k.ceiling(a, c, at(d - 0.006), at(d + 0.006), y - 0.003);
-  for (let u = a + 1.25; u < c - 0.2; u += 1.25) {
-    let p = LOW.gap;
-    for (const [d0, d1] of [...SLOTS, [BACK, BACK]]) { k.ceiling(u - 0.005, u + 0.005, at(p), at(d0), y - 0.003); p = d1; }
-  }
+  k.joints(SMOOTHED, KIND.screen, 0.25, () => {
+    for (const d of [4.07, 6.2, 8.45, 8.51]) k.ceiling(a, c, at(d - 0.006), at(d + 0.006), y - 0.003);
+    for (let u = a + 1.25; u < c - 0.2; u += 1.25) {
+      let p = LOW.gap;
+      for (const [d0, d1] of [...SLOTS, [BACK, BACK]]) { k.ceiling(u - 0.005, u + 0.005, at(p), at(d0), y - 0.003); p = d1; }
+    }
+  });
 }
 
 // ---------- the walls ----------
@@ -404,8 +404,7 @@ function* white(k) {
     k.shade((u, h) => ramp(h - F, [[0.22, 0.88], [1.6, 1], [2.2, 1.04], [3.3, 0.92]]), () => { face(from, till, 0.22, 2.19, 0); face(from, till, 2.25, top, 0); });
     b.use(SKIRT, KIND.plain, { lit: 0.4 });
     face(from, till, 2.19, 2.25, -0.015);
-    b.use(JOINT, KIND.plain, { lit: 0.5 });
-    if (!plain) for (const p of range(from, till, 1.12).slice(1, -1)) face(p - 0.005, p + 0.005, 0.22, top, 0.003);
+    k.joints(WHITE, KIND.paint, 0.1, () => { for (const p of range(from, till, 1.12).slice(1, -1)) for (const [h0, h1] of [[0.22, 2.19], [2.25, top]]) face(p - 0.005, p + 0.005, h0, h1, 0.003); });
     return face;
   };
   // Behind the lift hall the red wall ends. The doors of the lift are in concourse.js.
@@ -424,10 +423,10 @@ function* white(k) {
     b.use(WHITE, KIND.paint, { lit });
     put(-0.1, 1.93, 2.21, top, 0);
     // The escape door, as wide as two: a bar to push it open, a red and white notice, and the green sign above.
-    b.use(0xd9d2c2, KIND.paint, { lit });
+    const sand = 0xd9d2c2;
+    b.use(sand, KIND.paint, { lit });
     put(2.95, 4.58, 0.02, 2.16, 0.012);
-    b.use(JOINT, KIND.plain, { lit: 0.5 });
-    for (const d of [2.93, 3.77, 4.6]) put(d - 0.008, d + 0.008, 0.02, 2.16, 0.016);
+    k.joints(sand, KIND.paint, 0.1, () => { for (const d of [2.93, 3.77, 4.6]) put(d - 0.008, d + 0.008, 0.02, 2.16, 0.016); });
     b.use(0xc9c9c6, KIND.steel, { lit });
     for (const d of [3.35, 4.19]) k.b.box(u + to * 0.02, u + to * 0.09, y(1.0), y(1.06), at(d + 0.33), at(d - 0.33));
     b.use(0xb52a24, KIND.paint, { lit });
