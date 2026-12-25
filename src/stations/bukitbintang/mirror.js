@@ -457,7 +457,7 @@ const ROOM = {
         w = normalize(w);
         vec3 r = reflect(e, w);
         float fres = min(base + (1.0 - base) * pow(1.0 - max(dot(-e, w), 0.0), 5.0), most) * share;
-        if (share > 0.0) glow = glow * (1.0 - fres * (kind == 5 ? 0.0 : 1.0)) + roomSeen(p + w * 0.002, r, rough) * tint * fres;
+        if (share > 0.0) glow = glow * (1.0 - fres * (kind == 5 ? 0.0 : 1.0)) + min(roomSeen(p + w * 0.002, r, rough) * tint * fres, SHINE); // no lamp is brighter in a mirror
       }
     }`,
 };

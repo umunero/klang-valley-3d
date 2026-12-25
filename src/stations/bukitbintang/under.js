@@ -15,7 +15,8 @@ import { ESCALATOR, ESCALATORS, FLOORS, RED, STAIRS } from './plan.js';
 
 const { skirt: SKIRT, frame: FRAME, lamp: LAMP, sheet: SHEET } = TONE, BLACK = 0x1b1b1c, SEAM = 0x8b887f, SIGNAL = 0xb52a24;
 const FOOT = 0.24, HEAD = 2.2; // the black foot of a closed space, and up to where people bump into its sides
-const LIGHT = [[0, 0.8], [1.2, 0.86], [2.4, 1.06], [3.4, 1.25], [6, 1.1]]; // on weak devices the steel is brighter towards the lamps
+const LIGHT = [[0, 0.8], [1.2, 0.86], [2.4, 1.06], [3.4, 1.25], [6, 1.1]]; // on weak devices the steel is brighter towards the lamps,
+const SHADED = 0xaa8d83; // and the walls at the ends are darker: the red wall and the dark floor show in them
 
 export const widthAt = (v) => (v < -7 ? 1.8 : ESCALATOR.wide); // two side by side touch each other, the single ones are a little less wide
 
@@ -60,11 +61,11 @@ export const SEEN = [
 // A sheet of brushed steel. On strong devices it shows nothing but the room in front of it, and no sheet lies quite like the one beside it: each has a
 // number, see mirror.js. Weak devices paint it by its height.
 let count = 0;
-function sheet(k, points, to, uvs = null) {
+function sheet(k, points, to, uvs = null, share = 1) {
   const { b, lit, plain } = k;
-  b.use(SHEET, plain ? KIND.steel : KIND.gold, { lit, tint: plain ? 0 : (1 + (count++ % 47)) / 255 });
+  b.use(plain && Math.abs(to[0]) > 0.7 ? SHADED : SHEET, plain ? KIND.steel : KIND.gold, { lit, tint: plain ? 0 : (1 + (count++ % 47)) / 255 });
   const draw = () => flat(b, points, to, uvs);
-  if (plain) k.shade((u, y) => ramp(y - (y > FLOORS.upper - 0.1 ? FLOORS.upper : FLOORS.lower), LIGHT) * 0.62, draw);
+  if (plain) k.shade((u, y) => ramp(y - (y > FLOORS.upper - 0.1 ? FLOORS.upper : FLOORS.lower), LIGHT) * 0.62 * share, draw);
   else draw();
 }
 const joints = (k, make) => k.joints(SHEET, KIND.steel, 0.3, make);
@@ -81,8 +82,11 @@ function lamp(k, u, y, v, rise = 0) {
 
 // ---------- the walls at the ends ----------
 
-// Lines around something in a wall that opens
-const around = (k, w, s0, s1, top) => joints(k, () => { w.face(s0 - 0.006, s0 + 0.006, FOOT, top, 0.003); w.face(s1 - 0.006, s1 + 0.006, FOOT, top, 0.003); w.face(s0, s1, top - 0.006, top + 0.006, 0.003); });
+// Lines around something in a wall that opens. Weak devices have no thin lines: there it is a little darker than the wall.
+function around(k, w, s0, s1, top) {
+  if (k.plain) sheet(k, [w.p(s0, FOOT, 0.004), w.p(s1, FOOT, 0.004), w.p(s1, top, 0.004), w.p(s0, top, 0.004)], w.to, null, 0.84);
+  joints(k, () => { w.face(s0 - 0.006, s0 + 0.006, FOOT, top, 0.003); w.face(s1 - 0.006, s1 + 0.006, FOOT, top, 0.003); w.face(s0, s1, top - 0.006, top + 0.006, 0.003); });
+}
 
 const PARTS = {
   // Where one breaks the glass when there is a fire
