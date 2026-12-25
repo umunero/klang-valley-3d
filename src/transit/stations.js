@@ -1317,8 +1317,16 @@ function* platformInside(t) {
       // Where a way on foot begins, its signs show the exit too.
       if (!s.passage) hanging(t, PART[`exit${Math.min(3, Math.max(0, st.exits.length - 1))}`], [q.u1, FLOOR + 2.5, q.v], 1.5, 0.75, 'x', t.signs, { over: s.roofAt, face: up ? 1 : -1 });
     } else {
-      // The steps stand on the platform: walls at the sides, and nobody walks under the low part.
-      for (const z of [z0, z1]) t.wall(x0, z, x1, z, FLOOR, hall + 1.1);
+      // The steps stand on the platform. One walks below the high part, and nobody gets under the low one.
+      const thin = 0.35, from = q.u1 + Math.sign(q.u0 - q.u1) * (LOW + thin) * RUN, y = (x) => FLOOR + Math.abs(x - q.u1) / RUN;
+      for (const z of [z0, z1]) {
+        t.wall(q.u1, z, from, z, FLOOR, y(from) + 1.1);
+        for (let k = 0; k < 6; k++) {
+          const a = from + ((q.u0 - from) * k) / 6, c = from + ((q.u0 - from) * (k + 1)) / 6;
+          t.wall(a, z, c, z, Math.min(y(a), y(c)) - thin, Math.max(y(a), y(c)) + 1.1);
+        }
+      }
+      t.wall(from, z0, from, z1, FLOOR, FLOOR + LOW);
       const r = stairRoof(L, q), o = STAIR / 2 + 0.2;
       t.floor([[r.x0, r.y0 + ROOF, q.v - o], [r.x0, r.y0 + ROOF, q.v + o], [r.x1, r.y1 + ROOF, q.v + o], [r.x1, r.y1 + ROOF, q.v - o]]);
       t.lintel(r.far, q.v - o, r.far, q.v + o, r.h(r.far) + ROOF);
@@ -1509,6 +1517,7 @@ function* hallInside(t) {
         b.use(0x9fd8ff, KIND.screen, { glow: 0.55 }).box(d - k * 0.34 - 0.005, d - k * 0.34 + 0.005, y + 1.05, y + 1.5, z - 0.28, z + 0.28);
         b.use(0x14161a).box(d - k * 0.34 - 0.004, d - k * 0.34 + 0.004, y + 0.55, y + 0.75, z - 0.2, z + 0.2);
         t.wall(d - k * 0.33, z - 0.45, d - k * 0.33, z + 0.45, y, y + 1.8);
+        for (const e of [-0.45, 0.45]) t.wall(d - k * 0.33, z + e, x, z + e, y, y + 1.8);
       } else {
         b.use(0x2a2e33).box(x - k * 0.07 - 0.03, x - k * 0.07 + 0.03, y + 0.7, y + 2.6, z - 0.5, z + 0.5);
         sign(t, t.ads, poster(n * 5 + 1), [x - k * 0.12, y + 0.76, z], 0.9, 1.78, f);
@@ -1726,6 +1735,8 @@ function* underRooms(t) {
           if (Math.abs((u0 + u1) / 2) > L.long) railing(t, [u0, F, f(u0) - k1 * 0.1], [u1, F, f(u1) - k1 * 0.1], { night: 0.8 });
           continue;
         }
+        // Up to there the rule of the platform edge holds people back, behind it the wall.
+        if (Math.max(Math.abs(u0), Math.abs(u1)) > L.long + 0.5) t.wall(u0, f(u0) - k1 * 0.1, u1, f(u1) - k1 * 0.1, F - 0.4, F + 2.6);
         if (Math.abs((u0 + u1) / 2) < L.long + 2) screen(t, u0, u1, f, doors, k1, 2.25, F, screens);
         else {
           b.use(screens.frame ?? 0xb9c1c6, KIND.steel, { lit });
