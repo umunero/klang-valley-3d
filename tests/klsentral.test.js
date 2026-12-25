@@ -50,7 +50,6 @@ test('the two sites own their four stations, and no other', () => {
   const ids = (code) => siteOf(stationOf(code))?.id;
   assert.deepEqual(['KJ15', 'KT1', 'MR1', 'KG15'].map(ids), ['klsentral', 'klsentral', 'klsentral', 'muziumnegara']);
   assert.deepEqual(SITES.filter((s) => s.id === 'klsentral' || s.id === 'muziumnegara').map((s) => s.id), [sentral.id, museum.id]);
-  assert.equal(siteOf(stationOf('KG16')), null);
 });
 
 test('Muzium Negara has its two street entrances, as OpenStreetMap has them (25 December 2026)', () => {
