@@ -3,7 +3,9 @@
 // What a place wants differently is in its own file as `walk`, see src/stations/README.md:
 //   legs: for each piece, by its id: { floor, wall, ceiling, band, windows: [from, to], posters, posts: [u], high, inside, shell }
 //     windows: metres above the floor, posts: where columns carry it, none if it is empty
-//     *inside(t, leg): what else stands there. *shell(t, leg, ground): draws its outside instead of the usual one
+//     *inside(t, leg, { from, to }): what else stands there. Stairs out of the ground are drawn in two parts: from and to are heights
+//     *shell(t, leg, ground): draws its outside instead of the usual one. outline: false if it brings walls of its own for the street, too
+//   In both, t is good for all pieces of src/stations/parts.js, along the piece and across it, with the boards of the station's file.
 
 import { toWorld } from '../../../shared/station.js';
 import { ownOf } from '../../stations/index.js';
@@ -58,7 +60,7 @@ function* piece(t, b, g, leg, own, from = -Infinity, to = Infinity) {
   const p = sheet(t, b, g, leg.frame), more = look(own, leg).inside;
   yield* leg.stairs ? stairs(p, leg, own, from, to) : room(p, leg, own);
   yield;
-  if (more) yield* more(p, leg, { from, to });
+  if (more) yield* more({ ...p, signs: t.own }, leg, { from, to });
 }
 
 // Where one piece is wider or higher than the next: a wall around the opening.
@@ -194,16 +196,16 @@ function slope({ b }, leg, q, ground) {
 }
 
 // What is seen of it from the street.
-export function* shell(b, s, passage, ground) {
-  const own = looks(passage), keep = b.move;
+export function* shell(b, s, passage, ground, tools = {}) {
+  const own = looks(passage), { g = {} } = tools, keep = [b.move, g.move];
   for (const leg of passage.plan.legs) {
     if (deep(leg)) continue;
-    const q = look(own, leg), t = sheet({ s, walls: [], floors: [], over: [] }, b, {}, leg.frame);
+    const q = look(own, leg), t = sheet({ s, walls: [], floors: [], over: [], ...tools }, b, g, leg.frame);
     if (q.shell) yield* q.shell(t, leg, ground);
     else (leg.stairs ? slope : hull)(t, leg, q, ground);
     yield;
   }
-  b.move = keep;
+  [b.move, g.move] = keep;
 }
 
 // Walls that people in the street bump into, wherever nobody can walk below it.

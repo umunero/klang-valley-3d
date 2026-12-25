@@ -243,7 +243,7 @@ export class Stations {
     if (st.sunken) cutWalls(b, s);
     if (L.stairs.length) yield* stairShafts(b, s);
     yield;
-    if (s.passage) yield* drawn(s.passage).shell(b, s, s.passage, terrain);
+    if (s.passage) yield* drawn(s.passage).shell(b, s, s.passage, terrain, { g, signs, walls, part: s.own?.part, plain: this.quality.plain });
     this.put(s, 'outer', meshOf(b, this.solid), this.open);
     if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
     if (g.idx.length) this.put(s, 'outer', meshOf(g, this.glass), this.open, false).renderOrder = 5;
@@ -308,7 +308,8 @@ export class Stations {
     const mine = passage.signs.filter((q) => !!passage.parts.find((p) => p.id === q.part).deep === under);
     const { map, part } = passageSigns(mine, passage.plan.boards, this.network.lines);
     s.inner.boards = signMaterial(map);
-    Object.assign(tools, { kit: { railing, sign, bench, poster, escalator, side }, boards: new Signs(), partOf: part });
+    // own: the boards of the station's file, for what it puts there itself
+    Object.assign(tools, { kit: { railing, sign, bench, poster, escalator, side }, own: tools.boards, part: s.own?.part, boards: new Signs(), partOf: part });
     yield;
     const { below, above, outline } = drawn(passage);
     if (under) yield* below(tools, passage);
