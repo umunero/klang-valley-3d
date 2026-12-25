@@ -5,6 +5,7 @@
 
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
+import { board } from '../parts.js';
 import { BODY } from '../hall/flights.js';
 import { DOORS, HIGH, LOW, OPEN, ROOM, TONE, at, ramp, range } from './kit.js';
 import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, RED, SHAFT } from './plan.js';
@@ -257,6 +258,18 @@ export const HOLES = OPENINGS.hall.map((ring, i) => {
 });
 export const RISING = { high: CEILING + OPEN.rise * RISE, black: VOID }; // how high the red wall goes on there
 
+// Boards in the glass round them, for those who come out of a train: the way to the hall, and to the other platform. Their arrows point along the
+// platform, to where one steps on. [along, first row, second row]
+export const SIGNPOSTS = HOLES.flatMap(({ u0, u1 }, i) => [u0 + 2, u1 - 6].map((u) => [u, i ? 'outRight' : 'outLeft', 'leftTo2']));
+function signpost(k, [u, out, other], v) {
+  const { b, lit } = k, w = 0.79, rows = [['rows', 0.07], [other, 0.171], [out, 0.171]], high = rows.reduce((s, [, h]) => s + h, 0);
+  let y = UPPER + OPEN.down + 0.04;
+  b.use(0x8b8c8b, KIND.steel, { lit });
+  b.box(u - w - 0.03, u + w + 0.03, y - 0.03, y + high + 0.03, v - 0.02, v + 0.02);
+  // The reader looks at the red wall: + u is on the right.
+  for (const [name, h] of rows) { board(k, name, [[u - w, y], [u + w, y], [u + w, y + h], [u - w, y + h]].map(([p, q]) => [p, q, v + 0.025])); y += h; }
+}
+
 export function* openings(k) {
   const { b, plain, lit } = k, low = FLOORS.hall - BODY, back = 0.008; // back: the sides stand a little behind those of the escalators that pass them
   for (const { u0, u1, from, hall: [h0, h1], turn } of HOLES) {
@@ -277,11 +290,11 @@ export function* openings(k) {
     for (const v of [-10, -8.2, -6.4]) down(k, (from + h0) / 2, VOID, v);
     // The rising ceiling: panels in three rows, two rows of lamps.
     const y = (u) => CEILING + (u1 - u) * RISE, over = [-0.5, -1, 0], rows = [1, 2].map((n) => u1 - (OPEN.rise * n) / 3), piece = (a, c, v0, v1, off = 0) => flat(b, [[a, y(a) - off, v0], [a, y(a) - off, v1], [c, y(c) - off, v1], [c, y(c) - off, v0]], over);
-    b.use(TONE.smooth, KIND.screen, { lit });
+    b.use(TONE.panel, KIND.screen, { lit });
     piece(u1, h1, RED, LANE);
     piece(u1, meets, LANE, EDGE);
     k.ceiling(turn, meets, LANE, EDGE, low);
-    k.joints(TONE.smooth, KIND.screen, 1.5, () => {
+    k.joints(TONE.panel, KIND.screen, 1.4, () => {
       for (const u of rows) piece(u - 0.006, u + 0.006, RED, EDGE, 0.003);
       for (let v = EDGE - 0.6; v > RED; v -= 0.97) piece(u1, h1, v - 0.006, v + 0.006, 0.003);
     });
@@ -294,6 +307,7 @@ export function* openings(k) {
     b.use(PALE, KIND.paint, { lit });
     dim(0.8, () => k.ceiling(from, u1, EDGE, pale, CEILING));
     panes(k, [[u0 + 0.06, RED + 0.06], [u0 + 0.06, glass], [u1 - 0.06, glass], [u1 - 0.06, RED + 0.06]], UPPER + OPEN.down, CEILING);
+    for (const post of SIGNPOSTS) if (post[0] > u0 && post[0] < u1) signpost(k, post, glass);
     yield;
   }
 }

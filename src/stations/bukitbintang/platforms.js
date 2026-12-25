@@ -16,12 +16,13 @@ import { HOLES, RISING, openings, railings, shaft } from './shaft.js';
 import { TALL } from './signs.js';
 import { things } from './things.js';
 import { under } from './under.js';
+import { women, womenDoors } from './women.js';
 
 const { u0: EAST, u1: WEST } = PLATFORM, BACK = GLASS - RED; // BACK: how deep the room is
 
 // Colours, by eye.
 const { white: WHITE, granite: GRANITE, stone: BLACKSTONE, skirt: SKIRT, frame: FRAME, pane: PANE, panel: PANEL, smooth: SMOOTHED, dark: DARK, lamp: LAMP } = TONE;
-const FASCIA = 0xe2d8c8, STRIPE = 0xc4261f, JOINT = 0x55524c, CREAM = 0xe2e1da, GROOVE = 0x6b655f, RIB = 0x938b83, STEEL = 0xa7a8a6;
+const FASCIA = 0xe2d8c8, STRIPE = 0xc4261f, JOINT = 0x55524c, CREAM = 0xe2e1da, GROOVE = 0x7d7773, RIB = 0x88827e, STEEL = 0xa7a8a6;
 const SLAT = 0xa69888, SLATSIDE = 0x4b4540, TUBE = 0x99948c;
 
 const BACKWALL = Math.min(...BEHIND.upper.map(([, v]) => v)); // of the niche with the lift
@@ -159,12 +160,17 @@ function* floor(k) {
     }
     b.use(CREAM, KIND.stone, { lit });
     field([[-0.39, 0.2], [0.39, 0.2], [0, 0.765]], 0.003);
+    k.joints(BLACKSTONE, KIND.glass, 2, () => k.floor(m - 0.004, m + 0.004, at(d0), at(d1), F + 0.0015));
   }
   yield;
   // The strips along the platform: two of tiles, the one with grooves for people who cannot see, and one more of tiles.
   granite();
   for (const [d0, d1] of [[FIELD.to, 1.87], [1.87, TACTILE[0]], [TACTILE[1], black]]) tiles(k, EAST, WEST, d0, d1, F, { from: 0, wide: d1 - d0 });
   yield* grooves(k, EAST, WEST, TACTILE[0]);
+  // A wide dark joint runs along beside it. At the two middle doors a field with dots leads to the train.
+  k.joints(GRANITE, KIND.paint, 0.3, () => k.floor(EAST, WEST, at(1.863), at(1.877), F + 0.002));
+  b.use(RIB, KIND.bumps, { lit });
+  for (const m of womenDoors(doors).slice(1, -1)) k.floor(m - 0.45, m + 0.45, at(1.85), at(TACTILE[1]), F + 0.005);
   // The rest: pale at both ends, black and polished around the escalators. Openings are left free.
   const holes = level ? OPENINGS.upper : [];
   const field = (a, c) => pieces([[[a, RED], [c, RED], [c, at(black)], [a, at(black)]], ...holes.filter((h) => h[0][0] >= a && h[1][0] <= c)]);
@@ -198,18 +204,18 @@ function* floor(k) {
   }
 }
 
-// The strip with grooves: four long ribs in every tile of 0.3 m.
+// The strip with grooves: four long ribs, a fine dark line beside each, a joint every 0.3 m. All of one grey.
 function* grooves(k, u0, u1, d) {
   const { b, F, plain, lit } = k;
   b.use(GROOVE, KIND.paint, { lit });
   k.floor(u0, u1, at(d), at(d + GUIDE.wide), F);
   if (plain) return;
   b.use(RIB, KIND.paint, { lit });
-  let n = 0;
-  for (let u = u0; u < u1 - 0.29; u += 0.3) {
-    if (++n % 40 === 0) yield;
-    for (let i = 0; i < 4; i++) k.floor(u + 0.015, u + 0.285, at(d + 0.02 + i * 0.072), at(d + 0.064 + i * 0.072), F + 0.003);
-  }
+  const ribs = [0, 1, 2, 3].map((i) => d + 0.02 + i * 0.072);
+  for (const a of ribs) k.floor(u0, u1, at(a), at(a + 0.044), F + 0.003);
+  k.joints(RIB, KIND.paint, 0.4, () => { for (const a of ribs) k.floor(u0, u1, at(a - 0.007), at(a), F + 0.004); });
+  yield;
+  k.joints(RIB, KIND.paint, 0.7, () => { for (const u of range(u0, u1, 0.3)) k.floor(u - 0.004, u + 0.004, at(d), at(d + GUIDE.wide), F + 0.004); });
 }
 
 // ---------- the ceilings ----------
@@ -402,6 +408,7 @@ export function* platform(t, { F, level }) {
   Object.assign(k, { F: floorOf, level, doors: [...(t.s.edges.find((e) => e.platform === level)?.doors ?? [])].sort((p, q) => p - q) });
   yield* doorWall(k);
   columns(k);
+  women(k);
   yield;
   yield* floor(k);
   yield* ceiling(k);

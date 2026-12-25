@@ -10,7 +10,7 @@ import { CEILINGS, RED } from './plan.js';
 import { ROW } from './signs.js';
 import { endOf } from './under.js';
 
-const STEEL = 0x9d9c9b, BLACK = 0x17181a, BODY = 0x383c42, METAL = 0xa8a49e;
+const STEEL = 0x9d9c9b, DULL = 0x7f7c7a, BLACK = 0x17181a, BODY = 0x383c42, METAL = 0xa8a49e;
 
 // Along the platform and metres from the doors, for the lower platform and the upper one. An arrow points to what is ahead (the foot of
 // an escalator, the stairs) or to the doors at the side: tests/bukitbintang-platforms.test.js holds the boards to it.
@@ -30,7 +30,7 @@ export const PLACES = [
     displays: [[-20.2, 2.36], [25.5, 2.36], [31, 1.75]],
     posts: [[-34.3, 5.3, 'post1'], [33.85, 8, 'post1']],
     benches: [[17.1, 4.85, 1.9], [-8, 4.7, 1.9], [-38.6, 4.65, 1.9], [38.6, 5.9, 1.9], [-26.9, 4.5, -1.9]],
-    boards: [[25.4, 8.15, 'keluar', 'rightTo1'], [-24.4, 4.9, 'leftTo1', 'keluar'], [-23.6, 8.6, 'leftTo1', 'downTo2']],
+    boards: [[-37.6, 7.6, null, 'rightTo1'], [25.4, 8.15, 'keluar', 'rightTo1'], [-24.4, 4.9, 'leftTo1', 'keluar'], [-23.6, 8.6, 'leftTo1', 'downTo2']],
     exits: [[-23.7, 2.7], [5.65, 2.44], [31, 2.7]],
   },
 ];
@@ -101,7 +101,7 @@ function bench(k, u, d, long) {
   const ring = SIDE.map(([s, h]) => [u + turn * (s - 0.95) * (l / 0.95), F + h]), edge = (i) => [ring[i], ring[(i + 1) % ring.length]];
   ring.forEach((_, i) => {
     const [[p, h0], [q, h1]] = edge(i);
-    b.use(STEEL, KIND.steel, { lit });
+    b.use(plain ? DULL : STEEL, plain ? KIND.steel : KIND.gold, { lit, tint: plain ? 0 : 48 / 255 }); // it mirrors what stands around it, see mirror.js
     flat(b, [[p, h0, v - half], [q, h1, v - half], [q, h1, v + half], [p, h0, v + half]], [(h0 - h1) * turn, (q - p) * turn, 0]);
     if (plain) return;
     // The rim of the sheet, 2 cm thick

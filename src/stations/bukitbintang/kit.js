@@ -33,7 +33,7 @@ export const SMOOTH = [[[PLATFORM.u0, -33.9], [-22.6, SHAFT.u0], [SHAFT.u1, 22.6
 export const SLOTS = [[2.86, 3.15], [4.95, 5.25], [7.15, 7.45], [9.1, 9.4]];
 export const REDFROM = BEHIND.upper.at(-1)[0]; // from here to the west the wall behind the platforms is the red one
 // Colours that several of the files use, by eye.
-export const TONE = { white: 0xdedfdc, granite: 0xb5b1a8, stone: 0x2c2b2b, skirt: 0x141416, frame: 0x24272a, pane: 0x0b0c0f, steel: 0xb0b2b1, sheet: 0xc8c1b6, panel: 0x6f675d, smooth: 0x665c50, dark: 0x1b1b1b, lamp: 0xfff8ea };
+export const TONE = { white: 0xdedfdc, granite: 0xc5c2b9, stone: 0x464544, skirt: 0x141416, frame: 0x24272a, pane: 0x0b0c0f, steel: 0xb0b2b1, sheet: 0xc8c1b6, panel: 0x6f675d, smooth: 0x665c50, dark: 0x1b1b1b, lamp: 0xfff8ea };
 // The high middle of the lower platform: how far from the doors the wall over them stands, and the two white beams across, along the
 // platform and up.
 export const HIGH = { wall: 2.14, beams: [[-5.2, -3.05], [3.05, 5.2]], beam: [5.5, 7.1], landing: -7.3 };
