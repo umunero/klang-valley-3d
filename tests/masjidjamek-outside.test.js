@@ -98,13 +98,13 @@ test('the brick ground lies on the ground, a little above it', () => {
   const { b, walls } = made(false);
   // How far inside the building a place is, in metres: below -0.6 it is on the paving.
   const deep = (x, z) => Math.min(...walls.map((w) => (side(w[0], w[1], w[2], w[3], x, z) * Math.sign(side(w[0], w[1], w[2], w[3], -1747.7, 940.9))) / Math.hypot(w[2] - w[0], w[3] - w[1])));
-  // The paving is made of flat pieces that look up, outside the building: each corner lies 6 to 10 cm above the ground.
+  // The paving is made of flat pieces that look up, outside the building: each corner lies 8 to 11 cm above the ground (the footpaths of the map are pulled towards the camera and would show through lower paving).
   let corners = 0;
   for (let i = 0; i < b.pos.length / 3; i++) {
     const [x, y, z] = [b.pos[i * 3], b.pos[i * 3 + 1], b.pos[i * 3 + 2]], over = y - terrain.at(x, z);
     if (b.dir[i * 4 + 1] < 120 || deep(x, z) > -0.6 || over >= 0.2) continue;
     corners++;
-    assert.ok(over > 0.05 && over < 0.1, `${over.toFixed(3)} m above the ground at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+    assert.ok(over > 0.07 && over < 0.12, `${over.toFixed(3)} m above the ground at ${x.toFixed(1)}, ${z.toFixed(1)}`);
   }
   assert.ok(corners > 400, `${corners} corners of paving`);
 });

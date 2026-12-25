@@ -111,13 +111,13 @@ function* pave(t, ring, cell, wide) {
   for (let a = a0; a < Math.max(...as); a += cell) {
     for (let d = d0; d < Math.max(...ds); d += cell) {
       b.use(PAVER, KIND.concrete, { night: 0.25 });
-      lay(clip([[a, d], [a + cell, d], [a + cell, d + cell], [a, d + cell]], shape), 0.06);
+      lay(clip([[a, d], [a + cell, d], [a + cell, d + cell], [a, d + cell]], shape), 0.08);
       if (!wide) continue;
       // White stripes, every `gap` metres, both ways.
       const ka = line(a, a + cell), kd = line(d, d + cell);
       b.use(STRIPE, KIND.plain, { night: 0.35 });
-      if (ka !== null) lay(clip([[ka - wide / 2, d], [ka + wide / 2, d], [ka + wide / 2, d + cell], [ka - wide / 2, d + cell]], shape), 0.09);
-      if (kd !== null) lay(clip([[a, kd - wide / 2], [a + cell, kd - wide / 2], [a + cell, kd + wide / 2], [a, kd + wide / 2]], shape), 0.09);
+      if (ka !== null) lay(clip([[ka - wide / 2, d], [ka + wide / 2, d], [ka + wide / 2, d + cell], [ka - wide / 2, d + cell]], shape), 0.105);
+      if (kd !== null) lay(clip([[a, kd - wide / 2], [a + cell, kd - wide / 2], [a + cell, kd + wide / 2], [a, kd + wide / 2]], shape), 0.105);
     }
     yield;
   }
