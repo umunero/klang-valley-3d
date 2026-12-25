@@ -223,6 +223,7 @@ export function plate(rows, { w, h }) {
     const edge = ground(g, W, H, CAP), high = (H - edge * 2) / rows.length, side = edge + Math.min(high * 0.35, W * 0.06), x0 = side + high * 0.24;
     fill(g, PLATE, side, edge, W - side * 2, H - edge * 2);
     const all = rows.map((r) => ({ ...r, x: before(g, r, x0, 0, high, false), stop: r.end ? behind(g, r.end, W - x0, 0, high, false) - high * 0.26 : W - x0 }));
+    for (const r of all) if (r.stop - r.x < high * 0.6) r.text = ''; // no room for words: only its pictures are left
     const set = letters(g, all.filter((r) => r.text), high), soft = { weight: 500, ink: SOFT };
     all.forEach((r, i) => {
       const y = edge + high * i, m = y + high / 2;
@@ -231,7 +232,7 @@ export function plate(rows, { w, h }) {
       if (r.end) behind(g, r.end, W - x0, m, high);
       if (!r.text) return;
       if (!set.beside) {
-        write(g, r.text, r.x, y + high * 0.33, set.size, r.stop - r.x + 1);
+        write(g, r.text, r.x, r.sub ? y + high * 0.33 : m, set.size, r.stop - r.x + 1);
         if (r.sub) write(g, r.sub, r.x, y + high * 0.77, set.small, r.stop - r.x + 1, soft);
         return;
       }
@@ -255,11 +256,10 @@ function lines(g, places, size, max) {
     if (fits(next) || !last) out[out.length - 1] = next;
     else out.push(piece);
   };
-  places.forEach((place, i) => {
-    const text = place + (i < places.length - 1 ? ',' : '');
-    if (fits(text)) put(text);
-    else text.split(' ').forEach(put);
-  });
+  for (const place of places) {
+    if (fits(place)) put(place);
+    else place.split(' ').forEach(put);
+  }
   return out;
 }
 
@@ -270,6 +270,7 @@ export function list(title, rows, { w, h }) {
     if (Array.isArray(r)) return { letter: r[0], places: r.slice(1).flat() };
     return { letter: r.mark ?? r.letter, places: [r.text ?? r.places, r.sub].flat().filter(Boolean) };
   });
+  for (const r of all) r.places = r.places.map((place, i) => (i < r.places.length - 1 ? `${place},` : place));
   return { w, h, paint(g, W = w, H = h) {
     const edge = ground(g, W, H, PAPER, '#8f9490'), pad = Math.min(W, H) * 0.06 + edge, head = Math.min(H * 0.2, W * 0.19), square = all.some((r) => r.letter);
     write(g, title, pad, edge + head * 0.52, head * 0.62, W - pad * 2, { weight: 700 });
