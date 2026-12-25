@@ -7,6 +7,8 @@ import earcut from 'earcut';
 
 export const KIND = { plain: 0, tile: 1, ribs: 2, concrete: 3, bumps: 4, steel: 5, panel: 6, louver: 7, ballast: 8, glass: 9, cloth: 10, paint: 11, stone: 12, tower: 13, gold: 14, screen: 15 };
 
+const ROOFED = 128; // added to the kind of surface, see richMaterial in materials.js
+
 export class Build {
   constructor() {
     this.pos = [];
@@ -19,13 +21,14 @@ export class Build {
     this.more = null; // extra numbers per point, see trains
     this.extra = [];
     this.always = 0; // the least light everything gets, for rooms below the ground
+    this.roofed = false; // under a roof, but above the ground: the light of the day is not blue there
     this.use(0x888888);
   }
 
   // glow: 1 is a lamp. night: light of nearby lamps after dark. lit: light that is always on.
   use(hex, kind = 0, { glow = 0, night = 0, lit = 0, tint = 0 } = {}) {
     this.color = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255, Math.round(glow * 255)];
-    this.sort = [kind, Math.round(night * 255), Math.round(Math.max(lit, this.always) * 255), Math.round(tint * 255)];
+    this.sort = [kind + (this.roofed ? ROOFED : 0), Math.round(night * 255), Math.round(Math.max(lit, this.always) * 255), Math.round(tint * 255)];
     return this;
   }
 

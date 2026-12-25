@@ -393,12 +393,13 @@ export function signalMaterial() {
 // The surfaces are painted here from their own coordinates in metres, see KIND in build.js.
 const RICH = /* glsl */ `
 varying vec4 vPaint;
-flat varying vec4 vInfo; // surface, light at night, light always, share of the line colour
+flat varying vec4 vInfo; // surface (and 128 under a roof), light at night, light always, share of the line colour
 varying vec2 vM; // metres along the surface
+uniform vec3 uSkyPower, uEarthPower; // the light of the sky and of the ground
 
 vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
   vec3 c = lin(vPaint.rgb);
-  int kind = int(vInfo.x + 0.5);
+  int kind = int(vInfo.x + 0.5) % 128;
   vec2 w = max(fwidth(vM), 0.0004);
   float wide = max(w.x, w.y);
   if (kind == 11 || kind == 15) { gloss = kind == 11 ? 0.32 : 0.2; return c; }
@@ -510,13 +511,19 @@ export function richMaterial(key, { options = {}, vertexTop = '', vertex = '', n
       vec3 dir = normalize(vFar);
       // Lamps are above, so floors get more of their light than ceilings.
       float shape = 0.75 + 0.25 * wn.y;
+      bool roofed = vInfo.x > 127.5;
+      if (roofed) {
+        // The light of the sky comes in from the side here, by pale walls and floors: as bright, but hardly blue any more.
+        vec3 sky = mix(uEarthPower, uSkyPower, 0.5 + 0.5 * wn.y) * skyLeft;
+        glow += diffuseColor.rgb * (vec3(dot(sky, vec3(0.2126, 0.7152, 0.0722))) - sky) * 0.9;
+      }
       glow += diffuseColor.rgb * (vPaint.a * 2.4 + vec3(1.0, 0.68, 0.36) * lampAt(at) * shape + vec3(1.0, 0.96, 0.88) * shape * (night * (uNight * 0.6 + 0.15) + lit));
       if (gloss > 0.001) {
         vec3 r = reflect(dir, wn);
         float fres = pow(1.0 - max(dot(-dir, wn), 0.0), 4.0);
         vec3 seen = skyLight(vec3(r.x, max(r.y, 0.0), r.z));
         seen = mix(seen * 0.3, seen, smoothstep(-0.02, 0.2, r.y));
-        if (lit > 0.02) {
+        if (lit > 0.02 || roofed) {
           // Inside, shiny floors mirror the rows of lamps on the ceiling.
           vec2 dx = dFdx(at.xz), dy = dFdy(at.xz), ux = dFdx(vM), uy = dFdy(vM);
           float det = dx.x * dy.y - dx.y * dy.x;
