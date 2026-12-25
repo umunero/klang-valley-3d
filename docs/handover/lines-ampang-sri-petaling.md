@@ -97,11 +97,11 @@ Both files use the pieces of `parts.js` (gates, machines, counter, map, benches,
 | Hall ceiling | White beams along and across (across only on normal devices), grey corrugated sheet between them, strip lights in every second bay | Dark charcoal panels, two long rows of lights |
 | Hall walls | White panel, **blue** steel frames and skirting, glass above the sill; blue door frames | Light grey panel, glass, thin steel posts, a maroon band at the top |
 | Gates | `flap`, stainless, red wings, steel bars at the sides | `flap`, stainless, red wings, glass at the sides |
-| Office, machines, map | Closed cabin with a blue hood, grey machines with a red frame under a blue board, a map on the wall | Red cabin with a white ledge and the colour of the line on the hood, the same machines, a tall map on a stand |
+| Office, machines, map | Closed cabin with a blue hood, grey machines with a red frame under a blue board, a map on the wall | Red cabin with a white ledge and a maroon hood, the same machines, a tall map on a stand |
 | Platform | Grey tiles, pale edge, yellow line, white wall with a **blue** stripe and a steel rail on blue posts, plank benches, yellow and black diamonds every 18 m | Black tiles, a **red** edge, yellow line, low panel with a **glass** screen and a maroon rail, shell seats, yellow patches with dark diamonds every 18 m |
 | Roof, raised | **Arched** roof of corrugated sheet on **blue** round columns, green steel arches every 18 m, a strip of glass along the top, lamps, a blue band along both eaves | One long **vault** over tracks and platforms: dark panels below, white ribbed sheet above, a strip of glass along the top, a maroon band at each eave, white ribs every 10 m, lights hanging over the platforms |
 | Roof, ground | A flat dark corrugated roof that leans a little, on the same columns, two parts (before and after the hall); an island has a shallow V | (all newer stations are raised) |
-| Bridge hall (ground) | The usual deck, a **curved white roof** with a blue band (as at Cahaya and Cheras) | — |
+| Bridge hall (ground) | The slab with a band in the colour of the line, a **curved white roof** with wide eaves and a blue band (as at Cahaya and Cheras) | — |
 
 Triangles added to the usual station, at the stations tested (inside / outside): normal devices at most +2,600 / +1,000, on the ground the outside gets
 *lighter* by up to 1,300 because the usual roof is replaced. Weak devices: at most +380 inside, and the outside is 700 to 2,100 lighter. The rule was 5,000 and 1,500.
@@ -109,7 +109,7 @@ Triangles added to the usual station, at the stations tested (inside / outside):
 ## What was checked
 
 - `npm test` and `npm run build` pass (see the pull request). `tests/lines-ampang-sri-petaling.test.js` (6 tests): the newer look is for exactly SP19 to SP31;
-  each station gets the look of its line; the budget (3,000 inside, 1,500 outside, nothing outside on weak devices); blue columns and diamonds only in the old look,
+  each station gets the look of its line; the budget (3,000 inside and 1,500 outside; on weak devices 1,000 inside and nothing more outside); blue columns and diamonds only in the old look,
   maroon and the dark ceiling only in the newer one; every roof is at least 2.9 m over the platform; the strip of glass is there and is left out on weak devices.
   `tests/lines.test.js` also tries both files at one station of each kind (raised, ground, island, end of the line) and walks people through every hall.
 - Looked at in the game, hall, platform and street, **before and after**, at "high", by day (11:00): Pudu (raised, old), Miharja (ground, old), Muhibbah (raised, newer).
@@ -121,13 +121,13 @@ Triangles added to the usual station, at the stations tested (inside / outside):
 
 ## Not checked, not done
 
-- **Not run**: `npm run check:devices`, any phone, Safari, Firefox (told not to). Not looked at one by one: the other 20 stations of the line; they use the same code and the tests.
+- **Not run**: `npm run check:devices` (told not to), a phone, Safari and Firefox. Not looked at one by one: the other 20 stations of the line; they use the same code and the tests.
 - The colours and the shapes were read from small pictures by eye. The blue (`0x1d4e9f`), the green of the arches (`0x2f8f5b`) and the maroon are close, not measured.
 - Seen in the pictures but **not built**: ceiling fans in the old halls; the name plate on every blue column; the red lit slot over the newer gates and the red LED text;
   the yellow guide line on the hall floor (a made-up path would lead nowhere); green "Keluar / Exit" boards; louvred street buildings of the old ground stations
   (Miharja, Pandan Jaya); the red and white louvres of IOI Puchong Jaya, the arch of Taman Perindustrian Puchong, the wing of Puchong Perdana. Those three could have a file each with
   `codes: ['SP24']` and so on: a station file with `codes` goes before this one.
-- Pudu, Bukit Jalil and Sentul Timur have other colours in the pictures (orange, orange-red); they get the blue ones for now.
+- Pudu and Bukit Jalil have other colours in the pictures (orange, orange-red steel); they get the blue ones for now.
 - The hall of a ground station is a bridge: the old look draws its roof and band, but the glass and the walls are the usual ones.
 
 ## Needed from the shared code
