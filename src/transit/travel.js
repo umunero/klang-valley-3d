@@ -20,7 +20,7 @@ export class Travel {
     this.at = null; // where in a station the player is
     this.inside = 0; // 1 is deep below the ground
     this.room = null; // underground station the player is in
-    this.from = null; // station of the platform they were on last, as long as they are not back in the street
+    this.from = null; // station of the platform they were on last, or behind whose gates they were put, as long as they are not back in the street
     this.joined = new Map(); // station -> the other ones behind the same gates or close by, see changes()
     this.offers = []; // those of them that are offered right now
     game.limit = (x, z, player) => this.limit(x, z, player);
@@ -354,7 +354,8 @@ export class Travel {
       this.room = null;
       this.inside = 0;
       if (goal) return this.foot.put(passage, goal);
-      const [x, z] = toWorld(st, st.kind === 'high' ? 0 : 0, (L.v0 + L.v1) / 2);
+      this.from = to;
+      const [x, z] = toWorld(st, 0, (L.v0 + L.v1) / 2);
       const turn = Math.atan2(st.tz, st.tx);
       game.player.place(x, st.y + L.hall.y, z, turn);
       game.follow.yaw = -turn - Math.PI / 2;

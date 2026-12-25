@@ -87,7 +87,8 @@ export class Guide {
       return { station: passage.home(part).id, platform: part.platform !== undefined, under: !!part.deep, level: part.platform, u: on?.u, edges: on?.edges, gates: travel.foot.gates, way: !passage.within(part), part, passage };
     }
     if (travel.room) return { station: travel.room.id, platform: true, under: true, level: travel.at?.platform, u: travel.at?.u, edges: travel.at?.edges };
-    if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, v: travel.at.v, edges: travel.at.edges };
+    // The gates of a hall stand close behind its doors: who comes from a platform has them behind them.
+    if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, v: travel.at.v, edges: travel.at.edges, gates: travel.from === travel.at.s ? 'behind' : 'before' };
     // exit: the one on whose bridge or stairs they stand, between the street and a hall above it. Whoever is led there stays on
     // them until they are out from between the walls, others come onto them with the first step.
     const { stations } = this.game, leg = this.route?.legs[this.index];
