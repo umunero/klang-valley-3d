@@ -5,7 +5,9 @@ import fs from 'node:fs';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
 import { familyOf, layoutOf, seatsOf } from '../src/transit/cars.js';
+import { Guide } from '../src/transit/guide.js';
 import { Network } from '../src/transit/network.js';
+import { Planner } from '../src/transit/planner.js';
 import { Trains } from '../src/transit/trains.js';
 import { Ride, Travel } from '../src/transit/travel.js';
 
@@ -78,6 +80,27 @@ test('sitting down and standing up again', () => {
   assert.deepEqual(r.sitting, { x, z });
   assert.equal(press(), 'Stand up');
   assert.equal(r.sitting, null);
+});
+
+test('with the guide on, getting off is offered as too early at every stop before the right one, also right after getting on', () => {
+  const planner = new Planner(network), id = (name) => network.stations.find((st) => st.codes.KJ && st.name === name).id;
+  const [route] = planner.routes({ station: id('Masjid Jamek') }, { station: id('Bangsar') }), k = route.legs.findIndex((g) => g.kind === 'ride');
+  const { line: index, d, stations } = route.legs[k], line = network.lines[index], r = ride(line, 1, 0, 0), { game } = r, guide = (game.guide = new Guide(game, planner));
+  Object.assign(game.player, { x: 0, y: 0, z: 0 });
+  const offers = () => line.stops[d].filter((q) => stations.includes(q.station.id)).map((stop) => {
+    game.hints.length = 0;
+    r.hints({ stop, d, left: 5, doors: 1 });
+    return game.hints[0].text;
+  });
+  const names = stations.map((i) => network.stations[i].name);
+  assert.deepEqual([names.length, names[0], names.at(-1)], [4, 'Masjid Jamek', 'Bangsar']);
+  assert.deepEqual(offers(), names.map((name) => `Get off at ${name}`), 'without a trip');
+  guide.start(route);
+  // In the first picture after getting on, the guide still says to wait.
+  for (const i of [k - 1, k]) {
+    guide.index = i;
+    assert.deepEqual(offers(), names.map((name) => (name === 'Bangsar' ? 'Get off at Bangsar' : `Get off too early, at ${name}`)), route.legs[i].kind);
+  }
 });
 
 test('whoever sits is seen from inside the same car', () => {

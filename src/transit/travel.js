@@ -581,7 +581,7 @@ export class Ride {
   hints(t) {
     const { game } = this;
     if (game.busy) return;
-    if (t.stop && t.doors > OPEN) game.hint('use', `Get off at ${t.stop.station.name}`, () => this.out());
+    if (t.stop && t.doors > OPEN) game.hint('use', `Get off${game.guide?.early(t.stop) ? ' too early,' : ''} at ${t.stop.station.name}`, () => this.out());
     else if (this.sitting) game.hint('use', 'Stand up', () => (this.sitting = null));
     else if (this.seat()) game.hint('use', 'Sit down', () => this.sit(this.seat()));
     const left = this.untilNext(t);

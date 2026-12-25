@@ -497,7 +497,8 @@ export class Guide {
     return list[path.i];
   }
 
-  // How far the player is from the piece of a way that ends at point i, or from that point alone. To another storey it is far.
+  // How far the player is from the piece of a way that ends at point i, or from that point alone. To another storey it is so far that the
+  // stairs at the other end of the platform are closer than the hall below the player's feet.
   beside(points, i, from = Math.max(i - 1, 0)) {
     const { player } = this.game, a = points[from], b = points[i], dx = b.x - a.x, dz = b.z - a.z;
     const t = clamp(((player.x - a.x) * dx + (player.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1), y = a.y + (b.y - a.y) * t;
@@ -748,8 +749,18 @@ export class Guide {
   // Is this a train at the station where they wait, but not one to where they want to go?
   misses({ line, stop }) {
     if (!this.route || this.done || this.coming()?.station !== stop.station.id) return false;
-    const { stations } = this.route.legs.find((g, i) => i >= this.index && g.kind === 'ride');
-    return !this.reaches(line, stop, stations[stations.length - 1]);
+    return !this.reaches(line, stop, this.rideGoal());
+  }
+
+  // Do they still have to stay on the train at this stop?
+  early({ station }) {
+    const goal = this.route && !this.done ? this.rideGoal() : undefined;
+    return goal !== undefined && goal !== station.id;
+  }
+
+  // The station where they get off next, on the ride they are on or on the next one.
+  rideGoal() {
+    return this.route.legs.find((g, i) => i >= this.index && g.kind === 'ride')?.stations.at(-1);
   }
 
   // The train at the platform goes somewhere else.
