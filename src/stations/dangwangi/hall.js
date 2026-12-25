@@ -46,7 +46,8 @@ export const hall = {
   // Grey flap gates with a red mark, and two ticket machines on the north-west wall.
   *more(t, { F, R, lit, plain }) {
     const { b, wall } = t;
-    for (const { u } of PLAN.gates) sides(t, F, { u, v0: -7, v1: 7 }, lit);
+    // 1 cm short of the walls: the ends of the closed sides would lie in the plane of the walls and flicker with them.
+    for (const { u } of PLAN.gates) sides(t, F, { u, v0: -6.99, v1: 6.99 }, lit);
     yield;
     const n = plain ? 2 : 4;
     for (let i = 0; i < n; i++) {

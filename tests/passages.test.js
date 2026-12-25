@@ -14,9 +14,11 @@ const network = () => new Network(JSON.parse(zlib.gunzipSync(fs.readFileSync(new
 test('the ways are worked out one by one, so that the page can answer in between, and only once', () => {
   const { stations } = network(), sizes = [];
   for (const ways of waysOneByOne(stations)) sizes.push(new Set(ways.values()).size);
-  assert.deepEqual(sizes, [1, 2, 3, 4]);
+  // One more way at each step, and as many ways as places: a new place with a way on foot does not need a new number here.
+  assert.ok(sizes.length >= 4);
+  assert.deepEqual(sizes, sizes.map((_, i) => i + 1));
   const ways = passages(stations);
-  assert.equal(new Set(ways.values()).size, 4);
+  assert.equal(new Set(ways.values()).size, sizes.length);
   assert.equal(passages(stations), ways);
   // The start of the page: nothing is left to do for the planner.
   const net = network();

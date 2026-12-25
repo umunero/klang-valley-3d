@@ -51,8 +51,9 @@ const BUS = [[-1019.5, 191.7, 0.86], [-958.1, 184, -1.93]]; // the two stops "LR
 
 // ---------- the building site of Centrix ----------
 
-// The site as OpenStreetMap has it (building=construction). Centrix is a tower of 47 storeys on top of the station, listed for 2027. How far
-// it had come in December 2025 is not known: the pictures show green netting and blue hoardings, and the game builds a netted block of about 50 m.
+// The site as OpenStreetMap has it (building=construction). Centrix is a tower on top of the station: property listings say 47 storeys and 2027
+// (marketing pages, not checked). How far it had come in December 2025 is not known: the pictures show green netting and blue hoardings, and
+// the game builds a netted block of about 50 m, a guess.
 const SITE = [[-1078.2, 173.5], [-1061.2, 181.9], [-1053.1, 189.8], [-1024.9, 164], [-1032.9, 145], [-1037.6, 127.2], [-1046.3, 117.7]];
 const HOARDING = 0x2a62b0, POST = 0xe9ecee, NET = 0x467f4b, NET_DARK = 0x2b5736, SLAB = 0x8f918f;
 

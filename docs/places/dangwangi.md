@@ -54,15 +54,24 @@ So the gate of the game's old "exit B" of Dang Wangi at (-780, 183) is really th
 not a Dang Wangi exit: the map script had put Bukit Nanas' OpenStreetMap entrance there by mistake.
 
 **To KL Tower.** The official page says: a free shuttle runs about every 15 minutes (9:00 to 18:00) from the main gate to the
-lobby. Lonely Planet: the gate is on Jalan Puncak, and one can also walk up through the Forest Eco Park. The OpenStreetMap map shows
-the real routes:
-- Bukit Nanas to the foot of Jalan Puncak: about 900 m on foot (footway along Jalan Sultan Ismail, then the cycleway beside
-  Jalan P. Ramlee). "Parking KL Tower" lies at (-608, 730), at the foot of Jalan Puncak. Travel pages say 10 to 15 minutes.
-- Up Jalan Puncak to the tower door: about 1 km, steep, with the shuttle on it.
+lobby. Lonely Planet: the gate is on Jalan Puncak, and one can also walk up through the Forest Eco Park. Looked up again on
+26 December 2026 with the walking network of OpenStreetMap (footways, cycleways, steps and the road Jalan Puncak; the shortest way
+found by a script, with the map origin of the game from `shared/geo.js`):
+- From the foot of the stair of exit C of Bukit Nanas to the foot of the stairs of the tower: **about 1,000 m** (1,006 m). A footway
+  beside Jalan Sultan Ismail and the cycleway beside Jalan P. Ramlee lead to a corner at (-440, 415) after 360 m. A cycleway then
+  runs south-west to the foot of Jalan Puncak after 690 m (the car park "Parking KL Tower" lies 60 m further south). The last 316 m
+  are Jalan Puncak with its steps, and a footway west along the south side of the hill. Travel pages say 10 to 15 minutes; the climb
+  is in the last third.
+- From Dang Wangi it is the same, plus the way between the stations (410 m in the game).
 - The old trail from the Jalan Ampang gate (Denai Shorea, 75 steps) is closed: OpenStreetMap notes "no entry to the park (as of
-  24.08.2025)". The Forest Eco Park (RM 40 for foreigners) has its entrance at Jalan Raja Chulan, far to the south.
-- From Dang Wangi it is the same, 337 m longer.
-The tower has its main door on the south-east side, facing 163 degrees (see `src/landmarks/kltower.js`).
+  24.08.2025)". The Forest Eco Park (RM 40 for foreigners) has its entrance at Jalan Raja Chulan, far to the south. So the game
+  does not send anybody through the park.
+- The footway of the map does not end at the stairs of the tower: from (-857, 605) it loops about 200 m further west before it
+  joins the service road, and the platform of the tower has a railing there. The game goes straight on for the last 17 m to the foot
+  of the stairs at (-862.6, 588). That short way is ours: no picture was looked at for it. The tower has its main door on the
+  south-east side, facing 163 degrees (see `src/landmarks/kltower.js`), up one flight of stairs.
+- The first notes of 25 December said "about 900 m, then about 1 km up the road". That was a guess from the car park and the
+  shuttle road; the network gives the figures above, and the signs in the game use them.
 
 ## Not known
 
@@ -70,8 +79,58 @@ The tower has its main door on the south-east side, facing 163 degrees (see `src
 - The real exit letters of Bukit Nanas (see above).
 - The exact place of the shuttle stop at the foot of Jalan Puncak. The map has the car park only.
 - What the Centrix building looks like finished (it was under construction in all the pictures). The game shows it as under
-  construction, as in 2025.
+  construction, as in 2025. Property listings say 47 storeys and completion in 2027 (marketing pages, not checked against the
+  developer or any official record): the game does not claim a height, its netted block of 50 m is a guess.
+- Whether the steps on the way to KL Tower (at (-703, 612) and (-569, 657)) and the cycleway are lit and open at night.
+- How far up the Renaissance hotel and Menara Bangkok Bank carry their names. The game puts the name boards 25 to 30 m up, on the
+  faces that look at the street; no picture was checked for them.
 
 ## Matches and differences
 
-(Filled in while it is built. See the table below at the end of each round.)
+Everything below is for the game as built on 26 December 2026. "Matches" means: after the source named, a person who knows the
+place would say the same. The sources are those at the top.
+
+### Dang Wangi (KJ12)
+
+| What | In the game | In the real place | |
+| --- | --- | --- | --- |
+| Where | Below Jalan Ampang, one island platform with platform doors, the look of the Kelana Jaya Line (pink band, grey) | Below Jalan Ampang, one island platform with platform doors (Wikipedia, mrt.com.my, videos) | matches |
+| Exit A, east, Jalan Ampang | A glass entrance with a grey canopy over the stairs, the board "Dang Wangi KJ12", the pillar "A", yellow guide strip, a signpost, a bus stop "LRT Dang Wangi" | At the same place (OpenStreetMap). The real one is an escalator house at the head of the long escalators, at the foot of the footbridge (videos) | place matches, form differs |
+| Exit B, west | A glass entrance with the pillar "B", at the OpenStreetMap node toward Jalan Raja Abdullah | One entrance with 15 steps and a covered steel footbridge over the river channel (OpenStreetMap, Street View Aug 2025). The game has the glass entrance only, not the bridge | place matches, bridge not built |
+| Ticket hall | Beige walls, pale floor, dark slat ceiling, a row of gates at each end, a short arm to each exit | Beige walls, pale floor, dark slat ceiling, grey flap gates, a service booth (videos). Size, gate count and booth place not known | look matches, size not known |
+| Way to the monorail | Out through the gates, a passage of 21 m, 34 m of long escalators up (21 m of height), a glazed forecourt on Jalan Ampang | A passage and two long escalator runs (videos). The forecourt is a brick-paved open court | partly: the court is a glazed hall here |
+| Centrix | A building site: blue hoardings on three sides, a netted block of 50 m with a dark band at each floor, a name board, a gap in the fence where the escalators come up | A tower being built on top of the station, green netting, blue hoardings, "coming soon" boards (Street View 2024, 2025, OpenStreetMap: building=construction) | matches in kind; the height of the netting is a guess |
+| Streets | Houses of the map, two signposts (Bukit Nanas monorail, KL Tower, LRT Dang Wangi, Jalan Raja Abdullah), yellow guide strips, bus stops | Yellow guide strips on the footways and a bus stop at the station (OpenStreetMap, Street View) | matches; the signposts are ours (see below) |
+
+### The way between the stations
+
+| What | In the game | In the real place | |
+| --- | --- | --- | --- |
+| Length | 410 m from the passage in the hall to the doors of the Bukit Nanas hall | 337 m between the stations by air; about 5 minutes in the videos | similar |
+| Footbridge over Jalan Ampang | A closed glazed tube, white, with a roof, 8 m over the road, 38 m long; a flight of stairs up to it from the forecourt (on columns, with a dark closed underside) | Open steel truss rails with a roof over the deck; escalator under a curved roof at the far end (videos, Street View) | place and height match, sides differ |
+| Covered walkway, south side | A closed tube with a band of windows, tan tile floor with a yellow strip, grey posts, teal roof, about 215 m, two levels with a short flight of steps | Steel posts, clear and teal roof panels, tan tile, a yellow strip, a planter beside the road, the forest slope on the other side; it follows the ground | look matches; it is closed here, and the real walkway is open to the road at the sides |
+| Last stair into Bukit Nanas | 15.6 m long, 9.7 m up, covered, with an escalator beside it | Longer and flatter, open, with an escalator beside it, under a curved clear teal roof (OpenStreetMap: entrance A at the foot, videos) | differs: shorter and steeper |
+| The gate of the Forest Eco Park | Not built | A brick forecourt and a guard booth half way (OpenStreetMap, videos) | not built |
+
+### Bukit Nanas (MR8)
+
+| What | In the game | In the real place | |
+| --- | --- | --- | --- |
+| Station | The raised monorail station with teal glass and teal roofs (the look of the line), a concourse with gates | Raised, two side platforms, over Jalan Sultan Ismail; teal glass and roofs on the stairs; red and cream posts on the platforms (videos, mrt.com.my) | matches |
+| Exit A (OpenStreetMap letters) | The long west stair at the end of the walk | The foot of the long west stair, in the street | matches |
+| Exit C | The stair block of the line's look (teal glass and roof) on the east side; the first signpost of the way to KL Tower stands at its foot | The stair block at the bridge to Menara Bangkok Bank (OpenStreetMap) | place matches, the letters of other pages differ |
+| Exit B | Not built (it would shut the way to the stair of the second platform) | A stair block on the north-east side (OpenStreetMap) | not built |
+| Covered bridge to Berjaya Central Park | A door in the hall with a board; the bridge is the map's | "Direct Link Bridge" to Menara Bangkok Bank (OpenStreetMap) | door place approximate |
+| Towers | Names on Menara Bangkok Bank (west face, 25 m up) and on the Renaissance hotel (south face, 30 m up); the shapes are those of the map | The two towers beside the station | shapes match the map; the height of the names is a guess |
+| Bus stop, taxi lay-by | A bus stop "Stesen Monorel Bukit Nanas" with a shelter; no taxi lay-by | Both at (-766, 195) and (-732, 198) (OpenStreetMap) | bus stop matches |
+
+### The way to KL Tower
+
+| What | In the game | In the real place | |
+| --- | --- | --- | --- |
+| Route | 10 signposts from the foot of the stair of exit C to the foot of the stairs of the tower, 1,006 m: "KL Tower . 900 m" and "Bukit Nanas . 100 m" at the second post, and so on, brown boards. Weak devices keep four of them | Footway, cycleway, steps and Jalan Puncak (OpenStreetMap); the free shuttle on Jalan Puncak (official page) | the way matches the map; the signs are ours, nobody checked what is posted |
+| Walked in the game | From the foot of the stair to the porch of the tower by a script that steers along the posts: no wall stopped it. No test keeps it so | | |
+| Shuttle bus | Not built | Free, every 15 minutes, 9:00 to 18:00 | not built |
+
+The signposts on this way are ours: they are there so that somebody who has not been there finds the way. They stand 1.5 m to
+the right of the footway and use the brown that road signs in Malaysia have for places to visit (not checked on this way).

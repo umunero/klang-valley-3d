@@ -487,7 +487,7 @@ function kindsOf({ lines: ids = [], codes }) {
 
 test('each kind of station a look is for gets tried', () => {
   const kinds = (...ids) => [...new Set(kindsOf({ lines: ids }).map((code) => list.find((s) => Object.values(s.st.codes).includes(code))).map((s) => `${s.kind} ${s.L.platforms.length}${s.passage ? ' with a walk' : ''}`))].sort();
-  assert.deepEqual(kinds('MR'), ['high 1', 'high 2']);
+  assert.deepEqual(kinds('MR'), ['high 1', 'high 2', 'high 2 with a walk']);
   assert.deepEqual(kinds('AG', 'SP'), ['ground 1', 'ground 2', 'high 1', 'high 2', 'high 2 with a walk']);
   assert.deepEqual(kinds('KJ'), ['ground 2', 'high 1', 'high 1 with a walk', 'high 2', 'high 2 with a walk', 'under 1', 'under 1 with a walk']);
 });
