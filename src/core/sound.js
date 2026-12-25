@@ -10,6 +10,7 @@
 //   sound.set({ on, voice, volume });
 //   sound.setRain(0.6);
 
+import { passedGates } from '../../shared/station.js';
 import { settings } from './settings.js';
 import Maker from './sounds/maker.js?worker';
 import { Announcer, arriveText, nextText } from './sounds/announce.js';
@@ -712,13 +713,8 @@ export class Sound {
       this.gateV = null;
       return;
     }
-    const { L, exits } = at.s;
-    for (let i = 0; i < exits.length; i++) {
-      const e = exits[i];
-      if (Math.abs(at.u - e.u) > 2.2) continue;
-      const z = (e.side > 0 ? L.v1 : L.v0) - e.side * 2.3;
-      if (this.gateV !== null && (this.gateV - z) * (at.v - z) < 0) gateBeep(this);
-    }
+    if (this.gateV !== null && passedGates(at.s, this.gateU, this.gateV, at.u, at.v)) gateBeep(this);
+    this.gateU = at.u;
     this.gateV = at.v;
   }
 
@@ -741,7 +737,7 @@ export class Sound {
     const { game } = this;
     const { travel, player } = game;
     if (travel?.ride) return 'train';
-    if (travel?.room || travel?.at) return 'tile';
+    if (travel?.station) return 'tile';
     const ground = game.terrain?.at(player.x, player.z) ?? player.y;
     return player.y - ground < 0.1 && this.around.lawn(game.world, player.x, player.z) ? 'grass' : 'street'; // a pavement is higher
   }
@@ -749,7 +745,7 @@ export class Sound {
   footfall(floor, options) {
     const { travel } = this.game;
     const under = !!travel?.room && !travel.ride;
-    const echo = travel?.ride ? 0.1 : under ? 0.3 : travel?.at ? 0.3 : 0;
+    const echo = travel?.ride ? 0.1 : travel?.station ? 0.3 : 0;
     footstep(this, floor, { echo, long: under, ...options });
   }
 

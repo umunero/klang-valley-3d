@@ -113,13 +113,13 @@ export function settingsScreen(ui) {
 
 const KEYS = [
   ['Walking', [[['W', 'A', 'S', 'D'], 'walk'], [['Mouse'], 'look around'], [['Wheel'], 'camera nearer or further'], [['Shift'], 'run'], [['Space'], 'jump'], [['V'], 'eyes or behind']]],
-  ['Trains', [[['E'], 'get on, get off, sit down'], [['N'], 'skip the wait or the ride'], [['V'], 'change the view']]],
+  ['Trains', [[['E'], 'get on, get off, sit down'], [['N'], 'skip the wait, the walk or the ride'], [['V'], 'change the view']]],
   DRIVING && ['Car', [[['F'], 'get in or out'], [['W', 'S'], 'drive, brake, reverse'], [['A', 'D'], 'steer'], [['Space'], 'hand brake'], [['Q'], 'horn'], [['V'], 'change the view']]],
   ['Map and screens', [[['M'], 'map and route planner'], [['+', '-'], 'zoom the map'], [['H'], 'this help'], [['Esc'], 'close']]],
 ].filter(Boolean);
 const FINGERS = [
   ['Walking', null],
-  ['Trains', [[['Big button'], 'get on, get off, sit down'], [['Small buttons'], 'above it: skip the wait or the ride'], [['View'], 'change the view']]],
+  ['Trains', [[['Big button'], 'get on, get off, sit down'], [['Small buttons'], 'above it: skip the wait, the walk or the ride'], [['View'], 'change the view']]],
   DRIVING && ['Car', [[['Car'], 'get in or out'], [['Left thumb'], 'drive and steer'], [['Brake'], 'stop']]],
   ['Map', [[['Drag'], 'move the map'], [['Pinch'], 'zoom'], [['Tap'], 'choose where to go']]],
 ].filter(Boolean);

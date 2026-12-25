@@ -2,6 +2,7 @@
 // All times are in seconds. It only reads the network, so it runs without the game.
 
 import { FLOOR, exitShape, stationLayout, toWorld } from '../../shared/station.js';
+import { passages } from './passage.js';
 
 export const WALK = 1.35; // walking speed, metres per second
 export const DETOUR = 1.3; // streets and passages are longer than the straight line
@@ -19,6 +20,7 @@ const streetTime = (a, b) => (far(a, b) * DETOUR) / WALK;
 export class Planner {
   constructor(network) {
     this.network = network;
+    this.passages = passages(network.stations); // changes that can be walked in the game
     this.stops = network.lines.flatMap((line) => line.stops.flat());
     this.id = new Map(this.stops.map((q, i) => [q, i]));
     this.first = new Map(); // number of the first stop of each line and direction
@@ -137,9 +139,9 @@ export class Planner {
     const stations = own ? this.network.hubs.get(own.hub) : this.around(start);
     const enter = own && !from.platform ? [this.inOut(own, start, 'in').leg] : [];
     return stations.flatMap((st) => {
-      let legs;
-      if (own) legs = st === own ? enter : [...enter, this.changeLeg(own, st)];
-      else {
+      if (own && st !== own) return this.atStation[st.id].map((stop) => ({ stop, legs: [...enter, this.changeLeg(own, st, own, stop)] }));
+      let legs = enter;
+      if (!own) {
         const { exit, leg } = this.inOut(st, start, 'in');
         legs = [this.street(start, exit), leg];
       }
@@ -161,11 +163,20 @@ export class Planner {
     }));
   }
 
-  // Walking from one station to another station of the same hub.
-  changeLeg(a, b) {
+  // Walking from one station to another station of the same hub. from, to: the stops, where it matters which
+  // platform it is and the way is known.
+  changeLeg(a, b, from = a, to = b) {
+    const known = this.walked(a, b, from, to);
+    if (known) return { kind: 'change', ...known, from: this.platformSpot(a), to: this.platformSpot(b) };
     const metres = far(a, b) * DETOUR;
     const stairs = 90 + (a.kind === 'under' || b.kind === 'under' ? 30 : 0);
     return { kind: 'change', seconds: metres / WALK + stairs, metres, from: this.platformSpot(a), to: this.platformSpot(b) };
+  }
+
+  // The real length of a change, where the game has the rooms for it.
+  walked(a, b, from, to) {
+    const passage = this.passages.get(a.id);
+    return passage && passage === this.passages.get(b.id) ? passage.walk(from, to) : null;
   }
 
   // The platforms you can walk to after getting off at a stop.
@@ -174,11 +185,12 @@ export class Planner {
     return this.network.hubs.get(st.hub).flatMap((other) => this.atStation[other.id]
       .filter((o) => o !== q && !(o.line === q.line && o.d === q.d) && o.i < o.line.stops[o.d].length - 1)
       .map((to) => {
-        if (other !== st) return { to, leg: this.changeLeg(st, other) };
+        if (other !== st) return { to, leg: this.changeLeg(st, other, q, to) };
         const same = to.track === q.track; // both trains use one platform edge
-        const seconds = same ? 0 : st.island && !st.stacked ? 30 : 90;
+        const known = same ? null : this.walked(st, st, q, to);
+        const seconds = same ? 0 : known?.seconds ?? (st.island && !st.stacked ? 30 : 90);
         const spot = this.platformSpot(st);
-        return { to, leg: { kind: 'change', seconds, metres: seconds && 40, from: spot, to: spot, same } };
+        return { to, leg: { kind: 'change', seconds, metres: known?.metres ?? (seconds && 40), from: spot, to: spot, same } };
       }));
   }
 

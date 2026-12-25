@@ -53,6 +53,9 @@ The session that made the game so far was stopped and archived by the owner on 2
   picture does not stand still. The rest is built while you walk. Helpers paint the ground with the processor, not with the
   graphics chip, because that would stop the pictures.
 - **Check this device**: goes through the city by itself for a minute and says how smooth it is, as a text to copy.
+- **Blender**: a shape made with Blender becomes a part of the game with `npm run models`, see [models/README.md](../models/README.md). Tried
+  on Windows with Blender 5.3.1, with a script and with a file made by hand, and looked at in a street by day and by night. Not tried on a
+  Mac. Nothing in the game uses it yet; the example is a small shelter.
 - **Online**: settings for GitHub Pages and Vercel.
 
 ## How it was checked

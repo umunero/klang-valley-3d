@@ -5,18 +5,21 @@ import { TILE } from '../../shared/geo.js';
 
 const STEP = KERB + 0.02; // up to a pavement: the road material draws it 2 cm higher than it is
 const OVER = 160; // a building belongs to the tile of its middle and can reach so far into the next one
+const STEEP = 0.7; // more than the steepest stairs
+const PARTS = new Float64Array(4 * 80); // see over()
 
 export class Solids {
   constructor(world) {
     this.world = world;
-    this.extras = new Set(); // stations and landmarks: { x, z, r, walls, floors }
+    this.extras = new Set(); // stations and landmarks: { x, z, r, walls, floors, over }
     this.pits = []; // openings in the ground: { x, z, c, s, x0, x1, w, r }
     this.version = 0; // counts what was added, so others notice it
   }
 
-  // walls: x0, z0, x1, z1, bottom, top. floors: triangles as x, z, y three times. World positions.
-  add(x, z, r, walls, floors = []) {
-    const e = { x, z, r, walls: Float64Array.from(walls), floors: Float64Array.from(floors), on: true, since: ++this.version };
+  // walls: x0, z0, x1, z1, bottom, top. floors: triangles as x, z, y three times. over: the walls above doors, which only
+  // the camera has to know: x0, z0, x1, z1, bottom. World positions.
+  add(x, z, r, walls, floors = [], over = []) {
+    const e = { x, z, r, walls: Float64Array.from(walls), floors: Float64Array.from(floors), over: Float64Array.from(over), on: true, since: ++this.version };
     this.extras.add(e);
     return e;
   }
@@ -128,29 +131,144 @@ export class Solids {
     return best;
   }
 
-  // The same for floors, stairs and ceilings of stations, staying a little away from them.
-  between(x0, y0, z0, x1, y1, z1, gap = 0.25) {
+  // The same for something round, such as the camera: how far it gets before it touches a wall. r: its radius.
+  sweep(x0, y0, z0, x1, y1, z1, r) {
     let best = 1;
-    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz) + 1;
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz);
+    if (l < 1e-6) return best;
+    const steps = Math.max(1, Math.ceil(l / 10));
+    const touch = (t, cross, lo, hi) => {
+      const y = y0 + dy * t, there = y0 + dy * cross; // where it touches, and where it would go through
+      if (t < best && Math.max(y, there) > lo && Math.min(y, there) < hi) best = Math.max(0, t);
+    };
+    const end = (x, z, lo, hi) => {
+      const fx = x0 - x, fz = z0 - z, b = fx * dx + fz * dz, d = b * b - l * l * (fx * fx + fz * fz - r * r);
+      if (b < 0 && d > 0) touch((-b - Math.sqrt(d)) / (l * l), -b / (l * l), lo, hi);
+    };
+    const test = (ax, az, bx, bz, lo, hi) => {
+      const long = Math.hypot(bx - ax, bz - az);
+      if (long < 1e-6) return end(ax, az, lo, hi);
+      const ux = (bx - ax) / long, uz = (bz - az) / long;
+      let q = (x0 - ax) * uz - (z0 - az) * ux, dq = dx * uz - dz * ux; // how far from the line of the wall, and how that changes
+      if (q < 0) [q, dq] = [-q, -dq];
+      if (dq < -1e-9) {
+        const t = Math.max(0, (r - q) / dq), at = (x0 + dx * t - ax) * ux + (z0 + dz * t - az) * uz;
+        if (at >= 0 && at <= long) return touch(t, -q / dq, lo, hi);
+      } else if (q >= r) return;
+      end(ax, az, lo, hi);
+      end(bx, bz, lo, hi);
+    };
+    for (let i = 0; i < steps; i++) {
+      const t = (i + 0.5) / steps;
+      if (t - 0.5 / steps > best) break;
+      this.near(x0 + dx * t, z0 + dz * t, l / steps / 2 + r + 0.1, test);
+    }
+    return best;
+  }
+
+  // As clear(), for floors, stairs and ceilings of stations, staying a little away from them. Where the line goes through a
+  // triangle, or ends close to it, it gets only as far as where it first is that close to it: to the triangle itself, not to its
+  // plane, which goes on beside it.
+  between(x0, y0, z0, x1, y1, z1, gap = 0.25) {
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz) + 1, before = gap / Math.hypot(dx, dy, dz);
+    let best = 1, was;
+    // Is it shorter now, it may end close to another part of the same floor.
+    do {
+      was = best;
+      for (const e of this.extras) {
+        if (!e.on || Math.abs(e.x - x0) > e.r + l || Math.abs(e.z - z0) > e.r + l) continue;
+        const f = e.floors;
+        for (let i = 0; i < f.length; i += 9) {
+          const ax = f[i] - x0, az = f[i + 1] - z0, ay = f[i + 2] - y0;
+          const ux = f[i + 3] - f[i], uz = f[i + 4] - f[i + 1], uy = f[i + 5] - f[i + 2];
+          const vx = f[i + 6] - f[i], vz = f[i + 7] - f[i + 1], vy = f[i + 8] - f[i + 2];
+          const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+          const to = nx * dx + ny * dy + nz * dz, away = nx * ax + ny * ay + nz * az;
+          const t = away / to, far = nx * nx + ny * ny + nz * nz, near = Math.max(0, t - (gap * Math.sqrt(far)) / Math.abs(to));
+          if (!(t > 0 && near < best)) continue;
+          // From near on it is that close to the plane, until it goes through it or ends. Is the place of the plane next to it
+          // inside of the triangle then, seen from above, and since when? A centimetre more at each side, so that nothing slips
+          // through between two.
+          const k = away / far, dk = -to / far, d = ux * vz - uz * vx, more = 0.01 / Math.abs(d), end = Math.min(t, best);
+          const px = nx * k - ax, pz = nz * k - az, qx = dx + nx * dk, qz = dz + nz * dk;
+          const a = (px * vz - pz * vx) / d, da = (qx * vz - qz * vx) / d, b = (ux * pz - uz * px) / d, db = (ux * qz - uz * qx) / d;
+          let from = near;
+          for (let j = 0; j < 3; j++) {
+            const v = j === 0 ? a + more * Math.hypot(vx, vz) : j === 1 ? b + more * Math.hypot(ux, uz) : 1 - a - b + more * Math.hypot(ux - vx, uz - vz), dv = j === 0 ? da : j === 1 ? db : -da - db;
+            if (v + dv * end < 0) from = Infinity;
+            else if (dv > 1e-9) from = Math.max(from, -v / dv);
+          }
+          if (from <= end) best = from > near ? Math.max(near, from - before) : near; // over its edge: a little before that
+        }
+      }
+    } while (best < was);
+    return best;
+  }
+
+  // How high the end of a line may be, so that all of it passes below the walls above doors. y: where the player stands,
+  // for doors on other levels do not count.
+  under(x0, y0, z0, x1, z1, y, gap = 0.25) {
+    let top = Infinity;
+    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz);
+    for (const e of this.extras) {
+      const w = e.over;
+      if (!e.on || !w.length || Math.abs(e.x - x0) > e.r + l || Math.abs(e.z - z0) > e.r + l) continue;
+      for (let i = 0; i < w.length; i += 5) {
+        const low = w[i + 4], ex = w[i + 2] - w[i], ez = w[i + 3] - w[i + 1], det = dx * ez - dz * ex;
+        if (low < y || low > y + 4 || Math.abs(det) < 1e-9) continue;
+        const t = ((w[i] - x0) * ez - (w[i + 1] - z0) * ex) / det, s = ((w[i] - x0) * dz - (w[i + 1] - z0) * dx) / det;
+        if (t > 0 && t <= 1 && s >= 0 && s <= 1) top = Math.min(top, y0 + (low - gap - y0) / t);
+      }
+    }
+    return top;
+  }
+
+  // How low the end of a line may be, so that all of it passes above the floors and stairs that lead there from the
+  // player. y: where they stand. It goes along the line on foot, so floors of other levels do not count.
+  over(x0, y0, z0, x1, z1, y, gap = 0.32) {
+    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), top = y + STEP + STEEP * l;
+    const left = Math.min(x0, x1), right = Math.max(x0, x1), front = Math.min(z0, z1), back = Math.max(z0, z1);
+    let n = 0;
     for (const e of this.extras) {
       if (!e.on || Math.abs(e.x - x0) > e.r + l || Math.abs(e.z - z0) > e.r + l) continue;
       const f = e.floors;
-      for (let i = 0; i < f.length; i += 9) {
-        const ax = f[i] - x0, az = f[i + 1] - z0, ay = f[i + 2] - y0;
-        const ux = f[i + 3] - f[i], uz = f[i + 4] - f[i + 1], uy = f[i + 5] - f[i + 2];
-        const vx = f[i + 6] - f[i], vz = f[i + 7] - f[i + 1], vy = f[i + 8] - f[i + 2];
-        const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-        const to = nx * dx + ny * dy + nz * dz, away = nx * ax + ny * ay + nz * az;
-        const t = away / to;
-        if (!(t > 0 && t < best + 0.3)) continue;
-        // Inside the triangle, seen from above?
-        const px = dx * t - ax, pz = dz * t - az, d = ux * vz - uz * vx;
-        const a = (px * vz - pz * vx) / d, b = (ux * pz - uz * px) / d;
-        if (!(a > -0.01 && b > -0.01 && a + b < 1.01)) continue;
-        best = Math.min(best, Math.max(0, t - (gap * Math.hypot(nx, ny, nz)) / Math.abs(to)));
+      for (let i = 0; i < f.length && n < PARTS.length; i += 9) {
+        const ax = f[i], az = f[i + 1], ay = f[i + 2], bx = f[i + 3], bz = f[i + 4], by = f[i + 5], cx = f[i + 6], cz = f[i + 7], cy = f[i + 8];
+        if ((ay > top && by > top && cy > top) || (ax < left && bx < left && cx < left) || (ax > right && bx > right && cx > right)) continue;
+        if ((az < front && bz < front && cz < front) || (az > back && bz > back && cz > back)) continue;
+        const ux = bx - ax, uz = bz - az, vx = cx - ax, vz = cz - az, d = ux * vz - uz * vx;
+        if (Math.abs(d) < 1e-9) continue;
+        // The part of the line above or below the triangle: there p, q and 1 - p - q are not negative.
+        const p = ((x0 - ax) * vz - (z0 - az) * vx) / d, dp = (dx * vz - dz * vx) / d;
+        const q = (ux * (z0 - az) - uz * (x0 - ax)) / d, dq = (ux * dz - uz * dx) / d;
+        let from = 0, to = 1;
+        for (let k = 0; k < 3; k++) {
+          const v = k === 0 ? p : k === 1 ? q : 1 - p - q, dv = k === 0 ? dp : k === 1 ? dq : -dp - dq;
+          if (dv > 1e-9) from = Math.max(from, -v / dv);
+          else if (dv < -1e-9) to = Math.min(to, -v / dv);
+          else if (v < 0) to = -1;
+        }
+        if (from > to) continue;
+        PARTS[n++] = from - 0.01;
+        PARTS[n++] = to + 0.01;
+        PARTS[n++] = ay + p * (by - ay) + q * (cy - ay); // its height at the start of the line, and how much it rises along it
+        PARTS[n++] = dp * (by - ay) + dq * (cy - ay);
       }
     }
-    return best;
+    const steps = Math.ceil(l / 0.4);
+    let low = -Infinity, here = y;
+    for (let i = 0; i <= steps && n; i++) {
+      const t = i / steps, up = here + STEP + (STEEP * l) / steps;
+      let floor = -Infinity;
+      for (let k = 0; k < n; k += 4) {
+        const h = PARTS[k + 2] + PARTS[k + 3] * t;
+        if (t >= PARTS[k] && t <= PARTS[k + 1] && h <= up && h > floor) floor = h;
+      }
+      if (floor === -Infinity) continue;
+      here = floor;
+      if (i) low = Math.max(low, y0 + (here + gap - y0) / t);
+    }
+    return low;
   }
 
   // Is the ground cut open here?

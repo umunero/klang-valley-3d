@@ -44,6 +44,20 @@ and everywhere between the Shah Alam Line or KLIA Transit and the other lines.
 Behind the same gates: Masjid Jamek, Putra Heights, Maluri, Plaza Rakyat and Merdeka, Titiwangsa,
 Hang Tuah, Pasar Seni, Tun Razak Exchange, Chan Sow Lin, Sungai Besi and Kwasa Damansara.
 
+## Changing at Masjid Jamek
+
+Checked with Wikipedia, a walk with photos from 2018, and photos on Wikimedia Commons. [13], [14], [15] All of it is behind the
+gates. The Kelana Jaya Line has number 5 and is below ground, the Ampang Line (3) and the Sri Petaling Line (4) are raised.
+
+1. Go up one level from the Kelana Jaya platform. Stay inside the gates.
+2. To **Ampang or Putra Heights**, platform 2: up to the plaza on the north side of Jalan Tun Perak, then up again.
+3. To **Sentul Timur**, platform 1: through the passage under Jalan Tun Perak, then up on the south side.
+4. Read where the train ends before you get on. Two lines use the same platforms from Sentul Timur to Chan Sow Lin.
+
+The raised platforms have no way across to each other up there. The platform numbers of the Kelana Jaya Line (1 to Gombak,
+2 to Putra Heights) are taken from KLCC [16] and Pasar Seni [17]; no source was found for Masjid Jamek itself. Lengths and
+the exact places of stairs are estimates, too.
+
 ## Good to know
 
 - The game is not an app of Rapid KL. Fares and times can change: check [myrapid.com.my] before you travel.
@@ -63,6 +77,11 @@ Hang Tuah, Pasar Seni, Tun Razak Exchange, Chan Sow Lin, Sungai Besi and Kwasa D
 [10]: https://paultan.org/2024/12/23/lrt-ampang-sri-petaling-line-to-get-womens-coach-from-dec-31-pink-stickers-on-platform-and-trains/
 [11]: https://www.malaymail.com/amp/news/malaysia/2026/06/29/lrt3-shah-alam-debuts-smoothly-no-women-only-coach-planned-yet-says-prasarana/225619
 [12]: https://paultan.org/2025/12/17/prices-of-some-rapid-kl-passes-to-be-adjusted-from-jan-1-2026-my50-emas-mesra-remains-unchanged/
+[13]: https://en.wikipedia.org/wiki/Masjid_Jamek_LRT_station
+[14]: https://www.klwalkguide.com/2018/09/kuala-lumpur-masjid-jamek-station-lrt.html
+[15]: https://commons.wikimedia.org/wiki/Category:Masjid_Jamek_LRT_Station
+[16]: https://en.wikipedia.org/wiki/KLCC_LRT_station
+[17]: https://en.wikipedia.org/wiki/Pasar_Seni_station
 [myrapid.com.my]: https://myrapid.com.my
 
 1. Rapid KL, [questions and answers][1]
