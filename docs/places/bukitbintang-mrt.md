@@ -2,7 +2,10 @@
 
 Begun on 25 December 2026, after the owner said: "the mrt bukit bintang station inside all wrong". All three devices work on it, see
 [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). The street above it and the monorail are in
-[bukitbintang.md](bukitbintang.md), the two platforms in detail in `bukitbintang-platforms.md`.
+[bukitbintang.md](bukitbintang.md).
+
+**Where it stands, 26 December 2026.** On the branch `bukitbintang-mrt` one walks through all of it in the game. Both platforms, the open shaft, the red wall, the escalators and the
+stairs are built. In the hall stands a plain white stand-in (`src/stations/bukitbintang/standin.js`) until the real one is ready, and the lift is missing.
 
 Every size stands once, in [src/stations/bukitbintang/plan.js](../../src/stations/bukitbintang/plan.js). This page says where the sizes
 come from and what the station looks like.
@@ -83,7 +86,7 @@ which room somebody is in, how high the camera may go there, and leads from ever
 Only between the hall and the street the picture goes dark for a moment.
 
 `tests/bukitbintang-walk.test.js` walks all of it: every Pintu to both platforms and out again, from platform to platform, and from 5 places in every
-room to everywhere. From the street to the train takes 36 to 100 seconds of walking, by Pintu.
+room to everywhere. It walks through the rooms as they are really built. From the street to the train takes 36 to 100 seconds of walking, by Pintu.
 
 ## Where people bump their heads
 

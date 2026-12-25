@@ -1903,6 +1903,8 @@ function* underRooms(t) {
       if (!well && !s.own?.file.hall) f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x', t.signs, { over: () => R }));
     }
   }
+  // What leads up from the platforms where a station draws all itself: escalators, stairs, the hall. It has the usual surfaces.
+  if (look.above) yield* look.above({ ...t, signs: t.boards, part: s.own.part });
   void g;
 }
 

@@ -61,6 +61,7 @@ for (const st of network.stations.filter((q) => q.kind === 'under')) {
 // before it they can read it.
 for (const passage of new Set(stations.passages.values())) {
   const [low, high] = passage.stations;
+  if (!high) continue; // the station hangs up its boards itself
 
   test(`${low.name}, the way on foot: every board can be read by those who walk towards it`, () => {
     const { around, seen } = drawn(low, high), hidden = [];
