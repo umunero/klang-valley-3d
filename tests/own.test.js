@@ -128,6 +128,28 @@ test('a platform below ground can do without columns', () => {
   assert.ok(!painted(none, none.color).some(([u, y, v]) => Math.abs(v - middle(none, u)) < 0.5 && y > FLOOR + 1.9 && y < FLOOR + 2.7));
 });
 
+test('a station is told where the columns of its platform stand', () => {
+  const told = (column) => {
+    let list;
+    const s = built('KJ10', undefined, { room: { column, *build(t, { columns }) { yield (list = columns); } } });
+    return { s, list };
+  };
+  const { s, list } = told({ wide: 1.2, color: GREY }), seen = apart(painted(s, GREY)).map((mine) => (Math.min(...mine.map((p) => p[0])) + Math.max(...mine.map((p) => p[0]))) / 2);
+  assert.ok(seen.length >= 4);
+  assert.deepEqual(list.map((u) => u.toFixed(2)), seen.map((u) => u.toFixed(2)));
+  assert.deepEqual(told(false).list, []);
+});
+
+test('the ceiling over the platform doors can have a colour of its own, and is as flat as the rest then', () => {
+  const SLATS = 0x555a5f, usual = built('KJ10'), s = built('KJ10', undefined, { room: { edge: TEAL } }), mine = painted(s, TEAL);
+  const over = (points) => points.filter(([u, , v]) => usual.L.platforms.some((p) => Math.min(Math.abs(v - p.a(u)), Math.abs(v - p.b(u))) < 0.05));
+  assert.ok(over(painted(usual, SLATS)).length > 40);
+  assert.equal(over(painted(s, SLATS)).length, 0);
+  assert.equal(over(mine).length, over(painted(usual, SLATS)).length);
+  const low = painted(usual, SLATS)[0][1];
+  for (const [, y] of mine) assert.ok(Math.abs(y - low - 0.25) < 0.01, `${(y - low).toFixed(2)} m above the slats`);
+});
+
 test('a station can have escalators and platform doors in its own colours', () => {
   const s = built('KJ10', undefined, { escalator: TEAL, room: { screens: { frame: 0x101214, header: 0x202224, strip: 0x303234 } } });
   const edge = (hex) => painted(s, hex).filter(([u, y, v]) => s.L.platforms.some((p) => Math.min(Math.abs(v - p.a(u)), Math.abs(v - p.b(u))) < 0.3 && y >= FLOOR));

@@ -15,6 +15,7 @@ const COOL = 3; // seconds between two new routes
 const SHOWN = 6; // seconds the arrival is shown
 const LEFT = 3; // metres beside the way through a station, from there on they have left it
 const LOOK = 0.25; // seconds between two looks around on the way through a station
+const BEFORE = 2.2; // metres before the stairs of a station that belong to them: the way in begins there
 const SLIP = 12; // seconds the guide says that this is the wrong train
 
 export class Guide {
@@ -88,7 +89,10 @@ export class Guide {
     }
     if (travel.room) return { station: travel.room.id, platform: true, under: true, level: travel.at?.platform, u: travel.at?.u, edges: travel.at?.edges };
     if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, v: travel.at.v, edges: travel.at.edges };
-    return { street: true };
+    // exit: the one on whose bridge or stairs they stand, between the street and a hall above it. Whoever is led there stays on
+    // them until they are out from between the walls, others come onto them with the first step.
+    const { stations, player } = this.game;
+    return { street: true, exit: stations?.descent?.(player.x, player.y, player.z, this.path ? 0.35 : -0.3) };
   }
 
   go(index) {
@@ -141,7 +145,7 @@ export class Guide {
         if (at.platform || (then?.kind === 'change' && at.passage && this.joined(at, then.to.station))) next();
       } else if (at.platform) this.again(at);
     } else if (leg.part === 'out') {
-      if (at.street && this.low()) next();
+      if (at.street && !at.exit && this.low()) next();
     } else if (this.index === this.route.legs.length - 1) {
       const { way } = this, { to } = leg;
       // Into a mall there is no way: the end of the way is as close as one can get.
@@ -223,15 +227,9 @@ export class Guide {
   }
 
   // Down in the street, not on the stairs of a station.
-  low(step = 1.4) {
+  low() {
     const { terrain, player } = this.game;
-    return !terrain || !(player.y > terrain.at(player.x, player.z) + step);
-  }
-
-  // At the end of the way they are led along.
-  ledOut() {
-    const { points, i } = this.path;
-    return i === points.length - 1 && this.away(points[i]) < 2;
+    return !terrain || !(player.y > terrain.at(player.x, player.z) + 1.4);
   }
 
   ground(x, z) {
@@ -247,6 +245,18 @@ export class Guide {
     const mouth = this.ground(e.sx, e.sz);
     const stairs = { x: e.x, z: e.z, y: e.y };
     return this.away(mouth) < 3 || this.away(stairs) < 4 ? stairs : mouth;
+  }
+
+  goalOf({ to }) {
+    return to.station === undefined ? this.ground(to.x, to.z) : this.exit(to);
+  }
+
+  // On the last piece down to the street the way from there on is looked for already. foot: where it begins, exit: whose stairs.
+  ahead(foot, exit) {
+    const { path, way } = this, leg = this.route.legs[this.leg.part === 'out' ? this.index + 1 : this.index];
+    if (leg?.part !== 'street' || path.i < path.points.length - 1 || !this.game.world?.findWay) return;
+    const goal = this.goalOf(leg);
+    if (!way || Math.hypot(way.goal.x - goal.x, way.goal.z - goal.z) > 5) this.seek(goal, leg.to.station, foot, exit);
   }
 
   // Out in the street: along roads and paths to a place, or to a station by the entrance with the shortest
@@ -277,14 +287,14 @@ export class Guide {
     return false;
   }
 
-  seek(goal, station) {
+  seek(goal, station, from = this.game.player, exit = null) {
     if (this.seeking || this.pause > 0) return;
-    const { player, world } = this.game, { version } = world.solids;
+    const { world } = this.game, { version } = world.solids;
     const ways = station === undefined ? null : this.entrances(station), doors = ways ? ways.map((exit) => this.exit({ ...this.planner.exits[station][exit], station, exit })) : [goal];
-    const points = [{ x: player.x, z: player.z, y: player.y }];
+    const points = [{ x: from.x, z: from.z, y: from.y }];
     this.seeking = true;
     this.pause = 3;
-    world.findWay(player, doors).then((found) => {
+    world.findWay(from, doors).then((found) => {
       this.seeking = false;
       // Their first way to this place: from now on its real length counts, not the straight line.
       if (!this.way) this.closest = Infinity;
@@ -298,14 +308,24 @@ export class Guide {
       }
       for (let i = 1; i < points.length - 1; i++) if (points[i + 1].near === 1) points[i].near = 1;
       if (open) points.push(goal);
+      const corner = exit && this.corner(exit, points[1]);
+      if (corner) points.splice(1, 0, corner);
       let left = 0;
       for (let i = points.length - 1; i >= 0; i--) {
         if (i < points.length - 1) left += Math.hypot(points[i + 1].x - points[i].x, points[i + 1].z - points[i].z);
         points[i].left = left;
       }
       this.way = { goal, station, exit: ways?.[found?.goal], points, i: 1, off: 0, left, real: !!found, open, version };
-      this.step(this.way, goal);
+      if (!exit) this.step(this.way, goal); // else they are still on their way to its first point
     });
+  }
+
+  // Between the foot of the stairs of an exit and a place beside or behind them stands their wall: the point to get around its
+  // end, or null.
+  corner({ sx, sz, out }, { x, z }) {
+    const c = Math.cos(out), s = Math.sin(out), dx = x - sx, dz = z - sz, side = Math.sign(dz * c - dx * s) || 1;
+    if (dx * c + dz * s > -1) return null;
+    return { ...this.ground(sx - c * 0.5 - s * side * 2.6, sz - s * 0.5 + c * side * 2.6), near: 0.6, low: true };
   }
 
   // The entrances worth walking to. Where each platform has a hall of its own, the other ones lead astray.
@@ -318,10 +338,10 @@ export class Guide {
 
   // Another entrance than planned has the shorter way.
   enter(station, exit) {
-    const { route, index } = this, leg = route?.legs[index];
+    const { route } = this, k = route?.legs[this.index]?.part === 'out' ? this.index + 1 : this.index, leg = route?.legs[k];
     if (leg?.part !== 'street' || leg.to.station !== station || leg.to.exit === exit) return;
     const { x, z } = this.planner.exits[station][exit], spot = { ...leg.to, x, z, exit };
-    this.route = { ...route, legs: route.legs.map((g, i) => (i === index ? { ...g, to: spot } : i === index + 1 && g.part === 'in' ? { ...g, from: spot } : g)) };
+    this.route = { ...route, legs: route.legs.map((g, i) => (i === k ? { ...g, to: spot } : i === k + 1 && g.part === 'in' ? { ...g, from: spot } : g)) };
   }
 
   // The entrance to go back in from the street: the one the way leads to, or the closest.
@@ -338,23 +358,37 @@ export class Guide {
     // The entrance is only known exactly when the station is built.
     if (way.open && points[last] !== goal) points[last] = Object.assign(goal, { left: 0 });
     way.off = Infinity;
-    let next = way.i;
+    let next = way.i, least = Infinity;
     for (let i = Math.max(1, way.i - 1); i <= Math.min(last, way.i + 3); i++) {
       const a = points[i - 1], b = points[i], dx = b.x - a.x, dz = b.z - a.z;
       const t = clamp(((player.x - a.x) * dx + (player.z - a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1);
       // Under a bridge they are not on it.
       const lost = Math.abs(a.y + (b.y - a.y) * t - player.y) > 2;
       const off = Math.hypot(a.x + dx * t - player.x, a.z + dz * t - player.z) + (lost ? 3 : 0);
-      if (off < way.off - 0.1) {
+      // Just around a corner the piece before it is still closer: only somebody who really goes back is led there again.
+      const rank = i < way.i ? off + 4 : off;
+      if (rank < least - 0.1) {
+        least = rank;
         way.off = off;
         way.lost = lost;
         way.left = a.left + (b.left - a.left) * t;
         next = i;
       }
     }
-    while (next < last && this.away(points[next]) < points[next].near && !(Math.abs(points[next].y - player.y) > 2)) next++;
+    while (next < last && this.passed(points[next], points[next + 1])) next++;
     way.i = next;
     if (!way.real) way.off = 0; // there is no way: nothing to come off
+  }
+
+  // Is a point of the way in the street reached, so that the next one can be shown? Only when they can walk on to that one: around
+  // a corner they first have to come to the point.
+  passed(p, to) {
+    const { player, world } = this.game, away = this.away(p);
+    if (away >= p.near || Math.abs(p.y - player.y) > 2) return false;
+    if (away < 1) return true;
+    // Some walls end below the chest, others begin above the knees.
+    const { x, y, z } = player, k = Math.min(1, 5 / this.away(to)), x1 = x + (to.x - x) * k, z1 = z + (to.z - z) * k, { solids } = world;
+    return solids.sweep(x, y + 0.6, z, x1, y + 0.6, z1, 0.3) === 1 && solids.sweep(x, y + 1.5, z, x1, y + 1.5, z1, 0.3) === 1;
   }
 
   // The stop of a waiting leg at its station, for each line that will do. Asked at every picture, so it is only looked
@@ -420,9 +454,10 @@ export class Guide {
   }
 
   // Leads along points: gives the next one. They may run ahead or take a short cut, but are only sent back when they have
-  // left the way: points can be closer to each other than people come to them.
-  lead(key, points) {
-    const begun = this.path?.key === key;
+  // left the way: points can be closer to each other than people come to them. low: they are not
+  // up yet, only the points marked so are for them.
+  lead(key, points, low = false) {
+    const begun = this.path?.key === key && !(low && !this.path.points[this.path.i].low);
     if (!begun) this.path = { key, points: points(), i: 0 };
     const { path } = this;
     let off = begun ? this.beside(path.points, path.i) : Infinity, from = path.i + 1;
@@ -436,7 +471,7 @@ export class Guide {
       from = 0;
     }
     const { points: list } = path;
-    for (let i = from; i < list.length; i++) {
+    for (let i = from; i < list.length && (!low || list[i].low); i++) {
       const d = this.beside(list, i);
       if (d >= off - 0.1) continue;
       path.i = i;
@@ -535,7 +570,13 @@ export class Guide {
     const to = stop?.edge?.platform ?? 0;
     if (at.platform && at.level === to) return null;
     if (at.platform || exit === null) return this.lead(`across ${station} ${to}`, () => stations.across(s, at, to));
-    return this.lead(`in ${station} ${i} ${to}`, () => stations.way(s, i, to));
+    // Beside the stairs from the street their top lies behind a wall: first around its end to their foot. Only from there up.
+    const { player, player: { x, y, z } } = this.game, { path } = this;
+    const low = at.street && !at.exit && !(path && !path.points[path.i].low && stations.descent(x, y, z, BEFORE));
+    return this.lead(`in ${station} ${i} ${to}`, () => {
+      const way = stations.way(s, i, to), corner = low && this.corner(s.exits[i], player);
+      return corner ? [corner, ...way] : way;
+    }, low);
   }
 
   // The way up out of a platform: the escalator below ground, the ticket hall above it.
@@ -593,8 +634,12 @@ export class Guide {
     if (leg.kind === 'ride' || at.ride) return null;
     const on = at.part ? this.walkOn(at) : null;
     if (on) return on;
-    // On the stairs the game knows no station: on along the way begun.
-    if (at.street && this.path && !this.low(0.5) && !this.ledOut()) return this.lead(this.path.key);
+    // From a bridge or stairs down to their foot, or in where the train is.
+    if (at.exit) {
+      const { station, i } = at.exit, on = this.through(at, station, i, leg.part === 'out' || (leg.to?.station ?? leg.station) !== station);
+      if (on) this.ahead(on, at.exit);
+      if (on) return on;
+    }
     const hall = at.under && this.game.travel.hall?.next(this);
     if (hall) return hall;
     if (this.inTheWay(at)) {
@@ -620,7 +665,7 @@ export class Guide {
       return (right ? null : this.through(at, station, null, false)) ?? this.platform(station, at);
     }
     if (leg.part === 'out') return at.under ? this.wayUp(at.station, at.level) : this.through(at, leg.from.station, leg.to.exit, true) ?? this.exit(leg.to);
-    const goal = leg.to.station === undefined ? this.ground(leg.to.x, leg.to.z) : this.exit(leg.to);
+    const goal = this.goalOf(leg);
     return at.street ? this.along(goal, leg.to.station) : goal;
   }
 

@@ -3,7 +3,7 @@
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { toWorld } from '../shared/station.js';
+import { EXIT, toWorld } from '../shared/station.js';
 import { built, terrain } from './built.js';
 import { led } from './walker.js';
 import { Guide } from '../src/transit/guide.js';
@@ -40,13 +40,86 @@ test('the guide leads out of the train to every exit, without going back and for
         for (const from of places(s, platform)) {
           const name = `${code}, exit ${exit}, from ${from.name} on platform ${platform}`;
           try {
-            assert.deepEqual(led(s, legsOf(s, exit, platform, true), from, (game) => game.guide.leg.part === 'street' && outside(game)), { legs: 'out street', back: 0 });
+            assert.deepEqual(led(s, legsOf(s, exit, platform, true), from, (game) => game.guide.leg.part === 'street' && outside(game)), { legs: 'out', back: 0 });
           } catch (e) {
             assert.fail(`${name}: ${e.message}`);
           }
         }
       }
     }
+  }
+});
+
+// A goal in the street 60 m behind the foot of some stairs, 40 m to one side: between is the wall of the stairs. And how far beyond that
+// foot somebody was when the guide first showed it.
+function behind(s, exit, side, from, whole) {
+  const e = s.exits[exit], [c, z] = [Math.cos(e.out), Math.sin(e.out)], shop = { x: e.sx - c * 60 - z * side * 40, z: e.sz - z * 60 + c * side * 40, name: 'a shop' };
+  const { legs: [out, street], ...route } = legsOf(s, exit, 0, true);
+  let beyond = null;
+  led(s, { ...route, to: shop, end: shop, legs: [...(whole ? [out] : []), { ...street, to: shop }] }, from, ({ guide: { target, leg }, player }) => {
+    if (leg?.part !== 'street' || Math.hypot(target.x - shop.x, target.z - shop.z) > 0.1) return false;
+    beyond = (player.x - e.sx) * c + (player.z - e.sz) * z + 1.5;
+    return true;
+  });
+  return beyond;
+}
+
+test('down the stairs to the street the guide leads to their foot, also when the goal lies behind them', () => {
+  for (const code of KINDS) {
+    const s = stationOf(code);
+    for (const exit of s.exits.keys()) for (const side of [-1, 1]) {
+      const at = behind(s, exit, side, places(s, 0)[1], true);
+      assert.ok(at > 0, `${code}, exit ${exit}: sent through the wall ${(-at).toFixed(2)} m before the foot of the stairs`);
+    }
+  }
+});
+
+test('somebody who asks for a way on a bridge or on the stairs of a station is led down to the street first', () => {
+  for (const code of KINDS) {
+    const s = stationOf(code), { st, L } = s;
+    for (const [exit, { shape }] of s.exits.entries()) {
+      for (const [name, part] of [['bridge', 0], ['stairs', 0.5], ['lowest step', 0.93]]) {
+        if (part && shape.run < 2) continue;
+        const [u, v] = part ? [0, 1].map((k) => shape.top[k] + shape.step[k] * shape.run * part) : shape.corner, [x, z] = toWorld(st, u, v), y = st.y + L.hall.y - (part * shape.run) / 1.6;
+        for (const side of [-1, 1]) {
+          let at;
+          try {
+            at = behind(s, exit, side, { x, y, z }, false);
+          } catch (error) {
+            assert.fail(`${code}, exit ${exit}, from the ${name}: ${error.message}`);
+          }
+          assert.ok(at > 0, `${code}, exit ${exit}, from the ${name}: sent through the wall ${(-at).toFixed(2)} m before the foot of the stairs`);
+        }
+      }
+    }
+  }
+});
+
+test('the way on from the foot of the stairs is looked for while people still walk down, and leads them around the wall', () => {
+  for (const code of KINDS) {
+    const s = stationOf(code), [e] = s.exits, [c, z] = [Math.cos(e.out), Math.sin(e.out)], asked = [], seen = [];
+    if (e.shape.run < 2) continue;
+    // Around the end of the wall: a metre out, then back beside the stairs, 6 m to the side.
+    const place = (out, side) => ({ x: e.sx + c * (out - 1.5) - z * side, z: e.sz + z * (out - 1.5) + c * side }), [corner, back] = [place(1, 3), place(-8, 6)], shop = { ...place(-60, 40), name: 'a shop' };
+    const { legs: [out, street], ...route } = legsOf(s, 0, 0, true);
+    s.world.findWay = (from) => {
+      asked.push(from);
+      return { then: (done) => done({ points: Float32Array.from([corner, back].flatMap((q) => [q.x, q.z, terrain.at(q.x, q.z)])), goal: 0, open: true }) };
+    };
+    try {
+      const { back: again } = led(s, { ...route, to: shop, end: shop, legs: [out, { ...street, to: shop }] }, places(s, 0)[1], ({ guide: { target, leg }, player }) => {
+        if (leg.part === 'street' && seen.at(-1) !== target) seen.push(target);
+        return player.y < terrain.at(player.x, player.z) + 0.3 && Math.hypot(player.x - back.x, player.z - back.z) < 3.5; // near enough to go on from there
+      });
+      assert.equal(again, 0, `${code}: back to an earlier point`);
+    } catch (error) {
+      assert.fail(`${code}: ${error.message}`);
+    } finally {
+      delete s.world.findWay;
+    }
+    assert.equal(asked.length, 1, `${code}: looked for ${asked.length} times`);
+    assert.ok((asked[0].x - e.sx) * c + (asked[0].z - e.sz) * z > -0.1, `${code}: the way begins on the stairs`);
+    assert.ok(Math.hypot(seen[0].x - corner.x, seen[0].z - corner.z) < 0.1, `${code}: first the end of the wall`);
   }
 });
 
@@ -82,6 +155,27 @@ test('on the stairs between platform and hall people are still in the station', 
   }
 });
 
+test('beside the stairs from the street the guide shows their foot, not their top behind the wall', () => {
+  for (const code of KINDS) {
+    const s = stationOf(code);
+    for (const [exit, e] of s.exits.entries()) {
+      const { foot, step: [a, c], run } = e.shape;
+      if (run < 2) continue;
+      for (const side of [-1, 1]) for (const up of [0.1, 0.5, 0.9]) {
+        const beside = side * (EXIT / 2 + 1), [x, z] = toWorld(s.st, foot[0] - a * run * up - c * beside, foot[1] - c * run * up + a * beside);
+        const name = `${code}, exit ${exit}, ${(run * up).toFixed(1)} m behind the foot on side ${side}`;
+        const inside = ({ guide: { target }, player, travel }) => {
+          const [dx, dz] = [Math.cos(e.out), Math.sin(e.out)], off = Math.abs((player.z - e.sz) * dx - (player.x - e.sx) * dz);
+          const beyond = target ? (target.x - e.sx) * dx + (target.z - e.sz) * dz + 1.5 : 0;
+          if (off > EXIT / 2 && player.y < terrain.at(player.x, player.z) + 1) assert.ok(beyond > 0, `${name}: shown ${(-beyond).toFixed(1)} m behind the foot of the stairs`);
+          return !!travel.at?.on;
+        };
+        assert.equal(led(s, legsOf(s, exit, 0, false), { x, y: terrain.at(x, z), z }, inside).back, 0, name);
+      }
+    }
+  }
+});
+
 test('the guide leads from the wrong platform to the right one', () => {
   for (const code of ['KJ33', 'KJ18', 'AG12', 'KJ4']) {
     const s = stationOf(code);
@@ -108,4 +202,21 @@ test('where no way leads to an entrance the arrow does not swing back and forth'
     if (seen.at(-1) !== to) seen.push(to);
   }
   assert.deepEqual(seen.map((p) => p.x), [25, 40], 'first to the end of the way, then to the entrance');
+});
+
+test('at a sharp corner in the street the arrow does not go back to the corner', () => {
+  const points = [[0, 0], [30, 0], [5, 8], [5, 40]].map(([x, z]) => ({ x, y: 0, z, near: 3.5, left: 0 })), goal = points.at(-1), player = { ...points[0] }, seen = [];
+  const guide = new Guide({ player, world: { findWay: () => new Promise(() => {}), solids: { version: 1, sweep: () => 1 } } }, null);
+  guide.way = { goal, points, i: 1, off: 0, left: 0, real: true, open: true, version: 1 };
+  for (let n = 0; n < 2000 && Math.hypot(player.x - goal.x, player.z - goal.z) > 1; n++) {
+    const to = guide.along(goal), d = Math.hypot(to.x - player.x, to.z - player.z);
+    if (seen.at(-1) !== to) seen.push(to);
+    player.x += ((to.x - player.x) / d) * 0.05;
+    player.z += ((to.z - player.z) / d) * 0.05;
+  }
+  assert.deepEqual(seen.map((p) => points.indexOf(p)), [1, 2, 3]);
+  // Whoever really goes back along the street is led to the corner again.
+  Object.assign(player, { x: 15, z: 0 });
+  guide.way.i = 2;
+  assert.equal(guide.along(goal), points[1]);
 });

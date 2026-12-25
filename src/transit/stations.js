@@ -3,7 +3,7 @@
 // coordinates (x along the platform, y above the rails, z to the right) and appears nearby only.
 
 import * as THREE from 'three';
-import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, stationLayout, toWorld } from '../../shared/station.js';
+import { CUT, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onWay, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
@@ -83,7 +83,7 @@ export class Stations {
       }
     } else {
       const floor = st.y + L.hall.y;
-      s.exits = st.exits.map((e) => {
+      s.exits = st.exits.map((e, i) => {
         let drop = floor - terrain.at(...toWorld(st, e.u, (e.side > 0 ? L.v1 : L.v0) + e.side * (e.out + EXIT / 2)));
         let shape = exitShape(L, e, Math.max(0, drop));
         for (let i = 0; i < 4; i++) {
@@ -96,7 +96,7 @@ export class Stations {
         this.tracks.keepClear(ax, az, bx, bz, 8);
         this.tracks.keepClear(cx, cz, sx, sz, 8);
         const out = Math.atan2(st.tz * shape.step[0] + st.tx * shape.step[1], st.tx * shape.step[0] - st.tz * shape.step[1]);
-        return { ...e, u: shape.corner[0], shape, drop, sx, sz, out };
+        return { ...e, station: s.id, i, u: shape.corner[0], shape, drop, sx, sz, out };
       });
       s.galleries = galleriesOf(s.exits);
       const m = (L.v0 + L.v1) / 2;
@@ -415,6 +415,17 @@ export class Stations {
     return null;
   }
 
+  // The exit on whose gallery, bridge or stairs to the street somebody stands, or null. Only of stations above the ground. more:
+  // see onWay() in shared/station.js.
+  descent(x, y, z, more) {
+    for (const s of this.list) {
+      if (s.kind === 'under' || s.away > 0) continue;
+      const { st, L } = s, dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx, up = y - st.y - L.hall.y;
+      for (const e of s.exits) if (onWay(e.shape, u, v, up, more)) return e;
+    }
+    return null;
+  }
+
   // The way from the street up to a platform: points to walk to, one after the other, and how close to each people have to
   // come. who: somebody at u, v on that platform, for the way back. Underground stations have none, their stairs lead there
   // by themselves.
@@ -427,6 +438,7 @@ export class Stations {
     // On the half of the street stairs with the steps: before the first one, not beside it, and at the top.
     const [a, c] = shape.step, street = spot(st, shape.foot[0] + a * 1.5 - c * STEPS, shape.foot[1] + c * 1.5 + a * STEPS, 0, 0.7);
     street.y = this.world.terrain.at(street.x, street.z);
+    street.low = true;
     return [
       street, point(shape.top[0] - c * STEPS, shape.top[1] + a * STEPS), point(...shape.corner), point(...shape.start),
       ...(gallery ? [point(e.u, gallery.v), point(gallery.u0 - k * 1.2, gallery.v + 0.75, 0.3), point(inside, gallery.v + 0.75, 0.3), point(inside, lane)]
@@ -1517,9 +1529,10 @@ function* underRooms(t) {
         quad((u) => p.a(u) + w(u) * 0.16, () => -well.w, R, false);
         quad(() => well.w, (u) => p.b(u) - w(u) * 0.16, R, false);
       } else quad((u) => p.a(u) + w(u) * 0.16, (u) => p.b(u) - w(u) * 0.16, R, false);
-      b.use(0x555a5f, KIND.louver, { lit: 0.5 });
-      quad(p.a, (u) => p.a(u) + w(u) * 0.16, R - 0.25, false);
-      quad((u) => p.b(u) - w(u) * 0.16, p.b, R - 0.25, false);
+      if (look.edge) b.use(look.edge, KIND.panel, { lit: 0.78 });
+      else b.use(0x555a5f, KIND.louver, { lit: 0.5 });
+      quad(p.a, (u) => p.a(u) + w(u) * 0.16, look.edge ? R : R - 0.25, false);
+      quad((u) => p.b(u) - w(u) * 0.16, p.b, look.edge ? R : R - 0.25, false);
       b.use(C.lamp, 0, { glow: 0.95 });
       for (const f of island ? [0.3, 0.7] : [0.5]) {
         const z = p.a(u0) + w(u0) * f;
@@ -1587,9 +1600,9 @@ function* underRooms(t) {
     // Columns, benches, boards
     const m = (u) => (p.a(u) + p.b(u)) / 2;
     let n = st.id;
-    for (const u of range(-end + 5, end - 5, 9)) {
+    const spots = range(-end + 5, end - 5, 9).filter((u) => Math.abs(Math.abs(u) - 13) >= 7.5); // not beside the escalators
+    for (const u of spots) {
       yield;
-      if (Math.abs(Math.abs(u) - 13) < 7.5) continue;
       if (island) {
         if (column) pillar(t, column, u, m(u), F, R);
         if (!well || Math.abs(Math.abs(u + 2.2) - well.u1) > 4) bench(t, u + 2.2, F, m(u), 'z', 1.9);
@@ -1614,7 +1627,7 @@ function* underRooms(t) {
       else for (const u of [-30, -12, 12, 30]) hanging(t, u % 4 ? PART.name : PART[`dir${d}`], [u, F + 2.5, f(u) + k * 1.4], 2.7, 0.34, 'z');
       for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led);
     }
-    if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv });
+    if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
     // Escalators up to the street
     for (const k of [-1, 1]) {
       yield;
