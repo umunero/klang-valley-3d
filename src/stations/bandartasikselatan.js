@@ -5,18 +5,16 @@
 // Places in this file: `shell` in station coordinates (u along the platform to the south-west, v across it to the north-west, y up from the rails),
 // `far` and `near` in metres of the world.
 
-import { FLOOR } from '../../shared/station.js';
-import { KIND } from '../world/build.js';
-import { UP, flat, mix } from '../world/fronts.js';
 import AMPANG from './lines/ampang.js';
 import { busStop, pylon } from './parts.js';
-import { HALF, LOOK, bridge, piers } from './bandartasikselatan/bridge.js';
+import { LOOK, bridge, piers } from './bandartasikselatan/bridge.js';
 import { DOORS, JOIN, LRT_BRIDGE, LRT_PIERS } from './bandartasikselatan/plan.js';
 import { vault } from './bandartasikselatan/vault.js';
 import { BOARDS as TBS_BOARDS, block, canopy } from './bandartasikselatan/tbs.js';
 
-const { lines, ...line } = AMPANG; // the look of the line (the hall, the platform, the boards) stays; the building outside is made here
-void lines;
+// The look of the line (the hall, the platform, the boards) stays; the building outside is made here. Its list of codes is the line's, not ours.
+const line = { ...AMPANG };
+delete line.lines;
 
 const boards = {
   ...AMPANG.boards,
@@ -63,4 +61,3 @@ export default {
   far, near,
 };
 
-void HALF; void FLOOR; void KIND; void UP; void flat; void mix;

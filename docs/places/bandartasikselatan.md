@@ -60,11 +60,63 @@ the KTM concourse and 6.3 m at the LRT. That is the only height data. **[G]** fo
 
 ## What the game builds, and how it differs
 
-Written while building; see "What was checked" at the end for what has been looked at.
+Triangles of the two files (`tests/stations.test.js`): the LRT file 6,916 far and 308 near (2,636 and 170 on weak devices); the KLIA Transit file 3,730 far and 142 near
+(1,404 and 32 on weak devices). Every limit is far below (40,000 / 30,000, and 10,000 on weak devices). The platform roofs are drawn with the shell of each station.
 
 | Part | Source | Matches | Still differs, and why |
 | --- | --- | --- | --- |
-| (filled in with the build) | | | |
+| LRT hall and platform | the look of the Sri Petaling Line (`lines/ampang.js`), the data of the station | One island platform on the ground, a ticket hall on a bridge over it, gates at both doors, the yellow strip, the stairs in the middle of the platform | The real concourse is white-painted concrete with pink brick; the game keeps the usual look of the line. |
+| LRT platform roof | C | A white vault of corrugated sheet on white arches over both ends of the platform, **blue round columns with a red band**, each stands beyond the hall | The real arches are lattice trusses [C]; the game's are plain tubes. The real vault is wider than the platform; the game's is as wide as the platform and its edges. |
+| LRT exit A | OSM node (−3.6, 9067.4) | One exit in the south-east: an 18.5 m walkway and a flight of stairs, its foot 2.4 m from where the covered steps of the map end; a post with the name at the foot of the stairs | The low canopy with brick walls and white arches over the real entrance [C] is not built. The two made-up ways of the data are gone. |
+| LRT door to the bridge | OSM, W | A door in the north-west wall of the hall (u −2.2) opens on the bridge, level with the floor (54.13 m above the sea, 7.5 m over the ground); a board says "Bus terminal TBS" | In reality the bridge runs through the concourse of the KTM station and the LRT ticket area; the game's bridge starts at the door and has no KTM part. |
+| The covered bridge to TBS | OSM way, Sat, G | 174 m from the door to the door of TBS, 3.5 m wide inside, 3.2 m floor; a gentle slope down 2.9 % to the foot of the tower, two flights of steps (2.3 m and 2.2 m) with a landing, then 48 m level at 10.6 m over the ground; dark panels below, glass above, ribbed white roof, posts, lamps; on 8 piers | The heights between the known points are **[G]**. The real tower is a round glass stair tower that is not built (the map's covered ramps run at its corner); the bridge turns there as a plain corner. |
+| KLIA Transit hall and platforms | the look of the line (`lines/klia.js`), the data of the station | A platform on each side of the tracks, a ticket hall on a bridge over the tracks, gates, the magenta signs | The real station has two island platforms and four tracks [W]; the data of the game has one pair of tracks and two side platforms. |
+| KLIA Transit platform roofs | C | **Grey barrel vaults** on white round columns | The real vaults are bigger and have skylights [C]. |
+| KLIA Transit exit A | OSM node (−174.4, 9058.6) | One exit on the north-west side: stairs down to the road, their foot 1.2 m from the node; a post with the name of the line and two signposts ("Bus terminal TBS", "LRT") | The second entrance of OSM, at the end of the footbridge (−114.1, 8979.0), is **not built** (a flight of stairs from the bridge would do it). |
+| The footbridge of KLIA Transit | OSM way, W, C | A door in the north-west wall (u −1.9) opens on a covered bridge, 139 m to the bridge of the LRT, 7.3 m over the ground; it comes into the long bridge from the side, through a gap in its wall, at the same height; on 5 piers (double columns where a path runs under) | W says 95 m: the rest of the line is the walkway from the exit. The real roof is flat and grey with slanting struts, the sides are frosted white panels [C]; the game's bridge is the same look as the other one (glass and dark panels). The map has this bridge flat on the ground; its ground path is still there under the new one. |
+| TBS block | OSM way 122345016, SV, C, Sat | The outline (five corners, 196 × 101 m), 15.2 m high on legs: an open lower level (5.4 m), two levels of green ribbon windows between white ribbed bands, a white parapet, a roof, round white columns in three rows | The inside is not built. The real building has the front in grey and white bands; the colours here are a guess from pictures **[R]**. The rounded west end of the real building is a straight corner. |
+| TBS entrance | C, G | A glass wall 13 m wide in the south-east face at the end of the bridge, a white canopy and the blue plate "TERMINAL BERSEPADU SELATAN", a board "Bus tickets", a wall of collision at the glass (people stop 0.4 m from it) | The doors do not open: the way ends at the doors, as the task says. |
+| TBS canopy | C, SV | A white canopy of 9.4 m height over the west end on round columns (outline of the map with 12 corners), two inner rows of columns, radial tubes | The real canopy is a tubular steel truss and larger [C]. |
+| The map's ramps of TBS | the map | **Left as they are**: the covered ramps and the flyovers of the map stay | Two ramps meet the bridge in the air at the tower; there is no connection, only a near miss. |
+| Streets | OSM | A post at each exit, two bus stops of OSM (one beside the car park) | Not built: the taxi lane ("TEKSI SAHAJA" is a board in the file, not placed), the bus bays, the yellow paving, the names of the roads. |
+| Menara KK | Sat | The "shop" of 8,151 m² on the east side of the car park is drawn as an office block (`style`), without the made-up shops | Its look is that of the offices of the game, not the real glass front. |
+
+### Exits as built
+
+| Station | Exit | Where | Why |
+| --- | --- | --- | --- |
+| SP15 | A | wall v0 (south-east), u −3, out 18.5 | OSM node (−3.6, 9067.4) lies on its flight of stairs |
+| SP15 | door "toTBS" | wall v1 (north-west), u −2.2 | The bridge; the gates of the door stand 2.3 m behind it |
+| KT2 | A | wall v1 (north-west), u 1.6, out 0.2 | OSM node (−174.4, 9058.6), 1.2 m from the foot |
+| KT2 | door "toTBS" | wall v1 (north-west), u −1.9 | The footbridge. It is only 3.5 m from exit A: two gate lines and two flights of stairs have to share a hall of 10 m, see the hand-over |
+
+### What the sites change in the map
+
+- `hide`: the grey box of TBS and the canopy west of it are drawn again by the file (two circles of 3 m round their middle).
+- `style`: the 8,151 m² block at (−59.7, 9150.3) (TEKUN and Menara KK, offices).
+- `drop`: 18 raised footways of the map between TBS and the LRT, which are made new in `links` (the covered steps, the tower, the walk through the concourse). The escalator
+  from the footbridge of KLIA Transit stays: its top is `move`d up to the bridge (6.69 m).
+- `cut`: the covered steps beside exit A of the LRT.
+- `links`: 6 pieces for the LRT (the slope in two, the two flights of steps with the landing between them, the level part to TBS) and 2 for KLIA Transit. A line belongs to the tile of its
+  first point and a person finds its floor only 40 m beyond that tile, so the long lines are cut at a corner near where the next tile begins (z = 9000). See the hand-over.
+- The covered footway of the map on the ground under the footbridge of KLIA Transit (it starts at the foot of exit A and ends at the foot of the escalator) **cannot be dropped**: a ground path with a roof is not a lifted one. It stays.
+
+### What was checked
+
+By script (`tests/bandartasikselatan.test.js`, 12 tests; the whole `npm test` passes: 997 tests): the exits against OpenStreetMap; the walk from each exit to each platform and back with the guide; the walk
+from each platform through the gates of the door, over the whole bridge to the door of TBS and back, with the floors of the bridge as the tile makes them and the walls of the bridges and of TBS
+in the way; heights at the doors; slopes (a bridge under 4.5 %, steps between 20 and 70 %); every pier on the line of a bridge and clear of roads, paths, houses, water and the tracks; room under the bridge where it crosses a road or a track (5.5 m); no board names KTM.
+
+In the game (port 5189, the built-in browser, 25 and 26 December 2026): by day and by night the bridges from the street, from the air and from inside (to the door of TBS and back), both platforms with
+the new roofs, TBS from the south-east, the plate and the entrance; the same on "lowest". The player walked the whole way in the game from the LRT door to the door of TBS, from the KLIA Transit door to
+the door of TBS (through the join), and back: every point at the height of the floor.
+
+## What was not done
+
+- The tower of glass at the corner of TBS, the bus bays, the taxi lane, the yellow paving, the road names.
+- The second entrance of KLIA Transit at the end of its footbridge.
+- The inside of TBS and the KTM part of the bridge (no KTM).
+- Real phone, Safari, Firefox, `npm run check:devices` (by order of the lead).
 
 ## What is not known
 

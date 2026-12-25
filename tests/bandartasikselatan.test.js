@@ -63,6 +63,11 @@ function pave(s, lines) {
 }
 // Lines that follow each other as one list of places { x, y, z }.
 const route = (lines) => lines.flatMap((l, k) => (k ? l.slice(1) : l)).map(([x, z, up]) => ({ x, z, y: terrain.at(x, z) + up }));
+// The same way the other way round, from 0.7 m inside its end: a person is not in the glass door of TBS, 0.4 m is as near as they get.
+const back = (way) => {
+  const [a, b, ...rest] = [...way].reverse(), l = Math.hypot(b.x - a.x, b.z - a.z), k = 0.7 / l;
+  return [{ x: a.x + (b.x - a.x) * k, z: a.z + (b.z - a.z) * k, y: a.y }, b, ...rest];
+};
 // A place a few metres from the first one, away from the second.
 const before = (a, b, m) => {
   const l = Math.hypot(b.x - a.x, b.z - a.z), x = a.x - ((b.x - a.x) / l) * m, z = a.z - ((b.z - a.z) / l) * m;
@@ -313,13 +318,13 @@ test('people walk from every platform over the bridges to the door of TBS and ba
       const hall = viaDoor(s, door, platform), there = [...[...hall].reverse(), ...bridge];
       assert.ok(hall.length > 2, `${code}: a way from the door to platform ${platform}`);
       assert.equal(walk(s, there), null, `${code}: from platform ${platform} to the end of its bridge`);
-      assert.equal(walk(s, [...there].reverse().map((p, i, all) => (i && i < all.length - 1 ? p : p))), null, `${code}: from the end of its bridge to platform ${platform}`);
+      assert.equal(walk(s, back(there)), null, `${code}: from the end of its bridge to platform ${platform}`);
     }
   }
   // The footbridge of KLIA Transit comes in at the join. In the world of the LRT station it ends in the gap of the wall of its bridge, then goes to the door of TBS.
   const s = S.SP15, join = erl.at(-1), way = [...erl.slice(-4), ...lrt.slice(lrt.findIndex((p) => Math.hypot(p.x - join.x, p.z - join.z) < 0.2) + 1)];
   assert.equal(walk(s, way), null, 'from the footbridge of KLIA Transit to the door of TBS');
-  assert.equal(walk(s, [...way].reverse()), null, 'from the door of TBS to the footbridge of KLIA Transit');
+  assert.equal(walk(s, back(way)), null, 'from the door of TBS to the footbridge of KLIA Transit');
   // And each of the lines starts and ends within 35 m of the tile of its first point.
   for (const line of [...LRT_BRIDGE, ...ERL_BRIDGE]) {
     const ox = Math.floor(line[0][0] / TILE) * TILE, oz = Math.floor(line[0][1] / TILE) * TILE;

@@ -1,6 +1,6 @@
-// Bandar Tasik Selatan, the KLIA Transit station (KT2): 123 m west of the LRT station (bandartasikselatan.js) and a separate building. Two island platforms
-// on the ground under grey barrel vaults on white round columns, a ticket hall on a bridge over the tracks, and the covered footbridge (95 m in reality) that
-// leads north-east to the bridge of the LRT and the bus terminal. See docs/places/bandartasikselatan.md.
+// Bandar Tasik Selatan, the KLIA Transit station (KT2): 123 m west of the LRT station (bandartasikselatan.js) and a separate building. A platform on each side
+// of the tracks, on the ground, under grey barrel vaults on white round columns, a ticket hall on a bridge over the tracks, and the covered footbridge (95 m in
+// reality) that leads north-east to the bridge of the LRT and the bus terminal. See docs/places/bandartasikselatan.md.
 // Places in this file: `shell` in station coordinates (u along the platforms to the south-west, v across them to the north-west, y up from the rails).
 
 import KT from './lines/klia.js';
@@ -9,8 +9,8 @@ import { HALF, LOOK, bridge, piers } from './bandartasikselatan/bridge.js';
 import { DOORS, ERL_BRIDGE, ERL_PIERS } from './bandartasikselatan/plan.js';
 import { vault } from './bandartasikselatan/vault.js';
 
-const { lines, ...line } = KT;
-void lines;
+const line = { ...KT }; // the look of the line stays; its list of codes is the line's, not ours
+delete line.lines;
 
 const boards = {
   ...KT.boards,
