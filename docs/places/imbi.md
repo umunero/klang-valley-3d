@@ -55,6 +55,9 @@ Built on the branch `place-imbi-hang-tuah` (25 December 2026); the files are `sr
 - **Exits**: the five real ones, A to E. Their stairs end within 4 m of the entrances of OpenStreetMap: A and B on the north side of Jalan
   Imbi, C, D and E on the south side, E at the front of the mall. The loose raised footways of the map around the station (grey slabs that
   hung in the air with nothing to hold them) are dropped (`drop` in `shared/stations.js`), as at Bukit Bintang.
+  B stands 1.5 m to the west of the first place and E 2 m farther out from the track (round 2): a pier of the footbridge of the map stood in
+  front of the stairs of B, and the foot of E stood in the edge of a building of the map (16 m high). The stairs of B still cross a building of the
+  map (also 16 m), as the footbridge of the map does; nothing there to see from the platform.
 - **The shell** (`shell.js`): a deck of black steel with a truss on each side, ribs across below and lamp strips; five slim grey steel
   piers with a Y at the top in the strip between the two carriageways; the ways down are those of Bukit Bintang in a paler metal
   (`way()` of `src/stations/bukitbintang/shell.js`, which is exported now). The board of the arches says "Imbi" and MR5.

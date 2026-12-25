@@ -13,6 +13,7 @@ import { boardAcross, standing } from '../parts.js';
 
 const DARK = 0x97999b, EDGE = 0x3f434c, PALE = 0xd9d8d2, CREAM = 0xcfc8b8, RED = 0xb5402f, WHITE = 0xf0f0ec, LAMP = 0xfff4dd;
 const BROWN = 0x4a443c, FASCIA = 0x77726a, STRIP = 0xe6cf7e, TUBE = 0xe9e6dc;
+const CAGE = 0xe0722a, CAGE_HALF = 0.32, FOOT = 0.64, LEAN = 1.2; // the orange cage round the foot of a post, where it stands on the platform, how far it leans
 const MID = -0.07, clamp = (k) => Math.max(0, Math.min(1, k)), mix = (a, b, k) => a + (b - a) * clamp(k);
 
 // ---------- the roof ----------
@@ -116,7 +117,7 @@ export const shell = {
   high: (u, v) => roofAt(u, v) - 0.4 - FLOOR,
   legs: false,
 
-  *roof({ b, L, plain }) {
+  *roof({ b, L, plain, wall }) {
     const rings = plain ? 9 : 15, N = plain ? 6 : 10, M = plain ? 6 : 8, sides = plain ? 4 : 6;
     const us = Array.from({ length: rings }, (_, i) => mix(...ROOF_ENDS, i / (rings - 1)));
     const bow = (u, lower = 0, n = N) => Array.from({ length: n + 1 }, (_, i) => { const v = MID + half(u) * ((2 * i) / n - 1); return [u, roofAt(u, v) - lower, v]; });
@@ -138,16 +139,24 @@ export const shell = {
       const q = [under[r][i], under[r][i + 1], top[r][i + 1], top[r][i]];
       b.face(k < 0 ? q : q.reverse());
     }
-    // White bows, on slanted posts in pairs whose lower part is red.
+    // White bows, on slanted posts in pairs whose lower part is red. As in the photos the feet stand on the platform, two thirds of the way from
+    // the wall at the back to the track, each in an orange cage, and the posts lean out over the wall as they go up. People walk round them.
+    const [left, right] = L.platforms;
     for (let u = -24; u <= 28; u += plain ? 13 : 6.5) {
       yield;
       b.use(WHITE, KIND.paint, { night: 0.45 });
       const q = bow(u, 0.42, M);
       for (let i = 1; i <= M; i++) b.beam(q[i - 1], q[i], 0.14, 0.24);
-      for (const v of [L.v0 + 0.25, L.v1 - 0.25]) for (const k of [-1, 1]) {
-        const to = [u + k * 1.6, roofAt(u + k * 1.6, v * 1.12) - 0.3, v * 1.12], foot = [u, FLOOR, v], knee = foot.map((p, i) => mix(p, to[i], 0.4));
-        if (!plain) b.use(RED, KIND.paint, { night: 0.45 }).tube(foot, knee, 0.13, 0.13, sides, false);
-        b.use(CREAM, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, to, 0.11, 0.11, sides, false);
+      for (const [back, edge, out] of [[left.a(u), left.b(u), -1], [right.b(u), right.a(u), 1]]) {
+        const v = back + (edge - back) * FOOT, top = v + out * LEAN;
+        for (const k of [-1, 1]) {
+          const to = [u + k * 1.6, roofAt(u + k * 1.6, top) - 0.3, top], foot = [u, FLOOR, v], knee = foot.map((p, i) => mix(p, to[i], 0.4));
+          if (!plain) b.use(RED, KIND.paint, { night: 0.45 }).tube(foot, knee, 0.13, 0.13, sides, false);
+          b.use(CREAM, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, to, 0.11, 0.11, sides, false);
+        }
+        if (!plain) b.use(CAGE, KIND.paint, { night: 0.4 }).box(u - CAGE_HALF, u + CAGE_HALF, FLOOR, FLOOR + 0.4, v - CAGE_HALF, v + CAGE_HALF, 'xXyYzZ');
+        const h = CAGE_HALF;
+        for (const [a, c, d, f] of [[-h, -h, h, -h], [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]]) wall(u + a, v + c, u + d, v + f, FLOOR - 0.2, FLOOR + 3);
       }
     }
     // Lamps under the roof, above the platforms.

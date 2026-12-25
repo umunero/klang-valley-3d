@@ -126,12 +126,13 @@ export const SITES = [
   {
     // Imbi: the monorail station over Jalan Imbi, and Berjaya Times Square. See docs/places/imbi.md.
     id: 'imbi', codes: ['MR5'],
-    // The five entrances as in OpenStreetMap (25 December 2026): the stairs end within 3 m of them. A, C and D lead along the platform, B
-    // and E too (E: the steel stair tower of Berjaya Times Square). See docs/places/imbi.md for the places.
+    // The five entrances as in OpenStreetMap (25 December 2026): the stairs end within 4 m of them. A, C and D lead along the platform, B
+    // and E too (E: the steel stair tower of Berjaya Times Square). B stands 1.5 m to the west and E 2 m farther out than the entrance of the map: a
+    // pier of the footbridge stood in front of the stairs of B, and the foot of E stood in the edge of a building of the map. See docs/places/imbi.md.
     exits: {
       MR5: [
-        { name: 'A', u: 26, side: -1, out: 11.4, dir: 1 }, { name: 'B', u: 3, side: -1, out: 3.6, dir: 0 }, { name: 'C', u: 28.5, side: 1, out: 9.8, dir: 1 },
-        { name: 'D', u: 2.6, side: 1, out: 6.6, dir: -1 }, { name: 'E', u: 12, side: 1, out: 20.8, dir: -1 },
+        { name: 'A', u: 26, side: -1, out: 11.4, dir: 1 }, { name: 'B', u: -0.5, side: -1, out: 3.1, dir: 0 }, { name: 'C', u: 28.5, side: 1, out: 9.8, dir: 1 },
+        { name: 'D', u: 2.6, side: 1, out: 6.6, dir: -1 }, { name: 'E', u: 12, side: 1, out: 22.8, dir: -1 },
       ],
     },
     // The raised footways and steps of the map around the station: the file of the station builds one way for each exit, and these would
