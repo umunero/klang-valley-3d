@@ -2,7 +2,8 @@
 
 One file here gives all stations of a line their look: the ticket hall, the platforms, the roof, the way down from the street. A
 station with a file of its own (in the folder above) keeps that. The game finds the files by itself. Copy
-[tests/line.js](../../../tests/line.js), it is a whole example. `parts.js` is kept free for pieces that several lines share: it is no look.
+[tests/line.js](../../../tests/line.js), it is a whole example. `parts.js` has the pieces that several lines share (gates, ticket machines,
+counters, maps, benches, see the end of this file): it is no look.
 
 ```js
 export default {
@@ -70,3 +71,40 @@ the pieces in `../parts.js` take `front` (its name) and `exit` (the letter of th
 **Checking**: `npm test` tries every file at one station of each kind of its line. People have to get in and out by every exit, nothing may
 stand there that they walk through, and it may have 5,000 triangles more than the usual station (1,500 on weak devices). Then look at it: hall,
 platform and street, by day and by night, also on the level "lowest".
+
+## Pieces that lines share: `parts.js`
+
+Seven lines must not get the same gate in seven colours. So every piece has a few **kinds**, with shapes from real stations, and you give
+it colours and a few sizes. A look is then short:
+
+```js
+import { counter, ends, gates, lineMap, machines, stands } from './parts.js';
+
+export default {
+  lines: ['KJ'],
+  boards: { office: { text: 'Customer Service', back: '#17305e', w: 512, h: 96 }, tickets: { text: 'Tickets', back: '#1d4f9e', w: 512, h: 64 } },
+  inside: {
+    gates: gates('flap', { body: 0xc4cacd, top: 0x1b1e22, wing: 0xb3203a }),
+    ends: ends({ counter: { kind: 'booth', sign: 'office' }, machines: { kind: 'cabinet', sign: 'tickets' }, map: { kind: 'stand' }, adverts: true }),
+  },
+  platform: { stands: stands({ bench: { kind: 'shell', seat: 0x2f6fb5 }, bin: true }) },
+};
+```
+
+| Piece | Kinds | Colours and sizes (all are optional) |
+| --- | --- | --- |
+| `gates(kind, look)`: a whole `inside.gates` | `flap`: slim steel posts, a flap in a colour on each side of the lane. `glass`: taller posts, clear flaps, a lit top. `tripod`: cabinets with a turnstile | `body top wing plate pass stop glass rail`, `fence`: `'glass'`, `'bars'` or `'none'` (the sides), `stripes`: `[dark, light]` (a zebra crossing on the floor), `high` |
+| `ends(look)`: a whole `inside.ends` | The widest place gets the counter, then machines, a map, a board of steps, adverts. Other places: machines, map, adverts | `{ counter, machines, map, steps: 'name of a board', adverts }`: the first three are `{ kind, sign, ...}` as below; leave one out and it is not made |
+| `machine(t, kind, x, z, look)`, `machines(t, kind, x0, n, look)`: ticket machines at a wall, a row stops people | `cabinet`: tall steel, screen in a frame. `kiosk`: slimmer, lit head that leans back. `reload`: a card machine, green | `body trim dark screen header led`, `w d h`; for the row also `sign`, `count` in `ends` |
+| `counter(t, kind, x0, x1, look)`: an office against a wall | `booth`: glass on all sides, a band over it, a roof. `desk`: closed cabin with a window and a hood | `base fascia` (the colour of the line if you say nothing) `stripe frame top glass roof lamp`, `d`, `sign`: a board for the band |
+| `lineMap(t, kind, x, z, look)`: a lit map with a band on top | `stand`: on a dark foot, in the hall. `wall`: a frame on a wall. `strip`: long and low | `frame band` (the colour of the line) `face plinth ink`, `board`: a board of the file for its face, else the line is drawn as dots (the station white, change stations dark), `line`: id like `'KJ'`, `w`, `y` |
+| `stands(look)`: a whole `platform.stands`; `bench(t, kind, x, z, wide, look, facing)`, `bin(t, x, z, look)` | `plank`: a steel plank with a back. `shell`: a seat for everybody | `{ bench: { kind, seat, frame, back }, board: { frame, pole }, bin }` |
+
+- The pieces call `t.stand()` for what people could bump into and draw less when `t.plain` is set. Draw your own things next to them the usual way.
+- Each piece is a plain function of the tools `t`: from your own `*gates(t, facts)` you can call `yield* gates('glass', look)(t, facts)`, or `machines(t, 'kiosk', x, 3, look)`
+  from your own `*ends`. A kind that does not exist throws at once.
+- A line that wants another shape (a door, a column wrapper) draws that itself. If a piece misses a knob that more lines need, write it in your notes under
+  "Needed from the shared code" and tell the one who owns `parts.js` (B6, for now).
+- Gates and counters were drawn after photos of Kelana Jaya Line stations (old and new). The other kinds are made for the lines that come next: look at a photo of your station and
+  pick the kind that is closest, then say in your notes why.
+- `tests/linesparts.test.js` tries every kind alone and in a station.

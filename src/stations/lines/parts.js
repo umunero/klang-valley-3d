@@ -1,0 +1,370 @@
+// Pieces that several lines share: gates, ticket machines, counters, maps of the line, benches. A line takes the kind it needs and
+// gives it colours and a few sizes. What it leaves out comes from DEFAULT. How to use them: README.md in this folder. This file is
+// no look: the game does not load it.
+//
+// Places are those of a part of a hall or a platform: x to the right for whoever looks at it, y up from the floor, z towards them.
+// A piece that people could walk into calls t.stand() itself, so a file does not have to.
+
+import { KIND } from '../../world/build.js';
+
+const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
+
+// The colours a piece has when a line says nothing. Every key can be changed in the look of a line.
+export const DEFAULT = {
+  gate: { body: 0xc4cacd, top: 0x1b1e22, wing: 0xb3203a, plate: 0xf2c417, pass: 0x2fd06a, stop: 0xe2392f, glass: 0x9fc4cc, rail: 0xbfc6ca, fence: 'glass', stripes: null },
+  machine: { body: 0xb9bfc3, trim: 0xc8242f, dark: 0x1d2024, screen: 0x9fd8ff, header: 0xc8242f, led: 0x39d36b },
+  counter: { base: 0xe8ecee, fascia: null, stripe: 0xf4f6f7, frame: 0xbfc6ca, top: 0x23272b, glass: 0x9fc4cc, roof: 0xdfe3e4, lamp: 0xfff6e4, sign: null },
+  map: { frame: 0xe8ecee, band: null, face: 0xf4f6f7, plinth: 0x23272b, ink: 0x23272b, board: null, line: null },
+  bench: { seat: 0x2f6fb5, frame: 0x8d959a, back: true },
+  board: { frame: 0x23272b, pole: 0xbfc6ca },
+  bin: { body: 0x8d959a, lid: 0x23272b },
+};
+
+const mix = (kind, look) => ({ ...DEFAULT[kind], ...look });
+
+// A thin upright leaf from [x0, z0] to [x1, z1], from y0 to y1.
+const leaf = (b, y0, y1, [x0, z0], [x1, z1], th = 0.02) => b.beam([x0, (y0 + y1) / 2, z0], [x1, (y0 + y1) / 2, z1], th, y1 - y0);
+
+// ---------- gates ----------
+// gates(kind, look) is a whole `gates` of a ticket hall. kind: 'flap' (slim steel posts with a flap in a colour on each side of
+// every lane), 'glass' (taller posts with clear flaps and a lit top) or 'tripod' (cabinets with a three-armed turnstile).
+// look: body top wing plate pass stop glass rail (colours), fence ('glass', 'bars' or 'none': the sides of the row), stripes ([dark, light]
+// or null: a zebra crossing on the floor in front of the gates), high (height of the posts).
+
+// One post. x: its middle, from and to: where it begins and ends. side: the side of the lane its flap is on, -1 or 1.
+const POSTS = {
+  flap(t, x, from, to, o) {
+    const { b, plain } = t, h = o.high ?? 1, [z0, z1] = [from + 0.03, to - 0.03];
+    b.use(o.body, KIND.steel, HALL).box(x - 0.12, x + 0.12, 0.06, h - 0.07, z0, z1, 'xXzZ');
+    b.use(o.top, KIND.paint, HALL).box(x - 0.125, x + 0.125, h - 0.07, h, z0 - 0.01, z1 + 0.01).box(x - 0.1, x + 0.1, 0, 0.06, z0 + 0.05, z1 - 0.05, 'xXzZ');
+    if (plain) return;
+    // The reader at the end that looks at the hall, with a yellow plate on both sides and an arrow on top.
+    b.use(o.top, KIND.paint, HALL).box(x - 0.09, x + 0.09, h, h + 0.07, z1 - 0.55, z1 - 0.2);
+    b.use(o.plate, KIND.paint, HALL);
+    for (const k of [-1, 1]) b.box(x + k * 0.125, x + k * 0.128, h - 0.38, h - 0.16, z1 - 0.62, z1 - 0.34, k > 0 ? 'X' : 'x');
+    b.use(o.pass, KIND.screen, { glow: 0.8 }).box(x - 0.04, x + 0.04, h + 0.07, h + 0.073, z1 - 0.5, z1 - 0.28, 'Y');
+    b.use(o.stop, KIND.screen, { glow: 0.8 }).box(x - 0.04, x + 0.04, h + 0.0, h + 0.003, z0 + 0.02, z0 + 0.05, 'z');
+    // The flaps are pulled back, but they stand out from the post by a hand.
+    b.use(o.wing, KIND.paint, { night: 0.7 });
+    for (const k of [-1, 1]) leaf(b, 0.5, h - 0.04, [x + k * 0.12, z1 - 0.64], [x + k * 0.33, z1 - 0.36]);
+  },
+
+  glass(t, x, from, to, o) {
+    const { b, g, plain } = t, h = o.high ?? 1.08, [z0, z1] = [from + 0.03, to - 0.03];
+    b.use(o.body, KIND.steel, HALL).box(x - 0.1, x + 0.1, 0.05, h - 0.05, z0, z1, 'xXzZ');
+    b.use(o.top, KIND.paint, HALL).box(x - 0.105, x + 0.105, h - 0.05, h, z0 - 0.01, z1 + 0.01).box(x - 0.09, x + 0.09, 0, 0.05, z0 + 0.05, z1 - 0.05, 'xXzZ');
+    b.use(o.wing, KIND.screen, { glow: 0.55 }).box(x - 0.06, x + 0.06, h, h + 0.02, z0 + 0.1, z1 - 0.1, 'Y');
+    if (plain) return;
+    b.use(o.pass, KIND.screen, { glow: 0.8 }).box(x - 0.04, x + 0.04, h + 0.02, h + 0.023, z1 - 0.45, z1 - 0.25, 'Y');
+    b.use(o.stop, KIND.screen, { glow: 0.8 }).box(x - 0.04, x + 0.04, h + 0.02, h + 0.023, z0 + 0.25, z0 + 0.45, 'Y');
+    // Clear flaps in a steel edge, a little open.
+    for (const k of [-1, 1]) {
+      const [p, q] = [[x + k * 0.1, z1 - 0.7], [x + k * 0.34, z1 - 0.4]];
+      g.use(o.glass, KIND.glass, { glow: 0.06 }).face([[p[0], 0.2, p[1]], [q[0], 0.2, q[1]], [q[0], h + 0.05, q[1]], [p[0], h + 0.05, p[1]]]);
+      b.use(o.rail, KIND.steel, HALL);
+      leaf(b, h + 0.05, h + 0.08, p, q, 0.03);
+      leaf(b, 0.17, 0.2, p, q, 0.03);
+    }
+  },
+
+  tripod(t, x, from, to, o) {
+    const { b, plain } = t, h = o.high ?? 0.98, [z0, z1] = [from + 0.35, to - 0.35];
+    b.use(o.body, KIND.steel, HALL).box(x - 0.13, x + 0.13, 0.06, h - 0.06, z0, z1, 'xXzZ');
+    b.use(o.top, KIND.paint, HALL).box(x - 0.135, x + 0.135, h - 0.06, h, z0 - 0.01, z1 + 0.01).box(x - 0.11, x + 0.11, 0, 0.06, z0 + 0.05, z1 - 0.05, 'xXzZ');
+    b.use(o.pass, KIND.screen, { glow: 0.8 }).box(x - 0.04, x + 0.04, h, h + 0.003, z1 - 0.3, z1 - 0.1, 'Y');
+    if (plain) return;
+    // The turnstile: a hub on the side of the cabinet and three short arms. They stay near the cabinet, the lane is free.
+    const [hx, hy, hz] = [x + o.side * 0.13, h - 0.2, (z0 + z1) / 2];
+    b.use(o.rail, KIND.steel, HALL).tube([hx, hy, hz - 0.05], [hx + o.side * 0.04, hy, hz + 0.05], 0.045, 0.045, 8);
+    for (const a of [0.4, 0.4 + (Math.PI * 2) / 3, 0.4 + (Math.PI * 4) / 3]) {
+      const e = [hx + o.side * Math.max(Math.cos(a), 0.15) * 0.27, hy + Math.sin(a) * 0.27, hz];
+      b.tube([hx, hy, hz], e, 0.016, 0.016, 5, false);
+    }
+    b.use(o.wing, KIND.paint, HALL).box(x + o.side * 0.131 - 0.002, x + o.side * 0.131 + 0.002, h - 0.5, h - 0.3, z1 - 0.18, z1 - 0.04, o.side > 0 ? 'X' : 'x');
+  },
+};
+
+const SIDES = {
+  glass({ b, g }, x, to, o) {
+    g.use(o.glass, KIND.glass, { glow: 0.04 }).face([[x, 0.1, 0.12], [x, 0.1, to], [x, 1.1, to], [x, 1.1, 0.12]]);
+    b.use(o.rail, KIND.steel, HALL).box(x - 0.03, x + 0.03, 1.08, 1.14, 0.12, to).box(x - 0.03, x + 0.03, 0, 0.1, 0.12, to, 'xXYZ');
+  },
+  bars({ b, plain }, x, to, o) {
+    b.use(o.rail, KIND.steel, HALL).box(x - 0.03, x + 0.03, 1.06, 1.12, 0.12, to).box(x - 0.03, x + 0.03, 0.3, 0.34, 0.12, to);
+    const n = Math.max(2, Math.round((to - 0.12) / (plain ? 0.9 : 0.3)));
+    for (let i = 0; i <= n; i++) b.box(x - 0.015, x + 0.015, 0, 1.06, 0.12 + ((to - 0.12) * i) / n - 0.015, 0.12 + ((to - 0.12) * i) / n + 0.015, 'xXzZ');
+  },
+  none() {},
+};
+
+export const gates = (kind = 'flap', look = {}) => function* (t, { wide, lanes, from, to }) {
+  const o = mix('gate', look), post = POSTS[kind];
+  if (!post) throw new Error(`There is no kind of gate "${kind}"`);
+  for (const k of [-1, 1]) SIDES[o.fence](t, (k * wide) / 2, to, o);
+  yield;
+  const xs = [lanes[0] * 2, 0, lanes[1] * 2];
+  xs.forEach((x, i) => post(t, x, from, to, { ...o, side: i === 2 ? -1 : 1 })); // a tripod stands on the left of its lane
+  if (o.stripes && !t.plain) {
+    t.b.use(o.stripes[0], KIND.paint, HALL);
+    const n = 8, w = wide / n;
+    for (let i = 0; i < n; i += 2) t.b.box(-wide / 2 + i * w, -wide / 2 + (i + 1) * w, 0.004, 0.008, to + 0.1, to + 1.3, 'Y');
+    t.b.use(o.stripes[1], KIND.paint, HALL);
+    for (let i = 1; i < n; i += 2) t.b.box(-wide / 2 + i * w, -wide / 2 + (i + 1) * w, 0.004, 0.008, to + 0.1, to + 1.3, 'Y');
+  }
+};
+
+// ---------- ticket machines ----------
+// machine(t, kind, x, z, look) draws one machine with its back at z, looking at the hall. kind: 'cabinet' (a tall steel cabinet with
+// the screen in a frame, a keypad and a tray), 'kiosk' (slimmer, with a lit head that leans back) or 'reload' (a machine for the card,
+// in a colour of its own). look: body trim dark screen header led (colours), w d h (sizes). Returns [w, d, h].
+export const SIZE = { cabinet: [0.62, 0.55, 1.78], kiosk: [0.58, 0.46, 1.65], reload: [0.5, 0.48, 1.55] };
+
+const MACHINES = {
+  cabinet({ b, plain }, x, z, [w, d, h], o) {
+    const f = z + d;
+    b.use(o.body, KIND.steel, HALL).box(x - w / 2, x + w / 2, 0, h, z, f, 'xXYZ');
+    b.use(o.trim, KIND.paint, HALL).box(x - w / 2 + 0.03, x + w / 2 - 0.03, h * 0.55, h * 0.97, f, f + 0.012, 'Z');
+    b.use(o.screen, KIND.screen, { glow: 0.6 }).box(x - 0.2, x + 0.2, h * 0.68, h * 0.9, f + 0.012, f + 0.016, 'Z');
+    b.use(o.dark, KIND.paint, HALL).box(x - 0.2, x + 0.2, h * 0.2, h * 0.34, f, f + 0.07, 'xXYZ');
+    if (plain) return;
+    b.use(o.dark, KIND.paint, HALL).box(x - 0.14, x + 0.14, h * 0.58, h * 0.66, f + 0.012, f + 0.05, 'xXYZ').box(x - 0.16, x + 0.16, h * 0.4, h * 0.46, f, f + 0.03, 'xXYZ');
+    b.use(o.led, KIND.screen, { glow: 0.9 }).box(x - 0.2, x + 0.2, h - 0.07, h - 0.03, f, f + 0.01, 'Z');
+  },
+
+  kiosk({ b, plain }, x, z, [w, d, h], o) {
+    const f = z + d, low = h * 0.62, lean = 0.1;
+    b.use(o.body, KIND.steel, HALL).box(x - w / 2, x + w / 2, 0, low, z, f, 'xXYZ');
+    // The head leans back: front, top, and the two sides as one piece each.
+    b.use(o.body, KIND.steel, HALL);
+    b.face([[x - w / 2, low, f], [x + w / 2, low, f], [x + w / 2, h, f - lean], [x - w / 2, h, f - lean]]);
+    b.face([[x - w / 2, h, f - lean], [x + w / 2, h, f - lean], [x + w / 2, h, z], [x - w / 2, h, z]]);
+    b.face([[x + w / 2, low, z], [x + w / 2, low, f], [x + w / 2, h, f - lean], [x + w / 2, h, z]]);
+    b.face([[x - w / 2, low, f], [x - w / 2, low, z], [x - w / 2, h, z], [x - w / 2, h, f - lean]]);
+    const q = lean / (h - low); // how far the front goes back for each metre up
+    const at = (y) => f - (y - low) * q;
+    b.use(o.header, KIND.screen, { glow: 0.55 }).face([[x - w / 2 + 0.03, h - 0.14, at(h - 0.14) + 0.004], [x + w / 2 - 0.03, h - 0.14, at(h - 0.14) + 0.004], [x + w / 2 - 0.03, h - 0.03, at(h - 0.03) + 0.004], [x - w / 2 + 0.03, h - 0.03, at(h - 0.03) + 0.004]]);
+    b.use(o.screen, KIND.screen, { glow: 0.6 }).face([[x - 0.2, low + 0.07, at(low + 0.07) + 0.004], [x + 0.2, low + 0.07, at(low + 0.07) + 0.004], [x + 0.2, h - 0.2, at(h - 0.2) + 0.004], [x - 0.2, h - 0.2, at(h - 0.2) + 0.004]]);
+    b.use(o.dark, KIND.paint, HALL).box(x - 0.2, x + 0.2, h * 0.22, h * 0.34, f, f + 0.07, 'xXYZ');
+    if (plain) return;
+    b.use(o.trim, KIND.paint, HALL).box(x - w / 2 + 0.02, x + w / 2 - 0.02, low - 0.05, low, f, f + 0.012, 'YZ');
+    b.use(o.dark, KIND.paint, HALL).box(x - 0.13, x + 0.13, h * 0.44, h * 0.5, f, f + 0.03, 'xXYZ');
+    b.use(o.led, KIND.screen, { glow: 0.9 }).box(x + 0.1, x + 0.2, h * 0.5 + 0.01, h * 0.5 + 0.03, f + 0.004, f + 0.012, 'Z');
+  },
+
+  reload({ b, plain }, x, z, [w, d, h], o) {
+    const f = z + d;
+    b.use(o.body, KIND.paint, HALL).box(x - w / 2, x + w / 2, 0, h, z, f, 'xXYZ');
+    b.use(o.trim, KIND.paint, HALL).box(x - w / 2 + 0.04, x + w / 2 - 0.04, h * 0.45, h * 0.92, f, f + 0.01, 'Z');
+    b.use(o.screen, KIND.screen, { glow: 0.55 }).box(x - 0.16, x + 0.16, h * 0.62, h * 0.84, f + 0.01, f + 0.014, 'Z');
+    b.use(o.dark, KIND.paint, HALL).box(x - 0.12, x + 0.12, h * 0.5, h * 0.56, f + 0.01, f + 0.05, 'xXYZ');
+    if (plain) return;
+    b.use(o.dark, KIND.paint, HALL).box(x - 0.14, x + 0.14, h * 0.18, h * 0.26, f, f + 0.04, 'xXYZ');
+  },
+};
+
+// A kind can have colours of its own: the machine for the card is green, with a white front.
+const OWN = { reload: { body: 0x2f9e4f, trim: 0xf4f6f7 } };
+
+export function machine(t, kind, x, z, look = {}) {
+  if (!MACHINES[kind]) throw new Error(`There is no kind of machine "${kind}"`);
+  const o = { ...mix('machine', OWN[kind]), ...look }, s = SIZE[kind], size = [o.w ?? s[0], o.d ?? s[1], o.h ?? s[2]];
+  MACHINES[kind](t, x, z, size, o);
+  return size;
+}
+
+// A row of n machines from x0 (its left side) at the wall z, with a stop for people. Returns where the row ends.
+export function machines(t, kind, x0, n, look = {}, z = 0) {
+  let x = x0, depth = 0, high = 0;
+  for (let i = 0; i < n; i++) {
+    const [w, d, h] = machine(t, kind, x + (look.w ?? SIZE[kind][0]) / 2, z, look);
+    x += w + 0.04;
+    depth = Math.max(depth, d);
+    high = Math.max(high, h);
+  }
+  if (!n) return x0;
+  t.stand?.(x0, x - 0.04, z, z + depth + 0.07, high);
+  return x - 0.04;
+}
+
+// ---------- counters ----------
+// counter(t, kind, x0, x1, look) draws an office for the customers against the wall, from x0 to x1. kind: 'booth' (glass on all
+// sides, a coloured band over it and a roof) or 'desk' (a closed cabin with a window and a hood). look: base fascia stripe frame top
+// glass roof lamp (colours), d (how deep), sign (a board of the file for the band). Returns how deep it is.
+export function counter(t, kind, x0, x1, look = {}) {
+  const { b, g, plain } = t, o = mix('counter', look), m = (x0 + x1) / 2;
+  if (kind === 'booth') {
+    const d = o.d ?? 2.1, h = 2.95, top = 2.35;
+    b.use(o.base, KIND.panel, HALL).box(x0, x1, 0, 1, 0, d, 'xXZ');
+    b.use(o.top, KIND.stone, HALL).box(x0 - 0.04, x1 + 0.04, 1, 1.05, d - 0.4, d + 0.05);
+    b.use(o.frame, KIND.steel, HALL);
+    const n = Math.max(1, Math.round((x1 - x0) / 1.2));
+    for (let i = 0; i <= n; i++) b.box(x0 + ((x1 - x0) * i) / n - 0.04, x0 + ((x1 - x0) * i) / n + 0.04, 1.05, top, d - 0.04, d + 0.04, 'xXzZ');
+    for (const x of [x0, x1]) b.box(x - 0.04, x + 0.04, 1.05, top, 0, 0.08, 'xXzZ');
+    g.use(o.glass, KIND.glass, { glow: 0.1 }).face([[x0, 1.05, d], [x1, 1.05, d], [x1, top, d], [x0, top, d]]);
+    for (const x of [x0, x1]) g.face([[x, 1.05, 0], [x, 1.05, d], [x, top, d], [x, top, 0]]);
+    b.use(o.fascia ?? t.color, KIND.paint, { night: 0.6, lit: 0.08 }).box(x0 - 0.05, x1 + 0.05, top, h, 0, d + 0.05);
+    b.use(o.stripe, KIND.paint, { night: 0.7, lit: 0.1 }).box(x0 - 0.05, x1 + 0.05, h - 0.2, h - 0.17, d + 0.05, d + 0.052, 'Z');
+    b.use(o.roof, KIND.panel, HALL).box(x0 - 0.05, x1 + 0.05, h, h + 0.04, 0, d + 0.05, 'Y');
+    b.use(o.lamp, 0, { glow: 0.8 }).box(x0 + 0.5, x1 - 0.5, top - 0.04, top, d * 0.45, d * 0.45 + 0.2, 'yxXzZ');
+    if (!plain) {
+      b.use(0xa9b4bb, KIND.panel, { night: 0.8, lit: 0.15 }).box(x0 + 0.3, x1 - 0.3, 0, 1.9, 0.02, 0.4, 'xXYZ');
+      b.use(o.top, KIND.paint, HALL);
+      for (const p of [m - 0.9, m + 0.9]) b.box(p - 0.25, p + 0.25, 1.12, 1.46, 1.3, 1.34, 'xXYyzZ');
+    }
+    if (o.sign) t.sign(o.sign, m, top + 0.05, d + 0.06, Math.min(2.6, x1 - x0 - 0.3), 0.49);
+    t.stand(x0 - 0.05, x1 + 0.05, 0, d + 0.1, h);
+    return d + 0.1;
+  }
+  // 'desk': solid walls, a hood, a window with a shelf, a board over it.
+  const d = o.d ?? 1.5, h = 2.5;
+  b.use(o.base, KIND.panel, HALL).box(x0, x1, 0, h, 0, d, 'xXYZ');
+  b.use(o.fascia ?? t.color, KIND.paint, HALL).box(x0 - 0.04, x1 + 0.04, h - 0.04, h + 0.12, 0, d + 0.12).box(x0 - 0.02, x1 + 0.02, 0, 0.1, 0.02, d + 0.02, 'xXZ');
+  const [w0, w1] = [x0 + 0.4, x1 - 0.4];
+  b.use(o.frame, KIND.steel, HALL).box(w0 - 0.06, w1 + 0.06, 0.94, 2.06, d, d + 0.03, 'xXyYZ');
+  g.use(o.glass, KIND.glass, { glow: 0.1 }).face([[w0, 1.06, d + 0.035], [w1, 1.06, d + 0.035], [w1, 2, d + 0.035], [w0, 2, d + 0.035]]);
+  b.use(o.top, KIND.stone, HALL).box(w0 - 0.2, w1 + 0.2, 1.0, 1.05, d, d + 0.3);
+  if (!plain) {
+    b.use(o.frame, KIND.steel, HALL);
+    for (const x of [(w0 + w1) / 2]) b.box(x - 0.02, x + 0.02, 1.05, 2, d + 0.03, d + 0.06, 'xXzZ');
+    b.use(o.lamp, 0, { glow: 0.8 }).box(w0 + 0.3, w1 - 0.3, h - 0.07, h - 0.04, d + 0.04, d + 0.1, 'yxXzZ');
+  }
+  if (o.sign) t.sign(o.sign, m, h + 0.16, d + 0.13, Math.min(2.6, x1 - x0), 0.49);
+  t.stand(x0 - 0.05, x1 + 0.05, 0, d + 0.35, h + 0.12);
+  return d + 0.35;
+}
+
+// ---------- maps of the line ----------
+// lineMap(t, kind, x, z, look) draws a lit map with a band on top. kind: 'stand' (on a dark foot, in the hall), 'wall' (a frame on a
+// wall) or 'strip' (long and low, for the wall of a platform). x: its middle. look: frame band face plinth ink (colours), board (a
+// board of the file for its face; without one the line is drawn as a row of dots), line (id of the line, like 'KJ'), w, y.
+// Returns [w, h].
+export const MAP = { stand: [0.95, 1.95], wall: [1.1, 0.72], strip: [2.6, 0.3] };
+
+// The stops of a line as dots: from x0 to x1 (or from y0 to y1 up) at the face of the map. The station of the hall is large and white.
+function dots(t, o, face, [x0, y0, x1, y1], z) {
+  const { b } = t, id = o.line, line = t.s?.lines?.find((l) => l.id === id) ?? t.s?.lines?.[0];
+  const color = o.color ?? t.color ?? 0xb3203a, list = line?.stops?.[0] ?? [], n = Math.max(list.length, 2);
+  const [dx, dy] = [x1 - x0, y1 - y0], r = 0.014;
+  b.use(color, KIND.paint, { lit: 0.35, night: 0.5 }).box(Math.min(x0, x1) - 0.012, Math.max(x0, x1) + 0.012, Math.min(y0, y1) - 0.012, Math.max(y0, y1) + 0.012, z, z + 0.002, 'Z');
+  for (let i = 0; i < n; i++) {
+    const stop = list[i], p = i / (n - 1), [x, y] = [x0 + dx * p, y0 + dy * p];
+    const here = stop?.station === t.s?.st, swap = stop && new Set(stop.station.stops.map((q) => q.l)).size > 1;
+    if (!here && !swap && t.plain && i % 2) continue;
+    b.use(here ? 0xffffff : face, KIND.paint, { lit: 0.35, night: 0.5 }).box(x - r * (here ? 1.9 : swap ? 1.5 : 1), x + r * (here ? 1.9 : swap ? 1.5 : 1), y - r * (here ? 1.9 : swap ? 1.5 : 1), y + r * (here ? 1.9 : swap ? 1.5 : 1), z + 0.002, z + 0.004, 'Z');
+    if (here || swap) b.use(here ? color : 0x23272b, KIND.paint, { lit: 0.35, night: 0.5 }).box(x - r * (here ? 1.1 : 0.7), x + r * (here ? 1.1 : 0.7), y - r * (here ? 1.1 : 0.7), y + r * (here ? 1.1 : 0.7), z + 0.004, z + 0.006, 'Z');
+  }
+}
+
+export function lineMap(t, kind, x, z, look = {}) {
+  const { b, plain } = t, o = mix('map', look), size = MAP[kind];
+  if (!size) throw new Error(`There is no kind of map "${kind}"`);
+  const w = o.w ?? size[0], h = size[1], band = Math.min(0.16, h * 0.14), color = o.band ?? t.color;
+  if (kind === 'stand') {
+    const [foot, d] = [0.38, 0.12], top = h - band;
+    b.use(o.plinth, KIND.paint, HALL).box(x - w / 2 + 0.03, x + w / 2 - 0.03, 0, foot, z, z + d, 'xXYZ');
+    b.use(o.frame, KIND.paint, { night: 0.7, lit: 0.1 }).box(x - w / 2, x + w / 2, foot, top, z, z + d, 'xXZ').box(x - w / 2, x + w / 2, foot, top, z, z + d, 'yY');
+    b.use(color, KIND.paint, { night: 0.7, lit: 0.12 }).box(x - w / 2, x + w / 2, top, h, z, z + d);
+    b.use(o.face, KIND.screen, { glow: 0.3, lit: 0.2 }).box(x - w / 2 + 0.04, x + w / 2 - 0.04, foot + 0.04, top - 0.04, z + d, z + d + 0.006, 'Z');
+    if (o.board) t.sign(o.board, x, foot + 0.04, z + d + 0.012, w - 0.1, top - foot - 0.08);
+    else dots(t, o, o.ink, [x, foot + 0.2, x, top - 0.2], z + d + 0.006);
+    t.stand(x - w / 2, x + w / 2, z, z + d, h);
+    return [w, h];
+  }
+  const y = o.y ?? (kind === 'strip' ? 1.55 : 1.35), d = 0.06;
+  b.use(o.frame, KIND.paint, { night: 0.7, lit: 0.1 }).box(x - w / 2, x + w / 2, y, y + h, z, z + d, 'xXyYZ');
+  b.use(color, KIND.paint, { night: 0.7, lit: 0.12 }).box(x - w / 2, x + w / 2, y + h - band, y + h, z + d, z + d + 0.004, 'Z');
+  b.use(o.face, KIND.screen, { glow: 0.3, lit: 0.2 }).box(x - w / 2 + 0.03, x + w / 2 - 0.03, y + 0.03, y + h - band - 0.01, z + d, z + d + 0.006, 'Z');
+  if (o.board) t.sign(o.board, x, y + 0.03, z + d + 0.012, w - 0.06, h - band - 0.04);
+  else dots(t, o, o.ink, kind === 'strip' ? [x - w / 2 + 0.15, y + (h - band) / 2, x + w / 2 - 0.15, y + (h - band) / 2] : [x - w / 2 + 0.12, y + (h - band) / 2, x + w / 2 - 0.12, y + (h - band) / 2], z + d + 0.006);
+  return [w, h];
+}
+
+// ---------- the free places at the end walls ----------
+// ends(look) is a whole `ends` of a ticket hall: in the widest place an office, then ticket machines, a map and adverts; in the others
+// machines, a map and adverts. look: { counter: { kind, ...}, machines: { kind, count, ...}, map: { kind, ...}, steps: 'name of a board
+// of the file', adverts: true }. Leave a key out, or set it to false, and that is not made.
+export const ends = (look = {}) => function* (t, { n, wide, deep }) {
+  const { sign, plain } = t, left = -wide / 2 + 0.15, right = wide / 2 - 0.15;
+  let x = left;
+  if (look.counter && !n && wide > 8 && deep > 2.4) {
+    const w = look.counter.w ?? 3.6;
+    counter(t, look.counter.kind, x, x + w, look.counter);
+    x += w + 0.6;
+    yield;
+  }
+  const m = look.machines;
+  if (m) {
+    const w = SIZE[m.kind][0] + 0.04, many = Math.min(m.count ?? 3, Math.floor((right - x) / w));
+    if (many > 0) {
+      const x1 = machines(t, m.kind, x, many, m);
+      if (m.sign && x1 - x > 0.9) sign(m.sign, (x + x1) / 2, 2.05, 0.05, Math.min(2.4, x1 - x), Math.min(2.4, x1 - x) / 8);
+      x = x1 + 0.3;
+      yield;
+    }
+  }
+  if (look.map && right - x > MAP[look.map.kind][0] + 0.3 && (n % 2 === 0 || !m)) {
+    const w = look.map.w ?? MAP[look.map.kind][0];
+    lineMap(t, look.map.kind, x + w / 2, look.map.kind === 'stand' ? 0.3 : 0.02, look.map);
+    x += w + 0.3;
+  }
+  if (look.steps && right - x > 1.6) {
+    sign(look.steps, x + 0.8, 1.15, 0.03, 1.6, 0.72);
+    x += 1.9;
+  }
+  if (look.adverts !== false) for (let i = n; x + 1.1 < right; x += plain ? 2.4 : 1.2, i++) sign(i, x + 0.55, 0.65, 0.03, 0.95, 1.85);
+};
+
+// ---------- the platform ----------
+// bench(t, kind, x, z, wide, look, facing): seats in a row, x the middle, z the outer side of the back. kind: 'plank' (a steel plank
+// on legs, with a back) or 'shell' (a seat of its own for everybody). look: seat frame back (true or false). facing: 1 looks to +z,
+// -1 to -z (the other side of a platform between two tracks). wide: the most room it may take. Returns how wide it is.
+export function bench(t, kind, x, z, wide, look = {}, facing = 1) {
+  const { b, plain } = t, o = mix('bench', look), n = Math.max(1, Math.floor((wide - 0.4) / 0.6)), w = n * 0.6, f = facing;
+  const [x0, x1] = [x - w / 2, x + w / 2], zf = z + f * 0.48;
+  if (kind === 'plank') {
+    b.use(o.seat, KIND.steel, PLATFORM).box(x0, x1, 0.43, 0.47, z + f * 0.04, zf);
+    if (o.back) b.box(x0, x1, 0.55, 0.88, z, z + f * 0.04, plain ? 'zZ' : 'xXYyzZ');
+    b.use(o.frame, KIND.steel, PLATFORM);
+    for (const p of [x0 + 0.15, x1 - 0.15]) b.box(p - 0.03, p + 0.03, 0, 0.43, z + f * 0.06, zf - f * 0.02, 'xXzZ');
+    if (o.back && !plain) for (const p of [x0 + 0.15, x1 - 0.15]) b.box(p - 0.02, p + 0.02, 0.43, 0.88, z, z + f * 0.04, 'xXzZ');
+  } else {
+    for (let i = 0; i < n; i++) {
+      const c = x0 + (i + 0.5) * 0.6;
+      b.use(o.seat, KIND.paint, PLATFORM).box(c - 0.25, c + 0.25, 0.41, 0.46, z + f * 0.04, zf - f * 0.02);
+      if (o.back) b.box(c - 0.25, c + 0.25, 0.5, 0.86, z, z + f * 0.04, plain ? 'zZ' : 'xXYyzZ');
+    }
+    b.use(o.frame, KIND.steel, PLATFORM);
+    for (const p of [x0 + 0.1, x1 - 0.1]) b.box(p - 0.03, p + 0.03, 0, 0.41, z + f * 0.08, zf - f * 0.06, 'xXzZ');
+  }
+  t.stand(x0 - 0.02, x1 + 0.02, Math.min(z, zf), Math.max(z, zf), 0.9);
+  return w;
+}
+
+// bin(t, x, z, look): a round bin, 0.4 m wide. look: body lid.
+export function bin(t, x, z, look = {}) {
+  const { b, plain } = t, o = mix('bin', look);
+  b.use(o.body, KIND.steel, PLATFORM).tube([x, 0, z], [x, 0.82, z], 0.2, 0.2, plain ? 6 : 10, false);
+  b.use(o.lid, KIND.paint, PLATFORM).tube([x, 0.82, z], [x, 0.88, z], 0.21, 0.21, plain ? 6 : 10);
+  t.stand(x - 0.21, x + 0.21, z - 0.21, z + 0.21, 0.9);
+}
+
+// stands(look) is a whole `stands` of a platform: in turns seats and a board with an advert. look: { bench: { kind, ...colours },
+// board: { frame, pole }, bin: true or colours }. Between two tracks the seats are in two rows, back to back.
+export const stands = (look = {}) => function* (t, { n, wide, island }) {
+  const { b, sign, plain } = t, o = mix('board', look.board);
+  if (n % 2) {
+    const z = island ? 0 : 0.2;
+    b.use(o.pole, KIND.steel, PLATFORM);
+    for (const x of [-0.62, 0.62]) b.box(x - 0.04, x + 0.04, 0, 2.2, z - 0.05, z + 0.05, 'xXYzZ');
+    b.use(o.frame, KIND.paint, PLATFORM).box(-0.58, 0.58, 0.45, 2.15, z - 0.04, z + 0.04, 'yYzZ');
+    sign(n, 0, 0.5, z + 0.05, 0.84, 1.6);
+    t.stand(-0.66, 0.66, z - 0.05, z + 0.05, 2.2);
+    return;
+  }
+  const kind = look.bench?.kind ?? 'plank', bins = look.bin && !plain && wide > 2.2, room = bins ? wide - 0.55 : wide, x = bins ? -0.27 : 0;
+  if (island) {
+    bench(t, kind, x, 0.02, room, look.bench, 1);
+    bench(t, kind, x, -0.02, room, look.bench, -1);
+  } else bench(t, kind, x, 0.2, room, look.bench);
+  if (bins) bin(t, wide / 2 - 0.3, island ? 0.9 : 0.55, look.bin === true ? {} : look.bin);
+};
