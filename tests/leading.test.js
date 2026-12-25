@@ -7,6 +7,7 @@ import { EXIT, toWorld } from '../shared/station.js';
 import { built, terrain } from './built.js';
 import { led, legsOf } from './walker.js';
 import { Guide } from '../src/transit/guide.js';
+import { Solids } from '../src/world/solids.js';
 
 // One station of each kind: one platform, between the tracks, beside them (with the exits at the ends, in the middle, only one), on
 // the ground, and half below it.
@@ -270,4 +271,19 @@ test('at a sharp corner in the street the arrow does not go back to the corner',
   Object.assign(player, { x: 15, z: 0 });
   guide.way.i = 2;
   assert.equal(guide.along(goal), points[1]);
+});
+
+test('before a corner in the street the arrow stays at it while a house stands in the way to the next one, also further on', () => {
+  // The front of the house is 7 m behind the street, close to the way around the corner: from 3.5 m before the corner one would walk into it.
+  const world = { tiles: new Map(), underground: true, findWay: () => new Promise(() => {}) }, solids = (world.solids = new Solids(world));
+  solids.add(20, 10, 15, [[10, 7, 28.6, 7, 0, 9], [28.6, 7, 28.6, 30, 0, 9]].flat());
+  const points = [[0, 0], [30, 0], [30, 40], [60, 40]].map(([x, z]) => ({ x, y: 0, z, near: 3.5, left: 0 })), goal = points.at(-1), player = { ...points[0] };
+  const guide = new Guide({ player, world }, null);
+  guide.way = { goal, points, i: 1, off: 0, left: 0, real: true, open: true, version: solids.version };
+  for (let n = 0; n < 4000 && Math.hypot(player.x - goal.x, player.z - goal.z) > 1; n++) {
+    const to = guide.along(goal), d = Math.hypot(to.x - player.x, to.z - player.z), x = player.x + ((to.x - player.x) / d) * 0.05, z = player.z + ((to.z - player.z) / d) * 0.05;
+    assert.equal(solids.sweep(player.x, 1, player.z, x, 1, z, 0.3), 1, `against the house at ${player.x.toFixed(1)}, ${player.z.toFixed(1)}`);
+    Object.assign(player, { x, z });
+  }
+  assert.ok(Math.hypot(player.x - goal.x, player.z - goal.z) <= 1);
 });
