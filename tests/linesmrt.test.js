@@ -317,3 +317,13 @@ test('three raised stations of the Putrajaya Line have seat blocks in colours of
   const s = built('PY14', undefined, putrajaya);
   assert.ok(painted(s, 0xc8302f).length >= 8, 'red seats at the others');
 });
+
+test('the underside of the roof of a raised Kajang station is dusty pink near both eaves and pale grey in the middle, and not so at Putrajaya', () => {
+  const pink = 0xd2a8c4, s = built('KG27', undefined, kajang), corners = painted(s, pink, 'outer'), m = (s.L.v0 + s.L.v1) / 2;
+  assert.ok(corners.length >= 8, `${corners.length} corners of pink soffit`);
+  assert.ok(corners.some((c) => c[2] < m - 3) && corners.some((c) => c[2] > m + 3), 'on both slopes');
+  assert.ok(painted(s, 0xb3bbc1, 'outer').length >= 8, 'pale grey in the middle');
+  assert.equal(painted(built('PY14', undefined, putrajaya), pink, 'outer').length, 0, 'no pink at Putrajaya');
+  const slope = { shape: 'gable', eave: 3.9, ridge: 5.9, skylight: 1.0, over: 0.55 }, { pts } = sectionOf(s.L, slope);
+  assert.ok(corners.every((c) => c[1] <= heightAt(pts, c[2]) + 0.01), 'under the roof');
+});

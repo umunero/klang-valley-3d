@@ -32,9 +32,9 @@ export const heightAt = (pts, v) => {
   return pts[0][1];
 };
 
-// The roof over all of it. o: shape, eave, ridge, over, skylight (see sectionOf), thick, top and under (colours), edge (the thin
-// fascia), lamp (the colour of the tubes) and lamps (the v of each row of tubes), glass (the colour of the skylight).
-// Returns the section, for the walls.
+// The roof over all of it. o: shape, eave, ridge, over, skylight (see sectionOf), thick, top and under (colours), eaveUnder (another
+// colour for the underside near each eave, over eaveShare of the slope, 0.5 if it is missing), edge (the thin fascia), lamp (the colour of
+// the tubes) and lamps (the v of each row of tubes), glass (the colour of the skylight). Returns the section, for the walls.
 export function* roofOver(t, o) {
   const { b, g, L } = t, [u0, u1] = [-L.long - 0.4, L.long + 0.4], thick = o.thick ?? 0.3;
   const { pts, glass } = sectionOf(L, o);
@@ -48,8 +48,15 @@ export function* roofOver(t, o) {
     }
     b.use(o.top, KIND.panel, { night: 0.05 });
     facing(b, [[u0, ya, va], [u1, ya, va], [u1, yb, vb], [u0, yb, vb]], [0, 1, 0]);
-    b.use(o.under, KIND.panel, { night: 0.55, lit: 0.04 });
-    facing(b, [[u0, ya - thick, va], [u1, ya - thick, va], [u1, yb - thick, vb], [u0, yb - thick, vb]], [0, -1, 0]);
+    const under = (color, [v0, y0], [v1, y1]) => {
+      b.use(color, KIND.panel, { night: 0.55, lit: 0.04 });
+      facing(b, [[u0, y0 - thick, v0], [u1, y0 - thick, v0], [u1, y1 - thick, v1], [u0, y1 - thick, v1]], [0, -1, 0]);
+    };
+    if (o.eaveUnder) { // the lower part of the slope has its own colour
+      const first = ya <= yb, k = o.eaveShare ?? 0.5, vm = first ? va + (vb - va) * k : vb - (vb - va) * k, ym = ya + (yb - ya) * ((vm - va) / (vb - va));
+      under(o.eaveUnder, first ? [va, ya] : [vb, yb], [vm, ym]);
+      under(o.under, [vm, ym], first ? [vb, yb] : [va, ya]);
+    } else under(o.under, [va, ya], [vb, yb]);
     b.use(o.edge ?? o.top, KIND.paint, { night: 0.2 });
     for (const u of [u0, u1]) facing(b, [[u, ya - thick, va], [u, ya, va], [u, yb, vb], [u, yb - thick, vb]], [u < 0 ? -1 : 1, 0, 0]);
     yield;

@@ -161,11 +161,12 @@ export default {
   },
 
   shell: {
-    // A long grey box on the deck: a low roof with a skylight along the ridge, a blue band at the foot, dark panes, white louvres.
+    // A long grey box on the deck: a low roof with a skylight along the ridge, a blue band at the foot, dark panes, white louvres. The
+    // underside of the roof is pale grey in the middle and dusty pink near the eaves (photos of Taman Connaught, Sungai Jernih and three more).
     *roof(t) {
       if (!t.L.raised) return yield* t.usual(); // on the ground the hall stands between two roofs: the usual ones
       const m = (t.L.v0 + t.L.v1) / 2;
-      const pts = yield* roofOver(t, { shape: 'gable', eave: 3.9, ridge: 5.9, skylight: 1.0, over: 0.55, top: 0x4a5057, under: 0xb3bbc1, edge: 0x7d858b, lamps: [m - 3.2, m + 3.2] });
+      const pts = yield* roofOver(t, { shape: 'gable', eave: 3.9, ridge: 5.9, skylight: 1.0, over: 0.55, top: 0x4a5057, under: 0xb3bbc1, eaveUnder: 0xd2a8c4, edge: 0x7d858b, lamps: [m - 3.2, m + 3.2] });
       yield* longWalls(t, {
         pts,
         bands: [
