@@ -6,7 +6,7 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, area, flat, front, mix, slab } from '../../world/fronts.js';
-import { tactile } from '../parts.js';
+import { LAMP, tactile } from '../parts.js';
 import { TBS } from './plan.js';
 
 const WHITE = 0xeceeed, GREY = 0xc4c8ca, SOFFIT = 0x676d72, GREEN = 0x6d9b95, GLASS = 0xa9c8d0, CONCRETE = 0xb4b2ab;
@@ -34,7 +34,7 @@ const ring = [D, A, E, B, C];
 // The block: soffit, five walls with ribbons of windows, the roof, columns under it, and the entrance.
 export function* block(t) {
   const { b, plain, wall, ground } = t, { low, high } = TBS, base = ground(...E);
-  b.use(SOFFIT, KIND.paint, { night: 0.3 });
+  b.use(SOFFIT, KIND.paint, { night: 0.5 });
   area(b, ring, base + low, DOWN);
   b.use(CONCRETE, KIND.concrete, { night: 0.1 });
   area(b, ring, base + high, UP);
@@ -78,6 +78,12 @@ export function* block(t) {
       const [x, , z] = at(s, o, 0);
       column(x, z);
     }
+  }
+  // The bus bays are lit all night: lamps under the soffit in two rows, one along the front and one in the middle.
+  if (!plain) {
+    b.use(LAMP, 0, { glow: 0.9 });
+    const y = base + low - 0.03;
+    for (const o of [-1.6, -deep / 2]) for (let s = 6; s < long - 3; s += 12) flat(b, [at(s - 1.2, o - 0.15, y), at(s + 1.2, o - 0.15, y), at(s + 1.2, o + 0.15, y), at(s - 1.2, o + 0.15, y)], DOWN);
   }
   entrance(t, base + FLOOR_DOOR);
 }

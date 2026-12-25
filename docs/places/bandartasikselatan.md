@@ -60,8 +60,9 @@ the KTM concourse and 6.3 m at the LRT. That is the only height data. **[G]** fo
 
 ## What the game builds, and how it differs
 
-Triangles of the two files (`tests/stations.test.js`): the LRT file 6,916 far and 308 near (2,636 and 170 on weak devices); the KLIA Transit file 3,730 far and 142 near
-(1,404 and 32 on weak devices). Every limit is far below (40,000 / 30,000, and 10,000 on weak devices). The platform roofs are drawn with the shell of each station.
+Triangles of the two files (`tests/stations.test.js`): the LRT file 7,080 far and 448 near (2,736 and 170 on weak devices); the KLIA Transit file 3,782 far and 142 near
+(1,456 and 32 on weak devices). Every limit is far below (40,000 / 30,000, and 10,000 on weak devices). The platform roofs are drawn with the shell of each station. On weak devices
+the taxi lane, the lamps under TBS and the second bus stop are not built.
 
 | Part | Source | Matches | Still differs, and why |
 | --- | --- | --- | --- |
@@ -74,7 +75,7 @@ Triangles of the two files (`tests/stations.test.js`): the LRT file 6,916 far an
 | KLIA Transit platform roofs | C | **Grey barrel vaults** on white round columns | The real vaults are bigger and have skylights [C]. |
 | KLIA Transit exit A | OSM node (−174.4, 9058.6) | One exit on the north-west side: stairs down to the road, their foot 1.2 m from the node; a post with the name of the line and two signposts ("Bus terminal TBS", "LRT") | The second entrance of OSM, at the end of the footbridge (−114.1, 8979.0), is **not built** (a flight of stairs from the bridge would do it). |
 | The footbridge of KLIA Transit | OSM way, W, C | A door in the north-west wall (u −1.9) opens on a covered bridge, 139 m to the bridge of the LRT, 7.3 m over the ground; it comes into the long bridge from the side, through a gap in its wall, at the same height; on 5 piers (double columns where a path runs under) | W says 95 m: the rest of the line is the walkway from the exit. The real roof is flat and grey with slanting struts, the sides are frosted white panels [C]; the game's bridge is the same look as the other one (glass and dark panels). The map has this bridge flat on the ground; its ground path is still there under the new one. |
-| TBS block | OSM way 122345016, SV, C, Sat | The outline (five corners, 196 × 101 m), 15.2 m high on legs: an open lower level (5.4 m), two levels of green ribbon windows between white ribbed bands, a white parapet, a roof, round white columns in three rows | The inside is not built. The real building has the front in grey and white bands; the colours here are a guess from pictures **[R]**. The rounded west end of the real building is a straight corner. |
+| TBS block | OSM way 122345016, SV, C, Sat | The outline (five corners, 196 × 101 m), 15.2 m high on legs: an open lower level (5.4 m), two levels of green ribbon windows between white ribbed bands, a white parapet, a roof, round white columns in three rows, and lamps under the soffit at night | The inside is not built. The real building has the front in grey and white bands; the colours here are a guess from pictures **[R]**. The rounded west end of the real building is a straight corner. |
 | TBS entrance | C, G | A glass wall 13 m wide in the south-east face at the end of the bridge, a white canopy and the blue plate "TERMINAL BERSEPADU SELATAN", a board "Bus tickets", a wall of collision at the glass (people stop 0.4 m from it) | The doors do not open: the way ends at the doors, as the task says. |
 | TBS canopy | C, SV | A white canopy of 9.4 m height over the west end on round columns (outline of the map with 12 corners), two inner rows of columns, radial tubes | The real canopy is a tubular steel truss and larger [C]. |
 | The map's ramps of TBS | the map | **Left as they are**: the covered ramps and the flyovers of the map stay | Two ramps meet the bridge in the air at the tower; there is no connection, only a near miss. |
