@@ -1,7 +1,8 @@
 // The person you control: walking, running, jumping, and the camera that follows.
 
 import { clamp, ease, turnTo } from '../core/math.js';
-import { Crowd, PLAYER_SHAPE } from './people.js';
+import { Avatar } from './avatar.js';
+import { LOOKS } from './avatar-dress.js';
 
 const WALK = 1.7, JOG = 3.7, SPRINT = 7.6;
 const RADIUS = 0.32, TALL = 1.75;
@@ -9,8 +10,9 @@ const RADIUS = 0.32, TALL = 1.75;
 export class Player {
   constructor(scene, materials, options) {
     this.spots = options?.spots;
-    this.crowd = new Crowd(scene, PLAYER_SHAPE, 1, materials, options);
-    this.crowd.dress(0, { top: 0xe8b23a, bottom: 0x2b3345, skin: 0xb98360, hair: 0x17120f });
+    // Weak devices (no shadows) get the plain body
+    const look = LOOKS[globalThis.location ? new URLSearchParams(globalThis.location.search).get('avatar') : null] ?? LOOKS.student; // TEMPORARY: until the owner has chosen
+    this.avatar = new Avatar(scene, materials.light, { look, shadows: options?.shadows ?? true, plain: options?.plain ?? options?.shadows === false });
     this.x = this.z = this.y = 0;
     this.vx = this.vz = this.vy = 0;
     this.turn = 0; // direction the body faces
@@ -102,9 +104,7 @@ export class Player {
   }
 
   draw() {
-    this.crowd.mesh.position.set(this.x, this.y, this.z);
-    this.crowd.set(0, 0, 0, 0, this.turn, this.step, this.stride, this.sit, this.air);
-    this.crowd.show(this.visible ? 1 : 0);
+    this.avatar.draw(this);
     this.spots?.player(this.x, this.y, this.z, this.turn, this.sit, this.high, this.visible);
     this.spots?.show();
   }
