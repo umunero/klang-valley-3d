@@ -10,7 +10,7 @@
 // head. Platforms with a green steel fence along the street, steel benches, blue posts under a corrugated roof.
 
 import { KIND } from '../../world/build.js';
-import { diamonds, gates, ends, stands, roof } from './parts.js';
+import { columns, diamonds, gates, ends, stands, roof } from './parts.js';
 
 const BLUE = 0x1f4f9e, NAVY = 0x17305e, RED = 0xc8242f, CREAM = 0xdcd5c3, SLATE = 0x9aa5b1, TEAL = 0x2a8f86, STEEL = 0xbfc6ca;
 const HALL = { night: 0.8 };
@@ -39,6 +39,9 @@ export default {
 
   inside: {
     stairs: 0xd6d2c6,
+
+    // Thick square steel columns, painted blue (Abdullah Hukum, Taman Jaya, Bangsar), with a grey foot, where nothing is in the way.
+    more: columns({ kind: 'square', color: BLUE, foot: 0x6b7278, wide: 0.6, every: 10 }),
 
     // Large squares of cream and slate, like a chess board. Weak devices get squares twice as large.
     *floor({ b, plain }, { x0, x1, z0, z1 }) {

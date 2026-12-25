@@ -128,8 +128,7 @@ The roofs and buildings are not in these numbers (they are in `outer`): with the
 
 ## Not built, ideas
 
-- The curved white canopy goes on over the tracks in the real Wawasan and Ara Damansara, with a strip of light along the crown and curved white columns that lean from the edge of the platform; ours covers the platforms only (round 3). Blue steel columns in the older halls
-  (`columns()` exists now, the older look does not use it), diagonal squares, the open glass counter, a
+- The curved white canopy goes on over the tracks in the real Wawasan and Ara Damansara, with a strip of light along the crown and curved white columns that lean from the edge of the platform; ours covers the platforms only (round 3). Diagonal squares, the open glass counter, a
   second look for Kelana Jaya itself (KJ24 has a bigger map board).
 - Red hanging boards below ground (needs 3 above).
 
@@ -214,6 +213,9 @@ only looked at, nothing is copied.
   pictures were not in this state (grey posts and a louvre wall at KJ15, a blue column in the middle at KJ17): neither exists in my build of the older look (kerbside posts stand
   at the wall only, a post in the middle comes only on an island), so they come from the joined state; tell me if it is still there after joining.
 - **The black and white rectangles before the gates** of the newer halls were my `stripes` of `gates()`: removed from the newer look (the option stays in the piece).
+- **Blue square columns in the older halls** (`inside.more` of `kelanajaya.js`: `columns({ kind: 'square', color: BLUE, foot: 0x6b7278, wide: 0.6, every: 10 })`), as in the photos of the
+  halls of Abdullah Hukum, Taman Jaya and Bangsar. They stand only where 1.3 m stay free round them, so some halls get none (KJ21, KJ34 hardly change) and some one or two:
+  KJ18 +1,560 triangles (7,366; weak devices 5,576), KJ4 +1,316 (5,864; 4,058). Looked at in the game at KJ18 (by day).
 - **The curved canopy (`arch: true` of `roof()`, `kelanajaya-wawasan.js` for KJ26 and KJ33):** the roof is an arc of seven points (five on weak devices): over an island a
   barrel vault with its crown in the middle (2.2 m above its feet), over a kerbside platform a half vault that springs at the wall and has its crown above the edge to the
   track (2.4 m rise). The sheet is the same pale see-through sheet, the bars under it follow the arc, the posts are the white tree posts of the newer look. KJ26 and KJ33 left
