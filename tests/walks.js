@@ -70,6 +70,17 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
     });
   }
 
+  test(`${name}: who only wants to come to the other station is led all the way into it`, () => {
+    for (const st of [low, high]) {
+      const { from, to, id, d } = trips.find((t) => here(t.id) === st), other = st === low ? high : low, { legs: [leg] } = change(from, to, id, d);
+      const walk = new Walk(...off(other, starts(other)[0], 26));
+      walk.led({ legs: [leg], to: { station: st.id }, end: { name: st.name }, total: 300 });
+      const { guide, travel: { foot: { part } }, metres, said } = walk, where = `${metres.toFixed(0)} m from the train to ${st.name}, in ${part.id}`;
+      assert.ok(guide.done && passage.home(part) === st && part.leg === undefined, `the guide ends after ${where}: ${said.at(-1)}`);
+      assert.ok(said.every((s) => !/undefined|null/.test(s)), said.join(' | '));
+    }
+  });
+
   test(`${name}: in both halls one can skip the walk, but nobody is offered to go back to where they come from`, async () => {
     const hall = new Map([[low, passage.at.get('w1')], [high, passage.at.get('f0')]]), others = network.hubs.get(low.hub).length > 2, walk = /^Skip the walk to the /;
     for (const { from, to, id, d } of trips) for (const led of [true, false]) {

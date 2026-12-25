@@ -125,8 +125,9 @@ export class Guide {
     const leg = this.leg;
     const next = () => this.go(this.index + 1);
     const wrongPlatform = (station) => at.platform && at.station !== station;
-    // Being in the station they wanted to go to is enough.
-    const there = !this.whole && this.route.to.station !== undefined && at.station === this.route.to.station;
+    // Being in the station they wanted to go to is enough, but not on the long way on foot that leads there.
+    const own = at.part?.leg === undefined;
+    const there = !this.whole && own && this.route.to.station !== undefined && at.station === this.route.to.station;
     if (there && !this.route.legs.slice(this.index).some((g) => g.kind === 'ride')) this.arrive();
     else if (leg.kind === 'ride') {
       // They got out of the train.
@@ -137,7 +138,7 @@ export class Guide {
     } else if (leg.kind === 'change') {
       const goal = leg.to.station;
       const more = this.route.legs.slice(this.index).some((g) => g.kind === 'ride');
-      if (at.station === goal && (!more || (at.platform && this.rightPlatform(at)))) next();
+      if (own && at.station === goal && (!more || (at.platform && this.rightPlatform(at)))) next();
     } else if (leg.part === 'in') {
       if (at.station === leg.to.station) {
         // Already on the way to the other station: no need to see the platform of this one first.
