@@ -48,6 +48,8 @@ function build(stations, layouts) {
   // On wide stairs, between their two escalators, one walks beside the handrail in the middle.
   const beside = (half) => (half - 1.28) / 2;
   const upV = up.v + beside(up.half), s1V = m.s1.v - beside(m.s1.half), stepsU = steps.u - beside(steps.half);
+  // On narrow ones the steps lie beside the only escalator.
+  const s2V = m.s2.v - 0.59, outV = out.v - 0.59;
 
   // Along both sides of the lower platform, past benches and columns
   const row = (v) => [-42, -33, -24, 24, 33, 42].map((u) => [`p${u} ${v}`, [0, u, v, low]]), rows = [...row(-3), ...row(3)];
@@ -68,21 +70,21 @@ function build(stations, layouts) {
       [`${id}0${way}`, [0, s * (esc.foot + 0.4), v, low]], [`${id}1${way}`, [0, s * (esc.head - 0.4), v, b1]],
     ]))),
     wm: [0, -7, -5, b1], em: [0, 7, -5, b1],
-    of: [0, out.foot - 1.6, out.v, b1], oh: [0, out.foot + 4.5, out.v, b1 + 4.5 / RUN],
+    of: [0, out.foot - 1.6, outV, b1], oh: [0, out.foot + 4.5, outV, b1 + 4.5 / RUN],
     uf: [0, hall.u0 + 1.4, upV, b1], uh: [0, m.upHead - 1.5, upV, plaza.y],
     tf: [0, hall.u0 + 1.4, tunnel.v, b1], te: [1, -8.7, s1V, b1], // the end of the passage is in the lobby, where they turn
     pf: [1, stepsU, m.stepsFoot - 1.4, plaza.y], ph: [1, stepsU, on2, top],
     nw: [1, -foot, on2, top], ne: [1, foot, on2, top], n: [1, foot + 0.4, -4.3, top],
     aw: [1, -head, on2, high], ae: [1, head, on2, high],
     lf: [1, lobby.u0 + 1.2, s1V, b1], lh: [1, m.s1Head - 1.5, s1V, land.y],
-    gf: [1, m.s1Head - 1.5, m.s2.v, land.y], gh: [1, m.s2Head + 1.6, m.s2.v, top], gx: [1, (door.u0 + door.u1) / 2, m.s2.v, top],
+    gf: [1, m.s1Head - 1.5, s2V, land.y], gh: [1, m.s2Head + 1.6, s2V, top], gx: [1, (door.u0 + door.u1) / 2, m.s2.v, top],
     gd: [1, (door.u0 + door.u1) / 2, L.v1 - 1.2, top], g: [1, (door.u0 + door.u1) / 2, 3.4, top],
     sm: [1, -foot, 3.4, top], se: [1, foot, 3.4, top],
     // Beside the stairs and railings, for people who come from there
     wn: [0, -esc.foot - 2, -3, low], ws: [0, -esc.foot - 2, 3, low], en: [0, esc.foot + 2, -3, low], es: [0, esc.foot + 2, 3, low],
     k0: [0, -7, -3, low], k1: [0, -7, 3, low], k2: [0, 7, -3, low], k3: [0, 7, 3, low],
     hw: [0, -6.6, 3.5, b1], he: [0, 6.6, 3.5, b1], hs: [0, 4, -16.5, b1], hn: [0, 17, -8.5, b1],
-    pb: [1, -7, -40, plaza.y], pc: [1, -6.9, -30.6, plaza.y], xn: [1, 19.6, -4.2, top], xs: [1, 19.6, 3.8, top],
+    pb: [1, -7.7, -40, plaza.y], pc: [1, -7.6, -30.6, plaza.y], xn: [1, 19.6, -4.2, top], xs: [1, 19.6, 3.8, top],
     nl: [1, -foot, -4.3, top], a0: [1, -head - 1, s2.v + 2.2, high], a1: [1, head + 1, s2.v + 2.2, high], b0: [1, -head - 1, s1.v - 2.2, high], b1: [1, head + 1, s1.v - 2.2, high],
     sw1: [1, -foot, on1, top], se1: [1, foot, on1, top],
     bw: [1, -head, on1, high], be: [1, head, on1, high],
@@ -239,6 +241,7 @@ const KELANA = {
 };
 
 export const MASJID_JAMEK = {
+  split: true, // each of the two raised platforms has a hall of its own
   codes: ['KJ13', 'AG7'],
   build,
   // Openings in the walls of the raised hall: [side, from, to].

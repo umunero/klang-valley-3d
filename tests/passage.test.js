@@ -17,7 +17,7 @@ import { passageSigns } from '../src/transit/signs.js';
 import { Trains } from '../src/transit/trains.js';
 import { Ride } from '../src/transit/travel.js';
 import { AG, KJ, by, line, network, passage, planner, stations, stop, terrain, world } from './jamek.js';
-import { Walk, above, below, change, high, low, partOf, picture, play, settled, standing } from './walker.js';
+import { Walk, above, below, change, high, low, partOf, picture, play, settled, standing, tight } from './walker.js';
 
 const TRIPS = [
   { name: 'Kelana Jaya to Ampang', route: () => change('KJ10', 'AG18', 'AG', 0), start: [KJ, -30, 4, low], end: 'platform2', goals: ['both', 'ampang'], over: 'plaza' },
@@ -504,6 +504,7 @@ test('the ground is open only below the new houses, so nobody looks down through
         for (let b = 0; b <= 1; b += 0.02) {
           const dx = c[0][0] + (c[1][0] - c[0][0]) * a + (c[2][0] - c[0][0]) * b, dz = c[0][1] + (c[1][1] - c[0][1]) * a + (c[2][1] - c[0][1]) * b;
           const u = dx * AG.tx + dz * AG.tz, v = -dx * AG.tz + dz * AG.tx;
+          if (Math.hypot(u, v) > 200) continue; // at another place
           if (!houses.some(([u0, u1, v0, v1]) => u > u0 - 0.01 && u < u1 + 0.01 && v > v0 - 0.01 && v < v1 + 0.01)) open.push(`${u.toFixed(1)}, ${v.toFixed(1)}`);
         }
       }
@@ -511,6 +512,8 @@ test('the ground is open only below the new houses, so nobody looks down through
   }
   assert.deepEqual([...new Set(open)], []);
 });
+
+test('the way leads through no railing, and is nowhere too narrow', () => assert.deepEqual(tight(passage), []));
 
 test('nothing is drawn across the way, or people think there is no door', () => {
   const meshes = [KJ, AG].flatMap((st) => ['outer', 'inner'].flatMap((part) => stations.list[st.id][part]?.objects ?? [])).filter((m) => m.isMesh && !m.geometry.isInstancedBufferGeometry);

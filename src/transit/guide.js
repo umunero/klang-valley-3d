@@ -498,9 +498,9 @@ export class Guide {
       return stop ? passage.goalOf(stop) : passage.plan.platforms[passage.stations[0].id === station ? 0 : 1][0];
     }
     if (!part.deep && part.platform === undefined && part.side === undefined && this.path?.goal && passage.plan.goals[this.path.goal]) return this.path.goal;
-    if (part.f === 0) return 'out';
-    const { player } = this.game;
-    return this.path?.goal?.startsWith('x') ? this.path.goal : `x${passage.exitFor(part, player.x, player.y, player.z, leg.to)}`;
+    // Once they are on the way to an exit of this station, it stays that one.
+    const { player } = this.game, before = this.path?.lefts && passage.exitOf(this.path.goal);
+    return before?.station === at.station ? this.path.goal : passage.exitFor(part, player.x, player.y, player.z, leg.to);
   }
 
   // The next point on that way, or null on the platform it leads to.
@@ -511,13 +511,11 @@ export class Guide {
     if (path?.goal === goal && path.part === part && this.look > 0 && !this.reached(path.points[0])) return this.walkLeft(path);
     this.look = LOOK;
     const eye = player.y + 0.5, clear = world?.solids ? (p) => world.solids.clear(player.x, eye, player.z, p.x, p.y + 0.5, p.z) === 1 : null;
-    const first = passage.first(part, goal, player.x, player.y, player.z, clear), way = passage.to(goal);
+    const first = passage.first(part, goal, player.x, player.y, player.z, clear, clear), way = passage.to(goal);
     if (path?.goal !== goal || path.points[0] !== first) {
-      const points = passage.chain(first, goal);
-      const exit = goal[0] === 'x' ? this.game.stations?.list[passage.stations[1].id]?.exits[goal[1]] : null;
+      const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to?.station === passage.stations[1].id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
-      this.path = { key: `foot ${goal}`, goal, points, lefts: points.map((p) => way.metres[p.i] ?? 0), i: 0, seconds: way.seconds[first.i],
-        exit: goal[0] === 'x' ? { station: passage.stations[1].id, exit: Number(goal[1]) } : null };
+      this.path = { key: `foot ${goal}`, goal, points, lefts: points.map((p) => way.metres[p.i] ?? 0), i: 0, seconds: way.seconds[first.i], exit: to };
     }
     this.path.part = part;
     return this.walkLeft(this.path);
@@ -778,7 +776,7 @@ export class Guide {
     }
     if (leg.part === 'out') {
       // The way may lead to another exit than planned, see inside().
-      const led = path?.lefts && path.goal[0] === 'x' ? path.exit : leg.to;
+      const led = (path?.lefts && path.exit) || leg.to;
       return `Leave ${this.stationName(leg.from.station)} by ${this.exitName(led)}`;
     }
     if (leg.to.station === undefined) return `Walk to ${leg.to.name}`;

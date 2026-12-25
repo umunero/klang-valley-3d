@@ -7,13 +7,14 @@ import { stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
 import { Rooms } from './rooms.js';
+import { PASAR_SENI } from './walks/pasarseni.js';
 
 const PACE = 1.35; // metres a second on the flat
 const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
-const PLACES = [MASJID_JAMEK];
+const PLACES = [MASJID_JAMEK, PASAR_SENI];
 
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
 export const ROW = { w: 768, h: 118 };
@@ -21,10 +22,26 @@ export const ROW = { w: 768, h: 118 };
 export class Passage extends Rooms {
   constructor(plan, all) {
     const two = plan.codes.map((code) => all.find((st) => Object.values(st.codes).includes(code))), layouts = two.map(stationLayout);
-    const { parts, points, links, oneWay = [], signs, frames = [] } = plan.build(two, layouts);
+    const built = plan.build(two, layouts), { parts, signs, frames = [] } = built;
     super(two, parts, [...two, ...frames]);
-    this.plan = plan;
+    this.plan = { ...plan, ...built };
     this.layouts = layouts;
+    this.lay(built);
+    this.signs = signs;
+    for (const s of signs) {
+      s.rows = this.rows(s);
+      s.top = s.floor + (s.over ?? Math.min(3.1, this.parts.find((p) => p.id === s.part).high - 0.14));
+      s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
+    }
+    this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
+    const [a, b] = this.stations;
+    this.x = (a.x + b.x) / 2;
+    this.z = (a.z + b.z) / 2;
+    this.r = Math.max(...parts.flatMap(({ f, u0, u1, v0, v1 }) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const [x, z] = toWorld(this.frames[f], u, v); return Math.max(Math.abs(x - this.x), Math.abs(z - this.z)); })));
+  }
+
+  // The points people walk to, and from where one gets to each of them.
+  lay({ points, links, oneWay = [] }) {
     this.points = Object.entries(points).map(([id, [f, u, v, y, near = 0.6]], i) => {
       const [x, z] = toWorld(this.frames[f], u, v);
       return { id, i, x, y, z, near };
@@ -41,19 +58,15 @@ export class Passage extends Rooms {
     };
     for (const row of links) link(row, true);
     for (const row of oneWay) link(row, false);
-    for (const p of parts) p.points = p.at.map((id) => this.at.get(id));
+    for (const p of this.parts) p.points = p.at.map((id) => this.at.get(id));
     this.found = new Map();
-    this.signs = signs;
-    for (const s of signs) {
-      s.rows = this.rows(s);
-      s.top = s.floor + (s.over ?? Math.min(3.1, this.parts.find((p) => p.id === s.part).high - 0.14));
-      s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
-    }
-    this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
-    const [a, b] = this.stations;
-    this.x = (a.x + b.x) / 2;
-    this.z = (a.z + b.z) / 2;
-    this.r = Math.max(...parts.flatMap(({ f, u0, u1, v0, v1 }) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const [x, z] = toWorld(this.frames[f], u, v); return Math.max(Math.abs(x - this.x), Math.abs(z - this.z)); })));
+  }
+
+  // What a station's file puts into the raised hall is only known once that is drawn: from then on the way leads around it.
+  furnish(stands) {
+    const built = this.plan.build(this.stations, this.layouts, stands);
+    this.parts.forEach((p, i) => (p.at = built.parts[i].at));
+    this.lay(built);
   }
 
   // The station a part belongs to: its trains and exits are the ones that count there.
@@ -89,7 +102,8 @@ export class Passage extends Rooms {
   }
 
   // The point to walk to from a place in a part. clear(p): is nothing in between?
-  first(part, goal, x, y, z, clear = null) {
+  // on(p): can one go on to p, or is a railing in between?
+  first(part, goal, x, y, z, clear = null, on = null) {
     const way = this.to(goal);
     let best = null, least = Infinity, spare = null, spared = Infinity;
     for (const p of part.points) {
@@ -98,20 +112,28 @@ export class Passage extends Rooms {
       if (all < least && (!clear || clear(p))) [best, least] = [p, all];
     }
     let p = best ?? spare;
-    for (let next; (next = this.points[way.next[p.i]]) && (passed(p, next, x, y, z) || (Math.hypot(p.x - x, p.z - z) < CLOSE && Math.abs(p.y - y) < 1)); ) p = next;
+    for (let next; (next = this.points[way.next[p.i]]) && (passed(p, next, x, y, z) || (Math.hypot(p.x - x, p.z - z) < CLOSE && Math.abs(p.y - y) < 1)) && (!on || on(next)); ) p = next;
     return p;
   }
 
-  // The exit of the raised station that is best for a place in the street, as a goal.
+  // The goal of the exit that is best for a place in the street, of the station a part belongs to. Where the hall below has only one
+  // way up to the street, people choose their exit there.
   exitFor(part, x, y, z, to) {
-    const { exits } = this.stations[1];
-    let best = 0, least = Infinity;
+    const f = part.home ?? part.f, { exits } = this.stations[f], { goals } = this.plan;
+    if (!f && !goals.o0) return 'out';
+    let best = null, least = Infinity;
     exits.forEach((e, i) => {
-      const way = this.to(`x${i}`), p = this.first(part, `x${i}`, x, y, z), end = this.points[this.at.get(this.plan.goals[`x${i}`][0]).i];
+      const goal = `${f ? 'x' : 'o'}${i}`, way = this.to(goal), p = this.first(part, goal, x, y, z), end = f ? this.at.get(goals[goal][0]) : e;
       const t = way.seconds[p.i] + (to ? (Math.hypot(end.x - to.x, end.z - to.z) * 1.3) / PACE : 0);
-      if (t < least) [best, least] = [i, t];
+      if (t < least) [best, least] = [goal, t];
     });
     return best;
+  }
+
+  // The exit that a goal means, or null where it is none.
+  exitOf(goal) {
+    const f = goal[0] === 'x' ? 1 : /^o\d/.test(goal) ? 0 : -1;
+    return f < 0 ? null : { station: this.stations[f].id, exit: Number(goal.slice(1)) };
   }
 
   // Can somebody who comes in there get to a platform without going back below the street?

@@ -8,7 +8,7 @@ export const RAIL = EXIT / 2 + 0.05, MACHINES = [-1.5, 0, 1.5], THICK = 0.13, HA
 export const LANE = 0.75; // from the middle of the gates to that of a lane
 const END = GATES + HALF; // from the door to the end of the railings
 
-const BODY = 0.36; // people keep this far from things: a little more than they are wide
+export const BODY = 0.36; // people keep this far from things: a little more than they are wide
 const TURN = 0.45; // and turn this far from a corner
 const EACH = 0.3; // a way with one turn less may be this much longer
 const PASS = 1.3; // so much room stays beside gates and stairs
@@ -31,7 +31,8 @@ export function endsOf(s) {
   for (const k of [-1, 1]) {
     const taken = gates.filter(([a, , b]) => Math.max(a * k, b * k) > hall.u - deep - PASS).map(([, a, , b]) => [Math.min(a, b) - PASS, Math.max(a, b) + PASS]);
     if (!raised) for (const { u0, v } of stairs) if (u0 * k > 0) taken.push([v - STAIR / 2 - PASS, v + STAIR / 2 + PASS]);
-    if (s.passage) taken.push([-0.1, 0.1]); // the wall between the two halves of that hall
+    if (s.passage?.plan.split) taken.push([-0.1, 0.1]); // the wall between the two halves of that hall
+    for (const [side, a, b] of s.passage?.plan.ends ?? []) if (side === k) taken.push([a - PASS, b + PASS]); // the door of a way on foot
     let from = v0 + 0.12;
     for (const [a, b] of [...taken.sort((p, q) => p[0] - q[0]), [v1 - 0.12, Infinity]]) {
       if (a - from >= 1.2) out.push({ k, from, to: a, deep });
@@ -42,7 +43,7 @@ export function endsOf(s) {
 }
 
 // What people walk around in a hall, as [u0, u1, v0, v1], and the places where they turn.
-function planOf(s) {
+export function planOf(s) {
   const { L } = s, boxes = [], turns = [];
   const box = ([u0, v0], [u1, v1]) => boxes.push([Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)]);
   for (const { at } of gatesOf(s)) {
@@ -87,6 +88,13 @@ function clear(box, p, q, more) {
     to = Math.min(to, Math.max(a, c));
   }
   return from >= to;
+}
+
+// Which of these places see each other, for somebody as wide as people are: the numbers of both. places: [u, v] each.
+export function views(places, boxes) {
+  const out = [];
+  for (let i = 1; i < places.length; i++) for (let k = 0; k < i; k++) if (boxes.every((b) => clear(b, places[i], places[k], BODY))) out.push([k, i]);
+  return out;
 }
 
 const metres = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);

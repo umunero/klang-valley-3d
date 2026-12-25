@@ -13,14 +13,14 @@ import { led, walked } from './walker.js';
 
 const HALL = 21, COLUMN = 0.72;
 const PLACES = [
-  ['beside the usual one', 'KJ14', [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1 }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1 }]],
-  ['beyond the end of the platform', 'KJ14', [{ name: 'D', u: 59, side: -1, out: 1.5, dir: 1 }]],
+  ['beside the usual one', 'KJ19', [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1 }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1 }]],
+  ['beyond the end of the platform', 'KJ19', [{ name: 'D', u: 59, side: -1, out: 1.5, dir: 1 }]],
   ['as the only one, where a column would stand on its bridge', 'AG8', [{ name: 'A', u: -48, side: 1, out: 6.5, dir: -1 }]],
   ['where all columns stand in the middle', 'SP22', [{ name: 'A', u: 40, side: 1, out: 3, dir: -1 }, { name: 'B', u: -37, side: -1, out: 3, dir: 1 }]],
   ['on both sides of one end', 'KJ27', [{ name: 'A', u: 30, side: 1, out: 2, dir: 1 }, { name: 'B', u: 30, side: -1, out: 2, dir: 1 }]],
-  ['one behind the other, and straight on', 'KJ14', [{ name: 'A', u: -30, side: 1, out: 2, dir: 0 }, { name: 'B', u: -42, side: 1, out: 4, dir: -1 }]],
+  ['one behind the other, and straight on', 'KJ19', [{ name: 'A', u: -30, side: 1, out: 2, dir: 0 }, { name: 'B', u: -42, side: 1, out: 4, dir: -1 }]],
   ['with stairs that lead back towards the middle', 'MR9', [{ name: 'A', u: 45, side: 1, out: 1.5, dir: -1 }, { name: 'B', u: -56, side: -1, out: 1.5, dir: 1 }]],
-  ['close to the end of the hall', 'KJ14', [{ name: 'A', u: 20.4, side: 1, out: 2, dir: 1 }, { name: 'B', u: -21.9, side: -1, out: 2, dir: -1 }]],
+  ['close to the end of the hall', 'KJ19', [{ name: 'A', u: 20.4, side: 1, out: 2, dir: 1 }, { name: 'B', u: -21.9, side: -1, out: 2, dir: -1 }]],
 ];
 const made = new Map();
 const station = (code, exits) => {
@@ -93,7 +93,7 @@ test('behind a door right beside the stairs the arrow leads around the railing o
 });
 
 test('with one platform in the middle a door can be anywhere in the side walls', () => {
-  for (const u of [3, -7, 12]) assert.equal(station('KJ14', [{ name: 'A', u, side: 1, out: 3, dir: 1 }]).exits[0].u, u);
+  for (const u of [3, -7, 12]) assert.equal(station('KJ19', [{ name: 'A', u, side: 1, out: 3, dir: 1 }]).exits[0].u, u);
 });
 
 test('no column stands in a gallery or on the bridge behind it', () => {
@@ -156,7 +156,7 @@ test('every place on the galleries and bridges belongs to an exit', () => {
 });
 
 test('the camera knows the ceiling of a gallery', () => {
-  for (const [code, exits, u] of [['AG8', PLACES[2][2], -35], ['KJ14', PLACES[1][2], 50]]) {
+  for (const [code, exits, u] of [['AG8', PLACES[2][2], -35], ['KJ19', PLACES[1][2], 50]]) {
     const s = station(code, exits), v = local(s, s.all.way(s, 0, 0)[4])[1], { x, y, z } = place(s, u, v);
     const roof = s.all.view(x, y, z)?.roof;
     assert.ok(roof > y + 2.2 && roof < y + 2.65, `${code}: ${roof - y}`);
@@ -165,7 +165,7 @@ test('the camera knows the ceiling of a gallery', () => {
 });
 
 test('the guide leads through a far exit, from the train to a shop in the street and back', () => {
-  for (const [code, exits, far] of [['AG8', PLACES[2][2], 'AG12'], ['KJ14', PLACES[0][2], 'KJ20'], ['KJ14', PLACES[1][2], 'KJ20']]) {
+  for (const [code, exits, far] of [['AG8', PLACES[2][2], 'AG12'], ['KJ19', PLACES[0][2], 'KJ20'], ['KJ19', PLACES[1][2], 'KJ20']]) {
     const s = station(code, exits), [e] = s.exits, { network } = s.all, planner = new Planner(network), other = network.stations.find((q) => Object.values(q.codes).includes(far));
     // On the side of the street away from the station: straight on, the stairs of another station can open in the ground.
     const { tx, tz } = s.st, x = e.sx + Math.cos(e.out) * 6 - tz * e.side * 30, z = e.sz + Math.sin(e.out) * 6 + tx * e.side * 30, shop = { x, z, name: 'a shop' };
@@ -258,8 +258,8 @@ test('where two exits leave on one side of a station, neither is in the way of t
     if (kind !== 'under' && exits.some((a) => exits.some((b) => a !== b && a.side === b.side))) assert.deepEqual(blocked(built(Object.values(codes)[0])), [], Object.keys(codes).join());
   }
   // This is how it looks when they are too close: the railing of one bridge stands across the other.
-  assert.notEqual(blocked(station('KJ14', [{ name: 'A', u: 17.5, side: 1, out: 3, dir: -1 }, { name: 'B', u: 21, side: 1, out: 3, dir: 1 }])).length, 0);
-  assert.equal(blocked(station('KJ14', [{ name: 'A', u: 14, side: -1, out: 3, dir: -1 }, { name: 'B', u: 17.4, side: -1, out: 3, dir: 1 }])).length, 0);
+  assert.notEqual(blocked(station('KJ19', [{ name: 'A', u: 17.5, side: 1, out: 3, dir: -1 }, { name: 'B', u: 21, side: 1, out: 3, dir: 1 }])).length, 0);
+  assert.equal(blocked(station('KJ19', [{ name: 'A', u: 14, side: -1, out: 3, dir: -1 }, { name: 'B', u: 17.4, side: -1, out: 3, dir: 1 }])).length, 0);
 });
 
 test('where shared/stations.js says where the exits are, the arrow leads in and out by each of them', () => {

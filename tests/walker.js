@@ -134,6 +134,20 @@ export async function picture(game, to = null) {
 export const below = () => world.underground && world.showDeep, above = () => !world.underground && world.surface.visible;
 export const partOf = (game) => game.travel.foot?.part?.id;
 
+// Where the way of a passage is too narrow for somebody as wide as people are, or leads through a wall or a railing.
+export function tight(passage, wide = 0.3) {
+  const found = new Set(), { underground } = world;
+  passage.links.forEach((list, i) => {
+    for (const { to } of list) {
+      const a = passage.points[i], b = passage.points[to], part = passage.part((a.x + b.x) / 2, (a.y + b.y) / 2, (a.z + b.z) / 2);
+      world.underground = a.y < (part?.top ?? (part?.deep ? Infinity : -Infinity));
+      if ([0.5, 1.5].some((h) => world.solids.sweep(a.x, a.y + h, a.z, b.x, b.y + h, b.z, wide) < 1)) found.add([a.id, b.id].sort().join(' and '));
+    }
+  });
+  world.underground = underground;
+  return [...found].map((s) => `between ${s}`);
+}
+
 export function walkerOf({ low, high, passage, sight, looksInto }) {
   // Somebody who walks through the station, led by the guide or by the signs.
   class Walk {

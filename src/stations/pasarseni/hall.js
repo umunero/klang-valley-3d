@@ -1,15 +1,17 @@
 // The ticket hall of the MRT station Pasar Seni (KG16), the station with the theme "Confluence" (the Gombak and the Klang meet
 // next to it). Looked up on 25 December 2026 in walking videos of the MRT (platform to Petaling Street, MRT to LRT, a 4K walk of
 // August 2026) and in OpenStreetMap; see docs/places/pasarseni.md. Three ways lead out of the hall: A in the east, towards
-// Petaling Street, and B in the west, towards Jalan Sultan Mohamed and the bus hub, both behind ticket gates; and the long arm
-// with Entrance C, which is the way to the LRT and needs no ticket. Station coordinates: u along the platform, it grows to the
-// west (Jalan Sultan Mohamed); v grows to the north.
-// Simplified: the map has no rooms in the hall, so its shops, the lift, the toilets and the customer service are missing, the
-// hall is made of four plain rooms, and the long escalator and the bridge behind Entrance C are only a change of station (job 7a).
+// Petaling Street, and B in the west, towards Jalan Sultan Mohamed and the bus hub, both behind ticket gates; and the arm with
+// Entrance C, which is the way to the LRT and needs no ticket. Its shape is in plan.js, because the way on foot to the LRT leads
+// through it (src/transit/walks/pasarseni.js). Station coordinates: u along the platform, it grows to the west (Jalan Sultan
+// Mohamed); v grows to the north.
+// Simplified: the map has no rooms in the hall, so its shops, the lift, the toilets and the customer service are missing, and the
+// hall is made of five plain rooms.
 
 import { KIND } from '../../world/build.js';
 import { UP, flat } from '../../world/fronts.js';
 import { LAMP, board } from '../parts.js';
+import { PLAN } from './plan.js';
 
 const NIGHT = '#15181d', SIGN = '#22262b', MRT = '#0b8a43';
 const WHITE = 0xf1f2f0, STONE = 0xc9c7c2, BLACK = 0x15171a, TIMBER = 0x57402d, BLUES = [0x1d55c4, 0x3b78dc, 0x143f98, 0x2a68d6];
@@ -65,8 +67,8 @@ export const boards = {
 const east = [-1, 0], west = [1, 0];
 
 // Where the stairs of a well or an exit take room: [u from, to, v from, to].
-export const rect = ({ at: [u, v], dir: [du, dv] }) => {
-  const a = u + du * RUN, c = v + dv * RUN, p = Math.abs(dv) * HALF, q = Math.abs(du) * HALF;
+export const rect = ({ at: [u, v], dir: [du, dv], long = RUN, half = HALF }) => {
+  const a = u + du * long, c = v + dv * long, p = Math.abs(dv) * half, q = Math.abs(du) * half;
   return [Math.min(u, a) - p, Math.max(u, a) + p, Math.min(v, c) - q, Math.max(v, c) + q];
 };
 
@@ -149,57 +151,42 @@ function wave({ b }, { R, u0, u1, v0, v1, plain }) {
   for (let u = u0 + 1.5; u < u1; u += 3) for (let v = v0 + 3; v < v1; v += 5) b.box(u - 0.1, u + 0.1, y(u) - 0.03, y(u) - 0.005, v - 0.1, v + 0.1, 'y');
 }
 
+const [, MIDDLE, , , LAST] = PLAN.rooms, END = MIDDLE[1]; // the paid hall ends at the gates to B
+
 export const hall = {
-  y: 9, high: 4.2,
+  ...PLAN,
   look: { floor: STONE, wall: WHITE, ceiling: 0x3b3f45 },
-  // Unpaid, to A | the paid hall over the platform, with both wells | unpaid, the long way to B | paid, the long arm to C.
-  // [from, to along the platform, from, to across it]
-  rooms: [[-51, -24, 1, 11], [-24, 16, -10, 12], [16, 87, -10, 0], [16, 78, 3, 12]],
-  wells: [
-    { level: 0, at: [8, 5], dir: east, board: 'platform', way: [[9, 0.5]] },
-    { level: 0, at: [-8, -5], dir: west, board: 'platform', way: [[-12, -1]] },
-  ],
-  exits: [
-    { name: 'A', at: [-51, 6], dir: east, board: 'pintuA', way: [[-17, 6], [-30, 6]] },
-    { name: 'B', at: [87, -5], dir: west, board: 'pintuB', way: [[10, -5], [22, -5]] },
-  ],
-  // The way to the LRT: no street, no ticket. For now the stairs change the station.
-  links: [{ name: 'C', at: [78, 7.5], dir: west, board: 'pintuC', way: [[10, 7.5], [30, 7.5]] }],
-  // Places from which one sees into the wings and the arm: in front of the gates and behind them.
-  corners: [[-17, 6], [-30, 6], [0, 0], [9, 0.5], [10, -5], [22, -5], [10, 7.5], [30, 7.5]],
-  // Six gates at each end; the way to A and B leads through the third of them.
-  gates: [{ u: -24, v0: 1, v1: 11 }, { u: 16, v0: -10, v1: 0 }],
   boards: [
-    { at: [-13, 1.6], dir: east, board: 'goEast', w: 3.6, h: 0.98, rear: 'toBC' },
-    { at: [11, 1.6], dir: west, board: 'goWest', w: 3.6, h: 1.3, rear: 'toA' },
-    { at: [-40, 6], dir: west, board: 'trains', w: 2.9, h: 0.9 }, { at: [60, -5], dir: east, board: 'trains', w: 2.9, h: 0.9 }, { at: [62, 7.5], dir: east, board: 'trains', w: 2.9, h: 0.9 },
+    { at: [-9.8, 7], dir: east, board: 'goEast', w: 3.6, h: 0.98, rear: 'toBC' },
+    { at: [9.8, 7], dir: west, board: 'goWest', w: 3.6, h: 1.3, rear: 'toA' },
+    { at: [-40, 6], dir: west, board: 'trains', w: 2.9, h: 0.9 }, { at: [60, -5], dir: east, board: 'trains', w: 2.9, h: 0.9 },
   ],
   marks: [
-    { at: [12.5, 5], dir: west, letters: ['floorB', 'floorC'] }, { at: [38, 7.5], dir: west, letters: ['floorC'] }, { at: [30, -5], dir: west, letters: ['floorB'] }, { at: [75, -5], dir: west, letters: ['floorB'] },
-    { at: [-12, -1], dir: east, letters: ['floorA'] }, { at: [-29, 6], dir: east, letters: ['floorA'] }, { at: [-46, 6], dir: east, letters: ['floorA'] },
+    { at: [12.5, 5], dir: west, letters: ['floorB', 'floorC'] }, { at: [34, 7.5], dir: west, letters: ['floorC'] }, { at: [30, -5], dir: west, letters: ['floorB'] }, { at: [75, -5], dir: west, letters: ['floorB'] },
+    { at: [-12, 5], dir: east, letters: ['floorA'] }, { at: [-29, 6], dir: east, letters: ['floorA'] }, { at: [-46, 6], dir: east, letters: ['floorA'] },
   ],
   // The black stone, the blue shards and the river panels, the white columns, the wave of timber over the paid halls, ticket machines.
   *more(t, { F, R, lit, plain }) {
     const { b } = t;
     b.use(BLACK, KIND.tile, { lit });
-    patch(b, F, -24, 16, -3.15, 3.15);
+    patch(b, F, MIDDLE[0], END, -3.15, 3.15);
     for (const w of hall.wells) frame(b, F, rect(w), 1);
     for (const g of hall.gates) sides(t, F, g, lit);
     yield;
     // The columns stand near both long walls, and in the arm.
-    for (const [u, v] of [[-18, -8.4], [-10, -8.4], [9, -8.4], [-18, 9.6], [-10, 9.6], [0, 9.6], [9, 9.6], [30, 4.4], [46, 4.4], [62, 4.4], [30, 10.6], [46, 10.6], [62, 10.6]]) pillar(t, F, R, u, v, lit);
+    for (const [u, v] of PLAN.posts) pillar(t, F, R, u, v, lit);
     yield;
     // Each long wall has river panels, 6 m wide, between the shards.
-    for (const [v, k, u0, u1, panels] of [[-10, 1, -23, 15, [[-9, -3], [3, 9]]], [12, -1, -23, 15, [[-9, -3], [3, 9]]], [3, 1, 18, 76, [[50, 56]]], [12, -1, 18, 76, [[30, 36]]]]) {
+    for (const [v, k, u0, u1, panels] of [[-10, 1, -23, 19, [[-9, -3], [3, 9]]], [12, -1, -23, 19, [[-9, -3], [3, 9]]], [3, 1, 21, 55, [[44, 50]]], [12, -1, 21, 45, [[30, 36]]]]) {
       yield* shards(t, { F, v, k, u0, u1, rows: plain ? 1 : 2, skip: (a, c) => panels.some(([p, q]) => a < q + 0.5 && c > p - 0.5), lit });
       for (const [a, c] of panels) onWall(t, 'rivers', a, c, F + 1.25, 1.5, v, k);
     }
     yield;
-    wave(t, { R, u0: -22, u1: 16, v0: -8, v1: 10, plain });
-    wave(t, { R, u0: 16, u1: 76, v0: 4.5, v1: 10.5, plain });
+    wave(t, { R, u0: -22, u1: END, v0: -8, v1: 10, plain });
+    wave(t, { R, u0: END, u1: LAST[1] - 1, v0: 4.5, v1: 10.5, plain });
     yield;
     // Ticket machines before the gates, on the wall of each wing.
     machines(t, F, 11, -1, -35, lit);
-    machines(t, F, -10, 1, 19, lit);
+    machines(t, F, -10, 1, END + 3, lit);
   },
 };

@@ -13,6 +13,7 @@ import { glassMaterial, richMaterial } from '../world/materials.js';
 import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
 import * as jamek from './jamekrooms.js';
+import * as walks from './walks/rooms.js';
 import { doorsOf } from './network.js';
 import { passages } from './passage.js';
 import { ROOF, Rooms, roofFrom, roomsOf, waysOut } from './rooms.js';
@@ -112,7 +113,7 @@ export class Stations {
     s.rooms = new Rooms([st], roomsOf(s));
     if (s.passage) {
       if (st.kind !== 'under') s.passage.around = [...s.passage.parts, ...waysOut(s, s.passage.stations.indexOf(st))];
-      jamek.prepare(this, s, s.passage);
+      drawn(s.passage).prepare(this, s, s.passage);
     }
     return s;
   }
@@ -240,7 +241,7 @@ export class Stations {
     if (st.sunken) cutWalls(b, s);
     if (L.stairs.length) yield* stairShafts(b, s);
     yield;
-    if (s.passage) yield* jamek.shell(b, s, s.passage, terrain);
+    if (s.passage) yield* drawn(s.passage).shell(b, s, s.passage, terrain);
     this.put(s, 'outer', meshOf(b, this.solid), this.open);
     if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
     if (g.idx.length) this.put(s, 'outer', meshOf(g, this.glass), this.open, false).renderOrder = 5;
@@ -272,6 +273,7 @@ export class Stations {
     } else {
       yield* platformInside(tools);
       yield* hallInside(tools);
+      if (s.passage && s.stands.length) s.passage.furnish(s.stands);
       if (st.sunken) cutWalls(null, s, tools.wall);
       for (const e of s.exits) {
         yield;
@@ -306,11 +308,12 @@ export class Stations {
     s.inner.boards = signMaterial(map);
     Object.assign(tools, { kit: { railing, sign, bench, poster, escalator, side }, boards: new Signs(), partOf: part });
     yield;
-    if (under) yield* jamek.below(tools, passage);
+    const { below, above, outline } = drawn(passage);
+    if (under) yield* below(tools, passage);
     else {
       const rooms = new Build();
-      yield* jamek.above(tools, rooms, tools.g, passage);
-      jamek.outline(tools, passage);
+      yield* above(tools, rooms, tools.g, passage);
+      outline(tools, passage, this.world.terrain);
       yield;
       this.put(s, 'inner', meshOf(rooms, this.room), group, false);
     }
@@ -633,6 +636,9 @@ export class Stations {
     s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, floors));
   }
 }
+
+// Masjid Jamek has rooms of its own. All other ways on foot are drawn from the pieces of their plan.
+const drawn = ({ plan }) => (plan.legs ? walks : jamek);
 
 // ---------- parts of a station above the ground ----------
 
@@ -1362,7 +1368,7 @@ function* hallInside(t) {
   // Floor and ceiling, with openings for the stairs.
   const holes = L.stairs.map((q) => ({ x: span(q), z: [q.v - STAIR / 2, q.v + STAIR / 2] }));
   const cuts = [...new Set([-U, U, ...(raised ? holes.flatMap((h) => h.x) : [])].filter((x) => Math.abs(x) <= U))].sort((p, q) => p - q);
-  const room = { x0: -U, x1: U, z0: L.v0, z1: L.v1, high, holes: raised ? holes.map((h) => [...h.x, ...h.z]) : [], split: !!s.passage };
+  const room = { x0: -U, x1: U, z0: L.v0, z1: L.v1, high, holes: raised ? holes.map((h) => [...h.x, ...h.z]) : [], split: !!s.passage?.plan.split };
   // Between z0 and z1: from where to where along the hall there is no opening.
   room.clear = (z0, z1) => {
     const out = [];
@@ -1396,7 +1402,7 @@ function* hallInside(t) {
   });
   // Outer walls: a low solid part, glass above, and doorways to the walkways.
   const all = [...s.exits, ...(s.own?.file.doors ?? [])], ways = all.filter((e) => !e.shape?.gallery); // to the street, and to bridges of its own
-  const more = s.passage?.plan.doors ?? []; // on the way on foot to another station
+  const { doors: more = [], ends: through = [] } = s.passage?.plan ?? {}; // on the way on foot to another station
   const doorsAt = (side) => [...ways.filter((e) => e.side === side).map((e) => [e.u - EXIT / 2, e.u + EXIT / 2]), ...more.filter((d) => d[0] === side).map((d) => d.slice(1))];
   for (const side of [-1, 1]) {
     yield;
@@ -1446,15 +1452,15 @@ function* hallInside(t) {
     // Open to the galleries of raised stations, and to the stairs of the others.
     const wide = raised ? EXIT : STAIR, clear = raised ? DOOR : ROOF;
     const wall = (z0, z1, door, usual) => part(t, look.walls, [k * U, y, (z0 + z1) / 2], [-k, 0], { wide: z1 - z0, high, door, end: true }, usual);
-    const gaps = (raised ? s.galleries : L.stairs).filter((q) => Math.sign(q.u0) === k).sort((p, q) => p.v - q.v);
+    const gaps = [...(raised ? s.galleries : L.stairs).filter((q) => Math.sign(q.u0) === k).map(({ v }) => [v - wide / 2, v + wide / 2]), ...through.filter((d) => d[0] === k).map((d) => d.slice(1))].sort((p, q) => p[0] - q[0]);
     for (const q of [...gaps, null]) {
-      const to = q ? q.v - wide / 2 : L.v1, z0 = from;
+      const to = q ? q[0] : L.v1, z0 = from;
       if (to - z0 > 0.1) {
         yield* wall(z0, to, 0, (color = C.panel) => b.use(color, KIND.panel, { night: 0.8 }).box(x - 0.06, x + 0.06, y, top, z0, to, 'xXzZ'));
         t.wall(x, z0, x, to, y - 0.3, top);
       }
       if (!q) break;
-      from = q.v + wide / 2;
+      from = q[1];
       yield* wall(to, from, clear, (color = C.panel) => {
         if (raised) {
           b.use(s.color, KIND.paint, { night: 0.8 });
@@ -1468,7 +1474,7 @@ function* hallInside(t) {
     if (typeof look.ends === 'function' || look.ends === false) continue;
     const f = k > 0 ? 'x' : 'X';
     for (const z of range(L.v0 + 1.6, L.v1 - 1.6, 2.1)) {
-      if (gaps.some((q) => Math.abs(q.v - z) < wide / 2 + 1)) continue;
+      if (gaps.some(([a, c]) => z > a - 1 && z < c + 1)) continue;
       if (n % 3 === 0) {
         const d = x - k * 0.45;
         b.use(look.ends ?? 0x28508c, KIND.paint, { night: 0.7 }).box(d - 0.33, d + 0.33, y, y + 1.85, z - 0.45, z + 0.45);

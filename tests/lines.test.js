@@ -109,9 +109,9 @@ function placed(s, hex = GREEN) {
 // A plate that looks at whoever looks at it: its left end lower than its right one.
 const plate = ({ b }, z = 0.5) => b.use(GREEN).face([[-0.5, 1, z], [0.5, 1, z], [0.5, 1.6, z], [-0.5, 1.3, z]]);
 
-for (const code of ['KJ33', 'KJ14', 'AG12']) {
+for (const code of ['KJ33', 'KJ19', 'AG12']) {
   test(`gates drawn by a file stand behind every door of ${code}, and look into the hall`, () => {
-    const s = built(code, (st) => { if (code === 'KJ14') st.exits = [{ name: 'A', u: 59, side: -1, out: 1.5, dir: 1 }, { name: 'B', u: 0, side: 1, out: 2, dir: 1 }]; }, { inside: { *gates(t) { plate(t, GATES); } } });
+    const s = built(code, (st) => { if (code === 'KJ19') st.exits = [{ name: 'A', u: 59, side: -1, out: 1.5, dir: 1 }, { name: 'B', u: 0, side: 1, out: 2, dir: 1 }]; }, { inside: { *gates(t) { plate(t, GATES); } } });
     const gates = gatesOf(s), seen = placed(s);
     assert.equal(seen.length, gates.length);
     for (const { at } of gates) {
@@ -448,10 +448,10 @@ function kindsOf({ lines: ids = [], codes }) {
 }
 
 test('each kind of station a look is for gets tried', () => {
-  const kinds = (...ids) => [...new Set(kindsOf({ lines: ids }).map((code) => list.find((s) => Object.values(s.st.codes).includes(code))).map((s) => `${s.kind} ${s.L.platforms.length}${s.passage ? ' split' : ''}`))].sort();
+  const kinds = (...ids) => [...new Set(kindsOf({ lines: ids }).map((code) => list.find((s) => Object.values(s.st.codes).includes(code))).map((s) => `${s.kind} ${s.L.platforms.length}${s.passage ? ' with a walk' : ''}`))].sort();
   assert.deepEqual(kinds('MR'), ['high 1', 'high 2']);
-  assert.deepEqual(kinds('AG', 'SP'), ['ground 1', 'ground 2', 'high 1', 'high 2', 'high 2 split']);
-  assert.deepEqual(kinds('KJ'), ['ground 2', 'high 1', 'high 2', 'under 1', 'under 1 split']);
+  assert.deepEqual(kinds('AG', 'SP'), ['ground 1', 'ground 2', 'high 1', 'high 2', 'high 2 with a walk']);
+  assert.deepEqual(kinds('KJ'), ['ground 2', 'high 1', 'high 1 with a walk', 'high 2', 'under 1', 'under 1 with a walk']);
 });
 
 // The same look, but it notes where its corners are (along the platform, up from the rails, across it), and what people cannot walk into.
