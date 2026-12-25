@@ -181,6 +181,52 @@ test('nothing hides the notices at the ends of an escalator', () => {
   }
 });
 
+// The flat pieces between the two ends of a flight that shine by themselves, each as [along the flight, over the way people walk on, across it] of its middle, and how far
+// it reaches from there. (The arrows of the escalators with steel sides shine too, but at the ends.)
+function lights({ b }, f) {
+  const laid = lay(f), out = new Map();
+  for (let i = 0; i < b.idx.length; i += 3) {
+    const c = [0, 1, 2].map((k) => b.idx[i + k]);
+    if (c.some((n) => b.paint[n * 4 + 3] < 120)) continue;
+    const key = Math.floor(Math.min(...c) / 4), q = [0, 1, 2, 3].map((k) => (key * 4 + k) * 3).map((n) => [b.pos[n], b.pos[n + 1], b.pos[n + 2]]), m = [0, 1, 2].map((k) => q.reduce((sum, p) => sum + p[k], 0) / 4);
+    const x = m[0] - f.foot[0], z = m[2] - f.foot[1], s = x * laid.dir[0] + z * laid.dir[1];
+    if (s > 0 && s < laid.long) out.set(key, [s, m[1] - laid.at(s), -x * laid.dir[1] + z * laid.dir[0], Math.max(...q.map((p) => Math.hypot(p[0] - m[0], p[1] - m[1], p[2] - m[2])))]);
+  }
+  return [...out.values()];
+}
+
+test('beside every step of an escalator is a small light, on both sides, right where the steel begins', () => {
+  for (const f of [LONG, SHORT, SLANT]) {
+    const all = lights(alone(escalator, f), f), { long } = lay(f);
+    for (const k of [-1, 1]) {
+      const row = all.filter(([, , q]) => q * k > 0).sort((p, r) => p[0] - r[0]);
+      assert.ok(Math.abs(row.length - long / 0.4) < 4, `${row.length} lights along ${long.toFixed(1)} m`);
+      for (const [s, h, q, r] of row) assert.ok(h > 0.08 && h < 0.17 && Math.abs(q) > 0.48 && Math.abs(q) < 0.5 && r < 0.025, `at ${s.toFixed(2)}: ${h.toFixed(3)} m over the steps, ${q.toFixed(3)} m from their middle, ${r.toFixed(3)} m large`);
+      row.slice(1).forEach(([s], i) => assert.ok(Math.abs(s - row[i][0] - 0.4) < 0.01, 'one for each step'));
+    }
+    assert.equal(lights(alone(escalator, f, { plain: true }), f).length, 0, 'weak devices have none');
+  }
+});
+
+test('in the round glass end of an escalator sit a small hub and a steel rail under the rubber, and no wheel', () => {
+  const { faces } = stage((t) => escalator(t, LONG)), { long } = lay(LONG);
+  // Whether something hides the glass at a place, for who looks from the steps (-1) or from beside the escalator (1).
+  const hidden = (s, y, k, from) => faces.some(({ p, n }) => {
+    const [a, b, c] = p.map(([x, h, z]) => [x - LONG.foot[0], h, (z - LONG.foot[1]) * k]), d = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    if (n[2] * k * from < 0.5 || [a, b, c].some((q) => Math.abs(q[2] - 0.6) > 0.09)) return false;
+    const q = ((s - a[0]) * (c[1] - a[1]) - (y - a[1]) * (c[0] - a[0])) / d, r = ((b[0] - a[0]) * (y - a[1]) - (b[1] - a[1]) * (s - a[0])) / d;
+    return q >= 0 && r >= 0 && q + r <= 1;
+  });
+  for (const [s, y, d] of [[-2.32, LONG.y0 + 0.5, -1], [long + 2.32, LONG.y1 + 0.5, 1]]) for (const k of [-1, 1]) for (const from of [-1, 1]) for (const a of [-1.3, -0.7, 0, 0.6, 1.2]) {
+    const at = (r) => hidden(s + d * r * Math.cos(a), y + r * Math.sin(a), k, from), where = `at ${s.toFixed(1)}, side ${k}, from ${from}, ${a} round`;
+    assert.ok(at(0.02), `the hub ${where}`);
+    for (const r of [0.08, 0.15, 0.22, 0.3, 0.34]) assert.ok(!at(r), `clear glass ${r} m from the hub, ${where}`);
+    for (const r of [0.39, 0.41, 0.45]) assert.ok(at(r), `the steel rail and the rubber on it, ${r} m from the hub, ${where}`);
+  }
+  // The steel goes on along the whole handrail.
+  for (const s of [0, long / 3, long / 2, long]) for (const k of [-1, 1]) for (const from of [-1, 1]) assert.ok(hidden(s, lay(LONG).at(s) + 0.89, k, from) && !hidden(s, lay(LONG).at(s) + 0.6, k, from), `at ${s.toFixed(1)}`);
+});
+
 test('weak devices get much less to draw', () => {
   const full = alone(escalator, LONG), plain = alone(escalator, LONG, { plain: true });
   assert.ok(plain.b.idx.length < full.b.idx.length * 0.6, `${plain.b.idx.length / 3} of ${full.b.idx.length / 3} triangles`);

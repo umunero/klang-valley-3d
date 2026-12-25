@@ -157,6 +157,17 @@ export const boards = {
   liftSign: plate([{ icon: 'lift', text: 'Lif', sub: 'Lift' }], size(0.9, 0.3)),
   // The lift to the street: over its door, and beside it how far below the street one is.
   liftUp: plate([{ way: 'up', icon: 'lift', text: 'Aras Jalan', sub: 'Street Level' }], size(1.28, 0.33)),
+  // On the last column before the Low Yat gates: two people in a lift, behind a dark cap with an arrow.
+  liftFlag: { ...size(0.5, 0.31), paint(g, w, h) {
+    const ink = '#15181d', cap = w * 0.7, x = w * 0.16, y = h * 0.2, right = w * 0.58, foot = h * 0.82;
+    ground(g, w, h, '#dfe1de', '#dfe1de');
+    g.fillStyle = '#23262b'; g.fillRect(cap, 0, w - cap, h);
+    g.save(); g.translate((cap + w) / 2, h / 2); g.rotate(-Math.PI / 2); pointer(g, -h * 0.16, h * 0.16, 0, h * 0.09, '#ffffff'); g.restore();
+    g.fillStyle = ink; g.fillRect(x, y, right - x, h * 0.05); g.fillRect(x, y, w * 0.02, h * 0.2); g.fillRect(right - w * 0.11, y, w * 0.11, foot - y);
+    figure(g, w * 0.225, h * 0.6, h * 0.46, ink); figure(g, w * 0.375, h * 0.6, h * 0.46, ink);
+    g.fillStyle = '#dfe1de';
+    for (const k of [-1, 1]) { g.beginPath(); g.moveTo(right - w * 0.055, h * (0.51 + k * 0.1)); g.lineTo(right - w * 0.09, h * (0.51 + k * 0.03)); g.lineTo(right - w * 0.02, h * (0.51 + k * 0.03)); g.fill(); }
+  } },
   b1: { ...size(0.44, 0.34), paint(g, w, h) { ground(g, w, h, '#dfe1de', '#2b2e32'); words(g, 'B1', w / 2, h * 0.53, h * 0.66, '#15181d', w * 0.8); } },
   // On the wall beside the ways up: what one finds there.
   nearA: nearby('Pintu A', LISTS.A), nearD: nearby('Pintu D', LISTS.D), nearE: nearby('Pintu E', LISTS.E),
@@ -340,8 +351,9 @@ export const SLATS = { u0: -24.5, u1: 21.6, v0: -12, v1: COLUMNS.v - 0.45, color
 const LINE = { at: -0.77, every: COLUMNS.every / 3 }, STRIP = 1.3;
 const stretch = (u0, u1, v0, v1) => { const at = (k) => LINE.at + LINE.every * k; return { u0: at(Math.ceil((u0 - LINE.at) / LINE.every) - 0.5), u1: at(Math.floor((u1 - LINE.at) / LINE.every) + 0.5), v0, v1, every: LINE.every, joint: 0.03 }; };
 const BEAM = [COLUMNS.v - 0.45, COLUMNS.v + 0.45], SECOND = [-8.7, -7.5]; // over the columns, and before the box of Pintu D
-// The lamps: the first one, how far from one to the next along the hall and across it, and how many.
-export const SPOTS = { first: [SLATS.u0 + (SLATS.u1 - SLATS.u0) / 48, -11], every: [(SLATS.u1 - SLATS.u0) / 24, 2.4], many: [24, 4] };
+// The lamps: the first one, how far from one to the next along the hall and across it, and how many. In the film one hangs every 2.26 m. [M]
+const SPOT = (SLATS.u1 - SLATS.u0) / 20;
+export const SPOTS = { first: [SLATS.u0 + SPOT / 2, -11], every: [SPOT, 2.4], many: [20, 4] };
 const lamps = Array.from({ length: SPOTS.many[0] * SPOTS.many[1] }, (_, i) => ({ at: [SPOTS.first[0] + Math.floor(i / 4) * SPOTS.every[0], SPOTS.first[1] + (i % 4) * SPOTS.every[1]] }));
 
 // Escalators arrive here, and the stair behind the gates: the railings are open.
@@ -685,6 +697,7 @@ function* onWalls(t) {
   // On the column before those.
   plateOn(t, { u: PILLARS.at(-2)[0] - COLUMNS.long / 2 - 0.03, v: PILLARS.at(-2)[1], turn: EAST, y: 1.55, w: 0.42, h: 0.7, name: 'keepToken' });
   frame(t, F, { u: LISTED[0], v: LISTED[1] + COLUMNS.wide / 2 + 0.004, turn: NORTH, w: 1.25, h: 1.57, y: 0.72, name: 'directory' });
+  flag(t, F, { u: 23.35, v: COLUMNS.v - COLUMNS.wide / 2, turn: SOUTH, names: ['blank', 'liftFlag'], y: 2.55, long: 0.48, h: 0.3 });
   // The toilets, and the notice on the column opposite.
   const { door, v } = TOILETS;
   doors(t, F, { u: door, v, turn: NORTH, n: 1, color: 0xb9bec2 });

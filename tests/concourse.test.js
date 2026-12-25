@@ -146,6 +146,17 @@ test('the hall is built in short steps, or the picture stands still on weak phon
   assert.ok(steps.length > 60 && Math.max(...steps) < 1300, `${Math.max(...steps)} triangles in one step, step ${steps.indexOf(Math.max(...steps))} of ${steps.length}`);
 });
 
+test('a small sign on the last column before the Low Yat gates tells who comes up from the trains that the lift to the street is straight on', () => {
+  const put = stage((t) => concourse({ ...t, rooms: t.signs })).boards.filter(({ name }) => name === 'liftFlag');
+  assert.equal(put.length, 1);
+  const [{ corners }] = put, column = COLUMNS.hall.find((u) => u > 20 && u < 25), wall = COLUMNS.v - COLUMNS.wide / 2;
+  for (const [u, y, v] of corners) {
+    assert.ok(Math.abs(u - column) < COLUMNS.long / 2 && v < wall && v > wall - 0.6, `at ${u.toFixed(2)}, ${v.toFixed(2)}`);
+    assert.ok(y > HALL + 2.4 && y < HALL + 2.95, `${(y - HALL).toFixed(2)} m over the floor`);
+  }
+  assert.ok(corners[0][2] < corners[1][2] - 0.3, 'one reads it walking to the gates, from left to right');
+});
+
 test('no board of the hall has the name of one on the platforms: they share a picture', () => {
   assert.deepEqual(Object.keys(boards).filter((name) => name in rooms), []);
 });
