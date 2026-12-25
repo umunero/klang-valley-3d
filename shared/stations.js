@@ -123,6 +123,14 @@ export const SITES = [
       [[175.4, 1139.5], [168.6, 1129.7], [167.2, 1121.6], [173.1, 1114.9], [176.5, 1110.1], [182.6, 1102], [188.2, 1100.3], [238.9, 1095.7], [239.4, 1101.5], [189.4, 1106], [186.1, 1107], [183.3, 1109.5], [181.1, 1113.5], [179.7, 1118.2], [177.7, 1120], [174.9, 1120.8], [173, 1123.9], [174.1, 1127.5], [177.8, 1133.6], [180.2, 1136.2]],
     ],
   },
+  {
+    // Imbi: the monorail station over Jalan Imbi, and Berjaya Times Square. See docs/places/imbi.md.
+    id: 'imbi', codes: ['MR5'],
+  },
+  {
+    // Hang Tuah: the LRT and the monorail station, the link between them, and LaLaport. See docs/places/hangtuah.md.
+    id: 'hangtuah', codes: ['AG9', 'SP9', 'MR4'],
+  },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
