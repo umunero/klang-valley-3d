@@ -78,7 +78,7 @@ Triangles of the two files (`tests/stations.test.js`): the LRT file 6,916 far an
 | TBS entrance | C, G | A glass wall 13 m wide in the south-east face at the end of the bridge, a white canopy and the blue plate "TERMINAL BERSEPADU SELATAN", a board "Bus tickets", a wall of collision at the glass (people stop 0.4 m from it) | The doors do not open: the way ends at the doors, as the task says. |
 | TBS canopy | C, SV | A white canopy of 9.4 m height over the west end on round columns (outline of the map with 12 corners), two inner rows of columns, radial tubes | The real canopy is a tubular steel truss and larger [C]. |
 | The map's ramps of TBS | the map | **Left as they are**: the covered ramps and the flyovers of the map stay | Two ramps meet the bridge in the air at the tower; there is no connection, only a near miss. |
-| Streets | OSM | A post at each exit, two bus stops of OSM (one beside the car park) | Not built: the taxi lane ("TEKSI SAHAJA" is a board in the file, not placed), the bus bays, the yellow paving, the names of the roads. |
+| Streets and signs | OSM, C, G | A post at each exit, two bus stops of OSM (one beside the car park); **a taxi lane** under the south-east face of TBS: a lean-to roof of 36 m on thin posts with a yellow edge, the board "TEKSI SAHAJA", yellow paving along the kerb; **signs hang under the roof of the bridges** at the join, where one has to choose: "Straight on: Bus terminal TBS / Left: KLIA Transit", the same the other way, "Left: Bus terminal TBS / Right: LRT Bandar Tasik Selatan" at the end of the footbridge, and "Straight on: KLIA Transit" for the way back | The wording is ours, in plain letters; real signs are different [R]. Not built: the bus bays, the road names, the yellow paving anywhere else. |
 | Menara KK | Sat | The "shop" of 8,151 m² on the east side of the car park is drawn as an office block (`style`), without the made-up shops | Its look is that of the offices of the game, not the real glass front. |
 
 ### Exits as built
@@ -113,7 +113,7 @@ the door of TBS (through the join), and back: every point at the height of the f
 
 ## What was not done
 
-- The tower of glass at the corner of TBS, the bus bays, the taxi lane, the yellow paving, the road names.
+- The tower of glass at the corner of TBS, the bus bays, the road names, yellow paving other than at the taxi lane.
 - The second entrance of KLIA Transit at the end of its footbridge.
 - The inside of TBS and the KTM part of the bridge (no KTM).
 - Real phone, Safari, Firefox, `npm run check:devices` (by order of the lead).

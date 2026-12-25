@@ -10,8 +10,8 @@ Branch `place-bandar-tasik-selatan`, cut from `main`. No pull request was opened
 | `src/stations/bandartasikselatan.js` | The LRT station SP15: `shell` (the platform vault), the bridge to TBS, TBS with its canopy, the piers (`far`), the post and the bus stops (`near`), one door in the hall (`doors`) |
 | `src/stations/bandartasikselatanerl.js` | The KLIA Transit station KT2: `shell` (grey vaults), the footbridge and its piers (`far`), a post and two signposts (`near`), one door (`doors`). One station has one look, so this is a second file |
 | `src/stations/bandartasikselatan/plan.js` | Where things stand, in metres of the world: the lines of the bridges (a test compares them with `shared/stations.js`), the piers, the doors, TBS. No looks in it |
-| `src/stations/bandartasikselatan/bridge.js` | The covered bridge, made of straight pieces with mitred corners, and its piers |
-| `src/stations/bandartasikselatan/tbs.js` | The block of TBS, its entrance, its canopy |
+| `src/stations/bandartasikselatan/bridge.js` | The covered bridge, made of straight pieces with mitred corners, its piers, and `hang()`: a sign that hangs under the roof with a board on each face |
+| `src/stations/bandartasikselatan/tbs.js` | The block of TBS, its entrance, its canopy, the taxi lane (`taxi()`, in `near`) |
 | `src/stations/bandartasikselatan/vault.js` | The barrel vault over a platform, with columns (both stations use it with other colours) |
 | `shared/stations.js`, entries `bandartasikselatan` and `bandartasikselatanerl` | Exits, `hide`, `style`, `drop`, `cut`, `move` and the `links`; before the entry `klia-t1` |
 | `tests/bandartasikselatan.test.js` | 12 tests: exits, the guide's ways, doors, links, piers, the walks over the bridges |
@@ -69,6 +69,8 @@ From the hall of SP15 to TBS is 174 m, from KT2 to TBS 139 + 78 = 217 m, and fro
 platform, stairs, hall, **gates of the door**, door, bridge. The test `tests/bandartasikselatan.test.js` ("people walk from every platform over the bridges to the door of TBS and back")
 has the function `viaDoor()`: the way from a door to a platform, made with the same functions as `Stations.way()` (`stairs`, `foot`, `inHall`, `climb`). It is the way that the guide would take
 for a door. It walks, in both directions, on both platforms of both stations, with the floors of the bridges put into the test world like a tile does it.
+
+**Signs on the way.** Four boards hang under the roof of the bridges (`hang()` in `bridge.js`): 10 m before the join on the way to TBS ("Straight on: Bus terminal TBS / Left: KLIA Transit"), 6 m after it on the way back ("Straight on: LRT Bandar Tasik Selatan / Right: KLIA Transit"), and one on the footbridge 8 m before the join, with the choice on the way in ("Left: Bus terminal TBS / Right: LRT Bandar Tasik Selatan") and "Straight on: KLIA Transit" on the way back. The guide of C can use the same words.
 
 **Where a walk between the stations changes direction or level:** at J the footbridge from KT2 (heading north-east) meets the long bridge (north-west to south-east) at a right angle, a T:
 towards TBS one turns left, towards SP15 right. From the hall of SP15 the floor goes down 3.2 m (under 3 %) to the foot of the stairs at 109 m, and then up 4.5 m (two flights and a

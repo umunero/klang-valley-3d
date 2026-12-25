@@ -5,7 +5,7 @@
 
 import KT from './lines/klia.js';
 import { pylon, signpost } from './parts.js';
-import { HALF, LOOK, bridge, piers } from './bandartasikselatan/bridge.js';
+import { HALF, LOOK, bridge, hang, piers } from './bandartasikselatan/bridge.js';
 import { DOORS, ERL_BRIDGE, ERL_PIERS } from './bandartasikselatan/plan.js';
 import { vault } from './bandartasikselatan/vault.js';
 
@@ -17,12 +17,16 @@ const boards = {
   post: { text: 'ERL', sub: ['KLIA Transit', 'to the airport'], ink: '#ffffff', back: '#a3147a', w: 256, h: 640 },
   toLRT: { text: 'LRT Bandar Tasik Selatan', sub: 'Sri Petaling Line', ink: '#ffffff', back: '#1d4e9f', w: 520, h: 120 },
   toTBS: { text: 'Bus terminal TBS', sub: 'Terminal Bersepadu Selatan  ·  LRT', ink: '#ffffff', back: '#a3147a', w: 520, h: 120 },
+  // The sign under the roof of the footbridge, 8 m before it ends in the long bridge: two ways to choose from on the way in, the station on the way back.
+  atJoin: { text: 'Left: Bus terminal TBS', sub: 'Right: LRT Bandar Tasik Selatan', ink: '#ffffff', back: '#1d4e9f', w: 640, h: 131 },
+  toKLIA: { text: 'Straight on: KLIA Transit', sub: 'Airport  ·  KL Sentral', ink: '#ffffff', back: '#a3147a', w: 640, h: 131 },
 };
 
 function* far(t) {
   // The footbridge ends at the wall of the bridge of the LRT, 2 m short of its middle line.
   for (const [i, piece] of ERL_BRIDGE.entries()) yield* bridge(t, piece, LOOK, i === ERL_BRIDGE.length - 1 ? { trimTo: HALF + 0.25 } : {}); // the last piece ends at the wall of the other bridge
   piers(t, ERL_PIERS, ERL_BRIDGE);
+  hang(t, ERL_BRIDGE[1], 0, 0.7, 'atJoin', 'toKLIA');
 }
 
 function* near(t) {

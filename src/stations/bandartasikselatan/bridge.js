@@ -5,7 +5,7 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat, mix } from '../../world/fronts.js';
-import { LAMP } from '../parts.js';
+import { LAMP, board } from '../parts.js';
 
 export const HALF = 1.75; // the glass walls stand this far from the middle of the bridge
 
@@ -122,4 +122,17 @@ export function piers(t, list, lines) {
     }
     b.beam([x - az * (apart + 1.9), y - 0.5, z + ax * (apart + 1.9)], [x + az * (apart + 1.9), y - 0.5, z - ax * (apart + 1.9)], 0.9, 0.5);
   }
+}
+
+// A sign that hangs under the roof across the bridge, in piece i of `line`, a part s (0 to 1) of the way along it. `ahead` is read by people who walk
+// along the line, `behind` by people who come the other way (a name of a board, or null for a side that stays bare). The boards are 2.2 m wide, 0.45 m high.
+export function hang(t, line, i, s, ahead, behind, { w = 2.2, h = 0.45, drop = 0.75 } = {}) {
+  const { b } = t, pts = plan(t, line), [dx, dz] = unit(pts[i + 1].x - pts[i].x, pts[i + 1].z - pts[i].z), [nx, nz] = [dz, -dx];
+  const P = (o, y, d = 0) => { const [x, py, z] = at(pts, i, s, 0, y); return [x + nx * o + dx * d, py, z + nz * o + dz * d]; };
+  const y1 = 2.8 - drop, y0 = y1 - h;
+  b.use(0x3b4046, KIND.steel, { night: 0.5 });
+  for (const k of [-1, 1]) b.beam(P(k * (w / 2 - 0.12), 2.8), P(k * (w / 2 - 0.12), y1), 0.04, 0.04);
+  for (const y of [y0, y1]) b.beam(P(-w / 2, y), P(w / 2, y), 0.05, 0.05);
+  if (ahead) board(t, ahead, [P(w / 2, y0, -0.03), P(-w / 2, y0, -0.03), P(-w / 2, y1, -0.03), P(w / 2, y1, -0.03)]);
+  if (behind) board(t, behind, [P(-w / 2, y0, 0.03), P(w / 2, y0, 0.03), P(w / 2, y1, 0.03), P(-w / 2, y1, 0.03)]);
 }

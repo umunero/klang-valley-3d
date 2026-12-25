@@ -6,6 +6,7 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, area, flat, front, mix, slab } from '../../world/fronts.js';
+import { tactile } from '../parts.js';
 import { TBS } from './plan.js';
 
 const WHITE = 0xeceeed, GREY = 0xc4c8ca, SOFFIT = 0x676d72, GREEN = 0x6d9b95, GLASS = 0xa9c8d0, CONCRETE = 0xb4b2ab;
@@ -137,4 +138,25 @@ export function* canopy(t) {
     const [x, z] = rim[i], [mx, mz] = [mix(x, cx, 0.6), mix(z, cz, 0.6)];
     b.beam([mx, y(mx, mz) - 0.6, mz], [x, y(x, z) - 0.6, z], 0.16, 0.2);
   }
+}
+
+// The taxi lane: a lean-to roof of 36 m under the south-east face, east of the entrance, on thin posts, with a yellow edge, the board "TEKSI SAHAJA" and a strip of yellow
+// paving along the kerb (pictures on Wikimedia Commons, 2016 to 2025). The roof leans on the front of the block; people walk under it.
+export function* taxi(t) {
+  const { b, wall, signs, move, part, ground } = t, S1 = AT_DOOR - 14, S0 = S1 - 36, O0 = -0.8, O1 = 4.2, top = 3.4, base = ground(...E), y = base + top;
+  b.use(0xdfe3e4, KIND.paint, { night: 0.5, lit: 0.1 });
+  slab(b, FACE, S0, S1, y, y + 0.16, O0, O1);
+  b.use(0xf2c40e, KIND.paint, { night: 0.6, lit: 0.1 });
+  slab(b, FACE, S0, S1, y - 0.12, y + 0.5, O1, O1 + 0.1);
+  yield;
+  b.use(0x8d959a, KIND.steel, { night: 0.5 });
+  for (let s = S0 + 0.8; s < S1; s += 6) {
+    const [x, , z] = at(s, O1 - 0.25, 0), g = ground(x, z);
+    b.tube([x, g - 0.3, z], [x, y, z], 0.07, 0.07, 8, false);
+    wall(x - 0.07, z - 0.07, x + 0.07, z + 0.07, g - 0.5, y);
+  }
+  const mid = (S0 + S1) / 2, q = (s, h) => move(...at(s, O1 + 0.16, y + h));
+  signs.add([q(mid + 1.8, 0.62), q(mid - 1.8, 0.62), q(mid - 1.8, 1.62), q(mid + 1.8, 1.62)], part('taxi'));
+  const [x0, , z0] = at(S0, O1 + 1.1, 0), [x1, , z1] = at(S1, O1 + 1.1, 0);
+  tactile(t, [[x0, z0], [x1, z1]]);
 }

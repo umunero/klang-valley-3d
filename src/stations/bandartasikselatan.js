@@ -7,10 +7,10 @@
 
 import AMPANG from './lines/ampang.js';
 import { busStop, pylon } from './parts.js';
-import { LOOK, bridge, piers } from './bandartasikselatan/bridge.js';
+import { LOOK, bridge, hang, piers } from './bandartasikselatan/bridge.js';
 import { DOORS, JOIN, LRT_BRIDGE, LRT_PIERS } from './bandartasikselatan/plan.js';
 import { vault } from './bandartasikselatan/vault.js';
-import { BOARDS as TBS_BOARDS, block, canopy } from './bandartasikselatan/tbs.js';
+import { BOARDS as TBS_BOARDS, block, canopy, taxi } from './bandartasikselatan/tbs.js';
 
 // The look of the line (the hall, the platform, the boards) stays; the building outside is made here. Its list of codes is the line's, not ours.
 const line = { ...AMPANG };
@@ -23,6 +23,9 @@ const boards = {
   bus: { text: 'LRT Bandar Tasik Selatan', back: '#1d4f91', w: 640, h: 54 },
   busPost: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
   post: { text: 'LRT', sub: ['Bandar Tasik', 'Selatan'], ink: '#ffffff', back: '#1d4f91', w: 256, h: 640 },
+  // The signs under the roof of the bridge, where the footbridge of KLIA Transit comes in from the left. One is read on the way to TBS, one on the way back.
+  toTBSat: { text: 'Straight on: Bus terminal TBS', sub: 'Left: KLIA Transit', ink: '#ffffff', back: '#1d4e9f', w: 640, h: 131 },
+  toLRTat: { text: 'Straight on: LRT Bandar Tasik Selatan', sub: 'Right: KLIA Transit', ink: '#ffffff', back: '#1d4e9f', w: 640, h: 131 },
 };
 
 // The island platform lies under a white vault of corrugated sheet on white steel arches, on blue round columns with a red band (photos, 2026).
@@ -39,6 +42,9 @@ function* far(t) {
   const gaps = [[JOIN[0], JOIN[1], 2.5, 1]];
   for (const piece of LRT_BRIDGE) yield* bridge(t, piece, LOOK, { gaps });
   piers(t, LRT_PIERS, LRT_BRIDGE);
+  // Signs at the join: 10 m before it on the way to TBS, 6 m after it on the way back.
+  hang(t, LRT_BRIDGE[1], 1, 0.46, 'toTBSat', null);
+  hang(t, LRT_BRIDGE[1], 2, 0.5, null, 'toLRTat');
 }
 
 function* near(t) {
@@ -50,6 +56,7 @@ function* near(t) {
   yield;
   if (t.plain) return;
   busStop(t, 49.5, 9036.7, 2.2, 'bus', { buses: 'busPost' });
+  yield* taxi(t);
 }
 
 export default {
