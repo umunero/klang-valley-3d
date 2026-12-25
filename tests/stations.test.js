@@ -123,7 +123,7 @@ function around(px, pz) {
   return out;
 }
 
-const [bb] = files;
+const bb = files.find((f) => f.id === 'bukitbintang'); // not the first: other places sort before it
 const KG = stationOf('KG18A'), MR = stationOf('MR6');
 const real = new Network(transit).stations;
 const HOUSES = { A: [-5.3, 14.5], C: [-5, 33], D: [-14.5, 13.5], E: [-5.4, 13.5], F: [-5, 6.5] };
