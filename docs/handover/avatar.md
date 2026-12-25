@@ -1,148 +1,146 @@
 # The avatar (job 9a): notes of B5, 25 December 2026
 
-Branch `avatar`. The owner said "One is enough": one avatar for everybody, no choice in the game, no menu. **The owner has not chosen yet**
-which of three drafts it is. All three are in the branch, so that he can choose. After the answer the other two are taken out of the code
-(see "What happens after the choice").
+Branch `avatar`. The owner said "One is enough": one avatar for everybody, no choice in the game, no menu. He chose **the traveller**:
+an older man in a batik shirt, with glasses, a moustache, grey hair, a camera on a strap and a watch. The other two drafts (A a student
+with a hood and a backpack, B an office worker with a tudung) are deleted from the code. `?avatar=` is gone from `Player`.
+
+**Where the other two are.** The last commit that has all three looks is `835a39b` ("Avatar round 2"); `c1fba2c` is the one before it.
+
+```bash
+git show 835a39b:src/life/avatar-dress.js   # LOOKS.student, LOOKS.office, LOOKS.traveller and their pieces
+git show 835a39b:src/life/avatar.js         # the painted details: youngDress(), womanDress(), uStyle
+git checkout 835a39b -- dev/avatar.js tests/avatar.test.js   # the viewer and the tests that know the three
+```
 
 ## What is built
 
 A new body for the player, in one piece. The crowd (`people.js`) keeps its old dolls, they are not touched and are still off
-(`people` and `cars` are 0).
+(`people` and `cars` are 0). The viewer shows one of them as "before".
 
 - **One skinned mesh.** The skin bends at neck, shoulders, elbows, wrists, fingers, hips, knees and ankles. Every corner knows two bones
   and how much it follows the second one. One drawing, 27 bones.
-- **Looks:** hands with four fingers and a thumb, a face with nose, lips, eyes, brows and ears, hair with a shape, clothes with collar, hem and
-  cuffs, shoes with soles, and things people carry (backpack, bag, camera).
-- **Three drafts** (`LOOKS` in `src/life/avatar-dress.js`):
-  A **student**, a young man with headphones, a teal hooded jacket, a backpack.
-  B **office**, a woman with a headscarf, a long white blouse, a card on a ribbon, a bag in the hand.
-  C **traveller**, an older man in a batik shirt with a camera on a strap and glasses.
+- **The traveller** (`LOOKS.traveller` in `src/life/avatar-dress.js`): hands with four fingers and a thumb, a face with nose, lips, eyes, brows,
+  ears and a moustache, hair with a shape, glasses, a batik shirt, khaki trousers, brown shoes with a pale sole, a watch on the left wrist, a camera
+  on a strap.
 - **Movement** (`src/life/rig.js`, all worked out on the processor, about 2 microseconds for one update on the Mac):
   - the feet roll heel to toe, hips and shoulders turn against each other, arms swing against the legs;
   - standing: the feet are a little apart with the toes a little out, the weight is on one leg (the hips go over it and tilt, the shoulders tilt
     the other way, the other knee is bent and forward) and changes legs every 5 to 15 seconds; the arms hang close with the elbows a little bent
     and the palms inwards; the head looks around; after 5 seconds of standing still the phone comes out (12 s out of every 22 s), never while
     walking, in the air or in a moving train;
-  - running, jumping (arms up, one knee up), landing (sinks and comes up), stairs (knee comes up higher, leans forward);
+  - running (the hands are loose fists), jumping (arms up, one knee up), landing (sinks and comes up);
+  - stairs: **going up**, the knee comes up higher and the body leans forward; **going down**, the steps are shorter, the knee does not lift so
+    high and the leg that takes the weight bends (`dn` in `Rig.leg()`, worked out from how fast the ground goes down under the feet);
   - sitting: the hands lie on the thighs, the feet stand flat on the floor;
   - in a train that moves, the avatar works out from its own motion that the floor goes faster than the feet: legs wide apart, a hand holds on
     above (a bar along the way the train goes, the fingers close round it), the body leans into braking and starting. It lets go when the train
     stops. A walking person on a train holds on too, and the hand slides on the rail.
 
+## The shirt
+
+The shirt is seen from behind all the time, so most of the work is there. All in `src/life/avatar-dress.js` (`shirt()`, `sleeves()`, `collar()`)
+and `src/life/avatar.js` (`outfit()`, the batik).
+
+- **Shape.** It hangs loose from the chest, no belt. The hem is lowest in front and behind and 6 cm higher at the sides, and on strong devices
+  there is a short slit in each side seam (`curve` and `slit` in `shirt()`, made with `floor` in `Mesh.tube()`). A few soft folds, 5 mm
+  (`folds`, `dent` with negative numbers). 32 sides on strong devices, 18 on the weak level.
+- **Collar.** A band round the neck and a part that folds over it, a little wider at the bottom, open in a V in front (`collar()`).
+- **Sleeves.** Short, 13 mm wider at the end than the arm, with a turned hem (a short band, a little thicker). The cuff stitches are painted.
+- **The print.** Flowers with five petals (one petal up), a pale ring and a dark heart, in gold; pointed olive leaves with a rib; buds at the
+  corners; small cream dots. Dark brown ground. Every cell has a size of its own (a hash of the cell). It goes round the body in **whole cells**
+  (8 round the body, 4 round a sleeve, 3 round the collar) and is mirrored at the front and at the back, so there is no seam anywhere.
+  The slots are all used, so the part that a vertex belongs to is added to the slot number: `SLEEVE` (+12) and `COLLAR` (+24) in
+  `avatar-shape.js`. The shader takes the colour with `mod 12` and the part with `floor(slot / 12)`.
+- **Painted:** the placket with two lines of stitches and the buttons (not on the weak level, they are `fine`), a pocket, the seam of the yoke
+  across the back, the side seams, the stitches of the sleeve hem and of the collar.
+
+## The person
+
+- **Face** (`head()` in `avatar-shape.js`, `faceOf()` in `avatar.js`): a gentle smile (the corners of the mouth are 3 mm higher, in the lips and
+  in the painted mouth line: `face.smile`, `sm`), an upper lip with a bow (nine places along each lip), a light in the eyes, thin brows, lines on the
+  forehead and from the nose to the mouth, bags under the eyes, a little stubble.
+- **Moustache:** grey, 3 to 6 mm out from the face, thick in the middle and low at the corners (`moustache()`, about 110 triangles). On the weak
+  level it is only painted.
+- **Glasses:** rounded rectangles with a frame of 2 mm (`glasses()`). Not on the weak level (the eyes and brows are painted there).
+- **Hair:** grey, more on top, brushed forward and to one side (`sweep` in `dome()`); thin on the crown (a little scalp shows); it fades into
+  the skin at its lower edge (in the shader, so there is no hard line like a cap).
+- **Watch:** a dark strap and a round silver case on the back of the left wrist (`watch()`; not on the weak level).
+- **Shoes:** brown, with a pale thick sole and laces (the laces are not on the weak level).
+
 ## Files
 
 | File | What |
 | --- | --- |
-| `src/life/rig.js` | The skeleton: 27 bones, angles, grip, phone, lap, stairs, the arm IK (`reach()`), the matrices for the graphics chip |
+| `src/life/rig.js` | The skeleton: 27 bones, angles, grip, phone, lap, stairs (up and down), the arm IK (`reach()`), the matrices for the graphics chip |
 | `src/life/avatar-shape.js` | `Mesh.tube()`: the tool that makes every part (rings, sides, which bones a corner follows). Head, face, hands, feet |
-| `src/life/avatar-dress.js` | Clothes, shoes, hair, bags, the phone, and the three drafts (`LOOKS`) |
-| `src/life/avatar.js` | `Avatar`: the mesh, the materials (`avatarMaterials`), the shadow, `draw()` |
+| `src/life/avatar-dress.js` | Clothes, shoes, hair, glasses, watch, the phone, and the traveller (`LOOKS.traveller`) |
+| `src/life/avatar.js` | `Avatar`: the mesh, the materials (`avatarMaterials`), the painted details (`faceOf()`, `outfit()`), the shadow, `draw()` |
 | `src/life/people.js` | The materials of the crowd are made only when a crowd asks (lazy), so nobody pays for them with `people: 0` |
-| `src/life/player.js` | Class `Player` uses `Avatar`. `?avatar=student\|office\|traveller` picks a draft. **Temporary**, gone after the choice |
-| `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet of pictures |
-| `tests/avatar.test.js` | 25 tests: skeleton, triangles and size per look and level, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, the tudung over the sleeves, no belt and a moustache on C, a loose fist when running, sitting, train grip, phone, rail, no NaN in 4000 random frames |
+| `src/life/player.js` | Class `Player` uses `Avatar` with `LOOKS.traveller` |
+| `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet or a grid of pictures |
+| `tests/avatar.test.js` | 23 tests: skeleton, triangles and size per level, no corner without a direction, the hem higher at the sides, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, no belt and a moustache, a loose fist when running, shorter steps on a stair down, sitting, train grip, phone, rail, no NaN in 4000 random frames |
 
-No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac for one look). The buffers are about 100 KB (the
-limit is 150 KB), 45 KB on `low` and `lowest`.
-
-## Round of 25 December (the owner's list: the body looked stiff)
-
-Four things for all three looks, after the first drafts went to the owner:
-
-1. **Shoulders.** The neck runs into a slope (about 30 degrees), the shoulder is round (`CAP` in `avatar-dress.js`) and the arm begins under it.
-   The tops of shirts follow the arm halfway at the tip of the shoulder (`shoulders()` there), so a shoulder rises with the arm. Outside to
-   outside with sleeves, measured on the mesh: A 0.445 m, C 0.455 m (men, about 0.45), B 0.400 m (woman). The width is one number per look,
-   `fig.arm` (1 is a man); the skeleton takes it too: `new Rig(arm)`, and `ARM_Z` in `rig.js` holds the sideways place of shoulder, elbow, wrist
-   and thumb of a man. The phone, the bag and the hands follow it.
-2. **Standing** (`rig.js`, `update()` and `leg()`): see "Movement" above. The leg that carries no weight is bent so that its foot still reaches
-   the floor under the lowered hip (a test checks that both soles stay on the floor for a long time of standing). Feet are flat when standing.
-3. **Mouth.** Two lips that overlap (no gap, so no pale outline), a little darker and redder than the skin. They lie on the face and follow its
-   curve (`faceX()`), stand out 3.1 to 4.0 mm (a test checks 4.5 mm at most, on both levels), get thinner towards the corners, and their shading
-   leans towards the skin (`soft` in `Mesh.tube()`), so that the sun from above does not light a top edge. At 4 mm and more they looked like a
-   shelf in the sun and the face looked angry.
-   **Brows** (painted, `faceOf()` in `avatar.js`): thinner by a third, 1 cm higher, with an arch (highest over the eye, falling to the temple).
-   The face opening of the headscarf (B) was lifted so that the brows show; the lines on the forehead of C start higher.
-4. **Head.** The crown is round (`dome()` and `cap()` in `avatar-dress.js`): hair is an egg a little larger than the skull, the headscarf of B
-   is round too. The student's hair is thicker.
-
-## Round 2 (25 December, evening: the owner said "keep tuning"; small points seen from close by)
-
-All three looks are still there, the owner has not chosen.
-
-- **A, the hood.** The rim of the hood fits round the neck (it was 1 to 2 cm away, so one could look through the gap), and the edges of its
-  opening run from low on the chest up to the neck (`gap()` in the build of A), so that nothing hangs in the air. The ribbed collar is closer to
-  the neck. Seen from the front at some angles, the edge of the hood is a thin line (it has no thickness).
-- **B, the tudung.** One round, loose cloth: full at the back of the head (`room()`, more than before, and a back that hangs from the crown and
-  does not go in to the neck, `nape()`), closed round the neck (no hole under the chin), and down over the shoulders like a cape: it is wider than
-  the sleeves, so that no white shoulder shows beside the neck (a test checks 6 mm more than the sleeve). The hem is a soft point, lowest in
-  front (1.20 m), a little higher at the back, highest at the sides (1.30 m), made by `floor` in `Mesh.tube()`. A few soft folds on the shoulders
-  and the chest (`dent` with negative numbers; not on `plain`, where a few sides could not show them). 32 sides on strong devices (a smoother
-  edge round the face), 24 as before on `plain`. The pass on its ribbon hangs from under the hem. Skin showed through the crown when the
-  middles of the rings moved too fast (the rings lean, see `room()`): `room()` now dies away slowly.
-- **C, the traveller.** The batik shirt hangs loose from the chest (`loose` in `shirt()`), and the belt is gone (it showed through the shirt).
-  New batik, painted in `manDress()` in `avatar.js`: flowers with five petals and leaves in gold and olive on dark brown, 13 cm high, with room
-  between them, going round the shirt (and the same on both sides of the middle, as on a real shirt). **A moustache**: a little shape of grey
-  hair over the lip (`moustache()` in `avatar-dress.js`, 3 to 6 mm out from the face, shaped like the lips), about 110 triangles on strong devices;
-  on `plain` it is only painted, with a shape now (thick in the middle, thin and low at the corners).
-- **All three, from 2 m** (`m2`, `m2s`, `m2f` in the viewer): faces, hands, shoes standing, walking, running. What looked like a doll: the hands
-  when running. They are loose fists now (`curl` in `Rig.arm()`). The rest looked right from 2 m: faces calm, shoes plain but fine.
+No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac). The buffers are 108 KB (the limit is 150 KB),
+46 KB on `low` and `lowest`.
 
 ## Limits
 
 | | Limit | Now |
 | --- | --- | --- |
-| Triangles, strong devices | 6,000 | A 5,532, B 5,342, C 4,948 |
-| Triangles, `low` and `lowest` (`plain`) | 3,000 | A 2,353, B 2,289, C 2,051 |
+| Triangles, strong devices | 6,000 | 5,788 |
+| Triangles, `low` and `lowest` (`plain`) | 3,000 | 2,363 |
 | Drawings | 1 | 1 (and one for the shadow, as before) |
-| Height, radius | 1.75 m, 0.32 m | 1.77 m highest point, 0.30 m widest (the backpack of A; a test checks it) |
+| Height, radius | 1.78 m, 0.32 m | 1.77 m highest point, 0.25 m widest (a test checks it) |
 | Uniforms for the bones | | 81 of the 128 vectors that WebGL 1 must give (a test checks `<= 96`) |
 | New lists or objects at every picture | none | none: the update uses numbers only (a test runs 4000 frames and checks for NaN) |
 
+The strong level has about 210 triangles left. A watch, laces, glasses and the moustache are only on the strong level.
+
 ## What was checked
 
-- `npm test`: 198 pass (173 before, 25 new). `npm run build` passes.
-- Pictures from the viewer, all three looks, strong and `plain` level: front, back, side, three quarters, face from the front and the side,
-  hands, feet, hips; standing, walking, running, jumping, stairs up and down, sitting, standing in a moving train (with a strap), braking,
-  starting, with the phone, sitting with the phone. Everything in `check-results/avatar/` (not in git). After the round of 25 December
-  (shoulders, stance, mouth, crown): all three looks standing from four sides, walking, running, sitting, in the train, the faces close and
-  from the side, the crown from behind, strong level and `plain`, by day (night: standing).
-- In the game (`?3d`): the student, by day and by night, at KLCC; and in an MRT Kajang car at night: the hand goes up when the train moves,
-  and the hand on the side of the rail takes it when the train code tells where the rail is (see below).
-- **Faces in the city** (`?3d&avatar=student|office|traveller`, Jalan Bukit Bintang at 11:00, from the front, 2.5 m away, once in the sun and
-  once in the shade of the shop at the corner): all three looked calm, no shelf on the lips, the brows show. One picture of the six:
-  `check-results/avatar/faces-11h.jpg` (not in git).
-- The weak level (`?plain`) looked at again at the end: walking, running, sitting, stairs, hips and the headscarf.
-- **Round 2**: before and after, front, side and back, by day: `check-results/avatar/round2-before-after.jpg`; all three together in the city
-  (Jalan Bukit Bintang, 11:00, in the sun, from the front, 4 m): `check-results/avatar/round2-city-after.jpg`; the neck, face and shoulders close
-  (viewer, strong level), `plain` and by night (21:00); standing, walking and running from 2 m. All not in git.
+- `npm test` and `npm run build` pass (numbers at the end of the pull request).
+- **The viewer** (strong level and `plain`, by day and by night, front, back, side, three quarters, 2 m, face, hands, feet, hips, the side seam at the
+  hem): standing, walking, running, jumping, stairs up and down at four places in the step, sitting, standing in a moving train with a strap, braking,
+  starting, with the phone, sitting with the phone. The pictures are in `check-results/avatar/` (not in git); the last sheet is `final-sheet.jpg`
+  (before and after: from behind, front and side, walking, on stairs, in a train, and eight pictures from the game).
+- **In the game** (`?3d`, Bukit Bintang): the street by day and by night; the ticket hall of the MRT station; the platform; climbing the stairs
+  (the shirt, the watch); standing in a train at a standing platform; holding on in a train that moves; sitting; on `lowest` by day and by night;
+  **first person**: no body is seen, also when one looks down, so glasses and hair cannot be in the way.
+- Faces from 2 m and from 25 cm: calm and friendly, the moustache grey, the lips with a bow. The hem and the slit in walking, running, going up
+  and down stairs, sitting: the trousers do not come through the shirt (looked at close from the side seam).
 
 ## What was NOT checked
 
 - **`npm run check:devices`: not measured.** The Mac was busy with five other sessions. The lead measures it.
-- No real old phone or old graphics chip. The 81 vectors fit on paper. Not Safari on the iPhone, not Firefox.
-- The game in the in-app browser runs at 1.5 pictures a second (software graphics), so nothing about speed was learned from it.
+- No real old phone or old graphics chip. The 81 vectors fit on paper. Not Safari on the iPhone, not Firefox. The print uses `sin`, `pow`,
+  `atan` and a hash in the pixel shader; it is a small part of the screen, but on a weak chip it was not timed.
+- The game in the in-app browser runs at 1.5 pictures a second (software graphics), so nothing about speed was learned from it. Walking and running
+  were looked at in the viewer only, the game only showed standing, climbing and the hold in the train.
 - The shadow was looked at only by eye. The depth material of the shadow follows the skin (a test checks that it is there and uses the same bones).
-- In the game, all three were looked at once by day (11:00, standing); walking and running only in the viewer. By night in the game: only the student (KLCC).
-- Photos: I looked at a few in the browser while making the drafts, nothing was copied, no logos, no real person.
-- First person (the camera hides the body): not looked at.
+- The car of the train was not drawn around the avatar in my pictures of sitting and holding on: I moved the avatar and the clock with console
+  helpers. The poses are right in the viewer (with a strap) and the standing picture inside a car is fine.
+- Going down real stairs in the game: the new gait is checked in the viewer (the legs, with the ground going down under the body), not on a
+  real flight of stairs.
+- In the console, after jumping around with helpers, I saw `Cannot read properties of undefined (reading 'drawRange')` in `World.update`
+  (`src/world/world.js` line 235; `grids[...]` has no entry for a far block). Not the avatar. I did not look at it further.
+- Photos: I looked at some pictures of batik shirts in the browser to see where the collar, the yoke, the slits and the buttons are. Nothing was
+  copied, no logos, no real person, the print is my own.
 
 ## What is not good yet
 
-- The shoes are plain (a sole, a toe, a heel). The white sneakers of A have little contrast to their soles.
-- Faces are a little stern. Student hair is a bit blocky. The folds of the tudung of B are soft and few (5 mm), from far away only the shading shows them.
-- The shirt of C has no hem that rises at the sides, no pocket flap, and its collar is a flat ring. The moustache is one shape: no single hairs.
-- The hood of A seen from the front at some angles: a thin line where its edge is (no thickness, and no inside).
+- The print is a repeated pattern: from near, one sees that the cells are the same (the sizes differ a little). A real batik has no grid.
+- Seen from the front, the neck of the shirt is closed under the collar (no skin of the chest in the V). The buttons and the placket are
+  only painted. From behind, the view of the game, this does not show.
+- The hair has no single strands, the front edge is a clean line. The moustache is one shape.
+- Going up stairs with the leg high, a patch of the thigh could show at the hem of the shirt (seen with the old straight hem). With the new
+  hem I could not find it again, but I did not look on a real flight of stairs in the game.
 - Close to the face the lips are flat and the mouth is mostly paint. From the distance of the game camera they read as a mouth.
-- The edge of the face opening of the headscarf (B) is still a little ragged close up (32 sides now on strong devices; a `window` cut with a rolled edge would be cleaner).
-- **Stairs, going up, with the leg high:** the thigh can show a small patch at the hem of a short shirt (C). Walking, running and sitting are clean.
-  The lower sides of a shirt ride on the thighs a little, that is what keeps them clean; a real cloth would do better.
-- Going down stairs uses the walk. There is no special gait.
 - Standing in a train, the hand holds a place in the air in the middle of the car if the train code does not tell where the rail is (below).
-- A backpack may go through the back of a seat when somebody sits (A only; not looked at in a train seat).
 
 ## Needed from the shared code
 
-Two things, both small. Nothing in the game breaks without them.
+Two things, both small. Nothing in the game breaks without them. They are the **last commit of the pull request, on their own**, so that the
+session that owns `src/city.js` and `src/transit/travel.js` can take it or leave it.
 
 1. **`src/city.js` line 103.** The avatar makes itself plain on weak levels because `shadows` is false there. It is better to say it:
 
@@ -162,35 +160,19 @@ Two things, both small. Nothing in the game breaks without them.
 
    `Player.place()` clears both when somebody leaves the train. The poles beside the doors are not used (the hand goes to the rail over the aisle).
 
-## The three looks, and where to find them again
-
-The owner chose **C, the traveller in the batik shirt** (25 December 2026). A (the student with the hood and the backpack) and B (the office
-worker with the tudung) were deleted from the code. The last commit that has **all three** is `835a39b` ("Avatar round 2", on the branch
-`avatar`; `c1fba2c` is the one before round 2). To bring one back:
-
-```bash
-git show 835a39b:src/life/avatar-dress.js   # the looks (LOOKS.student, LOOKS.office, LOOKS.traveller) and their pieces
-git show 835a39b:src/life/avatar.js         # the painted details: youngDress(), womanDress(), uStyle
-git checkout 835a39b -- dev/avatar.js tests/avatar.test.js   # the viewer and the tests that know the three
-```
-
-## What happens after the choice (done on 25 December 2026, see the next section)
-
-When the lead brings the answer (A, B, C or something from one into another):
-
-1. Keep one look in `LOOKS`; delete the other two and what only they need (`youngDress`, `womanDress`, `manDress`, `faceOf` variants, the `uStyle`
-   switch in `avatarMaterials` and its painted details).
-2. Take `?avatar=` out of `Player`.
-3. `tests/avatar.test.js` loops over `LOOKS`; it keeps working with one look.
-4. Polish the one that stays: face, hair, shoes, hands. Look from all sides and close to the face. Then the sheet with before and after.
-
 ## How to look
 
 ```bash
 npm run dev:still   # port 5180, does not reload; or npm run dev on 5173
 ```
 
-Open `/dev/avatar.html` (add `?plain` for the weak level). In the console: `await avatarView.sheet({ who: ['student','office','traveller'],
-rows: [{ view: 'front', pose: 'stand' }, { view: 'face', pose: 'stand' }], hours: 11, w: 300, h: 420 })` gives a picture as a data URL. Views are
-in `VIEWS`, poses in `POSES` and `PLAY` (`train`, `brake`, `start`, `phone`, `up`, `down`). The saving of the picture into a file
-(`avatarView.save`) needs a small server step that is not in the repository; take the data URL and write it yourself.
+Open `/dev/avatar.html` (add `?plain` for the weak level). In the console:
+
+- `await avatarView.sheet({ who: ['old', 'traveller'], rows: [{ view: 'front', pose: 'stand' }, { view: 'face', pose: 'stand' }], hours: 11 })` gives
+  a picture as a data URL: one column for each person (`old` is the yellow doll of `main`), one row for each view.
+- `await avatarView.grid({ cells: [{ view: 'back', pose: 'walk@1.9' }, { view: 'face', pose: 'stand', h: 21 }], cols: 4 })`: any views of one
+  person in a grid; `h` is the hour of the day, `pose@2.2` puts the legs at another place in the step.
+
+Views are in `VIEWS`, poses in `state()` and `PLAY` (`stand`, `walk`, `run`, `sit`, `jump`, `train`, `brake`, `start`, `phone`, `phonesit`, `up`, `down`).
+`avatarView.save(name, dataUrl)` writes the picture into a file only if the dev server has a small `POST /__save?name=x.jpg` step, which is not in the
+repository: otherwise take the data URL and write it yourself.

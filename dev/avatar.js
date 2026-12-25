@@ -127,6 +127,8 @@ const VIEWS = {
   m2b3: { dx: -1.6, dy: 1.25, dz: 1.2, aim: 1.0, fov: 44 },
   m2b3u: { dx: -1.6, dy: 1.7, dz: 1.2, aim: 1.1, fov: 44 },
   m2f: { dx: 2.0, dy: 0.7, dz: 0.3, aim: 0.45, fov: 36 },
+  vent: { dx: -0.5, dy: 0.88, dz: 1.3, aim: 0.82, fov: 24 },
+  vent2: { dx: 0.3, dy: 0.88, dz: 1.3, aim: 0.82, fov: 24 },
   handup: { dx: 0.8, dy: 1.75, dz: 0.95, aim: 1.68, fov: 26 },
   handph: { dx: 0.9, dy: 1.45, dz: 0.5, aim: 1.15, fov: 26 },
 };
