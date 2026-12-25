@@ -5,6 +5,8 @@ import ampang from '../lines/ampang.js';
 import { boards as aeon } from './aeon.js';
 import { boards as entrances } from './entrances.js';
 import { boards as hall } from './hall.js';
+import { boards as school } from './school.js';
 import { boards as street } from './street.js';
+import { boards as velocity } from './velocity.js';
 
-export const boards = { ...ampang.boards, ...hall, ...entrances, ...street, ...aeon };
+export const boards = { ...ampang.boards, ...hall, ...entrances, ...street, ...aeon, ...velocity, ...school };

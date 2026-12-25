@@ -7,11 +7,13 @@
 
 import ampang from './lines/ampang.js';
 import kajang from './lines/kajang.js';
-import { aeon } from './maluri/aeon.js';
+import { aeon, aeonNear } from './maluri/aeon.js';
 import { boards } from './maluri/boards.js';
 import { entrances } from './maluri/entrances.js';
 import { hall } from './maluri/hall.js';
+import { school, schoolNear } from './maluri/school.js';
 import { parking, stops } from './maluri/street.js';
+import { velocity, velocityNear } from './maluri/velocity.js';
 
 export default {
   id: 'maluri', x: 1640, z: 3560, r: 330,
@@ -21,6 +23,6 @@ export default {
   // like the colour of the hanging signs; where they differ, the LRT wins (docs/handover/maluri.md, "Needed from the shared code").
   room: kajang.room, seat: kajang.seat, escalator: kajang.escalator,
   signs: ampang.signs, inside: ampang.inside, platform: ampang.platform, shell: ampang.shell,
-  *far(t) { yield* aeon(t); },
-  *near(t) { yield* stops(t); yield* parking(t); },
+  *far(t) { yield* aeon(t); yield* velocity(t); yield* school(t); },
+  *near(t) { yield* stops(t); yield* parking(t); yield* aeonNear(t); yield* velocityNear(t); yield* schoolNear(t); },
 };

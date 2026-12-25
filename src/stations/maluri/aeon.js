@@ -26,3 +26,6 @@ export function* aeon(t) {
   nameOn(t, 'aeon', NEW_WING[3], NEW_WING[2], [1780, 3600], y + 14, 17, 4.5, { s: 0.5, off: 0.5, color: 0xe9e9e6 });
   yield;
 }
+
+// Small things close by: the doors, the paving to them, signs. Not made yet.
+export function* aeonNear() {}
