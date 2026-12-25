@@ -7,8 +7,12 @@ Job 9c, B3, branch `lines-shah-alam-klia` (cut from `lines-kelana-jaya`). Files:
 stands under a roof, so a colour in a file is now the colour on the screen. The floors, the stone, the walls and the ceilings were chosen again by eye against
 the photos. New: `inside.stairs` (the big walls round the stairs); the shared pieces `columns` and `guide` of B6 in the Shah Alam halls (white square
 columns with a green exit sign, the dark path with dots); the dark strip on the platforms moved to just inside the yellow dots; round white columns with a
-steel ring in the hall of the airport; a darker ceiling at the airport. **Read "Needed from the shared code" first: `roof-light` has a bug in the
-shader that makes every hall dark and yellow. The colours here were chosen with the one-line fix.**
+steel ring in the hall of the airport; a darker ceiling at the airport. The colours were chosen by eye next to the photos and checked with the shader as
+pushed in `roof-light` (`materials.js` is not changed here), in a page that was reloaded first.
+
+**A trap when you look at colours.** After a jump with the console from a station below ground to a raised one, the light stays dim and yellow
+(`game.world.underground`, `game.travel.inside`, `game.travel.room`). Reload the page before you look. For a while I took this for a bug in the shader
+(a white wall read (82, 81, 77)): it was not. With a reloaded page, SA17 at 11:00 on "auto" reads about (207, 189, 167) for the floor `0xf6e0c8`.
 
 ## What was looked at
 
@@ -176,7 +180,7 @@ and of the bronze are guesses from photos; "KLIA Ekspres" does not exist in the 
   magenta, bronze, dark triangles), the roof over the heads, trusses, screens, columns where the usual posts stand, seats clear of the columns; round 2:
   the dark strip on the platforms (0.95 to 1.45 m from a track edge, none inside the stairs), the airport columns (steel ring only at KT5 and KT6,
   place, 1.1 m beside the stairs, solid, people can still walk, white at the top), the colours of the walls round the stairs.
-- By eye, in the running game, after the merge of `roof-light` and with the `/ π` fix in the shader (see below): SA17 by day (hall, counter, gates, booth,
+- By eye, in the running game, after the merge of `roof-light` (the page reloaded before each look): SA17 by day (hall, counter, gates, booth,
   platform), SA1 by day (street, platform, roof, hall, gates) and by night, SA17 on "lowest" (hall, gates, platform); KT3, KT4, KT5, KT6 by day (hall,
   gates, platform, street). Each time 3 to 6 m away, next to a photo. Round 1 looked at SA17, SA15, KT3 and KT5 by night, before `roof-light`.
   Pictures: `check-results/lines/` (not in git).
@@ -186,11 +190,6 @@ and of the bronze are guesses from photos; "KLIA Ekspres" does not exist in the 
 
 ## Needed from the shared code (wishes, nothing was changed there)
 
-- **A bug in `src/world/materials.js` (`origin/roof-light`, the line `glow += diffuseColor.rgb * (vec3(dot(sky, ...)) - sky) * 0.9` for `b.roofed`).** The
-  hemisphere light that it corrects is `diffuse * sky / π`, but the correction has no `/ π`, so it takes about 3 times too much of the blue and adds too
-  much red. At 11:00 in SA17 a white wall reads (82, 81, 77) instead of (170, 174, 175), and a cream floor goes dark yellow. With
-  `* (0.9 / 3.14159265)` the walls are white again and the floor is cream. I tested that only on my own machine and did not commit it (the file is not
-  mine). All colours of this branch were chosen against the fixed version.
 - `columns()` has no way for a sign on the faces that look along the hall: the Shah Alam file draws its green exit signs by hand
   (`t.boards.add(..., t.part('exit'))` in `more`). An option like `sign: 'exit'` would do. The `plate` option puts a board on the face towards +v only.
 - The airport columns of `klia.js` are drawn by hand because `columnSpots` puts a row at fractions of the hall width and one column for each `every`

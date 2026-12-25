@@ -3,8 +3,13 @@
 // weight in the hall; here are the parts that belong to these two lines. Run: node --test tests/shahalamklia.test.js
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
+import zlib from 'node:zlib';
+import { fileOf, takeTile } from '../shared/pack.js';
 import { FLOOR, STAIR, toWorld } from '../shared/station.js';
+import { SITES } from '../shared/stations.js';
+import { decode } from '../src/world/tile.js';
 import shahalam, { EAVE } from '../src/stations/lines/shahalam.js';
 import klia from '../src/stations/lines/klia.js';
 import bts from '../src/stations/lines/kliabts.js';
@@ -190,4 +195,18 @@ test('the walls around the stairs have the colour that the file gives them, not 
     assert.equal(usual(code), 0, `${code}: the usual station has these colours already`);
     assert.ok(painted(built(code, undefined, file), hex, 'outer').length >= 8, `${code}: the walls of the stairs`);
   }
+});
+
+// The map has a canopy at KLIA T1 (style 7, 113 corners, 4.2 to 4.9 m above its own ground) that lies as a big white slab at waist height beside the
+// stairs of exit A, where the street is higher. shared/stations.js hides it.
+test('KLIA T1 (KT5): the canopy of the map that ends up as a white slab beside exit A is hidden', () => {
+  const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
+  const packs = new Set(JSON.parse(data('ground.json')).files);
+  const raw = JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(-1, 44, packs)}.bin`), -1, 44)));
+  const slabs = (tile) => tile.buildings.filter((b) => b.style === 7 && b.min === 4.2 && b.h === 4.9 && b.rings[0].length > 100).length;
+  const kept = SITES.splice(0);
+  let before;
+  try { before = slabs(decode(structuredClone(raw), -1, 44)); } finally { SITES.push(...kept); }
+  assert.equal(before, 1, 'the map has the canopy');
+  assert.equal(slabs(decode(structuredClone(raw), -1, 44)), 0, 'and it is hidden');
 });

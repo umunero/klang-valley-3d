@@ -59,8 +59,8 @@ function made(file, run, plain) {
   return { triangles: (b.idx.length + g.idx.length + signs.idx.length) / 3, walls, boards: signs.all.length };
 }
 
-test('every site has a file, and its stations exist', () => {
-  assert.deepEqual(files.map((f) => f.id).sort(), SITES.map((s) => s.id).sort());
+test('every site has a file (unless it only mends the map), and its stations exist', () => {
+  assert.deepEqual(files.map((f) => f.id).sort(), SITES.filter((s) => !s.mapOnly).map((s) => s.id).sort());
   for (const site of SITES) for (const code of site.codes) assert.equal(siteOf(stationOf(code)), site, code);
   assert.equal(siteOf(stationOf('KJ10')), null);
   assert.equal(exitsOf(stationOf('KJ10')), stationOf('KJ10').exits);
