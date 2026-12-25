@@ -114,7 +114,7 @@ export function* build(t, plan) {
       b.use(0x1b1e22, 0, { night }).box(0, 0.05, y - 0.04, y + h + 0.04, -w / 2 - 0.04, w / 2 + 0.04);
       if (low === undefined) for (const k of [-1, 1]) b.box(0, 0.04, y + h, high, k * w * 0.4 - 0.02, k * w * 0.4 + 0.02, 'xXzZ');
       face(o, name, -0.012, y, w, h, -1);
-      if (rear) face(o, rear, 0.062, y + h / 2 - 0.45, 2.9, 0.9, 1);
+      if (rear) { const rh = Math.min(0.9, h - 0.08); face(o, rear, 0.062, y + (h - rh) / 2, (rh * 2.9) / 0.9, rh, 1); } // inside the box, also on a low board
     });
   }
   // The same on the floor: the letters, and an arrow in front of them.

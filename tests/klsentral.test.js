@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import { ROAD, ZEBRA } from '../shared/kinds.js';
+import { ROAD, STYLE, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { SITES, exitsOf, mend, siteOf } from '../shared/stations.js';
 import sentral, { BIKES, MONO_AT, THINGS } from '../src/stations/klsentral.js';
@@ -64,6 +64,23 @@ test('Muzium Negara has its two street entrances, as OpenStreetMap has them (25 
 test('the monorail stands where the files think it does', () => {
   const mr = stationOf('MR1');
   for (const k of ['x', 'z', 'tx', 'tz']) assert.ok(Math.abs(mr[k] - MONO_AT[k]) < 0.01, k);
+});
+
+test('the NU Sentral podium and the main hall are not drawn as shopping centres with made-up shop names', () => {
+  const { style } = SITES.find((s) => s.id === 'klsentral');
+  assert.ok(style.length >= 2);
+  for (const [x, z, r, look] of style) {
+    const found = tiles.flatMap((t) => t.buildings.filter((b) => {
+      const [ring] = b.rings;
+      let mx = 0, mz = 0;
+      for (let i = 0; i < ring.length; i += 2) { mx += (ring[i] * 2) / ring.length; mz += (ring[i + 1] * 2) / ring.length; }
+      return Math.hypot(t.ox + mx - x, t.oz + mz - z) < r;
+    }));
+    assert.equal(found.length, 1, `one building at ${x}, ${z}`);
+    assert.equal(found[0].style, look);
+    assert.notEqual(found[0].style, STYLE.shop);
+    assert.ok(found[0].h > 15, 'a big building, not a shophouse');
+  }
 });
 
 test('things in the street stand clear of roads and houses', () => {

@@ -17,7 +17,9 @@ const west = [1, 0], east = [-1, 0], north = [0, 1], south = [0, -1];
 const sign = (lines, w, h, back = DARK) => ({ lines, w, h, back });
 export const boards = {
   platform: sign([[null, 'Platform: Kajang, Kwasa Damansara', 'down']], 381, 82, MRT),
+  // The backs of the hanging boards, for those who come in from the streets: the way to the trains.
   trainsUp: sign([[null, 'Tren MRT / MRT trains', 'up']], 381, 118, MRT),
+  trainsLeft: sign([[null, 'Tren MRT / MRT trains', 'left']], 381, 118, MRT), trainsRight: sign([[null, 'Tren MRT / MRT trains', 'right']], 381, 118, MRT),
   // Walking east from the gates, with the exits ahead; B is on the left, A on the right.
   exitsAhead: sign([['A', 'Q Sentral, Menara CIMB, St. Regis', 'up'], ['B', 'National Museum', 'up']], 510, 139),
   turnB: sign([['B', 'National Museum', 'left'], ['A', 'Q Sentral, Menara CIMB, St. Regis', 'up']], 510, 139),
@@ -55,9 +57,10 @@ export const hall = {
     { at: [-24, 0], dir: east, board: 'exitsAhead', w: 3.6, h: 0.98, rear: 'trainsUp' },
     { at: [-38, 0], dir: east, board: 'turnB', w: 3.6, h: 0.98, rear: 'trainsUp' },
     { at: [-58, 0], dir: east, board: 'turnA', w: 3.6, h: 0.63, rear: 'trainsUp' },
-    { at: [-65.5, -9], dir: south, board: 'pintuA', w: 3.6, h: 0.63 },
-    { at: [-44.5, 9], dir: north, board: 'pintuB', w: 3.6, h: 0.63 },
-    { at: [-30, 0], dir: east, board: 'toSentral', w: 3.6, h: 0.63 },
+    // Coming in from exit A one walks north and the hall is on the left (west); from exit B one walks south and it is on the right.
+    { at: [-65.5, -9], dir: south, board: 'pintuA', w: 3.6, h: 0.63, rear: 'trainsLeft' },
+    { at: [-44.5, 9], dir: north, board: 'pintuB', w: 3.6, h: 0.63, rear: 'trainsRight' },
+    { at: [-30, 0], dir: east, board: 'toSentral', w: 3.6, h: 0.63, rear: 'trainsUp' },
     { at: [19.93, 0], dir: west, board: 'station', w: 4.4, h: 0.6, low: 2.5 },
   ],
   marks: [

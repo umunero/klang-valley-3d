@@ -82,7 +82,8 @@ colours of KL Sentral (15b72b8). Test files: `tests/klsentral-hall.test.js` (the
 - **National Museum front, after Street View** (road view Mar 2024, photo sphere Jul 2018, Jan 2021 and Jan 2020): dark earth-tone murals,
   dark grey-brown tile roofs, one very wide stair of dark red-brown steps, three white pointed canopies over a jali recess, two heavy
   white pylons, white boxes with dark curled canopies, a horned gable. `src/stations/muziumnegara/museum.js`. The map's building had a
-  3.3 m notch in its front: `drop` and `tall` in `shared/stations.js` (new key `drop`: vertices of a building to leave out).
+  3.3 m notch in its front: `corners` and `tall` in `shared/stations.js` (new key `corners`: vertices of a building to leave out; it was called `drop`
+  first, but B1 uses `drop` for footways).
   Still different: the real forecourt is higher, with the words "SELAMAT DATANG / WELCOME" on the paving, rows of flagpoles, and a
   herringbone landing; the museum inside is not built, the stair is only for looking (walls stop people).
 - **Locomotive**: a green steam engine with a yellow stripe and the number 321.01 (pano Oct 2018), `LOCO` is now (-2606, 2224). The real
@@ -96,6 +97,14 @@ colours of KL Sentral (15b72b8). Test files: `tests/klsentral-hall.test.js` (the
   **Not built**: the colourful mural on the left wall (seen at 0:34 to 0:50 of the 5:33 video: cartoon people and market scenes, bright
   colours on white, about 2.5 m high, along 20 m or more), the customer desk, the real length of the hall. The length is ours; only the
   stairs A and B to the street are real. A board "KL Sentral: walkway" hangs beyond the gates; the way itself is not built.
+  The hanging boards have a back (25 December 2026, after the lead's note that people coming in by A or B saw empty black boxes): "Tren MRT /
+  MRT trains" with an arrow, to the left from the arm of A, to the right from the arm of B, straight on in the long hall. `hall.js` (shared):
+  the back picture of a board now stays inside the box of a low board (it was 0.9 m high on a box of 0.63 m).
+- **NU Sentral and the main hall without made-up shop names** (25 December 2026): the game draws a "shop" of the map with more than 4200 m2
+  as a shopping centre (`lookOf()` in `src/world/buildings.js`), with stone panels, posters and shop names from `shopart.js` on its upper
+  floors; the NU Sentral podium and the main hall (a "civic" building of 5584 m2) got that look, e.g. "PET SHOP MANJA" on the wall above the
+  louvres. New key `style` in `SITES` (`[x, z, radius, STYLE]`, by the middle of the corners): `mend()` gives those two buildings the look of
+  an office. The louvres and the name boards are as before. Test: `tests/klsentral.test.js`.
 - **Colours of KL Sentral** (Street View, Jalan Stesen Sentral, Mar 2024): the building beside the road with rows of arches is pink-brown
   granite (it looks like part of the station complex; its name is not known). Map: 22.6 m, ring at (-2735, 2620), (-2695, 2599), (-2677, 2633), (-2717, 2654)); its four walls are clad in
   bands of granite and dark slits (`arches()` in `klsentral.js`; the arches themselves are not modelled). The base of the main hall
