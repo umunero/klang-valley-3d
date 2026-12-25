@@ -4,12 +4,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Build } from '../src/world/build.js';
-import { RAIL, THICK } from '../src/transit/turns.js';
-import { bench, bin, counter, COUNTER, ends, gates, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, wind } from '../src/stations/lines/parts.js';
+import { gatesOf, RAIL, THICK } from '../src/transit/turns.js';
+import { beams, bench, bin, blocks, columns, counter, COUNTER, diamonds, ends, fan, free, gates, guide, guidePaths, lamps, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, together, wind } from '../src/stations/lines/parts.js';
 import { FLOOR, STAIR } from '../shared/station.js';
 import newLook from '../src/stations/lines/kelanajaya-new.js';
 import oldLook from '../src/stations/lines/kelanajaya.js';
-import { built } from './built.js';
+import { built, painted as cornersOf } from './built.js';
 
 const RED = 0xc81e28, GREEN = 0x1fa347, BLUE = 0x1f3fa8, GOLD = 0xe0a020, PINK = 0xd0338a;
 const GATE = { wide: RAIL * 2, lanes: [-0.75, 0.75], from: 1.55, to: 3.05 };
@@ -383,5 +383,211 @@ test('at real stations, in the real places, the counter is built', () => {
       assert.equal(COUNTERS(s).length, 1, `${code} ${kind}: ${COUNTERS(s).length} counters in a place of 2.4 m`);
     }
     if (mine) assert.equal(COUNTERS(mine).length, 1, `${code}: its own look has no counter`);
+  }
+});
+
+// ---------- the guide path, columns, fans and beams ----------
+
+// Old and new Kelana Jaya, an MRT hall with one gate and one with two, the monorail, and two halls on the ground.
+const HALLS = ['KJ21', 'KJ33', 'KG05', 'PY05', 'MR3', 'KJ4', 'AG12'];
+const GUIDE = { color: 0x01c2f2, rib: 0x02c2f2, dot: 0x03c2f2 }, COLUMN = { color: 0x0a0b0c, foot: 0x0a0b0d, rows: [0.3, 0.7] };
+// A hall with the columns and the guide path in it (and what else is asked): the station, the facts of the hall, and the stops of the columns.
+function furnished(code, { columns: c, guide: g, ceiling, boards, plain = false } = {}) {
+  const got = {}, more = together(columns({ ...COLUMN, ...c }), guide({ ...GUIDE, ...g }));
+  const file = { ...(boards ? { boards } : {}), inside: { *more(t, room) { got.room = room; got.before = t.s.stands.length; yield* more(t, room); got.after = t.s.stands.length; }, ...(ceiling ? { ceiling } : {}) } };
+  const s = built(code, undefined, file, { plain });
+  return { s, room: got.room, posts: s.stands.slice(got.before, got.after) };
+}
+const near = (p, q, d = 0.02) => Math.abs(p[0] - q[0]) < d && Math.abs(p[1] - q[1]) < d;
+const overlap = ([a0, a1, c0, c1], [b0, b1, d0, d1]) => a0 < b1 - 1e-6 && a1 > b0 + 1e-6 && c0 < d1 - 1e-6 && c1 > d0 + 1e-6;
+// The bodies of the stairs in the hall, where there are any (above the ground the stairs begin in the hall).
+const bodies = (s) => (s.L.raised ? s.L.stairs.map(({ u0, u1, v }) => [Math.min(u0, u1), Math.max(u0, u1), v - STAIR / 2, v + STAIR / 2]) : []);
+
+test('the guide path leads from every gate to the foot of every stair, straight, in right angles, and never through what stops people', () => {
+  for (const code of HALLS) {
+    const { s, room } = furnished(code), { ways, goals, lines } = guidePaths(s, room, GUIDE), solid = [...blocks(s, room, { stairs: false }), ...bodies(s)];
+    assert.ok(goals.length > 0 && goals.length === s.L.stairs.length, `${code}: ${goals.length} goals for ${s.L.stairs.length} stairs`);
+    for (const [i, goal] of goals.entries()) assert.ok(ways.some((w) => near(w.at(-1), goal.end)), `${code}: no path to stair ${i} at ${goal.end}`);
+    // Each way starts where a lane comes out of the gates, and every gate has one.
+    const lanes = gatesOf(s).map(({ at }) => [-0.75, 0.75].map((a) => at(a, 2.3 + 0.75 + 0.05)));
+    for (const w of ways) assert.ok(lanes.flat().some((p) => near(w[0], p)), `${code}: a path starts at ${w[0]}, not at a lane`);
+    lanes.forEach((pair, i) => assert.ok(ways.some((w) => pair.some((p) => near(w[0], p))), `${code}: no path from gate ${i}`));
+    // Straight, in right angles, inside the hall.
+    for (const w of ways) {
+      w.forEach((p, i) => {
+        assert.ok(p[0] >= room.x0 && p[0] <= room.x1 && p[1] >= room.z0 && p[1] <= room.z1, `${code}: ${p} is outside the hall`);
+        if (i) assert.ok((Math.abs(p[0] - w[i - 1][0]) < 1e-6) !== (Math.abs(p[1] - w[i - 1][1]) < 1e-6), `${code}: ${w[i - 1]} to ${p} is not straight`);
+      });
+    }
+    // The strip of 0.4 m does not touch a stop, a gate, a machine or a stair, anywhere.
+    const strips = [...lines.u.map(([v, a, c]) => [a - 0.2, c + 0.2, v - 0.2, v + 0.2]), ...lines.v.map(([u, a, c]) => [u - 0.2, u + 0.2, a - 0.2, c + 0.2])];
+    for (const strip of strips) assert.equal(solid.find((q) => overlap(strip, q)), undefined, `${code}: the path goes through ${solid.find((q) => overlap(strip, q))}`);
+    // What is drawn is that: its corners stay in the hall, above the floor and below the knees.
+    const drawn = cornersOf(s, GUIDE.color);
+    assert.ok(drawn.length >= strips.length * 4, `${code}: ${drawn.length} corners for ${strips.length} strips`);
+    for (const [u, y, v] of drawn) assert.ok(u >= room.x0 && u <= room.x1 && v >= room.z0 && v <= room.z1 && y - s.L.hall.y > 0.005 && y - s.L.hall.y < 0.05, `${code}: a corner at ${[u, y - s.L.hall.y, v]}`);
+    console.log(`guide ${code}: ${ways.length} ways, ${strips.length} strips, ${goals.length} stairs`);
+  }
+});
+
+test('the guide has ribs or dots, warns where it turns and ends, and gets flat on weak devices', () => {
+  const sets = {}, usual = count(built('KG05', undefined, { inside: {} })), usualWeak = count(built('KG05', undefined, { inside: {} }, { plain: true }));
+  for (const pattern of ['ribs', 'dots', 'plain']) {
+    const a = furnished('KG05', { columns: { rows: [] }, guide: { pattern } }), weak = furnished('KG05', { columns: { rows: [] }, guide: { pattern }, plain: true });
+    sets[pattern] = [count(a.s) - usual, count(weak.s) - usualWeak, cornersOf(a.s, GUIDE.rib).length, cornersOf(a.s, GUIDE.dot).length, cornersOf(weak.s, GUIDE.rib).length];
+  }
+  const none = furnished('KG05', { guide: { pattern: 'plain', warning: false } });
+  assert.ok(sets.ribs[2] > 0 && sets.ribs[0] > sets.plain[0], 'ribs: nothing drawn');
+  assert.ok(sets.dots[3] > sets.plain[3] && sets.dots[0] > sets.ribs[0], 'dots: nothing drawn');
+  assert.equal(sets.plain[2], 0, 'plain draws ribs');
+  assert.ok(sets.plain[3] > 0, 'no dots where it turns or ends');
+  assert.equal(cornersOf(none.s, GUIDE.dot).length, 0, 'the warning cannot be turned off');
+  for (const pattern of ['ribs', 'dots']) assert.ok(sets[pattern][1] < sets[pattern][0] / 2, `${pattern}: ${sets[pattern][1]} more triangles on weak devices against ${sets[pattern][0]}`);
+  assert.equal(sets.ribs[4], 0, 'weak devices get ribs');
+  console.log(`guide at KG05, more triangles: ribs ${sets.ribs[0]}, dots ${sets.dots[0]}, plain ${sets.plain[0]}; on weak devices ${sets.ribs[1]}, ${sets.dots[1]}, ${sets.plain[1]}`);
+});
+
+test('columns stand in the hall where nothing is in the way, each stops people, and 1.3 m stay free to pass', () => {
+  for (const code of HALLS) {
+    for (const kind of ['round', 'square', 'tulip']) {
+      const { s, room, posts } = furnished(code, { columns: { kind } }), rest = blocks(s, room).filter((q) => !posts.some((p) => p.slice(0, 4).every((v, i) => v === q[i])));
+      assert.ok(posts.length > 0, `${code} ${kind}: no column`);
+      for (const [u0, u1, v0, v1] of posts) {
+        for (const [a0, a1, c0, c1] of rest) assert.ok(Math.max(a0 - u1, u0 - a1, c0 - v1, v0 - c1) >= 1.3 - 1e-6, `${code} ${kind}: a column at ${[u0, v0]} is too near ${[a0, a1, c0, c1]}`);
+        assert.ok(u0 >= room.x0 + 1.3 - 1e-6 && u1 <= room.x1 - 1.3 + 1e-6 && v0 >= room.z0 + 1.3 - 1e-6 && v1 <= room.z1 - 1.3 + 1e-6, `${code} ${kind}: a column at ${[u0, v0]} is near a wall`);
+      }
+      // What people could bump into (between 0.3 and 1.6 m) is inside a stop.
+      for (const [u, y, v] of cornersOf(s, COLUMN.color).concat(cornersOf(s, COLUMN.foot))) {
+        if (y > 0.3 && y < 1.6) assert.ok(posts.some(([a0, a1, c0, c1]) => u > a0 - 0.1 && u < a1 + 0.1 && v > c0 - 0.1 && v < c1 + 0.1), `${code} ${kind}: loose at ${[u, y, v]}`);
+      }
+    }
+  }
+});
+
+test('the three kinds of column look different, a tulip opens at the top, and weak devices get fewer sides', () => {
+  const made = {};
+  for (const kind of ['round', 'square', 'tulip']) {
+    const a = furnished('KG05', { columns: { kind, band: true, plate: 'name' } }), weak = furnished('KG05', { columns: { kind }, plain: true });
+    // How far the corners at the top of the first column are from its middle.
+    const [u0, u1, v0, v1] = a.posts[0], top = a.s.L.hall.y + a.room.high - 0.01;
+    made[kind] = { tri: count(a.s), weak: count(weak.s), reach: Math.max(...cornersOf(a.s, COLUMN.color).filter(([u, y, v]) => y > top && Math.abs(u - (u0 + u1) / 2) < 1 && Math.abs(v - (v0 + v1) / 2) < 1).map(([u, , v]) => Math.hypot(u - (u0 + u1) / 2, v - (v0 + v1) / 2))) };
+    assert.ok(made[kind].weak < made[kind].tri, `${kind}: ${made[kind].weak} on weak devices against ${made[kind].tri}`);
+  }
+  assert.equal(new Set(Object.values(made).map((m) => m.tri)).size, 3, 'two kinds of column look the same');
+  assert.ok(made.round.reach > 0.2 && made.tulip.reach > made.round.reach * 1.5, `a tulip does not open: ${made.tulip.reach} against ${made.round.reach}`);
+  assert.throws(() => columns({ kind: 'nothing' })({ s: {}, b: new Build() }, {}).next(), /no kind of column/);
+});
+
+test('a fan hangs from the ceiling and stays in its span, beams leave the openings of the stairs free, and weak devices get less', () => {
+  const look = { high: 4 }, a = run((t) => fan(t, 5, 2, look)), weak = run((t) => fan(t, 5, 2, look), true);
+  assert.ok(triangles(a) > 60 && triangles(a) < 140 && triangles(weak) < triangles(a), `fan: ${triangles(a)} triangles, ${triangles(weak)} on weak devices`);
+  for (const [x, y, z] of points(a)) assert.ok(Math.hypot(x - 5, z - 2) <= 1.3 && y >= 3.4 && y <= 4 + 1e-6, `fan: ${[x, y, z]} is out of its place`);
+  assert.notEqual(key(a), key(run((t) => fan(t, 5, 2, { ...look, turn: 1 }))), 'a fan cannot be turned');
+  // Beams: the stretches that clear() gives, and nothing in the opening between them.
+  const clear = () => [[0, 7], [11, 20]], facts = { x0: 0, x1: 20, z0: -4, z1: 4, high: 5, clear }, b = run((t) => beams()(t, facts)), flat = run((t) => beams()(t, facts), true);
+  assert.ok(triangles(b) > 100 && triangles(flat) < triangles(b), `beams: ${triangles(b)} triangles, ${triangles(flat)} on weak devices`);
+  for (const [x, y] of points(b)) assert.ok(!(x > 7 + 1e-6 && x < 11 - 1e-6) && y > 4.5 && y <= 5 + 1e-6, `beams: ${[x, y]} hangs in the opening or too low`);
+  assert.equal(points(run((t) => beams()(t, { ...facts, clear: () => [] }))).length, 0, 'beams over a hole');
+});
+
+test('columns, the guide, beams and fans fit in the budget at real stations, and a weak device gets a lot less', () => {
+  for (const code of HALLS) {
+    const usual = count(built(code, undefined, { inside: {} })), file = (more) => ({ inside: { ceiling: beams(), more } });
+    const all = together(columns(COLUMN), guide(GUIDE), function* (t, { x0, x1, z0, z1, high, clear }) {
+      const zc = (z0 + z1) / 2;
+      for (const x of [x0 + (x1 - x0) / 4, x0 + (x1 - x0) / 2, x0 + ((x1 - x0) * 3) / 4]) if (clear(zc - 1.4, zc + 1.4).some(([a, c]) => x - 1.4 > a && x + 1.4 < c)) fan(t, x, zc, { high });
+    });
+    const mine = count(built(code, undefined, file(all))), weak = count(built(code, undefined, file(all), { plain: true }));
+    console.log(`${code}: ${mine} triangles with all pieces, ${weak} on weak devices, usually ${usual}`);
+    assert.ok(mine > usual && mine < usual + 5000, `${code}: ${mine} against ${usual}`);
+    assert.ok(weak < mine && weak < usual + 1500, `${code}: ${weak} on weak devices against ${usual}`);
+  }
+});
+
+// ---------- the dark ceiling with lamps, the niche, tree posts, a see-through roof and diamonds in the floor ----------
+
+test('a dark ceiling with round lamps leaves the openings of the stairs free, and weak devices get fewer and square lamps', () => {
+  const holes = [[4, 14.3, -1.3, 1.3], [-14.3, -4, -1.3, 1.3]], facts = { x0: -21, x1: 21, z0: -9, z1: 9, high: 3.3, holes };
+  const spots = free(facts);
+  assert.equal(spots.reduce((sum, [a, c, d, e]) => sum + (c - a) * (e - d), 0).toFixed(3), (42 * 18 - 2 * 10.3 * 2.6).toFixed(3), 'the free parts are not the ceiling less the openings');
+  const a = run((t) => lamps({ lamp: 0x0f1e2d })(t, facts)), weak = run((t) => lamps({ lamp: 0x0f1e2d })(t, facts), true);
+  for (const t of [a, weak]) {
+    for (const [x, y, z] of points(t)) assert.ok(y > 3.2 && y <= 3.3 + 1e-6 && !holes.some(([x0, x1, z0, z1]) => x > x0 + 1e-6 && x < x1 - 1e-6 && z > z0 + 1e-6 && z < z1 - 1e-6), `a ceiling piece hangs in an opening or too low: ${[x, y, z]}`);
+    assert.ok(painted(t, 0x0f1e2d), 'no lamps');
+  }
+  assert.ok(triangles(a) > 200 && triangles(a) < 900 && triangles(weak) < triangles(a) / 2, `lamps: ${triangles(a)} triangles, ${triangles(weak)} on weak devices`);
+  console.log(`lamps in a hall of 42 x 18 m: ${triangles(a)} triangles, ${triangles(weak)} on weak devices`);
+});
+
+test('machines in a niche have a back, two fins and a lintel, and everything people could bump into is a stop', () => {
+  const look = (niche) => ({ machines: { kind: 'kiosk', count: 3, reload: true, niche } });
+  const stops = (niche, wide = 12) => {
+    const t = tools();
+    for (const _ of ends(look(niche))(t, { n: 1, wide, deep: 2.4 })) { /* run it */ }
+    return t;
+  };
+  const plain = stops(undefined), niched = stops({ back: 0x0a1b2c, frame: 0x0a1b2d });
+  assert.ok(triangles(niched) > triangles(plain) + 30 && triangles(niched) < triangles(plain) + 160, `a niche costs ${triangles(niched) - triangles(plain)} triangles`);
+  assert.ok(painted(niched, 0x0a1b2c) && painted(niched, 0x0a1b2d));
+  assert.equal(niched.boxes.length, plain.boxes.length + 2, 'a niche has two fins that stop people');
+  const row = niched.boxes.find(([x0, x1, , z1, h]) => x1 - x0 > 1.5 && z1 < 0.7 && h < 2), [fa, fb] = niched.boxes.slice(-2);
+  assert.ok(fa[1] < row[0] && fb[0] > row[1] && fa[3] >= 0.7 && fb[3] >= 0.7, 'the fins are not beside the row');
+  // The row is still inside its place, with the fins.
+  for (const [x] of points(niched)) assert.ok(x > -6 && x < 6, `${x} is out of the place`);
+  assert.equal(loose(niched, () => false).length, 0, `people walk through ${loose(niched, () => false)[0]}`);
+});
+
+// A stand-in for a station that has only what the pieces of a platform ask for.
+const standIn = (platforms, stairs, plain = false) => ({ ...tools(plain), s: { L: { platforms, stairs } } });
+
+test('diamonds lie in rows along the floor of a platform, away from the stairs and the edge to the track', () => {
+  const SIDE2 = { ...SIDE, edges: [1, -1] }, ISLAND2 = { ...ISLAND, edges: [0, 1] };
+  for (const [name, p, stairs, rows] of [['beside a track', SIDE2, [], 1], ['between two tracks', ISLAND2, STAIRS, 2]]) {
+    const t = standIn([p], stairs), weak = standIn([p], stairs, true);
+    for (const _ of diamonds({ color: 0x0b1c2d, inner: 0x0b1c2e })({ ...t }, { p, end: 39 }));
+    for (const _ of diamonds({ color: 0x0b1c2d, inner: 0x0b1c2e })({ ...weak }, { p, end: 39 }));
+    const got = (q, hex) => { const c = q.b.paint; let n = 0; for (let i = 0; i < c.length; i += 4) if (c[i] === ((hex >> 16) & 255) && c[i + 1] === ((hex >> 8) & 255) && c[i + 2] === (hex & 255)) n++; return n / 4; };
+    const outer = got(t, 0x0b1c2d), inner = got(t, 0x0b1c2e);
+    assert.ok(outer > 10 && inner === outer, `${name}: ${outer} diamonds with ${inner} inside`);
+    assert.equal(got(weak, 0x0b1c2e), 0, `${name}: weak devices get an inner diamond`);
+    assert.ok(got(weak, 0x0b1c2d) > 0 && got(weak, 0x0b1c2d) <= outer / (rows === 2 ? 2 : 1) + 1, `${name}: weak devices get ${got(weak, 0x0b1c2d)}`);
+    const vs = new Set(points(t).map(([, , z]) => Math.round(z * 2)));
+    assert.ok(vs.size >= rows * 3, `${name}: ${vs.size} different places across`);
+    for (const [x, y, z] of points(t)) {
+      assert.ok(y > 0.005 && y < 0.02 && x > -39 && x < 39, `${name}: a diamond at ${[x, y, z]} is not in the floor`);
+      assert.ok(z > p.a(x) + (p.edges[0] >= 0 ? 0.85 : 0) - 1e-6 && z < p.b(x) - (p.edges[1] >= 0 ? 0.85 : 0) + 1e-6, `${name}: ${z} is in the edge to the track`);
+      for (const q of stairs) assert.ok(!(Math.abs(z - q.v) < STAIR / 2 + 0.3 && x > Math.min(q.u0, q.u1) - 0.3 && x < Math.max(q.u0, q.u1) + 0.3), `${name}: a diamond on the stairs at ${[x, z]}`);
+    }
+    console.log(`diamonds ${name}: ${outer} of them, ${triangles(t)} triangles, ${triangles(weak)} on weak devices`);
+  }
+});
+
+test('a roof can stand on posts that fork like trees, with a pale sheet that lets the light through; weak devices get plain posts and an opaque sheet', () => {
+  const posts = [-27, -18, -9, 0, 9, 18, 27], look = { sheet: 0x0e1f2a, tree: true, glass: 0.5, bars: 0x0e1f2b, round: true };
+  for (const [name, platform, v0, v1] of [['beside a track', SIDE, 3.3, 10.3], ['between two tracks', ISLAND, -5.5, 5.5]]) {
+    const plainRoof = over([platform], [], posts, { round: true }), t = over([platform], [], posts, look), weak = over([platform], [], posts, look, true);
+    assert.ok(t.g.idx.length > 0 && painted(t, 0x0e1f2a) === false, `${name}: the sheet is not in the glass`);
+    assert.equal(weak.g.idx.length, 0, `${name}: weak devices get a see-through sheet`);
+    assert.ok(painted(weak, 0x0e1f2a), `${name}: weak devices get no sheet`);
+    assert.ok(triangles(t) > triangles(plainRoof) && triangles(t) < 3500 && triangles(weak) < triangles(t), `${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices, ${triangles(plainRoof)} without trees`);
+    for (const [x, y, z] of points(t)) {
+      assert.ok(x > -29.1 && x < 29.1 && y > FLOOR - 1e-6 && y < FLOOR + 4.6 && z > v0 && z < v1, `${name}: ${[x, y, z]} is out of the roof`);
+    }
+    for (const u of posts) {
+      assert.ok(points(t).some(([x, y]) => Math.abs(x - u) < 0.2 && y < FLOOR + 0.01), `${name}: no post at ${u}`);
+      // The branches go to the roof from a fork at the top of the post: in both directions along the platform.
+      for (const d of [-1.9, 1.9]) assert.ok(points(t).some(([x, y]) => Math.abs(x - (u + d)) < 0.05 && y > FLOOR + 3), `${name}: no branch from ${u} towards ${u + d}`);
+    }
+    console.log(`roof with trees ${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices, ${triangles(plainRoof)} without`);
+  }
+});
+
+test('at real stations the new Kelana Jaya platforms have tree posts, a see-through roof and diamonds, in the budget', () => {
+  for (const code of ['KJ31', 'KJ33', 'KJ36']) {
+    const usual = count(built(code, undefined, { inside: {} })), mine = built(code, undefined, newLook), weak = built(code, undefined, newLook, { plain: true });
+    const extra = (s) => count(s) - usual;
+    assert.ok(extra(mine) < 5000 && count(weak) - count(built(code, undefined, { inside: {} }, { plain: true })) < 1500, `${code}: ${extra(mine)} more triangles`);
+    assert.ok(mine.outer.objects.some((o) => o.material.transparent), `${code}: no see-through roof`);
+    assert.ok(!weak.outer.objects.some((o) => o.material.transparent && o.geometry.index.count > 600), `${code}: weak devices get a large see-through surface`);
   }
 });
