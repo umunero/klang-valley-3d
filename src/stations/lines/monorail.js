@@ -201,11 +201,12 @@ function* way(t, e, S) {
 
 // What a station may change: the outside of the vault (`roof`), the lower part of the posts (`post`), the round roofs of the ways down (`way`, its kind
 // of surface `wayKind` and the colour under it `wayInner`), the squares between the black tiles of the platform (`squares`) and the plaster of the
-// stairwells (`stairs`). A file for single stations calls `monorail()` with its own: monorail-teal.js, monorail-tunsambanthan.js.
+// stairwells (`stairs`). A file for single stations calls `monorail()` with its own: monorail-teal.js, monorail-tunsambanthan.js, monorail-amber.js.
 const STYLE = { roof: TIN, post: POST, way: TIN, wayKind: KIND.ribs, wayInner: 0xe8eae8, squares: 0xd9ccaa, stairs: 0xd9cfb4 };
 
 export const monorail = (style = {}) => {
   const S = { ...STYLE, ...style };
+  // The look itself is not indented one step more, so that the change against the file before round 3 stays small.
   return {
   lines: ['MR'],
   signs: { back: '#2e8b57', ink: '#ffffff', soft: '#d3e8da' }, // green plates with white words
