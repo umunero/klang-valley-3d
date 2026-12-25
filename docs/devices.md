@@ -68,6 +68,31 @@ best round.
 - Compare only numbers of the same hour. On 24 December a laptop with the same chips, most likely this Surface, was a little slower with
   the same `main`.
 
+## Everything joined
+
+Measured on 25 December 2026, about 08:50, on the Surface: `main` (`ede66a1`) and all open branches together, as in
+[the way into main](NEXT.md#the-way-into-main), without the last two commits of Pasar Seni. Both games were open at the same time in two hidden browsers and drew in turns, so heat slows both down
+the same. Level "medium", 1366 × 768, full sharpness, eight directions at each place. The table shows how long one picture takes, the middle of six rounds.
+
+| Place | `main` | joined | Difference | Slower in |
+| --- | --- | --- | --- | --- |
+| KLCC park | 67.5 ms | 70.2 ms | 4 % | 4 of 6 rounds |
+| Bukit Bintang, crossing | 28.2 ms | 29.0 ms | 3 % | 4 of 6 |
+| Bukit Bintang, street before Lot 10 | 26.9 ms | 31.0 ms | **15 %** | 6 of 6 |
+| Bukit Bintang, monorail platform | 29.6 ms | 33.0 ms | **12 %** | 3 of 6 |
+| Jalan Alor | 25.2 ms | 25.7 ms | 2 % | 3 of 6 |
+| Pasar Seni, temple | 23.8 ms | 21.4 ms | −10 % | 0 of 6 |
+| National Museum | 20.4 ms | 16.4 ms | −20 % | 2 of 6 |
+| Stadium Merdeka | 28.4 ms | 18.3 ms | −36 % | 1 of 6 |
+
+- **About as fast as `main`, except at Bukit Bintang.** There the picture has about 80,000 triangles more than before (308,000 → 389,000 on the
+  platform of the monorail). So do not make that street heavier.
+- These times are only for comparing. The game itself draws less sharply, and the camera does not jump round like here.
+- **Every step of the game takes 0.1 to 0.4 ms longer**, 0.1 to 0.2 ms of it with the walk alone. That is nothing on this computer. On a phone with a
+  processor ten times slower it may be 1 to 4 ms for every picture. The long test has to look at that.
+- `npm run check:devices -- desktop` on the same morning: joined 27, 28, 37 and 32 pictures a second, `main` 30, 32, 55 and 34. But `main` had 59
+  the night before. Something slowed the Surface down, nobody knows what, so do not compare these numbers with other tables.
+
 ## At a new place
 
 The check starts to count a moment after each arrival, so it did not show this: at a new place the pictures stood still again and

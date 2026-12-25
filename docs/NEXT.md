@@ -16,18 +16,18 @@ computer on which the game was made does not have to do them.
 
 ## Who does what
 
-Kept by the leader, the session on the Surface. As of 25 December 2026, after all three devices had handed over their work.
+Kept by the leader, the session on the Surface. As of 25 December 2026, 09:00.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
-| Session | Device | Job | Branch, already there |
-| --- | --- | --- | --- |
-| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | |
-| **B1** | MacBook Air M5 (24 GB) | **Bukit Bintang** (H7) | `bukit-bintang-looks` |
-| **B2** | MacBook Air M5 | **KLCC** (H3) | `claude/place-klcc-e5a298` |
-| **B3** | MacBook Air M5 | **KL Sentral and Muzium Negara** (H4) | `claude/place-kl-sentral-80661d` |
-| **B4** | MacBook Air M5 | **Pasar Seni**, then Merdeka and Plaza Rakyat (H5, H6) | `claude/place-pasar-seni-312d2f` |
-| **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | **The walk at Masjid Jamek** (H1), then the long test, the code that all stations share (H8), and weak phones (job 4a) | `claude/intelligent-rosalind-d60f31` |
+| Session | Device | Job | Branch, already there | State |
+| --- | --- | --- | --- | --- |
+| **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, merges after the owner's yes, keeps this table. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | | |
+| **B1** | MacBook Air M5 (24 GB) | **Bukit Bintang** (H7) | `bukit-bintang-looks` | Built, except the roof and deck of the monorail station and the road below it: the code for them is there now, see below |
+| **B2** | MacBook Air M5 | **KLCC** (H3) | `claude/place-klcc-e5a298` | Done, pull request 6. Can go on with the look of the platform, see below |
+| **B3** | MacBook Air M5 | **KL Sentral and Muzium Negara** (H4) | `claude/place-kl-sentral-80661d` | Done, pull request 5 |
+| **B4** | MacBook Air M5 | **Pasar Seni**, then Merdeka and Plaza Rakyat (H5, H6) | `claude/place-pasar-seni-312d2f` | Done, pull request 7, and still going on |
+| **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | **The walk at Masjid Jamek** (H1), then the long test, the code that all stations share (H8), and weak phones (job 4a) | `claude/intelligent-rosalind-d60f31`, `shared-code` | The walk is done, pull request 8. The shared code works, its pull request is missing. The long test has not begun |
 
 H1 to H8 are explained in [the handover of the Mac](handover/README.md). The four sessions on the Mac work at the same time, each in
 a folder (worktree) of its own. With fewer sessions, begin at the top. Nobody goes on with `claude/job-7a-again-5348db`: it is a second
@@ -39,24 +39,22 @@ version of the walk, only kept to compare.
   pieces that all stations share are newer there.
 - What is open, and in which order, stands in the notes on each branch, in `docs/handover/`: `bukitbintang.md` (chapter 16),
   `klcc.md`, `klsentral.md`, `pasarseni.md`.
-- These points wait for the shared code of C, so leave them out for now. B1: number 5, the monorail with its own roof, deck and columns, and
-  the street below it. B2: the look of the platform. B3: the ways on foot to Muzium Negara and through NU Sentral. B4: exit D of the
-  LRT and the two links between the lines.
+- **The shared code of C is there.** `git merge origin/shared-code` on your own branch, then read "For the places" in `docs/handover/shared-code.md`.
+  B1: the monorail with its own roof, deck and columns, and the road below it. B2: the look of the platform. B4 has it already.
+- Still waiting for C: the ways on foot to Muzium Negara and through NU Sentral (B3), and the two links between the lines (B4).
 - After that, so that no two take the same: B1 Imbi and Hang Tuah, B2 Tun Razak Exchange and Cochrane, B3 Abdullah Hukum and Bandar
   Utama, B4 Masjid Jamek from outside (H2). Each on a new branch.
 - B1 also does [job 8](#8-the-new-start-in-safari-and-firefox) when the walk and Bukit Bintang are in `main`.
 
 ### The PC: C, in this order
 
-1. **Finish the walk.** The list "What is left" is in job 7a, in the `docs/NEXT.md` of that branch. Take one small fault along: `hallInside`
-   in `src/transit/stations.js` crashes when an exit has a `board` but its station has no file, so ask for `s.own` first. Then open a pull
-   request.
+1. The walk: done, pull request 8.
 2. **The long test**, while nobody uses the PC: `npm run check:devices` for `main`, the walk, `bukit-bintang-looks` and `job-4`, in turns, three
    rounds, about two and a half hours. Each version gets a folder and a build of its own. Never two tests at once, they use the same port. The
    numbers go into [devices.md](devices.md), on a new branch `long-test`. They say what is fast enough for `main`. The PC has a strong
-   graphics chip, so A checks on a simple one.
-3. **Shared code for the stations** (H8), on a new branch `shared-code`, cut from the walk. First what the Mac waits for: a station may draw its own
-   platform (B2), its own roof, deck and columns (B1), exits farther from the hall (B4), a road of the map that can be moved (B1).
+   graphics chip, so A checks on a simple one. Look at the weak phones first: with the walk every step of the game takes a little longer
+   ([numbers](devices.md#everything-joined)).
+3. **Shared code for the stations** (H8), on the branch `shared-code`. What the Mac waited for is there. Open a pull request.
 4. **Weak phones** ([job 4a](#4a-less-work-for-weak-phones)): keep only what the long test shows to be faster.
 5. Ways on foot at more places ([job 7a](#7a-change-trains-on-foot)): Pasar Seni, Merdeka to Plaza Rakyat, KL Sentral to Muzium Negara.
 
@@ -74,7 +72,8 @@ Since 25 December 2026 the owner allows it: "can use blender". The way into the 
 - **Names** begin with your place, like `lot10-front`, so that nobody meets in one file. Everybody may add to `models/kit.py`, but not change what
   is there.
 - Only who changes a model needs Blender, 4.1 or newer. If it is not on your computer, ask the owner before you install it.
-- Nobody has tried it on a Mac yet. Whoever is first there runs `npm run models -- shelter look` and writes into the notes whether it works.
+- Tried on the MacBook on 25 December 2026 with Blender 5.3.1: it works as on Windows. Build only your own models: `npm run models -- all` on another
+  computer turns a few triangles round for nothing.
 - Models of other people only when the owner says so, because of their licences.
 
 ### So that nothing is done twice
@@ -92,24 +91,31 @@ Since 25 December 2026 the owner allows it: "can use blender". The way into the 
 
 ### The way into `main`
 
-One after the other, each after the owner's yes. The Blender tool is in since 25 December 2026.
+Only after the owner's yes, in this order. The Blender tool is in since 25 December 2026.
 
-1. The walk at Masjid Jamek.
-2. `bukit-bintang-looks`. The owner held it back until the place is right. But KLCC, KL Sentral and Pasar Seni are built on it and use its
-   pieces, so they cannot go in before it. On the Surface `a85a421` is as smooth as `main` on foot. The monorail is the tight place, so keep
-   light what one sees from the train ([numbers](devices.md#bukit-bintang-with-its-new-looks)). The street may be heavier since then, so A
-   measures it once more before it goes in.
-3. KLCC, KL Sentral, Pasar Seni. They clash in one place in `shared/stations.js`: keep the block of every station. When KL Sentral and Pasar
-   Seni are both in, take out the line in `tests/klsentral.test.js` that expects nothing for `KG16`.
-4. `shared-code` and `job-4`. `job-4` clashes with the walk in `signs.js` and `stations.js`, and with Bukit Bintang in `src/stations/index.js`.
+1. The walk at Masjid Jamek, pull request 8.
+2. `bukit-bintang-looks`. The owner held it back until the place is right. KLCC, KL Sentral and Pasar Seni have all of it in them, so they
+   cannot go in without it.
+3. KLCC (6), KL Sentral (5), `shared-code`, and Pasar Seni (7), which has `shared-code` in it.
+4. `job-4` later. It clashes with the walk in `signs.js` and `stations.js`, and with Bukit Bintang in `src/stations/index.js`.
 
-Tried on the Surface on 25 December 2026: `main` with the walk and all four branches of the Mac builds, and 214 of 215 tests pass. The
-one that fails is the gap in the wall, step 1 of C. Nobody has looked at it in the browser or measured its speed.
+**Tried on the Surface on 25 December 2026, 09:00.** All of 1 to 3 together build, and 408 of 408 tests pass. Each branch passes its own tests, too.
+Looked at in the game: Lot 10, Sungei Wang, the museum, the temple, Stadium Merdeka and Suria KLCC by day, the crossing at night, the hall at Masjid
+Jamek. No errors. States: walk `528023d`, Bukit Bintang `eb678e6`, KLCC `a4f7b45`, KL Sentral `a825187`, `shared-code` `9200511`, Pasar Seni
+`93b680f`. [How fast it is](devices.md#everything-joined). Not tried: a phone, Safari, Firefox, and weak phones.
+
+They clash in three files. This is how to solve it:
+
+- `shared/stations.js`: keep the block of every station, with `  },` and `  {` between them.
+- `src/stations/hall.js`, start of `build()`: first the line with `plan.links` (Pasar Seni), then the block `if (t.s && t.st) {` (KLCC). The old line
+  `const ups = exits.map(rect), downs = wells.map(rect);` goes.
+- `tests/klsentral.test.js`: take out the line that expects nothing for `KG16`.
+
+The file of the city grew from 967 to 1,253 kB, so the build warns now. It is only a warning.
 
 **The owner decides**, and nobody has to wait for it:
 
-- May Bukit Bintang go into `main` before it is finished?
-- The corner of Lot 10 is being rebuilt: show the white folded metal of before? B1 begins with everything else.
+- May everything go into `main` now, also Bukit Bintang?
 - "KL Sentral" or "KL Sentral-redONE" on the signs of the LRT?
 - "Merdeka 118", or "Menara Merdeka Maybank"?
 - Leave out the made-up shops at the foot of the towers?
