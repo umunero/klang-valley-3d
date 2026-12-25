@@ -1,0 +1,86 @@
+# The look of the monorail stations (job 9c)
+
+B1, 25 December 2026, branch `lines-monorail` (cut from `lines-kelana-jaya`). The look will be `src/stations/lines/monorail.js`, for MR1 to
+MR3 and MR7 to MR11. Hang Tuah (MR4), Imbi (MR5) and Bukit Bintang (MR6) have files of their own and keep them. The others have to look like their
+brothers: the same colours, the same slanted posts, the same black steel under the hall.
+
+**State:** photos and these notes (part 1). The hall, the platform and the roof follow, each in its own commit.
+
+## Sources
+
+Only looked at, in the browser. Nothing was downloaded, nothing is in the game or in the repository, and no logo is drawn. All from Wikimedia
+Commons, names as on the site (22 photos in all, these were the most useful):
+
+| Station | Files | What they gave |
+| --- | --- | --- |
+| Titiwangsa MR11, the end station | "TItiwangsa Monorail Station concourse 2 to 6 (211030)", "to platform (211030)", "structure (211030)", "platform (230402)", "south concourse view (230402)", "platform signboard (230402)", "platform to LRT (230402)", "platform from MRT (230402)", "MR11 Titiwangsa Monorail Concourse 20221215 121248", "MR11 Titiwangsa MR Platform 2 20221215 121120" | gates, machines, the office, stairs, the board with all stations, the screens at the platform, the posts |
+| Chow Kit MR10 | "MR10 Chow Kit MR Concourse 20230813 121128, 124035, 124617", "MR10 Chow Kit MR Platform 1 20230813 121007, 121020", "MR10 Chow Kit MR Entrance A 20230813 121322", "Chow Kit Monorail Station platform (240204)", "Chow Kit Monorail Station (220714)" | the office, gates, the steel frame behind them, the posts, the seat, the roof, the canopy over the stairs, the truss under the hall |
+| Raja Chulan MR7 | "Raja Chulan Monorail Station (211030) 01 and 02", "Raja Chulan station (Kuala Lumpur Monorail) (exterior)", one Mapillary picture from the street | the name plate, the map on its post, the slanted posts, the deck over the road, the first colours (orange and cream, 2007) |
+
+Hang Tuah, Imbi and Bukit Bintang were studied before, see `docs/places/`. Sizes and colours below are read by eye (good to about 10 %).
+
+## What is typical
+
+The hall is a roofed deck that is open to the sides, not a closed room. It hangs on a black steel truss over the street. Stairs lead up
+to the platform; stations with lifts have a grey tower for them. Every part below is the same at all stations of the line.
+
+### Ticket hall
+
+| Part | What the photos show |
+| --- | --- |
+| Walls | Hardly any. A low railing of steel with mesh panels or glass, and behind the gates a frame of cream steel with X braces. Stairwells and lift towers: old ones are cream plaster, newer ones grey metal panels |
+| Floor | Big pale grey tiles. Yellow tactile strips lead from the stairs to the gates |
+| Ceiling | None. One sees the underside of the roof sheets, cream or white beams, a few tubes. Lamps are plain tubes |
+| Signs | Green plates with white text, dark grey boards that hang from the roof (white text, arrows), a red LED board over the gates ("Sila pakai") |
+| Gates | Five or six lanes in a row. Slim steel posts with a black top, a yellow slot and a red flap on each side |
+| Office | A box with glass on three sides on a pale blue-grey base, a green band on top (the name and an "i"), a red panel at one side. It stands beside the gates, not at the wall |
+| Machines | Two tall boxes, white with an orange-red face and a blue screen (Titiwangsa). None seen at Chow Kit |
+| Maps | A line map in a white frame on a red post, a board with the list of stations (white, green head), a map of the whole network on a dark wall |
+
+### Platform
+
+| Part | What the photos show |
+| --- | --- |
+| Floor | Black glossy tiles with cream and orange squares, a yellow tactile line along the edge |
+| Edge | Half-high screens: white frames, blue tinted glass, a door for each door of the train (2022 and later). Before: a railing of steel and glass |
+| Back | Railing of steel with mesh or glass, trees and houses are seen over it |
+| Seats | One seen: a bench of bent chrome tubes, no back. A red post with "HELP POINT". Boards that stand: white, green head, the stations of the line in a column |
+| Posts | Round steel posts, 0.3 to 0.4 m, **slanted in pairs that lean together under the roof**. Orange-red and cream bands (Chow Kit, Raja Chulan) or grey with a green foot (Titiwangsa) |
+| Lamps and boards | Tubes under the roof, red LED boards (time and words) that hang from it, green plates with the name |
+
+### Roof and shell, from the street
+
+| Part | What the photos show |
+| --- | --- |
+| Roof | A long barrel vault of corrugated sheets on white tubes that curve over the platform, like bows. The beams under it stay open. Dark under the sheets |
+| Deck | A black steel truss with diagonals on both sides, a long green board with the name along the railing, concrete piers with rounded corners |
+| Stairs | Steel and concrete stairs, an escalator in the middle at the busy ones. Over them a curved canopy of clear teal panels on white tubes (Chow Kit), white (Raja Chulan, 2007) |
+| Colours | The first colours (2007) were orange and cream. After 2021 the plates are green. The posts kept their orange bands |
+
+## What differs between stations
+
+- **End stations** (Titiwangsa MR11, KL Sentral MR1): one platform, so the stairs and the office are in one place. KL Sentral is a big hub: this
+  look is only the monorail part of it.
+- The others (MR2, MR3, MR7 to MR10) have two platforms in the game. Their halls differ only in size and in the place of the exits.
+- Old and new parts of the same station: stairwells with cream plaster are old, the grey panels and screens are newer. The look takes the newer
+  one, and keeps a cream wall where a stair tower stands.
+- A station with a file of its own (MR4, MR5, MR6) can take parts of this look with `import MR from './lines/monorail.js'`.
+
+## What will be built
+
+1. **Hall:** gates with red flaps, an office with a green band and a red side, two machines, a line map on a post, cream beams under a
+   roof of sheets, a railing in place of the walls where the game lets us, green name plates.
+2. **Platform:** black floor with cream and orange squares, the yellow line, the half-high screens, a bench of tubes, a post with a board of
+   stations.
+3. **Roof and shell:** the barrel vault on white bows with slanted posts in orange and cream, the black truss under the hall, a green name board, a
+   canopy over each stair. Taken over from Imbi and Bukit Bintang, but lighter.
+
+Budget: 5,000 triangles more than the usual station, 1,500 on weak devices.
+
+## Needed from the shared code
+
+Nothing so far.
+
+## Checked, and not checked
+
+Not built yet.
