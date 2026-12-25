@@ -150,12 +150,12 @@ class TripCard {
   }
 
   changeStep(g, ride) {
-    const to = ride ? `the ${this.lines[ride.line].name}` : g.to.name;
+    const title = ride ? `Change to the ${this.lines[ride.line].name}` : `Walk through to ${g.to.name}`;
     if (g.from.name !== g.to.name) {
-      return this.step('change', `Change to ${to}`, `Walk ${farText(g.metres)} from ${g.from.name} to ${g.to.name} station`, g.seconds);
+      return this.step('change', title, `Walk ${farText(g.metres)} from ${g.from.name} to ${g.to.name} station`, g.seconds);
     }
     const far = g.metres > 60 ? `, ${farText(g.metres)} on foot` : '';
-    return this.step('change', `Change to ${to}`, g.same ? 'Stay on the same platform' : `Go to the other platform at ${g.to.name}${far}`, g.seconds);
+    return this.step('change', title, g.same ? 'Stay on the same platform' : `Go to the other platform at ${g.to.name}${far}`, g.seconds);
   }
 
   rideStep(g, i, before) {

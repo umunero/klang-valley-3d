@@ -255,15 +255,16 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
       this.look(dt);
     }
 
-    // Follows the guide until it says to take the train at the platform, or that they have arrived.
-    led(route) {
+    // Follows the guide until it says to take the train at the platform, or that they have arrived. whole: as on a practice trip,
+    // until(): ends it sooner
+    led(route, { whole = false, until = null } = {}) {
       const { guide } = this;
-      guide.start(route);
+      guide.start(route, { whole });
       while (this.seconds < 400) {
         guide.update(1 / 30);
         if (this.said.at(-1) !== guide.text) this.said.push(guide.text);
         const { target, leg } = guide;
-        if (guide.done || (leg.kind === 'wait' && this.travel.at?.on && guide.away(target) < 0.5)) return;
+        if (guide.done || until?.() || (leg.kind === 'wait' && this.travel.at?.on && guide.away(target) < 0.5)) return;
         if (target) this.step(target.x, target.z);
         this.bright();
       }

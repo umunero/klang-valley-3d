@@ -60,7 +60,10 @@ export class Passage extends Rooms {
     };
     for (const row of links) link(row, true);
     for (const row of oneWay) link(row, false);
-    for (const p of this.parts) p.points = p.at.map((id) => this.at.get(id));
+    for (const p of this.parts) {
+      p.points = p.at.map((id) => this.at.get(id));
+      if (this.within(p)) for (const q of p.points) q.home = this.home(p); // the station in whose rooms it lies
+    }
     this.found = new Map();
   }
 
@@ -81,14 +84,20 @@ export class Passage extends Rooms {
     return this.stations[part.home ?? part.f];
   }
 
+  // Is a part one of the rooms of its station, or does it only lead there?
+  within({ leg, own = false }) {
+    return leg === undefined || own;
+  }
+
   // The part of the way somebody is in, or null.
   part(x, y, z) {
     return Math.abs(x - this.x) > this.r || Math.abs(z - this.z) > this.r ? null : super.part(x, y, z);
   }
 
   // Where are the ticket gates for somebody in a part? 'behind' them: they went through. 'before' them: outside, in the room where these
-  // gates stand. 'far': outside, between the gates of two stations.
-  gates({ f, leg, unpaid = false, row }, x, z) {
+  // gates stand. 'far': outside, between the gates of two stations. null: the part does not tell, see OnFoot.
+  gates({ f, leg, platform, unpaid, row }, x, z) {
+    if (unpaid === undefined && platform === undefined) return null;
     const st = this.frames[f], out = row === undefined ? unpaid : (x - st.x) * st.tx + (z - st.z) * st.tz < row === unpaid;
     if (!out) return 'behind';
     return leg === undefined || row !== undefined ? 'before' : 'far';
@@ -210,6 +219,15 @@ export class Passage extends Rooms {
     if (a === b) return null;
     const way = this.to(b), i = this.plan.goals[a].map((id) => this.at.get(id).i).reduce((p, q) => (way.seconds[q] < way.seconds[p] ? q : p));
     return { seconds: way.seconds[i], metres: way.metres[i] };
+  }
+
+  // The same for somebody who only wants to come to the other station: from the platform or the hall of one to where the rooms of the
+  // other begin.
+  over(a, b, platform) {
+    const [from, goal] = [a, b].map((st) => this.plan.platforms[this.stations.indexOf(st)][0]), way = this.to(goal), points = this.chain(this.nearestOf(from, goal), goal);
+    const halls = this.parts.filter((p) => p.platform === undefined && p.y2 === undefined);
+    const i = (platform ? points[0] : points.find((p) => halls.some((q) => q.points.includes(p)))).i, end = points.find((p) => p.home === b).i;
+    return { seconds: way.seconds[i] - way.seconds[end], metres: way.metres[i] - way.metres[end] };
   }
 
   // What to do in a part of the way, in one short sentence. train: 'Ampang Line to Ampang'.

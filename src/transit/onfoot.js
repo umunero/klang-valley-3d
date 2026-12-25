@@ -14,12 +14,13 @@ export class OnFoot {
     this.passage = null;
     this.station = null; // the one this part belongs to
     this.look = null; // { room, dark, deep, open, view }, see Passage.look()
+    this.gates = null; // on which side of the ticket gates they are, see Passage.gates()
   }
 
   // Finds out where the player is. room: the underground station they are in so far. Gives the one from now
   // on; where no such way is near, that stays as it is.
   update(room) {
-    const { player, stations, world } = this.game, { x, y, z } = player, { list } = stations, { part: last, passage: on } = this;
+    const { player, stations, world } = this.game, { x, y, z } = player, { list } = stations, { part: last, passage: on, gates } = this;
     this.clear();
     this.ways ??= [...new Set(stations.passages.values())];
     for (let i = 0; i < this.ways.length; i++) {
@@ -35,6 +36,8 @@ export class OnFoot {
       this.passage = passage;
       this.station = list[passage.home(part).id];
       this.look = passage.look(part, x, z);
+      // Where the part does not tell, it counts where they come from: from a train and from behind some gates, or else from the street.
+      this.gates = passage.gates(part, x, z) ?? gates ?? 'before';
       if (this.look.deep && !low.inner?.ready) stations.need(low); // one looks down there
       // In the street above or below the rooms of a raised station nothing changes.
       world.underground = this.look.room;
@@ -49,11 +52,12 @@ export class OnFoot {
     return part?.id === 'out' && this.game.player.y > part.y + 1.8;
   }
 
-  // Puts the player where the way to a goal goes on for somebody who has not walked there, looking along it.
+  // Puts the player where the way to a goal goes on for somebody who has not walked there, looking along it. That is behind the gates.
   put(passage, goal) {
     const { player, follow } = this.game, [here, next] = passage.chain(passage.plan.starts[goal], goal);
     const turn = Math.atan2(next.z - here.z, next.x - here.x);
     player.place(here.x, here.y, here.z, turn);
+    this.gates = 'behind';
     follow.yaw = -turn - Math.PI / 2;
     follow.pitch = -0.1;
   }

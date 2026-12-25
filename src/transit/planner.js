@@ -300,9 +300,11 @@ export class Planner {
   }
 
   // Walking all the way, leaving the platform first if that is where the trip starts. To a station it
-  // leads to the closest entrance.
+  // leads to the closest entrance, or over the way on foot between the two where there is one.
   walkRoute(trip) {
-    const { from, to, start, end } = trip, { stations } = this.network;
+    const { from, to, start, end } = trip, { stations } = this.network, a = stations[from.station], b = stations[to.station];
+    const passage = a && b && a !== b ? this.passages.get(a.id) : null;
+    if (passage && passage === this.passages.get(b.id)) return this.total(trip, [{ ...this.changeLeg(a, b), ...passage.over(a, b, from.platform) }]);
     const goal = (place) => (to.station === undefined ? end : this.nearestExit(stations[to.station], place));
     if (!from.platform) return this.total(trip, [this.street(start, goal(start))]);
     const { exit, leg } = this.inOut(stations[from.station], end, 'out');

@@ -22,6 +22,7 @@ export const KL_SENTRAL = walk({
   hall: PLAN,
   half: 3.5,
   paid: false,
+  begins: 'main hall',
   way(line, { stations: [k, j], layouts: [, L], top }) {
     const [{ at: [u, v] }] = PLAN.links, south = (m) => toWorld(k, u, v - m), at = (a, c) => toWorld(j, a, c), deep = { deep: true };
     const along = pair('Go along the passage to KL Sentral', 'Go along the passage to the MRT'), up = pair('Go up the escalators', 'Go down the escalators');

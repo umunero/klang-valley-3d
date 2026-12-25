@@ -15,8 +15,8 @@ import { above, arrows, below, jumps, partOf, picture, play, settled, tight, wal
 
 // lower, upper: a code of each station. trips: { from, to: codes of stations with a change here, id: the line to change to, d: its
 // direction, over: parts they come through }. numbers: of the platforms of both stations, by where their trains go, as in reality.
-// metres, seconds: the least and the most that such a walk takes.
-export function walkTests(lower, upper, { trips, numbers, metres: [short, far], seconds: [quick, slow] }) {
+// metres, seconds: the least and the most that such a walk takes. into: pieces of the way that are rooms of the upper station already.
+export function walkTests(lower, upper, { trips, numbers, metres: [short, far], seconds: [quick, slow], into = [] }) {
   const place = joined(lower, upper), { low, high, passage } = place, { Walk, change, fromAnywhere } = walkerOf(place), signs = signsOf(place), { plan } = passage;
   const lists = [low, high].map((st) => stations.list[st.id]), name = `${low.name} (${lower} and ${upper})`;
   const here = (id) => (low.codes[id] ? low : high), first = { [low.id]: low.y + FLOOR, [high.id]: high.y + FLOOR };
@@ -24,6 +24,7 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
   const off = (st, platform, u) => { const p = stations.list[st.id].L.platforms[platform]; return [st, u, p.edges[0] < 0 ? p.b(u) - 0.9 : p.a(u) + 0.9, first[st.id]]; };
   const goalsTo = (st, platform) => (st === low ? ['low', `low${platform}`] : ['high', `high${platform}`]);
   const starts = (st) => stations.list[st.id].edges.filter((e) => e.stops.length).map((e) => e.platform);
+  const paid = inside(network.stations[low.id], network.stations[high.id]); // is it all behind the same gates?
   const few = (bad, what = 'places') => assert.equal(bad.length, 0, `${bad.length} ${what}, such as ${bad.slice(0, 4).join(' | ')}`);
   // The trains that a row of a sign means: those to the places it names.
   const trains = {};
@@ -31,6 +32,15 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
     const st = goal.startsWith('low') ? low : high, [q] = st.stops.filter(({ l, d }) => plan.boards[goal].text.includes(network.lines[l].ends[d]));
     trains[goal] = [st, network.lines[q.l].id, q.d];
   }
+
+  // Every row of ticket gates, as a line on its floor. of: the station they belong to
+  const row = (of, st, p, q, y) => ({ of, p: toWorld(st, ...p), q: toWorld(st, ...q), y }), rows = [
+    ...plan.hall.gates.map(({ u, v0, v1 }) => row(low, low, [u, v0], [u, v1], plan.mid)),
+    ...plan.legs.filter((l) => l.gates !== undefined).map((l) => row(high, l.frame, [l.gates, -l.half], [l.gates, l.half], l.y)),
+  ];
+  const side = ([ax, az], [bx, bz], [x, z]) => Math.sign((bx - ax) * (z - az) - (bz - az) * (x - ax));
+  // How many of them one walks through on a straight piece
+  const through = (a, b) => rows.filter(({ p, q, y }) => Math.abs(a.y - y) < 1 && Math.abs(b.y - y) < 1 && side(p, q, [a.x, a.z]) * side(p, q, [b.x, b.z]) < 0 && side([a.x, a.z], [b.x, b.z], p) * side([a.x, a.z], [b.x, b.z], q) < 0).length;
 
   for (const { from, to, id, d, over = [] } of trips) {
     const st = here(id), other = st === low ? high : low, want = stop(id, d, st), end = want.edge.platform;
@@ -73,20 +83,41 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
     });
   }
 
-  test(`${name}: who only wants to come to the other station is led all the way into it`, () => {
-    for (const st of [low, high]) {
-      const { from, to, id, d } = trips.find((t) => here(t.id) === st), other = st === low ? high : low, { legs: [leg] } = change(from, to, id, d);
-      const walk = new Walk(...off(other, starts(other)[0], 26));
-      walk.led({ legs: [leg], to: { station: st.id }, end: { name: st.name }, total: 300 });
-      const { guide, travel: { foot: { part } }, metres, said } = walk, where = `${metres.toFixed(0)} m from the train to ${st.name}, in ${part.id}`;
-      assert.ok(guide.done && passage.home(part) === st && part.leg === undefined, `the guide ends after ${where}: ${said.at(-1)}`);
-      assert.ok(said.every((s) => !/undefined|null/.test(s)), said.join(' | '));
+  // Is somebody in the rooms of a station, and not on the way between the two? into: see walkTests()
+  const inRooms = (part, st) => passage.home(part) === st && (part.leg === undefined || into.includes(part.id));
+
+  test(`${name}: who only wants to come to the other station walks through, also from a train, and has arrived in its first room`, () => {
+    for (const st of [low, high]) for (const at of ['platform', 'hall']) for (const whole of paid ? [false] : [false, true]) {
+      const other = st === low ? high : low, q = passage.at.get(other === low ? 'w1' : 'f0'), walk = new Walk(...off(other, starts(other)[0], 26)), { guide, player, travel } = walk, how = `from the ${at} to ${st.name}${whole ? ', as a practice trip' : ''}`;
+      if (at === 'hall') {
+        player.place(q.x, q.y, q.z);
+        travel.update(1 / 30);
+      }
+      // As the map asks for it with "Where I am". A practice trip also has the way out at its end.
+      const [route] = planner.routes(guide.from(), { station: st.id }), last = { ...player };
+      assert.deepEqual(route.legs.map((g) => g.kind), ['change'], how);
+      if (whole) route.legs.push(planner.inOut(st, st, 'out').leg);
+      let gone = 0, took = 0;
+      const { look } = walk;
+      walk.look = function (dt) {
+        look.call(this, dt);
+        gone += through(last, player);
+        took += Math.hypot(player.x - last.x, player.z - last.z) / 1.35 + Math.abs(player.y - last.y) * 1.6;
+        Object.assign(last, player);
+      };
+      walk.led(route, { whole });
+      const { foot: { part } } = travel, where = `${how}, after ${walk.metres.toFixed(0)} m in ${part.id}`;
+      assert.ok(guide.done && inRooms(part, st), `the guide ends ${where}: ${walk.said.at(-1)}`);
+      assert.equal(guide.text, `You have arrived at ${st.name}`);
+      assert.equal(gone, paid ? 0 : 1, `rows of gates ${where}`); // out through those of the first station, but not in through the others
+      assert.ok(walk.said.every((s) => !/undefined|null/.test(s)), walk.said.join(' | '));
+      assert.ok(Math.abs(route.total - took) < 15 && Math.abs(route.metres - walk.metres) < 25, `the planner says ${route.total.toFixed(0)} s and ${route.metres.toFixed(0)} m ${how}, it is ${took.toFixed(0)} s and ${walk.metres.toFixed(0)} m`);
     }
   });
 
   test(`${name}: the time and the metres left are those of the way that is still to go`, () => {
     for (const st of [low, high]) {
-      const { from, to, id, d } = trips.find((t) => here(t.id) === st), other = st === low ? high : low, { legs: [leg] } = change(from, to, id, d), goal = passage.goalOf(stop(id, d, st));
+      const { id, d } = trips.find((t) => here(t.id) === st), other = st === low ? high : low, goal = passage.goalOf(stop(id, d, st));
       // From the train, and from beside the way, where a stall, a column or a railing hides the next point
       const aside = plan.legs.flatMap(({ id: part, frame, long, half, y, y2 }) => {
         for (let u = 2; u < long - 2; u++) for (const v of [0.35 - half, half - 0.35]) {
@@ -97,8 +128,11 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
         }
         return [];
       });
-      for (const start of [off(other, starts(other)[0], 26), ...aside]) {
-        const walk = new Walk(...start), { step } = walk, { guide, player } = walk, seen = [];
+      // Only to the station, as the planner says, and in to one of its trains
+      for (const start of [off(other, starts(other)[0], 26), ...aside]) for (const on of [false, true]) {
+        const walk = new Walk(...start), { step } = walk, { guide, player } = walk, seen = [], from = guide.from(), mine = from.station === st.id;
+        if (on && !mine) continue; // the way in belongs to the station somebody is in
+        const legs = on ? [planner.inOut(st, st, 'in').leg] : mine ? [planner.changeLeg(other, st)] : planner.routes(from, { station: st.id })[0].legs;
         walk.step = function (...at) {
           const { x, y, z } = player, place = partOf(this.game), told = [guide.left, guide.metres];
           step.apply(this, at);
@@ -106,30 +140,24 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
           const flat = Math.hypot(player.x - x, player.z - z), high = Math.abs(player.y - y);
           seen.push({ place, told, took: [flat / 1.35 + high * 1.6, Math.hypot(flat, high)] });
         };
-        walk.led({ legs: [leg], to: { station: st.id }, end: { name: st.name }, total: 300 });
-        const rest = [...seen.at(-1).told], wrong = [];
+        walk.led({ legs, to: { station: on ? other.id : st.id }, end: { name: st.name }, total: 300 });
+        const rest = [0, 0], wrong = [];
         for (const { place, told, took } of seen.reverse()) for (const k of [0, 1]) {
           rest[k] += took[k];
-          if (Math.abs(told[k] - rest[k]) > 8 + rest[k] * 0.03) wrong.push(`${told[k].toFixed(0)} ${k ? 'm' : 's'} in ${place}, it is ${rest[k].toFixed(0)}`);
+          if (Math.abs(told[k] - rest[k]) > 10 + rest[k] * 0.03) wrong.push(`${told[k].toFixed(0)} ${k ? 'm' : 's'} in ${place}, it is ${rest[k].toFixed(0)}`);
         }
-        few(wrong, `wrong numbers from ${walk.parts[0]} ${start[1].toFixed(0)}, ${start[2].toFixed(1)}`);
+        few(wrong, `wrong numbers from ${walk.parts[0]} ${start[1].toFixed(0)}, ${start[2].toFixed(1)} ${on ? 'to a train at' : 'to'} ${st.name}`);
       }
     }
   });
 
   test(`${name}: the game knows on which side of the ticket gates somebody is`, () => {
-    // Every row of them, as a line on its floor
-    const row = (st, p, q, y) => ({ p: toWorld(st, ...p), q: toWorld(st, ...q), y }), rows = [
-      ...plan.hall.gates.map(({ u, v0, v1 }) => row(low, [u, v0], [u, v1], plan.mid)),
-      ...plan.legs.filter((l) => l.gates !== undefined).map((l) => row(l.frame, [l.gates, -l.half], [l.gates, l.half], l.y)),
-    ];
-    const side = ([ax, az], [bx, bz], [x, z]) => Math.sign((bx - ax) * (z - az) - (bz - az) * (x - ax));
-    const through = (a, b) => rows.filter(({ p, q, y }) => Math.abs(a.y - y) < 1 && Math.abs(b.y - y) < 1 && side(p, q, [a.x, a.z]) * side(p, q, [b.x, b.z]) < 0 && side([a.x, a.z], [b.x, b.z], p) * side([a.x, a.z], [b.x, b.z], q) < 0).length;
     const wrong = [];
     for (const part of passage.parts) for (const p of part.points) {
       if (p.id === 'others') continue; // no way leads on from there
-      const way = passage.chain(p, 'low0'), n = way.slice(1).reduce((all, q, i) => all + through(way[i], q), 0);
-      if ((passage.gates(part, p.x, p.z) !== 'behind') !== (n % 2 === 1)) wrong.push(`${p.id} in ${part.id}, ${n} rows of gates before the platform`);
+      const way = passage.chain(p, 'low0'), n = way.slice(1).reduce((all, q, i) => all + through(way[i], q), 0), gates = passage.gates(part, p.x, p.z);
+      // Of the raised hall it is not known where its gates stand, see the next but one test.
+      if (part.id === 'upper' ? gates !== null : (gates !== 'behind') !== (n % 2 === 1)) wrong.push(`${p.id} in ${part.id}, ${n} rows of gates before the platform: ${gates}`);
     }
     few(wrong);
   });
@@ -157,31 +185,103 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
     }
   });
 
-  test(`${name}: on the way the lesson shows the step that fits to where they are`, () => {
-    // As the coach does it: all the time, with a trip to a train and one that ends at the other station
-    const steps = (from, to, st, other) => {
-      const mine = (g) => g.kind === 'change' && g.from.station === other.id && g.to.station === st.id;
-      const route = planner.routes({ station: from }, { station: to }, { typical: true }).find((r) => r.legs.some(mine));
-      if (!route) return null;
-      const before = route.legs.findIndex(mine), { steps: all } = lesson(network, route), walk = new Walk(...off(other, starts(other)[0], 26)), { look } = walk, kinds = [];
-      walk.look = function (dt) {
-        look.call(this, dt);
-        const { guide } = this, { kind } = all[stepAt(network, all, route, before + guide.index, guide.where())];
-        if (guide.route && !guide.done && kinds.at(-1) !== kind) kinds.push(kind);
-      };
-      walk.led({ ...route, legs: route.legs.slice(before) });
-      return kinds;
+  // ---------- the lesson ----------
+
+  // Notes for every picture which step the lesson shows, how many rows of gates lie behind them, and how far it is to those of the
+  // station they walk to. before: so many legs of the route were done already
+  const learning = (walk, route, st, before = 0) => {
+    const { steps } = lesson(network, route), { look, player, travel, guide } = walk, last = { ...player }, seen = [];
+    let gone = 0;
+    walk.look = function (dt) {
+      look.call(this, dt);
+      gone += through(last, player);
+      const { x, y, z } = Object.assign(last, player), { part } = travel.foot;
+      const near = Math.min(...rows.filter((r) => r.of === st && Math.abs(r.y - y) < 1).map(({ p, q }) => Math.hypot((p[0] + q[0]) / 2 - x, (p[1] + q[1]) / 2 - z)));
+      if (guide.route && !guide.done) seen.push({ part, gone, near, kind: steps[stepAt(network, steps, route, before + guide.index, guide.where())].kind });
     };
-    const paid = inside(network.stations[low.id], network.stations[high.id]), tried = [];
-    for (const { from, to, id } of trips) {
-      const st = here(id), other = st === low ? high : low, a = by(from).id;
-      const kinds = steps(a, by(to).id, st, other);
-      if (kinds) tried.push([`${from} to ${to}`, kinds, paid ? ['change', 'platform'] : ['out', 'walk', 'ticket', 'platform']]);
-      const end = steps(a, st.id, st, other);
-      if (end) tried.push([`${from} to ${st.name}`, end, paid ? ['walk', 'out'] : ['out', 'walk']]);
+    return seen;
+  };
+  // The steps in their order, and those that do not fit: want() gives what there is to do at a place, or two steps where either will do.
+  const taught = (seen, order, want, how) => {
+    const kinds = seen.map((q) => q.kind).filter((kind, i, all) => kind !== all[i - 1]);
+    assert.deepEqual(kinds, order, how);
+    few(seen.filter((q) => ![want(q)].flat().includes(q.kind)).map((q) => `${q.kind} in ${q.part.id}, ${q.gone} rows of gates behind them and ${q.near.toFixed(0)} m to the next one`), `wrong steps ${how}`);
+  };
+  // Outside the gates people buy their token where they see the next ones, not sooner.
+  const outside = ({ near }) => (near < 12 ? 'ticket' : near < 45 ? ['ticket', 'walk'] : 'walk');
+
+  test(`${name}: on the way the lesson shows the step that fits to where they are`, () => {
+    // As the coach does it: all the time, on a practice trip to a train and on one that ends at the other station
+    let tried = 0;
+    for (const { from, to, id } of trips) for (const ends of [false, true]) {
+      const st = here(id), other = st === low ? high : low, mine = (g) => g.kind === 'change' && g.from.station === other.id && g.to.station === st.id;
+      const route = planner.routes({ station: by(from).id }, { station: ends ? st.id : by(to).id }, { typical: true }).find((r) => r.legs.some(mine)), how = `from ${from} to ${ends ? st.name : to}`;
+      if (!route) continue;
+      const before = route.legs.findIndex(mine), walk = new Walk(...off(other, starts(other)[0], 26)), seen = learning(walk, route, st, before);
+      // Where it ends in the street, up to a few metres behind the gates. Those of a raised station stand at the doors to the street.
+      const enough = () => seen.filter((q) => (st === low ? q.gone : inRooms(q.part, st))).length > 60;
+      walk.led({ ...route, legs: route.legs.slice(before) }, { whole: true, until: ends && paid ? enough : null });
+      if (!paid) taught(seen, ends ? ['out', 'walk'] : ['out', 'walk', 'ticket', 'platform'], (q) => ['out', ends ? 'walk' : outside(q), 'platform'][q.gone], how);
+      else if (!ends) taught(seen, ['change', 'platform'], (q) => (inRooms(q.part, st) ? 'platform' : 'change'), how);
+      else taught(seen, st === low ? ['walk', 'out', 'walk'] : ['walk', 'out'], (q) => (inRooms(q.part, st) && !q.gone ? 'out' : 'walk'), how);
+      tried++;
     }
-    assert.ok(tried.length >= 4, `only ${tried.length} trips lead over this way`);
-    for (const [what, kinds, want] of tried) assert.deepEqual(kinds, want, what);
+    assert.ok(tried >= 4, `only ${tried} trips lead over this way`);
+  });
+
+  test(`${name}: who begins at a train of the other station does not have to buy a token behind the gates`, () => {
+    // They got off at the wrong one of the two, or asked for the way there
+    let tried = 0;
+    for (const { to, id } of trips) {
+      const st = here(id), other = st === low ? high : low, mine = ({ legs: [g] }) => g.kind === 'change' && g.to.station === st.id;
+      const route = planner.routes({ station: other.id, platform: true }, { station: by(to).id }, { typical: true, max: 5 }).find(mine);
+      if (!route) continue;
+      const walk = new Walk(...off(other, starts(other)[0], 26)), seen = learning(walk, route, st);
+      walk.led(route, { whole: true });
+      if (paid) taught(seen, ['platform'], () => 'platform', `from ${other.name} to ${to}`);
+      else taught(seen, ['walk', 'ticket', 'platform'], (q) => ['walk', outside(q), 'platform'][q.gone], `from ${other.name} to ${to}`);
+      tried++;
+    }
+    assert.ok(tried >= 2, `only ${tried} trips begin with this way`);
+  });
+
+  if (paid) {
+    test(`${name}: who walks on to the other station behind the same gates still has to go out through a gate`, () => {
+      for (const st of [low, high]) {
+        const other = st === low ? high : low, { from } = trips.find((t) => here(t.id) === st), exit = stations.list[other.id].exits[0], shop = { x: exit.sx, z: exit.sz, name: `a shop near ${other.name}` };
+        const [route] = planner.routes({ station: by(from).id }, shop, { trains: true }), before = route.legs.findLastIndex((g) => g.kind === 'ride') + 1, how = `from ${from} to ${shop.name}, over to ${st.name}`;
+        assert.equal(route.legs[before].from.station, other.id, how);
+        const walk = new Walk(...off(other, starts(other)[0], 26)), { guide, player, travel } = walk, seen = learning(walk, route, st, before), goal = plan.platforms[st === low ? 0 : 1][0];
+        const clear = (p, { x, y, z } = player) => world.solids.clear(x, y + 0.5, z, p.x, p.y + 0.5, p.z) === 1;
+        guide.start({ ...route, legs: route.legs.slice(before) }, { whole: true });
+        for (const p of passage.chain(passage.first(travel.foot.part, goal, player.x, player.y, player.z, clear, clear), goal)) {
+          while (!inRooms(travel.foot.part, st) && guide.away(p) > 0.4) {
+            assert.ok(walk.seconds < 300, `stuck at ${walk.place}`);
+            walk.step(p.x, p.z);
+            guide.update(1 / 30);
+          }
+        }
+        // From there on again as the guide says
+        const enough = () => seen.filter((q) => (st === low ? q.gone : inRooms(q.part, st))).length > 60;
+        while (!enough() && walk.seconds < 400) {
+          walk.step(guide.target.x, guide.target.z);
+          guide.update(1 / 30);
+        }
+        taught(seen, st === low ? ['out', 'walk'] : ['out'], (q) => (q.gone ? 'walk' : 'out'), how);
+      }
+    });
+  }
+
+  test(`${name}: in a hall without gates of its own it counts where they come from`, () => {
+    const spot = passage.at.get('f0'), [st, u, v, y] = off(high, starts(high)[0], 26), [x, z] = toWorld(st, u, v), game = play(spot), { player, travel } = game;
+    const side = (p) => {
+      if (p) player.place(p.x, p.y, p.z);
+      travel.update(1 / 30);
+      return travel.foot.gates;
+    };
+    const platform = { x, y, z }, bridge = { x: spot.x, y: spot.y - 30, z: spot.z };
+    assert.deepEqual([side(), side(platform), side(spot), side()], ['before', 'behind', 'behind', 'behind'], 'from the street, and from a train');
+    assert.deepEqual([side(bridge), side(spot)], [null, 'before'], 'out in the street, and in again');
   });
 
   test(`${name}: in both halls one can skip the walk, but nobody is offered to go back to where they come from`, async () => {

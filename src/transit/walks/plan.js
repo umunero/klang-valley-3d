@@ -14,6 +14,7 @@
 //     gates: so many metres along a level piece stands a row of ticket gates
 //     others: [u, v] on a level piece: there people change to the lines of this place that have no way on foot yet
 //   paid: is it all behind the gates?
+//   begins: the piece with which the raised station itself begins, where that is not only its hall: who wants to come there has arrived
 //   say: what to do in other rooms than its pieces, by their names: [on the way up, on the way down], where the usual words do not fit
 //   near: so far from the middle of the platform below hang the signs that show to one of its escalators (6.4 m). At that place both
 //     escalators must not be about as good, or the signs on the two sides contradict each other
@@ -211,6 +212,7 @@ function passage({ place, stations, layouts, mid, top, points, links, oneWay, pa
     delete points[c];
     joints[i + 1] = [a];
   });
+  const begins = legs.findIndex((leg) => leg.id === place.begins);
   // Is it outside the gates where a piece begins? That changes behind every row of them.
   let unpaid = outside(place.hall)[roomAt(place.hall, link)];
   for (const leg of legs) {
@@ -243,7 +245,7 @@ function passage({ place, stations, layouts, mid, top, points, links, oneWay, pa
     const at = [...new Set([...joints[i], ...lanes[i].flat(), ...joints[i + 1], ...(i === last - 1 ? ['d0'] : []), ...(leg.others ? ['others'] : [])])];
     parts.push({ id, f: leg.f, home, u0: -wide(leg.start), u1: long + wide(leg.end), v0: -half, v1: half, y: Math.min(y, y2), high, at, leg: i, unpaid: leg.unpaid, ...(leg.gates === undefined ? {} : { row: leg.gates }),
       ...(stairs ? { y2: Math.max(y, y2), along: 'u', foot: up ? 0 : long, head: up ? long : 0, rail: true } : {}),
-      ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}), ...(leg.others ? { change: true } : {}) });
+      ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}), ...(leg.others ? { change: true } : {}), ...(begins >= 0 && i >= begins ? { own: true } : {}) });
   });
 }
 
@@ -299,8 +301,8 @@ function raised({ place, stands, stations: [, st], layouts: [, L], top, high, po
   });
   const free = views(spots.map((id) => points[id].slice(1, 3)), boxes);
   for (const pair of free) links.push(pair.map((i) => spots[i]));
-  // Its gates stand so close behind the doors to the street that the whole hall counts as behind them.
-  parts.push({ id: 'upper', f: 1, u0: -U, u1: U, v0: L.v0, v1: L.v1, y: top, high: 3.35, max: 3.2, side: 0, unpaid: false, at: spots });
+  // Its gates stand close behind the doors to the street, wherever these are: on which side of them somebody is, it does not say.
+  parts.push({ id: 'upper', f: 1, u0: -U, u1: U, v0: L.v0, v1: L.v1, y: top, high: 3.35, max: 3.2, side: 0, at: spots });
   L.platforms.forEach(({ a, b }, i) => {
     const at = [...heads[i]], own = L.stairs.map((q, n) => ({ ...q, n })).filter((q) => q.platform === i), island = L.platforms.length === 1, end = L.long + 5;
     // Beside the stairs, where the tracks are

@@ -57,3 +57,17 @@ test('an exit of a way is the same object every time, because the guide asks for
     for (const goal of Object.keys(passage.plan.goals)) if (!exits.includes(goal)) assert.equal(passage.exitOf(goal), null, goal);
   }
 });
+
+test('from one of two joined stations to the other the planner leads over the way between them, not through the street', () => {
+  const net = network(), planner = new Planner(net);
+  for (const passage of new Set(planner.passages.values())) for (const [a, b] of [passage.stations, [...passage.stations].reverse()]) {
+    const [far, near] = [true, false].map((platform) => planner.routes({ station: a.id, platform }, { station: b.id })), all = passage.walk(a, b), how = `${a.name} to ${b.name}`;
+    for (const [route, ...more] of [far, near]) {
+      assert.deepEqual([route.legs.map((g) => g.kind), more], [['change'], []], how);
+      assert.deepEqual([route.legs[0].from.station, route.legs[0].to.station], [a.id, b.id], how);
+      // People come from a platform or from the hall, and have arrived in the first room of the other station.
+      assert.ok(route.total > 30 && route.total < all.seconds - 15 && route.metres > 40 && route.metres < all.metres - 10, `${how}: ${route.total} s, ${route.metres} m`);
+    }
+    assert.ok(near[0].total < far[0].total - 10, `${how}: from the hall it is shorter`);
+  }
+});
