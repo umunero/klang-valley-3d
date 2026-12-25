@@ -3,8 +3,9 @@
 // pattern; a long grey box with a low roof, a blue band at the foot and a dark window band.
 
 import { KIND } from '../../world/build.js';
+import { board } from '../parts.js';
 import { ends, gates, stands } from './parts.js';
-import { longWalls, roofOver } from './mrt/body.js';
+import { facing, longWalls, roofOver } from './mrt/body.js';
 
 const STEEL = 0xc3c8cc, DARK = 0x23272b, BLUE = 0x2f6fa8, LAMP = 0xf4f7ff, GLASS = 0x8fa9b3;
 const WALL = 0x7b838a, TOP = 0x3e444a, FRAME = 0xa7aeb3;
@@ -13,7 +14,7 @@ const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 export default {
   lines: ['KG'],
   signs: { back: '#eef1f0', ink: '#15191d', soft: '#59636b' },
-  seat: 0x3a4046,
+  seat: 0xe3b51f, // the blocks on the platforms below ground are blue, yellow and green; one colour has to do
   escalator: STEEL,
   boards: {
     tickets: { text: 'Tickets  ·  Tiket', back: '#1f7a45', w: 512, h: 64 },
@@ -96,6 +97,53 @@ export default {
           b.face([[at(v0), 0.01, v0], [at(v1), 0.01, v1], [at(v1) + w, 0.01, v1], [at(v0) + w, 0.01, v0]]);
         }
       }
+    },
+  },
+
+  // Below ground (only Maluri has no file of its own): a dark polished floor with pale stripes, a dark brown ceiling with long white
+  // lamps, white piers between black doors with a green strip on top. Seen in photos of Maluri and Cochrane.
+  room: {
+    wall: 0xe2e5e5, floor: 0x474b4f, ceiling: 0x39322e,
+    screens: { frame: 0xe6e9ea, header: 0xdde1e2, ads: true },
+    column: { wide: 1.0, deep: 0.7, color: 0xeceeee, foot: 0x2a2d30 },
+    *build(t, { p, F, end }) {
+      if (!(p.edges[0] >= 0 && p.edges[1] >= 0)) return;
+      const { b } = t, m = (u) => (p.a(u) + p.b(u)) / 2, y = F + 0.012;
+      b.use(0xd5d9db, KIND.tile, { lit: t.lit });
+      for (const k of [-1, 1]) {
+        for (let u = -end + 1; u < end - 1; u += 6) {
+          const u1 = Math.min(u + 6, end - 1), z = (q) => m(q) + k * 2.2;
+          facing(b, [[u, y, z(u) - 0.25], [u, y, z(u) + 0.25], [u1, y, z(u1) + 0.25], [u1, y, z(u1) - 0.25]], [0, 1, 0]);
+        }
+        yield;
+      }
+    },
+  },
+
+  // The way down from the street: a portal of two thick grey columns and a deep beam with the name, a flat dark roof with white tubes
+  // behind it, pale walls, steel rails. Seen at Maluri (entrance A); Cochrane has white boxes with a louvre roof instead.
+  entrances: {
+    stone: 0xcfd3d5,
+    all: {
+      w: 2.3,
+      build(t) {
+        const { b, high } = t, own = { ...t, ...t.station }, w = 2.3, [x0, x1] = [-5.2, 4.5], Z = w + 0.7;
+        b.use(0xaab0b5, KIND.concrete, { night: 0.55, lit: 0.03 });
+        for (const k of [-1, 1]) {
+          const z = k * (w + 0.3);
+          b.box(x0 - 0.1, x0 + 0.55, Math.min(high(x0, z), 0) - 0.3, 3.0, z - 0.3, z + 0.3, 'xXzZ');
+          t.wall(x0 - 0.1, z - 0.3, x0 + 0.55, z - 0.3, -0.5, 3);
+          t.wall(x0 - 0.1, z + 0.3, x0 + 0.55, z + 0.3, -0.5, 3);
+          t.wall(x0 - 0.1, z - 0.3, x0 - 0.1, z + 0.3, -0.5, 3);
+        }
+        b.box(x0 - 0.1, x0 + 0.55, 3.0, 3.6, -Z, Z, 'xXYyzZ'); // the beam
+        b.use(0x3d4348, KIND.panel, { night: 0.5, lit: 0.1 }).box(x0 + 0.55, x1 + 0.3, 3.2, 3.5, -Z, Z, 'xXYzZ');
+        facing(b, [[x0 + 0.55, 3.2, -Z], [x1 + 0.3, 3.2, -Z], [x1 + 0.3, 3.2, Z], [x0 + 0.55, 3.2, Z]], [0, -1, 0]);
+        b.use(LAMP, 0, { glow: 0.9 }).box(x0 + 0.9, x1 - 0.4, 3.16, 3.2, -0.9, -0.8, 'yxXzZ').box(x0 + 0.9, x1 - 0.4, 3.16, 3.2, 0.8, 0.9, 'yxXzZ');
+        board(own, 'front', [[x0 - 0.11, 3.1, -1.5], [x0 - 0.11, 3.1, 1.5], [x0 - 0.11, 3.52, 1.5], [x0 - 0.11, 3.52, -1.5]]);
+        b.use(DARK, KIND.paint, { night: 0.5 }).box(x0 + 0.58, x0 + 0.66, 2.35, 3.2, -0.6, 0.6, 'xXYzZ');
+        board(own, 'exit', [[x0 + 0.57, 2.4, -0.53], [x0 + 0.57, 2.4, 0.53], [x0 + 0.57, 2.93, 0.53], [x0 + 0.57, 2.93, -0.53]]);
+      },
     },
   },
 

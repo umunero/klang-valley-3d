@@ -4,11 +4,12 @@
 // one-sided roof, tall timber slats and a band of green diamonds.
 
 import { KIND } from '../../world/build.js';
+import { board } from '../parts.js';
 import { ends, gates, stands } from './parts.js';
 import { facing, longWalls, roofOver } from './mrt/body.js';
 
 const STEEL = 0xb9c0c4, DARK = 0x23272b, LAMP = 0xfff1d6, MUSTARD = 0xdca72a, SAND = 0xd9c9a4, GREY = 0x4d5258, BLUE = 0x2f7be8, RED = 0xc8302f;
-const NAVY = 0x232d3d, TIMBER = 0xc79a4e, GREEN = 0x2faa5a;
+const NAVY = 0x232d3d, TIMBER = 0xc79a4e, ORANGE = 0xc47a35, GREEN = 0x2faa5a, BLACK = 0x1c1f22, YELLOW = 0xf2c200;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 
 const advert = stands({ board: { frame: 0x23272b, pole: 0xbfc6ca } });
@@ -16,7 +17,7 @@ const advert = stands({ board: { frame: 0x23272b, pole: 0xbfc6ca } });
 export default {
   lines: ['PY'],
   signs: { back: '#fbf6e6', ink: '#17181a', soft: '#6a6555' },
-  seat: RED,
+  seat: 0xcaa56b, // pale timber, on the platforms below ground; above, the blocks of `platform.stands` are red
   escalator: 0x4b5057,
   boards: {
     tickets: { text: 'Tickets  ·  Tiket', back: '#c98d12', ink: '#15181d', w: 512, h: 64 },
@@ -116,6 +117,71 @@ export default {
           b.face([[u, 0.01, v - 0.3], [u, 0.01, v + 0.3], [u1, 0.01, v1 + 0.3], [u1, 0.01, v1 - 0.3]]);
         }
       }
+    },
+  },
+
+  // Below ground (Sentul Barat to Chan Sow Lin): a pale floor, a dark ceiling with long white lamps, tall black doors with a yellow strip on
+  // top, orange timber on the ways up. In life the wall has another colour in each station; here it is one (room.wall takes one colour).
+  room: {
+    wall: 0xd8cfbd, floor: 0xd9d6ce, ceiling: 0x2a2d31, edge: 0x2a2d31,
+    screens: { frame: 0x15171a, header: 0x1f2226, strip: YELLOW },
+    *build(t, { p, F, R, end, level }) {
+      const { b, s, st } = t, island = p.edges[0] >= 0 && p.edges[1] >= 0, m = (u) => (p.a(u) + p.b(u)) / 2, y = F + 0.012;
+      // A black chevron on the floor at every door, pointing at it.
+      b.use(BLACK, KIND.paint, { lit: t.lit });
+      const bar = (ua, va, ub, vb, w = 0.14) => {
+        const len = Math.hypot(ub - ua, vb - va), nu = (-(vb - va) / len) * (w / 2), nv = ((ub - ua) / len) * (w / 2);
+        facing(b, [[ua + nu, y, va + nv], [ua - nu, y, va - nv], [ub - nu, y, vb - nv], [ub + nu, y, vb + nv]], [0, 1, 0]);
+      };
+      for (const [e, f] of [[0, p.a], [1, p.b]]) {
+        if (p.edges[e] < 0) continue;
+        const k = e ? -1 : 1, doors = s.edges.find((q) => q.platform === (st.stacked ? level : 0) && q.track === p.edges[e])?.doors ?? [];
+        for (const d of doors) {
+          if (Math.abs(d) > end - 1) continue;
+          const v = f(d) + k * 1.0;
+          bar(d - 0.45, v + k * 0.55, d, v);
+          bar(d + 0.45, v + k * 0.55, d, v);
+        }
+        yield;
+      }
+      // Orange timber on both sides of the ways up, with slats that stand upright.
+      b.use(ORANGE, KIND.louver, { lit: 0.8 });
+      const top = (x) => F + 0.9 + ((R + 0.02 - F - 0.9) * (17.5 - Math.abs(x))) / 9.1;
+      for (const k of [-1, 1]) {
+        const z = island ? m(k * 13) : p.edges[0] < 0 ? p.a(0) + 1.15 : p.b(0) - 1.15, [xa, xb] = [k * 8.4, k * 17.5].sort((a, c) => a - c);
+        for (const side of [-1, 1]) for (const [off, face] of [[0.012, 1], [-0.012, -1]]) {
+          const zz = z + side * (1.09 + off), pts = [[xa, F, zz], [xb, F, zz], [xb, top(xb), zz], [xa, top(xa), zz]];
+          facing(b, pts, [0, 0, side * face], pts.map(([x, h]) => [h, x]));
+        }
+      }
+    },
+  },
+
+  // The way down from the street: a low roof of black steel with a yellow edge, timber underneath, white stairs, the name on top and
+  // the exit sign under the front edge. Seen at Conlay; the other stations were not looked at.
+  entrances: {
+    stone: 0xe8e5de,
+    all: {
+      w: 2.2,
+      build(t) {
+        const { b, high } = t, own = { ...t, ...t.station }, w = 2.2, [x0, x1] = [-5.2, 4.5], [y0, y1] = [3.0, 3.16], X = [x0 - 0.3, x1 + 0.3], Z = w + 0.4;
+        // The slab: a yellow edge, black on top, timber underneath. Four slim posts, outside the walls of the stairs.
+        b.use(YELLOW, KIND.paint, { night: 0.6, lit: 0.06 }).box(X[0], X[1], y0, y1, -Z, Z, 'xXzZ');
+        b.use(0x25282c, KIND.steel, { night: 0.5 }).box(X[0], X[1], y1, y1 + 0.005, -Z, Z, 'Y');
+        b.use(ORANGE, KIND.louver, { night: 0.5, lit: 0.1 }).box(X[0] + 0.02, X[1] - 0.02, y0 - 0.005, y0, -Z + 0.02, Z - 0.02, 'y');
+        b.use(0x25282c, KIND.steel, { night: 0.55 });
+        for (const x of [x0 + 0.1, -0.4, x1 - 0.1]) for (const k of [-1, 1]) {
+          const z = k * (w + 0.25);
+          b.box(x - 0.07, x + 0.07, Math.min(high(x, z), 0) - 0.3, y0, z - 0.07, z + 0.07, 'xXzZ');
+          t.wall(x - 0.12, z, x + 0.12, z, -0.5, 3);
+        }
+        b.use(LAMP, 0, { glow: 0.9 }).box(x0 + 0.6, x1 - 0.4, y0 - 0.04, y0 - 0.005, -0.1, 0.1, 'yxXzZ');
+        // The name above the front edge, the exit sign under it. Both face the street, against x.
+        b.use(BLACK, KIND.paint, { night: 0.5 }).box(X[0] - 0.14, X[0] - 0.02, y1, y1 + 0.5, -1.5, 1.5, 'xXYzZ');
+        board(own, 'front', [[X[0] - 0.15, y1 + 0.04, -1.44], [X[0] - 0.15, y1 + 0.04, 1.44], [X[0] - 0.15, y1 + 0.46, 1.44], [X[0] - 0.15, y1 + 0.46, -1.44]]);
+        b.use(BLACK, KIND.paint, { night: 0.5 }).box(X[0] + 0.02, X[0] + 0.1, 2.3, y0, -0.6, 0.6, 'xXYzZ');
+        board(own, 'exit', [[X[0] + 0.01, 2.36, -0.53], [X[0] + 0.01, 2.36, 0.53], [X[0] + 0.01, 2.89, 0.53], [X[0] + 0.01, 2.89, -0.53]]);
+      },
     },
   },
 
