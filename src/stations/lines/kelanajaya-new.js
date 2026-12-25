@@ -43,7 +43,7 @@ export default {
       b.use(0xdde1e3, KIND.louver, HALL).box(-x, x, high - 0.62, high - 0.3, -0.03, 0.15, 'zZ');
     },
 
-    gates: gates('flap', { body: 0xc4cacd, top: BLACK, wing: RASP, plate: 0xf2c417, fence: 'glass', stripes: [BLACK, 0xf4f6f7] }),
+    gates: gates('flap', { body: 0xc4cacd, top: BLACK, wing: RASP, plate: 0xf2c417, fence: 'glass' }),
 
     ends: ends({
       counter: { kind: 'booth', base: 0xe8ecee, fascia: RASP, stripe: 0xf4f6f7, frame: STEEL },

@@ -445,7 +445,7 @@ export function bench(t, kind, x, z, wide, look = {}, facing = 1) {
     if (o.back) b.box(x0, x1, 0.55, 0.88, z, z + f * 0.04, plain ? 'zZ' : 'xXYyzZ');
     b.use(o.frame, KIND.steel, PLATFORM);
     for (const p of [x0 + 0.15, x1 - 0.15]) b.box(p - 0.03, p + 0.03, 0, 0.43, z + f * 0.06, zf - f * 0.02, 'xXzZ');
-    if (o.back && !plain) for (const p of [x0 + 0.15, x1 - 0.15]) b.box(p - 0.02, p + 0.02, 0.43, 0.88, z, z + f * 0.04, 'xXzZ');
+    if (o.back && !plain) for (const p of [x0 + 0.15, x1 - 0.15]) b.box(p - 0.02, p + 0.02, 0.43, 0.88, z + f * 0.01, z + f * 0.03, 'xXzZ'); // inside the back, so that no face lies in its plane
   } else {
     for (let i = 0; i < n; i++) {
       const c = x0 + (i + 0.5) * 0.6;
@@ -467,10 +467,15 @@ export function bin(t, x, z, look = {}) {
   t.stand(x - 0.21, x + 0.21, z - 0.21, z + 0.21, 0.9);
 }
 
-// stands(look) is a whole `stands` of a platform: in turns seats and a board with an advert. look: { bench: { kind, ...colours },
+// stands(look) is a whole `stands` of a platform: in turns seats and a board with an advert, and at the wall every fourth place the name of the station. look: { bench: { kind, ...colours },
 // board: { frame, pole }, bin: true or colours }. Between two tracks the seats are in two rows, back to back.
 export const stands = (look = {}) => function* (t, { n, wide, island }) {
   const { b, sign, plain } = t, o = mix('board', look.board);
+  // Every fourth place: the name of the station on the wall. The place lies between two posts, so no post hides a letter.
+  if (!island && n % 4 === 3) {
+    sign('name', 0, 1.2, 0.14, Math.min(3.4, wide - 0.3), 0.5);
+    return;
+  }
   if (n % 2) {
     const z = island ? 0 : 0.2;
     b.use(o.pole, KIND.steel, PLATFORM);
@@ -598,7 +603,7 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
             }
           }
         } else {
-          const v = track > 0 ? a + 0.16 : c - 0.16, tip = track > 0 ? c + 0.9 : a - 0.9, mid = (v + tip) / 2;
+          const v = track > 0 ? a + 0.19 : c - 0.19, tip = track > 0 ? c + 0.9 : a - 0.9, mid = (v + tip) / 2; // 3 cm in: no face in the plane of a fence at the back
           if (o.tree) {
             const along = plain ? [] : [-1.9, 1.9].map((d) => [u + d, under(ring(u + d), v) - 0.04, v]);
             fork(t, o, u, v, FLOOR + 2.4, [[u, under(r, tip) - 0.06, tip], [u, under(r, mid) - 0.08, mid], ...along]);

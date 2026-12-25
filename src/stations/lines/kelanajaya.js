@@ -60,7 +60,7 @@ export default {
     *walls({ b, usual }, { wide, high, door }) {
       const x = wide / 2;
       if (door) { // a doorway with a blue frame
-        b.use(0xe4e0d4, KIND.panel, HALL).box(-x, x, door, high, 0, 0.12, 'yzZ');
+        b.use(0xe4e0d4, KIND.panel, HALL).box(-x, x, door, high, 0, 0.12, 'zZ'); // no underside: the frame under it covers it
         b.use(BLUE, KIND.paint, HALL).box(-x, x, door, door + 0.14, -0.02, 0.15, 'yYzZ');
         for (const k of [-1, 1]) b.box(k * x - 0.07, k * x + 0.07, 0, door + 0.14, -0.02, 0.15, 'xXzZ');
         return;

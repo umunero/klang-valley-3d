@@ -123,6 +123,7 @@ export default {
   `ends` stand in a row at a wall, 0.3 to 0.6 m apart: nobody can enter these gaps and the arrow does not lead there. The row is filled from
   one side, and what is deeper than its place is not built. Everything that people could walk into is stopped, also glass, maps and boards.
   The usual ticket machines are 0.8 m deep; those of `parts.js` are 0.46 to 0.55 m, as the real ones.
+- Two faces never lie in one plane, or they flicker when somebody walks: what lies on something else stands out by at least 5 mm (better 1 cm), and what is covered has no face there (`'zZ'`, not `'yzZ'`, under a frame).
 - Gates, counters, machines and the roof were drawn after photos of Kelana Jaya Line stations (old and new). The other kinds are made for the lines that come next: look at a photo of your station and
   pick the kind that is closest, then say in your notes why.
 - `tests/linesparts.test.js` tries every kind alone and in a station.

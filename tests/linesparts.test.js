@@ -270,9 +270,21 @@ test('benches, a bin and the stands of a platform stop people, on both sides of 
   for (const island of [false, true]) for (const n of [0, 1, 2, 3]) {
     const t = run((q) => stands({ bench: { kind: 'shell' }, bin: true })(q, { n, wide: 5, deep: 2, island }));
     assert.equal(loose(t).length, 0, `${n} ${island}: ${loose(t)[0]}`);
+    if (!island && n === 3) { // the name of the station on the wall: one board, nothing to bump into, and not wider than the room between two posts
+      assert.equal(t.boxes.length, 0);
+      assert.equal(t.signs.length, 1);
+      const [what, x, y, z, wide, high] = t.signs[0];
+      assert.equal(what, 'name');
+      assert.ok(x === 0 && y >= 1.1 && z > 0.1 && z < 0.2 && wide <= 5 - 0.3 && high >= 0.4, `the name board is at ${[x, y, z, wide, high]}`);
+      continue;
+    }
     assert.ok(t.boxes.length > 0);
     assert.ok(n % 2 || t.boxes.length === (island ? 3 : 2), `${t.boxes.length} stops`);
   }
+  // On a platform with a wall, every fourth place has the name of the station; on an island there is none.
+  const names = (island) => [0, 1, 2, 3, 4, 5, 6, 7].filter((n) => run((q) => stands({ bench: { kind: 'shell' } })(q, { n, wide: 4, deep: 2, island })).signs.some(([what]) => what === 'name'));
+  assert.deepEqual(names(false), [3, 7]);
+  assert.deepEqual(names(true), []);
 });
 
 // ---------- in a real station ----------
