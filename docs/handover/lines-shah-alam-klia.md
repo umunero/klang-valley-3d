@@ -121,3 +121,62 @@ The limit is 5,000 more (1,500 on weak devices), so there is a lot of room. It w
 the white square columns of the real halls are not there (the game's hall has none); the escalators and the covered links to the street
 (`shell.ways`) keep the usual look, so their roofs are pale and the roof of the platform is dark; the band of the booth says "Customer Service" and not the
 name of the station; the blue of the signs is a guess from photos; the stairs are the usual ones.
+
+## KLIA Transit: what was drawn (`src/stations/lines/klia.js`, `kliabts.js`)
+
+`klia.js` is for the whole line (`lines: ['KT']`): KT3, KT4, KT5, KT6. `kliabts.js` (`codes: ['KT2']`) is the same look with another roof for Bandar
+Tasik Selatan, which has a white canopy in the photos. KT1 KL Sentral has a file of its own (PR 5) and keeps it. All five stations stand on the ground,
+with a ticket hall on a bridge over the tracks. Kept smaller than the Shah Alam Line, as asked: about as heavy as the usual station.
+
+| Part | What the game shows now | From the photos |
+| --- | --- | --- |
+| Boards | Magenta with white words (`signs`, and the boards "Tickets · Tiket" and "Customer Service") | all stations |
+| Hall floor | Grey polished stone. At the airport (KT5, KT6) big dark triangles lie in it, two rows along the hall | Putrajaya & Cyberjaya, KLIA T1 |
+| Hall ceiling | Narrow slats along the hall with round lamps: grey aluminium; dark gold at the airport | Putrajaya & Cyberjaya, KLIA T1 |
+| Hall walls | White (the usual walls and windows in white) | Putrajaya & Cyberjaya |
+| Gates | The steel gates of the Shah Alam file (`steelGates`): sloping steel cabinets with red flaps and green arrows | Salak Tinggi, KLIA T1 |
+| Customer service | A plain office window in the wall, under a magenta band with the words "Customer Service" and "Khidmat Pelanggan" (`parts.js`, kind `desk`, made 0.8 m deep so that it fits the 1.2 m of the end walls) | Salak Tinggi |
+| Ticket machines | Two kiosks with a magenta head, a blue board "Tickets · Tiket", a map of the line | |
+| Platform | Light grey floor, yellow-orange line, steel benches, boards | all three |
+| Roof | A flat concrete deck with beams under it, a dark soffit and a thin edge in the colour of the line (teal), on white round columns. The columns stand where the usual posts stand (`t.posts`), so the benches keep clear of them. At the airport the columns stand in the middle, two beside the stairs | Putrajaya & Cyberjaya, Salak Tinggi, KLIA T2 |
+| Bandar Tasik Selatan | The canopy of `parts.js` (`roof('shed')`) in white: round posts, light struts, a pale ribbed roof, an edge in teal | Bandar Tasik Selatan |
+
+**Cost** against the usual station (inner + outer triangles; normal, then weak devices):
+
+| Station | Usual | Mine, normal | Mine, weak | Change |
+| --- | --- | --- | --- | --- |
+| KT2 | 5,264 + 2,526 | 5,222 + 2,238 | 4,330 + 1,918 | −330 and −1,542 |
+| KT3 | 5,142 + 2,526 | 5,196 + 2,014 | 4,304 + 1,726 | −458 and −1,638 |
+| KT4 | 5,214 + 2,526 | 5,216 + 2,014 | 4,328 + 1,726 | −510 and −1,686 |
+| KT5 | 3,924 + 1,826 | 4,469 + 1,442 | 3,698 + 1,298 | +161 and −754 |
+| KT6 | 3,554 + 1,762 | 4,144 + 1,378 | 3,338 + 1,234 | +206 and −744 |
+
+**Not the same as the real station, or not known:** no glass doors at the edge of the platform of KLIA T1 (the game has no such piece, and the trains
+would have to open them); no white round columns with a steel ring in the hall of the airport (they would stand in the way of the guide path);
+the hall is 10 m long for every station, the real ones at the airport are far bigger; the roof of Putrajaya & Cyberjaya is drawn with the same deck as
+Salak Tinggi and KLIA T2, which have a different roof in the photos, but not in a way that I could tell apart from 3 to 6 m away; the posts of the canopy
+at Bandar Tasik Selatan do not lean; the "triangles" at the foot of the real halls (a pattern in the concrete) are not drawn; the colours of the stone
+and of the gold are guesses from photos; "KLIA Ekspres" does not exist in the game, so there is no purple board.
+
+## What was checked
+
+- `npm test` and `npm run build` (see the end of the pull request).
+- `tests/shahalamklia.test.js`: weight of every kind of station against the usual one (normal and weak), the parts that mark each look (flaps, booth,
+  magenta, gold, dark triangles), the roof over the heads, trusses, screens, columns where the usual posts stand, seats clear of the columns.
+- By eye, in the running game: SA17 (island) and SA15 (two platforms) by day and by night, SA17 on "lowest"; KT3, KT5 by day and by night, KT3 on "lowest",
+  KT2 by day. Each time from the street, in the hall (gates, booth, machines) and on the platform, 3 to 6 m away, from the angle of a photo.
+  Pictures: `check-results/lines/` (not in git).
+- **Not checked:** SA1 (end of the line) and the other 17 stations of the line only by the tests, KT4 and KT6 only by the tests, KT2 at night and on "lowest", the
+  phone, Safari and Firefox, `npm run check:devices`, a ride in a train past these stations. The real stations were never visited: all from photos.
+
+## Needed from the shared code (wishes, nothing was changed there)
+
+- `shell` tools do not know which station they build. A line file cannot give one station its own roof, so Bandar Tasik Selatan needed a file of its own
+  (`codes`). A `t.station` (the code) in the tools of `shell` would do. It would also let the roof show the name of the station (the screens of the Shah Alam Line carry
+  it in red letters).
+- At the stations of a `vault` style (all of the Shah Alam Line) `t.posts` is empty: the game gives no places for posts and the benches can stand anywhere
+  between the stairs. A look with its own posts has to keep the benches away by itself. The README says "the usual posts": a line about vaults would help.
+- `stands.board` (`parts.js`): on an island the advert is only on one side, so the other side is a black board. Both sides would be better.
+- `README.md` says `shell.high` can be a function, but `rooms.js` takes a number only.
+- The dev server in `--mode still` does not see a new file in `src/stations/lines/` until it is started again (`import.meta.glob` is read at the start).
+- A gate with a sloping steel cabinet and red three-cornered flaps (`steelGates` in `shahalam.js`, also used by `klia.js`) could become a kind of `gates()` in `parts.js`.

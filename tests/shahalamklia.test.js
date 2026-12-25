@@ -1,11 +1,13 @@
-// The looks of the Shah Alam Line (src/stations/lines/shahalam.js) and of KLIA Transit (klia.js): what they draw at the stations of their
-// line, and what they cost with the roof and the shell counted in. lines.test.js tries every file for walking, bumping and its
+// The looks of the Shah Alam Line (src/stations/lines/shahalam.js) and of KLIA Transit (klia.js, with kliabts.js for Bandar Tasik Selatan): what
+// they draw at the stations of their line, and what they cost with the roof and the shell counted in. lines.test.js tries every file for walking, bumping and its
 // weight in the hall; here are the parts that belong to these two lines. Run: node --test tests/shahalamklia.test.js
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR } from '../shared/station.js';
 import shahalam, { EAVE } from '../src/stations/lines/shahalam.js';
+import klia from '../src/stations/lines/klia.js';
+import bts from '../src/stations/lines/kliabts.js';
 import { built, painted } from './built.js';
 
 const triangles = (s, part) => s[part].objects.reduce((n, o) => n + o.geometry.index.count / 3, 0);
@@ -75,4 +77,65 @@ test('Shah Alam: the hall has a cream floor with a guide strip, and a ceiling th
     const inside = panels.filter(([u, , v]) => u > x0 && u < x1 && Math.abs(v - q.v) < 1.2);
     assert.equal(inside.length, 0, `the ceiling closes the stairs at ${q.u0}`);
   }
+});
+
+// ---------- KLIA Transit ----------
+
+// Five stations on the ground: two with a platform each side (Putrajaya & Cyberjaya, Salak Tinggi), one of them with its own roof
+// (Bandar Tasik Selatan), two with an island (the airport).
+const KT = { KT3: [klia, 'two platforms'], KT4: [klia, 'two platforms'], KT5: [klia, 'island, airport'], KT6: [klia, 'island, airport'], KT2: [bts, 'two platforms, white canopy'] };
+
+for (const [code, [file, name]] of Object.entries(KT)) {
+  test(`KLIA Transit, ${code} (${name}): hall, platform and roof together stay within 5,000 triangles more than the usual station, 1,500 on weak devices`, () => {
+    for (const [plain, room] of [[false, 5000], [true, 1500]]) {
+      const usual = built(code, undefined, null, { plain }), mine = built(code, undefined, file, { plain });
+      assert.ok(all(mine) < all(usual) + room, `${code}${plain ? ' (weak)' : ''}: ${all(mine)} triangles, the usual station has ${all(usual)}`);
+    }
+    assert.ok(all(built(code, undefined, file, { plain: true })) <= all(built(code, undefined, file)), `${code}: weak devices get more than the others`);
+  });
+}
+
+test('KLIA Transit: the boards are magenta, the hall has a window under a magenta band, kiosks with a magenta head and gates with red flaps', () => {
+  for (const code of Object.keys(KT)) {
+    const s = built(code, undefined, KT[code][0]);
+    assert.ok(painted(s, 0xa3147a).length >= 16, `${code}: the magenta of the counter and the kiosks`);
+    assert.ok(painted(s, 0xd2312b).length >= 4 * 3, `${code}: the flaps of the gates`);
+  }
+});
+
+test('KLIA Transit: the airport has a gold ceiling and dark triangles in the floor, the other stations a grey ceiling and a plain floor', () => {
+  for (const [code, airport] of [['KT5', true], ['KT6', true], ['KT3', false], ['KT4', false]]) {
+    const s = built(code, undefined, klia);
+    assert.equal(painted(s, 0xa89054).length > 0, airport, `${code}: the gold slats`);
+    assert.equal(painted(s, 0xc4cacf).length > 0, !airport, `${code}: the grey slats`);
+    assert.equal(painted(s, 0x474c50).length >= 4 * 3, airport, `${code}: the dark triangles`);
+  }
+});
+
+test('KLIA Transit: the deck lies over the people, its columns stand where the usual posts do, and the seats keep clear of them', () => {
+  for (const code of ['KT3', 'KT5', 'KT6']) {
+    let told = null;
+    const s = built(code, undefined, { ...klia, shell: { *roof(t) { told = t.posts; yield* klia.shell.roof(t); } } });
+    const deck = painted(s, 0xd3d5d4, 'outer');
+    assert.ok(deck.length > 0, `${code}: no deck`);
+    const low = Math.min(...deck.map(([, y]) => y));
+    assert.ok(low > FLOOR + 3.3, `${code}: the deck comes down to ${(low - FLOOR).toFixed(2)} m over the platform`);
+    const feet = painted(s, 0xeceeee, 'outer').filter(([, y]) => Math.abs(y - FLOOR) < 0.01);
+    assert.ok(told.length >= 4, `${code}: ${told.length} places for columns`);
+    for (const u of told) assert.ok(feet.some(([x]) => Math.abs(x - u) < 0.4), `${code}: no column at ${u}`);
+    const seats = painted(s, 0xa7adb1).filter(([, y]) => y > FLOOR + 0.3 && y < FLOOR + 0.6);
+    for (const [pu, , pv] of feet) {
+      const hit = seats.find(([u, , v]) => Math.abs(u - pu) < 0.3 && Math.abs(v - pv) < 1);
+      assert.ok(!hit, `${code}: a seat at ${hit?.map((n) => n.toFixed(1))} is on the column at ${pu.toFixed(1)}, ${pv.toFixed(1)}`);
+    }
+  }
+});
+
+test('KLIA Transit: Bandar Tasik Selatan has the white canopy and not the deck, and takes the codes of its own station only', () => {
+  assert.deepEqual(bts.codes, ['KT2']);
+  assert.deepEqual(bts.lines, ['KT']);
+  const s = built('KT2', undefined, bts);
+  assert.ok(painted(s, 0xdde0e2, 'outer').length > 0, 'the pale ribbed sheet of the canopy');
+  assert.equal(painted(s, 0xd3d5d4, 'outer').length, 0, 'the concrete deck of the other stations');
+  assert.ok(painted(s, 0xa3147a).length > 0, 'the magenta of the line');
 });
