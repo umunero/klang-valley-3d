@@ -9,6 +9,7 @@ import { UP, flat, mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { motorbikes } from './bukitbintang/bikes.js';
+import { shopBoard } from './bukitbintang/helpers.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { shell } from './bukitbintang/shell.js';
 import { PICTURES } from './bukitbintang/pictures.js';
@@ -326,7 +327,7 @@ export const THINGS = [
 function* near(t) {
   for (const [i, shop] of SHOPS.entries()) {
     if (i % 12 === 0) yield;
-    shopSign(t, `shop${i}`, shop, parseInt(colours(i)[1].slice(1), 16));
+    (t.plain ? shopBoard : shopSign)(t, `shop${i}`, shop, parseInt(colours(i)[1].slice(1), 16));
   }
   for (const line of PAVING) {
     tactile(t, line);

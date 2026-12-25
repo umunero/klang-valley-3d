@@ -4,7 +4,7 @@
 import { KIND } from '../../world/build.js';
 import { back, flat, front } from '../../world/fronts.js';
 import { standing } from '../parts.js';
-import { rod } from './helpers.js';
+import { bar } from './helpers.js';
 
 const COLORS = [0xb3261e, 0x1d3f8a, 0x202327, 0xd8d9d6, 0x0f6b4f, 0xe07b1a];
 const at2 = (w, s, o) => { const [x, , z] = w.at(s, 0, o); return [x, z]; };
@@ -46,10 +46,10 @@ function bike({ b, plain }, color) {
   body([[-0.72, 0.76], [0.1, 0.68], [0.12, 0.76], [-0.74, 0.84]], 0.13); // seat
   if (plain) return;
   b.use(0x3c4146, KIND.steel, { night: 0.5 });
-  rod(b, [0.62, 0.3, lean(0.3)], [0.4, 0.92, lean(0.92)], 0.09); // fork
-  rod(b, [0.32, 1.0, lean(1) - 0.33], [0.32, 1.0, lean(1) + 0.33], 0.05); // handlebar
-  rod(b, [-0.62, 0.3, lean(0.3) + 0.12], [0.02, 0.32, lean(0.3) + 0.12], 0.09); // exhaust
-  rod(b, [-0.1, 0.02, 0.2], [-0.1, 0.34, lean(0.34)], 0.04); // stand
+  bar(b, [0.62, 0.3, lean(0.3)], [0.4, 0.92, lean(0.92)], 0.07); // fork
+  bar(b, [0.32, 1.0, lean(1) - 0.33], [0.32, 1.0, lean(1) + 0.33], 0.035); // handlebar
+  bar(b, [-0.62, 0.3, lean(0.3) + 0.12], [0.02, 0.32, lean(0.3) + 0.12], 0.07); // exhaust
+  bar(b, [-0.1, 0.02, 0.2], [-0.1, 0.34, lean(0.34)], 0.03); // stand
   // The light in front: a pale plate that looks forwards.
   b.use(0xe8e9e6, KIND.paint, { night: 0.5 }).box(0.46, 0.46, 0.86, 0.98, lean(0.9) - 0.07, lean(0.9) + 0.07, 'X');
 }

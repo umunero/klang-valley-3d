@@ -3,6 +3,7 @@
 
 import { KIND } from '../../world/build.js';
 import { UP, back, flat, front, mix } from '../../world/fronts.js';
+import { board } from '../parts.js';
 
 export const DARK = 0x211d18, LAMP = 0xfff4dc;
 export const off = (a, b) => Math.hypot(b[0] - a[0], b[1] - a[1]);
@@ -49,6 +50,12 @@ export function screen(t, name, line, inside, y0, y1, { out = 0.8, deep = 0.5, e
 // one piece for every wall, so a wall of 20 bands and 30 panels is 20 pieces and not 600. The picture is the same. The ledge of a band that
 // stands out has its top and its underside only where somebody can see them: the top where the band above is not as far out, the underside
 // where the band below is not.
+// The middle of the colours that a function of the number of the panel goes round (patterns of 1, 2, 3 or 6 colours).
+const middle = (color) => {
+  const all = Array.from({ length: 6 }, (_, n) => color(n)), part = (shift) => Math.round(all.reduce((sum, c) => sum + ((c >> shift) & 255), 0) / all.length);
+  return (part(16) << 16) | (part(8) << 8) | part(0);
+};
+
 export function cladding(t, line, inside, from, bands, { panel = 0, off = 0.45 } = {}) {
   const { b } = t, last = bands.length - 1;
   const sides = line.slice(1).map((q, i) => { const w = front(line[i], q), m = w.at(w.long / 2); return w.out[0] * (m[0] - inside[0]) + w.out[2] * (m[2] - inside[1]) < 0 ? { ...w, out: back(w.out) } : w; });
@@ -63,10 +70,12 @@ export function cladding(t, line, inside, from, bands, { panel = 0, off = 0.45 }
     let low = from;
     for (const [j, { to, color, kind = KIND.panel, night = 0.25, lit = 0, glow = 0, out = 0 }] of bands.entries()) {
       const o = off + out, p = corner(i, o), q = corner(i + 1, o), at = (s, y) => [mix(p[0], q[0], s), y, mix(p[1], q[1], s)];
-      const cut = typeof color === 'function' ? n : 1, below = j ? bands[j - 1].out ?? 0 : 0, above = j < last ? bands[j + 1].out ?? 0 : -1;
+      // Weak devices get one colour for a band whose panels change colour: the middle of the colours it goes round. It is one piece, not one for every panel.
+      const varies = typeof color === 'function' && !t.plain, one = typeof color === 'function' ? (varies ? null : middle(color)) : color;
+      const cut = varies ? n : 1, below = j ? bands[j - 1].out ?? 0 : 0, above = j < last ? bands[j + 1].out ?? 0 : -1;
       for (let k = 0; k < cut; k++) {
         const s0 = k / cut, s1 = (k + 1) / cut;
-        b.use(typeof color === 'function' ? color(number + k) : color, kind, { night, lit, glow });
+        b.use(varies ? color(number + k) : one, kind, { night, lit, glow });
         flat(b, [at(s0, low), at(s1, low), at(s1, to), at(s0, to)], w.out, [[along + s0 * w.long, low], [along + s1 * w.long, low], [along + s1 * w.long, to], [along + s0 * w.long, to]]);
         if (out > 0.02 && above < out - 0.02 || j === last) flat(b, [at(s0, to), at(s1, to), inward(at(s1, to), w, o), inward(at(s0, to), w, o)], [0, 1, 0]);
         if (out > 0.02 && below < out - 0.02) flat(b, [at(s0, low), at(s1, low), inward(at(s1, low), w, o), inward(at(s0, low), w, o)], [0, -1, 0]);
@@ -81,7 +90,7 @@ export function cladding(t, line, inside, from, bands, { panel = 0, off = 0.45 }
     let low = from;
     for (const { to, color, kind = KIND.panel, night = 0.25, lit = 0, glow = 0, out = 0 } of bands) {
       const p = corner(i, off + out), q = line[i];
-      b.use(typeof color === 'function' ? color(0) : color, kind, { night, lit, glow });
+      b.use(typeof color === 'function' ? (t.plain ? middle(color) : color(0)) : color, kind, { night, lit, glow });
       flat(b, [[q[0], low, q[1]], [p[0], low, p[1]], [p[0], to, p[1]], [q[0], to, q[1]]], [w.along[0] * k, 0, w.along[2] * k]);
       low = to;
     }
@@ -97,17 +106,21 @@ export function lathe(b, x, z, profile, sides, caps = '') {
   if (caps.includes('t')) b.face(rings.at(-1));
 }
 
-// A thin rod between two points: a prism of three sides with open ends, 6 triangles where a beam has 12. For things a hand wide or less (wires, poles,
-// forks, rails), seen from further than a few steps. w is about as wide as a beam of the same name would be.
-export function rod(b, a, c, w) {
-  const d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], l = Math.hypot(...d) || 1, f = d.map((v) => v / l), up = Math.abs(f[1]) > 0.95 ? [1, 0, 0] : [0, 1, 0];
-  let s = [f[1] * up[2] - f[2] * up[1], f[2] * up[0] - f[0] * up[2], f[0] * up[1] - f[1] * up[0]];
-  const sl = Math.hypot(...s);
-  s = s.map((v) => v / sl);
-  const u = [f[1] * s[2] - f[2] * s[1], f[2] * s[0] - f[0] * s[2], f[0] * s[1] - f[1] * s[0]], r = w * 0.65;
-  const corner = (k) => { const q = Math.PI / 2 + (k / 3) * Math.PI * 2; return [Math.cos(q), Math.sin(q)]; };
-  for (let k = 0; k < 3; k++) {
-    const [p, q] = [corner(k), corner(k + 1)], at = (e, [x, y]) => e.map((v, n) => v + (s[n] * x + u[n] * y) * r);
-    flat(b, [at(a, p), at(a, q), at(c, q), at(c, p)], s.map((v, n) => v * (p[0] + q[0]) + u[n] * (p[1] + q[1])));
-  }
+// A bar with four sides and open ends, `wide` across and `high` up: what a beam of parts.js is, without its two ends (4 triangles less).
+// Nobody looks at the end of a bar that lies on a roof or hangs from one. For posts that stand on the floor it is the same.
+export function bar(b, a, c, wide, high = wide) {
+  const d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], l = Math.hypot(...d) || 1, flatLong = Math.hypot(d[0], d[2]);
+  const r = flatLong > 1e-3 ? [d[2] / flatLong, 0, -d[0] / flatLong] : [1, 0, 0];
+  const u = [(d[1] * r[2] - d[2] * r[1]) / l, (d[2] * r[0] - d[0] * r[2]) / l, (d[0] * r[1] - d[1] * r[0]) / l];
+  const at = (q, i, k) => q.map((v, n) => v + (r[n] * i * wide) / 2 + (u[n] * k * high) / 2);
+  for (const [[i, k], [m, n], to] of [[[-1, -1], [-1, 1], back(r)], [[1, -1], [1, 1], r], [[-1, 1], [1, 1], u], [[-1, -1], [1, -1], back(u)]]) flat(b, [at(a, i, k), at(a, m, n), at(c, m, n), at(c, i, k)], to, [[0, 0], [0, 0.1], [l, 0.1], [l, 0]]);
+}
+
+// A thin rod between two points, for things that nobody looks at closely (wires of lanterns).
+export const rod = (b, a, c, w) => bar(b, a, c, w);
+
+// The sign of a shop for weak devices: the board alone, without the little hood of four pieces round it (shopSign in parts.js).
+export function shopBoard(t, name, [, x, z, turn, y, w, h]) {
+  const c = Math.cos(turn), s = Math.sin(turn), at = (d, k, up) => [x + c * d - s * k, y + up, z + s * d + c * k], W = w / 2 + 0.06, top = h + 0.04, out = 0.16;
+  board(t, name, [at(out, W, -0.04), at(out, -W, -0.04), at(out, -W, top), at(out, W, top)]);
 }

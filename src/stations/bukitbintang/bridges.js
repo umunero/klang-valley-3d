@@ -14,7 +14,7 @@
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, back, flat, front, mix } from '../../world/fronts.js';
 import { board, boardAcross, standing } from '../parts.js';
-import { rod } from './helpers.js';
+import { bar } from './helpers.js';
 
 const LAMP = 0xfff4dc, CREAM = 0xe6d3b8, TOP = 0xc9b596;
 
@@ -126,16 +126,6 @@ function pieces(t, bridge) {
     });
     return { w, p, sides, i, first: i === 0, last: i === line.length - 2, stair: !!bridge.stairs?.includes(i), y0, y1, from, to };
   });
-}
-
-// A bar with four sides and open ends, `wide` across and `high` up. Thin ones (a hand or less) have three sides: nobody counts them.
-function bar(b, a, c, wide, high = wide) {
-  if (wide <= 0.2 && high <= 0.2) return rod(b, a, c, Math.max(wide, high));
-  const d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], l = Math.hypot(...d) || 1, flatLong = Math.hypot(d[0], d[2]);
-  const r = flatLong > 1e-3 ? [d[2] / flatLong, 0, -d[0] / flatLong] : [1, 0, 0];
-  const u = [(d[1] * r[2] - d[2] * r[1]) / l, (d[2] * r[0] - d[0] * r[2]) / l, (d[0] * r[1] - d[1] * r[0]) / l];
-  const at = (q, i, k) => q.map((v, n) => v + (r[n] * i * wide) / 2 + (u[n] * k * high) / 2);
-  for (const [[i, k], [m, n], to] of [[[-1, -1], [-1, 1], back(r)], [[1, -1], [1, 1], r], [[-1, 1], [1, 1], u], [[-1, -1], [1, -1], back(u)]]) flat(b, [at(a, i, k), at(a, m, n), at(c, m, n), at(c, i, k)], to, [[0, 0], [0, 0.1], [l, 0.1], [l, 0]]);
 }
 
 // Evenly spaced places in a run, both ends included.
