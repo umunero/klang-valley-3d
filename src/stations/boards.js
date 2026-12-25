@@ -14,18 +14,26 @@ export function arrange(boards) {
   return plan.H <= WIDE ? plan : place(boards, WIDE);
 }
 
+// The high ones first, each where the least height is left over. What stays free beside it and below it is for the next ones.
 function place(boards, WIDTH) {
   const list = Object.entries(boards).map(([name, { w = 512, h = 96 }]) => ({ name, w: Math.min(w, WIDTH), h })).sort((a, b) => b.h - a.h || b.w - a.w);
-  const at = {}, rows = [];
+  const at = {}, free = [[0, 0, WIDTH, Infinity]];
   let H = 0;
   for (const { name, w, h } of list) {
-    let row = rows.find((r) => r.h >= h && r.h <= h * 1.6 && r.x + w <= WIDTH);
-    if (!row) {
-      rows.push((row = { x: 0, y: H, h }));
-      H += h + GAP;
+    let best = 0;
+    for (let i = 1; i < free.length; i++) {
+      const [, , wide, high] = free[i], [, , least, over] = free[best];
+      if (w <= wide && h <= high && (high < over || (high === over && wide < least))) best = i;
     }
-    at[name] = [row.x, row.y, w, h];
-    row.x += w + GAP;
+    const [x, y, wide, high] = free[best], beside = wide - w - GAP, below = high - h - GAP, whole = [];
+    at[name] = [x, y, w, h];
+    H = Math.max(H, y + h + GAP);
+    if (below > 0) whole.push([x, y + h + GAP, wide, below]);
+    if (beside > 0) whole.push([x + w + GAP, y, beside, h]);
+    // The rest of the picture stays the first one: there everything fits.
+    free.splice(best, 1);
+    if (high === Infinity) free.unshift(...whole);
+    else free.push(...whole);
   }
   return { W: WIDTH, H, at };
 }
