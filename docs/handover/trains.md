@@ -35,6 +35,15 @@ colour of the line, so it is rose-red here), a blue edge at the bottom, a blue s
 and rails, navy seats with red ones at the ends, thin red loops to hold on to, white walls, two grilles in the ceiling.
 The second kind (blue wedges) is left for later, as asked.
 
+## Ampang and Sri Petaling (AG, SP), CRRC
+
+Photo against table: the table said a thick red frame and yellow double poles. The photos show: a flat upright face, a big black window in the
+upper part over a white panel with the name and the number of the train, white lamps above and red ones in the lower corners, and the red
+is a wide strip on both sides of the face that goes on round the corner of the cab (no red above the window). Thin blue stripe and one in the
+colour of the line along the body. Inside: white moulded walls, grey seats, dark floor, poles and rails in yellow-green, single poles at the
+doors (the double poles are Putrajaya), and **no straps** (a hand rail only). Both lines drive the same train; the colour of the line
+(orange on Ampang, maroon on Sri Petaling) shows in one stripe and in the map above the doors.
+
 ## Numbers (triangles of one car: end car / middle car; limits 10,000 / 1,600 / 250)
 
 Measured with `studio.stats()`, in the studio (a car alone):

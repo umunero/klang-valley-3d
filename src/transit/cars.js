@@ -17,7 +17,7 @@ const SILL = 1.78, TOPW = 2.74; // windows
 //   corners in a plain panel; stripe: false for no stripe in the colour of the line)
 //   seat, seat2, pattern, ends, floor, floorBand, wall, ceil, doorIn, pole, poles, grip: the inside (pattern: colours of the seats one after the
 //   other; ends: the seats at the ends of a car; poles: 2 for a pair; grip: the handle of a strap; strap: 'ring' or 'loop' for a flat handle;
-//   every: the distance between straps; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; lampZ: where the lamps hang;
+//   every: the distance between straps ('none': no straps); rail: the colour of the rail they hang from; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; lampZ: where the lamps hang;
 //   pitch: the distance between round windows; lines: thin stripes along the body [[colour or 'line', from y, to y], ...])
 //   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas, see noses.js.
 export const LOOKS = {
@@ -41,7 +41,25 @@ export const LOOKS = {
       ],
     },
   },
-  AG: { body: 0xdfe3e6, mask: 0x1a1d22, seat: 0x2f6d86, seat2: 0xd58b2c, floor: 0x8a8781, nose: 1.0, high: 3.72 },
+  // Ampang and Sri Petaling Lines, CRRC: white, a flat upright face with a big black window over a white panel, red sides of the face, thin
+  // blue and line-coloured stripes. Inside: grey seats, white walls, yellow-green poles and rails, nothing to hang from.
+  AG: {
+    body: 0xe9ecee, mask: 0x15181c, lines: [[0x2e4fa3, 0.95, 1.02], ['line', 1.05, 1.12]],
+    seat: 0x959ca1, seat2: 0x959ca1, floor: 0x3f4348, wall: 0xe9ebec, ceil: 0xe8eaeb, pole: 0xd6da3a, rail: 0xd6da3a, strap: 'none', lampZ: 0.5, nose: 1.0, high: 3.72,
+    face: {
+      skin: 0xdde1e3, c: [0, 2.05], flat: 0.72, edge: 3.6, lean: 0.06,
+      open: { cx: 0, cy: 2.6, w: 0.95, h: 0.5, r: 0.12 },
+      decals: [
+        { s: 'rrect', c: [0, 2.68], w: 0.96, h: 0.66, r: 0.1, color: 0x101316 }, // the big black window
+        { s: 'rrect', c: [0, 2.62], w: 0.86, h: 0.52, r: 0.06, color: 0x3b444b, kind: 'glass', off: 0.014, lod: 1 },
+        { s: 'rrect', c: [1.13, 2.1], w: 0.18, h: 1.35, r: 0.1, color: 0xd02632, mirror: true }, // the red sides of the face
+        { s: 'rrect', c: [0, 1.58], w: 0.5, h: 0.06, r: 0.03, color: 0x2a4aa0, off: 0.012, lod: 0 }, // the name on the white panel
+        { s: 'ellipse', c: [0.78, 1.75], a: 0.08, b: 0.08, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // lamps
+        { s: 'ellipse', c: [0.85, 1.1], a: 0.09, b: 0.09, color: 0xd0202a, glow: 0.5, mirror: true, off: 0.016, lod: 1 }, // red lamps
+        { s: 'rrect', c: [0, 0.62], w: 1.0, h: 0.12, r: 0.05, color: 0x30343a, lod: 0 }, // the skirt
+      ],
+    },
+  },
   SA: { body: 0xeceff0, mask: 0x101418, seat: 0x3b7fae, seat2: 0x86b7d3, floor: 0x81878b, nose: 1.7, high: 3.68 },
   // Kajang Line, Siemens Inspiro: silver-white with a thin red stripe and one in the colour of the line, dark doors, small windows, a boxy face
   // with a big black window. Inside: blue seats and doors, yellow poles at the doors, a blue pole that splits in two, blue loops to hold on to.
@@ -287,9 +305,9 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
         b.use(look.pole ?? 0xc9ced2, KIND.steel, INSIDE);
         for (const k of [-1, 1]) for (const o of look.poles === 2 && !plain ? [-0.04, 0.04] : [0]) b.tube([d + k * (DOOR + 0.08) + o, DECK, s * (W - 0.6)], [d + k * (DOOR + 0.08) + o, CEIL - 0.02, s * (W - 0.6)], 0.018, 0.018, plain ? 3 : 6, false);
       }
-      b.use(0xc9ced2, KIND.steel, INSIDE);
+      b.use(look.rail ?? 0xc9ced2, KIND.steel, INSIDE);
       b.tube([x0 + 0.5, 2.92, s * 0.52], [x1 - 0.3, 2.92, s * 0.52], 0.016, 0.016, plain ? 3 : 5, false);
-      if (!plain) for (let x = x0 + 0.9; x < x1 - 0.5; x += look.every ?? 0.55) strap(b, look, x, s * 0.52);
+      if (!plain && look.strap !== 'none') for (let x = x0 + 0.9; x < x1 - 0.5; x += look.every ?? 0.55) strap(b, look, x, s * 0.52);
     }
     // Roof
     b.use(far ? 0xb4babd : 0xb9bfc2, KIND.paint, OUTSIDE);
