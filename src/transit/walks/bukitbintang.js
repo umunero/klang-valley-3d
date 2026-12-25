@@ -11,6 +11,8 @@ const TURN = ESCALATOR.plate + 0.8; // so far from the slope of an escalator peo
 const PAST = (EDGE + COLUMNS.v - COLUMNS.wide / 2) / 2; // the middle of the way past the escalators, on both platforms and in the hall
 const BEYOND = (COLUMNS.v + COLUMNS.wide / 2 + HALL_WALL) / 2; // and of the other half of the hall, behind the columns
 const SLOPE = Math.sqrt(3); // metres forward for every metre up
+const FOOT = ESCALATOR.rail; // from the mouth of a way to the street to its first step
+const WELL = 2.9; // over the stairs between the platforms up to the floor of platform 1, where that is lowest
 const FAR = 45; // metres: points in the hall that are further apart are not linked, there are others in between
 
 // Where people turn in the hall, besides the points at the escalators, the gates and the ways to the street: inside the gates past the
@@ -46,7 +48,7 @@ function build([st]) {
     const k = Math.sign(top - foot), way = [[foot - k * TURN, from], [foot, from], [top, to], [top + k * TURN, to]].map(([u, level], n) => add(`e${i}${'abcd'[n]}`, u, v, at(level)));
     const [u0, u1] = order(foot - k * ESCALATOR.rail, top + k * ESCALATOR.rail), wide = ESCALATOR.wide / 2, platform = from === 'lower' ? 0 : 1;
     oneWay.push(runs === 'up' ? way : [...way].reverse());
-    parts.push({ id: `${runs}${platform}`, f: 0, u0, u1, v0: v - wide, v1: v + wide, along: 'u', foot, head: top, y: at(from), y2: at(to), high: OVER, deep: true, unpaid: false, at: way });
+    parts.push({ id: `${runs}${platform}`, runs: runs === 'up' ? 1 : -1, f: 0, u0, u1, v0: v - wide, v1: v + wide, along: 'u', foot, head: top, y: at(from), y2: at(to), high: OVER, deep: true, unpaid: false, at: way });
     low[platform].push(way[0]);
     hall.push(way[3]);
     boxes.push([...order(top, top + k * ESCALATOR.rail), v - wide, v + wide]);
@@ -58,10 +60,10 @@ function build([st]) {
   // ---------- stairs from one platform to the other ----------
 
   const [one, two] = STAIRS.halves, [u0, u1, v0, v1] = STAIRS.landing;
-  const half = (h) => ({ id: 'stairs', f: 0, u0: Math.min(h.foot, h.top), u1: Math.max(h.foot, h.top), v0: h.v - h.wide / 2, v1: h.v + h.wide / 2, along: 'u', foot: h.foot, head: h.top, y: at(h.low), y2: at(h.high), high: OVER, deep: true, unpaid: false });
+  const half = (h) => ({ id: 'stairs', f: 0, u0: Math.min(h.foot, h.top), u1: Math.max(h.foot, h.top), v0: h.v - h.wide / 2, v1: h.v + h.wide / 2, along: 'u', foot: h.foot, head: h.top, y: at(h.low), y2: at(h.high), high: WELL, deep: true, unpaid: false });
   const climb = [['s0', one.foot - 1.2, one.v, 'lower'], ['s1', one.top + 1.1, one.v, 'middle'], ['s2', two.foot + 1.1, one.v, 'middle'], ['s3', two.foot + 1.1, two.v, 'middle'], ['s4', two.top - 1.2, two.v, 'upper']].map(([id, u, v, level]) => add(id, u, v, at(level)));
   links.push(climb);
-  parts.push({ ...half(one), at: climb.slice(0, 2) }, { ...half(two), at: climb.slice(3) }, { id: 'stairs', f: 0, u0, u1, v0, v1, y: at('middle'), high: OVER, max: 2.8, deep: true, unpaid: false, at: climb.slice(1, 4) });
+  parts.push({ ...half(one), at: climb.slice(0, 2) }, { ...half(two), at: climb.slice(3) }, { id: 'stairs', f: 0, u0, u1, v0, v1, y: at('middle'), high: WELL, max: 2.8, deep: true, unpaid: false, at: climb.slice(1, 4) });
   for (const [i, id] of [[0, 's0'], [1, 's4']]) {
     low[i].push(id);
     arrive[i].push(id);
@@ -96,19 +98,19 @@ function build([st]) {
     });
   });
 
-  // The ways to the street, each in a frame of its own: from the foot of its stairs up. People go up on the escalator where there is one,
-  // and come in on the stairs or on the one that runs down.
+  // The ways to the street, each in a frame of its own: from its mouth in the wall of the hall up. People go up on the escalator where there
+  // is one, and come in on the stairs or on the one that runs down.
   const names = st.exits.map((e) => e.name);
   for (const { name, dir: [a, c], up, down, stairs } of EXITS) {
     const i = names.indexOf(name), runs = [up, down, stairs].filter(Boolean), [u, v] = [0, 1].map((k) => runs.reduce((sum, p) => sum + p[k] / runs.length, 0));
-    const across = (p) => (p[1] - v) * a - (p[0] - u) * c, go = across(up ?? stairs), come = across(down ?? stairs), wide = Math.max(...runs.map((p) => Math.abs(across(p)))) + (runs.length > 1 ? 0.9 : 1.5), rise = 4, f = 1 + frames.length;
+    const across = (p) => (p[1] - v) * a - (p[0] - u) * c, go = across(up ?? stairs), come = across(down ?? stairs), wide = Math.max(...runs.map((p) => Math.abs(across(p)))) + (runs.length > 1 ? 0.95 : 1.4), rise = 4, end = FOOT + rise * SLOPE, f = 1 + frames.length;
     frames.push({ x: st.x + st.tx * u - st.tz * v, z: st.z + st.tz * u + st.tx * v, tx: st.tx * a - st.tz * c, tz: st.tz * a + st.tx * c });
     points[`o${i}0`] = [f, -1.4, go, mid];
-    points[`o${i}1`] = [f, 2.2 * SLOPE, go, mid + 2.2]; // a little behind the place where the city goes on
+    points[`o${i}1`] = [f, FOOT + 2.2 * SLOPE, go, mid + 2.2]; // a little behind the place where the city goes on
     points[`o${i}2`] = [f, -1.4 - (go === come ? 0.6 : 0), come, mid];
     links.push([`o${i}0`, `o${i}1`]);
     hall.push(`o${i}0`, `o${i}2`);
-    parts.push({ id: 'out', exit: i, f, home: 0, u0: 0, u1: rise * SLOPE, v0: -wide, v1: wide, along: 'u', foot: 0, head: rise * SLOPE, y: mid, y2: mid + rise, high: OVER, deep: true, unpaid: true, at: [`o${i}0`, `o${i}1`, `o${i}2`] });
+    parts.push({ id: 'out', exit: i, f, home: 0, u0: 0, u1: end, v0: -wide, v1: wide, along: 'u', foot: FOOT, head: end, y: mid, y2: mid + rise, high: OVER, deep: true, unpaid: true, at: [`o${i}0`, `o${i}1`, `o${i}2`] });
     goals[`o${i}`] = [`o${i}1`];
     starts[`o${i}`] = `o${i}2`;
   }
