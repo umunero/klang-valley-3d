@@ -33,7 +33,7 @@ export class OnFoot {
       if (part.hole && !low.inner?.ready) stations.need(low);
       this.part = part;
       this.passage = passage;
-      this.station = list[passage.stations[part.f].id];
+      this.station = list[passage.home(part).id];
       this.look = passage.look(part, x, y, z);
       // In the street above or below the rooms of a raised station nothing changes.
       world.underground = this.look.room;

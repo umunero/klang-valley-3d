@@ -10,13 +10,15 @@
 
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
+import { sides } from '../parts.js';
+import { PLAN } from './plan.js';
 
 const MRT = '#0b8a43', GREEN = 0x0b8a43, DARK = '#22262b', NIGHT = '#15181d';
 const west = [1, 0], east = [-1, 0], north = [0, 1], south = [0, -1];
+const END = PLAN.rooms[4][1], [{ at: [LINK], half: WIDE }] = PLAN.links; // the west wall, and where the passage to KL Sentral begins
 
 const sign = (lines, w, h, back = DARK) => ({ lines, w, h, back });
 export const boards = {
-  platform: sign([[null, 'Platform: Kajang, Kwasa Damansara', 'down']], 381, 82, MRT),
   // The backs of the hanging boards, for those who come in from the streets: the way to the trains.
   trainsUp: sign([[null, 'Tren MRT / MRT trains', 'up']], 381, 118, MRT),
   trainsLeft: sign([[null, 'Tren MRT / MRT trains', 'left']], 381, 118, MRT), trainsRight: sign([[null, 'Tren MRT / MRT trains', 'right']], 381, 118, MRT),
@@ -26,8 +28,8 @@ export const boards = {
   turnA: sign([['A', 'Q Sentral, Menara CIMB, St. Regis', 'right']], 510, 89),
   pintuA: sign([['A', 'Pintu A: Q Sentral, Menara CIMB', 'up']], 510, 89), pintuB: sign([['B', 'Pintu B: National Museum', 'up']], 510, 89),
   floorA: { text: 'A', ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 }, floorB: { text: 'B', ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 },
-  // The real way to the walkway leaves the hall beyond the gates (Jalan Jalan MRT, 5:33, from 0:35); it is not built, only this board.
-  toSentral: sign([[null, 'KL Sentral: walkway', 'right']], 510, 89),
+  // Over the way to the walkway, and at the gates in the east for those who come in from the streets.
+  toSentral: sign([[null, 'KL Sentral: LRT, KLIA Transit, Monorail', 'up']], 700, 92),
 };
 
 // A band of paint along a wall, from [u0, v0] to [u1, v1], with the room on the side of the normal.
@@ -37,22 +39,8 @@ const stripe = (b, F, [u0, v0, u1, v1], [nu, nv]) => {
 };
 
 export const hall = {
-  y: 6.9, high: 4,
+  ...PLAN,
   look: { floor: 0xd4d5d1, wall: 0xf1f0eb, ceiling: 0xc6a97c },
-  // The paid hall around the stairs down, the gates, then the long hall to the streets, an arm to each exit.
-  rooms: [[-20, 20, -7, 7], [-69, -20, -7, 7], [-69, -62, -24, -7], [-48, -41, 7, 25]],
-  // One stair down over each escalator of the platform. It is one platform, so both lead to level 0.
-  wells: [
-    { level: 0, at: [-8.4, 0], dir: east, board: 'platform', way: [[-18, 3.6], [-5, 3.6]] },
-    { level: 0, at: [8.4, 0], dir: west, board: 'platform', way: [[-18, 3.6], [0, 3.6]] },
-  ],
-  exits: [
-    // From the stairs down one walks around the other stair, along the north side, and through the gates.
-    { name: 'A', at: [-65.5, -24], dir: south, board: 'pintuA', way: [[-18, 3.6], [-20, 0], [-65.5, 0]] },
-    { name: 'B', at: [-44.5, 25], dir: north, board: 'pintuB', way: [[-18, 3.6], [-20, 0], [-44.5, 0]] },
-  ],
-  corners: [[-65.5, 0], [-44.5, 0], [-20, 0], [-18, 3.6], [0, 3.6], [0, 0]],
-  gates: [{ u: -20, v0: -6.6, v1: 6.6 }],
   boards: [
     { at: [-24, 0], dir: east, board: 'exitsAhead', w: 3.6, h: 0.98, rear: 'trainsUp' },
     { at: [-38, 0], dir: east, board: 'turnB', w: 3.6, h: 0.98, rear: 'trainsUp' },
@@ -60,8 +48,9 @@ export const hall = {
     // Coming in from exit A one walks north and the hall is on the left (west); from exit B one walks south and it is on the right.
     { at: [-65.5, -9], dir: south, board: 'pintuA', w: 3.6, h: 0.63, rear: 'trainsLeft' },
     { at: [-44.5, 9], dir: north, board: 'pintuB', w: 3.6, h: 0.63, rear: 'trainsRight' },
-    { at: [-30, 0], dir: east, board: 'toSentral', w: 3.6, h: 0.63, rear: 'trainsUp' },
-    { at: [19.93, 0], dir: west, board: 'station', w: 4.4, h: 0.6, low: 2.5 },
+    { at: [END - 0.07, 0], dir: west, board: 'station', w: 4.4, h: 0.6, low: 2.5 },
+    // Over the opening of the passage, which is lower than the hall
+    { at: [LINK, -6.93], dir: south, board: 'toSentral', w: 4.2, h: 0.55, low: 3.28 },
   ],
   marks: [
     { at: [-24.5, 0], dir: east, letters: ['floorB', 'floorA'] }, { at: [-33, 0], dir: east, letters: ['floorB', 'floorA'] },
@@ -72,19 +61,15 @@ export const hall = {
     const { b, wall } = t;
     b.use(GREEN, KIND.paint, { lit });
     const walls = [
-      [[-20, -7, 20, -7], [0, 1]], [[-20, 7, 20, 7], [0, -1]], [[20, -7, 20, 7], [-1, 0]],
+      [[-20, -7, LINK - WIDE, -7], [0, 1]], [[LINK + WIDE, -7, END, -7], [0, 1]], [[-20, 7, END, 7], [0, -1]], [[END, -7, END, 7], [-1, 0]],
       [[-62, -7, -20, -7], [0, 1]], [[-69, 7, -48, 7], [0, -1]], [[-41, 7, -20, 7], [0, -1]], [[-69, -24, -69, 7], [1, 0]],
       [[-62, -24, -62, -7], [-1, 0]], [[-69, -24, -66.95, -24], [0, 1]], [[-64.05, -24, -62, -24], [0, 1]],
       [[-48, 7, -48, 25], [1, 0]], [[-41, 7, -41, 25], [-1, 0]], [[-48, 25, -45.95, 25], [0, -1]], [[-43.05, 25, -41, 25], [0, -1]],
     ];
     for (const [line, normal] of walls) stripe(b, F, line, normal);
     yield;
-    // The gates stand 1.65 m apart, the outer ones 5.9 m from the middle; a steel barrier closes the rest, to the wall.
-    for (const [v0, v1] of [[-7, -5.9], [5.9, 7]]) {
-      b.use(0xb9c1c6, KIND.steel, { lit }).box(-20.75, -19.25, F, F + 1.02, v0, v1, 'xXYzZ');
-      for (const u of [-20.75, -19.25]) wall(u, v0, u, v1, F - 0.2, F + 1.2);
-      for (const v of [v0, v1]) wall(-20.75, v, -19.25, v, F - 0.2, F + 1.2);
-    }
+    // The gates stand 1.65 m apart, the outer ones 5.8 m from the middle; a steel barrier closes the rest, to the wall.
+    for (const { u } of PLAN.gates) sides(t, F, { u, v0: -7, v1: 7 }, lit);
     // Six machines in a row, with a screen on the front, a slot and a reader of cards; people cannot walk through them.
     const n = plain ? 3 : 6;
     for (let i = 0; i < n; i++) {

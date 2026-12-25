@@ -33,6 +33,8 @@ export default {
   doors: [{ u: -18.4, side: 1, board: 'mall' }],
   // Raised stations and those on the ground: the building, as people see it from the street.
   shell: { high: 3.4, *roof(t) {}, *deck(t) {}, *legs(t) {}, *ways(t) {} },
+  // Where people walk on to another station: how that way looks.
+  walk: { legs: { bridge: { wall: 0xdfe1de, windows: [1, 2.6], *inside(t, leg) {} } } },
 };
 ```
 
@@ -74,7 +76,7 @@ one, for a station that only adds something to it.
 - `roof`: over the platforms, with its posts and lamps. `deck`: the floor of the ticket hall from below and from the side, and the
   edge over its windows; on the ground also the roof and the ceiling of the hall. `legs`: the columns. `ways`: the covered bridges
   and stairs to the street.
-- `high`: how far the roof is above the platform, for the camera: metres, or `(u, v) => metres`.
+- `high`: how far the roof is above the platform, for the camera: metres, or `(u, v) => metres`. The signs find the roof by themselves.
 - The platforms, the walls and doors of the hall and the stairs inside stay. The platform lies 1.05 above the rails, the
   ceiling of the hall 2.05 below them, its floor 5.4 (on the ground: 6.9 above, half-sunken: 5.45 above).
 - `t` has more here: `L` (all sizes, see `stationLayout()` in `shared/station.js`), `exits` (each with its `shape`), `galleries`
@@ -110,12 +112,43 @@ which way each exit is, walk there and go up. Without it the escalator asks whic
 - `wells`: escalators down to a platform (`level`). `exits`: escalators up, `name` as in `shared/stations.js`. `at` is the
   middle of the first step, `dir` the way they lead (6.7 m), `way` the corners in front of them for the guide.
 - `corners`: places from which one sees into the arms of the hall.
-- `gates`: rows of ticket gates across the hall (`gateColor` paints them). `boards`: signs, read by who walks along `dir`; `rear` is for the others, with
-  `low` they hang on a wall. `marks`: letters and an arrow on the floor.
+- `gates`: rows of ticket gates across the hall, `{ u, v0, v1 }`. With `shut` so many metres at both ends are closed, `gateColor` paints
+  them. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
+  arrow on the floor.
+
+More of them for a hall from which people walk on to another station. Put its numbers into a file `plan.js` of their own, without
+looks: the way on foot reads them too. Examples: `pasarseni/plan.js`, `merdeka/plan.js`, `muziumnegara/plan.js`.
+
+- `y`: `UPPER` from `shared/station.js`, the height where the two escalators of the usual platform end.
+- `names`: what each room is called, in the order of `rooms`. The one over the platform is `hall`.
+- `wells` with `open: true, long, half`: these escalators come up through the floor by themselves. Only the opening and its railing are
+  built. `exits` need no `way` there.
+- `links`: like `exits`, but to the other station: `{ name, at, dir, long: 1, half, open: true }`. The wall is left out there, and the way
+  begins behind it.
+- `posts`: columns people have to walk around, `[along, across, half as wide, half as deep]`. They are for the guide; `more` draws them.
+
+**`walk`** is how the way on foot from this station to another one looks. Where it leads, its signs and its sentences are in
+`src/transit/walks/`, one file for each place; how to make one: [docs/handover/walks.md](../../docs/handover/walks.md). Without `walk` it is
+plain: white walls, and windows above the ground. Only one of the two stations may have it. `legs` has a list of keys for each piece
+of the way, by its `id`:
+
+- `wall`, `outside`, `roof`: colours, on level pieces also `floor` and `ceiling`, and `band`, a strip along walls without windows.
+  `posters: true`: adverts of the game.
+- `windows: [from, to]`: metres above the floor, or above the steps. Only above the ground. `null`: none. `only`: windows on one side
+  of a level piece, `1` to the right of who walks along it, `-1` to the left.
+- `posts: [u, …]`: where along it columns carry it. `[]`: none.
+- `*inside(t, leg, { from, to })`: what else stands in it. x runs along the piece, z to the right of its middle, y is the height above
+  the sea; `leg.y` is its floor, `leg.long`, `leg.half` and `leg.high` are its size. Stairs that come out of the ground are drawn in two
+  parts, `from` and `to` are the heights of the one that is wanted: draw each thing in one of them only.
+- `*shell(t, leg, ground)`: its outside. `yield* t.usual()` draws the usual one. `outline: false`: it brings its own walls for people in the
+  street (`t.wall`).
+
+All pieces of `parts.js` work there. Whatever stands in the way needs a `t.wall`, and nothing may stand where the guide leads: the tests
+find that.
 
 **`parts.js`** has pieces for all stations: `crystal` (glass entrance), `pylon`, `signpost`, `tactile` (yellow paving),
 `busStop`, `motorbikes`, `stall`, `shopSign` (the name of a shop), `covered` (roof over a bridge), `clad` (a new front for a building), `nameOn` (a name on a
-wall), and `standing`, which turns a piece.
+wall), `gates` and `sides` (a row of ticket gates and its closed ends), `travelator` (one walks over it), and `standing`, which turns a piece.
 
 `tests/hall.test.js` walks through the hall with the guide. **Afterwards** `tests/stations.test.js` checks every file: not too heavy, less on weak devices, boards without overlaps. Add
 tests for exits, bridges and things in the street, as for Bukit Bintang. Then look at it by day and night, on the level

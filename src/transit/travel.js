@@ -242,7 +242,10 @@ export class Travel {
     const { player } = game;
     if (s.passage) {
       // The escalator leads into a hall there. Only the stairs to the street go no further.
-      if (this.foot.leaving()) this.whereTo(s, [], () => this.foot.put(s.passage, 'both'));
+      if (!this.foot.leaving()) return;
+      const { exit } = this.foot.part;
+      if (exit !== undefined) this.goOut(s, exit);
+      else this.whereTo(s, [], () => this.foot.put(s.passage, 'both'));
     } else if (!this.at || this.at.s !== s) {
       // on the escalator the player is above the platform level
       const base = (s.lifts ?? []).find((l) => {
@@ -321,12 +324,15 @@ export class Travel {
     const { passage } = to;
     let goal = null;
     if (passage) {
-      // Each platform has a hall of its own there, and no way across to the other one.
-      game.busy = true;
-      const level = game.guide?.platformAt(to.id) ?? (await this.whichTrain(to));
-      game.busy = false;
-      if (level < 0) return this.foot.put(passage, 'both');
-      goal = passage.plan.platforms[passage.stations.indexOf(to.st)][level];
+      // Where each platform has a hall of its own there is no way across to the other one.
+      let level = game.guide?.platformAt(to.id);
+      if (level === undefined && passage.plan.split) {
+        game.busy = true;
+        level = await this.whichTrain(to);
+        game.busy = false;
+        if (level < 0) return this.foot.put(passage, 'both');
+      }
+      goal = passage.plan.platforms[passage.stations.indexOf(to.st)][level ?? 0];
     }
     return game.fade(() => {
       const { st, L } = to;

@@ -4,6 +4,7 @@
 // Menara CIMB), B north of it, across from the National Museum. The walkway to KL Sentral starts inside the gates (entrance C, no street exit).
 
 import { KIND } from '../world/build.js';
+import { deepBoards } from './klsentral/link.js';
 import { board, clad, crystal, nameOn, pylon, signpost, standing } from './parts.js';
 import { boards as hallBoards, hall } from './muziumnegara/hall.js';
 import { arms, jali, mural, museum } from './muziumnegara/museum.js';
@@ -28,6 +29,8 @@ const boards = {
   armMuseum: { text: 'Muzium Negara', back: '#5b4636', w: 336, h: 56 }, armQ: { text: 'Q Sentral', back: '#5b4636', w: 336, h: 56 },
   // In the hall below ground.
   ...hallBoards,
+  // On the way to KL Sentral, below ground.
+  ...deepBoards,
 };
 
 const names = { name: 'station', down: 'trains' };

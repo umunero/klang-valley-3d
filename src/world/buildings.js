@@ -57,7 +57,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
 
   const houses = [];
   for (const b of tile.buildings) {
-    const outer = b.rings[0];
+    const outer = b.whole ?? b.rings[0]; // the pieces of a building that a way leads through stand where all of it stood, see shared/through.js
     let low = Infinity, high = -Infinity, area = 0, cx = 0, cz = 0;
     for (let i = 0, j = outer.length - 2; i < outer.length; j = i, i += 2) {
       const g = terrain.at(ox + outer[i], oz + outer[i + 1]);
@@ -70,10 +70,11 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
     area = Math.abs(area) / 2;
     if (detail === 0 && b.h < 14 && area < 900) continue;
     if (detail === 1 && area < 24) continue;
-    const floor = (low + high) / 2, top = floor + b.h, grounded = b.min <= 0;
+    const floor = (low + high) / 2, top = b.to ?? floor + b.h, grounded = b.min <= 0 && b.from === undefined, bottom = b.from ?? (grounded ? low - 0.5 : floor + b.min);
+    if (top <= bottom) continue;
     houses.push({
       b, rings: b.rings, area, cx: (cx / outer.length) * 2, cz: (cz / outer.length) * 2, floor, top, grounded,
-      bottom: grounded ? low - 0.5 : floor + b.min,
+      bottom,
       peak: top + (detail < 2 ? 0 : b.pitched ? 3.6 : b.h > TALL ? 40 : 0), // tiles, or the smaller storeys of a tower
     });
   }
@@ -123,7 +124,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
           const ax = r[i * 2], az = r[i * 2 + 1], bx = r[k * 2], bz = r[k * 2 + 1];
           const ua = u - (cells * 100 * gone) / long, ub = u - (cells * 100 * (gone += len)) / long;
           if (unseen.wall[first + i]) continue;
-          const v0 = (bottom - floor) * 50, v1 = b.h * 50;
+          const v0 = (bottom - floor) * 50, v1 = b.to === undefined ? b.h * 50 : (top - floor) * 50;
           const p = mesh.vert(bx, bottom, bz, dz, 0, -dx);
           mesh.setA(ub, v0);
           put(color, WALL, cells);
@@ -137,7 +138,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
           mesh.setA(ub, v1);
           put(color, WALL, cells);
           mesh.quad(p, p + 1, p + 2, p + 3);
-          if (walls && b.min < 2.2) {
+          if (walls && b.min < 2.2 && b.from === undefined) {
             walls.push(ax, az, bx, bz, bottom, top);
             if (cells && (style === STYLE.shop || style === STYLE.mall)) for (let q = Math.min(3, len / 2); q < len; q += 6) shine.push(ax + dx * q + dz * 2.4, az + dz * q - dx * 2.4);
           }
@@ -171,7 +172,11 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
       if (pts.length > 3) mesh.tri(first, first + 2, first + 3);
     };
 
-    const box = b.pitched && detail === 2 ? frame(outer, area) : null;
+    if (b.to !== undefined) { // below the floor of the way
+      flat(mesh, b.rings, top, true, roof, ROOF, put);
+      continue;
+    }
+    const box = b.pitched && detail === 2 && !b.whole ? frame(outer, area) : null;
     if (box && box.fill > 0.7) {
       pitchedRoof(face, box, top, color, roof);
       continue;
@@ -186,11 +191,13 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
 
     // Posts under roofs and under buildings that a road passes through.
     if (b.min > 2) {
-      const w = style === STYLE.canopy ? 0.13 : 0.35;
+      if (b.from !== undefined) continue; // over a way on foot
+      const w = style === STYLE.canopy ? 0.13 : 0.35, [mx, mz] = b.whole ? middle(outer) : [cx, cz], back = b.whole ? 1 : 0.7;
       const every = Math.max(2, Math.ceil(outer.length / 24) * 2);
       for (let i = 0; i < outer.length; i += every) {
-        const l = Math.hypot(cx - outer[i], cz - outer[i + 1]) || 1;
-        const x = outer[i] + ((cx - outer[i]) / l) * 0.7, z = outer[i + 1] + ((cz - outer[i + 1]) / l) * 0.7;
+        const l = Math.hypot(mx - outer[i], mz - outer[i + 1]) || 1;
+        const x = outer[i] + ((mx - outer[i]) / l) * back, z = outer[i + 1] + ((mz - outer[i + 1]) / l) * back;
+        if (b.whole && ![[-w, -w], [w, -w], [w, w], [-w, w]].every(([p, q]) => inside(outer, x + p, z + q))) continue;
         block(face, x, z, w, w, 1, 0, terrain.at(ox + x, oz + z) - 0.3, bottom, [205, 205, 200], false);
       }
     } else if (b.h > TALL && area > 260 && (style === STYLE.office || style === STYLE.condo) && crown(face, outer, area, cx, cz, top, b.h, color, plain)) {
@@ -202,7 +209,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
         const t = noise(cx, cz, 11 + i) * 6.28, d = i ? Math.sqrt(area) * 0.27 : 0;
         const x = cx + Math.cos(t) * d, z = cz + Math.sin(t) * d;
         const w = 1.3 + noise(cx, cz, 21 + i) * 1.8, l = 1.5 + noise(cx, cz, 31 + i) * 2.6;
-        if (![[-w, -l], [w, -l], [w, l], [-w, l]].every(([p, q]) => inside(outer, x + p, z + q))) continue;
+        if (![[-w, -l], [w, -l], [w, l], [-w, l]].every(([p, q]) => inside(b.whole ?? outer, x + p, z + q)) || (b.whole && !inside(outer, x, z))) continue;
         block(face, x, z, w, l, 1, 0, top - 0.1, top + 1.6 + noise(cx, cz, 41 + i) * 1.8, pick(FLAT, noise(cx, cz, 51 + i)), true);
       }
     }
@@ -371,6 +378,15 @@ function pitchedRoof(face, f, top, wall, tiles) {
   face([at(u1, v1, eave), at(u1, v0, eave), r1], tiles, TILED);
   face([at(u0, v0, eave), at(u0, v1, eave), r0], tiles, TILED);
   face([at(u0, v0, eave), at(u1, v0, eave), at(u1, v1, eave), at(u0, v1, eave)], wall, PLAIN);
+}
+
+function middle(r) {
+  let x = 0, z = 0;
+  for (let i = 0; i < r.length; i += 2) {
+    x += r[i];
+    z += r[i + 1];
+  }
+  return [(x / r.length) * 2, (z / r.length) * 2];
 }
 
 function inside(r, x, z) {

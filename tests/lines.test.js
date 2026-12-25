@@ -110,9 +110,9 @@ function placed(s, hex = GREEN) {
 // A plate that looks at whoever looks at it: its left end lower than its right one.
 const plate = ({ b }, z = 0.5) => b.use(GREEN).face([[-0.5, 1, z], [0.5, 1, z], [0.5, 1.6, z], [-0.5, 1.3, z]]);
 
-for (const code of ['KJ33', 'KJ14', 'AG12']) {
+for (const code of ['KJ33', 'KJ19', 'AG12']) {
   test(`gates drawn by a file stand behind every door of ${code}, and look into the hall`, () => {
-    const s = built(code, (st) => { if (code === 'KJ14') st.exits = [{ name: 'A', u: 59, side: -1, out: 1.5, dir: 1 }, { name: 'B', u: 0, side: 1, out: 2, dir: 1 }]; }, { inside: { *gates(t) { plate(t, GATES); } } });
+    const s = built(code, (st) => { if (code === 'KJ19') st.exits = [{ name: 'A', u: 59, side: -1, out: 1.5, dir: 1 }, { name: 'B', u: 0, side: 1, out: 2, dir: 1 }]; }, { inside: { *gates(t) { plate(t, GATES); } } });
     const gates = gatesOf(s), seen = placed(s);
     assert.equal(seen.length, gates.length);
     for (const { at } of gates) {
@@ -355,6 +355,19 @@ test('the boards of a station can have the colours of its line', () => {
   for (const color of [[0xff, 0xee, 0], [0, 0xee, 0x11]]) assert.ok(dots(s, ...color) > 50 && !dots(usual, ...color), `words in ${color}`);
 });
 
+test('no bench stands where people come up the stairs to a platform', () => {
+  for (const code of ['KJ15', 'KJ4', 'KJ34', 'KG14', 'SA5']) {
+    const s = built(code), bad = [];
+    for (const { platform, v, u0, u1 } of s.L.stairs) {
+      for (const d of [0.4, 0.9, 1.4, 1.9]) for (const aside of [-0.9, -0.5, 0, 0.5, 0.9]) {
+        const u = u1 + Math.sign(u1 - u0) * d, y = s.st.y + FLOOR;
+        if (s.solids.push(...toWorld(s.st, u, v + aside), 0.25, y + 0.3, y + 1.6).hit) bad.push(`platform ${platform} at ${u.toFixed(1)}, ${(v + aside).toFixed(1)}`);
+      }
+    }
+    assert.deepEqual(bad, [], code);
+  }
+});
+
 test('the walls around the stairs can have the colour of the line', () => {
   for (const code of ['KJ33', 'KJ31', 'AG12']) {
     const usual = built(code), s = built(code, undefined, { inside: { stairs: RED } });
@@ -473,10 +486,10 @@ function kindsOf({ lines: ids = [], codes }) {
 }
 
 test('each kind of station a look is for gets tried', () => {
-  const kinds = (...ids) => [...new Set(kindsOf({ lines: ids }).map((code) => list.find((s) => Object.values(s.st.codes).includes(code))).map((s) => `${s.kind} ${s.L.platforms.length}${s.passage ? ' split' : ''}`))].sort();
+  const kinds = (...ids) => [...new Set(kindsOf({ lines: ids }).map((code) => list.find((s) => Object.values(s.st.codes).includes(code))).map((s) => `${s.kind} ${s.L.platforms.length}${s.passage ? ' with a walk' : ''}`))].sort();
   assert.deepEqual(kinds('MR'), ['high 1', 'high 2']);
-  assert.deepEqual(kinds('AG', 'SP'), ['ground 1', 'ground 2', 'high 1', 'high 2', 'high 2 split']);
-  assert.deepEqual(kinds('KJ'), ['ground 2', 'high 1', 'high 2', 'under 1', 'under 1 split']);
+  assert.deepEqual(kinds('AG', 'SP'), ['ground 1', 'ground 2', 'high 1', 'high 2', 'high 2 with a walk']);
+  assert.deepEqual(kinds('KJ'), ['ground 2', 'high 1', 'high 1 with a walk', 'high 2', 'high 2 with a walk', 'under 1', 'under 1 with a walk']);
 });
 
 // The same look, but it notes where its corners are (along the platform, up from the rails, across it), and what people cannot walk into.

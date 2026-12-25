@@ -2,6 +2,7 @@
 // motorbikes, food stalls, roofs over footways, and new fronts for buildings. Nothing here needs three.js.
 // t is what a file gets, see README.md. A place on the ground is [x, z].
 
+import { GATE, gateRow } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, back, flat, front, mix } from '../world/fronts.js';
 
@@ -134,6 +135,68 @@ export function signpost(t, x, z, arms) {
     board(o, name, [[0.09, 0.02, 0.035], [1.85, 0.02, 0.035], [1.85, 0.34, 0.035], [0.09, 0.34, 0.035]]);
     board(o, name, [[1.85, 0.02, -0.035], [0.09, 0.02, -0.035], [0.09, 0.34, -0.035], [1.85, 0.34, -0.035]]);
   }));
+}
+
+// A row of ticket gates across a room, from v0 to v1 at u: posts with a green light, and people walk through between them.
+export function gates({ b, wall }, F, { u, v0, v1 }, lit, color = 0xb9c1c6) {
+  const { long, half } = GATE;
+  for (const v of gateRow({ v0, v1 }).posts) {
+    b.use(color, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, v - half, v + half, 'xXYzZ');
+    b.use(0x0b8a43, 0, { glow: 0.7 });
+    for (const k of [-1, 1]) b.box(u + k * (long + 0.01) - 0.01, u + k * (long + 0.01) + 0.01, F + 0.72, F + 0.86, v - 0.07, v + 0.07, k < 0 ? 'x' : 'X');
+    for (const k of [-half, half]) wall(u - long, v + k, u + long, v + k, F - 0.2, F + 1.2);
+    for (const k of [-long, long]) wall(u + k, v - half, u + k, v + half, F - 0.2, F + 1.2);
+  }
+}
+
+// The ends of such a row: a closed side, so that nobody tries the narrow gap between the last gate and the wall.
+export function sides({ b, wall }, F, { u, v0, v1 }, lit) {
+  const { long, shut } = GATE;
+  for (const [a, c] of [[v0, v0 + shut], [v1 - shut, v1]]) {
+    b.use(0xb9c1c6, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, a, c, 'xXYzZ');
+    for (const e of [a, c]) wall(u - long, e, u + long, e, F - 0.2, F + 1.2);
+    for (const e of [-long, long]) wall(u + e, a, u + e, c, F - 0.2, F + 1.2);
+  }
+}
+
+// A travelator from u0 to u1, with its two handrails at v0 and v1: a dark belt level with the floor, thin light stripes across it, a
+// comb plate of steel at both ends, and on both sides glass with a black handrail. One walks over it: it does not move anybody.
+export function* travelator(t, F, { u0, u1, v0, v1 }, lit) {
+  const { b, g, wall, plain } = t, top = F + 0.92, across = (a, c, in0, y) => flat(b, [[a, y, v0 + in0], [c, y, v0 + in0], [c, y, v1 - in0], [a, y, v1 - in0]], UP);
+  b.use(0x2b2e32, KIND.plain, { lit });
+  across(u0, u1, 0.05, F + 0.004);
+  b.use(0x939a9f, KIND.plain, { lit });
+  for (let u = u0 + 0.3, n = 0; u < u1 - 0.1; u += plain ? 2.4 : 0.6) {
+    across(u, u + 0.045, 0.05, F + 0.008);
+    if (++n % 50 === 0) yield;
+  }
+  for (const [from, to, teeth] of [[u0 - 0.45, u0, u0 - 0.06], [u1, u1 + 0.45, u1]]) {
+    b.use(0xb6bcc1, KIND.steel, { lit });
+    across(from, to, 0.045, F + 0.01);
+    b.use(0xdaa21d, KIND.paint, { lit });
+    across(teeth, teeth + 0.06, 0.05, F + 0.014);
+  }
+  yield;
+  for (const v of [v0, v1]) {
+    b.use(0xb6bcc1, KIND.steel, { lit }).box(u0, u1, F, F + 0.2, v - 0.045, v + 0.045, 'YzZ');
+    // Its glass is lit, so that it mirrors the lamps and not the sky.
+    g.use(0x8fb9c4, KIND.glass, { glow: 0.12, lit }).face([[u0, F + 0.2, v], [u1, F + 0.2, v], [u1, top, v], [u0, top, v]]);
+    b.use(0x17181a, KIND.plain, { lit }).beam([u0, top, v], [u1, top, v], 0.08, 0.06);
+    // The round ends, where the handrail turns down
+    for (const [u, k] of [[u0, -1], [u1, 1]]) {
+      if (plain) {
+        b.beam([u, F, v], [u, top, v], 0.08);
+        continue;
+      }
+      const r = 0.36, arc = [0, 1, 2, 3, 4].map((i) => [u + k * r * Math.sin((Math.PI * i) / 4), top - r + r * Math.cos((Math.PI * i) / 4), v]);
+      b.use(0xb6bcc1, KIND.steel, { lit }).box(u, u + k * r, F, F + 0.2, v - 0.045, v + 0.045, 'xXYzZ');
+      g.use(0x8fb9c4, KIND.glass, { glow: 0.12, lit }).face(arc);
+      b.use(0x17181a, KIND.plain, { lit });
+      for (let i = 1; i < arc.length; i++) b.beam(arc[i - 1], arc[i], 0.08, 0.06);
+    }
+    wall(u0 - 0.36, v, u1 + 0.36, v, F + 0.6, F + 1); // the arrow looks for its way half a metre above the floor: it must not turn back here
+    yield;
+  }
 }
 
 // Yellow paving that blind people can feel, along a line of places. Where the line bends or ends lies a square of dots.

@@ -1,6 +1,6 @@
 // The ticket hall of Muzium Negara (KG15): its plan fits the station and the real stairs to the street, the models are sound, and the
 // real player and guide walk through it: in by A and B, down to the platform, up again and out. The walking is the same as in
-// hall.test.js, which does it for Bukit Bintang.
+// hall.test.js, which does it for Bukit Bintang. The way on foot to KL Sentral that begins here: tests/klsentral-walk.test.js.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -8,7 +8,7 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { createCanvas } from '@napi-rs/canvas';
-import { stationLayout } from '../shared/station.js';
+import { UPPER, WELL, stationLayout } from '../shared/station.js';
 import { exitsOf } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Player } from '../src/life/player.js';
@@ -70,20 +70,22 @@ const KG = transit.stations.find((s) => Object.values(s.codes).includes('KG15'))
 const toStation = (st, x, z) => { const dx = x - st.x, dz = z - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
 
 test('the plan of the hall fits the station: one level, the two exits at the real stairs', () => {
-  assert.equal(plan.y, stationLayout(KG).hall.y, 'the floor of the hall is above the escalators of the platform');
-  assert.deepEqual(plan.wells.map((w) => w.level), [0, 0], 'one stair down over each of the two escalators of the one platform');
+  assert.equal(stationLayout(KG).platforms.length, 1);
+  assert.equal(plan.y, UPPER, 'the escalators of the platform end on the floor of the hall');
+  assert.deepEqual(plan.wells.map((w) => w.level), [0, 0], 'an opening over each of the two escalators of the one platform');
   assert.deepEqual(plan.exits.map((e) => e.name).sort(), exitsOf(KG).map((e) => e.name).sort());
   assert.deepEqual(plan.exits.map((e) => e.name).sort(), ['A', 'B']);
+  assert.deepEqual(plan.links.map((e) => e.name), ['C']);
   for (const e of exitsOf(KG)) {
     const real = toStation(KG, e.x, e.z), own = plan.exits.find((q) => q.name === e.name), top = [own.at[0] + own.dir[0] * 6.72, own.at[1] + own.dir[1] * 6.72];
     assert.ok(Math.hypot(top[0] - real[0], top[1] - real[1]) < 3, `the stairs of ${e.name} end ${Math.hypot(top[0] - real[0], top[1] - real[1]).toFixed(1)} m from the real exit`);
     assert.ok((real[0] - own.at[0]) * own.dir[0] + (real[1] - own.at[1]) * own.dir[1] > 3, `the stairs of ${e.name} lead towards the exit`);
   }
-  // The stairs down stand over the escalators of the platform, which reach the hall at u = 8.4 and -8.4, and lead down away from the middle.
+  // The openings lie over the escalators of the platform, which reach the hall at u = 8.4 and -8.4, and lead down away from the middle.
   assert.deepEqual(plan.wells.map((w) => w.dir[0]).sort(), [-1, 1]);
-  for (const well of plan.wells) assert.ok(well.dir[0] === Math.sign(well.at[0]) && Math.abs(Math.abs(well.at[0]) - 8.4) < 0.01 && Math.abs(well.at[1]) < 0.2);
-  // All of a stair lies in a room, with the rest of the way to the wall.
-  for (const { at, dir } of plan.wells) assert.ok(plan.rooms.some(([u0, u1, v0, v1]) => [at[0], at[0] + dir[0] * 6.72].every((u) => u > u0 + 1 && u < u1 - 1) && at[1] - 1.5 > v0 && at[1] + 1.5 < v1));
+  for (const well of plan.wells) assert.deepEqual([well.open, well.dir[0], Math.abs(well.at[0]), well.at[1], well.long], [true, Math.sign(well.at[0]), WELL.head, 0, WELL.foot - WELL.head]);
+  // All of an opening lies in a room, with the rest of the way to the wall.
+  for (const { at, dir, long } of plan.wells) assert.ok(plan.rooms.some(([u0, u1, v0, v1]) => [at[0], at[0] + dir[0] * long].every((u) => u > u0 + 1 && u < u1 - 1) && at[1] - 1.5 > v0 && at[1] + 1.5 < v1));
 });
 
 test('the hall is not too heavy, lighter for weak devices, and every board has its picture', () => {
@@ -93,10 +95,7 @@ test('the hall is not too heavy, lighter for weak devices, and every board has i
   assert.ok(full.triangles > 500 && full.triangles < 7000 && less.triangles < full.triangles);
   for (const { board, rear } of [...plan.boards, ...plan.exits, ...plan.wells]) for (const name of [board, rear].filter(Boolean)) assert.ok(museum.boards[name], `a board called ${name}`);
   for (const { letters } of plan.marks) for (const name of letters) assert.ok(museum.boards[name]);
-  // The names on the board to the trains are those of the line.
-  const line = network.lines.find((l) => l.ends.includes('Kajang'));
-  assert.deepEqual([...line.ends].sort(), ['Kajang', 'Kwasa Damansara']);
-  for (const end of line.ends) assert.match(museum.boards.platform.lines[0][1], new RegExp(end), end);
+  // Where the trains go is on the signs of the way to KL Sentral, over the escalators: tests/klsentral-walk.test.js.
 });
 
 test('whoever walks in the hall gets from every stair to every other', () => {
@@ -106,11 +105,11 @@ test('whoever walks in the hall gets from every stair to every other', () => {
     for (const k of [-1, 0, 1]) for (const w of walls) if (meet([p[0] + n[0] * k, p[1] + n[1] * k, q[0] + n[0] * k, q[1] + n[1] * k], w)) return false;
     return true;
   };
-  const front = ({ at, dir }) => [at[0] - dir[0] * 0.8, at[1] - dir[1] * 0.8], ends = [...plan.wells, ...plan.exits];
+  const front = ({ at, dir }) => [at[0] - dir[0] * 0.8, at[1] - dir[1] * 0.8], ends = [...plan.wells, ...plan.exits, ...plan.links];
   for (const from of ends) {
     for (const to of ends) {
       if (from === to) continue;
-      const spots = [front(from), ...ends.flatMap((e) => e.way), ...plan.corners, front(to)], seen = new Set([0]), next = [0];
+      const spots = [front(from), ...plan.corners, front(to)], seen = new Set([0]), next = [0];
       while (next.length) {
         const i = next.pop();
         spots.forEach((q, k) => { if (!seen.has(k) && open(spots[i], q)) seen.add(k), next.push(k); });
@@ -128,7 +127,7 @@ test('whoever walks in the hall gets from every stair to every other', () => {
     }
   }
   // The ticket machines stand along a wall, and the stair of the exit is clear of them.
-  for (const e of plan.exits) for (const w of walls) assert.ok(!meet([...e.way.at(-1), ...front(e)], w), `a wall on the last way to ${e.name}`);
+  for (const e of plan.exits) assert.ok(plan.corners.some((c) => !walls.some((w) => meet([...c, ...front(e)], w))), `from no corner one gets straight to ${e.name}`);
 });
 
 // ---------- the walk ----------

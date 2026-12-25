@@ -4,6 +4,7 @@
 // the real signs are not known. No KTM, although its trains stop in the same building.
 
 import { KIND } from '../world/build.js';
+import { boards as linkBoards, walk } from './klsentral/link.js';
 import { boardAcross, busStop, clad, motorbikes, nameOn, pylon, signpost } from './parts.js';
 
 const MONO = '#5fa52a', SLATE = '#2b3036';
@@ -24,6 +25,8 @@ const boards = {
   armMrt: { text: 'MRT Muzium Negara', back: '#0b8a43', w: 336, h: 56 }, armLrt: { text: 'LRT Kelana Jaya', back: '#b0176a', w: 336, h: 56 },
   busSentral: { text: 'KL Sentral / Jalan Tun Sambanthan', back: '#1d4f91', w: 508, h: 54 },
   bus: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
+  // Inside, on the way from Muzium Negara
+  ...linkBoards,
 };
 
 // Where the monorail stands, as in the data of the trains (src/transit data, MR1). The test compares them.
@@ -110,5 +113,5 @@ function* near(t) {
 export default {
   id: 'klsentral', x: -2730, z: 2705, r: 200,
   bare: [],
-  boards, seat: 0x33363b, far, near,
+  boards, seat: 0x33363b, far, near, walk,
 };

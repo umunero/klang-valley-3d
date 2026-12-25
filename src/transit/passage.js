@@ -7,13 +7,16 @@ import { stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
 import { Rooms } from './rooms.js';
+import { KL_SENTRAL } from './walks/klsentral.js';
+import { PASAR_SENI } from './walks/pasarseni.js';
+import { PLAZA_RAKYAT } from './walks/plazarakyat.js';
 
 const PACE = 1.35; // metres a second on the flat
 const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
-const PLACES = [MASJID_JAMEK];
+const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL];
 
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
 export const ROW = { w: 768, h: 118 };
@@ -21,12 +24,28 @@ export const ROW = { w: 768, h: 118 };
 export class Passage extends Rooms {
   constructor(plan, all) {
     const two = plan.codes.map((code) => all.find((st) => Object.values(st.codes).includes(code))), layouts = two.map(stationLayout);
-    const { parts, points, links, oneWay = [], signs } = plan.build(two, layouts);
-    super(two, parts);
-    this.plan = plan;
+    const built = plan.build(two, layouts), { parts, signs, frames = [] } = built;
+    super(two, parts, [...two, ...frames]);
+    this.plan = { ...plan, ...built };
     this.layouts = layouts;
+    this.lay(built);
+    this.signs = signs;
+    for (const s of signs) {
+      s.rows = this.rows(s);
+      s.top = s.floor + (s.over ?? Math.min(3.1, this.parts.find((p) => p.id === s.part).high - 0.14));
+      s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
+    }
+    this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
+    const [a, b] = this.stations;
+    this.x = (a.x + b.x) / 2;
+    this.z = (a.z + b.z) / 2;
+    this.r = Math.max(...parts.flatMap(({ f, u0, u1, v0, v1 }) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const [x, z] = toWorld(this.frames[f], u, v); return Math.max(Math.abs(x - this.x), Math.abs(z - this.z)); })));
+  }
+
+  // The points people walk to, and from where one gets to each of them.
+  lay({ points, links, oneWay = [] }) {
     this.points = Object.entries(points).map(([id, [f, u, v, y, near = 0.6]], i) => {
-      const [x, z] = toWorld(this.stations[f], u, v);
+      const [x, z] = toWorld(this.frames[f], u, v);
       return { id, i, x, y, z, near };
     });
     this.at = new Map(this.points.map((p) => [p.id, p]));
@@ -41,19 +60,20 @@ export class Passage extends Rooms {
     };
     for (const row of links) link(row, true);
     for (const row of oneWay) link(row, false);
-    for (const p of parts) p.points = p.at.map((id) => this.at.get(id));
+    for (const p of this.parts) p.points = p.at.map((id) => this.at.get(id));
     this.found = new Map();
-    this.signs = signs;
-    for (const s of signs) {
-      s.rows = this.rows(s);
-      s.top = s.floor + (s.over ?? Math.min(3.1, this.parts.find((p) => p.id === s.part).high - 0.14));
-      s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
-    }
-    this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
-    const [a, b] = this.stations;
-    this.x = (a.x + b.x) / 2;
-    this.z = (a.z + b.z) / 2;
-    this.r = Math.hypot(a.x - b.x, a.z - b.z) / 2 + 75;
+  }
+
+  // What a station's file puts into the raised hall is only known once that is drawn: from then on the way leads around it.
+  furnish(stands) {
+    const built = this.plan.build(this.stations, this.layouts, stands);
+    this.parts.forEach((p, i) => (p.at = built.parts[i].at));
+    this.lay(built);
+  }
+
+  // The station a part belongs to: its trains and exits are the ones that count there.
+  home(part) {
+    return this.stations[part.home ?? part.f];
   }
 
   // The part of the way somebody is in, or null.
@@ -84,7 +104,8 @@ export class Passage extends Rooms {
   }
 
   // The point to walk to from a place in a part. clear(p): is nothing in between?
-  first(part, goal, x, y, z, clear = null) {
+  // on(p): can one go on to p, or is a railing in between?
+  first(part, goal, x, y, z, clear = null, on = null) {
     const way = this.to(goal);
     let best = null, least = Infinity, spare = null, spared = Infinity;
     for (const p of part.points) {
@@ -93,20 +114,44 @@ export class Passage extends Rooms {
       if (all < least && (!clear || clear(p))) [best, least] = [p, all];
     }
     let p = best ?? spare;
-    for (let next; (next = this.points[way.next[p.i]]) && (passed(p, next, x, y, z) || (Math.hypot(p.x - x, p.z - z) < CLOSE && Math.abs(p.y - y) < 1)); ) p = next;
+    // On a piece of a way it is enough to be past this point, if one can go straight to the next. In a hall one has to go around things.
+    const wide = on && part.leg !== undefined ? Infinity : CLOSE;
+    for (let next; (next = this.points[way.next[p.i]]) && (passed(p, next, x, y, z, wide) || (Math.hypot(p.x - x, p.z - z) < CLOSE && Math.abs(p.y - y) < 1)) && (!on || on(next)); ) p = next;
     return p;
   }
 
-  // The exit of the raised station that is best for a place in the street, as a goal.
+  // Somebody on a piece of a way is past the point p that first() gave, but something beside them hides the next one, a stall or a
+  // column: the place in the middle of the way to go to, a little ahead or, right behind a column, a step back. Null where p itself is right.
+  aside(part, p, goal, x, y, z, clear) {
+    if (part.leg === undefined) return null;
+    const next = this.points[this.to(goal).next[p.i]];
+    if (!next || !passed(p, next, x, y, z, Infinity)) return null;
+    const dx = next.x - p.x, dy = next.y - p.y, dz = next.z - p.z, long = Math.hypot(dx, dz), t = ((x - p.x) * dx + (z - p.z) * dz) / (long * long);
+    for (const ahead of [2, 1, 0, -1, -2]) {
+      const k = Math.min(1, Math.max(0, t + ahead / long)), q = { x: p.x + dx * k, y: p.y + dy * k, z: p.z + dz * k, i: p.i };
+      if (clear(q)) return q;
+    }
+    return null;
+  }
+
+  // The goal of the exit that is best for a place in the street, of the station a part belongs to. Where the hall below has only one
+  // way up to the street, people choose their exit there.
   exitFor(part, x, y, z, to) {
-    const { exits } = this.stations[1];
-    let best = 0, least = Infinity;
+    const f = part.home ?? part.f, { exits } = this.stations[f], { goals } = this.plan;
+    if (!f && !goals.o0) return 'out';
+    let best = null, least = Infinity;
     exits.forEach((e, i) => {
-      const way = this.to(`x${i}`), p = this.first(part, `x${i}`, x, y, z), end = this.points[this.at.get(this.plan.goals[`x${i}`][0]).i];
+      const goal = `${f ? 'x' : 'o'}${i}`, way = this.to(goal), p = this.first(part, goal, x, y, z), end = f ? this.at.get(goals[goal][0]) : e;
       const t = way.seconds[p.i] + (to ? (Math.hypot(end.x - to.x, end.z - to.z) * 1.3) / PACE : 0);
-      if (t < least) [best, least] = [i, t];
+      if (t < least) [best, least] = [goal, t];
     });
     return best;
+  }
+
+  // The exit that a goal means, or null where it is none.
+  exitOf(goal) {
+    const f = goal[0] === 'x' ? 1 : /^o\d/.test(goal) ? 0 : -1;
+    return f < 0 ? null : { station: this.stations[f].id, exit: Number(goal.slice(1)) };
   }
 
   // Can somebody who comes in there get to a platform without going back below the street?
@@ -148,7 +193,8 @@ export class Passage extends Rooms {
     const goal = this.goalOf(to), start = this.goalOf(from), out = [];
     const ids = this.chain(this.nearestOf(start, goal), goal).map((p) => p.id);
     for (let i = 1; i < ids.length; i++) {
-      const part = this.parts.find((p) => p.at.includes(ids[i - 1]) && p.at.includes(ids[i]));
+      const [a, b] = [ids[i - 1], ids[i]].map((id) => this.at.get(id)); // the second one may lie behind some gates, in the next room
+      const part = this.parts.find((p) => p.at.includes(a.id) && p.at.includes(b.id)) ?? this.part(a.x + (b.x - a.x) * 0.2, a.y + (b.y - a.y) * 0.2, a.z + (b.z - a.z) * 0.2);
       const text = part && this.say(part, goal, train);
       if (text && !out.includes(text)) out.push(text);
     }
@@ -168,7 +214,7 @@ export class Passage extends Rooms {
   // The arrow on a sign: ahead, left, right or back, with up or down where stairs begin. It shows the farthest point of
   // the way that people can walk straight to from there, or the turn that comes soon after the sign.
   arrow(sign, goal) {
-    const st = this.stations[sign.f], part = this.parts.find((p) => p.id === sign.part), { next } = this.to(goal), [a, b] = sign.face;
+    const st = this.frames[sign.f], part = this.parts.find((p) => p.id === sign.part), { next } = this.to(goal), [a, b] = sign.face;
     const from = sign.from ? this.at.get(sign.from) : null, [x, z] = from ? [from.x, from.z] : toWorld(st, sign.u, sign.v);
     const turned = (dx, dz) => {
       const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
@@ -180,7 +226,8 @@ export class Passage extends Rooms {
     const turn = turned(to.x - x, to.z - z), side = (t) => (t > 0 ? 'right' : 'left'), rise = to.y - sign.floor;
     if (Math.abs(turn) >= AHEAD) return Math.abs(turn) > BEHIND ? 'back' : side(turn);
     if (Math.abs(rise) > 1) return rise > 0 ? 'up' : 'down';
-    const then = this.points[next[to.i]], after = then && part.at.includes(to.id) && Math.hypot(to.x - x, to.z - z) < SOON ? turned(then.x - to.x, then.z - to.z) : 0;
+    // Both turns together: who turns right to that point, and right again there, goes round to the right.
+    const then = this.points[next[to.i]], after = then && part.at.includes(to.id) && Math.hypot(to.x - x, to.z - z) < SOON ? turn + round(turned(then.x - to.x, then.z - to.z) - turn) : 0;
     return Math.abs(after) > AHEAD ? side(after) : 'ahead';
   }
 
@@ -188,7 +235,7 @@ export class Passage extends Rooms {
   // on its floor are in the way.
   straight(part, x, z, p) {
     if (Math.hypot(p.x - x, p.z - z) < 1) return true;
-    const st = this.stations[part.f], own = (px, pz) => { const dx = px - st.x, dz = pz - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
+    const st = this.frames[part.f], own = (px, pz) => { const dx = px - st.x, dz = pz - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
     const a = own(x, z), b = own(p.x, p.z);
     return inside(part, b) && !this.parts.some((q) => q.y2 !== undefined && q.f === part.f && (Math.abs(q.y - part.y) < 1 || Math.abs(q.y2 - part.y) < 1) && !inside(q, a) && crosses(q, a, b));
   }
@@ -197,7 +244,7 @@ export class Passage extends Rooms {
   // dark it is, what has to be drawn and how high the camera may go. The change between the city and the
   // rooms below happens in the closed stairs, where both are drawn.
   look(part, x, y, z) {
-    const { now } = this, st = this.stations[part.f], dx = x - st.x, dz = z - st.z;
+    const { now } = this, st = this.frames[part.f], dx = x - st.x, dz = z - st.z;
     const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
     const top = part.top ?? (part.deep ? Infinity : -Infinity); // where the street begins
     now.room = y < top;
@@ -215,6 +262,7 @@ function seesOut({ sees }, u, v) {
   return false;
 }
 
+const round = (turn) => ((turn + 540) % 360) - 180; // the short way round, in degrees
 const inside = (p, [u, v]) => u > p.u0 && u < p.u1 && v > p.v0 && v < p.v1;
 
 // Does a straight line lead through a part? Both ends are [u, v].
@@ -233,9 +281,9 @@ function crosses({ u0, u1, v0, v1 }, a, b) {
 }
 
 // Is somebody already between two points of the way?
-function passed(a, b, x, y, z) {
+function passed(a, b, x, y, z, wide = CLOSE) {
   const dx = b.x - a.x, dz = b.z - a.z, t = ((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz || 1);
-  return t > 0 && t < 1 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < CLOSE && Math.abs(a.y + (b.y - a.y) * t - y) < 1.5;
+  return t > 0 && t < 1 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < wide && Math.abs(a.y + (b.y - a.y) * t - y) < 1.5;
 }
 
 // The ways on foot of a network, by station number. They are worked out once.

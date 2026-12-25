@@ -95,7 +95,7 @@ export function beyond(around, { ox, oz }) {
       return x1 + dx > -CLOSE && x0 + dx < TILE + CLOSE && z1 + dz > -CLOSE && z0 + dz < TILE + CLOSE;
     };
     const moved = (pts) => pts.map((v, i) => v + (i % 2 ? dz : dx));
-    for (const b of t.buildings) if (reaches(b.rings[0])) buildings.push({ ...b, rings: b.rings.map(moved) });
+    for (const b of t.buildings) if (reaches(b.rings[0])) buildings.push({ ...b, rings: b.rings.map(moved), ...(b.whole ? { whole: moved(b.whole) } : {}) });
     for (const e of t.roads) if (reaches(e.pts)) roads.push({ ...e, pts: moved(e.pts) });
     for (const a of t.areas) if (isField(a) && reaches(a.rings[0])) fields.push({ ...a, rings: a.rings.map(moved) });
   }

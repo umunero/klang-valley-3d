@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { drawn } from './drawn.js';
-import { AG, KJ, by, passage, stations } from './jamek.js';
+import { AG, KJ, boards, by, passage, sight, stations } from './jamek.js';
+import { signsOf } from './onway.js';
 
 // Straight ones, and those with the sharpest curves below the ground
 for (const code of ['KJ13', 'KJ12', 'KG17', 'KG16', 'PY23']) {
@@ -30,23 +31,7 @@ for (const code of ['KJ13', 'KJ12', 'KG17', 'KG16', 'PY23']) {
 }
 
 test('at Masjid Jamek no two signs that are read together show different ways to the same line', () => {
-  const bad = [], name = (s) => `${s.part} ${s.u.toFixed(1)}, ${s.v.toFixed(1)}`;
-  for (const a of passage.signs) {
-    for (const b of passage.signs) {
-      const du = b.u - a.u, dv = b.v - a.v, [fu, fv] = a.face;
-      if (a === b || a.part !== b.part || fu * b.face[0] + fv * b.face[1] < 0.7 || Math.hypot(du, dv) > 9) continue;
-      const along = fu * du + fv * dv, aside = fu * dv - fv * du; // so far behind a and to its right hangs b
-      if (along < -1) continue;
-      for (const { goal, arrow } of a.rows) {
-        const other = b.rows.find((r) => r.goal === goal)?.arrow;
-        if (!other || other === arrow) continue;
-        // An arrow to the side may lead to the other sign, and from there on it goes ahead, up or down.
-        const leads = arrow === 'right' ? aside > 1 : arrow === 'left' ? aside < -1 : arrow !== 'back';
-        if (!leads || other === 'back') bad.push(`${goal}: ${arrow} at ${name(a)}, then ${other} at ${name(b)}`);
-      }
-    }
-  }
-  assert.deepEqual(bad, []);
+  assert.deepEqual(signsOf({ passage, boards, sight }).against(), []);
 });
 
 test('nobody reads only the lower half of a sign, because a door frame hides the upper one', () => {

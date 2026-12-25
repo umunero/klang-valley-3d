@@ -8,6 +8,10 @@ export const STAIR = 2.6; // width of the stairs between ticket hall and platfor
 export const STEPS = -0.5; // from their middle to where one walks: the other half is an escalator
 export const LANE = 0.55; // below ground two escalators stand side by side: from their middle to where one walks up, and as far to the other side down
 export const RUN = 1.6; // length of a stair per metre climbed
+export const WELL = { foot: 17.5, head: 8.4, half: 1.1 }; // the escalators up from an island platform below ground, on both sides of its middle
+export const UPPER = FLOOR + (WELL.foot - WELL.head) / RUN; // and the floor of a ticket hall they lead to
+export const OUT = { rise: 4.2, half: 1.45 }; // stairs from such a hall towards the street, up to where the game goes on in the street
+export const GATE = { long: 0.75, half: 0.13, each: 1.6, shut: 0.8 }; // ticket gates in a hall below ground: half as long and half as wide as a post, metres from one to the next, and the closed side at a wall
 export const EXIT = 3.2; // width of a walkway to the street
 export const GATES = 2.3; // from a door of the ticket hall to the middle of its gates
 export const CUT = 5.2; // half-sunken stations: how far the rails lie below the street
@@ -65,6 +69,12 @@ export function stationLayout(st) {
 }
 
 // Turns station coordinates into world x and z.
+// The middles of the posts in a row of such gates and of the lanes between them, across the hall.
+export function gateRow({ v0, v1 }) {
+  const n = Math.round((v1 - v0) / GATE.each), at = (i) => v0 + ((v1 - v0) * i) / n;
+  return { posts: Array.from({ length: n }, (_, i) => at(i + 0.5)), lanes: Array.from({ length: n - 1 }, (_, i) => at(i + 1)) };
+}
+
 export const toWorld = (st, u, v) => [st.x + st.tx * u - st.tz * v, st.z + st.tz * u + st.tx * v];
 
 // The place between lo and hi closest to x where a walkway passes between these columns, or x if there is none.

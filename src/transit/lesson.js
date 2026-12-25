@@ -140,13 +140,15 @@ export function lesson(network, route, pay = 'token') {
     const street = before.find((g) => g.part === 'street'), change = before.find((g) => g.kind === 'change');
     const seconds = before.reduce((s, g) => s + (g.kind === 'wait' ? 0 : g.seconds), 0);
     const no = lines[legs[part.rides[0]].line];
-    const look = `Look for the sign of the ${no.name}, number ${no.no}.`;
+    const look = `Look for the sign of the ${no.name}, number ${no.no}.`, way = change && n ? outside(onFoot(legs[ride], legs[part.rides[0]])) : [];
     if (street) {
       add('walk', leg, `Walk to ${from.name} station`, [`It is ${metres(street.metres)}, ${minutes(street.seconds)} on foot. Go in at ${gate(street.to)}.`, look], { seconds, station: from.id });
     } else if (change && change.from.name !== from.name) {
-      add('walk', leg, `Walk to ${from.name} station`, [`${from.name} is ${metres(change.metres)} from ${change.from.name}, ${minutes(change.seconds)} on foot. Follow the signs.`, look], { seconds, station: from.id });
+      add('walk', leg, `Walk to ${from.name} station`, [
+        `${from.name} is ${metres(change.metres)} from ${change.from.name}, ${minutes(change.seconds)} on foot. Follow the signs${way.length ? ` for number ${no.no}` : ''}.`, ...(way.length ? way : [look]),
+      ], { seconds, station: from.id });
     } else if (change && n) {
-      add('walk', leg, `Go to the ${no.name}`, [`It has its own gates at ${from.name}, ${metres(change.metres)} away. Follow the signs for number ${no.no}.`], { seconds, station: from.id });
+      add('walk', leg, `Go to the ${no.name}`, [`It has its own gates at ${from.name}, ${metres(change.metres)} away. Follow the signs for number ${no.no}.`, ...way], { seconds, station: from.id });
     } else add('walk', leg, `Go into ${from.name} station`, [look, 'The ticket machines are in the hall before the gates.'], { seconds, station: from.id });
   }
 
@@ -225,7 +227,7 @@ export function lesson(network, route, pay = 'token') {
     const steps = change?.same ? [] : onFoot(legs[ride], next);
     if (steps.length) {
       add('change', leg, `Change to the ${lineName(next)}`, [
-        `Follow the signs for number ${line.no}. It is ${minutes(change?.seconds ?? 60)} on foot.`, ...steps.map((s) => `${s}.`),
+        `Follow the signs for number ${line.no}. It is ${minutes(change?.seconds ?? 60)} on foot.`, ...steps,
         `Do not go out through a gate. Your ${thing} is still good.`,
       ], { line: next.line, seconds: change?.seconds ?? 0, station: next.stations[0], same: false });
       return;
@@ -241,7 +243,13 @@ export function lesson(network, route, pay = 'token') {
     const from = stations[last.stations.at(-1)], to = stations[next.stations[0]], passage = passages(stations).get(from.id);
     if (!passage || passage !== passages(stations).get(to.id)) return [];
     const stop = (g, st) => lines[g.line].stops[g.d].find((q) => q.station === st);
-    return passage.tell(stop(last, from), stop(next, to), `${lineName(next).replace(/^LRT /, '')} to ${towards(next)}`);
+    return passage.tell(stop(last, from), stop(next, to), `${lineName(next).replace(/^LRT /, '')} to ${towards(next)}`).map((s) => `${s}.`);
+  }
+
+  // Of such a way what lies between the gates one goes out by and those one goes in by.
+  function outside(steps) {
+    const gates = (s) => /through the gates/.test(s);
+    return steps.slice(steps.findIndex(gates) + 1, Math.max(0, steps.findLastIndex(gates)));
   }
 
   function leaveGate(part, leg) {

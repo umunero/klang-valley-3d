@@ -21,12 +21,15 @@
 // corners: corners of buildings that the map has wrong, as points [x, z]: a corner within 0.2 m of one is taken out, so that a notch becomes a straight wall.
 // style: the look of a building that the map draws wrong, by the middle of its corners: [x, z, radius, STYLE]. A "shop" of 4200 m2 or more is drawn as a
 // shopping centre, with made-up shop names and posters: for a real mall or station that is wrong, so it gets a look without them.
+// through: where a way on foot leads through buildings of the map: [x, z, x, z, half its width, height of its floor and of its roof in the world]. They are
+// cut open there, see through.js.
 // paved: squares that the map lacks, each with its corners.
 
 import { betterExits } from './exits.js';
 import { toWorld } from './station.js';
 import { TILE } from './geo.js';
 import { AREA, BRIDGE, ONEWAY, ROAD, STYLE, ZEBRA } from './kinds.js';
+import { through } from './through.js';
 
 const LIFTED = 64;
 
@@ -176,23 +179,6 @@ export const SITES = [
     style: [[-10469.4, 1056.2, 4, STYLE.office]],
   },
   {
-    // KL Sentral: the Kelana Jaya Line, KLIA Transit and the monorail. The open lot under the monorail has no paving on the map.
-    id: 'klsentral', codes: ['KJ15', 'KT1', 'MR1'],
-    // The NU Sentral podium and the main hall of the station are drawn as shopping centres, with made-up shop names on their walls: no.
-    style: [[-2710, 2696, 4, STYLE.office], [-2801, 2677, 4, STYLE.office]],
-    paved: [[[-2650, 2768], [-2637, 2766], [-2622, 2786], [-2600, 2812], [-2634, 2800], [-2652, 2781]]],
-  },
-  {
-    // Muzium Negara: entrances A and B as in OpenStreetMap (25 December 2026). Entrance C is inside the gates, the start of the walkway to KL Sentral.
-    id: 'muziumnegara', codes: ['KG15'],
-    // The map has both entrances as small buildings, 12 m and 6.6 m high: the file draws the glass entrances itself.
-    hide: [[-2658.6, 2266, 5], [-2632.5, 2311.3, 5]],
-    // The National Museum: its eaves are 8.4 m over the floor of the map's building. The map has a shallow notch of 3.3 m in the middle of the
-    // front, where the porch stands; the file builds the porch (src/stations/muziumnegara/museum.js), so the front becomes one straight wall.
-    tall: [[-2691, 2233, 3, 8.4]],
-    corners: [[-2683.7, 2248.5], [-2697.3, 2248.7]],
-  },
-  {
     id: 'pasarseni', codes: ['KG16', 'KJ14'],
     // Looked up on 25 December 2026, see docs/places/pasarseni.md. The MRT has two street exits only: A on Jalan Sultan and B on
     // Jalan Sultan Mohamed (OpenStreetMap, klia2.info, Wikipedia). C is the covered bridge to the LRT and has no street. The old
@@ -203,8 +189,9 @@ export const SITES = [
     },
     // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple. It also has the roof over
     // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
-    // gates and the lamps of the green roof that the file builds, so it goes.
-    hide: [[-1704.5, 1599, 8], [-1556.4, 1494.6, 3], [-1519.4, 1408.3, 3]],
+    // gates and the lamps of the green roof that the file builds, so it goes. The last two are Entrance C and the bridge over the
+    // road to the LRT, as closed blocks: one walks through both, see src/transit/walks/pasarseni.js.
+    hide: [[-1704.5, 1599, 8], [-1556.4, 1494.6, 3], [-1519.4, 1408.3, 3], [-1760, 1701.6, 3], [-1788.5, 1700, 3]],
   },
   {
     id: 'merdeka', codes: ['KG17', 'AG8', 'SP8'],
@@ -280,6 +267,33 @@ export const SITES = [
       // shops, 24 m long, right on top of the stairs of B and D.
       [-229.9, 1686.6, 1.5], [-240.2, 1654.6, 1.5],
     ],
+  },
+  {
+    // KL Sentral: the Kelana Jaya Line, KLIA Transit and the monorail. The open lot under the monorail has no paving on the map.
+    id: 'klsentral', codes: ['KJ15', 'KT1', 'MR1'],
+    // The NU Sentral podium and the main hall of the station are drawn as shopping centres, with made-up shop names on their walls: no.
+    style: [[-2710, 2696, 4, STYLE.office], [-2801, 2677, 4, STYLE.office]],
+    // The way on foot from Muzium Negara, see src/transit/walks/klsentral.js. The map has the walkway as one closed block on posts.
+    through: [
+      [-2747, 2367.4, -2721.6, 2518.3, 4, 0, 47.7], // the escalators and the walkway, below the roof of the block
+      [-2755.5, 2368.9, -2730.3, 2518.3, 4.7, 0, 100], // on its west side the walkway has windows
+      [-2720.2, 2535.4, -2727.3, 2539.2, 4, 43.7, 47.7], // into the main hall
+      [-2727.1, 2539.1, -2767.2, 2560.4, 8, 43.7, 51.1], // the main hall
+      [-2767, 2560.3, -2784.7, 2569.7, 4, 43.7, 47.7], // and on
+      [-2783, 2564.3, -2773.6, 2581.9, 4, 43.7, 52], // the stairs
+      [-2773.7, 2581.8, -2761, 2605.8, 4, 48, 52], // the gates
+    ],
+    paved: [[[-2650, 2768], [-2637, 2766], [-2622, 2786], [-2600, 2812], [-2634, 2800], [-2652, 2781]]],
+  },
+  {
+    // Muzium Negara: entrances A and B as in OpenStreetMap (25 December 2026). Entrance C is inside the gates, the start of the walkway to KL Sentral.
+    id: 'muziumnegara', codes: ['KG15'],
+    // The map has both entrances as small buildings, 12 m and 6.6 m high: the file draws the glass entrances itself.
+    hide: [[-2658.6, 2266, 5], [-2632.5, 2311.3, 5]],
+    // The National Museum: its eaves are 8.4 m over the floor of the map's building. The map has a shallow notch of 3.3 m in the middle of the
+    // front, where the porch stands; the file builds the porch (src/stations/muziumnegara/museum.js), so the front becomes one straight wall.
+    tall: [[-2691, 2233, 3, 8.4]],
+    corners: [[-2683.7, 2248.5], [-2697.3, 2248.7]],
   },
   {
     // Hang Tuah, the monorail station and the way to LaLaport. See docs/places/hangtuah.md. The LRT station next to it is `hangtuahlrt`: one
@@ -361,6 +375,8 @@ export function mend(tile, sites = SITES) {
         });
       }
     }
+    const ways = site.through?.filter(([ax, az, bx, bz]) => Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(az, bz) > z0 && Math.min(az, bz) < z1) ?? [];
+    if (ways.length) through(tile, ways);
     if (site.yellow && near(site.yellow)) {
       const [x, z, r, width] = site.yellow, here = (px, pz) => within(px, pz)([x, z, r]);
       for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && here(e.pts[0], e.pts[1])) Object.assign(e, { width, flags: e.flags | ONEWAY }); // see roadMaterial

@@ -2,25 +2,26 @@
 // exit is, walk there and go up. A file of a station describes it as `hall`, see README.md. Its first half builds it, its
 // second half looks after the player in it. All places are in station coordinates, as [along the platform, across it].
 
-import { toWorld } from '../../shared/station.js';
+import { FLOOR, OUT, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat } from '../world/fronts.js';
-import { LAMP, YELLOW, board, standing } from './parts.js';
+import { LAMP, YELLOW, board, gates, standing } from './parts.js';
 
-const HALF = 1.45; // half the width of the stairs and of the wells
+const HALF = OUT.half; // half the width of the stairs and of the wells
 const SLOPE = 1.6; // metres forward for every metre up
 const LIT = 0.84;
 const TURN = 1.8; // metres up or down the stairs at which the game goes on to the next place
 
-const RISE = 4.2, RUN = RISE * SLOPE;
+const CEILING = 3.88; // of the platform below, above its floor
+const RISE = OUT.rise, RUN = RISE * SLOPE;
 // From this height above the rails the player is in the hall, on its stairs down or above them. A low hall (one island platform, floor at
 // 6.9) must leave the climb of the platform escalators out: they bring the player up from 1.05 (the platform) to TURN above it, and there
 // the game puts the player at the stairs down. Only from a little higher is the player on the stairs of the hall.
 const zone = (plan) => Math.max(plan.y - RISE - 0.4, 1.05 + TURN + 0.35);
 const inside = (r, u, v) => u > r[0] && u < r[1] && v > r[2] && v < r[3];
 // Where stairs start, the way they lead, and the rectangle they take up.
-const rect = ({ at: [u, v], dir: [du, dv] }) => {
-  const e = [u + du * RUN, v + dv * RUN], a = Math.abs(dv) * HALF, c = Math.abs(du) * HALF;
+const rect = ({ at: [u, v], dir: [du, dv], long = RUN, half = HALF }) => {
+  const e = [u + du * long, v + dv * long], a = Math.abs(dv) * half, c = Math.abs(du) * half;
   return [Math.min(u, e[0]) - a, Math.max(u, e[0]) + a, Math.min(v, e[1]) - c, Math.max(v, e[1]) + c];
 };
 
@@ -84,7 +85,8 @@ export function* build(t, plan) {
     }
   }
   // Up to the street, with daylight at the top.
-  for (const { at, dir, board: name } of [...exits, ...(plan.links ?? [])]) {
+  for (const { at, dir, board: name, open } of [...exits, ...(plan.links ?? [])]) {
+    if (open) continue; // a way on foot begins there, see src/transit/walks/
     yield;
     stairs(t, at, dir, F, RISE, (o) => {
       const top = high - 0.3;
@@ -103,8 +105,12 @@ export function* build(t, plan) {
     });
   }
   // Down to the platforms: an opening in the floor with a glass railing.
-  for (const { at, dir, board: name } of wells) {
+  for (const { at, dir, board: name, open, long, half } of wells) {
     yield;
+    if (open) {
+      shaft(t, at, dir, F, long, half);
+      continue;
+    }
     stairs(t, at, dir, F, -RISE, (o) => {
       const W = HALF;
       b.use(0x9a9fa3, KIND.panel, { lit: 0.5 });
@@ -146,17 +152,9 @@ export function* build(t, plan) {
     });
   }
   // Ticket gates: a row of posts across the hall. People walk through between them.
-  for (const { u, v0, v1 } of plan.gates) {
+  for (const row of plan.gates) {
     yield;
-    const n = Math.round((v1 - v0) / 1.6);
-    for (let i = 0; i < n; i++) {
-      const v = v0 + ((i + 0.5) * (v1 - v0)) / n;
-      b.use(plan.gateColor ?? 0xb9c1c6, KIND.steel, { lit: LIT }).box(u - 0.75, u + 0.75, F, F + 1.02, v - 0.13, v + 0.13, 'xXYzZ');
-      b.use(0x0b8a43, 0, { glow: 0.7 });
-      for (const k of [-1, 1]) b.box(u + k * 0.76 - 0.01, u + k * 0.76 + 0.01, F + 0.72, F + 0.86, v - 0.07, v + 0.07, k < 0 ? 'x' : 'X');
-      for (const k of [-0.13, 0.13]) t.wall(u - 0.75, v + k, u + 0.75, v + k, F - 0.2, F + 1.2);
-      for (const k of [-0.75, 0.75]) t.wall(u + k, v - 0.13, u + k, v + 0.13, F - 0.2, F + 1.2);
-    }
+    gates(t, F, row, LIT, plan.gateColor);
   }
   if (plan.more) yield* plan.more(t, { F, R, lit: LIT, plain });
 }
@@ -183,6 +181,20 @@ function stairs(t, [u, v], [du, dv], F, rise, more) {
   });
 }
 
+// Where the escalators of the platform come up through the floor by themselves: white walls down to its ceiling, and a glass railing.
+function shaft(t, [u, v], [du, dv], F, long, half) {
+  const low = FLOOR + CEILING - F, w = half + 0.06;
+  standing(t, u, F, v, Math.atan2(dv, du), (o) => {
+    t.b.use(0xeceae4, KIND.panel, { lit: LIT });
+    for (const k of [-1, 1]) {
+      flat(t.b, [[0, 0, k * half], [long, 0, k * half], [long, low, k * half], [0, low, k * half]], [0, 0, -k]);
+      rail(o, 0, k * w, long + 0.06, k * w);
+    }
+    flat(t.b, [[long, 0, -half], [long, 0, half], [long, low, half], [long, low, -half]], [-1, 0, 0]);
+    rail(o, long + 0.06, -w, long + 0.06, w);
+  });
+}
+
 // ---------- the player in it ----------
 
 export class Hall {
@@ -202,7 +214,7 @@ export class Hall {
   // Below ground, at every step. False in a station without a hall.
   update() {
     const { travel, game } = this, s = travel.room, plan = this.of(s);
-    if (!plan) return false;
+    if (!plan || s.passage) return false; // where one walks through to another station, OnFoot looks after them
     const { player } = game, y = player.y - s.st.y;
     if (y > zone(plan)) {
       this.view.roof = s.st.y + plan.y + plan.high - 0.3 + Math.max(0, y - plan.y);
@@ -283,7 +295,7 @@ export class Hall {
   // Where the guide has to point: the next corner on the way to the exit or the platform it wants, or null.
   next(guide) {
     const { game } = this, s = this.travel.room, plan = this.of(s);
-    if (!plan || game.player.y - s.st.y < zone(plan)) return null;
+    if (!plan || s.passage || game.player.y - s.st.y < zone(plan)) return null;
     const { leg } = guide, st = guide.planner.network.stations[s.id], wait = guide.coming(), waits = wait?.station === s.id && leg.part !== 'out' ? guide.stopsFor(wait)[0] : null;
     let goal;
     if (waits) goal = plan.wells.find((w) => w.level === waits.edge.platform);
