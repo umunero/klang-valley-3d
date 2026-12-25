@@ -224,6 +224,18 @@ test('the name on the band of the round desk can be read from left to right, and
   }
 });
 
+test('the round desk reaches up to a low ceiling, but under a high one it has a flat closed roof', () => {
+  for (const [high, end] of [[2.75, 2.75], [3.05, 3.05], [3.5, 2.88], [4, 2.88]]) for (const plain of [false, true]) {
+    const list = pieces(put((t) => things.counter(t, F, F + high, { u: 0, v: 0, turn: 0 }), { plain })), says = `under ${high} m${plain ? ', weak device' : ''}`;
+    const top = Math.max(...list.flatMap(({ p }) => p.map((c) => c[1]))) - F;
+    assert.ok(Math.abs(top - end) < 0.02, `${says}: it ends at ${top.toFixed(2)} m`);
+    if (end === high) continue;
+    // The camera behind the player can look down on it.
+    const area = list.filter(({ p }) => p.every((c) => Math.abs(c[1] - F - top) < 0.001)).reduce((sum, { p: [a, c, d] }) => sum + Math.abs((c[0] - a[0]) * (d[2] - a[2]) - (c[2] - a[2]) * (d[0] - a[0])) / 2, 0);
+    assert.ok(area > (Math.PI * 2.4 ** 2) / 2 * (plain ? 0.94 : 0.98), `${says}: ${area.toFixed(1)} square metres of roof`);
+  }
+});
+
 // ---------- columns ----------
 
 const column = (more) => (t) => things.column(t, F, R, { u: 11.1, v: -1.5, ...more });
@@ -317,10 +329,10 @@ function hang(R, more, boards = { ...FITTINGS, ...OWN }) {
 }
 
 test('a sign hangs at 2.35 m on two rods, and lower under a low ceiling, but one can always walk below it', () => {
-  for (const [ceiling, h, low] of [[3.05, 0.36, 2.35], [4, 0.36, 2.35], [2.7, 0.36, 2.23], [3.05, 0.8, 2.14], [2.55, 0.36, 2.1], [2.7, 0.9, 2.1]]) {
+  for (const [ceiling, h, low] of [[3.05, 0.36, 2.35], [4, 0.36, 2.35], [2.7, 0.36, 2.23], [3.05, 0.8, 2.14], [2.55, 0.36, 2.1], [2.7, 0.9, 2.1], [2.6, 0.9, 2.1]]) {
     const s = hang(F + ceiling, { h }), says = `under ${ceiling} m, ${h} high: from ${s.low.toFixed(3)} to ${s.high.toFixed(3)}, rods to ${s.top.toFixed(3)}`;
     assert.ok(Math.abs(s.low - low) < 0.011, says);
-    assert.ok(s.high < ceiling - 0.005 && Math.abs(s.top - ceiling) < 1e-4, says);
+    assert.ok(s.high < ceiling - 0.045 && Math.abs(s.top - ceiling) < 1e-4, says); // its rods can be seen
     assert.equal(s.count, 1, 'it is one board that can fade out');
   }
 });

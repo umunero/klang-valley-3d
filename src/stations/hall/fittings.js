@@ -246,13 +246,16 @@ export function* counter(t, F, R, { u, v, r = 2.6, turn, name = 'desk', wide = 3
       const a = Math.max(angle(0) + 0.012, Math.min(angle(n) - 0.012, angle(i))), [x, , z] = at(a, pane + 0.005, 0);
       b.box(Math.max(0.01, x - 0.018), x + 0.018, 1.05, eave, z - 0.018, z + 0.018, 'xXzZ');
     }
-    // The band is a lamp behind white glass, between two dark edges. Above it the desk ends in a dark collar.
+    // The band is a lamp behind white glass, between two dark edges. Above it a dark collar reaches up to the ceiling, or, where that is higher,
+    // the desk has a flat roof.
     b.use(DARK, KIND.paint, ON);
     round(b, band - 0.02, low - 0.03, low, 1);
     round(b, band - 0.02, top, top + 0.03, 1);
     level(b, pane, band - 0.02, low - 0.03, -1);
-    level(b, r * 0.7, band - 0.02, top + 0.03);
-    if (high > top + 0.04) round(b, r * 0.8, top + 0.03, high, 0.9);
+    if (high < top + 0.35) {
+      level(b, r * 0.7, band - 0.02, top + 0.03);
+      if (high > top + 0.04) round(b, r * 0.8, top + 0.03, high, 0.9);
+    } else flat(b, Array.from({ length: n + 1 }, (_, i) => at(angle(i), band - 0.02, top + 0.03)), UP);
     // Its name, bent around the band: one piece on every flat part of it. The band itself has the ground of this board, from beside its corner.
     const far = wide / 2 / band, step = Math.PI / n, cuts = [far, ...Array.from({ length: n + 1 }, (_, i) => angle(n - i)).filter((a) => Math.abs(a) < far - 1e-6), -far], [x0, y0, x1, y1, sheet] = inner(o.part(name));
     const on = (a, side, y) => { const m = (Math.floor(side / step) + 0.5) * step; return at(a, ((band + PROUD) * Math.cos(step / 2)) / Math.cos(a - m), y); };
@@ -861,8 +864,8 @@ const RIM = 0.03, WALK = 2.1; // the frame around a sign; and so much room stays
 // Where a sign with the height h hangs under a ceiling: [its lower edge, how much smaller it has to be]. With its frame its lower edge is at
 // 2.35 m, or lower if that does not fit, but nobody has to bow.
 function hangs(high, h) {
-  const all = h + RIM * 2, rods = 0.05, k = Math.min(1, (high - rods - WALK) / all);
-  return [Math.max(WALK, Math.min(2.35, high - rods - all * k)), k];
+  const room = high - 0.05 - RIM * 2, k = Math.min(1, (room - WALK) / h); // its rods are at least 0.05 long
+  return [Math.max(WALK, Math.min(2.35, room - h * k)), k];
 }
 
 // draw(): the boards and the case, rods(): what it hangs on. All of it fades out when it comes between the camera and the player.
