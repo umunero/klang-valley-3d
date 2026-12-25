@@ -6,7 +6,7 @@ import test from 'node:test';
 import * as THREE from 'three';
 import { Avatar } from '../src/life/avatar.js';
 import { LOOKS, buildShape } from '../src/life/avatar-dress.js';
-import { FINE, PLAIN } from '../src/life/avatar-shape.js';
+import { FINE, PLAIN, faceX } from '../src/life/avatar-shape.js';
 import { peopleMaterials } from '../src/life/people.js';
 import { B, COUNT, JOINT, PARENT, Rig, STRAP } from '../src/life/rig.js';
 
@@ -135,6 +135,19 @@ test('standing, the arms hang close to the body, with the elbows a little bent a
     assert.ok(bend > 0.15 && bend < 0.6, `${k}: the elbow is bent ${bend.toFixed(2)} rad`);
     assert.ok(wr[0] > sh[0] + 0.05, `${k}: the hand is in front of the shoulder line`);
     assert.ok(rig.matrices[B[`hand${k}`] * 12 + 10] > 0.9, `${k}: the palm looks at the thigh`); // the sideways part of the direction of the hand to the body
+  }
+});
+
+test('the lips lie on the face and stand out 4 mm at most (more, and they look like a shelf in the sun)', () => {
+  for (const [name, look] of looks) for (const level of [FINE, PLAIN]) {
+    const shape = buildShape(look, level);
+    let out = -1;
+    for (let i = 0; i < shape.pos.length / 3; i++) {
+      const x = shape.pos[i * 3], y = shape.pos[i * 3 + 1], z = shape.pos[i * 3 + 2];
+      if (shape.skin[i * 4 + 3] !== 0 || x < 0.07 || y < 1.553 || y > 1.579 || Math.abs(z) > 0.028) continue;
+      out = Math.max(out, x - faceX(y, z, look.face?.jaw ?? 1));
+    }
+    assert.ok(out > 0.0015 && out < 0.0045, `${name}, ${level ? 'plain' : 'fine'}: the lips stand out ${(out * 1000).toFixed(1)} mm`);
   }
 });
 

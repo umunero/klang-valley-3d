@@ -218,7 +218,7 @@ LOOKS.office = {
   ears: false,
   hand: 0.92,
   fig: { ...FIG, sh: 0.88, wa: 0.84, hp: 1.07, bust: 0.016, hpd: 0.006, limb: 0.88, arm: 0.89 },
-  face: { nose: 0.88, lips: 1.15, jaw: 0.93, wings: 0.9 },
+  face: { nose: 0.88, lips: 1.1, jaw: 0.93, wings: 0.9 },
   colors: { skin: 0xd5a07a, hair: 0x2a1f1a, top: 0xefe7da, bottom: 0x2f3441, shoe: 0x201d1d, sole: 0x3a3532, trim: 0xece8de, bag: 0xae7a4c, dark: 0x2a2a2e, accent: 0x2e7fbf, top2: 0x8a5d78, light: 0xf4f4f2 },
   build(m) {
     const f = this.fig;
@@ -241,7 +241,7 @@ LOOKS.office = {
       const [x, yy, z, a, b] = skullRing(y, 0.016, 0.93);
       return [x - room(y) / 2, yy, z, a + room(y) / 2, b + 0.003];
     }), ...DOME.map((d) => dome(d, 0.02, 0.014))]; // over the crown: round
-    const open = (th, y) => 0.021 * (1 - smooth01((Math.abs(th) - 0.6) / 0.3)) * smooth01((y - 1.503) / 0.02) * (1 - smooth01((y - 1.672) / 0.026));
+    const open = (th, y) => 0.021 * (1 - smooth01((Math.abs(th) - 0.6) / 0.3)) * smooth01((y - 1.503) / 0.02) * (1 - smooth01((y - 1.686) / 0.02)); // the opening reaches just over the brows
     m.tube([...veil, ...around], { sides: 24, slot: TOP2, skin: NECK, caps: 'both', thin: false, dent: open });
     // a pass on a ribbon, coming out from under the tudung
     for (const s of [-1, 1]) m.tube([[0.129, 1.226, s * 0.034, 0.0026, 0.007], [0.133, 1.205, s * 0.018, 0.0026, 0.007], [0.134, 1.188, 0, 0.0026, 0.007]], { sides: 4, slot: ACCENT, skin: bone(B.dangle), caps: 'both', thin: false, ref: [1, 0, 0] });

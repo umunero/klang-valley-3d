@@ -54,8 +54,9 @@ class Mesh {
 
   // path: rings [x, y, z, a, b]. skin: [bone, other bone, share] or a function of the middle of a ring (and of the corner: x, y, z, px, py, pz). window: half the angle of a hole in
   // front that follows the rings (a face in a scarf). dent: how far to sink the tube into what is under it at an angle and height (a face
-  // in a scarf, with soft edges). floor: how low the tube goes at every angle (a hair line).
-  tube(path, { sides = 12, slot = SKIN, skin = bone(B.hips), ref, round = 1, fine = false, caps = 'both', thin = true, window = null, floor = null, closed = false, dent = null } = {}) {
+  // in a scarf, with soft edges). floor: how low the tube goes at every angle (a hair line). soft: [x, y, z, share]: the shading leans towards that
+  // direction (what the tube lies on, like lips on a face), so that no edge of light shows where the tube meets it.
+  tube(path, { sides = 12, slot = SKIN, skin = bone(B.hips), ref, round = 1, fine = false, caps = 'both', thin = true, window = null, floor = null, closed = false, dent = null, soft = null } = {}) {
     const plain = this.level === PLAIN;
     if (plain && fine) return;
     let pts = path, n;
@@ -170,10 +171,26 @@ class Mesh {
         nor[k + 2] += nz;
       }
     }
+    if (soft) {
+      const [sx, sy, sz, share] = soft;
+      for (let v = base; v < base + n * sides; v++) {
+        const o = v * 3, l = Math.hypot(nor[o], nor[o + 1], nor[o + 2]) || 1;
+        nor[o] = (nor[o] / l) * (1 - share) + sx * share;
+        nor[o + 1] = (nor[o + 1] / l) * (1 - share) + sy * share;
+        nor[o + 2] = (nor[o + 2] / l) * (1 - share) + sz * share;
+      }
+    }
   }
 
   face(a, b, c) {
     this.idx.push(a, b, c);
+  }
+
+  // How much the radii of a tube with so many sides grow at the plain level, where fewer sides would make it thinner
+  grow(sides) {
+    if (this.level !== PLAIN) return 1;
+    const n = Math.max(5, Math.round(sides * 0.55));
+    return 1 / Math.sqrt(Math.sin((2 * PI) / n) / ((2 * PI) / n));
   }
 
   // A ball: a tube with a round profile. a: forward, h: up, b: sideways.
@@ -211,9 +228,9 @@ const skullRing = (y, grow = 0, jaw = 1) => {
 };
 // Half the width of the head at a height, and how far forward the face is at a height and a distance from the middle
 const skullHalf = (y) => at(SKULL, y)[2];
-const faceX = (y, z) => {
-  const [f, b, h] = at(SKULL, y);
-  return (f - b) / 2 + ((f + b) / 2) * Math.sqrt(Math.max(0, 1 - (z / h) ** 2));
+const faceX = (y, z, jaw = 1) => {
+  const [f, b, h] = at(SKULL, y), hh = h * jawOf(jaw, y);
+  return (f - b) / 2 + ((f + b) / 2) * Math.sqrt(Math.max(0, 1 - (z / hh) ** 2));
 };
 
 export function head(m, look) {
@@ -226,13 +243,16 @@ export function head(m, look) {
   const nose = k.nose ?? 1;
   m.tube([[0.087, 1.655, 0, 0.007, 0.0075], [0.096, 1.63, 0, 0.0095 * nose, 0.0095], [0.1055, 1.605, 0, 0.012 * nose, 0.0115], [0.1035, 1.591, 0, 0.0085 * nose, 0.011]], { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'end', thin: false, ref: [1, 0, 0] });
   m.ball(0.094, 1.594, 0, 0.0085, 0.0085, 0.0165 * (k.wings ?? 1), { slot: SKIN, skin: bone(B.head), rows: 3 });
-  // Lips and chin
-  const lip = k.lips ?? 1;
-  // (the two lips overlap a little, so that there is no gap: the line between them is only painted and shaded; they get thinner towards
-  // the corners of the mouth, where they meet at the line)
-  const LIP = [[-0.027, 0.5], [-0.0145, 0.88], [0, 1], [0.0145, 0.88], [0.027, 0.5]];
-  m.tube(LIP.map(([z, f]) => [0.0908 - 3.4 * z * z, 1.565 + 0.0062 * f, z, 0.0054 * f * lip, 0.0062 * f]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
-  m.tube(LIP.map(([z, f]) => [0.0888 - 3.4 * z * z, 1.567 - 0.0075 * f, z, 0.006 * f * lip, 0.0075 * f]), { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: [1, 0, 0] });
+  // Lips. They lie on the face, follow its curve, stand out 3 mm or so (more than 4 mm and the sun from above lights their top edge like a
+  // shelf, and the face looks angry) and get thinner towards the corners of the mouth, where they meet at the line. Each lip is sunk 2 mm
+  // into the skin, so that there is no gap, and its shading looks the same way as the skin, so that no edge of light shows along it.
+  const lip = k.lips ?? 1, jaw = k.jaw ?? 1;
+  const LIP = [[-0.027, 0.3], [-0.0145, 0.8], [0, 1], [0.0145, 0.8], [0.027, 0.3]], SINK = 0.002, LEAN = [0.984, -0.18, 0];
+  const wide = m.grow(8); // (at the plain level the tube grows, and the lips would stand out more)
+  const lips = (mid, tall, out) => LIP.map(([z, f]) => { const y = mid(f), a = SINK + out * lip * f; return [faceX(y, z, jaw) + out * lip * f - a * wide, y, z, a, tall * f]; });
+  const lay = { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: LEAN, soft: [...LEAN, 0.75] };
+  m.tube(lips((f) => 1.565 + 0.0062 * f, 0.0062, 0.0034), lay);
+  m.tube(lips((f) => 1.567 - 0.0075 * f, 0.0075, 0.003), lay);
   // Ears
   if (look.ears !== false) for (const s of [-1, 1]) {
     const e = k.ears ?? 1;

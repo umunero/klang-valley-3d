@@ -42,8 +42,10 @@ vec3 faceOf(vec3 c, vec3 b) {
   c = mix(c, c * vec3(1.07, 0.8, 0.78), smoothstep(0.03, 0.0, length(vec2(side - 0.045, b.y - 1.588))) * (0.45 + 0.3 * lady));
   c = mix(c, vec3(0.02), smoothstep(1.3, 1.02, open) * step(1.6335, b.y) * (0.85 + 0.15 * lady));
   c = mix(c, eye, smoothstep(1.04, 0.92, open));
-  float th = 0.0048 - 0.0012 * lady + 0.0008 * elder;
-  float brow = smoothstep(th, th * 0.5, abs(b.y - 1.6575 - lady * 0.0012 + (side - 0.03) * (side - 0.03) * (5.0 + 5.0 * lady))) * smoothstep(0.01, 0.018, side) * smoothstep(0.054, 0.045, side);
+  // Thin brows, high over the eyes, with an arch: highest over the eye and falling away to the temple, a little thinner there
+  float th = (0.0031 - 0.0007 * lady + 0.0007 * elder) * (1.0 - 0.45 * smoothstep(0.034, 0.054, side));
+  float arch = side - 0.036;
+  float brow = smoothstep(th, th * 0.45, abs(b.y - 1.6675 - lady * 0.0012 + arch * arch * (mix(4.0, 11.0, step(0.0, arch)) + 3.0 * lady))) * smoothstep(0.01, 0.018, side) * smoothstep(0.054, 0.046, side);
   c = mix(c, mix(vec3(0.025, 0.017, 0.013), vec3(0.2, 0.2, 0.21), elder), brow * 0.85);
   // The lips are only a little darker than the skin, and the colour goes a little past the edge of the lips, so that there is no pale outline
   float mouth = length(vec2(b.z / 0.031, (b.y - 1.5655) / 0.0125));
@@ -53,7 +55,7 @@ vec3 faceOf(vec3 c, vec3 b) {
   if (elder > 0.5) {
     // lines on the forehead, from the nose to the mouth, bags under the eyes, a grey moustache and a little stubble
     float cell = 0.0105;
-    c *= 1.0 - 0.14 * (1.0 - smoothstep(0.0003, 0.0011, abs(fract((b.y - 1.668) / cell) - 0.5) * cell)) * step(1.668, b.y) * step(b.y, 1.7) * smoothstep(0.052, 0.038, side);
+    c *= 1.0 - 0.14 * (1.0 - smoothstep(0.0003, 0.0011, abs(fract((b.y - 1.68) / cell) - 0.5) * cell)) * step(1.68, b.y) * step(b.y, 1.71) * smoothstep(0.052, 0.038, side);
     vec2 q = vec2(side, b.y) - vec2(0.017, 1.595);
     float along = dot(q, vec2(0.4244, -0.9055));
     c *= 1.0 - 0.3 * smoothstep(0.0018, 0.0004, abs(dot(q, vec2(0.9055, 0.4244)))) * step(0.0, along) * step(along, 0.0353);

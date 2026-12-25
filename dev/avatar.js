@@ -101,6 +101,8 @@ const VIEWS = {
   threeup: { dx: 2.6, dy: 1.6, dz: 2.6, aim: 1.2, fov: 36 },
   face: { dx: 1.0, dy: 1.66, dz: 0.28, aim: 1.64, fov: 28 },
   mouth: { dx: 0.7, dy: 1.575, dz: 0.12, aim: 1.565, fov: 12 },
+  eyes: { dx: 0.8, dy: 1.65, dz: 0.1, aim: 1.65, fov: 20 },
+  face25: { dx: 2.5, dy: 1.66, dz: 0.0, aim: 1.64, fov: 9 },
   chest: { dx: 3.0, dy: 1.35, dz: 0, aim: 1.2, fov: 26 },
   chest3: { dx: 2.2, dy: 1.4, dz: 1.4, aim: 1.2, fov: 28 },
   faceside: { dx: 0.3, dy: 1.66, dz: 1.0, aim: 1.64, fov: 28 },

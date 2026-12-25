@@ -40,7 +40,7 @@ A new body for the player, in one piece. The crowd (`people.js`) keeps its old d
 | `src/life/people.js` | The materials of the crowd are made only when a crowd asks (lazy), so nobody pays for them with `people: 0` |
 | `src/life/player.js` | Class `Player` uses `Avatar`. `?avatar=student\|office\|traveller` picks a draft. **Temporary**, gone after the choice |
 | `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet of pictures |
-| `tests/avatar.test.js` | 21 tests: skeleton, triangles and size per look and level, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, sitting, train grip, phone, rail, no NaN in 4000 random frames |
+| `tests/avatar.test.js` | 22 tests: skeleton, triangles and size per look and level, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, sitting, train grip, phone, rail, no NaN in 4000 random frames |
 
 No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac for one look). The buffers are about 100 KB (the
 limit is 150 KB), 45 KB on `low` and `lowest`.
@@ -56,7 +56,12 @@ Four things for all three looks, after the first drafts went to the owner:
    and thumb of a man. The phone, the bag and the hands follow it.
 2. **Standing** (`rig.js`, `update()` and `leg()`): see "Movement" above. The leg that carries no weight is bent so that its foot still reaches
    the floor under the lowered hip (a test checks that both soles stay on the floor for a long time of standing). Feet are flat when standing.
-3. **Mouth.** Two lips that overlap (no gap, so no pale outline), a little darker and redder than the skin, and they stand out less.
+3. **Mouth.** Two lips that overlap (no gap, so no pale outline), a little darker and redder than the skin. They lie on the face and follow its
+   curve (`faceX()`), stand out 3.1 to 4.0 mm (a test checks 4.5 mm at most, on both levels), get thinner towards the corners, and their shading
+   leans towards the skin (`soft` in `Mesh.tube()`), so that the sun from above does not light a top edge. At 4 mm and more they looked like a
+   shelf in the sun and the face looked angry.
+   **Brows** (painted, `faceOf()` in `avatar.js`): thinner by a third, 1 cm higher, with an arch (highest over the eye, falling to the temple).
+   The face opening of the headscarf (B) was lifted so that the brows show; the lines on the forehead of C start higher.
 4. **Head.** The crown is round (`dome()` and `cap()` in `avatar-dress.js`): hair is an egg a little larger than the skull, the headscarf of B
    is round too. The student's hair is thicker.
 
@@ -77,7 +82,7 @@ moustache with a shape; A the gap between neck and hood.
 
 ## What was checked
 
-- `npm test`: 194 pass (173 before, 21 new). `npm run build` passes.
+- `npm test`: 195 pass (173 before, 22 new). `npm run build` passes.
 - Pictures from the viewer, all three looks, strong and `plain` level: front, back, side, three quarters, face from the front and the side,
   hands, feet, hips; standing, walking, running, jumping, stairs up and down, sitting, standing in a moving train (with a strap), braking,
   starting, with the phone, sitting with the phone. Everything in `check-results/avatar/` (not in git). After the round of 25 December
@@ -85,6 +90,9 @@ moustache with a shape; A the gap between neck and hood.
   from the side, the crown from behind, strong level and `plain`, by day (night: standing).
 - In the game (`?3d`): the student, by day and by night, at KLCC; and in an MRT Kajang car at night: the hand goes up when the train moves,
   and the hand on the side of the rail takes it when the train code tells where the rail is (see below).
+- **Faces in the city** (`?3d&avatar=student|office|traveller`, Jalan Bukit Bintang at 11:00, from the front, 2.5 m away, once in the sun and
+  once in the shade of the shop at the corner): all three looked calm, no shelf on the lips, the brows show. One picture of the six:
+  `check-results/avatar/faces-11h.jpg` (not in git).
 - The weak level (`?plain`) looked at again at the end: walking, running, sitting, stairs, hips and the headscarf.
 
 ## What was NOT checked
@@ -101,7 +109,8 @@ moustache with a shape; A the gap between neck and hood.
 
 - The shoes are plain (a sole, a toe, a heel). The white sneakers of A have little contrast to their soles.
 - Faces are a little stern. Student hair is a bit blocky. The headscarf of B still looks like a tight hood (its crown is round now). The shirt of C is boxy.
-- Close to the face the lips are two flat bars with a line between them. From the distance of the game camera they read as a mouth.
+- Close to the face the lips are flat and the mouth is mostly paint. From the distance of the game camera they read as a mouth.
+- The edge of the face opening of the headscarf (B) is a little ragged close up (it is cut by the 24 sides of the tube).
 - **Stairs, going up, with the leg high:** the thigh can show a small patch at the hem of a short shirt (C). Walking, running and sitting are clean.
   The lower sides of a shirt ride on the thighs a little, that is what keeps them clean; a real cloth would do better.
 - Going down stairs uses the walk. There is no special gait.
