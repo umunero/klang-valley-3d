@@ -28,10 +28,24 @@ function* fans(t, { z0, z1, high, clear }) {
 // The shared beams, 2 cm lower and ending inside the walls (11 cm from the street plane): on the ground the deck has a ceiling of its own at the same height, and what lies
 // in one plane flickers when somebody walks. look: sheet, beam, as in `beams` of parts.js.
 export const beamsOf = (look) => {
-  const piece = beams(look);
+  const o = { bay: 3.2, every: 3.6, deep: 0.4, ...look }; // the sizes are named here, so that the rods below meet the lamps of `beams`
+  const piece = beams(o);
   return function* ceiling(t, facts) {
     const { x0, x1, z0, z1, clear } = facts;
-    yield* piece(t, { ...facts, z0: z0 + 0.115, z1: z1 - 0.115, high: facts.high - 0.02, clear: (a, c) => clear(a, c).map(([p, q]) => [p <= x0 ? p + 0.01 : p, q >= x1 ? q - 0.01 : q]) });
+    const inner = { ...facts, z0: z0 + 0.115, z1: z1 - 0.115, high: facts.high - 0.02, clear: (a, c) => clear(a, c).map(([p, q]) => [p <= x0 ? p + 0.01 : p, q >= x1 ? q - 0.01 : q]) };
+    yield* piece(t, inner);
+    // The strip lamps of `beams` hang between the beams: two thin rods from the sheet to each, so that none hangs in the air.
+    const { b, plain } = t, { high } = inner, bays = Math.max(1, Math.round((inner.z1 - inner.z0) / o.bay)), wide = (inner.z1 - inner.z0) / bays;
+    const rows = Array.from({ length: bays + 1 }, (_, i) => inner.z0 + i * wide);
+    b.use(o.beam, KIND.paint, { night: 0.62, lit: 0.3 });
+    for (let i = 1; i < bays; i += 2) {
+      const z = (rows[i] + rows[i + 1]) / 2;
+      for (const [p, q] of inner.clear(z - 0.1, z + 0.1)) {
+        for (let x = p + 1.2; x < q - 2.4; x += plain ? 2 * o.every : o.every) {
+          for (const k of [0.2, 1.0]) b.box(x + k - 0.01, x + k + 0.01, high - o.deep + 0.04, high, z - 0.01, z + 0.01, 'xXzZ');
+        }
+      }
+    }
   };
 };
 
