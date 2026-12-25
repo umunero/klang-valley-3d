@@ -8,7 +8,7 @@ import { flat } from '../../world/fronts.js';
 import { DOORS, HIGH, LOW, ROOM, at, ramp, range } from './kit.js';
 import { CEILINGS, EDGE, ESCALATORS, FLOORS, OPENINGS, OVER, RED, SHAFT, stepsAt } from './plan.js';
 
-const PALE = 0xb8b8b2, WHITE = 0xdedcd6, DARKSTEEL = 0x6f706e, STEEL = 0xa9aaa8, BLACK = 0x0c0c0d, JOINT = 0x4a4946, LAMP = 0xfff8ea;
+const PALE = 0xb8b8b2, WHITE = 0xdedcd6, DARKSTEEL = 0x6f706e, STEEL = 0xa9aaa8, BLACK = 0x0c0c0d, LAMP = 0xfff8ea;
 const LOWER = FLOORS.lower, UPPER = FLOORS.upper;
 const TRIM = 0.27; // the steel edge of a floor
 const { u0, u1, high } = SHAFT, UNDER = LOWER + CEILINGS.lower;
@@ -18,8 +18,8 @@ const [BEAM_LOW, BEAM_HIGH] = HIGH.beam, CURTAINS = [-22.6, 22.6]; // where pane
 // Along the slanted ceilings: from the edge of the low ceiling up to the edge of the opening.
 const slope = (u) => UNDER + (high - UNDER) * (u < 0 ? (u - u0) / (HOLE.u0 - u0) : (u1 - u) / (u1 - HOLE.u1));
 
-// Thin joints between panels.
-const line = (k, make) => { if (k.plain) return; k.b.use(JOINT, KIND.plain, { lit: 0.5 }); make(); };
+// Thin joints between panels of this colour.
+const line = (k, color, make) => k.joints(color, KIND.paint, 0.1, make);
 
 export function* shaft(k) {
   const { b, plain, lit } = k, w = at(HIGH.wall), top = (h) => LOWER + h;
@@ -39,15 +39,14 @@ export function* shaft(k) {
   yield;
   b.use(DARKSTEEL, KIND.steel, { lit });
   k.shade((u, y) => ramp(y, [[5.6, 1.12], [8, 0.9], [high, 0.78]]), () => { for (const [a, c] of [[5.65, 7.6], [7.6, 9.6], [9.6, high]]) k.along(u0, u1, a, c, w, ROOM); });
-  line(k, () => {
-    for (const u of range(u0, u1, 0.94)) k.along(u - 0.005, u + 0.005, top(3.07), top(4.2), w - 0.003, ROOM);
+  line(k, PALE, () => {
+    for (const u of range(u0, u1, 0.94)) k.along(u - 0.005, u + 0.005, top(3.07), top(4.09), w - 0.003, ROOM).along(u - 0.005, u + 0.005, top(4.11), top(4.2), w - 0.003, ROOM);
     k.along(u0, u1, top(4.6) - 0.012, top(4.6), w - 0.003, ROOM);
   });
-  b.use(0x9a9a96, KIND.steel, { lit });
-  if (!plain) {
+  k.joints(DARKSTEEL, KIND.steel, 2, () => {
     for (const u of range(u0, u1, 1.26)) k.along(u - 0.008, u + 0.008, 5.65, high, w - 0.004, ROOM);
     for (const y of [7.6, 9.6]) k.along(u0, u1, y - 0.008, y + 0.008, w - 0.004, ROOM);
-  }
+  });
   yield;
   yield* curtains(k);
   yield* beams(k);
@@ -60,7 +59,7 @@ export function* shaft(k) {
     b.use(PALE, KIND.steel, { lit });
     flat(b, [[end, UNDER, EDGE], [end, UNDER, w], [inner, y, w], [inner, y, EDGE]], [to, -0.6, 0]);
     k.shade((u, h) => ramp(h, [[y, 1], [high, 0.86]]), () => { b.use(PALE, KIND.paint, { lit }); k.across(inner, y, high, EDGE, w, to); });
-    line(k, () => {
+    line(k, PALE, () => {
       for (const h of range(y, high, 1.2)) k.across(inner + to * 0.003, h - 0.005, h + 0.005, EDGE, w, to);
       k.across(inner + to * 0.003, y, high, (EDGE + w) / 2 - 0.005, (EDGE + w) / 2 + 0.005, to);
     });
@@ -75,7 +74,7 @@ export function* shaft(k) {
   for (const [from, to, back] of [[u0, HOLE.u0, STAIRS.v1], [u1, HOLE.u1, RED]]) {
     b.use(PALE, KIND.paint, { lit });
     k.shade((u) => ramp(Math.abs(u), [[5.6, 0.84], [17.3, 1.02]]), () => { flat(b, [[from, UNDER, back], [from, UNDER, EDGE], [to, high, EDGE], [to, high, back]], [0, -1, 0]); });
-    line(k, () => {
+    line(k, PALE, () => {
       for (const s of [0.25, 0.5, 0.75]) { const u = from + (to - from) * s, y = slope(u) - 0.003, d = 0.006 * Math.sign(to - from); flat(b, [[u - d, y - 0.004, back], [u - d, y - 0.004, EDGE], [u + d, y + 0.004, EDGE], [u + d, y + 0.004, back]], [0, -1, 0]); }
     });
     for (const s of [0.12, 0.37, 0.62, 0.87]) for (const v of back === RED ? [-6.4, -9.2] : [-6.4, -8.1]) down(k, from + (to - from) * s, slope(from + (to - from) * s), v);
@@ -112,7 +111,7 @@ function edge(k, [a, c], to, low, floor) {
   k.shade((u, y) => ramp(y, [[low, 0.9], [floor, 1.02]]), () => face(low, floor - TRIM));
   b.use(STEEL, KIND.steel, { lit });
   face(floor - TRIM, floor, -0.004); // the side of an escalator lies right at the edge
-  line(k, () => {
+  line(k, WHITE, () => {
     const m = (low + floor - TRIM) / 2, long = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(long / 1.6));
     face(m - 0.005, m + 0.005, 0.003);
     for (let i = 1; i < n; i++) {
@@ -141,7 +140,7 @@ function* beams(k) {
     const faces = (u, to, v0, v1, y1) => {
       b.use(WHITE, KIND.paint, { lit });
       k.shade((p, y) => ramp(y, [[BEAM_LOW, 1.05], [BEAM_HIGH, 0.94]]), () => k.across(u, BEAM_LOW, y1, v0, v1, to));
-      line(k, () => { for (const v of range(RED, w, 0.9)) if (v > v0 + 0.05 && v < v1 - 0.05) k.across(u + to * 0.003, BEAM_LOW, y1, v - 0.005, v + 0.005, to); });
+      line(k, WHITE, () => { for (const v of range(RED, w, 0.9)) if (v > v0 + 0.05 && v < v1 - 0.05) k.across(u + to * 0.003, BEAM_LOW, y1, v - 0.005, v + 0.005, to); });
     };
     faces(c, 1, RED, w, BEAM_HIGH);
     if (east) {
