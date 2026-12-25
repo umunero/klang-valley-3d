@@ -40,7 +40,7 @@ A new body for the player, in one piece. The crowd (`people.js`) keeps its old d
 | `src/life/people.js` | The materials of the crowd are made only when a crowd asks (lazy), so nobody pays for them with `people: 0` |
 | `src/life/player.js` | Class `Player` uses `Avatar`. `?avatar=student\|office\|traveller` picks a draft. **Temporary**, gone after the choice |
 | `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet of pictures |
-| `tests/avatar.test.js` | 19 tests: skeleton, triangles and size per look and level, feet on the ground, sitting, train grip, phone, rail, no NaN in 4000 random frames |
+| `tests/avatar.test.js` | 21 tests: skeleton, triangles and size per look and level, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, sitting, train grip, phone, rail, no NaN in 4000 random frames |
 
 No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac for one look). The buffers are about 100 KB (the
 limit is 150 KB), 45 KB on `low` and `lowest`.
@@ -77,10 +77,12 @@ moustache with a shape; A the gap between neck and hood.
 
 ## What was checked
 
-- `npm test`: 192 pass (173 before, 19 new). `npm run build` passes.
+- `npm test`: 194 pass (173 before, 21 new). `npm run build` passes.
 - Pictures from the viewer, all three looks, strong and `plain` level: front, back, side, three quarters, face from the front and the side,
   hands, feet, hips; standing, walking, running, jumping, stairs up and down, sitting, standing in a moving train (with a strap), braking,
-  starting, with the phone, sitting with the phone. Everything in `check-results/avatar/` (not in git).
+  starting, with the phone, sitting with the phone. Everything in `check-results/avatar/` (not in git). After the round of 25 December
+  (shoulders, stance, mouth, crown): all three looks standing from four sides, walking, running, sitting, in the train, the faces close and
+  from the side, the crown from behind, strong level and `plain`, by day (night: standing).
 - In the game (`?3d`): the student, by day and by night, at KLCC; and in an MRT Kajang car at night: the hand goes up when the train moves,
   and the hand on the side of the rail takes it when the train code tells where the rail is (see below).
 - The weak level (`?plain`) looked at again at the end: walking, running, sitting, stairs, hips and the headscarf.
