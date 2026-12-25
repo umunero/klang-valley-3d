@@ -158,7 +158,7 @@ stand was read from three films, second by second, and set against the map of th
 
 | What | Where | From |
 | --- | --- | --- |
-| Outline | 48 corners, some walls are slanted | [M] |
+| Outline | 49 corners, some walls are slanted (`HALL` in `plan.js`). At the far end the map counts closed rooms to the hall, there it is as in a film | [M, P] |
 | Two openings to the platforms | `u` -17.3 to -6.6 and 8.4 to 19.5, from the red wall to `v` -5.5 | [M, P] |
 | White wall with the toilets between them, 0.5 m before the red one | `u` -6.5 to 8.3 | [P], seen at 0:31 of the walk |
 | Nine columns in a row, two beside it | every 11.3 m from `u` -33.9 to 33.9 along `v` -2.2, then -48.2 and -56.4. Beside the row 46.9, -3.9 and 47, -13.1 | [P] |
@@ -180,9 +180,17 @@ are no moving pictures on the screens. The adverts and the shops are our own.
 shows in it, but the lamps do, as long streaks. The white panels are glossy and none is quite flat, so the lines of light in them are wavy. On an RTX 4060 and 1920 × 1080 dots the whole
 new surface takes at most 0.7 of 2.7 ms, the mirror alone 0.2 ms. Weak devices keep the usual surface.
 
-**How long the program of the mirrors takes to be made.** It is made in the background when somebody comes near, and until then the usual surface is there. On Windows this
-took 45 seconds for a while, and nobody saw it on the Mac: Windows writes out a function anew at every place that calls it. So the room and the hall are each looked into at one place only
-(`seenFrom` in [mirror.js](../../src/stations/bukitbintang/mirror.js)). A loop whose length is a uniform is made quicker still (4 seconds less for the lights of the shops), but it costs 1.5 to 2 ms more in every picture: so no.
+**What the mirrors cost, and how long their programs take to be made.** They are made in the background when somebody comes near, and until then the usual surface is there. All
+numbers here are from the Surface (built-in graphics, Windows, "medium", 1366 × 768 dots).
+
+- Windows writes a function out anew at every place that calls it. For a while this took 45 seconds, and nobody saw it on the Mac. So a program looks into the room and into the hall at
+  one place each (`seenFrom` in [mirror.js](../../src/stations/bukitbintang/mirror.js)). A test counts them.
+- There are three programs: for the hall, for the platforms and for the steel round the escalators (`parts` in [room.js](../../src/stations/bukitbintang/room.js)). With all in one a
+  picture took 0.5 to 1.2 ms more, wherever one looked: a weak graphics chip slows down as a whole when a program gets too long.
+- They are ready after 12 to 13 seconds when nothing else is made, and after 22 to 25 when somebody goes into the station right after the start of the game.
+- What a picture takes more than with the usual surface: 0.5 to 1.2 ms of about 6, at the shaft of platform 2 it is 2.3.
+- A loop whose length is a uniform is made quicker (4 seconds less for the lights of the shops), but costs 1.5 to 2 ms more in every picture: so no.
+- If a graphics chip refuses one of the programs, that part keeps the usual surface. Before, it was black.
 
 **In the game:** 2 m over the hall the picture goes dark for a moment and the street begins. What is above that is only there to be looked at.
 

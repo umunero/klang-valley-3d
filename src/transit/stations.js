@@ -307,7 +307,11 @@ export class Stations {
     if (s.passage?.stations[1]) yield* this.wayOnFoot(s, tools);
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
-    if (own !== b) s.inner.own = [this.put(s, 'inner', yield* meshing(own, this.room), group, false)];
+    if (own !== b) {
+      const { parts } = roomOf(s);
+      if (parts) yield* own.divide(st.ys[0] - st.y + parts.at, parts.of);
+      s.inner.own = [this.put(s, 'inner', yield* meshing(own, this.room), group, false)];
+    }
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
     if (rooms.idx.length) this.put(s, 'inner', rooms.mesh(s.own.below), group, false);
@@ -322,10 +326,15 @@ export class Stations {
     if (own !== b) this.dress(s);
   }
 
-  // Puts the surfaces of its own on the rooms and the platform doors of a station. Until their programs are made it has the usual ones.
+  // Puts the surfaces of its own on the rooms and the platform doors of a station. Until their programs are made it has the usual ones,
+  // and for good where the graphics chip refuses one.
   async dress(s) {
     const { inner } = s, { room, pane } = await s.own.surfaces(s.st, this.ready, MOVING);
-    if (s.inner === inner) inner.own.forEach((mesh, i) => (mesh.material = i ? pane : room));
+    if (s.inner !== inner) return;
+    inner.own.forEach((mesh, i) => {
+      const own = i ? pane : room, usual = mesh.material;
+      mesh.material = Array.isArray(own) ? own.map((m) => m || usual) : own || usual;
+    });
   }
 
   // The rooms of a way on foot to another station: what is below the ground belongs to the lower one.

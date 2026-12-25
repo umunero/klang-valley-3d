@@ -13,6 +13,7 @@ import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
 import { PLACES } from '../src/stations/bukitbintang/things.js';
 import { CLOSED } from '../src/stations/bukitbintang/under.js';
 import { womenDoors } from '../src/stations/bukitbintang/women.js';
+import { KIND } from '../src/world/build.js';
 
 await import('./looks.js');
 const { by, network, stations, world } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js');
@@ -26,10 +27,37 @@ for (let i = 0; i < 400 && s.inner.own[0].material === stations.room; i++) await
 
 test('strong devices get the surfaces that mirror the room, for its walls and for the glass of the doors', () => {
   const [walls, ...panes] = s.inner.own;
-  assert.equal(made, 2);
-  assert.notEqual(walls.material, stations.room);
+  assert.equal(made, 4);
+  assert.equal(walls.material.length, 3);
+  assert.ok(!walls.material.includes(stations.room));
   assert.equal(panes.length, 2, 'the doors of both platforms');
   for (const pane of panes) assert.notEqual(pane.material, stations.leafGlass);
+});
+
+test('if the graphics chip refuses the program of one of these surfaces, there is the usual one, and nothing is black', async () => {
+  const { own } = s, { dress } = own, asked = [], look = async (refused) => {
+    const inner = { own: [{ material: 'usual' }, { material: 'glass' }] };
+    own.dress = null;
+    asked.length = 0;
+    await stations.dress.call({ ready: async (material) => refused.includes(asked.push(material) - 1) ? false : material }, { st, own, inner });
+    own.dress = dress;
+    return inner.own.map((mesh) => mesh.material);
+  };
+  assert.deepEqual(await look([0, 1, 2, 3]), [['usual', 'usual', 'usual'], 'glass']);
+  const [rooms, pane] = await look([2]);
+  assert.ok(rooms[0] === asked[0] && rooms[1] === asked[1] && rooms[2] === 'usual' && pane === asked[3]);
+});
+
+test('the hall, the platforms and the steel round the escalators have a surface each, and each triangle has the right one', () => {
+  const [{ geometry: { attributes: { position: at, aInfo }, index, groups }, position: o }] = s.inner.own, floor = st.ys[0] + FLOORS.hall - 0.02 - o.y, many = groups.map(({ count }) => count / 3);
+  assert.equal(many.reduce((a, b) => a + b, 0), index.count / 3);
+  assert.ok(many[0] > 2000 && many[1] > 20000 && many[2] > 800, many.join(', '));
+  groups.forEach(({ start, count }, n) => {
+    for (let i = start; i < start + count; i++) {
+      const id = index.getX(i), y = at.getY(id), steel = aInfo.getX(id) % 128 === KIND.gold;
+      assert.ok(n === 0 ? y > floor - 1e-3 : y < floor + 1e-3 && steel === (n === 2), `surface ${n} at ${(y - floor).toFixed(3)}, ${steel ? 'steel' : 'not steel'}`);
+    }
+  });
 });
 
 // All that is drawn, a place in the world as station coordinates, and 76 ways to look.

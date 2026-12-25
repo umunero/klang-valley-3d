@@ -69,7 +69,7 @@ export class Programs {
   all() {
     const { renderer, picture, light, sky, scene } = this;
     this.more();
-    scene.traverse((o) => o.isMesh && !o.material.isMeshDepthMaterial && !o.material.userData.later && this.make(o.material));
+    scene.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) if (!m.isMeshDepthMaterial && !m.userData.later) this.make(m); });
     const waits = [...this.made.values()];
     for (const [pass, target] of [...picture.steps(), ...sky.clouds.steps(), [light.pass, light.open]]) waits.push(this.queue(() => pass.warm(renderer, target)));
     if (light.shadows) {
@@ -80,17 +80,22 @@ export class Programs {
     return Promise.all(waits);
   }
 
-  // Resolves when things of this material can be drawn without a stop.
+  // Resolves when things of this material can be drawn without a stop. With false, if the graphics chip refuses its program: then they would be black.
   make(material) {
     let wait = this.made.get(material);
     if (!wait) {
       const thing = new THREE.Mesh(this.dot, material);
       thing.frustumCulled = false;
       thing.layers.set(ALONE);
-      wait = this.queue(() => this.order(thing, this.picture.scene), () => this.draw(thing));
+      wait = this.queue(() => this.order(thing, this.picture.scene), () => this.draw(thing)).then(() => this.works(material));
       this.made.set(material, wait);
     }
     return wait;
+  }
+
+  works(material) {
+    const { renderer } = this, gl = renderer.getContext(), { currentProgram: p } = renderer.properties.get(material);
+    return !p || gl.getProgramParameter(p.program, gl.LINK_STATUS);
   }
 
   // Runs a few jobs side by side and the others after them. Nobody sees a hidden page, so there it is all at once.

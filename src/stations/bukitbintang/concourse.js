@@ -4,16 +4,17 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat } from '../../world/fronts.js';
-import { JOINT, column, counter, doors, fireBox, frame, gateRow, hanging, kiosk, machines, overGates, parcels, posts, vending } from '../hall/fittings.js';
-import { cafe, exitLamp, fares, flag, hatch, leaf, ledge, totem } from '../hall/wallside.js';
-import { SHOP_OPENING, shop } from '../hall/shops.js';
+import { JOINT, PITCH, column, counter, doors, frame, gateRow, hanging, kiosk, machines, overGates, parcels, posts, standee, vending } from '../hall/fittings.js';
+import { LIFT_WIDE, STEEL_FRAME, cafe, escape, exitLamp, fares, flag, gadget, hatch, leaf, ledge, maps, note, sheets, shutter, steelFrame, streetLift, totem } from '../hall/wallside.js';
+import { SHOP_OPENING, TEA_OPENING, shop, teaShop } from '../hall/shops.js';
 import { escalator, stairs } from '../hall/flights.js';
 import { open, railing } from '../hall/open.js';
 import { edges } from '../hall/outline.js';
-import { FITTINGS, list, notice, plate } from '../hall/plates.js';
+import { FITTINGS, nearby, notice, plate } from '../hall/plates.js';
+import { strips } from '../hall/strips.js';
 import { wayUp } from '../hall/ways.js';
 import { GLASS, board, standing } from '../parts.js';
-import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, GUIDE, HALL, HALL_RED, HALL_WALL, LIFT, MACHINES, OPENINGS, RED, SIDE_OPENING, SIDE_STAIR, STAIRS, STREET } from './plan.js';
+import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, GUIDE, HALL, HALL_RED, HALL_WALL, LIFT, OPENINGS, RED, SIDE_OPENING, SIDE_STAIR, STAIRS, STREET } from './plan.js';
 import { sideStair } from './sidestair.js';
 import { widthAt } from './under.js';
 
@@ -56,7 +57,7 @@ export const SIGNS = [
   { at: [69.2, 8.5], walks: NORTH, w: 3, front: [pintu('A', 'up'), EMPTY], back: trains('left') },
   { at: [38.3, -12.6], walks: EAST, w: 2.8, front: [pintu('C', 'up'), EMPTY], back: trains('right') },
   { at: [-108.7, -12.5], walks: EAST, w: 2.8, front: [pintu('D', 'up'), EMPTY], back: trains('up') },
-  { at: [-119.5, 4.9], walks: EAST, w: 2.8, front: [pintu('E', 'up'), EMPTY], back: trains('up') },
+  { at: [-120.5, 4.9], walks: EAST, w: 2.6, front: [pintu('E', 'up'), EMPTY], back: trains('up') },
   { at: [-71.3, 7.8], walks: Math.atan2(0.923, -0.385), w: 2.8, front: [pintu('F', 'up'), EMPTY], back: trains('aheadright') },
 ];
 const high = ({ front, back }) => Math.max(0.4, 0.3 * Math.max(front.length, back.length)); // of both sides
@@ -70,7 +71,7 @@ for (const sign of SIGNS) [sign.ahead, sign.behind] = [sign.front, sign.back].ma
 
 const LISTS = {
   A: ['Changkat Bukit Bintang', 'Jalan Alor', 'Tengkat Tong Shin'], C: ['Monorail Bukit Bintang', 'Plaza Low Yat', 'Sungei Wang Plaza', 'Berjaya Times Square'],
-  D: ['Jalan Bukit Bintang', 'Pavilion KL', 'JW Marriott', 'Fahrenheit 88', 'Lot 10', 'The Westin'], E: ['Jalan Bukit Bintang'], F: ['Jalan Sultan Ismail'],
+  D: ['Jalan Bukit Bintang', 'Pavilion KL', 'JW Marriott', 'Fahrenheit 88', 'Lot 10', 'The Westin'], E: ['Jalan Bukit Bintang', 'Pavilion KL', 'WOLO Bukit Bintang', 'Grand Millennium'], F: ['Jalan Sultan Ismail'],
 };
 
 const words = (g, text, x, y, px, ink, max, align = 'center') => { g.fillStyle = ink; g.font = `700 ${px}px system-ui, 'Segoe UI', Roboto, sans-serif`; g.textAlign = align; g.textBaseline = 'middle'; g.fillText(text, x, y, max); };
@@ -93,6 +94,13 @@ const chair = (g, x, y, h, ink) => {
 // An arrow to the right from x0 to x1.
 const pointer = (g, x0, x1, y, h, ink) => { g.fillStyle = ink; g.fillRect(x0, y - h * 0.4, x1 - x0 - h, h * 0.8); g.beginPath(); g.moveTo(x1, y); g.lineTo(x1 - h * 1.3, y - h); g.lineTo(x1 - h * 1.3, y + h); g.fill(); };
 
+// The head of both maps: a pale strip, and a green one with the name of the station.
+const mapHead = (g, w, h) => {
+  g.fillStyle = '#c4c6c3'; g.fillRect(0, 0, w, h * 0.09);
+  g.fillStyle = '#0b8a43'; g.fillRect(0, h * 0.09, w, h * 0.07);
+  words(g, 'Bukit Bintang', w * 0.04, h * 0.127, h * 0.045, '#ffffff', w * 0.6, 'left'); words(g, 'KG18A', w * 0.96, h * 0.127, h * 0.045, '#ffffff', w * 0.3, 'right');
+};
+
 // Somebody standing, a wheelchair, somebody who prays and somebody with a child, behind a dark cap with an arrow.
 const toilets = (way) => ({ ...size(1, 0.5), paint(g, w, h) {
   const ink = '#15181d', ahead = way === 'ahead', cap = ahead ? 0 : w * 0.8, x0 = ahead ? w * 0.2 : 0, at = (k) => x0 + w * 0.8 * k;
@@ -109,12 +117,11 @@ const toilets = (way) => ({ ...size(1, 0.5), paint(g, w, h) {
 export const boards = {
   ...FITTINGS,
   ...plates,
-  exitList: list('Keluar / Way Out', Object.entries(LISTS).map(([letter, places]) => [letter, ...places]), size(1.5, 1.9)),
-  ...Object.fromEntries(['A', 'C', 'D'].map((letter) => [`list${letter}`, list(`Pintu ${letter}`, LISTS[letter], size(0.9, 1.3))])),
-  // Behind the gates towards Pavilion: a dark map of the city around the station, the lines as they run through it.
-  cityMap: { ...size(1.1, 1.5), paint(g, w, h) {
-    const head = h * 0.13, line = (color, wide, points) => { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); points.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h))); g.stroke(); };
-    ground(g, w, h, '#23272d', '#8f9490');
+  // Behind the gates and before the ways up hang two maps in one case: a dark one of the city around the station, the lines as they run through it,
+  // and a pale one of the streets with every Pintu.
+  cityMap: { ...size(1.1, 1.4), paint(g, w, h) {
+    const line = (color, wide, points) => { g.strokeStyle = color; g.lineWidth = wide; g.beginPath(); points.forEach(([x, y], i) => (i ? g.lineTo(x * w, y * h) : g.moveTo(x * w, y * h))); g.stroke(); };
+    ground(g, w, h, '#23272d', '#23272d');
     g.lineCap = g.lineJoin = 'round';
     for (let i = 0; i < 9; i++) line('#343a42', w * 0.02, [[0.04, 0.2 + i * 0.09], [0.96, 0.13 + i * 0.105]]);
     for (let i = 0; i < 7; i++) line('#343a42', w * 0.02, [[0.08 + i * 0.14, 0.17], [0.02 + i * 0.16, 0.96]]);
@@ -124,12 +131,23 @@ export const boards = {
     line('#d2224a', w * 0.02, [[0.94, 0.2], [0.6, 0.34], [0.2, 0.62], [0.05, 0.9]]);
     for (const [x, y] of [[0.22, 0.43], [0.4, 0.5], [0.8, 0.705], [0.335, 0.36], [0.485, 0.8], [0.72, 0.29], [0.3, 0.55]]) { g.fillStyle = '#ffffff'; g.beginPath(); g.arc(x * w, y * h, w * 0.022, 0, Math.PI * 2); g.fill(); }
     g.fillStyle = '#f2c417'; g.beginPath(); g.arc(w * 0.53, h * 0.605, w * 0.045, 0, Math.PI * 2); g.fill();
-    g.fillStyle = '#16191d'; g.fillRect(2, 2, w - 4, head);
-    words(g, 'Bukit Bintang', w * 0.06, head * 0.52, head * 0.42, '#ffffff', w * 0.8, 'left');
-    g.fillStyle = '#19a05a'; g.fillRect(w * 0.06, head * 0.86, w * 0.88, h * 0.012);
+    g.strokeStyle = '#8f9490'; g.lineWidth = 1.5; g.strokeRect(w * 0.03, h * 0.19, w * 0.94, h * 0.78);
+    mapHead(g, w, h);
   } },
-  lineMap: notice('lines', size(1.8, 1.1)), areaMap: notice('area', size(1.1, 1.5)), times: notice('times', size(0.8, 1.1)),
+  streetMap: { ...size(1.1, 1.4), paint(g, w, h) {
+    const area = notice('area', { w, h: Math.round(h * 0.75) });
+    ground(g, w, h, '#c4c6c3', '#c4c6c3');
+    g.save(); g.translate(0, h * 0.165); area.paint(g, w, area.h); g.restore();
+    mapHead(g, w, h);
+    g.fillStyle = '#0b8a43'; g.fillRect(0, h * 0.915, w, h * 0.02);
+  } },
+  areaMap: notice('area', size(1.1, 1.5)),
   liftSign: plate([{ icon: 'lift', text: 'Lif', sub: 'Lift' }], size(0.9, 0.3)),
+  // The lift to the street: over its door, and beside it how far below the street one is.
+  liftUp: plate([{ way: 'up', icon: 'lift', text: 'Aras Jalan', sub: 'Street Level' }], size(1.28, 0.33)),
+  b1: { ...size(0.44, 0.34), paint(g, w, h) { ground(g, w, h, '#dfe1de', '#2b2e32'); words(g, 'B1', w / 2, h * 0.53, h * 0.66, '#15181d', w * 0.8); } },
+  // On the wall beside the ways up: what one finds there.
+  nearA: nearby('Pintu A', LISTS.A), nearD: nearby('Pintu D', LISTS.D), nearE: nearby('Pintu E', LISTS.E),
   // To the toilets: a light sign, a notice on a column, a dark sign on their wall.
   toiletSign: { ...size(0.75, 0.3), paint(g, w, h) {
     ground(g, w, h, '#eef0ec', '#2b2e32');
@@ -171,6 +189,25 @@ export const boards = {
     pointer(g, w * 0.16, w * 0.84, h * 0.32, h * 0.2, '#d62a22');
     words(g, 'PLATFORM 1', w / 2, h * 0.66, h * 0.17, '#15181d', w * 0.9); words(g, 'KAJANG', w / 2, h * 0.85, h * 0.11, '#15181d', w * 0.9);
   } },
+  // On the stand in the empty bay beside the ticket machines: how one buys a ticket.
+  howTo: { w: 116, h: 100, paint(g, w, h) {
+    ground(g, w, h, '#f7f8f6', '#c9ccc8');
+    g.fillStyle = '#0b8a43'; g.fillRect(2, 2, w - 4, h * 0.17);
+    words(g, 'Beli tiket / Buy a ticket', w / 2, h * 0.1, h * 0.1, '#ffffff', w * 0.92);
+    ['Select your station', 'Pay with notes or coins', 'Take your token', 'Tap it at the gate'].forEach((text, i) => {
+      const y = h * (0.3 + i * 0.185);
+      g.fillStyle = '#15181d'; g.beginPath(); g.arc(w * 0.1, y, h * 0.07, 0, Math.PI * 2); g.fill();
+      words(g, `${i + 1}`, w * 0.1, y, h * 0.1, '#ffffff', w * 0.1); words(g, text, w * 0.2, y, h * 0.09, '#15181d', w * 0.76, 'left');
+    });
+  } },
+  // On the column before them.
+  keepToken: { ...size(0.42, 0.7), paint(g, w, h) {
+    ground(g, w, h, '#f4f5f3', '#c9ccc8');
+    g.fillStyle = '#0b8a43'; g.fillRect(2, h * 0.86, w - 4, h * 0.14 - 2);
+    g.fillStyle = '#1d5fb4'; g.beginPath(); g.arc(w / 2, h * 0.27, w * 0.24, 0, Math.PI * 2); g.fill();
+    words(g, 'Simpan token', w / 2, h * 0.57, h * 0.085, '#15181d', w * 0.88); words(g, 'Keep your token', w / 2, h * 0.69, h * 0.07, '#c25a1c', w * 0.88);
+  } },
+  lockers: { w: 200, h: 20, paint(g, w, h) { g.fillStyle = '#b51a17'; g.fillRect(0, 0, w, h); words(g, 'LOKER / LOCKERS', w / 2, h * 0.54, h * 0.74, '#ffffff', w * 0.8); } },
   // On the slim pillar beside Pintu C: the letter, and what one finds up there.
   pillarC: { ...size(0.38, 1.9), paint(g, w, h) {
     ground(g, w, h, '#f4f5f3', '#f4f5f3');
@@ -213,9 +250,21 @@ const NOTES = ['careful', 'keepLeft'];
 
 // Which side lies what on, seen by somebody who goes up, comes from the places in plan.js.
 const HALF = { A: 1.85, C: 1.85, D: 1.85, E: 1.4, F: 1.7 };
+// The hall as one sees it. The outline in plan.js is the one of the map, and at the far end the map counts rooms to it that lie behind walls: one
+// behind the roller shutter beside Pintu E, and the shaft of the lift to the street. The wall with the lift is as far behind the one beside the stairs
+// as in the films. In its bay is the room of the shop with the tea.
+export const END = { u: -120.9, v: -3.2 }, FAR = -135.2;
+const BAY = [-4.8, -11.1];
+const corner = (u, v) => HALL.findIndex(([p, q]) => p === u && q === v);
+const OUTLINE = [
+  ...HALL.slice(0, corner(END.u, 6.4) + 1),
+  [END.u, END.v], [FAR, END.v], [FAR, BAY[0]], [FAR - 3.5, BAY[0]], [FAR - 3.5, BAY[1]], [FAR, BAY[1]], [FAR, -14.7],
+  ...HALL.slice(corner(-100.5, -15)),
+];
+
 // The mouth lies exactly in the wall of the hall, or one looks in between them: at Pintu F the places are a few centimetres off.
 function fitted(at, dir) {
-  for (const { a, b, n } of edges([HALL])) {
+  for (const { a, b, n } of edges([OUTLINE])) {
     const off = (at[0] - a[0]) * n[0] + (at[1] - a[1]) * n[1], t = ((at[0] - a[0]) * (b[0] - a[0]) + (at[1] - a[1]) * (b[1] - a[1])) / Math.hypot(b[0] - a[0], b[1] - a[1]) ** 2;
     if (Math.abs(off) < 0.1 && t > 0 && t < 1) return { at: [at[0] - n[0] * off, at[1] - n[1] * off], dir: [-n[0], -n[1]] };
   }
@@ -227,10 +276,10 @@ export const WAYS = EXITS.map(({ name, dir, ...lanes }) => {
 });
 const way = (name) => WAYS.find((w) => w.name === name);
 
-// The way up to Pintu D stands in the hall as a white box, open to the west. Its back lies on the wall of the hall.
-const D = way('D'), behind = (u) => { const [a, b] = [HALL.findIndex(([p, q]) => p === -140.9 && q === -14.7), HALL.findIndex(([p]) => p === -100.5)].map((i) => HALL[i]); return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]); };
-const BOX = { u0: -131, u1: D.at[0], v1: D.at[1] + D.half + 0.3 };
-const box = [[BOX.u0, behind(BOX.u0)], [BOX.u1, behind(BOX.u1)], [BOX.u1, BOX.v1], [BOX.u0, BOX.v1]];
+// The way up to Pintu D stands in the hall as a plain white box, open to the west. Its back lies on the wall of the hall, its side is a little slanted.
+const D = way('D'), behind = (u) => { const [a, b] = [[FAR, -14.7], [-100.5, -15]]; return a[1] + ((b[1] - a[1]) * (u - a[0])) / (b[0] - a[0]); };
+const BOX = { u0: -123, u1: D.at[0], v0: -9.8, v1: -8.8 };
+const box = [[BOX.u0, behind(BOX.u0)], [BOX.u1, behind(BOX.u1)], [BOX.u1, BOX.v1], [BOX.u0, BOX.v0]];
 
 // ---------- the hall ----------
 
@@ -245,7 +294,7 @@ const SIDE = { u0: 20.4, u1: 36.8, v: -10.4 };
 export const SLATS = { u0: -24.5, u1: 21.6, v0: -12, v1: COLUMNS.v - 0.45, color: 0x5a4637, slats: 0.25, wide: 0.1, deep: 0.16 };
 const LINE = { at: -0.77, every: COLUMNS.every / 3 }, STRIP = 1.3;
 const stretch = (u0, u1, v0, v1) => { const at = (k) => LINE.at + LINE.every * k; return { u0: at(Math.ceil((u0 - LINE.at) / LINE.every) - 0.5), u1: at(Math.floor((u1 - LINE.at) / LINE.every) + 0.5), v0, v1, every: LINE.every, joint: 0.03 }; };
-const BEAM = [COLUMNS.v - 0.45, COLUMNS.v + 0.45]; // over the columns
+const BEAM = [COLUMNS.v - 0.45, COLUMNS.v + 0.45], SECOND = [-8.7, -7.5]; // over the columns, and before the box of Pintu D
 // The lamps: the first one, how far from one to the next along the hall and across it, and how many.
 export const SPOTS = { first: [SLATS.u0 + (SLATS.u1 - SLATS.u0) / 48, -11], every: [(SLATS.u1 - SLATS.u0) / 24, 2.4], many: [24, 4] };
 const lamps = Array.from({ length: SPOTS.many[0] * SPOTS.many[1] }, (_, i) => ({ at: [SPOTS.first[0] + Math.floor(i / 4) * SPOTS.every[0], SPOTS.first[1] + (i % 4) * SPOTS.every[1]] }));
@@ -254,22 +303,29 @@ const lamps = Array.from({ length: SPOTS.many[0] * SPOTS.many[1] }, (_, i) => ({
 const last = SIDE_STAIR.flights.at(-1);
 const heads = [...ESCALATORS.map(({ v, foot, top }) => ({ at: [top + Math.sign(top - foot) * ESCALATOR.comb, v], half: 0.86 })), { at: [last.at, last.top], half: last.wide / 2 }];
 
+const STONE = { color: 0xa5a5a0, kind: KIND.tile, long: 2 };
+
 export const hall = {
   y: F, high: CEILINGS.hall,
-  outline: HALL, openings: [...OPENINGS.hall, SIDE_OPENING.hall], blocks: [box, white], heads, // the sides of the openings belong to the platform below, or to the stair
+  outline: OUTLINE, openings: [...OPENINGS.hall, SIDE_OPENING.hall], blocks: [box, white], heads, // the sides of the openings belong to the platform below, or to the stair
   floor: { color: 0xb4aca2, kind: KIND.panel, tile: 0.6, shine: 0.4, parts: [ // no tile is darker than the one beside it: only thin joints show
     { u0: BLACK.hall[0], u1: BLACK.hall[1], v0: BLACK.hall[2], v1: BLACK.hall[3], color: 0x313032, kind: KIND.stone, shine: 0.6 }, // dark polished stone round the openings
-    { u0: GATES[1].u, color: 0x8b8680, kind: KIND.tile }, { u1: SIDE_OPENING.hall[0][0], color: 0x8b8680, kind: KIND.tile }, // before the gates grey stone, every tile a little different. It ends where the opening of the stair begins
+    { u0: GATES[1].u, ...STONE }, { u1: SIDE_OPENING.hall[0][0], ...STONE }, // before the gates polished grey stone, every tile a little different. It ends where the opening of the stair begins
   ] },
   ceiling: {
-    color: 0x8c7e73, kind: KIND.panel, parts: [SLATS], lamps,
-    lines: [stretch(-66, 57, BEAM[1] + 0.02, HALL_WALL - STRIP - 0.02), stretch(SLATS.u1, 50, -9.6, -3.2), stretch(-66, SLATS.u0, -10.6, -3.2), stretch(57, 71, -1, 8.6), stretch(-100, -67, -3, 4.6), stretch(-146, -100, -13, 4.6)],
+    color: 0x8c7e73, kind: KIND.panel, lamps,
+    parts: [SLATS, { u0: -127.7, u1: BOX.u0, v0: -14.7, v1: -11, color: 0x8c7e73, up: -0.16 }], // behind the box of Pintu D the walls of its stairs up in the street hang a little lower than the ceiling
+    lines: [stretch(-66, 57, BEAM[1] + 0.02, HALL_WALL - STRIP - 0.02), stretch(SLATS.u1, 50, -9.6, -3.2), stretch(-66, SLATS.u0, -10.6, -3.2), stretch(57, 71, -1, 8.6),
+      stretch(-121, -67, BEAM[1] + 0.02, 4.6), stretch(FAR, -67, SECOND[1] + 0.05, BEAM[0] - 0.05), stretch(FAR, -96, -14.6, SECOND[0] - 0.05)], // outside the gates towards Pavilion
     beams: [
-      [-99.5, 50.9, ...BEAM, 0.2], [-66.7, 57, HALL_WALL - STRIP, HALL_WALL, 0.012], [-120.9, -75, 4.8, 6.5, 0.012],
+      [END.u, 50.9, ...BEAM, 0.2], [FAR, -93.5, ...SECOND, 0.2], [-66.7, 57, HALL_WALL - STRIP, HALL_WALL, 0.012], [-120.9, -75, 4.8, 6.5, 0.012],
       ...[16.55, -9.7, -21.05].map((u) => [u - 0.13, u + 0.13, BEAM[1], HALL_WALL - STRIP, 0.01]), // slots between two fields of the ceiling
     ],
   },
-  wall: { color: 0xffffff, lit: 0.78, skirting: 0x17171a, joint: JOINT, smooth: [[-67, 57.2, HALL_WALL - 0.1, HALL_WALL + 0.1], [-89.7, -68.7, -4.5, -3.8], [-99.5, -74.9, 5.8, 6.3]] }, // the long walls have no joints but beside their doors
+  wall: { color: 0xffffff, lit: 0.78, skirting: 0x17171a, joint: JOINT, smooth: [ // the long walls have no joints but beside their doors
+    [-67, 57.2, HALL_WALL - 0.1, HALL_WALL + 0.1], [-89.7, -68.7, -4.5, -3.8], [-99.5, -74.9, 5.8, 6.3], [-123.1, -110.1, -10.7, -8.7],
+    [56.9, 67.2, 2.9, 5.7], [53.9, 66, -1.5, -1.2], [65.8, 71.2, -1.5, 3.8], [51, 51.4, -11.9, -3.5], // on the way to Pintu A, and round the ticket machines
+  ] },
   // The red wall belongs to whoever draws the platforms: it goes from below up to this ceiling.
   leave: [[...HALL_RED, RED - 0.1, RED + 0.1]],
   gaps: [...WAYS.map(({ at, half }) => ({ at, half })), { at: [(SIDE.u0 + SIDE.u1) / 2, SIDE.v], half: (SIDE.u1 - SIDE.u0) / 2 }],
@@ -360,8 +416,8 @@ function besideC(t) {
   for (let i = 1; i < us.length; i++) if (us[i] < us[i - 1]) flat(own, [[us[i], F - 0.02, w - 0.1], [us[i - 1], F - 0.02, w - 0.1], [us[i - 1], low(us[i - 1]) + 0.02, w - 0.1], [us[i], low(us[i]) + 0.02, w - 0.1]], [0, 0, 1]);
   // Its floor goes on a little under that of the hall, its ceiling over that of the hall: so one does not look in between.
   own.use(0x1d1c1d, KIND.stone, { lit: LIT }).box(u0, u1, F - 0.004, F - 0.004, w - 0.1, v + 0.06, 'Y');
-  // The end of the white wall beside it, from this side.
-  for (const [color, kind, off, y0, y1, lit] of [[0xffffff, KIND.panel, 0.004, F, R + 0.02, 0.95], [0x17171a, KIND.paint, 0.016, F - 0.02, F + 0.25, LIT]]) own.use(color, kind, { lit }).box(u0, u0 + off, y0, y1, w - 0.1, v, 'X');
+  // The ends of the white walls beside it, from this side: behind the escalators, and at their mouth.
+  for (const [color, kind, off, y0, y1, lit] of [[0xffffff, KIND.panel, 0.004, F, R + 0.02, 0.95], [0x17171a, KIND.paint, 0.016, F - 0.02, F + 0.25, LIT]]) own.use(color, kind, { lit }).box(u0, u0 + off, y0, y1, w - 0.1, v, 'X').box(u1 - off, u1, y0, y1, w, v, 'x');
   b.use(0x7b6e64, KIND.panel, { lit: 0.55 }).box(u0, u1, R + 0.004, R + 0.004, w - 0.1, v + 0.06, 'y');
   t.floor([[u0, F, w], [u1, F, w], [u1, F, v + 0.01], [u0, F, v + 0.01]]);
   // Steel posts from the side of the escalator up to the ceiling.
@@ -379,9 +435,24 @@ function* gates(t) {
   yield;
 }
 
+// At the far end, on the wall beside the stairs of Pintu E and on the one behind it: what is there, the place of its middle, and how wide it is. [M]
+export const ENDING = [
+  { name: 'shutter', u: END.u, v: 1.86, w: 2.15 }, { name: 'steel', u: END.u, v: -1.29, w: STEEL_FRAME.w },
+  { name: 'door', u: FAR, v: -4.1, w: 0.96 }, { name: 'tea', u: FAR, v: (BAY[0] + BAY[1]) / 2, w: BAY[0] - BAY[1] }, { name: 'lift', u: FAR, v: -13, w: LIFT_WIDE },
+].map((e) => ({ ...e, turn: WEST }));
+const TEA = ENDING.find((e) => e.name === 'tea');
+
 // The shop with the donuts closes a bay of the hall, from corner to corner.
-const DONUTS = (() => { const [[u0, v0], [u1, v1]] = [-65.7, -57.9].map((u) => HALL.find(([p]) => p === u)); return { u: (u0 + u1) / 2, v: (v0 + v1) / 2, turn: Math.atan2(u1 - u0, v0 - v1), w: Math.hypot(u1 - u0, v1 - v0) }; })();
+const DONUTS = (() => { const [[u0, v0], [u1, v1]] = [-65.7, -57.9].map((u) => OUTLINE.find(([p]) => p === u)); return { u: (u0 + u1) / 2, v: (v0 + v1) / 2, turn: Math.atan2(u1 - u0, v0 - v1), w: Math.hypot(u1 - u0, v1 - v0) }; })();
 const KIOSK = { ...onWall(-94, 6), w: 4.4, deep: 2 };
+
+// The ticket machines: at the Lot 10 gates in a white block that ends in the corner at the shop, behind the Low Yat gates in the wall. [M]
+export const TICKETS = [
+  { u: -65.7, v: -8.45, turn: WEST, kinds: ['ticket', 'ticket', 'ticket', 'ticket', 'ticket', 'slim'], deep: 2.2, left: 0.46, right: 0.81 },
+  { ...onWall(51.2, -7.69), kinds: ['slim', 'panel', 'ticket', 'ticket', 'ticket'], left: 0.785 },
+];
+// Their blue screens: the middle of those bays, and from the first to the last one.
+const screens = ({ kinds, ...row }) => { const n = kinds.filter((kind) => kind === 'ticket').length; return { ...before(row, 0.2, (kinds.length / 2 - kinds.indexOf('ticket') - n / 2) * PITCH), wide: n * PITCH - 0.7, y0: 1.04, y1: 1.4, light: [0.13, 0.29, 0.4] }; };
 
 // What shines in the walls of the hall, for the mirrors in it: the middle of its front, which way it looks, how wide it is, its lower and its upper
 // edge over the floor, and its light in red, green and blue. A white wall has about 0.5. [Seen in the film; how bright they are: tried out.]
@@ -390,10 +461,11 @@ const inShop = (SHOP_OPENING[0] + SHOP_OPENING[1]) / 2;
 export const SHINES = [
   { ...before(DONUTS, 0, inShop), wide: SHOP_OPENING[0] - SHOP_OPENING[1], y0: 0.02, y1: 2.12, light: [2.2, 1.6, 0.9] },
   { ...before(DONUTS, 0.15, inShop), wide: 2.6, y0: 2.18, y1: 2.76, light: [2.6, 1.15, 0.1] },
-  { u: MACHINES[0].u + 0.2, v: MACHINES[0].v, turn: WEST, wide: 5.1, y0: 1.1, y1: 1.5, light: [0.12, 0.26, 0.36] },
-  { u: MACHINES[1].u - 0.2, v: MACHINES[1].v, turn: EAST, wide: 4.1, y0: 1.1, y1: 1.5, light: [0.12, 0.26, 0.36] },
+  ...TICKETS.map(screens),
   { u: 7.12, v: HALL_WALL - 0.86, turn: SOUTH, wide: 3.3, y0: 0.5, y1: 1.85, light: [0.9, 1.1, 1.5] },
   { ...before(KIOSK, KIOSK.deep), wide: 4.2, y0: 1, y1: 2.75, light: [1.1, 0.8, 0.55] },
+  { ...before(TEA, 0, (TEA_OPENING[0] + TEA_OPENING[1]) / 2), wide: TEA_OPENING[0] - TEA_OPENING[1], y0: 0.1, y1: 2.4, light: [1.2, 1.25, 1.1] },
+  { ...before(TEA, 0.15, -0.65), wide: 4.1, y0: 2.45, y1: 3.1, light: [0.8, 0.35, 1.5] },
 ];
 
 function* things(t) {
@@ -401,10 +473,11 @@ function* things(t) {
   // The two round desks for questions, and the ticket machines.
   yield* counter(t, F, R, { ...desk, turn: NORTH, name: 'desk' });
   yield* counter(t, F, R, { ...other, turn: SOUTH, name: 'desk' });
-  yield* machines(t, F, R, { u: MACHINES[0].u, v: MACHINES[0].v, turn: WEST, n: 5, deep: 1.5 });
-  yield* machines(t, F, R, { u: MACHINES[1].u, v: MACHINES[1].v, turn: EAST, n: 4, deep: 0.45 });
+  for (const row of TICKETS) yield* machines(t, F, R, { ...row, signs: true });
   // The white block of those towards Pavilion reaches back to the wall. On its side hangs all that one reads before one buys a ticket.
-  fares(t, F, R, { u: MACHINES[0].u + 0.004 - 1.8, v: -4.42, turn: NORTH, w: 3.6, deep: 0.42, rules: 'rules' });
+  fares(t, F, R, { u: TICKETS[0].u + 0.004 - 1.8, v: -4.42, turn: NORTH, w: 3.6, deep: 0.42, rules: 'rules' });
+  // In the empty bay of the others stands how one buys one.
+  stand(t, { ...before(TICKETS[1], 0.32, PITCH), name: 'howTo', w: 0.8, h: 0.69, y: 1.08, legs: 0.3 });
   yield;
   // Behind them the donuts, with high tables beside the shop.
   yield* shop(t, F, R, DONUTS);
@@ -420,24 +493,42 @@ function* things(t) {
   // Before the railing beside the escalator down, for who comes from the other end.
   stand(t, { u: 8.1, v: EDGE - 0.95, turn: WEST, name: 'stand' });
   // Outside the gates: lockers for parcels, a second kiosk, and a blue carpet behind red ropes for whoever wants to show something.
-  yield* parcels(t, F, { u: 43.4, ...long, n: 7 });
+  yield* parcels(t, F, { u: 47.45, ...long, n: 4, name: 'lockers' });
   yield* kiosk(t, F, R, KIOSK);
+  yield* ending(t);
   b.use(0x1d4fa6, KIND.cloth, { lit: LIT });
   flat(b, [[-86.4, 3.2], [-81, 3.2], [-81, 5.8], [-86.4, 5.8]].map(([u, v]) => [u, F + 0.012, v]), UP);
   posts(t, F, [[-80.8, 5.6], [-80.8, 3], [-83.7, 3], [-86.6, 3], [-86.6, 5.6]], 0xb3202c);
   pillar(t, { u: 37.02, v: -10.57, turn: WEST, name: 'pillarC' });
-  for (const [i, k] of [[0, -1], [-2, 1]]) { const [u, v] = PILLARS.at(i); bin(t, u + k * (COLUMNS.long / 2 + 0.3), v); }
+  for (const i of [0, -2]) { const [u, v] = PILLARS.at(i); bin(t, u - COLUMNS.long / 2 - 0.3, v); }
 }
 
-// A board on a post, so high that one reads it over the railing.
-function stand(t, { u, v, turn, name }) {
+// The far end: a closed shop and doors of steel beside the stairs of Pintu E, behind them the shop with the tea and the lift to the street.
+function* ending(t) {
+  for (const { name, ...place } of ENDING) {
+    if (name === 'shutter') shutter(t, F, R, place);
+    if (name === 'steel') steelFrame(t, F, R, { ...place, machine: true });
+    if (name === 'door') doors(t, F, { ...place, n: 1, color: 0xb9bec2 });
+    if (name === 'tea') yield* teaShop(t, F, R, place);
+    if (name === 'lift') streetLift(t, F, R, { ...place, sign: 'liftUp', level: 'b1' });
+  }
+  standee(t, F, { u: END.u - 0.9, v: END.v - 0.62, turn: WEST });
+  // The sign for the lift sticks out of the box of Pintu D.
+  const u = BOX.u0 + 0.6, slope = (BOX.v1 - BOX.v0) / (BOX.u1 - BOX.u0);
+  flag(t, F, { u, v: BOX.v0 + slope * (u - BOX.u0), turn: NORTH + Math.atan(slope), names: ['liftSign', 'liftSign'], y: 2.92, long: 0.94, h: 0.34 });
+  yield;
+}
+
+// A board on a post, so high that one reads it over the railing, or on two thin legs so far beside its middle. w, h, y: its size and lower edge.
+function stand(t, { u, v, turn, name, w = 0.72, h = 0.52, y = 1.08, legs = 0 }) {
   standing(t, u, F, v, turn, (o) => {
-    const { b } = o;
-    b.use(0xdfe2e2, KIND.steel, { lit: LIT });
-    b.box(-0.03, 0.03, 0.02, 1.08, -0.03, 0.03, 'xXzZ').box(-0.2, 0.2, 0, 0.02, -0.2, 0.2, 'xXYzZ').box(-0.02, 0.02, 1.08, 1.6, -0.36, 0.36, 'xXyYzZ');
-    board(o, name, [[0.03, 1.115, 0.33], [0.03, 1.115, -0.33], [0.03, 1.565, -0.33], [0.03, 1.565, 0.33]]);
-    o.wall(0, -0.04, 0, 0.04, -0.2, 1.6);
-    o.wall(0, -0.36, 0, 0.36, 1.08, 1.6);
+    const { b } = o, c = w / 2, e = 0.03, r = legs ? 0.018 : 0.03;
+    b.use(legs ? 0xf0f0ed : 0xdfe2e2, legs ? KIND.paint : KIND.steel, { lit: LIT });
+    for (const z of legs ? [-legs, legs] : [0]) b.box(-r, r, 0.02, y, z - r, z + r, 'xXzZ');
+    b.box(-0.2, 0.2, 0, 0.02, -0.2 - legs, 0.2 + legs, 'xXYzZ').box(-0.02, 0.02, y, y + h, -c, c, 'xXyYzZ');
+    board(o, name, [[0.03, y + e, c - e], [0.03, y + e, e - c], [0.03, y + h - e, e - c], [0.03, y + h - e, c - e]]);
+    o.wall(0, -0.04 - legs, 0, 0.04 + legs, -0.2, y + h);
+    o.wall(0, -c, 0, c, y, y + h);
   });
 }
 
@@ -464,34 +555,49 @@ function bin(t, u, v) {
 // ---------- on the walls ----------
 
 // What hangs in frames on the walls of the hall: how wide and high, and its lower edge above the floor.
-const wide = [2.4, 1.53, 0.8], tall = [0.9, 1.6, 0.7], sheet = [0.9, 1.3, 0.9];
-const FRAMES = {
-  lineMap: [1.8, 1.1, 1.05], areaMap: [1.1, 1.5, 0.95], cityMap: [1.1, 1.5, 0.95], exitList: [1.5, 1.9, 0.6], times: [0.8, 1.1, 1], rules: [0.5, 0.7, 1.3], listA: sheet, listC: sheet, listD: sheet,
-  exitBoard: [1.25, 1.57, 0.95],
-  evening: wide, batik: wide, food: wide, gate: tall, silent: tall, rain: tall, // the adverts are those of the platforms, see signs.js
-};
+const FRAMES = { areaMap: [1.1, 1.5, 0.95], rules: [0.5, 0.7, 1.3], exitBoard: [1.25, 1.57, 0.95] };
 // Along the long wall inside the gates: [what, where its middle is, how wide it is], all measured in the film. The rest of that wall is empty.
 export const INSIDE = [['doors', 25, 3.2], ['machines', 7.12, 3.5], ['robot', 4.4, 1.9], ['areaMap', 2.85, 1.16], ['exitBoard', 1.62, 1.28], ['doors', -0.67, 3.2], ['totem', -16.5, 1.1], ['doors', -23.2, 3.2]];
 // Each hangs on the wall that is nearest to its place [u, v].
 const HANGS = { rules: [[0.6, 3.8]], ...Object.fromEntries(INSIDE.filter(([name]) => name in FRAMES).map(([name, u]) => [name, [[u, HALL_WALL]]])) };
-// Outside the gates: 'doors' and 'leaf' are white and lie flat in the wall, 'steel' are grey doors in a frame. Towards Pavilion it is as in the
-// film: two maps, and then smooth empty walls.
+// Outside the gates it is as in the films: two maps in one case, then smooth empty walls, and flat in them the doors of the staff. What PIECES says
+// about a name is drawn there, every other name is a board in a frame.
 export const OUTSIDE = [
-  // towards Low Yat and Jalan Alor
-  ['lineMap', 49, 3.8], ['areaMap', 51.4, 3.8], ['listC', 43.2, -15.4], ['areaMap', 45.2, -15.4], ['batik', 48.7, -15.4], ['gate', 56, -1.4], ['times', 58.6, 3.6], ['food', 60.4, -1.4],
-  ['areaMap', 61.4, 3.3], ['exitList', 67.1, 7.7], ['listA', 71.35, 6.9], ['fireBox', 54.2, 3.8], ['fireBox', 51.7, -15.4], ['fireBox', 58, -1.4], ['steel', 46.6, 3.8], ['steel', 68.4, 1.1],
+  // towards Low Yat and Jalan Alor: the long wall, the way to Pintu C, the way to Pintu A and the slanted wall at its end
+  ['maps', 41.65, HALL_WALL], ['nearA', 43.12, HALL_WALL], ['rules', 43.85, HALL_WALL], ['plain', 44.99, HALL_WALL],
+  ['maps', 42.15, -15.4], ['note', 43.9, -15.4], ['hose', 45.85, -15.4], ['plain', 51.6, -15.4],
+  ['escape', 59.8, -1.35], ['call', 60.95, -1.36], ['reader', 61.1, -1.36], ['cream', 62.65, -1.37], ['reader', 63.62, -1.38],
+  ['reader', 66.12, -1.18], ['twin', 66.9, -0.42], ['creams', 66.91, -0.41], ['button', 67.82, 0.48], ['hoses', 68.26, 0.91], ['sheets', 69.61, 2.24],
   // towards Lot 10 and Pavilion
-  ['cityMap', -60, HALL_WALL], ['areaMap', -61.22, HALL_WALL], ['doors', -64.7, HALL_WALL], ['leaf', -98.3, -12.75],
-  ['areaMap', -99.8, 6.2], ['lineMap', -101.8, 6.2], ['steel', -105, 6.3], ['fireBox', -107.2, 6.3], ['steel', -113, 6.3], ['fireBox', -118.6, 6.4], ['times', -123.6, 3.3], ['steel', -126.45, 0.6], ['steel', -131, -2.7],
+  ['maps', -60.6, HALL_WALL], ['doors', -64.7, HALL_WALL], ['leaf', -98.3, -12.75],
+  ['maps', -108.9, 6.3], ['sheets', -111.05, 6.3], ['nearE', -112.4, 6.3], ['hose', -113.65, 6.3], ['note', -115.6, 6.3], ['nearD', -109.4, -15],
 ];
+const RED_PAINT = 0xc4201a, near = (name) => (t, place) => plateOn(t, { ...place, y: 1.68, w: 0.54, h: 0.6, name });
+const PIECES = {
+  doors: (t, place) => hatch(t, F, R, place), hose: (t, place) => hatch(t, F, R, { ...place, w: 1.6, h: 1.65, button: 1 }),
+  leaf: (t, place) => leaf(t, F, place), plain: (t, place) => leaf(t, F, { ...place, w: 1.27, h: 2.49, plates: [[0, 0.6, 1.6, 1.72]], locks: true }),
+  cream: (t, place) => leaf(t, F, { ...place, w: 1.04, h: 2.49, color: 0xe9e3d2, plates: [[0.14, 0.34, 1.55, 1.67]] }),
+  creams: (t, place) => leaf(t, F, { ...place, w: 1.86, h: 2.49, n: 2, color: 0xe9e3d2, plates: [[-0.45, 0.5, 1.49, 1.59], [-0.45, 0.32, 1.35, 1.45]] }),
+  escape: (t, place) => escape(t, F, R, place), maps: (t, place) => maps(t, F, R, { ...place, names: ['cityMap', 'streetMap'] }),
+  sheets: (t, place) => sheets(t, F, { ...place, w: 1.77, h: 1.55, y: 0.9 }), note: (t, place) => note(t, F, place), nearA: near('nearA'), nearD: near('nearD'), nearE: near('nearE'),
+  button: (t, place) => gadget(t, F, { ...place, y: 1.32, w: 0.24, h: 0.23, color: RED_PAINT, mark: 0xf4f4f1 }),
+  call: (t, place) => gadget(t, F, { ...place, y: 1.65, w: 0.15, h: 0.12, color: 0x1f9a55, mark: 0xf4f4f1 }),
+  reader: (t, place) => gadget(t, F, { ...place, y: 1.38, w: 0.09, h: 0.13, color: 0x1b1d20, mark: 0x4a4e54 }),
+  // Two red cabinets that stick out, and a bell over them.
+  hoses(t, place) {
+    gadget(t, F, { ...place, y: 1.17, w: 0.5, h: 0.52, deep: 0.15, color: RED_PAINT, name: 'hoseReel' });
+    gadget(t, F, { ...place, y: 0.77, w: 0.54, h: 0.33, deep: 0.15, color: RED_PAINT, mark: 0xf4f4f1 });
+    gadget(t, F, { ...place, y: 2.15, w: 0.14, h: 0.14, deep: 0.05, color: RED_PAINT, mark: 0x8f1512 });
+  },
+  // Over the doors to the stairs two lamps for when the light goes out.
+  twin: (t, place) => gadget(t, F, { ...place, y: 2.74, w: 0.4, h: 0.16, deep: 0.1, color: 0x26282c, mark: 0xdfe6ea }),
+};
 
 function* onWalls(t) {
   const put = (name, place) => {
-    if (name === 'doors') hatch(t, F, R, place);
-    else if (name === 'leaf') leaf(t, F, place);
-    else if (name === 'steel') doors(t, F, place);
-    else if (name === 'fireBox') fireBox(t, F, place);
-    else { const [w, h, y] = FRAMES[name]; frame(t, F, { ...place, w, h, y, name }); }
+    if (PIECES[name]) return PIECES[name](t, place);
+    const [w, h, y] = FRAMES[name];
+    frame(t, F, { ...place, w, h, y, name });
   };
   const all = [...Object.entries(HANGS).flatMap(([name, places]) => places.map((place) => [name, ...place])), ...OUTSIDE];
   for (const [i, [name, u, v]] of all.entries()) {
@@ -499,19 +605,14 @@ function* onWalls(t) {
     if (i % 6 === 5) yield;
   }
   yield;
-  // On the white box of Pintu D.
-  const side = (u) => ({ u, v: BOX.v1, turn: NORTH });
-  for (const [u, name] of [[-111.6, 'listD'], [-113.3, 'areaMap'], [-117.2, 'batik']]) put(name, side(u));
-  doors(t, F, side(-123.4));
-  fireBox(t, F, side(-126));
   doors(t, F, onWall(-24.6, RED));
   yield;
   // Between the stair behind the gates and the lift.
   doors(t, F, { ...onWall(-35.2, -13.1), n: 1, color: 0xd9d2c2 });
-  // Two lifts: beside the ticket machines in the west, and at the far end up to the street.
-  doors(t, F, { ...onWall(52.6, -13.6), n: 1, color: 0xb9bec2 });
-  doors(t, F, { ...onWall(-146.1, -9.2), color: 0xb9bec2 });
-  plateOn(t, { ...onWall(-146.1, -7.7), y: 1.7, w: 0.9, h: 0.3, name: 'liftSign' });
+  // The lift to the street, in the corner beside the ticket machines behind the Low Yat gates.
+  streetLift(t, F, R, { ...onWall(52.6, -13.75), side: 1, sign: 'liftUp', level: 'b1' });
+  // On the column before those.
+  plateOn(t, { u: PILLARS.at(-2)[0] - COLUMNS.long / 2 - 0.03, v: PILLARS.at(-2)[1], turn: EAST, y: 1.55, w: 0.42, h: 0.7, name: 'keepToken' });
   // The toilets, and the notice on the column opposite.
   const { door, v } = TOILETS;
   doors(t, F, { u: door, v, turn: NORTH, n: 1, color: 0xb9bec2 });
@@ -532,8 +633,8 @@ function plateOn(t, { u, v, turn, y, w, h, name }) {
 // The place on the walls of the hall that is nearest to u, v, and which way the wall looks there.
 function onWall(u, v) {
   let best = null, near = Infinity;
-  HALL.forEach(([a, c], i) => {
-    const [p, q] = HALL[(i + 1) % HALL.length], l = Math.hypot(p - a, q - c), d = [(p - a) / l, (q - c) / l], s = Math.min(l, Math.max(0, (u - a) * d[0] + (v - c) * d[1]));
+  OUTLINE.forEach(([a, c], i) => {
+    const [p, q] = OUTLINE[(i + 1) % OUTLINE.length], l = Math.hypot(p - a, q - c), d = [(p - a) / l, (q - c) / l], s = Math.min(l, Math.max(0, (u - a) * d[0] + (v - c) * d[1]));
     const at = [a + d[0] * s, c + d[1] * s], far = Math.hypot(at[0] - u, at[1] - v);
     if (far < near) [near, best] = [far, { u: at[0], v: at[1], turn: Math.atan2(d[0], -d[1]) }];
   });
@@ -541,7 +642,7 @@ function onWall(u, v) {
 }
 
 // The green lamps KELUAR under the ceiling, inside the gates two to be seen along the hall and two across it.
-const LAMPS = [[15.8, -0.35, WEST], [0.5, -4.74, SOUTH], [-34.1, -0.22, WEST], [-33.2, -4.95, SOUTH], [-69.6, 1.9, WEST], [-104, -3.4, WEST]];
+const LAMPS = [[15.8, -0.35, WEST], [0.5, -4.74, SOUTH], [-34.1, -0.22, WEST], [-33.2, -4.95, SOUTH], [-69.6, 1.9, WEST], [-98.2, -3.7, WEST], [-119.7, 3.3, WEST], [49.5, 0.2, WEST], [60.8, -0.95, WEST], [67.1, 1.1, WEST]];
 function signs(t) {
   for (const { at: [u, v], on = 'hall', walks: turn, w, ahead: front, behind: back, ...sign } of SIGNS) hanging(t, FLOORS[on], FLOORS[on] + CEILINGS[on], { u, v, turn, w, h: high(sign), front, back });
   // Small ones: where the toilets are, and blue screens behind the gates.
@@ -561,29 +662,21 @@ function smoke(t) {
   }
 }
 
-// Strips with grooves in the floor lead people who cannot see: along the hall, through the wide lanes of the gates, and to every way up.
-const [east, , west] = GATES.map(({ aisles }) => aisles[0]);
+// Strips with grooves in the floor lead people who cannot see: along the hall, through the wide lanes of the gates, and to the ways up. [M]
+// Outside the gates towards Pavilion the strip runs beside the wall, 1.4 m from it, and as straight on to the far end.
+const [east, , west] = GATES.map(({ aisles }) => aisles[0]), beside = (u) => [u, -3.4 - 0.0208 * (u + 50.5)], FAR_TURN = -107.5, MAP_TURN = 43.23;
 export const STRIPS = [
-  [[-38.8, GUIDE.hall], [18.4, GUIDE.hall]],
-  [[18.4, GUIDE.hall], [18.4, west], [41, west], [47, 1], [62.4, 1], [67.8, 4.8], [69.2, 8.5]], // Pintu A
-  [[41, west], [41.5, -8], [42, -12.6], [38.2, -12.6]], // C
-  [[-38.8, GUIDE.hall], [-38.8, east], [-44, east], [-50.5, -3.4], [-71.2, -3], [-89, -2.6], [-99.5, -12.5], [-108.8, -12.5]], // D
-  [[-89, -2.6], [-100, 2], [-116, 4.9], [-119.5, 4.9]], // E
-  [[-71.2, -3], [-71.2, 7.6]], // F
+  [[-108.8, -12.5], [FAR_TURN, -12.5], beside(FAR_TURN), beside(-46.4), [-46.4, east], [-38.8, east], [-38.8, GUIDE.hall], // Pintu D, and through the gates
+    [18.4, GUIDE.hall], [18.4, west], [35.2, west], [35.2, HALL_WALL - 0.96], [MAP_TURN, HALL_WALL - 0.96], [MAP_TURN, -12.6], [38.2, -12.6]], // through the others, Pintu C
+  [beside(FAR_TURN), [FAR_TURN, 4.9], [-119.5, 4.9]], // E
+  [beside(-71.2), [-71.2, 7.6]], // F
+  [[71.2, 6], [67.2, 6]], // before Pintu A only this one, across the way
+  [[MAP_TURN, -11.5], [48.1, -11.5], [49.8, -13.3], [51.95, -12.75], [51.95, -14.5]], // the lift to the street
   [[-31.4, GUIDE.hall], [-31.4, RED + 0.6]], // the lift to the platforms
 ];
 function guiding(t) {
-  const { b } = t, y = F + 0.004, half = GUIDE.wide / 2, dot = 0.21, turns = new Map();
-  b.use(0x4b4845, KIND.ribs, { lit: LIT });
-  for (const points of STRIPS) for (let i = 1; i < points.length; i++) {
-    const [[u0, v0], [u1, v1]] = [points[i - 1], points[i]], l = Math.hypot(u1 - u0, v1 - v0), n = [(-(v1 - v0) / l) * half, ((u1 - u0) / l) * half];
-    flat(b, [[u0 + n[0], v0 + n[1]], [u1 + n[0], v1 + n[1]], [u1 - n[0], v1 - n[1]], [u0 - n[0], v0 - n[1]]].map(([p, q]) => [p, y, q]), UP);
-    for (const p of [points[i - 1], points[i]]) turns.set(p.join(), p);
-  }
-  // A square with dots lies where it turns, and where a way begins or ends.
-  b.use(0x3f3d3b, KIND.bumps, { lit: LIT });
-  for (const [u, v] of turns.values()) flat(b, [[u - dot, v - dot], [u + dot, v - dot], [u + dot, v + dot], [u - dot, v + dot]].map(([p, q]) => [p, y + 0.004, q]), UP);
-  // Before the first step of the stair behind the gates they lie side by side.
-  const { at, top, wide } = SIDE_STAIR.flights.at(-1), c = wide / 2 - 0.07;
-  flat(b, [[at - c, top + 0.2], [at + c, top + 0.2], [at + c, top + 0.56], [at - c, top + 0.56]].map(([p, q]) => [p, y, q]), UP);
+  strips(t, F, STRIPS, { wide: GUIDE.wide, lit: LIT });
+  // Before the first step of the stair behind the gates dots lie side by side.
+  const { b } = t, { at, top, wide } = SIDE_STAIR.flights.at(-1), c = wide / 2 - 0.07;
+  flat(b, [[at - c, top + 0.2], [at + c, top + 0.2], [at + c, top + 0.56], [at - c, top + 0.56]].map(([p, q]) => [p, F + 0.004, q]), UP);
 }

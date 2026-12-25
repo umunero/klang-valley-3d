@@ -6,10 +6,10 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { INSIDE, OUTSIDE, SIGNS, STRIPS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { ENDING, INSIDE, OUTSIDE, SIGNS, STRIPS, TICKETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
 import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
-import { lanesOf } from '../src/stations/hall/fittings.js';
+import { PITCH, lanesOf } from '../src/stations/hall/fittings.js';
 import { open } from '../src/stations/hall/open.js';
 import { edges, within } from '../src/stations/hall/outline.js';
 import { KIND } from '../src/world/build.js';
@@ -103,7 +103,7 @@ test('nowhere in the hall one looks in between a floor, a wall and a ceiling', a
   const walls = edges(shape), wrong = [];
   let rays = 0, seed = 7;
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  for (const [u, v] of [[-122, -3], [-104, 3], [-76, 4], [-70, 0], [-38, 1], [-20, -3.6], [-3, 1], [12, -3.6], [24, -4], [44, -3], [69, 4]]) {
+  for (const [u, v] of [[-119, -3], [-128, -7], [-104, 3], [-76, 4], [-70, 0], [-38, 1], [-20, -3.6], [-3, 1], [12, -3.6], [24, -4], [44, -3], [69, 4]]) {
     assert.ok(within(shape, u, v));
     const [x, z] = toWorld(kl, u, v);
     around({ x, y: F, z }, 45);
@@ -146,16 +146,26 @@ test('both sides of a sign are of one size, and no row on it is lower than 0.3 m
   });
 });
 
-test('the strips in the floor lead through the wide gates to every way up, without a gap', () => {
+test('the strips in the floor lead through the wide gates to the ways up, without a gap, and one lies across the way before Pintu A', () => {
   const free = reached([0, 0], false), near = ([a, b], [c, d]) => Math.hypot(a - c, b - d);
   const off = (p, line) => Math.min(...line.slice(1).map((q, i) => { const o = line[i], l = near(o, q) ** 2, t = Math.max(0, Math.min(1, ((p[0] - o[0]) * (q[0] - o[0]) + (p[1] - o[1]) * (q[1] - o[1])) / l)); return near(p, [o[0] + (q[0] - o[0]) * t, o[1] + (q[1] - o[1]) * t]); }));
-  STRIPS.slice(1).forEach((line, i) => assert.ok(STRIPS.slice(0, i + 1).some((other) => off(line[0], other) < 0.01), `strip ${i + 1} begins nowhere`));
-  for (const [name, p] of doorsteps) assert.ok(STRIPS.some((line) => near(line.at(-1), p) < 1.6), `none ends before Pintu ${name}`);
+  const across = STRIPS.filter((line) => line.every(([u]) => u > 66)), [, a] = doorsteps.find(([name]) => name === 'A'); // in the films there is no other strip in the passage to it
+  assert.equal(across.length, 1);
+  assert.ok(off([a[0], a[1] - 2.5], across[0]) < 0.5 && Math.abs(across[0][0][1] - across[0][1][1]) < 0.01, 'some steps before its foot, from wall to wall');
+  STRIPS.slice(1).forEach((line, i) => assert.ok(line === across[0] || STRIPS.slice(0, i + 1).some((other) => off(line[0], other) < 0.01), `strip ${i + 1} begins nowhere`));
+  for (const [name, p] of doorsteps) if (name !== 'A') assert.ok(STRIPS.some((line) => Math.min(near(line[0], p), near(line.at(-1), p)) < 1.6), `none ends before Pintu ${name}`);
+  assert.ok(STRIPS.some((line) => near(line.at(-1), [52.6, -13.75]) < 1.2), 'none ends before the lift to the street');
   for (const line of STRIPS) for (let i = 1; i < line.length; i++) for (let k = 0; k <= 40; k++) {
     const p = [0, 1].map((n) => line[i - 1][n] + ((line[i][n] - line[i - 1][n]) * k) / 40);
     if (COLUMNS.hall.map((q) => (Array.isArray(q) ? q : [q, COLUMNS.v])).some(([u, v]) => Math.abs(p[0] - u) < COLUMNS.long / 2 + 0.4 && Math.abs(p[1] - v) < 1)) continue; // along the columns it lies closer to them than people are wide
-    assert.ok(free(p), `something stands on the strip at ${p.map((n) => n.toFixed(1))}`);
+    assert.ok(line === across[0] || free(p), `something stands on the strip at ${p.map((n) => n.toFixed(1))}`);
   }
+});
+
+test('the strips run along the walls and straight across the hall: they only turn at right angles, but for the zigzag before the lift to the street', () => {
+  const slanted = STRIPS.flatMap((line) => line.slice(1, -1).map((p, i) => { const [a, b] = [[line[i], p], [p, line[i + 2]]].map(([q, r]) => Math.atan2(r[1] - q[1], r[0] - q[0])); return [p, Math.abs(Math.cos(a - b))]; })).filter(([, c]) => c > 0.03);
+  assert.equal(slanted.length, 3);
+  for (const [[u, v]] of slanted) assert.ok(u > 47 && u < 52.6 && v < -11 && v > -14.5, `${u}, ${v}`);
 });
 
 // Where somebody under a sign goes on: the first point of the guide's way that is some metres off or up or down some steps, from there. Then all
@@ -207,12 +217,64 @@ test('three lines of light hang between two columns, from the beam over them to 
   assert.ok(strip[3] - strip[2] > 1.1 && strip[4] < 0.05, 'the strip is wide and flat');
 });
 
-test('towards Pavilion the walls are as empty as in the film: two maps and a pair of doors behind the gates, no adverts', () => {
+test('towards Pavilion the walls are as empty as in the film: a pair of maps and a pair of doors behind the gates, no adverts', () => {
   const east = OUTSIDE.filter(([, u]) => u < GATES[0].u), on = (v0, v1, u0, u1) => east.filter(([, u, v]) => u > u0 && u < u1 && v > v0 && v < v1).map(([name]) => name);
-  assert.deepEqual(on(3.7, 3.9, -67, GATES[0].u).sort(), ['areaMap', 'cityMap', 'doors'], 'the long wall');
+  assert.deepEqual(on(3.7, 3.9, -67, GATES[0].u).sort(), ['doors', 'maps'], 'the long wall');
   assert.deepEqual(on(-5, -3.5, -90, -69), [], 'the wall opposite the way to Pintu F');
   for (const [name] of east) assert.ok(!['evening', 'batik', 'food', 'gate', 'silent', 'rain'].includes(name), `${name} is an advert`);
   assert.ok(east.some(([name]) => name === 'doors'));
+});
+
+test('behind the Low Yat gates hangs on every wall what hangs there in the film, from left to right, and no adverts', () => {
+  const west = OUTSIDE.filter(([, u]) => u > GATES[1].u), on = (v0, v1, u0, u1) => west.filter(([, u, v]) => u > u0 && u < u1 && v > v0 && v < v1), names = (list, way) => list.sort((a, b) => (a[1] - b[1]) * way).map(([name]) => name);
+  assert.deepEqual(names(on(3.7, 3.9, 33, 65), -1), ['plain', 'rules', 'nearA', 'maps'], 'the long wall; beyond the lockers it is empty');
+  assert.deepEqual(names(on(-15.5, -15.3, 36, 53), 1), ['maps', 'note', 'hose', 'plain'], 'the wall on the way to Pintu C');
+  assert.deepEqual(names(on(-1.5, -1.3, 54, 65.9), 1), ['escape', 'call', 'reader', 'cream', 'reader'], 'the wall on the way to Pintu A');
+  assert.deepEqual(names(west.filter(([, u, v]) => u > 65.95 && v > -1.4 && v < 3.7), 1), ['reader', 'twin', 'creams', 'button', 'hoses', 'sheets'], 'the slanted wall behind it');
+  for (const [name] of west) assert.ok(!['evening', 'batik', 'food', 'gate', 'silent', 'rain', 'fireBox', 'exitList'].includes(name), `${name} is not in the film`);
+});
+
+test('the ticket machines stand where they stand in the film: in a white block that ends in the corner at the shop, and in the wall behind the Low Yat gates', () => {
+  const [lot10, lowYat] = TICKETS, half = ({ kinds }) => (kinds.length * PITCH) / 2;
+  assert.deepEqual(lot10.kinds, ['ticket', 'ticket', 'ticket', 'ticket', 'ticket', 'slim']);
+  assert.deepEqual(lowYat.kinds, ['slim', 'panel', 'ticket', 'ticket', 'ticket']);
+  assert.ok(Math.abs(lot10.v + half(lot10) + lot10.left + 4) < 0.02, 'its left end is the side with the fares');
+  const end = lot10.v - half(lot10) - lot10.right, corner = hall.outline.find(([u]) => u === -65.7);
+  assert.ok(Math.abs(lot10.u - corner[0]) < 0.02 && end <= corner[1] && end > corner[1] - 0.1, 'its right end is the corner at the shop');
+  for (const v of [lot10.v + half(lot10), lot10.v, end + 0.2]) assert.ok(!within([hall.outline], lot10.u - lot10.deep, v) || v > -4.6, 'its back lies behind the wall of the hall');
+  const wall = edges([hall.outline]).find(({ a, b }) => Math.min(a[1], b[1]) < -11 && Math.max(a[1], b[1]) > -4 && a[0] > 51 && b[0] < 51.4), off = [wall.a, wall.b].map(([u, v]) => Math.hypot(u - lowYat.u, v - lowYat.v) - half(lowYat));
+  assert.ok(!lowYat.deep && off.every((d) => Math.abs(d - 0.78) < 0.05), `beside them ${off.map((d) => d.toFixed(2))} m of white wall`);
+});
+
+test('at the far end the hall stops where one sees it stop: behind the shutter beside Pintu E and behind the lift there is no hall', () => {
+  const here = (u, v) => within([hall.outline], u, v), E = WAYS.find((w) => w.name === 'E');
+  for (const [u, v] of [[-123, 2], [-126, -2], [-133, -2], [-137, -13], [-142, -8]]) assert.ok(!here(u, v), `${u}, ${v}`);
+  for (const [u, v] of [[-119, 2], [-119, 5.5], [-122, -5], [-134, -4], [-134, -14], [-137, -8]]) assert.ok(here(u, v), `${u}, ${v}`);
+  // In the film the wall with the lift stands 13 to 15 m behind the one beside the stairs, and both look straight at who comes.
+  const walls = edges([hall.outline]).filter(({ a, b, n }) => n[0] > 0.999 && a[0] < -118 && Math.abs(b[1] - a[1]) > 1), us = [...new Set(walls.map(({ a }) => a[0]))].sort((p, q) => q - p);
+  assert.ok(Math.abs(us[0] - E.at[0]) < 0.01, 'the wall goes on where the mouth of the stairs is');
+  assert.ok(us[0] - us[1] > 13 && us[0] - us[1] < 15.6, `${(us[0] - us[1]).toFixed(1)} m`);
+});
+
+test('beside the stairs of Pintu E and on the wall behind them everything has its place: nothing hangs over a corner or over its neighbour', () => {
+  const walls = edges([hall.outline]);
+  for (const u of new Set(ENDING.map((e) => e.u))) {
+    const list = ENDING.filter((e) => e.u === u).map(({ name, v, w }) => [name, v - w / 2, v + w / 2]).sort((a, b) => a[1] - b[1]), here = walls.filter(({ a, b, n }) => n[0] > 0.999 && Math.abs(a[0] - u) < 0.01 && Math.abs(b[0] - u) < 0.01);
+    assert.ok(list.length >= 2 && here.length, `${u}`);
+    list.forEach(([name, a, b], i) => {
+      if (i) assert.ok(a > list[i - 1][2] - 1e-9, `${name} stands over ${list[i - 1][0]}`);
+      if (name !== 'tea') assert.ok(here.some((w) => Math.min(w.a[1], w.b[1]) < a + 1e-6 && Math.max(w.a[1], w.b[1]) > b - 1e-6), `${name} reaches over the end of its wall`);
+    });
+  }
+  const E = WAYS.find((w) => w.name === 'E'), first = Math.max(...ENDING.filter((e) => e.u === E.at[0]).map((e) => e.v + e.w / 2));
+  assert.ok(first < E.at[1] - E.half - 0.1, 'beside the mouth of the stairs is some white wall');
+});
+
+test('before Pintu E hangs on the long wall what hangs there in the film, from left to right, and nothing on the box of Pintu D', () => {
+  const list = OUTSIDE.filter(([, u, v]) => u < -100 && v > 5).sort((a, b) => b[1] - a[1]);
+  assert.deepEqual(list.map(([name]) => name), ['maps', 'sheets', 'nearE', 'hose', 'note']);
+  assert.ok(boards.nearD && boards.nearE && !('listD' in boards));
+  for (const [name, u, v] of OUTSIDE) assert.ok(!(u < -110.5 && u > -124 && v < -8 && v > -10.5), `${name} hangs on the box of Pintu D`);
 });
 
 test('before the gates lies grey stone, every tile a little different; between them the floor is calm', () => {
