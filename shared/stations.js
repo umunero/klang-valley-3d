@@ -140,15 +140,16 @@ export const SITES = [
       [-209.4, 1638.8, -223.5, 1644.9], [-194.6, 1678.4, -216.2, 1685.2], [-225.2, 1687.9, -227.6, 1688.6], [-237.5, 1658.6, -239.8, 1651.3],
       [-236.7, 1680.5, -235.3, 1685.7], [-243.8, 1688.5, -235.3, 1685.7], [-239.8, 1651.3, -232.1, 1648.6],
     ],
-    // Berjaya Times Square: the 29 buildings of the map (both towers of 203 m, their fins, the front block and the blocks behind it) that
-    // src/stations/imbi/timessquare.js draws again. Circles round the middle of their corners, as in docs/places/timessquare.md; a test counts them.
-    // The two low buildings of the map in front of the hotel, at (-240, 1655) and (-230, 1687), stay.
+    // Berjaya Times Square: the 23 buildings of the map (both towers of 203 m, the front block, the blocks behind it, the strips beside the
+    // towers, the two round roofs) that src/stations/imbi/timessquare.js draws again. Circles round the middle of their corners, as in
+    // docs/places/timessquare.md: through `mend()` they take away these 23 and no other building. Six boxes of the map stay, because the file does
+    // not draw them: a strip at (-56.1, 1727.7), the two bay-window blocks of the hotel at (-228.1, 1744.6) and (-217.9, 1776.4), a strip at
+    // (-51.9, 1808.3) and two low parts at (-38, 1730.6) and (-21.2, 1726.3). The two low buildings in front of the hotel stay too.
     hide: [
       [-53.8, 1692.0, 1.5], [-215.6, 1741.1, 1.5], [-51.4, 1656.8, 1.5], [-40.9, 1688.9, 1.5], [-30.9, 1720.7, 1.5], [-76.5, 1663.8, 1.5],
-      [-66.2, 1696.0, 1.5], [-56.1, 1727.7, 1.5], [-228.1, 1744.6, 1.5], [-202.9, 1737.6, 1.5], [-192.8, 1769.4, 1.5], [-217.9, 1776.4, 1.5],
-      [-142.8, 1770.5, 1.5], [-158.3, 1795.0, 1.5], [-129.4, 1741.1, 1.5], [-64.0, 1785.6, 1.5], [-51.9, 1808.3, 1.5], [-136.6, 1713.9, 1.5],
-      [-47.3, 1666.3, 1.5], [-33.1, 1710.7, 1.5], [-38.9, 1688.0, 1.5], [-222.0, 1766.9, 1.5], [-230.3, 1745.3, 1.5], [-38.0, 1730.6, 1.5],
-      [-21.2, 1726.3, 1.5], [-183.6, 1765.4, 1.5], [-158.8, 1701.5, 1.5], [-125.4, 1694.4, 1.5], [-80.9, 1733.8, 1.5]
+      [-66.2, 1696.0, 1.5], [-202.9, 1737.6, 1.5], [-192.8, 1769.4, 1.5], [-142.8, 1770.5, 1.5], [-158.3, 1795.0, 1.5], [-129.4, 1741.1, 1.5],
+      [-64.0, 1785.6, 1.5], [-136.6, 1713.9, 1.5], [-47.3, 1666.3, 1.5], [-33.1, 1710.7, 1.5], [-38.9, 1688.0, 1.5], [-222.0, 1766.9, 1.5],
+      [-230.3, 1745.3, 1.5], [-183.6, 1765.4, 1.5], [-158.8, 1701.5, 1.5], [-125.4, 1694.4, 1.5], [-80.9, 1733.8, 1.5],
     ],
   },
   {

@@ -59,7 +59,11 @@ Built on the branch `place-imbi-hang-tuah` (25 December 2026); the files are `sr
   piers with a Y at the top in the strip between the two carriageways; the ways down are those of Bukit Bintang in a paler metal
   (`way()` of `src/stations/bukitbintang/shell.js`, which is exported now). The board of the arches says "Imbi" and MR5.
 - **The street**: the bus stop "Monorel Imbi / Times Square" (KL121) with a shelter, as in the map.
-- **Berjaya Times Square**: see `docs/places/timessquare.md` (made by a helper session).
+- **Berjaya Times Square**: see `docs/places/timessquare.md` (made by a helper session). Two things of it live in the station's own
+  files: the `hide` list of the site in `shared/stations.js` (23 circles of 1.5 m take away the map's 23 boxes that the mall draws again,
+  both towers of 203 m included; the two low shophouse blocks in front of the hotel and six boxes that the mall does not draw stay; a
+  test in `tests/imbi.test.js` counts them), and the circle of the site (-120, 1725, r 190), which holds the whole mall. The north wall
+  of the hotel stays plain up to 12 m where the stair tower of exit E stands.
 
 Checked: `tests/imbi.test.js` (the five entrances, a robot that walks with the guide from every exit to both platforms and back),
 `tests/stations.test.js` (budgets, weak devices); by eye by day and by night on "high" and "lowest" from the street and from above.
