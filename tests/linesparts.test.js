@@ -7,6 +7,8 @@ import { Build } from '../src/world/build.js';
 import { RAIL, THICK } from '../src/transit/turns.js';
 import { bench, bin, counter, COUNTER, ends, gates, lineMap, machine, machines, MAP, roof, SIZE, stands } from '../src/stations/lines/parts.js';
 import { FLOOR, STAIR } from '../shared/station.js';
+import newLook from '../src/stations/lines/kelanajaya-new.js';
+import oldLook from '../src/stations/lines/kelanajaya.js';
 import { built } from './built.js';
 
 const RED = 0xc81e28, GREEN = 0x1fa347, BLUE = 0x1f3fa8, GOLD = 0xe0a020, PINK = 0xd0338a;
@@ -265,5 +267,19 @@ test('a counter needs only the room it says: the file asks for it when the place
     for (const _ of ends({ counter: { kind } })(b2, { n: 0, wide: 12, deep: COUNTER[kind] + 0.05 }));
     assert.ok(a.boxes.length > 0, `${kind}: not built in a place that is deep enough`);
     assert.equal(b2.boxes.length, 0, `${kind}: built in a place that is too shallow`);
+  }
+});
+
+// The places of real halls are 2.4 m deep above the ground, not what a test would choose. A counter that asks for more than that never appears.
+const COUNTERS = (s) => s.stands.filter(([x0, x1, z0, z1]) => Math.min(x1 - x0, z1 - z0) > 1.7 && Math.max(x1 - x0, z1 - z0) > 3.3);
+test('at real stations, in the real places, the counter is built', () => {
+  for (const [code, look] of [['KJ21', oldLook], ['KJ20', oldLook], ['KJ31', newLook], ['KJ33', newLook], ['KG05', null]]) {
+    const usual = built(code, undefined, { inside: {} }), mine = look ? built(code, undefined, look) : null;
+    assert.equal(COUNTERS(usual).length, 0, `${code}: the usual hall has a counter`);
+    for (const kind of ['booth', 'desk']) {
+      const s = built(code, undefined, { boards: { office: { text: 'Office' } }, inside: { ends: ends({ counter: { kind, sign: 'office' } }) } });
+      assert.equal(COUNTERS(s).length, 1, `${code} ${kind}: ${COUNTERS(s).length} counters in a place of 2.4 m`);
+    }
+    if (mine) assert.equal(COUNTERS(mine).length, 1, `${code}: its own look has no counter`);
   }
 });
