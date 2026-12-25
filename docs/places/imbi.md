@@ -100,7 +100,8 @@ walked through at the end of the bridge, and the two thin posts and six of the l
 bridge is open on the side where the stairs leave (+u for `dir` 1, -u for `dir` -1), and straight on (`dir` 0) both sides go on to the head of the stairs and the end has
 no parapet and no cap. Looked at in the game by day, from the bridge and from the street, at B, D and E. The test `nothing lies across the head of the stairs ...` in
 `tests/imbi.test.js` shoots 33 rays across the head of every stairs (also at Bukit Bintang); it fails on the old `way()`. Bukit Bintang (all `dir` 1) is the same triangle
-for triangle (a hash of all triangles of MR6 before and after).
+for triangle (a hash of all triangles of MR6 before and after). The flicker of 0.5 m2 at (15.3, -5.56, 32.49) (white wall of the stairs and concrete in one plane, at the
+landing of E) is gone too: `flicker.mjs` shows only the stair walls of the hall of the shared code (pull request 23) and pieces under 0.05 m2 at MR5 now.
 
 Open (written down, not done):
 
@@ -122,3 +123,8 @@ Open (written down, not done):
 - The platforms and the roof at platform level (no picture), the east end of the station and the entrances A and C from the street
   (Street View there snaps to the indoor pictures of the mall), the inside of the concourse.
 - How the covered bridge reaches the mall at level 3 and what the mall's street front looks like along Jalan Imbi.
+- The stairs of B, D and E after round 3d were looked at by day on a strong device only: not at night, not on weak devices (`plain`: the round roof and the walls have
+  fewer parts), and nobody walked down them (only what is drawn was changed, not the floor or the walls people stop at). Whether people can walk through the parapet of the
+  bridge was not tried.
+- From the code, not seen: the cream posts that carry the roof of a bridge stand 2.0 m from its middle. On the side where the stairs leave, the one nearest to the landing
+  stands 0.4 m behind the head of the stairs, so it may stand on the first steps (at Bukit Bintang A and C too, as before).
