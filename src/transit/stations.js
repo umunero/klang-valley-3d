@@ -309,7 +309,9 @@ export class Stations {
     const { map, part } = passageSigns(mine, passage.plan.boards, this.network.lines);
     s.inner.boards = signMaterial(map);
     // own: the boards of the station's file, for what it puts there itself
-    Object.assign(tools, { kit: { railing, sign, bench, poster, escalator, side }, own: tools.boards, part: s.own?.part, boards: new Signs(), partOf: part });
+    // roof: how high it is above a raised platform
+    const kit = { railing, sign, bench, poster, escalator, side, roof: (...at) => roofOver(s, ...at) };
+    Object.assign(tools, { kit, own: tools.boards, part: s.own?.part, boards: new Signs(), partOf: part });
     yield;
     const { below, above, outline } = drawn(passage);
     if (under) yield* below(tools, passage);
@@ -705,24 +707,36 @@ function* platformShell(b, s) {
 const roofs = ({ L }) => (L.raised ? [[-L.long + 1.5, L.long - 1.5]] : [[-L.long + 1.5, -roofFrom(L)], [roofFrom(L), L.long - 1.5]]).map(([from, to]) => ({ from, to, posts: range(from + 2, to - 2, 9) }));
 const postsOf = (s) => (s.vault ? [] : roofs(s).flatMap((q) => q.posts)); // a vault stands beside the platforms
 
+// The line of such a roof across a platform, at u along it: [u, height, v], from one side to the other.
+const WING = 8; // pieces across it
+const islandOf = (p) => p.edges[0] >= 0 && p.edges[1] >= 0;
+function wing(p, u) {
+  const a = p.a(u), c = p.b(u), island = islandOf(p);
+  return Array.from({ length: WING + 1 }, (_, k) => {
+    const t = k / WING;
+    if (island) return [u, FLOOR + 3.55 + Math.abs(t * 2 - 1) ** 1.6 * 1.05, a - 0.1 + (c - a + 0.2) * t];
+    const o = p.edges[1] >= 0 ? t : 1 - t; // 0 at the outer side, 1 above the train
+    return [u, FLOOR + 3.2 + Math.sin(o * Math.PI * 0.5) * 1.35, p.edges[1] >= 0 ? a - 0.9 + (c - a + 1.0) * t : a - 0.1 + (c - a + 1.0) * t];
+  });
+}
+
+// How high the roof is above a platform there, for what hangs from it: that of the platforms, or the floor of the hall over them.
+function roofOver(s, platform, u, v) {
+  const { L } = s, { roof, high } = s.own?.file.shell ?? {};
+  if (!L.raised && Math.abs(u) < roofFrom(L)) return L.hall.y + DECK - FLOOR;
+  if (high !== undefined || roof) return typeof high === 'function' ? high(u, v) : high ?? 3.35; // as the camera takes it, see roomsOf()
+  const line = s.vault ? vaultOf(s).arch(u) : wing(L.platforms[platform], u), i = Math.max(1, line.findIndex((q) => q[2] > v)), [[, y0, v0], [, y1, v1]] = [line[i - 1], line[i]];
+  return y0 + (y1 - y0) * Math.max(0, Math.min(1, (v - v0) / (v1 - v0))) - FLOOR;
+}
+
 // Curved roofs over each platform, held by a row of posts.
 function* wingRoof(b, s) {
-  const { L } = s;
+  const { L } = s, N = WING;
   for (const [i, p] of L.platforms.entries()) {
-    const island = p.edges[0] >= 0 && p.edges[1] >= 0;
+    const island = islandOf(p), curve = (u) => wing(p, u);
     for (const { from, to, posts } of roofs(s)) {
       yield;
       const us = range(from, to, 6);
-      const N = 8;
-      const curve = (u) => {
-        const a = p.a(u), c = p.b(u);
-        return Array.from({ length: N + 1 }, (_, k) => {
-          const t = k / N;
-          if (island) return [u, FLOOR + 3.55 + Math.abs(t * 2 - 1) ** 1.6 * 1.05, a - 0.1 + (c - a + 0.2) * t];
-          const o = p.edges[1] >= 0 ? t : 1 - t; // 0 at the outer side, 1 above the train
-          return [u, FLOOR + 3.2 + Math.sin(o * Math.PI * 0.5) * 1.35, p.edges[1] >= 0 ? a - 0.9 + (c - a + 1.0) * t : a - 0.1 + (c - a + 1.0) * t];
-        });
-      };
       const rings = us.map(curve);
       const lifted = rings.map((r) => r.map(([x, y, z]) => [x, y + 0.14, z]));
       const uv = (r, k) => [[k * 0.8, us[r - 1]], [k * 0.8 + 0.8, us[r - 1]], [k * 0.8 + 0.8, us[r]], [k * 0.8, us[r]]].map(([v, u]) => [u, v]);
@@ -775,17 +789,20 @@ function* wingRoof(b, s) {
   }
 }
 
-// One big vault over tracks and platforms, as on the MRT.
-function* vaultRoof(b, s) {
-  const { L } = s;
-  const parts = s.kind === 'high' ? [[-L.long, L.long]] : [[-L.long, -roofFrom(L)], [roofFrom(L), L.long]];
-  const w0 = L.v0 - 1.1, w1 = L.v1 + 1.1, m = (w0 + w1) / 2, half = (w1 - w0) / 2;
-  const base = FLOOR + (s.st.sunken ? 4.9 : 3.3), rise = Math.min(5.2, half * 0.42);
-  const N = 14;
+// One big vault over tracks and platforms, as on the MRT: its line across them at u, `lift` metres outside.
+function vaultOf({ L, st }) {
+  const w0 = L.v0 - 1.1, w1 = L.v1 + 1.1, m = (w0 + w1) / 2, half = (w1 - w0) / 2, N = 14;
+  const base = FLOOR + (st.sunken ? 4.9 : 3.3), rise = Math.min(5.2, half * 0.42);
   const arch = (u, lift = 0) => Array.from({ length: N + 1 }, (_, k) => {
     const t = Math.PI * (k / N);
     return [u, base + Math.sin(t) ** 0.8 * rise + lift, m - Math.cos(t) * (half + lift * 0.6)];
   });
+  return { N, m, half, base, rise, arch };
+}
+
+function* vaultRoof(b, s) {
+  const { L } = s, { N, m, half, base, rise, arch } = vaultOf(s);
+  const parts = s.kind === 'high' ? [[-L.long, L.long]] : [[-L.long, -roofFrom(L)], [roofFrom(L), L.long]];
   for (const [from, to] of parts) {
     yield;
     const us = range(from, to, 12);
@@ -871,13 +888,15 @@ function cutWalls(b, s, wall = null) {
 }
 
 // The ticket hall: under the platforms of raised stations, a bridge above the tracks elsewhere.
+const DECK = -0.45; // the lower side of its floor
+const ceilingOf = ({ L: { raised, hall } }) => (raised ? -2 : hall.y + 3.3);
 function* hallShell(b, s) {
   const { L } = s;
   const { u: U, y } = L.hall;
   const raised = s.kind === 'high';
-  const top = raised ? -2.0 : y + 3.3;
+  const top = ceilingOf(s);
   b.use(C.concrete, KIND.concrete, { night: 0.2 });
-  b.box(-U, U, y - 0.45, y - 0.02, L.v0, L.v1, 'xXyzZ');
+  b.box(-U, U, y + DECK, y - 0.02, L.v0, L.v1, 'xXyzZ');
   b.use(s.color, KIND.paint, { night: 0.35 });
   b.box(-U - 0.03, U + 0.03, y - 0.34, y - 0.12, L.v0 - 0.03, L.v1 + 0.03, 'xXzZ');
   if (raised) {
@@ -1075,8 +1094,8 @@ function sign(t, list, part, [x, y, z], w, h, facing, slope = 0) {
   list.add(pts.map((p) => t.move(...p)), part);
 }
 
-// A board hanging from the roof, readable from both sides.
-function hanging(t, part, [x, y, z], w, h, axis, list = t.signs) {
+// A board hanging from the roof, readable from both sides. top(x, z): how high the roof is there, or the rods are 1.1 m long.
+function hanging(t, part, [x, y, z], w, h, axis, list = t.signs, top = () => y + h + 1.1) {
   const dark = list === t.signs ? PART.name : part, l = w / 2 + 0.03;
   list.hang(() => {
     for (const k of [-1, 1]) {
@@ -1088,7 +1107,7 @@ function hanging(t, part, [x, y, z], w, h, axis, list = t.signs) {
   }, () => {
     for (const k of [-0.38, 0.38]) {
       const p = axis === 'x' ? [x, z + k * w] : [x + k * w, z];
-      list.case(t.move, p[0] - 0.015, p[0] + 0.015, y + h, y + h + 1.1, p[1] - 0.015, p[1] + 0.015, dark);
+      list.case(t.move, p[0] - 0.015, p[0] + 0.015, y + h, top(...p), p[1] - 0.015, p[1] + 0.015, dark);
     }
   });
 }
@@ -1248,6 +1267,7 @@ function* platformInside(t) {
     }
     if (look.more) yield* piece(t, look.more, [0, FLOOR, 0], [0, 1], { p, end: L.long, level: i });
     // Boards above: where the trains go and when the next ones come.
+    const up = (x, z) => FLOOR + roofOver(s, i, x, z);
     for (const [e, f] of [[0, p.a], [1, p.b]]) {
       yield;
       if (p.edges[e] < 0) continue;
@@ -1260,10 +1280,10 @@ function* platformInside(t) {
         const d = dirs[n % dirs.length];
         const z = f(u) + k * 1.75;
         const y = FLOOR + 2.42;
-        if (n % 3 === 0) hanging(t, PART[`dir${d}`], [u, y, z], 2.7, 0.34, 'x');
-        else hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, y - 0.05, z], 1.8, 0.45, 'x', t.led);
+        if (n % 3 === 0) hanging(t, PART[`dir${d}`], [u, y, z], 2.7, 0.34, 'x', t.signs, up);
+        else hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, y - 0.05, z], 1.8, 0.45, 'x', t.led, up);
       }
-      for (const u of [0, -34, 34]) if (Math.abs(u) < L.long - 3) hanging(t, PART.name, [u, FLOOR + 2.45, f(u) + k * 1.2], 2.7, 0.34, 'z');
+      for (const u of [0, -34, 34]) if (Math.abs(u) < L.long - 3) hanging(t, PART.name, [u, FLOOR + 2.45, f(u) + k * 1.2], 2.7, 0.34, 'z', t.signs, up);
     }
   }
   // Stairs between the levels
@@ -1498,21 +1518,22 @@ function* hallInside(t) {
     }
   }
   if (look.more) yield* piece(t, look.more, mid, ahead, room);
+  const up = () => ceilingOf(s);
   if (!raised) {
     // Openings in the end walls for the stairs down to the platforms are left by the stairs' walls.
-    for (const q of L.stairs) hanging(t, PART[`dir${s.edges.find((e) => e.platform === q.platform)?.stops[0]?.d ?? 0}`], [Math.sign(q.u0) * (U - 0.7), y + 2.45, q.v], 2.4, 0.3, 'x');
+    for (const q of L.stairs) hanging(t, PART[`dir${s.edges.find((e) => e.platform === q.platform)?.stops[0]?.d ?? 0}`], [Math.sign(q.u0) * (U - 0.7), y + 2.45, q.v], 2.4, 0.3, 'x', t.signs, up);
   } else if (!s.passage) {
     for (const q of L.stairs) {
       const e = s.edges.filter((k) => k.platform === q.platform).flatMap((k) => k.stops);
       const d = e[q.u0 > 0 ? 0 : e.length - 1]?.d ?? 0;
-      hanging(t, PART[`dir${d}`], [q.u0 - Math.sign(q.u0) * 0.5, y + 2.5, q.v], 2.4, 0.3, 'x');
+      hanging(t, PART[`dir${d}`], [q.u0 - Math.sign(q.u0) * 0.5, y + 2.5, q.v], 2.4, 0.3, 'x', t.signs, up);
     }
   }
   // Ticket gates in front of every exit, with its sign.
   const name = (list, at, axis) => list.forEach((e, n) => {
     const own = s.own?.file.boards?.[e.board], most = (EXIT - 0.1 * (list.length - 1)) / list.length, [w, h] = own ? [2.9, 0.5] : [1.6, 0.64], small = Math.min(1, most / w);
     const [x, z] = at((n - (list.length - 1) / 2) * (most + 0.1), 0.6), part = own ? s.own.part(e.board) : PART[`exit${Math.min(3, all.indexOf(e))}`];
-    hanging(t, part, [x, y + (own ? 2.42 : 2.35), z], w * small, h * small, axis, own ? t.boards : t.signs);
+    hanging(t, part, [x, y + (own ? 2.42 : 2.35), z], w * small, h * small, axis, own ? t.boards : t.signs, up);
   });
   for (const { exits, at, axis } of gatesOf(s)) {
     yield;
@@ -1771,8 +1792,8 @@ function* underRooms(t) {
         const flat = us.slice(1).map((u1, i) => [us[i], u1]).filter(([u0, u1]) => u1 - u0 > 4.5 && Math.abs(u0 + u1) / 2 < L.long - 3);
         for (const [i, [u0, u1]] of flat.entries()) if (i % 2 === 0) sign(t, t.signs, i % 4 ? PART.name : PART[`dir${d}`], [(u0 + u1) / 2, F + 2.62, (f(u0) + f(u1)) / 2 + k * 0.2], 4.0, 0.5, k > 0 ? 'Z' : 'z', (f(u1) - f(u0)) / (u1 - u0));
       }
-      else for (const u of [-30, -12, 12, 30]) hanging(t, u % 4 ? PART.name : PART[`dir${d}`], [u, F + 2.5, f(u) + k * 1.4], 2.7, 0.34, 'z');
-      for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led);
+      else for (const u of [-30, -12, 12, 30]) hanging(t, u % 4 ? PART.name : PART[`dir${d}`], [u, F + 2.5, f(u) + k * 1.4], 2.7, 0.34, 'z', t.signs, () => R);
+      for (const u of [-24, 0, 24]) if (Math.abs(u) < L.long - 3) hanging(t, d ? [0, 0.5, 1, 1] : [0, 0, 1, 0.5], [u, F + 2.55, f(u) + k * 1.6], 1.8, 0.45, 'x', t.led, () => R);
     }
     if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
     // Escalators up to the street
@@ -1803,7 +1824,7 @@ function* underRooms(t) {
       if (!well) b.use(C.lamp, 0, { glow: 0.8 }).face([[x1 + k * 0.06, R - 1.4, z - w], [x1 + k * 0.06, R - 1.4, z + w], [x1 + k * 0.06, R - 0.02, z + w], [x1 + k * 0.06, R - 0.02, z - w]]);
       s.lifts.push({ x: x0, z, k, y: F, platform: st.stacked ? lv : 0 });
       const f = [0, 1, 2, 3].slice(0, Math.max(1, Math.min(2, s.exits.length)));
-      if (!well && !s.own?.file.hall) f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x'));
+      if (!well && !s.own?.file.hall) f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x', t.signs, () => R));
     }
   }
   void g;

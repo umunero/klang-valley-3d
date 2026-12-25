@@ -311,7 +311,7 @@ function boards({ place: { names, lines, ends, numbers }, stations, layouts, boa
 
 // face: which way people walk who read the front, as [along u, along v] of the frame. from: the point where people turn who read it.
 function signs(p) {
-  const { place, stations, layouts: [K, L], low, mid, top, high, parts, legs, doors, ends, signs: out } = p, { foot } = WELL;
+  const { place, stations, layouts: [K, L], parts, legs, doors, ends, signs: out } = p, { foot } = WELL;
   const narrow = (part) => (part.leg !== undefined && part.v1 - part.v0 < 4) || part.id === 'upper' || (part.platform !== undefined && !part.deep);
   const hang = (id, u, v, [a, c], front, back = [], [from, turn] = [], more = {}) => {
     const part = parts.find((q) => q.id === id), lines = Math.max(front.length, back.length), base = { part: id, f: part.f, u, v, floor: part.y, lines, wide: narrow(part) ? 2.3 : 2.9, ...more };
@@ -339,7 +339,6 @@ function signs(p) {
     }
     hang('platform', s * (foot + 0.5), 0, [-s, 0], ['high', 'out'], trains(0, 0, s, 0, s * foot));
   }
-  void low;
 
   // The hall below
   for (const [id, ...rest] of place.signs) hang(id, ...rest);
@@ -373,7 +372,6 @@ function signs(p) {
       hang(id, s * 13, by(s * 13), [s, 0], ['low'], mine(-s, s * 13)); // just before the head of the stairs
     }
   }
-  void [mid, top, high];
 }
 
 // ---------- what the guide says ----------

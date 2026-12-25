@@ -6,6 +6,7 @@ import { toWorld } from '../shared/station.js';
 import { Follow } from '../src/life/player.js';
 import { drawn } from './drawn.js';
 import { stations, world } from './place.js';
+import { rods } from './rods.js';
 import { play } from './walker.js';
 
 const CHEST = 1.2, HEAD = 1.6, STEP = 0.3;
@@ -158,27 +159,8 @@ export function behind({ low, high, passage }) {
     return bad;
   }
 
-  // The boards that hang on nothing: just above them there have to be two rods, which are gone when the board is. count: of all.
-  function loose() {
-    const bad = [];
-    let count = 0;
-    for (const { inner } of [stations.list[low.id], stations.list[high.id]]) {
-      for (const { position: o, userData: { hanging } } of inner.objects) {
-        hanging?.update(1, false); // the camera is far from all of them
-        for (const b of hanging?.boards ?? []) {
-          if (b.to - b.from < 24) continue; // only the writing on the back of another one
-          count++;
-          for (const k of [-0.76, 0.76]) {
-            const x = o.x + b.x + b.ax * (b.half - 0.035) * k, y = o.y + b.top + 0.02, z = o.z + b.z + b.az * (b.half - 0.035) * k;
-            around({ x, y, z }, 1);
-            const hit = seen(x - b.az * 0.1, y, z + b.ax * 0.1, x + b.az * 0.1, y, z - b.ax * 0.1);
-            if (hit?.what !== 'a sign') bad.push(`above a board ${b.half.toFixed(2)} m to each side at ${x.toFixed(1)}, ${y.toFixed(1)}, ${z.toFixed(1)}: ${hit?.what ?? 'nothing'}`);
-          }
-        }
-      }
-    }
-    return { bad, count };
-  }
+  // The boards that hang on nothing. count: of all.
+  const loose = () => rods([low, high], { around, seen });
 
   return { between, empty, shut, jumps, unseen, loose };
 }
