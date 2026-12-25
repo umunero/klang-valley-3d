@@ -111,3 +111,30 @@ test('two ways through one building, one behind the other', () => {
   assert.ok(hit(m, [129, 48, 131], [129, 48, 170]) > 1);
   assert.ok(hit(m, [129, 51, 131], [129, 51, 170]) < 1, 'the second one is lower');
 });
+
+test('a block that stands on posts is cut open, too, and none of its posts stands in the way', () => {
+  const raised = () => tile(block(100, 100, 150, 160, { h: 12, min: 8 })), way = [90, 130, 160, 130, 4, 0, 50.5], m = built(cut(raised(), way)), whole = built(raised());
+  const posts = (mesh) => { // how many there are: each has walls that go down to the ground
+    const at = new Set();
+    for (let i = 0; i < mesh.pos.length; i += 3) if (mesh.pos[i + 1] < 42) at.add(`${Math.round(mesh.pos[i] / 1.5)}, ${Math.round(mesh.pos[i + 2] / 1.5)}`);
+    return at.size;
+  };
+  assert.ok(posts(whole) >= 4 && posts(m) >= 2, `${posts(whole)} posts, now ${posts(m)}`);
+  for (let i = 0; i < m.idx.length; i += 3) {
+    const p = [0, 1, 2].map((k) => [0, 1, 2].map((c) => m.pos[m.idx[i + k] * 3 + c]));
+    // A triangle that begins below the roof of the way lies beside it
+    if (Math.min(...p.map((q) => q[1])) > 50.49) continue;
+    assert.ok(p.every((q) => q[2] <= 126.01) || p.every((q) => q[2] >= 133.99) || p.every((q) => q[0] > 149.9) || p.every((q) => q[0] < 100.1), `in the way: ${p.map((q) => q.map((v) => v.toFixed(1)))}`);
+  }
+  // Its roof is whole.
+  for (const z of [110, 130, 150]) assert.ok(Math.abs(hit(m, [120, 200, z], [120, 0, z]) - hit(whole, [120, 200, z], [120, 0, z])) < 1e-4, `the roof at ${z}`);
+});
+
+test('a way is found in every tile that it leads through, not only in the one where it begins', () => {
+  const west = tile(block(960, 100, 1010, 160)), east = { ...tile(block(-20, 100, 30, 160)), tx: 4, ox: OX + 1000 }, way = [900 + OX, 130 + OZ, 1100 + OX, 130 + OZ, 3, 46, 50];
+  for (const t of [west, east]) {
+    const before = t.buildings.length;
+    mend(t, [{ through: [way] }]);
+    assert.ok(t.buildings.length > before, `nothing happens in tile ${t.tx}`);
+  }
+});

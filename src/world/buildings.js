@@ -187,11 +187,13 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
 
     // Posts under roofs and under buildings that a road passes through.
     if (b.min > 2) {
-      const w = style === STYLE.canopy ? 0.13 : 0.35;
+      if (b.from !== undefined) continue; // over a way on foot
+      const w = style === STYLE.canopy ? 0.13 : 0.35, [mx, mz] = b.whole ? middle(outer) : [cx, cz], back = b.whole ? 1 : 0.7;
       const every = Math.max(2, Math.ceil(outer.length / 24) * 2);
       for (let i = 0; i < outer.length; i += every) {
-        const l = Math.hypot(cx - outer[i], cz - outer[i + 1]) || 1;
-        const x = outer[i] + ((cx - outer[i]) / l) * 0.7, z = outer[i + 1] + ((cz - outer[i + 1]) / l) * 0.7;
+        const l = Math.hypot(mx - outer[i], mz - outer[i + 1]) || 1;
+        const x = outer[i] + ((mx - outer[i]) / l) * back, z = outer[i + 1] + ((mz - outer[i + 1]) / l) * back;
+        if (b.whole && ![[-w, -w], [w, -w], [w, w], [-w, w]].every(([p, q]) => inside(outer, x + p, z + q))) continue;
         block(face, x, z, w, w, 1, 0, terrain.at(ox + x, oz + z) - 0.3, bottom, [205, 205, 200], false);
       }
     } else if (b.h > TALL && area > 260 && (style === STYLE.office || style === STYLE.condo) && crown(face, outer, area, cx, cz, top, b.h, color, plain)) {
@@ -341,6 +343,15 @@ function pitchedRoof(face, f, top, wall, tiles) {
   face([at(u1, v1, eave), at(u1, v0, eave), r1], tiles, TILED);
   face([at(u0, v0, eave), at(u0, v1, eave), r0], tiles, TILED);
   face([at(u0, v0, eave), at(u1, v0, eave), at(u1, v1, eave), at(u0, v1, eave)], wall, PLAIN);
+}
+
+function middle(r) {
+  let x = 0, z = 0;
+  for (let i = 0; i < r.length; i += 2) {
+    x += r[i];
+    z += r[i + 1];
+  }
+  return [(x / r.length) * 2, (z / r.length) * 2];
 }
 
 function inside(r, x, z) {

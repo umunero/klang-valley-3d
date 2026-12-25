@@ -202,7 +202,7 @@ export function mend(tile, sites = SITES) {
         });
       }
     }
-    const ways = site.through?.filter(near) ?? [];
+    const ways = site.through?.filter(([ax, az, bx, bz]) => Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(az, bz) > z0 && Math.min(az, bz) < z1) ?? [];
     if (ways.length) through(tile, ways);
     if (site.yellow && near(site.yellow)) {
       const [x, z, r, width] = site.yellow, here = (px, pz) => within(px, pz)([x, z, r]);
