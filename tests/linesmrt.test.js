@@ -7,6 +7,7 @@ import test from 'node:test';
 import { FLOOR, STAIR } from '../shared/station.js';
 import { knowLine, ownOf } from '../src/stations/index.js';
 import kajang from '../src/stations/lines/kajang.js';
+import connaught from '../src/stations/lines/kajang-connaught.js';
 import dark from '../src/stations/lines/kajang-dark.js';
 import kwasa from '../src/stations/lines/kajang-kwasa.js';
 import { facing, heightAt, sectionOf } from '../src/stations/lines/mrt/body.js';
@@ -27,8 +28,9 @@ const BLACK = 0x1c1f22, TILE = 0x50545a, BAND = 0xc9c7c0, GREY_BAND = 0x9fa1a4;
 // Eight stations below ground have walls of their own: a small file with the look of the line and one or two colours changed. One file is
 // for three stations (white walls).
 const SMALL = { PY20: ampang, PY22: conlay, PY18: hospital, PY16: sentul, PY17: white, PY19: white, PY21: white, PY24: sowlin };
-// Three stations of the Kajang Line have halls of their own: green columns at Kwasa Damansara, a dark floor at Kota Damansara and Phileo Damansara.
-const SMALL_KG = { KG04: kwasa, KG06: dark, KG12: dark };
+// Four stations of the Kajang Line have halls of their own: green columns at Kwasa Damansara, a dark floor at Kota Damansara and Phileo Damansara,
+// blue columns at Taman Connaught.
+const SMALL_KG = { KG04: kwasa, KG06: dark, KG12: dark, KG26: connaught };
 // And one raised station of the Putrajaya Line has a hall of its own: pale floor and white walls at Jinjang.
 const SMALL_HALL = { PY11: jinjang };
 // And three have seats of their own on the platform: orange and blue blocks at Sri Damansara Barat, red and amber at Kepong Baru, blue and yellow at Sri Delima.
@@ -326,4 +328,14 @@ test('the underside of the roof of a raised Kajang station is dusty pink near bo
   assert.equal(painted(built('PY14', undefined, putrajaya), pink, 'outer').length, 0, 'no pink at Putrajaya');
   const slope = { shape: 'gable', eave: 3.9, ridge: 5.9, skylight: 1.0, over: 0.55 }, { pts } = sectionOf(s.L, slope);
   assert.ok(corners.every((c) => c[1] <= heightAt(pts, c[2]) + 0.01), 'under the roof');
+});
+
+test('Taman Connaught has steel blue thin columns and pale blue-grey big ones in its hall, no brass, and the stripes and the path of the line', () => {
+  const s = built('KG26', undefined, connaught), tulips = s.stands.filter((q) => SQUARE(q, 0.78)), thin = s.stands.filter((q) => SQUARE(q, 0.5));
+  assert.ok(tulips.length >= 2 && thin.length >= 4, `${tulips.length} big columns, ${thin.length} thin ones`);
+  assert.ok(painted(s, 0xb6c4cf).length > 0 && painted(s, 0x6c8fa8).length > 0, 'the blue columns are drawn');
+  assert.equal(painted(s, 0xb0a07f).length, 0, 'no brass');
+  assert.ok(painted(s, 0x70727a).length > 0, 'the stripes of the floor stay');
+  assert.ok(painted(s, 0xe0c24a).length >= 16, 'the yellow path stays');
+  for (const key of ['signs', 'seat', 'platform', 'shell', 'entrances', 'room']) assert.equal(connaught[key], kajang[key], `${key} is the line's`);
 });

@@ -7,7 +7,7 @@ take it for a look: it only loads `lines/*.js`).
 Round 2 (the second part of the same day: floors without the blue light, columns, path, small files) is part of every section below. Stations with a file of their own keep it: Muzium Negara, Pasar Seni, Merdeka, Bukit Bintang, Tun Razak Exchange, Cochrane, Bandar Utama.
 
 Round 3 (the same day, 14:00 to 15:00: single stations from photos, the exit board at PY15, the entrance of Cochrane) is described in
-section 3 under "Round 3". Eight small files are new or changed, and `kajang.js` and `putrajaya.js` export the pieces they use.
+section 3 under "Round 3". Nine small files are new or changed, and `kajang.js` and `putrajaya.js` export the pieces they use.
 
 In this game the two lines have **no station in common**. Each station has one code, `KG..` or `PY..` (Kwasa Damansara is two stations,
 KG04 and PY01). So `lines: ['KG']` and `lines: ['PY']` is enough.
@@ -155,6 +155,7 @@ walls of a hall in two colours) and `seatBlocks(front, back)` (the platform seat
 | `kajang.js` (every raised KG station) | all 22 | Roof: the underside is **dusty pink** over the outer half of each slope (`eaveUnder` of `roofOver`) and pale grey in the middle (five photos: Taman Connaught, Bandar Tun Hussein Onn, Bukit Dukung, Sungai Jernih, Stadium Kajang) |
 | `kajang-kwasa.js` | KG04 Kwasa Damansara | Hall: thick (0.9 m) round columns in pale olive green, a plain grey floor, no stripes |
 | `kajang-dark.js` | KG06 Kota Damansara, KG12 Phileo Damansara | Hall: a dark polished floor, no light stripes |
+| `kajang-connaught.js` | KG26 Taman Connaught | Hall: the thin round columns are steel blue, the big ones pale blue-grey (not brass and pale grey) |
 | `putrajaya-jinjang.js` | PY11 Jinjang | Hall: a pale floor with a **dark** path for blind people, white columns and walls |
 | `putrajaya-white.js` | PY17 Titiwangsa (new), PY19, PY21 | Below ground: white walls, dark ceiling |
 | `putrajaya-sowlin.js` | PY24 Chan Sow Lin | Below ground: white walls, a red-orange ceiling |
@@ -163,7 +164,7 @@ walls of a hall in two colours) and `seatBlocks(front, back)` (the platform seat
 | `putrajaya-blue.js` | PY12 Sri Delima | Platform seats: blue blocks with yellow ones behind |
 
 Looked at in the game (by day, level high, from 3 to 6 m): the pink roof at KG27 (two colours tried: a rose that is lighter and bluer than it
-is in the photos, because the warm light of the game turns a plain pink into terracotta), the hall of KG04 (two views) and of KG12 (two views), the hall of PY11 (two
+is in the photos, because the warm light of the game turns a plain pink into terracotta), the hall of KG04 (two views), of KG12 (two views) and of KG26 (two views), the hall of PY11 (two
 views), the platform of PY06, and the platform of PY17 and PY24 below ground. Not looked at in the game, only tested: PY10, PY12 (same code as
 PY06 with other colours), KG06 (same file as KG12).
 
@@ -186,7 +187,8 @@ than the usual one on weak devices, counted on the inside). Numbers after round 
 | Station | Triangles |
 | --- | --- |
 | KG35 (raised) | 9,498 / 7,200 / 7,544 |
-| KG34 (raised, the heaviest) | 11,754 / 9,328 / 10,126 |
+| KG34 (raised) | 11,754 / 9,328 / 10,126 |
+| KG26 Taman Connaught (raised, the heaviest, round 3) | 12,118 / 9,658 / 10,386 |
 | KG22 Maluri (below) | 7,348 / 7,348 / 7,456 |
 | PY01 (raised) | 9,410 / 7,706 / 8,382 |
 | PY07 (raised) | 11,480 / 9,552 / 10,042 |
@@ -199,7 +201,7 @@ Round 2 added 870 to 1,370 triangles at a raised station (the columns, the path,
 there already), 570 at PY15, and 76 below ground (the grey band). Most above usual: +1,994 at PY15 (the limit is 5,000). On weak devices
 the most above usual is +468 at PY20, below ground (the limit is 1,500).
 
-Round 3 (inside, high / weak devices, above usual): KG04 9,860 / 7,544 (+1,492, weak -824), KG12 10,998 / 8,672 (+1,678, weak -648), PY11
+Round 3 (inside, high / weak devices, above usual): **KG26 12,118 / 9,658 (+1,732, weak -728; now the heaviest station)**, KG04 9,860 / 7,544 (+1,492, weak -824), KG12 10,998 / 8,672 (+1,678, weak -648), PY11
 9,586 / 7,740 (+1,634, weak -212), PY06 9,754 / 7,906, PY10 9,592 / 7,760, PY12 8,752 / 7,148, PY17 and PY24 7,908 (+452, weak +452). The
 seats of PY06, PY10 and PY12 weigh the same as the red ones. The most above usual is still PY15 (+1,994, limit 5,000); on weak devices
 still PY20 (+468, limit 1,500). The frame at PY15 is outside (not counted by the test): three boxes.
@@ -210,11 +212,11 @@ and mine are flat boxes.
 
 ## 5. Checked, and not checked
 
-Checked (25 December 2026, after round 3: `npm test` 502 tests pass, `npm run build` works):
+Checked (25 December 2026, after round 3: `npm test` 504 tests pass, `npm run build` works):
 
 - `tests/lines.test.js` and `tests/linesparts.test.js`: every raised, ground, below and stacked kind with both looks, the triangle limits,
   people in and out by every exit, nothing to walk through, one look per line id (or per code).
-- `tests/linesmrt.test.js` (35 tests, round 1 had 11): every KG and PY station gets the look of its line or the small file of its code;
+- `tests/linesmrt.test.js` (36 tests, round 1 had 11): every KG and PY station gets the look of its line or the small file of its code;
   the roof pieces of `mrt/body.js`; a black **chevron at every door** below ground on the floor of its **own level**; **no dark tile over
   the stairs** at the Kajang stations, also on weak devices; the six small files change the colour of the walls (green, red-brown with a
   copper ceiling, orange, white, a brown timber ceiling) and leave all the rest to the line; a **grey band** under the chevrons below ground,
@@ -227,7 +229,7 @@ Checked (25 December 2026, after round 3: `npm test` 502 tests pass, `npm run bu
   on **both levels** (looked at for the first time: white panels, grey band with chevrons, orange timber at the ways up), PY19 Raja Uda
   and PY18 Hospital Kuala Lumpur (the platform, once). **By night** (21:00): KG27 and PY14 (hall, platform). On level **lowest** by day: KG27 and PY14 (hall, platform): the columns and the path stay,
   the fans and the finer stripes go.
-- Round 3 tests: the columns of Kwasa Damansara and the dark floor of Kota Damansara and Phileo Damansara; the hall of Jinjang; the
+- Round 3 tests: the columns of Kwasa Damansara and Taman Connaught and the dark floor of Kota Damansara and Phileo Damansara; the hall of Jinjang; the
   frame behind the exit board at PY15 (fails when `nameFrames` is taken out: checked); the seat colours of PY06, PY10, PY12 (and red at
   PY14); the walls and ceilings of PY17 and PY24; the pink under the eaves of the roof of a Kajang station on both slopes, and none at Putrajaya
   (fails without the colour: checked); and that every station of both lines still gets the file of its code.
