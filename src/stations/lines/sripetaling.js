@@ -16,19 +16,17 @@ const RED_LED = 0xff3a2a;
 const FLAPS = gates('flap', { body: 0xc9cfd2, top: 0x2a2d31, wing: 0xb3203a, fence: 'glass', rail: STEEL });
 const along = (a, b, step) => Array.from({ length: Math.ceil((b - a) / step) + 1 }, (_, i) => Math.min(b, a + i * step));
 
-// The gates, and over them a dark box on two rods from the ceiling, with a red lit slot and red letters, readable from both sides.
+// The gates, and over them a dark box right under the ceiling (so it does not hide the exit board behind it), with a red lit slot and red letters,
+// readable from both sides.
 function* gatesAndSign(t, facts) {
   yield* FLAPS(t, facts);
   const { b, plain, L } = t, { wide, from, to } = facts;
-  const top = L.raised ? -2.05 - L.hall.y : 3.28, z = (from + to) / 2, x = wide / 2 - 0.3, y = top - 0.95;
+  const top = L.raised ? -2.05 - L.hall.y : 3.28, z = (from + to) / 2, x = wide / 2 - 0.3, y = top - 0.36;
   b.use(DARK, KIND.paint, HALL).box(-x, x, y, y + 0.34, z - 0.09, z + 0.09);
   b.use(RED_LED, KIND.screen, { glow: 0.95 });
   b.box(-x + 0.06, x - 0.06, y + 0.03, y + 0.07, z + 0.09, z + 0.096, 'Z').box(-x + 0.06, x - 0.06, y + 0.03, y + 0.07, z - 0.096, z - 0.09, 'z');
   t.sign('led', 0, y + 0.09, z + 0.1, 2, 0.25);
   t.sign('led', 0, y + 0.09, z - 0.1, -2, 0.25);
-  if (plain) return;
-  b.use(STEEL, KIND.steel, HALL);
-  for (const k of [-1, 1]) b.box(k * (x - 0.4) - 0.015, k * (x - 0.4) + 0.015, y + 0.34, top, z - 0.015, z + 0.015, 'xXzZ');
 }
 
 // One long vault over the tracks and both platforms. Dark panels below, white ribbed sheet above, a strip of glass along the top,
@@ -109,12 +107,17 @@ export const roofOf = ({ sheet = [0xe6e9ea, KIND.ribs], under = 0x80868c, band =
     }
     // Columns under the vault where the usual posts stand (so benches and boards keep away): square and pale, as along the platforms in the
     // photos. At the outer edge of a platform at the side; on an island two, a metre in from its edges.
+    // None within 4 m of the head or the foot of a stair: there people walk. Each one is solid up to 1.2 m (the camera stops at higher walls).
     b.use(0xc8ccce, KIND.paint, { night: 0.5 });
-    for (const p of L.platforms) {
+    for (const [i, p] of L.platforms.entries()) {
       const island = p.edges[0] >= 0 && p.edges[1] >= 0, side = p.edges[1] >= 0 ? 1 : -1;
+      const nearStair = (u) => L.stairs.some((q) => q.platform === i && u >= Math.min(q.u0, q.u1) - 4 && u <= Math.max(q.u0, q.u1) + 4);
       for (const u of posts) {
+        if (nearStair(u)) continue;
         for (const z of (island ? [p.a(u) + 1.0, p.b(u) - 1.0] : [(side > 0 ? p.a(u) : p.b(u)) + side * 0.3]).map(offSlot)) {
           b.box(u - 0.25, u + 0.25, FLOOR, ceilingAt(u, z) + 0.1, z - 0.25, z + 0.25, 'xXzZ');
+          tools.wall(u - 0.25, z, u + 0.25, z, FLOOR, FLOOR + 1.2);
+          tools.wall(u, z - 0.25, u, z + 0.25, FLOOR, FLOOR + 1.2);
         }
       }
       yield;

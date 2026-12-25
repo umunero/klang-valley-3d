@@ -59,12 +59,14 @@ export const moreOf = (look = {}) => together(columns({ kind: 'round', color: BL
 // columns, the steel arches (a colour or null, over every n-th column), whether there is a strip of glass at the top, and the kind of surface of the sheet (`skin`: corrugated, or cloth).
 export const roofOf = (o = {}) => {
   const { top = [0x8e969b, 0x6b757b], under = 0xa3abaf, band = BLUE, columns = BLUE, arches = GREEN, every = 2, strip = true, thick = 0.12, skin = KIND.ribs } = o;
-  return function* roof({ b, g, L, posts, plain }) {
+  return function* roof(tools) {
+    const { b, g, L, posts, plain, wall } = tools;
     const raised = L.raised, first = -L.long + 1.5, last = L.long - 1.5;
     const away = raised ? 0 : Math.max(...L.stairs.map((q) => Math.abs(q.u1))) - 1;
     const spans = raised ? [[first, last]] : [[first, -away], [away, last]];
-    for (const p of L.platforms) {
+    for (const [pi, p] of L.platforms.entries()) {
       const island = p.edges[0] >= 0 && p.edges[1] >= 0, side = p.edges[1] >= 0 ? 1 : -1; // side: from the outer edge towards the train
+      const nearStair = (u) => L.stairs.some((q) => q.platform === pi && u >= Math.min(q.u0, q.u1) - 4 && u <= Math.max(q.u0, q.u1) + 4);
       const N = raised ? (plain ? 4 : 8) : island ? 2 : 1; // on the ground an island has a V, so it needs a ring in the middle
       for (const [from, to] of spans) {
         yield;
@@ -112,6 +114,11 @@ export const roofOf = (o = {}) => {
           const m = (p.a(u) + p.b(u)) / 2, v = island ? m : (side > 0 ? p.a(u) : p.b(u)) + side * 0.16;
           const crown = island ? at(u, 0.5)[1] : at(u, 0)[1];
           b.use(columns, KIND.paint, { night: 0.5 }).tube([u, FLOOR, v], [u, crown - 0.06, v], 0.15, 0.15, plain ? 5 : 8, false);
+          // Solid up to 1.2 m (the camera stops at higher walls), but not within 4 m of the head or the foot of a stair: there people walk.
+          if (!nearStair(u)) {
+            wall(u - 0.15, v, u + 0.15, v, FLOOR, FLOOR + 1.2);
+            wall(u, v - 0.15, u, v + 0.15, FLOOR, FLOOR + 1.2);
+          }
           if (!arches || !raised || plain || i % every) continue;
           b.use(arches, KIND.steel, { night: 0.4 });
           for (let k = 0; k < 6; k++) {
