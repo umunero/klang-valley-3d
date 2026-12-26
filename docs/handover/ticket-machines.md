@@ -18,7 +18,7 @@ the gates. Whoever followed the arrow came to the platform without having seen o
 | "Buy a token at the machine, or have your card ready". A ticket at the Shah Alam Line and the KLIA Transit | `buy()` in `src/transit/guide.js` |
 | On a practice trip the arrow waits at the machine until the token is bought, then it goes on at once. Whoever pays by card is led straight to the gates and hears nothing of a machine. On the KLIA Transit that is everybody, because there the lesson lets them tap a card at the gate. Whoever walks through the gates without a token is led on, too, and never sent back | `unpaid` in `src/ui/coach.js` (`true`: wait, `false`: lead past it, `null`: not known), `lead()` in `guide.js` |
 | How to buy a token (1 Choose where to go, 2 Pay, 3 Take the token) hangs over the machines of the Kelana Jaya Line. It hung behind the gates before | `tickets({ steps })` |
-| Whoever only changes trains behind the same gates is not told to buy anything, also where the game leads them over the street | `pays()` in `guide.js` |
+| Whoever only changes trains behind the same gates is not told to buy anything, also where the game leads them over the street. Whoever only walks through a station to the train of another one is not led to its machine | `pays()` in `guide.js` |
 
 **Everything there is low**: 1.80 m in the look of a line, 1.85 m the usual machines. Only boards that hang freely are higher. Behind the gates
 people turn to the stairs, and the camera swings over the machines. With a band and a board up to 2.40 m it jumped closer too often. Over all
@@ -43,7 +43,7 @@ steps in the order of the game now. Before, no test could see this.
 
 ## What was checked
 
-- All tests, 1,091 of them, and `npm run build`. New are `tests/tickets.test.js` and parts of `linesparts`, `lines` and `coach`: at each of the
+- All tests, 1,092 of them, and `npm run build`. New are `tests/tickets.test.js` and parts of `linesparts`, `lines` and `coach`: at each of the
   296 doors the machines stand before the gates, nobody walks into them, the arrow comes to them, and the way in and out stays free.
 - In the real game, in a hidden Chrome, a robot that presses the keys of a player followed the arrow from the street to the exit. No error:
 
@@ -67,7 +67,10 @@ steps in the order of the game now. Before, no test could see this.
 - `npm run check:devices`, 26 December, 12:32: no error on any of the eight imitated devices. How smooth it was says nothing, because another program was
   busy on the same computer. It was not compared with `main`, and none of its places is a hall with these machines.
 - After `main` was joined (`9f053de`), the lesson once more in the real game with `node scripts/practise.mjs`: Bangsar to KL Sentral; Semantan to Bangsar on a screen of
-  320 by 568, with a token for each of the two trains; Taman Jaya to Asia Jaya without a graphics chip. All three arrived without an error.
+  320 by 568, over Pasar Seni with one token; Taman Jaya to Asia Jaya without a graphics chip; KL Sentral to Semantan and Muzium Negara to Bangsar, both with the way on
+  foot between the two stations. All five arrived without an error.
+- **The last of these found a fault of this branch, and it is mended:** KL Sentral to Semantan begins with the walk to Muzium Negara, and the token is bought there. But the
+  arrow led to a machine of KL Sentral and stayed there for ever. There is a test for it now.
 
 **Not checked:** a real phone or tablet, Safari, Firefox.
 
@@ -84,7 +87,7 @@ Everything stands in [lesson.md](lesson.md), with what one sees, where it is in 
 ## Joining it
 
 `main` is in it up to `9f053de`. With the pull requests 59, 60, 62 and 65 it joins without a conflict. Together with 65 (`bukitbintang-mrt`,
-`c07256f`) all 1,374 tests pass and the build is good.
+`c07256f`) all 1,375 tests pass and the build is good.
 
 With **63** (the guide) it clashes at three places. Both sides are wanted there:
 

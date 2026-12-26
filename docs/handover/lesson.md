@@ -9,10 +9,12 @@ order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue 
 | [1](#1-the-practice-machine-does-not-know-that-two-stations-can-have-the-same-name) | The practice machine does not know that two stations can have the same name | small | yes |
 | [2](#2-wrong-train-after-a-missed-stop) | "Wrong train" after a missed stop | small | yes |
 | [3](#3-buy-the-token-where-there-is-no-token) | "Buy the token" where there is no token | very small | yes |
-| [4](#4-just-off-the-train-the-lesson-shows-the-first-station-for-a-moment) | Just off the train, the lesson shows the first station for a moment | very small | yes |
+| [4](#4-just-off-the-train-the-lesson-shows-an-old-step-for-a-moment) | Just off the train, the lesson shows an old step for a moment | very small | yes |
 | [5](#5-who-starts-the-guide-in-the-hall-passes-no-machine) | Who starts the guide in the hall passes no machine | small | needs this branch |
 | [6](#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine) | Between KL Sentral and Muzium Negara the arrow does not stop at a machine | small | needs this branch |
 | [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | big | yes, but only here the arrow can stop at a machine |
+| [8](#8-the-practice-trip-can-take-another-way-than-the-lesson) | The practice trip can take another way than the lesson | small | yes |
+| [9](#9-at-muzium-negara-the-arrow-leads-into-a-railing) | At Muzium Negara the arrow leads into a railing | very small | yes |
 
 ## Begin
 
@@ -26,11 +28,14 @@ node scripts/practise.mjs Bangsar "KL Sentral"
 
 [practise.mjs](../../scripts/practise.mjs) is new. It plays a practice trip like a person: it types From and To, reads the lesson, buys the token, follows
 the arrow with the keys, takes the train and walks out to the street. It prints every word of the guide and of the lesson and takes a picture when
-something new is on the screen. Point 4 was found with it, and point 7 was looked at again. Nothing has to be built before.
+something new is on the screen. Points 4, 8 and 9 were found with it, points 6 and 7 were looked at again. Nothing has to be built before.
 
 - It needs no graphics chip. With the chip switched off, Taman Jaya to Asia Jaya took three minutes on the PC
   (`SOFTWARE=1`, and `--level=lowest --size=480x360 --seconds=300`). Nobody has tried it in the cloud yet.
 - After about 25 seconds the game asks a slow computer whether it wants to leave the 3D city, and everything waits for the answer. The tool stays in the city.
+- When something stands between the person and the arrow, the tool steps aside and says so: "stands against something 5.1 m before the point of the arrow".
+  That is a fault of the way, see point 9.
+- When Chrome dies, for example because the memory is full, the tool ends with "Chrome is gone." It does not wait for ever.
 
 ## The faults
 
@@ -74,17 +79,26 @@ token of Rapid KL does not work there, and the button says "Buy the token" again
 
 **Done when** `tests/coach.test.js` asks for the button of all three.
 
-### 4. Just off the train, the lesson shows the first station for a moment
+### 4. Just off the train, the lesson shows an old step for a moment
 
-**What one sees:** one gets off at KL Sentral. For a quarter of a second the lesson says "Go into Bangsar station", while the guide says "Leave KL Sentral by
-exit A". It does not happen every time.
+**What one sees:** one gets off at KL Sentral, coming from Bangsar. For a quarter of a second the lesson says "Go into Bangsar station". Then it is right: "Go
+out through the gate". It does not happen every time.
 
-**Why:** in the first picture after the train the game does not know where the person is, or the guide has not gone on to the next part of the trip. The guide
-leaves this one picture out (`stepping` in `update()`), the lesson does not. It looks four times a second. When that is just this picture, `stepAt()` in
-`lesson.js` gives the first step of the whole trip. With 60 pictures a second that is about one time in 15, on a slow device much more often. High
-stations do not show it, because there the lesson waits until it knows more.
+**Why:** the first two pictures after the train are not right yet. Measured picture by picture:
 
-**Done when** the lesson leaves the same picture out, and a test asks `stepAt()` with the guide still at the ride and the person already out of the train.
+| Picture after the train | KL Sentral, Asia Jaya (high) | Maluri (below ground) |
+| --- | --- | --- |
+| the first | "Find the platform to Gombak": the game still holds the station where one got on | "Go into Cochrane station" |
+| the second | "Go into Bangsar station" | "Go into Cochrane station" |
+| from the third on | right | right |
+
+The guide leaves the first picture out on purpose (`stepping` in `update()` of `guide.js`), so in the second one it is still at the ride. Then `stepAt()` in
+`lesson.js` gives a step from before the ride. The lesson looks four times a second (`update()` in `coach.js`), and what it sees stays until it looks again. With 60
+pictures a second that is about one time in 8, on a slow device more often.
+
+**What to do** (an idea, not tried): keep the step as long as the guide is at a ride and nobody sits in a train, `guide.leg.kind === 'ride' && !at.ride`.
+
+**Done when** a test gets off a train at a high station and at one below ground, and the lesson looks in both of these pictures.
 
 ### 5. Who starts the guide in the hall passes no machine
 
@@ -98,24 +112,33 @@ for both.
 
 ### 6. Between KL Sentral and Muzium Negara the arrow does not stop at a machine
 
-**What one sees:** Semantan to Bangsar in the lesson. At the change it says "Buy a token, RM1.10: This is a new trip with its own fare, so you pay again". Before
-the gates of the LRT there is no machine, and the arrow leads straight through. The other way, Bangsar to Semantan, there are machines at the south wall of Muzium
-Negara, but the arrow does not stop there either.
+**What one sees:** played in both directions on 26 December, with a token.
 
-**Where:** the way stands in `src/transit/walks/klsentral.js` (the part `gates`), its look in `src/stations/klsentral/link.js` (`gateway()`). The arrow stops at every
-point of a way that has `tickets: true`, see `toShop()` in `guide.js`. The ways on foot have no such point.
+- KL Sentral to Semantan: before the gates of the MRT the lesson says "Buy a token, RM1.30". The arrow leads straight through the gates, and the trip goes on
+  without a token.
+- Muzium Negara to Bangsar: the pictures "Buy a token, RM1.10" and "Go in through the gate" come up on the stairs of Muzium Negara, but there one only walks
+  through. Before the gates of the LRT, where the token is needed, no picture comes and no machine stands.
+
+**Where:** the way stands in `src/transit/walks/klsentral.js` (the part `gates`), its look in `src/stations/klsentral/link.js` (`gateway()`).
+
+- `lead()` in `guide.js` holds the arrow at the first point of a way that has `tickets: true`, as long as `game.unpaid()` is true. On a way on foot the points
+  come from `walkOn()`, and none of them is a machine.
+- The six machines of Muzium Negara (`src/stations/muziumnegara/hall.js`) stand in the west hall, on the side of the streets. Whoever comes from KL Sentral goes through
+  the gates at the other end and never sees them.
+- The pictures come from `goDown()` in `travel.js`, see point 7. It has to ask from which station the train leaves, as `pays()` in `guide.js` does now.
 
 **Not known:** where the real machines stand between the two stations. The owner may have a photo.
 
-**Done when** the arrow stops at a machine in both directions until the token is bought, and goes past it for a card.
+**Done when** in both directions the arrow stops at a machine of the station where the train leaves, until the token is bought, and goes past it for a card.
 
 ### 7. Halls below ground: the lesson is ahead of the person
 
-Seven halls below ground can be walked through. Played on 26 December, with a token, from Merdeka to Cochrane and back.
+Eight halls below ground can be walked through. Played on 26 December, with a token, from Merdeka to Cochrane and back. The lesson is older than these halls: over
+`pass()` in `src/ui/coach.js` it still says that the city has none below ground.
 
 **What one sees:**
 
-| | KLCC, Cochrane, Tun Razak Exchange, Bukit Bintang (KG18A) | Merdeka, Pasar Seni, Muzium Negara |
+| | KLCC, Cochrane, Tun Razak Exchange (KG20 and PY23), Bukit Bintang (KG18A) | Merdeka, Pasar Seni (KG16), Muzium Negara |
 | --- | --- | --- |
 | The practice pictures of the machine and of the gate | come up on the stairs in the street, before one has seen the hall | the same |
 | The lesson in the hall, before the gates | "Find the platform to …" | the same |
@@ -125,7 +148,7 @@ Seven halls below ground can be walked through. Played on 26 December, with a to
 **Why:**
 
 1. `goDown()` in `src/transit/travel.js` asks for the pictures (`game.gates('in')`) before it opens the hall. After them the lesson takes the token and the gate as done.
-2. In the first four halls `where()` in `src/transit/guide.js` says `platform: true` for everybody, also in the hall. The other three have a way on foot to another
+2. In the first five halls `where()` in `src/transit/guide.js` says `platform: true` for everybody, also in the hall. The other three have a way on foot to another
    station, and that knows on which side of the gates one is (`travel.foot.gates`).
 3. The arrow comes from `next()` in `src/stations/hall.js`, or from `walkOn()` in `guide.js` where there is a way on foot. The gates stand in the plan of each hall
    (`gates`). The machines do not: they are only drawn, by the code of the look. Their places have to go into the plan first.
@@ -134,7 +157,49 @@ Seven halls below ground can be walked through. Played on 26 December, with a to
 begin with one of the others.
 
 **Done when** the pictures come up at the machine and at the gate, the words of the lesson and of the guide change behind the gates and not before, and the arrow
-stops at a machine for a token. A test for each of the seven halls.
+stops at a machine for a token. A test for each of the eight halls.
+
+### 8. The practice trip can take another way than the lesson
+
+**What one sees:** Semantan to Bangsar. The lesson teaches: Kajang Line to Muzium Negara, on foot to KL Sentral, Kelana Jaya Line, and one pays twice. "Practise it in
+3D" leads over Pasar Seni, with one token.
+
+**Why:** `walk()` in `src/ui/learn.js` plans the trip again with the trains that run now, and takes the first way with the same lines in the same order. It does not look
+where one changes.
+
+**How often:** 100,169 trips by chance, between 7:00 and 21:00. 1,596 of them (1.6 %) led another way than the one that was taught, 302 of these with another number
+of tickets. (In 8,170 there was no way with the same lines, and the one that was taught is taken. That is right.)
+
+| Trip | The lesson changes at | The practice changes at |
+| --- | --- | --- |
+| Semantan to Bangsar | Muzium Negara and KL Sentral | Pasar Seni |
+| Kwasa Sentral to Conlay | Kwasa Damansara | Tun Razak Exchange |
+| Chan Sow Lin to Wawasan | Masjid Jamek | Putra Heights |
+| Bandar Tasik Selatan to Kentonmen | Chan Sow Lin | Sungai Besi |
+| Hang Tuah to Sungai Jernih | Maluri | Plaza Rakyat and Merdeka |
+
+**Done when** also the stations where one gets on and off have to be the same, or else the way that was taught is taken. With a test for the first two trips at several hours.
+
+### 9. At Muzium Negara the arrow leads into a railing
+
+**What one sees:** every practice trip from Muzium Negara begins at exit B. The arrow points to the door, but after one metre one runs against a railing and has to go
+around its end.
+
+**Why:** the map has a short raised footway there, half a metre high, 2.2 m wide and 15 m long. Its railing covers half of the door.
+
+**What to do:** look first whether it is there in reality. If not, one line in `shared/stations.js`, entry `muziumnegara`, takes it away. Tried, but not
+kept: with it the door is free.
+
+```
+drop: [[-2660, 2245.2, -2660, 2246], [-2660, 2246, -2660, 2252.6], [-2660, 2259.1, -2660, 2259.9]],
+```
+
+**The other entrances:** in the real game somebody walked straight from the street to all 61 entrances below ground, and this is the only one that is blocked. At the 291
+exits of the other stations something of the map stands within 6 m in front of six: Klang Jaya A (SA23), Kwasa Damansara A (KG04), Pusat Bandar Puchong B (SP25), Semantan A
+(KG14), Pusat Bandar Damansara A (KG13), Putrajaya Sentral A (PY41). A practice trip begins at the foot of the stairs, so it does not touch these. Nobody has tried
+whether the arrow leads around them for somebody who comes along the street.
+
+**Done when** `tests/exits-clear.test.js` looks at the entrances below ground, too. Now it only looks at the others.
 
 ## Small things
 
