@@ -69,22 +69,31 @@ and `src/life/avatar.js` (`outfit()`, the batik).
 
 ## How tall he looks
 
-The owner on 26 December 2026, after a walk through the MRT station Bukit Bintang: "mrt station is good, but the size, is the avatar very tall?" **Nothing is changed yet, the owner chooses.**
+The owner on 26 December 2026, after a walk through the MRT station Bukit Bintang: "mrt station is good, but the size, is the avatar very tall?" He was 1.77 m up to the top of his hair, and
+the average young man in Malaysia is about 1.69 m ([NCD-RisC, numbers of 2019](https://geofactbook.com/countries/malaysia/average-height); the survey of the ministry was not found).
+Then the owner chose: **"A, but the station should be more bigger right?"**
 
-He is 1.77 m up to the top of his hair. The average young man in Malaysia is about 1.69 m
-([NCD-RisC, numbers of 2019](https://geofactbook.com/countries/malaysia/average-height); the survey of the ministry was not found). Beside the station he is not too tall: the doors on
-the platform are 2.21 m high in the game, and the heights there are 1.13 times the real ones. He looks tall because the camera is so close behind him. How much of the height of the picture
-he fills, measured on a wide screen in the hall and on platform 1:
+**A is built: he is 1.69 m.** `tall` in `LOOKS.traveller` (`avatar-dress.js`) says it, nothing else has to be changed for another height. All shapes, bones and steps are still made for a man of
+1.77 m (`BUILT` in `rig.js`). Only what stands in the world is measured in his size, and at the very end the skeleton makes all of him smaller:
+
+- The rail in a train is as high as before. From the middle of the aisle his arm is a little too short for it, so the shoulder goes up, 7 cm at most, as with real people (`SHRUG`).
+- He sits on the same seats, with his feet flat on the floor and his shins straighter.
+- With shorter legs he makes shorter steps, and more of them (`gait()` in `player.js`).
+- Through his eyes (key V) one looks from 1.56 m. **The camera behind him stands where it stood.** 7 cm lower it made small jumps on the stairs of Hang Tuah (AG9) and
+  Chan Sow Lin (AG11), and the edge of a floor came before it.
+
+**The station is not made bigger: it has its real size**, see [Is it big enough?](../places/bukitbintang-mrt.md#is-it-big-enough) It looks small because the camera is so close behind him. How much
+of the height of the picture he fills, measured in pictures of 1000 × 680 in the hall and on platform 1:
 
 | | He | Camera behind him, hall / platform | Hall | Platform |
 | --- | --- | --- | --- | --- |
-| Now | 1.77 m | 4.2 / 3.4 m | 34 % | 42 % |
-| A: smaller | 1.69 m | 4.2 / 3.4 m | 33 % | 40 % |
-| B: camera further back | 1.77 m | 6.1 / 4.9 m | 24 % | 30 % |
+| Until 26 December 2026 | 1.77 m | 4.2 / 3.4 m | 34 % | 42 % |
+| **Now** | 1.69 m | 4.2 / 3.4 m | 33 % | 40 % |
+| With the camera further back, only tried | 1.69 m | 6.1 / 4.9 m | 23 % | 28 % |
 
-Our advice: B. How far away the camera may be says `max` of each room (`from()` in `src/transit/rooms.js`: 3.4 m where nothing else stands, 4.2 m in a hall), and `far` in `Follow` in
-`src/life/player.js` (4.6 m, the player can change it). Not tried yet: narrow rooms, stairs, the other stations. For A the rig has to know the size too: seats, the rail in the train and the length of a
-step are made for 1.77 m.
+**Open, the owner decides:** the camera further back inside the stations. With it the station looks bigger, and that is the only honest way: its walls stand right. How far away the camera may be says
+`max` of each room (`from()` in `src/transit/rooms.js`: 3.4 m where nothing else stands, 4.2 m in a hall), and `far` in `Follow` in `src/life/player.js` (4.6 m, the player can change it). Not
+tried yet: narrow rooms, stairs, the other stations.
 
 ## Files
 
@@ -97,7 +106,7 @@ step are made for 1.77 m.
 | `src/life/people.js` | The materials of the crowd are made only when a crowd asks (lazy), so nobody pays for them with `people: 0` |
 | `src/life/player.js` | Class `Player` uses `Avatar` with `LOOKS.traveller` |
 | `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet or a grid of pictures |
-| `tests/avatar.test.js` | 27 tests: skeleton, triangles and size per level, no corner without a direction, the hem higher at the sides, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, no belt and a moustache, a loose fist when running, shorter steps on a stair down, sitting, train grip, phone, rail, the hand takes the short way round, a slope is not a stair, no tremble in a fast train when the step of the game is given, a step into a car is not a train, no NaN in 4000 random frames |
+| `tests/avatar.test.js` | 31 tests: skeleton, triangles and size per level, no corner without a direction, the hem higher at the sides, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, no belt and a moustache, a loose fist when running, shorter steps on a stair down, sitting, train grip, phone, rail, the hand takes the short way round, a slope is not a stair, no tremble in a fast train when the step of the game is given, a step into a car is not a train, no NaN in 4000 random frames |
 
 No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac). The buffers are 108 KB (the limit is 150 KB),
 46 KB on `low` and `lowest`.
@@ -109,7 +118,7 @@ No model file: the body is made in code when the game starts (0.5 to 1.5 ms on t
 | Triangles, strong devices | 6,000 | 5,788 |
 | Triangles, `low` and `lowest` (`plain`) | 3,000 | 2,363 |
 | Drawings | 1 | 1 (and one for the shadow, as before) |
-| Height, radius | 1.78 m, 0.32 m | 1.77 m highest point, 0.25 m widest (a test checks it) |
+| Height, radius | 1.78 m, 0.32 m | 1.77 m highest point, 0.25 m widest (a test checks it). In the game he is 1.69 m, see [above](#how-tall-he-looks) |
 | Uniforms for the bones | | 81 of the 128 vectors that WebGL 1 must give (a test checks `<= 96`) |
 | New lists or objects at every picture | none | none: the update uses numbers only (a test runs 4000 frames and checks for NaN) |
 
@@ -129,6 +138,10 @@ The strong level has about 210 triangles left. A watch, laces, glasses and the m
   seen, also when one looks down, so glasses and hair cannot be in the way.
 - Faces from 2 m and from 25 cm: calm and friendly, the moustache grey, the lips with a bow. The hem and the slit in walking, running, going up
   and down stairs, sitting: the trousers do not come through the shirt (looked at close from the side seam).
+
+**With 1.69 m, on 26 December 2026** (in the cloud, the processor draws): all 1,438 tests and `npm run build` pass. The viewer: standing, walking, going up, sitting, with the phone, the
+hand at the rail from the middle of the aisle. In the game at `medium`, in the MRT station Bukit Bintang: the hall, platform 1, the stair between them up and down; a moving MRT train, standing
+with the hand at the rail and sitting with the feet on the floor. A whole trip with the lesson from Bukit Bintang to Cochrane at `lowest`, without an error.
 
 ## What was NOT checked
 
@@ -158,6 +171,8 @@ The strong level has about 210 triangles left. A watch, laces, glasses and the m
 - Going up stairs with the leg high, a patch of the thigh could show at the hem of the shirt (seen with the old straight hem). With the new
   hem I could not find it again, but I did not look on a real flight of stairs in the game.
 - Close to the face the lips are flat and the mouth is mostly paint. From the distance of the game camera they read as a mouth.
+- On a stair a foot goes a little into a step at some moments: he walks on a smooth slope, the steps are only drawn. The same with 1.77 m and with 1.69 m.
+- When he walks, the foot on the ground slides forward: 1.2 m a second at 1.7 m a second. It was so before, a new height does not change it.
 - Standing in a train, the hand holds a place in the air in the middle of the car if the train code does not tell where the rail is (below).
 
 ## An independent read (25 December, 14:50)

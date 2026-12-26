@@ -1,4 +1,5 @@
 // The skeleton of the avatar and how it moves. Metres and radians. As in people.js: x is forward, y up, z to the right, feet at y = 0.
+// How tall the avatar is says `tall` in avatar-dress.js.
 // Every bone has a joint, a place in the standing body. The vertex shader gets three rows of four numbers for every bone, which carry a
 // point of the standing body to where it is now. This runs at every picture, so it makes no new lists or objects.
 
@@ -53,9 +54,12 @@ const SIDE = ['L', 'R'].map((k) => {
 
 // What the sole of a foot reaches, in the standing body: heel and tip, for grounding.
 const HEEL = -0.062, TIP = 0.218;
-const SIT = 0.4; // how far the hips sink when somebody sits: the seats are 0.43 m high
 const L1 = 0.41, L2 = 0.405, REACH = L1 + L2; // the thigh and the shin: from the hip to the ankle
-const LEG = 0.9; // from the hip joint to the floor
+const LEG = 0.9, ANKLE = 0.085; // from the hip joint and from the ankle to the floor
+const SEAT = 0.4, UNDER = 0.1; // the seats of the trains are 0.43 m high and give way a little; so much of the body is below the hip joint
+const THIGH = 1.5; // how far the thighs of somebody who sits go forward, in radians
+const SHRUG = 0.07; // so far a shoulder goes up when the arm is too short for what is above
+export const BUILT = 1.768; // metres from the floor to the top of the hair: for such a man are all numbers here and all shapes
 
 const lerp = (a, b, t) => a + (b - a) * t;
 const smooth = (a, b, x) => {
@@ -85,8 +89,14 @@ function footPitch(psi, run) {
 const sole = (m, o, x, z) => m[o + 4] * x + m[o + 6] * z + m[o + 7];
 
 export class Rig {
-  // arm: how wide the shoulders are, 1 for a man (0.45 m from outside to outside), less for a narrower person
-  constructor(arm = 1) {
+  // arm: how wide the shoulders are, 1 for a man (0.45 m from outside to outside), less for a narrower person.
+  // size: how tall somebody is, 1 for BUILT. Everything in here goes on as for that man. Only what stands in the world, a rail or a seat, is
+  // that much higher and further away for a smaller one, and at the very end the whole body gets its size.
+  constructor(arm = 1, size = 1) {
+    this.size = size;
+    this.sink = LEG - UNDER - SEAT / size; // how far the hips sink when somebody sits, and how the knees bend, so that the feet stand on the floor
+    this.knee = Math.acos(clamp((LEG - this.sink - L1 * Math.cos(THIGH) - ANKLE) / L2, -1, 1)) - THIGH;
+    this.raise = new Float64Array(COUNT); // how far a joint goes up from its place: only the shoulders do
     this.place = Float64Array.from(place);
     if (arm !== 1) for (const n of ['uarm', 'farm', 'hand', 'fing', 'find', 'thumb']) for (const k of ['L', 'R']) this.place[B[n + k] * 3 + 2] *= arm;
     this.place[B.phone * 3 + 2] *= arm;
@@ -157,8 +167,8 @@ export class Rig {
     hip = lerp(hip, lead ? 0.7 : -0.12, air);
     knee = lerp(knee, lead ? -1.1 : -0.6, air);
     pitch = lerp(pitch, -0.3, air);
-    hip = lerp(hip, 1.5, sit);
-    knee = lerp(knee, -1.2, sit); // the feet a little in front of the knees
+    hip = lerp(hip, THIGH, sit);
+    knee = lerp(knee, this.knee, sit);
     pitch = lerp(pitch, 0, sit);
     a[t + 2] = hip;
     a[t] = K.out * out;
@@ -203,8 +213,11 @@ export class Rig {
   reach(i, tx, ty, tz, px, py, pz, w, palm, grab, bx, bz) {
     if (w < 0.002) return;
     const { G, angle: a } = this, K = SIDE[i], o = K.uarm * 12, c = B.chest * 12;
-    const shx = G[o + 9], shy = G[o + 10], shz = G[o + 11]; // the shoulder
-    const l1 = K.l1, l2 = K.l2;
+    const l1 = K.l1, l2 = K.l2, long = l1 + l2 + grab - 0.003;
+    // The shoulder. Is something above too far away, it goes up a little.
+    const shx = G[o + 9], shz = G[o + 11], rest = Math.sqrt(Math.max(0, long * long - (tx - shx) ** 2 - (tz - shz) ** 2));
+    const more = clamp(ty - G[o + 10] - rest, 0, SHRUG) * w, shy = G[o + 10] + more;
+    this.raise[K.uarm] = Math.max(this.raise[K.uarm], more);
     let wx = tx, wy = ty, wz = tz;
     let ux = 0, uy = -1, uz = 0, fx = 0, fy = -1, fz = 0; // the upper arm and the forearm, one length each
     for (let pass = 0; pass < 2; pass++) {
@@ -296,7 +309,7 @@ export class Rig {
 
   // p: the player, with x y z turn step stride sit air speed vy and high. visible: false while nobody sees them.
   update(dt, p) {
-    const { angle: a } = this;
+    const { angle: a, size } = this;
     a.fill(0);
     dt = clamp(dt, 0.001, 0.1);
     this.time += dt;
@@ -352,12 +365,12 @@ export class Rig {
     // The rail lies along the way the train goes.
     const left = p.railZ < 0, dl = Math.hypot(this.dirX, this.dirZ) || 1;
     const bx = (this.dirX * c + this.dirZ * s) / dl, bz = (this.dirZ * c - this.dirX * s) / dl;
-    let tx = STRAP[0], ty = STRAP[1], tz = STRAP[2];
+    let tx = STRAP[0] / size, ty = STRAP[1] / size, tz = STRAP[2] / size;
     if (p.railZ !== undefined) {
-      const along = clamp((0.1 - p.railX) * bx + ((left ? -0.2 : 0.2) - p.railZ) * bz, -0.35, 0.35); // near the front of the shoulder
-      tx = p.railX + along * bx;
-      ty = RAIL;
-      tz = p.railZ + along * bz;
+      const rx = p.railX / size, rz = p.railZ / size, along = clamp((0.1 - rx) * bx + ((left ? -0.2 : 0.2) - rz) * bz, -0.35, 0.35); // near the front of the shoulder
+      tx = rx + along * bx;
+      ty = RAIL / size;
+      tz = rz + along * bz;
     }
     this.gx = ease(this.gx, tx, 8, dt);
     this.gy = ease(this.gy, ty, 8, dt);
@@ -432,11 +445,12 @@ export class Rig {
     a[B.dangle * 3 + 2] = Math.sin(step * 2 + 1) * 0.04 * g * (1 + r) - this.ax * 0.01;
 
     // The standing body at the places of its joints, with no turn yet: the lowest sole is put on the ground, and the hands reach
+    this.raise.fill(0);
     this.compose(0, 0, 0, hipZ);
     const m = this.matrices;
     const lf = B.footL * 12, lt = B.toeL * 12, rf = B.footR * 12, rt = B.toeR * 12;
     const floor = Math.min(sole(m, lf, HEEL, -0.09), sole(m, lt, TIP, -0.09), sole(m, rf, HEEL, 0.09), sole(m, rt, TIP, 0.09));
-    let down = (1 - air) * (1 - sit) * -floor - sit * SIT;
+    let down = (1 - air) * (1 - sit) * -floor - sit * this.sink;
     down += (1 - air) * r * g * 0.04 * Math.abs(Math.cos(step));
 
     // The hands lie on the lap when somebody sits; the right one only while it holds no phone
@@ -465,6 +479,7 @@ export class Rig {
       for (let col = 0; col < 3; col++) m[o + row * 4 + col] *= k;
       m[o + row * 4 + 3] = (1 - k) * (this.G[o + 9 + row] + (row === 1 ? down : 0)) + k * m[o + row * 4 + 3];
     }
+    if (size !== 1) for (let i = 0; i < m.length; i++) m[i] *= size;
   }
 
   // Moves the whole body up or down.
@@ -475,7 +490,7 @@ export class Rig {
 
   // Turns the angles into places: the joints in a chain, then the matrices for the shader.
   compose(turn, ox, oy, oz) {
-    const { G, angle: a, matrices: m, place } = this;
+    const { G, angle: a, matrices: m, place, raise } = this;
     const c = Math.cos(turn), s = Math.sin(turn);
     for (let i = 0; i < COUNT; i++) {
       const o = i * 12, x = a[i * 3], y = a[i * 3 + 1], z = a[i * 3 + 2];
@@ -512,7 +527,7 @@ export class Rig {
         G[o + 7] = p20 * r01 + p21 * r11 + p22 * r21;
         G[o + 8] = p20 * r02 + p21 * r12 + p22 * r22;
         G[o + 9] = G[q + 9] + p00 * dx + p01 * dy + p02 * dz;
-        G[o + 10] = G[q + 10] + p10 * dx + p11 * dy + p12 * dz;
+        G[o + 10] = G[q + 10] + p10 * dx + p11 * dy + p12 * dz + raise[i];
         G[o + 11] = G[q + 11] + p20 * dx + p21 * dy + p22 * dz;
       }
       // From the standing body to the posed one: turn about the joint, then go to where the joint is now

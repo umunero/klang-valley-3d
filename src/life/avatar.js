@@ -6,7 +6,7 @@ import { tune } from '../world/shade.js';
 import { fixed } from '../world/shortway.js';
 import { LOOKS, buildShape } from './avatar-dress.js';
 import { FINE, PLAIN, SLOT } from './avatar-shape.js';
-import { COUNT, Rig } from './rig.js';
+import { BUILT, COUNT, Rig } from './rig.js';
 
 const SKIN_CODE = /* glsl */ `
 attribute vec4 aSkin; // a bone, another bone, how much of the other one (0 to 255), and the colour
@@ -200,7 +200,7 @@ export class Avatar {
   // light: see peopleMaterials. look: the person to draw (LOOKS.traveller). plain: a simpler body for weak devices.
   constructor(scene, light, { look = LOOKS.traveller, shadows = true, plain = false } = {}) {
     this.look = look;
-    this.rig = new Rig(look.fig?.arm ?? 1);
+    this.rig = new Rig(look.fig?.arm ?? 1, (look.tall ?? BUILT) / BUILT);
     this.bones = { value: this.rig.matrices };
     const { body, shadow } = avatarMaterials(light, look, this.bones);
     const shape = buildShape(look, plain ? PLAIN : FINE);

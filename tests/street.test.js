@@ -6,6 +6,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
+import { TALL } from '../src/life/avatar-dress.js';
 import { Follow } from '../src/life/player.js';
 import { drawn } from './drawn.js';
 import { by, stations, terrain, world } from './jamek.js';
@@ -13,7 +14,7 @@ import { play } from './walker.js';
 
 const { solids } = world;
 const STEP = 0.3, BLINK = 2; // metres. So many steps the edge of something may be in the way when the camera passes it
-const RADIUS = 0.32, TALL = 1.75; // of the player, as in src/life/player.js
+const RADIUS = 0.32; // of the player, as in src/life/player.js
 
 // Somebody walks from point to point, or a little to the right of that, and looks a little aside. see(camera, player, follow) is asked
 // at every step. dt: seconds from step to step, soft: how fast they turn at the corners.

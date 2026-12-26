@@ -3,6 +3,7 @@
 
 import { clamp, ease, smooth, turnTo } from '../core/math.js';
 import { Hall } from '../stations/hall.js';
+import { TALL } from '../life/avatar-dress.js';
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { CEIL, DECK, LOOKS, layoutOf, seatsOf } from './cars.js';
 import { OnFoot } from './onfoot.js';
@@ -10,7 +11,6 @@ import { platformNo } from './passage.js';
 
 const OPEN = 0.55; // doors this far open can be walked through
 const MARGIN = 0.36; // distance people keep from the platform edge
-const TALL = 1.75; // the player, as in src/life/player.js
 
 export class Travel {
   constructor(game) {
@@ -563,12 +563,9 @@ export class Ride {
     player.z = q.z + q.s * this.x + q.c * this.z;
     player.y = q.y + DECK + Math.sin(q.slope) * this.x;
     player.turn = q.turn + this.face;
-    const v = Math.hypot(this.vx, this.vz);
-    player.stride = ease(player.stride, v < 0.2 ? 0 : clamp(v / 2.4, 0.35, 1.25), 10, dt);
-    player.step += dt * (v < 0.2 ? 0 : 3.1 + v * 1.42);
+    player.gait(dt, (player.speed = Math.hypot(this.vx, this.vz)));
     player.sit = ease(player.sit, this.sitting ? 1 : 0, 9, dt);
     player.air = 0;
-    player.speed = v;
     // where the rail above is, seen from the body: the avatar holds on with the hand on that side
     const rail = (this.z < 0 ? -0.52 : 0.52) - this.z;
     player.railX = rail * Math.sin(this.face);

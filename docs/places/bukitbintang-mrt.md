@@ -257,6 +257,22 @@ The ceiling of platform 1 would be only 1.4 m over the steps at the edges of the
 platform, and beside the pairs the ceiling rises with them. A test measures over every step of all escalators and stairs: at least 2.1 m. `OVER` in `plan.js` says how high the camera may go over the
 steps of an escalator: 2.65 m.
 
+## Is it big enough?
+
+The owner on 26 December 2026: "the station should be more bigger right?" Compared once more, and **it has its real size**:
+
+| | Real | In the game |
+| --- | --- | --- |
+| From the street down to the floor of the hall | 10 m [H] | 10 m |
+| From the street down to the rails of platform 2 | 31 m [H] | 31 m |
+| Between the rails of platform 1 and those of platform 2 | 13.5 m [H] | 13.5 m |
+| Hall, with the ways to Pintu A, D and E | about 215 × 15 m [M] | 210 × 15.4 m |
+| Platform, from the glass to the red wall | about 93 × 10 m [P, M] | 92.8 × 9.85 m |
+| Ceilings | 3 m over the platforms, 3.3 m in the hall [P] | 3.4 and 3.5 m, a little higher than real |
+
+The box in the ground is 150 × 23 × 33.5 m [H], with its walls and the closed rooms behind the red wall. So nothing here has to grow. It looks smaller than in real life because the camera is so
+close behind the avatar, see [How tall he looks](../handover/avatar.md#how-tall-he-looks). Through his eyes (key V) one sees it as it is.
+
 ## Not sure
 
 - The stair behind the gates: both ends and the walls beside it are measured, how high the two landings lie is an estimate [E]. No film shows them.
