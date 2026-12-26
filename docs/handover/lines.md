@@ -159,10 +159,9 @@ Not seen: the maps and posters on weak devices (the tests count them), other sta
 
 ## Round 2 of the lead: "keep tuning" (25 December 2026)
 
-The lead's rules are in `round2/all.md` (shared notes). `origin/roof-light` (pull request 21) is merged (`ee81f20`); the halls and platforms were looked at
-again by day at eye height: the colours chosen against the old blue tint needed no change. **The sheet with before and after:**
-`/Users/riki/Library/Application Support/Claude/side-session-notes/local_ffcda6fd-9f77-483a-82ea-92cef2a85ba2/b6-round2-before-after.jpg` (KJ33 hall and niche,
-KJ31 platform twice, the two train faces; not in git).
+The lead's rules were in shared notes of the sessions (not in git). `origin/roof-light` (pull request 21) is merged (`ee81f20`); the halls and platforms were looked at
+again by day at eye height: the colours chosen against the old blue tint needed no change. The sheet with before and after (KJ33 hall and niche,
+KJ31 platform twice, the two train faces) is not in git.
 
 **A. New shared pieces in `parts.js`** (other sessions merge this branch once; each has a test at real stations: old and new Kelana Jaya, MRT, monorail, one on the ground):
 

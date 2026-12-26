@@ -261,8 +261,8 @@ Only when the owner says so, and only the owner can choose:
 - **Vercel**: works with a private repository. The free plan is for personal, non-commercial use.
 
 The steps are in the [README](../README.md#put-it-online); all settings are ready. Nobody has tried them yet, so afterwards
-open the page on a phone and press **Check this device**. A public repository should also get a licence for the code; that is a
-decision of the owner. The map data keeps its own licence (ODbL), named in the README.
+open the page on a phone and press **Check this device**. The code is under the MIT licence since 26 December 2026, the map data keeps its
+own (ODbL), see [NOTICE.md](../NOTICE.md).
 
 ## 6. Nicer looks
 

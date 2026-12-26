@@ -1,6 +1,6 @@
-# Puts the game on GitHub Pages after every push to main, but only while the repository is public: then
-# everybody can see the page. Free accounts have no Pages for private repositories.
-# Once, in the settings of the repository: Pages > Build and deployment > Source: GitHub Actions.
+# Puts the game on GitHub Pages after every push to main, but only when the owner has switched Pages on: then
+# everybody can play it. Once, in the settings of the repository: Pages > Build and deployment > Source: GitHub Actions.
+# Before that this job is skipped. Free accounts have no Pages for private repositories.
 name: GitHub Pages
 
 on:
@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   publish:
-    if: ${{ !github.event.repository.private }}
+    if: ${{ !github.event.repository.private && github.event.repository.has_pages }}
     runs-on: ubuntu-latest
     environment:
       name: github-pages

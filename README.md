@@ -49,7 +49,7 @@ Then open the address it prints. `npm test` runs the tests, `npm run build` make
 
 **GitHub Pages.** The repository has to be public (free accounts have no Pages for private ones). In its settings
 open Pages and choose **GitHub Actions** as the source. From then on every push to `main` publishes the site
-([pages.yml](.github/workflows/pages.yml)). While the repository is private, nothing is published.
+([pages.yml](.github/workflows/pages.yml)). Before that nothing is published, also when the repository is public.
 
 **Vercel.** Import the repository on [vercel.com](https://vercel.com/new). Everything is set in
 [vercel.json](vercel.json). The free plan is for personal, non-commercial use.
@@ -99,6 +99,11 @@ needs 6 GB of memory.
 More to read: [how travelling works, with sources](docs/how-to-travel.md),
 [travel times compared with real ones](docs/travel-times.md), [what is done and what is not](docs/STATUS.md),
 [how smooth it is on which device](docs/devices.md), [open jobs](docs/NEXT.md).
+
+## Licence
+
+Free for everybody: use it, change it, fork it. The code is under the [MIT licence](LICENSE), the map files in `public/data` under the licence of
+OpenStreetMap (ODbL). What belongs to whom, and what has to stay with a copy: [NOTICE.md](NOTICE.md).
 
 ## Credits
 
