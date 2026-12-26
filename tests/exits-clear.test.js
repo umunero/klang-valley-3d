@@ -135,8 +135,7 @@ test('nothing of the map stands in the door of a station below ground', () => {
     const side = (i - 1) * 0.9, c = Math.cos(e.a), q = Math.sin(e.a), at = (l) => [e.x + c * l - q * side, e.y + 0.6, e.z + q * l + c * side];
     return solids.sweep(...at(-6.5), ...at(-3), 0.3) < 1 ? [`${name}, ${word}`] : [];
   }));
-  // Known: the front of 118 Mall runs through the middle of this door. On the left one gets in, see docs/handover/lesson.md.
-  assert.deepEqual(bad, ['KG17 Merdeka D, middle']);
+  assert.deepEqual(bad, []);
   assert.ok(doors.length > 55, 'all of them were looked at');
 });
 

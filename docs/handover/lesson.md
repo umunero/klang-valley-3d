@@ -1,8 +1,8 @@
 # The lesson and the guide: what is open
 
 26 December 2026. From the session on the PC that put the ticket machines before the gates, see [ticket-machines.md](ticket-machines.md). The owner
-goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 3 and 9 are done since then, nothing else is begun, and nothing is an
-order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue on GitHub yet.
+goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 3, 9 and 10 are done
+since then, nothing else is begun, and nothing is an order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue on GitHub yet.
 
 | | What | How big | Also on `main`? |
 | --- | --- | --- | --- |
@@ -15,7 +15,7 @@ order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue 
 | [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | big | yes, but only here the arrow can stop at a machine |
 | [8](#8-the-practice-trip-can-take-another-way-than-the-lesson) | The practice trip can take another way than the lesson | small | yes |
 | [9](#9-at-muzium-negara-the-arrow-leads-into-a-railing) | At Muzium Negara the arrow leads into a railing | **done** | yes |
-| [10](#10-a-wall-runs-through-door-d-of-merdeka) | A wall runs through door D of Merdeka | small | yes |
+| [10](#10-a-wall-runs-through-door-d-of-merdeka) | A wall runs through door D of Merdeka | **done** | yes |
 
 ## Begin
 
@@ -186,12 +186,12 @@ does not touch these. Nobody has tried whether the arrow leads around them for s
 
 ### 10. A wall runs through door D of Merdeka
 
-Found by the new test for point 9. The front of 118 Mall runs through the middle of the door (KG17, D). On the left one gets in, in the middle and from the right one
-stands against the wall. Not looked at in the game yet.
+**Done.** Found by the new test for point 9. The door stood on the corner of 118 Mall, and its stairs ran along the front, so the wall was in the middle of it.
+Now the door is in the front, and the stairs go down inside the mall, as the real D does. The building is cut open there (`through`, entry `merdeka` in
+`shared/stations.js`). Not known: how the real door looks.
 
-**Why:** the door is on the line of the front (`exits` in `shared/stations.js`, entry `merdeka`), and its stairs run almost along that line.
-
-**Done when** `tests/exits-clear.test.js` has no exception for this door any more.
+A trip to 118 Mall did not end there: who stood close to the wall of a very big building was led straight through it, to the middle. Now the way ends in front of it
+(`search()` in `src/world/ways.js`), with a test.
 
 ## Small things
 
