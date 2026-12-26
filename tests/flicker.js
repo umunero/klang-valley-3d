@@ -19,6 +19,21 @@ export function flicker(list, { same = false } = {}) {
     }
     return false;
   };
+  // How far they are apart in the middle of what they cover together, and nowhere else: the direction of a strip 1 cm wide is not exact enough for a corner 50 m away.
+  const between = (a, c) => {
+    const [[x0, y0], [x1, y1], [x2, y2]] = c.flat, turn = Math.sign((x1 - x0) * (y2 - y0) - (y1 - y0) * (x2 - x0)), rest = [0, 1, 2].filter((i) => i !== a.big);
+    let ring = a.flat;
+    c.flat.forEach(([x, y], i) => {
+      const [u, v] = c.flat[(i + 1) % 3], inside = ([p, q]) => ((u - x) * (q - y) - (v - y) * (p - x)) * turn;
+      ring = ring.flatMap((p, k) => {
+        const q = ring[(k + 1) % ring.length], f = inside(p), g = inside(q), cut = f * g < 0 ? [p.map((n, j) => n + ((q[j] - n) * f) / (f - g))] : [];
+        return f < 0 ? cut : [p, ...cut];
+      });
+    });
+    if (!ring.length) return Infinity;
+    const [s, t] = [0, 1].map((i) => ring.reduce((sum, p) => sum + p[i], 0) / ring.length), at = ({ m, d }) => (d - m[rest[0]] * s - m[rest[1]] * t) / m[a.big];
+    return Math.abs((at(a) - at(c)) * a.m[a.big]);
+  };
   list.forEach(({ p }, i) => {
     const [lo, hi] = [Math.min, Math.max].map((most, k) => [0, 1, 2].map((axis) => Math.floor((most(...p.map((c) => c[axis])) + (k ? 0.01 : -0.01)) / CELL)));
     for (let x = lo[0]; x <= hi[0]; x++) for (let y = lo[1]; y <= hi[1]; y++) for (let z = lo[2]; z <= hi[2]; z++) {
@@ -32,7 +47,7 @@ export function flicker(list, { same = false } = {}) {
     if (same && (a.s !== c.s || a.what === c.what)) continue;
     if (Math.abs(a.m[0] * c.m[0] + a.m[1] * c.m[1] + a.m[2] * c.m[2]) < 0.9995) continue;
     if (a.lo[0] > c.hi[0] || a.hi[0] < c.lo[0] || a.lo[1] > c.hi[1] || a.hi[1] < c.lo[1]) continue;
-    const room = a.what === 'picture' || c.what === 'picture' ? 0.0075 : 0.003, x = list[k].p[0], off = Math.abs(a.m[0] * x[0] + a.m[1] * x[1] + a.m[2] * x[2] - a.d);
+    const room = a.what === 'picture' || c.what === 'picture' ? 0.0075 : 0.003, off = between(a, c);
     if (off >= room || apart(a.flat, c.flat) || done.has(i * list.length + k)) continue;
     done.add(i * list.length + k);
     found.push(`${off.toFixed(4)} m apart: ${shown(list[i])} | ${shown(list[k])}`);

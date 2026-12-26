@@ -14,6 +14,7 @@ import { PLACES } from '../src/stations/bukitbintang/things.js';
 import { CLOSED } from '../src/stations/bukitbintang/under.js';
 import { womenDoors } from '../src/stations/bukitbintang/women.js';
 import { Build, KIND } from '../src/world/build.js';
+import { flicker } from './flicker.js';
 
 await import('./looks.js');
 const { by, network, stations, world } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js');
@@ -285,6 +286,24 @@ test('the display counts whole minutes and calls out a train that is there', () 
   const [one, two] = display.says([[{ to: 'Kwasa Damansara', wait: 0 }, { to: 'Kwasa Damansara', wait: 95 }], [{ to: 'Kajang', wait: 25 }, { to: 'Kajang', wait: 610 }]], '8:05');
   assert.deepEqual(two, ['8:05', ['KWASA DAMANSARA', 'now'], ['KWASA DAMANSARA', '2 min.']], 'platform 2, the lower one');
   assert.deepEqual(one, ['8:05', ['KAJANG', '1 min.'], ['KAJANG', '10 min.']]);
+});
+
+test('no two faces of the platforms that look the same way lie in one plane: they would flicker', () => {
+  for (const { inner } of [s, built('KG18A', () => {}, null, { plain: true })]) {
+    const list = [], turned = ([x, y, z]) => [x * st.tx + z * st.tz, y, z * st.tx - x * st.tz];
+    for (const { geometry: { attributes: { position: p, aPaint: paint, aInfo: info, aOpen }, index } } of inner.objects) {
+      if (!paint || aOpen) continue; // boards, and the doors that move
+      for (let i = 0; i < index.count; i += 3) {
+        const ids = [0, 1, 2].map((k) => index.getX(i + k)), q = ids.map((n) => turned([p.getX(n), p.getY(n), p.getZ(n)]));
+        if (Math.max(...q.map(([, y]) => y)) > FLOORS.hall - 0.5) continue;
+        const [e, f] = [q[1], q[2]].map((c) => c.map((v, k) => v - q[0][k])), n = [e[1] * f[2] - e[2] * f[1], e[2] * f[0] - e[0] * f[2], e[0] * f[1] - e[1] * f[0]], l = Math.hypot(...n);
+        if (l > 1e-7) list.push({ p: q, n: n.map((v) => v / l), what: `${[0, 1, 2].map((k) => paint.array[ids[0] * 4 + k].toString(16).padStart(2, '0')).join('')}, ${info.array[ids[0] * 4] % 128}` });
+      }
+    }
+    assert.ok(list.length > (inner === s.inner ? 30000 : 10000), `${list.length} faces`);
+    // The joints lie 1 mm and more before what they are drawn on: with the depth that the game uses that is enough.
+    assert.deepEqual(flicker(list, { same: true }).filter((pair) => parseFloat(pair) < 0.0009).slice(0, 12), []);
+  }
 });
 
 test('the openings in the floor of platform 1 have a railing wherever nobody steps on or off', () => {
