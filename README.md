@@ -43,13 +43,13 @@ npm run dev
 ```
 
 Then open the address it prints. `npm test` runs the tests, `npm run build` makes the finished site in `dist/`
-(about 34 MB, any web space will do).
+(about 34 MB, any web space will do). `npm run look` takes pictures inside a station, for looking at a change: [look.mjs](scripts/look.mjs).
 
 ## Put it online
 
-**GitHub Pages.** The repository has to be public (free accounts have no Pages for private ones). In its settings
-open Pages and choose **GitHub Actions** as the source. From then on every push to `main` publishes the site
-([pages.yml](.github/workflows/pages.yml)). While the repository is private, nothing is published.
+**GitHub Pages.** In the settings of the repository open Pages and choose **GitHub Actions** as the source. From then on every push
+to `main` publishes the site ([pages.yml](.github/workflows/pages.yml)). Before that nothing is published. Free accounts have no Pages
+for private repositories.
 
 **Vercel.** Import the repository on [vercel.com](https://vercel.com/new). Everything is set in
 [vercel.json](vercel.json). The free plan is for personal, non-commercial use.
@@ -90,7 +90,7 @@ code. Some shapes may come from Blender, see [models](models/README.md), but nob
 | [src/workshop](src/workshop) | helpers in the background that make shapes and pictures while the city is loading |
 | [src/core](src/core) | keys and fingers, sound, quality levels, what keeps the pictures even |
 | [public/data](public/data) | the finished map files |
-| [scripts](scripts) | make the map files from open data |
+| [scripts](scripts) | make the map files from open data, check the speed, take pictures |
 | [dev](dev) | test pages for single parts, such as cars and sounds |
 
 To renew the map: `npm run data:fetch` downloads about 260 MB, `npm run data:build` takes about 5 minutes and
@@ -99,6 +99,11 @@ needs 6 GB of memory.
 More to read: [how travelling works, with sources](docs/how-to-travel.md),
 [travel times compared with real ones](docs/travel-times.md), [what is done and what is not](docs/STATUS.md),
 [how smooth it is on which device](docs/devices.md), [open jobs](docs/NEXT.md).
+
+## Licence
+
+Free for everybody: use it, change it, fork it. The code is under the [MIT licence](LICENSE), the map files in `public/data` under the licence of
+OpenStreetMap (ODbL). What belongs to whom, and what has to stay with a copy: [NOTICE.md](NOTICE.md).
 
 ## Credits
 

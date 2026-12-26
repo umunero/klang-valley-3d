@@ -1,0 +1,23 @@
+{
+  "code": "KG18A",
+  "views": [
+    ["hall, the gates at the Low Yat end", 21, 26, -3.4, 50, -4, 1.4],
+    ["hall, ticket machines and the lift to the street", 21, 41, -4.5, 51, -8, 1.5],
+    ["Pintu A", 21, 68.6, 1.8, 69.3, 11, 2.6],
+    ["Pintu C", 21, 45, -11.6, 26, -12.6, 2.6],
+    ["hall, the long wall and the opening", 21, 24, 1.2, -6, -5, 1.0],
+    ["hall, down to the platforms", 21, -20.6, -5.6, 2, -9.0, 1.0],
+    ["hall, the gates at the Lot 10 end", 21, -35.6, 0.2, -48, -4.6, 1.4],
+    ["hall, the shop in its bay", 21, -60.6, -6.4, -61.2, -14, 1.5],
+    ["Pintu F", 21, -70.4, 4.6, -72.6, 10.5, 2.8],
+    ["hall, on towards Pavilion", 21, -75, 0.5, -110, -1, 1.5],
+    ["Pintu E", 21, -106, -1.5, -126, -0.5, 1.5],
+    ["Pintu D", 21, -104, -9.5, -124, -12.6, 2.8],
+    ["platform 1, along the doors", 14.55, 30, -4, -10, -4.6, 1.5],
+    ["platform 1, the opening", 14.55, 27, -5.2, 10, -8, 2.6],
+    ["platform 1, the end with the stairs and the lift", 14.55, -24, -5, -40, -10, 1.7],
+    ["platform 2, the open shaft and the red wall", 1.05, 25, -6.3, -5, -9.5, 2.2],
+    ["platform 2, along the doors", 1.05, 30, -4, -10, -4.6, 1.5],
+    ["platform 2, the end with the stairs and the lift", 1.05, -24, -5, -40, -10, 1.7]
+  ]
+}

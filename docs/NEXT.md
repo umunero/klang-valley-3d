@@ -20,26 +20,26 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 
 ## Who does what
 
-> **Since 25 December 2026, 23:30: everybody works on one station first, the MRT station Bukit Bintang (KG18A), inside. See [issue 61](https://github.com/umunero/klang-valley-3d/issues/61).**
-> The owner looked at it and said: "the mrt bukit bintang station inside all wrong". What the others build meanwhile somewhere else may be work for nothing.
->
-> 1. **Begin nothing else** from this page or from the issues, also not the next place on your list. All sessions of the Mac, too. Maluri, Dang Wangi and Bandar Tasik
->    Selatan rest as they are pushed. The lists "The Mac" and "The PC" below rest, too, until the owner says that this station is right.
-> 2. **The shared branch is `bukitbintang-mrt`**, not `main`. Merge it before you go on. Since 26 December, 01:15, one walks through the whole station in the game there: from all five
->    entrances to both platforms and back. Only A puts the parts together on it. B and C push their own branches.
-> 3. **Who builds what:**
->
-> | Session | Its part | Branch | State |
-> | --- | --- | --- | --- |
-> | **A** | the plan with the real sizes, the place of the station in the city, the walk and the guide, putting it together, all checks | `bukitbintang-mrt` | done; checks go on, then the owner decides about `main` |
-> | **B** | both platforms, the open shaft, the red wall, ceilings and signs of the platforms | `bukitbintang-platforms` | finished and joined |
-> | **C** | escalators, stairs, lift, the ticket hall with everything in it, the ways up to the street | `bukitbintang-hall` | finished and joined (26 December, 01:45). Two things more: a floor that mirrors, also in the hall, and the letters of the Pintu on the signs at the heads of the escalators |
->
-> **When a test fails only because two parts were put together, A repairs it.** B and C write one line in the issue then. Three times two devices repaired the same thing in the same minutes.
->
-> All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in `docs/places/bukitbintang-mrt.md`, both on that branch.
+> **26 December 2026, 12:22: the repository is public.** The owner wants to go on with **Claude in the cloud**. What such a session has to know stands in
+> [CLAUDE.md](../CLAUDE.md#in-the-cloud). The sessions on the Surface, the Mac and the PC rest since 09:45 ("stop all") until the owner says something else.
+> On the PC one more session has 17 changed files that are not on GitHub (`machines-before-gates`): it has to push them, or they are only there.
 
-Kept by the leader, the session on the Surface. As of 26 December 2026, 01:50.
+> **The first job, before everything else on this page: the MRT station Bukit Bintang (KG18A), inside.** [Issue 61](https://github.com/umunero/klang-valley-3d/issues/61),
+> [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65).
+>
+> - On 25 December the owner said: "the mrt bukit bintang station inside all wrong". It was built anew. On 26 December the owner walked through the new one (`a0e79e8`, on the private
+>   page) and said: **"Still wrong".**
+> - **What exactly is wrong is not known yet.** The owner gets a sheet with 18 numbered pictures of the station and can answer with the numbers. The answer will stand here. Until then
+>   do not guess, and build nothing new there.
+> - **All parts from all three devices lie together on the branch `bukitbintang-mrt`.** Begin there, not at `main`. All 1,321 tests pass, the build is good, and with the guide one comes in
+>   and out through the new Pintu C.
+> - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in
+>   `docs/places/bukitbintang-mrt.md`, both on that branch.
+> - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.
+> - It goes into `main` when the owner says that the station is right. Maluri, Dang Wangi and Bandar Tasik Selatan rest until then, as they are pushed. The lists "The Mac" and
+>   "The PC" below rest, too.
+
+Kept by the leader, the session on the Surface. As of 26 December 2026, 13:00.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -257,12 +257,12 @@ The rest came with pull request 54: all trains send their numbers in one go, and
 
 Only when the owner says so, and only the owner can choose:
 
-- **GitHub Pages**: free only for a public repository. Then everybody can see the code too.
-- **Vercel**: works with a private repository. The free plan is for personal, non-commercial use.
+- **GitHub Pages**: free, because the repository is public now. One switch in its settings.
+- **Vercel**: the free plan is for personal, non-commercial use.
 
 The steps are in the [README](../README.md#put-it-online); all settings are ready. Nobody has tried them yet, so afterwards
-open the page on a phone and press **Check this device**. A public repository should also get a licence for the code; that is a
-decision of the owner. The map data keeps its own licence (ODbL), named in the README.
+open the page on a phone and press **Check this device**. The code is under the MIT licence since 26 December 2026, the map data keeps its
+own (ODbL), see [NOTICE.md](../NOTICE.md).
 
 ## 6. Nicer looks
 
