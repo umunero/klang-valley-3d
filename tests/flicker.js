@@ -10,7 +10,8 @@ export function flicker(list, { same = false } = {}) {
   const planes = list.map(({ p, n, what }) => {
     const k = n.findIndex((v) => Math.abs(v) > 0.01), s = Math.sign(n[k]), m = n.map((v) => v * s);
     const big = m.map(Math.abs).indexOf(Math.max(...m.map(Math.abs))), flat = p.map((c) => c.filter((_, i) => i !== big));
-    return { m, s, d: m[0] * p[0][0] + m[1] * p[0][1] + m[2] * p[0][2], big, flat, what, lo: [0, 1].map((i) => Math.min(...flat.map((c) => c[i]))), hi: [0, 1].map((i) => Math.max(...flat.map((c) => c[i]))) };
+    const [[ax, ay], [cx, cy], [ex, ey]] = flat, size = Math.abs((cx - ax) * (ey - ay) - (cy - ay) * (ex - ax)), middle = [0, 1, 2].map((i) => (p[0][i] + p[1][i] + p[2][i]) / 3);
+    return { m, s, d: m[0] * p[0][0] + m[1] * p[0][1] + m[2] * p[0][2], big, flat, what, size, middle, lo: [0, 1].map((i) => Math.min(...flat.map((c) => c[i]))), hi: [0, 1].map((i) => Math.max(...flat.map((c) => c[i]))) };
   });
   const apart = (a, c) => { // is there a line between the two triangles? What only touches lies side by side.
     for (const [q, r] of [[a, c], [c, a]]) for (let i = 0; i < 3; i++) {
@@ -32,7 +33,8 @@ export function flicker(list, { same = false } = {}) {
     if (same && (a.s !== c.s || a.what === c.what)) continue;
     if (Math.abs(a.m[0] * c.m[0] + a.m[1] * c.m[1] + a.m[2] * c.m[2]) < 0.9995) continue;
     if (a.lo[0] > c.hi[0] || a.hi[0] < c.lo[0] || a.lo[1] > c.hi[1] || a.hi[1] < c.lo[1]) continue;
-    const room = a.what === 'picture' || c.what === 'picture' ? 0.0075 : 0.003, x = list[k].p[0], off = Math.abs(a.m[0] * x[0] + a.m[1] * x[1] + a.m[2] * x[2] - a.d);
+    const room = a.what === 'picture' || c.what === 'picture' ? 0.0075 : 0.003, [wide, { middle: x }] = a.size > c.size ? [a, c] : [c, a]; // the direction of a strip 1 cm wide is not exact enough for a place 50 m away
+    const off = Math.abs(wide.m[0] * x[0] + wide.m[1] * x[1] + wide.m[2] * x[2] - wide.d);
     if (off >= room || apart(a.flat, c.flat) || done.has(i * list.length + k)) continue;
     done.add(i * list.length + k);
     found.push(`${off.toFixed(4)} m apart: ${shown(list[i])} | ${shown(list[k])}`);
