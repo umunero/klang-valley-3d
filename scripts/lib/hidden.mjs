@@ -103,7 +103,7 @@ export async function openGame({ level = 'medium', w = 620, h = 388 } = {}) {
       if (Date.now() - from > 240000) throw new Error(`The city was not ready after four minutes. ${[...problems].join('\n')}`);
       await wait(300);
     }
-    return { run, close, problems, software };
+    return { run, send, close, problems, software };
   } catch (err) {
     await close();
     throw err;
