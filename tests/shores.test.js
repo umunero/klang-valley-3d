@@ -123,9 +123,10 @@ test('who comes to the water at an angle walks on along its edge', () => {
 
 test('who stands right at the edge of the water is not moved', () => {
   const solids = waters({ areas: [lake(300, 300, 700, 700)] });
-  assert.deepEqual(solids.push(500, 299.681, RADIUS, 0.45, TALL), { x: 500, z: 299.681, hit: false }, 'they touch it by 1 mm');
+  // The water keeps them 31 cm away, a wall 32 cm
+  assert.deepEqual(solids.push(500, 299.691, RADIUS, 0.45, TALL), { x: 500, z: 299.691, hit: false }, 'they touch it by 1 mm');
   const { z, hit } = solids.push(500, 299.8, RADIUS, 0.45, TALL);
-  assert.ok(hit && Math.abs(z - 299.68) < 0.002, `12 cm too close: moved back to ${z}`);
+  assert.ok(hit && Math.abs(z - 299.69) < 0.002, `11 cm too close: moved back to ${z}`);
 });
 
 test('who is in the water gets out, and not in again', () => {
@@ -390,14 +391,28 @@ test('whether there is water at a place is known everywhere', async () => {
   assert.equal(bad.length, 0, `${bad.length} wrong, such as ${some(bad)}`);
 });
 
-test('nobody is squeezed into the water between a wall and its edge', () => {
+test('nobody is squeezed into the water between a house and its edge, nor into the house', () => {
   // The lake begins at z = 0. A house stands beside it on the land, at an angle: the way between them gets narrower and narrower
   const shores = indexShores(shoresOf({ roads: [], rivers: [], areas: [lake(0, 0, 90, 90)] }));
-  for (const gap of [0.1, 0.2, 0.3, 0.4, 0.5]) {
-    const bank = made({ shores, walls: indexWalls([20, -1.1, 40, -gap, 0, 3, 40, -gap, 40, -6, 0, 3]) });
-    for (let turn = -0.6; turn < 1.5; turn += 0.1) {
+  for (const gap of [0.1, 0.2, 0.3, 0.4, 0.5]) for (const run of [false, true]) {
+    const house = [20, -1.1, 40, -gap, 40, -6, 20, -6], walls = [0, 2, 4, 6].flatMap((i) => [house[i], house[i + 1], house[(i + 2) % 8], house[(i + 3) % 8], 0, 3]);
+    const bank = made({ shores, walls: indexWalls(walls) });
+    const where = (p) => `at ${p.x.toFixed(1)}, ${p.z.toFixed(2)}, where the way ends ${gap} m wide`, outside = (p) => {
+      assert.ok(p.z <= 0 || p.x > 90, `in the water ${where(p)}`);
+      assert.ok(!within([house], p.x, p.z), `in the house ${where(p)}`);
+    };
+    for (let turn = -0.6; turn < 1.5; turn += 0.02) {
       const player = Object.assign(somebody(17, -0.6), { y: 0 });
-      walk(player, turn, 5, { run: true, solids: bank }, (p) => assert.ok(p.z <= 0 || p.x > 90, `in the water at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, where the way ends ${gap} m wide`));
+      walk(player, turn, 5, { run, solids: bank }, outside);
+      const { x } = player;
+      if (x < 21 || x > 40 || player.z < -1.1) continue; // not between them
+      walk(player, Math.PI, 2, { solids: bank });
+      assert.ok(player.x < x - 1, `they cannot get back ${where(player)}`);
+    }
+    // And with a turn to the house and to the water again and again
+    for (let turn = 0.05; turn < 1.2; turn += 0.05) for (const often of [0.07, 0.2, 0.4]) {
+      const player = Object.assign(somebody(17, -0.6), { y: 0 });
+      for (let n = 0; n < 7 / often; n++) walk(player, n % 2 ? turn : -turn, often, { run, solids: bank }, outside);
     }
   }
 });

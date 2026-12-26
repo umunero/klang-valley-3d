@@ -208,22 +208,26 @@ export class Solids {
 
   // Moves a round thing out of the walls, and back from the water. Returns the new place and whether something was hit.
   // from: where it was before. Whatever pushes it, it does not get from there into the water.
+  // Walls go first: the water pushes only who touches none, a little less far than a wall would, and is never the last to push. So between
+  // a house and the water nobody gets so close to the wall that they, or their next step, end up behind it.
   push(x, z, r, y0, y1, from = null) {
-    let hit = false;
-    BODY.r = r;
+    let hit = false, shore = false;
     BODY.y0 = y0;
     BODY.y1 = y1;
-    for (let round = 0; round < 3; round++) {
+    for (let round = 0; round < 3 || shore; round++) {
       BODY.x = x;
       BODY.z = z;
+      BODY.r = r;
       BODY.most = BODY.px = BODY.pz = 0;
       this.near(x, z, r, atWall);
-      const { most, px, pz } = BODY;
-      this.edges(x, z, r, atShore);
-      const shore = BODY.most > Math.max(most, 0.002) && this.afoot(x, z, y0, y1);
-      if (!shore && most < 0.002) break;
-      x += shore ? BODY.px : px;
-      z += shore ? BODY.pz : pz;
+      shore = BODY.most < 0.002;
+      if (shore) {
+        BODY.r -= 0.01;
+        if (round < 3) this.edges(x, z, r, atShore);
+        if (BODY.most < 0.002 || !this.afoot(x, z, y0, y1)) break;
+      }
+      x += BODY.px;
+      z += BODY.pz;
       hit = true;
     }
     if (from && (x !== from.x || z !== from.z) && this.dry(from.x, from.z, x, z) < 1 && this.afoot(x, z, y0, y1)) return { x: from.x, z: from.z, hit: true };
