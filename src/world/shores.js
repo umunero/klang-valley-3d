@@ -11,6 +11,7 @@ export const WIDE = 4; // metres: over what is narrower, a ditch or a stream, on
 const HOLE = 99; // an opening in the ground, see make.js
 const RAIL = 0.3; // how far the rails of a bridge stand out
 const BESIDE = 0.04; // metres to each side of an edge: is there water?
+const CLOSE = 4 * BESIDE; // metres: so far from the end of an edge the line of the shore goes on, see close()
 const BEND = 1.8; // in a bend the edge is so many times further from the line than elsewhere, at most: as roads.js draws it
 const ROUND = 0.25; // metres: so far may the edge be from a round line
 const COLUMN = 25; // metres, see columns()
@@ -152,9 +153,9 @@ export function shoresOf(tile) {
     for (let i = near.length - 1; i >= 0; i--) if (holds(near[i], x, z)) return near[i].water; // the one on top
     return false;
   };
-  // left, right: the shapes that count on each side of the edges
+  // left, right: the shapes that count on each side of the edges. At the border they are not the same, and every millimetre counts.
   const cut = (edges, left, right) => {
-    const lists = columns(left);
+    const lists = columns(left), [short, beside] = left === right ? [SHORT, BESIDE] : [0.002, 0.001];
     for (let e = 0; e < edges.length; e += 4) {
       const ax = edges[e], az = edges[e + 1], dx = edges[e + 2] - ax, dz = edges[e + 3] - az, l = Math.hypot(dx, dz), cuts = [0, 1];
       const x0 = Math.min(ax, ax + dx), x1 = Math.max(ax, ax + dx), z0 = Math.min(az, az + dz), z1 = Math.max(az, az + dz);
@@ -176,8 +177,8 @@ export function shoresOf(tile) {
       cuts.sort((a, b) => a - b);
       for (let i = 1; i < cuts.length; i++) {
         const from = cuts[i - 1], to = cuts[i], x = ax + (dx * (from + to)) / 2, z = az + (dz * (from + to)) / 2;
-        if ((to - from) * l < SHORT || x < 0 || z < 0 || x > TILE || z > TILE) continue;
-        const nx = (dz / l) * BESIDE, nz = (-dx / l) * BESIDE, here = wet(near, x + nx, z + nz), there = wet(other, x - nx, z - nz);
+        if ((to - from) * l < short || x < 0 || z < 0 || x > TILE || z > TILE) continue;
+        const nx = (dz / l) * beside, nz = (-dx / l) * beside, here = wet(near, x + nx, z + nz), there = wet(other, x - nx, z - nz);
         if (here === there || (there && other !== near)) continue; // at the border the next tile adds what is on its side
         const [a, b] = here ? [from, to] : [to, from];
         out.push(ax + dx * a, az + dz * a, ax + dx * b, az + dz * b);
@@ -188,5 +189,31 @@ export function shoresOf(tile) {
   cut(edges, all, all);
   // The map cuts a lake not quite alike in two tiles. Where there is land behind the border, the water ends there.
   if (tile.beyond?.areas) cut(BORDER, all, groundOf(tile.beyond).flat());
+  close(out);
   return out;
+}
+
+// Closes the line of the shore. It has a chink where the water gets too narrow to count, as at the tip of a crack between two bridges: who is
+// squeezed between their rails would get in there. From an end that no other edge goes on from, a short edge leads to the next start or side
+// of one, and to a start from the next end or side.
+function close(edges) {
+  const n = edges.length;
+  for (let i = 0; i < n; i += 2) {
+    const own = i - (i % 4), end = i > own, x = edges[i], z = edges[i + 1], other = end ? 0 : 2, ox = edges[own + other], oz = edges[own + other + 1];
+    let far = CLOSE, px = 0, pz = 0;
+    for (let k = 0; k < n && far > 0.001; k += 4) {
+      const ax = edges[k] - x, az = edges[k + 1] - z, bx = edges[k + 2] - x, bz = edges[k + 3] - z;
+      if (k === own || Math.min(ax, bx) > far || Math.max(ax, bx) < -far || Math.min(az, bz) > far || Math.max(az, bz) < -far) continue;
+      const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), t = Math.max(0, Math.min(1, -(ax * dx + az * dz) / (l * l)));
+      const d = Math.hypot(ax + dx * t, az + dz * t), rest = end ? 1 - t : t;
+      if (d >= far || rest * l < 0.02) continue; // two that end or start side by side do not go on from each other
+      if (Math.abs(edges[k + 2 - other] - ox) + Math.abs(edges[k + 3 - other] - oz) < 0.001) continue; // where the line comes from
+      far = d;
+      px = ax + dx * t;
+      pz = az + dz * t;
+    }
+    if (far <= 0.001 || far === CLOSE) continue;
+    if (end) edges.push(x, z, x + px, z + pz);
+    else edges.push(x + px, z + pz, x, z);
+  }
 }

@@ -7,7 +7,7 @@ const STEP = KERB + 0.02; // up to a pavement: the road material draws it 2 cm h
 const OVER = 160; // a building belongs to the tile of its middle and can reach so far into the next one
 const STEEP = 0.7; // more than the steepest stairs
 const PARTS = new Float64Array(4 * 80); // see over()
-const CHINK = 0.07; // metres: so far from each other two edges may end that meet at a corner. It is BESIDE and SHORT of shoresOf() together
+const CHINK = 0.01; // metres: so far from each other two edges may end that meet at a corner
 // Metres above the ground: a floor as high as this is a high bridge, and the water below it stops nobody. In shores.js the water is open
 // under a path up to SOLID (roads.js), 2.45 m. This is less: on the steepest stairs the body touches what lies 0.3 m further on.
 const HIGH = 2.15;
@@ -39,7 +39,8 @@ function atShore(e, i, ox, oz) {
   if ((BODY.x - ax) * (bz - az) < (BODY.z - az) * (bx - ax)) off(ax, az, bx, bz);
 }
 
-// How far the line gets before it crosses an edge into the water. What shoresOf() leaves out between two edges counts, too.
+// How far the line gets before it crosses an edge into the water. Every edge counts a little further than it reaches: those of two tiles do
+// not always meet at the border.
 function across(e, i, ox, oz) {
   const ax = e[i] + ox - LINE.x, az = e[i + 1] + oz - LINE.z, ex = e[i + 2] - e[i], ez = e[i + 3] - e[i + 1], det = LINE.dx * ez - LINE.dz * ex;
   if (det <= 1e-9) return; // along the edge, or out of the water
@@ -159,7 +160,8 @@ export class Solids {
   }
 
   // Is there water at a place, whatever leads over it high above? The nearest edge tells it: the water is on its left. Is the end of an
-  // edge the nearest, others end there, too. Then it is the one that lies most across the way there, and of two such the nearer one.
+  // edge the nearest, others end there, too, or pass there. Then it is the one that lies most across the way there, and of two such the
+  // nearer one.
   wet(x, z) {
     const { abs } = Math;
     let best = Infinity, px = 0, pz = 0, corner = false, across = 0, water = false;
@@ -170,7 +172,10 @@ export class Solids {
         for (let i = 0; i < e.length; i += 4) {
           const ax = e[i] + ox, az = e[i + 1] + oz, dx = e[i + 2] - e[i], dz = e[i + 3] - e[i + 1], l2 = dx * dx + dz * dz;
           const k = Math.max(0, Math.min(1, -(ax * dx + az * dz) / l2)), end = k === 0 || k === 1, qx = ax + dx * k, qz = az + dz * k, far = qx * qx + qz * qz;
-          if (round ? (abs(ax - px) > CHINK || abs(az - pz) > CHINK) && (abs(ax + dx - px) > CHINK || abs(az + dz - pz) > CHINK) : far >= best) continue;
+          if (round) {
+            const s = Math.max(0, Math.min(1, ((px - ax) * dx + (pz - az) * dz) / l2));
+            if (abs(ax + dx * s - px) > CHINK || abs(az + dz * s - pz) > CHINK) continue;
+          } else if (far >= best) continue;
           const side = ax * dz - az * dx, turned = end ? (side * side) / (l2 * far) : 1;
           if (round && (turned < across || (turned === across && far >= best))) continue;
           if (!round) [px, pz, corner] = [qx, qz, end];
@@ -214,7 +219,7 @@ export class Solids {
     let hit = false, shore = false;
     BODY.y0 = y0;
     BODY.y1 = y1;
-    for (let round = 0; round < 3 || shore; round++) {
+    for (let round = 0; round < (shore ? 4 : 3); round++) {
       BODY.x = x;
       BODY.z = z;
       BODY.r = r;

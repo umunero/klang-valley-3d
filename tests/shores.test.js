@@ -526,7 +526,7 @@ test('where the solid part of a bridge ends above the water, the water has an ed
   }
 });
 
-test('a chink of a few centimetres in an edge does not turn land into water', () => {
+test('a chink of a few millimetres in an edge does not turn land into water', () => {
   // A lake with a chink of 2 cm on its western side, at z = 45
   const lines = [20, 44.99, 20, 20, 20, 20, 70, 20, 70, 20, 70, 70, 70, 70, 20, 70, 20, 70, 20, 45.01].map((v, i, all) => all[i - (i % 4) + ((i % 4) + 2) % 4]);
   const water = made({ shores: indexShores(lines) });
@@ -534,9 +534,9 @@ test('a chink of a few centimetres in an edge does not turn land into water', ()
     assert.equal(water.wet(10, z), false, `west of the lake at z = ${z}`);
     assert.equal(water.wet(25, z), true, `in the lake at z = ${z}`);
   }
-  // The end of a creek, pointed or 30 cm wide, where two edges miss each other by 8 mm, or by 6 cm: then right beside it nobody can say
+  // The end of a creek, pointed or 30 cm wide, where two edges miss each other by 8 mm
   const bad = new Set();
-  for (const miss of [-0.008, 0, 0.008, 0.06]) for (const blunt of [0, 0.3]) for (const angle of [0, 5, 30, 90]) for (let turn = 0.05; turn < 6.28; turn += 0.7) {
+  for (const miss of [-0.008, 0, 0.008]) for (const blunt of [0, 0.3]) for (const angle of [0, 5, 30, 90]) for (let turn = 0.05; turn < 6.28; turn += 0.7) {
     const half = (angle * Math.PI) / 360, spot = (a, far, side) => [500 + Math.cos(a) * far - Math.sin(a) * side, 500 + Math.sin(a) * far + Math.cos(a) * side];
     if (!blunt && !angle) continue;
     const ring = [spot(turn, 0, -blunt / 2), spot(turn - half, 40, -blunt / 2), spot(turn + half, 40, blunt / 2), ...(blunt ? [spot(turn, 0, blunt / 2)] : [])], list = [];
@@ -545,7 +545,7 @@ test('a chink of a few centimetres in an edge does not turn land into water', ()
       list.push(nx, nz, x + (nx - x) * k, z + (nz - z) * k);
     });
     const creek = made({ shores: indexShores(list) });
-    for (let i = 0; i < 24; i++) for (const far of miss > 0.01 ? [1, 4] : [0.1, 0.4, 1, 4]) {
+    for (let i = 0; i < 24; i++) for (const far of [0.1, 0.4, 1, 4]) {
       const a = i * 0.2618 + 0.01, x = 500 + Math.cos(a) * far, z = 500 + Math.sin(a) * far;
       if ([-half, half].some((h) => Math.abs(Math.cos(a - turn - h)) * far < 0.01)) continue; // straight across from the chink itself
       if (distance([...ring.flat(), ...ring[0]], x, z) > 0.03 && creek.wet(x, z) !== within([ring.flat()], x, z)) bad.add(`${miss * 1000} mm, ${blunt} m wide, ${angle}° to ${turn.toFixed(2)}, ${far} m away`);
@@ -573,6 +573,30 @@ test('at the tip of a lake or of a tongue of land it is known what is water, how
   assert.equal(bad.size, 0, `${bad.size} wrong, such as ${some(bad)}`);
 });
 
+test('where an edge ends at the side of another one, it is known everywhere what is water', async () => {
+  // The western side of this lake is at x = 20. Short edges lead from there into the lake, or back, as close() in shores.js makes them. Seen
+  // from the west their end is as near as the side behind it, or half a millimetre nearer
+  const bad = new Set();
+  for (const nearer of [0, 0.0005]) for (const turn of [-1, -0.3, 0, 0.3, 1]) for (const out of [true, false]) {
+    const list = shoresOf({ roads: [], rivers: [], areas: [lake(20, 20, 70, 70)] }), foot = [20 - nearer, 45.3], tip = [20 + Math.cos(turn) * 0.05, 45.3 + Math.sin(turn) * 0.05];
+    list.push(...(out ? [...foot, ...tip] : [...tip, ...foot]));
+    const water = made({ shores: indexShores(list) });
+    for (const far of [0.5, 2, 9.7]) for (let z = 45.28; z < 45.32; z += 0.001) if (water.wet(20 - far, z)) bad.add(`${far} m from the lake at ${z.toFixed(3)}`);
+  }
+  assert.equal(bad.size, 0, `water on land ${bad.size} times, such as ${some(bad)}`);
+  // Such a place, 10 m from a lake in the east
+  await load(4, -2);
+  assert.equal(solids.wet(4926.1576, -1981.3509), false);
+});
+
+test('an edge further on that only points at the tip of a lake does not count there', () => {
+  // The lake begins at 500, 500. The eastern side of the narrow pool beside it points to this place
+  const city = waters({ areas: [{ kind: AREA.water, rings: [Float32Array.from([500, 500, 540, 498, 540, 502])] }, lake(499.5, 503, 500, 520)] });
+  for (const far of [0.5, 2, 5, 9]) assert.equal(city.wet(500 - far, 500), false, `${far} m in front of the tip`);
+  assert.equal(city.wet(520, 500), true);
+  assert.equal(city.wet(499.75, 510), true);
+});
+
 test('in the corner of a tile the water ends at the border, too, when only the tile across the corner has water', () => {
   // The lake goes on in the west and in the south-west, there also as a river, but not in the south. Areas are cut 4 m outside of their tile, and
   // the round end of a river reaches as far as it is wide
@@ -587,11 +611,118 @@ test('in the corner of a tile the water ends at the border, too, when only the t
 });
 
 test('nobody slips through between two pieces of an edge', () => {
-  // shoresOf() leaves out pieces of less than 3 cm. The water is to the north of z = 50
+  // As at the border between two tiles, where their pieces do not always meet. The water is to the north of z = 50
   const edge = made({ shores: indexShores([0, 50, 49.985, 50, 50.013, 50, 99, 50]) });
   for (let x = 49; x < 51; x += 0.002) assert.ok(edge.dry(x, 50.2, x, 49.8) < 1, `through it at ${x.toFixed(3)}`);
   assert.equal(edge.dry(50, 49.8, 50, 50.2), 1, 'out of the water it is open');
   assert.equal(edge.dry(99.2, 50.2, 99.2, 49.8), 1, 'and beside its end, too');
+});
+
+// Two low bridges that lead over a lake and part at x = 500 like the two arms of a V: from there on there is water between them, first a crack
+// of millimetres, then more. Every one of these points is one more on the line of the first one, or of both. On the map the same line often
+// comes twice. Gives their tile and how far the water reaches from z = 500
+function parting(angle, points, { lift = 0.5, other = points, times = 1 } = {}) {
+  const half = (angle * Math.PI) / 360, line = (side, on) => [-110, ...on, 110].flatMap((s) => [500 + Math.cos(half) * s - Math.sin(half) * 1.4, 500 + side * (Math.sin(half) * s + Math.cos(half) * 1.4)]);
+  const roads = Array(times).fill([[-1, points], [1, other]]).flat().map(([side, on]) => road(ROAD.path, Array(on.length + 2).fill(lift), line(side, on)));
+  return { tile: { ox: 0, oz: 0, roads, rivers: [], areas: [lake(400, 400, 600, 600)], beyond: { roads: [] }, columns: [] }, wide: (x) => (x - 500) * Math.tan(half) };
+}
+
+test('nobody slips into the water where two low bridges part', () => {
+  const wrong = new Set();
+  let between = 0;
+  for (const angle of [1, 2, 4, 7]) for (const points of [[], [0.5], [1], [2], [0.3, 0.6, 1.2]]) {
+    const { tile, wide } = parting(angle, points), walls = [];
+    buildRoads(tile, flat, 2, walls);
+    const city = made({ shores: indexShores(shoresOf(tile)), walls: indexWalls(walls) });
+    for (let turn = -0.3; turn <= 0.3; turn += 0.05) for (const z of [499.9, 500, 500.1]) for (const run of [false, true]) {
+      const player = Object.assign(somebody(499, z), { y: 0 });
+      walk(player, turn, 3, { run, solids: city }, (p) => {
+        if (p.x > 499.5 && Math.abs(p.z - 500) < 0.3) between++;
+        if (Math.abs(p.z - 500) < wide(p.x) - 0.05) wrong.add(`${angle}°, points at ${points}, ${(p.x - 500).toFixed(1)} m behind the tip`);
+      });
+    }
+  }
+  assert.ok(between > 10000, `${between}`);
+  assert.equal(wrong.size, 0, `${wrong.size} in the water, such as ${some(wrong)}`);
+});
+
+test('the crack between two bridges is closed, wherever somebody steps into it', () => {
+  // From one of the bridges into the middle of the crack, and then along it to where the water is wide
+  const open = new Set(), gaps = [];
+  const kinds = [{}, { lift: 2 }, { other: [] }, { times: 2 }, { other: [0.8, 3], times: 2 }];
+  for (const angle of [0.5, 1, 2, 4, 8, 15]) for (const points of [[], [0.4], [1], [2.5], [6], [0.3, 0.6, 1.2, 2.4, 5]]) for (const [i, kind] of kinds.entries()) {
+    const { tile, wide } = parting(angle, points, kind), water = waters(tile);
+    for (let far = 0.05; far < 8; far += 0.05) for (const side of [-1, 1]) {
+      const x = 500 + far, into = water.dry(x, 500 + side * (wide(x) + 0.1), x, 500), along = water.dry(x, 500, 560, 500);
+      if (into === 1 && along === 1) open.add(`${angle}°, points at ${points}, kind ${i}, ${far.toFixed(2)} m from the tip`);
+      if (into === 1) gaps.push(wide(x) * 2);
+    }
+    assert.ok(water.wet(560, 500));
+  }
+  assert.equal(open.size, 0, `${open.size} times open, such as ${some(open)}`);
+  assert.ok(Math.max(...gaps) < 0.09, `one gets into the crack where it is ${(Math.max(...gaps) * 100).toFixed(1)} cm wide`);
+});
+
+test('where two tiles do not cut a lake quite alike, nobody gets in between the two halves of its edge', () => {
+  // In both tiles the lake is to the south of a line with this slope, but in the next one the line meets the border a little further south or north
+  const tile = (ox, areas) => ({ ox, oz: 0, buildings: [], roads: [], rivers: [], areas });
+  const half = (from, to, z) => ({ kind: AREA.water, rings: [Float32Array.of(from, z(from), to, z(to), to, 900, from, 900)] });
+  for (const slope of [0, 0.6, 3, -3]) for (const miss of [-0.15, -0.09, -0.029, -0.01, -0.004, 0.004, 0.01, 0.029, 0.09, 0.15]) {
+    const side = (x) => 500 + slope * (x - 1000), west = tile(0, [half(900, 1004, side)]), east = tile(1000, [half(-4, 100, (x) => side(x + 1000) + miss)]), tiles = new Map();
+    west.beyond = beyond([rimOf(east)], west);
+    east.beyond = beyond([rimOf(west)], east);
+    for (const t of [west, east]) tiles.set(t.ox, { ox: t.ox, oz: 0, shores: indexShores(shoresOf(t)) });
+    // Between the two lines one gets from the land in one tile into the water of the other
+    const water = new Solids({ terrain: flat, underground: false, tiles }), from = miss > 0 ? 1000.01 : 999.99, to = 2000 - from;
+    for (const k of [0.1, 0.3, 0.5, 0.7, 0.9]) {
+      const z = 500 + miss * k;
+      assert.ok(water.dry(from, z + slope * (from - 1000), to, z + slope * (to - 1000)) < 1, `open at ${k} of ${miss * 1000} mm, slope ${slope}`);
+    }
+    assert.equal(water.dry(990, side(990) + 1, 1010, side(1010) + 1), 1, 'in the lake nothing is in the way');
+    assert.equal(water.dry(990, side(990) - 1, 1010, side(1010) - 1), 1, 'nor on the land');
+  }
+});
+
+test('beside the crack between two bridges it is known what is water', () => {
+  const bad = new Set();
+  let water = 0, land = 0;
+  for (const angle of [0.5, 1, 2, 4, 8, 15]) for (const points of [[], [0.4], [1], [2.5], [6], [0.3, 0.6, 1.2, 2.4, 5]]) {
+    const { tile, wide } = parting(angle, points), city = waters(tile);
+    if (points.some((far) => wide(500 + far) < 0.005)) continue; // less than 1 cm of water: its two sides end at the same place
+    for (let x = 496.013; x < 512; x += 0.17) for (let z = 498.813; z < 501.2; z += 0.075) {
+      const off = wide(x) - Math.abs(z - 500); // how far from the bridge into the water, or the other way round
+      if (Math.abs(off) < 0.09) continue;
+      if (off > 0) water++;
+      else land++;
+      if (city.wet(x, z) !== off > 0) bad.add(`${angle}°, points at ${points}: ${off > 0 ? 'water' : 'land'} ${(x - 500).toFixed(1)}, ${(z - 500).toFixed(2)} from the tip`);
+    }
+  }
+  assert.ok(water > 1000 && land > 50000, `${water} places in the water, ${land} on land`);
+  assert.equal(bad.size, 0, `${bad.size} wrong, such as ${some(bad)}`);
+});
+
+test('a lake that comes to the border at a sharp angle has no edge across its own water', () => {
+  // In this tile its western side meets the border at z = 501, in the next one at z = 500. The metre between them is the end of the water here
+  const area = (...ring) => ({ kind: AREA.water, rings: [Float32Array.from(ring)] }), over = (ring) => ring.map((v, i) => (i % 2 ? 1000 - v : v));
+  const here = [960, 100, 1004, 100, 1004, 541.2], behind = [996, 100, 1060, 100, 1060, 1000, 996, 466.7];
+  for (const turned of [(ring) => ring, over]) {
+    const list = shoresOf({ roads: [], rivers: [], areas: [area(...turned(here))], beyond: { roads: [], rivers: [], areas: [area(...turned(behind))] } });
+    assert.equal(list.length / 4, 3, 'its long side, its short side and the metre at the border');
+  }
+});
+
+test('on a narrow strip of land between two lakes one walks on, and not into the water', () => {
+  for (const wide of [0.35, 0.4, 0.5, 0.62, 0.7]) for (const run of [false, true]) for (const lean of [-0.3, 0, 0.3]) {
+    const strip = waters({ areas: [lake(400, 450, 600, 500), lake(400, 500 + wide, 600, 550)] }), player = Object.assign(somebody(450, 500 + wide / 2), { y: 0 });
+    walk(player, lean, 5, { run, solids: strip }, (p) => assert.ok(p.z >= 500 && p.z <= 500 + wide, `in the water from a strip of ${wide} m, ${(p.z - 500).toFixed(2)}`));
+    if (!lean) assert.ok(player.x > 455, `on a strip of ${wide} m they come only ${(player.x - 450).toFixed(1)} m far`);
+  }
+});
+
+test('in the middle of a river it is known that there is water, also beside a bend', async () => {
+  // Two edges of this river in the west missed each other by 7.5 cm. So 15 m² of it counted as land
+  await load(-27, -16);
+  for (let x = -26987; x < -26984; x += 0.5) for (let z = -15066; z < -15064; z += 0.5) assert.ok(solids.wet(x, z), `land in the river at ${x}, ${z}`);
 });
 
 test('a line ends where the water begins, however long it is and wherever it starts', () => {
