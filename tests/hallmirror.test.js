@@ -120,6 +120,21 @@ test('the mirror knows every row of lamps in the ceiling, and none where there i
   for (const [u, v] of [[-128, 1], [-142, -8], [-80, -9], [62, -8]]) assert.deepEqual(reach(u, v), [0, 0], `${u}, ${v}`);
 });
 
+test('the mirror finds every small lamp between the slats, and none beyond the last ones', async () => {
+  const { HALL_MIRROR, LAMP } = await import('../src/stations/bukitbintang/hallmirror.js'), { SPOTS } = await import('../src/stations/bukitbintang/concourse.js');
+  assert.ok(HALL_MIRROR.includes(LAMP));
+  // This line means the same here and on the graphics chip: how far it is along the row to the next lamp.
+  const away = new Function('x', 'row', `const { floor } = Math, clamp = (v, a, b) => Math.min(b, Math.max(a, v)); return ${LAMP};`), lamps = hall.ceiling.lamps.map(({ at }) => at);
+  let n = 0;
+  for (const { v, first, every, many } of SPOTS) for (let u = -40; u < 40; u += 0.3) {
+    const real = Math.min(...lamps.filter(([, w]) => w === v).map(([a]) => Math.abs(u - a)));
+    assert.ok(Math.abs(Math.abs(away(u - first, { z: every, w: many - 1 })) - real) < 1e-6, `at ${u.toFixed(1)}, ${v}`);
+    n++;
+  }
+  assert.equal(new Set(lamps.map(([, v]) => v)).size, SPOTS.length);
+  assert.ok(n > 1000);
+});
+
 test('the mirror knows where the walls along the hall stand, also outside the gates', async () => {
   const { alongside, WALLS } = await import('../src/stations/bukitbintang/hallmirror.js'), { spans } = await import('../src/stations/hall/outline.js');
   const [north, south] = [WALLS.north, WALLS.south].map((list) => new Function('x', `return ${alongside(list)};`));

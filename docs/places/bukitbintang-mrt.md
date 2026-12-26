@@ -65,9 +65,13 @@ Metres above the rails of the lower track. In the game these lie at 21.32 m abov
 For the hall, from the film and from photos [P]:
 
 - **Walls** white shiny panels, a black foot, a thin black joint 2.5 m up. The long wall is smooth and nearly empty. The red wall comes up from below between the two openings.
-- **Columns** white, 1.84 × 0.87 m, a wine-red stripe of 0.45 m on the narrow sides, a black foot of 0.2 m.
+- **Columns** white, 1.84 × 0.87 m, on a black foot of 0.2 m. The panels at the corners are folded round them, 0.3 m of the long side, and satin. Those between them are smoother, one hardly
+  sees the joints. On the narrow sides goes a stripe of dark red glass, 0.45 m wide, an even mirror. 2.5 m up a black gap of 5 cm runs round the white, not through the glass. On the side of
+  the slats a small lamp hangs right before every column: below the gap it makes a soft bright spot, above the gap the column gets darker towards the ceiling.
 - **Ceiling** flat dark brown panels, a black beam over the columns, three white lines of light between two columns, one every 3.77 m, and a dark
-  flat strip of 1.3 m along the long wall. Over the openings brown slats with round lamps.
+  flat strip of 1.3 m along the long wall. Over the openings brown slats up to the middle of the column at `u` 22.6, with small round lamps in step with the columns: six steps of 1.88 m from one
+  to the next. Beside the columns (`v` -3.3) hangs a lamp at every step, in the next three rows (-6.13, -7.65, -9.27) one at every second step, in turn. The row before the red wall shows in no
+  picture. Between the first two rows lie black grilles for the air, one at every second step. Seen from three places at once (film from 2022, 8:55 to 9:03) the lamps hang 3.0 to 3.1 m up.
 - **Floor** light cream stone, black stone round the openings, a dark grey strip with grooves beside the columns.
 - **Railings** of glass with steel posts. White plates stand in front of the heads of the escalators.
 - **Escalators** to the platforms with sides of glass: the ends are round with a steel knob in the middle, a steel rail runs under the black handrail. The ways up have sides of
@@ -193,7 +197,8 @@ then the rest. Close by that is good to 0.2 m, far away to half a metre. Where s
 are no moving pictures on the screens. The adverts and the shops are our own.
 
 **Strong devices** mirror the hall in its floor, its white walls and its columns ([hallmirror.js](../../src/stations/bukitbintang/hallmirror.js)). In the film the black stone is matt: a white wall hardly
-shows in it, but the lamps do, as long streaks. The white panels are glossy and none is quite flat, so the lines of light in them are wavy. On an RTX 4060 and 1920 × 1080 dots the whole
+shows in it, but the lamps do, as long streaks. The white panels of the walls are glossy and none is quite flat, so the lines of light in them are wavy. Those of the columns are even: each face
+tells the mirror how smooth it is (`SMOOTH` in [fittings.js](../../src/stations/hall/fittings.js)). On an RTX 4060 and 1920 × 1080 dots the whole
 new surface takes at most 0.7 of 2.7 ms, the mirror alone 0.2 ms. Weak devices keep the usual surface.
 
 **What the mirrors cost, and how long their programs take to be made.** They are made in the background when somebody comes near, and until then the usual surface is there. All

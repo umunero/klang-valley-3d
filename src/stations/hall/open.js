@@ -189,10 +189,10 @@ function* wells(t, { y: F, rim, openings = [], heads = [], well = {}, railing: r
     b.use(well.color ?? 0xe9e8e3, KIND.panel, { lit: LIT });
     sheet(rim, F - TRIM);
   }
-  for (const { a, b: c, n, ring } of edges(shape, heads)) {
+  for (const { a, b: c, n, ring, turn } of edges(shape, heads)) { // turn: how the side goes on at both ends, for bars that go round the corners
     if (ring < first) continue;
     yield;
-    rail(t, F, a, c, n);
+    rail(t, F, a, c, n, turn);
   }
 }
 

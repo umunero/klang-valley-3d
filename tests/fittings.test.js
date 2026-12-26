@@ -346,6 +346,56 @@ test('a column has a dark red stripe on its two short sides, from the foot to th
   }
 });
 
+// The column stands at 11.1, -1.5. far(y, a): how deep below its outermost faces one sees, y over the floor: from the hall beside it at its long side, a
+// metres from its middle, or along the hall at its short side.
+const deep = (list) => ({
+  long: (y, a) => sight(list, [11.1 + a, F + y, -6.5], [0, 0, 1]) - 4.55,
+  short: (y, a) => sight(list, [16.1, F + y, -1.5 + a], [-1, 0, 0]) - 4.05,
+});
+
+test('round the white panels of a column runs a black gap 5 cm high at 2.5 m, and its red glass goes on through it', () => {
+  for (const plain of [false, true]) {
+    const { long, short } = deep(pieces(put(column(), { plain })));
+    for (const [name, far] of [['long', (y) => long(y, 0.4)], ['short', (y) => short(y, 0.32)]]) {
+      for (const y of [2.48, 2.5, 2.52]) assert.ok(far(y) > 0.02 && far(y) < 0.05, `the ${name} side${plain ? ' on weak devices' : ''}, ${y} m up: ${far(y).toFixed(3)} m deep`);
+      for (const y of [0.3, 2.46, 2.54, 3]) assert.ok(Math.abs(far(y)) < (plain && name === 'short' ? 0.006 : 1e-6), `the ${name} side${plain ? ' on weak devices' : ''}, ${y} m up: ${far(y).toFixed(3)} m deep`);
+    }
+    for (const y of [0.3, 2.48, 2.5, 2.52, 3]) assert.ok(Math.abs(short(y, 0.1)) < 1e-6, `the glass, ${y} m up`);
+  }
+});
+
+test('the panels of a column are folded round its corners: a thin joint 0.3 m from each corner, none in the middle, and its foot stands no deeper than they do', () => {
+  const list = pieces(put(column())), { long, short } = deep(list), open = [];
+  for (const y of [1, 2.9]) for (let a = -0.93; a <= 0.93; a += 0.002) if (long(y, a) > 1e-6) open.push(a);
+  for (const a of open) assert.ok(Math.abs(Math.abs(a) - 0.65) < 0.012, `a joint ${a.toFixed(3)} m from the middle`);
+  assert.ok(open.some((a) => a < 0) && open.some((a) => a > 0) && open.length < 40, `${open.length} of 1,860`);
+  for (const [far, a] of [[long, 0], [short, 0], [short, 0.4]]) assert.ok(Math.abs(far(0.1, a)) < 1e-6, 'the foot');
+  // One hardly sees the joints: grey lies behind them. Behind the gap it is black.
+  const { b } = put(column()), behind = (y) => {
+    const found = [];
+    for (let i = 0; i < b.idx.length; i += 3) {
+      const [p, q, r] = [0, 1, 2].map((k) => b.idx[i + k]), at = (n, k) => b.pos[n * 3 + k], all = [p, q, r];
+      if (!all.every((n) => Math.abs(b.dir[n * 4 + 2] / 127 + 1) < 0.02)) continue; // looks south
+      const side = (m, n) => (0.65 + 11.1 - at(m, 0)) * (at(n, 1) - at(m, 1)) - (F + y - at(m, 1)) * (at(n, 0) - at(m, 0)), s = [side(p, q), side(q, r), side(r, p)];
+      if (s.every((x) => x > -1e-9) || s.every((x) => x < 1e-9)) found.push([at(p, 2), b.paint[p * 4]]);
+    }
+    return found.sort(([u], [v]) => u - v)[0][1];
+  };
+  assert.ok(behind(1) > 110 && behind(1) < 190 && behind(2.9) > 110, `behind the joint: ${behind(1)}`);
+  assert.ok(behind(2.5) < 60, `behind the gap: ${behind(2.5)}`);
+});
+
+test('the mirror of a hall learns from each face of a column how smooth it is: satin at the corners, smoother between them, and the red glass is even', () => {
+  const { b } = put(column()), { corner, panel, glass } = things.SMOOTH, seen = { corner: 0, panel: 0, glass: 0 };
+  assert.ok(corner > panel && panel > glass && glass > 0 && corner < 50, 'more than 50 is a joint between the panels of a platform, see mirror.js');
+  for (let i = 0; i < b.pos.length / 3; i++) {
+    const [red, green] = b.paint.slice(i * 4), a = Math.abs(b.pos[i * 3] - 11.1), mark = b.info[i * 4 + 3];
+    if (red > 200) { const part = a > 0.65 ? 'corner' : 'panel'; seen[part]++; assert.equal(mark, things.SMOOTH[part], `${a.toFixed(3)} m from its middle`); } // the joints are there
+    else if (red > 60 && red > green * 3) { seen.glass++; assert.equal(mark, glass); }
+  }
+  assert.ok(Object.values(seen).every((k) => k >= 8), JSON.stringify(seen));
+});
+
 // ---------- the other things ----------
 
 // All of these stand on the floor. at: a place inside. boards: those they need, besides their own.

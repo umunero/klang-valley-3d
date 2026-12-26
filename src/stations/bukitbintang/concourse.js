@@ -41,7 +41,7 @@ const size = (w, h, dots = DOTS) => ({ w: Math.round(w * dots), h: Math.round(h 
 export const SIGNS = [
   // At the openings: for who comes up, and back for who goes down. On the real ones is only "Keluar". Here the empty rows say which way each Pintu
   // is, so that nobody has to walk to the gates to find out.
-  { at: [22.3, -6.7], walks: WEST, w: 2.6, front: [out, exits('A, C', 'up'), exits('D, E, F', 'backright')], back: trains('up') },
+  { at: [21.4, -6.7], walks: WEST, w: 2.6, front: [out, exits('A, C', 'up'), exits('D, E, F', 'backright')], back: trains('up') },
   { at: [6.3, -9.2], walks: WEST, w: 2.6, front: [platform(1, 'down')], back: [out, exits('D, E, F', 'up'), exits('A, C', 'backleft')] },
   { at: [-5.6, -7.7], walks: WEST, w: 2.6, front: [out, exits('A, C', 'up'), exits('D, E, F', 'backright')], back: [platform(2, 'up')] },
   { at: [-19.4, -9.2], walks: WEST, w: 2.6, front: [platform(2, 'down')], back: [out, exits('D, E, F', 'up'), exits('A, C', 'backleft')] },
@@ -49,8 +49,8 @@ export const SIGNS = [
   { at: [9.3, 0.9], walks: EAST, w: 2.6, front: [platform(1, 'right'), platform(2, 'aheadright')], back: [out, exits('A, C', 'up'), exits('D, E, F', 'backleft')] },
   { at: [-17.2, 0.3], walks: EAST, w: 2.6, front: [{ ...out, at: 'Pintu D, E, F' }, exits('A, C', 'backleft'), platform(2, 'right')], back: [platform(1, 'up'), platform(2, 'left')] },
   // At the stair behind the gates: over its first step in the hall, and before its foot on platform 1. [M]
-  { at: [-36.78, -8.1], walks: SOUTH, w: 1.6, rows: 2, front: [platform(1, 'down')], back: [out] },
-  { at: [-37.6, -9.35], on: 'upper', walks: WEST, w: 1.6, rows: 2, front: [platform(1)], back: [out, exits('D, E, F', 'up')] },
+  { at: [-36.78, -8.1], walks: SOUTH, w: 1.7, rows: 2, front: [platform(1, 'down')], back: [out] },
+  { at: [-37.6, -9.35], on: 'upper', walks: WEST, w: 1.7, rows: 2, front: [platform(1)], back: [out, exits('D, E, F', 'up')] },
   // Behind the gates. [M]
   { at: [40, -4.9], walks: WEST, w: 2.6, front: [pintu('A', 'upright'), { at: ALSO.A }, pintu('C', 'left')], back: trains('up') },
   { at: [-58.6, -0.4], walks: EAST, w: 2.6, front: [pintu('D', 'upright'), pintu('E', 'up'), pintu('F', 'aheadleft')], back: trains('up') },
@@ -347,14 +347,15 @@ const SIDE = { u0: 20.4, u1: 36.8, v: -10.4 };
 // Over the openings the ceiling has brown slats from the columns to the red wall, with round lamps between them. Everywhere else it is flat, with
 // lines of light across the way, three between two columns, and a dark joint between two lines. Along the long wall lies a dark flat strip.
 // All this was measured in four pictures of the film, see docs/places/bukitbintang-mrt.md.
-export const SLATS = { u0: -24.5, u1: 21.6, v0: -12, v1: COLUMNS.v - 0.44, color: 0xa69888, side: 0x4b4540, slats: 0.25, wide: 0.1, deep: 0.16 };
+export const SLATS = { u0: -24.5, u1: 22.95, v0: -12, v1: COLUMNS.v - 0.44, color: 0xa69888, side: 0x4b4540, slats: 0.25, wide: 0.1, deep: 0.16 };
 const LINE = { at: -0.77, every: COLUMNS.every / 3 }, STRIP = 1.3;
 const stretch = (u0, u1, v0, v1) => { const at = (k) => LINE.at + LINE.every * k; return { u0: at(Math.ceil((u0 - LINE.at) / LINE.every) - 0.5), u1: at(Math.floor((u1 - LINE.at) / LINE.every) + 0.5), v0, v1, every: LINE.every, joint: 0.03 }; };
 const BEAM = [COLUMNS.v - 0.45, COLUMNS.v + 0.45], SECOND = [-8.7, -7.5]; // over the columns, and before the box of Pintu D
-// The lamps: the first one, how far from one to the next along the hall and across it, and how many. In the film one hangs every 2.26 m. [M]
-const SPOT = (SLATS.u1 - SLATS.u0) / 20;
-export const SPOTS = { first: [SLATS.u0 + SPOT / 2, -11], every: [SPOT, 2.4], many: [20, 4] };
-const lamps = Array.from({ length: SPOTS.many[0] * SPOTS.many[1] }, (_, i) => ({ at: [SPOTS.first[0] + Math.floor(i / 4) * SPOTS.every[0], SPOTS.first[1] + (i % 4) * SPOTS.every[1]] }));
+// The small lamps between the slats hang in rows along the hall, in step with the columns: six steps from one to the next. Beside the columns hangs
+// one at every step, in the next three rows one at every second step, in turn. [M] The row before the red wall shows in no picture: as the first one.
+const STEP = COLUMNS.every / 6;
+export const SPOTS = [[-3.3, -12, 1, 25], [-6.13, -12, 2, 13], [-7.65, -11, 2, 12], [-9.27, -12, 2, 13], [-11, -12, 1, 25]].map(([v, from, steps, many]) => ({ v, first: from * STEP, every: steps * STEP, many }));
+const lamps = SPOTS.flatMap(({ v, first, every, many }) => Array.from({ length: many }, (_, i) => ({ at: [first + i * every, v] })));
 
 // Escalators arrive here, and the stair behind the gates: the railings are open.
 const last = SIDE_STAIR.flights.at(-1);
@@ -363,7 +364,7 @@ const heads = [...ESCALATORS.map(({ v, foot, top }) => ({ at: [top + Math.sign(t
 const STONE = { color: 0xa5a5a0, kind: KIND.tile, long: 2 };
 
 // The railings around the openings are those of the platforms below: glass between flat posts, and a round bar to hold on to on the side n of the people.
-const rail = (t, y, a, c, n) => railing({ ...t, lit: LIT }, a, c, y, (c[0] - a[0]) * n[1] - (c[1] - a[1]) * n[0] > 0 ? 1 : -1);
+const rail = (t, y, a, c, n, turn) => railing({ ...t, lit: LIT }, a, c, y, (c[0] - a[0]) * n[1] - (c[1] - a[1]) * n[0] > 0 ? 1 : -1, { turn });
 
 export const hall = {
   y: F, high: CEILINGS.hall, railing: rail,
@@ -380,6 +381,7 @@ export const hall = {
     beams: [
       [END.u, 50.9, ...BEAM, 0.2], [FAR, -93.5, ...SECOND, 0.2], [-66.7, 57, HALL_WALL - STRIP, HALL_WALL, 0.012], [-120.9, -75, 4.8, 6.5, 0.012],
       ...[16.55, -9.7, -21.05].map((u) => [u - 0.13, u + 0.13, BEAM[1], HALL_WALL - STRIP, 0.01]), // slots between two fields of the ceiling
+      ...Array.from({ length: 13 }, (_, i) => (i * 2 - 12) * STEP).map((u) => [u - 0.135, u + 0.135, -5, -3.7, 0.01]), // grilles for the air between the slats [M]
     ],
   },
   wall: { color: 0xffffff, lit: 0.78, skirting: 0x17171a, joint: JOINT, smooth: [ // the long walls have no joints but beside their doors
@@ -406,7 +408,10 @@ export function* concourse(tools) {
   yield* flights(t);
   for (const w of WAYS) yield* wayUp(t, hall, w);
   besideC(t);
-  for (const [u, v] of [...PILLARS, LISTED]) column({ ...t, b: t.own ?? t.b }, F, R, { u, v, long: COLUMNS.long, wide: COLUMNS.wide });
+  for (const [i, [u, v]] of [...PILLARS, LISTED].entries()) {
+    if (i === 6) yield;
+    column({ ...t, b: t.own ?? t.b }, F, R, { u, v, long: COLUMNS.long, wide: COLUMNS.wide, under: v === COLUMNS.v && u > SLATS.u0 && u < SLATS.u1 ? -1 : 0 });
+  }
   yield;
   yield* gates(t);
   yield* things(t);

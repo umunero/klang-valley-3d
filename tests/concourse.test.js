@@ -6,7 +6,7 @@ import './looks.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { DONUTS, ENDING, INSIDE, OUTSIDE, SCREENS, SIGNS, STRIPS, TICKETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
+import { DONUTS, ENDING, INSIDE, OUTSIDE, SCREENS, SIGNS, SLATS, STRIPS, TICKETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
 import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { PITCH, lanesOf } from '../src/stations/hall/fittings.js';
@@ -306,6 +306,47 @@ test('every arrow on a sign points to where the way really goes', () => {
   }
   assert.deepEqual(wrong, []);
   assert.ok(n > 30, `${n} rows`);
+});
+
+test('above their black gap the columns get darker towards the ceiling on the side of the slats, where only small lamps hang, and nowhere else', () => {
+  for (const plain of [false, true]) {
+    const { b } = stage((t) => concourse({ ...t, rooms: t.signs }), { plain }), at = (u, v, y) => {
+      const list = []; // how bright the white of its long side is at this height
+      for (let i = 0; i < b.pos.length / 3; i++) if (Math.abs(b.dir[i * 4 + 2]) > 100 && Math.abs(b.pos[i * 3] - u) < COLUMNS.long / 2 + 0.01 && Math.abs(b.pos[i * 3 + 2] - v) < 0.001 && Math.abs(b.pos[i * 3 + 1] - HALL - y) < 0.001 && b.paint[i * 4] > 60 && b.paint[i * 4 + 1] > 60) list.push(b.paint[i * 4]);
+      assert.ok(list.length, `the column at ${u}, ${v}: nothing white ${y} m up`);
+      return Math.max(...list) / 255;
+    };
+    for (const c of COLUMNS.hall) {
+      const [u, v] = Array.isArray(c) ? c : [c, COLUMNS.v], slats = !Array.isArray(c) && u > -24 && u < 24;
+      for (const k of [-1, 1]) {
+        const top = at(u, v + (k * COLUMNS.wide) / 2, 3.5), low = at(u, v + (k * COLUMNS.wide) / 2, 2.4755), name = `the column at ${u}, ${v}, its side to the ${k < 0 ? 'south' : 'north'}${plain ? ', on weak devices' : ''}: ${low.toFixed(2)} below the gap, ${top.toFixed(2)} under the ceiling`;
+        if (slats && k < 0) assert.ok(top < low * 0.6 && top > low * 0.3, name);
+        else assert.ok(Math.abs(top - low) < 0.03, name);
+      }
+    }
+  }
+});
+
+test('the slats end at the middle of a column, and the small lamps between them hang in step with the columns: six steps from one to the next', () => {
+  const step = COLUMNS.every / 6, under = COLUMNS.hall.filter((u) => !Array.isArray(u) && u > SLATS.u0 && u < SLATS.u1), rows = new Map();
+  assert.equal(under.length, 5);
+  assert.ok(under.some((u) => Math.abs(SLATS.u1 - u) < COLUMNS.long / 4), `they end at ${SLATS.u1}`);
+  for (const { at: [u, v] } of hall.ceiling.lamps) {
+    assert.ok(Math.abs(u / step - Math.round(u / step)) < 1e-6 && u > SLATS.u0 + 0.2 && u < SLATS.u1 - 0.2 && v < SLATS.v1 - 0.2, `the lamp at ${u.toFixed(2)}, ${v}`);
+    rows.set(v, [...(rows.get(v) ?? []), Math.round(u / step)].sort((a, b) => a - b));
+  }
+  const [first, ...rest] = [...rows].sort(([a], [b]) => b - a), middle = rest.slice(0, -1);
+  // One hangs right before every column, and one at every step between them.
+  assert.ok(Math.abs(first[0] - (COLUMNS.v - COLUMNS.wide / 2 - 0.65)) < 0.1, `the first row at ${first[0]}`);
+  for (const u of under) assert.ok(first[1].includes(Math.round(u / step)), `the column at ${u}`);
+  assert.equal(first[1].length, 25);
+  // Black grilles lie beside the lamps of that row, at every second step.
+  const grilles = hall.ceiling.beams.filter(([u0, u1, v0, v1]) => u1 - u0 < 0.3 && v1 - v0 < 1.5);
+  assert.deepEqual(grilles.map(([u0, u1]) => Math.round((u0 + u1) / 2 / step)).sort((a, b) => a - b), Array.from({ length: 13 }, (_, i) => i * 2 - 12));
+  for (const [u0, u1, v0, v1] of grilles) for (const { at: [u, v] } of hall.ceiling.lamps) assert.ok(u < u0 - 0.2 || u > u1 + 0.2 || v < v0 - 0.2 || v > v1 + 0.2, `a lamp at ${u.toFixed(2)}, ${v} in a grille`);
+  // Further away only at every second step, and never beside one of the next row.
+  assert.equal(middle.length, 3);
+  for (const [i, [v, list]] of middle.entries()) assert.ok(list.every((k) => (((k + i) % 2) + 2) % 2 === 0) && list.length > 11, `the row at ${v}: ${list}`);
 });
 
 test('three lines of light hang between two columns, from the beam over them to the dark strip at the long wall', () => {

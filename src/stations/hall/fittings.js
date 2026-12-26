@@ -331,19 +331,43 @@ export function* counter(t, F, R, { u, v, r = 2.6, turn, name = 'desk', wide = 3
 
 // ---------- columns ----------
 
-// A white column, long along u: glossy panels on a black foot, with a thin dark joint, and on its two short sides a dark red stripe.
-export function column(t, F, R, { u, v, long = 1.9, wide = 0.9 }) {
+// How smooth the faces of a column are, for the mirror of its hall: 0 is a wall, whose panels are a little wavy, the others are even. The higher the
+// more they blur what they mirror. The usual surface does not know this number.
+export const SMOOTH = { corner: 35, panel: 20, glass: 3 };
+export const SLOT = 0.0245; // half as high as the black gap
+const FOLD = 0.3; // so far the panels at its corners reach round
+
+// A white column, long along u: panels on a black foot, folded round the corners, and on the two short sides a stripe of dark red glass. A black gap
+// runs round the white, not through the glass. under: the long side (-1 or 1) before which the ceiling is dark, with small lamps: towards it that side gets darker.
+export function column(t, F, R, { u, v, long = 1.9, wide = 0.9, under = 0 }) {
   standing(t, u, F, v, 0, (o) => {
-    const { b, plain } = o, a = long / 2, c = wide / 2, high = R - F, red = 0.225; // red: half the width of the stripe
-    b.use(BLACK, KIND.paint, ON).box(-a + 0.02, a - 0.02, 0, high, -c + 0.02, c - 0.02, 'xXzZ'); // the foot, and behind the joints
-    for (const k of [-1, 1]) {
-      panels(o, [-a, k * c], [a, k * c], [0, 0, k], 0.2, high, 1, 0.95);
-      panels(o, [k * a, -c], [k * a, -red - GAP], [k, 0, 0], 0.2, high);
-      panels(o, [k * a, red + GAP], [k * a, c], [k, 0, 0], 0.2, high);
-      b.use(WINE, KIND.paint, ON);
-      for (const [y0, y1] of plain || high < JOINT + 0.1 ? [[0.2, high]] : [[0.2, JOINT - GAP], [JOINT + GAP, high]]) {
-        soft(b, [[k * a, y0, -red], [k * a, y0, red], [k * a, y1, red], [k * a, y1, -red]], [k, 0, 0], [rise(y0), rise(y0), rise(y1), rise(y1)]);
+    const { b, plain } = o, a = long / 2, c = wide / 2, high = R - F, red = 0.225; // half the width of the stripe
+    const face = (hex, smooth, rows, [x0, z0], [x1, z1], to, dark) => {
+      b.use(hex, KIND.paint, { ...ON, tint: smooth / 255 });
+      for (const [y0, y1] of rows) {
+        const [low, top] = [y0, y1].map((y) => rise(y) * (dark && y > JOINT ? mix(0.87, 0.5, (y - JOINT) / 0.65) : 1));
+        soft(b, [[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], to, [low, low, top, top]);
       }
+    };
+    const whole = [[0.2, high]], rows = high < JOINT + 0.1 ? whole : [[0.2, JOINT - SLOT], [JOINT + SLOT, high]];
+    // The foot, what lies behind the gap, and grey behind the joints: one hardly sees them.
+    const core = (y0, y1, in_ = 0) => b.box(-a + in_, a - in_, y0, y1, -c + in_, c - in_, 'xXzZ');
+    b.use(BLACK, KIND.paint, ON);
+    if (plain) core(0, high, 0.04);
+    else {
+      core(0, 0.2);
+      if (rows !== whole) core(JOINT - 0.06, JOINT + 0.06, 0.04);
+      b.use(0x8e8e8b, KIND.paint, ON);
+      core(0.2, high, 0.05);
+    }
+    for (const k of [-1, 1]) {
+      const beside = (smooth, p, q) => face(0xffffff, smooth, rows, [p, k * c], [q, k * c], [0, 0, k], k === under), end = (p, q, x = k * a) => face(0xffffff, SMOOTH.corner, rows, [x, p], [x, q], [k, 0, 0]);
+      if (plain) { beside(SMOOTH.panel, -a, a); end(-c, c, k * (a - 0.005)); } // the glass lies before one panel here
+      else {
+        for (const s of [-1, 1]) { beside(SMOOTH.corner, s * a, s * (a - FOLD + GAP)); end(s * c, s * (red + GAP)); }
+        beside(SMOOTH.panel, -a + FOLD + GAP, a - FOLD - GAP);
+      }
+      face(WINE, SMOOTH.glass, whole, [k * a, -red], [k * a, red], [k, 0, 0]);
     }
     around(o, -a, a, -c, c, high);
   });
