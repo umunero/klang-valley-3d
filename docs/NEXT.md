@@ -22,7 +22,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 
 > **26 December 2026, 12:22: the repository is public.** The owner wants to go on with **Claude in the cloud**. What such a session has to know stands in
 > [CLAUDE.md](../CLAUDE.md#in-the-cloud). The sessions on the Surface, the Mac and the PC rest since 09:45 ("stop all") until the owner says something else.
-> On the PC one more session has 17 changed files that are not on GitHub (`machines-before-gates`): it has to push them, or they are only there.
+> The work of one more session on the PC is on GitHub now, too, as the branch `machines-before-gates`. Nobody has checked or joined it yet.
 
 > **The first job, before everything else on this page: the MRT station Bukit Bintang (KG18A), inside.** [Issue 61](https://github.com/umunero/klang-valley-3d/issues/61),
 > [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65).
