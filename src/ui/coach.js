@@ -7,7 +7,8 @@ import { icon, setIcon } from './icons.js';
 import { practice } from './practice.js';
 
 const ICONS = { walk: 'walk', ticket: 'ticket', in: 'gate', out: 'gate', platform: 'learn', ride: 'train', change: 'change' };
-const TRY = { ticket: ['Buy the token', 'Check the card'], in: ['Try the gate', 'Try the gate'], out: ['Try the gate', 'Try the gate'] };
+const TRY = { in: 'Try the gate', out: 'Try the gate' };
+const PAY = { token: 'Buy the token', ticket: 'Buy the ticket', card: 'Check the card' }; // what it is, says passOf()
 const GATES = { in: ['ticket', 'in'], out: ['out'], change: ['out', 'ticket', 'in'] };
 const ENDING = 14; // seconds the last words stay
 
@@ -98,7 +99,7 @@ export class Coach {
     setIcon(this.picture, ICONS[step.kind]);
     setText(this.title, step.title);
     setText(this.text, step.text[0]);
-    this.label(TRY[step.kind]?.[this.pay === 'card' ? 1 : 0]);
+    this.label(step.kind === 'ticket' ? PAY[passOf(step.system, this.pay)] : TRY[step.kind]);
   }
 
   label(words) {

@@ -294,6 +294,9 @@ export const SITES = [
     // front, where the porch stands; the file builds the porch (src/stations/muziumnegara/museum.js), so the front becomes one straight wall.
     tall: [[-2691, 2233, 3, 8.4]],
     corners: [[-2683.7, 2248.5], [-2697.3, 2248.7]],
+    // The "Old Malay Bridge" over the pond in the garden of the museum. On the map it goes on for 5 m behind the pond, into the door of entrance B, where
+    // the game has it. So it ends on the bank. Not known: where it really ends.
+    move: [[[-2660, 2252.6], [-2660, 2250, 0.5]], [[-2660, 2259.1], [-2660, 2254.1, 0.5]], [[-2660, 2259.9], [-2660, 2254.9, 0.01]]],
   },
   {
     // Hang Tuah, the monorail station and the way to LaLaport. See docs/places/hangtuah.md. The LRT station next to it is `hangtuahlrt`: one

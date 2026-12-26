@@ -83,3 +83,17 @@ test('a token is good for the whole trip, but another company has a ticket of it
   await other.game.gates('in');
   assert.equal(other.at(1), false);
 });
+
+test('the button at the machine says what one gets there: a token, a ticket, or nothing new for a card', () => {
+  const button = (from, to, pay) => {
+    const { at, coach } = trip(from, to, pay);
+    at(0);
+    coach.step = coach.steps.find((s) => s.kind === 'ticket');
+    coach.write();
+    return coach.button.hidden ? null : coach.button.kids[0];
+  };
+  assert.equal(button('KJ10', 'KJ15', 'token'), 'Buy the token', 'Rapid KL');
+  assert.equal(button('SA17', 'SA15', 'token'), 'Buy the ticket', 'the Shah Alam Line');
+  assert.equal(button('KT1', 'KT3', 'token'), 'Check the card', 'KLIA Transit takes no token');
+  for (const [from, to] of [['KJ10', 'KJ15'], ['SA17', 'SA15'], ['KT1', 'KT3']]) assert.equal(button(from, to, 'card'), 'Check the card', from);
+});

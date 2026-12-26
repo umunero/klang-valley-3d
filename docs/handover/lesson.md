@@ -1,20 +1,21 @@
 # The lesson and the guide: what is open
 
 26 December 2026. From the session on the PC that put the ticket machines before the gates, see [ticket-machines.md](ticket-machines.md). The owner
-goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Nothing here is begun, and nothing is an
+goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 3 and 9 are done since then, nothing else is begun, and nothing is an
 order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue on GitHub yet.
 
 | | What | How big | Also on `main`? |
 | --- | --- | --- | --- |
 | [1](#1-the-practice-machine-does-not-know-that-two-stations-can-have-the-same-name) | The practice machine does not know that two stations can have the same name | small | yes |
 | [2](#2-wrong-train-after-a-missed-stop) | "Wrong train" after a missed stop | small | yes |
-| [3](#3-buy-the-token-where-there-is-no-token) | "Buy the token" where there is no token | very small | yes |
+| 3 | "Buy the token" where there is no token | **done** | yes |
 | [4](#4-just-off-the-train-the-lesson-shows-an-old-step-for-a-moment) | Just off the train, the lesson shows an old step for a moment | very small | yes |
 | [5](#5-who-starts-the-guide-in-the-hall-passes-no-machine) | Who starts the guide in the hall passes no machine | small | needs this branch |
 | [6](#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine) | Between KL Sentral and Muzium Negara the arrow does not stop at a machine | small | needs this branch |
 | [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | big | yes, but only here the arrow can stop at a machine |
 | [8](#8-the-practice-trip-can-take-another-way-than-the-lesson) | The practice trip can take another way than the lesson | small | yes |
-| [9](#9-at-muzium-negara-the-arrow-leads-into-a-railing) | At Muzium Negara the arrow leads into a railing | very small | yes |
+| [9](#9-at-muzium-negara-the-arrow-leads-into-a-railing) | At Muzium Negara the arrow leads into a railing | **done** | yes |
+| [10](#10-a-wall-runs-through-door-d-of-merdeka) | A wall runs through door D of Merdeka | small | yes |
 
 ## Begin
 
@@ -69,15 +70,6 @@ Seni". But the train was right. In a train that really is wrong the same words a
 picture of the ride has good words for it already: "You missed KL Sentral. No problem: get off at Pasar Seni, go to the other platform and ride one stop back."
 
 **Done when** a test has both, a missed stop and a wrong train. A test for the wrong train is in `tests/passage.test.js`.
-
-### 3. "Buy the token" where there is no token
-
-**What one sees:** at the Shah Alam Line the lesson says "Buy a ticket", and its button says "Buy the token". On the KLIA Transit the lesson says that a
-token of Rapid KL does not work there, and the button says "Buy the token" again.
-
-**Where:** `TRY` and `write()` in `src/ui/coach.js`. `passOf(step.system, this.pay)` in `lesson.js` says what it has to be: token, ticket or card.
-
-**Done when** `tests/coach.test.js` asks for the button of all three.
 
 ### 4. Just off the train, the lesson shows an old step for a moment
 
@@ -182,24 +174,24 @@ of tickets. (In 8,170 there was no way with the same lines, and the one that was
 
 ### 9. At Muzium Negara the arrow leads into a railing
 
-**What one sees:** every practice trip from Muzium Negara begins at exit B. The arrow points to the door, but after one metre one runs against a railing and has to go
-around its end.
+**Done.** What the map has there is no mistake: it is the "Old Malay Bridge" over the pond in the garden of the museum. So it was not taken away. It only went on
+for 5 m behind the pond, into the door. Now it ends on the bank (`move`, entry `muziumnegara` in `shared/stations.js`). Not known: where it really ends. A photo
+of entrance B from the side of the museum would tell.
 
-**Why:** the map has a short raised footway there, half a metre high, 2.2 m wide and 15 m long. Its railing covers half of the door.
+`tests/exits-clear.test.js` now looks at the doors below ground, too.
 
-**What to do:** look first whether it is there in reality. If not, one line in `shared/stations.js`, entry `muziumnegara`, takes it away. Tried, but not
-kept: with it the door is free.
+**The other entrances:** at the 291 exits of the other stations something of the map stands within 6 m in front of six: Klang Jaya A (SA23), Kwasa Damansara A (KG04),
+Pusat Bandar Puchong B (SP25), Semantan A (KG14), Pusat Bandar Damansara A (KG13), Putrajaya Sentral A (PY41). A practice trip begins at the foot of the stairs, so it
+does not touch these. Nobody has tried whether the arrow leads around them for somebody who comes along the street.
 
-```
-drop: [[-2660, 2245.2, -2660, 2246], [-2660, 2246, -2660, 2252.6], [-2660, 2259.1, -2660, 2259.9]],
-```
+### 10. A wall runs through door D of Merdeka
 
-**The other entrances:** in the real game somebody walked straight from the street to all 61 entrances below ground, and this is the only one that is blocked. At the 291
-exits of the other stations something of the map stands within 6 m in front of six: Klang Jaya A (SA23), Kwasa Damansara A (KG04), Pusat Bandar Puchong B (SP25), Semantan A
-(KG14), Pusat Bandar Damansara A (KG13), Putrajaya Sentral A (PY41). A practice trip begins at the foot of the stairs, so it does not touch these. Nobody has tried
-whether the arrow leads around them for somebody who comes along the street.
+Found by the new test for point 9. The front of 118 Mall runs through the middle of the door (KG17, D). On the left one gets in, in the middle and from the right one
+stands against the wall. Not looked at in the game yet.
 
-**Done when** `tests/exits-clear.test.js` looks at the entrances below ground, too. Now it only looks at the others.
+**Why:** the door is on the line of the front (`exits` in `shared/stations.js`, entry `merdeka`), and its stairs run almost along that line.
+
+**Done when** `tests/exits-clear.test.js` has no exception for this door any more.
 
 ## Small things
 
