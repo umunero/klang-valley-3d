@@ -256,7 +256,7 @@ export class Solids {
 
   // How far along a line on the ground you get before the water begins, 0 to 1.
   dry(x0, z0, x1, z1) {
-    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), steps = Math.max(1, Math.ceil(l / 10));
+    const dx = x1 - x0, dz = z1 - z0, l = Math.sqrt(dx * dx + dz * dz), steps = Math.max(1, Math.ceil(l / 10));
     LINE.x = x0;
     LINE.z = z0;
     LINE.dx = dx;

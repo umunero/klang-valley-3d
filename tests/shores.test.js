@@ -342,6 +342,15 @@ test('who jumps along the rail of a high bridge gets on as fast as without jumpi
   assert.ok(far(true) > far(false) * 0.95, `${far(true).toFixed(1)} m instead of ${far(false).toFixed(1)} m`);
 });
 
+test('who has jumped above the water walks off a ledge like everybody else later', () => {
+  // On the land beside the river is a ledge, 1 m high. It ends at x = 90, and a low wall stands at its foot
+  const bridge = highBridge(true), p = leap(bridge, 50, 0, 1);
+  bridge.add(85, 10, 10, [90.25, 5, 90.25, 15, 0, 0.5], [80, 5, 1, 90, 5, 1, 90, 15, 1, 80, 5, 1, 90, 15, 1, 80, 15, 1]);
+  p.place(85, 1, 10);
+  walk(p, 0, 4, { solids: bridge });
+  assert.ok(p.x > 91 && p.y === 0, `they are at ${p.x.toFixed(1)}, ${p.y.toFixed(1)} m high`);
+});
+
 test('who jumps from a steep bank stops at the water as well', () => {
   // The ground falls by 2 m on the last 3 m before the lake, which begins at z = 0
   const slope = { at: (x, z) => Math.max(0, Math.min(2, (-z * 2) / 3)) }, shores = indexShores(shoresOf({ roads: [], rivers: [], areas: [lake(0, 0, 90, 90)] }));
@@ -627,11 +636,22 @@ function lowBridges(start) {
 
 test('the guide takes a low bridge over the water, also where no path leads to it', () => lowBridges(() => ({ x: 480, z: 560, lift: 0 })));
 
+// Does the guide get over a river on these bridges?
+function gets(...roads) {
+  const tile = { ox: 0, oz: 0, roads, rivers: [{ pts: Float32Array.from([-4, 500, 1004, 500]), width: 14 }], areas: [], buildings: [], columns: [] };
+  return guide([tile], { from: { x: 480, z: 560, lift: 0 }, to: [{ x: 520, z: 440 }], box: { x0: 340, x1: 660, z0: 340, z1: 660 } }, flat).open;
+}
+
 test('the guide leads nobody onto a bridge that ends a metre above the ground', () => {
-  const rivers = [{ pts: Float32Array.from([-4, 500, 1004, 500]), width: 14 }], box = { x0: 340, x1: 660, z0: 340, z1: 660 };
-  const over = (lift) => guide([{ ox: 0, oz: 0, roads: [road(ROAD.path, [lift, lift], [500, 512, 500, 488], { flags: BRIDGE })], rivers, areas: [], buildings: [], columns: [] }], { from: { x: 480, z: 560, lift: 0 }, to: [{ x: 520, z: 440 }], box }, flat).open;
-  assert.ok(over(0.5), 'one gets up a step of half a metre');
-  assert.ok(!over(1), 'but not of a whole one');
+  const bridge = (lift) => road(ROAD.path, [lift, lift], [500, 512, 500, 488], { flags: BRIDGE });
+  assert.ok(gets(bridge(0.5)), 'one gets up a step of half a metre');
+  assert.ok(!gets(bridge(1)), 'but not of a whole one');
+});
+
+test('a high bridge with a roof may lead through houses: the guide takes only those without', () => {
+  const bridge = (flags) => [[ROAD.steps, [0, 5], [500, 530, 500, 520]], [ROAD.path, [5, 5], [500, 520, 500, 480]], [ROAD.steps, [5, 0], [500, 480, 500, 470]]].map((way) => road(...way, { flags }));
+  assert.ok(gets(...bridge(BRIDGE)), 'without a roof');
+  assert.ok(!gets(...bridge(BRIDGE | COVERED)), 'with a roof');
 });
 
 test('from the middle of a low bridge the guide goes on along it', () => lowBridges((x, z, lean) => ({ x: x + lean / 2, z: z - 14, lift: 0.5 })));

@@ -78,7 +78,7 @@ export class Player {
       this.x = at.x;
       this.z = at.z;
       if (this.ground) {
-        if (f < this.y - 0.7) this.ground = false; // walked off an edge
+        if (f < this.y - 0.7) this.ground = this.held = false; // walked off an edge
         else this.y = f;
       }
     }
