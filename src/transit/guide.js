@@ -509,10 +509,11 @@ export class Guide {
     return Math.hypot(a.x + dx * t - player.x, a.z + dz * t - player.z) + 2 * Math.abs(y - (player.y ?? y));
   }
 
-  // Do they need a ticket to go in now? Not if they have one, nor where they only change trains, behind the same gates.
+  // Does the way in lead past a ticket machine? Not where they only change trains, behind the same gates. The way is made once, and somebody can
+  // get a ticket or begin a new trip after that: whether they still have to buy one, shop() and lead() ask at every picture.
   pays() {
     const { kind, from, to } = this.leg, { stations } = this.planner.network;
-    return this.game.unpaid?.() !== false && !!this.coming() && !(kind === 'change' && inside(stations[from.station], stations[to.station]));
+    return !!this.coming() && !(kind === 'change' && inside(stations[from.station], stations[to.station]));
   }
 
   // The ticket machine that is still ahead of them on their way in, or null: also when they have a ticket already.

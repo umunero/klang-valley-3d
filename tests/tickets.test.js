@@ -94,10 +94,10 @@ test('the way in to every platform above the ground leads past a machine first, 
 // ---------- the arrow and its words ----------
 
 // Somebody who follows the guide in by an exit, or out: what it said, where it pointed and where they were, picture by picture.
-// each(game): called for every one of them.
-function follow(s, exit, platform, out, each = () => {}, route = legsOf(s, exit, platform, out)) {
+// each(game, picture): called for every one of them. far: metres before the exit where they begin. more: what else the game has.
+function follow(s, exit, platform, out, { each = () => {}, route = legsOf(s, exit, platform, out), far = 4, ...more } = {}) {
   const { st, L } = s, e = s.exits[exit], p = L.platforms[platform], door = doorOf(s, exit), seen = [];
-  const [x, z] = toWorld(st, 0.5, p.edges[1] < 0 ? p.a(0.5) + 1 : p.b(0.5) - 1), street = { x: e.sx + Math.cos(e.out) * 4, z: e.sz + Math.sin(e.out) * 4 };
+  const [x, z] = toWorld(st, 0.5, p.edges[1] < 0 ? p.a(0.5) + 1 : p.b(0.5) - 1), street = { x: e.sx + Math.cos(e.out) * far, z: e.sz + Math.sin(e.out) * far };
   const start = out ? { x, y: (st.stacked ? st.ys[platform] : st.y) + FLOOR, z } : { ...street, y: terrain.at(street.x, street.z) };
   const there = ({ player, travel }) => (out ? Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3 : travel.at?.on && travel.at.platform === platform);
   led(s, route, start, (game) => {
@@ -105,7 +105,7 @@ function follow(s, exit, platform, out, each = () => {}, route = legsOf(s, exit,
     if (target) seen.push({ text, to: from(door, own(s, target)), at: from(door, own(s, game.player)), hall });
     each(game, seen.at(-1));
     return there(game);
-  });
+  }, more);
   return seen;
 }
 const atMachine = ({ to: [a, d] }) => d > 0.4 && d < FIRST && Math.abs(a) > 0.6 && Math.abs(a) < 1.1;
@@ -149,7 +149,7 @@ test('whoever changes trains behind the same gates needs no new ticket. To anoth
   for (const [code, other, buys] of [['MR4', 'AG9', false], ['SP31', 'KJ37', false], ['KT3', 'PY41', true], ['SA7', 'KJ27', true]]) {
     const s = built(code), from = s.all.network.stations.find((st) => Object.values(st.codes).includes(other)), route = legsOf(s, 0, 0, false);
     route.legs[0] = { kind: 'change', seconds: 120, metres: 100, from: { station: from.id, x: from.x, z: from.z, name: from.name }, to: route.legs[0].to };
-    const said = [...new Set(follow(s, 0, 0, false, () => {}, route).map((q) => q.text))];
+    const said = [...new Set(follow(s, 0, 0, false, { route }).map((q) => q.text))];
     assert.equal(said.some((text) => BUY.test(text)), buys, `from ${other} to ${code}: ${said.join(' | ')}`);
   }
 });
@@ -189,9 +189,9 @@ test('nothing is drawn over the machines but boards, and those fade out when the
     let top = 0;
     for (const { geometry: { attributes: { position: p, aGone } } } of s.inner.objects) for (let i = 0; !aGone && i < p.count; i++) {
       const y = p.getY(i) - floor;
-      if (y > top && y < 2.6 && places.some((q) => over(q, p.getX(i), p.getZ(i)))) top = y;
+      if (y > top && y < 3.25 && places.some((q) => over(q, p.getX(i), p.getZ(i)))) top = y;
     }
-    if (top > 1.85 + 1e-6) bad.push(`${code}: ${top.toFixed(2)} m high`);
+    if (top > (n < CODES.length ? 1.85 : 1.8) + 1e-6) bad.push(`${code}: ${top.toFixed(2)} m high`);
     if (n >= CODES.length) assert.equal(typeof s.own.file.inside.tickets, 'function', `${code} has the usual machines`);
     if (n >= CODES.length && !places.every((q) => boards.some((b) => b.low - floor > 2 && over(q, b.x, b.z)))) bad.push(`${code}: a board that does not hang freely`);
   }
@@ -218,12 +218,12 @@ for (const code of ['KJ33', 'AG12', 'KG09', 'AG7', 'KJ14']) {
   test(`${code}: in the lesson the arrow stays at the machine until they have tried it`, () => {
     const s = built(code);
     let stood = 0, paid = false, after = 0;
-    follow(s, 0, 0, false, (game, q) => {
-      game.unpaid ??= () => !paid;
+    const each = (game, q) => {
       if (!q || !atMachine(q) || Math.hypot(q.to[0] - q.at[0], q.to[1] - q.at[1]) > 0.5) return void (paid && after++);
       assert.ok(!paid || after < 2, 'the arrow stays when they have tried it');
       if (++stood > 90) paid = true;
-    });
+    };
+    follow(s, 0, 0, false, { each, unpaid: () => !paid });
     assert.ok(stood > 90, `the arrow went on after ${(stood / 30).toFixed(1)} s`);
   });
 }
@@ -232,22 +232,36 @@ test('as soon as they have a ticket the arrow goes on, also when they stand a st
   for (const code of ['KJ33', 'AG12', 'KG09', 'AG7', 'KJ14']) {
     const s = built(code);
     let paid = false, checked = false;
-    follow(s, 0, 0, false, (game, q) => {
-      game.unpaid ??= () => !paid;
+    const each = (game, q) => {
       if (paid && !checked) {
         checked = true;
         assert.ok(!atMachine(q), `${code}: the arrow stays at ${q.to.map((n) => n.toFixed(1))}, they are at ${q.at.map((n) => n.toFixed(1))}`);
         assert.doesNotMatch(q.text, BUY, code);
       } else if (q && atMachine(q) && Math.hypot(q.to[0] - q.at[0], q.to[1] - q.at[1]) < 0.8) paid = true;
-    });
+    };
+    follow(s, 0, 0, false, { each, unpaid: () => !paid });
     assert.ok(checked, code);
   }
 });
 
+// The lesson puts them right at an exit and starts the guide there, then the coach. So the way is made before the coach knows how they pay.
 test('whoever has a card is led straight to the gates, and hears nothing of a machine', () => {
   for (const code of ['KJ33', 'AG12', 'KG09', 'AG7', 'KJ14']) {
-    const seen = follow(built(code), 0, 0, false, (game) => { game.unpaid ??= () => false; }).slice(1); // the first picture is over before they say so
+    let owes = null;
+    const seen = follow(built(code), 0, 0, false, { far: 0, unpaid: () => owes, each() { owes = false; } }).slice(1);
     assert.equal(seen.find((q) => BUY.test(q.text))?.text, undefined, code);
+  }
+});
+
+test('a second trip leads to the machine, too: while its way is made the coach still speaks of the first one, and that was paid', () => {
+  for (const code of ['KJ33', 'AG12', 'KG09', 'AG7', 'KJ14']) {
+    let owes = false, there = null;
+    const each = (game, q) => {
+      if (q && atMachine(q) && Math.hypot(q.to[0] - q.at[0], q.to[1] - q.at[1]) < 0.8) there ??= q.text;
+      owes = !there;
+    };
+    follow(built(code), 0, 0, false, { far: 0, unpaid: () => owes, each });
+    assert.match(there ?? '', BUY, `${code}: before the gates the guide says "${there}"`);
   }
 });
 
