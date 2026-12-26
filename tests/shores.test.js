@@ -461,6 +461,39 @@ test('who jumps to a place in a lake comes out beside it', () => {
   assert.ok(Math.hypot(spot.x - x, spot.z - z) < 90, `they stand ${Math.hypot(spot.x - x, spot.z - z).toFixed(0)} m away`);
 });
 
+// Where somebody stands who jumps to a place. A path, 3 m wide, along z = 50, or none, and a lake; walls as in walls.js.
+function jumpTo(x, z, water, { path = true, walls = [] } = {}) {
+  const shores = indexShores(shoresOf({ roads: [], rivers: [], areas: [water].flat() })), graph = path ? { edges: [0, 0, ROAD.path, 0, 1, 30, 0, 0, 2], pts: [0, 50, 0, 100, 50, 0] } : { edges: [], pts: [] };
+  const flat = { at: () => 0 }, city = { terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores, walls: indexWalls(walls) }]]), nearTiles: () => [{ ox: 0, oz: 0, graph, names: [] }] };
+  city.solids = new Solids(city);
+  return Places.prototype.free.call({ game: { terrain: flat, world: city }, roads: Places.prototype.roads }, x, z);
+}
+
+test('who jumps to a place in the water stands on the bank, also where it is close to the street', () => {
+  for (let gap = 0.1; gap < 4; gap += 0.1) {
+    const spot = jumpTo(50, 60, lake(-10, 51.5 + gap, 110, 90));
+    assert.ok(spot.z < 51.5 + gap - 0.3, `${gap.toFixed(1)} m between the path and the lake: at ${spot.z.toFixed(2)}, the water begins at ${(51.5 + gap).toFixed(2)}`);
+  }
+});
+
+test('who jumps to a place behind a wall is not pushed into the water beside it', () => {
+  for (let wall = 51.6; wall < 53; wall += 0.03) for (const gap of [0.2, 0.4, 0.6]) {
+    const spot = jumpTo(50, 56, lake(-10, wall + gap, 110, 90), { walls: [-10, wall, 110, wall, 0, 3] });
+    assert.ok(spot.z < wall + gap, `a wall at ${wall.toFixed(2)}, the water ${gap} m behind it: at ${spot.z.toFixed(2)}`);
+  }
+});
+
+test('who jumps into a lake far from every street stands at the nearest bank', () => {
+  const spot = jumpTo(430, 500, lake(300, 300, 800, 800), { path: false });
+  assert.ok(spot.x < 299.6 && spot.x > 298 && Math.abs(spot.z - 500) < 1, `at ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`);
+  assert.ok(Math.cos(spot.turn) > 0.99, 'and looks at the lake');
+  // Two lakes with only 5 cm of land between them in the west: that is no bank
+  const next = jumpTo(430, 500, [lake(300, 300, 800, 800), lake(290, 300, 299.95, 800)], { path: false });
+  assert.ok(next.x < 289.6 && next.x > 288, `not between two lakes, at ${next.x.toFixed(1)}`);
+  const dry = jumpTo(200, 500, lake(300, 300, 800, 800), { path: false });
+  assert.deepEqual([dry.x, dry.z], [200, 500], 'on the land it is the place itself');
+});
+
 const guide = (...args) => {
   const steps = findWay(...args);
   let step;
