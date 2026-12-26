@@ -85,10 +85,7 @@ How to make a way on foot at another place: [walks.md](walks.md). That is much s
 
 Small, at Masjid Jamek:
 
-- "Get off at Masjid Jamek" is offered right after getting on, while the guide says to stay on.
-- The strip of pavement with the yellow line runs into the west wall of the small house over the stairs. Not looked into.
 - Who turns at the foot of the wide stairs has the handrail right before the camera for a moment.
-- The boards at the foot of the street stairs do not say which lines stop there.
 
 At all stations, older than this branch:
 

@@ -88,10 +88,4 @@ Everything stands in [lesson.md](lesson.md), with what one sees, where it is in 
 `main` is in it up to `9f053de`. With the pull requests 59, 60, 62 and 65 it joins without a conflict. Together with 65 (`bukitbintang-mrt`,
 `c07256f`) all 1,375 tests pass and the build is good.
 
-With **63** (the guide) it clashes at three places. Both sides are wanted there:
-
-1. `guide.js`, the import: `import { inside, systemOf } from './lesson.js';`
-2. `stations.js`, the import from `turns.js`: all names of both sides, so also `planOf`.
-3. `stations.js`: `wayIn()` from here, then `inHall()` from 63.
-
-Joined like this, with `main`, all 1,253 tests of both pass.
+**63** (the guide) is joined with it since then, on the branch `fix-guide`. Both sides were wanted at every clash.

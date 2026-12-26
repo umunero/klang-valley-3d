@@ -151,8 +151,7 @@ picture. A player cannot do that today. Mended all the same.
   and from the street, and also from places where nobody should stand. They look for holes in the walls, wrong or hidden signs, corners without a sign,
   arrows that lead back, places between two rooms, and things of the map in the way.
 - 49 faults put into the repaired code on purpose, one at a time: a test notices each of them. Five were not noticed at first, and two more showed code that was not needed.
-- Once with a script, at all 175 stations: 1,812 walks with the guide (2 end at a wall, at Exit C of the monorail station Hang Tuah, issue 33), 3,540
-  hanging boards, 1,052 stairs.
+- Once with a script, at all 175 stations: 1,812 walks with the guide (all arrive since issue 33, see [guide.md](guide.md)), 3,540 hanging boards, 1,052 stairs.
 - Played in the game with the repairs, by a robot that presses the game's own keys and follows the guide: all 18 changes on foot or by a jump at Masjid Jamek, Pasar Seni,
   Merdeka and KL Sentral, some with a finger on 320 x 568; six times "Skip the walk", with the guide and without; nine trips with the lesson on, four of them to the other
   station itself. All of them end in the right train or in the right hall, without an error in the console.
@@ -171,8 +170,4 @@ picture. A player cannot do that today. Mended all the same.
 ## Open
 
 - Two raised stations, two below ground, platforms one above the other (job 7a). The monorail and KLIA Transit at KL Sentral through NU Sentral.
-- The small faults of issue 33, and the handrail in the middle of wide stairs (issue 34).
-- Who leaves the way at the other station than the one that was planned is led out there, but the lesson still names the exit and the metres of the first one.
-- A trip that ends with a way on foot and an exit counts the seconds up to the street until one has arrived, 105 to 150 s, as at all stations.
-- In the main hall of KL Sentral no sign shows the way to KLIA Transit and the monorail yet.
-- KLIA T2: the way in the street leads through a corner of a building of the map at (-2551, 45777).
+- The handrail in the middle of wide stairs (issue 34).
