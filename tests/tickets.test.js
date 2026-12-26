@@ -154,6 +154,17 @@ test('whoever changes trains behind the same gates needs no new ticket. To anoth
   }
 });
 
+// They go in at KL Sentral, but their train leaves from Muzium Negara: the token is bought there. A machine on the way must not hold them.
+test('whoever only walks through a station to the train of another one is not led to its ticket machine', () => {
+  for (const [code, other, buys, far] of [['KJ15', 'KG15', false, 30], ['AG9', 'MR4', true, 0]]) {
+    const s = built(code), { network } = s.all, by = (c) => network.stations.find((st) => Object.values(st.codes).includes(c)).id, route = legsOf(s, 0, 0, false), e = s.exits[0];
+    route.legs.splice(1, 1, { kind: 'change', seconds: 400, metres: 400, from: { station: s.st.id }, to: { station: by(other) } }, { ...route.legs[1], station: by(other), line: s.all.list[by(other)].edges[0].stops[0].line.index });
+    const x = e.sx + Math.cos(e.out) * 4, z = e.sz + Math.sin(e.out) * 4, said = new Set();
+    led(s, route, { x, y: terrain.at(x, z), z }, ({ guide, player }) => (said.add(guide.text), guide.leg.kind === 'change' && Math.hypot(player.x - x, player.z - z) > far), buys ? {} : { unpaid: () => true });
+    assert.equal([...said].some((text) => BUY.test(text)), buys, `through ${code} to ${other}: ${[...said].join(' | ')}`);
+  }
+});
+
 // ---------- the camera ----------
 
 // Behind the gates people turn to the stairs, and the camera swings around them: how far away it is at every step, in both lanes and to both sides.

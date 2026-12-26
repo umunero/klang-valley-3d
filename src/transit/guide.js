@@ -509,11 +509,12 @@ export class Guide {
     return Math.hypot(a.x + dx * t - player.x, a.z + dz * t - player.z) + 2 * Math.abs(y - (player.y ?? y));
   }
 
-  // Does the way in lead past a ticket machine? Not where they only change trains, behind the same gates. The way is made once, and somebody can
-  // get a ticket or begin a new trip after that: whether they still have to buy one, shop() and lead() ask at every picture.
-  pays() {
-    const { kind, from, to } = this.leg, { stations } = this.planner.network;
-    return !!this.coming() && !(kind === 'change' && inside(stations[from.station], stations[to.station]));
+  // Does the way into this station lead past a ticket machine? Not where they only walk on through it to the train of another one, and not where
+  // they change trains behind the same gates. The way is made once, and somebody can get a ticket or begin a new trip after that: whether they
+  // still have to buy one, shop() and lead() ask at every picture.
+  pays(station) {
+    const { kind, from, to } = this.leg, { stations } = this.planner.network, wait = this.coming(), same = (a, b) => inside(stations[a], stations[b]);
+    return !!wait && same(station, wait.station) && !(kind === 'change' && same(from.station, to.station));
   }
 
   // The ticket machine that is still ahead of them on their way in, or null: also when they have a ticket already.
@@ -629,7 +630,7 @@ export class Guide {
     const low = at.street && !at.exit && !(path && !path.points[path.i].low && stations.descent(x, y, z, BEFORE));
     const point = this.lead(key, () => {
       if (at.platform || hall) return stations.across(s, at, to);
-      const way = this.pays() ? stations.wayIn(s, i, to) : stations.way(s, i, to), corner = low && this.corner(s.exits[i], player);
+      const way = this.pays(station) ? stations.wayIn(s, i, to) : stations.way(s, i, to), corner = low && this.corner(s.exits[i], player);
       return corner ? [corner, ...way] : way;
     }, low);
     this.path.to = goal;
