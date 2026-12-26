@@ -30,7 +30,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - On 25 December the owner said: "the mrt bukit bintang station inside all wrong". It was built anew. On 26 December the owner walked through the new one (`a0e79e8`, on the private
 >   page) and said: **"Still wrong".**
 > - **First answer of the owner, 26 December 2026: Pintu D in the street, at Lot 10, was not like the real one.** Built new after two photos of the owner and a plan that
->   they approved: the opening faces Lot 10, high floor with steps, the lift in the end towards Pavilion with a ramp, one roof over all of it. **The owner has to look at it.**
+>   they approved: the opening faces Lot 10, high floor with steps, the lift in the end towards Pavilion with a ramp, one roof over all of it. **It is on the private page, the owner has to look at it.**
 >   Not sure: the steps at the end towards the monorail. The lift can only be seen, nobody rides in it.
 > - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
 > - **What else is wrong is not known yet.** The owner gets a sheet with 18 numbered pictures of the station and can answer with the numbers. The answer will stand here. Until then
