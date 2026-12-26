@@ -167,6 +167,24 @@ test('where bridges with a roof meet, no rail stands in the way', () => {
   for (let s = 0; s < 58; s += 0.1) assert.ok(!bridges.push(s < 29 ? 21 + s : 50, s < 29 ? 50 : 21 + s, RADIUS, 0.95, 2.25).hit, `stopped ${(s - 29).toFixed(1)} m after the corner`);
 });
 
+test('stairs that begin at a bridge with a roof are open to it, but nobody walks off them below it', () => {
+  // They leave the bridge at an angle: for some steps they run on half below it
+  const path = (cls, lift, ...pts) => ({ cls, flags: BRIDGE | COVERED, width: 2.2, lanes: 1, name: 0, a: -1, b: -1, ta: 0, tb: 0, n: lift.length, lift, pts: Float32Array.from(pts) }), flat = { at: () => 0 };
+  const walls = [], { lifts } = buildRoads({ ox: 0, oz: 0, roads: [path(ROAD.path, [5, 5], 20, 50, 80, 50), path(ROAD.steps, [5, 0.2, 0], 50, 50, 57, 57, 57.3, 57.3)], beyond: { roads: [] }, columns: [] }, flat, 2, walls);
+  const bridges = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) }), slope = Math.PI / 4, height = (s) => 5 - (4.8 * s) / Math.hypot(7, 7);
+  const go = (s, turn, seconds) => {
+    const p = somebody(50 + Math.cos(slope) * s, 50 + Math.sin(slope) * s);
+    p.place(p.x, height(s), p.z);
+    return walk(p, turn, seconds, { solids: bridges });
+  };
+  for (let s = 0; s < 8; s += 0.1) for (const side of [-1, 1]) {
+    const p = go(s, slope + (side * Math.PI) / 2, 2);
+    assert.ok(p.y > height(s) - 1, `${s.toFixed(1)} m down the stairs, at a height of ${height(s).toFixed(1)} m, they walk off to one side and fall to ${p.y.toFixed(1)} m`);
+  }
+  assert.ok(go(0, slope, 6).y < 0.1, 'from the bridge one gets down the stairs');
+  assert.ok(go(9, slope + Math.PI, 6).y > 4.9, 'and up them to the bridge');
+});
+
 test('from a path that lies in the water nobody steps down into it', () => {
   const bad = new Set();
   let tried = 0;

@@ -29,13 +29,13 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const near = detail === 2;
 
   // Every road for cars, to find out where a pavement or barrier would block another road, and every
-  // raised footpath, to leave an opening in the rails where two of them meet.
-  const grid = new Map(), decks = new Map();
+  // raised footpath, to leave an opening in the rails where two of them meet. Those with a roof have a list of their own.
+  const grid = new Map(), decks = new Map(), roofs = new Map();
   const cell = (x, z) => Math.floor(x / 30) * 4096 + Math.floor(z / 30);
   if (near) {
     for (const e of tile.roads) {
       if (e.cls > ROAD.service ? !e.lift : e.flags & COVERED) continue;
-      const map = e.cls > ROAD.service ? decks : grid;
+      const map = e.cls <= ROAD.service ? grid : e.flags & COVERED ? roofs : decks;
       const pad = e.width / 2 + 1;
       for (let i = 1; i < e.n; i++) {
         const k = i * 2;
@@ -80,8 +80,22 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     return false;
   };
 
-  // Is there an opening in the rail at this place of a raised road? Raised footpaths join there.
-  const gate = (px, pz, ph, e) => joined(px, pz, ph, e) || (e.cls > ROAD.service && blocked(px, pz, ph, e, 0.2));
+  // Does a raised footpath with a roof go on at this place of the edge of another one? y: the height of the edge. Its floor may be lower:
+  // stairs begin in the middle of a bridge, and at its edge they are some steps down. But it may be only one step higher, or people
+  // would walk off below it and fall.
+  const onward = (x, z, y, own) => {
+    for (const s of roofs.get(cell(x, z)) ?? []) {
+      const dx = s[2] - s[0], dz = s[3] - s[1], l = Math.hypot(dx, dz), t = ((x - s[0]) * dx + (z - s[1]) * dz) / (l * l);
+      if (s[7] === own || l < 0.05 || t < 0 || t > 1 || Math.abs((x - s[0]) * dz - (z - s[1]) * dx) / l > s[4]) continue;
+      const up = ground(s[0] + dx * t, s[1] + dz * t) + s[5] + (s[6] - s[5]) * t - y;
+      if (up < 0.5 && up > -1) return true;
+    }
+    return false;
+  };
+
+  // Is there an opening in the rail at this place of a raised road? Raised footpaths join there. px, pz: the outside of the rail,
+  // ph: metres above the ground, ex, ez, y: the edge of the floor.
+  const gate = (px, pz, ph, e, ex, ez, y) => joined(px, pz, ph, e) || onward(ex, ez, y, e) || (e.cls > ROAD.service && blocked(px, pz, ph, e, 0.2));
 
   const put = (x, y, z, nx, ny, nz, across, along, half, code) => {
     const v = mesh.vert(x, y, z, nx, ny, nz);
@@ -285,15 +299,15 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
 
   // Gives a raised road extra points where such an opening begins and ends, and where the solid part ends.
   function split(e, line) {
-    const { x, z, h, s, n, left, right } = line, reach = e.width / 2 + 0.3, out = [], solid = SOLID[e.cls > ROAD.service ? 1 : 0];
+    const { x, z, h, s, n, left, right } = line, half = e.width / 2, reach = half + 0.3, out = [], solid = SOLID[e.cls > ROAD.service ? 1 : 0];
     const copy = (i) => out.push([x[i], z[i], h[i], s[i], left[i * 2], left[i * 2 + 1], right[i * 2], right[i * 2 + 1]]);
     copy(0);
     for (let i = 1; i < n; i++) {
       const l = s[i] - s[i - 1], nx = (z[i] - z[i - 1]) / l, nz = -(x[i] - x[i - 1]) / l;
       const at = (t) => [x[i - 1] + (x[i] - x[i - 1]) * t, z[i - 1] + (z[i] - z[i - 1]) * t, h[i - 1] + (h[i] - h[i - 1]) * t];
       const open = (t) => {
-        const [px, pz, ph] = at(t);
-        return (gate(px + nx * reach, pz + nz * reach, ph, e) ? 1 : 0) + (gate(px - nx * reach, pz - nz * reach, ph, e) ? 2 : 0);
+        const [px, pz, ph] = at(t), y = ground(px, pz) + ph;
+        return (gate(px + nx * reach, pz + nz * reach, ph, e, px + nx * half, pz + nz * half, y) ? 1 : 0) + (gate(px - nx * reach, pz - nz * reach, ph, e, px - nx * half, pz - nz * half, y) ? 2 : 0);
       };
       const cuts = h[i] < solid !== h[i - 1] < solid ? [-0.02, 0.02].map((d) => (solid - h[i - 1]) / (h[i] - h[i - 1]) + d / l) : [];
       const steps = h[i] < 0.06 && h[i - 1] < 0.06 ? 0 : Math.ceil(l / 0.4);
@@ -354,7 +368,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const p = place(i);
         let open = false;
         if (last >= 0) {
-          open = near && gate((p.ox1 + prev.ox1) / 2, (p.oz1 + prev.oz1) / 2, (h[i] + h[i - 1]) / 2, e);
+          open = near && gate((p.ox1 + prev.ox1) / 2, (p.oz1 + prev.oz1) / 2, (h[i] + h[i - 1]) / 2, e, (p.ix + prev.ix) / 2, (p.iz + prev.iz) / 2, (p.y + prev.y) / 2);
           if (open !== was) last = edge(prev, open);
         }
         const v = edge(p, open);
