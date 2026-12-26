@@ -1,0 +1,10 @@
+{
+ "e508": { "level": 0, "to": "east", "at": [0.04, 1.6, -5.6], "turn": 8.3, "tilt": 3, "fov": 34 },
+ "e465": { "level": 0, "to": "east", "at": [2.5, 1.6, -9.4], "turn": 4, "tilt": 6, "fov": 56 },
+ "e455": { "level": 0, "to": "east", "at": [9.5, 1.6, -5.2], "turn": 12, "tilt": 4, "fov": 56 },
+ "e435": { "level": 0, "to": "east", "at": [22.5, 1.6, -4.3], "turn": 14, "tilt": 0, "fov": 52 },
+ "w2pair": { "level": 0, "to": "west", "at": [2.5, 1.6, -5.4], "turn": -14, "tilt": 3, "fov": 52 },
+ "w30": { "level": 1, "to": "west", "at": [-15.5, 1.55, -3.9], "turn": -14, "tilt": 0, "fov": 52 },
+ "w47": { "level": 1, "to": "west", "at": [9.5, 1.55, -3.9], "turn": -14, "tilt": 0, "fov": 52 },
+ "w25": { "level": 1, "to": "west", "at": [-17.5, 1.55, -3.9], "turn": -8, "tilt": 0, "fov": 52 }
+}

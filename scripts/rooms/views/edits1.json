@@ -1,0 +1,10 @@
+{
+ "noStands": [["for \\(int i = level \\* \\d+;.*?\\n      \\}\\n", ""]],
+ "noSatin": [["if \\(skim > 0\\.5\\)", "if (skim > 5.0)"]],
+ "noHole": [["float open1\\(float u, float soft\\) \\{ return .*?; \\}", "float open1(float u, float soft) { return 0.0; }"]],
+ "noFields": [["if \\(d < 1\\.42 \\+ side\\)", "if (d < -90.0)"]],
+ "noEndwall": [["t = low > 0\\.1 && r\\.x \\* l\\.y < 0\\.0 \\? .*? : 0\\.0;", "t = 0.0;"]],
+ "noLanes": [["vec4 lanes = .*?;\\n", "vec4 lanes = vec4(0.0);\n"]],
+ "noRoom": [["room = roomSeen\\(seenFrom, roomRay, roomRough\\);", "room = vec3(0.1);"]],
+ "noHall": [["hall = hallSeen\\(seenFrom, hallRay, hallRough\\);", "hall = vec3(0.1);"]]
+}

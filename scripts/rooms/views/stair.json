@@ -1,0 +1,9 @@
+{
+ "foot": {"level":1,"to":"east","at":[-31.0,1.5,-8.4],"turn":-2,"tilt":0,"fov":50},
+ "foot2": {"level":1,"to":"east","at":[-34.5,1.5,-6.4],"turn":-28,"tilt":2,"fov":55},
+ "down": {"level":1,"to":"west","at":[-43.0,3.6,-9.4],"turn":0,"tilt":-8,"fov":60},
+ "down2": {"level":1,"to":"west","at":[-40.4,2.4,-9.4],"turn":0,"tilt":-4,"fov":60},
+ "side": {"level":1,"to":"west","at":[-45.5,1.5,-6.0],"turn":0,"tilt":0,"fov":60},
+ "escape2": {"level":0,"to":"east","at":[-28.0,1.5,-6.4],"turn":-20,"tilt":4,"fov":50},
+ "escape2b": {"level":0,"to":"east","at":[-32.5,1.5,-7.4],"turn":-30,"tilt":14,"fov":55}
+}

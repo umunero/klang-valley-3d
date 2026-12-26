@@ -1,0 +1,11 @@
+{
+ "h1": { "level": 1, "to": "west", "at": [4, 8.05, -3.6], "turn": 0, "tilt": 0, "fov": 62 },
+ "h2": { "level": 1, "to": "east", "at": [-6, 8.05, -3.6], "turn": 0, "tilt": 0, "fov": 62 },
+ "h3": { "level": 1, "to": "west", "at": [6, 8.05, -10], "turn": 20, "tilt": -6, "fov": 70 },
+ "up1": { "level": 1, "to": "east", "at": [15, 5.2, -8.3], "turn": 0, "tilt": 10, "fov": 70 },
+ "down1": { "level": 1, "to": "west", "at": [14, 5.4, -8.3], "turn": 0, "tilt": -14, "fov": 70 },
+ "p1a": { "level": 1, "to": "west", "at": [27, 1.55, -4.2], "turn": 0, "tilt": 0, "fov": 62 },
+ "p1b": { "level": 1, "to": "east", "at": [27, 1.55, -4.2], "turn": 0, "tilt": 0, "fov": 62 },
+ "up2": { "level": 1, "to": "west", "at": [-14, 5.2, -6.35], "turn": 0, "tilt": 10, "fov": 70 },
+ "down2": { "level": 1, "to": "east", "at": [-13, 5.6, -6.35], "turn": 0, "tilt": -14, "fov": 70 }
+}

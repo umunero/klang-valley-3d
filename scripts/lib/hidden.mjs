@@ -15,10 +15,10 @@ import { createServer } from 'vite';
 import { findChrome } from './chrome.mjs';
 
 const { platform, env } = process;
-const software = !!env.SOFTWARE || (platform === 'linux' && !fs.existsSync('/dev/dri')); // where Linux keeps its graphics chips
+export const software = !!env.SOFTWARE || (platform === 'linux' && !fs.existsSync('/dev/dri')); // where Linux keeps its graphics chips
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
-const flags = (profile) => [
+export const flags = (profile) => [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-sync', '--mute-audio',
   '--ignore-gpu-blocklist',
   ...(software ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] : ['--enable-gpu', ...(platform === 'win32' ? ['--use-angle=d3d11'] : [])]),
@@ -29,7 +29,7 @@ const flags = (profile) => [
 
 // Without a graphics chip Chrome cannot make programs in the background, and then the game leaves out what needs that, such as the
 // mirrors in the floor of a station. For a picture nobody minds the waiting, so here the game hears that Chrome can.
-const BEHIND = `{
+export const BEHIND = `{
   const gl = WebGL2RenderingContext.prototype, { getExtension, getProgramParameter } = gl, DONE = 0x91b1;
   gl.getExtension = function (name) { return name === 'KHR_parallel_shader_compile' ? { COMPLETION_STATUS_KHR: DONE } : getExtension.call(this, name); };
   gl.getProgramParameter = function (program, what) { return what === DONE || getProgramParameter.call(this, program, what); };
