@@ -30,8 +30,12 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - On 25 December the owner said: "the mrt bukit bintang station inside all wrong". It was built anew. On 26 December the owner walked through the new one (`a0e79e8`, on the private
 >   page) and said: **"Still wrong".**
 > - **First answer of the owner, 26 December 2026: Pintu D in the street, at Lot 10, was not like the real one.** Built new after two photos of the owner and a plan that
->   they approved: the opening faces Lot 10, high floor with steps, the lift in the end towards Pavilion with a ramp, one roof over all of it. **It is on the private page, the owner has to look at it.**
->   Not sure: the steps at the end towards the monorail. The lift can only be seen, nobody rides in it.
+>   they approved: the opening faces Lot 10, high floor with steps, the lift in the end towards Pavilion with a ramp, one roof over all of it. The owner looked at it on the private page: **"Pintu D is right".**
+>   The lift can only be seen, nobody rides in it.
+> - **Second answer, the same day: "the distance between pintu d and lot 10 wrong", there has to be plenty of place.** Measured in photos: 7.3 m from wall to wall, in the game 3.9 m, see
+>   [the numbers](handover/bukitbintang.md#the-passage-to-lot-10-measured-on-26-december-2026). The owner has a simple plan of it (plan 6): Pintu D stays, the north wall of Lot 10 goes 3.4 m
+>   back with its door and its round corner, the ground gets pink and dark stone. **Build it when the owner says yes to the plan, not before.** To move: the house of the map (its
+>   corners need a new field in `shared/stations.js`, `corners` can only take some out), `LOT10` and `UPPER` with the door, the name and the canopy band in `lot10.js`, and `paved`.
 > - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
 > - **What else is wrong is not known yet.** The owner gets a sheet with 18 numbered pictures of the station and can answer with the numbers. The answer will stand here. Until then
 >   do not guess, and build nothing new there.
