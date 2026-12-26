@@ -27,7 +27,7 @@ export default {
   // Stations below ground:
   entrances: { stone: 0x2d2e31, A: { w: 2.2, build(t) {} } }, // by the name of the exit; w: half the width
   room: { wall: 0x9c1510, floor: 0xc9c7c2, ceiling: 0x25272b, thick: 0.13, *build(t, { p, F, R, end, level }) {} },
-  hall: { y: 16.2, high: 4, look: {}, rooms: [], wells: [], exits: [], corners: [], gates: [], boards: [], marks: [], *more(t, { F, R }) {} },
+  hall: { y: 16.2, high: 4, look: {}, rooms: [], wells: [], exits: [], corners: [], gates: [], shops: [], boards: [], marks: [], *more(t, { F, R }) {} },
   seat: 0x33363b,                    // colour of the benches
   escalator: 0x1c9aa0,               // colour of the sides of the escalators
   // Raised stations: more doors in the ticket hall, for bridges.
@@ -157,7 +157,8 @@ which way each exit is, walk there and go up. Without it the escalator asks whic
   `way` the corners in front of them for the guide.
 - `corners`: places from which one sees into the arms of the hall.
 - `gates`: rows of ticket gates across the hall, `{ u, v0, v1 }`. With `shut` so many metres at both ends are closed, `gateColor` paints
-  them. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
+  them. `shops`: where one stands to buy a ticket, `{ at, way }`, right before a machine that `more` draws, one place on each side of the gates that
+  has machines. The guide leads there first, `way` as for the wells. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
   arrow on the floor.
 
 More of them for a hall from which people walk on to another station. Put its numbers into a file `plan.js` of their own, without

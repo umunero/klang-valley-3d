@@ -172,7 +172,7 @@ KJ31 platform twice, the two train faces) is not in git.
 | `together(...)` | joins several pieces for `inside.more` (a look has only one `more`) | none |
 | `fan(t, x, z, look)`, `beams(look)` | the fan of B2 and the ceiling of B4 (sheets between beams with lamps, follows `clear()`) | with the others below |
 | `lamps(look)`, `free(room)` | a ceiling with round lamps (square ones, every second, on weak devices); `free` gives the ceiling rectangles that are not over a hole | 558 in a hall of 42 × 18 m (82 on weak devices) |
-| `ends()` option `niche` | the three machines in a niche (dark back, pale frame, a lamp over it); two fins as `stand`s | +30 to +160 |
+| `ends()` option `niche` | the three machines in a niche (dark back, pale frame, a lamp over it); two fins as `stand`s. **Not there any more** since 26 December 2026: the machines stand before the gates now, see [ticket-machines.md](ticket-machines.md) | +30 to +160 |
 | `diamonds(look)` | diamonds in the floor of a platform (an island has two rows, a kerbside platform one) | 124 to 168 (42 to 62 on weak devices) |
 | `roof()` options `tree`, `glass`, `bars`, `lit` | posts that fork like trees; a sheet that lets the light through, with flat bars under it | a kerbside roof 918 (636 without trees, 440 on weak devices), an island roof 1,180 (924, 644) |
 

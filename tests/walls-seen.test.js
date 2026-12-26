@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, RUN, STAIR } from '../shared/station.js';
+import { gatesOf } from '../src/transit/turns.js';
 import { built, painted } from './built.js';
 
 const RADIUS = 0.32, TALL = 1.75;
@@ -36,17 +37,25 @@ for (const code of ['AG12', 'KT4', 'KJ4', 'SP15']) {
   });
 }
 
-test('a ticket machine is solid from its sides too', () => {
-  const s = built('AG9'), { L } = s, y = L.hall.y, blue = painted(s, 0x28508c);
-  const places = new Set(blue.map(([u, , v]) => `${Math.sign(u)},${Math.round(v / 0.9)}`));
-  assert.ok(places.size > 1, 'there are machines at the ends of the hall');
-  for (const p of places) {
-    const [k, n] = p.split(',').map(Number), one = blue.filter(([u, , v]) => Math.sign(u) === k && Math.round(v / 0.9) === n);
-    const u = one.reduce((sum, q) => sum + q[0], 0) / one.length, v = one[0][2];
-    // beside each of its sides, half a step into it
-    for (const e of [-0.2, 0, 0.2]) assert.ok(!free(s, u, v + e, y), `one stands in the side of a machine at ${u.toFixed(1)}, ${(v + e).toFixed(1)}`);
-  }
-});
+for (const code of ['AG9', 'KJ33', 'KG09', 'MR4']) {
+  test(`${code}: nobody gets into the ticket machines, not from the lane, from the hall or from their sides`, () => {
+    const s = built(code), y = s.L.hall.y, blue = painted(s, 0x28508c);
+    for (const { at } of gatesOf(s)) {
+      const [u0, v0] = at(0, 0), [u1, v1] = at(1, 0), [u2, v2] = at(0, 1);
+      // Their corners as somebody in the door sees them: [along the wall, into the hall].
+      const seen = blue.map(([u, , v]) => [(u - u0) * (u1 - u0) + (v - v0) * (v1 - v0), (u - u0) * (u2 - u0) + (v - v0) * (v2 - v0)]).filter(([a, d]) => Math.abs(a) < 3 && d > 0 && d < 2);
+      assert.ok(seen.length > 0, `${code}: no machines at the door at ${u0.toFixed(1)}, ${v0.toFixed(1)}`);
+      const [a0, a1, d0, d1] = [0, 1].flatMap((k) => [Math.min, Math.max].map((f) => f(...seen.map((q) => q[k]))));
+      for (let i = 0; i <= 6; i++) for (const a of [a0, (a0 + a1) / 2, a1]) {
+        const d = d0 + ((d1 - d0) * i) / 6;
+        assert.ok(!free(s, ...at(a, d), y), `${code}: one stands in a machine, ${a.toFixed(1)} m beside the door and ${d.toFixed(1)} m behind it`);
+      }
+      // Before them there is room to stand.
+      const front = Math.abs(a0) < Math.abs(a1) ? a0 : a1;
+      assert.ok(free(s, ...at(front - Math.sign(front) * 0.62, (d0 + d1) / 2), y), `${code}: nobody can stand at the machines`);
+    }
+  });
+}
 
 for (const code of ['PY18', 'KG22', 'KJ9', 'KG20']) {
   test(`${code}: the platform ends at its walls, also behind the last doors`, () => {
