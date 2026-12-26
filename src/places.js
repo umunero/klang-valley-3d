@@ -131,8 +131,8 @@ export class Places {
     for (const r of near.slice(0, 40)) {
       if (best && best.away <= Math.max(0, r.d - r.half - 40)) break;
       const y = this.game.terrain.at(r.px, r.pz) + 1;
-      const t = r.d > 0.1 ? solids.clear(r.px, y, r.pz, x, this.game.terrain.at(x, z) + 1, z) : 1;
-      // Beside the road rather than on it, and not against a wall.
+      const t = r.d > 0.1 ? Math.min(solids.clear(r.px, y, r.pz, x, this.game.terrain.at(x, z) + 1, z), solids.dry(r.px, r.pz, x, z)) : 1;
+      // Beside the road rather than on it, not against a wall and not in the water.
       const s = clamp(t * r.d - (t < 1 ? 1.4 : 0), Math.min(r.half + 0.9, r.d || 1), r.d);
       const k = r.d > 0.1 ? s / r.d : 0;
       const p = solids.push(r.px + (x - r.px) * k, r.pz + (z - r.pz) * k, 0.5, y - 0.6, y + 0.8);

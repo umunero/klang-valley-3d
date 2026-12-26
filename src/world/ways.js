@@ -4,6 +4,7 @@
 import { AREA, COVERED, ONEWAY, ROAD } from '../../shared/kinds.js';
 import { clamp } from '../core/math.js';
 import { SOLID, columnSpots } from './roads.js';
+import { shoresOf } from './shores.js';
 
 const STEP = 16; // longest piece between two points of the net
 const REACH = 45; // how far away from the start and the goal the net is joined
@@ -14,6 +15,7 @@ const OPEN = 1.9; // how long a metre feels there
 const APART = 20; // metres between two points of the finished way
 const CELL = 14;
 const LOW = 0.15; // a path this much above the ground can only be left at its ends
+const STEP_UP = 0.55; // people get up a step as high as this, see walk() in src/life/player.js
 
 // How long a metre feels on each kind of road, compared with a quiet street.
 const COST = {
@@ -65,6 +67,7 @@ class Net {
     this.z = [];
     this.lift = [];
     this.links = []; // for each point: other point, cost, road, other point, ...
+    this.ends = new Set(); // points where a low bridge begins or ends
   }
 
   point(x, z, lift) {
@@ -110,10 +113,14 @@ class Net {
       }
       const here = inside(box, x, z) ? this.point(x, z, h) : -1;
       if (here >= 0 && last >= 0) this.link(last, here, factor, road, back);
+      if (here >= 0 && (!i || i === n - 1) && low(e)) this.ends.add(here);
       last = here;
     }
   }
 }
+
+const low = (e) => e.cls > ROAD.service && !!e.lift && Math.max(...e.lift) < 2; // a low footbridge
+const closed = (e) => e.flags & COVERED && !low(e); // other ways with a roof may lead through houses
 
 const inside = (box, x, z) => x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
 
@@ -136,6 +143,17 @@ function search(net, box, stops, ramps, from, goals) {
     const q = square(net.x[p], net.z[p]);
     next[p] = first[q];
     first[q] = p;
+  }
+
+  // Low bridges often end on open ground, on stairs of one step or without any. One gets there from all squares around: the middle
+  // of its own square may lie behind a rail.
+  const feet = new Map(), beside = new Map(); // point -> squares, square -> points
+  for (const p of net.ends) {
+    if (net.lift[p] > (net.links[p].length > 3 ? LOW : STEP_UP)) continue;
+    const q = square(net.x[p], net.z[p]), cx = q % cols, cz = Math.floor(q / cols), list = [];
+    for (let z = Math.max(0, cz - 1); z <= Math.min(rows - 1, cz + 1); z++) for (let x = Math.max(0, cx - 1); x <= Math.min(cols - 1, cx + 1); x++) list.push(z * cols + x);
+    feet.set(p, list);
+    for (const s of list) beside.set(s, [...(beside.get(s) ?? []), p]);
   }
 
   const heap = [], rank = []; // points and what they cost with the rest of the way, the lowest first
@@ -197,6 +215,13 @@ function search(net, box, stops, ramps, from, goals) {
         for (let p = first[q]; p >= 0; p = next[p]) reachable(p);
       }
     }
+    // Somebody on a low bridge can also walk on between its rails.
+    if (place.lift > LOW) {
+      for (let p = 0; p < n; p++) {
+        const d = Math.hypot(X(p) - place.x, Z(p) - place.z);
+        if (d < REACH && net.lift[p] > LOW && net.lift[p] < 2 && !solid(place.x, place.z, X(p), Z(p))) out.push([p, d * 1.3]);
+      }
+    }
     return out;
   };
   // Somebody on a bridge starts from its closest points.
@@ -228,6 +253,7 @@ function search(net, box, stops, ramps, from, goals) {
     if (p < n) {
       const links = net.links[p];
       for (let i = 0; i < links.length; i += 3) reach(links[i], c + links[i + 1], p);
+      if (feet.has(p)) for (const s of feet.get(p)) if (!done[n + s]) cross(p, n + s, Math.hypot(X(n + s) - x, Z(n + s) - z));
       if (net.lift[p] > LOW) continue;
       const q = n + square(x, z);
       if (!done[q]) cross(p, q, Math.hypot(X(q) - x, Z(q) - z));
@@ -235,6 +261,7 @@ function search(net, box, stops, ramps, from, goals) {
     }
     const cx = (p - n) % cols, cz = Math.floor((p - n) / cols);
     for (let k = first[p - n]; k >= 0; k = next[k]) if (!done[k]) cross(p, k, Math.hypot(net.x[k] - x, net.z[k] - z));
+    if (beside.has(p - n)) for (const k of beside.get(p - n)) if (!done[k]) cross(p, k, Math.hypot(net.x[k] - x, net.z[k] - z));
     for (let dz = -1; dz <= 1; dz++) {
       for (let dx = -1; dx <= 1; dx++) {
         if ((!dx && !dz) || cx + dx < 0 || cx + dx >= cols || cz + dz < 0 || cz + dz >= rows) continue;
@@ -281,7 +308,7 @@ function roadOf(net, a, b) {
 // nothing between the last point and the goal? Otherwise it is as close as one can get.
 export function* findWay(tiles, want, terrain) {
   const { from, to, box } = want;
-  // stops: what is better crossed on a bridge. ramps: the low ends of bridges.
+  // stops: what is better crossed on a bridge. ramps: the low ends of bridges, and the edges of water.
   const walls = new Lines(), stops = new Lines(), ramps = new Lines();
   const line = (list, tile, pts, closed) => {
     const n = pts.length / 2;
@@ -308,8 +335,9 @@ export function* findWay(tiles, want, terrain) {
     for (const b of tile.buildings) if (b.min < 2.2 && b.h > 0.6) for (const r of b.rings) line(walls, tile, r, true);
     for (const a of tile.areas) if (a.kind === AREA.water) for (const r of a.rings) line(stops, tile, r, true);
     for (const r of tile.rivers) line(stops, tile, r.pts, false);
+    for (let i = 0, edges = shoresOf(tile); i < edges.length; i += 4) line(ramps, tile, edges.slice(i, i + 4), false);
     for (const e of tile.roads) {
-      if (e.flags & COVERED) continue;
+      if (closed(e)) continue;
       if (!e.lift) {
         if (e.cls <= ROAD.trunk) line(stops, tile, e.pts, false);
         continue;
@@ -326,7 +354,7 @@ export function* findWay(tiles, want, terrain) {
   for (let i = 0, w = want.walls ?? []; i < w.length; i += 4) if (inside(box, w[i], w[i + 1]) || inside(box, w[i + 2], w[i + 3])) walls.add(w[i], w[i + 1], w[i + 2], w[i + 3]);
   const net = new Net(walls);
   for (const tile of tiles) {
-    for (const e of tile.roads) if (!(e.flags & COVERED)) net.road(tile, e, box);
+    for (const e of tile.roads) if (!closed(e)) net.road(tile, e, box);
     yield;
   }
   const found = search(net, box, stops, ramps, from, to);
@@ -365,7 +393,7 @@ function finish(net, { way, open, free }, from, to, terrain) {
     const d = Math.hypot(x - lx, z - lz), before = i ? pts[i - 1][2] : lift;
     // On bridges every point counts: they are narrow, with rails.
     const low = Math.max(before, lift, pts[i + 1]?.[2] ?? 0) < 0.1;
-    if (i && low && d < APART * 0.5 && i < pts.length - 1 && Math.abs(turn(pts, i)) < 0.35) return;
+    if (i && low && d < APART * 0.5 && i < pts.length - 1 && Math.abs(turn(pts, i)) < 0.35 && free(lx, lz, pts[i + 1][0], pts[i + 1][1])) return;
     const parts = Math.max(1, Math.ceil(d / (APART * 1.4)));
     for (let k = 1; k <= parts; k++) {
       const q = k / parts, px = lx + (x - lx) * q, pz = lz + (z - lz) * q;

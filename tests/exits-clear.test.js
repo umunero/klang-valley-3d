@@ -1,5 +1,5 @@
 // The stairs to the street of every raised station end where somebody can walk away: not on a road, not in a river, not behind a
-// column, and no tree of the map stands in front of them. Run: node --test tests/exits-clear.test.js
+// column, and no tree of the map stands in front of them. And they do not close a footbridge. Run: node --test tests/exits-clear.test.js
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -10,7 +10,7 @@ import { betterExits } from '../shared/exits.js';
 import { TILE } from '../shared/geo.js';
 import { AREA, ROAD } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
-import { EXIT } from '../shared/station.js';
+import { EXIT, RUN } from '../shared/station.js';
 import { siteOf } from '../shared/stations.js';
 import { Network } from '../src/transit/network.js';
 import { Stations } from '../src/transit/stations.js';
@@ -33,7 +33,7 @@ function tileAt(x, z) {
   const tx = Math.floor(x / TILE), tz = Math.floor(z / TILE), key = `${tx}_${tz}`;
   if (!tiles.has(key)) {
     const file = fileOf(tx, tz, files), t = file && decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${file}.bin`), tx, tz))), tx, tz);
-    if (t) t.spots = columnSpots(t);
+    if (t) Object.assign(t, { spots: columnSpots(t), bridges: t.roads.filter((e) => e.cls >= ROAD.plaza && e.lift && Math.max(...e.lift) < 2) });
     tiles.set(key, t);
   }
   return tiles.get(key);
@@ -86,6 +86,21 @@ test('no column of a track stands in front of the stairs', () => {
     return out;
   }));
   assert.deepEqual([...new Set(bad)], []);
+});
+
+test('no stairs close a low footbridge', () => {
+  // The walls at both sides of the stairs reach from 2.4 m below the steps to 1.1 m above them, and people from 0.45 to 1.75 m above the floor.
+  const bad = ways.flatMap(({ e, c, q, name }) => {
+    for (let a = 0; a <= e.shape.run; a += 0.4) for (const w of [-EXIT / 2, EXIT / 2]) {
+      const x = e.sx - c * (a + 1.5) - q * w, z = e.sz - q * (a + 1.5) + c * w, t = tileAt(x, z), steps = a / RUN;
+      for (const p of t?.bridges ?? []) {
+        const [d, i, k] = distance(p.pts, x - t.ox, z - t.oz), floor = p.lift[i] + (p.lift[i + 1] - p.lift[i]) * k;
+        if (d < p.width / 2 && floor > 0.15 && floor + 1.75 > steps - 2.4 && floor + 0.45 < steps + 1.1) return [`${name} on ${t.names[p.name] ?? 'a footbridge'}`];
+      }
+    }
+    return [];
+  });
+  assert.deepEqual(bad, []);
 });
 
 test('no tree stands in front of the stairs, or so close to a raised station that it grows into it', () => {

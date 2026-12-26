@@ -37,5 +37,6 @@ function index(list, size, corners) {
 
 export const indexWalls = (list) => index(list, 6, 2);
 export const indexPavements = (list) => index(list, 8, 4);
+export const indexShores = (list) => index(list, 4, 2);
 
 export const wallCell = (x, z) => clamp(z) * SIDE + clamp(x);

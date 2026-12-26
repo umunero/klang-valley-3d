@@ -451,7 +451,7 @@ export class World {
     const old = this.tiles.get(key);
     if (old) this.dispose(old);
     this.tiles.set(key, {
-      key, tx, tz, ox, oz, detail, group, map, image: out.map ?? null, trees: out.trees, lawn: out.lawn, walls: out.walls, lifts: out.lifts, pavements: out.pavements,
+      key, tx, tz, ox, oz, detail, group, map, image: out.map ?? null, trees: out.trees, lawn: out.lawn, walls: out.walls, shores: out.shores, lifts: out.lifts, pavements: out.pavements,
       graph: out.graph, walks: out.walks, lamps: out.lamps, shine: out.buildings?.shine, names: out.names, places: out.places,
     });
     this.mask.image.data[(tz * TILE - WORLD.z0) / TILE * COLS + (tx * TILE - WORLD.x0) / TILE] = 255;

@@ -7,6 +7,10 @@ const STEP = KERB + 0.02; // up to a pavement: the road material draws it 2 cm h
 const OVER = 160; // a building belongs to the tile of its middle and can reach so far into the next one
 const STEEP = 0.7; // more than the steepest stairs
 const PARTS = new Float64Array(4 * 80); // see over()
+// Metres above the ground: a body whose lower end is as high as this is on a bridge, and the water below does not stop it. In
+// shores.js the water is open under a path up to SOLID (roads.js), 2.45 m. This is 2.15 m for the feet: on the steepest stairs the
+// body touches what lies 0.3 m further on.
+const HIGH = 2.6;
 
 // How far the corners in a list are from a place, at most. Each wall or floor has size numbers, with the x and z of a corner every
 // apart numbers.
@@ -60,25 +64,30 @@ export class Solids {
     return Float32Array.from(out);
   }
 
-  // Runs fn on every wall piece near a point.
-  near(x, z, r, fn) {
+  // Runs fn on every piece near a point in one kind of grid of the map tiles, see walls.js. size: numbers that belong to a piece.
+  pieces(kind, size, x, z, r, fn) {
     for (const t of this.world.tiles.values()) {
-      if (!t.walls) continue;
+      if (!t[kind]) continue;
       const lx = x - t.ox, lz = z - t.oz;
       if (lx < -OVER || lz < -OVER || lx > TILE + OVER || lz > TILE + OVER) continue;
-      const { segs, start, items } = t.walls;
+      const { segs, start, items } = t[kind];
       const c0 = wallCell(lx - r, lz - r), c1 = wallCell(lx + r, lz + r);
       const x0 = c0 % SIDE, x1 = c1 % SIDE, z0 = (c0 - x0) / SIDE, z1 = (c1 - x1) / SIDE;
       for (let j = z0; j <= z1; j++) {
         for (let i = x0; i <= x1; i++) {
           const c = j * SIDE + i;
           for (let k = start[c]; k < start[c + 1]; k++) {
-            const s = items[k] * 6;
+            const s = items[k] * size;
             fn(segs[s] + t.ox, segs[s + 1] + t.oz, segs[s + 2] + t.ox, segs[s + 3] + t.oz, segs[s + 4], segs[s + 5]);
           }
         }
       }
     }
+  }
+
+  // Runs fn on every wall piece near a point.
+  near(x, z, r, fn) {
+    this.pieces('walls', 6, x, z, r, fn);
     for (const e of this.extras) {
       if (!e.on || Math.abs(e.x - x) > e.r + r || Math.abs(e.z - z) > e.r + r) continue;
       const w = e.walls;
@@ -89,13 +98,20 @@ export class Solids {
     }
   }
 
-  // Moves a round thing out of the walls. Returns the new place and whether something was hit.
-  push(x, z, r, y0, y1) {
+  // Can the water stop somebody here? Not in a station below the ground, and not on a high bridge. y0, y1: as for push().
+  afoot(x, z, y0, y1) {
+    if (this.world.underground) return false;
+    const ground = this.world.terrain.at(x, z);
+    return y0 < ground + HIGH && y1 > ground;
+  }
+
+  // Moves a round thing out of the walls, and back from the water. Returns the new place and whether something was hit.
+  // from: where it was before. Whatever pushes it, it does not get from there into the water.
+  push(x, z, r, y0, y1, from = null) {
     let hit = false;
     for (let round = 0; round < 3; round++) {
       let best = 0, px = 0, pz = 0;
-      this.near(x, z, r, (ax, az, bx, bz, lo, hi) => {
-        if (hi < y0 || lo > y1) return;
+      const off = (ax, az, bx, bz) => {
         const dx = bx - ax, dz = bz - az;
         const l2 = dx * dx + dz * dz;
         const t = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / l2)) : 0;
@@ -109,12 +125,20 @@ export class Solids {
             [px, pz] = [(dz / l) * best, (-dx / l) * best];
           }
         }
+      };
+      this.near(x, z, r, (ax, az, bx, bz, lo, hi) => {
+        if (hi >= y0 && lo <= y1) off(ax, az, bx, bz);
+      });
+      // The edge of the water stops only who comes from the land: who is in the water gets out.
+      this.pieces('shores', 4, x, z, r, (ax, az, bx, bz) => {
+        if ((x - ax) * (bz - az) < (z - az) * (bx - ax) && this.afoot(x, z, y0, y1)) off(ax, az, bx, bz);
       });
       if (best < 0.002) break;
       x += px;
       z += pz;
       hit = true;
     }
+    if (from && this.dry(from.x, from.z, x, z) < 1 && this.afoot(x, z, y0, y1)) return { x: from.x, z: from.z, hit: true };
     return { x, z, hit };
   }
 
@@ -139,6 +163,20 @@ export class Solids {
       if (t - 0.5 / steps > best) break;
       this.near(x0 + dx * t, z0 + dz * t, l / steps / 2 + 0.5, test);
     }
+    return best;
+  }
+
+  // How far along a line on the ground you get before the water begins, 0 to 1.
+  dry(x0, z0, x1, z1) {
+    let best = 1;
+    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), steps = Math.max(1, Math.ceil(l / 10));
+    const test = (ax, az, bx, bz) => {
+      const ex = bx - ax, ez = bz - az, det = dx * ez - dz * ex;
+      if (det <= 1e-9) return; // along the edge, or out of the water
+      const t = ((ax - x0) * ez - (az - z0) * ex) / det, s = ((ax - x0) * dz - (az - z0) * dx) / det;
+      if (t >= 0 && t < best && s >= 0 && s <= 1) best = t;
+    };
+    for (let i = 0; i < steps && i / steps < best; i++) this.pieces('shores', 4, x0 + (dx * (i + 0.5)) / steps, z0 + (dz * (i + 0.5)) / steps, l / steps / 2 + 0.5, test);
     return best;
   }
 

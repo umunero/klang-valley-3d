@@ -7,7 +7,7 @@ import { TILE } from '../../shared/geo.js';
 import { toPaper } from '../../shared/paper.js';
 import { brushFor, newCanvas, pictureOf } from './canvas.js';
 import { cutOut, seal } from './cut.js';
-import { pavementWidth } from './roads.js';
+import { pavementWidth, vergeWidth } from './roads.js';
 import { limitOf, spots } from './spots.js';
 import { isField } from './tile.js';
 
@@ -234,8 +234,9 @@ function ground(tile, size, detail, trees) {
     g.strokeStyle = EARTH.verge;
     g.globalAlpha = 0.75;
     for (const e of [...roads, ...tile.beyond.roads]) {
-      if (e.lift || e.town || e.cls > ROAD.street || e.cls === ROAD.primary || e.flags & COVERED) continue;
-      g.lineWidth = (e.width + (e.cls === ROAD.street ? 4.5 : 8)) * k;
+      const verge = vergeWidth(e);
+      if (!verge) continue;
+      g.lineWidth = (e.width + verge * 2) * k;
       line(g, e.pts, k);
       g.stroke();
     }

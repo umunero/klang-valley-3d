@@ -34,7 +34,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const cell = (x, z) => Math.floor(x / 30) * 4096 + Math.floor(z / 30);
   if (near) {
     for (const e of tile.roads) {
-      if ((e.cls > ROAD.service && !e.lift) || e.flags & COVERED) continue;
+      if (e.cls > ROAD.service ? !e.lift : e.flags & COVERED) continue;
       const map = e.cls > ROAD.service ? decks : grid;
       const pad = e.width / 2 + 1;
       for (let i = 1; i < e.n; i++) {
@@ -534,6 +534,12 @@ export function pavementWidth(e, side) {
   if (e.cls <= ROAD.trunk || e.cls > ROAD.street || e.flags & (LINK | COVERED)) return 0;
   if (e.cls === ROAD.street) return 0.35;
   return e.flags & ONEWAY && side > 0 ? 0.45 : 2.4;
+}
+
+// How wide the strip of grass on each side of a road is. Roads in town, on bridges and with a roof have none.
+export function vergeWidth(e) {
+  if (e.lift || e.town || e.cls > ROAD.street || e.cls === ROAD.primary || e.flags & COVERED) return 0;
+  return e.cls === ROAD.street ? 2.25 : 4;
 }
 
 // Follows a road and returns its points with extra ones where the ground changes slope,

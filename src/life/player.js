@@ -63,7 +63,7 @@ export class Player {
     const steps = Math.max(1, Math.ceil((Math.hypot(this.vx, this.vz) * dt) / 0.22));
     for (let i = 0; i < steps; i++) {
       const nx = this.x + (this.vx * dt) / steps, nz = this.z + (this.vz * dt) / steps;
-      const p = solids.push(nx, nz, RADIUS, this.y + 0.45, this.y + TALL);
+      const p = solids.push(nx, nz, RADIUS, this.y + 0.45, this.y + TALL, this);
       const at = limit ? limit(p.x, p.z, this) : p;
       const f = solids.floor(at.x, at.z, this.y, this.ground ? 0.55 : 0.3);
       if (f === -Infinity && this.ground) continue; // nothing to stand on there
