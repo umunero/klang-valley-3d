@@ -9,6 +9,7 @@ import { led, legsOf, play } from './walker.js';
 import { Guide } from '../src/transit/guide.js';
 import { lesson, stepAt } from '../src/transit/lesson.js';
 import { Planner } from '../src/transit/planner.js';
+import { ticketsOf } from '../src/transit/turns.js';
 import { Solids } from '../src/world/solids.js';
 
 // One station of each kind: one platform, between the tracks, beside them (with the exits at the ends, in the middle, only one), on
@@ -215,14 +216,19 @@ test('the guide leads from the wrong platform to the right one', () => {
   }
 });
 
-// Where people can stand in a ticket hall: between the railings of a door, beside them, behind the stairs of a raised station, in the corners and in the middle.
-function halls({ st, L, exits }) {
+// Where people can stand in a ticket hall: between the railings of a door, beside them or behind the ticket machines there, behind the stairs of a raised station, in the corners and in the middle.
+function halls({ st, L, exits, galleries, own }) {
   const wall = (side, d) => (side > 0 ? L.v1 : L.v0) - side * d, U = L.hall.u, out = [];
   for (const { u, side, shape: { gallery: g } } of exits) {
-    for (const [a, d] of [[0, 0.6], [0.75, 1.6], [-2.4, 0.8], [2.4, 0.8]]) out.push(g ? [g.u0 - Math.sign(g.u0) * d, g.v + a] : [u + a, wall(side, d)]);
+    for (const [a, d] of [[0, 0.6], [0.75, 1.6], [-2.65, 0.8], [2.65, 0.8]]) out.push(g ? [g.u0 - Math.sign(g.u0) * d, g.v + a] : [u + a, wall(side, d)]);
   }
   if (L.raised) for (const q of L.stairs) out.push([q.u1 + Math.sign(q.u1) * 1.2, q.v], [q.u0 + (q.u1 - q.u0) * 0.4, q.v - 0.5, true]);
-  for (const k of [-1, 1]) for (const side of [-1, 1]) out.push([k * (U - 1.6), wall(side, 0.9)]);
+  // In the corners. Where ticket machines stand there, between them and the wall.
+  const shops = ticketsOf({ L, exits, galleries, own }).map(({ box }) => box);
+  for (const k of [-1, 1]) for (const side of [-1, 1]) {
+    const u = k * (U - 1.6), v = wall(side, 0.9), taken = shops.some(([u0, u1, v0, v1]) => u > u0 - 0.4 && u < u1 + 0.4 && v > v0 && v < v1);
+    out.push([taken ? k * (U - 0.6) : u, v]);
+  }
   return [...out, [0.5, (L.v0 + L.v1) / 2]].map(([u, v, stairs]) => {
     const [x, z] = toWorld(st, u, v);
     return { x, z, y: stairs ? st.y + L.hall.y + (1.05 - L.hall.y) * 0.4 : st.y + L.hall.y, name: `${u.toFixed(1)}, ${v.toFixed(1)}${stairs ? ' on the stairs' : ''}` };

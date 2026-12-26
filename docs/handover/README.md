@@ -103,8 +103,6 @@ and `tests/stations.test.js`.
 - One source that is not official calls Merdeka 118 "Menara Merdeka Maybank" now. We kept "Merdeka 118".
 - The city puts made-up shops on the ground floors of towers, for example "Satay" on Menara Maxis. Leave them out?
 
-Not certain: exit C of the KLIA Transit on Jalan Tun Sambanthan looks wrong, but no picture proves it.
-
 ## What the owner wants from the looks
 
 - Tourists use the game to find their way, so it should be as close to the real place as possible. Check every model against

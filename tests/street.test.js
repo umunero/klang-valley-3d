@@ -6,7 +6,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
+import { toWorld } from '../shared/station.js';
 import { Follow } from '../src/life/player.js';
+import { painted } from './built.js';
 import { drawn } from './drawn.js';
 import { by, stations, terrain, world } from './jamek.js';
 import { play } from './walker.js';
@@ -122,3 +124,17 @@ for (const [code, what] of [['KJ16', 'raised'], ['KJ36', 'raised, one platform i
     assert.equal(bad.length, 0, `${bad.length} steps, such as ${bad.slice(0, 5).join(' | ')}`);
   });
 }
+
+test('the yellow line on the pavement at Masjid Jamek ends before the house over the stairs, and slabs lead around the house', () => {
+  // The pavement of the map lies at 8.67 to 11.09 across the station, its line at 9.69 to 9.99. It goes on into the house, which begins at -34.85.
+  const s = stations.list[by('AG7').id];
+  stations.need(s);
+  const ends = (list, k) => [Math.min(...list.map((p) => p[k])), Math.max(...list.map((p) => p[k]))];
+  const above = ([u, y, v]) => { const [x, z] = toWorld(s.st, u, v); return s.st.y + y - terrain.at(x, z); };
+  const slabs = painted(s, 0xa9a299, 'outer'), on = slabs.filter((p) => p[2] < 11.1), [u0, u1] = ends(on, 0), [v0, v1] = ends(on, 2);
+  assert.ok(u1 >= -34.86 && u0 < -36.8 && v0 < 9 && v1 > 10.8, `slabs from ${u0} to ${u1}, across from ${v0} to ${v1}`);
+  for (const p of on) assert.ok(Math.abs(above(p) - 0.15) < 0.01, `${above(p).toFixed(3)} m above the ground: the pavement is drawn at 0.15`);
+  assert.ok(slabs.some((p) => p[2] > 12.5) && slabs.filter((p) => p[2] > 11.2).every((p) => above(p) < 0.08), 'around the corner they lie on the ground');
+  const dots = painted(s, 0xe9b220, 'outer').filter((p) => Math.abs(p[2] - 9.84) < 1 && p[0] < -34 && p[0] > -40);
+  assert.ok(dots.length === 4 && Math.abs(ends(dots, 0)[0] - u0) < 0.05 && ends(dots, 2)[0] < 9.69 && ends(dots, 2)[1] > 9.99, 'the dots at the end of the line');
+});

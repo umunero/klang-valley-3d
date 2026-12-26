@@ -106,6 +106,7 @@ export const hall = {
   ],
   corners: GO,
   gates: [{ u: GATES, v0: -15, v1: -3.5 }, { u: GATES, v0: 3.5, v1: 15 }],
+  shops: [{ at: [-38.7, 9.6], way: [...GO].reverse().slice(0, -1) }],
   boards: [
     { at: [-19, 0], dir: west, board: 'exitSign', w: 3.4, h: 0.96, rear: 'ticketBack' },
     { at: [-39.95, 9.2], dir: west, board: 'ticketGo', w: 3.3, h: 1.2, low: 1.78 },

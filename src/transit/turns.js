@@ -24,10 +24,40 @@ export function gatesOf({ L, exits, galleries, own }) {
   return [...sides, ...galleries.map((g) => ({ exits: g.exits, axis: 'x', at: (a, d) => [g.u0 - Math.sign(g.u0) * d, g.v + a] }))];
 }
 
-// The free places along the end walls of a hall, the widest one first, where ticket machines, posters or a counter can stand. k: at
-// which end, from, to: across the platforms, deep: so far they may reach into the hall.
+// The ticket machines stand before the gates, as in reality: beside one of the two railings, with their backs to the hall. Metres into
+// the hall, and along the wall from the middle of the door.
+export const SHOP = { from: 0.22, to: 1.5, front: RAIL - 0.07, back: 2.15 };
+const TRAY = 0.07; // so far the tickets come out of them
+
+// Where they stand, one place for each door with gates. k: on which side of the door, box: what people walk around, stand: where they buy.
+export function ticketsOf(s) {
+  if (s.own?.file.inside?.tickets === false) return [];
+  const stairs = s.L.raised ? s.L.stairs.map(({ u0, u1, v }) => [u0 - Math.sign(u1 - u0) * FOOT, u1, v]) : [];
+  return gatesOf(s).map((door) => {
+    const place = (k) => around(door.at(k * (SHOP.front - TRAY), SHOP.from), door.at(k * SHOP.back, SHOP.to));
+    const free = (k) => Math.min(Infinity, ...stairs.map(([a, b, v]) => apart(place(k), around([a, v - STAIR / 2], [b, v + STAIR / 2]))));
+    const k = free(1) < 1.2 && free(-1) > free(1) ? -1 : 1; // on the right, unless the stairs are too close there
+    return { ...door, k, box: place(k), stand: door.at(k * 0.95, (SHOP.from + SHOP.to) / 2) };
+  });
+}
+
+// The door of an exit: the place of its machines if there are some, else only the gates.
+export const doorOf = (s, exit) => [...ticketsOf(s), ...gatesOf(s)].find(({ exits }) => exits.includes(exit));
+
+// The place of the machines for somebody at u, v between a door and its gates, still outside them. Else undefined.
+export const shopAt = (s, u, v) => ticketsOf(s).find(({ at }) => {
+  const [u0, v0] = at(-RAIL, -0.5), [u1, v1] = at(RAIL, GATES - HALF);
+  return (u - u0) * (u - u1) < 0 && (v - v0) * (v - v1) < 0;
+});
+
+const around = ([u0, v0], [u1, v1]) => [Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)];
+const apart = ([a0, a1, c0, c1], [b0, b1, d0, d1]) => Math.hypot(Math.max(0, b0 - a1, a0 - b1), Math.max(0, d0 - c1, c0 - d1));
+
+// The free places along the end walls of a hall, the widest one first, where posters, a map or a counter can stand. k: at which end,
+// from, to: across the platforms, deep: so far they may reach into the hall.
 export function endsOf(s) {
-  const { hall, stairs, raised, v0, v1 } = s.L, deep = raised ? 2.4 : 1.2, out = [], gates = gatesOf(s).map(({ at }) => [...at(-RAIL, 0), ...at(RAIL, END)]);
+  const { hall, stairs, raised, v0, v1 } = s.L, deep = raised ? 2.4 : 1.2, out = [];
+  const gates = [...gatesOf(s).map(({ at }) => [...at(-RAIL, 0), ...at(RAIL, END)]), ...ticketsOf(s).map(({ box: [u0, u1, a, b] }) => [u0, a, u1, b])];
   for (const k of [-1, 1]) {
     const taken = gates.filter(([a, , b]) => Math.max(a * k, b * k) > hall.u - deep - PASS).map(([, a, , b]) => [Math.min(a, b) - PASS, Math.max(a, b) + PASS]);
     if (!raised) for (const { u0, v } of stairs) if (u0 * k > 0) taken.push([v - STAIR / 2 - PASS, v + STAIR / 2 + PASS]);
@@ -42,7 +72,7 @@ export function endsOf(s) {
   return out.sort((p, q) => q.to - q.from - (p.to - p.from));
 }
 
-// What people walk around in a hall, as [u0, u1, v0, v1], and the places where they turn.
+// What people walk around in a hall, as [u0, u1, v0, v1], the gates of its doors alone, and the places where they turn.
 export function planOf(s) {
   const { L } = s, boxes = [], turns = [];
   const box = ([u0, v0], [u1, v1]) => boxes.push([Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)]);
@@ -54,6 +84,7 @@ export function planOf(s) {
       turns.push(at(k * (RAIL + TURN), END + TURN), at(k * LANE, END + TURN), at(k * LANE, GATES - HALF - TURN));
     }
   }
+  const gates = [...boxes];
   // Up to raised platforms the stairs stand in the hall, open only at their foot. On the ground they begin outside.
   if (L.raised) {
     for (const { u0, u1, v } of L.stairs) {
@@ -68,8 +99,12 @@ export function planOf(s) {
     boxes.push([u0, u1, v0, v1]);
     for (const u of [u0 - TURN, u1 + TURN]) for (const v of [v0 - TURN, v1 + TURN]) turns.push([u, v]);
   }
+  for (const { at, k, box } of ticketsOf(s)) {
+    boxes.push(box);
+    turns.push(at(k * (SHOP.back + TURN), SHOP.to + TURN));
+  }
   const room = [-L.hall.u + BODY, L.hall.u - BODY, L.v0 + BODY, L.v1 - BODY];
-  return { boxes, turns: turns.filter((p) => within(room, p, 0) && !boxes.some((b) => within(b, p, BODY))) };
+  return { boxes, gates, turns: turns.filter((p) => within(room, p, 0) && !boxes.some((b) => within(b, p, BODY))) };
 }
 
 const within = ([u0, u1, v0, v1], [u, v], more) => u > u0 - more && u < u1 + more && v > v0 - more && v < v1 + more;
@@ -100,12 +135,12 @@ export function views(places, boxes) {
 const metres = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
 
 // Does nothing stand in the way of somebody who walks from point to point, and back? points: [u, v, how close they come to it before
-// they turn to the next one].
-export function passes(boxes, points) {
+// they turn to the next one]. more: so far they have to keep from it.
+export function passes(boxes, points, more = BODY) {
   return !boxes.length || [points, [...points].reverse()].every(([at, ...rest]) => rest.every(([u, v, near]) => {
     const p = at, d = metres(p, [u, v]), t = Math.max(0, 1 - near / d);
     if (d > 0) at = [p[0] + (u - p[0]) * t, p[1] + (v - p[1]) * t];
-    return boxes.every((b) => clear(b, p, at, BODY));
+    return boxes.every((b) => clear(b, p, at, more));
   }));
 }
 

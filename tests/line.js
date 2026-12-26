@@ -14,7 +14,6 @@ export default {
   boards: {
     tickets: { text: 'Tickets  ·  Tiket', back: '#1d4f9e', w: 512, h: 64 },
     office: { text: 'Customer Service', sub: 'Khidmat Pelanggan', back: '#17305e', w: 512, h: 96 },
-    steps: { lines: [[null, '1  Choose where to go'], [null, '2  Pay'], [null, '3  Take the token']], ink: '#15181d', back: '#f4f6f7', w: 320, h: 144 },
     behind: { text: 'Mind the gap', sub: 'Awas ruang di antara platform', back: '#f2c417', ink: '#15181d', w: 512, h: 96 },
   },
 
@@ -71,7 +70,23 @@ export default {
       }
     },
 
-    // The free places at the end walls, the widest one first: an office there, then ticket machines, and adverts where room is left.
+    // Before the gates of every door, beside the lanes: two ticket machines. People see their backs from the hall. Nothing is higher than
+    // 1.8 m, because the camera looks over it. Only the board is, and that hangs freely.
+    *tickets({ b, hang }, { wide, deep }) {
+      const x = wide / 2, front = deep - 0.01;
+      b.use(WHITE, KIND.panel, HALL).box(-x, x, 0, 1.8, 0, 0.12, 'xXYzZ');
+      yield;
+      for (const k of [-1, 1]) {
+        const [p, q] = [k * x * 0.5 - 0.31, k * x * 0.5 + 0.31], m = (p + q) / 2;
+        b.use(BLUE, KIND.paint, HALL).box(p, q, 0, 1.75, 0.12, front, 'xXYZ');
+        b.use(DARK, KIND.paint, HALL).box(p + 0.05, q - 0.05, 0.95, 1.68, front, front + 0.005, 'Z').box(m - 0.18, m + 0.18, 0.4, 0.6, front, front + 0.005, 'Z');
+        b.use(0x9fd8ff, KIND.screen, { glow: 0.6 }).box(m - 0.22, m + 0.1, 1.2, 1.6, front + 0.005, front + 0.01, 'Z');
+        b.use(0xf2c417, KIND.paint, HALL).box(m + 0.15, m + 0.23, 1.2, 1.3, front + 0.005, front + 0.02, 'xXyYZ');
+      }
+      hang('tickets', 0, 2.1, deep - 0.06, wide - 0.08, (wide - 0.08) / 8);
+    },
+
+    // The free places at the end walls, the widest one first: an office there, and adverts where room is left.
     *ends({ b, g, sign, stand, plain }, { n, wide, deep }) {
       let x = -wide / 2 + 0.15; // from the left
       if (!n && wide > 8 && deep > 2) {
@@ -93,24 +108,6 @@ export default {
         stand(x0 - 0.05, x1 + 0.05, 0, z + 0.2, 2.95);
         x = x1 + 0.6;
         yield;
-      }
-      // Ticket machines in one row, with a board over them.
-      const many = Math.min(3, Math.floor((wide / 2 - x) / 1.05)), x1 = x + many * 1.05;
-      for (let i = 0; i < many; i++) {
-        const [p, q] = [x + i * 1.05 + 0.04, x + (i + 1) * 1.05 - 0.04], m = (p + q) / 2;
-        b.use(BLUE, KIND.paint, HALL).box(p, q, 0, 1.95, 0, 0.62, 'xXYZ');
-        b.use(DARK, KIND.paint, HALL).box(p + 0.06, q - 0.06, 0.95, 1.8, 0.62, 0.625, 'Z').box(m - 0.2, m + 0.2, 0.4, 0.6, 0.62, 0.625, 'Z');
-        b.use(0x9fd8ff, KIND.screen, { glow: 0.6 }).box(m - 0.3, m + 0.18, 1.2, 1.66, 0.625, 0.63, 'Z');
-        b.use(0xf2c417, KIND.paint, HALL).box(m + 0.25, m + 0.35, 1.2, 1.3, 0.625, 0.64, 'xXyYZ');
-      }
-      if (many > 0) {
-        sign('tickets', (x + x1) / 2, 2.05, 0.05, Math.min(2.4, many * 1.05), Math.min(2.4, many * 1.05) / 8);
-        stand(x, x1, 0, 0.62, 1.95);
-        x = x1 + 0.3;
-      }
-      if (x + 1.6 < wide / 2) {
-        sign('steps', x + 0.8, 1.15, 0.03, 1.6, 0.72);
-        x += 1.9;
       }
       for (let i = n; x + 1.1 < wide / 2; x += plain ? 2.4 : 1.2, i++) sign(i, x + 0.55, 0.65, 0.03, 0.95, 1.85);
     },

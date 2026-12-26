@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { tune } from '../world/shade.js';
+import { fixed } from '../world/shortway.js';
 import { LOOKS, buildShape } from './avatar-dress.js';
 import { FINE, PLAIN, SLOT } from './avatar-shape.js';
 import { COUNT, Rig } from './rig.js';
@@ -204,7 +205,7 @@ export class Avatar {
     const { body, shadow } = avatarMaterials(light, look, this.bones);
     const shape = buildShape(look, plain ? PLAIN : FINE);
     this.triangles = shape.triangles;
-    const g = new THREE.BufferGeometry();
+    const g = fixed(new THREE.BufferGeometry()); // the shader moves it, the shape stays the same
     g.setAttribute('position', new THREE.BufferAttribute(shape.pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(shape.nor, 4, true));
     g.setAttribute('aSkin', new THREE.BufferAttribute(shape.skin, 4, false));

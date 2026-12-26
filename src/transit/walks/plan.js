@@ -18,7 +18,9 @@
 //   say: what to do in other rooms than its pieces, by their names: [on the way up, on the way down], where the usual words do not fit
 //   near: so far from the middle of the platform below hang the signs that show to one of its escalators (6.4 m). At that place both
 //     escalators must not be about as good, or the signs on the two sides contradict each other
-//   signs: the signs in the hall below, [room, u, v, [the way people walk who read them], goals in front, goals on the back, [from, back]]
+//   signs: the signs in the hall below, [room, u, v, [the way people walk who read them], goals in front, goals on the back, [from, back]].
+//     A piece of the passage that is named there gets only these signs
+//   others: { lines, title, text } of those lines, as the signs name them: one more row on every sign on the way there
 
 import { FLOOR, GATE, LANE, OUT, RUN, STAIR, STEPS, UPPER, WELL, exitShape, galleriesOf, gateRow, toWorld } from '../../../shared/station.js';
 import { planOf, views } from '../turns.js';
@@ -333,7 +335,8 @@ function raised({ place, stands, stations: [, st], layouts: [, L], top, high, po
 const and = (list) => (list.length > 1 ? `${list.slice(0, -1).join(', ')} or ${list.at(-1)}` : `${list[0]}`);
 
 // What each goal is called on the signs. A platform with trains in both directions has the numbers of both.
-function boards({ place: { names, lines, ends, numbers }, stations, layouts, boards: out, trains }) {
+function boards({ place, stations, layouts, boards: out, trains }) {
+  const { names, lines, ends, numbers } = place;
   for (const f of [0, 1]) {
     const key = f ? 'high' : 'low', all = { lines: lines[f], title: names[f], text: ends[f].join('  ·  ') };
     out[key] = all;
@@ -350,14 +353,22 @@ function boards({ place: { names, lines, ends, numbers }, stations, layouts, boa
   stations[0].exits.forEach((e, i) => (out[`o${i}`] = { exit: e.name, lines: [], title: 'Keluar', text: 'Exit' }));
   stations[1].exits.forEach((e, i) => (out[`x${i}`] = { exit: e.name, lines: [], title: 'Keluar', text: 'Exit' }));
   out.out = out.exits = { lines: [], title: 'Keluar', text: 'Exit' };
+  if (place.others) out.others = place.others;
 }
 
 // face: which way people walk who read the front, as [along u, along v] of the frame. from: the point where people turn who read it.
 function signs(p) {
   const { place, stations, layouts: [K, L], parts, legs, doors, ends, signs: out } = p, { foot } = WELL;
-  const narrow = (part) => (part.leg !== undefined && part.v1 - part.v0 < 4) || part.id === 'upper' || (part.platform !== undefined && !part.deep);
+  const narrow = (part, lines) => (part.leg !== undefined && (part.v1 - part.v0 < 4 || (lines > 1 && part.high < 3.3))) || part.id === 'upper' || (part.platform !== undefined && !part.deep);
+  // Up to where one changes to the other lines, the way to the other station is the way to them, too.
+  const there = legs.findIndex((leg) => leg.others), both = ({ leg, f }, goals) => {
+    const here = leg ?? (f ? legs.length : -1), at = there < 0 ? -1 : goals.findLastIndex((g) => (g === 'low' ? here >= there : /^high\d?$/.test(g) && here <= there));
+    return at < 0 ? goals : [...goals.slice(0, at + 1), 'others', ...goals.slice(at + 1)];
+  };
   const hang = (id, u, v, [a, c], front, back = [], [from, turn] = [], more = {}) => {
-    const part = parts.find((q) => q.id === id), lines = Math.max(front.length, back.length), base = { part: id, f: part.f, u, v, floor: part.y, lines, wide: narrow(part) ? 2.3 : 2.9, ...more };
+    const part = parts.find((q) => q.id === id);
+    [front, back] = [both(part, front), both(part, back)];
+    const lines = Math.max(front.length, back.length), base = { part: id, f: part.f, u, v, floor: part.y, lines, wide: narrow(part, lines) ? 2.3 : 2.9, ...more };
     if (front.length) out.push({ ...base, face: [a, c], show: front, from });
     if (back.length) out.push({ ...base, face: [-a + 0, -c + 0], show: back, from: turn, ...(front.length ? { back: true } : {}) });
   };
@@ -388,7 +399,7 @@ function signs(p) {
 
   // The passage: where it begins, before every turn and all stairs, and now and then in between
   legs.forEach((leg, i) => {
-    if (leg.stairs) return;
+    if (leg.stairs || place.signs.some(([id]) => id === leg.id)) return;
     const { id, long } = leg, before = legs[i - 1], after = legs[i + 1], at = [];
     if (!before || before.stairs) at.push(0.7);
     else if (Math.abs(leg.turn) > 45) at.push(0.7 + leg.half * Math.abs(leg.start));
@@ -399,10 +410,15 @@ function signs(p) {
     for (const u of at) hang(id, u, 0, [1, 0], ['high'], ['low']);
   });
 
-  // The raised hall: over the door of the passage, where the stairs begin, and opposite the gates
+  // The raised hall: a board on each side of the frame of its door, outside for those who come and inside for those who go. One
+  // that hangs in the hall would be hidden behind the frame for those who come. thick: from the middle of the wall
+  const frame = (u, v, [a, c], thick) => {
+    for (const [k, goal, strip] of [[1, 'high', legs.at(-1).high], [-1, 'low', parts.find((q) => q.id === 'upper').high]]) hang('upper', u + a * k * thick, v + c * k * thick, [-a * k + 0, -c * k + 0], [goal], [], [], { flat: true, strip });
+  };
+  for (const [side, u0, u1] of doors) frame(middle(u0, u1), (side < 0 ? L.v0 : L.v1) - side * 0.06, [0, side], 0.08);
+  for (const [side, v0, v1] of ends) frame(side * (L.hall.u - 0.06), middle(v0, v1), [side, 0], 0.02);
+  // Where the stairs begin, and opposite the gates
   const all = stations[1].exits.length > 1 ? 'exits' : 'x0', up = L.platforms.map((_, i) => `high${i}`);
-  for (const [side, u0, u1] of doors) hang('upper', middle(u0, u1), (side < 0 ? L.v0 : L.v1) - side * 0.25, [0, -side], ['high'], ['low']);
-  for (const [side, v0, v1] of ends) hang('upper', side * (L.hall.u - 0.25), middle(v0, v1), [-side, 0], ['high'], ['low']);
   for (const { platform, v, u0, u1 } of L.stairs) {
     const s = Math.sign(u1);
     hang('upper', u0 - s * 0.6, v, [s, 0], [up[platform]], ['low', all]);

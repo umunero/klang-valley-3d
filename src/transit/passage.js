@@ -3,7 +3,7 @@
 // say. It needs neither three.js nor the city, so the planner and the lesson use it too. The places themselves
 // have files of their own, such as masjidjamek.js, and what they look like is in jamekrooms.js.
 
-import { stationLayout, toWorld } from '../../shared/station.js';
+import { DOOR, stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
 import { Rooms, floorOf } from './rooms.js';
@@ -33,8 +33,12 @@ export class Passage extends Rooms {
     this.signs = signs;
     for (const s of signs) {
       s.rows = this.rows(s);
-      s.top = s.floor + (s.over ?? Math.min(3.1, this.parts.find((p) => p.id === s.part).high - 0.14));
-      s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
+      // On the frame over a door: in the middle between the door and the ceiling before it, and no higher than that
+      if (s.strip) s.wide = Math.min(s.wide, (((s.strip - DOOR) / s.lines - 0.06) * ROW.w) / ROW.h);
+      const h = (s.lines * s.wide * ROW.h) / ROW.w; // with more rows it hangs higher, or people would knock their heads
+      if (s.strip) s.over = (DOOR + s.strip + h) / 2;
+      s.top = s.floor + (s.over ?? Math.min(Math.max(3.1, 2.15 + h), this.parts.find((p) => p.id === s.part).high - 0.14));
+      s.low = s.top - h;
     }
     this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
     const [a, b] = this.stations;

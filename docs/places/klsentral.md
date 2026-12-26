@@ -136,9 +136,10 @@ show. That the KLIA Transit counters are on the right is read from walk 3, which
 
 - The walk between KJ15 and KG15 is built (above): it begins in the hall of Muzium Negara, which has no exit "C" in our data, and goes
   through its gates, over the covered walkway and through the main hall of KL Sentral.
-- The data has an exit "C" of KT1 on Jalan Tun Sambanthan at (-2653, 2779), 12 m from the monorail. Its sign says ERL. The real
-  KLIA Transit gates are said to be on level 1 beside the NU Sentral entrance (klia2). Street View there (Mar 2024) shows the NU Sentral
-  podium and a taxi drop-off and no ERL sign. That exit still looks wrong, but nothing was changed.
+- The data had an exit "C" of KT1 on Jalan Tun Sambanthan, 12 m from the monorail. It was the monorail's: OpenStreetMap has this entrance on
+  level 2, on the bridge to NU Sentral (node 10830050822), beside the monorail's entrance A on the ground (node 9504210028). Since 25 December 2026 KT1
+  has one exit "A" before the east entrance of the main hall (node 11292475708), straight on over the crossing. In reality one goes through that
+  door: the KLIA Transit gates are on level 1 beside the entrance of NU Sentral (klia2), and escalators lead down to the platform inside.
 - Monorail MR1 and Kelana Jaya both need the real walk through NU Sentral. A raised link from the monorail ticket hall to NU Sentral
   would go into `links` in `shared/stations.js`, but `links` cannot do a hall, a travelator or a stair that is up one way and down the other.
 

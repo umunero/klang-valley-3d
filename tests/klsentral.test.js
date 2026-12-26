@@ -62,6 +62,23 @@ test('Muzium Negara has its two street entrances, as OpenStreetMap has them (25 
   assert.ok(Math.hypot(b.x + 2692, b.z - 2233) < 60, 'B is close to the museum');
 });
 
+test('the stairs to the KLIA Transit stand before the east entrance of the main hall, not at the monorail 180 m away', () => {
+  // The entrance C on Jalan Tun Sambanthan is the monorail's: OpenStreetMap has it on level 2, on the bridge to NU Sentral (25 December 2026).
+  const [e, ...more] = exitsOf(stationOf('KT1')), DOOR = [-2720, 2556], CROSSING = [-2710, 2550.1], c = Math.cos(e.a), s = Math.sin(e.a), mr = stationOf('MR1');
+  assert.equal(more.length, 0);
+  const foot = [e.x - c * 6.5, e.z - s * 6.5], to = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+  assert.ok(to(foot, DOOR) < 16 && to(foot, [mr.x, mr.z]) > 150, `${to(foot, DOOR).toFixed(0)} m from the door, ${to(foot, [mr.x, mr.z]).toFixed(0)} m from the monorail`);
+  // Who comes over the crossing from the door walks straight on to them.
+  const straight = ((e.x - CROSSING[0]) * c + (e.z - CROSSING[1]) * s) / to([e.x, e.z], CROSSING), ahead = ((CROSSING[0] - DOOR[0]) * c + (CROSSING[1] - DOOR[1]) * s) / to(CROSSING, DOOR);
+  assert.ok(straight > 0.99 && ahead > 0.95, `${straight.toFixed(2)}, ${ahead.toFixed(2)}`);
+  for (let l = -7; l <= 4.8; l += 0.6) {
+    for (const w of [-2.3, 0, 2.3]) {
+      const [x, z] = [e.x + c * l - s * w, e.z + s * l + c * w], { road, house } = around(x, z);
+      assert.ok(road > 0.5 && house > 0.5, `${x.toFixed(1)}, ${z.toFixed(1)} is ${road.toFixed(1)} m from a road and ${house.toFixed(1)} m from a house`);
+    }
+  }
+});
+
 test('the monorail stands where the files think it does', () => {
   const mr = stationOf('MR1');
   for (const k of ['x', 'z', 'tx', 'tz']) assert.ok(Math.abs(mr[k] - MONO_AT[k]) < 0.01, k);

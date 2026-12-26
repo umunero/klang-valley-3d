@@ -14,7 +14,7 @@ import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
 import { lid } from '../monorail/lid.js';
 import { standing } from '../parts.js';
-import { COUNTER, columns, ends, gates, guide, together } from './parts.js';
+import { COUNTER, columns, ends, gates, guide, tickets, together } from './parts.js';
 
 const GREEN = 0x2e8b57, CREAM = 0xdcd3bd, BEAM = 0xf2ebd9, PLASTER = 0xd8ceb6, DECK = 0xc3c8ca, DARK = 0x2b2f33, STEEL = 0xbfc6ca, MESH = 0x4b5256;
 const GLASS = 0xa9c8d0, LAMP = 0xfff4dc, RED = 0xa8202a, SHEET = 0xe6e1d0, DUCT = 0xb7bcbd;
@@ -22,12 +22,12 @@ const BLACK = 0x2a2d30, GREY = 0x939ba0, WHITE = 0xf2f2ee, TIN = 0xaeb6ba, PALE 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const range = (from, to, step) => Array.from({ length: Math.max(0, Math.ceil((to - from) / step - 1e-9)) }, (_, i) => from + i * step);
 
-// What is built at the end walls is the flow of `ends()` in parts.js: an office with glass on all sides, two machines, a map on a red foot and the adverts.
+// What is built at the end walls is the flow of `ends()` in parts.js: an office with glass on all sides, a map on a red foot and the adverts.
 // The file adds a slim red panel at the side of the office.
 const OFFICE = { kind: 'booth', sign: 'office', base: 0xa9bcc3, w: 3.6 };
-const MACHINES = { kind: 'cabinet', count: 2, body: 0xe9ecec, trim: 0xd4501f, dark: 0x1d2024, screen: 0x8fd0ff, sign: 'tickets' };
+const MACHINES = { kind: 'cabinet', body: 0xe9ecec, trim: 0xd4501f, dark: 0x1d2024, screen: 0x8fd0ff, back: PLASTER, band: RED, sign: 'tickets' };
 const MAP = { kind: 'stand', plinth: RED, frame: 0xe8ecee };
-const usualEnds = ends({ counter: OFFICE, machines: MACHINES, map: MAP, adverts: true });
+const usualEnds = ends({ counter: OFFICE, map: MAP, adverts: true });
 
 // ---------- the roof, the deck and the ways, seen from the street ----------
 
@@ -308,6 +308,9 @@ export const monorail = (style = {}) => {
 
     // Flaps in red, steel posts, railings of bars at the sides.
     gates: gates('flap', { body: 0xb9c0c3, top: 0x202427, wing: RED, plate: 0xf2c417, fence: 'bars', rail: 0xaab2b6 }),
+
+    // Before the gates: two white machines with an orange front, under a red band.
+    tickets: tickets(MACHINES),
 
     *ends(t, facts) {
       yield* usualEnds(t, facts);

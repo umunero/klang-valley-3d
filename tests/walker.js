@@ -68,15 +68,18 @@ export function legsOf(s, exit, platform, out) {
 
 // Somebody who does what the guide says in a station made by built.js, until done(game) holds: straight to each point it shows.
 // They only step aside for what is as small as a bench or a board. Gives the parts of the route they came through, and how often the guide went back to an earlier point.
-export function led(s, route, from, done) {
-  const { network } = s.all, game = play(from, [], { world: s.world, terrain, stations: s.all, network, planner: new Planner(network) }), { guide, player, travel } = game, legs = [];
+// more: what else the game has from the beginning.
+export function led(s, route, from, done, more = {}) {
+  const { network } = s.all, game = play(from, [], { world: s.world, terrain, stations: s.all, network, planner: new Planner(network), ...more }), { guide, player, travel } = game, legs = [];
   s.world.underground = false;
   travel.update(1 / 30); // the game knows where they are
   guide.start(route);
   const shown = new Set();
-  let best = Infinity, still = 0, back = 0, last = null, aside = null;
+  let best = Infinity, still = 0, back = 0, last = null, aside = null, step = null;
   for (let n = 0; n < 9000; n++) {
+    // In the order of the game: where they are, their step, then the guide.
     travel.update(1 / 30);
+    step?.();
     guide.update(1 / 30);
     if (done(game)) return { legs: legs.join(' '), back };
     const { target, leg } = guide, name = leg?.part ?? leg?.kind;
@@ -97,8 +100,10 @@ export function led(s, route, from, done) {
     }
     if (aside && (--aside.left < 0 || Math.hypot(aside.x - player.x, aside.z - player.z) < 0.15)) aside = null;
     const to = aside ?? target;
-    player.walk(1 / 30, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - to.x, player.z - to.z), { solids: s.solids, limit: game.limit });
-    assert.ok(player.ground, `falls at ${where}`);
+    step = () => {
+      player.walk(1 / 30, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - to.x, player.z - to.z), { solids: s.solids, limit: game.limit });
+      assert.ok(player.ground, `falls at ${where}`);
+    };
   }
   return assert.fail(`${legs.join(' ')}, and then no end: ${guide.text}`);
 }
@@ -277,7 +282,7 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
 
     // Follows the signs that show one of the goals, like somebody who looks around: to the next sign, then the way its
     // arrow shows, until another one can be read. An arrow to the side counts where a way opens to that side: from a
-    // hanging sign on, or in the last metres before a sign on a wall of the same room.
+    // hanging sign on, or in the last metres before a sign on a wall of the same room. Under a sign over a door they walk through.
     bySigns(goals, end, way = null) {
       const { player } = this, read = new Set();
       let sign = null, turn = null;
@@ -285,7 +290,7 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
         if (this.travel.foot.part.id === end) return;
         if (turn && this.opens(turn)) [way, turn] = [turn, null];
         if (!turn) sign = this.see(goals, way, read) ?? sign;
-        if (sign && Math.hypot(sign.at[0] - player.x, sign.at[1] - player.z) < (sign.flat && sign.part === this.travel.foot.part.id ? 6.5 : 0.5)) {
+        if (sign && Math.hypot(sign.at[0] - player.x, sign.at[1] - player.z) < (sign.flat && !sign.strip && sign.part === this.travel.foot.part.id ? 6.5 : 0.5)) {
           const st = passage.frames[sign.f], { arrow } = sign.rows.find((r) => goals.includes(r.goal)), [a, b] = sign.face;
           const world = ([u, v]) => [st.tx * u - st.tz * v, st.tz * u + st.tx * v];
           way = world(arrow === 'back' ? [-a, -b] : [a, b]);

@@ -8,7 +8,7 @@
 
 import { FLOOR } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
-import { columns, ends, gates, guide, stands, together } from './parts.js';
+import { columns, ends, gates, guide, stands, tickets, together } from './parts.js';
 
 const MAROON = 0x8e2434, STEEL = 0xc2c8cb, PANEL = 0xdcdfe0, DARK = 0x2a2d31, GLASS = 0x9fc4cc, LAMP = 0xfff4dc, YELLOW = 0xf2c40e;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
@@ -196,10 +196,12 @@ export default {
     more: together(columns({ kind: 'round', color: 0xc1c8cc, foot: 0x6d7479, wide: 0.5, every: 14, rows: [0.25, 0.75] }), guide()),
     gates: gatesAndSign,
 
-    // At the end walls: a red office with a big window and a white ledge, ticket machines, a tall map, adverts.
+    // Before the gates: grey ticket machines with a red frame, under a dark red band.
+    tickets: tickets({ kind: 'cabinet', sign: 'tickets', body: 0xaeb4b8, trim: 0xc8242f, header: 0xc8242f, back: 0xe8e8e4, band: MAROON }),
+
+    // At the end walls: a red office with a big window and a white ledge, a tall map, adverts.
     ends: ends({
       counter: { kind: 'desk', w: 4.2, base: 0x9b2335, fascia: MAROON, frame: 0xd0d4d6, top: 0xf2f2f0, sign: 'office' },
-      machines: { kind: 'cabinet', sign: 'tickets', count: 3, body: 0xaeb4b8, trim: 0xc8242f, header: 0xc8242f },
       map: { kind: 'stand' },
       adverts: true,
     }),
