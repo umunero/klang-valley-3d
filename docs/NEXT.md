@@ -31,15 +31,15 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >
 > | Session | Its part | Branch | State |
 > | --- | --- | --- | --- |
-> | **A** | the plan with the real sizes, the place of the station in the city, the walk and the guide, putting it together, all checks | `bukitbintang-mrt` | everything up to 05:51 is joined and checked (`84683cb`, all 1,261 tests pass): [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65), a draft. Nothing goes into `main` before B and C say "finished" in the issue and the owner says yes |
-> | **B** | both platforms, the open shaft, the red wall, ceilings and signs of the platforms | `bukitbintang-platforms` | its list is done, joined up to `f9a9bda`. One thing more: the sizes in `plan.js` that the films show a little differently (the list stands in `docs/places/bukitbintang-mrt.md`), then "finished" again |
-> | **C** | escalators, stairs, lift, the ticket hall with everything in it, the ways up to the street | `bukitbintang-hall` | joined up to `9683214`: the hall mirrors, and both ends of it follow the films now. A few small things are left, they stand in the issue, then "finished" |
+> | **A** | the plan with the real sizes, the place of the station in the city, the walk and the guide, putting it together, all checks | `bukitbintang-mrt` | everything up to 09:06 is joined and checked (`a0e79e8`, all 1,300 tests pass): [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65), a draft. This version is on the owner's private page since 09:21. Next: join Pintu C, walk it with the guide, then ask the owner about `main` |
+> | **B** | both platforms, the open shaft, the red wall, ceilings and signs of the platforms | `bukitbintang-platforms` | finished and joined up to `d586f57`. One thing more, after C's stairs at Pintu C: the red wall follows them and lies in the dark there |
+> | **C** | escalators, stairs, lift, the ticket hall with everything in it, the ways up to the street | `bukitbintang-hall` | finished and joined up to `45b44eb`. In work: the stairs beside the escalators at Pintu C, as in the films. For this C may change `plan.js`, the walk and its test |
 >
 > **When a test fails only because two parts were put together, A repairs it.** B and C write one line in the issue then. Three times two devices repaired the same thing in the same minutes.
 >
 > All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in `docs/places/bukitbintang-mrt.md`, both on that branch.
 
-Kept by the leader, the session on the Surface. As of 26 December 2026, 05:51.
+Kept by the leader, the session on the Surface. As of 26 December 2026, 09:30.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 

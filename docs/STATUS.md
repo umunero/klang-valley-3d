@@ -16,7 +16,8 @@ map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows the version of 25 December 2026, 20:14 (`a0f5a6b`), without the quicker trains and the boards that can be read again. Only the owner can open it.
+- **The private page on claude.ai** shows the version of 26 December 2026, 09:06 (`a0e79e8` of the branch `bukitbintang-mrt`): `main`, and with it the new inside of the
+  MRT station Bukit Bintang, before it is in `main`. The new stairs at Pintu C are not there yet. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
 
