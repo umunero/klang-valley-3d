@@ -159,10 +159,9 @@ Not seen: the maps and posters on weak devices (the tests count them), other sta
 
 ## Round 2 of the lead: "keep tuning" (25 December 2026)
 
-The lead's rules are in `round2/all.md` (shared notes). `origin/roof-light` (pull request 21) is merged (`ee81f20`); the halls and platforms were looked at
-again by day at eye height: the colours chosen against the old blue tint needed no change. **The sheet with before and after:**
-`/Users/riki/Library/Application Support/Claude/side-session-notes/local_ffcda6fd-9f77-483a-82ea-92cef2a85ba2/b6-round2-before-after.jpg` (KJ33 hall and niche,
-KJ31 platform twice, the two train faces; not in git).
+The lead's rules were in shared notes of the sessions (not in git). `origin/roof-light` (pull request 21) is merged (`ee81f20`); the halls and platforms were looked at
+again by day at eye height: the colours chosen against the old blue tint needed no change. The sheet with before and after (KJ33 hall and niche,
+KJ31 platform twice, the two train faces) is not in git.
 
 **A. New shared pieces in `parts.js`** (other sessions merge this branch once; each has a test at real stations: old and new Kelana Jaya, MRT, monorail, one on the ground):
 
@@ -173,7 +172,7 @@ KJ31 platform twice, the two train faces; not in git).
 | `together(...)` | joins several pieces for `inside.more` (a look has only one `more`) | none |
 | `fan(t, x, z, look)`, `beams(look)` | the fan of B2 and the ceiling of B4 (sheets between beams with lamps, follows `clear()`) | with the others below |
 | `lamps(look)`, `free(room)` | a ceiling with round lamps (square ones, every second, on weak devices); `free` gives the ceiling rectangles that are not over a hole | 558 in a hall of 42 × 18 m (82 on weak devices) |
-| `ends()` option `niche` | the three machines in a niche (dark back, pale frame, a lamp over it); two fins as `stand`s | +30 to +160 |
+| `ends()` option `niche` | the three machines in a niche (dark back, pale frame, a lamp over it); two fins as `stand`s. **Not there any more** since 26 December 2026: the machines stand before the gates now, see [ticket-machines.md](ticket-machines.md) | +30 to +160 |
 | `diamonds(look)` | diamonds in the floor of a platform (an island has two rows, a kerbside platform one) | 124 to 168 (42 to 62 on weak devices) |
 | `roof()` options `tree`, `glass`, `bars`, `lit` | posts that fork like trees; a sheet that lets the light through, with flat bars under it | a kerbside roof 918 (636 without trees, 440 on weak devices), an island roof 1,180 (924, 644) |
 

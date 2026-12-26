@@ -2,7 +2,7 @@
 // ride where you must get off at the right stop, and signs to follow. They are ordinary page
 // elements, so they work on every device, also without the 3D city.
 
-import { LEAST, passOf, ringgit, systemOf } from '../transit/lesson.js';
+import { LEAST, inside, passOf, ringgit, systemOf } from '../transit/lesson.js';
 import { badge, el, show, tap, textOn } from './dom.js';
 import { icon } from './icons.js';
 
@@ -39,41 +39,47 @@ export function practice(step, about) {
 function machine(step, { network, say, done, play }) {
   const from = network.stations[step.from], to = network.stations[step.to];
   const sold = network.lines.filter((l) => systemOf(l) === step.system);
-  const serves = (l) => l.stops[0].some((q) => q.station === to);
+  // Two stations can have one name. Behind the same gates one is as good as the other. Else there is only one right one (to), and its name
+  // is not enough to tell which: then they hear its line, too.
+  const named = (l) => l.stops[0].find((q) => q.station.name === to.name)?.station, right = (st) => st.name === to.name && inside(st, to);
+  const serves = (l) => l.stops[0].some((q) => right(q.station)), other = sold.some((l) => named(l) && !serves(l));
+  const those = list(sold.filter(serves).map((l) => l.name));
   const thing = step.system === 'shah' ? 'ticket' : 'token';
   const cost = step.cost.cash;
   const title = el('div.kv-tm-title');
   const body = el('div.kv-tm-body');
   const node = el('div.kv-pr.kv-tm', el('div.kv-tm-head', el('b', 'Ticket machine'), el('span', from.name)), title, body);
-  const page = (text, back, ...kids) => {
+  const page = (text, back, list, ...kids) => {
     title.replaceChildren(...[back && button('button.kv-tm-back', { 'aria-label': 'Go back' }, back, icon('back', 20)), el('span', text)].filter(Boolean));
     body.replaceChildren(...kids);
+    body.classList.toggle('kv-tm-list', list);
     body.scrollTop = 0;
   };
 
   function lines() {
-    page('Choose the line', null, el('div.kv-tm-lines', ...sold.map((l) => button('button.kv-tm-line', {}, () => {
+    page('Choose the line', null, true, el('div.kv-tm-lines', ...sold.map((l) => button('button.kv-tm-line', {}, () => {
       play('tap');
       stations(l);
     }, number(l), el('span', l.name)))));
-    say(`You want to go to ${to.name}. Which line is it on?`);
+    say(other ? `You want to go to ${to.name}, the one on the ${those}. Which line do you take?` : `You want to go to ${to.name}. Which line is it on?`);
   }
 
   function stations(line) {
     const back = sold.length > 1 && lines;
     const code = (q) => q.station.codes[line.id];
     const order = [...line.stops[0]].sort((a, b) => parseInt(code(a).slice(2), 10) - parseInt(code(b).slice(2), 10));
-    page(`${line.name}: choose your stop`, back, el('div.kv-tm-stops', ...order.map((q) => button('button.kv-tm-stop', {}, () => {
+    page(`${line.name}: choose your stop`, back, true, el('div.kv-tm-stops', ...order.map((q) => button('button.kv-tm-stop', {}, () => {
       play('tap');
-      if (q.station === to) pay();
-      else if (q.station === from) say(`You are at ${from.name} now. Choose where you want to get off.`);
+      if (right(q.station)) pay(line);
+      else if (q.station.name === to.name) say(`This ${to.name} has gates of its own. Go back and take the ${those}.`);
+      else if (q.station.name === from.name && inside(q.station, from)) say(`You are at ${from.name} now. Choose where you want to get off.`);
       else say(`That is ${q.station.name}. Look for ${to.name}.`);
     }, el('span.kv-tm-code', { style: `background:${line.color};color:${textOn(line.color)}` }, code(q)), el('span', q.station.name)))));
     if (serves(line)) say(`Now find ${to.name}.`);
-    else say(`${to.name} is not on this line. Go back and take the ${list(sold.filter(serves).map((l) => l.name))}.`);
+    else say(`${named(line) ? `This line stops at another ${to.name}, with gates of its own` : `${to.name} is not on this line`}. Go back and take the ${those}.`);
   }
 
-  function pay() {
+  function pay(line) {
     let paid = 0;
     const sum = el('b', ringgit(0));
     const put = (value) => {
@@ -84,7 +90,7 @@ function machine(step, { network, say, done, play }) {
       else say(`Still ${ringgit(cost - paid)} to pay.`);
     };
     const money = MONEY.map(([value, text, kind, color, edge]) => button(`button.kv-money.kv-money--${kind}`, { style: `background:${color};border-color:${edge};color:${edge}`, 'aria-label': value < 1 ? `Put in ${text} sen` : `Put in ${text}` }, () => put(value), text));
-    page(`${from.name} to ${to.name}`, () => stations(sold.find(serves)),
+    page(`${from.name} to ${to.name}`, () => stations(line), false,
       el('div.kv-tm-due', el('span', '1 adult'), el('b', ringgit(cost))),
       el('div.kv-tm-due', el('span', 'Paid'), sum),
       el('div.kv-tm-money', ...money),
@@ -97,7 +103,7 @@ function machine(step, { network, say, done, play }) {
 
   function take(change) {
     const back = change > 0.001;
-    page('Thank you', null, el('div.kv-tm-tray',
+    page('Thank you', null, false, el('div.kv-tm-tray',
       button(`button.kv-pass.kv-pass--${thing}`, { 'aria-label': `Take the ${thing}` }, () => {
         play('gate');
         done(step.system === 'shah' ? 'Keep the ticket. You scan it to get in and out.' : 'Keep the token until the end of the trip.');

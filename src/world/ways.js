@@ -119,10 +119,34 @@ class Net {
 
 const inside = (box, x, z) => x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
 
+// Does a building stand on the ground, so that nobody walks through below it?
+const blocks = (b) => b.min < 2.2 && b.h > 0.6;
+
+// Is a part of an outline, or what is in it, so close to a place that a way could begin there?
+function close(tile, r, { x, z }) {
+  let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+  for (let i = 0; i < r.length; i += 2) {
+    x0 = Math.min(x0, r[i]);
+    x1 = Math.max(x1, r[i]);
+    z0 = Math.min(z0, r[i + 1]);
+    z1 = Math.max(z1, r[i + 1]);
+  }
+  return x > tile.ox + x0 - REACH && x < tile.ox + x1 + REACH && z > tile.oz + z0 - REACH && z < tile.oz + z1 + REACH;
+}
+
+function within(r, x, z) {
+  let odd = false;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+    if (r[i + 1] > z !== r[j + 1] > z && x < ((r[j] - r[i]) * (z - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) odd = !odd;
+  }
+  return odd;
+}
+
 // Finds the cheapest way over streets and open ground to one of the goals. Open ground is a field of
 // squares; only those the search comes to are looked at. Returns the points { x, z, lift, i } with i for a
 // point of the net.
-function search(net, box, stops, ramps, from, goals) {
+// indoors: is a place in a building close to the start?
+function search(net, box, stops, ramps, from, goals, indoors) {
   const n = net.x.length, cols = Math.ceil((box.x1 - box.x0) / FIELD) + 1, rows = Math.ceil((box.z1 - box.z0) / FIELD) + 1;
   const GOAL = n + cols * rows, cost = new Float64Array(GOAL + 1).fill(Infinity), before = new Int32Array(GOAL + 1).fill(-1), done = new Uint8Array(GOAL + 1);
   const X = (p) => (p < n ? net.x[p] : box.x0 + (((p - n) % cols) + 0.5) * FIELD);
@@ -217,8 +241,9 @@ function search(net, box, stops, ramps, from, goals) {
     for (const [p, c] of around(g)) if (!(ends.get(p)?.[0] <= c)) ends.set(p, [c, k]);
   });
   let closest = -1, least = Infinity; // in case there is no way in, as with a big mall
-  const up = above(from);
-  for (const [p, c] of up.length ? up : around(from)) reach(p, c, -1);
+  // Who stands in front of a big mall cannot begin with a step through its wall: inside is open ground up to the middle of it.
+  const up = above(from), out = indoors(from.x, from.z);
+  for (const [p, c] of up.length ? up : around(from)) if (c < WALL || out || !indoors(X(p), Z(p))) reach(p, c, -1);
   while (heap.length) {
     const p = pop();
     if (done[p]) continue;
@@ -309,7 +334,7 @@ export function* findWay(tiles, want, terrain) {
     }
   };
   for (const tile of tiles) {
-    for (const b of tile.buildings) if (b.min < 2.2 && b.h > 0.6) for (const r of b.rings) line(walls, tile, r, true);
+    for (const b of tile.buildings) if (blocks(b)) for (const r of b.rings) line(walls, tile, r, true);
     for (const a of tile.areas) if (a.kind === AREA.water) for (const r of a.rings) line(stops, tile, r, true);
     for (const r of tile.rivers) line(stops, tile, r.pts, false);
     for (const e of tile.roads) {
@@ -333,7 +358,8 @@ export function* findWay(tiles, want, terrain) {
     for (const e of tile.roads) if (!(e.flags & COVERED)) net.road(tile, e, box);
     yield;
   }
-  const found = search(net, box, stops, ramps, from, to);
+  const houses = tiles.flatMap((tile) => tile.buildings.filter((b) => blocks(b) && close(tile, b.rings[0], from)).map((b) => [tile, b.rings]));
+  const found = search(net, box, stops, ramps, from, to, (x, z) => houses.some(([tile, rings]) => rings.reduce((odd, r) => odd !== within(r, x - tile.ox, z - tile.oz), false)));
   if (!found) return null;
   yield;
   return { points: Float32Array.from(finish(net, found, from, to[found.goal], terrain)), goal: found.goal, open: found.open };

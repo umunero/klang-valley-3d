@@ -13,6 +13,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { preview } from 'vite';
+import { findChrome } from './lib/chrome.mjs';
 
 // points: how fast the processor is, counted like Google Lighthouse does: a middling laptop has about
 // 3000, a good phone of 2019 800 to 1200, a very weak phone 100. Without points: as fast as this computer.
@@ -33,17 +34,6 @@ const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 if (!fs.existsSync('dist/index.html')) {
   console.error('There is no finished site yet. Run "npm run build" first.');
   process.exit(1);
-}
-
-function findChrome() {
-  const { env, platform } = process;
-  if (env.CHROME) return env.CHROME;
-  const list = platform === 'win32'
-    ? [env.PROGRAMFILES, env['PROGRAMFILES(X86)'], env.LOCALAPPDATA].filter(Boolean).map((p) => path.join(p, 'Google/Chrome/Application/chrome.exe'))
-    : platform === 'darwin'
-      ? ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/Applications/Chromium.app/Contents/MacOS/Chromium']
-      : (env.PATH ?? '').split(':').flatMap((p) => ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser'].map((n) => path.join(p, n)));
-  return list.find((p) => fs.existsSync(p));
 }
 
 // ---------- the hidden browser ----------

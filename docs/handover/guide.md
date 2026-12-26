@@ -46,6 +46,9 @@ Branch `fix-guide`, part C, 25 December 2026. State: finished, for one pull requ
   night; "Get off too early" on 320 x 568 and on a desktop; a whole trip with the lesson, Semantan to KL Sentral on foot, on 320 x 568;
   walks from one platform to the other at 9 stations.
 
+- Joined with `main` on 26 December 2026, with the ticket machines before the gates and the lesson in the halls: 1,294 of 1,294 tests, `npm run build`, and four whole
+  practice trips on 320 x 568: Hang Tuah to Imbi, Masjid Jamek to Merdeka, Bangsar to Putrajaya & Cyberjaya, Semantan to Bangsar.
+
 ## Not checked
 
 - A real phone, Safari, Firefox. `npm run check:devices`: the long test comes after this.

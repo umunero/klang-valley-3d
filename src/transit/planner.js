@@ -17,6 +17,14 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const mod = (a, b) => ((a % b) + b) % b;
 const streetTime = (a, b) => (far(a, b) * DETOUR) / WALK;
 
+// Of these routes the one that goes the same way as another: the same lines, on and off at the same stations. Else the other one itself:
+// with the same lines one can still change somewhere else, and pay another number of times.
+export function sameWay(route, found) {
+  const rides = (r) => r.legs.filter((g) => g.kind === 'ride').map((g) => [g.line, g.stations[0], g.stations.at(-1)]).join();
+  const want = rides(route);
+  return found.find((r) => rides(r) === want) ?? route;
+}
+
 export class Planner {
   constructor(network) {
     this.network = network;

@@ -42,6 +42,7 @@ export function plan({ y, k, west, east, boardsFor, mall }) {
     exits,
     corners: [P([0, 0]), P([22, 0]), P([-22, 0])],
     gates: [{ u: k * GATE, v0: -W, v1: W }, { u: -k * GATE, v0: -W, v1: W }],
+    shops: [{ at: P([13.7, -W + 1.2]), way: [P([22, 0])] }, { at: P([-13.7, -W + 1.2]), way: [P([-22, 0])] }],
     boards: [
       // Over the gates, for those who come from the street: the two platforms, one under the other (video "Exploring Walk").
       { at: P([GATE + 1.5, 0]), dir: D([-1, 0]), board: boardsFor.sign, w: 3.6, h: 1.38, rear: 'wayOutBack' },

@@ -196,10 +196,11 @@ export const SITES = [
   {
     id: 'merdeka', codes: ['KG17', 'AG8', 'SP8'],
     // Looked up on 25 December 2026, see docs/places/merdeka.md. Merdeka: A on the north and B on the south side of Jalan Hang
-    // Jebat; D goes up into 118 Mall (here: its door on Jalan Hang Jebat); C is the covered link to Plaza Rakyat and has no street.
+    // Jebat; D goes up into 118 Mall (here: its door on Jalan Hang Jebat, 5 m from the corner that OpenStreetMap has for it, so that all of it
+    // is in one wall; the stairs go down inside the mall); C is the covered link to Plaza Rakyat and has no street.
     // Plaza Rakyat has one way out: the covered bridge towards Pudu Sentral (the old list had a second, made-up one).
     exits: {
-      KG17: [{ name: 'A', x: -1051.71, z: 1712.64, a: 6.29 }, { name: 'B', x: -971.68, z: 1796.7, a: 2.75 }, { name: 'D', x: -1069.6, z: 1753.2, a: 0.51 }],
+      KG17: [{ name: 'A', x: -1051.71, z: 1712.64, a: 6.29 }, { name: 'B', x: -971.68, z: 1796.7, a: 2.75 }, { name: 'D', x: -1076.37, z: 1755.9, a: 2.0054 }],
       AG8: [{ name: 'A', u: -46.38, side: 1, out: 6.5, dir: -1 }],
       SP8: [{ name: 'A', u: -46.38, side: 1, out: 6.5, dir: -1 }],
     },
@@ -207,6 +208,8 @@ export const SITES = [
     // block of 28 000 m2, and the grandstand on its west side as a second block of 94 m x 31 m, 23.8 m high: the city drew it as a block of
     // flats). The files in src/stations/merdeka build them. Circles around the middle of the corners.
     hide: [[-972, 1896, 8], [-941, 1847, 8], [-1214, 2049, 12], [-1264.7, 2033.8, 6]],
+    // The door D in the front of 118 Mall, with the stairs behind it, see portal() in src/stations/merdeka/entrances.js.
+    through: [[-1073.4, 1749.5, -1079.32, 1762.25, 3.2, 0, 56.9]],
   },
   // Tun Razak Exchange: two stations on two files, one for each line, because each has a hall of its own (src/stations/trx.js and
   // trxputrajaya.js, see docs/places/trx.md). This one is the Kajang Line; the Putrajaya Line has its own record below, with the same hides.
@@ -298,6 +301,9 @@ export const SITES = [
     // front, where the porch stands; the file builds the porch (src/stations/muziumnegara/museum.js), so the front becomes one straight wall.
     tall: [[-2691, 2233, 3, 8.4]],
     corners: [[-2683.7, 2248.5], [-2697.3, 2248.7]],
+    // The "Old Malay Bridge" over the pond in the garden of the museum. On the map it goes on for 5 m behind the pond, into the door of entrance B, where
+    // the game has it. So it ends on the bank. Not known: where it really ends.
+    move: [[[-2660, 2252.6], [-2660, 2250, 0.5]], [[-2660, 2259.1], [-2660, 2254.1, 0.5]], [[-2660, 2259.9], [-2660, 2254.9, 0.01]]],
   },
   {
     // Hang Tuah, the monorail station and the way to LaLaport. See docs/places/hangtuah.md. The LRT station next to it is `hangtuahlrt`: one

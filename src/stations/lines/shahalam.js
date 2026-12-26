@@ -9,7 +9,7 @@
 
 import { KIND } from '../../world/build.js';
 import { FLOOR, STAIR } from '../../../shared/station.js';
-import { columnSpots, columns, ends, guide, stands } from './parts.js';
+import { columnSpots, columns, ends, guide, stands, tickets } from './parts.js';
 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const CYAN = 0x25a8e0, RED = 0xb4232a, WHITE = 0xeceeee, CREAM = 0xf6e0c8, STEEL = 0xc3c9cd, DARK = 0x30353a, GREY = 0x8f969b, GUIDE = 0x3b4045;
@@ -157,10 +157,12 @@ export default {
 
     gates: steelGates(),
 
-    // A booth with a red base and band and a blue frame; steel machines with a blue front; a map; adverts.
+    // Before the gates: steel machines with a blue front, under a blue band.
+    tickets: tickets({ kind: 'cabinet', sign: 'tickets', body: 0xb9bfc3, trim: 0x1a8fc9, header: 0x1a8fc9, led: 0x39d36b, back: WHITE, band: 0x1a8fc9 }),
+
+    // A booth with a red base and band and a blue frame; a map; adverts.
     ends: ends({
       counter: { kind: 'booth', w: 3.6, base: RED, fascia: RED, stripe: CYAN, frame: CYAN, top: WHITE, roof: WHITE, sign: 'office' },
-      machines: { kind: 'cabinet', count: 2, sign: 'tickets', body: 0xb9bfc3, trim: 0x1a8fc9, header: 0x1a8fc9, led: 0x39d36b },
       map: { kind: 'wall' },
     }),
   },
