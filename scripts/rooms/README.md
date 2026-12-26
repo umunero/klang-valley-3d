@@ -3,8 +3,12 @@
 Made for the MRT station Bukit Bintang (KG18A, [issue 61](https://github.com/umunero/klang-valley-3d/issues/61)) on 25 and 26 December 2026. They came here as they were used, so
 that sessions in the cloud have them. For a quick look take `npm run look` first, see [look.mjs](../look.mjs).
 
-**Not tried in the cloud yet.** They were made on a computer with a graphics chip. The tools with a browser wait in real time (half a second here, two seconds there). Where the
-processor draws, that may be too short. The better way is that of `look.mjs`: `game.still = true`, then `game.update(1 / 30)` and `game.render()` by hand.
+**Without a graphics chip**, as in the cloud, put `SOFTWARE=1` before the command. Tried on the Mac with the chip switched off, not in the cloud itself:
+
+- `game.mjs` and `aim.sh` work. The start takes half a minute, a picture 2 to 5 seconds. Pictures with and without the chip differ by about 4 of 255: the soft shadows in the corners.
+- `stroll.mjs` works too, but slowly: from platform 1 out through Pintu C in a minute and a half instead of half a minute. Take `EVERY=6`. For longer walks and for trips there are other
+  tools in the folder `scripts/robot` of the branch `test-tools`.
+- `search.sh` was not tried. It draws many hundreds of small pictures, so take `ATONCE=1` and only the set you need.
 
 Start everything in the folder of the game. The tools with a browser need the still server, and it has to be started again after every change of the code:
 
@@ -43,6 +47,7 @@ npx vite --mode still --port 5190 --strictPort
 | `newones.py <old.json> <new.json>`, `nearones.py <folder> <old> u0 u1 y0 y1 v0 v1` | Only what a search finds now and did not find before, and only what lies in a box |
 | `tops.py <found.json> <aims.json> [n]` | The strongest finds as views for `aim.sh` |
 | `who.js` | Which object the holes belong to |
+| `aim.js`, `leaks.py` | Parts of `aim.sh` and `search.sh`: the camera with the painted holes, and the list of what was found. `TOP=30 python3 scripts/rooms/leaks.py <found.json>` shows more of it |
 | `stroll.mjs "1>C,C>2" <folder> <high or lowest>` | **Walks through the station with the real camera**, as the guide points, with a picture every second (`EVERY=2`: every two). 1 and 2 are the platforms, letters the Pintu. At the end it lists every new target of the arrow |
 | `studio.mjs <views.json> <folder> [names]` | The same as `game.mjs` in the studio `dev/rooms.html`, without the city: ready in 2 seconds with a graphics chip. `PAGE=http://localhost:5190/dev/rooms.html` |
 | `cost2.js`, `cost3.js` with `cost3.py` | What the mirrors cost, and which part of their program is slow. Only with a graphics chip, so not in the cloud |

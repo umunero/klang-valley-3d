@@ -19,7 +19,7 @@ window.aim = async (v, holes) => {
   c.fov = v.fov ?? 60; c.updateProjectionMatrix(); c.position.set(x, base + v.eye[1], z); c.up.set(0, 1, 0);
   c.lookAt(ax, base + v.at[1], az);
   g.trains.update(c);
-  if (!holes) { for (let i = 0; i < 14; i++) { g.gone = 0.1; g.render(); } return ''; }
+  if (!holes) { for (let i = 0; i < 14; i++) { g.gone = 0.5; g.render(); } return ''; }
   const swaps = [], hidden = [];
   g.scene.traverseVisible((o) => {
     if (o.isPoints || o.isSprite || o.isLine) { hidden.push(o); return; }

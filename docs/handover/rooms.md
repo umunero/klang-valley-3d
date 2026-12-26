@@ -5,7 +5,8 @@ real life stands in [../places/bukitbintang-mrt.md](../places/bukitbintang-mrt.m
 
 ## Open at the MRT station Bukit Bintang
 
-- **The owner says "still wrong", and it is not known yet what.** Ask for the numbers of the pictures or for a photo. Do not guess.
+- **The owner says "still wrong".** The first answer, 26 December: Pintu D at Lot 10 in the street, built anew since then on the branch `main-q0kjph` by a session in the cloud. What
+  else is wrong is not known yet. The newest state stands in [NEXT.md](../NEXT.md#who-does-what). Do not guess, and do not work on the same files as that session.
 - **The arrow of the guide turns back while one walks**, at the gates of Pintu F near `u` -40 (by up to 118 degrees) and at the top of the escalator from platform 1 near `u` 7 (up to 94).
   At the foot of the escalator on platform 2 its goal jumps too, but along the same line, so nobody sees it. `node scripts/rooms/jumpback.mjs 1 AF` shows both. The cause seems
   to be `first()` in `src/transit/passage.js`: it looks for the best point anew each time and does not remember which one was reached already. That is not proved.

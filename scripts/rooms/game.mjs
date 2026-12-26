@@ -87,7 +87,7 @@ console.log(await run(`
       const c = g.camera; c.fov = fov; c.updateProjectionMatrix(); c.position.set(x, base + 1.05 + at[1], z); c.rotation.order = 'YXZ';
       c.lookAt(x + dx, base + 1.05 + at[1] + Math.sin(e), z + dz);
       g.trains.update(c);
-      for (let i = 0; i < 14; i++) { g.gone = 0.1; g.render(); }
+      for (let i = 0; i < 14; i++) { g.gone = 0.5; g.render(); }
     }
     await new Promise((r) => setTimeout(r, 120));
     return (g.travel.room === s ? '' : 'NOT INSIDE ') + (g.travel.at?.s === s ? '' : '');
