@@ -84,6 +84,23 @@ test('through the gates one gets to every way up, and past them to none', () => 
   for (const p of [[48, 0], [-50, 0]]) assert.deepEqual([open(p), shut(p)], [true, false], `${p}`);
 });
 
+test('nothing stops people in the hall that they do not see', async () => {
+  const { by } = await import('./place.js'), { look } = await import('./drawn.js'); // only now, when the looks of the stations are known
+  const kl = by('KG18A'), { around, seen } = look([kl], { glass: true }), F = kl.ys[0] + HALL, open = reached([0, 0], false), wrong = [];
+  const fan = Array.from({ length: 60 }, (_, i) => [Math.cos((i * Math.PI) / 30), Math.sin((i * Math.PI) / 30)]), heights = [0.5, 0.95, 1.4, ...Array.from({ length: 56 }, (_, i) => 0.1 + i * 0.03)];
+  assert.ok(open.places.length > 10000, `${open.places.length} places`);
+  for (const [u, v] of open.places) for (const [a, c] of [[0.25, 0], [-0.25, 0], [0, 0.25], [0, -0.25]]) {
+    if (open([u + a, v + c])) continue;
+    // Whoever stands there would touch something. It is drawn at most 20 cm behind the place where it stops them.
+    const [x, z] = toWorld(kl, u + a, v + c);
+    if (!solids.push(x, z, 0.32, F + 0.45, F + 1.75).hit) continue; // there a step begins
+    around({ x, y: F + 0.9, z }, 1.2);
+    const met = heights.some((h) => fan.some(([p, q]) => seen(x, F + h, z, x + p * 0.52, F + h, z + q * 0.52, true)));
+    if (!met) wrong.push(`${(u + a).toFixed(2)}, ${(v + c).toFixed(2)}`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('between the two openings stands a white wall, as high as the hall, and the red one only behind the openings', () => {
   const to = (u) => { const [x, z] = toWorld(st, u, -7.6), [a, c] = toWorld(st, u, RED - 0.6), y = st.y + HALL + 1.2; return -7.6 + (RED - 0.6 + 7.6) * solids.clear(x, y, z, a, y, c); };
   for (const u of [-6, -3, 0, 4, 7.8]) assert.ok(Math.abs(to(u) - RED - 0.5) < 0.05, `at ${u} one gets to ${to(u).toFixed(2)}`);

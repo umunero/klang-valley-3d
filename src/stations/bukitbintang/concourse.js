@@ -491,6 +491,7 @@ function besideC(t) {
   for (const [color, kind, off, y0, y1, lit] of [[0xffffff, KIND.panel, 0.004, F, R + 0.02, 0.95], [0x17171a, KIND.paint, 0.016, F - 0.02, F + 0.25, LIT]]) own.use(color, kind, { lit }).box(u0, u0 + off, y0, y1, w - 0.1, v, 'X').box(u1 - off, u1, y0, y1, w, v, 'x');
   b.use(0x7b6e64, KIND.panel, { lit: 0.55 }).box(u0, u1, R + 0.004, R + 0.004, w - 0.1, v + 0.06, 'y');
   t.floor([[u0, F, w], [u1, F, w], [u1, F, v + 0.01], [u0, F, v + 0.01]]);
+  t.wall(u0, w, u1, w, F - 0.3, R);
   // Steel posts from the side of the escalator up to the ceiling.
   b.use(STEEL, KIND.steel, { lit: LIT });
   for (let u = u1 - 0.1; steps(u) + 0.95 < R - 0.1; u -= plain ? 2.4 : 1.2) b.box(u - 0.025, u + 0.025, steps(u) + 0.85, R, w - 0.09, w - 0.03, 'xXZ');

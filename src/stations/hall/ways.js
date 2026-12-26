@@ -39,6 +39,7 @@ export function* wayUp(all, { y: F, high }, { at, dir, half, lanes, rise, glass 
   const line = lay({ foot: [FOOT, 0], top: [FOOT + rise * SLOPE, 0], y0: 0, y1: rise }), end = FOOT + rise * SLOPE + 4;
   const steps = (s) => line.at(s - FOOT), bend = FOOT + (high - ROOM) * SLOPE, top = (s) => high + Math.max(0, s - bend) / SLOPE;
   const open = Math.min(end - 4, bend + 7), xs = [0, bend, open, end - 2, end]; // from `open` on the roof is of glass
+  const last = FOOT + STAND * SLOPE; // so far people get. Beyond that nothing may stop them: the way can lead up over the hall itself
 
   for (const [i, lane] of lanes.entries()) {
     const q = -half + wide * (i + 0.5), y0 = F, y1 = F + rise;
@@ -66,9 +67,9 @@ export function* wayUp(all, { y: F, high }, { at, dir, half, lanes, rise, glass 
         g.use(GLASS, KIND.glass, { glow: 0.03, lit: LIT }).face([[0, 0.93, k * (half - 0.02)], [FOOT, 0.93, k * (half - 0.02)], [to, high, k * (half - 0.02)], [0, high, k * (half - 0.02)]]);
       }
       if (lanes.at(k < 0 ? 0 : -1) === 'stairs') skirting(b, steps, k * (half - 0.012), -k, end);
-      o.wall(0, k * half, end, k * half, -0.5, rise + 3);
+      o.wall(0, k * half, last, k * half, -0.5, BUMP);
     }
-    o.wall(FOOT + STAND * SLOPE, -half, FOOT + STAND * SLOPE, half, -0.5, BUMP); // who runs and jumps is here before the picture is dark
+    o.wall(last, -half, last, half, -0.5, BUMP); // who runs and jumps is here before the picture is dark
     b.use(WHITE, KIND.panel, { lit: 0.72 });
     for (const [x0, x1] of [[0, bend], [bend, open]]) flat(b, [[x0, top(x0), -half], [x1, top(x1), -half], [x1, top(x1), half], [x0, top(x0), half]], DOWN);
     // The daylight: a roof and an end of glass, between frames of dark steel.
