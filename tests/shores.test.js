@@ -417,6 +417,55 @@ test('one steps over a ditch, a drain or a stream', () => {
   assert.ok(across(3.9) === 1 && across(4) < 1, 'only what is 4 m wide stops them');
 });
 
+// Lines that bend sharply. The first one is a river near -5740, 13615, then there are some with two bends after each other, and some that
+// turn round in many small steps
+const hooks = [[508.1, 526.2, 502.5, 518.7, 502.5, 510.8, 503.1, 511.3, 505.1, 506.4, 508.5, 501.7]];
+for (const turn of [15, 40, 70, 110, 150, 178]) for (const long of [0.7, 3, 12]) for (const next of [0, 2]) {
+  const a = (turn * Math.PI) / 180, x = 500 + Math.cos(a) * long, z = 500 + Math.sin(a) * long;
+  hooks.push([480, 500, 500, 500, x, z, x + Math.cos(a * next) * 20, z + Math.sin(a * next) * 20]);
+}
+for (const radius of [1, 3, 7, 12]) for (const step of [9, 20, 27, 45]) {
+  const line = [480, 500 - radius];
+  for (let a = -90; a <= 90; a += step) line.push(500 + Math.cos((a * Math.PI) / 180) * radius, 500 + Math.sin((a * Math.PI) / 180) * radius);
+  hooks.push([...line, 480, 500 + radius]);
+}
+
+test('a river has its shore where the picture shows it, round at every bend and at both ends', () => {
+  for (const line of hooks) {
+    const river = waters({ rivers: [{ width: 16, pts: Float32Array.from(line) }] }), open = new Set();
+    let tried = 0;
+    for (let x = 460; x < 540; x += 0.3) for (let z = 470; z < 545; z += 0.3) {
+      if (distance(line, x, z) < 8.26) continue;
+      for (const [dx, dz] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        if (distance(line, x + dx, z + dz) > 7.74) continue;
+        tried++;
+        if (river.dry(x, z, x + dx, z + dz) === 1) open.add(`${x.toFixed(1)}, ${z.toFixed(1)}`);
+      }
+    }
+    assert.ok(tried > 400, `only ${tried} steps were tried`);
+    assert.equal(open.size, 0, `along ${line.map((v) => +v.toFixed(1))}: ${open.size} of ${tried} steps into the water, such as at ${some(open)}`);
+  }
+});
+
+test('nobody gets off a street into the water beside it, however sharply it bends', () => {
+  for (const line of hooks) {
+    const street = waters({ areas: [lake(440, 440, 560, 560)], roads: [road(ROAD.street, null, line, { width: 8 })] });
+    // All places that one reaches from the beginning of the street in steps of 40 cm
+    const next = [[line[0], line[1]]], been = new Set([String(next[0])]);
+    while (next.length) {
+      const [x, z] = next.pop();
+      assert.ok(distance(line, x, z) < 8 * 1.8 + 0.5, `along ${line.map((v) => +v.toFixed(1))}: in the lake at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+      for (const [dx, dz] of [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) {
+        const to = [+(x + dx).toFixed(2), +(z + dz).toFixed(2)], key = String(to);
+        if (been.has(key) || street.dry(x, z, ...to) < 1) continue;
+        been.add(key);
+        next.push(to);
+      }
+    }
+    assert.ok(been.size > 1000, `only ${been.size} places on the street`);
+  }
+});
+
 test('a lake that goes on in the next tile has no edge at the border', () => {
   for (const beyond of [undefined, { roads: [], rivers: [], areas: [lake(-50, 100, 4, 200)] }]) {
     const list = shoresOf({ roads: [], rivers: [], areas: [lake(-4, 100, 50, 200)], beyond });
@@ -455,9 +504,14 @@ test('where the solid part of a bridge ends above the water, the water has an ed
     const end = rises ? 20 + solid * 5 : 60 - solid * 5, water = waters({ areas: [lake(-60, -30, 180, 120)], roads: [road(cls, rises ? [0, 8] : [8, 0], [20, 45, 60, 45], { width: 20 })] });
     for (let x = 20.5; x < 60; x += 0.5) for (const z of [40, 45, 50]) if (Math.abs(x - end) > 0.3) assert.equal(water.wet(x, z), rises ? x > end : x < end, `${solid} m, ${rises ? 'up' : 'down'}: at ${x}, ${z}`);
   }
+  // Two high bridges that end at the same place, x = 50, or low ones
+  for (const lift of [0.5, 6]) {
+    const line = [[20, 50, 50, 50], [80, 50, 50, 50]].map((pts) => road(ROAD.path, [lift, lift], pts)), water = waters({ areas: [lake(0, 0, 100, 100)], roads: line });
+    for (const x of [18, 19.5, 49.5, 50, 50.5, 80.5, 82]) assert.equal(water.wet(x, 50.1), lift > 1 || x < 19 || x > 81, `${lift} m high: at ${x}`);
+  }
 });
 
-test('a chink of a few millimetres in an edge does not turn land into water', () => {
+test('a chink of a few centimetres in an edge does not turn land into water', () => {
   // A lake with a chink of 2 cm on its western side, at z = 45
   const lines = [20, 44.99, 20, 20, 20, 20, 70, 20, 70, 20, 70, 70, 70, 70, 20, 70, 20, 70, 20, 45.01].map((v, i, all) => all[i - (i % 4) + ((i % 4) + 2) % 4]);
   const water = made({ shores: indexShores(lines) });
@@ -465,9 +519,9 @@ test('a chink of a few millimetres in an edge does not turn land into water', ()
     assert.equal(water.wet(10, z), false, `west of the lake at z = ${z}`);
     assert.equal(water.wet(25, z), true, `in the lake at z = ${z}`);
   }
-  // The end of a creek, pointed or 30 cm wide, where two edges miss each other by 8 mm
+  // The end of a creek, pointed or 30 cm wide, where two edges miss each other by 8 mm, or by 6 cm: then right beside it nobody can say
   const bad = new Set();
-  for (const miss of [-0.008, 0, 0.008]) for (const blunt of [0, 0.3]) for (const angle of [0, 5, 30, 90]) for (let turn = 0.05; turn < 6.28; turn += 0.7) {
+  for (const miss of [-0.008, 0, 0.008, 0.06]) for (const blunt of [0, 0.3]) for (const angle of [0, 5, 30, 90]) for (let turn = 0.05; turn < 6.28; turn += 0.7) {
     const half = (angle * Math.PI) / 360, spot = (a, far, side) => [500 + Math.cos(a) * far - Math.sin(a) * side, 500 + Math.sin(a) * far + Math.cos(a) * side];
     if (!blunt && !angle) continue;
     const ring = [spot(turn, 0, -blunt / 2), spot(turn - half, 40, -blunt / 2), spot(turn + half, 40, blunt / 2), ...(blunt ? [spot(turn, 0, blunt / 2)] : [])], list = [];
@@ -476,7 +530,7 @@ test('a chink of a few millimetres in an edge does not turn land into water', ()
       list.push(nx, nz, x + (nx - x) * k, z + (nz - z) * k);
     });
     const creek = made({ shores: indexShores(list) });
-    for (let i = 0; i < 24; i++) for (const far of [0.1, 0.4, 1, 4]) {
+    for (let i = 0; i < 24; i++) for (const far of miss > 0.01 ? [1, 4] : [0.1, 0.4, 1, 4]) {
       const a = i * 0.2618 + 0.01, x = 500 + Math.cos(a) * far, z = 500 + Math.sin(a) * far;
       if ([-half, half].some((h) => Math.abs(Math.cos(a - turn - h)) * far < 0.01)) continue; // straight across from the chink itself
       if (distance([...ring.flat(), ...ring[0]], x, z) > 0.03 && creek.wet(x, z) !== within([ring.flat()], x, z)) bad.add(`${miss * 1000} mm, ${blunt} m wide, ${angle}° to ${turn.toFixed(2)}, ${far} m away`);

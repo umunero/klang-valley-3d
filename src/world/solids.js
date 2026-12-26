@@ -7,7 +7,7 @@ const STEP = KERB + 0.02; // up to a pavement: the road material draws it 2 cm h
 const OVER = 160; // a building belongs to the tile of its middle and can reach so far into the next one
 const STEEP = 0.7; // more than the steepest stairs
 const PARTS = new Float64Array(4 * 80); // see over()
-const CHINK = 0.05; // metres: so far from each other two edges may end that meet at a corner
+const CHINK = 0.07; // metres: so far from each other two edges may end that meet at a corner. It is BESIDE and SHORT of shoresOf() together
 // Metres above the ground: a floor as high as this is a high bridge, and the water below it stops nobody. In shores.js the water is open
 // under a path up to SOLID (roads.js), 2.45 m. This is less: on the steepest stairs the body touches what lies 0.3 m further on.
 const HIGH = 2.15;
