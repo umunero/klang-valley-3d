@@ -650,12 +650,23 @@ test('who jumps to a place in the water stands on the bank, also where it is clo
     const spot = jumpTo(50, 60, lake(-10, 51.5 + gap, 110, 90));
     assert.ok(spot.z < 51.5 + gap - 0.3, `${gap.toFixed(1)} m between the path and the lake: at ${spot.z.toFixed(2)}, the water begins at ${(51.5 + gap).toFixed(2)}`);
   }
+  // Between two waters is a strip of land that is closer, but nobody gets away from there
+  const { z } = jumpTo(50, 70, [lake(-10, 51.6, 110, 52.9), lake(-10, 57, 110, 90)]);
+  assert.ok(z < 51.6, `they stand between two waters, at ${z.toFixed(1)}`);
 });
 
 test('who jumps to a place behind a wall is not pushed into the water beside it', () => {
   for (let wall = 51.6; wall < 53; wall += 0.03) for (const gap of [0.2, 0.4, 0.6]) {
     const spot = jumpTo(50, 56, lake(-10, wall + gap, 110, 90), { walls: [-10, wall, 110, wall, 0, 3] });
     assert.ok(spot.z < wall + gap, `a wall at ${wall.toFixed(2)}, the water ${gap} m behind it: at ${spot.z.toFixed(2)}`);
+  }
+});
+
+test('who jumps to a place beside a road high above the water stands on the bank', () => {
+  // The path of jumpTo() from x = 0 to 100 leads through this lake: such a road stands on columns
+  for (let x = 25; x <= 75; x += 10) for (let z = 12; z <= 88; z += 4) {
+    const spot = jumpTo(x, z, lake(20, 30, 80, 70));
+    assert.ok(spot.x <= 20 || spot.x >= 80 || spot.z <= 30 || spot.z >= 70, `to ${x}, ${z}: they stand at ${place(spot.x, spot.z)}`);
   }
 });
 

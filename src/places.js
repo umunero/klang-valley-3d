@@ -140,7 +140,9 @@ export class Places {
       if (!best || away < best.away - 0.5) best = { x: p.x, z: p.z, away, turn: r.turn };
       if (t === 1 && away < 1) break;
     }
-    return best ?? solids.bank(x, z) ?? { x, z, turn: 0 };
+    // Far from every street, or beside one that leads high over a lake, they may still be in the water: then to its bank.
+    const spot = best ?? { x, z, turn: 0 };
+    return solids.bank(spot.x, spot.z) ?? spot;
   }
 }
 
