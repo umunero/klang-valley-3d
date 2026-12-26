@@ -5,6 +5,7 @@ import './map.css';
 import './learn.css';
 import { save, settings } from '../core/settings.js';
 import { FARES_FROM, WORDS, lesson, ringgit } from '../transit/lesson.js';
+import { sameWay } from '../transit/planner.js';
 import { badge, el, setText, show, tap } from './dom.js';
 import { Ends } from './finder.js';
 import { icon } from './icons.js';
@@ -322,8 +323,7 @@ export class LearnScreen {
     if (ends.from.kind === 'station') await game.go({ station: enter?.to?.station ?? ends.from.ids[0], exit: enter?.from?.exit, inward: true });
     else if (ends.from.kind !== 'here') await game.go({ x: start.x, z: start.z, name: start.name });
     // The way that was learned, with the trains that really run now.
-    const lines = (r) => r.legs.filter((g) => g.kind === 'ride').map((g) => g.line).join();
-    game.guide.start(finder.plan(ends.from, ends.to, { trains: true, max: 9 }).find((r) => lines(r) === lines(route)) ?? route, { whole: true });
+    game.guide.start(sameWay(route, finder.plan(ends.from, ends.to, { trains: true, max: 9 })), { whole: true });
     ui.coach.start(this.pay);
   }
 }

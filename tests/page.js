@@ -14,6 +14,11 @@ export class Node {
   replaceChildren(...kids) { this.kids = kids; }
   querySelector() { return new Node(); }
   setAttribute() {}
-  addEventListener() {}
+  addEventListener(type, run) { (this.listeners ??= []).push([type, run]); }
+  // As with the keyboard, see tap() in dom.js.
+  click() { for (const [type, run] of [...(this.listeners ?? [])]) if (type === 'click') run({ detail: 0 }); }
+  // All words in it, and all buttons.
+  get words() { return this.textContent + this.kids.map((k) => (k instanceof Node ? k.words : k)).join(' '); }
+  get buttons() { return [...(this.listeners?.some(([type]) => type === 'click') ? [this] : []), ...this.kids.flatMap((k) => (k instanceof Node ? k.buttons : []))]; }
 }
 Object.assign(globalThis, { Node, document: { createElement: (name) => (name === 'canvas' ? createCanvas(8, 8) : new Node()), createElementNS: () => new Node() } });

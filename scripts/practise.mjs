@@ -72,12 +72,12 @@ function player() {
       sheet = null;
       return coach.close.click();
     }
-    goal = said.match(/(?:go to|find) (.+?)\.(?: Which|$)/)?.[1] ?? goal;
+    goal = said.match(/(?:go to|find) (.+?)(?:, the one on|\.(?: Which|$))/)?.[1] ?? goal;
     want = said.match(/Go back and take the (.+?)(?:,| or |\.$)/)?.[1] ?? want;
     const slot = !/only for tokens/i.test(said) && (/slot/i.test(said) || coach.step?.leaving || /out through/i.test(head));
     const near = one('.kv-gates--near') && ((slot && one('.kv-slot')) || one('.kv-reader')), stops = all('.kv-tm-stop'), lines = all('.kv-tm-line');
     let node = near ?? one('.kv-gate--good') ?? one('.kv-tm-tray .kv-pass') ?? one('.kv-tm-card') ?? one('.kv-cardbox .kv-btn') ?? all('.kv-pr-choice')[1];
-    if (!node && stops.length) node = (/not on this line/.test(said) ? null : stops.find((b) => read(b).endsWith(goal))) ?? one('.kv-tm-back');
+    if (!node && stops.length) node = (/Go back and take/.test(said) ? null : stops.find((b) => read(b).endsWith(goal))) ?? one('.kv-tm-back');
     if (!node && lines.length) node = lines.find((b) => want && read(b).includes(want)) ?? lines[(line = (line + 1) % lines.length)];
     (node ?? one('button.kv-sign--pick'))?.click();
   };

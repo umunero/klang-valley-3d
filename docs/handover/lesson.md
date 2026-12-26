@@ -1,19 +1,19 @@
 # The lesson and the guide: what is open
 
 26 December 2026. From the session on the PC that put the ticket machines before the gates, see [ticket-machines.md](ticket-machines.md). The owner
-goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 2, 3, 4, 9 and 10 are done
-since then, nothing else is begun, and nothing is an order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue on GitHub yet.
+goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 1 to 4 and 8 to 10 are
+done since then, nothing else is begun, and nothing is an order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue on GitHub yet.
 
 | | What | How big | Also on `main`? |
 | --- | --- | --- | --- |
-| [1](#1-the-practice-machine-does-not-know-that-two-stations-can-have-the-same-name) | The practice machine does not know that two stations can have the same name | small | yes |
+| 1 | The practice machine does not know that two stations can have the same name | **done** | yes |
 | 2 | "Wrong train" after a missed stop | **done** | yes |
 | 3 | "Buy the token" where there is no token | **done** | yes |
 | 4 | Just off the train, the lesson shows an old step for a moment | **done** | yes |
 | [5](#5-who-starts-the-guide-in-the-hall-passes-no-machine) | Who starts the guide in the hall passes no machine | small | needs this branch |
 | [6](#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine) | Between KL Sentral and Muzium Negara the arrow does not stop at a machine | small | needs this branch |
 | [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | big | yes, but only here the arrow can stop at a machine |
-| [8](#8-the-practice-trip-can-take-another-way-than-the-lesson) | The practice trip can take another way than the lesson | small | yes |
+| 8 | The practice trip can take another way than the lesson | **done** | yes |
 | [9](#9-at-muzium-negara-the-arrow-leads-into-a-railing) | At Muzium Negara the arrow leads into a railing | **done** | yes |
 | [10](#10-a-wall-runs-through-door-d-of-merdeka) | A wall runs through door D of Merdeka | **done** | yes |
 
@@ -29,7 +29,7 @@ node scripts/practise.mjs Bangsar "KL Sentral"
 
 [practise.mjs](../../scripts/practise.mjs) is new. It plays a practice trip like a person: it types From and To, reads the lesson, buys the token, follows
 the arrow with the keys, takes the train and walks out to the street. It prints every word of the guide and of the lesson and takes a picture when
-something new is on the screen. Points 4 (done), 8 and 9 were found with it, points 6 and 7 were looked at again. Nothing has to be built before.
+something new is on the screen. Points 4, 8 and 9 were found with it, points 6 and 7 were looked at again. Nothing has to be built before.
 
 - It needs no graphics chip. With the chip switched off, Taman Jaya to Asia Jaya took three minutes on the PC
   (`SOFTWARE=1`, and `--level=lowest --size=480x360 --seconds=300`). Nobody has tried it in the cloud yet.
@@ -39,25 +39,6 @@ something new is on the screen. Points 4 (done), 8 and 9 were found with it, poi
 - When Chrome dies, for example because the memory is full, the tool ends with "Chrome is gone." It does not wait for ever.
 
 ## The faults
-
-### 1. The practice machine does not know that two stations can have the same name
-
-**What one sees:** a trip to KL Sentral of the LRT. The machine asks "Which line is it on?". Whoever presses KL Monorail reads "KL Sentral is not on this
-line. Go back and take the LRT Kelana Jaya Line." But it is in the list, and whoever presses it there reads "That is KL Sentral. Look for KL Sentral."
-
-**Why:** `machine()` in `src/ui/practice.js` compares the station and not its name: once in `serves()`, once in the buttons of `stations()`. There are 35
-ways to choose the line of the other station. All were tried, all end like this.
-
-| | Stations |
-| --- | --- |
-| Behind the same gates: the other one is right, too | Putra Heights (KJ37, SP31), Pasar Seni (KJ14, KG16), Masjid Jamek (KJ13, AG7/SP7), Titiwangsa (AG3/SP3, PY17, MR11), Hang Tuah (AG9/SP9, MR4), Chan Sow Lin (AG11/SP11, PY24), Maluri (AG13, KG22), Sungai Besi (SP16, PY29), Tun Razak Exchange (KG20, PY23), Kwasa Damansara (KG04, PY01) |
-| Each with gates of its own: say which one it is | KL Sentral (KJ15, MR1), Ampang Park (KJ9, PY20), Bukit Bintang (KG18A, MR6) |
-
-**What to do:** `inside(a, b)` in `src/transit/lesson.js` knows which gates belong together. For the other three also the first question has to
-name the line, because "You want to go to KL Sentral. Which line is it on?" has two right answers.
-
-**Done when** a test goes through all 13 names and somebody has tried it in the game at 320 × 568. There is no test for `practice.js` yet. The
-made-up page at the top of `tests/coach.test.js` is enough for it, if its buttons can be pressed.
 
 ### 5. Who starts the guide in the hall passes no machine
 
@@ -117,27 +98,6 @@ begin with one of the others.
 
 **Done when** the pictures come up at the machine and at the gate, the words of the lesson and of the guide change behind the gates and not before, and the arrow
 stops at a machine for a token. A test for each of the eight halls.
-
-### 8. The practice trip can take another way than the lesson
-
-**What one sees:** Semantan to Bangsar. The lesson teaches: Kajang Line to Muzium Negara, on foot to KL Sentral, Kelana Jaya Line, and one pays twice. "Practise it in
-3D" leads over Pasar Seni, with one token.
-
-**Why:** `walk()` in `src/ui/learn.js` plans the trip again with the trains that run now, and takes the first way with the same lines in the same order. It does not look
-where one changes.
-
-**How often:** 100,169 trips by chance, between 7:00 and 21:00. 1,596 of them (1.6 %) led another way than the one that was taught, 302 of these with another number
-of tickets. (In 8,170 there was no way with the same lines, and the one that was taught is taken. That is right.)
-
-| Trip | The lesson changes at | The practice changes at |
-| --- | --- | --- |
-| Semantan to Bangsar | Muzium Negara and KL Sentral | Pasar Seni |
-| Kwasa Sentral to Conlay | Kwasa Damansara | Tun Razak Exchange |
-| Chan Sow Lin to Wawasan | Masjid Jamek | Putra Heights |
-| Bandar Tasik Selatan to Kentonmen | Chan Sow Lin | Sungai Besi |
-| Hang Tuah to Sungai Jernih | Maluri | Plaza Rakyat and Merdeka |
-
-**Done when** also the stations where one gets on and off have to be the same, or else the way that was taught is taken. With a test for the first two trips at several hours.
 
 ### 9. At Muzium Negara the arrow leads into a railing
 
