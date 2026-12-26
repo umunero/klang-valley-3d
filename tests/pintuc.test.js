@@ -45,6 +45,20 @@ test('the side of the upper flight is of steel too, from its dark underside up t
   for (const u of [20.7, 20]) for (const y of [at(u) - 0.1, at(u) - 0.5]) { const hit = ray([u, y, -8.9], [u, y, -13]); assert.ok(hit && Math.abs(-8.9 - 4.1 * hit.at - STAIR_C.side) < 0.1, `at ${u}, ${y.toFixed(1)} m up: ${hit ? (-8.9 - 4.1 * hit.at).toFixed(2) : 'nothing'}`); }
 });
 
+test('where they go up through the ceiling nothing stays open: not over their side, not over their black underside, not beside the slats', () => {
+  const open = [];
+  for (let u = 17.6; u < 20.8; u += 0.1) for (let y = under(u) + 0.03; y < Math.min(CEILINGS.hall, at(u) + 0.15) - 0.01; y += 0.03) {
+    const hit = ray([u, y, -9.4], [u, y, -13]), v = hit ? -9.4 - 3.6 * hit.at : null; // from behind the glass that hangs beside them
+    if (v === null || Math.abs(v - STAIR_C.side) > 0.1) open.push(`their side at ${u.toFixed(1)}, ${y.toFixed(2)}: ${v?.toFixed(2)}`);
+  }
+  // Up from the escalators one looks along the end of the ceiling: what one sees there is right at it.
+  for (const v of [-11.4, -10.5, -9.8, -9.5, -9.3]) for (const [a, b] of [[14.5, 0.65], [16.5, -0.8]]) for (let u = through(CEILINGS.hall) - 0.06; u < through(CEILINGS.hall) + 0.02; u += 0.004) {
+    const f = 1.15, hit = ray([a, b, v], [a + (u - a) * f, b + (CEILINGS.hall - b) * f, v]);
+    if (!hit || hit.at * f > 1.06) open.push(`the end of the ceiling at ${u.toFixed(3)}, ${v}`);
+  }
+  assert.deepEqual(open, []);
+});
+
 test('under their upper flight it is dark, down to a wall across', () => {
   for (const u of [19, 20, 20.8]) { const hit = ray([u, 0.8, -10.6], [u, 3.6, -10.6]), y = 0.8 + 2.8 * hit.at; assert.ok(Math.abs(y - under(u)) < 0.02, `at ${u} it hangs ${y.toFixed(2)} m over the floor`); }
   const wall = ray([19.8, 0.8, -10.6], [23, 0.8, -10.6]);

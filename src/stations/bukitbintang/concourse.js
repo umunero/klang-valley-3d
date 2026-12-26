@@ -13,7 +13,7 @@ import { clip, edges, within } from '../hall/outline.js';
 import { FITTINGS, nearby, notice, plate } from '../hall/plates.js';
 import { strips } from '../hall/strips.js';
 import { wayUp } from '../hall/ways.js';
-import { END as UNDER, stairSide, through } from './pintuc.js';
+import { BESIDE, END as UNDER, stairSide, through } from './pintuc.js';
 import { GLASS, board, standing } from '../parts.js';
 import { BLACK, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, GUIDE, HALL, HALL_RED, HALL_WALL, LIFT, OPENINGS, RED, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STAIR_C, STREET } from './plan.js';
 import { railing } from './shaft.js';
@@ -348,14 +348,15 @@ const box = BOX.map(([u, v]) => [u, v < -14 ? behind(u) : v]), [, , BEFORE, BACK
 const [[, [ENDS]], [[BEGINS]]] = OPENINGS.hall;
 export const TOILETS = { u0: ENDS + 0.1, u1: BEGINS - 0.13, v: RED + 0.5, door: 6.3 };
 const white = [[TOILETS.u0, RED], [TOILETS.u1, RED], [TOILETS.u1, TOILETS.v], [TOILETS.u0, TOILETS.v]];
-// The stairs of Pintu C go up through the ceiling: beside them it ends, `off` metres from their side.
-const ceiled = (off) => HALL.map(([u, v]) => [u === UNDER ? through(CEILINGS.hall) : u, v === STAIR_C.side ? v + off : v]);
+// The stairs of Pintu C go up through the ceiling: beside them it ends, `off` metres from their side. At the red wall it ends there too: further on the
+// wall stands under the stairs, and the edge of the ceiling would lie on their steps.
+const ceiled = (off) => HALL.filter(([u, v]) => u !== HALL_RED[1] || v !== RED).map(([u, v]) => [u === UNDER ? through(CEILINGS.hall) : u, v === STAIR_C.side ? v + off : v]);
 // Over the openings the ceiling has brown slats from the columns to the red wall, with round lamps between them. Everywhere else it is flat, with
 // lines of light across the way, three between two columns, and a dark joint between two lines. Along the long wall lies a dark flat strip.
 // From the slats to the ticket machines behind the Low Yat gates a field without lamps runs between two thin dark joints, over the way through the gates;
 // beyond it the lines of light reach to the beam before Pintu C. All this was measured in eight pictures of the films, see docs/places/bukitbintang-mrt.md.
 export const SLATS = { u0: -24.5, u1: 22.95, v0: -12, v1: COLUMNS.v - 0.44, color: 0xa69888, side: 0x4b4540, slats: 0.25, wide: 0.1, deep: 0.16 };
-const slats = clip(ceiled(0.4), SLATS); // between them and the glass over the stairs lies a smooth strip
+const slats = clip(ceiled(BESIDE), SLATS); // between them and the glass over the stairs lies a smooth strip
 const LINE = { at: -0.77, every: COLUMNS.every / 3 }, STRIP = 1.3;
 const stretch = (u0, u1, v0, v1, joint = 0.03) => { const at = (k) => LINE.at + LINE.every * k; return { u0: at(Math.ceil((u0 - LINE.at) / LINE.every) - 0.5), u1: at(Math.floor((u1 - LINE.at) / LINE.every) + 0.5), v0, v1, every: LINE.every, joint }; };
 const BEAM = [COLUMNS.v - 0.45, COLUMNS.v + 0.45], SECOND = [-8.7, -7.5], BEAM_C = [-13.02, -12.12]; // over the columns, before the box of Pintu D, and over those before Pintu C
