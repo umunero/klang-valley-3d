@@ -158,7 +158,8 @@ which way each exit is, walk there and go up. Without it the escalator asks whic
 - `corners`: places from which one sees into the arms of the hall.
 - `gates`: rows of ticket gates across the hall, `{ u, v0, v1 }`. With `shut` so many metres at both ends are closed, `gateColor` paints
   them. `shops`: where one stands to buy a ticket, `{ at, way }`, right before a machine that `more` draws, one place on each side of the gates that
-  has machines. The guide leads there first, `way` as for the wells. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
+  has machines. The guide leads there first, `way` as for the wells. A hall that is part of a way on foot (Bukit Bintang) says the same in the plan
+  of that way: `lesson: { y, gates, shops }`, and a goal `shop`. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
   arrow on the floor.
 
 More of them for a hall from which people walk on to another station. Put its numbers into a file `plan.js` of their own, without

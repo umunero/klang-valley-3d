@@ -67,6 +67,25 @@ and `src/life/avatar.js` (`outfit()`, the batik).
 - **Watch:** a dark strap and a round silver case on the back of the left wrist (`watch()`; not on the weak level).
 - **Shoes:** brown, with a pale thick sole and laces (the laces are not on the weak level).
 
+## How tall he looks
+
+The owner on 26 December 2026, after a walk through the MRT station Bukit Bintang: "mrt station is good, but the size, is the avatar very tall?" **Nothing is changed yet, the owner chooses.**
+
+He is 1.77 m up to the top of his hair. The average young man in Malaysia is about 1.69 m
+([NCD-RisC, numbers of 2019](https://geofactbook.com/countries/malaysia/average-height); the survey of the ministry was not found). Beside the station he is not too tall: the doors on
+the platform are 2.21 m high in the game, and the heights there are 1.13 times the real ones. He looks tall because the camera is so close behind him. How much of the height of the picture
+he fills, measured on a wide screen in the hall and on platform 1:
+
+| | He | Camera behind him, hall / platform | Hall | Platform |
+| --- | --- | --- | --- | --- |
+| Now | 1.77 m | 4.2 / 3.4 m | 34 % | 42 % |
+| A: smaller | 1.69 m | 4.2 / 3.4 m | 33 % | 40 % |
+| B: camera further back | 1.77 m | 6.1 / 4.9 m | 24 % | 30 % |
+
+Our advice: B. How far away the camera may be says `max` of each room (`from()` in `src/transit/rooms.js`: 3.4 m where nothing else stands, 4.2 m in a hall), and `far` in `Follow` in
+`src/life/player.js` (4.6 m, the player can change it). Not tried yet: narrow rooms, stairs, the other stations. For A the rig has to know the size too: seats, the rail in the train and the length of a
+step are made for 1.77 m.
+
 ## Files
 
 | File | What |

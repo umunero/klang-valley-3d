@@ -148,6 +148,9 @@ export const BOX = [[-123, -14.75], [-110.2, -14.9], [-110.2, -8.8], [-123, -9.8
 // long wall, and the corner of the white block with the ticket machines: u0, u1, v0, v1.
 export const ROPES = [[-80.8, 5.6], [-80.8, 3], [-83.7, 3], [-86.6, 3], [-86.6, 5.6]];
 export const MACHINES = [-68.8, -65.47, -12.54, -3.98];
+// Where people stand to buy a ticket, a step before each ticket machine: the five in that block, from its corner on, and the three in the wall
+// towards Low Yat. The machines themselves are TICKETS in concourse.js, a test compares both.
+export const SHOPS = [...[0, 1, 2, 3, 4].map((i) => [-64.7, -5.13 - i * 1.33]), ...[0, 1, 2].map((i) => [50.2, -7.67 + i * 1.33])];
 
 // The ticket gates: rows across the hall, from v0 to v1. Between them one has paid. aisles: the middles of the lanes one walks through, wide:
 // at which ends of a row lies a wide one, for wheelchairs. counter: the half round desk beside it, with its back at a wall. fences: railings

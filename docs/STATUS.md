@@ -7,14 +7,14 @@ On 25 December 2026 several sessions on three devices built this version at the 
 **New: the MRT station Bukit Bintang, inside.** The owner knows the station and found that the old one was "all wrong". It was built anew after a film, a cross-section of the engineers
 and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
 above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. The owner
-walked through it on 26 December 2026 and said that it was still wrong. **Two things are known and done since then: Pintu D ("Pintu D is right") and the place between it and Lot 10
-("Distance is right"). Whether all the rest is right the owner has not said yet.** It is on the branch `main-q0kjph`, not in `main`.
+walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
+("Distance is right"). **Then the owner said: "mrt station is good".** It is on the branch `main-q0kjph`, not in `main`: that is the owner's decision.
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
 - **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
-  its own stations, and the avatar is a traveller in a batik shirt. The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it is built anew now. So the insides of the
+  its own stations, and the avatar is a traveller in a batik shirt. The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it was built anew, and now it is right. So the insides of the
   other underground stations are not to be trusted either, until somebody compares them with a film.
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is

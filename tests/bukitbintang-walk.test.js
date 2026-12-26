@@ -65,9 +65,15 @@ const beside = (platform, door) => { const [x, z] = toWorld(st, s.edges[platform
 const street = (e, d) => { const p = { x: e.sx + Math.cos(e.out) * d, z: e.sz + Math.sin(e.out) * d }; return { ...p, y: terrain.at(p.x, p.z) }; };
 
 test('every place in the station is reached from every other', () => {
-  for (const goal of Object.keys(passage.plan.goals)) {
-    const { seconds } = passage.to(goal);
-    assert.deepEqual(passage.points.filter((p) => seconds[p.i] === Infinity).map((p) => p.id), [], goal);
+  const { goals } = passage.plan;
+  for (const goal of Object.keys(goals)) {
+    const { seconds } = passage.to(goal), lost = passage.points.filter((p) => seconds[p.i] === Infinity).map((p) => p.id);
+    // No way leads past a ticket machine to somewhere else. Whoever stands there is led on by the other points of the hall.
+    assert.deepEqual(lost, goal === 'shop' ? [] : goals.shop, goal);
+  }
+  for (const id of goals.shop) for (const goal of Object.keys(goals)) {
+    const { x, y, z } = passage.at.get(id), part = passage.part(x, y + 0.1, z), on = passage.first(part, goal, x, y, z, (p) => solids.clear(x, y + 0.5, z, p.x, p.y + 0.5, p.z) === 1);
+    assert.ok(goal === 'shop' ? on.id === id : passage.to(goal).seconds[on.i] < Infinity && solids.clear(x, y + 0.5, z, on.x, on.y + 0.5, on.z) === 1, `from ${id} to ${goal}`);
   }
 });
 

@@ -583,9 +583,9 @@ export class Guide {
     return path?.exit?.station === at.station ? path.goal : passage.exitFor(part, player.x, player.y, player.z, leg.to);
   }
 
-  // The next point on that way, or null on the platform it leads to.
-  walkOn(at) {
-    const { passage, part } = at, goal = this.inside(at);
+  // The next point on that way, or null on the platform it leads to. goal: 'shop' for a ticket machine first, see Hall.shop().
+  walkOn(at, goal = this.inside(at)) {
+    const { passage, part } = at;
     if (part.platform !== undefined && passage.plan.platforms[part.f][part.platform] === goal) return this.around(at);
     const { player, world } = this.game, { path } = this;
     if (path?.goal === goal && path.part === part && this.look > 0 && !this.reached(path.points[0])) return this.walkLeft(path);
@@ -615,6 +615,7 @@ export class Guide {
         this.path.seconds += passage.time(step, first);
       }
       Object.assign(this.path, { close, tries });
+      if (goal === 'shop') this.path.seconds += this.beyond(at, points[points.length - 1]);
       // Only to the station, not to a train: they have arrived where its rooms begin, and what comes after that does not count.
       if (this.over(at) && this.leg.part !== 'in' && !this.coming()) {
         const own = (p) => p.home?.id === this.leg.to.station, end = part.points.find(own) ?? points.find(own);
@@ -624,6 +625,12 @@ export class Guide {
     }
     this.path.part = part;
     return this.walkLeft(this.path);
+  }
+
+  // Seconds from a ticket machine on to where they want to go in the end.
+  beyond(at, from) {
+    const { passage, part } = at, goal = this.inside(at), next = passage.first(part, goal, from.x, from.y, from.z);
+    return passage.time(from, next) + passage.to(goal).seconds[next.i];
   }
 
   // Does the arrow stay at the point it shows, though from here another one looks better? People do not walk straight. Without this a step

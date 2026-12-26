@@ -12,7 +12,7 @@ done since then, nothing else is begun, and nothing is an order: what comes firs
 | 4 | Just off the train, the lesson shows an old step for a moment | **done** | yes |
 | 5 | Who starts the guide in the hall passes no machine | **done** | needs this branch |
 | [6](#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine) | Between KL Sentral and Muzium Negara the arrow does not stop at a machine | small | needs this branch |
-| [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | **done**, but Bukit Bintang needs its machines | yes |
+| [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | **done** | yes |
 | 8 | The practice trip can take another way than the lesson | **done** | yes |
 | [9](#9-at-muzium-negara-the-arrow-leads-into-a-railing) | At Muzium Negara the arrow leads into a railing | **done** | yes |
 | [10](#10-a-wall-runs-through-door-d-of-merdeka) | A wall runs through door D of Merdeka | **done** | yes |
@@ -57,11 +57,11 @@ and no longer on the stairs. **Open:** the arrow leads straight to these gates, 
 ### 7. Halls below ground: the lesson is ahead of the person
 
 **Done** for all eight halls: the pictures come up at the machine and at the gate, also on the way out, and the lesson and the guide speak of the platform only behind
-the gates. In seven of them the arrow stops at a machine. Where people stand there says `shops` in the plan of each hall, see `src/stations/README.md`; `Hall.shop()` and
+the gates. In all of them the arrow stops at a machine. Where people stand there says `shops` in the plan of each hall, see `src/stations/README.md`; `Hall.shop()` and
 `Hall.pass()` in `src/stations/hall.js` do the rest. `tests/halls-lesson.test.js` walks through every hall by every door.
 
-**Open: Bukit Bintang** has no `shops`, because the branch `bukitbintang-mrt` brings a new hall with machines of its own. Until then both pictures come up at its gates.
-When that branch is in `main`, put the places into its plan and take the exception out of the test.
+**Bukit Bintang** came later, on the branch `main-q0kjph`: its new hall is not built by `hall.js`, it is part of a way on foot. So the plan of that way
+(`src/transit/walks/bukitbintang.js`) says where the gates and the eight machines are, as `lesson`, and its points lead to them, as the goal `shop`. `Hall.told()` finds either.
 
 ### 9. At Muzium Negara the arrow leads into a railing
 

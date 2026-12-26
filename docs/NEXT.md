@@ -38,10 +38,12 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >   The owner looked at it on the private page on the same day: **"Distance is right".** Not touched, because the plan does not have it: the high floor is 1 m deeper in reality, and
 >   between the end of Lot 10 and Fahrenheit 88 there is only bare ground and grass.
 > - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
-> - **Whether anything else is wrong is not known.** The owner got a sheet with 18 numbered pictures of the station. Both answers so far were about Pintu D, and both are done. The next
->   answer will stand here. Until then do not guess, and build nothing new there.
-> - **All parts from all three devices lie together on the branch `bukitbintang-mrt`.** Begin there, not at `main`. All 1,321 tests pass, the build is good, and with the guide one comes in
->   and out through the new Pintu C.
+> - **Third answer, the same day: "mrt station is good".** So the station is right, inside too. Build nothing new there without a word of the owner.
+> - **Open: does it go into `main`?** That is the owner's decision, nobody has said yes yet.
+> - With it came a question: "but the size, is the avatar very tall?" Measured, with two ways to change it: [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner chooses.
+> - **Everything lies together on the branch `main-q0kjph`:** the parts from all three devices (`bukitbintang-mrt`), the two repairs above, and since 26 December also the newest `main` with the
+>   ticket machines before the gates (pull request 66). The arrow stops at the machines of the new hall, too. All 1,434 tests pass, the build is
+>   good. Begin there, not at `main`.
 > - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in
 >   `docs/places/bukitbintang-mrt.md`, both on that branch.
 > - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.

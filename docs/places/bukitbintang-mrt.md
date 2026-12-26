@@ -4,8 +4,9 @@ Begun on 25 December 2026, after the owner said: "the mrt bukit bintang station 
 [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). The street above it and the monorail are in
 [bukitbintang.md](bukitbintang.md).
 
-**Where it stands, 26 December 2026.** On the branch `bukitbintang-mrt` one walks through all of it in the game. Both platforms, the open shaft, the red wall, the escalators and both
-stairs are built, the hall with its gates, desks, signs and ways up too. The lift has its doors on all three levels, but one cannot ride in it.
+**Where it stands, 26 December 2026.** The owner looked at it in the game and said: **"mrt station is good".** It is on the branch `main-q0kjph`. One walks through all of it: both
+platforms, the open shaft, the red wall, the escalators and both stairs are built, the hall with its gates, desks, signs and ways up too. The lift has its doors on all three levels, but
+one cannot ride in it.
 
 Every size stands once, in [src/stations/bukitbintang/plan.js](../../src/stations/bukitbintang/plan.js). This page says where the sizes
 come from and what the station looks like.
@@ -181,7 +182,7 @@ stand was read from three films, second by second, and set against the map of th
 | Gates at the Low Yat end | `u` 32.2, `v` -8.7 to -3.1, the lane at the south-east end is wide. One more wide lane at `u` 27.4, `v` -1 | [P] |
 | Round desks | `u` -45.3 at the wall beside the stair, `u` 30.3 at the long wall, 3.2 m from the middle to the edge | [P] |
 | Stair to platform 1 | 39 steps of 0.165 m in three flights with two landings. One steps in at `u` -36.8, `v` -8.4 and comes out at `u` -38.7, `v` -9.4 | [P], the landings [E] |
-| Ticket machines | Lot 10 end: five and a slim one in a white block, `u` -65.7 round `v` -8.5. Low Yat end: three, an empty bay and a slim one in the wall, `u` 51.2 round `v` -7.7. Beside those a lift to the street, only its door | [P] |
+| Ticket machines | Lot 10 end: five and a slim one in a white block, `u` -65.7 round `v` -8.5. Low Yat end: three, an empty bay and a slim one in the wall, `u` 51.2 round `v` -7.7. Beside those a lift to the street, only its door. People stand a step before a machine to buy: `SHOPS` | [P] |
 | Donut shop, kiosks, vending machines, lockers | The shop in the bay behind the ticket machines, `u` -65.7 to -57.9. The others along the long wall | [P], all names and goods are ours |
 | Signs | 17 hanging ones. Each arrow is checked against the way the guide really leads. At the head of every escalator the letters of all five Pintu stand on one sign | [P], some places [E] |
 | Pintu A, D, F | An escalator up beside stairs. Down one walks | [M, P] |
@@ -243,9 +244,12 @@ room to everywhere. It walks through the rooms as they are really built. From th
 
 **The arrow does not turn back for a step aside.** People do not walk quite straight. Until 26 December 2026 the guide looked for the best point anew each time and forgot which one they had
 reached, so the edge of a column or a railing sent them back, and a moment later forward again. Now it goes on at once to a point further along the way, and stays at the one it shows as long as
-people still come closer. Where something really stands before them it leads aslant around that (`keeps()` and `sideways()` in [guide.js](../../src/transit/guide.js), for all ways on foot). In
+people still come closer. Where something really stands before them it leads aslant around that (`keeps()` and `aslant()` in [guide.js](../../src/transit/guide.js), for all ways on foot). In
 480 walks that sway by some 13 degrees it went back 104 times instead of 1,374. The red ropes outside the gates and the block with the ticket machines at the Lot 10 end were not known to
 the guide, and on the way to Pintu E it led through the ropes: now they are (`ROPES` and `MACHINES` in `plan.js`).
+
+**First to a ticket machine.** Whoever has no ticket yet is led to the nearest of the eight machines on their side of the gates, and only then through the gates. On a practice trip the pictures of
+the lesson come up right there, and at the gates (`lesson` in the plan of the way, read by `Hall.told()` in [hall.js](../../src/stations/hall.js)). No way to somewhere else leads past a machine.
 
 ## Where people bump their heads
 
