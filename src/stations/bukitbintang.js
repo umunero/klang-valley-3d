@@ -5,7 +5,6 @@
 
 import { FLOOR } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
-import { mix } from '../world/fronts.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { concourse, boards as inside } from './bukitbintang/concourse.js';
@@ -25,6 +24,7 @@ const entrance = (letter) => ({ text: letter, sub: ['Pintu', 'Entrance'], ink: N
 const boards = {
   station: { text: 'Bukit Bintang', ink: NIGHT, back: WHITE, code: ['KG18A', MRT], w: 700, h: 96 },
   trains: { text: '↓  Tren MRT', sub: 'Escalator and stairs to the trains', back: MRT, w: 440, h: 120 },
+  streetLift: { text: '↓  Lif', sub: 'Lift to the trains', back: '#3a3d40', w: 336, h: 94 },
   mono: { text: 'Bukit Bintang', ink: '#ffffff', back: '#5fa52a', code: ['MR6', '#2f6b12'], w: 700, h: 88 },
   postA: entrance('A'), postC: entrance('C'), postD: entrance('D'), postE: entrance('E'), postF: entrance('F'),
   toLot10: { text: 'Lot 10', back: '#1f8f63', w: 336, h: 56 }, toSungei: { text: 'Sungei Wang', back: '#d98a12', w: 336, h: 56 },
@@ -63,42 +63,11 @@ const entrances = {
   A: { w: 2.2, build: (t) => crystal(t, { x0: -5.3, x1: 14.5, w: 2.2, h0: 4.5, h1: 3.5, ...names, high: t.high }) },
   // The long one, like a wedge that sinks into the pavement. Towards the building it has fins but no glass.
   C: { w: 2.6, build: (t) => crystal(t, { x0: -5, x1: 33, w: 2.6, h0: 5.6, h1: 2.6, slant: 0.7, bare: -1, ...names, frame: 0xb3261e, high: t.high }) },
-  // A closed house of dark glass and adverts. People walk in from the pavement of Lot 10, under a white roof at the end towards Pavilion.
-  D: {
-    w: 2.1,
-    build(t) {
-      pintuD(t, names);
-      porch(t, -14.5, -5.9, 2.1, -4.6);
-    },
-  },
+  // One long house with the lift. Its opening faces Lot 10: bukitbintang/pintud.js.
+  D: { w: 2.1, build: (t) => pintuD(t, names) },
   E: { w: 1.9, build: (t) => crystal(t, { x0: -5.4, x1: 13.5, w: 1.9, h0: 4.1, h1: 3.4, slant: -0.3, ...names, high: t.high }) },
   F: { w: 1.9, build: (t) => crystal(t, { x0: -5, x1: 6.5, w: 1.9, h0: 4.2, h1: 3.4, slant: 0.35, ...names, high: t.high }) },
 };
-
-// The place in front of the stairs of entrance D, from x0 to x1 and from the road (z0) to Lot 10 (z1): a low wall of dark
-// granite towards the road, and a roof of white beams, higher towards Lot 10, with strips of light.
-function porch({ b, g, plain, wall, high }, x0, x1, z0, z1) {
-  const y = (z) => mix(3.2, 4.15, (z0 - z) / (z0 - z1)), n = plain ? 4 : 9, floor = (x) => high(x, 0);
-  b.use(0x55565a, KIND.tile, { night: 0.7 });
-  for (let i = 0; i < 3; i++) {
-    const [p, q] = [mix(x0, x1 + 0.4, i / 3), mix(x0, x1 + 0.4, (i + 1) / 3)];
-    b.face([[p, floor(p) + 0.05, z0], [q, floor(q) + 0.05, z0], [q, floor(q) + 0.05, -z0], [p, floor(p) + 0.05, -z0]]);
-  }
-  const low = Math.min(floor(x0), floor(x1)) - 0.4;
-  b.use(0x2d2e31, KIND.tile, { night: 0.4 }).box(x0, x1 + 0.4, low, 1.1, z0 - 0.3, z0).box(x0, x0 + 0.3, low, 1.1, 0.3, z0 - 0.3);
-  wall(x0, z0 - 0.15, x1 + 0.4, z0 - 0.15, -1.2, 3);
-  wall(x0 + 0.15, 0.3, x0 + 0.15, z0, -1.2, 3);
-  b.use(0xe9ebea, KIND.paint, { night: 0.6, lit: 0.05 });
-  for (let i = 0; i <= n; i++) { const x = mix(x0, x1, i / n); b.beam([x, y(z0) - 0.1, z0 + 0.3], [x, y(z1) - 0.1, z1], 0.1, 0.24); }
-  for (const z of [z0 + 0.3, z1]) b.beam([x0 - 0.1, y(z) - 0.1, z], [x1 + 0.1, y(z) - 0.1, z], 0.14, 0.28);
-  for (const [x, z] of [[x0 + 0.25, z0 - 0.15], [x1 - 0.1, z0 - 0.15], [x0 + 0.25, -2.6], [x1 - 0.1, -2.6]]) {
-    b.box(x - 0.09, x + 0.09, high(x, z) - 0.3, y(z) - 0.2, z - 0.09, z + 0.09, 'xXzZ');
-    wall(x - 0.09, z, x + 0.09, z, -1, 3);
-  }
-  g.use(0xa9c8d0, KIND.glass, { glow: 0.08 }).face([[x0, y(z0) + 0.05, z0 + 0.3], [x1, y(z0) + 0.05, z0 + 0.3], [x1, y(z1) + 0.05, z1], [x0, y(z1) + 0.05, z1]]);
-  b.use(0xfff4dc, 0, { glow: 0.95 });
-  for (const z of plain ? [-1.2] : [0.6, -1.2, -3]) b.beam([x0 + 0.4, y(z) - 0.26, z], [x1 - 0.4, y(z) - 0.26, z], 0.09, 0.04);
-}
 
 // ---------- the monorail ----------
 
@@ -148,7 +117,7 @@ function* malls(t) {
 // Yellow paving from the crossings to every entrance.
 export const PAVING = [
   [[-54.6, 1236.2], [-62.2, 1222], [-63.3, 1208.6], [-60.6, 1208.9]], // F
-  [[-16.4, 1237.6], [-8.6, 1241.2], [-5, 1234.7], [1.2, 1229.3], [7.2, 1224.4], [8.4, 1220.4]], // D
+  [[-16.4, 1237.6], [-8.6, 1241.2], [-5, 1234.7], [1.2, 1229.3], [8.7, 1221.8], [15, 1217], [13.7, 1215.8]], // D
   [[-25.4, 1203], [-15.7, 1202.4], [-8, 1199.4], [8, 1187.2], [11.6, 1191.6], [9.6, 1193.2]], // E
   [[-50.4, 1269.6], [-56, 1273.6], [-81.1, 1293.2], [-92, 1301.2], [-98.6, 1300]], // C
   [[-184.2, 1292.6], [-181.8, 1294]], // A
@@ -158,7 +127,7 @@ export const PAVING = [
 
 // Everything that stands in the way of somebody: [what, x, z, how much room it needs around it].
 export const THINGS = [
-  ['pylon', -183.4, 1300.6, 0.45], ['pylon', -101.6, 1297.2, 0.45], ['pylon', 17.4, 1205.2, 0.45], ['pylon', -2.9, 1198.7, 0.45], ['pylon', -63.6, 1236.6, 0.45],
+  ['pylon', -183.4, 1300.6, 0.45], ['pylon', -101.6, 1297.2, 0.45], ['pylon', 17.44, 1214.2, 0.3], ['pylon', -2.9, 1198.7, 0.45], ['pylon', -63.6, 1236.6, 0.45],
   ['signpost', -58.5, 1262.8, 0.2], ['signpost', -13.6, 1240.9, 0.2], ['signpost', -12, 1196.3, 0.2],
   ['stop', -29.6, 1321.4, 1], ['stop', 119.6, 1135, 0.8],
   ['cube', -15.8, 1253.6, 3.6], ['lantern', -62.6, 1246.6, 0.2], ['lantern', -11.6, 1230.2, 0.2], ['lantern', -57, 1276, 0.2],
@@ -182,7 +151,7 @@ function* near(t) {
   const [a, c, d, e, f] = THINGS;
   pylon(t, a[1], a[2], 0.925, 'postA', GREEN);
   pylon(t, c[1], c[2], 2.49, 'postC', GREEN);
-  pylon(t, d[1], d[2], 2.49, 'postD', GREEN, { body: 0x3b3f44, top: 5.2 });
+  pylon(t, d[1], d[2], 2.49, 'postD', 0x3b3f44); // white with a dark edge, as in the photos
   pylon(t, e[1], e[2], 2.454, 'postE', GREEN);
   pylon(t, f[1], f[2], 1.237, 'postF', GREEN);
   const way = (x, z) => (px, pz) => Math.atan2(pz - z, px - x);

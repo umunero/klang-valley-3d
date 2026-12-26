@@ -129,11 +129,11 @@ function around(px, pz) {
 const bb = files.find((f) => f.id === 'bukitbintang'); // not the first: other places sort before it
 const KG = stationOf('KG18A'), MR = stationOf('MR6');
 const real = new Network(transit).stations;
-const HOUSES = { A: [-5.3, 14.5], C: [-5, 33], D: [-14.5, 13.5], E: [-5.4, 13.5], F: [-5, 6.5] };
+const HOUSES = { A: [-5.3, 14.5], C: [-5, 33], D: [-15.8, 13.5], E: [-5.4, 13.5], F: [-5, 6.5] };
 // The walls of an entrance on the map: those of the stairs, as in stations.js, and its own.
 const entrance = (e) => {
-  const c = Math.cos(e.a), s = Math.sin(e.a), at = (x, z) => [e.x + c * x - s * z, e.z + s * x + c * z], y = terrain.at(e.x, e.z), { w, build } = bb.entrances[e.name];
-  const { walls, triangles } = made(bb, (t) => build({ ...t, high: (x, z) => terrain.at(...at(x, z)) - y }), false);
+  const c = Math.cos(e.a), s = Math.sin(e.a), at = (x, z) => [e.x + c * x - s * z, e.z + s * x + c * z], y = terrain.at(e.x, e.z) + (e.mouth?.up ?? 0), { w, build } = bb.entrances[e.name];
+  const { walls, triangles } = made(bb, (t) => build({ ...t, floor: () => {}, high: (x, z) => terrain.at(...at(x, z)) - y }), false);
   return { at, w, triangles, walls: [...walls.map(([x0, z0, x1, z1]) => [...at(x0, z0), ...at(x1, z1)]), ...[-1, 1].flatMap((k) => [[...at(-3.3, k * 1.36), ...at(4.5, k * 1.36)], [...at(-3.3, k * 1.36), ...at(-3.3, k * w)]])] };
 };
 const side = (ax, az, bx, bz, x, z) => (bx - ax) * (z - az) - (bz - az) * (x - ax);
@@ -160,7 +160,6 @@ test('entrances stand clear of roads and houses, and people can walk in', () => 
         if (e.name !== 'D' || z > 0) assert.ok(near.path > 0.5, `the path beside entrance ${e.name} at ${x}, ${z}: ${near.path}`);
       }
     }
-    if (e.name === 'D') for (const x of [-12.5, -10, -7]) for (const q of walls) assert.ok(!meet([...at(x, -4), ...at(x, 0)], q), 'the open side of entrance D');
     for (const z of [-0.9, 0, 0.9]) for (const q of walls) assert.ok(!meet([...at(e.name === 'D' ? -7 : x0 - 2, z), ...at(3, z)], q), `a wall in entrance ${e.name}`);
   }
 });
@@ -219,7 +218,7 @@ test('the guide finds a way from the crossing to every entrance', () => {
   const from = { x: -50, z: 1262, y: terrain.at(-50, 1262) }, box = { x0: -330, x1: 260, z0: 960, z1: 1560 };
   const network = new Network(transit), out = new Map(network.stations.map((s) => [s.code, s]));
   for (const e of out.get('KG18A').exits) {
-    const to = { x: e.x - Math.cos(e.a) * 6.1, z: e.z - Math.sin(e.a) * 6.1 }, solids = Float32Array.from(exitsOf(KG).map(entrance).flatMap((h) => h.walls).flat());
+    const [u, v] = e.mouth?.foot ?? [-6.1, 0], c = Math.cos(e.a), s = Math.sin(e.a), to = { x: e.x + c * u - s * v, z: e.z + s * u + c * v }, solids = Float32Array.from(exitsOf(KG).map(entrance).flatMap((h) => h.walls).flat());
     const steps = findWay(tiles, { from, to: [to], box, walls: solids }, terrain);
     let at;
     do at = steps.next();

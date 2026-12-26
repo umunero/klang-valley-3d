@@ -45,7 +45,7 @@ export const SITES = [
     // Entrances as in OpenStreetMap (24 December 2026), with the stairs at the open end as in Street View. Entrance B of the MRT is not open.
     exits: {
       KG18A: [
-        { name: 'A', x: -177.86, z: 1299.66, a: 0.925 }, { name: 'C', x: -104.47, z: 1304.63, a: 2.49 }, { name: 'D', x: 3.57, z: 1219.42, a: 2.49 },
+        { name: 'A', x: -177.86, z: 1299.66, a: 0.925 }, { name: 'C', x: -104.47, z: 1304.63, a: 2.49 }, { name: 'D', x: 3.57, z: 1219.42, a: 2.49, mouth: { up: 0.6, foot: [-10.08, -3.05], front: [-5.7, -3.05], inside: [-5.7, -0.6], w: 2.28 } },
         { name: 'E', x: 4.36, z: 1196.54, a: 2.454 }, { name: 'F', x: -59.45, z: 1218.18, a: 1.237 },
       ],
       MR6: [{ name: 'C', u: 15.4, side: 1, out: 4.6, dir: 1 }, { name: 'A', u: 16, side: -1, out: 11.5, dir: 1 }],

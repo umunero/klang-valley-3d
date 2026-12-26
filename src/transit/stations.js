@@ -84,11 +84,13 @@ export class Stations {
     s.galleries = []; // to exits beyond the ends of the hall
     let r = L.long + 12;
     if (st.kind === 'under') {
-      s.exits = st.exits.map((e) => ({ ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI }));
+      // mouth: an entrance with its opening in the long side and a floor over the street, see bukitbintang/pintud.js.
+      s.exits = st.exits.map((e) => (e.mouth ? sideways(e, terrain) : { ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI }));
       for (const e of s.exits) {
         r = Math.max(r, Math.hypot(e.x - st.x, e.z - st.z) + 8);
         const c = Math.cos(e.a), q = Math.sin(e.a);
         this.tracks.keepClear(e.x - c * 6, e.z - q * 6, e.x + c * 5, e.z + q * 5, 8);
+        if (e.mouth) this.tracks.keepClear(e.x - c * 21, e.z - q * 21, e.x + c * 14, e.z + q * 14, 10);
         this.cutGround(e, c, q);
       }
     } else {
@@ -647,7 +649,8 @@ export class Stations {
       if (mine) {
         const wall = (x0, z0, x1, z1, lo, hi) => walls.push(...wp(x0, z0), ...wp(x1, z1), e.y + lo, e.y + hi);
         const station = { signs, part: (name) => PART[name === 'exit' ? `exit${Math.min(3, i)}` : name] }; // the boards of the station, not those of the file
-        mine.build({ b, g, signs: boards, move: at, wall, exit: e.name, station, color: s.color, plain: this.quality.plain, part: s.own.part, high: (x, z) => terrain.at(...wp(x, z)) - e.y });
+        const floor = (p) => { const q = p.map(([x, y, z]) => [...wp(x, z), e.y + y]); for (let k = 2; k < q.length; k++) floors.push(...q[0], ...q[k - 1], ...q[k]); };
+        mine.build({ b, g, signs: boards, move: at, wall, floor, exit: e.name, station, color: s.color, plain: this.quality.plain, part: s.own.part, high: (x, z) => terrain.at(...wp(x, z)) - e.y });
         continue;
       }
       // Glass box and roof.
@@ -693,6 +696,16 @@ const roomOf = (s) => (s.kind === 'under' ? s.own?.file.room : undefined);
 function spot(st, u, v, y, near = 1.3) {
   const [x, z] = toWorld(st, u, v);
   return { x, y, z, near };
+}
+
+// A place of an entrance, x down its stairs and z to the right, in the world.
+const besides = (e, [x, z]) => [e.x + Math.cos(e.a) * x - Math.sin(e.a) * z, e.z + Math.sin(e.a) * x + Math.cos(e.a) * z];
+
+// An entrance with its opening in the long side: people come out at the foot of its steps.
+function sideways(e, terrain) {
+  const [sx, sz] = besides(e, e.mouth.foot), y = terrain.at(e.x, e.z) + e.mouth.up;
+  const way = ['front', 'inside'].map((k) => { const [x, z] = besides(e, e.mouth[k]); return { x, y, z }; });
+  return { ...e, y, sx, sz, out: e.a + Math.PI, way };
 }
 
 const range = (from, to, step) => {

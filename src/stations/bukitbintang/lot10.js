@@ -62,7 +62,7 @@ const high = (h) => Y0 + h;
 const INSIDE = [33, 1278];
 
 // The outline of the map, from the south end of the steps to the north front.
-const LOT10 = [[30.9, 1341], [27.4, 1336.3], [19.7, 1321], [14.9, 1306], [14.6, 1301.9], [-0.2, 1257.9], [-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.6, 1233.8], [3.5, 1229], [7.1, 1225], [11.7, 1221], [28.2, 1208.6]];
+export const LOT10 = [[30.9, 1341], [27.4, 1336.3], [19.7, 1321], [14.9, 1306], [14.6, 1301.9], [-0.2, 1257.9], [-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.6, 1233.8], [3.5, 1229], [7.1, 1225], [11.7, 1221], [28.2, 1208.6]];
 // The north front and the corner, then the long west side with the folded metal and ISETAN.
 const UPPER = [[28.2, 1208.6], [11.7, 1221], [7.1, 1225], [3.5, 1229], [0.6, 1233.8], [-1.3, 1238.7], [-2, 1243.5], [-2.1, 1248.2], [-1.4, 1253.3], [-0.2, 1257.9], [8.2, 1283]];
 // The north front, the corner at the crossing (the round part that looks at the crossing) and the west side, in the order of UPPER.
@@ -141,13 +141,14 @@ function house(t) {
   // The screen and the name above the folded metal.
   screen(t, 'festive', [[-1.5, 1254.2], [0.8, 1260.7]], INSIDE, high(9), high(18.1), { out: 1.2, deep: 0.5, edge: 0.25, frame: DARK });
   screen(t, 'lot10Isetan', [[-0.4, 1255.6], [4, 1268.9]], INSIDE, high(25.4), high(29.6), { out: 1.5, deep: 0.3, edge: 0, frame: 0x2f8a68 });
-  // The name in red, bent like the wall, and a slanted roof of green glass over the door of the north front. The corner itself has its glass
+  // The name in red, bent like the wall, and a slanted roof of green glass over the door of the north front: high over Pintu D, as a photo
+  // of the owner shows it. The corner itself has its glass
   // front and its canopy band (`corner`).
   const name = (line) => screen(t, 'lot10', line, INSIDE, high(25.2), high(30.4), { out: 0.95, deep: 0.3, edge: 0, frame: 0x1b8a5d });
   name([[-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.2, 1234.6]]);
   name([[10.6, 1221.8], [26.4, 1210]]);
   for (const [p, q] of [[[7.1, 1225], [11.7, 1221]]]) {
-    const f = front(...outside([p, q], INSIDE, 0).line), c = [f.at(0, high(8.6), 0.5), f.at(f.long, high(6.8), 0.5), f.at(f.long + 1, high(5.6), 4.4), f.at(-1, high(6.8), 4.4)];
+    const f = front(...outside([p, q], INSIDE, 0).line), c = [f.at(0, high(13.6), 0.9), f.at(f.long, high(12.4), 0.9), f.at(f.long + 1, high(11.2), 4.4), f.at(-1, high(12.4), 4.4)];
     b.use(0x2f7d5c, KIND.glass, { night: 0.6, lit: 0.1 });
     flat(b, c, UP);
     flat(b, c, back(UP));

@@ -831,6 +831,9 @@ roof of the gate, Coach's golden fields with the big screen, the two flat canopi
 
 ## 13. Pintu D
 
+> **Out of date since 26 December 2026.** Two photos of the owner show that people do *not* walk in at the end towards Pavilion: the opening is in the
+> long side and faces Lot 10, and at that end is the lift. What is built now stands in [places/bukitbintang.md](../places/bukitbintang.md), row "Pintu D".
+
 The owner said that it was wrong. It was built new on 24 December and is in `main`: a long glass box beside Lot 10 at (3.57, 1219.42), turned by
 2.49. People walk in from the pavement at the end towards Pavilion, below a white roof (`porch`), and see the escalator and the stairs. The
 "floor" was the street, painted over the opening. In H7 of the overall handover it still stands as wrong. **So compare it once more.**
@@ -1252,7 +1255,7 @@ Not checked: `npm run check:devices`, a phone, the guide by hand in the game, th
 - `npm run check:devices` was **not** run for this branch, because other sessions worked on the same Mac. It has to be run before a pull request.
 - No phone, no Safari, no Firefox, no Windows for what is new on this branch.
 - The new bridges were looked at, but not walked with the guide from door to door after `79a74ff`.
-- Pintu D was not compared with photos again after it was built new.
+- Pintu D was built again after photos of the owner on 26 December 2026, see [13](#13-pintu-d).
 - Nobody but us has looked at the measured numbers. Two of the three measurings overlap at the bridge and at the station; there they agree within about 1 m.
 - Two cameras below the station were 2 to 4 m wrong: L_hbQ… in both measurings, WrIgh… in that of Lot 10. What hung on them was calculated again on 25 December and stands corrected
   here: the screens, PAYGOPLUS, KUAFOOD, the first-floor columns of Lot 10 and the painted columns of the station. The north half of Lot 10 ([5.3](#53-west-side-north-half-z-1240-to-1305))

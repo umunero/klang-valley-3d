@@ -61,6 +61,8 @@ game goes on with it at the next picture. Import only what needs no three.js, so
   0.15 m above it.
 - `entrances`: x runs down the stairs, z to the right, y = 0 is the ground at the exit. The stairs lie between x = -3.3 and 3.8
   and are there already, with low walls up to 4.5. `t.high(x, z)` is the height of the land.
+  `t.floor(corners)` makes a floor to walk on. An entrance whose opening is in its long side, over a floor higher than the street, has `mouth` in
+  `shared/stations.js` (Pintu D of Bukit Bintang): `up` (y = 0 is then that floor), `foot` of the steps, `front`, `inside`, `w`. The guide needs it.
 - `hall`: see below.
 - `room` and `shell`: along the platform, across it, and up from the rails, as in `shared/station.js`. For `room` `p` is the
   platform, `F` its floor, `R` the ceiling.

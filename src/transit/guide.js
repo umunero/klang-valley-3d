@@ -252,7 +252,19 @@ export class Guide {
     // Stairs going down are open at one end only: walk to that end first, then in.
     const mouth = this.ground(e.sx, e.sz);
     const stairs = { x: e.x, z: e.z, y: e.y };
+    if (e.mouth) return this.sideways(e, mouth, stairs);
     return this.away(mouth) < 3 || this.away(stairs) < 4 ? stairs : mouth;
+  }
+
+  // An entrance with its opening in the long side: up the steps, in, then to the stairs.
+  sideways({ x, y, z, a, way: [front, inside], mouth: { front: [u, v], w } }, foot, stairs) {
+    const { player } = this.game, c = Math.cos(a), s = Math.sin(a), dx = player.x - x, dz = player.z - z, along = dx * c + dz * s, across = dz * c - dx * s;
+    if (Math.abs(across) < w && along > u - 5 && along < 5) return stairs;
+    if (player.y > y - 0.1 && Math.abs(across - v) < 1.2 && Math.abs(along - u) < 2.6) return Math.abs(along - u) < 1.4 ? inside : front;
+    // On the steps, or in line with them. From beside them a low wall is in between: first to their foot.
+    const off = Math.abs(across - v), far = Math.abs(along - u);
+    if ((off < 0.3 && far < 6) || (off < 0.9 && far < 4 && player.y > this.ground(player.x, player.z).y + 0.12)) return front;
+    return foot;
   }
 
   goalOf({ to }) {
@@ -330,10 +342,11 @@ export class Guide {
 
   // Between the foot of the stairs of an exit and a place beside or behind them stands their wall: the point to get around its
   // end, or null.
-  corner({ sx, sz, out }, { x, z }) {
-    const c = Math.cos(out), s = Math.sin(out), dx = x - sx, dz = z - sz, side = Math.sign(dz * c - dx * s) || 1;
+  corner({ sx, sz, out, mouth }, { x, z }) {
+    // Where the opening is in the long side, only the side away from the house is free. The house is at the left of who comes out there.
+    const c = Math.cos(out), s = Math.sin(out), dx = x - sx, dz = z - sz, side = mouth ? 1 : Math.sign(dz * c - dx * s) || 1;
     if (dx * c + dz * s > -1) return null;
-    return { ...this.ground(sx - c * 0.5 - s * side * 2.6, sz - s * 0.5 + c * side * 2.6), near: 0.6, low: true };
+    return { ...this.ground(sx - c * 0.5 - s * side * (mouth ? 1.9 : 2.6), sz - s * 0.5 + c * side * (mouth ? 1.9 : 2.6)), near: 0.6, low: true };
   }
 
   // The entrances worth walking to. Where each platform has a hall of its own, the other ones lead astray.
