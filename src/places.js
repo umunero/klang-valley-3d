@@ -117,32 +117,77 @@ export class Places {
     return found;
   }
 
-  // A place to stand as close as possible. Roads are never inside buildings, so a spot that can be
-  // reached from a road in a straight line is outside too.
+  // How far one gets on a straight line over the ground, uphill and downhill, before there is a wall. 1: all the way. The walker
+  // steps over what is up to 45 cm high and is 1.75 m tall: not over a low wall, nor below one that hangs above the ground on a slope.
+  reach(ax, az, bx, bz) {
+    const { terrain, world: { solids } } = this.game, n = Math.ceil(Math.hypot(bx - ax, bz - az) / 5) || 1, dx = (bx - ax) / n, dz = (bz - az) / n;
+    for (let i = 0; i < n; i++) {
+      const x = ax + dx * i, z = az + dz * i, t = solids.clear(x, terrain.at(x, z) + 0.45, z, x + dx, terrain.at(x + dx, z + dz) + 0.45, z + dz, 1.3);
+      if (t < 1) return (i + t) / n;
+    }
+    return 1;
+  }
+
+  // Can one walk 500 m away from a place? Not out of a closed yard or a mall, and not from an island if the water counts.
+  // shut: the squares of 1.5 m that are known to be closed in. Those that it finds are added.
+  wayOut(x, z, water, shut) {
+    const { solids } = this.game.world, grid = 1.5, been = new Set(), todo = [];
+    const step = (ax, az, i, j) => {
+      const key = (i * 1e6 + j) * 2 + water, bx = i * grid, bz = j * grid;
+      if (been.has(key) || shut.has(key) || (water && solids.dry(ax, az, bx, bz) < 1) || this.reach(ax, az, bx, bz) < 1) return;
+      been.add(key);
+      todo.push([i, j]);
+    };
+    for (const i of [Math.floor(x / grid), Math.ceil(x / grid)]) for (const j of [Math.floor(z / grid), Math.ceil(z / grid)]) step(x, z, i, j);
+    while (todo.length) {
+      const [i, j] = todo.pop(), ax = i * grid, az = j * grid;
+      if (Math.hypot(ax - x, az - z) > 500) return true;
+      const a = ax < x ? -1 : 1, b = az < z ? -1 : 1; // the steps outward come last, because the last one is taken first
+      step(ax, az, i - a, j);
+      step(ax, az, i, j - b);
+      step(ax, az, i + a, j);
+      step(ax, az, i, j + b);
+    }
+    for (const key of been) shut.add(key);
+    return false;
+  }
+
+  // A place to stand as close as possible: on dry land, where one sees it from a road and can walk away. Some roads lie in a
+  // mall or in a closed yard. The way from the road counts a quarter: rather in front of a house than on the field behind it.
   free(x, z) {
-    const { solids } = this.game.world;
+    const { terrain, world: { solids } } = this.game;
     const near = [];
     this.roads(x, z, 260, (ax, az, bx, bz, half) => {
       const [px, pz] = closest(x, z, ax, az, bx, bz);
       near.push({ px, pz, half, d: Math.hypot(px - x, pz - z), turn: Math.atan2(bz - az, bx - ax) });
     });
     near.sort((a, b) => a.d - b.d);
+    const shut = new Set();
     let best = null;
-    for (const r of near.slice(0, 40)) {
-      if (best && best.away <= Math.max(0, r.d - r.half - 40)) break;
-      const y = this.game.terrain.at(r.px, r.pz) + 1;
-      const t = r.d > 0.1 ? Math.min(solids.clear(r.px, y, r.pz, x, this.game.terrain.at(x, z) + 1, z), solids.dry(r.px, r.pz, x, z)) : 1;
-      // Beside the road rather than on it, not against a wall. And on the road rather than in the water.
-      const s = clamp(t * r.d - (t < 1 ? 1.4 : 0), Math.min(r.half + 0.9, r.d || 1), r.d);
-      const k = r.d > 0.1 ? s / r.d : 0;
-      const p = solids.push(r.px + (x - r.px) * k, r.pz + (z - r.pz) * k, 0.5, y - 0.6, y + 0.8, { x: r.px, z: r.pz });
-      const away = Math.hypot(p.x - x, p.z - z);
-      if (!best || away < best.away - 0.5) best = { x: p.x, z: p.z, away, turn: r.turn };
-      if (t === 1 && away < 1) break;
+    for (const r of near) {
+      if (best && best.cost <= r.d / 4) break; // from there it cannot get better
+      const seen = r.d > 0.1 ? this.reach(r.px, r.pz, x, z) : 1, dry = solids.dry(r.px, r.pz, x, z);
+      // Beside the road rather than on it. But not against a wall, and not behind the one of a house that stands close to the road.
+      const stand = (open) => {
+        const least = open < 1 ? open * r.d - 0.5 : r.d || 1;
+        const s = clamp(open * r.d - (open < 1 ? 1.4 : 0), Math.min(r.half + 0.9, least), r.d), k = r.d > 0.1 ? s / r.d : 0;
+        const px = r.px + (x - r.px) * k, pz = r.pz + (z - r.pz) * k, y = terrain.at(px, pz);
+        return solids.push(px, pz, 0.5, y + 0.4, y + 1.8);
+      };
+      // As far as one sees, also on the other bank of a river. Or on this side of the water, or on the road
+      for (const open of [seen, Math.min(seen, dry), 0]) {
+        const p = stand(open);
+        let cost = Math.hypot(p.x - x, p.z - z) + Math.hypot(p.x - r.px, p.z - r.pz) / 4;
+        if ((best && cost >= best.cost) || solids.wet(p.x, p.z)) continue;
+        // Shut in, or on an island: only where there is nothing else. But an island with this street on it has a bridge
+        if (!this.wayOut(p.x, p.z, open > dry, shut)) cost += 1000;
+        if (!best || cost < best.cost) best = { x: p.x, z: p.z, cost, turn: r.turn };
+      }
     }
-    // Far from every street, or beside one that leads high over a lake, they may still be in the water: then to its bank.
-    const spot = best ?? { x, z, turn: 0 };
-    return solids.bank(spot.x, spot.z) ?? spot;
+    if (best) return best;
+    // Far from every street, or all of them lead high over a lake: then to the nearest bank
+    const { px, pz } = near[0] ?? { px: x, pz: z };
+    return solids.bank(x, z) ?? solids.bank(px, pz) ?? { x, z, turn: 0 };
   }
 }
 

@@ -198,9 +198,12 @@ export class Solids {
       for (let i = 0; i < e.length; i += 4) {
         const ax = e[i] + t.ox, az = e[i + 1] + t.oz, dx = e[i + 2] - e[i], dz = e[i + 3] - e[i + 1], l = Math.hypot(dx, dz);
         const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (l * l))), px = ax + dx * k, pz = az + dz * k, far = Math.hypot(px - x, pz - z);
-        if (far >= best || this.wet(px - dz / l, pz + dx / l)) continue; // or there is only a narrow strip of land
+        if (far >= best) continue;
+        const sx = px - dz / l, sz = pz + dx / l, y = this.world.terrain.at(sx, sz) + 1;
+        // Only a narrow strip of land there, or a house or the rail of a bridge. Many a wall stands right on the edge
+        if (this.wet(sx, sz) || this.clear(px + (dz / l) * 0.05, y, pz - (dx / l) * 0.05, sx, y, sz) < 1) continue;
         best = far;
-        spot = { x: px - dz / l, z: pz + dx / l, turn: Math.atan2(-dx, dz) };
+        spot = { x: sx, z: sz, turn: Math.atan2(-dx, dz) };
       }
     }
     return spot;
@@ -239,8 +242,8 @@ export class Solids {
     return { x, z, hit };
   }
 
-  // How far along a line you get before a wall is in the way, 0 to 1.
-  clear(x0, y0, z0, x1, y1, z1) {
+  // How far along a line you get before a wall is in the way, 0 to 1. tall: so many metres above the line have to be free, too.
+  clear(x0, y0, z0, x1, y1, z1, tall = 0) {
     let best = 1;
     const dx = x1 - x0, dz = z1 - z0, dy = y1 - y0;
     const l = Math.hypot(dx, dz);
@@ -253,7 +256,7 @@ export class Solids {
       const s = ((ax - x0) * dz - (az - z0) * dx) / det;
       if (t < 0 || t >= best || s < 0 || s > 1) return;
       const y = y0 + dy * t;
-      if (y > lo && y < hi) best = t;
+      if (y + tall > lo && y < hi) best = t;
     };
     for (let i = 0; i < steps; i++) {
       const t = (i + 0.5) / steps;

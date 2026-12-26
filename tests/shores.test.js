@@ -775,6 +775,8 @@ test('high above the water and below the ground it stops nobody', () => {
   assert.ok(!hit(-8), 'in a station below it');
 });
 
+const jumped = (game, x, z) => Object.assign(Object.create(Places.prototype), { game }).free(x, z);
+
 test('who jumps to a place in a lake comes out beside it', () => {
   const t = tiles.get(tileKey(0, 0)), x = PARK.x + Math.cos(PARK.turn) * 25, z = PARK.z + Math.sin(PARK.turn) * 25, edges = [], pts = [];
   assert.ok(wet(x, z), 'the place is in the lake');
@@ -785,18 +787,22 @@ test('who jumps to a place in a lake comes out beside it', () => {
     for (let i = 0; i < e.n; i++) pts.push(e.pts[i * 2] + t.ox, e.pts[i * 2 + 1] + t.oz, 0);
   }
   world.nearTiles = () => [{ ox: t.ox, oz: t.oz, graph: { edges, pts }, names: t.names }];
-  const spot = Places.prototype.free.call({ game: { terrain, world }, roads: Places.prototype.roads }, x, z);
+  const spot = jumped({ terrain, world }, x, z);
   assert.ok(!wet(spot.x, spot.z), `they stand in the water at ${place(spot.x, spot.z)}`);
   assert.ok(Math.hypot(spot.x - x, spot.z - z) < 90, `they stand ${Math.hypot(spot.x - x, spot.z - z).toFixed(0)} m away`);
 });
 
-// Where somebody stands who jumps to a place. A path, 3 m wide, along z = 50, or none, and a lake; walls as in walls.js.
-function jumpTo(x, z, water, { path = true, walls = [] } = {}) {
-  const shores = indexShores(shoresOf({ roads: [], rivers: [], areas: [water].flat() })), graph = path ? { edges: [0, 0, ROAD.path, 0, 1, 30, 0, 0, 2], pts: [0, 50, 0, 100, 50, 0] } : { edges: [], pts: [] };
-  const city = { terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores, walls: indexWalls(walls) }]]), nearTiles: () => [{ ox: 0, oz: 0, graph, names: [] }] };
+// Where somebody stands who jumps to a place. Paths, 3 m wide, each from one point to another, and a lake or several; walls as in walls.js.
+function jumpTo(x, z, water, { paths = [[0, 50, 100, 50]], walls = [], ground = flat } = {}) {
+  const shores = indexShores(shoresOf({ roads: [], rivers: [], areas: [water].flat() })), pts = paths.flatMap(([ax, az, bx, bz]) => [ax, az, 0, bx, bz, 0]);
+  const graph = { edges: paths.flatMap((_, i) => [0, 0, ROAD.path, 0, 1, 30, 0, i * 2, 2]), pts };
+  const city = { terrain: ground, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores, walls: indexWalls(walls) }]]), nearTiles: () => [{ ox: 0, oz: 0, graph, names: [] }] };
   city.solids = new Solids(city);
-  return Places.prototype.free.call({ game: { terrain: flat, world: city }, roads: Places.prototype.roads }, x, z);
+  return jumped({ terrain: ground, world: city }, x, z);
 }
+
+// The four walls of a house or a yard
+const box = (x0, z0, x1, z1, y0 = 0, y1 = 3) => [[x0, z0, x1, z0], [x0, z1, x1, z1], [x0, z0, x0, z1], [x1, z0, x1, z1]].flatMap((wall) => [...wall, y0, y1]);
 
 test('who jumps to a place in the water stands on the bank, also where it is close to the street', () => {
   for (let gap = 0.1; gap < 4; gap += 0.1) {
@@ -815,22 +821,191 @@ test('who jumps to a place behind a wall is not pushed into the water beside it'
   }
 });
 
+test('who jumps to a place on the other bank of a river stands there, also when every street is on this side', () => {
+  const river = lake(-10, 55, 110, 65);
+  for (let z = 66; z < 90; z += 4) {
+    const spot = jumpTo(50, z, river);
+    assert.ok(Math.hypot(spot.x - 50, spot.z - z) < 1, `to 50, ${z}: they stand at ${place(spot.x, spot.z)}`);
+  }
+  // And in front of the wall of a house there. On this side only when there is no room between it and the water
+  for (let wall = 65.2; wall < 74; wall += 0.4) {
+    const { z } = jumpTo(50, 75, river, { walls: [-10, wall, 110, wall, 0, 3] });
+    assert.ok(z < 55 || (z > 65 && z < wall), `a wall at ${wall.toFixed(1)}: they stand at ${z.toFixed(1)}`);
+    if (wall > 67) assert.ok(z > 65, `a wall at ${wall.toFixed(1)}: they stand on the wrong side, at ${z.toFixed(1)}`);
+  }
+});
+
+test('who jumps to a house close to the street stands in front of it, not behind its wall', () => {
+  // The middle of the path of jumpTo() is at z = 50. It is 3 m wide
+  for (let wall = 50.2; wall < 56; wall += 0.1) {
+    const { z } = jumpTo(50, 60, [], { walls: [-10, wall, 110, wall, 0, 3] });
+    assert.ok(z < wall && z > 49, `a wall at ${wall.toFixed(1)}: they stand at ${z.toFixed(1)}`);
+    if (wall > 53) assert.ok(z > 52, `a wall at ${wall.toFixed(1)}: they stand on the path, at ${z.toFixed(1)}`);
+  }
+});
+
+test('who jumps to an island stands at the side of the lake, where one can walk on, but on an island with a bridge they stand there', () => {
+  // A lake with an island of 12 by 12 m
+  const pond = { kind: AREA.water, rings: [[30, 55, 70, 55, 70, 95, 30, 95], [44, 69, 56, 69, 56, 81, 44, 81]].map((r) => Float32Array.from(r)) }, path = [0, 50, 100, 50];
+  for (const [x, z] of [[50, 75], [46, 71], [55, 80]]) {
+    const without = jumpTo(x, z, pond), over = jumpTo(x, z, pond, { paths: [path, [50, 50, 50, 75]] });
+    assert.ok(without.z < 55, `to ${x}, ${z}: they stand at ${place(without.x, without.z)}`);
+    assert.ok(Math.hypot(over.x - x, over.z - z) < 1, `to ${x}, ${z}, with a bridge: they stand at ${place(over.x, over.z)}`);
+  }
+  // A long island. Its bridge is at the other end, farther away than the street on this side
+  const long = { kind: AREA.water, rings: [[30, 55, 70, 55, 70, 150, 30, 150], [44, 60, 56, 60, 56, 140, 44, 140]].map((r) => Float32Array.from(r)) };
+  const far = jumpTo(50, 72, long, { paths: [path, [50, 100, 50, 200]] });
+  assert.ok(Math.hypot(far.x - 50, far.z - 72) < 1, `with a bridge at the other end: at ${place(far.x, far.z)}`);
+});
+
+test('who jumps over a river into a yard stands there only when there is a way out of it', () => {
+  // The yard has walls in the west and in the east, and the river in the north
+  const river = lake(-10, 55, 110, 65), sides = [40, 65, 40, 80, 0, 3, 60, 65, 60, 80, 0, 3], open = jumpTo(50, 72, river, { walls: sides }), shut = jumpTo(50, 72, river, { walls: [...sides, 40, 80, 60, 80, 0, 3] });
+  assert.ok(Math.hypot(open.x - 50, open.z - 72) < 1, `with a way out: at ${place(open.x, open.z)}`);
+  assert.ok(shut.z < 55, `shut in at ${place(shut.x, shut.z)}`);
+  // Only a gap in one corner
+  for (const [a, b] of [[44, 60], [40, 56]]) {
+    const { x, z } = jumpTo(50, 72, river, { walls: [...sides, a, 80, b, 80, 0, 3] });
+    assert.ok(Math.hypot(x - 50, z - 72) < 1, `a wall from ${a} to ${b}: at ${place(x, z)}`);
+  }
+});
+
+test('who jumps to a closed yard with a path inside stands outside of it, where one can walk on', () => {
+  const yard = box(40, 60, 60, 80), inside = [45, 70, 55, 70], street = [0, 50, 100, 50];
+  for (const [x, z] of [[50, 70], [44, 64], [57, 78]]) {
+    const spot = jumpTo(x, z, [], { paths: [inside, street], walls: yard });
+    assert.ok(spot.z < 60 && spot.z > 49, `to ${x}, ${z}: they stand at ${place(spot.x, spot.z)}`);
+    // Without a street outside there is nothing else
+    const only = jumpTo(x, z, [], { paths: [inside], walls: yard });
+    assert.ok(Math.hypot(only.x - x, only.z - z) < 1, `to ${x}, ${z}, no street outside: they stand at ${place(only.x, only.z)}`);
+  }
+  // A house in the yard: then in front of it
+  const { z } = jumpTo(50, 74, [], { paths: [[45, 65, 55, 65]], walls: [...yard, ...box(45, 70, 55, 78)] });
+  assert.ok(z > 60 && z < 70, `in the house, at ${z.toFixed(1)}`);
+});
+
+test('a yard is closed, too, when its wall is only 70 cm high or ends 95 cm above the ground', () => {
+  // Where the ground falls along a house, the lower edge of its wall hangs above it. Nobody gets through there
+  for (const [y0, y1] of [[0, 0.7], [0.95, 3]]) {
+    const { x, z } = jumpTo(50, 72, [], { paths: [[45, 70, 55, 70], [0, 50, 100, 50]], walls: box(40, 60, 60, 80, y0, y1) });
+    assert.ok(z < 60 && z > 49, `a wall from ${y0} to ${y1} m: they stand at ${place(x, z)}`);
+  }
+});
+
+test('who jumps to a yard stands in it when there is a way out, also one around a corner and back past the yard', () => {
+  const walls = [[40, 60, 60, 60], [40, 60, 40, 86], [60, 60, 60, 80], [40, 80, 56, 80], [40, 86, 70, 86], [70, 50, 70, 86]], paths = [[45, 70, 55, 70], [0, 40, 100, 40]];
+  // Once more with x and z the other way round
+  for (const turn of [(line) => line, ([a, b, c, d]) => [b, a, d, c]]) {
+    const [x, z] = turn([50, 70, 0, 0]), spot = jumpTo(x, z, [], { paths: paths.map(turn), walls: walls.flatMap((wall) => [...turn(wall), 0, 3]) });
+    assert.ok(Math.hypot(spot.x - x, spot.z - z) < 1, `to ${x}, ${z}: they stand at ${place(spot.x, spot.z)}`);
+  }
+});
+
+test('who jumps into a big mall stands in front of it, and it is searched only once, however many corridors it has', () => {
+  // 140 by 100 m, without a door, and with 180 pieces of corridors. The street is 5 m in front of it
+  const mall = box(-20, 55, 120, 155), street = [-150, 50, 250, 50], corridors = Array.from({ length: 180 }, (_, i) => [-10 + (i % 2) * 60, 60 + i / 2, 50 + (i % 2) * 60, 60 + i / 2]);
+  const { clear } = Solids.prototype;
+  let looks = 0;
+  Solids.prototype.clear = function (...line) {
+    looks++;
+    return clear.apply(this, line);
+  };
+  try {
+    for (const [x, z] of [[50, 58], [50, 105], [-15, 150]]) {
+      looks = 0;
+      const spot = jumpTo(x, z, [], { paths: [street, ...corridors], walls: mall });
+      assert.ok(spot.z < 55 && spot.z > 49, `to ${x}, ${z}: they stand at ${place(spot.x, spot.z)}`);
+      // Its floor has 6,200 squares of 1.5 by 1.5 m, with four sides each
+      assert.ok(looks < 30000, `to ${x}, ${z}: ${looks} looks`);
+    }
+  } finally {
+    Solids.prototype.clear = clear;
+  }
+});
+
+test('who jumps into a very long building stands outside of it, too', () => {
+  // The satellite building of KLIA is more than 400 m long
+  const { x, z } = jumpTo(20, 70, [], { paths: [[10, 70, 410, 70], [0, 50, 420, 50]], walls: box(0, 60, 420, 80) });
+  assert.ok(z < 60 && z > 49, `they stand at ${place(x, z)}`);
+});
+
+test('who jumps to a place behind a wall stands there if one can see it from another street, also from one far away', () => {
+  for (const [z, wall, other] of [[55, 52.8, 60], [85, 55, 165]]) {
+    const spot = jumpTo(50, z, [], { paths: [[0, 50, 100, 50], [0, other, 100, other]], walls: [-10, wall, 110, wall, 0, 3] });
+    assert.ok(Math.hypot(spot.x - 50, spot.z - z) < 1, `to 50, ${z}: they stand at ${place(spot.x, spot.z)}`);
+  }
+  // A yard that is open in the east, where one street is. Between that street and the place is a wall. Through a gap in the north
+  // one sees the place from the end of a street farther away
+  const yard = [0, 20, 26, 20, 0, 3, 31, 20, 100, 20, 0, 3, 0, 20, 0, 80, 0, 3, 0, 80, 100, 80, 0, 3, 50, 30, 50, 70, 0, 3];
+  const spot = jumpTo(38, 50, [], { paths: [[110, 0, 110, 100], [-60, -40, 10, -40]], walls: yard });
+  assert.ok(Math.hypot(spot.x - 38, spot.z - 50) < 1, `in the yard: at ${place(spot.x, spot.z)}`);
+});
+
+test('who jumps to a house stands in front of it at the street, not on the field behind it, also where that is a little nearer', () => {
+  const house = box(20, 55, 80, 75);
+  for (const [back, last] of [[90, 66], [150, 72]]) for (let z = 60; z <= last; z += 1) {
+    const spot = jumpTo(50, z, [], { paths: [[0, 50, 100, 50], [0, back, 100, back]], walls: house });
+    assert.ok(spot.z < 55, `to 50, ${z}, another street at z = ${back}: they stand at ${place(spot.x, spot.z)}`);
+  }
+});
+
+test('who jumps to a house on a hill stands outside of it', () => {
+  // The ground rises by 6 m from the path on, and in the house it is 2 m lower again. A straight line from the path into the house leads below
+  // its wall at z = 92
+  const ground = { at: (x, z) => (z < 50 ? 0 : z < 60 ? (z - 50) * 0.6 : z < 93 ? 6 : 4) };
+  const inside = jumpTo(50, 100, [], { ground, walls: box(20, 92, 80, 108, 5, 12) });
+  assert.ok(inside.z < 92 && inside.z > 89, `at ${inside.z.toFixed(1)}`);
+  const beside = jumpTo(50, 91.8, [], { ground, walls: box(20, 92, 80, 108, 5, 12) });
+  assert.ok(beside.z < 91.55, `only ${(92 - beside.z).toFixed(2)} m from the wall`);
+  // The same house close to the edge of the hill
+  const edge = jumpTo(50, 70, [], { ground: { at: (x, z) => ground.at(x, z < 62.5 ? z : 100) }, walls: box(20, 62, 80, 78, 5, 12) });
+  assert.ok(edge.z < 62 && edge.z > 59, `at the edge of the hill: at ${edge.z.toFixed(1)}`);
+});
+
+test('where there is no room between a pool and a house, who jumps there stands in front of them', () => {
+  const { x, z } = jumpTo(50, 60, lake(47, 55, 49.9, 90), { walls: box(50.3, 55, 58, 65) });
+  assert.ok(z < 55 && Math.abs(x - 50) < 2, `at ${place(x, z)}`);
+});
+
 test('who jumps to a place beside a road high above the water stands on the bank', () => {
   // The path of jumpTo() from x = 0 to 100 leads through this lake: such a road stands on columns
   for (let x = 25; x <= 75; x += 10) for (let z = 12; z <= 88; z += 4) {
     const spot = jumpTo(x, z, lake(20, 30, 80, 70));
     assert.ok(spot.x <= 20 || spot.x >= 80 || spot.z <= 30 || spot.z >= 70, `to ${x}, ${z}: they stand at ${place(spot.x, spot.z)}`);
+    const away = Math.hypot(spot.x - x, spot.z - z), least = Math.max(0, Math.min(x - 20, 80 - x, z - 30, 70 - z));
+    assert.ok(away < least + 1.1, `to ${x}, ${z}: ${away.toFixed(1)} m away, the nearest bank is ${least} m away`);
   }
 });
 
+test('who jumps to a place in the water beside a house stands outside of the house', () => {
+  // A house stands at the northern side of this lake, 30 or 70 cm from the water
+  for (const front of [29.7, 29.3]) for (const deep of [0.8, 3, 8]) for (let x = 38; x <= 62; x += 2) {
+    const back = front - deep, spot = jumpTo(x, 34, lake(20, 30, 80, 70), { walls: box(40, back, 60, front) });
+    assert.ok(spot.x < 40 || spot.x > 60 || spot.z > front || spot.z < back, `to ${x}, 34: in the house at ${place(spot.x, spot.z)}, ${deep} m deep`);
+    assert.ok(spot.x <= 20 || spot.x >= 80 || spot.z <= 30 || spot.z >= 70, `to ${x}, 34: in the water at ${place(spot.x, spot.z)}`);
+  }
+  // The wall of this house and the side of the lake are the same line, in every direction
+  for (let turn = 0.03; turn < 6.28; turn += 0.13) {
+    const at = (x, z) => [500 + Math.cos(turn) * x - Math.sin(turn) * z, 500 + Math.sin(turn) * x + Math.cos(turn) * z], corners = [[-10, 0], [10, 0], [10, -8], [-10, -8]].map(([x, z]) => at(x, z));
+    const house = corners.flatMap((c, i) => [...c, ...corners[(i + 1) % 4], 0, 3]), pond = { kind: AREA.water, rings: [Float32Array.from([at(-10, 0), at(10, 0), at(10, 40), at(-10, 40)].flat())] };
+    for (const x of [-7.3, -2.1, 0.6, 5]) {
+      const spot = jumpTo(...at(x, 1.3), pond, { paths: [], walls: house });
+      assert.ok(!within([corners.flat()], spot.x, spot.z), `in the house at ${place(spot.x, spot.z)}, turned by ${turn.toFixed(2)}`);
+    }
+  }
+  // The place is inside of a house whose wall stands at the water. The road leads high over it
+  const { z } = jumpTo(50, 76, lake(20, 30, 80, 70), { walls: [-10, 70.3, 110, 70.3, 0, 3] });
+  assert.ok(z < 70, `in the house, at ${z.toFixed(1)}`);
+});
+
 test('who jumps into a lake far from every street stands at the nearest bank', () => {
-  const spot = jumpTo(430, 500, lake(300, 300, 800, 800), { path: false });
+  const spot = jumpTo(430, 500, lake(300, 300, 800, 800), { paths: [] });
   assert.ok(spot.x < 299.6 && spot.x > 298 && Math.abs(spot.z - 500) < 1, `at ${spot.x.toFixed(1)}, ${spot.z.toFixed(1)}`);
   assert.ok(Math.cos(spot.turn) > 0.99, 'and looks at the lake');
   // Two lakes with only 5 cm of land between them in the west: that is no bank
-  const next = jumpTo(430, 500, [lake(300, 300, 800, 800), lake(290, 300, 299.95, 800)], { path: false });
+  const next = jumpTo(430, 500, [lake(300, 300, 800, 800), lake(290, 300, 299.95, 800)], { paths: [] });
   assert.ok(next.x < 289.6 && next.x > 288, `not between two lakes, at ${next.x.toFixed(1)}`);
-  const dry = jumpTo(200, 500, lake(300, 300, 800, 800), { path: false });
+  const dry = jumpTo(200, 500, lake(300, 300, 800, 800), { paths: [] });
   assert.deepEqual([dry.x, dry.z], [200, 500], 'on the land it is the place itself');
 });
 
