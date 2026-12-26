@@ -65,9 +65,15 @@ const beside = (platform, door) => { const [x, z] = toWorld(st, s.edges[platform
 const street = (e, d) => { const p = { x: e.sx + Math.cos(e.out) * d, z: e.sz + Math.sin(e.out) * d }; return { ...p, y: terrain.at(p.x, p.z) }; };
 
 test('every place in the station is reached from every other', () => {
-  for (const goal of Object.keys(passage.plan.goals)) {
-    const { seconds } = passage.to(goal);
-    assert.deepEqual(passage.points.filter((p) => seconds[p.i] === Infinity).map((p) => p.id), [], goal);
+  const { goals } = passage.plan;
+  for (const goal of Object.keys(goals)) {
+    const { seconds } = passage.to(goal), lost = passage.points.filter((p) => seconds[p.i] === Infinity).map((p) => p.id);
+    // No way leads past a ticket machine to somewhere else. Whoever stands there is led on by the other points of the hall.
+    assert.deepEqual(lost, goal === 'shop' ? [] : goals.shop, goal);
+  }
+  for (const id of goals.shop) for (const goal of Object.keys(goals)) {
+    const { x, y, z } = passage.at.get(id), part = passage.part(x, y + 0.1, z), on = passage.first(part, goal, x, y, z, (p) => solids.clear(x, y + 0.5, z, p.x, p.y + 0.5, p.z) === 1);
+    assert.ok(goal === 'shop' ? on.id === id : passage.to(goal).seconds[on.i] < Infinity && solids.clear(x, y + 0.5, z, on.x, on.y + 0.5, on.z) === 1, `from ${id} to ${goal}`);
   }
 });
 
@@ -121,6 +127,51 @@ for (const platform of [0, 1]) {
     }
   });
 }
+
+test('on the way of the guide through the hall nothing stands that somebody bumps into', () => {
+  s.world.underground = true;
+  const bad = new Set();
+  for (const goal of Object.keys(passage.plan.goals)) for (const p of passage.points) {
+    const q = passage.points[passage.to(goal).next[p.i]];
+    if (q && Math.abs(p.y - q.y) < 0.1 && solids.sweep(p.x, p.y + 0.9, p.z, q.x, q.y + 0.9, q.z, 0.28) < 1) bad.add(`${p.id} (${where(p)}) to ${q.id} (${where(q)})`);
+  }
+  assert.deepEqual([...bad], []);
+});
+
+// Nobody walks along a line. These sway by some 13 degrees, always in the same way, so the test is the same every time.
+test('who does not walk quite straight is not sent back and forth, and arrives', async () => {
+  let seed = 3, back = 0, walks = 0;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, dt = 1 / 15;
+  for (const [exit, e] of s.exits.entries()) for (const platform of [0, 1]) for (const door of [undefined, 1, 8, 14]) {
+    const out = door !== undefined, from = out ? beside(platform, door) : street(e, 4), game = play(from, [], city), { guide, player, travel } = game;
+    const done = out ? () => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3 : () => travel.at?.on && travel.at.platform === platform;
+    s.world.underground = out;
+    if (out) travel.room = s;
+    travel.update(dt);
+    guide.start(legsOf(s, exit, platform, out));
+    let sway = 0, last = null, n = 0;
+    const shown = new Set();
+    for (; n < 200 / dt; n++) {
+      travel.update(dt);
+      await null;
+      await null;
+      guide.update(dt);
+      if (done()) break;
+      const { target } = guide, d = Math.hypot(target.x - player.x, target.z - player.z);
+      if (target !== last && passage.points.includes(target)) {
+        if (shown.has(target) && passage.points.includes(last)) back++;
+        shown.add(target);
+      }
+      last = target;
+      sway += (((random() * 2 - 1) * 0.5) / Math.sqrt(dt) - sway * 0.8) * dt;
+      player.walk(dt, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - target.x, player.z - target.z) + (d > 1 ? sway : 0), { solids, limit: game.limit });
+      travel.after();
+    }
+    assert.ok(n < 200 / dt, `Pintu ${e.name}, platform ${2 - platform}, ${out ? `out from door ${door}` : 'in'}: does not arrive, ${where(player)}: ${guide.text}`);
+    walks++;
+  }
+  assert.ok(back < walks, `${back} times back to an earlier point in ${walks} walks`);
+});
 
 // Somebody who is in the station already and wants a train there.
 const onto = (platform) => { const { legs, ...rest } = legsOf(s, 0, platform, false); return { ...rest, legs: legs.slice(1) }; };

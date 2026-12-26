@@ -22,17 +22,28 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 
 > **26 December 2026, 12:22: the repository is public.** The owner wants to go on with **Claude in the cloud**. What such a session has to know stands in
 > [CLAUDE.md](../CLAUDE.md#in-the-cloud). The sessions on the Surface, the Mac and the PC rest since 09:45 ("stop all") until the owner says something else.
-> On the PC one more session has 17 changed files that are not on GitHub (`machines-before-gates`): it has to push them, or they are only there.
+> The work of one more session on the PC is on GitHub now, too, as the branch `machines-before-gates`. Nobody has checked or joined it yet.
 
 > **The first job, before everything else on this page: the MRT station Bukit Bintang (KG18A), inside.** [Issue 61](https://github.com/umunero/klang-valley-3d/issues/61),
 > [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65).
 >
 > - On 25 December the owner said: "the mrt bukit bintang station inside all wrong". It was built anew. On 26 December the owner walked through the new one (`a0e79e8`, on the private
 >   page) and said: **"Still wrong".**
-> - **What exactly is wrong is not known yet.** The owner gets a sheet with 18 numbered pictures of the station and can answer with the numbers. The answer will stand here. Until then
->   do not guess, and build nothing new there.
-> - **All parts from all three devices lie together on the branch `bukitbintang-mrt`.** Begin there, not at `main`. All 1,321 tests pass, the build is good, and with the guide one comes in
->   and out through the new Pintu C.
+> - **First answer of the owner, 26 December 2026: Pintu D in the street, at Lot 10, was not like the real one.** Built new after two photos of the owner and a plan that
+>   they approved: the opening faces Lot 10, high floor with steps, the lift in the end towards Pavilion with a ramp, one roof over all of it. The owner looked at it on the private page: **"Pintu D is right".**
+>   The lift can only be seen, nobody rides in it.
+> - **Second answer, the same day: "the distance between pintu d and lot 10 wrong", there has to be plenty of place.** Measured in photos: 7.3 m from wall to wall, in the game it was 3.9 m, see
+>   [the numbers](handover/bukitbintang.md#the-passage-to-lot-10-measured-on-26-december-2026). The owner approved a simple plan (**"Plan 6 OK, build it"**), and it is built: Pintu D stays, the
+>   north wall of Lot 10 stands 3.4 m further back with its door and its round corner, 5.8 m are free before the high floor, and the ground is of pink and dark stone.
+>   The owner looked at it on the private page on the same day: **"Distance is right".** Not touched, because the plan does not have it: the high floor is 1 m deeper in reality, and
+>   between the end of Lot 10 and Fahrenheit 88 there is only bare ground and grass.
+> - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
+> - **Third answer, the same day: "mrt station is good".** So the station is right, inside too. Build nothing new there without a word of the owner.
+> - **Open: does it go into `main`?** That is the owner's decision, nobody has said yes yet.
+> - With it came a question: "but the size, is the avatar very tall?" Measured, with two ways to change it: [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner chooses.
+> - **Everything lies together on the branch `main-q0kjph`:** the parts from all three devices (`bukitbintang-mrt`), the two repairs above, and since 26 December also the newest `main` with the
+>   ticket machines before the gates (pull request 66). The arrow stops at the machines of the new hall, too. All 1,434 tests pass, the build is
+>   good. Begin there, not at `main`.
 > - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in
 >   `docs/places/bukitbintang-mrt.md`, both on that branch.
 > - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.

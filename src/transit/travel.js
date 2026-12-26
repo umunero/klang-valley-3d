@@ -60,6 +60,7 @@ export class Travel {
       this.entrance();
       if (at?.hall) this.changeHint(at.s);
     } else if (this.room) this.lifts();
+    if (foot.part || this.room) this.hall.pass();
     if (foot.part?.change) this.changeHint(foot.station);
     if (at?.on) {
       const near = this.nearEdge(at);
@@ -176,16 +177,26 @@ export class Travel {
   async goDown(s, exit) {
     const { game } = this;
     let level = 0;
+    // Where the way from every exit is built, one walks on from the foot of these stairs to either platform. There and in a hall the pictures
+    // come up where the machines and the gates stand, see Hall.pass().
+    const foot = s.passage?.plan.starts[`o${exit}`];
+    if (foot) return game.fade(() => this.enterHall(s, foot), s.name);
+    if (this.hall.of(s)) return this.hall.enter(s, exit);
     game.busy = true;
     await game.gates?.('in');
-    // Where the way from every exit is built, one walks on from the foot of these stairs to either platform.
-    const foot = s.passage?.plan.starts[`o${exit}`];
-    if (foot) return (game.busy = false), game.fade(() => this.enterHall(s, foot), s.name);
-    if (this.hall.of(s)) return (game.busy = false), this.hall.enter(s, exit);
     if (s.st.stacked) level = await this.whichTrain(s);
     game.busy = false;
     if (level < 0) return this.goUp(s, 0);
     return game.fade(() => (s.passage ? this.enterHall(s) : this.placeBelow(s, level)), s.name);
+  }
+
+  // The lesson shows what to do at a machine or at the gates of a station. Often there is nothing, and then nobody has to stand still.
+  async show(way, station) {
+    const { game } = this, shown = game.gates?.(way, station);
+    if (!shown) return;
+    game.busy = true;
+    await shown;
+    game.busy = false;
   }
 
   // Asks for one of the two platforms of a station by its trains. -1 for none.

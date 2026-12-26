@@ -15,7 +15,7 @@ import { strips } from '../hall/strips.js';
 import { wayUp } from '../hall/ways.js';
 import { BESIDE, END as UNDER, stairSide, through } from './pintuc.js';
 import { GLASS, board, standing } from '../parts.js';
-import { BLACK, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, GUIDE, HALL, HALL_RED, HALL_WALL, LIFT, OPENINGS, RED, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STAIR_C, STREET } from './plan.js';
+import { BLACK, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, GUIDE, HALL, HALL_RED, HALL_WALL, LIFT, OPENINGS, RED, ROPES, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STAIR_C, STREET } from './plan.js';
 import { railing } from './shaft.js';
 import { LISTS as STATIONS } from './signs.js';
 import { sideStair } from './sidestair.js';
@@ -548,7 +548,7 @@ function* things(t) {
   yield* ending(t);
   b.use(0x1d4fa6, KIND.cloth, { lit: LIT });
   flat(b, [[-86.4, 3.2], [-81, 3.2], [-81, 5.8], [-86.4, 5.8]].map(([u, v]) => [u, F + 0.012, v]), UP);
-  posts(t, F, [[-80.8, 5.6], [-80.8, 3], [-83.7, 3], [-86.6, 3], [-86.6, 5.6]], 0xb3202c, 0x26282c);
+  posts(t, F, ROPES, 0xb3202c, 0x26282c);
   pillar(t, { u: 22.35, v: -8.78, turn: NORTH, name: 'pillar2' });
   for (const i of [0, -2]) { const [u, v] = PILLARS.at(i); bin(t, u - COLUMNS.long / 2 - 0.3, v); }
 }

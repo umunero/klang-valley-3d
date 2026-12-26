@@ -6,20 +6,21 @@ On 25 December 2026 several sessions on three devices built this version at the 
 
 **New: the MRT station Bukit Bintang, inside.** The owner knows the station and found that the old one was "all wrong". It was built anew after a film, a cross-section of the engineers
 and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
-above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. **The owner has
-walked through it on 26 December 2026 and says that it is still wrong; what exactly is not known yet.** It is on the branch `bukitbintang-mrt`, not in `main`.
+above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. The owner
+walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
+("Distance is right"). **Then the owner said: "mrt station is good".** It is on the branch `main-q0kjph`, not in `main`: that is the owner's decision.
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
 - **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
-  its own stations, and the avatar is a traveller in a batik shirt. The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it is built anew now. So the insides of the
+  its own stations, and the avatar is a traveller in a batik shirt. The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it was built anew, and now it is right. So the insides of the
   other underground stations are not to be trusted either, until somebody compares them with a film.
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows the version of 26 December 2026, 09:06 (`a0e79e8` of the branch `bukitbintang-mrt`): `main`, and with it the new inside of the
-  MRT station Bukit Bintang, before it is in `main`. The new stairs at Pintu C are not there yet. Only the owner can open it.
+- **The private page on claude.ai** shows the version of 26 December 2026, 22:41 (`e2806e8` of the branch `main-q0kjph`): `main`, and with it the new inside of the
+  MRT station Bukit Bintang, its stairs at Pintu C, the new Pintu D and the 7.3 m from there to Lot 10, before they are in `main`. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
   not online.
@@ -133,6 +134,8 @@ The next steps are in [NEXT.md](NEXT.md).
 - **The new inside of the MRT station Bukit Bintang** was looked at in hidden Chrome on the Surface, by day and by night, on "medium" and "lowest", from every escalator and out of a train, and
   somebody followed the guide in by Pintu D, out by Pintu F and out by Pintu C. One picture takes 6 to 9 ms there on "medium" (4 to 5 in the old station), about 2 ms on "lowest" as before.
   Not tried: real phones and tablets, Safari, Firefox. One cannot ride in the lift, and Pintu B is missing because it is not open.
+- **The passage between Pintu D and Lot 10** (new on 26 December 2026) was looked at in hidden Chrome in the cloud, by day and by night, on "medium" and "lowest", also through the cameras of four
+  real photos, and a robot followed the guide through it. How smooth it is was not measured: the cloud has no graphics chip. The part has about 120 triangles more than before.
 - The streets around Bukit Bintang were looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
   into all entrances and over the bridges. An imitated good phone
   is as smooth there as before (60 pictures a second); for the weak one see [devices.md](devices.md). Simplified: shop names hang on

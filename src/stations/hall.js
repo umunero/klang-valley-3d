@@ -10,6 +10,7 @@ import { LAMP, YELLOW, board, gates, standing } from './parts.js';
 const HALF = OUT.half; // half the width of the stairs and of the wells
 const SLOPE = 1.6; // metres forward for every metre up
 const LIT = 0.84;
+const AT_GATES = 1.8, AT_SHOP = 1; // so close to the gates or a machine the lesson shows what to do there
 const TURN = 1.8; // metres up or down the stairs at which the game goes on to the next place
 
 const CEILING = 3.88; // of the platform below, above its floor
@@ -210,11 +211,73 @@ export class Hall {
     this.view = { roof: 0, max: 4.2, sides: null };
     this.look = 0; // time of the last look for the way
     this.point = this.goal = null;
+    this.sold = null; // the station at whose machine they were, so long as they are still before its gates
+    this.near = null; // what they stand at, see pass()
+  }
+
+  // On which side of the ticket gates somebody in the hall is, as Passage.gates() says it for a way on foot. Null where no hall is around
+  // them. The wells lie behind all rows of gates.
+  side() {
+    const { travel, game } = this, s = travel.room, plan = this.of(s);
+    if (!plan || s.passage || game.player.y - s.st.y < zone(plan)) return null;
+    return this.behind(s, plan) ? 'behind' : 'before';
+  }
+
+  behind({ st }, plan) {
+    const { player } = this.game, u = (player.x - st.x) * st.tx + (player.z - st.z) * st.tz, [well] = plan.wells[0].at;
+    for (const g of plan.gates) if ((u - g.u) * (well - g.u) < 0) return false;
+    return true;
+  }
+
+  // At a machine and at the gates the lesson shows what one does there. In front of a machine: 'shop', close to the gates: 'in' or 'out'.
+  pass() {
+    const { travel, game } = this, { foot: { part, passage, gates } } = travel, here = part?.room !== undefined || !!(part && passage.plan.lesson);
+    const s = here ? game.stations.list[passage.stations[0].id] : part ? null : travel.room, plan = this.told(s), side = part ? gates : this.side();
+    let near = null, id = s?.id;
+    if (plan && side) {
+      const { x, y, z } = game.player, { st } = s, dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz;
+      if (Math.abs(y - st.y - plan.y) < 0.5) {
+        for (const g of plan.gates) if (Math.abs(u - g.u) < AT_GATES && v > g.v0 && v < g.v1) near = side === 'behind' ? 'out' : 'in';
+        if (side === 'before') for (const { at } of plan.shops ?? []) if (Math.hypot(u - at[0], v - at[1]) < AT_SHOP) near = 'shop';
+      }
+    } else if (part?.row !== undefined) {
+      // The gates in the way between two stations belong to the one it leads to.
+      const { x, z } = game.player, st = passage.frames[part.f];
+      if (Math.abs((x - st.x) * st.tx + (z - st.z) * st.tz - part.row) < AT_GATES) [near, id] = [side === 'behind' ? 'out' : 'in', passage.home(part).id];
+    }
+    if (near === this.near) return;
+    this.near = near;
+    if (near) travel.show(near, id);
+  }
+
+  // Where the arrow points for somebody who still has to buy a ticket: to a machine on their side of the gates. Else null, also when they
+  // have been there already and nobody knows whether they bought one.
+  shop(guide, at) {
+    const { station, gates } = at, { travel, game } = this, s = travel.room ?? travel.foot.station, plan = this.told(s), walks = !this.of(s);
+    if (gates !== 'before' || s.id !== station) return (this.sold = null);
+    if (!plan?.shops || !guide.pays(station)) return null;
+    const owes = game.unpaid?.();
+    if (owes === false || (this.sold === s && !owes)) return null;
+    let shop = null, least = Infinity;
+    const { player } = game, { st } = s, u = (player.x - st.x) * st.tx + (player.z - st.z) * st.tz;
+    for (const q of plan.shops) {
+      const d = this.away(s, q.at);
+      if (d < least && (walks || !plan.gates.some((g) => (u - g.u) * (q.at[0] - g.u) < 0))) [shop, least] = [q, d];
+    }
+    if (!shop) return null;
+    if (least < AT_SHOP * 0.8) this.sold = s;
+    return walks ? guide.walkOn(at, 'shop') : this.find(s, plan, shop);
   }
 
   // The hall of a station, if it has one.
   of(s) {
     return s?.own?.file.hall ?? null;
+  }
+
+  // Where the gates and the machines of a hall stand. One whose rooms are all built as a way on foot (Bukit Bintang) says it in the plan of that
+  // way, as `lesson`: { y, gates, shops }. There the points of the way lead to the machines, their goal is `shop`.
+  told(s) {
+    return this.of(s) ?? s?.passage?.plan.lesson ?? null;
   }
 
   // Below ground, at every step. False in a station without a hall.
@@ -310,8 +373,13 @@ export class Hall {
       const i = leg.part === 'out' && leg.to.exit !== undefined ? leg.to.exit : guide.planner.nearestExit(st, leg.to ?? guide.route.end).exit;
       goal = plan.exits.find((e) => e.name === s.exits[i]?.name) ?? plan.exits[0];
     }
-    const now = performance.now();
-    if (this.point && this.goal === goal && now - this.look < 250 && now >= this.look) return this.point;
+    return this.find(s, plan, goal);
+  }
+
+  // They look around for the way a few times a second, and where they come to a corner.
+  find(s, plan, goal) {
+    const now = performance.now(), { point, game: { player } } = this;
+    if (point && this.goal === goal && now - this.look < 250 && now >= this.look && Math.hypot(point.x - player.x, point.z - player.z) > 0.9) return point;
     this.look = now;
     this.goal = goal;
     return (this.point = this.corner(s, plan, goal));
@@ -329,7 +397,8 @@ export class Hall {
       const w = plan.body ?? 0, l = Math.hypot(p.x - player.x, p.z - player.z) || 1, nx = ((player.z - p.z) / l) * w, nz = ((p.x - player.x) / l) * w;
       return !w || (ray(nx, nz, p) && ray(-nx, -nz, p));
     };
-    const sign = goal.level === undefined ? 1 : -1, { at, dir } = goal, end = spot([at[0] + dir[0] * 4, at[1] + dir[1] * 4], sign * 2.5), foot = spot([at[0] - dir[0] * 0.8, at[1] - dir[1] * 0.8]);
+    // To a machine one only has to get, onto stairs one goes on.
+    const sign = goal.level === undefined ? 1 : -1, { at, dir = [0, 0] } = goal, end = spot([at[0] + dir[0] * 4, at[1] + dir[1] * 4], goal.dir ? sign * 2.5 : 0), foot = spot([at[0] - dir[0] * 0.8, at[1] - dir[1] * 0.8]);
     if (Math.hypot(player.x - foot.x, player.z - foot.z) < 1.4 || Math.abs(player.y - base) > 0.3) return end;
     const way = [...(goal.way ?? []).map((p) => spot(p)), foot];
     for (let i = way.length - 1; i >= 0; i--) if (free(way[i])) return way[i];

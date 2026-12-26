@@ -4,7 +4,7 @@
 // high the ceiling is there, where to go and what to do. All sizes and coordinates come from plan.js there.
 
 import { GATE, gateRow } from '../../../shared/station.js';
-import { BEHIND, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, OPENINGS, OVER, PLATFORM, RED, SHAFT, SIDE_OPENING, SIDE_STAIR, STAIRS } from '../../stations/bukitbintang/plan.js';
+import { BEHIND, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, MACHINES, OPENINGS, OVER, PLATFORM, RED, ROPES, SHAFT, SHOPS, SIDE_OPENING, SIDE_STAIR, STAIRS } from '../../stations/bukitbintang/plan.js';
 import { floorOf } from '../rooms.js';
 import { BODY, views } from '../turns.js';
 
@@ -118,10 +118,13 @@ function build([st]) {
   // ---------- the hall ----------
 
   SPOTS.forEach(([u, v], i) => hall.push(add(`h${i}`, u, v, mid)));
+  goals.shop = SHOPS.map(([u, v], i) => add(`m${i}`, u, v, mid)); // at the ticket machines, outside the gates
+  hall.push(...goals.shop);
   for (const p of COLUMNS.hall) {
     const [u, v] = Array.isArray(p) ? p : [p, COLUMNS.v];
     boxes.push([u - COLUMNS.long / 2, u + COLUMNS.long / 2, v - COLUMNS.wide / 2, v + COLUMNS.wide / 2]);
   }
+  boxes.push(MACHINES, [Math.min(...ROPES.map(([u]) => u)), Math.max(...ROPES.map(([u]) => u)), Math.min(...ROPES.map(([, v]) => v)), HALL_WALL + 4]); // behind the ropes nobody walks
   // Beside the rows of gates railings close the way, up to the walls, the desks and the column.
   const us = HALL.map((p) => p[0]), vs = HALL.map((p) => p[1]), [u0h, u1h, v0h, v1h] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
   const [east, west, single] = GATES, [[[, fence], [corner]]] = west.fences, [[[, rail]]] = single.fences;
@@ -167,7 +170,12 @@ function build([st]) {
   const free = hall.filter((id) => stands(place(id))), spots = free.map(place);
   for (const id of hall) if (!free.includes(id)) delete points[id];
   const known = links.filter((row) => row.every((id) => points[id])); // a lane behind which a column stands is none
-  for (const [i, k] of views(spots, boxes)) if (Math.hypot(spots[i][0] - spots[k][0], spots[i][1] - spots[k][1]) < FAR && walls.every(([a, b]) => apart(spots[i], spots[k], a, b) > BODY)) known.push([free[i], free[k]]);
+  for (const [i, k] of views(spots, boxes)) if (Math.hypot(spots[i][0] - spots[k][0], spots[i][1] - spots[k][1]) < FAR && walls.every(([a, b]) => apart(spots[i], spots[k], a, b) > BODY)) {
+    // To a machine, but no further from there: else a way to somewhere else would lead past it.
+    const pair = [free[i], free[k]], at = pair.filter((id) => goals.shop.includes(id));
+    if (!at.length) known.push(pair);
+    else if (at.length < 2) oneWay.push(at[0] === pair[1] ? pair : [pair[1], pair[0]]);
+  }
 
   // Inside the gates one has paid. The line runs from the gates along the railings: aslant to one desk, and round corners before the other.
   // So these halves of the hall are made of pieces, and the first one somebody is in counts.
@@ -192,7 +200,8 @@ function build([st]) {
     words[`o${i}`] = { platform0: up, platform1: up, up0: by, up1: by, down0: up, down1: up, stairs: up, steps, hall: `Go out through the gates to exit ${name}` };
   });
 
-  return { parts, points, links: known, oneWay, frames, goals, starts, words, signs: [], boards: {}, doors: [], ends: [], platforms: [['low0', 'low1']] };
+  const lesson = { y: FLOORS.hall, gates: GATES, shops: SHOPS.map((spot) => ({ at: spot })) }; // see Hall.told()
+  return { parts, points, links: known, oneWay, frames, goals, starts, words, lesson, signs: [], boards: {}, doors: [], ends: [], platforms: [['low0', 'low1']] };
 }
 
 export const BUKIT_BINTANG = {

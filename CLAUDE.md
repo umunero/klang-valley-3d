@@ -63,8 +63,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 For sessions of Claude in the cloud (claude.ai/code). They know only what is on GitHub.
 
 - First `npm ci`. The machine has four processors and Chrome, but no graphics chip: the processor draws.
-- `npm run look` needs no graphics chip and shows the same as with one. It takes a minute or two to start and then some ten seconds for every picture (tried
-  on the Surface with its chip switched off, not in the cloud yet). How smooth the game is cannot be measured there: no `npm run check:devices`.
+- `npm run look` needs no graphics chip and shows the same as with one. In the cloud it takes half a minute to start and then one or two seconds for
+  every picture (tried on 26 December 2026). Several can run at the same time, each with its own word and `--out`. How smooth the game is cannot be measured there: no `npm run check:devices`.
 - One session does one job. `git fetch`, then a branch of your own from the branch that the job in [docs/NEXT.md](docs/NEXT.md) names. Push early. Never push to
   `main`: make a pull request, the owner decides.
 - `gh pr` and `gh issue` do not work there. Take the GitHub tools of the session, or `gh api repos/umunero/klang-valley-3d/...`.

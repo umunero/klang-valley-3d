@@ -89,7 +89,8 @@ export function* makeTile(tile, job, terrain) {
   yield;
   const roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
   if (roads.mesh) {
-    if (open.length) cutOut(roads.mesh, open); // no path over the stairs of a station
+    open.push(...(tile.floors ?? []));
+    if (open.length) cutOut(roads.mesh, open); // no path over the stairs of a station or over the floor that it lays itself
     // First what throws shadows, then the flat streets. Weak devices draw no shadows, so there it is one list.
     const { high, idx } = roads.mesh, cuts = plain || !high || high === idx.length ? [0, idx.length] : [0, high, idx.length];
     roads.mesh.lists = cuts.slice(1).map((to, i) => squares(roads.mesh, cuts[i], to));

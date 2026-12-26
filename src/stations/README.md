@@ -8,7 +8,7 @@ monorail track, `helpers.js` for what they share, and `look.js`, which puts them
 two people can build two malls without meeting in one file.
 
 **1. What the map has wrong** goes into `SITES` in `shared/stations.js`: the codes of the stations, the real exits, buildings
-and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`). The comment at the top
+and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), corners of houses that are wrong (`corners`), ground that the file lays itself (`floors`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`). The comment at the top
 explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here.
 
 **2. The file** exports all of this; leave out what the station does not need:
@@ -27,7 +27,7 @@ export default {
   // Stations below ground:
   entrances: { stone: 0x2d2e31, A: { w: 2.2, build(t) {} } }, // by the name of the exit; w: half the width
   room: { wall: 0x9c1510, floor: 0xc9c7c2, ceiling: 0x25272b, thick: 0.13, *build(t, { p, F, R, end, level }) {} },
-  hall: { y: 16.2, high: 4, look: {}, rooms: [], wells: [], exits: [], corners: [], gates: [], boards: [], marks: [], *more(t, { F, R }) {} },
+  hall: { y: 16.2, high: 4, look: {}, rooms: [], wells: [], exits: [], corners: [], gates: [], shops: [], boards: [], marks: [], *more(t, { F, R }) {} },
   seat: 0x33363b,                    // colour of the benches
   escalator: 0x1c9aa0,               // colour of the sides of the escalators
   // Raised stations: more doors in the ticket hall, for bridges.
@@ -61,6 +61,8 @@ game goes on with it at the next picture. Import only what needs no three.js, so
   0.15 m above it.
 - `entrances`: x runs down the stairs, z to the right, y = 0 is the ground at the exit. The stairs lie between x = -3.3 and 3.8
   and are there already, with low walls up to 4.5. `t.high(x, z)` is the height of the land.
+  `t.floor(corners)` makes a floor to walk on. An entrance whose opening is in its long side, over a floor higher than the street, has `mouth` in
+  `shared/stations.js` (Pintu D of Bukit Bintang): `up` (y = 0 is then that floor), `foot` of the steps, `front`, `inside`, `w`. The guide needs it.
 - `hall`: see below.
 - `room` and `shell`: along the platform, across it, and up from the rails, as in `shared/station.js`. For `room` `p` is the
   platform, `F` its floor, `R` the ceiling.
@@ -155,7 +157,9 @@ which way each exit is, walk there and go up. Without it the escalator asks whic
   `way` the corners in front of them for the guide.
 - `corners`: places from which one sees into the arms of the hall.
 - `gates`: rows of ticket gates across the hall, `{ u, v0, v1 }`. With `shut` so many metres at both ends are closed, `gateColor` paints
-  them. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
+  them. `shops`: where one stands to buy a ticket, `{ at, way }`, right before a machine that `more` draws, one place on each side of the gates that
+  has machines. The guide leads there first, `way` as for the wells. A hall that is part of a way on foot (Bukit Bintang) says the same in the plan
+  of that way: `lesson: { y, gates, shops }`, and a goal `shop`. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
   arrow on the floor.
 
 More of them for a hall from which people walk on to another station. Put its numbers into a file `plan.js` of their own, without

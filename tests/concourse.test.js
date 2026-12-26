@@ -8,7 +8,7 @@ import test from 'node:test';
 import { toWorld } from '../shared/station.js';
 import { DONUTS, ENDING, INSIDE, OUTSIDE, SCREENS, SIGNS, SLATS, STRIPS, TICKETS, TOILETS, WAYS, boards, concourse, hall } from '../src/stations/bukitbintang/concourse.js';
 import { rooms } from '../src/stations/bukitbintang/signs.js';
-import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { COLUMNS, ESCALATOR, ESCALATORS, FLOORS, GATES, HALL_WALL, OPENINGS, RED, SHOPS, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { PITCH, lanesOf } from '../src/stations/hall/fittings.js';
 import { open } from '../src/stations/hall/open.js';
 import { SHOP_OPENING } from '../src/stations/hall/shops.js';
@@ -407,6 +407,17 @@ test('the ticket machines stand where they stand in the film: in a white block t
   for (const v of [lot10.v + half(lot10), lot10.v, end + 0.2]) assert.ok(!within([hall.outline], lot10.u - lot10.deep, v) || v > -4.6, 'its back lies behind the wall of the hall');
   const wall = edges([hall.outline]).find(({ a, b }) => Math.min(a[1], b[1]) < -11 && Math.max(a[1], b[1]) > -4 && a[0] > 51 && b[0] < 51.4), off = [wall.a, wall.b].map(([u, v]) => Math.hypot(u - lowYat.u, v - lowYat.v) - half(lowYat));
   assert.ok(!lowYat.deep && off.every((d) => Math.abs(d - 0.78) < 0.05), `beside them ${off.map((d) => d.toFixed(2))} m of white wall`);
+});
+
+test('people stand a step before the middle of each ticket machine to buy, and all of these places are outside the gates', () => {
+  const fronts = TICKETS.flatMap((row) => row.kinds.flatMap((kind, i) => {
+    const along = (row.kinds.length / 2 - i - 0.5) * PITCH, c = Math.cos(row.turn), s = Math.sin(row.turn);
+    return kind === 'ticket' ? [[row.u + c - along * s, row.v + s + along * c]] : [];
+  }));
+  assert.equal(SHOPS.length, 8);
+  assert.equal(fronts.length, 8);
+  for (const [u, v] of fronts) assert.ok(SHOPS.some(([p, q]) => Math.hypot(p - u, q - v) < 0.1), `nobody stands at ${u.toFixed(2)}, ${v.toFixed(2)}`);
+  for (const [u, v] of SHOPS) assert.ok(u < GATES[0].u || u > GATES[1].u, `${u}, ${v} is inside the gates`);
 });
 
 test('at the far end the hall stops where one sees it stop: behind the shutter beside Pintu E and behind the lift there is no hall', () => {

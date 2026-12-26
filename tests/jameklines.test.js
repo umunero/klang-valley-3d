@@ -10,7 +10,7 @@ for (const f of readdirSync(folder)) if (f.endsWith('.js') && f !== 'parts.js') 
 // For a line without a look: one that fills every place it gets.
 knowLine({
   lines: ['KJ', 'AG', 'SP'],
-  inside: { *ends({ stand }, { wide, deep }) { stand(-wide / 2, wide / 2, 0, deep, 2); } },
+  inside: { *ends({ stand }, { wide, deep }) { stand(-wide / 2, wide / 2, 0, deep, 2); }, *tickets({ stand }, { wide, deep }) { stand(-wide / 2, wide / 2, 0, deep, 2); } },
   platform: { *stands({ stand }, { wide, deep, island }) { stand(-wide / 2, wide / 2, island ? -deep / 2 : 0, island ? deep / 2 : deep, 2); } },
 });
 // They build the stations at once, so the looks have to be known before.
