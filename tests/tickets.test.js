@@ -8,6 +8,7 @@ import { Follow } from '../src/life/player.js';
 import { Planner } from '../src/transit/planner.js';
 import { gatesOf, ticketsOf } from '../src/transit/turns.js';
 import { built, painted, terrain } from './built.js';
+import example from './line.js';
 import { led, legsOf, play } from './walker.js';
 
 const BLUE = 0x28508c; // the usual machines
@@ -181,7 +182,8 @@ test('behind the gates the camera turns as in a hall without machines: it looks 
 // Over their walls the camera stands behind them. Whatever is drawn higher than these would then hide the player.
 test('nothing is drawn over the machines but boards, and those fade out when they are in the way', () => {
   const bad = [];
-  for (const [n, [code, s]] of [...USUAL, ...LOOKS].entries()) {
+  // Also in the example that people copy from.
+  for (const [n, [code, s]] of [...USUAL, ...LOOKS, ['the example', built('KJ33', undefined, example)]].entries()) {
     const { st } = s, floor = s.L.hall.y, boards = s.inner.objects.flatMap((o) => o.userData.hanging?.boards ?? []), places = ticketsOf(s);
     const over = ({ box: [u0, u1, v0, v1] }, x, z) => { const [u, v] = [x * st.tx + z * st.tz, z * st.tx - x * st.tz]; return u > u0 - 0.02 && u < u1 + 0.02 && v > v0 - 0.02 && v < v1 + 0.02; };
     let top = 0;
