@@ -80,8 +80,7 @@ Everything stands in [lesson.md](lesson.md), with what one sees, where it is in 
 
 - [Who starts the guide in the hall passes no machine](lesson.md#5-who-starts-the-guide-in-the-hall-passes-no-machine).
 - [Between KL Sentral and Muzium Negara the arrow does not stop at a machine](lesson.md#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine).
-- [Halls below ground](lesson.md#7-halls-below-ground-the-lesson-is-ahead-of-the-person) are not changed. Those that one can walk through have their machines before the
-  gates already, but the arrow does not stop there.
+- [Halls below ground](lesson.md#7-halls-below-ground-the-lesson-is-ahead-of-the-person) were not changed here. They are since then: the arrow stops at their machines, too.
 - How many machines a real station has, and where, is made up, see [there](lesson.md#not-known-not-checked).
 
 ## Joining it

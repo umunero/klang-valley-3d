@@ -1,7 +1,7 @@
 # The lesson and the guide: what is open
 
 26 December 2026. From the session on the PC that put the ticket machines before the gates, see [ticket-machines.md](ticket-machines.md). The owner
-goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 1 to 5 and 8 to 10 are
+goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** All points but 6 are
 done since then, nothing else is begun, and nothing is an order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue on GitHub yet.
 
 | | What | How big | Also on `main`? |
@@ -12,7 +12,7 @@ done since then, nothing else is begun, and nothing is an order: what comes firs
 | 4 | Just off the train, the lesson shows an old step for a moment | **done** | yes |
 | 5 | Who starts the guide in the hall passes no machine | **done** | needs this branch |
 | [6](#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine) | Between KL Sentral and Muzium Negara the arrow does not stop at a machine | small | needs this branch |
-| [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | big | yes, but only here the arrow can stop at a machine |
+| [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | **done**, but Bukit Bintang needs its machines | yes |
 | 8 | The practice trip can take another way than the lesson | **done** | yes |
 | [9](#9-at-muzium-negara-the-arrow-leads-into-a-railing) | At Muzium Negara the arrow leads into a railing | **done** | yes |
 | [10](#10-a-wall-runs-through-door-d-of-merdeka) | A wall runs through door D of Merdeka | **done** | yes |
@@ -42,20 +42,13 @@ something new is on the screen. Points 4, 8 and 9 were found with it, points 6 a
 
 ### 6. Between KL Sentral and Muzium Negara the arrow does not stop at a machine
 
-**What one sees:** played in both directions on 26 December, with a token.
+**Half of it is done** with point 7: the pictures of the machine and the gate now come up at the gates of the station where the train leaves, in both directions,
+and no longer on the stairs. **Open:** the arrow leads straight to these gates, because no machine stands before them.
 
-- KL Sentral to Semantan: before the gates of the MRT the lesson says "Buy a token, RM1.30". The arrow leads straight through the gates, and the trip goes on
-  without a token.
-- Muzium Negara to Bangsar: the pictures "Buy a token, RM1.10" and "Go in through the gate" come up on the stairs of Muzium Negara, but there one only walks
-  through. Before the gates of the LRT, where the token is needed, no picture comes and no machine stands.
-
-**Where:** the way stands in `src/transit/walks/klsentral.js` (the part `gates`), its look in `src/stations/klsentral/link.js` (`gateway()`).
-
-- `lead()` in `guide.js` holds the arrow at the first point of a way that has `tickets: true`, as long as `game.unpaid()` is true. On a way on foot the points
-  come from `walkOn()`, and none of them is a machine.
 - The six machines of Muzium Negara (`src/stations/muziumnegara/hall.js`) stand in the west hall, on the side of the streets. Whoever comes from KL Sentral goes through
-  the gates at the other end and never sees them.
-- The pictures come from `goDown()` in `travel.js`, see point 7. It has to ask from which station the train leaves, as `pays()` in `guide.js` does now.
+  the gates at the other end and never sees them. When there are some: a place in `shops` in `muziumnegara/plan.js` is enough for the arrow.
+- To the LRT the gates stand in the way on foot, `src/transit/walks/klsentral.js` (the part `gates`), its look in `src/stations/klsentral/link.js`
+  (`gateway()`). `shops` are only for a hall. The points of that way come from `walkOn()` in `guide.js`.
 
 **Not known:** where the real machines stand between the two stations. The owner may have a photo.
 
@@ -63,31 +56,12 @@ something new is on the screen. Points 4, 8 and 9 were found with it, points 6 a
 
 ### 7. Halls below ground: the lesson is ahead of the person
 
-Eight halls below ground can be walked through. Played on 26 December, with a token, from Merdeka to Cochrane and back. The lesson is older than these halls: over
-`pass()` in `src/ui/coach.js` it still says that the city has none below ground.
+**Done** for all eight halls: the pictures come up at the machine and at the gate, also on the way out, and the lesson and the guide speak of the platform only behind
+the gates. In seven of them the arrow stops at a machine. Where people stand there says `shops` in the plan of each hall, see `src/stations/README.md`; `Hall.shop()` and
+`Hall.pass()` in `src/stations/hall.js` do the rest. `tests/halls-lesson.test.js` walks through every hall by every door.
 
-**What one sees:**
-
-| | KLCC, Cochrane, Tun Razak Exchange (KG20 and PY23), Bukit Bintang (KG18A) | Merdeka, Pasar Seni (KG16), Muzium Negara |
-| --- | --- | --- |
-| The practice pictures of the machine and of the gate | come up on the stairs in the street, before one has seen the hall | the same |
-| The lesson in the hall, before the gates | "Find the platform to …" | the same |
-| The guide in the hall, before the gates | "Take the train to …", as if one stood on the platform | right: "Go in through the gates. Follow number 9" |
-| The arrow | goes past the machines | the same |
-
-**Why:**
-
-1. `goDown()` in `src/transit/travel.js` asks for the pictures (`game.gates('in')`) before it opens the hall. After them the lesson takes the token and the gate as done.
-2. In the first five halls `where()` in `src/transit/guide.js` says `platform: true` for everybody, also in the hall. The other three have a way on foot to another
-   station, and that knows on which side of the gates one is (`travel.foot.gates`).
-3. The arrow comes from `next()` in `src/stations/hall.js`, or from `walkOn()` in `guide.js` where there is a way on foot. The gates stand in the plan of each hall
-   (`gates`). The machines do not: they are only drawn, by the code of the look. Their places have to go into the plan first.
-
-**Good to know:** Bukit Bintang gets a new hall on the branch `bukitbintang-mrt`, with a plan and machines of its own. Leave it out until that one is in `main`, and
-begin with one of the others.
-
-**Done when** the pictures come up at the machine and at the gate, the words of the lesson and of the guide change behind the gates and not before, and the arrow
-stops at a machine for a token. A test for each of the eight halls.
+**Open: Bukit Bintang** has no `shops`, because the branch `bukitbintang-mrt` brings a new hall with machines of its own. Until then both pictures come up at its gates.
+When that branch is in `main`, put the places into its plan and take the exception out of the test.
 
 ### 9. At Muzium Negara the arrow leads into a railing
 
@@ -114,7 +88,7 @@ A trip to 118 Mall did not end there: who stood close to the wall of a very big 
 
 - In a small, low window on a computer (with a mouse, 568 × 320 to 740 × 360) the panel of the guide lies over the name of the place and over one button. With
   fingers, as on a phone or a tablet, nothing lies on anything: measured in an imitation at eight sizes, from 320 × 568 to 1280 × 620.
-- `machines()` in `src/stations/lines/parts.js`, a whole row of them, is only used by a test now. It may be useful for point 7. If not, take it out.
+- `machines()` in `src/stations/lines/parts.js`, a whole row of them, is only used by a test now. Point 7 did not need it, so it can be taken out.
 
 ## Not known, not checked
 

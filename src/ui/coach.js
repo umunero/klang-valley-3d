@@ -1,7 +1,7 @@
 // Goes along on a practice trip through the 3D city: says at every point what you do in real life,
 // and lets you try the ticket machine and the gate where they stand.
 
-import { lesson, passOf, stepAt } from '../transit/lesson.js';
+import { inside, lesson, passOf, stepAt } from '../transit/lesson.js';
 import { el, setText, show, tap } from './dom.js';
 import { icon, setIcon } from './icons.js';
 import { practice } from './practice.js';
@@ -9,7 +9,7 @@ import { practice } from './practice.js';
 const ICONS = { walk: 'walk', ticket: 'ticket', in: 'gate', out: 'gate', platform: 'learn', ride: 'train', change: 'change' };
 const TRY = { in: 'Try the gate', out: 'Try the gate' };
 const PAY = { token: 'Buy the token', ticket: 'Buy the ticket', card: 'Check the card' }; // what it is, says passOf()
-const GATES = { in: ['ticket', 'in'], out: ['out'], change: ['out', 'ticket', 'in'] };
+const GATES = { in: ['ticket', 'in'], out: ['out'], change: ['out', 'ticket', 'in'], shop: ['ticket'] };
 const ENDING = 14; // seconds the last words stay
 
 export class Coach {
@@ -33,7 +33,7 @@ export class Coach {
     sheet.firstChild.classList.add('kv-paper');
     this.heading = sheet.querySelector('.kv-sheet-title');
     ui.register('try', { node: sheet, open: () => this.fill(), close: () => this.closed() });
-    ui.game.gates = (way) => this.pass(way);
+    ui.game.gates = (way, station) => this.pass(way, station);
     ui.game.unpaid = () => (this.on ? this.owes : null); // true: the guide waits at the ticket machine, false: it leads past it, null: not known
   }
 
@@ -128,14 +128,19 @@ export class Coach {
     return this.ui.open('try');
   }
 
-  // Below the ground the city has no ticket halls to walk through. What you do at the machine and
-  // the gates on the way comes up as pictures there. way: in, out or change. Resolves when done.
-  async pass(way) {
-    const { guide } = this.game;
-    if (!this.on || this.left > 0 || !guide?.route || guide.done) return;
+  // Below the ground what you do at the machine and at the gates comes up as pictures: in a hall one can walk through where these stand,
+  // elsewhere on the way down and up. way: shop, in, out or change. station: whose machine or gates, if that is known: on the way through one
+  // station to the train of another nothing is to do there. Null when there is nothing to show, else it resolves when done.
+  pass(way, station) {
+    const { guide, network: { stations } } = this.game;
+    if (!this.on || this.left > 0 || !guide?.route || guide.done || this.passing) return null;
     this.plan();
-    const todo = this.between().filter((s) => GATES[way].includes(s.kind) && !this.did.has(keyOf(s)));
-    if (!todo.length) return;
+    const here = (s) => station === undefined || inside(stations[s.from ?? s.station], stations[station]);
+    const todo = this.between().filter((s) => GATES[way].includes(s.kind) && here(s) && !this.did.has(keyOf(s)));
+    return todo.length ? this.present(todo) : null;
+  }
+
+  async present(todo) {
     this.queue = [...todo];
     this.passing = todo.length;
     await new Promise((done) => {

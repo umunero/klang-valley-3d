@@ -42,7 +42,7 @@ export class Guide {
   }
 
   stop() {
-    this.route = this.target = this.path = this.goal = this.end = this.way = this.stand = null;
+    this.route = this.target = this.path = this.goal = this.end = this.way = this.stand = this.buys = null;
     this.index = this.left = this.metres = this.since = this.pause = this.look = this.slip = 0;
     this.text = this.next = '';
     this.done = this.drove = this.rode = false;
@@ -92,7 +92,11 @@ export class Guide {
       const on = part.platform === undefined ? null : travel.at;
       return { station: passage.home(part).id, platform: part.platform !== undefined, under: !!part.deep, level: part.platform, u: on?.u, edges: on?.edges, gates: travel.foot.gates, way: !passage.within(part), part, passage };
     }
-    if (travel.room) return { station: travel.room.id, platform: true, under: true, level: travel.at?.platform, u: travel.at?.u, edges: travel.at?.edges };
+    if (travel.room) {
+      // In its hall they are not on the platform yet, but in the station: the way goes on by itself.
+      const gates = travel.hall?.side?.() ?? undefined;
+      return { station: travel.room.id, platform: true, under: true, hall: !!gates, gates, level: travel.at?.platform, u: travel.at?.u, edges: travel.at?.edges };
+    }
     // The gates of a hall stand close behind its doors: who comes from a platform has them behind them.
     if (travel.at) return { station: travel.at.s.id, platform: !!travel.at.on, level: travel.at.platform, u: travel.at.u, v: travel.at.v, edges: travel.at.edges, gates: travel.from === travel.at.s ? 'behind' : 'before' };
     // exit: the one on whose bridge or stairs they stand, between the street and a hall above it. Whoever is led there stays on
@@ -708,7 +712,9 @@ export class Guide {
 
   aim(at) {
     const leg = this.leg;
-    if (leg.kind === 'ride' || at.ride) return null;
+    if (leg.kind === 'ride' || at.ride) return (this.buys = null);
+    this.buys = at.under ? this.game.travel.hall?.shop?.(this, at) ?? null : null; // to a machine in a hall below ground
+    if (this.buys) return this.buys;
     const on = at.part ? (this.toShop() ?? this.startShop(at) ?? this.walkOn(at)) : null;
     if (on) return on;
     // From a bridge or stairs down to their foot, or in where the train is.
@@ -834,6 +840,7 @@ export class Guide {
     const leg = this.leg, { path } = this, shop = at.street && !at.exit ? null : this.shop();
     // From the bridge on, as high as the hall
     if (shop && Math.abs(shop.y - this.game.player.y) < 0.5) return this.buy();
+    if (this.buys) return this.buy();
     if (path?.lefts && at.part) {
       const wait = this.coming(), text = at.passage.say(at.part, path.goal, wait ? this.trainName(wait) : 'your platform');
       if (text) return text;
@@ -841,6 +848,7 @@ export class Guide {
     if (this.inTheWay(at)) return `Leave ${this.stationName(at.station)}, then walk to ${leg.to.name ?? this.stationName(leg.to.station)}`;
     if (leg.kind === 'ride') return (this.slip > 0 && at.ride ? this.slipWords(at.ride) : '') + this.rideWords(at.ride, leg);
     if (leg.kind === 'wait') {
+      if (at.hall && at.station === leg.station) return `${at.gates === 'before' ? 'Go in through the gates' : 'Go down to the platform'} for trains to ${this.towards(leg)}`;
       if (at.station === leg.station && at.platform && !this.rightPlatform(at)) return `Cross to the platform for trains to ${this.towards(leg)}`;
       if (at.platform && at.station === leg.station) {
         const to = this.wrongTrain(leg, at);
