@@ -131,9 +131,9 @@ export class Places {
     for (const r of near.slice(0, 40)) {
       if (best && best.away <= Math.max(0, r.d - r.half - 40)) break;
       const y = this.game.terrain.at(r.px, r.pz) + 1;
-      const dry = r.d > 0.1 ? solids.dry(r.px, r.pz, x, z) : 1, t = r.d > 0.1 ? Math.min(solids.clear(r.px, y, r.pz, x, this.game.terrain.at(x, z) + 1, z), dry) : 1;
+      const t = r.d > 0.1 ? Math.min(solids.clear(r.px, y, r.pz, x, this.game.terrain.at(x, z) + 1, z), solids.dry(r.px, r.pz, x, z)) : 1;
       // Beside the road rather than on it, not against a wall. And on the road rather than in the water.
-      const s = Math.min(clamp(t * r.d - (t < 1 ? 1.4 : 0), Math.min(r.half + 0.9, r.d || 1), r.d), dry < 1 ? Math.max(0, dry * r.d - 0.6) : r.d);
+      const s = clamp(t * r.d - (t < 1 ? 1.4 : 0), Math.min(r.half + 0.9, r.d || 1), r.d);
       const k = r.d > 0.1 ? s / r.d : 0;
       const p = solids.push(r.px + (x - r.px) * k, r.pz + (z - r.pz) * k, 0.5, y - 0.6, y + 0.8, { x: r.px, z: r.pz });
       const away = Math.hypot(p.x - x, p.z - z);

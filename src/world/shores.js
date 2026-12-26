@@ -166,6 +166,6 @@ export function shoresOf(tile) {
   const all = [...rivers, ...areas, ...streets];
   cut(edges, all, all);
   // The map cuts a lake not quite alike in two tiles. Where there is land behind the border, the water ends there.
-  if (tile.beyond?.areas) cut(BORDER, all, [...groundOf(tile.beyond).flat(), ...streets]);
+  if (tile.beyond?.areas) cut(BORDER, all, groundOf(tile.beyond).flat());
   return out;
 }

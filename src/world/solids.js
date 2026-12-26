@@ -154,14 +154,14 @@ export class Solids {
   // Can the water stop somebody here? Not in a station below the ground, and not on a high bridge or in the air above it. y0, y1: as
   // for push().
   afoot(x, z, y0, y1) {
-    if (this.world.underground) return false;
     const ground = this.world.terrain.at(x, z);
     return y1 > ground && (y0 < ground + HIGH + LEG || !this.aloft(x, z, this.floor(x, z, y0, 0)));
   }
 
   // Is there water at a place, whatever leads over it high above? The nearest edge tells it: the water is on its left. Is the end of an
-  // edge the nearest, others end there, too. Then it is the one that lies most across the way there.
+  // edge the nearest, others end there, too. Then it is the one that lies most across the way there, and of two such the nearer one.
   wet(x, z) {
+    const { abs } = Math;
     let best = Infinity, px = 0, pz = 0, corner = false, across = 0, water = false;
     for (let round = 0; round < (corner ? 2 : 1); round++) {
       for (const t of this.world.tiles.values()) {
@@ -170,10 +170,11 @@ export class Solids {
         for (let i = 0; i < e.length; i += 4) {
           const ax = e[i] + ox, az = e[i + 1] + oz, dx = e[i + 2] - e[i], dz = e[i + 3] - e[i + 1], l2 = dx * dx + dz * dz;
           const k = Math.max(0, Math.min(1, -(ax * dx + az * dz) / l2)), end = k === 0 || k === 1, qx = ax + dx * k, qz = az + dz * k, far = qx * qx + qz * qz;
-          if (round ? !end || Math.abs(qx - px) > CHINK || Math.abs(qz - pz) > CHINK : far >= best) continue;
-          const side = ax * dz - az * dx, turned = (side * side) / (l2 * far);
-          if (round && turned <= across) continue;
-          if (!round) [best, px, pz, corner] = [far, qx, qz, end];
+          if (round ? (abs(ax - px) > CHINK || abs(az - pz) > CHINK) && (abs(ax + dx - px) > CHINK || abs(az + dz - pz) > CHINK) : far >= best) continue;
+          const side = ax * dz - az * dx, turned = end ? (side * side) / (l2 * far) : 1;
+          if (round && (turned < across || (turned === across && far >= best))) continue;
+          if (!round) [px, pz, corner] = [qx, qz, end];
+          best = far;
           across = turned;
           water = side < 0;
         }
@@ -202,7 +203,7 @@ export class Solids {
 
   // Would somebody fall from a high bridge into the water? f: the height of the floor at the place where they would be then.
   sinks(x, z, f) {
-    return !this.world.underground && Math.abs(f - this.world.terrain.at(x, z)) < 0.5 && this.wet(x, z);
+    return Math.abs(f - this.world.terrain.at(x, z)) < 0.5 && this.wet(x, z);
   }
 
   // Moves a round thing out of the walls, and back from the water. Returns the new place and whether something was hit.
@@ -219,7 +220,7 @@ export class Solids {
       this.near(x, z, r, atWall);
       const { most, px, pz } = BODY;
       this.edges(x, z, r, atShore);
-      const shore = BODY.most > most && this.afoot(x, z, y0, y1);
+      const shore = BODY.most > Math.max(most, 0.002) && this.afoot(x, z, y0, y1);
       if (!shore && most < 0.002) break;
       x += shore ? BODY.px : px;
       z += shore ? BODY.pz : pz;
