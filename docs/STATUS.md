@@ -5,7 +5,7 @@
 On 25 December 2026 several sessions on three devices built this version at the same time, and the leader joined it.
 
 **In work: the MRT station Bukit Bintang, inside.** The owner knows the station and found that what is in `main` is "all wrong". It is being built anew after a film, a cross-section and the
-map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). What stands below about its hall, stairs and platforms is the old one.
+map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). The owner has walked through it on 26 December 2026 and says that it is still wrong; what exactly is not known yet. All parts lie together on that branch now, also the new stairs at Pintu C. What stands below about its hall, stairs and platforms is the old one.
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
@@ -16,9 +16,14 @@ map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows the version of 25 December 2026, 20:14 (`a0f5a6b`), without the quicker trains and the boards that can be read again. Only the owner can open it.
+- **The private page on claude.ai** shows the version of 26 December 2026, 09:06 (`a0e79e8` of the branch `bukitbintang-mrt`): `main`, and with it the new inside of the
+  MRT station Bukit Bintang, before it is in `main`. The new stairs at Pintu C are not there yet. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
-- **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
+- **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
+  not online.
+- **Licence:** the code is under the MIT licence since 26 December 2026, everybody may use and fork it. The map files keep the licence of OpenStreetMap, see [NOTICE.md](../NOTICE.md).
+- **Who goes on with what:** the sessions on the three devices rest since 26 December 2026, 09:45. The owner wants to go on with Claude in the cloud, see "Who does what" in
+  [NEXT.md](NEXT.md#who-does-what).
 
 ## Done
 
