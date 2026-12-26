@@ -5,18 +5,19 @@
 import { TILE } from '../../shared/geo.js';
 import { AREA, ROAD } from '../../shared/kinds.js';
 import { SOLID, pavementWidth, vergeWidth } from './roads.js';
+import { SHORT } from './walls.js';
 
 export const WIDE = 4; // metres: over what is narrower, a ditch or a stream, one steps
 const HOLE = 99; // an opening in the ground, see make.js
 const RAIL = 0.3; // how far the rails of a bridge stand out
 const BESIDE = 0.04; // metres to each side of an edge: is there water?
-const SHORT = 0.03; // a piece shorter than this is not worth a look
 const BEND = 1.8; // in a bend the edge is so many times further from the line than elsewhere, at most: as roads.js draws it
 const COLUMN = 25; // metres, see columns()
 const BORDER = [TILE, 0, 0, 0, 0, 0, 0, TILE, 0, TILE, TILE, TILE, TILE, TILE, TILE, 0]; // around a tile, which is on the left
 
-// A shape on the ground, with the space it takes: rings of x, z, x, z ... Points in an even number of them are not in it.
-function shape(rings, water = false) {
+// A shape on the ground, with the space it takes: rings of x, z, x, z ... Points in an even number of them are not in it. dx, dz: the
+// corner of its tile, for one from beyond the border. Areas reach 4 m out of their tile, but there the next one shows its own ground.
+function shape(rings, water = false, { dx, dz } = {}) {
   let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
   for (let [r] = rings, i = 0; i < r.length; i += 2) {
     x0 = Math.min(x0, r[i]);
@@ -24,6 +25,7 @@ function shape(rings, water = false) {
     z0 = Math.min(z0, r[i + 1]);
     z1 = Math.max(z1, r[i + 1]);
   }
+  if (dx !== undefined) [x0, x1, z0, z1] = [Math.max(x0, dx), Math.min(x1, dx + TILE), Math.max(z0, dz), Math.min(z1, dz + TILE)];
   return { rings, water, x0, x1, z0, z1 };
 }
 
@@ -63,7 +65,7 @@ function touches(a, { x0, z0, x1, z1 }) {
 
 // A line with a width, such as a river or a street, as pieces with four corners each and round ends. wide(i, side): from the line to
 // its edge at each point, side -1 is the left one. From top metres above the ground on, given by lift, it is not there any more.
-// Gives [corners, which of their sides are edges]: the others only lead across the line.
+// Gives [corners, which of their sides are edges]: the others only lead across the line, where it goes on.
 function* strip(pts, wide, lift, top) {
   const n = pts.length / 2, high = (i) => (lift ? lift[i] : 0);
   const way = (a, b) => {
@@ -82,7 +84,7 @@ function* strip(pts, wide, lift, top) {
     if (Math.min(h0, h1) >= top) continue;
     const t = (top - h0) / (h1 - h0 || 1), from = h0 >= top ? t : 0, to = h1 >= top ? t : 1;
     const l0 = corner(i - 1, -1), l1 = corner(i, -1), r0 = corner(i - 1, 1), r1 = corner(i, 1);
-    yield [[...part(l0, l1, from), ...part(l0, l1, to), ...part(r0, r1, to), ...part(r0, r1, from)], [0, 2]];
+    yield [[...part(l0, l1, from), ...part(l0, l1, to), ...part(r0, r1, to), ...part(r0, r1, from)], [0, 2, ...(to < 1 ? [1] : []), ...(from > 0 ? [3] : [])]];
   }
   for (const [i, before] of [[0, 1], [n - 1, n - 2]]) {
     const out = way(before, i);
@@ -94,16 +96,16 @@ function* strip(pts, wide, lift, top) {
 }
 
 // Adds a piece of a river or a street, see strip(), to a list of shapes, and those of its sides that are edges to a list of edges.
-function add(shapes, edges, [corners, own], water) {
-  shapes.push(shape([corners], water));
+function add(shapes, edges, [corners, own], water, tile) {
+  shapes.push(shape([corners], water, tile));
   for (const k of own) edges.push(corners[k * 2], corners[k * 2 + 1], corners[(k * 2 + 2) % 8], corners[(k * 2 + 3) % 8]);
 }
 
 // The shapes of the wide rivers, and of the areas that are water or lie on top of it. The edges of the rivers go to edges.
 function groundOf({ rivers, areas }, edges = []) {
   const wide = [];
-  for (const { width, pts } of rivers) if (width >= WIDE) for (const piece of strip(pts, () => width / 2)) add(wide, edges, piece, true);
-  return [wide, areas.filter((a) => a.kind >= AREA.water && a.kind !== HOLE).map((a) => shape(a.rings, a.kind === AREA.water || a.kind === AREA.pool))];
+  for (const r of rivers) if (r.width >= WIDE) for (const piece of strip(r.pts, () => r.width / 2)) add(wide, edges, piece, true, r);
+  return [wide, areas.filter((a) => a.kind >= AREA.water && a.kind !== HOLE).map((a) => shape(a.rings, a.kind === AREA.water || a.kind === AREA.pool, a))];
 }
 
 // Gives the edges in a tile as ax, az, bx, bz, four numbers for each, in metres from its corner. The water is on the left of each.
@@ -140,8 +142,11 @@ export function shoresOf(tile) {
       const close = (s) => !apart(s, x0 - BESIDE, z0 - BESIDE, x1 + BESIDE, z1 + BESIDE), c = Math.floor(Math.max(0, x0) / COLUMN);
       const near = (x1 < (c + 3) * COLUMN ? lists[c] : left).filter(close), other = right === left ? near : right.filter(close);
       for (const s of other === near ? near : [...near, ...other]) {
-        sides(s, x0, z0, x1, z1, (cx, cz, ex, ez) => {
+        sides(s, x0 - BESIDE, z0 - BESIDE, x1 + BESIDE, z1 + BESIDE, (cx, cz, ex, ez) => {
           const fx = ex - cx, fz = ez - cz, det = dx * fz - dz * fx;
+          // A corner right beside the edge counts as well: some shapes on the map miss each other by a few millimetres.
+          const at = ((cx - ax) * dx + (cz - az) * dz) / (l * l);
+          if (at > 0 && at < 1 && Math.abs((cx - ax) * dz - (cz - az) * dx) < BESIDE * l) cuts.push(at);
           if (Math.abs(det) < 1e-9) return;
           const t = ((cx - ax) * fz - (cz - az) * fx) / det, q = ((cx - ax) * dz - (cz - az) * dx) / det;
           if (t > 0 && t < 1 && q > -1e-6 && q < 1 + 1e-6) cuts.push(t);

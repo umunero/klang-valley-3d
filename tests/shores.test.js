@@ -18,6 +18,7 @@ import { readTile } from '../src/world/make.js';
 import { buildRoads } from '../src/world/roads.js';
 import { WIDE, shoresOf } from '../src/world/shores.js';
 import { Solids } from '../src/world/solids.js';
+import { beyond, rimOf } from '../src/world/tile.js';
 import { indexShores, indexWalls } from '../src/world/walls.js';
 import { findWay } from '../src/world/ways.js';
 
@@ -28,7 +29,7 @@ const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin')))), {
 const RADIUS = 0.32, TALL = 1.75; // of the player, as in src/life/player.js
 const PARK = { x: 197, z: 183, turn: -2.418 }; // where the game starts: in the KLCC park, looking at the lake
 
-// The city with nothing in it but the edges of its water, so that nothing else can stop anybody.
+// The city with nothing in it but the edges of its water and the floors of its bridges, so that nothing else can stop anybody.
 const tiles = new Map(), world = { terrain, underground: false, tiles: new Map() }, solids = (world.solids = new Solids(world));
 const pack = (tx, tz) => inWorld(tx, tz) && files.has(fileOf(tx, tz, files)) && { packed: takeTile(data(`t/${fileOf(tx, tz, files)}.bin`), tx, tz), tx, tz };
 async function load(tx, tz) {
@@ -36,7 +37,7 @@ async function load(tx, tz) {
   if (!own || tiles.has(key)) return;
   const tile = await readTile({ ...own, around: [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((z) => (x || z) && pack(tx + x, tz + z))).filter(Boolean) });
   tiles.set(key, Object.assign(tile, { water: watersOf(tile) }));
-  world.tiles.set(key, { ox: tile.ox, oz: tile.oz, shores: indexShores(shoresOf(tile)) });
+  world.tiles.set(key, { ox: tile.ox, oz: tile.oz, lifts: buildRoads(tile, terrain, 2, null).lifts, shores: indexShores(shoresOf(tile)) });
 }
 const at = (x, z) => tiles.get(tileKey(Math.floor(x / TILE), Math.floor(z / TILE)));
 
@@ -148,8 +149,9 @@ test('every street, path and bridge still leads over the water', () => {
 
 test('the steepest stairs over the water are open all the way up', () => {
   // From x = 20 to 28 they rise by 5.6 m, along the edge of a lake
-  const lift = [0, 0, 5.6, 5.6], e = { cls: ROAD.steps, flags: 0, width: 2.4, lift, n: 4, pts: Float32Array.from([-4, 45, 20, 45, 28, 45, 94, 45]) };
-  const shores = indexShores(shoresOf({ roads: [e], rivers: [], areas: [lake(0, 45.2, 90, 90)] })), stairs = new Solids({ terrain: { at: () => 0 }, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores }]]) });
+  const lift = [0, 0, 5.6, 5.6], e = { cls: ROAD.steps, flags: 0, width: 2.4, lanes: 1, name: 0, a: -1, b: -1, ta: 0, tb: 0, lift, n: 4, pts: Float32Array.from([-4, 45, 20, 45, 28, 45, 94, 45]) }, flat = { at: () => 0 };
+  const tile = { ox: 0, oz: 0, roads: [e], rivers: [], areas: [lake(0, 45.2, 90, 90)], beyond: { roads: [] }, columns: [] }, { lifts } = buildRoads(tile, flat, 2, null);
+  const stairs = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, shores: indexShores(shoresOf(tile)) }]]) });
   assert.ok(stairs.push(19, 45 + 1.2, RADIUS, 0.45, TALL).hit, 'there is water beside them');
   for (let x = 1; x < 89; x += 0.02) {
     const y = Math.max(0, Math.min(5.6, (x - 20) * 0.7));
@@ -203,11 +205,12 @@ test('from a path that lies in the water nobody steps down into it', () => {
 });
 
 test('who jumps against the rail of a low bridge stays on it', () => {
-  // Three tiles with many of them, now with their rails and their decks
+  // Three tiles with many of them, now with their rails
   const bridges = new Map([[-3, 11], [4, 2], [-14, 5]].map(([tx, tz]) => [tiles.get(tileKey(tx, tz)), world.tiles.get(tileKey(tx, tz))])), bad = new Set();
   for (const [t, built] of bridges) {
-    const walls = [], { lifts } = buildRoads(t, terrain, 2, walls);
-    Object.assign(built, { lifts, walls: indexWalls(walls) });
+    const walls = [];
+    buildRoads(t, terrain, 2, walls);
+    built.walls = indexWalls(walls);
   }
   let tried = 0;
   for (const [k, { x, z, y, dx, dz, lift, t }] of crossings.entries()) {
@@ -220,9 +223,99 @@ test('who jumps against the rail of a low bridge stays on it', () => {
       if (wet(p.x, p.z) && p.y < terrain.at(p.x, p.z) + 0.1) bad.add(place(x, z));
     }
   }
-  for (const built of bridges.values()) built.walls = built.lifts = null;
+  for (const built of bridges.values()) built.walls = null;
   assert.ok(tried > 100, `${tried} jumps`);
   assert.equal(bad.size, 0, `in the water after ${bad.size} of ${tried} jumps, such as ${some(bad)}`);
+});
+
+// A footbridge from south to north, 5.8 m above a river that goes from z = 30 to z = 70. Without its rails it is open at the sides.
+function highBridge(rails) {
+  const path = { cls: ROAD.path, flags: BRIDGE, width: 2.2, lanes: 1, name: 0, a: -1, b: -1, ta: 0, tb: 0, n: 2, lift: [5.8, 5.8], pts: Float32Array.from([50, 1, 50, 99]) }, flat = { at: () => 0 }, walls = [];
+  const tile = { ox: 0, oz: 0, roads: [path], areas: [], rivers: [{ width: 40, pts: Float32Array.from([-10, 50, 110, 50]) }], beyond: { roads: [], areas: [], rivers: [] }, columns: [] };
+  const { lifts } = buildRoads(tile, flat, 2, walls), built = { ox: 0, oz: 0, lifts, walls: indexWalls(rails ? walls : []), shores: indexShores(shoresOf(tile)) };
+  return new Solids({ terrain: flat, underground: false, tiles: new Map([[0, built]]) });
+}
+// They run from a place on it, and jump once after some pictures of 1/30 s
+function leap(bridge, z, turn, after, seconds = 3) {
+  const p = somebody(50, z);
+  p.place(50, 5.8, z);
+  let n = 0;
+  const look = { solids: bridge, run: true, get jump() { return n++ === after; } };
+  return walk(p, turn, seconds, look);
+}
+
+for (const rails of [true, false]) {
+  test(`from a high bridge ${rails ? 'nobody jumps over the rail' : 'without a rail nobody runs or jumps'} into the water, but down to the land they may`, () => {
+    const bridge = highBridge(rails);
+    for (let after = 0; after < 24; after++) for (const lean of [-1.2, -0.5, 0, 0.5, 1.2]) for (const turn of [0, Math.PI]) {
+      const p = leap(bridge, 50, turn + lean, after);
+      assert.ok(p.y > 5.7, `jump after ${after} pictures, ${lean} to the side: they are at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}, ${p.y.toFixed(1)} m high`);
+    }
+    const down = leap(bridge, 15, 0, 1);
+    assert.ok(down.y === 0 && down.x > 53, `over the land they are at ${down.x.toFixed(1)}, ${down.y.toFixed(1)} m high`);
+  });
+}
+
+test('who jumps from a high bridge beside the water does not fly into it', () => {
+  const bridge = highBridge(true);
+  let landed = 0;
+  for (let z = 20; z < 30; z += 0.5) for (const turn of [0.5, 0.9, 1.2]) {
+    const p = leap(bridge, z, turn, 1);
+    if (p.y > 5) continue; // still up there
+    landed++;
+    assert.ok(p.z < 30, `from z = ${z} they come down at z = ${p.z.toFixed(1)}`);
+  }
+  assert.ok(landed > 10, `${landed} came down`);
+});
+
+test('who jumps along the rail of a high bridge gets on as fast as without jumping', () => {
+  const bridge = highBridge(true), turn = Math.PI / 2 - 0.5; // to the south and a little against the rail
+  const far = (jumps) => {
+    const p = somebody(50, 32);
+    p.place(50, 5.8, 32);
+    let n = 0;
+    return walk(p, turn, 5, { solids: bridge, run: true, get jump() { return jumps && n++ > 30; } }).z - 32;
+  };
+  assert.ok(far(true) > far(false) * 0.95, `${far(true).toFixed(1)} m instead of ${far(false).toFixed(1)} m`);
+});
+
+test('who jumps from a steep bank stops at the water as well', () => {
+  // The ground falls by 2 m on the last 3 m before the lake, which begins at z = 0
+  const slope = { at: (x, z) => Math.max(0, Math.min(2, (-z * 2) / 3)) }, shores = indexShores(shoresOf({ roads: [], rivers: [], areas: [lake(0, 0, 90, 90)] }));
+  const bank = new Solids({ terrain: slope, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores }]]) });
+  for (let after = 0; after < 40; after++) for (const lean of [-0.8, 0, 0.8]) {
+    const p = somebody(45, -8);
+    p.place(45, 2, -8);
+    let n = 0;
+    walk(p, Math.PI / 2 + lean, 3, { solids: bank, run: true, get jump() { return n++ === after; } }, () => assert.ok(p.z < 0, `jump after ${after} pictures, ${lean} to the side: in the water at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`));
+  }
+});
+
+test('whether there is water at a place is known everywhere', async () => {
+  // Compared with the map itself, each time with the tiles around as in the game: the middle of the city, rivers and lakes
+  let water = 0, land = 0;
+  const bad = [];
+  for (const [tx, tz] of [[0, 0], [-2, 0], [-5, 4], [2, 8], [7, 1]]) {
+    const near = new Map(), city = new Solids({ terrain, underground: false, tiles: near });
+    for (const a of [-1, 0, 1]) for (const b of [-1, 0, 1]) {
+      const key = tileKey(tx + a, tz + b);
+      await load(tx + a, tz + b);
+      if (world.tiles.has(key)) near.set(key, world.tiles.get(key));
+    }
+    const t = tiles.get(tileKey(tx, tz));
+    for (let i = 0; i < 6000; i++) {
+      // Not on the 10 cm of the map, where a corner may lie exactly to the east
+      const px = ((i * 377.31) % 996) + 2.0137, pz = ((i * 611.87) % 996) + 2.0137, x = px + t.ox, z = pz + t.oz, around = [[0, 0], [0.5, 0], [-0.5, 0], [0, 0.5], [0, -0.5]];
+      const close = ({ rings, line, half }) => (rings ? within(rings, px, pz) || rings.some((r) => distance([...r, r[0], r[1]], px, pz) < 1) : distance(line, px, pz) < half * 1.9);
+      const is = around.every(([a, b]) => wet(x + a, z + b)) || (t.water.some(close) ? null : false); // null: at the edge, or below a street
+      if (is === null) continue;
+      if (is) water++;
+      else land++;
+      if (city.wet(x, z) !== is) bad.push(`${is ? 'water' : 'land'} at ${place(x, z)}`);
+    }
+  }
+  assert.ok(water > 500 && land > 20000, `${water} places in the water, ${land} on land`);
+  assert.equal(bad.length, 0, `${bad.length} wrong, such as ${some(bad)}`);
 });
 
 test('nobody is squeezed into the water between a wall and its edge', () => {
@@ -272,6 +365,68 @@ test('where the next tile has land beside a lake, the border is its edge', async
   }
 });
 
+test('where a lake and a pool do not quite touch, the pool has its edge beside the lake', () => {
+  // As in the KLCC park: the corner of the lake is 5 mm away from the side of the pool. Water, then land behind that side
+  for (const gap of [0.005, 0, -0.005]) {
+    const water = new Solids({ terrain: { at: () => 0 }, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores: indexShores(shoresOf({ rivers: [], areas: [lake(480, 480, 512, 500 - gap), lake(500, 500, 520, 510)], roads: [] })) }]]) });
+    for (let x = 512.5; x < 520; x += 0.5) assert.ok(water.dry(x, 495, x, 505) < 1, `with ${gap * 1000} mm between them the pool is open ${(x - 512).toFixed(1)} m beside the lake`);
+    assert.equal(water.dry(506, 495, 506, 505), 1, 'from the lake to the pool there is no edge');
+  }
+});
+
+test('where the solid part of a bridge ends above the water, the water has an edge below it, too', () => {
+  // In a lake a wide street rises by 8 m from x = 20 to 60. Up to 3.1 m, that is at x = 35.5, it is solid
+  const e = { cls: ROAD.primary, flags: BRIDGE, width: 20, lift: [0, 8], n: 2, pts: Float32Array.from([20, 45, 60, 45]) };
+  const water = new Solids({ terrain: { at: () => 0 }, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores: indexShores(shoresOf({ rivers: [], areas: [lake(-60, -30, 180, 120)], roads: [e] })) }]]) });
+  for (let x = 22; x < 80; x += 0.5) for (const z of [40, 45, 50]) if (Math.abs(x - 35.5) > 0.3) assert.equal(water.wet(x, z), x > 35.5, `at ${x}, ${z}`);
+});
+
+test('a chink of a few millimetres in an edge does not turn land into water', () => {
+  // A lake with a chink of 2 cm on its western side, at z = 45
+  const lines = [20, 44.99, 20, 20, 20, 20, 70, 20, 70, 20, 70, 70, 70, 70, 20, 70, 20, 70, 20, 45.01].map((v, i, all) => all[i - (i % 4) + ((i % 4) + 2) % 4]);
+  const water = new Solids({ terrain: { at: () => 0 }, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores: indexShores(lines) }]]) });
+  for (const z of [40, 44.98, 45, 45.02, 50]) {
+    assert.equal(water.wet(10, z), false, `west of the lake at z = ${z}`);
+    assert.equal(water.wet(25, z), true, `in the lake at z = ${z}`);
+  }
+});
+
+test('at the tip of a lake or of a tongue of land it is known what is water, however thin it is', () => {
+  const bad = new Set(), area = (kind, ring) => ({ kind, rings: [Float32Array.from(ring)] });
+  let tried = 0;
+  for (const angle of [0.2, 0.5, 1, 3, 10, 30, 60, 90, 120, 170]) for (let turn = 0.05; turn < 6.28; turn += 0.7) {
+    const half = (angle * Math.PI) / 360, arm = (a) => [500 + Math.cos(turn + a) * 40, 500 + Math.sin(turn + a) * 40], tip = [500, 500, ...arm(half), ...arm(-half)];
+    for (const [what, ...areas] of [['water', area(AREA.water, tip)], ['land', lake(400, 400, 600, 600), area(AREA.plaza, tip)]]) {
+      const city = new Solids({ terrain: { at: () => 0 }, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores: indexShores(shoresOf({ roads: [], rivers: [], areas })) }]]) });
+      for (let i = 0; i < 24; i++) for (const far of [0.12, 0.32, 1, 4]) {
+        const x = 500 + Math.cos(i * 0.2618 + 0.01) * far, z = 500 + Math.sin(i * 0.2618 + 0.01) * far;
+        if (distance([...tip, ...tip.slice(0, 2)], x, z) < 0.05) continue; // at the edge itself
+        tried++;
+        if (city.wet(x, z) !== (within([tip], x, z) === (what === 'water'))) bad.add(`${what} of ${angle}° to ${turn.toFixed(2)}, ${far} m away`);
+      }
+    }
+  }
+  assert.ok(tried > 10000, `${tried} places`);
+  assert.equal(bad.size, 0, `${bad.size} wrong, such as ${some(bad)}`);
+});
+
+test('in the corner of a tile the water ends at the border, too, when only the tile across the corner has water', () => {
+  // The lake goes on in the west and in the south-west, but not in the south. Areas are cut 4 m outside of their tile
+  const tile = (ox, oz, ...areas) => ({ ox, oz, buildings: [], roads: [], rivers: [], areas }), here = tile(0, 0, lake(-4, 900, 50, 1004));
+  here.beyond = beyond([tile(0, 1000), tile(-1000, 1000, lake(900, -4, 1004, 60)), tile(-1000, 0, lake(900, 900, 1004, 1004))].map(rimOf), here);
+  const water = new Solids({ terrain: { at: () => 0 }, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores: indexShores(shoresOf(here)) }]]) });
+  for (let x = 0.25; x < 50; x += 0.5) assert.ok(water.dry(x, 1001, x, 999) < 1, `open at ${x}`);
+  for (let z = 910; z < 999; z += 5) assert.equal(water.dry(-1, z, 1, z), 1, `closed in the west at ${z}`);
+});
+
+test('nobody slips through between two pieces of an edge', () => {
+  // shoresOf() leaves out pieces of less than 3 cm. The water is to the north of z = 50
+  const edge = new Solids({ terrain: { at: () => 0 }, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores: indexShores([0, 50, 49.985, 50, 50.013, 50, 99, 50]) }]]) });
+  for (let x = 49; x < 51; x += 0.002) assert.ok(edge.dry(x, 50.2, x, 49.8) < 1, `through it at ${x.toFixed(3)}`);
+  assert.equal(edge.dry(50, 49.8, 50, 50.2), 1, 'out of the water it is open');
+  assert.equal(edge.dry(99.2, 50.2, 99.2, 49.8), 1, 'and beside its end, too');
+});
+
 test('a pool is water, and a square on the water is not', () => {
   const area = (kind, a, b) => ({ kind, rings: [Float32Array.from([a, a, b, a, b, b, a, b])] }), count = (...areas) => shoresOf({ roads: [], rivers: [], areas }).length / 4;
   assert.equal(count(area(AREA.pool, 100, 110)), 4, 'an edge on each side of the pool');
@@ -283,7 +438,11 @@ test('high above the water and below the ground it stops nobody', () => {
   const p = walk(somebody(PARK.x, PARK.z), PARK.turn, 6), x = p.x + Math.cos(PARK.turn) * 0.1, z = p.z + Math.sin(PARK.turn) * 0.1, y = terrain.at(x, z);
   const hit = (up) => solids.push(x, z, RADIUS, y + up + 0.45, y + up + TALL).hit;
   assert.ok(hit(0), 'at the edge');
+  assert.ok(hit(4), 'in the air 4 m above it');
+  const bridge = solids.add(x, z, 3, [], [x - 3, z - 3, y + 4, x + 3, z - 3, y + 4, x, z + 3, y + 4]);
   assert.ok(!hit(4), 'on a bridge 4 m above it');
+  assert.ok(!hit(4.9), 'in the air above that bridge');
+  solids.remove(bridge);
   assert.ok(!hit(-8), 'in a station below it');
 });
 

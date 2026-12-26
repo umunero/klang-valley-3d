@@ -1,16 +1,17 @@
 // What people and cars bump into and stand on: walls, ground, flyovers and stations.
 
-import { KERB, SIDE, wallCell } from './walls.js';
+import { KERB, SHORT, SIDE, wallCell } from './walls.js';
 import { TILE } from '../../shared/geo.js';
 
 const STEP = KERB + 0.02; // up to a pavement: the road material draws it 2 cm higher than it is
 const OVER = 160; // a building belongs to the tile of its middle and can reach so far into the next one
 const STEEP = 0.7; // more than the steepest stairs
 const PARTS = new Float64Array(4 * 80); // see over()
-// Metres above the ground: a body whose lower end is as high as this is on a bridge, and the water below does not stop it. In
-// shores.js the water is open under a path up to SOLID (roads.js), 2.45 m. This is 2.15 m for the feet: on the steepest stairs the
-// body touches what lies 0.3 m further on.
-const HIGH = 2.6;
+const CHINK = 0.05; // metres: so far from each other two edges may end that meet at a corner
+// Metres above the ground: a floor as high as this is a high bridge, and the water below it stops nobody. In shores.js the water is open
+// under a path up to SOLID (roads.js), 2.45 m. This is less: on the steepest stairs the body touches what lies 0.3 m further on.
+const HIGH = 2.15;
+const LEG = 0.45; // from the feet to the lower end of the body, see push(): what is lower one steps over
 
 // How far the corners in a list are from a place, at most. Each wall or floor has size numbers, with the x and z of a corner every
 // apart numbers.
@@ -98,11 +99,45 @@ export class Solids {
     }
   }
 
-  // Can the water stop somebody here? Not in a station below the ground, and not on a high bridge. y0, y1: as for push().
+  // Is a floor as high as a high bridge? f: its height.
+  aloft(x, z, f) {
+    return f > this.world.terrain.at(x, z) + HIGH;
+  }
+
+  // Can the water stop somebody here? Not in a station below the ground, and not on a high bridge or in the air above it. y0, y1: as
+  // for push().
   afoot(x, z, y0, y1) {
     if (this.world.underground) return false;
     const ground = this.world.terrain.at(x, z);
-    return y0 < ground + HIGH && y1 > ground;
+    return y1 > ground && (y0 < ground + HIGH + LEG || !this.aloft(x, z, this.floor(x, z, y0, 0)));
+  }
+
+  // Is there water at a place, whatever leads over it high above? The nearest edge tells it: the water is on its left. Is the end of an
+  // edge the nearest, others end there, too. Then it is the one that lies most across the way there.
+  wet(x, z) {
+    let best = Infinity, px = 0, pz = 0, corner = false, across = 0, water = false;
+    for (let round = 0; round < (corner ? 2 : 1); round++) {
+      for (const t of this.world.tiles.values()) {
+        if (!t.shores) continue;
+        const e = t.shores.segs, ox = t.ox - x, oz = t.oz - z;
+        for (let i = 0; i < e.length; i += 4) {
+          const ax = e[i] + ox, az = e[i + 1] + oz, dx = e[i + 2] - e[i], dz = e[i + 3] - e[i + 1], l2 = dx * dx + dz * dz;
+          const k = Math.max(0, Math.min(1, -(ax * dx + az * dz) / l2)), end = k === 0 || k === 1, qx = ax + dx * k, qz = az + dz * k, far = qx * qx + qz * qz;
+          if (round ? !end || Math.abs(qx - px) > CHINK || Math.abs(qz - pz) > CHINK : far >= best) continue;
+          const side = ax * dz - az * dx, turned = (side * side) / (l2 * far);
+          if (round && turned <= across) continue;
+          if (!round) [best, px, pz, corner] = [far, qx, qz, end];
+          across = turned;
+          water = side < 0;
+        }
+      }
+    }
+    return water;
+  }
+
+  // Would somebody fall from a high bridge into the water? f: the height of the floor at the place where they would be then.
+  sinks(x, z, f) {
+    return !this.world.underground && Math.abs(f - this.world.terrain.at(x, z)) < 0.5 && this.wet(x, z);
   }
 
   // Moves a round thing out of the walls, and back from the water. Returns the new place and whether something was hit.
@@ -173,8 +208,8 @@ export class Solids {
     const test = (ax, az, bx, bz) => {
       const ex = bx - ax, ez = bz - az, det = dx * ez - dz * ex;
       if (det <= 1e-9) return; // along the edge, or out of the water
-      const t = ((ax - x0) * ez - (az - z0) * ex) / det, s = ((ax - x0) * dz - (az - z0) * dx) / det;
-      if (t >= 0 && t < best && s >= 0 && s <= 1) best = t;
+      const t = ((ax - x0) * ez - (az - z0) * ex) / det, s = ((ax - x0) * dz - (az - z0) * dx) / det, more = SHORT / Math.hypot(ex, ez); // for what is left out
+      if (t >= 0 && t < best && s >= -more && s <= 1 + more) best = t;
     };
     for (let i = 0; i < steps && i / steps < best; i++) this.pieces('shores', 4, x0 + (dx * (i + 0.5)) / steps, z0 + (dz * (i + 0.5)) / steps, l / steps / 2 + 0.5, test);
     return best;

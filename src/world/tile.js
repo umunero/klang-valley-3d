@@ -88,8 +88,8 @@ export function rimOf({ ox, oz, buildings, roads, areas, rivers }) {
 }
 
 // What lies in the tiles around and reaches into a tile: houses, roads (or only the grass beside them) and
-// sports fields that are whole there. And the water at its edge, as those tiles have it: areas and rivers. around: these tiles, or
-// their rims.
+// sports fields that are whole there. And the water at its edge, as those tiles have it: areas and rivers, with dx, dz, the corner of
+// their tile seen from this one. around: these tiles, or their rims.
 export function beyond(around, { ox, oz }) {
   const buildings = [], roads = [], fields = [], areas = [], rivers = [];
   for (const t of around) {
@@ -104,9 +104,9 @@ export function beyond(around, { ox, oz }) {
     for (const a of t.areas) {
       if (!reaches(a.rings[0])) continue;
       if (isField(a)) fields.push({ ...a, rings: a.rings.map(moved) });
-      if (isWet(a)) areas.push({ ...a, rings: a.rings.map(moved) });
+      if (isWet(a)) areas.push({ ...a, rings: a.rings.map(moved), dx, dz });
     }
-    for (const r of t.rivers) if (reaches(r.pts)) rivers.push({ ...r, pts: moved(r.pts) });
+    for (const r of t.rivers) if (reaches(r.pts)) rivers.push({ ...r, pts: moved(r.pts), dx, dz });
   }
   return { buildings, roads, fields, areas, rivers };
 }
