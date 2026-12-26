@@ -5,7 +5,7 @@
 On 25 December 2026 several sessions on three devices built this version at the same time, and the leader joined it.
 
 **In work: the MRT station Bukit Bintang, inside.** The owner knows the station and found that what is in `main` is "all wrong". It is being built anew after a film, a cross-section and the
-map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). What stands below about its hall, stairs and platforms is the old one.
+map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61). The owner has walked through it on 26 December 2026 and says that it is still wrong; what exactly is not known yet. What stands below about its hall, stairs and platforms is the old one.
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
@@ -19,7 +19,8 @@ map, on the branch `bukitbintang-mrt`, see [issue 61](https://github.com/umunero
 - **The private page on claude.ai** shows the version of 26 December 2026, 09:06 (`a0e79e8` of the branch `bukitbintang-mrt`): `main`, and with it the new inside of the
   MRT station Bukit Bintang, before it is in `main`. The new stairs at Pintu C are not there yet. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
-- **Who goes on with what:** see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
+- **Licence:** the code is under the MIT licence since 26 December 2026, everybody may use and fork it. The map files keep the licence of OpenStreetMap, see [NOTICE.md](../NOTICE.md).
+- **Who goes on with what:** all sessions rest since 26 December 2026, 09:45, see "Who does what" in [NEXT.md](NEXT.md#who-does-what).
 
 ## Done
 

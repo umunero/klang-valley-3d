@@ -20,6 +20,11 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 
 ## Who does what
 
+> **26 December 2026, 09:45: the owner said "stop all".** Every session on every device pushes what it has to its own branch, writes one line in
+> [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and rests. Nobody begins anything from this page until the owner says how it goes on, probably with Claude in the cloud.
+>
+> The owner has walked through the new station on the private page (`a0e79e8`) and says: **"Still wrong".** What exactly is not known yet. It comes first, before everything else here.
+
 > **Since 25 December 2026, 23:30: everybody works on one station first, the MRT station Bukit Bintang (KG18A), inside. See [issue 61](https://github.com/umunero/klang-valley-3d/issues/61).**
 > The owner looked at it and said: "the mrt bukit bintang station inside all wrong". What the others build meanwhile somewhere else may be work for nothing.
 >
@@ -32,14 +37,14 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > | Session | Its part | Branch | State |
 > | --- | --- | --- | --- |
 > | **A** | the plan with the real sizes, the place of the station in the city, the walk and the guide, putting it together, all checks | `bukitbintang-mrt` | everything up to 09:06 is joined and checked (`a0e79e8`, all 1,300 tests pass): [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65), a draft. This version is on the owner's private page since 09:21. Next: join Pintu C, walk it with the guide, then ask the owner about `main` |
-> | **B** | both platforms, the open shaft, the red wall, ceilings and signs of the platforms | `bukitbintang-platforms` | finished and joined up to `d586f57`. One thing more, after C's stairs at Pintu C: the red wall follows them and lies in the dark there |
-> | **C** | escalators, stairs, lift, the ticket hall with everything in it, the ways up to the street | `bukitbintang-hall` | finished and joined up to `45b44eb`. In work: the stairs beside the escalators at Pintu C, as in the films. For this C may change `plan.js`, the walk and its test |
+> | **B** | both platforms, the open shaft, the red wall, ceilings and signs of the platforms | `bukitbintang-platforms` | finished and joined up to `d586f57`, more checks in `edd0c13`. The red wall under the stairs of Pintu C, and three small slits at the top of these stairs, are mended on the Mac but not pushed yet (09:50) |
+> | **C** | escalators, stairs, lift, the ticket hall with everything in it, the ways up to the street | `bukitbintang-hall` | finished and joined up to `45b44eb`. Pintu C with its stairs is pushed, not joined yet: `bec52e7`, all 1,318 tests pass. Not looked for: as a phone, on the way out, the arrow on platform 2 jumped back six times |
 >
 > **When a test fails only because two parts were put together, A repairs it.** B and C write one line in the issue then. Three times two devices repaired the same thing in the same minutes.
 >
 > All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in `docs/places/bukitbintang-mrt.md`, both on that branch.
 
-Kept by the leader, the session on the Surface. As of 26 December 2026, 09:30.
+Kept by the leader, the session on the Surface. As of 26 December 2026, 09:55.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
