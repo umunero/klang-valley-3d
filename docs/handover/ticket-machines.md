@@ -35,8 +35,8 @@ steps in the order of the game now. Before, no test could see this.
 ## What is different for a look
 
 - `ends` has no ticket machines and no board of steps any more. `ends({ machines })` and `ends({ steps })` throw and say where they belong.
-  With them went the options `count`, `soffit` and `niche`; [lines.md](lines.md) still speaks of them. `machines()`, a whole row, is still
-  there for halls below ground, but nobody uses it at the moment.
+  With them went the options `count`, `soffit` and `niche`. `machines()`, a whole row, is still there for halls below ground, but nobody uses it
+  at the moment.
 - There is a new tool beside `sign()`: `hang()`, a board that hangs from the ceiling and fades out while it is in front of the camera.
 - A colour for `ends` paints the frames of the posters now, no longer the machines.
 - `tickets: false` leaves the machines out, and the arrow leads straight to the gates.
@@ -54,7 +54,7 @@ steps in the order of the game now. Before, no test could see this.
   | Card | Taman Jaya to Asia Jaya; Putrajaya & Cyberjaya to Salak Tinggi |
   | Two tickets, the second one at the change | Subang Jaya to Subang, over Glenmarie; Kayu Ara to Taman Tun Dr Ismail, over Bandar Utama |
   | One token, a change behind the same gates | Salak Selatan to KL Sentral, as far as the second platform: nobody tells them to buy again |
-  | Nothing, they walk past the machine | Hang Tuah and Miharja, as far as into the train |
+  | Nothing, they walk past the machine | Hang Tuah, out to the street; Miharja, as far as into the train |
   | The same trip again, begun from "Learn" when the first one is paid | Bangsar to KL Sentral with a token: the arrow waits at the machine once more. Bandar Baru Klang to Pasar Klang with a card: straight to the gates |
 
 - Pictures: all nine looks from the bridge, by day and by night, eight of them also on the level `lowest`; all nine from the hall; four while
@@ -64,29 +64,27 @@ steps in the order of the game now. Before, no test could see this.
   time for the processor. The guide needs as much time and memory for a picture as before.
 - Two reviews by an agent that had not written it. What it found is mended, but for one point below: the guide that is started in the hall.
 
-**Not checked:** `npm run check:devices`. Another program was busy on the graphics chip of the computer all the time, and none of the places of
-that check is a hall with these machines. Nobody has tried it on a real phone yet.
+- `npm run check:devices`, 26 December, 12:32: no error on any of the eight imitated devices. How smooth it was says nothing, because another program was
+  busy on the same computer. It was not compared with `main`, and none of its places is a hall with these machines.
+- After `main` was joined (`9f053de`), the lesson once more in the real game with `node scripts/practise.mjs`: Bangsar to KL Sentral; Semantan to Bangsar on a screen of
+  320 by 568, with a token for each of the two trains; Taman Jaya to Asia Jaya without a graphics chip. All three arrived without an error.
+
+**Not checked:** a real phone or tablet, Safari, Firefox.
 
 ## What is open
 
-- **Halls below ground** are not changed. Those that one can walk through have their machines before the gates already, but the arrow does not
-  stop there.
-- How many machines a real station has, and where exactly, is not known for most of them. Two at each door are made up. In reality the hall
-  before the gates is much larger, too: in the game it is 1.5 m deep.
-- Whoever starts the guide while they already stand in the hall is led straight to the gates.
-- KL Sentral, on foot from Muzium Negara: before the gates of the LRT there is no machine, and the arrow does not stop. The lesson says that one
-  has to buy a new token there.
-- The practice machine of the lesson does not know that two stations can have the same name. There are 13 such names on the Rapid KL lines. On the
-  way to KL Sentral of the LRT, whoever picks the KL Monorail reads "KL Sentral is not on this line", and when they press it in the list, "That is
-  KL Sentral. Look for KL Sentral." (`stations()` in `src/ui/practice.js`). It was like this before.
-- The button of the lesson says "Buy the token" also where it is a ticket or a card: Shah Alam Line, KLIA Transit (`TRY` in `coach.js`). It was
-  like this before.
-- Whoever misses their stop reads "Wrong train", though it was the right one (`inTrain()` in `guide.js`). It was like this before, too.
+Everything stands in [lesson.md](lesson.md), with what one sees, where it is in the code and when it is done. What belongs to the machines:
+
+- [Who starts the guide in the hall passes no machine](lesson.md#5-who-starts-the-guide-in-the-hall-passes-no-machine).
+- [Between KL Sentral and Muzium Negara the arrow does not stop at a machine](lesson.md#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine).
+- [Halls below ground](lesson.md#7-halls-below-ground-the-lesson-is-ahead-of-the-person) are not changed. Those that one can walk through have their machines before the
+  gates already, but the arrow does not stop there.
+- How many machines a real station has, and where, is made up, see [there](lesson.md#not-known-not-checked).
 
 ## Joining it
 
-Tried in a copy that is deleted again: with `main` (`fbc1444`), with each of the pull requests 59, 60, 62 and 65, and with the branch
-`bukitbintang-platforms` (`f561a14`) it joins without a conflict. Together with that branch all 1,374 tests pass.
+`main` is in it up to `9f053de`. With the pull requests 59, 60, 62 and 65 it joins without a conflict. Together with 65 (`bukitbintang-mrt`,
+`c07256f`) all 1,374 tests pass and the build is good.
 
 With **63** (the guide) it clashes at three places. Both sides are wanted there:
 
