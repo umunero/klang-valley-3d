@@ -11,6 +11,7 @@ import { fileOf, takeTile } from '../shared/pack.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Player } from '../src/life/player.js';
 import { Places } from '../src/places.js';
+import { Guide } from '../src/transit/guide.js';
 import { Network } from '../src/transit/network.js';
 import { Planner } from '../src/transit/planner.js';
 import { readTile } from '../src/world/make.js';
@@ -328,6 +329,30 @@ test('from the kerb beside a low bridge the guide does not lead over it', () => 
   const { points, open } = guide([tile], { from: { x: 500, z: 500, lift: 0.2 }, to: [{ x: 500, z: 600 }], box: { x0: 340, x1: 660, z0: 340, z1: 760 } }, flat);
   assert.ok(open);
   for (let i = 0; i < points.length; i += 3) assert.ok(points[i + 1] >= 499, `by way of ${place(points[i], points[i + 1])}`);
+});
+
+test('the arrow leads around the end of the water and onto a bridge, not across to the other bank', () => {
+  const flat = { at: () => 0 }, street = (...pts) => ({ cls: ROAD.path, flags: 0, width: 2.2, lanes: 1, name: 0, a: -1, b: -1, n: pts.length / 2, pts: Float32Array.from(pts) }), empty = { ox: 0, oz: 0, roads: [], rivers: [], areas: [], buildings: [], columns: [] };
+  const cases = {
+    'a creek that ends': [{ ...empty, areas: [lake(400, 500, 700, 510)] }, [440, 496], [440, 514]],
+    'a path over the river': [{ ...empty, areas: [lake(300, 500, 700, 520)], roads: [street(420, 497, 500, 497), street(500, 497, 500, 523), street(500, 523, 580, 523)] }, [430, 497], [570, 523]],
+  };
+  for (const [name, [tile, [x, z], [gx, gz]]] of Object.entries(cases)) {
+    const water = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores: indexShores(shoresOf(tile)) }]]) }), goal = { x: gx, z: gz, y: 0 }, box = { x0: 300, x1: 700, z0: 400, z1: 620 };
+    const player = Object.assign(somebody(x, z), { y: 0 }), findWay = (from, to) => ({ then: (done) => done(guide([tile], { from: { x: from.x, z: from.z, lift: 0 }, to, box }, flat)) });
+    const leader = Object.assign(Object.create(Guide.prototype), { game: { player, world: { solids: water, terrain: flat, findWay } }, pause: 0 });
+    leader.along(goal);
+    assert.ok(leader.way.open, `${name}: there is a way`);
+    // Straight to each point it shows. As at the corner of a house, the next one comes in the last metre before a point, or when only land lies between
+    let steps = 0;
+    for (let shown = 1; steps < 30 * 90 && Math.hypot(player.x - gx, player.z - gz) > 1.5; steps++) {
+      const to = leader.along(goal), { points, i } = leader.way;
+      if (i !== shown) assert.ok(Math.hypot(points[i - 1].x - player.x, points[i - 1].z - player.z) < 1 || water.dry(player.x, player.z, to.x, to.z) === 1, `${name}: from ${place(player.x, player.z)} the arrow points over the water to ${place(to.x, to.z)}`);
+      shown = i;
+      player.walk(1 / 30, { x: 0, y: 1 }, Math.atan2(player.x - to.x, player.z - to.z), { solids: water });
+    }
+    assert.ok(steps < 30 * 90, `${name}: they still stand at ${place(player.x, player.z)}`);
+  }
 });
 
 test('the guide leads nobody into the water', async () => {
