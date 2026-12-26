@@ -92,6 +92,19 @@ test('its walls are closed on both sides, and where one looks in from the hall t
   }
 });
 
+// Stairs have landings, so they lie lower than an escalator beside them, the more the further up. The wall has to follow what lies beside it.
+test('all the way up there is no hole between the steps and the wall beside them', () => {
+  for (const [i, way] of WAYS.entries()) for (const k of [-1, 1]) {
+    const { faces } = made(way), l = Math.hypot(...way.dir), n = [(-way.dir[1] / l) * -k, (way.dir[0] / l) * -k], holes = [];
+    const beside = faces.filter(({ n: m }) => m[0] * n[0] + m[2] * n[1] > 0.95);
+    for (let s = 0.2; s < 3 + way.rise * Math.sqrt(3); s += 0.35) {
+      const [u, v] = spot(way, s, k * (way.half - 0.4)), [a, c] = spot(way, s, k * way.half), feet = Math.max(...heights(faces, u, v, 1).filter((y) => y < F + s / 1.6)) - F;
+      for (let y = feet + 0.04; y < feet + 2.5; y += 0.06) if ((way.glass !== k || y > hall.high + 0.04) && !beside.some(({ p }) => cover(p, n, a, F + y, c))) holes.push(`${s.toFixed(1)} m from the mouth, ${(y - feet).toFixed(2)} m over the steps`);
+    }
+    assert.equal(holes.length, 0, `way ${i}, beside its ${way.lanes.at(k < 0 ? 0 : -1)}, ${holes.length} places, the first ${holes[0]}`);
+  }
+});
+
 // Does an upright triangle that looks along n cover a place on its plane?
 function cover(p, n, u, y, v) {
   const flat = p.map(([a, h, c]) => [(a - u) * n[1] - (c - v) * n[0], h - y, (a - u) * n[0] + (c - v) * n[1]]);

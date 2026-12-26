@@ -630,6 +630,11 @@ test('under the front of a shop one cannot look out: the floor of the hall ends 
       const way = [-near - 0.001, -1.65, 0], l = Math.hypot(...way); // from somebody's eyes to the end of the floor, and just past it
       if (sight(list, [near, F + 1.65, z], way.map((k) => k / l)) > l + 0.12) open.push(`${z.toFixed(2)} from ${near} m`);
     }
+    // In its corners neither, aslant past the end of the wall beside it.
+    for (const k of [-1, 1]) for (const [near, aside] of [[2, 2], [2, 6], [1, 5]]) {
+      const way = [-near - 0.001, -1.65, k * aside], l = Math.hypot(...way);
+      if (sight(list, [near, F + 1.65, k * (w / 2 - 0.004 - aside)], way.map((q) => q / l)) > l + 0.2) open.push(`the corner at ${(k * w) / 2} from ${near} m before and ${aside} m beside it`);
+    }
     assert.deepEqual(open, [], plain ? 'weak device' : '');
   }
 });
