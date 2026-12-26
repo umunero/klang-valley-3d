@@ -26,6 +26,8 @@ export const PLAN = {
   corners: [[-22, -8.2], [-34, -8.2], [-55, -8.2], [-10, -3], [0, 0], [3.5, 5], [11, 8.5], [19.5, 3], [26, 0], [25, 9], [25, -9]],
   // Five gates in the west and eight in the east, with a closed side at both walls.
   gates: [{ u: -28, v0: -13, v1: -5, shut: 0.8 }, { u: 22, v0: -6, v1: 6, shut: 0.8 }],
+  // Where one stands to buy a ticket, before the middle one of the three machines in the west and in the east: see `more` in hall.js.
+  shops: [{ at: [-42.7, -11.7], way: [[-55, -8.2]] }, { at: [32.1, 4.7], way: [[26, 0]] }],
   // Two rows of seven pillars in the paid hall, one for every state and the federal territory of Kuala Lumpur: [u, v, half as wide, half as
   // deep as they are]. Not known: the real ones.
   posts: [-10.6, 9].flatMap((v) => Array.from({ length: 7 }, (_, i) => [-22.5 + 4.9 * i, v, 0.5, 0.75])),

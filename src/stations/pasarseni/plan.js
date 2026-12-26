@@ -24,6 +24,8 @@ export const PLAN = {
   corners: [[-17, 6], [-30, 6], [0, 0], [18, -5], [26, -5], [30, 7.5], [51, 7.5], [51, 17.5]],
   // Six gates at each end, with a closed side at both walls.
   gates: [{ u: -24, v0: 1, v1: 11, shut: 0.8 }, { u: 20, v0: -10, v1: 0, shut: 0.8 }],
+  // Where one stands to buy a ticket, before the middle one of the three machines in each wing: see `more` in hall.js.
+  shops: [{ at: [-33.7, 9.7], way: [[-30, 6]] }, { at: [24.3, -8.7], way: [[26, -5]] }],
   // The white columns, near both long walls and in the arm: [u, v, half as wide as they are].
   posts: [[-18, -8.4], [-10, -8.4], [9, -8.4], [-18, 9.6], [-10, 9.6], [0, 9.6], [9, 9.6], [28, 4.4], [40, 4.4], [28, 10.6], [40, 10.6]].map(([u, v]) => [u, v, 0.35]),
 };

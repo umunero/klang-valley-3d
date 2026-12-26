@@ -125,7 +125,8 @@ export function exitShape(layout, exit, drop) {
 }
 
 // Does somebody at u, v stand on the way of an exit between the hall and the street: on its gallery, its bridge or its stairs? up:
-// metres above the floor of the hall. more: how far beyond the foot of the stairs that still counts.
+// metres above the floor of the hall. more: how far beyond the foot of the stairs that still counts. The first half metre of the hall
+// counts, too: the game asks for the hall before a step and for the way of an exit after it.
 export function onWay({ start, corner, top, step: [a, c], run, gallery }, u, v, up, more = 0) {
   const W = EXIT / 2, along = (u - top[0]) * a + (v - top[1]) * c;
   if (along > 0 && along < run + more && Math.abs((v - top[1]) * a - (u - top[0]) * c) < W) return Math.abs(up + Math.min(along, run) / RUN) < 1;
@@ -133,7 +134,8 @@ export function onWay({ start, corner, top, step: [a, c], run, gallery }, u, v, 
   const side = Math.sign(corner[1] - start[1]);
   if (Math.abs(u - corner[0]) < W && (v - start[1]) * side > -0.5 && (corner[1] - v) * side > -W) return true;
   // The floor of the gallery goes on up to the far side of the bridge.
-  return !!gallery && Math.abs(v - gallery.v) < W && (u - gallery.u0) * (u - gallery.u1 - Math.sign(gallery.u0) * W) < 0;
+  const k = gallery && Math.sign(gallery.u0);
+  return !!gallery && Math.abs(v - gallery.v) < W && (u - gallery.u0 + k * 0.5) * (u - gallery.u1 - k * W) < 0;
 }
 
 // The galleries of a station. Exits behind the same door share one: it reaches to the one farthest away.

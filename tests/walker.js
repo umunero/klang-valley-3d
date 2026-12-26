@@ -68,15 +68,18 @@ export function legsOf(s, exit, platform, out) {
 
 // Somebody who does what the guide says in a station made by built.js, until done(game) holds: straight to each point it shows.
 // They only step aside for what is as small as a bench or a board. Gives the parts of the route they came through, and how often the guide went back to an earlier point.
-export function led(s, route, from, done) {
-  const { network } = s.all, game = play(from, [], { world: s.world, terrain, stations: s.all, network, planner: new Planner(network) }), { guide, player, travel } = game, legs = [];
+// more: what else the game has from the beginning.
+export function led(s, route, from, done, more = {}) {
+  const { network } = s.all, game = play(from, [], { world: s.world, terrain, stations: s.all, network, planner: new Planner(network), ...more }), { guide, player, travel } = game, legs = [];
   s.world.underground = false;
   travel.update(1 / 30); // the game knows where they are
   guide.start(route);
   const shown = new Set();
-  let best = Infinity, still = 0, back = 0, last = null, aside = null;
+  let best = Infinity, still = 0, back = 0, last = null, aside = null, step = null;
   for (let n = 0; n < 9000; n++) {
+    // In the order of the game: where they are, their step, then the guide.
     travel.update(1 / 30);
+    step?.();
     guide.update(1 / 30);
     if (done(game)) return { legs: legs.join(' '), back };
     const { target, leg } = guide, name = leg?.part ?? leg?.kind;
@@ -97,8 +100,10 @@ export function led(s, route, from, done) {
     }
     if (aside && (--aside.left < 0 || Math.hypot(aside.x - player.x, aside.z - player.z) < 0.15)) aside = null;
     const to = aside ?? target;
-    player.walk(1 / 30, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - to.x, player.z - to.z), { solids: s.solids, limit: game.limit });
-    assert.ok(player.ground, `falls at ${where}`);
+    step = () => {
+      player.walk(1 / 30, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - to.x, player.z - to.z), { solids: s.solids, limit: game.limit });
+      assert.ok(player.ground, `falls at ${where}`);
+    };
   }
   return assert.fail(`${legs.join(' ')}, and then no end: ${guide.text}`);
 }

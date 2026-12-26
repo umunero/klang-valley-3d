@@ -13,7 +13,7 @@ export default {
   signs: { back: '#17305e', ink: '#fff', soft: '#c3d0e6' }, // boards of the station: their colour, the words, the small words
   seat: 0x2f6fb5, escalator: 0xbfc6ca,                      // the usual benches, the sides of the escalators
   // Above the ground:
-  inside: { floor, ceiling, walls, stairs, ends, gates, more }, // the ticket hall
+  inside: { floor, ceiling, walls, stairs, ends, gates, tickets, more }, // the ticket hall
   platform: { floor, edge, line, back, stands, more },      // the platforms
   shell: {},                  // the roof and the building, see ../README.md
   // Below the ground:
@@ -39,8 +39,9 @@ open, and the lanes of the gates stay free. The openings for the stairs and the 
 | --- | --- | --- |
 | `walls` | One piece of wall, or one door, at a time. It fills z from 0 (the street) to 0.12 (the hall). People see both sides | `wide`; `high`; `door`: how high its opening is, or 0; `end`: at an end of the hall, where the usual wall has no windows |
 | `stairs` | The big walls around the stairs in the middle of the hall. Only a colour: take that of your walls | |
-| `gates` | Behind each door, z = 0 | `lanes`: the middle of both lanes, 1.2 wide each. The machines stand beside them from z = `from` to `to`, railings lead there at half of `wide` to each side |
-| `ends` | Each free place at the end walls, z = 0: ticket machines, a counter, maps, adverts | `n`: 0 is the widest place; `wide`; `deep`: so far it may reach into the hall |
+| `gates` | Behind each door, z = 0 | `lanes`: the middle of both lanes, 1.2 wide each. The gates stand beside them from z = `from` to `to`, railings lead there at half of `wide` to each side |
+| `tickets` | The ticket machines of each door. They stand **before** the gates, as in reality, beside the lane that the arrow takes, and people buy in front of them. x along the machines, z = 0 is their back, seen from the hall. With `false` the arrow leads straight to the gates | `wide` (1.28); `deep` (0.57). People walk around the whole place, whatever is drawn. Draw nothing higher than 1.8 m there: when people turn to the stairs, the camera looks over it. Only a board that hangs freely (`hang`, see below) may be higher |
+| `ends` | Each free place at the end walls, z = 0: a counter, maps, adverts. No ticket machines: these walls are behind the gates | `n`: 0 is the widest place; `wide`; `deep`: so far it may reach into the hall |
 | `floor`, `ceiling`, `more` | The whole hall: x along it from `x0` to `x1`, z across it from `z0` to `z1` | `high`; `holes`: openings for stairs as `[x, x, z, z]`; `clear(z0, z1)`: from where to where along x there is none; `split`: a wall stands at z = 0 (Masjid Jamek) |
 
 | `platform` | What it is, and where | Facts |
@@ -56,10 +57,11 @@ usual posts stand. Put its posts there, then `stands` keeps clear of them.
 **`t`** has `b`, `g`, `plain`, `signs`, `part(name)` and `wall()` as in the file of a station, `color` (of the line), `L` (all sizes), and:
 
 - `stand(x0, x1, z0, z1, high)`: something stands here. People bump into it, and in the hall the arrow leads around it. Everything that
-  people could walk into needs it, also glass and boards. Leave 1.3 m between two things, so that people can pass. The usual ticket
-  machines at the end walls are 0.8 m deep.
+  people could walk into needs it, also glass and boards. Leave 1.3 m between two things, so that people can pass. What stands in the
+  place of `tickets` needs none.
 - `sign(what, x, y, z, wide, high)`: a board, with its lower middle at x, y, z. `what` is a name from `boards`, one of the station (`name`,
   `front`, `dir0`, `dir1`, `exit0` to `exit3`), or a number for an advert of the game.
+- `hang(what, x, y, z, wide, high)`: the same board, but it hangs from the ceiling. It fades out while it is between the camera and the player.
 - Shapes from Blender: `model(t, SHAPE, { x, z, turn: Math.PI / 2 })`. The front looks at the people then.
 
 Light: `{ night: 0.8 }` in the hall, `{ night: 0.6 }` on a platform: so much the lamps there give after dark. By day everything inside and the floor of the
@@ -84,14 +86,15 @@ Seven lines must not get the same gate in seven colours. So every piece has a fe
 it colours and a few sizes. A look is then short:
 
 ```js
-import { counter, ends, gates, lineMap, machines, stands } from './parts.js';
+import { ends, gates, stands, tickets } from './parts.js';
 
 export default {
   lines: ['KJ'],
   boards: { office: { text: 'Customer Service', back: '#17305e', w: 512, h: 96 }, tickets: { text: 'Tickets', back: '#1d4f9e', w: 512, h: 64 } },
   inside: {
     gates: gates('flap', { body: 0xc4cacd, top: 0x1b1e22, wing: 0xb3203a }),
-    ends: ends({ counter: { kind: 'booth', sign: 'office' }, machines: { kind: 'cabinet', sign: 'tickets' }, map: { kind: 'stand' }, adverts: true }),
+    tickets: tickets({ kind: 'cabinet', reload: true, sign: 'tickets' }),
+    ends: ends({ counter: { kind: 'booth', sign: 'office' }, map: { kind: 'stand' }, adverts: true }),
   },
   platform: { stands: stands({ bench: { kind: 'shell', seat: 0x2f6fb5 }, bin: true }) },
 };
@@ -100,8 +103,9 @@ export default {
 | Piece | Kinds | Colours and sizes (all are optional) |
 | --- | --- | --- |
 | `gates(kind, look)`: a whole `inside.gates` | `flap`: slim steel posts, a flap in a colour on each side of the lane. `glass`: taller posts, clear flaps, a lit top. `tripod`: cabinets with a turnstile | `body top wing plate pass stop glass rail`, `fence`: `'glass'`, `'bars'` or `'none'` (the sides), `stripes`: `[dark, light]` (a zebra crossing on the floor), `high` |
-| `ends(look)`: a whole `inside.ends` | The widest place gets the counter, then machines (and one `reload` for the card), a map, a board of steps, adverts. Other places: machines, map, adverts. The counter is of the kind you ask for if the place is deep enough (`room(kind)` says how much a kind needs, 2.4 m above the ground), else of the next flatter kind by itself: a hall on the ground (1.2 m) gets a `window`. Adverts: a few large ones, four in a place at the most, 1.2 m or more between them, and each place begins with another one | `{ counter, machines, map, steps: 'name of a board', adverts }`: the first three are `{ kind, sign, ...}` as below, `machines` can also have `count`, `soffit` (a band over the row), `reload` (colours of the card machine, or `true`) and `niche` (a dark back, a fin at each end and a lintel with a lit underside round the row, in front of the wall: `{ back, frame, lamp, high, deep }`, or `true`); leave one out and it is not made |
-| `machine(t, kind, x, z, look)`, `machines(t, kind, x0, n, look)`: ticket machines at a wall, a row stops people | `cabinet`: tall steel, screen in a frame. `kiosk`: slimmer, lit head that leans back. `reload`: a card machine, green | `body trim dark screen header led`, `w d h`; for the row also `sign`, `count` in `ends` |
+| `tickets(look)`: a whole `inside.tickets` | Two machines before the gates, their front to the lane. A panel at their backs, because people see it from the hall, with a band of colour at its top. The boards hang freely above. The kind of machine is `cabinet` or `kiosk`, see `machine` below | `kind`; the colours of the machine; `reload`: the second one is for the card (`true`, or its colours); `sign`: a board of the file, 512 by 64; `steps`: another one over it, how to buy a token, 320 by 144; `back` (the panel), `band` (the colour of the line if you say nothing) |
+| `ends(look)`: a whole `inside.ends` | The widest place gets the counter, a map, adverts. The others get adverts, and every second one a map. The counter is of the kind you ask for if the place is deep enough (`room(kind)` says how much a kind needs, 2.4 m above the ground), else of the next flatter kind by itself: a hall on the ground (1.2 m) gets a `window`. Adverts: a few large ones, four in a place at the most, 1.2 m or more between them, and each place begins with another one | `{ counter, map, adverts }`: the first two are `{ kind, sign, ...}` as below; leave one out and it is not made. `machines` and `steps` throw: they belong into `tickets` |
+| `machine(t, kind, x, z, look)`, `machines(t, kind, x0, n, look)`: ticket machines, one or a row, for example in a hall below ground. A row stops people | `cabinet`: tall steel, screen in a frame. `kiosk`: slimmer, lit head that leans back. `reload`: a card machine, green | `body trim dark screen header led`, `w d h` |
 | `counter(t, kind, x0, x1, look)`: an office against a wall | `booth`: glass on all sides, a band over it, a roof (2.2 m deep). `desk`: closed cabin with a window and a hood (1.85 m). `window`: flat, a window in a panel of the wall with a shelf, a band and a lamp (0.85 m, for halls on the ground) | `base fascia` (the colour of the line if you say nothing) `stripe frame top glass roof lamp`, `d`, `sign`: a board for the band |
 | `lineMap(t, kind, x, z, look)`: a lit map with a band on top | `stand`: on a dark foot, in the hall. `wall`: a frame on a wall. `strip`: long and low | `frame band` (the colour of the line) `face plinth ink`, `board`: a board of the file for its face, else the line is drawn: a thick line that winds in rows, a white dot with a dark ring for each stop, the station of the hall in a golden halo, stations with several lines with a dark centre. `line`: id like `'KJ'`, `w` and `h` (to make it larger), `y`. `mapFace(kind, look)` says how large the face is in metres, so that a board for it can have the same shape: it fills the whole face |
 | `roof(kind, look)`: a whole `shell.roof`, with its posts where the usual ones stand | `shed`: a corrugated roof that rises towards the track, on posts with a rafter, a strut and a rod each; between two tracks a V, with the post in the middle (two beside the stairs) | `post truss rod sheet under edge lamp` (colours; `edge` is the colour of the line), `round: true` for round posts, `tree: true` for posts that fork at the top into thin branches (two across and two along the platform; weak devices get two), `glass` (0 to 1: a pale sheet that lets the light through, this opaque, with `bars` under it and `lit` for how bright the underside is; weak devices get the opaque sheet), `arch: true` (a curved canopy: the roof is an arc with seven points, five on weak devices, springing at the wall and with its crown over the track, or over the middle of an island) |
@@ -122,7 +126,7 @@ export default {
 - Rules of the game for what stands in a hall (see above): leave 1.3 m between two things that people could walk between. The things of
   `ends` stand in a row at a wall, 0.3 to 0.6 m apart: nobody can enter these gaps and the arrow does not lead there. The row is filled from
   one side, and what is deeper than its place is not built. Everything that people could walk into is stopped, also glass, maps and boards.
-  The usual ticket machines are 0.8 m deep; those of `parts.js` are 0.46 to 0.55 m, as the real ones.
+  The ticket machines are 0.46 to 0.55 m deep, as the real ones.
 - Two faces never lie in one plane, or they flicker when somebody walks: what lies on something else stands out by at least 5 mm (better 1 cm), and what is covered has no face there (`'zZ'`, not `'yzZ'`, under a frame).
 - Gates, counters, machines and the roof were drawn after photos of Kelana Jaya Line stations (old and new). The other kinds are made for the lines that come next: look at a photo of your station and
   pick the kind that is closest, then say in your notes why.

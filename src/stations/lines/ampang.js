@@ -8,7 +8,7 @@
 
 import { FLOOR } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
-import { beams, columns, ends, fan, gates, guide, stands, together } from './parts.js';
+import { beams, columns, ends, fan, gates, guide, stands, tickets, together } from './parts.js';
 
 const WHITE = 0xece9e2, PANEL = 0xe3e1da, BLUE = 0x1d4e9f, STEEL = 0xc2c8cb, DARK = 0x2a2e33, GLASS = 0x9fc4cc, LAMP = 0xfff4dc;
 const TILE = 0xc3c9cb, INLAY = 0x7d8791;
@@ -196,10 +196,12 @@ export default {
     // Slim steel gates with red wings, and steel rails at the sides.
     gates: gates('flap', { body: 0xc4cacd, top: 0x3a3f45, wing: 0xb3203a, fence: 'bars', rail: 0xc2c8cb }),
 
-    // At the end walls: a ticket office behind a window, grey ticket machines with a red frame, a map, adverts.
+    // Before the gates: grey ticket machines with a red frame, under a blue band.
+    tickets: tickets({ kind: 'cabinet', sign: 'tickets', body: 0xaeb4b8, trim: 0xc8242f, header: 0xc8242f, back: 0xe6e4dd, band: BLUE }),
+
+    // At the end walls: a ticket office behind a window, a map, adverts.
     ends: ends({
       counter: { kind: 'desk', sign: 'office', base: 0xe6e4dd, fascia: BLUE, frame: STEEL, top: 0x4a4f55 },
-      machines: { kind: 'cabinet', sign: 'tickets', count: 3, body: 0xaeb4b8, trim: 0xc8242f, header: 0xc8242f },
       map: { kind: 'wall' },
       adverts: true,
     }),

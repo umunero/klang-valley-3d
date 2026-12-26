@@ -1,0 +1,125 @@
+# The lesson and the guide: what is open
+
+26 December 2026. From the session on the PC that put the ticket machines before the gates, see [ticket-machines.md](ticket-machines.md). The owner
+goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** All points but 6 are
+done since then, nothing else is begun, and nothing is an order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue on GitHub yet.
+
+| | What | How big | Also on `main`? |
+| --- | --- | --- | --- |
+| 1 | The practice machine does not know that two stations can have the same name | **done** | yes |
+| 2 | "Wrong train" after a missed stop | **done** | yes |
+| 3 | "Buy the token" where there is no token | **done** | yes |
+| 4 | Just off the train, the lesson shows an old step for a moment | **done** | yes |
+| 5 | Who starts the guide in the hall passes no machine | **done** | needs this branch |
+| [6](#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine) | Between KL Sentral and Muzium Negara the arrow does not stop at a machine | small | needs this branch |
+| [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | **done**, but Bukit Bintang needs its machines | yes |
+| 8 | The practice trip can take another way than the lesson | **done** | yes |
+| [9](#9-at-muzium-negara-the-arrow-leads-into-a-railing) | At Muzium Negara the arrow leads into a railing | **done** | yes |
+| [10](#10-a-wall-runs-through-door-d-of-merdeka) | A wall runs through door D of Merdeka | **done** | yes |
+
+## Begin
+
+The branch is `shared-code-51db0f` (pull request 66), it has everything of `machines-before-gates`. It holds `main` up to `9f053de`.
+
+```
+npm ci
+npm test
+node scripts/practise.mjs Bangsar "KL Sentral"
+```
+
+[practise.mjs](../../scripts/practise.mjs) is new. It plays a practice trip like a person: it types From and To, reads the lesson, buys the token, follows
+the arrow with the keys, takes the train and walks out to the street. It prints every word of the guide and of the lesson and takes a picture when
+something new is on the screen. Points 4, 8 and 9 were found with it, points 6 and 7 were looked at again. Nothing has to be built before.
+
+- It needs no graphics chip. With the chip switched off, Taman Jaya to Asia Jaya took three minutes on the PC
+  (`SOFTWARE=1`, and `--level=lowest --size=480x360 --seconds=300`). Nobody has tried it in the cloud yet.
+- After about 25 seconds the game asks a slow computer whether it wants to leave the 3D city, and everything waits for the answer. The tool stays in the city.
+- When something stands between the person and the arrow, the tool steps aside and says so: "stands against something 5.1 m before the point of the arrow".
+  That is a fault of the way, see point 9.
+- When Chrome dies, for example because the memory is full, the tool ends with "Chrome is gone." It does not wait for ever.
+
+## The faults
+
+### 6. Between KL Sentral and Muzium Negara the arrow does not stop at a machine
+
+**Half of it is done** with point 7: the pictures of the machine and the gate now come up at the gates of the station where the train leaves, in both directions,
+and no longer on the stairs. **Open:** the arrow leads straight to these gates, because no machine stands before them.
+
+- The six machines of Muzium Negara (`src/stations/muziumnegara/hall.js`) stand in the west hall, on the side of the streets. Whoever comes from KL Sentral goes through
+  the gates at the other end and never sees them. When there are some: a place in `shops` in `muziumnegara/plan.js` is enough for the arrow.
+- To the LRT the gates stand in the way on foot, `src/transit/walks/klsentral.js` (the part `gates`), its look in `src/stations/klsentral/link.js`
+  (`gateway()`). `shops` are only for a hall. The points of that way come from `walkOn()` in `guide.js`.
+
+**Not known:** where the real machines stand between the two stations. The owner may have a photo.
+
+**Done when** in both directions the arrow stops at a machine of the station where the train leaves, until the token is bought, and goes past it for a card.
+
+### 7. Halls below ground: the lesson is ahead of the person
+
+**Done** for all eight halls: the pictures come up at the machine and at the gate, also on the way out, and the lesson and the guide speak of the platform only behind
+the gates. In seven of them the arrow stops at a machine. Where people stand there says `shops` in the plan of each hall, see `src/stations/README.md`; `Hall.shop()` and
+`Hall.pass()` in `src/stations/hall.js` do the rest. `tests/halls-lesson.test.js` walks through every hall by every door.
+
+**Open: Bukit Bintang** has no `shops`, because the branch `bukitbintang-mrt` brings a new hall with machines of its own. Until then both pictures come up at its gates.
+When that branch is in `main`, put the places into its plan and take the exception out of the test.
+
+### 9. At Muzium Negara the arrow leads into a railing
+
+**Done.** What the map has there is no mistake: it is the "Old Malay Bridge" over the pond in the garden of the museum. So it was not taken away. It only went on
+for 5 m behind the pond, into the door. Now it ends on the bank (`move`, entry `muziumnegara` in `shared/stations.js`). Not known: where it really ends. A photo
+of entrance B from the side of the museum would tell.
+
+`tests/exits-clear.test.js` now looks at the doors below ground, too.
+
+**The other entrances:** at the 291 exits of the other stations something of the map stands within 6 m in front of six: Klang Jaya A (SA23), Kwasa Damansara A (KG04),
+Pusat Bandar Puchong B (SP25), Semantan A (KG14), Pusat Bandar Damansara A (KG13), Putrajaya Sentral A (PY41). A practice trip begins at the foot of the stairs, so it
+does not touch these. Nobody has tried whether the arrow leads around them for somebody who comes along the street.
+
+### 10. A wall runs through door D of Merdeka
+
+**Done.** Found by the new test for point 9. The door stood on the corner of 118 Mall, and its stairs ran along the front, so the wall was in the middle of it.
+Now the door is in the front, and the stairs go down inside the mall, as the real D does. The building is cut open there (`through`, entry `merdeka` in
+`shared/stations.js`). Not known: how the real door looks.
+
+A trip to 118 Mall did not end there: who stood close to the wall of a very big building was led straight through it, to the middle. Now the way ends in front of it
+(`search()` in `src/world/ways.js`), with a test.
+
+## Small things
+
+- In a small, low window on a computer (with a mouse, 568 × 320 to 740 × 360) the panel of the guide lies over the name of the place and over one button. With
+  fingers, as on a phone or a tablet, nothing lies on anything: measured in an imitation at eight sizes, from 320 × 568 to 1280 × 620.
+- `machines()` in `src/stations/lines/parts.js`, a whole row of them, is only used by a test now. Point 7 did not need it, so it can be taken out.
+
+## Not known, not checked
+
+- **How many machines a station really has, and where.** Two at each of the 296 doors are made up. In reality the hall before the gates is much larger, too: here it is 1.5 m
+  deep. That belongs to [issue 36](https://github.com/umunero/klang-valley-3d/issues/36).
+- **A real phone or tablet, Safari and Firefox:** nobody has tried this branch there.
+- **How smooth it is:** `npm run check:devices` ran without an error on all eight imitated devices (26 December, 12:32). Its numbers are worth nothing, because
+  another program was busy on the same computer. It was not compared with `main`. This cannot be done in the cloud.
+- **The voice** was not listened to.
+
+## Ideas nobody has decided on
+
+They come from a comparison with Chennai Metro 3D, see below. Ask the owner first.
+
+- At the end of a practice trip a card with the time, the distance and the fare. Now there is only "You made the trip. Now you can do it for real."
+- One short line with "step 5 of 12" and the metres, instead of two panels, one of the guide and one of the lesson. On 320 × 568 they cover much of the picture. Near to
+  [issue 57](https://github.com/umunero/klang-valley-3d/issues/57).
+- Buy the token at the machine in the hall itself, not only in a picture that comes up.
+
+**Decided by the owner on 26 December:** the gates in the game stay open for everybody.
+
+## Others who do something like this
+
+Looked for on 26 December 2026. This game is not the first in three.js that teaches public transport. But nobody was found with a lesson for any From and To that goes on
+through the real streets, and for Kuala Lumpur only one station and one line by themselves. For ideas only: Chennai Metro 3D, Tokyo platform and Mini Tokyo 3D have the MIT
+licence, from the others nothing may be copied without asking.
+
+| | |
+| --- | --- |
+| [Chennai Metro 3D](https://github.com/madesh-ops/chennai-metro-3d) | nearest in the walk: from the street to the counter, the gate, the train and out again. One plan for all stations, no change of lines |
+| [Metro Explorer 3D](https://github.com/mrh-jishan/metro-explorer-3d) | nearest in the teaching: 13 fixed missions in six cities. Small built rooms, not the real city |
+| [Tokyo platform](https://github.com/norio/tokyo-platform), [Shinjuku indoor](https://github.com/satoshi7190/Shinjuku-indoor-threejs-demo), [Mini Tokyo 3D](https://github.com/nagix/mini-tokyo-3d) | one real station; the floors of a real station; trains on a map |
+| [Kelana Jaya station](https://github.com/Thilak7c/lrt-3d-simulation), [Kajang Line](https://github.com/noowxela/public-transport) | Kuala Lumpur |
+| [Manhattan](https://bikenyc.netlify.app/) and [Singapore](https://sg3d.chazrt.com/) by bike, [Kelana](https://kelana.ridhuandaud.my/) on the motorway | examples the owner sent. Kelana asks that its code and pictures are not copied |

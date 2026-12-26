@@ -44,7 +44,7 @@ export const PAVING = [[byExit('A', -4, 0), byExit('A', -14, 0)], [byExit('B', -
 
 // Everything that stands in the way of somebody: [what, x, z, how much room it needs around it].
 export const THINGS = [
-  ['pylon', ...byExit('A', -7, -3.4), 0.45], ['pylon', -967.5, 1791.9, 0.45], ['pylon', ...byExit('D', -8.5, 3.6), 0.45],
+  ['pylon', ...byExit('A', -7, -3.4), 0.45], ['pylon', -967.5, 1791.9, 0.45], ['pylon', ...byExit('D', -10.2, 4.3), 0.45],
   ['signpost', ...byExit('A', -10, -6.5), 0.2], ['signpost', ...byExit('B', -10, -4.5), 0.2],
 ];
 
@@ -53,7 +53,7 @@ export const THINGS = [
 // names like a hardware shop or a nasi lemak stall that are not in the real building. No real front is known (the last picture of 118 Mall, Street
 // View of June 2024, shows it still under building behind hoardings and scaffolding; Pudu Sentral was not looked up), so nothing of that is shown: a plain
 // front of pale stone panels stands 0.5 m before every wall, from the ground to above the highest sign.
-const MALL = [[-1152.4, 1746.7], [-1117.2, 1731.1], [-1069.6, 1753.2], [-1013.9, 1777.1], [-1015.6, 1802.6], [-1068.1, 1931.6], [-1092.5, 1943.7], [-1174.3, 1915.3], [-1207.7, 1886.6], [-1152.4, 1746.7]];
+const MALL = [[-1117.2, 1731.1], [-1069.6, 1753.2], [-1013.9, 1777.1], [-1015.6, 1802.6], [-1068.1, 1931.6], [-1092.5, 1943.7], [-1174.3, 1915.3], [-1207.7, 1886.6], [-1152.4, 1746.7], [-1117.2, 1731.1]];
 // The three blocks of Pudu Sentral, from the east: the main one (137.8 m x 46 m) and two narrow ones at its west end.
 const PUDU = [
   [[[-1113.5, 1399], [-1248, 1368.9], [-1235.4, 1324.3], [-1104.5, 1353.3], [-1113.5, 1399]], [-1175.4, 1361.4]],
@@ -62,19 +62,26 @@ const PUDU = [
 ];
 const FRONT_SIGNS = 19.2, FRONT_OFF = 0.5;
 
-function plainFront(t, ring, inside) {
+// The door of 118 Mall, where exit D comes up: from the one to the other end of it on the wall, and how high it is.
+const DOOR = { ends: [[3.15, 5.3], [-3.15, 5.3]].map(([k, l]) => byExit('D', -l, k)), high: 6.1 };
+
+// door: an opening in the wall between the first two corners of the ring, or none.
+function plainFront(t, ring, inside, door) {
   // As the city does it: the floor is half way between the lowest and the highest ground at the corners.
   const ground = ring.slice(1).map(([x, z]) => t.ground(x, z)), low = Math.min(...ground), floor = (low + Math.max(...ground)) / 2;
-  clad(t, ring, inside, low - 0.6, [
-    { to: floor + 0.9, color: 0x77746d, kind: KIND.stone, night: 0.3 },
-    { to: floor + FRONT_SIGNS, color: (n) => (n % 2 ? 0xd6d1c6 : 0xcfcabf), kind: KIND.panel, night: 0.3, lit: 0.02 },
-  ], { panel: 4.8, off: FRONT_OFF });
+  const base = { to: floor + 0.9, color: 0x77746d, kind: KIND.stone, night: 0.3 };
+  const panels = (to) => ({ to, color: (n) => (n % 2 ? 0xd6d1c6 : 0xcfcabf), kind: KIND.panel, night: 0.3, lit: 0.02 }), top = floor + FRONT_SIGNS;
+  if (!door) return clad(t, ring, inside, low - 0.6, [base, panels(top)], { panel: 4.8, off: FRONT_OFF });
+  // Around the building from one end of the door to the other, and over the door. Both begin at the same end, so the panels fit.
+  const [from, to] = door.ends, line = [to, ...ring.slice(1), from], lintel = t.ground(...byExit('D', 0, 0)) + door.high;
+  clad(t, line, inside, low - 0.6, [base, panels(lintel)], { panel: 4.8, off: FRONT_OFF });
+  clad(t, [...line, to], inside, lintel, [panels(top)], { panel: 4.8, off: FRONT_OFF });
 }
 
 function* far(t) {
   const g = (x, z) => t.ground(x, z);
   // 118 Mall, on the side of Jalan Hang Jebat where people come out of D and A.
-  plainFront(t, MALL, [-1101, 1832]);
+  plainFront(t, MALL, [-1101, 1832], DOOR);
   yield;
   nameOn(t, 'mall', [-1117.2, 1731.1], [-1069.6, 1753.2], [-1100, 1800], g(-1093, 1742) + 8.5, 16, 2.3, { s: 0.5, off: 0.9, color: 0x2a2e33 });
   yield;
