@@ -6,10 +6,11 @@
 import { JOINT, SLOT } from '../hall/fittings.js';
 import { spans } from '../hall/outline.js';
 import { END, FAR, SHINES, SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
-import { END as UNDER } from './pintuc.js';
+import { END as UNDER, under } from './pintuc.js';
 import { BLACK, COLUMNS, FLOORS, GATES, HALL_RED, HALL_WALL, RED, STAIR_C } from './plan.js';
 
 const n = (x) => x.toFixed(4), NONE = 999;
+const RISE = under(0) - under(1); // how steep the stairs of Pintu C are
 
 // The columns, row by row. In the plan stands how far along the hall each one is, or [along, across] for one beside the row.
 export function rowsOf(columns, v) {
@@ -147,8 +148,20 @@ vec3 shinesOn(vec3 p, vec3 w) {
   return sum * (w.y < -0.5 ? 6.0 : 1.4);
 }
 
+// Over the end of the red wall hang the stairs of Pintu C: there it mirrors their black underside and the dark red wall across. a: how much of them.
+vec4 stairsSeen(vec3 p, vec3 r, vec2 rough) {
+  if (p.z > HS + 0.3 || r.x < 1e-3) return vec4(0.0);
+  // So far below them this place lies, and so fast the ray comes closer to them
+  float below = max(0.0, HF + ${n(under(UNDER))} - p.y + (${n(UNDER)} - p.x) * ${n(RISE)}), climb = r.y + r.x * ${n(RISE)};
+  float up = climb > 1e-3 ? below / climb : 99.0, end = (${n(UNDER)} - p.x) / r.x, t = min(up, end), side = rough.y * t + 0.01;
+  if (t < 0.0 || p.y + r.y * t < HF) return vec4(0.0);
+  return vec4(up < end ? vec3(0.004) : vec3(0.060, 0.008, 0.010), smoothstep(side, -side, p.z + r.z * t - ${n(STAIR_C.side)}));
+}
+
 // What a ray meets that leaves the place p in the direction r. rough: how much the surface blurs it up and down, and to the sides.
 vec3 hallSeen(vec3 p, vec3 r, vec2 rough) {
+  vec4 stairs = stairsSeen(p, r, rough);
+  if (stairs.a > 0.99) return stairs.rgb;
   float upright = 60.0, level = 60.0, t; // how far it is to the next wall, and to the ceiling or the floor
   int what = 0;
   if (r.z > 1e-4) { t = (northWall(p.x) - p.z) / r.z; if (t > 0.0 && t < upright) { upright = t; what = 1; } }
@@ -162,7 +175,7 @@ vec3 hallSeen(vec3 p, vec3 r, vec2 rough) {
   if (abs(r.y) > 1e-4) { t = ((r.y > 0.0 ? HR : HF) - p.y) / r.y; if (t > 0.0) level = t; }
   float best = min(upright, level);
   vec4 column = columnSeen(p, r, rough, best);
-  if (column.a > 0.99) return column.rgb;
+  if (column.a > 0.99) return mix(column.rgb, stairs.rgb, stairs.a);
   // Between the two openings a white wall stands before the red one.
   if (what == 2 && abs(p.x + r.x * upright - ${n((white.u0 + white.u1) / 2)}) < ${n((white.u1 - white.u0) / 2)} && p.z > ${n(white.v + 0.01)}) upright = (${n(white.v)} - p.z) / r.z;
   vec3 c = vec3(0.0);
@@ -188,7 +201,7 @@ vec3 hallSeen(vec3 p, vec3 r, vec2 rough) {
     }
     c = mix(up, c, wall);
   }
-  return mix(shinesSeen(p, r, rough, best, c), column.rgb, column.a);
+  return mix(mix(shinesSeen(p, r, rough, best, c), column.rgb, column.a), stairs.rgb, stairs.a);
 }
 
 // The light that falls on a place: more under the lines of light than under the slats, less where a wall or a column stands on the floor.

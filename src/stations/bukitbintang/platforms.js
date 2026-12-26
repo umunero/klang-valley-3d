@@ -10,6 +10,7 @@ import { pieces } from '../hall/outline.js';
 import { board } from '../parts.js';
 import { ends } from './ends.js';
 import { COLUMN, DOOR, DOORS, GLASS, LAMPS, LINES, LOW, OPEN, REDFROM, ROOM, SLOTS, SMOOTH, TONE, at, kit, ramp, range } from './kit.js';
+import { under as stairsC } from './pintuc.js';
 import { BEHIND, BLACK, CEILINGS, CLOSED, COLUMNS, FLOORS, GUIDE, HALL_RED, OPENINGS, PLATFORM, RED, SHAFT, SIDE_OPENING, STAIRS } from './plan.js';
 import { redWall } from './redwall.js';
 import { HOLES, RISING, openings, railings, shaft } from './shaft.js';
@@ -398,16 +399,25 @@ function* panels(k, a, c, top) {
 // Points of the red wall: [along, up from the upper platform, out of the wall].
 const onRed = (k) => (points, to) => flat(k.b, points.map(([u, y, out]) => [u, FLOORS.upper + y, RED + out]), to === 'out' ? DOORS : to);
 
+// In the hall the stairs of Pintu C go up through the plane of the red wall. There it ends along the black underside of their upper flight, 2 cm
+// behind it, and it gets the less light the closer it is to it. below(u, y): so many metres below it a place lies. [P: in a film the red there is 25 of
+// 255 right below it, 47 at 0.7 m, 90 at 2.2 m and about 115 where no stairs hang over it]
+const below = (u, y) => FLOORS.hall + stairsC(u) - y;
+const STAIRS_C = {
+  keep: [([u, y]) => below(u, FLOORS.upper + y) + 0.02],
+  dim: (u, y) => ramp(below(u, y), [[0, 0.2], [0.35, 0.32], [0.9, 0.42], [1.4, 0.56], [2.2, 0.78], [3.3, 1]]),
+};
+
 function* red(k) {
   const { b, F, level } = k, put = onRed(k), upper = FLOORS.upper;
-  const run = (u0, u1, y0, y1) => redWall(k, { u0, u1, y0: y0 - upper, y1: y1 - upper, put });
+  const run = (u0, u1, y0, y1, more) => redWall(k, { u0, u1, y0: y0 - upper, y1: y1 - upper, put, ...more });
   const foot = (u0, u1, y) => { b.use(SKIRT, KIND.glass, { lit: 0.6 }); k.block(u0, u1, y, y + 0.22, BACK - 0.03, BACK, 'zY'); k.along(u0, u1, y, y + 0.22, RED + 0.03, DOORS); };
   const over = 0.226, low = F + over, high = F + CEILINGS.lower + GAP + 0.02; // a little above the foot of the wall and behind the black ceiling, or they flicker
   if (level) {
     const [{ u0 }, { u1 }] = HOLES;
     yield* run(REDFROM, u0, low, high);
     yield* run(u0, HALL_RED[0], low, RISING.black);
-    yield* run(HALL_RED[0], HALL_RED[1], low, FLOORS.hall + CEILINGS.hall);
+    yield* run(HALL_RED[0], HALL_RED[1], low, FLOORS.hall + CEILINGS.hall, STAIRS_C);
     yield* run(HALL_RED[1], u1, low, RISING.high);
     yield* run(u1, WEST, low, high);
     // Where the floor is open the wall goes down behind it.

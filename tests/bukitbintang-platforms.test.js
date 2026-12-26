@@ -6,6 +6,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
 import { HIGH, LINES, LOW, OPEN, SLOTS, at } from '../src/stations/bukitbintang/kit.js';
+import { under } from '../src/stations/bukitbintang/pintuc.js';
 import { CEILINGS, ESCALATORS, FLOORS, OPENINGS, PLATFORM, RED, SHAFT, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
 import { BARS, HOLES, SIGNPOSTS, railing } from '../src/stations/bukitbintang/shaft.js';
@@ -207,6 +208,41 @@ test('the red wall is one closed wall: its plates leave only thin joints and do 
   for (const { ring } of panels(-17.3, 17.3, -13.28, 0.226)) plates += size(ring);
   const wall = 34.6 * 13.506;
   assert.ok(plates < wall && plates > wall * 0.955, `${plates.toFixed(1)} of ${wall.toFixed(1)} m2`);
+});
+
+test('the stairs of Pintu C go up through the plane of the red wall: it ends right below them, and the closer it is to them the darker it gets', () => {
+  const F = base + FLOORS.hall, wrong = [];
+  // How far before the plane of the wall one sees something there, from 0.9 m before it to 0.7 m behind it.
+  const before = (u, y) => {
+    const [x, z] = toWorld(st, u, RED + 0.9), [p, q] = toWorld(st, u, RED - 0.7);
+    around({ x, y: F + y, z }, 40);
+    const hit = seen(x, F + y, z, p, F + y, q, true);
+    return hit ? 0.9 - 1.6 * hit.at : null;
+  };
+  for (let u = 17.7; u < 20.4; u += 0.15) {
+    for (let y = 0.1; y < under(u) - 0.05; y += 0.15) { const d = before(u, y); if (d === null || d < -0.01 || d > 0.12) wrong.push(`no red wall at ${u.toFixed(2)}, ${y.toFixed(2)}: ${d?.toFixed(2)}`); }
+    for (let y = under(u) + 0.05; y < CEILINGS.hall + 2; y += 0.15) { const d = before(u, y); if (d !== null && Math.abs(d) < 0.15) wrong.push(`something stands in the stairs at ${u.toFixed(2)}, ${y.toFixed(2)}`); }
+  }
+  assert.deepEqual(wrong, []);
+  // The mean brightness of the red panels, by metres below the stairs
+  const [{ geometry: { attributes: { position: at, aPaint: paint } }, position: o }] = s.inner.own, sums = [0, 0, 0].map(() => [0, 0]);
+  for (let i = 0; i < at.count; i++) {
+    const [u, y, v] = local([at.getX(i) + o.x, at.getY(i) + o.y, at.getZ(i) + o.z]), d = under(u) - y + FLOORS.hall;
+    if (u < 17 || u > 20.3 || Math.abs(v - RED - 0.05) > 0.05 || y < FLOORS.hall || paint.getX(i) < 2 * paint.getY(i)) continue;
+    const sum = sums[d < 0.5 ? 0 : d < 1.5 ? 1 : 2];
+    sum[0] += paint.getX(i); sum[1]++;
+  }
+  const [near, half, far] = sums.map(([a, n]) => a / n);
+  assert.ok(near < half * 0.8 && half < far * 0.8, `${[near, half, far].map((x) => x.toFixed(2)).join(', ')}`);
+});
+
+test('where stairs pass in front of the red wall it ends along their underside', () => {
+  const size = (ring) => Math.abs(ring.reduce((sum, [u, y], i) => { const [p, q] = ring[(i + 1) % ring.length]; return sum + u * q - p * y; }, 0)) / 2;
+  const under = ([u, y]) => 6 - 0.55 * u - y; // from 6 m at 0 down to 0.5 m at 10
+  let plates = 0;
+  for (const { ring } of panels(0, 10, 0, 6, [under])) { plates += size(ring); for (const p of ring) assert.ok(under(p) > -1e-9, `${p}`); }
+  const wall = 10 * 3.25;
+  assert.ok(plates < wall && plates > wall * 0.94, `${plates.toFixed(1)} of ${wall} m2`);
 });
 
 // What somebody reads on a board: all its words, one after the other.
