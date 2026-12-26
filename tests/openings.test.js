@@ -6,17 +6,20 @@ import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
 import * as THREE from 'three';
-import { createCanvas } from '@napi-rs/canvas';
+import { DOMMatrix, createCanvas } from '@napi-rs/canvas';
 import { fileOf, takeTile } from '../shared/pack.js';
+import { toWorld } from '../shared/station.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Network } from '../src/transit/network.js';
 import { Stations } from '../src/transit/stations.js';
 import { cutOut } from '../src/world/cut.js';
+import { makeTile } from '../src/world/make.js';
 import { groundMesh } from '../src/world/paint.js';
 import { buildRoads } from '../src/world/roads.js';
-import { decode } from '../src/world/tile.js';
+import { beyond, decode } from '../src/world/tile.js';
 
 globalThis.document ??= { createElement: () => createCanvas(1, 1) };
+globalThis.DOMMatrix ??= DOMMatrix;
 
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
 const grid = JSON.parse(data('ground.json')), packs = new Set(grid.files), packed = zlib.gunzipSync(data('ground.bin'));
@@ -25,9 +28,9 @@ const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
 
 // The openings as the game makes them.
 function openings(plain) {
-  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, solids: { pits: [], add: () => ({}) } };
+  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, solids: { pits: [], add: () => ({}) } };
   const stations = new Stations(network, world, { keepClear() {} }, { plain, shadows: false, shells: 100, halls: 100 });
-  return { holes: world.holes, cuts: world.cuts, exits: stations.list.filter((s) => s.st.kind === 'under').flatMap((s) => s.exits.map((e) => ({ ...e, station: s.name }))) };
+  return { holes: world.holes, cuts: world.cuts, bare: world.bare, exits: stations.list.filter((s) => s.st.kind === 'under').flatMap((s) => s.exits.map((e) => ({ ...e, station: s.name }))) };
 }
 
 const flatParts = ({ pos, idx, high = 0 }) => {
@@ -125,4 +128,23 @@ test('the ground is cut exactly where stairs come up inside a house, on every de
       }
     }
   }
+});
+
+test('where a station paves the street itself, the pavement of the map is gone and the ground stays', () => {
+  // At Masjid Jamek the pavement goes on into the house over the stairs, which begins at -34.85.
+  const { bare } = openings(false), st = network.stations.find((q) => q.codes.AG === 'AG7'), key = [st.x, st.z].map((v) => Math.floor(v / 1000)).join('_'), [tx, tz] = key.split('_').map(Number);
+  const made = (more) => {
+    const tile = decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(tx, tz, packs)}.bin`), tx, tz))), tx, tz);
+    const steps = makeTile(Object.assign(tile, { beyond: beyond([], tile) }), { detail: 2, paint: 64, trees: 0.2, plain: false, ...more }, terrain);
+    let at;
+    do at = steps.next(); while (!at.done);
+    return { roads: flatParts(at.value.roads), ground: flatParts(at.value.ground) };
+  };
+  const was = made({}), is = made({ bare: bare.get(key) }), at = (u, v) => { const [x, z] = toWorld(st, u, v); return [x - tx * 1000, z - tz * 1000]; }, lies = (parts, u, v) => parts.some((t) => over(...at(u, v), t));
+  for (let u = -37.7; u < -34.6; u += 0.3) {
+    for (let v = 8.75; v < 11.05; v += 0.25) assert.ok(lies(was.roads, u, v) && !lies(is.roads, u, v) && lies(is.ground, u, v), `${u.toFixed(1)}, ${v.toFixed(1)}`);
+  }
+  for (const [u, v] of [[-38.5, 9.8], [-36, 8], [-42, 11]]) assert.ok(!lies(was.roads, u, v) || lies(is.roads, u, v), `something is missing at ${u}, ${v}`);
+  const gone = area(was.roads) - area(is.roads);
+  assert.ok(gone > 7.5 && gone < 16, `${gone.toFixed(1)} m2 are gone: the opening has 7.9, and a footpath lies under a part of the pavement`);
 });

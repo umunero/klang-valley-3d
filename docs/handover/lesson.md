@@ -90,6 +90,9 @@ A trip to 118 Mall did not end there: who stood close to the wall of a very big 
   fingers, as on a phone or a tablet, nothing lies on anything: measured in an imitation at eight sizes, from 320 × 568 to 1280 × 620.
 - `machines()` in `src/stations/lines/parts.js`, a whole row of them, is only used by a test now. Point 7 did not need it, so it can be taken out.
 
+- Masjid Jamek to Merdeka, a practice trip: after the last gate the lesson says "Walk to Merdeka: 330 m" once more, for 3 s, until the trip is done. One is there
+  already. `stepAt()` in `src/transit/lesson.js` takes the last step then, and that is the walk.
+
 ## Not known, not checked
 
 - **How many machines a station really has, and where.** Two at each of the 296 doors are made up. In reality the hall before the gates is much larger, too: here it is 1.5 m

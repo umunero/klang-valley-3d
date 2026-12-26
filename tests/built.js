@@ -27,7 +27,7 @@ export function built(code, change = () => {}, file = null, options = {}) {
     st.codes = { ...st.codes, own };
     know({ id: own, x: 0, z: 0, r: 1, ...file }, { codes: [own] });
   }
-  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, chores: {
+  const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, chores: {
     add(work, { done }) { for (const _ of work); done(); return { over: true }; }, finish() {}, cancel() {} } };
   world.solids = new Solids(world);
   const stations = new Stations(network, world, { keepClear() {} }, { plain: false, shadows: false, shells: 100, halls: 100, ...options });

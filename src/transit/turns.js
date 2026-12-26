@@ -72,7 +72,7 @@ export function endsOf(s) {
   return out.sort((p, q) => q.to - q.from - (p.to - p.from));
 }
 
-// What people walk around in a hall, as [u0, u1, v0, v1], and the places where they turn.
+// What people walk around in a hall, as [u0, u1, v0, v1], the gates of its doors alone, and the places where they turn.
 export function planOf(s) {
   const { L } = s, boxes = [], turns = [];
   const box = ([u0, v0], [u1, v1]) => boxes.push([Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)]);
@@ -84,6 +84,7 @@ export function planOf(s) {
       turns.push(at(k * (RAIL + TURN), END + TURN), at(k * LANE, END + TURN), at(k * LANE, GATES - HALF - TURN));
     }
   }
+  const gates = [...boxes];
   // Up to raised platforms the stairs stand in the hall, open only at their foot. On the ground they begin outside.
   if (L.raised) {
     for (const { u0, u1, v } of L.stairs) {
@@ -103,7 +104,7 @@ export function planOf(s) {
     turns.push(at(k * (SHOP.back + TURN), SHOP.to + TURN));
   }
   const room = [-L.hall.u + BODY, L.hall.u - BODY, L.v0 + BODY, L.v1 - BODY];
-  return { boxes, turns: turns.filter((p) => within(room, p, 0) && !boxes.some((b) => within(b, p, BODY))) };
+  return { boxes, gates, turns: turns.filter((p) => within(room, p, 0) && !boxes.some((b) => within(b, p, BODY))) };
 }
 
 const within = ([u0, u1, v0, v1], [u, v], more) => u > u0 - more && u < u1 + more && v > v0 - more && v < v1 + more;
@@ -134,12 +135,12 @@ export function views(places, boxes) {
 const metres = (p, q) => Math.hypot(q[0] - p[0], q[1] - p[1]);
 
 // Does nothing stand in the way of somebody who walks from point to point, and back? points: [u, v, how close they come to it before
-// they turn to the next one].
-export function passes(boxes, points) {
+// they turn to the next one]. more: so far they have to keep from it.
+export function passes(boxes, points, more = BODY) {
   return !boxes.length || [points, [...points].reverse()].every(([at, ...rest]) => rest.every(([u, v, near]) => {
     const p = at, d = metres(p, [u, v]), t = Math.max(0, 1 - near / d);
     if (d > 0) at = [p[0] + (u - p[0]) * t, p[1] + (v - p[1]) * t];
-    return boxes.every((b) => clear(b, p, at, BODY));
+    return boxes.every((b) => clear(b, p, at, more));
   }));
 }
 

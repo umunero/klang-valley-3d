@@ -40,11 +40,15 @@ function fit(g, text, max, size, weight = 600) {
   while (g.measureText(text).width > max && (size -= 2) > 12);
 }
 
-const pill = (g, x, y, w, h, color, text, size) => {
+const round = (g, x, y, w, h, color) => {
   g.fillStyle = color;
   g.beginPath();
   g.roundRect(x, y, w, h, h * 0.24);
   g.fill();
+};
+
+const pill = (g, x, y, w, h, color, text, size) => {
+  round(g, x, y, w, h, color);
   g.fillStyle = inkOn(color);
   fit(g, text, w - 16, size, 700);
   g.textAlign = 'center';
@@ -109,7 +113,7 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
     g.fillText(ends.join('  /  '), 154, y + 82);
   }
 
-  // Above the street
+  // Above the street, with the numbers of all lines that stop here at its end
   const type = [...new Set(st.stops.map((s) => lines[s.l].type))];
   const color = colorOf(codes[0][0]);
   g.fillStyle = color;
@@ -122,7 +126,15 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
   g.globalAlpha = 0.5;
   g.fillRect(kw, R * 3 + 28, 4, R - 56);
   g.globalAlpha = 1;
-  fit(g, st.name, W - kw - 60, 66);
+  let end = W - 24;
+  for (const [id, code] of [...codes].reverse()) {
+    end -= 142;
+    round(g, end - 5, R * 3 + 27, 152, 74, '#ffffff');
+    pill(g, end, R * 3 + 32, 142, 64, colorOf(id), code, 44);
+    end -= 20;
+  }
+  g.fillStyle = inkOn(color);
+  fit(g, st.name, end - kw - 50, 66);
   g.fillText(st.name, kw + 30, R * 3 + 66);
 
   st.exits.slice(0, 4).forEach((e, i) => {

@@ -37,7 +37,7 @@ Colours of the glass, murals, roof and plain bases; where the locomotive stands;
 - **Jalan Stesen Sentral** (Mar 2024): white concrete road fences, towers with timber-look and white louvre fronts, rocks and
   planting beside the road. A tower podium (Oct 2024, near entrance A) is white with horizontal louvres and planters on top.
 - **KT1 exit "C"** on Jalan Tun Sambanthan: Street View there (pano Mar 2024) shows the NU Sentral podium and a taxi drop-off,
-  no ERL sign was seen. It is **not confirmed wrong**; nothing was changed in `shared/stations.js`.
+  no ERL sign was seen. It was wrong and is gone (issue 33): that entrance is the monorail's, see `docs/places/klsentral.md`, "For job 7a".
 
 ### Video: [MRT Muzium Negara to KL Sentral | Walking Guide](https://www.youtube.com/watch?v=khyec1g-WdY) (Jalan Jalan MRT, 4:09, watched at 0:05, 0:35, 1:15, 2:00, 2:50, 3:45)
 1. 0:05 Up a long escalator from the platform. White wall with a green stripe, green overhead signs, a screen.
@@ -183,8 +183,7 @@ a long glass-sided bridge (3:10) to the monorail platform (3:29). About 280 m.
 4. **Muzium Negara and one platform with two escalators**: done in `hall.js` (two wells of one level). If `underRooms` changes the
    places of the escalators (`x0 = k * 17.5`, `x1 = k * 8.4`), the wells in `hall.js` of the station (`at: [-8.4, 0]` and `[8.4, 0]`) must follow;
    `tests/klsentral-hall.test.js` compares them with the real `lifts`.
-5. Not mine, only seen: KT1 exit "C" on Jalan Tun Sambanthan (-2653, 2779) is not confirmed wrong; Street View shows the NU Sentral podium
-   with a taxi drop-off and no ERL sign.
+5. KT1 exit "C" on Jalan Tun Sambanthan was wrong and stands before the east entrance of the main hall now (issue 33).
 6. **A post of the usual roof hides the poster in the middle of the back wall of KJ15** (found by the check over all stations, 25 December 2026): on both
    platforms (u 0, v -8.65 and 8.51) a post of the usual wing roof stands 24 cm wide over the poster, which is 88 cm wide. Both rows are made by the shared code
    with `range()`: posts `range(from + 2, to - 2, 9)` in `roofs()` / `wingRoof`, posters `range(from + 5, to - 5, 9)` in the back wall of `platformInside`. For a
