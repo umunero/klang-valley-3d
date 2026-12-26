@@ -129,15 +129,17 @@ test('who stands right at the edge of the water is not moved', () => {
   assert.ok(hit && Math.abs(z - 299.69) < 0.002, `11 cm too close: moved back to ${z}`);
 });
 
-test('who is in the water gets out, and not in again', () => {
-  const player = somebody(PARK.x + Math.cos(PARK.turn) * 25, PARK.z + Math.sin(PARK.turn) * 25);
-  assert.ok(wet(player.x, player.z), 'they start in the lake');
-  player.aloft = true; // and were on a high bridge before
-  player.place(player.x, player.y, player.z);
-  walk(player, PARK.turn + Math.PI, 10);
-  assert.ok(!wet(player.x, player.z), 'they come out');
-  walk(player, PARK.turn, 15);
-  assert.ok(!wet(player.x, player.z), 'they stay out');
+test('who is in the water gets out, and not in again, also with jumps', () => {
+  for (const jump of [false, true]) {
+    const player = somebody(PARK.x + Math.cos(PARK.turn) * 25, PARK.z + Math.sin(PARK.turn) * 25);
+    assert.ok(wet(player.x, player.z), 'they start in the lake');
+    player.aloft = true; // and were on a high bridge before
+    player.place(player.x, player.y, player.z);
+    walk(player, PARK.turn + Math.PI, 10, { jump });
+    assert.ok(!wet(player.x, player.z), `they come out${jump ? ' with jumps' : ''}`);
+    walk(player, PARK.turn, 15, { jump });
+    assert.ok(!wet(player.x, player.z), `they stay out${jump ? ' with jumps' : ''}`);
+  }
 });
 
 // All places on streets and paths that lead over water, every 0.4 m: { x, z, y, dx, dz, e, t }. dx, dz: the direction of the street.
@@ -350,6 +352,26 @@ test('who has jumped above the water walks off a ledge like everybody else later
   p.place(85, 1, 10);
   walk(p, 0, 4, { solids: bridge });
   assert.ok(p.x > 91 && p.y === 0, `they are at ${p.x.toFixed(1)}, ${p.y.toFixed(1)} m high`);
+});
+
+test('who falls through the gap between two high streets comes down on land, not in the water beside it', () => {
+  // The two halves of a wide street, 6 m high. Between them is a gap of some centimetres without a rail. The second one is a little higher,
+  // and below it, close to the gap, a lake begins
+  let down = 0;
+  for (const gap of [0.2, 0.35, 0.5]) for (const more of [0.32, 0.4]) for (const shore of [50.45, 50.6, 50.75]) {
+    const half = (z, lift) => road(ROAD.primary, [lift, lift], [1, z, 99, z], { width: 7, flags: BRIDGE });
+    const tile = { ox: 0, oz: 0, roads: [half(46.5 - gap / 2, 5.8), half(53.5 + gap / 2, 5.8 + more)], rivers: [], areas: [lake(-10, shore, 110, 90)], beyond: { roads: [] }, columns: [] };
+    const streets = made({ lifts: buildRoads(tile, flat, 2, null).lifts, shores: indexShores(shoresOf(tile)) });
+    for (let start = 47; start < 47.5; start += 0.04) for (const run of [false, true]) {
+      const p = somebody(50, start);
+      p.place(50, 5.8, start);
+      walk(p, Math.PI / 2, 2, { solids: streets, run });
+      if (p.y > 1) continue; // on the second one
+      down++;
+      assert.ok(p.z < shore, `a gap of ${gap} m, ${more} m higher, the lake from ${shore} on: in the water at z = ${p.z.toFixed(2)}`);
+    }
+  }
+  assert.ok(down > 20, `${down} came down`);
 });
 
 test('who jumps from a steep bank stops at the water as well', () => {

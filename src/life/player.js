@@ -72,9 +72,9 @@ export class Player {
       const at = limit ? limit(p.x, p.z, this) : p;
       const f = solids.floor(at.x, at.z, this.y, this.ground ? 0.55 : 0.3);
       if (f === -Infinity && this.ground) continue; // nothing to stand on there
-      const aloft = solids.aloft(at.x, at.z, f);
-      if (this.aloft && !aloft && solids.sinks(at.x, at.z, f)) continue; // nor in the water below a bridge
-      this.aloft = aloft;
+      // nor in the water below a bridge. And nobody flies over the edge of the water, as through a gap between two bridges
+      if ((this.aloft || (!this.ground && solids.dry(this.x, this.z, at.x, at.z) < 1)) && solids.sinks(at.x, at.z, f)) continue;
+      this.aloft = solids.aloft(at.x, at.z, f);
       this.x = at.x;
       this.z = at.z;
       if (this.ground) {
