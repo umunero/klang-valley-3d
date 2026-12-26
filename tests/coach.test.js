@@ -7,23 +7,9 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import { Network } from '../src/transit/network.js';
 import { Planner } from '../src/transit/planner.js';
+import { Coach } from '../src/ui/coach.js';
+import { Node } from './page.js';
 
-// Just enough of a page for the parts that show text.
-class Node {
-  constructor() {
-    const names = new Set();
-    Object.assign(this, { kids: [], style: {}, hidden: false, textContent: '' });
-    this.classList = { add: (n) => names.add(n), remove: (n) => names.delete(n), contains: (n) => names.has(n), toggle: (n, on) => (on ? names.add(n) : names.delete(n)) };
-  }
-  get firstChild() { return this.kids[0]; }
-  append(...kids) { this.kids.push(...kids); }
-  replaceChildren(...kids) { this.kids = kids; }
-  querySelector() { return new Node(); }
-  setAttribute() {}
-  addEventListener() {}
-}
-Object.assign(globalThis, { Node, document: { createElement: () => new Node(), createElementNS: () => new Node() } });
-const { Coach } = await import('../src/ui/coach.js');
 
 const network = new Network(JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url))))), planner = new Planner(network);
 const by = (code) => network.stations.find((s) => Object.values(s.codes).includes(code)).id;

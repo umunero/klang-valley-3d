@@ -17,7 +17,7 @@ const SHOWN = 6; // seconds the arrival is shown
 const LEFT = 3; // metres beside the way through a station, from there on they have left it
 const LOOK = 0.25; // seconds between two looks around on the way through a station
 const BEFORE = 2.2; // metres before the stairs of a station that belong to them: the way in begins there
-const SLIP = 12; // seconds the guide says that this is the wrong train
+const SLIP = 12; // seconds the guide says that this is the wrong train, or that they missed their stop
 const GONE = 0.6; // metres past a ticket machine, from there on they go in without a ticket
 const PAID = 1; // metres from it: whoever has one does not have to come nearer
 
@@ -46,6 +46,7 @@ export class Guide {
     this.index = this.left = this.metres = this.since = this.pause = this.look = this.slip = 0;
     this.text = this.next = '';
     this.done = this.drove = this.rode = false;
+    this.right = this.missed = null;
   }
 
   update(dt) {
@@ -190,11 +191,14 @@ export class Guide {
     const goal = leg?.stations[leg.stations.length - 1];
     const fits = leg && this.reaches(line, now.stop ?? now.next, goal, !!now.stop);
     if (!fits) {
-      const before = this.route;
+      // Was it right until now? Then they only stayed in it for too long.
+      const before = this.route, missed = this.right === ride ? this.stationName(goal) : null;
       this.again({ ride });
-      if (this.route !== before) this.slip = SLIP;
+      if (this.route !== before) [this.slip, this.missed, this.right] = [SLIP, missed, null];
+      return;
     }
-    else if (k !== this.index) this.go(k);
+    this.right = ride;
+    if (k !== this.index) this.go(k);
   }
 
   // Does a train that stands at this stop, or comes to it next, still go to a station?
@@ -820,7 +824,7 @@ export class Guide {
       if (text) return text;
     }
     if (this.inTheWay(at)) return `Leave ${this.stationName(at.station)}, then walk to ${leg.to.name ?? this.stationName(leg.to.station)}`;
-    if (leg.kind === 'ride') return (this.slip > 0 && at.ride ? `Wrong train, it goes to ${at.ride.line.ends[at.ride.now.d]}. ` : '') + this.rideWords(at.ride, leg);
+    if (leg.kind === 'ride') return (this.slip > 0 && at.ride ? this.slipWords(at.ride) : '') + this.rideWords(at.ride, leg);
     if (leg.kind === 'wait') {
       if (at.station === leg.station && at.platform && !this.rightPlatform(at)) return `Cross to the platform for trains to ${this.towards(leg)}`;
       if (at.platform && at.station === leg.station) {
@@ -860,6 +864,11 @@ export class Guide {
     return leg.same ? `Stay on this platform for the train to ${this.towards(wait)}` : `Change platforms for the train to ${this.towards(wait)}`;
   }
 
+  // Why there is a new way.
+  slipWords(ride) {
+    return this.missed ? `You missed ${this.missed}. No problem. ` : `Wrong train, it goes to ${ride.line.ends[ride.now.d]}. `;
+  }
+
   rideWords(ride, leg) {
     const goal = leg.stations[leg.stations.length - 1];
     const name = this.stationName(goal);
@@ -871,6 +880,8 @@ export class Guide {
     const here = turns ? 0 : at.i;
     if (!q) return `Get off at ${name}`;
     const stops = q.i - here + (now.stop ? 0 : 1);
+    // Gone past it, and the new way is not there yet.
+    if (stops < 1 && this.right === ride) return `You missed ${name}. No problem.`;
     return stops <= 1 ? `Next stop is yours: ${name}` : `Stay on for ${stops} stops to ${name}`;
   }
 

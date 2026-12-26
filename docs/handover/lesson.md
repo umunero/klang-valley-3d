@@ -1,15 +1,15 @@
 # The lesson and the guide: what is open
 
 26 December 2026. From the session on the PC that put the ticket machines before the gates, see [ticket-machines.md](ticket-machines.md). The owner
-goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 3, 9 and 10 are done
+goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 2, 3, 4, 9 and 10 are done
 since then, nothing else is begun, and nothing is an order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue on GitHub yet.
 
 | | What | How big | Also on `main`? |
 | --- | --- | --- | --- |
 | [1](#1-the-practice-machine-does-not-know-that-two-stations-can-have-the-same-name) | The practice machine does not know that two stations can have the same name | small | yes |
-| [2](#2-wrong-train-after-a-missed-stop) | "Wrong train" after a missed stop | small | yes |
+| 2 | "Wrong train" after a missed stop | **done** | yes |
 | 3 | "Buy the token" where there is no token | **done** | yes |
-| [4](#4-just-off-the-train-the-lesson-shows-an-old-step-for-a-moment) | Just off the train, the lesson shows an old step for a moment | very small | yes |
+| 4 | Just off the train, the lesson shows an old step for a moment | **done** | yes |
 | [5](#5-who-starts-the-guide-in-the-hall-passes-no-machine) | Who starts the guide in the hall passes no machine | small | needs this branch |
 | [6](#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine) | Between KL Sentral and Muzium Negara the arrow does not stop at a machine | small | needs this branch |
 | [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | big | yes, but only here the arrow can stop at a machine |
@@ -19,7 +19,7 @@ since then, nothing else is begun, and nothing is an order: what comes first sta
 
 ## Begin
 
-The branch is `machines-before-gates`. It holds `main` up to `9f053de`.
+The branch is `shared-code-51db0f` (pull request 66), it has everything of `machines-before-gates`. It holds `main` up to `9f053de`.
 
 ```
 npm ci
@@ -29,7 +29,7 @@ node scripts/practise.mjs Bangsar "KL Sentral"
 
 [practise.mjs](../../scripts/practise.mjs) is new. It plays a practice trip like a person: it types From and To, reads the lesson, buys the token, follows
 the arrow with the keys, takes the train and walks out to the street. It prints every word of the guide and of the lesson and takes a picture when
-something new is on the screen. Points 4, 8 and 9 were found with it, points 6 and 7 were looked at again. Nothing has to be built before.
+something new is on the screen. Points 4 (done), 8 and 9 were found with it, points 6 and 7 were looked at again. Nothing has to be built before.
 
 - It needs no graphics chip. With the chip switched off, Taman Jaya to Asia Jaya took three minutes on the PC
   (`SOFTWARE=1`, and `--level=lowest --size=480x360 --seconds=300`). Nobody has tried it in the cloud yet.
@@ -58,39 +58,6 @@ name the line, because "You want to go to KL Sentral. Which line is it on?" has 
 
 **Done when** a test goes through all 13 names and somebody has tried it in the game at 320 × 568. There is no test for `practice.js` yet. The
 made-up page at the top of `tests/coach.test.js` is enough for it, if its buttons can be pressed.
-
-### 2. "Wrong train" after a missed stop
-
-**What one sees:** Bangsar to KL Sentral, and one stays in the train at KL Sentral. The guide says: "Wrong train, it goes to Gombak. Next stop is yours: Pasar
-Seni". But the train was right. In a train that really is wrong the same words are good.
-
-**Where:** `inTrain()` and `words()` in `src/transit/guide.js`. It is the same in pull request 63 and on `bukitbintang-platforms`.
-
-**What to do:** the stop is missed when it lies behind the train, on the same line and in the same direction. Then say so, and how to get back. The practice
-picture of the ride has good words for it already: "You missed KL Sentral. No problem: get off at Pasar Seni, go to the other platform and ride one stop back."
-
-**Done when** a test has both, a missed stop and a wrong train. A test for the wrong train is in `tests/passage.test.js`.
-
-### 4. Just off the train, the lesson shows an old step for a moment
-
-**What one sees:** one gets off at KL Sentral, coming from Bangsar. For a quarter of a second the lesson says "Go into Bangsar station". Then it is right: "Go
-out through the gate". It does not happen every time.
-
-**Why:** the first two pictures after the train are not right yet. Measured picture by picture:
-
-| Picture after the train | KL Sentral, Asia Jaya (high) | Maluri (below ground) |
-| --- | --- | --- |
-| the first | "Find the platform to Gombak": the game still holds the station where one got on | "Go into Cochrane station" |
-| the second | "Go into Bangsar station" | "Go into Cochrane station" |
-| from the third on | right | right |
-
-The guide leaves the first picture out on purpose (`stepping` in `update()` of `guide.js`), so in the second one it is still at the ride. Then `stepAt()` in
-`lesson.js` gives a step from before the ride. The lesson looks four times a second (`update()` in `coach.js`), and what it sees stays until it looks again. With 60
-pictures a second that is about one time in 8, on a slow device more often.
-
-**What to do** (an idea, not tried): keep the step as long as the guide is at a ride and nobody sits in a train, `guide.leg.kind === 'ride' && !at.ride`.
-
-**Done when** a test gets off a train at a high station and at one below ground, and the lesson looks in both of these pictures.
 
 ### 5. Who starts the guide in the hall passes no machine
 

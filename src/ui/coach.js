@@ -67,6 +67,8 @@ export class Coach {
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.25;
     this.plan();
+    // In the first moments after a train the guide is still at the ride, and where they are is not right yet: what the lesson says stays.
+    if (this.step && guide.route.legs[guide.index]?.kind === 'ride' && !guide.where().ride) return void (this.wait = 0);
     this.owes = this.between().some((s) => s.kind === 'ticket' && passOf(s.system, this.pay) !== 'card' && !this.did.has(keyOf(s)));
     const at = guide.where();
     // On the stairs of a station the game knows no station: nothing new there.
