@@ -1,0 +1,5 @@
+[
+  ["head of the west escalator", "hall", 6, 0, 0, -0.25],
+  ["from the far end", "hall", 19, 0, 180, -0.25],
+  ["up the escalator", "escalator", 13, 0.55, 180, 0.3]
+]

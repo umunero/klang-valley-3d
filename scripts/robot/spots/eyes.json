@@ -1,0 +1,6 @@
+[
+  ["white wall straight", "KG18A", 1, -8, 270, 5, 22.6, 60],
+  ["aisle, along the wall", "KG18A", -13, 1.6, 172, -4, 22.6, 60],
+  ["head of the escalator", "KG18A", 17.6, -6.3, 4, -6, 22.6, 66],
+  ["platform 2", "KG18A", 0, -4, 172, -4, 2.65, 60]
+]
