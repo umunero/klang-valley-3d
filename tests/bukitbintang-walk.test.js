@@ -173,6 +173,33 @@ test('who does not walk quite straight is not sent back and forth, and arrives',
   assert.ok(back < walks, `${back} times back to an earlier point in ${walks} walks`);
 });
 
+// The escalators that come up end in the middle of the hall. Whoever sways along beside them was led on past their handrail until they stood
+// between both of them, and there the arrow turned round.
+test('nobody on the way to the trains is led into the upper end of an escalator that comes up', async () => {
+  const bad = [], dt = 1 / 15;
+  for (const [exit, e] of s.exits.entries()) if ('AC'.includes(e.name)) for (const platform of [0, 1]) for (let walk = 1; walk <= 6; walk++) {
+    const game = play(street(e, 4), [], city), { guide, player, travel } = game;
+    let seed = walk * 7919, sway = 0, n = 0;
+    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    s.world.underground = false;
+    travel.update(dt);
+    guide.start(legsOf(s, exit, platform, false));
+    for (; n < 200 / dt && !(travel.at?.on && travel.at.platform === platform); n++) {
+      travel.update(dt);
+      await null;
+      await null;
+      guide.update(dt);
+      if (travel.foot.part?.runs > 0) { bad.push(`Pintu ${e.name}, platform ${2 - platform}, walk ${walk}: ${where(player)}`); break; }
+      const { target } = guide, d = Math.hypot(target.x - player.x, target.z - player.z);
+      sway += (((random() * 2 - 1) * 0.5) / Math.sqrt(dt) - sway * 0.8) * dt;
+      player.walk(dt, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - target.x, player.z - target.z) + (d > 1 ? sway : 0), { solids, limit: game.limit });
+      travel.after();
+    }
+    assert.ok(n < 200 / dt, `Pintu ${e.name}, platform ${2 - platform}, walk ${walk}: does not arrive`);
+  }
+  assert.ok(bad.length < 3, bad.join('\n')); // of 24 walks. It was 6 when the arrow led around the handrail only after they had walked against it.
+});
+
 // Somebody who is in the station already and wants a train there.
 const onto = (platform) => { const { legs, ...rest } = legsOf(s, 0, platform, false); return { ...rest, legs: legs.slice(1) }; };
 const there = (platform) => ({ travel, guide }) => travel.at?.on && travel.at.platform === platform && guide.leg.kind === 'wait' && guide.away(guide.target) < 0.5;

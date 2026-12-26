@@ -29,6 +29,7 @@ npx vite --mode still --port 5190 --strictPort
 | `inplane.mjs [plain]` | **Faces that lie in one plane and look the same way: they flicker.** With both lines of code and the real distance. `LESS=0.0011` (metres apart), `TOP=24`, `NEAR='u y v reach'`. `plain`: as on weak devices |
 | `ray.mjs '[["name", [u, y, v] eye, [u, y, v] through, metres]]'` | Every surface along a line of sight, front or back. The quick answer to "is that a slit?" |
 | `jumpback.mjs <platform 0 or 1> [Pintu letters]` | Walks from every door to every Pintu with the guide, at 30, 10 and 5 pictures a second, and lists where its arrow goes back and by how many degrees it turns then |
+| `sway.mjs <in or out> <platform 0 or 1> [Pintu letters]` | **The same with people who do not walk quite straight**, also on the way in. This finds more: with straight walks the fault seemed to be gone. Turns back, all swings, seconds a walk. `SEEDS=4`: more walks, `TURN=30`: from how many degrees on, `TOP=8`: lines |
 | `jumpone.mjs <platform> <Pintu> <door> <pictures a second> <speed>` | One such walk, target by target. 0 is platform 2, 1 is platform 1 |
 | `solid.mjs u0 u1 v0 v1 height step` | A small map of what is solid around a place |
 | `print.mjs [plain]` | A fingerprint of all that is drawn: did a change of the code change anything? |

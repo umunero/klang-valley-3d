@@ -7,9 +7,10 @@ real life stands in [../places/bukitbintang-mrt.md](../places/bukitbintang-mrt.m
 
 - **The owner says "still wrong".** The first answer, 26 December: Pintu D at Lot 10 in the street, built anew since then on the branch `main-q0kjph` by a session in the cloud. What
   else is wrong is not known yet. The newest state stands in [NEXT.md](../NEXT.md#who-does-what). Do not guess, and do not work on the same files as that session.
-- **The arrow of the guide turns back while one walks**, at the gates of Pintu F near `u` -40 (by up to 118 degrees) and at the top of the escalator from platform 1 near `u` 7 (up to 94).
-  At the foot of the escalator on platform 2 its goal jumps too, but along the same line, so nobody sees it. `node scripts/rooms/jumpback.mjs 1 AF` shows both. The cause seems
-  to be `first()` in `src/transit/passage.js`: it looks for the best point anew each time and does not remember which one was reached already. That is not proved.
+- **The arrow of the guide turned back while one walks: mended on 26 December 2026**, in two steps. The guide now stays at the point it shows (`keeps()` in `src/transit/guide.js`), and it
+  leads around what stands less than 9 m before people at once, not only after they have walked against it (`blocked()`). Measured with `scripts/rooms/sway.mjs`, 480 swaying walks in
+  and out through all five Pintu: turns back by more than 30 degrees 122 times after the first step, 9 times after the second. For that the arrow swings aside about once more in a walk.
+  What is left: platform 2 from door 12 (4 times, up to 172 degrees), beside the escalators at Pintu C (2, up to 161), and platform 1 (3, up to 40).
 - Not tried: phones, Safari, Firefox, Windows, and what the mirrors in the floor cost on a simple graphics chip.
 - One cannot ride in the lift.
 
