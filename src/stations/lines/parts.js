@@ -189,17 +189,18 @@ export function machines(t, kind, x0, n, look = {}, z = 0) {
 }
 
 // tickets(look) is a whole `tickets` of a ticket hall: two machines before the gates, or with `reload` one and one for the card. They look
-// at the lane. Behind them stands a panel, because people see their backs from the hall, and over them is a band with their board. look:
-// kind, the colours of the machine, reload (true, or the colours of that machine), sign (a board of the file), back (the colour of the
-// panel), band (that of the band, the colour of the line if you say nothing), lamp.
+// at the lane. Behind them stands a panel with a band at its top, because people see their backs from the hall. All of it is so low that the
+// camera looks over it, and their boards hang freely above. look: kind, the colours of the machine, reload (true, or the colours of that
+// machine), sign and steps (two boards of the file: what stands there, 512 by 64, and how to buy a token, 320 by 144), back (the colour of
+// the panel), band (that of the band, the colour of the line if you say nothing).
 export const tickets = (look = {}) => function* (t, { wide, deep }) {
-  const { b, plain } = t, x = wide / 2, row = [look.kind, look.reload ? 'reload' : look.kind];
+  const { b } = t, x = wide / 2, w = wide - 0.08, row = [look.kind, look.reload ? 'reload' : look.kind];
   if (!SIZE[look.kind]) throw new Error(`There is no kind of machine "${look.kind}"`);
   const z = deep - SIZE[look.kind][1], room = (wide - row.reduce((n, kind) => n + SIZE[kind][0], 0)) / 3; // before the panel, and beside each machine
-  b.use(look.back ?? 0xe6e8e9, KIND.panel, HALL).box(-x, x, 0, 1.98, 0, z, 'xXzZ');
-  b.use(look.band ?? t.color, KIND.paint, { night: 0.7, lit: 0.08 }).box(-x, x, 1.98, 2.4, 0, deep);
-  if (!plain) b.use(look.lamp ?? 0xfff4dc, 0, { glow: 0.85 }).box(-x + 0.1, x - 0.1, 1.97, 1.98, deep - 0.3, deep - 0.1, 'yxXzZ');
-  if (look.sign) t.sign(look.sign, 0, 2.115, deep + 0.01, wide - 0.08, (wide - 0.08) / 8);
+  b.use(look.back ?? 0xe6e8e9, KIND.panel, HALL).box(-x, x, 0, 1.66, 0, z, 'xXzZ');
+  b.use(look.band ?? t.color, KIND.paint, { night: 0.7, lit: 0.08 }).box(-x, x, 1.66, 1.8, 0, z, 'xXYzZ');
+  if (look.sign) t.hang(look.sign, 0, 2.1, deep - 0.06, w, w / 8);
+  if (look.steps) t.hang(look.steps, 0, 2.17 + w / 8, deep - 0.06, 0.9, 0.405); // so narrow that the board of the exit does not hide its first letters
   yield;
   let from = -x + room;
   for (const kind of row) {
@@ -382,10 +383,10 @@ export function lineMap(t, kind, x, z, look = {}) {
 
 // ---------- the free places at the end walls ----------
 // ends(look) is a whole `ends` of a ticket hall: in the widest place an office, a map and adverts; in the others adverts, and in every
-// second one a map. look: { counter: { kind, ...}, map: { kind, ...}, steps: 'name of a board of the file', adverts: true }. Leave a key
-// out, or set it to false, and that is not made. The counter is of the kind that the file asks for where the place is deep enough (2.4 m
-// in halls above the ground), and of the next flatter kind where it is not: a hall on the ground (1.2 m) gets a 'window'. Adverts: a few
-// large posters, four at the most in a place, and no two places begin with the same one.
+// second one a map. look: { counter: { kind, ...}, map: { kind, ...}, adverts: true }. Leave a key out, or set it to false, and that is not
+// made. The counter is of the kind that the file asks for where the place is deep enough (2.4 m in halls above the ground), and of the next
+// flatter kind where it is not: a hall on the ground (1.2 m) gets a 'window'. Adverts: a few large posters, four at the most in a place,
+// and no two places begin with the same one.
 const KINDS = ['booth', 'desk', 'window']; // from the deepest to the flattest
 
 // The counter that fits a place: the one the file asked for, or the next flatter one. Without one that fits, nothing.
@@ -400,7 +401,7 @@ function office(want, deep, wide) {
 }
 
 export const ends = (look = {}) => function* (t, { n, wide, deep }) {
-  if (look.machines) throw new Error('Ticket machines stand before the gates: ask for them in `tickets`, not in `ends`');
+  if (look.machines || look.steps) throw new Error('Ticket machines and how to use them belong before the gates: ask for them in `tickets`, not in `ends`');
   const { sign, plain } = t, left = -wide / 2 + 0.15, right = wide / 2 - 0.15;
   let x = left;
   const mine = look.counter && !n && office(look.counter, deep, wide);
@@ -413,10 +414,6 @@ export const ends = (look = {}) => function* (t, { n, wide, deep }) {
     const w = look.map.w ?? MAP[look.map.kind][0];
     lineMap(t, look.map.kind, x + w / 2, look.map.kind === 'stand' ? 0.3 : 0.02, look.map);
     x += w + 0.3;
-  }
-  if (look.steps && right - x > 1.6) {
-    sign(look.steps, x + 0.8, 1.15, 0.03, 1.6, 0.72);
-    x += 1.9;
   }
   if (look.adverts !== false) {
     const space = right - x, wide = 1.05, k = Math.min(plain ? 2 : 4, Math.floor((space + 1.2) / (wide + 1.2)));

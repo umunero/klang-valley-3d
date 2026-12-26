@@ -1177,6 +1177,8 @@ function* piece(t, draw, [u, y, v], [a, c], facts, usual) {
     usual(color);
     b.move = g.move = move;
   };
+  // A name from the boards of the file, one of the station as in PART, or a number for an advert of the game: where its picture is.
+  const board = (what) => (file.boards?.[what] ? [t.boards, s.own.part(what)] : typeof what === 'number' ? [t.ads, poster(what)] : [t.signs, PART[what]]);
   b.move = g.move = move;
   yield* draw({
     ...t, move, at, wall, signs: t.boards, part: s.own.part, L: s.L, color: s.color, usual: usual && same,
@@ -1188,11 +1190,15 @@ function* piece(t, draw, [u, y, v], [a, c], facts, usual) {
       s.stands.push([Math.min(p[0], q[0]), Math.max(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[1], q[1])]);
       s.plan = null;
     },
-    // A board on it with its lower middle at x, h, z: a name from the boards of the file, one of the station as in PART, or a number for
-    // an advert of the game.
+    // A board on it with its lower middle at x, h, z.
     sign(what, x, h, z, wide, high) {
-      const mine = file.boards?.[what], ad = typeof what === 'number', list = mine ? t.boards : ad ? t.ads : t.signs;
-      list.add([[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([k, l]) => move(x + (k * wide) / 2, h + l * high, z)), mine ? s.own.part(what) : ad ? poster(what) : PART[what]);
+      const [list, picture] = board(what);
+      list.add([[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([k, l]) => move(x + (k * wide) / 2, h + l * high, z)), picture);
+    },
+    // The same, but it hangs from the ceiling: it fades out while it is between the camera and the player.
+    hang(what, x, h, z, wide, high) {
+      const [list, picture] = board(what), [p, q] = at(x, z), along = Math.abs(a) > 0.5;
+      hanging(t, picture, [p, y + h, q], wide, high, along ? 'x' : 'z', list, { over: y === s.L.hall.y ? () => ceilingOf(s) : s.roofAt, face: Math.sign(along ? a : c) });
     },
   }, facts);
   b.move = g.move = before;
@@ -1575,12 +1581,13 @@ function* hallInside(t) {
     for (const a of MACHINES) for (const k of [-THICK, THICK]) t.wall(...at(a + k, GATES - HALF), ...at(a + k, GATES + HALF), y, y + 1);
     name(exits, at, axis);
   }
-  // The ticket machines stand before the gates. People walk around the whole place, whatever is drawn there.
+  // The ticket machines stand before the gates. People walk around the whole place, whatever is drawn there. The camera looks over it
+  // when they turn to the stairs behind the gates, so nothing but a board that hangs freely may be higher.
   for (const { at, k, box: [u0, u1, v0, v1] } of ticketsOf(s)) {
     yield;
     const { from, to, front, back } = SHOP, [u, v] = at(k * back, (from + to) / 2), [u2, v2] = at(k * (back - 1), (from + to) / 2);
     yield* part({ ...t, hall: false }, look.tickets, [u, y, v], [u2 - u, v2 - v], { wide: to - from, deep: back - front }, (color) => shop(t, at, k, color));
-    for (const [a, c, d, e] of [[u0, v0, u1, v0], [u1, v0, u1, v1], [u1, v1, u0, v1], [u0, v1, u0, v0]]) t.wall(a, c, d, e, y - 0.2, y + 2);
+    for (const [a, c, d, e] of [[u0, v0, u1, v0], [u1, v0, u1, v1], [u1, v1, u0, v1], [u0, v1, u0, v0]]) t.wall(a, c, d, e, y - 0.2, y + 1.8);
   }
   t.hall = false;
 }

@@ -45,12 +45,11 @@ export default {
 
     gates: gates('flap', { body: 0xc4cacd, top: BLACK, wing: RASP, plate: 0xf2c417, fence: 'glass' }),
 
-    tickets: tickets({ kind: 'kiosk', sign: 'tickets', body: 0xb9bfc3, header: 0xc8242f, trim: 0xc8242f, led: 0x39d36b, back: 0xe6e8e9, band: RASP, reload: true }),
+    tickets: tickets({ kind: 'kiosk', sign: 'tickets', body: 0xb9bfc3, header: 0xc8242f, trim: 0xc8242f, led: 0x39d36b, back: 0xe6e8e9, band: RASP, reload: true, steps: 'steps' }),
 
     ends: ends({
       counter: { kind: 'booth', base: 0xe8ecee, fascia: RASP, stripe: 0xf4f6f7, frame: STEEL },
       map: { kind: 'wall', band: RASP },
-      steps: 'steps',
     }),
   },
 

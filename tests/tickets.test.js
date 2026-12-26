@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, GATES, STAIR, toWorld } from '../shared/station.js';
+import { Follow } from '../src/life/player.js';
 import { Planner } from '../src/transit/planner.js';
 import { gatesOf, ticketsOf } from '../src/transit/turns.js';
 import { built, painted, terrain } from './built.js';
@@ -23,9 +24,12 @@ const own = ({ st }, { x, z }) => [(x - st.x) * st.tx + (z - st.z) * st.tz, (z -
 const doorOf = (s, exit) => gatesOf(s).find((q) => q.exits.includes(s.exits[exit]));
 
 // The usual halls: with stairs along the walls, a platform in the middle, one track; on the ground, half below it; with doors in the end walls;
-// two where the stairs leave no room on the usual side. From then on each station looks as in the game.
-const USUAL = ['KJ33', 'KJ31', 'KJ37', 'AG12', 'KJ4', 'KG09', 'MR4', 'MR5'].map((code) => [code, built(code)]);
+// two where the stairs leave no room on the usual side. From then on each station looks as in the game. none: the same hall without machines.
+const CODES = ['KJ33', 'KJ31', 'KJ37', 'AG12', 'KJ4', 'KG09', 'MR4', 'MR5'];
+const none = (code, file = {}) => built(code, undefined, { ...file, inside: { ...file.inside, tickets: false } });
+const USUAL = CODES.map((code) => [code, built(code)]), EMPTY = CODES.map((code) => none(code));
 await import('./looks.js');
+const LOOKS = ['KJ33', 'KJ16', 'AG12', 'SP13', 'KG10', 'PY05', 'MR10', 'KT3', 'SA17'].map((code) => [code, built(code)]); // one hall for each look of a line
 const { all } = built('KJ33'), halls = all.list.filter((s) => s.kind !== 'under');
 for (const s of halls) s.stands ??= []; // most of them are not drawn here
 
@@ -146,6 +150,63 @@ test('whoever changes trains behind the same gates needs no new ticket. To anoth
     route.legs[0] = { kind: 'change', seconds: 120, metres: 100, from: { station: from.id, x: from.x, z: from.z, name: from.name }, to: route.legs[0].to };
     const said = [...new Set(follow(s, 0, 0, false, () => {}, route).map((q) => q.text))];
     assert.equal(said.some((text) => BUY.test(text)), buys, `from ${other} to ${code}: ${said.join(' | ')}`);
+  }
+});
+
+// ---------- the camera ----------
+
+// Behind the gates people turn to the stairs, and the camera swings around them: how far away it is at every step, in both lanes and to both sides.
+function swing(s) {
+  const { st, L } = s, y = st.y + L.hall.y, out = [];
+  for (const { at } of gatesOf(s)) for (const k of [-1, 1]) for (const side of [-1, 1]) {
+    const [[x, z], [a, c], [b, d]] = [at(k * 0.75, 3.45), at(0, 0), at(0, 1)].map((p) => toWorld(st, ...p)), follow = new Follow({ position: { set() {}, y: 0 }, rotation: { set() {}, x: 0 } });
+    for (let n = -30; n <= 30; n++) {
+      follow.yaw = Math.atan2(a - b, c - d) + (side * Math.max(0, n) * Math.PI) / 60;
+      follow.update(1 / 30, x, y, z, { solids: s.solids, ...s.all.view(x, y, z) });
+      if (n >= 0) out.push(follow.now);
+    }
+  }
+  return out;
+}
+
+test('behind the gates the camera turns as in a hall without machines: it looks over them, and does not jump closer', () => {
+  const bad = [];
+  for (const [n, [code, s]] of [...USUAL, ...LOOKS].entries()) {
+    const free = swing(n < CODES.length ? EMPTY[n] : none(code, s.own.file)), far = swing(s).map((d, i) => free[i] - d), most = Math.max(...far);
+    if (most > 0.05) bad.push(`${code}${n < CODES.length ? '' : ' as in the game'}: ${most.toFixed(2)} m closer`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+// Over their walls the camera stands behind them. Whatever is drawn higher than these would then hide the player.
+test('nothing is drawn over the machines but boards, and those fade out when they are in the way', () => {
+  const bad = [];
+  for (const [n, [code, s]] of [...USUAL, ...LOOKS].entries()) {
+    const { st } = s, floor = s.L.hall.y, boards = s.inner.objects.flatMap((o) => o.userData.hanging?.boards ?? []), places = ticketsOf(s);
+    const over = ({ box: [u0, u1, v0, v1] }, x, z) => { const [u, v] = [x * st.tx + z * st.tz, z * st.tx - x * st.tz]; return u > u0 - 0.02 && u < u1 + 0.02 && v > v0 - 0.02 && v < v1 + 0.02; };
+    let top = 0;
+    for (const { geometry: { attributes: { position: p, aGone } } } of s.inner.objects) for (let i = 0; !aGone && i < p.count; i++) {
+      const y = p.getY(i) - floor;
+      if (y > top && y < 2.6 && places.some((q) => over(q, p.getX(i), p.getZ(i)))) top = y;
+    }
+    if (top > 1.85 + 1e-6) bad.push(`${code}: ${top.toFixed(2)} m high`);
+    if (n >= CODES.length) assert.equal(typeof s.own.file.inside.tickets, 'function', `${code} has the usual machines`);
+    if (n >= CODES.length && !places.every((q) => boards.some((b) => b.low - floor > 2 && over(q, b.x, b.z)))) bad.push(`${code}: a board that does not hang freely`);
+  }
+  assert.deepEqual(bad, []);
+});
+
+test('the board over the machines hangs from the ceiling, and people in the lane can read it', () => {
+  for (const [code, s] of LOOKS) {
+    const { st, L } = s, floor = L.hall.y, ceiling = L.raised ? -2 - floor : 3.3;
+    for (const [n, { at, k, box }] of ticketsOf(s).entries()) {
+      const [[x, z], [a, c], [b, d]] = [at(k * 1.9, 0.86), at(k * 1.9, 0.86), at(k * 0.9, 0.86)].map((p) => toWorld(st, ...p)), where = `${code}, door ${n}`;
+      const [mesh, board] = s.inner.objects.flatMap((o) => (o.userData.hanging?.boards ?? []).map((q) => [o, q])).find(([, q]) => q.low - floor > 2 && Math.hypot(q.x + st.x - x, q.z + st.z - z) < 0.5) ?? [];
+      assert.ok(board, `${where}: no board over ${box.map((q) => q.toFixed(1))}`);
+      const { position: p, normal: to } = mesh.geometry.attributes, high = Array.from({ length: board.to - board.from }, (_, i) => p.getY(board.from + i) - floor);
+      assert.ok(to.getX(board.from) * (b - a) + to.getZ(board.from) * (d - c) > 0.99, `${where}: its picture does not look at the lane`);
+      assert.ok(Math.abs(Math.max(...high) - ceiling) < 0.01, `${where}: its rods end at ${Math.max(...high).toFixed(2)} m, the ceiling is at ${ceiling.toFixed(2)} m`);
+    }
   }
 });
 

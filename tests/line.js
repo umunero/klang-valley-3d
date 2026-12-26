@@ -14,7 +14,6 @@ export default {
   boards: {
     tickets: { text: 'Tickets  ·  Tiket', back: '#1d4f9e', w: 512, h: 64 },
     office: { text: 'Customer Service', sub: 'Khidmat Pelanggan', back: '#17305e', w: 512, h: 96 },
-    steps: { lines: [[null, '1  Choose where to go'], [null, '2  Pay'], [null, '3  Take the token']], ink: '#15181d', back: '#f4f6f7', w: 320, h: 144 },
     behind: { text: 'Mind the gap', sub: 'Awas ruang di antara platform', back: '#f2c417', ink: '#15181d', w: 512, h: 96 },
   },
 
@@ -108,10 +107,6 @@ export default {
         stand(x0 - 0.05, x1 + 0.05, 0, z + 0.2, 2.95);
         x = x1 + 0.6;
         yield;
-      }
-      if (x + 1.6 < wide / 2) {
-        sign('steps', x + 0.8, 1.15, 0.03, 1.6, 0.72);
-        x += 1.9;
       }
       for (let i = n; x + 1.1 < wide / 2; x += plain ? 2.4 : 1.2, i++) sign(i, x + 0.55, 0.65, 0.03, 0.95, 1.85);
     },

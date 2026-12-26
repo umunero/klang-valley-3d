@@ -18,11 +18,10 @@ const HALL = { night: 0.8 };
 // The pieces of the hall, in the colours of the older stations.
 const OLD = {
   gates: { body: 0x3a3f45, top: 0x15181c, wing: RED, plate: 0xf2c417, fence: 'bars', rail: 0xc9d0d4 },
-  tickets: { kind: 'cabinet', sign: 'tickets', body: 0xb9bfc3, trim: RED, header: RED, back: CREAM, band: 0x7e1d22, reload: true },
+  tickets: { kind: 'cabinet', sign: 'tickets', body: 0xb9bfc3, trim: RED, header: RED, back: CREAM, band: 0x7e1d22, reload: true, steps: 'steps' },
   ends: {
     counter: { kind: 'desk', base: 0xe6e9ea, fascia: BLUE, frame: BLUE, sign: 'office' },
     map: { kind: 'stand', band: RED, plinth: 0x1b1e22 },
-    steps: 'steps',
   },
 };
 

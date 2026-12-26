@@ -555,9 +555,13 @@ test('every look has its ticket machines before the gates, under a board that sa
   for (const [name, file] of looks) {
     const code = kindsOf(file).find((c) => list.find((s) => Object.values(s.st.codes).includes(c)).kind !== 'under'), asked = new Map();
     if (!code) continue; // a look for stations below the ground
-    const note = (part, draw) => (typeof draw !== 'function' ? draw : function* (t, q) { yield* draw({ ...t, sign(what, ...at) { asked.set(what, [...(asked.get(what) ?? []), part]); t.sign(what, ...at); } }, q); });
+    const note = (part, draw) => (typeof draw !== 'function' ? draw : function* (t, q) {
+      const noted = (tool) => (what, ...at) => { asked.set(what, [...(asked.get(what) ?? []), part]); tool(what, ...at); };
+      yield* draw({ ...t, sign: noted(t.sign), hang: noted(t.hang) }, q);
+    });
     const s = built(code, undefined, { ...file, inside: Object.fromEntries(Object.entries(file.inside).map(([part, draw]) => [part, note(part, draw)])) });
     assert.deepEqual(asked.get('tickets'), gatesOf(s).map(() => 'tickets'), `${name} at ${code}: one board at each door`);
+    if (file.boards.steps) assert.deepEqual(asked.get('steps'), gatesOf(s).map(() => 'tickets'), `${name} at ${code}: how one buys a token stands behind the gates`);
     tried++;
   }
   assert.ok(tried >= 20, `${tried} looks`);
