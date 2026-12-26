@@ -234,6 +234,7 @@ and behind them is 3.2 %.
 
 [src/transit/walks/bukitbintang.js](../../src/transit/walks/bukitbintang.js) is one way on foot through all rooms, made from `plan.js`. It knows
 which room somebody is in, how high the camera may go there, and leads from every Pintu through the gates to the nearest escalator or stair and back.
+To Pintu C it leads up on the escalators, under the sign, though the stairs beside them are nearer to the gates. Who is on those already is led on up there.
 Only between the hall and the street the picture goes dark for a moment.
 
 `tests/bukitbintang-walk.test.js` walks all of it: every Pintu to both platforms and out again, from platform to platform, and from 5 places in every
