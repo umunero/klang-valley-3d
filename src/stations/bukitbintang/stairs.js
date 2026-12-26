@@ -162,6 +162,7 @@ function landing(k) {
     k.floor(...place, MIDDLE);
     k.stand(...place, MIDDLE);
   }
+  k.wall(TWO.foot, RED, U1, RED, MIDDLE - 0.3, MIDDLE + HEAD); // the red wall, up to the first step of the second half
 }
 
 // Glass with a flat rail on it, and two round ones to hold on to on the side of the steps. On the landing it is higher and stands on the edge of the beam. The

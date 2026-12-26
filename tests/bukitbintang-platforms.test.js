@@ -333,6 +333,31 @@ test('a post of a glass railing is one flat plate that stands square to it, on t
   }
 });
 
+test('nobody walks into anything that is drawn, on the platforms and on the stairs and the landing between them', () => {
+  // Step by step on a grid, up and down the steps as well, as far as the floor of the hall
+  const STEP = 0.25, { solids } = world, near = look([st], { glass: true }), cells = new Map(), tried = new Set(), list = [[-20, -4, FLOORS.lower]], count = { lower: 0, middle: 0, upper: 0 }, wrong = [];
+  while (list.length) {
+    const [u, v, from] = list.pop(), key = (h) => `${u} ${v} ${h.toFixed(1)}`, [x, z] = toWorld(st, u, v);
+    if (tried.has(key(from)) || v > PLATFORM.doors - 0.3) continue;
+    const y = solids.floor(x, z, base + from + 0.35, 0), done = tried.has(key(y - base));
+    tried.add(key(from)).add(key(y - base));
+    if (done || Math.abs(y - base - from) > 0.35 || y > base + FLOORS.hall - 1 || solids.push(x, z, 0.32, y + 0.45, y + 1.75).hit) continue;
+    for (const [name, h] of Object.entries(FLOORS)) if (name in count && Math.abs(y - base - h) < 0.01) count[name]++;
+    const cell = [u, y - base, v].map(Math.floor).join(' ');
+    if (!cells.has(cell)) cells.set(cell, []);
+    cells.get(cell).push([x, y, z, u, v]);
+    for (const [du, dv] of [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]]) list.push([u + du, v + dv, y - base]);
+  }
+  assert.ok(count.lower > 5000 && count.upper > 3000 && count.middle > 30, `places: ${JSON.stringify(count)}`);
+  const fan = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * 0.1, Math.sin((i * Math.PI) / 4) * 0.1]);
+  for (const places of cells.values()) {
+    const [x, y, z] = places[0];
+    near.around({ x, y: y + 1, z }, 2.2);
+    for (const [px, py, pz, u, v] of places) if ([0.5, 0.95, 1.4].some((h) => fan.some(([dx, dz]) => near.seen(px, py + h, pz, px + dx, py + h, pz + dz, true)))) wrong.push(`${u}, ${v}, ${(py - base).toFixed(1)} up`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('nobody gets into the closed spaces under the low ends of the escalators and the stairs', () => {
   let looks = 0;
   for (const [low, u0, u1, v0, v1] of CLOSED()) {
