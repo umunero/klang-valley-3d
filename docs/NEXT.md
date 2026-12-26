@@ -35,11 +35,11 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - **Second answer, the same day: "the distance between pintu d and lot 10 wrong", there has to be plenty of place.** Measured in photos: 7.3 m from wall to wall, in the game it was 3.9 m, see
 >   [the numbers](handover/bukitbintang.md#the-passage-to-lot-10-measured-on-26-december-2026). The owner approved a simple plan (**"Plan 6 OK, build it"**), and it is built: Pintu D stays, the
 >   north wall of Lot 10 stands 3.4 m further back with its door and its round corner, 5.8 m are free before the high floor, and the ground is of pink and dark stone.
->   **It is on the private page since 26 December 2026, 23:16. The owner has not said yet whether it is right.** Not touched, because the plan does not have it: the high floor is
->   1 m deeper in reality, and between the end of Lot 10 and Fahrenheit 88 there is only bare ground and grass.
+>   The owner looked at it on the private page on the same day: **"Distance is right".** Not touched, because the plan does not have it: the high floor is 1 m deeper in reality, and
+>   between the end of Lot 10 and Fahrenheit 88 there is only bare ground and grass.
 > - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
-> - **What else is wrong is not known yet.** The owner gets a sheet with 18 numbered pictures of the station and can answer with the numbers. The answer will stand here. Until then
->   do not guess, and build nothing new there.
+> - **Whether anything else is wrong is not known.** The owner got a sheet with 18 numbered pictures of the station. Both answers so far were about Pintu D, and both are done. The next
+>   answer will stand here. Until then do not guess, and build nothing new there.
 > - **All parts from all three devices lie together on the branch `bukitbintang-mrt`.** Begin there, not at `main`. All 1,321 tests pass, the build is good, and with the guide one comes in
 >   and out through the new Pintu C.
 > - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in

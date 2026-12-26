@@ -6,8 +6,9 @@ On 25 December 2026 several sessions on three devices built this version at the 
 
 **New: the MRT station Bukit Bintang, inside.** The owner knows the station and found that the old one was "all wrong". It was built anew after a film, a cross-section of the engineers
 and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
-above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. **The owner has
-walked through it on 26 December 2026 and says that it is still wrong; what exactly is not known yet.** It is on the branch `bukitbintang-mrt`, not in `main`.
+above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. The owner
+walked through it on 26 December 2026 and said that it was still wrong. **Two things are known and done since then: Pintu D ("Pintu D is right") and the place between it and Lot 10
+("Distance is right"). Whether all the rest is right the owner has not said yet.** It is on the branch `main-q0kjph`, not in `main`.
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the

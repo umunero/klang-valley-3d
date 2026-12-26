@@ -849,7 +849,7 @@ From two photos of 2017 with two different cameras, each by its straight lines; 
 
 **Built on the same day**, after a simple plan that the owner approved ("Plan 6 OK, build it"): the wall and the round corner are `TURN` in `lot10.js`; `corners` in `shared/stations.js` puts the
 house of the map on the same line; `passage.js` lays the floor; `floors` keeps the footpath of the map out of it, which showed through the slabs from high up. `tests/lot10.test.js` checks it.
-The plan leaves Pintu D as it is, also its high floor.
+The plan leaves Pintu D as it is, also its high floor. The owner looked at it in the game on the same day: **"Distance is right"**.
 
 - The second photo of the owner agrees: its camera stood 6.4 m from Pintu D. In the game that place was inside Lot 10.
 - So 3.4 m were missing. It was the wall of Lot 10 that stood wrong, not Pintu D [G]: our wall was the outline of the map, and on the west side that outline is 3 to 6 m
