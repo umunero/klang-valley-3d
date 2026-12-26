@@ -1,5 +1,5 @@
-// What the coach of a practice trip tells the guide: do they still have to buy a ticket? So long the arrow stays at the machine. On a page
-// that is only made up. Run: node --test tests/coach.test.js
+// What the coach of a practice trip tells the guide: do they still have to buy a ticket? So long the arrow stays at the machine. null: that
+// is not known. On a page that is only made up. Run: node --test tests/coach.test.js
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -52,15 +52,16 @@ test('on a practice trip the arrow has to wait at the ticket machine until they 
   assert.equal(at(0), false, 'they have tried it');
 });
 
-test('it does not wait for somebody who only follows the arrow, nor when the trip is over', () => {
-  assert.equal(trip('KJ10', 'KJ15').at(0), false, 'no practice trip');
+test('of somebody who only follows the arrow nobody knows it, nor at the first moment, nor when the trip is over', () => {
+  assert.equal(trip('KJ10', 'KJ15').at(0), null, 'no practice trip');
+  assert.equal(trip('KJ10', 'KJ15', 'token').game.unpaid(), null, 'not worked out yet');
   const { at, coach, game } = trip('KJ10', 'KJ15', 'token');
   at(0);
   coach.end();
-  assert.equal(game.unpaid(), false, 'the trip is over');
+  assert.equal(game.unpaid(), null, 'the trip is over');
 });
 
-test('nor for somebody who has a card, or taps a card at the gates of the airport train', () => {
+test('nothing is to be bought by somebody who has a card, or taps a card at the gates of the airport train', () => {
   assert.equal(trip('KJ10', 'KJ15', 'card').at(0), false, 'with a card');
   const airport = trip('KT1', 'KT3', 'token');
   assert.deepEqual([...airport.systems], ['KT']);

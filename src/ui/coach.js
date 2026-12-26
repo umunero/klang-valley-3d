@@ -33,7 +33,7 @@ export class Coach {
     this.heading = sheet.querySelector('.kv-sheet-title');
     ui.register('try', { node: sheet, open: () => this.fill(), close: () => this.closed() });
     ui.game.gates = (way) => this.pass(way);
-    ui.game.unpaid = () => this.on && this.owes; // so long the guide waits at the ticket machine
+    ui.game.unpaid = () => (this.on ? this.owes : null); // true: the guide waits at the ticket machine, false: it leads past it, null: not known
   }
 
   start(pay) {
@@ -41,7 +41,7 @@ export class Coach {
     this.pay = pay;
     this.did.clear();
     this.route = this.step = null;
-    this.owes = false;
+    this.owes = null;
     this.left = 0;
     this.wait = 0;
   }

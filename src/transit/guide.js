@@ -19,6 +19,7 @@ const LOOK = 0.25; // seconds between two looks around on the way through a stat
 const BEFORE = 2.2; // metres before the stairs of a station that belong to them: the way in begins there
 const SLIP = 12; // seconds the guide says that this is the wrong train
 const GONE = 0.6; // metres past a ticket machine, from there on they go in without a ticket
+const PAID = 1; // metres from it: whoever has one does not have to come nearer
 
 const sells = (point) => point.tickets;
 
@@ -488,14 +489,14 @@ export class Guide {
       from = 0;
     }
     // On a practice trip they buy their ticket first. But the gates are open: whoever goes on into them is led on.
-    const { points: list } = path, shop = this.game.unpaid?.() ? list.findIndex(sells) : -1;
+    const { points: list } = path, owes = this.game.unpaid?.(), shop = owes ? list.findIndex(sells) : -1;
     for (let i = from; i < list.length && (!low || list[i].low); i++) {
       const d = this.beside(list, i);
       if (d >= off - (path.i <= shop && i > shop ? GONE : 0.1)) continue;
       path.i = i;
       off = d;
     }
-    while (path.i < list.length - 1 && path.i !== shop && this.beside(list, path.i, path.i) < list[path.i].near) path.i++;
+    while (path.i < list.length - 1 && path.i !== shop && this.beside(list, path.i, path.i) < (owes === false && list[path.i].tickets ? PAID : list[path.i].near)) path.i++;
     path.rest = 0;
     for (let i = path.i + 1; i < list.length; i++) path.rest += Math.hypot(list[i].x - list[i - 1].x, list[i].z - list[i - 1].z);
     return list[path.i];
@@ -508,16 +509,16 @@ export class Guide {
     return Math.hypot(a.x + dx * t - player.x, a.z + dz * t - player.z) + 2 * Math.abs(y - (player.y ?? y));
   }
 
-  // Do they need a ticket to go in now? Not where they only change trains, behind the same gates.
+  // Do they need a ticket to go in now? Not if they have one, nor where they only change trains, behind the same gates.
   pays() {
     const { kind, from, to } = this.leg, { stations } = this.planner.network;
-    return !!this.coming() && !(kind === 'change' && inside(stations[from.station], stations[to.station]));
+    return this.game.unpaid?.() !== false && !!this.coming() && !(kind === 'change' && inside(stations[from.station], stations[to.station]));
   }
 
-  // The ticket machine that is still ahead of them on their way in, or null.
+  // The ticket machine that is still ahead of them on their way in, or null: also when they have a ticket already.
   shop() {
     const { path } = this;
-    if (path) for (let i = path.i; i < path.points.length; i++) if (path.points[i].tickets) return path.points[i];
+    if (path && this.game.unpaid?.() !== false) for (let i = path.i; i < path.points.length; i++) if (path.points[i].tickets) return path.points[i];
     return null;
   }
 

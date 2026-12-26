@@ -226,6 +226,29 @@ for (const code of ['KJ33', 'AG12', 'KG09', 'AG7', 'KJ14']) {
   });
 }
 
+test('as soon as they have a ticket the arrow goes on, also when they stand a step beside the machine, and the guide does not tell them to buy one any more', () => {
+  for (const code of ['KJ33', 'AG12', 'KG09', 'AG7', 'KJ14']) {
+    const s = built(code);
+    let paid = false, checked = false;
+    follow(s, 0, 0, false, (game, q) => {
+      game.unpaid ??= () => !paid;
+      if (paid && !checked) {
+        checked = true;
+        assert.ok(!atMachine(q), `${code}: the arrow stays at ${q.to.map((n) => n.toFixed(1))}, they are at ${q.at.map((n) => n.toFixed(1))}`);
+        assert.doesNotMatch(q.text, BUY, code);
+      } else if (q && atMachine(q) && Math.hypot(q.to[0] - q.at[0], q.to[1] - q.at[1]) < 0.8) paid = true;
+    });
+    assert.ok(checked, code);
+  }
+});
+
+test('whoever has a card is led straight to the gates, and hears nothing of a machine', () => {
+  for (const code of ['KJ33', 'AG12', 'KG09', 'AG7', 'KJ14']) {
+    const seen = follow(built(code), 0, 0, false, (game) => { game.unpaid ??= () => false; }).slice(1); // the first picture is over before they say so
+    assert.equal(seen.find((q) => BUY.test(q.text))?.text, undefined, code);
+  }
+});
+
 test('whoever walks on through the open gates without trying it is led on, and not sent back', () => {
   for (const code of ['KJ33', 'AG12', 'AG7', 'KJ14']) {
     const s = built(code), door = doorOf(s, 0), y = s.st.y + s.L.hall.y, spot = (a, d) => { const [x, z] = toWorld(s.st, ...door.at(a, d)); return { x, y, z }; };
