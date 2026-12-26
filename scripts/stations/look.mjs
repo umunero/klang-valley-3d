@@ -10,11 +10,11 @@ const [, , root, out, port, level, ...places] = process.argv;
 const need = createRequire(path.join(root, 'package.json'));
 const { preview } = await import(pathToFileURL(path.join(root, 'node_modules/vite/dist/node/index.js')));
 const { createCanvas, loadImage } = need('@napi-rs/canvas');
-const VIEWS = JSON.parse(fs.readFileSync(new URL('./views.json', import.meta.url), 'utf8'));
+const VIEWS = JSON.parse(fs.readFileSync(process.env.VIEWS ?? new URL('./views.json', import.meta.url), 'utf8')); // VIEWS=<file>: a list of views of your own
 const W = 960, H = 600, wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const profile = fs.mkdtempSync(path.join(out, 'profile-'));
-const chrome = spawn('/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
+const chrome = spawn(process.env.CHROME ?? '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run',
   '--no-default-browser-check', '--disable-sync', '--mute-audio', '--enable-gpu', '--ignore-gpu-blocklist', '--autoplay-policy=no-user-gesture-required', `--window-size=${W},${H + 90}`, 'about:blank'], { stdio: 'ignore' });
 let socket;
 for (let i = 0; i < 100 && !socket; i++) {
