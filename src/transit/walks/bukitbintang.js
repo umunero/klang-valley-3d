@@ -122,12 +122,11 @@ function build([st]) {
     const [u, v] = Array.isArray(p) ? p : [p, COLUMNS.v];
     boxes.push([u - COLUMNS.long / 2, u + COLUMNS.long / 2, v - COLUMNS.wide / 2, v + COLUMNS.wide / 2]);
   }
-  boxes.push([36.8, 37.25, -10.8, -10.35]); // the post with the letter C, at the corner of the way to that Pintu
   // Beside the rows of gates railings close the way, up to the walls, the desks and the column.
   const us = HALL.map((p) => p[0]), vs = HALL.map((p) => p[1]), [u0h, u1h, v0h, v1h] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
-  const [east, west, single] = GATES, [[, elbow, corner]] = west.fences, [[[, rail]]] = single.fences;
-  boxes.push([east.u - GATE.long, east.u + GATE.long, v0h, v1h], [west.u - GATE.long, west.u + GATE.long, v0h, rail], [single.u - GATE.long, single.u + GATE.long, rail, v1h]);
-  boxes.push([corner[0], elbow[0], v0h, corner[1]], [single.u, west.u, rail - 0.05, rail + 0.05]);
+  const [east, west, single] = GATES, [[[, fence], [corner]]] = west.fences, [[[, rail]]] = single.fences;
+  boxes.push([east.u - GATE.long, east.u + GATE.long, v0h, v1h], [west.u - GATE.long, west.u + GATE.long, fence, rail], [single.u - GATE.long, single.u + GATE.long, rail, v1h]);
+  boxes.push([corner, west.u, fence - 0.05, fence + 0.05], [single.u, west.u, rail - 0.05, rail + 0.05]);
   GATES.forEach((gate, n) => {
     const { u, counter: c } = gate;
     if (c) boxes.push([c.u - c.r, c.u + c.r, c.v - c.r, c.v + c.r]);
@@ -141,18 +140,20 @@ function build([st]) {
   // The ways to the street, each in a frame of its own: from its mouth in the wall of the hall up. People go up on the escalator where there
   // is one, and come in on the stairs or on the one that runs down.
   const names = st.exits.map((e) => e.name);
-  for (const { name, dir: [a, c], up, down, stairs } of EXITS) {
-    const i = names.indexOf(name), runs = [up, down, stairs].filter(Boolean), [u, v] = [0, 1].map((k) => runs.reduce((sum, p) => sum + p[k] / runs.length, 0));
-    const across = (p) => (p[1] - v) * a - (p[0] - u) * c, go = across(up ?? stairs), come = across(down ?? stairs), wide = Math.max(...runs.map((p) => Math.abs(across(p)))) + (runs.length > 1 ? 0.95 : 1.4), rise = 4, end = FOOT + rise * SLOPE, f = 1 + frames.length;
+  for (const { name, dir: [a, c], up, down, stairs, foot = FOOT, landing: [rise, rest] = [4, 0] } of EXITS) {
+    const i = names.indexOf(name), more = goals[`o${i}`], o = `o${i}${more ? 's' : ''}`, runs = [up, down, stairs].filter(Boolean), [u, v] = [0, 1].map((k) => runs.reduce((sum, p) => sum + p[k] / runs.length, 0));
+    const across = (p) => (p[1] - v) * a - (p[0] - u) * c, go = across(up ?? stairs), come = across(down ?? stairs), wide = Math.max(...runs.map((p) => Math.abs(across(p)))) + (runs.length > 1 ? 0.95 : 1.4), end = foot + rise * SLOPE, f = 1 + frames.length, from = up ? foot - FOOT - 1.4 : -1.4; // some escalators stand out into the hall
     frames.push({ x: st.x + st.tx * u - st.tz * v, z: st.z + st.tz * u + st.tx * v, tx: st.tx * a - st.tz * c, tz: st.tz * a + st.tx * c });
-    points[`o${i}0`] = [f, -1.4, go, mid];
-    points[`o${i}1`] = [f, FOOT + 2.2 * SLOPE, go, mid + 2.2]; // a little behind the place where the city goes on
-    points[`o${i}2`] = [f, -1.4 - (go === come ? 0.6 : 0), come, mid];
-    links.push([`o${i}0`, `o${i}1`]);
-    hall.push(`o${i}0`, `o${i}2`);
-    parts.push({ id: 'out', exit: i, f, home: 0, u0: 0, u1: end, v0: -wide, v1: wide, along: 'u', foot: FOOT, head: end, y: mid, y2: mid + rise, high: OVER, deep: true, unpaid: true, at: [`o${i}0`, `o${i}1`, `o${i}2`] });
-    goals[`o${i}`] = [`o${i}1`];
-    starts[`o${i}`] = `o${i}2`;
+    points[`${o}0`] = [f, from, go, mid];
+    points[`${o}1`] = [f, foot + 2.2 * SLOPE, go, mid + 2.2]; // a little behind the place where the city goes on
+    points[`${o}2`] = [f, from - (go === come ? 0.6 : 0), come, mid];
+    if (up && foot < FOOT) boxes.push([...order(u, u - a * (FOOT - foot)), ...order(v - wide, v + wide)]); // they lead along the hall
+    links.push([`${o}0`, `${o}1`]);
+    hall.push(`${o}0`, `${o}2`);
+    parts.push({ id: 'out', exit: i, f, home: 0, u0: 0, u1: end + rest, v0: -wide, v1: wide, along: 'u', foot, head: end, y: mid, y2: mid + rise, high: OVER, deep: true, unpaid: true, at: [`${o}0`, `${o}1`, `${o}2`] });
+    if (more) more.push(`${o}1`); // a second way to the same place in the street: people come in by the first one
+    else goals[o] = [`${o}1`];
+    starts[`o${i}`] ??= `${o}2`;
   }
 
   // Which of the points in the hall see each other, past the openings, the gates, the columns and the walls
@@ -171,7 +172,7 @@ function build([st]) {
   // Inside the gates one has paid. The line runs from the gates along the railings: aslant to one desk, and round corners before the other.
   // So these halves of the hall are made of pieces, and the first one somebody is in counts.
   const slant = (id, [a, c], n) => Array.from({ length: n }, (_, i) => [id, ...order(...[i, i + 1].map((k) => a[0] + ((c[0] - a[0]) * k) / n)), v0h, a[1] + ((c[1] - a[1]) * (i + 0.5)) / n]);
-  const pieces = [...slant('hall', east.fences[1], 4), ...slant('lowyat', west.fences[0], 2), ['lowyat', corner[0], elbow[0], v0h, corner[1]], ['hall', east.u, west.u, v0h, rail], ['hall', east.u, single.u, rail, v1h], ['lot10', u0h, east.u, v0h, v1h], ['lowyat', single.u, u1h, v0h, v1h]];
+  const pieces = [...slant('hall', east.fences[1], 4), ['lowyat', corner, west.u, v0h, fence], ['hall', east.u, west.u, v0h, rail], ['hall', east.u, single.u, rail, v1h], ['lot10', u0h, east.u, v0h, v1h], ['lowyat', single.u, u1h, v0h, v1h]];
   const sorted = { hall: [], lot10: [], lowyat: [] };
   free.forEach((id, i) => sorted[pieces.find(([, p0, p1, q0, q1]) => spots[i][0] >= p0 && spots[i][0] <= p1 && spots[i][1] >= q0 && spots[i][1] <= q1)[0]].push(id));
   for (const [id, p0, p1, q0, q1] of pieces) parts.push({ id, f: 0, u0: p0, u1: p1, v0: q0, v1: q1, y: mid, high: CEILINGS.hall, max: 4.2, deep: true, unpaid: id !== 'hall', at: sorted[id] });

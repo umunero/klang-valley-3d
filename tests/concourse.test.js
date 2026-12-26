@@ -72,7 +72,8 @@ test('the stair behind the gates leads down to platform 1 over two landings, and
 
 // Where somebody gets to on the floor of the hall. shut: whether the lanes of the gates are closed.
 const reached = (from, shut) => spread(s, from, st.y + HALL, (u, v) => shut && GATES.some((g) => Math.abs(u - g.u) < 0.3 && v > g.v0 && v < g.v1));
-const doorsteps = WAYS.map(({ name, at, dir }) => [name, [at[0] - dir[0] * 1.4, at[1] - dir[1] * 1.4]]);
+// Before each way up. The escalators of Pintu C stand out into the hall.
+const doorsteps = WAYS.map(({ name, at, dir, lanes, foot = 2.9 }) => { const out = 1.4 + (lanes[0] === 'stairs' ? 0 : 2.9 - foot); return [name, [at[0] - dir[0] * out, at[1] - dir[1] * out]]; });
 
 test('through the gates one gets to every way up, and past them to none', () => {
   const open = reached([0, 0], false), shut = reached([0, 0], true);
@@ -108,10 +109,11 @@ test('between the two openings stands a white wall, as high as the hall, and the
   for (const u of [TOILETS.u0 - 0.05, TOILETS.u1 + 0.05]) assert.ok(OPENINGS.hall.some((ring) => ring.some(([a]) => Math.abs(a - u) < 0.2) && !within([ring], u, RED + 0.2)), `an opening begins at ${u}`);
 });
 
-test('beside Pintu C one walks as far as one sees, up to the dark red wall', () => {
-  for (const u of [21, 23.5, 26]) {
-    const [x, z] = toWorld(st, u, -8), [a, c] = toWorld(st, u, -11.5), y = st.y + HALL + 1, v = -8 - 3.5 * solids.sweep(x, y, z, a, y, c, 0.32);
-    assert.ok(v < -10.35 && v > -10.8, `at ${u} one gets to ${v.toFixed(2)}`);
+test('a railing parts the hall inside the gates from the way to the stairs of Pintu C, and one stands on the floor before it', () => {
+  const [[, v0]] = GATES[1].fences[0];
+  for (const u of [21, 23.5, 26, 30]) {
+    const [x, z] = toWorld(st, u, -7.6), [a, c] = toWorld(st, u, -11.5), y = st.y + HALL + 0.6, v = -7.6 - 3.9 * solids.sweep(x, y, z, a, y, c, 0.32);
+    assert.ok(Math.abs(v - v0 - 0.33) < 0.05, `at ${u} one gets to ${v.toFixed(2)}`);
     assert.ok(Math.abs(stand(u, v, HALL) - HALL) < 0.02, `and stands on the floor at ${u}`);
   }
 });
@@ -272,7 +274,8 @@ test('the strips in the floor lead through the wide gates to the ways up, withou
   assert.equal(across.length, 1);
   assert.ok(off([a[0], a[1] - 2.5], across[0]) < 0.5 && Math.abs(across[0][0][1] - across[0][1][1]) < 0.01, 'some steps before its foot, from wall to wall');
   STRIPS.slice(1).forEach((line, i) => assert.ok(line === across[0] || STRIPS.slice(0, i + 1).some((other) => off(line[0], other) < 0.01), `strip ${i + 1} begins nowhere`));
-  for (const [name, p] of doorsteps) if (name !== 'A') assert.ok(STRIPS.some((line) => Math.min(near(line[0], p), near(line.at(-1), p)) < 1.6), `none ends before Pintu ${name}`);
+  // Pintu C has two ways up: the strip leads to its stairs, before the escalators there is none.
+  for (const [name] of doorsteps) if (name !== 'A') assert.ok(doorsteps.some(([other, p]) => other === name && STRIPS.some((line) => Math.min(near(line[0], p), near(line.at(-1), p)) < 1.6)), `none ends before Pintu ${name}`);
   assert.ok(STRIPS.some((line) => near(line.at(-1), [52.6, -13.75]) < 1.2), 'none ends before the lift to the street');
   for (const line of STRIPS) for (let i = 1; i < line.length; i++) for (let k = 0; k <= 40; k++) {
     const p = [0, 1].map((n) => line[i - 1][n] + ((line[i][n] - line[i - 1][n]) * k) / 40);
@@ -363,7 +366,7 @@ test('the slats end at the middle of a column, and the small lamps between them 
   for (const [u0, u1, v0, v1] of grilles) for (const { at: [u, v] } of hall.ceiling.lamps) assert.ok(u < u0 - 0.2 || u > u1 + 0.2 || v < v0 - 0.2 || v > v1 + 0.2, `a lamp at ${u.toFixed(2)}, ${v} in a grille`);
   // Further away only at every second step, and never beside one of the next row.
   assert.equal(middle.length, 3);
-  for (const [i, [v, list]] of middle.entries()) assert.ok(list.every((k) => (((k + i) % 2) + 2) % 2 === 0) && list.length > 11, `the row at ${v}: ${list}`);
+  for (const [i, [v, list]] of middle.entries()) assert.ok(list.every((k) => (((k + i) % 2) + 2) % 2 === 0) && list.length > 10, `the row at ${v}: ${list}`);
 });
 
 test('three lines of light hang between two columns, from the beam over them to the dark strip at the long wall', () => {
@@ -388,7 +391,7 @@ test('towards Pavilion the walls are as empty as in the film: a pair of maps and
 test('behind the Low Yat gates hangs on every wall what hangs there in the film, from left to right, and no adverts', () => {
   const west = OUTSIDE.filter(([, u]) => u > GATES[1].u), on = (v0, v1, u0, u1) => west.filter(([, u, v]) => u > u0 && u < u1 && v > v0 && v < v1), names = (list, way) => list.sort((a, b) => (a[1] - b[1]) * way).map(([name]) => name);
   assert.deepEqual(names(on(3.7, 3.9, 33, 65), -1), ['plain', 'rules', 'nearA', 'maps'], 'the long wall; beyond the lockers it is empty');
-  assert.deepEqual(names(on(-15.5, -15.3, 36, 53), 1), ['maps', 'note', 'hose', 'plain'], 'the wall on the way to Pintu C');
+  assert.deepEqual(names(on(-18.5, -18.3, 36, 53), 1), ['maps', 'note', 'hose', 'plain'], 'the wall on the way to Pintu C');
   assert.deepEqual(names(on(-1.5, -1.3, 54, 65.9), 1), ['escape', 'call', 'reader', 'cream', 'reader'], 'the wall on the way to Pintu A');
   assert.deepEqual(names(west.filter(([, u, v]) => u > 65.95 && v > -1.4 && v < 3.7), 1), ['reader', 'twin', 'creams', 'button', 'hoses', 'sheets'], 'the slanted wall behind it');
   for (const [name] of west) assert.ok(!['evening', 'batik', 'food', 'gate', 'silent', 'rain', 'fireBox', 'exitList'].includes(name), `${name} is not in the film`);

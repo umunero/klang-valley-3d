@@ -12,7 +12,7 @@ are called with `yield*`: they draw in pieces. Every block says in a comment abo
 | [open.js](open.js) | `*open(t, hall)`: floor, walls and ceiling of a hall with any outline. `railing(t, F, from, to)`: glass between steel posts |
 | [outline.js](outline.js) | `pieces(rings)` cuts a floor with openings into pieces, `edges(rings, gaps)` gives its walls, `within(rings, u, v)` whether a place is inside |
 | [flights.js](flights.js) | `*escalator(t, { foot, top, y0, y1, … })` and `*stairs(…)` that people really walk on, with what is closed below them. With `bare: true` an escalator is only steps, glass and handrails: the station draws its sides and what one sees from below itself, as in [bukitbintang/under.js](../bukitbintang/under.js). Strong devices also get a small light beside every step, and in the round ends of the glass a steel knob |
-| [ways.js](ways.js) | `*wayUp(t, hall, { at, dir, half, lanes, rise, … })`: a way to the street with escalators, stairs and daylight |
+| [ways.js](ways.js) | `*wayUp(t, hall, { at, dir, half, lanes, rise, … })`: a way to the street with escalators, stairs and daylight. `foot`: so far it is to the first step, with less than 2.75 m escalators stand out into the hall. `flights`: how many steps each flight of the stairs has |
 | [fittings.js](fittings.js) | What stands and hangs there: `*gateRow`, `overGates` (the yellow plate over the lanes), `*counter` (the round desk), `column` (`under`: before this long side the ceiling is dark), `*machines` (for tickets, in a wall or in a white block that is `deep`), `*vending`, `*kiosk`, `*parcels` (lockers), `standee`, `posts` (with a band between them), `fence` (frames of square steel with glass), `doors`, `fireBox`, `frame`, `hanging` (signs) |
 | [wallside.js](wallside.js) | What stands and hangs at the walls: `totem` and `maps`, `*cafe`, `leaf` (a flat white door), `hatch` and `escape` (doors for the fire service and to get out), `gadget` (buttons and boxes), `sheets`, `note`, `fares`, `darkPane`, `banner`, `shutter`, `steelFrame`, `streetLift`, `ledge`, `flag` (a sign that sticks out), `exitLamp` |
 | [shops.js](shops.js) | Two shops that one looks into: `*shop` (donuts) and `*teaShop`. `shining()` writes a word in letters of light. Names and goods are ours, not those of real shops |
@@ -26,7 +26,8 @@ A hall is an object:
   `n` is the side of the people. `blocks`: rooms that stand in the hall.
 - `floor: { color, kind, shine, tile, long, parts: [{ u0, u1, v0, v1, color, … }] }`. `shine` below 1: it mirrors less of the lamps. `tile`: how long a tile of the calm panels is,
   `long`: how many times longer than wide the other tiles are.
-- `ceiling: { color, parts, lamps, lines, beams }`. A part with `slats` has beams across the hall, `wide` and `deep`, with their own colour at the `side`. `lines` are strips of light,
+- `ceiling: { color, parts, lamps, lines, beams, outline }`. `outline`: where it ends, if not where the floor does, as over stairs that go up through it. A part is a rectangle or has a `ring`
+  of corners, and one with `slats` has beams across the hall, `wide` and `deep`, with their own colour at the `side`. `lines` are strips of light,
   one every `every` metres, with a dark `joint` between two of them.
 - `wall: { color, lit, skirting, band, joint, smooth }`. `joint`: how high the thin line between two panels runs. `smooth: [[u0, u1, v0, v1]]`: walls in there have no lines at all.
   `leave: [[u0, u1, v0, v1]]`: walls in there are drawn by somebody else, people only bump into them. `gaps: [{ at, half }]`: where a way begins.

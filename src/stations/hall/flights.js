@@ -23,7 +23,7 @@ const ROUND = 0.43; // the round ends of the handrails
 const BRIGHT = 0xb9bec2, STEEL = 0x979da2, MIRROR = 0x55595e, RUBBER = 0x131416, BLACK = 0x1c1e21, EDGE = 0xdca11a;
 
 // Where a flight lies: at(s) is the height people walk at, place(s, q) where that is. bends: where its slope changes.
-// Stairs have `steps`, in so many `flights` with landings between them that are `rest` long.
+// Stairs have `steps`, in so many `flights` with landings between them that are `rest` long, or a list says how many steps each flight has.
 export function lay({ foot, top, y0, y1, steps, flights = 1, rest = 0, comb = 1.9 }) {
   const long = Math.hypot(top[0] - foot[0], top[1] - foot[1]), dir = [(top[0] - foot[0]) / long, (top[1] - foot[1]) / long];
   const place = (s, q = 0) => [foot[0] + dir[0] * s - dir[1] * q, foot[1] + dir[1] * s + dir[0] * q];
@@ -31,10 +31,11 @@ export function lay({ foot, top, y0, y1, steps, flights = 1, rest = 0, comb = 1.
   let deep = 0;
   if (steps) {
     // One walks along the middle of the steps: half a step before the first one it begins to rise.
-    deep = (long - (flights - 1) * rest) / (steps - flights);
+    const list = Array.isArray(flights) ? flights : Array.from({ length: flights }, (_, i) => Math.round(((i + 1) * steps) / flights) - Math.round((i * steps) / flights));
+    deep = (long - (list.length - 1) * rest) / (steps - list.length);
     let s = 0, done = 0;
-    for (let i = 1; i <= flights; i++) {
-      const n = Math.round((i * steps) / flights) - done, end = s + (n - 1) * deep, y = (k) => y0 + ((y1 - y0) * k) / steps;
+    for (const n of list) {
+      const end = s + (n - 1) * deep, y = (k) => y0 + ((y1 - y0) * k) / steps;
       ramps.push({ a: s - deep / 2, b: end + deep / 2, y0: y(done), y1: y(done + n), first: s, n });
       done += n;
       s = end + rest;
@@ -127,7 +128,7 @@ const along = (t, f, make) => standing(t, ...[f.place(0)[0], 0, f.place(0)[1]], 
 // station draws itself what one sees of it from beside and from below. body: how deep that reaches below the steps. notes: two boards on its
 // sides, [careful, stand on the left].
 export function* escalator(t, flight) {
-  const { wide = 1.7, comb = 1.9, rail = 2.75, plate = 4, glass = true, belly = 0x5b1d21, through = [], bare = false, shut = !bare, body = BODY, notes = null, runs = 'up' } = flight;
+  const { wide = 1.7, comb = 1.9, rail = 2.75, plate = 4, glass = true, belly = 0x5b1d21, through = [], bare = false, shut = !bare, body = BODY, notes = null, above = true, runs = 'up' } = flight;
   const f = lay({ ...flight, steps: 0 }), half = wide / 2, { long, at, y0, y1 } = f, { plain } = t, E = rail - ROUND, from = -rail + 0.12, to = long + rail - 0.12;
   walkable(t, f, -comb, long + comb + 0.3, 0.7);
   const list = levels(f, comb);
@@ -175,7 +176,7 @@ export function* escalator(t, flight) {
       b.use(0xc9cccd, KIND.steel, { lit: LIT });
       for (const [p, r] of plain ? [[0, 1]] : [[0, 0.49], [0.51, 1]]) b.box(e + (s + d * (plate - comb) - e) * p, e + (s + d * (plate - comb) - e) * r, y, y + 0.012, -q, q, 'Y');
     }
-    if (notes) notices(o, f, E, notes, glass);
+    if (notes) notices(o, f, E, notes, glass, above);
     if (!glass) arrows(b, f, E, runs);
     // Its sides from inside, and from outside where somebody can stand beside it.
     for (const k of [-1, 1]) {
@@ -273,9 +274,9 @@ function hub(b, s, y, q) {
   ring.forEach((p, i) => { const e = ring[(i + 1) % 8]; flat(b, [[...p, q - w], [...e, q - w], [...e, q + w], [...p, q + w]], [(p[0] + e[0]) / 2 - s, (p[1] + e[1]) / 2 - y, 0]); });
 }
 
-// The two notices, on the inside of both ends: to the right of whoever steps on the yellow one, to the left the white one. Steel sides lean
-// outwards, and the notices with them.
-function notices(o, f, E, [careful, left], glass) {
+// The two notices, on the inside of both ends, or without `above` only of the lower one: to the right of whoever steps on the yellow one, to the
+// left the white one. Steel sides lean outwards, and the notices with them.
+function notices(o, f, E, [careful, left], glass, above) {
   const paste = (name, s, y, k, w, h) => {
     const side = (up) => k * (glass ? RAIL - 0.03 : INNER + 0.005 + ((RAIL - INNER - 0.02) * (up - DECK)) / (TOP - DECK)), a = s - (k * w) / 2, c = s + (k * w) / 2, base = y < (f.y0 + f.y1) / 2 ? f.y0 : f.y1, [q, r] = [side(y - base), side(y + h - base)];
     if (!name) return;
@@ -285,7 +286,7 @@ function notices(o, f, E, [careful, left], glass) {
     o.b.use(0xd9dad6, KIND.paint, { lit: LIT });
     flat(o.b, [[a, y], [c, y], [c, y + h], [a, y + h]].map((p) => [...p, q + k * 0.004]), [0, 0, k]);
   };
-  for (const [s, y, k] of [[-E + 0.35, f.y0, 1], [f.long + E - 0.35, f.y1, -1]]) {
+  for (const [s, y, k] of [[-E + 0.35, f.y0, 1], [f.long + E - 0.35, f.y1, -1]].slice(0, above ? 2 : 1)) {
     paste(careful, s, y + 0.24, k, 0.44, 0.6);
     paste(left, s, y + 0.38, -k, 0.52, 0.32);
   }
@@ -306,7 +307,7 @@ function arrows(b, f, E, runs) {
 // tread, front, line, body: the colours of the steps, of their fronts, of the line at their edge and of their sides. nose: that of a thin line at the
 // top of every front, if there is one: who comes up sees nothing else of the edges. shut: as above.
 export function* stairs(t, flight) {
-  const { wide, rails = [true, true], tread = 0xa9a7a2, front = 0x5d5b58, line = 0xe6e3da, body = 0xb4b8bb, nose = null, shut = true } = flight;
+  const { wide, rails = [true, true], tread = 0xa9a7a2, front = 0x5d5b58, line = 0xe6e3da, body = 0xb4b8bb, nose = null, bar = BRIGHT, shut = true } = flight;
   const f = lay(flight), half = wide / 2, { plain } = t, from = -f.deep / 2, to = f.long + f.deep / 2;
   walkable(t, f, from, to, half + 0.05);
   const edge = plain ? 0 : 0.05, r = (f.y1 - f.y0) / flight.steps, treads = [];
@@ -344,16 +345,16 @@ export function* stairs(t, flight) {
     closed(o, b, f, half, SLAB, body, from - 0.1, shut);
     for (const [i, k] of [[0, -1], [1, 1]]) {
       side(o, f, from - 0.1, to + 0.1, k * (half - 0.03));
-      if (rails[i]) bars(b, f, from - 0.25, to + 0.25, k * (half - 0.09), plain);
+      if (rails[i]) bars(b, f, from - 0.25, to + 0.25, k * (half - 0.09), plain, bar);
     }
   });
   yield;
 }
 
 // Two steel bars on posts, as handrails beside stairs. Each post stands in the middle of a step: in the plane of its front it would flicker.
-export function bars(b, f, from, to, q, plain) {
+export function bars(b, f, from, to, q, plain, color = BRIGHT) {
   const ss = cuts(f, from, to, Infinity);
-  b.use(BRIGHT, KIND.steel, { lit: LIT });
+  b.use(color, KIND.steel, { lit: LIT });
   for (const h of [0.62, 0.93]) for (let i = 1; i < ss.length; i++) b.beam([ss[i - 1], f.at(ss[i - 1]) + h, q], [ss[i], f.at(ss[i]) + h, q], 0.05);
   const n = Math.max(1, Math.round((to - from) / (plain ? 3 : 1.5)));
   for (let i = 0; i <= n; i++) {

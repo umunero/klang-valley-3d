@@ -143,7 +143,7 @@ test('the walls of the hall do not cross, and everything in it lies inside', () 
   }
   assert.ok(inside([(SHOP.u0 + SHOP.u1) / 2, SHOP.v], HALL));
   assert.ok(within(LIFT.v1, RED, RED) && inside([(LIFT.u0 + LIFT.u1) / 2, LIFT.v1 + 0.5], HALL), 'the door of the lift opens into the hall');
-  assert.deepEqual(EXITS.map((e) => e.name), ['A', 'C', 'D', 'E', 'F']);
+  assert.deepEqual(EXITS.map((e) => e.name), ['A', 'C', 'C', 'D', 'E', 'F']); // Pintu C has two ways up: its escalators, and stairs of their own
   for (const { name, dir: [a, c], up, down, stairs } of EXITS) {
     for (const p of [up, down, stairs].filter(Boolean)) assert.ok(inside([p[0] - a * 0.5, p[1] - c * 0.5], HALL), `Pintu ${name} begins in the hall`);
     assert.ok(Math.abs(Math.hypot(a, c) - 1) < 0.01);
@@ -164,9 +164,10 @@ test('beside the gates railings close the hall from one wall to the other', () =
   // Each end of a railing stands at a post of the gates, at a wall, at a desk, at a column or at another railing.
   const posts = GATES.flatMap(({ u, v0, v1 }) => [[u, v0], [u, v1]]), all = GATES.flatMap(({ fences }) => fences), wall = (p) => along(p, [...HALL, HALL[0]]);
   const desk = (p) => GATES.some(({ counter: c }) => c && Math.abs(near(p, [c.u, c.v]) - c.r) < 0.1);
+  const opening = (p) => OPENINGS.hall.some((ring) => along(p, [...ring, ring[0]])); // they have railings all around
   const column = ([u, v]) => COLUMNS.hall.some((p) => { const [a, b] = Array.isArray(p) ? p : [p, COLUMNS.v]; return within(Math.abs(u - a), 0, COLUMNS.long / 2 + 0.05) && within(Math.abs(v - b), 0, COLUMNS.wide / 2 + 0.05); });
   for (const { name, fences } of GATES) for (const line of fences) for (const p of [line[0], line.at(-1)]) {
-    assert.ok(posts.some((q) => near(p, q) < 0.35) || wall(p) || desk(p) || column(p) || all.some((other) => other !== line && along(p, other)), `${name}: a railing ends at ${p}, beside nothing`);
+    assert.ok(posts.some((q) => near(p, q) < 0.35) || wall(p) || desk(p) || column(p) || opening(p) || all.some((other) => other !== line && along(p, other)), `${name}: a railing ends at ${p}, beside nothing`);
   }
 });
 

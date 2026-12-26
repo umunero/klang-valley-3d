@@ -56,7 +56,7 @@ Metres above the rails of the lower track. In the game these lie at 21.32 m abov
 - The lift stands back in a niche of the wall, north-east of the escalators, right before the red wall begins. On platform 2 a slanted white wall with doors
   for the staff leads to it [P].
 - In the hall one row of white columns goes from end to end. Over the platforms there is one behind every second door of the trains (11.3 m), beyond
-  them they stand closer together. Two stand beside the row, before Pintu C.
+  them they stand closer together. Three stand beside the row, two of them before Pintu C.
 - Between the two rows of gates one has paid. At both of them stands a round white desk with its back at a wall.
 - Pintu B is not open.
 
@@ -160,7 +160,7 @@ platforms: the floor, the doors with their signs, columns, walls, ceilings with 
 Apple chip and 1920 × 1080 dots it adds 0.5 to 1.5 ms to a picture of 3 to 7 ms. **No loop over a list there without a measurement:** the soft shadows of 13 benches and posts took 1.1 ms in every picture as a loop, and
 nothing one can measure since the program halves the list again and again until one is left (`nearest()` in `mirror.js`). How long the program takes to be made: see [the hall](#the-hall).
 
-**Weak devices** get the same rooms with less than half of the triangles (40,288 instead of 95,952 for the whole station), without the mirror and without the thin joints.
+**Weak devices** get the same rooms with less than half of the triangles (41,610 instead of 100,998 for the whole station), without the mirror and without the thin joints.
 
 `tests/bukitbintang-platforms.test.js` looks from more than 55 places on both platforms into 76 directions each: no hole and no wall from behind. Slits of a few centimetres slip through that, so it
 also looks straight through the narrow places where pieces meet: beside the lines of light, in the joints, at the ends of the slots in the ceiling. What is seen there has to be close behind. And it checks the room over every step, the signs,
@@ -173,10 +173,10 @@ stand was read from three films, second by second, and set against the map of th
 
 | What | Where | From |
 | --- | --- | --- |
-| Outline | 49 corners, some walls are slanted (`HALL` in `plan.js`). At the far end the map counts closed rooms to the hall, there it is as in a film | [M, P] |
+| Outline | 52 corners, some walls are slanted (`HALL` in `plan.js`). At the far end the map counts closed rooms to the hall, there it is as in a film | [M, P] |
 | Two openings to the platforms | `u` -17.3 to -5.7 and 9 to 20.4, from the red wall to `v` -5.5. At 20.4 the red wall ends, too | [M, P] |
 | White wall with the toilets between them, 0.5 m before the red one | `u` -5.6 to 8.9 | [P], seen at 0:31 of the walk |
-| Nine columns in a row, two beside it | every 11.3 m from `u` -33.9 to 33.9 along `v` -2.2, then -48.2 and -56.4. Beside the row 46.9, -3.9 and 47, -13.1 | [P] |
+| Nine columns in a row, three beside it | every 11.3 m from `u` -33.9 to 33.9 along `v` -2.2, then -48.2 and -56.4. Beside the row 46.9, -3.9, and before Pintu C 33.2, -12.5 with the lists of all Pintu and 45.6, -12.6 | [P] |
 | Gates at the Lot 10 end | `u` -41, `v` -5.6 to 2.9, a wide lane at each end | [P] |
 | Gates at the Low Yat end | `u` 32.2, `v` -8.7 to -3.1, the lane at the south-east end is wide. One more wide lane at `u` 27.4, `v` -1 | [P] |
 | Round desks | `u` -45.3 at the wall beside the stair, `u` 30.3 at the long wall, 3.2 m from the middle to the edge | [P] |
@@ -186,23 +186,17 @@ stand was read from three films, second by second, and set against the map of th
 | Signs | 17 hanging ones. Each arrow is checked against the way the guide really leads. At the head of every escalator the letters of all five Pintu stand on one sign | [P], some places [E] |
 | Pintu A, D, F | An escalator up beside stairs. Down one walks | [M, P] |
 | Pintu E | Only stairs | [M] |
-| Pintu C | Two escalators. **The films show stairs beside them, too**, see below. From inside the gates one looks at them through glass | [M, P] |
+| Pintu C, the escalators | Two of them stand 2.2 m out into the hall, before a wall at `u` 31.8. Their middles are at `v` -14.5 (down) and -16.3 (up), the white wall beside them at -18.4 | [P] |
+| Pintu C, the stairs | North-west of the escalators, a way of their own to the same place in the street: 2.9 m wide, 13 steps from `u` 27.1 to a landing 2.2 m up, then on through the ceiling. From inside the gates one looks at their side at `v` -9.6: grey steel with glass and two handrails on it, black from below. A white board hangs across their mouth. Before them runs a railing on `v` -9, and before that stands a slim white pillar, "Platform 2", at 22.4, -8.8. See [pintuc.js](../../src/stations/bukitbintang/pintuc.js) | [P], eight pictures of two films |
 | What hangs on the walls | `INSIDE`, `OUTSIDE` and `ENDING` in `concourse.js` name every door, map, cabinet and notice with its place. `SCREENS` are the blue screens, `LAMPS` the green lamps over the ways out | [P] |
 
 **How the places were measured:** in a single picture of a film the columns and the gates are known places. From them one works out where the camera stood and where it looked, and
 then the rest. Close by that is good to 0.2 m, far away to half a metre. Where several pictures show the same thing, it was worked out from all of them together.
 
-**Seen in the films, not built like that yet.** These sizes stand in `plan.js`, and the guide, the tests and the street above read them too:
+**Seen in the films, not built like that yet:** the gates at the Low Yat end have six lanes in the same length, ours have four. Their places stand in `plan.js`, and the guide, the tests and
+the street above read them too.
 
-| What | Films | Game |
-| --- | --- | --- |
-| Stairs at Pintu C | North-west of the escalators, outside the gates: 3 m wide with the side to the hall at `v` -9.6. First step at `u` 27, up to the north-east at 30°, a landing 2.1 m up from `u` 23.5 to 21.9, then on through the ceiling. Their side is grey steel down to the floor with glass and two handrails on it, black from below | None. A dark red wall stands there |
-| Escalators of Pintu C | First step at `u` 36, their middles at `v` -15 (down) and -16.8 (up), the wall beside them at -18.4 | `u` 36.8, `v` -11.7 and -13.5, the wall at -15.4 |
-| Railing before them | One straight line on `v` -9 from the opening to the gates, before it at `u` 22.7 a slim white pillar "Platform 2" | On `v` -10.4, no pillar |
-| Columns at the mouth of Pintu C | 32.6, -12.7 with the lists of all Pintu, and 45.6, -12.6 | 32.9, -10.4 and 47, -13.1 |
-| Gates at the Low Yat end | Six lanes in the same length | Four |
-
-**Simplified:** the lanes between the gates are wider than in real life (0.87 m instead of about 0.6), so there are fewer of them. The ways up are one straight flight, in real life some of them turn. Of the lifts to the street one sees only the doors. The glass against smoke stands at two places only. There
+**Simplified:** the lanes between the gates are wider than in real life (0.87 m instead of about 0.6), so there are fewer of them. The ways up are one straight flight, in real life some of them turn. Of the lifts to the street one sees only the doors. The glass against smoke hangs at three places only. There
 are no moving pictures on the screens. The adverts and the shops are our own.
 
 **Strong devices** mirror the hall in its floor, its white walls and its columns ([hallmirror.js](../../src/stations/bukitbintang/hallmirror.js)). In the film the black stone is matt: a white wall hardly

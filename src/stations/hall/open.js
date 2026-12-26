@@ -20,7 +20,7 @@ export function* open(t, plan) {
   const { outline, openings = [], blocks = [] } = plan;
   reach(t, outline);
   yield* floors(t, plan, [outline, ...openings, ...blocks]);
-  yield* ceilings(t, plan, [outline, ...blocks]);
+  yield* ceilings(t, plan, [plan.ceiling.outline ?? outline, ...blocks]);
   yield* walls(t, plan, [outline, ...blocks]);
   yield* wells(t, plan, [outline, ...blocks, ...openings]);
 }
@@ -62,10 +62,10 @@ function* floors(t, { y: F, floor }, shape) {
 }
 
 // parts: fields with a look of their own. `up`: so much higher or lower than the rest. `slats`: beams across the hall, so many metres from one to the
-// next, under a dark ceiling; side: the colour of their sides, where it is another one. lines: strips of light across the hall, and `joint` metres wide a dark gap between two of them. holes: where stairs
-// to the street go through it.
+// next, under a dark ceiling; side: the colour of their sides, where it is another one. lines: strips of light across the hall, and `joint` metres wide a dark gap between two of them. outline: of the ceiling, where
+// stairs to the street go through it.
 function* ceilings(t, { y: F, high, ceiling }, shape) {
-  const { b, plain } = t, R = F + high, { parts, rest } = split(shape[0], ceiling.parts ?? [], [...shape.slice(1), ...(ceiling.holes ?? [])]);
+  const { b, plain } = t, R = F + high, { parts, rest } = split(shape[0], ceiling.parts ?? [], shape.slice(1));
   const cover = (rings, y, across) => { for (const q of pieces(rings)) flat(b, q.map(([u, v]) => [u, y, v]), DOWN, across ? q.map(([u, v]) => [v, u]) : null); };
   b.use(ceiling.color, ceiling.kind ?? KIND.panel, { lit: 0.55 });
   cover(rest, R + (ceiling.up ?? 0));
@@ -93,7 +93,7 @@ function* ceilings(t, { y: F, high, ceiling }, shape) {
   yield;
   for (const { u0, u1, v0, v1, every, joint, up = 0 } of ceiling.lines ?? []) {
     const n = Math.max(1, Math.round((u1 - u0) / (plain && every < 3 ? every * 2 : every))), at = (i) => u0 + ((u1 - u0) * i) / n;
-    const across = (u, draw) => { for (const [a, c] of spans([shape[0], ...shape.slice(1), ...(ceiling.holes ?? [])], u)) { const [p, q] = [Math.max(a + 0.35, v0), Math.min(c - 0.35, v1)]; if (q - p > 0.6) draw(p, q); } };
+    const across = (u, draw) => { for (const [a, c] of spans(shape, u)) { const [p, q] = [Math.max(a + 0.35, v0), Math.min(c - 0.35, v1)]; if (q - p > 0.6) draw(p, q); } };
     b.use(LAMP, 0, { glow: 0.95 });
     for (let i = 0; i < n; i++) { const u = at(i + 0.5); across(u, (p, q) => b.box(u - 0.04, u + 0.04, R + up - 0.03, R + up, p, q, 'yxXzZ')); }
     if (!joint || plain) continue;

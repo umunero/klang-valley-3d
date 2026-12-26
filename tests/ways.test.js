@@ -7,12 +7,14 @@ import { wayUp } from '../src/stations/hall/ways.js';
 import { heights, stage, walk } from './stage.js';
 
 const F = 21, hall = { y: F, high: 3.5 };
-// An escalator up to the left and stairs to the right; the other way round at an angle; two escalators beside each other; stairs alone.
+// An escalator up to the left and stairs to the right; the other way round at an angle; two escalators beside each other, that stand out into the hall;
+// stairs alone, and such that begin with a short flight and that one sees from the side.
 const WAYS = [
   { at: [0, 0], dir: [1, 0], half: 1.85, lanes: ['up', 'stairs'], rise: 10 },
   { at: [-71.8, 8.9], dir: [-0.385, 0.923], half: 1.85, lanes: ['stairs', 'up'], rise: 9.5 },
-  { at: [36.8, -12.6], dir: [-1, 0], half: 1.85, lanes: ['down', 'up'], rise: 10, glass: -1 },
+  { at: [31.83, -15.4], dir: [-1, 0], half: 1.75, lanes: ['down', 'up'], rise: 10, foot: 0.6, plate: 4.6 },
   { at: [-120.9, 4.9], dir: [-1, 0], half: 1.4, lanes: ['stairs'], rise: 8.5 },
+  { at: [27.4, -11.05], dir: [-1, 0], half: 1.45, lanes: ['stairs'], rise: 10, foot: 0.3, flights: [13, 16, 16, 15], rest: 1.6, glass: -1 },
 ];
 const made = (way, more) => {
   const slab = (t) => { const c = (s, q) => { const [u, v] = spot(way, s, q); return [u, F, v]; }; t.floor([c(-8, -3), c(0.05, -3), c(0.05, 3), c(-8, 3)]); };
@@ -24,12 +26,32 @@ test('one walks up from the hall in every lane, and down again', () => {
   for (const way of WAYS) {
     const { solids } = made(way), wide = (2 * way.half) / way.lanes.length;
     way.lanes.forEach((_, i) => {
-      const q = -way.half + wide * (i + 0.5), line = [spot(way, -5, 0), spot(way, -1.5, q), spot(way, 6.6, q)];
+      const q = -way.half + wide * (i + 0.5), line = [spot(way, -5, 0), spot(way, -1.5, q), spot(way, (way.foot ?? 2.9) + 3.7, q)];
       const up = walk(solids, line, F), back = walk(solids, [...line].reverse(), up.y);
       assert.ok(up.y > F + 1.8, `only ${(up.y - F).toFixed(2)} m up on ${way.lanes[i]}`);
       assert.ok(Math.abs(back.y - F) < 0.01);
     });
   }
+});
+
+test('where escalators stand out into the hall, one walks round them, not through their steel', () => {
+  const way = WAYS.find((w) => w.plate), { solids } = made(way), out = way.foot - 2.75;
+  for (const s of [out + 0.4, -0.5]) for (const k of [-1, 1]) {
+    let near = Infinity;
+    assert.throws(() => walk(solids, [spot(way, s, k * 2.9), spot(way, s, 0)], F, { most: 300, look: ({ x, z }) => (near = Math.min(near, Math.abs(z - way.at[1]))) }), /stuck/, `${s} m before the mouth`);
+    assert.ok(near > way.half + 0.25 && near < way.half + 0.5, `comes to ${near.toFixed(2)} m from the middle`);
+  }
+  // The steel plate in the floor before them ends where the way says so.
+  const { b } = made(way), plates = [];
+  for (let i = 0; i < b.pos.length; i += 3) if (Math.abs(b.pos[i + 1] - F - 0.012) < 1e-4) plates.push(b.pos[i]);
+  assert.ok(Math.abs(Math.max(...plates) - (way.at[0] - way.foot + way.plate)) < 0.01, `it ends at ${Math.max(...plates)}`);
+});
+
+test('stairs may begin with a short flight, and their walls follow the steps: nothing of them stands in what lies below', () => {
+  const way = WAYS.find((w) => w.flights), { solids, faces } = made(way), up = (s) => { const [u, v] = spot(way, s, 0.3); return Math.max(...heights(faces, u, v, 1)) - F; };
+  assert.ok(Math.abs(up(4.2) - 13 / 6) < 0.01 && Math.abs(up(5.4) - 13 / 6) < 0.01, 'a landing after 13 steps');
+  assert.ok(up(7) > 13 / 6 + 0.5, 'and on');
+  for (let s = 7; s < 9; s += 0.5) for (const k of [-1, 1]) { const [u, v] = spot(way, s, k * way.half); assert.ok(!solids.push(u, v, 0.32, F + 0.45, F + 1.2).hit, `a wall in the hall ${s} m behind the mouth`); }
 });
 
 test('nobody leaves it to the sides or falls beside it', () => {
@@ -73,20 +95,19 @@ test('over the head is always room, and one sees no hole in its ceiling from bel
   for (const way of WAYS) {
     const { faces } = made(way);
     for (let s = 0.1; s < 16; s += 0.9) for (const q of [-way.half + 0.4, way.half - 0.4]) {
-      const [u, v] = spot(way, s, q), feet = Math.max(...heights(faces, u, v, 1)), over = heights(faces, u, v, -1).filter((y) => y > feet + 0.4);
+      const [u, v] = spot(way, s, q), feet = Math.max(...heights(faces, u, v, 1).filter((y) => y < F + s * 0.6 + 0.3)), over = heights(faces, u, v, -1).filter((y) => y > feet + 0.4);
       assert.ok(over.length && over[0] > feet + 2.6, `${over.length ? (over[0] - feet).toFixed(2) : 'no ceiling'} at ${s.toFixed(1)}`);
     }
   }
 });
 
-test('its walls are closed on both sides, and where one looks in from the hall there is glass', () => {
+test('its walls are closed on both sides, but for the one where one looks in from the hall', () => {
   for (const way of WAYS) for (const k of [-1, 1]) {
-    const { faces, g } = made(way), l = Math.hypot(...way.dir), n = [(-way.dir[1] / l) * -k, (way.dir[0] / l) * -k];
+    const { faces } = made(way), l = Math.hypot(...way.dir), n = [(-way.dir[1] / l) * -k, (way.dir[0] / l) * -k];
     // At 2.5 m up over the steps, 5 m from the hall.
     const hit = (s, y) => { const [u, v] = spot(way, s, k * way.half); return faces.some(({ p, n: m }) => m[0] * n[0] + m[2] * n[1] > 0.95 && cover(p, n, u, F + y, v)); };
     assert.ok(hit(5, 3.2) === (way.glass !== k), `side ${k}`);
     if (way.glass !== k) continue;
-    assert.ok(g.idx.length > 0);
     // The ceiling of the hall reaches up to the glass. The white wall over it begins above that ceiling, or its lower edge shines below it.
     for (const s of [6, 7, 8]) assert.deepEqual([hit(s, hall.high + 0.005), hit(s, hall.high + 0.04)], [false, true], `${s} m from the hall`);
   }

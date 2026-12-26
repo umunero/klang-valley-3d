@@ -30,7 +30,7 @@ export const DOORS = 5.65; // from the middle of one door of the trains to that 
 // Behind the platform doors stands a row of columns, one after every second door, and in the hall right above it the same row. There it goes
 // on beyond the gates, but not as evenly. u: the middle of each, v: that of the row, or [u, v] for one beside the row. [H, P]
 const every = DOORS * 2, row = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => Math.round((from + i) * every * 10) / 10);
-export const COLUMNS = { every, v: -2.19, long: 1.84, wide: 0.87, platform: row(-3, 3), hall: [-56.4, -48.2, ...row(-3, 3), [46.9, -3.9], [47, -13.1]] };
+export const COLUMNS = { every, v: -2.19, long: 1.84, wide: 0.87, platform: row(-3, 3), hall: [-56.4, -48.2, ...row(-3, 3), [33.16, -12.54], [46.9, -3.9], [45.6, -12.6]] };
 // The strip with grooves in the floor that leads people who cannot see: its middle on both platforms, with one across at `cross`, and in the hall. [P]
 export const GUIDE = { wide: 0.3, platform: -4.07, cross: [-31.6, -30.6], hall: -3.18 }; // cross: to the lift, on platform 2 and on platform 1
 
@@ -120,6 +120,10 @@ export const BEHIND = {
 export const CLOSED = [[PLATFORM.u0, RED], [-33.3, RED], ...BEHIND.lower.slice(0, 8).reverse()]; // what lies behind the slanted wall
 export const LIFTDOOR = -31.65; // the middle of its door on both platforms, in the back wall of the niche
 
+// Pintu C has stairs beside its escalators, outside the gates. They begin 9 m further on, with 13 steps up to a landing, then they go on through the
+// ceiling. side: the one towards the gates, mouth: there they begin, before the first step. [P: measured in eight pictures of two films]
+export const STAIR_C = { side: -9.6, wide: 2.9, mouth: 27.4, foot: 0.3, first: 13, rest: 1.6 };
+const MOUTH_C = 31.83; // of the escalators. They stand 2.15 m out into the hall, before this wall [P]
 // The hall: its walls, corner by corner, from the way to Pintu A along the long wall to Lot 10 and back. [M, simplified] At the far end the map counts
 // rooms to it that lie behind walls: one behind the roller shutter beside Pintu E, and the shaft of the lift to the street. There it is as in a film. [P]
 export const HALL = [
@@ -132,7 +136,8 @@ export const HALL = [
   [-48.6, -9.5], [-42.4, -9.5], [-42, -9.85], // the office with the round desk before it [P]
   [-42, -10.75], [-42, -13.1], [-36, -13.1], [-33.2, -13.1], [-33.2, RED], // the stair to platform 1, and a door [P]
   [HALL_RED[0], RED], [HALL_RED[1], RED], // the lift, the red wall
-  [HALL_RED[1], -10.4], [36.8, -10.4], [36.8, -15.4], [52.6, -15.4], [52.6, -12.4], [51.1, -11.8], [51.3, -3.6], [54, -1.3], // Pintu C, the lift to the street
+  [21.1, RED], [21.1, STAIR_C.side], [STAIR_C.mouth, STAIR_C.side], [STAIR_C.mouth, -13.63], // the stairs of Pintu C: one looks at their side. Under their upper flight the red wall ends
+  [MOUTH_C, -13.63], [MOUTH_C, -18.4], [52.6, -18.4], [52.6, -12.4], [51.1, -11.8], [51.3, -3.6], [54, -1.3], // its escalators, the lift to the street
   [65.9, -1.4], [71.1, 3.7], [71.6, 9.9], // the way to Pintu A
 ];
 
@@ -146,17 +151,19 @@ export const GATES = [
   { name: 'north-east', u: -41, v0: -5.6, v1: 2.86, wide: ['v0', 'v1'], aisles: [-4.67, -3.25, -2, -0.74, 0.51, 1.93], counter: { u: -45.3, v: -9.5, r: 3.2 },
     fences: [[[-41, 2.86], [-41, HALL_WALL]], [[-41, -5.6], [-42.93, -7.35]]] },
   { name: 'south-west', u: 32.2, v0: -8.7, v1: -3.1, wide: ['v0'], aisles: [-7.77, -6.36, -5.11, -3.86], counter: { u: 30.3, v: HALL_WALL, r: 3.2 },
-    fences: [[[32.2, -8.7], [31.1, -9.43], [29.8, -9.43], [29.8, -10.4]], [[32.2, -3.1], [32.2, -2.2]]] },
+    fences: [[[32.2, -9], [HALL_RED[1], -9]], [[32.2, -3.1], [32.2, -2.2]]] }, // the first one parts the way to the stairs of Pintu C from the hall
   { name: 'beside the desk', u: 27.4, v0: -1.96, v1: -0.1, wide: ['v0'], aisles: [-1.03],
     fences: [[[32.98, -2.2], [27.7, -2.2], [27.7, -1.96]], [[27.4, -0.1], [27.4, 2.45]]] },
 ];
 export const SHOP = { u0: -63.8, u1: -58, v: -13.2 }; // its front, open to the hall [M, P]
 
 // The ways up to the street: where the escalator (up, or down for a second one that runs down) and the stairs begin in the hall, and the
-// way they lead. Pintu B is not open. [M] Which one stands to the left and to the right at Pintu C and F: [P], from a film.
+// way they lead. foot: so far it is from there to the first step, where it is not as far as the handrail of an escalator reaches; landing: so high is
+// the first one, and so long. Pintu B is not open. [M] Which one stands to the left and to the right at Pintu C and F: [P], from a film.
 export const EXITS = [
   { name: 'A', dir: [0, 1], up: [70.1, 9.9], stairs: [68.3, 9.9] },
-  { name: 'C', dir: [-1, 0], up: [36.8, -13.5], down: [36.8, -11.7] }, // side by side, a steel deck of 0.45 m between them
+  { name: 'C', dir: [-1, 0], up: [MOUTH_C, -16.275], down: [MOUTH_C, -14.525], foot: 0.6 }, // side by side, a steel deck of 0.45 m between them
+  { name: 'C', dir: [-1, 0], stairs: [STAIR_C.mouth, STAIR_C.side - STAIR_C.wide / 2], foot: STAIR_C.foot, landing: [STAIR_C.first / 6, STAIR_C.rest] }, // a way of its own to the same place in the street
   { name: 'D', dir: [-1, 0], up: [-110.2, -13.6], stairs: [-110.2, -11.4] },
   { name: 'E', dir: [-1, 0], stairs: [-120.9, 4.9] },
   { name: 'F', dir: [-0.385, 0.923], up: [-72.6, 8.6], stairs: [-70.9, 9.3] },

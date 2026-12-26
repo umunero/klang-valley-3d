@@ -62,6 +62,20 @@ test('stairs climb in flights with landings between them', () => {
   near(f.at(1.5) - f.at(1.2), r, 1e-6, 'a step');
 });
 
+test('the flights of stairs may differ: a short one, a landing, and longer ones', () => {
+  const f = lay({ ...STEPS, flights: [6, 14, 12] }), r = (6.63 - 1.05) / 32, tread = (10.4 - 2 * 1.4) / 29;
+  assert.deepEqual(f.ramps.map((ramp) => ramp.n), [6, 14, 12]);
+  near(f.deep, tread);
+  for (const s of [0.2, 1.2]) near(f.at(5 * tread + s), 1.05 + 6 * r, 1e-6, 'the first landing');
+  for (const s of [0.2, 1.2]) near(f.at(18 * tread + 1.4 + s), 1.05 + 20 * r, 1e-6, 'the second landing');
+  near(f.at(10.6), 6.63);
+});
+
+test('the bars beside stairs have the colour that somebody asks for', () => {
+  const has = (made, hex) => { for (let i = 0; i < made.b.paint.length; i += 4) if ((made.b.paint[i] << 16 | made.b.paint[i + 1] << 8 | made.b.paint[i + 2]) === hex) return true; return false; };
+  assert.ok(!has(alone(stairs, STEPS), 0x8a8f8d) && has(alone(stairs, { ...STEPS, bar: 0x8a8f8d }), 0x8a8f8d));
+});
+
 test('to the right of a flight is to the right of whoever goes up', () => {
   for (const f of [LONG, SHORT, SLANT].map(lay)) {
     const [u, v] = f.place(3), [p, q] = f.place(3, 0.5);
@@ -205,6 +219,12 @@ test('nothing hides the notices at the ends of an escalator', () => {
       assert.ok(at.every((q) => q > (z - mid) * to + 0.004), `${name} at ${((z - mid) * to).toFixed(3)}, a side at ${at.map((q) => q.toFixed(3))}`);
     }
   }
+});
+
+test('where nobody gets to the upper end of an escalator there are no notices either', () => {
+  const { boards } = stage((t) => escalator(t, { ...SHORT, notes: ['careful', 'left'], above: false }));
+  assert.deepEqual(boards.map(({ name }) => name), ['careful', 'left']);
+  assert.ok(boards.every(({ corners }) => corners.every((p) => p[1] < SHORT.y0 + 1.2)), 'both at the lower end');
 });
 
 // The flat pieces between the two ends of a flight that shine by themselves, each as [along the flight, over the way people walk on, across it] of its middle, and how far

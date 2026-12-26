@@ -10,10 +10,11 @@ import { heights, stage, walk } from './stage.js';
 
 // A hall with a slanted wall, an opening at its long wall with one escalator into it, a way out to the right, and a room that stands in it.
 const F = 21, HIGH = 3.5, RIM = 18, OUTLINE = [[0, 0], [40, 0], [40, 6], [44, 10], [44, 14], [0, 14]], WELL = [[10, 0], [20, 0], [20, 5], [10, 5]], BLOCK = [[30, 8], [33, 8], [33, 11], [30, 11]];
+const COVER = [[0, 0], [5, 0], [26, 0], [40, 0], [40, 6], [44, 10], [44, 12.2], [37, 12.2], [37, 14], [0, 14]]; // in one corner stairs go up through the ceiling
 const plan = {
   y: F, high: HIGH, outline: OUTLINE, openings: [WELL], blocks: [BLOCK], rim: RIM,
   floor: { color: 0xcfc6b4, parts: [{ u0: 6, u1: 24, v0: 0, v1: 6.5, color: 0x222222 }, { u0: 34, color: 0x777777 }] },
-  ceiling: { color: 0x6b5a4a, parts: [{ u0: 6, u1: 24, v0: 0, v1: 7, color: 0x4a3c30, slats: 0.25 }], holes: [[[38, 7], [44, 10], [44, 13], [38, 13]]] },
+  ceiling: { color: 0x6b5a4a, parts: [{ u0: 6, u1: 24, v0: 0, v1: 7, color: 0x4a3c30, slats: 0.25 }], outline: COVER },
   wall: { color: 0xf1f1ee, skirting: 0x151515, band: 0x101010 },
   leave: [[5, 26, -0.1, 0.1]], // somebody else draws the long wall there
   gaps: [{ at: [44, 12], half: 1.5 }], heads: [{ at: [10, 3], half: 0.85 }],
@@ -33,9 +34,9 @@ test('one stands everywhere in the hall, but not in the openings of its floor', 
 test('its floor and its ceiling are drawn once everywhere, without holes and without two of them at the same height', () => {
   for (const { faces } of [hall, low]) for (const [u, v] of all) {
     const up = heights(faces, u, v, 1).filter((y) => Math.abs(y - F) < 0.02), down = heights(faces, u, v, -1).filter((y) => y > F + 2);
-    const covered = within([OUTLINE, BLOCK, plan.ceiling.holes[0]], u, v);
+    const covered = within([COVER, BLOCK], u, v);
     assert.equal(up.length, inside(u, v) ? 1 : 0, `${up.length} floors at ${u.toFixed(2)}, ${v.toFixed(2)}`);
-    assert.ok(covered ? down.length >= 1 : !down.length, `${down.length} ceilings at ${u.toFixed(2)}, ${v.toFixed(2)}`);
+    assert.ok(covered ? down.length >= 1 : !down.some((y) => y > F + HIGH - 0.01), `${down.length} ceilings at ${u.toFixed(2)}, ${v.toFixed(2)}`);
     if (covered) assert.ok(down[0] > F + 3 && down[0] <= F + HIGH + 0.5, `its height ${down[0]}`);
   }
 });

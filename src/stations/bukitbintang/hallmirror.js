@@ -6,7 +6,8 @@
 import { JOINT, SLOT } from '../hall/fittings.js';
 import { spans } from '../hall/outline.js';
 import { END, FAR, SHINES, SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
-import { BLACK, COLUMNS, FLOORS, GATES, HALL_RED, HALL_WALL, RED } from './plan.js';
+import { END as UNDER } from './pintuc.js';
+import { BLACK, COLUMNS, FLOORS, GATES, HALL_RED, HALL_WALL, RED, STAIR_C } from './plan.js';
 
 const n = (x) => x.toFixed(4), NONE = 999;
 
@@ -181,7 +182,9 @@ vec3 hallSeen(vec3 p, vec3 r, vec2 rough) {
     if (what == 2) {
       float red = stripe(q.x - ${n((HALL_RED[0] + HALL_RED[1]) / 2)}, ${n((HALL_RED[1] - HALL_RED[0]) / 2)}, side) * (1.0 - stripe(q.x - ${n((white.u0 + white.u1) / 2)}, ${n((white.u1 - white.u0) / 2)}, side));
       if (red > 0.01) c = mix(c, redAt(q.x, q.y - UPPER, blur.x) * 1.3, red);
-      c = mix(c, vec3(0.075, 0.009, 0.010), stripe(q.x - 28.6, 8.2, side)); // beside Pintu C
+      // The side of the stairs of Pintu C is of steel, and where they go up through the ceiling there is a dark red wall.
+      c = mix(c, vec3(0.165, 0.155, 0.145), stripe(q.x - ${n((UNDER + STAIR_C.mouth) / 2)}, ${n((STAIR_C.mouth - UNDER) / 2)}, side) * smoothstep(soft, -soft, q.y - HF - 2.2));
+      c = mix(c, vec3(0.060, 0.008, 0.010), stripe(q.x - ${n((HALL_RED[1] + UNDER) / 2)}, ${n((UNDER - HALL_RED[1]) / 2)}, side));
     }
     c = mix(up, c, wall);
   }
