@@ -74,9 +74,11 @@ export function led(s, route, from, done) {
   travel.update(1 / 30); // the game knows where they are
   guide.start(route);
   const shown = new Set();
-  let best = Infinity, still = 0, back = 0, last = null, aside = null;
+  let best = Infinity, still = 0, back = 0, last = null, aside = null, step = null;
   for (let n = 0; n < 9000; n++) {
+    // In the order of the game: where they are, their step, then the guide.
     travel.update(1 / 30);
+    step?.();
     guide.update(1 / 30);
     if (done(game)) return { legs: legs.join(' '), back };
     const { target, leg } = guide, name = leg?.part ?? leg?.kind;
@@ -97,8 +99,10 @@ export function led(s, route, from, done) {
     }
     if (aside && (--aside.left < 0 || Math.hypot(aside.x - player.x, aside.z - player.z) < 0.15)) aside = null;
     const to = aside ?? target;
-    player.walk(1 / 30, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - to.x, player.z - to.z), { solids: s.solids, limit: game.limit });
-    assert.ok(player.ground, `falls at ${where}`);
+    step = () => {
+      player.walk(1 / 30, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - to.x, player.z - to.z), { solids: s.solids, limit: game.limit });
+      assert.ok(player.ground, `falls at ${where}`);
+    };
   }
   return assert.fail(`${legs.join(' ')}, and then no end: ${guide.text}`);
 }

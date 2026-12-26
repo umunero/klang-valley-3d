@@ -119,6 +119,8 @@ for (const [code, platform] of [['KJ33', 0], ['KJ31', 0], ['AG12', 1], ['KJ4', 0
       // Nothing of it out in the street, nor behind the gates.
       for (const { text, at: [a, d], hall } of seen) if (BUY.test(text)) assert.ok(hall && d < LAST && Math.abs(a) < 40, `${where}: "${text}" at ${a.toFixed(1)}, ${d.toFixed(1)}`);
       assert.match(seen.at(-1).text, /^(Go|Take) /, where);
+      const told = seen.findIndex((q) => BUY.test(q.text)), back = seen.slice(told).find((q) => /^Go into/.test(q.text));
+      assert.equal(back && `${back.text} at ${back.at.map((n) => n.toFixed(2)).join(', ')}`, undefined, `${where}: then it sends them into the station once more`);
       for (const { text } of follow(s, exit, platform, true)) assert.doesNotMatch(text, /Buy|machine/, `${where}, out`);
     }
   });
