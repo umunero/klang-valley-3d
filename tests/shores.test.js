@@ -565,6 +565,22 @@ test('the arrow leads around the end of the water and onto a bridge, not across 
   }
 });
 
+test('the guide begins and ends on the right side of a river, however long the way to the bridge is', () => {
+  // The river flows from west to east, with a street on its southern bank and one bridge far in the east
+  const street = (...pts) => ({ cls: ROAD.path, flags: 0, width: 2.2, lanes: 1, name: 0, a: -1, b: -1, n: pts.length / 2, pts: Float32Array.from(pts) });
+  const tile = { ox: 0, oz: 0, roads: [street(20, 525, 900, 525), street(900, 480, 900, 525)], rivers: [{ pts: Float32Array.from([-4, 500, 1004, 500]), width: 14 }], areas: [], buildings: [], columns: [] };
+  const river = new Solids({ terrain: { at: () => 0 }, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, shores: indexShores(shoresOf(tile)) }]]) });
+  const north = { x: 100, z: 488 }, south = { x: 100, z: 560 };
+  for (const [from, to] of [[north, south], [south, north]]) {
+    const { points, open } = guide([tile], { from: { ...from, lift: 0 }, to: [to], box: { x0: 0, x1: 1000, z0: 300, z1: 800 } }, { at: () => 0 }), all = [from.x, from.z, 0, ...points, to.x, to.z, 0];
+    assert.ok(open, `there is a way from ${place(from.x, from.z)}`);
+    for (let i = 3; i < all.length; i += 3) assert.equal(river.dry(all[i - 3], all[i - 2], all[i], all[i + 1]), 1, `from ${place(from.x, from.z)}: into the water between ${place(all[i - 3], all[i - 2])} and ${place(all[i], all[i + 1])}`);
+  }
+  // Who is in the river gets out of it
+  const { points } = guide([tile], { from: { x: 100, z: 500, lift: 0 }, to: [south], box: { x0: 0, x1: 1000, z0: 300, z1: 800 } }, { at: () => 0 });
+  assert.ok(points.length && points.every((v, i) => i % 3 !== 1 || v > 506), 'straight to the bank where the goal is');
+});
+
 test('the guide leads nobody into the water', async () => {
   // To stations from places with a lake or a river in between
   const from = { AG7: [-1998, 1073], AG12: [646, 4706], AG14: [2894, 3815], KJ22: [-9412, 6438], KJ25: [-13565, 5284], PY33: [-64, 14858], SP19: [-4520, 10320] };
