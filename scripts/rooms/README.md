@@ -3,7 +3,10 @@
 Made for the MRT station Bukit Bintang (KG18A, [issue 61](https://github.com/umunero/klang-valley-3d/issues/61)) on 25 and 26 December 2026. They came here as they were used, so
 that sessions in the cloud have them. For a quick look take `npm run look` first, see [look.mjs](../look.mjs).
 
-**Without a graphics chip**, as in the cloud, put `SOFTWARE=1` before the command. Tried on the Mac with the chip switched off, not in the cloud itself:
+**In the cloud** (26 December 2026, four processors, no graphics chip): `npm ci` 3 seconds, `npm test` 3 minutes, `npm run build` 1 second. `npm run look` with one picture 27 seconds,
+`game.mjs` with one picture 35 seconds, `jumpback.mjs 1 AF` 8 seconds. `aim.sh`, `stroll.mjs` and `search.sh` were not tried there.
+
+**Without a graphics chip** put `SOFTWARE=1` before the command. In the cloud the tools see it by themselves. Tried on the Mac with the chip switched off:
 
 - `game.mjs` and `aim.sh` work. The start takes half a minute, a picture 2 to 5 seconds. Pictures with and without the chip differ by about 4 of 255: the soft shadows in the corners.
 - `stroll.mjs` works too, but slowly: from platform 1 out through Pintu C in a minute and a half instead of half a minute. Take `EVERY=6`. For longer walks and for trips there are other
