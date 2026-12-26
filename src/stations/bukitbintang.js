@@ -10,6 +10,7 @@ import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, 
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { concourse, boards as inside } from './bukitbintang/concourse.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
+import { pintuD } from './bukitbintang/pintud.js';
 import { room } from './bukitbintang/room.js';
 import { shell } from './bukitbintang/shell.js';
 import { rooms } from './bukitbintang/signs.js';
@@ -62,17 +63,12 @@ const entrances = {
   A: { w: 2.2, build: (t) => crystal(t, { x0: -5.3, x1: 14.5, w: 2.2, h0: 4.5, h1: 3.5, ...names, high: t.high }) },
   // The long one, like a wedge that sinks into the pavement. Towards the building it has fins but no glass.
   C: { w: 2.6, build: (t) => crystal(t, { x0: -5, x1: 33, w: 2.6, h0: 5.6, h1: 2.6, slant: 0.7, bare: -1, ...names, frame: 0xb3261e, high: t.high }) },
-  // People walk in from the pavement of Lot 10, under a white roof at the end towards Pavilion.
+  // A closed house of dark glass and adverts. People walk in from the pavement of Lot 10, under a white roof at the end towards Pavilion.
   D: {
     w: 2.1,
     build(t) {
-      // Higher than the others (6 to 7 m), of dark glass, and covered with adverts along both long sides.
-      crystal(t, { x0: -5.5, x1: 13.5, w: 2.1, h0: 6.4, h1: 5.6, slant: 0.2, tint: 0x2e3f47, ...names, high: t.high });
+      pintuD(t, names);
       porch(t, -14.5, -5.9, 2.1, -4.6);
-      for (const k of [-1, 1]) for (const [i, x] of [2.4, 6.2, 10].entries()) {
-        const d = k * 2.3, hw = i === 1 ? 1.5 : 1.1, [y0, y1] = i === 1 ? [1.4, 4.4] : [1.4, 4.0];
-        board(t, ['festive', 'cube', 'bloom'][i], [[x - hw * k, y0, d], [x + hw * k, y0, d], [x + hw * k, y1, d], [x - hw * k, y1, d]]);
-      }
     },
   },
   E: { w: 1.9, build: (t) => crystal(t, { x0: -5.4, x1: 13.5, w: 1.9, h0: 4.1, h1: 3.4, slant: -0.3, ...names, high: t.high }) },

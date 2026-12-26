@@ -123,7 +123,7 @@ Code: `crossing.js`, `look.js` (the pictures), `street.js` (hedges, railings, la
 | The red tower behind McDonald's, red ground for motorbikes | H 12 | A pointed roof, 16 bands; red ground in front of the stripes | — |
 | Traffic lights | H 12 | Poles at the kerb with an arm over the road | The lamps stay dark: the game does not tell the stations which light is on |
 | The yellow stripes | Map | Across and diagonal, from the map | Not compared with the real stripes after the change |
-| Pintu D (entrance D of the MRT) | H 13, V6, V7 | A higher box (5.6 to 6.4 m) of dark glass, three advert boards on each long side, the letter D on a tall dark grey post | Not compared with photos again after the change |
+| Pintu D (entrance D of the MRT) | H 13, V6, V7 | Built new on 26 December 2026 as a closed house (`pintud.js`): dark glass, six adverts along each long side, a flat dark roof with a slanted glass edge, white panels and strips of light inside, the letter D on a tall dark grey post. Before that it was an open white frame with three small posters | The adverts are our own pictures. The height (5.75 m, with the glass edge 6.5) is an estimate. The stone bed with bushes and the white fence of hoops are missing. Not compared with a new photo: the owner has to look |
 
 ## For the guide and the lesson
 

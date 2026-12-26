@@ -29,7 +29,9 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >
 > - On 25 December the owner said: "the mrt bukit bintang station inside all wrong". It was built anew. On 26 December the owner walked through the new one (`a0e79e8`, on the private
 >   page) and said: **"Still wrong".**
-> - **What exactly is wrong is not known yet.** The owner gets a sheet with 18 numbered pictures of the station and can answer with the numbers. The answer will stand here. Until then
+> - **First answer of the owner, 26 December 2026: the Pintu to the MRT at Lot 10 is not like the real one.** Pintu D in the street is built new as a closed house of dark glass with adverts
+>   (`src/stations/bukitbintang/pintud.js`). The owner has not said yet whether it is right now, and which other parts are wrong.
+> - **What else is wrong is not known yet.** The owner gets a sheet with 18 numbered pictures of the station and can answer with the numbers. The answer will stand here. Until then
 >   do not guess, and build nothing new there.
 > - **All parts from all three devices lie together on the branch `bukitbintang-mrt`.** Begin there, not at `main`. All 1,321 tests pass, the build is good, and with the guide one comes in
 >   and out through the new Pintu C.
