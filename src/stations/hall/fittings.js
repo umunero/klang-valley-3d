@@ -12,7 +12,7 @@ import { board, standing } from '../parts.js';
 
 export const LIT = 0.84, ON = { lit: LIT };
 export const BLACK = 0x17181b, STEEL = 0xcfd5d8, PANE = 0xa9c8d0;
-const WHITE = 0xf2f2ee, DARK = 0x2b2e32, WINE = 0x6d1016, WARM = 0xffe3b8;
+const WHITE = 0xf2f2ee, DARK = 0x2b2e32, WINE = 0x6d1016, WARM = 0xffe3b8, FENCE = 0x97938d;
 export const PROUD = 0.012; // so far before a face lies what is on it
 
 // Below the ground the light has no direction, so all upright faces are equally bright. What should look round, or like steel, and every
@@ -47,10 +47,10 @@ export const pad = (b, x, y0, y1, z0, z1) => b.box(x, x, y0, y1, z0, z1, 'X');
 // White glossy panels on an upright wall from p to q, both [x, z], that looks towards `to`. Between them are thin joints, one of them as
 // high as everywhere in this hall. Through a joint one sees what is behind the panels, so that has to be dark.
 export const JOINT = 2.5;
-const GAP = 0.006, rise = (h) => mix(0.88, 1, Math.min(1, h / 1.6));
+const GAP = 0.006, rise = (h) => mix(0.95, 1, Math.min(1, h / 1.6));
 function panels(o, p, q, to, low, high, tone = 1, every = 1.1) {
   const { b, plain } = o, l = Math.hypot(q[0] - p[0], q[1] - p[1]), n = plain ? 1 : Math.max(1, Math.round(l / every)), at = (s, y) => [mix(p[0], q[0], s), y, mix(p[1], q[1], s)];
-  b.use(WHITE, KIND.paint, ON);
+  b.use(0xffffff, KIND.paint, ON);
   for (const [y0, y1] of plain || low > JOINT - 0.2 || high < JOINT + 0.1 ? [[low, high]] : [[low, JOINT - GAP], [JOINT + GAP, high]]) {
     for (let i = 0; i < n; i++) {
       const s0 = i / n + (i ? GAP / l : 0), s1 = (i + 1) / n - (i < n - 1 ? GAP / l : 0), [d, c] = [rise(y0) * tone, rise(y1) * tone];
@@ -331,19 +331,43 @@ export function* counter(t, F, R, { u, v, r = 2.6, turn, name = 'desk', wide = 3
 
 // ---------- columns ----------
 
-// A white column, long along u: glossy panels on a black foot, with a thin dark joint, and on its two short sides a dark red stripe.
-export function column(t, F, R, { u, v, long = 1.9, wide = 0.9 }) {
+// How smooth the faces of a column are, for the mirror of its hall: 0 is a wall, whose panels are a little wavy, the others are even. The higher the
+// more they blur what they mirror. The usual surface does not know this number.
+export const SMOOTH = { corner: 35, panel: 20, glass: 3 };
+export const SLOT = 0.0245; // half as high as the black gap
+const FOLD = 0.3; // so far the panels at its corners reach round
+
+// A white column, long along u: panels on a black foot, folded round the corners, and on the two short sides a stripe of dark red glass. A black gap
+// runs round the white, not through the glass. under: the long side (-1 or 1) before which the ceiling is dark, with small lamps: towards it that side gets darker.
+export function column(t, F, R, { u, v, long = 1.9, wide = 0.9, under = 0 }) {
   standing(t, u, F, v, 0, (o) => {
-    const { b, plain } = o, a = long / 2, c = wide / 2, high = R - F, red = 0.225; // red: half the width of the stripe
-    b.use(BLACK, KIND.paint, ON).box(-a + 0.02, a - 0.02, 0, high, -c + 0.02, c - 0.02, 'xXzZ'); // the foot, and behind the joints
-    for (const k of [-1, 1]) {
-      panels(o, [-a, k * c], [a, k * c], [0, 0, k], 0.2, high, 0.9, 0.95);
-      panels(o, [k * a, -c], [k * a, -red - GAP], [k, 0, 0], 0.2, high);
-      panels(o, [k * a, red + GAP], [k * a, c], [k, 0, 0], 0.2, high);
-      b.use(WINE, KIND.paint, ON);
-      for (const [y0, y1] of plain || high < JOINT + 0.1 ? [[0.2, high]] : [[0.2, JOINT - GAP], [JOINT + GAP, high]]) {
-        soft(b, [[k * a, y0, -red], [k * a, y0, red], [k * a, y1, red], [k * a, y1, -red]], [k, 0, 0], [rise(y0), rise(y0), rise(y1), rise(y1)]);
+    const { b, plain } = o, a = long / 2, c = wide / 2, high = R - F, red = 0.225; // half the width of the stripe
+    const face = (hex, smooth, rows, [x0, z0], [x1, z1], to, dark) => {
+      b.use(hex, KIND.paint, { ...ON, tint: smooth / 255 });
+      for (const [y0, y1] of rows) {
+        const [low, top] = [y0, y1].map((y) => rise(y) * (dark && y > JOINT ? mix(0.87, 0.5, (y - JOINT) / 0.65) : 1));
+        soft(b, [[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], to, [low, low, top, top]);
       }
+    };
+    const whole = [[0.2, high]], rows = high < JOINT + 0.1 ? whole : [[0.2, JOINT - SLOT], [JOINT + SLOT, high]];
+    // The foot, what lies behind the gap, and grey behind the joints: one hardly sees them.
+    const core = (y0, y1, in_ = 0) => b.box(-a + in_, a - in_, y0, y1, -c + in_, c - in_, 'xXzZ');
+    b.use(BLACK, KIND.paint, ON);
+    if (plain) core(0, high, 0.04);
+    else {
+      core(0, 0.2);
+      if (rows !== whole) core(JOINT - 0.06, JOINT + 0.06, 0.04);
+      b.use(0x8e8e8b, KIND.paint, ON);
+      core(0.2, high, 0.05);
+    }
+    for (const k of [-1, 1]) {
+      const beside = (smooth, p, q) => face(0xffffff, smooth, rows, [p, k * c], [q, k * c], [0, 0, k], k === under), end = (p, q, x = k * a) => face(0xffffff, SMOOTH.corner, rows, [x, p], [x, q], [k, 0, 0]);
+      if (plain) { beside(SMOOTH.panel, -a, a); end(-c, c, k * (a - 0.005)); } // the glass lies before one panel here
+      else {
+        for (const s of [-1, 1]) { beside(SMOOTH.corner, s * a, s * (a - FOLD + GAP)); end(s * c, s * (red + GAP)); }
+        beside(SMOOTH.panel, -a + FOLD + GAP, a - FOLD - GAP);
+      }
+      face(WINE, SMOOTH.glass, whole, [k * a, -red], [k * a, red], [k, 0, 0]);
     }
     around(o, -a, a, -c, c, high);
   });
@@ -742,8 +766,24 @@ export function menu(o, x, y, z, w, h, hex, ink, n = 3) {
   flat(b, ring(14, (a) => [x + PROUD, y - h * 0.56 + Math.sin(a) * r, z - w * 0.77 + Math.cos(a) * r]), [1, 0, 0]);
 }
 
+// Shelves at the side of a kiosk, w long: a picture of goods behind five real boards, and a lit screen over it, up to `top`.
+function shelves(o, name, w, low, top) {
+  const { b, plain } = o, c = w / 2 - 0.05, x = 0.13, foot = 0.14, step = (low - 0.05 - foot) / 5;
+  board(o, name, [[PROUD, foot, c], [PROUD, foot, -c], [PROUD, foot + step * 5, -c], [PROUD, foot + step * 5, c]]);
+  menu(o, PROUD, top - 0.05, c, c * 2, top - low - 0.1, 0x1f8fd0, 0xe4f5ff, 2);
+  if (!plain) {
+    b.use(0x26282c, KIND.paint, ON);
+    for (const k of [-1, 1]) block(b, 0, x, 0, low - 0.01, Math.min(k * c, k * (c + 0.05)), Math.max(k * c, k * (c + 0.05)), 'XzZ');
+    b.box(0, x, low - 0.05, low - 0.01, -c, c, 'XYy');
+    b.use(0x5f3f2a, KIND.paint, ON);
+    for (let i = 0; i < 5; i++) b.box(PROUD, x - 0.01, foot + step * i - 0.02, foot + step * i, -c, c, i ? 'XYy' : 'XY');
+  }
+  around(o, 0, x, -c - 0.05, c + 0.05, low);
+}
+
 // A kiosk at a wall: an open counter, behind it a lit wall with shelves full of coloured goods, and three coloured screens over it. w: from 2 on.
-export function* kiosk(t, F, R, { u, v, turn, w = 5, deep = 2.5 }) {
+// side: a board with a picture of goods in five rows, for its two sides. Real shelves stand before it, and a screen is over it.
+export function* kiosk(t, F, R, { u, v, turn, w = 5, deep = 2.5, side }) {
   const { plain } = t, high = R - F, half = w / 2, top = Math.min(2.8, high - 0.08), low = top - 0.52, here = (make) => standing(t, u, F, v, turn, make);
   here((o) => {
     const { b } = o;
@@ -761,6 +801,7 @@ export function* kiosk(t, F, R, { u, v, turn, w = 5, deep = 2.5 }) {
     [[0xf07a1c, 0xfff1dc], [0xd9337f, 0xffe3ef], [0x1f8fd0, 0xe4f5ff]].forEach(([hex, ink], i) => menu(o, deep - 0.22 + PROUD, top - 0.05, half - 0.2 - each * i - 0.04, each - 0.08, 0.42, hex, ink, 2));
     around(o, 0, deep, -half, half, low);
   });
+  if (side) for (const k of [-1, 1]) here(({ at }) => { const long = deep - 0.66, [x, z] = at(long / 2, k * half); standing(t, x, F, z, turn + (k * Math.PI) / 2, (o) => shelves(o, side, long, low, top)); }); // up to the counter
   yield;
   here((o) => {
     const { b, g } = o, front = deep - 0.62;
@@ -868,13 +909,13 @@ export function standee(t, F, { u, v, turn, name }) {
   });
 }
 
-// Posts for a queue at the places [u, v], with a black band from each to the next.
-export function posts(t, F, points, belt = 0x1a1b1e) {
+// Posts for a queue at the places [u, v], with a band from each to the next. belt: its colour, pole: that of the posts.
+export function posts(t, F, points, belt = 0x1a1b1e, pole = STEEL) {
   const { b, plain } = t;
   points.forEach(([u, v], i) => {
     standing(t, u, F, v, 0, (o) => {
       b.use(0x2b2e32, KIND.steel, ON).tube([0, 0.003, 0], [0, 0.03, 0], 0.17, 0.15, plain ? 6 : 14);
-      b.use(STEEL, KIND.steel, ON).tube([0, 0.03, 0], [0, 0.94, 0], 0.03, 0.03, plain ? 4 : 8, false);
+      b.use(pole, KIND.steel, ON).tube([0, 0.03, 0], [0, 0.94, 0], 0.03, 0.03, plain ? 4 : 8, false);
       if (!plain) b.use(BLACK, KIND.paint, ON).tube([0, 0.84, 0], [0, 0.985, 0], 0.036, 0.036, 8);
       o.wall(-0.1, 0, 0.1, 0, -0.2, 1.2);
       o.wall(0, -0.1, 0, 0.1, -0.2, 1.2);
@@ -886,6 +927,31 @@ export function posts(t, F, points, belt = 0x1a1b1e) {
     const [dx, dz] = [(u - u0) / l, (v - v0) / l], e = plain ? 0 : 0.036;
     b.face([[u0 + dx * e, F + 0.875, v0 + dz * e], [u - dx * e, F + 0.875, v - dz * e], [u - dx * e, F + 0.93, v - dz * e], [u0 + dx * e, F + 0.93, v0 + dz * e]]);
     t.wall(u0, v0, u, v, F - 0.2, F + 1.2);
+  });
+}
+
+// A fence along the places [u, v]: frames of square steel with a pane in each. Where two frames meet, their posts stand side by side on one plate.
+export function fence(t, F, line, { high = 1.06, every = 1.45 } = {}) {
+  const w = 0.03, slit = 0.006, corner = w + slit; // half a post; half of what stays free between two of them, along a line and at its corners
+  line.slice(1).forEach((c, i) => {
+    const a = line[i], long = Math.hypot(c[0] - a[0], c[1] - a[1]), n = Math.max(1, Math.round(long / every)), at = (k) => (long * k) / n;
+    if (long < 0.05) return;
+    standing(t, a[0], F, a[1], Math.atan2(a[0] - c[0], c[1] - a[1]), (o) => {
+      const { b, g, plain } = o, from = (k) => at(k) + (k ? slit : i ? corner : 0), to = (k) => at(k) - (k < n ? slit : i < line.length - 2 ? corner : 0);
+      b.use(FENCE, KIND.steel, ON);
+      if (plain) {
+        for (let k = i ? 1 : 0; k <= n; k++) { const z = k < n ? from(k) : to(n) - w * 2; b.box(-w, w, 0, high - w * 2, z, z + w * 2, 'xX'); }
+        b.box(-w, w, high - w * 2, high, from(0), to(n), 'xXY');
+      } else for (let k = 0; k < n; k++) {
+        const [z0, z1] = [from(k), to(k + 1)];
+        for (const z of [z0, z1 - w * 2]) b.box(-w, w, 0, high - w * 2, z, z + w * 2, 'xXzZ');
+        b.box(-w, w, high - w * 2, high, z0, z1, 'xXyYzZ');
+      }
+      if (!plain) for (let k = i ? 1 : 0; k <= n; k++) b.box(-0.055, 0.055, 0, 0.01, Math.max(-0.01, at(k) - 0.09), Math.min(long + 0.01, at(k) + 0.09), 'xXYzZ');
+      g.use(PANE, KIND.glass, { glow: 0.03, lit: LIT });
+      for (let k = 0; k < (plain ? 1 : n); k++) { const [z0, z1] = plain ? [0, long] : [from(k) + w * 2, to(k + 1) - w * 2]; g.face([[0, 0.06, z0], [0, 0.06, z1], [0, high - w * 2, z1], [0, high - w * 2, z0]]); }
+      o.wall(0, 0, 0, long, -0.3, 1.2);
+    });
   });
 }
 
@@ -925,18 +991,15 @@ function rodsOf(o, dark, y, high, half) {
   for (const s of [-1, 1]) { const z = s * 0.76 * (half - 0.035); cased(o, dark, -0.012, 0.012, y, high, z - 0.012, z + 0.012, false); }
 }
 
-// The black board over the middle of a row of gates from v0 to v1, 1.55 m long: four yellow squares with round signs, for those who walk in the
-// direction `turn`. Its back is black. For both directions hang two of them back to back, 0.2 m apart.
+// The yellow plate over the middle of a row of gates from v0 to v1, 1.7 m long: four black signs side by side, for those who walk in the
+// direction `turn`. Its back is empty. For both directions hang two of them back to back, 0.2 m apart.
 export function overGates(t, F, R, { u, v0, v1, turn }) {
-  const high = R - F, size = 0.35, [low, k] = hangs(high, size), s = size * k, y = low + RIM, step = s + 0.03, half = step * 2 - 0.015 + RIM;
+  const high = R - F, [low, k] = hangs(high, 0.34), h = 0.34 * k, y = low + RIM, c = h * 2.5;
   standing(t, u, F, (v0 + v1) / 2, turn, (o) => {
-    const go = o.part('go'), stop = o.part('stop'), dark = spot(go, 0.02, 0.02), x = -0.04 - PROUD;
+    const face = o.part('lanes'), yellow = spot(face, 0.02, 0.1), dark = spot(face, 0.14, 0.5), x = -0.04 - PROUD;
     hung(o, () => {
-      [go, stop, stop, go].forEach((part, i) => {
-        const z = (i - 1.5) * step;
-        put(o, part, [x, y, z - s / 2], [x, y, z + s / 2], [x, y + s, z + s / 2], [x, y + s, z - s / 2]);
-      });
-      cased(o, dark, -0.04, 0.04, low, y + s + RIM, -half, half);
-    }, () => rodsOf(o, dark, y + s + RIM, high, half));
+      put(o, face, [x, y, -c], [x, y, c], [x, y + h, c], [x, y + h, -c]);
+      cased(o, yellow, -0.04, 0.04, y - 0.006, y + h + 0.006, -c - 0.006, c + 0.006);
+    }, () => rodsOf(o, dark, y + h + 0.006, high, c));
   });
 }

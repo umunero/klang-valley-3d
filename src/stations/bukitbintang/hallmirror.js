@@ -3,7 +3,7 @@
 // a simple picture: the floor, the ceiling, the walls along the hall and across its ends, the red wall with its pattern, the columns, the lines
 // of light and the lamps between the slats. What stands in the hall is not in it. All sizes come from where the hall is drawn. Coordinates: along, height above the lower rails, across.
 
-import { JOINT } from '../hall/fittings.js';
+import { JOINT, SLOT } from '../hall/fittings.js';
 import { spans } from '../hall/outline.js';
 import { END, FAR, SHINES, SLATS, SPOTS, TOILETS as white, hall } from './concourse.js';
 import { BLACK, COLUMNS, FLOORS, GATES, HALL_RED, HALL_WALL, RED } from './plan.js';
@@ -31,6 +31,9 @@ const [strip, strip2] = beams.filter(([, , , v1, deep]) => deep < 0.05 && v1 >= 
 // From where to where the line of light over q reaches across the hall. Without one it stays as it is.
 export const REACH = lines.map(({ u0, u1, v0, v1 }) => `if (q.x > ${n(u0)} && q.x < ${n(u1)} && q.y > ${n(v0 - 0.5)} && q.y < ${n(v1 + 0.5)}) reach = vec2(${n(v0)}, ${n(v1)});`).join('\n  ');
 
+// How far it is to the next lamp of a row between the slats. x: from its first one, row.z: from one to the next, row.w: how many come after the first.
+export const LAMP = 'x - row.z * clamp(floor(x / row.z + 0.5), 0.0, row.w)';
+
 // The walls along the hall, to the north and to the south: straight pieces from one corner to the next. Each is [to, v, k]: up to x = to it stands
 // at v + k * x. What stands in the hall as a block belongs to them, but for the toilets.
 const rings = [hall.outline, hall.blocks[0]];
@@ -46,6 +49,7 @@ const vec = (...x) => `vec${x.length}(${x.map(n).join(', ')})`, many = (type, li
 export const HALL_MIRROR = /* glsl */ `
 const float HF = ${n(FLOORS.hall)}, HR = ${n(FLOORS.hall + hall.high)}, HN = ${n(HALL_WALL)}, HS = ${n(RED)}, ROW = ${n(COLUMNS.v)}, HLONG = ${n(COLUMNS.long / 2)}, HWIDE = ${n(COLUMNS.wide / 2)};
 const float ROWS[${rows.length}] = float[${rows.length}](${rows.map(({ v }) => n(v)).join(', ')}); // the columns, the first one is the long row
+const vec4 HSPOTS[${SPOTS.length}] = ${many('vec4', SPOTS.map(({ v, first, every, many: all }) => vec(v, first, every, all - 1)))}; // the rows of small lamps between the slats
 const vec3 HWHITE = vec3(0.51, 0.497, 0.468);
 float hallLamps = 1.0; // how strongly lamps and lines of light show, see hallLook()
 // Where the walls along the hall stand at x.
@@ -59,7 +63,7 @@ const vec3 SHINEBOX[${SHINES.length}] = ${many('vec3', SHINES.map(({ wide, y0, y
 vec3 hallFloor(vec2 q, float soft) {
   float black = stripe(q.x - ${n((BLACK.hall[0] + BLACK.hall[1]) / 2)}, ${n((BLACK.hall[1] - BLACK.hall[0]) / 2)}, soft) * smoothstep(soft, -soft, q.y - ${n(BLACK.hall[3])});
   float paid = stripe(q.x - ${n((GATES[0].u + GATES[1].u) / 2)}, ${n((GATES[1].u - GATES[0].u) / 2)}, soft);
-  return mix(mix(vec3(0.317, 0.317, 0.296), vec3(0.385, 0.33, 0.265), paid), vec3(0.027, 0.026, 0.027), black);
+  return mix(mix(vec3(0.317, 0.317, 0.296), vec3(0.435, 0.375, 0.30), paid), vec3(0.040, 0.037, 0.034), black);
 }
 
 // The ceiling at q, met by a ray that runs in the direction way, seen from above. blur: how far it is blurred along that way and across it.
@@ -72,19 +76,19 @@ vec3 hallTop(vec2 q, vec2 way, vec2 blur) {
   float x = (fract((q.x - ${n(main.u0 + every / 2)}) / ${n(every)} + 0.5) - 0.5) * ${n(every)};
   float line = mix(stripe(x, 0.04, min(along, ${n(every / 2)})), ${n(0.08 / every)}, smoothstep(${n(every * 0.22)}, ${n(every / 2)}, along)) * stripe(q.y - (reach.x + reach.y) * 0.5, (reach.y - reach.x) * 0.5, across);
   vec3 even = vec3(0.111, 0.087, 0.071) * (1.0 - 0.86 * smoothstep(-across, across, q.y - (q.x > ${n(strip[0])} ? ${n(strip[2])} : ${n(strip2[2])}))) + SHINE * hallLamps * line;
-  // Slats with small round lamps in rows. Blurred, a lamp is a long spot that lies slanted on its row. The two rows beside this place count,
-  // those along the hall or those across it, whichever the ray follows more. a, b: how fast the spot fades along the row, and how slanted it is.
-  vec3 slats = vec3(0.034, 0.022, 0.015);
+  // Slats with small round lamps in rows. Blurred, a lamp is a long spot that lies slanted on its row. Of each row the lamp next to this place counts, or
+  // the whole row where the spots run together. a, b: how fast the spot fades along the row, and how slanted it is.
+  vec3 slats = vec3(0.046, 0.035, 0.025);
   if (open > 0.01) {
-    bool over = abs(way.y) > abs(way.x);
-    vec4 row = over ? vec4(${[1, 0, 1, 0].map((k, i) => n((i < 2 ? SPOTS.first : SPOTS.every)[k])).join(', ')}) : vec4(${[0, 1, 0, 1].map((k, i) => n((i < 2 ? SPOTS.first : SPOTS.every)[k])).join(', ')});
-    if (over) { q = q.yx; way = way.yx; }
     vec2 k = blur + 0.075;
-    k.x = min(k.x, 0.95 / max(abs(way.y), 0.01));
     k = 1.0 / (k * k);
-    float a = dot(way * way, k), b = way.x * way.y * (k.x - k.y) / a, wide = 1.0 / sqrt(a), f = fract((q.y - row.y) / row.w);
-    vec2 off = vec2(-f, 1.0 - f) * row.w, o = (fract((q.x - b * off - row.x) / row.z + 0.5) - 0.5) * row.z;
-    slats += WARM * 0.30 * hallLamps * sqrt(k.x * k.y) * dot(exp(-off * off * (k.x * k.y / a)), mix(exp(-a * o * o), vec2(wide * 1.7725 / row.z), smoothstep(0.65, 1.1, wide)));
+    float a = dot(way * way, k), b = way.x * way.y * (k.x - k.y) / a, wide = 1.0 / sqrt(a), light = 0.0;
+    for (int i = 0; i < ${SPOTS.length}; i++) {
+      vec4 row = HSPOTS[i];
+      float off = row.x - q.y, x = q.x - b * off - row.y, o = ${LAMP};
+      light += exp(-off * off * (k.x * k.y / a)) * mix(exp(-a * o * o), wide * 1.7725 / row.z, smoothstep(0.28, 0.48, wide / row.z));
+    }
+    slats += WARM * 0.30 * hallLamps * sqrt(k.x * k.y) * light;
   }
   // The dark beam over the columns.
   float beam = stripe(q.y - ROW, 0.45, across) * stripe(q.x + ${n(-(hall.ceiling.beams[0][0] + hall.ceiling.beams[0][1]) / 2)}, ${n((hall.ceiling.beams[0][1] - hall.ceiling.beams[0][0]) / 2)}, along);
@@ -109,7 +113,8 @@ vec4 columnSeen(vec3 p, vec3 r, vec2 rough, float best) {
     if (on < 0.01) continue;
     float t = go > m - HLONG ? from : (m - HLONG - p.x * s) / max(abs(r.x), 1e-4), h = p.y + r.y * t - HF, soft = rough.x * t + 0.004;
     float red = go > m - HLONG ? 0.0 : stripe(p.z + r.z * t - row, 0.225, side); // the red stripe on its short side
-    seen = vec4(mix(HWHITE * 0.95, vec3(0.115, 0.007, 0.012), red) * smoothstep(-soft, soft, h - 0.2) * (1.0 - 0.9 * stripe(h - ${n(JOINT)}, 0.012, soft)), on);
+    vec3 white = HWHITE * (0.95 - 0.86 * stripe(h - ${n(JOINT)}, ${n(SLOT)}, soft)); // the black gap runs round the white alone
+    seen = vec4(mix(white, vec3(0.115, 0.007, 0.012), red) * smoothstep(-soft, soft, h - 0.2), on);
     best = min(best, t);
   }
   return seen;
@@ -198,8 +203,13 @@ float hallLight(vec3 p, vec3 w) {
   } else if (w.y < -0.5) e = 0.42;
   else {
     e = mix(0.57, 0.55, dim) * (0.88 + 0.14 * smoothstep(0.0, 1.8, h));
+    // Beside every column under the slats hangs a lamp, 0.65 m from it: right below the black gap it makes a bright spot that gets wider and weaker further down.
+    if (w.z < -0.5 && dim > 0.3 && abs(p.z - ROW + HWIDE) < 0.05) {
+      float x = nextColumn(0, 1.0, p.x - HLONG - 0.02) - p.x, z = max(0.0, 3.1 - h), q = 0.42 + x * x + z * z;
+      e *= 0.6 + 4.0 * z * z * z * z * z / (q * q * q * q);
+    }
     // The red wall goes on from the platforms. Up here it is brighter: a row of lamps hangs right before it.
-    if (p.z < HS + 0.45) e = mix(e, 0.55 + smoothstep(0.0, 1.2, h) * (0.35 + 0.55 * exp(-pow((HR - 0.5 - p.y) / 1.1, 2.0)) * (0.8 + 0.2 * cos((p.x - ${n(SPOTS.first[0])}) * ${n((Math.PI * 2) / SPOTS.every[0])}))), max(0.0, stripe(p.x - ${n((HALL_RED[0] + HALL_RED[1]) / 2)}, ${n((HALL_RED[1] - HALL_RED[0]) / 2)}, 0.05)));
+    if (p.z < HS + 0.45) e = mix(e, 0.55 + smoothstep(0.0, 1.2, h) * (0.35 + 0.55 * exp(-sq((HR - 0.5 - p.y) / 1.1)) * (0.8 + 0.2 * cos(p.x * ${n((Math.PI * 2) / SPOTS.at(-1).every)}))), max(0.0, stripe(p.x - ${n((HALL_RED[0] + HALL_RED[1]) / 2)}, ${n((HALL_RED[1] - HALL_RED[0]) / 2)}, 0.05)));
   }
   return e;
 }
@@ -225,7 +235,7 @@ vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, ve
   }
   vec3 glow = c * (self * 2.4 + (WARM * hallLight(p, w) + shinesOn(p, w)) * lit / 0.84);
   if (self > 0.02 || polish < 0.001) return glow;
-  float dark = 1.0 - smoothstep(0.015, 0.10, dot(c, vec3(0.3, 0.6, 0.1))), rough, base, share, most = 0.42; // what is not polished never becomes a mirror
+  float dark = 1.0 - smoothstep(0.08, 0.25, dot(c, vec3(0.3, 0.6, 0.1))), rough, base, share, most = 0.42; // what is not polished never becomes a mirror
   vec3 tint = vec3(1.0);
   if (kind == 5) {
     // Brushed steel is a blurred mirror in its own colour, also where it looks up.
@@ -245,11 +255,13 @@ vec3 hallLook(vec3 c, float self, float lit, int kind, float polish, vec2 at, ve
     most = mix(0.42, 0.15, dark); // the black stone is matt: in the film a white wall hardly shows in it, the lamps do
     share = mix(clamp(polish * (kind == 6 ? 4.0 : 2.0), 0.0, 1.0), 1.0, dark);
   } else if (abs(w.y) < 0.5 && (kind == 6 || kind == 11)) {
-    // Enamel is glossy, but no panel is quite flat: the lines of light in it are wavy.
-    vec2 panel = floor(tile), turn = vec2(hash(vec3(panel, 2.0)), hash(vec3(panel, 7.0))) - 0.5, bend = fract(tile) - 0.5;
-    turn = turn * 0.014 + bend * 0.020 + 0.006 * sin(at.yx * vec2(4.1, 5.3) + turn * 9.0) + 0.0025 * sin(at.yx * vec2(9.7, 13.1) + turn.yx * 9.0);
-    w += vec3(-w.z, 0.0, w.x) * turn.x + vec3(0.0, turn.y, 0.0);
-    rough = 0.003 + 0.00006 * length(vFar) / max(dot(-e, w), 0.06); // far away the waves are smaller than a dot of the screen
+    // Enamel is glossy, but no panel of a wall is quite flat: the lines of light in it are wavy. Those of the columns are even, see SMOOTH in fittings.js.
+    if (vInfo.w < 0.5) {
+      vec2 panel = floor(tile), turn = vec2(hash(vec3(panel, 2.0)), hash(vec3(panel, 7.0))) - 0.5, bend = fract(tile) - 0.5;
+      turn = turn * 0.014 + bend * 0.020 + 0.006 * sin(at.yx * vec2(4.1, 5.3) + turn * 9.0) + 0.0025 * sin(at.yx * vec2(9.7, 13.1) + turn.yx * 9.0);
+      w += vec3(-w.z, 0.0, w.x) * turn.x + vec3(0.0, turn.y, 0.0);
+    }
+    rough = 0.003 + 0.001 * vInfo.w + 0.00006 * length(vFar) / max(dot(-e, w), 0.06); // far away the waves are smaller than a dot of the screen
     base = 0.055;
     most = 0.62;
     hallLamps = 5.0; // a lamp is so much brighter than a white wall that it stays white in it

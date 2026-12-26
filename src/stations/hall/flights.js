@@ -7,7 +7,7 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, flat } from '../../world/fronts.js';
-import { GLASS, board, standing } from '../parts.js';
+import { GLASS, LAMP, board, standing } from '../parts.js';
 
 const LIT = 0.84;
 const TREAD = 0.4; // one step of an escalator, from front to back
@@ -138,6 +138,7 @@ export function* escalator(t, flight) {
   along(t, f, (o) => {
     const { b, g } = o;
     for (const k of [-1, 1]) {
+      if (!plain) glow(b, f, k);
       b.use(MIRROR, KIND.steel, { lit: LIT });
       strip(b, f, cuts(f, -comb, long + comb, 8), [-0.14, k * INNER], [DECK, k * INNER], [0, 0, -k]);
       const deck = glass ? DECK : TOP - 0.05;
@@ -158,8 +159,8 @@ export function* escalator(t, flight) {
       if (!bare) outside(b, f, a, c, 2.4, deck, body, k * half);
       if (glass) for (const [s, y, d] of [[from, y0, -1], [to, y1, 1]]) flat(b, [[s, y, k * INNER], [s, y, k * half], [s, y + DECK, k * half], [s, y + DECK, k * INNER]], [d, 0, 0]);
       else for (const [s, y, d] of [[-E, y0, -1], [long + E, y1, 1]]) round(b, s, y, d, k, half, plain);
-      handrail(b, f, E, k, plain);
-      if (glass && !plain) for (const [s, y] of [[-E, y0], [long + E, y1]]) wheel(b, s, y + TOP - ROUND, k * RAIL);
+      handrail(b, f, E, k, plain, glass);
+      if (glass && !plain) for (const [s, y] of [[-E, y0], [long + E, y1]]) hub(b, s, y + TOP - ROUND, k * RAIL);
     }
   });
   yield;
@@ -212,24 +213,34 @@ function steps(b, list, i, n, plain) {
   }
 }
 
-// Half a circle that bulges towards d along the flight, from its lowest point to its highest.
-const arc = (s, y, r, d, n) => Array.from({ length: n + 1 }, (_, i) => { const a = -Math.PI / 2 + (Math.PI * i) / n; return [s + d * r * Math.cos(a), y + r * Math.sin(a)]; });
+// Half a circle that bulges towards d along the flight, from its lowest point to its highest. from: or from higher up, an angle.
+const arc = (s, y, r, d, n, from = -Math.PI / 2) => Array.from({ length: n + 1 }, (_, i) => { const a = from + ((Math.PI / 2 - from) * i) / n; return [s + d * r * Math.cos(a), y + r * Math.sin(a)]; });
 
-// The black handrail: round the lower end, up, and round the upper end.
-function handrail(b, f, E, k, plain) {
+// The black handrail: round the lower end, up, and round the upper end. glass: it runs on a steel rail that sits on the glass, and at both ends it
+// dives into the steel beside the steps, so steeply that no thin end lies on the steel. On steel sides it goes round the whole end.
+function handrail(b, f, E, k, plain, glass) {
   const n = plain ? 3 : 7, h = 0.055, w = 0.05, mid = TOP - ROUND, q = k * RAIL;
-  const line = [...arc(-E, f.y0 + mid, ROUND, -1, n), ...f.bends.map((s) => [s, f.at(s) + TOP]), ...arc(f.long + E, f.y1 + mid, ROUND, 1, n).reverse()];
+  const end = (s, y, d) => (!glass ? arc(s, y + mid, ROUND, d, n) : plain ? arc(s, y + mid, ROUND, d, n, -1.05) : [[s + d * 0.255, y + 0.115], ...arc(s, y + mid, ROUND, d, n - 1, -0.61)]);
+  const line = [...end(-E, f.y0, -1), ...f.bends.map((s) => [s, f.at(s) + TOP]), ...end(f.long + E, f.y1, 1).reverse()];
   const way = (i) => { const [p, r] = [line[Math.max(0, i)], line[Math.min(line.length - 1, i + 1)]], l = Math.hypot(r[0] - p[0], r[1] - p[1]) || 1; return [-(r[1] - p[1]) / l, (r[0] - p[0]) / l]; };
   // At every point it looks half way between the two pieces that meet there.
-  const outer = line.map(([s, y], i) => {
+  const off = (h) => line.map(([s, y], i) => {
     const a = way(Math.max(0, i - 1)), c = way(Math.min(line.length - 2, i)), m = [a[0] + c[0], a[1] + c[1]], l = Math.hypot(...m) || 1;
     return [s + (m[0] / l) * h, y + (m[1] / l) * h];
-  });
+  }), outer = off(h);
   b.use(RUBBER, KIND.paint, { lit: LIT });
   for (let i = 1; i < line.length; i++) {
     const [p, r, P, R] = [line[i - 1], line[i], outer[i - 1], outer[i]], out = way(i - 1);
     flat(b, [[...P, q - w], [...R, q - w], [...R, q + w], [...P, q + w]], [out[0], out[1], 0]);
     for (const e of [-1, 1]) flat(b, [[...p, q + e * w], [...r, q + e * w], [...R, q + e * w], [...P, q + e * w]], [0, 0, e]);
+  }
+  if (!glass || plain) return;
+  const inner = off(-0.065), v = w - 0.008;
+  b.use(STEEL, KIND.steel, { lit: LIT });
+  for (let i = 1; i < line.length; i++) {
+    const [p, r, P, R] = [line[i - 1], line[i], inner[i - 1], inner[i]], out = way(i - 1);
+    flat(b, [[...P, q - v], [...R, q - v], [...R, q + v], [...P, q + v]], [-out[0], -out[1], 0]);
+    for (const e of [-1, 1]) flat(b, [[...p, q + e * v], [...r, q + e * v], [...R, q + e * v], [...P, q + e * v]], [0, 0, e]);
   }
 }
 
@@ -244,19 +255,22 @@ function round(b, s, y, d, k, half, plain) {
   for (const [q, to] of [[k * (RAIL - 0.05), -k], [k * half, k]]) flat(b, line.map((p) => [...p, q]), [0, 0, to]);
 }
 
-// The wheel that turns the handrail, seen through the glass.
-function wheel(b, s, y, q) {
-  const ring = (r, from = 0, to = 14, of = 14) => Array.from({ length: to - from }, (_, i) => { const a = ((from + i) / of) * Math.PI * 2; return [s + r * Math.cos(a), y + r * Math.sin(a)]; });
-  for (const k of [-1, 1]) {
-    b.use(0x8f959a, KIND.steel, { lit: LIT });
-    flat(b, ring(0.3).map((p) => [...p, q + k * 0.012]), [0, 0, k]);
-    b.use(0x2c2f33, KIND.paint, { lit: LIT });
-    for (let i = 0; i < 6; i++) flat(b, [...ring(0.25, i * 4 + 1, i * 4 + 4, 24), ...ring(0.1, i * 4 + 1, i * 4 + 4, 24).reverse()].map((p) => [...p, q + k * 0.018]), [0, 0, k]);
+// A small light beside every step, right under the edge of the steel.
+function glow(b, f, k) {
+  const n = Math.round(f.long / TREAD), q = k * (INNER - 0.004), w = 0.016, h = 0.007;
+  b.use(LAMP, 0, { glow: 0.9 });
+  for (let i = 0; i < n; i++) {
+    const s = f.long / 2 + (i - (n - 1) / 2) * TREAD, y = (d) => f.at(s + d) + DECK - 0.03;
+    flat(b, [[s - w, y(-w) - h, q], [s + w, y(w) - h, q], [s + w, y(w) + h, q], [s - w, y(-w) + h, q]], [0, 0, -k]);
   }
-  // Its rim, or one would look in between both sides.
-  b.use(0x8f959a, KIND.steel, { lit: LIT });
-  const rim = ring(0.3);
-  rim.forEach((p, i) => { const r = rim[(i + 1) % rim.length]; flat(b, [[...p, q - 0.012], [...r, q - 0.012], [...r, q + 0.012], [...p, q + 0.012]], [(p[0] + r[0]) / 2 - s, (p[1] + r[1]) / 2 - y, 0]); });
+}
+
+// What holds the round end of the glass: a steel knob, a little thicker than the glass on both sides.
+function hub(b, s, y, q) {
+  const r = 0.045, w = 0.025, ring = Array.from({ length: 8 }, (_, i) => { const a = ((i + 0.5) / 8) * Math.PI * 2; return [s + r * Math.cos(a), y + r * Math.sin(a)]; });
+  b.use(BRIGHT, KIND.steel, { lit: LIT });
+  for (const k of [-1, 1]) flat(b, ring.map((p) => [...p, q + k * w]), [0, 0, k]);
+  ring.forEach((p, i) => { const e = ring[(i + 1) % 8]; flat(b, [[...p, q - w], [...e, q - w], [...e, q + w], [...p, q + w]], [(p[0] + e[0]) / 2 - s, (p[1] + e[1]) / 2 - y, 0]); });
 }
 
 // The two notices, on the inside of both ends: to the right of whoever steps on the yellow one, to the left the white one. Steel sides lean
@@ -336,14 +350,15 @@ export function* stairs(t, flight) {
   yield;
 }
 
-// Two steel bars on posts, as handrails beside stairs.
+// Two steel bars on posts, as handrails beside stairs. Each post stands in the middle of a step: in the plane of its front it would flicker.
 export function bars(b, f, from, to, q, plain) {
   const ss = cuts(f, from, to, Infinity);
   b.use(BRIGHT, KIND.steel, { lit: LIT });
   for (const h of [0.62, 0.93]) for (let i = 1; i < ss.length; i++) b.beam([ss[i - 1], f.at(ss[i - 1]) + h, q], [ss[i], f.at(ss[i]) + h, q], 0.05);
   const n = Math.max(1, Math.round((to - from) / (plain ? 3 : 1.5)));
   for (let i = 0; i <= n; i++) {
-    const s = from + 0.03 + ((to - from - 0.06) * i) / n, y = f.at(s);
+    const p = from + 0.03 + ((to - from - 0.06) * i) / n, on = f.ramps.find((r) => p > r.first - 0.03 && p < r.first + (r.n - 1) * f.deep + 0.03);
+    const s = on ? on.first + (Math.floor((p - on.first) / f.deep) + 0.5) * f.deep : p, y = f.at(s);
     b.box(s - 0.022, s + 0.022, y - 0.05, y + 0.93, q - 0.022, q + 0.022, 'xXzZ');
   }
 }

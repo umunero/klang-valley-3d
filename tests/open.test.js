@@ -53,6 +53,30 @@ test('each part of the floor and of the ceiling has its own look', () => {
   for (const [u, v, color] of [[3, 3, 0xcfc6b4], [8, 3, 0x222222], [12, 6, 0x222222], [36, 2, 0x777777], [42, 11, 0x777777], [28, 12, 0xcfc6b4]]) assert.equal(at(hall, u, v, F), color, `at ${u}, ${v}`);
 });
 
+test('slats may be lighter below than at their sides', () => {
+  const slats = (side) => { const { b } = stage((t) => open(t, { ...plan, ceiling: { ...plan.ceiling, parts: [{ ...plan.ceiling.parts[0], side }] } })), out = { below: new Set(), beside: new Set() };
+    for (let i = 0; i < b.idx.length; i += 3) {
+      const c = [0, 1, 2].map((k) => b.idx[i + k]), p = c.map((n) => [b.pos[n * 3], b.pos[n * 3 + 1]]), hex = (b.paint[c[0] * 4] << 16) + (b.paint[c[0] * 4 + 1] << 8) + b.paint[c[0] * 4 + 2];
+      if (!p.every(([u, y]) => u > 6.01 && u < 23.99 && y > F + HIGH - 1e-6 && y < F + HIGH + 0.21)) continue;
+      if (p.every(([, y]) => Math.abs(y - F - HIGH) < 1e-6)) out.below.add(hex);
+      else if (p.every(([u]) => Math.abs(u - p[0][0]) < 1e-6)) out.beside.add(hex);
+    }
+    return [[...out.below], [...out.beside]];
+  };
+  assert.deepEqual(slats(undefined), [[0x4a3c30], [0x4a3c30]]);
+  assert.deepEqual(slats(0x221c18), [[0x4a3c30], [0x221c18]]);
+});
+
+test('a hall can bring the railing around its openings', () => {
+  const asked = [], own = stage((t) => open(t, { ...plan, railing: (o, y, a, c, n) => { asked.push([a, c, n]); assert.equal(y, F); } }));
+  assert.ok(asked.length >= 3, `${asked.length} pieces`);
+  for (const [a, c, n] of asked) {
+    const m = [(a[0] + c[0]) / 2, (a[1] + c[1]) / 2];
+    assert.ok(inside(m[0] + n[0] * 0.1, m[1] + n[1] * 0.1) && !inside(m[0] - n[0] * 0.1, m[1] - n[1] * 0.1), `at ${m} it does not look into the hall`);
+  }
+  assert.ok(own.b.idx.length < hall.b.idx.length && own.g.idx.length < hall.g.idx.length, 'and nothing of the usual one is left');
+});
+
 test('a floor that shines less mirrors less of the lamps and is as bright as before', () => {
   // The surface adds colour x (glow x 2.4 + lit) as light, and what it mirrors x 1.6 lit, at most all of it: see materials.js.
   const looks = (shine) => { const { b } = stage((t) => open(t, { ...plan, floor: { ...plan.floor, shine } })), at = b.paint.findIndex((c, i) => i % 4 === 0 && c === 0xcf && b.paint[i + 1] === 0xc6) / 4; return { light: (b.paint[at * 4 + 3] / 255) * 2.4 + b.info[at * 4 + 2] / 255, mirrors: Math.min(1, (b.info[at * 4 + 2] / 255) * 1.6) }; };

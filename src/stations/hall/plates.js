@@ -52,7 +52,7 @@ function dot(g, colour, x, y, r) {
 // A small coloured box with white letters: the line or the code of the station, the letter of an exit.
 function mark(g, text, x, y, w, h, back = LINE) {
   round(g, back, x, y, w, h, Math.min(w, h) * 0.14);
-  write(g, text, x + w / 2, y + h / 2, h * 0.72, w * 0.84, { weight: 700, ink: WHITE, align: 'center' });
+  write(g, text, x + w / 2, y + h / 2, h * 0.72, w * 0.78, { weight: 700, ink: WHITE, align: 'center' });
 }
 
 // An arrow, r dots to each side of its middle, with an open head. It is drawn, because phones show some arrows as pictures.
@@ -203,16 +203,17 @@ function behind(g, what, x, m, h, show = true) {
 
 // How large the letters of a sign are, the same in all its rows, and where they stand, as parts of the height of a row.
 // BESIDE: all in one line: the words, after a gap the English ones, then a thin line in the middle of some room, and the name of a place.
-// BELOW: the English words under the others.
-const BESIDE = { size: 0.76, small: 0.5, gap: 0.3, room: 0.56, name: 0.608 }, BELOW = { size: 0.56, small: 0.34 };
+// BELOW: the English words under the others. LONG: the name of a place may be so much smaller than the words before it, if it is long. [M]
+const BESIDE = { size: 0.84, small: 0.84, gap: 0.3, room: 0.56 }, BELOW = { size: 0.56, small: 0.34 }, LONG = 0.66;
 // rows: [{ text, sub, at, x, stop: from where to where the words can go }, ...], h: how high a row is. Without names of places it takes what
-// makes the letters larger. column: where the room before the names begins, for all rows, if that does not make the letters much smaller.
+// makes the letters larger. column: where the room before the names begins, for all rows, if that does not make the letters much smaller, or if
+// a row has nothing but such a name.
 function letters(g, rows, h) {
   const least = (list) => Math.min(1, ...list), room = ({ x, stop }) => stop - x;
-  const words = rows.map(({ text, sub }) => long(g, text, h * BESIDE.size) + (sub ? h * BESIDE.gap + long(g, sub, h * BESIDE.small, 500) : 0));
-  const names = rows.map(({ at }) => (at ? h * BESIDE.room + long(g, at, h * BESIDE.name) : 0)), named = rows.map((r, i) => i).filter((i) => names[i]);
+  const words = rows.map(({ text, sub }) => (text ? long(g, text, h * BESIDE.size) : 0) + (sub ? h * BESIDE.gap + long(g, sub, h * BESIDE.small, 500) : 0));
+  const names = rows.map(({ at }) => (at ? h * BESIDE.room + long(g, at, h * BESIDE.size * LONG, 500) : 0)), named = rows.map((r, i) => i).filter((i) => names[i]);
   const own = least(rows.map((r, i) => room(r) / (words[i] + names[i]))), table = least([own, ...named.flatMap((i) => named.map((k) => (rows[i].stop - rows[k].x) / (words[k] + names[i])))]);
-  const together = table > own * 0.85, k = together ? table : own, beside = Object.fromEntries(Object.entries(BESIDE).map(([key, v]) => [key, v * h * k]));
+  const together = table > own * 0.85 || rows.some((r) => !r.text), k = together ? table : own, beside = Object.fromEntries(Object.entries(BESIDE).map(([key, v]) => [key, v * h * k]));
   if (named.length) return { ...beside, beside: true, column: together ? Math.max(...named.map((i) => rows[i].x + words[i] * k)) : undefined };
   const over = least(rows.map((r) => room(r) / long(g, r.text, h * BELOW.size)));
   if (!rows.some((r) => r.sub) || own * BESIDE.size > over * BELOW.size * 1.12) return { ...beside, beside: true };
@@ -221,35 +222,33 @@ function letters(g, rows, h) {
 
 // rows: [{ way: 'up', 'down', 'left', 'right', 'upleft', 'upright', 'aheadleft', 'aheadright', 'backleft', 'backright' or null, text: 'Keluar',
 // sub: 'Way Out' (English words), at: 'Kajang' (the name of a place), mark: 'KG' or null, icon: 'toilet', 'lift', 'wheelchair' or null, end: 'KG',
-// 'train' or null (a small mark at the end of the row) }, ...]. {} is an empty row: the real signs have some too.
-// Names of places need room: with rows of 0.36 m the letters of "Platform 2 | Kwasa Damansara" and a mark are half a row high from 3.2 m on.
+// 'train' or null (a small mark at the end of the row) }, ...]. {} is an empty row: the real signs have some too. { at } alone carries on the row
+// above it: one more place there.
 export function plate(rows, { w, h }) {
   return { w, h, paint(g, W = w, H = h) {
     // The light plate lies between two dark caps.
-    const edge = ground(g, W, H, CAP), high = (H - edge * 2) / rows.length, side = edge + Math.min(high * 0.35, W * 0.06), x0 = side + high * 0.24;
+    const edge = ground(g, W, H, CAP), high = (H - edge * 2) / rows.length, side = edge + Math.min(high * 0.5, W * 0.07), x0 = side + high * 0.24;
     fill(g, PLATE, side, edge, W - side * 2, H - edge * 2);
     const all = rows.map((r) => ({ ...r, x: before(g, r, x0, 0, high, false), stop: r.end ? behind(g, r.end, W - x0, 0, high, false) - high * 0.26 : W - x0 }));
-    for (const r of all) if (r.stop - r.x < high * 0.6) r.text = ''; // no room for words: only its pictures are left
-    const set = letters(g, all.filter((r) => r.text), high), soft = { weight: 500, ink: SOFT };
+    for (const r of all) if (r.stop - r.x < high * 0.6) r.text = r.at = ''; // no room for words: only its pictures are left
+    const set = letters(g, all.filter((r) => r.text || r.at), high), soft = { weight: 500, ink: SOFT };
     all.forEach((r, i) => {
       const y = edge + high * i, m = y + high / 2;
       if (i) fill(g, '#bcbfbb', side, y - 0.5, W - side * 2, 1);
       before(g, r, x0, m, high);
       if (r.end) behind(g, r.end, W - x0, m, high);
-      if (!r.text) return;
+      if (!r.text && !r.at) return;
       if (!set.beside) {
         write(g, r.text, r.x, r.sub ? y + high * 0.33 : m, set.size, r.stop - r.x + 1);
         if (r.sub) write(g, r.sub, r.x, y + high * 0.77, set.small, r.stop - r.x + 1, soft);
         return;
       }
-      // All letters of a row stand on one line.
-      const level = (size) => m + (set.size - size) * 0.35;
-      let x = r.x + write(g, r.text, r.x, m, set.size, r.stop - r.x + 1);
-      if (r.sub) x += set.gap + write(g, r.sub, x + set.gap, level(set.small), set.small, r.stop - x - set.gap + 1, soft);
+      let x = r.x + (r.text ? write(g, r.text, r.x, m, set.size, r.stop - r.x + 1) : 0);
+      if (r.sub) x += set.gap + write(g, r.sub, x + set.gap, m, set.small, r.stop - x - set.gap + 1, soft);
       if (!r.at) return;
       x = set.column ?? x;
       fill(g, THIN, Math.round(x + set.room * 0.46), m - high * 0.3, 1, high * 0.6);
-      write(g, r.at, x + set.room, level(set.name), set.name, r.stop - x - set.room + 1);
+      write(g, r.at, x + set.room, m, set.size, r.stop - x - set.room + 1, { weight: 500 });
     });
   } };
 }
@@ -446,12 +445,6 @@ function cup(g, x, y, w, h, band) {
 }
 
 const YELLOW = '#f4c21b';
-function sign(g, w, h) {
-  fill(g, '#101114', 0, 0, w, h);
-  round(g, YELLOW, w * 0.03, h * 0.03, w * 0.94, h * 0.94, w * 0.05);
-  dot(g, '#101114', w / 2, h / 2, w * 0.39);
-}
-
 export const FITTINGS = {
   // On the ticket gate of the wide lane
   wheelchair: { w: 44, h: 44, paint(g, w, h) {
@@ -611,18 +604,16 @@ export const FITTINGS = {
     g.lineWidth = 2.2;
     g.beginPath(); g.moveTo(0.8, -5); g.lineTo(5.4, -1.2); g.lineTo(8, -3.4); g.moveTo(0.4, -5.2); g.lineTo(-5, -3.6); g.lineTo(-6.2, 0.4); g.stroke();
   } },
-  // Over the gates: here one goes through, and here not. The corners are dark, for the case of the board.
-  go: { w: 40, h: 40, paint(g, w, h) {
-    sign(g, w, h);
-    g.save();
-    g.translate(w / 2, h / 2);
-    g.scale(w / 40, h / 40);
-    fill(g, YELLOW, -2.6, -10, 5.2, 11);
-    area(g, YELLOW, [[-8.6, 0], [8.6, 0], [0, 10.4]]);
-    g.restore();
-  } },
-  stop: { w: 40, h: 40, paint(g, w, h) {
-    sign(g, w, h);
-    fill(g, YELLOW, w * 0.27, h * 0.425, w * 0.46, h * 0.15);
+  // Over the gates, for who comes to them: at both ends one goes through, in the middle not. All four signs are on one yellow plate.
+  lanes: { w: 180, h: 36, paint(g, w, h) {
+    const black = '#101114', step = (w - h * 0.94) / 4, r = h * 0.36;
+    fill(g, YELLOW, 0, 0, w, h);
+    for (const i of [-1.5, -0.5, 0.5, 1.5]) {
+      const x = w / 2 + i * step, y = h / 2;
+      if (Math.abs(i) < 1) { dot(g, black, x, y, r); fill(g, '#e9ecef', x - r * 0.66, y - r * 0.2, r * 1.32, r * 0.4); continue; }
+      round(g, black, x - r, y - r, r * 2, r * 2, r * 0.16);
+      fill(g, '#f7f8f6', x - r * 0.17, y - r * 0.72, r * 0.34, r * 0.8);
+      area(g, '#f7f8f6', [[x - r * 0.56, y], [x + r * 0.56, y], [x, y + r * 0.72]]);
+    }
   } },
 };

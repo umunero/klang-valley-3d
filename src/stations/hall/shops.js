@@ -4,7 +4,7 @@
 import { KIND } from '../../world/build.js';
 import { flat, mix } from '../../world/fronts.js';
 import { board, standing } from '../parts.js';
-import { BLACK, JOINT, LIT, ON, PANE, PROUD, STEEL, around, block, menu, pad, ring, shade, soft } from './fittings.js';
+import { BLACK, JOINT, LIT, ON, PANE, PROUD, STEEL, around, block, menu, pad, ring, soft } from './fittings.js';
 import { leaf } from './wallside.js';
 
 // ---------- letters that shine ----------
@@ -81,7 +81,7 @@ function front(t, F, R, { u, v, turn }, c, [l, r], head, joints) {
   standing(t, u, F, v, turn, (o) => {
     const { b } = o;
     b.use(BLACK, KIND.paint, ON);
-    for (const [z0, z1] of [[l, c], [-c, r]]) pad(b, -0.015, 0, 0.2, z0, z1);
+    for (const [z0, z1] of [[l, c], [-c, r]]) pad(b, -0.015, -0.1, 0.2, z0, z1); // the floor of the hall ends at the front: a little below it, or one looks out under the foot
     b.use(0x5c5d5e, KIND.paint, ON);
     if (line < high) for (const [z0, z1] of head > line ? [[l, c], [-c, r]] : [[-c, c]]) pad(b, PROUD, line - 0.007, line + 0.007, z0, z1);
     if (!plain) for (const z of joints) { pad(b, PROUD, 0.2, line - 0.02, z - 0.005, z + 0.005); if (line < high) pad(b, PROUD, line + 0.02, high, z - 0.005, z + 0.005); }

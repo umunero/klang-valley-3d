@@ -59,6 +59,16 @@ test('what one stands on and bumps into ends below the street, and nobody falls 
   }
 });
 
+// It may lead up over the hall itself, as at Pintu D of Bukit Bintang.
+test('further on than anybody gets it stops nobody in the hall below it', () => {
+  for (const way of WAYS) {
+    const { solids } = made(way), wide = (2 * way.half) / way.lanes.length, at = (s, q) => { const [u, v] = spot(way, s, q); return solids.push(u, v, 0.32, F + 0.45, F + 1.75).hit; };
+    let far = 0;
+    assert.throws(() => walk(solids, [spot(way, -1.5, wide / 2 - way.half), spot(way, 14, wide / 2 - way.half)], F, { most: 900, look: ({ x, z }) => { const l = Math.hypot(...way.dir); far = Math.max(far, ((x - way.at[0]) * way.dir[0] + (z - way.at[1]) * way.dir[1]) / l); } }), /stuck/);
+    for (const q of [-way.half, 0, way.half]) for (let s = far + 0.7; s < 26; s += 0.4) assert.ok(!at(s, q), `${s.toFixed(1)} m from the mouth, where they come ${far.toFixed(1)} m far`);
+  }
+});
+
 test('over the head is always room, and one sees no hole in its ceiling from below', () => {
   for (const way of WAYS) {
     const { faces } = made(way);
