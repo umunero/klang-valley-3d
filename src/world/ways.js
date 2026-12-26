@@ -106,7 +106,9 @@ class Net {
         // Long pieces get points in between, where a way can join them.
         const ax = this.x[last], az = this.z[last], ah = this.lift[last], parts = Math.ceil(Math.hypot(x - ax, z - az) / STEP);
         for (let k = 1; k < parts; k++) {
-          const q = k / parts, between = this.point(ax + (x - ax) * q, az + (z - az) * q, ah + (h - ah) * q);
+          const q = k / parts, bx = ax + (x - ax) * q, bz = az + (z - az) * q;
+          if (!inside(box, bx, bz)) break; // out there nobody knows the buildings
+          const between = this.point(bx, bz, ah + (h - ah) * q);
           this.link(last, between, factor, road, back);
           last = between;
         }
@@ -302,7 +304,7 @@ function search(net, box, stops, ramps, shores, from, goals, indoors) {
   const goal = before[GOAL] < 0 ? far.indexOf(Math.min(...far)) : ends.get(last)[1], to = goals[goal];
   const way = [];
   for (let p = last; p >= 0; p = before[p]) way.push({ x: X(p), z: Z(p), lift: p < n ? net.lift[p] : 0, i: p < n ? p : -1 });
-  return { way: straighten(way.reverse(), free), open: free(X(last), Z(last), to.x, to.z), goal, free };
+  return { way: straighten(way.reverse(), free), open: free(X(last), Z(last), to.x, to.z), goal, free, solid };
 }
 
 // Over open ground straight from corner to corner, not from square to square.
@@ -336,11 +338,13 @@ export function* findWay(tiles, want, terrain) {
   const { from, to, box } = want;
   // stops: what is better crossed on a bridge. ramps: the low ends of bridges, and the edges of water, which are in shores, too.
   const walls = new Lines(), stops = new Lines(), ramps = new Lines(), shores = new Lines();
+  // The squares of the open ground reach a bit over the edge of the box.
+  const touches = (ax, az, bx, bz) => Math.max(ax, bx) > box.x0 - FIELD * 2 && Math.min(ax, bx) < box.x1 + FIELD * 2 && Math.max(az, bz) > box.z0 - FIELD * 2 && Math.min(az, bz) < box.z1 + FIELD * 2;
   const line = (list, tile, pts, closed) => {
     const n = pts.length / 2;
     for (let i = closed ? 0 : 1, j = closed ? n - 1 : 0; i < n; j = i++) {
       const ax = tile.ox + pts[j * 2], az = tile.oz + pts[j * 2 + 1], bx = tile.ox + pts[i * 2], bz = tile.oz + pts[i * 2 + 1];
-      if (inside(box, ax, az) || inside(box, bx, bz)) list.add(ax, az, bx, bz);
+      if (touches(ax, az, bx, bz)) list.add(ax, az, bx, bz);
     }
   };
   // The solid part of a raised road: rails on both sides and a wall at the high end.
@@ -377,7 +381,7 @@ export function* findWay(tiles, want, terrain) {
     }
     yield;
   }
-  for (let i = 0, w = want.walls ?? []; i < w.length; i += 4) if (inside(box, w[i], w[i + 1]) || inside(box, w[i + 2], w[i + 3])) walls.add(w[i], w[i + 1], w[i + 2], w[i + 3]);
+  for (let i = 0, w = want.walls ?? []; i < w.length; i += 4) if (touches(w[i], w[i + 1], w[i + 2], w[i + 3])) walls.add(w[i], w[i + 1], w[i + 2], w[i + 3]);
   const net = new Net(walls);
   for (const tile of tiles) {
     for (const e of tile.roads) if (!closed(e)) net.road(tile, e, box);
@@ -390,7 +394,7 @@ export function* findWay(tiles, want, terrain) {
   return { points: Float32Array.from(finish(net, found, from, to[found.goal], terrain)), goal: found.goal, open: found.open };
 }
 
-function finish(net, { way, open, free }, from, to, terrain) {
+function finish(net, { way, open, free, solid }, from, to, terrain) {
   // Straight to the first and from the last corner that can be seen.
   let a = 0, b = way.length - 1;
   if (way[0].lift > 0.6) {
@@ -413,6 +417,16 @@ function finish(net, { way, open, free }, from, to, terrain) {
     }
     pts.push([x + dx, z + dz, lift]);
   }
+  // Beside a road the corner of a building may be in the way, or water, or the rail of a bridge: there back onto the road.
+  const clear = ([ax, az], [bx, bz]) => !solid(ax, az, bx, bz);
+  const back = (i) => {
+    if (pts[i]) [pts[i][0], pts[i][1]] = [way[a + i].x, way[a + i].z];
+  };
+  for (let i = 0; i < pts.length + (open ? 1 : 0); i++) {
+    if (clear(pts[i - 1] ?? [from.x, from.z], pts[i] ?? [to.x, to.z])) continue;
+    back(i - 1);
+    back(i);
+  }
   // Even steps, so there is always a next point close by.
   const out = [];
   let [lx, lz] = [from.x, from.z];
@@ -420,7 +434,7 @@ function finish(net, { way, open, free }, from, to, terrain) {
     const d = Math.hypot(x - lx, z - lz), before = i ? pts[i - 1][2] : lift;
     // On bridges every point counts: they are narrow, with rails.
     const low = Math.max(before, lift, pts[i + 1]?.[2] ?? 0) < 0.1;
-    if (i && low && d < APART * 0.5 && i < pts.length - 1 && Math.abs(turn(pts, i)) < 0.35 && free(lx, lz, pts[i + 1][0], pts[i + 1][1])) return;
+    if (i && low && d < APART * 0.5 && i < pts.length - 1 && Math.abs(turn(pts, i)) < 0.35 && clear([lx, lz], pts[i + 1])) return;
     const parts = Math.max(1, Math.ceil(d / (APART * 1.4)));
     for (let k = 1; k <= parts; k++) {
       const q = k / parts, px = lx + (x - lx) * q, pz = lz + (z - lz) * q;

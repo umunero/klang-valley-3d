@@ -27,7 +27,7 @@ const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.
 const raw = JSON.parse(zlib.gunzipSync(data('transit.bin'))), network = new Network(raw);
 const files = new Set(JSON.parse(data('ground.json')).files), tiles = new Map();
 const strips = []; // where no tree may grow, as the stations ask for it: [x, z, x, z, width]
-const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: { add() {} }, group: { add() {} } };
+const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), surface: { add() {} }, group: { add() {} } };
 world.solids = new Solids(world);
 const stations = new Stations(network, world, { keepClear: (...strip) => strips.push(strip) }, { plain: false, shadows: false, shells: 100, halls: 100 });
 const raised = stations.list.filter((s) => s.kind !== 'under' && !s.st.sunken);

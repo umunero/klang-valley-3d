@@ -62,7 +62,7 @@ function pave(tile) {
 // job.plain: for weak devices, with fewer details.
 // job.way: only a way on foot, { from, to }.
 // job.holes, job.cuts: openings in the ground, the first ones painted, with a soft edge that thick walls have to cover,
-// the others cut exactly.
+// the others cut exactly. job.bare: openings only in streets, paths and pavements, the ground stays.
 export function* makeTile(tile, job, terrain) {
   if (job.map) return { image: paintMap(tile, job.size, job.paper) };
   if (job.way) return { way: yield* findWay(tile, job.way, terrain) };
@@ -75,7 +75,7 @@ export function* makeTile(tile, job, terrain) {
   const plan = {};
   const trees = plantTrees(tile, terrain, detail, job.trees, job.avoid, plan);
   yield;
-  const ground = groundMesh(tile, terrain, job.cuts), open = [...(job.holes ?? []), ...(job.cuts ?? [])];
+  const ground = groundMesh(tile, terrain, job.cuts), open = [...(job.holes ?? []), ...(job.cuts ?? []), ...(job.bare ?? [])];
   ground.uv = new Float32Array((ground.pos.length / 3) * 2);
   for (let i = 0; i < ground.uv.length / 2; i++) {
     ground.uv[i * 2] = ground.pos[i * 3] / TILE;
