@@ -1,6 +1,6 @@
-// What a site of mend() in shared/stations.js can say about roads for cars and columns of tracks: a road is one-way, a
-// point of it is somewhere else, a column moves or goes. And the real case: Jalan Sultan Ismail under the monorail at
-// Bukit Bintang. Run: node --test tests/moved.test.js
+// What a site of mend() in shared/stations.js can say about roads for cars, columns of tracks and corners of houses: a road is
+// one-way, a point of it is somewhere else, a column or a corner moves or goes. And the real case: Jalan Sultan Ismail under the
+// monorail at Bukit Bintang. Run: node --test tests/moved.test.js
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -139,6 +139,29 @@ test('a column that goes over the border stays in the list of its own tile', () 
   assert.deepEqual(columns(west), columns(w));
   assert.equal(columns(east).length, columns(e).length);
   assert.ok(columns(east).some((c) => near(c.at, [-2, 1360])));
+});
+
+// The corners of all houses of a tile, in the world.
+const corners = ({ ox, oz, buildings }) => buildings.map((b) => b.rings.map((r) => Array.from({ length: r.length / 2 }, (_, i) => [round(ox + r[i * 2]), round(oz + r[i * 2 + 1])])));
+
+test('a corner of a house moves or goes away, and all others stay', () => {
+  const [from, to, gone] = [[11.7, 1221], [13.8, 1223.8], [7.1, 1225]], [west, east] = load().map(corners);
+  assert.equal(east.flat(2).filter((p) => near(p, from) || near(p, gone)).length, 2, 'the map has both');
+  const want = east.map((rings) => rings.map((r) => r.flatMap((p) => (near(p, from) ? [to] : near(p, gone) ? [] : [p]))));
+  const tiles = mended({ corners: [[from, to], [gone]] });
+  assert.deepEqual(tiles.map(corners), [west, want]);
+  // The house with the moved corner remembers the outline of the map: its height and its colours come from there.
+  const known = tiles.flatMap((t) => t.buildings.filter((b) => b.whole).map((b) => corners({ ...t, buildings: [{ rings: [b.whole] }] })[0][0]));
+  assert.deepEqual(known, [east.flat().find((r) => r.some((p) => near(p, from)))]);
+  // Less than three corners are no house: such a one stays as it is.
+  const small = east.flat().find((r) => r.length === 4);
+  assert.deepEqual(mended({ corners: small.slice(0, 2).map((p) => [p]) }).map(corners)[1].flat().find((r) => near(r[0], small[0])), small);
+});
+
+test('floors go to the tiles that they touch, in metres of the tile', () => {
+  const [west, east] = mended({ floors: [[[-4, 1200], [6, 1200], [6, 1210]], [[20, 1200], [30, 1200], [30, 1210]]] });
+  assert.deepEqual(west.floors.map((r) => [...r]), [[996, 200, 1006, 200, 1006, 210]]);
+  assert.deepEqual(east.floors.map((r) => [...r]), [[-4, 200, 6, 200, 6, 210], [20, 200, 30, 200, 30, 210]]);
 });
 
 test('a site without these fields leaves the tiles as they were', () => {

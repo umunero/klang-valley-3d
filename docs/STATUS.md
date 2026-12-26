@@ -133,6 +133,8 @@ The next steps are in [NEXT.md](NEXT.md).
 - **The new inside of the MRT station Bukit Bintang** was looked at in hidden Chrome on the Surface, by day and by night, on "medium" and "lowest", from every escalator and out of a train, and
   somebody followed the guide in by Pintu D, out by Pintu F and out by Pintu C. One picture takes 6 to 9 ms there on "medium" (4 to 5 in the old station), about 2 ms on "lowest" as before.
   Not tried: real phones and tablets, Safari, Firefox. One cannot ride in the lift, and Pintu B is missing because it is not open.
+- **The passage between Pintu D and Lot 10** (new on 26 December 2026) was looked at in hidden Chrome in the cloud, by day and by night, on "medium" and "lowest", also through the cameras of four
+  real photos, and a robot followed the guide through it. How smooth it is was not measured: the cloud has no graphics chip. The part has about 120 triangles more than before.
 - The streets around Bukit Bintang were looked at in the built-in browser of one Mac, by day and by night, on "high" and "lowest", and a robot walked
   into all entrances and over the bridges. An imitated good phone
   is as smooth there as before (60 pictures a second); for the weak one see [devices.md](devices.md). Simplified: shop names hang on

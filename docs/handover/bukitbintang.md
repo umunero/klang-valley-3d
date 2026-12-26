@@ -841,14 +841,18 @@ roof of the gate, Coach's golden fields with the big screen, the two flat canopi
 From two photos of 2017 with two different cameras, each by its straight lines; the joints of the paving, 0.6 m apart, give the scale. Both say the same within
 0.2 m, and the people in the first one come out 1.62 to 1.70 m tall. Metres from the dark long wall of Pintu D (z -2.28 in the frame of `pintud.js`):
 
-| What | Real [M] | In the game (`bf80710`) |
-| --- | --- | --- |
-| Front of the high floor, on whose edge people sit | 2.4 to 2.6 | 1.5 |
-| Wall of Lot 10, straight along the whole opening | **7.3** | **3.9** |
-| Free way between them | 4.8 | 2.4 |
+| What | Real [M] | In the game until `bf80710` | Now |
+| --- | --- | --- | --- |
+| Front of the high floor, on whose edge people sit | 2.4 to 2.6 | 1.5 | 1.5 |
+| Wall of Lot 10, straight along the whole opening | **7.3** | **3.9** | **7.3** |
+| Free way between them | 4.8 | 2.4 | 5.8 |
 
-- The second photo of the owner agrees: its camera stood 6.4 m from Pintu D. In the game that place is inside Lot 10.
-- So 3.4 m are missing. It is the wall of Lot 10 that stands wrong, not Pintu D [G]: our wall is the outline of the map, and on the west side that outline is 3 to 6 m
+**Built on the same day**, after a simple plan that the owner approved ("Plan 6 OK, build it"): the wall and the round corner are `TURN` in `lot10.js`; `corners` in `shared/stations.js` puts the
+house of the map on the same line; `passage.js` lays the floor; `floors` keeps the footpath of the map out of it, which showed through the slabs from high up. `tests/lot10.test.js` checks it.
+The plan leaves Pintu D as it is, also its high floor.
+
+- The second photo of the owner agrees: its camera stood 6.4 m from Pintu D. In the game that place was inside Lot 10.
+- So 3.4 m were missing. It was the wall of Lot 10 that stood wrong, not Pintu D [G]: our wall was the outline of the map, and on the west side that outline is 3 to 6 m
   too far out as well (see the first row of "Lot 10" in places/bukitbintang.md).
 - The high floor has its four steps at **both** ends, also towards the monorail.
 - Ground: dark stone, 0.7 to 0.8 m wide along the house, up to 0.7 m before the high floor, and everywhere between the steps and the ramp; then pinkish granite in slabs of

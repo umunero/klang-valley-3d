@@ -9,6 +9,7 @@ import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, 
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { concourse, boards as inside } from './bukitbintang/concourse.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
+import { passage } from './bukitbintang/passage.js';
 import { pintuD } from './bukitbintang/pintud.js';
 import { room } from './bukitbintang/room.js';
 import { shell } from './bukitbintang/shell.js';
@@ -143,6 +144,7 @@ function* near(t) {
     if (i % 12 === 0) yield;
     shopSign(t, `shop${i}`, shop, parseInt(colours(i)[1].slice(1), 16));
   }
+  passage(t);
   for (const line of PAVING) {
     tactile(t, line);
     yield;

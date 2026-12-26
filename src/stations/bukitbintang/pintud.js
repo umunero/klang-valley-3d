@@ -1,7 +1,8 @@
 // Pintu D of the MRT station Bukit Bintang, before Lot 10, as the owner's two photos show it (26 December 2026): one long house of dark glass. Its
 // wide opening is in the long side and faces the mall. The floor lies higher than the pavement: people sit on its edge, and four steps lead up at
 // its ends. The door of the lift is in the end towards Pavilion, and a ramp leads up to it, round a corner. A lower roof of glass on steel beams
-// covers all that. Sizes are estimates from the photos, good to about half a metre. Not sure: the steps at the end towards the monorail.
+// covers all that. Sizes are estimates from the photos, good to about half a metre. Photos of 2017 show the steps at the end towards the monorail too.
+// The floor between it and the mall is in passage.js.
 // Nothing here needs three.js. x runs down the stairs (towards the monorail), z to the right (towards the road), so Lot 10 is at z < 0.
 // y = 0 is the high floor. The stairs and the escalator are there already, from -3.3 to 3.8, see `entrances` in transit/stations.js.
 
