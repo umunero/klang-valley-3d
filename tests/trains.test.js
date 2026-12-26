@@ -278,7 +278,7 @@ test('in the first and the last car neither the person nor the camera gets past 
     assert.ok(far >= Math.max(...doors) + 0.3, `${family}: the last door (${Math.max(...doors).toFixed(2)} m) can be reached and used, the limit is ${far.toFixed(2)} m`);
     // The camera, pushed far towards the end of the first and the last car.
     const eye = (car, x) => {
-      const c = { x, z: 0 }, game = { follow: { first: false, now: 1, far: 1, pitch: 0, yaw: 0, update() {} }, player: { x: -50, y: 0, z: 0, sit: 0, visible: true }, terrain: { at: () => 0 }, world: { underground: false }, camera: { position: c }, travel: { inside: 0 } };
+      const c = { x, z: 0 }, game = { follow: { first: false, now: 1, far: 1, pitch: 0, yaw: 0, update() {}, sees: () => true }, player: { x: -50, y: 0, z: 0, sit: 0, visible: true }, terrain: { at: () => 0 }, world: { underground: false }, camera: { position: c }, travel: { inside: 0 } };
       Ride.prototype.see.call({ game, line, look, car, camera: 0 }, 0.016, { x: 0, y: 0, z: 0, c: 1, s: 0 });
       return c.x;
     };
@@ -289,7 +289,7 @@ test('in the first and the last car neither the person nor the camera gets past 
     const open = { ...look, face: undefined };
     assert.equal(Ride.prototype.ends.call({ line, look: open, car: last })[1], half - look.nose * 0.62 - 0.42, `${family}: the old limit of the person`);
     const old = (car, x) => {
-      const c = { x, z: 0 }, game = { follow: { first: false, now: 1, far: 1, pitch: 0, yaw: 0, update() {} }, player: { x: -50, y: 0, z: 0, sit: 0, visible: true }, terrain: { at: () => 0 }, world: { underground: false }, camera: { position: c }, travel: { inside: 0 } };
+      const c = { x, z: 0 }, game = { follow: { first: false, now: 1, far: 1, pitch: 0, yaw: 0, update() {}, sees: () => true }, player: { x: -50, y: 0, z: 0, sit: 0, visible: true }, terrain: { at: () => 0 }, world: { underground: false }, camera: { position: c }, travel: { inside: 0 } };
       Ride.prototype.see.call({ game, line, look: open, car, camera: 0 }, 0.016, { x: 0, y: 0, z: 0, c: 1, s: 0 });
       return c.x;
     };

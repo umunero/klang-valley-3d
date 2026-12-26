@@ -163,7 +163,7 @@ const CITY = {
     for (const s of this.systems) s.update(dt);
     if (!this.busy) for (const h of this.hints) if (input.hit(h.key)) { h.run(); break; }
     if (!this.mode) {
-      player.visible = !follow.first && follow.now > 0.7;
+      player.visible = follow.sees();
       follow.update(dt, player.x, player.y, player.z, { solids: this.world.solids, high: player.high, ...this.view });
     }
     this.stations?.aside(dt, this.mode || follow.first ? null : this.camera.position, player);

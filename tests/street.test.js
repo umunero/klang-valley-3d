@@ -6,7 +6,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
-import { TALL } from '../src/life/avatar-dress.js';
+import { RATIO, TALL } from '../src/life/avatar-dress.js';
 import { Follow } from '../src/life/player.js';
 import { drawn } from './drawn.js';
 import { by, stations, terrain, world } from './jamek.js';
@@ -82,7 +82,7 @@ for (const [code, what] of [['AG7', 'raised, with stairs along the platforms and
       let steps = 0;
       walk(wayIn(s, exit, platform), {}, (eye, { x, y, z }, { camera }) => {
         camera.updateMatrixWorld();
-        head.set(x, y + TALL, z).project(camera); // 1 is the upper edge
+        head.set(x, y + TALL / RATIO, z).project(camera); // 1 is the upper edge
         if (++steps > 5 && head.y > 0.8) bad.push(`${head.y.toFixed(2)}, ${s.rooms.part(x, y, z)?.id ?? 'outside'}, ${(y - st.y).toFixed(1)} m from the rails up`);
       });
     }

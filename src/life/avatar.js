@@ -197,10 +197,10 @@ export function avatarMaterials(light, look, bones) {
 }
 
 export class Avatar {
-  // light: see peopleMaterials. look: the person to draw (LOOKS.traveller). plain: a simpler body for weak devices.
-  constructor(scene, light, { look = LOOKS.traveller, shadows = true, plain = false } = {}) {
+  // light: see peopleMaterials. look: the person to draw (LOOKS.traveller). plain: a simpler body for weak devices. size: how big, 1 for BUILT.
+  constructor(scene, light, { look = LOOKS.traveller, shadows = true, plain = false, size = (look.tall ?? BUILT) / BUILT } = {}) {
     this.look = look;
-    this.rig = new Rig(look.fig?.arm ?? 1, (look.tall ?? BUILT) / BUILT);
+    this.rig = new Rig(look.fig?.arm ?? 1, size);
     this.bones = { value: this.rig.matrices };
     const { body, shadow } = avatarMaterials(light, look, this.bones);
     const shape = buildShape(look, plain ? PLAIN : FINE);

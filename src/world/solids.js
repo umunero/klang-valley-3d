@@ -6,7 +6,9 @@ import { TILE } from '../../shared/geo.js';
 const STEP = KERB + 0.02; // up to a pavement: the road material draws it 2 cm higher than it is
 const OVER = 160; // a building belongs to the tile of its middle and can reach so far into the next one
 const STEEP = 0.7; // more than the steepest stairs
+const HOP = 0.6, SOFT = 1.2; // metres, see hurdle(): so much higher at most, and from so far away on
 const PARTS = new Float64Array(4 * 80); // see over()
+const share = (v) => Math.max(0, Math.min(1, v)); // see hurdle()
 
 // How far the corners in a list are from a place, at most. Each wall or floor has size numbers, with the x and z of a corner every
 // apart numbers.
@@ -21,16 +23,17 @@ function reach(x, z, list, size, corners, apart) {
 export class Solids {
   constructor(world) {
     this.world = world;
-    this.extras = new Set(); // stations and landmarks: { x, z, r, walls, floors, over }
+    this.extras = new Set(); // stations and landmarks: { x, z, r, walls, floors, over, low }
     this.pits = []; // openings in the ground: { x, z, c, s, x0, x1, w, r }
     this.version = 0; // counts what was added, so others notice it
   }
 
   // walls: x0, z0, x1, z1, bottom, top. floors: triangles as x, z, y three times. over: the walls above doors, which only
-  // the camera has to know: x0, z0, x1, z1, bottom. World positions. r: about how far they reach from x, z.
-  add(x, z, r, walls, floors = [], over = []) {
+  // the camera has to know: x0, z0, x1, z1, bottom. low: those of its walls it looks over, such as those of ticket machines: x0, z0, x1, z1,
+  // top. World positions. r: about how far they reach from x, z.
+  add(x, z, r, walls, floors = [], over = [], low = []) {
     r = Math.max(r, reach(x, z, walls, 6, 2, 2), reach(x, z, floors, 9, 3, 3), reach(x, z, over, 5, 2, 2));
-    const e = { x, z, r, walls: Float64Array.from(walls), floors: Float64Array.from(floors), over: Float64Array.from(over), on: true, since: ++this.version };
+    const e = { x, z, r, walls: Float64Array.from(walls), floors: Float64Array.from(floors), over: Float64Array.from(over), low: Float64Array.from(low), on: true, since: ++this.version };
     this.extras.add(e);
     return e;
   }
@@ -232,6 +235,26 @@ export class Solids {
       }
     }
     return top;
+  }
+
+  // How much higher the end of a line has to be, so that all of it passes over the low walls near it, but no more than HOP. That grows softly
+  // while the line comes closer to one: a camera at its end is over it before it gets there, and does not jump. r: as in sweep().
+  hurdle(x0, y0, z0, x1, y1, z1, r) {
+    const dx = x1 - x0, dz = z1 - z0, l = Math.hypot(dx, dz), steps = 10;
+    let most = 0;
+    for (const e of this.extras) {
+      const w = e.low;
+      if (!e.on || !w.length || Math.abs(e.x - x0) > e.r + l || Math.abs(e.z - z0) > e.r + l) continue;
+      for (let i = 0; i < w.length; i += 5) {
+        const ex = w[i + 2] - w[i], ez = w[i + 3] - w[i + 1], long = ex * ex + ez * ez, top = w[i + 4] + 0.05, here = share((y0 + 1.1 - top) * 2); // on a floor further up it is not low
+        for (let k = 1; k <= steps && here > 0; k++) {
+          const t = k / steps, x = x0 + dx * t - w[i], z = z0 + dz * t - w[i + 1], q = share((x * ex + z * ez) / long);
+          const near = share(1 - (Math.hypot(x - ex * q, z - ez * q) - r - l / steps / 2) / SOFT) * share((t * l - 0.3) * 2); // what is right beside the beginning is not in the way
+          most = Math.max(most, here * near * Math.min(HOP, y0 + (top - y0) / t - y1));
+        }
+      }
+    }
+    return most;
   }
 
   // How low the end of a line may be, so that all of it passes above the floors and stairs that lead there from the

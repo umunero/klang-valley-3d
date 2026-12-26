@@ -2,7 +2,7 @@
 
 import { clamp, ease, turnTo } from '../core/math.js';
 import { Avatar } from './avatar.js';
-import { LOOKS, SIZE, TALL } from './avatar-dress.js';
+import { LOOKS, RATIO, SIZE, TALL } from './avatar-dress.js';
 
 const WALK = 1.7, JOG = 3.7, SPRINT = 7.6;
 const RADIUS = 0.32;
@@ -17,7 +17,7 @@ export class Player {
   constructor(scene, materials, options) {
     this.spots = options?.spots;
     // Weak devices (no shadows) get the plain body
-    this.avatar = new Avatar(scene, materials.light, { look: LOOKS.traveller, shadows: options?.shadows ?? true, plain: options?.plain ?? options?.shadows === false });
+    this.avatar = new Avatar(scene, materials.light, { look: LOOKS.traveller, size: SIZE, shadows: options?.shadows ?? true, plain: options?.plain ?? options?.shadows === false });
     this.x = this.z = this.y = 0;
     this.vx = this.vz = this.vy = 0;
     this.turn = 0; // direction the body faces
@@ -29,7 +29,8 @@ export class Player {
     this.high = 0; // metres above the ground, after a jump
     this.up = 0; // how far a pavement lifts the feet above the floor below it
     this.dt = undefined; // the step of the game at this picture, set by the game before it draws (without it the avatar takes the clock)
-    this.railX = this.railZ = undefined; // in a train: the nearest point of the rail above, seen from the body (x ahead, z to the right); the train code may set it
+    // In a train: the nearest point of the rail above, seen from the body (x ahead, z to the right), the nearest strap and the nearest pole. The train code sets them.
+    this.railX = this.railZ = this.strapX = this.strapY = this.strapZ = this.poleX = this.poleZ = undefined;
     this.visible = true;
   }
 
@@ -123,19 +124,22 @@ export class Player {
   }
 }
 
+// Everything is RATIO times as big beside the avatar as in real life, see avatar-dress.js. `far`, and what update() is told about its height and
+// its distance, is meant for real life: the camera itself is that much lower and closer.
 export class Follow {
   constructor(camera) {
     this.camera = camera;
     this.yaw = 0;
     this.pitch = -0.12;
     this.far = 4.6; // distance the player chose
-    this.now = 4.6;
-    this.want = 4.6; // as far as it would like to be here
+    this.now = 4.6 / RATIO; // so far away it is
+    this.want = 4.6 / RATIO; // as far as it would like to be here
     this.free = false; // not in a train, in the last picture
     this.room = Infinity; // from the player's feet up to where the ceiling stops the camera
     this.up = 0; // and up to where it was in the last picture
     this.lift = 0; // how much of their jump it does not follow
-    this.side = SIDE; // so far to the right of them it stands
+    this.hop = 0; // so much higher it stands to look over something low, such as a ticket machine
+    this.side = SIDE / RATIO; // so far to the right of them it stands
     this.lean = 1; // it looks past their shoulder there. 0: from their head, to come around a wall on that side
     this.first = false; // looking through the eyes
     this.speed = 0.0024;
@@ -156,6 +160,11 @@ export class Follow {
     }
   }
 
+  // Is it far enough away to see the player, and not only their back?
+  sees(least = 0.7) {
+    return !this.first && this.now > least / RATIO;
+  }
+
   // Looks at a point, from behind, and moves closer when a wall is in the way. roof: how high it may go. rooms: knows
   // what is at every place, for example another ceiling above the camera than above the player. high: how high they jump just now.
   update(dt, x, y, z, { height = 1.55, max = Infinity, solids, roof = Infinity, rooms = null, side = SIDE, floor = -Infinity, sides = null, high = 0 } = {}) {
@@ -168,23 +177,28 @@ export class Follow {
       this.now = 0;
       return;
     }
+    height /= RATIO;
     // From room to room softly: how far it wants to be, and below another ceiling. Into a train and out of it at once.
-    const long = Math.min(this.far, max), soft = this.free && !!solids, want = (this.want = soft ? ease(this.want, long, 5, dt) : long);
+    const long = Math.min(this.far, max) / RATIO, soft = this.free && !!solids, want = (this.want = soft ? ease(this.want, long, 5, dt) : long);
     this.free = !!solids;
     // In a jump it stays almost where it is: one sees the jump, and does not come above the lower edge of a door with it.
     this.lift = soft ? ease(this.lift, Math.min(high, 1), 12, dt) : 0;
     y -= this.lift;
-    const close = clamp(1 - (want - 2) / 10, 0, 1);
-    const ty = y + height + 0.05 * want, rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
+    const close = clamp(1 - (want * RATIO - 2) / 10, 0, 1);
+    let ty = y + height + 0.05 * want;
+    const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     // Beside the player, as far as there is room: they can come closer to a wall than that.
     let aside = this.side * close;
     if (solids) aside *= solids.sweep(x, ty, z, x + rx * aside, ty, z + rz * aside, ROOM + 0.01);
     const ex = x + rx * aside - dx * want, ez = z + rz * aside - dz * want;
+    // Over what is low, such as a ticket machine, it looks at their head.
+    const hop = solids ? solids.hurdle(x, y + height, z, ex, ty - dy * want, ez, ROOM) : 0;
+    ty += this.hop = soft ? ease(this.hop, hop, 14, dt) : hop;
     // Above the stairs behind them, and the floor these come from, as in the open above the ground.
     const up = Math.max(ty - dy * want, solids ? solids.over(x, ty, z, ex, ez, y) : -Infinity);
     // Not above the ceiling there, nor so high that the wall above a door is in between. What lies behind a wall does not count.
     const reach = rooms && solids ? solids.sweep(x, ty, z, ex, ty, ez, ROOM) : 1, here = rooms?.place(x + (ex - x) * reach, z + (ez - z) * reach, y);
-    this.side = ease(this.side, here?.rail ? 0 : side, 4, dt);
+    this.side = ease(this.side, here?.rail ? 0 : side / RATIO, 4, dt);
     const lid = here && here.ceiling < Infinity ? here.ceiling - UNDER : roof, door = solids ? Math.max(y + LOW, solids.under(x, ty, z, ex, ez, y)) : Infinity, top = Math.min(lid, door);
     // Softly from where it is, but never through what is above it. Outside, beside the roof over the player, nothing is.
     const most = Math.min(here?.outside ? Infinity : lid, door) + UNDER / 2;

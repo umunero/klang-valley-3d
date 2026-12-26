@@ -3,9 +3,9 @@
 
 import { clamp, ease, smooth, turnTo } from '../core/math.js';
 import { Hall } from '../stations/hall.js';
-import { TALL } from '../life/avatar-dress.js';
+import { RATIO, TALL } from '../life/avatar-dress.js';
 import { FLOOR, toWorld } from '../../shared/station.js';
-import { CEIL, DECK, LOOKS, layoutOf, seatsOf } from './cars.js';
+import { CEIL, DECK, LOOKS, RAIL, holdsOf, layoutOf, seatsOf } from './cars.js';
 import { OnFoot } from './onfoot.js';
 import { platformNo } from './passage.js';
 
@@ -154,7 +154,7 @@ export class Travel {
     game.player.place(x, edge.y + FLOOR, z, game.player.turn);
     this.room = s.kind === 'under' ? s : null;
     game.world.underground = s.kind === 'under';
-    game.follow.now = Math.min(game.follow.now, 2.5);
+    game.follow.now = Math.min(game.follow.now, 2.5 / RATIO);
     if (game.follow.first !== ride.wasFirst && ride.camera !== 1) game.follow.first = false;
     game.onAlight?.(s);
   }
@@ -452,6 +452,7 @@ export class Ride {
     this.look = LOOKS[line.family];
     this.doors = layoutOf(line).doors; // of one car
     this.seats = [seatsOf(line, false), seatsOf(line, true)]; // of a car in the middle, and of one at the end
+    this.holds = [holdsOf(line, false), holdsOf(line, true)];
     this.place = { x: 0, z: 0 };
     if (!this.wasFirst) this.aim = (this.car - (line.cars - 1) / 2) * line.carLen + this.x > 0 ? Math.PI : 0;
   }
@@ -566,10 +567,7 @@ export class Ride {
     player.gait(dt, (player.speed = Math.hypot(this.vx, this.vz)));
     player.sit = ease(player.sit, this.sitting ? 1 : 0, 9, dt);
     player.air = 0;
-    // where the rail above is, seen from the body: the avatar holds on with the hand on that side
-    const rail = (this.z < 0 ? -0.52 : 0.52) - this.z;
-    player.railX = rail * Math.sin(this.face);
-    player.railZ = rail * Math.cos(this.face);
+    this.reach(player);
 
     if (input.hit('view')) this.camera = (this.camera + 1) % 3;
     this.see(dt, q);
@@ -577,6 +575,30 @@ export class Ride {
     // Out of the open door
     if (t.stop && t.doors > OPEN && this.z * t.stop.side > line.width / 2 + 0.08) return void this.travel.leave(this, player.x, player.z);
     this.hints(t);
+  }
+
+  // What the avatar can hold on to, seen from the body, x ahead and z to the right: the rail above, the nearest strap that hangs from it, and
+  // the nearest pole. Which of them a hand gets to, rig.js knows.
+  reach(player) {
+    const { x, z, face, car, line } = this, first = car === 0, { straps, high, poles } = this.holds[first || car === line.cars - 1 ? 1 : 0];
+    const c = Math.cos(face), s = Math.sin(face), rail = (z < 0 ? -RAIL : RAIL) - z;
+    player.railX = rail * s;
+    player.railZ = rail * c;
+    let along = 99, least = Infinity;
+    for (const at of straps) {
+      const d = (first ? -at : at) - x; // the first car has its nose the other way
+      if (Math.abs(d) < Math.abs(along)) along = d;
+    }
+    player.strapX = along * c + rail * s;
+    player.strapY = high;
+    player.strapZ = rail * c - along * s;
+    for (let i = 0; i < poles.length; i += 2) {
+      const dx = poles[i] - x, dz = poles[i + 1] - z, ahead = dx * c + dz * s, right = dz * c - dx * s, d = Math.hypot(ahead - 0.2, right);
+      if (d >= least) continue;
+      least = d;
+      player.poleX = ahead;
+      player.poleZ = right;
+    }
   }
 
   // The nearest open door, as seen from inside.
@@ -671,8 +693,8 @@ export class Ride {
     }
     const eyes = this.camera === 1;
     follow.first = eyes;
-    player.visible = !eyes && follow.now > 0.55;
-    const high = 1.52 - 0.4 * player.sit;
+    player.visible = follow.sees(0.55);
+    const high = 1.52 - (0.4 - 0.43 * (RATIO - 1)) * player.sit; // a seat is 0.43 m high, also for somebody smaller
     follow.update(dt, player.x, player.y, player.z, { height: high, max: 2.3, side: 0.25, roof: player.y + CEIL - DECK - 0.14 });
     if (eyes) return;
     // Keep the camera inside the car.
@@ -688,6 +710,6 @@ export class Ride {
     if (this.car === 0) lx = Math.max(lx, -end);
     c.x = q.x + q.c * lx - q.s * lz;
     c.z = q.z + q.s * lx + q.c * lz;
-    if (Math.hypot(c.x - player.x, c.z - player.z) < 0.5) player.visible = false;
+    if (Math.hypot(c.x - player.x, c.z - player.z) < 0.5 / RATIO) player.visible = false;
   }
 }

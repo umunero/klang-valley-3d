@@ -19,7 +19,7 @@ import * as jamek from './jamekrooms.js';
 import * as walks from './walks/rooms.js';
 import { doorsOf } from './network.js';
 import { passages } from './passage.js';
-import { ROOF, Rooms, roofFrom, roomsOf, waysOut } from './rooms.js';
+import { ROOF, Rooms, roofFrom, roomsOf, stairRoofFrom, waysOut } from './rooms.js';
 import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
 import { HALF, LANE as WAY, MACHINES, RAIL, SHOP, THICK, doorOf, endsOf, gatesOf, passes, shopAt, ticketsOf, turnsBetween } from './turns.js';
 
@@ -276,7 +276,7 @@ export class Stations {
     const own = this.ready && !this.quality.plain && roomOf(s)?.surfaces ? new Build() : b;
     b.move = g.move = own.move = this.frame(st);
     // boards, rooms: the station's own boards, those that hang only in its rooms below ground have a picture of their own
-    const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], move: b.move, st };
+    const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], low: [], move: b.move, st };
     s.stands = []; // what people walk around in the ticket hall
     s.plan = null;
     tools.wall = (x0, z0, x1, z1, lo, hi) => tools.walls.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo, st.y + hi);
@@ -323,7 +323,7 @@ export class Stations {
     const pane = this.put(s, 'inner', yield* meshing(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
     yield;
-    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over));
+    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over, tools.low));
     this.platformDoors(s, group);
     if (own !== b) this.dress(s);
   }
@@ -1001,7 +1001,7 @@ function slopingRoof(b, s, x0, x1, y0, y1, z, o) {
 // The roof over the stairs of a station on the ground: from where to where, and how high the steps are there. It goes from the
 // hall to a little below the roof of the platform.
 function stairRoof(L, q) {
-  const far = Math.sign(q.u1) * (roofFrom(L) + 0.3), h = (u) => FLOOR + ((q.u1 - u) / (q.u1 - q.u0)) * (L.hall.y - FLOOR);
+  const far = Math.sign(q.u1) * stairRoofFrom(L), h = (u) => FLOOR + ((q.u1 - u) / (q.u1 - q.u0)) * (L.hall.y - FLOOR);
   const [x0, x1] = [q.u0, far].sort((p, r) => p - r);
   return { x0, x1, y0: h(x0), y1: h(x1), far, h };
 }
@@ -1639,7 +1639,10 @@ function* hallInside(t) {
     yield;
     const { from, to, front, back } = SHOP, [u, v] = at(k * back, (from + to) / 2), [u2, v2] = at(k * (back - 1), (from + to) / 2);
     yield* part({ ...t, hall: false }, look.tickets, [u, y, v], [u2 - u, v2 - v], { wide: to - from, deep: back - front }, (color) => shop(t, at, k, color));
-    for (const [a, c, d, e] of [[u0, v0, u1, v0], [u1, v0, u1, v1], [u1, v1, u0, v1], [u0, v1, u0, v0]]) t.wall(a, c, d, e, y - 0.2, y + 1.8);
+    for (const [a, c, d, e] of [[u0, v0, u1, v0], [u1, v0, u1, v1], [u1, v1, u0, v1], [u0, v1, u0, v0]]) {
+      t.wall(a, c, d, e, y - 0.2, y + 1.8);
+      t.low.push(...toWorld(s.st, a, c), ...toWorld(s.st, d, e), s.st.y + y + 1.8);
+    }
   }
   t.hall = false;
 }

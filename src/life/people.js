@@ -3,6 +3,7 @@
 
 import * as THREE from 'three';
 import { tune } from '../world/shade.js';
+import { RATIO } from './avatar-dress.js';
 
 const SKIN = 0, HAIR = 1, TOP = 2, BOTTOM = 3, SHOE = 4, DARK = 5, WHITE = 6, BAG = 7;
 const ROOT = 0, HEAD = 1, ARM_L = 2, HAND_L = 3, ARM_R = 4, HAND_R = 5, LEG_L = 6, FOOT_L = 7, LEG_R = 8, FOOT_R = 9;
@@ -233,6 +234,8 @@ vec3 pose(vec3 p, bool place) {
     p.y += abs(cos(t)) * go * mix(0.035, 0.09, run) - go * mix(0.03, 0.075, run);
     p.y -= sit * 0.44;
     p.y += (1.0 - go) * (1.0 - sit) * sin(uTime * 1.7 + iAt.x) * 0.004 * step(0.8, p.y);
+    p *= ${(1 / RATIO).toFixed(4)}; // as small beside everything as the avatar, but on a seat of the same height
+    p.y += sit * ${(0.46 * (1 - 1 / RATIO)).toFixed(4)};
   }
   float c = cos(iAt.w), s = sin(iAt.w);
   return vec3(p.x * c - p.z * s, p.y, p.z * c + p.x * s);
