@@ -122,6 +122,51 @@ for (const platform of [0, 1]) {
   });
 }
 
+test('on the way of the guide through the hall nothing stands that somebody bumps into', () => {
+  s.world.underground = true;
+  const bad = new Set();
+  for (const goal of Object.keys(passage.plan.goals)) for (const p of passage.points) {
+    const q = passage.points[passage.to(goal).next[p.i]];
+    if (q && Math.abs(p.y - q.y) < 0.1 && solids.sweep(p.x, p.y + 0.9, p.z, q.x, q.y + 0.9, q.z, 0.28) < 1) bad.add(`${p.id} (${where(p)}) to ${q.id} (${where(q)})`);
+  }
+  assert.deepEqual([...bad], []);
+});
+
+// Nobody walks along a line. These sway by some 13 degrees, always in the same way, so the test is the same every time.
+test('who does not walk quite straight is not sent back and forth, and arrives', async () => {
+  let seed = 3, back = 0, walks = 0;
+  const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647, dt = 1 / 15;
+  for (const [exit, e] of s.exits.entries()) for (const platform of [0, 1]) for (const door of [undefined, 1, 8, 14]) {
+    const out = door !== undefined, from = out ? beside(platform, door) : street(e, 4), game = play(from, [], city), { guide, player, travel } = game;
+    const done = out ? () => Math.hypot(player.x - e.sx, player.z - e.sz) < 3 && Math.abs(player.y - terrain.at(player.x, player.z)) < 0.3 : () => travel.at?.on && travel.at.platform === platform;
+    s.world.underground = out;
+    if (out) travel.room = s;
+    travel.update(dt);
+    guide.start(legsOf(s, exit, platform, out));
+    let sway = 0, last = null, n = 0;
+    const shown = new Set();
+    for (; n < 200 / dt; n++) {
+      travel.update(dt);
+      await null;
+      await null;
+      guide.update(dt);
+      if (done()) break;
+      const { target } = guide, d = Math.hypot(target.x - player.x, target.z - player.z);
+      if (target !== last && passage.points.includes(target)) {
+        if (shown.has(target) && passage.points.includes(last)) back++;
+        shown.add(target);
+      }
+      last = target;
+      sway += (((random() * 2 - 1) * 0.5) / Math.sqrt(dt) - sway * 0.8) * dt;
+      player.walk(dt, { x: 0, y: d > 0.1 ? 0.5 : 0 }, Math.atan2(player.x - target.x, player.z - target.z) + (d > 1 ? sway : 0), { solids, limit: game.limit });
+      travel.after();
+    }
+    assert.ok(n < 200 / dt, `Pintu ${e.name}, platform ${2 - platform}, ${out ? `out from door ${door}` : 'in'}: does not arrive, ${where(player)}: ${guide.text}`);
+    walks++;
+  }
+  assert.ok(back < walks, `${back} times back to an earlier point in ${walks} walks`);
+});
+
 // Somebody who is in the station already and wants a train there.
 const onto = (platform) => { const { legs, ...rest } = legsOf(s, 0, platform, false); return { ...rest, legs: legs.slice(1) }; };
 const there = (platform) => ({ travel, guide }) => travel.at?.on && travel.at.platform === platform && guide.leg.kind === 'wait' && guide.away(guide.target) < 0.5;
