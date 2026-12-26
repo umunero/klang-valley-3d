@@ -138,7 +138,8 @@ function build([st]) {
   });
 
   // The ways to the street, each in a frame of its own: from its mouth in the wall of the hall up. People go up on the escalator where there
-  // is one, and come in on the stairs or on the one that runs down.
+  // is one, and come in on the stairs or on the one that runs down. Pintu C has stairs of their own besides: nobody is led there from the hall,
+  // but who is on them goes on up.
   const names = st.exits.map((e) => e.name);
   for (const { name, dir: [a, c], up, down, stairs, foot = FOOT, landing: [rise, rest] = [4, 0] } of EXITS) {
     const i = names.indexOf(name), more = goals[`o${i}`], o = `o${i}${more ? 's' : ''}`, runs = [up, down, stairs].filter(Boolean), [u, v] = [0, 1].map((k) => runs.reduce((sum, p) => sum + p[k] / runs.length, 0));
@@ -149,10 +150,9 @@ function build([st]) {
     points[`${o}2`] = [f, from - (go === come ? 0.6 : 0), come, mid];
     if (up && foot < FOOT) boxes.push([...order(u, u - a * (FOOT - foot)), ...order(v - wide, v + wide)]); // they lead along the hall
     links.push([`${o}0`, `${o}1`]);
-    hall.push(`${o}0`, `${o}2`);
+    hall.push(`${o}2`);
     parts.push({ id: 'out', exit: i, f, home: 0, u0: 0, u1: end + rest, v0: -wide, v1: wide, along: 'u', foot, head: end, y: mid, y2: mid + rise, high: OVER, deep: true, unpaid: true, at: [`${o}0`, `${o}1`, `${o}2`] });
-    if (more) more.push(`${o}1`); // a second way to the same place in the street: people come in by the first one
-    else goals[o] = [`${o}1`];
+    if (more) { more.push(`${o}1`); oneWay.push([`${o}0`, `${o}2`]); } else { goals[o] = [`${o}1`]; hall.push(`${o}0`); }
     starts[`o${i}`] ??= `${o}2`;
   }
 
