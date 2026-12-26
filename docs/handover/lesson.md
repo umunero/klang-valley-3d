@@ -1,7 +1,7 @@
 # The lesson and the guide: what is open
 
 26 December 2026. From the session on the PC that put the ticket machines before the gates, see [ticket-machines.md](ticket-machines.md). The owner
-goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 1 to 4 and 8 to 10 are
+goes on with Claude in the cloud, so **this page holds everything that session knew and did not do.** Points 1 to 5 and 8 to 10 are
 done since then, nothing else is begun, and nothing is an order: what comes first stands in [NEXT.md](../NEXT.md). None of it is an issue on GitHub yet.
 
 | | What | How big | Also on `main`? |
@@ -10,7 +10,7 @@ done since then, nothing else is begun, and nothing is an order: what comes firs
 | 2 | "Wrong train" after a missed stop | **done** | yes |
 | 3 | "Buy the token" where there is no token | **done** | yes |
 | 4 | Just off the train, the lesson shows an old step for a moment | **done** | yes |
-| [5](#5-who-starts-the-guide-in-the-hall-passes-no-machine) | Who starts the guide in the hall passes no machine | small | needs this branch |
+| 5 | Who starts the guide in the hall passes no machine | **done** | needs this branch |
 | [6](#6-between-kl-sentral-and-muzium-negara-the-arrow-does-not-stop-at-a-machine) | Between KL Sentral and Muzium Negara the arrow does not stop at a machine | small | needs this branch |
 | [7](#7-halls-below-ground-the-lesson-is-ahead-of-the-person) | Halls below ground: the lesson is ahead of the person | big | yes, but only here the arrow can stop at a machine |
 | 8 | The practice trip can take another way than the lesson | **done** | yes |
@@ -39,16 +39,6 @@ something new is on the screen. Points 4, 8 and 9 were found with it, points 6 a
 - When Chrome dies, for example because the memory is full, the tool ends with "Chrome is gone." It does not wait for ever.
 
 ## The faults
-
-### 5. Who starts the guide in the hall passes no machine
-
-**What one sees:** one stands in the hall before the gates and plans a trip on the map. The arrow leads straight through the gates, and no word about a token
-comes. From the street it is right. Tried at Wawasan (KJ33), Miharja (AG12) and Sri Rampai (KJ4).
-
-**Where:** `through()` in `guide.js` takes `stations.across()` for everybody who is inside already. `wayIn()` in `stations.js` is the way over a machine.
-
-**Done when** the way goes over a machine for whoever stands before the gates and has to pay (`pays()`), and never for whoever stands behind them, with a test
-for both.
 
 ### 6. Between KL Sentral and Muzium Negara the arrow does not stop at a machine
 

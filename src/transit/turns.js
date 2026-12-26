@@ -44,6 +44,12 @@ export function ticketsOf(s) {
 // The door of an exit: the place of its machines if there are some, else only the gates.
 export const doorOf = (s, exit) => [...ticketsOf(s), ...gatesOf(s)].find(({ exits }) => exits.includes(exit));
 
+// The place of the machines for somebody at u, v between a door and its gates, still outside them. Else undefined.
+export const shopAt = (s, u, v) => ticketsOf(s).find(({ at }) => {
+  const [u0, v0] = at(-RAIL, -0.5), [u1, v1] = at(RAIL, GATES - HALF);
+  return (u - u0) * (u - u1) < 0 && (v - v0) * (v - v1) < 0;
+});
+
 const around = ([u0, v0], [u1, v1]) => [Math.min(u0, u1), Math.max(u0, u1), Math.min(v0, v1), Math.max(v0, v1)];
 const apart = ([a0, a1, c0, c1], [b0, b1, d0, d1]) => Math.hypot(Math.max(0, b0 - a1, a0 - b1), Math.max(0, d0 - c1, c0 - d1));
 

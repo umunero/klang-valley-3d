@@ -239,6 +239,60 @@ for (const code of ['KJ33', 'AG12', 'KG09', 'AG7', 'KJ14']) {
   });
 }
 
+// ---------- the guide starts in the hall ----------
+
+// Somebody who stands in a hall when the guide starts: a metres along the wall from the middle of the door and d metres into the hall.
+function inHall(s, exit, platform, [a, d], more = {}) {
+  const door = doorOf(s, exit), [x, z] = toWorld(s.st, ...door.at(a, d)), seen = [], { each, ...rest } = more;
+  const { back } = led(s, legsOf(s, exit, platform, false), { x, y: s.st.y + s.L.hall.y, z }, (game) => {
+    const { target, text } = game.guide;
+    seen.push({ text, sold: target.tickets, to: from(door, own(s, target)), at: from(door, own(s, game.player)) });
+    each?.(seen.at(-1));
+    return game.travel.at?.on && game.travel.at.platform === platform;
+  }, rest);
+  return { seen, back };
+}
+const HALLS = [['KJ33', 0], ['AG12', 1], ['KJ4', 0], ['KJ31', 0], ['KG09', 0], ['MR5', 1], ['AG7', 0], ['AG7', 1], ['KJ14', 0], ['KJ15', 1], ['AG8', 0]];
+const PLACES = [[0, 0.3], [-1.2, 0.5], [1.2, 0.5], [0, 1.2]];
+const eachHall = (run) => {
+  for (const [code, platform] of HALLS) {
+    const s = built(code), stop = s.edges.find((q) => q.platform === platform && q.stops.length).stops[0];
+    for (const exit of s.exits.keys()) if (!s.passage || s.passage.suits(s.st, exit, stop)) run(s, exit, platform, `${code}, exit ${exit}, platform ${platform}`);
+  }
+};
+
+test('whoever starts the guide before the gates is led to a machine first, then on to the train', () => {
+  eachHall((s, exit, platform, where) => {
+    for (const place of PLACES) {
+      const { seen, back } = inHall(s, exit, platform, place), what = `${where}, from ${place}`;
+      assert.ok(atMachine(seen[0]), `${what}: the arrow leads to ${seen[0].to.map((n) => n.toFixed(1))}`);
+      assert.match(seen[0].text, BUY, what);
+      assert.ok(Math.min(...seen.filter(atMachine).map(({ to, at }) => Math.hypot(to[0] - at[0], to[1] - at[1]))) < 0.95, `${what}: they do not get there`);
+      assert.equal(back, 0, `${what}: back to an earlier point`);
+      assert.doesNotMatch(seen.at(-1).text, BUY, what);
+    }
+  });
+});
+
+test('whoever starts it behind the gates never hears of a machine', () => {
+  eachHall((s, exit, platform, where) => {
+    for (const place of [[0.75, 3.6], [-0.75, 3.6], [0, 4.2]]) {
+      const { seen } = inHall(s, exit, platform, place);
+      for (const { text, to, sold } of seen) assert.ok(!BUY.test(text) && !sold, `${where}, from ${place}: "${text}", to ${to.map((n) => n.toFixed(1))}`);
+    }
+  });
+});
+
+test('started before the gates with a card or a ticket the arrow leads straight through them, and on a practice trip it waits at the machine', () => {
+  eachHall((s, exit, platform, where) => {
+    const { seen } = inHall(s, exit, platform, PLACES[0], { unpaid: () => false });
+    assert.ok(seen.every(({ text }) => !BUY.test(text)), where);
+    let stood = 0, paid = false;
+    inHall(s, exit, platform, PLACES[0], { unpaid: () => !paid, each: (q) => { if (atMachine(q) && Math.hypot(q.to[0] - q.at[0], q.to[1] - q.at[1]) < 0.5 && ++stood > 60) paid = true; } });
+    assert.ok(stood > 60, `${where}: the arrow went on after ${stood} pictures`);
+  });
+});
+
 test('as soon as they have a ticket the arrow goes on, also when they stand a step beside the machine, and the guide does not tell them to buy one any more', () => {
   for (const code of ['KJ33', 'AG12', 'KG09', 'AG7', 'KJ14']) {
     const s = built(code);

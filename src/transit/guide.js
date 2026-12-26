@@ -494,7 +494,9 @@ export class Guide {
     }
     // On a practice trip they buy their ticket first. But the gates are open: whoever goes on into them is led on.
     const { points: list } = path, owes = this.game.unpaid?.(), shop = owes ? list.findIndex(sells) : -1;
-    for (let i = from; i < list.length && (!low || list[i].low); i++) {
+    // Before the gates nothing behind the lane counts: stairs can be closer than the machine, but there are the railings in between.
+    const gate = off < Infinity || list[0].tickets ? list.findIndex(sells) : -1, end = gate >= path.i ? Math.min(gate + 2, list.length) : list.length;
+    for (let i = from; i < end && (!low || list[i].low); i++) {
       const d = this.beside(list, i);
       if (d >= off - (path.i <= shop && i > shop ? GONE : 0.1)) continue;
       path.i = i;
@@ -533,6 +535,17 @@ export class Guide {
     if (!this.shop()) return null;
     const point = this.lead(this.path.key);
     return this.shop() ? point : null;
+  }
+
+  // The same for somebody who starts the guide there, between a door and its gates: they have no way yet. Else null.
+  startShop(at) {
+    const { station, part, passage } = at, { stations, player } = this.game, s = stations?.list[station];
+    if (this.path || !s || s.kind === 'under' || part.deep || !this.pays(station) || Math.abs(player.y - s.st.y - s.L.hall.y) > 0.5) return null;
+    const { st } = s, dx = player.x - st.x, dz = player.z - st.z, shop = stations.shop(s, { u: dx * st.tx + dz * st.tz, v: dz * st.tx - dx * st.tz });
+    if (!shop) return null;
+    // Behind the gates walkOn() goes on. Until then these points are for the arrows on the floor and the metres that are left.
+    const goal = this.inside(at), { x, y, z } = shop.points[1], rest = passage.chain(passage.first(part, goal, x, y, z), goal);
+    return this.lead(`shop ${station}`, () => [...shop.points, ...rest.map((p) => ({ x: p.x, y: p.y, z: p.z, near: 1.2 }))]);
   }
 
   // Where the way on foot through joined stations has to lead: a platform or a way out.
@@ -633,6 +646,8 @@ export class Guide {
     // Beside the stairs from the street their top lies behind a wall: first around its end to their foot. Only from there up.
     const low = at.street && !at.exit && !(path && !path.points[path.i].low && stations.descent(x, y, z, BEFORE));
     const point = this.lead(key, () => {
+      const shop = hall && this.pays(station) ? stations.shop(s, at) : null;
+      if (shop) return [...shop.points, ...stations.across(s, shop, to).slice(1)];
       if (at.platform || hall) return stations.across(s, at, to);
       const way = this.pays(station) ? stations.wayIn(s, i, to) : stations.way(s, i, to), corner = low && this.corner(s.exits[i], player);
       return corner ? [corner, ...way] : way;
@@ -694,7 +709,7 @@ export class Guide {
   aim(at) {
     const leg = this.leg;
     if (leg.kind === 'ride' || at.ride) return null;
-    const on = at.part ? (this.toShop() ?? this.walkOn(at)) : null;
+    const on = at.part ? (this.toShop() ?? this.startShop(at) ?? this.walkOn(at)) : null;
     if (on) return on;
     // From a bridge or stairs down to their foot, or in where the train is.
     if (at.exit) {

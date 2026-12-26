@@ -20,7 +20,7 @@ import { doorsOf } from './network.js';
 import { passages } from './passage.js';
 import { ROOF, Rooms, roofFrom, roomsOf, waysOut } from './rooms.js';
 import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
-import { HALF, LANE as WAY, MACHINES, RAIL, SHOP, THICK, doorOf, endsOf, gatesOf, passes, ticketsOf, turnsBetween } from './turns.js';
+import { HALF, LANE as WAY, MACHINES, RAIL, SHOP, THICK, doorOf, endsOf, gatesOf, passes, shopAt, ticketsOf, turnsBetween } from './turns.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
@@ -473,6 +473,15 @@ export class Stations {
     const { st, L } = s, way = this.way(s, exit, platform), { stand } = doorOf(s, s.exits[exit]);
     if (stand) way[this.approach(s, exit).length] = { ...spot(st, ...stand, st.y + L.hall.y, 0.3), tickets: true };
     return way;
+  }
+
+  // The same for somebody who is in the hall already, at u, v: to the machine and through the lane beside it. Null where they do not stand
+  // between a door and its gates.
+  shop(s, { u, v }) {
+    const door = shopAt(s, u, v), y = s.st.y + s.L.hall.y;
+    if (!door) return null;
+    const [a, b] = door.at(door.k * WAY, 3.7);
+    return { points: [{ ...spot(s.st, ...door.stand, y, 0.3), tickets: true }, spot(s.st, a, b, y, 0.3)], u: a, v: b };
   }
 
   // Through the ticket hall from point to point, [u, v, near]. If a station or a line has put something in the way: around it, from the
