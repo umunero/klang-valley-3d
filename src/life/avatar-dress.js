@@ -240,7 +240,7 @@ export function buildShape(look, level = 0) {
   return m.done();
 }
 
-// So many times as big as in real life everything is beside the avatar. The owner, 26 December 2026: "the ratio on the station should be bigger
+// So many times as big as in real life everything is beside the avatar. The owner, 27 December 2026: "the ratio on the station should be bigger
 // than a human". Stations, trains and streets keep the metres of the map, or they would not fit each other any more. So he and the camera
 // behind him are that much smaller: in the picture he is as big as before, and all the rest is bigger.
 export const RATIO = 1.2;

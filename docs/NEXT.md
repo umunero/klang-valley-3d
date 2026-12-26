@@ -40,12 +40,11 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
 > - **Third answer, the same day: "mrt station is good".** So the station is right, inside too. Build nothing new there without a word of the owner.
 > - **Open: does it go into `main`?** That is the owner's decision, nobody has said yes yet.
-> - With it came a question: "but the size, is the avatar very tall?" He was offered smaller (A) or the camera further back (B), and the owner answered: **"A, but the station should be more
->   bigger right?"** A is built, he is 1.69 m now, not 1.77 m: [How tall he looks](handover/avatar.md#how-tall-he-looks). The station has its real size already:
->   [Is it big enough?](places/bukitbintang-mrt.md#is-it-big-enough) **Open: the camera further back as well**, so that it looks as big as it is. The owner decides.
-> - **Everything lies together on the branch `main-q0kjph`:** the parts from all three devices (`bukitbintang-mrt`), the two repairs above, and since 26 December also the newest `main` with the
->   ticket machines before the gates (pull request 66). The arrow stops at the machines of the new hall, too. All 1,434 tests pass, the build is
->   good. Begin there, not at `main`.
+> - With it came a question: "but the size, is the avatar very tall?" He is 1.69 m now, not 1.77 m. Then the owner said: **"no i think the ratio on the station should be bigger than a human"**.
+>   So everything is 1.2 times as big beside the avatar now, in the whole game. The metres of the station stay, he and the camera behind him are smaller:
+>   [How tall he looks](handover/avatar.md#how-tall-he-looks). **Open: is it big enough for the owner now?** One number changes it, `RATIO` in `src/life/avatar-dress.js`.
+> - **Everything lies together on the branch `main-q0kjph`:** the parts from all three devices (`bukitbintang-mrt`), the repairs above, and the newest `main` with the ticket machines before the
+>   gates (pull request 66) and the guide (63). The arrow stops at the machines of the new hall, too. All 1,606 tests pass, the build is good. Begin there, not at `main`.
 > - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in
 >   `docs/places/bukitbintang-mrt.md`, both on that branch.
 > - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.
@@ -57,10 +56,10 @@ Kept by the leader, the session on the Surface. As of 26 December 2026, 13:00.
 branches.
 
 **In `main`**, after the owner's yes: the pull requests 5 to 26, the branch `walks`, the repairs of the walks (51), and since 25 December, 23:46, the quicker trains (54) and the boards that
-stairs had hidden (56). All 1,038 tests pass.
+stairs had hidden (56). Since 26 December the ticket machines before the gates (66), and since 27 December the guide (63).
 
 **Finished, and waiting for the owner's yes:** [59](https://github.com/umunero/klang-valley-3d/pull/59) the old Ampang stations, [60](https://github.com/umunero/klang-valley-3d/pull/60) the black floor over the stairs, [62](https://github.com/umunero/klang-valley-3d/pull/62) the look of the monorail
-stations, [63](https://github.com/umunero/klang-valley-3d/pull/63) the guide. Nobody has to do anything more for them.
+stations. Nobody has to do anything more for them.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -415,7 +414,7 @@ opens the lesson and the map.
 The owner on 25 December 2026: the avatar and the public transport look too common. The Mac made all three parts on the same day. They are in `main`:
 
 - **The avatar** (pull request 24): one for everybody, a traveller with grey hair, glasses, a batik shirt and a camera. The body is one piece, the feet roll, and in the
-  train a hand holds the rail. `docs/handover/avatar.md`
+  train a hand holds on. Since 27 December everything is 1.2 times as big beside it: the owner wants it so. `docs/handover/avatar.md`
 - **The trains** (14): seven different ones, outside and inside, after photos. `docs/handover/trains.md`
 - **The stations of each line** (16 to 20): halls, gates, platforms and roofs. `docs/handover/lines.md` and the pages beside it.
 

@@ -259,7 +259,10 @@ steps of an escalator: 2.65 m.
 
 ## Is it big enough?
 
-The owner on 26 December 2026: "the station should be more bigger right?" Compared once more, and **it has its real size**:
+The owner in the night to 27 December 2026: "the station should be more bigger right?", and then: **"no i think the ratio on the station should be bigger than a human"**.
+
+**So everything is 1.2 times as big beside the avatar now**, not only here, see [How tall he looks](../handover/avatar.md#how-tall-he-looks). The metres of the station stay, because it has to fit
+its trains, its tunnels and the street above it. They were compared once more, and they are the real ones:
 
 | | Real | In the game |
 | --- | --- | --- |
@@ -270,8 +273,7 @@ The owner on 26 December 2026: "the station should be more bigger right?" Compar
 | Platform, from the glass to the red wall | about 93 × 10 m [P, M] | 92.8 × 9.85 m |
 | Ceilings | 3 m over the platforms, 3.3 m in the hall [P] | 3.4 and 3.5 m, a little higher than real |
 
-The box in the ground is 150 × 23 × 33.5 m [H], with its walls and the closed rooms behind the red wall. So nothing here has to grow. It looks smaller than in real life because the camera is so
-close behind the avatar, see [How tall he looks](../handover/avatar.md#how-tall-he-looks). Through his eyes (key V) one sees it as it is.
+The box in the ground is 150 × 23 × 33.5 m [H], with its walls and the closed rooms behind the red wall.
 
 ## Not sure
 

@@ -14,13 +14,15 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
 - **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
-  its own stations, and the avatar is a traveller in a batik shirt, 1.69 m tall since 26 December ("is the avatar very tall?"). The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it was built anew, and now it is right. So the insides of the
+  its own stations, and the avatar is a traveller in a batik shirt. Since 27 December everything is 1.2 times as big beside it ("the ratio on the station should be bigger than a human"), see
+  [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it was built anew, and now it is right. So the insides of the
   other underground stations are not to be trusted either, until somebody compares them with a film.
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
 - **The private page on claude.ai** shows the version of 26 December 2026, 22:41 (`e2806e8` of the branch `main-q0kjph`): `main`, and with it the new inside of the
   MRT station Bukit Bintang, its stairs at Pintu C, the new Pintu D and the 7.3 m from there to Lot 10, before they are in `main`. Only the owner can open it.
+  The new size of the avatar is not on it yet.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
   not online.
@@ -46,7 +48,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 - **Seven different trains**, outside and inside, after photos: Kajang, Putrajaya, Kelana Jaya, Ampang with Sri Petaling, Shah Alam, Monorail and KLIA
   Transit. [handover/trains.md](handover/trains.md)
 - **The avatar**: a traveller with grey hair, glasses, a moustache, a batik shirt and a camera. The body is one piece and bends at the joints, the feet roll,
-  and in the train a hand holds the rail. [handover/avatar.md](handover/avatar.md)
+  and in the train a hand holds a strap or a pole. [handover/avatar.md](handover/avatar.md)
 - **Changing on foot** at Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, and KL Sentral (LRT) with Muzium Negara: stairs, passages and bridges between the two
   stations, signs with the number and colour of the line at every corner, arrows on the floor. The guide, the lesson and the planner know the way and its
   real length. [handover/walks.md](handover/walks.md)
@@ -85,7 +87,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 
 ## How it was checked
 
-- `npm test`: 1,321 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 1,606 tests on the branch `main-q0kjph` (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.

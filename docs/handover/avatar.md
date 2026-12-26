@@ -33,8 +33,8 @@ A new body for the player, in one piece. The crowd (`people.js`) keeps its old d
     high and the leg that takes the weight bends (`dn` in `Rig.leg()`, worked out from how fast the ground goes down under the feet);
   - sitting: the hands lie on the thighs, the feet stand flat on the floor;
   - in a train that moves, the avatar works out from its own motion that the floor goes faster than the feet: legs wide apart, a hand holds on
-    above (a bar along the way the train goes, the fingers close round it), the body leans into braking and starting. It lets go when the train
-    stops. A walking person on a train holds on too, and the hand slides on the rail.
+    (a strap, a pole or the rail above, the fingers close round it; [which of them](#how-tall-he-looks) depends on his size), the body leans into
+    braking and starting. It lets go when the train stops. Whoever reaches the rail holds on while walking too, and the hand slides on it.
 
 ## The shirt
 
@@ -69,31 +69,49 @@ and `src/life/avatar.js` (`outfit()`, the batik).
 
 ## How tall he looks
 
-The owner on 26 December 2026, after a walk through the MRT station Bukit Bintang: "mrt station is good, but the size, is the avatar very tall?" He was 1.77 m up to the top of his hair, and
-the average young man in Malaysia is about 1.69 m ([NCD-RisC, numbers of 2019](https://geofactbook.com/countries/malaysia/average-height); the survey of the ministry was not found).
-Then the owner chose: **"A, but the station should be more bigger right?"**
+The owner in the night to 27 December 2026, after a walk through the MRT station Bukit Bintang: "mrt station is good, but the size, is the avatar very tall?" The choice was a smaller man (A) or
+the camera further back (B). The answer: **"A, but the station should be more bigger right?"** Then the owner heard that the station has its real size, and answered:
+**"no i think the ratio on the station should be bigger than a human"**.
 
-**A is built: he is 1.69 m.** `tall` in `LOOKS.traveller` (`avatar-dress.js`) says it, nothing else has to be changed for another height. All shapes, bones and steps are still made for a man of
-1.77 m (`BUILT` in `rig.js`). Only what stands in the world is measured in his size, and at the very end the skeleton makes all of him smaller:
+So two numbers say how big he is, both in `src/life/avatar-dress.js`:
 
-- The rail in a train is as high as before. From the middle of the aisle his arm is a little too short for it, so the shoulder goes up, 7 cm at most, as with real people (`SHRUG`).
-- He sits on the same seats, with his feet flat on the floor and his shins straighter.
-- With shorter legs he makes shorter steps, and more of them (`gait()` in `player.js`).
-- Through his eyes (key V) one looks from 1.56 m. **The camera behind him stands where it stood.** 7 cm lower it made small jumps on the stairs of Hang Tuah (AG9) and
-  Chan Sow Lin (AG11), and the edge of a floor came before it.
+| Number | Now | What it says |
+| --- | --- | --- |
+| `tall` in `LOOKS.traveller` | 1.69 m, before 1.77 m | How tall he is as a man. The average young man in Malaysia is about 1.69 m ([NCD-RisC, numbers of 2019](https://geofactbook.com/countries/malaysia/average-height); the survey of the ministry was not found). For such a man are the walls and ceilings that stop him (`TALL`) |
+| `RATIO` | 1.2 | So many times as big as in real life everything is beside him: stations, trains, streets and houses |
 
-**The station is not made bigger: it has its real size**, see [Is it big enough?](../places/bukitbintang-mrt.md#is-it-big-enough) It looks small because the camera is so close behind him. How much
-of the height of the picture he fills, measured in pictures of 1000 × 680 in the hall and on platform 1:
+**Do not set `RATIO` back to 1 because the station has its real size.** The owner knows that, and wants it bigger beside the avatar all the same.
 
-| | He | Camera behind him, hall / platform | Hall | Platform |
+**How it is done.** Stations, trains and streets keep the metres of the map: a platform 1.2 times as long would not fit its train, its tunnel and its street any more. So he is drawn 1.2 times
+smaller, 1.41 m in the metres of the world, and the camera behind him is 1.2 times closer and lower. In the picture he is as big as before, and all the rest is 1.2 times as big. He walks as fast as
+before, so every way takes as long as before.
+
+How many times as high as he is something is:
+
+| | With 1.77 m | With 1.69 m | Now | In a real photo |
 | --- | --- | --- | --- | --- |
-| Until 26 December 2026 | 1.77 m | 4.2 / 3.4 m | 34 % | 42 % |
-| **Now** | 1.69 m | 4.2 / 3.4 m | 33 % | 40 % |
-| With the camera further back, only tried | 1.69 m | 6.1 / 4.9 m | 23 % | 28 % |
+| Ceiling of the hall, 3.5 m | 2.0 | 2.1 | **2.5** | 1.8 (a man at the foot of Pintu D) |
+| Ceiling over the platforms, 3.4 m | 1.9 | 2.0 | **2.4** | not measured |
+| Doorway of a train, 1.9 m | 1.1 | 1.1 | **1.3** | not measured |
 
-**Open, the owner decides:** the camera further back inside the stations. With it the station looks bigger, and that is the only honest way: its walls stand right. How far away the camera may be says
-`max` of each room (`from()` in `src/transit/rooms.js`: 3.4 m where nothing else stands, 4.2 m in a hall), and `far` in `Follow` in `src/life/player.js` (4.6 m, the player can change it). Not
-tried yet: narrow rooms, stairs, the other stations.
+Tried and not built: `RATIO` 1.4. Beside the gates, the seats and the doors he looks like a child then, and he reaches no strap.
+
+**What goes with it**, for whoever changes the number:
+
+- All shapes, bones and steps are still made for a man of 1.77 m (`BUILT` in `rig.js`). Only what stands in the world is measured in his size, and at the very end the skeleton makes all of him
+  smaller (`SIZE`). The viewer `dev/avatar.html` shows him with 1.69 m.
+- **The camera** (`Follow` in `player.js`): the heights and distances it is told, such as `max` of a room or `far`, are meant for real life. It divides them by `RATIO` itself.
+- **It looks over ticket machines.** So low, their walls (1.8 m) stopped it: behind the gates of all stations above the ground it jumped 0.8 m closer. Now it rises over them before it gets there,
+  `hurdle()` in `src/world/solids.js`, for the walls that a station names in `tools.low`.
+- **In a train** the rail over the aisle (1.84 m) is too high for him. He takes the nearest strap or the nearest pole with the hand on that side, `holdsOf()` in `src/transit/cars.js` says where they
+  are. While he walks he lets go, and where he reaches nothing he stands with his legs further apart. The trains of the Ampang and Sri Petaling Lines and KLIA Transit have no straps, only
+  poles. A man of 1.77 or 1.69 m takes the rail as before; if his arm is a little too short, the shoulder goes up, 7 cm at most (`SHRUG`).
+- **On a seat** (0.43 m high, as before) his thighs slope down, so that his feet stand flat on the floor.
+- With shorter legs he makes shorter steps, and more of them (`gait()` in `player.js`).
+- Through his eyes (key V) one looks from 1.30 m, before from 1.56 m. So everything is bigger there, too.
+- The people of the crowd have the same ratio when they come back (`pose()` in `people.js`), and the dark spots under their feet.
+- Found on the way and mended: the rooms of the stations on the ground said that the roof over their stairs begins with the first step. It begins 0.7 m later (`stairRoofFrom()` in
+  `src/transit/rooms.js`). There the camera jumped by 0.3 m, at Hang Tuah (AG9) and Chan Sow Lin (AG11).
 
 ## Files
 
@@ -106,7 +124,7 @@ tried yet: narrow rooms, stairs, the other stations.
 | `src/life/people.js` | The materials of the crowd are made only when a crowd asks (lazy), so nobody pays for them with `people: 0` |
 | `src/life/player.js` | Class `Player` uses `Avatar` with `LOOKS.traveller` |
 | `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet or a grid of pictures |
-| `tests/avatar.test.js` | 31 tests: skeleton, triangles and size per level, no corner without a direction, the hem higher at the sides, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, no belt and a moustache, a loose fist when running, shorter steps on a stair down, sitting, train grip, phone, rail, the hand takes the short way round, a slope is not a stair, no tremble in a fast train when the step of the game is given, a step into a car is not a train, no NaN in 4000 random frames |
+| `tests/avatar.test.js` | 34 tests: skeleton, triangles and size per level, no corner without a direction, the hem higher at the sides, feet on the ground, standing for a minute (both soles, weight on one leg), arms close, lips 4 mm at most, no belt and a moustache, a loose fist when running, shorter steps on a stair down, sitting, train grip, phone, rail, strap, pole or nothing, the hand takes the short way round and does not jump, a slope is not a stair, no tremble in a fast train when the step of the game is given, a step into a car is not a train, no NaN in 4000 random frames |
 
 No model file: the body is made in code when the game starts (0.5 to 1.5 ms on the Mac). The buffers are 108 KB (the limit is 150 KB),
 46 KB on `low` and `lowest`.
@@ -118,7 +136,7 @@ No model file: the body is made in code when the game starts (0.5 to 1.5 ms on t
 | Triangles, strong devices | 6,000 | 5,788 |
 | Triangles, `low` and `lowest` (`plain`) | 3,000 | 2,363 |
 | Drawings | 1 | 1 (and one for the shadow, as before) |
-| Height, radius | 1.78 m, 0.32 m | 1.77 m highest point, 0.25 m widest (a test checks it). In the game he is 1.69 m, see [above](#how-tall-he-looks) |
+| Height, radius | 1.78 m, 0.32 m | 1.77 m highest point, 0.25 m widest (a test checks it). In the game he is smaller, see [above](#how-tall-he-looks) |
 | Uniforms for the bones | | 81 of the 128 vectors that WebGL 1 must give (a test checks `<= 96`) |
 | New lists or objects at every picture | none | none: the update uses numbers only (a test runs 4000 frames and checks for NaN) |
 
@@ -139,9 +157,11 @@ The strong level has about 210 triangles left. A watch, laces, glasses and the m
 - Faces from 2 m and from 25 cm: calm and friendly, the moustache grey, the lips with a bow. The hem and the slit in walking, running, going up
   and down stairs, sitting: the trousers do not come through the shirt (looked at close from the side seam).
 
-**With 1.69 m, on 26 December 2026** (in the cloud, the processor draws): all 1,438 tests and `npm run build` pass. The viewer: standing, walking, going up, sitting, with the phone, the
-hand at the rail from the middle of the aisle. In the game at `medium`, in the MRT station Bukit Bintang: the hall, platform 1, the stair between them up and down; a moving MRT train, standing
-with the hand at the rail and sitting with the feet on the floor. A whole trip with the lesson from Bukit Bintang to Cochrane at `lowest`, without an error.
+**With `RATIO` 1.2, on 27 December 2026** (in the cloud, the processor draws): all 1,606 tests and `npm run build` pass. In the game at `medium`, before and after beside each other: the MRT
+station Bukit Bintang (hall, gates, both platforms, train doors, Pintu A and D from inside, the stair up and down, through his eyes), Hang Tuah and Pasar Seni with the street, a turn behind the
+gates of Pasar Seni. In a moving train of the Kajang Line: at a strap, at a pole, with nothing to hold on to, on a seat. The people switched on for a try: as tall as he is. A whole trip with the
+lesson from Bukit Bintang to Cochrane at `lowest`, without an error. From 105,660 places and directions at four stations (KG18A, AG9, KJ10, KJ14) something stands between the camera and him
+in 313, before in 457.
 
 ## What was NOT checked
 
@@ -171,9 +191,10 @@ with the hand at the rail and sitting with the feet on the floor. A whole trip w
 - Going up stairs with the leg high, a patch of the thigh could show at the hem of the shirt (seen with the old straight hem). With the new
   hem I could not find it again, but I did not look on a real flight of stairs in the game.
 - Close to the face the lips are flat and the mouth is mostly paint. From the distance of the game camera they read as a mouth.
-- On a stair a foot goes a little into a step at some moments: he walks on a smooth slope, the steps are only drawn. The same with 1.77 m and with 1.69 m.
+- On a stair a foot goes a little into a step at some moments: he walks on a smooth slope, the steps are only drawn. It was so with every size.
 - When he walks, the foot on the ground slides forward: 1.2 m a second at 1.7 m a second. It was so before, a new height does not change it.
 - Standing in a train, the hand holds a place in the air in the middle of the car if the train code does not tell where the rail is (below).
+- In the trains of the Kajang Line one can walk through the pole in the middle of the aisle at the doors. It was so before.
 
 ## An independent read (25 December, 14:50)
 
@@ -224,7 +245,7 @@ before). Items 1 and 2 are one commit of their own, and item 3 is the **last com
    player.railZ = rail * Math.cos(this.face);
    ```
 
-   `Player.place()` clears both when somebody leaves the train. The poles beside the doors are not used (the hand goes to the rail over the aisle).
+   `Player.place()` clears both when somebody leaves the train. Since 26 December 2026 `reach()` in `travel.js` does this, and says where the nearest strap and the nearest pole are, too.
 
 3. **`src/city.js`, at the top of `Game.update(dt)`.** The step of the game goes to the player, the same one that moves it:
 

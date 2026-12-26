@@ -14,6 +14,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
   real ones, with sources in [docs/how-to-travel.md](docs/how-to-travel.md) and [docs/travel-times.md](docs/travel-times.md).
 - Stations, streets and buildings should look like the real ones. **Public transport comes first**: the stations, the streets in
   front of them, then the malls, schools, hospitals and other places they lead to. The rest of the city comes later.
+- The station has to look bigger beside a human (27 December 2026): everything is 1.2 times as big beside the avatar as in real life. That is `RATIO` in
+  `src/life/avatar-dress.js`: the avatar and the camera behind him are smaller, all the rest keeps the metres of the map. Do not set it back to 1.
 - Teach people how to use Rapid KL by "From" and "To", also inside a station: which way to walk from one train to the next,
   and which train to take where two lines share a platform. Both are open: job 7 in [docs/NEXT.md](docs/NEXT.md).
 - The avatar and the public transport should not look common (25 December 2026): one knows each line by its train and its stations. Job 9 in
