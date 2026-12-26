@@ -9,7 +9,7 @@
 // kiosks with a green screen. Platforms with a glass fence along the street, seats of steel, white round posts under a long white roof.
 
 import { KIND } from '../../world/build.js';
-import { columns, diamonds, gates, guide, ends, lamps, stands, roof, together } from './parts.js';
+import { columns, diamonds, gates, guide, ends, lamps, stands, roof, tickets, together } from './parts.js';
 
 const RASP = 0xa50f3c, WHITE = 0xf2f4f4, GREY = 0xd9dcdd, STEEL = 0xc3c9cc, BLACK = 0x1b1e22;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
@@ -45,11 +45,11 @@ export default {
 
     gates: gates('flap', { body: 0xc4cacd, top: BLACK, wing: RASP, plate: 0xf2c417, fence: 'glass' }),
 
+    tickets: tickets({ kind: 'kiosk', sign: 'tickets', body: 0xb9bfc3, header: 0xc8242f, trim: 0xc8242f, led: 0x39d36b, back: 0xe6e8e9, band: RASP, reload: true, steps: 'steps' }),
+
     ends: ends({
       counter: { kind: 'booth', base: 0xe8ecee, fascia: RASP, stripe: 0xf4f6f7, frame: STEEL },
-      machines: { kind: 'kiosk', count: 3, sign: 'tickets', body: 0xb9bfc3, header: 0xc8242f, trim: 0xc8242f, led: 0x39d36b, reload: true, niche: { back: 0x3a3f45, frame: 0xe6e8e9 } },
       map: { kind: 'wall', band: RASP },
-      steps: 'steps',
     }),
   },
 

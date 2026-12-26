@@ -20,7 +20,7 @@ import { doorsOf } from './network.js';
 import { passages } from './passage.js';
 import { ROOF, Rooms, roofFrom, roomsOf, waysOut } from './rooms.js';
 import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
-import { HALF, LANE as WAY, MACHINES, RAIL, THICK, endsOf, gatesOf, passes, turnsBetween } from './turns.js';
+import { HALF, LANE as WAY, MACHINES, RAIL, SHOP, THICK, doorOf, endsOf, gatesOf, passes, shopAt, ticketsOf, turnsBetween } from './turns.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
@@ -459,15 +459,29 @@ export class Stations {
   // come. who: somebody at u, v on that platform, for the way back. Underground stations have none, their stairs lead there
   // by themselves.
   way(s, exit, platform, who = null) {
-    const { st, L } = s, e = s.exits[exit], { gallery } = e.shape, gate = e.u + 0.75, stairs = this.stairs(s, platform, gate, who), foot = this.foot(s, stairs);
+    const { st, L } = s, e = s.exits[exit], { gallery } = e.shape, { at, k = 1 } = doorOf(s, e), stairs = this.stairs(s, platform, e.u + k * WAY, who), foot = this.foot(s, stairs);
     // Through the end wall they come in between the platforms, and go along the side where their stairs are.
     const side = gallery && !st.island ? Math.sign(stairs.v - (L.v0 + L.v1) / 2) : e.side, wall = side > 0 ? L.v1 : L.v0, lane = wall - side * 4;
-    const k = gallery && Math.sign(gallery.u0), inside = gallery && gallery.u0 - k * 3.7;
-    const gates = gallery ? [[gallery.u0 - k * 1.2, gallery.v + 0.75, 0.3], [inside, gallery.v + 0.75, 0.3], [inside, lane, 1.3]]
-      : [[gate, wall - side * 1.2, 0.3], [gate, wall - side * 3.7, 0.3], ...(st.kind === 'high' ? [[gate, lane, 1.3]] : [])];
+    const behind = at(k * WAY, 3.7), gates = [[...at(k * WAY, 1.2), 0.3], [...behind, 0.3], ...(gallery || st.kind === 'high' ? [[behind[0], lane, 1.3]] : [])];
     // So early they may turn to the stairs: beside the gates of a door not before their railing ends.
     const early = gallery ? 1.5 : clamp(Math.abs(foot[0] - e.u) - RAIL - 0.05, 0.3, 1.5);
     return [...this.approach(s, exit), ...this.inHall(s, [...gates, [foot[0], lane, early], [...foot, 0.7]], 1), ...this.climb(s, stairs, who)];
+  }
+
+  // The way in for somebody who needs a ticket: before the gates they come to a machine first. That point is marked.
+  wayIn(s, exit, platform) {
+    const { st, L } = s, way = this.way(s, exit, platform), { stand } = doorOf(s, s.exits[exit]);
+    if (stand) way[this.approach(s, exit).length] = { ...spot(st, ...stand, st.y + L.hall.y, 0.3), tickets: true };
+    return way;
+  }
+
+  // The same for somebody who is in the hall already, at u, v: to the machine and through the lane beside it. Null where they do not stand
+  // between a door and its gates.
+  shop(s, { u, v }) {
+    const door = shopAt(s, u, v), y = s.st.y + s.L.hall.y;
+    if (!door) return null;
+    const [a, b] = door.at(door.k * WAY, 3.7);
+    return { points: [{ ...spot(s.st, ...door.stand, y, 0.3), tickets: true }, spot(s.st, a, b, y, 0.3)], u: a, v: b };
   }
 
   // Through the ticket hall from point to point, [u, v, near]. If a station or a line has put something in the way: around it, from the
@@ -1172,6 +1186,8 @@ function* piece(t, draw, [u, y, v], [a, c], facts, usual) {
     usual(color);
     b.move = g.move = move;
   };
+  // A name from the boards of the file, one of the station as in PART, or a number for an advert of the game: where its picture is.
+  const board = (what) => (file.boards?.[what] ? [t.boards, s.own.part(what)] : typeof what === 'number' ? [t.ads, poster(what)] : [t.signs, PART[what]]);
   b.move = g.move = move;
   yield* draw({
     ...t, move, at, wall, signs: t.boards, part: s.own.part, L: s.L, color: s.color, usual: usual && same,
@@ -1183,11 +1199,15 @@ function* piece(t, draw, [u, y, v], [a, c], facts, usual) {
       s.stands.push([Math.min(p[0], q[0]), Math.max(p[0], q[0]), Math.min(p[1], q[1]), Math.max(p[1], q[1])]);
       s.plan = null;
     },
-    // A board on it with its lower middle at x, h, z: a name from the boards of the file, one of the station as in PART, or a number for
-    // an advert of the game.
+    // A board on it with its lower middle at x, h, z.
     sign(what, x, h, z, wide, high) {
-      const mine = file.boards?.[what], ad = typeof what === 'number', list = mine ? t.boards : ad ? t.ads : t.signs;
-      list.add([[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([k, l]) => move(x + (k * wide) / 2, h + l * high, z)), mine ? s.own.part(what) : ad ? poster(what) : PART[what]);
+      const [list, picture] = board(what);
+      list.add([[-1, 0], [1, 0], [1, 1], [-1, 1]].map(([k, l]) => move(x + (k * wide) / 2, h + l * high, z)), picture);
+    },
+    // The same, but it hangs from the ceiling: it fades out while it is between the camera and the player.
+    hang(what, x, h, z, wide, high) {
+      const [list, picture] = board(what), [p, q] = at(x, z), along = Math.abs(a) > 0.5;
+      hanging(t, picture, [p, y + h, q], wide, high, along ? 'x' : 'z', list, { over: y === s.L.hall.y ? () => ceilingOf(s) : s.roofAt, face: Math.sign(along ? a : c) });
     },
   }, facts);
   b.move = g.move = before;
@@ -1500,7 +1520,7 @@ function* hallInside(t) {
       sign(t, t.signs, PART.front, [u, top - 0.98, z + side * 0.25], w, 1.0, side > 0 ? 'Z' : 'z');
     }
   }
-  // End walls with ticket machines, posters and a map.
+  // End walls with posters.
   let n = st.id;
   for (const k of [-1, 1]) {
     yield;
@@ -1533,18 +1553,8 @@ function* hallInside(t) {
     const f = k > 0 ? 'x' : 'X';
     for (const z of range(L.v0 + 1.6, L.v1 - 1.6, 2.1)) {
       if (gaps.some(([a, c]) => z > a - 1 && z < c + 1)) continue;
-      if (n % 3 === 0) {
-        const d = x - k * 0.45;
-        b.use(look.ends ?? 0x28508c, KIND.paint, { night: 0.7 }).box(d - 0.33, d + 0.33, y, y + 1.85, z - 0.45, z + 0.45);
-        b.use(0x9fd8ff, KIND.screen, { glow: 0.55 }).box(d - k * 0.34 - 0.005, d - k * 0.34 + 0.005, y + 1.05, y + 1.5, z - 0.28, z + 0.28);
-        b.use(0x14161a).box(d - k * 0.34 - 0.004, d - k * 0.34 + 0.004, y + 0.55, y + 0.75, z - 0.2, z + 0.2);
-        t.wall(d - k * 0.33, z - 0.45, d - k * 0.33, z + 0.45, y, y + 1.8);
-        for (const e of [-0.45, 0.45]) t.wall(d - k * 0.33, z + e, x, z + e, y, y + 1.8);
-      } else {
-        b.use(0x2a2e33).box(x - k * 0.07 - 0.03, x - k * 0.07 + 0.03, y + 0.7, y + 2.6, z - 0.5, z + 0.5);
-        sign(t, t.ads, poster(n * 5 + 1), [x - k * 0.12, y + 0.76, z], 0.9, 1.78, f);
-      }
-      n++;
+      b.use(look.ends ?? 0x2a2e33).box(x - k * 0.07 - 0.03, x - k * 0.07 + 0.03, y + 0.7, y + 2.6, z - 0.5, z + 0.5);
+      sign(t, t.ads, poster(n++ * 5 + 1), [x - k * 0.12, y + 0.76, z], 0.9, 1.78, f);
     }
   }
   if (typeof look.ends === 'function') {
@@ -1580,6 +1590,14 @@ function* hallInside(t) {
     for (const a of MACHINES) for (const k of [-THICK, THICK]) t.wall(...at(a + k, GATES - HALF), ...at(a + k, GATES + HALF), y, y + 1);
     name(exits, at, axis);
   }
+  // The ticket machines stand before the gates. People walk around the whole place, whatever is drawn there. The camera looks over it
+  // when they turn to the stairs behind the gates, so nothing but a board that hangs freely may be higher.
+  for (const { at, k, box: [u0, u1, v0, v1] } of ticketsOf(s)) {
+    yield;
+    const { from, to, front, back } = SHOP, [u, v] = at(k * back, (from + to) / 2), [u2, v2] = at(k * (back - 1), (from + to) / 2);
+    yield* part({ ...t, hall: false }, look.tickets, [u, y, v], [u2 - u, v2 - v], { wide: to - from, deep: back - front }, (color) => shop(t, at, k, color));
+    for (const [a, c, d, e] of [[u0, v0, u1, v0], [u1, v0, u1, v1], [u1, v1, u0, v1], [u0, v1, u0, v0]]) t.wall(a, c, d, e, y - 0.2, y + 1.8);
+  }
   t.hall = false;
 }
 
@@ -1602,6 +1620,23 @@ function gates(t, at, color = 0xc9ced1) {
     box(a, 0.1, 1, 1.03, GATES + 0.4, GATES + 0.7);
     b.use(0x2fd06a, KIND.screen, { glow: 0.7 });
     box(a, 0.06, 0.7, 0.82, GATES + 0.748, GATES + 0.756);
+  }
+}
+
+// The usual ticket machines: two side by side, as tall as people. at: as for the gates, k: on which side of the door.
+function shop(t, at, k, color = 0x28508c) {
+  const { b, s: { L: { hall: { y } } } } = t, { from, to, front, back } = SHOP, half = (to - from - 0.04) / 4;
+  const box = (a0, a1, y0, y1, d0, d1) => {
+    const [p, q] = [at(k * a0, d0), at(k * a1, d1)];
+    b.box(Math.min(p[0], q[0]), Math.max(p[0], q[0]), y + y0, y + y1, Math.min(p[1], q[1]), Math.max(p[1], q[1]));
+  };
+  for (const d of [from + half, to - half]) {
+    b.use(color, KIND.paint, { night: 0.7 });
+    box(front, back, 0, 1.85, d - half, d + half);
+    b.use(0x9fd8ff, KIND.screen, { glow: 0.55 });
+    box(front - 0.01, front, 1.05, 1.5, d - 0.2, d + 0.2);
+    b.use(0x14161a);
+    box(front - 0.01, front, 0.55, 0.75, d - 0.15, d + 0.15);
   }
 }
 

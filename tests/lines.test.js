@@ -10,12 +10,12 @@ import { arrange } from '../src/stations/boards.js';
 import { Streets, know, knowLine, ownOf } from '../src/stations/index.js';
 import { board } from '../src/stations/parts.js';
 import { PART } from '../src/transit/signs.js';
-import { endsOf, gatesOf, passes, turnsBetween } from '../src/transit/turns.js';
+import * as turns from '../src/transit/turns.js';
 import { built, hung, painted, terrain } from './built.js';
 import example from './line.js';
 import { walked } from './walker.js';
 
-const RED = 0xc81e28, GREEN = 0x1fa347;
+const { endsOf, gatesOf, passes, ticketsOf, turnsBetween } = turns, RED = 0xc81e28, GREEN = 0x1fa347;
 const count = (s, part = 'inner') => s[part].objects.reduce((n, o) => n + o.geometry.attributes.position.count, 0);
 const ends = (points) => [0, 1, 2].map((k) => [Math.min, Math.max].map((f) => f(...points.map((p) => p[k]))));
 // The same numbers, but for what the graphics chip gets rounded.
@@ -47,7 +47,7 @@ test('an exit with a board of its own keeps the usual sign when only the line ha
 for (const code of KINDS) {
   test(`each part of the ticket hall of ${code} can have another colour, be drawn by the file, or be left out`, () => {
     const usual = built(code), all = count(usual);
-    for (const part of ['floor', 'ceiling', 'walls', 'gates', 'ends']) {
+    for (const part of ['floor', 'ceiling', 'walls', 'gates', 'tickets', 'ends']) {
       const none = count(built(code, undefined, { inside: { [part]: false } }));
       assert.ok(none < all, `${part}: nothing is left out`);
       // On the ground the ceiling belongs to the deck.
@@ -69,7 +69,7 @@ for (const code of KINDS) {
 }
 
 test('a file can add to a part and keep the usual one, also in another colour', () => {
-  for (const [code, parts] of [['KJ33', { inside: ['floor', 'ceiling', 'walls', 'gates'], platform: ['back'] }], ['AG12', { inside: ['floor', 'ceiling', 'walls', 'gates'], platform: ['back'] }]]) {
+  for (const [code, parts] of [['KJ33', { inside: ['floor', 'ceiling', 'walls', 'gates', 'tickets'], platform: ['back'] }], ['AG12', { inside: ['floor', 'ceiling', 'walls', 'gates', 'tickets'], platform: ['back'] }]]) {
     const all = count(built(code));
     for (const [where, names] of Object.entries(parts)) for (const name of names) {
       const usual = built(code, undefined, { [where]: { [name]: 0x818283 } }), spots = JSON.stringify(painted(usual, 0x818283));
@@ -87,7 +87,7 @@ test('a file can add to a part and keep the usual one, also in another colour', 
 test('a file that draws every part as usual changes nothing, also not what is drawn after it', () => {
   const same = function* ({ usual }) { yield* usual(); }, nothing = function* () { yield; };
   for (const code of ['KJ33', 'AG12']) {
-    const usual = built(code), s = built(code, undefined, { inside: { floor: same, ceiling: same, walls: same, gates: same, more: nothing }, platform: { back: same, more: nothing } });
+    const usual = built(code), s = built(code, undefined, { inside: { floor: same, ceiling: same, walls: same, gates: same, tickets: same, more: nothing }, platform: { back: same, more: nothing } });
     for (const part of ['inner', 'outer']) s[part].objects.forEach(({ geometry: { attributes: { position } } }, i) => {
       const was = usual[part].objects[i].geometry.attributes.position.array, at = position.array.findIndex((n, k) => n !== was[k]);
       assert.ok(at < 0 && was.length === position.array.length, `${code}: ${part} ${i}, corner ${Math.floor(at / 3)}`);
@@ -127,6 +127,22 @@ for (const code of ['KJ33', 'KJ19', 'AG12']) {
   });
 }
 
+// KG09 has doors in its end walls, at MR5 the stairs leave no room on the usual side.
+for (const code of ['KJ33', 'KG09', 'AG12', 'MR5']) {
+  test(`ticket machines drawn by a file stand before the gates of every door of ${code}, beside the lanes, and look at who comes in`, () => {
+    const facts = [], s = built(code, undefined, { inside: { *tickets(t, q) { facts.push(q); plate(t, q.deep); } } }), seen = placed(s), doors = gatesOf(s);
+    assert.equal(seen.length, doors.length);
+    for (const { at } of doors) {
+      // On one of the two sides, the front a little before the railing.
+      const [k, q] = [1, -1].map((k) => [k, seen.find(({ corners }) => { const [u, v] = at(k * 1.58, 0.86); return Math.hypot(...[u, v].map((n, i) => corners.reduce((m, c) => m + c[i * 2] / 4, 0) - n)) < 0.02; })]).find(([, q]) => q) ?? [];
+      assert.ok(q, `none at ${at(0, 0.86).map((n) => n.toFixed(1))}`);
+      const [u, v] = at(k, 0), [u0, v0] = at(0, 0);
+      same(q.looks, [u0 - u, 0, v0 - v], 'it looks to');
+    }
+    for (const { wide, deep } of facts) assert.ok(Math.abs(wide - 1.28) < 1e-9 && Math.abs(deep - 0.57) < 1e-9, `${wide} by ${deep} m`);
+  });
+}
+
 test('what stands at the end walls of a hall gets free places there, the widest one first', () => {
   for (const code of KINDS) {
     const got = [], s = built(code, undefined, { inside: { *ends(t, q) { got.push(q); plate(t); } } }), { hall, v0, v1 } = s.L;
@@ -143,7 +159,7 @@ test('what stands at the end walls of a hall gets free places there, the widest 
   }
 });
 
-test('nowhere the places at the end walls lie before a door, some gates or the stairs', () => {
+test('nowhere the places at the end walls lie before a door, some gates, their ticket machines or the stairs', () => {
   const list = built('KJ33').all.list.filter((s) => s.kind !== 'under');
   let none = 0;
   for (const s of list) {
@@ -152,6 +168,7 @@ test('nowhere the places at the end walls lie before a door, some gates or the s
     for (const { k, from, to, deep } of places) {
       const hits = (u, v, r) => u * k > hall.u - deep - r && v > from - r && v < to + r;
       for (const { at } of gatesOf(s)) for (const a of [-1.65, -0.8, 0, 0.8, 1.65]) for (let d = 0; d < 4.2; d += 0.2) assert.ok(!hits(...at(a, d), 0.05), `${s.name}: gates`);
+      for (const { box: [u0, u1, v0, v1] } of ticketsOf(s)) for (const u of [u0, u1]) for (const v of [v0, v1]) assert.ok(!hits(u, v, 1.29), `${s.name}: no room to pass the ticket machines`);
       if (!raised) for (const q of stairs) assert.ok(!hits(q.u0, q.v, 1.4), `${s.name}: stairs`);
       assert.ok(raised === undefined || stairs.every((q) => !raised || Math.abs(q.u1) < hall.u - deep - 1.5), s.name);
     }
@@ -533,10 +550,27 @@ for (const [name, file] of looks) {
   });
 }
 
+test('every look has its ticket machines before the gates, under a board that says so', () => {
+  let tried = 0;
+  for (const [name, file] of looks) {
+    const code = kindsOf(file).find((c) => list.find((s) => Object.values(s.st.codes).includes(c)).kind !== 'under'), asked = new Map();
+    if (!code) continue; // a look for stations below the ground
+    const note = (part, draw) => (typeof draw !== 'function' ? draw : function* (t, q) {
+      const noted = (tool) => (what, ...at) => { asked.set(what, [...(asked.get(what) ?? []), part]); tool(what, ...at); };
+      yield* draw({ ...t, sign: noted(t.sign), hang: noted(t.hang) }, q);
+    });
+    const s = built(code, undefined, { ...file, inside: Object.fromEntries(Object.entries(file.inside).map(([part, draw]) => [part, note(part, draw)])) });
+    assert.deepEqual(asked.get('tickets'), gatesOf(s).map(() => 'tickets'), `${name} at ${code}: one board at each door`);
+    if (file.boards.steps) assert.deepEqual(asked.get('steps'), gatesOf(s).map(() => 'tickets'), `${name} at ${code}: how one buys a token stands behind the gates`);
+    tried++;
+  }
+  assert.ok(tried >= 20, `${tried} looks`);
+});
+
 test('a file may fill every place it gets, at each kind of station of all lines', () => {
   check({
     lines: lines.map((l) => l.id),
-    inside: { *ends({ stand }, { wide, deep }) { stand(-wide / 2, wide / 2, 0, deep, 2); } },
+    inside: { *ends({ stand }, { wide, deep }) { stand(-wide / 2, wide / 2, 0, deep, 2); }, *tickets({ stand }, { wide, deep }) { stand(-wide / 2, wide / 2, 0, deep, 2); } },
     platform: { *stands({ stand }, { wide, deep, island }) { stand(-wide / 2, wide / 2, island ? -deep / 2 : 0, island ? deep / 2 : deep, 2); } },
   });
 });

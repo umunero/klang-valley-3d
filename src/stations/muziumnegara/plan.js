@@ -23,4 +23,6 @@ export const PLAN = {
   corners: [[-65.5, 0], [-44.5, 0], [-18, 3.6], [0, 3.6], [0, 0], [26, 0], [62.6, 0]],
   // Eight gates at each end, with a closed side at both walls.
   gates: [{ u: -20, v0: -6.6, v1: 6.6, shut: 0.8 }, { u: 22, v0: -6.6, v1: 6.6, shut: 0.8 }],
+  // Where one stands to buy a ticket, before one of the machines on the south wall: see `more` in hall.js. On the side of KL Sentral there is none.
+  shops: [{ at: [-40, -5.7], way: [[-44.5, 0]] }],
 };

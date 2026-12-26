@@ -6,7 +6,7 @@
 import { KIND } from '../../world/build.js';
 import { STAIR } from '../../../shared/station.js';
 import { board } from '../parts.js';
-import { columns, ends, fan, gates, guide, stands, together } from './parts.js';
+import { columns, ends, fan, gates, guide, stands, tickets, together } from './parts.js';
 import { facing, longWalls, roofOver } from './mrt/body.js';
 
 const STEEL = 0xb9c0c4, DARK = 0x23272b, LAMP = 0xfff1d6, MUSTARD = 0xdca72a, SAND = 0xd9c9a4, GREY = 0x4d5258, BLUE = 0x2f7be8, RED = 0xc8302f;
@@ -134,10 +134,12 @@ export default {
     // Steel posts with blue flaps that glow.
     gates: gates('glass', { body: STEEL, top: 0x2a2f34, wing: BLUE, pass: 0x2fd06a, stop: 0xe2392f, glass: 0x3b82f0, rail: 0x9aa3a8, fence: 'glass', high: 1.05 }),
 
-    // A booth in mustard with a big window, and cabinets (the machines of this line were not seen, so these are a guess).
+    // Before the gates: machines with a mustard head (those of this line were not seen, so these are a guess).
+    tickets: tickets({ kind: 'kiosk', sign: 'tickets', body: 0xd8d2c2, trim: MUSTARD, dark: 0x1d2024, screen: 0x9fd8ff, header: MUSTARD, back: SAND, band: MUSTARD }),
+
+    // A booth in mustard with a big window.
     ends: ends({
       counter: { kind: 'booth', sign: 'office', base: MUSTARD, frame: 0xbfc6ca, glass: 0xa9c8d0, fascia: 0xc98d12 },
-      machines: { kind: 'kiosk', sign: 'tickets', body: 0xd8d2c2, trim: MUSTARD, dark: 0x1d2024, screen: 0x9fd8ff, header: MUSTARD },
       map: { kind: 'stand', line: 'PY' },
       adverts: true,
     }),

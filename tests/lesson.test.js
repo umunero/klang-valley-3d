@@ -6,7 +6,7 @@ import { test } from 'node:test';
 import zlib from 'node:zlib';
 import { fare, inside, lesson, sections, stepAt } from '../src/transit/lesson.js';
 import { Network } from '../src/transit/network.js';
-import { Planner } from '../src/transit/planner.js';
+import { Planner, sameWay } from '../src/transit/planner.js';
 
 const network = new Network(JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url)))));
 const planner = new Planner(network);
@@ -151,4 +151,26 @@ test('the step on the way follows where the player is', () => {
   const last = best('KJ10', 'AG7'), l = lesson(network, last).steps, to = last.legs.findLastIndex((g) => g.kind === 'ride');
   const over = (code) => l[stepAt(network, l, last, to + 1, { station: by(code).id, platform: false, gates: 'behind' })].kind;
   assert.deepEqual([over('KJ13'), over('AG7')], ['walk', 'out']);
+});
+
+test('the practice trip changes trains where the lesson says it', () => {
+  const rides = (r) => r.legs.filter((g) => g.kind === 'ride'), lines = (r) => rides(r).map((g) => g.line).join(), places = (r) => rides(r).map((g) => `${g.stations[0]} ${g.stations.at(-1)}`).join();
+  let now = 0;
+  for (const [from, to] of [['KG14', 'KJ16'], ['KG05', 'PY22']]) {
+    let astray = 0;
+    const taught = best(from, to), before = network.clock;
+    for (let hour = 7; hour <= 21; hour += 0.25) {
+      network.clock = hour * 3600;
+      const found = planner.routes({ station: by(from).id }, { station: by(to).id }, { trains: true, max: 9 }), route = sameWay(taught, found);
+      assert.equal(places(route), places(taught), `${from} to ${to} at ${hour}`);
+      assert.equal(lines(route), lines(taught));
+      assert.equal(sections(network, route).length, sections(network, taught).length, 'so many tickets');
+      const same = found.find((r) => lines(r) === lines(taught)); // the same lines alone are not enough
+      if (same && places(same) !== places(taught)) astray++;
+      if (route !== taught) now++;
+    }
+    network.clock = before;
+    assert.ok(astray > 0, `${from} to ${to} does have another way with the same lines`);
+  }
+  assert.ok(now > 0, 'and where it is the same way, it is the one with the trains of now');
 });

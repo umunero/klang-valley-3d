@@ -4,7 +4,7 @@
 
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
-import { columns, ends, gates, guide, stands, together } from './parts.js';
+import { columns, ends, gates, guide, stands, tickets, together } from './parts.js';
 import { facing, longWalls, roofOver } from './mrt/body.js';
 
 const STEEL = 0xc3c8cc, DARK = 0x23272b, BLUE = 0x2f6fa8, LAMP = 0xf4f7ff, GLASS = 0x8fa9b3;
@@ -81,10 +81,12 @@ export default {
     // Low steel gates with clear flaps and a small screen with an arrow.
     gates: gates('glass', { body: 0xd2d6d9, top: 0x1d2125, wing: 0x39c46a, pass: 0x2fd06a, stop: 0xe2392f, glass: 0xaed2da, rail: 0xbfc6ca, fence: 'glass', high: 1.0 }),
 
-    // A glass office, grey cabinets with a yellow running text and a blue screen, the map of the line, and adverts.
+    // Before the gates: grey cabinets with a yellow running text and a blue screen.
+    tickets: tickets({ kind: 'cabinet', sign: 'tickets', body: 0xc9cdd0, trim: 0x1b2631, dark: 0x1b1f24, screen: 0x4aa3ff, led: 0xf2c417, back: 0xc4c9cc }),
+
+    // A glass office, the map of the line, and adverts.
     ends: ends({
       counter: { kind: 'booth', sign: 'office', base: 0xc4c9cc, frame: 0xaeb5ba, glass: 0x9fc4cc },
-      machines: { kind: 'cabinet', sign: 'tickets', body: 0xc9cdd0, trim: 0x1b2631, dark: 0x1b1f24, screen: 0x4aa3ff, led: 0xf2c417 },
       map: { kind: 'stand', line: 'KG' },
       adverts: true,
     }),

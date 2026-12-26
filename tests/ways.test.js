@@ -33,7 +33,7 @@ function run(from, to) {
   let at;
   do at = steps.next();
   while (!at.done);
-  return at.value?.points;
+  return at.value;
 }
 
 // The length of a way, and how many metres of it are inside buildings. The first and the last building
@@ -68,7 +68,7 @@ test('ways to stations go around buildings', { timeout: 300000 }, () => {
   for (const st of stations) {
     const e = st.exits?.[0], to = { x: e?.x ?? st.x, z: e?.z ?? st.z }, turn = random() * Math.PI * 2, d = 250 + random() * 450;
     const from = { x: to.x + Math.cos(turn) * d, z: to.z + Math.sin(turn) * d }, begin = performance.now();
-    const way = run(from, to), ms = performance.now() - begin;
+    const way = run(from, to)?.points, ms = performance.now() - begin;
     all.push({ code: Object.values(st.codes)[0], d, ms, from, to, ...(way ? check(way, from, to) : { length: Infinity, walls: 0 }) });
   }
   const none = all.filter((w) => w.length === Infinity), long = all.filter((w) => w.length < Infinity && w.length > w.d * 2.6), wall = all.filter((w) => w.walls > 12);
@@ -81,8 +81,20 @@ test('ways to stations go around buildings', { timeout: 300000 }, () => {
 test('from Tun Sambanthan to KL Sentral', () => {
   const by = (code) => stations.find((s) => Object.values(s.codes).includes(code)), a = by('MR2'), b = by('KJ15');
   const from = { x: a.exits[0].x ?? a.x, z: a.exits[0].z ?? a.z }, to = { x: b.exits[0].x ?? b.x, z: b.exits[0].z ?? b.z };
-  const way = run(from, to), { length, walls } = check(way, from, to), d = Math.hypot(to.x - from.x, to.z - from.z);
+  const way = run(from, to).points, { length, walls } = check(way, from, to), d = Math.hypot(to.x - from.x, to.z - from.z);
   console.log(`${d.toFixed(0)} m apart, way ${length.toFixed(0)} m, ${walls} m in walls`);
   if (process.env.SHOW) console.log([...way].map((v, i) => (i % 3 === 0 ? '\n' : ' ') + v.toFixed(0)).join(''));
   assert.ok(length < d * 2.5 && walls < 8);
+});
+
+test('who stands in front of a big mall is not led through its wall', () => {
+  // Door D of Merdeka and the middle of 118 Mall behind it, 95 m away. And from the other side of Jalan Hang Jebat.
+  const mall = { x: -1109, z: 1838 };
+  for (const from of [{ x: -1073.8, z: 1750.4 }, { x: -1060, z: 1722 }]) {
+    const { points, open } = run(from, mall), { walls } = check(points, from, { x: points.at(-3), z: points.at(-2) });
+    assert.equal(open, false, 'there is no way in');
+    assert.equal(walls, 0);
+    const t = tile(-2, 1);
+    for (let i = 0; i < points.length; i += 3) assert.ok(!t.buildings.some((b) => within(b.rings[0], points[i] - t.ox, points[i + 1] - t.oz)), `${points[i]}, ${points[i + 1]} is in a house`);
+  }
 });
