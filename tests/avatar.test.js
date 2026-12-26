@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { Avatar } from '../src/life/avatar.js';
-import { LOOKS, buildShape } from '../src/life/avatar-dress.js';
+import { LOOKS, SIZE, TALL, buildShape } from '../src/life/avatar-dress.js';
 import { COLLAR, FINE, PLAIN, SLEEVE, faceX } from '../src/life/avatar-shape.js';
 import { peopleMaterials } from '../src/life/people.js';
 import { B, COUNT, JOINT, PARENT, Rig, STRAP } from '../src/life/rig.js';
@@ -23,9 +23,9 @@ const gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 // The lowest point of the soles: heel and tip of both feet
 const lowest = (rig) => Math.min(...['L', 'R'].flatMap((k) => [at(rig, `foot${k}`, -0.062, 0, k === 'L' ? -0.09 : 0.09)[1], at(rig, `toe${k}`, 0.218, 0, k === 'L' ? -0.09 : 0.09)[1]]));
 const state = (more = {}) => ({ x: 0, y: 0, z: 0, turn: 0, step: 0, stride: 0, sit: 0, air: 0, speed: 0, vy: 0, high: 0, ...more });
-// Plays a state for some seconds; tick may move the player, as a train does
-function play(seconds, set, tick) {
-  const rig = new Rig(), p = state(set);
+// Plays a state for some seconds; tick may move the player, as a train does. size: 1 for the man of 1.77 m that all is made for, SIZE for the avatar
+function play(seconds, set, tick, size = 1) {
+  const rig = new Rig(1, size), p = state(set);
   for (let i = 0; i < seconds / FRAME; i++) {
     tick?.(p, i);
     rig.update(FRAME, p);
@@ -90,7 +90,23 @@ test('the crowd makes its materials only when somebody asks, then keeps them', (
   assert.equal(m.shadow, m.shadow);
 });
 
-test('the feet stand on the ground: standing, walking, running, sitting', () => {
+test('the avatar is as tall as an ordinary man in Malaysia, and every part of him is that much smaller', () => {
+  const avatar = new Avatar(new THREE.Scene(), peopleMaterials().light), shape = buildShape(LOOKS.traveller, FINE), { matrices: m } = avatar.rig, { skin, pos } = shape;
+  for (let i = 0; i < 60; i++) avatar.draw(state(), FRAME);
+  // As the program for the graphics chip does it: a point follows two bones
+  const by = (i, bone, row) => m[bone * 12 + row * 4] * pos[i * 3] + m[bone * 12 + row * 4 + 1] * pos[i * 3 + 1] + m[bone * 12 + row * 4 + 2] * pos[i * 3 + 2] + m[bone * 12 + row * 4 + 3];
+  const box = [0, 1, 2].map(() => [Infinity, -Infinity]);
+  for (let i = 0; i < pos.length / 3; i++) for (let row = 0; row < 3; row++) {
+    const w = skin[i * 4 + 2] / 255, v = by(i, skin[i * 4], row) * (1 - w) + by(i, skin[i * 4 + 1], row) * w;
+    box[row] = [Math.min(box[row][0], v), Math.max(box[row][1], v)];
+  }
+  assert.equal(TALL, 1.69);
+  assert.ok(Math.abs(box[1][1] - TALL) < 0.01, `the top of the hair is ${box[1][1].toFixed(3)} m up`);
+  assert.ok(box[1][0] > -0.012 && box[1][0] < 0.005, `the soles are ${box[1][0].toFixed(3)} m up`);
+  assert.ok(box[2][1] - box[2][0] < 0.52, `${(box[2][1] - box[2][0]).toFixed(2)} m wide`);
+});
+
+for (const size of [1, SIZE]) test(`the feet stand on the ground: standing, walking, running, sitting (${(size * 1.77).toFixed(2)} m tall)`, () => {
   for (const [what, set, after] of [
     ['standing', {}, 0],
     ['walking', { stride: 1, step: 0.3, speed: 1.7 }, 0],
@@ -98,7 +114,7 @@ test('the feet stand on the ground: standing, walking, running, sitting', () => 
     ['running', { stride: 2, step: 1.1, speed: 6 }, 0.045],
     ['sitting', { sit: 1 }, 0],
   ]) {
-    const { rig } = play(1.5, set);
+    const { rig } = play(1.5, set, undefined, size);
     const low = lowest(rig);
     assert.ok(low > -0.002 - after * 0 && low < 0.002 + after, `${what}: the lowest sole is ${low.toFixed(4)} m above the floor`);
   }
@@ -218,6 +234,10 @@ test('somebody who sits sinks into the seat', () => {
   const stand = play(1, {}).rig, sit = play(1, { sit: 1 }).rig;
   const drop = joint(stand, 'hips')[1] - joint(sit, 'hips')[1];
   assert.ok(drop > 0.38 && drop < 0.42, `the hips sink ${drop.toFixed(3)} m, the seats are 0.43 m high`);
+  // The avatar sits on the same seat: 0.1 m of the body are below the hip joint. Shorter legs hang down straighter.
+  const small = play(1, { sit: 1 }, undefined, SIZE).rig, under = (rig, size) => joint(rig, 'thighL')[1] - 0.1 * size, knee = (rig, size) => (joint(rig, 'footL')[0] - joint(rig, 'shinL')[0]) / size;
+  assert.ok(Math.abs(under(small, SIZE) - under(sit, 1)) < 0.003, `${under(small, SIZE).toFixed(3)} and ${under(sit, 1).toFixed(3)} m`);
+  assert.ok(knee(small, SIZE) < knee(sit, 1) && knee(small, SIZE) > -0.02, 'the feet are before the knees, or right below them');
 });
 
 test('every angle stays a number, in a long game of stopping, running, jumping and landing', () => {
@@ -262,10 +282,10 @@ test('in a train that moves, one hand holds on above and the body leans into the
   assert.ok(stopped.grip < 0.02, `the hand has let go (${stopped.grip.toFixed(3)})`);
 });
 
-test('when the train code tells where the rail is, the hand on that side holds it', () => {
+for (const size of [1, SIZE]) test(`when the train code tells where the rail is, the hand on that side holds it (${(size * 1.77).toFixed(2)} m tall)`, () => {
   const train = (p) => (p.x += 20 * FRAME);
-  for (const [side, z] of [['L', -0.45], ['R', 0.4]]) {
-    const { rig } = play(5, { railX: 0.1, railZ: z }, train);
+  for (const [side, z] of [['L', -0.52], ['L', -0.45], ['R', 0.4], ['R', 0.52]]) { // 0.52: from the middle of the aisle
+    const { rig } = play(5, { railX: 0.1, railZ: z }, train, size);
     const [on, off] = side === 'L' ? [rig.gripL, rig.gripR] : [rig.gripR, rig.gripL];
     assert.ok(on > 0.95 && off < 0.02, `the ${side} hand holds (${on.toFixed(2)}), the other not (${off.toFixed(2)})`);
     const wrist = joint(rig, `hand${side}`), elbow = joint(rig, `farm${side}`);

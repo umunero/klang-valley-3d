@@ -2,10 +2,10 @@
 
 import { clamp, ease, turnTo } from '../core/math.js';
 import { Avatar } from './avatar.js';
-import { LOOKS } from './avatar-dress.js';
+import { LOOKS, SIZE, TALL } from './avatar-dress.js';
 
 const WALK = 1.7, JOG = 3.7, SPRINT = 7.6;
-const RADIUS = 0.32, TALL = 1.75;
+const RADIUS = 0.32;
 const ROOM = 0.25; // between the camera and a wall: nearer than this, the picture would begin behind it
 const UNDER = 0.35; // between the camera and a ceiling
 const SIDE = 0.42; // the camera looks past the right shoulder of the player
@@ -95,12 +95,16 @@ export class Player {
       this.y += this.up;
     }
 
-    const v = Math.hypot(this.vx, this.vz);
-    this.speed = v;
-    this.stride = ease(this.stride, v < 0.2 ? 0 : v < 4.4 ? clamp(v / 2.4, 0.35, 1.25) : 2, 10, dt);
-    this.step += dt * (v < 0.2 ? 0 : 3.1 + v * 1.42);
+    this.gait(dt, (this.speed = Math.hypot(this.vx, this.vz)));
     this.air = ease(this.air, this.ground ? 0 : 1, 12, dt);
     this.sit = ease(this.sit, 0, 14, dt);
+  }
+
+  // How the legs go at this speed. With shorter ones the steps are shorter, and there are more of them.
+  gait(dt, speed) {
+    const v = speed / SIZE;
+    this.stride = ease(this.stride, speed < 0.2 ? 0 : speed < 4.4 ? clamp(v / 2.4, 0.35, 1.25) : 2, 10, dt);
+    this.step += dt * (speed < 0.2 ? 0 : 3.1 + v * 1.42);
   }
 
   // Standing or sitting still somewhere, for example in a train.
@@ -160,7 +164,7 @@ export class Follow {
     const dx = -Math.sin(this.yaw) * cp, dz = -Math.cos(this.yaw) * cp, dy = sp;
     c.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
     if (this.first) {
-      c.position.set(x, y + height + 0.08, z);
+      c.position.set(x, y + (height + 0.08) * SIZE, z); // the eyes of the avatar
       this.now = 0;
       return;
     }

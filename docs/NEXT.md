@@ -40,7 +40,9 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
 > - **Third answer, the same day: "mrt station is good".** So the station is right, inside too. Build nothing new there without a word of the owner.
 > - **Open: does it go into `main`?** That is the owner's decision, nobody has said yes yet.
-> - With it came a question: "but the size, is the avatar very tall?" Measured, with two ways to change it: [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner chooses.
+> - With it came a question: "but the size, is the avatar very tall?" He was offered smaller (A) or the camera further back (B), and the owner answered: **"A, but the station should be more
+>   bigger right?"** A is built, he is 1.69 m now, not 1.77 m: [How tall he looks](handover/avatar.md#how-tall-he-looks). The station has its real size already:
+>   [Is it big enough?](places/bukitbintang-mrt.md#is-it-big-enough) **Open: the camera further back as well**, so that it looks as big as it is. The owner decides.
 > - **Everything lies together on the branch `main-q0kjph`:** the parts from all three devices (`bukitbintang-mrt`), the two repairs above, and since 26 December also the newest `main` with the
 >   ticket machines before the gates (pull request 66). The arrow stops at the machines of the new hall, too. All 1,434 tests pass, the build is
 >   good. Begin there, not at `main`.

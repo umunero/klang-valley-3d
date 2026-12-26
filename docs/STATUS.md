@@ -14,7 +14,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
 - **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
-  its own stations, and the avatar is a traveller in a batik shirt. The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it was built anew, and now it is right. So the insides of the
+  its own stations, and the avatar is a traveller in a batik shirt, 1.69 m tall since 26 December ("is the avatar very tall?"). The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it was built anew, and now it is right. So the insides of the
   other underground stations are not to be trusted either, until somebody compares them with a film.
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is

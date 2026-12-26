@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
+import { Player } from '../src/life/player.js';
 import { familyOf, layoutOf, seatsOf } from '../src/transit/cars.js';
 import { Network } from '../src/transit/network.js';
 import { Trains } from '../src/transit/trains.js';
@@ -16,7 +17,7 @@ for (const line of network.lines) line.family = familyOf(line.id);
 function ride(line, car, x, z, k = 0) {
   const game = {
     network, trains: { car: Trains.prototype.car }, hints: [], world: { underground: false }, camera: { position: { x: 0, y: 0, z: 0 } },
-    player: { turn: 0, sit: 0, stride: 0, step: 0 }, follow: { first: false, yaw: 0, now: 2, update() {} },
+    player: { turn: 0, sit: 0, stride: 0, step: 0, gait: Player.prototype.gait }, follow: { first: false, yaw: 0, now: 2, update() {} },
     input: { look: { x: 0, y: 0 }, move: () => ({ x: 0, y: 0 }), holds: () => false, hit: () => false },
     hint(key, text, run) { this.hints.push({ key, text, run }); },
   };

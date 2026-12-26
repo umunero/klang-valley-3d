@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
+import { SIZE } from '../src/life/avatar-dress.js';
 import { Follow } from '../src/life/player.js';
 import { Solids } from '../src/world/solids.js';
 
@@ -221,6 +222,13 @@ for (const [name, floors] of Object.entries(OVERHEAD)) {
     }
   });
 }
+
+test('through the eyes of the avatar one sees from where his eyes are', () => {
+  const camera = new THREE.PerspectiveCamera(), follow = new Follow(camera);
+  follow.first = true;
+  follow.update(1 / 60, 0, 10, 0);
+  assert.ok(Math.abs(camera.position.y - 10 - 1.6335 * SIZE) < 0.01, `${(camera.position.y - 10).toFixed(3)} m`); // 1.6335: where faceOf() in avatar.js paints them
+});
 
 test('in the open the camera stands where it always did', () => {
   const solids = room([60, 60, 61, 61]), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera);

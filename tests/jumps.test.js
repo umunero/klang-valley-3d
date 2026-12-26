@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { FLOOR, STAIR, toWorld } from '../shared/station.js';
+import { TALL } from '../src/life/avatar-dress.js';
 import { Player } from '../src/life/player.js';
 import { Travel } from '../src/transit/travel.js';
 import { Solids } from '../src/world/solids.js';
@@ -40,7 +41,7 @@ test('who runs on the stairs of a station and jumps lands on the steps', () => {
     s.world.underground = false;
     for (const [i, { shape: { foot, top } }] of s.exits.entries()) {
       const [fx, fz] = toWorld(st, ...foot), [tx, tz] = toWorld(st, ...top);
-      stairs.push([`stairs to the street ${i}`, [fx, terrain.at(fx, fz), fz], [tx, hall, tz], 1.2]);
+      stairs.push([`stairs to the street ${i}`, [fx, terrain.at(fx, fz), fz], [tx, hall, tz], 2.95 - TALL]); // so high over the steps the roof is
     }
     for (const { platform, u0, u1, v } of L.stairs) {
       const [ax, az] = toWorld(st, u0, v + STAIR / 4), [bx, bz] = toWorld(st, u1, v + STAIR / 4);
