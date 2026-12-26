@@ -65,12 +65,13 @@ export function* redWall({ b, lit, plain }, { u0, u1, y0, y1, put }) {
     b.use(color, glass ? KIND.glass : KIND.paint, { lit });
     put(ring, 'out');
     if (plain || glass) continue;
-    // The edges of the red panels, which stand out a little.
+    // The edges of the red panels, which stand out a little. Where the wall is cut they lie 4 mm further in: there a ceiling may end in the same plane.
     b.use(0x5d120d, KIND.paint, { lit: lit * 0.7 });
     const mu = ring.reduce((s, p) => s + p[0], 0) / ring.length, my = ring.reduce((s, p) => s + p[1], 0) / ring.length;
     ring.forEach((p, i) => {
       const q = ring[(i + 1) % ring.length], n = [q[1] - p[1], p[0] - q[0]], away = n[0] * (p[0] - mu) + n[1] * (p[1] - my) < 0 ? -1 : 1;
-      put([[p[0], p[1], 0], [q[0], q[1], 0], q, p], [n[0] * away, n[1] * away, 0]);
+      const ends = (u) => Math.abs(p[0] - u) < 1e-6 && Math.abs(q[0] - u) < 1e-6, off = ends(u0) ? 0.004 : ends(u1) ? -0.004 : 0;
+      put([[p, 0], [q, 0], [q, q[2]], [p, p[2]]].map(([[u, y], out]) => [u + off, y, out]), [n[0] * away, n[1] * away, 0]);
     });
   }
 }

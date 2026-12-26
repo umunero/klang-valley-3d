@@ -8,12 +8,12 @@ import { FLOOR, toWorld } from '../shared/station.js';
 import { HIGH, LINES, LOW, OPEN, SLOTS, at } from '../src/stations/bukitbintang/kit.js';
 import { CEILINGS, ESCALATORS, FLOORS, OPENINGS, PLATFORM, RED, SHAFT, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
-import { HOLES, SIGNPOSTS } from '../src/stations/bukitbintang/shaft.js';
+import { BARS, HOLES, SIGNPOSTS, railing } from '../src/stations/bukitbintang/shaft.js';
 import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
 import { PLACES } from '../src/stations/bukitbintang/things.js';
 import { CLOSED } from '../src/stations/bukitbintang/under.js';
 import { womenDoors } from '../src/stations/bukitbintang/women.js';
-import { KIND } from '../src/world/build.js';
+import { Build, KIND } from '../src/world/build.js';
 
 await import('./looks.js');
 const { by, network, stations, world } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js');
@@ -302,6 +302,37 @@ test('the openings in the floor of platform 1 have a railing wherever nobody ste
   assert.deepEqual(open.filter((p) => !passes(p)), []);
 });
 
+test('a post of a glass railing is one flat plate that stands square to it, on the side of the people, whichever way the railing goes', () => {
+  for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.6, 0.8]]) for (const side of [1, -1]) for (const plain of [false, true]) {
+    const b = new Build(), stops = [], long = 6, k = { b, g: new Build(), plain, lit: 0.7, wall: (...line) => stops.push(line) };
+    railing(k, [2, -5], [2 + du * long, -5 + dv * long], 3, side);
+    const points = Array.from({ length: b.pos.length / 3 }, (_, i) => [b.pos[i * 3] - 2, b.pos[i * 3 + 1] - 3, b.pos[i * 3 + 2] + 5]).map(([x, y, z]) => ({ y, along: x * du + z * dv, out: (z * du - x * dv) * side }));
+    const feet = points.filter(({ y }) => Math.abs(y) < 1e-6).sort((p, q) => p.along - q.along), posts = [];
+    for (const f of feet) if (posts.length && f.along - posts.at(-1)[0].along < 0.1) posts.at(-1).push(f); else posts.push([f]);
+    assert.equal(posts.length, 5, `${posts.length} posts on 6 m`);
+    for (const post of posts) {
+      const wide = (key) => Math.max(...post.map((f) => f[key])) - Math.min(...post.map((f) => f[key]));
+      assert.ok(wide('out') > wide('along') * 2.5, `a post is ${wide('along').toFixed(3)} m along the railing and ${wide('out').toFixed(3)} m across`);
+      assert.ok(post.every(({ out }) => out > 0.02 && out < BARS[0][1]), 'it stands between the glass and the round rail');
+    }
+    // Who walks along it (0.32 m round) touches the rail with a hand, not with the body
+    const [x0, z0, x1, z1] = stops.sort((p, q) => Math.hypot(q[2] - q[0], q[3] - q[1]) - Math.hypot(p[2] - p[0], p[3] - p[1]))[0], stop = ((z0 + z1) / 2 + 5) * du * side - ((x0 + x1) / 2 - 2) * dv * side, rail = BARS[0][1] + BARS[0][2];
+    assert.ok(stop + 0.32 > rail + 0.1 && stop < rail, `one is stopped ${stop.toFixed(2)} m from the glass, the rail reaches to ${rail.toFixed(2)} m`);
+  }
+  // Between two escalators of the hall it is 8 cm long: nothing is drawn, but it still stops people
+  const b = new Build(), g = new Build(), stops = [];
+  railing({ b, g, lit: 0.7, wall: (...line) => stops.push(line) }, [9, -9.16], [9, -9.24], 21);
+  assert.deepEqual([b.pos.length, g.pos.length, stops], [0, 0, [[9, -9.16, 9, -9.24, 20.8, 22.2]]]);
+  // Round a corner nothing gets through, whether the railings know of each other or not
+  const side = ([a, c], [d, e], [f, h]) => Math.sign((d - a) * (h - c) - (e - c) * (f - a)), crosses = (p, q, a, c) => side(p, q, a) * side(p, q, c) < 0 && side(a, c, p) * side(a, c, q) < 0;
+  for (const [out, know] of [[1, true], [1, false], [-1, true], [-1, false]]) {
+    const walls = [], k = { b: new Build(), g: new Build(), lit: 0.7, wall: (u0, v0, u1, v1) => walls.push([[u0, v0], [u1, v1]]) };
+    railing(k, [0, 0], [4, 0], 0, out, { turn: know ? [0, 1] : [0, 0] });
+    railing(k, [4, 0], [4, -4], 0, out, { turn: know ? [1, 0] : [0, 0] });
+    for (let i = -20.5; i <= 20.5; i++) assert.ok(walls.some(([a, c]) => crosses([3 + i * 0.0101, -1 - i * 0.0101], [5 + i * 0.0101, 1 - i * 0.0101], a, c)), `a gap at the corner, side ${out}, ${know}, ${i}`);
+  }
+});
+
 test('nobody gets into the closed spaces under the low ends of the escalators and the stairs', () => {
   let looks = 0;
   for (const [low, u0, u1, v0, v1] of CLOSED()) {
@@ -320,6 +351,6 @@ test('nobody gets into the closed spaces under the low ends of the escalators an
 
 test('weak devices get a simpler version', () => {
   const count = (q) => q.inner.objects.reduce((sum, { geometry: { index, instanceCount: n } }) => sum + (index.count / 3) * (n < 1e6 ? n : 1), 0), strong = count(s), weak = count(built('KG18A', () => {}, null, { plain: true }));
-  assert.ok(count({ inner: { objects: [s.inner.own[0]] } }) < 42000);
+  assert.ok(count({ inner: { objects: [s.inner.own[0]] } }) < 43000);
   assert.ok(weak < strong * 0.5, `${weak} triangles, and ${strong} on strong devices`);
 });

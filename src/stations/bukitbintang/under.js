@@ -66,8 +66,8 @@ function* escalators(k, { of, v: [v0, v1], pair, lamp: lit, ends, high: tall }) 
     const o = side[2] * 0.003, d = 0.006 * Math.hypot(1, rise), l = (DECK + BODY) / Math.hypot(1, rise);
     joints(k, () => { for (const s of slope) flat(b, [[u(s + lean - d), under(s + lean - d), v + o], [u(s + lean + d), under(s + lean + d), v + o], [u(s + d), top(s + d), v + o], [u(s - d), top(s - d), v + o]], side, [[0, 0], [0.012, 0], [0.012, l], [0, l]]); });
     b.use(SEAM, KIND.steel, { lit: k.lit });
-    const seam = [leaves, ...high, last];
-    for (let i = 1; i < seam.length; i++) { const [s, e] = [seam[i - 1], seam[i]]; flat(b, [[u(s), under(s), v + o], [u(e), under(e), v + o], [u(e), under(e) + 0.022, v + o], [u(s), under(s) + 0.022, v + o]], side); }
+    const seam = [leaves, ...high, last], edge = v + o * 1.5; // it covers the lower ends of the joints
+    for (let i = 1; i < seam.length; i++) { const [s, e] = [seam[i - 1], seam[i]]; flat(b, [[u(s), under(s), edge], [u(e), under(e), edge], [u(e), under(e) + 0.022, edge], [u(s), under(s) + 0.022, edge]], side); }
     yield;
   }
   // Beside the handrails: steel as well, above the steps' sides

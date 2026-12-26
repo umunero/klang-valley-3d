@@ -10,7 +10,7 @@ import { DOWN, UP, flat } from '../../world/fronts.js';
 import { lay } from '../hall/flights.js';
 import { DOORS, GAP, HIGH, ROOM, TONE, slope } from './kit.js';
 import { CEILINGS, FLOORS, OPENINGS, RED, SHAFT, STAIRS } from './plan.js';
-import { down, railing } from './shaft.js';
+import { BARS, down, railing } from './shaft.js';
 import { FOOT, HEAD, end, joints, lamp, sheet } from './steel.js';
 
 const BLACK = 0x1b1b1c, DARK = 0x0c0c0d, PALE = 0xb8b8b2, WHITE = 0xdedcd6, CREAM = 0xcdc9c2, STEEL = 0xa9aaa8, STONE = 0xa9a7a2, TILE = 0xa5a29c, BAND = 0x857f78;
@@ -40,6 +40,7 @@ export function* stairs(k) {
   landing(k);
   yield;
   rails(k);
+  head(k);
   yield;
 }
 
@@ -165,18 +166,37 @@ function landing(k) {
 
 // Glass with a flat rail on it, and two round ones to hold on to on the side of the steps. On the landing it is higher and stands on the edge of the beam. The
 // upper half has walls at both sides and only the round ones.
-const HOLD = [[0.9, 0.1, 0.021], [0.6, 0.1, 0.021]], AROUND = [[0.97, 0.09, 0.021], [0.67, 0.09, 0.021]], BARE = HOLD.map(([h, , r]) => [h, 0, r]);
+const HOLD = [[0.93, 0.1, 0.021], [0.6, 0.1, 0.021]], AROUND = [[0.97, 0.09, 0.021], [0.67, 0.09, 0.021]], BARE = HOLD.map(([h, , r]) => [h, 0, r]);
 function rails(k) {
   const run = (h, f, v, side, how) => {
     const to = Math.sign(h.top - h.foot), from = f.ramps[0].a, till = f.ramps.at(-1).b, line = [from, ...f.bends.filter((s) => s > from + 0.01 && s < till - 0.01), till];
-    for (let i = 1; i < line.length; i++) railing(k, [h.foot + to * line[i - 1], v], [h.foot + to * line[i], v], f.at(line[i - 1]), side, { ...how, to: f.at(line[i]), last: i === line.length - 1, wall: false });
+    for (let i = 1; i < line.length; i++) railing(k, [h.foot + to * line[i - 1], v], [h.foot + to * line[i], v], f.at(line[i - 1]), side, { ...how, to: f.at(line[i]), inset: 0.05, last: i === line.length - 1, wall: false });
   };
-  const glass = { glass: [0.16, 1.24], bars: HOLD, high: 1.16 }, bare = { glass: null, bars: BARE, high: 0.9 };
+  const glass = { glass: [0.16, 1.24], bars: HOLD, high: 1.16 }, bare = { glass: null, bars: BARE, high: 0.93 };
   run(ONE, one, ONE.v - ONE.wide / 2 + 0.06, 1, glass);
   run(ONE, one, SIDE - 0.06, -1, glass);
   run(TWO, two, NEAR - 0.1, 1, bare);
   run(TWO, two, FAR + 0.2, 1, bare); // before the plates of the red wall that stand out
   const front = HIGH.beams[0][1] - 0.07, parapet = HIGH.beam[1] - MIDDLE;
-  railing(k, [front, RED + 0.33], [front, SIDE - 0.06], MIDDLE, 1, { glass: [parapet, 1.34], bars: AROUND, foot: parapet, high: 1.26, every: 1.3 });
-  railing(k, [front, SIDE - 0.06], [ONE.foot + one.ramps.at(-1).b, SIDE - 0.06], MIDDLE, 1, { glass: [0.1, 1.34], bars: AROUND, high: 1.26, every: 1.3 });
+  railing(k, [front, RED + 0.33], [front, SIDE - 0.06], MIDDLE, 1, { glass: [parapet, 1.34], bars: AROUND, foot: parapet, high: 1.26, every: 1.3, turn: [0, -1] });
+  railing(k, [front, SIDE - 0.06], [ONE.foot + one.ramps.at(-1).b, SIDE - 0.06], MIDDLE, 1, { glass: [0.02, 1.34], bars: AROUND, high: 1.26, every: 1.3, turn: [-1, 0] });
+}
+
+// At the head of the stairs the round rails go on round the end of the glass to those of the platform. At the red wall they end in a loop. [P]
+function head(k) {
+  const { b, g, plain, lit } = k, pane = STAIRS.wall[0] + 0.06, out = pane + BARS[0][1], u = HEAD0 - BARS[0][1], till = TWO.foot - two.ramps.at(-1).b, inner = NEAR - 0.1, loop = FAR + 0.2;
+  const pipe = (from, to, r = 0.021) => b.tube(from, to, r, r, plain ? 4 : 8, !plain);
+  b.use(STEEL, KIND.steel, { lit });
+  for (const [h] of plain ? BARE.slice(0, 1) : BARE) {
+    pipe([u - 0.021, UPPER + h, inner], [till, UPPER + h, inner]);
+    pipe([u, UPPER + h, inner - 0.021], [u, UPPER + h, out + 0.021]);
+    if (!plain) pipe([u - 0.021, UPPER + h, loop], [till, UPPER + h, loop]);
+  }
+  if (plain) return;
+  pipe([u - 0.021, UPPER + BARE[1][0], out], [HEAD0 + 0.35, UPPER + BARE[1][0], out]);
+  pipe([u, UPPER + BARE[1][0], loop], [u, UPPER + BARE[0][0], loop]);
+  pipe([u, UPPER + BARS[1][0], inner], [u, UPPER + BARS[1][0], out + 0.016], BARS[1][2]);
+  b.beam([HEAD0, UPPER + 1.189, NEAR], [HEAD0, UPPER + 1.189, pane], 0.03, 0.018);
+  g.use(0x9fb4b4, KIND.glass, { glow: 0.03, lit: 0.6 });
+  flat(g, [[HEAD0, UPPER + 0.02, NEAR], [HEAD0, UPPER + 0.02, pane], [HEAD0, UPPER + 1.18, pane], [HEAD0, UPPER + 1.18, NEAR]], [-1, 0, 0]);
 }

@@ -5,7 +5,7 @@
 // Heights are metres above the lower rails, measured in photos, see docs/places/bukitbintang-mrt.md. Nothing here needs three.js.
 
 import { KIND } from '../../world/build.js';
-import { flat } from '../../world/fronts.js';
+import { DOWN, UP, flat } from '../../world/fronts.js';
 import { board } from '../parts.js';
 import { DOORS, GAP, HIGH, LOW, OPEN, ROOM, TONE, at, ramp, range, slope } from './kit.js';
 import { CEILINGS, EDGE, ESCALATOR, ESCALATORS, FLOORS, OPENINGS, RED, SHAFT, STAIRS as FLIGHTS } from './plan.js';
@@ -104,8 +104,8 @@ export function* shaft(k) {
 }
 
 // A white wall below the edge of a floor, from a to c, that looks towards `to`. lip: so far the floor reaches beyond it. ups, rows: its joints, metres
-// from a and heights; if nothing is said they divide it evenly.
-function edge(k, [a, c], to, low, floor, lip = 0, { ups, rows } = {}) {
+// from a and heights; if nothing is said they divide it evenly. begin: from there on it has an underside; before, that of the wall round the corner is there.
+function edge(k, [a, c], to, low, floor, lip = 0, { ups, rows, begin = 0 } = {}) {
   const { b, lit } = k, long = Math.hypot(c[0] - a[0], c[1] - a[1]), du = (c[0] - a[0]) / long, dv = (c[1] - a[1]) / long;
   const p = (s, y, off) => [a[0] + du * s + to[0] * off, y, a[1] + dv * s + to[2] * off];
   const piece = (s0, s1, y0, y1, off = 0) => flat(b, [p(s0, y0, off), p(s1, y0, off), p(s1, y1, off), p(s0, y1, off)], to);
@@ -114,7 +114,7 @@ function edge(k, [a, c], to, low, floor, lip = 0, { ups, rows } = {}) {
   b.use(STEEL, KIND.steel, { lit });
   // The side of an escalator lies right at the edge, so this one stands 4 mm back. At its ends and below it goes on behind what is beside it.
   piece(-0.004, long + 0.004, floor - TRIM - 0.02, floor, -0.004);
-  flat(b, [p(0, floor - 0.001, lip), p(long, floor - 0.001, lip), p(long, floor - 0.001, -0.004), p(0, floor - 0.001, -0.004)], [0, -1, 0]); // the floor has no underside
+  flat(b, [p(begin, floor - 0.001, lip), p(long, floor - 0.001, lip), p(long, floor - 0.001, -0.004), p(begin, floor - 0.001, -0.004)], [0, -1, 0]); // the floor has no underside
   line(k, WHITE, () => {
     for (const m of rows ?? [(low + floor - TRIM) / 2]) piece(0, long, m - 0.005, m + 0.005, 0.003);
     for (const s of ups ?? range(0, long, 1.6).slice(1, -1)) piece(s - 0.005, s + 0.005, low, floor - TRIM, 0.003);
@@ -215,39 +215,66 @@ function panes(k, line, low, high) {
 
 // ---------- platform 1: the railings around the openings, and the openings above it ----------
 
-// A railing of glass between steel posts, from one place to another: a flat rail on the glass, a round one to hold on to, one at the foot. F: the height
-// of the floor there, to: that at its other end, if it is another one. glass: from where to where over the floor, or null. bars: the round ones, [height, metres
-// from the glass, radius], weak devices show the first one. foot, high: from where to where its posts reach, every so many metres. last: whether
-// one stands at its other end too. wall: whether people bump into it.
-const BARS = [[0.92, 0.09, 0.021], [0.13, 0.07, 0.016]];
-export function railing(k, [a, v0], [c, v1], F, side = 1, { to = F, glass = [0.1, 1.08], bars = BARS, foot = 0, high = 1, every = 1.5, last = true, wall = true } = {}) {
-  const { b, g, plain, lit } = k, long = Math.hypot(c - a, v1 - v0), du = (c - a) / long, dv = (v1 - v0) / long, nu = -dv * side, nv = du * side;
-  const p = (s, y, o = 0) => [a + du * s + nu * o, F + ((to - F) * s) / long + y, v0 + dv * s + nv * o];
+// A railing of glass, from one place to another. On the glass lies a thin rail. On the side of the people flat plates stand square to it, at the joints
+// between two panes, with arms that hold the round rails. [P: photos] F: the height of the floor there, to: that at its other end, if it is another one.
+// glass: from where to where over the floor, or null. bars: the round rails, [height, metres from the glass, radius], weak devices show the first one.
+// foot, high: from where to where the plates reach, one every so many metres, the first `inset` from the end. last: whether one stands at its other end too.
+// turn: how the round rails go on at both ends, round a corner (1), into one (-1) or not (0). wall: whether people bump into it.
+export const BARS = [[0.93, 0.19, 0.021], [0.13, 0.19, 0.016]];
+const CLAMP = 0.79; // the round heads that hold the glass
+export function railing(k, [a, v0], [c, v1], F, side = 1, { to = F, glass = [0.02, 1.18], bars = BARS, foot = 0, high = 0.95, every = 1.5, inset = 0.35, last = true, turn = [0, 0], wall = true } = {}) {
+  const { b, g, plain, lit } = k, long = Math.hypot(c - a, v1 - v0), du = (c - a) / long, dv = (v1 - v0) / long, nu = -dv * side, nv = du * side, [[hold, reach]] = bars;
+  const p = (s, y, o = 0) => [a + du * s + nu * o, F + ((to - F) * s) / long + y, v0 + dv * s + nv * o], thick = plain ? 0.015 : 0.006;
+  // Between two escalators only a few centimetres are left: nothing to see there, but nobody walks through. Else people stay a hand's breadth away from the
+  // glass, or the round rail would go through them. At a corner these walls have to meet: the guide would find a straight way through the smallest gap.
+  const none = long < 0.1, arm = reach > 0.15, apart = arm && !none ? 0.06 : 0;
+  if (wall) {
+    const ends = apart ? turn.map((e, i) => (e ? [] : [p(i * long, 0)])) : [[], []], line = [...ends[0], p(-turn[0] * apart, 0, apart), p(long + turn[1] * apart, 0, apart), ...ends[1]];
+    line.slice(1).forEach(([u, , v], i) => k.wall(line[i][0], line[i][2], u, v, F - 0.2, F + 1.2));
+  }
+  if (none) return;
+  // A flat plate at s, so far from the glass, that high: both sides and the edges that one sees. back: towards the glass
+  const plate = (s, o0, o1, y0, y1, { top = false, under = false, back = false } = {}) => {
+    for (const e of [-1, 1]) flat(b, [p(s + e * thick, y0, o0), p(s + e * thick, y0, o1), p(s + e * thick, y1, o1), p(s + e * thick, y1, o0)], [du * e, 0, dv * e]);
+    for (const [o, e] of back && !plain ? [[o0, -1], [o1, 1]] : [[o1, 1]]) flat(b, [p(s - thick, y0, o), p(s + thick, y0, o), p(s + thick, y1, o), p(s - thick, y1, o)], [nu * e, 0, nv * e]);
+    for (const [y, to] of plain ? [] : [top && [y1, UP], under && [y0, DOWN]].filter(Boolean)) flat(b, [p(s - thick, y, o0), p(s + thick, y, o0), p(s + thick, y, o1), p(s - thick, y, o1)], to);
+  };
   if (glass) {
-    g.use(0x9fb4b4, KIND.glass, { glow: 0.03, lit: 0.6 });
-    flat(g, [p(0.04, glass[0]), p(long - 0.04, glass[0]), p(long - 0.04, glass[1]), p(0.04, glass[1])], [nu, 0, nv]);
+    g.use(0x9fb4b4, KIND.glass, { glow: 0.03, lit: 0.6 }); // a little on the side of the people: the side of an escalator may lie right in the plane of the railing
+    flat(g, [p(0.01, glass[0], 0.004), p(long - 0.01, glass[0], 0.004), p(long - 0.01, glass[1], 0.004), p(0.01, glass[1], 0.004)], [nu, 0, nv]);
   }
   b.use(STEEL, KIND.steel, { lit });
-  if (glass) b.beam(p(0, glass[1] + 0.02), p(long, glass[1] + 0.02), 0.05, 0.04);
-  for (const [h, o, r] of plain ? bars.slice(0, 1) : bars) b.tube(p(0, h, o), p(long, h, o), r, r, plain ? 4 : 8, false);
-  const n = Math.max(1, Math.round(long / every)), [[hold, out]] = bars;
-  for (let i = 0; i <= n - !last; i++) {
-    const s = 0.05 + ((long - 0.1) * i) / n;
-    for (const o of plain ? [0] : [-0.035, 0.035]) b.beam(p(s + o, foot, 0.03), p(s + o, high, 0.03), 0.012, 0.06);
-    if (!plain) b.beam(p(s, hold, 0.02), p(s, hold, out), 0.02, 0.012);
+  if (glass) b.beam(p(-0.015, glass[1] + 0.009), p(long + 0.015, glass[1] + 0.009), 0.03, 0.018);
+  const [from, till] = turn, more = (o, r, e) => e * o + Math.abs(e) * r;
+  for (const [h, o, r] of plain ? bars.slice(0, 1) : bars) b.tube(p(-more(o, r, from), h, o), p(long + more(o, r, till), h, o), r, r, plain ? 4 : 8, !plain && !(from && till));
+  const end = Math.min(inset, long / 4), n = long < 1 && inset > 0.1 ? 0 : Math.max(1, Math.round((long - 2 * end) / every)), [o0, o1] = arm ? [0.055, 0.14] : reach ? [0.02, reach] : [-0.03, 0.03];
+  const stands = n ? Array.from({ length: n + !!last }, (_, i) => end + ((long - 2 * end) * i) / n) : [long / 2];
+  for (const s of stands) {
+    plate(s, o0, o1, foot, high, { top: true, back: true });
+    if (plain) continue;
+    if (arm) {
+      plate(s, o1, reach + 0.014, hold - 0.1, hold - 0.065, { top: true, under: true });
+      plate(s, reach - 0.006, reach + 0.006, hold - 0.065, hold, { back: true });
+      for (const [h, o] of bars.slice(1)) plate(s, o1, o, h - 0.02, h + 0.012, { top: true });
+    }
+    if (glass) b.tube(p(s, Math.max(CLAMP, foot + 0.12), -0.014), p(s, Math.max(CLAMP, foot + 0.12), o0), 0.025, 0.025, 6);
   }
-  if (wall) k.wall(a, v0, c, v1, F - 0.2, F + 1.2);
+  // The joints between the panes
+  if (glass && !plain) {
+    b.use(0x46544f, KIND.paint, { lit });
+    for (const s of stands) for (const e of [-1, 1]) flat(b, [p(s - 0.005, glass[0], 0.002), p(s + 0.005, glass[0], 0.002), p(s + 0.005, glass[1], 0.002), p(s - 0.005, glass[1], 0.002)], [nu * e, 0, nv * e]);
+  }
 }
 
 export function railings(k) {
   const F = UPPER;
   // Around the shaft: the long side, and at both ends as far as no escalator passes there.
-  railing(k, [HOLE.u0 - 0.06, EDGE + 0.06], [HOLE.u1 + 0.06, EDGE + 0.06], F, 1);
-  railing(k, [HOLE.u0 - 0.06, -7.3], [HOLE.u0 - 0.06, EDGE + 0.06], F, 1);
+  railing(k, [HOLE.u0 - 0.06, EDGE + 0.06], [HOLE.u1 + 0.06, EDGE + 0.06], F, 1, { turn: [1, 0] });
+  railing(k, [HOLE.u0 - 0.06, -7.3], [HOLE.u0 - 0.06, EDGE + 0.06], F, 1, { turn: [0, 1] });
   railing(k, [HOLE.u1 + 0.06, EDGE - 1.8], [HOLE.u1 + 0.06, RED + 0.05], F, 1);
   // Around the stairs: open where one steps on.
-  railing(k, [STAIRS.u0, STAIRS.v1 + 0.06], [STAIRS.u1 + 0.06, STAIRS.v1 + 0.06], F, 1);
-  railing(k, [STAIRS.u1 + 0.06, STAIRS.v1 + 0.06], [STAIRS.u1 + 0.06, RED + 0.05], F, 1);
+  railing(k, [STAIRS.u0, STAIRS.v1 + 0.06], [STAIRS.u1 + 0.06, STAIRS.v1 + 0.06], F, 1, { turn: [1, 1] });
+  railing(k, [STAIRS.u1 + 0.06, STAIRS.v1 + 0.06], [STAIRS.u1 + 0.06, RED + 0.05], F, 1, { turn: [1, 0] });
 }
 
 // The two openings in the ceiling of platform 1, built alike. In the east each begins with a straight edge where the single escalator leaves the
@@ -288,7 +315,7 @@ export function* openings(k) {
     // The sides, up to the floor of the hall. It is dim there.
     const dim = (f, make) => k.shade(() => f, make);
     dim(0.66, () => edge(k, [[turn, LANE + back], [top, LANE + back]], ROOM, low, FLOORS.hall, back));
-    edge(k, [[hall - back, side], [turn, side]], ROOM, CEILING, FLOORS.hall, back);
+    edge(k, [[hall - back, side], [turn, side]], ROOM, CEILING, FLOORS.hall, back, { begin: back });
     dim(0.66, () => edge(k, [[hall - back, side], [hall - back, RED]], [1, 0, 0], VOID, FLOORS.hall, back));
     yield;
     b.use(WHITE, KIND.paint, { lit });
@@ -296,7 +323,7 @@ export function* openings(k) {
       flat(b, [[turn, CEILING, side], [u1, CEILING, side], [top, RISING.high, side], [top, low, side], [turn, low, side]], ROOM);
       // The white wall over the rising ceiling, up to the floor of the hall and to that landing
       k.across(top, RISING.high, FLOORS.hall - TRIM, RED, LANE + back, -1).across(top, RISING.high, low, LANE, side, -1).ceiling(turn, top, LANE, side, low);
-      k.along(from, hall, CEILING, VOID, side, ROOM).across(from, CEILING, VOID, RED, side, 1);
+      k.along(from, hall - back, CEILING, VOID, side, ROOM).across(from, CEILING, VOID, RED, side, 1);
       b.use(STEEL, KIND.steel, { lit });
       k.across(top, FLOORS.hall - TRIM, FLOORS.hall, RED, LANE + back, -1);
     });
