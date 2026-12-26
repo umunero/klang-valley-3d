@@ -241,6 +241,12 @@ Only between the hall and the street the picture goes dark for a moment.
 room to everywhere. It walks through the rooms as they are really built. From the foot of a Pintu the guide counts
 57 to 88 seconds to platform 1 and 107 to 139 to platform 2.
 
+**The arrow does not turn back for a step aside.** People do not walk quite straight. Until 26 December 2026 the guide looked for the best point anew each time and forgot which one they had
+reached, so the edge of a column or a railing sent them back, and a moment later forward again. Now it goes on at once to a point further along the way, and stays at the one it shows as long as
+people still come closer. Where something really stands before them it leads aslant around that (`keeps()` and `sideways()` in [guide.js](../../src/transit/guide.js), for all ways on foot). In
+480 walks that sway by some 13 degrees it went back 104 times instead of 1,374. The red ropes outside the gates and the block with the ticket machines at the Lot 10 end were not known to
+the guide, and on the way to Pintu E it led through the ropes: now they are (`ROPES` and `MACHINES` in `plan.js`).
+
 ## Where people bump their heads
 
 The ceiling of platform 1 would be only 1.4 m over the steps at the edges of the openings. The real station has the answer: over the single escalators the opening begins right where they leave the

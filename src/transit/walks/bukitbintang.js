@@ -4,7 +4,7 @@
 // high the ceiling is there, where to go and what to do. All sizes and coordinates come from plan.js there.
 
 import { GATE, gateRow } from '../../../shared/station.js';
-import { BEHIND, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, OPENINGS, OVER, PLATFORM, RED, SHAFT, SIDE_OPENING, SIDE_STAIR, STAIRS } from '../../stations/bukitbintang/plan.js';
+import { BEHIND, BOX, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_WALL, MACHINES, OPENINGS, OVER, PLATFORM, RED, ROPES, SHAFT, SIDE_OPENING, SIDE_STAIR, STAIRS } from '../../stations/bukitbintang/plan.js';
 import { floorOf } from '../rooms.js';
 import { BODY, views } from '../turns.js';
 
@@ -122,6 +122,7 @@ function build([st]) {
     const [u, v] = Array.isArray(p) ? p : [p, COLUMNS.v];
     boxes.push([u - COLUMNS.long / 2, u + COLUMNS.long / 2, v - COLUMNS.wide / 2, v + COLUMNS.wide / 2]);
   }
+  boxes.push(MACHINES, [Math.min(...ROPES.map(([u]) => u)), Math.max(...ROPES.map(([u]) => u)), Math.min(...ROPES.map(([, v]) => v)), HALL_WALL + 4]); // behind the ropes nobody walks
   // Beside the rows of gates railings close the way, up to the walls, the desks and the column.
   const us = HALL.map((p) => p[0]), vs = HALL.map((p) => p[1]), [u0h, u1h, v0h, v1h] = [Math.min(...us), Math.max(...us), Math.min(...vs), Math.max(...vs)];
   const [east, west, single] = GATES, [[[, fence], [corner]]] = west.fences, [[[, rail]]] = single.fences;
