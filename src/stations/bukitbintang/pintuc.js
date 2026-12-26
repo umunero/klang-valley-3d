@@ -18,23 +18,25 @@ const PROUD = 0.06, RIM = 0.17; // the bright edge: so far it stands out, and so
 const PANE = 1.14; // the glass ends so high over the steps, or at the ceiling
 const BOARD = { u: STAIR_C.mouth - 0.08, half: 0.06, low: 2.9, frame: 0.2, side: 0.1 }; // the one across the mouth: so low it hangs, and how wide its frame is above and beside it
 
-// How high the steps are at u over the floor of the hall, and what is black below them.
+// So high over the floor of the hall it is black under their upper flight. The red wall of the platforms has to end below that.
+export const under = (u) => LOW + (END - u) / SLOPE;
+// How high the steps are at u, and where their slope changes.
 export const profile = (way) => {
   const f = lay({ ...stairsOf(way), y0: 0, y1: way.rise }), first = STAIR_C.mouth - way.foot;
-  return { at: (u) => f.at(first - u), bends: f.bends.map((s) => first - s), low: (u) => LOW + (END - u) / SLOPE, first };
+  return { at: (u) => f.at(first - u), bends: f.bends.map((s) => first - s), first };
 };
 // Where the upper flight goes through the ceiling, `high` over the floor: from there to END the hall has none.
 export const through = (high) => END - (high - LOW) * SLOPE;
 
 export function stairSide(t, F, R, way) {
-  const { b, g, own = b, plain } = t, V = STAIR_C.side + 0.01, high = R - F, { at, bends, low, first } = profile(way), out = through(high), top = (u) => Math.min(high + 0.02, at(u) + RIM);
+  const { b, g, own = b, plain } = t, V = STAIR_C.side + 0.01, high = R - F, { at, bends, first } = profile(way), out = through(high), top = (u) => Math.min(high + 0.02, at(u) + RIM);
   const gone = [...Array(400)].map((_, i) => END - i * 0.02).find((u) => at(u) + RIM > high) ?? out; // there its edge meets the ceiling
   const cuts = (from, to, ...more) => [...new Set([from, to, ...[...bends, ...more].filter((u) => u < from - 0.01 && u > to + 0.01)])].sort((p, q) => q - p);
   // From u to u a strip between two lines, at v or from v to v.
   const strip = (us, y0, y1, v0, v1, n) => { for (let i = 1; i < us.length; i++) { const [p, q] = [us[i - 1], us[i]]; flat(n === undefined || !n[3] ? own : b, [[p, F + y0(p), v0], [q, F + y0(q), v0], [q, F + y1(q), v1], [p, F + y1(p), v1]], n ?? [0, 0, 1]); } };
   own.use(SIDE, KIND.steel, { lit: LIT });
   strip(cuts(first + 0.12, END), () => 0, (u) => at(u) + 0.02, V, V);
-  strip(cuts(END, out, gone), low, (u) => Math.min(high + 0.02, at(u) + 0.02), V, V);
+  strip(cuts(END, out, gone), under, (u) => Math.min(high + 0.02, at(u) + 0.02), V, V);
   // Its broad edge: slanted below, upright, and rounded at the top.
   const edge = cuts(first + 0.12, gone);
   own.use(LINE, KIND.steel, { lit: LIT }); // it throws a thin shadow
@@ -49,7 +51,7 @@ export function stairSide(t, F, R, way) {
   flat(b, [[END, F + LOW, RED], [END, F + LOW, V], [out, R, V], [out, R, RED]], [-0.5, -0.87, 0]);
   own.use(DARK_RED, KIND.paint, { lit: 0.6 });
   flat(own, [[END, F, RED], [END, F, V], [END, F + LOW, V], [END, F + LOW, RED]], [-1, 0, 0]);
-  strip([END, HALL_RED[1] - 0.02], () => 0, low, RED, RED);
+  strip([END, HALL_RED[1] - 0.02], () => 0, under, RED, RED);
   // The glass on it, behind the edge.
   g.use(GLASS, KIND.glass, { glow: 0.03, lit: LIT });
   const v = V - 0.05, all = cuts(first - 0.3, gone, first - (high - PANE) * SLOPE), over = (u) => Math.min(high, at(u) + PANE);

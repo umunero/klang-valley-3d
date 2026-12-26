@@ -8,7 +8,7 @@ import { CEILINGS, COLUMNS, FLOORS, GATES, RED, STAIR_C } from '../src/stations/
 import { stage } from './stage.js';
 
 const { by } = await import('./place.js'), { look } = await import('./drawn.js'), { toWorld } = await import('../shared/station.js');
-const { concourse, hall, WAYS } = await import('../src/stations/bukitbintang/concourse.js'), { END, profile, through } = await import('../src/stations/bukitbintang/pintuc.js');
+const { concourse, hall, WAYS } = await import('../src/stations/bukitbintang/concourse.js'), { END, profile, through, under } = await import('../src/stations/bukitbintang/pintuc.js');
 const st = by('KG18A'), F = st.ys[0] + FLOORS.hall, { around, seen } = look([st]), glass = look([st], { glass: true }), way = WAYS.find((w) => w.name === 'C' && w.lanes[0] === 'stairs'), { at, first } = profile(way);
 const both = WAYS.find((w) => w.name === 'C' && w.lanes[0] !== 'stairs');
 const ray = ([u, y, v], [a, b, c], backs) => { const [x, z] = toWorld(st, u, v), [p, q] = toWorld(st, a, c); around({ x, y: F + y, z }, 40); return seen(x, F + y, z, p, F + b, q, backs); };
@@ -46,8 +46,7 @@ test('the side of the upper flight is of steel too, from its dark underside up t
 });
 
 test('under their upper flight it is dark, down to a wall across', () => {
-  const low = through(CEILINGS.hall);
-  for (const u of [19, 20, 20.8]) { const hit = ray([u, 0.8, -10.6], [u, 3.6, -10.6]), y = 0.8 + 2.8 * hit.at; assert.ok(y > 1.4 && y < 1.45 + (END - low) * 0.6, `at ${u} it hangs ${y.toFixed(2)} m over the floor`); }
+  for (const u of [19, 20, 20.8]) { const hit = ray([u, 0.8, -10.6], [u, 3.6, -10.6]), y = 0.8 + 2.8 * hit.at; assert.ok(Math.abs(y - under(u)) < 0.02, `at ${u} it hangs ${y.toFixed(2)} m over the floor`); }
   const wall = ray([19.8, 0.8, -10.6], [23, 0.8, -10.6]);
   assert.ok(wall && Math.abs(19.8 + 3.2 * wall.at - END) < 0.02, 'the wall across');
   assert.ok(ray([19, 0.6, -10], [21, 0.6, RED - 0.4]), 'the red wall ends there');
