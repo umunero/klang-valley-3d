@@ -86,6 +86,23 @@ test('an opening at a wall has no side there: that is the wall of the room', () 
   assert.ok(own.every(({ a, b }) => a[1] + b[1] > 0));
 });
 
+test('where only a part of its side lies at a wall, the opening has a side beside that wall, and none in it', () => {
+  const room = [[0, 0], [5, 0], [5, 2], [10, 2], [10, 8], [0, 8]], well = [[2, 0], [5, 0], [5, 6], [2, 6]], own = edges([room, well]).filter((e) => e.ring === 1);
+  assert.deepEqual(own.map(({ a, b }) => [a, b]), [[[5, 2], [5, 6]], [[5, 6], [2, 6]], [[2, 6], [2, 0]]]);
+  assert.deepEqual(own[0].n, [1, 0]);
+  const all = edges([room, well], [{ at: [5, 4], half: 0.5 }]).filter((e) => e.ring === 1 && e.a[0] === 5 && e.b[0] === 5); // somebody steps off there
+  assert.deepEqual(all.map(({ a, b }) => [a[1], b[1]]), [[2, 3.5], [4.5, 6]]);
+});
+
+test('each wall knows how its ring goes on: round a corner that stands out, into a corner of the room, or not at all', () => {
+  const room = [[0, 0], [5, 0], [5, 2], [10, 2], [10, 8], [0, 8]], well = [[2, 0], [5, 0], [5, 6], [2, 6]], turns = (list, ring) => list.filter((e) => e.ring === ring).map((e) => e.turn);
+  const all = edges([room, well]), of = (from, to) => all.find(({ a, b }) => `${a} ${b}` === `${from} ${to}`).turn;
+  assert.deepEqual(of([5, 2], [10, 2]), [1, -1]);
+  assert.deepEqual(of([10, 2], [10, 8]), [-1, -1]);
+  assert.deepEqual(turns(all, 1), [[0, 1], [1, 1], [1, 0]]); // from the wall of the room round both corners and back to it
+  assert.deepEqual(turns(edges([room, well], [{ at: [5, 4], half: 0.5 }]), 1), [[0, 0], [0, 1], [1, 1], [1, 0]]); // where somebody steps off it ends
+});
+
 test('from wall to wall across a shape at one place', () => {
   const round = (list) => list.map((pair) => pair.map((v) => Math.round(v * 100) / 100 + 0));
   const room = [[0, 0], [10, 0], [10, 8], [0, 4]], well = [[2, 1], [5, 1], [5, 3], [2, 3]];

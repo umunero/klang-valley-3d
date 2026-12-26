@@ -8,7 +8,7 @@
 import * as THREE from 'three';
 import { richMaterial } from '../../world/materials.js';
 import { HALL_MIRROR } from './hallmirror.js';
-import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, OPEN, REDFROM, SLOTS, SMOOTH, TONE } from './kit.js';
+import { COLUMN, DOOR, GLASS, HIGH, LAMPS, LINES, LOW, OPEN, REDFROM, SLOTS, SMOOTH, TONE, slope } from './kit.js';
 import { BEHIND, BLACK, COLUMNS, DOORS, EDGE, FLOORS, OPENINGS, PLATFORM, RED, SHAFT } from './plan.js';
 import { PATTERN } from './redwall.js';
 import { HOLES, LANE } from './shaft.js';
@@ -28,7 +28,8 @@ const nearest = ([...list]) => {
   const half = list.sort((a, b) => a[0] - b[0]).length >> 1, [[u0, , l0], [u1, , l1]] = [list[half - 1], list[half]];
   return `(p.x < ${n((u0 + l0 + u1 - l1) / 2)} ? ${nearest(list.slice(0, half))} : ${nearest(list.slice(half))})`;
 };
-const beam = (HIGH.beams[1][0] + HIGH.beams[1][1]) / 2, line = HIGH.beams.map(([, c]) => c - 1.2);
+const slant = (slope(1) - slope(3)) / 2; // so much the slanted ceilings beside the open shaft rise for every metre
+const beams = HIGH.beams.map(([a, c]) => (a + c) / 2), half = (HIGH.beams[1][1] - HIGH.beams[1][0]) / 2; // the lines of light run along their middles
 
 const TOP = /* glsl */ `
 uniform vec3 uRoom; uniform vec2 uAlong; // the middle of the platforms on the lower rails, and the way they run
@@ -246,12 +247,12 @@ vec3 roomSeen(vec3 p, vec3 r, vec2 rough) {
     if (level == 0 && left > 0.01) {
       // The high middle: two beams across, from below and from the side,
       for (int i = 0; i < 2; i++) {
-        float m = (float(i) * 2.0 - 1.0) * s.x * ${n(beam)}, line = m < 0.0 ? ${n(line[0])} : ${n(line[1])};
+        float m = (i == 0) == (s.x > 0.0) ? ${n(beams[0])} : ${n(beams[1])}; // the nearer one first
         t = UPTO(${n(HIGH.beam[0])});
         q = p + r * t;
         vec2 k = soft * t + 0.012;
-        LAY(stripe(q.x - m, 1.075, k.x) * smoothstep(k.y, -k.y, q.z - ${n(GLASS - HIGH.wall)}) * OVER(${n(HIGH.beam[0])}), vec3(0.27, 0.27, 0.265) + LAMP * stripe(q.x - line, 0.05, k.x))
-        t = (m * s.x - 1.075 - p.x * s.x) / a.x;
+        LAY(stripe(q.x - m, ${n(half)}, k.x) * smoothstep(k.y, -k.y, q.z - ${n(GLASS - HIGH.wall)}) * OVER(${n(HIGH.beam[0])}), vec3(0.27, 0.27, 0.265) + LAMP * stripe(q.x - m, 0.05, k.x))
+        t = (m * s.x - ${n(half)} - p.x * s.x) / a.x;
         q = p + r * t;
         LAY(stripe(q.y - ${n((HIGH.beam[0] + HIGH.beam[1]) / 2)}, ${n((HIGH.beam[1] - HIGH.beam[0]) / 2)}, rough.x * t + 0.006) * step(q.z, ${n(GLASS - HIGH.wall)}) * (t > 0.0 && t < wall ? 1.0 : 0.0), vec3(0.42, 0.415, 0.40))
       }
@@ -260,10 +261,10 @@ vec3 roomSeen(vec3 p, vec3 r, vec2 rough) {
       lanes.a = 0.0;
       // slanted ceilings over the escalators, and at both ends of the way beside them a white wall down to the low ceiling,
       if (left > 0.01) {
-        t = min((4.45 + (TALL - p.x * s.x) * 0.622 - p.y) / (max(r.y, 1e-3) + 0.622 * a.x), wall);
+        t = min((4.45 + (TALL - p.x * s.x) * ${n(slant)} - p.y) / (max(r.y, 1e-3) + ${n(slant)} * a.x), wall);
         q = p + r * t;
         float k = rough.x * t + 0.012, over = smoothstep(rough.y * t + 0.012, -rough.y * t - 0.012, q.z - ${n(EDGE)});
-        LAY(smoothstep(-k, k, q.y - 4.44) * step(q.y, HIGH) * over * (r.x > 0.0 || q.z > ${n(OPENINGS.upper[1][2][1])} ? 1.0 : 0.0) * (t > 0.0 ? OVER(4.45 + (TALL - (p.x + r.x * wall) * s.x) * 0.622) : 0.0), vec3(0.27, 0.265, 0.255))
+        LAY(smoothstep(-k, k, q.y - 4.44) * step(q.y, HIGH) * over * (r.x > 0.0 || q.z > ${n(OPENINGS.upper[1][2][1])} ? 1.0 : 0.0) * (t > 0.0 ? OVER(4.45 + (TALL - (p.x + r.x * wall) * s.x) * ${n(slant)}) : 0.0), vec3(0.16, 0.156, 0.147))
         t = (TALL - p.x * s.x) / a.x;
         q = p + r * t;
         k = rough.x * t + 0.012;
@@ -390,6 +391,7 @@ void steelRays(float sheet, vec2 at, vec3 p, vec3 w, vec3 e) {
 }
 
 // What one sees of it, when it is known what its rays meet. light: what falls on it.
+const vec3 LAMPAT = vec3(${[ENDLAMP.u, FLOORS.lower + ENDLAMP.h, ENDLAMP.v].map(n).join(', ')});
 vec3 steelLook(vec3 c, float sheet, vec3 p, vec3 w, vec3 e, float light, vec3 room, vec3 hall) {
   const vec3 GREY = vec3(0.3, 0.6, 0.1);
   if (w.y > 0.6 && sheet < 47.5) {
@@ -397,8 +399,14 @@ vec3 steelLook(vec3 c, float sheet, vec3 p, vec3 w, vec3 e, float light, vec3 ro
     return c * WARM * (0.42 + 0.06 * sin(p.x * 1.9 + sheet) + 0.55 * mix(room, vec3(dot(room, GREY)), 0.6));
   }
   // The walls at the ends of the closed spaces look into the dark between the escalators. In one of them is a long lamp.
-  float ends = abs(w.x) > 0.7 && abs(w.y) < 0.2 ? 0.32 : 1.0, lamp = length(max(abs(p - vec3(${[ENDLAMP.u, FLOORS.lower + ENDLAMP.h, ENDLAMP.v].map(n).join(', ')})) - vec3(0.0, 0.0, ${n(ENDLAMP.half)}), 0.0));
+  float ends = abs(w.x) > 0.7 && abs(w.y) < 0.2 ? 0.32 : 1.0, lamp = length(max(abs(p - LAMPAT) - vec3(0.0, 0.0, ${n(ENDLAMP.half)}), 0.0));
   room = (room + linesSeen(p, roomRay, 0.006) * 2.5) * (0.9 + 0.5 * pow(1.0 - max(dot(-e, w), 0.0), 5.0)) + light * (sheet < 47.5 ? 0.08 : w.y > 0.3 ? 0.16 : 0.0);
+  // The underside that slants up over that wall mirrors the lamp.
+  if (w.x > 0.3 && w.y < -0.5 && roomRay.x < -0.05) {
+    vec3 q = p + roomRay * ((LAMPAT.x - p.x) / roomRay.x) - LAMPAT;
+    float d = length(vec2(q.y, max(abs(q.z) - ${n(ENDLAMP.half)}, 0.0)));
+    room += SHINE * (0.6 * exp(-sq(d / 0.12)) + 0.2 * exp(-d * 1.3));
+  }
   return c * WARM * ((room * ends + 0.75 * exp(-lamp * 2.6)) * (1.0 - steelUp) + steelOver + mix(hall, vec3(dot(hall, GREY)), 0.45) * 1.4 * steelUp);
 }
 `;

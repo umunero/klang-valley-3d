@@ -82,7 +82,8 @@ export function pieces(rings, lap = 0) {
   });
 }
 
-// The walls around a shape: from a to b, n: the way they look, into the room, and ring: the number of the ring they belong to.
+// The walls around a shape: from a to b, n: the way they look, into the room, and ring: the number of the ring they belong to. turn: how that ring goes on
+// at a and at b: round a corner that stands out into the room (1), into a corner of the room (-1), or not (0): straight on, or there is a gap or another wall.
 // gaps: { at: [u, v], half }, a door or a way out in the wall nearest to that place, so wide to both sides of it.
 export function edges(rings, gaps = []) {
   const out = [];
@@ -90,12 +91,13 @@ export function edges(rings, gaps = []) {
     ring.forEach((a, i) => {
       const b = ring[(i + 1) % ring.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
       if (long < TINY) return;
-      const along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], m = [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+      const along = [(b[0] - a[0]) / long, (b[1] - a[1]) / long], far = ([u, v]) => (u - a[0]) * along[0] + (v - a[1]) * along[1];
       // The room is inside the outline and around the others, also where one of them stands right there.
-      const beside = (list, k) => within(list, m[0] - along[1] * k * 0.01, m[1] + along[0] * k * 0.01), k = beside([ring], 1) === !of ? 1 : -1;
-      if (of && !beside(rings, k)) return; // an opening that ends at the wall of the room
+      const beside = (list, [p, q], k) => within(list, (p[0] + q[0]) / 2 - along[1] * k * 0.01, (p[1] + q[1]) / 2 + along[0] * k * 0.01), k = beside([ring], [a, b], 1) === !of ? 1 : -1;
       const n = [-along[1] * k + 0, along[0] * k + 0];
-      out.push({ a, b, n, along, long, ring: of });
+      // An opening may end at a wall of the room, or a part of its side does: from or to a corner of the outline.
+      const corners = of ? rings[0].filter((p) => far(p) > TINY && far(p) < long - TINY && Math.abs((p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1]) < 1e-3).sort((p, q) => far(p) - far(q)) : [], ends = [a, ...corners, b];
+      for (let j = 1; j < ends.length; j++) if (!of || beside(rings, [ends[j - 1], ends[j]], k)) out.push({ a: ends[j - 1], b: ends[j], n, along, long: far(ends[j]) - far(ends[j - 1]), ring: of });
     });
   }
   const cuts = new Map(out.map((e) => [e, []]));
@@ -107,7 +109,7 @@ export function edges(rings, gaps = []) {
     const [wall, [, t]] = out.map((e) => [e, far(e)]).reduce((p, q) => (q[1][0] < p[1][0] ? q : p));
     cuts.get(wall).push([t - half, t + half]);
   }
-  return out.flatMap((wall) => {
+  const all = out.flatMap((wall) => {
     const { a, n, along, long, b, ring } = wall, list = cuts.get(wall).sort((p, q) => p[0] - q[0]), parts = [], on = (t) => [a[0] + along[0] * t, a[1] + along[1] * t];
     let from = 0;
     for (const [lo, hi] of [...list, [long, long]]) {
@@ -116,6 +118,12 @@ export function edges(rings, gaps = []) {
     }
     return parts;
   });
+  const close = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 1e-3;
+  const turn = (one, p) => {
+    const next = all.find((e) => e !== one && e.ring === one.ring && (close(e.a, p) || close(e.b, p))), q = next && (close(next.a, p) ? next.b : next.a);
+    return next ? -Math.sign(Math.round(((q[0] - p[0]) * one.n[0] + (q[1] - p[1]) * one.n[1]) * 1000)) + 0 : 0;
+  };
+  return all.map((e) => ({ ...e, turn: [turn(e, e.a), turn(e, e.b)] }));
 }
 
 // Where blocks stand at the outline of a room, as gaps for edges(): behind them there is nothing to see of its wall.

@@ -5,12 +5,12 @@
 // stairs and the hall in concourse.js. Nothing here needs three.js.
 
 import { KIND } from '../../world/build.js';
-import { DOWN, flat } from '../../world/fronts.js';
+import { UP, flat } from '../../world/fronts.js';
 import { pieces } from '../hall/outline.js';
 import { board } from '../parts.js';
 import { ends } from './ends.js';
 import { COLUMN, DOOR, DOORS, GLASS, LAMPS, LINES, LOW, OPEN, REDFROM, ROOM, SLOTS, SMOOTH, TONE, at, kit, ramp, range } from './kit.js';
-import { BEHIND, BLACK, CEILINGS, CLOSED, COLUMNS, FLOORS, GUIDE, HALL_RED, OPENINGS, PLATFORM, RED, SHAFT, SIDE_OPENING } from './plan.js';
+import { BEHIND, BLACK, CEILINGS, CLOSED, COLUMNS, FLOORS, GUIDE, HALL_RED, OPENINGS, PLATFORM, RED, SHAFT, SIDE_OPENING, STAIRS } from './plan.js';
 import { redWall } from './redwall.js';
 import { HOLES, RISING, openings, railings, shaft } from './shaft.js';
 import { things } from './things.js';
@@ -21,7 +21,7 @@ const { u0: EAST, u1: WEST } = PLATFORM, BACK = GLASS - RED; // BACK: how deep t
 
 // Colours, by eye.
 const { white: WHITE, granite: GRANITE, stone: BLACKSTONE, skirt: SKIRT, frame: FRAME, pane: PANE, panel: PANEL, smooth: SMOOTHED, dark: DARK, lamp: LAMP } = TONE;
-const FASCIA = 0xe2d8c8, STRIPE = 0xc4261f, JOINT = 0x55524c, CREAM = 0xe2e1da, GROOVE = 0x7d7773, RIB = 0x88827e, STEEL = 0xa7a8a6;
+const FASCIA = 0xe2d8c8, STRIPE = 0xc4261f, JOINT = 0x55524c, CREAM = 0xe2e1da, GROOVE = 0x7d7773, RIB = 0x88827e, DARKRIB = 0x55524f, STUD = 0xc9cac8, STEEL = 0xa7a8a6;
 const SLAT = 0xa69888, SLATSIDE = 0x4b4540, TUBE = 0x99948c;
 
 const BACKWALL = Math.min(...BEHIND.upper.map(([, v]) => v)); // of the niche with the lift
@@ -191,6 +191,18 @@ function* floor(k) {
     k.floor(-26.565, -26.435, -6.635, -6.505, F + 0.003);
     b.use(SKIRT, KIND.plain, { lit });
     k.floor(-26.53, -26.47, -6.6, -6.54, F + 0.005);
+  }
+  if (!level) {
+    // Steel dots in the black floor before the first step of the stairs [P]
+    const { v, wide, foot } = STAIRS.halves[0], n = 40, step = wide / n, r = 0.014;
+    if (plain) b.use(DARKRIB, KIND.bumps, { lit }), k.floor(foot - 0.7, foot - 0.34, v - wide / 2, v + wide / 2, F + 0.003);
+    else {
+      b.use(STUD, KIND.steel, { lit });
+      for (let i = 0; i < 8; i++) for (let j = 0; j < n; j++) {
+        const u = foot - 0.36 - i * step, q = v - wide / 2 + (j + (i % 2 ? 0.75 : 0.25)) * step;
+        flat(b, [[u - r, F + 0.004, q], [u, F + 0.004, q - r], [u + r, F + 0.004, q], [u, F + 0.004, q + r]], UP);
+      }
+    }
   }
   // Another strip with grooves leads across to the lift, narrow after the first step.
   const m = GUIDE.cross[level], turn = at(black + 0.4), till = BACKWALL + 0.95;
@@ -406,7 +418,7 @@ function* red(k) {
     yield* run(REDFROM, SHAFT.u0, low, high);
     yield* run(SHAFT.u0, SHAFT.u1, low, upper + over);
     yield* run(SHAFT.u1, WEST, low, high);
-    yield* run(OPENINGS.upper[1][0][0], SHAFT.u0, SHAFT.high, upper + over); // beside the upper part of the stairs
+    yield* run(OPENINGS.upper[1][0][0], SHAFT.u0, SHAFT.high - 0.6, upper + over); // beside the upper part of the stairs, a little below their steps
     foot(REDFROM, WEST, F);
   }
 }

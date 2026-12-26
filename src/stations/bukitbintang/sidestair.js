@@ -48,7 +48,7 @@ export function* sideStair(t, hall) {
   wall([END, inner], [TOP, inner], down, ROOF, SOUTH);
   wall([TOP, inner], [BEGIN, inner], LOWEST, ROOF, SOUTH);
   wall([BEGIN, BETWEEN[1]], [BEGIN, inner], LOWEST, ROOF, EAST);
-  wall([TOP, inner], BEHIND.upper[1], down, LOWEST, WEST);
+  wall([TOP, inner], BEHIND.upper[1], down, LOWEST, WEST, -0.004); // a hair behind the end wall of the platform, which lies in the same plane
   wall([TOP, BETWEEN[0]], [EDGE, BETWEEN[0]], down, ROOF, SOUTH);
   wall([EDGE, BETWEEN[0]], [BEGIN, BETWEEN[0]], down, HALL, SOUTH);
   wall([BEGIN, BETWEEN[0]], [NEAR, BETWEEN[0]], over, HALL, SOUTH);

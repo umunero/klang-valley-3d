@@ -24,6 +24,7 @@ export const PLATFORM = { u0: -46.4, u1: 46.4, doors: -1.65 };
 // The red wall: one plane from the lower platform up to the hall. Its folded plates stand out up to 0.4 m. [H, M, P]
 export const RED = -11.6;
 export const EDGE = -5.5; // from the red wall to here lie the escalators and openings, from here to the tracks people walk past them [P]
+export const HALL_RED = [-18.5, 20.4]; // in the hall the wall at RED is the red one from here to there, the rest of it is white [M, P]
 export const HALL_WALL = 3.8; // the long wall on the other side of the hall [H, M]
 export const DOORS = 5.65; // from the middle of one door of the trains to that of the next, as in network.js
 // Behind the platform doors stands a row of columns, one after every second door, and in the hall right above it the same row. There it goes
@@ -31,35 +32,40 @@ export const DOORS = 5.65; // from the middle of one door of the trains to that 
 const every = DOORS * 2, row = (from, to) => Array.from({ length: to - from + 1 }, (_, i) => Math.round((from + i) * every * 10) / 10);
 export const COLUMNS = { every, v: -2.19, long: 1.84, wide: 0.87, platform: row(-3, 3), hall: [-56.4, -48.2, ...row(-3, 3), [46.9, -3.9], [47, -13.1]] };
 // The strip with grooves in the floor that leads people who cannot see: its middle on both platforms, with one across at `cross`, and in the hall. [P]
-export const GUIDE = { wide: 0.3, platform: -4.07, cross: [-31.4, -30.6], hall: -3.18 }; // cross: to the lift, on platform 2 and on platform 1
+export const GUIDE = { wide: 0.3, platform: -4.07, cross: [-31.6, -30.6], hall: -3.18 }; // cross: to the lift, on platform 2 and on platform 1
 
 // Escalators. The slope of 30 degrees reaches from `foot` to `top`. Beyond both ends the steps run on level for a bit up to the comb, then
-// comes a steel plate in the floor, and the handrail ends in between.
-export const ESCALATOR = { wide: 1.7, steps: 1, comb: 1.9, rail: 2.9, plate: 4 }; // the last three: metres from the end of the slope
+// comes a steel plate in the floor, and the handrail ends in between. comb, rail, plate: metres from the end of the slope. deep: so far the steel
+// at their sides reaches below the steps. [P: with the 0.17 over the steps it is 1.8 high, measured in a film at three of them]
+export const ESCALATOR = { wide: 1.7, steps: 1, comb: 1.9, rail: 2.9, plate: 4.5, deep: 1.63 };
 // A slanted ceiling follows an escalator, so high over its steps, wherever the usual ceiling would be lower. [P: 2.3 to 2.75 m]
 export const OVER = 2.65;
 const SLOPE = Math.sqrt(3); // metres forward for every metre up
 const LANES = { wall: -10.1, middle: -8.3, edge: -6.35 }; // [P]
 const flight = (name, runs, lane, low, high, foot, to) => ({ name, runs, v: LANES[lane], low, high, foot, top: foot + to * (FLOORS[high] - FLOORS[low]) * SLOPE });
-// The feet are measured in photos of both platforms. The heads that follow from the slope lie within 0.6 m of those in the map and in the film.
+// The feet are measured in photos of both platforms, those of the pair on platform 1 in a film. The heads that follow from the slope lie within
+// 0.6 m of those in the map and in the film. In the films the feet of the two single ones lie 1 to 2 m further out: that does not fit together with
+// their heads, unless the hall lies higher than the engineers say. See the notes.
 export const ESCALATORS = [
   flight('platform 2 to hall, single', 'up', 'edge', 'lower', 'hall', -18.4, 1), // comes up towards Pintu A and C: the one in the film
   flight('platform 2 to hall, pair', 'up', 'middle', 'lower', 'hall', 19.2, -1),
   flight('hall to platform 2', 'down', 'wall', 'lower', 'hall', 19.2, -1),
   flight('platform 1 to hall, single', 'up', 'edge', 'upper', 'hall', -20.7, 1),
-  flight('platform 1 to hall, pair', 'up', 'middle', 'upper', 'hall', 21.5, -1),
-  flight('hall to platform 1', 'down', 'wall', 'upper', 'hall', 21.5, -1),
+  flight('platform 1 to hall, pair', 'up', 'middle', 'upper', 'hall', 22.1, -1),
+  flight('hall to platform 1', 'down', 'wall', 'upper', 'hall', 22.1, -1),
 ];
 
 // The stairs from one platform to the other, beside the red wall: two flights up to a landing on the middle floor, there they turn round,
-// then three flights back. Between the flights lie small landings, `rest` metres long. [P, H]
+// then three flights back. Between the flights lie small landings, `rest` metres long. Between both halves stands a wall, from v to v. [P: two films, the
+// camera worked out at five places. In real life the first half is 1.94 wide: here the escalator beside it takes a little more room. H: the heights]
+const BETWEEN = [-9.3, -9.12];
 export const STAIRS = {
-  step: 0.3, rest: 1.4,
+  step: 0.3, rest: 1.4, wall: BETWEEN,
   halves: [
-    { v: -8.1, wide: 1.6, low: 'lower', high: 'middle', foot: -19.2, top: -8.8, flights: 2, steps: 32 },
+    { v: -8.16, wide: 1.88, low: 'lower', high: 'middle', foot: -17.7, top: -7.3, flights: 2, steps: 32 },
     { v: -10.4, wide: 2, low: 'middle', high: 'upper', foot: -6, top: -21.7, flights: 3, steps: 46 },
   ],
-  landing: [-8.8, -4, RED, -7.3], // u0, u1, v0, v1. The second half begins at -6: from there on the landing is only as wide as the first
+  landing: [-7.3, -3.2, RED, -7.22], // u0, u1, v0, v1: up to the edge of a white beam. The second half begins at -6: from there on it is only as wide as the first
 };
 
 // One more stair leads from the hall to platform 1, right behind the gates on the side of Lot 10: from its opening to the wall, there below
@@ -75,27 +81,29 @@ export const SIDE_STAIR = {
   landings: [[-45.1, -43.2, -13.1, -8.4], [-37.55, -36, -13.1, -10.2]],
 };
 
-// Openings in the floors: their corners, all the way round. Glass railings stand there, but for the sides where one steps on or off.
+// Openings in the floors: their corners, all the way round. Glass railings stand there, but for the sides where one steps on or off. Those of the
+// hall end in the west where the ceiling of platform 1 has risen beside the pair of escalators, one of them right at the end of the red wall. [P, M]
 const box = (u0, u1, v0, v1) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]];
 const comb = (i) => ESCALATORS[i].top + Math.sign(ESCALATORS[i].top - ESCALATORS[i].foot) * ESCALATOR.comb;
 export const OPENINGS = {
   hall: [
-    [[comb(1), RED], [-6.6, RED], [-6.6, -7.3], [comb(3), -7.3], [comb(3), EDGE], [comb(1), EDGE]], // north-east: from platform 1 (single), to and from platform 2
-    [[comb(4), RED], [19.5, RED], [19.5, -7.3], [comb(0), -7.3], [comb(0), EDGE], [comb(4), EDGE]], // south-west: to and from platform 1, from platform 2 (single)
+    [[comb(1), RED], [-5.7, RED], [-5.7, -7.3], [comb(3), -7.3], [comb(3), EDGE], [comb(1), EDGE]], // north-east: from platform 1 (single), to and from platform 2
+    [[comb(4), RED], [HALL_RED[1], RED], [HALL_RED[1], -7.3], [comb(0), -7.3], [comb(0), EDGE], [comb(4), EDGE]], // south-west: to and from platform 1, from platform 2 (single)
   ],
-  upper: [box(-5.8, 5.6, RED, EDGE), box(-21.7, -14.8, RED, -9.3)], // the open shaft, and the stairs
+  upper: [box(-5.8, 5.6, RED, EDGE), box(-21.7, -14.8, RED, BETWEEN[0])], // the open shaft, and the stairs
 };
 // The opening of the stair at the gates in the floor of the hall, and the one in the ceiling of platform 1 over its lowest flight.
 export const SIDE_OPENING = {
   hall: [[-42, -13.1], [-36, -13.1], [-36, -8.4], [-37.55, -8.4], [-37.55, -10.75], [-42, -10.75]],
   ceiling: [[-45.1, RED], [-39.2, RED], [-39.2, -8.4], [-45.1, -8.4]],
 };
-// Over the lower platform the middle floor is open too: from u0 to u1 one looks up to the floor of platform 1, 2.9 m of white wall hang from
-// its edge. Over the way past the escalators the ceiling lies flat at `high`. Over the escalators it is slanted and follows them down. [P]
-export const SHAFT = { u0: -17.3, u1: 17.3, high: FLOORS.upper - 2.9 };
+// Over the lower platform the middle floor is open too: from u0 to u1 one looks up to the floor of platform 1, 2.6 m of white wall hang from
+// its edge. Over the way past the escalators the ceiling lies flat at `high`, and so it does over the second half of the stairs, up to `lane`; behind
+// that it is dark up to the floor of platform 1, at `dark`. Over the escalators it is slanted and follows them down. [P]
+export const SHAFT = { u0: -17.3, u1: 17.3, high: FLOORS.upper - 2.6, lane: -10.4, dark: FLOORS.upper - 0.8 };
 
 // Black polished stone lies round the escalators, light stone everywhere else: u0, u1, v0, v1. [P]
-export const BLACK = { lower: [-26.5, 26.9, RED, -4.75], upper: [-27.5, 27.6, RED, -4.75], hall: [-22.5, 23, RED, -4.7] };
+export const BLACK = { lower: [-27.1, 26.9, RED, -4.75], upper: [-27.5, 27.7, RED, -4.75], hall: [-22.5, 23, RED, -4.7] };
 
 // The lift from the hall to both platforms: its door in the hall looks towards the tracks. On the platforms: BEHIND. [M, P]
 export const LIFT = { u0: -33.2, u1: -30, v0: -14.2, v1: RED };
@@ -112,7 +120,6 @@ export const BEHIND = {
 export const CLOSED = [[PLATFORM.u0, RED], [-33.3, RED], ...BEHIND.lower.slice(0, 8).reverse()]; // what lies behind the slanted wall
 export const LIFTDOOR = -31.65; // the middle of its door on both platforms, in the back wall of the niche
 
-export const HALL_RED = [-18.5, 20.4]; // so far the wall at RED is the red one. The rest of the hall is white. [M, P]
 // The hall: its walls, corner by corner, from the way to Pintu A along the long wall to Lot 10 and back. [M, simplified] At the far end the map counts
 // rooms to it that lie behind walls: one behind the roller shutter beside Pintu E, and the shaft of the lift to the street. There it is as in a film. [P]
 export const HALL = [
@@ -144,7 +151,6 @@ export const GATES = [
     fences: [[[32.98, -2.2], [27.7, -2.2], [27.7, -1.96]], [[27.4, -0.1], [27.4, 2.45]]] },
 ];
 export const SHOP = { u0: -63.8, u1: -58, v: -13.2 }; // its front, open to the hall [M, P]
-export const MACHINES = [{ u: -66.4, v: -7.2, faces: 1 }, { u: 50.6, v: -7.7, faces: -1 }]; // ticket machines, and to which side along u they look [M]
 
 // The ways up to the street: where the escalator (up, or down for a second one that runs down) and the stairs begin in the hall, and the
 // way they lead. Pintu B is not open. [M] Which one stands to the left and to the right at Pintu C and F: [P], from a film.

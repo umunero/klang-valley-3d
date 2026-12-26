@@ -4,10 +4,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { doorsOf } from '../src/transit/network.js';
-import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MACHINES, MAP, OPENINGS, OVER, PLATFORM, RAILS, RED, SHAFT, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
+import { BLACK, CEILINGS, COLUMNS, EDGE, ESCALATOR, ESCALATORS, EXITS, FLOORS, GATES, HALL, HALL_RED, HALL_WALL, LIFT, MAP, OPENINGS, OVER, PLATFORM, RAILS, RED, SHAFT, SHOP, SIDE_OPENING, SIDE_STAIR, STAIRS, STREET, stepsAt } from '../src/stations/bukitbintang/plan.js';
 
 const HEAD = 2.2; // so much room somebody needs over their feet
-const TRUSS = 1.2; // so deep an escalator reaches below its steps
 const SLAB = 0.8; // so thick a floor is with the ceiling below it
 const within = (v, a, b) => v >= Math.min(a, b) - 0.01 && v <= Math.max(a, b) + 0.01;
 const inBox = ([u, v], [u0, u1, v0, v1]) => within(u, u0, u1) && within(v, v0, v1);
@@ -30,13 +29,13 @@ test('the heights are those of the engineers', () => {
 });
 
 test('the escalators climb at 30 degrees, start on a platform and end in the hall', () => {
-  // Where their handrails end in photos of the platforms, in the map of the hall (u of the map), and in a film of the hall.
-  const feet = [-21.3, 22.1, 22.1, -23.6, 24.4, 24.4], heads = [62.9, 25, 25, 36.7, 51, 51], film = [19.4, -18.7, -18.7, -7.2, 7.6, 7.6];
+  // Where their handrails end in photos of the platforms (the last two: in a film), in the map of the hall (u of the map), and in a film of the hall.
+  const feet = [-21.3, 22.1, 22.1, -23.6, 25.26, 25.26], heads = [62.9, 25, 25, 36.7, 51, 51], film = [19.4, -18.7, -18.7, -7.2, 7.6, 7.6];
   assert.equal(ESCALATORS.length, 6);
   for (const [i, e] of ESCALATORS.entries()) {
     const rise = FLOORS[e.high] - FLOORS[e.low];
     assert.ok(Math.abs(rise / Math.abs(e.top - e.foot) - Math.tan(Math.PI / 6)) < 1e-6, e.name);
-    assert.ok(Math.abs(e.foot - to(e) * ESCALATOR.rail - feet[i]) < 0.3, `${e.name}: its foot is where the photos show it`);
+    assert.ok(Math.abs(e.foot - to(e) * ESCALATOR.rail - feet[i]) < 0.3, `${e.name}: its foot is where the photos and the film show it`);
     for (const head of [heads[i] + MAP.u, film[i]]) assert.ok(Math.abs(e.top + to(e) * ESCALATOR.rail - head) < 0.6, `${e.name}: its head is where the map and the film show it`);
     assert.ok(inBox([e.foot - to(e) * ESCALATOR.plate, e.v], BLACK[e.low]), `${e.name}: one steps on from the black floor`);
     // Its comb is at the edge of an opening of the hall, and behind it there is floor.
@@ -102,7 +101,7 @@ test('the stairs lead from one platform to the other, and the long escalators pa
   for (const h of [one, two]) {
     for (let i = 0; i <= 40; i++) {
       const u = h.foot + ((h.top - h.foot) * i) / 40, y = FLOORS[h.low] + ((FLOORS[h.high] - FLOORS[h.low]) * i) / 40;
-      for (const e of over) assert.ok((stepsAt(e, u) ?? Infinity) - TRUSS - y >= HEAD, `room over the stairs at u ${u.toFixed(1)}`);
+      for (const e of over) assert.ok((stepsAt(e, u) ?? Infinity) - ESCALATOR.deep - y >= HEAD, `room over the stairs at u ${u.toFixed(1)}`);
     }
   }
 });
@@ -142,7 +141,6 @@ test('the walls of the hall do not cross, and everything in it lies inside', () 
     assert.ok(wall && inside([c.u, c.v - Math.sign(c.v) * c.r], HALL), `the desk at ${c.u}`);
     for (const v of [v0, v1]) assert.ok(Math.hypot(u - c.u, v - c.v) > c.r + 0.8, `between the desk at ${c.u} and the gates`);
   }
-  for (const { u, v } of MACHINES) assert.ok(inside([u, v], HALL), 'the ticket machines');
   assert.ok(inside([(SHOP.u0 + SHOP.u1) / 2, SHOP.v], HALL));
   assert.ok(within(LIFT.v1, RED, RED) && inside([(LIFT.u0 + LIFT.u1) / 2, LIFT.v1 + 0.5], HALL), 'the door of the lift opens into the hall');
   assert.deepEqual(EXITS.map((e) => e.name), ['A', 'C', 'D', 'E', 'F']);

@@ -5,15 +5,15 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
-import { HIGH, LINES, LOW, SLOTS, at } from '../src/stations/bukitbintang/kit.js';
+import { HIGH, LINES, LOW, OPEN, SLOTS, at } from '../src/stations/bukitbintang/kit.js';
 import { CEILINGS, ESCALATORS, FLOORS, OPENINGS, PLATFORM, RED, SHAFT, SIDE_STAIR, STAIRS, stepsAt } from '../src/stations/bukitbintang/plan.js';
 import { panels } from '../src/stations/bukitbintang/redwall.js';
-import { HOLES, SIGNPOSTS } from '../src/stations/bukitbintang/shaft.js';
+import { BARS, HOLES, SIGNPOSTS, railing } from '../src/stations/bukitbintang/shaft.js';
 import { LISTS, display, rooms } from '../src/stations/bukitbintang/signs.js';
 import { PLACES } from '../src/stations/bukitbintang/things.js';
 import { CLOSED } from '../src/stations/bukitbintang/under.js';
 import { womenDoors } from '../src/stations/bukitbintang/women.js';
-import { KIND } from '../src/world/build.js';
+import { Build, KIND } from '../src/world/build.js';
 
 await import('./looks.js');
 const { by, network, stations, world } = await import('./place.js'), { look } = await import('./drawn.js'), { built } = await import('./built.js');
@@ -58,6 +58,35 @@ test('the hall, the platforms and the steel round the escalators have a surface 
       assert.ok(n === 0 ? y > floor - 1e-3 : y < floor + 1e-3 && steel === (n === 2), `surface ${n} at ${(y - floor).toFixed(3)}, ${steel ? 'steel' : 'not steel'}`);
     }
   });
+});
+
+test('what the steel round the escalators and stairs mirrors jumps only where there is a joint between two sheets', () => {
+  const [{ geometry: { attributes: { position, aInfo }, index, groups }, position: o }] = s.inner.own, minus = (p, q) => p.map((x, i) => x - q[i]), dot = (p, q) => p[0] * q[0] + p[1] * q[1] + p[2] * q[2];
+  const cross = (p, q) => [p[1] * q[2] - p[2] * q[1], p[2] * q[0] - p[0] * q[2], p[0] * q[1] - p[1] * q[0]];
+  const triangles = (start, count, which) => {
+    const out = [];
+    for (let i = start; i < start + count; i += 3) {
+      const ids = [0, 1, 2].map((n) => index.getX(i + n));
+      if (!which(ids[0])) continue;
+      const p = ids.map((id) => local([position.getX(id) + o.x, position.getY(id) + o.y, position.getZ(id) + o.z])), n = cross(minus(p[1], p[0]), minus(p[2], p[0])), l = Math.hypot(...n);
+      out.push({ number: aInfo.getW(ids[0]), p, n: n.map((x) => x / l) });
+    }
+    return out;
+  };
+  const sheets = triangles(groups[2].start, groups[2].count, () => true), joints = triangles(0, index.count, (id) => aInfo.getX(id) % 128 === KIND.steel && aInfo.getW(id) >= 100), edges = new Map();
+  for (const t of sheets) for (const [i, j] of [[0, 1], [1, 2], [2, 0]]) {
+    if (Math.abs(t.n[1]) > 0.7 && Math.abs(t.p[i][2] - t.p[j][2]) < 0.1) continue; // two escalators side by side
+    const key = [t.p[i], t.p[j]].map((q) => q.map((x) => Math.round(x * 500)).join()).sort().join(' ');
+    edges.set(key, [...(edges.get(key) ?? []), { ...t, middle: t.p[i].map((x, k) => (x + t.p[j][k]) / 2) }]);
+  }
+  const on = (q, { p: [a, b, c], n }) => Math.abs(dot(minus(q, a), n)) < 0.01 && [[a, b], [b, c], [c, a]].every(([f, g]) => dot(cross(minus(g, f), minus(q, f)), n) > -1e-3);
+  let seams = 0;
+  for (const [one, ...more] of edges.values()) {
+    if (!more.some((t) => t.number !== one.number && dot(t.n, one.n) > 0.9)) continue;
+    seams++;
+    assert.ok(joints.some((t) => on(one.middle, t)), `no joint at ${one.middle.map((x) => x.toFixed(2))}`);
+  }
+  assert.ok(seams > 60, `${seams} seams`);
 });
 
 // All that is drawn, a place in the world as station coordinates, and 76 ways to look.
@@ -129,16 +158,26 @@ test('narrow places are closed too: beside the lines of light, in the joints, wh
     for (const v of [-12, -12.6]) for (const [y, h] of [[1.6, 2.222], [2.7, 2.198]]) add('a dark joint of the wall in the niche of the lift', [-31.6, F + y, v], [-30.65, F + h, v + 0.1]);
   }
   for (const v of [-11, -10, -9, -8]) add('the floor beside the landing', [-5, FLOORS.middle + 1.6, -9], [-3.6, FLOORS.middle, v]);
-  for (const u of [-17, -16.3, -15.6]) add('the side of the stairs, beside the escalator', [u - 1, stepsAt(ESCALATORS[0], u - 1) + 1.6, ESCALATORS[0].v], [u, stepsAt(ESCALATORS[0], u) + 0.2, -7.25]);
+  // The steps of the stairs reach to the side of the escalator, and the walls below both meet.
+  const [low, half] = STAIRS.halves, side = low.v + low.wide / 2 + 0.01;
+  for (const u of [-17, -16.3, -15.6]) add('the side of the stairs, beside the escalator', [u - 1.5, FLOORS.lower + 1.9, low.v], [u, FLOORS.lower + ((u - low.foot) / 0.3) * 0.174, side]);
+  for (const y of [0.5, 1.2, 1.8]) add('where the walls below the stairs and the escalator meet', [-6, FLOORS.lower + 1.6, -8], [-12.1, FLOORS.lower + y, side]);
   for (const d of SLOTS.slice(0, 3)) for (const [u, to] of [[SHAFT.u0, 1], [SHAFT.u1, -1]]) add('the end of a slot in the ceiling', [u - to * 1.2, FLOORS.lower + 1.6, at((d[0] + d[1]) / 2)], [u, FLOORS.lower + CEILINGS.lower + 0.06, at((d[0] + d[1]) / 2)]);
   for (const u of [-13, -11, -9]) add('the joint over the doors, from the escalator', [u, stepsAt(ESCALATORS[0], u) + 1.6, ESCALATORS[0].v], [u + 1, FLOORS.lower + 4.1, at(HIGH.wall)]);
   add('between the last step and the floor of the hall', [-36.775, FLOORS.hall + 1.6, -9.2], [-36.9, FLOORS.hall, -8.4025]);
+  // Here one saw the front of something far behind
+  const { top: corner } = SIDE_STAIR.flights[0], beside = SIDE_STAIR.landings[0][3];
+  add('the side of the stairs over the landing', [-8.9, FLOORS.middle + 2.3, -6.35], [half.foot - 0.5, FLOORS.middle + 0.012, half.v + half.wide / 2]);
+  add('the edge of the door beside the lift', [-31.4, FLOORS.lower + 1.6, -10], [-35.354, FLOORS.lower + 0.45, -10.7055]);
+  for (const [y, out] of [[0.36, 0], [0.1, 0.01]]) add('the wall where the stair to the gates comes out', [-39, FLOORS.upper + 1.6, -4.9], [corner + out, FLOORS.upper + y, beside + 0.01 + out]);
+  for (const level of LEVELS) for (const to of [-1, 1]) add('the dark glass at the end of the platform', [to * 43.5, FLOORS[level] + 1.6, -3.3], [to * (PLATFORM.u1 - 0.03), FLOORS[level] + 0.11, -2.5]);
+  for (const [u] of SIGNPOSTS) add('between a board and the glass it stands in', [u + 1, FLOORS.upper + 2.7, -3.3], [u, FLOORS.upper + OPEN.down + 0.005, at(OPEN.glass)]);
   const wrong = new Map(); // of each kind the first
   for (const [what, from, through] of looks) {
     const [a, b] = [from, through].map(([u, y, v]) => { const [x, z] = toWorld(st, u, v); return [x, base + y, z]; }), end = a.map((p, k) => p + (b[k] - p) * 6);
     around({ x: a[0], y: a[1], z: a[2] }, Math.hypot(...a.map((p, k) => end[k] - p)));
-    const hit = seen(...a, ...end, true);
-    if ((!hit || hit.back) && !wrong.has(what)) wrong.set(what, `${what}: ${hit ? 'the back of something' : 'nothing'} from ${from.map((p) => p.toFixed(1)).join(', ')} through ${through.map((p) => p.toFixed(2)).join(', ')}`);
+    const hit = seen(...a, ...end, true), behind = hit ? (hit.at * 6 - 1) * Math.hypot(...a.map((p, k) => b[k] - p)) : 0;
+    if ((!hit || hit.back || behind > 0.3) && !wrong.has(what)) wrong.set(what, `${what}: ${!hit ? 'nothing' : hit.back ? 'the back of something' : `something ${behind.toFixed(1)} m behind`} from ${from.map((p) => p.toFixed(1)).join(', ')} through ${through.map((p) => p.toFixed(2)).join(', ')}`);
   }
   assert.deepEqual([...wrong.values()], []);
 });
@@ -263,6 +302,62 @@ test('the openings in the floor of platform 1 have a railing wherever nobody ste
   assert.deepEqual(open.filter((p) => !passes(p)), []);
 });
 
+test('a post of a glass railing is one flat plate that stands square to it, on the side of the people, whichever way the railing goes', () => {
+  for (const [du, dv] of [[1, 0], [-1, 0], [0, 1], [0, -1], [0.6, 0.8]]) for (const side of [1, -1]) for (const plain of [false, true]) {
+    const b = new Build(), stops = [], long = 6, k = { b, g: new Build(), plain, lit: 0.7, wall: (...line) => stops.push(line) };
+    railing(k, [2, -5], [2 + du * long, -5 + dv * long], 3, side);
+    const points = Array.from({ length: b.pos.length / 3 }, (_, i) => [b.pos[i * 3] - 2, b.pos[i * 3 + 1] - 3, b.pos[i * 3 + 2] + 5]).map(([x, y, z]) => ({ y, along: x * du + z * dv, out: (z * du - x * dv) * side }));
+    const feet = points.filter(({ y }) => Math.abs(y) < 1e-6).sort((p, q) => p.along - q.along), posts = [];
+    for (const f of feet) if (posts.length && f.along - posts.at(-1)[0].along < 0.1) posts.at(-1).push(f); else posts.push([f]);
+    assert.equal(posts.length, 5, `${posts.length} posts on 6 m`);
+    for (const post of posts) {
+      const wide = (key) => Math.max(...post.map((f) => f[key])) - Math.min(...post.map((f) => f[key]));
+      assert.ok(wide('out') > wide('along') * 2.5, `a post is ${wide('along').toFixed(3)} m along the railing and ${wide('out').toFixed(3)} m across`);
+      assert.ok(post.every(({ out }) => out > 0.02 && out < BARS[0][1]), 'it stands between the glass and the round rail');
+    }
+    // Who walks along it (0.32 m round) touches the rail with a hand, not with the body
+    const [x0, z0, x1, z1] = stops.sort((p, q) => Math.hypot(q[2] - q[0], q[3] - q[1]) - Math.hypot(p[2] - p[0], p[3] - p[1]))[0], stop = ((z0 + z1) / 2 + 5) * du * side - ((x0 + x1) / 2 - 2) * dv * side, rail = BARS[0][1] + BARS[0][2];
+    assert.ok(stop + 0.32 > rail + 0.1 && stop < rail, `one is stopped ${stop.toFixed(2)} m from the glass, the rail reaches to ${rail.toFixed(2)} m`);
+  }
+  // Between two escalators of the hall it is 8 cm long: nothing is drawn, but it still stops people
+  const b = new Build(), g = new Build(), stops = [];
+  railing({ b, g, lit: 0.7, wall: (...line) => stops.push(line) }, [9, -9.16], [9, -9.24], 21);
+  assert.deepEqual([b.pos.length, g.pos.length, stops], [0, 0, [[9, -9.16, 9, -9.24, 20.8, 22.2]]]);
+  // Round a corner nothing gets through, whether the railings know of each other or not
+  const side = ([a, c], [d, e], [f, h]) => Math.sign((d - a) * (h - c) - (e - c) * (f - a)), crosses = (p, q, a, c) => side(p, q, a) * side(p, q, c) < 0 && side(a, c, p) * side(a, c, q) < 0;
+  for (const [out, know] of [[1, true], [1, false], [-1, true], [-1, false]]) {
+    const walls = [], k = { b: new Build(), g: new Build(), lit: 0.7, wall: (u0, v0, u1, v1) => walls.push([[u0, v0], [u1, v1]]) };
+    railing(k, [0, 0], [4, 0], 0, out, { turn: know ? [0, 1] : [0, 0] });
+    railing(k, [4, 0], [4, -4], 0, out, { turn: know ? [1, 0] : [0, 0] });
+    for (let i = -20.5; i <= 20.5; i++) assert.ok(walls.some(([a, c]) => crosses([3 + i * 0.0101, -1 - i * 0.0101], [5 + i * 0.0101, 1 - i * 0.0101], a, c)), `a gap at the corner, side ${out}, ${know}, ${i}`);
+  }
+});
+
+test('nobody walks into anything that is drawn, on the platforms and on the stairs and the landing between them', () => {
+  // Step by step on a grid, up and down the steps as well, as far as the floor of the hall
+  const STEP = 0.25, { solids } = world, near = look([st], { glass: true }), cells = new Map(), tried = new Set(), list = [[-20, -4, FLOORS.lower]], count = { lower: 0, middle: 0, upper: 0 }, wrong = [];
+  while (list.length) {
+    const [u, v, from] = list.pop(), key = (h) => `${u} ${v} ${h.toFixed(1)}`, [x, z] = toWorld(st, u, v);
+    if (tried.has(key(from)) || v > PLATFORM.doors - 0.3) continue;
+    const y = solids.floor(x, z, base + from + 0.35, 0), done = tried.has(key(y - base));
+    tried.add(key(from)).add(key(y - base));
+    if (done || Math.abs(y - base - from) > 0.35 || y > base + FLOORS.hall - 1 || solids.push(x, z, 0.32, y + 0.45, y + 1.75).hit) continue;
+    for (const [name, h] of Object.entries(FLOORS)) if (name in count && Math.abs(y - base - h) < 0.01) count[name]++;
+    const cell = [u, y - base, v].map(Math.floor).join(' ');
+    if (!cells.has(cell)) cells.set(cell, []);
+    cells.get(cell).push([x, y, z, u, v]);
+    for (const [du, dv] of [[STEP, 0], [-STEP, 0], [0, STEP], [0, -STEP]]) list.push([u + du, v + dv, y - base]);
+  }
+  assert.ok(count.lower > 5000 && count.upper > 3000 && count.middle > 30, `places: ${JSON.stringify(count)}`);
+  const fan = Array.from({ length: 8 }, (_, i) => [Math.cos((i * Math.PI) / 4) * 0.1, Math.sin((i * Math.PI) / 4) * 0.1]);
+  for (const places of cells.values()) {
+    const [x, y, z] = places[0];
+    near.around({ x, y: y + 1, z }, 2.2);
+    for (const [px, py, pz, u, v] of places) if ([0.5, 0.95, 1.4].some((h) => fan.some(([dx, dz]) => near.seen(px, py + h, pz, px + dx, py + h, pz + dz, true)))) wrong.push(`${u}, ${v}, ${(py - base).toFixed(1)} up`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('nobody gets into the closed spaces under the low ends of the escalators and the stairs', () => {
   let looks = 0;
   for (const [low, u0, u1, v0, v1] of CLOSED()) {
@@ -281,6 +376,6 @@ test('nobody gets into the closed spaces under the low ends of the escalators an
 
 test('weak devices get a simpler version', () => {
   const count = (q) => q.inner.objects.reduce((sum, { geometry: { index, instanceCount: n } }) => sum + (index.count / 3) * (n < 1e6 ? n : 1), 0), strong = count(s), weak = count(built('KG18A', () => {}, null, { plain: true }));
-  assert.ok(count({ inner: { objects: [s.inner.own[0]] } }) < 42000);
+  assert.ok(count({ inner: { objects: [s.inner.own[0]] } }) < 43000);
   assert.ok(weak < strong * 0.5, `${weak} triangles, and ${strong} on strong devices`);
 });

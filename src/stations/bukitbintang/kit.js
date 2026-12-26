@@ -5,7 +5,7 @@
 // glass of the platform doors into the room, the way photos show it.
 
 import { DOWN, UP, flat } from '../../world/fronts.js';
-import { BEHIND, COLUMNS, DOORS as EVERY, PLATFORM, SHAFT } from './plan.js';
+import { BEHIND, CEILINGS, COLUMNS, DOORS as EVERY, FLOORS, OPENINGS, PLATFORM, SHAFT, STAIRS } from './plan.js';
 
 // The fixed glass between the doors. The leaves that move stand 0.13 m behind it, see doors.js.
 export const GLASS = -1.75;
@@ -35,8 +35,13 @@ export const REDFROM = BEHIND.upper.at(-1)[0]; // from here to the west the wall
 // Colours that several of the files use, by eye.
 export const TONE = { white: 0xdedfdc, granite: 0xc5c2b9, stone: 0x464544, skirt: 0x141416, frame: 0x24272a, pane: 0x0b0c0f, steel: 0xb0b2b1, sheet: 0xc4c1ba, panel: 0x6f675d, smooth: 0x665c50, dark: 0x1b1b1b, lamp: 0xfff8ea };
 // The high middle of the lower platform: how far from the doors the wall over them stands, and the two white beams across, along the
-// platform and up.
-export const HIGH = { wall: 2.14, beams: [[-5.2, -3.05], [3.05, 5.2]], beam: [5.5, 7.1], landing: -7.3 };
+// platform and up. landing: where the stairs turn round on the eastern one, its side.
+export const HIGH = { wall: 2.14, beams: [[-5.65, -3.05], [3.55, 6.15]], beam: [5.5, 7.1], landing: STAIRS.landing[3] };
+// The ceilings that follow the escalators and stairs down on both sides of it: how high they are at u. They lead from the edge of the low ceiling up to the
+// edge of the opening in the floor of platform 1.
+const UNDER = FLOORS.lower + CEILINGS.lower, [[EAST], [WEST]] = OPENINGS.upper[0];
+export const slope = (u) => UNDER + (SHAFT.high - UNDER) * (u < 0 ? (u - SHAFT.u0) / (EAST - SHAFT.u0) : (SHAFT.u1 - u) / (SHAFT.u1 - WEST));
+export const GAP = 0.06; // a black gap between such a ceiling and what is beside it: how deep it is
 
 export const range = (from, to, step) => {
   const n = Math.max(1, Math.round((to - from) / step));

@@ -78,7 +78,7 @@ const PARTS = {
     b.use(PANE, KIND.glass, { lit: 0.5 });
     w.face(s0, s1, 0.1, 2.21, 0.01);
     b.use(FRAME, KIND.steel, { lit });
-    w.face(s0, s1, 0, 0.1, 0.03);
+    w.box(s0, s1, 0, 0.1, 0.03);
     for (const s of [s0 + 0.04, m, s1 - 0.04]) w.box(s - 0.04, s + 0.04, 0.1, 2.21, 0.03);
     b.use(WHITE, KIND.paint, { lit });
     w.face(s0, s1, 2.21, TOP);
@@ -160,9 +160,9 @@ function leaf(k, w, s0, s1) {
   const { b, lit } = k;
   over(k, w, s0, s1);
   b.use(0x8d8b85, KIND.steel, { lit });
-  w.face(s0, s1, 0, 0.03, 0.004);
+  w.face(s0, s1, 0, 0.03);
   b.use(CREAM, KIND.paint, { lit });
-  k.shade((u, y) => ramp(y - k.F, LIGHT), () => w.face(s0, s1, 0.03, JOINT[0], 0.004));
+  k.shade((u, y) => ramp(y - k.F, LIGHT), () => w.face(s0, s1, 0.03, JOINT[0]));
   k.joints(CREAM, KIND.paint, 0.1, () => { for (const s of [s0 + 0.008, s1 - 0.008]) w.face(s - 0.008, s + 0.008, 0.03, JOINT[0], 0.008); });
 }
 
@@ -250,7 +250,10 @@ export function* ends(k) {
   yield;
   for (let i = 1; i < back.length; i++) {
     const [a, c, list] = [back[i - 1], back[i], walls.behind[i - 1]];
-    if (!list) continue; // there the stair comes out
+    if (!list) { // there the stair comes out, close beside the end of the wall
+      fill(k, lay(k, a, [a[0], a[1] - 0.05], TOP, [round(back[i - 2], a, c), 0]), []);
+      continue;
+    }
     const top = walls.behind[i - 2] === null ? SIDE_STAIR.roof - F : TOP; // the wall beside it goes up to its roof
     fill(k, lay(k, a, c, top, [round(back[i - 2], a, c), round(a, c, back[i + 1])]), list);
     stop(a, c, top);
