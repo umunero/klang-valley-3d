@@ -11,12 +11,14 @@ import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { createServer } from 'vite';
 import { findChrome } from './chrome.mjs';
 
 const { platform, env } = process;
 const software = !!env.SOFTWARE || (platform === 'linux' && !fs.existsSync('/dev/dri')); // where Linux keeps its graphics chips
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+const GONE = 'Chrome is gone.';
 
 const flags = (profile) => [
   '--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`, '--no-first-run', '--no-default-browser-check', '--disable-sync', '--mute-audio',
@@ -58,16 +60,17 @@ async function connect(profile) {
 export async function openGame({ level = 'medium', w = 620, h = 388 } = {}) {
   const exe = findChrome();
   if (!exe) throw new Error('Chrome was not found. Set CHROME to the path of the program.');
-  const server = await createServer({ mode: 'still', logLevel: 'error', server: { host: '127.0.0.1', port: 5190, hmr: false } });
+  const server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), mode: 'still', logLevel: 'error', server: { host: '127.0.0.1', port: 5190, hmr: false } });
   await server.listen();
   const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'klang-valley-look-'));
   const chrome = spawn(exe, flags(profile), { stdio: 'ignore' });
   const problems = new Set(), answers = new Map(); // what the page says in its console, and what is waited for
   let count = 0, socket;
 
-  const send = (method, params = {}) => new Promise((done) => {
+  const send = (method, params = {}) => new Promise((done, no) => {
+    if (socket.readyState !== WebSocket.OPEN) return void no(new Error(GONE));
     const id = ++count;
-    answers.set(id, done);
+    answers.set(id, { done, no });
     socket.send(JSON.stringify({ id, method, params }));
   });
   const run = async (job, what) => {
@@ -77,7 +80,7 @@ export async function openGame({ level = 'medium', w = 620, h = 388 } = {}) {
   };
   const close = async () => {
     const closed = new Promise((done) => chrome.once('exit', done));
-    if (socket) send('Browser.close');
+    if (socket) send('Browser.close').catch(() => {}); // it may be gone already
     await Promise.race([closed, wait(4000)]);
     chrome.kill();
     await server.close();
@@ -91,11 +94,16 @@ export async function openGame({ level = 'medium', w = 620, h = 388 } = {}) {
       const m = JSON.parse(e.data), { params } = m;
       if (m.method === 'Runtime.exceptionThrown') problems.add(params.exceptionDetails.exception?.description ?? params.exceptionDetails.text);
       if (m.method === 'Runtime.consoleAPICalled' && ['error', 'warning'].includes(params.type)) problems.add(params.args.map((a) => a.value ?? a.description).join(' '));
-      answers.get(m.id)?.(m.result ?? {});
+      if (m.method === 'Inspector.targetCrashed') socket.close();
+      answers.get(m.id)?.done(m.result ?? {});
       answers.delete(m.id);
     };
-    await send('Runtime.enable');
-    await send('Page.enable');
+    // The page or the whole Chrome has died, for example because the memory was full. Whoever still waits for an answer hears it.
+    socket.onclose = () => {
+      for (const { no } of answers.values()) no(new Error(GONE));
+      answers.clear();
+    };
+    for (const part of ['Runtime', 'Page', 'Inspector']) await send(`${part}.enable`);
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('klang-valley-3d', '{"level":"${level}"}'); } catch {} ${software ? BEHIND : ''}` });
     await send('Page.navigate', { url: `${server.resolvedUrls.local[0]}?3d` });

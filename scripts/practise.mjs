@@ -25,6 +25,7 @@ function player() {
   const { game } = window, { ui } = game, { coach } = ui, held = new Set(), last = {}, began = performance.now();
   const trip = (window.trip = { said: [], done: false });
   let pressed = 0, boarded = 0, waiting = 0, there = 0, next = 0, line = -1, menu, sheet, tried, want, goal;
+  let spot = { x: 0, z: 0, at: 0 }, aside = 0, side = 1;
 
   const send = (type, code) => dispatchEvent(new KeyboardEvent(type, { code, key: code, bubbles: true }));
   const hold = (code, on) => {
@@ -112,9 +113,15 @@ function player() {
       return stand(), press('KeyT', now);
     }
     if (!target) return stand();
-    if (away > 0.6) follow.yaw = Math.atan2(me.x - target.x, me.z - target.z);
+    // Something stands between them and the arrow: a step to one side, next time to the other. It is said, because that is a fault of the way.
+    if (!held.has('KeyW') || Math.hypot(me.x - spot.x, me.z - spot.z) > 0.3) spot = { x: me.x, z: me.z, at: now };
+    else if (now - spot.at > 1200) {
+      tell('player', `stands against something ${away.toFixed(1)} m before the point of the arrow, and steps aside`, true);
+      [spot.at, aside, side] = [now, now + 700, -side];
+    }
+    if (away > 0.6) follow.yaw = Math.atan2(me.x - target.x, me.z - target.z) + (now < aside ? (side * Math.PI) / 2 : 0);
     hold('KeyW', away > (waits && travel.at?.on ? 0.9 : 0.3));
-    hold('ShiftLeft', guide.metres > 5);
+    hold('ShiftLeft', guide.metres > 5 && now > aside);
   };
 
   const frame = () => {
@@ -183,7 +190,7 @@ try {
     done = now.done;
   }
 } finally {
-  await picture();
+  await picture().catch(() => {});
   console.log(`\n${done ? 'Arrived' : `NOT arrived, it had ${limit} s`}. ${pictures} pictures in ${out}. ${page.problems.size ? `PROBLEMS:\n${[...page.problems].join('\n')}` : 'No errors.'}`);
   await page.close();
 }
