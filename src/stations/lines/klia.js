@@ -9,7 +9,7 @@
 
 import { KIND } from '../../world/build.js';
 import { FLOOR, STAIR } from '../../../shared/station.js';
-import { ends, stands } from './parts.js';
+import { ends, stands, tickets } from './parts.js';
 import { steelGates, towards } from './shahalam.js';
 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
@@ -87,10 +87,12 @@ export default {
     },
     gates: steelGates(),
 
-    // A plain office window under a magenta band; kiosks with a magenta head; a map of the line.
+    // Before the gates: kiosks with a magenta head, under a magenta band.
+    tickets: tickets({ kind: 'kiosk', sign: 'tickets', body: 0xb7bdc1, trim: MAGENTA, header: MAGENTA, led: 0x39d36b, back: 0xe4e7e8, band: MAGENTA }),
+
+    // A plain office window under a magenta band; a map of the line.
     ends: ends({
       counter: { kind: 'window', base: 0xe4e7e8, fascia: MAGENTA, frame: 0x8f979c, top: 0x2b2f33, sign: 'office' },
-      machines: { kind: 'kiosk', count: 2, sign: 'tickets', body: 0xb7bdc1, trim: MAGENTA, header: MAGENTA, led: 0x39d36b },
       map: { kind: 'wall' },
     }),
   },

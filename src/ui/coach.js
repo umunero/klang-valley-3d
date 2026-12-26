@@ -1,7 +1,7 @@
 // Goes along on a practice trip through the 3D city: says at every point what you do in real life,
 // and lets you try the ticket machine and the gate where they stand.
 
-import { lesson, stepAt } from '../transit/lesson.js';
+import { lesson, passOf, stepAt } from '../transit/lesson.js';
 import { el, setText, show, tap } from './dom.js';
 import { icon, setIcon } from './icons.js';
 import { practice } from './practice.js';
@@ -33,6 +33,7 @@ export class Coach {
     this.heading = sheet.querySelector('.kv-sheet-title');
     ui.register('try', { node: sheet, open: () => this.fill(), close: () => this.closed() });
     ui.game.gates = (way) => this.pass(way);
+    ui.game.unpaid = () => this.on && this.owes; // so long the guide waits at the ticket machine
   }
 
   start(pay) {
@@ -40,6 +41,7 @@ export class Coach {
     this.pay = pay;
     this.did.clear();
     this.route = this.step = null;
+    this.owes = false;
     this.left = 0;
     this.wait = 0;
   }
@@ -64,6 +66,7 @@ export class Coach {
     if ((this.wait -= dt) > 0) return;
     this.wait = 0.25;
     this.plan();
+    this.owes = this.between().some((s) => s.kind === 'ticket' && passOf(s.system, this.pay) !== 'card' && !this.did.has(keyOf(s)));
     const at = guide.where();
     // On the stairs of a station the game knows no station: nothing new there.
     if (this.step && at.street && !guide.low()) return;
@@ -81,6 +84,13 @@ export class Coach {
     this.route = guide.route;
     this.steps = lesson(network, guide.route, this.pay).steps;
     this.step = null;
+  }
+
+  // The steps between the last train and the next one.
+  between() {
+    const { legs } = this.route, { index } = this.game.guide, next = legs.findIndex((g, i) => i >= index && g.kind === 'ride');
+    const to = next < 0 ? this.steps.length : this.steps.findIndex((s) => s.kind === 'ride' && s.leg === next);
+    return this.steps.slice(this.steps.findLastIndex((s, i) => i < to && s.kind === 'ride') + 1, to);
   }
 
   write() {
@@ -121,12 +131,7 @@ export class Coach {
     const { guide } = this.game;
     if (!this.on || this.left > 0 || !guide?.route || guide.done) return;
     this.plan();
-    // The steps between two rides.
-    const { legs } = this.route;
-    const next = legs.findIndex((g, i) => i >= guide.index && g.kind === 'ride');
-    const to = next < 0 ? this.steps.length : this.steps.findIndex((s) => s.kind === 'ride' && s.leg === next);
-    const from = this.steps.findLastIndex((s, i) => i < to && s.kind === 'ride') + 1;
-    const todo = this.steps.slice(from, to).filter((s) => GATES[way].includes(s.kind) && !this.did.has(keyOf(s)));
+    const todo = this.between().filter((s) => GATES[way].includes(s.kind) && !this.did.has(keyOf(s)));
     if (!todo.length) return;
     this.queue = [...todo];
     this.passing = todo.length;

@@ -4,14 +4,16 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Build } from '../src/world/build.js';
-import { gatesOf, RAIL, THICK } from '../src/transit/turns.js';
-import { beams, bench, bin, blocks, columns, counter, COUNTER, diamonds, ends, fan, free, gates, guide, guidePaths, lamps, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, together, wind } from '../src/stations/lines/parts.js';
+import * as turns from '../src/transit/turns.js';
+import * as parts from '../src/stations/lines/parts.js';
 import { FLOOR, STAIR } from '../shared/station.js';
 import newLook from '../src/stations/lines/kelanajaya-new.js';
 import oldLook from '../src/stations/lines/kelanajaya.js';
 import archLook from '../src/stations/lines/kelanajaya-wawasan.js';
 import { built, painted as cornersOf } from './built.js';
 
+const { beams, bench, bin, blocks, columns, counter, COUNTER, diamonds, ends, fan, free, gates, guide, guidePaths, lamps, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, tickets, together, wind } = parts;
+const { gatesOf, RAIL, THICK, ticketsOf } = turns;
 const RED = 0xc81e28, GREEN = 0x1fa347, BLUE = 0x1f3fa8, GOLD = 0xe0a020, PINK = 0xd0338a;
 const GATE = { wide: RAIL * 2, lanes: [-0.75, 0.75], from: 1.55, to: 3.05 };
 
@@ -103,6 +105,31 @@ test('a row of machines has a stop around it and says where it ends', () => {
     assert.equal(loose(t).length, 0);
   }
   assert.equal(machines(tools(), 'cabinet', 0, 0), 0);
+});
+
+// What a hall has for them at each door, before the gates.
+const PLACE = { wide: 1.28, deep: 0.57 };
+
+test('before the gates there are two machines in a row, or one and one for the card: closed at their backs, under a band with their board', () => {
+  for (const kind of ['cabinet', 'kiosk']) for (const reload of [false, true]) {
+    const name = `${kind}${reload ? ' and one for the card' : ''}`, draw = (q) => tickets({ kind, reload, sign: 'tickets', body: RED, back: BLUE, band: GOLD })(q, PLACE), t = run(draw), weak = run(draw, true);
+    for (const [x, y, z] of points(t)) assert.ok(Math.abs(x) <= PLACE.wide / 2 + 1e-6 && z >= -1e-6 && z <= PLACE.deep + 0.08 && y < 2.5, `${name}: ${[x, y, z]} is out of its place`);
+    for (const hex of [RED, BLUE, GOLD]) assert.ok(painted(t, hex), `${name}: no ${hex.toString(16)}`);
+    assert.equal(painted(t, 0x2f9e4f), reload, `${name}: the green one for the card`);
+    const screens = points(t).filter((_, i) => i < t.b.pos.length / 3 && [0x9f, 0xd8, 0xff].every((v, k) => t.b.paint[i * 4 + k] === v)).map(([x]) => Math.sign(x) * (Math.abs(x) > 0.05));
+    assert.deepEqual([screens.filter((k) => k < 0).length, screens.filter((k) => k > 0).length], [4, 4], `${name}: one screen on each side`);
+    // From the hall one sees a wall there, not into the machines: one face over the whole row and as high as they are.
+    const back = points(t).filter(([, , z]) => z < 1e-6), [xs, ys] = [0, 1].map((k) => back.map((p) => p[k]));
+    assert.ok(Math.max(...xs) - Math.min(...xs) > 1.2 && Math.min(...ys) < 0.01 && Math.max(...ys) > SIZE[kind][2], `${name}: open at its back`);
+    assert.equal(t.signs.length, 1, name);
+    const [what, x, y, z, wide, high] = t.signs[0];
+    assert.ok(what === 'tickets' && Math.abs(x) + wide / 2 <= PLACE.wide / 2 && Math.abs(wide / high - 8) < 1e-6 && y > 1.95 && y + high < 2.5 && z > PLACE.deep, `${name}: the board ${t.signs[0]}`);
+    assert.ok(triangles(t) < 330 && triangles(weak) < triangles(t), `${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices`);
+    console.log(`before the gates, ${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices`);
+  }
+  assert.ok(painted(run((q) => tickets({ kind: 'kiosk' })(q, PLACE)), PINK), 'the band has the colour of the line');
+  assert.equal(run((q) => tickets({ kind: 'kiosk' })(q, PLACE)).signs.length, 0, 'a board without being asked for');
+  assert.throws(() => run((q) => tickets({ kind: 'nothing' })(q, PLACE)), /no kind of machine/);
 });
 
 // ---------- counters ----------
@@ -211,7 +238,7 @@ test('a map draws its line thick and its dots large, in rows that share the stop
 
 // ---------- the end walls and the platform ----------
 
-const LOOK = { counter: { kind: 'booth', sign: 'office' }, machines: { kind: 'cabinet', sign: 'tickets' }, map: { kind: 'stand' }, steps: 'steps' };
+const LOOK = { counter: { kind: 'booth', sign: 'office' }, map: { kind: 'stand' }, steps: 'steps' };
 
 test('the places at the end walls are filled from the left, in the order of the look, and nothing sticks out', () => {
   for (const [n, wide] of [[0, 12], [1, 4.6], [2, 2.4], [3, 1.2]]) {
@@ -220,17 +247,16 @@ test('the places at the end walls are filled from the left, in the order of the 
     assert.equal(loose(t).length, 0, `${n}: ${loose(t)[0]}`);
     const names = t.signs.map(([what]) => what);
     assert.equal(names.includes('office'), n === 0, `${n}: office ${names}`);
-    // As many machines as fit, three at most; the board over them only where the row is wide enough to read it.
-    const k = Math.min(3, Math.floor((wide - 0.3) / (SIZE.cabinet[0] + 0.04))), row = k ? k * SIZE.cabinet[0] + (k - 1) * 0.04 : 0;
-    assert.equal(names.includes('tickets'), row > 0.9, `${n}: ${names}`);
     assert.equal(none.signs.filter(([what]) => typeof what !== 'number').length, 0);
     assert.equal(run((q) => ends({ ...LOOK, adverts: false })(q, { n, wide, deep: 3 })).signs.filter(([what]) => typeof what === 'number').length, 0);
   }
   const wide = run((q) => ends(LOOK)(q, { n: 0, wide: 12, deep: 3 })).signs.map(([what]) => what);
-  assert.deepEqual(wide.slice(0, 2), ['office', 'tickets']);
+  assert.deepEqual(wide.slice(0, 2), ['office', 'steps']);
   assert.ok(wide.some((what) => typeof what === 'number'), 'no adverts in a wide place');
   assert.ok(!run((q) => ends(LOOK)(q, { n: 0, wide: 12, deep: 0.9 })).signs.some(([what]) => what === 'office'), 'an office where there is no room');
-  assert.ok(run((q) => ends(LOOK)(q, { n: 0, wide: 12, deep: 3 }, true)).boxes.length >= 3, 'office, machines and map stop people');
+  assert.equal(run((q) => ends(LOOK)(q, { n: 0, wide: 12, deep: 3 }, true)).boxes.length, 2, 'office and map stop people');
+  // The end walls are behind the gates: whoever stands there has a ticket already.
+  assert.throws(() => run((q) => ends({ ...LOOK, machines: { kind: 'cabinet' } })(q, { n: 1, wide: 6, deep: 3 })), /before the gates/);
 });
 
 test('adverts are few and large: four in a place at the most, with room between them, and no two places begin with the same one', () => {
@@ -296,7 +322,7 @@ test('all pieces together build in a station above the ground, with the line dra
   const file = {
     lines: ['KJ'],
     boards: { office: { text: 'Customer Service', back: '#1d4f9e', w: 512, h: 96 }, tickets: { text: 'Tickets', back: '#1d4f9e', w: 512, h: 64 }, steps: { text: 'How', back: '#1d4f9e', w: 320, h: 144 }, map: { text: 'Kelana Jaya Line', back: '#f4f6f7', ink: '#15181d', w: 256, h: 512 } },
-    inside: { gates: gates('glass', { stripes: [0x111111, 0xeeeeee] }), ends: ends({ counter: { kind: 'booth', sign: 'office' }, machines: { kind: 'kiosk', sign: 'tickets' }, map: { kind: 'stand' }, steps: 'steps' }) },
+    inside: { gates: gates('glass', { stripes: [0x111111, 0xeeeeee] }), tickets: tickets({ kind: 'kiosk', sign: 'tickets' }), ends: ends({ counter: { kind: 'booth', sign: 'office' }, map: { kind: 'stand' }, steps: 'steps' }) },
     platform: { stands: stands({ bench: { kind: 'shell' }, bin: true }) },
   };
   for (const code of ['KJ33', 'KJ4']) {
@@ -375,13 +401,12 @@ test('a counter needs only the room it says; where the place is not deep enough 
   assert.throws(() => stops('nothing', 2.4), /no kind of counter/);
 });
 
-test('at real stations, a hall on the ground gets a flat counter by itself, and still has room for machines, a map and adverts', () => {
-  const look = { counter: { kind: 'booth', sign: 'office' }, machines: { kind: 'cabinet', sign: 'tickets', count: 3 }, map: { kind: 'stand' }, steps: 'steps' };
-  const boards = { office: { text: 'Office' }, tickets: { text: 'Tickets' }, steps: { text: 'Steps' } };
+test('at real stations, a hall on the ground gets a flat counter by itself, and still has room for a map and adverts', () => {
+  const look = { counter: { kind: 'booth', sign: 'office' }, map: { kind: 'stand' }, steps: 'steps' }, boards = { office: { text: 'Office' }, steps: { text: 'Steps' } };
   for (const code of ['KJ4', 'AG12']) {
     const s = built(code, undefined, { boards, inside: { ends: ends(look) } }), flat = s.stands.filter(([x0, x1, z0, z1]) => x1 - x0 > 0.7 && x1 - x0 < 1.1 && z1 - z0 > 2.3);
     assert.equal(flat.length, 1, `${code}: ${flat.length} flat counters, stands ${JSON.stringify(s.stands.map((a) => a.map((v) => +v.toFixed(1))))}`);
-    assert.ok(s.stands.length > 3, `${code}: no machines or map beside it`);
+    assert.ok(s.stands.length > 1, `${code}: no map beside it`);
   }
 });
 
@@ -418,6 +443,13 @@ const bodies = (s) => (s.L.raised ? s.L.stairs.map(({ u0, u1, v }) => [Math.min(
 
 // Runs a piece that is cut into pieces to its end and gives its value.
 const finish = (g) => { let r = g.next(); while (!r.done) r = g.next(); return r.value; };
+
+test('columns and the guide path know that ticket machines stand before the gates', () => {
+  for (const code of HALLS) {
+    const { s, room } = furnished(code), solid = blocks(s, room);
+    for (const { box } of ticketsOf(s)) assert.ok(solid.some((q) => q.every((n, i) => Math.abs(n - box[i]) < 1e-6)), `${code}: nothing at ${box.map((n) => n.toFixed(1))}`);
+  }
+});
 
 test('guidePaths works in pieces: it yields after every gate, and the result comes at the end', () => {
   const { s, room } = furnished('KJ33'), g = guidePaths(s, room, GUIDE);
@@ -541,24 +573,6 @@ test('a dark ceiling with round lamps leaves the openings of the stairs free, an
   }
   assert.ok(triangles(a) > 200 && triangles(a) < 900 && triangles(weak) < triangles(a) / 2, `lamps: ${triangles(a)} triangles, ${triangles(weak)} on weak devices`);
   console.log(`lamps in a hall of 42 x 18 m: ${triangles(a)} triangles, ${triangles(weak)} on weak devices`);
-});
-
-test('machines in a niche have a back, two fins and a lintel, and everything people could bump into is a stop', () => {
-  const look = (niche) => ({ machines: { kind: 'kiosk', count: 3, reload: true, niche } });
-  const stops = (niche, wide = 12) => {
-    const t = tools();
-    for (const _ of ends(look(niche))(t, { n: 1, wide, deep: 2.4 })) { /* run it */ }
-    return t;
-  };
-  const plain = stops(undefined), niched = stops({ back: 0x0a1b2c, frame: 0x0a1b2d });
-  assert.ok(triangles(niched) > triangles(plain) + 30 && triangles(niched) < triangles(plain) + 160, `a niche costs ${triangles(niched) - triangles(plain)} triangles`);
-  assert.ok(painted(niched, 0x0a1b2c) && painted(niched, 0x0a1b2d));
-  assert.equal(niched.boxes.length, plain.boxes.length + 2, 'a niche has two fins that stop people');
-  const row = niched.boxes.find(([x0, x1, , z1, h]) => x1 - x0 > 1.5 && z1 < 0.7 && h < 2), [fa, fb] = niched.boxes.slice(-2);
-  assert.ok(fa[1] < row[0] && fb[0] > row[1] && fa[3] >= 0.7 && fb[3] >= 0.7, 'the fins are not beside the row');
-  // The row is still inside its place, with the fins.
-  for (const [x] of points(niched)) assert.ok(x > -6 && x < 6, `${x} is out of the place`);
-  assert.equal(loose(niched, () => false).length, 0, `people walk through ${loose(niched, () => false)[0]}`);
 });
 
 // A stand-in for a station that has only what the pieces of a platform ask for.

@@ -10,7 +10,7 @@
 // head. Platforms with a green steel fence along the street, steel benches, blue posts under a corrugated roof.
 
 import { KIND } from '../../world/build.js';
-import { columns, diamonds, gates, ends, stands, roof } from './parts.js';
+import { columns, diamonds, gates, ends, stands, roof, tickets } from './parts.js';
 
 const BLUE = 0x1f4f9e, NAVY = 0x17305e, RED = 0xc8242f, CREAM = 0xdcd5c3, SLATE = 0x9aa5b1, TEAL = 0x2a8f86, STEEL = 0xbfc6ca;
 const HALL = { night: 0.8 };
@@ -18,9 +18,9 @@ const HALL = { night: 0.8 };
 // The pieces of the hall, in the colours of the older stations.
 const OLD = {
   gates: { body: 0x3a3f45, top: 0x15181c, wing: RED, plate: 0xf2c417, fence: 'bars', rail: 0xc9d0d4 },
+  tickets: { kind: 'cabinet', sign: 'tickets', body: 0xb9bfc3, trim: RED, header: RED, back: CREAM, band: 0x7e1d22, reload: true },
   ends: {
     counter: { kind: 'desk', base: 0xe6e9ea, fascia: BLUE, frame: BLUE, sign: 'office' },
-    machines: { kind: 'cabinet', count: 3, sign: 'tickets', body: 0xb9bfc3, trim: RED, header: RED, soffit: 0x7e1d22, reload: true },
     map: { kind: 'stand', band: RED, plinth: 0x1b1e22 },
     steps: 'steps',
   },
@@ -73,6 +73,7 @@ export default {
     },
 
     gates: gates('flap', OLD.gates),
+    tickets: tickets(OLD.tickets),
     ends: ends(OLD.ends),
   },
 

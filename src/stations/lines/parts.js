@@ -7,7 +7,7 @@
 
 import { KIND } from '../../world/build.js';
 import { FLOOR, GATES, STAIR } from '../../../shared/station.js';
-import { gatesOf, HALF, LANE, MACHINES as MIDDLE, RAIL, THICK } from '../../transit/turns.js';
+import { gatesOf, HALF, LANE, MACHINES as MIDDLE, RAIL, THICK, ticketsOf } from '../../transit/turns.js';
 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 
@@ -188,6 +188,26 @@ export function machines(t, kind, x0, n, look = {}, z = 0) {
   return x - 0.04;
 }
 
+// tickets(look) is a whole `tickets` of a ticket hall: two machines before the gates, or with `reload` one and one for the card. They look
+// at the lane. Behind them stands a panel, because people see their backs from the hall, and over them is a band with their board. look:
+// kind, the colours of the machine, reload (true, or the colours of that machine), sign (a board of the file), back (the colour of the
+// panel), band (that of the band, the colour of the line if you say nothing), lamp.
+export const tickets = (look = {}) => function* (t, { wide, deep }) {
+  const { b, plain } = t, x = wide / 2, row = [look.kind, look.reload ? 'reload' : look.kind];
+  if (!SIZE[look.kind]) throw new Error(`There is no kind of machine "${look.kind}"`);
+  const z = deep - SIZE[look.kind][1], room = (wide - row.reduce((n, kind) => n + SIZE[kind][0], 0)) / 3; // before the panel, and beside each machine
+  b.use(look.back ?? 0xe6e8e9, KIND.panel, HALL).box(-x, x, 0, 1.98, 0, z, 'xXzZ');
+  b.use(look.band ?? t.color, KIND.paint, { night: 0.7, lit: 0.08 }).box(-x, x, 1.98, 2.4, 0, deep);
+  if (!plain) b.use(look.lamp ?? 0xfff4dc, 0, { glow: 0.85 }).box(-x + 0.1, x - 0.1, 1.97, 1.98, deep - 0.3, deep - 0.1, 'yxXzZ');
+  if (look.sign) t.sign(look.sign, 0, 2.115, deep + 0.01, wide - 0.08, (wide - 0.08) / 8);
+  yield;
+  let from = -x + room;
+  for (const kind of row) {
+    machine(t, kind, from + SIZE[kind][0] / 2, z, { ...(kind === 'reload' ? look.reload : look), d: deep - z });
+    from += SIZE[kind][0] + room;
+  }
+};
+
 // ---------- counters ----------
 // counter(t, kind, x0, x1, look) draws an office for the customers against the wall, from x0 to x1. kind: 'booth' (glass on all
 // sides, a coloured band over it and a roof), 'desk' (a closed cabin with a window and a hood) or 'window' (flat, for halls on the
@@ -361,12 +381,11 @@ export function lineMap(t, kind, x, z, look = {}) {
 }
 
 // ---------- the free places at the end walls ----------
-// ends(look) is a whole `ends` of a ticket hall: in the widest place an office, then ticket machines, a map and adverts; in the others
-// machines, a map and adverts. look: { counter: { kind, ...}, machines: { kind, count, sign, soffit: colour, reload: { colours } , ...}, map: { kind, ...},
-// steps: 'name of a board of the file', adverts: true }. Leave a key out, or set it to false, and that is not made. reload: one machine
-// for the card after the row of ticket machines. soffit: a band in this colour over the row. The counter is of the kind that the file
-// asks for where the place is deep enough (2.4 m in halls above the ground), and of the next flatter kind where it is not: a hall on
-// the ground (1.2 m) gets a 'window'. Adverts: a few large posters, four at the most in a place, and no two places begin with the same one.
+// ends(look) is a whole `ends` of a ticket hall: in the widest place an office, a map and adverts; in the others adverts, and in every
+// second one a map. look: { counter: { kind, ...}, map: { kind, ...}, steps: 'name of a board of the file', adverts: true }. Leave a key
+// out, or set it to false, and that is not made. The counter is of the kind that the file asks for where the place is deep enough (2.4 m
+// in halls above the ground), and of the next flatter kind where it is not: a hall on the ground (1.2 m) gets a 'window'. Adverts: a few
+// large posters, four at the most in a place, and no two places begin with the same one.
 const KINDS = ['booth', 'desk', 'window']; // from the deepest to the flattest
 
 // The counter that fits a place: the one the file asked for, or the next flatter one. Without one that fits, nothing.
@@ -380,20 +399,8 @@ function office(want, deep, wide) {
   return null;
 }
 
-// A niche round a row of machines from x0 to x1 at the wall: a dark back, a fin at each end and a lintel with a lit underside. The wall cannot
-// be cut, so it stands in front of it, 0.8 m deep. look: back (the dark panel), frame (the fins and the lintel), lamp, high (2.6), deep (0.8).
-const NICHE = { back: 0x3a3f45, frame: 0xe6e8e9, lamp: 0xfff4dc, high: 2.6, deep: 0.8, side: 0.16, fin: 0.1 };
-function niche(t, x0, x1, look) {
-  const { b, plain } = t, o = { ...NICHE, ...(look === true ? {} : look) }, a = x0 - o.side, c = x1 + o.side, top = o.high - 0.28;
-  b.use(o.back, KIND.panel, HALL).box(a + o.fin, c - o.fin, 0, top, 0.01, 0.03, 'xXZ');
-  b.use(o.frame, KIND.panel, HALL).box(a, a + o.fin, 0, o.high, 0, o.deep, 'xXZ').box(c - o.fin, c, 0, o.high, 0, o.deep, 'xXZ').box(a, c, top, o.high, 0, o.deep, 'xXyYZ');
-  b.use(o.lamp, KIND.screen, { glow: 0.85 }).box(a + o.fin + 0.1, c - o.fin - 0.1, top - 0.004, top, 0.1, o.deep - 0.1, 'y');
-  if (!plain) b.use(o.back, KIND.paint, HALL).box(a + o.fin, c - o.fin, 0, 0.1, 0.03, 0.05, 'YZ'); // a dark plinth
-  t.stand?.(a, a + o.fin, 0, o.deep, o.high);
-  t.stand?.(c - o.fin, c, 0, o.deep, o.high);
-}
-
 export const ends = (look = {}) => function* (t, { n, wide, deep }) {
+  if (look.machines) throw new Error('Ticket machines stand before the gates: ask for them in `tickets`, not in `ends`');
   const { sign, plain } = t, left = -wide / 2 + 0.15, right = wide / 2 - 0.15;
   let x = left;
   const mine = look.counter && !n && office(look.counter, deep, wide);
@@ -402,22 +409,7 @@ export const ends = (look = {}) => function* (t, { n, wide, deep }) {
     x += mine.w + 0.6;
     yield;
   }
-  const m = look.machines, pad = m?.niche ? NICHE.side + 0.02 : 0; // a niche takes a little room at each end
-  if (m) {
-    const w = SIZE[m.kind][0] + 0.04, many = Math.min(m.count ?? 3, Math.floor((right - x - 2 * pad) / w));
-    if (many > 0) {
-      const x0 = (x += pad);
-      let x1 = machines(t, m.kind, x, many, m);
-      if (m.soffit) t.b.use(m.soffit, KIND.paint, HALL).box(x - 0.1, x1 + 0.1, 2.3, 2.9, 0, 0.85, 'xXyYZ'); // a band over the row, high above heads
-      if (m.sign && x1 - x > 0.9) sign(m.sign, (x + x1) / 2, 2.05, 0.05, Math.min(2.4, x1 - x), Math.min(2.4, x1 - x) / 8);
-      // One more for the card, if there is room.
-      if (m.reload && right - pad - x1 > SIZE.reload[0] + 0.3) x1 = machines(t, 'reload', x1 + 0.3, 1, { ...m.reload, w: undefined });
-      if (m.niche) niche(t, x0, x1, m.niche);
-      x = x1 + 0.3 + pad;
-      yield;
-    }
-  }
-  if (look.map && right - x > (look.map.w ?? MAP[look.map.kind][0]) + 0.3 && (n % 2 === 0 || !m)) {
+  if (look.map && right - x > (look.map.w ?? MAP[look.map.kind][0]) + 0.3 && n % 2 === 0) {
     const w = look.map.w ?? MAP[look.map.kind][0];
     lineMap(t, look.map.kind, x + w / 2, look.map.kind === 'stand' ? 0.3 : 0.02, look.map);
     x += w + 0.3;
@@ -668,8 +660,8 @@ export const diamonds = (look = {}) => function* (t, { p, end }) {
 
 // ---------- the hall: what people walk around ----------
 // The pieces below (guide, columns) need to know what stands in the hall, so that they keep clear of it. That is what the pieces made a
-// stop for (t.stand), the machines and railings of the gates, the stairs with the 0.6 m before their lowest step, and the wall in the
-// middle of a double hall. Boxes are [u0, u1, v0, v1], u along the hall and v across it, as in the facts of `inside.more`.
+// stop for (t.stand), the gates with their railings and the ticket machines before them, the stairs with the 0.6 m before their lowest
+// step, and the wall in the middle of a double hall. Boxes are [u0, u1, v0, v1], u along the hall and v across it, as in the facts of `inside.more`.
 const PASS = 1.3; // the room that stays free between two things, the rule of the game (turns.js)
 const FOOT = 0.6; // before the lowest step
 const STOP = 0.04; // how far the stop of a column reaches round it
@@ -695,6 +687,7 @@ export function blocks(s, room, { stairs = true } = {}) {
     box(at(middle - THICK, GATES - HALF), at(middle + THICK, end));
     for (const k of [-1, 1]) box(at(k * (last - THICK), 0), at(k * (RAIL + 0.05), end));
   }
+  for (const { box: q } of ticketsOf(s)) out.push(q);
   if (stairs && s.L.raised) for (const { body, foot } of stairsOf(s)) out.push(body, foot);
   if (room.split) out.push([room.x0, room.x1, -0.1, 0.1]);
   return out;
