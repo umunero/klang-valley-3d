@@ -96,7 +96,7 @@ export function plan({ y, k, west, east, boardsFor, mall }) {
       {
         const n0 = 13, n1 = 21, e0 = 5.2;
         b.use(0x7d868b, KIND.paint, { lit });
-        box(n0, n1, e0, W, F, F + 0.95);
+        box(n0, n1, e0, W - 0.01, F, F + 0.95); // not in one place with the wall: that flickers
         b.use(0xdde5e6, KIND.paint, { lit, glow: 0.1 });
         box(n0 + 0.02, n1 - 0.02, e0 + 0.02, W - 0.02, F + 0.95, F + 2.5, 'xXzZ');
         b.use(0x2c3135, KIND.paint, { lit });

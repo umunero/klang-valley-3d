@@ -1377,7 +1377,7 @@ function* platformInside(t) {
         const u = n % 3 !== 1 && !s.own?.file.shell?.roof && postsOf(s).some((q) => Math.abs(q - place) < 0.75) ? place + 1.1 : place; // no post of the usual roof before a poster
         const f = k > 0 ? 'Z' : 'z';
         if (n % 3 === 1) {
-          b.use(0x1b1e22, 0, { night: 0.3 }).box(u - 2.14, u + 2.14, FLOOR + 1.38, FLOOR + 2.08, z - 0.03, z + 0.04);
+          b.use(0x1b1e22, 0, { night: 0.3 }).box(u - 2.14, u + 2.14, FLOOR + 1.38, FLOOR + 2.08, z - 0.045, z + 0.045); // the sides of the posts are at 0.03 and 0.04
           sign(t, t.signs, PART.name, [u, FLOOR + 1.42, z + k * 0.05], 4.2, 0.62, f);
         }
         else {

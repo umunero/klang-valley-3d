@@ -69,10 +69,10 @@ export function* street(t) {
 export function stairs(t) {
   const { b, plain } = t, l0 = -3.3, l1 = 3.8, w = 2.5, deep = -(9 - 1.9) / 1.6;
   const y = (x) => 1.02 + ((x - l0) / (l1 - l0)) * deep;
-  // The strip at the head of the stairs.
-  b.use(0xe9b220, KIND.paint, { night: 0.7, lit: 0.05 }).box(-3.95, -3.55, 0.005, 0.03, -w + 0.1, w - 0.1, 'xXY');
+  // The strip at the head of the stairs, a little above the stone, which ends at 0.03.
+  b.use(0xe9b220, KIND.paint, { night: 0.7, lit: 0.05 }).box(-3.95, -3.55, 0.005, 0.036, -w + 0.1, w - 0.1, 'xXY');
   b.use(0x1b1d20, KIND.paint, { night: 0.4 });
-  for (let z = -w + 0.25; z < w - 0.3; z += plain ? 0.6 : 0.3) b.box(-3.95, -3.55, 0.01, 0.035, z, z + 0.13, 'Y');
+  for (let z = -w + 0.25; z < w - 0.3; z += plain ? 0.6 : 0.3) b.box(-3.95, -3.55, 0.01, 0.042, z, z + 0.13, 'Y');
   // Steel rails.
   b.use(0x9aa3a8, KIND.steel, { night: 0.6 });
   const rail = (z) => {

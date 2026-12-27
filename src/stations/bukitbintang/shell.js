@@ -198,7 +198,7 @@ export const shell = {
     for (const [v, k] of [[V0, 1], [V1, -1]]) across(v, v + k * 0.3, y - 0.95, y + 0.02, 'xXyYzZ');
     b.use(STRIP, KIND.paint, { night: 0.35 });
     for (const [v, k] of [[V0, -1], [V1, 1]]) across(v + k * 0.02, v + k * 0.04, y - 0.24, y + 0.02, 'xXyYzZ');
-    b.use(0xb9b6ae, KIND.concrete, { night: 0.2 }).box(-U, U, -2, -1.6, L.v0, L.v1, 'xXzZ');
+    b.use(0xb9b6ae, KIND.concrete, { night: 0.2 }).box(-U - 0.01, U + 0.01, -2, -1.6, L.v0, L.v1, 'xXzZ'); // 1 cm before the ends of the lid: in one place they flicker
     // Square lamps along the edges of the spine.
     b.use(LAMP, 0, { glow: 0.9 });
     for (let u = D0 + 2.5; u < D1 - 1; u += plain ? 11.5 : 5.75) for (const v of [MID - 3.2, MID + 3.2]) b.box(u, u + 0.5, y - 1.14, y - 1.1, v - 0.25, v + 0.25, 'y');
