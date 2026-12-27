@@ -193,7 +193,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
     // Posts under roofs and under buildings that a road passes through.
     if (b.min > 2) {
       if (b.from !== undefined) continue; // over a way on foot
-      const w = style === STYLE.canopy ? 0.13 : 0.35, [mx, mz] = b.whole ? middle(outer) : [cx, cz], back = b.whole ? 1 : 0.7;
+      const w = style === STYLE.canopy ? Math.max(0.13, b.min * 0.02) : 0.35, [mx, mz] = b.whole ? middle(outer) : [cx, cz], back = b.whole ? 1 : 0.7;
       const every = Math.max(2, Math.ceil(outer.length / 24) * 2);
       for (let i = 0; i < outer.length; i += every) {
         const l = Math.hypot(mx - outer[i], mz - outer[i + 1]) || 1;

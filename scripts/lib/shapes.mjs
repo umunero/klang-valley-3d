@@ -69,6 +69,62 @@ export function clean(r, tol = 0.15) {
   return pts;
 }
 
+// The walls of outlines that touch each other, [from, to] for each of them, cut wherever a corner of another one lies on them (15 cm are near enough). from
+// and to are numbers of corners in `at`. Every list has its inside on the same hand. list: [outer, hole, hole ...] for each outline.
+export function wallsOf(list) {
+  const near = 0.16, at = [], loops = list.map((rings) => rings.map((r, i) => {
+    const ids = [];
+    for (let i = 0; i < r.length; i += 2) {
+      let k = at.findIndex(([x, z]) => Math.hypot(x - r[i], z - r[i + 1]) < near);
+      if (k < 0) k = at.push([r[i], r[i + 1]]) - 1;
+      if (k !== ids.at(-1)) ids.push(k);
+    }
+    if (ids[0] === ids.at(-1)) ids.pop();
+    return ringArea(r) > 0 === (i === 0) ? ids : ids.reverse();
+  }));
+  const cut = (a, b) => {
+    const [ax, az] = at[a], [bx, bz] = at[b], on = [];
+    at.forEach(([x, z], k) => {
+      const [far, along] = toSegment(x, z, ax, az, bx, bz);
+      if (k !== a && k !== b && far < near && along > 0 && along < 1) on.push([along, k]);
+    });
+    const all = [a, ...on.sort((p, q) => p[0] - q[0]).map(([, k]) => k), b];
+    return all.slice(1).map((to, i) => [all[i], to]);
+  };
+  return { at, walls: loops.map((l) => l.flatMap((ids) => ids.flatMap((a, i) => cut(a, ids[(i + 1) % ids.length])))) };
+}
+
+// Outlines that share walls, as one or more: [[outer, hole, hole ...], ...]. at and walls: from wallsOf(). No two of them may lie on top of each other.
+export function united(at, walls) {
+  const next = new Map(), there = new Set(walls.flat().map(([a, b]) => `${a} ${b}`)), outer = [], holes = [];
+  for (const [a, b] of walls.flat()) { // what is a wall of two of them, once in each direction, is inside
+    if (there.has(`${b} ${a}`)) continue;
+    if (!next.has(a)) next.set(a, []);
+    next.get(a).push(b);
+  }
+  const turn = (a, b) => Math.atan2(at[b][1] - at[a][1], at[b][0] - at[a][0]);
+  for (const [start, ends] of next) {
+    while (ends.length) {
+      const loop = [start];
+      for (let from = start, to = ends.pop(); to !== start; ) {
+        const back = turn(to, from), ways = next.get(to), open = (k) => (back - turn(to, k) + 4 * Math.PI) % (2 * Math.PI) || 7;
+        if (!ways?.length) return [];
+        const k = ways.reduce((p, q) => (open(q) < open(p) ? q : p));
+        ways.splice(ways.indexOf(k), 1);
+        loop.push(to);
+        from = to;
+        to = k;
+      }
+      const ring = clean(loop.flatMap((k) => at[k]));
+      if (ring.length < 6 || Math.abs(ringArea(ring)) < 4) continue; // a crack
+      if (ringArea(ring) > 0) outer.push([ring]);
+      else holes.push(ring);
+    }
+  }
+  for (const h of holes) outer.filter(([r]) => inRing(r, (h[0] + h[2]) / 2, (h[1] + h[3]) / 2)).sort((p, q) => ringArea(p[0]) - ringArea(q[0]))[0]?.push(h);
+  return outer;
+}
+
 function clipSide(r, axis, limit, keepLess) {
   const out = [];
   const inside = (v) => (keepLess ? v <= limit : v >= limit);

@@ -10,8 +10,13 @@ above the other, one red wall goes from the lower one up to the hall, and one wa
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
 ("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
 
-**Built: Maluri**, the next station that they chose. It comes into `main` with [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77). Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
+**Built: Maluri**, the next station that they chose. It is in `main` since 27 December 2026 ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)). Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
 glass, the hall at its beginning, the roof of the LRT station, and since the owner's yes to a simple plan also the ticket hall of the MRT. [places/maluri.md](places/maluri.md)
+
+**New: the buildings are about as high as the real ones** (27 December 2026, on the branch `main-q0kjph`, not in `main` yet). The owner found "the building issue, many issue". OpenStreetMap knows
+the height of 6 of 100 buildings here, for all others the game had only a guess. Now they have the heights that Google measured from satellites in 2023, after the owner's "Fix the heights". 276,245
+buildings changed, 3,033 of them by more than 40 m, and 3,122 towers are new. Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, now it is 1,062.
+[handover/heights.md](handover/heights.md)
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
@@ -39,7 +44,8 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
   (machine, gates, signs, ride, change, way out). Then the same trip in the 3D city with a guide and tips.
 - **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
-- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
+- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. How high the buildings are comes from
+  OpenStreetMap or was measured from satellites, see [handover/heights.md](handover/heights.md). Flyovers have
   ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
   edges between the map tiles.
 - **Nobody walks on water**: one stops at the edge of lakes, pools and rivers, also when one runs or jumps, and can walk on along it. Every street, path and
@@ -96,8 +102,8 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 
 ## How it was checked
 
-- `npm test`: 1,827 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
-  streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
+- `npm test`: 1,876 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+  streets and houses and their heights, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.
 - **This version, with everything joined** (25 December 2026): on the Surface in hidden Chrome the avatar, all trains from outside and inside, platforms and halls of each line, the
@@ -127,6 +133,9 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **On a high bridge one waits** where the next tile is not there yet, as its half of the bridge is missing, too (27 December 2026). The next tile was kept back at
   all 2,173 places on the map where a high way leads into another tile. Of 4,336 walks 4,159 ended on the ground below before, now 174, most of them from less
   than 2.15 m, and none in the water. On nine bridges in the game itself one goes on as soon as the tile is there.
+- **The heights of the buildings** (27 December 2026): a quarter of the known heights was hidden, four times, and what was measured was compared with them, see [the numbers](handover/heights.md#how-good-it-is).
+  No building stands in the way of a raised track, and none swallows a part of a station or of a street that was made by hand. 20 places were looked at from above in hidden Chrome in the cloud, before
+  and after, three of them by night and three on "lowest". The graphics chip has at most 4 % more triangles to draw there. How smooth it is was not measured.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -187,6 +196,8 @@ The next steps are in [NEXT.md](NEXT.md).
 - The game on GitHub Pages has the same files as a build of `main` made in the cloud (`51645e0`), and those were started there only in a hidden Chrome, not on a real phone. Vercel was prepared, but nobody has tried it.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
+- **Heights of buildings:** nothing over 100 m can be measured from the satellites. Such towers have only the usual height, if OpenStreetMap does not know the real one. Houses with one floor often
+  got two. What was built after June 2023 is not measured, and houses that are missing in OpenStreetMap are still missing.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
 - Shops are typical ones, not the real shop of each address, except the names around Bukit Bintang.
 - "Arrive" in the route planner is real time. The day in the city runs 24 times faster.

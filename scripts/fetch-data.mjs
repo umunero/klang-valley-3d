@@ -1,7 +1,8 @@
-// Downloads the open data the game is built from into data/raw/ (about 260 MB):
+// Downloads the open data the game is built from into data/raw/ (about 370 MB):
 //   npm run data:fetch            everything
 //   npm run data:fetch -- map     only the map    (OpenStreetMap, packed by Geofabrik)
 //   npm run data:fetch -- land    only the height of the land
+//   npm run data:fetch -- heights only how high the buildings are (Google, measured from satellites)
 // Files that are already there are kept, so delete one to download it again.
 
 import { createHash } from 'node:crypto';
@@ -10,6 +11,7 @@ import { access, mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import { Readable } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import { WORLD, xToLon, zToLat } from '../shared/geo.js';
+import { fetchHeights } from './lib/heights.mjs';
 
 const AGENT = { 'User-Agent': 'osm-map-build-script/1.0' };
 const MAP = 'https://download.geofabrik.de/asia/malaysia-singapore-brunei-latest.osm.pbf';
@@ -74,7 +76,14 @@ async function fetchLand() {
   console.log(`land: ${total} pieces`);
 }
 
-const only = process.argv[2], jobs = { map: fetchMap, land: fetchLand };
+// ---------- how high the buildings are ----------
+
+async function fetchBuildings() {
+  const total = await fetchHeights(new URL('heights/', RAW), (done, all) => console.log(`heights: ${done} of ${all} pictures`));
+  console.log(`heights: ${total} pictures`);
+}
+
+const only = process.argv[2], jobs = { map: fetchMap, land: fetchLand, heights: fetchBuildings };
 await mkdir(RAW, { recursive: true });
 const results = await Promise.allSettled(Object.keys(jobs).filter((name) => !only || name === only).map((name) => jobs[name]()));
 for (const r of results) {

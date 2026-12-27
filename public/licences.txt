@@ -41,6 +41,16 @@ The files in the folder "data" are made from it and are available under the same
 
 ==============================================================================
 
+HEIGHT OF THE BUILDINGS
+Contains information from the Open Buildings 2.5D Temporal Dataset by Google Research, heights of the year 2023,
+which is made available under the Open Database License (ODbL) 1.0.
+https://sites.research.google/gr/open-buildings/temporal
+How they were measured: https://arxiv.org/abs/2310.11622
+Contains modified Copernicus Sentinel data 2023.
+About 6 of 100 buildings have the height that stands in OpenStreetMap instead.
+
+==============================================================================
+
 HEIGHT OF THE LAND
 Terrain Tiles on AWS, https://registry.opendata.aws/terrain-tiles/
 Global GMTED2010 and SRTM terrain data courtesy of the U.S. Geological Survey.

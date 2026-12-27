@@ -49,6 +49,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 - Old phones are supported (the targets are in `vite.config.js`). What they lack is added in `src/core/old.js`.
 - Texts in the game and in the documents: short, simple English.
 - `npm run data:build` writes 31 MB of map files anew. Only when the map itself has to change.
+- Heights of buildings: those that OpenStreetMap knows are marked in the map files and stay, all others were measured from satellites, see
+  [docs/handover/heights.md](docs/handover/heights.md). A front made by hand is made for the height that the building has now.
 
 ## Checking
 
