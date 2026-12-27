@@ -64,6 +64,8 @@ browsers. No errors, and always the same level for both.
   0.008 ms of that. Pushing against the water all the time adds 0.002 ms, everything else less.
 - **The helpers in the background have more to do:** 92 instead of 88 ms for a map tile near the player, 23 instead of 10 ms for a way on foot (25 tiles and 48 ways,
   in Node). That does not hold up the pictures. On a phone ten times slower the guide would answer about 0.1 s later.
+  Measured again in the cloud on the same day, on another computer and with other places and ways (`a1c0575` and `003a31f`): about 110 instead of 100 ms for a map tile, and
+  a way on foot took 24 to 32 ms longer, for example 36 instead of 9 ms. So it can also be 0.3 s on such a phone.
 - **Look at the points before the pictures.** The PC was not quite idle, and the check slowed the very weak phone down too much, both times with the new version: 33 and
   54 points and 23 and 50 pictures a second, against 102 and 107 points and 80 and 87 pictures with `main`. That says nothing about the game. So the table has the runs at
   the same moment, both slowed down 10 times. There `main` differs from itself by up to 3 pictures a second, and from the new version by up to 2.
