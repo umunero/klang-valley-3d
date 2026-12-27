@@ -40,6 +40,7 @@ async function begin({ code, hour, rough }) {
   input.move = () => ({ x: 0, y: 0 });
   input.holds = input.hit = () => false;
   const s = stations.list.find((x) => Object.values(x.st.codes).includes(code)), { x, z } = s.st;
+  await stations.late?.near(x, z, 60000); // the places around, see src/transit/late.js
   for (let i = 0; i < 400 && !(i > 3 && !world.waiting && s.inner?.ready); i++) {
     for (let k = 0; k < 10; k++) {
       for (const part of [world, tracks, stations, landmarks]) part.update(x, z);

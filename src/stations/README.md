@@ -7,6 +7,12 @@ stations without changing the same file. `bukitbintang.js` is the example. Its f
 monorail track, `helpers.js` for what they share, and `look.js`, which puts them together. A big station should do the same, so that
 two people can build two malls without meeting in one file.
 
+**Loaded when needed.** In the built game every file here is a file of its own, loaded before somebody comes near or when the chosen trip
+leads there ([transit/late.js](../transit/late.js)). Until then, and without a network, the station has the usual look or that of its line. Nothing to
+enter anywhere: [vite.config.js](../../vite.config.js) reads `id`, `x`, `z`, `r` and `bare` of every file when the server starts or the game is
+built. So a file has to load in Node, and after a change of these five the running `npm run dev` needs a new start. A helper that is not a place
+goes into a folder, or into the two lists of helpers: `vite.config.js` and both files in `files/`.
+
 **1. What the map has wrong** goes into `SITES` in `shared/stations.js`: the codes of the stations, the real exits, buildings
 and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), corners of houses that are wrong (`corners`), ground that the file lays itself (`floors`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`). The comment at the top
 explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here.

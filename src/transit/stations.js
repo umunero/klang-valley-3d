@@ -16,6 +16,7 @@ import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
 import { pieces } from '../stations/hall/outline.js';
 import * as jamek from './jamekrooms.js';
+import { Late } from './late.js';
 import * as walks from './walks/rooms.js';
 import { doorsOf } from './network.js';
 import { passages } from './passage.js';
@@ -62,6 +63,7 @@ export class Stations {
     this.passages = passages(network.stations); // ways on foot between two stations, see passage.js
     this.list = network.stations.map((st) => this.prepare(st));
     this.streets = new Streets(this);
+    this.late = new Late(this); // the places that are loaded when they are needed
   }
 
   prepare(st) {
@@ -170,6 +172,7 @@ export class Stations {
     this.walk = walk;
     const { shells, halls } = this.quality; // metres from which the outside and the inside are shown
     let best = null, near = Infinity, part = '';
+    this.late.update(x, z);
     for (const s of this.list) {
       s.away = Math.hypot(s.x - x, s.z - z) - s.r;
       const d = walk && s.passage === walk ? Math.min(0, s.away) : s.away;
