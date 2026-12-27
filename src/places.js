@@ -8,6 +8,7 @@ import { detailOf } from './world/detail.js';
 
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const PATIENCE = 14000; // milliseconds to wait for the streets of a new place
+const PLACE = 6000; // and this long for the files of the places there, see transit/late.js
 
 export class Places {
   constructor(game) {
@@ -49,7 +50,7 @@ export class Places {
     player.place(x, terrain.at(x, z), z, turn ?? player.turn);
 
     // The places around set out with the streets.
-    const places = game.stations.late.near(x, z, PATIENCE);
+    const places = game.stations.late.near(x, z, PLACE);
     const from = performance.now();
     while (!this.loaded(x, z) && performance.now() - from < PATIENCE) {
       world.update(x, z);
