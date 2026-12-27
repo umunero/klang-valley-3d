@@ -1,4 +1,6 @@
 { "views": [
   ["KJ15 entrance from the street", -2800, 2652, -2788, 2645, 4],
-  ["KJ15 entrance close", -2793, 2648, -2787, 2644, 3.2]
+  ["KJ15 entrance close", -2793, 2648, -2787, 2644, 3.2],
+  ["KJ15 board on the side of the hall", -2801.5, 2612.5, -2795.4, 2624.2, 7.5],
+  ["KJ15 board on the other side", -2766, 2641, -2771.2, 2631.3, 7.5]
 ] }

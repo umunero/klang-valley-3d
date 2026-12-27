@@ -452,7 +452,9 @@ vec3 facade(inout vec3 glow, inout float shine) {
     float frame = max(band(P.x / cw * 3.0, 0.0, 0.04, w.x / cw * 3.0), once(P.y, 2.5, 2.58, w.y));
     col = mix(col, mix(vec3(0.50, 0.48, 0.44), base, 0.25) * skin / max(base, vec3(0.02)), once(P.y, -2.0, st - 0.12, w.y));
     col = mix(col, mix(vec3(0.012, 0.018, 0.022), vec3(0.16), frame), pane);
-    glow += pane * (1.0 - frame) * LAMP * (0.015 + uNight * 0.17);
+    // At night some bays are lit and some are dim, and behind the glass one sees the floor lighter than the ceiling.
+    float on = 0.25 + 0.75 * step(0.55, mix(hash(vec3(floor(P.x / cw * 3.0), seed, 7.0)), 0.5, smoothstep(0.2, 0.6, w.x / cw * 3.0)));
+    glow += pane * (1.0 - frame) * LAMP * (0.012 + uNight * 0.09 * on * (1.25 - 0.8 * clamp(P.y / high, 0.0, 1.0)));
     shine = pane * (1.0 - frame) * 0.8;
   } else if ((style == 1 || style == 10) && ground) {
     #ifdef PLAIN

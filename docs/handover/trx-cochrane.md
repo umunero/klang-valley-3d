@@ -86,8 +86,8 @@ Entrance B, the slanted panels of Sunway Velocity Mall.
 6. **Done with issue 35, see [doors.md](doors.md).** The bridge to Sunway Velocity is not in the list. Before: planner: walks through halls, tunnels and bridges. It knows only the streets: 178 m to a point in front of MyTOWN, 380 m to IKEA, 680 m to
    Sunway Velocity Mall (the tunnel to MyTOWN and the bridge to Sunway Velocity are not in it).
 7. The depths of the stations in the data (see "Guesses").
-8. The made-up shop names on the ground floors of other buildings (Menara Maxis at KLCC, the shophouses at the plaza) are the generic city's:
-   the owner has to decide.
+8. The made-up shop names on the ground floors of other buildings are the generic city's. The owner decided on 27 December 2026: none at
+   towers, shophouses keep them.
 9. **Mended (issue 31, 25 December 2026):** a grey box stood in front of the board with the direction over the platform doors, at Cochrane (KG21) and at
    Tun Razak Exchange (PY23). It was not the stairs of the platform but the walls of the stairs down in the ticket hall above: they were always
    4.2 m deep and hung through the ceiling of the platform, 1.13 m at KG21, 0.91 m at PY23, 0.43 m at Bukit Bintang (KG18A) and 0.18 m at KG20.
