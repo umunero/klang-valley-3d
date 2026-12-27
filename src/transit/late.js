@@ -3,8 +3,7 @@
 // station change: a file is only put in while nothing of its stations is built and it is too far for its street, or in the
 // dark of a jump.
 
-import { ownOf, waiting } from '../stations/index.js';
-import { Rooms, roomsOf } from './rooms.js';
+import { waiting } from '../stations/index.js';
 
 const EARLY = 400; // metres before anything of a place is shown, it sets out
 const CLOSE = 100; // and so much farther than that the dark of a jump still waits for it
@@ -67,11 +66,7 @@ export class Late {
   put(p) {
     for (const s of p.stations) for (const part of ['inner', 'outer']) if (s[part]) this.stations.drop(s, part);
     p.own.arrive(p.file);
-    for (const s of p.stations) {
-      s.own = ownOf(s.st);
-      s.rooms = new Rooms([s.st], roomsOf(s));
-      s.plan = s.lanes = null; // worked out from the file
-    }
+    for (const s of p.stations) this.stations.wear(s);
     this.list.splice(this.list.indexOf(p), 1);
   }
 }

@@ -70,10 +70,6 @@ export class Stations {
     const L = stationLayout(st);
     const { terrain } = this.world;
     const s = { st, L, id: st.id, name: st.name, x: st.x, z: st.z, kind: st.kind, lines: [...new Set(st.stops.map((q) => q.l))].map((l) => this.network.lines[l]) };
-    s.own = ownOf(st); // what only this station has, see src/stations/README.md
-    // Colours of walls and seats for this station alone, from a file that is for several (`colors`, by the code of the station)
-    s.tint = Object.values(st.codes).map((c) => s.own?.file.colors?.[c]).find(Boolean) ?? null;
-    s.tinted = s.tint && { ...s.own.file.room, ...s.tint };
     s.passage = this.passages.get(st.id) ?? null;
     s.others = this.network.hubs.get(st.hub)?.filter((o) => o !== st) ?? []; // the other stations to change to, on foot
     s.style = s.lines[0].id;
@@ -124,15 +120,26 @@ export class Stations {
       }
       this.tracks.keepClear(...toWorld(st, Math.min(-L.long, L.hall.u0), m), ...toWorld(st, Math.max(L.long, L.hall.u1), m), L.v1 - L.v0 + CROWN * 2);
     }
-    // The circle round it, in which what people bump into is looked up, holds all rooms of its hall below ground, see stations/hall.js.
-    for (const [u0, u1, v0, v1] of s.own?.file.hall?.rooms ?? []) for (const [u, v] of [[u0, v0], [u0, v1], [u1, v0], [u1, v1]]) r = Math.max(r, Math.hypot(u, v));
     s.r = r;
-    s.rooms = new Rooms([st], roomsOf(s));
+    this.wear(s);
     if (s.passage?.stations[1]) { // of a way through a single station nothing is drawn: it builds its rooms itself
       if (st.kind !== 'under') s.passage.beside(st, waysOut(s, s.passage.stations.indexOf(st)));
       drawn(s.passage).prepare(this, s, s.passage);
     }
     return s;
+  }
+
+  // What the file of a station decides about it. Once more when that file is loaded later, see late.js.
+  wear(s) {
+    const { st } = s;
+    s.own = ownOf(st); // what only this station has, see src/stations/README.md
+    // Colours of walls and seats for this station alone, from a file that is for several (`colors`, by the code of the station)
+    s.tint = Object.values(st.codes).map((c) => s.own?.file.colors?.[c]).find(Boolean) ?? null;
+    s.tinted = s.tint && { ...s.own.file.room, ...s.tint };
+    // The circle round it, in which what people bump into is looked up, holds all rooms of its hall below ground, see stations/hall.js.
+    for (const [u0, u1, v0, v1] of s.own?.file.hall?.rooms ?? []) for (const [u, v] of [[u0, v0], [u0, v1], [u1, v0], [u1, v1]]) s.r = Math.max(s.r, Math.hypot(u, v));
+    s.rooms = new Rooms([st], roomsOf(s));
+    s.plan = s.lanes = null;
   }
 
   // Opens the ground where stairs lead down.
