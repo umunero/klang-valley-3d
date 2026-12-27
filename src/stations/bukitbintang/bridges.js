@@ -14,7 +14,7 @@
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, back, flat, front, mix } from '../../world/fronts.js';
 import { board, boardAcross, standing } from '../parts.js';
-import { bar } from './helpers.js';
+import { bar, rod } from './helpers.js';
 
 const LAMP = 0xfff4dc, CREAM = 0xe6d3b8, TOP = 0xc9b596;
 
@@ -170,14 +170,16 @@ export function* bridges(t) {
         for (const [from, to] of runs) {
           const f = from < 0.3 ? a * 0.5 : from, g = to > w.long - 0.3 ? mix(w.long, e, 0.5) : to;
           b.use(L.girder, KIND.paint, { night: 0.35 });
-          bar(b, p(f, k * out, -0.24), p(g, k * out, -0.24), 0.12, 0.6);
+          // Its top and its underside lie inside the two lips, where there are lips. Weak devices have no lips: of the top only
+          // 6 cm would show beside the floor, so it is left out.
+          bar(b, p(f, k * out, -0.24), p(g, k * out, -0.24), 0.12, 0.6, plain ? 'u' : 'ud');
           if (!plain) for (const h of [-0.55, 0.05]) bar(b, p(f, k * (out + 0.06), h), p(g, k * (out + 0.06), h), 0.26, 0.06);
         }
       }
       // Beams across, below the floor.
       if (!plain) {
         b.use(L.girder, KIND.paint, { night: 0.25 });
-        for (const q of spots([0.6, w.long - 0.6], 3.4)) bar(b, p(q, -out, -0.34), p(q, out, -0.34), 0.12, 0.24);
+        for (const q of spots([0.6, w.long - 0.6], 3.4)) bar(b, p(q, -out, -0.34), p(q, out, -0.34), 0.12, 0.24, 'u'); // the floor lies on them
       }
       const from = first ? bridge.trim[0] : -0.3, to = last ? w.long - bridge.trim[1] : w.long + 0.3;
       ROOFS[bridge.look](t, s, L, from, to, bridge);
@@ -470,6 +472,8 @@ function ends(t) {
     for (const k of [-1, 1]) b.box(0.05, 0.4, -0.05, 3.5, k > 0 ? wide - 0.1 : -wide - 0.3, k > 0 ? wide + 0.3 : -wide + 0.1);
     b.box(0.05, 0.4, 3.0, 3.5, -wide - 0.3, wide + 0.3);
     boardAcross(o, 'lot10Welcome', 0.42, 3.04, 0, 3.4, 0.42, 1);
+    // The roller shutter of the opening into Lot 10, rolled up under the lintel: a grey drum as wide as the way.
+    b.use(0x9aa0a5, KIND.louver, { night: 0.5 }).box(0.4, 0.72, 2.64, 3.0, 0.1 - wide, wide - 0.1, 'xXyzZ');
   });
 }
 
@@ -515,16 +519,16 @@ export function* bridgeRails(t) {
           b.use(L.steel, KIND.steel, { night: 0.5 });
           long(1.08, 0.075);
           if (plain) { long(0.55, 0.05); continue; }
-          for (const h of [0.14, 0.34, 0.54, 0.74, 0.92]) long(h, 0.028);
+          for (const h of [0.14, 0.34, 0.54, 0.74, 0.92]) rod(b, p(run[0], o, h), p(run[1], o, h), 0.028);
           const at = spots(run, L.every / 2);
-          at.forEach((s, i) => { if (i) bar(b, p(at[i - 1], o, i % 2 ? 0.05 : 1.02), p(s, o, i % 2 ? 1.02 : 0.05), 0.04); });
+          at.forEach((s, i) => { if (i) rod(b, p(at[i - 1], o, i % 2 ? 0.05 : 1.02), p(s, o, i % 2 ? 1.02 : 0.05), 0.04); });
           // Beside the street the same bars once more below the roof.
           if (look !== 'west') continue;
           const high = (h) => k * mix(half, 1.66, h / 2.4), row = (h, wide) => bar(b, p(run[0], high(h), h), p(run[1], high(h), h), wide);
           b.use(L.steel, KIND.paint, { night: 0.5 });
           row(1.78, 0.07);
-          for (const h of [1.92, 2.06, 2.2]) row(h, 0.03);
-          at.forEach((s, i) => { if (i) bar(b, p(at[i - 1], high(i % 2 ? 1.8 : 2.3), i % 2 ? 1.8 : 2.3), p(s, high(i % 2 ? 2.3 : 1.8), i % 2 ? 2.3 : 1.8), 0.04); });
+          for (const h of [1.92, 2.06, 2.2]) rod(b, p(run[0], high(h), h), p(run[1], high(h), h), 0.03);
+          at.forEach((s, i) => { if (i) rod(b, p(at[i - 1], high(i % 2 ? 1.8 : 2.3), i % 2 ? 1.8 : 2.3), p(s, high(i % 2 ? 2.3 : 1.8), i % 2 ? 2.3 : 1.8), 0.04); });
         }
       }
     }

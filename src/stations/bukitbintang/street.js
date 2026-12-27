@@ -11,23 +11,38 @@ import { DARK, LAMP, bar as stick, lathe, rod } from './helpers.js';
 export const HEDGES = [
   [[-32.2, 1300.1], [-29, 1311.1]], [[-38.2, 1277.8], [-35.8, 1285.8]], [[-55.3, 1221.6], [-69.1, 1171.2]], [[-59.4, 1245.6], [-76.4, 1257.2]], [[-71, 1268.8], [-86, 1280.6]],
   [[-32.6, 1212.6], [-34.5, 1203.2]], [[24.9, 1197.7], [19, 1202.4]], [[29, 1178.4], [14.6, 1190]], [[-4.4, 1220.9], [-14.6, 1228.3]], [[-15.1, 1263], [-0.1, 1312.8]],
+  // Before the food houses of Lot 10 (chapter 5.9 of the handover): along the kerb, and before the houses. No banners stand there.
+  // At the kerb it stops short of each painted column of the street: the road of the game is closer there than the real one.
+  [[10.6, 1347.2], [12.2, 1352.8], false], [[13.5, 1357], [14.1, 1358.6], false], [[15, 1361.8], [15.8, 1364], false], [[16.6, 1367.2], [17.4, 1369.6], false],
+  [[17.7, 1345.3], [17.45, 1346.35], false], [[17.5, 1357.6], [19.1, 1361.1], false], [[19.5, 1363], [21.8, 1371], false], [[21.8, 1371], [24.3, 1376], false],
 ];
 // Every piece of hedge as [from, to], long is its length in metres.
-export const hedgePieces = () => HEDGES.flatMap(([p, q]) => {
+export const hedgePieces = () => HEDGES.flatMap(([p, q, flags = true]) => {
   const w = front(p, q), n = Math.max(1, Math.round((w.long + 2.6) / 13)), long = (w.long - 2.6 * (n - 1)) / n, at = (s) => { const [x, , z] = w.at(s); return [x, z]; };
-  return Array.from({ length: n }, (_, i) => [at(i * (long + 2.6)), at(i * (long + 2.6) + long)]);
+  return Array.from({ length: n }, (_, i) => [at(i * (long + 2.6)), at(i * (long + 2.6) + long), flags]);
 });
 const FLAGS = [0xf2f2f0, 0xb01f6e, 0xf2f2f0, 0xd8232f, 0xf2f2f0, 0x5a2a86];
 export function* hedges(t) {
   const { plain } = t;
   let flag = 0;
-  for (const [i, [p, q]] of hedgePieces().entries()) {
+  for (const [i, [p, q, flags]] of hedgePieces().entries()) {
     if (i % 3 === 0) yield;
     const w = front(p, q), n = Math.max(1, Math.round(w.long / (plain ? 6 : 3.2))), turn = Math.atan2(q[1] - p[1], q[0] - p[0]);
+    const bushes = Array.from({ length: n }, (_, k) => {
+      const [x, , z] = w.at((w.long * (k + 0.5)) / n), high = 0.72 + ((i * 5 + k * 3) % 4) * 0.07, ground = t.ground(x, z);
+      return { x, z, high, ground, top: ground + high, color: [0x2f4f22, 0x375a28, 0x29461e][(i + k) % 3] };
+    }), half = w.long / n / 2;
     for (let k = 0; k < n; k++) {
-      const [x, , z] = w.at((w.long * (k + 0.5)) / n), half = w.long / n / 2, high = 0.72 + ((i * 5 + k * 3) % 4) * 0.07;
-      standing(t, x, t.ground(x, z), z, turn, (o) => {
-        o.b.use([0x2f4f22, 0x375a28, 0x29461e][(i + k) % 3], KIND.cloth, { night: 0.5 }).box(-half, half, 0.1, high, -0.42, 0.42, 'xXYzZ');
+      const { x, z, high, ground, color, top } = bushes[k];
+      standing(t, x, ground, z, turn, (o) => {
+        o.b.use(color, KIND.cloth, { night: 0.5 }).box(-half, half, 0.1, high, -0.42, 0.42, 'YzZ');
+        // Where two bushes touch, only what the higher one has above the other can be seen.
+        for (const [side, next] of [[-1, bushes[k - 1]], [1, bushes[k + 1]]]) {
+          const low = next ? next.top - ground : 0.1;
+          if (next && top - next.top < 0.01) continue;
+          const x1 = side * half, four = [[x1, low, side * 0.42], [x1, low, -side * 0.42], [x1, high, -side * 0.42], [x1, high, side * 0.42]];
+          o.b.face(four);
+        }
         if (!plain && !(k % 2)) o.b.use(0x3f6a2d, KIND.cloth, { night: 0.5 }).box(-half * 0.5, half * 0.6, high - 0.05, high + 0.16, -0.3, 0.26, 'xXYzZ');
       });
     }
@@ -35,7 +50,7 @@ export function* hedges(t) {
     for (const k of [-0.42, 0.42]) t.wall(...at2(w, 0, k), ...at2(w, w.long, k), y - 1, y + 1.1);
     for (const s of [0, w.long]) t.wall(...at2(w, s, -0.42), ...at2(w, s, 0.42), y - 1, y + 1.1);
     // Banners like feathers: a pole that leans over the road, and cloth that is wide at the top. Weak devices have none.
-    for (let s = 1.6; s < w.long - 0.5 && !plain; s += 4.6) {
+    for (let s = 1.6; s < w.long - 0.5 && !plain && flags; s += 4.6) {
       const [x, , z] = w.at(s);
       standing(t, x, t.ground(x, z), z, turn, ({ b: c }) => {
         stick(c.use(0x9aa0a5, KIND.steel, { night: 0.5 }), [0, 0, 0], [0.45, 3.9, 0], 0.06);
@@ -78,9 +93,11 @@ export function railings(t) {
 export function lantern(t, x, z, turn, picture) {
   standing(t, x, t.ground(x, z), z, turn, (o) => {
     const { b, plain } = o, n = plain ? 5 : 8;
-    b.use(0x17191b, KIND.paint, { night: 0.5 }).tube([0, -0.3, 0], [0, 0.9, 0], 0.17, 0.11, n).tube([0, 0.9, 0], [0, 8.4, 0], 0.08, 0.06, n);
+    b.use(0x17191b, KIND.paint, { night: 0.5 }).tube([0, -0.3, 0], [0, 0.9, 0], 0.17, 0.11, n, !plain).tube([0, 0.9, 0], [0, 8.4, 0], 0.08, 0.06, n, !plain);
     for (const k of [-1, 1]) {
-      b.use(0x17191b, KIND.paint, { night: 0.5 }).beam([0, 7.6, 0], [0, 8.2, k * 0.9], 0.06).beam([0, 8.2, k * 0.9], [0, 7.95, k * 1.7], 0.06).tube([0, 7.72, k * 1.75], [0, 7.95, k * 1.75], 0.34, 0.1, n);
+      stick(b.use(0x17191b, KIND.paint, { night: 0.5 }), [0, 7.6, 0], [0, 8.2, k * 0.9], 0.06);
+      stick(b, [0, 8.2, k * 0.9], [0, 7.95, k * 1.7], 0.06);
+      b.tube([0, 7.72, k * 1.75], [0, 7.95, k * 1.75], 0.34, 0.1, n);
       b.use(LAMP, 0, { glow: 0.9 }).box(-0.18, 0.18, 7.68, 7.73, k * 1.75 - 0.18, k * 1.75 + 0.18);
     }
     b.use(DARK, KIND.paint, { night: 0.5 }).box(-0.13, 0.13, 3.5, 5.7, -0.72, 0.72);

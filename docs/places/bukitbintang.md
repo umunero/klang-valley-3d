@@ -56,7 +56,7 @@ The letters A to I are those of chapter 6 of the handover. The code is `bridges.
 | E, up to the west hall | H 6.3, V4 | The ramp now ends at the real south exit of the west hall (−25.2, 1323.7), so the hole and the bare beams are gone. White-cream beams, a nearly flat peach roof, long lamps under it, one blue column with its head at (−20.2, 1338.8), the lift beside it (pale metal, dark fields to the street, black foot) | The ramp is almost level (5.8 to 6.1 m). The real one climbs about 1.5 m (5 %), and its hall is 2 m higher. The real ramp has three blue columns, the other two are not coloured here. The cable tray along it is not built |
 | F, end at Sungei Wang | H 6.3, V4, P | Level to a cream wall with a brown-framed double door and the name. **Below it: no bare ramp any more**, in its place a dark staircase 4 m wide, 12 steps up 2.0 m, a landing and a second brown-framed door in a box, low dark walls with steel rails, three black stone balls at the foot. Beside it our own painting of faces in red, blue, orange and white on the old house, 8 m long | The number of steps is not known. The rail is not curved round the first blue column. The painted piano keys and pond on the ground are not built. How the lower door joins the lobby: not known, ours has a warm room behind it. The painting is **not** a copy: the faces, their colours and places are ours |
 | H, the street stairs of the station (C in the east, A in the west) | H 6.3, V2, V5, SV | Built with the station, see "The monorail" below. Both go down to the north. Bridge from the hall, landing, stairs, one round ribbed roof over all of it (C silver `#a3a9b3`, A pale `#c3c9cc`), a thin cream post every 3.4 m, green front with the name at the foot, a white round column with a T head under the landing | The feet stand at z 1277.3 (C, real 1278 to 1280) and z 1288.9 (A, real 1283: 6 m too far south, the doors of the shared hall cannot come closer than u = 16). Real C has three flights with two landings, the game one flight. Not built: the round grey platform with the thin white canopy on four posts at the foot of C (first post (−6.8, 1274.5)), the portal of A with the dark band "BUKIT BINTANG" and the light blue board (a green front with the name stands there) |
-| I, level bridge into Lot 10 | H 6.3, V5 | Green frame with the word "Welcome", white ceiling, grey floor | 6.4 m wide (real 6.5 to 7.4, 9 to 10 at the wall). The roller shutter, the red "Lot 10" under its edge: not built |
+| I, level bridge into Lot 10 | H 6.3, V5 | Green frame with the word "Welcome", white ceiling, grey floor | 6.4 m wide (real 6.5 to 7.4, 9 to 10 at the wall). The roller shutter is built, rolled up (the size of its drum is a guess). The red "Lot 10" under its edge: not built, its size is not known |
 
 ## Lot 10 and the ground before it
 
@@ -69,7 +69,8 @@ Code: `lot10.js`. All heights H of chapter 5 of the handover (y = H + 48.8).
 | The corner at the crossing | H 2, 5.4 | The corner as it was until June 2026, **chosen by the owner on 25 December 2026**: a glass front of four rows of panes, 8.8 m over the street, on the round part (about 20 m); a white square column at its north (left) end; a wide flat dark grey canopy band over the glass (2.5 m out, 0.4 m thick; 3.8 m until the corner moved away from Pintu D); above it the white folded metal, 9.2 m over the street here and 5 m along both sides; then the green with the two red strips | **The real corner looks different now, and ours is like this on purpose.** Since October 2026 the real front has hoarding, and in December white cloth and cream panels with a line of light (V1, 22 and 23 December 2026). Nobody has a picture of the finished corner. We built none of that: no hoarding, no cloth, no cream panels, no line of light. The glass is a picture of ours (the shops behind it are made up); pale steel posts stand between the pieces (not on weak devices) |
 | The glass tower behind the food houses | H 5 | Round tower of blue glass, 33.6 m, strong blue and pale rows in turn, a band round the roof | The round green top on the roof is not built |
 | Wavy canopies, big grey roof, kiosk, palms, cube | H 5, V8 | Cream canopies on round grey columns (one bow for each column), dark glass screens beside them, the foot of the big grey roof on one column at Jalan Walter Grenier, the police kiosk with dark blue boards, royal palms, the cube of screens on one edge in a round piece of grass | The canopy columns stand where the footpath of the map is, 2 m west of the real ones. The pictures on the cube are made up. The ground there is about 2 m too high (shared data) |
-| Not built | H 5 | | The glass house of PAYGOPLUS at x 11.5 to 17.9, z 1313.5 to 1334.5. Hedges. The arched roof house. The flat canopy over the square. Flagpoles and white ribbed tubs |
+| Glass house of PAYGOPLUS and hedges | H 5 | White frame, glass, screens in a dark frame, the name, a grey block at the south end; hedges at the kerb and before the food houses | The depth of the house (3 m) and the pictures on its screens are made up. The low wall before it is not built. At the kerb the hedge has gaps at the painted columns: the road of the game is closer there than the real one |
+| Not built | H 5 | | The arched roof house. The flat canopy over the square. Flagpoles and white ribbed tubs |
 
 ## The monorail: track, deck, columns
 
@@ -121,7 +122,7 @@ Code: `crossing.js`, `look.js` (the pictures), `street.js` (hedges, railings, la
 | WOLO | H 12, V6, V8 | The foot of brown brick with high round arches, above it a tower of black glass with three red screens of 7 × 9 m at the corner, the name boards, the hotels beside it | The pictures on the screens are made up |
 | Redland (before Yayasan Selangor) | H 12, V1, V8 | Ten floors of pale concrete with thick ledges, the very big dark screen over the upper floors, golden arches with green shining panels at the foot, the name on the roof and on a board | The screen is dark in the game. The real one shows pictures at night (V8): not built. The old name board is gone |
 | The red tower behind McDonald's, red ground for motorbikes | H 12 | A pointed roof, 16 bands; red ground in front of the stripes | — |
-| Traffic lights | H 12 | Poles at the kerb with an arm over the road | The lamps stay dark: the game does not tell the stations which light is on |
+| Traffic lights | H 12 | Poles at the kerb with an arm over the road | The lamps change by the clock of the city (`KIND.signal` in `src/world/materials.js`), the two roads in turn. The times are those of `src/life/signals.js`. With cars switched on again, the posts of the city would stand beside these |
 | The yellow stripes | Map | Across and diagonal, from the map | Not compared with the real stripes after the change |
 | Pintu D (entrance D of the MRT) | Two photos of the owner, H 13, KL Walk Guide | Built new on 26 December 2026 (`pintud.js`), after a plan that the owner approved: one long house of dark glass with leaning fins from the end of the stairs to the lift; the opening (4 m) in grey metal in the long side, **facing Lot 10**; before it a high floor (0.6 m) whose edge people sit on, four steps at both ends; the door of the lift in the end towards Pavilion, a ramp with one turn up to it; a lower glass roof on steel beams over all that; the white post D | Sizes are estimates (about 0.5 m). The high floor is 1 m deeper in reality. The steps at the end towards the monorail are real, too: photos of 2017 show them. The lift can only be seen. Adverts are our own pictures, the sign has no names of companies |
 | The passage between Pintu D and Lot 10 | Two photos of 2017, two of the owner, [the numbers](../handover/bukitbintang.md#the-passage-to-lot-10-measured-on-26-december-2026) | Built on 26 December 2026 (`passage.js`), after plan 6 that the owner approved: 7.3 m from wall to wall, pink granite in slabs of 0.6 m, dark stone along the house, before the high floor and between its steps and the ramp, steel studs at the foot of the steps | 5.8 m are free before the high floor, in reality 4.8 m, because that floor is 1 m deeper there. The yellow line is ours, it shows the way in: the real floor has none. The shop door that one sees from the opening (ZARA in 2017) is not built. Behind the end of Lot 10 the ground is bare |
@@ -257,16 +258,30 @@ Not in the files of the station. Session C owns them. What is done is marked.
 4. **The road under the track.** *Done* (`oneway` and `roads` in the entry; the 31 MB of map files were not built again).
 5. **The columns along the line.** *Done near the station* (`columns` in the entry, seven of the track and five of the station). The columns far from the station still come from `beamColumns()` and `stationColumns()` in `scripts/lib/site.mjs`, baked into `public/data/transit.bin`.
 6. **The whole line:** `monorail()` in `src/transit/track.js:309` should draw the recess, the rails and brackets on the beams and the net walkway along all of the line, not only over the crossing. Beams and platforms are 1.1 to 1.3 m too high. The real station has two halls and a wider hall; the game has one. **Still open.**
-7. **Traffic lights:** `green(j, g)` of `src/life/traffic.js` is not handed to the stations. The lamps of the poles stay dark.
-8. **The ground at Jalan Walter Grenier** is about 2 m too high. The food houses, the canopies and the foot of the big grey roof stand 2 m too high against Lot 10.
+7. **Traffic lights:** *Done* without it: the lamps change in the shader by the clock of the city.
+8. **The ground at Jalan Walter Grenier** is about 2 m too high. The food houses, the canopies and the foot of the big grey roof stand 2 m too high against Lot 10. **Still open** (looked at on 27 December 2026): the ground has one height every 62.5 m, in the data and in the drawn ground, and the real street falls about 1.5 m in the last 20 m. It takes either new map files with finer heights there, or a list of local dips that `Terrain.at` in `shared/terrain.js` applies and finer ground cells around them in `groundMesh` (`src/world/paint.js`). Both change code or data of the whole city.
 9. `tests/moved.test.js` (session C's file) got one small change: the test "columns of a station move…" takes the `columns` of the Bukit Bintang entry out while it runs and puts them back, because the entry has its own now. `tests/built.js` takes a fourth argument, `options`, like `{ plain: true }`.
+
+## Sizes that are not known
+
+Not built, because the pages give the thing but not its size. A photo or a number from the owner is needed.
+
+- The round green top on the glass tower of Lot 10: how wide and how high.
+- The flat canopy over the square of Lot 10: its corners.
+- The three painted columns east of the monorail station: how thick and how high, and what they carry.
+- The small trusses of the station roof: their height and how far apart their bars are.
+- The round grey platform at the foot of stairs C: how wide.
+
+## At night (27 December 2026)
+
+Fahrenheit 88, Starhill, Pavilion and Lot 10 were looked at in pictures at 21:00, and pictures were taken at 23:00. Put right: the crystal of Starhill is washed
+pink, violet and blue from below. Still different: the rings at the foot of Pavilion's right block do not shine gold.
+Views to look again: `scripts/views/bukitbintang-rest.json`.
 
 ## To do
 
 For the owner: nothing is open about Lot 10's corner. They chose the white folded metal on 25 December 2026, and it is built. If they want the real corner of
 today after it is finished, `corner()` in `lot10.js` is the part to change. The pull request waits for the owner's yes.
 
-For the builder, in this order: the items marked "Not built" in the tables above (for the monorail: the painted columns east of the station, the canopy of Lot 10,
-the small trusses of the roof, the round grey platform at the foot of C); the real 10 steps in walkway A after number 1, and the underside of the deck 2 m higher; look at
-Fahrenheit 88, Starhill, Pavilion and Lot 10 at night; `npm run check:devices` before and after anything that changes the weak numbers;
+For the builder, in this order: the items marked "Not built" in the tables above (for the monorail: what still needs a size, see "Sizes that are not known"); the real 10 steps in walkway A after number 1, and the underside of the deck 2 m higher; `npm run check:devices` before and after anything that changes the weak numbers;
 one test on a phone at the very end.

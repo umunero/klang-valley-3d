@@ -36,8 +36,10 @@ function bike({ b, plain }, color) {
     flat(b, l, [0, 0, -1]);
     const mx = ring.reduce((v, p) => v + p[0], 0) / ring.length, my = ring.reduce((v, p) => v + p[1], 0) / ring.length;
     ring.forEach((p, i) => {
-      const k = (i + 1) % ring.length, q = ring[k], n = [q[1] - p[1], p[0] - q[0], 0];
-      flat(b, [l[i], r[i], r[k], l[k]], n[0] * ((p[0] + q[0]) / 2 - mx) + n[1] * ((p[1] + q[1]) / 2 - my) < 0 ? back(n) : n);
+      const k = (i + 1) % ring.length, q = ring[k], n = [q[1] - p[1], p[0] - q[0], 0], out = n[0] * ((p[0] + q[0]) / 2 - mx) + n[1] * ((p[1] + q[1]) / 2 - my) < 0 ? back(n) : n;
+      // Undersides that look almost straight down, below the knees: nobody looks from there.
+      if (out[1] < -0.8 * Math.hypot(out[0], out[1]) && Math.max(p[1], q[1]) < 0.7) return;
+      flat(b, [l[i], r[i], r[k], l[k]], out);
     });
   };
   body([[-0.75, 0.56], [0.1, 0.36], [0.34, 0.62], [0.12, 0.6], [-0.2, 0.7], [-0.82, 0.76]], 0.1); // tail and engine cover
