@@ -188,6 +188,8 @@ of the way, by its `id`:
   parts, `from` and `to` are the heights of the one that is wanted: draw each thing in one of them only.
 - `*shell(t, leg, ground)`: its outside. `yield* t.usual()` draws the usual one. `outline: false`: it brings its own walls for people in the
   street (`t.wall`).
+- `*room(t, leg)`: draws the whole inside of a level piece in place of the usual floor, walls and ceiling. It also brings the walls for people (`t.wall`) and what closes the
+  piece where the next one is narrower. Examples: the covered way and the hall of glass at Maluri (`maluri/bridge.js`, `maluri/glasshall.js`).
 
 All pieces of `parts.js` work there. Whatever stands in the way needs a `t.wall`, and nothing may stand where the guide leads: the tests
 find that.

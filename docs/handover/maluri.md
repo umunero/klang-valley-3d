@@ -1,17 +1,17 @@
-# Handover: Maluri (KG22 and AG13), 26 December 2026
+# Handover: Maluri (KG22 and AG13), 27 December 2026
 
-Branch `place-maluri`, no pull request (the lead opens it). Made by session B7 on the Mac, 25 and 26 December 2026.
+Made by session B7 on the Mac, 25 and 26 December 2026, and by the leader in the cloud on 27 December 2026.
 What matches the real place and what does not, with the source of each: [maluri.md](../places/maluri.md).
 Everything that is read from pictures says "by eye" there (heights are good to 1 or 2 m).
 
-## Where it stands (26 December 2026): rests, because of issue 61
+## Where it stands (27 December 2026)
 
-Nothing is half done. The code of the branch is `c89cb0d`: the whole `npm test` (1094 of 1094) and `npm run build` passed there. After it only documents changed
-(this file, `maluri-routes.js`, `maluri-views.json`, the places notes). Works: all of "What is there", and the routes on foot (see "How it was checked").
-Missing: "What is open at Maluri". The sources I still wanted to look at and the next step stand in
-[maluri.md](../places/maluri.md#where-it-stands-26-december-2026-rests-because-of-issue-61). No dev server is running (port 5187 is free).
-The picture sets are saved here as [maluri-views.json](maluri-views.json): copy it to `check-results/views.json` (that folder is ignored by git), build the game, and use
-`look.mjs` as described under "How to look at it". Sets: `final` and `finalnight` (the whole place by day and by night), `door`, `more`, `house`, `house2`, `malls2`, `night2`.
+On the branch `main-q0kjph`, joined with the newest `main`. Not in `main`: the owner has to see it first. The old branch `place-maluri` is contained in it and not needed any more.
+
+- The owner said "Maluri next". Photos of the whole way through both stations were found (KL Walk Guide), and with them the covered way, the hall of glass at the head of the long escalator and the
+  roof of the LRT station were built anew.
+- **The next step is the ticket hall of the MRT.** The real one looks different, all its measures stand in
+  [maluri.md](../places/maluri.md#the-real-ticket-hall-measured-on-27-december-2026). The owner got a simple plan of it. **Build it only after their yes.**
 
 ## What is there
 
@@ -29,15 +29,17 @@ between them, and what both lead to.
   behind the gates at both ends. All four trips (both platforms, both directions) are walked by the real guide in the tests, with the lesson, and the
   signs alone lead the right way (the tests of `walkTests`: gaps, seams, signs read from the way, who comes from the street).
 - **The house of Entrance C** (`link.js`): the L of the map (61 m along Jalan Cheras), a dark windowless wall with a white foot, mosaic panels, a glass
-  pavilion at the south end where the covered way leaves. Solid all round, so nobody walks into it. 1448 triangles, 474 on weak devices.
-- **The covered way** has a blue roof, grey concrete sides and glass above, as in the photos; the real roof is arched, ours is flat.
+  pavilion at the south end where the covered way leaves. Solid all round, so nobody walks into it from the street.
+- **The hall of glass** in it, at the head of the long escalator (`glasshall.js`): one walks everywhere in it, and sees the street through the panes. From outside one sees its floor, ceiling and back wall.
+- **The covered way** (`bridge.js`): glass on both sides from the floor to the ceiling, white columns and grey posts, steel rails, a flat roof. By day the sun shines in.
 - **AEON Maluri**, both wings (by a helper session, `aeon*.js`): the New Wing with its tower, X lattice and magenta name (glows at night), the Old Wing
   with its slots and doors, tactile paving and covered walkways from A, D and B.
 - **Sunway Velocity Mall** (`velocity*.js`): the south wall, the orange drum with the dome and the name, the hotel tower, the covered footway, the covered
   escalator of 34 m and the bridge over Jalan Cheras with its name. A link in `shared/stations.js` holds the walls of the escalator.
 - **SMK Yaacob Latiff** (`school*.js`): seven blocks, the mustard wall along Lorong Peel, fence, gate, guardhouse and flag.
 - **Bus stops, parking, signs, yellow paving** (`street.js`, `entrances.js`).
-- **AG13 keeps the look of the Ampang Line.** One addition: the beams of its ceiling stop at the door of the way to the MRT (`ceiling.js`, see below).
+- **AG13 has the look of the Ampang Line, with a roof of its own and white columns** (`lrt.js`). The beams of the ceiling of its hall stop at the door of the way to the MRT (`ceiling.js`, see below).
+  Its street exit is at the east end, where the map has it.
 
 ## How it is built
 
@@ -47,31 +49,49 @@ between them, and what both lead to.
 | `src/stations/maluri/plan.js` | The rooms of the MRT hall as numbers (the planner and the lesson use them too): rooms, wells, gates, exits, the link C. |
 | `hall.js`, `boards.js`, `wrap.js` | The looks of the hall, the pictures of its boards (mosaic painter, "Pintu" boards), the skin of the pavilions. |
 | `entrances.js`, `street.js` | The pavilions of A, A2, B, D, bus stops, parking, paving. |
-| `link.js` | The house of Entrance C (the `up` leg of the walk) and the opening for the covered way. |
+| `building.js` | The house of Entrance C as numbers: its own axes (a along Jalan Cheras, c across), its outline, the heights of the hall of glass, the opening for the covered way. |
+| `link.js` | The house of Entrance C from outside (the `up` leg of the walk). |
+| `glasshall.js`, `bridge.js` | The hall of glass (the `landing` leg) and the covered way (the legs `bridge`, `turn`, `door`), inside and outside. |
+| `lrt.js` | The roof and the columns of the LRT station. Everything else comes from `lines/ampang.js`. |
 | `ceiling.js` | `aboveDoors()`: the ceiling of AG13 without beams over the door of the way on foot. |
 | `aeon*.js`, `velocity*.js`, `school*.js` | The places around. `*-near.js` hold what is built only near (small things), `school-data.js` the numbers. |
 | `src/transit/walks/maluri.js` | The walk: the bends and ends from the map (`BEND_1`, `BEND_2`, `END`), the signs, the 88° corner, `by: null`. |
 | `shared/stations.js` (block `maluri`) | Exits, `hide` circles for the map buildings the file builds itself, `cut`, `drop` of the map's covered way, `style` of the malls, the link of the Velocity escalator. |
-| `tests/maluri.test.js` | The house (outline, solid, opening, triangles), the exits against the map. |
-| `tests/maluri-hall.test.js`, `tests/maluri-walk.test.js` | The hall of KG22 and the walk, as for Pasar Seni. `tests/maluri-known.js` registers the file for node. |
+| `tests/maluri.test.js` | The house (outline, solid, opening, triangles), the exits against the map, the roof of the LRT station (covers the platforms, hangs over the heads, no column over a stair). |
+| `tests/maluri-hall.test.js`, `tests/maluri-walk.test.js` | The hall of KG22 and the walk, as for Pasar Seni. |
 
 ### The numbers of the walk
 
-- The real escalator is about 47 m; ours is 29 m (the game adds 1.6 s for each metre up). The arm of the MRT hall is 20 m longer than the real one so that
-  the top of the escalator is where the real top is. The covered way is as long as the real one (99 m).
+- The real escalator is about 47 m; ours is 29 m (the game goes 1.6 m along for each metre up). So the arm of the MRT hall is about 11 m longer than the real one, and
+  the top of the escalator is where the real top is: 9 m before the end of the steps in the map, because the photo of the hall of glass was taken there. The covered way is as long as the real one (99 m).
+- In the hall of glass one may walk everywhere: the leg has a `box`, see `src/transit/walks/plan.js`.
+- The columns of the LRT station stand every 9.3 m, but not over the opening of a stair, and not within 4 m of its head: the camera is behind who walks, and a column would stand between.
 - Gate rows stand at `28 / (1 + 6.827e-6)` m because the `tx, tz` of the stations have 5 digits (their length is 1.0000034, not 1): the edges of the
   parts of the walk and the gates meet to a millimetre only with that factor.
 - The first bend of the map is 93°; it is built as a clean 88° corner, because with 93° the guide at the end of the landing shows the bridge as a way back.
 
 ## How to look at it
 
-In the console of the game (port 5173 or 5180): jump to `KG22` / `AG13` with the recipes in the memory of the project; `?3d` for the city on a weak machine.
-A **new station file is not seen by `npm run dev` until `touch src/stations/index.js`**.
-Pictures: `node check-results/tools/stations/look.mjs "$PWD" <folder> 5187 high <set>` (after `npm run build`) with the sets of `check-results/views.json`;
-`ways.mjs` takes a picture at every piece of the walk.
+`npm run look -- scripts/views/maluri.json` shows the MRT station, `npm run look -- scripts/views/maluri-lrt.json` the hall of glass, the covered way and the LRT station. With `--hour=21` by night, with
+`--level=lowest` as weak devices see it. The lists in [maluri-views.json](maluri-views.json) were made for a tool of the Mac that is not in the repository; they say from where AEON, Sunway Velocity, the school and the
+entrances were looked at.
 **Routes on foot:** [maluri-routes.js](maluri-routes.js) is a bot for the console (start the game, press Start, paste the file, `await maluriRoutes()`).
-It walks the player from every exit to the doors of AEON and Sunway Velocity over the real ground and says `ok` or `FAIL` for each route. It takes about 30 s on the
-Mac. Run it again after a change in `solids`, the ground, the city tiles or the escalator links (`links` in `shared/stations.js`).
+It walks the player from every exit to the doors of AEON and Sunway Velocity over the real ground and says `ok` or `FAIL` for each route.
+Run it again after a change in `solids`, the ground, the city tiles or the escalator links (`links` in `shared/stations.js`).
+
+## How it was checked (27 December 2026)
+
+In the cloud, with `node` and a hidden Chrome without a graphics chip.
+
+- **`npm test`: 1,807 of 1,807 pass** on the branch joined with `main` (`d0775b9`), **`npm run build` passes**.
+- **Pictures** of all rooms and ways of both stations by day and by night on "high", those of the way and the LRT station also on "lowest". The hall of glass, the covered way and the roof of the LRT station were
+  compared with the photos of KL Walk Guide from the same spots.
+- **Routes on foot** (the bot of [maluri-routes.js](maluri-routes.js)): all eight reach their goal, also from the new street exit of the LRT station.
+- **Practice trips** with the guide and the lesson (`node scripts/practise.mjs Cochrane "Pandan Jaya" --level=lowest --size=480x320 --seconds=280`): from Cochrane to Pandan Jaya and back, each with the
+  change at Maluri on foot. Both arrived, no errors. With a window of 320 x 240 the lesson does not get to its end: too small.
+- **Not checked:** how smooth it is (no graphics chip there), a real phone, Safari, Firefox.
+- **A thin bright line on the dark wall of Entrance C in pictures from the cloud is not in the game.** The program that draws there without a graphics chip lets the edge of a wall come through another wall
+  in front of it when it smooths the edges. A test with two walls and nothing of the game shows the same, and without smoothing it is gone: `npm run look -- … --edges=rough`.
 
 ## How it was checked (26 December 2026)
 
@@ -118,24 +138,29 @@ Nothing here blocks the place. These are things the shared code could do better;
    `escalator`. A `signs[lineId]` (and the same for `seat`, `escalator`) would let each station look like its own line without the file choosing.
 4. **Station `tx, tz` have only 5 digits**, so their length is not 1 (here 1 + 3.4e-6). Parts of a walk that should meet differ by a fraction of a millimetre, and
    the test of the gaps sees that. Round the frames to unit length when the stations are made, or give more digits.
-5. **`tests/known.js` could list Maluri.** I use `tests/maluri-known.js` so that no shared test file changes.
+5. **Done:** `tests/known.js` lists Maluri.
 6. **An exit must be named by a letter and a digit at most** (A2). The boards of the exits (`pintu…`) can say more than the name; the old data's "AEON" was not usable.
 7. **The piers of the bridge to Sunway Velocity** are generic grey; the real ones are red-orange. A colour option for bridge piers (`style` in `shared/stations.js`) would do.
 8. **The red base and the blue name sign "MALURI" of AG13** seen from the street are not in the Ampang look (`shell`); not built.
 9. **`wrap.js` buries its ground band on slopes** (the helper's `Skin` follows the ground); the pavilions A and A2 could look newer (cream tiles, a mosaic wall).
-10. **Found, not a fault: the "floating grey slab and thin dark line in the sky"** of some pictures. Rays through the pixels in the built game hit the buildings mesh of the
+10. **For the real ticket hall of KG22:** a row of gates **along** the hall and a fence of glass between two rooms that touch. Rows across the hall are all there is now. Places that would have to know
+    the new kind: `src/stations/hall.js` (`behind`, `pass`, `shop`, the loop over `plan.gates`), `src/stations/parts.js` (`gates`, `sides`), `src/transit/walks/plan.js` (`between`, `outside`, `hallBelow`),
+    `src/transit/walks/rooms.js`, `src/transit/lesson.js`, `src/transit/guide.js`.
+11. **Found, not a fault: the "floating grey slab and thin dark line in the sky"** of some pictures. Rays through the pixels in the built game hit the buildings mesh of the
     tile, not a file of this place. The camera of those pictures (1840, 1.7, 3600) stood *inside the footprint of the AEON Old Wing*, a solid building of the map (its walls
     are in `solids`, so a player cannot get there). From underneath the roof is not drawn: one sees the sky, a box on the roof (the slab) and the long edge of
     the south-east wall (the line). From the roof, from the street and in the overview, the building is closed. No change needed. Take such pictures from outside the footprint.
 
 ## What is open at Maluri
 
-- Inside AEON, Sunway Velocity and the house of Entrance C: nothing is built (the doors are to walk up to).
-- The real inside of the covered way (blue steel frame, arched translucent roof, mesh above the parapet); ours is a box with a blue roof.
+- **The ticket hall of the MRT like the real one**, after the owner's yes to the plan.
+- Not built at the LRT station: the pale tower beside the platform (its place is not known), the white board "MRT, AEON Maluri, SBK 22" over the door to the covered way, the red base and the blue name sign.
+- The floor, the wall and the benches of its platform are the ones of the line: no photo shows the real ones. The roof is longer than the real one, because the trains of the game are 117 m long.
+- The green signs "KELUAR" in the covered way are not built. The lift and the stairs beside the long escalator are not built (`highway=steps` in the map).
+- Inside AEON and Sunway Velocity nothing is built (the doors are to walk up to).
 - Entrance B has no street way to AEON (Jalan Cheras lies between and the map has no crossing); the real way is the passage under it. The way from A to the
   apron of AEON is by eye.
 - AEON Old Wing is 16 m high; the real one is 18 to 21 m (an entry `tall` `[1858.02, 3534.05, 3, 20]` and changes in `aeon-old.js` would do it).
 - The public blue arched footbridge (79 m, to the Park and Ride) is not built. It is a different bridge from the covered way.
-- The lift and the stairs beside the long escalator of the house of Entrance C are not built (`highway=steps` in the map).
 - The names of the bus lines on the boards of the stops are not known.
-- Not looked at in the game by the owner or on a real device; only in the hidden Chrome of the Mac.
+- Not looked at in the game by the owner or on a real device; only in hidden Chrome.

@@ -4,11 +4,11 @@
 // No photo shows its wall at the escalator and its south-east end. The panes and their grid belong to the outside, see link.js.
 
 import { toWorld } from '../../../shared/station.js';
-import { DOOR, LIT, side } from '../../transit/walks/draw.js';
+import { DOOR, LIT, side, slab } from '../../transit/walks/draw.js';
 import { KIND } from '../../world/build.js';
-import { DOWN, UP, flat } from '../../world/fronts.js';
+import { DOWN, flat } from '../../world/fronts.js';
 import { LAMP } from '../parts.js';
-import { BAND, COLUMN, DEEP, END, RAIL, TOWER, WIDE, inFrame, inverse, opening, world } from './building.js';
+import { BAND, COLUMN, DEEP, END, LINING, RAIL, TOWER, WIDE, inFrame, inverse, opening, world } from './building.js';
 
 export const GRANITE = 0x8f8d89;
 const WHITE = 0xeff0ee, PALE = 0xc9cbca, JOINT = 0x1d1e1f, STEEL = 0x848a8e;
@@ -31,15 +31,14 @@ export function* glassHall(t, leg) {
   const upright = (a0, c0, a1, c1, lo, hi, to) => sheet([[a0, c0, lo], [a1, c1, lo], [a1, c1, hi], [a0, c0, hi]], to);
   const solid = (...corners) => { for (let i = 1; i < corners.length; i++) t.wall(...at(...corners[i - 1]), ...at(...corners[i]), y - 0.4, top); };
 
-  b.use(GRANITE, KIND.tile, { lit: LIT });
-  const level = (h) => [[head, 0.06, h], [END, 0.06, h], [END, WIDE, h], [head, WIDE, h]]; // a little behind the dark wall along the road, or its edge shines through there
-  t.floor(sheet(level(y), UP));
-  b.use(WHITE, KIND.panel, { lit: 0.78 });
-  t.floor(sheet(level(top), DOWN));
+  const all = [[head, LINING], [TOWER, LINING], [TOWER, 0], [END, 0], [END, WIDE], [head, WIDE]].map((p) => at(...p));
+  slab(t, all, [], y, GRANITE, KIND.tile);
+  slab(t, all, [], top, WHITE, KIND.panel, 0.78);
   yield;
   // White panels at the head of the escalator, on both sides of its opening, and towards the road as far as the building is dark there.
-  side(t, at(head, 0.02), at(head, WIDE), y, top, { hex: WHITE, gaps: [[-1, 1].map((k) => inverse(toWorld(up.frame, up.long, k * up.half))[1] - 0.02)] });
-  side(t, at(head, 0.12), at(TOWER, 0.12), y, top, { hex: WHITE });
+  side(t, at(head, LINING), at(head, WIDE), y, top, { hex: WHITE, gaps: [[-1, 1].map((k) => inverse(toWorld(up.frame, up.long, k * up.half))[1] - LINING)] });
+  side(t, at(head, LINING), at(TOWER, LINING), y, top, { hex: WHITE });
+  side(t, at(TOWER, LINING), at(TOWER, 0.05), y, top, { hex: WHITE });
   yield;
 
   // The frame round the way out: a post on the far side, on the near side panels as far as the column, and a band over both. In it one walks through.
@@ -79,7 +78,7 @@ export function* glassHall(t, leg) {
   const inside = RAIL + 0.12, runs = [[[TOWER, RAIL], [END - RAIL, RAIL], wsw], [[END - RAIL, RAIL], [END - RAIL, WIDE - RAIL], back(se)], [[END - RAIL, WIDE - RAIL], [last, WIDE - RAIL], back(wsw)],
     [[COLUMN.foot[0], WIDE - RAIL], [head, WIDE - RAIL], back(wsw)]];
   for (const [p, q, to] of runs) rail(t, y, at(...p), at(...q), [to[0], to[2]]);
-  solid([TOWER, 0.12], [TOWER, inside], [END - inside, inside], [END - inside, WIDE - inside], [last, WIDE - inside], [last, front], [far, front], held[1]);
+  solid([TOWER, inside], [END - inside, inside], [END - inside, WIDE - inside], [last, WIDE - inside], [last, front], [far, front], held[1]);
   solid(held[0], [near, face], [COLUMN.foot[0], face], [COLUMN.foot[0], WIDE - inside], [head, WIDE - inside]);
   yield;
   b.use(LAMP, 0, { glow: 0.95 });

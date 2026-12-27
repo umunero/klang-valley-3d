@@ -8,12 +8,15 @@ On 25 December 2026 several sessions on three devices built this version at the 
 and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
 above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. The owner
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
-("Distance is right"). **Then the owner said: "mrt station is good".** It comes into `main` with [pull request 69](https://github.com/umunero/klang-valley-3d/pull/69).
+("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
+
+**In work: Maluri**, the next station that the owner chose, on the branch `main-q0kjph`. Both stations and the way on foot between them are there, the covered way of glass, the hall at its beginning and the roof
+of the LRT station after photos of the real ones. The ticket hall of the MRT is still the old one: the owner got a plan of the real one and has to say yes first. [places/maluri.md](places/maluri.md)
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
-  the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
+  the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
-- **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
+- **Stations, trains and the avatar like the real ones: begun.** 15 places were built after photos and videos, each line has its own trains and
   its own stations, and the avatar is a traveller in a batik shirt. Since 27 December everything is 1.2 times as big beside it ("the ratio on the station should be bigger than a human"), see
   [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it was built anew, and now it is right. So the insides of the
   other underground stations are not to be trusted either, until somebody compares them with a film.
@@ -21,7 +24,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
 - **The private page on claude.ai** shows the version of 27 December 2026, 13:52 (`1654a6d` of the branch `main-q0kjph`), with everything that comes into `main` with pull request 69: the new
-  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. The edge of the water (67) and the Kancil (68) came later and are not on it.
+  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. What came later is not on it: the pull requests 67, 68 and 70 to 73, and Maluri.
   Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
@@ -54,7 +57,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   Transit. [handover/trains.md](handover/trains.md)
 - **The avatar**: a traveller with grey hair, glasses, a moustache, a batik shirt and a camera. The body is one piece and bends at the joints, the feet roll,
   and in the train a hand holds a strap or a pole. [handover/avatar.md](handover/avatar.md)
-- **Changing on foot** at Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, and KL Sentral (LRT) with Muzium Negara: stairs, passages and bridges between the two
+- **Changing on foot** at Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, KL Sentral (LRT) with Muzium Negara, and Maluri: stairs, passages and bridges between the two
   stations, signs with the number and colour of the line at every corner, arrows on the floor. The guide, the lesson and the planner know the way and its
   real length. [handover/walks.md](handover/walks.md)
 - **Landmarks**: Petronas Towers, Suria KLCC with the lake and its fountains, KL Convention Centre, KL Tower, Merdeka 118,
@@ -72,6 +75,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   - **Masjid Jamek** (the building with the arches, the walk between the lines), **Abdullah Hukum** (bridge to KL Eco City), **Bandar Utama** (bridge to 1 Utama)
   - **Tun Razak Exchange** and **Cochrane**: their halls and entrances, the ways to The Exchange TRX, MyTOWN and IKEA
   - **Imbi** with Berjaya Times Square, **Hang Tuah** with LaLaport
+  - **Maluri** (MRT and LRT): the covered way of glass between the lines, the four entrances, the roof of the LRT station, AEON, the footway and the bridge to Sunway Velocity Mall, the school
 - **Mended at all 175 stations**: stairs that ended on roads or in rivers, boards and lamps that hung in the air, walls that flickered, benches in the way,
   walls that nobody could see. On narrow phones the whole name of every station fits.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
@@ -92,7 +96,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 
 ## How it was checked
 
-- `npm test`: 1,745 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 1,807 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.

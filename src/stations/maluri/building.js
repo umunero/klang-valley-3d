@@ -18,6 +18,7 @@ export const STEP = 33.5, TOWER = 48, END = 61.2;
 // The hall of glass goes from the head of the escalator, still in the high part, to the south-east end.
 export const HIGH = 4.7, ROOF = HIGH + 0.45; // its ceiling and the top of its roof, over its floor
 export const BAR = 3.1; // the beam across its panes
+export const LINING = 0.5; // so thick is the wall along the road: the white panels of the hall stand this far behind its dark face
 export const RAIL = 0.34; // so far before the panes stand the rails
 export const STAND = 0.46; // and so far from the panes of the covered way people are held by its rail
 

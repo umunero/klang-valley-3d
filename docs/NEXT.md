@@ -13,7 +13,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [4a. Less work for weak phones](#4a-less-work-for-weak-phones) | a computer that does nothing else meanwhile | heavy | built, open: issues [28](https://github.com/umunero/klang-valley-3d/issues/28) and [29](https://github.com/umunero/klang-valley-3d/issues/29) |
 | [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
-| [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | 4 of 20 places are built, 16 are open |
+| [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | 5 of 20 places are built, 15 are open |
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47) |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built and in `main`, details: issues [41](https://github.com/umunero/klang-valley-3d/issues/41), [42](https://github.com/umunero/klang-valley-3d/issues/42), [46](https://github.com/umunero/klang-valley-3d/issues/46) |
@@ -39,7 +39,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >   between the end of Lot 10 and Fahrenheit 88 there is only bare ground and grass.
 > - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
 > - **Third answer, the same day: "mrt station is good".** So the station is right, inside too. Build nothing new there without a word of the owner.
-> - **On 27 December 2026 the owner asked for the pull request** that brings it into `main`: 69. The owner merges it.
+> - **On 27 December 2026 the owner asked for the pull request** that brings it into `main`, and merged it at 15:03: 69.
 > - With it came a question: "but the size, is the avatar very tall?" He is 1.69 m now, not 1.77 m. Then the owner said: **"no i think the ratio on the station should be bigger than a human"**.
 >   So everything is 1.2 times as big beside the avatar now, in the whole game. The metres of the station stay, he and the camera behind him are smaller:
 >   [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner saw pictures of the old size, of 1.2 and of 1.4, and **chose 1.2**. It is on the private page since 27 December, 11:51, and all of pull request 69 since 13:52.
@@ -51,18 +51,27 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in
 >   `docs/places/bukitbintang-mrt.md`.
 > - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.
-> - **Which station comes next, the owner says.** Until then Maluri, Dang Wangi and Bandar Tasik Selatan rest, as they are pushed, and the lists "The Mac" and "The PC" below, too.
 
-Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 14:00.
+> **The job now: Maluri (KG22 and AG13).** The owner chose it on 27 December 2026: "Maluri next". The leader in the cloud does it, on the branch `main-q0kjph`.
+>
+> - The old branch `place-maluri` is joined with everything newer. Built anew after photos of the whole way: the covered way of glass between the two stations, the hall of glass at its beginning, and
+>   the roof of the LRT station. What matches and what does not: [places/maluri.md](places/maluri.md), how it is built: [handover/maluri.md](handover/maluri.md).
+> - **Waits for the owner:** a simple plan of the ticket hall of the MRT. The one in the game is not like the real one: the gates to Pintu D stand along the hall, one can walk past the gates along a coloured wall,
+>   and Pintu A, AEON and Pintu B lie somewhere else. The measures stand in [places/maluri.md](places/maluri.md#the-real-ticket-hall-measured-on-27-december-2026). It is built after the owner's yes.
+> - Not in `main`. The owner sees it first.
+> - Look at it with `npm run look -- scripts/views/maluri.json` (the MRT station) and `scripts/views/maluri-lrt.json` (the way and the LRT station).
+> - **Which station comes after it, the owner says.** Until then Dang Wangi and Bandar Tasik Selatan rest, as they are pushed, and the lists "The Mac" and "The PC" below, too.
+
+Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 17:30.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
 **In `main`**, after the owner's yes: the pull requests 5 to 26, the branch `walks`, the repairs of the walks (51), and since 25 December, 23:46, the quicker trains (54) and the boards that
 stairs had hidden (56). Since 26 December the ticket machines before the gates (66), and since 27 December the guide (63), the look of the
-monorail stations (62), the old Ampang stations (59), the stairs without a black floor over them (60), water that stops the walker (67), an old Perodua Kancil (68, cars stay switched off)
-and the MRT station Bukit Bintang (69).
+monorail stations (62), the old Ampang stations (59), the stairs without a black floor over them (60), water that stops the walker (67), an old Perodua Kancil (68, cars stay switched off),
+the MRT station Bukit Bintang (69), less work for the helpers at the water (70), an old Proton Saga (71), the whole name of the station on small phones (72) and the short jumps (73).
 
-**Finished, and waiting for the owner's yes:** nothing else at the moment.
+**Finished, and waiting for the owner's yes:** Maluri without its new ticket hall, see above.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -86,11 +95,11 @@ join them again, and do not use `everything` any more. Who is in the middle of a
 
 ### The Mac: B
 
-**Rests until the owner says which station comes next.**
+**Rests until the owner says which station comes next.** Maluri is taken: the leader in the cloud does it.
 
 One place or issue is for one session only. **The next places.** The first three are the most useful, because there people change trains:
 
-1. **Maluri** (KG22 below ground, AG13 raised), 151 m apart.
+1. **Maluri** (KG22 below ground, AG13 raised), 151 m apart: taken, see above.
 2. **Dang Wangi with Bukit Nanas** (KJ12 below ground, MR8 raised), 337 m apart, and the way to KL Tower.
 3. **Titiwangsa** (PY17 below ground, AG3 with SP3 and MR11 raised), and **Hospital Kuala Lumpur** (PY18). Titiwangsa needs two walks from one station, to the LRT and to the
    monorail. The code can only do one for each station so far; C changes that first ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). Until it is in `main`, take 4 and 5.
@@ -298,13 +307,13 @@ There are two parts, 7a and 7b. **Who does which station, and on which branch, s
 In a station with several lines the game has to show how to walk out of one train, which way to go, and which train to take
 next. The example of the owner: Masjid Jamek, from the Kelana Jaya Line to the Ampang Line.
 
-**Where it stands.** One walks at 4 of the 20 places where you change from one station to another. There are signs with the number and the colour of the line, arrows
-on the floor, and the guide and the lesson say one step at a time. At the other 16 the screen still goes dark, and you stand in the hall of the other station.
+**Where it stands.** One walks at 5 of the 20 places where you change from one station to another. There are signs with the number and the colour of the line, arrows
+on the floor, and the guide and the lesson say one step at a time. At the other 15 the screen still goes dark, and you stand in the hall of the other station.
 
 | | Places |
 | --- | --- |
-| **Done** | Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, KL Sentral (LRT) with Muzium Negara |
-| Below ground to raised, the tool can do it | Maluri (151 m), Dang Wangi with Bukit Nanas (337 m), Titiwangsa (178 m; it needs two walks, see [issue 52](https://github.com/umunero/klang-valley-3d/issues/52)) |
+| **Done** | Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, KL Sentral (LRT) with Muzium Negara, Maluri (on `main-q0kjph`) |
+| Below ground to raised, the tool can do it | Dang Wangi with Bukit Nanas (337 m), Titiwangsa (178 m; it needs two walks, see [issue 52](https://github.com/umunero/klang-valley-3d/issues/52)) |
 | Two raised stations | Putra Heights (21 m), Kwasa Damansara (25 m), Sungai Besi (42 m), Glenmarie with Glenmarie 2 (191 m), Bandar Utama (208 m), Sultan Ismail with Medan Tuanku (575 m) |
 | Two below ground, or platforms one above the other | Tun Razak Exchange (18 m), Bukit Bintang (75 m), Ampang Park (223 m) |
 | With a station on the ground | Putrajaya Sentral (64 m), Hang Tuah (91 m), Chan Sow Lin (121 m), Bandar Tasik Selatan (123 m) |
@@ -328,7 +337,7 @@ guide, once by the signs alone, and on a phone too. Tests play these walks (copy
 
 ### 7b. One station after the other
 
-**Where it stands.** All 175 stations are at the right place and height. The stations of each line have a look of their own now, and 14 places were built after photos,
+**Where it stands.** All 175 stations are at the right place and height. The stations of each line have a look of their own now, and 15 places were built after photos,
 with the street in front of them: see the list in [Who does what](#who-does-what), and `docs/places/`. Elsewhere the streets have shop houses, trees and lamps,
 but no bus stops, no signs to the station, no yellow paving for blind people, no parked motorbikes and no food stalls, and the malls look alike and have
 no name. Power lines are missing everywhere.
@@ -365,7 +374,7 @@ Plaza Rakyat [film](https://www.youtube.com/watch?v=O_nCj7an7lM); Abdullah Hukum
 
 | Station | Leads to |
 | --- | --- |
-| Maluri (KG22, AG13) | the mall AEON with its Old Wing and New Wing, Sunway Velocity Mall, SMK Yaacob Latiff |
+| Maluri (KG22, AG13): built, on `main-q0kjph` | the mall AEON with its Old Wing and New Wing, Sunway Velocity Mall, SMK Yaacob Latiff |
 | Dang Wangi (KJ12) with Bukit Nanas (MR8) | the towers and the hotel Renaissance beside it, the way to KL Tower |
 | Titiwangsa (AG3, SP3, PY17, MR11) | the temple Wat Meh Liew, KPJ Sentosa Specialist Hospital |
 | Hospital Kuala Lumpur (PY18) | the hospital: its buildings begin 25 m from an exit |

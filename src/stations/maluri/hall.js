@@ -12,16 +12,20 @@ import { PLAN } from './plan.js';
 const NIGHT = '#15181d', WHITE = '#f1f1ee', GREEN = '#1c9b4a', YELLOW = '#f2b705';
 const SQUARES = ['#f2c230', '#2f6fd0', '#2fa05a', '#f4f4f0', '#d9d9d4', '#f2c230', '#2f6fd0'];
 
-const words = (g, text, x, y, size, color, align = 'left', weight = 600) => {
+// wide: so much place there is. A longer text gets smaller letters.
+const words = (g, text, x, y, size, color, align = 'left', weight = 600, wide = Infinity) => {
+  const font = (px) => { g.font = `${weight} ${px}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`; };
   g.fillStyle = color;
-  g.font = `${weight} ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+  font(size);
+  const long = g.measureText(text).width;
+  if (long > wide) font((size * wide) / long);
   g.textAlign = align;
   g.textBaseline = 'middle';
   g.fillText(text, x, y);
 };
 
 // The sign over the gates: the two platforms, one under the other, in the green of the Kajang Line.
-const platformsOf = (high) => ({ w: 600, h: high, paint(g, w, h) {
+const platforms = { w: 600, h: 186, paint(g, w, h) {
   g.fillStyle = WHITE;
   g.fillRect(0, 0, w, h);
   g.fillStyle = '#d4d5d2';
@@ -31,8 +35,8 @@ const platformsOf = (high) => ({ w: 600, h: high, paint(g, w, h) {
     const y = h * (0.27 + i * 0.4);
     g.fillStyle = GREEN;
     g.fillRect(w * 0.04, y - h * 0.16, w * 0.92, h * 0.32);
-    words(g, `Platform ${n}`, w * 0.08, y, h * 0.17, '#ffffff', 'left', 700);
-    words(g, to, w * 0.4, y, h * 0.17, '#ffffff', 'left', 700);
+    words(g, `Platform ${n}`, w * 0.08, y, h * 0.19, '#ffffff', 'left', 700, w * 0.26);
+    words(g, to, w * 0.38, y, h * 0.19, '#ffffff', 'left', 700, w * 0.46);
     g.strokeStyle = '#ffffff';
     g.lineWidth = h * 0.035;
     const x = w * 0.9;
@@ -44,7 +48,7 @@ const platformsOf = (high) => ({ w: 600, h: high, paint(g, w, h) {
     g.lineTo(x + h * 0.07, y + h * 0.03);
     g.stroke();
   });
-} });
+} };
 
 // A way out: the letter (or the word) on yellow, "Keluar Exit", and where it leads.
 const exit = (mark, text, text2) => ({ w: 640, h: 150, paint(g, w, h) {
@@ -55,7 +59,7 @@ const exit = (mark, text, text2) => ({ w: 640, h: 150, paint(g, w, h) {
   words(g, mark, w * 0.03 + h * 0.36 * (mark.length > 1 ? 1.45 : 1), h * 0.52, h * (mark.length > 1 ? 0.27 : 0.55), NIGHT, 'center', 800);
   const x = h * 0.9 * (mark.length > 1 ? 1.2 : 1) + w * 0.04;
   words(g, 'Keluar  Exit', x, h * 0.25, h * 0.2, '#4a4d50', 'left', 500);
-  words(g, text, x, h * 0.5, h * 0.25, NIGHT, 'left', 700);
+  words(g, text, x, h * 0.5, h * 0.25, NIGHT, 'left', 700, w * 0.97 - x);
   words(g, text2, x, h * 0.77, h * 0.2, '#4a4d50', 'left', 600);
 } });
 
@@ -69,8 +73,7 @@ const mosaic = (w, h) => ({ w, h, paint(g, pw, ph) {
 } });
 
 export const boards = {
-  platforms: platformsOf(230),
-  platformsFlat: platformsOf(178),
+  platforms,
   down12: { lines: [['1', 'Kajang', 'down'], ['2', 'Kwasa Damansara', 'down']], w: 480, h: 150, back: GREEN },
   pintuA: exit('A', 'Jalan Cheras  Jalan Jejaka', 'Bas  Teksi'),
   pintuAeon: exit('A2', 'AEON Maluri', 'Underground passage'),
@@ -79,9 +82,7 @@ export const boards = {
   pintuC: exit('C', 'LRT Maluri', 'No ticket needed'),
   // Hanging signs: for those who walk NW and for those who come back.
   toNw: { lines: [['A', 'Jalan Cheras  Jalan Jejaka', 'up'], ['A2', 'AEON Maluri', 'right'], ['B', 'Jalan Cheras  Sunway Velocity', 'left']], w: 560, h: 200, back: WHITE, ink: NIGHT },
-  toNwBack: { lines: [[null, 'Platform  Platform', 'down']], w: 400, h: 90, back: WHITE, ink: NIGHT },
   toSe: { lines: [['D', 'Park & Ride  Bus depot', 'up'], ['C', 'LRT Maluri', 'left']], w: 520, h: 150, back: WHITE, ink: NIGHT },
-  toSeBack: { lines: [[null, 'Platform  Platform', 'down']], w: 400, h: 90, back: WHITE, ink: NIGHT },
   toLrt: { lines: [['C', 'LRT Maluri', 'up'], [null, 'Walk about 2 minutes, no ticket needed', 'up']], w: 560, h: 150, back: WHITE, ink: NIGHT },
   fromLrt: { lines: [[null, 'Platform  Platform', 'down']], w: 400, h: 90, back: WHITE, ink: NIGHT },
   ticket: { lines: [[null, 'Tiket  Ticket', 'down']], w: 330, h: 90, back: WHITE, ink: NIGHT },
@@ -125,12 +126,9 @@ export const hall = {
   ...PLAN,
   look: { floor: TILE, wall: 0xe9e8e4, ceiling: 0x4d413a },
   boards: [
-    // In the hall over the platform, before each row of gates: where the platforms are, and (on the back) the way out.
-    { at: [29.5, 0], dir: [-1, 0], board: 'platforms', w: 3.6, h: 1.38, rear: 'toNwBack' },
-    { at: [-29.5, 6], dir: [1, 0], board: 'platforms', w: 3.6, h: 1.38, rear: 'toSeBack' },
-    // In the free halls: where the ways out lead.
-    { at: [31, 0], dir: nw, board: 'toNw', w: 4.2, h: 1.5, rear: 'platformsFlat' },
-    { at: [-31, 3], dir: se, board: 'toSe', w: 3.9, h: 1.13, rear: 'platformsFlat' },
+    // In the free halls, before the gates: where the ways out lead, and on the back the platforms.
+    { at: [31, 0], dir: nw, board: 'toNw', w: 4.2, h: 1.5, rear: 'platforms' },
+    { at: [-31, 3], dir: se, board: 'toSe', w: 3.9, h: 1.13, rear: 'platforms' },
     // In the arm: the way to the LRT.
     { at: [-21, -14], dir: [0, -1], board: 'toLrt', w: 4.2, h: 1.13, rear: 'fromLrt' },
     { at: [-28.5, -26], dir: se, board: 'toLrt', w: 4.2, h: 1.13, rear: 'fromLrt' },

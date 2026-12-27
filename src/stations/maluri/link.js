@@ -10,7 +10,7 @@ import { toWorld } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
 import { GLASS, GRANITE } from '../parts.js';
-import { BAND as OVER, BAR, COLUMN, END, HIGH as INSIDE, NARROW, ROOF, STEP, TOWER, WIDE, inFrame, inverse, opening, world } from './building.js';
+import { BAND as OVER, BAR, COLUMN, END, HIGH as INSIDE, LINING, NARROW, ROOF, STEP, TOWER, WIDE, inFrame, inverse, opening, world } from './building.js';
 import { GRANITE as FLOOR } from './glasshall.js';
 
 const HIGH = 14.6, CROWN = 17.4; // above the lowest ground: the dark walls, and the mosaic on the tower
@@ -139,19 +139,20 @@ export function* house(t, leg, ground) {
   white(s0, s1, lintel, floor + OVER);
   panes(sideP, s0, s2, floor + OVER);
   // What one sees through the panes from far away, as long as the hall itself is not drawn: its floor, its ceiling and the wall at the escalator.
-  lid([[start, 0], [start, WIDE], [END, WIDE], [END, 0]], floor - 0.03, FLOOR, KIND.concrete);
-  const rear = wall([start - 0.06, 0], [start - 0.06, WIDE], [1, 0]), mouth = [-1, 1].map((k) => inverse(toWorld(frame, leg.long, k * leg.half))[1]);
+  const back = LINING - 0.2; // between the dark face of the wall along the road and the panels of the hall, away from both
+  lid([[start, back], [start, WIDE], [TOWER, WIDE], [TOWER, back]], floor - 0.03, FLOOR, KIND.concrete);
+  lid([[END, WIDE], [TOWER, WIDE], [TOWER, back], [TOWER, 0], [END, 0]], floor - 0.03, FLOOR, KIND.concrete);
+  const rear = wall([start - back, back], [start - back, WIDE], [1, 0]), mouth = [-1, 1].map((k) => inverse(toWorld(frame, leg.long, k * leg.half))[1] - back);
   b.use(BAND, KIND.panel, { night: 0.5, lit: 0.1 });
-  for (const [from, to, lo] of [[0, mouth[0], floor], [mouth[1], WIDE, floor], [...mouth, floor + leg.high]]) flat(b, rear.quad(from, to, lo, head), rear.dir);
-  const behind = wall([TOWER, 0.06], [start, 0.06], [0, 1]);
-  flat(b, behind.quad(0, behind.long, floor, head), behind.dir);
+  for (const [from, to, lo] of [[0, mouth[0], floor], [mouth[1], rear.long, floor], [...mouth, floor + leg.high]]) flat(b, rear.quad(from, to, lo, head), rear.dir);
+  for (const w of [wall([TOWER, back], [start - back, back], [0, 1]), wall([TOWER - 0.02, 0.05], [TOWER - 0.02, back], [1, 0])]) flat(b, w.quad(0, w.long, floor, head), w.dir);
   // The roof of the pavilion: a white slab that reaches out over the glass.
   const over = 0.9, edge = [[TOWER, -over], [END + over, -over], [END + over, WIDE + 0.4], [TOWER, WIDE + 0.4]];
   const ring = (y) => edge.map((p) => { const [u, v] = loc(p); return [u, y, v]; });
   const [mu, mv] = loc([(TOWER + END) / 2, WIDE / 2]);
   b.use(FASCIA, KIND.panel, { night: 0.5, lit: 0.2 });
   flat(b, ring(under), [0, -1, 0]);
-  flat(b, [[start, 0.06], [TOWER, 0.06], [TOWER, WIDE + 0.13], [start, WIDE + 0.13]].map((p) => { const [u, v] = loc(p); return [u, under, v]; }), [0, -1, 0]);
+  flat(b, [[start - back, back], [TOWER, back], [TOWER, WIDE + 0.13], [start - back, WIDE + 0.13]].map((p) => { const [u, v] = loc(p); return [u, under, v]; }), [0, -1, 0]);
   flat(b.use(0xd9dddf, KIND.ribs, { night: 0.06 }), ring(pavilion), [0, 1, 0]);
   b.use(0xc6cbce, KIND.panel, { night: 0.3 });
   for (let i = 0; i < 3; i++) {

@@ -1,6 +1,6 @@
 // A bot that walks from the exits of Maluri to the doors of AEON and Sunway Velocity over the real ground of the game.
 // It shows that nobody is shut in or out: no fence, wall or step in the way, and the escalator to the footbridge works up and down.
-// It is not a unit test (it needs the whole city and the map), so it is not in tests/. Date of the last run: 26 December 2026.
+// It is not a unit test (it needs the whole city and the map), so it is not in tests/. Date of the last run: 27 December 2026.
 //
 // How:  1. Open the game (npm run dev or the build) and press Start. Wait until the city is there.
 //       2. Open the console and paste this whole file.
@@ -33,11 +33,9 @@ async function maluriRoutes(only = '') {
     { name: 'KG22 exit D to the shop entrance of AEON', code: 'KG22', exit: 3, way: [[1802.7, 3715.4], [1796, 3711], [1780.1, 3683.8], [1778.9, 3675.9], [1775.3, 3668.4], [1801.8, 3652.5], [1808, 3649], [1805.7, 3650.6], aeonShop] },
     { name: 'KG22 exit B to the door of Sunway Velocity', code: 'KG22', exit: 2, way: [{ search: escalatorFoot }, ...bridge] },
     { name: 'KG22 exit A to the door of Sunway Velocity', code: 'KG22', exit: 0, way: [{ search: escalatorFoot }, ...bridge] },
-    // From the LRT (AG13: exits 0 A, 1 B; the exits of the Ampang line are generic) over the open ground.
+    // From the LRT (AG13: only exit A, at its east end) over the open ground.
     { name: 'AG13 exit A to the door of AEON', code: 'AG13', exit: 0, way: [{ search: aeonDoor }] },
-    { name: 'AG13 exit B to the door of AEON', code: 'AG13', exit: 1, way: [{ search: aeonDoor }] },
     { name: 'AG13 exit A to the door of Sunway Velocity', code: 'AG13', exit: 0, way: [{ search: escalatorFoot }, ...bridge] },
-    { name: 'AG13 exit B to the door of Sunway Velocity', code: 'AG13', exit: 1, way: [{ search: escalatorFoot }, ...bridge] },
     // The other way: from the door of the mall down the escalator and back to the exit.
     { name: 'The door of Sunway Velocity back to KG22 exit B', code: 'KG22', exit: 2, start: [...velocityDoor, 5.8], way: [escalatorTop, escalatorFoot, { search: 'exit' }] },
   ].filter((r) => r.name.includes(only));

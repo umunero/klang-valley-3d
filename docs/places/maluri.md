@@ -1,29 +1,21 @@
 # Maluri (KG22, AG13) and the places around it
 
-Looked up on 25 and 26 December 2026: the map (OpenStreetMap), Wikipedia, two station pages, Wikimedia Commons photos and Street View.
-Code: `src/stations/maluri.js`, helpers in `src/stations/maluri/`, the walk in `src/transit/walks/maluri.js`, the entry `maluri` in
-`shared/stations.js`. Photos, videos and map data are only for looking. Nothing of them is in the game or in the repository.
-Names are written in plain letters, without logos. How it is built and what is open: `docs/handover/maluri.md`. Heights read from
-pictures are good to 1 or 2 m and say "by eye".
+Looked up on 25, 26 and 27 December 2026: the map (OpenStreetMap), Wikipedia, two station pages, Wikimedia Commons photos, Street View (not any more, Google
+forbids it) and the photos of KL Walk Guide. Code: `src/stations/maluri.js`, helpers in `src/stations/maluri/`, the walk in `src/transit/walks/maluri.js`, the entry
+`maluri` in `shared/stations.js`. Photos, videos and map data are only for looking. Nothing of them is in the game or in the repository. Names are written in plain
+letters, without logos. How it is built and what is open: `docs/handover/maluri.md`. Heights read from pictures are good to 1 or 2 m and say "by eye".
 
-## Where it stands (26 December 2026): rests, because of issue 61
+## Where it stands (27 December 2026)
 
-Branch `place-maluri`, pushed, no pull request, not in `main`. The work was stopped on purpose, so that everybody can work on the inside of Bukit Bintang first.
-Nothing is half done. The last change of code is `c89cb0d`: there `npm test` passed (1094 of 1094) and `npm run build` passed. After it only documents changed.
+The owner chose this station on 27 December 2026 ("Maluri next"). It is on the branch `main-q0kjph`, joined with the newest `main`. It is not in `main` yet: the owner has to see it first.
 
-- **Built:** the MRT station KG22 with its hall, gates and the exits A, A2, B and D; the LRT station AG13 in the look of the Ampang Line; the walk between the lines in both
-  directions (house of Entrance C, covered way); AEON (both wings), Sunway Velocity (footway, escalator, bridge), SMK Yaacob Latiff, bus stops, paving. A bot walks 10 routes from the
-  exits to the doors of AEON and Sunway Velocity and reaches every goal (`docs/handover/maluri-routes.js`).
-- **Missing:** see "Not known" at the end and "What is open at Maluri" in `docs/handover/maluri.md`. The main things: the inside of AEON, Sunway Velocity and the house of Entrance C;
-  the real inside of the covered way (blue frame, arched roof); the real street entrance of AG13 (its exits are the generic A and B, see "The LRT station"); the red base and the blue
-  name sign of AG13; the blue arched footbridge to Park and Ride (79 m); the AEON Old Wing is 16 m high here, the real one 18 to 21 m. Not checked at all: a real phone, Safari,
-  Firefox, `npm run check:devices`; the way from the LRT to the MRT is walked by the tests, but there are no pictures of it in that direction.
-- **Sources I still wanted to look at:** the walking videos of the way between the stations (never watched); more photos of the inside of the covered way and of the concourse of AG13;
-  the real number and place of the fare gates; the real height of the Old Wing; the bus lines of the stops (the Rapid KL route list); whether the lift in the house of Entrance C is
-  for the public; the middle part of the AEON passage.
-- **Next step:** (1) join `main` into the branch, run `npm test` and `npm run build` (through `queue.sh`) and tell the lead; the lead opens the pull request when the owner wants
-  the place back. (2) Then the open points, in this order: pictures of the way from the LRT to the MRT; the street entrance of AG13 (the shared model of raised stations has no exit
-  through an end wall: see "Needed from the shared code" in the handover); the height of the Old Wing; the inside of the covered way. (3) The insides of the malls only if the owner asks.
+- **Built, 25 and 26 December:** the MRT station KG22 with its hall, gates and the exits A, A2, B and D; the LRT station AG13; the walk between the lines in both
+  directions; AEON (both wings), Sunway Velocity (footway, escalator, bridge), SMK Yaacob Latiff, bus stops, paving.
+- **Built anew on 27 December, after the photos of KL Walk Guide:** the covered way (glass on both sides, white, flat roof), the hall of glass at the head of the long
+  escalator, the roof and the white columns of the LRT station, and its street exit at the east end.
+- **The ticket hall of the MRT is not like the real one yet.** The photos show it well: [what it looks like, with all measures](#the-real-ticket-hall-measured-on-27-december-2026). The owner got a simple
+  plan of it. It is built when they say yes.
+- **Missing:** see "Not known" at the end and "What is open at Maluri" in `docs/handover/maluri.md`.
 
 ## Sources
 
@@ -35,7 +27,8 @@ Nothing is half done. The last change of code is `c89cb0d`: there `npm test` pas
 | P2 | The page of the LRT station on klia2.info: the walk between the two stations is "about 2 minutes", paid area to paid area. The same page has doubtful claims (depth, "above the MRT station") that are **not** used | read 25 December 2026 |
 | C1 | Wikimedia Commons, categories of the stations: Maluri MRT concourse and platform, Entrance A, B and D, the linkway between the LRT and the MRT, AEON Taman Maluri (photos from 2017, 2022, 2023, 2024) | looked at on 25 December 2026 |
 | SV | Street View, May and September 2024: the three entrances and the road in front, the bus stops, AEON New Wing, the footway to Sunway Velocity, and (26 December) Entrance C from Jalan Cheras | looked at on 25 and 26 December 2026 |
-| C2 | Wikimedia Commons, "AG13 KG22 Maluri LRT–MRT Entrance C" and "AG13 Maluri LRT Pedestrian Bridge" (30 November 2024), the photos from which the building of Entrance C and the covered way are made | looked at on 26 December 2026 |
+| C2 | Wikimedia Commons, "AG13 KG22 Maluri LRT–MRT Entrance C" and "AG13 Maluri LRT Pedestrian Bridge" (30 November 2024), the photos from which the building of Entrance C is made | looked at on 26 December 2026 |
+| KW | KL Walk Guide: five walks with about 80 photos of 2019 and 2022, step by step: [the MRT station](https://www.klwalkguide.com/2019/03/kuala-lumpur-maluri-mrt-station.html), [from the MRT to the LRT](https://www.klwalkguide.com/2019/03/kuala-lumpur-from-maluri-mrt-station-to.html), [from the LRT to the MRT](https://www.klwalkguide.com/2019/03/kuala-lumpur-from-maluri-lrt-station-to.html), [to AEON](https://www.klwalkguide.com/2022/12/mrt-maluri-to-aeon-2-minutes.html), [to Sunway Velocity](https://www.klwalkguide.com/2022/12/mrt-maluri-station-to-sunway-velocity-3.html). **Careful:** its photo "LRT Maluri Station" with a platform shows Pudu: the plate on the column there reads "SP10 Pudu", and two more photos have signs to Putra Heights, where no train from Maluri goes | looked at on 27 December 2026 |
 
 ## The place in short
 
@@ -65,12 +58,11 @@ Map nodes are in game metres (x east, z south, the Petronas Towers at 0, 0).
 
 | Exit of the LRT | Where | Source |
 | --- | --- | --- |
-| Street entrance | unnamed `subway_entrance` at (1727.8, 3816.9), in the covered passage that runs under the station at ground level | OSM, P1 ("one more entrance for LRT Maluri station which is also a link to Jalan Cheras"). **Not drawn by the file:** the shared look of the Ampang Line draws its stairs |
+| Street entrance | unnamed `subway_entrance` at (1727.8, 3816.9), in the covered passage that runs under the station at ground level | OSM, P1 ("one more entrance for LRT Maluri station which is also a link to Jalan Cheras"). In the game: exit A, stairs down from the east end wall of the hall to that place |
 | The way from the MRT | the end of the linkway at the west end of the concourse, near (1692, 3837) | OSM |
 
-The data of the LRT station still has the two exits "A" and "B" that the data script made up (stairs down from both long walls of the hall, at 17.5 m from
-its middle): they are **not replaced**. The street entrance of the map lies at the east end of the hall (in the station's own frame: 21.7 m along, 0.4 m across),
-and the model of a raised station has no exit through an end wall. Not checked against the real stairs.
+The two exits "A" and "B" that the data script had made up for the LRT station (stairs down from both long walls of the hall) are gone since 27 December 2026. What the
+real stairs and escalators there look like is not known: ours are the ones of the Ampang Line.
 
 ## The MRT station
 
@@ -89,8 +81,12 @@ and the model of a raised station has no exit through an end wall. Not checked a
 | Part | Source | Matches | Still differs, and why |
 | --- | --- | --- | --- |
 | Structure | OSM, C1 | A raised station over Jalan Cheras, a station building at ground level with a covered passage through it, two side platforms | |
+| Roof | KW, one photo from the hall of glass | A low arc over each platform, which reaches about 2 m farther than the columns and ends in a thick round gutter; over both tracks a higher dark cap on white trusses, with bright strips; a pale band at the open end; rain pipes at the columns; the middle part is wider. Compared from the same spot: it fits (`src/stations/maluri/lrt.js`) | The sizes are read from the photo, good to 20 cm. **The real roof ends about 34 m from the middle, ours covers the whole platform**, because the trains of the game are 117 m long |
+| Columns | KW, a photo of the hall | Thick, round, white | The real ones have a rough surface with grooves |
+| Platform | none | | **No photo shows it**: the floor, the wall and the benches are the ones of the Ampang Line |
 | Look | C1 | The standard look of the Ampang Line (`lines/ampang.js`): red-clad base, blue "Maluri" name signs | Ground floor details: the passage with a small shop, the colours of the concourse (teal and pale tiles, dark red ceiling) are only seen in old photos (2017 and 2022). Not checked on site |
-| Public bridge | OSM | A blue steel arched footbridge, 79 m, joins the concourse with the east side (Park and Ride) | **Not built**. It is a different bridge from the covered linkway to the MRT |
+| Pale tower | KW | | North of the platform stands a square pale tower, 4.2 to 4.6 m wide, with a small arched roof. It is not in the map, and one photo does not say where it is (16 to 38 m west of the middle): **not built** |
+| Public bridge | OSM, C2 | A blue steel arched footbridge, 79 m, joins the concourse with the east side (Park and Ride) | **Not built**. It is a different bridge from the covered way to the MRT |
 | Red base | C2 | The photos from the street show a red wall with grey shutters under the hall and a blue name board "MALURI" | **Not built** (the look of the Ampang Line is kept as it is). Not clear whether it is a shop or the cladding of the hall |
 
 ## The way between the lines
@@ -100,14 +96,14 @@ This is what the game teaches: from the MRT platform to the LRT platform and bac
 | Step | Source | What we build |
 | --- | --- | --- |
 | 1. From the MRT platform up to the concourse (escalators at the two ends) | C1 | The usual platform with an escalator at each end |
-| 2. Along the paid concourse to its south-east end | OSM | The paid half of the hall, 45 m |
-| 3. A way up to the building of Entrance C: escalators, a lift and stairs, 47 m long on the map | OSM (`highway=steps`, `conveying`) | An escalator up (the lift and the stairs are not built) |
-| 4. In the building of Entrance C, the top of the escalator, then a short landing | C2, OSM | The landing, a 7° turn, closed walls (the building has no inside that can be seen) |
-| 5. The covered linkway, 99 m, on pillars: first a short way south-south-east, then west-south-west over Jalan Cheras | OSM, C2 | A box 4.8 m wide with white panels, glass from 1.1 to 2.6 m, strip lights, a grey floor and a **blue roof** (as in the pictures; the real roof is arched, ours is flat), concrete piers |
-| 6. At the LRT: a short covered walk to the concourse of the LRT, west end | OSM | Two short level pieces and a door in the north wall of the hall |
-| 7. In the LRT concourse (still in the paid area), to the stairs and escalators of the side platforms | C1 | The shared look of the Ampang Line |
+| 2. Along the paid concourse to its south-east end | OSM, KW | The paid half of the hall |
+| 3. A way up to the building of Entrance C: two escalators side by side with a fixed stair beside them, and a lift, 47 m long on the map | OSM (`highway=steps`, `conveying`), KW | One escalator up, 29 m long (the lift and the stairs are not built) |
+| 4. In the building of Entrance C: a hall of glass at the head of the escalator | KW | Panes from the floor to a white ceiling 4.7 m high, a grid of dark steel with a thick beam across, steel rails, grey granite, a white frame round the way out and beside it a column of pale panels that leans (`glasshall.js`). One walks everywhere in it. Made up, because no photo shows them: its wall at the escalator and its south-east end |
+| 5. The covered way, 99 m, on pillars: first a short way south-south-east, then west-south-west over Jalan Cheras | OSM, KW | 5.5 m wide, glass on both sides from the floor to the ceiling, a white column in place of every sixth post, steel rails, a white ceiling with one short lamp behind the other, grey granite, a dark strip for the blind, outside a white edge and a grey pipe along the flat roof (`bridge.js`). Good to 10 or 20 cm |
+| 6. At the LRT: a short covered walk to the concourse of the LRT, west end | OSM | Two short level pieces and a door in the north wall of the hall. Not built: a white board over the door, "MRT, AEON Maluri, SBK 22" (KW) |
+| 7. In the LRT concourse (still in the paid area), to the stairs and escalators of the side platforms | C1, KW | The hall of the Ampang Line with white columns and a pale ceiling |
 
-No ticket gate is passed on this way (P2 and OSM `access=customers` on the bridge). The player must choose the platform by direction
+No ticket gate is passed on this way (P2, KW and OSM `access=customers` on the bridge). It takes about 2 minutes (P2, KW). The player must choose the platform by direction
 before going up, because the two platforms are separate.
 
 ## The building of Entrance C
@@ -121,8 +117,8 @@ along its axis. It is built in `src/stations/maluri/link.js` as one closed block
 | Outline | OSM | The L of the map, within 4.5 m at every corner (test) | Four tiny jogs of the map (under 1 m) are left out |
 | The long wall along the road (east-north-east) | SV (May 2024), C2 | Dark grey, flat, no windows, a white band at the foot and a black stone plinth | Height 14.6 m by eye (read from the picture of the road, good to 2 m). The real wall has fine vertical fins, ours has the panel joints of the shared material |
 | Mosaic | C2, SV | Panels in yellow, blue, green, orange, white and grey in columns of changing width, on the end over the pavilion, on the wall towards the covered way, and as a crown (to 17.4 m) along the road | The pattern is made up. The real panels are thinner. Where the mosaic stops on the other walls: not known |
-| The pavilion at the south-east end | SV, C2 | Lower, white flat roof with a deep edge, glass walls above a base of mosaic panels; the covered way starts there | Its roof is 10.9 m over the ground because the covered way is 6.8 m up and 3.1 m high in the game (the real roof is lower, by eye 8 to 9 m). The real glass leans; ours is straight. The "MRT" sign: not built (no logos) |
-| What is inside | none | | **Nothing is drawn inside**: the walls are one-sided and closed; the escalator, the landing and the first 9 m of the covered way are in the building |
+| The pavilion at the south-east end | SV, C2, KW | Lower, white flat roof with a deep edge, glass walls above a base of mosaic panels; the covered way starts there | Its roof is higher over the ground than by eye in the photos (8 to 9 m), because the covered way is 6.8 m up in the game. The real glass leans; ours is straight. The "MRT" sign: not built (no logos) |
+| What is inside | KW | The hall of glass at the head of the escalator, see step 4 above. One sees it from the street, too | The high part of the building is empty: nobody can look into it |
 
 ## Around the stations
 
@@ -136,12 +132,38 @@ along its axis. It is built in `src/stations/maluri/link.js` as one closed block
 | SMK Yaacob Latiff | OSM, SV | Seven blocks (11.5 and 15.2 m) with cream walls, a maroon band and column at each bay, louvred window ribbons, a cornice and a red-brown hip roof; the high mustard wall along Lorong Peel; a low coral fence with balusters, brick gate pillars, a blue name board, the open gate, a white guardhouse, a grey zinc walkway on poles, a flagpole with the flag, two coconut palms | Floor lines, the gate leaves, the palms, the flagpole and the 9 m spacing of the wall openings are by eye. The crest is not drawn. The pitches and courts are the shared ones |
 | Bus stops | OSM, SV | "MRT Maluri Pintu B / AEON Maluri (Opp)" KL874; "LRT Maluri" KL361; "LRT/MRT Maluri Pintu D" KL869 | Line numbers on the boards: not known |
 
-## Not known (26 December 2026)
+## The real ticket hall, measured on 27 December 2026
+
+From the photos of KW, with the columns, the tiles and the doors as a ruler, and the map. Metres, as in `src/stations/maluri/plan.js`: u along the platform from its middle, it grows to the
+north-north-west (Jalan Jejaka); v across, it grows to the east-north-east (AEON). Good to about half a metre. **The hall in the game is still the old one.**
+
+| Part | What the photos show |
+| --- | --- |
+| The box | About 150 × 36 m below the road. People walk in 25.5 m of its width (v −12 to +13.4). The ceiling hangs at 2.9 to 3.3 m |
+| Columns | In pairs every 10.5 m (u 45.1, 34.6, 24.1, 13.6, 3.1, −7.4, −17.9, −28.4), 1.7 × 0.8 m, white panels, black foot, on two sides one stripe of coloured glass 0.46 m wide (green, ochre, lime). One row at v −4, the other at v +3.9 in the north and +6.2 in the south |
+| Gates in the north | Across the hall at u 28, v −0.9 to +3.9: 5 lanes, the west one 1.2 m wide for wheelchairs, the others 0.87 m. Over them "Pintu A \| AEON" to the right and "Pintu B \| Jln Cheras" to the left |
+| Counter | One, curved and white with a black shelf, beside these gates: u 28 to 36, v −8 to −1 |
+| Machines | Three, in the north-north-west wall (u 56, v 1.4 to 5.2), between white doors. East of them the station office with dark windows (u 54, v 12 to 19) |
+| Gates in the south | They stand **along** the hall, not across: u −28 to −22.5 at v +2.4 to +3.8, about 5 lanes. They are for Pintu D |
+| Free aisle | A fence of glass 1.25 m high at v +4 parts it from the paid hall. It runs along a wall of coloured upright tiles (yellow, blue, white, grey-green, ochre, v +13.4), so one walks from the north hall to Pintu D without a ticket |
+| Pintu A and AEON | A corridor at u 31 to 40, 22 m long. At its end the entrance of AEON is straight ahead (level B2), and the escalators and the lift of Pintu A go up to the left |
+| Pintu B | A lobby behind the counter, at least 9 m wide; then to the right two escalators and a lift |
+| Pintu D | A passage opposite the gates in the south, u −29.5 to −21. How one goes up from there no photo shows |
+| Way to the LRT | It begins at the south end of the white west wall (u −29 to −35.5), where the signs say "Keluar Way Out" and "Maluri LRT". The toilets are at that corner |
+| Lift to the platforms | At the south end wall, u −33.5 to −35.5 in the middle |
+| Floor, walls, ceiling | Pale grey speckled floor, polished, also behind the gates; dark strips for the blind. White panels, in some places grey ones with white joints. Brown-grey metal ceiling with long white lamps across the hall |
+| Signs | White boards with a dark frame and dark letters, English in orange |
+
+**The plan** that the owner got on 27 December 2026 has these places: paid hall u −36 to 28, v −12 to 3.8, with the mouth of the arm at u −36 to −29; free aisle v 3.8 to 13.4; north hall u 28 to 56, v −12 to 17.5;
+corridor to A u 31 to 40 up to v 39.6; passage to B u 36.5 to 45.5 down to v −27; passage to D u −29.5 to −21 up to v 21.4. It needs gates **along** the hall and a fence between two rooms that touch, which the
+shared code for ticket halls does not have yet.
+
+## Not known (27 December 2026)
 
 - Whether the lift in the building of Entrance C is for the public.
-- The real number and position of the fare gates in the MRT concourse and the LRT concourse.
+- How the ways to Pintu B and Pintu D go up from the ticket hall, where the door of the toilets is, and how far the coloured wall goes.
+- The platforms of the LRT station: floor, wall and benches. And its gates.
 - What the AEON passage looks like in its middle part.
-- The inside of Sunway Velocity and AEON, and of the building of Entrance C: **not built**.
-- The real inside of the covered way (the pictures show a blue steel frame with an arched translucent roof, a concrete parapet and mesh above it); ours is a closed box with a blue roof.
+- The inside of Sunway Velocity and AEON: **not built**.
 - How far the mosaic goes round the building of Entrance C, and its real height.
 - The walking videos of the way between the stations were not watched.
