@@ -70,8 +70,10 @@ export function* build(t, plan) {
         b.use(here.wall, KIND.panel, { lit: LIT });
         flat(b, [[p[0], F, p[1]], [q[0], F, q[1]], [q[0], R, q[1]], [p[0], R, p[1]]], [-du, 0, -dv], here.panels ? sized(here.panels, du ? [p[1], q[1]] : [p[0], q[0]], high) : null);
         b.use(0x17171a, KIND.paint, { lit: LIT });
-        const s = ([x, z], h) => [x - du * 0.02, h, z - dv * 0.02];
-        flat(b, [s(p, F), s(q, F), s(q, F + 0.18), s(p, F + 0.18)], [-du, 0, -dv]);
+        // The black foot, 2 cm before the wall. Where the room goes round a corner it is so much longer: there it meets that of the next wall.
+        const eu = Math.sign(q[0] - p[0]), ev = Math.sign(q[1] - p[1]), round = ([x, z], k) => (open(x + (k * eu + du) * 0.01, z + (k * ev + dv) * 0.01) ? 0.02 * k : 0), [m, n] = [round(p, -1), round(q, 1)];
+        const s = ([x, z], h, k) => [x - du * 0.02 + eu * k, h, z - dv * 0.02 + ev * k];
+        flat(b, [s(p, F, m), s(q, F, n), s(q, F + 0.18, n), s(p, F + 0.18, m)], [-du, 0, -dv]);
         t.wall(p[0], p[1], q[0], q[1], F - 0.5, R);
       }
     }

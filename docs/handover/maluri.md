@@ -64,6 +64,7 @@ between them, and what both lead to.
 | `shared/stations.js` (block `maluri`) | Exits, `hide` circles for the map buildings the file builds itself, `cut`, `drop` of the map's covered way, `style` of the malls, the link of the Velocity escalator. |
 | `tests/maluri.test.js` | The house (outline, solid, opening, triangles), the exits against the map, the roof of the LRT station (covers the platforms, hangs over the heads, no column over a stair). |
 | `tests/maluri-hall.test.js`, `tests/maluri-walk.test.js` | The hall of KG22 and the walk, as for Pasar Seni. |
+| `tests/maluri-floor.test.js` | Where one can walk in that hall, step by step: from the trains to the streets only through the gates, to the LRT without them, and nothing stops people that they do not see. |
 
 ### The numbers of the walk
 
@@ -88,7 +89,9 @@ Run it again after a change in `solids`, the ground, the city tiles or the escal
 
 In the cloud, with `node` and a hidden Chrome without a graphics chip.
 
-- **`npm test`: 1,807 of 1,807 pass** on the branch joined with `main` (`d0775b9`), **`npm run build` passes**.
+- **`npm test`: 1,817 of 1,817 pass** on the branch joined with `main` (`2849aee`), **`npm run build` passes**.
+- **The ticket hall** was compared with a photo of KL Walk Guide (the gates in the north, on the way out) from the same spot and with the same lens: the camera of the photo was worked out from the columns,
+  the machines and the tiles. Columns, machines, office, counter, lamps and the sign lie where they lie there.
 - **Pictures** of all rooms and ways of both stations by day and by night on "high", those of the way and the LRT station also on "lowest". The hall of glass, the covered way and the roof of the LRT station were
   compared with the photos of KL Walk Guide from the same spots.
 - **Routes on foot** (the bot of [maluri-routes.js](maluri-routes.js)): all eight reach their goal, also from the new street exit of the LRT station.

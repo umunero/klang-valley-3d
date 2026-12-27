@@ -49,7 +49,7 @@ export const hall = {
   boards: [], marks: [], // signs like the real ones in place of both
   *more(t, { F, R, plain }) {
     yield* lamps(t, R, FIELDS);
-    bands(t, R, [[-36, 28, WEST], [-36, 28, SOUTH], [36, 56, WEST], [28, 56, NORTH]]);
+    bands(t, R, [[-36, COUNTER.from, WEST], [-36, 28, SOUTH], [COUNTER.to, 56, WEST], [28, 56, NORTH]]);
     for (const row of PLAN.gates) yield* gateRow(t, F, row);
     // Between the hall inside the gates and what lies outside: a pane from the machine at the end of the row to the counter, and the fence along the free
     // aisle. The counter closes the rest.

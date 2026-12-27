@@ -95,12 +95,13 @@ export function greyWall(t, F, R, p, q, to, holes = []) {
   let from = 0;
   for (const [a, c] of [...holes, [long, long]]) { if (a - from > 0.05) free.push([from, a]); from = c; }
   for (const [a, c] of free) {
+    const s0 = a || -0.034, s1 = c < long ? c : long + 0.034; // at its ends it reaches round the corner
     b.use(GREY, KIND.paint, ON);
-    sheet(a, c, FOOT, high, 0.03);
+    sheet(s0, s1, FOOT, high, 0.03);
     b.use(BLACK, KIND.paint, ON);
-    sheet(a, c, 0, FOOT, 0.034);
+    sheet(s0, s1, 0, FOOT, 0.034);
     b.use(PALE, KIND.paint, ON);
-    for (let y = FOOT + tall; y < high - 0.2; y += tall) sheet(a, c, y - thin, y + thin, 0.034);
+    for (let y = FOOT + tall; y < high - 0.2; y += tall) sheet(s0, s1, y - thin, y + thin, 0.034);
     for (let s = Math.ceil((a + 0.3) / wide) * wide; s < c - 0.3; s += wide) sheet(s - thin, s + thin, FOOT, high, 0.036);
   }
 }
