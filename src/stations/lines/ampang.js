@@ -6,7 +6,7 @@
 // red frame, pale tiles with dark diamonds, a yellow path for blind people, white beams and big fans under the ceiling; on the platform grey tiles, a wide yellow strip with yellow-black diamonds, arched green
 // steel trusses over the raised ones and a dark corrugated roof over the ones on the ground.
 
-import { FLOOR, onFloor } from '../../../shared/station.js';
+import { FLOOR, onFloor, pastHead } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 import { beams, columns, ends, fan, gates, guide, stands, tickets, together } from './parts.js';
 
@@ -74,7 +74,7 @@ export const moreOf = (look = {}) => together(columns({ kind: 'round', color: BL
 export const roofOf = (o = {}) => {
   const { top = [0x8e969b, 0x6b757b], under = 0xa3abaf, band = BLUE, columns = BLUE, arches = GREEN, every = 2, strip = true, thick = 0.12, skin = KIND.ribs } = o;
   return function* roof(tools) {
-    const { b, g, L, posts, plain, wall } = tools;
+    const { b, g, L, posts, plain, wall, post } = tools;
     const raised = L.raised, first = -L.long + 1.5, last = L.long - 1.5;
     const away = raised ? 0 : Math.max(...L.stairs.map((q) => Math.abs(q.u1))) - 1;
     const spans = raised ? [[first, last]] : [[first, -away], [away, last]];
@@ -125,7 +125,7 @@ export const roofOf = (o = {}) => {
         const mine = posts.filter((u) => u >= from - 0.5 && u <= to + 0.5);
         for (const [i, place] of mine.entries()) {
           yield;
-          const u = raised ? onFloor(L.stairs, pi, place) : place;
+          const u = raised ? onFloor(L.stairs, pi, place) : island ? pastHead(L.stairs, pi, place) : place;
           const m = (p.a(u) + p.b(u)) / 2, v = island ? m : (side > 0 ? p.a(u) : p.b(u)) + side * 0.16;
           const crown = island ? at(u, 0.5)[1] : at(u, 0)[1];
           b.use(columns, KIND.paint, { night: 0.5 }).tube([u, FLOOR, v], [u, crown - 0.06, v], 0.15, 0.15, plain ? 5 : 8, false);
@@ -133,7 +133,7 @@ export const roofOf = (o = {}) => {
           if (!nearStair(u)) {
             wall(u - 0.15, v, u + 0.15, v, FLOOR, FLOOR + 1.2);
             wall(u, v - 0.15, u, v + 0.15, FLOOR, FLOOR + 1.2);
-          }
+          } else post(u, v, 0.15); // there only people stop at it
           if (!arches || !raised || plain || i % every) continue;
           b.use(arches, KIND.steel, { night: 0.4 });
           for (let k = 0; k < 6; k++) {

@@ -18,6 +18,7 @@ export function sheet(t, b, g, st, turned = false) {
   return {
     ...t, b, g, move, st,
     wall: (x0, z0, x1, z1, lo, hi) => t.walls.push(...at(x0, z0), ...at(x1, z1), lo, hi),
+    thin: (x0, z0, x1, z1, lo, hi) => t.thins.push(...at(x0, z0), ...at(x1, z1), lo, hi),
     lintel: (x0, z0, x1, z1, lo) => t.over.push(...at(x0, z0), ...at(x1, z1), lo),
     floor: (p) => {
       const q = p.map(([x, y, z]) => [...at(x, z), y]);
@@ -96,6 +97,8 @@ export function* flight(t, { x0, x1, y0, y1, z0, z1, high = 3.1, cap = Infinity,
   b.use(C.rail, KIND.steel, { lit: LIT });
   for (const z of two ? [(s0 + s1) / 2] : [z0 + 0.12]) b.beam([x0, y0 + 0.92, z], [x1, y1 + 0.92, z], 0.05);
   if (two) for (let x = x0 + up * 0.2; (x1 - x) * up > 0; x += up * 2.4) b.box(x - 0.025, x + 0.025, h(x), h(x) + 0.92, (s0 + s1) / 2 - 0.025, (s0 + s1) / 2 + 0.025, 'xXzZ');
+  // Nobody walks through the one in the middle. In short pieces, because each is equally high from end to end.
+  if (two) for (let i = 0, n = Math.ceil(long / 0.8), at = (k) => x0 + ((x1 - x0) * k) / n; i < n; i++) t.thin(at(i), (s0 + s1) / 2, at(i + 1), (s0 + s1) / 2, Math.min(h(at(i)), h(at(i + 1))), Math.max(h(at(i)), h(at(i + 1))) + 0.92);
   t.floor([[x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0]]);
   yield;
   // Where the ceiling meets the room above, the stairs are open to it.
