@@ -28,6 +28,8 @@ export default {
   entrances: { stone: 0x2d2e31, A: { w: 2.2, build(t) {} } }, // by the name of the exit; w: half the width
   room: { wall: 0x9c1510, floor: 0xc9c7c2, ceiling: 0x25272b, thick: 0.13, *build(t, { p, F, R, end, level }) {} },
   hall: { y: 16.2, high: 4, look: {}, rooms: [], wells: [], exits: [], corners: [], gates: [], shops: [], boards: [], marks: [], *more(t, { F, R }) {} },
+  signs: { back: '#17305e', ink: '#fff', soft: '#c3d0e6',                 // the boards of the station
+    exit: { back: '#f2c417', ink: '#15181d' }, below: {} },               // exit boards; below: other colours for stations below the ground
   seat: 0x33363b,                    // colour of the benches
   colors: { PY20: { wall: 0x5d9d50, seat: 0xcaa56b } }, // in a file for several stations: this one's walls behind the platform, floor, ceiling, benches
   escalator: 0x1c9aa0,               // colour of the sides of the escalators

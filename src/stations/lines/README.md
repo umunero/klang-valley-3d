@@ -11,6 +11,7 @@ export default {
   codes: ['KJ30', 'KJ31'],    // or only for these stations, for example the newer ones. This goes before a file for the whole line
   boards: { tickets: { text: 'Tickets', back: '#1d4f9e', w: 512, h: 64 } }, // see ../boards.js
   signs: { back: '#17305e', ink: '#fff', soft: '#c3d0e6' }, // boards of the station: their colour, the words, the small words
+  // in signs: exit: { back: '#1f7a3d', ink: '#fff' } for the exit boards (usually yellow), below: { back, ink, soft, exit } for stations below the ground
   seat: 0x2f6fb5, escalator: 0xbfc6ca,                      // the usual benches, the sides of the escalators
   colors: { KJ31: { wall: 0x5d9d50, seat: 0x2f6fb5 } },      // one station that differs, by its code: walls, floor, ceiling below, benches
   // Above the ground:

@@ -62,8 +62,9 @@ export const PART = {
   exit0: [0, 0.8, 0.25, 1], exit1: [0.25, 0.8, 0.5, 1], exit2: [0.5, 0.8, 0.75, 1], exit3: [0.75, 0.8, 1, 1],
 };
 
-// back, ink, soft: the colours of the boards, their words and the small words, see src/stations/README.md.
-export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b9c0c8' } = {}) {
+// back, ink, soft: the colours of the boards, their words and the small words; exit: those of the exit boards, see
+// src/stations/README.md.
+export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b9c0c8', exit: { back: exitBack = '#f2c417', ink: exitInk = '#15181d' } = {} } = {}) {
   const W = 1024, H = 640, R = 128;
   const c = document.createElement('canvas');
   c.width = W;
@@ -139,16 +140,16 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
 
   st.exits.slice(0, 4).forEach((e, i) => {
     const ex = i * 256, y = R * 4;
-    g.fillStyle = '#f2c417';
+    g.fillStyle = exitBack;
     g.fillRect(ex, y, 256, R);
-    g.fillStyle = '#15181d';
+    g.fillStyle = exitInk;
     g.fillRect(ex + 18, y + 18, 92, 92);
-    g.fillStyle = '#f2c417';
+    g.fillStyle = exitBack;
     g.textAlign = 'center';
     g.font = `800 74px ${FONT}`;
     g.fillText(e.name, ex + 64, y + 68);
     g.textAlign = 'left';
-    g.fillStyle = '#15181d';
+    g.fillStyle = exitInk;
     g.font = `700 40px ${FONT}`;
     g.fillText('Exit', ex + 126, y + 44);
     g.font = `400 32px ${FONT}`;

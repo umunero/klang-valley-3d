@@ -282,7 +282,8 @@ export class Stations {
 
   *inside(s) {
     const { st } = s;
-    const map = stationSigns(st, this.network.lines, s.own?.file.signs);
+    const signed = s.own?.file.signs; // below the ground a file may want other colours, `below`
+    const map = stationSigns(st, this.network.lines, s.kind === 'under' && signed?.below ? { ...signed, ...signed.below } : signed);
     yield;
     s.inner.map = map;
     s.inner.material = signMaterial(map);
