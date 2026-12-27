@@ -19,6 +19,9 @@ const WALL = 0.14; // how thick its walls are
 const SLAB = 0.45; // and its floor
 const HEAD = 2.6; // so high people can walk below something
 const KERB = 1.1; // the low wall where stairs come up out of the ground
+// Only what looks away from the sun throws a shadow, and the shadows of sky.js are good to 0.28 m. The underside of these roofs lies 0.15 m over the
+// ceiling: the sun would shine in below it. So another one lies in the roof, so high over the first. Nobody sees it.
+const SHADE = 0.18;
 
 const deep = (leg) => leg.deep && leg.top === undefined;
 const looks = (passage) => passage.stations.map((st) => ownOf(st)?.file.walk).find(Boolean) ?? {};
@@ -173,7 +176,7 @@ function hull({ b }, leg, q, ground) {
   }
   const over = ring(leg, w + 0.25);
   b.use(q.roof ?? C.roof, KIND.ribs, { night: 0.06 }).face([...over].reverse().map(([u, v]) => [u, roof + 0.2, v]));
-  b.face(over.map(([u, v]) => [u, roof, v]));
+  for (const h of [roof, roof + SHADE]) b.face(over.map(([u, v]) => [u, h, v]));
   for (let i = 0; i < 4; i++) {
     const [p, r] = [over[i], over[(i + 1) % 4]];
     b.face([[r[0], roof, r[1]], [p[0], roof, p[1]], [p[0], roof + 0.2, p[1]], [r[0], roof + 0.2, r[1]]]);
@@ -205,6 +208,7 @@ function slope({ b }, leg, q, ground) {
     }
     b.use(q.roof ?? C.roof, KIND.ribs, { night: 0.06 });
     b.face([[p, top(p) + 0.2, w + 0.25], [r, top(r) + 0.2, w + 0.25], [r, top(r) + 0.2, -w - 0.25], [p, top(p) + 0.2, -w - 0.25]]);
+    b.face([[p, top(p) + SHADE, -w - 0.25], [r, top(r) + SHADE, -w - 0.25], [r, top(r) + SHADE, w + 0.25], [p, top(p) + SHADE, w + 0.25]]);
     for (const s of [-1, 1]) {
       const z = s * (w + 0.25), f = [[p, top(p), z], [r, top(r), z], [r, top(r) + 0.2, z], [p, top(p) + 0.2, z]];
       b.face(s > 0 ? f : f.reverse());

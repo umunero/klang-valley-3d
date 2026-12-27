@@ -95,6 +95,7 @@ export function* outside(t, leg, ground) {
   const level = (h, line) => line.map(([u, v]) => [u, h, v]), strip = (v, lo, hi, to) => { const [a, c] = reach(leg, v); return [[a, lo, v], [c, lo, v], [c, hi, v], [a, hi, v]]; };
   flat(b.use(CONCRETE, KIND.concrete, { night: 0.2 }), level(y - DEEP, ring(leg, w)), DOWN);
   flat(b.use(ROOF, KIND.ribs, { night: 0.06 }), level(top + CROWN, ring(leg, w)), UP);
+  flat(b, level(top + CROWN - 0.02, ring(leg, w)), DOWN); // never seen: it throws the shadow of the roof, see SHADE in src/transit/walks/rooms.js
   for (const s of [-1, 1]) {
     const to = [0, 0, s], [a, c] = reach(leg, s * half), [d, e] = reach(leg, s * w), ledge = (h) => [[a, h, s * half], [c, h, s * half], [e, h, s * w], [d, h, s * w]];
     b.use(WHITE, KIND.panel, dry);

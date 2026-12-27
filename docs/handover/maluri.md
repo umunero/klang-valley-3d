@@ -32,7 +32,7 @@ between them, and what both lead to.
 - **The house of Entrance C** (`link.js`): the L of the map (61 m along Jalan Cheras), a dark windowless wall with a white foot, mosaic panels, a glass
   pavilion at the south end where the covered way leaves. Solid all round, so nobody walks into it from the street.
 - **The hall of glass** in it, at the head of the long escalator (`glasshall.js`): one walks everywhere in it, and sees the street through the panes. From outside one sees its floor, ceiling and back wall.
-- **The covered way** (`bridge.js`): glass on both sides from the floor to the ceiling, white columns and grey posts, steel rails, a flat roof. By day the sun shines in.
+- **The covered way** (`bridge.js`): glass on both sides from the floor to the ceiling, white columns and grey posts, steel rails, a flat roof. It lies in the shade of that roof and of the LRT station. In the hall of glass the low sun shines in through the panes.
 - **AEON Maluri**, both wings (by a helper session, `aeon*.js`): the New Wing with its tower, X lattice and magenta name (glows at night), the Old Wing
   with its slots and doors, tactile paving and covered walkways from A, D and B.
 - **Sunway Velocity Mall** (`velocity*.js`): the south wall, the orange drum with the dome and the name, the hotel tower, the covered footway, the covered
@@ -64,6 +64,7 @@ between them, and what both lead to.
 | `shared/stations.js` (block `maluri`) | Exits, `hide` circles for the map buildings the file builds itself, `cut`, `drop` of the map's covered way, `style` of the malls, the link of the Velocity escalator. |
 | `tests/maluri.test.js` | The house (outline, solid, opening, triangles), the exits against the map, the roof of the LRT station (covers the platforms, hangs over the heads, no column over a stair). |
 | `tests/maluri-hall.test.js`, `tests/maluri-walk.test.js` | The hall of KG22 and the walk, as for Pasar Seni. |
+| `tests/roofs.test.js` | For all four ways on foot with raised pieces: the sun does not shine through their roofs, and never on the long escalator of Maluri, which lies in a house without windows. |
 | `tests/maluri-floor.test.js` | Where one can walk in that hall, step by step: from the trains to the streets only through the gates, to the LRT without them, and nothing stops people that they do not see. |
 
 ### The numbers of the walk
@@ -89,7 +90,7 @@ Run it again after a change in `solids`, the ground, the city tiles or the escal
 
 In the cloud, with `node` and a hidden Chrome without a graphics chip.
 
-- **`npm test`: 1,817 of 1,817 pass** on the branch joined with `main` (`2849aee`), **`npm run build` passes**.
+- **`npm test`: 1,823 of 1,823 pass** on the branch joined with `main` (`2849aee`), **`npm run build` passes**.
 - **The ticket hall** was compared with a photo of KL Walk Guide (the gates in the north, on the way out) from the same spot and with the same lens: the camera of the photo was worked out from the columns,
   the machines and the tiles. Columns, machines, office, counter, lamps and the sign lie where they lie there.
 - **Pictures** of all rooms and ways of both stations by day and by night on "high", those of the way and the LRT station also on "lowest". The hall of glass, the covered way and the roof of the LRT station were

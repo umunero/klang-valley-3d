@@ -70,6 +70,7 @@ below ground (Tun Razak Exchange, Titiwangsa and others) `plan.js` needs more. T
 
 **A hall on the way, or panes of glass on both sides** (since 27 December 2026, Maluri): `box` on a level piece in `src/transit/walks/<place>.js` lets people walk farther than the piece is wide, and `room` in the
 station's file draws all of its inside, see `src/stations/maluri/glasshall.js` and `bridge.js`. Rooms of a way on foot above the ground lie in the sharp shadow of the sun, so its light falls in through the panes.
+For that their roofs have a hidden surface that looks down (`SHADE` in `rooms.js`): before, the sun shone through them, as jagged patches on the walls at KL Sentral, for example. `tests/roofs.test.js` looks at all of them.
 
 ### Good to know
 

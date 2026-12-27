@@ -193,6 +193,8 @@ of the way, by its `id`:
   parts, `from` and `to` are the heights of the one that is wanted: draw each thing in one of them only.
 - `*shell(t, leg, ground)`: its outside. `yield* t.usual()` draws the usual one. `outline: false`: it brings its own walls for people in the
   street (`t.wall`).
+  **Only what looks away from the sun throws a shadow.** So a roof needs a surface that looks down, too, 0.32 m or more over the ceiling, and a house without windows walls that look inwards. Nobody sees
+  them. Without them the sun shines through (`tests/roofs.test.js`). Example: `maluri/link.js`.
 - `*room(t, leg)`: draws the whole inside of a level piece in place of the usual floor, walls and ceiling. It also brings the walls for people (`t.wall`) and what closes the
   piece where the next one is narrower. Examples: the covered way and the hall of glass at Maluri (`maluri/bridge.js`, `maluri/glasshall.js`).
 

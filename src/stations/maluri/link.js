@@ -102,6 +102,21 @@ export function* house(t, leg, ground) {
   const lid = (corners, y, colour, kind) => flat(b.use(colour, kind, { night: 0.3 }), corners.map((p) => { const [u, v] = loc(p); return [u, y, v]; }), [0, 1, 0]);
   lid([[0, 0], [0, NARROW], [STEP, NARROW], [STEP, 0]], hi, TOP, KIND.concrete);
   lid([[STEP, 0], [STEP, WIDE], [TOWER, WIDE], [TOWER, 0]], roofAt(CROWN), TOP, KIND.concrete);
+  // The sun must not shine through this closed part. Only what looks away from it throws a shadow, so the walls and roofs have an inner side, 3 cm behind
+  // the outer one. Nobody sees it. It goes down to where the escalator is drawn with the city. Weak devices draw no shadows.
+  if (!plain) {
+    const root = Math.min(low, leg.top) - 1, peak = roofAt(CROWN), hidden = b.use(DARK, KIND.paint);
+    const inner = (w, s0, s1, y0, y1) => flat(hidden, w.quad(s0, s1, y0, y1, -0.03), w.dir.map((k) => -k));
+    for (const w of [nnw, side]) inner(w, 0, w.long, root, hi);
+    inner(road, 0, STEP, root, hi);
+    inner(road, STEP, TOWER, root, peak);
+    inner(step, 0, step.long, root, peak);
+    inner(crown, 0, crown.long, hi, peak);
+    inner(end, 0, end.long, pavilion, peak);
+    inner(tower, 0, TOWER - start, head, peak);
+    inner(tower, TOWER - start, tower.long, root, peak);
+    for (const [a0, a1, c1, y] of [[0, STEP, NARROW, hi], [STEP, TOWER, WIDE, peak]]) flat(hidden, [[a0, 0], [a0, c1], [a1, c1], [a1, 0]].map((p) => { const [u, v] = loc(p); return [u, y - 0.03, v]; }), [0, -1, 0]);
+  }
 
   // ---- the hall of glass ----
   // Panes in a grid of dark steel over a foot of mosaic, and what is below the floor of the hall is dark.
@@ -154,6 +169,7 @@ export function* house(t, leg, ground) {
   flat(b, ring(under), [0, -1, 0]);
   flat(b, [[start - back, back], [TOWER, back], [TOWER, WIDE + 0.13], [start - back, WIDE + 0.13]].map((p) => { const [u, v] = loc(p); return [u, under, v]; }), [0, -1, 0]);
   flat(b.use(0xd9dddf, KIND.ribs, { night: 0.06 }), ring(pavilion), [0, 1, 0]);
+  if (!plain) flat(b, ring(pavilion - 0.02), [0, -1, 0]); // for the shadow, as above: the one below lies too near to the ceiling
   b.use(0xc6cbce, KIND.panel, { night: 0.3 });
   for (let i = 0; i < 3; i++) {
     const [p, q] = [loc(edge[i]), loc(edge[i + 1])], out = [(p[0] + q[0]) / 2 - mu, 0, (p[1] + q[1]) / 2 - mv];
