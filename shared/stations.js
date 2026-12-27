@@ -19,6 +19,8 @@
 // halls: a raised station whose ticket hall is longer or shorter than the usual 42 m, by its code: [from, to] along the platforms, in metres
 // from the middle. The file of the station says what stands in it (`inside`), see src/stations/README.md.
 // steel: raised footpaths that the file of the station draws itself, [x, z, radius]. Their floor and walls to walk on stay.
+// covered: footbridges and walks of the map that have a roof in reality, [x, z, radius]: raised footpaths that lie in the circle
+// with all their points get a roof on posts over their rails (not the `own` ones of a file, and nothing on the ground).
 // tall: how high buildings really are, by the middle of their corners: [x, z, radius, metres].
 // corners: puts a corner of a building somewhere else: [x, z] becomes [x, z]. Without a second place it is taken out, so that a notch becomes a straight wall.
 // A corner of the map counts when it is within 0.2 m of the first place.
@@ -27,6 +29,7 @@
 // through: where a way on foot leads through buildings of the map: [x, z, x, z, half its width, height of its floor and of its roof in the world]. They are
 // cut open there, see through.js.
 // paved: squares that the map lacks, each with its corners.
+// brick: the same for ground that is paved with red brick, painted into the ground: it needs no triangles.
 // floors: ground that the file of the station lays itself, each with its corners, none of them bent inwards. The streets and footpaths of the map are
 // not drawn there (from high up they would show through the slabs), but everybody can still walk there and the guide knows them.
 
@@ -154,6 +157,8 @@ export const SITES = [
   },
   {
     id: 'abdullahhukum', codes: ['KJ17'],
+    // The footbridge to the north-west is covered (OpenStreetMap way 610108966).
+    covered: [-4312, 4261, 25],
     // Entrances as in OpenStreetMap (25 December 2026): on the side of Jalan Bangsar, 12.8 and 45.6 m along the platforms. The first one moves
     // to 16 m, behind the stairs to the platform; the second is beyond the hall, so a gallery leads there. Both go down along the front.
     exits: { KJ17: [{ name: 'A', u: 16.05, side: -1, out: 6, dir: -1 }, { name: 'B', u: 45.6, side: -1, out: 6, dir: -1 }] },
@@ -179,6 +184,8 @@ export const SITES = [
   },
   {
     id: 'bandarutama', codes: ['KG09'],
+    // The walkway along the west side is covered (OpenStreetMap way 825111127).
+    covered: [-10338, 1272, 95],
     // Entrances as in OpenStreetMap (25 December 2026): B 64 m beyond the middle of the platforms, where the covered link to 1 Utama begins, and
     // A at the head of the Parking Link Bridge to 1 Powerhouse, 53 m the other way (OpenStreetMap puts its node at the far end of that bridge,
     // 105 m away: a gallery cannot reach so far). Both go down on the side of the lane; the other side lies on the Lebuhraya Damansara-Puchong.
@@ -533,7 +540,12 @@ export function mend(tile, sites = SITES) {
     }
     if (site.steel) {
       const [x, z, r] = site.steel;
-      for (const e of tile.roads) e.steel = !!e.own || ((e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r));
+      // Adds: a second circle leaves the footbridges of the first one as they are.
+      for (const e of tile.roads) e.steel ||= (e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r);
+    }
+    if (site.covered) {
+      const [x, z, r] = site.covered;
+      for (const e of tile.roads) e.roofed ||= !e.own && (e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 2 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r);
     }
     if (site.town) {
       for (const e of tile.roads) for (let i = 0; i < e.n && !e.town; i++) e.town = Math.hypot(ox + e.pts[i * 2] - site.town[0], oz + e.pts[i * 2 + 1] - site.town[1]) < site.town[2];
@@ -544,6 +556,7 @@ export function mend(tile, sites = SITES) {
     };
     const local = (ring) => Float32Array.from(ring.flatMap(([x, z]) => [x - ox, z - oz]));
     for (const ring of site.paved?.filter(touches) ?? []) tile.areas.push({ kind: AREA.plaza, rings: [local(ring)] });
+    for (const ring of site.brick?.filter(touches) ?? []) tile.areas.push({ kind: AREA.plaza, brick: true, rings: [local(ring)] });
     for (const ring of site.floors?.filter(touches) ?? []) (tile.floors ??= []).push(local(ring));
   }
   return tile;

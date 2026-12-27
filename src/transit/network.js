@@ -93,6 +93,7 @@ export class Network {
       if (!this.hubs.has(st.hub)) this.hubs.set(st.hub, []);
       this.hubs.get(st.hub).push(st);
     }
+    for (const group of this.hubs.values()) if (group.length > 1) for (const st of group) st.hubbed = true; // one can change to another station
     for (const line of this.lines) {
       line.stops = [0, 1].map((d) =>
         this.stations

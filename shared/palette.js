@@ -11,7 +11,7 @@ export const GROUND = byKind({
   pitch: '#658647', court: '#4f8090', play: '#c08c5c', pool: '#4db4cb', apron: '#b2b1ab', runway: '#6d6e71',
 });
 
-export const EARTH = { city: '#918f89', open: '#818a5d', river: '#7d7a5e', road: '#4a4b4d', path: '#b3aa9b', verge: '#7f8a58', kerb: '#c4bdb0' };
+export const EARTH = { city: '#918f89', open: '#818a5d', river: '#7d7a5e', road: '#4a4b4d', path: '#b3aa9b', verge: '#7f8a58', kerb: '#c4bdb0', brick: '#a4654d' };
 
 // The map is dark so the train lines stand out.
 export const MAP = {

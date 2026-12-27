@@ -262,7 +262,7 @@ test('at PY15 the street is level with the hall: the name board over the exit ha
   const s = built('PY15', undefined, putrajaya), { hall } = s.L, { shape, drop } = s.exits[0];
   assert.ok(drop <= 0.4 && shape.step[0] === 0, 'a level way out along the hall, as this test expects');
   const v = shape.top[1] + shape.step[1] * (shape.run + 0.36 - 0.08); // the middle of the bar, 8 cm behind the board
-  const frame = painted(s, 0x2b2f33, 'outer').filter(([, , w]) => Math.abs(w - v) < 0.1);
+  const frame = painted(s, 0x2b2f33, 'inner').filter(([, , w]) => Math.abs(w - v) < 0.1);
   assert.ok(frame.length >= 16, `${frame.length} corners of the bar and the posts`);
   const [us, ys] = [frame.map((p) => p[0]), frame.map((p) => p[1])];
   assert.ok(Math.min(...us) <= -1.95 && Math.max(...us) >= 1.95, 'wider than the board (3.6 m)');

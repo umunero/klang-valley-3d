@@ -71,7 +71,11 @@ export class Stations {
     const { terrain } = this.world;
     const s = { st, L, id: st.id, name: st.name, x: st.x, z: st.z, kind: st.kind, lines: [...new Set(st.stops.map((q) => q.l))].map((l) => this.network.lines[l]) };
     s.own = ownOf(st); // what only this station has, see src/stations/README.md
+    // Colours of walls and seats for this station alone, from a file that is for several (`colors`, by the code of the station)
+    s.tint = Object.values(st.codes).map((c) => s.own?.file.colors?.[c]).find(Boolean) ?? null;
+    s.tinted = s.tint && { ...s.own.file.room, ...s.tint };
     s.passage = this.passages.get(st.id) ?? null;
+    s.others = this.network.hubs.get(st.hub)?.filter((o) => o !== st) ?? []; // the other stations to change to, on foot
     s.style = s.lines[0].id;
     s.vault = ['KG', 'PY', 'SA', 'MR'].includes(s.style);
     s.color = parseInt(s.lines[0].color.slice(1), 16);
@@ -120,6 +124,8 @@ export class Stations {
       }
       this.tracks.keepClear(...toWorld(st, Math.min(-L.long, L.hall.u0), m), ...toWorld(st, Math.max(L.long, L.hall.u1), m), L.v1 - L.v0 + CROWN * 2);
     }
+    // The circle round it, in which what people bump into is looked up, holds all rooms of its hall below ground, see stations/hall.js.
+    for (const [u0, u1, v0, v1] of s.own?.file.hall?.rooms ?? []) for (const [u, v] of [[u0, v0], [u0, v1], [u1, v0], [u1, v1]]) r = Math.max(r, Math.hypot(u, v));
     s.r = r;
     s.rooms = new Rooms([st], roomsOf(s));
     if (s.passage?.stations[1]) { // of a way through a single station nothing is drawn: it builds its rooms itself
@@ -242,8 +248,16 @@ export class Stations {
     const { st, L } = s, { terrain } = this.world, mine = s.own?.file.shell ?? {}; // what the station builds itself
     const b = new Build(), g = new Build(), signs = new Signs(), walls = [], thins = [];
     b.move = g.move = this.frame(st);
+    // Which station this is, for a file that is for several: its code (that of the file's own line), its name, and boards with the
+    // pictures of the station (`station.signs.add(corners, station.part('name'))`), which are only painted when a file hangs one up.
+    let named = null;
+    const file = s.own?.file ?? {}, codes = Object.values(st.codes);
+    const station = {
+      code: codes.find((c) => file.codes?.includes(c)) ?? file.lines?.map((id) => st.codes[id]).find(Boolean) ?? codes[0],
+      codes, name: st.name, get signs() { return (named ??= new Signs()); }, part: (name) => PART[name],
+    };
     const tools = {
-      b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, posts: evenly(s), color: s.color,
+      station, b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, posts: evenly(s), roofs: roofs(s), color: s.color,
       wall: (u0, v0, u1, v1, lo, hi) => walls.push(...toWorld(st, u0, v0), ...toWorld(st, u1, v1), st.y + lo, st.y + hi),
       // A post on a platform, half: half as thick as it is. People walk around it, see `thin` in solids.js.
       post(u, v, half, foot = FLOOR) {
@@ -252,7 +266,7 @@ export class Stations {
       ground: (u, v) => terrain.at(...toWorld(st, u, v)) - st.y,
     };
     const usual = {
-      roof: () => (s.vault ? vaultRoof(b, s) : wingRoof(b, s, tools.post)),
+      roof: () => (s.vault ? vaultRoof(b, s, mine.vault) : wingRoof(b, s, tools.post)),
       deck: () => hallShell(b, s),
       legs: () => legs(tools, s),
       ways: () => waysShell(b, s, b.move),
@@ -280,13 +294,19 @@ export class Stations {
     if (s.passage) yield* drawn(s.passage).shell(b, s, s.passage, terrain, { g, signs, walls, part: s.own?.part, plain: this.quality.plain });
     this.put(s, 'outer', yield* meshing(b, this.solid), this.open);
     if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
+    if (named?.idx.length) {
+      s.outer.map = stationSigns(st, this.network.lines, file.signs);
+      s.outer.material = signMaterial(s.outer.map);
+      this.put(s, 'outer', named.mesh(s.outer.material), this.open, false);
+    }
     if (g.idx.length) this.put(s, 'outer', yield* meshing(g, this.glass), this.open, false).renderOrder = 5;
     if (walls.length || thins.length) s.outer.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, [], [], [], thins));
   }
 
   *inside(s) {
     const { st } = s;
-    const map = stationSigns(st, this.network.lines, s.own?.file.signs);
+    const signed = s.own?.file.signs; // below the ground a file may want other colours, `below`
+    const map = stationSigns(st, this.network.lines, s.kind === 'under' && signed?.below ? { ...signed, ...signed.below } : signed);
     yield;
     s.inner.map = map;
     s.inner.material = signMaterial(map);
@@ -388,7 +408,9 @@ export class Stations {
   platformDoors(s, group) {
     const under = s.kind === 'under';
     if (s.style === 'KT' || (!under && !['KG', 'PY'].includes(s.style))) return;
-    const { leaf } = roomOf(s) ?? {}, shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : under ? this.leaves.full : this.leaves.half;
+    const { leaf } = roomOf(s) ?? {}, color = (under ? roomOf(s)?.screens : s.own?.file.platform?.doors)?.leaf; // of the frames of the doors
+    const usual = under ? this.leaves.full : this.leaves.half;
+    const shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : color === undefined ? usual : (under ? (s.own.paintedBelow ??= leafShape(2.25, color)) : (s.own.painted ??= leafShape(1.32, color)));
     s.gates = s.edges.filter((e) => e.stops.length).map((e) => {
       const n = e.doors.length;
       const rows = new Float32Array(n * 4);
@@ -769,7 +791,7 @@ export class Stations {
 // Masjid Jamek has rooms of its own. All other ways on foot are drawn from the pieces of their plan.
 const drawn = ({ plan }) => (plan.legs ? walks : jamek);
 // What the file of a station gives for its rooms below ground. A raised station beside it can have the same file, and has nothing of that.
-const roomOf = (s) => (s.kind === 'under' ? s.own?.file.room : undefined);
+const roomOf = (s) => (s.kind === 'under' ? s.tinted ?? s.own?.file.room : undefined);
 
 // ---------- parts of a station above the ground ----------
 
@@ -852,10 +874,12 @@ function footing({ L }, platform, u) {
 }
 // The even places. A file that draws the roof itself gets them, and looks after the stairs on its own, with onFloor() and pastHead().
 const evenly = (s) => (s.vault ? [] : roofs(s).flatMap((q) => q.posts)); // a vault stands beside the platforms
-// Where the posts are, for what has to keep clear of them.
+// Where the posts are, for what has to keep clear of them. A file that stands posts of its own says where with `shell.posts`:
+// places along the platforms, or a function of the sizes of the station that gives them.
 const postsOf = (s) => {
-  const own = !!s.own?.file.shell?.roof;
-  return [...new Set(s.L.platforms.flatMap((p, i) => evenly(s).map((u) => (own && p.edges.some((v) => v < 0) ? u : footing(s, i, u)))))].sort((a, b) => a - b);
+  const own = !!s.own?.file.shell?.roof, more = s.own?.file.shell?.posts ?? [];
+  const usual = s.L.platforms.flatMap((p, i) => evenly(s).map((u) => (own && p.edges.some((v) => v < 0) ? u : footing(s, i, u))));
+  return [...new Set([...usual, ...(typeof more === 'function' ? more(s.L) : more)])].sort((a, b) => a - b);
 };
 
 // Curved roofs over each platform, held by a row of posts.
@@ -933,7 +957,8 @@ function* wingRoof(b, s, solid) {
 }
 
 // One big vault over tracks and platforms, as on the MRT.
-function* vaultRoof(b, s) {
+// colors: of a vault, what a file gives with `shell.vault`: the tin outside, its pale inside, the steel, the slats at the sides.
+function* vaultRoof(b, s, { outside = C.roof, inside = 0xe9e6df, steel = C.steel, slats = 0xc7cccd } = {}) {
   const { L } = s;
   const parts = s.kind === 'high' ? [[-L.long, L.long]] : [[-L.long, -roofFrom(L)], [roofFrom(L), L.long]];
   const w0 = L.v0 - 1.1, w1 = L.v1 + 1.1, m = (w0 + w1) / 2, half = (w1 - w0) / 2;
@@ -950,9 +975,9 @@ function* vaultRoof(b, s) {
     let len = [0];
     for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(inner[0][k][1] - inner[0][k - 1][1], inner[0][k][2] - inner[0][k - 1][2]));
     const uvs = (r, k) => [[us[r - 1], len[k]], [us[r - 1], len[k + 1]], [us[r], len[k + 1]], [us[r], len[k]]];
-    b.use(C.roof, KIND.ribs, { night: 0.05 }).skin(outer, { closed: false, uvs });
-    b.use(0xe9e6df, KIND.ribs, { night: 0.55 }).skin([...inner].reverse(), { closed: false, uvs: (r, k) => uvs(us.length - r, k) });
-    b.use(C.steel, 0, { night: 0.3 });
+    b.use(outside, KIND.ribs, { night: 0.05 }).skin(outer, { closed: false, uvs });
+    b.use(inside, KIND.ribs, { night: 0.55 }).skin([...inner].reverse(), { closed: false, uvs: (r, k) => uvs(us.length - r, k) });
+    b.use(steel, 0, { night: 0.3 });
     for (const [r, flip] of [[0, false], [us.length - 1, true]]) {
       for (let k = 0; k < N; k++) {
         const q = [inner[r][k], inner[r][k + 1], outer[r][k + 1], outer[r][k]];
@@ -963,14 +988,14 @@ function* vaultRoof(b, s) {
     for (const u of range(from + 0.5, to - 0.5, 8)) {
       yield;
       const r = arch(u, -0.12);
-      b.use(C.steel, 0, { night: 0.35 });
+      b.use(steel, 0, { night: 0.35 });
       for (let k = 0; k < N; k++) b.beam(r[k], r[k + 1], 0.16, 0.26);
       for (const k of [-1, 1]) {
         const z = k < 0 ? L.v0 : L.v1;
         b.beam([u, -0.9, z - k * 0.1], [u, base + 0.1, m + k * half], 0.24, 0.34);
       }
     }
-    b.use(0xc7cccd, KIND.louver, { night: 0.3 });
+    b.use(slats, KIND.louver, { night: 0.3 });
     for (const k of [-1, 1]) {
       const z0 = (k < 0 ? L.v0 : L.v1) + k * 0.62, z1 = m + k * half;
       const q = [[from, base - 1.0, z0], [to, base - 1.0, z0], [to, base + 0.15, z1], [from, base + 0.15, z1]];
@@ -985,7 +1010,7 @@ function* vaultRoof(b, s) {
         for (const z of lamps) b.box(u, u + 2.4, FLOOR + 3.3, FLOOR + 3.36, z - 0.08, z + 0.08);
       }
     }
-    b.use(C.steel, 0, { night: 0.4 });
+    b.use(steel, 0, { night: 0.4 });
     for (const p of L.platforms) {
       yield;
       for (const u of range(from + 4, to - 4, 16)) {
@@ -1283,7 +1308,7 @@ function hanging(t, part, [x, y, z], w, h, axis, list = t.signs, { over = null, 
 function bench(t, x, y, z, along = 'x', wide = 1.9) {
   const { b } = t;
   const box = (x0, x1, y0, y1, z0, z1, f) => (along === 'x' ? b.box(x + x0, x + x1, y + y0, y + y1, z + z0, z + z1, f) : b.box(x + z0, x + z1, y + y0, y + y1, z + x0, z + x1, f));
-  b.use(t.s?.own?.file.seat ?? C.seat, KIND.steel, { night: 0.7 });
+  b.use(t.s?.tint?.seat ?? t.s?.own?.file.seat ?? C.seat, KIND.steel, { night: 0.7 });
   const n = Math.round(wide / 0.48);
   for (let i = 0; i < n; i++) {
     const p = -wide / 2 + (i * wide) / n;
@@ -1380,7 +1405,7 @@ function* platformInside(t) {
         for (const [e, f] of [[0, p.a], [1, p.b]]) {
           if (p.edges[e] < 0) continue;
           const doors = s.edges.find((q) => q.platform === i && q.track === p.edges[e])?.doors ?? [];
-          screen(t, u0, u1, f, doors, e ? 1 : -1, 1.32);
+          screen(t, u0, u1, f, doors, e ? 1 : -1, 1.32, FLOOR, look.doors);
         }
       }
     }
@@ -1403,7 +1428,8 @@ function* platformInside(t) {
       let n = i * 3;
       for (const place of look.stands === undefined ? range(from + 5, to - 5, 9) : []) {
         if (!clear(place, 2)) continue;
-        const u = n % 3 !== 1 && !s.own?.file.shell?.roof && postsOf(s).some((q) => Math.abs(q - place) < 0.75) ? place + 1.1 : place; // no post of the usual roof before a poster
+        const post = n % 3 !== 1 && (!s.own?.file.shell?.roof || s.own.file.shell.posts) ? postsOf(s).find((q) => Math.abs(q - place) < 0.75) : undefined; // no post of the usual roof before a poster
+        const u = post === undefined ? place : Math.max(place + 1.1, post + 0.7); // the post and half the poster are 0.6 m wide
         const f = k > 0 ? 'Z' : 'z';
         if (n % 3 === 1) {
           b.use(0x1b1e22, 0, { night: 0.3 }).box(u - 2.14, u + 2.14, FLOOR + 1.38, FLOOR + 2.08, z - 0.045, z + 0.045); // the sides of the posts are at 0.03 and 0.04
@@ -1412,7 +1438,8 @@ function* platformInside(t) {
         else {
           b.use(0x2a2e33).box(u - 0.55, u + 0.55, FLOOR + 1.2, FLOOR + 3.02, z - 0.04, z + 0.04);
           sign(t, t.ads, poster(n + st.id), [u, FLOOR + 1.25, z + k * 0.05], 0.88, 1.72, f);
-          bench(t, u + (arrive(u + 2.6) ? -2.6 : 2.6), FLOOR, back + k * 0.55);
+          const seat = u + (arrive(u + 2.6) ? -2.6 : 2.6);
+          if (!(s.own?.file.shell?.posts && postsOf(s).some((q) => Math.abs(q - seat) < 1.35))) bench(t, seat, FLOOR, back + k * 0.55);
         }
         n++;
       }
@@ -1423,6 +1450,7 @@ function* platformInside(t) {
       let n = st.id;
       for (const u of look.stands === undefined ? range(from + 6, to - 6, 8) : []) {
         if (busy.some(([x, y]) => u > x - 4 && u < y + 4)) continue; // the place before the stairs stays free
+        if (s.own?.file.shell?.posts && postsOf(s).some((q) => Math.abs(q - u) < 1.35)) continue; // a post of the file stands there
         if (n % 2) bench(t, u, FLOOR, m(u), 'z', 1.9);
         else {
           b.use(0x2a2e33, 0, { night: 0.4 }).box(u - 0.09, u + 0.09, FLOOR, FLOOR + 2.1, m(u) - 0.55, m(u) + 0.55);
@@ -1531,8 +1559,9 @@ function side(t, x0, x1, y0, y1, z, at = (x, q) => [x, q]) {
 }
 
 // Glass screens along the platform edge between two places, leaving the doorways open. look: the colour of their frames, and
-// what hangs on the glass between the doors: names of boards, or true for the adverts of the game.
-function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, ads = null } = {}) {
+// what hangs on the glass between the doors: names of boards, or true for the adverts of the game. rail: the bar on top, if it differs
+// from the rest.
+function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, rail = frame, ads = null } = {}) {
   const { b, g } = t;
   const W = 0.98; // half of a doorway
   let from = u0;
@@ -1546,8 +1575,10 @@ function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, 
   for (const [x, c] of parts) {
     const za = f(x) - side * 0.1, zb = f(c) - side * 0.1;
     b.use(frame, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
-    for (const [q, z] of [[x + 0.06, za], [c - 0.06, zb]]) b.box(q - 0.06, q + 0.06, y, y + high, z - 0.07, z + 0.07, 'xXYzZ');
+    for (const [q, z] of [[x + 0.06, za], [c - 0.06, zb]]) b.box(q - 0.06, q + 0.06, y, y + high - (rail === frame ? 0 : 0.006), z - 0.07, z + 0.07, 'xXYzZ'); // two colours in one plane would flicker
+    b.use(rail, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
     b.beam([x, y + high - 0.05, za], [c, y + high - 0.05, zb], 0.12, 0.1);
+    b.use(frame, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
     b.beam([x, y + 0.12, za], [c, y + 0.12, zb], 0.12, 0.24);
     g.use(C.glass, KIND.glass, { glow: 0.03, lit: t.lit ?? 0 }).face([[x, y + 0.24, za], [c, y + 0.24, zb], [c, y + high - 0.1, zb], [x, y + high - 0.1, za]]);
     if (ads) adverts(t, ads, x + 0.14, c - 0.14, (q) => za + ((zb - za) * (q - x)) / (c - x) - side * 0.03, side, y + 0.3, high - 0.46);
@@ -1592,7 +1623,7 @@ function* hallInside(t) {
       const [u0, u1] = [cuts[i - 1], cuts[i]], mid = (u0 + u1) / 2;
       const open = holes.filter((h) => mid > h.x[0] && mid < h.x[1]).sort((p, q) => p.z[0] - q.z[0]);
       let z = L.v0;
-      b.use(color, KIND.panel, { night: 0.62 });
+      b.use(color, KIND.panel, { night: 0.62, lit: look.ceilingLight ?? 0 });
       for (const h of open) {
         if (h.z[0] > z + 0.02) b.face([[u0, top, z], [u1, top, z], [u1, top, h.z[0]], [u0, top, h.z[0]]]);
         z = h.z[1];
@@ -1850,6 +1881,16 @@ function walkwayInside(t, e, frame) {
   over(low + more, PART.front);
   if (only) over(low, PART[`dir${only.stops[0].d}`]);
   b.move = turn;
+  // Where the street is level with the hall there are no walls nor roof of stairs beside the name board: a bar behind it and a post
+  // at each end carry it.
+  if (drop <= 0.4) {
+    b.use(0x2b2f33, KIND.steel, { night: 0.5 }).box(run + 0.22, run + 0.34, low - 0.03, low + more + 0.5, -w - 0.36, w + 0.36);
+    for (const k of [-1, 1]) {
+      b.box(run + 0.22, run + 0.34, g - 0.3, low - 0.03, k * (w + 0.24), k * (w + 0.36), 'xXzZ');
+      const a = local(run + 0.22, 0, k * (w + 0.3)), c = local(run + 0.34, 0, k * (w + 0.3));
+      t.wall(a[0], a[2], c[0], c[2], g - 0.3, low);
+    }
+  }
   b.use(C.frame, KIND.steel, { night: 0.5 }).box(run + 0.5, run + 0.62, g - 0.3, g + 3.2, w + 0.6, w + 0.72);
   b.move = frame;
   for (const [x, k] of [[run + 0.64, 1], [run + 0.48, -1]]) signs.add([p(x, g + 2.6, w + 0.66 + k * 0.56), p(x, g + 2.6, w + 0.66 - k * 0.56), p(x, g + 3.16, w + 0.66 - k * 0.56), p(x, g + 3.16, w + 0.66 + k * 0.56)], PART[`exit${i}`]);
@@ -2085,12 +2126,12 @@ function leafOf(draw, plain) {
   return { solid: geometryOf(b), glass: geometryOf(g) };
 }
 
-function leafShape(high) {
+function leafShape(high, color = 0x3a4046) {
   const b = new Build(), g = new Build();
   for (const k of [-1, 1]) {
     b.more = g.more = [k * 0.94, 0, 0, 0];
     const x0 = k < 0 ? -0.97 : 0.01, x1 = k < 0 ? -0.01 : 0.97;
-    b.use(0x3a4046, KIND.steel, { night: 0.6, lit: high > 2 ? 0.6 : 0 });
+    b.use(color, KIND.steel, { night: 0.6, lit: high > 2 ? 0.6 : 0 });
     b.box(x0, x0 + 0.05, 0.02, high, -0.02, 0.02).box(x1 - 0.05, x1, 0.02, high, -0.02, 0.02);
     b.box(x0, x1, high - 0.07, high, -0.02, 0.02).box(x0, x1, 0.02, 0.14, -0.02, 0.02);
     g.use(C.glass, KIND.glass, { glow: 0.04, lit: high > 2 ? 0.6 : 0 }).face([[x0 + 0.05, 0.14, 0], [x1 - 0.05, 0.14, 0], [x1 - 0.05, high - 0.07, 0], [x0 + 0.05, high - 0.07, 0]]);

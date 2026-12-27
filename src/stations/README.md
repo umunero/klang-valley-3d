@@ -14,7 +14,7 @@ built. So a file has to load in Node, and after a change of these five the runni
 goes into a folder, or into the two lists of helpers: `vite.config.js` and both files in `files/`.
 
 **1. What the map has wrong** goes into `SITES` in `shared/stations.js`: the codes of the stations, the real exits, buildings
-and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), corners of houses that are wrong (`corners`), ground that the file lays itself (`floors`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`). The comment at the top
+and steps to leave out, bridges the map lacks, paved ground (`paved`, or `brick` for red brick), a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), corners of houses that are wrong (`corners`), ground that the file lays itself (`floors`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`), footbridges and walks of the map that have a roof (`covered`). The comment at the top
 explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here.
 
 **2. The file** exports all of this; leave out what the station does not need:
@@ -34,7 +34,11 @@ export default {
   entrances: { stone: 0x2d2e31, A: { w: 2.2, build(t) {} } }, // by the name of the exit; w: half the width
   room: { wall: 0x9c1510, floor: 0xc9c7c2, ceiling: 0x25272b, thick: 0.13, *build(t, { p, F, R, end, level }) {} },
   hall: { y: 16.2, high: 4, look: {}, rooms: [], wells: [], exits: [], corners: [], gates: [], shops: [], boards: [], marks: [], *more(t, { F, R }) {} },
+  signs: { back: '#17305e', ink: '#fff', soft: '#c3d0e6',                 // the boards of the station
+    exit: { back: '#f2c417', ink: '#15181d' }, below: {},                 // exit boards; below: other colours for stations below the ground
+    words: { Kajang: { to: 'Kajang', small: 'via Bukit Bintang' } } },    // on the boards that say where the trains go, by the end of the line
   seat: 0x33363b,                    // colour of the benches
+  colors: { PY20: { wall: 0x5d9d50, seat: 0xcaa56b } }, // in a file for several stations: this one's walls behind the platform, floor, ceiling, benches
   escalator: 0x1c9aa0,               // colour of the sides of the escalators
   // Raised stations: more doors in the ticket hall, for bridges.
   doors: [{ u: -18.4, side: 1, board: 'mall' }],
@@ -130,10 +134,17 @@ one, for a station that only adds something to it.
   ceiling of the hall 2.05 below them, its floor 5.4 (on the ground: 6.9 above, half-sunken: 5.45 above).
 - `t` has more here: `L` (all sizes, see `stationLayout()` in `shared/station.js`), `exits` (each with its `shape`), `galleries`
   as `{ u0, u1, v, exits }` (from the end of the hall to the farthest bridge, and their middle across), `columns` as
-  `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `color` of the line,
+  `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `roofs` (each roof over the platforms
+  as `{ from, to, posts }`), `color` of the line,
   `ground(along, across)`. `wall` takes the same places: columns need one, or people walk through them.
+  `station` says which station it is, for a file that is for several: `code` (that of the file's line), `codes`, `name`, and
+  its boards with the name: `station.signs.add(corners, station.part('name'))`.
 - Two faces in one place flicker while one walks past them: put one 1 cm before the other. `tests/flicker.test.js` finds such places at all stations and
   says where (along, up, across).
+- At the lines with a vault (Kajang, Putrajaya, Shah Alam, Monorail), `shell.vault: { outside, inside, steel, slats }` gives the
+  usual roof other colours.
+- A `shell` with posts of its own names their places along the platforms in `posts` (a list, or a function of `L`): seats,
+  boards and adverts keep clear of them. This also counts where the roof is a vault.
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
 
 **The look of a line**: stations without a file here get it from [lines/](lines/README.md). The keys for the ticket hall and the platforms
@@ -231,7 +242,7 @@ All pieces of `parts.js` work there. Whatever stands in the way needs a `t.wall`
 find that.
 
 **`parts.js`** has pieces for all stations: `crystal` (glass entrance), `pylon`, `signpost`, `tactile` (yellow paving),
-`busStop`, `motorbikes`, `stall`, `shopSign` (the name of a shop), `covered` (roof over a bridge), `clad` (a new front for a building), `nameOn` (a name on a
+`busStop`, `motorbikes`, `stall`, `shopSign` (the name of a shop), `covered` (roof over a bridge), `coveredLinks` and `linkPiers` (a covered bridge of straight pieces on the `links` of a station, with its end wall, board and piers, as at Abdullah Hukum and Bandar Utama), `clad` (a new front for a building), `nameOn` (a name on a
 wall), `gates` and `sides` (a row of ticket gates and its closed ends), `travelator` (one walks over it), and `standing`, which turns a piece.
 
 `tests/hall.test.js` walks through the hall with the guide. **Afterwards** `tests/stations.test.js` checks every file: not too heavy, less on weak devices, boards without overlaps. Add

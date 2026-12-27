@@ -12,7 +12,7 @@ import { UP, flat, front, mix } from '../world/fronts.js';
 import { kiosk } from './hall/fittings.js';
 import { shutter } from './hall/wallside.js';
 import { columns, guide, together } from './lines/parts.js';
-import { busStop, standing } from './parts.js';
+import { busStop, coveredLinks, linkPiers, standing } from './parts.js';
 
 const BLUE = 0x2447a0, CREAM = 0xe4dfd1, WHITE = 0xf1f1ee, LOUVRE = 0x9ea2a6, SILVER = 0xc6ccd0, PALE = 0xdde1e3, RED = 0xb8282c, DARK = 0x3a4150, LAMP = 0xfff4dc;
 const GLASS = 0xa9c8d0, COPPER = 0xa8693c, CONCRETE = 0xb9b6ae;
@@ -225,97 +225,13 @@ export const LINK = [
 // Places of the piers: [x, z], clear of roads, houses and water (a test checks it). The bridge reaches over the rest on deep girders.
 export const PIERS = [[-4277.2, 4320.7], [-4272.6, 4324.2], [-4264, 4334.4], [-4254.1, 4353.9], [-4240.9, 4358.7], [-4164.6, 4373], [-4136.5, 4377.6], [-4092.1, 4380.2], [-4049.6, 4391.1]];
 
-const HALF = 1.75; // the glass walls stand this far from the middle
-
-// Height of the floor of the bridge at a place on it, and the way it runs there.
-function deckAt(t, x, z) {
-  let best = null;
-  for (const line of LINK) for (let i = 1; i < line.length; i++) {
-    const [a, c] = [line[i - 1], line[i]], dx = c[0] - a[0], dz = c[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))), d = Math.hypot(a[0] + dx * k - x, a[1] + dz * k - z);
-    if (!best || d < best.d) best = { d, y: mix(t.ground(a[0], a[1]) + a[2], t.ground(c[0], c[1]) + c[2], k), dir: [dx, dz] };
-  }
-  return best;
-}
-
-function piers(t) {
-  const { b, plain, wall } = t;
-  for (const [x, z] of PIERS) {
-    const { y, dir } = deckAt(t, x, z), g = t.ground(x, z), l = Math.hypot(...dir), ax = dir[0] / l, az = dir[1] / l;
-    b.use(CONCRETE, KIND.concrete, { night: 0.25 }).tube([x, g - 0.4, z], [x, y - 0.75, z], 0.5, 0.5, plain ? 6 : 12, false);
-    // A cap across the bridge.
-    b.beam([x - az * 1.9, y - 0.5, z + ax * 1.9], [x + az * 1.9, y - 0.5, z - ax * 1.9], 0.9, 0.5);
-    for (const [p, q] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) wall(x + p * 0.42, z + q * 0.42, x + q * 0.42, z - p * 0.42, g - 0.4, y - 0.7);
-  }
-}
-
-// The end of the bridge. The real one goes on inside KL Eco City (a corridor and a second bridge to The Gardens and Mid Valley, not built): here a
-// wall of dark panels with two glass doors shuts it, and a board says where it leads. People walking along the bridge see it from the front.
-function end({ b, g, signs, part, move, wall }, w, p, floor) {
-  const E = w.long - 0.05, back = [-w.along[0], 0, -w.along[2]];
-  b.use(DARK, KIND.panel, { night: 0.35 });
-  flat(b, [p(E, -HALF, -0.45), p(E, HALF, -0.45), p(E, HALF, 2.85), p(E, -HALF, 2.85)], back);
-  b.use(DARK, KIND.steel, { night: 0.3 });
-  for (const o of [-1.3, 0, 1.3]) b.beam(p(E - 0.03, o, 0), p(E - 0.03, o, 2.4), 0.1, 0.1);
-  b.beam(p(E - 0.03, -1.3, 2.4), p(E - 0.03, 1.3, 2.4), 0.1, 0.1);
-  g.use(GLASS, KIND.glass, { glow: 0.03 });
-  for (const [o0, o1] of [[-1.25, -0.05], [0.05, 1.25]]) flat(g, [p(E - 0.02, o0, 0), p(E - 0.02, o1, 0), p(E - 0.02, o1, 2.35), p(E - 0.02, o0, 2.35)], back);
-  const q = (o, h) => move(...p(E - 0.06, o, h));
-  signs.add([q(1.25, 2.45), q(-1.25, 2.45), q(-1.25, 2.83), q(1.25, 2.83)], part('ecoCity'));
-  const [a, c] = [w.at(E, 0, HALF + 0.1), w.at(E, 0, -HALF - 0.1)];
-  wall(a[0], a[2], c[0], c[2], floor - 0.6, floor + 3.4);
-}
-
-// A covered bridge made of straight pieces: dark panels below, glass above, a copper-coloured ceiling under a silver roof.
-function* link(t) {
-  const { b, g, plain } = t;
-  for (const [n, line] of LINK.entries()) {
-    yield;
-    for (let i = 1; i < line.length; i++) {
-      const [from, to] = [line[i - 1], line[i]], w = front([from[0], from[1]], [to[0], to[1]]);
-      const y0 = t.ground(from[0], from[1]) + from[2], y1 = t.ground(to[0], to[1]) + to[2];
-      const first = i === 1, last = i === line.length - 1;
-      const p = (s, o, h) => { const q = w.at(s, 0, o); return [q[0], mix(y0, y1, s / w.long) + h, q[2]]; };
-      const a = first && n === 0 ? 0.3 : -0.25, e = last && n === LINK.length - 1 ? w.long : w.long + 0.25;
-      // Dark panels below the glass, and glass above, on both sides.
-      for (const k of [-1, 1]) {
-        b.use(DARK, KIND.panel, { night: 0.35 });
-        const low = [p(a, k * HALF, -0.45), p(e, k * HALF, -0.45), p(e, k * HALF, 0.95), p(a, k * HALF, 0.95)];
-        flat(b, low, [w.out[0] * k, 0, w.out[2] * k]);
-        flat(b, low, [-w.out[0] * k, 0, -w.out[2] * k]);
-        g.use(GLASS, KIND.glass, { glow: 0.03 });
-        g.face(k > 0 ? [p(a, k * HALF, 0.95), p(e, k * HALF, 0.95), p(e, k * HALF, 2.75), p(a, k * HALF, 2.75)] : [p(e, k * HALF, 0.95), p(a, k * HALF, 0.95), p(a, k * HALF, 2.75), p(e, k * HALF, 2.75)]);
-      }
-      // Posts of dark grey steel every 2.6 m (5.2 m on weak devices), with a rail on top of the panels.
-      b.use(DARK, KIND.steel, { night: 0.3 });
-      const step = plain ? 5.2 : 2.6, count = Math.max(1, Math.round(w.long / step));
-      for (let q = first && n === 0 ? 0 : 0; q <= count; q++) {
-        const s = (w.long * q) / count;
-        for (const k of [-1, 1]) b.beam(p(s, k * HALF, -0.45), p(s, k * HALF, 2.85), 0.1, 0.14);
-        if (!plain) b.beam(p(s, -HALF, 2.85), p(s, HALF, 2.85), 0.09, 0.12);
-      }
-      // The floor frame below, the ceiling and the roof.
-      b.use(DARK, KIND.paint, { night: 0.2 });
-      flat(b, [p(a, -HALF - 0.12, -0.5), p(e, -HALF - 0.12, -0.5), p(e, HALF + 0.12, -0.5), p(a, HALF + 0.12, -0.5)], [0, -1, 0]);
-      b.use(COPPER, KIND.paint, { night: 0.5, lit: 0.12 });
-      flat(b, [p(a, -HALF, 2.8), p(e, -HALF, 2.8), p(e, HALF, 2.8), p(a, HALF, 2.8)], [0, -1, 0]);
-      b.use(SILVER, KIND.ribs, { night: 0.08 });
-      const ridge = [p(a, -HALF - 0.2, 2.92), p(e, -HALF - 0.2, 2.92), p(e, 0, 3.25), p(a, 0, 3.25)], ridge2 = [p(a, 0, 3.25), p(e, 0, 3.25), p(e, HALF + 0.2, 2.92), p(a, HALF + 0.2, 2.92)];
-      flat(b, ridge, UP);
-      flat(b, ridge2, UP);
-      b.use(DARK, KIND.paint, { night: 0.2 });
-      for (const k of [-1, 1]) flat(b, [p(a, k * (HALF + 0.2), 2.8), p(e, k * (HALF + 0.2), 2.8), p(e, k * (HALF + 0.2), 2.92), p(a, k * (HALF + 0.2), 2.92)], [w.out[0] * k, 0, w.out[2] * k]);
-      b.use(LAMP, 0, { glow: 0.9 });
-      for (let s = 1.2; s < w.long - 1.6; s += plain ? 8 : 4) flat(b, [p(s, -0.12, 2.78), p(s + 1.4, -0.12, 2.78), p(s + 1.4, 0.12, 2.78), p(s, 0.12, 2.78)], [0, -1, 0]);
-      if (last && n === LINK.length - 1) end(t, w, p, y1);
-    }
-  }
-}
-
 // ---------- the street ----------
 
+// The bridge (the helper in parts.js): dark panels below, glass above, a copper-coloured ceiling under a silver roof. The real one goes
+// on inside KL Eco City (a corridor and a second bridge to The Gardens and Mid Valley, not built): here it ends with doors and a board.
 function* far(t) {
-  yield* link(t);
-  piers(t);
+  yield* coveredLinks(t, LINK, { dark: DARK, ceiling: [COPPER, { night: 0.5, lit: 0.12 }], silver: SILVER, chain: true, board: (n) => n === LINK.length - 1 && 'ecoCity' });
+  linkPiers(t, LINK, PIERS);
 }
 
 function* near(t) {
