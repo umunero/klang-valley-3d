@@ -1,14 +1,16 @@
 // Stations with a look of their own, and the street around them. Every file here with the name of a station is one place,
-// see README.md. transit/stations.js asks ownOf() while it builds a station; the street is built by Streets.
+// see README.md. transit/stations.js asks ownOf() while it builds a station; the street is built by Streets. In the built
+// game a place is loaded when somebody comes near, see transit/late.js. Until then it has the usual look.
 
 import { SITES } from '../../shared/stations.js';
 import { Build } from '../world/build.js';
 import { meshing } from '../world/built.js';
 import { Signs, signMaterial, texture } from '../transit/signs.js';
 import { arrange, draw, partOf } from './boards.js';
+import files from './files/later.js';
 
-// Vite puts the list of files in here. The tests run without it and add theirs with know().
-const files = import.meta.env ? import.meta.glob(['./*.js', '!./index.js', '!./parts.js', '!./boards.js', '!./hall.js'], { eager: true, import: 'default' }) : {};
+// What has to be known of a place before it is loaded, by the name of its file: { id, x, z, r, bare }. See vite.config.js.
+const PLACES = import.meta.env ? __PLACES__ : {};
 
 // One picture with many boards, painted when the first one is needed.
 class Sheet {
@@ -23,13 +25,24 @@ class Sheet {
 
 class Own {
   constructor(site, file) {
-    // The names of the station and its street, the pictures on the houses around it, and the boards that hang only in its rooms below ground.
-    Object.assign(this, { site, file, sheets: [file.boards, file.pictures, file.rooms].map((boards) => new Sheet(boards ?? {})) });
+    this.site = site;
+    this.take(file);
     // Its place in the picture; the fifth number says in which one.
     this.part = (name) => {
       const on = Math.max(0, this.sheets.findIndex(({ plan }) => name in plan.at));
       return [...partOf(this.sheets[on].plan, name), on];
     };
+  }
+
+  take(file) {
+    // The names of the station and its street, the pictures on the houses around it, and the boards that hang only in its rooms below ground.
+    Object.assign(this, { file, sheets: [file.boards, file.pictures, file.rooms].map((boards) => new Sheet(boards ?? {})) });
+  }
+
+  // The file of a place that was not there yet. load is gone with that.
+  arrive(file) {
+    this.take(file);
+    this.load = null;
   }
 
   // The picture with the names, for those who ask for it alone.
@@ -68,10 +81,25 @@ class Own {
 }
 const list = [];
 export const know = (file, site = SITES.find((s) => s.id === file.id)) => {
-  if (site) list.push(new Own(site, file));
-  else console.error(`The station file "${file.id}" has no entry in shared/stations.js`);
+  if (!site) return void console.error(`The station file "${file.id}" has no entry in shared/stations.js`);
+  const own = new Own(site, file);
+  list.push(own);
+  return own;
 };
-Object.values(files).forEach((file) => know(file));
+for (const [path, got] of Object.entries(files)) {
+  if (typeof got !== 'function') know(got);
+  else {
+    const own = know(PLACES[path.slice(path.lastIndexOf('/') + 1)]);
+    if (own) own.load = got;
+  }
+}
+
+// The places that are not loaded yet: own.load() resolves with the file, own.arrive(file) puts it in.
+export const waiting = () => list.filter((o) => o.load);
+// At the start, before the game knows what it will show: the places around x, z set out with the other files.
+export function preload(x, z, reach) {
+  for (const { file, load } of waiting()) if (Math.hypot(file.x - x, file.z - z) - file.r < reach) load().catch(() => {});
+}
 
 // The looks of whole lines, see lines/README.md. Such a file says for which lines it is, or for which stations of a line.
 const looks = import.meta.env ? import.meta.glob(['./lines/*.js', '!./lines/parts.js'], { eager: true, import: 'default' }) : {}, lines = [];
@@ -81,7 +109,7 @@ Object.values(looks).forEach(knowLine);
 // What a station has of its own, or the look of its line, or null. One for single stations goes before one for the whole line.
 export function ownOf({ codes }) {
   const mine = Object.values(codes), some = (all) => all?.some((c) => mine.includes(c));
-  return list.find((o) => some(o.site.codes)) ?? lines.find((o) => some(o.file.codes))
+  return list.find((o) => !o.load && some(o.site.codes)) ?? lines.find((o) => some(o.file.codes))
     ?? Object.keys(codes).map((id) => lines.find(({ file }) => !file.codes && file.lines.includes(id))).find(Boolean) ?? null;
 }
 
@@ -102,6 +130,7 @@ export class Streets {
   update(x, z) {
     const { quality, world } = this.stations;
     for (const s of this.list) {
+      if (s.own.load) continue; // nothing to build before the file is there
       const away = Math.hypot(s.x - x, s.z - z) - s.r;
       for (const [part, reach] of [['far', quality.shells], ['near', quality.halls]]) {
         if (!s[part] && away < reach) {

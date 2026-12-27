@@ -48,12 +48,16 @@ export class Places {
     }
     player.place(x, terrain.at(x, z), z, turn ?? player.turn);
 
+    // The places around set out with the streets.
+    const places = game.stations.late.near(x, z, PATIENCE);
     const from = performance.now();
     while (!this.loaded(x, z) && performance.now() - from < PATIENCE) {
       world.update(x, z);
       await wait(20);
       if (mine !== this.count) return;
     }
+    await places;
+    if (mine !== this.count) return;
     if (!station && !seen) {
       const spot = this.free(x, z);
       turn ??= Math.hypot(spot.x - x, spot.z - z) > 1 ? Math.atan2(z - spot.z, x - spot.x) : spot.turn;

@@ -12,10 +12,23 @@ function stamp() {
   return hash.digest('hex').slice(0, 8);
 }
 
-export default defineConfig(({ mode }) => ({
+// What the game has to know of every place before its file is loaded, see src/transit/late.js. A change of x, z, r or bare
+// shows after a new start of the server.
+async function places() {
+  const folder = new URL('./src/stations/', import.meta.url), found = {};
+  for (const name of readdirSync(folder).filter((n) => n.endsWith('.js') && !['index.js', 'parts.js', 'boards.js', 'hall.js'].includes(n)).sort()) {
+    const { id, x, z, r, bare } = (await import(new URL(name, folder).href)).default;
+    found[name] = { id, x, z, r, bare };
+  }
+  return found;
+}
+
+export default defineConfig(async ({ mode }) => ({
   base: './', // works in any folder, so also on GitHub Pages
   // __TEXT__: the map files are plain text, see scripts/build-claude.mjs.
-  define: { __STAMP__: JSON.stringify(stamp()), __TEXT__: JSON.stringify(!!process.env.TEXT) },
+  define: { __STAMP__: JSON.stringify(stamp()), __TEXT__: JSON.stringify(!!process.env.TEXT), __PLACES__: JSON.stringify(await places()) },
+  // The version for claude.ai has all places in the file of the city, as few files as before.
+  resolve: { alias: process.env.TEXT ? { './files/later.js': './files/whole.js' } : {} },
   // CHECK=1 leaves out the map files, for a quick test of the code only.
   // The targets: old phones that still work get code they understand. What they lack besides, src/core/old.js adds.
   build: { target: ['chrome80', 'edge80', 'firefox78', 'safari12.1', 'ios12.2'], chunkSizeWarningLimit: 1200, copyPublicDir: !process.env.CHECK },
