@@ -253,7 +253,7 @@ export class Stations {
       codes, name: st.name, get signs() { return (named ??= new Signs()); }, part: (name) => PART[name],
     };
     const tools = {
-      station, b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, posts: evenly(s), color: s.color,
+      station, b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, posts: evenly(s), roofs: roofs(s), color: s.color,
       wall: (u0, v0, u1, v1, lo, hi) => walls.push(...toWorld(st, u0, v0), ...toWorld(st, u1, v1), st.y + lo, st.y + hi),
       // A post on a platform, half: half as thick as it is. People walk around it, see `thin` in solids.js.
       post(u, v, half, foot = FLOOR) {
@@ -864,10 +864,12 @@ function footing({ L }, platform, u) {
 }
 // The even places. A file that draws the roof itself gets them, and looks after the stairs on its own, with onFloor() and pastHead().
 const evenly = (s) => (s.vault ? [] : roofs(s).flatMap((q) => q.posts)); // a vault stands beside the platforms
-// Where the posts are, for what has to keep clear of them.
+// Where the posts are, for what has to keep clear of them. A file that stands posts of its own says where with `shell.posts`:
+// places along the platforms, or a function of the sizes of the station that gives them.
 const postsOf = (s) => {
-  const own = !!s.own?.file.shell?.roof;
-  return [...new Set(s.L.platforms.flatMap((p, i) => evenly(s).map((u) => (own && p.edges.some((v) => v < 0) ? u : footing(s, i, u)))))].sort((a, b) => a - b);
+  const own = !!s.own?.file.shell?.roof, more = s.own?.file.shell?.posts ?? [];
+  const usual = s.L.platforms.flatMap((p, i) => evenly(s).map((u) => (own && p.edges.some((v) => v < 0) ? u : footing(s, i, u))));
+  return [...new Set([...usual, ...(typeof more === 'function' ? more(s.L) : more)])].sort((a, b) => a - b);
 };
 
 // Curved roofs over each platform, held by a row of posts.
@@ -1415,7 +1417,7 @@ function* platformInside(t) {
       let n = i * 3;
       for (const place of look.stands === undefined ? range(from + 5, to - 5, 9) : []) {
         if (!clear(place, 2)) continue;
-        const post = n % 3 !== 1 && !s.own?.file.shell?.roof ? postsOf(s).find((q) => Math.abs(q - place) < 0.75) : undefined; // no post of the usual roof before a poster
+        const post = n % 3 !== 1 && (!s.own?.file.shell?.roof || s.own.file.shell.posts) ? postsOf(s).find((q) => Math.abs(q - place) < 0.75) : undefined; // no post of the usual roof before a poster
         const u = post === undefined ? place : Math.max(place + 1.1, post + 0.7); // the post and half the poster are 0.6 m wide
         const f = k > 0 ? 'Z' : 'z';
         if (n % 3 === 1) {
@@ -1425,7 +1427,8 @@ function* platformInside(t) {
         else {
           b.use(0x2a2e33).box(u - 0.55, u + 0.55, FLOOR + 1.2, FLOOR + 3.02, z - 0.04, z + 0.04);
           sign(t, t.ads, poster(n + st.id), [u, FLOOR + 1.25, z + k * 0.05], 0.88, 1.72, f);
-          bench(t, u + (arrive(u + 2.6) ? -2.6 : 2.6), FLOOR, back + k * 0.55);
+          const seat = u + (arrive(u + 2.6) ? -2.6 : 2.6);
+          if (!(s.own?.file.shell?.posts && postsOf(s).some((q) => Math.abs(q - seat) < 1.35))) bench(t, seat, FLOOR, back + k * 0.55);
         }
         n++;
       }
@@ -1436,6 +1439,7 @@ function* platformInside(t) {
       let n = st.id;
       for (const u of look.stands === undefined ? range(from + 6, to - 6, 8) : []) {
         if (busy.some(([x, y]) => u > x - 4 && u < y + 4)) continue; // the place before the stairs stays free
+        if (s.own?.file.shell?.posts && postsOf(s).some((q) => Math.abs(q - u) < 1.35)) continue; // a post of the file stands there
         if (n % 2) bench(t, u, FLOOR, m(u), 'z', 1.9);
         else {
           b.use(0x2a2e33, 0, { night: 0.4 }).box(u - 0.09, u + 0.09, FLOOR, FLOOR + 2.1, m(u) - 0.55, m(u) + 0.55);

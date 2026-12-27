@@ -127,12 +127,15 @@ one, for a station that only adds something to it.
   ceiling of the hall 2.05 below them, its floor 5.4 (on the ground: 6.9 above, half-sunken: 5.45 above).
 - `t` has more here: `L` (all sizes, see `stationLayout()` in `shared/station.js`), `exits` (each with its `shape`), `galleries`
   as `{ u0, u1, v, exits }` (from the end of the hall to the farthest bridge, and their middle across), `columns` as
-  `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `color` of the line,
+  `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `roofs` (each roof over the platforms
+  as `{ from, to, posts }`), `color` of the line,
   `ground(along, across)`. `wall` takes the same places: columns need one, or people walk through them.
   `station` says which station it is, for a file that is for several: `code` (that of the file's line), `codes`, `name`, and
   its boards with the name: `station.signs.add(corners, station.part('name'))`.
 - Two faces in one place flicker while one walks past them: put one 1 cm before the other. `tests/flicker.test.js` finds such places at all stations and
   says where (along, up, across).
+- A `shell` with posts of its own names their places along the platforms in `posts` (a list, or a function of `L`): seats,
+  boards and adverts keep clear of them. This also counts where the roof is a vault.
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
 
 **The look of a line**: stations without a file here get it from [lines/](lines/README.md). The keys for the ticket hall and the platforms
