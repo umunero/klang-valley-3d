@@ -10,6 +10,9 @@ import { LANDMARKS } from '../shared/landmarks.js';
 import { Network } from '../src/transit/network.js';
 import { stationSigns } from '../src/transit/signs.js';
 import { Search } from '../src/ui/finder.js';
+import tower118 from '../src/landmarks/merdeka118.js';
+import { Build } from '../src/world/build.js';
+import { terrain } from './built.js';
 
 // Everything that is written on the pictures of one station's signs, with its size.
 function written(st, lines) {
@@ -53,4 +56,19 @@ test('the tower is found by both its names and by MMM', () => {
     assert.equal(found?.name, 'Merdeka 118', typed);
     assert.equal(found.second, 'Menara Merdeka Maybank');
   }
+});
+
+test('no letter of the stone sign at the tower sinks into the ground, which rises along it', () => {
+  const { x, z } = LANDMARKS.find((m) => m.id === 'merdeka118'), base = terrain.at(x, z), ground = (u, v) => terrain.at(x + u, z + v) - base;
+  const solid = new Build();
+  tower118.near(solid, { ground, glass: new Build() });
+  const { pos, paint } = solid, LETTER = [0xd9, 0xd4, 0xc6], [a, c] = [[-57, 57.5], [-44, 63.5]], long = Math.hypot(c[0] - a[0], c[1] - a[1]);
+  let letters = 0;
+  for (let i = 0; i < pos.length / 3; i++) {
+    const [u, y, v] = pos.slice(i * 3, i * 3 + 3), off = Math.abs((u - a[0]) * (c[1] - a[1]) - (v - a[1]) * (c[0] - a[0])) / long;
+    if (off > 0.1 || Math.hypot(u - a[0], v - a[1]) > long || LETTER.some((n, k) => paint[i * 4 + k] !== n)) continue;
+    letters++;
+    assert.ok(y > ground(u, v) + 0.2, `a letter at ${u.toFixed(1)}, ${v.toFixed(1)} is ${(y - ground(u, v)).toFixed(2)} m above the ground, the paving lies 0.12 m above it`);
+  }
+  assert.ok(letters > 1000, `${letters} corners of letters`);
 });

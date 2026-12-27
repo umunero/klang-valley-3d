@@ -416,8 +416,10 @@ function roofGarden(b) {
 // ---- plaza, planting and street things ----
 
 // Paving that follows the land, cut into small triangles.
+const PAVED = 0.12; // so high lies the paving over the ground
+
 function paving(b, ground) {
-  const height = (p) => [p[0], ground(p[0], p[1]) + 0.12, p[1]];
+  const height = (p) => [p[0], ground(p[0], p[1]) + PAVED, p[1]];
   const half = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
   const cut = (p, q, r, level) => {
     const long = Math.max(Math.hypot(p[0] - q[0], p[1] - q[1]), Math.hypot(q[0] - r[0], q[1] - r[1]), Math.hypot(r[0] - p[0], r[1] - p[1]));
@@ -548,14 +550,15 @@ const SIGN = { a: [-57, 57.5], c: [-44, 63.5] };
 
 function sign(b, ground) {
   const e = edge(SIGN.c, SIGN.a); // looks south-west, towards the street
-  const y = ground((SIGN.a[0] + SIGN.c[0]) / 2, (SIGN.a[1] + SIGN.c[1]) / 2);
+  // From the paving at its highest place along the wall: the ground rises, and the lower line would sink into it.
+  const y = Math.max(...[0, 0.5, 1].map((k) => ground(SIGN.a[0] + (SIGN.c[0] - SIGN.a[0]) * k, SIGN.a[1] + (SIGN.c[1] - SIGN.a[1]) * k))) + PAVED;
   b.use(0x55514e, KIND.tile, { night: 0.12 });
-  block(b, e, 0, e.l, y - 0.5, y + 1.7, -0.6, 0, 'fblrt');
+  block(b, e, 0, e.l, y - 0.6, y + 1.78, -0.6, 0, 'fblrt');
   b.use(PALE, KIND.stone);
-  block(b, e, -0.2, e.l + 0.2, y + 1.7, y + 1.85, -0.8, 0.2, 'fblrto');
+  block(b, e, -0.2, e.l + 0.2, y + 1.78, y + 1.93, -0.8, 0.2, 'fblrto');
   b.use(0xd9d4c6, KIND.steel, { night: 0.7 });
   // Both names: the first large, the newer one smaller below it. top: of the letters above y, cell: the size of one of their blocks.
-  for (const [text, top, cell] of [['MERDEKA 118', 1.6, 0.14], ['MENARA MERDEKA MAYBANK', 0.52, 0.074]]) {
+  for (const [text, top, cell] of [['MERDEKA 118', 1.66, 0.13], ['MENARA MERDEKA MAYBANK', 0.64, 0.074]]) {
     let s = (e.l - (text.length * 6 - 1) * cell) / 2;
     // e runs from right to left for someone reading, so count from the far end
     for (const letter of text) {
