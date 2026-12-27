@@ -140,6 +140,8 @@ bridge goes `out` metres before the stairs begin; they lead along the platform (
   moves to the closest free place: less than 1 m from the middle, or 16 m and more.
 - Farther away a gallery leads there below the platforms, from a door in the end wall. The bridge from it moves to the closest
   gap between two columns. `v` puts the gallery somewhere else across the platform.
+- A door that leads to a mall over a bridge, or a tunnel from the hall: put it into `shared/doors.js` too, then the planner, the lesson and
+  the guide lead there, see [doors of malls](../../docs/handover/doors.md)
 - Two exits on the same side need 3.5 m between their bridges, after the game has moved them, and the stairs of one must not
   lead to the bridge of the other: otherwise a railing stands in the way. `npm test` walks through such stations.
 - At Masjid Jamek (AG7) a wall divides the hall: a gallery there needs `v`.

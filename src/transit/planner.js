@@ -1,6 +1,7 @@
 // Finds the fastest ways across the Klang Valley by train and on foot, with the time each part takes.
 // All times are in seconds. It only reads the network, so it runs without the game.
 
+import { behind, mallDoors } from '../../shared/doors.js';
 import { FLOOR, exitShape, stationLayout, toWorld } from '../../shared/station.js';
 import { passageBetween, passages } from './passage.js';
 
@@ -8,6 +9,7 @@ export const WALK = 1.35; // walking speed, metres per second
 export const DETOUR = 1.3; // streets and passages are longer than the straight line
 const DOORS_SHUT = 6; // the doors close this long before a train leaves
 const INSIDE = { under: 150, high: 105, ground: 75 }; // between the street and the platform
+const TO_DOOR = { under: 90, high: 75 }; // between the platform and the gates, or a door of the hall above the street
 const NEAREST = 7; // stations looked at around both ends
 const WALK_LIMIT = 25 * 60; // longest walk that is offered instead of a train
 const SILLY = 1.6; // routes this many times longer than the best are left out
@@ -35,6 +37,7 @@ export class Planner {
     for (const [i, q] of this.stops.entries()) if (q.i === 0) this.first.set(q.line.stops[q.d], i);
     this.atStation = network.stations.map((st) => this.stops.filter((q) => q.station === st));
     this.exits = network.stations.map((st) => streetExits(st));
+    this.doors = network.stations.map((st) => mallDoors(st)); // to malls, over a bridge or through a tunnel
     // Ampang and Sri Petaling trains that stop at the same platform edge.
     this.twins = this.stops.map((q) => this.atStation[q.station.id].find((o) => o.line !== q.line && o.d === q.d && o.track === q.track));
     this.changes = this.stops.map((q) => this.changesFrom(q).map((c) => ({ ...c, id: this.id.get(c.to) })));
@@ -136,6 +139,14 @@ export class Planner {
     return { exit, leg: { kind: 'walk', part, seconds: this.insideTime(st, exit), metres: far(exit, st) * DETOUR, from, to } };
   }
 
+  // The way out of a station that needs no street: through a door of its hall to a place behind it. Null where there is none.
+  byDoor(st, end) {
+    const door = this.doors[st.id].find((d) => behind(d, end));
+    if (!door) return null;
+    const { x, z, metres, i } = door;
+    return { kind: 'walk', part: 'out', seconds: TO_DOOR[st.kind] + metres / WALK, metres, from: this.platformSpot(st), to: { x, z, name: door.name, station: st.id, door: i } };
+  }
+
   street(from, to) {
     return { kind: 'walk', part: 'street', seconds: streetTime(from, to), metres: far(from, to) * DETOUR, from, to };
   }
@@ -166,6 +177,8 @@ export class Planner {
         const { leg } = this.inOut(own, end, 'out');
         return [st.id, st === own ? [leg] : [this.changeLeg(st, own), leg]];
       }
+      const door = this.byDoor(st, end);
+      if (door) return [st.id, [door]];
       const { exit, leg } = this.inOut(st, end, 'out');
       return [st.id, [leg, this.street(exit, end)]];
     }));
@@ -314,6 +327,8 @@ export class Planner {
     if (passage) return this.total(trip, [{ ...this.changeLeg(a, b), ...passage.over(a, b, from.platform) }]);
     const goal = (place) => (to.station === undefined ? end : this.nearestExit(stations[to.station], place));
     if (!from.platform) return this.total(trip, [this.street(start, goal(start))]);
+    const door = to.station === undefined && this.byDoor(a, end);
+    if (door) return this.total(trip, [door]);
     const { exit, leg } = this.inOut(stations[from.station], end, 'out');
     return this.total(trip, [leg, this.street(exit, goal(exit))]);
   }

@@ -132,7 +132,7 @@ the middle, up to a raised one. These three are like that in the map data. The o
 5. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.
    First where both stand side by side: Tun Razak Exchange (18 m), Putra Heights (21 m, there the stairs of both stations stand in each other today), Kwasa Damansara (25 m),
    Sungai Besi (42 m). Then Bukit Bintang to the monorail (75 m), many people change there.
-6. **Bridges and tunnels** for the guide ([issue 35](https://github.com/umunero/klang-valley-3d/issues/35)), the small wishes of the places ([issue 37](https://github.com/umunero/klang-valley-3d/issues/37)), ticket halls of their own ([issue 36](https://github.com/umunero/klang-valley-3d/issues/36)), the size of the city file
+6. (The bridges and tunnels for the guide are done, see [doors of malls](handover/doors.md).) The small wishes of the places ([issue 37](https://github.com/umunero/klang-valley-3d/issues/37)), ticket halls of their own ([issue 36](https://github.com/umunero/klang-valley-3d/issues/36)), the size of the city file
    ([issue 30](https://github.com/umunero/klang-valley-3d/issues/30)).
 7. Not urgent: quicker tests ([issue 38](https://github.com/umunero/klang-valley-3d/issues/38)), a test that sometimes fails on a busy computer ([issue 53](https://github.com/umunero/klang-valley-3d/issues/53)).
 
@@ -332,7 +332,7 @@ Chan Sow Lin (11 stations). After that one goes to Ampang and the other to Putra
 
 The guide knows this already: it names both lines where either train will do, says "This train goes to Putra Heights. Wait for the one to Ampang", and so does the button.
 
-**Also open:** the guide does not know the bridges and tunnels that start at a door of the ticket hall. It still goes down to the street ([issue 35](https://github.com/umunero/klang-valley-3d/issues/35)).
+**Done** ([issue 35](https://github.com/umunero/klang-valley-3d/issues/35)): the bridges and tunnels to a mall that start in the ticket hall are exits with a name of their own. What is open there stands in [handover/doors.md](handover/doors.md).
 
 **A place is done when** somebody who has never been there walks from the one train into the right next one, and back, without the screen going dark: once with the
 guide, once by the signs alone, and on a phone too. Tests play these walks (copy `tests/pasarseni-walk.test.js`), and `npm test` passes.

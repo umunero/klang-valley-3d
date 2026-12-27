@@ -66,7 +66,7 @@ Shapes that may become Blender models later (curved, folded or rounded). What it
 2. (Done with the keys `column`, `screens`, `escalator`.) Still open: a key for the colour of the ceiling over the doors (`room.edge`),
    and the list of column places given to `room.build`.
 3. Lifts in halls.
-4. Places inside a hall as goals of the guide ("Avenue K", "Suria KLCC door"), and an exit into a mall.
+4. **Done with issue 35, see [doors.md](doors.md).** An exit into a mall is still open. Places inside a hall as goals of the guide ("Avenue K", "Suria KLCC door"), and an exit into a mall.
 5. Slanted rooms (the real tunnel from the stairs is diagonal).
 6. A colour key for the ceiling over the platform doors, and the list of column places for `room.build` (see the places note, number 2).
 

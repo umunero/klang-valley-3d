@@ -1,6 +1,7 @@
 // Finding a way from one place to another: names of stations and places, the fields to type them in,
 // and what to ask the planner. Shared by the map, the start screen and the lesson.
 
+import { DOORS } from '../../shared/doors.js';
 import { LANDMARKS } from '../../shared/landmarks.js';
 import { loadPlaces } from '../load.js';
 import { Planner } from '../transit/planner.js';
@@ -45,6 +46,7 @@ export class Search {
       this.add({ kind: 'station', label: s.label, rank: 0, name: s.name, x: s.x, z: s.z, group: s, codes: s.codes.map((c) => plainCode(c[1])) });
     }
     for (const m of LANDMARKS) this.add({ kind: 'landmark', label: 'Landmark', rank: 1, name: m.name, x: m.x, z: m.z });
+    for (const { name, kind = 'mall', x, z } of DOORS.flatMap((d) => d.places)) this.add({ kind, label: KINDS[kind][0], rank: 2, name, x, z });
     for (const e of this.list) {
       const found = ALIASES.filter(([short]) => `${e.plain} `.includes(short));
       if (found.length) e.also = found.map(([short, long]) => `${e.plain} `.replace(short, long).trim());

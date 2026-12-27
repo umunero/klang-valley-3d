@@ -2,6 +2,7 @@
 // ride where you must get off at the right stop, and signs to follow. They are ordinary page
 // elements, so they work on every device, also without the 3D city.
 
+import { doorName } from '../../shared/doors.js';
 import { LEAST, inside, passOf, ringgit, systemOf } from '../transit/lesson.js';
 import { badge, el, show, tap, textOn } from './dom.js';
 import { icon } from './icons.js';
@@ -263,20 +264,25 @@ function exitSigns(step, { finder, network, say, done, play }) {
   const st = network.stations[step.exits];
   const exits = finder.exitsOf(st.id);
   if (!exits.length) return null;
-  const quiz = step.exit !== undefined && exits.length > 1;
+  // Where the way leads over a bridge or through a tunnel, those stand on the sign too.
+  const { exit: right = exits.length + step.door } = step;
+  if (step.door !== undefined) exits.push(...finder.planner.doors[st.id].map((door) => ({ door, name: '' })));
+  const quiz = (step.exit !== undefined || step.door !== undefined) && exits.length > 1;
   // Two exits near the same place are told apart by the side they are on.
-  const words = (e) => (e.near ? `near ${e.near}${exits.some((o) => o !== e && o.near === e.near) ? `, ${e.side} side` : ''}` : `${e.side} side`);
+  const words = (e) => (e.door ? doorName(e.door) : e.near ? `near ${e.near}${exits.some((o) => o !== e && o.near === e.near) ? `, ${e.side} side` : ''}` : `${e.side} side`);
   const rows = exits.map((e, i) => {
-    const row = [el('span.kv-exit', e.name), el('span', words(e))];
+    const row = [el('span.kv-exit', e.door ? icon('right', 18) : e.name), el('span', words(e))];
     if (!quiz) return el('li', ...row);
     return el('li', button('button.kv-exit-row', {}, () => {
       play('tap');
-      if (i !== step.exit) return say(`Exit ${e.name} is further away. Take exit ${exits[step.exit].name}.`);
-      rows[i].classList.add('kv-right');
-      return done(`Right, exit ${e.name} is the closest one.`);
+      const good = exits[right];
+      if (i !== right && good.door) return say(e.door ? `That is ${words(e)}. Look for ${words(good)}.` : `Exit ${e.name} leads to the street. Take ${words(good)}.`);
+      if (i !== right) return say(`Exit ${e.name} is further away. Take exit ${good.name}.`);
+      rows[i].classList.add('kv-found');
+      return done(e.door ? `Right, ${words(e)} is in the ticket hall.` : `Right, exit ${e.name} is the closest one.`);
     }, ...row));
   });
-  const order = exits.map((_, i) => i).sort((a, b) => exits[a].name.localeCompare(exits[b].name, 'en', { numeric: true }));
+  const order = exits.map((_, i) => i).sort((a, b) => !!exits[a].door - !!exits[b].door || exits[a].name.localeCompare(exits[b].name, 'en', { numeric: true }));
   if (quiz) say('Which exit is the best one for you?');
   return { node: el('div.kv-pr.kv-exitsign', el('div.kv-exitsign-head', icon('out', 26), el('b', 'Keluar'), el('span', 'Exit')), el('ul', ...order.map((i) => rows[i]))) };
 }
