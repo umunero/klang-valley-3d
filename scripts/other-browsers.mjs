@@ -302,6 +302,11 @@ const build = async ({ x, z, code }) => {
 const draw = async () => {
   const { game } = window;
   for (let i = 0; i < 100 && game.busy; i++) await new Promise((r) => setTimeout(r, 100));
+  // The small map stands still with the game. In a new page it would be black.
+  for (let k = 0; k < 10; k++) {
+    game.ui.minimap.update(0.5);
+    await new Promise((r) => setTimeout(r, 50));
+  }
   for (let k = 0; k < 4; k++) {
     game.gone = 0.3;
     game.render();
