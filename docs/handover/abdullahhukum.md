@@ -30,7 +30,7 @@ No file in `src/transit/`, `src/world/` or `src/core/` was changed.
 4. **The ticket hall is always the one of the game** (42 m long). Real halls of raised stations are longer, and different: Abdullah Hukum has one
    of 95 m with the guide strips and kiosks. A hall of its own would need `hall` with `rooms` for raised stations too (now only for stations
    below ground).
-5. **The guide only leads to exits.** "To: KL Eco City" or "To: Mid Valley" is not a place in the planner. The bridge is walkable, but
+5. **Done with issue 35, see [doors.md](doors.md).** Before: **the guide only led to exits.** "To: KL Eco City" or "To: Mid Valley" is not a place in the planner. The bridge is walkable, but
    nothing says that the walk to Mid Valley goes through the east door. That is job 7 in `docs/NEXT.md`.
 
 ## What the next person should know
