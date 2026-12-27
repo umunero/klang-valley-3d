@@ -55,5 +55,10 @@
   { "name": "Nordica", "x": -29734.8, "z": 19550.0, "kind": "flat", "floors": 32, "source": "https://www.starproperty.my/news/mediterranean-inspired-homes/80842" },
   { "name": "Adria", "x": -29744.3, "z": 19653.8, "kind": "flat", "floors": 32, "source": "https://www.starproperty.my/news/mediterranean-inspired-homes/80842" },
   { "name": "Ashino", "x": -29649.0, "z": 19555.0, "kind": "flat", "floors": 31, "source": "https://fliphtml5.com/MitralandGroup/Enriching-Times-21" },
-  { "name": "Residensi Kepongmas 2", "x": -7405.4, "z": -5974.6, "kind": "flat", "floors": 31, "source": "https://www.propertyguru.com.my/condo/residensi-kepongmas-2-17517" }
+  { "name": "Residensi Kepongmas 2", "x": -7405.4, "z": -5974.6, "kind": "flat", "floors": 31, "source": "https://www.propertyguru.com.my/condo/residensi-kepongmas-2-17517" },
+  { "name": "Menara Atlas", "x": -4725.3, "z": 4721.1, "kind": "office", "metres": 96, "source": "https://www.skydb.net/building/624898806/menara-atlas-malaysia" },
+  { "name": "Viva Residency", "x": -2928.3, "z": -2215.1, "kind": "flat", "floors": 26, "source": "https://www.iproperty.com.my/building/viva-residency-pty_62599/" },
+  { "name": "The Rosewoodz", "x": -5143.8, "z": 10572.4, "kind": "flat", "floors": 31, "source": "https://www.mudah.my/property/properties-in-the-rosewoodz-bukit-jalil-kuala-lumpur" },
+  { "name": "Grand Continental", "x": -1695.8, "z": -428.7, "kind": "flat", "floors": 27, "source": "https://www.businesstravelnews.com/Hotels/Kuala-Lumpur/Grand-Continental-Hotel-p4519305" },
+  { "name": "The ZON All Suites Residences", "x": 628.3, "z": -38.0, "kind": "flat", "floors": 25, "source": "https://www.meetings-conventions.com/Meeting-Event-Venues/Kuala-Lumpur/Convention-Hotel/Zon-All-Suites-Residences-on-the-Park-p4521006" }
 ]

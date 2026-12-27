@@ -492,16 +492,36 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
 
 ### Published heights of towers, 27 December 2026
 
-"Real tower heights", the owner said. 27 towers have a published height or number of floors now, most of them around KLCC and Bukit Bintang. They stand in `scripts/heights/towers.json`, each with its source, and
+"Real tower heights", the owner said. 62 towers have a published height or number of floors now. They stand in `scripts/heights/towers.json`, each with its source, and
 come before the satellites. After a change there run `npm run data:heights`.
 
-- **How exact:** 8 have metres: Menara Hap Seng 3 (105 m) and Menara Takaful Malaysia (110 m), and six that the Skyscraper Center itself only estimates from the floors. The other 19 have floors only, counted with the
+- **How exact:** 12 have metres, more than half of them only estimated from the floors by the Skyscraper Center itself. The other 50 have floors only, counted with the
   heights of the game (offices 4 m, flats 3.1 m, UniKL 3.7 m). Many of these numbers come from property pages, read in search results and not on the page itself.
 - **Nothing found:** Menara Suteradamai, Menara Chan, Menara Maplelee, Bangunan Yayasan Selangor, Menara ALTY, Menara Santa, Wisma Bernama, Plaza GM. They stay approximate.
 - **Left out, because the sources disagree with each other or with the satellites:** Bangunan Getah Asli, Vida Bukit Ceylon, Three28 Tun Razak, Menara M101, Harvard Residence, Menara Technip Energies, V Residence Suites,
   Wisma UOA Damansara II, Menara MBSB, Wisma YNH, The OOAK, Palas Condominium, Mercu Mustapha Kamal, One Jelatek.
 - **Tower and low part are one outline in the map:** UOB Plaza 1 (37 floors) and Menara Etiqa in Bangsar (38 floors, about 167 m). As one block of that height they would be much too thick. They need a tower drawn by hand.
-- **Not looked up yet:** some 250 more towers with a name, most of them outside the centre, and those without a name.
+- **Not looked up yet:** some 200 more towers with a name, most of them outside the centre, and those without a name.
+
+### Buildings and exits at the stations, 27 December 2026
+
+"Mainly those building around the train station, and also all station need to render correctly", the owner said. Three pictures of each of the 175 stations were
+looked at by day, on the level "medium": from the air, at the first exit and on the first platform. No station has a part missing and the page gave no errors.
+Not looked at: the other exits, the halls, the night, and a real phone.
+
+- **Heights:** where the satellites are less sure (0.2 to 0.35), they are used now if a tower was guessed and they saw something low, or the other way round. On
+  57 buildings with a recorded height the first case is wrong by 12 m instead of 46 m. 115 more buildings got a height, such as the block beside Pudu (75 m, now 22 m).
+- **Exits:** trees leave 16 m free in front of the stairs and doors, not 7 m (Sentul Barat, Taipan, Bangsar). Not at the stations in `SITES`.
+- **Footbridges:** scraps that hung in the air at the stairs are gone, cut steps reach the street, the hole in the bridge at Bukit Dukung is closed: `shared/links.js`.
+- **Platforms of Lembah Subang to Putra Heights:** the floor was so bright that the tiles could not be seen. It is darker now.
+
+Open:
+
+- **Beside the approved stations nothing was changed.** 57 larger buildings there are at least 8 m off, for example Menara Etiqa at Masjid Jamek (8 m, seen: 83 m), a block at
+  Plaza Rakyat (90 m, seen: 16 m), two towers at Abdullah Hukum (16 and 28 m, seen: 75 and 89 m) and ViiA Residences there (62 m, published: 40 floors, 150 m). **The owner decides.**
+- Masjid Jamek: a footbridge ends in the air beside the stairs. Plaza Rakyat: a tree hides the exit. Both are approved stations, too.
+- Longer footbridges end in the air near the stairs at Bangsar, Titiwangsa, Sultan Ismail, Ara Damansara, Kampung Batu and some others.
+- Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
 
 **Done when** the owner has looked at it.
 
