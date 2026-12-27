@@ -3,21 +3,8 @@
 The fourth real car, after the [Kancil](kancil.md), the [Saga](saga.md) and the [Wira](wira.md): the Perodua Myvi of 2005, the hatchback with five doors, as the 1.3 with spoiler, fog
 lamps and alloy wheels. It is made in code. No model and no picture of others is in it.
 
-**Not finished yet.** The owner wants the work to go on in the cloud. What is missing stands under [Still to do](#still-to-do).
-**Not on the streets either**, like the other three: `cars` is 0 in `src/core/settings.js`, and the Myvi is not in the lists `MIX` and `PARKED` of `src/life/traffic.js`.
-
-## Still to do
-
-The owner wants to see pictures first. No pull request before the owner says so.
-
-1. Bring the newest `main` into the branch.
-2. The lower side of the spoiler looks brown on a silver car, because it shows the ground. On photos it is dark. The test "a spoiler carries the roof on over the rear window" still asks for paint there.
-3. A dark smear lies on the tailgate and on the bumper just below it, best seen on a silver car from behind, at 11 o'clock. Not known yet whether it is the shadow of the car on itself or a wrong light.
-4. From the front left, low, short dark dashes show along the roof. Not looked at closely yet.
-5. If triangles are left: two bars in the wide opening of the front bumper (y 0.358 and 0.398, dark on dark), and rounder discs in the lamps.
-6. Look at it by day and by night, with lamps, brakes and indicators, in all three distances, next to the Kancil, the Saga and the Wira, in a street, and on the weakest level.
-7. All tests, `npm run build`, a code review. So far only the 36 tests in `tests/myvi.test.js` and `tests/carplates.test.js` were run, and they pass.
-8. Finish this note: how much more everybody loads (the Wira: 5.6 kB), and what is not like the real one.
+**Not on the streets yet**, like the other three: the cars are switched off (`cars` is 0 in `src/core/settings.js`), and the Myvi is not in the lists `MIX` and `PARKED` of
+`src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
 ## Number plate with a story
 
@@ -37,19 +24,26 @@ the Deputy Prime Minister of that time, Najib Razak, and the president of Daihat
 ```js
 test.set([{ model: 'myvi', x: 0, z: 0, color: 0xaab0b3 }]);
 await test.look({ from: [3.6, 1.15, 1.9], to: [1.2, 0.66, 0.05], hours: 11, fov: 36 }); // front
-await test.look({ from: [-4.8, 1.15, 0.35], to: [-1.2, 0.86, 0], hours: 11, fov: 30 }); // back, shows the smear
+await test.look({ from: [-4.8, 1.15, 0.35], to: [-1.2, 0.86, 0], hours: 11, fov: 30 }); // back
 await test.look({ from: [-4.2, 1.1, -1.3], to: [-1.45, 1.42, -0.1], hours: 11, fov: 17 }); // under the spoiler
-await test.look({ from: [4.5, 1.46, -1.93], to: [-0.6, 1.46, 0.1], hours: 11, fov: 12 }); // the dashes on the roof
+await test.look({ from: [4.5, 1.46, -1.93], to: [-0.6, 1.46, 0.1], hours: 11, fov: 12 }); // the dark lines along the roof
 ```
 
 ## Where it is
 
 - `src/life/carshapes.js`, from "the first Perodua Myvi" on. `MYVI` is the table with all places, `myviOutside` puts on lamps, plates, badges, handles, mirrors and the spoiler, `myviSmall`
   what one only sees near by. `MYVI_COLORS` are the colours.
-- The table and the pieces were written with scripts that are not in the repository. From now on change the file by hand.
+- The table and the pieces were first written with scripts that are not in the repository. Change the file by hand.
 - New in `panelsOf` and `bumpersOf` for this car, explained there: flared wheel arches, a groove along the doors, lines between bumpers and wings, a ledge under the tailgate. None of the
   other vehicles changed by it: every number of their shapes was compared with the version before. Keep it so.
-- Triangles: 5,028 near, 778 in the middle, 144 far away. The heaviest of the other cars has 5,114, 778 and 144, and no car may have more: only near by some are left.
+- New words in the table, for every car that needs them. `whole`: a dark line is as wide on one side of its gap as on the other. `panes`: the windows of the simpler shapes follow a
+  side that is very round. In `Panels.add` the last thing may be a word: then the light runs on only between pieces with the same word.
+- The middle shape is touchy: the points of `waist` and the angles in `simple` decide how the sides are cut into triangles. The numbers in the table were chosen so that each of them may
+  change by 1 cm (the angles by 3 degrees) and the side stays smooth.
+- Triangles: 5,102 near, 778 in the middle, 144 far away. No car may have more than the heaviest of the others: 5,114, 778 and 144. So 12 are left near by and none further away.
+- Everybody who plays loads 7.6 kB more (compressed), also with the cars off.
+- `tests/myvi.test.js` checks size, wheels, lamps, the dark lines, what one sees at 81 places, the light on the sides, and that they have no dents. The checks that all old cars have to
+  pass are in `tests/carlook.js`, those for all vehicles in `tests/vehicles.test.js`, those for the plates in `tests/carplates.test.js`.
 
 ## Sizes
 
@@ -84,7 +78,7 @@ The outlines of the car were laid over several of them and lie on the real ones.
 
 ## What the photos show
 
-For everybody who cannot open them. All of this is built, unless it stands under [Still to do](#still-to-do):
+For everybody who cannot open them. All of this is built:
 
 - **Side:** the frames of the doors have the colour of the car. A shoulder runs under the windows, a groove 1 cm deep along the lower part of both doors. The wheel arches stand out strongly
   and have a lip of 4 to 5 cm. In the window of the rear door a dark upright and a small fixed pane. The handles are bars over a round bowl, both in the colour of the car: dark above, light below.
@@ -95,6 +89,31 @@ For everybody who cannot open them. All of this is built, unless it stands under
 - **Spoiler:** it carries the roof on to a thin edge. Below it is dark, and its ends come down to the upper corners of the window. In front of it a short aerial, leaning back by 45 degrees.
 - **Rims:** the openings are narrow inside, about 40 degrees wide outside, with a bright bevel along one edge.
 
-## Guessed
+## Not like the real one
 
-The inside, by eye. How common each colour is: the first Myvi came in [these colours](https://paultan.org/2005/05/19/perodua-myvi-colours-the-myvi-rainbow-p/). No logos: the badges are plain ovals.
+- **Left out on purpose:** the logos. The badges in front and at the back are plain ovals of chrome.
+- **The plate:** the letters are upright and made of dots. On the real one they are slanted.
+- **Guessed:** the inside, by eye. Also the numbers of the colours and how common each one is. Five of the [seven colours of 2005](https://paultan.org/2005/05/19/perodua-myvi-colours-the-myvi-rainbow-p/)
+  are there: red, silver, black, orange and gold.
+- **Simpler than the real one:** the fog lamps shine together with the head lamps. Weak devices draw the car from far away like the saloon, as they do with all old cars.
+- **Not built:** the other versions of the Myvi, also those without spoiler, fog lamps and alloy wheels.
+
+## Repaired on the way
+
+- **The lower side of the spoiler** is dark now. It was paint, and showed the brown of the ground.
+- **The dark smear on the tailgate and the bumper** is not a fault of the car. It is the soft shade that the game puts into inner corners: it is gone when that is switched off, and the
+  Kancil and the Wira have the same. One fault was there too: the light on the ledge under the tailgate jumped by 15 degrees from one piece to the next.
+- **The dark dashes along the roof** were a fault. A piece of paint shows only one dark line, so where two lines ran along its edges one of them was half as wide, on 2.3 m on each side of
+  the car. `turn` in `Panels` cuts these pieces in another way. 3 cm are left, at the lower front corner of the front door. The Kancil, the Saga and the Wira have the same fault, more of
+  it, and were left as they are.
+- **A bright fin on the rear door**, in front of the wheel, in the middle shape. Weak devices show it from 7 metres on.
+- **Paint came through the windows** of the doors in the middle shape.
+- **The reflectors in the rear bumper** shone with the lamps and the brakes. They only are red now.
+- **Smaller things:** road dust on the covers of the tow hooks, a line of the bonnet across the grille, a gap in the letter M on the tailgate. The lamps are rounder, and in the wide
+  opening in front lie two bars.
+
+## Where it was looked at
+
+On 27 December 2026 in a hidden Chrome without a graphics chip: by day and by night with lamps, brakes and indicators, in all three distances and all five colours, next to the Kancil, the Saga
+and the Wira, in Jalan Galian beside Maluri station by day and by night, and on both weak levels. All tests and `npm run build` pass. How smooth the game is with many of these cars was not
+measured: that needs a real graphics chip.
