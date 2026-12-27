@@ -206,7 +206,7 @@ All pieces of `parts.js` work there. Whatever stands in the way needs a `t.wall`
 find that.
 
 **`parts.js`** has pieces for all stations: `crystal` (glass entrance), `pylon`, `signpost`, `tactile` (yellow paving),
-`busStop`, `motorbikes`, `stall`, `shopSign` (the name of a shop), `covered` (roof over a bridge), `clad` (a new front for a building), `nameOn` (a name on a
+`busStop`, `motorbikes`, `stall`, `shopSign` (the name of a shop), `covered` (roof over a bridge), `coveredLinks` and `linkPiers` (a covered bridge of straight pieces on the `links` of a station, with its end wall, board and piers, as at Abdullah Hukum and Bandar Utama), `clad` (a new front for a building), `nameOn` (a name on a
 wall), `gates` and `sides` (a row of ticket gates and its closed ends), `travelator` (one walks over it), and `standing`, which turns a piece.
 
 `tests/hall.test.js` walks through the hall with the guide. **Afterwards** `tests/stations.test.js` checks every file: not too heavy, less on weak devices, boards without overlaps. Add
