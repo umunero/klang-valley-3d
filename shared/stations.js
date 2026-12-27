@@ -27,6 +27,7 @@
 // through: where a way on foot leads through buildings of the map: [x, z, x, z, half its width, height of its floor and of its roof in the world]. They are
 // cut open there, see through.js.
 // paved: squares that the map lacks, each with its corners.
+// brick: the same for ground that is paved with red brick, painted into the ground: it needs no triangles.
 // floors: ground that the file of the station lays itself, each with its corners, none of them bent inwards. The streets and footpaths of the map are
 // not drawn there (from high up they would show through the slabs), but everybody can still walk there and the guide knows them.
 
@@ -536,6 +537,7 @@ export function mend(tile, sites = SITES) {
     };
     const local = (ring) => Float32Array.from(ring.flatMap(([x, z]) => [x - ox, z - oz]));
     for (const ring of site.paved?.filter(touches) ?? []) tile.areas.push({ kind: AREA.plaza, rings: [local(ring)] });
+    for (const ring of site.brick?.filter(touches) ?? []) tile.areas.push({ kind: AREA.plaza, brick: true, rings: [local(ring)] });
     for (const ring of site.floors?.filter(touches) ?? []) (tile.floors ??= []).push(local(ring));
   }
   return tile;

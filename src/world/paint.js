@@ -215,7 +215,7 @@ function ground(tile, size, detail, trees) {
     }
     if (a.kind > AREA.water) flush();
     path(g, a.rings, k);
-    g.fillStyle = GROUND[a.kind] ?? '#999';
+    g.fillStyle = a.brick ? EARTH.brick : (GROUND[a.kind] ?? '#999');
     g.fill('evenodd');
     if (detail) {
       for (const [color, amount] of PATCHES[a.kind] ?? []) {
