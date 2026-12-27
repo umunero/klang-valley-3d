@@ -1841,6 +1841,16 @@ function walkwayInside(t, e, frame) {
   over(low + more, PART.front);
   if (only) over(low, PART[`dir${only.stops[0].d}`]);
   b.move = turn;
+  // Where the street is level with the hall there are no walls nor roof of stairs beside the name board: a bar behind it and a post
+  // at each end carry it.
+  if (drop <= 0.4) {
+    b.use(0x2b2f33, KIND.steel, { night: 0.5 }).box(run + 0.22, run + 0.34, low - 0.03, low + more + 0.5, -w - 0.36, w + 0.36);
+    for (const k of [-1, 1]) {
+      b.box(run + 0.22, run + 0.34, g - 0.3, low - 0.03, k * (w + 0.24), k * (w + 0.36), 'xXzZ');
+      const a = local(run + 0.22, 0, k * (w + 0.3)), c = local(run + 0.34, 0, k * (w + 0.3));
+      t.wall(a[0], a[2], c[0], c[2], g - 0.3, low);
+    }
+  }
   b.use(C.frame, KIND.steel, { night: 0.5 }).box(run + 0.5, run + 0.62, g - 0.3, g + 3.2, w + 0.6, w + 0.72);
   b.move = frame;
   for (const [x, k] of [[run + 0.64, 1], [run + 0.48, -1]]) signs.add([p(x, g + 2.6, w + 0.66 + k * 0.56), p(x, g + 2.6, w + 0.66 - k * 0.56), p(x, g + 3.16, w + 0.66 - k * 0.56), p(x, g + 3.16, w + 0.66 + k * 0.56)], PART[`exit${i}`]);
