@@ -292,6 +292,8 @@ const build = async ({ x, z, code }) => {
     }
     await new Promise((r) => setTimeout(r, 0));
   }
+  // How much of the sky each map tile sees is worked out for one tile a picture. Without this the first pictures have black shade.
+  while (world.light?.todo.length) world.light.look(world.light.todo.shift());
   for (let i = 0; i < 40 && s && !s.own?.dress; i++) await new Promise((r) => setTimeout(r, 50));
   await s?.own?.dress;
   return s && [s.st.x, s.st.z];
@@ -339,6 +341,7 @@ const atPlace = async ({ name }) => {
     game.world.chores.run(20);
     await new Promise((r) => setTimeout(r, 0));
   }
+  while (game.world.light?.todo.length) game.world.light.look(game.world.light.todo.shift()); // see build()
 };
 
 // The avatar from near: the camera stands before it (front) or beside it, this far away.
