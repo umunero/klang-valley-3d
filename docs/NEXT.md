@@ -18,6 +18,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47) |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built and in `main`, details: issues [41](https://github.com/umunero/klang-valley-3d/issues/41), [42](https://github.com/umunero/klang-valley-3d/issues/42), [46](https://github.com/umunero/klang-valley-3d/issues/46) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are built, the rest is open |
+| [11. Play without internet](#11-play-without-internet) | nothing special, at the end a real phone | light | open |
 
 ## Who does what
 
@@ -491,6 +492,39 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
 - **Not checked:** how smooth the city is on real devices with it.
 
 **Done when** the owner has looked at it, and the towers around KLCC, Bukit Bintang and Tun Razak Exchange that have no recorded height have their published ones.
+
+## 11. Play without internet
+
+The owner on 27 December 2026: the game should work offline, if possible with little data. It is possible. Today it needs the internet at every start: it can be put on the home screen
+(`public/manifest.webmanifest`), but nothing is kept on purpose for later.
+
+**What it weighs** (27 December 2026; code as it is sent, packed):
+
+| Part | Files | Size |
+| --- | --- | --- |
+| Lesson, "From" and "To", map | page, letters, `transit.bin`, `places.bin`, `map.webp` | about 1.8 MB |
+| The city, without its streets and houses | code of the city, `ground.bin`, `far.webp`, `skyline.bin` | about 3 MB more |
+| Streets and houses of the whole valley | 228 files in `public/data/t/` | 28 MB more |
+
+1. **The light part first, for everybody:** after the first visit the lesson, the way from one station to another and the map work without internet. This is a service worker, written by hand and small.
+   It keeps the 1.8 MB only when the game has started and has nothing else to load, so the start does not get slower.
+2. **What was seen stays:** files of the city that were loaded anyway are kept, up to a fixed size (first idea: 15 MB, the oldest go first). So one can walk again where one has been.
+3. **Without internet, where the city is missing:** the light version opens by itself with one short sentence that says why. In the city, a place that was never loaded says so, too.
+   No endless waiting and no empty ground without a word.
+4. **Only if the owner wants it:** a button "Keep for offline" for one line or for the whole valley, with the size on it before one taps. Never load the 28 MB unasked.
+
+**Mind:**
+
+- Every new `main` is online a minute later. Old code with new map files must not come together: the code has a mark in its file names, the map files have `?v=` (`src/load.js`). A new version is loaded
+  completely, then used at the next start. An old one is thrown away only after that.
+- On GitHub Pages all projects of the owner share one address. Give the stores a name of their own and delete only those.
+- The light version must not ask for files of the city, and the other way round nothing may break where there is no service worker: very old phones, a private window, `npm run dev`, the private page
+  (`scripts/build-claude.mjs`).
+- iPhones may delete what a page has kept when it was not opened for some time. Then it loads again, no error.
+- No new package for it, and nothing about the player is kept or sent.
+
+**Done when**, with the internet switched off after one visit, a hidden Chrome starts the finished build (`npm run build`), finds a way between two stations and shows the map, a test covers the change from an old
+version to a new one, the first start is not slower than before, and the owner has tried it in flight mode on a real phone.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
