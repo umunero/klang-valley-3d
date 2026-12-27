@@ -1,4 +1,4 @@
-# What is done and what is not (26 December 2026)
+# What is done and what is not (27 December 2026)
 
 ## Summary
 
@@ -8,7 +8,7 @@ On 25 December 2026 several sessions on three devices built this version at the 
 and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
 above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. The owner
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
-("Distance is right"). **Then the owner said: "mrt station is good".** It is on the branch `main-q0kjph`, not in `main`: that is the owner's decision.
+("Distance is right"). **Then the owner said: "mrt station is good".** It comes into `main` with [pull request 69](https://github.com/umunero/klang-valley-3d/pull/69).
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
@@ -20,9 +20,8 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows the version of 27 December 2026, 11:51 (`6620852` of the branch `main-q0kjph`): `main` with the guide (pull request 63), and before they are in `main`
-  the new inside of the MRT station Bukit Bintang, its stairs at Pintu C, the new Pintu D, the 7.3 m from there to Lot 10, and everything 1.2 times as big beside the avatar.
-  Only the owner can open it.
+- **The private page on claude.ai** shows the version of 27 December 2026, 11:51 (`6620852` of the branch `main-q0kjph`), with the new MRT station Bukit Bintang, the
+  guide (pull request 63), and everything 1.2 times as big beside the avatar. The look of the monorail stations (62) and what came later is not on it. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
   not online.
@@ -87,7 +86,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 
 ## How it was checked
 
-- `npm test`: 1,606 tests on the branch `main-q0kjph` (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 1,611 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.

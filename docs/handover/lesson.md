@@ -60,7 +60,7 @@ and no longer on the stairs. **Open:** the arrow leads straight to these gates, 
 the gates. In all of them the arrow stops at a machine. Where people stand there says `shops` in the plan of each hall, see `src/stations/README.md`; `Hall.shop()` and
 `Hall.pass()` in `src/stations/hall.js` do the rest. `tests/halls-lesson.test.js` walks through every hall by every door.
 
-**Bukit Bintang** came later, on the branch `main-q0kjph`: its new hall is not built by `hall.js`, it is part of a way on foot. So the plan of that way
+**Bukit Bintang** came later, with pull request 69: its new hall is not built by `hall.js`, it is part of a way on foot. So the plan of that way
 (`src/transit/walks/bukitbintang.js`) says where the gates and the eight machines are, as `lesson`, and its points lead to them, as the goal `shop`. `Hall.told()` finds either.
 
 ### 9. At Muzium Negara the arrow leads into a railing
