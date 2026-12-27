@@ -1396,7 +1396,8 @@ function* platformInside(t) {
       let n = i * 3;
       for (const place of look.stands === undefined ? range(from + 5, to - 5, 9) : []) {
         if (!clear(place, 2)) continue;
-        const u = n % 3 !== 1 && !s.own?.file.shell?.roof && postsOf(s).some((q) => Math.abs(q - place) < 0.75) ? place + 1.1 : place; // no post of the usual roof before a poster
+        const post = n % 3 !== 1 && !s.own?.file.shell?.roof ? postsOf(s).find((q) => Math.abs(q - place) < 0.75) : undefined; // no post of the usual roof before a poster
+        const u = post === undefined ? place : Math.max(place + 1.1, post + 0.7); // the post and half the poster are 0.6 m wide
         const f = k > 0 ? 'Z' : 'z';
         if (n % 3 === 1) {
           b.use(0x1b1e22, 0, { night: 0.3 }).box(u - 2.14, u + 2.14, FLOOR + 1.38, FLOOR + 2.08, z - 0.045, z + 0.045); // the sides of the posts are at 0.03 and 0.04
