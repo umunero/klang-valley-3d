@@ -18,6 +18,7 @@ function surface({ info, paint }, i) {
   const what = SURFACE[info[i * 4]] ?? 'other';
   if (what === 'paint' && info[i * 4 + 3] > 0) return 'body';
   if (what === 'dark') return ((paint[i * 4] << 16) | (paint[i * 4 + 1] << 8) | paint[i * 4 + 2]) === WINDOW ? 'window' : 'black';
+  if (what === 'metal' && paint[i * 4] > paint[i * 4 + 1] * 3) return 'reflector'; // red, but without a light of its own
   return what;
 }
 
