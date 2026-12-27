@@ -1,4 +1,5 @@
-// The number plates: every Saga, Kancil and Wira carries the plate of the very first car of its model. Where they are from: docs/handover/wira.md.
+// The number plates: every Saga, Kancil, Wira and Myvi carries the plate of the very first car of its model. Where they are from: docs/handover/wira.md, and
+// docs/handover/myvi.md for that of the Myvi.
 // Run: node --test tests/carplates.test.js
 
 import assert from 'node:assert/strict';
@@ -6,9 +7,9 @@ import { test } from 'node:test';
 import { CAR_GLSL, FIRST_PLATES, MODEL_IDS } from '../src/life/carshapes.js';
 import { platesOf } from './carlook.js';
 
-const FIRST = { saga: 'PROTON 1', kancil: '1st Kancil', wira: 'WIRA 1.6XLi' };
+const FIRST = { saga: 'PROTON 1', kancil: '1st Kancil', wira: 'WIRA 1.6XLi', myvi: 'Myvi' };
 
-test('every Saga, Kancil and Wira carries the plate of the first one, all other vehicles have numbers of their own', () => {
+test('every Saga, Kancil, Wira and Myvi carries the plate of the first one, all other vehicles have numbers of their own', () => {
   for (const id of MODEL_IDS) assert.deepEqual([...platesOf(id)], [FIRST_PLATES.indexOf(FIRST[id]) + 1], id);
   for (const id in FIRST) assert.ok(MODEL_IDS.includes(id) && FIRST_PLATES.includes(FIRST[id]), id);
 });
@@ -44,5 +45,12 @@ test('the letters on them', () => {
     '#.#.#..#..####..#####....#....####....#...#.....#',
     '##.##..#..#..#..#...#....#....#...#..#.#..#.....#',
     '#...#.###.#...#.#...#...###.#..###..#...#.#####.#',
+  ]);
+  assert.deepEqual(read('Myvi'), [
+    '#...#............#',
+    '##.##.#..#.#...#..',
+    '#.#.#..###.#...#.#',
+    '#...#....#..#.#..#',
+    '#...#.###....#...#',
   ]);
 });
