@@ -273,6 +273,14 @@ export const SITES = [
     // The map has the long white building with the arches, north of the mosque (OpenStreetMap building 581467276), as a house of 16 m with shops
     // ("GIM KUAT", "CAFE LORONG"). It has none: the file builds the real one. [x, z, radius] round the middle of its corners.
     hide: [[-1752.2, 937.8, 3]],
+    // The six ways down to the Kelana Jaya Line. A to D stand where the game had them, E (the main entrance) and F (below the big canopy on the
+    // south side) where OpenStreetMap has them. Their looks: src/stations/masjidjamek/entrances.js. Which letter is on which real door is not known.
+    exits: {
+      KJ13: [
+        { name: 'A', x: -1629.26, z: 880.89, a: 2.39 }, { name: 'B', x: -1659.97, z: 917.94, a: 2.41 }, { name: 'C', x: -1680.05, z: 865.62, a: 4.69 },
+        { name: 'D', x: -1703.3, z: 940.41, a: 4.07 }, { name: 'E', x: -1688.1, z: 906.3, a: 2.44 }, { name: 'F', x: -1677.95, z: 971.05, a: 0.87 },
+      ],
+    },
   },
   {
     // Imbi: the monorail station over Jalan Imbi, and Berjaya Times Square. See docs/places/imbi.md.
