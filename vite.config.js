@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig } from 'vite';
+import { offline } from './scripts/lib/offline.mjs';
 
 // A mark for the state of the map files. It becomes part of their addresses, so browsers can keep
 // them for long and still get the new ones after a change. STAMP= leaves it out.
@@ -12,10 +13,15 @@ function stamp() {
   return hash.digest('hex').slice(0, 8);
 }
 
-export default defineConfig(({ mode }) => ({
+const STAMP = stamp();
+// The lesson and the map without internet: only in the finished site with its map files, and not on claude.ai.
+const keeps = (command) => command === 'build' && !process.env.TEXT && !process.env.CHECK;
+
+export default defineConfig(({ command, mode }) => ({
   base: './', // works in any folder, so also on GitHub Pages
   // __TEXT__: the map files are plain text, see scripts/build-claude.mjs.
-  define: { __STAMP__: JSON.stringify(stamp()), __TEXT__: JSON.stringify(!!process.env.TEXT) },
+  define: { __STAMP__: JSON.stringify(STAMP), __TEXT__: JSON.stringify(!!process.env.TEXT), __OFFLINE__: JSON.stringify(keeps(command)) },
+  plugins: keeps(command) ? [offline(STAMP)] : [],
   // CHECK=1 leaves out the map files, for a quick test of the code only.
   // The targets: old phones that still work get code they understand. What they lack besides, src/core/old.js adds.
   build: { target: ['chrome80', 'edge80', 'firefox78', 'safari12.1', 'ios12.2'], chunkSizeWarningLimit: 1200, copyPublicDir: !process.env.CHECK },

@@ -18,7 +18,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47) |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built and in `main`, details: issues [41](https://github.com/umunero/klang-valley-3d/issues/41), [42](https://github.com/umunero/klang-valley-3d/issues/42), [46](https://github.com/umunero/klang-valley-3d/issues/46) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are built, the rest is open |
-| [11. Play without internet](#11-play-without-internet) | nothing special, at the end a real phone | light | open |
+| [11. Play without internet](#11-play-without-internet) | a real phone | light | the lesson and the map are built, open: flight mode on a real phone, and the city |
 
 ## Who does what
 
@@ -495,8 +495,7 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
 
 ## 11. Play without internet
 
-The owner on 27 December 2026: the game should work offline, if possible with little data. It is possible. Today it needs the internet at every start: it can be put on the home screen
-(`public/manifest.webmanifest`), but nothing is kept on purpose for later.
+The owner on 27 December 2026: the game should work offline, if possible with little data. The lesson and the map do now. The city still needs the internet.
 
 **What it weighs** (27 December 2026; code as it is sent, packed):
 
@@ -506,25 +505,33 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 | The city, without its streets and houses | code of the city, `ground.bin`, `far.webp`, `skyline.bin` | about 3 MB more |
 | Streets and houses of the whole valley | 228 files in `public/data/t/` | 28 MB more |
 
-1. **The light part first, for everybody:** after the first visit the lesson, the way from one station to another and the map work without internet. This is a service worker, written by hand and small.
-   It keeps the 1.8 MB only when the game has started and has nothing else to load, so the start does not get slower.
+1. **The light part first, for everybody: built** on 27 December 2026 ("Build the light part", the owner said), see [below](#the-light-part-27-december-2026).
 2. **What was seen stays:** files of the city that were loaded anyway are kept, up to a fixed size (first idea: 15 MB, the oldest go first). So one can walk again where one has been.
-3. **Without internet, where the city is missing:** the light version opens by itself with one short sentence that says why. In the city, a place that was never loaded says so, too.
-   No endless waiting and no empty ground without a word.
+3. **Without internet, where the city is missing:** the light version opens by itself with one short sentence that says why: **built.** Open: when the internet goes away in the middle of the city, a place
+   that was never loaded has to say so. No endless waiting and no empty ground without a word.
 4. **Only if the owner wants it:** a button "Keep for offline" for one line or for the whole valley, with the size on it before one taps. Never load the 28 MB unasked.
 
 **Mind:**
 
-- Every new `main` is online a minute later. Old code with new map files must not come together: the code has a mark in its file names, the map files have `?v=` (`src/load.js`). A new version is loaded
-  completely, then used at the next start. An old one is thrown away only after that.
+- Every new `main` is online a minute later. Old code with new map files must not come together: the code has a mark in its file names, the map files have `?v=` (`src/load.js`). A new version is kept
+  completely before it is used, and an old one is thrown away only after that. With internet the page always comes fresh: the files of the old city are gone from the net.
 - On GitHub Pages all projects of the owner share one address. Give the stores a name of their own and delete only those.
 - The light version must not ask for files of the city, and the other way round nothing may break where there is no service worker: very old phones, a private window, `npm run dev`, the private page
   (`scripts/build-claude.mjs`).
 - iPhones may delete what a page has kept when it was not opened for some time. Then it loads again, no error.
 - No new package for it, and nothing about the player is kept or sent.
 
-**Done when**, with the internet switched off after one visit, a hidden Chrome starts the finished build (`npm run build`), finds a way between two stations and shows the map, a test covers the change from an old
-version to a new one, the first start is not slower than before, and the owner has tried it in flight mode on a real phone.
+### The light part, 27 December 2026
+
+- **How it works:** `src/offline/sw.js` keeps the page, its letters, the lines, the places and the picture of the map, 1.8 MB together. `scripts/lib/offline.mjs` gives it the list at every `npm run build`.
+  `src/offline/keep.js` starts it when the game has nothing else to load. Most of the files were loaded for the start anyway; new is the picture of the map, 0.7 MB. After an update only what changed is loaded.
+- **Not in it:** `npm run dev`, the private page on claude.ai, and `?check`, so that nothing disturbs the measuring.
+- **Without internet the map has no sharp streets close by,** only the picture of the whole valley, the lines and the names.
+- **Checked** in a hidden Chrome with the finished build and the internet off: the start, a way from Bangsar to Bukit Bintang, the map, "Try the 3D city again", and back with internet.
+  `tests/offline.test.js` covers the change from one version to the next.
+- **Not checked:** a real phone, Safari, Firefox, and the time of the first start on a real device.
+
+**Done when** the owner has tried it in flight mode on a real phone: open the game once with internet, wait half a minute after the city is there, close it, switch on flight mode, open it again. Points 2 and 4 wait for a word of the owner.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623

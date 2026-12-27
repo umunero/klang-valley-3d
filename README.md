@@ -1,7 +1,8 @@
 # Klang Valley 3D
 
 Learn to travel with Rapid KL, then walk and ride through the real Klang Valley in 3D.
-It runs in the browser, on phones, tablets and computers. Nothing to install.
+It runs in the browser, on phones, tablets and computers. Nothing to install. After the first visit the lesson and the map
+also work without internet; the 3D city needs it.
 
 ![The twin towers from the park](docs/pictures/city.jpg)
 

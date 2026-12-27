@@ -37,6 +37,8 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 
 - **Lesson**: From and To, up to three ways to go, real fares for tokens and cards, ten or so steps to try
   (machine, gates, signs, ride, change, way out). Then the same trip in the 3D city with a guide and tips.
+- **Without internet**: after one visit the lesson, the ways and the map still start, the 3D city does not. Tried in a hidden Chrome only, not on a real phone, see job 11 in
+  [NEXT.md](NEXT.md#11-play-without-internet).
 - **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
 - **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
