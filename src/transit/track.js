@@ -14,6 +14,7 @@ import { fixed } from '../world/shortway.js';
 
 const DECK = -0.35; // top of the concrete, below the top of the rails
 const OPEN = 2.15; // from the middle of a track to its parapet
+export const BED = 1.7; // the same in a tube, whose round wall begins there. A wider bed comes out through it and is seen from other tunnels
 const ROOF = 5.4; // rails this deep are in a tunnel
 const PIECE = 36; // points per piece
 
@@ -23,6 +24,14 @@ const C = {
   tube: [104, 106, 108, KIND.concrete], dark: [58, 60, 63, 0], wall: [172, 169, 160, KIND.concrete], steel: [120, 126, 130, 0], plate: [168, 172, 174, KIND.steel], stones: [140, 130, 120, KIND.ballast],
   red: [196, 38, 32, 0], white: [236, 234, 228, 0],
 };
+
+// The tube round a track: how far to the right and how high over the rails its wall is at an angle. nb: how far to the right another track lies
+// beside this one, 0 for none. Where the two are nearer than their tubes are wide, each has a wall of its own just before
+// the middle.
+export function tubeWall(angle, nb = 0) {
+  return [beforeTwin(Math.cos(angle) * 2.75, nb, 0.1), Math.max(DECK - 0.05, 1.95 + Math.sin(angle) * 2.805)];
+}
+const beforeTwin = (v, nb, room) => (nb > 0 ? Math.min(v, nb / 2 - room) : nb < 0 ? Math.max(v, nb / 2 + room) : v);
 
 // Flat pieces with four corners. Their numbers go into lists that can be drawn as they are, because turning long lists
 // into such ones at the end held up a picture on weak phones.
@@ -252,7 +261,8 @@ export class Tracks {
       const g = kind === 2 ? deep : open;
       const nb = t.nb[i] && t.nb[j] && Math.abs(t.nb[i]) < 7 ? [t.nb[i], t.nb[j]] : [0, 0];
       const side = Math.sign(nb[0]) === Math.sign(nb[1]) ? Math.sign(nb[0]) : 0; // where the other track is
-      const edge = (k, s) => (side === s ? Math.abs(nb[k]) / 2 : kind === 1 ? 2.7 : OPEN);
+      const tube = kind === 2 && !this.inHall((t.x[i] + t.x[j]) / 2, t.y[i], (t.z[i] + t.z[j]) / 2);
+      const edge = (k, s) => (tube ? BED : side === s ? Math.abs(nb[k]) / 2 : kind === 1 ? 2.7 : OPEN);
       const L = [-edge(0, -1), -edge(1, -1)], R = [edge(0, 1), edge(1, 1)];
       const stones = (t.l === 1 || t.l === 2 || t.l === 6) && kind !== 2 && t.y[i] - t.ground[i] < 2.6;
       band(g, i, at(i, L[0], DECK), at(i, R[0], DECK), at(j, L[1], DECK), at(j, R[1], DECK), stones ? C.stones : C.deck);
@@ -308,7 +318,7 @@ export class Tracks {
       }
 
       // Tunnels: a tube with a lamp and cables. The first part is also drawn for people outside.
-      if (kind === 2 && !this.inHall((t.x[i] + t.x[j]) / 2, t.y[i], (t.z[i] + t.z[j]) / 2)) {
+      if (tube) {
         const mouth = this.mouth(t, i);
         for (const h of mouth < 5 ? [deep, open] : [deep]) this.tube(h, t, i, j, at, band, h === open);
         if (mouth === 0) this.portal(open, t, i, at, land);
@@ -410,7 +420,7 @@ export class Tracks {
     const edge = (s, own) => s * (Math.sign(other) === s ? Math.abs(other) / 2 : own);
     if (kind === 2) {
       if (this.inHall(t.x[i], t.y[i], t.z[i])) return;
-      const ring = (q) => at(0, Math.cos(q * 0.504 - 0.95) * 2.75, Math.max(DECK - 0.05, 1.95 + Math.sin(q * 0.504 - 0.95) * 2.8)); // see tube
+      const ring = (q) => at(0, ...tubeWall(q * 0.504 - 0.95, t.nb[i]));
       for (let q = 0; q < 11; q++) g.quad(at(0, 0, 1.95), ring(q), ring((q + 1) % 11), ring((q + 1) % 11), C.tube);
       return;
     }
@@ -436,8 +446,7 @@ export class Tracks {
   }
 
   tube(g, t, i, j, at, band, outside) {
-    const n = 10, r = 2.75, cy = 1.95;
-    const ring = (k, a) => at(k, Math.cos(a) * r, Math.max(DECK - 0.05, cy + Math.sin(a) * r * 1.02));
+    const n = 10, ring = (k, a) => at(k, ...tubeWall(a, t.nb[k])), side = (k, v, y) => at(k, beforeTwin(v, t.nb[k], 0.2), y);
     for (let q = 0; q < n; q++) {
       const a = -0.95 + (q / n) * (Math.PI + 1.9), b = -0.95 + ((q + 1) / n) * (Math.PI + 1.9);
       const color = outside ? C.dark : q % 2 ? C.tube : [98, 100, 102, KIND.concrete];
@@ -445,10 +454,10 @@ export class Tracks {
     }
     if (outside) return;
     // Cables on one side, a walkway with a rail and lamps on the other.
-    for (const [y0, y1] of [[1.0, 1.08], [1.2, 1.28], [1.4, 1.48]]) band(g, i, at(i, 2.6, y0), at(i, 2.6, y1), at(j, 2.6, y0), at(j, 2.6, y1), C.dark);
+    for (const [y0, y1] of [[1.0, 1.08], [1.2, 1.28], [1.4, 1.48]]) band(g, i, side(i, 2.6, y0), side(i, 2.6, y1), side(j, 2.6, y0), side(j, 2.6, y1), C.dark);
     const m = (p, q, f) => p.map((v, k) => v + (q[k] - v) * f);
-    const l0 = m(at(i, -2.42, 2.75), at(j, -2.42, 2.75), 0.42), l1 = m(at(i, -2.42, 2.75), at(j, -2.42, 2.75), 0.55);
-    const h0 = m(at(i, -2.34, 2.93), at(j, -2.34, 2.93), 0.42), h1 = m(at(i, -2.34, 2.93), at(j, -2.34, 2.93), 0.55);
+    const l0 = m(side(i, -2.42, 2.75), side(j, -2.42, 2.75), 0.42), l1 = m(side(i, -2.42, 2.75), side(j, -2.42, 2.75), 0.55);
+    const h0 = m(side(i, -2.34, 2.93), side(j, -2.34, 2.93), 0.42), h1 = m(side(i, -2.34, 2.93), side(j, -2.34, 2.93), 0.55);
     g.quad(h0, l0, l1, h1, [255, 240, 205, 0], 1);
   }
 
