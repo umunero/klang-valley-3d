@@ -1,7 +1,7 @@
 // Boards for a ticket hall that paint themselves, for `boards: {}` of a station's file (see ../README.md): { w, h, paint(g, w, h) {} }.
 // They look like the signs of the MRT: light grey plates with black letters, the English words smaller and orange-red, and green for the line.
 //   plate(rows, { w, h }): a sign, for example to hang from the ceiling. list(title, rows, { w, h }): a white list of exits or places on a wall.
-//   notice(kind, { w, h }): a map of the 'lines', a map of the 'area' or a timetable ('times'), for a frame on a wall.
+//   notice(kind, { w, h, here }): a map of the 'lines', a map of the 'area' or a timetable ('times'), for a frame on a wall.
 //   FITTINGS: the boards that the things in fittings.js ask for by themselves.
 // All sizes are in dots, about 110 for a metre. All boards of a station share one picture, so none is larger than it has to be.
 // Nothing here needs three.js or a browser.
@@ -337,12 +337,14 @@ export function nearby(title, places, { w = 172, h = 190 } = {}) {
 const MAP = [
   ['#5bb4ea', 'SA', [0.05, 0.64], [[0.05, 0.72], [0.26, 0.72], [0.34, 0.8], [0.62, 0.8]]],
   ['#8e2434', 'SP', [0.36, 0.95], [[0.47, 0.18], [0.57, 0.3], [0.57, 0.68], [0.4, 0.9]]],
-  ['#fe8e10', 'AG', [0.94, 0.34], [[0.49, 0.14], [0.6, 0.27], [0.6, 0.42], [0.93, 0.42]]],
+  ['#fe8e10', 'AG', [0.94, 0.34], [[0.49, 0.14], [0.6, 0.27], [0.6, 0.64], [0.65, 0.7], [0.86, 0.7], [0.93, 0.42]]],
   ['#7dba00', 'MR', [0.42, 0.66], [[0.47, 0.6], [0.63, 0.6], [0.7, 0.5], [0.66, 0.34]]],
   ['#e0115f', 'KJ', [0.94, 0.12], [[0.93, 0.2], [0.76, 0.2], [0.42, 0.62], [0.16, 0.62], [0.1, 0.9]]],
   ['#f7c600', 'PY', [0.05, 0.32], [[0.05, 0.4], [0.24, 0.4], [0.36, 0.28], [0.74, 0.28], [0.79, 0.6], [0.79, 0.95]]],
   ['#0b8a43', 'KG', [0.05, 0.12], [[0.05, 0.2], [0.3, 0.2], [0.5, 0.48], [0.74, 0.48], [0.94, 0.84]]],
 ];
+
+export const MALURI = [0.86, 0.7]; // where the lines KG and AG cross for the second time
 
 // What is around the station, in metres from the middle of its platforms: x to the east, y to the south. The exits, where one gets out; the
 // two big streets as a place and the way they run: Jalan Bukit Bintang over the station and Jalan Sultan Ismail; the station of the monorail.
@@ -353,8 +355,8 @@ const AROUND = {
 };
 
 const NOTICES = {
-  // A map of the lines: coloured lines with white dots on a dark ground
-  lines(g, W, H) {
+  // A map of the lines: coloured lines with white dots on a dark ground. here: where on it one is, at first Bukit Bintang.
+  lines(g, W, H, { here = [0.68, 0.48] }) {
     ground(g, W, H, '#121922', '#0b0f14');
     const head = Math.min(H * 0.16, W * 0.13), pad = W * 0.05, at = ([x, y]) => [pad + x * (W - pad * 2), head + y * (H - head) * 0.97];
     write(g, 'Peta Laluan', pad, head * 0.6, head * 0.58, W * 0.5, { ink: WHITE });
@@ -375,12 +377,12 @@ const NOTICES = {
         for (let k = 0; k < n; k++) dot(g, WHITE, x + ((x1 - x) * k) / n, y + ((y1 - y) * k) / n, wide * 0.36);
       }
     }
-    for (const p of [[0.42, 0.62], [0.57, 0.48], [0.68, 0.48], [0.76, 0.48], [0.57, 0.3], [0.6, 0.28]]) {
+    for (const p of [[0.42, 0.62], [0.57, 0.48], [0.68, 0.48], [0.76, 0.51], [0.57, 0.3], [0.6, 0.28], [0.79, 0.7], MALURI]) {
       dot(g, '#0b0f14', ...at(p), wide * 1.15);
       dot(g, WHITE, ...at(p), wide * 0.82);
     }
-    dot(g, WHITE, ...at([0.68, 0.48]), wide * 1.5); // here
-    dot(g, '#e3261c', ...at([0.68, 0.48]), wide * 1.1);
+    dot(g, WHITE, ...at(here), wide * 1.5);
+    dot(g, '#e3261c', ...at(here), wide * 1.1);
     const s = Math.min(W * 0.1, (H - head) * 0.1);
     for (const [colour, code, p] of MAP) { const [x, y] = at(p); mark(g, code, Math.max(pad * 0.6, Math.min(W - pad * 0.6 - s, x - s / 2)), y - s * 0.4, s, s * 0.8, colour); }
   },
@@ -435,9 +437,9 @@ const NOTICES = {
   },
 };
 
-export function notice(kind, { w, h }) {
+export function notice(kind, { w, h, here }) {
   if (!NOTICES[kind]) throw new Error(`There is no notice "${kind}"`);
-  return { w, h, paint(g, W = w, H = h) { NOTICES[kind](g, W, H); } };
+  return { w, h, paint(g, W = w, H = h) { NOTICES[kind](g, W, H, { here }); } };
 }
 
 // ---------- the boards that the things in fittings.js ask for by themselves ----------

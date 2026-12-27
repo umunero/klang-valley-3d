@@ -10,8 +10,9 @@ On the branch `main-q0kjph`, joined with the newest `main`. Not in `main`: the o
 
 - The owner said "Maluri next". Photos of the whole way through both stations were found (KL Walk Guide), and with them the covered way, the hall of glass at the head of the long escalator and the
   roof of the LRT station were built anew.
-- **The next step is the ticket hall of the MRT.** The real one looks different, all its measures stand in
-  [maluri.md](../places/maluri.md#the-real-ticket-hall-measured-on-27-december-2026). The owner got a simple plan of it. **Build it only after their yes.**
+- **The ticket hall of the MRT is built anew, too**, after the owner's yes to a simple plan ("Build plan 1"). What the real one looks like, and what differs:
+  [maluri.md](../places/maluri.md#the-real-ticket-hall-measured-on-27-december-2026).
+- **The next step is the owner's:** look at it, then say whether it may go into `main`.
 
 ## What is there
 
@@ -21,9 +22,9 @@ between them, and what both lead to.
 - **Exits of KG22:** A (Jalan Cheras and Jalan Jejaka), A2 (the end of the passage to AEON), B (Jalan Cheras, Sunway Velocity side), D (the east side,
   Park and Ride). The old data had A in the wrong place and no real A2; C is the link, not a street exit. The four pavilions follow the buildings of
   the map and the photos: flat white roof, glass, slanted pale columns, black stone base, name beam, mosaic panels.
-- **The ticket hall of KG22** to walk through (`tests/maluri-hall.test.js`): an outer hall in the north-north-west with the ways to A, A2 and B, the paid
-  hall over the island platform, an outer hall in the south-south-east with the way to D, and a wing with an arm to Entrance C. Gates at 28 m
-  either side; boards "Pintu A", "AEON", "Pintu B", "Pintu D", "Pintu C" and floor letters.
+- **The ticket hall of KG22** to walk through (`tests/maluri-hall.test.js`), like the real one: the paid hall over the island platform with a row of five gates in the north beside a round white counter;
+  behind them the north hall with three ticket machines, the corridor to Pintu A and AEON, and the way to Pintu B; along the paid hall a **free aisle** behind a fence of glass, which leads past a
+  wall of coloured tiles to Pintu D; a second row of gates that stands **along** the hall, for Pintu D; in the south-west the arm to Entrance C.
 - **The walk between the lines** (`src/transit/walks/maluri.js`, `tests/maluri-walk.test.js`): up the long escalator in the **house of Entrance C**, a
   landing, the covered way over Jalan Cheras with the three bends of the map, a short walk, and a door in the north wall of the LRT hall. It stays
   behind the gates at both ends. All four trips (both platforms, both directions) are walked by the real guide in the tests, with the lesson, and the
@@ -46,8 +47,12 @@ between them, and what both lead to.
 | File | What |
 | --- | --- |
 | `src/stations/maluri.js` | The file of the place: x 1640, z 3560, r 330. Looks (the MRT from `kajang.js`, the LRT from `ampang.js`), `walk` (the look of each leg), `far` and `near`. |
-| `src/stations/maluri/plan.js` | The rooms of the MRT hall as numbers (the planner and the lesson use them too): rooms, wells, gates, exits, the link C. |
-| `hall.js`, `boards.js`, `wrap.js` | The looks of the hall, the pictures of its boards (mosaic painter, "Pintu" boards), the skin of the pavilions. |
+| `src/stations/maluri/plan.js` | The rooms of the MRT hall as numbers (the planner and the lesson use them too): rooms, wells, gates, fences, exits, the link C, and where columns, counter, machines and office stand. |
+| `hall.js` | The look of the ticket hall: which thing stands where, the lamps, the strips for the blind. |
+| `hallboards.js` | Its signs (`SIGNS`: what each says on both sides) and pictures: the coloured wall, the screens, two maps, the posters. |
+| `hallthings.js` | What only this hall has: the counter, the fence of glass, grey walls, lifts, the entrance of AEON, lamps. |
+| `src/stations/hall/lines.js` | Shared: rows of gates and fences across a hall or along it, and which rooms they part. |
+| `boards.js`, `wrap.js` | All pictures of the place in one list; the skin of the pavilions. |
 | `entrances.js`, `street.js` | The pavilions of A, A2, B, D, bus stops, parking, paving. |
 | `building.js` | The house of Entrance C as numbers: its own axes (a along Jalan Cheras, c across), its outline, the heights of the hall of glass, the opening for the covered way. |
 | `link.js` | The house of Entrance C from outside (the `up` leg of the walk). |
@@ -66,7 +71,7 @@ between them, and what both lead to.
   the top of the escalator is where the real top is: 9 m before the end of the steps in the map, because the photo of the hall of glass was taken there. The covered way is as long as the real one (99 m).
 - In the hall of glass one may walk everywhere: the leg has a `box`, see `src/transit/walks/plan.js`.
 - The columns of the LRT station stand every 9.3 m, but not over the opening of a stair, and not within 4 m of its head: the camera is behind who walks, and a column would stand between.
-- Gate rows stand at `28 / (1 + 6.827e-6)` m because the `tx, tz` of the stations have 5 digits (their length is 1.0000034, not 1): the edges of the
+- Gate rows and fences stand where two rooms touch, at `28 / (1 + 6.827e-6)` m and the like (`exact()` in `plan.js`), because the `tx, tz` of the stations have 5 digits (their length is 1.0000034, not 1): the edges of the
   parts of the walk and the gates meet to a millimetre only with that factor.
 - The first bend of the map is 93°; it is built as a clean 88° corner, because with 93° the guide at the end of the landing shows the bridge as a way back.
 
@@ -143,9 +148,8 @@ Nothing here blocks the place. These are things the shared code could do better;
 7. **The piers of the bridge to Sunway Velocity** are generic grey; the real ones are red-orange. A colour option for bridge piers (`style` in `shared/stations.js`) would do.
 8. **The red base and the blue name sign "MALURI" of AG13** seen from the street are not in the Ampang look (`shell`); not built.
 9. **`wrap.js` buries its ground band on slopes** (the helper's `Skin` follows the ground); the pavilions A and A2 could look newer (cream tiles, a mosaic wall).
-10. **For the real ticket hall of KG22:** a row of gates **along** the hall and a fence of glass between two rooms that touch. Rows across the hall are all there is now. Places that would have to know
-    the new kind: `src/stations/hall.js` (`behind`, `pass`, `shop`, the loop over `plan.gates`), `src/stations/parts.js` (`gates`, `sides`), `src/transit/walks/plan.js` (`between`, `outside`, `hallBelow`),
-    `src/transit/walks/rooms.js`, `src/transit/lesson.js`, `src/transit/guide.js`.
+10. **Done (27 December):** rows of gates **along** a hall, fences of glass between two rooms that touch, and rows of any lanes. The plan of a hall says it with `fences`, `own` and lines
+    `{ v, u0, u1 }`, see [src/stations/README.md](../../src/stations/README.md). The guide, the lesson and the ways on foot read the same lines.
 11. **Found, not a fault: the "floating grey slab and thin dark line in the sky"** of some pictures. Rays through the pixels in the built game hit the buildings mesh of the
     tile, not a file of this place. The camera of those pictures (1840, 1.7, 3600) stood *inside the footprint of the AEON Old Wing*, a solid building of the map (its walls
     are in `solids`, so a player cannot get there). From underneath the roof is not drawn: one sees the sky, a box on the roof (the slab) and the long edge of
@@ -153,7 +157,8 @@ Nothing here blocks the place. These are things the shared code could do better;
 
 ## What is open at Maluri
 
-- **The ticket hall of the MRT like the real one**, after the owner's yes to the plan.
+- In the ticket hall of the MRT: what no photo shows is a guess (how Pintu B and Pintu D go up, the door of the toilets, how far the coloured wall goes, the pane beside the gates). Not built: the big
+  advertisement in the corridor to AEON, the white signs "Platforms" over the heads of the escalators (the blue signs to the lines hang there), the small boards of the shops.
 - Not built at the LRT station: the pale tower beside the platform (its place is not known), the white board "MRT, AEON Maluri, SBK 22" over the door to the covered way, the red base and the blue name sign.
 - The floor, the wall and the benches of its platform are the ones of the line: no photo shows the real ones. The roof is longer than the real one, because the trains of the game are 117 m long.
 - The green signs "KELUAR" in the covered way are not built. The lift and the stairs beside the long escalator are not built (`highway=steps` in the map).

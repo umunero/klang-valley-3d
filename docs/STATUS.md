@@ -10,8 +10,8 @@ above the other, one red wall goes from the lower one up to the hall, and one wa
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
 ("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
 
-**In work: Maluri**, the next station that the owner chose, on the branch `main-q0kjph`. Both stations and the way on foot between them are there, the covered way of glass, the hall at its beginning and the roof
-of the LRT station after photos of the real ones. The ticket hall of the MRT is still the old one: the owner got a plan of the real one and has to say yes first. [places/maluri.md](places/maluri.md)
+**Built, and waiting for the owner: Maluri**, the next station that they chose, on the branch `main-q0kjph`. Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
+glass, the hall at its beginning, the roof of the LRT station, and since the owner's yes to a simple plan also the ticket hall of the MRT. [places/maluri.md](places/maluri.md)
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
@@ -24,7 +24,7 @@ of the LRT station after photos of the real ones. The ticket hall of the MRT is 
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
 - **The private page on claude.ai** shows the version of 27 December 2026, 13:52 (`1654a6d` of the branch `main-q0kjph`), with everything that comes into `main` with pull request 69: the new
-  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. What came later is not on it: the pull requests 67, 68 and 70 to 73, and Maluri.
+  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. What came later is not on it: the pull requests 67, 68 and 70 to 74, and Maluri.
   Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
@@ -75,7 +75,7 @@ of the LRT station after photos of the real ones. The ticket hall of the MRT is 
   - **Masjid Jamek** (the building with the arches, the walk between the lines), **Abdullah Hukum** (bridge to KL Eco City), **Bandar Utama** (bridge to 1 Utama)
   - **Tun Razak Exchange** and **Cochrane**: their halls and entrances, the ways to The Exchange TRX, MyTOWN and IKEA
   - **Imbi** with Berjaya Times Square, **Hang Tuah** with LaLaport
-  - **Maluri** (MRT and LRT): the covered way of glass between the lines, the four entrances, the roof of the LRT station, AEON, the footway and the bridge to Sunway Velocity Mall, the school
+  - **Maluri** (MRT and LRT): the ticket hall with its free aisle along the coloured wall, the covered way of glass between the lines, the four entrances, the roof of the LRT station, AEON, the footway and the bridge to Sunway Velocity Mall, the school
 - **Mended at all 175 stations**: stairs that ended on roads or in rivers, boards and lamps that hung in the air, walls that flickered, benches in the way,
   walls that nobody could see. On narrow phones the whole name of every station fits.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust

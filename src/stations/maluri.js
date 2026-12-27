@@ -1,8 +1,8 @@
 // Maluri: the MRT station KG22 below Jalan Cheras and the LRT station AG13 over it, 150 m apart, with AEON Maluri, Sunway Velocity Mall and SMK
 // Yaacob Latiff around them. Looked up on 25 December 2026 (OpenStreetMap, Wikimedia Commons, Wikipedia, Street View); what matches, what
 // differs and where it is from is in docs/places/maluri.md, how it is built in docs/handover/maluri.md.
-//   MRT: four pavilions on the street (A, B, D and the door of AEON), a ticket hall over the island platform with free halls at both ends, and
-//        an arm to Entrance C where the long escalator to the LRT starts.
+//   MRT: four pavilions on the street (A, B, D and the door of AEON), a ticket hall over the island platform like the real one, with a free aisle
+//        beside it, and an arm to Entrance C where the long escalator to the LRT starts.
 //   LRT: the old raised hall and platforms of the Ampang Line (the look comes from lines/ampang.js), the covered way from the MRT ends in its wall.
 
 import ampang from './lines/ampang.js';

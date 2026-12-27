@@ -13,8 +13,7 @@ The owner chose this station on 27 December 2026 ("Maluri next"). It is on the b
   directions; AEON (both wings), Sunway Velocity (footway, escalator, bridge), SMK Yaacob Latiff, bus stops, paving.
 - **Built anew on 27 December, after the photos of KL Walk Guide:** the covered way (glass on both sides, white, flat roof), the hall of glass at the head of the long
   escalator, the roof and the white columns of the LRT station, and its street exit at the east end.
-- **The ticket hall of the MRT is not like the real one yet.** The photos show it well: [what it looks like, with all measures](#the-real-ticket-hall-measured-on-27-december-2026). The owner got a simple
-  plan of it. It is built when they say yes.
+- **The ticket hall of the MRT, built anew on 27 December** after the same photos and a simple plan that the owner has said yes to: [what the real one looks like, and what differs](#the-real-ticket-hall-measured-on-27-december-2026).
 - **Missing:** see "Not known" at the end and "What is open at Maluri" in `docs/handover/maluri.md`.
 
 ## Sources
@@ -69,12 +68,12 @@ real stairs and escalators there look like is not known: ours are the ones of th
 | Part | Source | Matches | Still differs, and why |
 | --- | --- | --- | --- |
 | Structure | Wiki, C1 | Two levels under the road: a concourse with the gates, an island platform below | Depth: the data says the rails are at 26.9 m height, 17 m under the road. Not checked against a source |
-| Concourse | C1 | A wide hall with white and pale grey panelled walls, a dark brown ceiling with long white strip lights, pale stone floor with black strips, white columns with thin green, yellow and blue stripes, groups of mosaic panels (yellow, blue, green, white squares), silver ticket gates, hanging signs "Pintu A / AEON", "Pintu B / Jln Cheras", "rapidKL Maluri LRT", "Park & Ride" | Width, length, number of gates: by eye from photos. The look of the Kajang Line (`lines/kajang.js`) was made from photos of this station and Cochrane |
+| Concourse | KW, C1 | A wide low hall with a pale floor, white panelled walls, a dark ceiling with long white lamps across, white columns with a stripe of green, ochre or lime glass, a wall of coloured upright tiles, and signs like the real ones: see "The real ticket hall" below | The same table says what differs |
 | Platform | C1 | White wall panels with a green strip, black platform doors, a long white light strip in a dark ceiling, a light floor with black stripes, **benches in blocks of blue, yellow and green**, signs "Platform 1 / 2" | The colours of the benches: by eye |
 | Theme | Wiki, C1 | Colourful square panels, a "New Generation" theme | The pattern of the panels: by eye, not the real one |
 | Entrances A, B, D | C1, SV | One style: a flat white roof that reaches over the steps, a dark underside with downlights, glass walls, slanted pale columns at the corners, a black stone plinth, a short flight of steps with steel rails, a name beam "AEON Maluri 22"; mosaic panels on the back walls and, at B and D, on whole fronts | Sizes from the pavilions in OSM (A 561 m², B 832 m², D 437 m²); heights and the exact shape of the columns: by eye |
 | Entrance C building | OSM, C2, SV | See "The building of Entrance C" below | Built: `src/stations/maluri/link.js` |
-| The passage to AEON | C1, OSM | A long underground corridor, white walls with a colourful painted band, a dark ceiling, an AEON sign, wood-slat walls near the mall | The real corridor bends; ours is made of rectangles |
+| The passage to AEON | KW, C1, OSM | A straight corridor of 22 m with white walls and a dark ceiling; at its end a white beam with the name AEON, behind it walls of pale wood with posters | The big advertisement on its right wall is not built |
 
 ## The LRT station
 
@@ -135,28 +134,26 @@ along its axis. It is built in `src/stations/maluri/link.js` as one closed block
 ## The real ticket hall, measured on 27 December 2026
 
 From the photos of KW, with the columns, the tiles and the doors as a ruler, and the map. Metres, as in `src/stations/maluri/plan.js`: u along the platform from its middle, it grows to the
-north-north-west (Jalan Jejaka); v across, it grows to the east-north-east (AEON). Good to about half a metre. **The hall in the game is still the old one.**
+north-north-west (Jalan Jejaka); v across, it grows to the east-north-east (AEON). Good to about half a metre. The game was compared with the photo of the northern gates from the very same spot, with the
+same lens: columns, machines, office, counter, lamps and signs lie where they lie there.
 
-| Part | What the photos show |
-| --- | --- |
-| The box | About 150 × 36 m below the road. People walk in 25.5 m of its width (v −12 to +13.4). The ceiling hangs at 2.9 to 3.3 m |
-| Columns | In pairs every 10.5 m (u 45.1, 34.6, 24.1, 13.6, 3.1, −7.4, −17.9, −28.4), 1.7 × 0.8 m, white panels, black foot, on two sides one stripe of coloured glass 0.46 m wide (green, ochre, lime). One row at v −4, the other at v +3.9 in the north and +6.2 in the south |
-| Gates in the north | Across the hall at u 28, v −0.9 to +3.9: 5 lanes, the west one 1.2 m wide for wheelchairs, the others 0.87 m. Over them "Pintu A \| AEON" to the right and "Pintu B \| Jln Cheras" to the left |
-| Counter | One, curved and white with a black shelf, beside these gates: u 28 to 36, v −8 to −1 |
-| Machines | Three, in the north-north-west wall (u 56, v 1.4 to 5.2), between white doors. East of them the station office with dark windows (u 54, v 12 to 19) |
-| Gates in the south | They stand **along** the hall, not across: u −28 to −22.5 at v +2.4 to +3.8, about 5 lanes. They are for Pintu D |
-| Free aisle | A fence of glass 1.25 m high at v +4 parts it from the paid hall. It runs along a wall of coloured upright tiles (yellow, blue, white, grey-green, ochre, v +13.4), so one walks from the north hall to Pintu D without a ticket |
-| Pintu A and AEON | A corridor at u 31 to 40, 22 m long. At its end the entrance of AEON is straight ahead (level B2), and the escalators and the lift of Pintu A go up to the left |
-| Pintu B | A lobby behind the counter, at least 9 m wide; then to the right two escalators and a lift |
-| Pintu D | A passage opposite the gates in the south, u −29.5 to −21. How one goes up from there no photo shows |
-| Way to the LRT | It begins at the south end of the white west wall (u −29 to −35.5), where the signs say "Keluar Way Out" and "Maluri LRT". The toilets are at that corner |
-| Lift to the platforms | At the south end wall, u −33.5 to −35.5 in the middle |
-| Floor, walls, ceiling | Pale grey speckled floor, polished, also behind the gates; dark strips for the blind. White panels, in some places grey ones with white joints. Brown-grey metal ceiling with long white lamps across the hall |
-| Signs | White boards with a dark frame and dark letters, English in orange |
-
-**The plan** that the owner got on 27 December 2026 has these places: paid hall u −36 to 28, v −12 to 3.8, with the mouth of the arm at u −36 to −29; free aisle v 3.8 to 13.4; north hall u 28 to 56, v −12 to 17.5;
-corridor to A u 31 to 40 up to v 39.6; passage to B u 36.5 to 45.5 down to v −27; passage to D u −29.5 to −21 up to v 21.4. It needs gates **along** the hall and a fence between two rooms that touch, which the
-shared code for ticket halls does not have yet.
+| Part | What the photos show | In the game |
+| --- | --- | --- |
+| The box | About 150 × 36 m below the road. People walk in 25.5 m of its width (v −12 to +13.4). The ceiling hangs at 2.8 to 2.9 m | 3 m: the signs of the way to the LRT need the room |
+| Columns | In pairs every 10.5 m (u 45.1, 34.6, 24.1, 13.6, 3.1, −7.4, −17.9, −28.4), 1.7 × 0.8 m, white panels that end at 0.87, 1.58 and 2.22 m, black foot, on two sides one stripe of coloured glass 0.46 m wide (green, ochre, lime). One row at v −4, the other at v +3.9 in the north and +6.2 in the south | The same. The colours of the pairs at u 3.1, 13.6 and 24.1 are made up |
+| Gates in the north | Across the hall at u 28, v −0.9 to +3.9: 5 lanes, the west one for wheelchairs. Over them "Pintu A \| AEON" to the right and "Pintu B \| Jln Cheras" to the left | 5 lanes, but the row begins at v −2.7: the lanes of the game are wider. They stay open for everybody, as at all stations |
+| Counter | One, 2 m behind these gates, u 30 to 34: it begins at a white pillar, its front goes round a corner of 1 m and then along the way through the gates (v −1.7). White, with a black shelf at only 0.75 m, glass up to 2.25 m, and a glossy white band from there to the ceiling. Who is inside the gates can stand before it, too | The same. How the place before it is closed towards the gates no photo shows: a pane of glass |
+| Machines | Three, in the north-north-west wall (u 56, v 1.4 to 5.2), between white doors. East of them the station office with dark windows (u 54, v 12 to 19) | The same |
+| Gates in the south | They stand **along** the hall, not across: u −28 to −22.5 at v +2.4 to +3.8, about 5 lanes. They are for Pintu D | The same, 5 lanes |
+| Free aisle | A fence of glass 1.25 m high at v +4 parts it from the paid hall. It runs along a wall of coloured upright tiles (yellow, blue, white, grey-green, ochre, v +13.4), so one walks from the north hall to Pintu D without a ticket | The same. The pattern of the tiles is made up |
+| Pintu A and AEON | A corridor at u 31 to 40, 22 m long. At its end the entrance of AEON is straight ahead (level B2), and the escalators and the lift of Pintu A go up to the left | The same. AEON begins with stairs, because the game has no rooms of the mall |
+| Pintu B | A lobby behind the counter, at least 9 m wide; then to the right two escalators and a lift | One escalator beside stairs, as at all exits of the game |
+| Pintu D | A passage opposite the gates in the south, u −29.5 to −21. How one goes up from there no photo shows | To the left, a guess after the map |
+| Way to the LRT | It begins at the south end of the white west wall (u −29 to −35.5), where the signs say "Maluri LRT". The toilets are at that corner | The same. The arm is 11 m longer, because the escalator of the game is shorter |
+| Lift to the platforms | At the south end wall, u −33.5 to −35.5 in the middle | Only its doors: one cannot ride in it |
+| Lamps | Long and white, across the hall, about every 2.6 m: four from one pair of columns to the next. Over the escalators a gap of 3 m. Under the ceiling flat pale beams over the rows of columns | The same |
+| Floor, walls, ceiling | Pale grey speckled floor, polished, also behind the gates; dark strips for the blind. White panels, in some places grey ones with white joints, about 2.2 × 0.62 m. Brown-grey metal ceiling | The panels are 2.4 × 0.7 m |
+| Signs | White boards with a dark frame and dark letters, English in orange, 2.2 to 2.4 m wide and 0.55 m high, with three rows | 2.5 × 0.6 m. What the backs say is made up after the way there. The blue signs to the lines are those of the game |
 
 ## Not known (27 December 2026)
 

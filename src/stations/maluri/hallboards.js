@@ -4,7 +4,7 @@
 // aisle and those before the stairs to the street: they say what lies that way. The names of all boards here begin with "hall", so that they do not
 // meet those of the other files of Maluri.
 
-import { FITTINGS, notice, plate } from '../hall/plates.js';
+import { FITTINGS, MALURI, notice, plate } from '../hall/plates.js';
 
 const NW = 0, SE = Math.PI, EAST = Math.PI / 2, WEST = -Math.PI / 2; // the way people walk who read the front
 const size = (w, h, dots = 110) => ({ w: Math.round(w * dots), h: Math.round(h * dots) }), FINE = 140; // dots on a metre, and on one of a sign
@@ -129,7 +129,7 @@ export const boards = {
   hallMosaic: mosaic,
   hallTrains: trains,
   hallAround: around,
-  hallLines: notice('lines', size(1.1, 1.05)),
+  hallLines: notice('lines', { ...size(1.1, 1.05), here: MALURI }),
   hallToilets: plate([{ icon: 'toilet', text: 'Tandas' }], size(0.62, 0.32)),
   hallToilet: plate([{ icon: 'toilet', text: 'Tandas', sub: 'Toilet' }], size(1.1, 0.24)),
   // The board on two feet beside the wide gate
