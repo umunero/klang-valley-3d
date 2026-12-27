@@ -63,8 +63,9 @@ export const PART = {
 };
 
 // back, ink, soft: the colours of the boards, their words and the small words; exit: those of the exit boards, see
-// src/stations/README.md.
-export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b9c0c8', exit: { back: exitBack = '#f2c417', ink: exitInk = '#15181d' } = {} } = {}) {
+// src/stations/README.md. words: what the file writes on the boards that say where the trains go, by the end of the line that the train
+// goes to: { Kajang: { to: 'Kajang', small: 'via Bukit Bintang' } }. The number of the platform stays that of the guide.
+export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b9c0c8', words = {}, exit: { back: exitBack = '#f2c417', ink: exitInk = '#15181d' } = {} } = {}) {
   const W = 1024, H = 640, R = 128;
   const c = document.createElement('canvas');
   c.width = W;
@@ -108,10 +109,11 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
     g.textAlign = 'left';
     g.fillStyle = soft;
     g.font = `400 26px ${FONT}`;
-    g.fillText('Trains to  ·  Tren ke', 156, y + 32);
+    const said = ends.map((end) => words[end]).find(Boolean) ?? {}, to = said.to ?? ends.join('  /  ');
+    g.fillText(said.small ?? 'Trains to  ·  Tren ke', 156, y + 32);
     g.fillStyle = ink;
-    fit(g, ends.join('  /  '), W - 190, 58);
-    g.fillText(ends.join('  /  '), 154, y + 82);
+    fit(g, to, W - 190, 58);
+    g.fillText(to, 154, y + 82);
   }
 
   // Above the street, with the numbers of all lines that stop here at its end
