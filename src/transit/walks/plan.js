@@ -12,12 +12,15 @@
 //     deep: below the ground, top: the height from which on the street begins, in stairs that come up out of the ground
 //     home: 0 or 1, the station they belong to, words: what to do there, [on the way up, on the way down, on the way up to `others`]
 //     gates: so many metres along a level piece stands a row of ticket gates
+//     box: [u from, to, v from, to] of a level piece, where people may walk farther than its way is wide: its walls are drawn by the station's file
 //     others: [u, v] on a level piece: there people change to the lines of this place that have no way on foot yet
 //   paid: is it all behind the gates?
 //   begins: the piece with which the raised station itself begins, where that is not only its hall: who wants to come there has arrived
 //   say: what to do in other rooms than its pieces, by their names: [on the way up, on the way down], where the usual words do not fit
 //   near: so far from the middle of the platform below hang the signs that show to one of its escalators (6.4 m). At that place both
 //     escalators must not be about as good, or the signs on the two sides contradict each other
+//   by: so far beyond the foot of the escalators hang the signs beside them (1.7 m), null: there are none. On a narrow platform (an island of 7 m)
+//     the board over the foot hides them, and the header boards at the end leave no place for them
 //   signs: the signs in the hall below, [room, u, v, [the way people walk who read them], goals in front, goals on the back, [from, back]].
 //     A piece of the passage that is named there gets only these signs
 //   others: { lines, title, text } of those lines, as the signs name them: one more row on every sign on the way there
@@ -30,6 +33,7 @@
 // the hall below, see Passage.joins().
 
 import { FLOOR, GATE, LANE, OUT, RUN, STAIR, STEPS, UPPER, WELL, exitShape, galleriesOf, gateRow, toWorld } from '../../../shared/station.js';
+import { areas, between, boxOf, endsOf, lanesIn, spotAt } from '../../stations/hall/lines.js';
 import { planOf, views } from '../turns.js';
 import { APART, Corridor, WIDE } from './corridor.js';
 
@@ -143,39 +147,35 @@ function wallsOf(rooms) {
   return out;
 }
 
-// Do these gates stand where two rooms meet?
-const between = (g, r, q) => Math.abs(g.u - Math.max(r[0], q[0])) < 1 && g.v0 < Math.min(r[3], q[3]) && g.v1 > Math.max(r[2], q[2]);
 const holds = ([u0, u1, v0, v1], u, v) => u > u0 && u < u1 && v > v0 && v < v1;
 // The number of the room from which an exit or a passage leads away.
 const roomAt = ({ rooms }, { at: [u, v], dir: [du, dv] }) => rooms.findIndex((r) => holds(r, u - du * 0.1, v - dv * 0.1));
 
 // Which rooms lie outside the gates: all one cannot get to from over the platform without passing a row of them.
-function outside({ rooms, gates = [] }) {
-  const paid = rooms.map((r) => holds(r, 0, 0)), meet = (r, q) => {
-    const du = Math.min(r[1], q[1]) - Math.max(r[0], q[0]), dv = Math.min(r[3], q[3]) - Math.max(r[2], q[2]);
-    return Math.min(du, dv) > -0.01 && Math.max(du, dv) > 1 && !(du < 0.01 && gates.some((g) => between(g, r, q)));
-  };
-  for (let n = 1; n < rooms.length; n++) rooms.forEach((r, i) => (paid[i] ||= rooms.some((q, k) => paid[k] && meet(r, q))));
-  return paid.map((is) => !is);
+function outside(hall) {
+  const all = areas(hall), paid = all[hall.rooms.findIndex((r) => holds(r, 0, 0))];
+  return all.map((n) => n !== paid);
 }
 
 function hallBelow({ place: { hall }, stations: [st], mid, points, links, parts, goals, ways }) {
-  const unpaid = outside(hall), { rooms, names = [], gates = [], exits, corners = [], posts = [] } = hall, { foot, head, half } = WELL, spots = [['w1', points.w1], ['e1', points.e1], ...ways.map(({ f }) => nameAt('c0-', f)).map((id) => [id, points[id]])];
+  const unpaid = outside(hall), { rooms, names = [], gates = [], fences = [], exits, corners = [], posts = [] } = hall, lines = [...gates, ...fences], { foot, head, half } = WELL, spots = [['w1', points.w1], ['e1', points.e1], ...ways.map(({ f }) => nameAt('c0-', f)).map((id) => [id, points[id]])];
   const add = (id, u, v) => { points[id] = [0, u, v, mid]; spots.push([id, points[id]]); };
-  const boxes = [...SIDES.map(([, s]) => [...order(s * head, s * foot), -half, half]), ...posts.map(([u, v, a, c = a]) => [u - a, u + a, v - c, v + c]), ...wallsOf(rooms)];
+  const boxes = [...SIDES.map(([, s]) => [...order(s * head, s * foot), -half, half]), ...posts.map(([u, v, a, c = a]) => [u - a, u + a, v - c, v + c]), ...fences.map(boxOf), ...wallsOf(rooms)];
   corners.forEach(([u, v], i) => add(`h${i}`, u, v));
   // Around the openings over the escalators
   for (const [id, s] of SIDES) for (const [n, u] of [[1, head - FRONT], [2, foot + CORNER]]) for (const k of [-1, 1]) add(`${id}w${n}${k < 0 ? '-' : '+'}`, s * u, k * (half + CORNER));
-  gates.forEach(({ u, v0, v1, shut = 0 }, n) => {
-    const row = gateRow({ v0, v1 });
-    for (const v of row.posts) boxes.push([u - GATE.long, u + GATE.long, v - GATE.half, v + GATE.half]);
-    if (shut) for (const [a, c] of [[v0, v0 + shut], [v1 - shut, v1]]) boxes.push([u - GATE.long, u + GATE.long, a, c]);
-    for (const [i, v] of row.lanes.entries()) for (const k of [-1, 1]) if (v > v0 + shut + 0.3 && v < v1 - shut - 0.3) add(`g${n}${i}${k < 0 ? '-' : '+'}`, u + k * (GATE.long + CORNER), v);
+  gates.forEach((g, n) => {
+    const { shut = 0 } = g, [from, to] = endsOf(g), { posts: machines, lanes } = lanesIn(g);
+    // What stands in the row from a to c along it
+    const box = (a, c) => { const [p, q] = [spotAt(g, a, -GATE.long), spotAt(g, c, GATE.long)]; boxes.push([p[0], q[0], p[1], q[1]]); };
+    for (const s of machines) box(s - GATE.half, s + GATE.half);
+    if (shut) for (const [a, c] of [[from, from + shut], [to - shut, to]]) box(a, c);
+    for (const [i, s] of lanes.entries()) for (const k of [-1, 1]) if (s > from + shut + 0.3 && s < to - shut - 0.3) add(`g${n}${i}${k < 0 ? '-' : '+'}`, ...spotAt(g, s, k * (GATE.long + CORNER)));
   });
-  // Where two rooms meet and no gates stand, on both sides of that opening
+  // Where two rooms meet and neither gates nor a fence stand, on both sides of that opening
   rooms.forEach((r, i) => rooms.slice(0, i).forEach((q, k) => {
     const [u0, u1, v0, v1] = [Math.max(r[0], q[0]), Math.min(r[1], q[1]), Math.max(r[2], q[2]), Math.min(r[3], q[3])];
-    if (u1 - u0 < -0.01 || v1 - v0 < -0.01 || (u1 - u0 < 0.01 && gates.some((g) => between(g, r, q)))) return;
+    if (u1 - u0 < -0.01 || v1 - v0 < -0.01 || lines.some((g) => between(g, r, q))) return;
     if (u1 - u0 < 0.01 && v1 - v0 > 1) for (const s of [-1, 1]) add(`r${k}${i}${s < 0 ? '-' : '+'}`, u0 + s, middle(v0, v1));
     else if (v1 - v0 < 0.01 && u1 - u0 > 1) for (const s of [-1, 1]) add(`r${k}${i}${s < 0 ? '-' : '+'}`, middle(u0, u1), v0 + s);
   }));
@@ -262,10 +262,11 @@ function passage({ place, stations, layouts, mid, points, links, oneWay, parts, 
   });
   legs.forEach((leg, i) => {
     const { id, frame, half, high, long, y, y2, stairs, deep = false, top: street, home = deep ? 0 : f, max } = leg, up = y2 >= y, wide = (bend) => Math.abs(bend) * half + SEAM;
+    const [u0, u1, v0, v1] = leg.box ?? [-wide(leg.start), long + wide(leg.end), -half, half];
     frames.push(frame);
     leg.f = at0 + i;
     const at = [...new Set([...joints[i], ...lanes[i].flat(), ...joints[i + 1], ...(i === last - 1 ? [own('d0')] : []), ...(leg.others ? ['others'] : [])])];
-    parts.push({ id, f: leg.f, home, way: f, u0: -wide(leg.start), u1: long + wide(leg.end), v0: -half, v1: half, y: Math.min(y, y2), high, at, leg: start + i, unpaid: leg.unpaid, ...(leg.gates === undefined ? {} : { row: leg.gates }),
+    parts.push({ id, f: leg.f, home, way: f, u0, u1, v0, v1, y: Math.min(y, y2), high, at, leg: start + i, unpaid: leg.unpaid, ...(leg.gates === undefined ? {} : { row: leg.gates }),
       ...(stairs ? { y2: Math.max(y, y2), along: 'u', foot: up ? 0 : long, head: up ? long : 0, rail: true, split: half * 2 > WIDE } : {}),
       ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}), ...(leg.others ? { change: true } : {}), ...(begins >= 0 && i >= begins ? { own: true } : {}) });
   });
@@ -414,9 +415,9 @@ function signs(p) {
   const q = K.platforms[0], up = ways.map(({ f }) => keyOf(f)), aside = (u, k) => middle(q.a(u), q.b(u)) + k * (0.3 + 0.275 * (q.b(u) - q.a(u)));
   for (const s of [-1, 1]) {
     for (const k of [-1, 1]) {
-      const [near, by] = [s * (place.near ?? 6.4), s * (foot + 1.7)]; // where one turns to the escalator
+      const [near, by] = [s * (place.near ?? 6.4), place.by === null ? null : s * (foot + (place.by ?? 1.7))]; // where one turns to the escalator
       hang('platform', near, aside(near, k), [s, 0], up, trains(0, 0, -s, aside(near, k), near).filter(([, side]) => side === hand(-s, k)));
-      hang('platform', by, aside(by, k), [s, 0], up, up, [], { over: up.length > 1 ? undefined : 3.36 });
+      if (by !== null) hang('platform', by, aside(by, k), [s, 0], up, up, [], { over: up.length > 1 ? undefined : 3.36 });
     }
     hang('platform', s * (foot + 0.5), 0, [-s, 0], [...up, 'out'], trains(0, 0, s, 0, s * foot));
   }

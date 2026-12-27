@@ -3,7 +3,7 @@
 Branch `lines-ampang-sri-petaling`, made from `origin/lines-kelana-jaya`, 25 December 2026. Round 1 and round 2 (the second round of "keep tuning", in two parts: before and
 after the lead's list of faults of 14:00) are all in this page. Files: `src/stations/lines/ampang.js` (the old stations), `src/stations/lines/sripetaling.js` (the newer ones), seven small
 files for stations that look different (`ampang-pudu.js`, `ampang-bukitjalil.js`, `ampang-louvres.js`, `ampang-sripetaling.js`, `sripetaling-ioi.js`, `sripetaling-tamanperindustrian.js`, `sripetaling-puchongperdana.js`),
-`tests/lines-ampang-sri-petaling.test.js`, this page. Stations with a file of their own keep it (Masjid Jamek, Plaza Rakyat, Hang Tuah).
+`tests/lines-ampang-sri-petaling.test.js`, this page. Stations with a file of their own keep it (Masjid Jamek, Plaza Rakyat, Hang Tuah; Maluri has the look of the line with a roof and columns of its own, see `src/stations/maluri/lrt.js`).
 Round 2 merged `roof-light` (the light inside is no longer blue) and, once, `lines-kelana-jaya` (the shared pieces `beams`, `columns`, `guide`, `fan`, `together`).
 
 ## Which station is which
@@ -220,3 +220,17 @@ Done by B6 since round 1 and used here: `beams`, `columns` (with the name plate)
 - Newer halls: the green exit boards (needs C); roofs for the eight stations without their own (need pictures from outside first); a photo check of the shape of the roof columns.
 - At SP19 and SP27 a direction board of the island touches one of my vault columns: keep the boards 0.3 m from `posts` in the shared code.
 - Pictures of the other stations of the line, one by one, and the real colours from a photo on a phone.
+
+## The real platform of Pudu (AG10, SP10), read from a photo on 27 December 2026
+
+**Not built.** The photo stands on a page of KL Walk Guide about [the MRT station Maluri](https://www.klwalkguide.com/2019/03/kuala-lumpur-maluri-mrt-station.html) and is called "LRT Maluri Station" there, but the plate on
+its column reads "SP10 Pudu". The sizes come from its perspective, good to 10 cm. Our platform there has the grey floor of all old stations.
+
+| Part | What the photo shows |
+| --- | --- |
+| Floor, from the edge | Dark grey tiles 0.66 m, an ochre dotted line 0.29 m, a dark strip 1.17 m, a dark ribbed line 0.28 m, then reddish-brown tiles with some grey-blue ones |
+| Before every door | An ochre box about 2 m long, as wide as the dark strip: crossed bars 0.1 m wide at 35 to 39°, 0.5 m apart, with a border at both ends and on the inner side. Beside it two ochre triangles on each side |
+| Columns | 4.2 to 4.45 m from the edge, every 7.8 m: blue, 0.62 m thick up to 2.65 m, above that a white tube of 0.32 m |
+| Wall | White parapet with a blue railing on it |
+| Things | A board with red letters in a blue case, grey loudspeakers like horns |
+| Roof | White trusses, the lower tube 2.75 m over the floor at the column and 3.9 m over the track |

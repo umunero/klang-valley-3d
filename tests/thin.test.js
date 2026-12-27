@@ -79,7 +79,7 @@ const near = (passage) => { for (const o of stations.list) o.away = Infinity; fo
 const below = (part, y) => { world.underground = y < (part.top ?? (part.deep ? Infinity : -Infinity)); };
 
 test('nobody walks through the handrail in the middle of wide stairs', () => {
-  assert.equal(flights.length, 9);
+  assert.equal(flights.length, 10);
   for (const flight of flights) {
     const { passage, part } = flight, long = Math.abs(part.head - part.foot);
     near(passage);

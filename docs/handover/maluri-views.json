@@ -1,0 +1,791 @@
+{
+ "final": [
+  {
+   "name": "A pavilion",
+   "near": "KG22",
+   "exit": 0,
+   "d": 12
+  },
+  {
+   "name": "A2 pavilion",
+   "near": "KG22",
+   "exit": 1,
+   "d": 12
+  },
+  {
+   "name": "B pavilion",
+   "near": "KG22",
+   "exit": 2,
+   "d": 12
+  },
+  {
+   "name": "D pavilion",
+   "near": "KG22",
+   "exit": 3,
+   "d": 12
+  },
+  {
+   "name": "house from the road, ENE",
+   "at": [
+    1795,
+    1.7,
+    3760
+   ],
+   "to": [
+    1757,
+    9,
+    3759
+   ]
+  },
+  {
+   "name": "house from the SSE",
+   "at": [
+    1790,
+    1.7,
+    3835
+   ],
+   "to": [
+    1762,
+    8,
+    3780
+   ]
+  },
+  {
+   "name": "AEON new wing SW face",
+   "at": [
+    1725,
+    1.7,
+    3640
+   ],
+   "to": [
+    1760,
+    10,
+    3585
+   ]
+  },
+  {
+   "name": "AEON from road ENE",
+   "at": [
+    1810,
+    1.7,
+    3640
+   ],
+   "to": [
+    1790,
+    10,
+    3590
+   ]
+  },
+  {
+   "name": "Velocity drum",
+   "at": [
+    1560,
+    1.7,
+    3470
+   ],
+   "to": [
+    1470,
+    20,
+    3410
+   ]
+  },
+  {
+   "name": "Velocity bridge",
+   "at": [
+    1560,
+    2,
+    3560
+   ],
+   "to": [
+    1505,
+    7,
+    3520
+   ]
+  },
+  {
+   "name": "school front",
+   "at": [
+    1700,
+    1.7,
+    3345
+   ],
+   "to": [
+    1740,
+    6,
+    3320
+   ]
+  },
+  {
+   "name": "LRT from the street",
+   "at": [
+    1735,
+    1.7,
+    3815
+   ],
+   "to": [
+    1708,
+    14,
+    3827
+   ]
+  }
+ ],
+ "finalnight": [
+  {
+   "name": "A pavilion",
+   "near": "KG22",
+   "exit": 0,
+   "d": 12,
+   "hour": 21
+  },
+  {
+   "name": "A2 pavilion",
+   "near": "KG22",
+   "exit": 1,
+   "d": 12,
+   "hour": 21
+  },
+  {
+   "name": "B pavilion",
+   "near": "KG22",
+   "exit": 2,
+   "d": 12,
+   "hour": 21
+  },
+  {
+   "name": "D pavilion",
+   "near": "KG22",
+   "exit": 3,
+   "d": 12,
+   "hour": 21
+  },
+  {
+   "name": "house from the road, ENE",
+   "at": [
+    1795,
+    1.7,
+    3760
+   ],
+   "to": [
+    1757,
+    9,
+    3759
+   ],
+   "hour": 21
+  },
+  {
+   "name": "house from the SSE",
+   "at": [
+    1790,
+    1.7,
+    3835
+   ],
+   "to": [
+    1762,
+    8,
+    3780
+   ],
+   "hour": 21
+  },
+  {
+   "name": "AEON new wing SW face",
+   "at": [
+    1725,
+    1.7,
+    3640
+   ],
+   "to": [
+    1760,
+    10,
+    3585
+   ],
+   "hour": 21
+  },
+  {
+   "name": "AEON from road ENE",
+   "at": [
+    1810,
+    1.7,
+    3640
+   ],
+   "to": [
+    1790,
+    10,
+    3590
+   ],
+   "hour": 21
+  },
+  {
+   "name": "Velocity drum",
+   "at": [
+    1560,
+    1.7,
+    3470
+   ],
+   "to": [
+    1470,
+    20,
+    3410
+   ],
+   "hour": 21
+  },
+  {
+   "name": "Velocity bridge",
+   "at": [
+    1560,
+    2,
+    3560
+   ],
+   "to": [
+    1505,
+    7,
+    3520
+   ],
+   "hour": 21
+  },
+  {
+   "name": "school front",
+   "at": [
+    1700,
+    1.7,
+    3345
+   ],
+   "to": [
+    1740,
+    6,
+    3320
+   ],
+   "hour": 21
+  },
+  {
+   "name": "LRT from the street",
+   "at": [
+    1735,
+    1.7,
+    3815
+   ],
+   "to": [
+    1708,
+    14,
+    3827
+   ],
+   "hour": 21
+  }
+ ],
+ "door": [
+  {
+   "name": "hall: the door from 7 m, left of the column",
+   "spot": "AG13",
+   "from": [
+    -13,
+    -3.8,
+    -1.5
+   ],
+   "to": [
+    -17.4,
+    -2.9,
+    -8.6
+   ]
+  },
+  {
+   "name": "hall: the door from 4 m",
+   "spot": "AG13",
+   "from": [
+    -16,
+    -3.8,
+    -4.5
+   ],
+   "to": [
+    -17.4,
+    -2.9,
+    -8.6
+   ]
+  },
+  {
+   "name": "hall: the door from the west",
+   "spot": "AG13",
+   "from": [
+    -23,
+    -3.8,
+    -5
+   ],
+   "to": [
+    -15,
+    -3.0,
+    -8.6
+   ]
+  },
+  {
+   "name": "hall: the door, close, night",
+   "spot": "AG13",
+   "from": [
+    -16,
+    -3.8,
+    -4.5
+   ],
+   "to": [
+    -17.4,
+    -2.9,
+    -8.6
+   ],
+   "hour": 21
+  }
+ ],
+ "more": [
+  {
+   "name": "B pavilion from across the road",
+   "at": [
+    1728,
+    1.7,
+    3705
+   ],
+   "to": [
+    1704,
+    3,
+    3686
+   ]
+  },
+  {
+   "name": "B pavilion from the south",
+   "at": [
+    1700,
+    1.7,
+    3720
+   ],
+   "to": [
+    1704,
+    3,
+    3686
+   ]
+  },
+  {
+   "name": "AEON massing from the NE above",
+   "at": [
+    1900,
+    30,
+    3640
+   ],
+   "to": [
+    1790,
+    10,
+    3580
+   ]
+  },
+  {
+   "name": "AEON old wing from the SE road",
+   "at": [
+    1900,
+    1.7,
+    3600
+   ],
+   "to": [
+    1860,
+    9,
+    3540
+   ]
+  },
+  {
+   "name": "school from the road",
+   "at": [
+    1765,
+    1.7,
+    3385
+   ],
+   "to": [
+    1735,
+    5,
+    3340
+   ]
+  },
+  {
+   "name": "Velocity footway roof and escalator",
+   "at": [
+    1640,
+    1.7,
+    3590
+   ],
+   "to": [
+    1540,
+    5,
+    3535
+   ]
+  },
+  {
+   "name": "LRT hall front from the east",
+   "at": [
+    1760,
+    1.7,
+    3815
+   ],
+   "to": [
+    1725,
+    6,
+    3825
+   ]
+  },
+  {
+   "name": "covered way from the south side",
+   "at": [
+    1700,
+    1.7,
+    3845
+   ],
+   "to": [
+    1720,
+    7,
+    3800
+   ]
+  },
+  {
+   "name": "over the whole place from the south",
+   "at": [
+    1700,
+    90,
+    3960
+   ],
+   "to": [
+    1720,
+    10,
+    3700
+   ]
+  }
+ ],
+ "house": [
+  {
+   "name": "from the road, ENE",
+   "at": [
+    1795,
+    1.7,
+    3760
+   ],
+   "to": [
+    1757,
+    9,
+    3759
+   ]
+  },
+  {
+   "name": "from the SSE",
+   "at": [
+    1790,
+    1.7,
+    3835
+   ],
+   "to": [
+    1762,
+    8,
+    3780
+   ]
+  },
+  {
+   "name": "from the covered way side",
+   "at": [
+    1722,
+    1.7,
+    3792
+   ],
+   "to": [
+    1757,
+    8,
+    3772
+   ]
+  },
+  {
+   "name": "from the NNW",
+   "at": [
+    1725,
+    1.7,
+    3715
+   ],
+   "to": [
+    1747,
+    8,
+    3750
+   ]
+  },
+  {
+   "name": "above, from the east",
+   "at": [
+    1815,
+    40,
+    3790
+   ],
+   "to": [
+    1752,
+    5,
+    3765
+   ]
+  },
+  {
+   "name": "above, from the west",
+   "at": [
+    1710,
+    35,
+    3790
+   ],
+   "to": [
+    1757,
+    6,
+    3770
+   ]
+  }
+ ],
+ "house2": [
+  {
+   "name": "hole, from the west at bridge height",
+   "at": [
+    1728,
+    8,
+    3800
+   ],
+   "to": [
+    1758,
+    8,
+    3777
+   ]
+  },
+  {
+   "name": "pavilion close, ENE",
+   "at": [
+    1782,
+    2.5,
+    3792
+   ],
+   "to": [
+    1766,
+    7,
+    3778
+   ]
+  },
+  {
+   "name": "pavilion from SSE",
+   "at": [
+    1775,
+    2.5,
+    3815
+   ],
+   "to": [
+    1766,
+    8,
+    3785
+   ]
+  },
+  {
+   "name": "road wall close",
+   "at": [
+    1775,
+    1.7,
+    3745
+   ],
+   "to": [
+    1755,
+    8,
+    3735
+   ]
+  },
+  {
+   "name": "tower WSW wall",
+   "at": [
+    1722,
+    2,
+    3772
+   ],
+   "to": [
+    1748,
+    10,
+    3762
+   ]
+  },
+  {
+   "name": "night, ENE",
+   "at": [
+    1795,
+    1.7,
+    3760
+   ],
+   "to": [
+    1757,
+    9,
+    3759
+   ],
+   "hour": 21
+  }
+ ],
+ "malls2": [
+  {
+   "name": "AEON new wing SW face",
+   "at": [
+    1725,
+    1.7,
+    3640
+   ],
+   "to": [
+    1760,
+    10,
+    3585
+   ]
+  },
+  {
+   "name": "AEON from road ENE",
+   "at": [
+    1810,
+    1.7,
+    3640
+   ],
+   "to": [
+    1790,
+    10,
+    3590
+   ]
+  },
+  {
+   "name": "AEON tower",
+   "at": [
+    1700,
+    1.7,
+    3560
+   ],
+   "to": [
+    1760,
+    30,
+    3540
+   ]
+  },
+  {
+   "name": "Velocity south wall",
+   "at": [
+    1480,
+    1.7,
+    3500
+   ],
+   "to": [
+    1469,
+    14,
+    3440
+   ]
+  },
+  {
+   "name": "Velocity drum",
+   "at": [
+    1560,
+    1.7,
+    3470
+   ],
+   "to": [
+    1470,
+    20,
+    3410
+   ]
+  },
+  {
+   "name": "Velocity bridge",
+   "at": [
+    1560,
+    2,
+    3560
+   ],
+   "to": [
+    1505,
+    7,
+    3520
+   ]
+  },
+  {
+   "name": "school front",
+   "at": [
+    1700,
+    1.7,
+    3345
+   ],
+   "to": [
+    1740,
+    6,
+    3320
+   ]
+  },
+  {
+   "name": "school gate",
+   "at": [
+    1755,
+    1.7,
+    3362
+   ],
+   "to": [
+    1752,
+    3,
+    3337
+   ]
+  }
+ ],
+ "night2": [
+  {
+   "name": "AEON night",
+   "at": [
+    1810,
+    1.7,
+    3640
+   ],
+   "to": [
+    1790,
+    10,
+    3590
+   ],
+   "hour": 21
+  },
+  {
+   "name": "Velocity night",
+   "at": [
+    1560,
+    1.7,
+    3470
+   ],
+   "to": [
+    1470,
+    20,
+    3410
+   ],
+   "hour": 21
+  },
+  {
+   "name": "house night SSE",
+   "at": [
+    1790,
+    1.7,
+    3835
+   ],
+   "to": [
+    1762,
+    8,
+    3780
+   ],
+   "hour": 21
+  },
+  {
+   "name": "A pavilion night",
+   "near": "KG22",
+   "exit": 0,
+   "d": 12,
+   "hour": 21
+  },
+  {
+   "name": "D pavilion night",
+   "near": "KG22",
+   "exit": 3,
+   "d": 12,
+   "hour": 21
+  },
+  {
+   "name": "LRT night",
+   "at": [
+    1735,
+    1.7,
+    3815
+   ],
+   "to": [
+    1708,
+    14,
+    3827
+   ],
+   "hour": 21
+  }
+ ]
+}

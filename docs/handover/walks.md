@@ -68,6 +68,10 @@ last (`travel.from`).
 What it can do so far: from a station below ground to one or more raised ones, straight pieces, and each way without branches. Between two raised stations or
 two below ground (Tun Razak Exchange, Putra Heights and others) `plan.js` needs more. Those are the next places, not started.
 
+**A hall on the way, or panes of glass on both sides** (since 27 December 2026, Maluri): `box` on a level piece in `src/transit/walks/<place>.js` lets people walk farther than the piece is wide, and `room` in the
+station's file draws all of its inside, see `src/stations/maluri/glasshall.js` and `bridge.js`. Rooms of a way on foot above the ground lie in the sharp shadow of the sun, so its light falls in through the panes.
+For that their roofs have a hidden surface that looks down (`SHADE` in `rooms.js`): before, the sun shone through them, as jagged patches on the walls at KL Sentral, for example. `tests/roofs.test.js` looks at all of them.
+
 ### A second way from the same station
 
 Since 27 December 2026 ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). Titiwangsa needs it: from the MRT below ground to the LRT, and to the monorail. No
@@ -103,6 +107,7 @@ What the game does with it:
 - `near` (6.4 m, KL Sentral 5): where on the platform the signs to the two escalators hang. In the middle both are as good, and the signs on the two
   sides of one board would show different ways.
 - What the camera sees around a corner has to be drawn too. The tests say from where something is missing.
+- What stands less than 4 m behind the head of a stair comes between the camera and who walks: leave out columns there (the roof of the LRT station Maluri does).
 - A station belongs to one place only, with all its ways: `tests/passages.test.js`.
 - At the end of a line the signs name only the train that leaves, and on a platform with one track people are led along the side of that track. Both are
   so at the monorail in Titiwangsa and KL Sentral.

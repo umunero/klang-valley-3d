@@ -239,6 +239,34 @@ export const SITES = [
   // a steps way of 14 m starts, that ends at the node "Pintu A".
   { id: 'cochrane', codes: ['KG21'] },
   {
+    // Maluri: the MRT station below Jalan Cheras (KG22) and the LRT station over it (AG13), 150 m apart, AEON Maluri and Sunway Velocity Mall
+    // beside them. See docs/places/maluri.md. The ways out of the MRT as in OpenStreetMap (25 December 2026): the pavilions A, B and D
+    // (the stairs lead down along the long side of each) and the underground passage to AEON. Its sign in the hall says "Pintu A | AEON",
+    // so it is A2 here (the boards of the game have room for a letter and a digit only). C is the paid way to the LRT: it is part of the walk,
+    // not a way to the street. The old data had no A at all, called the AEON passage "A", and put D 8 m too far east.
+    id: 'maluri', codes: ['KG22', 'AG13'],
+    exits: {
+      KG22: [
+        { name: 'A', x: 1716.1, z: 3597.9, a: 0.96 }, { name: 'A2', x: 1745.9, z: 3624.3, a: 2.67 },
+        { name: 'B', x: 1704, z: 3686, a: 4.14 }, { name: 'D', x: 1790.4, z: 3719.2, a: 3.8 },
+      ],
+      // The LRT has one entrance, at its east end, below the tracks: there the footways of the map meet (OpenStreetMap, node at 1727.8, 3816.9).
+      // A gallery of 4 m leads out of the end wall of the hall, and the stairs go down beside it, on to that footway.
+      AG13: [{ name: 'A', u: 24.6, side: 1, out: -7.085, dir: 1, v: -0.4 }],
+    },
+    // The three pavilions of the map (flat civic blocks of 11 to 15 m) are built by the file, with the real roofs and glass.
+    hide: [[1722.82, 3607.52, 4], [1692.8, 3668.5, 4], [1783.88, 3715.35, 4]],
+    // The map draws the steps of Entrance B on top of the ground: they are inside the pavilion, below ground.
+    cut: [[1701.35, 3678.75, 16]],
+    // The long escalator from the footway up to the covered bridge of Sunway Velocity over Jalan Cheras (OpenStreetMap way 1060208534, 34 m, 5.8 m up):
+    // the map has the bridge but no way up to it. The file draws it (src/stations/maluri/velocity-near.js), the link only holds the walls.
+    links: [own(wide([[1534.6, 3533.8, 0], [1503.4, 3520.2, 5.8]], 2.2))],
+    // The covered way from Entrance C to the LRT hall is at the height of the hall (the file and the walk build it); the map has it 0.5 m up.
+    drop: [[1760.4, 3771.7, 1764.5, 3778.7], [1760.4, 3771.7, 1757.8, 3769.9], [1684.1, 3821.7, 1687.9, 3828.6], [1687.9, 3828.6, 1689.5, 3831.3]],
+    // AEON (both wings) and Sunway Velocity are shopping centres of 4200 m2 or more: the map would give them shop names that do not exist.
+    style: [[1760.61, 3581.54, 3, STYLE.office], [1858.02, 3534.05, 3, STYLE.office], [1469.25, 3413.54, 3, STYLE.office]],
+  },
+  {
     // Masjid Jamek: the three lines, the raised station and the one below ground. Only the street in front is looked after here (the file),
     // the walk inside is src/transit/masjidjamek.js.
     id: 'masjidjamek', codes: ['KJ13', 'AG7', 'SP7'],

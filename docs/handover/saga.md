@@ -6,6 +6,8 @@ in it.
 **Not on the streets yet**, like the Kancil: the cars are switched off (`cars` is 0 in `src/core/settings.js`), and the Saga is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
+Every Saga carries the number plate of the very first one, `PROTON 1`: see [number plates with a story](wira.md#number-plates-with-a-story).
+
 ## Look at it
 
 `npm run dev`, then open `/dev/studio.html?m=/dev/cars.js&name=saga` (`saga1` and `saga2`: the simpler forms). The page stays black until one writes into the console:
@@ -23,12 +25,12 @@ await test.look({ from: [7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 
 ## Where it is
 
-- `src/life/carshapes.js`, from "old cars of Malaysia" on: first what both old cars share, then the Kancil, then the Saga. `SAGA` is the table with all places, `sagaOutside`
+- `src/life/carshapes.js`, from "old cars of Malaysia" on: first what the old cars share, then the Kancil, the Saga and the Wira. `SAGA` is the table with all places, `sagaOutside`
   puts on lamps, plates, strips, handles and mirrors, `sagaSmall` what one only sees near by. `SAGA_COLORS` are the colours.
-- Triangles: 5,108 near, 750 in the middle, 144 far away. The heaviest of the other cars has 5,114, 750 and 144.
+- Triangles: 5,108 near, 778 in the middle, 144 far away. The heaviest of the other cars has 5,114, 778 and 144.
 - Everybody who plays loads 5 kB more (compressed), also with the cars off. The Kancil took 9 kB: most of what it needs is shared now.
-- `tests/saga.test.js` checks size, wheels, lamps, number plates, the lines around the doors, the bonnet and the boot, and what one sees at 85 places. The checks that both old
-  cars have to pass are in `tests/carlook.js`.
+- `tests/saga.test.js` checks size, wheels, lamps, number plates, the lines around the doors, the bonnet and the boot, and what one sees at 85 places. The checks that all
+  old cars have to pass are in `tests/carlook.js`.
 
 ## Sizes
 
@@ -79,6 +81,8 @@ x forward from the middle of the car, y up, z to the side:
 - The Kancil has a floor now. Before, one looked through it from below.
 
 ## The next car
+
+The third one is built: see [the Wira](wira.md).
 
 Measure it on photos, write the places into a test like `tests/saga.test.js`, then a table like `SAGA`. Best are several photos of the same car from all sides: the axles, the
 number plates and the width give the ruler, and every place that is seen on two photos can be checked.

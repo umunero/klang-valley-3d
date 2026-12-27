@@ -5,7 +5,8 @@
 import { FLOOR, OUT, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat } from '../world/fronts.js';
-import { LAMP, YELLOW, board, gates, standing } from './parts.js';
+import { areas, besideOf, boxOf, within } from './hall/lines.js';
+import { LAMP, YELLOW, board, gates, sized, standing } from './parts.js';
 
 const HALF = OUT.half; // half the width of the stairs and of the wells
 const SLOPE = 1.6; // metres forward for every metre up
@@ -32,7 +33,7 @@ const rect = ({ at: [u, v], dir: [du, dv], long = RUN, half = HALF }) => {
 
 // t: as in the room of a platform, with `escalator`, `floor` and `wall`.
 export function* build(t, plan) {
-  const { b, plain } = t, { y: F, high, rooms, wells, exits, look } = plan, R = F + high, night = 0.7;
+  const { b, plain } = t, { y: F, high, rooms, wells, exits, look, own: mine = [] } = plan, R = F + high, night = 0.7;
   const deep = depth(t, plan), down = deep * SLOPE;
   const ups = [...exits, ...(plan.links ?? [])].map(rect), downs = wells.map((w) => rect({ long: down, ...w }));
   // What people bump into is looked up in a circle round the station (`s.r`, with the stairs in it). A long tunnel can reach out
@@ -60,24 +61,26 @@ export function* build(t, plan) {
       flat(b, c.map(([p, q]) => [p, R, q]), [0, -1, 0]);
       if (!downs.some((r) => inside(r, u, v))) {
         b.use(here.floor, KIND.tile, { lit: LIT });
-        flat(b, c.map(([p, q]) => [p, F, q]), UP);
+        flat(b, c.map(([p, q]) => [p, F, q]), UP, here.across ? c.map(([p, q]) => [q, p]) : null);
         t.floor(c.map(([p, q]) => [p, F, q]));
       }
       for (const [p, q, du, dv] of [[c[0], c[1], 0, -1], [c[2], c[3], 0, 1], [c[1], c[2], 1, 0], [c[3], c[0], -1, 0]]) {
         const [mu, mv] = [(p[0] + q[0]) / 2 + du * 0.01, (p[1] + q[1]) / 2 + dv * 0.01];
         if (open(mu, mv)) continue;
         b.use(here.wall, KIND.panel, { lit: LIT });
-        flat(b, [[p[0], F, p[1]], [q[0], F, q[1]], [q[0], R, q[1]], [p[0], R, p[1]]], [-du, 0, -dv]);
+        flat(b, [[p[0], F, p[1]], [q[0], F, q[1]], [q[0], R, q[1]], [p[0], R, p[1]]], [-du, 0, -dv], here.panels ? sized(here.panels, du ? [p[1], q[1]] : [p[0], q[0]], high) : null);
         b.use(0x17171a, KIND.paint, { lit: LIT });
-        const s = ([x, z], h) => [x - du * 0.02, h, z - dv * 0.02];
-        flat(b, [s(p, F), s(q, F), s(q, F + 0.18), s(p, F + 0.18)], [-du, 0, -dv]);
+        // The black foot, 2 cm before the wall. Where the room goes round a corner it is so much longer: there it meets that of the next wall.
+        const eu = Math.sign(q[0] - p[0]), ev = Math.sign(q[1] - p[1]), round = ([x, z], k) => (open(x + (k * eu + du) * 0.01, z + (k * ev + dv) * 0.01) ? 0.02 * k : 0), [m, n] = [round(p, -1), round(q, 1)];
+        const s = ([x, z], h, k) => [x - du * 0.02 + eu * k, h, z - dv * 0.02 + ev * k];
+        flat(b, [s(p, F, m), s(q, F, n), s(q, F + 0.18, n), s(p, F + 0.18, m)], [-du, 0, -dv]);
         t.wall(p[0], p[1], q[0], q[1], F - 0.5, R);
       }
     }
   }
   // Strips of light in the ceiling, along every room.
   b.use(LAMP, 0, { glow: 0.95 });
-  for (const [u0, u1, v0, v1] of rooms) {
+  if (!mine.includes('lamps')) for (const [u0, u1, v0, v1] of rooms) {
     const long = u1 - u0 > v1 - v0, wide = long ? v1 - v0 : u1 - u0, n = wide > 9 && !plain ? 3 : 1;
     for (let i = 0; i < n; i++) {
       const m = (long ? v0 : u0) + (wide * (i + 0.5)) / n, [p, q] = long ? [u0, u1] : [v0, v1];
@@ -103,6 +106,7 @@ export function* build(t, plan) {
       flat(b, [[0, high, -HALF], [0, high, HALF], [RUN, RISE + top, HALF], [RUN, RISE + top, -HALF]], [0, -1, 0]);
       b.use(0xdfeaf2, 0, { glow: 0.85 }).face([[RUN, RISE, HALF], [RUN, RISE, -HALF], [RUN, RISE + top, -HALF], [RUN, RISE + top, HALF]].reverse());
       o.wall(RUN, -HALF, RUN, HALF, 0, RISE + 3);
+      if (!name) return; // the station hangs its own signs there
       b.use(0x1b1e22, 0, { night }).box(-0.42, -0.3, 2.55, 3.35, -2.05, 2.05);
       face(o, name, -0.43, 2.6, 4, 0.7, -1);
       quiet(b, -0.3, 2.59, 3.31, 2.01, night);
@@ -157,10 +161,15 @@ export function* build(t, plan) {
       flat(b, [[1.7, y, -0.5], [1.7, y, 0.5], [2.4, y, 0]], UP);
     });
   }
-  // Ticket gates: a row of posts across the hall. People walk through between them.
-  for (const row of plan.gates) {
+  // Ticket gates: a row of posts across the hall or along it. People walk through between them.
+  if (!mine.includes('gates')) for (const row of plan.gates) {
     yield;
     gates(t, F, row, LIT, plan.gateColor);
+  }
+  // Fences of glass, where two rooms touch and one does not walk from one to the other.
+  if (!mine.includes('fences')) for (const line of plan.fences ?? []) {
+    const [u0, u1, v0, v1] = boxOf(line);
+    standing(t, 0, F, 0, 0, (o) => rail(o, u0, v0, u1, v1));
   }
   if (plan.more) yield* plan.more(t, { F, R, lit: LIT, plain });
 }
@@ -224,9 +233,22 @@ export class Hall {
   }
 
   behind({ st }, plan) {
-    const { player } = this.game, u = (player.x - st.x) * st.tx + (player.z - st.z) * st.tz, [well] = plan.wells[0].at;
-    for (const g of plan.gates) if ((u - g.u) * (well - g.u) < 0) return false;
+    const { player } = this.game, dx = player.x - st.x, dz = player.z - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz;
+    return this.free(plan, u, v, plan.wells[0].at);
+  }
+
+  // Can one walk from u, v to a place without passing ticket gates? In most halls each row reaches from wall to wall, and nobody walks past its
+  // end. With fences the rooms know it: two of them can hang together past the end of a row.
+  free(plan, u, v, at) {
+    if (plan.fences) return this.area(plan, u, v) === this.area(plan, ...at);
+    for (const g of plan.gates) if (besideOf(g, u, v) * besideOf(g, ...at) < 0) return false;
     return true;
+  }
+
+  // The part of such a hall in which a place lies.
+  area(plan, u, v) {
+    if (this.parted !== plan) [this.parted, this.areas] = [plan, areas(plan)];
+    return this.areas[plan.rooms.findIndex((r) => inside(r, u, v))];
   }
 
   // At a machine and at the gates the lesson shows what one does there. In front of a machine: 'shop', close to the gates: 'in' or 'out'.
@@ -237,7 +259,7 @@ export class Hall {
     if (plan && side) {
       const { x, y, z } = game.player, { st } = s, dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz;
       if (Math.abs(y - st.y - plan.y) < 0.5) {
-        for (const g of plan.gates) if (Math.abs(u - g.u) < AT_GATES && v > g.v0 && v < g.v1) near = side === 'behind' ? 'out' : 'in';
+        for (const g of plan.gates) if (Math.abs(besideOf(g, u, v)) < AT_GATES && within(g, u, v)) near = side === 'behind' ? 'out' : 'in';
         if (side === 'before') for (const { at } of plan.shops ?? []) if (Math.hypot(u - at[0], v - at[1]) < AT_SHOP) near = 'shop';
       }
     } else if (part?.row !== undefined) {
@@ -259,10 +281,10 @@ export class Hall {
     const owes = game.unpaid?.();
     if (owes === false || (this.sold === s && !owes)) return null;
     let shop = null, least = Infinity;
-    const { player } = game, { st } = s, u = (player.x - st.x) * st.tx + (player.z - st.z) * st.tz;
+    const { player } = game, { st } = s, dx = player.x - st.x, dz = player.z - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz;
     for (const q of plan.shops) {
       const d = this.away(s, q.at);
-      if (d < least && (walks || !plan.gates.some((g) => (u - g.u) * (q.at[0] - g.u) < 0))) [shop, least] = [q, d];
+      if (d < least && (walks || this.free(plan, u, v, q.at))) [shop, least] = [q, d];
     }
     if (!shop) return null;
     if (least < AT_SHOP * 0.8) this.sold = s;

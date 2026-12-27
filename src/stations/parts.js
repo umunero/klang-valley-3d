@@ -20,6 +20,10 @@ export function standing(t, x, y, z, turn, make) {
   b.move = g.move = before;
 }
 
+// The metres on a wall whose panels are not 1.2 by 0.9 m, as the surface of the panels usually has them, but wide by tall: the joints of the first row
+// lie at the upper edge of the black foot. ends: from where to where the wall goes.
+export const sized = ([wide, tall], [from, to], high, low = 0) => [[from, low], [to, low], [to, high], [from, high]].map(([s, y]) => [(s / wide) * 1.2, ((y - 0.18) / tall) * 0.9]);
+
 // A board: its name, the four corners as the reader sees them: bottom left, bottom right, top right, top left.
 export const board = (t, name, corners) => t.signs.add(corners.map((p) => t.move(...p)), t.part(name));
 
@@ -137,9 +141,11 @@ export function signpost(t, x, z, arms) {
   }));
 }
 
-// A row of ticket gates across a room, from v0 to v1 at u: posts with a green light, and people walk through between them.
-export function gates({ b, wall }, F, { u, v0, v1 }, lit, color = 0xb9c1c6) {
-  const { long, half } = GATE;
+// A row of ticket gates across a room, from v0 to v1 at u, or along it, from u0 to u1 at v: posts with a green light, and people walk through
+// between them.
+export function gates(t, F, { u, v0, v1, v: along, u0, u1 }, lit, color = 0xb9c1c6) {
+  if (along !== undefined) return standing(t, 0, F, along, -Math.PI / 2, (o) => gates(o, 0, { u: 0, v0: u0, v1: u1 }, lit, color));
+  const { long, half } = GATE, { b, wall } = t;
   for (const v of gateRow({ v0, v1 }).posts) {
     b.use(color, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, v - half, v + half, 'xXYzZ');
     b.use(0x0b8a43, 0, { glow: 0.7 });

@@ -47,9 +47,9 @@ Then open the address it prints. `npm test` runs the tests, `npm run build` make
 
 ## Put it online
 
-**GitHub Pages.** In the settings of the repository open Pages and choose **GitHub Actions** as the source. From then on every push
-to `main` publishes the site ([pages.yml](.github/workflows/pages.yml)). Before that nothing is published. Free accounts have no Pages
-for private repositories.
+**GitHub Pages.** The game is there since 27 December 2026: <https://umunero.github.io/klang-valley-3d/>. Every push to `main` publishes it anew
+([pages.yml](.github/workflows/pages.yml)). For a copy of your own: in the settings of the repository open Pages and choose **GitHub Actions** as the source.
+Before that nothing is published. Free accounts have no Pages for private repositories.
 
 **Vercel.** Import the repository on [vercel.com](https://vercel.com/new). Everything is set in
 [vercel.json](vercel.json). The free plan is for personal, non-commercial use.

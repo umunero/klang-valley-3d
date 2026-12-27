@@ -6,6 +6,7 @@ import test from 'node:test';
 import { Node } from './page.js';
 await import('./looks.js');
 const { city } = await import('./hallwalk.js');
+import { boxOf } from '../src/stations/hall/lines.js';
 import { Coach } from '../src/ui/coach.js';
 
 const { network, planner, stations, by, start, walk, goIn, world } = city();
@@ -17,7 +18,8 @@ const HALLS = ['KG10A', 'KJ10', 'KG15', 'KG16', 'KG17', 'KG18A', 'KG20', 'KG21',
 
 const uv = ({ st }, { x, z }) => [(x - st.x) * st.tx + (z - st.z) * st.tz, (z - st.z) * st.tx - (x - st.x) * st.tz];
 const toShop = (s, p) => Math.min(...hallOf(s).shops.map(({ at }) => Math.hypot(uv(s, p)[0] - at[0], uv(s, p)[1] - at[1])));
-const toGates = (s, p) => Math.min(...hallOf(s).gates.map((g) => Math.abs(uv(s, p)[0] - g.u)));
+// How far somebody is from the nearest row of gates, which can also stand along the hall
+const toGates = (s, p) => Math.min(...hallOf(s).gates.map(boxOf).map(([u0, u1, v0, v1]) => { const [u, v] = uv(s, p); return Math.hypot(Math.max(u0 - u, 0, u - u1), Math.max(v0 - v, 0, v - v1)); }));
 const seconds = 200;
 
 // A coach who closes every picture at once, and notes where it came up.
@@ -55,8 +57,8 @@ async function into(s, exit, edge, pay) {
 }
 const doors = (s) => s.exits.flatMap((e, i) => s.edges.filter((q) => q.stops.some((t) => t.i + 1 < t.line.stops[t.d].length)).slice(0, s.st.stacked ? 2 : 1).map((q) => [i, q]));
 
-test('there are eight halls, and all of them say where their machines are', () => {
-  assert.equal(HALLS.length, 8, HALLS.map((s) => s.name).join());
+test('there are nine halls, and all of them say where their machines are', () => {
+  assert.equal(HALLS.length, 9, HALLS.map((s) => s.name).join());
   assert.deepEqual(HALLS.filter((s) => !hallOf(s).shops?.length).map((s) => s.name), []);
 });
 

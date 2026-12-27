@@ -8,12 +8,15 @@ On 25 December 2026 several sessions on three devices built this version at the 
 and the map, see [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) and [places/bukitbintang-mrt.md](places/bukitbintang-mrt.md): both platforms lie on the same side, one
 above the other, one red wall goes from the lower one up to the hall, and one walks from every Pintu to both platforms with a single dark moment, between the street and the hall. The owner
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
-("Distance is right"). **Then the owner said: "mrt station is good".** It comes into `main` with [pull request 69](https://github.com/umunero/klang-valley-3d/pull/69).
+("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
+
+**Built: Maluri**, the next station that they chose. It comes into `main` with [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77). Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
+glass, the hall at its beginning, the roof of the LRT station, and since the owner's yes to a simple plan also the ticket hall of the MRT. [places/maluri.md](places/maluri.md)
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
-  the 3D city. At 4 of the 20 places where people change from one station to another they now walk from train to train. At the other 16 the
+  the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
-- **Stations, trains and the avatar like the real ones: begun.** 14 places were built after photos and videos, each line has its own trains and
+- **Stations, trains and the avatar like the real ones: begun.** 15 places were built after photos and videos, each line has its own trains and
   its own stations, and the avatar is a traveller in a batik shirt. Since 27 December everything is 1.2 times as big beside it ("the ratio on the station should be bigger than a human"), see
   [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner has looked at Bukit Bintang only, and there the inside of the MRT station was wrong; it was built anew, and now it is right. So the insides of the
   other underground stations are not to be trusted either, until somebody compares them with a film.
@@ -21,11 +24,11 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
 - **The private page on claude.ai** shows the version of 27 December 2026, 13:52 (`1654a6d` of the branch `main-q0kjph`), with everything that comes into `main` with pull request 69: the new
-  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. The edge of the water (67) and the Kancil (68) came later and are not on it.
+  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. What came later is not on it: the pull requests 67, 68, 70 to 74 and 76, and Maluri.
   Only the owner can open it.
-- **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
-- **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
-  not online.
+- **Waits for the owner:** a check on a real weak phone (job 1).
+- **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. **The game itself is
+  online since 27 December 2026, 20:07**: <https://umunero.github.io/klang-valley-3d/>. Everybody can play it, and every new `main` goes there by itself about a minute later.
 - **Licence:** the code is under the MIT licence since 26 December 2026, everybody may use and fork it. The map files keep the licence of OpenStreetMap, see [NOTICE.md](../NOTICE.md).
 - **Who goes on with what:** the sessions on the three devices rest since 26 December 2026, 09:45. The owner wants to go on with Claude in the cloud, see "Who does what" in
   [NEXT.md](NEXT.md#who-does-what).
@@ -54,7 +57,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   Transit. [handover/trains.md](handover/trains.md)
 - **The avatar**: a traveller with grey hair, glasses, a moustache, a batik shirt and a camera. The body is one piece and bends at the joints, the feet roll,
   and in the train a hand holds a strap or a pole. [handover/avatar.md](handover/avatar.md)
-- **Changing on foot** at Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, and KL Sentral (LRT) with Muzium Negara: stairs, passages and bridges between the two
+- **Changing on foot** at Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, KL Sentral (LRT) with Muzium Negara, and Maluri: stairs, passages and bridges between the two
   stations, signs with the number and colour of the line at every corner, arrows on the floor. The guide, the lesson and the planner know the way and its
   real length. [handover/walks.md](handover/walks.md)
 - **Landmarks**: Petronas Towers, Suria KLCC with the lake and its fountains, KL Convention Centre, KL Tower, Merdeka 118,
@@ -72,6 +75,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   - **Masjid Jamek** (the building with the arches, the walk between the lines), **Abdullah Hukum** (bridge to KL Eco City), **Bandar Utama** (bridge to 1 Utama)
   - **Tun Razak Exchange** and **Cochrane**: their halls and entrances, the ways to The Exchange TRX, MyTOWN and IKEA
   - **Imbi** with Berjaya Times Square, **Hang Tuah** with LaLaport
+  - **Maluri** (MRT and LRT): the ticket hall with its free aisle along the coloured wall, the covered way of glass between the lines, the four entrances, the roof of the LRT station, AEON, the footway and the bridge to Sunway Velocity Mall, the school
 - **Mended at all 175 stations**: stairs that ended on roads or in rivers, boards and lamps that hung in the air, walls that flickered, benches in the way,
   walls that nobody could see. On narrow phones the whole name of every station fits.
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
@@ -88,11 +92,11 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 - **Blender**: a shape made with Blender becomes a part of the game with `npm run models`, see [models/README.md](../models/README.md). Tried
   on Windows with Blender 5.3.1, with a script and with a file made by hand, and looked at in a street by day and by night. Not tried on a
   Mac. Nothing in the game uses it yet; the example is a small shelter.
-- **Online**: settings for GitHub Pages and Vercel.
+- **Online**: on GitHub Pages since 27 December 2026, see above. Settings for Vercel, not tried.
 
 ## How it was checked
 
-- `npm test`: 1,745 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 1,827 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.
@@ -180,7 +184,7 @@ The next steps are in [NEXT.md](NEXT.md).
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits.
 - On a laptop with a simple graphics chip nearly all pictures come on time in a window of 1366 × 768. In a window of 1920 × 1080
   the monorail has only about 50 pictures a second, and about 20 of 100 come late.
-- GitHub Pages and Vercel were prepared, but nobody has tried them.
+- The game on GitHub Pages has the same files as a build of `main` made in the cloud (`51645e0`), and those were started there only in a hidden Chrome, not on a real phone. Vercel was prepared, but nobody has tried it.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
