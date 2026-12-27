@@ -514,7 +514,8 @@ export function mend(tile, sites = SITES) {
     }
     if (site.steel) {
       const [x, z, r] = site.steel;
-      for (const e of tile.roads) e.steel = !!e.own || ((e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r));
+      // Adds: a second circle leaves the footbridges of the first one as they are.
+      for (const e of tile.roads) e.steel ||= (e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r);
     }
     if (site.town) {
       for (const e of tile.roads) for (let i = 0; i < e.n && !e.town; i++) e.town = Math.hypot(ox + e.pts[i * 2] - site.town[0], oz + e.pts[i * 2 + 1] - site.town[1]) < site.town[2];
