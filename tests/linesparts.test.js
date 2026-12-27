@@ -332,6 +332,16 @@ test('benches, a bin and the stands of a platform stop people, on both sides of 
   assert.deepEqual(names(true), []);
 });
 
+test('between two tracks the advert board of the stands has an advert on both sides, beside a wall on one', () => {
+  const boards = (island) => run((q) => stands({ bench: { kind: 'shell' } })(q, { n: 1, wide: 4, deep: 1.2, island })).signs;
+  assert.equal(boards(false).length, 1);
+  const [front, back] = boards(true);
+  assert.equal(boards(true).length, 2);
+  // [what, x, y, z, wide, high]: the one at the back is turned round (a width below zero) and on the other side of the frame.
+  assert.ok(front[3] > 0.04 && back[3] < -0.04 && front[4] > 0 && back[4] === -front[4] && front[2] === back[2] && front[5] === back[5], `${front} and ${back}`);
+  assert.notEqual(front[0] % 8, back[0] % 8, 'the same advert on both sides');
+});
+
 // ---------- in a real station ----------
 
 const count = (s) => s.inner.objects.reduce((n, o) => n + o.geometry.index.count / 3, 0);

@@ -491,7 +491,7 @@ export function bin(t, x, z, look = {}) {
 }
 
 // stands(look) is a whole `stands` of a platform: in turns seats and a board with an advert, and at the wall every fourth place the name of the station. look: { bench: { kind, ...colours },
-// board: { frame, pole }, bin: true or colours }. Between two tracks the seats are in two rows, back to back.
+// board: { frame, pole }, bin: true or colours }. Between two tracks the seats are in two rows, back to back, and the board has an advert on both sides.
 export const stands = (look = {}) => function* (t, { n, wide, island }) {
   const { b, sign, plain } = t, o = mix('board', look.board);
   // Every fourth place: the name of the station on the wall. The place lies between two posts, so no post hides a letter.
@@ -505,6 +505,7 @@ export const stands = (look = {}) => function* (t, { n, wide, island }) {
     for (const x of [-0.62, 0.62]) b.box(x - 0.04, x + 0.04, 0, 2.2, z - 0.05, z + 0.05, 'xXYzZ');
     b.use(o.frame, KIND.paint, PLATFORM).box(-0.58, 0.58, 0.45, 2.15, z - 0.04, z + 0.04, 'yYzZ');
     sign(n, 0, 0.5, z + 0.05, 0.84, 1.6);
+    if (island) sign(n + 3, 0, 0.5, z - 0.05, -0.84, 1.6); // seen from the other track, too: a width below zero turns a board round
     t.stand(-0.66, 0.66, z - 0.05, z + 0.05, 2.2);
     return;
   }
