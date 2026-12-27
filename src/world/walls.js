@@ -6,6 +6,7 @@ import { TILE } from '../../shared/geo.js';
 export const CELL = 25;
 export const SIDE = TILE / CELL + 2; // one extra row on each side for pieces that stick out
 export const KERB = 0.13; // pavements are this much higher than the road
+export const SHORT = 0.03; // metres: shorter pieces of the edge of the water are left out, except at the border between two tiles
 
 const clamp = (v) => Math.max(0, Math.min(SIDE - 1, Math.floor(v / CELL) + 1));
 
@@ -37,5 +38,6 @@ function index(list, size, corners) {
 
 export const indexWalls = (list) => index(list, 6, 2);
 export const indexPavements = (list) => index(list, 8, 4);
+export const indexShores = (list) => index(list, 4, 2);
 
 export const wallCell = (x, z) => clamp(z) * SIDE + clamp(x);

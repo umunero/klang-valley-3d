@@ -17,7 +17,7 @@ const LONG = 38; // the free halls reach 38 m from the middle
 const MOUTH = [17, 26]; // where the way to the mall leaves the north hall, along the platform
 const MALL = -60; // and where it ends, across: 52 m west of the wall of the hall
 
-// The look of the lower concourse: pale grey floor of the free halls, white walls, grey ceiling with lines of light. The paid area has a black floor (in `more`).
+// The look of the lower concourse: pale grey floor of the free halls, white walls, grey ceiling with lines of light. The paid area has a black floor (in `rooms`).
 const look = { floor: 0xc9c8c4, wall: 0xdcdbd7, ceiling: 0x6c7073 };
 
 export function plan({ y, k, west, east, boardsFor, mall }) {
@@ -32,8 +32,9 @@ export function plan({ y, k, west, east, boardsFor, mall }) {
     { name: 'A', at: P([30.5, 0]), dir: D([1, 0]), board: 'pintuA', way: [P([5, 0]), P([10, 0]), P([22, 0])] },
     { name: 'B', at: P([-30.5, 0]), dir: D([-1, 0]), board: 'pintuB', way: [P([-5, 0]), P([-10, 0]), P([-22, 0])] },
   ];
-  // The wells and the exits are stairs of 6.7 m: they have to stay inside their rooms.
-  const rooms = [rm([-GATE, GATE, -W, W]), rm([GATE, LONG, -W, W]), rm([-LONG, -GATE, -W, W])];
+  // The stairs to the street are 6.7 m long, those down end at the ceiling of the platform (5.3 to 6.4 m): all have to stay inside their rooms.
+  // The paid area has a black, polished floor, as in the videos. As the colour of its room it stays open over the stairs down.
+  const rooms = [[...rm([-GATE, GATE, -W, W]), { floor: 0x1f2226 }], rm([GATE, LONG, -W, W]), rm([-LONG, -GATE, -W, W])];
   if (mall) rooms.push(rm([MOUTH[0], MOUTH[1], MALL, -W]));
   return {
     y, high: 4.4, look,
@@ -67,10 +68,6 @@ export function plan({ y, k, west, east, boardsFor, mall }) {
         const [a, c] = [k * n0, k * n1].sort((p, q) => p - q), [d, f] = [k * e0, k * e1].sort((p, q) => p - q);
         wall(a, d, c, d, low, high); wall(c, d, c, f, low, high); wall(c, f, a, f, low, high); wall(a, f, a, d, low, high);
       };
-      yield;
-      // The floor of the paid area: black, polished, as in the videos (the free halls are pale grey).
-      b.use(0x1f2226, KIND.tile, { lit });
-      flat(b, [[-GATE, F + 0.004, -W], [GATE, F + 0.004, -W], [GATE, F + 0.004, W], [-GATE, F + 0.004, W]], UP);
       // Square columns clothed in white panels with a black foot, and blue panels on the side walls.
       yield;
       b.use(0xe7e7e3, KIND.panel, { lit });
