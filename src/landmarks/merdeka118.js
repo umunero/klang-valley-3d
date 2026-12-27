@@ -538,6 +538,9 @@ const LETTERS = {
   D: ['11110', '10001', '10001', '10001', '10001', '10001', '11110'],
   K: ['10001', '10010', '10100', '11000', '10100', '10010', '10001'],
   A: ['01110', '10001', '10001', '11111', '10001', '10001', '10001'],
+  B: ['11110', '10001', '10001', '11110', '10001', '10001', '11110'],
+  N: ['10001', '11001', '11001', '10101', '10011', '10011', '10001'],
+  Y: ['10001', '10001', '01010', '00100', '00100', '00100', '00100'],
   1: ['00100', '01100', '00100', '00100', '00100', '00100', '01110'],
   8: ['01110', '10001', '10001', '01110', '10001', '10001', '01110'],
 };
@@ -550,18 +553,20 @@ function sign(b, ground) {
   block(b, e, 0, e.l, y - 0.5, y + 1.7, -0.6, 0, 'fblrt');
   b.use(PALE, KIND.stone);
   block(b, e, -0.2, e.l + 0.2, y + 1.7, y + 1.85, -0.8, 0.2, 'fblrto');
-  const text = 'MERDEKA 118', cell = 0.15;
-  let s = (e.l - (text.length * 6 - 1) * cell) / 2;
   b.use(0xd9d4c6, KIND.steel, { night: 0.7 });
-  // e runs from right to left for someone reading, so count from the far end
-  for (const letter of text) {
-    (LETTERS[letter] ?? []).forEach((row, r) => {
-      for (const run of row.matchAll(/1+/g)) {
-        const from = e.l - s - (run.index + run[0].length) * cell, top = y + 1.4 - r * cell;
-        block(b, e, from, from + run[0].length * cell, top - cell, top, 0, 0.07, 'flrto');
-      }
-    });
-    s += 6 * cell;
+  // Both names: the first large, the newer one smaller below it. top: of the letters above y, cell: the size of one of their blocks.
+  for (const [text, top, cell] of [['MERDEKA 118', 1.6, 0.14], ['MENARA MERDEKA MAYBANK', 0.52, 0.074]]) {
+    let s = (e.l - (text.length * 6 - 1) * cell) / 2;
+    // e runs from right to left for someone reading, so count from the far end
+    for (const letter of text) {
+      (LETTERS[letter] ?? []).forEach((row, r) => {
+        for (const run of row.matchAll(/1+/g)) {
+          const from = e.l - s - (run.index + run[0].length) * cell, high = y + top - r * cell;
+          block(b, e, from, from + run[0].length * cell, high - cell, high, 0, 0.07, 'flrto');
+        }
+      });
+      s += 6 * cell;
+    }
   }
 }
 

@@ -45,11 +45,13 @@ export class Search {
     for (const s of stations) {
       this.add({ kind: 'station', label: s.label, rank: 0, name: s.name, x: s.x, z: s.z, group: s, codes: s.codes.map((c) => plainCode(c[1])) });
     }
-    for (const m of LANDMARKS) this.add({ kind: 'landmark', label: 'Landmark', rank: 1, name: m.name, x: m.x, z: m.z });
+    for (const m of LANDMARKS) this.add({ kind: 'landmark', label: 'Landmark', rank: 1, name: m.name, second: m.second, words: m.words, x: m.x, z: m.z });
     for (const { name, kind = 'mall', x, z } of DOORS.flatMap((d) => d.places)) this.add({ kind, label: KINDS[kind][0], rank: 2, name, x, z });
     for (const e of this.list) {
       const found = ALIASES.filter(([short]) => `${e.plain} `.includes(short));
-      if (found.length) e.also = found.map(([short, long]) => `${e.plain} `.replace(short, long).trim());
+      const also = [e.second, ...(e.words ?? [])].filter(Boolean).map(plain);
+      also.push(...found.map(([short, long]) => `${e.plain} `.replace(short, long).trim()));
+      if (also.length) e.also = also;
     }
   }
 
@@ -108,7 +110,7 @@ export class Search {
 function resultBody(entry, from, lines, typed) {
   const at = typed ? entry.name.toLowerCase().indexOf(typed.trim().toLowerCase()) : -1;
   const name = at < 0 ? [entry.name] : [entry.name.slice(0, at), el('b', entry.name.slice(at, at + typed.trim().length)), entry.name.slice(at + typed.trim().length)];
-  const sub = [entry.label, from && farText(distance(entry, from))].filter(Boolean).join(' · ');
+  const sub = [entry.label, entry.second, from && farText(distance(entry, from))].filter(Boolean).join(' · ');
   return [
     el('span.kv-option-words', el('span.kv-option-name', ...name), el('span.kv-option-sub', sub)),
     entry.group && el('span.kv-badges', ...entry.group.lines.map((l) => badge(lines[l]))),

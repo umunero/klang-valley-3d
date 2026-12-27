@@ -70,7 +70,7 @@ export function* makeTile(tile, job, terrain) {
   const near = detail === 2;
   for (const ring of job.holes ?? []) tile.areas.push({ kind: 99, rings: [ring] });
   const real = (list) => list.filter((b) => !replaced(b.rings[0], tile.ox, tile.oz));
-  const city = { ...tile, buildings: real(tile.buildings) };
+  const city = { ...tile, buildings: real(tile.buildings), all: tile.buildings };
   const walls = [];
   const plan = {};
   const trees = plantTrees(tile, terrain, detail, job.trees, job.avoid, plan);
