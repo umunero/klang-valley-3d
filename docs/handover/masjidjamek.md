@@ -71,6 +71,15 @@ How to make a way on foot at another place: [walks.md](walks.md). That is much s
 - **Tests:** `tests/street.test.js` walks from the street to the platform and looks through the camera; add the code of a station to its lists.
   `tests/walker.js` walks by the signs or the guide, `tests/drawn.js` finds what is seen first from a place, `tests/jamek.js` builds the two stations.
 
+## The six entrances (issue 45, 27 December 2026)
+
+- Exits A to F of KJ13 are in `SITES` (`shared/stations.js`), one look each in `src/stations/masjidjamek/entrances.js`. What each one is:
+  [places](../places/masjidjamek.md#the-six-entrances). The walk between the lines did not change.
+- Station boards have the letters A to D only. E and F bring their own boards (`exitE`, `exitF`).
+- An entrance look with `stairs: true` has no escalator beside the steps (`src/transit/stations.js`).
+- A new soft hole in the ground must stay 12 m from the first corner of an exact opening, or `tests/openings.test.js` fails. That is why E stands where it does.
+- Tests: `tests/masjidjamek-entrances.test.js`. Pictures: `npm run look -- scripts/views/masjidjamek-entrances.json`.
+
 ## Guesses
 
 - Lengths and the exact places of stairs. The order of the rooms and the levels are from [how-to-travel.md](../how-to-travel.md#changing-at-masjid-jamek).
