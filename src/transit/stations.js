@@ -73,6 +73,7 @@ export class Stations {
     s.tint = Object.values(st.codes).map((c) => s.own?.file.colors?.[c]).find(Boolean) ?? null;
     s.tinted = s.tint && { ...s.own.file.room, ...s.tint };
     s.passage = this.passages.get(st.id) ?? null;
+    s.others = this.network.hubs.get(st.hub)?.filter((o) => o !== st) ?? []; // the other stations to change to, on foot
     s.style = s.lines[0].id;
     s.vault = ['KG', 'PY', 'SA', 'MR'].includes(s.style);
     s.color = parseInt(s.lines[0].color.slice(1), 16);

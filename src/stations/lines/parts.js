@@ -380,7 +380,7 @@ function dots(t, o, [cx, cy, w, h], z) {
   const sides = plain ? 4 : 8, white = { glow: 0.3, lit: 0.2 };
   stops.forEach((stop, i) => {
     const [x, y] = [cx + at[i][0], cy + at[i][1]], here = !!stop && stop.station === t.s?.st;
-    const swap = !!stop && (Object.keys(stop.station.codes ?? {}).length > 1 || new Set(stop.station.stops.map((q) => q.l)).size > 1);
+    const swap = !!stop && (Object.keys(stop.station.codes ?? {}).length > 1 || new Set(stop.station.stops.map((q) => q.l)).size > 1 || !!stop.station.hubbed);
     if (!here && !swap && plain && i % 2) return;
     const r = here ? R * 1.25 : swap ? R * 1.3 : R;
     if (here) b.use(0xffc928, KIND.paint, { lit: 0.5, night: 0.6 }), disc(b, x, y, layer(2), R * 2, plain ? 4 : 12);
