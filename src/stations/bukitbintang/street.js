@@ -93,7 +93,7 @@ export function railings(t) {
 export function lantern(t, x, z, turn, picture) {
   standing(t, x, t.ground(x, z), z, turn, (o) => {
     const { b, plain } = o, n = plain ? 5 : 8;
-    b.use(0x17191b, KIND.paint, { night: 0.5 }).tube([0, -0.3, 0], [0, 0.9, 0], 0.17, 0.11, n).tube([0, 0.9, 0], [0, 8.4, 0], 0.08, 0.06, n);
+    b.use(0x17191b, KIND.paint, { night: 0.5 }).tube([0, -0.3, 0], [0, 0.9, 0], 0.17, 0.11, n, !plain).tube([0, 0.9, 0], [0, 8.4, 0], 0.08, 0.06, n, !plain);
     for (const k of [-1, 1]) {
       stick(b.use(0x17191b, KIND.paint, { night: 0.5 }), [0, 7.6, 0], [0, 8.2, k * 0.9], 0.06);
       stick(b, [0, 8.2, k * 0.9], [0, 7.95, k * 1.7], 0.06);

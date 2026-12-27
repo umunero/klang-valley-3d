@@ -121,8 +121,17 @@ export function bar(b, a, c, wide, high = wide, not = '') {
   for (const [[i, k], [m, n], to, side] of [[[-1, -1], [-1, 1], back(r)], [[1, -1], [1, 1], r], [[-1, 1], [1, 1], u, 'u'], [[-1, -1], [1, -1], back(u), 'd']]) if (!side || !not.includes(side)) flat(b, [at(a, i, k), at(a, m, n), at(c, m, n), at(c, i, k)], to, [[0, 0], [0, 0.1], [l, 0.1], [l, 0]]);
 }
 
-// A thin rod between two points, for things that nobody looks at closely (wires of lanterns).
-export const rod = (b, a, c, w) => bar(b, a, c, w);
+// A thin rod between two points, for wires and rails of a few centimetres. It has three sides, one bar less: nobody can tell at that size.
+export function rod(b, a, c, w) {
+  const d = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], l = Math.hypot(...d) || 1, flatLong = Math.hypot(d[0], d[2]);
+  const r = flatLong > 1e-3 ? [d[2] / flatLong, 0, -d[0] / flatLong] : [1, 0, 0];
+  const u = [(d[1] * r[2] - d[2] * r[1]) / l, (d[2] * r[0] - d[0] * r[2]) / l, (d[0] * r[1] - d[1] * r[0]) / l];
+  const ring = [[-0.5, -0.29], [0.5, -0.29], [0, 0.58]], at = (q, [i, k]) => q.map((v, n) => v + (r[n] * i + u[n] * k) * w);
+  for (let n = 0; n < 3; n++) {
+    const p = ring[n], q = ring[(n + 1) % 3];
+    flat(b, [at(a, p), at(a, q), at(c, q), at(c, p)], r.map((v, m) => v * (p[0] + q[0]) + u[m] * (p[1] + q[1])), [[0, 0], [0, 0.1], [l, 0.1], [l, 0]]);
+  }
+}
 
 // The sign of a shop for weak devices: the board alone, without the little hood of four pieces round it (shopSign in parts.js).
 export function shopBoard(t, name, [, x, z, turn, y, w, h]) {

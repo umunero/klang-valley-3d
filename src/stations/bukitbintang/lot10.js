@@ -198,9 +198,9 @@ function steps(t) {
   // White round columns under the first floor, and green ones under the band of the roof.
   for (const [x, z, nx, nz] of spots(STEPS, 9, 3)) {
     const cx = x + nx * 1.4, cz = z + nz * 1.4, g = t.ground(cx, cz);
-    b.use(WHITE, KIND.paint, { night: 0.5 }).tube([cx, g - 0.2, cz], [cx, high(10.2), cz], 0.3, 0.3, sides);
+    b.use(WHITE, KIND.paint, { night: 0.5 }).tube([cx, g - 0.2, cz], [cx, high(10.2), cz], 0.3, 0.3, sides, false); // its ends are in the ground and under the floor
     for (const [ax, az, bx, bz] of [[-1, -1, 1, -1], [1, -1, 1, 1], [1, 1, -1, 1], [-1, 1, -1, -1]]) t.wall(cx + ax * 0.3, cz + az * 0.3, cx + bx * 0.3, cz + bz * 0.3, g - 0.5, g + 3.2);
-    b.use(0x2f9a66, KIND.paint, { night: 0.45 }).tube([x + nx * 1.1, high(21.2), z + nz * 1.1], [x + nx * 1.1, high(33.3), z + nz * 1.1], 0.34, 0.34, sides);
+    b.use(0x2f9a66, KIND.paint, { night: 0.45 }).tube([x + nx * 1.1, high(21.2), z + nz * 1.1], [x + nx * 1.1, high(33.3), z + nz * 1.1], 0.34, 0.34, sides, false);
   }
   if (plain) return;
   // Plants on the top of the second step, and hanging from the band of the roof.
@@ -275,7 +275,7 @@ const DEEP = 3, ROOF = 5.7;
 const SCREENS_Z = [[1313.6, 1315.6], [1315.65, 1317.65], [1317.7, 1319.7], [1320.8, 1322.55], [1322.6, 1324.35], [1324.4, 1326.15], [1326.2, 1328]];
 const ADVERTS = ['festive', 'drink', 'bloom', 'malaysia', 'rent', 'durian', 'fashion'];
 function glassHouse(t) {
-  const { b, g, plain } = t, [p, q, r] = GLASS_HOUSE;
+  const { b, plain } = t, [p, q, r] = GLASS_HOUSE;
   // along: metres from the north end. out: towards the street (under 0: towards Lot 10).
   const side = (a, c) => { const w = front(a, c), k = w.out[0] < 0 ? 1 : -1; return { long: w.long, out: [k * w.out[0], 0, k * w.out[2]], at: (s, y, o = 0) => w.at(s, y, k * o) }; };
   const house = side(p, q), block = side(q, r), L = house.long, z = (pz) => ((pz - p[1]) / (q[1] - p[1])) * L, top = high(ROOF);
@@ -283,20 +283,22 @@ function glassHouse(t) {
   const posts = plain ? 3 : 6, quad = (w, s0, s1, y0, y1, o) => [w.at(s0, y0, o), w.at(s1, y0, o), w.at(s1, y1, o), w.at(s0, y1, o)];
   // The white frame: posts and a beam round the top.
   b.use(0xe9ebec, KIND.paint, { night: 0.55, lit: 0.04 });
+  // Weak devices have the posts at the street side only.
   for (const o of [0, -DEEP]) {
-    for (let i = 0; i <= posts; i++) { const s = (L * i) / posts; bar(b, house.at(s, low(s, o) - 0.1, o), house.at(s, top, o), 0.14); }
+    if (o === 0 || !plain) for (let i = 0; i <= posts; i++) { const s = (L * i) / posts; bar(b, house.at(s, low(s, o) - 0.1, o), house.at(s, top, o), 0.14); }
     bar(b, house.at(0, top, o), house.at(L, top, o), 0.16, 0.2);
   }
   for (const s of [0, L]) bar(b, house.at(s, top, 0), house.at(s, top, -DEEP), 0.16, 0.2);
   // The steel grid of the roof, and the glass in it.
   b.use(0x8d959a, KIND.steel, { night: 0.45 });
-  for (let i = 1; i < posts; i++) { const s = (L * i) / posts; bar(b, house.at(s, top, 0), house.at(s, top, -DEEP), 0.07); }
+  for (let i = 1; i < posts && !plain; i++) { const s = (L * i) / posts; bar(b, house.at(s, top, 0), house.at(s, top, -DEEP), 0.07); }
   if (!plain) bar(b, house.at(0, top, -DEEP / 2), house.at(L, top, -DEEP / 2), 0.07);
-  g.use(0x9cc0c6, KIND.glass, { night: 0.6, lit: 0.18 });
-  flat(g, [house.at(0, top, 0), house.at(L, top, 0), house.at(L, top, -DEEP), house.at(0, top, -DEEP)], UP);
-  flat(g, [house.at(0, low(0, 0), 0), house.at(L, low(L, 0), 0), house.at(L, high(3), 0), house.at(0, high(3), 0)], house.out);
-  flat(g, [house.at(0, low(0, -DEEP), -DEEP), house.at(L, low(L, -DEEP), -DEEP), house.at(L, top, -DEEP), house.at(0, top, -DEEP)], back(house.out));
-  flat(g, [house.at(0, low(0, 0), 0), house.at(0, low(0, -DEEP), -DEEP), house.at(0, top, -DEEP), house.at(0, top, 0)], [-house.out[2], 0, house.out[0]]);
+  // In the solid mesh: a mesh of its own for the glass would be one more draw call of the street.
+  b.use(0x9cc0c6, KIND.glass, { night: 0.6, lit: 0.18 });
+  flat(b, [house.at(0, top, 0), house.at(L, top, 0), house.at(L, top, -DEEP), house.at(0, top, -DEEP)], UP);
+  flat(b, [house.at(0, low(0, 0), 0), house.at(L, low(L, 0), 0), house.at(L, high(3), 0), house.at(0, high(3), 0)], house.out);
+  flat(b, [house.at(0, low(0, -DEEP), -DEEP), house.at(L, low(L, -DEEP), -DEEP), house.at(L, top, -DEEP), house.at(0, top, -DEEP)], back(house.out));
+  flat(b, [house.at(0, low(0, 0), 0), house.at(0, low(0, -DEEP), -DEEP), house.at(0, top, -DEEP), house.at(0, top, 0)], [-house.out[2], 0, house.out[0]]);
   // The dark frame of the screens, seen from both sides, and the screens in it.
   b.use(DARK, KIND.paint, { night: 0.4 });
   const frame = quad(house, 0, L, high(3), top - 0.05, 0.02);
@@ -320,6 +322,8 @@ function glassHouse(t) {
 }
 
 export function lot10(t) {
+  // Seen from across the street too, so it is with the houses.
+  glassHouse(t);
   house(t);
   corner(t);
   annex(t);
@@ -387,7 +391,7 @@ function bigRoof(t) {
   const [x, z] = CORNER_FOOT;
   standing(t, x, t.ground(x, z), z, 0.3, (o) => {
     const { b, plain } = o, high = 4.7;
-    b.use(0x7d848a, KIND.steel, { night: 0.45 }).tube([0, -0.2, 0], [0, high - 0.3, 0], 0.3, 0.22, plain ? 5 : 8);
+    b.use(0x7d848a, KIND.steel, { night: 0.45 }).tube([0, -0.2, 0], [0, high - 0.3, 0], 0.3, 0.22, plain ? 5 : 8, false);
     b.use(0x8d959a, KIND.steel, { night: 0.45 }).box(-5.5, 8, high - 0.3, high, -5.5, 6, 'xXyYzZ');
     for (const [a, r] of plain ? [[-4.5, -4.5], [6.5, 5]] : [[-4.5, -4.5], [-4.5, 4.5], [6.5, -4.5], [6.5, 5], [1, -5], [1, 5.5]]) b.beam([0, high - 0.9, 0], [a, high - 0.3, r], 0.16, 0.16);
     o.wall(-0.3, -0.3, 0.3, -0.3, -0.4, 3);
@@ -426,8 +430,6 @@ function posts(t) {
 
 // What stands on the pavement before the food houses and the glass tower.
 export function* lot10Near(t) {
-  glassHouse(t);
-  yield;
   waves(t);
   yield;
   for (const [x, z] of ROYAL.slice(0, t.plain ? 1 : 3)) palm(t, x, z, 9.5);
