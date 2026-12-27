@@ -91,7 +91,7 @@ Run it again after a change in `solids`, the ground, the city tiles or the escal
 
 In the cloud, with `node` and a hidden Chrome without a graphics chip.
 
-- **`npm test`: 1,823 of 1,823 pass** on the branch joined with `main` (`2849aee`), **`npm run build` passes**.
+- **`npm test`: 1,827 of 1,827 pass** on the branch joined with `main` (`51645e0`, with pull request 76), **`npm run build` passes**.
 - **The ticket hall** was compared with a photo of KL Walk Guide (the gates in the north, on the way out) from the same spot and with the same lens: the camera of the photo was worked out from the columns,
   the machines and the tiles. Columns, machines, office, counter, lamps and the sign lie where they lie there.
 - **Pictures** of all rooms and ways of both stations by day and by night on "high", those of the way and the LRT station also on "lowest". The hall of glass, the covered way and the roof of the LRT station were
