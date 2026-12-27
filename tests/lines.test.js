@@ -340,7 +340,9 @@ test('what stands on a platform keeps clear of the posts of the roof, also of a 
     let told = null;
     built(code, undefined, { shell: { *roof({ posts }) { told = posts; } } });
     // The usual roof moves a post that would stand over the opening of a stair to the floor beside it, see footing().
-    const { L } = s, open = (u) => L.raised && L.stairs.some((q) => u > Math.min(q.u0, q.u1) - 0.5 && u < Math.max(q.u0, q.u1) + 0.5); // 0.35 to its middle
+    // And one right before the head of the stairs between two tracks to 4.15 m from them, see pastHead().
+    const { L } = s, before = (u) => s.st.island && L.stairs.some((q) => (u - q.u1) * Math.sign(q.u1) > 0 && (u - q.u1) * Math.sign(q.u1) < 4.5);
+    const open = (u) => before(u) || L.raised && L.stairs.some((q) => u > Math.min(q.u0, q.u1) - 0.5 && u < Math.max(q.u0, q.u1) + 0.5); // 0.35 to its middle
     for (const u of told) assert.ok(open(u) || posts.some((q) => Math.abs(q[0] - u) < 0.3), `${code}: no post at ${u}`);
     for (const [u] of posts) assert.ok(open(u) || told.some((q) => Math.abs(q - u) < 0.3), `${code}: it is not told of the post at ${u}`);
   }
@@ -377,6 +379,7 @@ test('the boards of a station can have the colours of its line', () => {
 test('no bench stands where people come up the stairs to a platform', () => {
   for (const code of ['KJ15', 'KJ4', 'KJ34', 'KG14', 'SA5']) {
     const s = built(code), bad = [];
+    for (const e of s.outer.entries) e.thin = e.thin.subarray(0, 0); // without the posts at the wall, see leading.test.js for those
     for (const { platform, v, u0, u1 } of s.L.stairs) {
       for (const d of [0.4, 0.9, 1.4, 1.9]) for (const aside of [-0.9, -0.5, 0, 0.5, 0.9]) {
         const u = u1 + Math.sign(u1 - u0) * d, y = s.st.y + FLOOR;

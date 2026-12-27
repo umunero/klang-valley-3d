@@ -24,7 +24,7 @@ export function entrance(t, letter) {
   t.wall(x1, -w - 0.5, x1, w + 0.5, -1.5, top);
   // roof of louvers
   b.use(0x6b7176, KIND.louver, { night: 0.5, lit: 0.05 }).box(x0 - 0.3, x1 + 0.1, top, top + 0.35, -w - 0.7, w + 0.7, 'xXyYzZ');
-  b.use(0x3c4146, KIND.paint, { night: 0.4 }).box(x0 - 0.3, x0 - 0.2, top - 0.9, top + 0.35, -w - 0.7, w + 0.7, 'xXyYzZ');
+  b.use(0x3c4146, KIND.paint, { night: 0.4 }).box(x0 - 0.31, x0 - 0.2, top - 0.9, top + 0.36, -w - 0.71, w + 0.71, 'xXyYzZ'); // 1 cm around the roof: in one place they flicker
   // On the dark band: the name with the line (KG21) and beside it the letter of the exit. Both look against x, to the street, and stand
   // 3 cm in front of the band: inside it they could not be seen.
   const fx = x0 - 0.33, fy = top - 0.7;

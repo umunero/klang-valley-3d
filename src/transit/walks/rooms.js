@@ -5,6 +5,7 @@
 //     windows: metres above the floor or the steps, only above the ground. only: on one side of a level piece, 1 to the right of people
 //     who walk along it, -1 to their left. posts: where columns carry it, none if it is empty
 //     *inside(t, leg, { from, to }): what else stands there. Stairs out of the ground are drawn in two parts: from and to are heights
+//     *room(t, leg): draws the whole inside of a level piece, with walls for people (t.wall) and what closes it where the next one is narrower
 //     *shell(t, leg, ground): draws its outside, t.usual() the usual one. outline: false if it brings its own walls for the street, too
 //   In both, t is good for all pieces of src/stations/parts.js, along the piece and across it, with the boards of the station's file.
 
@@ -12,15 +13,21 @@ import { RUN, toWorld } from '../../../shared/station.js';
 import { ownOf } from '../../stations/index.js';
 import { gates, sides } from '../../stations/parts.js';
 import { KIND } from '../../world/build.js';
-import { C, LIT, boards, flight, sheet, side, slab } from './draw.js';
+import { C, LIT, boards, flight, piers, sheet, side, slab } from './draw.js';
 
 const WALL = 0.14; // how thick its walls are
 const SLAB = 0.45; // and its floor
 const HEAD = 2.6; // so high people can walk below something
 const KERB = 1.1; // the low wall where stairs come up out of the ground
+// Only what looks away from the sun throws a shadow, and the shadows of sky.js are good to 0.28 m. The underside of these roofs lies 0.15 m over the
+// ceiling: the sun would shine in below it. So another one lies in the roof, so high over the first. Nobody sees it.
+const SHADE = 0.18;
 
 const deep = (leg) => leg.deep && leg.top === undefined;
-const looks = (passage) => passage.stations.map((st) => ownOf(st)?.file.walk).find(Boolean) ?? {};
+// The looks of its pieces, from the files of all its stations
+const looks = (passage) => ({ legs: Object.assign({}, ...passage.stations.map((st) => ownOf(st)?.file.walk?.legs)) });
+// The pieces that lead to a raised station, and those of every way
+const legsTo = (passage, st) => passage.plan.ways.find((way) => way.st === st)?.legs ?? [];
 const look = (own, leg) => ({ floor: C.floor, wall: C.white, ceiling: C.ceil, ...(deep(leg) ? {} : { windows: [1, 2.5] }), ...own.legs?.[leg.id] });
 const height = ({ y, y2, long }, u) => y + ((y2 - y) * u) / long;
 const panesOf = ({ windows, only = 0 }, side) => (only && side !== only ? null : windows ?? null); // the windows on one side of a level piece
@@ -71,8 +78,8 @@ function* stairs(t, leg, own, from, to, ground) {
 }
 
 function* piece(t, b, g, leg, own, { from = -Infinity, to = Infinity, ground = null } = {}) {
-  const p = sheet(t, b, g, leg.frame), more = look(own, leg).inside;
-  yield* leg.stairs ? stairs(p, leg, own, from, to, ground) : room(p, leg, own);
+  const p = sheet(t, b, g, leg.frame), { inside: more, room: whole } = look(own, leg);
+  yield* leg.stairs ? stairs(p, leg, own, from, to, ground) : whole ? whole({ ...p, signs: t.own }, leg) : room(p, leg, own);
   if (leg.gates !== undefined) for (const draw of [gates, sides]) draw(p, leg.y, { u: leg.gates, v0: -leg.half, v1: leg.half }, LIT);
   yield;
   if (more) yield* more({ ...p, signs: t.own }, leg, { from, to });
@@ -82,25 +89,28 @@ function* piece(t, b, g, leg, own, { from = -Infinity, to = Infinity, ground = n
 function joint(t, b, g, before, after, own) {
   if (Math.abs(before.half - after.half) < 0.02 && Math.abs(before.high - after.high) < 0.02) return;
   const first = before.half > after.half, leg = first ? before : after, less = first ? after : before, { half: h } = leg;
+  if (look(own, leg).room) return;
   const p = sheet(t, b, g, leg.frame), u = (v) => (leg.stairs ? (first ? leg.long : 0) : ends(leg, v)[first ? 1 : 0]), y = first ? leg.y2 : leg.y;
   side(p, [u(-h), -h], [u(h), h], y, y + leg.high, { hex: look(own, leg).wall, gaps: [[h - less.half, h + less.half]] });
 }
 
 // Everything below the street, as a part of the lower station.
 export function* below(t, passage) {
-  const { b, g } = t, { legs, hall } = passage.plan, own = looks(passage), keep = [b.move, g.move];
-  for (const [i, leg] of legs.entries()) {
-    if (!leg.deep) continue;
-    yield* piece(t, b, g, leg, own, { to: leg.top });
-    if (legs[i + 1]?.deep) joint(t, b, g, leg, legs[i + 1], own);
-    yield;
-  }
-  // The ticket hall is higher than the passage that begins there.
-  const [{ frame, half, y, high }] = legs, p = sheet(t, b, g, frame);
-  if (hall.high > high) {
-    b.use(look(own, legs[0]).wall, KIND.panel, { lit: LIT }).face([[0, y + high, -half], [0, y + high, half], [0, y + hall.high, half], [0, y + hall.high, -half]]);
-    p.wall(0, -half, 0, half, y + high, y + hall.high);
-    p.lintel(0, -half, 0, half, y + high);
+  const { b, g } = t, { ways, hall } = passage.plan, own = looks(passage), keep = [b.move, g.move];
+  for (const { legs } of ways) {
+    for (const [i, leg] of legs.entries()) {
+      if (!leg.deep) continue;
+      yield* piece(t, b, g, leg, own, { to: leg.top });
+      if (legs[i + 1]?.deep) joint(t, b, g, leg, legs[i + 1], own);
+      yield;
+    }
+    // The ticket hall is higher than the passage that begins there.
+    const [{ frame, half, y, high }] = legs, p = sheet(t, b, g, frame);
+    if (hall.high > high) {
+      b.use(look(own, legs[0]).wall, KIND.panel, { lit: LIT }).face([[0, y + high, -half], [0, y + high, half], [0, y + hall.high, half], [0, y + hall.high, -half]]);
+      p.wall(0, -half, 0, half, y + high, y + hall.high);
+      p.lintel(0, -half, 0, half, y + high);
+    }
   }
   boards(t, b, g, passage, true);
   [b.move, g.move] = keep;
@@ -108,7 +118,7 @@ export function* below(t, passage) {
 
 // What lies above the ground, as a part of the raised station.
 export function* above(t, b, g, passage, ground) {
-  const { legs } = passage.plan, own = looks(passage), keep = g.move;
+  const { st } = t.s, legs = legsTo(passage, st), own = looks(passage), keep = g.move;
   b.always = 0.6;
   for (const [i, leg] of legs.entries()) {
     if (deep(leg)) continue;
@@ -116,7 +126,7 @@ export function* above(t, b, g, passage, ground) {
     if (legs[i + 1]) joint(t, b, g, leg, legs[i + 1], own);
     yield;
   }
-  boards(t, b, g, passage, false);
+  boards(t, b, g, passage, false, st);
   g.move = keep;
 }
 
@@ -135,9 +145,8 @@ function gap({ frame, half, high, long, ...leg }, ground) {
 
 // Openings in the ground where stairs come up, and no trees in the way of what stands above it.
 export function prepare(all, s, passage) {
-  if (s.st !== passage.stations[1]) return;
   const { terrain } = all.world;
-  for (const leg of passage.plan.legs) {
+  for (const leg of legsTo(passage, s.st)) {
     if (deep(leg)) continue;
     let from = 0;
     if (leg.deep) {
@@ -171,19 +180,13 @@ function hull({ b }, leg, q, ground) {
   }
   const over = ring(leg, w + 0.25);
   b.use(q.roof ?? C.roof, KIND.ribs, { night: 0.06 }).face([...over].reverse().map(([u, v]) => [u, roof + 0.2, v]));
-  b.face(over.map(([u, v]) => [u, roof, v]));
+  for (const h of [roof, roof + SHADE]) b.face(over.map(([u, v]) => [u, h, v]));
   for (let i = 0; i < 4; i++) {
     const [p, r] = [over[i], over[(i + 1) % 4]];
     b.face([[r[0], roof, r[1]], [p[0], roof, p[1]], [p[0], roof + 0.2, p[1]], [r[0], roof + 0.2, r[1]]]);
   }
   const n = Math.max(1, Math.round(long / 14)), posts = q.posts ?? Array.from({ length: n }, (_, i) => (long * (i + 0.5)) / n);
-  b.use(C.stone, KIND.concrete, { night: 0.15 });
-  for (const u of posts) {
-    const g = lowest(leg, [u], ground) - 0.5;
-    if (y - SLAB - g < 1.2) continue;
-    b.tube([u, g, 0], [u, y - SLAB - 0.5, 0], 0.5, 0.5, 12, false);
-    b.box(u - 0.5, u + 0.5, y - SLAB - 0.6, y - SLAB, -half * 0.8, half * 0.8, 'xXyzZ');
-  }
+  piers(b, leg, posts, y - SLAB, ground);
 }
 
 // Stairs that come up out of the ground, from outside: closed walls down to the ground under a roof that rises with them.
@@ -209,6 +212,7 @@ function slope({ b }, leg, q, ground) {
     }
     b.use(q.roof ?? C.roof, KIND.ribs, { night: 0.06 });
     b.face([[p, top(p) + 0.2, w + 0.25], [r, top(r) + 0.2, w + 0.25], [r, top(r) + 0.2, -w - 0.25], [p, top(p) + 0.2, -w - 0.25]]);
+    b.face([[p, top(p) + SHADE, -w - 0.25], [r, top(r) + SHADE, -w - 0.25], [r, top(r) + SHADE, w + 0.25], [p, top(p) + SHADE, w + 0.25]]);
     for (const s of [-1, 1]) {
       const z = s * (w + 0.25), f = [[p, top(p), z], [r, top(r), z], [r, top(r) + 0.2, z], [p, top(p) + 0.2, z]];
       b.face(s > 0 ? f : f.reverse());
@@ -228,9 +232,9 @@ function slope({ b }, leg, q, ground) {
 // What is seen of it from the street.
 export function* shell(b, s, passage, ground, tools = {}) {
   const own = looks(passage), { g = {} } = tools, keep = [b.move, g.move];
-  for (const leg of passage.plan.legs) {
+  for (const leg of legsTo(passage, s.st)) {
     if (deep(leg)) continue;
-    const q = look(own, leg), t = sheet({ s, walls: [], floors: [], over: [], ...tools }, b, g, leg.frame);
+    const q = look(own, leg), t = sheet({ s, walls: [], thins: [], floors: [], over: [], ...tools }, b, g, leg.frame);
     t.usual = function* () { (leg.stairs ? slope : hull)(t, leg, q, ground); };
     yield* q.shell ? q.shell(t, leg, ground) : t.usual();
     yield;
@@ -240,8 +244,8 @@ export function* shell(b, s, passage, ground, tools = {}) {
 
 // Walls that people in the street bump into, wherever nobody can walk below it.
 export function outline(t, passage, ground) {
-  const { legs } = passage.plan, own = looks(passage);
-  for (const leg of legs) {
+  const own = looks(passage);
+  for (const leg of legsTo(passage, t.s.st)) {
     if (deep(leg) || look(own, leg).outline === false) continue;
     const { frame, half, high, long } = leg, p = sheet(t, { move: null }, { move: null }, frame), w = half + WALL, n = Math.max(1, Math.ceil(long / 3));
     for (let i = 1; i <= n; i++) {

@@ -3,8 +3,9 @@
 
 import { know } from '../src/stations/index.js';
 import klSentral from '../src/stations/klsentral.js';
+import maluri from '../src/stations/maluri.js';
 import merdeka from '../src/stations/merdeka.js';
 import muziumNegara from '../src/stations/muziumnegara.js';
 import pasarSeni from '../src/stations/pasarseni.js';
 
-[pasarSeni, merdeka, muziumNegara, klSentral].forEach((file) => know(file));
+[pasarSeni, merdeka, muziumNegara, klSentral, maluri].forEach((file) => know(file));

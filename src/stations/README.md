@@ -126,6 +126,8 @@ one, for a station that only adds something to it.
   as `{ u0, u1, v, exits }` (from the end of the hall to the farthest bridge, and their middle across), `columns` as
   `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `color` of the line,
   `ground(along, across)`. `wall` takes the same places: columns need one, or people walk through them.
+- Two faces in one place flicker while one walks past them: put one 1 cm before the other. `tests/flicker.test.js` finds such places at all stations and
+  says where (along, up, across).
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
 
 **The look of a line**: stations without a file here get it from [lines/](lines/README.md). The keys for the ticket hall and the platforms
@@ -151,13 +153,14 @@ which way each exit is, walk there and go up. Without it the escalator asks whic
 - `y`: the floor above the rails of the lowest platform, more than 7 m above the upper one. `high`: up to the ceiling.
 - `rooms`: rectangles `[from, to, from, to]`. Where they touch there is no wall. A fifth item `{ floor, wall, ceiling }` gives
   that room colours of its own. With `ceilingKind` (in `look` or in a room) the ceiling is made of flat panels (`KIND.panel`)
-  and not of slats.
+  and not of slats. `panels: [2.4, 0.7]`: so wide and so high are the panels of the walls. `across: true`: the lamps lie across the hall, and the
+  tiles of the floor mirror them that way.
 - `wells`: escalators down to a platform (`level`). `exits`: escalators up, `name` as in `shared/stations.js`. `at` is the
   middle of the first step, `dir` the way they lead (6.7 m; down to a platform it is less where its ceiling is closer than that),
   `way` the corners in front of them for the guide.
 - `corners`: places from which one sees into the arms of the hall.
-- `gates`: rows of ticket gates across the hall, `{ u, v0, v1 }`. With `shut` so many metres at both ends are closed, `gateColor` paints
-  them. `shops`: where one stands to buy a ticket, `{ at, way }`, right before a machine that `more` draws, one place on each side of the gates that
+- `gates`: rows of ticket gates across the hall, `{ u, v0, v1 }`, or along it, `{ v, u0, u1 }`. With `shut` so many metres at both ends are closed, `gateColor` paints
+  them. A row whose lanes are not all alike says where its machines and lanes are: `posts` and `lanes`, as `lanesOf()` in `hall/fittings.js` gives them. `shops`: where one stands to buy a ticket, `{ at, way }`, right before a machine that `more` draws, one place on each side of the gates that
   has machines. The guide leads there first, `way` as for the wells. A hall that is part of a way on foot (Bukit Bintang) says the same in the plan
   of that way: `lesson: { y, gates, shops }`, and a goal `shop`. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
   arrow on the floor.
@@ -169,9 +172,13 @@ looks: the way on foot reads them too. Examples: `pasarseni/plan.js`, `merdeka/p
 - `names`: what each room is called, in the order of `rooms`. The one over the platform is `hall`.
 - `wells` with `open: true, long, half`: these escalators come up through the floor by themselves. Only the opening and its railing are
   built. `exits` need no `way` there.
-- `links`: like `exits`, but to the other station: `{ name, at, dir, long: 1, half, open: true }`. The wall is left out there, and the way
+- `links`: like `exits`, but to the other station, one for each way on foot that begins here ([more than one](../../docs/handover/walks.md#a-second-way-from-the-same-station)): `{ name, at, dir, long: 1, half, open: true }`. The wall is left out there, and the way
   begins behind it.
 - `posts`: columns people have to walk around, `[along, across, half as wide, half as deep]`. They are for the guide; `more` draws them.
+- `fences`: lines like those of the gates, where one cannot walk from one room to the next: a pane of glass, for example. **Gates and fences stand where two rooms touch**, and together they close
+  that place from wall to wall. Then the plan says by itself which rooms lie behind the gates (`areas()` in [hall/lines.js](hall/lines.js)), and a hall can have parts beside each other for people with
+  and without a ticket. Example: `maluri/plan.js`.
+- `own: ['lamps', 'gates', 'fences']`: these the station draws itself, in `more`. An exit without `board` gets no board before its stairs: the station hangs its own signs there.
 
 **`walk`** is how the way on foot from this station to another one looks. Where it leads, its signs and its sentences are in
 `src/transit/walks/`, one file for each place; how to make one: [docs/handover/walks.md](../../docs/handover/walks.md). Without `walk` it is
@@ -188,6 +195,10 @@ of the way, by its `id`:
   parts, `from` and `to` are the heights of the one that is wanted: draw each thing in one of them only.
 - `*shell(t, leg, ground)`: its outside. `yield* t.usual()` draws the usual one. `outline: false`: it brings its own walls for people in the
   street (`t.wall`).
+  **Only what looks away from the sun throws a shadow.** So a roof needs a surface that looks down, too, 0.32 m or more over the ceiling, and a house without windows walls that look inwards. Nobody sees
+  them. Without them the sun shines through (`tests/roofs.test.js`). Example: `maluri/link.js`.
+- `*room(t, leg)`: draws the whole inside of a level piece in place of the usual floor, walls and ceiling. It also brings the walls for people (`t.wall`) and what closes the
+  piece where the next one is narrower. Examples: the covered way and the hall of glass at Maluri (`maluri/bridge.js`, `maluri/glasshall.js`).
 
 All pieces of `parts.js` work there. Whatever stands in the way needs a `t.wall`, and nothing may stand where the guide leads: the tests
 find that.

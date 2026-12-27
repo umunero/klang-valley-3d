@@ -20,6 +20,10 @@ export function standing(t, x, y, z, turn, make) {
   b.move = g.move = before;
 }
 
+// The metres on a wall whose panels are not 1.2 by 0.9 m, as the surface of the panels usually has them, but wide by tall: the joints of the first row
+// lie at the upper edge of the black foot. ends: from where to where the wall goes.
+export const sized = ([wide, tall], [from, to], high, low = 0) => [[from, low], [to, low], [to, high], [from, high]].map(([s, y]) => [(s / wide) * 1.2, ((y - 0.18) / tall) * 0.9]);
+
 // A board: its name, the four corners as the reader sees them: bottom left, bottom right, top right, top left.
 export const board = (t, name, corners) => t.signs.add(corners.map((p) => t.move(...p)), t.part(name));
 
@@ -66,7 +70,7 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
       const [u, v] = [xs[i - 1], xs[i]], mid = (u + v) / 2, sill = mid > ends && mid < tail ? 0.95 : 0.42;
       const low = Math.min(rise(u), rise(v)) - 0.4;
       b.use(GRANITE, KIND.tile, { night: 0.35 });
-      if (mid < ends || mid > tail) b.box(u, v, low, sill, z - k * 0.16, z, 'YzZ');
+      if (mid < ends || mid > tail) b.box(u, v, low, sill, z - k * 0.16, z + k * 0.01, 'YzZ'); // 1 cm before the stone below it: in one place they flicker
       if (k !== bare) g.use(tint, KIND.glass, { glow: 0.07 }).face([[u, sill, z], [v, sill, z], [v, top(v, k * w), zt], [u, top(u, k * w), zt]]);
     }
     b.use(STEEL, KIND.steel, { night: 0.55 });
@@ -137,9 +141,11 @@ export function signpost(t, x, z, arms) {
   }));
 }
 
-// A row of ticket gates across a room, from v0 to v1 at u: posts with a green light, and people walk through between them.
-export function gates({ b, wall }, F, { u, v0, v1 }, lit, color = 0xb9c1c6) {
-  const { long, half } = GATE;
+// A row of ticket gates across a room, from v0 to v1 at u, or along it, from u0 to u1 at v: posts with a green light, and people walk through
+// between them.
+export function gates(t, F, { u, v0, v1, v: along, u0, u1 }, lit, color = 0xb9c1c6) {
+  if (along !== undefined) return standing(t, 0, F, along, -Math.PI / 2, (o) => gates(o, 0, { u: 0, v0: u0, v1: u1 }, lit, color));
+  const { long, half } = GATE, { b, wall } = t;
   for (const v of gateRow({ v0, v1 }).posts) {
     b.use(color, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, v - half, v + half, 'xXYzZ');
     b.use(0x0b8a43, 0, { glow: 0.7 });
@@ -153,7 +159,7 @@ export function gates({ b, wall }, F, { u, v0, v1 }, lit, color = 0xb9c1c6) {
 export function sides({ b, wall }, F, { u, v0, v1 }, lit) {
   const { long, shut } = GATE;
   for (const [a, c] of [[v0, v0 + shut], [v1 - shut, v1]]) {
-    b.use(0xb9c1c6, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, a, c, 'xXYzZ');
+    b.use(0xb9c1c6, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, a + 0.01, c - 0.01, 'xXYzZ'); // not in one place with the wall: that flickers
     for (const e of [a, c]) wall(u - long, e, u + long, e, F - 0.2, F + 1.2);
     for (const e of [-long, long]) wall(u + e, a, u + e, c, F - 0.2, F + 1.2);
   }

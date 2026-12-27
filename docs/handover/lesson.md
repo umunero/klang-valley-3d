@@ -56,7 +56,7 @@ and no longer on the stairs. **Open:** the arrow leads straight to these gates, 
 
 ### 7. Halls below ground: the lesson is ahead of the person
 
-**Done** for all eight halls: the pictures come up at the machine and at the gate, also on the way out, and the lesson and the guide speak of the platform only behind
+**Done** for all nine halls: the pictures come up at the machine and at the gate, also on the way out, and the lesson and the guide speak of the platform only behind
 the gates. In all of them the arrow stops at a machine. Where people stand there says `shops` in the plan of each hall, see `src/stations/README.md`; `Hall.shop()` and
 `Hall.pass()` in `src/stations/hall.js` do the rest. `tests/halls-lesson.test.js` walks through every hall by every door.
 

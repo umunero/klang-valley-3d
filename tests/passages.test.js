@@ -7,16 +7,16 @@ import zlib from 'node:zlib';
 import { Guide } from '../src/transit/guide.js';
 import { Network } from '../src/transit/network.js';
 import { Planner } from '../src/transit/planner.js';
-import { passages, waysOneByOne } from '../src/transit/passage.js';
+import { PLACES, passages, waysOneByOne } from '../src/transit/passage.js';
 
 const network = () => new Network(JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url)))));
 
 test('the ways are worked out one by one, so that the page can answer in between, and only once', () => {
   const { stations } = network(), sizes = [];
   for (const ways of waysOneByOne(stations)) sizes.push(new Set(ways.values()).size);
-  assert.deepEqual(sizes, [1, 2, 3, 4, 5]);
+  assert.deepEqual(sizes, [1, 2, 3, 4, 5, 6]);
   const ways = passages(stations);
-  assert.equal(new Set(ways.values()).size, 5);
+  assert.equal(new Set(ways.values()).size, 6);
   assert.equal(passages(stations), ways);
   // The start of the page: nothing is left to do for the planner.
   const net = network();
@@ -24,9 +24,12 @@ test('the ways are worked out one by one, so that the page can answer in between
   assert.equal(new Planner(net).passages, passages(net.stations));
 });
 
-test('no station has two ways on foot: the second one would take the place of the first', () => {
+test('a station is in one place only: all its ways on foot belong into that one, and a second place is refused', () => {
   const ways = passages(network().stations);
   assert.equal(ways.size, [...new Set(ways.values())].reduce((n, { stations }) => n + stations.length, 0));
+  // Before, the second one took the place of the first without a word.
+  const [first] = PLACES;
+  assert.throws(() => { for (const _ of waysOneByOne(network().stations, [...PLACES, first])); }, /is in two places/);
 });
 
 test('the guide does not look for the exit of one place at the next one', () => {

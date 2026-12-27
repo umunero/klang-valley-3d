@@ -341,7 +341,7 @@ test('all pieces together build in a station above the ground, with the line dra
 
 // A stand-in for what a file gets in shell.roof: the platforms with their edges, the stairs, and where the usual posts stand.
 function over(platforms, stairs, posts, look, plain = false) {
-  const t = { ...tools(plain), L: { platforms, stairs }, posts };
+  const t = { ...tools(plain), L: { platforms, stairs }, posts, post() {} };
   for (const _ of roof('shed', look)(t));
   return t;
 }

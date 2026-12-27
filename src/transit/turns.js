@@ -62,7 +62,7 @@ export function endsOf(s) {
     const taken = gates.filter(([a, , b]) => Math.max(a * k, b * k) > hall.u - deep - PASS).map(([, a, , b]) => [Math.min(a, b) - PASS, Math.max(a, b) + PASS]);
     if (!raised) for (const { u0, v } of stairs) if (u0 * k > 0) taken.push([v - STAIR / 2 - PASS, v + STAIR / 2 + PASS]);
     if (s.passage?.plan.split) taken.push([-0.1, 0.1]); // the wall between the two halves of that hall
-    for (const [side, a, b] of s.passage?.plan.ends ?? []) if (side === k) taken.push([a - PASS, b + PASS]); // the door of a way on foot
+    for (const [side, a, b] of s.passage?.openings(s.st).ends ?? []) if (side === k) taken.push([a - PASS, b + PASS]); // the door of a way on foot
     let from = v0 + 0.12;
     for (const [a, b] of [...taken.sort((p, q) => p[0] - q[0]), [v1 - 0.12, Infinity]]) {
       if (a - from >= 1.2) out.push({ k, from, to: a, deep });

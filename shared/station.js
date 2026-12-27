@@ -32,6 +32,16 @@ export function onFloor(stairs, platform, u, head = BESIDE) {
   return u;
 }
 
+// Between two tracks the posts stand in the middle, right before those who come up the stairs. There one keeps so many metres away from their head.
+const BEFORE = 4.15;
+export function pastHead(stairs, platform, u) {
+  for (const q of stairs) {
+    const up = Math.sign(q.u1 - q.u0), away = (u - q.u1) * up;
+    if (q.platform === platform && away > 0 && away < BEFORE) return q.u1 + up * BEFORE;
+  }
+  return u;
+}
+
 export function stationLayout(st) {
   // Platforms reach a little past the train. Below ground the walls at their ends stand 5 m further out, or where the station says.
   const long = st.walls ? st.walls.u : st.platform / 2 + 3, end = st.walls ? st.walls.u : long + 5;

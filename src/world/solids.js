@@ -70,10 +70,11 @@ export class Solids {
 
   // walls: x0, z0, x1, z1, bottom, top. floors: triangles as x, z, y three times. over: the walls above doors, which only
   // the camera has to know: x0, z0, x1, z1, bottom. low: those of its walls it looks over, such as those of ticket machines: x0, z0, x1, z1,
-  // top. World positions. r: about how far they reach from x, z.
-  add(x, z, r, walls, floors = [], over = [], low = []) {
-    r = Math.max(r, reach(x, z, walls, 6, 2, 2), reach(x, z, floors, 9, 3, 3), reach(x, z, over, 5, 2, 2));
-    const e = { x, z, r, walls: Float64Array.from(walls), floors: Float64Array.from(floors), over: Float64Array.from(over), low: Float64Array.from(low), on: true, since: ++this.version };
+  // top. thin: as walls, but only people walk around them, such as posts and handrails: the camera looks past them. If it did not, it would jump
+  // whenever one comes between it and the player. World positions. r: about how far they reach from x, z.
+  add(x, z, r, walls, floors = [], over = [], low = [], thin = []) {
+    r = Math.max(r, reach(x, z, walls, 6, 2, 2), reach(x, z, thin, 6, 2, 2), reach(x, z, floors, 9, 3, 3), reach(x, z, over, 5, 2, 2));
+    const e = { x, z, r, walls: Float64Array.from(walls), floors: Float64Array.from(floors), over: Float64Array.from(over), low: Float64Array.from(low), thin: Float64Array.from(thin), on: true, since: ++this.version };
     this.extras.add(e);
     return e;
   }
@@ -103,8 +104,8 @@ export class Solids {
     return Float32Array.from(out);
   }
 
-  // Runs fn on every wall piece near a point.
-  near(x, z, r, fn) {
+  // Runs fn on every wall piece near a point. all: also on what is thin, see add().
+  near(x, z, r, fn, all = true) {
     for (const t of this.world.tiles.values()) {
       if (!t.walls) continue;
       const lx = x - t.ox, lz = z - t.oz;
@@ -124,10 +125,12 @@ export class Solids {
     }
     for (const e of this.extras) {
       if (!e.on || Math.abs(e.x - x) > e.r + r || Math.abs(e.z - z) > e.r + r) continue;
-      const w = e.walls;
-      for (let s = 0; s < w.length; s += 6) {
-        if (Math.max(w[s], w[s + 2]) < x - r || Math.min(w[s], w[s + 2]) > x + r || Math.max(w[s + 1], w[s + 3]) < z - r || Math.min(w[s + 1], w[s + 3]) > z + r) continue;
-        fn(w[s], w[s + 1], w[s + 2], w[s + 3], w[s + 4], w[s + 5]);
+      for (let k = 0; k < (all ? 2 : 1); k++) {
+        const w = k ? e.thin : e.walls;
+        for (let s = 0; s < w.length; s += 6) {
+          if (Math.max(w[s], w[s + 2]) < x - r || Math.min(w[s], w[s + 2]) > x + r || Math.max(w[s + 1], w[s + 3]) < z - r || Math.min(w[s + 1], w[s + 3]) > z + r) continue;
+          fn(w[s], w[s + 1], w[s + 2], w[s + 3], w[s + 4], w[s + 5]);
+        }
       }
     }
   }
@@ -292,8 +295,8 @@ export class Solids {
     return LINE.far;
   }
 
-  // The same for something round, such as the camera: how far it gets before it touches a wall. r: its radius.
-  sweep(x0, y0, z0, x1, y1, z1, r) {
+  // The same for something round: how far it gets before it touches a wall. r: its radius. all: false for the camera, see add().
+  sweep(x0, y0, z0, x1, y1, z1, r, all = true) {
     let best = 1;
     const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz);
     if (l < 1e-6) return best;
@@ -322,7 +325,7 @@ export class Solids {
     for (let i = 0; i < steps; i++) {
       const t = (i + 0.5) / steps;
       if (t - 0.5 / steps > best) break;
-      this.near(x0 + dx * t, z0 + dz * t, l / steps / 2 + r + 0.1, test);
+      this.near(x0 + dx * t, z0 + dz * t, l / steps / 2 + r + 0.1, test, all);
     }
     return best;
   }

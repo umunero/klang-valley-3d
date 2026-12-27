@@ -9,6 +9,7 @@
 import { KIND, cross } from '../../world/build.js';
 import { UP, dot, flat, minus, mix } from '../../world/fronts.js';
 import { board, standing } from '../parts.js';
+import { endsOf, spotAt } from './lines.js';
 
 export const LIT = 0.84, ON = { lit: LIT };
 export const BLACK = 0x17181b, STEEL = 0xcfd5d8, PANE = 0xa9c8d0;
@@ -191,12 +192,14 @@ function machine(o, ends, flaps) {
   around(o, -long, long, -half, half, 1.2);
 }
 
-// A row of ticket gates across the hall, at u, from v0 to v1. wide: as in lanesOf(). Whoever comes has their reader on the right.
-export function* gateRow(t, F, { u, v0, v1, wide = [] }) {
-  const { posts, lanes } = lanesOf({ v0, v1, wide }), flap = (l) => (l ? Math.min(0.62, l.half * 0.94) : 0), own = { ...t, b: t.own ?? t.b };
+// A row of ticket gates across the hall, at u, from v0 to v1, or along it, at v, from u0 to u1. wide: as in lanesOf(), along the hall it is 'u0' and
+// 'u1'. Whoever comes has their reader on the right.
+export function* gateRow(t, F, row) {
+  const [v0, v1] = endsOf(row), { posts, lanes } = lanesOf({ v0, v1, wide: row.wide?.map((end) => end.replace('u', 'v')) }), turn = row.v === undefined ? 0 : -Math.PI / 2;
+  const flap = (l) => (l ? Math.min(0.62, l.half * 0.94) : 0), own = { ...t, b: t.own ?? t.b };
   for (let i = 0; i < posts.length; i++) {
-    const left = lanes[i - 1], right = lanes[i], end = (l) => l && { wide: l.wide };
-    standing(t, u, F, posts[i], 0, (o) => standing(own, u, F, posts[i], 0, ({ b: metal }) => machine({ ...o, metal }, [end(left), end(right)], [flap(left), flap(right)])));
+    const [u, v] = spotAt(row, posts[i]), left = lanes[i - 1], right = lanes[i], end = (l) => l && { wide: l.wide };
+    standing(t, u, F, v, turn, (o) => standing(own, u, F, v, turn, ({ b: metal }) => machine({ ...o, metal }, [end(left), end(right)], [flap(left), flap(right)])));
     if (i % 2) yield;
   }
 }
@@ -338,8 +341,9 @@ export const SLOT = 0.0245; // half as high as the black gap
 const FOLD = 0.3; // so far the panels at its corners reach round
 
 // A white column, long along u: panels on a black foot, folded round the corners, and on the two short sides a stripe of dark red glass. A black gap
-// runs round the white, not through the glass. under: the long side (-1 or 1) before which the ceiling is dark, with small lamps: towards it that side gets darker.
-export function column(t, F, R, { u, v, long = 1.9, wide = 0.9, under = 0 }) {
+// runs round the white, not through the glass. color: of the glass, where it is another one. joints: so high its panels end, for a column without that
+// gap. under: the long side (-1 or 1) before which the ceiling is dark, with small lamps: towards it that side gets darker.
+export function column(t, F, R, { u, v, long = 1.9, wide = 0.9, under = 0, color = WINE, joints }) {
   standing(t, u, F, v, 0, (o) => {
     const { b, plain } = o, a = long / 2, c = wide / 2, high = R - F, red = 0.225; // half the width of the stripe
     const face = (hex, smooth, rows, [x0, z0], [x1, z1], to, dark) => {
@@ -349,7 +353,7 @@ export function column(t, F, R, { u, v, long = 1.9, wide = 0.9, under = 0 }) {
         soft(b, [[x0, y0, z0], [x1, y0, z1], [x1, y1, z1], [x0, y1, z0]], to, [low, low, top, top]);
       }
     };
-    const whole = [[0.2, high]], rows = high < JOINT + 0.1 ? whole : [[0.2, JOINT - SLOT], [JOINT + SLOT, high]];
+    const whole = [[0.2, high]], rows = joints || high < JOINT + 0.1 ? whole : [[0.2, JOINT - SLOT], [JOINT + SLOT, high]];
     // The foot, what lies behind the gap, and grey behind the joints: one hardly sees them.
     const core = (y0, y1, in_ = 0) => b.box(-a + in_, a - in_, y0, y1, -c + in_, c - in_, 'xXzZ');
     b.use(BLACK, KIND.paint, ON);
@@ -367,7 +371,16 @@ export function column(t, F, R, { u, v, long = 1.9, wide = 0.9, under = 0 }) {
         for (const s of [-1, 1]) { beside(SMOOTH.corner, s * a, s * (a - FOLD + GAP)); end(s * c, s * (red + GAP)); }
         beside(SMOOTH.panel, -a + FOLD + GAP, a - FOLD - GAP);
       }
-      face(WINE, SMOOTH.glass, whole, [k * a, -red], [k * a, red], [k, 0, 0]);
+      face(color, SMOOTH.glass, whole, [k * a, -red], [k * a, red], [k, 0, 0]);
+    }
+    if (joints && !plain) {
+      b.use(0x55575a, KIND.paint, ON);
+      for (const y of joints) {
+        for (const k of [-1, 1]) {
+          b.box(-a, a, y - 0.004, y + 0.004, k * (c + 0.002), k * (c + 0.002), k > 0 ? 'Z' : 'z');
+          for (const s of [-1, 1]) b.box(k * (a + 0.002), k * (a + 0.002), y - 0.004, y + 0.004, ...(s > 0 ? [red + GAP, c] : [-c, -red - GAP]), k > 0 ? 'X' : 'x');
+        }
+      }
     }
     around(o, -a, a, -c, c, high);
   });
@@ -973,8 +986,8 @@ function hung(o, draw, rods) {
 }
 
 // A flat light box on two rods. front: the board that somebody reads who walks in the direction `turn`; back: the one on its other side, or
-// nothing for a quiet grey plate. w, h: the size of the boards, without the frame of 0.03 around them.
-export function hanging(t, F, R, { u, v, turn, w, h = 0.36, front, back }) {
+// nothing for a quiet grey plate. w, h: the size of the boards, without the frame of 0.03 around them. rod: half as wide as its rods are.
+export function hanging(t, F, R, { u, v, turn, w, h = 0.36, front, back, rod }) {
   const high = R - F, [low, k] = hangs(high, h), y = low + RIM, top = y + h * k, c = (w * k) / 2;
   standing(t, u, F, v, turn, (o) => {
     const face = o.part(front), dark = spot(face, (0.012 * h) / w, 0.012), x = 0.045 + PROUD;
@@ -982,13 +995,13 @@ export function hanging(t, F, R, { u, v, turn, w, h = 0.36, front, back }) {
       put(o, inner(face), [-x, y, -c], [-x, y, c], [-x, top, c], [-x, top, -c]);
       put(o, back ? inner(o.part(back)) : spot(o.part('blank'), 0.5, 0.5), [x, y, c], [x, y, -c], [x, top, -c], [x, top, c]);
       cased(o, dark, -0.045, 0.045, low, top + RIM, -c - RIM, c + RIM);
-    }, () => rodsOf(o, dark, top + RIM, high, c + RIM));
+    }, () => rodsOf(o, dark, top + RIM, high, c + RIM, rod));
   });
 }
 
-// Two rods from the upper edge of a sign, at y, to the ceiling. half: of the sign, with its frame.
-function rodsOf(o, dark, y, high, half) {
-  for (const s of [-1, 1]) { const z = s * 0.76 * (half - 0.035); cased(o, dark, -0.012, 0.012, y, high, z - 0.012, z + 0.012, false); }
+// Two rods from the upper edge of a sign, at y, to the ceiling. half: of the sign, with its frame. wide: half of a rod.
+function rodsOf(o, dark, y, high, half, wide = 0.012) {
+  for (const s of [-1, 1]) { const z = s * 0.76 * (half - 0.035); cased(o, dark, -0.012, 0.012, y, high, z - wide, z + wide, false); }
 }
 
 // The yellow plate over the middle of a row of gates from v0 to v1, 1.7 m long: four black signs side by side, for those who walk in the

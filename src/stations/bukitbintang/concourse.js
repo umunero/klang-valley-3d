@@ -391,7 +391,7 @@ export const hall = {
       stretch(-121, -67, BEAM[1] + 0.02, 4.6), stretch(FAR, -67, SECOND[1] + 0.05, BEAM[0] - 0.05), stretch(FAR, -96, -14.6, SECOND[0] - 0.05), // outside the gates towards Pavilion
       stretch(SLATS.u1, 50, BEAM_C[1] + 0.05, FIELD[0], 0.06), stretch(36, 51, -18.4 + STRIP + 0.02, BEAM_C[0] - 0.05, 0.06)], // towards Pintu C
     beams: [
-      [END.u, 50.9, ...BEAM, 0.2], [FAR, -93.5, ...SECOND, 0.2], [STAIR_C.mouth, 51.05, ...BEAM_C, 0.2], [-66.7, 57, HALL_WALL - STRIP, HALL_WALL, 0.012], [-120.9, -75, 4.8, 6.5, 0.012], [way('C').at[0], 52.6, -18.4, -18.4 + STRIP, 0.012], [34.66, 34.95, -18.4 + STRIP, BEAM_C[0], 0.01],
+      [END.u, 50.9, ...BEAM, 0.2], [FAR, -93.5, ...SECOND, 0.2], [STAIR_C.mouth, 51.05, ...BEAM_C, 0.2], [-66.7, 57, HALL_WALL - STRIP, HALL_WALL + 0.01, 0.012], [-120.9, -75, 4.8, 6.5, 0.012], [way('C').at[0], 52.6, -18.4, -18.4 + STRIP, 0.012], [34.66, 34.95, -18.4 + STRIP, BEAM_C[0], 0.01],
       ...FIELD.map((v) => [SLATS.u1 + 0.02, 51.1, v, v + THIN, 0.01]),
       ...[16.55, -9.7, -21.05].map((u) => [u - 0.13, u + 0.13, BEAM[1], HALL_WALL - STRIP, 0.01]), // slots between two fields of the ceiling
       ...Array.from({ length: 13 }, (_, i) => (i * 2 - 12) * STEP).map((u) => [u - 0.135, u + 0.135, -5, -3.7, 0.01]), // grilles for the air between the slats [M]

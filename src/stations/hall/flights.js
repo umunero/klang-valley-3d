@@ -83,9 +83,12 @@ function under(f, body, room, y = f.y0) {
   return f.long;
 }
 
-// The outer side of a flight that is `body` thick, at q: its lower edge lies on the floor until one sees below the flight, and rises with it from there.
-function outside(b, f, from, to, most, high, body, q) {
-  const leaves = under(f, body, 0.02), look = [0, 0, Math.sign(q)];
+// Often a wall or another flight stands right beside a flight. Its sides stay so far behind its edge: in one place with them they would flicker.
+const SHY = 0.008;
+
+// The outer side of a flight that is `body` thick and reaches to `edge`: its lower edge lies on the floor until one sees below the flight, and rises with it from there.
+function outside(b, f, from, to, most, high, body, edge) {
+  const q = edge - Math.sign(edge) * SHY, leaves = under(f, body, 0.02), look = [0, 0, Math.sign(q)];
   strip(b, f, cuts(f, from, leaves, most), [high, q], [() => f.y0, q], look);
   strip(b, f, cuts(f, leaves, to, most), [high, q], [(s) => Math.max(f.y0, f.at(s) - body), q], look);
 }
@@ -113,7 +116,7 @@ function closed(o, b, f, half, body, color, first, seen, y = f.y0) {
   for (const k of [-1, 1]) side(o, f, first, to, k * half, y);
   if (!seen) return;
   b.use(color, KIND.panel, { lit: LIT });
-  for (const k of [-1, 1]) strip(b, f, ss, [() => y, k * half], [-body, k * half], [0, 0, k]);
+  for (const k of [-1, 1]) strip(b, f, ss, [() => y, k * (half - SHY)], [-body, k * (half - SHY)], [0, 0, k]);
   flat(b, [[to, y, -half], [to, y, half], [to, f.at(to) - body, half], [to, f.at(to) - body, -half]], [1, 0, 0]);
   o.wall(to, -half, to, half, y - 0.3, y + HEAD);
 }
@@ -253,7 +256,7 @@ function round(b, s, y, d, k, half, plain) {
     const [p, r] = [line[i - 1], line[i]], m = [p[0] + r[0] - 2 * s, p[1] + r[1] - 2 * y0, 0];
     flat(b, [[...p, k * (RAIL - 0.05)], [...p, k * half], [...r, k * half], [...r, k * (RAIL - 0.05)]], m);
   }
-  for (const [q, to] of [[k * (RAIL - 0.05), -k], [k * half, k]]) flat(b, line.map((p) => [...p, q]), [0, 0, to]);
+  for (const [q, to] of [[k * (RAIL - 0.05), -k], [k * (half - SHY), k]]) flat(b, line.map((p) => [...p, q]), [0, 0, to]);
 }
 
 // A small light beside every step, right under the edge of the steel.

@@ -1,4 +1,4 @@
-// The player on a way on foot between two stations or through one (see passage.js): in which part they are, whether they
+// The player on a way on foot between stations or through one (see passage.js): in which part they are, whether they
 // are below the street, what has to be drawn there and how high the camera may go. Travel asks it at every
 // step. It makes nothing new, so it costs little everywhere else.
 
@@ -27,8 +27,8 @@ export class OnFoot {
       // Who jumps far down the stairs comes higher above them than a room is counted: still the same one.
       const passage = this.ways[i], part = passage.part(x, y, z) ?? (passage === on && !player.ground ? last : null);
       if (!part) continue;
-      // The rooms below come with the one station, those above with the other. Some ways stay in one.
-      const [a, b = a] = passage.stations, low = list[a.id], high = list[b.id];
+      // The rooms below come with the one station, those above with the one they lead to. Some ways stay in one.
+      const low = list[passage.stations[0].id], high = list[passage.raised(part).id];
       if (!(part.deep ? low : high).inner?.ready) continue;
       // From here one gets into the rooms of the other station, so now they have to be there.
       if (part.top !== undefined && !high.inner?.ready) stations.need(high);

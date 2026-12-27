@@ -18,6 +18,7 @@ export function sheet(t, b, g, st, turned = false) {
   return {
     ...t, b, g, move, st,
     wall: (x0, z0, x1, z1, lo, hi) => t.walls.push(...at(x0, z0), ...at(x1, z1), lo, hi),
+    thin: (x0, z0, x1, z1, lo, hi) => t.thins.push(...at(x0, z0), ...at(x1, z1), lo, hi),
     lintel: (x0, z0, x1, z1, lo) => t.over.push(...at(x0, z0), ...at(x1, z1), lo),
     floor: (p) => {
       const q = p.map(([x, y, z]) => [...at(x, z), y]);
@@ -96,6 +97,8 @@ export function* flight(t, { x0, x1, y0, y1, z0, z1, high = 3.1, cap = Infinity,
   b.use(C.rail, KIND.steel, { lit: LIT });
   for (const z of two ? [(s0 + s1) / 2] : [z0 + 0.12]) b.beam([x0, y0 + 0.92, z], [x1, y1 + 0.92, z], 0.05);
   if (two) for (let x = x0 + up * 0.2; (x1 - x) * up > 0; x += up * 2.4) b.box(x - 0.025, x + 0.025, h(x), h(x) + 0.92, (s0 + s1) / 2 - 0.025, (s0 + s1) / 2 + 0.025, 'xXzZ');
+  // Nobody walks through the one in the middle. In short pieces, because each is equally high from end to end.
+  if (two) for (let i = 0, n = Math.ceil(long / 0.8), at = (k) => x0 + ((x1 - x0) * k) / n; i < n; i++) t.thin(at(i), (s0 + s1) / 2, at(i + 1), (s0 + s1) / 2, Math.min(h(at(i)), h(at(i + 1))), Math.max(h(at(i)), h(at(i + 1))) + 0.92);
   t.floor([[x0, y0, z0], [x0, y0, z1], [x1, y1, z1], [x1, y1, z0]]);
   yield;
   // Where the ceiling meets the room above, the stairs are open to it.
@@ -140,6 +143,17 @@ export function lamps(t, u0, u1, v0, v1, y, step = 3.2, busy = () => false) {
   for (let u = u0 + step / 2; u < u1 - 0.4; u += step) for (let v = v0 + step / 2; v < v1 - 0.4; v += step) if (!busy(u, v)) t.b.box(u - 0.42, u + 0.42, y - 0.04, y - 0.01, v - 0.42, v + 0.42, 'y');
 }
 
+// The columns that carry a level piece above the ground, at these places along it: up to the underside of its floor, y.
+export function piers(b, { frame, half }, us, y, ground) {
+  b.use(C.stone, KIND.concrete, { night: 0.15 });
+  for (const u of us) {
+    const g = Math.min(...[-half, half].map((v) => ground.at(...toWorld(frame, u, v)))) - 0.5;
+    if (y - g < 1.2) continue;
+    b.tube([u, g, 0], [u, y - 0.5, 0], 0.5, 0.5, 12, false);
+    b.box(u - 0.5, u + 0.5, y - 0.6, y, -half * 0.8, half * 0.8, 'xXyzZ');
+  }
+}
+
 export function column(t, u, v, y0, y1, r, hex) {
   t.b.use(hex, KIND.paint, { lit: LIT }).tube([u, y0, v], [u, y1, v], r, r, 16, false);
   t.b.use(C.base, KIND.steel, { lit: LIT }).tube([u, y0, v], [u, y0 + 0.18, v], r + 0.02, r + 0.02, 16, false);
@@ -150,10 +164,11 @@ export function column(t, u, v, y0, y1, r, hex) {
 }
 
 // The boards that show the way. They hang on two rods and have writing on both sides, or they are fixed to a wall.
-export function boards(t, b, g, passage, deep) {
+// st: only those of this raised station and the way to it
+export function boards(t, b, g, passage, deep, st = null) {
   for (const q of passage.signs) {
     const part = passage.parts.find((p) => p.id === q.part);
-    if (!!part.deep !== deep) continue;
+    if (!!part.deep !== deep || (st && passage.raised(part) !== st)) continue;
     const p = sheet(t, b, g, passage.frames[q.f]), [a, c] = q.face, { wide: w, low, top } = q, h = (top - low) / q.lines, n = q.rows.length;
     const y = (low + top - n * h) / 2, blue = t.partOf(q.rows[0]), l = w / 2 + 0.04; // one row in the middle, if the other side has two
     // x is the way people walk who read it, from its middle.
