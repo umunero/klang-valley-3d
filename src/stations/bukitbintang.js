@@ -8,6 +8,8 @@ import { KIND } from '../world/build.js';
 import { CORNER_FOOT, FRONTS, POSTS, ROYAL, WAVES, alor, crystalFountain, cube, fahrenheitNear, fronts, hedges, lights, lot10Near, pavilionNear, railings, lantern, starhillNear, sungeiNear, wraps } from './bukitbintang/look.js';
 import { bridgeRails, bridges } from './bukitbintang/bridges.js';
 import { concourse, boards as inside } from './bukitbintang/concourse.js';
+import { motorbikes } from './bukitbintang/bikes.js';
+import { shopBoard } from './bukitbintang/helpers.js';
 import { bands, boxes, ends } from './bukitbintang/deck.js';
 import { passage } from './bukitbintang/passage.js';
 import { pintuD } from './bukitbintang/pintud.js';
@@ -16,7 +18,7 @@ import { shell } from './bukitbintang/shell.js';
 import { rooms } from './bukitbintang/signs.js';
 import { PICTURES } from './bukitbintang/pictures.js';
 import { SHOPS } from './data/bukitbintang-shops.js';
-import { board, busStop, crystal, motorbikes, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
+import { board, busStop, crystal, nameOn, pylon, shopSign, signpost, stall, standing, tactile } from './parts.js';
 
 const MRT = '#0b8a43', GREEN = 0x0b8a43;
 const NIGHT = '#15181d', WHITE = '#f4f5f3';
@@ -142,7 +144,7 @@ export const THINGS = [
 function* near(t) {
   for (const [i, shop] of SHOPS.entries()) {
     if (i % 12 === 0) yield;
-    shopSign(t, `shop${i}`, shop, parseInt(colours(i)[1].slice(1), 16));
+    (t.plain ? shopBoard : shopSign)(t, `shop${i}`, shop, parseInt(colours(i)[1].slice(1), 16));
   }
   passage(t);
   for (const line of PAVING) {
