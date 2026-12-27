@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { Avatar } from '../src/life/avatar.js';
 import { LOOKS, SIZE, TALL, buildShape } from '../src/life/avatar-dress.js';
 import { COLLAR, FINE, PLAIN, SLEEVE, faceX } from '../src/life/avatar-shape.js';
+import { batikPixels } from '../src/life/batik.js';
 import { peopleMaterials } from '../src/life/people.js';
 import { B, COUNT, JOINT, PARENT, Rig, STRAP } from '../src/life/rig.js';
 
@@ -473,4 +474,33 @@ test('a person put in a new place has forgotten the old one', () => {
   assert.equal(rig.idle, 0);
   rig.update(FRAME, state({ x: 1000 }));
   assert.ok(finite(rig.matrices));
+});
+
+test('the batik is the same every time, has all its colours, and nothing in it stands in rows', () => {
+  const w = 256, h = 192, a = batikPixels(w, h), share = [0, 0, 0, 0];
+  assert.deepEqual(batikPixels(w, h), a);
+  for (let i = 0; i < a.length; i++) share[i % 4] += a[i] / 255 / (w * h);
+  share.forEach((s, c) => assert.ok(s > 0.01 && s < 0.5, `colour ${c} covers ${(s * 100).toFixed(1)}%`));
+  // Moved by any number of eighths across and fifths down, the gold must not fall onto itself, as it would with flowers in a grid
+  for (let sx = 0; sx < 8; sx++) for (let sy = 0; sy < 5; sy++) {
+    if (!sx && !sy) continue;
+    let both = 0, one = 0;
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const p = a[(y * w + x) * 4] > 127, q = a[(((y + Math.round((sy * h) / 5)) % h) * w + ((x + (sx * w) / 8) % w)) * 4] > 127;
+      if (p && q) both++;
+      if (p) one++;
+    }
+    assert.ok(both < one * 0.5, `moved by ${sx}/8 and ${sy}/5, ${Math.round((both / one) * 100)}% of the gold falls onto gold`);
+  }
+});
+
+test('buttons sit on the cloth in front of the shirt, only on strong devices', () => {
+  const buttons = (level) => {
+    const shape = buildShape(LOOKS.traveller, level);
+    let n = 0;
+    for (let i = 0; i < shape.pos.length / 3; i++) if (shape.skin[i * 4 + 3] === 6 && shape.pos[i * 3 + 1] > 0.8) n++;
+    return n;
+  };
+  assert.ok(buttons(FINE) >= 6 * 12, `${buttons(FINE)} corners`);
+  assert.equal(buttons(PLAIN), 0, 'painted only');
 });

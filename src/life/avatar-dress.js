@@ -119,7 +119,9 @@ function forearms(m, fig, from) {
 }
 
 function trousers(m, fig, { t = 0.012, hem = 0.05, slot = BOTTOM, belt = true, flare = 0, wide = 0, waist = 1.04 }) {
-  m.tube(grid(0.76, waist).map((y) => trunk(y, fig, Math.max(0.004, t - 0.005))), { sides: 20, slot, skin: TORSO, caps: 'none' });
+  // (its lower edge goes in between the thighs: under the hem of the shirt, higher at the sides, it would show as a rim)
+  const hips = (y) => { const [x, , z, a, b] = trunk(y, fig, Math.max(0.004, t - 0.005)), k = 1 - 0.3 * (1 - smooth01((y - 0.76) / 0.1)); return [x, y, z, a * k, b * k]; };
+  m.tube(grid(0.76, waist).map(hips), { sides: 20, slot, skin: TORSO, caps: 'none' });
   for (const s of [-1, 1]) m.tube(legRings(s, hem, 1.0, t, fig.limb, flare, wide), { sides: 12, slot, skin: LEG(s < 0 ? 'L' : 'R'), caps: 'end' });
   if (belt) m.tube([trunk(1.02, fig, t + 0.004), trunk(1.045, fig, t + 0.004)], { sides: 20, slot: DARK, skin: TORSO, caps: 'none', thin: false });
 }

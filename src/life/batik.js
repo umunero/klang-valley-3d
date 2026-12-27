@@ -25,7 +25,10 @@ export function batikPixels(width = 512, height = 384) {
         const k = Math.min(1, inside((i + 0.5) * px - cx, (j + 0.5) * py - cy) / px + 0.5);
         if (k <= 0) continue;
         const o = ((((j % height) + height) % height) * width + (((i % width) + width) % width)) * 4;
-        for (let c = 0; c < 4; c++) data[o + c] += Math.round((colour[c] * 255 - data[o + c]) * k);
+        for (let c = 0; c < 4; c++) {
+          const was = data[o + c];
+          data[o + c] = (was + (colour[c] * 255 - was) * k + 0.5) | 0;
+        }
       }
     }
   };
@@ -34,8 +37,8 @@ export function batikPixels(width = 512, height = 384) {
   const leaf = (x, y, a, long, wide, colour = OLIVE, rib = true) => {
     const ux = Math.cos(a), uy = Math.sin(a), half = long / 2, cx = x + ux * half, cy = y + uy * half;
     const shape = (w) => (dx, dy) => {
-      const t = (dx * ux + dy * uy) / half;
-      return Math.abs(t) >= 1 ? -1 : w * (1 - t * t) ** 0.8 - Math.abs(dy * ux - dx * uy);
+      const t = (dx * ux + dy * uy) / half, off = Math.abs(dy * ux - dx * uy);
+      return Math.abs(t) >= 1 || off > w + px ? -1 : w * (1 - t * t) ** 0.8 - off;
     };
     stamp(cx, cy, half + px, colour, shape(wide));
     if (rib) stamp(cx, cy, half * 0.8, DARK, shape(0.0011));
@@ -43,7 +46,11 @@ export function batikPixels(width = 512, height = 384) {
   // a flower: petals round a pale ring and a dark heart, a line down each petal
   const flower = (x, y, r, petals, turn) => {
     const round = (grow) => (dx, dy) => {
-      const d = Math.hypot(dx, dy), lobe = Math.abs(Math.cos(((Math.atan2(dy, dx) - turn) * petals) / 2));
+      const d = Math.sqrt(dx * dx + dy * dy);
+      // (the angle only has to be worked out near the edge of the petals: all this is done while the game starts)
+      if (d > r + grow + px) return -1;
+      if (d < r * 0.5 + grow - px) return 1;
+      const lobe = Math.abs(Math.cos(((Math.atan2(dy, dx) - turn) * petals) / 2));
       return r * (0.5 + 0.5 * lobe ** 0.6) + grow - d;
     };
     stamp(x, y, r + 0.007, DARK, round(0.004));
