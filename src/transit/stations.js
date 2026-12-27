@@ -244,8 +244,16 @@ export class Stations {
     const { st, L } = s, { terrain } = this.world, mine = s.own?.file.shell ?? {}; // what the station builds itself
     const b = new Build(), g = new Build(), signs = new Signs(), walls = [], thins = [];
     b.move = g.move = this.frame(st);
+    // Which station this is, for a file that is for several: its code (that of the file's own line), its name, and boards with the
+    // pictures of the station (`station.signs.add(corners, station.part('name'))`), which are only painted when a file hangs one up.
+    let named = null;
+    const file = s.own?.file ?? {}, codes = Object.values(st.codes);
+    const station = {
+      code: codes.find((c) => file.codes?.includes(c)) ?? file.lines?.map((id) => st.codes[id]).find(Boolean) ?? codes[0],
+      codes, name: st.name, get signs() { return (named ??= new Signs()); }, part: (name) => PART[name],
+    };
     const tools = {
-      b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, posts: evenly(s), color: s.color,
+      station, b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, posts: evenly(s), color: s.color,
       wall: (u0, v0, u1, v1, lo, hi) => walls.push(...toWorld(st, u0, v0), ...toWorld(st, u1, v1), st.y + lo, st.y + hi),
       // A post on a platform, half: half as thick as it is. People walk around it, see `thin` in solids.js.
       post(u, v, half, foot = FLOOR) {
@@ -276,6 +284,11 @@ export class Stations {
     if (s.passage) yield* drawn(s.passage).shell(b, s, s.passage, terrain, { g, signs, walls, part: s.own?.part, plain: this.quality.plain });
     this.put(s, 'outer', yield* meshing(b, this.solid), this.open);
     if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
+    if (named?.idx.length) {
+      s.outer.map = stationSigns(st, this.network.lines, file.signs);
+      s.outer.material = signMaterial(s.outer.map);
+      this.put(s, 'outer', named.mesh(s.outer.material), this.open, false);
+    }
     if (g.idx.length) this.put(s, 'outer', yield* meshing(g, this.glass), this.open, false).renderOrder = 5;
     if (walls.length || thins.length) s.outer.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, [], [], [], thins));
   }
