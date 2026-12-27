@@ -1,10 +1,13 @@
-// Exits of raised stations that the data script put in a bad place, and the better one: { u, side, out, dir } as in station.js.
+// Exits that the data script put in a bad place, and the better one, for raised stations as { u, side, out, dir } as in station.js.
 //
 // The script looks for a free place, but it leaves out roads that run covered below a station and rivers that the map has only as
 // a line, and columns came later. So these stairs ended on a road, in a river or behind a column. Those of Damai (KJ8) closed the
 // footbridge over the river. The new places were found by the same rules with these four added, as close to the old ones as
 // possible. They are not measured: where we know the real way to the street, it stands in `exits` of stations.js, and that counts
 // more. When the map is built anew this list has to be made again.
+//
+// For a station below ground it is { x, z, a } as in stations.js. Exit B of Chan Sow Lin (PY24) stood right below the stairs of a footbridge:
+// nobody could go down there without cutting the stairs in two. Now it stands 7 m further north, between the footpath and the service road.
 const BETTER = {
   AG1: { B: { u: 0, side: -1, out: 7, dir: -1 } },
   AG2: { B: { u: -17.5, side: -1, out: 16, dir: 1 } },
@@ -23,6 +26,7 @@ const BETTER = {
   MR8: { C: { u: -17.5, side: 1, out: 7.5, dir: -1 } },
   MR11: { C: { u: 17.5, side: 1, out: 15, dir: -1 } },
   PY06: { A: { u: 0, side: 1, out: 8.5, dir: 0 } },
+  PY24: { B: { x: 508.4, z: 3216.2, a: 1.8 } },
   SP21: { A: { u: 0, side: 1, out: 13, dir: 0 } },
   SA2: { A: { u: -17.5, side: 1, out: 1.5, dir: 1 } },
   SA7: { C: { u: 0, side: -1, out: 1.5, dir: 1 } },

@@ -72,3 +72,22 @@ test('over the stairs of every station below ground nothing of the map is lower 
   assert.deepEqual([...new Set(bad)].slice(0, 12), []);
   assert.ok(exits.length > 60);
 });
+
+test('no entrance cuts the stairs or the ramp of a footbridge in two', () => {
+  const bad = [];
+  for (const e of exits) {
+    const { roadsOfMap, ox, oz } = tileAt(Math.floor(e.x / 1000), Math.floor(e.z / 1000)), c = Math.cos(e.a), s = Math.sin(e.a);
+    for (const { pts, lift, n, width } of roadsOfMap) {
+      if (!lift) continue;
+      for (let i = 1; i < n; i++) {
+        const [ax, az, bx, bz] = [pts[i * 2 - 2] + ox - e.x, pts[i * 2 - 1] + oz - e.z, pts[i * 2] + ox - e.x, pts[i * 2 + 1] + oz - e.z], parts = Math.ceil(Math.hypot(bx - ax, bz - az) / 0.2) || 1;
+        for (let k = 0; k <= parts; k++) {
+          const x = ax + ((bx - ax) * k) / parts, z = az + ((bz - az) * k) / parts, h = lift[i - 1] + ((lift[i] - lift[i - 1]) * k) / parts;
+          // The foot of the steps that lead to the entrance itself lies on the ground.
+          if (h > 0.4 && h < 2.3 && Math.abs(c * x + s * z - 0.5) < 3.8 && Math.abs(c * z - s * x) < 1.6 + width / 2) bad.push(`${e.station} ${e.name}: a way ${h.toFixed(1)} m up`);
+        }
+      }
+    }
+  }
+  assert.deepEqual([...new Set(bad)], []);
+});
