@@ -11,6 +11,8 @@ Every place in `src/stations/` is now a file of its own, and three.js is one too
 So most of the drop of the city file is three.js, which moved. The start loads about 180 kB less (59 kB packed). Without the split of
 three.js (commit of its own) the city file is 1,206 kB.
 
+These numbers are from this issue alone. With all fifteen issues of that day joined, the file of the city has 613 kB.
+
 **When a place is loaded** (`src/transit/late.js`): 400 m before its street is shown; after a jump, while it is dark (at most 6 s more); at the
 start (at most 8 s); and when a trip is chosen. A file is only put in while nothing of its stations is built and its street is out of reach, so
 nobody sees a change. With a network that is cut or slow the usual look stays until one has left.

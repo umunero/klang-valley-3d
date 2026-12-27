@@ -52,7 +52,7 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 
 ## Checking
 
-- `npm test`, then `npm run build`. For speed: `npm run check:devices` on a computer that does nothing else.
+- `npm test` (only one file: `npm test -- tests/lines.test.js`), then `npm run build`. For speed: `npm run check:devices` on a computer that does nothing else.
 - `npm run dev` (port 5173) reloads after every change, `npm run dev:still` (port 5180) does not and is better for tests.
 - In the address: `?2d` light version, `?3d` the city in any case, `?check` the check. In the console: `game`, and
   `lastCheck` after a check.

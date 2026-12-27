@@ -154,7 +154,7 @@ is a little lighter than before. `npm run check:devices` was not run.
 
 ### How heavy the monorail station is, in triangles (25 December 2026)
 
-The leader asked for it after the Surface measured this street ([devices.md](devices.md#everything-joined): the picture on the platform has 80,000
+The leader asked for it after the Surface measured this street ([devices.md](../devices.md#everything-joined): the picture on the platform has 80,000
 triangles more than on `main`, 308,000 to 389,000). Counted with the helpers of the tests (`tests/built.js`, the same way as `tests/stations.test.js`),
 and in the game with `renderer.info`.
 
