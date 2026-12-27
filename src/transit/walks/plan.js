@@ -24,7 +24,7 @@
 
 import { FLOOR, GATE, LANE, OUT, RUN, STAIR, STEPS, UPPER, WELL, exitShape, galleriesOf, gateRow, toWorld } from '../../../shared/station.js';
 import { planOf, views } from '../turns.js';
-import { APART, Corridor } from './corridor.js';
+import { APART, Corridor, WIDE } from './corridor.js';
 
 const SIDES = [['w', -1], ['e', 1]]; // the two escalators from the platform below, by where along it they are
 const CORNER = 0.5; // people turn this far beside the railing of an opening
@@ -246,7 +246,7 @@ function passage({ place, stations, layouts, mid, top, points, links, oneWay, pa
     leg.f = 2 + i;
     const at = [...new Set([...joints[i], ...lanes[i].flat(), ...joints[i + 1], ...(i === last - 1 ? ['d0'] : []), ...(leg.others ? ['others'] : [])])];
     parts.push({ id, f: leg.f, home, u0: -wide(leg.start), u1: long + wide(leg.end), v0: -half, v1: half, y: Math.min(y, y2), high, at, leg: i, unpaid: leg.unpaid, ...(leg.gates === undefined ? {} : { row: leg.gates }),
-      ...(stairs ? { y2: Math.max(y, y2), along: 'u', foot: up ? 0 : long, head: up ? long : 0, rail: true } : {}),
+      ...(stairs ? { y2: Math.max(y, y2), along: 'u', foot: up ? 0 : long, head: up ? long : 0, rail: true, split: half * 2 > WIDE } : {}),
       ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}), ...(leg.others ? { change: true } : {}), ...(begins >= 0 && i >= begins ? { own: true } : {}) });
   });
 }

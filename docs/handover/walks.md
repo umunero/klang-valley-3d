@@ -135,10 +135,11 @@ Two helpers who knew nothing but the pictures walked Masjid Jamek; what follows 
   game below them, as at all raised stations.
 - KLIA Transit (KT1) and the monorail (MR1) at KL Sentral are still jumps. NU Sentral is not built inside.
 - Travelators do not carry anybody.
-- One can walk through the handrail in the middle of wide stairs, as at Masjid Jamek. Tried with a wall there and taken back: the guide got stuck and the
-  camera jumped up to 2.4 m at Masjid Jamek. The guide and the camera would need a lane on each side of it first.
 
 ## Mended after two readings
+
+- The handrail in the middle of wide stairs stops people (issue 34). A wall there made the camera jump up to 2.4 m, so it is `thin` (`src/world/solids.js`): the camera looks past it.
+  On both sides of it the guide has a way of its own (`other()` in `passage.js`). `tests/thin.test.js` walks all nine flights up and down.
 
 | What one saw | Why | Now |
 | --- | --- | --- |
@@ -184,4 +185,3 @@ picture. A player cannot do that today. Mended all the same.
 ## Open
 
 - Two raised stations, two below ground, platforms one above the other (job 7a). The monorail and KLIA Transit at KL Sentral through NU Sentral.
-- The handrail in the middle of wide stairs (issue 34).

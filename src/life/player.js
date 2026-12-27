@@ -197,7 +197,7 @@ export class Follow {
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw);
     // Beside the player, as far as there is room: they can come closer to a wall than that.
     let aside = this.side * close;
-    if (solids) aside *= solids.sweep(x, ty, z, x + rx * aside, ty, z + rz * aside, ROOM + 0.01);
+    if (solids) aside *= solids.sweep(x, ty, z, x + rx * aside, ty, z + rz * aside, ROOM + 0.01, false);
     const ex = x + rx * aside - dx * want, ez = z + rz * aside - dz * want;
     // Over what is low, such as a ticket machine, it looks at their head.
     const hop = solids ? solids.hurdle(x, y + height, z, ex, ty - dy * want, ez, ROOM) : 0;
@@ -205,7 +205,7 @@ export class Follow {
     // Above the stairs behind them, and the floor these come from, as in the open above the ground.
     const up = Math.max(ty - dy * want, solids ? solids.over(x, ty, z, ex, ez, y) : -Infinity);
     // Not above the ceiling there, nor so high that the wall above a door is in between. What lies behind a wall does not count.
-    const reach = rooms && solids ? solids.sweep(x, ty, z, ex, ty, ez, ROOM) : 1, here = rooms?.place(x + (ex - x) * reach, z + (ez - z) * reach, y);
+    const reach = rooms && solids ? solids.sweep(x, ty, z, ex, ty, ez, ROOM, false) : 1, here = rooms?.place(x + (ex - x) * reach, z + (ez - z) * reach, y);
     this.side = ease(this.side, here?.rail ? 0 : side / RATIO, 4, dt);
     const lid = here && here.ceiling < Infinity ? here.ceiling - UNDER : roof, door = solids ? Math.max(y + LOW, solids.under(x, ty, z, ex, ez, y)) : Infinity, top = Math.min(lid, door);
     // Softly from where it is, but never through what is above it. Outside, beside the roof over the player, nothing is.
@@ -241,6 +241,6 @@ export class Follow {
 
   // How far the camera gets on a line before a wall, a floor or a ceiling is in the way, 0 to 1.
   way(solids, x0, y0, z0, x1, y1, z1) {
-    return Math.min(solids.sweep(x0, y0, z0, x1, y1, z1, ROOM), solids.between(x0, y0, z0, x1, y1, z1));
+    return Math.min(solids.sweep(x0, y0, z0, x1, y1, z1, ROOM, false), solids.between(x0, y0, z0, x1, y1, z1));
   }
 }

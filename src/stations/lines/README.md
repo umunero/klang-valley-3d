@@ -52,7 +52,8 @@ open, and the lanes of the gates stay free. The openings for the stairs and the 
 | `more` | The whole platform: x from `-end` to `end`, z from `p.a(x)` to `p.b(x)` | `p`; `end`; `level` |
 
 The ceiling of a station on the ground belongs to its `deck`: there `ceiling` draws only the lamps, and a colour changes nothing. An own `shell.roof` learns from `t.posts` where the
-usual posts stand. Put its posts there, then `stands` keeps clear of them.
+usual posts stand. Put its posts there, then `stands` keeps clear of them, and tell each to `t.post(x, z, half)` (half: half as thick as it is):
+then people walk around it, and the camera still looks past it. A `wall()` there would make the camera jump.
 
 **`t`** has `b`, `g`, `plain`, `signs`, `part(name)` and `wall()` as in the file of a station, `color` (of the line), `L` (all sizes), and:
 
