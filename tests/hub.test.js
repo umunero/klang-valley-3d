@@ -9,5 +9,5 @@ test('stations to change to on foot are known', () => {
   assert.ok(s.others.length >= 1);
   assert.ok(s.others.every((o) => o.hub === s.st.hub && o !== s.st && o.hubbed));
   assert.ok(s.st.hubbed);
-  assert.equal(built('PY01').others.length, 0);
+  assert.equal(built('PY06').others.length, 0);
 });
