@@ -109,6 +109,7 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - `npm run check:stations` looks over all 175 stations for faults that pictures miss, see [its page](../scripts/stations/README.md).
 - **The fifteen issues, joined:** all tests pass and the build is good. What changed was looked at in pictures from the cloud, before and after, by day and at night, with "medium" and "lowest": stations, streets,
   trains, avatar. The built game was played with a file of a station cut off on purpose: that station gets the look of its line. The check of all stations finds the same as before.
+  The MRT station Bukit Bintang, which the owner approved, looks the same inside as before (18 pictures).
   **Not checked:** how smooth it is on a device with a graphics chip, real phones, sound and touch.
 - **This version, with everything joined** (25 December 2026): on the Surface in hidden Chrome the avatar, all trains from outside and inside, platforms and halls of each line, the
   new walks by day and raised stations by night, without an error. Scripts looked for faults at all 175 stations; what is left is small and stands in
