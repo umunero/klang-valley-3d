@@ -31,7 +31,7 @@ const at = (line, v) => {
   return h + ((k - h) * (v - a)) / (c - a);
 };
 
-function* roof({ b, g, L, posts, plain, wall }) {
+function* roof({ b, g, L, posts, plain, wall, post }) {
   const end = L.long - 1.5, p = (u, v, h) => [u, FLOOR + h, v];
   // A sheet from one place along the station to another, seen from above and from below. along: do its folds run along the station?
   const sheet = (line, from, to, [above, below], along) => {
@@ -123,7 +123,10 @@ function* roof({ b, g, L, posts, plain, wall }) {
       if (!spots.includes(u)) continue;
       b.tube(p(u, v, 0), p(u, v, COLUMN.high), COLUMN.r, COLUMN.r, plain ? 6 : 10, !plain).tube(p(u, v, COLUMN.high), p(u, v, at(top, COLUMN.at)), COLUMN.neck, COLUMN.neck, plain ? 4 : 8, false);
       // Solid up to 1.2 m (the camera stops at higher walls), but not within 4 m of the head or the foot of a stair: there people walk.
-      if (nearStair(u, k)) continue;
+      if (nearStair(u, k)) {
+        post(u, v, COLUMN.r); // there only people stop at it
+        continue;
+      }
       wall(u - COLUMN.r, v, u + COLUMN.r, v, FLOOR, FLOOR + 1.2);
       wall(u, v - COLUMN.r, u, v + COLUMN.r, FLOOR, FLOOR + 1.2);
       if (plain || Math.abs(u) > end - 4) continue;

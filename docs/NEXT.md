@@ -11,7 +11,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone, [issue 50](https://github.com/umunero/klang-valley-3d/issues/50) |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
 | [4a. Less work for weak phones](#4a-less-work-for-weak-phones) | a computer that does nothing else meanwhile | heavy | built, open: issues [28](https://github.com/umunero/klang-valley-3d/issues/28) and [29](https://github.com/umunero/klang-valley-3d/issues/29) |
-| [5. Put it online](#5-put-it-online) | a decision of the owner | light | 10 minutes |
+| [5. Put it online](#5-put-it-online) | a phone | light | it is online since 27 December 2026; open: a look at it on a real phone |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | 5 of 20 places are built, 15 are open |
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
@@ -58,7 +58,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >   the roof of the LRT station. What matches and what does not: [places/maluri.md](places/maluri.md), how it is built: [handover/maluri.md](handover/maluri.md).
 > - The ticket hall of the MRT is built anew, too, after the owner's yes to a simple plan ("Build plan 1"): a row of five gates beside one counter, a free aisle along a coloured wall to Pintu D with gates
 >   of its own, the corridor to Pintu A and AEON. What the real one looks like, and what differs: [places/maluri.md](places/maluri.md#the-real-ticket-hall-measured-on-27-december-2026).
-> - **Waits for the owner:** "Make pull request", the owner said on 27 December. It is [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77), and the owner merges it. How it goes together with pull request 76: [handover/maluri.md](handover/maluri.md#together-with-pull-request-76).
+> - **Waits for the owner:** "Make pull request", the owner said on 27 December. It is [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77), and the owner merges it.
 > - Look at it with `npm run look -- scripts/views/maluri.json` (the MRT station) and `scripts/views/maluri-lrt.json` (the way and the LRT station).
 > - **Which station comes after it, the owner says.** Until then Dang Wangi and Bandar Tasik Selatan rest, as they are pushed, and the lists "The Mac" and "The PC" below, too.
 
@@ -70,7 +70,7 @@ branches.
 stairs had hidden (56). Since 26 December the ticket machines before the gates (66), and since 27 December the guide (63), the look of the
 monorail stations (62), the old Ampang stations (59), the stairs without a black floor over them (60), water that stops the walker (67), an old Perodua Kancil (68, cars stay switched off),
 the MRT station Bukit Bintang (69), less work for the helpers at the water (70), an old Proton Saga (71), the whole name of the station on small phones (72), the short jumps (73),
-and no posts of the usual roof over the stairs at three stations (74).
+no posts of the usual roof over the stairs at three stations (74), and nobody walks through posts and handrails (76).
 
 **Finished, and waiting for the owner:** Maluri ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)), see above.
 
@@ -126,7 +126,7 @@ the middle, up to a raised one. These three are like that in the map data. The o
 
 1. **The long test**, while nobody uses the PC ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)). What the Surface measured stands [here](devices.md#everything-joined) already.
 2. **Weak phones:** all trains in one go, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). Built and in `main`. It stays open until somebody has measured it on a real weak phone.
-3. **What people see at once:** walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)), posts over the stairs ([issue 58](https://github.com/umunero/klang-valley-3d/issues/58)), the name of the station on small phones ([issue 57](https://github.com/umunero/klang-valley-3d/issues/57)).
+3. **What people see at once:** walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)).
    The guide ([issue 33](https://github.com/umunero/klang-valley-3d/issues/33)) is finished and in `main`.
 4. **Two walks from one station** ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). B needs it for Titiwangsa.
 5. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.
@@ -134,7 +134,7 @@ the middle, up to a raised one. These three are like that in the map data. The o
    Sungai Besi (42 m). Then Bukit Bintang to the monorail (75 m), many people change there.
 6. **Bridges and tunnels** for the guide ([issue 35](https://github.com/umunero/klang-valley-3d/issues/35)), the small wishes of the places ([issue 37](https://github.com/umunero/klang-valley-3d/issues/37)), ticket halls of their own ([issue 36](https://github.com/umunero/klang-valley-3d/issues/36)), the size of the city file
    ([issue 30](https://github.com/umunero/klang-valley-3d/issues/30)).
-7. Not urgent: posts and handrails that are not solid ([issue 34](https://github.com/umunero/klang-valley-3d/issues/34)), quicker tests ([issue 38](https://github.com/umunero/klang-valley-3d/issues/38)), a test that sometimes fails on a busy computer ([issue 53](https://github.com/umunero/klang-valley-3d/issues/53)).
+7. Not urgent: quicker tests ([issue 38](https://github.com/umunero/klang-valley-3d/issues/38)), a test that sometimes fails on a busy computer ([issue 53](https://github.com/umunero/klang-valley-3d/issues/53)).
 
 ### Blender
 
@@ -179,8 +179,8 @@ last one differs, and drawing is 15 to 19 % faster on "lowest". One can read the
 Looked at in the game before that: the avatar, all trains from outside and inside, platforms, halls, the walks by day, raised stations by night. **Not checked by anybody:** a real phone or
 tablet, Safari, Firefox, the long test, and whether the inside of a station is like the real one.
 
-**The owner decides**, and nobody has to wait for it: names, shops and the clock ([issue 49](https://github.com/umunero/klang-valley-3d/issues/49)), the phones ([issue 50](https://github.com/umunero/klang-valley-3d/issues/50)), and when and where the game goes
-online ([job 5](#5-put-it-online)).
+**The owner decides**, and nobody has to wait for it: names, shops and the clock ([issue 49](https://github.com/umunero/klang-valley-3d/issues/49)) and the phones ([issue 50](https://github.com/umunero/klang-valley-3d/issues/50)). The game is online
+since 27 December 2026 ([job 5](#5-put-it-online)).
 
 ## Start
 
@@ -283,13 +283,11 @@ The rest came with pull request 54: all trains send their numbers in one go, and
 Only when the owner says so, and only the owner can choose:
 
 - **GitHub Pages**: free, because the repository is public now. One switch in its settings. **It is on since 27 December 2026.** So from now on **every new `main` goes online by itself**, for everybody, at
-  `https://umunero.github.io/klang-valley-3d/`. Nothing is published yet: the last push to `main` was before that. It happens with the next one, or by hand (Actions > GitHub Pages > Run workflow).
-  The source has to be **GitHub Actions**. The cloud cannot see which one is chosen, but no run of the other kind has started. The finished game of `main` (`2849aee`) was tried below such an address in the
-  cloud: no file is missing, no errors. The job of GitHub itself has never run: look at its first run.
+  `https://umunero.github.io/klang-valley-3d/`. **The game is there since 27 December 2026, 20:07**, with the merge of pull request 76 (`51645e0`). The first run of the job went well, and all 259 files lie there
+  as `npm run build` makes them. It takes about a minute after each merge. If it goes wrong once: Actions > GitHub Pages.
 - **Vercel**: the free plan is for personal, non-commercial use.
 
-The steps are in the [README](../README.md#put-it-online); all settings are ready. Nobody has tried them yet, so afterwards
-open the page on a phone and press **Check this device**. The code is under the MIT licence since 26 December 2026, the map data keeps its
+The steps are in the [README](../README.md#put-it-online). **Still open:** open the page on a phone and press **Check this device**. The code is under the MIT licence since 26 December 2026, the map data keeps its
 own (ODbL), see [NOTICE.md](../NOTICE.md).
 
 ## 6. Nicer looks

@@ -95,7 +95,7 @@ test('people in the street bump into the building all around, except where the c
 const L = stationLayout(by('AG13')), POSTS = Array.from({ length: 14 }, (_, i) => -60.5 + (121 * i) / 13);
 function roof(plain) {
   const b = new Build(), g = new Build(), walls = [];
-  for (const run = lrt.shell.roof({ b, g, L, posts: POSTS, plain, wall: (...w) => walls.push(w) }); !run.next().done;);
+  for (const run = lrt.shell.roof({ b, g, L, posts: POSTS, plain, wall: (...w) => walls.push(w), post() {} }); !run.next().done;);
   const corners = (hex) => Array.from({ length: b.pos.length / 3 }, (_, i) => i).filter((i) => [16, 8, 0].every((k, n) => b.paint[i * 4 + n] === ((hex >> k) & 255))).map((i) => [b.pos[i * 3], b.pos[i * 3 + 1] - FLOOR, b.pos[i * 3 + 2]]);
   return { triangles: (b.idx.length + g.idx.length) / 3, walls, corners };
 }

@@ -169,6 +169,13 @@ export class Passage extends Rooms {
     return p;
   }
 
+  // Stairs with a handrail in the middle (split) have their points on one side of it. The same place on the other side, for those who walk there.
+  other({ f, along, u0, u1, v0, v1 }, p) {
+    const st = this.frames[f], [dx, dz] = along === 'v' ? [st.tx, st.tz] : [-st.tz, st.tx], m = along === 'v' ? (u0 + u1) / 2 : (v0 + v1) / 2;
+    const k = 2 * (m - (p.x - st.x) * dx - (p.z - st.z) * dz);
+    return { x: p.x + dx * k, y: p.y, z: p.z + dz * k, i: p.i };
+  }
+
   // Somebody on a piece of a way is past the point p that first() gave, but something beside them hides the next one, a stall, a column
   // or the railing of the stairs: the place to go to before it. Null where p itself is right.
   // clear(p, from): is nothing in between? Without from: from the player on.

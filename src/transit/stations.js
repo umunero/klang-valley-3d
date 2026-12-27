@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { resting } from '../core/settle.js';
-import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onFloor, onWay, stationLayout, toWorld } from '../../shared/station.js';
+import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onFloor, onWay, pastHead, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { clamp, time } from '../core/math.js';
 import { CAST } from '../world/citylight.js';
@@ -237,15 +237,19 @@ export class Stations {
   *outside(s) {
     if (s.kind === 'under') return;
     const { st, L } = s, { terrain } = this.world, mine = s.own?.file.shell ?? {}; // what the station builds itself
-    const b = new Build(), g = new Build(), signs = new Signs(), walls = [];
+    const b = new Build(), g = new Build(), signs = new Signs(), walls = [], thins = [];
     b.move = g.move = this.frame(st);
     const tools = {
-      b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, posts: postsOf(s), color: s.color,
+      b, g, signs, move: b.move, plain: this.quality.plain, part: s.own?.part, L, exits: s.exits, galleries: s.galleries, columns: st.columns, posts: evenly(s), color: s.color,
       wall: (u0, v0, u1, v1, lo, hi) => walls.push(...toWorld(st, u0, v0), ...toWorld(st, u1, v1), st.y + lo, st.y + hi),
+      // A post on a platform, half: half as thick as it is. People walk around it, see `thin` in solids.js.
+      post(u, v, half, foot = FLOOR) {
+        for (const [a, c] of [[half, 0], [0, half]]) thins.push(...toWorld(st, u - a, v - c), ...toWorld(st, u + a, v + c), st.y + foot, st.y + FLOOR + 2.4);
+      },
       ground: (u, v) => terrain.at(...toWorld(st, u, v)) - st.y,
     };
     const usual = {
-      roof: () => (s.vault ? vaultRoof(b, s) : wingRoof(b, s)),
+      roof: () => (s.vault ? vaultRoof(b, s) : wingRoof(b, s, tools.post)),
       deck: () => hallShell(b, s),
       legs: () => legs(tools, s),
       ways: () => waysShell(b, s, b.move),
@@ -268,7 +272,7 @@ export class Stations {
     this.put(s, 'outer', yield* meshing(b, this.solid), this.open);
     if (signs.idx.length) this.put(s, 'outer', signs.mesh(s.own.material), this.open, false);
     if (g.idx.length) this.put(s, 'outer', yield* meshing(g, this.glass), this.open, false).renderOrder = 5;
-    if (walls.length) s.outer.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls));
+    if (walls.length || thins.length) s.outer.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, walls, [], [], [], thins));
   }
 
   *inside(s) {
@@ -282,7 +286,7 @@ export class Stations {
     const own = this.ready && !this.quality.plain && roomOf(s)?.surfaces ? new Build() : b;
     b.move = g.move = own.move = this.frame(st);
     // boards, rooms: the station's own boards, those that hang only in its rooms below ground have a picture of their own
-    const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], low: [], move: b.move, st };
+    const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], low: [], thins: [], move: b.move, st };
     s.stands = []; // what people walk around in the ticket hall
     s.plan = null;
     tools.wall = (x0, z0, x1, z1, lo, hi) => tools.walls.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo, st.y + hi);
@@ -329,7 +333,7 @@ export class Stations {
     const pane = this.put(s, 'inner', yield* meshing(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
     yield;
-    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over, tools.low));
+    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over, tools.low, tools.thins));
     this.platformDoors(s, group);
     if (own !== b) this.dress(s);
   }
@@ -809,20 +813,24 @@ function* platformShell(b, s) {
 // between two of them.
 const roofs = ({ L }) => (L.raised ? [[-L.long + 1.5, L.long - 1.5]] : [[-L.long + 1.5, -roofFrom(L)], [roofFrom(L), L.long - 1.5]]).map(([from, to]) => ({ from, to, posts: range(from + 2, to - 2, 9) }));
 // Where the usual roof has its posts on a platform. At the side of the street the stairs of some stations reach below them: there a post stands
-// on the floor beside the opening, up at the head of the stairs between that and the sign of the exit.
+// on the floor beside the opening, up at the head of the stairs between that and the sign of the exit. Between two tracks none stands right before
+// the head of the stairs.
 function footing({ L }, platform, u) {
   const p = L.platforms[platform], [a, b] = p.edges;
-  if (!L.raised || (a >= 0 && b >= 0)) return u;
+  if (a >= 0 && b >= 0) return pastHead(L.stairs, platform, u);
+  if (!L.raised) return u;
   return onFloor(L.stairs.filter((q) => Math.abs((b >= 0 ? p.a(q.u0) + 0.16 : p.b(q.u0) - 0.16) - q.v) < STAIR / 2 + 0.17), platform, u, 0.11);
 }
-// For what has to keep clear of the posts. A file that draws the roof itself gets the even places and looks after the stairs on its own.
+// The even places. A file that draws the roof itself gets them, and looks after the stairs on its own, with onFloor() and pastHead().
+const evenly = (s) => (s.vault ? [] : roofs(s).flatMap((q) => q.posts)); // a vault stands beside the platforms
+// Where the posts are, for what has to keep clear of them.
 const postsOf = (s) => {
-  const even = s.vault ? [] : roofs(s).flatMap((q) => q.posts); // a vault stands beside the platforms
-  return s.vault || s.own?.file.shell?.roof ? even : [...new Set(s.L.platforms.flatMap((_, i) => even.map((u) => footing(s, i, u))))].sort((a, b) => a - b);
+  const own = !!s.own?.file.shell?.roof;
+  return [...new Set(s.L.platforms.flatMap((p, i) => evenly(s).map((u) => (own && p.edges.some((v) => v < 0) ? u : footing(s, i, u)))))].sort((a, b) => a - b);
 };
 
 // Curved roofs over each platform, held by a row of posts.
-function* wingRoof(b, s) {
+function* wingRoof(b, s, solid) {
   const { L } = s;
   for (const [i, p] of L.platforms.entries()) {
     const island = p.edges[0] >= 0 && p.edges[1] >= 0;
@@ -870,15 +878,18 @@ function* wingRoof(b, s) {
             for (const k of [-1, 1]) {
               b.box(u - 0.11, u + 0.11, FLOOR, c[N / 2][1] + 0.1, m + k * (STAIR / 2 + 0.2) - 0.11, m + k * (STAIR / 2 + 0.2) + 0.11, 'xXzZ');
               b.beam([u, FLOOR + 2.9, m + k * (STAIR / 2 + 0.2)], [u, c[k < 0 ? 1 : N - 1][1] - 0.06, c[k < 0 ? 1 : N - 1][2]], 0.13, 0.2);
+              solid(u, m + k * (STAIR / 2 + 0.2), 0.11);
             }
           } else {
             b.tube([u, FLOOR, m], [u, FLOOR + 3.6, m], 0.19, 0.17, 12, false);
             for (const k of [1, N - 1]) b.beam([u, FLOOR + 2.8, m], [u, c[k][1] - 0.06, c[k][2]], 0.13, 0.2);
+            solid(u, m, 0.18);
           }
         } else {
           const out = p.edges[1] >= 0 ? 0 : N, side = p.edges[1] >= 0 ? 1 : -1;
           const v = (p.edges[1] >= 0 ? p.a(u) : p.b(u)) + side * 0.16;
           b.box(u - 0.12, u + 0.12, FLOOR, c[out === 0 ? 1 : N - 1][1], v - 0.15, v + 0.15, 'xXzZ');
+          solid(u, v, 0.15);
           b.beam([u, FLOOR + 2.7, v], [u, c[N / 2][1] - 0.08, c[N / 2][2]], 0.12, 0.2);
           b.beam([u, c[N / 2][1] - 0.08, c[N / 2][2]], [u, c[N - out - (out ? -1 : 1)][1] - 0.06, c[N - out - (out ? -1 : 1)][2]], 0.1, 0.14);
         }

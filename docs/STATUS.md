@@ -24,11 +24,11 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
 - **The private page on claude.ai** shows the version of 27 December 2026, 13:52 (`1654a6d` of the branch `main-q0kjph`), with everything that comes into `main` with pull request 69: the new
-  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. What came later is not on it: the pull requests 67, 68 and 70 to 74, and Maluri.
+  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. What came later is not on it: the pull requests 67, 68, 70 to 74 and 76, and Maluri.
   Only the owner can open it.
-- **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
-- **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
-  not online.
+- **Waits for the owner:** a check on a real weak phone (job 1).
+- **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. **The game itself is
+  online since 27 December 2026, 20:07**: <https://umunero.github.io/klang-valley-3d/>. Everybody can play it, and every new `main` goes there by itself about a minute later.
 - **Licence:** the code is under the MIT licence since 26 December 2026, everybody may use and fork it. The map files keep the licence of OpenStreetMap, see [NOTICE.md](../NOTICE.md).
 - **Who goes on with what:** the sessions on the three devices rest since 26 December 2026, 09:45. The owner wants to go on with Claude in the cloud, see "Who does what" in
   [NEXT.md](NEXT.md#who-does-what).
@@ -92,7 +92,7 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **Blender**: a shape made with Blender becomes a part of the game with `npm run models`, see [models/README.md](../models/README.md). Tried
   on Windows with Blender 5.3.1, with a script and with a file made by hand, and looked at in a street by day and by night. Not tried on a
   Mac. Nothing in the game uses it yet; the example is a small shelter.
-- **Online**: settings for GitHub Pages and Vercel.
+- **Online**: on GitHub Pages since 27 December 2026, see above. Settings for Vercel, not tried.
 
 ## How it was checked
 
@@ -184,7 +184,7 @@ The next steps are in [NEXT.md](NEXT.md).
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits.
 - On a laptop with a simple graphics chip nearly all pictures come on time in a window of 1366 × 768. In a window of 1920 × 1080
   the monorail has only about 50 pictures a second, and about 20 of 100 come late.
-- GitHub Pages is switched on since 27 December 2026, but nothing has been published there yet. Vercel was prepared, but nobody has tried it.
+- The game on GitHub Pages has the same files as a build of `main` made in the cloud (`51645e0`), and those were started there only in a hidden Chrome, not on a real phone. Vercel was prepared, but nobody has tried it.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
