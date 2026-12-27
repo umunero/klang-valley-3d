@@ -13,6 +13,7 @@ import { LearnScreen } from './learn.js';
 import { Check } from './check.js';
 import { MapScreen } from './map.js';
 import { Minimap } from './minimap.js';
+import { Notices } from './notices.js';
 import { helpScreen, settingsScreen } from './panels.js';
 import { Start } from './start.js';
 import { Touch } from './touch.js';
@@ -27,6 +28,7 @@ export class UI {
     this.chooser = null; // the list that is open
     this.touch = null;
     this.finder = new Finder(game);
+    this.notices = new Notices(this);
     this.intro = new Start(this);
     this.build();
     this.register('map', new MapScreen(this));

@@ -21,6 +21,9 @@ and KLIA Transit: 8 lines, 175 stations, with travel times close to the real one
 
 ![In the monorail](docs/pictures/ride.jpg)
 
+**Notices about real trains.** Maintenance and disruptions stand on the start page and at the trips they touch. Travellers can report a problem.
+Nothing is shown before the owner has approved it: [docs/notices.md](docs/notices.md).
+
 ## Controls
 
 | | Computer | Phone or tablet |

@@ -11,6 +11,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 
 - Do not call it a "game" where travellers can read it (28 December 2026): it introduces the Klang Valley by public transport. Say "Klang Valley 3D".
   Names in the code (`game`, `src/game.js`) and older notes keep the word.
+- Notices about real trains, official ones and reports of travellers (28 December 2026): only what the owner approves goes into `public/notices.json`,
+  see [docs/notices.md](docs/notices.md). A report is always shown as not confirmed.
 - Walk around like in GTA, and ride the LRT, MRT, KL Monorail and KLIA Transit. **No KTM.**
 - As realistic as possible: stations are underground, raised or on the ground as in real life; travel times and fares are the
   real ones, with sources in [docs/how-to-travel.md](docs/how-to-travel.md) and [docs/travel-times.md](docs/travel-times.md).

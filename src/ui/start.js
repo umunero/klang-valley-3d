@@ -5,6 +5,7 @@ import { tryCity } from '../core/device.js';
 import { DRIVING, save, settings } from '../core/settings.js';
 import { el, key, setText, show, tap } from './dom.js';
 import { icon, setIcon } from './icons.js';
+import { reportLink } from './notices.js';
 
 export const PLACES = [
   { name: 'KLCC', x: 197, z: 183, turn: -2.418, pitch: 0.22 }, // in the park at the lake, facing the mall and the twin towers
@@ -69,6 +70,7 @@ export class Start {
       el('div.kv-start-inner',
         el('h1.kv-title', { id: 'kv-title' }, 'Klang Valley 3D'),
         el('p.kv-lead', 'See the Klang Valley by public transport: learn a trip, then ride it in 3D.'),
+        this.news = el('section.kv-notices', { 'aria-label': 'Notices about trains', hidden: true }),
         el('section.kv-start-part', { 'aria-labelledby': 'kv-learn-title' },
           el('h2.kv-start-head', { id: 'kv-learn-title' }, 'Learn a trip by train'),
           ...this.fields.map((f) => f.node),
@@ -84,7 +86,17 @@ export class Start {
           this.again = tap(el('button.kv-btn.kv-btn--quiet.kv-start-again', { type: 'button', hidden: true }), () => tryCity())),
         el('div.kv-start-places', { role: 'group', 'aria-label': 'Where to start' }, el('h2.kv-head', 'Start at'), this.chipRow = el('div.kv-chips', ...this.chips)),
         el('div.kv-start-keys', el('h2.kv-head', 'Controls'), controlList(this.game.input.touch || this.ui.touch?.on)),
-        el('div.kv-start-foot', this.sound, this.test, el('p.kv-credit', 'Map data © OpenStreetMap contributors'))));
+        el('div.kv-start-foot', this.sound, this.test, el('p.kv-credit', 'Map data © OpenStreetMap contributors'),
+          el('p.kv-credit', reportLink(), '. Check ', el('a', { href: 'https://myrapid.com.my', target: '_blank', rel: 'noopener' }, 'Rapid KL'), ' before you travel.'))));
+    this.ui.notices.told.add(() => this.tellNews());
+    this.ui.finder.told.add(() => this.tellNews()); // now the lines have their names
+    this.ui.notices.load();
+  }
+
+  tellNews() {
+    const { notices } = this.ui, nodes = notices.nodes(notices.list());
+    this.news.replaceChildren(...nodes);
+    show(this.news, nodes.length > 0);
   }
 
   // Looks like a field to type in and opens the lesson with that field ready.
