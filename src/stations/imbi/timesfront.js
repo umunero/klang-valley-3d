@@ -6,7 +6,7 @@ import { KIND } from '../../world/build.js';
 import { DOWN, flat, front, slab } from '../../world/fronts.js';
 import { board } from '../parts.js';
 import { C, footAt, ledge, pier, sheet } from './timesparts.js';
-import { BAYS, FRONT, PARTS, PORCH, WIDE, at, pilaster } from './timesplan.js';
+import { BAYS, FRONT, PARTS, PORCH, PORCH_DEEP as IN, WIDE, at, pilaster } from './timesplan.js';
 
 const DEEP = 2.4; // a pilaster is as deep as the lower wall is recessed
 const BEAM = [14, 16]; // the dark beams between the pilasters, metres above the street
@@ -14,7 +14,6 @@ const ORDER = 20; // the pilasters end under the heavy ledge at this height
 const LEDGE = 1.8; // the heavy ledge is this high and stands out 2.2 m
 const TOP = 46; // the roof of the front block
 const UPPER = 1; // the wall of the upper floors is recessed this far
-const IN = 6.5; // the porch is this deep
 const FIN = 0xa68a7a; // the pale strip on the face of a pilaster, high up
 
 export function* northFront(t, lv) {
@@ -86,8 +85,8 @@ export function* northFront(t, lv) {
   b.use(C.stone, KIND.stone, { night: 0.2 });
   for (const [s, face] of [[a0, 1], [a1, -1]]) flat(b, [w.at(s, gr(s), -IN), w.at(s, gr(s), -DEEP), w.at(s, y1, -DEEP), w.at(s, y1, -IN)], [w.along[0] * face, 0, w.along[2] * face]);
   const doors = Math.round((a1 - a0) / 6.5), run = (a1 - a0) / doors, tall = run / 1.2308; // the picture of the lobby is 256 × 208
-  b.use(C.ribbon, KIND.tower, { night: 0.2 });
-  sheet(b, w, a0, a1, [foot(a0) + tall, foot(a1) + tall], y1, -IN, ys, windows(a0, a1), a0);
+  b.use(C.black, KIND.glass, { night: 0.3, lit: 0.15 });
+  sheet(b, w, a0, a1, [foot(a0) + tall, foot(a1) + tall], y1, -IN, ys);
   b.use(C.floor, KIND.tile, { night: 0.5 });
   flat(b, [w.at(a0, foot(a0), -IN), w.at(a1, foot(a1), -IN), w.at(a1, foot(a1), 0.5), w.at(a0, foot(a0), 0.5)], [0, 1, 0]);
   for (let k = 0; k < doors; k++) {

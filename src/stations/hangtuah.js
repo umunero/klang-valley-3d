@@ -3,6 +3,7 @@
 // As at Bukit Bintang, every place has a file of its own in the folder hangtuah/, and this file puts them together.
 
 import { BOARDS as AT_LALA, PICTURES as FRONTS_LALA, lalaport, lalaportNear } from './hangtuah/lalaport.js';
+import { BOARDS as AT_FRONT, lalaFront } from './hangtuah/lalafront.js';
 import { link } from './hangtuah/link.js';
 import { BOARDS as AT_MONORAIL, shell } from './hangtuah/monorail.js';
 import { PICTURES as FRONTS_STREET, coveredPath } from './hangtuah/street.js';
@@ -20,6 +21,7 @@ const boards = {
   ...AT_MONORAIL,
   toLala: { text: 'LaLaport', sub: 'Link bridge', back: '#1d4f91', w: 360, h: 88 },
   ...AT_LALA,
+  ...AT_FRONT,
 };
 const FRONTS = { ...FRONTS_LALA, ...FRONTS_STREET };
 
@@ -38,6 +40,7 @@ export default {
   *far(t) {
     yield* link(t);
     yield* lalaport(t);
+    yield* lalaFront(t);
   },
   *near(t) {
     yield* coveredPath(t);

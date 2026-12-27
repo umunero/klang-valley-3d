@@ -1,11 +1,14 @@
 // Berjaya Times Square: small things at the foot of the front. Only built close by. See docs/places/timessquare.md.
 
 import { KIND } from '../../world/build.js';
-import { front, mix } from '../../world/fronts.js';
-import { C, footAt, pier } from './timesparts.js';
-import { BAYS, FRONT, PORCH, at, pilaster } from './timesplan.js';
+import { flat, front, mix } from '../../world/fronts.js';
+import { C, footAt, ledge, pier } from './timesparts.js';
+import { BAYS, FRONT, PORCH, PORCH_DEEP as IN, at, pilaster } from './timesplan.js';
 
-const IN = 6.5; // how deep the porch is, as in timesfront.js
+// The strip of hedge between the pavement and the road, 13.2 m out: [from, to] metres along the front. The gaps are where paths cross, and
+// at the pillar of the screen. See docs/places/timessquare.md.
+export const HEDGE = [[46, 62], [64, 80], [82, 96], [100, 111], [120, 140]];
+export const HEDGE_O = 13.2;
 
 export function* street(t) {
   const { b, plain } = t, w = front(at(0, 0), at(FRONT, 0)), gr = (s) => footAt(t, w, s), [p0, p1] = PORCH.map(pilaster);
@@ -27,6 +30,21 @@ export function* street(t) {
     pier(b, w, s - 0.06, s + 0.06, gr(s) + 0.1, gr(s) + 0.1 + tall, -IN + 0.06, -IN + 0.2, 3);
   }
   for (const h of [2.4, tall - 0.1]) pier(b, w, a0, a1, gr(a0) + h, gr(a0) + h + 0.12, -IN + 0.06, -IN + 0.2, 0);
+  yield;
+
+  // The hedge: a low box of leaves on a kerb. People walk round it through the gaps.
+  for (const [s0, s1] of HEDGE) {
+    const [x0, , z0] = w.at(s0, 0, HEDGE_O), [x1, , z1] = w.at(s1, 0, HEDGE_O), y0 = gr(s0), y1 = gr(s1);
+    b.use(0x8a8781, KIND.concrete, { night: 0.4 });
+    ledge(b, w, s0, s1, [y0 - 0.2, y1 - 0.2], [y0 + 0.15, y1 + 0.15], HEDGE_O - 0.5, HEDGE_O + 0.5);
+    b.use(0x3f6f35, KIND.cloth, { night: 0.25 });
+    ledge(b, w, s0, s1, [y0 + 0.15, y1 + 0.15], [y0 + 0.85, y1 + 0.85], HEDGE_O - 0.35, HEDGE_O + 0.35);
+    if (!plain) for (const [s, dir] of [[s0, -1], [s1, 1]]) {
+      const y = dir < 0 ? y0 : y1;
+      flat(b, [w.at(s, y + 0.15, HEDGE_O - 0.35), w.at(s, y + 0.15, HEDGE_O + 0.35), w.at(s, y + 0.85, HEDGE_O + 0.35), w.at(s, y + 0.85, HEDGE_O - 0.35)], [w.along[0] * dir, 0, w.along[2] * dir]);
+    }
+    t.wall(x0, z0, x1, z1, Math.min(y0, y1) - 0.5, Math.max(y0, y1) + 1);
+  }
   yield;
 
   // A warm light at the foot of every pilaster, shining up the stone at night.

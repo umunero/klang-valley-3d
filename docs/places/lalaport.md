@@ -76,7 +76,7 @@ No other building of the map has its middle inside the outline, and the circles 
 No `tall` is needed: nothing of the map stays standing. The walls of people (`t.wall`) come from this file: one for every wall of the outline, and three for the porch.
 
 What the map has near the mall and is kept: the south podium of Bukit Bintang City Centre (22.6 m, touches the south-west arc), the tower SWNK Houze (96.5 m), the car-park
-boxes at the ramp of Entry 2 (-538, 1895), Plaza Tuah 1895 (14.1 m, north of the round front), the gate of the Old Pudu Prison (8.2 m), and the boxes of the covered link (B1's).
+boxes at the ramp of Entry 2 (-538, 1895), and the boxes of the covered link (B1's). Plaza Tuah 1895 and the prison gate are drawn now, see below.
 
 ## Names and pictures
 
@@ -93,15 +93,29 @@ Weak devices have 40 corners instead of 64, no shop pictures (the glass of the s
 
 ## What differs from the real place
 
-- The mall has no inside. The door of the link and the other doors are painted or shut. The Grand Steps are only the ground of the map between two walls, without the steps.
+- The mall has no inside. The door of the link and the other doors are painted or shut.
 - The doors on the east side (the east door at (-309, 1969), the Metrojaya and Gourmet Street doors), the south door (-414, 1986) and the doors at the car parks are not made; the shop floor
   is a wall of glass with pictures.
 - The "ENTRY 2" car-park ramp and the ramp with hedges to the west door are not made. The porch stands on a base of stone instead.
 - Colours are read from pictures of 2024 and made flat: no wear, no signs of shops, no flags.
 - The wall facing the south-west (and the south front) was not seen in any picture.
 
+## The north side (27 December 2026, issue 44)
+
+In `lalafront.js`. Pictures: `scripts/views/lalaport-north.json`.
+
+| What | What the game has | Mark |
+| --- | --- | --- |
+| Gate of the Old Pudu Prison | On the outline of the map's thin wall (16.2 x 2.9 m, 8.2 m): white, an arch with shut doors, two eight-sided towers of 11 m with teeth. Front to the north-west | outline **[M]**, white, arch, two towers **[R]**, all sizes **[G]** |
+| Behind the gate | The map's half-round building (8.2 m) stays, without shop names (`style` in `shared/stations.js`). What it is, is not known | |
+| Plaza Tuah 1895 | The outline and height of the map (14.1 m): glass, three white bands, a white edge, the word TUAH on the west-south-west and east sides | outline, height **[M]**, bands and word **[R]**, where they are **[G]** |
+| Grand Steps | In the slot: three flights and three terraces with planters, 6 m up, from z 1850 to 1900. The foot is 10 m wide, the slot 5 to 7 m | wide steps and terraces **[R]**, all sizes **[G]** |
+
+Nobody can get onto the Grand Steps: invisible walls at the foot and the side. The map's steps path there ends blind, so the guide uses it for nothing.
+The two boxes of the map are hidden by `HIDE_FRONT` (also in `hide` of the Hang Tuah site).
+
 ## Not done (candidates)
 
-- The gate of the Old Pudu Prison (white, with an arch and two towers), in front of the north door; Plaza Tuah 1895 with its white bands and the word TUAH. The map has only boxes there.
-- The real shape of the Grand Steps (wide steps, terraces); a roof garden with paths.
+- Walking on the Grand Steps (it needs floors for people, as the link has).
+- A roof garden with paths.
 - Look from above and from inside the train (the roof is flat and plain; nobody sees it from the street).
