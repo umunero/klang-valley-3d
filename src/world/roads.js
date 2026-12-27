@@ -485,7 +485,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   }
 
   // Columns under flyovers and train tracks.
-  const concrete = SURFACE.concrete << 8;
+  const concrete = SURFACE.concrete << 8, ways = tall.n, wayWalls = walls?.length ?? 0; // what comes after these is no way
   mesh.idx = tall;
   for (let i = 0; i < tile.columns.length; i += 6) {
     const x = tile.columns[i] / 10, z = tile.columns[i + 1] / 10, h = tile.columns[i + 2] / 10;
@@ -542,9 +542,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   tall.a.set(flat.a.subarray(0, flat.n), high);
   tall.n += flat.n;
   const out = mesh.done();
-  if (out) out.high = high;
+  if (out) Object.assign(out, { high, ways });
   return {
     mesh: out,
+    wayWalls,
     lamps: Float32Array.from(lamps),
     lifts: Float32Array.from(lifts),
     pavements,

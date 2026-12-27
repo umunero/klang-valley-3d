@@ -6,7 +6,7 @@ import { AREA } from '../../shared/kinds.js';
 import { LANDMARKS, replaced } from '../../shared/landmarks.js';
 import { unpack } from '../load.js';
 import { buildBuildings } from './buildings.js';
-import { cutOut } from './cut.js';
+import { cutOut, cutWalls } from './cut.js';
 import { groundMesh, lawns, paintGround, paintHeights, paintMap } from './paint.js';
 import { plantTrees } from './plants.js';
 import { buildRoads } from './roads.js';
@@ -17,6 +17,7 @@ import { findWay } from './ways.js';
 
 // The rims of the last tiles, because a tile is a neighbour up to eight times. See rimOf.
 const KEEP = 24, rims = new Map();
+const HEADROOM = 2.3; // metres above the ground: what of the map is lower is cut away over stairs
 
 const read = async ({ packed, tx, tz }) => pave(decode(await unpack(packed), tx, tz));
 
@@ -88,10 +89,13 @@ export function* makeTile(tile, job, terrain) {
   const buildings = buildBuildings(city, terrain, detail, near ? walls : null, plain);
   if (buildings) buildings.lists = [squares(buildings)];
   yield;
-  const roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
+  const before = walls.length, roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
+  // Over stairs nothing of the map stays that one would bump into, also not of a raised way.
+  const stairs = { rings: [...(job.holes ?? []), ...(job.cuts ?? [])], top: (x, z) => terrain.at(tile.ox + x, tile.oz + z) + HEADROOM };
+  if (stairs.rings.length && near) cutWalls(walls, before, roads.wayWalls, stairs);
   if (roads.mesh) {
     open.push(...(tile.floors ?? []));
-    if (open.length) cutOut(roads.mesh, open); // no path over the stairs of a station or over the floor that it lays itself
+    if (open.length) cutOut(roads.mesh, open, stairs); // no path over the stairs of a station or over the floor that it lays itself
     // First what throws shadows, then the flat streets. Weak devices draw no shadows, so there it is one list.
     const { high, idx } = roads.mesh, cuts = plain || !high || high === idx.length ? [0, idx.length] : [0, high, idx.length];
     roads.mesh.lists = cuts.slice(1).map((to, i) => squares(roads.mesh, cuts[i], to));

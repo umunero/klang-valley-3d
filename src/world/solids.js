@@ -455,9 +455,10 @@ export class Solids {
     return low;
   }
 
-  // Is the ground cut open here?
-  open(x, z) {
+  // Is the ground cut open here? stairs: only over stairs that lead down.
+  open(x, z, stairs = false) {
     for (const p of this.pits) {
+      if (stairs && !p.stairs) continue;
       const dx = x - p.x, dz = z - p.z;
       const r = p.r ?? 6;
       if (dx > r || dx < -r || dz > r || dz < -r) continue;
@@ -503,6 +504,8 @@ export class Solids {
         const ex = x - ax - dx * s, ez = z - az - dz * s;
         if (ex * ex + ez * ez > w * w) continue;
         const h = f[i + 2] + (f[i + 5] - f[i + 2]) * s;
+        // Over stairs that lead down, the low pieces of raised ways are cut away, see cut.js.
+        if (h < ground + 2.3 && this.open(x, z, true)) continue;
         // The low part of a ramp is solid: who is in it, because it was not loaded yet, gets on top.
         if (h > best && (h <= y + reach || (h < ground + 2 && y > ground - 0.5))) best = h;
       }
