@@ -20,8 +20,8 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows the version of 27 December 2026, 11:51 (`6620852` of the branch `main-q0kjph`), with the new MRT station Bukit Bintang, the
-  guide (pull request 63), and everything 1.2 times as big beside the avatar. The look of the monorail stations (62) and what came later is not on it. Only the owner can open it.
+- **The private page on claude.ai** shows the version of 27 December 2026, 13:52 (`1654a6d` of the branch `main-q0kjph`), with everything that comes into `main` with pull request 69: the new
+  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
   not online.

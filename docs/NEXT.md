@@ -42,7 +42,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - **On 27 December 2026 the owner asked for the pull request** that brings it into `main`: 69. The owner merges it.
 > - With it came a question: "but the size, is the avatar very tall?" He is 1.69 m now, not 1.77 m. Then the owner said: **"no i think the ratio on the station should be bigger than a human"**.
 >   So everything is 1.2 times as big beside the avatar now, in the whole game. The metres of the station stay, he and the camera behind him are smaller:
->   [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner saw pictures of the old size, of 1.2 and of 1.4, and **chose 1.2**. It is on the private page since 27 December, 11:51.
+>   [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner saw pictures of the old size, of 1.2 and of 1.4, and **chose 1.2**. It is on the private page since 27 December, 11:51, and all of pull request 69 since 13:52.
 > - **Everything lies together in it:** the parts from all three devices (`bukitbintang-mrt`), the repairs above, the ticket machines before the gates (pull request 66), the guide (63), the
 >   look of the monorail and the old Ampang stations (62, 59) and the open stairs at Cochrane and Tun Razak Exchange (60). The arrow stops at the machines of the new hall, too. All 1,618 tests
 >   pass, the build is good.
@@ -53,7 +53,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.
 > - **Which station comes next, the owner says.** Until then Maluri, Dang Wangi and Bandar Tasik Selatan rest, as they are pushed, and the lists "The Mac" and "The PC" below, too.
 
-Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 12:50.
+Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 13:55.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
