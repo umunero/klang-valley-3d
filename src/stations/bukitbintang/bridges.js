@@ -170,14 +170,15 @@ export function* bridges(t) {
         for (const [from, to] of runs) {
           const f = from < 0.3 ? a * 0.5 : from, g = to > w.long - 0.3 ? mix(w.long, e, 0.5) : to;
           b.use(L.girder, KIND.paint, { night: 0.35 });
-          bar(b, p(f, k * out, -0.24), p(g, k * out, -0.24), 0.12, 0.6);
+          // Its top and its underside lie inside the two lips, where there are lips.
+          bar(b, p(f, k * out, -0.24), p(g, k * out, -0.24), 0.12, 0.6, plain ? '' : 'ud');
           if (!plain) for (const h of [-0.55, 0.05]) bar(b, p(f, k * (out + 0.06), h), p(g, k * (out + 0.06), h), 0.26, 0.06);
         }
       }
       // Beams across, below the floor.
       if (!plain) {
         b.use(L.girder, KIND.paint, { night: 0.25 });
-        for (const q of spots([0.6, w.long - 0.6], 3.4)) bar(b, p(q, -out, -0.34), p(q, out, -0.34), 0.12, 0.24);
+        for (const q of spots([0.6, w.long - 0.6], 3.4)) bar(b, p(q, -out, -0.34), p(q, out, -0.34), 0.12, 0.24, 'u'); // the floor lies on them
       }
       const from = first ? bridge.trim[0] : -0.3, to = last ? w.long - bridge.trim[1] : w.long + 0.3;
       ROOFS[bridge.look](t, s, L, from, to, bridge);
@@ -470,6 +471,8 @@ function ends(t) {
     for (const k of [-1, 1]) b.box(0.05, 0.4, -0.05, 3.5, k > 0 ? wide - 0.1 : -wide - 0.3, k > 0 ? wide + 0.3 : -wide + 0.1);
     b.box(0.05, 0.4, 3.0, 3.5, -wide - 0.3, wide + 0.3);
     boardAcross(o, 'lot10Welcome', 0.42, 3.04, 0, 3.4, 0.42, 1);
+    // The roller shutter of the opening into Lot 10, rolled up under the lintel: a grey drum as wide as the way.
+    b.use(0x9aa0a5, KIND.louver, { night: 0.5 }).box(0.4, 0.72, 2.64, 3.0, 0.1 - wide, wide - 0.1, 'xXyzZ');
   });
 }
 

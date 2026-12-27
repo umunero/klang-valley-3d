@@ -10,6 +10,7 @@ import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
 import { lid } from '../monorail/lid.js';
 import { boardAcross, standing } from '../parts.js';
+import { bar } from './helpers.js';
 
 const DARK = 0x97999b, EDGE = 0x3f434c, PALE = 0xd9d8d2, CREAM = 0xcfc8b8, RED = 0xb5402f, WHITE = 0xf0f0ec, LAMP = 0xfff4dd;
 const BROWN = 0x4a443c, FASCIA = 0x77726a, STRIP = 0xe6cf7e, TUBE = 0xe9e6dc;
@@ -154,7 +155,8 @@ export const shell = {
       yield;
       b.use(WHITE, KIND.paint, { night: 0.45 });
       const q = bow(u, 0.42, M);
-      for (let i = 1; i <= M; i++) b.beam(q[i - 1], q[i], 0.14, 0.24);
+      // Only the two ends of a bow are closed: between them one piece covers the end of the next.
+      for (let i = 1; i <= M; i++) if (i === 1 || i === M) b.beam(q[i - 1], q[i], 0.14, 0.24); else bar(b, q[i - 1], q[i], 0.14, 0.24);
       for (const [back, edge, out] of [[left.a(u), left.b(u), -1], [right.b(u), right.a(u), 1]]) {
         const v = back + (edge - back) * FOOT, top = v + out * LEAN;
         for (const k of [-1, 1]) {
@@ -162,7 +164,7 @@ export const shell = {
           if (!plain) b.use(RED, KIND.paint, { night: 0.45 }).tube(foot, knee, 0.13, 0.13, sides, false);
           b.use(CREAM, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, to, 0.11, 0.11, sides, false);
         }
-        if (!plain) b.use(CAGE, KIND.paint, { night: 0.4 }).box(u - CAGE_HALF, u + CAGE_HALF, FLOOR, FLOOR + 0.4, v - CAGE_HALF, v + CAGE_HALF, 'xXyYzZ');
+        if (!plain) b.use(CAGE, KIND.paint, { night: 0.4 }).box(u - CAGE_HALF, u + CAGE_HALF, FLOOR, FLOOR + 0.4, v - CAGE_HALF, v + CAGE_HALF, 'xXYzZ');
         const h = CAGE_HALF;
         for (const [a, c, d, f] of [[-h, -h, h, -h], [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]]) wall(u + a, v + c, u + d, v + f, FLOOR - 0.2, FLOOR + 3);
       }

@@ -568,7 +568,7 @@ export function crystalFountain(t, x, z) {
       }
     }
     // Water in thin arcs, from a ring in the pool up to 5 m and down on the top bowl.
-    g.use(0xeaf6fa, KIND.plain, { glow: 0.3 });
+    g.use(0xeaf6fa, KIND.jet, { glow: 0.3, night: 0.5 });
     const jets = plain ? 6 : 22, steps = plain ? 2 : 3;
     for (let i = 0; i < jets; i++) {
       const q = (i / jets) * 6.2832, [u, v] = [Math.cos(q), Math.sin(q)], p = (k) => [u * (4.2 - 3.6 * k), 0.4 + 3.2 * k + 12.8 * k * (1 - k), v * (4.2 - 3.6 * k)];
