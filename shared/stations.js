@@ -272,8 +272,9 @@ export const SITES = [
     ],
   },
   {
-    // KL Sentral: the Kelana Jaya Line, KLIA Transit and the monorail. The open lot under the monorail has no paving on the map.
-    id: 'klsentral', codes: ['KJ15', 'KT1', 'MR1'],
+    // KL Sentral: the Kelana Jaya Line and KLIA Transit, and the open lot under the monorail, which has no paving on the map. The monorail station itself (MR1)
+    // has the look of its line, src/stations/lines/monorail.js.
+    id: 'klsentral', codes: ['KJ15', 'KT1'],
     // The platforms of the KLIA Transit lie below the main hall. The entrance "C" of the data, 180 m away on Jalan Tun Sambanthan, belongs to the monorail:
     // OpenStreetMap has it on level 2, on the bridge to NU Sentral (25 December 2026). The stairs stand before the east entrance of the main hall instead,
     // straight on over the crossing. In reality one goes through that door and down inside.

@@ -46,9 +46,9 @@ function around(px, pz) {
   return out;
 }
 
-test('the two sites own their four stations, and no other', () => {
+test('the two sites own their three stations, and the monorail station has the look of its line', () => {
   const ids = (code) => siteOf(stationOf(code))?.id;
-  assert.deepEqual(['KJ15', 'KT1', 'MR1', 'KG15'].map(ids), ['klsentral', 'klsentral', 'klsentral', 'muziumnegara']);
+  assert.deepEqual(['KJ15', 'KT1', 'MR1', 'KG15'].map(ids), ['klsentral', 'klsentral', undefined, 'muziumnegara']);
   assert.deepEqual(SITES.filter((s) => s.id === 'klsentral' || s.id === 'muziumnegara').map((s) => s.id), [sentral.id, museum.id]);
   assert.equal(siteOf(stationOf('KG14')), null);
 });

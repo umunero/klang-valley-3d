@@ -15,6 +15,7 @@ Photos, videos and map data are only for looking. Nothing of them is in the game
 | OSM | OpenStreetMap through Overpass: the five entrances, the footbridges (layer 1), the covered footway, the corridors inside the mall | 25 December 2026 |
 | W | Wikipedia, "Imbi station": levels, number of exits, opened 31 August 2003 | read 25 December 2026 |
 | Map | The map of the game (`public/data`) | as in the repository |
+| WC | Wikimedia Commons, "Category:Imbi Monorail Station": the platforms, the hall and the gates | 2021 and January 2026, seen 25 December 2026 |
 
 ## What the station is
 
@@ -75,13 +76,14 @@ Checked: `tests/imbi.test.js` (the five entrances, a robot that walks with the g
 `tests/stations.test.js` (budgets, weak devices); by eye by day and by night on "high" and "lowest" from the street and from above.
 
 Size (25 December 2026, counted with the helpers of the tests, strong devices and weak ones): the file has `far` 4,221 triangles (weak 1,893) and `near`
-630 (188). Times Square is all of `far` and 492 of `near`. The shell is 6,948 (weak 4,814) where the usual shell of the shared code is 3,914, so +3,034
-on strong devices and +900 on weak ones: the deck with its trusses 1,734 (weak 658), the five ways 2,342 (1,324), the piers 340 (300); the roof is the
-usual one. If the picture from the street has to get lighter: the thin upright pieces in the trusses are about 480 of the deck and show least.
+630 (188). Times Square is all of `far` and 492 of `near`. The outside of the station is 6,973 (weak 3,572; before issue 40 6,881 and 4,788): the deck with its
+trusses 1,734 (weak 658), the five ways 2,342 (1,324), the piers 340 (300), the rest is the vault of the line and the passage to A and C. The inside is 11,268
+(weak 8,836; before 8,466 on both), like the other stations of the line. If the picture from the street has to get lighter: the thin upright pieces in the trusses
+are about 480 of the deck and show least.
 
 What differs from the real place:
 
-- The roof over the platforms is the usual vault; the real roof was not seen.
+- The hall is a closed room under the platforms in the game; in the photos it is an open deck with a glass office that has a green and white band.
 - The steel stair tower of exit E is a zigzag of three flights in real life. The stairs of the game are straight and as long as the drop
   needs, so E has a straight stair with the usual covered bridge.
 - The number and distance of the piers (12 m) and the pattern of the truss are guessed from the pictures of the deck from below.
@@ -104,13 +106,17 @@ no parapet and no cap. Looked at in the game by day, from the bridge and from th
 for triangle (a hash of all triangles of MR6 before and after). The flicker of 0.5 m2 at (15.3, -5.56, 32.49) (white wall of the stairs and concrete in one plane, at the
 landing of E) is gone too: `flicker.mjs` shows only the stair walls of the hall of the shared code (pull request 23) and pieces under 0.05 m2 at MR5 now.
 
-Open (written down, not done):
+Mended with issue 40 (25 December 2026, branch `fix-monorail-boards`):
 
-- The name boards of the platform stands (u 22, 4.3 x 0.7 m, foot 1.38 m over the floor) touch nothing at MR4 and MR5: the usual rail at the back is at 1.1 m.
-  The boards are made in the shared code (`stands` in `src/transit/stations.js`). In the look of the other monorail stations (branch `lines-monorail`) the rail is
-  at 1.3 m and the boards rest on it. For every station a foot at 1.2 m like the posters of the stands would be the one change.
-- Three lamps of the ceiling of the hall (y -2.72, at u 22.2, 25.5 and 28.9 in the middle, 1.2 m wide) touch nothing: there is no ceiling above them. Not looked at; the
-  lamps along the middle of the ceiling are made by the shared code of the hall.
+- The name boards of the platforms (u 22) touched nothing, and the stations showed the usual plain platform and hall. Imbi has the look of its line now
+  (`monorail()` of `src/stations/lines/monorail.js`), in the colours of the photos (WC): a white ribbed vault on white bows, black tiles with amber squares, a steel
+  rail at 1.3 m that the name boards rest on, green signs, a hall with beige tiles under ribbed sheets and cream beams.
+- The three loose lamps (y -2.72, at u 22.2, 25.5 and 28.9) belong to the **passage** from the end of the hall to exits A and C (`galleries` in the shared code).
+  Imbi draws its own ways and had left the passage out: no roof over it, and from u 26 on no floor, so people walked on air above the street. `passage()` in
+  `src/stations/imbi/shell.js` draws floor, girders, a flat roof and posts. The beams of the monorail are only 3.9 m above that floor and the ends of the platforms
+  3.35 m, and both came through the round roofs of the two ways that begin there: these are flatter now (0.55 m instead of 1.25 m).
+- `tests/underfoot.test.js` looks for a floor under every way from a raised hall to the street, at all raised stations, strong and weak. It fails with the old shell of
+  Imbi (and only there).
 
 ## Needed from the shared code
 
@@ -121,8 +127,8 @@ Open (written down, not done):
 
 ## Not seen yet
 
-- The platforms and the roof at platform level (no picture), the east end of the station and the entrances A and C from the street
-  (Street View there snaps to the indoor pictures of the mall), the inside of the concourse.
+- The east end of the station and the entrances A and C from the street (Street View there snaps to the indoor pictures of the mall). How the real passage to
+  A and C looks.
 - How the covered bridge reaches the mall at level 3 and what the mall's street front looks like along Jalan Imbi.
 - The stairs of B, D and E after round 3d were looked at by day on a strong device only: not at night, not on weak devices (`plain`: the round roof and the walls have
   fewer parts), and nobody walked down them (only what is drawn was changed, not the floor or the walls people stop at). Whether people can walk through the parapet of the
