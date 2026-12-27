@@ -1,5 +1,5 @@
 // Footbridges and walks of the map that have a roof (`covered` in shared/stations.js): the roof is there, high enough to walk
-// under, and also seen from far away. Without the key nothing is added.
+// under, also on weak devices. Without the key nothing is added.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -14,7 +14,7 @@ test('covered walks of the map have a roof', () => {
   for (const { id, covered: [x, z] } of sites) {
     const tile = tileAt(Math.floor(x / 1000), Math.floor(z / 1000)), roofed = tile.roads.filter((e) => e.roofed);
     assert.ok(roofed.length, `${id}: no path is covered`);
-    for (const [detail, plain] of [[2, false], [2, true], [0, false]]) {
+    for (const [detail, plain] of [[2, false], [2, true]]) {
       const count = () => buildRoads(tile, terrain, detail, null, plain).mesh.idx.length;
       const with_ = count();
       for (const e of roofed) e.roofed = false;

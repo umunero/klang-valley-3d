@@ -417,7 +417,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   }
 
   // A roof over a raised footpath (`covered` in shared/stations.js), on posts at both rails: a thin slab with a top and an underside.
-  // The rails are the walls below it. From far away only the roof is there.
+  // The rails are the walls below it. Like the footpath, it is not drawn from far away.
   function canopy(e, { x, z, h, s, n, left, right }, half) {
     const code = SURFACE.concrete << 8, high = 2.75, thick = 0.14, out = half + 0.45, every = plain ? 6 : 3;
     const at = (i, dir, d, up) => [x[i] + dir[i * 2] * d, ground(x[i], z[i]) + h[i] + up, z[i] + dir[i * 2 + 1] * d];
@@ -442,7 +442,6 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         else mesh.quad(v + 3, v + 2, v + 1, v);
       }
     }
-    if (!near) return;
     for (let i = 0, next = s[0] + 0.3; i + 1 < n; i++) {
       for (; next <= s[i + 1]; next += every) {
         const t = (next - s[i]) / (s[i + 1] - s[i] || 1);
