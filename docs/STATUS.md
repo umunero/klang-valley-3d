@@ -21,7 +21,8 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
 - **The private page on claude.ai** shows the version of 27 December 2026, 13:52 (`1654a6d` of the branch `main-q0kjph`), with everything that comes into `main` with pull request 69: the new
-  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. Only the owner can open it.
+  MRT station Bukit Bintang, everything 1.2 times as big beside the avatar, the arrow that leads around the handrails, and the pull requests 59, 60, 62 and 63. The edge of the water (67) and the Kancil (68) came later and are not on it.
+  Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
   not online.
@@ -91,7 +92,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 
 ## How it was checked
 
-- `npm test`: 1,618 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 1,713 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.
