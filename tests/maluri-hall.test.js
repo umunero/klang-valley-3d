@@ -64,7 +64,8 @@ const name = (e) => e.name ?? `well at ${e.at}`;
 test('the plan of the hall of Maluri fits the station and is not too heavy', () => {
   const full = made(false), less = made(true);
   console.log(`maluri hall: ${full.triangles} triangles, ${less.triangles} on weak devices, ${full.boards} boards`);
-  assert.ok(full.triangles < 7000 && less.triangles < full.triangles * 0.8);
+  // More than in other halls: with the arm it is 113 m long, and it has two rows of rounded gates, a third of all. On weak devices it is lighter than most.
+  assert.ok(full.triangles < 9800 && less.triangles < 4500, `${full.triangles} triangles, ${less.triangles} on weak devices`);
   // The station has one island platform, so every well leads to level 0; the doors of the street are the exits of the map.
   assert.equal(stationLayout(KG).platforms.length, 1);
   assert.deepEqual(plan.wells.map((w) => w.level), [0, 0]);

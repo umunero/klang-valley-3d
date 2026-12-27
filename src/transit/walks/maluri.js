@@ -60,17 +60,16 @@ export const MALURI = walk({
     // The platform below, beyond the foot of the escalators: where those who walked too far turn round. The island is only 7 m wide, so these are
     // narrow, and they hang beside the board over the foot, not behind it.
     ...[-1, 1].flatMap((s) => [-1, 1].map((k) => ['platform', s * 19.4, k * 2.7, [s, 0], ['high'], ['high'], [], { wide: 1.8 }])),
-    // The MRT hall. From the head of an escalator one has to go back round its opening, to the wing in the south-west.
+    // The MRT hall. From the head of an escalator one goes back past its opening, on its west side, to the mouth of the arm at the south end.
     ['hall', 8, 0, [1, 0], ['low'], ['high']],
     ['hall', -8, 0, [-1, 0], ['low'], ['high']],
-    ['hall', -11.5, -5.4, [0, -1], ['high'], ['low']],
-    ['hall', -21.5, -5.6, [-1, 0], ['high'], ['low']],
-    ['hall', -6, -3.8, [1, 0], ['low'], ['high']],
-    ['wing', -23, -17, [0, -1], ['high'], ['low']],
-    // At the end of the wing the arm begins, to the west. The arrows to the side count at once, so these hang where the turn is.
-    ['wing', -23.2, -23, [0, -1], ['high'], ['low']],
-    ['wing', -26.5, -24.2, [1, 0], ['low'], ['high']],
-    ['hall', -23.5, -6.5, [0, 1], ['low'], ['high']],
+    ['hall', -6, -3.2, [1, 0], ['low'], ['high']],
+    ['hall', -14.8, -2.7, [-1, 0], ['high'], ['low']],
+    ['hall', -25, -2.4, [-1, 0], ['high'], ['low']],
+    ['hall', -32.5, -9, [0, -1], ['high'], ['low']],
+    // The arm: at its end the way to Entrance C begins, to the south. These two hang on both sides of that corner.
+    ['wing', -33.6, -21.4, [0, -1], ['high'], ['low']],
+    ['way to C', -39.5, -24.6, [1, 0], ['low'], ['high']],
     ['way to C', -46, -27, [-1, 0], ['high'], ['low']],
     // The hall of glass at the top of the long escalator, and the covered way.
     ['landing', 3, 0, [1, 0], ['high'], ['low']],

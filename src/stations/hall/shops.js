@@ -21,6 +21,11 @@ const band = (outer, inner, closed = false) => ({
 const T = THICK * 2, BAR = 0.2; // bars that lie between two others are thinner
 export const LETTERS = {
   ' ': () => ({ w: 0.42, flats: [], rims: [] }),
+  A: () => {
+    const w = 0.92, m = w / 2, y0 = 0.2, y1 = y0 + BAR, leg = (y) => (m - THICK) * y, foot = T * 1.06, inside = (y) => foot + (m - foot) * (y / 0.72); // the inner edges meet 0.72 high
+    return { w, flats: [-1, 1].flatMap((k) => { const at = (x, y) => [m + k * (m - x), y]; return [[at(0, 0), at(foot, 0), at(m, 0.72), at(m, 1), at(leg(1), 1)]]; }).concat([[[inside(y0), y0], [w - inside(y0), y0], [w - inside(y1), y1], [inside(y1), y1]]]),
+      rims: [[[0, 0], [foot, 0], [inside(y0), y0], [w - inside(y0), y0], [w - foot, 0], [w, 0], [w - leg(1), 1], [leg(1), 1]], [[inside(y1), y1], [m, 0.72], [w - inside(y1), y1]]] };
+  },
   D: (n) => {
     const w = 0.74, r = 0.4, k = r - T, outer = [[0, 1], ...arc(w - r, 1 - r, r, r, Q, 0, n), ...arc(w - r, r, r, r, 0, -Q, n), [0, 0]];
     return { w, ...band(outer, [[T, 1 - T], ...arc(w - r, 1 - r, k, k, Q, 0, n), ...arc(w - r, r, k, k, 0, -Q, n), [T, T]], true) };

@@ -9,7 +9,7 @@
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 // Boards shine, so in the game all colours look lighter than they are painted here. Measured in pictures of the hall: SOFT looks like #e2705a
 // there (thin letters, whose edges mix with the plate), LINE like #0b8a43, LIGHT like #8fce3c, CAP like #5b5e62.
-const SOFT = '#ae4c3b', LINE = '#0e683a', LIGHT = '#6f9f3d', CAP = '#47494d';
+const SOFT = '#ae4c3b', LINE = '#0e683a', LIGHT = '#6f9f3d', ORANGE = '#c9571f', CAP = '#47494d';
 const INK = '#17181b', PLATE = '#e4e6e3', THIN = '#7d817e', PAPER = '#f4f5f3', WHITE = '#ffffff';
 
 const font = (g, size, weight = 600) => { g.font = `${weight} ${size}px ${FONT}`; };
@@ -120,6 +120,15 @@ const area = (g, colour, points) => {
   g.fill();
 };
 
+function train(g, colour) {
+  round(g, colour, -24, -24, 48, 48, 5);
+  round(g, WHITE, -12.5, -19, 25, 28, 6);
+  round(g, colour, -8.6, -13, 17.2, 10, 2);
+  for (const x of [-6.6, 6.6]) dot(g, colour, x, 3.4, 2.5);
+  for (const k of [-1, 1]) area(g, WHITE, [[k * 5, 11], [k * 9, 11], [k * 15, 20], [k * 10.6, 20]]);
+  fill(g, WHITE, -10, 13.6, 20, 2.8);
+}
+
 const ICONS = {
   wheelchair(g) {
     round(g, '#1d5fb4', -24, -24, 48, 48, 5);
@@ -140,14 +149,16 @@ const ICONS = {
     fill(g, WHITE, 8.2, 6, 2.8, 11.6);
     fill(g, WHITE, 12, 6, 2.8, 11.6);
   },
-  // The front of a train on its rails
-  train(g) {
-    round(g, LIGHT, -24, -24, 48, 48, 5);
-    round(g, WHITE, -12.5, -19, 25, 28, 6);
-    round(g, LIGHT, -8.6, -13, 17.2, 10, 2);
-    for (const x of [-6.6, 6.6]) dot(g, LIGHT, x, 3.4, 2.5);
-    for (const k of [-1, 1]) area(g, WHITE, [[k * 5, 11], [k * 9, 11], [k * 15, 20], [k * 10.6, 20]]);
-    fill(g, WHITE, -10, 13.6, 20, 2.8);
+  // The front of a train on its rails, on the light green of the MRT and on the orange of the LRT
+  train: (g) => train(g, LIGHT),
+  lrt: (g) => train(g, ORANGE),
+  // The front of a bus
+  bus(g) {
+    round(g, INK, -19, -20, 38, 34, 6);
+    round(g, WHITE, -14.4, -13, 28.8, 14, 2);
+    fill(g, WHITE, -8, -17.6, 16, 2.4);
+    for (const x of [-12.4, 12.4]) dot(g, WHITE, x, 7.4, 2.7);
+    for (const x of [-16, 9]) round(g, INK, x, 12, 7, 8, 1.6);
   },
   // A cabin with people in it, and arrows up and down
   lift(g) {
@@ -221,7 +232,7 @@ function letters(g, rows, h) {
 }
 
 // rows: [{ way: 'up', 'down', 'left', 'right', 'upleft', 'upright', 'aheadleft', 'aheadright', 'backleft', 'backright' or null, text: 'Keluar',
-// sub: 'Way Out' (English words), at: 'Kajang' (the name of a place), mark: 'KG' or null, icon: 'toilet', 'lift', 'wheelchair' or null, end: 'KG',
+// sub: 'Way Out' (English words), at: 'Kajang' (the name of a place), mark: 'KG' or null, icon: 'toilet', 'lift', 'wheelchair', 'train', 'lrt', 'bus' or null, end: 'KG',
 // 'train' or null (a small mark at the end of the row) }, ...]. {} is an empty row: the real signs have some too. { at } alone carries on the row
 // above it: one more place there.
 export function plate(rows, { w, h }) {

@@ -178,6 +178,24 @@ test('a ticket gate is open in its middle, below its arch: one looks through it 
   for (const [x, y] of [[0, 0.94], [0, 0.12], [-0.45, 0.5], [0.45, 0.5], [0.07, 0.5], [-0.07, 0.5]]) assert.ok(!through(x, y), `not ${y} m over the floor, ${x} m from its middle`);
 });
 
+test('a row of gates can also stand along the hall: the same row, turned by a quarter', () => {
+  const at = 7.4;
+  for (const { v0, v1, wide } of ROWS.slice(0, 5)) {
+    const across = { u: 0, v0, v1, wide }, along = { v: at, u0: v0, u1: v1, wide: wide?.map((end) => end.replace('v', 'u')) }, { posts, lanes } = things.lanesOf(across);
+    for (const plain of [false, true]) {
+      const [a, b] = [across, along].map((row) => put((t) => things.gateRow(t, F, row), { plain })), { solids } = b;
+      // What lies `m` metres before the row and s metres along it in the first one lies there in the other one too.
+      const key = (s, y, m) => [s, y, m].map((n) => (n + 1e-7).toFixed(2)).join(' '), seen = (list) => new Set(list);
+      const first = seen(pieces(a).flatMap(({ p }) => p.map(([u, y, v]) => key(v, y, u)))), other = seen(pieces(b).flatMap(({ p }) => p.map(([u, y, v]) => key(u, y, at - v))));
+      assert.equal(count(a), count(b));
+      assert.deepEqual([...other].filter((k) => !first.has(k)), [], 'it stands elsewhere');
+      for (const { v: s } of lanes) for (const k of [-1, 1]) assert.equal(solids.sweep(s, F + 1, at - k * 2.25, s, F + 1, at + k * 2.25, 0.3), 1, `the lane at ${s.toFixed(2)}`);
+      for (const s of posts) assert.ok(solids.sweep(s, F + 1, at - 2.25, s, F + 1, at + 2.25, 0.3) < 0.4, `through the machine at ${s.toFixed(2)}`);
+      assert.equal(b.pictures.length, a.pictures.length, 'the sign of the wide lane');
+    }
+  }
+});
+
 test('the arch of a ticket gate is round, not made of flat pieces: where two of them meet, both look the same way', () => {
   const { posts } = things.lanesOf(ROWS[1]);
   for (const plain of [false, true]) {

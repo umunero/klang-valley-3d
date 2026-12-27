@@ -26,6 +26,7 @@
 //   others: { lines, title, text } of those lines, as the signs name them: one more row on every sign on the way there
 
 import { FLOOR, GATE, LANE, OUT, RUN, STAIR, STEPS, UPPER, WELL, exitShape, galleriesOf, gateRow, toWorld } from '../../../shared/station.js';
+import { areas, between, boxOf, endsOf, lanesIn, spotAt } from '../../stations/hall/lines.js';
 import { planOf, views } from '../turns.js';
 import { APART, Corridor } from './corridor.js';
 
@@ -127,39 +128,35 @@ function wallsOf(rooms) {
   return out;
 }
 
-// Do these gates stand where two rooms meet?
-const between = (g, r, q) => Math.abs(g.u - Math.max(r[0], q[0])) < 1 && g.v0 < Math.min(r[3], q[3]) && g.v1 > Math.max(r[2], q[2]);
 const holds = ([u0, u1, v0, v1], u, v) => u > u0 && u < u1 && v > v0 && v < v1;
 // The number of the room from which an exit or a passage leads away.
 const roomAt = ({ rooms }, { at: [u, v], dir: [du, dv] }) => rooms.findIndex((r) => holds(r, u - du * 0.1, v - dv * 0.1));
 
 // Which rooms lie outside the gates: all one cannot get to from over the platform without passing a row of them.
-function outside({ rooms, gates = [] }) {
-  const paid = rooms.map((r) => holds(r, 0, 0)), meet = (r, q) => {
-    const du = Math.min(r[1], q[1]) - Math.max(r[0], q[0]), dv = Math.min(r[3], q[3]) - Math.max(r[2], q[2]);
-    return Math.min(du, dv) > -0.01 && Math.max(du, dv) > 1 && !(du < 0.01 && gates.some((g) => between(g, r, q)));
-  };
-  for (let n = 1; n < rooms.length; n++) rooms.forEach((r, i) => (paid[i] ||= rooms.some((q, k) => paid[k] && meet(r, q))));
-  return paid.map((is) => !is);
+function outside(hall) {
+  const all = areas(hall), paid = all[hall.rooms.findIndex((r) => holds(r, 0, 0))];
+  return all.map((n) => n !== paid);
 }
 
 function hallBelow({ place: { hall }, stations: [st], mid, points, links, parts, goals, legs }) {
-  const unpaid = outside(hall), { rooms, names = [], gates = [], exits, corners = [], posts = [] } = hall, { foot, head, half } = WELL, spots = [['w1', points.w1], ['e1', points.e1], ['c0-', points['c0-']]];
+  const unpaid = outside(hall), { rooms, names = [], gates = [], fences = [], exits, corners = [], posts = [] } = hall, lines = [...gates, ...fences], { foot, head, half } = WELL, spots = [['w1', points.w1], ['e1', points.e1], ['c0-', points['c0-']]];
   const add = (id, u, v) => { points[id] = [0, u, v, mid]; spots.push([id, points[id]]); };
-  const boxes = [...SIDES.map(([, s]) => [...order(s * head, s * foot), -half, half]), ...posts.map(([u, v, a, c = a]) => [u - a, u + a, v - c, v + c]), ...wallsOf(rooms)];
+  const boxes = [...SIDES.map(([, s]) => [...order(s * head, s * foot), -half, half]), ...posts.map(([u, v, a, c = a]) => [u - a, u + a, v - c, v + c]), ...fences.map(boxOf), ...wallsOf(rooms)];
   corners.forEach(([u, v], i) => add(`h${i}`, u, v));
   // Around the openings over the escalators
   for (const [id, s] of SIDES) for (const [n, u] of [[1, head - FRONT], [2, foot + CORNER]]) for (const k of [-1, 1]) add(`${id}w${n}${k < 0 ? '-' : '+'}`, s * u, k * (half + CORNER));
-  gates.forEach(({ u, v0, v1, shut = 0 }, n) => {
-    const row = gateRow({ v0, v1 });
-    for (const v of row.posts) boxes.push([u - GATE.long, u + GATE.long, v - GATE.half, v + GATE.half]);
-    if (shut) for (const [a, c] of [[v0, v0 + shut], [v1 - shut, v1]]) boxes.push([u - GATE.long, u + GATE.long, a, c]);
-    for (const [i, v] of row.lanes.entries()) for (const k of [-1, 1]) if (v > v0 + shut + 0.3 && v < v1 - shut - 0.3) add(`g${n}${i}${k < 0 ? '-' : '+'}`, u + k * (GATE.long + CORNER), v);
+  gates.forEach((g, n) => {
+    const { shut = 0 } = g, [from, to] = endsOf(g), { posts: machines, lanes } = lanesIn(g);
+    // What stands in the row from a to c along it
+    const box = (a, c) => { const [p, q] = [spotAt(g, a, -GATE.long), spotAt(g, c, GATE.long)]; boxes.push([p[0], q[0], p[1], q[1]]); };
+    for (const s of machines) box(s - GATE.half, s + GATE.half);
+    if (shut) for (const [a, c] of [[from, from + shut], [to - shut, to]]) box(a, c);
+    for (const [i, s] of lanes.entries()) for (const k of [-1, 1]) if (s > from + shut + 0.3 && s < to - shut - 0.3) add(`g${n}${i}${k < 0 ? '-' : '+'}`, ...spotAt(g, s, k * (GATE.long + CORNER)));
   });
-  // Where two rooms meet and no gates stand, on both sides of that opening
+  // Where two rooms meet and neither gates nor a fence stand, on both sides of that opening
   rooms.forEach((r, i) => rooms.slice(0, i).forEach((q, k) => {
     const [u0, u1, v0, v1] = [Math.max(r[0], q[0]), Math.min(r[1], q[1]), Math.max(r[2], q[2]), Math.min(r[3], q[3])];
-    if (u1 - u0 < -0.01 || v1 - v0 < -0.01 || (u1 - u0 < 0.01 && gates.some((g) => between(g, r, q)))) return;
+    if (u1 - u0 < -0.01 || v1 - v0 < -0.01 || lines.some((g) => between(g, r, q))) return;
     if (u1 - u0 < 0.01 && v1 - v0 > 1) for (const s of [-1, 1]) add(`r${k}${i}${s < 0 ? '-' : '+'}`, u0 + s, middle(v0, v1));
     else if (v1 - v0 < 0.01 && u1 - u0 > 1) for (const s of [-1, 1]) add(`r${k}${i}${s < 0 ? '-' : '+'}`, middle(u0, u1), v0 + s);
   }));

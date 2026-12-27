@@ -1,173 +1,110 @@
-// The ticket hall of the MRT station Maluri (KG22): a hall over the island platform with gates at both ends, free halls with the ways to A,
-// AEON and B in the north-west and to D in the south-east, and the arm to Entrance C, where the long escalator to the LRT begins. Looked at in
-// photos of Wikimedia Commons (25 December 2026, docs/places/maluri.md): white panelled walls, a dark brown ceiling with long white lamps,
-// black polished floor between the gates, columns with thin green, yellow and blue stripes, and groups of mosaic panels (yellow, blue, green
-// and white squares) on the walls. The shape of the rooms is in plan.js. Simplified: the real halls are curved and have shops and a counter.
+// The ticket hall of the MRT station Maluri (KG22) as it is in real life: a wide low hall under Jalan Cheras, with a pale floor, white walls, a dark
+// ceiling with long white lamps across, and columns with a stripe of green, ochre or lime glass. In the north a short row of gates stands beside a
+// white counter with a round corner; behind them are three ticket machines, the corridor to Pintu A and AEON, and the way to Pintu B. A fence of
+// glass parts the hall over the platform from a free aisle along a wall of coloured tiles; it leads to Pintu D, which has a row of gates of its own.
+// In the south-west the way to the LRT begins. Built from photos (27 December 2026), see docs/places/maluri.md.
+// The shape is in plan.js, the signs and pictures in hallboards.js, what only this hall has in hallthings.js.
 
 import { KIND } from '../../world/build.js';
-import { sides } from '../parts.js';
-import { onWall, patch, rect } from '../pasarseni/hall.js';
-import { PLAN } from './plan.js';
+import { column, doors, fireBox, gateRow, hanging, machines } from '../hall/fittings.js';
+import { strips } from '../hall/strips.js';
+import { darkPane, exitLamp, flag, gadget, leaf, totem } from '../hall/wallside.js';
+import { onWall } from '../pasarseni/hall.js';
+import { MOSAIC, SIGN, SIGNS } from './hallboards.js';
+import { PANELS, bands, counter, glassFence, greyWall, lamps, lift, mall, plaque, screen, stand } from './hallthings.js';
+import { AEON, COLUMN, COLUMNS, CORRIDOR, COUNTER, LIFT, MACHINES, MAPS, OFFICE, PLAN, STAND } from './plan.js';
 
-const NIGHT = '#15181d', WHITE = '#f1f1ee', GREEN = '#1c9b4a', YELLOW = '#f2b705';
-const SQUARES = ['#f2c230', '#2f6fd0', '#2fa05a', '#f4f4f0', '#d9d9d4', '#f2c230', '#2f6fd0'];
+export { boards } from './hallboards.js';
 
-// wide: so much place there is. A longer text gets smaller letters.
-const words = (g, text, x, y, size, color, align = 'left', weight = 600, wide = Infinity) => {
-  const font = (px) => { g.font = `${weight} ${px}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`; };
-  g.fillStyle = color;
-  font(size);
-  const long = g.measureText(text).width;
-  if (long > wide) font((size * wide) / long);
-  g.textAlign = align;
-  g.textBaseline = 'middle';
-  g.fillText(text, x, y);
-};
+const N = 0, S = Math.PI, E = Math.PI / 2, W = -Math.PI / 2; // the way a thing looks: to the north-north-west, south-south-east, AEON, Pintu B
 
-// The sign over the gates: the two platforms, one under the other, in the green of the Kajang Line.
-const platforms = { w: 600, h: 186, paint(g, w, h) {
-  g.fillStyle = WHITE;
-  g.fillRect(0, 0, w, h);
-  g.fillStyle = '#d4d5d2';
-  g.fillRect(0, 0, w, h * 0.04);
-  g.fillRect(0, h * 0.96, w, h * 0.04);
-  [['1', 'Kajang'], ['2', 'Kwasa Damansara']].forEach(([n, to], i) => {
-    const y = h * (0.27 + i * 0.4);
-    g.fillStyle = GREEN;
-    g.fillRect(w * 0.04, y - h * 0.16, w * 0.92, h * 0.32);
-    words(g, `Platform ${n}`, w * 0.08, y, h * 0.19, '#ffffff', 'left', 700, w * 0.26);
-    words(g, to, w * 0.38, y, h * 0.19, '#ffffff', 'left', 700, w * 0.46);
-    g.strokeStyle = '#ffffff';
-    g.lineWidth = h * 0.035;
-    const x = w * 0.9;
-    g.beginPath();
-    g.moveTo(x, y - h * 0.1);
-    g.lineTo(x, y + h * 0.1);
-    g.moveTo(x - h * 0.07, y + h * 0.03);
-    g.lineTo(x, y + h * 0.1);
-    g.lineTo(x + h * 0.07, y + h * 0.03);
-    g.stroke();
-  });
-} };
+// From south to north. Of the pairs at u 3.1, 13.6 and 24.1 no photo shows the colour.
+const LIME = 0xa3b32c, GREEN = 0x57a269, OCHRE = 0xb28527, JOINTS = [0.88, 1.58, 2.28]; // and so high the panels of the columns end, as those of the walls
+const STRIPES = [LIME, GREEN, OCHRE, LIME, OCHRE, GREEN, GREEN, OCHRE];
 
-// A way out: the letter (or the word) on yellow, "Keluar Exit", and where it leads.
-const exit = (mark, text, text2) => ({ w: 640, h: 150, paint(g, w, h) {
-  g.fillStyle = WHITE;
-  g.fillRect(0, 0, w, h);
-  g.fillStyle = YELLOW;
-  g.fillRect(w * 0.03, h * 0.14, h * 0.72 * (mark.length > 1 ? 1.45 : 1), h * 0.72);
-  words(g, mark, w * 0.03 + h * 0.36 * (mark.length > 1 ? 1.45 : 1), h * 0.52, h * (mark.length > 1 ? 0.27 : 0.55), NIGHT, 'center', 800);
-  const x = h * 0.9 * (mark.length > 1 ? 1.2 : 1) + w * 0.04;
-  words(g, 'Keluar  Exit', x, h * 0.25, h * 0.2, '#4a4d50', 'left', 500);
-  words(g, text, x, h * 0.5, h * 0.25, NIGHT, 'left', 700, w * 0.97 - x);
-  words(g, text2, x, h * 0.77, h * 0.2, '#4a4d50', 'left', 600);
-} });
-
-// A group of square panels in yellow, blue, green and white, as on the walls of the real hall.
-const mosaic = (w, h) => ({ w, h, paint(g, pw, ph) {
-  const n = 8, s = ph / n;
-  for (let y = 0; y < n; y++) for (let x = 0; x < Math.ceil(pw / s); x++) {
-    g.fillStyle = SQUARES[(x * 5 + y * 3 + ((x * y) % 3)) % SQUARES.length];
-    g.fillRect(x * s, y * s, s - 1.5, s - 1.5);
-  }
-} });
-
-export const boards = {
-  platforms,
-  down12: { lines: [['1', 'Kajang', 'down'], ['2', 'Kwasa Damansara', 'down']], w: 480, h: 150, back: GREEN },
-  pintuA: exit('A', 'Jalan Cheras  Jalan Jejaka', 'Bas  Teksi'),
-  pintuAeon: exit('A2', 'AEON Maluri', 'Underground passage'),
-  pintuB: exit('B', 'Jalan Cheras  Sunway Velocity', 'Bas  Teksi'),
-  pintuD: exit('D', 'Park & Ride  Bus depot', 'Bas  Teksi'),
-  pintuC: exit('C', 'LRT Maluri', 'No ticket needed'),
-  // Hanging signs: for those who walk NW and for those who come back.
-  toNw: { lines: [['A', 'Jalan Cheras  Jalan Jejaka', 'up'], ['A2', 'AEON Maluri', 'right'], ['B', 'Jalan Cheras  Sunway Velocity', 'left']], w: 560, h: 200, back: WHITE, ink: NIGHT },
-  toSe: { lines: [['D', 'Park & Ride  Bus depot', 'up'], ['C', 'LRT Maluri', 'left']], w: 520, h: 150, back: WHITE, ink: NIGHT },
-  toLrt: { lines: [['C', 'LRT Maluri', 'up'], [null, 'Walk about 2 minutes, no ticket needed', 'up']], w: 560, h: 150, back: WHITE, ink: NIGHT },
-  fromLrt: { lines: [[null, 'Platform  Platform', 'down']], w: 400, h: 90, back: WHITE, ink: NIGHT },
-  ticket: { lines: [[null, 'Tiket  Ticket', 'down']], w: 330, h: 90, back: WHITE, ink: NIGHT },
-  ...Object.fromEntries(['A', 'B', 'C', 'D'].map((k) => [`floor${k}`, { text: k, ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 }])),
-  floorA2: { text: 'A2', ink: NIGHT, back: '#f2c417', w: 88, h: 88, weight: 800 },
-  mosaicWide: mosaic(480, 120),
-  mosaicTall: mosaic(180, 270),
-};
-
-const nw = [1, 0], se = [-1, 0];
-const BLACK = 0x1f2226, TILE = 0xd3cbb9;
-
-// A column clothed in white, with a green, yellow and blue stripe on its faces along the hall and a black foot.
-function pillar({ b, wall }, F, R, u, v, lit, plain) {
-  b.use(0xf0f0ed, KIND.panel, { lit }).box(u - 0.35, u + 0.35, F + 0.2, R, v - 0.35, v + 0.35, 'xXYzZ');
-  b.use(0x25282c, KIND.tile, { lit }).box(u - 0.37, u + 0.37, F, F + 0.2, v - 0.37, v + 0.37, 'xXYzZ');
-  if (!plain) {
-    for (const [s, color] of [[-0.1, 0x1c9b4a], [0, 0xe8b21c], [0.1, 0x2f6fd0]]) {
-      b.use(color, KIND.paint, { lit, glow: 0.04 });
-      for (const k of [-1, 1]) b.box(u + k * 0.355 - 0.01, u + k * 0.355 + 0.01, F + 0.2, R, v + s - 0.035, v + s + 0.035, 'xXzZ');
-    }
-  }
-  for (const k of [-0.35, 0.35]) {
-    wall(u - 0.35, v + k, u + 0.35, v + k, F - 0.2, R);
-    wall(u + k, v - 0.35, u + k, v + 0.35, F - 0.2, R);
-  }
-}
-
-// Silver ticket machines with a blue screen, at a wall at v (the room lies to the side of k).
-function machines({ b, wall }, F, v, k, us, lit) {
-  for (const n of us) {
-    const front = v + k * 0.5, [z0, z1] = k > 0 ? [v, front] : [front, v];
-    b.use(0x8d949a, KIND.steel, { lit }).box(n - 0.3, n + 0.3, F, F + 1.75, z0, z1, k > 0 ? 'xXYZ' : 'xXYz');
-    b.use(0x9fd4ff, 0, { glow: 0.7 }).box(n - 0.2, n + 0.2, F + 1.05, F + 1.45, k > 0 ? front : front - 0.01, k > 0 ? front + 0.01 : front, k > 0 ? 'Z' : 'z');
-    wall(n - 0.3, front, n + 0.3, front, F - 0.2, F + 1.8);
-    for (const a of [n - 0.3, n + 0.3]) wall(a, front, a, v, F - 0.2, F + 1.8);
-  }
-}
+const [WEST, SOUTH, NORTH] = [COLUMN.west, COLUMN.east.south, COLUMN.east.north], BESIDE = 0.85; // so far from the middle of a row of columns the lamps begin
+const FIELDS = [
+  // Over the platform: between the columns, with a gap over the escalators, west of them, and over the free aisle
+  [-36, 28, WEST + BESIDE, -1.4], [-36, 28, 1.6, SOUTH - BESIDE], [-36, 28, -11.6, WEST - BESIDE], [-36, 28, SOUTH + BESIDE, 13],
+  // Before the counter, and the north hall
+  [28, 30.4, WEST + BESIDE, NORTH - BESIDE], [30.4, 56, -1.9, NORTH - BESIDE], [36.6, 56, -11.6, WEST - BESIDE], [28, 53.8, NORTH + BESIDE, 17],
+  // The ways out and the arm: across them too, so along the hall where they lead away from it
+  [32.8, 38.2, 17.5, 39.4, true], [38.6, 43.4, -26.8, -12.2, true], [-27.4, -23.1, 13.6, 21.2, true], [-34.9, -30.1, -32.8, -12.2, true], [-57, -36.2, -30, -25],
+];
+// The dark strips for the blind: from the arm to the lift and to the western escalator, from there to the gates, and from the gates to every way out.
+const STRIPS = [
+  [[-31, -31.5], [-31, -2.4], [-6.6, -2.4], [-6.6, -0.6]], [[-31, -2.4], [-31, 0], [-32.9, 0]], [[-27.57, -2.4], [-27.57, 16.6], [-28.7, 16.6]],
+  [[6.6, -0.6], [6.6, -2.4], [23, -2.4], [23, -1.73], [38.6, -1.73], [38.6, -19.3], [44.6, -19.3]], [[32.2, -1.73], [32.2, 33.8], [39.2, 33.8]], [[32.2, 2.3], [54, 2.3]],
+];
 
 export const hall = {
   ...PLAN,
-  look: { floor: TILE, wall: 0xe9e8e4, ceiling: 0x4d413a },
-  boards: [
-    // In the free halls, before the gates: where the ways out lead, and on the back the platforms.
-    { at: [31, 0], dir: nw, board: 'toNw', w: 4.2, h: 1.5, rear: 'platforms' },
-    { at: [-31, 3], dir: se, board: 'toSe', w: 3.9, h: 1.13, rear: 'platforms' },
-    // In the arm: the way to the LRT.
-    { at: [-21, -14], dir: [0, -1], board: 'toLrt', w: 4.2, h: 1.13, rear: 'fromLrt' },
-    { at: [-28.5, -26], dir: se, board: 'toLrt', w: 4.2, h: 1.13, rear: 'fromLrt' },
-    { at: [-46, 4], dir: se, board: 'ticket', w: 2.4, h: 0.65, low: 2.15 },
-  ],
-  marks: [
-    { at: [34, 1], dir: nw, letters: ['floorA'] }, { at: [36, -6], dir: [0, -1], letters: ['floorB'] }, { at: [36, 8], dir: [0, 1], letters: ['floorA2'] },
-    { at: [-33, 4], dir: se, letters: ['floorD'] }, { at: [-23, -17], dir: se, letters: ['floorC'] },
-  ],
-  // The black stone between the gates, the white columns with their stripes, the ticket machines, the mosaic panels.
-  *more(t, { F, R, lit, plain }) {
-    const { b } = t;
+  // The entrance of the mall has colours of its own. In the ways that lead across the hall the lamps lie the other way, and the floor mirrors them.
+  rooms: PLAN.rooms.map((room) => {
+    if (room === AEON) return [...room, { floor: 0x9d9c98, wall: 0xdcc8a8, ceiling: 0xf1efe9, ceilingKind: KIND.paint, across: false }];
+    return room[3] - room[2] > room[1] - room[0] ? [...room, { across: false }] : room;
+  }),
+  look: { floor: 0xc6c0b6, wall: 0xf0f0ec, ceiling: 0x74716d, ceilingKind: KIND.panel, across: true, panels: PANELS },
+  own: ['lamps', 'gates', 'fences'],
+  boards: [], marks: [], // signs like the real ones in place of both
+  *more(t, { F, R, plain }) {
+    yield* lamps(t, R, FIELDS);
+    bands(t, R, [[-36, 28, WEST], [-36, 28, SOUTH], [36, 56, WEST], [28, 56, NORTH]]);
+    for (const row of PLAN.gates) yield* gateRow(t, F, row);
+    // Between the hall inside the gates and what lies outside: a pane from the machine at the end of the row to the counter, and the fence along the free
+    // aisle. The counter closes the rest.
+    const [pane, , ...fences] = PLAN.fences;
+    glassFence(t, F, { ...pane, u0: pane.u0 + 0.74, u1: COUNTER.from + 0.55 });
+    t.wall(pane.u0, pane.v, pane.u1, pane.v, F - 0.3, F + 1.2);
+    for (const line of fences) glassFence(t, F, line);
     yield;
-    // Black polished stone between the gates, with the openings of the two wells left out.
-    const holes = PLAN.wells.map(rect).sort((p, q) => p[0] - q[0]), [W0, W1] = [PLAN.gates[1].u, PLAN.gates[0].u];
-    b.use(BLACK, KIND.tile, { lit });
-    for (const [a, c] of [[W0, holes[0][0]], [holes[0][1], holes[1][0]], [holes[1][1], W1]]) patch(b, F, a, c, -9, 9);
-    for (const [u0, u1, v0, v1] of holes) { patch(b, F, u0, u1, -9, v0); patch(b, F, u0, u1, v1, 9); }
-    for (const g of PLAN.gates) sides(t, F, g, lit);
-    yield;
-    for (const [u, v] of PLAN.posts) pillar(t, F, R, u, v, lit, plain);
-    yield;
-    // Ticket machines against the north wall of the free halls.
-    machines(t, F, 14, -1, [34, 36.1, 38.2], lit);
-    machines(t, F, 9, -1, [-52, -54.1, -56.2], lit);
-    yield;
-    // Mosaic panels on the long walls: two groups in each of the halls.
-    for (const [u0, u1, v, k, name, h] of [[30, 36, -12, 1, 'mosaicWide', 1.5], [50, 56, 14, -1, 'mosaicWide', 1.5], [-6, 2, -9, 1, 'mosaicWide', 1.5], [-6, 2, 9, -1, 'mosaicWide', 1.5],
-      [-56, -50, -3, 1, 'mosaicWide', 1.5], [-52, -38, -33, 1, 'mosaicWide', 1.5]]) {
-      onWall(t, name, u0, u1, F + 1.5, h, v, k);
+    yield* counter(t, F, R, COUNTER);
+    for (const [i, [u, v, pair]] of COLUMNS.entries()) {
+      column(t, F, R, { u, v, long: COLUMN.long * 2, wide: COLUMN.wide * 2, color: STRIPES[pair], joints: JOINTS });
+      if (i % 4 === 3) yield;
     }
-    if (!plain) {
-      onWall(t, 'mosaicTall', 14, 17, F + 1.2, 2.2, 9, -1);
-      onWall(t, 'mosaicTall', -17, -14, F + 1.2, 2.2, -9, 1);
-    }
-    // A band of white light along the long walls, as in the photos: a pale strip high on the wall.
-    if (!plain) {
-      b.use(0xdfe3e4, KIND.panel, { lit });
-      for (const [v, k] of [[-9, 1], [9, -1]]) b.box(-27.9, 27.9, R - 0.5, R - 0.45, v + k * 0.01, v + k * 0.03, k > 0 ? 'xXyYz' : 'xXyYZ');
-    }
+    // The north end: three white panels and three machines in one row of bays, a pair of doors, and the office in the corner.
+    yield* machines(t, F, R, { ...MACHINES, turn: S, kinds: ['panel', 'panel', 'panel', 'ticket', 'ticket', 'ticket'] });
+    doors(t, F, { u: 56, v: 6.9, turn: S, color: 0xeeeeeb });
+    greyWall(t, F, R, [56, 8.3], [56, OFFICE.v0], [-1, 0]);
+    t.b.use(0x9fa2a2, KIND.paint, { lit: 0.84 }).box(OFFICE.u, 56, F, R, OFFICE.v0, OFFICE.v1, 'xz');
+    greyWall(t, F, R, [OFFICE.u, OFFICE.v0], [OFFICE.u, OFFICE.v1], [-1, 0]);
+    greyWall(t, F, R, [OFFICE.u, OFFICE.v0], [56, OFFICE.v0], [0, -1]);
+    for (const v of [13.45, 15.95]) darkPane(t, F, { u: OFFICE.u - 0.03, v, turn: S, w: 2.1, h: 1.05, y: 1.18 });
+    t.wall(OFFICE.u, OFFICE.v0, OFFICE.u, OFFICE.v1, F - 0.5, R);
+    t.wall(OFFICE.u, OFFICE.v0, 56, OFFICE.v0, F - 0.5, R);
+    yield;
+    // The coloured wall beside the free aisle, and grey walls at the south end and around the way to Pintu D
+    for (let u = 28; u > -20; u -= MOSAIC.w) onWall(t, 'hallMosaic', u - MOSAIC.w, u, F + 0.2, R - F - 0.2, 13.4, -1);
+    greyWall(t, F, R, [-36, -12], [-36, 13.4], [1, 0], [[12 - LIFT.half, 12 + LIFT.half]]);
+    greyWall(t, F, R, [-36, 13.4], [-29.5, 13.4], [0, -1]);
+    greyWall(t, F, R, [-29.5, 13.4], [-29.5, 21.4], [1, 0], [[17.4 - 13.4 - 1.45, 17.4 - 13.4 + 1.45]]);
+    greyWall(t, F, R, [-29.5, 21.4], [-21, 21.4], [0, -1]);
+    greyWall(t, F, R, [-21, 21.4], [-21, 13.4], [-1, 0]);
+    yield;
+    // The lifts: to the platforms at the south end, and to the street at Pintu A and Pintu B
+    lift(t, F, R, { u: LIFT.u1, v: 0, turn: N, w: LIFT.half * 2, deep: LIFT.u1 - LIFT.u0 });
+    lift(t, F, R, { u: CORRIDOR[1], v: 29.6, turn: S });
+    lift(t, F, R, { u: 45.5, v: -16.4, turn: S });
+    // On the columns: the screens. Behind the fence: two boards with maps.
+    for (const u of [-28.4, 34.6]) screen(t, F, { u, v: (u < 0 ? WEST : NORTH) - COLUMN.wide, turn: W, name: 'hallTrains' });
+    MAPS.us.forEach((u, i) => totem(t, F, { u, v: MAPS.v, turn: W, name: i ? 'hallLines' : 'hallAround', w: 1.2, high: 2.35 }));
+    stand(t, F, { ...STAND, turn: S, name: 'hallStand' });
+    // The toilets: the sign at the corner of the white wall, and a door round that corner
+    flag(t, F, { u: -28.6, v: -12, turn: E, names: ['hallToilets', 'hallToilets'], y: 2.42, long: 0.62, h: 0.32 });
+    leaf(t, F, { u: -29, v: -15.2, turn: S, w: 0.95, plates: [] });
+    plaque(t, F, { u: -29, v: -15.2, turn: S, y: 2.2, w: 1.1, h: 0.24, name: 'hallToilet' });
+    yield;
+    // Small things on the walls: for the fire service, a bell, the door at the end of the way to B
+    fireBox(t, F, { u: -36, v: 4.6, turn: N });
+    fireBox(t, F, { u: 40, v: 24.4, turn: S });
+    gadget(t, F, { u: COUNTER.from - 0.3, v: COUNTER.wall - 0.28, turn: S, y: 1.27, w: 0.1, h: 0.18, color: 0x2b2023, mark: 0xd0231a });
+    leaf(t, F, { u: 38, v: -27, turn: E, w: 0.95, plates: [[0, 0.4, 1.5, 1.56], [0, 0.4, 1.4, 1.46]] });
+    strips(t, F, STRIPS);
+    yield* mall(t, F, R, AEON, ['hallPoster0', 'hallPoster1', 'hallPoster2']);
+    // The signs, and the green lamps over the ways out
+    for (const { at: [u, v], walks: turn, front, back } of SIGNS) hanging(t, F, R, { u, v, turn, ...SIGN, front, back, rod: 0.055 });
+    yield;
+    for (const [u, v, turn] of [[51, -1, N], [48, 8.6, N], [35.5, 30.5, E], [41, -21.5, W], [-32.5, -24, W], [-14, 9.8, N], [14, 1, N]]) exitLamp(t, F, R, { u, v, turn });
   },
 };

@@ -1,17 +1,20 @@
 {
   "code": "KG22",
   "views": [
-    ["hall, the gates at the end of A, AEON and B", 6.74, 44, 1, 28, 0, 1.4],
-    ["hall, ticket machines", 6.74, 40, 6, 35, 14, 1.5],
-    ["to A and AEON", 6.74, 30, 1, 50, 3, 1.6],
-    ["Pintu B", 6.74, 40, -4, 40, -14, 1.8],
-    ["hall over the platform", 6.74, -22, 4, 20, 0, 1.3],
+    ["the gates in the north, on the way out", 6.74, 20, 0.6, 32, 0.2, 1.4],
+    ["counter, machines and office", 6.74, 31.5, 1, 56, 3, 1.4],
+    ["corridor to Pintu A and AEON", 6.74, 35.5, 13.5, 35.5, 38, 1.6],
+    ["entrance of AEON, Pintu A to the left", 6.74, 35.5, 31, 35.5, 44, 1.5],
+    ["Pintu B", 6.74, 41, -8, 41, -26, 1.6],
+    ["over the platform, up from the escalator", 6.74, 7, 0, -20, 0, 1.3],
+    ["the south end and the way to the LRT", 6.74, -13, -8, -34, -9, 1.4],
+    ["out of the arm into the hall", 6.74, -32.5, -19, -29, 0, 1.4],
+    ["the gates to Pintu D", 6.74, -25.3, -2, -25.3, 12, 1.4],
+    ["the free aisle", 6.74, 26, 9.8, -10, 9.8, 1.4],
+    ["in by Pintu D", 6.74, -25.3, 18.5, -25.3, 0, 1.4],
+    ["the arm to the long escalator", 6.74, -38, -25, -60, -27.5, 1.5],
     ["down to the platform", 6.74, 1, 0, 12, 0, 0.9],
-    ["from the platform to the wing", 6.74, -12, -5, -24, -8, 1.6],
-    ["the arm to the long escalator", 6.74, -31, -26, -60, -27.5, 1.5],
-    ["the gates at the end of D", 6.74, -46, 3, -28, 3, 1.4],
     ["platform", 1.05, 0, 0, 30, 0, 1.4],
-    ["platform, the escalator", 1.05, 26, 1.5, 10, 0, 1.8],
-    ["platform, from its end", 1.05, 50, 2, 0, 0, 1.4]
+    ["platform, the escalator", 1.05, 26, 1.5, 10, 0, 1.8]
   ]
 }
