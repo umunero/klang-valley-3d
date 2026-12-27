@@ -33,11 +33,16 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 
 - **Lesson**: From and To, up to three ways to go, real fares for tokens and cards, ten or so steps to try
   (machine, gates, signs, ride, change, way out). Then the same trip in the 3D city with a guide and tips.
-- **Guide**: leads along streets, footpaths and footbridges, not through houses, to the entrance with the shortest way.
+- **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
 - **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
   ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
   edges between the map tiles.
+- **Nobody walks on water**: one stops at the edge of lakes, pools and rivers, also when one runs or jumps, and can walk on along it. Every street, path and
+  bridge leads over. What is narrower than 4 m, a ditch or a stream, one steps over. Nobody jumps over the rail of a high bridge into the water. Who is
+  in the water can always get out.
+- **A jump to a place** ends as close to it as one can stand and walk away: on the bank and not in the lake or on an island without a bridge, in front of a mall
+  and not in its closed hall.
 - **No other people and no cars**, so that every device has less to do. The owner decided that on 24 December 2026. Their
   code is still there and tested, but it is not loaded: people in the streets, stations and trains, traffic with traffic
   lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
@@ -87,7 +92,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 ## How it was checked
 
 - `npm test`: 1,618 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
-  streets and houses, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
+  streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.
 - **This version, with everything joined** (25 December 2026): on the Surface in hidden Chrome the avatar, all trains from outside and inside, platforms and halls of each line, the
@@ -99,6 +104,18 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 - **The quicker trains and the boards** (in `main` since 25 December, 23:46): on the Surface 55 of 56 pictures of the trains are the same as before, dot by dot, and one dot of the last one differs.
   Drawing is 15 to 19 % faster on "lowest". One can read every board over the platform doors and over the doors to the walks. 864 runs down the stairs of five halls ended where they should;
   before, 324 ended below them.
+- **The edge of the water** (27 December 2026): scripts went over the whole map. None of 10.7 million points on streets, paths and bridges is closed. None of
+  122,000 lines from land into water is open, and along 2,579 km of shore there is no gap of 0.75 m or more. A robot ran and jumped at the water 334,000 times and
+  never got in. 24,000 walks beside houses at the water went through a wall twice, at the same two places as before. Nobody walks or runs into the water from a
+  street or a path over it; with a jump one gets in from 23 of 2,439, all less than 1 m high. From 1,249 places around the 107 stations near water no way of the
+  guide goes through water; before, 59 did. A robot that follows the guide arrives on 485 of 524 ways, before on 480 of 526. In the game itself, on one PC: 199
+  people ran at the lake of KLCC from all sides, others at bends and ends of rivers, and all of them stopped where one sees the edge. The lake, the new stairs of
+  Damai and the rails of the Pintasan Saloma were looked at by day and by night.
+- **Jumping to a place** (27 December 2026): none of 21,000 jumps to places in or near water ends in it. Of the 27,405 places with a name 6 still end where one
+  cannot walk 800 m away. Four of them are far from every street. Before, 3,138 did, because the map leads streets and corridors through malls, car parks and
+  yards. On average one stands 9.7 m from the place, before 9.3 m. To find the spot takes 1.5 ms on one PC, at most some 100 ms. Twelve of these jumps were made
+  in the game itself and looked at from above. The jumps to the 348 exits of the stations and to 19 sights were made there, too, without looking: from
+  everywhere one can walk away.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -131,6 +148,13 @@ The next steps are in [NEXT.md](NEXT.md).
   Mac, Firefox and real phones are still missing, see job 8 in [NEXT.md](NEXT.md). The new trains, stations and the avatar were seen in Chrome only.
 - Nobody has ridden along every line from end to end with all new stations and trains.
 - The colours and shapes were read from photos by eye. Many heights and lengths are guesses, the pages in [places/](places) say which.
+- **Ways that went through a river before:** from the KLCC park to Kampung Baru the guide now walks 2.3 km, because it does not know high bridges with a roof such as
+  the Pintasan Saloma. From the south to Batu 11 Cheras it leads over the motorway, the only bridge that the map has there, and ends some 25 m before the
+  entrance. From two of the 1,249 places it finds no way any more: a river bank near Bukit Dukung and a court between houses at KL Sentral. The stairs of
+  exit A of Damai were turned, because they closed the footbridge over the river; whether the real ones stand like that is not known.
+- **Rails across footpaths:** on the whole map 81 raised footpaths are closed by the rail of another bridge or ramp; before, 283 were. And the guide does not know
+  the rails where raised roads meet: between Kampung Baru and KLCC it leads to one, 900 m north-east of the Petronas Towers (`379, -839`). One can jump over it or
+  walk around its end.
 - At KL Sentral one still jumps to KLIA Transit and to the monorail. The guide does not know the bridges that begin at a door of a ticket hall.
 - **The new inside of the MRT station Bukit Bintang** was looked at in hidden Chrome on the Surface, by day and by night, on "medium" and "lowest", from every escalator and out of a train, and
   somebody followed the guide in by Pintu D, out by Pintu F and out by Pintu C. One picture takes 6 to 9 ms there on "medium" (4 to 5 in the old station), about 2 ms on "lowest" as before.

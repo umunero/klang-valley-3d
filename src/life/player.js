@@ -27,6 +27,8 @@ export class Player {
     this.air = 0;
     this.ground = true;
     this.high = 0; // metres above the ground, after a jump
+    this.aloft = false; // on a high bridge, or in the air above it?
+    this.held = false; // has the water below the bridge stopped the jump at its rail?
     this.up = 0; // how far a pavement lifts the feet above the floor below it
     this.dt = undefined; // the step of the game at this picture, set by the game before it draws (without it the avatar takes the clock)
     // In a train: the nearest point of the rail above, seen from the body (x ahead, z to the right), the nearest strap and the nearest pole. The train code sets them.
@@ -35,7 +37,7 @@ export class Player {
   }
 
   place(x, y, z, turn = this.turn) {
-    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, up: NaN, railX: undefined, railZ: undefined }); // up: not known yet
+    Object.assign(this, { x, y, z, turn, vx: 0, vy: 0, vz: 0, ground: true, aloft: false, up: NaN, railX: undefined, railZ: undefined }); // up: not known yet
     this.avatar?.reset();
   }
 
@@ -58,20 +60,26 @@ export class Player {
     if (jump && this.ground) {
       this.vy = 5.1;
       this.ground = false;
+      this.held = this.aloft && solids.wet(this.x, this.z);
     }
     if (this.ground && this.up) this.y -= this.up; // down to the floor, for as long as the feet look for it
+    // Above the water nobody jumps over the rail of a bridge: it counts from the floor on.
+    const low = !this.ground && this.held ? this.y - this.high : this.y;
     // Small steps, so nobody runs through a thin wall.
     const steps = Math.max(1, Math.ceil((Math.hypot(this.vx, this.vz) * dt) / 0.22));
     for (let i = 0; i < steps; i++) {
       const nx = this.x + (this.vx * dt) / steps, nz = this.z + (this.vz * dt) / steps;
-      const p = solids.push(nx, nz, RADIUS, this.y + 0.45, this.y + TALL);
+      const p = solids.push(nx, nz, RADIUS, low + 0.45, this.y + TALL, this);
       const at = limit ? limit(p.x, p.z, this) : p;
       const f = solids.floor(at.x, at.z, this.y, this.ground ? 0.55 : 0.3);
       if (f === -Infinity && this.ground) continue; // nothing to stand on there
+      // nor in the water below a bridge. And nobody flies over the edge of the water, as through a gap between two bridges
+      if ((this.aloft || (!this.ground && solids.dry(this.x, this.z, at.x, at.z) < 1)) && solids.sinks(at.x, at.z, f)) continue;
+      this.aloft = solids.aloft(at.x, at.z, f);
       this.x = at.x;
       this.z = at.z;
       if (this.ground) {
-        if (f < this.y - 0.7) this.ground = false; // walked off an edge
+        if (f < this.y - 0.7) this.ground = this.held = false; // walked off an edge
         else this.y = f;
       }
     }

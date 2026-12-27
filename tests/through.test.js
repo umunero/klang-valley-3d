@@ -11,7 +11,7 @@ import { beyond, rimOf } from '../src/world/tile.js';
 const OX = 3000, OZ = -2000, GROUND = 40, H = 20;
 const land = { at: (x) => GROUND + (x - OX - 100) * 0.02 }; // it rises to the east
 const block = (x0, z0, x1, z1, more = {}) => ({ style: STYLE.office, pitched: false, h: H, min: 0, rings: [Float32Array.of(x0, z0, x1, z0, x1, z1, x0, z1)], ...more });
-const tile = (...buildings) => ({ tx: 3, tz: -2, ox: OX, oz: OZ, buildings, roads: [], areas: [], columns: [] });
+const tile = (...buildings) => ({ tx: 3, tz: -2, ox: OX, oz: OZ, buildings, roads: [], areas: [], rivers: [], columns: [] });
 const cut = (t, ...ways) => mend(t, [{ through: ways.map(([x0, z0, x1, z1, ...rest]) => [x0 + OX, z0 + OZ, x1 + OX, z1 + OZ, ...rest]) }]);
 
 const within = (ring, x, z) => {

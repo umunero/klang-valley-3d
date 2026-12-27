@@ -450,8 +450,8 @@ export class Guide {
   // Can they walk straight to a point, or at least so many metres towards it?
   free(p, metres) {
     const { player: { x, y, z }, world: { solids } } = this.game, k = Math.min(1, metres / (this.away(p) || 1)), x1 = x + (p.x - x) * k, y1 = y + (p.y - y) * k, z1 = z + (p.z - z) * k;
-    // Some walls end below the chest, others begin above the knees.
-    return solids.sweep(x, y + 0.6, z, x1, y1 + 0.6, z1, 0.3) === 1 && solids.sweep(x, y + 1.5, z, x1, y1 + 1.5, z1, 0.3) === 1;
+    // Not over the water. Some walls end below the chest, others begin above the knees.
+    return solids.dry(x, z, x1, z1) === 1 && solids.sweep(x, y + 0.6, z, x1, y1 + 0.6, z1, 0.3) === 1 && solids.sweep(x, y + 1.5, z, x1, y1 + 1.5, z1, 0.3) === 1;
   }
 
   // The stop of a waiting leg at its station, for each line that will do. Asked at every picture, so it is only looked
