@@ -60,8 +60,8 @@ the exact places of stairs are estimates, too.
 
 ## Good to know
 
-- The game is not an app of Rapid KL. Fares and times can change: check [myrapid.com.my] before you travel.
-- The trains in the game keep the real distances between trains, but not the real clock times.
+- Klang Valley 3D is not an app of Rapid KL. Fares and times can change: check [myrapid.com.my] before you travel.
+- The trains in Klang Valley 3D keep the real distances between trains, but not the real clock times.
 
 ## Sources
 

@@ -68,7 +68,7 @@ export class Start {
     this.node = el('div.kv-start', { role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'kv-title' },
       el('div.kv-start-inner',
         el('h1.kv-title', { id: 'kv-title' }, 'Klang Valley 3D'),
-        el('p.kv-lead', 'Learn to travel with Rapid KL, then walk and ride through the real city.'),
+        el('p.kv-lead', 'See the Klang Valley by public transport: learn a trip, then ride it in 3D.'),
         el('section.kv-start-part', { 'aria-labelledby': 'kv-learn-title' },
           el('h2.kv-start-head', { id: 'kv-learn-title' }, 'Learn a trip by train'),
           ...this.fields.map((f) => f.node),
@@ -202,7 +202,7 @@ export class Start {
   // Not even the train network could be loaded.
   failed(err) {
     console.error(err);
-    this.flat({ why: 'The game could not be loaded. Check your connection.', again: 'Try again' });
+    this.flat({ why: 'Klang Valley 3D could not be loaded. Check your connection.', again: 'Try again' });
   }
 
   choose(place) {

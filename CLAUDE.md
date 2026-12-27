@@ -1,6 +1,6 @@
 # Klang Valley 3D
 
-A browser game: learn to travel with Rapid KL, then walk and ride trains through the real Klang Valley. three.js,
+An introduction to the Klang Valley for travellers, by public transport: learn a trip with Rapid KL, then walk and ride it in 3D. three.js,
 plain JavaScript modules, Vite. No framework, no TypeScript.
 
 - What it can do and how to start it: [README.md](README.md)
@@ -9,6 +9,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 
 ## What the owner wants
 
+- Do not call it a "game" where travellers can read it (28 December 2026): it introduces the Klang Valley by public transport. Say "Klang Valley 3D".
+  Names in the code (`game`, `src/game.js`) and older notes keep the word.
 - Walk around like in GTA, and ride the LRT, MRT, KL Monorail and KLIA Transit. **No KTM.**
 - As realistic as possible: stations are underground, raised or on the ground as in real life; travel times and fares are the
   real ones, with sources in [docs/how-to-travel.md](docs/how-to-travel.md) and [docs/travel-times.md](docs/travel-times.md).

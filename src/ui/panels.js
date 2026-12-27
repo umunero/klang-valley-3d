@@ -78,7 +78,7 @@ export function settingsScreen(ui) {
 
   const sheet = ui.sheet('Settings',
     group('Time of day', time.node, times),
-    group('Picture quality', quality.node, el('p.kv-credit', 'Changing this reloads the page. Automatic also adjusts itself while you play, so that it stays smooth.'), using, reload, check,
+    group('Picture quality', quality.node, el('p.kv-credit', 'Changing this reloads the page. Automatic also adjusts itself on the way, so that it stays smooth.'), using, reload, check,
       el('div.kv-set-line', el('span', 'Save battery (30 pictures a second)'), calm.node)),
     group('Sound', el('div.kv-set-line', el('span', 'Sounds'), sounds.node), el('div.kv-set-line', el('span', 'Volume'), volume.node),
       el('div.kv-set-line', el('span', 'Announcements'), voice.node)),
