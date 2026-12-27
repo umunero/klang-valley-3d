@@ -265,7 +265,7 @@ export class Stations {
     }
     // Beyond the ends of the platforms a longer hall has nothing over it: it gets a flat roof.
     if (L.raised) {
-      for (const [from, to] of [[L.hall.u0, -L.long], [L.long, L.hall.u1]]) {
+      for (const [from, to] of [[L.hall.u0 + 0.012, -L.long], [L.long, L.hall.u1 - 0.012]]) { // a little short of the end walls, or they flicker
         if (to - from > 0.05) b.use(C.roof, KIND.ribs, { night: 0.08 }).box(from, to, -1.8, -1.62, L.v0, L.v1, 'xXYzZ');
       }
     }

@@ -133,6 +133,25 @@ one, for a station that only adds something to it.
 **The look of a line**: stations without a file here get it from [lines/](lines/README.md). The keys for the ticket hall and the platforms
 above the ground stand there (`inside`, `platform`, `signs`). They work in the file of a station too.
 
+**A longer ticket hall for a raised station.** The usual one is 42 m long (21 m to each side of the middle). Abdullah Hukum's is 95 m,
+like the real one: `abdullahhukum.js` is the example. It takes two things:
+
+1. In `SITES`, its length, by the code of the station: `halls: { KJ17: [-47.5, 47.5] }`, from where to where along the platforms, in
+   metres from the middle. The two ends need not be alike. By the code, so that a file with a station below ground too (with `hall`, above)
+   can have one for each. Everything that is usual grows with it: floor, walls, windows, ceiling, lamps, posters at the ends, the guide,
+   the camera, the exits and the galleries (which begin at the new ends). Beyond the ends of the platforms the hall gets a flat roof.
+2. In the file, what stands in it, as `inside` (see [lines/](lines/README.md)). In a long hall that is needed, or it is a long empty room:
+   for example `more: together(shops, columns({ color: 0xb8282c }), guide())`, in this order, so that the columns keep clear of what
+   stands there and the strips go around both. `t.stand(…)` for whatever people walk around.
+
+Also look at: the map's columns of the viaducts and flyovers, which kept clear of the short hall only (`columns` in `SITES` takes one
+away; the test in `tests/abdullahhukum.test.js` shows how to find them), an own `shell.deck` (it must go from `L.hall.u0` to `L.hall.u1`,
+and its front may have to grow too), and the exits. A door in the side wall reaches to 1.7 m from the end; its ticket machines then stand
+on the other side of it, if they would stick out. **Not made:** a door to a bridge in an end wall (`doors` are in the side walls only; an
+exit beyond the end gets a gallery), a floor at another height than the usual one, and a second hall. `L.hall.u` is still there, the
+farther of the two ends: pieces that are written for the usual hall (`lines/ampang.js`, `lines/monorail.js`, `transit/walks/`) take it, so
+use `u0` and `u1` in new code, and look at those before a station that they draw gets a hall of its own.
+
 **Exits of raised stations** in `SITES`: `{ name, u, side, out, dir }`. `u` is along the platform, `side` 1 or -1 across it. The
 bridge goes `out` metres before the stairs begin; they lead along the platform (`dir` 1 or -1) or straight on (0).
 

@@ -111,7 +111,7 @@ export const shell = {
         const face = (y0, y1) => {
           const q = [[a, y0, at], [c, y0, at], [c, y1, at], [a, y1, at]];
           flat(b, q, to);
-          if (beyond) flat(b, q, [0, 0, -S.k]);
+          if (beyond) flat(b, q.map(([x, y, z]) => [x, y, z - S.k * 0.012]), [0, 0, -S.k]); // behind the face of the blue posts, or they flicker
         };
         if (white) face(low, high);
         else if (n % 4 === 1) {
@@ -131,8 +131,9 @@ export const shell = {
       }
       b.use(BLUE, KIND.paint, { night: 0.4 }).box(U0 - 0.14, U1 + 0.14, high - 0.06, high + 0.04, at - (S.k > 0 ? 0 : 0.22), at + (S.k > 0 ? 0.22 : 0), 'xXyYzZ');
       // The two ends of the building, from the outer edge to the edge of the platform: the tracks between stay open.
-      for (const [e, out] of [[U0, -1], [U1, 1]]) {
-        if (Math.abs(e) <= L.long) continue;
+      for (const [end, out] of [[U0, -1], [U1, 1]]) {
+        if (Math.abs(end) <= L.long) continue;
+        const e = end + out * 0.012; // just outside the end of the hall and its roof
         const q = [[e, low, at], [e, low, S.edge], [e, high, S.edge], [e, high, at]];
         b.use(CREAM, KIND.paint, { night: 0.4, lit: 0.04 });
         flat(b, q, [out, 0, 0]);
