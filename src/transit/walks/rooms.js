@@ -24,7 +24,10 @@ const KERB = 1.1; // the low wall where stairs come up out of the ground
 const SHADE = 0.18;
 
 const deep = (leg) => leg.deep && leg.top === undefined;
-const looks = (passage) => passage.stations.map((st) => ownOf(st)?.file.walk).find(Boolean) ?? {};
+// The looks of its pieces, from the files of all its stations
+const looks = (passage) => ({ legs: Object.assign({}, ...passage.stations.map((st) => ownOf(st)?.file.walk?.legs)) });
+// The pieces that lead to a raised station, and those of every way
+const legsTo = (passage, st) => passage.plan.ways.find((way) => way.st === st)?.legs ?? [];
 const look = (own, leg) => ({ floor: C.floor, wall: C.white, ceiling: C.ceil, ...(deep(leg) ? {} : { windows: [1, 2.5] }), ...own.legs?.[leg.id] });
 const height = ({ y, y2, long }, u) => y + ((y2 - y) * u) / long;
 const panesOf = ({ windows, only = 0 }, side) => (only && side !== only ? null : windows ?? null); // the windows on one side of a level piece
@@ -93,19 +96,21 @@ function joint(t, b, g, before, after, own) {
 
 // Everything below the street, as a part of the lower station.
 export function* below(t, passage) {
-  const { b, g } = t, { legs, hall } = passage.plan, own = looks(passage), keep = [b.move, g.move];
-  for (const [i, leg] of legs.entries()) {
-    if (!leg.deep) continue;
-    yield* piece(t, b, g, leg, own, { to: leg.top });
-    if (legs[i + 1]?.deep) joint(t, b, g, leg, legs[i + 1], own);
-    yield;
-  }
-  // The ticket hall is higher than the passage that begins there.
-  const [{ frame, half, y, high }] = legs, p = sheet(t, b, g, frame);
-  if (hall.high > high) {
-    b.use(look(own, legs[0]).wall, KIND.panel, { lit: LIT }).face([[0, y + high, -half], [0, y + high, half], [0, y + hall.high, half], [0, y + hall.high, -half]]);
-    p.wall(0, -half, 0, half, y + high, y + hall.high);
-    p.lintel(0, -half, 0, half, y + high);
+  const { b, g } = t, { ways, hall } = passage.plan, own = looks(passage), keep = [b.move, g.move];
+  for (const { legs } of ways) {
+    for (const [i, leg] of legs.entries()) {
+      if (!leg.deep) continue;
+      yield* piece(t, b, g, leg, own, { to: leg.top });
+      if (legs[i + 1]?.deep) joint(t, b, g, leg, legs[i + 1], own);
+      yield;
+    }
+    // The ticket hall is higher than the passage that begins there.
+    const [{ frame, half, y, high }] = legs, p = sheet(t, b, g, frame);
+    if (hall.high > high) {
+      b.use(look(own, legs[0]).wall, KIND.panel, { lit: LIT }).face([[0, y + high, -half], [0, y + high, half], [0, y + hall.high, half], [0, y + hall.high, -half]]);
+      p.wall(0, -half, 0, half, y + high, y + hall.high);
+      p.lintel(0, -half, 0, half, y + high);
+    }
   }
   boards(t, b, g, passage, true);
   [b.move, g.move] = keep;
@@ -113,7 +118,7 @@ export function* below(t, passage) {
 
 // What lies above the ground, as a part of the raised station.
 export function* above(t, b, g, passage, ground) {
-  const { legs } = passage.plan, own = looks(passage), keep = g.move;
+  const { st } = t.s, legs = legsTo(passage, st), own = looks(passage), keep = g.move;
   b.always = 0.6;
   for (const [i, leg] of legs.entries()) {
     if (deep(leg)) continue;
@@ -121,7 +126,7 @@ export function* above(t, b, g, passage, ground) {
     if (legs[i + 1]) joint(t, b, g, leg, legs[i + 1], own);
     yield;
   }
-  boards(t, b, g, passage, false);
+  boards(t, b, g, passage, false, st);
   g.move = keep;
 }
 
@@ -140,9 +145,8 @@ function gap({ frame, half, high, long, ...leg }, ground) {
 
 // Openings in the ground where stairs come up, and no trees in the way of what stands above it.
 export function prepare(all, s, passage) {
-  if (s.st !== passage.stations[1]) return;
   const { terrain } = all.world;
-  for (const leg of passage.plan.legs) {
+  for (const leg of legsTo(passage, s.st)) {
     if (deep(leg)) continue;
     let from = 0;
     if (leg.deep) {
@@ -228,7 +232,7 @@ function slope({ b }, leg, q, ground) {
 // What is seen of it from the street.
 export function* shell(b, s, passage, ground, tools = {}) {
   const own = looks(passage), { g = {} } = tools, keep = [b.move, g.move];
-  for (const leg of passage.plan.legs) {
+  for (const leg of legsTo(passage, s.st)) {
     if (deep(leg)) continue;
     const q = look(own, leg), t = sheet({ s, walls: [], thins: [], floors: [], over: [], ...tools }, b, g, leg.frame);
     t.usual = function* () { (leg.stairs ? slope : hull)(t, leg, q, ground); };
@@ -240,8 +244,8 @@ export function* shell(b, s, passage, ground, tools = {}) {
 
 // Walls that people in the street bump into, wherever nobody can walk below it.
 export function outline(t, passage, ground) {
-  const { legs } = passage.plan, own = looks(passage);
-  for (const leg of legs) {
+  const own = looks(passage);
+  for (const leg of legsTo(passage, t.s.st)) {
     if (deep(leg) || look(own, leg).outline === false) continue;
     const { frame, half, high, long } = leg, p = sheet(t, { move: null }, { move: null }, frame), w = half + WALL, n = Math.max(1, Math.ceil(long / 3));
     for (let i = 1; i <= n; i++) {

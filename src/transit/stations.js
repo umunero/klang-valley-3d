@@ -121,7 +121,7 @@ export class Stations {
     s.r = r;
     s.rooms = new Rooms([st], roomsOf(s));
     if (s.passage?.stations[1]) { // of a way through a single station nothing is drawn: it builds its rooms itself
-      if (st.kind !== 'under') s.passage.around = [...s.passage.parts, ...waysOut(s, s.passage.stations.indexOf(st))];
+      if (st.kind !== 'under') s.passage.beside(st, waysOut(s, s.passage.stations.indexOf(st)));
       drawn(s.passage).prepare(this, s, s.passage);
     }
     return s;
@@ -304,7 +304,7 @@ export class Stations {
     } else {
       yield* platformInside(tools);
       yield* hallInside(tools);
-      if (s.passage && s.stands.length) s.passage.furnish(s.stands);
+      if (s.passage && s.stands.length) s.passage.furnish(st, s.stands);
       if (st.sunken) cutWalls(null, s, tools.wall);
       for (const e of s.exits) {
         yield;
@@ -352,7 +352,7 @@ export class Stations {
   // The rooms of a way on foot to another station: what is below the ground belongs to the lower one.
   *wayOnFoot(s, tools) {
     const under = s.kind === 'under', group = under ? this.deep : this.open, { passage } = s;
-    const mine = passage.signs.filter((q) => !!passage.parts.find((p) => p.id === q.part).deep === under);
+    const mine = passage.signs.filter((q) => { const p = passage.parts.find((o) => o.id === q.part); return !!p.deep === under && (under || passage.raised(p) === s.st); });
     const { map, part } = passageSigns(mine, passage.plan.boards, this.network.lines);
     s.inner.boards = signMaterial(map);
     // own: the boards of the station's file, for what it puts there itself
@@ -1579,7 +1579,7 @@ function* hallInside(t) {
   });
   // Outer walls: a low solid part, glass above, and doorways to the walkways.
   const all = [...s.exits, ...(s.own?.file.doors ?? [])], ways = all.filter((e) => !e.shape?.gallery); // to the street, and to bridges of its own
-  const { doors: more = [], ends: through = [] } = s.passage?.plan ?? {}; // on the way on foot to another station
+  const { doors: more = [], ends: through = [] } = s.passage?.openings(s.st) ?? {}; // on the way on foot to another station
   const doorsAt = (side) => [...ways.filter((e) => e.side === side).map((e) => [e.u - EXIT / 2, e.u + EXIT / 2]), ...more.filter((d) => d[0] === side).map((d) => d.slice(1))];
   for (const side of [-1, 1]) {
     yield;

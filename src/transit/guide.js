@@ -51,7 +51,7 @@ export class Guide {
   upTo(route) {
     const { legs, to } = route, { network: { stations }, passages } = this.planner, goal = stations[to.station], last = legs.at(-2);
     if (!goal || !last || legs.at(-1).part !== 'out') return route;
-    const way = passages.get(goal.id), before = last.kind === 'change' && (way ? way !== passages.get(last.from.station) || !inside(stations[last.from.station], goal) : goal.kind !== 'under');
+    const way = passages.get(goal.id), before = last.kind === 'change' && (way ? !way.joins(last.from.station, goal.id) || !inside(stations[last.from.station], goal) : goal.kind !== 'under');
     return this.whole && !before ? route : this.planner.total(route, legs.slice(0, -1));
   }
 
@@ -185,15 +185,17 @@ export class Guide {
     }
   }
 
-  // On the way on foot that leads to a station.
+  // On a way on foot that leads to a station.
   joined(at, station) {
-    return !!at.passage && at.passage === this.planner.passages.get(station);
+    return !!at.passage?.joins(at.station, station);
   }
 
-  // Does the leg they are at lead over the way on foot they are on, to one of its two stations?
+  // Does the leg they are at lead over the ways on foot they are on, to one of the stations there? Who has taken the way to another station
+  // than theirs is led back.
   over(at) {
-    const { part, station, to } = this.leg;
-    return part !== 'out' && this.joined(at, station ?? to?.station);
+    const { kind, part, station, from, to } = this.leg, goal = station ?? to?.station;
+    if (part === 'out' || !at.passage) return false;
+    return this.joined(at, goal) || (kind === 'wait' ? at.passage.joins(goal, goal) : kind === 'change' && at.passage.joins(from.station, goal));
   }
 
   // A new route when they walk further and further away from where they should go.
@@ -595,12 +597,12 @@ export class Guide {
     return this.lead(`shop ${station}`, () => [...shop.points, ...rest.map((p) => ({ x: p.x, y: p.y, z: p.z, near: 1.2 }))]);
   }
 
-  // Where the way on foot through joined stations has to lead: a platform or a way out.
+  // Where the ways on foot through joined stations have to lead: a platform or a way out.
   inside(at) {
     const { leg } = this, { passage, part } = at, station = leg.station ?? leg.to?.station;
     if (this.over(at)) {
       const wait = this.coming(), stop = wait?.station === station ? this.stopsFor(wait)[0] : null;
-      return stop ? passage.goalOf(stop) : passage.plan.platforms[passage.stations[0].id === station ? 0 : 1][0];
+      return stop ? passage.goalOf(stop) : passage.plan.platforms[passage.stations.findIndex((st) => st.id === station)][0];
     }
     // To a line that no way on foot leads to yet: to the place where one can change to it.
     if (leg.kind === 'change' && passage.plan.goals.others) return 'others';
@@ -633,7 +635,7 @@ export class Guide {
     // across: this point on their side of the handrail
     const across = clear && part.split && way.next[first.i] >= 0 && !open(first, player) ? passage.other(part, first) : null;
     if (path?.goal !== goal || path.points[0] !== first || step || path.across !== !!across) {
-      const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to && to.station === passage.stations[1]?.id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
+      const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to && to.station !== passage.stations[0].id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
       const lefts = points.map((p) => way.metres[p.i] ?? 0), beside = across ?? (clear && passage.aside(part, first, goal, player.x, player.y, player.z, clear)), next = points[1];
       const { close, tries } = path?.first === first ? path : NOTHING;

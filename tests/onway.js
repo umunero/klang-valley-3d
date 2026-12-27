@@ -22,7 +22,7 @@ export function signsOf({ passage, boards, sight }) {
   const blank = () => passage.signs.filter((s) => {
     const [x, z] = place(s), [dx, dz] = ahead(s), y = middle(s);
     if (passage.signs.some((o) => o.f === s.f && Math.hypot(o.u - s.u, o.v - s.v) < 0.01 && o.face.every((n, i) => n === -s.face[i]))) return false;
-    if (s.flat && s.low > s.floor + 2.55 && passage.plan.doors.some(([side, u0, u1]) => s.f === 1 && s.u > u0 && s.u < u1 && s.v * side > 7.5)) return false; // above a door
+    if (s.flat && s.low > s.floor + 2.55 && passage.plan.doors.some(([side, u0, u1, f = 1]) => s.f === f && s.u > u0 && s.u < u1 && s.v * side > (stations.list[passage.frames[s.f].id].L[side < 0 ? 'v0' : 'v1'] - side * 0.8) * side)) return false; // above a door
     return solids.clear(x, y, z, x + dx * 0.5, y, z + dz * 0.5) === 1; // no wall behind it
   }).map(name);
 

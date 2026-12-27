@@ -1,4 +1,4 @@
-// The way on foot between two stations behind the same gates, or through a single one whose rooms are all built: rooms, stairs and
+// The way on foot between two stations behind the same gates, from one station to several others, or through a single one whose rooms are all built: rooms, stairs and
 // passages as points with links between them. It knows in which part somebody is, where to go next, how long it takes and what to
 // say. It needs neither three.js nor the city, so the planner and the lesson use it too. The places themselves
 // have files of their own, such as masjidjamek.js, and what they look like is in jamekrooms.js.
@@ -11,6 +11,7 @@ import { BUKIT_BINTANG } from './walks/bukitbintang.js';
 import { KL_SENTRAL } from './walks/klsentral.js';
 import { MALURI } from './walks/maluri.js';
 import { PASAR_SENI } from './walks/pasarseni.js';
+import { nameAt } from './walks/plan.js';
 import { PLAZA_RAKYAT } from './walks/plazarakyat.js';
 
 const PACE = 1.35; // metres a second on the flat
@@ -18,20 +19,23 @@ const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
-const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL, BUKIT_BINTANG, MALURI];
+export const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL, BUKIT_BINTANG, MALURI];
 
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
 export const ROW = { w: 768, h: 118 };
 
 export class Passage extends Rooms {
   constructor(plan, all) {
-    const two = plan.codes.map((code) => all.find((st) => Object.values(st.codes).includes(code))), layouts = two.map(stationLayout);
-    const built = plan.build(two, layouts), { parts, signs, frames = [] } = built;
-    super(two, parts, [...two, ...frames]);
+    // The lowest one comes first: from there lead the ways to the others.
+    const joined = plan.codes.map((code) => all.find((st) => Object.values(st.codes).includes(code))), layouts = joined.map(stationLayout);
+    const built = plan.build(joined, layouts), { parts, signs, frames = [] } = built;
+    super(joined, parts, [...joined, ...frames]);
     this.plan = { ...plan, ...built };
     this.outs = new Map(); // see exitOf()
     this.signed = new Map(Object.entries(plan.signed ?? {}).map(([code, names]) => [all.find((st) => Object.values(st.codes).includes(code))?.id, names])); // another station -> the exits that the signs name for it
     this.layouts = layouts;
+    this.stands = []; // see furnish()
+    this.outside = []; // see beside()
     this.lay(built);
     this.signs = signs;
     for (const s of signs) {
@@ -45,9 +49,8 @@ export class Passage extends Rooms {
     }
     this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
     this.heard = { x: 0, z: 0, away: Infinity }; // see rolling()
-    const [a, b = a] = this.stations;
-    this.x = (a.x + b.x) / 2;
-    this.z = (a.z + b.z) / 2;
+    this.x = joined.reduce((sum, st) => sum + st.x, 0) / joined.length;
+    this.z = joined.reduce((sum, st) => sum + st.z, 0) / joined.length;
     this.r = Math.max(...parts.flatMap(({ f, u0, u1, v0, v1 }) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const [x, z] = toWorld(this.frames[f], u, v); return Math.max(Math.abs(x - this.x), Math.abs(z - this.z)); })));
   }
 
@@ -80,9 +83,34 @@ export class Passage extends Rooms {
     return Math.hypot(a.x - b.x, a.z - b.z) / PACE + Math.abs(a.y - b.y) * CLIMB;
   }
 
-  // What a station's file puts into the raised hall is only known once that is drawn: from then on the way leads around it.
-  furnish(stands) {
-    const built = this.plan.build(this.stations, this.layouts, stands);
+  // Does one of its ways lead from one of these stations to the other? They are numbers of stations. All ways begin in the first station: from
+  // one raised station to another nobody is led down through the hall below and up again, there one still changes in one step.
+  joins(a, b) {
+    const [from, to] = [a, b].map((id) => this.stations.findIndex((st) => st.id === id));
+    return from >= 0 && to >= 0 && (from === to || !from || !to);
+  }
+
+  // The openings that the ways need in the walls of a raised hall: doors in its long walls, ends in the others, as [side, from, to].
+  openings(st) {
+    const f = this.stations.indexOf(st), mine = ([, , , of = 1]) => of === f, { doors = [], ends = [] } = this.plan;
+    return { doors: doors.filter(mine), ends: ends.filter(mine) };
+  }
+
+  // The raised station that a part leads to or belongs to. Where a part leads to all of them, the first one.
+  raised({ way, f }) {
+    return this.stations[way ?? (f || 1)] ?? this.stations[1] ?? this.stations[0];
+  }
+
+  // The ways to the street of one of its stations, which only the camera has to know.
+  beside(st, rooms) {
+    this.outside[this.stations.indexOf(st)] = rooms;
+    this.around = [...this.parts, ...this.outside.flat()];
+  }
+
+  // What the file of a station puts into its raised hall is only known once that is drawn: from then on the way leads around it.
+  furnish(st, stands) {
+    this.stands[this.stations.indexOf(st)] = stands;
+    const built = this.plan.build(this.stations, this.layouts, this.stands);
     this.parts.forEach((p, i) => (p.at = built.parts[i].at));
     this.lay(built);
   }
@@ -211,7 +239,7 @@ export class Passage extends Rooms {
     let best = null, least = Infinity;
     exits.forEach((e, i) => {
       if (named && !named.includes(e.name)) return;
-      const goal = `${f ? 'x' : 'o'}${i}`, way = this.to(goal), p = this.first(part, goal, x, y, z), end = f ? this.at.get(goals[goal][0]) : e;
+      const goal = f ? nameAt(`x${i}`, f) : `o${i}`, way = this.to(goal), p = this.first(part, goal, x, y, z), end = f ? this.at.get(goals[goal][0]) : e;
       const t = way.seconds[p.i] + (to ? (Math.hypot(end.x - to.x, end.z - to.z) * 1.3) / PACE : 0);
       if (t < least) [best, least] = [goal, t];
     });
@@ -222,8 +250,8 @@ export class Passage extends Rooms {
   exitOf(goal) {
     let exit = this.outs.get(goal);
     if (exit === undefined) {
-      const f = goal[0] === 'x' ? 1 : /^o\d/.test(goal) ? 0 : -1;
-      this.outs.set(goal, (exit = f < 0 ? null : { station: this.stations[f].id, exit: Number(goal.slice(1)) }));
+      const [, side, i, f = side === 'x' ? 1 : 0] = goal.match(/^([ox])(\d+)(?:@(\d+))?$/) ?? [];
+      this.outs.set(goal, (exit = side ? { station: this.stations[f].id, exit: Number(i) } : null));
     }
     return exit;
   }
@@ -231,7 +259,7 @@ export class Passage extends Rooms {
   // Can somebody who comes in there get to a platform without going back below the street?
   suits(station, exit, stop) {
     const f = this.stations.indexOf(station);
-    return !f || this.to(this.goalOf(stop)).seconds[this.at.get(`x${exit}5`).i] < 60;
+    return !f || this.to(this.goalOf(stop)).seconds[this.at.get(nameAt(`x${exit}5`, f)).i] < 60;
   }
 
   // The points from one of them to the goal.
@@ -370,20 +398,32 @@ function passed(a, b, x, y, z, wide = CLOSE) {
   return t > 0 && t < 1 && Math.hypot(a.x + dx * t - x, a.z + dz * t - z) < wide && Math.abs(a.y + (b.y - a.y) * t - y) < 1.5;
 }
 
-// The ways on foot of a network, by station number. They are worked out once. A station can only have one so far.
-const known = new WeakMap();
+// The ways on foot of a network, by station number: all ways of a station are one Passage, see joins() for those between two stations. They
+// are worked out once.
+const known = new WeakMap(), counted = new WeakMap(); // counted: for each station the numbers of its platforms
 export function passages(stations) {
   let out = known.get(stations);
   if (!out) for (const ways of waysOneByOne(stations)) out = ways;
   return out;
 }
 
-// The same, one after the other, for the start of the page: after each of them there can be a break.
-export function* waysOneByOne(stations) {
+// The way between two stations, given by their numbers, or null.
+export function passageBetween(ways, a, b) {
+  const p = ways.get(a);
+  return p?.joins(a, b) ? p : null;
+}
+
+// The same as passages(), one after the other, for the start of the page: after each of them there can be a break. places: others than those of
+// the game, for tests.
+export function* waysOneByOne(stations, places = PLACES) {
   const out = new Map();
-  for (const plan of PLACES) {
+  for (const plan of places) {
     const p = new Passage(plan, stations);
-    for (const st of p.stations) out.set(st.id, p);
+    p.stations.forEach((st, f) => {
+      if (out.has(st.id)) throw new Error(`${st.name} (${plan.codes[f]}) is in two places. All its ways belong into one, see \`more\` in walks/plan.js`);
+      out.set(st.id, p);
+      counted.set(st, plan.numbers[f]);
+    });
     yield out;
   }
   known.set(stations, out);
@@ -391,6 +431,8 @@ export function* waysOneByOne(stations) {
 
 // The number on the sign of a platform. Where nobody looked it up, the directions are only counted.
 export function platformNo(st, d) {
+  const own = counted.get(st);
+  if (own) return own[d];
   for (const { codes, numbers } of PLACES) {
     const f = codes.findIndex((code) => Object.values(st.codes).includes(code));
     if (f >= 0) return numbers[f][d];

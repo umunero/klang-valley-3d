@@ -2,7 +2,7 @@
 // All times are in seconds. It only reads the network, so it runs without the game.
 
 import { FLOOR, exitShape, stationLayout, toWorld } from '../../shared/station.js';
-import { passages } from './passage.js';
+import { passageBetween, passages } from './passage.js';
 
 export const WALK = 1.35; // walking speed, metres per second
 export const DETOUR = 1.3; // streets and passages are longer than the straight line
@@ -183,8 +183,7 @@ export class Planner {
 
   // The real length of a change, where the game has the rooms for it.
   walked(a, b, from, to) {
-    const passage = this.passages.get(a.id);
-    return passage && passage === this.passages.get(b.id) ? passage.walk(from, to) : null;
+    return passageBetween(this.passages, a.id, b.id)?.walk(from, to) ?? null;
   }
 
   // The platforms you can walk to after getting off at a stop.
@@ -311,8 +310,8 @@ export class Planner {
   // leads to the closest entrance, or over the way on foot between the two where there is one.
   walkRoute(trip) {
     const { from, to, start, end } = trip, { stations } = this.network, a = stations[from.station], b = stations[to.station];
-    const passage = a && b && a !== b ? this.passages.get(a.id) : null;
-    if (passage && passage === this.passages.get(b.id)) return this.total(trip, [{ ...this.changeLeg(a, b), ...passage.over(a, b, from.platform) }]);
+    const passage = a && b && a !== b ? passageBetween(this.passages, a.id, b.id) : null;
+    if (passage) return this.total(trip, [{ ...this.changeLeg(a, b), ...passage.over(a, b, from.platform) }]);
     const goal = (place) => (to.station === undefined ? end : this.nearestExit(stations[to.station], place));
     if (!from.platform) return this.total(trip, [this.street(start, goal(start))]);
     const { exit, leg } = this.inOut(stations[from.station], end, 'out');

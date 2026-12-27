@@ -164,10 +164,11 @@ export function column(t, u, v, y0, y1, r, hex) {
 }
 
 // The boards that show the way. They hang on two rods and have writing on both sides, or they are fixed to a wall.
-export function boards(t, b, g, passage, deep) {
+// st: only those of this raised station and the way to it
+export function boards(t, b, g, passage, deep, st = null) {
   for (const q of passage.signs) {
     const part = passage.parts.find((p) => p.id === q.part);
-    if (!!part.deep !== deep) continue;
+    if (!!part.deep !== deep || (st && passage.raised(part) !== st)) continue;
     const p = sheet(t, b, g, passage.frames[q.f]), [a, c] = q.face, { wide: w, low, top } = q, h = (top - low) / q.lines, n = q.rows.length;
     const y = (low + top - n * h) / 2, blue = t.partOf(q.rows[0]), l = w / 2 + 0.04; // one row in the middle, if the other side has two
     // x is the way people walk who read it, from its middle.
