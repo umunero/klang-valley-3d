@@ -31,7 +31,11 @@ export default defineConfig(async ({ mode }) => ({
   resolve: { alias: process.env.TEXT ? { './files/later.js': './files/whole.js' } : {} },
   // CHECK=1 leaves out the map files, for a quick test of the code only.
   // The targets: old phones that still work get code they understand. What they lack besides, src/core/old.js adds.
-  build: { target: ['chrome80', 'edge80', 'firefox78', 'safari12.1', 'ios12.2'], chunkSizeWarningLimit: 1200, copyPublicDir: !process.env.CHECK },
+  build: {
+    target: ['chrome80', 'edge80', 'firefox78', 'safari12.1', 'ios12.2'], chunkSizeWarningLimit: 1200, copyPublicDir: !process.env.CHECK,
+    // The 3D library is a file of its own, loaded together with that of the city. It changes seldom, so browsers keep it.
+    rolldownOptions: process.env.TEXT ? {} : { output: { codeSplitting: { groups: [{ name: 'three', test: /node_modules[\\/]three[\\/]/ }] } } },
+  },
   worker: { format: 'iife' }, // background helpers of the kind every browser knows
   // Built files and map files are not watched for changes: when all of them are written anew, the watcher
   // of Vite 8.4 never comes to rest. `npm run dev:still` is for tests: pages do not reload by themselves.
