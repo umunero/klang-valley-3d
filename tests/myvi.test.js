@@ -116,6 +116,14 @@ test('each indicator is on its own side', () => indicatorsOnTheirSide('myvi', 1.
 
 test('one can read the number plates from outside', () => platesReadable('myvi', [0.502, 0.829]));
 
+test('the front plate reaches down to the opening below it: no thin strip of paint is left, of which one would only see single dots', () => {
+  for (const lod of [0, 1]) {
+    const seen = [];
+    for (let z = -0.24; z < 0.245; z += 0.04) for (let y = 0.435; y < 0.46; y += 0.0005) if (sees(look('myvi', lod), 'front', z, y) === 'body') seen.push(`${z.toFixed(2)} ${y.toFixed(4)}`);
+    assert.deepEqual(seen, [], DISTANCES[lod]);
+  }
+});
+
 test('the name of the car stands on the right of the tailgate only', () => {
   const letters = (s) => Array.from({ length: 80 }, (_, i) => 0.32 + i * 0.003).filter((z) => Array.from({ length: 12 }, (_, i) => 0.728 + i * 0.004).some((y) => sees(look('myvi', 0), 'back', s * z, y) === 'metal'));
   const name = letters(1);

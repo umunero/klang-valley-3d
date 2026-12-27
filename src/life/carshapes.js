@@ -2216,7 +2216,8 @@ function myviOutside(pen, { lod, near, on, row, rows, black, body }, { lay, plat
       black.add(TRIM, [p, add(p, [-0.025, 0, 0]), add(q, [-0.025, 0, 0]), q]);
     }
   } else lay(1, HEAD, [fog[0], fog[3], fog[5], fog[6]], out, [fog[0], fog[3], fog[5], fog[6]].map(eye));
-  plate(1, near ? 1.875 : 1.867, 0.502, 0.055, near ? -0.009 : 0);
+  // Its lower edge meets the opening. Near by the frame of the plate does that.
+  plate(1, near ? 1.875 : 1.867, near ? 0.502 : 0.5, near ? 0.055 : 0.057, near ? -0.009 : 0);
   // In the head lamp a round reflector, and the indicator in the lower inner corner. The tail lamps are red above. Below, behind clear glass, the indicator and the reversing lamp
   if (near) {
     disc(1, DULL, 0.619, 0.7725, 0.069, 12, 0.01);

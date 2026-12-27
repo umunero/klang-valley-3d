@@ -108,6 +108,7 @@ For everybody who cannot open them. All of this is built:
   it, and were left as they are.
 - **A bright fin on the rear door**, in front of the wheel, in the middle shape. Weak devices show it from 7 metres on.
 - **Paint came through the windows** of the doors in the middle shape.
+- **Red dots under the front plate** in the middle shape: a strip of paint 3 mm high was left between the plate and the opening.
 - **The reflectors in the rear bumper** shone with the lamps and the brakes. They only are red now.
 - **Smaller things:** road dust on the covers of the tow hooks, a line of the bonnet across the grille, a gap in the letter M on the tailgate. The lamps are rounder, and in the wide
   opening in front lie two bars.
