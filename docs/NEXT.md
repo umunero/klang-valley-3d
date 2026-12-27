@@ -58,11 +58,11 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >   the roof of the LRT station. What matches and what does not: [places/maluri.md](places/maluri.md), how it is built: [handover/maluri.md](handover/maluri.md).
 > - The ticket hall of the MRT is built anew, too, after the owner's yes to a simple plan ("Build plan 1"): a row of five gates beside one counter, a free aisle along a coloured wall to Pintu D with gates
 >   of its own, the corridor to Pintu A and AEON. What the real one looks like, and what differs: [places/maluri.md](places/maluri.md#the-real-ticket-hall-measured-on-27-december-2026).
-> - **Waits for the owner:** to look at it, and to say whether it may go into `main`. It is not there.
+> - **Waits for the owner:** "Make pull request", the owner said on 27 December. It is [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77), and the owner merges it. How it goes together with pull request 76: [handover/maluri.md](handover/maluri.md#together-with-pull-request-76).
 > - Look at it with `npm run look -- scripts/views/maluri.json` (the MRT station) and `scripts/views/maluri-lrt.json` (the way and the LRT station).
 > - **Which station comes after it, the owner says.** Until then Dang Wangi and Bandar Tasik Selatan rest, as they are pushed, and the lists "The Mac" and "The PC" below, too.
 
-Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 19:30.
+Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 20:15.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -72,7 +72,7 @@ monorail stations (62), the old Ampang stations (59), the stairs without a black
 the MRT station Bukit Bintang (69), less work for the helpers at the water (70), an old Proton Saga (71), the whole name of the station on small phones (72), the short jumps (73),
 and no posts of the usual roof over the stairs at three stations (74).
 
-**Finished, and waiting for the owner's yes:** Maluri, see above.
+**Finished, and waiting for the owner:** Maluri ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)), see above.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.

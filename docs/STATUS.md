@@ -10,7 +10,7 @@ above the other, one red wall goes from the lower one up to the hall, and one wa
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
 ("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
 
-**Built, and waiting for the owner: Maluri**, the next station that they chose, on the branch `main-q0kjph`. Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
+**Built: Maluri**, the next station that they chose. It comes into `main` with [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77). Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
 glass, the hall at its beginning, the roof of the LRT station, and since the owner's yes to a simple plan also the ticket hall of the MRT. [places/maluri.md](places/maluri.md)
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in

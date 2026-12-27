@@ -6,13 +6,24 @@ Everything that is read from pictures says "by eye" there (heights are good to 1
 
 ## Where it stands (27 December 2026)
 
-On the branch `main-q0kjph`, joined with the newest `main`. Not in `main`: the owner has to see it first. The old branch `place-maluri` is contained in it and not needed any more.
+It comes into `main` with [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77), from the branch `main-q0kjph`. The old branch `place-maluri` is contained in it and not needed any more.
 
 - The owner said "Maluri next". Photos of the whole way through both stations were found (KL Walk Guide), and with them the covered way, the hall of glass at the head of the long escalator and the
   roof of the LRT station were built anew.
 - **The ticket hall of the MRT is built anew, too**, after the owner's yes to a simple plan ("Build plan 1"). What the real one looks like, and what differs:
   [maluri.md](../places/maluri.md#the-real-ticket-hall-measured-on-27-december-2026).
-- **The next step is the owner's:** look at it, then say whether it may go into `main`.
+- **The next step is the owner's:** to merge it. GitHub Pages is on, so the game goes online with that.
+
+### Together with pull request 76
+
+Pull request 76 (nobody walks through the posts of the roofs and the handrails of wide stairs) and this one change the same line. Whichever comes second needs four small things. They were tried on 27 December 2026
+in a copy, with pull request 75 in it, too: all 1,865 tests pass there, and the build works.
+
+1. `src/transit/walks/plan.js`: take the line of this branch (`u0, u1, v0, v1`), and write `rail: true, split: half * 2 > WIDE` in the next one.
+2. `src/stations/maluri/lrt.js`: `roof()` gets `post`, too, and calls `post(u, v, COLUMN.r)` for the columns near the stairs, before `continue`. In this branch alone one walks through those, as through all posts
+   near stairs without pull request 76.
+3. `tests/thin.test.js`: 10 flights in place of 9. The new one is the long escalator of Maluri.
+4. `tests/maluri.test.js`: what it gives to `lrt.shell.roof()` needs `post() {}`, too.
 
 ## What is there
 
