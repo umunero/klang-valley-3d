@@ -184,7 +184,7 @@ The next steps are in [NEXT.md](NEXT.md).
 - The paths of the map end at the stairs of all underground stations; before, they lay over the stairs at 42 of 62 exits.
 - On a laptop with a simple graphics chip nearly all pictures come on time in a window of 1366 × 768. In a window of 1920 × 1080
   the monorail has only about 50 pictures a second, and about 20 of 100 come late.
-- GitHub Pages and Vercel were prepared, but nobody has tried them.
+- GitHub Pages is switched on since 27 December 2026, but nothing has been published there yet. Vercel was prepared, but nobody has tried it.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.

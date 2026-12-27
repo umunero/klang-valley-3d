@@ -282,7 +282,10 @@ The rest came with pull request 54: all trains send their numbers in one go, and
 
 Only when the owner says so, and only the owner can choose:
 
-- **GitHub Pages**: free, because the repository is public now. One switch in its settings.
+- **GitHub Pages**: free, because the repository is public now. One switch in its settings. **It is on since 27 December 2026.** So from now on **every new `main` goes online by itself**, for everybody, at
+  `https://umunero.github.io/klang-valley-3d/`. Nothing is published yet: the last push to `main` was before that. It happens with the next one, or by hand (Actions > GitHub Pages > Run workflow).
+  The source has to be **GitHub Actions**. The cloud cannot see which one is chosen, but no run of the other kind has started. The finished game of `main` (`2849aee`) was tried below such an address in the
+  cloud: no file is missing, no errors. The job of GitHub itself has never run: look at its first run.
 - **Vercel**: the free plan is for personal, non-commercial use.
 
 The steps are in the [README](../README.md#put-it-online); all settings are ready. Nobody has tried them yet, so afterwards
