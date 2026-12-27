@@ -148,16 +148,14 @@ export class Stations {
     s.plan = s.lanes = null;
   }
 
-  // Opens the ground where stairs lead down.
+  // Opens the ground where stairs lead down from the street. The cut ends under the slab in front and in the walls around.
   cutGround(e, c, q) {
-    // The picture of the ground has soft edges, so the cut lies under the slab in front and in the walls around.
-    const [w, back] = this.quality.plain ? [2.1, 4.6] : [1.8, 4.2]; // half the dots on weak devices, so the edges are softer still
-    this.hole(e.x, e.z, c, q, -4.4, back, w);
+    this.hole(e.x, e.z, c, q, -4.4, 4.2, 1.8);
     this.world.solids.pits.push({ x: e.x, z: e.z, c, s: q, x0: -3.3, x1: 4.3, w: 1.6, stairs: true });
   }
 
-  // The same in station coordinates and with exact edges, for stairs with thin walls: from u0 to u1 the ground is gone,
-  // up to end nobody stands on it.
+  // The same in station coordinates, for stairs of a way on foot or inside a house: from u0 to u1 the ground is gone, up to
+  // end nobody stands on it.
   openGround(st, u0, u1, v, w, from, end) {
     const [x, z] = toWorld(st, (u0 + u1) / 2, v), m = (u0 + u1) / 2;
     this.hole(x, z, st.tx, st.tz, u0 - m, u1 - m, w, this.world.cuts);

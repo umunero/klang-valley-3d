@@ -32,6 +32,7 @@ async function take({ view: [name, x, z, tx, tz, th = 6, eye = 1.6] }) {
   world.underground = false;
   travel.room = null;
   travel.inside = 0;
+  await stations.late.near(x, z, 60000); // the places around, see src/transit/late.js
   for (let i = 0; i < 600 && !(i > 3 && !world.waiting); i++) {
     for (let k = 0; k < 10; k++) {
       for (const part of [world, tracks, stations, landmarks]) part.update(x, z);

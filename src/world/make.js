@@ -62,21 +62,21 @@ function pave(tile) {
 // with job.paper in the light colours of the map screen.
 // job.plain: for weak devices, with fewer details.
 // job.way: only a way on foot, { from, to }.
-// job.holes, job.cuts: openings in the ground, the first ones painted, with a soft edge that thick walls have to cover,
-// the others cut exactly. job.bare: openings only in streets, paths and pavements, the ground stays.
+// job.holes, job.cuts: openings in the ground, see world.js. They are cut out of its shape: see-through places in its picture have
+// a soft edge, and that looks like water. job.bare: openings only in streets, paths and pavements, the ground stays.
 export function* makeTile(tile, job, terrain) {
   if (job.map) return { image: paintMap(tile, job.size, job.paper) };
   if (job.way) return { way: yield* findWay(tile, job.way, terrain) };
   const { detail, plain } = job;
   const near = detail === 2;
-  for (const ring of job.holes ?? []) tile.areas.push({ kind: 99, rings: [ring] });
+  const cuts = [...(job.holes ?? []), ...(job.cuts ?? [])], open = [...cuts, ...(job.bare ?? [])];
   const real = (list) => list.filter((b) => !replaced(b.rings[0], tile.ox, tile.oz));
   const city = { ...tile, buildings: real(tile.buildings), all: tile.buildings };
   const walls = [];
   const plan = {};
   const trees = plantTrees(tile, terrain, detail, job.trees, job.avoid, plan);
   yield;
-  const ground = groundMesh(tile, terrain, job.cuts), open = [...(job.holes ?? []), ...(job.cuts ?? []), ...(job.bare ?? [])];
+  const ground = groundMesh(tile, terrain, cuts);
   ground.uv = new Float32Array((ground.pos.length / 3) * 2);
   for (let i = 0; i < ground.uv.length / 2; i++) {
     ground.uv[i * 2] = ground.pos[i * 3] / TILE;
@@ -84,14 +84,14 @@ export function* makeTile(tile, job, terrain) {
   }
   ground.ball = balls(ground, [0, ground.idx.length]);
   const image = paintGround(tile, job.paint, detail, trees);
-  for (const ring of job.cuts ?? []) tile.areas.push({ kind: 99, rings: [ring] }); // no grass there, and a hole on the map
+  for (const ring of cuts) tile.areas.push({ kind: 99, rings: [ring] }); // no grass there, and a hole on the map
   yield;
   const buildings = buildBuildings(city, terrain, detail, near ? walls : null, plain);
   if (buildings) buildings.lists = [squares(buildings)];
   yield;
   const before = walls.length, roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
   // Over stairs nothing of the map stays that one would bump into, also not of a raised way.
-  const stairs = { rings: [...(job.holes ?? []), ...(job.cuts ?? [])], top: (x, z) => terrain.at(tile.ox + x, tile.oz + z) + HEADROOM };
+  const stairs = { rings: cuts, top: (x, z) => terrain.at(tile.ox + x, tile.oz + z) + HEADROOM };
   if (stairs.rings.length && near) cutWalls(walls, before, roads.wayWalls, stairs);
   if (roads.mesh) {
     open.push(...(tile.floors ?? []));
