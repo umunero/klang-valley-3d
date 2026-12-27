@@ -126,6 +126,8 @@ one, for a station that only adds something to it.
   as `{ u0, u1, v, exits }` (from the end of the hall to the farthest bridge, and their middle across), `columns` as
   `[along, across]`, `posts` (where along the platforms the posts of the usual roof stand), `color` of the line,
   `ground(along, across)`. `wall` takes the same places: columns need one, or people walk through them.
+- Two faces in one place flicker while one walks past them: put one 1 cm before the other. `tests/flicker.test.js` finds such places at all stations and
+  says where (along, up, across).
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
 
 **The look of a line**: stations without a file here get it from [lines/](lines/README.md). The keys for the ticket hall and the platforms

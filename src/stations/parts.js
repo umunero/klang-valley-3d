@@ -70,7 +70,7 @@ export function crystal(t, { x0, x1, w, h0 = 4.4, h1 = 3.4, slant = 0.35, name, 
       const [u, v] = [xs[i - 1], xs[i]], mid = (u + v) / 2, sill = mid > ends && mid < tail ? 0.95 : 0.42;
       const low = Math.min(rise(u), rise(v)) - 0.4;
       b.use(GRANITE, KIND.tile, { night: 0.35 });
-      if (mid < ends || mid > tail) b.box(u, v, low, sill, z - k * 0.16, z, 'YzZ');
+      if (mid < ends || mid > tail) b.box(u, v, low, sill, z - k * 0.16, z + k * 0.01, 'YzZ'); // 1 cm before the stone below it: in one place they flicker
       if (k !== bare) g.use(tint, KIND.glass, { glow: 0.07 }).face([[u, sill, z], [v, sill, z], [v, top(v, k * w), zt], [u, top(u, k * w), zt]]);
     }
     b.use(STEEL, KIND.steel, { night: 0.55 });
@@ -159,7 +159,7 @@ export function gates(t, F, { u, v0, v1, v: along, u0, u1 }, lit, color = 0xb9c1
 export function sides({ b, wall }, F, { u, v0, v1 }, lit) {
   const { long, shut } = GATE;
   for (const [a, c] of [[v0, v0 + shut], [v1 - shut, v1]]) {
-    b.use(0xb9c1c6, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, a, c, 'xXYzZ');
+    b.use(0xb9c1c6, KIND.steel, { lit }).box(u - long, u + long, F, F + 1.02, a + 0.01, c - 0.01, 'xXYzZ'); // not in one place with the wall: that flickers
     for (const e of [a, c]) wall(u - long, e, u + long, e, F - 0.2, F + 1.2);
     for (const e of [-long, long]) wall(u + e, a, u + e, c, F - 0.2, F + 1.2);
   }

@@ -142,7 +142,7 @@ export const hall = {
     b.use(0x2c3135, KIND.tile, { lit }).box(-30, 12, F + 0.18, R, 14.96, 15, 'z');
     for (let i = 0, u = -27; u < 11; u += 4.2, i++) {
       b.use([0xa9c0cf, 0xdccfa9, 0xbccdb5, 0xd9bfbd][i % 4], 0, { glow: 0.36 }).box(u - 0.8, u + 0.8, F + 0.55, F + 2.55, 14.93, 14.96, 'z');
-      b.use(0x5d6469, KIND.steel, { lit }).box(u - 0.86, u + 0.86, F + 2.55, F + 2.61, 14.9, 14.96, 'xXYzZ');
+      b.use(0x5d6469, KIND.steel, { lit }).box(u - 0.86, u + 0.86, F + 2.55, F + 2.61, 14.9, 14.96, 'xXYz');
     }
     // The glass cabin of customer service between the two rows of gates, with frosted glass.
     yield;
@@ -166,8 +166,8 @@ export const hall = {
       for (let i = 0; i < 8; i++) {
         const v = 4.4 + i * 1.3;
         b.use(0x2e343a, KIND.paint, { lit }).box(U, U + 0.5, F, F + 1.6, v - 0.3, v + 0.3, 'XYzZ');
-        b.use(0x9fd4ff, 0, { glow: 0.7 }).box(U + 0.49, U + 0.5, F + 1.05, F + 1.4, v - 0.2, v + 0.2, 'X');
-        b.use(0x8d959a, KIND.steel, { lit }).box(U + 0.49, U + 0.51, F + 0.8, F + 0.95, v - 0.1, v + 0.1, 'X');
+        b.use(0x9fd4ff, 0, { glow: 0.7 }).box(U + 0.49, U + 0.51, F + 1.05, F + 1.4, v - 0.2, v + 0.2, 'X');
+        b.use(0x8d959a, KIND.steel, { lit }).box(U + 0.49, U + 0.52, F + 0.8, F + 0.95, v - 0.1, v + 0.1, 'X');
       }
       wall(U + 0.5, 3.8, U + 0.5, 14.4, F - 0.2, F + 1.7);
       for (let v = 4.6; v < 14.5; v += 1.9) boardAcross(t, 'flag', U + 0.03, F + 3.1, v, 1.2, 0.6, 1);

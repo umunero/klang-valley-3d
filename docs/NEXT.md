@@ -126,7 +126,7 @@ the middle, up to a raised one. These three are like that in the map data. The o
 
 1. **The long test**, while nobody uses the PC ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)). What the Surface measured stands [here](devices.md#everything-joined) already.
 2. **Weak phones:** all trains in one go, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). Built and in `main`. It stays open until somebody has measured it on a real weak phone.
-3. **What people see at once:** walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)).
+3. **What people see at once:** walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)): done, `tests/flicker.test.js` watches all stations.
    The guide ([issue 33](https://github.com/umunero/klang-valley-3d/issues/33)) is finished and in `main`.
 4. **Two walks from one station** ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)): done. B needs it for Titiwangsa.
 5. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.

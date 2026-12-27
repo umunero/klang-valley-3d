@@ -126,7 +126,7 @@ export function* build(t, plan) {
         flat(b, [[0, 0, k * W], [down, 0, k * W], [down, -deep, k * W], [0, -deep, k * W]], [0, 0, -k]);
         o.wall(0, k * W, down, k * W, -deep, 0);
       }
-      flat(b, [[down, 0, -W], [down, 0, W], [down, -deep, W], [down, -deep, -W]], [-1, 0, 0]);
+      flat(b, [[down + 0.01, 0, -W], [down + 0.01, 0, W], [down + 0.01, -deep, W], [down + 0.01, -deep, -W]], [-1, 0, 0]); // behind the last step, not in one place with it
       o.wall(down, -W, down, W, -deep, 0); // who runs and jumps is here before the picture is dark
       for (const k of [-1, 1]) rail(o, 0, k * (W + 0.06), down + 0.06, k * (W + 0.06));
       rail(o, down + 0.06, -W - 0.06, down + 0.06, W + 0.06);
