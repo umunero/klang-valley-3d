@@ -56,6 +56,7 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 - `npm run dev` (port 5173) reloads after every change, `npm run dev:still` (port 5180) does not and is better for tests.
 - In the address: `?2d` light version, `?3d` the city in any case, `?check` the check. In the console: `game`, and
   `lastCheck` after a check.
+- `npm run check:stations` looks over all stations for faults that pictures miss, and prints only what is new; after `--` a station code, a check, or both. See [scripts/stations/README.md](scripts/stations/README.md).
 - `npm run look -- scripts/views/<list>.json` takes pictures inside a station and puts them on one sheet, see [look.mjs](scripts/look.mjs). Compare before and after.
 - Use Chrome for hidden tests, not Edge: on Windows a new Edge profile signs itself in with the account of the computer.
 - Look at the picture after every change of looks, by day and by night, at a station and inside a train.
