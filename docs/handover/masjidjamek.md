@@ -78,6 +78,9 @@ How to make a way on foot at another place: [walks.md](walks.md). That is much s
 - Station boards have the letters A to D only. E and F bring their own boards (`exitE`, `exitF`).
 - An entrance look with `stairs: true` has no escalator beside the steps (`src/transit/stations.js`).
 - A new soft hole in the ground must stay 12 m from the first corner of an exact opening, or `tests/openings.test.js` fails. That is why E stands where it does.
+- F stands 4 m from its OpenStreetMap point, so that the foot of the footbridge stairs beside it stays free.
+- Over the stairs of every entrance below ground (all stations), raised ways of the map lower than 2.3 m are cut out, with their rails
+  (`src/world/cut.js`, `src/world/make.js`), and nobody stands on them (`src/world/solids.js`). Test: `tests/open-over-stairs.test.js`.
 - Tests: `tests/masjidjamek-entrances.test.js`. Pictures: `npm run look -- scripts/views/masjidjamek-entrances.json`.
 
 ## Guesses

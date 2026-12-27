@@ -53,6 +53,7 @@ function there(x, z) {
 const KJ = by('KJ13'), s = stations.list[KJ.id];
 stations.need(s);
 // Where OpenStreetMap has them (25 December 2026). Its letters are not those of the game.
+// F stands 4 m from its point: at the point, the stairs of the footbridge come down into its opening.
 const OSM = { A: [-1631.8, 880.9], B: [-1660, 917.9], C: [-1680, 865.6], D: [-1703.3, 940.4], E: [-1687.7, 906.8], F: [-1678.6, 970.3] };
 const at = (e, x, z) => [e.x + Math.cos(e.a) * x - Math.sin(e.a) * z, e.z + Math.sin(e.a) * x + Math.cos(e.a) * z];
 // All of a rectangle of an entrance, every half metre.
@@ -64,7 +65,7 @@ const spots = (e) => {
 
 test('Masjid Jamek has its six entrances, each where OpenStreetMap has one and each with a look of its own', () => {
   assert.deepEqual(KJ.exits.map((e) => e.name), ['A', 'B', 'C', 'D', 'E', 'F']);
-  for (const e of KJ.exits) assert.ok(Math.hypot(e.x - OSM[e.name][0], e.z - OSM[e.name][1]) < 3, `entrance ${e.name}`);
+  for (const e of KJ.exits) assert.ok(Math.hypot(e.x - OSM[e.name][0], e.z - OSM[e.name][1]) < (e.name === 'F' ? 4.1 : 3), `entrance ${e.name}`);
   assert.equal(new Set(KJ.exits.map((e) => file.entrances[e.name].build)).size, 6);
 });
 
@@ -103,5 +104,21 @@ test('people walk from the street to the foot of the stairs of each entrance', (
       assert.equal(world.solids.sweep(...p(-6.5, 0.9), ...p(-3, 0.9), 0.3), 1, `${e.name}, ${side}`);
       assert.equal(world.solids.sweep(...p(-3, 0.9), ...p(2.5, -1.8), 0.25), 1, `${e.name}, down, ${side}`);
     }
+  }
+});
+
+// The stairs of the footbridge come down beside entrance F (the steps of the map, 2.4 m wide, from 5.1 m at -1673.1, 964.1).
+test('the foot of the footbridge stairs beside entrance F is free, and about 1.5 m in front of it', () => {
+  const top = [-1673.1, 964.1], foot = [-1679.4, 969.3], long = Math.hypot(foot[0] - top[0], foot[1] - top[1]), d = [(foot[0] - top[0]) / long, (foot[1] - top[1]) / long];
+  const F = KJ.exits.find((e) => e.name === 'F'), y = stations.list[KJ.id].exits.find((e) => e.name === 'F').y;
+  // From where the stairs are as high as a person, to 1.5 m beyond their foot.
+  for (const side of [-1.2, -0.6, 0, 0.6, 1.2]) {
+    const at = (t) => [foot[0] + d[0] * t - d[1] * side, foot[1] + d[1] * t + d[0] * side];
+    for (let t = -3.7; t <= 1.5; t += 0.2) {
+      const [x, z] = at(t), lx = (x - F.x) * Math.cos(F.a) + (z - F.z) * Math.sin(F.a), lz = (z - F.z) * Math.cos(F.a) - (x - F.x) * Math.sin(F.a);
+      assert.ok(lx < -4.4 || lx > 4.2 || Math.abs(lz) > 2.2, `the opening is under the stairs at ${t.toFixed(1)}, ${side}`);
+    }
+    const [ax, az] = at(-1), [bx, bz] = at(1.5);
+    assert.equal(world.solids.sweep(ax, y + 1, az, bx, y + 1, bz, 0.25), 1, `something stands there, ${side}`);
   }
 });

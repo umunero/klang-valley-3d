@@ -79,7 +79,7 @@ so every size and colour is by eye. All six lead down to the Kelana Jaya Line. T
 | C | OSM node (−1680.0, 865.6), "Jalan Melayu" | A tall grey wall with cladding, with a ramp and stairs. | The wall on the right, a ramp with a rail on the left. Nobody walks on the ramp. |
 | D | OSM node (−1703.3, 940.4) | Stairs under a big curved glass roof with red steel rails and palms. | As said. |
 | E | OSM node (−1687.7, 906.8), the main entrance | A low flat canopy with a gold-brown edge, round deep-blue columns, a big blue name plate. | As said. It stands 2 m west of the node, or it would be in the plaza. |
-| F | OSM ref C (−1678.6, 970.3), April 2024 | Under the big sloped concrete canopy on the south side of the raised station, with blue columns. | A sloped slab on four blue columns. 1 m south east of the node, clear of the stairs of the raised station. |
+| F | OSM ref C (−1678.6, 970.3), April 2024 | Under the big sloped concrete canopy on the south side of the raised station, with blue columns. | A sloped slab on four blue columns. 4 m west south west of the node: at the node the stairs of the footbridge of the map would come down into it. The door faces the small plaza, as the steps of the map come. |
 
 A real escalator at any of them is **not known**, so there is none. In reality F may belong to the raised station: in the game it leads to the Kelana
 Jaya Line as the others do.
