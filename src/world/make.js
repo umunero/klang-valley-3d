@@ -10,8 +10,9 @@ import { cutOut } from './cut.js';
 import { groundMesh, lawns, paintGround, paintHeights, paintMap } from './paint.js';
 import { plantTrees } from './plants.js';
 import { buildRoads } from './roads.js';
+import { shoresOf } from './shores.js';
 import { beyond, decode, rimOf } from './tile.js';
-import { indexPavements, indexWalls } from './walls.js';
+import { indexPavements, indexShores, indexWalls } from './walls.js';
 import { findWay } from './ways.js';
 
 // The rims of the last tiles, because a tile is a neighbour up to eight times. See rimOf.
@@ -108,6 +109,8 @@ export function* makeTile(tile, job, terrain) {
     out.pavements = indexPavements(roads.pavements);
     out.names = tile.names;
     out.places = Float32Array.from(tile.places);
+    yield;
+    out.shores = indexShores(shoresOf(tile));
     yield;
     out.map = paintMap(tile, 512);
   }
