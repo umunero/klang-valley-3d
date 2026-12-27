@@ -69,6 +69,8 @@ export class Stations {
     const { terrain } = this.world;
     const s = { st, L, id: st.id, name: st.name, x: st.x, z: st.z, kind: st.kind, lines: [...new Set(st.stops.map((q) => q.l))].map((l) => this.network.lines[l]) };
     s.own = ownOf(st); // what only this station has, see src/stations/README.md
+    // Where its look puts something beside the station, no tree grows: [u, v, to u, to v, wide].
+    for (const [u0, v0, u1, v1, wide] of s.own?.file.shell?.bare ?? []) this.tracks.keepClear(...toWorld(st, u0, v0), ...toWorld(st, u1, v1), wide);
     s.passage = this.passages.get(st.id) ?? null;
     s.style = s.lines[0].id;
     s.vault = ['KG', 'PY', 'SA', 'MR'].includes(s.style);
