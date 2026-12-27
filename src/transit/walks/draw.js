@@ -140,6 +140,17 @@ export function lamps(t, u0, u1, v0, v1, y, step = 3.2, busy = () => false) {
   for (let u = u0 + step / 2; u < u1 - 0.4; u += step) for (let v = v0 + step / 2; v < v1 - 0.4; v += step) if (!busy(u, v)) t.b.box(u - 0.42, u + 0.42, y - 0.04, y - 0.01, v - 0.42, v + 0.42, 'y');
 }
 
+// The columns that carry a level piece above the ground, at these places along it: up to the underside of its floor, y.
+export function piers(b, { frame, half }, us, y, ground) {
+  b.use(C.stone, KIND.concrete, { night: 0.15 });
+  for (const u of us) {
+    const g = Math.min(...[-half, half].map((v) => ground.at(...toWorld(frame, u, v)))) - 0.5;
+    if (y - g < 1.2) continue;
+    b.tube([u, g, 0], [u, y - 0.5, 0], 0.5, 0.5, 12, false);
+    b.box(u - 0.5, u + 0.5, y - 0.6, y, -half * 0.8, half * 0.8, 'xXyzZ');
+  }
+}
+
 export function column(t, u, v, y0, y1, r, hex) {
   t.b.use(hex, KIND.paint, { lit: LIT }).tube([u, y0, v], [u, y1, v], r, r, 16, false);
   t.b.use(C.base, KIND.steel, { lit: LIT }).tube([u, y0, v], [u, y0 + 0.18, v], r + 0.02, r + 0.02, 16, false);

@@ -55,6 +55,23 @@ test('a file puts things into a piece, with its own boards, below and above the 
   });
 });
 
+test('a file draws the whole inside of a level piece itself, and closes it where the next one is narrower', () => {
+  const [, s] = lists, { y, long, half, high: h } = leg('bridge'), usual = meshes(s, 'inner', stations.room), more = [];
+  const room = function* (t, l) {
+    more.push([l.id, typeof t.signs.item]);
+    t.b.use(0x336699, KIND.paint).face([[0, y, -half], [0, y, half], [long, y, half], [long, y, -half]]);
+    t.wall(1, -half, 1, half, y, y + h);
+  };
+  const empty = withLook({ legs: { bridge: { *room() {} } } }, () => meshes(s, 'inner', stations.room));
+  assert.ok(empty < usual - 60, `nothing of the usual room is left: ${usual / 3} triangles, then ${empty / 3}`);
+  withLook({ legs: { bridge: { room } } }, () => {
+    assert.equal(meshes(s, 'inner', stations.room), empty + 6, 'only what the file draws');
+    assert.equal(more[0][0], 'bridge');
+    const [x0, z0] = spot(leg('bridge'), 0.5, 0), [x1, z1] = spot(leg('bridge'), 1.5, 0);
+    assert.ok(world.solids.clear(x0, y + 1, z0, x1, y + 1, z1) < 1, 'its wall');
+  });
+});
+
 test('what a file draws outside can come on top of the usual one', () => {
   const s = lists[1], usual = meshes(s, 'outer', stations.solid);
   const more = function* (t, { y }) { yield* t.usual(); t.b.use(0x336699, KIND.paint).face([[0, y, 5], [1, y, 5], [1, y + 1, 5], [0, y + 1, 5]]); };

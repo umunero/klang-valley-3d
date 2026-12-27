@@ -55,8 +55,8 @@ async function into(s, exit, edge, pay) {
 }
 const doors = (s) => s.exits.flatMap((e, i) => s.edges.filter((q) => q.stops.some((t) => t.i + 1 < t.line.stops[t.d].length)).slice(0, s.st.stacked ? 2 : 1).map((q) => [i, q]));
 
-test('there are eight halls, and all of them say where their machines are', () => {
-  assert.equal(HALLS.length, 8, HALLS.map((s) => s.name).join());
+test('there are nine halls, and all of them say where their machines are', () => {
+  assert.equal(HALLS.length, 9, HALLS.map((s) => s.name).join());
   assert.deepEqual(HALLS.filter((s) => !hallOf(s).shops?.length).map((s) => s.name), []);
 });
 

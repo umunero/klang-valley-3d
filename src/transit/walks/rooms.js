@@ -5,6 +5,7 @@
 //     windows: metres above the floor or the steps, only above the ground. only: on one side of a level piece, 1 to the right of people
 //     who walk along it, -1 to their left. posts: where columns carry it, none if it is empty
 //     *inside(t, leg, { from, to }): what else stands there. Stairs out of the ground are drawn in two parts: from and to are heights
+//     *room(t, leg): draws the whole inside of a level piece, with walls for people (t.wall) and what closes it where the next one is narrower
 //     *shell(t, leg, ground): draws its outside, t.usual() the usual one. outline: false if it brings its own walls for the street, too
 //   In both, t is good for all pieces of src/stations/parts.js, along the piece and across it, with the boards of the station's file.
 
@@ -12,7 +13,7 @@ import { RUN, toWorld } from '../../../shared/station.js';
 import { ownOf } from '../../stations/index.js';
 import { gates, sides } from '../../stations/parts.js';
 import { KIND } from '../../world/build.js';
-import { C, LIT, boards, flight, sheet, side, slab } from './draw.js';
+import { C, LIT, boards, flight, piers, sheet, side, slab } from './draw.js';
 
 const WALL = 0.14; // how thick its walls are
 const SLAB = 0.45; // and its floor
@@ -71,8 +72,8 @@ function* stairs(t, leg, own, from, to, ground) {
 }
 
 function* piece(t, b, g, leg, own, { from = -Infinity, to = Infinity, ground = null } = {}) {
-  const p = sheet(t, b, g, leg.frame), more = look(own, leg).inside;
-  yield* leg.stairs ? stairs(p, leg, own, from, to, ground) : room(p, leg, own);
+  const p = sheet(t, b, g, leg.frame), { inside: more, room: whole } = look(own, leg);
+  yield* leg.stairs ? stairs(p, leg, own, from, to, ground) : whole ? whole({ ...p, signs: t.own }, leg) : room(p, leg, own);
   if (leg.gates !== undefined) for (const draw of [gates, sides]) draw(p, leg.y, { u: leg.gates, v0: -leg.half, v1: leg.half }, LIT);
   yield;
   if (more) yield* more({ ...p, signs: t.own }, leg, { from, to });
@@ -82,6 +83,7 @@ function* piece(t, b, g, leg, own, { from = -Infinity, to = Infinity, ground = n
 function joint(t, b, g, before, after, own) {
   if (Math.abs(before.half - after.half) < 0.02 && Math.abs(before.high - after.high) < 0.02) return;
   const first = before.half > after.half, leg = first ? before : after, less = first ? after : before, { half: h } = leg;
+  if (look(own, leg).room) return;
   const p = sheet(t, b, g, leg.frame), u = (v) => (leg.stairs ? (first ? leg.long : 0) : ends(leg, v)[first ? 1 : 0]), y = first ? leg.y2 : leg.y;
   side(p, [u(-h), -h], [u(h), h], y, y + leg.high, { hex: look(own, leg).wall, gaps: [[h - less.half, h + less.half]] });
 }
@@ -177,13 +179,7 @@ function hull({ b }, leg, q, ground) {
     b.face([[r[0], roof, r[1]], [p[0], roof, p[1]], [p[0], roof + 0.2, p[1]], [r[0], roof + 0.2, r[1]]]);
   }
   const n = Math.max(1, Math.round(long / 14)), posts = q.posts ?? Array.from({ length: n }, (_, i) => (long * (i + 0.5)) / n);
-  b.use(C.stone, KIND.concrete, { night: 0.15 });
-  for (const u of posts) {
-    const g = lowest(leg, [u], ground) - 0.5;
-    if (y - SLAB - g < 1.2) continue;
-    b.tube([u, g, 0], [u, y - SLAB - 0.5, 0], 0.5, 0.5, 12, false);
-    b.box(u - 0.5, u + 0.5, y - SLAB - 0.6, y - SLAB, -half * 0.8, half * 0.8, 'xXyzZ');
-  }
+  piers(b, leg, posts, y - SLAB, ground);
 }
 
 // Stairs that come up out of the ground, from outside: closed walls down to the ground under a roof that rises with them.

@@ -364,7 +364,8 @@ export class Stations {
       yield* above(tools, rooms, tools.g, passage, this.world.terrain);
       outline(tools, passage, this.world.terrain);
       yield;
-      this.put(s, 'inner', yield* meshing(rooms, this.room), group, false);
+      const mesh = this.put(s, 'inner', yield* meshing(rooms, this.room), group, false);
+      if (mesh) mesh.receiveShadow = this.shadows; // through panes the sun comes in, and the long shadows alone are too coarse for a room
     }
     this.put(s, 'inner', tools.boards.mesh(s.inner.boards), group, false);
     yield;

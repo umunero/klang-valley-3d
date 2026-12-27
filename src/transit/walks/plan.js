@@ -12,12 +12,15 @@
 //     deep: below the ground, top: the height from which on the street begins, in stairs that come up out of the ground
 //     home: 0 or 1, the station they belong to, words: what to do there, [on the way up, on the way down, on the way up to `others`]
 //     gates: so many metres along a level piece stands a row of ticket gates
+//     box: [u from, to, v from, to] of a level piece, where people may walk farther than its way is wide: its walls are drawn by the station's file
 //     others: [u, v] on a level piece: there people change to the lines of this place that have no way on foot yet
 //   paid: is it all behind the gates?
 //   begins: the piece with which the raised station itself begins, where that is not only its hall: who wants to come there has arrived
 //   say: what to do in other rooms than its pieces, by their names: [on the way up, on the way down], where the usual words do not fit
 //   near: so far from the middle of the platform below hang the signs that show to one of its escalators (6.4 m). At that place both
 //     escalators must not be about as good, or the signs on the two sides contradict each other
+//   by: so far beyond the foot of the escalators hang the signs beside them (1.7 m), null: there are none. On a narrow platform (an island of 7 m)
+//     the board over the foot hides them, and the header boards at the end leave no place for them
 //   signs: the signs in the hall below, [room, u, v, [the way people walk who read them], goals in front, goals on the back, [from, back]].
 //     A piece of the passage that is named there gets only these signs
 //   others: { lines, title, text } of those lines, as the signs name them: one more row on every sign on the way there
@@ -242,10 +245,11 @@ function passage({ place, stations, layouts, mid, top, points, links, oneWay, pa
   });
   legs.forEach((leg, i) => {
     const { id, frame, half, high, long, y, y2, stairs, deep = false, top: street, home = deep ? 0 : 1, max } = leg, up = y2 >= y, wide = (bend) => Math.abs(bend) * half + SEAM;
+    const [u0, u1, v0, v1] = leg.box ?? [-wide(leg.start), long + wide(leg.end), -half, half];
     frames.push(frame);
     leg.f = 2 + i;
     const at = [...new Set([...joints[i], ...lanes[i].flat(), ...joints[i + 1], ...(i === last - 1 ? ['d0'] : []), ...(leg.others ? ['others'] : [])])];
-    parts.push({ id, f: leg.f, home, u0: -wide(leg.start), u1: long + wide(leg.end), v0: -half, v1: half, y: Math.min(y, y2), high, at, leg: i, unpaid: leg.unpaid, ...(leg.gates === undefined ? {} : { row: leg.gates }),
+    parts.push({ id, f: leg.f, home, u0, u1, v0, v1, y: Math.min(y, y2), high, at, leg: i, unpaid: leg.unpaid, ...(leg.gates === undefined ? {} : { row: leg.gates }),
       ...(stairs ? { y2: Math.max(y, y2), along: 'u', foot: up ? 0 : long, head: up ? long : 0, rail: true } : {}),
       ...(deep ? { deep } : {}), ...(street === undefined ? {} : { top: street }), ...(max ? { max } : {}), ...(leg.others ? { change: true } : {}), ...(begins >= 0 && i >= begins ? { own: true } : {}) });
   });
@@ -387,9 +391,9 @@ function signs(p) {
   const q = K.platforms[0], aside = (u, k) => middle(q.a(u), q.b(u)) + k * (0.3 + 0.275 * (q.b(u) - q.a(u)));
   for (const s of [-1, 1]) {
     for (const k of [-1, 1]) {
-      const [near, by] = [s * (place.near ?? 6.4), s * (foot + 1.7)]; // where one turns to the escalator
+      const [near, by] = [s * (place.near ?? 6.4), place.by === null ? null : s * (foot + (place.by ?? 1.7))]; // where one turns to the escalator
       hang('platform', near, aside(near, k), [s, 0], ['high'], trains(0, 0, -s, aside(near, k), near).filter(([, side]) => side === hand(-s, k)));
-      hang('platform', by, aside(by, k), [s, 0], ['high'], ['high'], [], { over: 3.36 });
+      if (by !== null) hang('platform', by, aside(by, k), [s, 0], ['high'], ['high'], [], { over: 3.36 });
     }
     hang('platform', s * (foot + 0.5), 0, [-s, 0], ['high', 'out'], trains(0, 0, s, 0, s * foot));
   }
