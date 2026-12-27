@@ -21,6 +21,17 @@ const LANE_STEP = 6;
 const COLUMN = 0.72; // half the width of the columns below a raised station
 const CLEAR = EXIT / 2 + COLUMN + 0.1; // from the middle of a walkway to that of a column beside it
 
+// Where a post of a roof can stand that would stand over the opening of a stair, on nothing: it moves along the platform to the floor beside it.
+// head: from the opening to the middle of the post, where people come up.
+const BESIDE = 0.35; // and at the other end; it is 0.3 thick at most
+export function onFloor(stairs, platform, u, head = BESIDE) {
+  for (const q of stairs) {
+    const from = q.u0 < q.u1 ? q.u0 - BESIDE : q.u1 - head, to = q.u0 < q.u1 ? q.u1 + head : q.u0 + BESIDE;
+    if (q.platform === platform && u > from && u < to) return u - from < to - u ? from : to;
+  }
+  return u;
+}
+
 export function stationLayout(st) {
   // Platforms reach a little past the train. Below ground the walls at their ends stand 5 m further out, or where the station says.
   const long = st.walls ? st.walls.u : st.platform / 2 + 3, end = st.walls ? st.walls.u : long + 5;

@@ -180,7 +180,8 @@ add about 100), Muhibbah +3,112, Putra Heights SP31 +3,584, Puchong Perdana +3,5
 - **Mended with issue 39** (evening of 25 December 2026): the yellow fields along the track of the old stations lay with their face down, so that one saw only the three black diamonds on the
   grey floor (22 stations, `.reverse()` too much). And the columns of the old raised roofs at about u = 4.7 and 14 (AG1 to AG6, AG10, AG13, SP16, SP17) stood over the opening of the stairs, on nothing. Now such a
   column moves along the platform to the floor beside the opening (`onFloor()` in `roofOf()`), and has no struts there, because they would hang before the sign of the exit. `tests/floors.test.js` looks for both at all
-  stations, on strong and on weak devices. It found the same posts under the usual roof at AG7, AG8 and KJ15: issue 58, for C.
+  stations, on strong and on weak devices. It found the same posts under the usual roof at AG7, AG8 and KJ15.
+  Done with issue 58: `footing()` in `src/transit/stations.js`, and `onFloor()` is in `shared/station.js` now, for both.
 - Not looked at in a picture (the lead's list of 14:47): the new walls, the gate sign under the ceiling and the rods of the strip lamps (the tests walk people through every hall and platform and pass; the floating
   tool finds no loose lamp).
 

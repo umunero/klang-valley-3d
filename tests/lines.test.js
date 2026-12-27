@@ -339,8 +339,10 @@ test('what stands on a platform keeps clear of the posts of the roof, also of a 
     }
     let told = null;
     built(code, undefined, { shell: { *roof({ posts }) { told = posts; } } });
-    for (const u of told) assert.ok(posts.some((q) => Math.abs(q[0] - u) < 0.3), `${code}: no post at ${u}`);
-    for (const [u] of posts) assert.ok(told.some((q) => Math.abs(q - u) < 0.3), `${code}: it is not told of the post at ${u}`);
+    // The usual roof moves a post that would stand over the opening of a stair to the floor beside it, see footing().
+    const { L } = s, open = (u) => L.raised && L.stairs.some((q) => u > Math.min(q.u0, q.u1) - 0.5 && u < Math.max(q.u0, q.u1) + 0.5); // 0.35 to its middle
+    for (const u of told) assert.ok(open(u) || posts.some((q) => Math.abs(q[0] - u) < 0.3), `${code}: no post at ${u}`);
+    for (const [u] of posts) assert.ok(open(u) || told.some((q) => Math.abs(q - u) < 0.3), `${code}: it is not told of the post at ${u}`);
   }
 });
 
