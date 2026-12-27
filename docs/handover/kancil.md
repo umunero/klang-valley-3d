@@ -8,6 +8,8 @@ picture of others is in it.
 up to 100, and what comes after the 100 is never taken: give it a share of another car. Tried with eight shares from 7 to 40: the test "traffic, city centre" passes with seven of
 them. With 30 one car in ten minutes appears in view. That is the traffic, not the Kancil: more hatchbacks or vans can do the same.
 
+Every Kancil carries the number plate of the very first one, `1st Kancil`: see [number plates with a story](wira.md#number-plates-with-a-story).
+
 ## Look at it
 
 `npm run dev`, then open `/dev/studio.html?m=/dev/cars.js&name=kancil` (`kancil1` and `kancil2`: the simpler forms). The page stays black until one writes into the console:
@@ -85,4 +87,4 @@ chip, so every dot chose another letter or another shirt. `carPaint()` rounds it
 
 ## The next car
 
-The second one is built: see [the Saga](saga.md), also for how to make one more.
+The second and the third one are built: see [the Saga](saga.md), also for how to make one more, and [the Wira](wira.md).
