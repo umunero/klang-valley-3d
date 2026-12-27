@@ -164,7 +164,7 @@ function helpPage(touch) {
     el('div.kv-help-groups', ...groups),
     el('section.kv-set.kv-credits', el('h3.kv-head', 'Credits'),
       el('p', 'Map data © OpenStreetMap contributors, ODbL. ', link('https://www.openstreetmap.org/copyright', 'openstreetmap.org/copyright')),
-      el('p', 'Heights: Terrain Tiles on AWS (SRTM and others). 3D drawing: three.js. Font: Signika.'),
+      el('p', 'Heights: Terrain Tiles on AWS (SRTM and others), buildings: Open Buildings by Google Research, ODbL. 3D drawing: three.js. Font: Signika.'),
       el('p', 'This is not an app of Rapid KL. Fares and times can change, so check ', link('https://myrapid.com.my', 'myrapid.com.my'), ' before you travel.'),
       licences()),
   ];
