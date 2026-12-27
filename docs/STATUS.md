@@ -92,7 +92,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 
 ## How it was checked
 
-- `npm test`: 1,713 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 1,745 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). About 2 minutes on a
   MacBook Air M5, 5 on the Surface.
@@ -117,6 +117,12 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
   yards. On average one stands 9.7 m from the place, before 9.3 m. To find the spot takes 1.5 ms on one PC, at most some 100 ms. Twelve of these jumps were made
   in the game itself and looked at from above. The jumps to the 348 exits of the stations and to 19 sights were made there, too, without looking: from
   everywhere one can walk away.
+- **A short jump** (repaired on 27 December 2026): for a moment some tiles of the place before are still loaded. A river there could make the game take dry land
+  for water, and one landed up to 3.1 km away. In the game itself that happened on 45 of 94 jumps that were picked for it, now on none of the same 94. Of short
+  jumps made at random 1 of 233 went wrong, now none of 238. The jumps to the exits and the sights end where they did before.
+- **On a high bridge one waits** where the next tile is not there yet, as its half of the bridge is missing, too (27 December 2026). The next tile was kept back at
+  all 2,173 places on the map where a high way leads into another tile. Of 4,336 walks 4,159 ended on the ground below before, now 174, most of them from less
+  than 2.15 m, and none in the water. On nine bridges in the game itself one goes on as soon as the tile is there.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
