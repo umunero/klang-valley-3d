@@ -122,6 +122,9 @@ export class Stations {
     }
     s.r = r;
     this.wear(s);
+    // Where its look puts something beside the station, no tree grows: [u, v, to u, to v, wide]. Only from files that are there at the
+    // start, like those of the lines: a place that is loaded later says it with `bare`, which the game knows before.
+    for (const [u0, v0, u1, v1, wide] of s.own?.file.shell?.bare ?? []) this.tracks.keepClear(...toWorld(st, u0, v0), ...toWorld(st, u1, v1), wide);
     if (s.passage?.stations[1]) { // of a way through a single station nothing is drawn: it builds its rooms itself
       if (st.kind !== 'under') s.passage.beside(st, waysOut(s, s.passage.stations.indexOf(st)));
       drawn(s.passage).prepare(this, s, s.passage);

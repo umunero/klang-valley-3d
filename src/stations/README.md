@@ -145,6 +145,8 @@ one, for a station that only adds something to it.
   usual roof other colours.
 - A `shell` with posts of its own names their places along the platforms in `posts` (a list, or a function of `L`): seats,
   boards and adverts keep clear of them. This also counts where the roof is a vault.
+- `shell.bare`: strips beside the station where no tree of the map grows, `[along, across, to along, to across, wide]`, for what a look of a
+  line puts there. The file of a place says it with `bare` in the metres of the map, because it is loaded later than the trees are planted.
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
 
 **The look of a line**: stations without a file here get it from [lines/](lines/README.md). The keys for the ticket hall and the platforms
