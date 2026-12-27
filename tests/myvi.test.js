@@ -309,19 +309,36 @@ test('the shape is sound: no broken numbers, and every triangle looks where its 
 
 test('the light runs on from the bonnet and the tailgate over the sides, without a crease', () => lightRunsOn('myvi'));
 
+// How many degrees the light on the right side turns from one place to another one
+const turn = (lod, x, y, dx, dy) => {
+  const [a, b] = [paint(lod, x, y), paint(lod, x + dx, y + dy)];
+  return a && b ? (Math.acos(Math.min(1, dot(lit(a), lit(b)))) * 180) / Math.PI : NaN;
+};
+
 test('the light changes evenly along the wings above the arches, without a step or a wedge', () => {
   const steps = [];
   for (const [wing, from, to, low, high] of [['front', 0.85, 1.15, 0.83, 0.92], ['rear', -1.6, -1.27, 0.87, 1.05]]) {
     let looked = 0;
     for (let y = low; y < high; y += 0.01) for (let x = from; x < to - 0.05; x += 0.01) {
-      const [a, b] = [paint(0, x, y), paint(0, x + 0.05, y)];
-      if (!a || !b) continue;
-      looked++;
-      const turn = (Math.acos(Math.min(1, dot(lit(a), lit(b)))) * 180) / Math.PI;
-      if (turn > 8) steps.push(`${wing}: ${turn.toFixed(1)} degrees on 5 cm at ${x.toFixed(2)} ${y.toFixed(2)}`);
+      const is = turn(0, x, y, 0.05, 0);
+      if (is >= 0) looked++;
+      if (is > 8) steps.push(`${wing}: ${is.toFixed(1)} degrees on 5 cm at ${x.toFixed(2)} ${y.toFixed(2)}`);
     }
     assert.ok(looked > 150, `${wing}: ${looked} places`);
   }
+  assert.deepEqual(steps, []);
+});
+
+// Weak devices draw this shape from 7 metres on.
+test('in the middle shape the doors run on into the wings, without a ledge that catches the light', () => {
+  const steps = [], wing = (x, y) => [FRONT, REAR].some((axle) => Math.hypot(x - axle, y - RADIUS) < 0.46); // the arches themselves
+  let looked = 0;
+  for (let x = -1.3; x < 0.6; x += 0.03) for (let y = 0.45; y < 0.86; y += 0.02) for (const [dx, dy] of [[0.04, 0], [0, 0.04]]) {
+    const is = wing(x, y) ? NaN : turn(1, x, y, dx, dy);
+    if (is >= 0) looked++;
+    if (is > 8) steps.push(`${is.toFixed(1)} degrees on 4 cm at ${x.toFixed(2)} ${y.toFixed(2)}`);
+  }
+  assert.ok(looked > 2000, `${looked} places`);
   assert.deepEqual(steps, []);
 });
 
