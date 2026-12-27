@@ -17,7 +17,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47) |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built and in `main`, details: issues [41](https://github.com/umunero/klang-valley-3d/issues/41), [42](https://github.com/umunero/klang-valley-3d/issues/42), [46](https://github.com/umunero/klang-valley-3d/issues/46) |
-| [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | open, the first test is done |
+| [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are built, the rest is open |
 
 ## Who does what
 
@@ -441,7 +441,8 @@ Jaya ([issue 46](https://github.com/umunero/klang-valley-3d/issues/46)), and the
 
 ## 10. Buildings like the real ones
 
-The owner on 27 December 2026: many buildings are outdated or wrong. This is the plan. **Nothing of it is built yet, and the owner says what is done first.**
+The owner on 27 December 2026: many buildings are outdated or wrong. This is the plan. **The first part, better heights, is built ("Build better heights", the owner said on 27 December). It waits for the owner's
+look at it. The rest is open, and the owner says what comes next.**
 
 **Why they are wrong.** The map is OpenStreetMap only. It has the height or the number of floors of about 6 % of the buildings. The rest is guessed from the kind, the size and the place, see
 `guessFloors()` in `scripts/lib/buildings.mjs`. The looks are general ones, except at the stations that were built after photos.
@@ -450,7 +451,7 @@ The owner on 27 December 2026: many buildings are outdated or wrong. This is the
 [Singapore](https://sg3d.chazrt.com/) starts from OpenStreetMap like this game. It looks right because many streets are made by hand after photos, the other shophouses have the colours of their
 district, and players can report a mistake with its place.
 
-1. **Better heights.** Take the recorded height first, then the one from satellites (see the test), and guess only where both are missing. Towers over 80 m need a published height.
+1. **Better heights: built,** see [below](#the-new-heights-27-december-2026). Open: towers over 100 m without a recorded height need a published one.
 2. **A look for each district:** colours, shutters and shopfronts as in Bukit Bintang, Chow Kit, Bangsar and so on, in place of one look for all.
 3. **The streets in front of the stations by hand,** one after the other, see [7b](#7b-one-station-after-the-other).
 4. **A button "Report a mistake"** that says where one stands. Where the report goes, the owner decides: nothing private may become public.
@@ -476,10 +477,20 @@ that OpenStreetMap lacks: 645,416, found by computers in pictures from above. No
 - The satellite height is the middle value of all points inside the outline (band 2 of the picture, metres). The file for the middle of the city:
   `gs://open-buildings-temporal-data/v1/geotiffs/31cc4_2023_06_30/tile_rzIOPVZmWiI.tif`, the list of all: `v1/manifests/31_EPSG_32647_2023_06_30.json`.
 
-**Before it is built:** read the licence of the Google data and put it into [NOTICE.md](../NOTICE.md) and `public/licences.txt`. The map files have to be made anew (`npm run data:build`, 31 MB), and that
-takes a new map of OpenStreetMap, too, so all stations have to be looked at again.
+### The new heights, 27 December 2026
 
-**Done when** the heights are in the map, the towers around KLCC, Bukit Bintang and Tun Razak Exchange have their published heights, and the pictures of the stations are compared before and after.
+40,606 of the 798,473 buildings have a new height: 9,824 are higher and 30,782 lower. Menara MBSB, Menara I&P and Plaza Zurich were shops of 8 m, now they are towers. Mont Kiara has its towers, and the shops in
+Petaling Jaya are as low as they are in reality. Only the heights and the looks that go with them changed: streets, stations and outlines are the same.
+
+- **How it works:** a recorded height always stays. The satellites only count where the guess is clearly wrong. `scripts/heights/measure.py` makes the list `scripts/heights/heights.bin` (how to run it stands
+  at its top), `npm run data:heights` puts it into the map, and `npm run data:build` uses the same list.
+- **Checked** on 22,313 buildings with a recorded height, which were not used to find the rule. The average error of all but terrace houses went from 9.8 to 4.7 m, that of flats from 29.5 to 8.6 m. Of the buildings
+  that the rule changes, 83 % come closer to the truth and 17 % do not.
+- **Left as they are:** what lies within 130 m of the stations that were built after photos (141 buildings), factories, and what would grow into a track or a bridge (6).
+- **Not exact:** over 100 m the satellites see nothing more. Such towers have 110 to 130 m now, also those that are higher. Low houses beside towers can still be too high. What was built after 2023 is not seen.
+- **Not checked:** how smooth the city is on real devices with it.
+
+**Done when** the owner has looked at it, and the towers around KLCC, Bukit Bintang and Tun Razak Exchange that have no recorded height have their published ones.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623

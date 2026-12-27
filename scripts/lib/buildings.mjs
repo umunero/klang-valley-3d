@@ -3,6 +3,7 @@
 // The rest are estimated from the building type, its size and its surroundings.
 
 import { STYLE } from '../../shared/kinds.js';
+import { FLOOR, seenAs } from './heights.mjs';
 import { wayNodes, wayTags } from './osm.mjs';
 import { Buckets, bounds, centroid, clean, inRing, joinRings, ringArea, toRing } from './shapes.mjs';
 
@@ -27,7 +28,6 @@ const TYPE = {
   roof: 'canopy', carport: 'canopy', canopy: 'canopy',
   parking: 'parking',
 };
-const FLOOR = { house: 3.1, shop: 3.9, flat: 3.1, office: 4, factory: 4.2, civic: 3.7, worship: 5, canopy: 4.5, parking: 3, condo: 3.2, mall: 5.4 };
 
 // Shopping centres, by what the map says or by their name.
 const MALL = /\b(mall|megamall|pavilion|suria klcc|mid valley|the gardens|lalaport|sunway pyramid|1 ?utama|lot 10|fahrenheit|times square|sungei wang|low yat|avenue k|nu sentral|ioi city|the curve|paradigm|aeon|lotus'?s?|giant|tesco|mydin|ikea|starhill|the starling|ampang point|berjaya)\b/i;
@@ -83,7 +83,8 @@ function kindOfUnknown(area, cx, cz, around) {
   return area > 5200 ? 'civic' : 'shop';
 }
 
-export function collectBuildings(region) {
+// heights: what satellites saw, see heights.mjs.
+export function collectBuildings(region, heights) {
   const raw = [];
   const add = (rings, tags) => {
     const outer = clean(rings[0]);
@@ -155,6 +156,9 @@ export function collectBuildings(region) {
     const floor = FLOOR[kind];
     if (!h) h = (levels || (b.parent ? 0 : guessFloors(kind, t, b.area, b.cx, b.cz)) || 3) * floor + (kind === 'factory' ? 1.5 : 0.4);
     let min = number(t.min_height) || number(t['building:min_level']) * floor;
+    // Nobody wrote down how high it is, but the satellites saw it.
+    const seen = measured || min || b.parent ? 0 : heights?.at(b.cx, b.cz);
+    if (seen) ({ kind, h } = seenAs(kind, seen));
     if (min >= h) min = 0;
     if (kind === 'canopy') min = Math.max(min, h - 0.7);
     // Pitched roofs only make sense on small, simple buildings.
