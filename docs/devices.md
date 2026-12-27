@@ -16,6 +16,7 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | Surface Pro 7+, Intel i5-1135G7 with Iris Xe, on its charger, battery full, window of 1366 × 768, three runs | Chrome 159, hidden | 59 to 60 (monorail 57 to 58) | 97 to 98 % (monorail 94 to 96 %) | medium, chosen by the game | none |
 | 2026-12-25 | The same Surface, window of 1920 × 1080, three runs | Chrome 159, hidden | 59 (monorail 52 to 59) | 95 to 99 % (monorail 86 to 99 %) | medium, chosen by the game | none |
+| 2026-12-25 | Mac with M5 chip, window of 1366 × 808 at 2, while other work ran on the same Mac | Safari 27.3 | 57 to 58 (monorail 56) | 98 % (monorail 97 %) | medium, chosen by the game | none |
 | 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, on its charger, window of 1366 × 768 | Chrome 159, hidden | 60 (park 57) | 98 % | medium, chosen by the game | none |
 | 2026-12-24 | The same laptop, window of 1920 × 1080, three runs | Chrome 159, hidden | 55 to 58 (monorail 47 to 51) | 89 to 93 % (monorail 74 to 82 %) | medium, chosen by the game | none |
 | 2026-12-24 | The same laptop, with people and cars, four runs | Chrome 159, hidden | 58 to 59 (busiest places 52 to 58) | 96 to 97 % (monorail 86 to 97 %) | medium, chosen by the game | none |
