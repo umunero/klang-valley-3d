@@ -88,6 +88,8 @@ platform and street, by day and by night, also on the level "lowest".
 
 ## Pieces that lines share: `parts.js`
 
+Code that two files of one line share goes into a folder here, like `mrt/`: the game does not read what is in it as a look.
+
 Seven lines must not get the same gate in seven colours. So every piece has a few **kinds**, with shapes from real stations, and you give
 it colours and a few sizes. A look is then short:
 
