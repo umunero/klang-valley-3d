@@ -162,15 +162,25 @@ export class Solids {
     return y1 > ground && (y0 < ground + HIGH + LEG || !this.aloft(x, z, this.floor(x, z, y0, 0)));
   }
 
+  // Are the edges of the water known in the tile with this corner?
+  knows(ox, oz) {
+    for (const t of this.world.tiles.values()) if (t.shores && t.ox === ox && t.oz === oz) return true;
+    return false;
+  }
+
   // Is there water at a place, whatever leads over it high above? The nearest edge tells it: the water is on its left. Is the end of an
   // edge the nearest, others end there, too, or pass there. Then it is the one that lies most across the way there, and of two such the
   // nearer one.
+  // An edge counts only when everything on the way to it is known. Otherwise there may be another one in between: right after a jump some
+  // tiles of the place before are still there. So what counts is the tile of the place and the eight around it, one across a corner only
+  // together with the two beside that corner. Null as long as the tile of the place is not known.
   wet(x, z) {
-    const { abs } = Math;
+    const { abs, floor } = Math, cx = floor(x / TILE) * TILE, cz = floor(z / TILE) * TILE;
+    if (!this.knows(cx, cz)) return null;
     let best = Infinity, px = 0, pz = 0, corner = false, across = 0, water = false;
     for (let round = 0; round < (corner ? 2 : 1); round++) {
       for (const t of this.world.tiles.values()) {
-        if (!t.shores) continue;
+        if (!t.shores || abs(t.ox - cx) > TILE || abs(t.oz - cz) > TILE || !this.knows(t.ox, cz) || !this.knows(cx, t.oz)) continue;
         const e = t.shores.segs, ox = t.ox - x, oz = t.oz - z;
         for (let i = 0; i < e.length; i += 4) {
           const ax = e[i] + ox, az = e[i + 1] + oz, dx = e[i + 2] - e[i], dz = e[i + 3] - e[i + 1], l2 = dx * dx + dz * dz;
@@ -212,9 +222,10 @@ export class Solids {
     return spot;
   }
 
-  // Would somebody fall from a high bridge into the water? f: the height of the floor at the place where they would be then.
+  // Would somebody fall from a high bridge into the water? f: the height of the floor at the place where they would be then. Where the
+  // tile is not known yet, they wait: the bridge there is still missing, too.
   sinks(x, z, f) {
-    return Math.abs(f - this.world.terrain.at(x, z)) < 0.5 && this.wet(x, z);
+    return Math.abs(f - this.world.terrain.at(x, z)) < 0.5 && this.wet(x, z) !== false;
   }
 
   // Moves a round thing out of the walls, and back from the water. Returns the new place and whether something was hit.

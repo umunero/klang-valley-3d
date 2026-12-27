@@ -1,0 +1,365 @@
+// What the tests of the real cars share: a look at the shape of a car from any side, and the checks that every car made of panels has to pass.
+
+import assert from 'node:assert/strict';
+import * as THREE from 'three';
+import { LEVELS } from '../src/core/settings.js';
+import { MODELS, MODEL_IDS, carShape } from '../src/life/carshapes.js';
+import { Fleet, carShapes } from '../src/life/fleet.js';
+
+export const DISTANCES = ['near', 'middle', 'far'];
+// The surfaces by their numbers in carshapes.js. Paint counts as body only where it takes the colour of the car.
+const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside' };
+const WINDOW = 0x222c34; // the dark colour of a window that one cannot look through
+export const BRAKE = 23; // lamps and plates by their numbers
+const LEFT = 24, RIGHT = 25, PLATE = 26;
+const WHEELS = { rear: 1, front: 2 }, STEERING = 3, DRIVER = 4; // the parts of a shape that move, and the driver
+
+function surface({ info, paint }, i) {
+  const what = SURFACE[info[i * 4]] ?? 'other';
+  if (what === 'paint' && info[i * 4 + 3] > 0) return 'body';
+  if (what === 'dark') return ((paint[i * 4] << 16) | (paint[i * 4 + 1] << 8) | paint[i * 4 + 2]) === WINDOW ? 'window' : 'black';
+  return what;
+}
+
+const kept = new Map();
+// Everything about one shape: its points and its triangles, each with its surface.
+export function look(id, lod) {
+  assert.ok(MODEL_IDS.includes(id), `there is no ${id} among the vehicles`);
+  const key = `${id}${lod}`;
+  if (!kept.has(key)) {
+    const shape = carShape({ id, lod }), points = [], triangles = [];
+    for (const list of [shape.solid, shape.glass]) {
+      if (!list) continue;
+      const from = points.length;
+      for (let i = 0; i < list.pos.length / 3; i++) {
+        points.push({
+          at: list.pos.slice(i * 3, i * 3 + 3), dir: list.dir.slice(i * 4, i * 4 + 3), uv: list.uv.slice(i * 2, i * 2 + 2),
+          what: surface(list, i), kind: list.info[i * 4], part: list.more[i * 4 + 3], pivot: list.more.slice(i * 4, i * 4 + 3),
+        });
+      }
+      for (let i = 0; i < list.idx.length; i += 3) {
+        const [a, b, c] = [0, 1, 2].map((k) => points[from + list.idx[i + k]]), u = b.at.map((v, k) => v - a.at[k]), w = c.at.map((v, k) => v - a.at[k]);
+        triangles.push({ a: a.at, u, w, n: cross(u, w), corners: [a, b, c], what: a.what, part: a.part });
+      }
+    }
+    kept.set(key, { points, triangles });
+  }
+  return kept.get(key);
+}
+
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+
+const EDGE = 1e-7; // the edge of a triangle belongs to it
+const GRID = [0.0613, 0.0457]; // metres between the rays that look for gaps
+// The first triangle on the way from a place in a direction. outside: does it look at whoever comes this way? u: its first number for the paint there.
+export function first({ triangles }, from, way, all = () => true) {
+  let best = null, near = Infinity, u = 0;
+  for (const t of triangles) {
+    const p = cross(way, t.w), det = dot(t.u, p);
+    if (Math.abs(det) < 1e-12) continue;
+    const s = [from[0] - t.a[0], from[1] - t.a[1], from[2] - t.a[2]], a = dot(s, p) / det;
+    if (a < -EDGE || a > 1 + EDGE) continue;
+    const q = cross(s, t.u), b = dot(way, q) / det;
+    if (b < -EDGE || a + b > 1 + EDGE) continue;
+    const d = dot(t.w, q) / det;
+    if (d > 1e-6 && d < near && all(t)) [near, best, u] = [d, t, t.corners[0].uv[0] * (1 - a - b) + t.corners[1].uv[0] * a + t.corners[2].uv[0] * b];
+  }
+  return best && { what: best.what, piece: best, outside: dot(best.n, way) < 0, away: near, u };
+}
+
+// Straight at the car from one side. The two numbers are x and y from the sides, z and y from the front and back, x and z from the top.
+const FROM = {
+  right: (x, y) => [[x, y, 6], [0, 0, -1]], left: (x, y) => [[x, y, -6], [0, 0, 1]],
+  front: (z, y) => [[6, y, z], [-1, 0, 0]], back: (z, y) => [[-6, y, z], [1, 0, 0]], top: (x, z) => [[x, 6, z], [0, -1, 0]],
+};
+export const sees = (shape, side, a, b) => first(shape, ...FROM[side](a, b))?.what ?? 'nothing';
+
+function box(points) {
+  const low = [Infinity, Infinity, Infinity], high = [-Infinity, -Infinity, -Infinity];
+  for (const { at } of points) for (let k = 0; k < 3; k++) [low[k], high[k]] = [Math.min(low[k], at[k]), Math.max(high[k], at[k])];
+  return { low, high };
+}
+export const close = (is, should, room, what) => assert.ok(Math.abs(is - should) <= room, `${what}: ${is.toFixed(3)}, but it should be ${should} (within ${room})`);
+
+// Is it as long, wide and high as the real one? strips: how far the strips on the doors stand out, they belong to the width.
+export function asBig(id, { length, width, height, strips = 0 }) {
+  for (const [lod, room] of [[0, 0.006], [1, 0.012], [2, 0.03]]) {
+    const { low, high } = box(look(id, lod).points.filter((p) => p.what === 'body'));
+    close(high[0], length / 2, room, `${DISTANCES[lod]}: the front end`);
+    close(low[0], -length / 2, room, `${DISTANCES[lod]}: the back end`);
+    close(high[2] - low[2], width - strips * 2, room * 2, `${DISTANCES[lod]}: the width`);
+    close(high[1], height, room, `${DISTANCES[lod]}: the height`);
+  }
+  // What the traffic and the parking believe
+  const model = MODELS[id];
+  assert.deepEqual([model.length, model.width], [length, width]);
+  close(model.height, height, 0.02, 'the height in the list');
+}
+
+// Are its wheels as big and as far apart as the real ones, and do they stand on the road? out: how far their middle is from that of the car, front and rear.
+export function wheelsOf(id, { front, rear, radius, out }) {
+  for (const lod of [0, 1, 2]) {
+    const { points } = look(id, lod), wheels = new Map();
+    for (const p of points) {
+      if (p.part !== WHEELS.rear && p.part !== WHEELS.front) continue;
+      const key = p.pivot.map((v) => v.toFixed(3)).join(' '), r = Math.hypot(p.at[0] - p.pivot[0], p.at[1] - p.pivot[1]);
+      if (!wheels.has(key) || wheels.get(key).at(-1) < r) wheels.set(key, [p.part, ...p.pivot, r]);
+    }
+    assert.equal(wheels.size, 4);
+    for (const [part, x, y, z, r] of wheels.values()) {
+      close(r, radius, 0.012, `${DISTANCES[lod]}: the size of a wheel`);
+      close(x, part === WHEELS.front ? front : rear, 0.012, `${DISTANCES[lod]}: a wheel`);
+      close(y, radius, 0.004, `${DISTANCES[lod]}: the middle of a wheel`);
+      close(Math.abs(z), out[part === WHEELS.front ? 0 : 1], lod < 2 ? 0.02 : 0.05, `${DISTANCES[lod]}: a wheel from the middle`);
+    }
+    if (lod === 0) close(Math.min(...points.map((p) => p.at[1])), 0, 0.006, 'the lowest point'); // a wheel has corners
+  }
+  const model = MODELS[id];
+  assert.deepEqual([model.front, model.rear, model.wheelbase, model.radius], [front, rear, Math.round((front - rear) * 100) / 100, radius]);
+}
+
+// Does one see the right thing at the right place? A place: where one looks from, two numbers (see FROM), what is there, and the last distance at which
+// it is still drawn: 0 near, 1 middle, 2 far. 'side' means both sides. From the front and the back the same is seen left and right of the middle.
+export function seesAll(id, lod, places) {
+  const shape = look(id, lod), wrong = [];
+  let looked = 0;
+  for (const [side, a, b, what, last] of places) {
+    if (last < lod) continue;
+    const ways = side === 'side' ? [['right', a, b], ['left', a, b]] : side === 'top' ? [[side, a, b], [side, a, -b]] : [[side, a, b], [side, -a, b]];
+    for (const way of ways) {
+      looked++;
+      const is = sees(shape, ...way);
+      if (is !== what) wrong.push(`${way.join(' ')}: ${is}, not ${what}`);
+    }
+  }
+  assert.ok(looked > 30, `${looked} places`);
+  assert.deepEqual(wrong, []);
+}
+
+// Looks for the dark lines of doors and lids. on: is there one exactly here? crossed: is there one somewhere on the next 15 cm?
+export function lines(id) {
+  const on = (side, a, b) => {
+    const hit = first(look(id, 0), ...FROM[side](a, b));
+    return hit?.what === 'body' && hit.u < 0.0035;
+  };
+  return { on, crossed: (place) => Array.from({ length: 150 }, (_, i) => on(...place(i * 0.001))).includes(true) };
+}
+
+export function indicatorsOnTheirSide(id, end) {
+  for (const lod of [0, 1]) {
+    const { points } = look(id, lod);
+    for (const [kind, side] of [[LEFT, -1], [RIGHT, 1]]) {
+      const own = points.filter((p) => p.kind === kind);
+      assert.ok(own.some((p) => p.at[0] > end) && own.some((p) => p.at[0] < -end), `${DISTANCES[lod]}: front and rear`);
+      assert.ok(own.every((p) => p.at[2] * side > 0), `${DISTANCES[lod]}: one of them is on the wrong side`);
+    }
+  }
+}
+
+// heights: of the number plates, front and back.
+export function platesReadable(id, heights) {
+  for (const lod of [0, 1]) {
+    for (const [side, end, y] of [['front', 1, heights[0]], ['back', -1, heights[1]]]) {
+      const [left, middle, right] = [end * 0.2, 0, end * -0.2].map((z) => first(look(id, lod), ...FROM[side](z, y)));
+      assert.ok([left, middle, right].every((hit) => hit?.piece.corners[0].kind === PLATE), `${DISTANCES[lod]}, ${side}: a plate`);
+      assert.ok(left.u > 0 && left.u < middle.u && middle.u < right.u && right.u < 1, `${DISTANCES[lod]}, ${side}: the letters run from ${left.u.toFixed(2)} to ${right.u.toFixed(2)}`);
+      const covered = [];
+      for (let z = -0.24; z < 0.25; z += 0.04) for (let up = -0.048; up < 0.05; up += 0.004) if (sees(look(id, lod), side, z, y + up) !== 'plate') covered.push(`${z.toFixed(2)} ${(y + up).toFixed(3)}`);
+      assert.deepEqual(covered, [], `${DISTANCES[lod]}, ${side}: something lies over the plate`);
+    }
+  }
+}
+
+// The side of a car is round. A place between two others must not lie deeper than the straight line between them, or the light shows a dent.
+// Nobody sees 8 mm in the simpler shapes, which are drawn further away.
+export function noDents(id, [x0, x1], [y0, y1]) {
+  const dents = [];
+  for (const lod of [0, 1, 2]) {
+    const shape = look(id, lod), limit = lod === 0 ? 0.004 : 0.008, out = (x, y) => {
+      const hit = first(shape, ...FROM.right(x, y));
+      return hit?.what === 'body' ? 6 - hit.away : NaN;
+    };
+    let looked = 0;
+    for (let x = x0; x <= x1; x += 0.04) {
+      for (let y = y0; y <= y1; y += 0.02) {
+        for (const [dx, dy] of [[0.06, 0], [0.12, 0], [0.2, 0], [0, 0.05], [0, 0.08]]) {
+          const deep = (out(x - dx, y - dy) + out(x + dx, y + dy)) / 2 - out(x, y);
+          if (deep > -1) looked++;
+          if (deep > limit) dents.push(`${DISTANCES[lod]}: ${(deep * 1000).toFixed(0)} mm at ${x.toFixed(2)} ${y.toFixed(2)}`);
+        }
+      }
+    }
+    assert.ok(looked > 300, `${looked} places`);
+  }
+  assert.deepEqual(dents, []);
+}
+
+// Two wipers lie on the windscreen, one on each half, and do not stand off it.
+export function wipersOnTheGlass(id) {
+  const shape = look(id, 0), foot = shape.points.filter((p) => p.what === 'window').reduce((a, b) => (b.at[0] > a.at[0] ? b : a)).at;
+  const sin = 0.574, cos = 0.819, found = { left: 0, right: 0 }, off = []; // the windscreen leans back by 35 degrees
+  for (let z = -0.6; z < 0.61; z += 0.02) {
+    const high = [];
+    for (let up = -0.1; up < 0.16; up += 0.004) {
+      const ray = [[foot[0] - cos * up + sin * 0.3, foot[1] + sin * up + cos * 0.3, z], [-sin, -cos, 0]], hit = first(shape, ...ray);
+      const glass = first(shape, ...ray, (t) => t.what === 'window');
+      if (hit?.what === 'black' && glass && glass.away - hit.away > 0.012) high.push(glass.away - hit.away);
+    }
+    if (high.length) found[z < 0 ? 'left' : 'right']++;
+    if (Math.max(0, ...high) > 0.045) off.push(`${(Math.max(...high) * 1000).toFixed(0)} mm at ${z.toFixed(2)}`);
+  }
+  assert.deepEqual(off, [], 'too far from the glass');
+  assert.ok(found.left > 15 && found.right > 15, `on ${found.left} and ${found.right} of 30 places`);
+}
+
+// The flap for the petrol lies on the paint of the left side. at: places on it.
+export function flapOnThePaint(id, places) {
+  const shape = look(id, 0), own = (t) => t.what === 'body' && t.corners.every((c) => Math.abs(c.uv[1] - 0.8) < 1e-6), gaps = places.map(([x, y]) => {
+    const [from, way] = FROM.left(x, y), flap = first(shape, from, way);
+    return flap && own(flap.piece) ? first(shape, from, way, (t) => !own(t)).away - flap.away : NaN;
+  });
+  assert.ok(gaps.every((gap) => gap > 0 && gap < 0.008), `${gaps.map((gap) => (gap * 1000).toFixed(0))} mm`);
+}
+
+// Between the wheels the side is smooth in the two simpler shapes: no ledge where one piece ends and the next one begins.
+export function smoothSides(id, [from, to]) {
+  for (const lod of [1, 2]) {
+    const steps = [];
+    let looked = 0;
+    for (let x = from; x < to; x += 0.05) {
+      let last = null;
+      for (let y = 0.3; y < 0.84; y += 0.002) {
+        const hit = first(look(id, lod), ...FROM.right(x, y)), is = hit?.what === 'body' ? hit.away : null;
+        if (last !== null && is !== null && ++looked && Math.abs(is - last) > 0.004) steps.push(`${(Math.abs(is - last) * 1000).toFixed(0)} mm at ${x.toFixed(2)} ${y.toFixed(3)}`);
+        last = is;
+      }
+    }
+    assert.ok(looked > 5000, `${looked} places`);
+    assert.deepEqual(steps, [], `${DISTANCES[lod]}: steps in the side`);
+  }
+}
+
+// No broken numbers, and every triangle looks where its corners say.
+export function sound(id) {
+  for (const lod of [0, 1, 2]) {
+    const { points, triangles } = look(id, lod);
+    for (const p of points) {
+      assert.ok(p.at.every(Number.isFinite), 'a place');
+      assert.ok(p.uv.every(Number.isFinite), `${DISTANCES[lod]}: numbers for the paint of ${p.what}`);
+      close(Math.hypot(...p.dir) / 127, 1, 0.05, 'a direction');
+    }
+    for (const t of triangles) {
+      if (Math.hypot(...t.n) < 1e-8) continue;
+      assert.ok(t.corners.reduce((sum, c) => sum + dot(t.n, c.dir), 0) > 0, `${DISTANCES[lod]}: ${t.what} at ${t.a} looks the wrong way`);
+    }
+  }
+}
+
+// Two things may show their back, because both sides are drawn: the wheels, which are open behind from the middle distance on like those of
+// the other cars, and what only lies on the body, such as the glass of the lamps and, further away, the dark windows.
+const lies = (shape, { a, u, w, n }, thick) => {
+  const size = Math.hypot(...n), body = first(shape, a.map((v, k) => v + (u[k] + w[k]) / 3), n.map((v) => -v / size));
+  return body?.outside && body.away < thick;
+};
+export function noGaps(id) {
+  for (const lod of [0, 1, 2]) {
+    const shape = look(id, lod), gaps = [];
+    let looked = 0;
+    for (let turn = 0; turn < 12; turn++) {
+      for (const up of [0.05, 0.4, 1]) {
+        const a = (turn / 12) * Math.PI * 2 + 0.13, way = [-Math.cos(a) * Math.cos(up), -Math.sin(up), -Math.sin(a) * Math.cos(up)], side = [-Math.sin(a), 0, Math.cos(a)], high = cross(side, way);
+        // Parallel rays in a grid, and for each of them the triangles that may lie on its way
+        const rays = new Map(), range = (list, step) => [Math.ceil(Math.min(...list) / step - 0.01), Math.floor(Math.max(...list) / step + 0.01)];
+        for (const t of shape.triangles) {
+          const [i0, i1] = range(t.corners.map((c) => dot(c.at, side)), GRID[0]), [j0, j1] = range(t.corners.map((c) => dot(c.at, high)), GRID[1]);
+          for (let i = i0; i <= i1; i++) {
+            for (let j = j0; j <= j1; j++) {
+              if (!rays.has(i * 1000 + j)) rays.set(i * 1000 + j, { i, j, triangles: [] });
+              rays.get(i * 1000 + j).triangles.push(t);
+            }
+          }
+        }
+        for (const ray of rays.values()) {
+          const from = way.map((v, k) => side[k] * ray.i * GRID[0] + high[k] * ray.j * GRID[1] - v * 6), hit = first(ray, from, way);
+          if (!hit) continue;
+          looked++;
+          if (hit.outside || Object.values(WHEELS).includes(hit.piece.part) || lies(shape, hit.piece, lod === 0 ? 0.01 : 0.03)) continue;
+          gaps.push(`${hit.what} at ${from.map((v, k) => (v + way[k] * hit.away).toFixed(2))} from ${way.map((v) => v.toFixed(1))}`);
+        }
+      }
+    }
+    assert.ok(looked > 10000, `${looked} rays`);
+    assert.deepEqual(gaps.slice(0, 12), [], `${DISTANCES[lod]}: ${gaps.length} gaps`);
+  }
+}
+
+export function linedInside(id) {
+  const shape = look(id, 0), { x, y, z } = MODELS[id].eye, open = [];
+  let windows = 0, n = 0;
+  for (let i = 0; i < 72; i++) {
+    for (let j = -4; j <= 17; j++) {
+      const a = (i / 72) * Math.PI * 2, up = (j / 18) * (Math.PI / 2), way = [Math.cos(a) * Math.cos(up), Math.sin(up), Math.sin(a) * Math.cos(up)];
+      const hit = first(shape, [x, y, z], way, (t) => t.part !== DRIVER);
+      n++;
+      if (hit?.what === 'window') windows++;
+      else if (!hit || !hit.outside) open.push(`${hit?.what ?? 'nothing'} towards ${way.map((v) => v.toFixed(2))}`);
+    }
+  }
+  assert.deepEqual(open.slice(0, 12), [], `${open.length} of ${n}`);
+  assert.ok(windows > n * 0.2, `${windows} of ${n} are windows`);
+}
+
+export function insideStaysInside(id) {
+  const shape = look(id, 0), inside = shape.points.filter((p) => p.what === 'inside'), names = (list) => [...new Set(list.map((p) => [...p.at].map((v) => v.toFixed(3)).join(' ')))];
+  assert.deepEqual(names(inside.filter((p) => !first(shape, p.at, [0, 1, 0]))), [], 'without a roof or a window over it');
+  const wall = (t) => t.what !== 'inside' && !Object.values(WHEELS).includes(t.part);
+  assert.deepEqual(names(inside.filter((p) => !first(shape, p.at, [0, 0, Math.sign(p.at[2]) || 1], wall))), [], 'without a wall or a window beside it');
+}
+
+export function glassInItsRubber(id) {
+  const { triangles } = look(id, 0), edges = new Map(), sides = ({ corners }) => corners.map((c, i) => [c.at, corners[(i + 1) % 3].at]);
+  const name = (p) => Array.from(p, (v) => Math.round(v * 1e4) || 0).join(), apart = (m, [a, b]) => {
+    const w = b.map((v, k) => v - a[k]), t = Math.max(0, Math.min(1, dot(m.map((v, k) => v - a[k]), w) / (dot(w, w) || 1)));
+    return Math.hypot(...m.map((v, k) => v - a[k] - w[k] * t));
+  };
+  for (const t of triangles) if (t.what === 'window') for (const side of sides(t)) edges.set(side.map(name).sort().join(' '), edges.has(side.map(name).sort().join(' ')) ? null : side);
+  const rubber = triangles.filter((t) => t.what === 'black').flatMap(sides), rims = [...edges.values()].filter(Boolean);
+  assert.ok(rims.length > 40, `${rims.length} edges of glass`);
+  const open = rims.map(([a, b]) => Array.from(a, (v, k) => (v + b[k]) / 2)).map((m) => [Math.min(...rubber.map((side) => apart(m, side))), m]).filter(([gap]) => gap > 0.001);
+  assert.deepEqual(open.map(([gap, m]) => `${(gap * 1000).toFixed(1)} mm at ${m.map((v) => v.toFixed(2))}`), []);
+}
+
+export function steeringWheelFree(id) {
+  const shape = look(id, 0), { x, y, z } = MODELS[id].eye, wheel = shape.points.filter((p) => p.part === STEERING);
+  assert.ok(wheel.length > 0, 'a steering wheel');
+  const hidden = wheel.filter(({ at }) => first(shape, [x, y, z], [at[0] - x, at[1] - y, at[2] - z], (t) => t.part !== STEERING && t.part !== DRIVER)?.away < 1);
+  assert.equal(hidden.length, 0, `the driver does not see ${hidden.length} of its ${wheel.length} points`);
+}
+
+export function noHeavierThanOthers(id) {
+  const cars = ['hatch', 'sedan', 'suv', 'mpv', 'pickup', 'taxi'];
+  for (const lod of [0, 1, 2]) {
+    const most = Math.max(...cars.map((other) => look(other, lod).triangles.length)), own = look(id, lod).triangles.length;
+    assert.ok(own <= most, `${DISTANCES[lod]}: ${own} triangles, the heaviest other car has ${most}`);
+  }
+}
+
+// A weak device draws it like the other cars from far away, others draw its own shape.
+export async function plainOnWeakDevices(id) {
+  look(id, 2);
+  const shapes = await carShapes({ make: async (kind, about, craft) => craft(about) }), camera = new THREE.PerspectiveCamera(50, 1, 0.1, 2000);
+  camera.position.set(300, 1.7, 0);
+  camera.lookAt(0, 0, 0);
+  camera.updateMatrixWorld(true);
+  const drawn = (quality) => {
+    const fleet = new Fleet(new THREE.Group(), quality, shapes, 4);
+    fleet.add(id, 0, 0, 0, 0, 0, { color: 0xffffff });
+    fleet.show(camera);
+    return fleet.sets.findIndex((set) => set.count > 0);
+  };
+  const far = (other) => MODEL_IDS.indexOf(other) * 3 + 2, levels = Object.values(LEVELS);
+  const weak = levels.find((q) => q.plain), strong = levels.find((q) => !q.plain);
+  assert.equal(drawn(weak), far('sedan'));
+  assert.equal(drawn(strong), far(id));
+}

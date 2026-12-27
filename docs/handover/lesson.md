@@ -89,7 +89,11 @@ A trip to 118 Mall did not end there: who stood close to the wall of a very big 
 - In a small, low window on a computer (with a mouse, 568 × 320 to 740 × 360) the panel of the guide lies over the name of the place and over one button. With
   fingers, as on a phone or a tablet, nothing lies on anything: measured in an imitation at eight sizes, from 320 × 568 to 1280 × 620.
 - `machines()` in `src/stations/lines/parts.js`, a whole row of them, is only used by a test now. Point 7 did not need it, so it can be taken out.
-
+- **The panel in the train on small phones** (issue 57, done): between the lesson and the round buttons it showed only the first word of the station. On upright phones up
+  to 479 wide and 680 high it now has the whole width, one line for each stop, and the doors beside the direction (`src/ui/ui.css`, "Between the lesson and the round buttons").
+  Measured with fingers and the lesson on, for every station in both directions: 2,104 cases at each size. At 320 × 568 the name was cut off in 698 of them and the time in
+  1,092, now in none. A few long names end with "…" there, such as Taman Perindustrian Puchong.
+  Still open: on a phone on its side of 568 × 320 the place where one gets off is often cut off, and "Skip to Taman Perindustrian Puchong" begins left of the screen.
 - Masjid Jamek to Merdeka, a practice trip: after the last gate the lesson says "Walk to Merdeka: 330 m" once more, for 3 s, until the trip is done. One is there
   already. `stepAt()` in `src/transit/lesson.js` takes the last step then, and that is the walk.
 
