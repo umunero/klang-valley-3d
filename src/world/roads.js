@@ -385,6 +385,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       }
     }
     if (own) return;
+    if (e.roofed) canopy(e, { x, z, h, s, n, left, right }, half);
     // The underside.
     let prev = -1;
     const w = half + wide;
@@ -412,6 +413,55 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       put(ax, top, az, nx, 0, nz, top - low, 0, top - low, code);
       mesh.quad(v, v + 1, v + 2, v + 3);
       if (walls) walls.push(ax, az, bx, bz, low, top - 0.25);
+    }
+  }
+
+  // A roof over a raised footpath (`covered` in shared/stations.js), on posts at both rails: a thin slab with a top and an underside.
+  // The rails are the walls below it. From far away only the roof is there.
+  function canopy(e, { x, z, h, s, n, left, right }, half) {
+    const code = SURFACE.concrete << 8, high = 2.75, thick = 0.14, out = half + 0.45, every = plain ? 6 : 3;
+    const at = (i, dir, d, up) => [x[i] + dir[i * 2] * d, ground(x[i], z[i]) + h[i] + up, z[i] + dir[i * 2 + 1] * d];
+    const slab = (p, q, ny) => {
+      const v = put(...p[0], 0, ny, 0, -out, s[q], out, code);
+      put(...p[1], 0, ny, 0, out, s[q], out, code);
+      put(...p[2], 0, ny, 0, out, s[q + 1], out, code);
+      put(...p[3], 0, ny, 0, -out, s[q + 1], out, code);
+      if (ny > 0) mesh.quad(v, v + 1, v + 2, v + 3);
+      else mesh.quad(v + 3, v + 2, v + 1, v);
+    };
+    for (let i = 0; i + 1 < n; i++) {
+      if (h[i] < 0.06 || h[i + 1] < 0.06) continue;
+      for (const [up, ny] of [[high + thick, 1], [high, -1]]) slab([at(i, left, out, up), at(i, right, out, up), at(i + 1, right, out, up), at(i + 1, left, out, up)], i, ny);
+      for (const [dir, side] of [[left, -1], [right, 1]]) { // the edge of the slab
+        const [a, b, c, d] = [at(i, dir, out, high), at(i + 1, dir, out, high), at(i + 1, dir, out, high + thick), at(i, dir, out, high + thick)], nx = dir[i * 2], nz = dir[i * 2 + 1];
+        const v = put(...a, nx, 0, nz, 0, s[i], thick, code);
+        put(...b, nx, 0, nz, 0, s[i + 1], thick, code);
+        put(...c, nx, 0, nz, thick, s[i + 1], thick, code);
+        put(...d, nx, 0, nz, thick, s[i], thick, code);
+        if (side > 0) mesh.quad(v, v + 1, v + 2, v + 3);
+        else mesh.quad(v + 3, v + 2, v + 1, v);
+      }
+    }
+    if (!near) return;
+    for (let i = 0, next = s[0] + 0.3; i + 1 < n; i++) {
+      for (; next <= s[i + 1]; next += every) {
+        const t = (next - s[i]) / (s[i + 1] - s[i] || 1);
+        const mx = x[i] + (x[i + 1] - x[i]) * t, mz = z[i] + (z[i + 1] - z[i]) * t, mh = h[i] + (h[i + 1] - h[i]) * t, y = ground(mx, mz) + mh;
+        if (mh < 0.06) continue;
+        for (const dir of [left, right]) {
+          const nx = dir[i * 2], nz = dir[i * 2 + 1], px = mx + nx * (half + 0.15), pz = mz + nz * (half + 0.15);
+          if (gate(px, pz, mh, e, mx, mz, y) || blocked(px, pz, mh, e, -0.2)) continue; // no post where another way joins
+          const w = 0.06, around = [[-w, -w], [w, -w], [w, w], [-w, w]];
+          around.forEach(([ax, az], k) => {
+            const [bx, bz] = around[(k + 1) % 4], fx = Math.sign(ax + bx), fz = Math.sign(az + bz);
+            const v = put(px + ax, y - 0.02, pz + az, fx, 0, fz, 0, 0, high, code);
+            put(px + bx, y - 0.02, pz + bz, fx, 0, fz, 0, w * 2, high, code);
+            put(px + bx, y + high, pz + bz, fx, 0, fz, high, w * 2, high, code);
+            put(px + ax, y + high, pz + az, fx, 0, fz, high, 0, high, code);
+            mesh.quad(v + 3, v + 2, v + 1, v);
+          });
+        }
+      }
     }
   }
 

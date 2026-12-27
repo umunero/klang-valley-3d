@@ -17,6 +17,8 @@
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
 // steel: raised footpaths that the file of the station draws itself, [x, z, radius]. Their floor and walls to walk on stay.
+// covered: footbridges and walks of the map that have a roof in reality, [x, z, radius]: raised footpaths that lie in the circle
+// with all their points get a roof on posts over their rails (not the `own` ones of a file, and nothing on the ground).
 // tall: how high buildings really are, by the middle of their corners: [x, z, radius, metres].
 // corners: puts a corner of a building somewhere else: [x, z] becomes [x, z]. Without a second place it is taken out, so that a notch becomes a straight wall.
 // A corner of the map counts when it is within 0.2 m of the first place.
@@ -152,6 +154,8 @@ export const SITES = [
   },
   {
     id: 'abdullahhukum', codes: ['KJ17'],
+    // The footbridge to the north-west is covered (OpenStreetMap way 610108966).
+    covered: [-4312, 4261, 25],
     // Entrances as in OpenStreetMap (25 December 2026): on the side of Jalan Bangsar, 12.8 and 45.6 m along the platforms. The first one moves
     // to 16 m, behind the stairs to the platform; the second is beyond the hall, so a gallery leads there. Both go down along the front.
     exits: { KJ17: [{ name: 'A', u: 16.05, side: -1, out: 6, dir: -1 }, { name: 'B', u: 45.6, side: -1, out: 6, dir: -1 }] },
@@ -172,6 +176,8 @@ export const SITES = [
   },
   {
     id: 'bandarutama', codes: ['KG09'],
+    // The walkway along the west side is covered (OpenStreetMap way 825111127).
+    covered: [-10338, 1272, 95],
     // Entrances as in OpenStreetMap (25 December 2026): B 64 m beyond the middle of the platforms, where the covered link to 1 Utama begins, and
     // A at the head of the Parking Link Bridge to 1 Powerhouse, 53 m the other way (OpenStreetMap puts its node at the far end of that bridge,
     // 105 m away: a gallery cannot reach so far). Both go down on the side of the lane; the other side lies on the Lebuhraya Damansara-Puchong.
@@ -516,6 +522,10 @@ export function mend(tile, sites = SITES) {
       const [x, z, r] = site.steel;
       // Adds: a second circle leaves the footbridges of the first one as they are.
       for (const e of tile.roads) e.steel ||= (e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 5 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r);
+    }
+    if (site.covered) {
+      const [x, z, r] = site.covered;
+      for (const e of tile.roads) e.roofed ||= !e.own && (e.cls === ROAD.path || e.cls === ROAD.steps) && !!e.lift?.every((h, i) => h > 2 && Math.hypot(ox + e.pts[i * 2] - x, oz + e.pts[i * 2 + 1] - z) < r);
     }
     if (site.town) {
       for (const e of tile.roads) for (let i = 0; i < e.n && !e.town; i++) e.town = Math.hypot(ox + e.pts[i * 2] - site.town[0], oz + e.pts[i * 2 + 1] - site.town[1]) < site.town[2];
