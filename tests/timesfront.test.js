@@ -7,7 +7,8 @@ import zlib from 'node:zlib';
 import { COVERED } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { SITES } from '../shared/stations.js';
-import { HIDE_FRONT, PLAZA, GATE } from '../src/stations/hangtuah/lalafront.js';
+import { FLIGHTS, HIDE_FRONT, PLAZA, GATE, lalaFront } from '../src/stations/hangtuah/lalafront.js';
+import { lalaport } from '../src/stations/hangtuah/lalaport.js';
 import { LINK } from '../src/stations/hangtuah/link.js';
 import { BRIDGE, COLUMNS, COLUMN_O, SCREEN } from '../src/stations/imbi/timesbridge.js';
 import { FRONT, PORCH, at, pilaster } from '../src/stations/imbi/timesplan.js';
@@ -63,4 +64,33 @@ test('the gate and Plaza Tuah replace the two boxes of the map, and nothing else
   assert.equal(kept - hidden, 2);
   // And the link from Hang Tuah to LaLaport passes well south of them.
   for (const [x, z] of [...GATE, ...PLAZA]) assert.ok(z < Math.min(...LINK.map((p) => p[1])) - 10 || x > -425, `${x}, ${z} is near the link`);
+});
+
+// The walls that a file builds for people, as [x0, z0, x1, z1].
+function walls(plain) {
+  const list = [], b = { use: () => b, face() {}, tube() {}, box() {}, beam() {} }, t = { b, g: b, plain, ground: () => 49, move: (x, y, z) => [x, y, z], part: () => [0, 0, 1, 1, 0], signs: { add() {} }, wall: (x0, z0, x1, z1) => list.push([x0, z0, x1, z1]) };
+  for (const run of [lalaport, lalaFront]) for (const steps = run(t); !steps.next().done; );
+  return list;
+}
+const side = (ax, az, bx, bz, x, z) => (bx - ax) * (z - az) - (bz - az) * (x - ax);
+const meet = ([ax, az, bx, bz], [cx, cz, dx, dz]) => side(ax, az, bx, bz, cx, cz) >= 0 !== side(ax, az, bx, bz, dx, dz) >= 0 && side(cx, cz, dx, dz, ax, az) >= 0 !== side(cx, cz, dx, dz, bx, bz) >= 0;
+
+test('nobody gets onto the Grand Steps, and nobody is shut in beside them', () => {
+  for (const plain of [false, true]) {
+    const all = walls(plain).filter(([x0, z0, x1, z1]) => Math.max(x0, x1) > -470 && Math.min(x0, x1) < -380 && Math.max(z0, z1) > 1810 && Math.min(z0, z1) < 1930);
+    // Walk from the open square north of the steps in steps of 0.4 m, as far as the walls let.
+    const at = (i, k) => [-445 + i * 0.4, 1830 + k * 0.4], seen = new Set(['0,0']), next = [[0, 0]];
+    while (next.length) {
+      const [i, k] = next.pop(), [x, z] = at(i, k);
+      for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const [px, pz] = at(i + di, k + dk), key = `${i + di},${k + dk}`;
+        if (seen.has(key) || px < -460 || px > -390 || pz < 1820 || pz > 1915 || all.some((w) => meet([x, z, px, pz], w))) continue;
+        seen.add(key);
+        next.push([i + di, k + dk]);
+        const onSteps = pz > FLIGHTS[0][0] + 0.1 && pz < FLIGHTS.at(-1)[1] && px > -432.4 && px < -411 && (pz > 1861.8 ? px > -429.3 + (13.2 * (pz - 1861.7)) / 41.5 : true) && px < (pz < 1876 ? -422.3 : -420.5);
+        assert.ok(!onSteps, `somebody gets to ${px.toFixed(1)}, ${pz.toFixed(1)}${plain ? ' on a weak device' : ''}`);
+      }
+    }
+    assert.ok(seen.size > 500, 'the square before the steps is open');
+  }
 });

@@ -155,12 +155,14 @@ function steps(t) {
       b.use(0x3f7a3a, KIND.cloth, { night: 0.25 }).tube([px, y + 0.5, z], [px, y + 1.5, z], 0.6, 0.25, 6, true);
     }
   }
-  // Nobody gets on: walls across the foot and along the open side. The walls of the mall close the rest.
+  // Nobody gets on: walls across the foot and along the open side. The walls of the mall close the rest. The walls across reach into the
+  // mall, whose walls run a little differently on weak devices.
   const [w0, e0] = span(z0);
-  t.wall(w0, z0, e0, z0, base - 1.5, base + 3);
+  t.wall(w0, z0, e0 + 1.5, z0, base - 1.5, base + 9);
   t.wall(x, z0, x, 1861.7, base - 1.5, base + 9);
   t.wall(x, 1861.7, -429.3, 1861.7, base - 1.5, base + 9);
-  t.wall(...span(end), base - 1.5, base + 9);
+  const [w1, e1] = span(end);
+  t.wall(w1 - 1.5, end, e1 + 1.5, end, base - 1.5, base + 9);
 }
 
 export function* lalaFront(t) {
