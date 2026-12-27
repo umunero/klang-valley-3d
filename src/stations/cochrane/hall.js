@@ -29,6 +29,7 @@ export const hall = {
   ],
   corners: [[0, 0], [22, 0], [-22, 0]],
   gates: [{ u: GATE, v0: -W, v1: W }, { u: -GATE, v0: -W, v1: W }],
+  shops: [{ at: [13.7, -W + 1.2], way: [[22, 0]] }, { at: [-13.7, -W + 1.2], way: [[-22, 0]] }],
   boards: [
     { at: [GATE + 1.5, 0], dir: [-1, 0], board: 'platforms', w: 3.6, h: 1.38, rear: 'wayOutBack' },
     { at: [-GATE - 1.5, 0], dir: [1, 0], board: 'platforms', w: 3.6, h: 1.38, rear: 'wayOutBack' },

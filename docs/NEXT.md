@@ -20,32 +20,58 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 
 ## Who does what
 
-Kept by the leader, the session on the Surface. As of 25 December 2026, 20:14.
+> **26 December 2026, 12:22: the repository is public.** The owner wants to go on with **Claude in the cloud**. What such a session has to know stands in
+> [CLAUDE.md](../CLAUDE.md#in-the-cloud). The sessions on the Surface, the Mac and the PC rest since 09:45 ("stop all") until the owner says something else.
+> On the PC one more session has 17 changed files that are not on GitHub (`machines-before-gates`): it has to push them, or they are only there.
+
+> **The first job, before everything else on this page: the MRT station Bukit Bintang (KG18A), inside.** [Issue 61](https://github.com/umunero/klang-valley-3d/issues/61),
+> [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65).
+>
+> - On 25 December the owner said: "the mrt bukit bintang station inside all wrong". It was built anew. On 26 December the owner walked through the new one (`a0e79e8`, on the private
+>   page) and said: **"Still wrong".**
+> - **What exactly is wrong is not known yet.** The owner gets a sheet with 18 numbered pictures of the station and can answer with the numbers. The answer will stand here. Until then
+>   do not guess, and build nothing new there.
+> - **All parts from all three devices lie together on the branch `bukitbintang-mrt`.** Begin there, not at `main`. All 1,321 tests pass, the build is good, and with the guide one comes in
+>   and out through the new Pintu C.
+> - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in
+>   `docs/places/bukitbintang-mrt.md`, both on that branch.
+> - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.
+> - It goes into `main` when the owner says that the station is right. Maluri, Dang Wangi and Bandar Tasik Selatan rest until then, as they are pushed. The lists "The Mac" and
+>   "The PC" below rest, too.
+
+Kept by the leader, the session on the Surface. As of 26 December 2026, 13:00.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
-**Everything that is finished is in `main`**, after the owner's yes: the pull requests 5 to 26, the branch `walks`, and since 20:14 the repairs of the walks from
-`walk-repairs` (pull request 51). All 985 tests pass.
+**In `main`**, after the owner's yes: the pull requests 5 to 26, the branch `walks`, the repairs of the walks (51), and since 25 December, 23:46, the quicker trains (54) and the boards that
+stairs had hidden (56). All 1,038 tests pass.
 
-**So begin all new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
-join them again, and do not use `everything` any more. Who is in the middle of a job, like C on `fix-trains`, brings the new `main` in with `git merge origin/main` and goes on.
+**Finished, and waiting for the owner's yes:** [59](https://github.com/umunero/klang-valley-3d/pull/59) the old Ampang stations, [60](https://github.com/umunero/klang-valley-3d/pull/60) the black floor over the stairs, [62](https://github.com/umunero/klang-valley-3d/pull/62) the look of the monorail
+stations, [63](https://github.com/umunero/klang-valley-3d/pull/63) the guide. Nobody has to do anything more for them.
 
-| Session | Device | Its job now | New branches |
+**When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
+join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
+
+| Session | Device | Its job when that station is done | New branches |
 | --- | --- | --- | --- |
 | **A** | Surface Pro 7+ (i5, 16 GB) | Leader: looks at finished work, joins it, puts it into `main` after the owner's yes, keeps this page and the issues. Short checks on its simple graphics chip. Looks after the way from [Blender](#blender) into the game | `joined-...` |
 | **B** | MacBook Air M5 (24 GB). One session leads the others and divides the list | [The next places](#the-mac-b), with the walks between their lines, and the issues with the label [`mac`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Amac) | `place-...`, `fix-...`, one for each place or issue |
-| **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | [The issues with the label](#the-pc-c-in-this-order) [`pc`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Apc), and the other kinds of walks. First weak phones on `fix-trains`, and the long test as soon as nobody uses the PC | `long-test`, `fix-...`, `walk-...` |
+| **C** | Desktop PC (i7-9700K, RTX 4060, 32 GB) | [The issues with the label](#the-pc-c-in-this-order) [`pc`](https://github.com/umunero/klang-valley-3d/issues?q=is%3Aopen+label%3Apc), and the other kinds of walks. First the long test, as soon as nobody uses the PC | `long-test`, `fix-...`, `walk-...` |
 
 **Finished, so nobody builds it again.** The notes are in `docs/handover/` and `docs/places/`:
 
 - **Walks from train to train:** Masjid Jamek, Pasar Seni, Merdeka with Plaza Rakyat, Muzium Negara with KL Sentral.
 - **Places like the real ones:** Bukit Bintang, KLCC, KL Sentral, Muzium Negara, Pasar Seni, Merdeka, Plaza Rakyat, Abdullah Hukum, Bandar Utama,
-  Tun Razak Exchange, Cochrane, Masjid Jamek, Imbi with Berjaya Times Square, Hang Tuah with LaLaport.
+  Tun Razak Exchange, Cochrane, Masjid Jamek, Imbi with Berjaya Times Square, Hang Tuah with LaLaport. **Their insides were never compared with a film, step by step.** That is what went wrong
+  at the MRT station Bukit Bintang.
 - **[Job 9](#9-avatar-trains-and-stations-that-do-not-look-common):** the traveller in a batik shirt, a train of its own for each line, a look for the stations of each line.
 - **Faults at all 175 stations:** stairs that ended on roads or in rivers, boards that hung in the air, walls that flickered.
-- **Weak phones:** a quicker way to draw.
+- **Weak phones:** a quicker way to draw, all trains in one go, none that are out of sight.
+- **Boards** over the platform doors and over the doors to the walks: one can read all of them.
 
 ### The Mac: B
+
+**Rests until [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) is done.**
 
 One place or issue is for one session only. **The next places.** The first three are the most useful, because there people change trains:
 
@@ -71,9 +97,12 @@ the middle, up to a raised one. These three are like that in the map data. The o
 
 ### The PC: C, in this order
 
+**Rests until [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) is done.**
+
 1. **The long test**, while nobody uses the PC ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)). What the Surface measured stands [here](devices.md#everything-joined) already.
-2. **Weak phones:** all trains in one list, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). In work on the branch `fix-trains`.
-3. **What people see at once:** boards hidden by stairs ([issue 31](https://github.com/umunero/klang-valley-3d/issues/31)), small faults of the guide ([issue 33](https://github.com/umunero/klang-valley-3d/issues/33)), walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)).
+2. **Weak phones:** all trains in one go, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). Built and in `main`. It stays open until somebody has measured it on a real weak phone.
+3. **What people see at once:** walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)), posts over the stairs ([issue 58](https://github.com/umunero/klang-valley-3d/issues/58)), the name of the station on small phones ([issue 57](https://github.com/umunero/klang-valley-3d/issues/57)).
+   The guide ([issue 33](https://github.com/umunero/klang-valley-3d/issues/33)) is finished and waits in pull request 63.
 4. **Two walks from one station** ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). B needs it for Titiwangsa.
 5. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.
    First where both stand side by side: Tun Razak Exchange (18 m), Putra Heights (21 m, there the stairs of both stations stand in each other today), Kwasa Damansara (25 m),
@@ -120,9 +149,10 @@ Since 25 December 2026 the owner allows it: "can use blender". The way into the 
 Only A puts something into `main`, and only when the owner said yes to it in A's own chat. A takes the finished pull requests, joins them, runs all tests and the build,
 looks at it in the game, and asks.
 
-**What is in `main` now** was checked on the Surface on 25 December 2026: 985 of 985 tests, the build, and all checks of `station-checks` for the 175 stations (before
-the repairs of the walks, which change nothing in how the stations are built). Looked at in the game: the avatar, all trains from outside and inside, platforms, halls, the walks by day, raised stations by night, and 746 jumps on the stairs of the four walks and of twelve stations. **Not checked by anybody:** a real phone or
-tablet, Safari, Firefox, the long test.
+**What is in `main` now** was checked on the Surface on 25 December 2026, 23:46: 1,038 of 1,038 tests and the build. The trains old against new: 55 of 56 pictures are the same, one dot of the
+last one differs, and drawing is 15 to 19 % faster on "lowest". One can read the boards over the doors, and 864 runs down the stairs of five halls ended where they should (before, 324 did not).
+Looked at in the game before that: the avatar, all trains from outside and inside, platforms, halls, the walks by day, raised stations by night. **Not checked by anybody:** a real phone or
+tablet, Safari, Firefox, the long test, and whether the inside of a station is like the real one.
 
 **The owner decides**, and nobody has to wait for it: names, shops and the clock ([issue 49](https://github.com/umunero/klang-valley-3d/issues/49)), the phones ([issue 50](https://github.com/umunero/klang-valley-3d/issues/50)), and when and where the game goes
 online ([job 5](#5-put-it-online)).
@@ -219,19 +249,20 @@ in shorter pieces, and leaves out famous buildings that would be only a few dots
 **What is known.** On the desktop PC the processor needs 24 to 40 % less time for a picture on "lowest" at KLCC park and Bukit Bintang, 19 to 29 % less on "low", and about the
 same where there is little to draw. The pictures are the same, dot by dot. The old way is still there as `game.longWay`, for comparing.
 
-**What is open:** the long test, with a new number for `toil` in `src/core/settings.js` ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)), and the rest of the branch `job-4` ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). Real weak phones are
-job 1.
+The rest came with pull request 54: all trains send their numbers in one go, and the body of the traveller rests while nobody sees it.
+
+**What is open:** the long test, with a new number for `toil` in `src/core/settings.js` ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)). Real weak phones are job 1.
 
 ## 5. Put it online
 
 Only when the owner says so, and only the owner can choose:
 
-- **GitHub Pages**: free only for a public repository. Then everybody can see the code too.
-- **Vercel**: works with a private repository. The free plan is for personal, non-commercial use.
+- **GitHub Pages**: free, because the repository is public now. One switch in its settings.
+- **Vercel**: the free plan is for personal, non-commercial use.
 
 The steps are in the [README](../README.md#put-it-online); all settings are ready. Nobody has tried them yet, so afterwards
-open the page on a phone and press **Check this device**. A public repository should also get a licence for the code; that is a
-decision of the owner. The map data keeps its own licence (ODbL), named in the README.
+open the page on a phone and press **Check this device**. The code is under the MIT licence since 26 December 2026, the map data keeps its
+own (ODbL), see [NOTICE.md](../NOTICE.md).
 
 ## 6. Nicer looks
 
@@ -289,6 +320,20 @@ no name. Power lines are missing everywhere.
 
 The best examples to copy are `src/stations/bukitbintang.js` and `src/stations/pasarseni.js`, with [the README](../src/stations/README.md). Exits often have places that the data
 script made up; the real ones go into `shared/stations.js`.
+
+**How to do it, since 26 December 2026.** At the MRT station Bukit Bintang the inside was built from a few photos, room by room, and it was wrong nearly everywhere. So now:
+
+1. **Measure first.** Watch a film of somebody who walks through the station, from the street to the platform and back. The owner's choice is the channel [Jalan Jalan MRT](https://www.youtube.com/@jalanjalanmrt),
+   see the films below. Count tiles, steps, columns and doors, and compare with drawings, OpenStreetMap and photos. Films and photos are only looked at, none goes into the game.
+2. **Write one plan** with all sizes and places in one file, before anybody builds: see `plan.js` and `docs/places/bukitbintang-mrt.md` on the branch `bukitbintang-mrt`. What is not sure is marked as not sure.
+3. **Then build**, several sessions at the same time, each its own part. All take their numbers from the plan, so the parts fit.
+4. **Compare** with the film again, from the same places.
+
+Films that were found already: Bukit Bintang, MRT [1](https://www.youtube.com/watch?v=uB41XuiGTuo), [2](https://www.youtube.com/watch?v=SmSBLLaBLz0), [3](https://www.youtube.com/watch?v=xOrrJWXHXt0); from the monorail there to Pavilion [film](https://www.youtube.com/watch?v=SQXtCCmAwBY); to Sungei Wang [film](https://www.youtube.com/watch?v=FqX0vpBOwGg);
+to Mega Star Arena [film](https://www.youtube.com/watch?v=CWDzLVdmsEM); Imbi to Low Yat [film](https://www.youtube.com/watch?v=-qDWRxqcyLU); Titiwangsa [1](https://www.youtube.com/watch?v=IX4QN--wttk), [2](https://www.youtube.com/watch?v=__bU0PU6pUA);
+Masjid Jamek [film](https://www.youtube.com/watch?v=Dj9UWBWMDaU); KL Sentral (monorail) to Muzium Negara [film](https://www.youtube.com/watch?v=dewsy5cUc-w); Maluri [film](https://www.youtube.com/watch?v=wVgy_MXYzEg);
+Hang Tuah [film](https://www.youtube.com/watch?v=p0RL14wrpWA); Pasar Seni [1](https://www.youtube.com/watch?v=pbacxEKyLxc), [2](https://www.youtube.com/watch?v=cIfx6uofWsQ); KLCC [film](https://www.youtube.com/watch?v=o0XGoI0Edns);
+Plaza Rakyat [film](https://www.youtube.com/watch?v=O_nCj7an7lM); Abdullah Hukum [film](https://www.youtube.com/watch?v=4cxNo_gHbyE).
 
 **What to do for each station, in this order**
 

@@ -26,7 +26,7 @@ export const line = (id) => network.lines.find((l) => l.id === id);
 export const stop = (id, d, st) => line(id).stops[d].find((q) => q.station === st);
 
 // Just enough of a city to build the stations in.
-export const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, underground: false, chores: {
+export const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), surface: new THREE.Group(), group: new THREE.Group(), keepClear() {}, finished() {}, underground: false, chores: {
   add(work, { done }) { for (const _ of work); done(); return { over: true, done }; }, finish(job) { job.done(); }, cancel() {} } };
 world.solids = new Solids(world);
 export const stations = new Stations(network, world, { keepClear() {} }, { shadows: false, shells: 100, halls: 100 });

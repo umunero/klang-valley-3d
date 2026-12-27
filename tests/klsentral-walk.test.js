@@ -6,12 +6,12 @@ import './known.js';
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { toWorld } from '../shared/station.js';
-import { by, line, planner, stop, world } from './place.js';
+import { by, line, network, planner, stop, world } from './place.js';
 import { picture, settled } from './walker.js';
 import { walkTests } from './walks.js';
 
 const over = ['way to KL Sentral', 'corridor', 'walkway', 'main hall', 'gates'], mrt = ['way to KL Sentral', 'hall'];
-const { low, high, passage, Walk } = walkTests('KG15', 'KJ15', {
+const { low, high, passage, Walk, signs } = walkTests('KG15', 'KJ15', {
   trips: [
     { from: 'KG08', to: 'KJ25', id: 'KJ', d: 1, over },
     { from: 'KG10', to: 'KJ28', id: 'KJ', d: 1, over },
@@ -68,6 +68,21 @@ test('the guide says at which gates one goes out, and at which one goes in', () 
 });
 
 // ---------- the lines without a way of their own ----------
+
+test('KL Sentral: the signs alone lead from the trains of both stations to the lines 7 and 8, as the lesson tells people to walk', () => {
+  const { boards } = passage.plan, lost = [];
+  assert.deepEqual(boards.others?.lines.map((no) => network.lines.find((l) => l.no === no).name), ['KLIA Transit', 'KL Monorail']);
+  for (const [st, u, v] of [[low, -30, 3.4], [low, 5, -3.4], [low, 26, -3.4], [high, 26, 4.6], [high, 5, -4.6], [high, -26, -4.6]]) {
+    const walk = new Walk(st, u, v, st.y + 1.05);
+    try { walk.bySigns(['others'], 'main hall'); } catch (error) { lost.push(`from ${st.name} ${u}: ${error.message}`); }
+  }
+  assert.deepEqual(lost, []);
+  const trains = passage.parts.filter((p) => p.platform !== undefined).flatMap((p) => p.at.slice(0, 2));
+  assert.deepEqual(signs.corners(trains.map((id) => [id, 'others', ['others']])), []);
+  // In the hall itself they show to the counters of the KLIA Transit: on the right for people from the walkway, on the left for people from the LRT.
+  const hall = passage.signs.filter((s) => s.part === 'main hall').flatMap((s) => s.rows.filter((r) => r.goal === 'others').map((r) => `${s.face[0]} ${r.arrow}`));
+  assert.deepEqual(hall.sort(), ['-1 left', '1 right']);
+});
 
 test('KL Sentral: who changes to the airport train or the monorail is led into the main hall, and changes there', async () => {
   for (const [code, id, name, to] of [['KT1', 'KT', 'KLIA Transit', 'KT2'], ['MR1', 'MR', 'KL Monorail', 'MR2']]) {

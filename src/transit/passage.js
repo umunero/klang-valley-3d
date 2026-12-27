@@ -33,13 +33,12 @@ export class Passage extends Rooms {
     this.signs = signs;
     for (const s of signs) {
       s.rows = this.rows(s);
-      if (s.strip) { // on the frame over a door: in the middle between the door and the ceiling before it, and no higher than that
-        const room = s.strip - DOOR;
-        s.wide = Math.min(s.wide, ((room - 0.06) * ROW.w) / ROW.h);
-        s.over = DOOR + (room + (s.wide * ROW.h) / ROW.w) / 2;
-      }
-      s.top = s.floor + (s.over ?? Math.min(3.1, this.parts.find((p) => p.id === s.part).high - 0.14));
-      s.low = s.top - (s.lines * s.wide * ROW.h) / ROW.w;
+      // On the frame over a door: in the middle between the door and the ceiling before it, and no higher than that
+      if (s.strip) s.wide = Math.min(s.wide, (((s.strip - DOOR) / s.lines - 0.06) * ROW.w) / ROW.h);
+      const h = (s.lines * s.wide * ROW.h) / ROW.w; // with more rows it hangs higher, or people would knock their heads
+      if (s.strip) s.over = (DOOR + s.strip + h) / 2;
+      s.top = s.floor + (s.over ?? Math.min(Math.max(3.1, 2.15 + h), this.parts.find((p) => p.id === s.part).high - 0.14));
+      s.low = s.top - h;
     }
     this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
     const [a, b] = this.stations;

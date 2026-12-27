@@ -1,7 +1,8 @@
 // The monorail station of Hang Tuah as seen from the street: a long box of grey concrete over the two carriageways, dark steel ribs under it,
 // and in the median a few big round piers. At both ends the blue board with the name and the codes of the three lines that meet here.
 // After Street View (Jun 2024), see docs/places/hangtuah.md. It is the `shell` of the station for src/transit/stations.js, see
-// src/stations/README.md. Only the deck and the legs are drawn here: the roof over the platforms and the ways down are the usual ones.
+// src/stations/README.md. Only the deck and the legs are drawn here: the ways down are the usual ones, the vault over the platforms is that of the line,
+// see ../hangtuah.js.
 // Places are along the platform to the north-east (u), up from the rails (y) and across it to the south-east (v).
 
 import { KIND } from '../../world/build.js';

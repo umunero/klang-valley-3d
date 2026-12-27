@@ -97,18 +97,20 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
       const [route] = planner.routes(guide.from(), { station: st.id }), last = { ...player };
       assert.deepEqual(route.legs.map((g) => g.kind), ['change'], how);
       if (whole) route.legs.push(planner.inOut(st, st, 'out').leg);
-      let gone = 0, took = 0;
+      let gone = 0, took = 0, left = 0;
       const { look } = walk;
       walk.look = function (dt) {
         look.call(this, dt);
         gone += through(last, player);
         took += Math.hypot(player.x - last.x, player.z - last.z) / 1.35 + Math.abs(player.y - last.y) * 1.6;
         Object.assign(last, player);
+        ({ left } = guide);
       };
       walk.led(route, { whole });
       const { foot: { part } } = travel, where = `${how}, after ${walk.metres.toFixed(0)} m in ${part.id}`;
       assert.ok(guide.done && inRooms(part, st), `the guide ends ${where}: ${walk.said.at(-1)}`);
       assert.equal(guide.text, `You have arrived at ${st.name}`);
+      assert.ok(left < 5, `still ${left.toFixed(0)} s to go one step before the end ${where}`);
       assert.equal(gone, paid ? 0 : 1, `rows of gates ${where}`); // out through those of the first station, but not in through the others
       assert.ok(walk.said.every((s) => !/undefined|null/.test(s)), walk.said.join(' | '));
       assert.ok(Math.abs(route.total - took) < 15 && Math.abs(route.metres - walk.metres) < 25, `the planner says ${route.total.toFixed(0)} s and ${route.metres.toFixed(0)} m ${how}, it is ${took.toFixed(0)} s and ${walk.metres.toFixed(0)} m`);
@@ -181,6 +183,39 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
         guide.update(1 / 30);
         const led = stations.list[guide.path?.exit?.station]?.st.name ?? s.name;
         assert.ok(guide.text.startsWith(`Leave ${led} by`), `led to an exit of ${led} from ${partOf(walk.game)}: ${guide.text}`);
+      }
+    }
+  });
+
+  test(`${name}: who walks over to the other station before they leave reads in the lesson by which exit they are led, and how far it is from there`, () => {
+    for (const st of [low, high]) {
+      const other = st === low ? high : low, { from } = trips.find((t) => here(t.id) === st), { sx: x, z: z0, sz: z = z0 } = stations.list[other.id].exits[0], shop = { x, z, name: `a shop near ${other.name}` };
+      const [route] = planner.routes({ station: by(from).id }, shop, { trains: true }), k = route.legs.findLastIndex((g) => g.kind === 'ride') + 1, walk = new Walk(...off(other, starts(other)[0], 26)), { guide, player, travel } = walk;
+      assert.equal(route.legs[k].from.station, other.id);
+      // As it is right after the last ride of a practice trip
+      Object.assign(guide, { route, whole: true });
+      guide.go(k);
+      for (const s of [other, st]) {
+        const p = passage.at.get(s === low ? 'w1' : 'f0'), how = `from ${other.name}, now in the hall of ${s.name}`;
+        player.place(p.x, p.y, p.z);
+        travel.update(1 / 30);
+        guide.update(1 / 30);
+        const { exit: led } = guide.path, { name: letter } = network.stations[led.station].exits[led.exit], spot = planner.exits[led.station][led.exit], far = Math.hypot(spot.x - shop.x, spot.z - shop.z) * 1.3;
+        const { legs, total } = guide.route, [out, street] = legs.slice(-2), step = lesson(network, guide.route).steps.at(-1);
+        assert.deepEqual([led.station, guide.index, guide.leg.part], [s.id, k, 'out'], how);
+        assert.deepEqual([out.to.station, out.to.exit, street.from.exit], [led.station, led.exit, led.exit], `the trip goes on from another exit ${how}`);
+        assert.ok(step.text[0].startsWith(`Leave by exit ${letter} `), `${step.text[0]} It should be exit ${letter} ${how}`);
+        assert.ok(Math.abs(street.metres - far) < 1, `${street.metres.toFixed(0)} m from there, it should be ${far.toFixed(0)} ${how}`);
+        assert.ok(Math.abs(legs.reduce((sum, g) => sum + g.seconds, 0) - total) < 1e-6, how);
+      }
+      // To a shop right before one of the exits there they are led to that one, wherever the first station would have let them out.
+      for (const [exit, { x, z }] of planner.exits[st.id].entries()) {
+        const near = { x, z, name: `a shop before exit ${exit}` }, { exit: planned, leg: out } = planner.inOut(other, near, 'out');
+        guide.route = planner.total(route, [...route.legs.slice(0, k), out, planner.street(planned, near)]);
+        guide.path = null;
+        guide.go(k);
+        guide.update(1 / 30);
+        assert.deepEqual(guide.path.exit, { station: st.id, exit }, `to ${near.name} of ${st.name}`);
       }
     }
   });

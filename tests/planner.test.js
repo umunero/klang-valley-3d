@@ -393,6 +393,23 @@ test('the guide leads through a whole trip with a change', () => {
   assert.match(world.texts.join(' | '), /Walk to .*exit.*Take the train to Kajang.*Get off at Kajang.*Walk to near Kajang/);
 });
 
+test('who only wants to come to a station has arrived on its platform: the way out does not count in the time that is left', () => {
+  // whole: a practice trip, it goes on to the street, but not for those who come to the station on foot, outside its gates
+  for (const [to, whole, walks] of [[station('Kajang'), false, []], [station('KLCC'), false, []], [station('KLCC'), true, ['out']], [station('KL Sentral', 'MR'), false, ['change']], [station('KL Sentral', 'MR'), true, ['change']]]) {
+    const world = new World(near(station('Kelana Jaya'))), { guide } = world, seen = [], [route] = world.planner.routes(world.game.player, { station: to.id }), out = route.legs.at(-1), how = `to ${to.name}${whole ? ', a practice trip' : ''}`;
+    assert.ok(out.part === 'out' && out.seconds > 60, how);
+    const after = route.legs.slice(route.legs.findLastIndex((g) => g.kind === 'ride') + 1).filter((g) => walks.includes(g.part ?? g.kind)), rest = after.reduce((s, g) => s + g.seconds, 0), total = route.total - (whole && !walks.includes('change') ? 0 : out.seconds);
+    assert.equal(after.length, walks.length, how);
+    guide.start(route, { whole });
+    assert.ok(Math.abs(guide.left - total) < 60, `${guide.left.toFixed(0)} s at the start ${how}, it should be about ${total.toFixed(0)}`);
+    assert.ok(Math.abs(guide.route.total - total) < 1e-6, `the bar at the top is ${guide.route.total.toFixed(0)} s long ${how}`);
+    assert.ok(world.play({ each: ({ seconds, guide: { leg, left } }) => seen.push([leg.kind, seconds, left]) }), how);
+    const [, at, left] = seen.filter(([kind]) => kind === 'ride').at(-1);
+    assert.ok(Math.abs(left - rest) < 5, `${left.toFixed(0)} s when the doors open ${how}, it should be ${rest.toFixed(0)}`);
+    if (!walks.length) assert.ok(world.seconds - at < 5, `arrived ${world.seconds - at} s later ${how}`);
+  }
+});
+
 test('the guide counts the arrival and then switches itself off', () => {
   const world = new World(near(station('KLCC')));
   const [route] = world.planner.routes(world.game.player, near(station('Ampang Park', 'KJ')));

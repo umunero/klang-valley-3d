@@ -252,6 +252,8 @@
   .kv-learn-in { gap: 16px; }
   .kv-tm-lines { grid-template-columns: 1fr; }
   .kv-tm-stops { grid-template-columns: repeat(auto-fill, minmax(126px, 1fr)); }
+  /* The words below a long list have to be seen without scrolling. */
+  .kv-try .kv-tm-list { height: calc(100vh - 384px); min-height: 150px; max-height: 312px; }
   .kv .kv-tm-stop { gap: 6px; padding: 4px 6px; font-size: 14px; }
   .kv-tm-code { min-width: 38px; font-size: 11px; }
   .kv-ride-track li { font-size: 12px; }

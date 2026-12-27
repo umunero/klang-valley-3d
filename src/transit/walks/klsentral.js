@@ -21,6 +21,7 @@ export const KL_SENTRAL = walk({
   ends: [['Kwasa Damansara', 'Kajang'], ['Gombak', 'Putra Heights']],
   hall: PLAN,
   half: 3.5,
+  others: { lines: [7, 8], title: 'KLIA Transit', text: 'KL Monorail' },
   paid: false,
   begins: 'main hall',
   way(line, { stations: [k, j], layouts: [, L], top }) {
@@ -62,5 +63,7 @@ export const KL_SENTRAL = walk({
     ['way to KL Sentral', 61, 0, [1, 0], ['high'], ['low']],
     ['way to KL Sentral', 62.6, -4, [0, 1], ['low'], ['high']],
     ['upper', 5, V, [-1, 0], ['high0', 'high1'], ['low']],
+    // Over the place where one changes to the airport train or the monorail
+    ['main hall', 18, 0, [1, 0], ['high'], ['low']],
   ],
 });

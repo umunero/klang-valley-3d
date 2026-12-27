@@ -1,6 +1,6 @@
 # KL Sentral and Muzium Negara: what matches the real place
 
-Files: `src/stations/klsentral.js` (KJ15, KT1, MR1), `src/stations/muziumnegara.js` and `src/stations/muziumnegara/` (KG15: the
+Files: `src/stations/klsentral.js` (KJ15, KT1; the monorail station MR1 has the look of its line, `src/stations/lines/monorail.js`), `src/stations/muziumnegara.js` and `src/stations/muziumnegara/` (KG15: the
 museum front and the ticket hall), their entries in `SITES` in `shared/stations.js`, `tests/klsentral.test.js` and
 `tests/klsentral-hall.test.js`. Looked up on 25 December 2026, in three rounds. What the next session has to build, and what the
 shared code has to do: [docs/handover/klsentral.md](../handover/klsentral.md).
@@ -63,7 +63,7 @@ The map had both entrances as small buildings (12 m and 6.6 m high). They are hi
 | Main hall | Kisho Kurokawa; the arched steel roof (video); the main concourse has big eight-pointed stars on pink-beige granite and round red columns (photo sphere Oct 2014 and videos) | the map's block (145 m x 38 m, 22 m high) with a base of pink-brown granite (a guess for the outside), grey-blue glass band and name boards; inside, a hall that the way on foot crosses (below) | **the real shape and roof are not known**; only the hall on the way is built, and its sizes are ours |
 | Building with arches | beside Jalan Stesen Sentral: pink-brown granite, rows of arched recesses, dark base (road view Mar 2024). It looks like part of the station complex; its name is not known | the map's block (22.6 m) clad in bands of granite and dark slits | the arches themselves are not drawn |
 | NU Sentral | mall of eight levels on Lot G, towers above. Road view Mar 2024: dark louvres in front of glass on the podium, a covered steel bridge over the road, a silver sign pylon | the map's blocks with a base of dark louvres, a glass band and name boards (NU SENTRAL, PARKSON); NU Tower 2 and Menara Allianz Sentral boards. The floors above the louvres are drawn as plain windows: the game draws every big "shop" of the map as a shopping centre, with made-up shop names and posters, and that is switched off for NU Sentral and the main hall (`style` in `SITES`, 25 December 2026) | no inside; the roof garden (grass mound, glass pyramids), the bridge and the real name sign are not built; the real upper floors are glass behind louvres, ours are plain office windows |
-| Monorail MR1 | raised, two side platforms around one track; stairs, escalator, lift to the concourse; motorbikes park in the open space under it | shared station, plus concrete floor strip, two rows of motorbikes, a post, a bus stop and a signpost | colours of the station not known |
+| Monorail MR1 | raised, two side platforms around one track; stairs, escalator, lift to the concourse; motorbikes park in the open space under it | the look of the line since issue 40 (black tiles with pale squares, ribbed vault on white bows, green signs; photos on Wikimedia Commons, "Category:KL Sentral Monorail Station", show the same), plus concrete floor strip, two rows of motorbikes, a post, a bus stop and a signpost | one platform; the way into the mall is not built |
 | Way MR1 to KL Sentral | 410 m, leave the gates, overhead bridge into NU Sentral, through the mall, out into the concourse. Video 6:58: a level bridge from the platform into NU Sentral, 120 m of mall, an escalator down into the concourse | the map's raised footways only | **not built**; written down for session C in the hand-over |
 | Signs | KLIA2 says the LRT station is now called "KL Sentral-redONE" (since 29 May 2023); Japanese was removed from the signs in 2025 | boards say "KL Sentral" | the new name is not on our boards; the owner decides |
 
@@ -136,9 +136,10 @@ show. That the KLIA Transit counters are on the right is read from walk 3, which
 
 - The walk between KJ15 and KG15 is built (above): it begins in the hall of Muzium Negara, which has no exit "C" in our data, and goes
   through its gates, over the covered walkway and through the main hall of KL Sentral.
-- The data has an exit "C" of KT1 on Jalan Tun Sambanthan at (-2653, 2779), 12 m from the monorail. Its sign says ERL. The real
-  KLIA Transit gates are said to be on level 1 beside the NU Sentral entrance (klia2). Street View there (Mar 2024) shows the NU Sentral
-  podium and a taxi drop-off and no ERL sign. That exit still looks wrong, but nothing was changed.
+- The data had an exit "C" of KT1 on Jalan Tun Sambanthan, 12 m from the monorail. It was the monorail's: OpenStreetMap has this entrance on
+  level 2, on the bridge to NU Sentral (node 10830050822), beside the monorail's entrance A on the ground (node 9504210028). Since 25 December 2026 KT1
+  has one exit "A" before the east entrance of the main hall (node 11292475708), straight on over the crossing. In reality one goes through that
+  door: the KLIA Transit gates are on level 1 beside the entrance of NU Sentral (klia2), and escalators lead down to the platform inside.
 - Monorail MR1 and Kelana Jaya both need the real walk through NU Sentral. A raised link from the monorail ticket hall to NU Sentral
   would go into `links` in `shared/stations.js`, but `links` cannot do a hall, a travelator or a stair that is up one way and down the other.
 

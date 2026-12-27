@@ -1,5 +1,5 @@
 // The stairs to the street of every raised station end where somebody can walk away: not on a road, not in a river, not behind a
-// column, and no tree of the map stands in front of them. Run: node --test tests/exits-clear.test.js
+// column, and no tree of the map stands in front of them. And nothing of the map stands in the doors of the stations below ground. Run: node --test tests/exits-clear.test.js
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -15,16 +15,18 @@ import { siteOf } from '../shared/stations.js';
 import { Network } from '../src/transit/network.js';
 import { Stations } from '../src/transit/stations.js';
 import { plantTrees } from '../src/world/plants.js';
-import { columnSpots } from '../src/world/roads.js';
+import { buildBuildings } from '../src/world/buildings.js';
+import { buildRoads, columnSpots } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
+import { indexWalls } from '../src/world/walls.js';
 import { terrain } from './built.js';
 
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
 const raw = JSON.parse(zlib.gunzipSync(data('transit.bin'))), network = new Network(raw);
 const files = new Set(JSON.parse(data('ground.json')).files), tiles = new Map();
 const strips = []; // where no tree may grow, as the stations ask for it: [x, z, x, z, width]
-const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), surface: { add() {} }, group: { add() {} } };
+const world = { terrain, tiles: new Map(), holes: new Map(), cuts: new Map(), bare: new Map(), surface: { add() {} }, group: { add() {} } };
 world.solids = new Solids(world);
 const stations = new Stations(network, world, { keepClear: (...strip) => strips.push(strip) }, { plain: false, shadows: false, shells: 100, halls: 100 });
 const raised = stations.list.filter((s) => s.kind !== 'under' && !s.st.sunken);
@@ -114,6 +116,27 @@ test('no tree stands in front of the stairs, or so close to a raised station tha
       }
     }
   }
+});
+
+test('nothing of the map stands in the door of a station below ground', () => {
+  const doors = stations.list.filter((s) => s.kind === 'under').flatMap((s) => s.exits.map((e) => ({ e, name: `${code(s)} ${s.name} ${e.name}` })));
+  const near = new Map(), solids = new Solids({ terrain, tiles: near });
+  for (const { e } of doors) {
+    for (const [dx, dz] of [[-30, -30], [30, -30], [-30, 30], [30, 30]]) {
+      const t = tileAt(e.x + dx, e.z + dz), walls = [];
+      if (!t || near.has(t)) continue;
+      buildBuildings(t, terrain, 2, walls);
+      buildRoads(t, terrain, 2, walls);
+      near.set(t, { ox: t.ox, oz: t.oz, walls: indexWalls(walls) });
+    }
+  }
+  // From 2 m in front of the door to the first step, on the left, in the middle and on the right, as wide as a person.
+  const bad = doors.flatMap(({ e, name }) => ['left', 'middle', 'right'].flatMap((word, i) => {
+    const side = (i - 1) * 0.9, c = Math.cos(e.a), q = Math.sin(e.a), at = (l) => [e.x + c * l - q * side, e.y + 0.6, e.z + q * l + c * side];
+    return solids.sweep(...at(-6.5), ...at(-3), 0.3) < 1 ? [`${name}, ${word}`] : [];
+  }));
+  assert.deepEqual(bad, []);
+  assert.ok(doors.length > 55, 'all of them were looked at');
 });
 
 test('the list of better places only has exits that are there, and every name fits on a board', () => {

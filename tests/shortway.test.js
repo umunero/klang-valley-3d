@@ -2,7 +2,9 @@
 // and without them on a pretended graphics chip (chip.js). For every single drawing the same things have to be set up.
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
+import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { createCanvas } from '@napi-rs/canvas';
 import { chip } from './chip.js';
@@ -289,6 +291,32 @@ const RARE = {
     c.only();
     look();
   },
+  async 'trains go by, and the player walks'(c, look) {
+    const { Trains, trainShapes } = await import('../src/transit/trains.js'), { buildCar } = await import('../src/transit/cars.js'), { Network } = await import('../src/transit/network.js');
+    const { Avatar } = await import('../src/life/avatar.js'), { peopleMaterials } = await import('../src/life/people.js');
+    const network = new Network(JSON.parse(zlib.gunzipSync(fs.readFileSync(new URL('../public/data/transit.bin', import.meta.url))))), { camera, scene, sun } = c;
+    for (const line of network.lines) for (const stops of line.stops) for (const stop of stops) stop.edge = {};
+    const trains = new Trains(network, { group: scene, surface: { visible: true }, showDeep: true }, { view: 3000, lines: 1, seats: 12, windows: 60, shadows: sun.castShadow }, await trainShapes(network, { make: async (_, options) => buildCar(options) }));
+    const avatar = new Avatar(scene, peopleMaterials().light, { shadows: sun.castShadow, plain: true }), p = { x: 0, y: 0, z: 0, turn: 0, step: 0, stride: 1, sit: 0, air: 0, speed: 1.7, vy: 0, high: 0 }, at = [0, 0, 0];
+    // three.js sends only the part of a list that is told to it, and forgets that part then. Here two renderers want to know it.
+    trains.group.traverse((m) => { const list = m.geometry?.attributes.aAt.data; if (list) list.clearUpdateRanges = () => {}; });
+    for (const [i, line] of [...network.lines, network.lines[0]].entries()) {
+      network.clock = 9 * 3600 + i * 40;
+      for (let n = 0; n < 4; n++) {
+        network.clock += 0.4;
+        const t = network.train(line, 0, {});
+        line.paths[t.d].at(t.s, at);
+        camera.position.set(at[0] + 9, at[1] + 3, at[2] + 9);
+        camera.lookAt(at[0], at[1], at[2]);
+        camera.updateMatrixWorld();
+        trains.update(camera);
+        Object.assign(p, { x: at[0] + 6, y: at[1], z: at[2] + 6 + n * 0.05, step: n * 0.3 });
+        avatar.draw(p, 0.03);
+        c.only();
+        assert.ok(look() > 2, `${line.id}: there is something to draw`);
+      }
+    }
+  },
   'more of a shape are asked for than its list has'(c, look) {
     c.put(c.shapes.at(-1), c.materials[2]);
     for (const n of [3, 14, 14, 2, 14]) { c.shapes.at(-1).instanceCount = n; c.only(); look(); }
@@ -311,11 +339,11 @@ const RARE = {
   },
 };
 for (const [name, run] of Object.entries(RARE)) {
-  test(name, () => {
+  test(name, async () => {
     for (const options of [{}, { reversed: true }, { shadows: true }]) {
       const c = city(options);
       let n = 0;
-      run(c, () => same(c, `${Object.keys(options)} picture ${++n}`));
+      await run(c, () => same(c, `${Object.keys(options)} picture ${++n}`));
     }
   });
 }

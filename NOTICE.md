@@ -1,0 +1,39 @@
+# Licence and notices
+
+This project is free software under the [MIT licence](LICENSE). Everybody may use, copy, change, fork, share and sell it. The licence covers what the
+authors of this project made themselves. Some parts come from others and keep the licence of their owners:
+
+| Part | Licence | Owner |
+| --- | --- | --- |
+| Everything that is not named below: the code, the models, the sounds, the icons, the pictures of the game, the documents | [MIT](LICENSE) | © 2026 KT Yap (umunero) and contributors |
+| The map: all files in `public/data/` | [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), extract by [Geofabrik](https://download.geofabrik.de) |
+| Places, names and outlines from OpenStreetMap in the source files, for example in `src/stations/data/` and `shared/` | ODbL 1.0 | © OpenStreetMap contributors |
+| The height of the land, in `public/data/` | public domain, the owners ask to be named | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/). GMTED2010 and SRTM: courtesy of the U.S. Geological Survey. ETOPO1: U.S. National Oceanic and Atmospheric Administration |
+| How a small picture is enlarged, in `src/world/picture.js`: written again after FidelityFX Super Resolution 1 | MIT | © 2021 Advanced Micro Devices, Inc. |
+| three.js, earcut and the font Signika. They are not in this repository: `npm install` fetches them, and they are in the finished site | MIT, ISC, SIL Open Font License 1.1 | their authors |
+
+The full texts for the finished site are in [public/licences.txt](public/licences.txt). Everybody can read them in the game, too: Help, "All licences".
+
+## What you have to keep
+
+- **Code:** the file `LICENSE` stays with every copy and every fork, with the names in it.
+- **Map:** wherever the map or the city is shown, "© OpenStreetMap contributors" has to stand where people can see it. Who changes the map files and passes
+  them on does it under the ODbL again.
+- **Finished site:** `licences.txt` belongs to it. `npm run build` puts it there.
+
+## Names, signs, buildings and works of art
+
+Rapid KL, Prasarana, MRT Corp, Express Rail Link and all other names, logos, signs, buildings and works of art that the game shows belong to their owners. They
+are in the game only because the real city looks like this. The MIT licence gives no right to use them. The game is not made by these companies and not
+connected with them.
+
+The documents name photos, films and maps that were looked at. None of these pictures is in this repository.
+
+## Changes from others
+
+Who sends a change to this project gives it under the same MIT licence. Send only what you made yourself, or what its licence allows, and write where it comes
+from. No photos, films, models, sounds or textures of others.
+
+## No warranty
+
+The project is given as it is. Fares, times and ways can be wrong or change: check [myrapid.com.my](https://myrapid.com.my) before you travel.

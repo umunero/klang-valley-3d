@@ -1,7 +1,7 @@
-// KL Sentral: the Kelana Jaya Line (KJ15), KLIA Transit (KT1) and the KL Monorail (MR1), with the main hall, NU Sentral between
-// them and the towers and hotels along the walkway to Muzium Negara (see muziumnegara.js). Looked up on 25 December 2026 in the
-// pages named in docs/places/klsentral.md; no photo or Street View could be opened, so shapes and colours are simplified and
-// the real signs are not known. No KTM, although its trains stop in the same building.
+// KL Sentral: the Kelana Jaya Line (KJ15) and KLIA Transit (KT1), with the main hall, NU Sentral, the street at the monorail station and the
+// towers and hotels along the walkway to Muzium Negara (see muziumnegara.js). The monorail station itself (MR1) has the look of its line
+// (lines/monorail.js). Looked up on 25 December 2026 in the pages named in docs/places/klsentral.md; no photo or Street View could be opened
+// at first, so shapes and colours are simplified and the real signs are not known. No KTM, although its trains stop in the same building.
 
 import { KIND } from '../world/build.js';
 import { boards as linkBoards, walk } from './klsentral/link.js';
@@ -18,7 +18,6 @@ const boards = {
   parkson: { text: 'PARKSON', ink: '#ffffff', back: '#3b3f46', w: 340, h: 72, weight: 600 },
   allianz: { text: 'MENARA ALLIANZ SENTRAL', ink: '#ffffff', back: '#1d4f91', w: 508, h: 64, weight: 700 },
   tower: { text: 'NU TOWER 2', ink: '#ffffff', back: SLATE, w: 340, h: 72, weight: 700 },
-  mono: { text: 'KL Sentral', ink: '#ffffff', back: MONO, code: ['MR1', '#2f6b12'], w: 600, h: 88 },
   postMono: { text: 'M', sub: ['Monorel', 'Monorail'], ink: '#ffffff', back: MONO, w: 120, h: 300, tall: true },
   armMono: { text: 'Monorail', back: '#5a9a10', w: 336, h: 56 }, armNu: { text: 'NU Sentral', back: '#5b4636', w: 336, h: 56 },
   armSentral: { text: 'KL Sentral', back: '#5b4636', w: 336, h: 56 }, armKlia: { text: 'KLIA Transit', back: '#17607a', w: 336, h: 56 },
@@ -38,8 +37,8 @@ export const THINGS = [
   ['signpost', -2648, 2770, 0.2], ['pylon', -2640, 2775, 0.45], ['stop', -2667, 2789, 1],
 ];
 // Rows of parked motorbikes under the monorail: klia2 says they stand in the open space under the station.
-// They stand 9.8 m from the monorail (v), beyond the stairs of the exits: the stairs of exit A of the monorail run along the platform at 4.7 to 7.9 m,
-// and the entrance C of KT1 comes up at about 7.3 m. The test in klsentral.test.js keeps 4 m in front of every exit free.
+// They stand 9.8 m from the monorail (v), beyond the stairs of the exits: the stairs of exit A of the monorail run along the platform at 4.7 to 7.9 m.
+// The test in klsentral.test.js keeps 4 m in front of every exit free.
 export const BIKES = [[at(-16, 9.8), at(-4, 9.8)], [at(6, 9.8), at(16, 9.8)]];
 
 // The building of pink-brown granite with rows of arches, next to the road (22.6 m high on the map): its four walls from the ground to
