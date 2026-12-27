@@ -118,6 +118,8 @@ export class Stations {
       }
       this.tracks.keepClear(...toWorld(st, -L.long, m), ...toWorld(st, L.long, m), L.v1 - L.v0 + CROWN * 2);
     }
+    // The circle round it, in which what people bump into is looked up, holds all rooms of its hall below ground, see stations/hall.js.
+    for (const [u0, u1, v0, v1] of s.own?.file.hall?.rooms ?? []) for (const [u, v] of [[u0, v0], [u0, v1], [u1, v0], [u1, v1]]) r = Math.max(r, Math.hypot(u, v));
     s.r = r;
     s.rooms = new Rooms([st], roomsOf(s));
     if (s.passage?.stations[1]) { // of a way through a single station nothing is drawn: it builds its rooms itself
