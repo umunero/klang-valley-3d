@@ -1433,6 +1433,7 @@ export const carPaint = (state) => `
   int k = int(vInfo.x + 0.5);
   if (k >= ${K.paint}) {
     vec4 car = ${state};
+    car.w = floor(car.w + 0.5); // whole again: tiny errors on the way here would give every dot another letter or another shirt
     vec3 base = lin(vPaint.rgb);
     diffuseColor.rgb = base;
     float dark = max(uNight, 0.0);
