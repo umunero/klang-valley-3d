@@ -116,7 +116,7 @@ export class Stations {
         const [x, z] = toWorld(st, 0, m);
         this.world.solids.pits.push({ x, z, c: st.tx, s: st.tz, x0: -L.long - 1.4, x1: L.long + 1.4, w: (L.v1 - L.v0) / 2 + 0.1, r: L.long + 12 });
       }
-      this.tracks.keepClear(...toWorld(st, -L.long, m), ...toWorld(st, L.long, m), L.v1 - L.v0 + CROWN * 2);
+      this.tracks.keepClear(...toWorld(st, Math.min(-L.long, L.hall.u0), m), ...toWorld(st, Math.max(L.long, L.hall.u1), m), L.v1 - L.v0 + CROWN * 2);
     }
     s.r = r;
     s.rooms = new Rooms([st], roomsOf(s));
@@ -262,6 +262,12 @@ export class Stations {
       if (mine[name]) yield* mine[name]({ ...tools, usual: usual[name] });
       else if (mine[name] !== false) yield* usual[name]();
       if (name === 'deck') s.roofAt = roofOver([b, g]); // what the boards over the platforms hang from
+    }
+    // Beyond the ends of the platforms a longer hall has nothing over it: it gets a flat roof.
+    if (L.raised) {
+      for (const [from, to] of [[L.hall.u0, -L.long], [L.long, L.hall.u1]]) {
+        if (to - from > 0.05) b.use(C.roof, KIND.ribs, { night: 0.08 }).box(from, to, -1.8, -1.62, L.v0, L.v1, 'xXYzZ');
+      }
     }
     if (st.sunken) cutWalls(b, s);
     b.roofed = true;
@@ -464,14 +470,14 @@ export class Stations {
       const { st, L } = s;
       const dx = x - st.x, dz = z - st.z;
       const u = dx * st.tx + dz * st.tz, v = -dx * st.tz + dz * st.tx;
-      if (Math.abs(u) > L.long + 6 || v < L.v0 - 14 || v > L.v1 + 14) continue;
+      if (Math.abs(u) > Math.max(L.long, L.hall.u) + 6 || v < L.v0 - 14 || v > L.v1 + 14) continue;
       for (const [i, p] of L.platforms.entries()) {
         const base = st.stacked ? st.ys[i] : st.y;
         if (Math.abs(y - base - FLOOR) < 0.9 && v > p.a(u) - 2 && v < p.b(u) + 2 && Math.abs(u) < L.end) return { s, u, v, platform: i, on: true, edges: s.edges.filter((e) => e.platform === i) };
       }
       if (st.kind === 'under') continue;
       const hall = st.y + L.hall.y;
-      if (Math.abs(y - hall) < 1 && Math.abs(u) < L.hall.u && v > L.v0 && v < L.v1) return { s, u, v, hall: true };
+      if (Math.abs(y - hall) < 1 && u > L.hall.u0 && u < L.hall.u1 && v > L.v0 && v < L.v1) return { s, u, v, hall: true };
       for (const q of L.stairs) {
         const t = (u - q.u0) / (q.u1 - q.u0), floor = (st.stacked ? st.ys[q.platform] : st.y) + FLOOR;
         if (t > -0.1 && t < 1.1 && Math.abs(v - q.v) < STAIR / 2 && Math.abs(y - hall - (floor - hall) * t) < 1) return { s, u, v, hall: true };
@@ -819,7 +825,7 @@ function* platformShell(b, s) {
       b.use(C.concrete, KIND.concrete, { night: 0.25 });
       b.face([[u1, low, a(u1)], [u0, low, a(u0)], [u0, FLOOR, a(u0)], [u1, FLOOR, a(u1)]]);
       b.face([[u0, low, c(u0)], [u1, low, c(u1)], [u1, FLOOR, c(u1)], [u0, FLOOR, c(u0)]]);
-      if (raised && !(Math.abs(mid) < L.hall.u)) b.face([[u1, low, a(u1)], [u1, low, c(u1)], [u0, low, c(u0)], [u0, low, a(u0)]]);
+      if (raised && !(mid > L.hall.u0 && mid < L.hall.u1)) b.face([[u1, low, a(u1)], [u1, low, c(u1)], [u0, low, c(u0)], [u0, low, a(u0)]]);
     }
     b.use(C.concrete, KIND.concrete);
     for (const e of [-L.long, L.long]) {
@@ -1022,18 +1028,18 @@ function cutWalls(b, s, wall = null) {
 const ceilingOf = ({ L: { raised, hall } }) => (raised ? -2 : hall.y + 3.3);
 function* hallShell(b, s) {
   const { L } = s;
-  const { u: U, y } = L.hall;
+  const { u0, u1, y } = L.hall;
   const raised = s.kind === 'high';
   const top = ceilingOf(s);
   b.use(C.concrete, KIND.concrete, { night: 0.2 });
-  b.box(-U, U, y - 0.45, y - 0.02, L.v0, L.v1, 'xXyzZ');
+  b.box(u0, u1, y - 0.45, y - 0.02, L.v0, L.v1, 'xXyzZ');
   b.use(s.color, KIND.paint, { night: 0.35 });
-  b.box(-U - 0.03, U + 0.03, y - 0.34, y - 0.12, L.v0 - 0.03, L.v1 + 0.03, 'xXzZ');
+  b.box(u0 - 0.03, u1 + 0.03, y - 0.34, y - 0.12, L.v0 - 0.03, L.v1 + 0.03, 'xXzZ');
   if (raised) {
-    b.use(C.concrete, KIND.concrete, { night: 0.2 }).box(-U, U, top, -1.6, L.v0, L.v1, 'xXzZ');
+    b.use(C.concrete, KIND.concrete, { night: 0.2 }).box(u0, u1, top, -1.6, L.v0, L.v1, 'xXzZ');
   } else {
-    b.use(C.roof, KIND.ribs).box(-U - 0.8, U + 0.8, top, top + 0.25, L.v0 - 0.8, L.v1 + 0.8, 'xXYzZ');
-    b.use(C.under, KIND.panel, { night: 0.45, lit: 0.27 }).box(-U - 0.8, U + 0.8, top, top + 0.25, L.v0 - 0.8, L.v1 + 0.8, 'y');
+    b.use(C.roof, KIND.ribs).box(u0 - 0.8, u1 + 0.8, top, top + 0.25, L.v0 - 0.8, L.v1 + 0.8, 'xXYzZ');
+    b.use(C.under, KIND.panel, { night: 0.45, lit: 0.27 }).box(u0 - 0.8, u1 + 0.8, top, top + 0.25, L.v0 - 0.8, L.v1 + 0.8, 'y');
   }
 }
 
@@ -1049,7 +1055,7 @@ function* legs({ b, wall, ground }, s) {
   for (const row of rows.values()) {
     yield;
     const u = row[0][0];
-    const top = Math.abs(u) < L.hall.u + 0.8 ? L.hall.y - 0.44 : -1.9;
+    const top = u > L.hall.u0 - 0.8 && u < L.hall.u1 + 0.8 ? L.hall.y - 0.44 : -1.9;
     const beam = s.galleries.some((g) => g.u0 * u > 0 && Math.abs(u) < Math.abs(g.u1) + EXIT / 2 + 1) ? 0.6 : 1; // flat above the ceiling of a gallery
     b.use(C.concrete, KIND.concrete, { night: 0.15 });
     for (const [, v] of row) {
@@ -1557,27 +1563,27 @@ function adverts(t, ads, x0, x1, at, side, y, h) {
 function* hallInside(t) {
   const { s, b, g, st } = t;
   const { L } = s;
-  const { u: U, y } = L.hall;
+  const { u0: U0, u1: U1, y } = L.hall, end = (k) => (k > 0 ? U1 : U0); // the ends of the hall along the platforms
   const raised = s.kind === 'high';
   const top = raised ? -2.05 : y + 3.28, high = top - y;
   const look = s.own?.file.inside ?? {}, mid = [0, y, 0], ahead = [0, 1]; // what the station or its line draws itself
   t.hall = true;
   // Floor and ceiling, with openings for the stairs.
   const holes = L.stairs.map((q) => ({ x: span(q), z: [q.v - STAIR / 2, q.v + STAIR / 2] }));
-  const cuts = [...new Set([-U, U, ...(raised ? holes.flatMap((h) => h.x) : [])].filter((x) => Math.abs(x) <= U))].sort((p, q) => p - q);
-  const room = { x0: -U, x1: U, z0: L.v0, z1: L.v1, high, holes: raised ? holes.map((h) => [...h.x, ...h.z]) : [], split: !!s.passage?.plan.split };
+  const cuts = [...new Set([U0, U1, ...(raised ? holes.flatMap((h) => h.x) : [])].filter((x) => x >= U0 && x <= U1))].sort((p, q) => p - q);
+  const room = { x0: U0, x1: U1, z0: L.v0, z1: L.v1, high, holes: raised ? holes.map((h) => [...h.x, ...h.z]) : [], split: !!s.passage?.plan.split };
   // Between z0 and z1: from where to where along the hall there is no opening.
   room.clear = (z0, z1) => {
     const out = [];
-    let from = -U;
-    for (const [a, c] of [...room.holes.filter((h) => h[2] < z1 && h[3] > z0).sort((p, q) => p[0] - q[0]), [U, U]]) {
+    let from = U0;
+    for (const [a, c] of [...room.holes.filter((h) => h[2] < z1 && h[3] > z0).sort((p, q) => p[0] - q[0]), [U1, U1]]) {
       if (a > from) out.push([from, a]);
       from = Math.max(from, c);
     }
     return out;
   };
-  yield* part(t, look.floor, mid, ahead, room, (color = C.hall) => b.use(color, KIND.tile, { night: 0.85 }).box(-U, U, y - 0.02, y, L.v0, L.v1, 'Y'));
-  t.floor([[-U, y, L.v0], [-U, y, L.v1], [U, y, L.v1], [U, y, L.v0]]);
+  yield* part(t, look.floor, mid, ahead, room, (color = C.hall) => b.use(color, KIND.tile, { night: 0.85 }).box(U0, U1, y - 0.02, y, L.v0, L.v1, 'Y'));
+  t.floor([[U0, y, L.v0], [U0, y, L.v1], [U1, y, L.v1], [U1, y, L.v0]]);
   yield* part(t, look.ceiling, mid, ahead, room, (color = 0xd5d8d8) => {
     for (let i = 1; raised && i < cuts.length; i++) {
       const [u0, u1] = [cuts[i - 1], cuts[i]], mid = (u0 + u1) / 2;
@@ -1593,8 +1599,10 @@ function* hallInside(t) {
     b.use(C.lamp, 0, { glow: 0.85 });
     for (const z of range(L.v0 + 2.6, L.v1 - 2.6, 3.2)) {
       if (raised && holes.some((h) => z > h.z[0] - 0.2 && z < h.z[1] + 0.2)) {
-        for (const u of [-18.5, -1, 16]) b.box(u, u + 2, top - 0.05, top, z - 0.09, z + 0.09, 'yxXzZ');
-      } else for (let u = -U + 1; u < U - 1.5; u += 4) b.box(u, u + 2, top - 0.05, top, z - 0.09, z + 0.09, 'yxXzZ');
+        // A longer hall than the usual one has lamps all along, past the openings.
+        const along = s.st.hall ? range(U0 + 2.5, U1 - 4.5, 4.5).filter((u) => !holes.some((h) => z > h.z[0] - 0.2 && z < h.z[1] + 0.2 && u + 2 > h.x[0] && u < h.x[1])) : [-18.5, -1, 16];
+        for (const u of along) b.box(u, u + 2, top - 0.05, top, z - 0.09, z + 0.09, 'yxXzZ');
+      } else for (let u = U0 + 1; u < U1 - 1.5; u += 4) b.box(u, u + 2, top - 0.05, top, z - 0.09, z + 0.09, 'yxXzZ');
     }
   });
   // Outer walls: a low solid part, glass above, and doorways to the walkways.
@@ -1607,7 +1615,7 @@ function* hallInside(t) {
     const open = doorsAt(side);
     // From x to c, seen from the hall. door: how high it is.
     const wall = (x, c, door, usual) => part(t, look.walls, [(x + c) / 2, y, side < 0 ? L.v0 : L.v1], [0, -side], { wide: c - x, high, door, end: false }, usual);
-    let from = -U;
+    let from = U0;
     const parts = [];
     for (const [x, c] of [...open].sort((p, q) => p[0] - q[0])) {
       parts.push([from, x]);
@@ -1619,7 +1627,7 @@ function* hallInside(t) {
       });
       t.lintel(x, z, c, z, y + DOOR);
     }
-    parts.push([from, U]);
+    parts.push([from, U1]);
     for (const [x, c] of parts) {
       yield;
       if (c - x < 0.3) continue;
@@ -1644,11 +1652,11 @@ function* hallInside(t) {
   let n = st.id;
   for (const k of [-1, 1]) {
     yield;
-    const x = k * (U - 0.06);
+    const x = end(k) - k * 0.06;
     let from = L.v0 + 0.002; // the ends of these walls stay a little behind the long ones, whatever colours a line gives them
     // Open to the galleries of raised stations, and to the stairs of the others.
     const wide = raised ? EXIT : STAIR, clear = raised ? DOOR : ROOF;
-    const wall = (z0, z1, door, usual) => part(t, look.walls, [k * U, y, (z0 + z1) / 2], [-k, 0], { wide: z1 - z0, high, door, end: true }, usual);
+    const wall = (z0, z1, door, usual) => part(t, look.walls, [end(k), y, (z0 + z1) / 2], [-k, 0], { wide: z1 - z0, high, door, end: true }, usual);
     const gaps = [...(raised ? s.galleries : L.stairs).filter((q) => Math.sign(q.u0) === k).map(({ v }) => [v - wide / 2, v + wide / 2]), ...through.filter((d) => d[0] === k).map((d) => d.slice(1))].sort((p, q) => p[0] - q[0]);
     for (const q of [...gaps, null]) {
       const to = q ? q[0] : L.v1, z0 = from;
@@ -1680,14 +1688,14 @@ function* hallInside(t) {
   if (typeof look.ends === 'function') {
     for (const [n, { k, from, to, deep }] of endsOf(s).entries()) {
       yield;
-      yield* piece(t, look.ends, [k * (U - 0.12), y, (from + to) / 2], [-k, 0], { n, wide: to - from, deep });
+      yield* piece(t, look.ends, [end(k) - k * 0.12, y, (from + to) / 2], [-k, 0], { n, wide: to - from, deep });
     }
   }
   if (look.more) yield* piece(t, look.more, mid, ahead, room);
   const up = { over: () => ceilingOf(s) };
   if (!raised) {
     // Openings in the end walls for the stairs down to the platforms are left by the stairs' walls.
-    for (const q of L.stairs) hanging(t, PART[`dir${s.edges.find((e) => e.platform === q.platform)?.stops[0]?.d ?? 0}`], [Math.sign(q.u0) * (U - 0.7), y + 2.45, q.v], 2.4, 0.3, 'x', t.signs, up);
+    for (const q of L.stairs) hanging(t, PART[`dir${s.edges.find((e) => e.platform === q.platform)?.stops[0]?.d ?? 0}`], [end(Math.sign(q.u0)) - Math.sign(q.u0) * 0.7, y + 2.45, q.v], 2.4, 0.3, 'x', t.signs, up);
   } else if (!s.passage) {
     for (const q of L.stairs) {
       const e = s.edges.filter((k) => k.platform === q.platform).flatMap((k) => k.stops);

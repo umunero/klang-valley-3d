@@ -1,14 +1,18 @@
 // Abdullah Hukum (KJ17, LRT Kelana Jaya Line): a raised station beside Jalan Bangsar, and the covered link bridge from its ticket hall to
 // KL Eco City, The Gardens and Mid Valley. Looked up on 25 December 2026 in Google Street View (Feb 2024, Aug 2025), in the walking guide
 // of Jalan Jalan MRT (Oct 2026) and in OpenStreetMap; see docs/places/abdullahhukum.md. The building is blue steel under a silver roof,
-// with cream walls, grey louvres and a few red panels, and the board of the station in white on blue.
+// with cream walls, grey louvres and a few red panels, and the board of the station in white on blue. The ticket hall is as long as
+// the real one (`halls` in shared/stations.js), with grey tiles, yellow strips, round red columns, kiosks and shutters, see `inside`.
 // Places in this file: `shell` in station coordinates (u along the platforms to the north-north-east, v across them to the east-south-east,
 // y up from the rails), `far` and `near` in metres of the world.
 
 import { FLOOR } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { UP, flat, front, mix } from '../world/fronts.js';
-import { busStop } from './parts.js';
+import { kiosk } from './hall/fittings.js';
+import { shutter } from './hall/wallside.js';
+import { columns, guide, together } from './lines/parts.js';
+import { busStop, standing } from './parts.js';
 
 const BLUE = 0x2447a0, CREAM = 0xe4dfd1, WHITE = 0xf1f1ee, LOUVRE = 0x9ea2a6, SILVER = 0xc6ccd0, PALE = 0xdde1e3, RED = 0xb8282c, DARK = 0x3a4150, LAMP = 0xfff4dc;
 const GLASS = 0xa9c8d0, COPPER = 0xa8693c, CONCRETE = 0xb9b6ae;
@@ -19,6 +23,9 @@ const boards = {
   ecoCity: { text: 'KL Eco City', sub: 'The Gardens and Mid Valley: through the building', ink: '#ffffff', back: '#2f343b', w: 520, h: 120 },
   bus: { text: 'LRT Abdullah Hukum', back: '#1d4f91', w: 508, h: 54 },
   busPost: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
+  // What is sold in the hall: names of our own, not those of real shops.
+  coffee: { text: 'Kopi & Donut', back: '#8a3b1c', w: 512, h: 80 },
+  motorbikes: { text: 'Motorbike Park', sub: 'Tempat Letak Motosikal', back: '#1d4f91', w: 440, h: 112 },
 };
 
 // ---------- the building: roof, front and columns ----------
@@ -85,20 +92,27 @@ export const shell = {
 
   // The ticket hall as people see it from the street, and the front of the building above it.
   *deck(t) {
-    const { b, L, plain, signs, part } = t, y = L.hall.y, U = L.hall.u;
+    const { b, L, plain, signs, part } = t, y = L.hall.y, { u0: U0, u1: U1 } = L.hall;
     b.use(CREAM, KIND.concrete, { night: 0.3 });
-    b.box(-U, U, y - 0.45, y - 0.02, L.v0, L.v1, 'xXyzZ');
+    b.box(U0, U1, y - 0.45, y - 0.02, L.v0, L.v1, 'xXyzZ');
     b.use(BLUE, KIND.paint, { night: 0.35 });
-    b.box(-U - 0.03, U + 0.03, y - 0.3, y - 0.1, L.v0 - 0.03, L.v1 + 0.03, 'xXzZ');
-    b.use(CONCRETE, KIND.concrete, { night: 0.2 }).box(-U, U, -2.0, -1.6, L.v0, L.v1, 'xXzZ');
+    b.box(U0 - 0.03, U1 + 0.03, y - 0.3, y - 0.1, L.v0 - 0.03, L.v1 + 0.03, 'xXzZ');
+    b.use(CONCRETE, KIND.concrete, { night: 0.2 }).box(U0, U1, -2.0, -1.6, L.v0, L.v1, 'xXzZ');
     yield;
-    // The front of the platform slabs, 6 m to a bay: louvres between cream bands, a blue post between the bays, and red panels at some.
+    // The front of the platform slabs, along the whole building, about 6 m to a bay: louvres between cream bands, a blue post between the
+    // bays, and red panels at some. Beyond the ends of the platforms one sees its back too, and it closes over the platforms' width.
+    const bays = Math.round((U1 - U0) / 6), wide = (U1 - U0) / bays, mid = bays / 2;
     for (const [i, p] of L.platforms.entries()) {
       const S = side(p), at = S.outer + S.k * 0.05, to = [0, 0, S.k], low = -1.85, high = FLOOR - 0.04;
-      for (let n = 0, u = -36; u < 36; u += 6, n++) {
-        const [a, c] = [u + 0.2, u + 5.8], white = i === 0 && (n === 5 || n === 6);
+      for (let n = 0; n < bays; n++) {
+        const u = U0 + n * wide, [a, c] = [u + 0.2, u + wide - 0.2], white = i === 0 && Math.abs(n + 0.5 - mid) < 1;
+        const beyond = a < -L.long || c > L.long;
         b.use(CREAM, KIND.paint, { night: 0.4, lit: 0.04 });
-        const face = (y0, y1) => flat(b, [[a, y0, at], [c, y0, at], [c, y1, at], [a, y1, at]], to);
+        const face = (y0, y1) => {
+          const q = [[a, y0, at], [c, y0, at], [c, y1, at], [a, y1, at]];
+          flat(b, q, to);
+          if (beyond) flat(b, q, [0, 0, -S.k]);
+        };
         if (white) face(low, high);
         else if (n % 4 === 1) {
           face(low, low + 0.45);
@@ -115,7 +129,16 @@ export const shell = {
         if (!plain || n % 2 === 0) b.box(u - 0.14, u + 0.14, low, high, at - (S.k > 0 ? 0 : 0.22), at + (S.k > 0 ? 0.22 : 0), 'xXyYzZ');
         if (n % 3 === 0) yield;
       }
-      b.use(BLUE, KIND.paint, { night: 0.4 }).box(-36.14, 36.14, high - 0.06, high + 0.04, at - (S.k > 0 ? 0 : 0.22), at + (S.k > 0 ? 0.22 : 0), 'xXyYzZ');
+      b.use(BLUE, KIND.paint, { night: 0.4 }).box(U0 - 0.14, U1 + 0.14, high - 0.06, high + 0.04, at - (S.k > 0 ? 0 : 0.22), at + (S.k > 0 ? 0.22 : 0), 'xXyYzZ');
+      // The two ends of the building, from the outer edge to the edge of the platform: the tracks between stay open.
+      for (const [e, out] of [[U0, -1], [U1, 1]]) {
+        if (Math.abs(e) <= L.long) continue;
+        const q = [[e, low, at], [e, low, S.edge], [e, high, S.edge], [e, high, at]];
+        b.use(CREAM, KIND.paint, { night: 0.4, lit: 0.04 });
+        flat(b, q, [out, 0, 0]);
+        flat(b, q, [-out, 0, 0]);
+        b.use(BLUE, KIND.paint, { night: 0.4 }).box(e - 0.14, e + 0.14, low, high, at - (S.k > 0 ? 0 : 0.22), at + (S.k > 0 ? 0.22 : 0), 'xXyYzZ');
+      }
       if (i === 0) {
         // The board of the station, on the white bay on the side of the street.
         const x = 0, w = 7.3, h = 1, y0 = -1.45, z = at + S.k * 0.06;
@@ -134,7 +157,7 @@ export const shell = {
     }
     for (const row of rows.values()) {
       yield;
-      const u = row[0][0], top = Math.abs(u) < L.hall.u + 0.8 ? L.hall.y - 0.44 : -1.9;
+      const u = row[0][0], top = u > L.hall.u0 - 0.8 && u < L.hall.u1 + 0.8 ? L.hall.y - 0.44 : -1.9;
       for (const [, v] of row) {
         const g = ground(u, v) - 0.4;
         if (g > top - 0.8) continue;
@@ -146,6 +169,46 @@ export const shell = {
       b.use(CREAM, KIND.concrete, { night: 0.25 }).box(u - 0.75, u + 0.75, top - 1.0, top, Math.min(...vs, L.v0 + 1.5) - 0.9, Math.max(...vs, L.v1 - 1.5) + 0.9, 'xXyzZ');
     }
   },
+};
+
+// ---------- the ticket hall ----------
+
+// What stands in the hall, in places of the hall: x = u along the platforms, z = v across them, y up from its floor. Where the real
+// kiosks and shops stand is not known: they are in the long free part at the south end, where they stop no way.
+function* shops(t, { high }) {
+  const { b, plain, L } = t, east = L.v1 - 0.13, west = L.v0 + 0.13;
+  // Coffee and doughnuts, its back to the windows in the east, with its name over the screens.
+  const at = { u: -26, turn: -Math.PI / 2, w: 3.6, deep: 2 };
+  yield* kiosk(t, 0, high, { ...at, v: east });
+  standing(t, at.u, 0, east, at.turn, (o) => {
+    const x = at.deep - 0.2, c = 1.4;
+    o.signs.add([[x, 2.84, c], [x, 2.84, -c], [x, 3.28, -c], [x, 3.28, c]].map((p) => o.move(...p)), o.part('coffee'));
+  });
+  t.stand(at.u - at.w / 2, at.u + at.w / 2, east - at.deep, east, high);
+  yield;
+  // The counter of the motorbike park: a desk, a panel behind it and its board.
+  standing(t, -34, 0, east, -Math.PI / 2, (o) => {
+    const { b } = o;
+    b.use(0xd9dcdc, KIND.panel, { night: 0.8 }).box(0.02, 0.14, 0, 2.3, -1.2, 1.2, 'XyYzZ');
+    b.use(BLUE, KIND.paint, { night: 0.8 }).box(0.75, 1.25, 0, 1, -1.1, 1.1, 'xXzZ');
+    b.use(PALE, KIND.paint, { night: 0.8 }).box(0.7, 1.3, 1, 1.05, -1.14, 1.14);
+    if (!plain) b.use(DARK, KIND.paint, { night: 0.8 }).box(0.85, 1.1, 1.05, 1.3, 0.3, 0.7, 'xXYzZ');
+    o.signs.add([[0.15, 1.5, 1.1], [0.15, 1.5, -1.1], [0.15, 2.06, -1.1], [0.15, 2.06, 1.1]].map((p) => o.move(...p)), o.part('motorbikes'));
+  });
+  t.stand(-35.2, -32.8, east - 1.3, east, 1.1);
+  yield;
+  // Two shops that are shut, in a white block at the west wall.
+  b.use(0xe6e3da, KIND.panel, { night: 0.8 }).box(-33.6, -26.4, 0, 2.75, west, west + 0.8, 'xXYZ');
+  b.use(RED, KIND.paint, { night: 0.8 }).box(-33.6, -26.4, 2.75, 2.9, west, west + 0.83, 'xXYyZ');
+  for (const u of [-31.8, -28.2]) shutter(t, 0, high, { u, v: west + 0.8, turn: Math.PI / 2, w: 3 });
+  t.stand(-33.6, -26.4, west, west + 0.83, 2.75);
+  yield;
+}
+
+const inside = {
+  floor: 0xa4a7a8,
+  // The order matters: the columns keep clear of the kiosks, and the strips go around both.
+  more: together(shops, columns({ color: RED, foot: 0x6b7278, wide: 0.55, every: 12, rows: [0.33, 0.67] }), guide({ color: 0xf2c200 })),
 };
 
 // ---------- the link bridge ----------
@@ -264,6 +327,6 @@ function* near(t) {
 
 export default {
   id: 'abdullahhukum', x: -4290, z: 4330, r: 230,
-  boards, shell, doors: [{ u: 18.4, side: 1, board: 'toLink' }],
+  boards, shell, inside, doors: [{ u: 18.4, side: 1, board: 'toLink' }],
   far, near,
 };
