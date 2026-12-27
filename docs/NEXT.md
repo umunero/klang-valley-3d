@@ -17,6 +17,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47) |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built and in `main`, details: issues [41](https://github.com/umunero/klang-valley-3d/issues/41), [42](https://github.com/umunero/klang-valley-3d/issues/42), [46](https://github.com/umunero/klang-valley-3d/issues/46) |
+| [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | open, the first test is done |
 
 ## Who does what
 
@@ -437,6 +438,48 @@ Jaya ([issue 46](https://github.com/umunero/klang-valley-3d/issues/46)), and the
 
 **Rules that stay:** photos are only looked at, none goes into the game. Names in plain letters, no logos. A car has at most 10,000 triangles close by, 1,600 from some metres away and
 250 from far away, the avatar 6,000 and 3,000 on weak devices.
+
+## 10. Buildings like the real ones
+
+The owner on 27 December 2026: many buildings are outdated or wrong. This is the plan. **Nothing of it is built yet, and the owner says what is done first.**
+
+**Why they are wrong.** The map is OpenStreetMap only. It has the height or the number of floors of about 6 % of the buildings. The rest is guessed from the kind, the size and the place, see
+`guessFloors()` in `scripts/lib/buildings.mjs`. The looks are general ones, except at the stations that were built after photos.
+
+**Two games that were looked at** (their code and credits, 27 December 2026): [Manhattan](https://bikenyc.netlify.app/) uses OpenStreetMap, Overture Maps and the open data of New York (floors, years, use).
+[Singapore](https://sg3d.chazrt.com/) starts from OpenStreetMap like this game. It looks right because many streets are made by hand after photos, the other shophouses have the colours of their
+district, and players can report a mistake with its place.
+
+1. **Better heights.** Take the recorded height first, then the one from satellites (see the test), and guess only where both are missing. Towers over 80 m need a published height.
+2. **A look for each district:** colours, shutters and shopfronts as in Bukit Bintang, Chow Kit, Bangsar and so on, in place of one look for all.
+3. **The streets in front of the stations by hand,** one after the other, see [7b](#7b-one-station-after-the-other).
+4. **A button "Report a mistake"** that says where one stands. Where the report goes, the owner decides: nothing private may become public.
+
+### The test of the heights, 27 December 2026
+
+**Overture Maps** (release 2026-12-16) does not help with heights. Of 1,453,450 buildings in the Klang Valley 1,405 have a height, and all of these come from OpenStreetMap. It does have outlines
+that OpenStreetMap lacks: 645,416, found by computers in pictures from above. Nobody has checked how many of them are real houses.
+
+**Google Open Buildings 2.5D Temporal** (satellite pictures of 2023, heights up to 100 m) does help. Tested on the buildings within 3.8 km of the Petronas Towers, without those that are mapped in parts.
+"Right" means at most 25 % or 4 m off. The guess is the one of the game when it does not know the height.
+
+| Buildings | How many | Satellite right | Guess right |
+| --- | --- | --- | --- |
+| with a recorded height | 542 | 51 % | 34 % |
+| with a number of floors only (3.5 m each) | 2,323 | 64 % | 53 % |
+| of these, 15 to 40 m | 573 | 45 % | 21 % |
+| of these, 80 to 120 m | 80 | 78 % | 24 % |
+
+- Over 100 m it says about 100 m: the Exchange 106 gets 71 m, Menara Ilham 90 m.
+- It is wrong for low buildings beside towers: Fahrenheit 88 gets 77 m and has 5 floors. Such houses need a rule or a correction by hand (`tall` in `shared/stations.js`).
+- 17,306 of the 21,104 buildings of OpenStreetMap there have neither height nor floors. The satellites see 11,297 of them clearly.
+- The satellite height is the middle value of all points inside the outline (band 2 of the picture, metres). The file for the middle of the city:
+  `gs://open-buildings-temporal-data/v1/geotiffs/31cc4_2023_06_30/tile_rzIOPVZmWiI.tif`, the list of all: `v1/manifests/31_EPSG_32647_2023_06_30.json`.
+
+**Before it is built:** read the licence of the Google data and put it into [NOTICE.md](../NOTICE.md) and `public/licences.txt`. The map files have to be made anew (`npm run data:build`, 31 MB), and that
+takes a new map of OpenStreetMap, too, so all stations have to be looked at again.
+
+**Done when** the heights are in the map, the towers around KLCC, Bukit Bintang and Tun Razak Exchange have their published heights, and the pictures of the stations are compared before and after.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
