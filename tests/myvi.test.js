@@ -47,7 +47,7 @@ const PLACES = [
   ['back', 0, 1.21, 'window', 2], ['back', 0.4, 1.21, 'window', 1], ['back', 0.5, 1.21, 'black', 0], ['back', 0.3, 1.049, 'black', 0], ['back', 0.3, 1.415, 'black', 0], ['back', 0.6, 1.311, 'body', 1],
   ['back', 0.6, 1.109, 'red lamp', 2], ['back', 0.64, 0.965, 'amber', 1], ['back', 0.644, 0.862, 'metal', 0], ['back', 0.69, 0.908, 'metal', 0],
   ['back', 0.45, 0.908, 'body', 2], ['back', 0.45, 0.69, 'body', 1], ['back', 0, 0.829, 'plate', 1], ['back', 0, 0.98, 'metal', 0],
-  ['back', 0.3, 0.504, 'body', 2], ['back', 0.2, 0.303, 'body', 1], ['back', 0.57, 0.363, 'red lamp', 1], ['back', 0, 1.48, 'body', 1],
+  ['back', 0.3, 0.504, 'body', 2], ['back', 0.2, 0.303, 'body', 1], ['back', 0.57, 0.363, 'reflector', 1], ['back', 0, 1.48, 'body', 1],
   // From above
   ['top', 1.425, 0.3, 'body', 2], ['top', -0.575, 0, 'body', 2], ['top', -0.575, 0.4, 'body', 2], ['top', 0.825, 0, 'window', 2], ['top', 1.125, 0.2, 'black', 1], ['top', 1.225, 0.4, 'body', 2],
   ['top', -1.605, 0, 'body', 1], ['top', -1.835, 0.3, 'body', 0], ['top', -1.8, 0.3, 'body', 1], ['top', -1.735, 0, 'window', 1],
@@ -125,6 +125,17 @@ test('the name of the car stands on the right of the tailgate only', () => {
   assert.deepEqual(letters(-1), []);
 });
 
+test('the strokes of the letter M meet in its name', () => {
+  // From the end of its third stroke to the fourth one, just below their upper ends
+  for (let z = 0.408; z < 0.4205; z += 0.001) assert.equal(sees(look('myvi', 0), 'back', z, 0.757), 'metal', `a gap at ${z.toFixed(3)}`);
+});
+
+test('the grille hides the lower line of the bonnet', () => {
+  const { on } = lines('myvi'), seen = [];
+  for (let z = -0.38; z < 0.385; z += 0.02) for (let y = 0.68; y < 0.72; y += 0.001) if (on('front', z, y)) seen.push(`${z.toFixed(2)} ${y.toFixed(3)}`);
+  assert.deepEqual(seen, []);
+});
+
 test('under the tailgate the bumper is a ledge that looks up', () => {
   const { on } = lines('myvi'), wrong = [], from = (lod, z, y) => first(look('myvi', lod), [-6, y, z], [1, 0, 0]);
   // The lower edge of the tailgate, and how far the bumper stands out behind it. All measured on photos.
@@ -135,6 +146,11 @@ test('under the tailgate the bumper is a ledge that looks up', () => {
       if (!(Math.abs(is - far) < (lod ? 0.02 : 0.01))) wrong.push(`${where}: it stands out ${(is * 1000).toFixed(0)} mm, not ${far * 1000}`);
       if (!(lit(ledge)[1] > 0.6 && lit(below)[1] < 0.3)) wrong.push(`${where}: the ledge looks ${lit(ledge)[1].toFixed(2)} up, the bumper below it ${lit(below)[1].toFixed(2)}`);
     }
+  }
+  // The light on it changes evenly: no step where one of its pieces ends and the next one begins
+  for (const lod of [0, 1]) for (let z = -0.47; z < 0.465; z += 0.01) {
+    const [a, b] = [z, z + 0.01].map((v) => lit(from(lod, v, 0.62))), turn = (Math.acos(Math.min(1, dot(a, b))) * 180) / Math.PI;
+    if (turn > 1.5) wrong.push(`${DISTANCES[lod]}: the light on the ledge turns by ${turn.toFixed(1)} degrees at ${z.toFixed(2)}`);
   }
   // Its corners are cut off at an angle
   for (const s of [-1, 1]) for (const [z, edge] of [[0.503, 0.637], [0.543, 0.704]]) if (!Array.from({ length: 21 }, (_, i) => on('back', s * z, edge + (i - 10) * 0.001)).includes(true)) wrong.push(`no line at the corner ${s * z} ${edge}`);
@@ -160,6 +176,27 @@ test('dark lines run around the doors, the bonnet and the tailgate, and between 
   assert.deepEqual(wrong, []);
 });
 
+// A piece of paint shows one line only. Where two lines meet at a sharp corner, both have to be there on its inner side too, or one of them is half as wide.
+test('the dark lines are as wide on one side of a gap as on the other', () => {
+  const edges = new Map(), half = [], place = (p) => Array.from(p, (v) => v.toFixed(3)).join(' ');
+  for (const { what, corners } of look('myvi', 0).triangles) {
+    if (what !== 'body') continue;
+    corners.forEach((a, i) => {
+      const b = corners[(i + 1) % 3], key = [a, b].map(({ at }) => Array.from(at, (v) => Math.round(v * 4096)).join()).sort().join(' ');
+      if (!edges.has(key)) edges.set(key, { long: Math.hypot(...a.at.map((v, k) => v - b.at[k])), name: `${place(a.at)} to ${place(b.at)}`, lined: [] });
+      edges.get(key).lined.push(Math.max(...[a, b].map(({ uv }) => Math.abs(uv[0]))) < 1e-3);
+    });
+  }
+  let whole = 0;
+  for (const { long, name, lined } of edges.values()) {
+    if (lined.length < 2 || !lined.includes(true)) continue;
+    if (!lined.includes(false)) whole += long;
+    else if (long > 0.003) half.push(`${(long * 1000).toFixed(0)} mm, ${name}`);
+  }
+  assert.deepEqual(half, [], 'dark on one side only');
+  assert.ok(whole > 18, `${whole.toFixed(1)} metres of lines`);
+});
+
 test('there is a round flap for the petrol on the left side only', () => {
   const { on } = lines('myvi'), steps = Array.from({ length: 21 }, (_, i) => (i - 10) * 0.001), edges = [[-1.479, 0.893, 1, 0], [-1.329, 0.899, 1, 0], [-1.407, 0.817, 0, 1], [-1.405, 0.965, 0, 1]];
   const found = (side) => edges.filter(([x, y, a, b]) => steps.some((d) => on(side, x + a * d, y + b * d))).length;
@@ -177,14 +214,16 @@ test('a round cover for the tow hook: in front on the right, at the back on the 
   assert.deepEqual([found('back', -0.48, 0.538, 0.0275), found('back', 0.48, 0.538, 0.0275)], [4, 0], 'at the back');
 });
 
-test('a spoiler carries the roof on over the rear window, which is bent', () => {
-  const shape = look('myvi', 0), roof = first(shape, [-1.6, 6, 0], [0, -1, 0]), below = first(shape, [-1.6, 6 - roof.away - 0.04, 0], [0, 1, 0]);
-  assert.equal(roof.what, 'body');
-  close(6 - roof.away, 1.488, 0.012, 'how high its rear edge is');
-  assert.equal(below?.what, 'body', 'its lower side');
-  for (const lod of [0, 1]) for (const z of [0, 0.3]) {
-    const [top, middle, foot] = [1.38, 1.23, 1.08].map((y) => first(look('myvi', lod), [-6, y, z], [1, 0, 0], (t) => t.what === 'window').away), bulge = (top + foot) / 2 - middle;
-    assert.ok(bulge > 0.012 && bulge < 0.035, `${DISTANCES[lod]}: the window bulges ${(bulge * 1000).toFixed(0)} mm at ${z}`);
+test('a spoiler carries the roof on over the rear window, which is bent. Its lower side is dark', () => {
+  for (const lod of [0, 1]) {
+    const shape = look('myvi', lod), roof = first(shape, [-1.6, 6, 0], [0, -1, 0]), high = 6 - roof.away;
+    assert.equal(roof.what, 'body');
+    close(high, 1.488, 0.012, 'how high its rear edge is');
+    for (const z of [0, 0.2, -0.4]) assert.equal(first(shape, [-1.6, high - 0.06, z], [0, 1, 0])?.what, 'black', `${DISTANCES[lod]}: its lower side at ${z}`);
+    for (const z of [0, 0.3]) {
+      const [top, middle, foot] = [1.38, 1.23, 1.08].map((y) => first(shape, [-6, y, z], [1, 0, 0], (t) => t.what === 'window').away), bulge = (top + foot) / 2 - middle;
+      assert.ok(bulge > 0.012 && bulge < 0.035, `${DISTANCES[lod]}: the window bulges ${(bulge * 1000).toFixed(0)} mm at ${z}`);
+    }
   }
 });
 
@@ -207,6 +246,23 @@ test('only the mirrors stand out at the sides. They have the colour of the car a
       if (!lod) assert.equal(sees(shape, 'front', s * 0.86, 1.08), 'metal', 'the strip');
     }
   }
+});
+
+test('in the simpler shapes no paint comes through the windows of the doors', () => {
+  const wrong = [], kept = new Map(), glass = (i, j) => {
+    const key = `${i} ${j}`;
+    if (!kept.has(key)) kept.set(key, sees(look('myvi', 0), 'right', i * 0.02, j * 0.02) === 'window');
+    return kept.get(key);
+  };
+  let looked = 0;
+  // Where one looks through glass near by, also 2 cm around
+  for (let i = -65; i < 30; i++) for (let j = 48; j < 74; j++) {
+    if (![[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]].every(([a, b]) => glass(i + a, j + b))) continue;
+    looked++;
+    for (const side of ['right', 'left']) if (sees(look('myvi', 1), side, i * 0.02, j * 0.02) !== 'window') wrong.push(`${side} ${(i * 0.02).toFixed(2)} ${(j * 0.02).toFixed(2)}`);
+  }
+  assert.ok(looked > 700, `${looked} places`);
+  assert.deepEqual(wrong, []);
 });
 
 // Between the flares of the wheels, the groove and the handles
