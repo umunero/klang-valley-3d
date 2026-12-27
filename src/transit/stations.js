@@ -1613,7 +1613,7 @@ function* hallInside(t) {
       const [u0, u1] = [cuts[i - 1], cuts[i]], mid = (u0 + u1) / 2;
       const open = holes.filter((h) => mid > h.x[0] && mid < h.x[1]).sort((p, q) => p.z[0] - q.z[0]);
       let z = L.v0;
-      b.use(color, KIND.panel, { night: 0.62 });
+      b.use(color, KIND.panel, { night: 0.62, lit: look.ceilingLight ?? 0 });
       for (const h of open) {
         if (h.z[0] > z + 0.02) b.face([[u0, top, z], [u1, top, z], [u1, top, h.z[0]], [u0, top, h.z[0]]]);
         z = h.z[1];

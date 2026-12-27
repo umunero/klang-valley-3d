@@ -1167,11 +1167,12 @@ export function free({ x0, x1, z0, z1, holes }) {
 
 // lamps(look) is a whole `inside.ceiling`: the underside of what is above in a dark colour, with round lamps in a grid, none over an opening
 // of the stairs. Weak devices get square lamps, and every second one. look: color (of the ceiling), lamp (the glow), r (of a lamp, 0.14),
-// every ([along, across]: metres between two lamps, [3, 3]), ring (a colour for a rim round each lamp, off by default).
-export const LAMPS = { color: 0x7b8289, lamp: 0xfff4dc, r: 0.14, every: [3, 3], ring: null };
+// every ([along, across]: metres between two lamps, [3, 3]), ring (a colour for a rim round each lamp, off by default),
+// light (how much the ceiling itself is lit, as in the trains, 0 to 1: a dark one is nearly black on the simplest level without it).
+export const LAMPS = { color: 0x7b8289, lamp: 0xfff4dc, r: 0.14, every: [3, 3], ring: null, light: 0 };
 export const lamps = (look = {}) => function* (t, room) {
   const { b, plain } = t, o = { ...LAMPS, ...look }, { x0, x1, z0, z1, high, holes } = room;
-  b.use(o.color, KIND.panel, { night: 0.62 });
+  b.use(o.color, KIND.panel, { night: 0.62, lit: o.light });
   for (const [u0, u1, v0, v1] of free(room)) b.face([[u0, high, v0], [u1, high, v0], [u1, high, v1], [u0, high, v1]]);
   yield;
   const nu = Math.max(1, Math.round((x1 - x0) / (o.every[0] * (plain ? 2 : 1)))), nv = Math.max(1, Math.round((z1 - z0) / o.every[1])), y = high - 0.01;
