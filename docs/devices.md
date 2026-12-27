@@ -46,6 +46,15 @@ with `https`, iPhones should be faster than this table says.
 In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. The screen goes dark
 after half a minute without a touch, and that stops the check. So the check now asks for a touch in time.
 
+## In the cloud, without a graphics chip
+
+The processor draws here (Mesa llvmpipe for Firefox), so **the speed says nothing**, and this is not a Mac, a phone or a computer somebody plays on. It shows only that
+the game opens and draws. Tried with [other-browsers.mjs](../scripts/other-browsers.mjs), 1024 × 640 and 320 × 568, `main` (`335d344`) and `claude/brave-cerf-3k9mxi` (`6290c71`).
+
+| Date | System | Browser | Errors | Picture beside Chrome 159 there |
+| --- | --- | --- | --- | --- |
+| 2026-12-27 | Linux in a cloud container | Firefox 162.0, unchanged, on a virtual screen | no errors of the game, every program links, "picture fine" at all four places | the same; neither has the mirrors in station floors, because they cannot make programs in the background here |
+
 ## The edge of the water
 
 Since 27 December 2026 the walker asks at every step whether there is water in front. Measured on that day, 12:10 to 12:40, with the

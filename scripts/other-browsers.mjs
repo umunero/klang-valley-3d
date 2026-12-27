@@ -11,6 +11,8 @@
 // Without a graphics chip Firefox draws only on a screen, also a virtual one (xvfb-run): its headless mode refuses WebGL2.
 // Firefox from conda-forge (package "firefox") is an unchanged one. The results are pictures and report.json in --out: every line of
 // the console, every program of the graphics chip that does not link, and the times. The speed means nothing where the processor draws.
+// The pictures are taken right after a jump. One can then still lack a building, be darker than a moment later, or, on a busy computer,
+// show the screen before. Take it again before calling it a difference. WebKitGTK's window does not get narrower than 447.
 // --behind: tell the page that programs can be made in the background, as hidden.mjs does. Only then the game draws mirrors in stations.
 
 import { spawn } from 'node:child_process';
