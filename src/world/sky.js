@@ -150,6 +150,7 @@ export class Sky {
       this.hemi.color.lerp(LAMPS, this.inside);
       this.hemi.groundColor.lerp(LAMPS, this.inside);
       this.fog.density = this.fog.density * out + this.inside / 260;
+      shared.uNight.value *= out; // and the lit streets above shine on nothing here
     }
     this.share();
   }

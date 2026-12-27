@@ -4,9 +4,10 @@
 import * as THREE from 'three';
 import { clamp } from '../core/math.js';
 import { fixed } from '../world/shortway.js';
+import { RATIO } from './avatar-dress.js';
 
 const MOST = 260; // people
-const SIZE = 0.6, LIFT = 0.032; // metres: how far a spot reaches, and how high it lies above the ground
+const SIZE = 0.6 / RATIO, LIFT = 0.032; // metres: how far a spot reaches, and how high it lies above the ground
 const FAR = 60; // metres up to which they are drawn
 
 export class DarkSpots {

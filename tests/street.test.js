@@ -7,6 +7,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
 import { toWorld } from '../shared/station.js';
+import { RATIO, TALL } from '../src/life/avatar-dress.js';
 import { Follow } from '../src/life/player.js';
 import { painted } from './built.js';
 import { drawn } from './drawn.js';
@@ -15,7 +16,7 @@ import { play } from './walker.js';
 
 const { solids } = world;
 const STEP = 0.3, BLINK = 2; // metres. So many steps the edge of something may be in the way when the camera passes it
-const RADIUS = 0.32, TALL = 1.75; // of the player, as in src/life/player.js
+const RADIUS = 0.32; // of the player, as in src/life/player.js
 
 // Somebody walks from point to point, or a little to the right of that, and looks a little aside. see(camera, player, follow) is asked
 // at every step. dt: seconds from step to step, soft: how fast they turn at the corners.
@@ -83,7 +84,7 @@ for (const [code, what] of [['AG7', 'raised, with stairs along the platforms and
       let steps = 0;
       walk(wayIn(s, exit, platform), {}, (eye, { x, y, z }, { camera }) => {
         camera.updateMatrixWorld();
-        head.set(x, y + TALL, z).project(camera); // 1 is the upper edge
+        head.set(x, y + TALL / RATIO, z).project(camera); // 1 is the upper edge
         if (++steps > 5 && head.y > 0.8) bad.push(`${head.y.toFixed(2)}, ${s.rooms.part(x, y, z)?.id ?? 'outside'}, ${(y - st.y).toFixed(1)} m from the rails up`);
       });
     }

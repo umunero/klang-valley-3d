@@ -3,14 +3,14 @@
 
 import { clamp, ease, smooth, turnTo } from '../core/math.js';
 import { Hall } from '../stations/hall.js';
+import { RATIO, TALL } from '../life/avatar-dress.js';
 import { FLOOR, toWorld } from '../../shared/station.js';
-import { CEIL, DECK, LOOKS, layoutOf, seatsOf } from './cars.js';
+import { CEIL, DECK, LOOKS, RAIL, holdsOf, layoutOf, seatsOf } from './cars.js';
 import { OnFoot } from './onfoot.js';
 import { platformNo } from './passage.js';
 
 const OPEN = 0.55; // doors this far open can be walked through
 const MARGIN = 0.36; // distance people keep from the platform edge
-const TALL = 1.75; // the player, as in src/life/player.js
 
 export class Travel {
   constructor(game) {
@@ -43,18 +43,19 @@ export class Travel {
     if (game.mode) foot.clear();
     else this.room = foot.update(this.room);
     this.light(dt);
-    if (game.busy) return;
-    if (this.ride) return;
     if (game.mode) {
+      if (game.busy || this.ride) return;
       this.at = null;
       game.view = null;
       return;
     }
+    // In the dark too: else the camera of somebody who was put into the street sinks towards the ceiling they come from, metres below it.
     const at = (this.at = stations.locate(player.x, player.y, player.z));
-    if (at?.on) this.from = at.s;
-    else if (!this.station) this.from = null;
     game.view = foot.look?.view ?? stations.view(player.x, player.y, player.z);
     if (game.view) game.view.sides = stations.sides(at, game.trains);
+    if (game.busy) return;
+    if (at?.on) this.from = at.s;
+    else if (!this.station) this.from = null;
     if (!world.underground) {
       this.entrance();
       if (at?.hall) this.changeHint(at.s);
@@ -153,7 +154,7 @@ export class Travel {
     game.player.place(x, edge.y + FLOOR, z, game.player.turn);
     this.room = s.kind === 'under' ? s : null;
     game.world.underground = s.kind === 'under';
-    game.follow.now = Math.min(game.follow.now, 2.5);
+    game.follow.now = Math.min(game.follow.now, 2.5 / RATIO);
     if (game.follow.first !== ride.wasFirst && ride.camera !== 1) game.follow.first = false;
     game.onAlight?.(s);
   }
@@ -176,9 +177,12 @@ export class Travel {
   async goDown(s, exit) {
     const { game } = this;
     let level = 0;
+    // Where the way from every exit is built, one walks on from the foot of these stairs to either platform. There and in a hall the pictures
+    // come up where the machines and the gates stand, see Hall.pass().
+    const foot = s.passage?.plan.starts[`o${exit}`];
+    if (foot) return game.fade(() => this.enterHall(s, foot), s.name);
+    if (this.hall.of(s)) return this.hall.enter(s, exit);
     game.busy = true;
-    // In a hall the pictures come up where its machines and gates stand, see Hall.pass().
-    if (this.hall.of(s)) return (game.busy = false), this.hall.enter(s, exit);
     await game.gates?.('in');
     if (s.st.stacked) level = await this.whichTrain(s);
     game.busy = false;
@@ -203,26 +207,27 @@ export class Travel {
     }));
   }
 
-  // From the street into the hall above the platform, where the ways to all platforms begin.
-  enterHall(s) {
+  // From the street into the hall above the platform, where the ways to all platforms begin. from: the point there, if it is not the usual one.
+  enterHall(s, from) {
     const { stations, world } = this.game;
     for (const { id } of s.passage.stations) stations.need(stations.list[id]);
     world.underground = true;
     this.room = s;
     this.inside = 1;
-    this.foot.put(s.passage, 'both');
+    this.foot.put(s.passage, 'both', from);
   }
 
   placeBelow(s, level = 0, k = 1) {
     const { game } = this;
     const { player, follow, stations, world } = game;
     stations.need(s);
-    const lift = s.lifts.find((l) => l.platform === level && l.k === k) ?? s.lifts[0];
-    const [x, z] = toWorld(s.st, lift.x + lift.k * 1.4, lift.z);
-    const turn = Math.atan2(s.st.tz * lift.k, s.st.tx * lift.k);
     world.underground = true;
     this.room = s;
     this.inside = 1;
+    const lift = s.lifts.find((l) => l.platform === level && l.k === k) ?? s.lifts[0];
+    if (!lift) return this.foot.put(s.passage, s.passage.plan.platforms[0][level]); // a station with escalators of its own
+    const [x, z] = toWorld(s.st, lift.x + lift.k * 1.4, lift.z);
+    const turn = Math.atan2(s.st.tz * lift.k, s.st.tx * lift.k);
     player.place(x, s.st.y + lift.y, z, turn);
     follow.yaw = -turn - Math.PI / 2;
     follow.pitch = -0.1;
@@ -447,6 +452,7 @@ export class Ride {
     this.look = LOOKS[line.family];
     this.doors = layoutOf(line).doors; // of one car
     this.seats = [seatsOf(line, false), seatsOf(line, true)]; // of a car in the middle, and of one at the end
+    this.holds = [holdsOf(line, false), holdsOf(line, true)];
     this.place = { x: 0, z: 0 };
     if (!this.wasFirst) this.aim = (this.car - (line.cars - 1) / 2) * line.carLen + this.x > 0 ? Math.PI : 0;
   }
@@ -558,16 +564,10 @@ export class Ride {
     player.z = q.z + q.s * this.x + q.c * this.z;
     player.y = q.y + DECK + Math.sin(q.slope) * this.x;
     player.turn = q.turn + this.face;
-    const v = Math.hypot(this.vx, this.vz);
-    player.stride = ease(player.stride, v < 0.2 ? 0 : clamp(v / 2.4, 0.35, 1.25), 10, dt);
-    player.step += dt * (v < 0.2 ? 0 : 3.1 + v * 1.42);
+    player.gait(dt, (player.speed = Math.hypot(this.vx, this.vz)));
     player.sit = ease(player.sit, this.sitting ? 1 : 0, 9, dt);
     player.air = 0;
-    player.speed = v;
-    // where the rail above is, seen from the body: the avatar holds on with the hand on that side
-    const rail = (this.z < 0 ? -0.52 : 0.52) - this.z;
-    player.railX = rail * Math.sin(this.face);
-    player.railZ = rail * Math.cos(this.face);
+    this.reach(player);
 
     if (input.hit('view')) this.camera = (this.camera + 1) % 3;
     this.see(dt, q);
@@ -575,6 +575,30 @@ export class Ride {
     // Out of the open door
     if (t.stop && t.doors > OPEN && this.z * t.stop.side > line.width / 2 + 0.08) return void this.travel.leave(this, player.x, player.z);
     this.hints(t);
+  }
+
+  // What the avatar can hold on to, seen from the body, x ahead and z to the right: the rail above, the nearest strap that hangs from it, and
+  // the nearest pole. Which of them a hand gets to, rig.js knows.
+  reach(player) {
+    const { x, z, face, car, line } = this, first = car === 0, { straps, high, poles } = this.holds[first || car === line.cars - 1 ? 1 : 0];
+    const c = Math.cos(face), s = Math.sin(face), rail = (z < 0 ? -RAIL : RAIL) - z;
+    player.railX = rail * s;
+    player.railZ = rail * c;
+    let along = 99, least = Infinity;
+    for (const at of straps) {
+      const d = (first ? -at : at) - x; // the first car has its nose the other way
+      if (Math.abs(d) < Math.abs(along)) along = d;
+    }
+    player.strapX = along * c + rail * s;
+    player.strapY = high;
+    player.strapZ = rail * c - along * s;
+    for (let i = 0; i < poles.length; i += 2) {
+      const dx = poles[i] - x, dz = poles[i + 1] - z, ahead = dx * c + dz * s, right = dz * c - dx * s, d = Math.hypot(ahead - 0.2, right);
+      if (d >= least) continue;
+      least = d;
+      player.poleX = ahead;
+      player.poleZ = right;
+    }
   }
 
   // The nearest open door, as seen from inside.
@@ -669,8 +693,8 @@ export class Ride {
     }
     const eyes = this.camera === 1;
     follow.first = eyes;
-    player.visible = !eyes && follow.now > 0.55;
-    const high = 1.52 - 0.4 * player.sit;
+    player.visible = follow.sees(0.55);
+    const high = 1.52 - (0.4 - 0.43 * (RATIO - 1)) * player.sit; // a seat is 0.43 m high, also for somebody smaller
     follow.update(dt, player.x, player.y, player.z, { height: high, max: 2.3, side: 0.25, roof: player.y + CEIL - DECK - 0.14 });
     if (eyes) return;
     // Keep the camera inside the car.
@@ -686,6 +710,6 @@ export class Ride {
     if (this.car === 0) lx = Math.max(lx, -end);
     c.x = q.x + q.c * lx - q.s * lz;
     c.z = q.z + q.s * lx + q.c * lz;
-    if (Math.hypot(c.x - player.x, c.z - player.z) < 0.5) player.visible = false;
+    if (Math.hypot(c.x - player.x, c.z - player.z) < 0.5 / RATIO) player.visible = false;
   }
 }

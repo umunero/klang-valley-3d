@@ -152,9 +152,42 @@ export class Build {
     return this;
   }
 
+  // For a thing with several surfaces, each with a program of its own. Every triangle that goes through the height y is cut there, and all of them are
+  // put in the order of which(kind, above): 0, 1, 2 ... geometryOf() makes a group of each. In pieces, like lists().
+  *divide(y, which) {
+    const { pos, dir, paint, info, uv, extra, idx } = this, NEAR = 1e-4, rows = [];
+    const between = (a, b) => {
+      if (pos[a * 3 + 1] > pos[b * 3 + 1]) [a, b] = [b, a]; // from below, so that two pieces side by side get the very same corner
+      const n = pos.length / 3, t = (y - pos[a * 3 + 1]) / (pos[b * 3 + 1] - pos[a * 3 + 1]);
+      for (const [list, many] of [[pos, 3], [dir, 4], [paint, 4], [info, 4], [uv, 2], [extra, 4]]) {
+        if (list.length) for (let k = 0; k < many; k++) list.push(list[a * many + k] + (list[b * many + k] - list[a * many + k]) * t);
+      }
+      pos[n * 3 + 1] = y;
+      return n;
+    };
+    const put = (above, a, b, c) => (rows[which(info[a * 4] % ROOFED, above)] ??= []).push(a, b, c);
+    for (let i = 0, end = idx.length; i < end; i += 3) {
+      if (i % 15000 === 14997) yield;
+      let a = idx[i], b = idx[i + 1], c = idx[i + 2], ya = pos[a * 3 + 1] - y, yb = pos[b * 3 + 1] - y, yc = pos[c * 3 + 1] - y;
+      if (Math.min(ya, yb, yc) > -NEAR) put(true, a, b, c);
+      else if (Math.max(ya, yb, yc) < NEAR) put(false, a, b, c);
+      else {
+        // Turned round until a and b lie on two sides. m and o: where the height is reached between them, and on the way to c
+        while (ya * yb > 0 || Math.min(Math.abs(ya), Math.abs(yb)) < NEAR) [a, b, c, ya, yb, yc] = [b, c, a, yb, yc, ya];
+        const m = between(a, b), like = Math.abs(yc) < NEAR ? 0 : yc * ya > 0 ? 1 : -1, o = like ? between(c, like > 0 ? b : a) : c;
+        put(ya > 0, a, m, o);
+        put(yb > 0, m, b, o);
+        if (like > 0) put(ya > 0, a, o, c); else if (like < 0) put(yb > 0, o, b, c);
+      }
+    }
+    this.idx = [];
+    this.groups = Array.from(rows, (row) => row?.length ?? 0);
+    for (const row of rows) for (const n of row ?? []) this.idx.push(n);
+  }
+
   // Everything as plain lists of numbers. In pieces, because somebody may be playing: long lists take a while.
   *lists() {
-    const out = { pos: new Float32Array(this.pos) };
+    const out = { pos: new Float32Array(this.pos), groups: this.groups };
     yield;
     out.dir = new Int8Array(this.dir);
     yield;

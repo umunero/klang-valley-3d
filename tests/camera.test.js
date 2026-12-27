@@ -4,12 +4,14 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import * as THREE from 'three';
+import { RATIO, SIZE } from '../src/life/avatar-dress.js';
 import { Follow } from '../src/life/player.js';
 import { Solids } from '../src/world/solids.js';
 
 // Where the picture begins in front of the camera (see city.js), and how far away its corners are there on a wide screen.
 const NEAR = 0.12, half = Math.tan(Math.PI / 6), CORNER = NEAR * Math.hypot(1, half, (half * 21) / 9);
 const BODY = 0.32; // so near a player can come to a wall
+// Heights and distances of the camera are written as for real life. It is RATIO times as low and as close.
 
 // The player stands at 0, 0. walls: x0, z0, x1, z1.
 function room(...walls) {
@@ -60,10 +62,10 @@ test('on the stairs behind a door the camera sees through below the wall above i
     const world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), y = z / RUN;
     solids.add(0, 0, 50, [], [], [-2, z, 2, z, HIGH]);
     const camera = new THREE.PerspectiveCamera(), follow = new Follow(camera), at = camera.position;
-    Object.assign(follow, { yaw: 0, pitch: -0.2, now: 3.4 });
+    Object.assign(follow, { yaw: 0, pitch: -0.2, now: 3.4 / RATIO });
     follow.update(1 / 60, 0, y, 0, { solids, roof: y + 2.75, max: 3.4 });
-    const there = y + 1.6 + ((at.y - y - 1.6) * z) / at.z; // how high one looks through the door at the head of the player
-    if (at.z < 3.2) bad.push(`${z.toFixed(1)} m: only ${at.z.toFixed(2)} m away`);
+    const head = 1.6 / RATIO, there = y + head + ((at.y - y - head) * z) / at.z; // how high one looks through the door at the head of the player
+    if (at.z < 3.2 / RATIO) bad.push(`${z.toFixed(1)} m: only ${at.z.toFixed(2)} m away`);
     if (z < at.z && there > HIGH - 0.1) bad.push(`${z.toFixed(1)} m: at ${there.toFixed(2)} m through the door`);
   }
   assert.equal(bad.length, 0, `${bad.length} places, such as ${bad.slice(0, 3).join(' | ')}`);
@@ -117,7 +119,7 @@ test('a ceiling behind a wall does not count, such as that of the stairs down be
     const follow = new Follow(camera);
     Object.assign(follow, { yaw: (a * Math.PI) / 180, pitch: -0.12 });
     follow.update(1 / 60, 0, 0, 0, { solids, roof: 2.65, max: 3.4, rooms: beside });
-    assert.ok(camera.position.x < 1 && camera.position.y > 1.7, `${a} degrees: ${camera.position.y.toFixed(2)} m high`);
+    assert.ok(camera.position.x < 1 && camera.position.y > 1.7 / RATIO, `${a} degrees: ${camera.position.y.toFixed(2)} m high`);
   }
 });
 
@@ -130,7 +132,7 @@ test('the camera comes up softly from under a low ceiling', () => {
     if (last !== null) assert.ok(Math.abs(camera.position.y - last) < 0.1, `${(camera.position.y - last).toFixed(2)} m at once`);
     last = camera.position.y;
   }
-  assert.ok(last > 3, `it stays at ${last.toFixed(2)} m`);
+  assert.ok(last > 3 / RATIO, `it stays at ${last.toFixed(2)} m`);
 });
 
 test('where a handrail leads down the middle of the stairs the camera looks along it, not across', () => {
@@ -150,13 +152,41 @@ test('where it may not be as far away as outside, such as in the hall of a stati
     assert.ok(last - z() < 0.15, `${(last - z()).toFixed(2)} m in one picture`);
     last = z();
   }
-  assert.ok(last < 3.25, `${last.toFixed(2)} m away`);
+  assert.ok(last < 3.25 / RATIO, `${last.toFixed(2)} m away`);
   // But it is inside a train at once.
   follow.update(1 / 60, 0, 0, 0, { max: 2.3, side: 0.25, roof: 2 });
-  assert.ok(z() < 2.31, `${z().toFixed(2)} m away in a train`);
+  assert.ok(z() < 2.31 / RATIO, `${z().toFixed(2)} m away in a train`);
   // And after the train nothing is left of the low roof there.
   follow.update(1 / 60, 0, 0, 0, { solids, max: 3.2, roof: 2.8 });
   assert.equal(follow.room, 2.8);
+});
+
+test('the camera rises over a ticket machine that comes between it and the player, softly and before it is there', () => {
+  for (const pitch of [-0.35, -0.12, 0.05]) {
+    // It stands 1.5 m behind the player. The camera swings over it from the side.
+    const TOP = 1.8, world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera), at = camera.position;
+    const box = [[-0.6, 1.5, 0.6, 1.5], [0.6, 1.5, 0.6, 2.1], [0.6, 2.1, -0.6, 2.1], [-0.6, 2.1, -0.6, 1.5]];
+    solids.add(0, 0, 50, box.flatMap((w) => [...w, -0.2, TOP]), [], [], box.flatMap((w) => [...w, TOP]));
+    Object.assign(follow, { yaw: -2.6, pitch });
+    const step = () => follow.update(1 / 60, 0, 0, 0, { solids, max: 3.2, roof: 2.9 });
+    for (let i = 0; i < 90; i++) step();
+    const free = at.y;
+    let last = at.clone(), most = 0;
+    for (; follow.yaw < 2.6; follow.yaw += 1.6 / 60) {
+      step();
+      assert.ok(follow.now > 3.15 / RATIO, `looking ${pitch}, ${follow.yaw.toFixed(2)}: only ${follow.now.toFixed(2)} m away`);
+      assert.ok(Math.abs(at.y - last.y) < 0.05, `looking ${pitch}, ${follow.yaw.toFixed(2)}: ${(at.y - last.y).toFixed(2)} m up or down at once`);
+      // It is right between the two: is the head to be seen over it? Not when one looks up, from further below.
+      if (pitch < 0 && Math.abs(follow.yaw) < 0.15) {
+        const head = 1.55 / RATIO, there = head + ((at.y - head) * 1.5) / at.z;
+        assert.ok(there > TOP, `looking ${pitch}, ${follow.yaw.toFixed(2)}: one looks at ${there.toFixed(2)} m over a machine of ${TOP} m`);
+      }
+      most = Math.max(most, at.y - free);
+      last = at.clone();
+    }
+    assert.ok(Math.abs(at.y - free) < 0.01, 'and after that it comes down again');
+    assert.ok(most < 0.65, `looking ${pitch}: ${most.toFixed(2)} m up`);
+  }
 });
 
 // Stairs down from a floor, as triangles: x, z, y. Its edge is at z = 0, the stairs lead towards -z.
@@ -171,7 +201,7 @@ for (const pitch of [-0.4, -0.12, 0, 0.05, 0.1, 0.3]) {
   test(`on the way down some stairs the camera never jumps to the player, and stays above the steps, looking ${pitch}`, () => {
     const world = { tiles: new Map(), underground: true }, solids = (world.solids = new Solids(world)), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera), at = camera.position;
     solids.add(0, 0, 50, [], stairs);
-    Object.assign(follow, { yaw: 0, pitch, now: 3.4 });
+    Object.assign(follow, { yaw: 0, pitch, now: 3.4 / RATIO });
     const height = (z) => Math.max(0, Math.min(TOP, TOP + z / RUN));
     let last = null;
     for (let z = 5; z > -14; z -= 1.7 / 60) {
@@ -211,21 +241,28 @@ for (const [name, floors] of Object.entries(OVERHEAD)) {
     for (let x = -6; x < 5.4; x += 0.1) {
       for (const pitch of [-0.35, -0.12, 0, 0.2]) {
         const follow = new Follow(camera);
-        Object.assign(follow, { yaw: 0, pitch, now: 3.4 });
+        Object.assign(follow, { yaw: 0, pitch, now: 3.4 / RATIO });
         follow.update(1 / 60, x, 0, 0, { solids, max: 3.4 });
         // From the camera to the shoulder, or to the head when it comes round something: all of it below, or over the lower steps.
         const sx = follow.lean ? at.x : x, sides = new Set();
-        for (let t = edge / at.z; t <= 1; t += 0.01) sides.add(1.72 + (at.y - 1.72) * t < above(sx + (at.x - sx) * t));
+        for (let t = edge / at.z; t <= 1; t += 0.01) sides.add(1.72 / RATIO + (at.y - 1.72 / RATIO) * t < above(sx + (at.x - sx) * t));
         assert.ok(sides.size < 2, `${x.toFixed(1)}, looking ${pitch}: at ${at.y.toFixed(2)} m, ${at.z.toFixed(2)} m away, ${name} at ${above(at.x).toFixed(2)} m`);
       }
     }
   });
 }
 
+test('through the eyes of the avatar one sees from where his eyes are', () => {
+  const camera = new THREE.PerspectiveCamera(), follow = new Follow(camera);
+  follow.first = true;
+  follow.update(1 / 60, 0, 10, 0);
+  assert.ok(Math.abs(camera.position.y - 10 - 1.6335 * SIZE) < 0.01, `${(camera.position.y - 10).toFixed(3)} m`); // 1.6335: where faceOf() in avatar.js paints them
+});
+
 test('in the open the camera stands where it always did', () => {
   const solids = room([60, 60, 61, 61]), camera = new THREE.PerspectiveCamera(), follow = new Follow(camera);
   Object.assign(follow, { yaw: 0, pitch: 0, far: 4.6, now: 4.6 });
   follow.update(1 / 60, 0, 0, 0, { solids });
   // 4.6 m behind, a little to the right and a little higher the further away it is
-  assert.deepEqual(camera.position.toArray().map((v) => +v.toFixed(3)), [0.311, 1.78, 4.6]);
+  assert.deepEqual(camera.position.toArray().map((v) => +(v * RATIO).toFixed(3)), [0.311, 1.78, 4.6]);
 });

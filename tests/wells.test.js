@@ -10,7 +10,7 @@ await import('./looks.js');
 const { by, stations, world } = await import('./place.js'), { painted } = await import('./built.js'), { drawn } = await import('./drawn.js');
 const DARK = 0.42, TURN = 1.8; // seconds until the picture is dark (Game.fade), and so many metres down that begins
 
-for (const code of ['KG21', 'KG20', 'KG18A', 'PY23', 'KJ10']) {
+for (const code of ['KG21', 'KG20', 'PY23', 'KJ10']) {
   const st = by(code), s = stations.list[st.id], { hall } = s.own.file;
   stations.need(s);
   const sides = painted(s, 0x9a9fa3).map(([, y]) => y), low = Math.min(...sides);

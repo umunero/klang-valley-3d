@@ -57,7 +57,8 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
 
   const houses = [];
   for (const b of tile.buildings) {
-    const outer = b.whole ?? b.rings[0]; // the pieces of a building that a way leads through stand where all of it stood, see shared/through.js
+    // The pieces of a building that a way leads through stand where all of it stood, see shared/through.js. And a house with a moved corner looks as before.
+    const outer = b.whole ?? b.rings[0];
     let low = Infinity, high = -Infinity, area = 0, cx = 0, cz = 0;
     for (let i = 0, j = outer.length - 2; i < outer.length; j = i, i += 2) {
       const g = terrain.at(ox + outer[i], oz + outer[i + 1]);

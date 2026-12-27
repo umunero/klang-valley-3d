@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
-import { familyOf, layoutOf, seatsOf } from '../src/transit/cars.js';
+import { Follow, Player } from '../src/life/player.js';
+import { DECK, LOOKS, RAIL, buildCar, familyOf, holdsOf, layoutOf, seatsOf } from '../src/transit/cars.js';
 import { Guide } from '../src/transit/guide.js';
-import { Network } from '../src/transit/network.js';
+import { DOORWAYS, Network } from '../src/transit/network.js';
 import { Planner } from '../src/transit/planner.js';
 import { Trains } from '../src/transit/trains.js';
 import { Ride, Travel } from '../src/transit/travel.js';
@@ -18,7 +19,7 @@ for (const line of network.lines) line.family = familyOf(line.id);
 function ride(line, car, x, z, k = 0) {
   const game = {
     network, trains: { car: Trains.prototype.car }, hints: [], world: { underground: false }, camera: { position: { x: 0, y: 0, z: 0 } },
-    player: { turn: 0, sit: 0, stride: 0, step: 0 }, follow: { first: false, yaw: 0, now: 2, update() {} },
+    player: { turn: 0, sit: 0, stride: 0, step: 0, gait: Player.prototype.gait }, follow: { first: false, yaw: 0, now: 2, update() {}, sees: Follow.prototype.sees },
     input: { look: { x: 0, y: 0 }, move: () => ({ x: 0, y: 0 }), holds: () => false, hit: () => false },
     hint(key, text, run) { this.hints.push({ key, text, run }); },
   };
@@ -144,6 +145,38 @@ test('the player gets all the way to the seat, and back to the aisle', () => {
         r.sitting = null;
         go(r, 1);
         assert.ok(Math.abs(r.z) <= r.room(r.x, r.z) + 0.01, `${line.id}: stands in the aisle`);
+      }
+    }
+  }
+});
+
+test('the straps and poles that a hand goes for are where the car has them', () => {
+  for (const line of network.lines) {
+    for (const end of [false, true]) {
+      const { pos } = buildCar({ len: line.carLen, width: line.width, doors: DOORWAYS[line.id], look: LOOKS[line.family], end }).solid, { straps, high, poles } = holdsOf(line, end), where = `${line.id}, ${end ? 'end' : 'middle'}`;
+      const near = (x, y, z, r, up) => { for (let i = 0; i < pos.length; i += 3) if (Math.hypot(pos[i] - x, pos[i + 2] - z) < r && Math.abs(pos[i + 1] - y) < up) return true; return false; };
+      assert.equal(straps.length > 0, LOOKS[line.family].strap !== 'none', where);
+      for (const x of straps) for (const z of [-RAIL, RAIL]) assert.ok(near(x, DECK + high, z, 0.07, 0.016) && !near(x, DECK + high - 0.06, z, 0.07, 0.04), `${where}: the lower end of a strap at ${x.toFixed(2)}, ${z}`);
+      for (let i = 0; i < poles.length; i += 2) assert.ok(near(poles[i], DECK, poles[i + 1], 0.07, 0.01), `${where}: a pole at ${poles[i].toFixed(2)}, ${poles[i + 1].toFixed(2)}`);
+      assert.ok(poles.length >= DOORWAYS[line.id] * 8, where);
+    }
+  }
+});
+
+test('the avatar is told where the nearest strap and the nearest pole are, seen from the body', () => {
+  for (const line of network.lines) {
+    for (const car of [0, 1, line.cars - 1]) {
+      const { straps, high, poles } = holdsOf(line, car !== 1), at = straps.map((x) => (car ? x : -x)); // the first car has its nose the other way
+      for (const [x, z, face] of [[0.3, 0.2, 0], [1.1, -0.3, 1.3], [-2.2, 0.4, 3], [2.7, -0.1, -2]]) {
+        const r = ride(line, car, x, z), { player } = r.game, c = Math.cos(face), s = Math.sin(face), back = (ahead, right) => [x + ahead * c - right * s, z + ahead * s + right * c];
+        r.face = face;
+        r.reach(player);
+        const rail = back(player.railX, player.railZ), pole = back(player.poleX, player.poleZ), where = `${line.id}, car ${car}, at ${x}, ${z}`;
+        assert.ok(Math.hypot(rail[0] - x, rail[1] - (z < 0 ? -RAIL : RAIL)) < 1e-9, where);
+        assert.ok(poles.some((p, i) => i % 2 === 0 && Math.hypot(p - pole[0], poles[i + 1] - pole[1]) < 1e-9), `${where}: no pole at ${pole}`);
+        if (!straps.length) continue;
+        const strap = back(player.strapX, player.strapZ), least = Math.min(...at.map((q) => Math.abs(q - x)));
+        assert.ok(Math.abs(Math.abs(strap[0] - x) - least) < 1e-9 && at.some((q) => Math.abs(q - strap[0]) < 1e-9) && Math.abs(strap[1] - rail[1]) < 1e-9 && player.strapY === high, `${where}: no strap at ${strap}`);
       }
     }
   }

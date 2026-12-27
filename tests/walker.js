@@ -36,7 +36,7 @@ function isBelow({ passages }, x, y, z) {
 // The real Travel with a player and a guide, but without pictures. dark: how often the screen went dark, asked: the
 // menus that came up, answers: what is chosen there, one after the other. Without an answer nothing is chosen.
 // city: another one than that of place.js.
-export function play({ x, y, z }, answers = [], { planner: plan, ...city } = { world, terrain, stations, network, planner }) {
+export function play({ x, y, z }, answers = [], { planner: plan, ...city } = PLACE) {
   const player = Object.create(Player.prototype);
   Object.assign(player, { turn: 0, step: 0, stride: 0, sit: 0, air: 0 });
   player.place(x, y, z);
@@ -140,10 +140,13 @@ export async function picture(game, to = null) {
 export const below = () => world.underground && world.showDeep, above = () => !world.underground && world.surface.visible;
 export const partOf = (game) => game.travel.foot?.part?.id;
 
+// The city of place.js.
+const PLACE = { world, terrain, stations, network, planner };
+
 // Runs down and up all stairs of a passage, and jumps from every place on them. Gives the jumps after which somebody is in no room or
-// does not stand on its floor.
-export function jumps(passage, dt = 1 / 30) {
-  const game = play(passage.points[0]), { player, travel } = game, { solids } = world, bad = [];
+// does not stand on its floor. city: another one than that of place.js.
+export function jumps(passage, dt = 1 / 30, city = PLACE) {
+  const { world } = city, game = play(passage.points[0], [], city), { player, travel } = game, { solids } = world, bad = [];
   for (const part of passage.parts.filter((p) => p.y2 !== undefined)) {
     const st = passage.frames[part.f], long = part.along === 'v', wide = long ? [part.u0, part.u1] : [part.v0, part.v1], [from, to] = [Math.min(part.foot, part.head), Math.max(part.foot, part.head)];
     for (const side of wide[1] - wide[0] > 3 ? [0.27, 0.73] : [0.5]) for (const down of [true, false]) for (const [speed, y, run] of [[1.7, 0.5, false], [3.7, 1, false], [7.6, 1, true]]) {

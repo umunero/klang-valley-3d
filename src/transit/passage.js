@@ -1,5 +1,5 @@
-// The way on foot between two stations behind the same gates: rooms, stairs and passages as points with
-// links between them. It knows in which part somebody is, where to go next, how long it takes and what to
+// The way on foot between two stations behind the same gates, or through a single one whose rooms are all built: rooms, stairs and
+// passages as points with links between them. It knows in which part somebody is, where to go next, how long it takes and what to
 // say. It needs neither three.js nor the city, so the planner and the lesson use it too. The places themselves
 // have files of their own, such as masjidjamek.js, and what they look like is in jamekrooms.js.
 
@@ -7,6 +7,7 @@ import { DOOR, stationLayout, toWorld } from '../../shared/station.js';
 import { smooth } from '../core/math.js';
 import { MASJID_JAMEK } from './masjidjamek.js';
 import { Rooms, floorOf } from './rooms.js';
+import { BUKIT_BINTANG } from './walks/bukitbintang.js';
 import { KL_SENTRAL } from './walks/klsentral.js';
 import { PASAR_SENI } from './walks/pasarseni.js';
 import { PLAZA_RAKYAT } from './walks/plazarakyat.js';
@@ -16,7 +17,7 @@ const CLIMB = 1.6; // seconds more for each metre up or down
 const CLOSE = 0.9; // metres from a point that count as being there
 const AHEAD = 45, BEHIND = 135; // degrees: which arrow a sign gets
 const SOON = 6.5; // metres: a turn so near behind a sign is the one it shows
-const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL];
+const PLACES = [MASJID_JAMEK, PASAR_SENI, PLAZA_RAKYAT, KL_SENTRAL, BUKIT_BINTANG];
 
 // One row of a sign as it is painted, in dots. It is as wide as the sign.
 export const ROW = { w: 768, h: 118 };
@@ -28,6 +29,7 @@ export class Passage extends Rooms {
     super(two, parts, [...two, ...frames]);
     this.plan = { ...plan, ...built };
     this.outs = new Map(); // see exitOf()
+    this.signed = new Map(Object.entries(plan.signed ?? {}).map(([code, names]) => [all.find((st) => Object.values(st.codes).includes(code))?.id, names])); // another station -> the exits that the signs name for it
     this.layouts = layouts;
     this.lay(built);
     this.signs = signs;
@@ -41,7 +43,8 @@ export class Passage extends Rooms {
       s.low = s.top - h;
     }
     this.now = { room: false, dark: 0, deep: false, open: true, view: this.view };
-    const [a, b] = this.stations;
+    this.heard = { x: 0, z: 0, away: Infinity }; // see rolling()
+    const [a, b = a] = this.stations;
     this.x = (a.x + b.x) / 2;
     this.z = (a.z + b.z) / 2;
     this.r = Math.max(...parts.flatMap(({ f, u0, u1, v0, v1 }) => [[u0, v0], [u1, v0], [u1, v1], [u0, v1]].map(([u, v]) => { const [x, z] = toWorld(this.frames[f], u, v); return Math.max(Math.abs(x - this.x), Math.abs(z - this.z)); })));
@@ -107,6 +110,23 @@ export class Passage extends Rooms {
     return leg === undefined || row !== undefined ? 'before' : 'far';
   }
 
+  // The nearest place on an escalator that stands in these rooms, for its sound: { x, z, away } in metres, the same object every time.
+  // Where there is none, `away` is Infinity.
+  rolling(x, y, z) {
+    const { heard } = this;
+    heard.away = Infinity;
+    for (const p of this.parts) {
+      if (!p.runs) continue;
+      const st = this.frames[p.f], dx = x - st.x, dz = z - st.z, v = (p.v0 + p.v1) / 2, u = Math.max(p.u0, Math.min(p.u1, dx * st.tx + dz * st.tz));
+      const px = st.x + st.tx * u - st.tz * v, pz = st.z + st.tz * u + st.tx * v, away = Math.hypot(px - x, floorOf(p, u, v) - y, pz - z);
+      if (away >= heard.away) continue;
+      heard.x = px;
+      heard.z = pz;
+      heard.away = away;
+    }
+    return heard;
+  }
+
   // From every point the next one on the way to a goal, and what is left from there.
   to(goal) {
     let way = this.found.get(goal);
@@ -131,10 +151,12 @@ export class Passage extends Rooms {
 
   // The point to walk to from a place in a part. clear(p): is nothing in between?
   // on(p): can one go on to p, or is a railing in between?
+  // On an escalator (runs: 1 up, -1 down) nobody is sent back against its steps.
   first(part, goal, x, y, z, clear = null, on = null) {
     const way = this.to(goal);
     let best = null, least = Infinity, spare = null, spared = Infinity;
     for (const p of part.points) {
+      if ((p.y - y) * part.runs < -0.3) continue;
       const d = Math.hypot(p.x - x, p.z - z, p.y - y), all = d / PACE + way.seconds[p.i];
       if (all < spared) [spare, spared] = [p, all];
       if (all < least && (!clear || clear(p))) [best, least] = [p, all];
@@ -176,10 +198,11 @@ export class Passage extends Rooms {
   // The goal of the exit that is best for a place in the street, of the station a part belongs to. Where the hall below has only one
   // way up to the street, people choose their exit there.
   exitFor(part, x, y, z, to) {
-    const f = part.home ?? part.f, { exits } = this.stations[f], { goals } = this.plan;
+    const f = part.home ?? part.f, { exits } = this.stations[f], { goals } = this.plan, named = this.signed.get(to?.station);
     if (!f && !goals.o0) return 'out';
     let best = null, least = Infinity;
     exits.forEach((e, i) => {
+      if (named && !named.includes(e.name)) return;
       const goal = `${f ? 'x' : 'o'}${i}`, way = this.to(goal), p = this.first(part, goal, x, y, z), end = f ? this.at.get(goals[goal][0]) : e;
       const t = way.seconds[p.i] + (to ? (Math.hypot(end.x - to.x, end.z - to.z) * 1.3) / PACE : 0);
       if (t < least) [best, least] = [goal, t];

@@ -163,7 +163,7 @@ const CITY = {
     for (const s of this.systems) s.update(dt);
     if (!this.busy) for (const h of this.hints) if (input.hit(h.key)) { h.run(); break; }
     if (!this.mode) {
-      player.visible = !follow.first && follow.now > 0.7;
+      player.visible = follow.sees();
       follow.update(dt, player.x, player.y, player.z, { solids: this.world.solids, high: player.high, ...this.view });
     }
     this.stations?.aside(dt, this.mode || follow.first ? null : this.camera.position, player);
@@ -560,7 +560,7 @@ export async function openCity(game, lines, loading, back) {
           game.landmarks.update(x, z, game.dots);
           game.fountains.update(x, z);
         }
-        game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y);
+        game.stations.tick(dt, game.trains, game.travel.at?.s ?? game.travel.room, game.player.y, game.hours);
       },
     },
     game.guide,
@@ -573,6 +573,7 @@ export async function openCity(game, lines, loading, back) {
   game.fit();
   if (back) game.time = back.time;
   const { landmarks, programs, world: { buildings } } = game, prepare = (landmarks.prepare = (material) => programs.make(material));
+  if (programs.behind) game.stations.ready = prepare;
   for (const l of landmarks.around(from.x, from.z)) prepare(l.material);
   await Promise.all([
     programs.all(),

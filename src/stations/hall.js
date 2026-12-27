@@ -231,8 +231,8 @@ export class Hall {
 
   // At a machine and at the gates the lesson shows what one does there. In front of a machine: 'shop', close to the gates: 'in' or 'out'.
   pass() {
-    const { travel, game } = this, { foot: { part, passage, gates } } = travel, s = part?.room !== undefined ? game.stations.list[passage.stations[0].id] : part ? null : travel.room;
-    const plan = this.of(s), side = part ? gates : this.side();
+    const { travel, game } = this, { foot: { part, passage, gates } } = travel, here = part?.room !== undefined || !!(part && passage.plan.lesson);
+    const s = here ? game.stations.list[passage.stations[0].id] : part ? null : travel.room, plan = this.told(s), side = part ? gates : this.side();
     let near = null, id = s?.id;
     if (plan && side) {
       const { x, y, z } = game.player, { st } = s, dx = x - st.x, dz = z - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz;
@@ -252,8 +252,8 @@ export class Hall {
 
   // Where the arrow points for somebody who still has to buy a ticket: to a machine on their side of the gates. Else null, also when they
   // have been there already and nobody knows whether they bought one.
-  shop(guide, { station, gates }) {
-    const { travel, game } = this, s = travel.room ?? travel.foot.station, plan = this.of(s);
+  shop(guide, at) {
+    const { station, gates } = at, { travel, game } = this, s = travel.room ?? travel.foot.station, plan = this.told(s), walks = !this.of(s);
     if (gates !== 'before' || s.id !== station) return (this.sold = null);
     if (!plan?.shops || !guide.pays(station)) return null;
     const owes = game.unpaid?.();
@@ -262,16 +262,22 @@ export class Hall {
     const { player } = game, { st } = s, u = (player.x - st.x) * st.tx + (player.z - st.z) * st.tz;
     for (const q of plan.shops) {
       const d = this.away(s, q.at);
-      if (d < least && !plan.gates.some((g) => (u - g.u) * (q.at[0] - g.u) < 0)) [shop, least] = [q, d];
+      if (d < least && (walks || !plan.gates.some((g) => (u - g.u) * (q.at[0] - g.u) < 0))) [shop, least] = [q, d];
     }
     if (!shop) return null;
     if (least < AT_SHOP * 0.8) this.sold = s;
-    return this.find(s, plan, shop);
+    return walks ? guide.walkOn(at, 'shop') : this.find(s, plan, shop);
   }
 
   // The hall of a station, if it has one.
   of(s) {
     return s?.own?.file.hall ?? null;
+  }
+
+  // Where the gates and the machines of a hall stand. One whose rooms are all built as a way on foot (Bukit Bintang) says it in the plan of that
+  // way, as `lesson`: { y, gates, shops }. There the points of the way lead to the machines, their goal is `shop`.
+  told(s) {
+    return this.of(s) ?? s?.passage?.plan.lesson ?? null;
   }
 
   // Below ground, at every step. False in a station without a hall.

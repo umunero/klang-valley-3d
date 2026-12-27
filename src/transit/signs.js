@@ -227,35 +227,47 @@ function signArrow(g, x, y, way) {
 export class Display {
   constructor() {
     this.canvas = document.createElement('canvas');
-    this.canvas.width = 512;
-    this.canvas.height = 256;
     this.map = texture(this.canvas);
   }
 
-  draw(rows) {
-    const text = JSON.stringify(rows);
+  // rows: for both directions the next trains, [{ to, wait }], wait in seconds. now: the time of day. own: a display that the station has
+  // of its own, like AMBER below. It is painted anew only when it says something else.
+  draw(rows, own = AMBER, now = '') {
+    const { canvas, map } = this, { w, h } = own, says = own.says(rows, now), text = JSON.stringify(says);
     if (text === this.text) return;
     this.text = text;
-    const g = this.canvas.getContext('2d');
-    g.fillStyle = '#0a0b0c';
-    g.fillRect(0, 0, 512, 256);
+    if (canvas.width !== w || canvas.height !== h) {
+      Object.assign(canvas, { width: w, height: h });
+      map.dispose(); // on the graphics chip a picture keeps its size
+    }
+    const g = canvas.getContext('2d');
     g.textBaseline = 'middle';
+    own.paint(g, w, h, says);
+    map.needsUpdate = true;
+  }
+}
+
+const AMBER = {
+  w: 512, h: 256, next: 2, // so many trains of each direction
+  says: (rows) => rows.map((list) => list.map(({ to, wait }) => [to, wait < 1 ? 'here' : time(wait)])),
+  paint(g, w, h, rows) {
+    g.fillStyle = '#0a0b0c';
+    g.fillRect(0, 0, w, h);
     rows.forEach((list, d) => {
-      list.slice(0, 2).forEach((r, i) => {
+      list.slice(0, 2).forEach(([to, when], i) => {
         const y = d * 128 + 34 + i * 60;
         g.fillStyle = '#ffb12a';
         g.textAlign = 'left';
-        fit(g, r.to, 340, 40, 600);
-        g.fillText(r.to, 18, y);
+        fit(g, to, 340, 40, 600);
+        g.fillText(to, 18, y);
         g.textAlign = 'right';
-        g.fillStyle = r.wait < 1 ? '#7dff8a' : '#ffb12a';
+        g.fillStyle = when === 'here' ? '#7dff8a' : '#ffb12a';
         g.font = `600 40px ${FONT}`;
-        g.fillText(r.wait < 1 ? 'here' : time(r.wait), 494, y);
+        g.fillText(when, 494, y);
       });
     });
-    this.map.needsUpdate = true;
-  }
-}
+  },
+};
 
 // Posters for the walls, all in one picture: 4 across, 2 down.
 let posters;

@@ -14,6 +14,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
   real ones, with sources in [docs/how-to-travel.md](docs/how-to-travel.md) and [docs/travel-times.md](docs/travel-times.md).
 - Stations, streets and buildings should look like the real ones. **Public transport comes first**: the stations, the streets in
   front of them, then the malls, schools, hospitals and other places they lead to. The rest of the city comes later.
+- The station has to look bigger beside a human (27 December 2026): everything is 1.2 times as big beside the avatar as in real life. That is `RATIO` in
+  `src/life/avatar-dress.js`: the avatar and the camera behind him are smaller, all the rest keeps the metres of the map. Do not set it back to 1.
 - Teach people how to use Rapid KL by "From" and "To", also inside a station: which way to walk from one train to the next,
   and which train to take where two lines share a platform. Both are open: job 7 in [docs/NEXT.md](docs/NEXT.md).
 - The avatar and the public transport should not look common (25 December 2026): one knows each line by its train and its stations. Job 9 in
@@ -63,8 +65,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 For sessions of Claude in the cloud (claude.ai/code). They know only what is on GitHub.
 
 - First `npm ci`. The machine has four processors and Chrome, but no graphics chip: the processor draws.
-- `npm run look` needs no graphics chip and shows the same as with one. It takes a minute or two to start and then some ten seconds for every picture (tried
-  on the Surface with its chip switched off, not in the cloud yet). How smooth the game is cannot be measured there: no `npm run check:devices`.
+- `npm run look` needs no graphics chip and shows the same as with one. In the cloud it takes half a minute to start and then one or two seconds for
+  every picture (tried on 26 December 2026). Several can run at the same time, each with its own word and `--out`. How smooth the game is cannot be measured there: no `npm run check:devices`.
 - One session does one job. `git fetch`, then a branch of your own from the branch that the job in [docs/NEXT.md](docs/NEXT.md) names. Push early. Never push to
   `main`: make a pull request, the owner decides.
 - `gh pr` and `gh issue` do not work there. Take the GitHub tools of the session, or `gh api repos/umunero/klang-valley-3d/...`.
