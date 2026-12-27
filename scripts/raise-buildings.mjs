@@ -1,4 +1,4 @@
-// Puts the heights that satellites saw (scripts/heights/heights.bin) into the finished map. Changes only the heights and looks of buildings:
+// Puts the heights that satellites saw (scripts/heights/heights.bin) and the published ones (scripts/heights/towers.json) into the finished map. Changes only the heights and looks of buildings:
 // public/data/t/ and public/data/skyline.bin. Streets, stations and outlines stay. Running it twice changes nothing more.
 //   npm run data:heights
 //   npm run data:heights -- --list=buildings.jsonl     writes all buildings for scripts/heights/measure.py, changes nothing
@@ -13,7 +13,7 @@ import { SITES } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Network } from '../src/transit/network.js';
 import { decode } from '../src/world/tile.js';
-import { packList, readHeights, seenAs } from './lib/heights.mjs';
+import { packList, readHeights } from './lib/heights.mjs';
 import { Buckets, bounds, centroid, inRing, ringArea } from './lib/shapes.mjs';
 import { skylineOf } from './lib/skyline.mjs';
 
@@ -130,11 +130,11 @@ for (const file of files) {
   for (const t of file.tiles) {
     let same = true;
     for (const b of buildingsOf(t)) {
-      const wish = b.min ? 0 : heights.at(b.cx, b.cz);
-      if (wish) {
+      const right = b.min ? null : heights.look(b.kind, b.cx, b.cz);
+      if (right) {
         if (approved(b.rings[0])) count.approved++;
         else {
-          const right = seenAs(b.kind, wish), h = besideDecks(b, right.h);
+          const h = besideDecks(b, right.h);
           if (h !== right.h) count.held++;
           const kind = h === right.h ? right.kind : b.kind, code = STYLE[kind] + (b.pitched && kind === 'house' ? PITCHED : 0), high = Math.round(h * 10);
           if (t.data.b[b.at] !== code || t.data.b[b.at + 1] !== high) {
@@ -156,4 +156,4 @@ for (const file of files) {
   if (touched) writeFileSync(new URL(`t/${file.name}`, OUT), joinTiles(file.tiles));
 }
 if (count.changed) writeFileSync(new URL('skyline.bin', OUT), gzipSync(JSON.stringify(skylineOf(all)), { level: 9 }));
-console.log(`${heights.size} heights in the list, ${count.changed} buildings changed (${count.higher} higher, ${count.lower} lower), ${count.held} held by a track or a bridge, ${count.approved} beside approved stations left as they are.`);
+console.log(`${heights.size} heights and ${heights.towers.length} published towers in the lists, ${count.changed} buildings changed (${count.higher} higher, ${count.lower} lower), ${count.held} held by a track or a bridge, ${count.approved} beside approved stations left as they are.`);

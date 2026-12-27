@@ -451,7 +451,7 @@ look at it. The rest is open, and the owner says what comes next.**
 [Singapore](https://sg3d.chazrt.com/) starts from OpenStreetMap like this game. It looks right because many streets are made by hand after photos, the other shophouses have the colours of their
 district, and players can report a mistake with its place.
 
-1. **Better heights: built,** see [below](#the-new-heights-27-december-2026). Open: towers over 100 m without a recorded height need a published one.
+1. **Better heights: built,** see [below](#the-new-heights-27-december-2026), and [27 towers have their published heights](#published-heights-of-towers-27-december-2026).
 2. **A look for each district:** colours, shutters and shopfronts as in Bukit Bintang, Chow Kit, Bangsar and so on, in place of one look for all.
 3. **The streets in front of the stations by hand,** one after the other, see [7b](#7b-one-station-after-the-other).
 4. **A button "Report a mistake"** that says where one stands. Where the report goes, the owner decides: nothing private may become public.
@@ -490,7 +490,20 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
 - **Not exact:** over 100 m the satellites see nothing more. Such towers have 110 to 130 m now, also those that are higher. Low houses beside towers can still be too high. What was built after 2023 is not seen.
 - **Not checked:** how smooth the city is on real devices with it.
 
-**Done when** the owner has looked at it, and the towers around KLCC, Bukit Bintang and Tun Razak Exchange that have no recorded height have their published ones.
+### Published heights of towers, 27 December 2026
+
+"Real tower heights", the owner said. 27 towers have a published height or number of floors now, most of them around KLCC and Bukit Bintang. They stand in `scripts/heights/towers.json`, each with its source, and
+come before the satellites. After a change there run `npm run data:heights`.
+
+- **How exact:** 8 have metres: Menara Hap Seng 3 (105 m) and Menara Takaful Malaysia (110 m), and six that the Skyscraper Center itself only estimates from the floors. The other 19 have floors only, counted with the
+  heights of the game (offices 4 m, flats 3.1 m, UniKL 3.7 m). Many of these numbers come from property pages, read in search results and not on the page itself.
+- **Nothing found:** Menara Suteradamai, Menara Chan, Menara Maplelee, Bangunan Yayasan Selangor, Menara ALTY, Menara Santa, Wisma Bernama, Plaza GM. They stay approximate.
+- **Left out, because the sources disagree with each other or with the satellites:** Bangunan Getah Asli, Vida Bukit Ceylon, Three28 Tun Razak, Menara M101, Harvard Residence, Menara Technip Energies, V Residence Suites,
+  Wisma UOA Damansara II, Menara MBSB, Wisma YNH, The OOAK, Palas Condominium, Mercu Mustapha Kamal, One Jelatek.
+- **Tower and low part are one outline in the map:** UOB Plaza 1 (37 floors) and Menara Etiqa in Bangsar (38 floors, about 167 m). As one block of that height they would be much too thick. They need a tower drawn by hand.
+- **Not looked up yet:** some 250 more towers with a name, most of them outside the centre, and those without a name.
+
+**Done when** the owner has looked at it.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
