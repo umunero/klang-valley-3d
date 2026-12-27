@@ -20,9 +20,9 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 - **Run smoothly on every device: not proven.** A real Android phone, a real iPhone and a Mac were smooth, all with older
   versions. No real tablet and no weak phone was tried. This version is about as fast as the one before, see [devices.md](devices.md#everything-joined). There is
   less work for weak phones now, but the long test for them is missing, see [job 4a](NEXT.md#4a-less-work-for-weak-phones).
-- **The private page on claude.ai** shows the version of 26 December 2026, 22:41 (`e2806e8` of the branch `main-q0kjph`): `main`, and with it the new inside of the
-  MRT station Bukit Bintang, its stairs at Pintu C, the new Pintu D and the 7.3 m from there to Lot 10, before they are in `main`. Only the owner can open it.
-  The new size of the avatar is not on it yet.
+- **The private page on claude.ai** shows the version of 27 December 2026, 11:51 (`6620852` of the branch `main-q0kjph`): `main` with the guide (pull request 63), and before they are in `main`
+  the new inside of the MRT station Bukit Bintang, its stairs at Pintu C, the new Pintu D, the 7.3 m from there to Lot 10, and everything 1.2 times as big beside the avatar.
+  Only the owner can open it.
 - **Waits for the owner:** a check on a real weak phone (job 1), and whether and where the game goes online (job 5).
 - **The repository is public** since 26 December 2026, 12:22: the owner decided it. Until 26 June 2027 only the owner can write issues, comments and pull requests there. The game itself is
   not online.

@@ -42,7 +42,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - **Open: does it go into `main`?** That is the owner's decision, nobody has said yes yet.
 > - With it came a question: "but the size, is the avatar very tall?" He is 1.69 m now, not 1.77 m. Then the owner said: **"no i think the ratio on the station should be bigger than a human"**.
 >   So everything is 1.2 times as big beside the avatar now, in the whole game. The metres of the station stay, he and the camera behind him are smaller:
->   [How tall he looks](handover/avatar.md#how-tall-he-looks). **Open: is it big enough for the owner now?** One number changes it, `RATIO` in `src/life/avatar-dress.js`.
+>   [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner saw pictures of the old size, of 1.2 and of 1.4, and **chose 1.2**. It is on the private page since 27 December, 11:51.
 > - **Everything lies together on the branch `main-q0kjph`:** the parts from all three devices (`bukitbintang-mrt`), the repairs above, and the newest `main` with the ticket machines before the
 >   gates (pull request 66) and the guide (63). The arrow stops at the machines of the new hall, too. All 1,606 tests pass, the build is good. Begin there, not at `main`.
 > - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in

@@ -94,7 +94,8 @@ How many times as high as he is something is:
 | Ceiling over the platforms, 3.4 m | 1.9 | 2.0 | **2.4** | not measured |
 | Doorway of a train, 1.9 m | 1.1 | 1.1 | **1.3** | not measured |
 
-Tried and not built: `RATIO` 1.4. Beside the gates, the seats and the doors he looks like a child then, and he reaches no strap.
+The owner saw pictures of the old size, of 1.2 and of 1.4 beside each other, and **chose 1.2** (27 December 2026). With 1.4, which was only tried, he looks like a child beside the gates, the
+seats and the doors, and he reaches no strap.
 
 **What goes with it**, for whoever changes the number:
 
