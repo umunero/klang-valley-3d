@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
-import { cross, flicker, minus, trianglesOf } from '../scripts/stations/faces.js';
+import { cross, dot, flicker, minus, trianglesOf } from '../scripts/stations/faces.js';
 import { know, knowLine } from '../src/stations/index.js';
 
 // The files of all stations and lines, before the stations are built.
