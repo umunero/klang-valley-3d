@@ -686,6 +686,33 @@
   .kv--guided .kv-stop--next::before { top: 50%; }
   .kv--guided .kv-dep:nth-child(n + 3) { display: none; }
 }
+/* Between the lesson and the round buttons there is little room: the train has the whole width, every stop one line, and the doors stand beside
+   the direction. */
+@media (max-width: 479px) and (max-height: 680px) {
+  .kv--touch.kv--lesson.kv--riding .kv-right { bottom: 202px; }
+  .kv--touch.kv--lesson .kv-train { position: relative; display: flex; flex-direction: column; width: calc(100vw - var(--lft) - var(--rgt)); padding: 5px 12px; }
+  .kv--touch.kv--lesson .kv-train .kv-side-head { flex: none; min-height: 24px; padding-right: 106px; }
+  .kv--touch.kv--lesson .kv-train .kv-side-title { overflow: hidden; font-size: 14px; text-overflow: ellipsis; white-space: nowrap; }
+  .kv--touch.kv--lesson .kv-doors { position: absolute; top: 5px; right: 12px; margin: 0; padding: 2px 8px; font-size: 13px; line-height: 20px; }
+  .kv--touch.kv--lesson .kv-doors > svg { display: none; }
+  /* A stop that has no room below the others goes into a second column, beside the panel, where nobody sees it: no line is cut in half. */
+  .kv--touch.kv--lesson .kv-train .kv-stops { display: flex; flex: 0 1 auto; flex-flow: column wrap; min-height: 0; margin-top: 0; overflow: hidden; }
+  .kv--touch.kv--lesson .kv-train .kv-stop { flex: none; width: 100%; min-height: 26px; padding-top: 1px; padding-bottom: 1px; }
+  .kv--touch.kv--lesson .kv-train .kv-stop--next { min-height: 30px; }
+  .kv--touch.kv--lesson .kv-train .kv-stop-text { flex-wrap: nowrap; }
+  .kv--touch.kv--lesson .kv-train .kv-stop-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .kv--touch.kv--lesson .kv-train .kv-stop--next .kv-stop-name { font-size: 17px; }
+  .kv--touch.kv--lesson .kv-train .kv-stop--next .kv-stop-when { font-size: 20px; }
+  .kv--touch.kv--lesson .kv-train .kv-stop-links { display: none; }
+  .kv--touch.kv--lesson .kv-train .kv-stop-off { flex: none; }
+  /* Where one gets off, the name matters most: the words go below it. */
+  .kv--touch.kv--lesson .kv-train .kv-stop--next .kv-stop-text { flex-wrap: wrap; row-gap: 0; }
+  .kv--touch.kv--lesson .kv-train .kv-stop--next .kv-stop-off { flex-basis: 100%; }
+}
+@media (max-width: 349px) and (max-height: 680px) {
+  .kv--touch.kv--lesson .kv-train .kv-side-title { font-size: 13px; }
+  .kv--touch.kv--lesson .kv-train .kv-stop--next .kv-stop-name { font-size: 16px; }
+}
 @media (max-width: 479px) and (max-height: 580px) {
   .kv--guided .kv-stop--end:not(.kv-off) { display: none; }
 }
