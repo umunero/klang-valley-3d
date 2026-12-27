@@ -500,13 +500,18 @@ export class Stations {
   // come. who: somebody at u, v on that platform, for the way back. Underground stations have none, their stairs lead there
   // by themselves.
   way(s, exit, platform, who = null) {
-    const { st, L } = s, e = s.exits[exit], { gallery } = e.shape, { at, k = 1 } = doorOf(s, e), stairs = this.stairs(s, platform, e.u + k * WAY, who), foot = this.foot(s, stairs);
+    return [...this.approach(s, exit), ...this.fromDoor(s, s.exits[exit], platform, who)];
+  }
+
+  // The part of that way that begins at a door of the hall.
+  fromDoor(s, e, platform, who) {
+    const { st, L } = s, gallery = e.shape?.gallery, { at, k = 1 } = doorOf(s, e), stairs = this.stairs(s, platform, e.u + k * WAY, who), foot = this.foot(s, stairs);
     // Through the end wall they come in between the platforms, and go along the side where their stairs are.
     const side = gallery && !st.island ? Math.sign(stairs.v - (L.v0 + L.v1) / 2) : e.side, wall = side > 0 ? L.v1 : L.v0, lane = wall - side * 4;
     const behind = at(k * WAY, 3.7), gates = [[...at(k * WAY, 1.2), 0.3], [...behind, 0.3], ...(gallery || st.kind === 'high' ? [[behind[0], lane, 1.3]] : [])];
     // So early they may turn to the stairs: beside the gates of a door not before their railing ends.
     const early = gallery ? 1.5 : clamp(Math.abs(foot[0] - e.u) - RAIL - 0.05, 0.3, 1.5);
-    return [...this.approach(s, exit), ...this.inHall(s, [...gates, [foot[0], lane, early], [...foot, 0.7]], 1, stairs), ...this.climb(s, stairs, who)];
+    return [...this.inHall(s, [...gates, [foot[0], lane, early], [...foot, 0.7]], 1, stairs), ...this.climb(s, stairs, who)];
   }
 
   // The way in for somebody who needs a ticket: before the gates they come to a machine first. That point is marked.
@@ -551,6 +556,21 @@ export class Stations {
     const { shape: { start, gallery } } = s.exits[exit], y = s.st.y + s.L.hall.y, door = gallery ? [gallery.u0, gallery.v] : start;
     const rest = this.approach(s, exit).reverse();
     return [...this.around(s, who, door), ...(gallery ? [spot(s.st, ...door, y)] : []), ...rest];
+  }
+
+  // The way out through a door that leads to a mall (shared/doors.js), over its bridge: from a platform, or for somebody at u, v in the
+  // hall. back: another door like it, for somebody on the bridge there. Null while the look of the station is not there.
+  toMall(s, { u, side, way }, platform, who = null, back = null) {
+    const { st } = s, e = s.own?.file.doors?.find((d) => d.u === u && d.side === side);
+    if (!e) return null;
+    const over = (line) => line.map(([x, z, up]) => ({ x, y: this.world.terrain.at(x, z) + up, z, near: 0.8 })), bridge = over(way);
+    const at = ({ x, z }) => [(x - st.x) * st.tx + (z - st.z) * st.tz, (z - st.z) * st.tx - (x - st.x) * st.tz];
+    if (back) {
+      const here = over(back.way), [a, b] = at(here[0]);
+      return [...here.reverse(), ...this.around(s, { u: a, v: b }, at(bridge[0])), ...bridge];
+    }
+    if (platform !== null) return [...this.fromDoor(s, e, platform, who).reverse(), ...bridge];
+    return [...this.around(s, who, at(bridge[0])), ...bridge];
   }
 
   // The way through the ticket hall to a place there, but without that place: from where somebody stands, down from the stairs if

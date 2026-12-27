@@ -2,6 +2,7 @@
 // costs, which gate, which platform, how many stops. It only needs the network, not the 3D city.
 // Where the facts come from is listed in docs/how-to-travel.md.
 
+import { behind, doorName, mallDoors } from '../../shared/doors.js';
 import { RAPID, SHAH_ALAM } from './faretable.js';
 import { passageBetween, passages, platformNo } from './passage.js';
 
@@ -273,7 +274,13 @@ export function lesson(network, route, pay = 'token') {
     const seconds = rest.reduce((s, g) => s + g.seconds, 0);
     const leg = legs.length - 1;
     const name = out && stations[out.to.station]?.exits?.[out.to.exit ?? 0]?.name;
-    if (change && !street) {
+    if (out?.to.door !== undefined) {
+      const door = mallDoors(stations[out.to.station])[out.to.door], place = behind(door, route.end), where = door.by === 'door' ? 'in the ticket hall, right behind the gates' : `in the ticket hall and is ${metres(door.metres)} long`;
+      add('walk', leg, `Walk to ${route.end.name}`, [
+        `Do not go out to the street. Take ${doorName(door)}: it ${door.by === 'door' ? 'is' : 'begins'} ${where}. From the platform you walk ${minutes(seconds)}.`,
+        place?.on ? `Then go on through ${place.on}${place.more ? `, ${metres(place.more)} more` : ''}.` : null,
+      ], { seconds, exits: out.to.station, door: door.i });
+    } else if (change && !street) {
       add('walk', leg, `Walk to ${route.end.name}`, [`${route.end.name} is ${metres(change.metres)} from here, ${minutes(change.seconds)} on foot. Follow the signs.`], { seconds });
     } else if (street) {
       add('walk', leg, `Walk to ${route.end.name}`, [`${name ? `Leave by exit ${name} (Keluar means exit).` : 'Follow the signs Keluar, that means exit.'} Then it is ${metres(street.metres)}, ${minutes(street.seconds)} on foot.`], { seconds, exits: out?.to.station, exit: name ? out.to.exit ?? 0 : undefined });

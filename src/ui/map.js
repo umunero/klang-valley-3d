@@ -2,6 +2,7 @@
 // lines and their stations, and find places. On narrow phones the panel is a sheet at the bottom.
 
 import './map.css';
+import { doorName } from '../../shared/doors.js';
 import { LANDMARKS } from '../../shared/landmarks.js';
 import { badge, el, setText, show, tap } from './dom.js';
 import { Combo, distance, farText } from './finder.js';
@@ -63,6 +64,7 @@ class TripCard {
   }
 
   exit(spot) {
+    if (spot.door !== undefined) return doorName(this.planner.doors[spot.station][spot.door]);
     const name = this.planner.network.stations[spot.station]?.exits?.[spot.exit ?? 0]?.name;
     return name ? `exit ${name}` : 'the exit';
   }
@@ -818,6 +820,7 @@ export class MapScreen {
     const rows = stations.flatMap((st) => this.finder.exitsOf(st.id).map((exit) => el('li',
       el('span.kv-exit', `${stations.length > 1 ? `${st.code} ` : ''}${exit.name}`),
       el('span', `The ${exit.side} side${exit.near ? `, near ${exit.near}` : ''}`))));
+    for (const st of stations) for (const door of this.planner.doors[st.id]) rows.push(el('li', el('span.kv-exit', icon('right', 16)), el('span', `${doorName(door)[0].toUpperCase()}${doorName(door).slice(1)}, from the ticket hall`)));
     return rows.length ? el('ul.kv-exits', ...rows) : el('p.kv-step-sub', 'No exits are known for this station.');
   }
 

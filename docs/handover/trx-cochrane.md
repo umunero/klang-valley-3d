@@ -83,7 +83,7 @@ Entrance B, the slanted panels of Sunway Velocity Mall.
 4. Rooms that are not rectangles: the real way to MyTOWN is diagonal and bends.
 5. Signs on the platform with the words of the file ("Platform 1 Kajang", "23", "via Kampung Batu"). The platform sign comes from the
    shared code and has only the name of the station.
-6. Planner: walks through halls, tunnels and bridges. It knows only the streets: 178 m to a point in front of MyTOWN, 380 m to IKEA, 680 m to
+6. **Done with issue 35, see [doors.md](doors.md).** The bridge to Sunway Velocity is not in the list. Before: planner: walks through halls, tunnels and bridges. It knows only the streets: 178 m to a point in front of MyTOWN, 380 m to IKEA, 680 m to
    Sunway Velocity Mall (the tunnel to MyTOWN and the bridge to Sunway Velocity are not in it).
 7. The depths of the stations in the data (see "Guesses").
 8. The made-up shop names on the ground floors of other buildings (Menara Maxis at KLCC, the shophouses at the plaza) are the generic city's:

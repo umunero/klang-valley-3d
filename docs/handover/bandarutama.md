@@ -29,7 +29,7 @@ No file in `src/transit/`, `src/world/` or `src/core/` was changed. No shape com
    bridge to 1 Utama is then 70 m, in reality 35 m [paultan.org, 2018]. A `door` that can open on the end of a gallery would fix it.
 4. **The ticket hall is always the one of the game** (42 m long). The real concourse is about 117 m [OSM], with a long corridor. A hall of its own
    for raised stations (now only for stations below ground) would help here and at Abdullah Hukum.
-5. **The guide only leads to the street exits.** "To: 1 Utama" or "To: 1 Powerhouse" is not a place in the planner. OpenStreetMap has no stairs at this
+5. **Done with issue 35, see [doors.md](doors.md).** Before: **The guide only led to the street exits.** "To: 1 Utama" or "To: 1 Powerhouse" is not a place in the planner. OpenStreetMap has no stairs at this
    station: its two entrances are the heads of the covered links. The two flights of stairs to the lane exist for the guide (`exits`), not because the
    real station has them in that place. If an exit could be "a door to a link", the stairs could go. That is job 7 in `docs/NEXT.md`.
 6. **Covered walkways of the map have no roof.** The covered walkway along the west side (OSM way 825111127, 186 m) is a plain footway at 5.8 m in the world.

@@ -2,12 +2,15 @@
 // It only looks at where the player is, so it copes with anything they do: on a wrong train, past
 // their stop or off somewhere else it simply makes a new route from there.
 
+import { behind, doorName } from '../../shared/doors.js';
 import { FLOOR, LANE, toWorld, stationLayout } from '../../shared/station.js';
 import { clamp } from '../core/math.js';
 import { inside, systemOf } from './lesson.js';
 import { DETOUR, WALK, platformAt } from './planner.js';
 
 const NEAR = 6; // metres from an entrance that count as being there
+const AT_DOOR = 2.5; // metres from the door of a mall that count as being there
+const BESIDE = 8; // metres beside the bridge to it: then they are somewhere else
 const ARRIVED = 25; // metres from the destination that count as being there
 const LOST = 180; // metres further from the next point than before: they walked away
 const OFF = 30; // metres beside the way along the streets that still count as following it
@@ -129,7 +132,8 @@ export class Guide {
     this.done = true;
     this.since = 0;
     this.index = this.route.legs.length - 1;
-    this.text = `You have arrived at ${this.route.end.name}`;
+    const { end, legs } = this.route, { to } = legs[this.index], place = to?.door === undefined ? null : behind(this.doorOf(to), end);
+    this.text = place?.on ? `You are at ${place.on}. Go on through the building to ${end.name}` : `You have arrived at ${end.name}`;
     this.next = '';
     this.target = null;
     this.left = this.metres = 0;
@@ -172,6 +176,9 @@ export class Guide {
         const then = this.route.legs[this.index + 1];
         if (at.platform || (then?.kind === 'change' && at.passage && this.joined(at, then.to.station))) next();
       } else if (at.platform) this.again(at);
+    } else if (leg.part === 'out' && leg.to.door !== undefined) {
+      if (this.atMall(leg.to)) next();
+      else if (at.street && this.bridgeAt(leg.to.station) < 0) this.again(at); // down in the street: from there another way
     } else if (leg.part === 'out') {
       if (at.street && !at.exit && this.low()) next();
     } else if (this.index === this.route.legs.length - 1) {
@@ -183,6 +190,51 @@ export class Guide {
     } else if (at.station === leg.to.station || this.joined(at, leg.to.station) || (at.street && this.away(this.exit(leg.to)) < NEAR)) {
       next();
     }
+  }
+
+  // The door that leads to a mall, see shared/doors.js.
+  doorOf({ station, door }) {
+    return this.planner.doors[station][door];
+  }
+
+  // At the end of the bridge or the tunnel, not below it.
+  atMall(spot) {
+    const door = this.doorOf(spot), { y } = this.game.player, hall = this.game.stations?.list[spot.station]?.own?.file.hall;
+    if (this.away(door) > AT_DOOR) return false;
+    return door.at ? Math.abs(y - this.planner.network.stations[spot.station].y - (hall?.y ?? 0)) < 1.5 : Math.abs(y - this.high(door.way.at(-1))) < 1.5;
+  }
+
+  // The height in the world of a point of a bridge.
+  high([x, z, up]) {
+    return this.ground(x, z).y + up;
+  }
+
+  // The number of the bridge from a station to a mall that they are on, or right beside at its height. Else -1.
+  bridgeAt(station) {
+    return this.planner.doors[station].findIndex((door) => !door.at && this.onBridge(door));
+  }
+
+  onBridge({ way }) {
+    const { x, y, z } = this.game.player;
+    for (let i = 1; i < way.length; i++) {
+      const a = way[i - 1], b = way[i], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz || 1), 0, 1);
+      if (Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < BESIDE && Math.abs(this.high(a) + (this.high(b) - this.high(a)) * t - y) < STOREY) return true;
+    }
+    return false;
+  }
+
+  // The next point on the way to it, from a platform, through the hall and over the bridge. Null below ground, see Hall.next().
+  toMall(at, { station, door: i }) {
+    const { stations } = this.game, s = stations?.list[station], door = this.planner.doors[station][i];
+    if (!s || door.at) return null;
+    const hall = !at.platform && at.u !== undefined, level = at.platform ? (at.level ?? 0) : (this.path?.level ?? 0);
+    // On the bridge to another mall: back into the hall first.
+    const on = at.street ? this.bridgeAt(station) : i, back = on < 0 || on === i || this.onBridge(door) ? null : this.planner.doors[station][on];
+    const key = `mall ${station} ${i}${back ? ` ${on}` : ''}`, points = () => stations.toMall(s, door, hall ? null : level, at.u === undefined ? null : at, back);
+    if (this.path?.key !== key && !points()) return null;
+    const point = this.lead(key, points);
+    this.path.level = level;
+    return point;
   }
 
   // On a way on foot that leads to a station.
@@ -859,6 +911,7 @@ export class Guide {
       if (!right && at.under && at.edges) return this.wayUp(station, at.level);
       return (right ? null : this.through(at, station, null, false)) ?? this.platform(station, at);
     }
+    if (leg.part === 'out' && leg.to.door !== undefined) return at.under ? this.wayUp(at.station, at.level) : this.toMall(at, leg.to) ?? this.ground(leg.to.x, leg.to.z);
     if (leg.part === 'out') return at.under ? this.wayUp(at.station, at.level) : this.through(at, leg.from.station, leg.to.exit, true) ?? this.exit(leg.to);
     const goal = this.goalOf(leg);
     return at.street ? this.along(goal, leg.to.station) : goal;
@@ -951,6 +1004,7 @@ export class Guide {
   }
 
   exitName(spot) {
+    if (spot.door !== undefined) return doorName(this.doorOf(spot));
     const name = this.planner.network.stations[spot.station]?.exits?.[spot.exit ?? 0]?.name;
     return name ? `exit ${name}` : 'the exit';
   }
@@ -1061,6 +1115,7 @@ export class Guide {
       else if (i > this.index) t += g.seconds;
       else if (g.kind === 'ride') t += at.ride ? this.rideLeft(at.ride, g) : g.seconds;
       else if (path?.lefts && (g.kind === 'change' || this.over(at))) t += Math.max(0, path.seconds + path.rooms.time(this.game.player, path.points[0]));
+      else if (path && g.to?.door !== undefined) t += this.metres / WALK;
       else if (g.part === 'street') t += this.inTheWay(at) ? g.seconds : (this.metres * (this.goal && this.way?.real ? 1 : DETOUR)) / WALK;
       else t += Math.max(15, g.seconds - this.since);
     }

@@ -389,7 +389,8 @@ export class Hall {
     if (!plan || s.passage || game.player.y - s.st.y < zone(plan)) return null;
     const { leg } = guide, st = guide.planner.network.stations[s.id], wait = guide.coming(), waits = wait?.station === s.id && leg.part !== 'out' ? guide.stopsFor(wait)[0] : null;
     let goal;
-    if (waits) goal = plan.wells.find((w) => w.level === waits.edge.platform);
+    if (leg.part === 'out' && leg.to.door !== undefined) goal = guide.doorOf(leg.to);
+    else if (waits) goal = plan.wells.find((w) => w.level === waits.edge.platform);
     else if (plan.links?.length && leg.kind === 'change' && leg.to.station !== s.id) goal = plan.links[0];
     else {
       const i = leg.part === 'out' && leg.to.exit !== undefined ? leg.to.exit : guide.planner.nearestExit(st, leg.to ?? guide.route.end).exit;
