@@ -358,8 +358,14 @@ export const SITES = [
     // beside the LRT station, and on to the west door of LaLaport. The same line is `LINK` in src/stations/hangtuah/link.js, and a test checks it.
     links: [own(wide([[-612.9, 1911.8, 8.05], [-602.9, 1927.3, 8], [-591.1, 1930.8, 7.6], [-529, 1921.8, 6.6]], 3.2))],
     // Map buildings that are drawn again here: the two grey boxes of the map that stand for the covered link and the covered escalator (the link
-    // goes through them), then the five parts of LaLaport (the same circles as `HIDE` in src/stations/hangtuah/lalaport.js, a test checks it).
-    hide: [[-555, 1929.4, 3], [-566.7, 1917.1, 3], [-421.2, 1950.8, 3], [-372.2, 1910.8, 3], [-410.3, 1864.6, 3], [-483.5, 1916.3, 3], [-404, 1935.6, 3]],
+    // goes through them), then the five parts of LaLaport (the same circles as `HIDE` in src/stations/hangtuah/lalaport.js, a test checks it),
+    // and the prison gate and Plaza Tuah 1895 (`HIDE_FRONT` in src/stations/hangtuah/lalafront.js).
+    hide: [
+      [-555, 1929.4, 3], [-566.7, 1917.1, 3], [-421.2, 1950.8, 3], [-372.2, 1910.8, 3], [-410.3, 1864.6, 3], [-483.5, 1916.3, 3], [-404, 1935.6, 3],
+      [-445.3, 1796.1, 2], [-473.2, 1848.9, 3],
+    ],
+    // The half-round building behind the prison gate is no row of shops: without this the map gives it made-up shop names.
+    style: [[-434.6, 1804.1, 2, STYLE.civic]],
   },
   {
     // Hang Tuah, the LRT: the Ampang and Sri Petaling lines in one station on the ground, with the white building of the link beside it.
