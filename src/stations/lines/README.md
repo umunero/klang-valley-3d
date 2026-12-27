@@ -49,6 +49,7 @@ open, and the lanes of the gates stay free. The openings for the stairs and the 
 | `platform` | What it is, and where | Facts |
 | --- | --- | --- |
 | `floor`, `edge`, `line` | The floor, the stone at the edge, the yellow line: only a colour, or `false` | |
+| `doors` | The low screens with doors at raised MRT platforms: only colours | `{ frame, rail, leaf }`: posts, the bars above and below, the sliding doors. Below ground: `room.screens` has the same |
 | `back` | The low wall along the platform. It fills z from 0 (the street) to 0.1 | `wide` |
 | `stands` | A place about every 9 m, between the posts of the roof and away from the stairs: seats, boards, bins | `n`; `wide`; `deep`; `island`: in the middle between two tracks, so z goes to both sides. If not, z = 0 is the wall |
 | `more` | The whole platform: x from `-end` to `end`, z from `p.a(x)` to `p.b(x)` | `p`; `end`; `level` |

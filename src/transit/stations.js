@@ -385,7 +385,9 @@ export class Stations {
   platformDoors(s, group) {
     const under = s.kind === 'under';
     if (s.style === 'KT' || (!under && !['KG', 'PY'].includes(s.style))) return;
-    const { leaf } = roomOf(s) ?? {}, shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : under ? this.leaves.full : this.leaves.half;
+    const { leaf } = roomOf(s) ?? {}, color = (under ? roomOf(s)?.screens : s.own?.file.platform?.doors)?.leaf; // of the frames of the doors
+    const usual = under ? this.leaves.full : this.leaves.half;
+    const shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : color === undefined ? usual : (s.own.painted ??= leafShape(under ? 2.25 : 1.32, color));
     s.gates = s.edges.filter((e) => e.stops.length).map((e) => {
       const n = e.doors.length;
       const rows = new Float32Array(n * 4);
@@ -1377,7 +1379,7 @@ function* platformInside(t) {
         for (const [e, f] of [[0, p.a], [1, p.b]]) {
           if (p.edges[e] < 0) continue;
           const doors = s.edges.find((q) => q.platform === i && q.track === p.edges[e])?.doors ?? [];
-          screen(t, u0, u1, f, doors, e ? 1 : -1, 1.32);
+          screen(t, u0, u1, f, doors, e ? 1 : -1, 1.32, FLOOR, look.doors);
         }
       }
     }
@@ -1529,8 +1531,9 @@ function side(t, x0, x1, y0, y1, z, at = (x, q) => [x, q]) {
 }
 
 // Glass screens along the platform edge between two places, leaving the doorways open. look: the colour of their frames, and
-// what hangs on the glass between the doors: names of boards, or true for the adverts of the game.
-function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, ads = null } = {}) {
+// what hangs on the glass between the doors: names of boards, or true for the adverts of the game. rail: the bar on top and the
+// one below, if they differ from the posts.
+function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, rail = frame, ads = null } = {}) {
   const { b, g } = t;
   const W = 0.98; // half of a doorway
   let from = u0;
@@ -1545,6 +1548,7 @@ function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, 
     const za = f(x) - side * 0.1, zb = f(c) - side * 0.1;
     b.use(frame, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
     for (const [q, z] of [[x + 0.06, za], [c - 0.06, zb]]) b.box(q - 0.06, q + 0.06, y, y + high, z - 0.07, z + 0.07, 'xXYzZ');
+    b.use(rail, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
     b.beam([x, y + high - 0.05, za], [c, y + high - 0.05, zb], 0.12, 0.1);
     b.beam([x, y + 0.12, za], [c, y + 0.12, zb], 0.12, 0.24);
     g.use(C.glass, KIND.glass, { glow: 0.03, lit: t.lit ?? 0 }).face([[x, y + 0.24, za], [c, y + 0.24, zb], [c, y + high - 0.1, zb], [x, y + high - 0.1, za]]);
@@ -2091,12 +2095,12 @@ function leafOf(draw, plain) {
   return { solid: geometryOf(b), glass: geometryOf(g) };
 }
 
-function leafShape(high) {
+function leafShape(high, color = 0x3a4046) {
   const b = new Build(), g = new Build();
   for (const k of [-1, 1]) {
     b.more = g.more = [k * 0.94, 0, 0, 0];
     const x0 = k < 0 ? -0.97 : 0.01, x1 = k < 0 ? -0.01 : 0.97;
-    b.use(0x3a4046, KIND.steel, { night: 0.6, lit: high > 2 ? 0.6 : 0 });
+    b.use(color, KIND.steel, { night: 0.6, lit: high > 2 ? 0.6 : 0 });
     b.box(x0, x0 + 0.05, 0.02, high, -0.02, 0.02).box(x1 - 0.05, x1, 0.02, high, -0.02, 0.02);
     b.box(x0, x1, high - 0.07, high, -0.02, 0.02).box(x0, x1, 0.02, 0.14, -0.02, 0.02);
     g.use(C.glass, KIND.glass, { glow: 0.04, lit: high > 2 ? 0.6 : 0 }).face([[x0 + 0.05, 0.14, 0], [x1 - 0.05, 0.14, 0], [x1 - 0.05, high - 0.07, 0], [x0 + 0.05, high - 0.07, 0]]);

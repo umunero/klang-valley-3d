@@ -126,6 +126,8 @@ export default {
     floor: 0x45484c, edge: 0xb4b2ab, line: 0xf0b90b,
     back: 0x585b60,
 
+    doors: { frame: 0xe9a115, leaf: 0xe9a115, rail: MUSTARD }, // the low screens have orange-yellow frames and a rail on top
+
     // Low blocks in red, two back to back between two tracks; every other place is a board with an advert.
     stands: seatBlocks(),
 
