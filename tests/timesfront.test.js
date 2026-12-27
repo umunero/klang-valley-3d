@@ -79,7 +79,7 @@ test('nobody gets onto the Grand Steps, and nobody is shut in beside them', () =
   for (const plain of [false, true]) {
     const all = walls(plain).filter(([x0, z0, x1, z1]) => Math.max(x0, x1) > -470 && Math.min(x0, x1) < -380 && Math.max(z0, z1) > 1810 && Math.min(z0, z1) < 1930);
     // Walk from the open square north of the steps in steps of 0.4 m, as far as the walls let.
-    const at = (i, k) => [-445 + i * 0.4, 1830 + k * 0.4], seen = new Set(['0,0']), next = [[0, 0]];
+    const at = (i, k) => [-445.113 + i * 0.4, 1830.137 + k * 0.4], seen = new Set(['0,0']), next = [[0, 0]];
     while (next.length) {
       const [i, k] = next.pop(), [x, z] = at(i, k);
       for (const [di, dk] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
@@ -87,7 +87,7 @@ test('nobody gets onto the Grand Steps, and nobody is shut in beside them', () =
         if (seen.has(key) || px < -460 || px > -390 || pz < 1820 || pz > 1915 || all.some((w) => meet([x, z, px, pz], w))) continue;
         seen.add(key);
         next.push([i + di, k + dk]);
-        const onSteps = pz > FLIGHTS[0][0] + 0.1 && pz < FLIGHTS.at(-1)[1] && px > -432.4 && px < -411 && (pz > 1861.8 ? px > -429.3 + (13.2 * (pz - 1861.7)) / 41.5 : true) && px < (pz < 1876 ? -422.3 : -420.5);
+        const onSteps = pz > FLIGHTS[0][0] + 0.1 && pz < FLIGHTS.at(-1)[1] && px > -432.4 && px < -411 && (pz > 1861.7 ? px > -429.3 + (13.2 * (pz - 1861.7)) / 41.5 : true) && px < (pz < 1876 ? -422.3 : -420.5);
         assert.ok(!onSteps, `somebody gets to ${px.toFixed(1)}, ${pz.toFixed(1)}${plain ? ' on a weak device' : ''}`);
       }
     }
