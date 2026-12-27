@@ -893,8 +893,7 @@ const spread = (p) => p.reduce((n, _, i) => (i > 1 ? add(n, cross(sub(p[i - 1], 
 // Pieces of a body that share their corners. Where two of them meet at a small angle they look the same way there, so the light runs on
 // from one to the next. Only the right side is made, the left side is its mirror image.
 class Panels {
-  constructor(whole = false) {
-    this.whole = whole; // see parts()
+  constructor() {
     this.faces = [];
     this.rail = []; // the edge of the ribbon where the sides begin, see between()
     this.ends = new Map();
@@ -987,26 +986,34 @@ class Panels {
     return pts.map((p, i) => [best[i], p[1]]);
   }
 
-  // Where gaps run along two edges of a piece, only one of them would be dark on this side, and the other line half as wide as the rest. So it is drawn as its
-  // triangles, and one that has two such edges itself as three triangles around the point that is as far away from each edge. Only where "whole" is set.
-  parts(pts, dirs) {
-    const gap = (i, j) => this.touched(pts[i]).some((line) => this.touched(pts[j]).includes(line)), lined = (ring) => ring.filter((i, k) => gap(i, ring[(k + 1) % ring.length])).length;
-    if (!this.whole || lined(pts.map((_, i) => i)) < 2) return [[pts, dirs]];
-    return pts.slice(2).flatMap((_, k) => {
-      const ring = [0, k + 1, k + 2], [own, ways] = [pts, dirs].map((list) => ring.map((i) => list[i]));
-      if (lined(ring) < 2) return [[own, ways]];
-      const far = own.map((_, i) => Math.hypot(...sub(own[(i + 1) % 3], own[(i + 2) % 3]))), all = far[0] + far[1] + far[2];
-      const middle = (list) => list.reduce((sum, v, i) => add(sum, v, far[i] / all), [0, 0, 0]), [p, way] = [middle(own), unit(middle(ways))];
-      return [0, 1, 2].map((i) => [[own[i], own[(i + 1) % 3], p], [ways[i], ways[(i + 1) % 3], way]]);
+  // Where gaps run along two edges of a piece of paint, it shows only one of them, and the other line is half as wide as the rest. So a piece with four corners is
+  // cut in two between them, and a triangle takes the other diagonal together with the one behind its third edge. Then each has one gap.
+  turn() {
+    const gap = (a, b) => this.touched(a).some((line) => this.touched(b).includes(line)), along = (pts) => pts.map((p, i) => gap(p, pts[(i + 1) % pts.length]));
+    const two = (pts) => along(pts).filter(Boolean).length > 1, plain = ({ mat, pts, uv, sharp }, corners) => mat === PAINT && pts.length === corners && !uv && !sharp;
+    // The right side only, add() makes the left one again
+    const right = this.faces.filter((_, i) => i % 2 === 0).flatMap((f) => {
+      if (!plain(f, 4) || !two(f.pts)) return [f];
+      const [a, b, c, d] = f.pts, on = along(f.pts);
+      return ((on[0] && on[1]) || (on[2] && on[3]) ? [[b, c, d], [b, d, a]] : [[a, b, c], [a, c, d]]).map((pts) => ({ ...f, pts }));
     });
+    for (const f of right) {
+      if (!plain(f, 3) || !two(f.pts)) continue;
+      const free = along(f.pts).indexOf(false), [c, a, b] = [0, 1, 2].map((k) => f.pts[(free + k) % 3]), ends = [a, c].map(spot); // no gap from c to a
+      const behind = right.find((t) => t !== f && plain(t, 3) && ends.every((k) => t.pts.some((p) => spot(p) === k))), d = behind?.pts.find((p) => !ends.includes(spot(p)));
+      if (!d) continue;
+      // Not where the other diagonal would lie outside of both, or where they would have two gaps again
+      const both = [[a, b, d], [b, c, d]];
+      if (both.every((pts) => dot(unit(spread(pts)), unit(f.n)) > 0.9 && !two(pts))) [f.pts, behind.pts] = both;
+    }
+    this.faces = [];
+    for (const { mat, pts, uv, sharp } of right) this.add(mat, pts, uv, sharp);
   }
 
   draw(pen) {
     this.meet();
     for (const { mat, pts, uv, to, sharp } of this.faces) {
-      const dirs = pts.map((p) => (sharp === true ? to : this.way(p, to, sharp || '')));
-      if (uv || mat !== PAINT) pen.face(mat, pts, dirs, uv);
-      else for (const [own, ways] of this.parts(pts, dirs)) pen.face(mat, own, ways, this.marks(own));
+      pen.face(mat, pts, pts.map((p) => (sharp === true ? to : this.way(p, to, sharp || ''))), uv ?? (mat === PAINT ? this.marks(pts) : null));
     }
   }
 }
@@ -1097,7 +1104,7 @@ const bowOf = ({ bow }, x) => (bow instanceof Function ? bow(x) : bow);
 //   ribbon: every row with its middle (x, y), the end of its flat part (x, y, z), where that part folds (a share of z), and where it meets the
 //   side of the car (x, y). A row may also say where the corner between both is pulled to (x, y, z), or 0: both are so near that there is no round corner. bow: one number for all rows, or a function of x.
 //   rows: the places along the middle where bonnet, windscreen, roof and rear window begin or end.
-//   whole: every dark line is as wide on one side of its gap as on the other. It takes a few triangles more, see Panels.parts().
+//   whole: every dark line is as wide on one side of its gap as on the other, see Panels.turn().
 function frameOf(spec, lod) {
   const { width, lean, tilt, pinch, rows: marks, flares = [], joints = [[], []] } = spec, kept = (list) => list.filter((p) => p.at(-1) >= lod), ribbon = kept(spec.ribbon);
   // A place on the right side
@@ -1119,7 +1126,7 @@ function frameOf(spec, lod) {
     return [middle, onRibbon(r, fold / 2, bow), onRibbon(r, fold, bow), edge, curve(edge, corner, side, 1 / 3), curve(edge, corner, side, 2 / 3), side];
   });
   return {
-    spec, lod, near: lod === 0, flat: 3 - lod, kept, on, ribbon, row, rows, rim: rows.map((r) => r.at(-1)), body: new Panels(spec.whole), black: new Panels(), glass: new Panels(),
+    spec, lod, near: lod === 0, flat: 3 - lod, kept, on, ribbon, row, rows, rim: rows.map((r) => r.at(-1)), body: new Panels(), black: new Panels(), glass: new Panels(),
     front: row(marks.front), begin: row(marks.begin), foot: row(marks.foot), top: row(marks.top), head: row(marks.head), rear: row(marks.rear), high: until(marks.high), low: row(marks.low),
     arches: spec.arches.map((line) => kept(line).map(on)), windows: spec.windows.map((line) => kept(line).map(on)), corner: kept(spec.corner.map((p) => (p.length > 2 ? p : [...p, 1]))).map(on),
     joints: joints.map((line) => kept(line).map(on)),
@@ -1442,6 +1449,7 @@ function known(pen, spec, lod) {
   bumpersOf(pen, parts);
   // From far away there are no wheel arches, so the wheels stand a little further out.
   for (const [i, x] of spec.axles.entries()) for (const s of [-1, 1]) wheel(pen, lod, x, s * (spec.track[i] + (lod === 2 ? 0.0425 : 0)), spec.r, spec.tyre, s, i === 0, spec.cap, 16);
+  if (spec.whole && lod === 0) parts.body.turn();
   parts.body.meet();
   windowsOf(pen, parts);
   outsideOf(pen, parts);
