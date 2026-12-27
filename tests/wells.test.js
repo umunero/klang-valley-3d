@@ -10,7 +10,6 @@ await import('./looks.js');
 const { by, stations, world } = await import('./place.js'), { painted } = await import('./built.js'), { drawn } = await import('./drawn.js');
 const DARK = 0.42, TURN = 1.8; // seconds until the picture is dark (Game.fade), and so many metres down that begins
 
-const CLOSED = ['KG21', 'KG20', 'PY23']; // a black floor of their own lies over the stairs, issue 55: with that done, empty this list
 for (const code of ['KG21', 'KG20', 'PY23', 'KJ10']) {
   const st = by(code), s = stations.list[st.id], { hall } = s.own.file;
   stations.need(s);
@@ -22,30 +21,28 @@ for (const code of ['KG21', 'KG20', 'PY23', 'KJ10']) {
     assert.ok(low > ceiling - 0.01, `they end at ${low.toFixed(2)}, and the ceiling is at ${ceiling.toFixed(2)}`);
   });
 
-  if (!CLOSED.includes(code)) {
-    test(`${code}: the hole in the floor of the hall is as long as these stairs`, () => {
-      const { around, seen } = drawn(st), F = st.y + hall.y, long = (hall.y - low) * 1.6, wrong = [];
-      for (const { at: [u, v], dir: [du, dv] } of hall.wells) for (const aside of [-1, 0, 1]) for (const [along, closed] of [[-0.2, true], [long - 0.3, false], [long + 0.4, true]]) {
-        const [x, z] = toWorld(st, u + du * along - dv * aside, v + dv * along + du * aside);
-        around({ x, y: F, z }, 3);
-        const hit = seen(x, F + 0.5, z, x, F - 0.5, z);
-        if (closed ? !hit : hit) wrong.push(`${aside} m aside, ${along.toFixed(1)} m along: ${hit ? 'closed' : 'open'}`);
-      }
-      assert.deepEqual(wrong, []);
-    });
+  test(`${code}: the hole in the floor of the hall is as long as these stairs`, () => {
+    const { around, seen } = drawn(st), F = st.y + hall.y, long = (hall.y - low) * 1.6, wrong = [];
+    for (const { at: [u, v], dir: [du, dv] } of hall.wells) for (const aside of [-1, 0, 1]) for (const [along, closed] of [[-0.2, true], [long - 0.3, false], [long + 0.4, true]]) {
+      const [x, z] = toWorld(st, u + du * along - dv * aside, v + dv * along + du * aside);
+      around({ x, y: F, z }, 3);
+      const hit = seen(x, F + 0.5, z, x, F - 0.5, z);
+      if (closed ? !hit : hit) wrong.push(`${aside} m aside, ${along.toFixed(1)} m along: ${hit ? 'closed' : 'open'}`);
+    }
+    assert.deepEqual(wrong, []);
+  });
 
-    test(`${code}: from the hall one sees the steps, not a floor over them`, () => {
-      const { around, seen } = drawn(st), closed = [], F = st.y + hall.y;
-      for (const { at: [u, v], dir: [du, dv] } of hall.wells) for (const aside of [-0.8, 0.8]) for (const along of [2.6, 3.4, 4.2]) {
-        const at = (a) => toWorld(st, u + du * a - dv * aside, v + dv * a + du * aside), [x, z] = at(-1), [ex, ez] = at(along);
-        around({ x, y: F, z }, 6);
-        const down = along / 1.6 + 0.3; // to a place just below the steps
-        const hit = seen(x, F + 1.6, z, ex, F - down, ez), y = F + 1.6 - (hit?.at ?? 1) * (1.6 + down);
-        if (!(y < F - 0.2)) closed.push(`${aside} m aside, ${along} m along: closed ${(y - F).toFixed(2)} m from the floor`);
-      }
-      assert.deepEqual(closed, []);
-    });
-  }
+  test(`${code}: from the hall one sees the steps, not a floor over them`, () => {
+    const { around, seen } = drawn(st), closed = [], F = st.y + hall.y;
+    for (const { at: [u, v], dir: [du, dv] } of hall.wells) for (const aside of [-0.8, 0.8]) for (const along of [2.6, 3.4, 4.2]) {
+      const at = (a) => toWorld(st, u + du * a - dv * aside, v + dv * a + du * aside), [x, z] = at(-1), [ex, ez] = at(along);
+      around({ x, y: F, z }, 6);
+      const down = along / 1.6 + 0.3; // to a place just below the steps
+      const hit = seen(x, F + 1.6, z, ex, F - down, ez), y = F + 1.6 - (hit?.at ?? 1) * (1.6 + down);
+      if (!(y < F - 0.2)) closed.push(`${aside} m aside, ${along} m along: closed ${(y - F).toFixed(2)} m from the floor`);
+    }
+    assert.deepEqual(closed, []);
+  });
 
   test(`${code}: who runs and jumps down these stairs is still on them when the picture is dark`, () => {
     const out = [];
