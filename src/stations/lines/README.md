@@ -44,6 +44,7 @@ open, and the lanes of the gates stay free. The openings for the stairs and the 
 | `gates` | Behind each door, z = 0 | `lanes`: the middle of both lanes, 1.2 wide each. The gates stand beside them from z = `from` to `to`, railings lead there at half of `wide` to each side |
 | `tickets` | The ticket machines of each door. They stand **before** the gates, as in reality, beside the lane that the arrow takes, and people buy in front of them. x along the machines, z = 0 is their back, seen from the hall. With `false` the arrow leads straight to the gates | `wide` (1.28); `deep` (0.57). People walk around the whole place, whatever is drawn. Draw nothing higher than 1.8 m there: when people turn to the stairs, the camera looks over it. Only a board that hangs freely (`hang`, see below) may be higher |
 | `ends` | Each free place at the end walls, z = 0: a counter, maps, adverts. No ticket machines: these walls are behind the gates | `n`: 0 is the widest place; `wide`; `deep`: so far it may reach into the hall |
+| `deep` | A number: how far the places of `ends` may reach into the hall. 2.4 above the ground, 1.2 in a hall on the ground; with 2.4 such a hall can get the deeper counters too | |
 | `ceilingLight` | A number: a light on the usual ceiling, 0 to 1, for a dark colour | |
 | `floor`, `ceiling`, `more` | The whole hall: x along it from `x0` to `x1`, z across it from `z0` to `z1` | `high`; `holes`: openings for stairs as `[x, x, z, z]`; `clear(z0, z1)`: from where to where along x there is none; `split`: a wall stands at z = 0 (Masjid Jamek) |
 

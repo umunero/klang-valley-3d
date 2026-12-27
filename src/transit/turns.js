@@ -56,7 +56,7 @@ const apart = ([a0, a1, c0, c1], [b0, b1, d0, d1]) => Math.hypot(Math.max(0, b0 
 // The free places along the end walls of a hall, the widest one first, where posters, a map or a counter can stand. k: at which end,
 // from, to: across the platforms, deep: so far they may reach into the hall.
 export function endsOf(s) {
-  const { hall, stairs, raised, v0, v1 } = s.L, deep = raised ? 2.4 : 1.2, out = [];
+  const { hall, stairs, raised, v0, v1 } = s.L, deep = s.own?.file.inside?.deep ?? (raised ? 2.4 : 1.2), out = []; // how far a counter may reach into the hall
   const gates = [...gatesOf(s).map(({ at }) => [...at(-RAIL, 0), ...at(RAIL, END)]), ...ticketsOf(s).map(({ box: [u0, u1, a, b] }) => [u0, a, u1, b])];
   for (const k of [-1, 1]) {
     const taken = gates.filter(([a, , b]) => Math.max(a * k, b * k) > hall.u - deep - PASS).map(([, a, , b]) => [Math.min(a, b) - PASS, Math.max(a, b) + PASS]);
