@@ -658,6 +658,24 @@ export const diamonds = (look = {}) => function* (t, { p, end }) {
   }
 };
 
+// ---------- the floor of a hall ----------
+// inlays(look) is a whole `inside.floor`: the floor with squares or diamonds of another colour in it, in a grid. Weak devices (t.plain) get
+// them twice as far apart. look: color (of the floor), inlay, shape ('diamond' or 'square'), every (metres between two), size (across one).
+export const INLAYS = { color: 0xc3c9cb, inlay: 0x7d8791, shape: 'diamond', every: 2.4, size: 0.54 };
+export const inlays = (look = {}) => function* (t, { x0, x1, z0, z1 }) {
+  const { b, plain } = t, o = { ...INLAYS, ...look };
+  if (!['diamond', 'square'].includes(o.shape)) throw new Error(`There is no kind of inlay "${o.shape}"`);
+  b.use(o.color, KIND.tile, { night: 0.85 }).box(x0, x1, -0.02, 0, z0, z1, 'Y');
+  b.use(o.inlay, KIND.tile, { night: 0.85 });
+  const s = o.every * (plain ? 2 : 1), r = o.size / 2, y = 0.014; // above the stripes before the gates, under the guide path
+  for (let x = x0 + s / 2; x + r <= x1; x += s) {
+    for (let z = z0 + s / 2; z + r <= z1; z += s) {
+      b.face(o.shape === 'square' ? [[x - r, y, z - r], [x - r, y, z + r], [x + r, y, z + r], [x + r, y, z - r]] : [[x - r, y, z], [x, y, z + r], [x + r, y, z], [x, y, z - r]]);
+    }
+    yield;
+  }
+};
+
 // ---------- the hall: what people walk around ----------
 // The pieces below (guide, columns) need to know what stands in the hall, so that they keep clear of it. That is what the pieces made a
 // stop for (t.stand), the gates with their railings and the ticket machines before them, the stairs with the 0.6 m before their lowest
@@ -781,8 +799,33 @@ export const columns = (look = {}) => function* (t, room) {
 // guide(look) is a whole `inside.more` (or part of one, see together, after the columns): the path for blind people on the floor, from every
 // gate to the foot of every stair, straight, with right angles, never through a wall, a gate, a column or anything else that stops people.
 // look: color, rib (the colour of the ribs), dot (of the dots), width (0.4 m), pattern ('ribs', 'dots' or 'plain'), warning (dots where it
-// turns or ends, true).
-export const GUIDE = { color: 0xf2c200, rib: 0xc99a00, dot: 0xb88a00, width: 0.4, pattern: 'ribs', warning: true };
+// turns or ends, true), slant (true: it cuts corners and runs straight at a slant where nothing is in the way, false).
+export const GUIDE = { color: 0xf2c200, rib: 0xc99a00, dot: 0xb88a00, width: 0.4, pattern: 'ribs', warning: true, slant: false };
+
+// Does the straight way from p to q go through the box? Touching its edge is not through it.
+function crosses([px, pz], [qx, qz], [u0, u1, v0, v1]) {
+  let from = 0, to = 1;
+  for (const [p, d, lo, hi] of [[px, qx - px, u0 + 1e-6, u1 - 1e-6], [pz, qz - pz, v0 + 1e-6, v1 - 1e-6]]) {
+    if (Math.abs(d) < 1e-9) { if (p <= lo || p >= hi) return false; continue; }
+    const [a, c] = [(lo - p) / d, (hi - p) / d];
+    from = Math.max(from, Math.min(a, c));
+    to = Math.min(to, Math.max(a, c));
+    if (from >= to) return false;
+  }
+  return true;
+}
+
+// The corners of a way without those that can be left out: from each one straight to the farthest that nothing is before.
+function straighten(way, boxes) {
+  const out = [way[0]];
+  for (let i = 0; i < way.length - 1;) {
+    let j = way.length - 1;
+    while (j > i + 1 && boxes.some((q) => crosses(way[i], way[j], q))) j--;
+    out.push(way[j]);
+    i = j;
+  }
+  return out;
+}
 
 // A binary heap of [cost, state], the smallest first.
 class Heap {
@@ -879,19 +922,20 @@ export function* guidePaths(s, room, look = {}) { // cut into pieces: it yields 
         const long = way.slice(1).reduce((sum, p, i) => sum + Math.abs(p[0] - way[i][0]) + Math.abs(p[1] - way[i][1]), 0) + way.length * 1.2;
         if (long < length) { length = long; best = [lane.start, ...way, goal.end]; }
       }
-      if (best) ways.push(best);
+      if (best) ways.push(o.slant ? [best[0], ...straighten(best.slice(1, -1), boxes), best.at(-1)] : best); // the first and the last leg stay: out of the lane, and straight up to the stair
     }
     yield;
   }
   // Lines of the same place that touch or overlap become one.
-  const raw = { u: new Map(), v: new Map() }, spots = new Map();
+  const raw = { u: new Map(), v: new Map() }, spots = new Map(), slants = new Map(); // slants: the legs that run along neither u nor v
   const key = (n) => Math.round(n * 1000), cell = (p) => `${Math.round(p[0] / 0.05)},${Math.round(p[1] / 0.05)}`;
   const spot = (p, what) => { if (!spots.has(cell(p)) || what === 'end') spots.set(cell(p), [p[0], p[1], what]); };
   for (const way of ways) {
     way.forEach((p, i) => {
       if (i === 0) return;
       const q = way[i - 1];
-      if (Math.abs(p[1] - q[1]) < 1e-6) (raw.u.get(key(p[1])) ?? raw.u.set(key(p[1]), []).get(key(p[1]))).push([p[1], Math.min(p[0], q[0]), Math.max(p[0], q[0])]);
+      if (Math.abs(p[1] - q[1]) > 1e-6 && Math.abs(p[0] - q[0]) > 1e-6) slants.set(`${cell(q)} ${cell(p)}`, [q, p]);
+      else if (Math.abs(p[1] - q[1]) < 1e-6) (raw.u.get(key(p[1])) ?? raw.u.set(key(p[1]), []).get(key(p[1]))).push([p[1], Math.min(p[0], q[0]), Math.max(p[0], q[0])]);
       else (raw.v.get(key(p[0])) ?? raw.v.set(key(p[0]), []).get(key(p[0]))).push([p[0], Math.min(p[1], q[1]), Math.max(p[1], q[1])]);
       if (i < way.length - 1) spot(p, 'turn');
     });
@@ -908,14 +952,20 @@ export function* guidePaths(s, room, look = {}) { // cut into pieces: it yields 
       }
     }
   }
-  return { lines: merged, spots: [...spots.values()], ways, goals };
+  return { lines: merged, slants: [...slants.values()], spots: [...spots.values()], ways, goals };
 }
 
 export const guide = (look = {}) => function* (t, room) {
-  const { b, plain } = t, o = { ...GUIDE, ...look }, half = o.width / 2, { lines, spots } = yield* guidePaths(t.s, room, o), Y = 0.02, LIT = { night: 0.85 };
+  const { b, plain } = t, o = { ...GUIDE, ...look }, half = o.width / 2, { lines, slants, spots } = yield* guidePaths(t.s, room, o), Y = 0.02, LIT = { night: 0.85 };
+  // A strip on a slant: from p to q and `more` beyond both ends, `off` beside the middle, w to each side of that.
+  const slanted = ([px, pz], [qx, qz], more, off, w, y) => {
+    const long = Math.hypot(qx - px, qz - pz), du = (qx - px) / long, dv = (qz - pz) / long, at = (a, s) => [px + du * a - dv * s, y, pz + dv * a + du * s];
+    b.face([at(-more, off - w), at(-more, off + w), at(long + more, off + w), at(long + more, off - w)]);
+  };
   b.use(o.color, KIND.tile, LIT);
   for (const [v, a, c] of lines.u) b.box(a - half, c + half, Y - 0.004, Y, v - half, v + half, 'Y');
   for (const [u, a, c] of lines.v) b.box(u - half, u + half, Y - 0.004, Y, a - half, c + half, 'Y');
+  for (const [p, q] of slants) slanted(p, q, half, 0, half, Y);
   yield;
   if (!plain && o.pattern !== 'plain') {
     if (o.pattern === 'ribs') {
@@ -923,11 +973,19 @@ export const guide = (look = {}) => function* (t, room) {
       for (const off of [-0.12, 0, 0.12]) {
         for (const [v, a, c] of lines.u) if (c - a > 0.3) b.box(a + 0.05, c - 0.05, Y, Y + 0.003, v + off - 0.025, v + off + 0.025, 'Y');
         for (const [u, a, c] of lines.v) if (c - a > 0.3) b.box(u + off - 0.025, u + off + 0.025, Y, Y + 0.003, a + 0.05, c - 0.05, 'Y');
+        for (const [p, q] of slants) if (Math.hypot(q[0] - p[0], q[1] - p[1]) > 0.3) slanted(p, q, -0.05, off, 0.025, Y + 0.003);
       }
     } else {
       b.use(o.dot, KIND.tile, LIT);
       for (const [v, a, c] of lines.u) for (let u = a + 0.1; u < c - 0.05; u += 0.2) for (const off of [-0.1, 0.1]) b.box(u - 0.03, u + 0.03, Y, Y + 0.003, v + off - 0.03, v + off + 0.03, 'Y');
       for (const [u, a, c] of lines.v) for (let v = a + 0.1; v < c - 0.05; v += 0.2) for (const off of [-0.1, 0.1]) b.box(u + off - 0.03, u + off + 0.03, Y, Y + 0.003, v - 0.03, v + 0.03, 'Y');
+      for (const [p, q] of slants) {
+        const long = Math.hypot(q[0] - p[0], q[1] - p[1]), du = (q[0] - p[0]) / long, dv = (q[1] - p[1]) / long;
+        for (let a = 0.1; a < long - 0.05; a += 0.2) for (const off of [-0.1, 0.1]) {
+          const u = p[0] + du * a - dv * off, v = p[1] + dv * a + du * off;
+          b.box(u - 0.03, u + 0.03, Y, Y + 0.003, v - 0.03, v + 0.03, 'Y');
+        }
+      }
     }
     yield;
   }

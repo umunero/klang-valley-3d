@@ -12,7 +12,7 @@ import oldLook from '../src/stations/lines/kelanajaya.js';
 import archLook from '../src/stations/lines/kelanajaya-wawasan.js';
 import { built, hung, painted as cornersOf } from './built.js';
 
-const { beams, bench, bin, blocks, columns, COLUMNS, columnSpots, counter, COUNTER, diamonds, ends, fan, free, gates, guide, guidePaths, lamps, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, tickets, together, wind } = parts;
+const { beams, bench, bin, blocks, columns, COLUMNS, columnSpots, counter, COUNTER, diamonds, ends, fan, free, gates, guide, guidePaths, inlays, lamps, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, tickets, together, wind } = parts;
 const { gatesOf, RAIL, THICK, ticketsOf } = turns;
 const RED = 0xc81e28, GREEN = 0x1fa347, BLUE = 0x1f3fa8, GOLD = 0xe0a020, PINK = 0xd0338a;
 const GATE = { wide: RAIL * 2, lanes: [-0.75, 0.75], from: 1.55, to: 3.05 };
@@ -505,6 +505,51 @@ test('the guide has ribs or dots, warns where it turns and ends, and gets flat o
   for (const pattern of ['ribs', 'dots']) assert.ok(sets[pattern][1] < sets[pattern][0] / 2, `${pattern}: ${sets[pattern][1]} more triangles on weak devices against ${sets[pattern][0]}`);
   assert.equal(sets.ribs[4], 0, 'weak devices get ribs');
   console.log(`guide at KG05, more triangles: ribs ${sets.ribs[0]}, dots ${sets.dots[0]}, plain ${sets.plain[0]}; on weak devices ${sets.ribs[1]}, ${sets.dots[1]}, ${sets.plain[1]}`);
+});
+
+test('with slant the guide path cuts corners at a slant and still goes through nothing', () => {
+  let slanted = 0;
+  for (const code of HALLS) {
+    const { s, room } = furnished(code), straight = finish(guidePaths(s, room, GUIDE)), { ways, slants, goals } = finish(guidePaths(s, room, { ...GUIDE, slant: true }));
+    assert.equal(straight.slants.length, 0, `${code}: a slant without being asked for`);
+    slanted += slants.length;
+    const length = (list) => list.reduce((sum, w) => sum + w.slice(1).reduce((n, p, i) => n + Math.hypot(p[0] - w[i][0], p[1] - w[i][1]), 0), 0);
+    assert.equal(ways.length, straight.ways.length);
+    assert.ok(length(ways) <= length(straight.ways) + 1e-6, `${code}: the slant is longer`);
+    for (const goal of goals) assert.ok(ways.some((w) => near(w.at(-1), goal.end)), `${code}: no path to ${goal.end}`);
+    // Points along each leg: the 0.4 m strip keeps out of everything that stops people.
+    const solid = [...blocks(s, room, { stairs: false }), ...bodies(s)];
+    for (const w of ways) {
+      for (let i = 1; i < w.length; i++) {
+        for (let k = 0; k <= 200; k++) {
+          const [u, v] = [0, 1].map((j) => w[i - 1][j] + ((w[i][j] - w[i - 1][j]) * k) / 200);
+          assert.ok(!solid.some(([a, c, d, e]) => u > a - 0.2 && u < c + 0.2 && v > d - 0.2 && v < e + 0.2), `${code}: the slant goes through something at ${[u, v]}`);
+        }
+      }
+    }
+  }
+  assert.ok(slanted > 0, 'nothing runs at a slant anywhere');
+  for (const pattern of ['ribs', 'dots']) {
+    const a = furnished('KG05', { guide: { pattern, slant: true } }), weak = furnished('KG05', { guide: { pattern, slant: true }, plain: true });
+    assert.ok(count(a.s) > count(weak.s), pattern);
+    for (const [u, y, v] of cornersOf(a.s, GUIDE.color)) assert.ok(u >= a.room.x0 && u <= a.room.x1 && v >= a.room.z0 && v <= a.room.z1 && y - a.s.L.hall.y > 0.005 && y - a.s.L.hall.y < 0.05);
+  }
+});
+
+test('a floor with inlays has squares or diamonds in a grid, inside the hall, and weak devices get fewer', () => {
+  const FACTS = { x0: -21, x1: 21, z0: -9, z1: 9 }, look = { color: 0x0a1b2c, inlay: 0x0a1b2d };
+  const marks = (t) => { const c = t.b.paint; let n = 0; for (let i = 0; i < c.length; i += 4) if (c[i] === 0x0a && c[i + 1] === 0x1b && c[i + 2] === 0x2d) n++; return n / 4; };
+  for (const shape of ['diamond', 'square']) {
+    const t = run((q) => inlays({ ...look, shape })(q, FACTS)), weak = run((q) => inlays({ ...look, shape })(q, FACTS), true);
+    assert.ok(painted(t, 0x0a1b2c) && marks(t) === 17 * 7, `${shape}: ${marks(t)} inlays`);
+    assert.ok(marks(weak) > 0 && marks(weak) < marks(t) / 2, `${shape}: ${marks(weak)} on weak devices`);
+    for (const [x, y, z] of points(t)) assert.ok(x >= -21 && x <= 21 && z >= -9 && z <= 9 && y >= -0.02 - 1e-9 && y <= 0.015, `${shape}: ${[x, y, z]}`);
+  }
+  assert.notEqual(key(run((q) => inlays(look)(q, FACTS))), key(run((q) => inlays({ ...look, shape: 'square' })(q, FACTS))));
+  assert.ok(marks(run((q) => inlays({ ...look, every: 4.8 })(q, FACTS))) < 17 * 7);
+  assert.throws(() => run((q) => inlays({ shape: 'nothing' })(q, FACTS)), /no kind of inlay/);
+  const usual = count(built('KG05', undefined, { inside: {} })), mine = count(built('KG05', undefined, { inside: { floor: inlays() } }));
+  assert.ok(mine > usual && mine < usual + 1000, `${mine} against ${usual}`);
 });
 
 test('columns stand in the hall where nothing is in the way, each stops people, and 1.3 m stay free to pass', () => {
