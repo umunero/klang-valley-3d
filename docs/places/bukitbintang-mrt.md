@@ -248,6 +248,11 @@ people still come closer. Where something really stands before them it leads asl
 480 walks that sway by some 13 degrees it went back 104 times instead of 1,374. The red ropes outside the gates and the block with the ticket machines at the Lot 10 end were not known to
 the guide, and on the way to Pintu E it led through the ropes: now they are (`ROPES` and `MACHINES` in `plan.js`).
 
+**And it leads around the handrails of the escalators in time**, since 27 December 2026. Before, it pointed on past them until people stood in the upper end of an escalator that comes up, and
+there it turned round. Now it leads around at once what stands less than 9 m ahead (`AHEAD` and `blocked()` in the same file), and keeps to the side it has chosen. In 480 swaying walks, in and out
+through all five Pintu, it turns back by more than 30 degrees 9 times instead of 122. For that it swings aside about once more in a walk. What is left: on the escalators up from platform 2,
+for people who want Pintu C (2 times, up to 161 degrees), on platform 2 from door 12 (4 times, up to 172) and on platform 1 (3 times, up to 40).
+
 **First to a ticket machine.** Whoever has no ticket yet is led to the nearest of the eight machines on their side of the gates, and only then through the gates. On a practice trip the pictures of
 the lesson come up right there, and at the gates (`lesson` in the plan of the way, read by `Hall.told()` in [hall.js](../../src/stations/hall.js)). No way to somewhere else leads past a machine.
 

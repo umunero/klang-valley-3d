@@ -43,26 +43,26 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - With it came a question: "but the size, is the avatar very tall?" He is 1.69 m now, not 1.77 m. Then the owner said: **"no i think the ratio on the station should be bigger than a human"**.
 >   So everything is 1.2 times as big beside the avatar now, in the whole game. The metres of the station stay, he and the camera behind him are smaller:
 >   [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner saw pictures of the old size, of 1.2 and of 1.4, and **chose 1.2**. It is on the private page since 27 December, 11:51.
-> - **Everything lies together in it:** the parts from all three devices (`bukitbintang-mrt`), the repairs above, the ticket machines before the gates (pull request 66), the guide (63) and the
->   look of the monorail and the old Ampang stations (62, 59). The arrow stops at the machines of the new hall, too. All 1,611 tests pass, the build is good.
-> - **Not in it, the owner decides:** at the handrails of the escalators the arrow points on until people stand in the end of the escalator, and then it turns round. That is mended on the
->   branch `job-6-pzfal5` (`3ba5600`), see the last comment in issue 61.
+> - **Everything lies together in it:** the parts from all three devices (`bukitbintang-mrt`), the repairs above, the ticket machines before the gates (pull request 66), the guide (63), the
+>   look of the monorail and the old Ampang stations (62, 59) and the open stairs at Cochrane and Tun Razak Exchange (60). The arrow stops at the machines of the new hall, too. All 1,618 tests
+>   pass, the build is good.
+> - **"Add the arrow"**, the owner said on 27 December: the arrow leads around the handrails of the escalators in time now. Taken over from the branch `job-6-pzfal5`, only the guide and its test.
+>   That branch has the tools for rooms below ground (`scripts/rooms/`) and their notes, too: they are not in `main`, and the owner was not asked about them yet.
 > - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in
 >   `docs/places/bukitbintang-mrt.md`.
 > - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.
 > - **Which station comes next, the owner says.** Until then Maluri, Dang Wangi and Bandar Tasik Selatan rest, as they are pushed, and the lists "The Mac" and "The PC" below, too.
 
-Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 12:15.
+Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 12:50.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
 **In `main`**, after the owner's yes: the pull requests 5 to 26, the branch `walks`, the repairs of the walks (51), and since 25 December, 23:46, the quicker trains (54) and the boards that
 stairs had hidden (56). Since 26 December the ticket machines before the gates (66), and since 27 December the guide (63), the look of the
-monorail stations (62), the old Ampang stations (59) and the MRT station Bukit Bintang (69).
+monorail stations (62), the old Ampang stations (59), the stairs without a black floor over them (60) and the MRT station Bukit Bintang (69).
 
-**Finished, and waiting for the owner's yes:** [60](https://github.com/umunero/klang-valley-3d/pull/60) the black floor over the stairs, [67](https://github.com/umunero/klang-valley-3d/pull/67) water
-that stops the walker, [68](https://github.com/umunero/klang-valley-3d/pull/68) an old Perodua Kancil. 68 fits with 69 as it is. 60 clashes with it in `tests/wells.test.js`, 67 in `src/world/solids.js` and
-`docs/STATUS.md`: whichever goes in second has to be joined by hand.
+**Finished, and waiting for the owner's yes:** [67](https://github.com/umunero/klang-valley-3d/pull/67) water that stops the walker, [68](https://github.com/umunero/klang-valley-3d/pull/68) an old Perodua
+Kancil. 68 fits with 69 as it is. 67 clashes with it in `src/world/solids.js` and `docs/STATUS.md`: whichever goes in second has to be joined by hand.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
