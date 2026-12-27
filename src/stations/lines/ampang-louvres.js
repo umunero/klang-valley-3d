@@ -25,7 +25,9 @@ function* house(t, o) {
   const g = Math.min(ground(u0, front), ground(u1, front), ground(u0, back), ground(u1, back)), top = g + EAVE;
   const bays = Math.round((u1 - u0) / 4), wide = (u1 - u0) / bays;
 
-  b.use(WHITE, KIND.panel, STREET).box(u0, u1, g - 0.2, top, front, back, 'xXzZ');
+  // On weak devices the side away from the sun comes out dark grey: there the white walls get a little light of their own.
+  const pale = plain ? { night: 0.5, lit: 0.3 } : STREET;
+  b.use(WHITE, KIND.panel, pale).box(u0, u1, g - 0.2, top, front, back, 'xXzZ');
   // Both long sides: banks of louvres upstairs (the platform sees one of them), doors and shop windows below.
   for (const [v, out] of [[front, -1], [back, 1]]) {
     const pane = (x0, x1, y0, y1, d) => {
@@ -34,7 +36,7 @@ function* house(t, o) {
     };
     for (let i = 0; i < bays; i++) {
       const x = u0 + i * wide;
-      b.use(LOUVRE, KIND.louver, STREET);
+      b.use(LOUVRE, KIND.louver, pale);
       pane(x + 0.45, x + wide - 0.45, g + BAND + 0.9, top - 0.45, 0.02);
       if (out > 0) continue;
       b.use(DARK, KIND.glass, { night: 0.2, glow: 0.05 });
@@ -71,9 +73,9 @@ function* house(t, o) {
 
   // The tall box of the stairs at the end by the gates, with a tall bank of louvres and a flat cap.
   const s0 = u1 - 4.2, s1 = u1 + 0.1, sf = front - 0.55, sb = back - 0.05;
-  b.use(WHITE, KIND.panel, STREET).box(s0, s1, g, g + BOX, sf, sb, 'xXzZ');
+  b.use(WHITE, KIND.panel, pale).box(s0, s1, g, g + BOX, sf, sb, 'xXzZ');
   b.use(SHINY, KIND.steel, STREET).box(s0 - 0.25, s1 + 0.25, g + BOX, g + BOX + 0.2, sf - 0.25, sb, 'xXyYzZ');
-  b.use(LOUVRE, KIND.louver, STREET).face([[s1 - 1.1, g + BAND + 0.9, sf - 0.02], [s0 + 1.1, g + BAND + 0.9, sf - 0.02], [s0 + 1.1, g + BOX - 0.6, sf - 0.02], [s1 - 1.1, g + BOX - 0.6, sf - 0.02]]);
+  b.use(LOUVRE, KIND.louver, pale).face([[s1 - 1.1, g + BAND + 0.9, sf - 0.02], [s0 + 1.1, g + BAND + 0.9, sf - 0.02], [s0 + 1.1, g + BOX - 0.6, sf - 0.02], [s1 - 1.1, g + BOX - 0.6, sf - 0.02]]);
   b.use(DARK, KIND.glass, { night: 0.2, glow: 0.08 }).face([[s1 - 0.9, g + 0.1, sf - 0.02], [s0 + 0.9, g + 0.1, sf - 0.02], [s0 + 0.9, g + 2.6, sf - 0.02], [s1 - 0.9, g + 2.6, sf - 0.02]]);
   // Its name, over the door.
   const mid = (s0 + s1) / 2;
