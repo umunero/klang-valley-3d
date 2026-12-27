@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DISTANCES, asBig, close, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents, noGaps,
-  noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  DISTANCES, asBig, close, dot, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
+  noGaps, noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 const SIZE = { length: 4.36, width: 1.69, height: 1.385, strips: [0, 0, 0.0125] }; // the strips on the doors have the colour of the car
@@ -197,20 +197,24 @@ test('the shape is sound: no broken numbers, and every triangle looks where its 
 
 test('the light runs on from the bonnet and the boot over the sides, without a crease', () => lightRunsOn('wira'));
 
-test('the light changes evenly along the front wing, from the door to the lamp', () => {
+test('the light changes evenly along the wings, without a step or a wedge above the wheels', () => {
   const steps = [];
-  let looked = 0;
-  // How far up the paint looks there, in degrees
-  const up = (x, y) => {
+  // Which way the paint looks there
+  const way = (x, y) => {
     const hit = first(look('wira', 0), [x, y, 6], [0, 0, -1]);
-    return hit?.what === 'body' ? (Math.asin(lit(hit)[1]) * 180) / Math.PI : NaN;
+    return hit?.what === 'body' ? lit(hit) : null;
   };
-  for (let y = 0.66; y < 0.745; y += 0.01) for (let x = 0.95; x < 1.5; x += 0.01) {
-    const turn = Math.abs(up(x + 0.05, y) - up(x, y));
-    if (turn >= 0) looked++;
-    if (turn > 7) steps.push(`${turn.toFixed(0)} degrees on 5 cm at ${x.toFixed(2)} ${y.toFixed(2)}`);
+  for (const [wing, from, to, low, high] of [['front', 0.95, 1.5, 0.66, 0.745], ['rear', -1.8, -1.3, 0.6, 0.86]]) {
+    let looked = 0;
+    for (let y = low; y < high; y += 0.01) for (let x = from; x < to; x += 0.01) {
+      const [a, b] = [way(x, y), way(x + 0.05, y)];
+      if (!a || !b) continue;
+      looked++;
+      const turn = (Math.acos(Math.min(1, dot(a, b))) * 180) / Math.PI;
+      if (turn > 6.5) steps.push(`${wing}: ${turn.toFixed(1)} degrees on 5 cm at ${x.toFixed(2)} ${y.toFixed(2)}`);
+    }
+    assert.ok(looked > 400, `${wing}: ${looked} places`);
   }
-  assert.ok(looked > 300, `${looked} places`);
   assert.deepEqual(steps, []);
 });
 
