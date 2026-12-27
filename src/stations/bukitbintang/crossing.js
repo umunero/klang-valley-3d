@@ -3,8 +3,8 @@
 
 import { KIND } from '../../world/build.js';
 import { UP, flat, front, mix } from '../../world/fronts.js';
-import { clad, nameOn, standing } from '../parts.js';
-import { outside, round, screen } from './helpers.js';
+import { nameOn, standing } from '../parts.js';
+import { cladding as clad, outside, round, screen } from './helpers.js';
 
 // The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
 // Names must be different from all other boards and pictures, so begin them with the name of the place.
