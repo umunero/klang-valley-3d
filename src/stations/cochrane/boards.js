@@ -3,9 +3,13 @@
 
 const NIGHT = '#15181d', WHITE = '#f1f1ee', GREEN = '#1c9b4a';
 
-const words = (g, text, x, y, size, color, align = 'left', weight = 600) => {
+// wide: so much place there is. A longer text gets smaller letters.
+const words = (g, text, x, y, size, color, align = 'left', weight = 600, wide = Infinity) => {
+  const font = (px) => { g.font = `${weight} ${px}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`; };
   g.fillStyle = color;
-  g.font = `${weight} ${size}px "Segoe UI", "Helvetica Neue", Arial, sans-serif`;
+  font(size);
+  const long = g.measureText(text).width;
+  if (long > wide) font((size * wide) / long);
   g.textAlign = align;
   g.textBaseline = 'middle';
   g.fillText(text, x, y);
@@ -22,8 +26,8 @@ const platformsOf = (high) => ({ w: 600, h: high, paint(g, w, h) {
     const y = h * (0.27 + i * 0.4);
     g.fillStyle = GREEN;
     g.fillRect(w * 0.04, y - h * 0.16, w * 0.92, h * 0.32);
-    words(g, `Platform ${n}`, w * 0.08, y, h * 0.17, '#ffffff', 'left', 700);
-    words(g, to, w * 0.4, y, h * 0.17, '#ffffff', 'left', 700);
+    words(g, `Platform ${n}`, w * 0.08, y, h * 0.17, '#ffffff', 'left', 700, w * 0.26);
+    words(g, to, w * 0.38, y, h * 0.17, '#ffffff', 'left', 700, w * 0.46);
     g.strokeStyle = '#ffffff';
     g.lineWidth = h * 0.035;
     const x = w * 0.9;

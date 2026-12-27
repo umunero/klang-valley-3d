@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, toWorld } from '../shared/station.js';
+import { boxOf } from '../src/stations/hall/lines.js';
 import { inside, lesson, stepAt } from '../src/transit/lesson.js';
 import { platformNo } from '../src/transit/passage.js';
 import { behind } from './behind.js';
@@ -35,7 +36,7 @@ export function walkTests(lower, upper, { trips, numbers, metres: [short, far], 
 
   // Every row of ticket gates, as a line on its floor. of: the station they belong to
   const row = (of, st, p, q, y) => ({ of, p: toWorld(st, ...p), q: toWorld(st, ...q), y }), rows = [
-    ...plan.hall.gates.map(({ u, v0, v1 }) => row(low, low, [u, v0], [u, v1], plan.mid)),
+    ...plan.hall.gates.map(boxOf).map(([u0, u1, v0, v1]) => row(low, low, [u0, v0], [u1, v1], plan.mid)),
     ...plan.legs.filter((l) => l.gates !== undefined).map((l) => row(high, l.frame, [l.gates, -l.half], [l.gates, l.half], l.y)),
   ];
   const side = ([ax, az], [bx, bz], [x, z]) => Math.sign((bx - ax) * (z - az) - (bz - az) * (x - ax));

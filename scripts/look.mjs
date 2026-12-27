@@ -2,11 +2,15 @@
 //
 //   npm run look -- scripts/views/bukitbintang.json          all pictures of this list
 //   npm run look -- scripts/views/bukitbintang.json pintu    only those with "pintu" in the name
-//   … --out=check-results/before.jpg --level=lowest --hour=23 --size=900x560 --columns=2
+//   … --out=check-results/before.jpg --level=lowest --hour=23 --size=900x560 --columns=2 --edges=rough
 //
 // A list names the station and the places: { "code": "KG18A", "views": [["name", floor, u, v, to u, to v, height], …] }.
 // Somebody stands at u (along the platforms) and v (across them) on the floor that lies so many metres over the lower rails, and looks
-// at a point over the same floor. For every picture it says in which room that is, and what the graphics chip has to do.
+// at a point over the same floor. Raised stations and the ways on foot between two stations work too: there floors can lie below the rails.
+// For every picture it says in which room that is, and what the graphics chip has to do.
+//
+// Where the processor draws (in the cloud), a wall can come through another wall in front of it, as a thin line of dots at its edge. That is a fault of
+// the program that draws there, when it smooths the edges. It is not in the game: with --edges=rough the line is gone.
 
 import fs from 'node:fs';
 import path from 'node:path';
@@ -24,12 +28,13 @@ const views = all.map(([name, ...at], i) => [`${i + 1} ${name}`, ...at]).filter(
 const [w, h] = (options.size ?? '620x388').split('x').map(Number), out = options.out ?? 'check-results/look.jpg';
 
 // Runs in the page.
-async function begin({ code, hour }) {
-  const { game } = window, { input, stations, tracks, landmarks, world } = game;
+async function begin({ code, hour, rough }) {
+  const { game } = window, { input, stations, tracks, landmarks, world, picture } = game;
   game.ui.intro.begin();
   game.still = true; // from here on nothing moves by itself
   Object.assign(game.pace, { draw: 0, work: 0 }); // as sharp and as complete as this level can be, however slow this computer is
   game.adapt();
+  if (rough) picture.set({ samples: 0, glow: picture.glow, corners: picture.corners });
   game.time = hour * 60;
   input.free = true;
   input.move = () => ({ x: 0, y: 0 });
@@ -52,9 +57,10 @@ async function take({ code, view: [name, up, u, v, tu, tv, th = 1.6], quality })
   const s = stations.list.find((x) => Object.values(x.st.codes).includes(code)), { st } = s;
   const place = (a, b) => [st.x + st.tx * a - st.tz * b, st.z + st.tz * a + st.tx * b];
   const y = st.y + up, [x, z] = place(u, v), [tx, tz] = place(tu, tv);
-  world.underground = true;
-  travel.room = s;
-  travel.inside = 1;
+  const below = s.kind === 'under'; // a raised station stands in the city, with the city round it
+  world.underground = below;
+  travel.room = below ? s : null;
+  travel.inside = below ? 1 : 0;
   player.place(x, y, z, Math.atan2(tz - z, tx - x));
   for (let k = 0; k < 24; k++) {
     const dx = tx - player.x, dz = tz - player.z;
@@ -94,7 +100,7 @@ async function sheet({ pictures, columns, w, h }) {
 const from = Date.now(), seconds = () => ((Date.now() - from) / 1000).toFixed(0);
 const page = await openGame({ level: options.level, w, h });
 try {
-  await page.run(begin, { code, hour: +(options.hour ?? 11) });
+  await page.run(begin, { code, hour: +(options.hour ?? 11), rough: options.edges === 'rough' });
   console.log(`The station is ready after ${seconds()} s${page.software ? ', drawn by the processor' : ''}.`);
   const pictures = [];
   for (const view of views) {

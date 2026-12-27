@@ -71,6 +71,7 @@ Entrance B, the slanted panels of Sunway Velocity Mall.
 - The upper concourse (B1) of Cochrane under the pyramid, the inside of MyTOWN, IKEA and Sunway Velocity Mall.
 - The backs of the signs over the ways down are plain dark (the hall draws a board on one side only).
 - The covered bridge to Sunway Velocity is the generic city's; not checked whether people can climb it.
+- Cochrane, seen on 27 December 2026: the back of the green board at the gates says "Platform Platform" with an arrow down. Who comes from the trains reads it, and there the way out begins (`wayOutBack` in `src/stations/cochrane/boards.js`). What the real one says is not known.
 
 ## Needed from the shared code (`src/transit/`)
 1. The circle of a station `s.r` should cover all rooms of the hall plan where it is made (`src/transit/stations.js`, lines 63 to 100).
