@@ -387,7 +387,7 @@ export class Stations {
     if (s.style === 'KT' || (!under && !['KG', 'PY'].includes(s.style))) return;
     const { leaf } = roomOf(s) ?? {}, color = (under ? roomOf(s)?.screens : s.own?.file.platform?.doors)?.leaf; // of the frames of the doors
     const usual = under ? this.leaves.full : this.leaves.half;
-    const shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : color === undefined ? usual : (s.own.painted ??= leafShape(under ? 2.25 : 1.32, color));
+    const shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : color === undefined ? usual : (under ? (s.own.paintedBelow ??= leafShape(2.25, color)) : (s.own.painted ??= leafShape(1.32, color)));
     s.gates = s.edges.filter((e) => e.stops.length).map((e) => {
       const n = e.doors.length;
       const rows = new Float32Array(n * 4);
@@ -1531,8 +1531,8 @@ function side(t, x0, x1, y0, y1, z, at = (x, q) => [x, q]) {
 }
 
 // Glass screens along the platform edge between two places, leaving the doorways open. look: the colour of their frames, and
-// what hangs on the glass between the doors: names of boards, or true for the adverts of the game. rail: the bar on top and the
-// one below, if they differ from the posts.
+// what hangs on the glass between the doors: names of boards, or true for the adverts of the game. rail: the bar on top, if it differs
+// from the rest.
 function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, rail = frame, ads = null } = {}) {
   const { b, g } = t;
   const W = 0.98; // half of a doorway
@@ -1547,9 +1547,10 @@ function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, 
   for (const [x, c] of parts) {
     const za = f(x) - side * 0.1, zb = f(c) - side * 0.1;
     b.use(frame, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
-    for (const [q, z] of [[x + 0.06, za], [c - 0.06, zb]]) b.box(q - 0.06, q + 0.06, y, y + high, z - 0.07, z + 0.07, 'xXYzZ');
+    for (const [q, z] of [[x + 0.06, za], [c - 0.06, zb]]) b.box(q - 0.06, q + 0.06, y, y + high - (rail === frame ? 0 : 0.006), z - 0.07, z + 0.07, 'xXYzZ'); // two colours in one plane would flicker
     b.use(rail, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
     b.beam([x, y + high - 0.05, za], [c, y + high - 0.05, zb], 0.12, 0.1);
+    b.use(frame, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
     b.beam([x, y + 0.12, za], [c, y + 0.12, zb], 0.12, 0.24);
     g.use(C.glass, KIND.glass, { glow: 0.03, lit: t.lit ?? 0 }).face([[x, y + 0.24, za], [c, y + 0.24, zb], [c, y + high - 0.1, zb], [x, y + high - 0.1, za]]);
     if (ads) adverts(t, ads, x + 0.14, c - 0.14, (q) => za + ((zb - za) * (q - x)) / (c - x) - side * 0.03, side, y + 0.3, high - 0.46);
