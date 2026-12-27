@@ -61,7 +61,10 @@ export class Stations {
     this.bright = signMaterial(this.display.map, 1.25); // for the screens that a station has of its own
     this.leaves = { full: leafShape(2.25), half: leafShape(1.32) };
     this.passages = passages(network.stations); // ways on foot between two stations, see passage.js
+    this.stops = new Map(network.stations.map((st) => [st, []])); // of each station, line by line
+    for (const l of network.lines) for (const q of l.stops.flat()) this.stops.get(q.station).push(q);
     this.list = network.stations.map((st) => this.prepare(st));
+    this.insides = []; // those of them whose inside is there, in the same order: a few of many, and every picture asks for them again and again
     this.streets = new Streets(this);
     this.late = new Late(this); // the places that are loaded when they are needed
   }
@@ -78,7 +81,7 @@ export class Stations {
     // Which trains stop at which platform edge. side -1 is the edge at a, 1 the edge at b.
     s.edges = L.platforms.flatMap((p, i) => [-1, 1].map((side, k) => ({ p, platform: i, side, track: p.edges[k] })))
       .filter((e) => e.track >= 0)
-      .map((e) => ({ ...e, y: st.stacked ? st.ys[e.platform] : st.y, stops: this.network.lines.flatMap((l) => l.stops.flat()).filter((q) => q.station === st && q.track === e.track) }));
+      .map((e) => ({ ...e, y: st.stacked ? st.ys[e.platform] : st.y, stops: this.stops.get(st).filter((q) => q.track === e.track) }));
     for (const e of s.edges) {
       e.doors = e.stops.length ? doorsOf(e.stops[0].line) : [];
       for (const q of e.stops) q.edge = e;
@@ -205,7 +208,10 @@ export class Stations {
   begin(s, part) {
     const made = (s[part] = { objects: [], entries: [], ready: false });
     const work = part === 'outer' ? this.outside(s) : this.inside(s);
-    this.job = made.job = this.world.chores.add(work, { rank: part === 'inner' ? 0 : 1, done: () => (made.ready = true) });
+    this.job = made.job = this.world.chores.add(work, { rank: part === 'inner' ? 0 : 1, done: () => {
+      made.ready = true;
+      if (part === 'inner' && !this.insides.includes(s)) this.insides = this.list.filter((q) => q === s || this.insides.includes(q));
+    } });
   }
 
   // Makes sure everything of a station is there, right now.
@@ -228,7 +234,10 @@ export class Stations {
     s[part].material?.dispose();
     s[part].boards?.map.dispose();
     s[part].boards?.dispose();
-    if (part === 'inner') s.gates = null;
+    if (part === 'inner') {
+      s.gates = null;
+      this.insides = this.insides.filter((q) => q !== s);
+    }
     s[part] = null;
   }
 
@@ -454,7 +463,7 @@ export class Stations {
   // at: the station somebody is in, if any, y: how high they are, hours: the time of day.
   tick(dt, trains, at, y = 0, hours = 12) {
     let here = null, near = Infinity;
-    for (const s of this.list) {
+    for (const s of this.insides) {
       if (!s.inner?.ready) continue;
       // At KL Sentral one station is above the other.
       const d = s === at ? -Infinity : s.away + Math.abs(s.st.y - y) * 3;
@@ -487,7 +496,7 @@ export class Stations {
   // Boards that hang between the camera and the player get out of the way. eye: where the camera is, or null when it
   // is not behind the player: in a train, or when they look through their own eyes.
   aside(dt, eye, { x, y, z }) {
-    for (const s of this.list) {
+    for (const s of this.insides) {
       // Some boards of a way on foot hang far from the station they belong to.
       if (!s.inner?.ready || (s.away > 40 && !(this.walk && s.passage === this.walk))) continue;
       for (const { userData: { hanging } } of s.inner.objects) {
@@ -500,7 +509,7 @@ export class Stations {
   // Where in a station somebody is: the platform, its coordinates and the edges with trains, or the ticket hall. The stairs
   // between the two belong to the hall.
   locate(x, y, z) {
-    for (const s of this.list) {
+    for (const s of this.insides) {
       if (!s.inner?.ready || s.away > 0) continue;
       const { st, L } = s;
       const dx = x - st.x, dz = z - st.z;
@@ -691,7 +700,7 @@ export class Stations {
 
   // What the camera behind somebody has to know about the rooms of a station around them, or null where there are none.
   view(x, y, z) {
-    for (const s of this.list) {
+    for (const s of this.insides) {
       if (!s.inner?.ready || s.away > 0) continue;
       const part = s.rooms.part(x, y, z);
       if (part) return s.rooms.from(part, x, z);

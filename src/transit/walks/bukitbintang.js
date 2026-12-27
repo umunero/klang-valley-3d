@@ -32,6 +32,9 @@ const beside = ([u, v], [a, b], [c, d]) => {
 };
 // How close the straight way from p to q comes to a wall from a to b
 const apart = (p, q, a, b) => (cross(p, q, a) * cross(p, q, b) < 0 && cross(a, b, p) * cross(a, b, q) < 0 ? 0 : Math.min(beside(p, a, b), beside(q, a, b), beside(a, p, q), beside(b, p, q)));
+// Is it more than `more` away from that wall, already by where both begin and end? That is quick, and true for most walls.
+const aside = (p, q, a, b, more, k) => Math.min(p[k], q[k]) - Math.max(a[k], b[k]) > more || Math.min(a[k], b[k]) - Math.max(p[k], q[k]) > more;
+const keeps = (p, q, a, b, more) => aside(p, q, a, b, more, 0) || aside(p, q, a, b, more, 1) || apart(p, q, a, b) > more;
 
 // The middles of the lanes of a row of gates. Where the plan says which of them are open it is these.
 const lanesOf = (gate) => gate.aisles ?? gateRow(gate).lanes;
@@ -170,7 +173,7 @@ function build([st]) {
   const free = hall.filter((id) => stands(place(id))), spots = free.map(place);
   for (const id of hall) if (!free.includes(id)) delete points[id];
   const known = links.filter((row) => row.every((id) => points[id])); // a lane behind which a column stands is none
-  for (const [i, k] of views(spots, boxes)) if (Math.hypot(spots[i][0] - spots[k][0], spots[i][1] - spots[k][1]) < FAR && walls.every(([a, b]) => apart(spots[i], spots[k], a, b) > BODY)) {
+  for (const [i, k] of views(spots, boxes)) if (Math.hypot(spots[i][0] - spots[k][0], spots[i][1] - spots[k][1]) < FAR && walls.every(([a, b]) => keeps(spots[i], spots[k], a, b, BODY))) {
     // To a machine, but no further from there: else a way to somewhere else would lead past it.
     const pair = [free[i], free[k]], at = pair.filter((id) => goals.shop.includes(id));
     if (!at.length) known.push(pair);

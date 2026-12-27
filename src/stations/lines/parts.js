@@ -827,7 +827,10 @@ export function blocks(s, room, { stairs = true } = {}) {
   return out;
 }
 
-const inside = (boxes, u, v, more = 0) => boxes.some(([u0, u1, v0, v1]) => u > u0 - more + 1e-6 && u < u1 + more - 1e-6 && v > v0 - more + 1e-6 && v < v1 + more - 1e-6);
+function inside(boxes, u, v, more = 0) {
+  for (const q of boxes) if (u > q[0] - more + 1e-6 && u < q[1] + more - 1e-6 && v > q[2] - more + 1e-6 && v < q[3] + more - 1e-6) return true;
+  return false;
+}
 
 // together(...pieces) joins several pieces of one part (for `inside.more`, which a look has only once) into one. Put the columns first:
 // the guide goes around what stands before it.
@@ -979,7 +982,12 @@ function router(area, boxes, from, places, turn = 1.2) {
   const X = lines([a0, a1, from[0], ...places.map((p) => p[0]), ...boxes.flatMap((q) => [q[0], q[1]])], a0, a1);
   const Z = lines([c0, c1, from[1], ...places.map((p) => p[1]), ...boxes.flatMap((q) => [q[2], q[3]])], c0, c1);
   const free = X.map((x) => Z.map((z) => !inside(boxes, x, z)));
-  const open = (i, j, k, l) => free[i][j] && free[k][l] && !inside(boxes, (X[i] + X[k]) / 2, (Z[j] + Z[l]) / 2);
+  const gaps = new Int8Array(X.length * Z.length * 2); // between a place and the next one along u, and along v: 1 open, -1 not, 0 not asked yet
+  const open = (i, j, k, l) => {
+    if (!free[i][j] || !free[k][l]) return false;
+    const gap = (Math.min(i, k) * Z.length + Math.min(j, l)) * 2 + (i === k ? 1 : 0);
+    return (gaps[gap] ||= inside(boxes, (X[i] + X[k]) / 2, (Z[j] + Z[l]) / 2) ? -1 : 1) > 0;
+  };
   const at = (p) => [X.findIndex((x) => near(x, p[0])), Z.findIndex((z) => near(z, p[1]))];
   const [i0, j0] = at(from);
   if (i0 < 0 || j0 < 0 || !free[i0][j0]) return () => null;

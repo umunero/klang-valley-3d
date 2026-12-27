@@ -114,7 +114,8 @@ const within = ([u0, u1, v0, v1], [u, v], more) => u > u0 - more && u < u1 + mor
 // Does the straight way from p to q keep clear of a box? more: by how much.
 function clear(box, p, q, more) {
   let from = 0, to = 1;
-  for (const k of [0, 1]) {
+  for (let k = 0; k < 2; k++) if (Math.max(p[k], q[k]) <= box[2 * k] - more || Math.min(p[k], q[k]) >= box[2 * k + 1] + more) return true; // all of it on one side
+  for (let k = 0; k < 2; k++) {
     const low = box[2 * k] - more, high = box[2 * k + 1] + more, d = q[k] - p[k];
     if (Math.abs(d) < 1e-9) {
       if (p[k] <= low || p[k] >= high) return true;

@@ -165,10 +165,11 @@ export class Travel {
     const { player, stations } = game;
     for (const s of stations.list) {
       if (s.kind !== 'under' || s.away > 0) continue;
-      for (const [i, e] of s.exits.entries()) {
-        const d = Math.hypot(player.x - e.x, player.z - e.z);
-        if (d > 5) continue;
-        if (player.y < e.y - 1.7 && d < 5) return this.goDown(s, i);
+      for (let i = 0; i < s.exits.length; i++) {
+        const e = s.exits[i];
+        if (player.y >= e.y - 1.7) continue;
+        const dx = player.x - e.x, dz = player.z - e.z;
+        if (dx * dx + dz * dz < 25) return this.goDown(s, i);
       }
     }
   }
