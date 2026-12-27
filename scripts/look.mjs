@@ -49,6 +49,8 @@ async function begin({ code, hour, rough }) {
     }
     await new Promise((r) => setTimeout(r, 0));
   }
+  // How much of the sky each map tile sees is worked out for one tile a picture. Without this the first pictures have black shade.
+  while (world.light?.todo.length) world.light.look(world.light.todo.shift());
   for (let i = 0; i < 40 && !s.own?.dress; i++) await new Promise((r) => setTimeout(r, 50));
   await s.own?.dress; // signs, mirrors and other things of its own come a little later
 }
