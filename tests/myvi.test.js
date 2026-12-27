@@ -125,6 +125,24 @@ test('the name of the car stands on the right of the tailgate only', () => {
   assert.deepEqual(letters(-1), []);
 });
 
+test('the round things in the lamps are round', () => {
+  // So far from their middle one sees the same all around. With six or eight corners it would not be so.
+  for (const [side, z, y, r, what] of [['front', 0.619, 0.7725, 0.0655, 'metal'], ['front', 0.619, 0.7725, 0.0432, 'head lamp'], ['front', 0.475, 0.727, 0.0255, 'amber'], ['back', 0.64, 0.965, 0.0255, 'amber']]) {
+    const seen = Array.from({ length: 72 }, (_, i) => (i / 36) * Math.PI).filter((t) => sees(look('myvi', 0), side, z + Math.cos(t) * r, y + Math.sin(t) * r) === what).length;
+    assert.equal(seen, 72, `${side} ${z} ${y}: ${what} on ${seen} of 72 places`);
+  }
+});
+
+test('two dark bars lie in the wide opening of the front bumper', () => {
+  const wrong = [], from = (z, y) => first(look('myvi', 0), [6, y, z], [-1, 0, 0]);
+  for (const z of [-0.47, -0.42, -0.2, 0.05, 0.3, 0.46]) for (const y of [0.358, 0.398]) {
+    // In front of the back of the opening, and behind the paint above it
+    const bar = from(z, y), [behind, paint] = [Math.min(from(z, y - 0.015).away, from(z, y + 0.015).away), from(z, 0.455).away].map((v) => (v - bar.away) * 1000);
+    if (!(bar.what === 'black' && behind > 20 && paint < -5)) wrong.push(`${z} ${y}: ${bar.what}, ${behind.toFixed(0)} mm in front of the back, ${paint.toFixed(0)} mm in front of the paint`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
 test('the strokes of the letter M meet in its name', () => {
   // From the end of its third stroke to the fourth one, just below their upper ends
   for (let z = 0.408; z < 0.4205; z += 0.001) assert.equal(sees(look('myvi', 0), 'back', z, 0.757), 'metal', `a gap at ${z.toFixed(3)}`);

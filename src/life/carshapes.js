@@ -2205,21 +2205,26 @@ function myviOutside(pen, { lod, near, on, row, rows, black, body }, { lay, plat
     lay(1, CHROME, [[0, 0.7355], [0.013, 0.738], [0.022, 0.7455], [0.013, 0.753], [0, 0.7555]], 0.018);
   } else lay(1, TRIM, [[0, 0.611], [0.3, 0.63], [0.385, 0.692], [0, middle]], out);
 
-  // The bumper: at both ends of the opening a clear fog lamp in a black frame
+  // The bumper: at both ends of the opening a clear fog lamp in a black frame, and in it two bars, 4 cm in front of its back
   const fog = [[0.48, 0.4437], [0.531, 0.4316], [0.566, 0.4115], [0.619, 0.3812], [0.642, 0.3399], [0.651, 0.3096], [0.487, 0.3116]], eye = ([z, y]) => [clamp01(0.34 + (z - 0.546) * 4.5), clamp01(0.5 + (y - 0.37) * 9)];
   if (near) {
     bent(1, TRIM, fog, [], [0.3278]);
     for (const part of cut([[0.492, 0.4325], [0.53, 0.4205], [0.56, 0.402], [0.607, 0.375], [0.628, 0.338], [0.636, 0.3215], [0.498, 0.3235]], (p) => p[1], 0.3278)) lay(1, HEAD, part, 0.008, part.map(eye));
+    for (const y of [0.353, 0.393]) for (const [a, b] of [[0, 0.1925], [0.1925, 0.478]]) {
+      lay(1, TRIM, block(a, b, y, y + 0.01), 0.04);
+      const [p, q] = [a, b].map((z) => [skinX(pen, MYVI, 1, z, y + 0.01) + 0.04, y + 0.01, z]);
+      black.add(TRIM, [p, add(p, [-0.025, 0, 0]), add(q, [-0.025, 0, 0]), q]);
+    }
   } else lay(1, HEAD, [fog[0], fog[3], fog[5], fog[6]], out, [fog[0], fog[3], fog[5], fog[6]].map(eye));
   plate(1, near ? 1.875 : 1.867, 0.502, 0.055, near ? -0.009 : 0);
   // In the head lamp a round reflector, and the indicator in the lower inner corner. The tail lamps are red above. Below, behind clear glass, the indicator and the reversing lamp
   if (near) {
-    disc(1, DULL, 0.619, 0.7725, 0.069, 8, 0.01);
-    disc(1, HEAD, 0.619, 0.7725, 0.046, 6, 0.014, 0.16);
-    disc(1, BLINK, 0.475, 0.727, 0.028, 6, 0.008);
-    disc(-1, RIM, 0.64, 0.965, 0.044, 8, 0.007);
-    disc(-1, BLINK, 0.64, 0.965, 0.028, 6, 0.011);
-    disc(-1, RIM, 0.644, 0.862, 0.045, 8, 0.007);
+    disc(1, DULL, 0.619, 0.7725, 0.069, 12, 0.01);
+    disc(1, HEAD, 0.619, 0.7725, 0.046, 10, 0.014, 0.16);
+    disc(1, BLINK, 0.475, 0.727, 0.028, 8, 0.008);
+    disc(-1, RIM, 0.64, 0.965, 0.044, 12, 0.007);
+    disc(-1, BLINK, 0.64, 0.965, 0.028, 8, 0.011);
+    disc(-1, RIM, 0.644, 0.862, 0.045, 12, 0.007);
   } else for (const [end, z, y, rad] of [[1, 0.475, 0.727, 0.03], [-1, 0.64, 0.965, 0.042]]) lay(end, BLINK, around(z, y, rad, 4), 0.012);
   bent(-1, REFLECTOR, [[0.494, 0.343], [0.655, 0.348], [0.645, 0.3695], [0.566, 0.379], [0.494, 0.385]], near ? [0.585] : [], [], near ? 0.006 : 0.012);
   plate(-1, near ? 1.803 : 1.8, 0.829, 0.055);
