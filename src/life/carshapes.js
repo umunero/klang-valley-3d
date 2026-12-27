@@ -85,7 +85,7 @@ export class Pen {
     return [q[0] + this.o[0], q[1] + this.o[1], q[2] + this.o[2]];
   }
 
-  // A flat piece. n: one direction or one per corner. uv: one pair per corner, else metres.
+  // A flat piece. n: one direction or one per corner. uv: one pair per corner, else metres. For paint the second one is the height: dust lies low down.
   face(mat, pts, n = null, uv = null) {
     const b = mat.see ? this.g : this.b;
     b.use(mat.hex, mat.kind, mat);
@@ -100,7 +100,7 @@ export class Pen {
     const coords = uv ?? pts.map((p) => {
       const f = Array.isArray(n?.[0]) ? n[0] : n ?? normalOf(pts);
       const ax = Math.abs(f[0]), ay = Math.abs(f[1]), az = Math.abs(f[2]);
-      return ay >= ax && ay >= az ? [p[0], p[2]] : ax >= az ? [p[2], p[1]] : [p[0], p[1]];
+      return ay >= ax && ay >= az ? [p[0], mat.kind === K.paint ? p[1] : p[2]] : ax >= az ? [p[2], p[1]] : [p[0], p[1]];
     });
     b.face(pts.map((p) => this.move(p)), normal, coords);
     return this;
@@ -238,8 +238,9 @@ function wheel(pen, lod, x, z, r, wide, side, front, spokes = 5, sides = 18) {
   if (lod === 2) {
     disc(TYRE, r * 1.04, half * 0.9, 1);
   } else if (lod === 1) {
-    band(TYRE, r * 0.63, half, r, half * 0.75);
-    band(TYRE, r, half * 0.75, r, -half);
+    disc(TYRE, r, -half, -1);
+    band(TYRE, r, -half, r, half * 0.75);
+    band(TYRE, r, half * 0.75, r * 0.63, half);
     disc(RIM, r * 0.63, half * 0.96, 1);
   } else {
     // The tyre: inner wall, shoulder, tread, shoulder, outer wall
@@ -891,6 +892,8 @@ const spread = (p) => p.reduce((n, _, i) => (i > 1 ? add(n, cross(sub(p[i - 1], 
 class Panels {
   constructor() {
     this.faces = [];
+    this.rail = []; // the edge of the ribbon where the sides begin, see between()
+    this.ends = new Map();
     this.gaps = []; // pairs of points: the lines between doors, lids and wings
     this.lines = new Map(); // which of them a corner lies on
   }
@@ -938,8 +941,21 @@ class Panels {
     }
   }
 
-  // Which way a corner looks. to: only pieces that look nearly there count.
+  // A cut of the side may end in the middle of an edge of the ribbon: the two corners of that edge, and how far on the way from one to the other.
+  between(p) {
+    const k = spot(p), { rail } = this;
+    if (!this.ends.has(k)) {
+      const i = rail.findIndex((b, j) => j && away(p, rail[j - 1], b) < 2e-4), [a, b] = [rail[i - 1], rail[i]].map((q) => (q && p[2] < 0 ? mirror(q) : q));
+      this.ends.set(k, i > 0 && spot(a) !== k && spot(b) !== k ? [a, b, Math.hypot(...sub(p, a)) / Math.hypot(...sub(b, a))] : null);
+    }
+    return this.ends.get(k);
+  }
+
+  // Which way a corner looks. to: only pieces that look nearly there count. In the middle of an edge of the ribbon it looks where the ribbon looks
+  // there, or one would see a crease.
   way(p, to = null) {
+    const edge = this.between(p);
+    if (edge) return unit(mix3(this.way(edge[0], to), this.way(edge[1], to), edge[2]));
     return unit(this.at.get(spot(p)).reduce((n, f) => (!to || dot(f.to, to) > 0.4 ? add(n, f.n) : n), [0, 0, 0]));
   }
 
@@ -1069,6 +1085,7 @@ function panelsOf(parts) {
     return lod < 2 ? spec.skin(parts, r, c) : PAINT;
   });
   if (lod === 2) return; // the sides wait for the bumpers
+  body.rail = rim;
   const height = (p) => p[1] + spec.tilt * p[0];
   if (lod === 1) {
     body.side(PAINT, [...rim, ...backwards(arches[1]), ...arches[0]], spec.waist.map(([v, ...places]) => [height, v, places.map((x) => on([x, v - spec.tilt * x]))]));

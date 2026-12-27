@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DISTANCES, asBig, close, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, linedInside, lines, look, noDents, noGaps, noHeavierThanOthers,
-  plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  DISTANCES, asBig, close, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents, noGaps,
+  noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 const SIZE = { length: 4.28, width: 1.635, height: 1.36, strips: 0.0125 };
@@ -114,6 +114,8 @@ test('the flap for the petrol lies on the paint', () => flapOnThePaint('saga', [
 test('the sides are smooth between the wheels, also in the simpler shapes', () => smoothSides('saga', [-0.7, 0.85]));
 
 test('the shape is sound: no broken numbers, and every triangle looks where its corners say', () => sound('saga'));
+
+test('the light runs on from the bonnet and the boot over the sides, without a crease', () => lightRunsOn('saga'));
 
 test('it has no gaps: from outside one never looks at the inner side of a wall', () => noGaps('saga'));
 

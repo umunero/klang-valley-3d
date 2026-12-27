@@ -25,7 +25,7 @@ await test.look({ from: [7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 
 - `src/life/carshapes.js`, from "old cars of Malaysia" on: first what both old cars share, then the Kancil, then the Saga. `SAGA` is the table with all places, `sagaOutside`
   puts on lamps, plates, strips, handles and mirrors, `sagaSmall` what one only sees near by. `SAGA_COLORS` are the colours.
-- Triangles: 5,108 near, 750 in the middle, 144 far away. The heaviest of the other cars has 5,114, 750 and 144.
+- Triangles: 5,108 near, 778 in the middle, 144 far away. The heaviest of the other cars has 5,114, 778 and 144.
 - Everybody who plays loads 5 kB more (compressed), also with the cars off. The Kancil took 9 kB: most of what it needs is shared now.
 - `tests/saga.test.js` checks size, wheels, lamps, number plates, the lines around the doors, the bonnet and the boot, and what one sees at 85 places. The checks that both old
   cars have to pass are in `tests/carlook.js`.

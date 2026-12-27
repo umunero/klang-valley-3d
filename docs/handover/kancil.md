@@ -30,7 +30,7 @@ await test.look({ from: [-7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 - The other cars are one smooth shell. One knows a Kancil by its windows, lamps and bumpers, so its body is put together from panels (`Panels`): a ribbon from the front
   bumper over the roof to the rear bumper, two sides and two bumpers. Pieces that meet at a small angle share their light, all others have an edge.
 - The wheels are those of the other cars, with a cap of their own that has eight slots (`cap` in the table).
-- Triangles: 4,904 near, 708 in the middle, 144 far away. The heaviest of the other cars has 5,114, 750 and 144.
+- Triangles: 4,904 near, 736 in the middle, 144 far away. The heaviest of the other cars has 5,114, 778 and 144.
 - Everybody who plays loads 9 kB more (compressed), also with the cars off: the background helper `src/workshop/worker.js` contains all shapes of cars. The Saga
   took 5 kB more.
 - `tests/kancil.test.js` checks size, wheels, lamps, number plates, the lines around the doors, what one sees at 64 places, that there are no gaps, that nothing of the inside sticks

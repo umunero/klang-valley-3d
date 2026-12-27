@@ -48,7 +48,8 @@ export function look(id, lod) {
 }
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (v) => Array.from(v, (x) => x / Math.hypot(...v)); // the directions of a shape are whole numbers
 
 const EDGE = 1e-7; // the edge of a triangle belongs to it
 const GRID = [0.0613, 0.0457]; // metres between the rays that look for gaps
@@ -253,6 +254,33 @@ export function sound(id) {
       if (Math.hypot(...t.n) < 1e-8) continue;
       assert.ok(t.corners.reduce((sum, c) => sum + dot(t.n, c.dir), 0) > 0, `${DISTANCES[lod]}: ${t.what} at ${t.a} looks the wrong way`);
     }
+  }
+}
+
+// The light runs on from bonnet and boot over the sides. A cut of the side may end in the middle of an edge of the bonnet: its corner has to look where
+// the bonnet looks there, or one sees a crease.
+export function lightRunsOn(id) {
+  for (const lod of [0, 1]) {
+    // Nobody sees a piece thinner than a millimetre
+    const wide = ({ n, corners }) => Math.hypot(...n) / Math.max(...corners.map((c, i) => Math.hypot(...c.at.map((v, k) => v - corners[(i + 1) % 3].at[k]))));
+    const pieces = look(id, lod).triangles.filter((t) => t.what === 'body' && t.corners.every((c) => c.at[2] > 0.6) && wide(t) > 0.001).map((t) => ({ ...t, n: unit(t.n) })), creases = new Map();
+    let looked = 0;
+    for (const other of pieces) {
+      other.corners.forEach((a, i) => {
+        const b = other.corners[(i + 1) % 3], way = b.at.map((v, k) => v - a.at[k]), long = dot(way, way);
+        for (const own of pieces) {
+          for (const { at, dir } of own.corners) {
+            const t = at.reduce((sum, v, k) => sum + (v - a.at[k]) * way[k], 0) / long;
+            if (!(t > 0.002 && t < 0.998) || at.some((v, k) => Math.abs(v - a.at[k] - way[k] * t) > 2e-4) || dot(own.n, other.n) < 0.4) continue; // sharp edges stay sharp
+            looked++;
+            const turn = (Math.acos(Math.min(1, dot(unit(dir), unit([0, 1, 2].map((k) => a.dir[k] * (1 - t) + b.dir[k] * t))))) * 180) / Math.PI;
+            if (turn > 3) creases.set(at.map((v) => v.toFixed(3)).join(' '), `${turn.toFixed(0)} degrees`);
+          }
+        }
+      });
+    }
+    assert.ok(looked > 1, `${DISTANCES[lod]}: ${looked} corners in the middle of an edge`);
+    assert.deepEqual(Object.fromEntries(creases), {}, DISTANCES[lod]);
   }
 }
 
