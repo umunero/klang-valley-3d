@@ -16,6 +16,8 @@
 // In oneway, roads and columns a place is always where the map has it, not where one of these fields puts it.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
+// halls: a raised station whose ticket hall is longer or shorter than the usual 42 m, by its code: [from, to] along the platforms, in metres
+// from the middle. The file of the station says what stands in it (`inside`), see src/stations/README.md.
 // steel: raised footpaths that the file of the station draws itself, [x, z, radius]. Their floor and walls to walk on stay.
 // tall: how high buildings really are, by the middle of their corners: [x, z, radius, metres].
 // corners: puts a corner of a building somewhere else: [x, z] becomes [x, z]. Without a second place it is taken out, so that a notch becomes a straight wall.
@@ -155,6 +157,11 @@ export const SITES = [
     // Entrances as in OpenStreetMap (25 December 2026): on the side of Jalan Bangsar, 12.8 and 45.6 m along the platforms. The first one moves
     // to 16 m, behind the stairs to the platform; the second is beyond the hall, so a gallery leads there. Both go down along the front.
     exits: { KJ17: [{ name: 'A', u: 16.05, side: -1, out: 6, dir: -1 }, { name: 'B', u: 45.6, side: -1, out: 6, dir: -1 }] },
+    // The real hall is the whole building, 95 m long (OpenStreetMap). Where its middle lies along the platforms is not known: taken as the station's.
+    halls: { KJ17: [-47.5, 47.5] },
+    // A column of the viaduct 39 m from the middle would stand in that hall, with its beam 2 m over the floor. The legs of the station carry the
+    // tracks there.
+    columns: [[[-4285.3, 4293.5]]],
     // The slab of the map at 4.2 to 4.9 m over the end of the link bridge: abdullahhukum.js builds that part itself.
     hide: [[-4062, 4387, 12]],
     // The covered stairs along the front are the two exits now: these lines of the map would lie on top of them.
@@ -384,6 +391,12 @@ export const siteOf = (st) => Object.values(st.codes).map((c) => byCode.get(c)).
 export function exitsOf(st) {
   const { exits } = siteOf(st) ?? {};
   return Object.values(st.codes).map((c) => exits?.[c]).find(Boolean) ?? betterExits(st);
+}
+
+// The ticket hall of a raised station that has its own, as [from, to] along the platforms, or undefined.
+export function hallOf(st) {
+  const { halls } = siteOf(st) ?? {};
+  return Object.values(st.codes).map((c) => halls?.[c]).find(Boolean);
 }
 
 // The columns below a station, as [along the platform, across it].

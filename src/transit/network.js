@@ -1,7 +1,7 @@
 // Train lines, stations and the timetable. Where every train is follows only from the clock,
 // so nothing has to be simulated: ask for a time and you get the place, speed and doors.
 
-import { columnsOf, exitsOf } from '../../shared/stations.js';
+import { columnsOf, exitsOf, hallOf } from '../../shared/stations.js';
 import { sum } from '../core/math.js';
 
 // How each line is run, fitted so that the riding times match the published ones.
@@ -85,7 +85,7 @@ export class Network {
     this.paths = data.paths.map((p) => new Path(p));
     this.tracks = data.tracks;
     this.switches = data.switches;
-    this.stations = data.stations.map((s, i) => ({ ...s, exits: exitsOf(s), columns: columnsOf(s), id: i, code: Object.values(s.codes)[0] }));
+    this.stations = data.stations.map((s, i) => ({ ...s, exits: exitsOf(s), columns: columnsOf(s), hall: hallOf(s), id: i, code: Object.values(s.codes)[0] }));
     this.clock = 0;
     this.lines = data.lines.map((l, i) => ({ ...l, index: i, paths: [0, 1].map((d) => this.paths.find((p) => p.line === i && p.dir === d)) }));
     this.hubs = new Map();
