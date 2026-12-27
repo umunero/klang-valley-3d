@@ -1547,7 +1547,7 @@ stood in front of the camera and is gone on weak devices on purpose; view 16 is 
 14,700 of 22.4. The lead's aim needs 73,000 less, so 36,500 of the 45,700 would have to go: the street would be as light as before 25 December (12,600), and
 look like it.
 
-**A change in `src/stations/index.js`, tested, not committed:** `docs/handover/bukitbintang-cut-street-meshes.patch` (`git apply` takes it; it has its own test).
+**A change in `src/stations/index.js`, tested, applied on 27 December (chapter 23)** (with its own test).
 When a street part is built on a level with the shadows of the sun ("medium", "high"), `cutUp()` cuts the lists of triangles in half again and again along
 the longer side, until a piece has at most 2,500 triangles (16 pieces of about 1,400 for `far` and for `near` here). Every piece is a mesh with its own ball,
 so the graphics code leaves out the pieces that are not in the picture and not in the shadow of the sun. Nothing is changed in the picture: 32 views (4 places,
@@ -1582,3 +1582,27 @@ held, Chrome of the Claude app, 1024 × 768 (dpr 2), 11:00; the patch of 22.6 in
 `npm run check:devices`; old phones; Firefox and Safari; the look at 08:40 and at dusk (only 11:00 and the night); the pictures of the final test run on "low".
 If the time on the Surface is not near 20 ms at "lowest" after this, the next step is a plainer weak level: the weak `far` is 8,700 triangles, of which the
 bridges are 2,700, the crossing 1,700 and Lot 10 1,300; the old main had 3,400.
+
+## 23. Joined with `main` of 27 December (issue 27)
+
+`fix-street-lot10` is merged (Pintu D and the north wall of Lot 10 as `main` has them), and the patch of 22.6 is applied, so it is no longer a proposal.
+**The aim of 330,000 triangles on "medium" is not met.**
+
+Counted with `node scripts/weigh.mjs medium lowest` (1024 × 768, 11:00, pace held, in the cloud), main picture and shadows, biggest of eight directions.
+The counts of 22 are from an older `main` and another computer.
+
+| Level | Place | `main` (`0456809`) | with issue 27 |
+| --- | --- | ---: | ---: |
+| medium | street (x −60, z 1270) | 425,875 | 366,964 |
+| medium | platform, left | 448,138 | 396,073 |
+| medium | platform, right | 448,138 | 397,476 |
+| lowest | street | 141,601 | 138,495 |
+| lowest | platform, left and right | 155,628 | 152,522 |
+
+- In the biggest direction the street parts of this place are 45,800 of the street picture and 52,700 to 54,100 of the platform picture. All the rest
+  (the city about 267,000 to 277,000, the stations) is **321,000 at the street and 343,000 on the platform**: on the platform it is over the aim without any street.
+- Tried, not kept: pieces of at most 1,200 instead of 2,500 triangles (street 362,000, platform 391,000 to 393,000, about 30 more calls); no shadow of the sun for
+  `near` (street 355,000, platform 384,000 to 385,000, a change of the look).
+- Pictures: `scripts/views/bukitbintang-street.json` (21 views), `main` against this branch, at 11:00 and 23:00. On "medium" at most 0.8 % of the dots of a view
+  differ, on "lowest" at most 3.8 % (the leaning banners that weak devices no longer get).
+- Ready to measure on the Surface ("lowest"). No time was measured.
