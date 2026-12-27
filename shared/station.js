@@ -22,7 +22,8 @@ const COLUMN = 0.72; // half the width of the columns below a raised station
 const CLEAR = EXIT / 2 + COLUMN + 0.1; // from the middle of a walkway to that of a column beside it
 
 export function stationLayout(st) {
-  const long = st.platform / 2 + 3; // platforms reach a little past the train
+  // Platforms reach a little past the train. Below ground the walls at their ends stand 5 m further out, or where the station says.
+  const long = st.walls ? st.walls.u : st.platform / 2 + 3, end = st.walls ? st.walls.u : long + 5;
   const edge = st.width / 2 + 0.1; // middle of the track to the platform edge
   const flip = st.gap < 0;
   const lanes = st.lanes;
@@ -49,6 +50,11 @@ export function stationLayout(st) {
     platforms.push({ a: (u) => at(left, u) + edge, b: (u) => at(right, u) - edge, edges: flip ? [1, 0] : [0, 1] });
     v0 = min - edge - 1.2;
     v1 = max + edge + 1.2;
+  } else if (st.walls) {
+    // One above the other, and both on the same side of the tracks: from the wall behind them to the track of each.
+    v0 = st.walls.v;
+    v1 = max + edge + 1.6;
+    for (const [i, lane] of [left, right].entries()) platforms.push({ a: () => v0, b: (u) => at(lane, u) - edge, edges: [-1, i] });
   } else {
     v0 = min - edge - SIDE;
     platforms.push({ a: () => v0, b: (u) => at(left, u) - edge, edges: [-1, flip ? 1 : 0] });
@@ -66,7 +72,7 @@ export function stationLayout(st) {
     const v = st.island ? centre : i === 0 ? v0 + STAIR / 2 : v1 - STAIR / 2;
     return [1, -1].map((s) => ({ platform: i, v, u0: s * from, u1: s * (from + run) }));
   });
-  return { long, edge, at, left, right, platforms, stairs, hall, v0, v1, raised, columns: st.columns ?? [], doors: raised ? [0, -17.5, 17.5] : [0] };
+  return { long, end, edge, at, left, right, platforms, stairs, hall, v0, v1, raised, columns: st.columns ?? [], doors: raised ? [0, -17.5, 17.5] : [0] };
 }
 
 // Turns station coordinates into world x and z.

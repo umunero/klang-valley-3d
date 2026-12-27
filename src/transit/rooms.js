@@ -20,6 +20,7 @@ export const ROOF = 2.75; // from the floor of these ways up to their roof
 // So far from the middle of a station on the ground the roof over its platforms begins: there the stairs up to the hall are low
 // enough to pass below it. Up to there they have a roof of their own.
 export const roofFrom = (L) => Math.max(...L.stairs.map((q) => Math.abs(q.u1))) - 1;
+export const stairRoofFrom = (L) => roofFrom(L) + EAVES; // and here that of the stairs
 
 export class Rooms {
   constructor(stations, parts, frames = stations) {
@@ -108,13 +109,16 @@ export function waysOut({ st, L, exits, galleries }, f = 0) {
 }
 
 export function roomsOf(s) {
-  const { st, L, kind } = s, long = L.long + 5, platform = { id: 'platform', f: 0, u0: -long, u1: long, v0: L.v0, v1: L.v1, y: st.y + FLOOR, high: s.own?.file.shell?.high ?? 3.35, max: 3.8 };
-  if (kind === 'under') return (st.stacked ? st.ys : [st.y]).map((y) => ({ ...platform, y: y + FLOOR, high: 3.9, max: 3.4 }));
+  const { st, L, kind } = s, long = kind === 'under' ? L.end : L.long + 5, platform = { id: 'platform', f: 0, u0: -long, u1: long, v0: L.v0, v1: L.v1, y: st.y + FLOOR, high: s.own?.file.shell?.high ?? 3.35, max: 3.8 };
+  if (kind === 'under') return (st.stacked ? st.ys : [st.y]).map((y) => ({ ...platform, y: y + FLOOR, high: s.own?.file.room?.high ?? 3.9, max: 3.4 }));
   const raised = kind === 'high', y = st.y + L.hall.y, hall = { id: 'hall', f: 0, u0: -L.hall.u, u1: L.hall.u, v0: L.v0, v1: L.v1, y, high: raised ? 3.35 : 3.28, max: 3.2 };
   // Stairs come before the rooms at their ends, where they begin.
   const stairs = L.stairs.map(({ v, u0, u1 }) => {
     const [a, b] = between(u0, u1), up = raised ? { foot: u0, head: u1, y, y2: platform.y, high: 3.3, shaft: true } : { foot: u1, head: u0, y: platform.y, y2: y, high: ROOF };
-    return { id: 'stairs', f: 0, u0: a, u1: b, v0: v - STAIR / 2, v1: v + STAIR / 2, along: 'u', ...up };
+    const part = { id: 'stairs', f: 0, u0: a, u1: b, v0: v - STAIR / 2, v1: v + STAIR / 2, along: 'u', ...up };
+    // Over the first steps up from a platform on the ground there is the roof of the platform.
+    if (!raised) part.high = (u) => (Math.abs(u) > stairRoofFrom(L) ? platform.y + platform.high - floorOf(part, u) : ROOF);
+    return part;
   });
   const rooms = [...stairs, ...waysOut(s), hall];
   if (raised) return [...rooms, platform];

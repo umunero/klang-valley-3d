@@ -5,7 +5,7 @@ import { fixed } from './shortway.js';
 
 // built: a Build, or the lists it gave.
 export function geometryOf(built) {
-  const { pos, dir, paint, info, uv, more, idx } = built.data ? built.data() : built;
+  const { pos, dir, paint, info, uv, more, idx, groups = [] } = built.data ? built.data() : built;
   const g = fixed(new THREE.BufferGeometry());
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(dir, 4, true));
@@ -14,6 +14,7 @@ export function geometryOf(built) {
   g.setAttribute('aUv', new THREE.BufferAttribute(uv, 2));
   if (more) g.setAttribute('aMore', new THREE.BufferAttribute(more, 4));
   g.setIndex(new THREE.BufferAttribute(idx, 1));
+  groups.reduce((from, count, i) => (g.addGroup(from, count, i), from + count), 0); // see divide() in build.js
   return g;
 }
 

@@ -8,7 +8,7 @@ monorail track, `helpers.js` for what they share, and `look.js`, which puts them
 two people can build two malls without meeting in one file.
 
 **1. What the map has wrong** goes into `SITES` in `shared/stations.js`: the codes of the stations, the real exits, buildings
-and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`). The comment at the top
+and steps to leave out, bridges the map lacks, paved ground, a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), corners of houses that are wrong (`corners`), ground that the file lays itself (`floors`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`). The comment at the top
 explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here.
 
 **2. The file** exports all of this; leave out what the station does not need:
@@ -21,6 +21,7 @@ export default {
   boards: { mall: { text: 'Name', back: '#0a7', w: 512, h: 96 } }, // all names, see boards.js
   // A board can also have a picture: paint(g, w, h). `slant: true` makes leaning letters.
   pictures: { front: { w: 300, h: 184, paint(g, w, h) {} } }, // a second sheet, for the fronts of houses, see below
+  rooms: { way: { w: 508, h: 152, paint(g, w, h) {} } },      // a third sheet, for boards that hang only in its rooms below ground
   *far(t) {},                        // seen from far away: fronts and names of malls, roofs of bridges
   *near(t) {},                       // only close by: bus stops, yellow paving, motorbikes, stalls
   // Stations below ground:
@@ -45,7 +46,10 @@ pictures (Bukit Bintang has 136 boards in 87 % of the first sheet) puts the pict
 of list, painted into a sheet of its own. It works in `far` and `near`, not in the ticket hall. `t.part(name)` finds a name in either list
 and gives **five** numbers: the place in the sheet (left, top, right, bottom, from 0 to 1) and, fifth, which sheet it is (0 for
 `boards`, 1 for `pictures`). `t.signs.add(corners, part)` needs all five. Whoever cuts a piece out of a part has to hand the fifth on,
-or the board is painted from the wrong sheet. `tests/stations.test.js` watches this. The names must be different in both lists.
+or the board is painted from the wrong sheet. `tests/stations.test.js` watches this. The names must be different in all lists.
+
+**`rooms`** is a third list of that kind (the fifth number is 2), for a station below ground with many boards of its own. It is painted only
+when somebody comes near its rooms. In `room` such boards go into `t.rooms` instead of `t.signs`: `board({ ...t, signs: t.rooms }, name, corners)`.
 
 **`t`** has `b` (a `Build`, see [the landmarks](../landmarks/README.md)), `g` (the same for glass), `plain` (a weak device:
 build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into) and `part(name)` (a board). `yield` now and then: the
@@ -57,6 +61,8 @@ game goes on with it at the next picture. Import only what needs no three.js, so
   0.15 m above it.
 - `entrances`: x runs down the stairs, z to the right, y = 0 is the ground at the exit. The stairs lie between x = -3.3 and 3.8
   and are there already, with low walls up to 4.5. `t.high(x, z)` is the height of the land.
+  `t.floor(corners)` makes a floor to walk on. An entrance whose opening is in its long side, over a floor higher than the street, has `mouth` in
+  `shared/stations.js` (Pintu D of Bukit Bintang): `up` (y = 0 is then that floor), `foot` of the steps, `front`, `inside`, `w`. The guide needs it.
 - `hall`: see below.
 - `room` and `shell`: along the platform, across it, and up from the rails, as in `shared/station.js`. For `room` `p` is the
   platform, `F` its floor, `R` the ceiling.
@@ -67,8 +73,45 @@ game goes on with it at the next picture. Import only what needs no three.js, so
   along it, `deep` across it (the same as `wide` if it is missing), `foot` a strip at the floor. `column: false`: no columns.
   Where they stand, `build(t, { p, F, R, end, columns })` is told: a list of places along the platform.
 - `edge: 0xe4e4df`: the ceiling over the platform doors in this colour and as flat as the rest, not dark slats.
+- `high: 3.4`: how high its ceiling is over the floor, if it is lower than the usual 3.9 m. The camera stays 0.35 m below it.
 - `screens: { frame: 0xa3abb0, header: 0x5a6268, strip: 0xd6006e, ads: true }`: the colours of the platform doors (frames, the
   beam over them, the line on it), and adverts on the glass between them: `true` for those of the game, or names from `boards`.
+
+A station that wants to look like the real one in everything draws the whole room itself: `whole: true`. Then the usual code only
+keeps what does not show: the floor people stand on, what holds them back at the edge, at the wall and at the ends, the tunnel, and the
+doors that move with the train. Floor, ceiling, walls, the glass between the doors, columns, benches and signs come from `build`.
+
+- `openings: [[], [ring]]`: for each level the openings in its floor, where escalators pass through, as lists of corners
+  `[along, across]`. Nobody stands there. `pieces([outline, ...openings])` in [hall/outline.js](hall/outline.js) cuts a floor or a
+  ceiling around them.
+- `behind: true`: the wall behind the platforms does not run straight: it has a niche, or a stair leads through it. The station puts it up itself,
+  with `t.wall` for what stops people.
+- `build` finds the doors in `t.s.edges`: each has `platform`, `side` (-1: at `p.a`, 1: at `p.b`) and `doors`, their middles along the platform.
+  It is called once for each platform.
+- `*above(t) {}`: everything that leads up from the platforms, called once, after both of them: escalators, stairs, the hall and the ways up.
+  The usual escalators are not there then. `t` is the same, with heights above the middle of the station. Building blocks for all of it: [hall/README.md](hall/README.md).
+
+Such a station can also bring what the usual code gives to all others. All of it may be missing. The example is
+[bukitbintang/room.js](bukitbintang/room.js):
+
+- `leaf({ b, g, moves, stays, plain }) {}`: its platform doors, one opening with everything up to the middle between two doors. `b` gets what
+  is solid, `g` the glass. `x` is along the platform from the middle of the opening, `y` up from the platform, `z` towards the tracks from the
+  leaves. After `moves(-1)` or `moves(1)` comes the leaf that slides to that side, after `stays()` what does not move.
+- `display: { w, h, next, says(rows, now), paint(g, w, h, says) }`: its displays. `rows` has a list for each direction with the next trains,
+  `{ to, wait }`, as many as `next`; `wait` is in **seconds**, `now` the time of day. `says` turns that into words. Only when the words change `paint` is
+  called. Put the screens into `t.led`, with the part of the picture they show.
+- `tunnel: 0.03`: how much light is in the tunnel behind the glass. Without it 0.3.
+- `surfaces: () => import('./bukitbintang/mirror.js')` and `pictures(part)`: surfaces of its own on strong devices, for example a floor that mirrors
+  the room. The file gives `roomSurface(place)` and `paneSurface(place, moving)`, the second one for the glass of the doors that move. `place` has the
+  station `st`, `up` (how much higher its lower rails are than its middle), `map` (the sheet of `rooms`) and what `pictures(part)` returns. It is loaded and its programs are made in the
+  background when somebody comes near; until then, and always on weak devices, the usual surface is there. **Only what goes into `t.own`
+  instead of `t.b` gets it**, and it shows only the front of a face: wind every face to the right side (`flat(b, corners, towards)` in
+  [world/fronts.js](../world/fronts.js) does it). `t.own` is the same as `t.b` where there is no such surface. Three things make such a program slow, and one computer alone
+  does not show all of them: Windows writes a function out anew at every place that calls it, so call a long one at one place; a loop that begins or ends at a number worked out
+  in the program, or goes over a long list, costs time in every picture; and a weak graphics chip slows down as a whole when a program gets too long. Measure before and after.
+- `parts: { at, of: (kind, above) => 0 }`: when `roomSurface(place)` gives a list of surfaces instead of one. Everything is cut at the height `at` over the lower rails, and
+  `of` says for each triangle which surface it gets, by its `KIND` and by whether it lies above that. So several small programs can do what one big one did, and they are made
+  side by side. If a graphics chip refuses one of them, that part keeps the usual surface.
 
 **`shell`** has four parts. One that is missing stays as at all stations, `false` leaves it out. `yield* t.usual()` in one draws the usual
 one, for a station that only adds something to it.
@@ -115,7 +158,8 @@ which way each exit is, walk there and go up. Without it the escalator asks whic
 - `corners`: places from which one sees into the arms of the hall.
 - `gates`: rows of ticket gates across the hall, `{ u, v0, v1 }`. With `shut` so many metres at both ends are closed, `gateColor` paints
   them. `shops`: where one stands to buy a ticket, `{ at, way }`, right before a machine that `more` draws, one place on each side of the gates that
-  has machines. The guide leads there first, `way` as for the wells. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
+  has machines. The guide leads there first, `way` as for the wells. A hall that is part of a way on foot (Bukit Bintang) says the same in the plan
+  of that way: `lesson: { y, gates, shops }`, and a goal `shop`. `boards`: signs, read by who walks along `dir`; `rear` is for the others, with `low` they hang on a wall. `marks`: letters and an
   arrow on the floor.
 
 More of them for a hall from which people walk on to another station. Put its numbers into a file `plan.js` of their own, without

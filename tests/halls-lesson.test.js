@@ -10,12 +10,14 @@ import { Coach } from '../src/ui/coach.js';
 
 const { network, planner, stations, by, start, walk, goIn, world } = city();
 const BUY = /^Buy a token at the machine/, IN = /^Go in through the gates/;
-// All halls below ground one can walk through. shops: does the plan say where the machines stand? Bukit Bintang gets a new hall with machines of its own.
-const HALLS = ['KG10A', 'KJ10', 'KG15', 'KG16', 'KG17', 'KG18A', 'KG20', 'KG21', 'KG22', 'PY23'].map(by).filter((s) => s?.own?.file.hall);
+// Where the gates and the machines of a hall stand. That of Bukit Bintang is built as a way on foot, there the plan of the way says it.
+const hallOf = (s) => s?.own?.file.hall ?? s?.passage?.plan.lesson;
+// All halls below ground one can walk through.
+const HALLS = ['KG10A', 'KJ10', 'KG15', 'KG16', 'KG17', 'KG18A', 'KG20', 'KG21', 'KG22', 'PY23'].map(by).filter(hallOf);
 
 const uv = ({ st }, { x, z }) => [(x - st.x) * st.tx + (z - st.z) * st.tz, (z - st.z) * st.tx - (x - st.x) * st.tz];
-const toShop = (s, p) => Math.min(...(s.own.file.hall.shops ?? []).map(({ at }) => Math.hypot(uv(s, p)[0] - at[0], uv(s, p)[1] - at[1])));
-const toGates = (s, p) => Math.min(...s.own.file.hall.gates.map((g) => Math.abs(uv(s, p)[0] - g.u)));
+const toShop = (s, p) => Math.min(...hallOf(s).shops.map(({ at }) => Math.hypot(uv(s, p)[0] - at[0], uv(s, p)[1] - at[1])));
+const toGates = (s, p) => Math.min(...hallOf(s).gates.map((g) => Math.abs(uv(s, p)[0] - g.u)));
 const seconds = 200;
 
 // A coach who closes every picture at once, and notes where it came up.
@@ -48,34 +50,32 @@ async function into(s, exit, edge, pay) {
     coach.update(1 / 30);
     seen.push({ text: guide.text, step: coach.step?.kind, gates: guide.where().gates, owes, still: game.unpaid(), shop: toShop(s, game.player) });
     return guide.target;
-  }, () => travel.at?.s === s && travel.at.on, `${s.name}, in by ${e.name}`, seconds);
-  assert.equal(travel.at.platform, edge.platform);
+  }, () => travel.at?.s === s && travel.at.on && travel.at.platform === edge.platform, `${s.name}, in by ${e.name}`, seconds); // an escalator down to the lower one passes the upper one
   return { seen, shown };
 }
 const doors = (s) => s.exits.flatMap((e, i) => s.edges.filter((q) => q.stops.some((t) => t.i + 1 < t.line.stops[t.d].length)).slice(0, s.st.stacked ? 2 : 1).map((q) => [i, q]));
 
-test('there are eight halls, and all but the one of Bukit Bintang say where their machines are', () => {
+test('there are eight halls, and all of them say where their machines are', () => {
   assert.equal(HALLS.length, 8, HALLS.map((s) => s.name).join());
-  assert.deepEqual(HALLS.filter((s) => !s.own.file.hall.shops).map((s) => s.name), ['Bukit Bintang']);
+  assert.deepEqual(HALLS.filter((s) => !hallOf(s).shops?.length).map((s) => s.name), []);
 });
 
 for (const s of HALLS) {
-  const { hall } = s.own.file, code = Object.values(s.st.codes)[0], sells = !!hall.shops;
+  const code = Object.values(s.st.codes)[0];
 
   test(`${s.name} (${code}): with a token first to the machine, then through the gates, and only then to the platform`, async () => {
     for (const [exit, edge] of doors(s)) {
       const { seen, shown } = await into(s, exit, edge, 'token'), where = `${s.name} ${s.exits[exit].name}`;
-      assert.deepEqual(shown.map((q) => q.kinds), sells ? ['ticket', 'in'] : ['ticket in'], where);
-      if (sells) assert.ok(toShop(s, shown[0]) < 1.05, `${where}: the machine is ${toShop(s, shown[0]).toFixed(1)} m away`);
+      assert.deepEqual(shown.map((q) => q.kinds), ['ticket', 'in'], where);
+      assert.ok(toShop(s, shown[0]) < 1.05, `${where}: the machine is ${toShop(s, shown[0]).toFixed(1)} m away`);
       assert.ok(toGates(s, shown.at(-1)) < 1.9 && shown.every((q) => q.gates === 'before'), `${where}: before the gates`);
       const before = seen.filter((q) => q.gates === 'before'), behind = seen.slice(seen.findLastIndex((q) => q.gates === 'before') + 1);
       for (const q of before) {
-        if (sells) assert.match(q.text, q.owes === false ? IN : BUY, where);
-        else assert.match(q.text, IN, where);
+        assert.match(q.text, q.owes === false ? IN : BUY, where);
         // Close to the gates the token is used already
         assert.ok(q.still ? q.step === 'ticket' : ['in', 'platform'].includes(q.step), `${where}: "${q.step}" before the gates`);
       }
-      assert.ok(before.some((q) => q.step === 'in') || !sells, where);
+      assert.ok(before.some((q) => q.step === 'in'), where);
       assert.ok(behind.length > 0, where);
       for (const q of behind) {
         assert.doesNotMatch(q.text, /machine|through the gates/, where);
@@ -90,10 +90,8 @@ for (const s of HALLS) {
       assert.ok(card.seen.slice(1).every((q) => !BUY.test(q.text)), where);
       assert.equal(card.shown.map((q) => q.kinds).join(' '), 'ticket in', where);
       assert.deepEqual(none.shown, [], where);
-      if (sells) {
-        assert.match(none.seen[0].text, BUY, where);
-        assert.ok(Math.min(...none.seen.map((q) => q.shop)) < 0.9, where);
-      }
+      assert.match(none.seen[0].text, BUY, where);
+      assert.ok(Math.min(...none.seen.map((q) => q.shop)) < 0.9, where);
       const last = none.seen.findLastIndex((q) => BUY.test(q.text));
       assert.ok(none.seen.slice(0, last + 1).every((q) => BUY.test(q.text)), `${where}: it says it once`);
     }

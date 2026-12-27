@@ -15,6 +15,10 @@ const CLOSE = 14; // metres from a place where no way is needed
 const COOL = 3; // seconds between two new routes
 const SHOWN = 6; // seconds the arrival is shown
 const LEFT = 3; // metres beside the way through a station, from there on they have left it
+const PATIENCE = 4; // so many looks without getting closer to a point that is hidden, and the arrow leads around what hides it
+const AHEAD = 9; // metres: what stands so near on the straight way is led around at once, before they walk against it or into the end of an escalator
+const SLIM = 0.28; // metres: a little less than half of what a person needs in width
+const NOTHING = {};
 const LOOK = 0.25; // seconds between two looks around on the way through a station
 const STOREY = 3; // metres up or down: from there on something is on another storey
 const BEFORE = 2.2; // metres before the stairs of a station that belong to them: the way in begins there
@@ -277,7 +281,19 @@ export class Guide {
     // Stairs going down are open at one end only: walk to that end first, then in.
     const mouth = this.ground(e.sx, e.sz);
     const stairs = { x: e.x, z: e.z, y: e.y };
+    if (e.mouth) return this.sideways(e, mouth, stairs);
     return this.away(mouth) < 3 || this.away(stairs) < 4 ? stairs : mouth;
+  }
+
+  // An entrance with its opening in the long side: up the steps, in, then to the stairs.
+  sideways({ x, y, z, a, way: [front, inside], mouth: { front: [u, v], w } }, foot, stairs) {
+    const { player } = this.game, c = Math.cos(a), s = Math.sin(a), dx = player.x - x, dz = player.z - z, along = dx * c + dz * s, across = dz * c - dx * s;
+    if (Math.abs(across) < w && along > u - 5 && along < 5) return stairs;
+    if (player.y > y - 0.1 && Math.abs(across - v) < 1.2 && Math.abs(along - u) < 2.6) return Math.abs(along - u) < 1.4 ? inside : front;
+    // On the steps, or in line with them. From beside them a low wall is in between: first to their foot.
+    const off = Math.abs(across - v), far = Math.abs(along - u);
+    if ((off < 0.3 && far < 6) || (off < 0.9 && far < 4 && player.y > this.ground(player.x, player.z).y + 0.12)) return front;
+    return foot;
   }
 
   goalOf({ to }) {
@@ -355,10 +371,11 @@ export class Guide {
 
   // Between the foot of the stairs of an exit and a place beside or behind them stands their wall: the point to get around its
   // end, or null.
-  corner({ sx, sz, out }, { x, z }) {
-    const c = Math.cos(out), s = Math.sin(out), dx = x - sx, dz = z - sz, side = Math.sign(dz * c - dx * s) || 1;
+  corner({ sx, sz, out, mouth }, { x, z }) {
+    // Where the opening is in the long side, only the side away from the house is free. The house is at the left of who comes out there.
+    const c = Math.cos(out), s = Math.sin(out), dx = x - sx, dz = z - sz, side = mouth ? 1 : Math.sign(dz * c - dx * s) || 1;
     if (dx * c + dz * s > -1) return null;
-    return { ...this.ground(sx - c * 0.5 - s * side * 2.6, sz - s * 0.5 + c * side * 2.6), near: 0.6, low: true };
+    return { ...this.ground(sx - c * 0.5 - s * side * (mouth ? 1.9 : 2.6), sz - s * 0.5 + c * side * (mouth ? 1.9 : 2.6)), near: 0.6, low: true };
   }
 
   // The entrances worth walking to. Where each platform has a hall of its own, the other ones lead astray.
@@ -596,20 +613,27 @@ export class Guide {
     return passage.exitFor(part, player.x, player.y, player.z, to);
   }
 
-  // The next point on that way, or null on the platform it leads to.
-  walkOn(at) {
-    const { passage, part } = at, goal = this.inside(at);
+  // The next point on that way, or null on the platform it leads to. goal: 'shop' for a ticket machine first, see Hall.shop().
+  walkOn(at, goal = this.inside(at)) {
+    const { passage, part } = at;
     if (part.platform !== undefined && passage.plan.platforms[part.f][part.platform] === goal) return this.around(at);
     const { player, world } = this.game, { path } = this;
     if (path?.goal === goal && path.part === part && this.look > 0 && !this.reached(path.points[0])) return this.walkLeft(path);
     this.look = LOOK;
     const clear = world?.solids ? (p, from = player) => world.solids.clear(from.x, from.y + 0.5, from.z, p.x, p.y + 0.5, p.z) === 1 : null;
-    const first = passage.first(part, goal, player.x, player.y, player.z, clear, clear), way = passage.to(goal);
-    if (path?.goal !== goal || path.points[0] !== first) {
-      const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to?.station === passage.stations[1].id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
+    const way = passage.to(goal), seen = passage.first(part, goal, player.x, player.y, player.z, clear, clear);
+    let first = seen, step = null; // step: a place beside what hides the point
+    if (clear && path?.goal === goal && path.rooms === passage && this.keeps(path, seen, part, clear)) {
+      const stuck = path.tries > PATIENCE;
+      if (stuck || this.blocked(path.first)) step = this.aslant(part, path.first, path.step);
+      if (step || !stuck) first = path.first;
+    }
+    if (path?.goal !== goal || path.points[0] !== first || step) {
+      const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to && to.station === passage.stations[1]?.id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
       const lefts = points.map((p) => way.metres[p.i] ?? 0), beside = clear && passage.aside(part, first, goal, player.x, player.y, player.z, clear), next = points[1];
-      this.path = { key: `foot ${goal}`, goal, points, lefts, rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };
+      const { close, tries } = path?.first === first ? path : NOTHING;
+      this.path = { key: `foot ${goal}`, goal, points, lefts, first, rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };
       if (to) this.leave(to);
       // The first point lies behind them then: what counts is the way from beside it to the second one.
       if (beside) {
@@ -617,6 +641,13 @@ export class Guide {
         lefts[0] = lefts[1] + Math.hypot(next.x - beside.x, next.y - beside.y, next.z - beside.z);
         this.path.seconds = way.seconds[next.i] + passage.time(beside, next);
       }
+      if (step) {
+        points.unshift(step);
+        lefts.unshift(lefts[0] + Math.hypot(first.x - step.x, first.y - step.y, first.z - step.z));
+        this.path.seconds += passage.time(step, first);
+      }
+      Object.assign(this.path, { close, tries, step });
+      if (goal === 'shop') this.path.seconds += this.beyond(at, points[points.length - 1]);
       // Only to the station, not to a train: they have arrived where its rooms begin, and what comes after that does not count.
       if (this.over(at) && this.leg.part !== 'in' && !this.coming()) {
         const own = (p) => p.home?.id === this.leg.to.station, end = part.points.find(own) ?? points.find(own);
@@ -626,6 +657,48 @@ export class Guide {
     }
     this.path.part = part;
     return this.walkLeft(this.path);
+  }
+
+  // Seconds from a ticket machine on to where they want to go in the end.
+  beyond(at, from) {
+    const { passage, part } = at, goal = this.inside(at), next = passage.first(part, goal, from.x, from.y, from.z);
+    return passage.time(from, next) + passage.to(goal).seconds[next.i];
+  }
+
+  // Does the arrow stay at the point it shows, though from here another one looks better? People do not walk straight. Without this a step
+  // aside, or the edge of a column before the next point, turned the arrow back to where they came from, and a moment later forward again.
+  // seen: the one that looks better. On to a point further along the way it goes at once.
+  keeps(path, seen, part, clear) {
+    const { first, goal, rooms } = path, { player } = this.game, d = this.away(first);
+    if (seen === first || this.reached(first) || part.runs || Math.abs(first.y - player.y) > 3 || rooms.chain(first, goal).includes(seen)) return false;
+    if (clear(first)) {
+      path.tries = 0;
+      const { seconds } = rooms.to(goal);
+      return rooms.time(player, first) + seconds[first.i] < rooms.time(player, seen) + seconds[seen.i] + 2;
+    }
+    // Something hides it: as long as they still come closer they get past that.
+    if (path.close === undefined || d < path.close - 0.1) [path.close, path.tries] = [d, 0];
+    path.tries++;
+    return true;
+  }
+
+  // Does something stand right before them on the straight way to a point?
+  blocked(p) {
+    const { player, world: { solids } } = this.game, free = solids.clear(player.x, player.y + 0.5, player.z, p.x, p.y + 0.5, p.z);
+    return free < 1 && free * this.away(p) < AHEAD;
+  }
+
+  // Something hides the point they walk to, a column or the end of a railing: a place aslant before them from where they can see it, or null.
+  // held: the one shown so far. As long as it is good it stays, or the arrow would swing from one side to the other.
+  aslant(part, to, held = null) {
+    if (part.y2 !== undefined) return null;
+    const { player, world: { solids } } = this.game, d = this.away(to), room = (a, b) => solids.sweep(a.x, a.y + 0.5, a.z, b.x, b.y + 0.5, b.z, SLIM) === 1, ax = (to.x - player.x) / d, az = (to.z - player.z) / d;
+    if (held && this.away(held) > 0.3 && room(player, held) && room(held, to)) return held;
+    for (let k = 0.6; k < 2.2; k += 0.5) for (let ahead = Math.min(2, d / 2); ahead >= 0; ahead -= 0.5) for (let side = -1; side < 2; side += 2) {
+      const q = { x: player.x + ax * ahead - az * k * side, y: to.y, z: player.z + az * ahead + ax * k * side };
+      if (room(player, q) && room(q, to)) return q;
+    }
+    return null;
   }
 
   // On the right platform, but its stairs or a bench are between them and the train: around that first.

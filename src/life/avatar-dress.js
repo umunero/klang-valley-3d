@@ -2,7 +2,7 @@
 // (25 December 2026): a traveller of about fifty-five in a batik shirt. The student and the office worker are in commit 835a39b, see
 // docs/handover/avatar.md. Shells follow the same rings as the body, a little wider, so a sleeve never leaves its arm.
 
-import { ARM_Z, B } from './rig.js';
+import { ARM_Z, B, BUILT } from './rig.js';
 import { ACCENT, ARM, BAG, BOTTOM, COLLAR, DARK, FOOT, HAIR, LEG, Mesh, NECK, PLAIN, SHOE, SKIN, SLEEVE, SLOT, SOLE, TOP, TOP2, TORSO, TRIM, at, bone, faceX, head, hand, lerp, skullHalf, skullRing, smooth01 } from './avatar-shape.js';
 
 const LIGHT = SLOT.light;
@@ -193,6 +193,7 @@ export const LOOKS = {};
 // A traveller: a man of about fifty-five, a little heavy, grey short hair, glasses, a batik shirt, khaki trousers and a camera.
 LOOKS.traveller = {
   name: 'traveller',
+  tall: 1.69, // metres up to the top of his hair, like an ordinary man in Malaysia. All shapes here are those of a man of 1.77 m, the skeleton makes him smaller
   hand: 1.06,
   fig: { ...FIG, sh: 1.03, wa: 1.1, hp: 1.04, belly: 0.05, back: 0.006, hpd: 0.008, bust: 0.01, limb: 1.1, arm: 0.97 },
   face: { nose: 1.12, lips: 0.88, jaw: 1.06, wings: 1.1, ears: 1.0, neck: 1.1, smile: 0.0032 },
@@ -238,5 +239,13 @@ export function buildShape(look, level = 0) {
   phone(m, look);
   return m.done();
 }
+
+// So many times as big as in real life everything is beside the avatar. The owner, 27 December 2026: "the ratio on the station should be bigger
+// than a human". Stations, trains and streets keep the metres of the map, or they would not fit each other any more. So he and the camera
+// behind him are that much smaller: in the picture he is as big as before, and all the rest is bigger.
+export const RATIO = 1.2;
+// TALL: how tall he is, in metres. For such a man are the walls and ceilings that stop him. SIZE: how big he is drawn, beside the man that the
+// shapes and the steps are made for.
+export const TALL = LOOKS.traveller.tall, SIZE = TALL / BUILT / RATIO;
 
 export { wrap };

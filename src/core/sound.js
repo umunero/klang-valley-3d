@@ -703,6 +703,12 @@ export class Sound {
         }
       }
     }
+    // Stations whose rooms are all built have escalators of their own.
+    const own = s?.passage?.rolling(l.x, l.y, l.z);
+    if (own && own.away < near) {
+      near = own.away;
+      side = ((own.x - l.x) * Math.cos(l.yaw) - (own.z - l.z) * Math.sin(l.yaw)) / Math.max(near, 4);
+    }
     const loud = 0.3 / (1 + (near / 6) ** 2);
     const escalator = this.keep('escalator', loud > 0.025 ? loud : 0, Escalator, d);
     if (escalator?.pan.pan) glide(escalator.pan.pan, side * 0.8, this.ctx.currentTime, 0.2);

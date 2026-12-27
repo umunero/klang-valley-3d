@@ -23,11 +23,11 @@ class Sheet {
 
 class Own {
   constructor(site, file) {
-    // The names of the station and its street, and the pictures on the houses around it.
-    Object.assign(this, { site, file, sheets: [new Sheet(file.boards ?? {}), new Sheet(file.pictures ?? {})] });
+    // The names of the station and its street, the pictures on the houses around it, and the boards that hang only in its rooms below ground.
+    Object.assign(this, { site, file, sheets: [file.boards, file.pictures, file.rooms].map((boards) => new Sheet(boards ?? {})) });
     // Its place in the picture; the fifth number says in which one.
     this.part = (name) => {
-      const on = name in this.sheets[0].plan.at ? 0 : 1;
+      const on = Math.max(0, this.sheets.findIndex(({ plan }) => name in plan.at));
       return [...partOf(this.sheets[on].plan, name), on];
     };
   }
@@ -48,6 +48,22 @@ class Own {
   // Below ground.
   get lit() {
     return (this.deep ??= signMaterial(this.sheets[0].map(this.plain), 1.7));
+  }
+
+  get below() {
+    return (this.under ??= signMaterial(this.sheets[2].map(this.plain), 1.25));
+  }
+
+  // The surfaces that the station brings for its rooms below ground, on strong devices: { room, pane }, pane for the glass of the platform
+  // doors, which move. A list has one for each of its `parts`. Resolves when ready(material) has made their programs. One that the graphics
+  // chip refuses is false: ready says so.
+  surfaces(st, ready, moving) {
+    const { surfaces, pictures } = this.file.room;
+    return (this.dress ??= surfaces().then(async ({ roomSurface, paneSurface }) => {
+      const place = { st, up: st.ys[0] - st.y, map: this.sheets[2].map(this.plain), ...pictures(this.part) }, room = roomSurface(place), pane = paneSurface(place, moving);
+      const made = async (m) => (Array.isArray(m) ? Promise.all(m.map(made)) : (await ready(m)) !== false && m), [walls, glass] = await Promise.all([made(room), made(pane)]);
+      return { room: walls, pane: glass };
+    }));
   }
 }
 const list = [];

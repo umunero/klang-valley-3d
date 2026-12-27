@@ -8,6 +8,7 @@ import { bulkhead, nose as faceNose, rrect, wallWithHole } from './noses.js';
 export const DECK = 1.05; // floor of the car, level with the platform
 export const CEIL = 3.2;
 const DOOR = 0.7; // half of a doorway
+export const RAIL = 0.52; // the rails above the aisle, with the straps: so far from the middle
 const HEAD = 2.95; // top of the doorway
 const SILL = 1.78, TOPW = 2.74; // windows
 
@@ -233,6 +234,11 @@ function ceilPaint(hex) {
 // The outline of the body from the floor to the middle of the roof, for the right side.
 export const outline = (W, H, low = 0.34) => [[W * 0.93, low], [W, 0.78], [W, SILL], [W * 0.985, TOPW], [W * 0.95, HEAD + 0.08], [W * 0.82, H - 0.24], [W * 0.5, H - 0.06], [0, H]];
 
+// The poles beside a doorway: from its middle along the car, and from the side of the car inwards.
+const BESIDE = DOOR + 0.08, INWARD = 0.6;
+// Where the straps hang along the rail of a car whose sides reach from x0 to x1.
+const straps = (look, x0, x1) => (look.strap === 'none' ? [] : Array.from({ length: Math.max(0, Math.ceil((x1 - x0 - 1.4) / (look.every ?? 0.55))) }, (_, i) => x0 + 0.9 + i * (look.every ?? 0.55)));
+
 // A strap that hangs from the rail, with a handle at its end. Most are three bars; look.strap 'ring' is a flat triangle and 'loop' a flat
 // rounded loop, a quarter of the pieces.
 function strap(b, look, x, z) {
@@ -452,11 +458,11 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
         b.more = g.more = [0, 0, 0, 0];
         // Poles beside the doorway, and one in the middle
         b.use(look.pole ?? 0xc9ced2, KIND.steel, INSIDE);
-        for (const k of [-1, 1]) for (const o of look.poles === 2 && !plain ? [-0.04, 0.04] : [0]) b.tube([d + k * (DOOR + 0.08) + o, DECK, s * (W - 0.6)], [d + k * (DOOR + 0.08) + o, CEIL - 0.02, s * (W - 0.6)], 0.018, 0.018, plain ? 3 : 6, false);
+        for (const k of [-1, 1]) for (const o of look.poles === 2 && !plain ? [-0.04, 0.04] : [0]) b.tube([d + k * BESIDE + o, DECK, s * (W - INWARD)], [d + k * BESIDE + o, CEIL - 0.02, s * (W - INWARD)], 0.018, 0.018, plain ? 3 : 6, false);
       }
       b.use(look.rail ?? 0xc9ced2, KIND.steel, INSIDE);
-      b.tube([x0 + 0.5, 2.92, s * 0.52], [x1 - 0.3, 2.92, s * 0.52], 0.016, 0.016, plain ? 3 : 5, false);
-      if (!plain && look.strap !== 'none') for (let x = x0 + 0.9; x < x1 - 0.5; x += look.every ?? 0.55) strap(b, look, x, s * 0.52);
+      b.tube([x0 + 0.5, 2.92, s * RAIL], [x1 - 0.3, 2.92, s * RAIL], 0.016, 0.016, plain ? 3 : 5, false);
+      if (!plain) for (const x of straps(look, x0, x1)) strap(b, look, x, s * RAIL);
     }
     // Wedges at the ends of the car, tall at the end and thin where they stop
     if (look.wedge) {
@@ -578,6 +584,16 @@ export function layoutOf(line, end) {
   const len = line.carLen, n = DOORWAYS[line.id];
   const doors = Array.from({ length: n }, (_, k) => (k - (n - 1) / 2) * (len / n));
   return { doors, cuts: [0.16 - len / 2, ...doors.flatMap((d) => [d - DOOR, d + DOOR]), len / 2 - (end ? LOOKS[line.family].nose : 0.16)] };
+}
+
+// What people who stand in such a car can hold on to: straps: where they hang along both rails, high: how high over the floor a hand holds
+// them, poles: x along the car and z across it, one after the other.
+export function holdsOf(line, end) {
+  const look = LOOKS[line.family], X = line.carLen / 2 - 0.16, W = line.width / 2 - INWARD;
+  return {
+    straps: straps(look, -X, X - (end ? look.nose - 0.16 : 0)), high: ({ loop: 2.664, ring: 2.698 }[look.strap] ?? 2.7) - DECK,
+    poles: layoutOf(line).doors.flatMap((d) => [...[-1, 1].flatMap((k) => [d + k * BESIDE, W, d + k * BESIDE, -W]), ...(look.yPoles ? [d, 0] : [])]),
+  };
 }
 
 // The middles of all seats on one side of such a car.

@@ -22,32 +22,47 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 
 > **26 December 2026, 12:22: the repository is public.** The owner wants to go on with **Claude in the cloud**. What such a session has to know stands in
 > [CLAUDE.md](../CLAUDE.md#in-the-cloud). The sessions on the Surface, the Mac and the PC rest since 09:45 ("stop all") until the owner says something else.
-> On the PC one more session has 17 changed files that are not on GitHub (`machines-before-gates`): it has to push them, or they are only there.
+> The work of one more session on the PC is on GitHub now, too, as the branch `machines-before-gates`. Nobody has checked or joined it yet.
 
-> **The first job, before everything else on this page: the MRT station Bukit Bintang (KG18A), inside.** [Issue 61](https://github.com/umunero/klang-valley-3d/issues/61),
-> [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65).
+> **The first job, the MRT station Bukit Bintang (KG18A), inside, is done.** [Issue 61](https://github.com/umunero/klang-valley-3d/issues/61), [pull request 69](https://github.com/umunero/klang-valley-3d/pull/69).
+> The older [pull request 65](https://github.com/umunero/klang-valley-3d/pull/65) holds an earlier state of the same work and is not needed any more.
 >
 > - On 25 December the owner said: "the mrt bukit bintang station inside all wrong". It was built anew. On 26 December the owner walked through the new one (`a0e79e8`, on the private
 >   page) and said: **"Still wrong".**
-> - **What exactly is wrong is not known yet.** The owner gets a sheet with 18 numbered pictures of the station and can answer with the numbers. The answer will stand here. Until then
->   do not guess, and build nothing new there.
-> - **All parts from all three devices lie together on the branch `bukitbintang-mrt`.** Begin there, not at `main`. All 1,321 tests pass, the build is good, and with the guide one comes in
->   and out through the new Pintu C.
+> - **First answer of the owner, 26 December 2026: Pintu D in the street, at Lot 10, was not like the real one.** Built new after two photos of the owner and a plan that
+>   they approved: the opening faces Lot 10, high floor with steps, the lift in the end towards Pavilion with a ramp, one roof over all of it. The owner looked at it on the private page: **"Pintu D is right".**
+>   The lift can only be seen, nobody rides in it.
+> - **Second answer, the same day: "the distance between pintu d and lot 10 wrong", there has to be plenty of place.** Measured in photos: 7.3 m from wall to wall, in the game it was 3.9 m, see
+>   [the numbers](handover/bukitbintang.md#the-passage-to-lot-10-measured-on-26-december-2026). The owner approved a simple plan (**"Plan 6 OK, build it"**), and it is built: Pintu D stays, the
+>   north wall of Lot 10 stands 3.4 m further back with its door and its round corner, 5.8 m are free before the high floor, and the ground is of pink and dark stone.
+>   The owner looked at it on the private page on the same day: **"Distance is right".** Not touched, because the plan does not have it: the high floor is 1 m deeper in reality, and
+>   between the end of Lot 10 and Fahrenheit 88 there is only bare ground and grass.
+> - Open, seen on the way: whoever stands close beside the glass of Pintu E is sent straight through it by the arrow (`exit()` in `src/transit/guide.js`). It was so before.
+> - **Third answer, the same day: "mrt station is good".** So the station is right, inside too. Build nothing new there without a word of the owner.
+> - **On 27 December 2026 the owner asked for the pull request** that brings it into `main`: 69. The owner merges it.
+> - With it came a question: "but the size, is the avatar very tall?" He is 1.69 m now, not 1.77 m. Then the owner said: **"no i think the ratio on the station should be bigger than a human"**.
+>   So everything is 1.2 times as big beside the avatar now, in the whole game. The metres of the station stay, he and the camera behind him are smaller:
+>   [How tall he looks](handover/avatar.md#how-tall-he-looks). The owner saw pictures of the old size, of 1.2 and of 1.4, and **chose 1.2**. It is on the private page since 27 December, 11:51, and all of pull request 69 since 13:52.
+> - **Everything lies together in it:** the parts from all three devices (`bukitbintang-mrt`), the repairs above, the ticket machines before the gates (pull request 66), the guide (63), the
+>   look of the monorail and the old Ampang stations (62, 59), the open stairs at Cochrane and Tun Razak Exchange (60), the edge of the water (67) and the Kancil (68). The arrow stops at the
+>   machines of the new hall, too. All 1,713 tests pass, the build is good.
+> - **"Add the arrow"**, the owner said on 27 December: the arrow leads around the handrails of the escalators in time now. Taken over from the branch `job-6-pzfal5`, only the guide and its test.
+>   That branch has the tools for rooms below ground (`scripts/rooms/`) and their notes, too: they are not in `main`, and the owner was not asked about them yet.
 > - Look at it with `npm run look -- scripts/views/bukitbintang.json`: the same 18 pictures. All sizes stand in `src/stations/bukitbintang/plan.js`, what the real station looks like in
->   `docs/places/bukitbintang-mrt.md`, both on that branch.
+>   `docs/places/bukitbintang-mrt.md`.
 > - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.
-> - It goes into `main` when the owner says that the station is right. Maluri, Dang Wangi and Bandar Tasik Selatan rest until then, as they are pushed. The lists "The Mac" and
->   "The PC" below rest, too.
+> - **Which station comes next, the owner says.** Until then Maluri, Dang Wangi and Bandar Tasik Selatan rest, as they are pushed, and the lists "The Mac" and "The PC" below, too.
 
-Kept by the leader, the session on the Surface. As of 26 December 2026, 13:00.
+Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 14:00.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
 **In `main`**, after the owner's yes: the pull requests 5 to 26, the branch `walks`, the repairs of the walks (51), and since 25 December, 23:46, the quicker trains (54) and the boards that
-stairs had hidden (56). All 1,038 tests pass.
+stairs had hidden (56). Since 26 December the ticket machines before the gates (66), and since 27 December the guide (63), the look of the
+monorail stations (62), the old Ampang stations (59), the stairs without a black floor over them (60), water that stops the walker (67), an old Perodua Kancil (68, cars stay switched off)
+and the MRT station Bukit Bintang (69).
 
-**Finished, and waiting for the owner's yes:** [59](https://github.com/umunero/klang-valley-3d/pull/59) the old Ampang stations, [60](https://github.com/umunero/klang-valley-3d/pull/60) the black floor over the stairs, [62](https://github.com/umunero/klang-valley-3d/pull/62) the look of the monorail
-stations, [63](https://github.com/umunero/klang-valley-3d/pull/63) the guide. Nobody has to do anything more for them.
+**Finished, and waiting for the owner's yes:** nothing else at the moment.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -71,7 +86,7 @@ join them again, and do not use `everything` any more. Who is in the middle of a
 
 ### The Mac: B
 
-**Rests until [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) is done.**
+**Rests until the owner says which station comes next.**
 
 One place or issue is for one session only. **The next places.** The first three are the most useful, because there people change trains:
 
@@ -88,7 +103,7 @@ the middle, up to a raised one. These three are like that in the map data. The o
 
 **The issues for other sessions of the Mac**, the first ones first:
 
-1. Small faults that one sees: the yellow fields and the posts of the old Ampang stations ([issue 39](https://github.com/umunero/klang-valley-3d/issues/39)), boards and lamps of the monorail ([issue 40](https://github.com/umunero/klang-valley-3d/issues/40)).
+1. Small faults that one sees, at the old Ampang stations ([issue 39](https://github.com/umunero/klang-valley-3d/issues/39)) and the monorail ([issue 40](https://github.com/umunero/klang-valley-3d/issues/40)): done and in `main`.
 2. The street before Lot 10 is too heavy for weak devices ([issue 27](https://github.com/umunero/klang-valley-3d/issues/27)).
 3. Safari and Firefox ([issue 47](https://github.com/umunero/klang-valley-3d/issues/47)), then `npm run check:stations` ([issue 48](https://github.com/umunero/klang-valley-3d/issues/48)).
 4. The real entrances of Masjid Jamek ([issue 45](https://github.com/umunero/klang-valley-3d/issues/45)).
@@ -97,12 +112,12 @@ the middle, up to a raised one. These three are like that in the map data. The o
 
 ### The PC: C, in this order
 
-**Rests until [issue 61](https://github.com/umunero/klang-valley-3d/issues/61) is done.**
+**Rests until the owner says which station comes next.**
 
 1. **The long test**, while nobody uses the PC ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)). What the Surface measured stands [here](devices.md#everything-joined) already.
 2. **Weak phones:** all trains in one go, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). Built and in `main`. It stays open until somebody has measured it on a real weak phone.
 3. **What people see at once:** walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)), posts over the stairs ([issue 58](https://github.com/umunero/klang-valley-3d/issues/58)), the name of the station on small phones ([issue 57](https://github.com/umunero/klang-valley-3d/issues/57)).
-   The guide ([issue 33](https://github.com/umunero/klang-valley-3d/issues/33)) is finished and waits in pull request 63.
+   The guide ([issue 33](https://github.com/umunero/klang-valley-3d/issues/33)) is finished and in `main`.
 4. **Two walks from one station** ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). B needs it for Titiwangsa.
 5. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.
    First where both stand side by side: Tun Razak Exchange (18 m), Putra Heights (21 m, there the stairs of both stations stand in each other today), Kwasa Damansara (25 m),
@@ -402,7 +417,7 @@ opens the lesson and the map.
 The owner on 25 December 2026: the avatar and the public transport look too common. The Mac made all three parts on the same day. They are in `main`:
 
 - **The avatar** (pull request 24): one for everybody, a traveller with grey hair, glasses, a batik shirt and a camera. The body is one piece, the feet roll, and in the
-  train a hand holds the rail. `docs/handover/avatar.md`
+  train a hand holds on. Since 27 December everything is 1.2 times as big beside it: the owner wants it so. `docs/handover/avatar.md`
 - **The trains** (14): seven different ones, outside and inside, after photos. `docs/handover/trains.md`
 - **The stations of each line** (16 to 20): halls, gates, platforms and roofs. `docs/handover/lines.md` and the pages beside it.
 

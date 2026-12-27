@@ -197,7 +197,8 @@ Fahrenheit 88 48.6 · Starhill 48.2 · gate of Pavilion 48.6 · east end of Pavi
 
 ## 5. Lot 10 and the ground before it
 
-The south half of the west side, the round glass end and the food houses are measured well. The north front was only looked at.
+The south half of the west side, the round glass end and the food houses are measured well. The north front was only looked at; how far it stands from
+Pintu D is measured, see [13](#the-passage-to-lot-10-measured-on-26-december-2026).
 
 ### 5.1 West side, south half: the green and pink steps (z 1305 to 1353)
 
@@ -831,6 +832,34 @@ roof of the gate, Coach's golden fields with the big screen, the two flat canopi
 
 ## 13. Pintu D
 
+> **Out of date since 26 December 2026.** Two photos of the owner show that people do *not* walk in at the end towards Pavilion: the opening is in the
+> long side and faces Lot 10, and at that end is the lift. What is built now stands in [places/bukitbintang.md](../places/bukitbintang.md), row "Pintu D".
+> The owner looked at it on the same day: "Pintu D is right", "but the distance between pintu d and lot 10 wrong", there has to be plenty of place.
+
+### The passage to Lot 10, measured on 26 December 2026
+
+From two photos of 2017 with two different cameras, each by its straight lines; the joints of the paving, 0.6 m apart, give the scale. Both say the same within
+0.2 m, and the people in the first one come out 1.62 to 1.70 m tall. Metres from the dark long wall of Pintu D (z -2.28 in the frame of `pintud.js`):
+
+| What | Real [M] | In the game until `bf80710` | Now |
+| --- | --- | --- | --- |
+| Front of the high floor, on whose edge people sit | 2.4 to 2.6 | 1.5 | 1.5 |
+| Wall of Lot 10, straight along the whole opening | **7.3** | **3.9** | **7.3** |
+| Free way between them | 4.8 | 2.4 | 5.8 |
+
+**Built on the same day**, after a simple plan that the owner approved ("Plan 6 OK, build it"): the wall and the round corner are `TURN` in `lot10.js`; `corners` in `shared/stations.js` puts the
+house of the map on the same line; `passage.js` lays the floor; `floors` keeps the footpath of the map out of it, which showed through the slabs from high up. `tests/lot10.test.js` checks it.
+The plan leaves Pintu D as it is, also its high floor. The owner looked at it in the game on the same day: **"Distance is right"**.
+
+- The second photo of the owner agrees: its camera stood 6.4 m from Pintu D. In the game that place was inside Lot 10.
+- So 3.4 m were missing. It was the wall of Lot 10 that stood wrong, not Pintu D [G]: our wall was the outline of the map, and on the west side that outline is 3 to 6 m
+  too far out as well (see the first row of "Lot 10" in places/bukitbintang.md).
+- The high floor has its four steps at **both** ends, also towards the monorail.
+- Ground: dark stone, 0.7 to 0.8 m wide along the house, up to 0.7 m before the high floor, and everywhere between the steps and the ramp; then pinkish granite in slabs of
+  0.6 m up to the shops.
+- Who comes out of the opening looks straight at a shop door of Lot 10 (ZARA in 2017): dark grey metal, tall windows, flat dark canopies.
+- Between the wall with the adverts and the road stands a hedge.
+
 The owner said that it was wrong. It was built new on 24 December and is in `main`: a long glass box beside Lot 10 at (3.57, 1219.42), turned by
 2.49. People walk in from the pavement at the end towards Pavilion, below a white roof (`porch`), and see the escalator and the stairs. The
 "floor" was the street, painted over the opening. In H7 of the overall handover it still stands as wrong. **So compare it once more.**
@@ -1032,6 +1061,9 @@ Pictures of visitors: 3.1455718,101.7119535 (February 2020, lane behind the food
   - Sungei Wang: `Jul2626 Sungei Wang 1.jpg`, `2`, `3` (26 July 2026, **the whole front**), `Dec12 26 Sungei Wang.png` (12 December 2026, from the bridge),
     `A view of Park Royal Collection from Sungei Wang.jpg` (15 November 2026, the roof over the ground floor), `Near Berjaya Monorail Feb26 A2.jpg` and
     `A3.jpg` (24 January 2026, night), `Megastar Arena.jpg` (28 November 2024), `Sungei Wang Plaza entrance (230127).jpg`.
+  - Pintu D and the passage: `Lot 10 Kuala Lumpur MRT Entrance.jpg` (9 September 2017, **the whole passage**, measured), `SBK Line Bukit Bintang Entrance D 4.jpg` (13 October
+    2017, measured), `… D 1.jpg` to `3.jpg` (the same day), `Entrance D of Bukit Bintang MRT.jpg` (31 August 2017, straight at the opening), `Entrance D of Bukit Bintang MRT
+    station.jpg` (29 July 2017, night).
   - Lot 10: `Lot 10 and BBMRT entrance D structure (211030).jpg`, `Lot 10 Kuala Lumpur View.jpg` (2017), `Outside Lot 10 Kuala Lumpur 1.jpg` and `2.jpg` (2017),
     `Bukitbintang2.jpg` (about 2004).
   - Crossing: `Bukit Bintang crossing 20260825.JPG` (25 August 2026, from the roof of Lot 10), `Bukit Bintang junction in 2024 1.jpg`.
@@ -1252,7 +1284,7 @@ Not checked: `npm run check:devices`, a phone, the guide by hand in the game, th
 - `npm run check:devices` was **not** run for this branch, because other sessions worked on the same Mac. It has to be run before a pull request.
 - No phone, no Safari, no Firefox, no Windows for what is new on this branch.
 - The new bridges were looked at, but not walked with the guide from door to door after `79a74ff`.
-- Pintu D was not compared with photos again after it was built new.
+- Pintu D was built again after photos of the owner on 26 December 2026, see [13](#13-pintu-d).
 - Nobody but us has looked at the measured numbers. Two of the three measurings overlap at the bridge and at the station; there they agree within about 1 m.
 - Two cameras below the station were 2 to 4 m wrong: L_hbQ… in both measurings, WrIgh… in that of Lot 10. What hung on them was calculated again on 25 December and stands corrected
   here: the screens, PAYGOPLUS, KUAFOOD, the first-floor columns of Lot 10 and the painted columns of the station. The north half of Lot 10 ([5.3](#53-west-side-north-half-z-1240-to-1305))

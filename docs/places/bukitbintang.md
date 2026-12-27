@@ -65,8 +65,8 @@ Code: `lot10.js`. All heights H of chapter 5 of the handover (y = H + 48.8).
 | Part | Source | Matches | Still differs, and why |
 | --- | --- | --- | --- |
 | The steps on the south side | H 5, V2, V6 | Open walk below with white round columns, white edge of the first floor, red strip, green steps with salmon pink bands, dark terrace with plants, the green band of the roof on round columns | The front stands on the outline of the map. That is 3 to 6 m west of the real wall of the steps, and the columns of the roof band stand 1.1 m in front of the real line. We kept the map, so the guide and the walls agree with it |
-| North front and west side | H 5, SV, V1 | High shop windows all round, folded white metal with a broken upper edge, the wide green band with two red lines, the ISETAN board, the name LOT 10 in red bent round the corner, slanted green glass over the door of the north front, bushes on the roof, a field of windows with silver blinds further south | The shop windows are two pictures of ours, each also mirrored. The shops behind them are not the real ones |
-| The corner at the crossing | H 2, 5.4 | The corner as it was until June 2026, **chosen by the owner on 25 December 2026**: a glass front of four rows of panes, 8.8 m over the street, on the round part (about 20 m); a white square column at its north (left) end; a wide flat dark grey canopy band over the glass (3.8 m out, 0.4 m thick); above it the white folded metal, 9.2 m over the street here and 5 m along both sides; then the green with the two red strips | **The real corner looks different now, and ours is like this on purpose.** Since October 2026 the real front has hoarding, and in December white cloth and cream panels with a line of light (V1, 22 and 23 December 2026). Nobody has a picture of the finished corner. We built none of that: no hoarding, no cloth, no cream panels, no line of light. The glass is a picture of ours (the shops behind it are made up); pale steel posts stand between the pieces (not on weak devices) |
+| North front and west side | H 5, SV, V1 | High shop windows all round, folded white metal with a broken upper edge, the wide green band with two red lines, the ISETAN board, the name LOT 10 in red bent round the corner, slanted green glass over the door of the north front, bushes on the roof, a field of windows with silver blinds further south | The shop windows are two pictures of ours, each also mirrored. The shops behind them are not the real ones. Since 26 December 2026 the north front stands 3.4 m further back than on the map: 7.3 m from Pintu D, as in two photos of 2017 (`TURN` in `lot10.js`, `corners` in the entry). The west side is still the line of the map |
+| The corner at the crossing | H 2, 5.4 | The corner as it was until June 2026, **chosen by the owner on 25 December 2026**: a glass front of four rows of panes, 8.8 m over the street, on the round part (about 20 m); a white square column at its north (left) end; a wide flat dark grey canopy band over the glass (2.5 m out, 0.4 m thick; 3.8 m until the corner moved away from Pintu D); above it the white folded metal, 9.2 m over the street here and 5 m along both sides; then the green with the two red strips | **The real corner looks different now, and ours is like this on purpose.** Since October 2026 the real front has hoarding, and in December white cloth and cream panels with a line of light (V1, 22 and 23 December 2026). Nobody has a picture of the finished corner. We built none of that: no hoarding, no cloth, no cream panels, no line of light. The glass is a picture of ours (the shops behind it are made up); pale steel posts stand between the pieces (not on weak devices) |
 | The glass tower behind the food houses | H 5 | Round tower of blue glass, 33.6 m, strong blue and pale rows in turn, a band round the roof | The round green top on the roof is not built |
 | Wavy canopies, big grey roof, kiosk, palms, cube | H 5, V8 | Cream canopies on round grey columns (one bow for each column), dark glass screens beside them, the foot of the big grey roof on one column at Jalan Walter Grenier, the police kiosk with dark blue boards, royal palms, the cube of screens on one edge in a round piece of grass | The canopy columns stand where the footpath of the map is, 2 m west of the real ones. The pictures on the cube are made up. The ground there is about 2 m too high (shared data) |
 | Not built | H 5 | | The glass house of PAYGOPLUS at x 11.5 to 17.9, z 1313.5 to 1334.5. Hedges. The arched roof house. The flat canopy over the square. Flagpoles and white ribbed tubs |
@@ -123,7 +123,8 @@ Code: `crossing.js`, `look.js` (the pictures), `street.js` (hedges, railings, la
 | The red tower behind McDonald's, red ground for motorbikes | H 12 | A pointed roof, 16 bands; red ground in front of the stripes | — |
 | Traffic lights | H 12 | Poles at the kerb with an arm over the road | The lamps stay dark: the game does not tell the stations which light is on |
 | The yellow stripes | Map | Across and diagonal, from the map | Not compared with the real stripes after the change |
-| Pintu D (entrance D of the MRT) | H 13, V6, V7 | A higher box (5.6 to 6.4 m) of dark glass, three advert boards on each long side, the letter D on a tall dark grey post | Not compared with photos again after the change |
+| Pintu D (entrance D of the MRT) | Two photos of the owner, H 13, KL Walk Guide | Built new on 26 December 2026 (`pintud.js`), after a plan that the owner approved: one long house of dark glass with leaning fins from the end of the stairs to the lift; the opening (4 m) in grey metal in the long side, **facing Lot 10**; before it a high floor (0.6 m) whose edge people sit on, four steps at both ends; the door of the lift in the end towards Pavilion, a ramp with one turn up to it; a lower glass roof on steel beams over all that; the white post D | Sizes are estimates (about 0.5 m). The high floor is 1 m deeper in reality. The steps at the end towards the monorail are real, too: photos of 2017 show them. The lift can only be seen. Adverts are our own pictures, the sign has no names of companies |
+| The passage between Pintu D and Lot 10 | Two photos of 2017, two of the owner, [the numbers](../handover/bukitbintang.md#the-passage-to-lot-10-measured-on-26-december-2026) | Built on 26 December 2026 (`passage.js`), after plan 6 that the owner approved: 7.3 m from wall to wall, pink granite in slabs of 0.6 m, dark stone along the house, before the high floor and between its steps and the ramp, steel studs at the foot of the steps | 5.8 m are free before the high floor, in reality 4.8 m, because that floor is 1 m deeper there. The yellow line is ours, it shows the way in: the real floor has none. The shop door that one sees from the opening (ZARA in 2017) is not built. Behind the end of Lot 10 the ground is bare |
 
 ## For the guide and the lesson
 
@@ -140,7 +141,7 @@ The test "the guide finds a way from the crossing to every entrance" passes. A r
 
 ## Weak devices
 
-The whole street counts: `far` 27,687 triangles on strong devices (limit 40,000) and 9,691 on weak ones (limit 10,000), `near` 25,379 and 8,176
+The whole street counts: `far` 27,763 triangles on strong devices (limit 40,000) and 9,727 on weak ones (limit 10,000), `near` 25,422 and 8,219
 (limits 30,000 and 10,000). **The street is at its limit for weak devices.** Anything new needs a trim elsewhere. Trims so far: fewer ledges at
 Redland and the hotels beside WOLO, 8 bands on the red tower, plain roofs on the bridges, a plain dark ramp in place of the steps at Sungei Wang,
 fewer corners at Starhill, less detail at Pavilion and Fahrenheit 88. "lowest" was looked at in the game for the crossing, the station and the
@@ -167,7 +168,7 @@ and in the game with `renderer.info`.
 - On the platform of the monorail the whole picture has 387,619 triangles on "medium" (the main pass, `renderer.info.render.triangles`, one
   direction, with the new station). The station is 0.2 % of it. The extra 80,000 do not come from the station. They come from the file of the street, which is older
   (`bukit-bintang-looks`).
-- **Where the weight of the street is** (strong / weak): `far` 27,687 / 9,691 and `near` 25,379 / 8,176.
+- **Where the weight of the street is** (strong / weak): `far` 27,687 / 9,691 and `near` 25,379 / 8,176 (with the passage at Pintu D 27,763 / 9,727 and 25,422 / 8,219).
 
   | Part | Strong | Weak |
   | --- | --- | --- |
@@ -199,6 +200,12 @@ Checked on 25 December 2026, in the built-in browser of the Mac (Chrome engine),
 - `npm test` (175 tests, with the Blender tool of `origin/blender` joined in) and `npm run build` pass.
 - Looked at in the game on "high": the crossing by day, at dusk (19.2) and at night (21.5); Sungei Wang by day, dusk and night; Pintu D from the pavement; the stairs of Sungei Wang and the painting; the red board at night; the walkways from below; the new corner of Lot 10 (glass front, canopy band, white column) from the crossing, from close and from the west side, by day and at night (21.0). On "lowest": the crossing, the entrance, the station strip, Fahrenheit 88, Starhill, Pavilion, Sungei Wang, the stairs and the corner of Lot 10.
 - A robot walked with the real walking code (`player.walk` with the solids of the game): east door of the hall, walkway A, platform B, up to Lot 10 (heights 6.4, 8.5, 11.1); platform B, over the street, to the door of Sungei Wang (5.8); the ramp from the junction to the west hall (6.0 to 6.35); the level bridge into Lot 10 (6.4); the new stairs from the street up 2.0 m to the lower door. All came within 0.4 m of the planned heights (the robot stops about 0.4 m before each point).
+
+Checked on 26 December 2026, in hidden Chrome in the cloud, where the processor draws:
+
+- The passage between Pintu D and Lot 10: through the cameras of four real photos, from all sides and from above, by day (9, 11, 14 and 16 o'clock) and at night, on "medium" and "lowest".
+- A robot followed the guide through it into Pintu D, from Pavilion, from the square before the monorail and from beside the house. `tests/lot10.test.js` checks its width, its floor and the
+  ways through it.
 
 Not checked:
 

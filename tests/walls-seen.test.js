@@ -4,10 +4,11 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { FLOOR, RUN, STAIR } from '../shared/station.js';
+import { TALL } from '../src/life/avatar-dress.js';
 import { gatesOf } from '../src/transit/turns.js';
 import { built, painted } from './built.js';
 
-const RADIUS = 0.32, TALL = 1.75;
+const RADIUS = 0.32;
 
 // Can somebody stand there, in station coordinates, with the feet at that height above the rails?
 function free(s, u, v, y) {

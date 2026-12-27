@@ -18,12 +18,15 @@
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
 // steel: raised footpaths that the file of the station draws itself, [x, z, radius]. Their floor and walls to walk on stay.
 // tall: how high buildings really are, by the middle of their corners: [x, z, radius, metres].
-// corners: corners of buildings that the map has wrong, as points [x, z]: a corner within 0.2 m of one is taken out, so that a notch becomes a straight wall.
+// corners: puts a corner of a building somewhere else: [x, z] becomes [x, z]. Without a second place it is taken out, so that a notch becomes a straight wall.
+// A corner of the map counts when it is within 0.2 m of the first place.
 // style: the look of a building that the map draws wrong, by the middle of its corners: [x, z, radius, STYLE]. A "shop" of 4200 m2 or more is drawn as a
 // shopping centre, with made-up shop names and posters: for a real mall or station that is wrong, so it gets a look without them.
 // through: where a way on foot leads through buildings of the map: [x, z, x, z, half its width, height of its floor and of its roof in the world]. They are
 // cut open there, see through.js.
 // paved: squares that the map lacks, each with its corners.
+// floors: ground that the file of the station lays itself, each with its corners, none of them bent inwards. The streets and footpaths of the map are
+// not drawn there (from high up they would show through the slabs), but everybody can still walk there and the guide knows them.
 
 import { betterExits } from './exits.js';
 import { toWorld } from './station.js';
@@ -45,11 +48,17 @@ export const SITES = [
     // Entrances as in OpenStreetMap (24 December 2026), with the stairs at the open end as in Street View. Entrance B of the MRT is not open.
     exits: {
       KG18A: [
-        { name: 'A', x: -177.86, z: 1299.66, a: 0.925 }, { name: 'C', x: -104.47, z: 1304.63, a: 2.49 }, { name: 'D', x: 3.57, z: 1219.42, a: 2.49 },
+        { name: 'A', x: -177.86, z: 1299.66, a: 0.925 }, { name: 'C', x: -104.47, z: 1304.63, a: 2.49 }, { name: 'D', x: 3.57, z: 1219.42, a: 2.49, mouth: { up: 0.6, foot: [-10.08, -3.05], front: [-5.7, -3.05], inside: [-5.7, -0.6], w: 2.28 } },
         { name: 'E', x: 4.36, z: 1196.54, a: 2.454 }, { name: 'F', x: -59.45, z: 1218.18, a: 1.237 },
       ],
       MR6: [{ name: 'C', u: 15.4, side: 1, out: 4.6, dir: 1 }, { name: 'A', u: 16, side: -1, out: 11.5, dir: 1 }],
     },
+    // Lot 10: its north front and its round corner. The map has them too near to Pintu D (3.9 m from wall to wall): in two photos of 2017 they are 7.3 m
+    // apart, along the whole opening. The same places are in LOT10 in src/stations/bukitbintang/lot10.js, and a test checks it.
+    corners: [
+      [[28.2, 1208.6], [30.21, 1211.3]], [[11.7, 1221], [13.83, 1223.8]], [[7.1, 1225], [9.16, 1227.36]], [[3.5, 1229], [5.57, 1230.64]], [[0.6, 1233.8], [2.61, 1234.5]],
+      [[-1.3, 1238.7], [0.39, 1238.83]], [[-2, 1243.5], [-1.04, 1243.48]], [[-2.1, 1248.2], [-1.62, 1248.31]], [[-1.4, 1253.3], [-1.34, 1253.17]],
+    ],
     hide: [
       [-174.9, 1303.1, 3], [-125.5, 1321, 6], [4.4, 1219.6, 5], [0, 1200.4, 4], [-55.6, 1216.6, 3],
       [94.2, 1146.4, 4], // Fahrenheit 88: a made-up 16 m strip of shops stands 7 m in front of its west end.
@@ -119,9 +128,11 @@ export const SITES = [
     yellow: [-50, 1236, 60, 4.2],
     // Lot 10, WOLO and Yayasan Selangor, measured in Street View.
     tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50], [43.6, 1353.7, 2, 35.6], [30.3, 1371.1, 2, 5.2]],
+    // The passage between Pintu D and Lot 10, see src/stations/bukitbintang/passage.js. A test compares them.
+    floors: [[[25.71, 1205.4], [30.21, 1211.3], [0.28, 1239.18], [-6.66, 1230.09]]],
     // Around the crossing and the entrances, where the map has only bare ground.
     paved: [
-      [[-82, 1288], [-64, 1250], [-64, 1221], [-68, 1180], [-20, 1186], [12, 1182], [29, 1207], [8, 1224], [0, 1232], [-1, 1245], [15, 1302], [22, 1330], [14, 1350], [6, 1432], [0, 1430], [-16, 1392], [-26, 1371], [-34, 1364], [-28, 1352], [-40, 1316], [-52, 1282], [-61, 1280]],
+      [[-82, 1288], [-64, 1250], [-64, 1221], [-68, 1180], [-20, 1186], [12, 1182], [33.3, 1212.5], [10.8, 1229.6], [4.5, 1237.1], [0.9, 1245.6], [15, 1302], [22, 1330], [14, 1350], [6, 1432], [0, 1430], [-16, 1392], [-26, 1371], [-34, 1364], [-28, 1352], [-40, 1316], [-52, 1282], [-61, 1280]],
       [[-82, 1288], [-93, 1275], [-150, 1317], [-142, 1342], [-80, 1297]],
       [[-192, 1294], [-178, 1284], [-158, 1306], [-156, 1328], [-170, 1326]],
       // Fahrenheit 88: the pavement of 7.6 m (to its red kerb) along the front, round the corner and along the side street.
@@ -301,7 +312,7 @@ export const SITES = [
     // The National Museum: its eaves are 8.4 m over the floor of the map's building. The map has a shallow notch of 3.3 m in the middle of the
     // front, where the porch stands; the file builds the porch (src/stations/muziumnegara/museum.js), so the front becomes one straight wall.
     tall: [[-2691, 2233, 3, 8.4]],
-    corners: [[-2683.7, 2248.5], [-2697.3, 2248.7]],
+    corners: [[[-2683.7, 2248.5]], [[-2697.3, 2248.7]]],
     // The "Old Malay Bridge" over the pond in the garden of the museum. On the map it goes on for 5 m behind the pond, into the door of entrance B, where
     // the game has it. So it ends on the bank. Not known: where it really ends.
     move: [[[-2660, 2252.6], [-2660, 2250, 0.5]], [[-2660, 2259.1], [-2660, 2254.1, 0.5]], [[-2660, 2259.9], [-2660, 2254.9, 0.01]]],
@@ -361,7 +372,7 @@ export function mend(tile, sites = SITES) {
     const near = ([x, z]) => x > x0 && x < x1 && z > z0 && z < z1, mine = ([x, z]) => Math.floor(x / TILE) === tile.tx && Math.floor(z / TILE) === tile.tz;
     const hide = site.hide?.filter(near) ?? [], cut = site.cut?.filter(near) ?? [];
     const within = (x, z) => ([cx, cz, r]) => Math.hypot(ox + x - cx, oz + z - cz) < r;
-    const tall = site.tall?.filter(near) ?? [], corners = site.corners?.filter(near) ?? [], looks = site.style?.filter(near) ?? [];
+    const tall = site.tall?.filter(near) ?? [], corners = site.corners?.filter(([p]) => near(p)) ?? [], looks = site.style?.filter(near) ?? [];
     if (hide.length || tall.length || looks.length) {
       tile.buildings = tile.buildings.filter((b) => {
         const [ring] = b.rings;
@@ -379,11 +390,20 @@ export function mend(tile, sites = SITES) {
     }
     if (corners.length) {
       for (const b of tile.buildings) {
+        const [outer] = b.rings;
+        let moved = false;
         b.rings = b.rings.map((ring) => {
           const keep = [];
-          for (let i = 0; i < ring.length; i += 2) if (!corners.some(([x, z]) => Math.hypot(ox + ring[i] - x, oz + ring[i + 1] - z) < 0.2)) keep.push(ring[i], ring[i + 1]);
-          return keep.length >= 6 && keep.length < ring.length ? Float32Array.from(keep) : ring;
+          let same = true;
+          for (let i = 0; i < ring.length; i += 2) {
+            const found = corners.find(([[x, z]]) => Math.hypot(ox + ring[i] - x, oz + ring[i + 1] - z) < 0.2);
+            if (found) same = false;
+            if (!found) keep.push(ring[i], ring[i + 1]);
+            else if (found[1]) moved = !!keep.push(found[1][0] - ox, found[1][1] - oz);
+          }
+          return same || keep.length < 6 ? ring : Float32Array.from(keep);
         });
+        if (moved) b.whole ??= outer; // its height and its colours still come from the outline of the map, see buildings.js
       }
     }
     const ways = site.through?.filter(([ax, az, bx, bz]) => Math.max(ax, bx) > x0 && Math.min(ax, bx) < x1 && Math.max(az, bz) > z0 && Math.min(az, bz) < z1) ?? [];
@@ -471,11 +491,13 @@ export function mend(tile, sites = SITES) {
     if (site.town) {
       for (const e of tile.roads) for (let i = 0; i < e.n && !e.town; i++) e.town = Math.hypot(ox + e.pts[i * 2] - site.town[0], oz + e.pts[i * 2 + 1] - site.town[1]) < site.town[2];
     }
-    for (const ring of site.paved ?? []) {
+    const touches = (ring) => {
       const xs = ring.map((p) => p[0]), zs = ring.map((p) => p[1]);
-      if (Math.max(...xs) < ox || Math.min(...xs) > ox + TILE || Math.max(...zs) < oz || Math.min(...zs) > oz + TILE) continue;
-      tile.areas.push({ kind: AREA.plaza, rings: [Float32Array.from(ring.flatMap(([x, z]) => [x - ox, z - oz]))] });
-    }
+      return Math.max(...xs) >= ox && Math.min(...xs) <= ox + TILE && Math.max(...zs) >= oz && Math.min(...zs) <= oz + TILE;
+    };
+    const local = (ring) => Float32Array.from(ring.flatMap(([x, z]) => [x - ox, z - oz]));
+    for (const ring of site.paved?.filter(touches) ?? []) tile.areas.push({ kind: AREA.plaza, rings: [local(ring)] });
+    for (const ring of site.floors?.filter(touches) ?? []) (tile.floors ??= []).push(local(ring));
   }
   return tile;
 }

@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { resting } from '../core/settle.js';
 import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onWay, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
-import { clamp } from '../core/math.js';
+import { clamp, time } from '../core/math.js';
 import { CAST } from '../world/citylight.js';
 import { Build, KIND } from '../world/build.js';
 import { geometryOf, meshing } from '../world/built.js';
@@ -14,11 +14,12 @@ import { glassMaterial, richMaterial } from '../world/materials.js';
 import { fixed } from '../world/shortway.js';
 import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
+import { pieces } from '../stations/hall/outline.js';
 import * as jamek from './jamekrooms.js';
 import * as walks from './walks/rooms.js';
 import { doorsOf } from './network.js';
 import { passages } from './passage.js';
-import { ROOF, Rooms, roofFrom, roomsOf, waysOut } from './rooms.js';
+import { ROOF, Rooms, roofFrom, roomsOf, stairRoofFrom, waysOut } from './rooms.js';
 import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
 import { HALF, LANE as WAY, MACHINES, RAIL, SHOP, THICK, doorOf, endsOf, gatesOf, passes, planOf, shopAt, ticketsOf, turnsBetween } from './turns.js';
 
@@ -38,6 +39,7 @@ const LEAF_VERTEX = `attribute vec4 aAt; attribute float aOpen; attribute vec4 a
 const LEAF = `transformed.x += aMore.x * aOpen;
   { float tc = cos(aAt.w), ts = sin(aAt.w); transformed = vec3(transformed.x * tc - transformed.z * ts, transformed.y, transformed.z * tc + transformed.x * ts) + aAt.xyz; }`;
 const LEAF_NORMAL = `{ float nc = cos(aAt.w), ns = sin(aAt.w); objectNormal = vec3(objectNormal.x * nc - objectNormal.z * ns, objectNormal.y, objectNormal.z * nc + objectNormal.x * ns); }`;
+const MOVING = { vertexTop: LEAF_VERTEX, vertex: LEAF, normal: LEAF_NORMAL };
 
 export class Stations {
   constructor(network, world, tracks, quality) {
@@ -49,11 +51,13 @@ export class Stations {
     this.solid = richMaterial('station');
     this.room = richMaterial('room', { options: { side: THREE.DoubleSide } });
     this.glass = glassMaterial('station');
-    this.leaf = richMaterial('leaf', { vertexTop: LEAF_VERTEX, vertex: LEAF, normal: LEAF_NORMAL });
-    this.leafGlass = glassMaterial('leaf', { vertexTop: LEAF_VERTEX, vertex: LEAF, normal: LEAF_NORMAL });
+    this.leaf = richMaterial('leaf', MOVING);
+    this.leafGlass = glassMaterial('leaf', MOVING);
+    this.ready = null; // makes the programs of surfaces that come later, see city.js
     this.poster = signMaterial(posterMap());
     this.display = new Display();
     this.led = signMaterial(this.display.map);
+    this.bright = signMaterial(this.display.map, 1.25); // for the screens that a station has of its own
     this.leaves = { full: leafShape(2.25), half: leafShape(1.32) };
     this.passages = passages(network.stations); // ways on foot between two stations, see passage.js
     this.list = network.stations.map((st) => this.prepare(st));
@@ -80,11 +84,13 @@ export class Stations {
     s.galleries = []; // to exits beyond the ends of the hall
     let r = L.long + 12;
     if (st.kind === 'under') {
-      s.exits = st.exits.map((e) => ({ ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI }));
+      // mouth: an entrance with its opening in the long side and a floor over the street, see bukitbintang/pintud.js.
+      s.exits = st.exits.map((e) => (e.mouth ? sideways(e, terrain) : { ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI }));
       for (const e of s.exits) {
         r = Math.max(r, Math.hypot(e.x - st.x, e.z - st.z) + 8);
         const c = Math.cos(e.a), q = Math.sin(e.a);
         this.tracks.keepClear(e.x - c * 6, e.z - q * 6, e.x + c * 5, e.z + q * 5, 8);
+        if (e.mouth) this.tracks.keepClear(e.x - c * 21, e.z - q * 21, e.x + c * 14, e.z + q * 14, 10);
         this.cutGround(e, c, q);
       }
     } else {
@@ -114,7 +120,7 @@ export class Stations {
     }
     s.r = r;
     s.rooms = new Rooms([st], roomsOf(s));
-    if (s.passage) {
+    if (s.passage?.stations[1]) { // of a way through a single station nothing is drawn: it builds its rooms itself
       if (st.kind !== 'under') s.passage.around = [...s.passage.parts, ...waysOut(s, s.passage.stations.indexOf(st))];
       drawn(s.passage).prepare(this, s, s.passage);
     }
@@ -271,9 +277,12 @@ export class Stations {
     yield;
     s.inner.map = map;
     s.inner.material = signMaterial(map);
-    const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs();
-    b.move = g.move = this.frame(st);
-    const tools = { plain: this.quality.plain, b, g, signs, ads, led, boards, s, walls: [], floors: [], over: [], move: b.move, st };
+    const b = new Build(), g = new Build(), signs = new Signs(), ads = new Signs(), led = new Signs(), boards = new Signs(), rooms = new Signs();
+    // own: the rooms of a station with surfaces of its own on strong devices, see `surfaces` in src/stations/README.md
+    const own = this.ready && !this.quality.plain && roomOf(s)?.surfaces ? new Build() : b;
+    b.move = g.move = own.move = this.frame(st);
+    // boards, rooms: the station's own boards, those that hang only in its rooms below ground have a picture of their own
+    const tools = { plain: this.quality.plain, b, g, own, signs, ads, led, boards, rooms, s, walls: [], floors: [], over: [], low: [], move: b.move, st };
     s.stands = []; // what people walk around in the ticket hall
     s.plan = null;
     tools.wall = (x0, z0, x1, z1, lo, hi) => tools.walls.push(...toWorld(st, x0, z0), ...toWorld(st, x1, z1), st.y + lo, st.y + hi);
@@ -303,19 +312,37 @@ export class Stations {
       }
     }
     yield;
-    if (s.passage) yield* this.wayOnFoot(s, tools);
+    if (s.passage?.stations[1]) yield* this.wayOnFoot(s, tools);
     const group = under ? this.deep : this.open;
     this.put(s, 'inner', yield* meshing(b, under ? this.room : this.solid), group, this.shadows && !under);
+    if (own !== b) {
+      const { parts } = roomOf(s);
+      if (parts) yield* own.divide(st.ys[0] - st.y + parts.at, parts.of);
+      s.inner.own = [this.put(s, 'inner', yield* meshing(own, this.room), group, false)];
+    }
     this.put(s, 'inner', signs.mesh(s.inner.material), group, false);
     if (boards.idx.length) this.put(s, 'inner', boards.mesh(under ? s.own.lit : s.own.material), group, false);
+    if (rooms.idx.length) this.put(s, 'inner', rooms.mesh(s.own.below), group, false);
     this.put(s, 'inner', ads.mesh(this.poster), group, false);
-    s.ledMesh = this.put(s, 'inner', led.mesh(this.led), group, false);
+    s.ledMesh = this.put(s, 'inner', led.mesh(roomOf(s)?.display ? this.bright : this.led), group, false);
     if (s.ledMesh) s.ledMesh.visible = s === this.here; // there is only one display, see tick()
     const pane = this.put(s, 'inner', yield* meshing(g, this.glass), group, false);
     if (pane) pane.renderOrder = 5;
     yield;
-    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over));
+    s.inner.entries.push(this.world.solids.add(s.x, s.z, s.r + 5, tools.walls, tools.floors, tools.over, tools.low));
     this.platformDoors(s, group);
+    if (own !== b) this.dress(s);
+  }
+
+  // Puts the surfaces of its own on the rooms and the platform doors of a station. Until their programs are made it has the usual ones,
+  // and for good where the graphics chip refuses one.
+  async dress(s) {
+    const { inner } = s, { room, pane } = await s.own.surfaces(s.st, this.ready, MOVING);
+    if (s.inner !== inner) return;
+    inner.own.forEach((mesh, i) => {
+      const own = i ? pane : room, usual = mesh.material;
+      mesh.material = Array.isArray(own) ? own.map((m) => m || usual) : own || usual;
+    });
   }
 
   // The rooms of a way on foot to another station: what is below the ground belongs to the lower one.
@@ -347,7 +374,7 @@ export class Stations {
   platformDoors(s, group) {
     const under = s.kind === 'under';
     if (s.style === 'KT' || (!under && !['KG', 'PY'].includes(s.style))) return;
-    const shape = under ? this.leaves.full : this.leaves.half;
+    const { leaf } = roomOf(s) ?? {}, shape = leaf ? (s.own.leaves ??= leafOf(leaf, this.quality.plain)) : under ? this.leaves.full : this.leaves.half;
     s.gates = s.edges.filter((e) => e.stops.length).map((e) => {
       const n = e.doors.length;
       const rows = new Float32Array(n * 4);
@@ -369,15 +396,17 @@ export class Stations {
         g.instanceCount = n;
         g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), s.L.long + 10);
         const m = this.put(s, 'inner', new THREE.Mesh(g, material), group, false);
-        if (k === 'glass') m.renderOrder = 6;
+        if (k !== 'glass') continue;
+        m.renderOrder = 6;
+        s.inner.own?.push(m);
       }
       return { edge: e, open, now: 0 };
     });
   }
 
   // Opens and closes platform doors and shows the next trains.
-  // at: the station somebody is in, if any, y: how high they are.
-  tick(dt, trains, at, y = 0) {
+  // at: the station somebody is in, if any, y: how high they are, hours: the time of day.
+  tick(dt, trains, at, y = 0, hours = 12) {
     let here = null, near = Infinity;
     for (const s of this.list) {
       if (!s.inner?.ready) continue;
@@ -401,10 +430,11 @@ export class Stations {
     const now = Math.floor(this.network.clock);
     if (here && now !== this.shown) {
       this.shown = now;
+      const look = roomOf(here)?.display;
       this.display.draw([0, 1].map((d) => here.st.stops.filter((q) => q.d === d).flatMap((q) => {
         const stop = here.edges.flatMap((e) => e.stops).find((k) => k.l === q.l && k.d === q.d);
-        return stop && stop.i < stop.line.stops[d].length - 1 ? this.network.waits(stop, 2).map((wait) => ({ to: stop.line.ends[d], wait })) : [];
-      }).sort((a, b) => a.wait - b.wait)));
+        return stop && stop.i < stop.line.stops[d].length - 1 ? this.network.waits(stop, look?.next ?? 2).map((wait) => ({ to: stop.line.ends[d], wait })) : [];
+      }).sort((a, b) => a.wait - b.wait)), look, time(hours * 60));
     }
   }
 
@@ -432,7 +462,7 @@ export class Stations {
       if (Math.abs(u) > L.long + 6 || v < L.v0 - 14 || v > L.v1 + 14) continue;
       for (const [i, p] of L.platforms.entries()) {
         const base = st.stacked ? st.ys[i] : st.y;
-        if (Math.abs(y - base - FLOOR) < 0.9 && v > p.a(u) - 2 && v < p.b(u) + 2 && Math.abs(u) < L.long + 5) return { s, u, v, platform: i, on: true, edges: s.edges.filter((e) => e.platform === i) };
+        if (Math.abs(y - base - FLOOR) < 0.9 && v > p.a(u) - 2 && v < p.b(u) + 2 && Math.abs(u) < L.end) return { s, u, v, platform: i, on: true, edges: s.edges.filter((e) => e.platform === i) };
       }
       if (st.kind === 'under') continue;
       const hall = st.y + L.hall.y;
@@ -666,7 +696,8 @@ export class Stations {
       if (mine) {
         const wall = (x0, z0, x1, z1, lo, hi) => walls.push(...wp(x0, z0), ...wp(x1, z1), e.y + lo, e.y + hi);
         const station = { signs, part: (name) => PART[name === 'exit' ? `exit${Math.min(3, i)}` : name] }; // the boards of the station, not those of the file
-        mine.build({ b, g, signs: boards, move: at, wall, exit: e.name, station, color: s.color, plain: this.quality.plain, part: s.own.part, high: (x, z) => terrain.at(...wp(x, z)) - e.y });
+        const floor = (p) => { const q = p.map(([x, y, z]) => [...wp(x, z), e.y + y]); for (let k = 2; k < q.length; k++) floors.push(...q[0], ...q[k - 1], ...q[k]); };
+        mine.build({ b, g, signs: boards, move: at, wall, floor, exit: e.name, station, color: s.color, plain: this.quality.plain, part: s.own.part, high: (x, z) => terrain.at(...wp(x, z)) - e.y });
         continue;
       }
       // Glass box and roof.
@@ -703,6 +734,8 @@ export class Stations {
 
 // Masjid Jamek has rooms of its own. All other ways on foot are drawn from the pieces of their plan.
 const drawn = ({ plan }) => (plan.legs ? walks : jamek);
+// What the file of a station gives for its rooms below ground. A raised station beside it can have the same file, and has nothing of that.
+const roomOf = (s) => (s.kind === 'under' ? s.own?.file.room : undefined);
 
 // ---------- parts of a station above the ground ----------
 
@@ -710,6 +743,16 @@ const drawn = ({ plan }) => (plan.legs ? walks : jamek);
 function spot(st, u, v, y, near = 1.3) {
   const [x, z] = toWorld(st, u, v);
   return { x, y, z, near };
+}
+
+// A place of an entrance, x down its stairs and z to the right, in the world.
+const besides = (e, [x, z]) => [e.x + Math.cos(e.a) * x - Math.sin(e.a) * z, e.z + Math.sin(e.a) * x + Math.cos(e.a) * z];
+
+// An entrance with its opening in the long side: people come out at the foot of its steps.
+function sideways(e, terrain) {
+  const [sx, sz] = besides(e, e.mouth.foot), y = terrain.at(e.x, e.z) + e.mouth.up;
+  const way = ['front', 'inside'].map((k) => { const [x, z] = besides(e, e.mouth[k]); return { x, y, z }; });
+  return { ...e, y, sx, sz, out: e.a + Math.PI, way };
 }
 
 const range = (from, to, step) => {
@@ -991,7 +1034,7 @@ function slopingRoof(b, s, x0, x1, y0, y1, z, o) {
 // The roof over the stairs of a station on the ground: from where to where, and how high the steps are there. It goes from the
 // hall to a little below the roof of the platform.
 function stairRoof(L, q) {
-  const far = Math.sign(q.u1) * (roofFrom(L) + 0.3), h = (u) => FLOOR + ((q.u1 - u) / (q.u1 - q.u0)) * (L.hall.y - FLOOR);
+  const far = Math.sign(q.u1) * stairRoofFrom(L), h = (u) => FLOOR + ((q.u1 - u) / (q.u1 - q.u0)) * (L.hall.y - FLOOR);
   const [x0, x1] = [q.u0, far].sort((p, r) => p - r);
   return { x0, x1, y0: h(x0), y1: h(x1), far, h };
 }
@@ -1629,7 +1672,10 @@ function* hallInside(t) {
     yield;
     const { from, to, front, back } = SHOP, [u, v] = at(k * back, (from + to) / 2), [u2, v2] = at(k * (back - 1), (from + to) / 2);
     yield* part({ ...t, hall: false }, look.tickets, [u, y, v], [u2 - u, v2 - v], { wide: to - from, deep: back - front }, (color) => shop(t, at, k, color));
-    for (const [a, c, d, e] of [[u0, v0, u1, v0], [u1, v0, u1, v1], [u1, v1, u0, v1], [u0, v1, u0, v0]]) t.wall(a, c, d, e, y - 0.2, y + 1.8);
+    for (const [a, c, d, e] of [[u0, v0, u1, v0], [u1, v0, u1, v1], [u1, v1, u0, v1], [u0, v1, u0, v0]]) {
+      t.wall(a, c, d, e, y - 0.2, y + 1.8);
+      t.low.push(...toWorld(s.st, a, c), ...toWorld(s.st, d, e), s.st.y + y + 1.8);
+    }
   }
   t.hall = false;
 }
@@ -1761,11 +1807,13 @@ function* underRooms(t) {
   const { L } = s;
   const lit = 0.84;
   t.lit = lit;
-  b.always = 0.6;
+  b.always = t.own.always = 0.6;
   s.lifts = [];
-  const end = L.long + 5;
+  const { end } = L;
   const bare = s.style === 'KT'; // the airport trains have no platform doors
-  const look = s.own?.file.room ?? {}, thick = look.thick ?? 0, { screens = {}, column = {} } = look; // thick: how far its wall stands out
+  // thick: how far its wall stands out. whole: the station draws the whole room itself, here it only gets what people stand on and bump into.
+  // behind: it also sets the wall behind the platform. tunnel: how much light is in the tunnel behind the glass, if it is darker than usual
+  const look = roomOf(s) ?? {}, thick = look.thick ?? 0, { screens = {}, column = {}, whole = false } = look;
   const paint = look.wall ?? [0x7f9aa8, 0xb08a4a, 0x8a5a68, 0x5f8a72, 0x6d6fa3, 0xa8653f][st.id % 6];
   const levels = st.stacked ? [0, 1] : [0];
   for (const lv of levels) {
@@ -1774,12 +1822,23 @@ function* underRooms(t) {
     const F = FLOOR + dy, R = F + ROOM;
     const island = p.edges[0] >= 0 && p.edges[1] >= 0;
     // Where a hall lies above, the escalators lead up through the ceiling.
-    const well = s.passage ? { u0: 8.4, u1: 17.5, w: 1.1 } : null;
+    const well = s.passage?.stations[1] ? { u0: 8.4, u1: 17.5, w: 1.1 } : null;
     const us = [...new Set([...range(-end, end, 6), ...(well ? [-well.u1, -well.u0, well.u0, well.u1] : [])])].sort((q, r) => q - r);
     const track = (e) => (e ? L.right : L.left);
+    if (whole) {
+      const rim = [...us.map((u) => [u, p.a(u)]), ...[...us].reverse().map((u) => [u, p.b(u)])];
+      for (const q of pieces([rim, ...(look.openings?.[lv] ?? [])])) t.floor(q.map(([u, v]) => [u, F, v]));
+    }
     for (let k = 1; k < us.length; k++) {
       if (k % 2 === 0) yield;
       const u0 = us[k - 1], u1 = us[k];
+      for (const [e, f] of [[0, p.a], [1, p.b]]) {
+        const out = e ? 0.05 : -0.05;
+        if (p.edges[e] < 0) { if (!look.behind) t.wall(u0, f(u0) - out, u1, f(u1) - out, F - 0.5, R); }
+        // Up to there the rule of the platform edge holds people back, behind it the wall.
+        else if (!bare && Math.max(Math.abs(u0), Math.abs(u1)) > L.long + 0.5) t.wall(u0, f(u0) - 2 * out, u1, f(u1) - 2 * out, F - 0.4, F + 2.6);
+      }
+      if (whole) continue;
       const quad = (f0, f1, h, up = true) => {
         const q = [[u0, h, f0(u0)], [u0, h, f1(u0)], [u1, h, f1(u1)], [u1, h, f0(u1)]];
         b.face(up ? q : q.reverse());
@@ -1819,7 +1878,6 @@ function* underRooms(t) {
           b.use(paint, KIND.panel, { lit });
           const q = [[u0, F, f(u0)], [u1, F, f(u1)], [u1, R, f(u1)], [u0, R, f(u0)]];
           b.face(k1 < 0 ? q : q.reverse());
-          t.wall(u0, f(u0) - k1 * 0.05, u1, f(u1) - k1 * 0.05, F - 0.5, R);
           continue;
         }
         // Screens with doors, a header above them, and the lit tunnel wall behind.
@@ -1828,8 +1886,6 @@ function* underRooms(t) {
           if (Math.abs((u0 + u1) / 2) > L.long) railing(t, [u0, F, f(u0) - k1 * 0.1], [u1, F, f(u1) - k1 * 0.1], { night: 0.8 });
           continue;
         }
-        // Up to there the rule of the platform edge holds people back, behind it the wall.
-        if (Math.max(Math.abs(u0), Math.abs(u1)) > L.long + 0.5) t.wall(u0, f(u0) - k1 * 0.1, u1, f(u1) - k1 * 0.1, F - 0.4, F + 2.6);
         if (Math.abs((u0 + u1) / 2) < L.long + 2) screen(t, u0, u1, f, doors, k1, 2.25, F, screens);
         else {
           b.use(screens.frame ?? 0xb9c1c6, KIND.steel, { lit });
@@ -1845,6 +1901,8 @@ function* underRooms(t) {
       }
     }
     // The space for the trains, a little longer than the room.
+    const dim = look.tunnel ?? 0.3;
+    b.always = Math.min(0.6, look.tunnel ?? 0.6);
     for (const e of [0, 1]) {
       yield;
       if (p.edges[e] < 0) continue;
@@ -1855,28 +1913,35 @@ function* underRooms(t) {
         const [u0, u1] = [long[k - 1], long[k]];
         const z = (u, d) => L.at(lane, u) + d;
         const far = 2.35 * k1, near = -(st.width / 2 + 0.12) * k1;
-        b.use(0x6f7376, KIND.concrete, { lit: 0.3 });
+        b.use(0x6f7376, KIND.concrete, { lit: dim });
         b.face([[u0, dy - 0.4, z(u0, far)], [u1, dy - 0.4, z(u1, far)], [u1, R, z(u1, far)], [u0, R, z(u0, far)]]);
         b.face([[u0, R - 0.1, z(u0, far)], [u1, R - 0.1, z(u1, far)], [u1, R - 0.1, z(u1, near)], [u0, R - 0.1, z(u0, near)]]);
         b.face([[u0, dy - 0.4, z(u0, near)], [u1, dy - 0.4, z(u1, near)], [u1, F, z(u1, near)], [u0, F, z(u0, near)]]);
-        if (Math.abs((u0 + u1) / 2) < L.long && k % 2) {
+        if (!whole && Math.abs((u0 + u1) / 2) < L.long && k % 2) {
           const u = (u0 + u1) / 2;
           sign(t, t.ads, poster(k + st.id), [u, F + 0.35, z(u, far - k1 * 0.05)], 1.0, 1.95, k1 > 0 ? 'z' : 'Z');
         }
       }
+      // A room that ends before the tunnel begins: from its end wall on there is a wall beside the track.
+      if (end < st.platform / 2 + 8) for (const [u0, u1] of [[long[0], -end], [end, long.at(-1)]]) {
+        const z = (u) => L.at(lane, u) - (st.width / 2 + 0.12) * k1;
+        b.use(0x6f7376, KIND.concrete, { lit: dim }).face([[u0, dy - 0.4, z(u0)], [u1, dy - 0.4, z(u1)], [u1, R, z(u1)], [u0, R, z(u0)]]);
+      }
     }
+    b.always = 0.6;
     // End walls
     b.use(paint, KIND.panel, { lit });
     for (const e of [-end, end]) {
+      t.wall(e * 0.997, p.a(e) - 1, e * 0.997, p.b(e) + 1, F - 0.5, R);
+      if (whole) continue;
       const q = [[e, F, p.a(e)], [e, F, p.b(e)], [e, R, p.b(e)], [e, R, p.a(e)]];
       b.face(q);
-      t.wall(e * 0.997, p.a(e) - 1, e * 0.997, p.b(e) + 1, F - 0.5, R);
       sign(t, t.signs, PART.name, [e * 0.996, F + 2.2, (p.a(e) + p.b(e)) / 2], Math.min(4, p.b(e) - p.a(e) - 0.6), 0.6, e < 0 ? 'X' : 'x');
     }
     // Columns, benches, boards
     const m = (u) => (p.a(u) + p.b(u)) / 2;
     let n = st.id;
-    const spots = range(-end + 5, end - 5, 9).filter((u) => Math.abs(Math.abs(u) - 13) >= 7.5); // not beside the escalators
+    const spots = whole ? [] : range(-end + 5, end - 5, 9).filter((u) => Math.abs(Math.abs(u) - 13) >= 7.5); // not beside the escalators
     for (const u of spots) {
       yield;
       if (island) {
@@ -1892,7 +1957,7 @@ function* underRooms(t) {
     }
     for (const [e, f] of [[0, p.a], [1, p.b]]) {
       yield;
-      if (p.edges[e] < 0) continue;
+      if (whole || p.edges[e] < 0) continue;
       const edge = s.edges.find((q) => q.platform === (st.stacked ? lv : 0) && q.track === p.edges[e]);
       const d = edge?.stops[0]?.d ?? 0, k = e ? -1 : 1;
       // On every second piece of the wall over the doors a board. The pieces are flat, also where the platform is curved.
@@ -1905,7 +1970,7 @@ function* underRooms(t) {
     }
     if (look.build) yield* look.build({ ...t, signs: t.boards, part: s.own.part }, { p, F, R, end, level: lv, columns: island && column ? spots : [] });
     // Escalators up to the street
-    for (const k of [-1, 1]) {
+    if (!whole) for (const k of [-1, 1]) {
       yield;
       // Straight below the openings of the hall above, also where the platform is curved.
       const z = well ? 0 : island ? m(k * 13) : p.edges[0] < 0 ? p.a(0) + 1.15 : p.b(0) - 1.15;
@@ -1935,6 +2000,8 @@ function* underRooms(t) {
       if (!well && !s.own?.file.hall) f.forEach((i) => hanging(t, PART[`exit${i}`], [x0 + k * 0.4, F + 2.5, z + (i - (f.length - 1) / 2) * 1.15], 1.06, 0.53, 'x', t.signs, { over: () => R }));
     }
   }
+  // What leads up from the platforms where a station draws all itself: escalators, stairs, the hall. It has the usual surfaces.
+  if (look.above) yield* look.above({ ...t, signs: t.boards, part: s.own.part });
   void g;
 }
 
@@ -1954,6 +2021,13 @@ function pillar(t, { wide, deep = wide, color = 0xe7e4dc, foot }, u, v, F, R) {
     const [p2, q2] = ring[(k + 1) % ring.length];
     t.wall(u + p, v + q, u + p2, v + q2, F, R);
   });
+}
+
+// The doors that a station has of its own, see `leaf` in src/stations/README.md.
+function leafOf(draw, plain) {
+  const b = new Build(), g = new Build(), moves = (k) => (b.more = g.more = [k * 0.94, 0, 0, 0]);
+  draw({ b, g, plain, moves, stays: () => moves(0) });
+  return { solid: geometryOf(b), glass: geometryOf(g) };
 }
 
 function leafShape(high) {

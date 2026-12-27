@@ -61,10 +61,13 @@ const Y0 = 48.4;
 const high = (h) => Y0 + h;
 const INSIDE = [33, 1278];
 
-// The outline of the map, from the south end of the steps to the north front.
-const LOT10 = [[30.9, 1341], [27.4, 1336.3], [19.7, 1321], [14.9, 1306], [14.6, 1301.9], [-0.2, 1257.9], [-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.6, 1233.8], [3.5, 1229], [7.1, 1225], [11.7, 1221], [28.2, 1208.6]];
+// The north front, straight along Pintu D and 7.3 m away from it, and the round corner, up to where the west side begins. The map has them up to 3.5 m
+// further out: `corners` in shared/stations.js puts its house here. Measured in two photos of 2017, see chapter 13 of the handover.
+export const TURN = [[30.21, 1211.3], [13.83, 1223.8], [9.16, 1227.36], [5.57, 1230.64], [2.61, 1234.5], [0.39, 1238.83], [-1.04, 1243.48], [-1.62, 1248.31], [-1.34, 1253.17], [-0.2, 1257.9]];
+// The outline, from the south end of the steps to the north front.
+export const LOT10 = [[30.9, 1341], [27.4, 1336.3], [19.7, 1321], [14.9, 1306], [14.6, 1301.9], ...[...TURN].reverse()];
 // The north front and the corner, then the long west side with the folded metal and ISETAN.
-const UPPER = [[28.2, 1208.6], [11.7, 1221], [7.1, 1225], [3.5, 1229], [0.6, 1233.8], [-1.3, 1238.7], [-2, 1243.5], [-2.1, 1248.2], [-1.4, 1253.3], [-0.2, 1257.9], [8.2, 1283]];
+const UPPER = [...TURN, [8.2, 1283]];
 // The north front, the corner at the crossing (the round part that looks at the crossing) and the west side, in the order of UPPER.
 const NORTH = UPPER.slice(0, 4), CORNER = UPPER.slice(3, 8), WEST = UPPER.slice(7);
 // The glass front of the corner and the canopy band over it, in H (2.2 at the corner): 8.8 and 9.2 m over the street.
@@ -129,10 +132,10 @@ function house(t) {
   windows(t, [...WEST, ...BLINDS.slice(1)], high(6.6));
   windows(t, STEPS, high(5.9));
   // North front, corner and the west side up to the blinds: a dark ledge, white metal with its broken edge, green with two red strips.
-  const ledge = paint(7.5, 0x3b3d41, 0.9, KIND.paint, { night: 0.5 });
-  clad(t, UPPER, INSIDE, high(6.7), [
-    ledge, paint(22.2, pick(GREEN)), red(23.2), paint(31.6, pick(GREEN)), red(32.6), paint(35.2, pick(GREEN)),
-  ], { panel: 4.5 });
+  // The corner has none of that below its canopy band: its glass front stands there. (A little light of its own keeps the ledge from mirroring the sky.)
+  const ledge = paint(7.5, 0x3b3d41, 0.9, KIND.paint, { night: 0.5, lit: 0.03 });
+  for (const line of [NORTH, WEST]) clad(t, line, INSIDE, high(6.7), [ledge, paint(BAND_TOP, GREEN[0])], { panel: 4.5 });
+  clad(t, UPPER, INSIDE, high(BAND_TOP), [paint(22.2, pick(GREEN)), red(23.2), paint(31.6, pick(GREEN)), red(32.6), paint(35.2, pick(GREEN))], { panel: 4.5 });
   // The metal starts 9.2 m over the street at the corner, above the canopy band, and 5 m over it on both sides.
   const tops = [19.8, 20.5, 20.1, 19.4, 20.3, 19.9], widths = [1.4, 0.9, 2.1, 1.1, 1.7, 1.0, 2.4];
   let k = folds(t, NORTH, high(7.5), tops, widths, 0.85);
@@ -141,13 +144,13 @@ function house(t) {
   // The screen and the name above the folded metal.
   screen(t, 'festive', [[-1.5, 1254.2], [0.8, 1260.7]], INSIDE, high(9), high(18.1), { out: 1.2, deep: 0.5, edge: 0.25, frame: DARK });
   screen(t, 'lot10Isetan', [[-0.4, 1255.6], [4, 1268.9]], INSIDE, high(25.4), high(29.6), { out: 1.5, deep: 0.3, edge: 0, frame: 0x2f8a68 });
-  // The name in red, bent like the wall, and a slanted roof of green glass over the door of the north front. The corner itself has its glass
-  // front and its canopy band (`corner`).
+  // The name in red, bent like the wall, and a slanted roof of green glass over the door of the north front: high over Pintu D, as a photo
+  // of the owner shows it. The corner itself has its glass front and its canopy band (`corner`).
   const name = (line) => screen(t, 'lot10', line, INSIDE, high(25.2), high(30.4), { out: 0.95, deep: 0.3, edge: 0, frame: 0x1b8a5d });
-  name([[-1.4, 1253.3], [-2.1, 1248.2], [-2, 1243.5], [-1.3, 1238.7], [0.2, 1234.6]]);
-  name([[10.6, 1221.8], [26.4, 1210]]);
-  for (const [p, q] of [[[7.1, 1225], [11.7, 1221]]]) {
-    const f = front(...outside([p, q], INSIDE, 0).line), c = [f.at(0, high(8.6), 0.5), f.at(f.long, high(6.8), 0.5), f.at(f.long + 1, high(5.6), 4.4), f.at(-1, high(6.8), 4.4)];
+  name([...TURN.slice(5, 9).reverse(), [2.36, 1235]]);
+  name([[12.7, 1224.66], [28.45, 1212.65]]);
+  for (const [p, q] of [[TURN[2], TURN[1]]]) {
+    const f = front(...outside([p, q], INSIDE, 0).line), c = [f.at(0, high(13.6), 0.9), f.at(f.long, high(12.4), 0.9), f.at(f.long + 1, high(11.2), 4.4), f.at(-1, high(12.4), 4.4)];
     b.use(0x2f7d5c, KIND.glass, { night: 0.6, lit: 0.1 });
     flat(b, c, UP);
     flat(b, c, back(UP));
@@ -211,7 +214,7 @@ function annex(t) {
 // the red strips. The real corner is being rebuilt (hoarding, then white cloth and cream panels), so it looks different now. The owner chose the old
 // look on 25 December 2026.
 function corner(t) {
-  const { b, plain } = t, s = outside(CORNER, INSIDE, 0), glass = s.push(1.5), edge = s.push(3.8), wall = s.push(0), top = high(GLASS_TOP), roof = high(BAND_TOP);
+  const { b, plain } = t, s = outside(CORNER, INSIDE, 0), glass = s.push(0.2), edge = s.push(2.5), wall = s.push(0), top = high(GLASS_TOP), roof = high(BAND_TOP);
   const low = ([x, z]) => t.ground(x, z) - 0.3;
   // The glass: one picture for each piece of wall, with 2 panes in it. The first corner of the picture is the one at the left of the reader.
   const [u0, v0, u1, v1, on] = t.part('lot10Glass');
@@ -220,9 +223,9 @@ function corner(t) {
     t.signs.add([[c[0], low(c) + 0.4, c[1]], [a[0], low(a) + 0.4, a[1]], [a[0], top, a[1]], [c[0], top, c[1]]].map((p) => t.move(...p)), i % 2 ? [u0, v0, u1, v1, on] : [u1, v0, u0, v1, on]);
     t.wall(a[0], a[1], c[0], c[1], low(a) - 0.2, low(a) + 3.2);
   }
-  // The canopy band: dark grey, 0.4 m thick, from the wall to 3.8 m out. No line of light under it: that belongs to the new cream frame. (The glass stands 1.5 m out, in front of the
-  // dark ledge of the wall behind, which reaches 1.35 m out.)
-  b.use(0x4b4e53, KIND.paint, { night: 0.5 });
+  // The canopy band: dark grey, 0.4 m thick, from the wall to 2.5 m out. No line of light under it: that belongs to the new cream frame. The glass stands on the line of the wall, or it
+  // would take away the place that people have between Lot 10 and Pintu D.
+  b.use(0x4b4e53, KIND.paint, { night: 0.5, lit: 0.03 });
   const flatAt = (y, a, c, d, e, to) => flat(b, [[a[0], y, a[1]], [c[0], y, c[1]], [d[0], y, d[1]], [e[0], y, e[1]]], to);
   for (let i = 1; i < glass.length; i++) {
     flatAt(roof, wall[i - 1], wall[i], edge[i], edge[i - 1], UP);

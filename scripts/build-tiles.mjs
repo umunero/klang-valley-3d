@@ -15,6 +15,7 @@ import { collectBuildings } from './lib/buildings.mjs';
 import { loadRegion } from './lib/osm.mjs';
 import { DRIVE, buildRoads } from './lib/roads.mjs';
 import { bounds, clean, clipRing, ringArea } from './lib/shapes.mjs';
+import { settle } from './lib/settle.mjs';
 import { Site, clearBuildings, clearPaths, levelGround, pairTracks, placeColumns, placeExits, shapeTerrain, stationColumns, trenches } from './lib/site.mjs';
 import { buildTransit } from './lib/transit.mjs';
 
@@ -252,7 +253,7 @@ const steps = (a, k = 100) => {
 };
 const line = (p) => ({ x: steps(p.x), z: steps(p.z), y: steps(p.y) });
 const r2 = (v) => Math.round(v * 100) / 100;
-const size = await save('transit.bin', {
+const size = await save('transit.bin', settle({
   lines: transit.lines.map(({ dirs, ...l }) => l),
   paths: transit.paths.map((p) => ({ l: p.line, d: p.dir, ...line(p), deep: ranges(p.off) })),
   tracks: transit.tracks.flatMap((t) =>
@@ -270,7 +271,7 @@ const size = await save('transit.bin', {
     exits: s.exits.map((e) => ({ ...e, x: e.x && r2(e.x), z: e.z && r2(e.z), a: e.a && r2(e.a) })),
     columns: s.columns.map(([u, v]) => [r2(u), r2(v)]),
   })),
-});
+}));
 // Stretches of a track that are in a tunnel, as [from, to] point numbers.
 function ranges(off) {
   const out = [];

@@ -8,7 +8,9 @@ import { DOOR, FLOOR, toWorld } from '../shared/station.js';
 await import('./looks.js');
 const { network, stations, world } = await import('./place.js'), { drawn } = await import('./drawn.js');
 
-const EYES = 1.6, BACK = 4, ROWS = [2.68, 2.87, 3.06], OFF = 0.19; // metres above the platform, the last three on the boards. OFF: just behind their face
+const EYES = 1.6, BACK = 4, OFF = 0.19; // metres above the platform, metres back from the doors. OFF: just behind the face of the boards
+// Three heights on a board: on the usual ones, and on those of Bukit Bintang, which hang lower, right over the glass.
+const ROWS = [[2.68, 2.87, 3.06], [2.38, 2.51, 2.64]];
 
 for (const st of network.stations.filter((q) => q.kind === 'under')) {
   const s = stations.list[st.id];
@@ -22,21 +24,27 @@ for (const st of network.stations.filter((q) => q.kind === 'under')) {
       const floor = (st.stacked ? st.ys[lv] : st.y) + FLOOR, k = e ? -1 : 1, at = (u, away) => toWorld(st, u, f(u) + k * away);
       const free = (u, away) => { const [x, z] = at(u, away); return !world.solids.push(x, z, 0.32, floor + 0.45, floor + 1.75).hit; };
       const board = (u, h) => { const a = at(u, 0.3), b = at(u, OFF); return seen(a[0], floor + h, a[1], b[0], floor + h, b[1])?.what === 'a sign'; };
+      const near = (u) => { const [x, z] = at(u, 2); around({ x, y: floor + 2, z }, 4); };
+      let rows = null;
+      for (let u = -s.L.long; u <= s.L.long && !rows; u += 0.2) {
+        near(u);
+        rows = ROWS.find(([, h]) => board(u, h));
+      }
+      if (!rows) continue;
       let one = null;
       const over = () => {
         if (one && one.not / one.all > 0.15) hidden.push(`platform ${lv}, side ${e}, at ${((one.from + one.to) / 2).toFixed(1)}: ${Math.round((one.not / one.all) * 100)} %`);
         one = null;
       };
       for (let u = -s.L.long; u <= s.L.long; u += 0.2) {
-        const [x, z] = at(u, 2);
-        around({ x, y: floor + 2, z }, 4);
-        if (!board(u, ROWS[1])) { over(); continue; }
+        near(u);
+        if (!board(u, rows[1])) { over(); continue; }
         if (!one) { one = { from: u, to: u, all: 0, not: 0 }; boards++; }
         one.to = u;
         let away = 0.8;
         while (away < BACK && free(u, away + 0.2)) away += 0.2;
         const eye = at(u, away), to = at(u, OFF);
-        for (const h of ROWS) {
+        for (const h of rows) {
           one.all++;
           const hit = seen(eye[0], floor + EYES, eye[1], to[0], floor + h, to[1]);
           if (hit?.what !== 'a sign' || hit.at < 0.95) one.not++;
@@ -53,6 +61,7 @@ for (const st of network.stations.filter((q) => q.kind === 'under')) {
 // before it they can read it.
 for (const passage of new Set(stations.passages.values())) {
   const [low, high] = passage.stations;
+  if (!high) continue; // the station hangs up its boards itself
 
   test(`${low.name}, the way on foot: every board can be read by those who walk towards it`, () => {
     const { around, seen } = drawn(low, high), hidden = [];

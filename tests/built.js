@@ -16,11 +16,12 @@ const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.
 const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin')), transit = zlib.gunzipSync(data('transit.bin'));
 export const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
 
-// change: what is different about the station. file: what it brings of its own. options: what the stations are told to do, like { plain: true }.
+// change: what is different about the station, before anything of it is made. It gets the network too. file: what it brings of its own.
+// options: what the stations are told to do, like { plain: true }.
 let files = 0;
 export function built(code, change = () => {}, file = null, options = {}) {
   const network = new Network(JSON.parse(transit)), st = network.stations.find((s) => Object.values(s.codes).includes(code));
-  change(st);
+  change(st, network);
   if (file) {
     const own = `own${files++}`;
     st.codes = { ...st.codes, own };
