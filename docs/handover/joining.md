@@ -97,8 +97,9 @@ They stand with more detail in the handover page of each line. The same wish cam
 
 **Faults that are left**
 
-9. Posts of the usual roof are not solid. Tried and taken back: one stands 3.2 m before the stairs at USJ7, and the camera jumps 1 m beside a stair. The posts have to move first.
-10. One can walk through the middle handrail of the wide stairs at Masjid Jamek (both lines) and Pasar Seni.
+9. Done with issue 34 (27 December 2026): nobody walks through the posts of a roof any more, the usual one or that of a line. Between two tracks they stand at least 4.15 m before the head
+   of the stairs now (`pastHead()` in `shared/station.js`). They are `thin` in `src/world/solids.js`: people and the guide go around them, the camera looks past them, so it does not jump.
+10. Done with issue 34: the handrail in the middle of all nine wide stairs is `thin`, too, and the guide leads along the side one walks on (`split` and `other()` in `src/transit/passage.js`).
 11. The boards with the direction at Cochrane and Tun Razak Exchange (Putrajaya Line) hang behind the side of the stairs, so nobody can read them.
 12. The board of an exit at a station on the ground hangs 0.4 m beside its post when the street is less than 0.4 m below the hall: Jalan Ipoh.
 13. The monorail has no lid between its two beams except where a look draws one. It belongs into `track.js`.

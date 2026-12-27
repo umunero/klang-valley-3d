@@ -622,7 +622,9 @@ export class Guide {
     const { player, world } = this.game, { path } = this;
     if (path?.goal === goal && path.part === part && this.look > 0 && !this.reached(path.points[0])) return this.walkLeft(path);
     this.look = LOOK;
-    const clear = world?.solids ? (p, from = player) => world.solids.clear(from.x, from.y + 0.5, from.z, p.x, p.y + 0.5, p.z) === 1 : null;
+    const open = (p, from) => world.solids.clear(from.x, from.y + 0.5, from.z, p.x, p.y + 0.5, p.z) === 1;
+    // On stairs with a handrail in the middle it does not matter on which side of it a point is: they walk on where they are.
+    const clear = world?.solids ? (p, from = player) => open(p, from) || (!!part.split && part.points.includes(p) && open(passage.other(part, p), from)) : null;
     const way = passage.to(goal), seen = passage.first(part, goal, player.x, player.y, player.z, clear, clear);
     let first = seen, step = null; // step: a place beside what hides the point
     if (clear && path?.goal === goal && path.rooms === passage && this.keeps(path, seen, part, clear)) {
@@ -630,10 +632,12 @@ export class Guide {
       if (stuck || this.blocked(path.first)) step = this.aslant(part, path.first, path.step);
       if (step || !stuck) first = path.first;
     }
-    if (path?.goal !== goal || path.points[0] !== first || step) {
+    // across: this point on their side of the handrail
+    const across = clear && part.split && way.next[first.i] >= 0 && !open(first, player) ? passage.other(part, first) : null;
+    if (path?.goal !== goal || path.points[0] !== first || step || path.across !== !!across) {
       const points = passage.chain(first, goal), to = passage.exitOf(goal), exit = to && to.station !== passage.stations[0].id ? this.game.stations?.list[to.station]?.exits[to.exit] : null;
       if (exit) points.push({ ...this.ground(exit.sx, exit.sz), near: 1.2 });
-      const lefts = points.map((p) => way.metres[p.i] ?? 0), beside = clear && passage.aside(part, first, goal, player.x, player.y, player.z, clear), next = points[1];
+      const lefts = points.map((p) => way.metres[p.i] ?? 0), beside = across ?? (clear && passage.aside(part, first, goal, player.x, player.y, player.z, clear)), next = points[1];
       const { close, tries } = path?.first === first ? path : NOTHING;
       this.path = { key: `foot ${goal}`, goal, points, lefts, first, rooms: passage, i: 0, seconds: way.seconds[first.i], exit: to };
       if (to) this.leave(to);
@@ -648,7 +652,7 @@ export class Guide {
         lefts.unshift(lefts[0] + Math.hypot(first.x - step.x, first.y - step.y, first.z - step.z));
         this.path.seconds += passage.time(step, first);
       }
-      Object.assign(this.path, { close, tries, step });
+      Object.assign(this.path, { close, tries, step, across: !!across });
       if (goal === 'shop') this.path.seconds += this.beyond(at, points[points.length - 1]);
       // Only to the station, not to a train: they have arrived where its rooms begin, and what comes after that does not count.
       if (this.over(at) && this.leg.part !== 'in' && !this.coming()) {

@@ -6,7 +6,7 @@
 // A piece that people could walk into calls t.stand() itself, so a file does not have to.
 
 import { KIND } from '../../world/build.js';
-import { FLOOR, GATES, STAIR } from '../../../shared/station.js';
+import { FLOOR, GATES, STAIR, pastHead } from '../../../shared/station.js';
 import { gatesOf, HALF, LANE, MACHINES as MIDDLE, RAIL, THICK, ticketsOf } from '../../transit/turns.js';
 
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
@@ -571,8 +571,9 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
         }
       }
       // Posts, with a rafter, a strut and a rod.
-      for (const u of list) {
+      for (const place of list) {
         yield;
+        const u = island ? pastHead(L.stairs, i, place) : place;
         const r = ring(u), [a, c] = [p.a(u), p.b(u)];
         // Where a stair of a raised station comes up through the platform the post stands on its steps, not in the air: it starts at the height of the step there.
         const stair = L.raised ? L.stairs.find((q) => q.platform === i && u > Math.min(q.u0, q.u1) && u < Math.max(q.u0, q.u1)) : null;
@@ -586,6 +587,7 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
         if (island) {
           const m = (a + c) / 2, stairs = busy.some(([x, y]) => u > x - 0.6 && u < y + 0.6);
           for (const v of stairs ? [m - STAIR / 2 - 0.3, m + STAIR / 2 + 0.3] : [m]) {
+            t.post(u, v, 0.15);
             const sides = [a + 0.4, c - 0.4].filter((e) => !stairs || Math.sign(e - m) === Math.sign(v - m));
             if (o.tree) {
               const along = plain ? [] : [-1.9, 1.9].map((d) => [u + d, under(ring(u + d), v) - 0.04, v]);
@@ -602,6 +604,7 @@ export const roof = (kind = 'shed', look = {}) => function* (t) {
           }
         } else {
           const v = track > 0 ? a + 0.19 : c - 0.19, tip = track > 0 ? c + 0.9 : a - 0.9, mid = (v + tip) / 2; // 3 cm in: no face in the plane of a fence at the back
+          t.post(u, v, 0.15, foot);
           if (o.tree) {
             const along = plain ? [] : [-1.9, 1.9].map((d) => [u + d, under(ring(u + d), v) - 0.04, v]);
             fork(t, o, u, v, FLOOR + 2.4, [[u, under(r, tip) - 0.06, tip], [u, under(r, mid) - 0.08, mid], ...along], foot);

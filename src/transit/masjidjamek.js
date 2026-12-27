@@ -108,7 +108,7 @@ function build(stations, layouts) {
 
   // The parts: f is the station whose coordinates count, at the points somebody there can walk to. shaft: stairs without
   // a ceiling of their own, open up to that of the room above. cap: here their ceiling ends and that of the room above
-  // begins. rail: stairs with a handrail in the middle, or two escalators side by side.
+  // begins. rail: stairs with a handrail in the middle, or two escalators side by side. split: with a handrail.
   const W = 0.4;
   const flight = (id, f, u0, u1, v0, v1, y, y2, footAt, headAt, high, at, more) => ({ id, f, u0, u1, v0, v1, y, y2, foot: footAt, head: headAt, high, at, ...more });
   const moving = (id) => [`${id}0`, `${id}1`, `${id}0up`, `${id}1up`, `${id}0down`, `${id}1down`];
@@ -119,15 +119,15 @@ function build(stations, layouts) {
     { id: 'platformK', f: 0, u0: -44, u1: 44, v0: -6.5, v1: 6.5, y: low, high: 3.9, deep: true, at: ['w0', 'e0', 'wn', 'ws', 'en', 'es', 'k0', 'k1', 'k2', 'k3', ...rows.map((r) => r[0])], platform: 0 },
     flight('out', 0, out.foot, out.head, out.v - out.half, out.v + out.half, b1, b1 + (out.head - out.foot) / RUN, out.foot, out.head, 2.8, ['of', 'oh'], { deep: true }),
     { id: 'hall', f: 0, ...hall, y: b1, deep: true, at: ['w1', 'e1', 'wm', 'em', 'uf', 'tf', 'of', 'hw', 'he', 'hs', 'hn'], sees: [[hall.u0, up.v, 11]] },
-    flight('up', 0, m.upHead, hall.u0, up.v - up.half, up.v + up.half, b1, plaza.y, hall.u0, m.upHead, 3.1, ['uf', 'uh'], { deep: true, rail: true, top: plaza.y - 2.6, cap: plaza.y }),
+    flight('up', 0, m.upHead, hall.u0, up.v - up.half, up.v + up.half, b1, plaza.y, hall.u0, m.upHead, 3.1, ['uf', 'uh'], { deep: true, rail: true, split: true, top: plaza.y - 2.6, cap: plaza.y }),
     { id: 'tunnel', f: 0, u0: tunnel.end - W, u1: hall.u0, v0: tunnel.v - tunnel.half, v1: tunnel.v + tunnel.half, y: b1, high: tunnel.high, deep: true, at: ['tf', 'te'] },
     { id: 'lobby', f: 1, ...lobby, y: b1, deep: true, at: ['te', 'lf'], sees: [[lobby.u0, m.s1.v, 5]] },
-    flight('up1', 1, m.s1Head, lobby.u0, turn, lobby.v1, b1, land.y, lobby.u0, m.s1Head, 3.1, ['lf', 'lh'], { deep: true, rail: true, top: land.y - 1.2 }),
+    flight('up1', 1, m.s1Head, lobby.u0, turn, lobby.v1, b1, land.y, lobby.u0, m.s1Head, 3.1, ['lf', 'lh'], { deep: true, rail: true, split: true, top: land.y - 1.2 }),
     { id: 'landing', f: 1, u0: land.u0, u1: m.s1Head, v0: land.v0, v1: lobby.v1, y: land.y, high: land.high, hole: true, at: ['lh', 'gf'], max: 2.8 },
     flight('up2', 1, m.s1Head, m.s2Head, land.v0, turn, land.y, top, m.s1Head, m.s2Head, 3.1, ['gf', 'gh'], { hole: true, max: 2.8 }), // from its first steps one sees down the other stairs
     { id: 'gallery', f: 1, u0: m.s2Head, u1: door.u1 + 0.6, v0: L.v1, v1: turn, y: top, high: 3.1, at: ['gh', 'gx', 'gd'], max: 2.8 },
     { id: 'plaza', f: 1, ...plaza, v1: m.stepsFoot, hole: true, at: ['uh', 'pf', 'pb', 'pc'], max: 5 },
-    flight('steps', 1, steps.u - steps.half, steps.u + steps.half, m.stepsFoot, L.v0, plaza.y, top, m.stepsFoot, L.v0, 3.1, ['pf', 'ph'], { along: 'v', hole: true, rail: true }),
+    flight('steps', 1, steps.u - steps.half, steps.u + steps.half, m.stepsFoot, L.v0, plaza.y, top, m.stepsFoot, L.v0, 3.1, ['pf', 'ph'], { along: 'v', hole: true, rail: true, split: true }),
     ...[-1, 1].flatMap((s) => [
       flight('stairs2', 1, Math.min(s * s2.u0, s * s2.u1), Math.max(s * s2.u0, s * s2.u1), s2.v - 1.3, s2.v + 1.3, top, high, s * s2.u0, s * s2.u1, 3.3, s < 0 ? ['nw', 'aw'] : ['ne', 'ae'], { shaft: true }),
       flight('stairs1', 1, Math.min(s * s1.u0, s * s1.u1), Math.max(s * s1.u0, s * s1.u1), s1.v - 1.3, s1.v + 1.3, top, high, s * s1.u0, s * s1.u1, 3.3, s < 0 ? ['sw1', 'bw'] : ['se1', 'be'], { shaft: true }),

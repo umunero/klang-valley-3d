@@ -234,7 +234,7 @@ export function* shell(b, s, passage, ground, tools = {}) {
   const own = looks(passage), { g = {} } = tools, keep = [b.move, g.move];
   for (const leg of legsTo(passage, s.st)) {
     if (deep(leg)) continue;
-    const q = look(own, leg), t = sheet({ s, walls: [], floors: [], over: [], ...tools }, b, g, leg.frame);
+    const q = look(own, leg), t = sheet({ s, walls: [], thins: [], floors: [], over: [], ...tools }, b, g, leg.frame);
     t.usual = function* () { (leg.stairs ? slope : hull)(t, leg, q, ground); };
     yield* q.shell ? q.shell(t, leg, ground) : t.usual();
     yield;
