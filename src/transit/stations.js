@@ -4,7 +4,7 @@
 
 import * as THREE from 'three';
 import { resting } from '../core/settle.js';
-import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onWay, stationLayout, toWorld } from '../../shared/station.js';
+import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onFloor, onWay, stationLayout, toWorld } from '../../shared/station.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { clamp, time } from '../core/math.js';
 import { CAST } from '../world/citylight.js';
@@ -808,7 +808,18 @@ function* platformShell(b, s) {
 // The roofs over the platforms, from where to where along them, and where the posts of each stand. On the ground the ticket hall is
 // between two of them.
 const roofs = ({ L }) => (L.raised ? [[-L.long + 1.5, L.long - 1.5]] : [[-L.long + 1.5, -roofFrom(L)], [roofFrom(L), L.long - 1.5]]).map(([from, to]) => ({ from, to, posts: range(from + 2, to - 2, 9) }));
-const postsOf = (s) => (s.vault ? [] : roofs(s).flatMap((q) => q.posts)); // a vault stands beside the platforms
+// Where the usual roof has its posts on a platform. At the side of the street the stairs of some stations reach below them: there a post stands
+// on the floor beside the opening, up at the head of the stairs between that and the sign of the exit.
+function footing({ L }, platform, u) {
+  const p = L.platforms[platform], [a, b] = p.edges;
+  if (!L.raised || (a >= 0 && b >= 0)) return u;
+  return onFloor(L.stairs.filter((q) => Math.abs((b >= 0 ? p.a(q.u0) + 0.16 : p.b(q.u0) - 0.16) - q.v) < STAIR / 2 + 0.17), platform, u, 0.11);
+}
+// For what has to keep clear of the posts. A file that draws the roof itself gets the even places and looks after the stairs on its own.
+const postsOf = (s) => {
+  const even = s.vault ? [] : roofs(s).flatMap((q) => q.posts); // a vault stands beside the platforms
+  return s.vault || s.own?.file.shell?.roof ? even : [...new Set(s.L.platforms.flatMap((_, i) => even.map((u) => footing(s, i, u))))].sort((a, b) => a - b);
+};
 
 // Curved roofs over each platform, held by a row of posts.
 function* wingRoof(b, s) {
@@ -848,8 +859,9 @@ function* wingRoof(b, s) {
       }
       // Posts, arms and lamps.
       const busy = L.stairs.filter((q) => q.platform === i).map(span);
-      for (const u of posts) {
+      for (const place of posts) {
         yield;
+        const u = footing(s, i, place);
         const c = curve(u);
         b.use(C.steel, 0, { night: 0.4 });
         if (island) {

@@ -6,7 +6,7 @@
 // red frame, pale tiles with dark diamonds, a yellow path for blind people, white beams and big fans under the ceiling; on the platform grey tiles, a wide yellow strip with yellow-black diamonds, arched green
 // steel trusses over the raised ones and a dark corrugated roof over the ones on the ground.
 
-import { FLOOR } from '../../../shared/station.js';
+import { FLOOR, onFloor } from '../../../shared/station.js';
 import { KIND } from '../../world/build.js';
 import { beams, columns, ends, fan, gates, guide, stands, tickets, together } from './parts.js';
 
@@ -14,7 +14,6 @@ const WHITE = 0xece9e2, PANEL = 0xe3e1da, BLUE = 0x1d4e9f, STEEL = 0xc2c8cb, DAR
 const TILE = 0xc3c9cb, INLAY = 0x7d8791;
 const HALL = { night: 0.8 }, PLATFORM = { night: 0.6 };
 const GREEN = 0x2f8f5b;
-const BESIDE = 0.35; // from the opening of a stair to the middle of a column of the roof beside it, which is 0.3 thick
 
 // A few big ceiling fans in a row along the hall, where the ceiling is not open for the stairs: four, or two on weak devices.
 function* fans(t, { z0, z1, high, clear }) {
@@ -82,13 +81,6 @@ export const roofOf = (o = {}) => {
     for (const [pi, p] of L.platforms.entries()) {
       const island = p.edges[0] >= 0 && p.edges[1] >= 0, side = p.edges[1] >= 0 ? 1 : -1; // side: from the outer edge towards the train
       const nearStair = (u) => L.stairs.some((q) => q.platform === pi && u >= Math.min(q.u0, q.u1) - 4 && u <= Math.max(q.u0, q.u1) + 4);
-      // A column that would stand over the opening of a stair, on nothing, moves along the platform to the floor beside it.
-      const onFloor = (u) => {
-        const q = raised && L.stairs.find((q) => q.platform === pi && u > Math.min(q.u0, q.u1) - BESIDE && u < Math.max(q.u0, q.u1) + BESIDE);
-        if (!q) return u;
-        const [from, to] = [Math.min(q.u0, q.u1) - BESIDE, Math.max(q.u0, q.u1) + BESIDE];
-        return u - from < to - u ? from : to;
-      };
       const N = raised ? (plain ? 4 : 8) : island ? 2 : 1; // on the ground an island has a V, so it needs a ring in the middle
       for (const [from, to] of spans) {
         yield;
@@ -133,7 +125,7 @@ export const roofOf = (o = {}) => {
         const mine = posts.filter((u) => u >= from - 0.5 && u <= to + 0.5);
         for (const [i, place] of mine.entries()) {
           yield;
-          const u = onFloor(place);
+          const u = raised ? onFloor(L.stairs, pi, place) : place;
           const m = (p.a(u) + p.b(u)) / 2, v = island ? m : (side > 0 ? p.a(u) : p.b(u)) + side * 0.16;
           const crown = island ? at(u, 0.5)[1] : at(u, 0)[1];
           b.use(columns, KIND.paint, { night: 0.5 }).tube([u, FLOOR, v], [u, crown - 0.06, v], 0.15, 0.15, plain ? 5 : 8, false);
