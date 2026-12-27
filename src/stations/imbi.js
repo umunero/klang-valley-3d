@@ -3,9 +3,15 @@
 
 import { BOARDS as AT_TIMES, PICTURES as FRONTS_TIMES, timesSquare, timesSquareNear } from './imbi/timessquare.js';
 import { BOARDS as AT_SHELL, shell } from './imbi/shell.js';
+import { monorail } from './lines/monorail.js';
 import { busStop } from './parts.js';
 
+// The ticket hall, the platforms and the vault over them are those of the line, with beige tiles in the hall and amber squares between the black ones on the
+// platforms (photos of 2021 and January 2026 on Wikimedia Commons, only looked at). The deck, the piers and the ways down are Imbi's own.
+const LINE = monorail({ squares: 0xd9a24a, floor: 0xcfc6b2 });
+
 const boards = {
+  ...LINE.boards,
   busImbi: { text: 'Monorel Imbi / Times Square', back: '#1d4f91', w: 508, h: 54 },
   bus: { text: 'BAS', sub: ['Rapid', 'KL'], back: '#1d4f91', w: 224, h: 300 },
   ...AT_SHELL,
@@ -18,7 +24,8 @@ export default {
   id: 'imbi', x: -120, z: 1725, r: 190,
   boards,
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
-  shell,
+  signs: LINE.signs, escalator: LINE.escalator, seat: LINE.seat, inside: LINE.inside, platform: LINE.platform,
+  shell: { roof: LINE.shell.roof, ...shell },
   *far(t) {
     yield* timesSquare(t);
   },

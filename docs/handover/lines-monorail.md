@@ -1,7 +1,8 @@
 # The look of the monorail stations (job 9c)
 
 B1, 25 December 2026, branch `lines-monorail` (cut from `lines-kelana-jaya`). The look will be `src/stations/lines/monorail.js`, for MR1 to
-MR3 and MR7 to MR11. Hang Tuah (MR4), Imbi (MR5) and Bukit Bintang (MR6) have files of their own and keep them. The others have to look like their
+MR3 and MR7 to MR11. Hang Tuah (MR4), Imbi (MR5) and Bukit Bintang (MR6) have files of their own and keep them (since issue 40 MR4 and MR5 take the hall, the
+platforms and the vault from this look, in their own colours, and MR1 really has it: the place KL Sentral had hidden it). The others have to look like their
 brothers: the same colours, the same slanted posts, the same black steel under the hall.
 
 **State:** photos and these notes (part 1), the ticket hall (part 2), the platform, the roof and the shell (part 3). Looking at every part from close by (part 4) is next.
@@ -200,6 +201,7 @@ Not built, in the order I would do it:
   MR1, MR2, MR3 and MR7 to MR11. `flicker.mjs` was run at MR2, MR3 and MR8 only (the others have the same code): what is left there are the stair walls and the escalator
   sides of the shared code (pull request 23) and pieces under 0.05 m2. **Not looked at in the game after the change** (rail at 1.3 m, posts 1 cm out of the mesh, deck lamps
   on every second rib): only the numbers of the tools. The deck lamps on weak devices were not seen at all.
-- Open at the end of 25 December 2026: nothing of the lead's four lists is left in this look. MR6 (Bukit Bintang) has its own file and is in `place-imbi-hang-tuah`
-  (pull request 15), where the name boards of MR4 and MR5 are still open (the rail of the usual back is at 1.1 m; here it is at 1.3 m).
+- Open at the end of 25 December 2026: nothing of the lead's four lists is left in this look. The name boards of MR4 and MR5, which touched nothing, rest on the rail
+  since issue 40. `STYLE` has four more keys for that: `vault` (inside of the vault), `bow`, `head` (upper part of the posts) and `floor` (of the hall), next to `squares`
+  and `stairs`.
 - Not checked: other devices than this Mac (no `npm run check:devices`, as asked), and the lowest level at every station.

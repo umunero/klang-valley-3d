@@ -36,11 +36,11 @@ const deckSides = (L) => [L.v0 - 1.05, L.v1 + 0.4];
 
 const WAY = 1.6, ARCH = 2.1; // half the width of the walkway, and of the round roof over it
 
-// A round roof from `from` to `to` along x, its feet 2.7 m over the floor, which falls by `drop` over `run` metres from x = `top`.
-// Outside the ribbed metal, inside pale.
-export function arch(o, { from, to, top, run, drop, color, plain }) {
+// A round roof from `from` to `to` along x, its feet 2.7 m over the floor, which falls by `drop` over `run` metres from x = `top`. `rise`: how much
+// higher its middle is. Outside the ribbed metal, inside pale.
+export function arch(o, { from, to, top, run, drop, color, plain, rise = 1.25 }) {
   const { b } = o, n = plain ? 5 : 10, floor = (x) => -Math.max(0, ((x - top) / run) * drop);
-  const ring = (x, up) => Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [x, floor(x) + 2.7 + Math.sin(q) * (1.25 + up), -Math.cos(q) * (ARCH + up)]; });
+  const ring = (x, up) => Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [x, floor(x) + 2.7 + Math.sin(q) * (rise + up), -Math.cos(q) * (ARCH + up)]; });
   const cuts = [from, ...(top > from && top < to ? [top] : []), to], outer = cuts.map((x) => ring(x, 0.08)), inner = cuts.map((x) => ring(x, 0));
   const uvs = (r, i) => [[cuts[r - 1], i * 0.5], [cuts[r - 1], i * 0.5 + 0.5], [cuts[r], i * 0.5 + 0.5], [cuts[r], i * 0.5]];
   for (let r = 1; r < cuts.length; r++) {
@@ -61,13 +61,13 @@ export const supports = ({ start: [u, vS], corner: [, vC] }) => (Math.abs(vC - v
 // places in station coordinates: start (at the wall of the hall), corner, top of the stairs, the way they lead (`step`), and the run and drop.
 // The stairs leave the landing towards +u (`dir` 1, as at Bukit Bintang), towards -u (-1), or straight on, away from the hall (0, the bridge
 // goes on as the stairs): the roof, the walls and the front over the stairs follow `step`, and the parapet of the bridge is open on that side.
-export function* way(t, e, tint) {
+export function* way(t, e, tint, rise = 1.25) {
   const { L, plain } = t, { shape, drop, side } = e, y = L.hall.y, run = shape.run, n = plain ? 5 : 10;
   const [u0, vS] = shape.start, [cu, vC] = shape.corner, span = Math.abs(vC - vS), north = -side;
   const [sx, sz] = shape.step, dir = sx, top = Math.hypot(shape.top[0] - cu, shape.top[1] - vC); // top: from the middle of the landing to the head of the stairs
   const cap = (o, x, low, color, to) => {
     o.b.use(color, KIND.paint, { night: 0.4 });
-    flat(o.b, Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [x, low + 2.7 + Math.sin(q) * 1.33, -Math.cos(q) * (ARCH + 0.08)]; }), [to, 0, 0]);
+    flat(o.b, Array.from({ length: n + 1 }, (_, i) => { const q = Math.PI * (i / n); return [x, low + 2.7 + Math.sin(q) * (rise + 0.08), -Math.cos(q) * (ARCH + 0.08)]; }), [to, 0, 0]);
   };
   // The bridge, from the wall of the hall out over the street: x runs outwards, z is to the north when `side` is -1.
   standing(t, u0, y, vS, (side * Math.PI) / 2, (o) => {
@@ -85,7 +85,7 @@ export function* way(t, e, tint) {
       if (dir && k === open && x > span - WAY - 0.1) continue; // no post where the stairs begin
       c.tube([x, 0, k * (ARCH - 0.1)], [x, 2.78, k * (ARCH - 0.1)], 0.06, 0.06, plain ? 4 : 6, false);
     }
-    arch(o, { from: 0, to: dir ? end + 0.4 : end, top: 1e4, run: 1, drop: 0, color: tint, plain });
+    arch(o, { from: 0, to: dir ? end + 0.4 : end, top: 1e4, run: 1, drop: 0, color: tint, plain, rise });
     if (dir) cap(o, end + 0.41, 0, 0xdfe2e0, 1);
   });
   yield;
@@ -104,7 +104,7 @@ export function* way(t, e, tint) {
     }
     c.use(CREAM, KIND.paint, { night: 0.45 });
     for (let x = top + 0.4; x < top + run - 0.2; x += plain ? 6.8 : 3.4) for (const k of [-1, 1]) c.tube([x, -((x - top) / run) * drop, k * (ARCH - 0.1)], [x, -((x - top) / run) * drop + 2.78, k * (ARCH - 0.1)], 0.06, 0.06, plain ? 4 : 6, false);
-    arch(o, { from: WAY, to: top + run + 0.7, top, run, drop, color: tint, plain });
+    arch(o, { from: WAY, to: top + run + 0.7, top, run, drop, color: tint, plain, rise });
     const foot = top + run + 0.72;
     cap(o, foot, -drop, 0x5fa52a, 1);
     boardAcross(o, 'mono', foot + 0.03, -drop + 2.8, 0, 3.6, 0.46, 1);

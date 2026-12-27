@@ -6,8 +6,17 @@ import { BOARDS as AT_LALA, PICTURES as FRONTS_LALA, lalaport, lalaportNear } fr
 import { link } from './hangtuah/link.js';
 import { BOARDS as AT_MONORAIL, shell } from './hangtuah/monorail.js';
 import { PICTURES as FRONTS_STREET, coveredPath } from './hangtuah/street.js';
+import { lamps } from './lines/parts.js';
+import { monorail } from './lines/monorail.js';
+
+// The ticket hall, the platforms and the vault over them are those of the line, in the colours of the photos of October 2021 (Wikimedia Commons, only
+// looked at): grey steel, slanted posts that are green below, brown squares between the black tiles, dark signs with white words, and in the hall a
+// grey ceiling with round lamps.
+const LINE = monorail({ roof: 0x8f979b, vault: 0xb9bec1, bow: 0xaab1b5, post: 0x1f9a58, head: 0x9ca4a9, squares: 0xb96a40, stairs: 0xd3d4d1 }), SLATE = '#3d3f46';
 
 const boards = {
+  ...LINE.boards,
+  office: { ...LINE.boards.office, back: SLATE },
   ...AT_MONORAIL,
   toLala: { text: 'LaLaport', sub: 'Link bridge', back: '#1d4f91', w: 360, h: 88 },
   ...AT_LALA,
@@ -23,7 +32,9 @@ export default {
   boards,
   pictures: Object.keys(FRONTS).length ? FRONTS : undefined,
   doors,
-  shell,
+  signs: { back: SLATE, ink: '#ffffff', soft: '#cfd2d8' }, escalator: LINE.escalator, seat: LINE.seat, platform: LINE.platform,
+  inside: { ...LINE.inside, ceiling: lamps({ color: 0x9a9da0, r: 0.16, every: [3.4, 3.2] }) },
+  shell: { roof: LINE.shell.roof, ...shell },
   *far(t) {
     yield* link(t);
     yield* lalaport(t);
