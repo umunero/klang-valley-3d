@@ -461,7 +461,7 @@ export const ends = (look = {}) => function* (t, { n, wide, deep }) {
 // on legs, with a back) or 'shell' (a seat of its own for everybody). look: seat frame back (true or false). facing: 1 looks to +z,
 // -1 to -z (the other side of a platform between two tracks). wide: the most room it may take. Returns how wide it is.
 export function bench(t, kind, x, z, wide, look = {}, facing = 1) {
-  const { b, plain } = t, o = mix('bench', look), n = Math.max(1, Math.floor((wide - 0.4) / 0.6)), w = n * 0.6, f = facing;
+  const { b, plain } = t, o = { ...mix('bench', look), ...(t.s?.tint?.seat !== undefined && { seat: t.s.tint.seat }) }, n = Math.max(1, Math.floor((wide - 0.4) / 0.6)), w = n * 0.6, f = facing;
   const [x0, x1] = [x - w / 2, x + w / 2], zf = z + f * 0.48;
   if (kind === 'plank') {
     b.use(o.seat, KIND.steel, PLATFORM).box(x0, x1, 0.43, 0.47, z + f * 0.04, zf);

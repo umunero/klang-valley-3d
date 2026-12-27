@@ -12,6 +12,7 @@ export default {
   boards: { tickets: { text: 'Tickets', back: '#1d4f9e', w: 512, h: 64 } }, // see ../boards.js
   signs: { back: '#17305e', ink: '#fff', soft: '#c3d0e6' }, // boards of the station: their colour, the words, the small words
   seat: 0x2f6fb5, escalator: 0xbfc6ca,                      // the usual benches, the sides of the escalators
+  colors: { KJ31: { wall: 0x5d9d50, seat: 0x2f6fb5 } },      // one station that differs, by its code: walls, floor, ceiling below, benches
   // Above the ground:
   inside: { floor, ceiling, walls, stairs, ends, gates, tickets, more }, // the ticket hall
   platform: { floor, edge, line, back, stands, more },      // the platforms

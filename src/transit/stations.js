@@ -69,6 +69,9 @@ export class Stations {
     const { terrain } = this.world;
     const s = { st, L, id: st.id, name: st.name, x: st.x, z: st.z, kind: st.kind, lines: [...new Set(st.stops.map((q) => q.l))].map((l) => this.network.lines[l]) };
     s.own = ownOf(st); // what only this station has, see src/stations/README.md
+    // Colours of walls and seats for this station alone, from a file that is for several (`colors`, by the code of the station)
+    s.tint = Object.values(st.codes).map((c) => s.own?.file.colors?.[c]).find(Boolean) ?? null;
+    s.tinted = s.tint && { ...s.own.file.room, ...s.tint };
     s.passage = this.passages.get(st.id) ?? null;
     s.style = s.lines[0].id;
     s.vault = ['KG', 'PY', 'SA', 'MR'].includes(s.style);
@@ -762,7 +765,7 @@ export class Stations {
 // Masjid Jamek has rooms of its own. All other ways on foot are drawn from the pieces of their plan.
 const drawn = ({ plan }) => (plan.legs ? walks : jamek);
 // What the file of a station gives for its rooms below ground. A raised station beside it can have the same file, and has nothing of that.
-const roomOf = (s) => (s.kind === 'under' ? s.own?.file.room : undefined);
+const roomOf = (s) => (s.kind === 'under' ? s.tinted ?? s.own?.file.room : undefined);
 
 // ---------- parts of a station above the ground ----------
 
@@ -1276,7 +1279,7 @@ function hanging(t, part, [x, y, z], w, h, axis, list = t.signs, { over = null, 
 function bench(t, x, y, z, along = 'x', wide = 1.9) {
   const { b } = t;
   const box = (x0, x1, y0, y1, z0, z1, f) => (along === 'x' ? b.box(x + x0, x + x1, y + y0, y + y1, z + z0, z + z1, f) : b.box(x + z0, x + z1, y + y0, y + y1, z + x0, z + x1, f));
-  b.use(t.s?.own?.file.seat ?? C.seat, KIND.steel, { night: 0.7 });
+  b.use(t.s?.tint?.seat ?? t.s?.own?.file.seat ?? C.seat, KIND.steel, { night: 0.7 });
   const n = Math.round(wide / 0.48);
   for (let i = 0; i < n; i++) {
     const p = -wide / 2 + (i * wide) / n;

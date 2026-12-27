@@ -29,6 +29,7 @@ export default {
   room: { wall: 0x9c1510, floor: 0xc9c7c2, ceiling: 0x25272b, thick: 0.13, *build(t, { p, F, R, end, level }) {} },
   hall: { y: 16.2, high: 4, look: {}, rooms: [], wells: [], exits: [], corners: [], gates: [], shops: [], boards: [], marks: [], *more(t, { F, R }) {} },
   seat: 0x33363b,                    // colour of the benches
+  colors: { PY20: { wall: 0x5d9d50, seat: 0xcaa56b } }, // in a file for several stations: this one's walls behind the platform, floor, ceiling, benches
   escalator: 0x1c9aa0,               // colour of the sides of the escalators
   // Raised stations: more doors in the ticket hall, for bridges.
   doors: [{ u: -18.4, side: 1, board: 'mall' }],
