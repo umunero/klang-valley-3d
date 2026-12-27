@@ -211,7 +211,7 @@ async function webkit(profile, lines) {
     return value;
   };
   for (let i = 0; i < 100 && !(await ask('GET', '/status').catch(() => null)); i++) await wait(200);
-  const browserOptions = { args: ['--automation'], ...(process.env.WEBKITBROWSER && { binary: process.env.WEBKITBROWSER }) };
+  const browserOptions = { args: ['--automation', ...(process.env.WEBKITARGS?.split(' ') ?? [])], ...(process.env.WEBKITBROWSER && { binary: process.env.WEBKITBROWSER }) };
   const { sessionId, capabilities } = await ask('POST', '/session', { capabilities: { alwaysMatch: { 'webkitgtk:browserOptions': browserOptions } } });
   const at = `/session/${sessionId}`;
   await ask('POST', `${at}/timeouts`, { script: 1800000, pageLoad: 300000 });
@@ -594,14 +594,14 @@ try {
     await open.press('Escape');
     for (const screen of ['map', 'settings']) {
       await open.run((s) => window.game.ui.open(s), screen);
-      await wait(2000);
+      await wait(6000); // where the processor draws, a new screen can take seconds to show
       small[screen] = await open.run(outside);
       await picture(`small-${screen}`);
       await open.press('Escape');
     }
     await open.run(freeze, { hour: 11 });
-    await wait(1000);
     await open.run(draw);
+    await wait(6000);
     await picture('small-walking');
     await collect('small');
   });
