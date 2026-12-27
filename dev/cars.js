@@ -47,11 +47,14 @@ export const lorry = one('lorry', 0x2b4f86);
 export const bike = one('bike', 0x8e2320);
 export const delivery = one('delivery', 0x2f8f52);
 export const kancil = one('kancil', 0xa3201f);
+export const saga = one('saga', 0x2f6284);
 
 export const hatch1 = one('hatch', 0x9b2a22, 1);
 export const hatch2 = one('hatch', 0x9b2a22, 2);
 export const kancil1 = one('kancil', 0xa3201f, 1);
 export const kancil2 = one('kancil', 0xa3201f, 2);
+export const saga1 = one('saga', 0x2f6284, 1);
+export const saga2 = one('saga', 0x2f6284, 2);
 
 const ORDER = ['hatch', 'sedan', 'suv', 'mpv', 'pickup', 'taxi'];
 const row = (lod) => ORDER.map((m, i) => [m, colorFor(m, [0.55, 0.4, 0.8, 0.1, 0.65, 0.2][i]), 0, (i - 2.5) * 2.6]);
