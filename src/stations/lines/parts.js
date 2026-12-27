@@ -709,16 +709,19 @@ export const together = (...pieces) => function* (t, facts) {
 // way: not near doors, gates, machines, counters or stairs (1.3 m stay free to pass). Each stops people. look: kind ('round', 'square' or
 // 'tulip': round and opening towards the ceiling), color, foot, band (a colour, for a ring round the shaft, true: the colour of the line),
 // wide (across the shaft), every (metres between two), rows (where across the hall, from 0 to 1), plate (a board for a plate with the name,
-// 'front' is the name of the station), flare (how much wider than the shaft a tulip is at the top).
-export const COLUMNS = { kind: 'round', color: 0xe9ecee, foot: 0x555a5f, band: null, wide: 0.5, every: 9, rows: [0.5], plate: null, flare: 2.4 };
+// 'front' is the name of the station), flare (how much wider than the shaft a tulip is at the top), top (a second colour for the upper part,
+// from topAt on, a share of the height), rowsAt (where across the hall in metres from its middle, instead of rows), sign (a board of the
+// file on the two faces that look along the hall), signSize ([wide, high]) and signY (how high its lower edge is).
+export const COLUMNS = { kind: 'round', color: 0xe9ecee, foot: 0x555a5f, band: null, wide: 0.5, every: 9, rows: [0.5], plate: null, flare: 2.4, top: null, topAt: 0.6, rowsAt: null, sign: null, signSize: [0.46, 0.26], signY: 2.05 };
 
 // Where the columns of a hall stand, as [u, v].
 export function columnSpots(s, room, look = {}) {
   const o = { ...COLUMNS, ...look }, boxes = blocks(s, room), out = [], half = o.wide / 2 + STOP;
   const n = Math.max(1, Math.round((room.x1 - room.x0) / o.every));
-  for (const f of o.rows) {
+  const across = o.rowsAt ? o.rowsAt.map((d) => (room.z0 + room.z1) / 2 + d) : o.rows.map((f) => room.z0 + f * (room.z1 - room.z0));
+  for (const v of across) {
     for (let i = 0; i < n; i++) {
-      const u = room.x0 + ((i + 0.5) * (room.x1 - room.x0)) / n, v = room.z0 + f * (room.z1 - room.z0);
+      const u = room.x0 + ((i + 0.5) * (room.x1 - room.x0)) / n;
       const near = [...boxes, ...out.map(([a, c]) => [a - half, a + half, c - half, c + half])];
       if (u - half < room.x0 + PASS || u + half > room.x1 - PASS || v - half < room.z0 + PASS || v + half > room.z1 - PASS) continue;
       if (near.some(([u0, u1, v0, v1]) => u + half > u0 - PASS && u - half < u1 + PASS && v + half > v0 - PASS && v - half < v1 + PASS)) continue;
@@ -733,12 +736,23 @@ export const columns = (look = {}) => function* (t, room) {
   if (!['round', 'square', 'tulip'].includes(o.kind)) throw new Error(`There is no kind of column "${o.kind}"`);
   for (const [u, v] of columnSpots(t.s, room, o)) {
     const round = o.kind !== 'square', r = half;
-    b.use(o.color, KIND.panel, HALL);
-    if (o.kind === 'round') b.tube([u, 0.1, v], [u, high, v], r, r, sides, false);
-    else if (o.kind === 'square') b.box(u - half, u + half, 0.1, high, v - half, v + half, 'xXzZ');
-    else { // a tulip: the shaft goes up, then opens
-      const rings = plain ? [[0.1, r], [high * 0.6, r], [high, r * o.flare]] : [[0.1, r], [high * 0.5, r], [high * 0.75, r * (1 + (o.flare - 1) * 0.3)], [high, r * o.flare]];
-      for (let i = 1; i < rings.length; i++) b.tube([u, rings[i - 1][0], v], [u, rings[i][0], v], rings[i - 1][1], rings[i][1], sides, false);
+    // The shaft as rings [height, half as wide]. A tulip goes up, then opens.
+    const rings = o.kind !== 'tulip' ? [[0.1, r], [high, r]]
+      : plain ? [[0.1, r], [high * 0.6, r], [high, r * o.flare]] : [[0.1, r], [high * 0.5, r], [high * 0.75, r * (1 + (o.flare - 1) * 0.3)], [high, r * o.flare]];
+    const at = (y) => { // how wide it is at the height y
+      const i = Math.max(1, rings.findIndex(([h]) => h >= y)), [[y0, r0], [y1, r1]] = [rings[i - 1], rings[i]];
+      return r0 + (r1 - r0) * Math.min(1, Math.max(0, (y - y0) / (y1 - y0)));
+    };
+    const shaft = (list, color) => {
+      b.use(color, KIND.panel, HALL);
+      if (!round) { b.box(u - half, u + half, list[0][0], list.at(-1)[0], v - half, v + half, 'xXzZ'); return; }
+      for (let i = 1; i < list.length; i++) b.tube([u, list[i - 1][0], v], [u, list[i][0], v], list[i - 1][1], list[i][1], sides, false);
+    };
+    if (!o.top) shaft(rings, o.color);
+    else {
+      const cut = high * o.topAt, here = [cut, at(cut)];
+      shaft([...rings.filter(([y]) => y < cut - 1e-6), here], o.color);
+      shaft([here, ...rings.filter(([y]) => y > cut + 1e-6)], o.top);
     }
     if (!plain) {
       b.use(o.foot, KIND.paint, HALL);
@@ -751,6 +765,13 @@ export const columns = (look = {}) => function* (t, room) {
       }
     }
     if (o.plate) t.sign(o.plate, u, 1.4, v + (round ? r * 0.96 : half) + 0.012, o.wide * 0.8, o.wide * 0.8 * 0.2);
+    if (o.sign) {
+      const [w, h] = o.signSize, y = o.signY, out = at(y + h) + 0.012; // clear of the shaft where it is widest behind the board
+      for (const k of [-1, 1]) { // corners as whoever reads it sees them: bottom left, bottom right, top right, top left
+        const x = u + k * out, corners = [[x, y, v + (k * w) / 2], [x, y, v - (k * w) / 2], [x, y + h, v - (k * w) / 2], [x, y + h, v + (k * w) / 2]];
+        t.boards.add(corners.map((p) => t.move(...p)), t.part(o.sign));
+      }
+    }
     t.stand(u - half - STOP, u + half + STOP, v - half - STOP, v + half + STOP, high);
     yield;
   }

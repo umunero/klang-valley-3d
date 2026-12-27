@@ -10,9 +10,9 @@ import { FLOOR, STAIR } from '../shared/station.js';
 import newLook from '../src/stations/lines/kelanajaya-new.js';
 import oldLook from '../src/stations/lines/kelanajaya.js';
 import archLook from '../src/stations/lines/kelanajaya-wawasan.js';
-import { built, painted as cornersOf } from './built.js';
+import { built, hung, painted as cornersOf } from './built.js';
 
-const { beams, bench, bin, blocks, columns, counter, COUNTER, diamonds, ends, fan, free, gates, guide, guidePaths, lamps, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, tickets, together, wind } = parts;
+const { beams, bench, bin, blocks, columns, COLUMNS, columnSpots, counter, COUNTER, diamonds, ends, fan, free, gates, guide, guidePaths, lamps, lineMap, machine, machines, MAP, mapFace, room, roof, SIZE, stands, tickets, together, wind } = parts;
 const { gatesOf, RAIL, THICK, ticketsOf } = turns;
 const RED = 0xc81e28, GREEN = 0x1fa347, BLUE = 0x1f3fa8, GOLD = 0xe0a020, PINK = 0xd0338a;
 const GATE = { wide: RAIL * 2, lanes: [-0.75, 0.75], from: 1.55, to: 3.05 };
@@ -536,6 +536,30 @@ test('the three kinds of column look different, a tulip opens at the top, and we
   assert.equal(new Set(Object.values(made).map((m) => m.tri)).size, 3, 'two kinds of column look the same');
   assert.ok(made.round.reach > 0.2 && made.tulip.reach > made.round.reach * 1.5, `a tulip does not open: ${made.tulip.reach} against ${made.round.reach}`);
   assert.throws(() => columns({ kind: 'nothing' })({ s: {}, b: new Build() }, {}).next(), /no kind of column/);
+});
+
+test('a column can have a top in a second colour, a board on the faces along the hall, and rows in metres', () => {
+  const TOP = 0x0a0b0e, boards = { exit: { text: 'Keluar', back: '#1d9a4c', w: 256, h: 136 } };
+  for (const kind of ['round', 'square', 'tulip']) {
+    const usual = furnished('KG05', { columns: { kind } }), two = furnished('KG05', { columns: { kind, top: TOP, topAt: 0.7 } });
+    const floor = two.s.L.hall.y, high = two.room.high, [top, low] = [TOP, COLUMN.color].map((hex) => cornersOf(two.s, hex).map(([, y]) => y - floor));
+    assert.equal(cornersOf(usual.s, TOP).length, 0, `${kind}: a top without being asked for`);
+    assert.ok(Math.abs(Math.min(...top) - high * 0.7) < 1e-4 && Math.abs(Math.max(...top) - high) < 1e-4, `${kind}: the top is from ${Math.min(...top)} to ${Math.max(...top)}`);
+    assert.ok(Math.max(...low) <= high * 0.7 + 1e-4, `${kind}: the first colour goes above the cut`);
+    // A board on both faces of each column, clear of the shaft.
+    const signed = furnished('KG05', { columns: { kind, sign: 'exit' }, boards });
+    const list = hung(signed.s, signed.s.own.material);
+    assert.equal(list.length, signed.posts.length * 2, `${kind}: ${list.length} boards for ${signed.posts.length} columns`);
+    for (const quad of list) {
+      const [u, , v] = quad[0], [u0, u1, v0, v1] = signed.posts.find((p) => v > p[2] - 0.3 && v < p[3] + 0.3 && Math.abs(u - (p[0] + p[1]) / 2) < 1);
+      assert.ok(quad.every((p) => Math.abs(p[0] - u) < 1e-4), `${kind}: the board does not look along the hall`);
+      assert.ok(Math.abs(u - (u0 + u1) / 2) >= COLUMNS.wide / 2 + 0.01 - 1e-4, `${kind}: the board is in the column`);
+    }
+  }
+  const { s, room } = furnished('KG05', { columns: { rows: [] } }), mid = (room.z0 + room.z1) / 2;
+  const spots = columnSpots(s, room, { rowsAt: [-5, 5] });
+  assert.ok(spots.length > 0 && spots.every(([, v]) => Math.abs(Math.abs(v - mid) - 5) < 1e-9), `rows in metres: ${spots.map(([, v]) => v - mid)}`);
+  assert.deepEqual(columnSpots(s, room, { rowsAt: null }), columnSpots(s, room), 'rows changed');
 });
 
 test('a fan hangs from the ceiling and stays in its span, beams leave the openings of the stairs free, and weak devices get less', () => {
