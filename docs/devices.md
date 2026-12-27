@@ -45,6 +45,30 @@ with `https`, iPhones should be faster than this table says.
 In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. The screen goes dark
 after half a minute without a touch, and that stops the check. So the check now asks for a touch in time.
 
+## The edge of the water
+
+Since 27 December 2026 the walker asks at every step whether there is water in front. Measured on that day, 12:10 to 12:40, with the
+[imitated devices](#imitated-devices) on the PC (i7-9700K, RTX 4060, screen of 120 Hz): `main` as it was before (`13f881a`), and the same with the branch `fix-lake`.
+One round of `npm run check:devices` for all eight, a second one for the two weakest, and for these two also both versions at the same moment in two hidden
+browsers. No errors, and always the same level for both.
+
+| Device | Pictures a second before | Now | Even, before and now |
+| --- | --- | --- | --- |
+| Weak phone | 57 to 59 | 59 | 96 to 99 % |
+| Cheap phone, good phone, tablet | 60 | 60 | 100 % |
+| Old laptop, laptop, desktop | 120 | 120 | 100 % |
+| Very weak phone, light version | 102 to 107 | 102 to 105 | 91 to 96 % |
+
+- **As smooth as before on every device.** The city is ready after 3 to 8 s, as before.
+- **One step of the game** took at most 0.003 ms longer at five places: 0.044 instead of 0.041 ms beside the river at Damai. The walker alone takes 0.001 to
+  0.008 ms of that. Pushing against the water all the time adds 0.002 ms, everything else less.
+- **The helpers in the background have more to do:** 92 instead of 88 ms for a map tile near the player, 23 instead of 10 ms for a way on foot (25 tiles and 48 ways,
+  in Node). That does not hold up the pictures. On a phone ten times slower the guide would answer about 0.1 s later.
+- **Look at the points before the pictures.** The PC was not quite idle, and the check slowed the very weak phone down too much, both times with the new version: 33 and
+  54 points and 23 and 50 pictures a second, against 102 and 107 points and 80 and 87 pictures with `main`. That says nothing about the game. So the table has the runs at
+  the same moment, both slowed down 10 times. There `main` differs from itself by up to 3 pictures a second, and from the new version by up to 2.
+- In the second round the weak phone had too few points for the city and got the light version, with both. Real phones, Firefox and Safari were not part of this.
+
 ## Bukit Bintang with its new looks
 
 Measured on 25 December 2026 on the Surface above, a real device with a simple graphics chip: `main` and the branch `bukit-bintang-looks`
