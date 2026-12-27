@@ -263,7 +263,7 @@ export class Stations {
       ground: (u, v) => terrain.at(...toWorld(st, u, v)) - st.y,
     };
     const usual = {
-      roof: () => (s.vault ? vaultRoof(b, s) : wingRoof(b, s, tools.post)),
+      roof: () => (s.vault ? vaultRoof(b, s, mine.vault) : wingRoof(b, s, tools.post)),
       deck: () => hallShell(b, s),
       legs: () => legs(tools, s),
       ways: () => waysShell(b, s, b.move),
@@ -948,7 +948,8 @@ function* wingRoof(b, s, solid) {
 }
 
 // One big vault over tracks and platforms, as on the MRT.
-function* vaultRoof(b, s) {
+// colors: of a vault, what a file gives with `shell.vault`: the tin outside, its pale inside, the steel, the slats at the sides.
+function* vaultRoof(b, s, { outside = C.roof, inside = 0xe9e6df, steel = C.steel, slats = 0xc7cccd } = {}) {
   const { L } = s;
   const parts = s.kind === 'high' ? [[-L.long, L.long]] : [[-L.long, -roofFrom(L)], [roofFrom(L), L.long]];
   const w0 = L.v0 - 1.1, w1 = L.v1 + 1.1, m = (w0 + w1) / 2, half = (w1 - w0) / 2;
@@ -965,9 +966,9 @@ function* vaultRoof(b, s) {
     let len = [0];
     for (let k = 1; k <= N; k++) len.push(len[k - 1] + Math.hypot(inner[0][k][1] - inner[0][k - 1][1], inner[0][k][2] - inner[0][k - 1][2]));
     const uvs = (r, k) => [[us[r - 1], len[k]], [us[r - 1], len[k + 1]], [us[r], len[k + 1]], [us[r], len[k]]];
-    b.use(C.roof, KIND.ribs, { night: 0.05 }).skin(outer, { closed: false, uvs });
-    b.use(0xe9e6df, KIND.ribs, { night: 0.55 }).skin([...inner].reverse(), { closed: false, uvs: (r, k) => uvs(us.length - r, k) });
-    b.use(C.steel, 0, { night: 0.3 });
+    b.use(outside, KIND.ribs, { night: 0.05 }).skin(outer, { closed: false, uvs });
+    b.use(inside, KIND.ribs, { night: 0.55 }).skin([...inner].reverse(), { closed: false, uvs: (r, k) => uvs(us.length - r, k) });
+    b.use(steel, 0, { night: 0.3 });
     for (const [r, flip] of [[0, false], [us.length - 1, true]]) {
       for (let k = 0; k < N; k++) {
         const q = [inner[r][k], inner[r][k + 1], outer[r][k + 1], outer[r][k]];
@@ -978,14 +979,14 @@ function* vaultRoof(b, s) {
     for (const u of range(from + 0.5, to - 0.5, 8)) {
       yield;
       const r = arch(u, -0.12);
-      b.use(C.steel, 0, { night: 0.35 });
+      b.use(steel, 0, { night: 0.35 });
       for (let k = 0; k < N; k++) b.beam(r[k], r[k + 1], 0.16, 0.26);
       for (const k of [-1, 1]) {
         const z = k < 0 ? L.v0 : L.v1;
         b.beam([u, -0.9, z - k * 0.1], [u, base + 0.1, m + k * half], 0.24, 0.34);
       }
     }
-    b.use(0xc7cccd, KIND.louver, { night: 0.3 });
+    b.use(slats, KIND.louver, { night: 0.3 });
     for (const k of [-1, 1]) {
       const z0 = (k < 0 ? L.v0 : L.v1) + k * 0.62, z1 = m + k * half;
       const q = [[from, base - 1.0, z0], [to, base - 1.0, z0], [to, base + 0.15, z1], [from, base + 0.15, z1]];
@@ -1000,7 +1001,7 @@ function* vaultRoof(b, s) {
         for (const z of lamps) b.box(u, u + 2.4, FLOOR + 3.3, FLOOR + 3.36, z - 0.08, z + 0.08);
       }
     }
-    b.use(C.steel, 0, { night: 0.4 });
+    b.use(steel, 0, { night: 0.4 });
     for (const p of L.platforms) {
       yield;
       for (const u of range(from + 4, to - 4, 16)) {

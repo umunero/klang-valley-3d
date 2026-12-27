@@ -134,6 +134,8 @@ one, for a station that only adds something to it.
   its boards with the name: `station.signs.add(corners, station.part('name'))`.
 - Two faces in one place flicker while one walks past them: put one 1 cm before the other. `tests/flicker.test.js` finds such places at all stations and
   says where (along, up, across).
+- At the lines with a vault (Kajang, Putrajaya, Shah Alam, Monorail), `shell.vault: { outside, inside, steel, slats }` gives the
+  usual roof other colours.
 - A `shell` with posts of its own names their places along the platforms in `posts` (a list, or a function of `L`): seats,
   boards and adverts keep clear of them. This also counts where the roof is a vault.
 - Columns that only stand in the wrong place need no `legs`: `columns` in `SITES` moves them.
