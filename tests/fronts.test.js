@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createCanvas } from '@napi-rs/canvas';
 import { toWorld } from '../shared/station.js';
-import { PART, stationSigns } from '../src/transit/signs.js';
+import { PART, SPONSORS, stationSigns } from '../src/transit/signs.js';
 import { by, network, stations, world } from './place.js';
 
 // All words in one piece of the picture of a station, with the dots they cover: [words, left, right, top, bottom].
@@ -37,9 +37,17 @@ test('the board over the stairs from the street has the numbers of all lines tha
     const { box, all } = words(st, 'front'), text = all.map((w) => w[0]);
     for (const want of [st.name, ...Object.values(st.codes)]) assert.ok(text.includes(want), `${st.name}: "${want}" is not on it, only ${text.join(' | ')}`);
     all.sort((p, q) => p[1] - q[1]);
-    for (const [i, [w, l, r, t, b]] of all.entries()) {
+    // The sponsor of a station is a second line under its name, the only words that do not stand in the one row.
+    const under = all.filter((w) => Object.values(SPONSORS).includes(w[0])), row = all.filter((w) => !under.includes(w));
+    for (const [w, l, r, t, b] of under) {
+      const name = row.find((o) => o[0] === st.name);
+      assert.ok(l >= box[0] + 15 && r <= box[1] - 15 && b < box[3] - 8, `${st.name}: "${w}" goes over the edge`);
+      assert.ok(t > name[4] + 8, `${st.name}: "${w}" is written over its name`);
+      for (const o of row) assert.ok(o === name || l > o[2] + 8 || r < o[1] - 8, `${st.name}: "${w}" is written over "${o[0]}"`);
+    }
+    for (const [i, [w, l, r, t, b]] of row.entries()) {
       assert.ok(l >= box[0] + 15 && r <= box[1] - 15 && t > box[2] + 8 && b < box[3] - 8, `${st.name}: "${w}" goes over the edge`);
-      assert.ok(!i || l > all[i - 1][2] + 8, `${st.name}: "${w}" is written over "${all[i - 1]?.[0]}"`);
+      assert.ok(!i || l > row[i - 1][2] + 8, `${st.name}: "${w}" is written over "${row[i - 1]?.[0]}"`);
       if (w === st.name) assert.ok(b - t > 22, `${st.name}: its name is only ${(b - t).toFixed(0)} dots high`);
     }
   }

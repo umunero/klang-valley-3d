@@ -56,6 +56,10 @@ const pill = (g, x, y, w, h, color, text, size) => {
   g.textAlign = 'left';
 };
 
+// A smaller second line on the name boards of a station, by its code: the sponsor of the LRT station of KL Sentral. The place is still
+// called KL Sentral, everywhere (the owner, 27 December 2026).
+export const SPONSORS = { KJ15: 'sponsored by redONE' };
+
 // One picture per station, cut into named pieces: [x0, y0, x1, y1] from 0 to 1.
 export const PART = {
   name: [0, 0, 1, 0.2], dir0: [0, 0.2, 1, 0.4], dir1: [0, 0.4, 1, 0.6], front: [0, 0.6, 1, 0.8],
@@ -88,8 +92,13 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
     x += 166;
   }
   g.fillStyle = ink;
-  fit(g, st.name, W - x - 30, 76);
-  g.fillText(st.name, x + 6, 60);
+  const sponsor = codes.map(([, code]) => SPONSORS[code]).find(Boolean);
+  fit(g, st.name, W - x - 30, sponsor ? 62 : 76);
+  g.fillText(st.name, x + 6, sponsor ? 46 : 60);
+  if (sponsor) {
+    fit(g, sponsor, W - x - 30, 30, 500);
+    g.fillText(sponsor, x + 8, 96);
+  }
 
   // Which train stops at this side
   for (const d of [0, 1]) {
@@ -137,8 +146,12 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
     end -= 20;
   }
   g.fillStyle = inkOn(color);
-  fit(g, st.name, end - kw - 50, 66);
-  g.fillText(st.name, kw + 30, R * 3 + 66);
+  fit(g, st.name, end - kw - 50, sponsor ? 58 : 66);
+  g.fillText(st.name, kw + 30, R * 3 + (sponsor ? 49 : 66));
+  if (sponsor) {
+    fit(g, sponsor, end - kw - 50, 30, 500);
+    g.fillText(sponsor, kw + 32, R * 3 + 103);
+  }
 
   st.exits.slice(0, 4).forEach((e, i) => {
     const ex = i * 256, y = R * 4;
