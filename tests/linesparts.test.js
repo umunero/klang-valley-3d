@@ -340,9 +340,9 @@ test('all pieces together build in a station above the ground, with the line dra
 // ---------- roofs ----------
 
 // A stand-in for what a file gets in shell.roof: the platforms with their edges, the stairs, and where the usual posts stand.
-function over(platforms, stairs, posts, look, plain = false) {
+function over(platforms, stairs, posts, look, plain = false, kind = 'shed') {
   const t = { ...tools(plain), L: { platforms, stairs }, posts, post() {} };
-  for (const _ of roof('shed', look)(t));
+  for (const _ of roof(kind, look)(t));
   return t;
 }
 const SIDE = { a: () => 4.55, b: () => 9.8, edges: [1, -1] }, ISLAND = { a: () => -4.4, b: () => 4.4, edges: [0, 1] };
@@ -378,6 +378,37 @@ test('a roof between two tracks keeps its posts out of the way of the stairs', (
 test('where the ticket hall lies between two roofs, nothing hangs over it', () => {
   const t = over([SIDE], [], [-30, -21, -12, 12, 21, 30], {});
   for (const [x] of points(t)) assert.ok(Math.abs(x) > 12 - 2.2 - 1e-6, `something hangs over the hall at ${x}`);
+});
+
+test('a truss roof arches over its platform on posts, with a strip of glass; weak devices get a simpler one', () => {
+  const posts = [-27, -18, -9, 0, 9, 18, 27], look = { truss: 0x0b0c0d, sheet: 0x0b0c0e };
+  for (const [name, platform, v0, v1] of [['beside a track', SIDE, 3.3, 10.9], ['between two tracks', ISLAND, -4.8, 4.8], ['beside the other track', { ...SIDE, a: () => -9.8, b: () => -4.55, edges: [-1, 1] }, -10.9, -3.3]]) {
+    const t = over([platform], [], posts, look, false, 'truss'), weak = over([platform], [], posts, look, true, 'truss');
+    for (const [x, y, z] of points(t)) assert.ok(x > -29.1 && x < 29.1 && y > FLOOR - 1e-6 && y < FLOOR + 4.75 && z > v0 && z < v1, `${name}: ${[x, y, z]} is out of the roof`);
+    for (const u of posts) assert.ok(points(t).some(([x, y]) => Math.abs(x - u) < 0.2 && y < FLOOR + 0.01), `${name}: no post at ${u}`);
+    // The trusses are above the heads, under the sheet, and highest in between the eaves.
+    const truss = points(t).filter((_, i) => i < t.b.pos.length / 3 && t.b.paint[i * 4] === 0x0b && t.b.paint[i * 4 + 1] === 0x0c && t.b.paint[i * 4 + 2] === 0x0d);
+    assert.ok(truss.length > 0 && truss.every(([, y]) => y > FLOOR + 2.5 && y < FLOOR + 4.6), `${name}: the truss`);
+    assert.ok(t.g.idx.length > 0 && weak.g.idx.length === 0, `${name}: glass`);
+    assert.equal(over([platform], [], posts, { glass: 0 }, false, 'truss').g.idx.length, 0, `${name}: glass without being asked for`);
+    assert.ok(triangles(weak) < triangles(t) / 2 && triangles(t) < 3500, `${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices`);
+    console.log(`truss roof ${name}: ${triangles(t)} triangles, ${triangles(weak)} on weak devices`);
+  }
+  // At the stairs there are two posts, one on each side.
+  const t = over([ISLAND], STAIRS, [-18, -9, 0, 9, 18], {}, false, 'truss');
+  for (const [x, y, z] of points(t)) if (y < FLOOR + 0.01 && Math.abs(Math.abs(x) - 9) < 5 && Math.abs(Math.abs(x) - 9) > 0.01) assert.ok(Math.abs(z) > STAIR / 2, `a post stands on the stairs at ${x}, ${z}`);
+  assert.throws(() => roof('nothing')(t).next(), /no kind of roof/);
+});
+
+test('at real stations a truss roof fits in the budget', () => {
+  for (const code of ['KJ33', 'AG12', 'AG7']) {
+    const file = { shell: { roof: roof('truss') } };
+    const all = (s) => s.outer.objects.reduce((n, o) => n + o.geometry.index.count / 3, 0);
+    const usual = all(built(code, undefined, { inside: {} })), mine = all(built(code, undefined, file));
+    const usualWeak = all(built(code, undefined, { inside: {} }, { plain: true })), weak = all(built(code, undefined, file, { plain: true }));
+    console.log(`${code}: ${mine - usual} more triangles with a truss roof, ${weak - usualWeak} on weak devices`);
+    assert.ok(mine !== usual && mine - usual < 5000 && weak - usualWeak < 1500, `${code}: ${mine - usual}, ${weak - usualWeak}`);
+  }
 });
 
 test('a counter needs only the room it says; where the place is not deep enough a flatter kind is built, or none', () => {

@@ -487,6 +487,8 @@ export const stands = (look = {}) => function* (t, { n, wide, island }) {
 // seats keep clear of them. kind: 'shed' (a corrugated roof that rises towards the track, on square posts with a rafter, a strut and a
 // red rod each; over a platform between two tracks it is a V, with the post in the middle). look: post, truss, rod, sheet, under, edge,
 // lamp (colours; edge is the colour of the line if it is missing), round (true: round posts), arch (true: the roof is a curved canopy, an arc with seven points instead of a flat slope; weak devices get five).
+// kind 'truss': an arch over each platform on steel trusses (an arch, a tie and struts at every post), with a strip of glass along the top
+// (weak devices: the arch alone, at every second post, and no glass). look: post, truss, sheet, under, edge, lamp, round, lit, glass (0.3; 0: no strip).
 const ROOF = { post: 0x1f4f9e, truss: 0x1f4f9e, rod: 0xc8242f, sheet: 0xcfd3d4, under: 0xe9ebec, edge: null, lamp: 0xfff4dc, lit: 0.27, tree: false, glass: 0, bars: null, arch: false };
 
 // A post that forks at the top like a tree: the trunk goes up to h, a collar, then thin branches to the places [u, y, v] under the roof.
@@ -514,16 +516,95 @@ const under = (ring, v) => {
   return ring[0][1];
 };
 
+// One roof for every stretch of posts: on the ground the ticket hall lies between two of them.
+function stretchesOf(posts) {
+  const out = [];
+  for (const u of posts) {
+    const last = out.at(-1);
+    if (last && u - last.at(-1) < 15) last.push(u);
+    else out.push([u]);
+  }
+  return out;
+}
+
+function* trussRoof(t, look) {
+  const o = { ...ROOF, glass: 0.3, ...look }, { b, g, L, posts, plain } = t, edge = o.edge ?? t.color;
+  const n = plain ? 5 : 8; // pieces across
+  for (const [i, p] of L.platforms.entries()) {
+    const island = p.edges[0] >= 0 && p.edges[1] >= 0, side = p.edges[1] >= 0 ? 1 : -1;
+    const busy = L.stairs.filter((q) => q.platform === i).map((q) => [Math.min(q.u0, q.u1), Math.max(q.u0, q.u1)]);
+    for (const list of stretchesOf(posts)) {
+      yield;
+      const [from, to] = [list[0] - 2, list.at(-1) + 2], us = spread(from, to, plain ? 12 : 6);
+      // The arch from low v to high v, on both sides of the track. Beside a track it starts low at the back and ends higher over the train.
+      const ring = (u) => {
+        const [a, c] = [p.a(u), p.b(u)];
+        return Array.from({ length: n + 1 }, (_, k) => {
+          if (island) return [u, FLOOR + 3.1 + 1.45 * Math.sin((Math.PI * k) / n), a - 0.3 + ((c - a + 0.6) * k) / n];
+          const s = side > 0 ? k / n : 1 - k / n, back = side > 0 ? a - 0.35 : c + 0.35, over = side > 0 ? c + 1 : a - 1;
+          return [u, FLOOR + 3 + 1.5 * Math.sin(Math.PI * (0.06 + 0.8 * s)), back + (over - back) * ((side > 0 ? k : n - k) / n)];
+        });
+      };
+      const rings = us.map(ring), lifted = rings.map((r) => r.map(([x, y, z]) => [x, y + 0.12, z]));
+      // The strip of glass: the two pieces at the highest point stay open in the sheet.
+      const crown = rings[0].reduce((best, q, k) => (q[1] > rings[0][best][1] ? k : best), 0), gap = o.glass > 0 && !plain;
+      const low = Math.min(n - 2, Math.max(0, crown - 1)), parts = gap ? [[0, low], [low + 2, n]] : [[0, n]];
+      const cut = (list, [k0, k1]) => list.map((r) => r.slice(k0, k1 + 1));
+      for (const [k0, k1] of parts) {
+        if (k1 === k0) continue;
+        const uv = (r, k) => [[us[r - 1], (k0 + k) * 0.8], [us[r - 1], (k0 + k + 1) * 0.8], [us[r], (k0 + k + 1) * 0.8], [us[r], (k0 + k) * 0.8]];
+        b.use(o.sheet, KIND.ribs, { night: 0.06 }).skin(cut(lifted, [k0, k1]), { closed: false, uvs: uv });
+        b.use(o.under, 0, { night: 0.45, lit: o.lit }).skin(cut([...rings].reverse(), [k0, k1]), { closed: false });
+      }
+      if (gap) g.use(0xaed4da, KIND.glass, { glow: o.glass }).skin(cut(lifted, [low, low + 2]), { closed: false });
+      // A band along both eaves.
+      b.use(edge, KIND.paint, { night: 0.3 });
+      for (let r = 1; r < us.length; r++) {
+        for (const [k, flip] of [[0, true], [n, false]]) {
+          const q = [rings[r - 1][k], rings[r][k], lifted[r][k], lifted[r - 1][k]];
+          b.face(flip ? q.reverse() : q);
+        }
+      }
+      for (const [j, place] of list.entries()) {
+        yield;
+        const u = island ? pastHead(L.stairs, i, place) : place;
+        const r = ring(u), [a, c] = [p.a(u), p.b(u)];
+        // Where a stair of a raised station comes up through the platform the post stands on its steps, not in the air.
+        const stair = L.raised ? L.stairs.find((q) => q.platform === i && u > Math.min(q.u0, q.u1) && u < Math.max(q.u0, q.u1)) : null;
+        const foot = stair ? Math.min(FLOOR, FLOOR + ((stair.u1 - u) / (stair.u1 - stair.u0)) * (L.hall.y - FLOOR)) : FLOOR;
+        const m = (a + c) / 2, stairs = island && busy.some(([x, y]) => u > x - 0.6 && u < y + 0.6);
+        const places = !island ? [side > 0 ? a + 0.19 : c - 0.19] : stairs ? [m - STAIR / 2 - 0.3, m + STAIR / 2 + 0.3] : [m];
+        for (const v of places) {
+          t.post(u, v, 0.15, foot);
+          b.use(o.post, KIND.steel, { night: 0.4 });
+          if (o.round) b.tube([u, foot, v], [u, under(r, v) - 0.02, v], 0.17, 0.15, plain ? 6 : 10, false);
+          else b.box(u - 0.14, u + 0.14, foot, under(r, v) - 0.02, v - 0.14, v + 0.14, 'xXzZ');
+        }
+        if (plain && j % 2) continue;
+        // The truss: the arch 8 cm under the sheet, and below it a tie between its ends with struts up to it.
+        b.use(o.truss, KIND.steel, { night: 0.4 });
+        const arch = r.map(([, y, z]) => [u, y - 0.08, z]);
+        for (let k = 1; k <= n; k++) b.beam(arch[k - 1], arch[k], 0.1, 0.1);
+        if (plain) continue;
+        const [first, last] = [arch[0], arch[n]], tie = (v) => first[1] - 0.2 + ((last[1] - first[1]) * (v - first[2])) / (last[2] - first[2]);
+        b.beam([u, tie(first[2]), first[2]], [u, tie(last[2]), last[2]], 0.08, 0.08);
+        for (let k = 2; k < n; k += 2) b.beam([u, tie(arch[k][2]), arch[k][2]], arch[k], 0.06, 0.06);
+      }
+      // Lamps under the roof, not under the glass.
+      b.use(o.lamp, 0, { glow: 0.9 });
+      for (let u = from + 1.5; u < to - 2; u += plain ? 9 : 4.5) {
+        const r = ring(u), [a, c] = [p.a(u), p.b(u)];
+        for (const v of island ? [a + (c - a) * 0.22, a + (c - a) * 0.78] : [side > 0 ? a + (c - a) * 0.22 : c - (c - a) * 0.22]) b.box(u, u + 1.5, under(r, v) - 0.09, under(r, v) - 0.04, v - 0.07, v + 0.07, 'yxXzZ');
+      }
+    }
+  }
+}
+
 export const roof = (kind = 'shed', look = {}) => function* (t) {
+  if (kind === 'truss') { yield* trussRoof(t, look); return; }
   if (kind !== 'shed') throw new Error(`There is no kind of roof "${kind}"`);
   const o = { ...ROOF, ...look }, { b, g, L, posts, plain } = t, edge = o.edge ?? t.color, milky = o.glass > 0 && !plain; // weak devices get no see-through roof
-  // One roof for every stretch of posts: on the ground the ticket hall lies between two of them.
-  const stretches = [];
-  for (const u of posts) {
-    const last = stretches.at(-1);
-    if (last && u - last.at(-1) < 15) last.push(u);
-    else stretches.push([u]);
-  }
+  const stretches = stretchesOf(posts);
   for (const [i, p] of L.platforms.entries()) {
     const island = p.edges[0] >= 0 && p.edges[1] >= 0, track = p.edges[1] >= 0 ? 1 : -1;
     const busy = L.stairs.filter((q) => q.platform === i).map((q) => [Math.min(q.u0, q.u1), Math.max(q.u0, q.u1)]);
