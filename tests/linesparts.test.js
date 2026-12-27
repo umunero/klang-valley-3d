@@ -44,7 +44,7 @@ const key = (t) => points(t).map((p) => p.map((v) => v.toFixed(3)).join()).sort(
 
 // ---------- gates ----------
 
-const KINDS = ['flap', 'glass', 'tripod'];
+const KINDS = ['flap', 'glass', 'tripod', 'cabinet'];
 // What the game itself makes solid there: the three machines and the two rails.
 const solid = (x, z) => [-1.5, 0, 1.5].some((m) => Math.abs(x - m) < THICK + 0.32 && z > GATE.from - 0.32 && z < GATE.to + 0.32) || Math.abs(Math.abs(x) - RAIL) < 0.32;
 
@@ -75,6 +75,20 @@ test('the sides of the row and the zebra crossing can be changed', () => {
   for (const _ of gates('flap')(plain, GATE));
   for (const _ of gates('flap', { stripes: [0x111111, 0xeeeeee] })(zebra, GATE));
   assert.ok(triangles(zebra) > triangles(plain) && painted(zebra, 0x111111) && painted(zebra, 0xeeeeee));
+});
+
+test('a sign can hang over the gates, and nothing changes without one', () => {
+  const none = run((t) => gates('flap')(t, GATE)), one = run((t) => gates('cabinet', { sign: 'led' })(t, GATE)), weak = run((t) => gates('flap', { sign: 'led' })(t, GATE), true);
+  assert.equal(none.hung.length, 0);
+  for (const t of [one, weak]) {
+    assert.equal(t.hung.length, 1);
+    const [what, x, y, z, wide, high] = t.hung[0];
+    assert.ok(what === 'led' && x === 0 && y > 2.5 && y + high < 3.25 && z === GATE.to && wide <= GATE.wide, `the sign: ${t.hung[0]}`);
+  }
+  assert.deepEqual(run((t) => gates('glass', { sign: 'led', signY: 2.5, signSize: [1.2, 0.3] })(t, GATE)).hung[0].slice(2), [2.5, GATE.to, 1.2, 0.3]);
+  // In a real station the board hangs, and people pass under it.
+  const s = built('KJ33', undefined, { boards: { led: { text: 'Masuk', back: '#111111', w: 512, h: 64 } }, inside: { gates: gates('cabinet', { sign: 'led' }) } });
+  assert.ok(s.inner.objects.length > 0);
 });
 
 // ---------- ticket machines ----------

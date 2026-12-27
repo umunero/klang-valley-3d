@@ -29,8 +29,9 @@ const leaf = (b, y0, y1, [x0, z0], [x1, z1], th = 0.02) => b.beam([x0, (y0 + y1)
 
 // ---------- gates ----------
 // gates(kind, look) is a whole `gates` of a ticket hall. kind: 'flap' (slim steel posts with a flap in a colour on each side of
-// every lane), 'glass' (taller posts with clear flaps and a lit top) or 'tripod' (cabinets with a three-armed turnstile).
-// look: body top wing plate pass stop glass rail (colours), fence ('glass', 'bars' or 'none': the sides of the row), stripes ([dark, light]
+// every lane), 'glass' (taller posts with clear flaps and a lit top), 'tripod' (cabinets with a three-armed turnstile) or 'cabinet'
+// (steel cabinets with a sloping top and a red three-cornered flap on each side of a lane).
+// look: sign (a board of the file that hangs over the row, looking at the hall), signSize ([wide, high]), signY (its lower edge), body top wing plate pass stop glass rail (colours), fence ('glass', 'bars' or 'none': the sides of the row), stripes ([dark, light]
 // or null: a zebra crossing on the floor in front of the gates), high (height of the posts).
 
 // One post. x: its middle, from and to: where it begins and ends. side: the side of the lane its flap is on, -1 or 1.
@@ -86,6 +87,38 @@ const POSTS = {
   },
 };
 
+// A solid with a side like the profile [[z, y], ...] (convex, in the order of the one below), from x0 to x1.
+function prism(b, x0, x1, pts) {
+  b.face(pts.map(([z, y]) => [x0, y, z]));
+  b.face(pts.map(([z, y]) => [x1, y, z]).reverse());
+  pts.forEach(([za, ya], i) => {
+    const [zb, yb] = pts[(i + 1) % pts.length];
+    b.face([[x0, ya, za], [x1, ya, za], [x1, yb, zb], [x0, yb, zb]]);
+  });
+}
+
+POSTS.cabinet = (t, x, from, to, o) => {
+  const { b, plain } = t, h = o.high ?? 1.05, k = h / 1.05, [z0, z1] = [from + 0.03, to - 0.03], zc = (z0 + z1) / 2;
+  b.use(o.body, KIND.steel, HALL);
+  if (plain) b.box(x - 0.12, x + 0.12, 0.05, h - 0.05, z0, z1, 'xXYzZ');
+  else prism(b, x - 0.12, x + 0.12, [[z0 + 0.08, 0.05], [z1 - 0.08, 0.05], [z1, 0.14], [z1, 0.82], [z1 - 0.1, 0.98], [z1 - 0.28, 1.05], [z0 + 0.3, 0.96], [z0 + 0.08, 0.9], [z0, 0.8], [z0, 0.14]].map(([z, y]) => [z, y * k]));
+  // The flaps are open: they lie 1.2 cm before the side of the cabinet that looks at a lane, the one in the middle has two.
+  b.use(o.wing, KIND.paint, { night: 0.7 });
+  for (const side of x < -0.01 ? [1] : x > 0.01 ? [-1] : [-1, 1]) {
+    const at = x + side * 0.132, corners = [[at, 0.42 * k, zc - 0.26], [at, 0.42 * k, zc + 0.28], [at, 0.86 * k, zc + 0.28]];
+    b.face(side > 0 ? corners.reverse() : corners);
+  }
+  if (plain) return;
+  // The reader on the slope of the high end, with an arrow for whoever comes from the door, and a red mark on the other end.
+  const top = (z, up) => (0.96 + (0.09 * (z - z0 - 0.3)) / (z1 - z0 - 0.58)) * k + up;
+  const lying = (up, list) => b.face(list.map(([dx, z]) => [x + dx, top(z, up), z]));
+  b.use(o.top, KIND.paint, HALL);
+  lying(0.007, [[-0.08, z1 - 0.56], [-0.08, z1 - 0.3], [0.08, z1 - 0.3], [0.08, z1 - 0.56]]);
+  b.use(o.pass, KIND.screen, { glow: 0.8 });
+  lying(0.014, [[-0.05, z1 - 0.5], [0, z1 - 0.36], [0.05, z1 - 0.5]]);
+  b.use(o.stop, KIND.screen, { glow: 0.8 }).box(x - 0.05, x + 0.05, 0.56 * k, 0.7 * k, z0 - 0.01, z0, 'z');
+};
+
 const SIDES = {
   glass({ b, g }, x, to, o) {
     g.use(o.glass, KIND.glass, { glow: 0.04 }).face([[x, 0.1, 0.12], [x, 0.1, to], [x, 1.1, to], [x, 1.1, 0.12]]);
@@ -103,6 +136,7 @@ export const gates = (kind = 'flap', look = {}) => function* (t, { wide, lanes, 
   const o = mix('gate', look), post = POSTS[kind];
   if (!post) throw new Error(`There is no kind of gate "${kind}"`);
   for (const k of [-1, 1]) SIDES[o.fence](t, (k * wide) / 2, to, o);
+  if (o.sign) t.hang(o.sign, 0, o.signY ?? 2.94, to, ...(o.signSize ?? [2, 0.25]));
   yield;
   const xs = [lanes[0] * 2, 0, lanes[1] * 2];
   xs.forEach((x, i) => post(t, x, from, to, { ...o, side: i === 2 ? -1 : 1 })); // a tripod stands on the left of its lane
