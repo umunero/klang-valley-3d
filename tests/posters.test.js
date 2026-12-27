@@ -5,13 +5,13 @@ import { readdirSync } from 'node:fs';
 import test from 'node:test';
 import { FLOOR } from '../shared/station.js';
 import { know, knowLine } from '../src/stations/index.js';
-import { stations } from './place.js';
 
 // The files of all stations and lines, as the game finds them.
 const HELPERS = ['index.js', 'parts.js', 'boards.js', 'hall.js'];
 const list = (dir) => readdirSync(new URL(dir, import.meta.url)).sort().filter((f) => f.endsWith('.js') && !HELPERS.includes(f));
 for (const f of list('../src/stations/')) know((await import(`../src/stations/${f}`)).default);
 for (const f of list('../src/stations/lines/')) knowLine((await import(`../src/stations/lines/${f}`)).default);
+const { stations } = await import('./place.js'); // only now: it makes the stations
 
 test('no post stands in front of an advert on the wall behind a platform', () => {
   const bad = [];
