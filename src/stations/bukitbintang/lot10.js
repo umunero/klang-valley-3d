@@ -11,7 +11,6 @@ import { DARK, bar, cladding as clad, outside, round, screen } from './helpers.j
 // The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
 // Names must be different from all other boards and pictures, so begin them with the name of the place.
 export const PICTURES = {
-  // On the green frame at the end of the wide bridge from the station.
   // Over the glass house before the west wall: blue letters with a golden GO.
   lot10Pay: { w: 340, h: 48, paint(g, w, h) {
     g.fillStyle = '#16181b';
@@ -27,6 +26,7 @@ export const PICTURES = {
       x += g.measureText(text).width;
     }
   } },
+  // On the green frame at the end of the wide bridge from the station.
   lot10Welcome: { text: 'Welcome', ink: '#ffffff', back: '#0e6b45', w: 340, h: 44, weight: 700 },
   // White letters on the green wall, above the folded metal.
   lot10Isetan: { text: 'ISETAN', sub: 'The Japan Store', ink: '#ffffff', back: '#2f8a68', w: 340, h: 100, weight: 700 },
