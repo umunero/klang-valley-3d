@@ -13,8 +13,8 @@ const CHEST = 1.2, HEAD = 1.6, STEP = 0.3;
 const BLINK = 2; // so many steps the edge of a door or a handrail may be in the way, when the camera passes it
 const PITCHES = [-0.35, -0.12, 0.05]; // how far people look down or up
 
-export function behind({ low, high, passage, sight }) {
-  const { around, seen } = drawn(low, high);
+export function behind({ passage, sight }) {
+  const { around, seen } = drawn(...passage.stations);
 
   // Somebody walks from a point to a goal with the camera behind them. see(camera, player, part) is asked all the time.
   function walk(from, goal, pitch, see) {
@@ -165,7 +165,7 @@ export function behind({ low, high, passage, sight }) {
   }
 
   // The boards that hang on nothing. count: of all.
-  const loose = () => rods([low, high], { around, seen });
+  const loose = () => rods(passage.stations, { around, seen });
 
   return { between, empty, shut, jumps, unseen, loose };
 }

@@ -169,7 +169,7 @@ looks: the way on foot reads them too. Examples: `pasarseni/plan.js`, `merdeka/p
 - `names`: what each room is called, in the order of `rooms`. The one over the platform is `hall`.
 - `wells` with `open: true, long, half`: these escalators come up through the floor by themselves. Only the opening and its railing are
   built. `exits` need no `way` there.
-- `links`: like `exits`, but to the other station: `{ name, at, dir, long: 1, half, open: true }`. The wall is left out there, and the way
+- `links`: like `exits`, but to the other station, one for each way on foot that begins here ([more than one](../../docs/handover/walks.md#a-second-way-from-the-same-station)): `{ name, at, dir, long: 1, half, open: true }`. The wall is left out there, and the way
   begins behind it.
 - `posts`: columns people have to walk around, `[along, across, half as wide, half as deep]`. They are for the guide; `more` draws them.
 

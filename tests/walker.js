@@ -231,7 +231,7 @@ export function walkerOf({ low, high, passage, sight, looksInto }) {
       travel.update(dt);
       const { part } = travel.foot ?? {};
       assert.ok(part, `off the way at ${player.x.toFixed(1)}, ${player.y.toFixed(1)}, ${player.z.toFixed(1)}`);
-      assert.ok([low, high].includes(travel.station?.st), `${part.id} belongs to ${travel.station?.name}`);
+      assert.ok(passage.stations.includes(travel.station?.st), `${part.id} belongs to ${travel.station?.name}`);
       assert.ok(world.showDeep || world.surface.visible, `nothing to see in ${part.id}`);
       assert.equal(game.sky.dome.visible, world.surface.visible, `the sky in ${part.id}`);
       assert.ok(game.view?.roof > player.y + 2, `the camera has no room in ${part.id}`);

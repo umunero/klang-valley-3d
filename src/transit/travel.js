@@ -304,7 +304,7 @@ export class Travel {
     if (list) return list;
     list = game.network.hubs.get(s.st.hub).filter((o) => o.id !== s.id).map((o) => {
       const to = game.stations.list[o.id];
-      const line = to.lines[0], walk = !!s.passage && s.passage === to.passage;
+      const line = to.lines[0], walk = !!s.passage?.joins(s.id, to.id);
       return { text: walk ? `Skip the walk to the ${shortNames(to.lines)}` : `Change to ${to.lines.map((l) => l.name).join(' and ')}`, note: to.name === s.name ? '' : to.name, color: line.color, walk, to, go: () => this.change(s, to) };
     });
     joined.set(s, list);

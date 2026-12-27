@@ -9,9 +9,9 @@ import { terrain, world } from './place.js';
 
 const EYES = 1.6;
 
-export function closedOf({ low, high, passage }) {
+export function closedOf({ high, passage }) {
   let all = null; // everything that is drawn there, panes of glass too
-  const drawn = () => (all ??= look([low, high], { glass: true }));
+  const drawn = () => (all ??= look(passage.stations, { glass: true }));
   const into = ({ f }, x, z) => { const st = passage.frames[f], dx = x - st.x, dz = z - st.z; return [dx * st.tx + dz * st.tz, -dx * st.tz + dz * st.tx]; };
   const within = (p, x, z, more) => { const [u, v] = into(p, x, z); return u > p.u0 - more && u < p.u1 + more && v > p.v0 - more && v < p.v1 + more; };
   const named = (ids) => passage.parts.filter((p) => ids.includes(p.id));

@@ -93,7 +93,7 @@ One place or issue is for one session only. **The next places.** The first three
 1. **Maluri** (KG22 below ground, AG13 raised), 151 m apart.
 2. **Dang Wangi with Bukit Nanas** (KJ12 below ground, MR8 raised), 337 m apart, and the way to KL Tower.
 3. **Titiwangsa** (PY17 below ground, AG3 with SP3 and MR11 raised), and **Hospital Kuala Lumpur** (PY18). Titiwangsa needs two walks from one station, to the LRT and to the
-   monorail. The code can only do one for each station so far; C changes that first ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). Until it is in `main`, take 4 and 5.
+   monorail. The code for that is ready ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)), see "A second way from the same station" in `docs/handover/walks.md`. Until it is in `main`, take 4 and 5.
 4. **Bandar Tasik Selatan** (SP15, KT2) with the bus terminal TBS.
 5. **KLIA T1 and T2** (KT5, KT6), where visitors arrive, and **Putrajaya Sentral** (PY41, KT3).
 
@@ -118,7 +118,7 @@ the middle, up to a raised one. These three are like that in the map data. The o
 2. **Weak phones:** all trains in one go, none that are out of sight ([issue 29](https://github.com/umunero/klang-valley-3d/issues/29)). Built and in `main`. It stays open until somebody has measured it on a real weak phone.
 3. **What people see at once:** walls that flicker ([issue 32](https://github.com/umunero/klang-valley-3d/issues/32)), posts over the stairs ([issue 58](https://github.com/umunero/klang-valley-3d/issues/58)), the name of the station on small phones ([issue 57](https://github.com/umunero/klang-valley-3d/issues/57)).
    The guide ([issue 33](https://github.com/umunero/klang-valley-3d/issues/33)) is finished and in `main`.
-4. **Two walks from one station** ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). B needs it for Titiwangsa.
+4. **Two walks from one station** ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)): built and tested, not in `main` yet. B needs it for Titiwangsa.
 5. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.
    First where both stand side by side: Tun Razak Exchange (18 m), Putra Heights (21 m, there the stairs of both stations stand in each other today), Kwasa Damansara (25 m),
    Sungai Besi (42 m). Then Bukit Bintang to the monorail (75 m), many people change there.
@@ -304,7 +304,7 @@ on the floor, and the guide and the lesson say one step at a time. At the other 
 | | Places |
 | --- | --- |
 | **Done** | Masjid Jamek, Pasar Seni, Plaza Rakyat with Merdeka, KL Sentral (LRT) with Muzium Negara |
-| Below ground to raised, the tool can do it | Maluri (151 m), Dang Wangi with Bukit Nanas (337 m), Titiwangsa (178 m; it needs two walks, see [issue 52](https://github.com/umunero/klang-valley-3d/issues/52)) |
+| Below ground to raised, the tool can do it | Maluri (151 m), Dang Wangi with Bukit Nanas (337 m), Titiwangsa (178 m; it needs two walks, the code can do that since [issue 52](https://github.com/umunero/klang-valley-3d/issues/52)) |
 | Two raised stations | Putra Heights (21 m), Kwasa Damansara (25 m), Sungai Besi (42 m), Glenmarie with Glenmarie 2 (191 m), Bandar Utama (208 m), Sultan Ismail with Medan Tuanku (575 m) |
 | Two below ground, or platforms one above the other | Tun Razak Exchange (18 m), Bukit Bintang (75 m), Ampang Park (223 m) |
 | With a station on the ground | Putrajaya Sentral (64 m), Hang Tuah (91 m), Chan Sow Lin (121 m), Bandar Tasik Selatan (123 m) |

@@ -65,8 +65,35 @@ last (`travel.from`).
 6. **The look:** `walk` in the file of one of the two stations: [src/stations/README.md](../../src/stations/README.md), section `walk`.
 7. **Look at it** by day, by night and on "lowest".
 
-What it can do so far: from a station below ground to a raised one, straight pieces, one way without branches. Between two raised stations or two
-below ground (Tun Razak Exchange, Maluri, Titiwangsa and others) `plan.js` needs more. Those are the next places, not started.
+What it can do so far: from a station below ground to one or more raised ones, straight pieces, and each way without branches. Between two raised stations or
+two below ground (Tun Razak Exchange, Putra Heights and others) `plan.js` needs more. Those are the next places, not started.
+
+### A second way from the same station
+
+Since 27 December 2026 ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)). Titiwangsa needs it: from the MRT below ground to the LRT, and to the monorail. No
+place in the game has it yet. `tests/twoways.js` is a made-up example that works: the stations are those of the map, but nobody has looked at the real hall or the
+real ways. Copy how it is written, not what it says.
+
+All ways from one hall are **one** place with one file, so the hall below is built only once. Two files with the same station are an error, and the game says so at once.
+
+1. **Make the first way** as above, until its test passes.
+2. **One more entry for the new station** in `codes`, `numbers`, `names`, `lines` and `ends`. The station below ground stays the first one.
+3. **One more link** in `links` of the ticket hall (`plan.js` of the station), in the same order as the stations: the first link is for the first way.
+4. **`more: [{ way, half, begins, bridges }]`**: one entry for each further way, with what the first way says about itself. No piece may have the name of
+   another one, also not of the other way: "up to the LRT", "up to the monorail".
+5. **The signs in the hall** (`signs`): what belongs to the second raised station ends with `@2`. `high` is the way to the first one, `high@2` to the second one, `high0@2` its
+   first platform, `upper@2` its hall. Before the parting a sign shows both, `['high', 'high@2']`, behind it only its own. The signs of the platform below and of
+   the passages come by themselves.
+6. **The test:** `walkTests()` once for each way, see `tests/twoways-walk.test.js`. `tests/twoways.test.js` shows what else to look at.
+
+What the game does with it:
+
+- The planner, the lesson and the guide ask for the way **between two stations**: `passageBetween()`, or `passage.joins(a, b)`. "The way of a station"
+  (`passages.get(id)`) is the whole place with all its ways.
+- Who has taken the way to the wrong station is led back to the hall and up on the right one.
+- From one raised station to the other nobody is led down through the hall below: that stays a jump, as before. At Titiwangsa that is LRT to monorail. There it
+  needs a way between two raised stations, which `plan.js` cannot make yet.
+- `say` has a third text for the way to the second raised station.
 
 ### Good to know
 
@@ -76,7 +103,9 @@ below ground (Tun Razak Exchange, Maluri, Titiwangsa and others) `plan.js` needs
 - `near` (6.4 m, KL Sentral 5): where on the platform the signs to the two escalators hang. In the middle both are as good, and the signs on the two
   sides of one board would show different ways.
 - What the camera sees around a corner has to be drawn too. The tests say from where something is missing.
-- A station can only have one way on foot so far. A second one would take the place of the first, and `tests/passages.test.js` says so.
+- A station belongs to one place only, with all its ways: `tests/passages.test.js`.
+- At the end of a line the signs name only the train that leaves, and on a platform with one track people are led along the side of that track. Both are
+  so at the monorail in Titiwangsa and KL Sentral.
 - When the page starts, the ways are worked out one by one with a break after each (`waysOneByOne()`), about 10 ms each on this PC.
 
 ### Through a single station
@@ -183,5 +212,5 @@ picture. A player cannot do that today. Mended all the same.
 
 ## Open
 
-- Two raised stations, two below ground, platforms one above the other (job 7a). The monorail and KLIA Transit at KL Sentral through NU Sentral.
+- Titiwangsa itself: its hall, its two ways and their look (job 7). Two raised stations, two below ground, platforms one above the other (job 7a). The monorail and KLIA Transit at KL Sentral through NU Sentral.
 - The handrail in the middle of wide stairs (issue 34).

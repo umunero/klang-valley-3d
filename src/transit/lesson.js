@@ -3,7 +3,7 @@
 // Where the facts come from is listed in docs/how-to-travel.md.
 
 import { RAPID, SHAH_ALAM } from './faretable.js';
-import { passages, platformNo } from './passage.js';
+import { passageBetween, passages, platformNo } from './passage.js';
 
 // KLIA Transit, adult single fares in ringgit, from https://www.kliaekspres.com/products-fares/klia-transit
 const KLIA = {
@@ -240,8 +240,8 @@ export function lesson(network, route, pay = 'token') {
 
   // The way from one train to the next in single steps, where it is known.
   function onFoot(last, next) {
-    const from = stations[last.stations.at(-1)], to = stations[next.stations[0]], passage = passages(stations).get(from.id);
-    if (!passage || passage !== passages(stations).get(to.id)) return [];
+    const from = stations[last.stations.at(-1)], to = stations[next.stations[0]], passage = passageBetween(passages(stations), from.id, to.id);
+    if (!passage) return [];
     const stop = (g, st) => lines[g.line].stops[g.d].find((q) => q.station === st);
     return passage.tell(stop(last, from), stop(next, to), `${lineName(next).replace(/^LRT /, '')} to ${towards(next)}`).map((s) => `${s}.`);
   }
