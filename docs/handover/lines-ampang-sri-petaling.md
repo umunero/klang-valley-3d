@@ -177,7 +177,12 @@ add about 100), Muhibbah +3,112, Putra Heights SP31 +3,584, Puchong Perdana +3,5
 
 ## Not checked, not done
 
-- **Open (the lead's list of 14:47):** the posts of the old raised roofs begin at platform height, so at a stair opening (about u = 14, AG1 to AG6, AG10, AG13, SP16, SP17) the foot hangs in the air over the stairwell. Not done: it needs the shape of the opening (where the steps are). A way: begin the post at the hall floor and let it run along the outer wall, or at the height of the steps. Also not looked at in a picture: the new walls, the gate sign under the ceiling and the rods of the strip lamps (the tests walk people through every hall and platform and pass; the floating tool finds no loose lamp).
+- **Mended with issue 39** (evening of 25 December 2026): the yellow fields along the track of the old stations lay with their face down, so that one saw only the three black diamonds on the
+  grey floor (22 stations, `.reverse()` too much). And the columns of the old raised roofs at about u = 4.7 and 14 (AG1 to AG6, AG10, AG13, SP16, SP17) stood over the opening of the stairs, on nothing. Now such a
+  column moves along the platform to the floor beside the opening (`onFloor()` in `roofOf()`), and has no struts there, because they would hang before the sign of the exit. `tests/floors.test.js` looks for both at all
+  stations, on strong and on weak devices. It found the same posts under the usual roof at AG7, AG8 and KJ15: issue 58, for C.
+- Not looked at in a picture (the lead's list of 14:47): the new walls, the gate sign under the ceiling and the rods of the strip lamps (the tests walk people through every hall and platform and pass; the floating
+  tool finds no loose lamp).
 
 - **Not run**: `npm run check:devices` (told not to), a phone, Safari and Firefox. Not looked at one by one: the other stations of the line; they use the same code and the tests.
 - **Not looked at**: night for Bukit Jalil and the three roofs, "lowest" for Bukit Jalil and for the new columns (the roofs are simpler there), the guide path and the columns at Bandar Puteri, Putra Heights and
