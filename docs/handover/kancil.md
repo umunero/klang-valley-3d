@@ -25,13 +25,14 @@ await test.look({ from: [-7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 
 ## Where it is
 
-- `src/life/carshapes.js`, from "the Perodua Kancil" on. `KANCIL` holds the lines of the body, `BUMPERS` the bumpers, `KANCIL_COLORS` the colours.
+- `src/life/carshapes.js`, from "the Perodua Kancil" on. `KANCIL` is the table with all places, `KANCIL_COLORS` holds the colours. What it shares with the
+  [Saga](saga.md) stands above it, from "old cars of Malaysia" on.
 - The other cars are one smooth shell. One knows a Kancil by its windows, lamps and bumpers, so its body is put together from panels (`Panels`): a ribbon from the front
   bumper over the roof to the rear bumper, two sides and two bumpers. Pieces that meet at a small angle share their light, all others have an edge.
-- The wheels are those of the other cars with `spokes: 0`: a cap with eight slots.
-- Triangles: 4,900 near, 704 in the middle, 144 far away. The heaviest of the other cars has 5,114, 750 and 144.
-- Everybody who plays loads 9 kB more (compressed), also with the cars off: the background helper `src/workshop/worker.js` contains all shapes of cars. The next car of this kind
-  will cost about the same.
+- The wheels are those of the other cars, with a cap of their own that has eight slots (`cap` in the table).
+- Triangles: 4,904 near, 708 in the middle, 144 far away. The heaviest of the other cars has 5,114, 750 and 144.
+- Everybody who plays loads 9 kB more (compressed), also with the cars off: the background helper `src/workshop/worker.js` contains all shapes of cars. The Saga
+  took 5 kB more.
 - `tests/kancil.test.js` checks size, wheels, lamps, number plates, the lines around the doors, what one sees at 64 places, that there are no gaps, that nothing of the inside sticks
   out, and that the driver sees the steering wheel.
 
@@ -84,5 +85,4 @@ chip, so every dot chose another letter or another shirt. `carPaint()` rounds it
 
 ## The next car
 
-Measure the side, the front and the back on photos that were taken from straight ahead. Write the places into the test first, then the lines into a table like `KANCIL`. Lamps,
-doors, windows and bumpers are different on every car, so each one needs its own table and its own small parts. `Panels`, the windows and the wheel can be used again.
+The second one is built: see [the Saga](saga.md), also for how to make one more.
