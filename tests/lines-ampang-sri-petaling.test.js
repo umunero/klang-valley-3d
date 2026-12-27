@@ -224,3 +224,15 @@ test('no tree of the map grows into the long buildings and the covered walks', (
     }
   }
 });
+
+test('the name of Miharja and Pandan Jaya hangs over the door of the tall box, turned as the station is', () => {
+  for (const [code, file] of [['AG12', louvres], ['AG14', pandanjaya]]) {
+    const s = built(code), { tx, tz } = s.st, boards = s.outer.objects.filter((o) => o.material === s.own.material), [{ geometry }] = boards;
+    const p = geometry.attributes.position, [, middle, , , wide] = file.shell.bare[0], front = middle - (wide - 8) / 2;
+    assert.ok(boards.length === 1 && p.count === 4, `${code}: one board`);
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) * tx + p.getZ(i) * tz, v = p.getZ(i) * tx - p.getX(i) * tz;
+      assert.ok(u > -26.2 && u < -21.9 && v < front - 0.55 && v > front - 0.65, `${code}: a corner at ${u.toFixed(1)}, ${v.toFixed(1)}, the front is at ${front}`);
+    }
+  }
+});

@@ -8,6 +8,7 @@
 
 import AG from './ampang.js';
 import { KIND } from '../../world/build.js';
+import { board } from '../parts.js';
 
 const { lines: _line, ...OLD } = AG;
 
@@ -20,7 +21,7 @@ const HALF = 1.45; // from the middle of the walk to its posts: the path of the 
 
 // The building. o: from u0 to u1, `front` at the street and `back` at the platform, the colour of its columns, `balcony` at its far end.
 function* house(t, o) {
-  const { b, signs, part, plain, wall, post, ground } = t;
+  const { b, plain, wall, post, ground } = t;
   const { u0, u1, front, back } = o, column = o.column ?? WHITE;
   const g = Math.min(ground(u0, front), ground(u1, front), ground(u0, back), ground(u1, back)), top = g + EAVE;
   const bays = Math.round((u1 - u0) / 4), wide = (u1 - u0) / bays;
@@ -79,7 +80,7 @@ function* house(t, o) {
   b.use(DARK, KIND.glass, { night: 0.2, glow: 0.08 }).face([[s1 - 0.9, g + 0.1, sf - 0.02], [s0 + 0.9, g + 0.1, sf - 0.02], [s0 + 0.9, g + 2.6, sf - 0.02], [s1 - 0.9, g + 2.6, sf - 0.02]]);
   // Its name, over the door.
   const mid = (s0 + s1) / 2;
-  signs.add([[mid + 1.9, g + BAND - 0.02, sf - 0.04], [mid - 1.9, g + BAND - 0.02, sf - 0.04], [mid - 1.9, g + BAND + 0.69, sf - 0.04], [mid + 1.9, g + BAND + 0.69, sf - 0.04]], part('front'));
+  board(t, 'front', [[mid + 1.9, g + BAND - 0.02, sf - 0.04], [mid - 1.9, g + BAND - 0.02, sf - 0.04], [mid - 1.9, g + BAND + 0.69, sf - 0.04], [mid + 1.9, g + BAND + 0.69, sf - 0.04]]);
 
   // The low canopy along the front, shiny on top, on small white trusses.
   const edge = front - 1.2, c = g + 2.85;

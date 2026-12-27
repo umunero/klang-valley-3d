@@ -1583,12 +1583,13 @@ function screen(t, u0, u1, f, doors, side, high, y = FLOOR, { frame = 0xb9c1c6, 
     from = Math.max(from, c);
   }
   if (from < u1 - 0.05) parts.push([from, u1]);
+  const past = rail === frame ? 0 : 0.006; // two colours in one plane would flicker: the bar stands out over the posts and past them
   for (const [x, c] of parts) {
     const za = f(x) - side * 0.1, zb = f(c) - side * 0.1;
     b.use(frame, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
-    for (const [q, z] of [[x + 0.06, za], [c - 0.06, zb]]) b.box(q - 0.06, q + 0.06, y, y + high - (rail === frame ? 0 : 0.006), z - 0.07, z + 0.07, 'xXYzZ'); // two colours in one plane would flicker
+    for (const [q, z] of [[x + 0.06, za], [c - 0.06, zb]]) b.box(q - 0.06, q + 0.06, y, y + high - past, z - 0.07, z + 0.07, 'xXYzZ');
     b.use(rail, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
-    b.beam([x, y + high - 0.05, za], [c, y + high - 0.05, zb], 0.12, 0.1);
+    b.beam([x - past, y + high - 0.05, za], [c + past, y + high - 0.05, zb], 0.12, 0.1);
     b.use(frame, KIND.steel, { night: 0.6, lit: t.lit ?? 0 });
     b.beam([x, y + 0.12, za], [c, y + 0.12, zb], 0.12, 0.24);
     g.use(C.glass, KIND.glass, { glow: 0.03, lit: t.lit ?? 0 }).face([[x, y + 0.24, za], [c, y + 0.24, zb], [c, y + high - 0.1, zb], [x, y + high - 0.1, za]]);
