@@ -48,13 +48,14 @@ export function look(id, lod) {
 }
 
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+export const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (v) => Array.from(v, (x) => x / Math.hypot(...v)); // the directions of a shape are whole numbers
 
 const EDGE = 1e-7; // the edge of a triangle belongs to it
 const GRID = [0.0613, 0.0457]; // metres between the rays that look for gaps
 // The first triangle on the way from a place in a direction. outside: does it look at whoever comes this way? u: its first number for the paint there.
 export function first({ triangles }, from, way, all = () => true) {
-  let best = null, near = Infinity, u = 0;
+  let best = null, near = Infinity, share = null;
   for (const t of triangles) {
     const p = cross(way, t.w), det = dot(t.u, p);
     if (Math.abs(det) < 1e-12) continue;
@@ -63,10 +64,14 @@ export function first({ triangles }, from, way, all = () => true) {
     const q = cross(s, t.u), b = dot(way, q) / det;
     if (b < -EDGE || a + b > 1 + EDGE) continue;
     const d = dot(t.w, q) / det;
-    if (d > 1e-6 && d < near && all(t)) [near, best, u] = [d, t, t.corners[0].uv[0] * (1 - a - b) + t.corners[1].uv[0] * a + t.corners[2].uv[0] * b];
+    if (d > 1e-6 && d < near && all(t)) [near, best, share] = [d, t, [1 - a - b, a, b]];
   }
-  return best && { what: best.what, piece: best, outside: dot(best.n, way) < 0, away: near, u };
+  return best && { what: best.what, piece: best, outside: dot(best.n, way) < 0, away: near, share, u: between(best, share, ({ uv }) => uv[0]) };
 }
+// A number between those of the three corners of a piece
+const between = ({ corners }, share, of) => corners.reduce((sum, c, i) => sum + of(c) * share[i], 0);
+// Where the surface looks for the light at the place that was met
+export const lit = ({ piece, share }) => unit([0, 1, 2].map((k) => between(piece, share, ({ dir }) => dir[k])));
 
 // Straight at the car from one side. The two numbers are x and y from the sides, z and y from the front and back, x and z from the top.
 const FROM = {
@@ -82,13 +87,14 @@ function box(points) {
 }
 export const close = (is, should, room, what) => assert.ok(Math.abs(is - should) <= room, `${what}: ${is.toFixed(3)}, but it should be ${should} (within ${room})`);
 
-// Is it as long, wide and high as the real one? strips: how far the strips on the doors stand out, they belong to the width.
+// Is it as long, wide and high as the real one? strips: how far the strips on the doors stand out where they do not count as body, because they are
+// black or, further away, not drawn. They belong to the width. One number, or one for each distance. The mirrors do not belong to it.
 export function asBig(id, { length, width, height, strips = 0 }) {
   for (const [lod, room] of [[0, 0.006], [1, 0.012], [2, 0.03]]) {
-    const { low, high } = box(look(id, lod).points.filter((p) => p.what === 'body'));
+    const body = look(id, lod).points.filter((p) => p.what === 'body'), { low, high } = box(body), wide = box(body.filter((p) => p.at[1] < height * 0.6));
     close(high[0], length / 2, room, `${DISTANCES[lod]}: the front end`);
     close(low[0], -length / 2, room, `${DISTANCES[lod]}: the back end`);
-    close(high[2] - low[2], width - strips * 2, room * 2, `${DISTANCES[lod]}: the width`);
+    close(wide.high[2] - wide.low[2], width - (Array.isArray(strips) ? strips[lod] : strips) * 2, room * 2, `${DISTANCES[lod]}: the width`);
     close(high[1], height, room, `${DISTANCES[lod]}: the height`);
   }
   // What the traffic and the parking believe
@@ -157,18 +163,25 @@ export function indicatorsOnTheirSide(id, end) {
   }
 }
 
-// heights: of the number plates, front and back.
+// heights: of the number plates, front and back. The tens of the first number say what stands on it, see platesOf().
 export function platesReadable(id, heights) {
   for (const lod of [0, 1]) {
     for (const [side, end, y] of [['front', 1, heights[0]], ['back', -1, heights[1]]]) {
       const [left, middle, right] = [end * 0.2, 0, end * -0.2].map((z) => first(look(id, lod), ...FROM[side](z, y)));
       assert.ok([left, middle, right].every((hit) => hit?.piece.corners[0].kind === PLATE), `${DISTANCES[lod]}, ${side}: a plate`);
-      assert.ok(left.u > 0 && left.u < middle.u && middle.u < right.u && right.u < 1, `${DISTANCES[lod]}, ${side}: the letters run from ${left.u.toFixed(2)} to ${right.u.toFixed(2)}`);
+      const [a, b, c] = [left, middle, right].map((hit) => hit.u % 10);
+      assert.ok(a > 0 && a < b && b < c && c < 1, `${DISTANCES[lod]}, ${side}: the letters run from ${a.toFixed(2)} to ${c.toFixed(2)}`);
       const covered = [];
       for (let z = -0.24; z < 0.25; z += 0.04) for (let up = -0.048; up < 0.05; up += 0.004) if (sees(look(id, lod), side, z, y + up) !== 'plate') covered.push(`${z.toFixed(2)} ${(y + up).toFixed(3)}`);
       assert.deepEqual(covered, [], `${DISTANCES[lod]}, ${side}: something lies over the plate`);
     }
   }
+}
+
+// What stands on the number plates of a model, near and in the middle distance: the numbers of the texts in FIRST_PLATES, and 0 where every car has
+// a number of its own.
+export function platesOf(id) {
+  return new Set([0, 1].flatMap((lod) => look(id, lod).points.filter((p) => p.kind === PLATE).map((p) => Math.floor(p.uv[0] / 10))));
 }
 
 // The side of a car is round. A place between two others must not lie deeper than the straight line between them, or the light shows a dent.
@@ -213,24 +226,25 @@ export function wipersOnTheGlass(id) {
   assert.ok(found.left > 15 && found.right > 15, `on ${found.left} and ${found.right} of 30 places`);
 }
 
-// The flap for the petrol lies on the paint of the left side. at: places on it.
-export function flapOnThePaint(id, places) {
+// The flap for the petrol lies on the paint. places: some on it.
+export function flapOnThePaint(id, places, side = 'left') {
   const shape = look(id, 0), own = (t) => t.what === 'body' && t.corners.every((c) => Math.abs(c.uv[1] - 0.8) < 1e-6), gaps = places.map(([x, y]) => {
-    const [from, way] = FROM.left(x, y), flap = first(shape, from, way);
+    const [from, way] = FROM[side](x, y), flap = first(shape, from, way);
     return flap && own(flap.piece) ? first(shape, from, way, (t) => !own(t)).away - flap.away : NaN;
   });
   assert.ok(gaps.every((gap) => gap > 0 && gap < 0.008), `${gaps.map((gap) => (gap * 1000).toFixed(0))} mm`);
 }
 
-// Between the wheels the side is smooth in the two simpler shapes: no ledge where one piece ends and the next one begins.
-export function smoothSides(id, [from, to]) {
+// Between the wheels the side is smooth in the two simpler shapes: no ledge where one piece ends and the next one begins. strips: the heights between
+// which strips in the colour of the car stand out.
+export function smoothSides(id, [from, to], strips = [0, 0]) {
   for (const lod of [1, 2]) {
     const steps = [];
     let looked = 0;
     for (let x = from; x < to; x += 0.05) {
       let last = null;
       for (let y = 0.3; y < 0.84; y += 0.002) {
-        const hit = first(look(id, lod), ...FROM.right(x, y)), is = hit?.what === 'body' ? hit.away : null;
+        const hit = first(look(id, lod), ...FROM.right(x, y)), is = hit?.what === 'body' && !(y > strips[0] && y < strips[1]) ? hit.away : null;
         if (last !== null && is !== null && ++looked && Math.abs(is - last) > 0.004) steps.push(`${(Math.abs(is - last) * 1000).toFixed(0)} mm at ${x.toFixed(2)} ${y.toFixed(3)}`);
         last = is;
       }
@@ -253,6 +267,33 @@ export function sound(id) {
       if (Math.hypot(...t.n) < 1e-8) continue;
       assert.ok(t.corners.reduce((sum, c) => sum + dot(t.n, c.dir), 0) > 0, `${DISTANCES[lod]}: ${t.what} at ${t.a} looks the wrong way`);
     }
+  }
+}
+
+// The light runs on from bonnet and boot over the sides. A cut of the side may end in the middle of an edge of the bonnet: its corner has to look where
+// the bonnet looks there, or one sees a crease.
+export function lightRunsOn(id) {
+  for (const lod of [0, 1]) {
+    // Nobody sees a piece thinner than a millimetre
+    const wide = ({ n, corners }) => Math.hypot(...n) / Math.max(...corners.map((c, i) => Math.hypot(...c.at.map((v, k) => v - corners[(i + 1) % 3].at[k]))));
+    const pieces = look(id, lod).triangles.filter((t) => t.what === 'body' && t.corners.every((c) => c.at[2] > 0.6) && wide(t) > 0.001).map((t) => ({ ...t, n: unit(t.n) })), creases = new Map();
+    let looked = 0;
+    for (const other of pieces) {
+      other.corners.forEach((a, i) => {
+        const b = other.corners[(i + 1) % 3], way = b.at.map((v, k) => v - a.at[k]), long = dot(way, way);
+        for (const own of pieces) {
+          for (const { at, dir } of own.corners) {
+            const t = at.reduce((sum, v, k) => sum + (v - a.at[k]) * way[k], 0) / long;
+            if (!(t > 0.002 && t < 0.998) || at.some((v, k) => Math.abs(v - a.at[k] - way[k] * t) > 2e-4) || dot(own.n, other.n) < 0.4) continue; // sharp edges stay sharp
+            looked++;
+            const turn = (Math.acos(Math.min(1, dot(unit(dir), unit([0, 1, 2].map((k) => a.dir[k] * (1 - t) + b.dir[k] * t))))) * 180) / Math.PI;
+            if (turn > 3) creases.set(at.map((v) => v.toFixed(3)).join(' '), `${turn.toFixed(0)} degrees`);
+          }
+        }
+      });
+    }
+    assert.ok(looked > 1, `${DISTANCES[lod]}: ${looked} corners in the middle of an edge`);
+    assert.deepEqual(Object.fromEntries(creases), {}, DISTANCES[lod]);
   }
 }
 

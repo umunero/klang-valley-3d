@@ -8,6 +8,8 @@ picture of others is in it.
 up to 100, and what comes after the 100 is never taken: give it a share of another car. Tried with eight shares from 7 to 40: the test "traffic, city centre" passes with seven of
 them. With 30 one car in ten minutes appears in view. That is the traffic, not the Kancil: more hatchbacks or vans can do the same.
 
+Every Kancil carries the number plate of the very first one, `1st Kancil`: see [number plates with a story](wira.md#number-plates-with-a-story).
+
 ## Look at it
 
 `npm run dev`, then open `/dev/studio.html?m=/dev/cars.js&name=kancil` (`kancil1` and `kancil2`: the simpler forms). The page stays black until one writes into the console:
@@ -30,7 +32,7 @@ await test.look({ from: [-7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 - The other cars are one smooth shell. One knows a Kancil by its windows, lamps and bumpers, so its body is put together from panels (`Panels`): a ribbon from the front
   bumper over the roof to the rear bumper, two sides and two bumpers. Pieces that meet at a small angle share their light, all others have an edge.
 - The wheels are those of the other cars, with a cap of their own that has eight slots (`cap` in the table).
-- Triangles: 4,904 near, 708 in the middle, 144 far away. The heaviest of the other cars has 5,114, 750 and 144.
+- Triangles: 4,904 near, 736 in the middle, 144 far away. The heaviest of the other cars has 5,114, 778 and 144.
 - Everybody who plays loads 9 kB more (compressed), also with the cars off: the background helper `src/workshop/worker.js` contains all shapes of cars. The Saga
   took 5 kB more.
 - `tests/kancil.test.js` checks size, wheels, lamps, number plates, the lines around the doors, what one sees at 64 places, that there are no gaps, that nothing of the inside sticks
@@ -85,4 +87,4 @@ chip, so every dot chose another letter or another shirt. `carPaint()` rounds it
 
 ## The next car
 
-The second one is built: see [the Saga](saga.md), also for how to make one more.
+The second and the third one are built: see [the Saga](saga.md), also for how to make one more, and [the Wira](wira.md).

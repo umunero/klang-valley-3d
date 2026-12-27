@@ -5,8 +5,8 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  BRAKE, DISTANCES, asBig, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, linedInside, lines, look, noDents, noGaps, noHeavierThanOthers,
-  plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  BRAKE, DISTANCES, asBig, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents, noGaps,
+  noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 test('it is as long, wide and high as the real one', () => asBig('kancil', { length: 3.365, width: 1.405, height: 1.415 }));
@@ -90,6 +90,8 @@ test('the flap for the petrol lies on the paint', () => flapOnThePaint('kancil',
 test('the sides are smooth between the wheels, also in the simpler shapes', () => smoothSides('kancil', [-0.85, 0.7]));
 
 test('the shape is sound: no broken numbers, and every triangle looks where its corners say', () => sound('kancil'));
+
+test('the light runs on from the bonnet and the boot over the sides, without a crease', () => lightRunsOn('kancil'));
 
 test('it has no gaps: from outside one never looks at the inner side of a wall', () => noGaps('kancil'));
 
