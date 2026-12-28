@@ -1,5 +1,6 @@
 // The map cuts every road into pieces. Where one of them goes on as another there must be no hole in the road: not at the outside of a bend, not
-// where two map tiles meet, and not in the pavement at the corner of a junction. Looked at from above, in nine tiles in the middle of the city.
+// where two map tiles meet, and not in the pavement at the corner of a junction. And where the ground has a fold it must not come through the road.
+// Looked at from above, in nine tiles in the middle of the city.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
@@ -21,7 +22,7 @@ const made = block.map(([tx, tz]) => {
   return { tile, ...buildRoads({ ...tile, beyond: beyond(around(tx, tz), tile) }, terrain, 2, []) };
 });
 
-// All that one can walk or drive on, seen from above: triangles in cells of ten metres, each with its kind of surface and whether it is a bridge.
+// All that one can walk or drive on, seen from above: triangles in cells of ten metres, each with its kind of surface, whether it is raised, and its heights.
 const cells = new Map(), key = (x, z) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
 let down = 0, tops = 0;
 for (const { tile: { ox, oz }, mesh: { pos, idx, a, dir, high } } of made) {
@@ -35,7 +36,7 @@ for (const { tile: { ox, oz }, mesh: { pos, idx, a, dir, high } } of made) {
       if (area > 0.01) down++;
     }
     if (area > -1e-4 || kind === SURFACE.kerb) continue;
-    t.push(kind, i < high);
+    t.push(kind, i < high, ...[0, 1, 2].map((k) => pos[idx[i + k] * 3 + 1]));
     const xs = [t[0], t[2], t[4]], zs = [t[1], t[3], t[5]];
     for (let x = Math.floor(Math.min(...xs) / CELL); x <= Math.floor(Math.max(...xs) / CELL); x++) {
       for (let z = Math.floor(Math.min(...zs) / CELL); z <= Math.floor(Math.max(...zs) / CELL); z++) {
@@ -46,8 +47,14 @@ for (const { tile: { ox, oz }, mesh: { pos, idx, a, dir, high } } of made) {
   }
 }
 const side = (t, i, j, x, z) => (t[j] - t[i]) * (z - t[i + 1]) - (t[j + 1] - t[i + 1]) * (x - t[i]) < 2e-3;
-const shows = (x, z, is) => (cells.get(key(x, z)) ?? []).some((t) => is(t[6], t[7]) && side(t, 0, 2, x, z) && side(t, 2, 4, x, z) && side(t, 4, 0, x, z));
-const road = (kind) => kind === SURFACE.road || kind === SURFACE.junction, any = () => true, asphalt = (kind, bridge) => road(kind) && !bridge;
+const at = (x, z, is) => (cells.get(key(x, z)) ?? []).filter((t) => is(t[6], t[7]) && side(t, 0, 2, x, z) && side(t, 2, 4, x, z) && side(t, 4, 0, x, z));
+const shows = (x, z, is) => at(x, z, is).length > 0;
+const top = (x, z, is) => Math.max(...at(x, z, is).map((t) => { // how high it lies there
+  const area = (t[2] - t[0]) * (t[5] - t[1]) - (t[3] - t[1]) * (t[4] - t[0]);
+  const u = ((x - t[0]) * (t[5] - t[1]) - (z - t[1]) * (t[4] - t[0])) / area, v = ((t[2] - t[0]) * (z - t[1]) - (t[3] - t[1]) * (x - t[0])) / area;
+  return t[8] + (t[9] - t[8]) * u + (t[10] - t[8]) * v;
+}));
+const road = (kind) => kind === SURFACE.road || kind === SURFACE.junction, any = () => true, asphalt = (kind, raised) => road(kind) && !raised;
 
 // The places where exactly two roads end: { x, z, is: what has to be seen there, high: metres over the ground, half: half the width, bend: to the outside of the bend, sharp: how much, border: between two tiles }
 const joints = [], ends = new Map();
@@ -101,26 +108,30 @@ test('nobody falls through the bend of a bridge', (t) => {
   assert.deepEqual(open.map((j) => `${j.x.toFixed(1)}, ${j.z.toFixed(1)}`), []);
 });
 
-test('a footpath has no gaps, and most of what lies below a road is not drawn', (t) => {
-  const open = [], path = (kind) => kind === SURFACE.path || kind === SURFACE.plaza || kind === SURFACE.dirt;
-  let metres = 0, below = 0, drawn = 0;
+test('neither the ground nor a footpath comes through a road', (t) => {
+  const gaps = [], grass = [], paths = [], path = (kind, raised) => !raised && (kind === SURFACE.path || kind === SURFACE.plaza || kind === SURFACE.dirt);
+  let spots = 0, below = 0;
   for (const { tile: { ox, oz, roads } } of made) {
     for (const e of roads) {
-      if (e.cls <= ROAD.service || e.cls === ROAD.steps || e.lift || e.flags & ZEBRA) continue;
+      if (e.lift || e.flags & ZEBRA) continue;
       for (let i = 2; i < e.n * 2; i += 2) {
         const ax = ox + e.pts[i - 2], az = oz + e.pts[i - 1], dx = ox + e.pts[i] - ax, dz = oz + e.pts[i + 1] - az, l = Math.hypot(dx, dz);
-        for (let d = 0.5; d < l; d++, metres++) {
-          const x = ax + (dx * d) / l, z = az + (dz * d) / l;
-          if (!shows(x, z, any)) open.push(`${x.toFixed(1)}, ${z.toFixed(1)}`);
-          if (![-1, 1].every((side) => shows(x + (dz / l) * side * e.width * 0.45, z - (dx / l) * side * e.width * 0.45, asphalt))) continue;
-          below++;
-          if (shows(x, z, path)) drawn++;
+        for (let d = 0.5; d < l; d += 3) for (const f of [-0.8, -0.4, 0, 0.4, 0.8]) {
+          const o = (e.width / 2) * f, x = ax + (dx * d - dz * o) / l, z = az + (dz * d + dx * o) / l, place = `${x.toFixed(1)}, ${z.toFixed(1)}`;
+          if (!f && !shows(x, z, any)) gaps.push(place);
+          if (!shows(x, z, asphalt)) continue;
+          const y = top(x, z, asphalt), under = top(x, z, path);
+          spots++;
+          if (terrain.at(x, z) > y + 0.012) grass.push(place); // it is drawn 14 to 20 mm higher
+          if (under > -Infinity) below++;
+          if (under > y + 0.006) paths.push(place); // and this 7 mm
         }
       }
     }
   }
-  t.diagnostic(`${metres} m of footpaths, ${below} m of them below a road, ${drawn} m of these are drawn`);
-  assert.ok(metres > 50000 && below > 5000);
-  assert.deepEqual(open, []);
-  assert.ok(drawn / below < 0.4);
+  t.diagnostic(`${spots} spots on roads, ${below} of them over a footpath: grass at ${grass.length}, a footpath at ${paths.length}`);
+  assert.ok(spots > 100000 && below > 5000);
+  assert.deepEqual(gaps, []);
+  assert.ok(grass.length < 3, grass.join('; ')); // where a road begins to climb across a slope
+  assert.deepEqual(paths, []);
 });
