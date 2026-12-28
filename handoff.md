@@ -1,3 +1,63 @@
+# Handoff: the insides of all trains, the buses at Pasar Seni, and 20 road vehicles
+
+Written on 28 December 2026, because the owner wants to stop here. Branch `claude/confident-albattani-4kriop`, no pull request yet. Nothing of it is in `main` or online.
+The other parts of this page, about the picture quality and about the walkway at Pasar Seni, are from other sessions.
+
+## Done on this branch
+
+- **The insides of all trains** (LRT, MRT, Monorail, KLIA Transit). The owner said: "i saw the interior had issue". There were holes at every way into the next car, at the ends of the benches and at the
+  front window, two poles in one place, poles that ended in the air, and one walked through them. Now every line has an inside of its own, built after photos, and people and the camera go around the
+  poles. The list for each line, what is not known and how it is made: [trains.md](docs/handover/trains.md#the-inside-28-december-2026).
+- **Seven buses stand at the Pasar Seni hub** ("Place the buses"): lines 600, 640, 650, 750, 751, 772 and 780. They do not drive, and nobody gets in. Weak devices show two of them:
+  [road-vehicles.md](docs/handover/road-vehicles.md#buses-at-a-hub).
+- **20 buses, vans and taxis** as models, each with its photos and what is guessed: [road-vehicles.md](docs/handover/road-vehicles.md). In the city only the seven above are to be seen. All of them are in a
+  showroom: `npm run build:showroom`. The owner has it as a private page, up to date with this branch.
+- The number plates are made up: "car plate no need follow".
+
+For everybody who puts something turned into the city: `meshOf()` in `src/world/built.js` is only for things that are never turned, and it chooses itself what is drawn. After a merge that made the windows of
+the buses black. They make their meshes themselves now, like trains and cars, and `tests/standing.test.js` watches over it.
+
+## Half done
+
+Nothing.
+
+## Checked
+
+- With `main` (87a46b3) in it: all 2,711 tests pass, and `npm run build` works. After that came only notes.
+- Pictures of all eight kinds of trains by day and at night, a real ride with the trains of every line on "medium", walking and sitting, three more on "low" and "lowest", and one in the finished build with
+  320 × 568 points. No errors.
+- The hub on all four levels, by day and at night. Walking into and along every bus, and jumps into one: nobody gets in or stays locked in. `npm run check:stations -- KJ14`: nothing new.
+- The showroom with 320 × 568 points and on a wide screen, all 20 vehicles.
+
+## Not checked
+
+- A real phone, and a computer with a graphics chip. How smooth it runs was not measured: `npm run check:devices` cannot be measured in the cloud. A car from near has up to 14,000 triangles now, before it
+  were 10,000.
+- The owner has seen pictures, but has not walked through a train yet.
+
+## Open
+
+- Made up or guessed, because there is no photo: the desk at the front window of all trains, the colour of the seats of the Shah Alam Line (two reports say purple), the bus of line 780.
+- Not built: the white islands with seats in the end cars of the Monorail.
+- Platforms A, B5 (line 770) and F of the hub are empty.
+- Other places for buses and taxis: only ideas, see "Where the next ones could stand" in [road-vehicles.md](docs/handover/road-vehicles.md#buses-at-a-hub).
+
+## Questions for the owner
+
+1. Shall there be a pull request for this branch? Once it is merged, the trains and the buses go online.
+2. Is the inside of the trains what you meant? If something else is wrong: which line, and best a screenshot.
+3. Photos, if you have any: an empty car of the Shah Alam Line, the front window of any train from inside, the end car of the Monorail, a bus of line 780.
+4. Shall buses or taxis stand at other places too? For taxis somebody has to say where a rank is.
+
+## Next step
+
+The owner answers questions 1 and 2. If `main` has moved on by then: merge `origin/main` into the branch, run `npm test` and `npm run build`, look at one train from inside and at the hub (by day and at night),
+then open the pull request. On a computer with a graphics chip: `npm run check:devices` before and after.
+
+---
+
+_From here on: the page of the session that built the choice of the picture quality, as it was. Its pull request 115 was merged on 28 December 2026 (87a46b3)._
+
 # Handoff: the page learns the picture quality, and what is left of the issues
 
 Written on 28 December 2026, because the owner wants to stop here. [Pull request 115](https://github.com/umunero/klang-valley-3d/pull/115) brings it into `main` on the same day, at the word of the owner, and so it goes online.
