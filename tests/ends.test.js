@@ -3,7 +3,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { ROAD } from '../shared/kinds.js';
-import { stationLayout } from '../shared/station.js';
+import { EXIT, stationLayout } from '../shared/station.js';
 import { SITES } from '../shared/stations.js';
 import { tileAt } from './map.js';
 import { network, terrain } from './place.js';
@@ -31,6 +31,7 @@ function read(i, j) {
   return tiles.get(key);
 }
 
+const closed = [], through = new Set();
 test('near a station a footbridge reaches a hall, a platform, a building or another way, or it comes down', () => {
   const loose = new Set(), own = new Set(), fine = new Set(), same = (a, b) => Math.abs(a - b) < 1.5;
   const touches = (p, a, b, room) => { const { far, high } = beside(p, a, b); return far < room && same(high, p[2]); };
@@ -47,6 +48,11 @@ test('near a station a footbridge reaches a hall, a platform, a building or anot
       if (houses.some((b) => (b.h > p[2] + 0.5 || b.bridge) && (within(b.ring, p) || b.ring.some((q, k) => beside(p, b.ring.at(k - 1), q).far < 2.5)))) continue;
       const dx = p[0] - st.x, dz = p[1] - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz, y = terrain.at(p[0], p[1]) + p[2] - st.y;
       const on = (end, high) => st.kind === 'high' && Math.abs(u) < end + 0.3 && v > v0 - 0.3 && v < v1 + 0.3 && Math.abs(y - high) < 0.5;
+      if (!approved && on(hall.u1, hall.y)) { // a door is there, as wide as the bridge
+        const door = st.doors.find((d) => Math.abs(d.u - u) < 0.3 && d.side === Math.sign(v - (v0 + v1) / 2));
+        if (door && Math.abs(door.u - u) + way.half <= (door.wide ?? EXIT) / 2 + 0.12) through.add(`${Object.values(st.codes)[0]} ${door.u}`);
+        else closed.push(`${st.name}: ${u.toFixed(1)}, ${v.toFixed(1)}, ${way.half * 2} m wide`);
+      }
       (on(hall.u1, hall.y) || on(long, 0) ? fine : approved ? own : loose).add(`${p[0].toFixed(1)},${p[1].toFixed(1)}`);
     }
   }
@@ -61,4 +67,12 @@ test('near a station a footbridge reaches a hall, a platform, a building or anot
   ]);
   // Steps up to the end of the platform at Titiwangsa, as they are on the map.
   assert.deepEqual([...loose].filter((p) => !fine.has(p) && !own.has(p)), ['-1800.3,-1669.5']);
+});
+
+test('where a footbridge of the map reaches a raised hall there is a door, and behind every such door a bridge', () => {
+  assert.deepEqual(closed, []);
+  const doors = network.stations.flatMap((st) => st.doors.map((d) => `${Object.values(st.codes)[0]} ${d.u}`));
+  assert.equal(doors.length, 9);
+  for (const door of doors) assert.ok(through.has(door), `${door}: no bridge`);
+  for (const st of network.stations) if (st.doors.length) assert.ok(st.exits.length < 4, `${st.name}: its sign for the bridge has the place of a fourth exit`);
 });

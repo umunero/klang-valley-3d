@@ -6,7 +6,7 @@ Everything that is read from pictures says "by eye" there (heights are good to 1
 
 ## Where it stands (27 December 2026)
 
-It comes into `main` with [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77), from the branch `main-q0kjph`. The old branch `place-maluri` is contained in it and not needed any more.
+It is in `main` since 27 December 2026 ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)). The old branch `place-maluri` is contained in it and not needed any more.
 
 - The owner said "Maluri next". Photos of the whole way through both stations were found (KL Walk Guide), and with them the covered way, the hall of glass at the head of the long escalator and the
   roof of the LRT station were built anew.

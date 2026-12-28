@@ -1,80 +1,143 @@
-// How high buildings are of which the map does not say it. Satellites saw it: Google Open Buildings 2.5D Temporal, pictures of 2023.
-// scripts/heights/measure.py made the list heights.bin, and scripts/raise-buildings.mjs puts it into the finished map.
-// In the list are only buildings for which the guess of buildings.mjs was clearly wrong, each with its middle: x, z and metres.
-// Satellites cannot see how high a tower over 100 m is. Published heights and numbers of floors stand in scripts/heights/towers.json, written
-// by hand and each with its source. They come first.
+// How high the buildings are: measured by Google from satellite pictures of the year 2023, for the whole Klang Valley ("Open Buildings 2.5D Temporal",
+// see NOTICE.md). The files are pictures (GeoTIFF) with a dot every half metre, whose value is the height over the ground, 100 m at most. Each file also
+// holds smaller copies of itself. Read is the one with a dot every 2 m: the heights are not finer than 4 m, and it is a small part of the bytes.
 
-import { readFileSync } from 'node:fs';
-import { gunzipSync, gzipSync } from 'node:zlib';
+import { existsSync, readFileSync } from 'node:fs';
+import { mkdir, writeFile } from 'node:fs/promises';
+import { promisify } from 'node:util';
+import { gunzipSync, gzip, inflate } from 'node:zlib';
+import { REGIONS, TILE, xToLon, zToLat } from '../../shared/geo.js';
 
-const FILE = new URL('../heights/heights.bin', import.meta.url), TOWERS = new URL('../heights/towers.json', import.meta.url);
-const NEAR = 0.6; // metres: as far apart may two middles of the same building be
+const FROM = 'https://storage.googleapis.com/open-buildings-temporal-data/v1/';
+export const YEAR = 2023;
+const LIST = `manifests/31_EPSG_32647_${YEAR}_06_30.json`; // all files of this year in UTM zone 47, with their places
+const HEAD = 400e3; // bytes at the start of a file, in which its contents stand
+const SMALLER = 4; // the copy that is read has a quarter of the dots along each side
+const unpack = promisify(inflate), pack = promisify(gzip);
 
-export const FLOOR = { house: 3.1, shop: 3.9, flat: 3.1, office: 4, factory: 4.2, civic: 3.7, worship: 5, canopy: 4.5, parking: 3, condo: 3.2, mall: 5.4 };
+// ---------- from the world of the game to the metres of these pictures (UTM zone 47 north) ----------
 
-// The look and the height of a building that is `seen` metres high: whole floors, and no terrace house of ten floors.
-export function seenAs(kind, seen) {
-  if (kind === 'house' && seen > 14) kind = 'flat';
-  if (kind === 'shop' && seen > 40) kind = 'office';
-  return { kind, h: Math.max(1, Math.round(seen / FLOOR[kind])) * FLOOR[kind] + 0.4 };
+const A = 6378137, F = 1 / 298.257223563, K = 0.9996, MERIDIAN = 99, EAST = 500000;
+const n = F / (2 - F), RADIUS = (A / (1 + n)) * (1 + n ** 2 / 4 + n ** 4 / 64), E = Math.sqrt(F * (2 - F));
+const BEND = [n / 2 - (2 / 3) * n ** 2 + (5 / 16) * n ** 3, (13 / 48) * n ** 2 - (3 / 5) * n ** 3, (61 / 240) * n ** 3];
+
+export function toUtm(x, z) {
+  const lat = (zToLat(z) * Math.PI) / 180, lon = ((xToLon(x) - MERIDIAN) * Math.PI) / 180, s = Math.sin(lat);
+  const t = Math.sinh(Math.atanh(s) - E * Math.atanh(E * s)), a = Math.atan2(t, Math.cos(lon)), b = Math.atanh(Math.sin(lon) / Math.hypot(1, t));
+  let east = b, north = a;
+  BEND.forEach((k, i) => {
+    const j = 2 * (i + 1);
+    east += k * Math.cos(j * a) * Math.sinh(j * b);
+    north += k * Math.sin(j * a) * Math.cosh(j * b);
+  });
+  return [EAST + K * RADIUS * east, K * RADIUS * north];
 }
 
-const key = (x, z) => `${Math.floor(x / 2)}_${Math.floor(z / 2)}`;
+// ---------- reading a file ----------
 
-export class Heights {
-  // list: [[x, z, metres], …], towers: those of towers.json
-  constructor(list, towers = []) {
-    this.size = list.length;
-    this.towers = towers;
-    this.cells = new Map();
-    for (const e of list) {
-      const k = key(e[0], e[1]);
-      if (!this.cells.has(k)) this.cells.set(k, []);
-      this.cells.get(k).push(e);
+async function get(url, from, to) {
+  for (let tries = 4; ; tries--) {
+    try {
+      const res = await fetch(url, from === undefined ? {} : { headers: { Range: `bytes=${from}-${to - 1}` } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return Buffer.from(await res.arrayBuffer());
+    } catch (err) {
+      if (tries < 2) throw new Error(`${url}: ${err.message}`);
     }
   }
+}
 
-  // Metres, or 0 when the list does not have it.
-  at(x, z) {
-    let best = null, near = NEAR;
-    for (let i = -1; i <= 1; i++) {
-      for (let j = -1; j <= 1; j++) {
-        for (const e of this.cells.get(key(x + i * 2, z + j * 2)) ?? []) {
-          const d = Math.hypot(e[0] - x, e[1] - z);
-          if (d < near) [best, near] = [e, d];
+// The copies of the picture in a file, by how many dots wide they are. A number of a tag stands in the tag, a list somewhere else.
+function copies(head) {
+  const out = new Map();
+  for (let at = head.readUInt32LE(4); at; ) {
+    const count = head.readUInt16LE(at), tag = {};
+    for (let i = 0; i < count; i++) {
+      const e = at + 2 + i * 12, short = head.readUInt16LE(e + 2) === 3, many = head.readUInt32LE(e + 4), size = short ? 2 : 4, place = many * size > 4 ? head.readUInt32LE(e + 8) : e + 8;
+      if (short || head.readUInt16LE(e + 2) === 4) tag[head.readUInt16LE(e)] = Array.from({ length: many }, (_, k) => (short ? head.readUInt16LE(place + k * 2) : head.readUInt32LE(place + k * 4)));
+    }
+    out.set(tag[256][0], { wide: tag[256][0], high: tag[257][0], side: tag[322][0], at: tag[324], bytes: tag[325], packing: tag[259][0], predictor: tag[317]?.[0], layers: tag[277][0], apart: tag[284][0] === 2 });
+    at = head.readUInt32LE(at + 2 + count * 12);
+  }
+  return out;
+}
+
+// The bytes of each line stand sorted (all first bytes of its numbers, then all second ones ...), each as the step from the one before.
+function unsort(bytes, side, put) {
+  const line = side * 4, one = Buffer.alloc(4);
+  for (let y = 0; y < side; y++) {
+    const from = y * line;
+    for (let i = from + 1; i < from + line; i++) bytes[i] = (bytes[i] + bytes[i - 1]) & 255;
+    for (let x = 0; x < side; x++) {
+      for (let k = 0; k < 4; k++) one[k] = bytes[from + x + side * k];
+      put(x, y, one.readFloatBE(0));
+    }
+  }
+}
+
+const LAYER = 1; // of three: how many buildings there are, how high they are, how sure it is that there is one
+export const STEP = 0.5; // metres: the heights are kept as bytes, in such steps
+
+async function readFile(url, dots) {
+  const c = copies(await get(url, 0, HEAD)).get(dots);
+  if (!c || c.packing !== 8 || c.predictor !== 3 || !c.apart) throw new Error(`${url}: not the kind of file that this can read`);
+  const across = Math.ceil(c.wide / c.side), down = Math.ceil(c.high / c.side), first = across * down * LAYER, mine = Array.from({ length: across * down }, (_, i) => first + i);
+  const from = Math.min(...mine.map((i) => c.at[i])), to = Math.max(...mine.map((i) => c.at[i] + c.bytes[i])), all = await get(url, from, to), out = new Uint8Array(c.wide * c.high);
+  await Promise.all(mine.map(async (i, k) => {
+    const x0 = (k % across) * c.side, y0 = Math.floor(k / across) * c.side, bytes = await unpack(all.subarray(c.at[i] - from, c.at[i] - from + c.bytes[i]));
+    unsort(bytes, c.side, (x, y, h) => { if (x0 + x < c.wide && y0 + y < c.high && h > 0) out[(y0 + y) * c.wide + x0 + x] = Math.min(255, Math.round(h / STEP)); });
+  }));
+  return out;
+}
+
+// The pictures that show a part of the game: [{ uri, x0, y0, wide, high, dot }], the corner in the north-west in metres of UTM.
+async function pictures() {
+  const { tilesets, uriPrefix } = JSON.parse(await get(FROM + LIST)), folder = uriPrefix.replace(/^gs:\/\/[^/]+\/v1\//, '');
+  const boxes = REGIONS.map((r) => {
+    const c = [[r.tx0, r.tz0], [r.tx1 + 1, r.tz0], [r.tx0, r.tz1 + 1], [r.tx1 + 1, r.tz1 + 1]].map(([x, z]) => toUtm(x * TILE, z * TILE)), e = c.map((p) => p[0]), n = c.map((p) => p[1]);
+    return [Math.min(...e), Math.min(...n), Math.max(...e), Math.max(...n)];
+  });
+  return tilesets.flatMap((s) => s.sources).map(({ uris: [uri], affineTransform: t, dimensions: d }) => ({
+    uri: folder + uri, x0: t.translateX, y0: t.translateY, dot: t.scaleX * SMALLER, wide: d.width / SMALLER, high: d.height / SMALLER,
+  })).filter((p) => boxes.some(([x0, y0, x1, y1]) => p.x0 < x1 && p.x0 + p.wide * p.dot > x0 && p.y0 > y0 && p.y0 - p.high * p.dot < y1));
+}
+
+// Downloads them into a folder (400 MB, packed there 100 MB). What is there already stays.
+export async function fetchHeights(dir, say = () => {}) {
+  await mkdir(dir, { recursive: true });
+  const list = await pictures(), wait = list.map((p, i) => [p, new URL(`${i}.gz`, dir)]).filter(([, file]) => !existsSync(file));
+  let done = list.length - wait.length;
+  await Promise.all(Array.from({ length: 4 }, async () => {
+    for (let p; (p = wait.pop()); say(++done, list.length)) await writeFile(p[1], await pack(await readFile(FROM + p[0].uri, p[0].wide), { level: 6 }));
+  }));
+  await writeFile(new URL('list.json', dir), JSON.stringify(list));
+  return list.length;
+}
+
+// The pictures do not lie quite where the map lies: everything stands 3.6 m too far west and 4.2 m too far north in them. Found by looking where the outlines
+// of the map fit best, in each of 1,380 square kilometres: it is nearly the same everywhere.
+const BESIDE = [-3.6, -4.2];
+
+export class Heights {
+  constructor(dir) {
+    this.list = JSON.parse(readFileSync(new URL('list.json', dir))).map((p, i) => ({ ...p, bytes: gunzipSync(readFileSync(new URL(`${i}.gz`, dir))) }));
+  }
+
+  // The heights in a square of the world, n × n cells of `cell` metres from its north-west corner on, in steps of STEP. In so small a piece the
+  // projection is as good as straight.
+  square(x0, z0, n, cell, out = new Uint8Array(n * n)) {
+    const x1 = x0 + BESIDE[0], z1 = z0 + BESIDE[1], o = toUtm(x1, z1), a = toUtm(x1 + 1000, z1), b = toUtm(x1, z1 + 1000), ax = (a[0] - o[0]) / 1000, ay = (a[1] - o[1]) / 1000, bx = (b[0] - o[0]) / 1000, by = (b[1] - o[1]) / 1000, side = n * cell;
+    const corners = [[0, 0], [side, 0], [0, side], [side, side]].map(([u, v]) => [o[0] + u * ax + v * bx, o[1] + u * ay + v * by]), e = corners.map((c) => c[0]), north = corners.map((c) => c[1]);
+    out.fill(0);
+    for (const p of this.list) {
+      if (Math.max(...e) < p.x0 || Math.min(...e) > p.x0 + p.wide * p.dot || Math.min(...north) > p.y0 || Math.max(...north) < p.y0 - p.high * p.dot) continue;
+      for (let j = 0, k = 0; j < n; j++) {
+        for (let i = 0; i < n; i++, k++) {
+          const u = (i + 0.5) * cell, v = (j + 0.5) * cell, x = Math.floor((o[0] + u * ax + v * bx - p.x0) / p.dot), y = Math.floor((p.y0 - o[1] - u * ay - v * by) / p.dot);
+          if (x >= 0 && y >= 0 && x < p.wide && y < p.high) out[k] = p.bytes[y * p.wide + x];
         }
       }
     }
-    return best ? best[2] : 0;
+    return out;
   }
-
-  // The look and the height of the building with this middle, or null when nothing is known about it.
-  look(kind, x, z) {
-    const t = this.towers.find((e) => Math.hypot(e.x - x, e.z - z) < NEAR);
-    if (t) return { kind: t.kind, h: t.metres ?? t.floors * FLOOR[t.kind] + 0.4 };
-    const seen = this.at(x, z);
-    return seen ? seenAs(kind, seen) : null;
-  }
-}
-
-// In the file: decimetres, x and z as steps from one to the next.
-export function packList(list) {
-  const x = [], z = [], h = [], sorted = [...list].sort((a, b) => Math.floor(a[0] / 500) - Math.floor(b[0] / 500) || a[1] - b[1]);
-  let px = 0, pz = 0;
-  for (const e of sorted) {
-    const qx = Math.round(e[0] * 10), qz = Math.round(e[1] * 10);
-    x.push(qx - px);
-    z.push(qz - pz);
-    h.push(Math.round(e[2]));
-    [px, pz] = [qx, qz];
-  }
-  return gzipSync(JSON.stringify({ x, z, h }), { level: 9 });
-}
-
-export const readTowers = () => JSON.parse(readFileSync(TOWERS, 'utf8'));
-
-export function readHeights(file = FILE) {
-  const { x, z, h } = JSON.parse(gunzipSync(readFileSync(file)));
-  let px = 0, pz = 0;
-  return new Heights(h.map((m, i) => [(px += x[i]) / 10, (pz += z[i]) / 10, m]), readTowers());
 }
