@@ -1154,7 +1154,7 @@ const bowOf = ({ bow }, x) => (bow instanceof Function ? bow(x) : bow);
 //   side of the car (x, y). A row may also say where the corner between both is pulled to (x, y, z), or 0: both are so near that there is no round corner. bow: one number for all rows, or a function of x.
 //   rows: the places along the middle where bonnet, windscreen, roof and rear window begin or end.
 //   opens: what moves in the shape for moving cars, see carparts.js. bonnet, lid (tailgate or boot lid): rows of the ribbon from the hinge to the free edge, each with the
-//   last column that belongs to it from there on (3: the flat part, 6: to the side of the car). hatch: the lid opens into the cabin. side: it turns around its right edge.
+//   last column that belongs to it from there on (3: the flat part, 6: to the side of the car). hatch: the lid opens into the cabin. small: there is only a small lid in front that opens so far, with two bottles below it, because the engine is under the seats. side: it turns around its right edge.
 //   vault: the windscreen is not flat from below to above but follows the rows of the ribbon in between.
 //   calm: in the middle distance the light on the sides follows the body, not the few big pieces, which would look like dents.
 //   whole: every dark line is as wide on one side of its gap as on the other, see Panels.turn().
@@ -1202,12 +1202,14 @@ const trueOf = (on) => ([x, y]) => unit([on([x - 0.04, y])[2] - on([x + 0.04, y]
 //   tip: so many points of the gap in front of the front door lie beside the black corner, and the door does not touch them.
 //   spare: so many of the highest folds the front door does not have, because they would cross the lower edge of its window at a very small angle.
 //   coupe: there are no rear doors. The third line of the doors and "behind" are then no gaps, the side is only put together there, and the last window is fixed.
+//   ends: the front door ends at this height, above the wheel, at a point of the gap between the doors, which goes on further down. third: there is a window behind the rear door, the
+//   last of the windows, told from its lower front corner up. This is the row of the ribbon to which the side is put together behind it. slide: the rear door slides, see carparts.js.
 //   groove: a dent along both doors, whose lines have a slope of their own: their heights at x = 0 from above, and from the front where it begins, is deep, is not deep any more, and ends.
 //   joints: the lines between bumper and wing, from the ribbon down to the wheel arch, in front and at the back. A bumper that is joined takes them.
 //   A split may also tell the heights where it follows the body.
 //   sail: the black corner goes on over the front wing. Its edge there, from the foot of the windscreen down to the second point of the gap in front of the door.
 function panelsOf(parts) {
-  const { spec, lod, near, flat, on, rows, rim, begin, foot, top, head, rear, high, low, arches, windows, corner, joints, body } = parts;
+  const { spec, lod, near, flat, on, row, rows, rim, begin, foot, top, head, rear, high, low, arches, windows, corner, joints, body } = parts;
   body.net(rows, (r, c) => {
     if (spec.bordered && lod < 2 && c <= flat && r > high && r <= low) {
       const own = spec.bordered !== true && spec.bordered;
@@ -1247,6 +1249,7 @@ function panelsOf(parts) {
     return [...more.map((v) => [mix(a[0], b[0], (v - h0) / (h1 - h0)), mix(a[1], b[1], (v - h0) / (h1 - h0))]), b];
   }).map(on);
   const [front, middle, last] = spec.doors.map(bent), behind = spec.behind.map(on), sill = spec.sill.map(on), [w0, w1] = windows;
+  const above = spec.ends === undefined ? middle.length - 1 : middle.findIndex((p) => Math.abs(p[1] - spec.ends) < 1e-6), beside = middle.slice(0, above + 1); // the part of the gap beside the front door
   const last0 = w0.length - 1 - parts.step, roof = rim.slice(begin, head + 1), upper = [...roof, middle[0]], { framed, tip = 0, groove, flares } = spec;
   // Around a wheel the paint is cut where the flare ends, and inside of that where it is highest. Only what lies outside gets the other cuts. feet: at these x the
   // sill below a door is cut upright before, because each line may cross a part only twice. A door has none.
@@ -1270,13 +1273,19 @@ function panelsOf(parts) {
     for (const v of [high, low]) grooves.push([beside(v), 0, within([b, c].map(place(v))), (part) => part.every((p) => (level(p) - deep) * (v - deep) > -1e-6)]);
     grooves.inside = (part) => [high, low].every((v) => part.every((p) => beside(v)(p) < 1e-3));
   }
-  const doors = [[...front.slice(tip), ...feet[0], ...backwards(middle), ...w0.slice(last0), w0[0], ...(tip ? [] : [corner[0]])], [...middle, ...feet[1], ...backwards(last), w1.at(-1), w1[0]]];
+  const doors = [[...front.slice(tip), ...feet[0], ...backwards(beside), ...w0.slice(last0), w0[0], ...(tip ? [] : [corner[0]])], [...middle, ...feet[1], ...backwards(last), w1.at(-1), w1[0]]];
   let long = 0; // where the pieces behind the front door begin
   doors.forEach((door, i) => { if (i) long = body.faces.length; body.side(PAINT, door, flared(i, [...grooves, ...(i ? cuts : cuts.slice(0, cuts.length - (spec.spare ?? 0)))]), grooves.inside); });
-  const sail = (spec.sail ?? []).map(on), wing = [front[0], ...sail, ...front.slice(1), ...feet[0], middle.at(-1), ...sill, ...arches[0], ...backwards(joints[0]), ...rim.slice(0, begin)];
+  const sail = (spec.sail ?? []).map(on), wing = [front[0], ...sail, ...front.slice(1), ...feet[0], ...middle.slice(above), ...sill, ...arches[0], ...backwards(joints[0]), ...rim.slice(0, begin)];
   body.side(PAINT, wing, flared(0, [...split(spec.splits[0]), ...folds(spec.wing ?? spec.bends)], flares?.[0].feet));
   const round = spec.bends.map((v) => [height, v, (spec.round?.find(([h]) => h === v) ?? []).slice(1).map((x) => on([x, v - spec.tilt * x]))]); // the rear wing
-  const tail = [middle.at(-1), ...feet[1], ...backwards(last), ...behind.slice(1), ...rim.slice(rear), ...(spec.hem ?? []).map(on), ...joints[1], ...backwards(arches[1]), sill[0]];
+  // A third window behind the rear door: the side around it is in three parts, before it, over and behind it, and below it.
+  const w2 = windows[2], under = w2 && row(spec.third);
+  if (w2) {
+    body.side(PAINT, [...behind, rim[rear], w2[1], w2[0]], folds(spec.pillar));
+    body.side(PAINT, [...rim.slice(rear, under + 1), w2.at(-1), ...backwards(w2.slice(1, -1))], folds(spec.pillar));
+  }
+  const tail = [middle.at(-1), ...feet[1], ...backwards(last), ...(w2 ? [w2[0], w2.at(-1), ...rim.slice(under)] : [...behind.slice(1), ...rim.slice(rear)]), ...(spec.hem ?? []).map(on), ...joints[1], ...backwards(arches[1]), sill[0]];
   body.side(PAINT, tail, flared(1, [...round, ...folds(spec.pillar), ...split(spec.splits[1])], flares?.[1].feet));
   if (spec.coupe) {
     // One long side without a gap: its light follows the body, as in the middle distance.
@@ -1288,7 +1297,7 @@ function panelsOf(parts) {
   body.side(TRIM, corner);
   if (sail.length) body.side(TRIM, [front[0], ...sail, front[1]], folds(spec.wing));
   const lines = [
-    ...(spec.coupe ? [front, middle, [front.at(-1), ...feet[0], middle.at(-1)], upper] : [front, middle, last, [front.at(-1), ...feet[0], middle.at(-1), ...feet[1], last.at(-1)], ...(framed ? [] : [upper, rim.slice(head, rear + 1), [...behind, rim[rear]]])]), // the doors
+    ...(spec.coupe ? [front, middle, [front.at(-1), ...feet[0], middle.at(-1)], upper] : [front, middle, last, [front.at(-1), ...feet[0], middle[above]], [middle.at(-1), ...feet[1], last.at(-1)], ...(framed ? [] : [upper, rim.slice(head, rear + 1), [...behind, rim[rear]]])]), // the doors
     ...spec.seams(parts),
   ];
   body.gaps = lines.flatMap((line) => line.slice(1).map((p, i) => [line[i], p]));
@@ -3980,6 +3989,159 @@ function neoSmall(pen, parts) {
   pen.tube(TRIM, [-0.035, 1.388, 0], [-0.15, 1.455, 0], 0.005, 0.003, 4);
 }
 
+// ---------- Perodua Rusa ----------
+
+// The van of 1996. Length, width, height, wheelbase and tyres are those of the data sheets, all other places were measured on a small drawing of Getoutlines, see
+// docs/handover/rusa.md. One sits over the front wheels, so its front doors end above them, and its rear doors slide.
+const RUSA = {
+  bowls: [[1.73, 0.768, 0.53, 0.19, 0.075, 1.2]],
+  len: 3.88, wide: 1.56, r: 0.3073, tyre: 0.185, axles: [0.845, -1.235], track: [0.67, 0.665],
+  seat: 0.62, seatZ: 0.36, belt: [[-1.5, 1.178], [1.2, 1.175], [1.43, 1.16]],
+  width: [[-1.94, 0.7], [-1.8, 0.757], [-1.7, 0.772], [-1.5, 0.78], [1.42, 0.78], [1.55, 0.774], [1.66, 0.755], [1.73, 0.725], [1.8, 0.67]],
+  lean: [[0.31, 0.975], [0.45, 0.99], [0.6, 1], [0.8, 1], [0.89, 0.994], [1.02, 0.977], [1.1, 0.96], [1.16, 0.943], [1.2, 0.925], [1.3, 0.885], [1.4, 0.842], [1.5, 0.8], [1.6, 0.76], [1.7, 0.726], [1.75, 0.69]],
+  tilt: 0, bow: 2.3, vault: true, pinch: () => 0,
+  ribbon: [
+    // the nose, and beside it the head lamps
+    [1.81, 0.668, 1.785, 0.668, 0.352, 0.72, 1.7, 0.7, 1.765, 0.672, 0.7, 2],
+    [1.798, 0.722, 1.773, 0.724, 0.312, 0.72, 1.697, 0.75, 1.757, 0.73, 0.701, 0],
+    [1.788, 0.8, 1.763, 0.803, 0.316, 0.72, 1.691, 0.822, 1.746, 0.808, 0.702, 0],
+    [1.778, 0.86, 1.752, 0.866, 0.364, 0.72, 1.685, 0.88, 1.735, 0.874, 0.703, 1],
+    // the small lid below the windscreen
+    [1.742, 0.96, 1.717, 0.964, 0.605, 0.8, 1.605, 1.02, 1.665, 0.985, 0.705, 1],
+    [1.705, 1.045, 1.67, 1.05, 0.632, 0.84, 1.54, 1.09, 1],
+    // the windscreen and its pillars
+    [1.62, 1.145, 1.565, 1.153, 0.636, 0.85, 1.43, 1.16, 1.51, 1.165, 0.7, 2],
+    [1.46, 1.293, 1.405, 1.292, 0.622, 0.85, 1.28, 1.352, 0, 0],
+    [1.25, 1.464, 1.195, 1.456, 0.597, 0.85, 1.06, 1.503, 0, 0],
+    [0.99, 1.628, 0.95, 1.614, 0.555, 0.85, 0.84, 1.622, 2],
+    // the roof
+    [0.75, 1.745, 0.73, 1.718, 0.51, 0.84, 0.65, 1.678, 1],
+    [0.5, 1.797, 0.49, 1.76, 0.5, 0.84, 0.46, 1.695, 0],
+    [0.3, 1.815, 0.3, 1.776, 0.495, 0.84, 0.3, 1.704, 2],
+    [-0.2, 1.838, -0.2, 1.797, 0.49, 0.84, -0.2, 1.714, 0],
+    [-0.69, 1.845, -0.69, 1.803, 0.49, 0.84, -0.69, 1.72, 2],
+    [-1.05, 1.835, -1.05, 1.793, 0.49, 0.84, -1.05, 1.714, 0],
+    [-1.38, 1.807, -1.375, 1.768, 0.492, 0.84, -1.35, 1.69, 0],
+    [-1.54, 1.787, -1.53, 1.753, 0.5, 0.85, -1.49, 1.665, 1],
+    // the tailgate with the rear window, below the spoiler
+    [-1.625, 1.742, -1.6, 1.722, 0.514, 0.86, -1.545, 1.635, -1.58, 1.68, 0.565, 2],
+    [-1.645, 1.702, -1.62, 1.686, 0.526, 0.86, -1.56, 1.6, -1.598, 1.645, 0.582, 1],
+    [-1.72, 1.54, -1.69, 1.528, 0.573, 0.86, -1.612, 1.48, -1.658, 1.505, 0.625, 0],
+    [-1.775, 1.39, -1.741, 1.381, 0.607, 0.86, -1.653, 1.355, -1.708, 1.37, 0.655, 0],
+    [-1.812, 1.25, -1.777, 1.243, 0.633, 0.87, -1.684, 1.232, -1.744, 1.238, 0.683, 1],
+    [-1.828, 1.17, -1.793, 1.165, 0.643, 0.87, -1.695, 1.16, -1.76, 1.163, 0.702, 2],
+    // beside it the tail lamps, which go on over the tailgate
+    [-1.857, 1.02, -1.824, 1.02, 0.632, 0.87, -1.7, 1.02, -1.787, 1.02, 0.728, 1],
+    [-1.872, 0.89, -1.844, 0.89, 0.628, 0.87, -1.702, 0.89, -1.804, 0.89, 0.738, 0],
+    [-1.8735, 0.74, -1.846, 0.74, 0.628, 0.87, -1.705, 0.74, -1.806, 0.74, 0.742, 1],
+    [-1.875, 0.55, -1.846, 0.55, 0.625, 0.87, -1.705, 0.55, -1.806, 0.55, 0.743, 2],
+  ],
+  rows: { begin: 1.62, foot: 1.62, top: 0.99, head: 0.3, rear: -0.69, high: -1.625, low: -1.828 }, bordered: PAINT, whole: true, calm: true,
+  bends: [0.45, 0.55, 0.74, 0.89, 1.02], wing: [0.74, 0.89, 1.02], pillar: [1.3, 1.45, 1.58], waist: [[0.74, 0.845, -0.3, -1.235]], splits: [[0.845], []],
+  tip: 1,
+  // The gap between the doors goes further down than the front door, which ends at this height.
+  doors: [
+    [[1.43, 1.16], [1.433, 1.1], [1.433, 0.95], [1.43, 0.8], [1.424, 0.73], [1.4, 0.695]],
+    [[0.3, 1.175], [0.3, 0.95], [0.3, 0.8], [0.3, 0.695], [0.3, 0.55], [0.3, 0.38], [0.303, 0.33]],
+    [[-0.69, 1.177], [-0.69, 0.95], [-0.69, 0.8], [-0.69, 0.695], [-0.69, 0.55], [-0.69, 0.38], [-0.687, 0.33]],
+  ],
+  ends: 0.695, slide: { out: 0.11, back: 0.84 },
+  behind: [[-0.69, 1.177], [-0.69, 1.3], [-0.69, 1.5], [-0.69, 1.64]], sill: [[0.303, 0.29]],
+  arches: [
+    [[0.492, 0.29, 1], [0.495, 0.38, 0], [0.513, 0.46, 1], [0.557, 0.54, 0], [0.625, 0.605, 1], [0.72, 0.645, 0], [0.845, 0.657, 1], [0.96, 0.64, 0], [1.06, 0.59, 1], [1.14, 0.51, 1]],
+    [[-0.882, 0.29, 1], [-0.885, 0.39, 0], [-0.905, 0.47, 1], [-0.95, 0.55, 0], [-1.02, 0.61, 1], [-1.12, 0.647, 0], [-1.235, 0.657, 1], [-1.34, 0.64, 0], [-1.42, 0.595, 1], [-1.47, 0.55, 1]],
+  ],
+  joints: [[[1.45, 0.56, 0]], [[-1.6, 0.55, 0]]],
+  opens: { bonnet: [[1.705, 3], [1.778]], lid: [[-1.54, 3], [-1.875]], hatch: true, small: 1.35 },
+  windows: [
+    [[1.2, 1.175, 2], [1.2, 1.325, 1], [1.1, 1.4, 0], [1.0, 1.466, 1], [0.9, 1.53, 0], [0.8, 1.583, 1], [0.7, 1.618, 0], [0.6, 1.638, 1], [0.42, 1.65, 2], [0.42, 1.175, 2]],
+    [[0.2, 1.176, 2], [0.2, 1.655, 2], [-0.2, 1.665, 0], [-0.58, 1.668, 2], [-0.58, 1.177, 2]],
+    [[-0.785, 1.185, 2], [-0.765, 1.665, 2], [-1.15, 1.662, 0], [-1.28, 1.642, 1], [-1.375, 1.59, 0], [-1.435, 1.51, 2], [-1.47, 1.4, 0], [-1.48, 1.3, 1], [-1.47, 1.225, 0], [-1.44, 1.19, 2]],
+  ],
+  third: -1.828, corner: [[1.43, 1.16], [1.32, 1.24, 0], [1.2, 1.325], [1.2, 1.175], [1.433, 1.1]], panes: [0.02, 0.012], shoulder: [[-0.5, 1.02]], rubber: [0.024, 0.022],
+  lined: ([x, y]) => x < 1.6 && x > -1.8 && y > 1.04,
+  bumpers: [
+    {
+      end: 1, joined: true, wheel: (y) => at([[0.3, 1.212], [0.4, 1.198], [0.51, 1.14]], y), hole: { z: 0.6, low: 0.425, high: 0.58, narrow: 0, deep: 0.05, mat: TRIM },
+      bend: [[1.94, 0, 1, 0, 0, 0, 2], [1.935, 0.34, 1, 0, 0, 0, 0], [1.912, 0.6, 0.96, 0, 0, 0.1, 1], [1.87, 0.69, 0.8, 0, 0, 0.3, 2], [1.81, 0.735, 0.5, 0, 0, 0.5, 0], [1.72, 0.762, 0.25, 0, 0, 0.8, 0], [1.6, 0.777, 0.1, 0, 0, 1, 1], [1.45, 0.78, 0, 0, 0, 1, 0], [1.14, 0.78, 0, 0, 0, 1, 2]],
+      levels: [[[0.31, 0.3], 0.02, [0.03, 0.015], 2], [0.335, 0, [0.01, 0.005], 0], [0.4, 0, 0, 2], [[0.425, 0.41], 0.045, 0, 1], [[0.58, 0.47], 0.045, 0, 1], [0.7, 0, 0, 2]],
+    },
+    {
+      end: -1, joined: true, ledge: 1, wheel: (y) => at([[0.3, -1.575], [0.4, -1.555], [0.48, -1.52], [0.55, -1.47]], y),
+      bend: [[-1.94, 0, 1, 0, 0, 0, 2], [-1.938, 0.32, 1, 0, 0, 0, 0], [-1.925, 0.54, 0.96, 0, 0, 0.1, 1], [-1.89, 0.67, 0.8, 0, 0, 0.3, 2], [-1.84, 0.725, 0.5, 0, 0, 0.5, 0], [-1.78, 0.757, 0.25, 0, 0, 0.8, 0], [-1.7, 0.773, 0.1, 0, 0, 1, 1], [-1.6, 0.779, 0, 0, 0, 1, 0], [-1.47, 0.78, 0, 0, 0, 1, 2]],
+      levels: [[[0.33, 0.3], 0.04, [0.03, 0.015], 1], [0.375, 0, [0.008, 0.004], 2], [[0.515, 0.505], 0, 0, 1], [0.7, 0, 0, 2]],
+    },
+  ],
+  cabin: { wall: (x) => at(RUSA.belt, x) + 0.012, floor: [[-1.6, 0.72], [-0.85, 0.68], [0.3, 0.68], [1.2, 0.68]], shelf: [-1.55, 0.95], bench: [-0.75, 1.24], dash: [1.12, 1.1], wheel: 1.13, hips: 0.92, head: 1.5, mirror: [0.92, 1.57] },
+  skin: ({ row, flat }, r, c) => {
+    if (c <= flat) return PAINT; // there is no grille between the lamps, it sits in the bumper
+    return r > 0 && r <= row(1.778) ? HEAD : r > row(-1.857) && r <= row(-1.8735) ? TAIL : PAINT;
+  },
+  seams: ({ rows, rim, row, joints, arches }) => {
+    const lens = row(1.778), lid = row(1.705), hinge = row(-1.54), lamp = row(-1.857), low = row(-1.8735), end = rows.length - 1, k = (from, to) => rows.slice(from, to + 1).map((r) => r[3]);
+    return [
+      rows[0], rows[lens], k(0, lens), [rows[lens][4], ...k(lens + 1, lid)], rows[lid].slice(0, 4), rim.slice(0, lens + 1), [rim[0], ...joints[0], arches[0].at(-1)], // the small lid, head lamps, and the front bumper
+      rows[hinge].slice(0, 4), k(hinge, end), rows[end], rim.slice(lamp, low + 1), rows[lamp].slice(3), rows[low].slice(3), [rim[end], ...joints[1], arches[1].at(-1)], // the tailgate, the tail lamps, and the rear bumper
+    ];
+  },
+  cap: spokes({ r: 0.3073, count: 5, hub: 0.075, rim: 0.18, inner: [14, 58], outer: [11, 61], bolts: 0.05 }),
+  outside: rusaOutside,
+  small: rusaSmall,
+};
+
+const RUSA_SPOILER = [[[-1.672, 1.8, 0], [-1.668, 1.798, 0.25], [-1.655, 1.79, 0.38], [-1.635, 1.77, 0.45], [-1.606, 1.71, 0.518]], [[-1.59, 1.735, 0], [-1.59, 1.735, 0.25], [-1.585, 1.73, 0.38]]];
+
+function rusaOutside(pen, parts, { lay, plate, lump, mirrors }) {
+  const { lod, near, on, row, rows, black, body } = parts;
+  if (lod === 2) {
+    lay(1, HEAD, [[0.33, 0.69], [0.68, 0.69], [0.68, 0.83], [0.36, 0.82]], 0.018, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
+    lay(1, TRIM, [[0, 0.43], [0.6, 0.43], [0.6, 0.57], [0, 0.57]], 0.012);
+    lay(-1, TAIL, [[0.45, 0.76], [0.62, 0.76], [0.62, 1.0], [0.48, 0.95]], 0.012);
+    return;
+  }
+  const out = near ? 0.004 : 0.01, { bent, bar, badge } = drawing(lay, out);
+  if (near) rearGlass(parts);
+  if (near) {
+    badge(1, 0.768, 0.008);
+    for (const y of [0.47, 0.52]) bar(DULL, [[0, y], [0.34, y], [0.58, y]], 0.008, -0.03);
+  }
+  // The indicators sit in the bumper, under the lamps
+  bent(1, BLINK, [[0.42, 0.605], [0.58, 0.605], [0.58, 0.645], [0.43, 0.645]], [], [], near ? 0.013 : 0.016);
+  plate(1, near ? 1.946 : 1.951, 0.37, 0.053);
+  // The back: lamps that go on over the tailgate, and the plate in a hollow between them
+  bent(-1, TAIL, [[0.45, 0.76], [0.618, 0.76], [0.618, 1.005], [0.56, 0.985], [0.475, 0.92], [0.45, 0.87]], near ? [0.546] : [0.546], near ? [0.89] : [], near ? 0.006 : 0.013);
+  bent(-1, BLINK, [[0.645, 0.76], [0.722, 0.76], [0.722, 0.87], [0.645, 0.87]], [], [], near ? 0.01 : 0.016);
+  if (near) bent(-1, CHROME, [[0.46, 0.775], [0.605, 0.775], [0.605, 0.815], [0.455, 0.815]], [0.546], [], 0.009);
+  bent(-1, TRIM, [[0, 0.785], [0.275, 0.785], [0.305, 0.82], [0.305, 0.915], [0.28, 0.95], [0, 0.95]], near ? [0.273] : [], near ? [0.89] : [], near ? 0.004 : 0.012);
+  plate(-1, near ? 1.885 : 1.888, 0.862, 0.055);
+  spoiler(black, near, rows[row(-1.54)], RUSA_SPOILER);
+  // The black strip along the doors, and the rail in which the rear door slides
+  const strip = (x0, x1) => (near ? lump(TRIM, [[x0, 0.712], [x0, 0.752], [x1, 0.752], [x1, 0.712]], 0.006) : null);
+  if (near) {
+    strip(1.41, 0.315);
+    strip(0.285, -0.675);
+    strip(-0.705, -1.66);
+    black.side(TRIM, aside([[-0.7, 0.862], [-0.7, 0.918], [-1.46, 0.918], [-1.475, 0.89], [-1.46, 0.862]].map(on), 0.003));
+    flaps(pen, { on, body, black }, lump, [[0.45, 1.05], [0.12, 1.05]], 0.08);
+  } else {
+    black.side(TRIM, aside([[1.42, 0.71], [1.42, 0.755], [-1.66, 0.755], [-1.66, 0.71]].map(on), 0.012));
+    black.side(TRIM, aside([[-0.7, 0.862], [-0.7, 0.918], [-1.47, 0.918], [-1.47, 0.862]].map(on), 0.012));
+  }
+  // The bar in front of the grille
+  const tube = (list, r, n) => { for (let i = 1; i < list.length; i++) pen.tube(near ? CHROME : DULL, list[i - 1], list[i], r, r, n); };
+  for (const s of near ? [-1, 1] : []) tube([[1.9, 0.4, s * 0.33], [1.92, 0.45, s * 0.33], [1.92, 0.63, s * 0.33], [1.912, 0.69, s * 0.285], [1.912, 0.715, s * 0.22]], 0.017, 6);
+  if (near) tube([[1.912, 0.715, -0.22], [1.912, 0.715, 0.22]], 0.017, 6);
+  mirrors(0.85, [[1.25, 1.21, 0.068, 0.078], [1.28, 1.21, 0.075, 0.088], [1.35, 1.205, 0.066, 0.078], [1.4, 1.195, 0.035, 0.045]], [[1.33, 1.17, 0.73], [1.32, 1.185, 0.79]], PAINT, 0.05, 0.2, TRIM);
+}
+function rusaSmall(pen, parts) {
+  wipers(pen, parts, [0.72, -0.04], [0.04, 0.76], 0.5);
+  petrol(pen, parts, rounded(-1.66, -1.53, 0.96, 1.09, 0.025), [-1.595, 1.025], 0.06, 1, 0.03);
+  const back = (z, y, far = 0) => [skinX(pen, RUSA, -1, z, y) - far, y, z];
+  rod(pen, back(0, 1.135, 0.012), back(-0.05, 1.22, 0.02), 0.011, 0.007);
+  rod(pen, back(-0.03, 1.21, 0.014), back(-0.4, 1.25, 0.014), 0.007);
+  pen.tube(CHROME, [-1.75, 0.285, 0.45], [-1.92, 0.285, 0.45], 0.022, 0.022, 8);
+}
+
 // ---------- bus and lorry ----------
 
 // A tall box-shaped body with rounded corners: outline points go round it, levels go up.
@@ -4465,6 +4627,7 @@ const VIVA_COLORS = [[WHITE_CAR, 25], [SILVER, 30], [0xa3201f, 12], [0x9fb5a6, 8
 const GEN2_COLORS = [[SILVER, 35], [BLACK, 15], [0x9b2a22, 15], [0x24508c, 10], [0x5d6266, 15], [WHITE_CAR, 10]];
 const KENARI_COLORS = [[SILVER, 30], [0x8d1f24, 15], [0xb9a273, 15], [WHITE_CAR, 15], [0x2f4a78, 15], [BLACK, 10]];
 const NEO_COLORS = [[0x9c1f22, 25], [0xc4561f, 15], [SILVER, 20], [WHITE_CAR, 15], [0x24407e, 15], [BLACK, 10]];
+const RUSA_COLORS = [[WHITE_CAR, 25], [SILVER, 25], [0x2f5a4a, 15], [0x8d1f24, 15], [0xb9a273, 20]];
 const INSPIRA_COLORS = [[SILVER, 25], [0x7d1a24, 25], [WHITE_CAR, 25], [BLACK, 15], [0x5a4a40, 5], [0x6b6e70, 5]];
 const WAJA_COLORS = [[SILVER, 40], [BLACK, 15], [0x7a2a26, 10], [0x2b4468, 15], [0x8c8672, 10], [WHITE_CAR, 10]];
 const SAVVY_COLORS = [[SILVER, 30], [WHITE_CAR, 20], [0xd0691f, 15], [BLACK, 10], [0x24508c, 10], [0x9b2a22, 15]];
@@ -4506,6 +4669,7 @@ export const MODELS = {
   inspira: model('inspira', INSPIRA, 1.49, { ...sitting(INSPIRA, 1.2), make: (pen, lod) => known(pen, INSPIRA, lod), colors: INSPIRA_COLORS }),
   kenari: model('kenari', KENARI, 1.657, { ...sitting(KENARI, 1.25), make: (pen, lod) => known(pen, KENARI, lod), colors: KENARI_COLORS }),
   neo: model('neo', NEO, 1.42, { ...sitting(NEO, 1.13), make: (pen, lod) => known(pen, NEO, lod), colors: NEO_COLORS }),
+  rusa: model('rusa', RUSA, 1.845, { ...sitting(RUSA, 1.46), make: (pen, lod) => known(pen, RUSA, lod), colors: RUSA_COLORS }),
   gen2: model('gen2', GEN2, 1.435, { ...sitting(GEN2, 1.13), make: (pen, lod) => known(pen, GEN2, lod), colors: GEN2_COLORS }),
   savvy: model('savvy', SAVVY, 1.48, { ...sitting(SAVVY, 1.18), make: (pen, lod) => known(pen, SAVVY, lod), colors: SAVVY_COLORS }),
   viva: model('viva', VIVA, 1.53, { ...sitting(VIVA, 1.2), make: (pen, lod) => known(pen, VIVA, lod), colors: VIVA_COLORS }),
@@ -4518,7 +4682,7 @@ export const MODELS = {
 
 export const MODEL_IDS = Object.keys(MODELS);
 // The tables of the cars whose doors, windows and lids can move, see carparts.js.
-export const KNOWN = { kancil: KANCIL, saga: SAGA, wira: WIRA, myvi: MYVI, bezza: BEZZA, axia: AXIA, viva: VIVA, savvy: SAVVY, gen2: GEN2, waja: WAJA, inspira: INSPIRA, kenari: KENARI, neo: NEO };
+export const KNOWN = { kancil: KANCIL, saga: SAGA, wira: WIRA, myvi: MYVI, bezza: BEZZA, axia: AXIA, viva: VIVA, savvy: SAVVY, gen2: GEN2, waja: WAJA, inspira: INSPIRA, kenari: KENARI, neo: NEO, rusa: RUSA };
 // What carparts.js needs to build what lies behind doors and lids
 export { PAINT, TYRE, TRIM, INSIDE, SEAT, RIM, CHROME, GLOSSY, GLASS, PART, LINING, add, sub, cross, dot, unit, mix, mix3, at, spread, cut, backwards };
 

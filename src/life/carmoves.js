@@ -59,7 +59,11 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
   // A car with three doors has none at the back: joints.doors and joints.glass then have one entry.
   for (let i = 0; i < joints.doors.length * 2; i++) {
     const s = i % 2 ? -1 : 1, { x, z } = joints.doors[i >> 1], o = (BONE.door + i) * 16;
-    turn(out, o, x, 0, z * s, 0, 1, 0, WIDE[i >> 1] * pose.doors[i] * s);
+    const { slide } = joints.doors[i >> 1], t = pose.doors[i];
+    // A sliding door first comes out of its hole and then goes back beside the car.
+    if (slide) shift(out, o, -slide.back * Math.max(0, (t - 0.15) / 0.85), 0, slide.out * Math.min(1, t / 0.15) * s);
+    else turn(out, o, x, 0, z * s, 0, 1, 0, WIDE[i >> 1] * t * s);
+    if (!joints.glass[i >> 1]) continue; // its window is fixed
     // The pane goes down through its slit and stands more upright the deeper it is.
     const g = (BONE.glass + i) * 16, { deep, slot, lean } = joints.glass[i >> 1], w = pose.windows[i], d = deep * w;
     copy(out, BONE.door + i, BONE.glass + i);
