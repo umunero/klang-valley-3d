@@ -6,7 +6,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
   DISTANCES, asBig, evenLines, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents,
-  noGaps, noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+  noGaps, noHeavierThanOthers, noStreaks, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
 const SIZE = { length: 4.17, width: 1.62, height: 1.525 };
@@ -98,6 +98,8 @@ test('there are no dents in the doors', () => noDents('bezza', [-0.55, 0.75], [0
 test('two wipers lie on the windscreen', () => wipersOnTheGlass('bezza'));
 
 test('the sides are smooth between the wheels, also in the simpler shapes', () => smoothSides('bezza', [-0.6, 0.8]));
+
+test('no streaks like dents above the rear wheels from the middle distance, only the line along the shoulder', () => noStreaks('bezza', [-1.3, -0.4, 0.66, 0.95], 6));
 
 test('the shape is sound: no broken numbers, and every triangle looks where its corners say', () => sound('bezza'));
 

@@ -45,6 +45,9 @@ credit stands in [NOTICE.md](../../NOTICE.md) and in `public/licences.txt`.
 
 The front and the back of the drawing stand 2 cm higher than its side. The heights were taken from the side.
 
+In the middle distance the light on the sides follows the table of the body (`calm` in `src/life/carshapes.js`), not the few big pieces. Before, they made streaks
+like dents above the rear wheels. It takes no more triangles.
+
 ## Guessed
 
 - **From above:** the drawing has no view from above. How round the corners are in front and at the back was judged from the other three views.

@@ -918,6 +918,7 @@ class Panels {
     this.ends = new Map();
     this.gaps = []; // pairs of points: the lines between doors, lids and wings
     this.lines = new Map(); // which of them a corner lies on
+    this.true = null; // which way the body itself looks at a place on its right side. Then the light on the sides follows that, not their few big pieces, see frameOf().
   }
 
   // One flat piece, its corners counter-clockwise as seen from outside. sharp: the light does not run on from it to its neighbours. A word: only to those with the same word.
@@ -982,7 +983,13 @@ class Panels {
   way(p, to = null, word = '') {
     const edge = !word && this.between(p);
     if (edge) return unit(mix3(this.way(edge[0], to), this.way(edge[1], to), edge[2]));
-    return unit(this.at.get(spot(p) + word).reduce((n, f) => (!to || dot(f.to, to) > 0.4 ? add(n, f.n) : n), [0, 0, 0]));
+    return unit(this.at.get(spot(p) + word).reduce((n, f) => (!to || dot(f.to, to) > 0.4 ? add(n, f.round ? this.own(p, Math.hypot(...f.n)) : f.n) : n), [0, 0, 0]));
+  }
+
+  // The way the body itself looks at a place on a side, as long as told
+  own([x, y, z], long) {
+    const n = this.true([x, y]).map((v) => v * long);
+    return z < 0 ? mirror(n) : n;
   }
 
   // The gaps that a corner lies on.
@@ -1143,6 +1150,7 @@ const bowOf = ({ bow }, x) => (bow instanceof Function ? bow(x) : bow);
 //   rows: the places along the middle where bonnet, windscreen, roof and rear window begin or end.
 //   opens: what moves in the shape for moving cars, see carparts.js. bonnet, lid (tailgate or boot lid): rows of the ribbon from the hinge to the free edge, each with the
 //   last column that belongs to it from there on (3: the flat part, 6: to the side of the car). hatch: the lid opens into the cabin.
+//   calm: in the middle distance the light on the sides follows the body, not the few big pieces, which would look like dents.
 //   whole: every dark line is as wide on one side of its gap as on the other, see Panels.turn().
 function frameOf(spec, lod) {
   const { width, lean, tilt, pinch, rows: marks, flares = [], joints = [[], []] } = spec, kept = (list) => list.filter((p) => p.at(-1) >= lod), ribbon = kept(spec.ribbon);
@@ -1207,10 +1215,15 @@ function panelsOf(parts) {
     return [far, 1, turns.map((turn) => { const a = (turn * Math.PI) / 180, d = at(line, turn); return on([spec.axles[i] - (i ? -1 : 1) * Math.cos(a) * d, spec.r + Math.sin(a) * d]); })];
   };
   if (lod === 1) {
+    const before = body.faces.length;
     body.side(PAINT, [...rim, ...joints[1], ...backwards(arches[1]), ...arches[0], ...backwards(joints[0])], [
       ...spec.waist.map(([v, ...places]) => [height, v, places.map((x) => on(Array.isArray(x) ? x : [x, v - spec.tilt * x]))]),
       ...(spec.flares ?? []).flatMap(({ simple }, i) => (simple ? [arc(i, 'crest', simple)] : [])),
     ]);
+    if (spec.calm) {
+      body.true = ([x, y]) => unit([on([x - 0.04, y])[2] - on([x + 0.04, y])[2], on([x, y - 0.04])[2] - on([x, y + 0.04])[2], 0.08]);
+      for (const f of body.faces.slice(before)) f.round = true;
+    }
     return;
   }
   // Doors, wings and the frames of the windows. Their lines get a point wherever the side folds.
@@ -2454,7 +2467,7 @@ const BEZZA = {
     [-1.985, 0.985, -1.945, 0.982, 0.535, 0.8, -1.7, 0.948, -1.91, 0.975, 0.745, 1],
     [-2.045, 0.66, -1.985, 0.81, 0.45, 0.75, -1.785, 0.875, -1.93, 0.825, 0.74, 2],
   ],
-  rows: { begin: 1.15, foot: 1.15, top: 0.49, head: -0.25, rear: -0.78, high: -0.985, low: -1.665 }, whole: true,
+  rows: { begin: 1.15, foot: 1.15, top: 0.49, head: -0.25, rear: -0.78, high: -0.985, low: -1.665 }, whole: true, calm: true,
   bends: [0.47, 0.7, 0.82, 0.9, 0.96], wing: [0.82, 0.9, 0.96], pillar: [1.1, 1.2], waist: [[0.72, 1.3, 0.7, 0.1, -0.5], [0.92, 1.1, 0.5, -0.2, -0.8, -1.3]], splits: [[1.335], [-1.2, -1.35, -1.5]],
   round: [[0.7, -1.2, -1.35, -1.5], [0.82, -1.2, -1.35, -1.5], [0.9, -1.2, -1.35, -1.5], [0.96, -1.2, -1.35, -1.5]],
   tip: 1,
@@ -2636,7 +2649,7 @@ const AXIA = {
     [-1.785, 0.78, -1.74, 0.815, 0.53, 0.8, -1.645, 0.845, -1.715, 0.825, 0.68, 0],
     [-1.79, 0.602, -1.757, 0.7, 0.508, 0.85, -1.675, 0.78, -1.728, 0.725, 0.64, 2],
   ],
-  rows: { begin: 0.97, foot: 0.97, top: 0.32, head: -0.37, rear: -1.2, high: -1.47, low: -1.752 }, bordered: PAINT, whole: true,
+  rows: { begin: 0.97, foot: 0.97, top: 0.32, head: -0.37, rear: -1.2, high: -1.47, low: -1.752 }, bordered: PAINT, whole: true, calm: true,
   bends: [0.455, 0.68, 0.82, 0.9, 0.95], wing: [0.82, 0.9, 0.95], pillar: [1.16, 1.25], waist: [[0.66, [1.3, 0.72], [1.15, 0.74], [0.95, 0.7], 0, -0.6], [0.92, 0.95, 0.4, -0.3, -0.9, -1.3]], splits: [[1.153], [-1.35]],
   round: [[0.68, -1.4], [0.82, -1.35, -1.45], [0.9, -1.35, -1.45]],
   tip: 1,

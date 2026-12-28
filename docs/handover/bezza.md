@@ -39,6 +39,9 @@ await test.look({ from: [-3.6, 0.9, 1.9], to: [-1.75, 0.6, 0.4], hours: 11, fov:
 All other places were measured on [a drawing by Getoutlines](https://getoutlines.com/blueprints/27865), licence CC BY 4.0, with the sizes above as the ruler. The outlines of the model
 were laid over it from the side, the front and the back, and lie on it. The credit stands in [NOTICE.md](../../NOTICE.md) and in `public/licences.txt`.
 
+In the middle distance the light on the sides follows the table of the body (`calm` in `src/life/carshapes.js`), not the few big pieces. Before, they made streaks
+like dents above the rear wheels. It takes no more triangles.
+
 ## Guessed
 
 - **From above:** the drawing has no view from above. How round the corners are in front and at the back was judged from the other three views.

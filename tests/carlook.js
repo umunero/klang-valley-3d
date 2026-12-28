@@ -291,6 +291,26 @@ export function smoothSides(id, [from, to], strips = [0, 0]) {
   }
 }
 
+// A side that gets rounder towards the top looks up more and more. Where it looks down again in between, one sees a streak like a dent. In the middle distance the
+// few big pieces above the rear wheel made such streaks. x and y: from and to where. most: so many degrees are allowed.
+export function noStreaks(id, [x0, x1, y0, y1], most = 3) {
+  const wrong = [];
+  let looked = 0;
+  for (const side of ['right', 'left']) for (let x = x0; x <= x1; x += 0.05) {
+    let up = -90;
+    for (let y = y0; y <= y1; y += 0.01) {
+      const hit = first(look(id, 1), ...FROM[side](x, y));
+      if (hit?.what !== 'body') continue;
+      const turn = (Math.asin(lit(hit)[1]) * 180) / Math.PI;
+      looked++;
+      if (up - turn > most) wrong.push(`${(up - turn).toFixed(0)} degrees at ${x.toFixed(2)} ${y.toFixed(2)}, ${side}`);
+      up = Math.max(up, turn);
+    }
+  }
+  assert.ok(looked > 100, `${looked} places`);
+  assert.deepEqual(wrong, []);
+}
+
 // No broken numbers, and every triangle looks where its corners say.
 export function sound(id) {
   for (const lod of [0, 1, 2]) {
