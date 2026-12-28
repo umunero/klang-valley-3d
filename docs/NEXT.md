@@ -562,7 +562,10 @@ Not looked at: the other exits, the halls, the night, and a real phone.
 Open:
 
 - Masjid Jamek: the footbridge with the glass roof over Jalan Melaka is not built. The loose pieces that the map had there ended in the air and are gone since 28 December 2026.
-- Longer footbridges end in the air near the stairs at Bangsar, Titiwangsa, Sultan Ismail, Ara Damansara, Kampung Batu and some others.
+- Footbridges at Bangsar, both Titiwangsa, Sultan Ismail, Ara Damansara and Kampung Batu do not end in the air any more (28 December 2026, `ENDS` in `shared/links.js`): they come down
+  beside the exit or reach the wall of the ticket hall. Really they lead into the hall. **The halls have no door there yet.** At about 80 other stations footbridges within 200 m have loose ends, too;
+  how many of them end at a building, which is right, was not looked at.
+- Who walks straight on where a footbridge bends can fall through the corner (seen at Sultan Ismail).
 - Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
 
 **Done when** the owner has looked at it.
