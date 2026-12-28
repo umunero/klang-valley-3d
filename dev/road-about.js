@@ -5,6 +5,7 @@ export const ABOUT = {
   foton: { short: 'New electric', name: 'New electric bus of Rapid KL', where: 'Foton C12, in service since 2026. Here as the shuttle of the BRT Sunway.', guess: 'The right side, the rear and the inside are on no photo.' },
   dragon: { short: 'Short electric', name: 'Short electric bus of Rapid KL', where: 'Golden Dragon, only 8.25 m long. Seen on line 450 at Pasar Seni.', guess: 'The right side and the rear are on no photo.' },
   sks: { short: 'Hired bus', name: 'Hired bus of Rapid KL', where: 'SKS, hired since June 2024. Seen on line 851 at Pasar Seni.', guess: 'The right side and the rear are on no photo.' },
+  k310: { short: 'Boxy bus', name: 'Boxy bus of Rapid KL', where: 'Scania K310IB with a number plate of Johor. Seen on line 753 to UiTM Puncak Alam.', guess: 'The left side, the rear and the inside are on no photo.' },
   b8l: { short: 'Double decker', name: 'Double decker of Rapid KL', where: 'Volvo B8L, 12 m long with three axles. Seen on line 600 to Puchong Utama.', guess: 'The lower deck inside is on no photo.' },
   enviro500: { short: 'Double decker, cream', name: 'Older double decker of Rapid KL', where: 'Alexander Dennis Enviro500 in the older cream colours. Seen on line 420 to Menara Maybank.', guess: 'The rear, the roof and the inside are on no photo.' },
   scania: { short: 'Rapid KL, cream', name: 'Older Rapid KL bus', where: 'Scania K-series in cream, red and blue. Seen on line 421 to Taman Dagang.', guess: 'The rear is on no photo.' },
