@@ -32,11 +32,11 @@ function read(i, j) {
 }
 
 test('near a station a footbridge reaches a hall, a platform, a building or another way, or it comes down', () => {
-  const loose = new Set(), fine = new Set(), same = (a, b) => Math.abs(a - b) < 1.5;
+  const loose = new Set(), own = new Set(), fine = new Set(), same = (a, b) => Math.abs(a - b) < 1.5;
   const touches = (p, a, b, room) => { const { far, high } = beside(p, a, b); return far < room && same(high, p[2]); };
   let ends = 0;
   for (const st of network.stations) {
-    const approved = SITES.some((s) => s.codes.some((c) => Object.values(st.codes).includes(c))); // these stay as they are
+    const approved = SITES.some((s) => s.codes.some((c) => Object.values(st.codes).includes(c))); // with parts of their own
     const near = [], reach = (v, d) => Math.floor((v + d) / 1000);
     for (let i = reach(st.x, -230); i <= reach(st.x, 230); i++) for (let j = reach(st.z, -230); j <= reach(st.z, 230); j++) near.push(read(i, j));
     const ways = near.flatMap((t) => t.ways), houses = near.flatMap((t) => t.houses), { hall, long, v0, v1 } = stationLayout(st);
@@ -47,10 +47,18 @@ test('near a station a footbridge reaches a hall, a platform, a building or anot
       if (houses.some((b) => (b.h > p[2] + 0.5 || b.bridge) && (within(b.ring, p) || b.ring.some((q, k) => beside(p, b.ring.at(k - 1), q).far < 2.5)))) continue;
       const dx = p[0] - st.x, dz = p[1] - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz, y = terrain.at(p[0], p[1]) + p[2] - st.y;
       const on = (end, high) => st.kind === 'high' && Math.abs(u) < end + 0.3 && v > v0 - 0.3 && v < v1 + 0.3 && Math.abs(y - high) < 0.5;
-      (approved || on(hall.u1, hall.y) || on(long, 0) ? fine : loose).add(`${p[0].toFixed(1)},${p[1].toFixed(1)}`);
+      (on(hall.u1, hall.y) || on(long, 0) ? fine : approved ? own : loose).add(`${p[0].toFixed(1)},${p[1].toFixed(1)}`);
     }
   }
   assert.ok(ends > 500, `${ends}`);
+  // What the files of the approved stations build: seen in pictures, 28 December 2026.
+  assert.deepEqual([...own].filter((p) => !fine.has(p)).sort(), [
+    '-1825.5,1705.4', // Pasar Seni: the landing of exit E
+    '-25.2,1323.7', '-29.1,1361.9', // Bukit Bintang: the lift, the low ramp
+    '-4298.7,4281.8', // Abdullah Hukum: the top of exit B
+    '-529.0,1921.8', // Hang Tuah: the house at the end of the glazed bridge
+    '-67.1,1650.8', // Imbi: the wall of Berjaya Times Square
+  ]);
   // Steps up to the end of the platform at Titiwangsa, as they are on the map.
-  assert.deepEqual([...loose].filter((p) => !fine.has(p)), ['-1800.3,-1669.5']);
+  assert.deepEqual([...loose].filter((p) => !fine.has(p) && !own.has(p)), ['-1800.3,-1669.5']);
 });

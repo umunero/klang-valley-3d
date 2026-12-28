@@ -567,8 +567,9 @@ Open:
 - Masjid Jamek: the footbridge with the glass roof over Jalan Melaka is not built. The loose pieces that the map had there ended in the air and are gone since 28 December 2026.
 - Footbridges near stations do not end in the air any more (28 December 2026, `ENDS` in `shared/links.js`, `tests/ends.test.js`): they come down beside the exit, or reach the wall
   of the ticket hall, the edge of the platforms or a building. Stumps are gone. Really most lead into the hall. **The halls have no door there yet.** Where the new steps are is our
-  choice, not seen in photos. Not touched, as the owner has approved them: 17 loose ends at Bandar Utama, Cochrane, Pasar Seni, Abdullah Hukum, KLIA T1, Hang Tuah, Imbi and Bukit
-  Bintang (KL Monorail). To be looked at in photos: Bukit Nanas, where a bridge over the street that touched neither the station nor the building was taken away.
+  choice, not seen in photos. The approved
+  stations followed on the word of the owner: new steps at Bandar Utama, Cochrane, KLIA T1 and Imbi, and at Pasar Seni the walkway over the river goes down to exit E (one cannot go in
+  there yet). All other ends there meet what their own files build. To be looked at in photos: Bukit Nanas, where a bridge over the street that touched neither the station nor the building was taken away.
 - Who walks straight on where a footbridge bends can fall through the corner (seen at Sultan Ismail).
 - Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
 
@@ -637,7 +638,7 @@ guess stands in [roads.md](roads.md).
 
 Open:
 
-- **A look at it on a real phone.**
+- **A look at it on a real phone**, also at how smooth it is. In the cloud it is, see [how it stays quick](roads.md#how-it-stays-quick).
 - **Accidents:** an official file has the [black spots in council areas](https://archive.data.gov.my/data/dataset/data-lokasi-kerap-kemalangan-blackspot-di-kawasan-pbt/resource/30dccd66-10ac-4195-aad5-d73c002033cb)
   (2023). The site refuses the cloud, so somebody has to load it in a browser. Then the map could show places in place of whole roads.
 - **Jams:** no open data with the jam times of each road is known. The live positions of the Rapid KL buses on data.gov.my have their speed, too. Whoever collects them for some weeks could replace the

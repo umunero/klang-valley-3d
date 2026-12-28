@@ -1,0 +1,186 @@
+// The cars whose parts move: src/life/carparts.js (the shape), carmoves.js (where the parts are) and carmotion.js (how they get there).
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { bonesOf, restPose } from '../src/life/carmoves.js';
+import { CarMotion } from '../src/life/carmotion.js';
+import { BONE, BONES, canMove, movingShape } from '../src/life/carparts.js';
+import { MODELS, MODEL_IDS, carShape } from '../src/life/carshapes.js';
+
+const IDS = MODEL_IDS.filter(canMove), MOST = 10000; // triangles
+const shapes = Object.fromEntries(IDS.map((id) => [id, movingShape({ id })]));
+const boneOf = (layer, i) => layer.more[i * 4 + 3];
+const moved = (bones, bone, [x, y, z]) => [0, 1, 2].map((r) => bones[bone * 16 + r] * x + bones[bone * 16 + 4 + r] * y + bones[bone * 16 + 8 + r] * z + bones[bone * 16 + 12 + r]);
+const place = (layer, i) => [...layer.pos.slice(i * 3, i * 3 + 3)];
+// All points of some parts, in a pose
+function points(shape, layer, bones, wanted) {
+  const list = [];
+  for (let i = 0; i < shape[layer].pos.length / 3; i++) { const b = boneOf(shape[layer], i); if (wanted(b)) list.push(moved(bones, b, place(shape[layer], i))); }
+  return list;
+}
+const span = (list, k) => [Math.min(...list.map((p) => p[k])), Math.max(...list.map((p) => p[k]))];
+const pose = (more) => ({ ...restPose(), ...more });
+const close = (a, b, far, what) => assert.ok(Math.abs(a - b) <= far, `${what}: ${a.toFixed(3)} and ${b.toFixed(3)}`);
+
+test('the real cars have moving parts, the others do not', () => {
+  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia', 'viva', 'savvy', 'gen2', 'waja', 'inspira', 'kenari', 'neo']) assert.ok(IDS.includes(id), id);
+  assert.ok(!canMove('hatch') && !canMove('bus') && !canMove('nothing'));
+});
+
+test('a moving car stays light, and every part has something to show', () => {
+  for (const id of IDS) {
+    const { solid, glass } = shapes[id], n = (solid.idx.length + glass.idx.length) / 3;
+    assert.ok(n <= MOST, `${id} has ${n} triangles, at most ${MOST}`);
+    const seen = new Set();
+    for (const layer of [solid, glass]) for (let i = 0; i < layer.pos.length / 3; i++) {
+      const b = boneOf(layer, i);
+      assert.ok(Number.isInteger(b) && b >= 0 && b < BONES, `${id}: part ${b}`);
+      assert.ok(place(layer, i).every(Number.isFinite), `${id}: a broken place`);
+      seen.add(b);
+    }
+    // A car with three doors has none at the back, and their windows are fixed.
+    const none = shapes[id].joints.doors.length < 2 ? [2, 3].flatMap((i) => [BONE.door + i, BONE.glass + i]) : [];
+    for (let b = 0; b < BONES; b++) assert.equal(seen.has(b), !none.includes(b), `${id}: part ${b}`);
+  }
+});
+
+test('shut, it has the size of the car in the traffic', () => {
+  for (const id of IDS) {
+    const bones = bonesOf(shapes[id].joints, restPose()), now = points(shapes[id], 'solid', bones, (b) => b !== BONE.prop), was = carShape({ id, lod: 0 }).solid, old = Array.from({ length: was.pos.length / 3 }, (_, i) => place(was, i));
+    for (const k of [0, 1, 2]) for (const e of [0, 1]) close(span(now, k)[e], span(old, k)[e], 0.004, `${id}, ${'xyz'[k]}`);
+  }
+});
+
+test('left and right are alike', () => {
+  for (const id of IDS) for (const layer of ['solid', 'glass']) {
+    const count = (b) => { const l = shapes[id][layer]; let n = 0; for (const i of l.idx) if (boneOf(l, i) === b) n++; return n; };
+    for (const b of [BONE.wheel, BONE.wheel + 2, BONE.door, BONE.door + 2, BONE.glass, BONE.glass + 2, BONE.mirror]) assert.equal(count(b), count(b + 1), `${id}, ${layer}, part ${b}`);
+  }
+});
+
+test('doors open outwards and turn around their front edge', () => {
+  for (const id of IDS) for (let i = 0; i < shapes[id].joints.doors.length * 2; i++) {
+    const s = i % 2 ? -1 : 1, open = [0, 0, 0, 0];
+    open[i] = 1;
+    const mine = (b) => b === BONE.door + i, shut = points(shapes[id], 'solid', bonesOf(shapes[id].joints, restPose()), mine), wide = points(shapes[id], 'solid', bonesOf(shapes[id].joints, pose({ doors: open })), mine);
+    const front = shut.reduce((best, p, k) => (p[0] > shut[best][0] ? k : best), 0), back = shut.reduce((best, p, k) => (p[0] < shut[best][0] ? k : best), 0);
+    assert.ok(Math.hypot(...[0, 1, 2].map((k) => wide[front][k] - shut[front][k])) < 0.12, `${id}, door ${i}: its hinge walks away`);
+    assert.ok((wide[back][2] - shut[back][2]) * s > 0.5, `${id}, door ${i} opens the wrong way`);
+    assert.ok(wide.every((p) => p[1] > 0.1), `${id}, door ${i} touches the ground`);
+  }
+});
+
+test('windows go down into the door and stay inside it', () => {
+  for (const id of IDS) for (let i = 0; i < shapes[id].joints.doors.length * 2; i++) {
+    const { joints } = shapes[id], low = [0, 0, 0, 0], mine = (b) => b === BONE.glass + i;
+    low[i] = 1;
+    const up = points(shapes[id], 'glass', bonesOf(joints, restPose()), mine), down = points(shapes[id], 'glass', bonesOf(joints, pose({ windows: low })), mine);
+    const door = points(shapes[id], 'solid', bonesOf(joints, restPose()), (b) => b === BONE.door + i);
+    assert.ok(span(down, 1)[1] < span(up, 1)[1] - 0.2, `${id}, window ${i} hardly moves`);
+    assert.ok(span(down, 1)[0] > span(door, 1)[0], `${id}, window ${i} comes out below`);
+    const [far, near] = [span(door, 2), span(down, 2)];
+    assert.ok(near[0] >= far[0] - 0.001 && near[1] <= far[1] + 0.001, `${id}, window ${i} comes out at the side`);
+  }
+});
+
+test('bonnet and lid open, and the rod meets the bonnet', () => {
+  for (const id of IDS) {
+    const { joints } = shapes[id], rest = bonesOf(joints, restPose()), up = bonesOf(joints, pose({ bonnet: 1, lid: 1 }));
+    const high = (bones, bone) => span(points(shapes[id], 'solid', bones, (b) => b === bone), 1)[1];
+    for (const bone of joints.lid.side ? [BONE.bonnet] : [BONE.bonnet, BONE.lid]) assert.ok(high(up, bone) > high(rest, bone) + 0.25, `${id}, part ${bone}`);
+    if (joints.lid.side) {
+      // It turns around its right edge: the left one swings out behind the car, and nothing goes up.
+      const [shut, wide] = [rest, up].map((bones) => points(shapes[id], 'solid', bones, (b) => b === BONE.lid));
+      const left = shut.reduce((best, p, i) => (p[2] < shut[best][2] ? i : best), 0);
+      assert.ok(wide[left][0] < shut[left][0] - 0.9, `${id}: the tailgate does not swing out`);
+      assert.ok(wide.every((p, i) => Math.abs(p[1] - shut[i][1]) < 1e-6), `${id}: the tailgate goes up`);
+      assert.ok(Math.max(...wide.map((p) => p[0])) < joints.axles[1] - joints.radius + 0.1, `${id}: the tailgate goes into the car`);
+    }
+    const rod = points(shapes[id], 'solid', up, (b) => b === BONE.prop), tip = rod.reduce((a, p) => (p[1] > a[1] ? p : a));
+    const gap = Math.min(...points(shapes[id], 'solid', up, (b) => b === BONE.bonnet).map((p) => Math.abs(p[1] - tip[1]) + Math.abs(p[0] - tip[0])));
+    assert.ok(gap < 0.35, `${id}: the rod ends ${gap.toFixed(2)} m from the bonnet`);
+    // Lying down it is under the bonnet
+    assert.ok(span(points(shapes[id], 'solid', rest, (b) => b === BONE.prop), 1)[1] < high(rest, BONE.bonnet), `${id}: the rod sticks out`);
+  }
+});
+
+const run = (m, seconds, each = () => {}) => { for (let t = 0; t < seconds; t += 1 / 30) { m.update(1 / 30); each(); } };
+
+test('what is wanted happens, and shuts again', () => {
+  for (const id of IDS) {
+    const m = new CarMotion(id), w = m.want, { pose: p } = m;
+    w.doors.fill(1);
+    w.windows.fill(1);
+    w.bonnet = w.lid = w.flap = w.mirrors = 1;
+    run(m, 6);
+    for (const v of [...p.doors, ...p.windows, p.bonnet, p.lid, p.flap, p.mirrors]) close(v, 1, 0.02, id);
+    w.windows.fill(0);
+    assert.ok(!m.ready(), `${id} would drive with open doors`);
+    run(m, 6);
+    for (const v of [...p.doors, ...p.windows, p.bonnet, p.lid, p.flap, p.mirrors]) close(v, 0, 0.02, id);
+    assert.ok(m.ready());
+  }
+});
+
+test('the wipers always go back to rest', () => {
+  const m = new CarMotion(IDS[0]);
+  m.wiping = true;
+  run(m, 1.9);
+  m.wiping = false;
+  run(m, 2);
+  assert.equal(m.pose.wipe, 0);
+});
+
+test('it drives, turns to the right, brakes and stands still', () => {
+  for (const id of IDS) {
+    const m = new CarMotion(id);
+    m.gas = 1;
+    run(m, 3);
+    assert.ok(m.x > 5 && Math.abs(m.z) < 0.01, `${id} is at ${m.x}, ${m.z}`);
+    close(m.gone / MODELS[id].radius % (Math.PI * 2), m.pose.roll, 1e-6, `${id}, wheels`);
+    m.steer = 1;
+    run(m, 2, () => assert.ok(Math.abs(m.pose.lean) < 0.12 && Math.abs(m.pose.dip) < 0.08 && Math.abs(m.pose.lift) < 0.05, `${id} tips over`));
+    assert.ok(m.turn > 0.3 && m.z > 0.5 && m.state.signal === 1, `${id} does not turn right`);
+    m.gas = m.steer = 0;
+    m.brake = 1;
+    run(m, 4);
+    assert.equal(m.speed, 0);
+    assert.equal(m.state.brake, 1);
+  }
+});
+
+test('the parts are worked out without new lists', () => {
+  const { joints } = shapes[IDS[0]], out = new Float32Array(BONES * 16);
+  assert.equal(bonesOf(joints, pose({ steer: 0.3, wipe: 0.4 }), out), out);
+  assert.ok(out.every(Number.isFinite));
+});
+
+test('the covers of the lamps keep their reflectors', () => {
+  const HEAD = 21, CLEAR = 37;
+  for (const id of IDS) {
+    const bowls = (l) => { const set = new Set(); for (let i = 0; i < l.pos.length / 3; i++) if ([HEAD, CLEAR].includes(l.info[i * 4]) && l.more[i * 4 + 3] === 0) set.add([...l.more.slice(i * 4, i * 4 + 3), ...l.uv.slice(i * 2, i * 2 + 2)].join()); return [...set].sort(); };
+    const now = bowls(shapes[id].solid), was = bowls(carShape({ id, lod: 0 }).solid);
+    assert.ok(was.length > 1, id);
+    assert.deepEqual(now, was, id);
+  }
+});
+
+test('behind an open tailgate the car is open: no piece of it stays behind', () => {
+  // Looking in from behind: the first thing must be deep inside the car.
+  for (const id of IDS.filter((name) => shapes[name].joints.hatch)) {
+    const { solid: { pos, idx }, joints } = shapes[id], bones = bonesOf(joints, pose({ lid: 1 })), at = Array.from({ length: pos.length / 3 }, (_, i) => moved(bones, boneOf(shapes[id].solid, i), place(shapes[id].solid, i)));
+    const lid = points(shapes[id], 'solid', bonesOf(joints, restPose()), (b) => b === BONE.lid), [low, high] = span(lid, 1), end = span(lid, 0)[0], wrong = [];
+    for (const z of [-0.4, -0.25, 0.25, 0.4]) for (const share of [0.3, 0.45, 0.6, 0.9]) {
+      const y = low + (high - low) * share;
+      let first = Infinity;
+      for (let i = 0; i < idx.length; i += 3) {
+        if (boneOf(shapes[id].solid, idx[i]) === BONE.lid) continue;
+        const [a, b, c] = [0, 1, 2].map((k) => at[idx[i + k]]), area = (b[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b[2] - a[2]);
+        const u = ((y - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (z - a[2])) / area, v = ((b[1] - a[1]) * (z - a[2]) - (y - a[1]) * (b[2] - a[2])) / area;
+        if (Math.abs(area) > 1e-9 && u >= 0 && v >= 0 && u + v <= 1) first = Math.min(first, a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0]));
+      }
+      if (first < end + (share > 0.8 ? 0.42 : 0.2)) wrong.push(`${z} ${share}: ${(first - end).toFixed(2)}`);
+    }
+    assert.deepEqual(wrong, [], id);
+  }
+});

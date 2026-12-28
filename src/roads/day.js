@@ -62,7 +62,8 @@ export function placeOf(road, long, x, z) {
 }
 
 // 1: as fast as on an empty road, 2: a way takes twice as long. weight: see weightOf(). place: see placeOf()
-export const slowness = (minute, weight, place = 1) => 1 + extra(minute) * weight * place;
+// more: extra() of this minute, for those who ask for thousands of pieces of road at once
+export const slowness = (minute, weight, place = 1, more = extra(minute)) => 1 + more * weight * place;
 
 // 0 free, 1 slow, 2 jam, 3 bad jam
 export const stepOf = (slow) => (slow < STEPS[0] ? 0 : slow < STEPS[1] ? 1 : slow < STEPS[2] ? 2 : 3);

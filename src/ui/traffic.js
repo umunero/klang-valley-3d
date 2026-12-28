@@ -5,6 +5,7 @@ import { END, EVENING, MORNING, RUSH, START, STEPS, jamMinutes, slowness, stepOf
 import { CRASH, JAM, ONLY_OLD, RoadLayer, crashStep } from '../roads/layer.js';
 import { LISTS, OLD, ROADS } from '../roads/lists.js';
 import { loadRoads } from '../roads/courses.js';
+import { HEAVY } from './mapview.js';
 import { settings } from '../core/settings.js';
 import { el, setText, show, tap } from './dom.js';
 import { icon, setIcon } from './icons.js';
@@ -63,14 +64,18 @@ export class Traffic {
   show(on) {
     if (on === this.on) return;
     this.on = on;
-    this.view.roads = on ? this.layer : null;
+    this.lay();
+    if (on) this.load();
+    else this.layer.rest();
+  }
+
+  // Lays the roads on the map or takes them away. Until they are loaded the map stays as it is.
+  lay() {
+    const roads = this.on && this.layer.near ? this.layer : null;
+    show(this.note, !!roads && this.kind === 'jams');
+    if (roads === this.view.roads) return;
+    this.view.roads = roads;
     this.view.dirty = true;
-    show(this.note, on && this.kind === 'jams');
-    if (!on) {
-      this.layer.rest();
-      return;
-    }
-    this.load();
   }
 
   load() {
@@ -82,6 +87,7 @@ export class Traffic {
       this.playing = !this.view.still && !settings.calm;
       this.minute = this.playing ? FIRST : REST;
       if (!this.on) return;
+      this.lay();
       this.around();
       this.render();
     }).catch((e) => {
@@ -91,10 +97,10 @@ export class Traffic {
     });
   }
 
-  // Shows the part of the valley with most of the roads.
+  // Shows the part of the valley with most of the roads. A slow device goes there at once: on the way it would have to draw the map many times.
   around() {
-    const [x0, z0, x1, z1] = AROUND, { w, h, insets: { left, right, top, bottom } } = this.view;
-    this.view.show((x0 + x1) / 2, (z0 + z1) / 2, Math.min((w - left - right - 24) / (x1 - x0), (h - top - bottom - 24) / (z1 - z0)));
+    const [x0, z0, x1, z1] = AROUND, { w, h, cost, insets: { left, right, top, bottom } } = this.view;
+    this.view.show((x0 + x1) / 2, (z0 + z1) / 2, Math.min((w - left - right - 24) / (x1 - x0), (h - top - bottom - 24) / (z1 - z0)), cost < HEAVY);
   }
 
   render() {
@@ -332,9 +338,9 @@ export class Traffic {
     if (!this.on || !this.layer.near || !this.playing || this.kind !== 'jams') return;
     this.minute += (dt / HOUR) * 60;
     if (this.minute >= END) this.minute = START;
-    // The map changes its colours a few times a second, on slow devices less often.
+    // The roads change their colours four times a second, on slow devices twice.
     if ((this.wait -= dt) > 0) return;
-    this.wait = Math.min(1.2, Math.max(0.25, this.view.cost * 0.012));
+    this.wait = this.layer.slow ? 0.5 : 0.25;
     this.showTime();
   }
 }

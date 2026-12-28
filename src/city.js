@@ -472,13 +472,13 @@ const CITY = {
 };
 
 // Other people and cars. They are only loaded if the level has any, see settings.js.
-async function crowded(game, shop) {
+async function crowded(game) {
   const { people, cars } = game.quality, parts = {};
-  const [crowd, traffic] = await Promise.all([people && import('./life/crowd.js'), cars && import('./life/traffic.js')]);
+  const [crowd, traffic, bench] = await Promise.all([people && import('./life/crowd.js'), cars && import('./life/traffic.js'), cars && import('./workshop/cars.js')]);
   if (crowd) parts.passersby = () => new crowd.Passersby(game);
   if (traffic) {
-    const shapes = traffic.carShapes(shop);
-    shapes.catch(() => {}); // seen when they are needed
+    const shop = bench.carShop(), shapes = traffic.carShapes(shop), close = () => shop.close();
+    shapes.then(close, close); // what went wrong is seen when they are needed
     parts.traffic = async () => new traffic.Traffic(game, { shapes: await shapes });
   }
   return parts;
@@ -488,7 +488,7 @@ async function crowded(game, shop) {
 // be using the lesson at this time, and it has to answer at once. Resolves with what is still going on then: the streets.
 async function fillCity(game, { shop, files, lines, from, back, share }) {
   const signs = makeShopArt(), noise = shop.make('noise').then(useNoise), leaves = shop.make('leaves');
-  const trains = lines.then(() => trainShapes(game.network, shop)), others = crowded(game, shop);
+  const trains = lines.then(() => trainShapes(game.network, shop)), others = crowded(game);
   trains.catch(() => {}); // lines tells what is wrong
   others.catch(() => {}); // seen below
   await game.load(files, !back);

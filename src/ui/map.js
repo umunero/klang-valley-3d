@@ -391,6 +391,7 @@ export class MapScreen {
     // The zoom buttons at the right also need room.
     const tools = this.node.classList.contains('kv-map--low') ? 0 : 56;
     this.view.setInsets({ left: side, right: tools, bottom: this.sheet === 'full' && sheet ? Math.round(high * 0.55) : height });
+    this.traffic.layer.covered = sheet && this.sheet === 'full'; // then nobody sees its dots
   }
 
   sheetHeight(state = this.sheet) {
@@ -420,7 +421,10 @@ export class MapScreen {
     this.head.addEventListener('pointermove', (e) => {
       if (from?.id !== e.pointerId) return;
       from.last = e.clientY;
-      from.moved ||= Math.abs(from.y - e.clientY) > 6;
+      if (!from.moved && Math.abs(from.y - e.clientY) > 6) {
+        from.moved = true;
+        this.view.dirty ||= this.traffic.on; // what comes into sight now shows the roads as they are at this time of day, see tint()
+      }
       if (from.moved) this.node.style.setProperty('--sheet', `${reach(e.clientY)}px`);
     });
     const end = (e) => {
