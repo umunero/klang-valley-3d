@@ -90,7 +90,7 @@ export class Start {
           this.why = el('p.kv-start-why'),
           tap(el('button.kv-btn.kv-btn--light.kv-start-go', { type: 'button' }, 'Open the map'), () => this.ui.open('map')),
           this.again = tap(el('button.kv-btn.kv-btn--quiet.kv-start-again', { type: 'button', hidden: true }), () => tryCity())),
-        el('div.kv-start-places', { role: 'group', 'aria-label': 'Where to start' }, this.placesHead = el('h2.kv-head', 'Start at'), this.chipRow = el('div.kv-chips', ...this.chips)),
+        el('div.kv-start-places', { role: 'group', 'aria-labelledby': 'kv-places-title' }, this.placesHead = el('h2.kv-head', { id: 'kv-places-title' }, 'Start at'), this.chipRow = el('div.kv-chips', ...this.chips)),
         el('div.kv-start-keys', el('h2.kv-head', 'Controls'), controlList(this.game.input.touch || this.ui.touch?.on)),
         el('div.kv-start-foot', this.sound, this.test, el('p.kv-credit', 'Map data © OpenStreetMap contributors'),
           el('p.kv-credit', reportLink(), '. Check ', el('a', { href: 'https://myrapid.com.my', target: '_blank', rel: 'noopener' }, 'Rapid KL'), ' before you travel.'))));
