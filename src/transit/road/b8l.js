@@ -423,14 +423,17 @@ function walls(pen) {
   const wall = (s, x0, x1, y0, y1) => { const [a, b] = [y0, y1].map((y) => s * (at(WIDE, y) - 0.045)); pen.look(mat, [[x0, y0, a], [x1, y0, a], [x1, y1, b], [x0, y1, b]], [0, 0, -s]); };
   // holes: [rear end, front end, lower, upper edge], from the rear to the front.
   const row = (s, from, to, low, high, holes) => {
-    let x = from;
+    let x = from, last = null;
+    // The wall is bent. So a post between two panes has joints at the same heights as what lies beside it, or one looks through the slit between them.
+    const post = (x0, x1, y0, y1) => [low, y0, y1, high].slice(1).forEach((y, i) => { const under = [low, y0, y1][i]; if (y - under > 0.02) wall(s, x0, x1, under, y); });
     for (const [a, b, y0, y1] of holes.filter(([a, b]) => a > from && b < to)) {
-      wall(s, x, a, low, high);
+      post(x, a, y0, y1);
+      last = [y0, y1];
       if (y0 > low) wall(s, a, b, low, y0);
       if (y1 < high) wall(s, a, b, y1, high);
       x = b;
     }
-    wall(s, x, to, low, high);
+    if (last) post(x, to, ...last); else wall(s, x, to, low, high);
   };
   const holes = (list, y0, y1) => list.map(([a, b]) => [a + 0.01, b - 0.01, y0 + 0.01, y1 - 0.01]), sorted = (list) => list.sort((p, q) => p[0] - q[0]);
   const left = sorted([...holes(PANES.left, 1.36, 2.2), ...DOORS.flatMap((d) => holes(d.leaves, ...d.glass))]), right = sorted([...holes(PANES.right, 1.36, 2.2), ...holes(HATCH, 1.47, 2.12)]);
@@ -443,6 +446,8 @@ function walls(pen) {
     }
     mat = LINING;
     row(s, -5.93, 5.68, 2.4, 4.14, sorted(holes(ABOVE, 3.2, 4.0)));
+    // The upper floor reaches the walls.
+    pen.look(inside(0x4c5054), [[-5.93, 2.4, s * 1.16], [5.68, 2.4, s * 1.16], [5.68, 2.4, s * (at(WIDE, 2.4) - 0.045)], [-5.93, 2.4, s * (at(WIDE, 2.4) - 0.045)]], [0, 1, 0]);
     // The posts beside the windscreens.
     pen.look(LINING, [[5.92, 3.1, s * 1.1], [5.68, 3.1, s * 1.226], [5.6, 4.14, s * 1.142], [5.78, 4.14, s * 1.06]], [-1, 0, -s]);
     pen.look(LINING, [[5.9, 1.2, s * 1.19], [5.7, 1.2, s * 1.23], [5.7, 2.28, s * 1.23], [5.89, 2.28, s * 1.19]], [-1, 0, -s]);

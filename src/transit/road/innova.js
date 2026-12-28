@@ -104,9 +104,10 @@ function car(pen, lod) {
   walls(pen, skin);
   pen.box(matt(0x2c2d2f), -2.15, -0.84, 0.6, 0.83, -0.75, 0.75, 'Y');
   // The shelf from the dashboard to the windscreen: without it one looks through the bonnet.
-  const shelf = matt(0x26282b), edge = [[1.22, 0.785], [1.32, 0.62], [1.38, 0.35]];
+  const shelf = matt(0x26282b), foot = [-0.7, -0.4, 0, 0.4, 0.7].map((z) => { const { p } = skin.spot('front', z, 1.165); return [p[0] - 0.03, 1.155, p[2]]; });
   pen.look(shelf, [[0.93, 1.1, -0.82], [0.93, 1.1, 0.82], [1.22, 1.155, 0.785], [1.22, 1.155, -0.785]], [0, 1, 0]);
-  pen.look(shelf, [...edge.map(([x, z]) => [x, 1.155, z]), ...[...edge].reverse().map(([x, z]) => [x, 1.155, -z])], [0, 1, 0]);
+  pen.look(shelf, [[1.22, 1.155, -0.785], ...foot, [1.22, 1.155, 0.785]], [0, 1, 0]);
+  for (let i = 1; i < foot.length; i++) { const [a, b] = [foot[i - 1], foot[i]], [c, d] = [b, a].map((p) => { const { p: q } = skin.spot('front', p[2], 1.22); return [q[0] - 0.004, q[1], q[2]]; }); pen.look(shelf, [a, b, c, d], [-1, 0.6, 0]); }
   cabin(pen, { from: -0.84, to: 0.96, half: 0.82, floor: 0.45, dash: [0.93, 1.1], rows: [[0.2, [[0.37, 0.5], [-0.37, 0.5]]], [-0.62, [[0, 1.32]]], [-1.4, [[0, 1.14]]]], rest: 1.14, sits: { x: 0.22, z: 0.37, head: 1.37 }, tone: 0x3a3c3f });
 }
 
@@ -151,6 +152,11 @@ function walls(pen, skin) {
   const across = [-0.585, -0.33, 0, 0.33, 0.585], brow = across.map((z) => on('front', z, 1.575));
   strip(brow, [mirrored(ahead), mirrored(ahead), ahead, ahead, ahead], light);
   strip(brow, across.map((z) => on('front', z, 1.6 - Math.abs(z) * 0.015, 0.003)), light);
+  // The frames of the panes are as thick as the wall: without them one looks past the pillars. middle: of the pane, that is where they look to.
+  const frame = (where, middle, list) => {
+    const m = on(where, ...middle);
+    for (let i = 1; i < list.length; i++) { const [a, b, c, d] = [on(where, ...list[i - 1]), on(where, ...list[i]), on(where, ...list[i], 0.003), on(where, ...list[i - 1], 0.003)]; pen.look(light, [a, b, c, d], m.map((v, k) => v - (a[k] + b[k]) / 2)); }
+  };
   strip([on('rear', -0.545, 1.54), on('rear', 0.545, 1.54)], [mirrored(behind), behind], light);
   const sill = [[-0.63, 1.235], [0.63, 1.235]], board = sill.map(([z, y]) => on('rear', z, y));
   strip(board, sill.map(([z]) => on('rear', z, 0.65)));
@@ -163,6 +169,13 @@ function walls(pen, skin) {
       strip(side(belt), side(belt, 0.003));
     }
     strip(side([[-1.8, 1.275], [-1.8, 0.84]]), end('rear', [[0.63, 1.235], [0.63, 0.65]]));
+    const wing = s < 0 ? 'left' : 'right';
+    frame('front', [0, 1.4], [[0.705 * s, 1.22], [0.68 * s, 1.31], [0.64 * s, 1.42], [0.585 * s, 1.575]]);
+    frame('rear', [0, 1.4], [[0.63 * s, 1.235], [0.632 * s, 1.29], [0.565 * s, 1.5], [0.545 * s, 1.54]]);
+    frame(wing, [0.3, 1.33], [[0.71, 1.16], [0.64, 1.43], [0.47, 1.465], [0.1, 1.522], [-0.16, 1.55], [-0.07, 1.18]]);
+    frame(wing, [-0.62, 1.38], [[-0.228, 1.19], [-0.27, 1.56], [-0.99, 1.56], [-1.1, 1.23]]);
+    frame(wing, [-1.4, 1.4], [[-1.235, 1.26], [-1.055, 1.59], [-1.58, 1.573], [-1.665, 1.507], [-1.785, 1.3], [-1.79, 1.27]]);
+    frame(wing, [0.93, 1.2], [[1.04, 1.17], [0.84, 1.285], [0.87, 1.15]]);
     // The pillars from the front to the rear, then what lies above the windows.
     strip(end('front', [[0.705, 1.22], [0.68, 1.31], [0.64, 1.42], [0.585, 1.575]]), side([[1.04, 1.17], [0.84, 1.29], [0.645, 1.44], [0.47, 1.465]]), light);
     strip(side([[0.87, 1.15], [0.84, 1.285]]), side([[0.71, 1.16], [0.64, 1.43]]), light);
