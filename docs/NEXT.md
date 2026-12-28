@@ -671,8 +671,8 @@ The owner on 28 December 2026: "create a goal on the main docs, all the building
 
 **Steps**
 
-1. **Look at the example** and write down here what makes it look real: walls, windows, roofs, light and shadows, the person. **Not done yet:** the network of the cloud did not allow the address on
-   28 December 2026. It may be the game of Manhattan by bike that [job 10](#10-buildings-like-the-real-ones) names, nobody has checked that.
+1. **Look at the example** and write down here what makes it look real: walls, windows, roofs, light and shadows, the person. The address only leads on to
+   [bikenyc.netlify.app](https://bikenyc.netlify.app/): it is the game of Manhattan by bike that the owner sent before, see [job 10](#10-buildings-like-the-real-ones). **Not done yet.**
 2. **Compare** one street of the game with one there, in the same light and from the same distance: what is missing most?
 3. **Show the owner a plan,** then build it at one place only, with pictures before and after.
 4. **After their yes:** all buildings, then the avatar.
