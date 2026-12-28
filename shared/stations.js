@@ -132,7 +132,8 @@ export const SITES = [
     town: [-30, 1270, 160],
     yellow: [-50, 1236, 60, 4.2],
     // Lot 10, WOLO and Yayasan Selangor, measured in Street View.
-    tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50], [43.6, 1353.7, 2, 35.6], [30.3, 1371.1, 2, 5.2]],
+    // The last two: the block between Pintu C and the street, and the small one before its corner. The satellites saw 2 to 8 m there, no house of four floors.
+    tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50], [43.6, 1353.7, 2, 35.6], [30.3, 1371.1, 2, 5.2], [-97.1, 1333.2, 2, 8.2], [-73.1, 1279.8, 2, 8.2]],
     // The passage between Pintu D and Lot 10, see src/stations/bukitbintang/passage.js. A test compares them.
     floors: [[[25.71, 1205.4], [30.21, 1211.3], [0.28, 1239.18], [-6.66, 1230.09]]],
     // Around the crossing and the entrances, where the map has only bare ground.
