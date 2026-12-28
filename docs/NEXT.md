@@ -19,7 +19,9 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
-| [12. Play without internet](#12-play-without-internet) | a real phone | light | the lesson and the map are built, open: flight mode on a real phone, and the city |
+| [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
+| [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
+| [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 
 ## Who does what
 
@@ -489,7 +491,7 @@ The owner on 27 December 2026: many buildings are outdated or wrong. This is the
 [Singapore](https://sg3d.chazrt.com/) starts from OpenStreetMap like this game. It looks right because many streets are made by hand after photos, the other shophouses have the colours of their
 district, and players can report a mistake with its place.
 
-1. **Better heights: built,** see [below](#the-new-heights-27-december-2026). Open: towers over 100 m without a recorded height need a published one.
+1. **Better heights: built,** see [below](#the-new-heights-27-december-2026), and [27 towers have their published heights](#published-heights-of-towers-27-december-2026).
 2. **A look for each district:** colours, shutters and shopfronts as in Bukit Bintang, Chow Kit, Bangsar and so on, in place of one look for all.
 3. **The streets in front of the stations by hand,** one after the other, see [7b](#7b-one-station-after-the-other).
 4. **A button "Report a mistake"** that says where one stands. Where the report goes, the owner decides: nothing private may become public.
@@ -524,11 +526,51 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
   at its top), `npm run data:heights` puts it into the map, and `npm run data:build` uses the same list.
 - **Checked** on 22,313 buildings with a recorded height, which were not used to find the rule. The average error of all but terrace houses went from 9.8 to 4.7 m, that of flats from 29.5 to 8.6 m. Of the buildings
   that the rule changes, 83 % come closer to the truth and 17 % do not.
-- **Left as they are:** what lies within 130 m of the stations that were built after photos (141 buildings), factories, and what would grow into a track or a bridge (6).
+- **Left as they are:** what was measured or changed by hand at the stations (7 buildings), factories, and what would grow into a track or a bridge (6).
 - **Not exact:** over 100 m the satellites see nothing more. Such towers have 110 to 130 m now, also those that are higher. Low houses beside towers can still be too high. What was built after 2023 is not seen.
 - **Not checked:** how smooth the city is on real devices with it.
 
-**Done when** the owner has looked at it, and the towers around KLCC, Bukit Bintang and Tun Razak Exchange that have no recorded height have their published ones.
+### Published heights of towers, 27 December 2026
+
+"Real tower heights", the owner said. 63 towers have a published height or number of floors now. They stand in `scripts/heights/towers.json`, each with its source, and
+come before the satellites. After a change there run `npm run data:heights`.
+
+- **How exact:** 13 have metres, more than half of them only estimated from the floors by the Skyscraper Center itself. The other 50 have floors only, counted with the
+  heights of the game (offices 4 m, flats 3.1 m, UniKL 3.7 m). Many of these numbers come from property pages, read in search results and not on the page itself.
+- **Nothing found:** Menara Suteradamai, Menara Chan, Menara Maplelee, Bangunan Yayasan Selangor, Menara ALTY, Menara Santa, Wisma Bernama, Plaza GM. They stay approximate.
+- **Left out, because the sources disagree with each other or with the satellites:** Bangunan Getah Asli, Vida Bukit Ceylon, Three28 Tun Razak, Menara M101, Harvard Residence, Menara Technip Energies, V Residence Suites,
+  Wisma UOA Damansara II, Menara MBSB, Wisma YNH, The OOAK, Palas Condominium, Mercu Mustapha Kamal, One Jelatek.
+- **Tower and low part are one outline in the map:** UOB Plaza 1 (37 floors) and Menara Etiqa in Bangsar (38 floors, about 167 m). As one block of that height they would be much too thick. They need a tower drawn by hand.
+- **Not looked up yet:** some 200 more towers with a name, most of them outside the centre, and those without a name.
+
+### Buildings and exits at the stations, 27 December 2026
+
+"Mainly those building around the train station, and also all station need to render correctly", the owner said. Three pictures of each of the 175 stations were
+looked at by day, on the level "medium": from the air, at the first exit and on the first platform. No station has a part missing and the page gave no errors.
+Not looked at: the other exits, the halls, the night, and a real phone.
+
+- **Heights:** where the satellites are less sure (0.2 to 0.35), they are used now if a tower was guessed and they saw something low, or the other way round. On
+  57 buildings with a recorded height the first case is wrong by 12 m instead of 46 m. 115 more buildings got a height, such as the block beside Pudu (75 m, now 22 m).
+- **Exits:** trees leave 16 m free in front of the stairs and doors, not 7 m (Sentul Barat, Taipan, Bangsar). Not at the stations in `SITES`.
+- **Footbridges:** scraps that hung in the air at the stairs are gone, cut steps reach the street, the hole in the bridge at Bukit Dukung is closed: `shared/links.js`.
+- **Platforms of Lembah Subang to Putra Heights:** the floor was so bright that the tiles could not be seen. It is darker now.
+- **Around the approved stations** (28 December 2026, "Correct those heights", the owner said): 141 buildings there got their height, too. Menara Etiqa at Masjid Jamek has 84 m now, not 8 m,
+  ViiA Residences at Abdullah Hukum its published 150 m, and the block opposite Lot 10 has 8 m, not 39 m. What was measured or changed by hand in `shared/stations.js` stays, also
+  The Exchange TRX: the satellites of 2023 saw a building site there. Only heights changed there, no exits. After that, on the word of the owner: the loose footbridges at Masjid Jamek and
+  the trees in front of the stairs of Plaza Rakyat are gone.
+
+Open:
+
+- Masjid Jamek: the footbridge with the glass roof over Jalan Melaka is not built. The loose pieces that the map had there ended in the air and are gone since 28 December 2026.
+- Footbridges near stations do not end in the air any more (28 December 2026, `ENDS` in `shared/links.js`, `tests/ends.test.js`): they come down beside the exit, or reach the wall
+  of the ticket hall, the edge of the platforms or a building. Stumps are gone. Really most lead into the hall. **The halls have no door there yet.** Where the new steps are is our
+  choice, not seen in photos. The approved
+  stations followed on the word of the owner: new steps at Bandar Utama, Cochrane, KLIA T1 and Imbi, and at Pasar Seni the walkway over the river goes down to exit E (one cannot go in
+  there yet). All other ends there meet what their own files build. To be looked at in photos: Bukit Nanas, where a bridge over the street that touched neither the station nor the building was taken away.
+- Who walks straight on where a footbridge bends can fall through the corner (seen at Sultan Ismail).
+- Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
+
+**Done when** the owner has looked at it.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
@@ -581,6 +623,36 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 - **Notices about trains are never kept:** `public/notices.json` always comes from the net, so nobody sees an old one. Without internet none is shown.
 - **Checked** in a hidden Chrome with the finished build and the internet off: the start, a way from Bangsar to Bukit Bintang, the map, "Try the 3D city again", and back with internet.
   `tests/offline.test.js` covers the change from one version to the next.
-- **Not checked:** a real phone, Safari, Firefox, and the time of the first start on a real device.
+- **Tried by the owner** on 28 December 2026: "it works in flight mode on my phone". So the light part is done.
+- **Not checked:** other phones, Safari and Firefox by name, and the time of the first start on a real device.
 
-**Done when** the owner has tried it in flight mode on a real phone: open the game once with internet, wait half a minute after the city is there, close it, switch on flight mode, open it again. Points 2 and 4 wait for a word of the owner.
+**Open:** point 2, the rest of point 3, and point 4. Points 2 and 4 wait for a word of the owner.
+
+## 13. Traffic on the map
+
+The owner on 28 December 2026: "Show roads in-game", "then simulate on the map for the traffic jam". **Built on the same day**, the tab "Traffic" of the map. What is real in it and what is a
+guess stands in [roads.md](roads.md).
+
+Open:
+
+- **A look at it on a real phone**, also at how smooth it is. In the cloud it is, see [how it stays quick](roads.md#how-it-stays-quick).
+- **Accidents:** an official file has the [black spots in council areas](https://archive.data.gov.my/data/dataset/data-lokasi-kerap-kemalangan-blackspot-di-kawasan-pbt/resource/30dccd66-10ac-4195-aad5-d73c002033cb)
+  (2023). The site refuses the cloud, so somebody has to load it in a browser. Then the map could show places in place of whole roads.
+- **Jams:** no open data with the jam times of each road is known. The live positions of the Rapid KL buses on data.gov.my have their speed, too. Whoever collects them for some weeks could replace the
+  guesses. That needs a program that runs all the time: a decision of the owner.
+
+## 14. The camera with an arrow
+
+The owner, 28 December 2026: "let the user open camera take a picture or something then the system guide him where to walk? like a AR? with arrow", and to the plan: "Build the camera arrow".
+
+- **How it works:** `src/ui/camera.js` is the screen, `src/transit/pointing.js` works out where the camera looks and where on the way somebody is, `src/world/streetway.js` asks the finder of
+  the guide (`ways.js`) for the way, with the map files around, without the 3D city. The compass of the phone gives the direction. Without a compass the way they walk does.
+- **The real entrances are not known everywhere.** For most raised stations the data script chose the place of the stairs. There nobody is told a letter: from 45 m on it says that they are
+  close, that they should look for the sign, and that the entrance can be on the other side. Below ground the entrances are those of OpenStreetMap, moved by up to 34 m to a free place. `knows()` in `camera.js` says where the map is right. Real places go into `exits` in `shared/stations.js`.
+- **When something is missing:** no camera, the arrow on a dark ground; no map files, straight to the station, and it says so; a position worse than 100 m or more than 2.5 km to walk, no arrow.
+- **Nothing is kept or sent.** The camera goes off when the page is hidden, at the station and when the screen is closed.
+- **Checked** in a hidden Chrome with a made-up camera, position and compass: 600 m along the streets to Bangsar, on 390 x 780, 320 x 568 and 740 x 360. `tests/pointing.test.js`.
+- **Not checked:** any real phone. The compass of an iPhone was written after its description only.
+
+**Done when** the owner has walked to a station with it, once with an Android phone and once with an iPhone. To look at: does the arrow point the right way when the phone is held upright, and does it
+stay calm? Not begun, and only with a word of the owner: inside a station (choose the sign one stands at, then step by step), and reading a sign from a photo.

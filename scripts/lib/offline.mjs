@@ -6,9 +6,9 @@ import { readFileSync } from 'node:fs';
 
 const ROOT = new URL('../../', import.meta.url);
 const DATA = ['transit.bin', 'places.bin', 'map.webp'];
-const PUBLIC = ['manifest.webmanifest', 'icon-32.png', 'licences.txt'];
+const PUBLIC = ['manifest.webmanifest', 'icon-32.png', 'licences.txt', 'roads.txt'];
 
-// What the page itself names, the letters for English and Malay, and three map files. Not the city.
+// What the page itself names, the letters for English and Malay, three map files and the roads of the tab "Traffic". Not the city.
 export function lightFiles(html, readCss, stamp) {
   const named = [...new Set(html.match(/assets\/[\w.-]+\.(?:js|css)/g))];
   const letters = named.filter((n) => n.endsWith('.css')).flatMap((n) => readCss(n).match(/signika-latin-wght[\w.-]+\.woff2/g) ?? []);

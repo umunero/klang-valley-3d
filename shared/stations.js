@@ -246,7 +246,8 @@ export const SITES = [
     // mall, and the canopies of the bus stops: trx.js builds the plaza, the canopies and the entrances itself.
     hide: [[919.3, 1624.5, 6], [941, 1699.3, 4], [935.9, 1706.9, 4], [947.1, 1677.4, 4]],
     // The Exchange TRX has five floors to the roof garden: 27 m, not the 32 m of the map. Entrance B is low, with a glass band on top (Street View, October 2025): 6.8 m, not 11.5 m.
-    tall: [[827.4, 1662.5, 2, 27.4], [953.6, 1717, 2, 6.8]],
+    // It has two outlines. The satellites of 2023 saw a building site there, so both stay as they are.
+    tall: [[827.4, 1662.5, 2, 27.4], [646, 1666.6, 2, 27.4], [953.6, 1717, 2, 6.8]],
   },
   { id: 'trxputrajaya', codes: ['PY23'], exits: { PY23: [{ name: 'A', x: 898.14, z: 1636.35, a: 1.04 }, { name: 'B', x: 939.1, z: 1708.34, a: 2.01 }] } },
   // Cochrane. Its two exits are those of the data: B is 4 m from the node "Pintu B" of OpenStreetMap (25 December 2026), A lies where
@@ -288,13 +289,21 @@ export const SITES = [
     // ("GIM KUAT", "CAFE LORONG"). It has none: the file builds the real one. [x, z, radius] round the middle of its corners.
     hide: [[-1752.2, 937.8, 3]],
     // The six ways down to the Kelana Jaya Line. A to D stand where the game had them, E (the main entrance) where OpenStreetMap has it. F (below the big canopy on
-    // the south side) stands 4 m from its point, so that the stairs of the footbridge there do not come down into it. Their looks: src/stations/masjidjamek/entrances.js. Which letter is on which real door is not known.
+    // the south side) stands 4 m from its point: the stairs of a footbridge came down there (`drop`). Their looks: src/stations/masjidjamek/entrances.js. Which letter is on which real door is not known.
     exits: {
       KJ13: [
         { name: 'A', x: -1629.26, z: 880.89, a: 2.39 }, { name: 'B', x: -1659.97, z: 917.94, a: 2.41 }, { name: 'C', x: -1680.05, z: 865.62, a: 4.69 },
         { name: 'D', x: -1703.3, z: 940.41, a: 4.07 }, { name: 'E', x: -1689.2, z: 905.0, a: 2.44 }, { name: 'F', x: -1681.7, z: 972.85, a: 4.01 },
       ],
     },
+    // What the map has left of the real footbridges: pieces of a way through the raised station, right below the floor of its hall, a loop over entrance B and
+    // the upper half of a flight of steps. The station of the game has its own hall and stairs there, so all of them ended in the air (28 December 2026).
+    drop: [
+      [-1687.7, 927.9, -1685.2, 930.9], [-1675.6, 936.4, -1678.4, 938.8], [-1681.8, 934.8, -1677, 930.7], [-1677, 930.7, -1676.6, 930.3], [-1673.5, 944.6, -1671, 947.5],
+      [-1663.6, 956.1, -1672.2, 963.4], [-1672.2, 963.4, -1673.1, 964.1], [-1673.1, 964.1, -1679.4, 969.3], [-1662.9, 909.8, -1654.9, 918.8],
+      [-1701, 908, -1698.4, 905.8], [-1698.4, 905.8, -1698.1, 905.5],
+    ],
+    columns: [[[-1657.9, 921.4]], [[-1677.4, 940.1]]], // these two held nothing else
   },
   {
     // Imbi: the monorail station over Jalan Imbi, and Berjaya Times Square. See docs/places/imbi.md.

@@ -1,4 +1,4 @@
-// Puts the heights that satellites saw (scripts/heights/heights.bin) into the finished map. Changes only the heights and looks of buildings:
+// Puts the heights that satellites saw (scripts/heights/heights.bin) and the published ones (scripts/heights/towers.json) into the finished map. Changes only the heights and looks of buildings:
 // public/data/t/ and public/data/skyline.bin. Streets, stations and outlines stay. Running it twice changes nothing more.
 //   npm run data:heights
 //   npm run data:heights -- --list=buildings.jsonl     writes all buildings for scripts/heights/measure.py, changes nothing
@@ -13,7 +13,7 @@ import { SITES } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Network } from '../src/transit/network.js';
 import { decode } from '../src/world/tile.js';
-import { packList, readHeights, seenAs } from './lib/heights.mjs';
+import { packList, readHeights } from './lib/heights.mjs';
 import { Buckets, bounds, centroid, inRing, ringArea } from './lib/shapes.mjs';
 import { skylineOf } from './lib/skyline.mjs';
 
@@ -111,34 +111,42 @@ function besideDecks(b, wish) {
   return h;
 }
 
-// Around the stations that were built after photos everything was looked at and approved. There nothing changes.
-const APPROVED = 130; // metres
-const seen = SITES.map(({ codes }) => network.stations.find((st) => codes.some((c) => Object.values(st.codes).includes(c)))).filter(Boolean);
-const approved = (ring) => seen.some((st) => {
+// Around the stations that were built after photos some buildings were measured there or changed by hand (shared/stations.js). Those keep what they have.
+// The others get their height like everywhere since 28 December 2026, the owner said so.
+const byHand = SITES.flatMap((s) => [...(s.tall ?? []), ...(s.style ?? []), ...(s.hide ?? [])]), corners = SITES.flatMap((s) => s.corners ?? []), ways = SITES.flatMap((s) => s.through ?? []);
+const settled = ([ring], h) => {
+  let x = 0, z = 0;
   for (let i = 0; i < ring.length; i += 2) {
-    const dx = ring[i] - st.x, dz = ring[i + 1] - st.z, u = Math.max(-st.platform / 2, Math.min(st.platform / 2, dx * st.tx + dz * st.tz));
-    if (Math.hypot(dx - st.tx * u, dz - st.tz * u) < APPROVED) return true;
+    x += (ring[i] * 2) / ring.length;
+    z += (ring[i + 1] * 2) / ring.length;
+    if (corners.some(([[px, pz]]) => Math.hypot(ring[i] - px, ring[i + 1] - pz) < 0.2)) return true;
   }
-  return false;
-});
+  if (byHand.some(([px, pz, r]) => Math.hypot(px - x, pz - z) < r)) return true;
+  // A way on foot leads through it: its roof has to stay over that way.
+  return ways.some(([ax, az, bx, bz, , , roof]) => [0, 0.25, 0.5, 0.75, 1].some((k) => {
+    const px = ax + (bx - ax) * k, pz = az + (bz - az) * k;
+    return inRing(ring, px, pz) && terrain.at(px, pz) + h < roof + 1;
+  }));
+};
 
 // ---------- the new heights ----------
 
-const heights = readHeights(), count = { changed: 0, higher: 0, lower: 0, approved: 0, held: 0 }, all = [];
+const heights = readHeights(), count = { changed: 0, higher: 0, lower: 0, settled: 0, held: 0 }, all = [];
 for (const file of files) {
   let touched = false;
   for (const t of file.tiles) {
     let same = true;
     for (const b of buildingsOf(t)) {
-      const wish = b.min ? 0 : heights.at(b.cx, b.cz);
-      if (wish) {
-        if (approved(b.rings[0])) count.approved++;
+      const right = b.min ? null : heights.look(b.kind, b.cx, b.cz);
+      if (right) {
+        if (settled(b.rings, right.h)) count.settled++;
         else {
-          const right = seenAs(b.kind, wish), h = besideDecks(b, right.h);
+          const h = besideDecks(b, right.h);
           if (h !== right.h) count.held++;
           const kind = h === right.h ? right.kind : b.kind, code = STYLE[kind] + (b.pitched && kind === 'house' ? PITCHED : 0), high = Math.round(h * 10);
           if (t.data.b[b.at] !== code || t.data.b[b.at + 1] !== high) {
             count.changed++;
+            if (options.show) console.log([b.cx.toFixed(1), b.cz.toFixed(1), b.kind, b.h, kind, h.toFixed(1), Math.abs(ringArea(b.rings[0])).toFixed(0)].join(' '));
             count[h > b.h ? 'higher' : 'lower']++;
             t.data.b[b.at] = code;
             t.data.b[b.at + 1] = high;
@@ -153,7 +161,7 @@ for (const file of files) {
     t.bytes = gzipSync(JSON.stringify(t.data), { level: 7 });
     touched = true;
   }
-  if (touched) writeFileSync(new URL(`t/${file.name}`, OUT), joinTiles(file.tiles));
+  if (touched && !options.show) writeFileSync(new URL(`t/${file.name}`, OUT), joinTiles(file.tiles));
 }
-if (count.changed) writeFileSync(new URL('skyline.bin', OUT), gzipSync(JSON.stringify(skylineOf(all)), { level: 9 }));
-console.log(`${heights.size} heights in the list, ${count.changed} buildings changed (${count.higher} higher, ${count.lower} lower), ${count.held} held by a track or a bridge, ${count.approved} beside approved stations left as they are.`);
+if (count.changed && !options.show) writeFileSync(new URL('skyline.bin', OUT), gzipSync(JSON.stringify(skylineOf(all)), { level: 9 }));
+console.log(`${heights.size} heights and ${heights.towers.length} published towers in the lists, ${count.changed} buildings changed (${count.higher} higher, ${count.lower} lower), ${count.held} held by a track or a bridge, ${count.settled} at stations stay as they were set by hand.`);

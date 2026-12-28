@@ -10,6 +10,11 @@ above the other, one red wall goes from the lower one up to the hall, and one wa
 walked through it on 26 December 2026 and said that it was still wrong. Two things were found and mended: Pintu D ("Pintu D is right") and the place between it and Lot 10
 ("Distance is right"). **Then the owner said: "mrt station is good".** It is in `main` since 27 December 2026 ([pull request 69](https://github.com/umunero/klang-valley-3d/pull/69)).
 
+**New: roads with jams and accidents on the map** (28 December 2026, "show roads in-game", "then simulate on the map for the traffic jam"). The map has a fourth tab, "Traffic". **Jams** lets a
+working day pass on 22 roads, simulated and marked as such: free in the night, redder and slower in the morning and in the evening. **Accidents** shows 38 roads and places that lists of the police and
+others name. The city itself still has no cars. What is real and what is a guess: [roads.md](roads.md). On the same day the owner found that it was not quick enough ("got issue, need check
+performance"): since then the tab asks for about half the work of a phone, see [how it stays quick](roads.md#how-it-stays-quick).
+
 **New: fifteen open issues at once** (27 December 2026, "fix all issue"): six entrances at Masjid Jamek, the newer kind of train on the Kelana Jaya Line and KLIA Transit, the avatar from near,
 the long buildings at Miharja and Pandan Jaya, a hall of 95 m at Abdullah Hukum, the front of Berjaya Times Square and LaLaport, traffic lights and moving water at Bukit Bintang, no made-up
 shops at towers, a check for all stations, quicker tests and more. In `main` since 28 December 2026 ([pull request 86](https://github.com/umunero/klang-valley-3d/pull/86)). What is built and what is open:
@@ -42,10 +47,16 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 
 - **Lesson**: From and To, up to three ways to go, real fares for tokens and cards, ten or so steps to try
   (machine, gates, signs, ride, change, way out). Then the same trip in the 3D city with a guide and tips.
-- **Without internet**: after one visit the lesson, the ways and the map still start, the 3D city does not. Tried in a hidden Chrome only, not on a real phone, see job 12 in
+- **Without internet**: after one visit the lesson, the ways and the map still start, the 3D city does not. The owner tried it in flight mode on a phone on 28 December 2026: it works. See job 12 in
   [NEXT.md](NEXT.md#12-play-without-internet).
 - **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
+- **Calm screen on phones** (28 December 2026, the owner: "too many thing on the screen"): somebody who is led sees only the next step, what there is to do here, in a train the next stop
+  and their own, and the buttons Run and Map. The arrow button in the guidance brings back the rest (small map, next trains, words of the lesson, sound, settings, Stop, View, Jump). It is
+  all in "Calm" at the end of `src/ui/ui.css`. Whole trips were played in a hidden Chrome with 390 × 780, 320 × 568 and 740 × 360, not on a real phone.
+- **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
+  station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
+  job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).
 - **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
   ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
   edges between the map tiles.
@@ -57,6 +68,8 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **No other people and no cars**, so that every device has less to do. The owner decided that on 24 December 2026. Their
   code is still there and tested, but it is not loaded: people in the streets, stations and trains, traffic with traffic
   lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
+- **Traffic on the map**: roads with jams and accidents, with the names and links of those who say so. The jams of a working day are a simulation. It works in the 3D city and in the light version, and also
+  without internet after the first visit. [roads.md](roads.md)
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
   ground-level stations follow the real ones. Timetable, travel times and route planner. One can sit down on the seats.
   At the end of a line the train says so and goes back; the rails end there at a buffer stop.
@@ -104,7 +117,7 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 
 ## How it was checked
 
-- `npm test`: 2,094 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,146 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
@@ -200,6 +213,8 @@ The next steps are in [NEXT.md](NEXT.md).
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
+- **The tab "Traffic"** was tried in hidden Chrome in the cloud only: 320 × 568, 390 × 844, 844 × 390 and 1240 × 900, with taps, mouse and keys, with little movement and without a connection. Its speed was
+  measured there too, with a slowed processor and no graphics chip. Not tried: real phones, Safari, Firefox. The simulated jams were not compared with a real drive.
 - Shops are typical ones, not the real shop of each address, except the names around Bukit Bintang.
 - "Arrive" in the route planner is real time. The day in the city runs 24 times faster.
 - Changes for some weeks, such as closed platforms or fewer trains, are left out.
@@ -207,4 +222,4 @@ The next steps are in [NEXT.md](NEXT.md).
 
 ## Renewing the map
 
-`npm run data:fetch`, then `npm run data:build`. Run `npm test` afterwards, and look at the stations.
+`npm run data:fetch`, then `npm run data:build` and `npm run data:roads`. Run `npm test` afterwards, and look at the stations.

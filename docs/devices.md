@@ -55,6 +55,28 @@ the game opens and draws. Tried with [other-browsers.mjs](../scripts/other-brows
 | --- | --- | --- | --- | --- |
 | 2026-12-27 | Linux in a cloud container | Firefox 162.0, unchanged, on a virtual screen | no errors of the game, every program links, "picture fine" at all four places | the same; neither has the mirrors in station floors, because they cannot make programs in the background here |
 
+## Has the city become heavier?
+
+No, not at the four places of the check. Counted on 28 December 2026 in hidden Chrome in the cloud, after "got issue, need check performance": the version of 25 December (`03e4381`), the day laptops were
+measured, and `main` with the tab "Traffic" (`4be6120`). One picture with its shadows, the mean of eight directions:
+
+| Level | Place | Triangles | now | Drawing calls | now |
+| --- | --- | --- | --- | --- | --- |
+| low | KLCC park | 150,600 | 150,800 | 60 | 60 |
+| low | Bukit Bintang | 128,400 | 126,600 | 64 | 66 |
+| low | Jalan Alor | 124,700 | 121,700 | 64 | 66 |
+| low | Monorail | 146,600 | 137,300 | 84 | 82 |
+| medium | KLCC park | 362,200 | 380,500 | 94 | 99 |
+| medium | Bukit Bintang | 324,000 | 274,500 | 106 | 145 |
+| medium | Jalan Alor | 337,600 | 220,700 | 104 | 107 |
+| medium | Monorail | 416,800 | 325,200 | 124 | 158 |
+
+- **Moving through it** on "low" with a processor slowed down four times, 13 seconds each, once: the page stood still for more than 50 ms 38 times in place of 77 on Jalan Alor, 13 in place of 50 north of KLCC,
+  94 in place of 136 in the monorail.
+- **The start** of the city on the same imitated phone, once each: 6.8 s, before 6.1 s.
+- Not counted: the insides of the stations that were built anew since then. Not measured: a graphics chip, so a real phone.
+- What was slow was the tab "Traffic" of the map: [how it stays quick](roads.md#how-it-stays-quick).
+
 ## The edge of the water
 
 Since 27 December 2026 the walker asks at every step whether there is water in front. Measured on that day, 12:10 to 12:40, with the
