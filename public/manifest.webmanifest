@@ -1,7 +1,7 @@
 {
   "name": "Klang Valley 3D",
   "short_name": "Klang Valley",
-  "description": "Learn to travel with Rapid KL, then walk and ride through the real city.",
+  "description": "See the Klang Valley by public transport: learn a trip, then ride it in 3D.",
   "start_url": "./",
   "scope": "./",
   "display": "fullscreen",

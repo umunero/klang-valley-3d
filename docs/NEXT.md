@@ -18,7 +18,8 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
-| [11. Play without internet](#11-play-without-internet) | a real phone | light | the lesson and the map are built, open: flight mode on a real phone, and the city |
+| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | an idea of the owner for later, not begun |
+| [12. Play without internet](#12-play-without-internet) | a real phone | light | the lesson and the map are built, open: flight mode on a real phone, and the city |
 
 ## Who does what
 
@@ -529,7 +530,22 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
 
 **Done when** the owner has looked at it, and the towers around KLCC, Bukit Bintang and Tun Razak Exchange that have no recorded height have their published ones.
 
-## 11. Play without internet
+[quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
+[art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
+
+## 11. Saved trips with a warning
+
+An idea of the owner, 28 December 2026: "traveller can save their working trip, like Putra Heights to KL Sentral, so next time they open the app, if there is
+maintenance or any issue on the train, they get a pop-up or notification". And: "don't do this now, write it into improvement first". **So wait for the owner's word.**
+
+- **Save a trip:** a button in the lesson and in the route planner, several trips, each with a button to delete it. Kept only on the device, see `save()` in `src/core/settings.js`.
+- **Pop-up when it is opened:** if a notice touches a saved trip. `along()` in `src/ui/notices.js` already finds the notices of a trip. Once for each notice, not at every start.
+- **A notification while it is closed** needs a small server and the permission of the traveller. On an iPhone it also has to be on the home screen. That is a second step,
+  and a decision of the owner.
+
+**Done when** somebody saves Putra Heights to KL Sentral, a notice for the Kelana Jaya Line is put into `public/notices.json`, and the pop-up comes at the next start, also on 320 × 568.
+
+## 12. Play without internet
 
 The owner on 27 December 2026: the game should work offline, if possible with little data. The lesson and the map do now. The city still needs the internet.
 
@@ -563,11 +579,9 @@ The owner on 27 December 2026: the game should work offline, if possible with li
   `src/offline/keep.js` starts it when the game has nothing else to load. Most of the files were loaded for the start anyway; new is the picture of the map, 0.7 MB. After an update only what changed is loaded.
 - **Not in it:** `npm run dev`, the private page on claude.ai, and `?check`, so that nothing disturbs the measuring.
 - **Without internet the map has no sharp streets close by,** only the picture of the whole valley, the lines and the names.
+- **Notices about trains are never kept:** `public/notices.json` always comes from the net, so nobody sees an old one. Without internet none is shown.
 - **Checked** in a hidden Chrome with the finished build and the internet off: the start, a way from Bangsar to Bukit Bintang, the map, "Try the 3D city again", and back with internet.
   `tests/offline.test.js` covers the change from one version to the next.
 - **Not checked:** a real phone, Safari, Firefox, and the time of the first start on a real device.
 
 **Done when** the owner has tried it in flight mode on a real phone: open the game once with internet, wait half a minute after the city is there, close it, switch on flight mode, open it again. Points 2 and 4 wait for a word of the owner.
-
-[quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
-[art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623

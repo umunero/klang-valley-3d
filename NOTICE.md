@@ -5,15 +5,16 @@ authors of this project made themselves. Some parts come from others and keep th
 
 | Part | Licence | Owner |
 | --- | --- | --- |
-| Everything that is not named below: the code, the models, the sounds, the icons, the pictures of the game, the documents | [MIT](LICENSE) | © 2026 KT Yap (umunero) and contributors |
+| Everything that is not named below: the code, the models, the sounds, the icons, the pictures of Klang Valley 3D, the documents | [MIT](LICENSE) | © 2026 KT Yap (umunero) and contributors |
 | The map: all files in `public/data/` | [Open Database License (ODbL) 1.0](https://opendatacommons.org/licenses/odbl/1-0/) | © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), extract by [Geofabrik](https://download.geofabrik.de) |
 | Places, names and outlines from OpenStreetMap in the source files, for example in `src/stations/data/` and `shared/` | ODbL 1.0 | © OpenStreetMap contributors |
 | The heights of many buildings, in `public/data/` and `scripts/heights/heights.bin` | ODbL 1.0 (chosen, CC BY 4.0 is offered, too) | [Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) by Google Research, made from Copernicus Sentinel-2 pictures. Which buildings have a recorded height: [Overture Maps Foundation](https://overturemaps.org), OpenStreetMap contributors |
 | The height of the land, in `public/data/` | public domain, the owners ask to be named | [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/). GMTED2010 and SRTM: courtesy of the U.S. Geological Survey. ETOPO1: U.S. National Oceanic and Atmospheric Administration |
+| The time between trains of three lines in `src/transit/network.js`, and the comparison in `docs/travel-times.md`: read from the timetable file on Malaysia's open data site | the terms of that site | Prasarana, [data.gov.my](https://developer.data.gov.my/realtime-api/gtfs-static) |
 | How a small picture is enlarged, in `src/world/picture.js`: written again after FidelityFX Super Resolution 1 | MIT | © 2021 Advanced Micro Devices, Inc. |
 | three.js, earcut and the font Signika. They are not in this repository: `npm install` fetches them, and they are in the finished site | MIT, ISC, SIL Open Font License 1.1 | their authors |
 
-The full texts for the finished site are in [public/licences.txt](public/licences.txt). Everybody can read them in the game, too: Help, "All licences".
+The full texts for the finished site are in [public/licences.txt](public/licences.txt). Everybody can read them in Klang Valley 3D, too: Help, "All licences".
 
 ## What you have to keep
 
@@ -24,8 +25,8 @@ The full texts for the finished site are in [public/licences.txt](public/licence
 
 ## Names, signs, buildings and works of art
 
-Rapid KL, Prasarana, MRT Corp, Express Rail Link and all other names, logos, signs, buildings and works of art that the game shows belong to their owners. They
-are in the game only because the real city looks like this. The MIT licence gives no right to use them. The game is not made by these companies and not
+Rapid KL, Prasarana, MRT Corp, Express Rail Link and all other names, logos, signs, buildings and works of art that Klang Valley 3D shows belong to their owners. They
+are in it only because the real city looks like this. The MIT licence gives no right to use them. Klang Valley 3D is not made by these companies and not
 connected with them.
 
 The documents name photos, films and maps that were looked at. None of these pictures is in this repository.

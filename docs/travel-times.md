@@ -75,13 +75,40 @@ Chosen targets are marked **target**.
 
 | Line | Game | Published peak |
 |---|---|---|
-| Kelana Jaya | 180 | 3 min (search results for MyRapid's LRT page and Lowyat March 2026) |
+| Kelana Jaya | 240 (242 real) | **4 min, official file**; 3 min in search results for MyRapid's LRT page and Lowyat March 2026 |
 | Ampang, Sri Petaling | 360 each, 180 on the shared track | 6 and 3 min, WIKI-AGSP |
 | Shah Alam | 480 (483 real) | 8 min, NST-SA |
-| Kajang | 240 (241) | 4 min T36, 6 min MRT-F |
+| Kajang | 360 (366) | **6 min, official file** and MRT-F; 4 min T36 |
 | Putrajaya | 300 (297) | 5 min, KLIA2-PY and MRT-F |
 | KLIA Transit | 900 (930) | 15 min, ERL |
-| KL Monorail | 360 (368) | 5 to 7 min, MONO and MONO-2 |
+| KL Monorail | 420 (421) | **7 min, official file**; 5 to 7 min, MONO and MONO-2 |
+
+## The official timetable file (GTFS)
+
+Read on 28 December 2026: `https://api.data.gov.my/gtfs-static/prasarana?category=rapid-rail-kl`, described at
+<https://developer.data.gov.my/realtime-api/gtfs-static>. It is the file of Prasarana. It gives a pattern of riding times and the time between trains,
+not the clock time of every train. KLIA Transit is not in it, because Express Rail Link runs that line. All stations of the other seven lines
+are in it, with the same codes as here.
+
+Whole line, weekdays, both ways nearly the same. The riding times were only compared. The time between trains of
+Kelana Jaya, Kajang and KL Monorail was taken from the file on the same day, as the owner decided. Ampang and Sri Petaling stay: they share tracks, and
+it is not clear whether 3 min means each line or both together.
+
+| Line | File (min) | Here (min) | Off | Time between trains at peak, file | Here |
+|---|---|---|---|---|---|
+| Kelana Jaya | 97.8 | 86.0 | -12 % | 4 min | 4 min, before 3 |
+| Ampang | 27.7 | 36.2 | +31 % | 3 min | 6 min |
+| Sri Petaling | 59.9 | 65.0 | +9 % | 3 min | 6 min |
+| Shah Alam | 65.6 | 67.8 | +3 % | 8 min | 8 min |
+| Kajang | 88.1 | 87.9 | 0 % | 6 min | 6 min, before 4 |
+| Putrajaya | 67.9, without stops | 83.9 | see below | 5 min, back 4 min | 5 min |
+| KL Monorail | 25.7 | 24.0 | -7 % | 7 min | 7 min, before 6 |
+
+- **Putrajaya:** the file has no waiting time at the stations in between (0 seconds at 35 of 36). With 32 seconds at each of the 34 stations on the way it would be 86 min.
+  So it does not speak against the 84 min of the other sources.
+- **Kelana Jaya and Ampang** are really open: the file and the press differ, and the file counts only 15 and 18 seconds at a station.
+- **Kajang:** the whole line fits, single legs do not (33 seconds off on average). In the file every leg of this line is a whole number of minutes, so they look rounded.
+- **TA-** above shows nearly the same times as this file. So it is most likely the same source, not a second one.
 
 ## Not modelled
 
