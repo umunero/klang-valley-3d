@@ -12,13 +12,14 @@ import { gokl } from './gokl.js';
 import { higer } from './higer.js';
 import { innova } from './innova.js';
 import { lrtfeeder } from './lrtfeeder.js';
+import { madani } from './madani.js';
 import { persona } from './persona.js';
 import { scania } from './scania.js';
 import { selangor } from './selangor.js';
 import { sks } from './sks.js';
 import { van } from './van.js';
 
-export const MODELS = { higer, foton, dragon, sks, b8l, enviro500, scania, feeder, lrtfeeder, brt, gokl, selangor, van, persona, innova };
+export const MODELS = { higer, foton, dragon, sks, b8l, enviro500, scania, feeder, lrtfeeder, brt, gokl, selangor, van, persona, innova, madani };
 export const MODEL_IDS = Object.keys(MODELS);
 
 // The same as in carshapes.js, for these vehicles.
