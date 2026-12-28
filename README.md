@@ -112,6 +112,8 @@ OpenStreetMap (ODbL). What belongs to whom, and what has to stay with a copy: [N
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, through
   [Geofabrik](https://download.geofabrik.de). The files in `public/data` are made from it and are under the same licence.
+- Heights of buildings that the map does not say: [Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) by Google Research, under the ODbL. `npm run data:heights` puts
+  them into the map.
 - Height of the land: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (SRTM and others).
 - Fares: tables published by [Rapid KL](https://myrapid.com.my/integrated-fare-table) and
   [Express Rail Link](https://www.kliaekspres.com/products-fares/klia-transit).
