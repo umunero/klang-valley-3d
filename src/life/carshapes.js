@@ -911,6 +911,7 @@ const spread = (p) => p.reduce((n, _, i) => (i > 1 ? add(n, cross(sub(p[i - 1], 
 
 // Pieces of a body that share their corners. Where two of them meet at a small angle they look the same way there, so the light runs on
 // from one to the next. Only the right side is made, the left side is its mirror image.
+const wordOf = (sharp, p) => (typeof sharp === 'function' ? sharp(p) : sharp || '');
 class Panels {
   constructor() {
     this.faces = [];
@@ -921,7 +922,7 @@ class Panels {
     this.true = null; // which way the body itself looks at a place on its right side. Then the light on the sides follows that, not their few big pieces, see frameOf().
   }
 
-  // One flat piece, its corners counter-clockwise as seen from outside. sharp: the light does not run on from it to its neighbours. A word: only to those with the same word.
+  // One flat piece, its corners counter-clockwise as seen from outside. sharp: the light does not run on from it to its neighbours. A word: only to those with the same word. A function gives the word of each corner.
   add(mat, pts, uv = null, sharp = false) {
     const real = pts.map((p, i) => Math.hypot(...sub(p, pts[(i + 1) % pts.length])) > 1e-4);
     if (real.includes(false)) [pts, uv] = [pts.filter((_, i) => real[i]), uv?.filter((_, i) => real[i])];
@@ -961,7 +962,7 @@ class Panels {
     for (const f of this.faces) {
       if (f.sharp === true) continue;
       for (const p of f.pts) {
-        const k = spot(p) + (f.sharp || '');
+        const k = spot(p) + wordOf(f.sharp, p);
         if (!this.at.has(k)) this.at.set(k, []);
         this.at.get(k).push(f);
       }
@@ -978,12 +979,12 @@ class Panels {
     return this.ends.get(k);
   }
 
-  // Which way a corner looks. to: only pieces that look nearly there count. word: only pieces with this word, see add(). In the middle of an edge of the
+  // Which way a corner looks. to: only pieces that look nearly there count, but at the end of a step all, see bumpersOf(). word: only pieces with this word, see add(). In the middle of an edge of the
   // ribbon it looks where the ribbon looks there, or one would see a crease.
   way(p, to = null, word = '') {
     const edge = !word && this.between(p);
     if (edge) return unit(mix3(this.way(edge[0], to), this.way(edge[1], to), edge[2]));
-    return unit(this.at.get(spot(p) + word).reduce((n, f) => (!to || dot(f.to, to) > 0.4 ? add(n, f.round ? this.own(p, Math.hypot(...f.n)) : f.n) : n), [0, 0, 0]));
+    return unit(this.at.get(spot(p) + word).reduce((n, f) => (!to || word === 'end' || dot(f.to, to) > 0.4 ? add(n, f.round ? this.own(p, Math.hypot(...f.n)) : f.n) : n), [0, 0, 0]));
   }
 
   // The way the body itself looks at a place on a side, as long as told
@@ -1057,7 +1058,7 @@ class Panels {
   draw(pen) {
     this.meet();
     for (const { mat, pts, uv, to, sharp } of this.faces) {
-      pen.face(mat, pts, pts.map((p) => (sharp === true ? to : this.way(p, to, sharp || ''))), uv ?? (mat === PAINT ? this.marks(pts) : null));
+      pen.face(mat, pts, pts.map((p) => (sharp === true ? to : this.way(p, to, wordOf(sharp, p)))), uv ?? (mat === PAINT ? this.marks(pts) : null));
     }
   }
 }
@@ -1287,13 +1288,15 @@ function panelsOf(parts) {
 //   car and at the wheel. wheel(y): where it ends at the wheel. hole: the air intake or the place of the number plate. lamp: an indicator.
 //   joined: its upper edge is the first or last row of the ribbon and runs on over the joint to the wheel arch. So bend has as many points as both, and one more.
 //   ledge: so far from the middle the bumper is a step below the tailgate: the paint between the last two levels has a light of its own, which runs on along the step.
+//   fade: at its outer end that light runs on into the corner of the bumper, instead of ending there.
 function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arches, joints, body }) {
   const dark = (pts, out) => {
     const real = pts.filter((p, k) => spot(p) !== spot(pts[(k + 1) % pts.length]));
     if (real.length > 2) pen.look(TRIM, real, out);
   };
   const across = (line, out) => line.slice(1).forEach((p, k) => dark([line[k], p, mirror(p), mirror(line[k])], out([line[k][0], line[k][1], 0])));
-  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, ledge, bend, levels }, i) => {
+  const tips = spec.bumpers.map(({ end, wheel: stopAt, hole, lamp, joined, ledge, fade, bend, levels }, i) => {
+    const step = fade ? (p) => (Math.abs(p[2]) < ledge - 0.02 ? 'ledge' : Math.abs(p[2]) < ledge + 0.02 ? 'end' : '') : 'ledge', next = fade && kept(bend)[1 + kept(bend).findIndex((p) => p[1] === ledge)]?.[1];
     const seam = joined && [...rows.at(i ? -1 : 0), ...joints[i], arches[i].at(-1)];
     const edge = bend.map(([x, z]) => [x, z]).sort((p, q) => p[0] - q[0]), points = kept(bend), all = kept(levels);
     const rise = all.map(([h, less, narrow], k) => points.map((point, j) => {
@@ -1310,7 +1313,7 @@ function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arche
       const y0 = rise[r - 1][0][1], y1 = rise[r][0][1], z = points[c][1];
       if (lod < 2 && hole && y0 >= hole.low && y1 <= hole.high && z <= hole.z) return near && hole.deep ? null : hole.mat;
       return lod < 2 && lamp && y1 === lamp.y && z === lamp.z ? BLINK : PAINT;
-    }, (r, c) => r === rise.length - 1 && points[c][1] <= ledge && 'ledge');
+    }, (r, c) => r === rise.length - 1 && (points[c][1] <= ledge || points[c][1] === next) && step);
     if (near && hole?.deep) {
       const n = points.filter((p) => p[1] <= hole.z).length, inside = rise.filter((r) => r[0][1] >= hole.low && r[0][1] <= hole.high).map((r) => r.slice(0, n));
       const deep = inside.map((r) => r.map((p) => add(p, [-end * hole.deep, 0, 0])));
@@ -3551,7 +3554,7 @@ const INSPIRA = {
       levels: [[[0.195, 0.185], 0.05, [0.03, 0.02], 2], [0.215, 0.01, [0.008, 0.004], 0], [0.265, 0.02, [0.012, 0.006], 1], [0.39, 0.012, 0.004, 1], [[0.52, 0.51], 0, 0, 2], [0.7, 0, 0, 2]],
     },
     {
-      end: -1, joined: true, ledge: 0.51, wheel: (y) => at([[0.205, -1.695], [0.35, -1.688], [0.43, -1.67], [0.49, -1.65], [0.535, -1.625]], y), hole: { z: 0.75, low: 0.25, high: 0.345, narrow: 0, mat: TRIM },
+      end: -1, joined: true, ledge: 0.51, fade: true, wheel: (y) => at([[0.205, -1.695], [0.35, -1.688], [0.43, -1.67], [0.49, -1.65], [0.535, -1.625]], y), hole: { z: 0.75, low: 0.25, high: 0.345, narrow: 0, mat: TRIM },
       bend: [[-2.285, 0, 1, 0, 0, 0, 2], [-2.278, 0.25, 1, 0, 0, 0, 0], [-2.245, 0.51, 0.93, 0, 0, 0.15, 1], [-2.2, 0.6, 0.85, 0, 0, 0.3, 2], [-2.13, 0.69, 0.65, 0, 0, 0.6, 0], [-2.05, 0.75, 0.4, 0, 0, 0.8, 1], [-1.96, 0.79, 0.25, 0, 0, 0.9, 0], [-1.88, 0.815, 0.12, 0, 0, 1, 0], [-1.8, 0.832, 0.05, 0, 0, 1, 1], [-1.72, 0.846, 0, 0, 0, 1, 0], [-1.625, 0.858, 0, 0, 0, 1, 2]],
       levels: [[[0.25, 0.205], 0.06, [0.04, 0.025], 2], [[0.345, 0.34], 0.015, [0.01, 0.006], 1], [[0.55, 0.47], 0, 0, 2], [0.9, 0, 0, 2]],
     },
