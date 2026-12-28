@@ -57,7 +57,7 @@ export default {
   shell: { roof: roof('shed', { post: WHITE, truss: WHITE, rod: STEEL, sheet: 0xe9eef0, under: 0xf4f6f7, edge: RASP, round: true, tree: true, glass: 0.5, bars: 0xdfe3e5, lit: 0.45 }) },
 
   platform: {
-    floor: 0xd3d6d8, edge: 0xbfc3c5, line: 0xf0b90b,
+    floor: 0xb2b6b9, edge: 0xa9adb0, line: 0xf0b90b,
 
     // A low white wall with a glass fence on it and a steel rail on top.
     *back({ b, g, plain }, { wide }) {
@@ -72,6 +72,6 @@ export default {
     stands: stands({ bench: { kind: 'shell', seat: 0xb9bfc3, frame: 0x6c7378 }, board: { frame: 0x6c7378 }, bin: { body: 0xb9bfc3 } }),
 
     // Grey diamonds in the floor, each with a pale one inside.
-    more: diamonds({ color: 0xaab0b5, inner: 0xeceeef, long: 1.5, wide: 0.95 }),
+    more: diamonds({ color: 0x858b90, inner: 0xc9cdd0, long: 1.5, wide: 0.95 }),
   },
 };

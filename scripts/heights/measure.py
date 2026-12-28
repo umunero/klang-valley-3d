@@ -153,8 +153,13 @@ def look(lines):
 def rule(kind, guess, area, seen, x, z, listed):
     """The height of a building in metres, or None when the guess of the game is as good. listed: it got its height here already."""
     p25, middle, p75, sure = seen
-    if sure < 0.35 or kind in ('canopy', 'factory'):  # no building there in 2023; the guess for factories is better
+    if sure < 0.2 or kind in ('canopy', 'factory'):  # no building there in 2023; the guess for factories is better
         return None
+    if sure < 0.35:  # not sure. But where a tower was guessed, a tower would have been seen, and the other way round
+        if guess >= 25 and middle < 20 and p75 < 30:
+            return p75
+        if p25 < 40 or area < 200 or kind in ('house', 'parking'):
+            return None
     if middle >= 95:  # higher than the satellites can tell. Such towers have 110 to 130 m, unless they were guessed higher
         return max(guess, 110 + (abs(x * 7 + z * 13) % 20)) if area >= 200 and kind != 'parking' else None
     if middle < 13:

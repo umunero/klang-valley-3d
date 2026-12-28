@@ -40,3 +40,13 @@ test('a footbridge is open above its solid sides', () => {
   assert.ok(open > 40, 'thin posts hold the roof');
   assert.ok(wide < 0.5, `nothing wider than a post between the sides and the roof, but ${wide.toFixed(2)} m`);
 });
+
+test('no scrap of a footbridge stands at the stairs of a station, and cut steps reach the street', () => {
+  const ways = (x, z) => tileOf(Math.floor(x / 1000), Math.floor(z / 1000)).roads.filter((e) => e.cls >= 7).map((e) => ({ ...e, x: e.pts[0] + Math.floor(x / 1000) * 1000, z: e.pts[1] + Math.floor(z / 1000) * 1000 })).filter((e) => Math.hypot(e.x - x, e.z - z) < 0.3);
+  const inAir = (x, z) => ways(x, z).filter((e) => e.lift);
+  for (const [x, z] of [[1408.8, -749.5], [2648.3, -1001.5], [2648.4, -1011.1], [-1744.4, -1712.4], [-30095.4, 15722.6], [-1389.6, 2066.6]]) assert.deepEqual(inAir(x, z), [], `${x}, ${z}`);
+  for (const [x, z, end] of [[-13082.7, 938.3, 0], [-15483.8, -2090.5, -1], [-9222.7, -5538.1, 0]]) assert.ok(ways(x, z).some((e) => e.lift?.at(end) === 0), `${x}, ${z}`);
+  assert.ok(ways(-29998.6, 16884.3).every((e) => !e.lift), 'Klang Jaya: a path, not a bridge');
+  const [long] = ways(6614.6, 14482.9).filter((e) => e.lift?.at(-1) > 5);
+  assert.ok(Math.hypot(long.pts.at(-2) + 6000 - 6626.4, long.pts.at(-1) + 14000 - 14509.7) < 0.3, 'the bridge at Bukit Dukung has no hole');
+});
