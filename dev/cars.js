@@ -2,7 +2,7 @@
 // Every export shows one model or a line of them. The game does not use this file.
 
 import { CAR_GLSL, MODELS, Pen, carPaint, colorFor } from '../src/life/carshapes.js';
-import { carLight } from '../src/life/carshine.js';
+import { CAR_TOP, carLight } from '../src/life/carshine.js';
 
 // The studio has no numbers per car, so the lamps simply go on at night.
 // It does not know the colour of a car any more either, so all paint is metallic here. fleet.html shows it as in the city.
@@ -25,8 +25,8 @@ function show(id, cars, lod = 0) {
   return {
     id: `cars-${id}`,
     paint: STUDIO,
-    paintTop: CAR_GLSL,
-    paintLight: carLight('at'),
+    paintTop: CAR_TOP + CAR_GLSL,
+    paintLight: carLight('at', 'vec2(1.0, 0.0)', 'vec3(0.0)'),
     near(b, { glass }) {
       const pen = new Pen(b, glass);
       for (const [model, color, x, z, turn = 0] of cars) {
