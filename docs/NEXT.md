@@ -564,9 +564,10 @@ Not looked at: the other exits, the halls, the night, and a real phone.
 Open:
 
 - Masjid Jamek: the footbridge with the glass roof over Jalan Melaka is not built. The loose pieces that the map had there ended in the air and are gone since 28 December 2026.
-- Footbridges at Bangsar, both Titiwangsa, Sultan Ismail, Ara Damansara and Kampung Batu do not end in the air any more (28 December 2026, `ENDS` in `shared/links.js`): they come down
-  beside the exit or reach the wall of the ticket hall. Really they lead into the hall. **The halls have no door there yet.** At about 80 other stations footbridges within 200 m have loose ends, too;
-  how many of them end at a building, which is right, was not looked at.
+- Footbridges near stations do not end in the air any more (28 December 2026, `ENDS` in `shared/links.js`, `tests/ends.test.js`): they come down beside the exit, or reach the wall
+  of the ticket hall, the edge of the platforms or a building. Stumps are gone. Really most lead into the hall. **The halls have no door there yet.** Where the new steps are is our
+  choice, not seen in photos. Not touched, as the owner has approved them: 17 loose ends at Bandar Utama, Cochrane, Pasar Seni, Abdullah Hukum, KLIA T1, Hang Tuah, Imbi and Bukit
+  Bintang (KL Monorail). To be looked at in photos: Bukit Nanas, where a bridge over the street that touched neither the station nor the building was taken away.
 - Who walks straight on where a footbridge bends can fall through the corner (seen at Sultan Ismail).
 - Within 600 m of a station 24 buildings look over 55 m high in the satellite pictures and are lower than 27 m, because OpenStreetMap says so. Most are the lower part of the tower beside them; a photo
   would tell which are not.
