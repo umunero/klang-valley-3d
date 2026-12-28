@@ -6,7 +6,7 @@ Add a line for every device you try, newest first. How to do it: [job 1](NEXT.md
 
 ## Real devices
 
-Only the first five lines are from the city of today, without other people and cars. The other devices still had them to show, so
+Only the first six lines are from the city of today, without other people and cars. The other devices still had them to show, so
 they have less to do now: see [below](#without-people-and-cars).
 
 **Lines with a star are older than one more repair and have to be measured again.** Until then trees and street lamps close to
@@ -14,6 +14,7 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 
 | Date | Device | Browser | Pictures a second | Even | Level | Errors |
 | --- | --- | --- | --- | --- | --- | --- |
+| 2026-12-28 | Surface Pro 7+ on its own screen, window of 1368 × 777 at 2, the published page, one run | Chrome 159 | 59 to 60 (monorail 58) | 99 to 100 % (monorail 97 %) | medium | none |
 | 2026-12-25 | Surface Pro 7+, Intel i5-1135G7 with Iris Xe, on its charger, battery full, window of 1366 × 768, three runs | Chrome 159, hidden | 59 to 60 (monorail 57 to 58) | 97 to 98 % (monorail 94 to 96 %) | medium, chosen by the game | none |
 | 2026-12-25 | The same Surface, window of 1920 × 1080, three runs | Chrome 159, hidden | 59 (monorail 52 to 59) | 95 to 99 % (monorail 86 to 99 %) | medium, chosen by the game | none |
 | 2026-12-25 | Mac with M5 chip, window of 1366 × 808 at 2, while other work ran on the same Mac | Safari 27.3 | 57 to 58 (monorail 56) | 98 % (monorail 97 %) | medium, chosen by the game | none |
@@ -29,6 +30,10 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 | 2026-12-24 * | The same iPhone, first visit | Safari 27.3 | 60 (park 30, Bukit Bintang 53) | 97 % (Bukit Bintang 88 %) | low, chosen by the game | none |
 | 2026-12-24 * | Phone Xiaomi 21061110AG (Dimensity 1100, Mali-G77, 8 GB), Android 13 | Chrome 159 | 61 at every place | 100 % | low, chosen by the game | none |
 | 2026-12-24 * | The same phone, level chosen by hand | Chrome 159 | 59 | 97 % | medium | black sky (mended since then, but not tried again on this phone) |
+
+**The Surface on 28 December 2026** was ready after 5.2 s and had all details after 14.7 s: code 1.5 s, test of the chip 1.7 s, streets 4.7 s, programs 5.0 s, first picture 5.2 s. On
+25 December its start took 9.1 s. It keeps its 60 pictures a second with the least sharp picture there is (0.58 dots for one dot of the page, at the end of the check). Whether "low" with a sharper
+picture looks better there, nobody has tried yet.
 
 No tablet and no weak phone yet. The laptop was measured all day: in the afternoon it had 52 to 55 pictures a second and only 28 to
 36 on the monorail, in the evening 56 to 59 (see [At a new place](#at-a-new-place)), and without people and cars up to 60.

@@ -126,7 +126,7 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - `npm run check:stations` looks over all 175 stations for faults that pictures miss, see [its page](../scripts/stations/README.md).
 - **The new order of the start** (28 December 2026): 177 pictures of ten stations before and after, "medium" by day and at night and "lowest", are the same but for faint dots at the horizon. Also looked at:
   a jump into Masjid Jamek right after a first visit began, the inside of a monorail train by day and at night, "Check this device", and both finished builds opened like a visitor
-  does. How long the start takes was measured only in the cloud, not on a real device. See [handover/city-file.md](handover/city-file.md).
+  does. On the Surface the start takes 5.2 s now, on 25 December it took 9.1 s. See [handover/city-file.md](handover/city-file.md).
 - **The fifteen issues, joined:** all tests pass and the build is good. What changed was looked at in pictures from the cloud, before and after, by day and at night, with "medium" and "lowest": stations, streets,
   trains, avatar. The built game was played with a file of a station cut off on purpose: that station gets the look of its line. The check of all stations finds the same as before.
   The MRT station Bukit Bintang, which the owner approved, looks the same inside as before (18 pictures).
