@@ -87,7 +87,7 @@ export class Guide {
     if (stepping) return;
     if (at.car) this.drove = true;
     else if (!this.game.busy) {
-      // They may be anywhere after a drive, so start afresh from there.
+      // They may be anywhere after a drive or a jump, so start afresh from there.
       if (this.drove && !at.ride) this.again(at);
       this.drove = false;
       this.follow(at);
@@ -253,6 +253,12 @@ export class Guide {
     const { kind, part, station, from, to } = this.leg, goal = station ?? to?.station;
     if (part === 'out' || !at.passage) return false;
     return this.joined(at, goal) || (kind === 'wait' ? at.passage.joins(goal, goal) : kind === 'change' && at.passage.joins(from.station, goal));
+  }
+
+  // They were brought to another place at once, see places.js. watch() does not see that when another entrance is next from there.
+  moved() {
+    this.drove = true;
+    this.cool = 0;
   }
 
   // A new route when they walk further and further away from where they should go.
