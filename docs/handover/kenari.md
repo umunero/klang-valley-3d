@@ -44,7 +44,7 @@ edge.
 
 ## Guessed
 
-- **How far the tailgate opens:** 86 degrees, and that the spoiler belongs to the roof.
+- **How far the tailgate opens:** 86 degrees, that the spoiler belongs to the roof, and that its slanted lower side is black. From behind one sees mostly that side.
 - **The lamps:** the drawing has only their outlines. Which part of the tail lamp is amber or clear, that the lamps in the rear bumper are red, and that the front indicators sit in the hollows of the bumper.
 - **What is black:** the bands on the bumpers, the strips on the doors and the grille are thick lines in the drawing.
 - **The wheels:** the drawing has plain circles. Six spokes are made up.

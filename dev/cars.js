@@ -86,6 +86,9 @@ export const inspira2 = one('inspira', 0x7d1a24, 2);
 export const kenari = one('kenari', 0xaab0b3);
 export const kenari1 = one('kenari', 0xaab0b3, 1);
 export const kenari2 = one('kenari', 0xaab0b3, 2);
+export const neo = one('neo', 0x9c1f22);
+export const neo1 = one('neo', 0x9c1f22, 1);
+export const neo2 = one('neo', 0x9c1f22, 2);
 export const axia1 = one('axia', 0xaab0b3, 1);
 export const axia2 = one('axia', 0xaab0b3, 2);
 

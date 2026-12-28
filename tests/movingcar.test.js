@@ -23,7 +23,7 @@ const pose = (more) => ({ ...restPose(), ...more });
 const close = (a, b, far, what) => assert.ok(Math.abs(a - b) <= far, `${what}: ${a.toFixed(3)} and ${b.toFixed(3)}`);
 
 test('the real cars have moving parts, the others do not', () => {
-  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia', 'viva', 'savvy', 'gen2', 'waja', 'inspira', 'kenari']) assert.ok(IDS.includes(id), id);
+  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia', 'viva', 'savvy', 'gen2', 'waja', 'inspira', 'kenari', 'neo']) assert.ok(IDS.includes(id), id);
   assert.ok(!canMove('hatch') && !canMove('bus') && !canMove('nothing'));
 });
 
@@ -38,7 +38,9 @@ test('a moving car stays light, and every part has something to show', () => {
       assert.ok(place(layer, i).every(Number.isFinite), `${id}: a broken place`);
       seen.add(b);
     }
-    for (let b = 0; b < BONES; b++) assert.ok(seen.has(b), `${id}: nothing belongs to part ${b}`);
+    // A car with three doors has none at the back, and their windows are fixed.
+    const none = shapes[id].joints.doors.length < 2 ? [2, 3].flatMap((i) => [BONE.door + i, BONE.glass + i]) : [];
+    for (let b = 0; b < BONES; b++) assert.equal(seen.has(b), !none.includes(b), `${id}: part ${b}`);
   }
 });
 
@@ -57,7 +59,7 @@ test('left and right are alike', () => {
 });
 
 test('doors open outwards and turn around their front edge', () => {
-  for (const id of IDS) for (let i = 0; i < 4; i++) {
+  for (const id of IDS) for (let i = 0; i < shapes[id].joints.doors.length * 2; i++) {
     const s = i % 2 ? -1 : 1, open = [0, 0, 0, 0];
     open[i] = 1;
     const mine = (b) => b === BONE.door + i, shut = points(shapes[id], 'solid', bonesOf(shapes[id].joints, restPose()), mine), wide = points(shapes[id], 'solid', bonesOf(shapes[id].joints, pose({ doors: open })), mine);
@@ -69,7 +71,7 @@ test('doors open outwards and turn around their front edge', () => {
 });
 
 test('windows go down into the door and stay inside it', () => {
-  for (const id of IDS) for (let i = 0; i < 4; i++) {
+  for (const id of IDS) for (let i = 0; i < shapes[id].joints.doors.length * 2; i++) {
     const { joints } = shapes[id], low = [0, 0, 0, 0], mine = (b) => b === BONE.glass + i;
     low[i] = 1;
     const up = points(shapes[id], 'glass', bonesOf(joints, restPose()), mine), down = points(shapes[id], 'glass', bonesOf(joints, pose({ windows: low })), mine);

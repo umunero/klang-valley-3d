@@ -56,7 +56,8 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
   turn(out, BONE.steering * 16, hx, hy, hz, Math.cos(0.42), -Math.sin(0.42), 0, pose.steer * 6);
   if (pose.driver < 0.5) out.fill(0, BONE.driver * 16, BONE.driver * 16 + 15);
 
-  for (let i = 0; i < 4; i++) {
+  // A car with three doors has none at the back: joints.doors and joints.glass then have one entry.
+  for (let i = 0; i < joints.doors.length * 2; i++) {
     const s = i % 2 ? -1 : 1, { x, z } = joints.doors[i >> 1], o = (BONE.door + i) * 16;
     turn(out, o, x, 0, z * s, 0, 1, 0, WIDE[i >> 1] * pose.doors[i] * s);
     // The pane goes down through its slit and stands more upright the deeper it is.

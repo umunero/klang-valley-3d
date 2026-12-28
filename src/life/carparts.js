@@ -101,7 +101,8 @@ function doorways(spec, { on, rim, row }) {
       [...top[0], ...centre, ...backwards(below[0]).slice(1, -1), ...backwards(front)],
       [...top[1], ...backwards(behind).slice(0, -1), ...last, ...backwards(below[1]).slice(1, -1), ...backwards(centre)],
     ].map((ring) => ring.filter((p, i) => Math.hypot(...sub(p, ring.at(i - 1))) > 2e-3)),
-    around: [...rim.slice(begin, rear + 1), ...backwards(behind).slice(0, -1), ...last, ...backwards(below[1]).slice(1), ...backwards(below[0]).slice(1), ...backwards(front).slice(1)]
+    around: (spec.coupe ? [...top[0], ...centre, ...backwards(below[0]).slice(1), ...backwards(front).slice(1)]
+      : [...rim.slice(begin, rear + 1), ...backwards(behind).slice(0, -1), ...last, ...backwards(below[1]).slice(1), ...backwards(below[0]).slice(1), ...backwards(front).slice(1)])
       .filter((p, i, ring) => Math.hypot(...sub(p, ring.at(i - 1))) > 2e-3),
   };
 }
@@ -142,7 +143,7 @@ export function movingShape({ id }) {
 
   // ---- whose piece is it? ----
 
-  const inDoor = (p) => [0, 1].findIndex((i) => inRing(ways.rings[i], p[0], p[1]));
+  const inDoor = (p) => (spec.coupe ? [0] : [0, 1]).findIndex((i) => inRing(ways.rings[i], p[0], p[1]));
   // A piece with four corners need not be flat, so it is looked for across both its diagonals.
   const cells = [bonnet, lid].map(({ cells: list }) => list.flatMap((c) => [c, c.map(mirror)]).flatMap((c) => c.map((_, i) => c.filter((__, k) => k !== i))));
   const base = notes.list.filter((f) => f.what === 'body' || f.mat === GLASS), homes = base.map((f) => {
@@ -162,7 +163,7 @@ export function movingShape({ id }) {
 
   // Behind the upright of the rear door the pane is fixed. barAt: where that is, by the height. A door without one opens its whole window.
   const barAt = (y) => { if (!spec.bar) return -99; const [a, , , d] = spec.bar; return mix(a[0], d[0], (y - a[1]) / (d[1] - a[1])); };
-  const panes = [[], []], glide = (i, pts) => { // how deep a window can go, and the angle at which it stands down there
+  const panes = spec.coupe ? [[]] : [[], []], glide = (i, pts) => { // how deep a window can go, and the angle at which it stands down there
     const low = pts.filter((p) => p[1] < ways.belt(p[0]) + 0.05), high = Math.max(...pts.map((p) => p[1] - ways.belt(p[0]))) + 0.012;
     const slot = [0, middle(low)[1], middle(low)[2]], lean = Math.atan2(slot[2] - Math.min(...pts.map((p) => p[2])), Math.max(...pts.map((p) => p[1])) - slot[1]);
     const free = (d) => pts.every(([x, y]) => y - d > ways.belt(x) - 0.03 || [[-0.012, -0.03], [0.012, -0.03]].every(([a, b]) => inRing(ways.rings[i], x + a, y - d + b)));
@@ -255,7 +256,7 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
   both(BONE.body, SEAT, [[dx, dy - 0.192, dz], [fire, dy - 0.192, dz], [fire, dy, dz], [dx, dy, dz]], [0, 0, 1]);
   both(BONE.body, INSIDE, [[dx + 0.05, ground, dz], [fire, ground, dz], [fire, dy - 0.192, dz], [dx + 0.05, dy - 0.192, dz]], [0, 0, 1]);
 
-  joints.doors = rings.map((ring, i) => {
+  joints.doors = (spec.coupe ? rings.slice(0, 1) : rings).map((ring, i) => {
     const bone = BONE.door + i * 2, line = (i ? centre : front).filter(low), sense = turning(ring);
     ring.forEach((a, k) => {
       const b = ring[(k + 1) % ring.length], way = aside(ring, k).map((v) => v * sense);
@@ -281,7 +282,9 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
     block(bone, GLOSSY, crank[0] + 0.082, crank[0] + 0.1, crank[1] - 0.009, crank[1] + 0.009, z - 0.05, z - 0.028, 1, 'xXyYz');
     const pocket = i ? null : [x0 + length * 0.12, x1 - length * 0.12];
     if (pocket) block(bone, SEAT, pocket[0], pocket[1], ground + 0.05, ground + 0.16, z - 0.035, z, 1, 'xXyYz');
-    return { x: Math.max(...line.map((p) => p[0])), z: Math.min(...line.filter((p) => p[1] > 0.32).map((p) => p[2])) - 0.012 };
+    // They turn a little inside the narrowest place of the front edge, but not so far inside that the widest one would walk away.
+    const across = line.filter((p) => p[1] > 0.32).map((p) => p[2]);
+    return { x: Math.max(...line.map((p) => p[0])), z: Math.max(Math.min(...across) - 0.012, Math.max(...across) - 0.108) };
   });
 
   // The frame around both doors, a rubber seal on its inner edge, and the sill
@@ -298,7 +301,7 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
     }
   });
   // The pillar between the doors
-  const post = [...centre, ways.top[1][0]], [rear, fore] = [-0.034, 0.036].map((dx) => post.map((p) => [p[0] + dx, p[1], p[2] - 0.03]));
+  const post = spec.coupe ? [] : [...centre, ways.top[1][0]], [rear, fore] = [-0.034, 0.036].map((dx) => post.map((p) => [p[0] + dx, p[1], p[2] - 0.03]));
   for (let k = 1; k < post.length; k++) {
     const back = (p) => (low(p) ? [p[0], p[1], Math.min(p[2] - 0.02, wall(p[0]) + 0.004)] : [p[0], p[1], p[2] - 0.03]), [a, b, c, d] = [rear[k - 1], fore[k - 1], fore[k], rear[k]];
     both(BONE.body, PAINT, [a, b, c, d], [0, 0, 1]);
@@ -317,6 +320,12 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
   const tail = cut([...l, [l.at(-1)[0], Math.min(ground, l.at(-1)[1])], [end, ground], [end, belt(end)]].map(([x, y]) => [x, y, 0]), (p) => p[1], high).at(-1);
   if (tail) flat(BONE.body, 0, INSIDE, tail, -1);
   strip(end, l[0][0]);
+  // Without a rear door its lining belongs to the body
+  if (spec.coupe) {
+    const panel = lower(rings[1]);
+    flat(BONE.body, 0, INSIDE, panel, -1);
+    strip(l[0][0], centre[0][0]);
+  }
   const housing = cut(lower(rings[1]), (p) => p[0], step)[0];
   if (housing) { const under = cut(housing, (p) => p[1], high)[0]; if (under) flat(BONE.body, 0, FELT, under); }
 }
