@@ -13,6 +13,9 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
   Names in the code (`game`, `src/game.js`) and older notes keep the word.
 - Notices about real trains, official ones and reports of travellers (28 December 2026): only what the owner approves goes into `public/notices.json`,
   see [docs/notices.md](docs/notices.md). A report is always shown as not confirmed.
+- **The goal for the looks (28 December 2026): all buildings and the avatar look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com).** Another example for
+  stations and trains: [Singapore's MRT in 3D](https://sg-mrt-3d.vercel.app/). Job 15 in
+  [docs/NEXT.md](docs/NEXT.md#15-buildings-and-an-avatar-that-look-real). What others made there is only looked at, never copied.
 - Walk around like in GTA, and ride the LRT, MRT, KL Monorail and KLIA Transit. **No KTM.**
 - As realistic as possible: stations are underground, raised or on the ground as in real life; travel times and fares are the
   real ones, with sources in [docs/how-to-travel.md](docs/how-to-travel.md) and [docs/travel-times.md](docs/travel-times.md).
@@ -53,6 +56,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 - Old phones are supported (the targets are in `vite.config.js`). What they lack is added in `src/core/old.js`.
 - Texts in the game and in the documents: short, simple English.
 - `npm run data:build` writes 31 MB of map files anew. Only when the map itself has to change.
+- Heights of buildings ("keep using the real height", 28 December 2026): first a published height (`scripts/heights/towers.json`, always with its source), then the one that OpenStreetMap knows, and only
+  for all others what satellites measured. How to add one and run the tool: [docs/handover/heights.md](docs/handover/heights.md). A front made by hand is made for the height that the building has now.
 
 ## Checking
 

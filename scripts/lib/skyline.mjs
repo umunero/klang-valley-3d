@@ -1,17 +1,16 @@
-// Tall buildings that stay visible from far away, as simple boxes: the numbers of skyline.bin, eight for each.
-// buildings: [{ rings, area, h, min, kind }]
+// Tall buildings that stay visible from far away, as simple boxes: eight numbers for each, for public/data/skyline.bin.
 
+const TALL = 40, LEAST = 60; // metres, and square metres of ground
 const dm = (v) => Math.round(v * 10);
 
 export function skylineOf(buildings) {
-  const skyline = [];
+  const out = [];
   for (const b of buildings) {
-    if (b.h < 40 || b.area < 60) continue;
+    if (b.h < TALL || b.area < LEAST) continue;
     const r = b.rings[0];
     let best = [Infinity];
     for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
-      const a = Math.atan2(r[i + 1] - r[j + 1], r[i] - r[j]);
-      const c = Math.cos(a), s = Math.sin(a);
+      const a = Math.atan2(r[i + 1] - r[j + 1], r[i] - r[j]), c = Math.cos(a), s = Math.sin(a);
       let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
       for (let k = 0; k < r.length; k += 2) {
         const u = r[k] * c + r[k + 1] * s, v = -r[k] * s + r[k + 1] * c;
@@ -22,7 +21,7 @@ export function skylineOf(buildings) {
     }
     const [box, w, d, a, x, z] = best;
     const fill = Math.sqrt(Math.min(1, b.area / box)); // slimmer than the box when the shape is not a plain block
-    skyline.push(Math.round(x), Math.round(z), dm(w * fill), dm(d * fill), Math.round(a * 100), Math.round(b.h), Math.round(b.min), b.kind);
+    out.push(Math.round(x), Math.round(z), dm(w * fill), dm(d * fill), Math.round(a * 100), Math.round(b.h), Math.round(b.min), b.kind);
   }
-  return skyline;
+  return out;
 }
