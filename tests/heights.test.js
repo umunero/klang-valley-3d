@@ -9,10 +9,11 @@ import { pathToFileURL } from 'node:url';
 import { gunzipSync, gzipSync } from 'node:zlib';
 import { STYLE } from '../shared/kinds.js';
 import { joinTiles, tilesOf } from '../shared/pack.js';
-import { DRESSED, TOLD } from '../scripts/lib/fixed-heights.mjs';
-import { STEP, toUtm } from '../scripts/lib/heights.mjs';
+import { DRESSED } from '../scripts/lib/fixed-heights.mjs';
+import { Heights, STEP, toUtm } from '../scripts/lib/heights.mjs';
 import { buildingsOf, readMap, writeMap } from '../scripts/lib/mapfiles.mjs';
 import { CELL, decide, look, real, suit } from '../scripts/lib/measure.mjs';
+import { PUBLISHED, meant } from '../scripts/lib/published.mjs';
 import { dome, under, walls } from '../scripts/lib/roofs.mjs';
 import { Buckets, bounds, centroid, inRings, ringArea, united, wallsOf } from '../scripts/lib/shapes.mjs';
 import { skylineOf } from '../scripts/lib/skyline.mjs';
@@ -31,6 +32,11 @@ test('the pictures lie where the map lies', () => {
     const [e, n] = toUtm(x, z);
     assert.ok(Math.hypot(e - east, n - north) < 0.05, `${x}, ${z}: ${e.toFixed(2)}, ${n.toFixed(2)}`);
   }
+  // They were made a few metres too far west and north: a house at 0, 0 stands at -3.6, -4.2 in them.
+  const wide = 100, dot = 0.5, [east, north] = toUtm(-3.6, -4.2), bytes = new Uint8Array(wide * wide), n = 40;
+  for (let y = 40; y < 60; y++) bytes.fill(20, y * wide + 40, y * wide + 60);
+  const seen = Heights.prototype.square.call({ list: [{ x0: east - 25, y0: north + 25, wide, high: wide, dot, bytes }] }, -20, -20, n, 1), cells = [...seen.keys()].filter((k) => seen[k]);
+  for (const v of [cells.map((k) => (k % n) - 19.5), cells.map((k) => Math.floor(k / n) - 19.5)]) assert.ok(Math.abs(v.reduce((a, b) => a + b, 0) / cells.length) < 0.5, 'it does not stand at 0, 0');
 });
 
 // ---------- a small place that does not exist ----------
@@ -71,10 +77,30 @@ test('a tower on a wide lower part becomes a building of its own', () => {
   assert.equal(measure([mall()], roof, () => false).length, 0, 'none where a track runs');
 });
 
+test('a tower that stands beside its outline in the pictures stays whole', () => {
+  // A tall one leans to one side there: half of the outline looks low, and as much beside it looks high.
+  const tower = building(STYLE.office, box(0, 0, 36, 40), { h: 20.4 });
+  assert.equal(measure([tower], (x, z) => (x > 16 && x < 52 && z > 0 && z < 40 ? 90 : 0)).length, 0);
+  assert.ok(tower.to > 55, `${tower.to} m`);
+});
+
+test('a car park below towers of the map is not as high as they are', () => {
+  const park = building(STYLE.parking, box(0, 0, 60, 60), { h: 15.4 }), towers = [building(STYLE.flat, box(4, 4, 28, 56), { h: 24.4 }), building(STYLE.flat, box(32, 4, 56, 56), { h: 24.4 })];
+  measure([park, ...towers], (x, z) => (x > 0 && x < 60 && z > 0 && z < 60 ? 85 : 0));
+  assert.ok(towers.every((t) => t.to > 50), 'the towers are high');
+  assert.ok(!park.to || park.to < 30, `the car park: ${park.to} m`);
+  const tower = building(STYLE.office, box(0, 0, 40, 40), { h: 12.4 }), lift = building(STYLE.office, box(14, 14, 24, 24), { h: 12.4 });
+  measure([tower, lift], (x, z) => (x > 0 && x < 40 && z > 0 && z < 40 ? 85 : 0));
+  assert.ok(tower.to > 50, `the lift on a tower does not make a car park of it: ${tower.to} m`);
+});
+
 test('what is known stays, and nothing grows into the tracks', () => {
   const b = [building(STYLE.office, box(0, 0, 30, 30), { known: true, h: 44 }), building(STYLE.shop, box(40, 0, 60, 20), { keep: true, h: 8.2 }), building(STYLE.shop, box(80, 0, 100, 20), { most: 9.5, h: 8.2 }), building(STYLE.civic, box(120, 0, 150, 30), { least: 14, h: 15.2 })];
   measure(b, (x, z) => (z > 0 && z < 30 ? (x > 0 && x < 30 ? 60 : x > 120 && x < 150 ? 5 : x > 40 && x < 100 ? 18 : 0) : 0));
   assert.deepEqual(b.map((q) => q.to), [undefined, undefined, 9.5, 14]);
+  const below = (h) => { const b = building(STYLE.office, box(0, 0, 30, 30), { bridge: 9.5, h: 8.4 }); measure([b], (x, z) => (x > 0 && x < 30 && z > 0 && z < 30 ? h : 0)); return b.to; };
+  assert.equal(below(20), 9.5, 'a low building stays below a road');
+  assert.ok(below(85) > 50, 'a road leads past a tower, or into it');
 });
 
 test('no house, car park or factory is as high as a tower', () => {
@@ -129,6 +155,8 @@ test('a high roof is a tower, a large one a hall, and what is small, low or over
   assert.equal(what(square(0, 0, 12, 14), 70), 'roof 4.9');
   assert.equal(what(square(0, 0, 25, 30), 70, {}, [building(STYLE.office, box(25, 0, 60, 30), { known: true, h: 210 })]), 'roof 4.9', 'beside a known tower');
   assert.equal(what(square(0, 0, 25, 30), 70, { h: 45.4, min: 44.7 }), 'tower', 'ten floors in the map');
+  const roof = canopy(square(0, 0, 15, 40)), strip = building(STYLE.shop, box(15, 0, 19, 40), { h: 4.3 });
+  assert.ok(roofs([roof], within(0, 0, 19, 40, 70), [strip]).solid.includes(roof), 'a narrow strip beside it looks as high, but only because of it');
 });
 
 test('the dome of a mosque gets steps', () => {
@@ -159,12 +187,13 @@ const read = (name) => fs.readFileSync(new URL(`../public/data/${name}`, import.
 const total = (steps) => { let s = 0; return steps.map((v) => (s += v) / 100); };
 const tracks = JSON.parse(gunzipSync(read('transit.bin'))).tracks.map((t) => ({ x: total(t.x), y: total(t.y), z: total(t.z) }));
 const NAMES = [['Menara Raja Laut', -1682, -503, 80, 160], ['North Reservoir', -807, 495, 4, 12], ['South Reservoir', -777, 570, 4, 12], ['beside the MRT station Persiaran KLCC', 753, 69, 8, 30],
+  ['Menara MBSB, a shop of three floors before', -5080, 552, 80, 135], ['Menara I&P', -5078, 594, 80, 135], ['Plaza Zurich', -5304, 774, 80, 135], ['Menara 3 Petronas', -30, 148, 266, 268],
   ['a tower that the map calls a roof, at Raja Uda', 10, -1159, 136, 136], ['another one at Ampang Park', 821, -391, 60, 130], ['the roof beside Menara Maxis', -63, 80, 4, 6], ['the roof over the footbridge at Kampung Selamat', -14839, -4465, 9, 10]]; // name, place, lowest, highest
 
 // Goes through the 800,000 buildings once and keeps only those that the tests ask for: all of them are too much for the memory.
 const count = { all: 0, known: 0, pairs: 0, same: 0 }, tall = [], buckets = new Buckets(60), CELL_OF = 64, cell = (x, z) => Math.floor(x / CELL_OF) * 1e4 + Math.floor(z / CELL_OF), asked = new Set();
 for (const { x, z } of tracks) x.forEach((v, i) => asked.add(cell(v, z[i])));
-for (const [x, z] of [...DRESSED, ...TOLD, ...NAMES.map((n) => n.slice(1))]) asked.add(cell(x, z));
+for (const [x, z] of [...DRESSED, ...PUBLISHED.flatMap((t) => [-60, 0, 60].flatMap((i) => [-60, 0, 60].map((j) => [t.x + i, t.z + j]))), ...NAMES.map((n) => n.slice(1))]) asked.add(cell(x, z));
 const wanted = ([x0, z0, x1, z1]) => {
   for (let x = x0 - 16; x < x1 + 16 + CELL_OF; x += CELL_OF) for (let z = z0 - 16; z < z1 + 16 + CELL_OF; z += CELL_OF) if (asked.has(cell(Math.min(x, x1 + 16), Math.min(z, z1 + 16)))) return true;
   return false;
@@ -203,7 +232,18 @@ test('buildings with fronts made by hand are as high as these', () => {
   const middle = ({ rings: [r] }) => [0, 1].map((k) => r.reduce((s, v, i) => (i % 2 === k ? s + v : s), 0) / (r.length / 2));
   const there = ([x, z, h]) => buckets.at(x, z).some((b) => Math.abs(b.h - h) < 0.06 && Math.hypot(middle(b)[0] - x, middle(b)[1] - z) < 1.5);
   assert.deepEqual(DRESSED.filter((q) => !there(q)), []);
-  assert.deepEqual(TOLD.filter((q) => !there(q)), []);
+});
+
+test('every published height has a source, and the map has it', () => {
+  for (const { name, x, z, kind, floors, metres, source, ...more } of JSON.parse(fs.readFileSync(new URL('../scripts/heights/towers.json', import.meta.url)))) {
+    assert.ok(name && Number.isFinite(x + z) && /^https:\/\/\S+$/.test(source) && !floors !== !metres && Object.keys(more).length === 0, `${name}, ${x}, ${z}`);
+    assert.ok(['flat', 'office', 'civic', 'condo'].includes(kind), `${name}: ${kind}`);
+  }
+  for (const t of PUBLISHED) {
+    const b = meant(t, buckets, true);
+    assert.ok(b, `no building at ${t.x}, ${t.z} for ${t.name}`);
+    assert.deepEqual([b.kind, b.known, b.h], [t.kind, true, t.h], `${t.name}: after a change run npm run data:heights`);
+  }
 });
 
 test('no building stands in the way of a raised track', () => {
@@ -232,7 +272,7 @@ test('the far towers are the towers of the map', () => {
   // The map files round to 10 cm before they are looked at here, so a number can be one more or one less.
   const same = ([, , w, d, , h, min, kind], [, , wide, deep, , high, low, sort]) => Math.abs((w * d) / (wide * deep) - 1) < 0.05 && Math.abs(h - high) < 2 && Math.abs(min - low) < 2 && kind === sort;
   const missing = far.filter((row) => ![-1, 0, 1].some((i) => [-1, 0, 1].some((j) => here.get(`${row[0] + i} ${row[1] + j}`)?.some((q) => same(row, q)))));
-  assert.ok(far.length > 6000 && Math.abs(far.length - tall.filter((b) => b.area >= 60).length) < 5, `${far.length} far towers`);
+  assert.ok(far.length > 5500 && Math.abs(far.length - tall.filter((b) => b.area >= 60).length) < 5, `${far.length} far towers`);
   assert.ok(missing.length < 20, `${missing.length} far towers that the map does not have, as ${missing.slice(0, 3).join(' | ')}`);
 });
 

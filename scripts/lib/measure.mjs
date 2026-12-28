@@ -1,7 +1,8 @@
 // From measured heights (heights.mjs) to buildings: how high each one is, and where towers stand on a wide lower part that the map draws as one outline.
 //
-// A building here is one of mapfiles.mjs, in metres of the world. known: the map has its height, it stays. look() adds what was measured inside its
-// outline (dots, upper, top) and its `towers`, decide() gives it a new height `to` and perhaps a new `kind`.
+// A building here is one of mapfiles.mjs, in metres of the world. known: the map has its height, it stays. told: its height was published (published.mjs), and
+// this is its kind. look() adds what was measured inside its outline (dots, upper, top) and its `towers`, decide() gives it a new height `to` and perhaps a
+// new `kind`.
 
 import { STYLE } from '../../shared/kinds.js';
 import { STEP } from './heights.mjs';
@@ -70,8 +71,13 @@ export function look(heights, all, mine, x0, z0, n, free = () => true) {
   const order = [null, ...all.filter((b) => b.kind !== STYLE.canopy).sort((a, b) => b.area - a.area)], usual = new Uint8Array(order.length);
   const field = room(0, Uint8Array, n * n), label = room(1, Int32Array, n * n), count = room(2, Uint32Array, order.length * LEVELS), clear = room(3, Uint32Array, order.length * LEVELS);
   const of = (list, i) => list.subarray(i * LEVELS, (i + 1) * LEVELS);
+  const below = new Int32Array(order.length); // on which building each one stands
   heights.square(x0, z0, n, CELL, field);
-  for (let i = 1; i < order.length; i++) fill(label, n, x0, z0, order[i].rings, i);
+  for (let i = 1; i < order.length; i++) {
+    const { cx, cz, rings } = order[i], x = Math.floor((cx - x0) / CELL), z = Math.floor((cz - z0) / CELL);
+    if (x >= 0 && z >= 0 && x < n && z < n) below[i] = label[z * n + x];
+    fill(label, n, x0, z0, rings, i);
+  }
   // How many cells of each building have which height. clear: without those beside something much higher, for the pictures are not sharp. Towers of more than
   // 100 m look no higher than others of 80 m there, but the map knows many of them.
   const full = room(5, Uint8Array, n * n);
@@ -80,6 +86,15 @@ export function look(heights, all, mine, x0, z0, n, free = () => true) {
     full[k] = label[k] && order[label[k]].known && order[label[k]].h > 100 ? LEVELS - 1 : field[k];
   }
   for (let i = 1; i < order.length; i++) usual[i] = share(of(count, i), 0.5) / STEP;
+  // The map draws some towers on top of their lower part. Close to them that part looks as high as they are, so there it is not measured. What covers less
+  // than a fifth of a building is no tower of it, but its stairs or lifts.
+  const under = new Uint8Array(order.length), towers = new Float64Array(order.length), high = (i) => usual[i] * STEP > 30;
+  for (let i = 1; i < order.length; i++) if (below[i] && high(i)) towers[below[i]] += order[i].area;
+  for (let i = 1; i < order.length; i++) under[i] = !order[i].known && !order[i].roof && towers[i] > 0.2 * order[i].area;
+  const close = [];
+  for (let k = 0; k < label.length; k++) if (under[label[k]] && beside(k % n, Math.floor(k / n), n, 5, (at) => below[label[at]] === label[k] && high(label[at]))) close.push(k);
+  for (const k of close) { count[label[k] * LEVELS + field[k]]--; label[k] = 0; }
+  for (let i = 1; i < order.length; i++) if (under[i]) usual[i] = share(of(count, i), 0.5) / STEP;
   const { most, w } = highest(full, n);
   for (let z = 0, k = 0; z < n; z++) {
     for (let x = 0; x < n; x++, k++) {
@@ -92,6 +107,10 @@ export function look(heights, all, mine, x0, z0, n, free = () => true) {
     const b = order[i], own = of(clear, i), every = of(count, i);
     if (!mine.has(b)) continue;
     b.dots = sum(every);
+    if (under[i] && (b.dots < 12 || real(usual[i] * STEP) > 27)) { // hardly anything of it can be seen, or only the towers: the guess stays
+      Object.assign(b, { dots: 0, half: 0, upper: 0, top: 0, vague: true });
+      continue;
+    }
     b.half = usual[i] * STEP;
     b.vague = sum(own) < Math.max(6, b.dots * 0.15); // all of it is beside something higher: at most as high as its lowest parts look
     [b.upper, b.top] = b.vague ? [share(every, 0.25), share(every, 0.25)] : [share(own, 0.75), share(own, 0.9)];
@@ -100,8 +119,10 @@ export function look(heights, all, mine, x0, z0, n, free = () => true) {
     if (wide(b, share(every, 0.2))) cells.set(i, []);
   }
   if (cells.size) for (let k = 0; k < label.length; k++) if (label[k]) cells.get(label[k])?.push(k);
-  for (const [i, list] of cells) carve(order[i], { field, n, x0, z0, free, higher: (k) => beside(k % n, Math.floor(k / n), n, 5, (at) => label[at] && label[at] !== i && usual[label[at]] > field[k] * 0.9) }, list);
+  for (const [i, list] of cells) carve(order[i], { field, n, x0, z0, free, own: (k) => !label[k] || label[k] === i, higher: (k) => beside(k % n, Math.floor(k / n), n, 5, (at) => label[at] && label[at] !== i && usual[label[at]] > field[k] * 0.9) }, list);
   for (const b of mine) if (b.wrong && !b.towers) b.known = false;
+  // The highest cells of a lower part are always close to its towers: there the middle says more.
+  for (let i = 1; i < order.length; i++) if (under[i] && mine.has(order[i]) && !order[i].towers) order[i].upper = order[i].top = order[i].half;
 }
 
 const sum = (count) => { let all = 0; for (const v of count) all += v; return all; };
@@ -154,6 +175,7 @@ function carve(b, piece, cells) {
     towers = towers.filter((t) => real(t.top) > Math.max(least * 1.5, least + 12));
   }
   if (!towers.length) return;
+  if (!carries(cells, own, towers, piece, measured, (low + Math.min(...towers.map((t) => t.top))) / 2)) return;
   b.towers = towers.map(({ cells: own, top, ring }) => {
     const [cx, cz] = centroid(ring);
     return { tile: b.tile, kind: towerOn(b, real(top)), known: false, h: 0, min: 0, rings: [ring], area: Math.abs(ringArea(ring)), cx, cz, dots: own.length, half: measured(own, 0.5), upper: measured(own, 0.75), top };
@@ -161,9 +183,25 @@ function carve(b, piece, cells) {
   // The map knows how high all of it is: that is its highest tower.
   if (b.known && !b.wrong) {
     const best = Math.max(...b.towers.map((t) => t.top));
-    for (const t of b.towers) Object.assign(t, t.top === best ? { known: true, h: b.h } : { to: Math.round((b.h * real(t.top)) / real(best)) });
+    for (const t of b.towers) Object.assign(t, t.top === best ? { known: true, h: b.h, kind: b.told ?? t.kind } : { to: Math.round((b.h * real(t.top)) / real(best)) });
     b.known = false;
   }
+}
+
+// Is there really a lower part? The pictures are not sharp, and a tall tower stands up to 20 m beside its outline in them, so often only half of the outline
+// looks high though all of it is the tower. A real lower part is wide and flat, less than 0.4 times as high as the tower, and the outline does not fit on what
+// is high, however one moves it. Small outlines have none. Tried with 1,116 towers whose height the map knows (61 are cut, without this it was nearly
+// every second one) and with 166 lower parts on which the map draws the towers itself (116 are found).
+function carries(cells, own, towers, { field, n, own: mine }, measured, half) {
+  const all = new Set(cells), close = grown(towers.flatMap((t) => t.cells), n, 4), most = Math.max(...towers.map((t) => t.top));
+  // without its edge, as far as something is left then
+  const inner = [3, 2, 1, 0].map((r) => cells.filter((k) => [r, -r, r * n, -r * n].every((d) => all.has(k + d)))).find((list) => list.length > cells.length / 4);
+  const rest = [inner, own].map((list) => list.filter((k) => !close.has(k))).find((list) => list.length > 12);
+  if (!rest || real(measured(rest, 0.5)) > 0.4 * real(most)) return false;
+  let best = 0;
+  for (let j = -10; j <= 10; j += 2) for (let i = -10; i <= 10; i += 2) best = Math.max(best, inner.reduce((sum, k) => { const at = k + j * n + i; return sum + (field[at] * STEP > half && mine(at)); }, 0));
+  const area = cells.length * CELL ** 2;
+  return best < inner.length * (area < 2500 ? 0.6 : area < 4000 ? 0.8 : 0.9);
 }
 
 // Cells that hang together, as lists
@@ -343,6 +381,7 @@ function near(buckets, b, reach) {
 export function decide(list) {
   const rows = new Buckets(ROW), blocks = new Buckets(ESTATE), seen = (b) => b.dots > 2 && b.upper >= UNSEEN && !b.vague;
   for (const b of list) {
+    b.first = b.kind;
     if (isRow(b) && b.min === 0 && (seen(b) || b.known)) rows.add(b, b.cx, b.cz, b.cx, b.cz);
     else if (isBlock(b) && seen(b) && !b.towers) blocks.add(b, b.cx, b.cz, b.cx, b.cz);
   }
@@ -460,10 +499,12 @@ function whole(b, measured, sure) {
   return floored(b.kind, Math.max(1, Math.round((h - 0.4) / FLOOR[b.kind])));
 }
 
-// What stands on a building or leads into it, and what leads over it
+// What stands on a building or leads into it, and what leads over it. most: metres below a track, bridge: below a road or a footbridge, which may also
+// lead into a tower.
 function limits(b) {
   b.to = Math.max(b.to, b.least ?? 0, b.min ? b.min + 4 : 0);
-  if (b.most !== undefined) b.to = Math.min(b.to, Math.max(b.most, b.h));
+  const most = Math.max(Math.min(b.most ?? Infinity, b.to < 26 ? b.bridge ?? Infinity : Infinity), b.h);
+  if (b.to > most) Object.assign(b, { to: most, kind: b.first });
 }
 
 // Buildings that share a corner and are alike, as lists. near: metres, if their corners only have to be close.

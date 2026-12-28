@@ -114,6 +114,10 @@ export async function fetchHeights(dir, say = () => {}) {
   return list.length;
 }
 
+// The pictures do not lie quite where the map lies: everything stands 3.6 m too far west and 4.2 m too far north in them. Found by looking where the outlines
+// of the map fit best, in each of 1,380 square kilometres: it is nearly the same everywhere.
+const BESIDE = [-3.6, -4.2];
+
 export class Heights {
   constructor(dir) {
     this.list = JSON.parse(readFileSync(new URL('list.json', dir))).map((p, i) => ({ ...p, bytes: gunzipSync(readFileSync(new URL(`${i}.gz`, dir))) }));
@@ -122,7 +126,7 @@ export class Heights {
   // The heights in a square of the world, n × n cells of `cell` metres from its north-west corner on, in steps of STEP. In so small a piece the
   // projection is as good as straight.
   square(x0, z0, n, cell, out = new Uint8Array(n * n)) {
-    const o = toUtm(x0, z0), a = toUtm(x0 + 1000, z0), b = toUtm(x0, z0 + 1000), ax = (a[0] - o[0]) / 1000, ay = (a[1] - o[1]) / 1000, bx = (b[0] - o[0]) / 1000, by = (b[1] - o[1]) / 1000, side = n * cell;
+    const x1 = x0 + BESIDE[0], z1 = z0 + BESIDE[1], o = toUtm(x1, z1), a = toUtm(x1 + 1000, z1), b = toUtm(x1, z1 + 1000), ax = (a[0] - o[0]) / 1000, ay = (a[1] - o[1]) / 1000, bx = (b[0] - o[0]) / 1000, by = (b[1] - o[1]) / 1000, side = n * cell;
     const corners = [[0, 0], [side, 0], [0, side], [side, side]].map(([u, v]) => [o[0] + u * ax + v * bx, o[1] + u * ay + v * by]), e = corners.map((c) => c[0]), north = corners.map((c) => c[1]);
     out.fill(0);
     for (const p of this.list) {

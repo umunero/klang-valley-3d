@@ -11,7 +11,8 @@ import { bounds, centroid, inRing, inRings, ringArea, united, wallsOf } from './
 const isRoof = (b) => b.kind === STYLE.canopy, bigFirst = (a, b) => b.area - a.area;
 
 // What is usually measured under the roofs of `mine`, as half. all, x0, z0 and n: as in look() of measure.mjs. Only what no building covers counts (dots),
-// and only if most of that is not explained by something as high beside it, for the pictures are not sharp.
+// and only if most of that is not explained by something as high beside it, for the pictures are not sharp. What is narrower than 6 m explains nothing: it
+// looks as high as the roof beside it.
 export function under(heights, all, mine, x0, z0, n) {
   const roofs = all.filter(isRoof).sort(bigFirst), solid = all.filter((b) => !isRoof(b)).sort(bigFirst); // where two overlap the smaller one counts
   if (!roofs.some((b) => mine.has(b))) return;
@@ -20,7 +21,7 @@ export function under(heights, all, mine, x0, z0, n) {
   solid.forEach((b, i) => fill(label, n, x0, z0, b.rings, i + 1));
   roofs.forEach((b, i) => fill(roof, n, x0, z0, b.rings, i + 1));
   for (let k = 0; k < roof.length; k++) if (label[k]) count[label[k] * LEVELS + field[k]]++; else if (roof[k]) cells[roof[k] - 1].push(k);
-  const usual = solid.map((b, i) => share(count.subarray((i + 1) * LEVELS, (i + 2) * LEVELS), 0.5) / STEP);
+  const usual = solid.map((b, i) => (thick(b) < 6 ? 0 : share(count.subarray((i + 1) * LEVELS, (i + 2) * LEVELS), 0.5) / STEP));
   roofs.forEach((b, i) => {
     if (!mine.has(b)) return;
     const own = cells[i].filter((k) => !beside(k % n, Math.floor(k / n), n, field[k] * STEP > 30 ? 5 : 2, (at) => label[at] && (field[at] > field[k] * 1.05 || usual[label[at] - 1] > field[k] * 0.7)));
