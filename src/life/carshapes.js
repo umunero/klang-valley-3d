@@ -1428,11 +1428,17 @@ function outsideOf(pen, parts) {
     const frame = p.map(([px, py, pz], i) => [px - end * 0.004, py + (i < 2 ? -0.004 : 0.004), pz * 1.016]);
     for (const way of [end, -end]) pen.look(TRIM, frame.map((q, i) => (way !== end && i < 2 ? add(q, [way, 0, 0], 0.001) : q)), [way, 0, 0]);
   };
-  // On the sides: places are [x, y]. A piece that stands out has walls all around.
-  const lump = (mat, ring, out) => {
+  // On the sides: places are [x, y]. A piece that stands out has walls all around. soft: they are lit nearly like the door, the lower one a little darker. Otherwise the edge of a slim moulding,
+  // which looks up at the sky, is a row of bright dots from a few metres away.
+  const lump = (mat, ring, out, soft = false) => {
     const cover = aside(ring.map(on), out), foot = aside(ring.map(on), -0.003);
     black.add(mat, cover);
-    if (near) for (let i = 0; i < ring.length; i++) black.add(mat, [foot[i], foot[(i + 1) % ring.length], cover[(i + 1) % ring.length], cover[i]]);
+    if (!near) return;
+    const [right, left] = black.faces.slice(-2);
+    for (let i = 0; i < ring.length; i++) {
+      black.add(mat, [foot[i], foot[(i + 1) % ring.length], cover[(i + 1) % ring.length], cover[i]], null, soft);
+      if (soft) black.faces.slice(-2).forEach((f, k) => { f.to = unit(add([right, left][k].to, f.to, f.to[1] < 0 ? 0.15 : 0.06)); });
+    }
   };
   // The mirrors at the front doors. rings: their shape, see Pen.pod. arm: from the door to the mirror. tall: half the height of the glass.
   // sweep: how much further back they are at the outer end, on one metre. foot: what the arm is made of.
@@ -3449,8 +3455,8 @@ function wajaOutside(pen, parts, { lay, plate, lump, mirrors }) {
   } else black.side(BLIND, aside([pane[0], pane[2], pane[5], pane[7], pane[10]].map(on), 0.014));
   // The mouldings on the doors, and the indicator on the front wing
   if (near) {
-    lump(PAINT, [[0.888, 0.598], [0.888, 0.622], [-0.158, 0.642], [-0.158, 0.602]], 0.008);
-    lump(PAINT, [[-0.188, 0.603], [-0.188, 0.643], [-0.862, 0.66], [-0.876, 0.638], [-0.866, 0.616]], 0.008);
+    lump(PAINT, [[0.888, 0.598], [0.888, 0.622], [-0.158, 0.642], [-0.158, 0.602]], 0.008, true);
+    lump(PAINT, [[-0.188, 0.603], [-0.188, 0.643], [-0.862, 0.66], [-0.876, 0.638], [-0.866, 0.616]], 0.008, true);
     lump(BLINK, Array.from({ length: 8 }, (_, i) => [1.013 + Math.cos((i / 4) * Math.PI) * 0.034, 0.611 + Math.sin((i / 4) * Math.PI) * 0.014]), 0.008);
     flaps(pen, { on, body, black }, lump, [[-0.018, 0.868], [-0.96, 0.895]], 0.09);
   }
