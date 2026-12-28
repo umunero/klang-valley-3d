@@ -60,7 +60,7 @@ vec3 street(inout vec3 glow, inout float wet) {
     vec4 c1 = texture2D(uNoise, vP * 0.083);
     float crack = (1.0 - smoothstep(0.0, 0.016 + w.x * 0.4, abs(c1.g - 0.5))) * smoothstep(0.52, 0.62, n3.b) * (1.0 - smoothstep(10.0, 45.0, dist));
     col *= 1.0 - crack * 0.55;
-    col = mix(col, vec3(0.20, 0.18, 0.15) * grain, smoothstep(0.9, 0.0, h - abs(x)) * (0.25 + n2.g * 0.4));
+    if (surface != 1) col = mix(col, vec3(0.20, 0.18, 0.15) * grain, smoothstep(0.9, 0.0, h - abs(x)) * (0.25 + n2.g * 0.4)); // a junction does not know its kerb
     col *= rough(vP * 1.6, 1.5);
     if (surface == 0 && cls < 4.5) {
       float lw = 2.0 * h / max(lanes, 1.0);
