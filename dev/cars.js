@@ -74,6 +74,9 @@ export const viva1 = one('viva', 0xaab0b3, 1);
 export const viva2 = one('viva', 0xaab0b3, 2);
 export const savvy1 = one('savvy', 0xaab0b3, 1);
 export const savvy2 = one('savvy', 0xaab0b3, 2);
+export const gen2 = one('gen2', 0xaab0b3);
+export const gen21 = one('gen2', 0xaab0b3, 1);
+export const gen22 = one('gen2', 0xaab0b3, 2);
 export const axia1 = one('axia', 0xaab0b3, 1);
 export const axia2 = one('axia', 0xaab0b3, 2);
 

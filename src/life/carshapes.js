@@ -3153,6 +3153,155 @@ function savvySmall(pen, parts) {
   rod(pen, back(-0.04, 1.045, 0.016), back(-0.4, 1.06, 0.014), 0.007);
 }
 
+// ---------- Proton Gen-2 ----------
+
+// The first form, from 2004 on. Length, width, height, wheelbase and tyres are those of the data sheets, all other places were measured on two drawings of Getoutlines,
+// see docs/handover/gen2.md.
+const GEN2 = {
+  bowls: [[1.95, 0.65, 0.625, 0.066, 0.062, 0.5], [2.0, 0.643, 0.49, 0.038, 0.036, 0.5], [2.09, 0.34, 0.6, 0.046, 0.046, 1.2, true], [-1.98, 0.9, 0.62, 0.045, 0.045, 0.9, true], [-2, 0.815, 0.62, 0.036, 0.036, 0.9, true]],
+  len: 4.31, wide: 1.725, r: 0.298, tyre: 0.195, axles: [1.285, -1.315], track: [0.735, 0.735],
+  seat: -0.12, seatZ: 0.36, belt: [[-1.205, 0.995], [-0.315, 0.948], [-0.21, 0.925], [0.515, 0.915], [0.8, 0.872]],
+  width: [[-1.95, 0.61], [-1.8, 0.735], [-1.7, 0.792], [-1.6, 0.825], [-1.5, 0.844], [-1.315, 0.856], [-1, 0.86], [1, 0.86], [1.285, 0.857], [1.45, 0.848], [1.6, 0.825], [1.72, 0.79], [1.84, 0.735], [1.96, 0.66]],
+  lean: [[0.12, 0.93], [0.3, 0.97], [0.42, 0.988], [0.55, 1], [0.672, 1], [0.75, 0.985], [0.81, 0.965], [0.88, 0.925], [0.936, 0.887], [1.05, 0.795], [1.2, 0.705], [1.33, 0.625], [1.38, 0.595]],
+  tilt: 0.045, bow: 2.3, vault: true,
+  // the front wings are flatter at the top, and the body is a little wider around the wheels
+  pinch: (x, y) => 0.06 * clamp01((x - 0.9) / 0.3) * clamp01((y + 0.045 * x - 0.76) / 0.1),
+  ribbon: [
+    // the nose with the grille, and beside it the head lamps, which reach far back
+    [2.125, 0.57, 2.068, 0.57, 0.3, 0.75, 1.935, 0.585, 2.01, 0.572, 0.6, 2],
+    [2.075, 0.645, 2.03, 0.64, 0.345, 0.75, 1.86, 0.655, 1.965, 0.645, 0.62, 0],
+    [2.015, 0.705, 1.975, 0.705, 0.395, 0.75, 1.785, 0.73, 1.89, 0.722, 0.64, 2],
+    // the bonnet, narrow in front. The broad strip beside it belongs to the wing.
+    [1.915, 0.765, 1.87, 0.76, 0.41, 0.8, 1.7, 0.753, 0],
+    [1.715, 0.828, 1.68, 0.817, 0.44, 0.82, 1.55, 0.796, 1],
+    [1.515, 0.867, 1.47, 0.858, 0.49, 0.83, 1.36, 0.843, 0],
+    [1.315, 0.902, 1.25, 0.892, 0.55, 0.84, 1.16, 0.872, 0],
+    [1.1, 0.924, 1, 0.915, 0.625, 0.85, 0.95, 0.893, 1],
+    // the windscreen and its pillars
+    [0.995, 0.93, 0.835, 0.933, 0.665, 0.85, 0.81, 0.897, 2],
+    [0.815, 1.047, 0.715, 1.03, 0.632, 0.85, 0.715, 0.988, 0, 0],
+    [0.615, 1.167, 0.55, 1.14, 0.59, 0.85, 0.54, 1.103, 0, 0],
+    [0.44, 1.259, 0.4, 1.227, 0.548, 0.85, 0.385, 1.194, 0, 0],
+    [0.29, 1.332, 0.245, 1.3, 0.515, 0.85, 0.2, 1.281, 2],
+    // the roof
+    [0.015, 1.402, 0.015, 1.36, 0.498, 0.84, 0.015, 1.33, 1],
+    [-0.3, 1.434, -0.3, 1.391, 0.49, 0.84, -0.307, 1.36, 2],
+    [-0.585, 1.43, -0.585, 1.386, 0.49, 0.84, -0.585, 1.35, 0],
+    [-0.785, 1.415, -0.785, 1.367, 0.493, 0.84, -0.785, 1.322, 1],
+    [-0.95, 1.389, -0.95, 1.342, 0.5, 0.84, -0.96, 1.28, 0],
+    [-1.03, 1.368, -1.01, 1.327, 0.505, 0.86, -1.085, 1.237, 1],
+    // the tailgate, which lies nearly flat, with the rear window
+    [-1.065, 1.357, -1.04, 1.318, 0.508, 0.88, -1.14, 1.218, 0],
+    [-1.095, 1.349, -1.07, 1.309, 0.512, 0.92, -1.18, 1.201, 2],
+    [-1.135, 1.337, -1.115, 1.297, 0.516, 0.92, -1.215, 1.187, 1],
+    [-1.285, 1.293, -1.245, 1.258, 0.528, 0.92, -1.32, 1.137, 0],
+    [-1.485, 1.227, -1.44, 1.194, 0.545, 0.91, -1.45, 1.07, 0],
+    [-1.775, 1.122, -1.7, 1.08, 0.565, 0.88, -1.6, 0.975, 0],
+    [-1.87, 1.084, -1.78, 1.05, 0.569, 0.88, -1.63, 0.953, 1],
+    [-1.905, 1.071, -1.81, 1.042, 0.57, 0.88, -1.645, 0.938, 2],
+    [-1.985, 1.049, -1.9, 1.018, 0.573, 0.86, -1.665, 0.922, -1.82, 0.99, 0.7, 0],
+    [-2.055, 1.039, -1.955, 1.0, 0.57, 0.86, -1.677, 0.905, -1.86, 0.968, 0.692, 0],
+    // beside its lower part the tail lamps, which taper off to a point on the side
+    [-2.085, 1.012, -1.985, 0.983, 0.555, 0.86, -1.68, 0.8856, -1.86, 0.955, 0.69, 1],
+    [-2.07, 0.9, -2, 0.895, 0.53, 0.86, -1.69, 0.86, -1.88, 0.88, 0.71, 0],
+    [-2.08, 0.82, -2.02, 0.82, 0.515, 0.86, -1.72, 0.83, -1.9, 0.815, 0.705, 0],
+    [-2.105, 0.7, -2.052, 0.735, 0.5, 0.86, -1.8, 0.8, -1.94, 0.77, 0.67, 2],
+  ],
+  rows: { begin: 0.995, foot: 0.995, top: 0.29, head: -0.3, rear: -1.03, high: -1.095, low: -1.905 }, bordered: PAINT, whole: true, calm: true,
+  bends: [0.5, 0.672, 0.81, 0.88], wing: [0.81, 0.88], pillar: [1.05, 1.14], waist: [[0.81, 1.2, 0.5, -0.3, -1.2]], splits: [[1.285], [-1.45]],
+  round: [[0.672, -1.55], [0.81, -1.4, -1.55], [0.88, -1.4, -1.55]],
+  tip: 1,
+  doors: [
+    [[0.81, 0.897], [0.816, 0.875], [0.83, 0.83], [0.84, 0.75], [0.843, 0.65], [0.838, 0.5], [0.83, 0.4], [0.81, 0.325]],
+    [[-0.25, 0.945], [-0.245, 0.85], [-0.243, 0.7], [-0.243, 0.55], [-0.243, 0.42], [-0.243, 0.32]],
+    [[-1.255, 0.99], [-1.225, 0.95], [-1.185, 0.9], [-1.145, 0.84], [-1.085, 0.75], [-1.035, 0.685], [-0.985, 0.605], [-0.915, 0.52], [-0.835, 0.42], [-0.785, 0.37], [-0.735, 0.333], [-0.7, 0.325]],
+  ],
+  behind: [[-1.255, 0.99], [-1.278, 1.04], [-1.275, 1.085], [-1.235, 1.14], [-1.17, 1.187]], sill: [[-0.243, 0.2]],
+  arches: [
+    [[0.897, 0.2, 1], [0.905, 0.31, 0], [0.925, 0.385, 1], [0.965, 0.475, 0], [1.015, 0.55, 1], [1.06, 0.597, 0], [1.12, 0.632, 1], [1.2, 0.66, 0], [1.285, 0.669, 1], [1.385, 0.654, 0], [1.465, 0.626, 1], [1.545, 0.572, 1]],
+    [[-0.935, 0.2, 1], [-0.94, 0.3, 0], [-0.955, 0.38, 1], [-0.985, 0.465, 0], [-1.025, 0.53, 1], [-1.085, 0.59, 0], [-1.155, 0.63, 1], [-1.235, 0.656, 0], [-1.315, 0.665, 1], [-1.395, 0.653, 0], [-1.475, 0.625, 1]],
+  ],
+  joints: [[[1.73, 0.578, 0]], [[-1.745, 0.7, 1], [-1.585, 0.682, 0]]],
+  opens: { bonnet: [[1.1, 3], [2.015]], lid: [[-1.065, 3], [-2.105]], hatch: true },
+  windows: [
+    [[0.515, 0.915, 2], [0.51, 1.06, 1], [0.415, 1.13, 0], [0.315, 1.185, 0], [0.215, 1.232, 1], [0.115, 1.27, 0], [0.015, 1.295, 1], [-0.085, 1.315, 0], [-0.165, 1.324, 0], [-0.27, 1.325, 2], [-0.21, 0.945, 2]],
+    [[-0.315, 0.955, 2], [-0.345, 1.325, 2], [-0.585, 1.318, 0], [-0.785, 1.288, 0], [-0.93, 1.25, 1], [-1.085, 1.198, 0], [-1.14, 1.165, 0], [-1.185, 1.13, 2], [-1.218, 1.09, 0], [-1.225, 1.05, 1], [-1.205, 0.995, 2]],
+  ],
+  corner: [[0.81, 0.897], [0.7, 0.96, 0], [0.51, 1.06], [0.515, 0.915], [0.816, 0.875]], sail: [], panes: [0.02, 0.012], bar: [[-1.02, 0.986, 0.004], [-1.0, 0.985, 0.004], [-1.0, 1.225, 0.004], [-1.02, 1.218, 0.004]], shoulder: [[-0.5, 0.965]], rubber: [0.022, 0.02],
+  lined: ([x, y]) => x < 0.87 && x > -1.88 && y + x * 0.045 > 0.885,
+  bumpers: [
+    {
+      end: 1, joined: true, wheel: (y) => at([[0.215, 1.66], [0.36, 1.66], [0.43, 1.635], [0.5, 1.595], [0.555, 1.56]], y), hole: { z: 0.34, low: 0.25, high: 0.375, narrow: 0.07, deep: 0.05, mat: TRIM },
+      bend: [[2.155, 0, 1, 0, 0, 0, 2], [2.15, 0.19, 1, 0, 0, 0, 0], [2.133, 0.34, 0.99, 0, 0, 0, 1], [2.09, 0.48, 0.92, 0, 0, 0.3, 2], [2.03, 0.595, 0.75, 0, 0, 0.7, 0], [1.965, 0.68, 0.5, 0, 0, 1, 0], [1.88, 0.745, 0.25, 0, 0, 1, 1], [1.73, 0.812, 0.05, 0, 0, 1, 0], [1.545, 0.848, 0, 0, 0, 1, 2]],
+      levels: [[0.215, 0.06, [0.05, 0.03], 2], [0.25, 0.03, [0.02, 0.01], 1], [0.375, 0.008, 0, 1], [0.41, 0, 0, 0], [[0.52, 0.5], 0, 0, 2], [0.7, 0, 0, 2]],
+    },
+    {
+      end: -1, joined: true, ledge: 0.31, wheel: (y) => at([[0.27, -1.68], [0.3, -1.675], [0.39, -1.66], [0.47, -1.63], [0.54, -1.585], [0.6, -1.52]], y), hole: { z: 0.31, low: 0.285, high: 0.35, narrow: 0, deep: 0.02, mat: TRIM },
+      bend: [[-2.15, 0, 1, 0, 0, 0, 2], [-2.147, 0.16, 1, 0, 0, 0, 0], [-2.135, 0.31, 0.99, 0, 0, 0, 1], [-2.1, 0.45, 0.95, 0, 0, 0.3, 2], [-2.04, 0.56, 0.85, 0, 0, 0.7, 0], [-1.97, 0.64, 0.65, 0, 0, 1, 0], [-1.86, 0.725, 0.4, 0, 0, 1, 1], [-1.745, 0.785, 0.2, 0, 0, 1, 1], [-1.6, 0.828, 0.05, 0, 0, 1, 0], [-1.475, 0.85, 0, 0, 0, 1, 2]],
+      levels: [[[0.262, 0.3], 0.12, [0.07, 0.045], 2], [[0.285, 0.31], 0.1, [0.055, 0.035], 0], [0.35, 0.06, [0.03, 0.02], 1], [[0.49, 0.47], 0.05, [0.02, 0.015], 0], [[0.515, 0.49], 0.004, 0, 1], [[0.67, 0.6], 0, 0, 2], [0.75, 0, 0, 2]],
+    },
+  ],
+  cabin: { wall: (x) => at(GEN2.belt, x) + 0.012, floor: [[-1.65, 0.7], [-0.92, 0.27], [0.2, 0.27], [0.74, 0.27]], shelf: [-1.35, 0.94], bench: [-0.91, 0.88], dash: [0.5, 0.88], wheel: 0.87, hips: 0.52, head: 1.13, mirror: [0.33, 1.245] },
+  skin: ({ row, flat, foot }, r, c) => {
+    if (c <= flat) return r === foot ? TRIM : PAINT; // below the windscreen
+    return r <= row(2.015) ? HEAD : r > row(-2.085) ? TAIL : PAINT;
+  },
+  seams: ({ rows, rim, row, joints, arches }) => {
+    const lamp = row(2.015), lid = row(1.1), roof = row(-1.065), high = row(-2.085), end = rows.length - 1, k = (from, to) => rows.slice(from, to + 1).map((r) => r[3]);
+    return [
+      rows[0], k(0, lid), rows[lid].slice(0, 4), rows[lamp].slice(3), rim.slice(0, lamp + 1), [rim[0], ...joints[0], arches[0].at(-1)], // bonnet, head lamps, and the front bumper
+      rows[roof].slice(0, 4), k(roof, end), rows[end], rim.slice(high), rows[high].slice(3), [rim[end], ...joints[1], arches[1].at(-1)], // the tailgate, the tail lamps, and the rear bumper
+    ];
+  },
+  cap: spokes({ r: 0.298, count: 5, hub: 0.075, rim: 0.188, inner: [12, 60], outer: [8, 64], bolts: 0.044 }),
+  outside: gen2Outside,
+  small: gen2Small,
+};
+
+function gen2Outside(pen, parts, { lay, plate, lump, mirrors }) {
+  const { lod, near, on, body, black } = parts;
+  const grille = [[0, 0.576], [0.07, 0.582], [0.2, 0.603], [0.285, 0.628], [0.325, 0.685], [0, 0.685]];
+  if (lod === 2) {
+    lay(1, HEAD, [[0.36, 0.585], [0.62, 0.6], [0.64, 0.69], [0.43, 0.69]], 0.012, [[0.1, 0.2], [0.6, 0.4], [0.6, 0.8], [0.1, 0.8]]);
+    lay(1, TRIM, [grille[0], grille[4], grille[5]], 0.015);
+    lay(-1, TAIL, [[0.53, 0.78], [0.68, 0.8], [0.66, 0.94], [0.56, 0.96]], 0.012);
+    return;
+  }
+  const out = near ? 0.004 : 0.01, { round, bent, bar, badge } = drawing(lay, out), half = 0.15;
+  if (near) rearGlass(parts);
+  bent(1, TRIM, grille, near ? [0.122, 0.245] : [half], near ? [0.643] : [], near ? 0.007 : 0.014);
+  if (near) {
+    // two slats, and the badge
+    for (const y of [0.62, 0.652]) bar(DULL, [[0, y], [half, y], [0.225, y], [y > 0.64 ? 0.298 : 0.255, y]], 0.006, 0.016);
+    badge(1, 0.634, 0.018);
+  }
+  // Two round reflectors in each head lamp, the outer one twice as big
+  if (near) for (const [z, y, w, h, n] of [[0.625, 0.65, 0.066, 0.062, 18], [0.49, 0.643, 0.038, 0.036, 12]]) {
+    bent(1, DULL, round(z, y, w + 0.007, h + 0.007, n), [0.59, 0.66], [], 0.008);
+    bent(1, HEAD, round(z, y, w, h, n), [0.59, 0.66], [], 0.013, ([a, b]) => [0.34 + (a - z) * 5, 0.5 + (b - y) * 10]);
+  }
+  bent(1, BLINK, round(0.4, 0.607, 0.024, 0.022, near ? 10 : 4), [], [], near ? 0.01 : 0.014);
+  plate(1, near ? 2.1645 : 2.166, 0.46, 0.055);
+  // Round fog lamps in the lower part, and a dark slit below each
+  if (near) bent(1, TRIM, round(0.6, 0.34, 0.058, 0.056, 12), [], [], 0.006);
+  bent(1, HEAD, round(0.6, 0.34, 0.048, 0.047, near ? 12 : 4), [], [], near ? 0.01 : 0.012, ([z, y]) => [0.34 + (z - 0.6) * 5, 0.5 + (y - 0.34) * 10]);
+  if (near) bent(1, TRIM, [[0.42, 0.252], [0.56, 0.258], [0.62, 0.275], [0.43, 0.275]], [0.48, 0.56], [], 0.006);
+  // At the back: the indicator above, the reversing lamp below it
+  bent(-1, BLINK, round(0.62, 0.9, 0.04, 0.036, near ? 12 : 4), [], near ? [0.895] : [], near ? 0.009 : 0.02);
+  if (near) bent(-1, CLEAR, round(0.62, 0.815, 0.032, 0.03, 12), [], [], 0.007);
+  plate(-1, near ? 2.1 : 2.108, 0.8, 0.055);
+  if (near) badge(-1, 0.954, 0.009);
+  if (near) flaps(pen, { on, body, black }, lump, [[-0.1, 0.845], [-1.02, 0.865]], 0.08);
+  if (near) lump(BLINK, Array.from({ length: 8 }, (_, i) => [0.93 + Math.cos((i / 4) * Math.PI) * 0.03, 0.7 + Math.sin((i / 4) * Math.PI) * 0.014]), 0.008);
+  mirrors(0.83, [[0.4, 0.985, 0.045, 0.07], [0.43, 0.985, 0.054, 0.085], [0.5, 0.983, 0.05, 0.078], [0.55, 0.975, 0.03, 0.045]], [[0.55, 0.945, 0.735], [0.5, 0.965, 0.785]], PAINT, 0.04, 0.2, TRIM);
+}
+
+// What one only sees near by: wipers and the flap for the petrol.
+function gen2Small(pen, parts) {
+  wipers(pen, parts, [0.72, -0.04], [0.04, 0.76], 0.65);
+  petrol(pen, parts, rounded(-1.53, -1.36, 0.82, 0.96, 0.03), [-1.445, 0.89], 0.08, -1, 0.03);
+}
+
 // ---------- bus and lorry ----------
 
 // A tall box-shaped body with rounded corners: outline points go round it, levels go up.
@@ -3635,6 +3784,7 @@ const AXIA_COLORS = [[WHITE_CAR, 30], [SILVER, 25], [0x1b2a4a, 15], [BLACK, 15],
 // The colours of 2007: ivory white, glittering silver, passion red, pearl jade, tropical green, and from September on ebony black and sapphire blue. The numbers and how common they are: estimates.
 const VIVA_COLORS = [[WHITE_CAR, 25], [SILVER, 30], [0xa3201f, 12], [0x9fb5a6, 8], [0x3f7f4c, 7], [BLACK, 10], [0x24508c, 8]];
 // Orange and silver are colours that the maker named in 2007. The others, the numbers and how common they are: estimates.
+const GEN2_COLORS = [[SILVER, 35], [BLACK, 15], [0x9b2a22, 15], [0x24508c, 10], [0x5d6266, 15], [WHITE_CAR, 10]];
 const SAVVY_COLORS = [[SILVER, 30], [WHITE_CAR, 20], [0xd0691f, 15], [BLACK, 10], [0x24508c, 10], [0x9b2a22, 15]];
 const list = (...colors) => colors.map((c) => [c, 1]);
 
@@ -3670,6 +3820,7 @@ export const MODELS = {
   bike: model('bike', BIKE, 1.65, { eye: { x: 0.08, y: 1.52, z: 0 }, make: (pen, lod) => bike(pen, lod, false), leans: true, colors: [[0x8e2320, 3], [0x1d3f7a, 3], [BLACK, 4], [SILVER, 2], [WHITE_CAR, 1]] }),
   delivery: model('delivery', BIKE, 1.65, { eye: { x: 0.08, y: 1.52, z: 0 }, make: (pen, lod) => bike(pen, lod, true), leans: true, colors: list(0x2f8f52, 0xc9406f) }),
   myvi: model('myvi', MYVI, 1.55, { ...sitting(MYVI, 1.25), make: (pen, lod) => known(pen, MYVI, lod), colors: MYVI_COLORS }),
+  gen2: model('gen2', GEN2, 1.435, { ...sitting(GEN2, 1.13), make: (pen, lod) => known(pen, GEN2, lod), colors: GEN2_COLORS }),
   savvy: model('savvy', SAVVY, 1.48, { ...sitting(SAVVY, 1.18), make: (pen, lod) => known(pen, SAVVY, lod), colors: SAVVY_COLORS }),
   viva: model('viva', VIVA, 1.53, { ...sitting(VIVA, 1.2), make: (pen, lod) => known(pen, VIVA, lod), colors: VIVA_COLORS }),
   axia: model('axia', AXIA, 1.51, { ...sitting(AXIA, 1.23), make: (pen, lod) => known(pen, AXIA, lod), colors: AXIA_COLORS }),
@@ -3681,7 +3832,7 @@ export const MODELS = {
 
 export const MODEL_IDS = Object.keys(MODELS);
 // The tables of the cars whose doors, windows and lids can move, see carparts.js.
-export const KNOWN = { kancil: KANCIL, saga: SAGA, wira: WIRA, myvi: MYVI, bezza: BEZZA, axia: AXIA, viva: VIVA, savvy: SAVVY };
+export const KNOWN = { kancil: KANCIL, saga: SAGA, wira: WIRA, myvi: MYVI, bezza: BEZZA, axia: AXIA, viva: VIVA, savvy: SAVVY, gen2: GEN2 };
 // What carparts.js needs to build what lies behind doors and lids
 export { PAINT, TYRE, TRIM, INSIDE, SEAT, RIM, CHROME, GLOSSY, GLASS, PART, LINING, add, sub, cross, dot, unit, mix, mix3, at, spread, cut, backwards };
 
