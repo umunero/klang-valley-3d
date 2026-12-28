@@ -1,0 +1,28 @@
+// The vehicles of public transport on the road, for Fleet (src/life/fleet.js). They are made in code after photos, see docs/handover/road-vehicles.md.
+// Nothing in the game loads this file yet: the owner wants no traffic, so it costs the players nothing. Every vehicle has a file of its own.
+
+import { Pen } from '../../life/carshapes.js';
+import { brt } from './brt.js';
+import { enviro500 } from './enviro500.js';
+import { feeder } from './feeder.js';
+import { gokl } from './gokl.js';
+import { higer } from './higer.js';
+import { lrtfeeder } from './lrtfeeder.js';
+import { scania } from './scania.js';
+import { selangor } from './selangor.js';
+
+export const MODELS = { higer, enviro500, scania, feeder, lrtfeeder, brt, gokl, selangor };
+export const MODEL_IDS = Object.keys(MODELS);
+
+// The same as in carshapes.js, for these vehicles.
+export function colorFor(id, r) {
+  const { colors } = MODELS[id];
+  let left = r * colors.reduce((s, c) => s + c[1], 0);
+  for (const [color, n] of colors) if ((left -= n) <= 0) return color;
+  return colors[0][0];
+}
+export function carShape({ id, lod }) {
+  const pen = new Pen();
+  MODELS[id].make(pen, lod);
+  return { solid: pen.b.data(), glass: pen.g.idx.length ? pen.g.data() : null };
+}

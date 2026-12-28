@@ -2984,6 +2984,7 @@ export const carPaint = (state) => `
       glow += led * ink * (0.35 + 0.8 * dark) + (what == 0 ? vec3(0.1, 0.08, 0.02) * car.z * dark : vec3(0.0));
       gloss = 0.3 * (1.0 - ink);
     } else if (k == ${K.lit}) {
+      diffuseColor.rgb = base * mix(0.4, 1.0, dark); // by day little light gets into a bus
       glow += base * car.z * dark * 0.55;
       gloss = 0.0;
     } else if (k == ${K.lamp}) {
@@ -2993,3 +2994,6 @@ export const carPaint = (state) => `
   }
 }
 `;
+
+// For the vehicles of public transport, see src/transit/road/.
+export { K, PART, ball, driver, limb, seat, steeringWheel, trunk, wheel };

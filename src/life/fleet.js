@@ -132,7 +132,8 @@ export class Fleet {
   // parent: what the meshes are added to. shapes: see carShapes(). max: most vehicles per frame.
   // quality.inside: metres up to which cars have an inside and windows to look through.
   // quality.shape: metres up to which they have their exact shape, further away they are very plain.
-  constructor(parent, quality, shapes, max = 200) {
+  // models: which vehicles there are, others than those of the streets: see src/transit/road/index.js.
+  constructor(parent, quality, shapes, max = 200, models = MODELS) {
     this.max = max;
     this.quality = quality;
     this.seen = new Seen();
@@ -141,11 +142,12 @@ export class Fleet {
     parent.add(this.group);
     this.materials = materials();
     this.queue = new Float64Array(max * QUEUE);
-    this.index = Object.fromEntries(MODEL_IDS.map((id, i) => [id, i]));
-    this.models = MODEL_IDS.map((id) => MODELS[id]);
+    const ids = Object.keys(models);
+    this.index = Object.fromEntries(ids.map((id, i) => [id, i]));
+    this.models = ids.map((id) => models[id]);
     // One set of meshes per model and distance.
     this.sets = shapes.map((shape, i) => this.make(shape, i % 3, quality.shadows));
-    this.far = MODEL_IDS.map((id) => this.index[(quality.plain && ALIKE[id]) || id] * 3 + 2); // what a model looks like from far away
+    this.far = ids.map((id) => (this.index[quality.plain && ALIKE[id]] ?? this.index[id]) * 3 + 2); // what a model looks like from far away
     this.beams = beams(max);
     this.group.add(this.beams.mesh);
     // What the last show() drew.

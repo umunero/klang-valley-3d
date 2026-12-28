@@ -1,0 +1,119 @@
+// The buses, vans and taxis of public transport (src/transit/road/): are they as big as the real ones, closed, light enough, and do they stand on their wheels?
+// Run: node --test tests/road-vehicles.test.js, or only the vehicles of one file: ROAD=van node --test tests/road-vehicles.test.js
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import { Pen } from '../src/life/carshapes.js';
+import { DISTANCES, close, dot, first, parts } from './carlook.js';
+
+const file = process.env.ROAD ?? 'index', found = await import(`../src/transit/road/${file}.js`);
+const MODELS = found.MODELS ?? Object.fromEntries(Object.values(found).filter((v) => v?.make && v.id).map((v) => [v.id, v]));
+const PAINT = 20, TYRE = 28, HEAD = 21, TAIL = 22, STOP = 23, LEFT = 24, RIGHT = 25, GLASS = 9;
+
+const kept = new Map();
+function look(id, lod) {
+  const key = `${id} ${lod}`;
+  if (!kept.has(key)) {
+    const pen = new Pen();
+    MODELS[id].make(pen, lod);
+    kept.set(key, parts({ solid: pen.b.data(), glass: pen.g.idx.length ? pen.g.data() : null }));
+  }
+  return kept.get(key);
+}
+// How many triangles a vehicle may have, near, middle and far. A long one has more windows and seats than a short one.
+const most = ({ length, height }) => (height > 3.8 ? [12500, 2600, 800] : length > 7 ? [10000, 2000, 700] : [8000, 1800, 550]);
+const reach = (points, k) => points.reduce(([a, b], { at }) => [Math.min(a, at[k]), Math.max(b, at[k])], [Infinity, -Infinity]);
+
+for (const [id, model] of Object.entries(MODELS)) {
+  const { length, width, height, radius, front, rear, wheelbase, eye } = model;
+
+  test(`${id}: it says all that the fleet has to know`, () => {
+    assert.equal(model.id, id);
+    assert.ok(model.name.length > 5);
+    for (const v of [length, width, height, radius, front, rear, wheelbase, eye.x, eye.y, eye.z]) assert.ok(Number.isFinite(v));
+    close(wheelbase, front - rear, 0.006, 'the wheelbase');
+    assert.ok(model.colors.length && model.colors.every(([hex, n]) => hex >= 0 && n > 0));
+    assert.ok(eye.z > 0.2 && eye.x > 0 && eye.x < length / 2, 'the driver sits on the right, in front');
+  });
+
+  test(`${id}: it is as big as the real one`, () => {
+    for (const lod of [0, 1, 2]) {
+      const { points } = look(id, lod), skin = points.filter((p) => p.kind === PAINT), at = DISTANCES[lod], room = [0.03, 0.05, 0.08][lod];
+      const [x0, x1] = reach(skin, 0), [, y1] = reach(points, 1), [z0, z1] = reach(skin.filter((p) => p.at[1] < height * 0.45), 2);
+      close(x1, length / 2, room, `${at}: the front end`);
+      close(x0, -length / 2, room, `${at}: the rear end`);
+      close(z1 - z0, width, room * 2, `${at}: the width`);
+      close(y1, height, 0.08, `${at}: the height`);
+    }
+  });
+
+  test(`${id}: it is light enough for weak devices`, () => {
+    const own = [0, 1, 2].map((lod) => look(id, lod).triangles.length);
+    most(model).forEach((limit, lod) => assert.ok(own[lod] <= limit, `${DISTANCES[lod]}: ${own[lod]} triangles, more than ${limit}`));
+  });
+
+  test(`${id}: it stands on its wheels, and its tyres are closed`, () => {
+    for (const lod of [0, 1, 2]) {
+      const { points, triangles } = look(id, lod), at = DISTANCES[lod], wheels = new Map();
+      close(reach(points, 1)[0], 0, [0.012, 0.012, 0.03][lod], `${at}: the lowest point`);
+      const inwards = [];
+      for (const { n, corners } of triangles) {
+        if (corners[0].kind !== TYRE) continue;
+        const { pivot } = corners[0], key = [pivot[0].toFixed(2), Math.sign(pivot[2])].join(' '), long = Math.hypot(...n);
+        if (long < 1e-9) continue;
+        if (dot(n, [0, 1, 2].map((k) => (corners[0].at[k] + corners[1].at[k] + corners[2].at[k]) / 3 - pivot[k])) < 0) inwards.push(key);
+        if (!wheels.has(key)) wheels.set(key, new Set());
+        wheels.get(key).add(Math.round(n[2] / long));
+        close(pivot[1], radius, 0.005, `${at}: the middle of a wheel`);
+      }
+      assert.deepEqual(inwards, [], `${at}: tyres that one looks through`);
+      assert.ok(wheels.size >= 4, `${at}: ${wheels.size} wheels`);
+      for (const x of [front, rear]) for (const s of [-1, 1]) assert.ok(wheels.has(`${x.toFixed(2)} ${s}`), `${at}: no wheel at ${x}, side ${s}`);
+      if (lod < 2) for (const [key, sides] of wheels) assert.equal(sides.size, 3, `${at}: the tyre at ${key} is open`);
+    }
+  });
+
+  test(`${id}: road dust lies low down, on both sides alike`, () => {
+    const dust = (y) => Math.min(1, Math.max(0, (0.66 - y) / 0.46));
+    for (const lod of [0, 1, 2]) {
+      const wrong = look(id, lod).points.filter((p) => p.kind === PAINT && Math.abs(dust(p.at[1]) - dust(p.uv[1])) > 0.05);
+      assert.deepEqual([...new Set(wrong.map((p) => Array.from(p.at, (v) => v.toFixed(2)).join(' ')))].slice(0, 9), [], DISTANCES[lod]);
+    }
+  });
+
+  test(`${id}: it has its lamps, and the indicators blink on their own side`, () => {
+    for (const lod of [0, 1]) {
+      const { points } = look(id, lod), has = (kind, end) => points.some((p) => p.kind === kind && p.at[0] * end > length * 0.3);
+      assert.ok(has(HEAD, 1), `${DISTANCES[lod]}: head lamps`);
+      assert.ok(has(TAIL, -1) && has(STOP, -1), `${DISTANCES[lod]}: tail lamps and brake lamps`);
+      for (const [kind, side] of [[LEFT, -1], [RIGHT, 1]]) {
+        const own = points.filter((p) => p.kind === kind);
+        assert.ok(own.some((p) => p.at[0] < 0), `${DISTANCES[lod]}: an indicator at the rear`);
+        assert.ok(own.every((p) => p.at[2] * side > 0), `${DISTANCES[lod]}: an indicator on the wrong side`);
+      }
+    }
+  });
+
+  // Rays from all sides: what they meet first has to look at whoever comes this way. Otherwise there is a hole in the skin, or a piece is turned round.
+  test(`${id}: one does not look through its skin`, () => {
+    const L = length / 2 - 0.25, W = width / 2 - 0.12, ways = {
+      right: { from: (a, b) => [a, b, 9], way: [0, 0, -1], a: L, low: 0.5 }, left: { from: (a, b) => [a, b, -9], way: [0, 0, 1], a: L, low: 0.5 },
+      front: { from: (a, b) => [20, b, a], way: [-1, 0, 0], a: W, low: 0.5 }, rear: { from: (a, b) => [-20, b, a], way: [1, 0, 0], a: W, low: 0.5 },
+    };
+    for (const lod of [0, 1, 2]) {
+      const shape = look(id, lod), holes = [];
+      for (const [side, { from, way, a, low }] of Object.entries(ways)) {
+        const across = way[0] === 0 ? 2 : 0, all = shape.triangles.filter((t) => Math.abs(t.n[across]) > 1e-9);
+        for (let u = -a; u <= a; u += a > 2 ? 0.173 : 0.061) for (let v = low; v < height - 0.35; v += 0.119) {
+          const hit = first({ triangles: all }, from(u, v), way);
+          if (hit && !hit.outside && hit.piece.corners[0].kind !== GLASS) holes.push(`${side} ${u.toFixed(2)} ${v.toFixed(2)} ${hit.what}`);
+        }
+      }
+      for (let x = -L; x <= L; x += 0.173) for (let z = -W; z <= W; z += 0.157) {
+        const hit = first({ triangles: shape.triangles.filter((t) => Math.abs(t.n[1]) > 1e-9 && Math.min(t.a[0], t.a[0] + t.u[0], t.a[0] + t.w[0]) <= x && Math.max(t.a[0], t.a[0] + t.u[0], t.a[0] + t.w[0]) >= x) }, [x, 9, z], [0, -1, 0]);
+        if (!hit || (!hit.outside && hit.piece.corners[0].kind !== GLASS)) holes.push(`top ${x.toFixed(2)} ${z.toFixed(2)} ${hit?.what ?? 'nothing'}`);
+      }
+      assert.deepEqual(holes.slice(0, 12), [], `${DISTANCES[lod]}: ${holes.length} places`);
+    }
+  });
+}

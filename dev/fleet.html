@@ -1,4 +1,5 @@
-<!-- Test page for the cars drawn by Fleet: the light and materials of the game on a flat road. Not part of the finished site. -->
+<!-- Test page for the cars drawn by Fleet: the light and materials of the game on a flat road. Not part of the finished site.
+     fleet.html shows the cars of the streets, ?road the buses, vans and taxis of public transport, ?road&only=higer one of them, ?road=van only those in van.js. -->
 <!doctype html>
 <html lang="en">
   <head>
@@ -13,7 +14,7 @@
     <script type="module">
       import * as THREE from 'three';
       import { LEVELS } from '../src/core/settings.js';
-      import { MODELS, MODEL_IDS, colorFor } from '../src/life/carshapes.js';
+      import * as streets from '../src/life/carshapes.js';
       import { Fleet, carShapes } from '../src/life/fleet.js';
       import { CityLight } from '../src/world/citylight.js';
       import { Picture } from '../src/world/picture.js';
@@ -23,7 +24,14 @@
       import { noise } from '../src/world/spots.js';
       import { Workshop } from '../src/workshop/index.js';
 
-      const quality = LEVELS.medium;
+      const ask = new URLSearchParams(location.search), file = ask.get('road');
+      const found = file ? await import(`../src/transit/road/${file}.js`) : ask.has('road') ? await import('../src/transit/road/index.js') : streets;
+      const ALL = found.MODELS ?? Object.fromEntries(Object.values(found).filter((v) => v?.make && v.id).map((v) => [v.id, v]));
+      const shapeOf = (id, lod) => { const pen = new streets.Pen(); ALL[id].make(pen, lod); return { solid: pen.b.data(), glass: pen.g.idx.length ? pen.g.data() : null }; };
+      // ?only=higer,feeder makes only these: a page with one of them is there sooner.
+      const only = ask.get('only')?.split(',').filter((id) => ALL[id]) ?? [], MODEL_IDS = only.length ? only : Object.keys(ALL);
+      const MODELS = Object.fromEntries(MODEL_IDS.map((id) => [id, ALL[id]]));
+      const quality = LEVELS[ask.get('level') ?? 'medium'];
       const holder = document.querySelector('#view');
       const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true });
       holder.append(renderer.domElement);
@@ -54,23 +62,28 @@
       land.receiveShadow = true;
       scene.add(land);
 
-      const fleet = new Fleet(scene, quality, await carShapes(new Workshop()), 400);
+      const shapes = ask.has('road') ? MODEL_IDS.flatMap((id) => [0, 1, 2].map((lod) => shapeOf(id, lod))) : await carShapes(new Workshop());
+      const fleet = new Fleet(scene, quality, shapes, 400, MODELS);
+      const own = { inside: fleet.quality.inside, shape: fleet.quality.shape };
       let cars = [];
       const addAll = () => {
         for (const c of cars) fleet.add(c.model, c.x, c.y ?? 0, c.z, c.turn ?? 0, c.slope ?? 0, c);
       };
 
       window.test = {
+        ALL: Object.keys(ALL),
         MODELS,
         MODEL_IDS,
-        colorFor,
+        colorFor: found.colorFor,
         fleet,
         set(list) {
           cars = list;
         },
-        // from, to: camera and the point it looks at.
-        async look({ from, to, hours = 16, fov = 50, time = 5 }) {
+        // from, to: camera and the point it looks at. lod: 0, 1 or 2 shows this form of the cars at any distance.
+        async look({ from, to, hours = 16, fov = 50, time = 5, up = [0, 1, 0], lod = null }) {
+          fleet.quality = { ...quality, ...(lod === null ? own : { inside: lod ? 0 : 1e4, shape: lod === 2 ? 0 : 1e4 }) };
           camera.position.set(...from);
+          camera.up.set(...up);
           camera.fov = fov;
           const w = holder.clientWidth, h = holder.clientHeight;
           renderer.setSize(w, h);
@@ -82,6 +95,7 @@
           sky.set(hours);
           shared.uEye.value.set(to[0], 0, to[2]);
           for (let i = 0; i < 3; i++) {
+            if (i) await new Promise((r) => setTimeout(r, 30)); // not after the last one: then the picture can still be taken from the canvas
             shared.uTime.value = time;
             addAll();
             fleet.show(camera);
@@ -91,7 +105,6 @@
             sky.clouds.update(5, 40, -0.02);
             sky.follow(to[0], 0, to[2]);
             picture.draw(scene, camera);
-            await new Promise((r) => setTimeout(r, 30));
           }
           return { ...fleet.stats, night: shared.uNight.value.toFixed(2) };
         },
