@@ -12,7 +12,7 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 
 **New: fifteen open issues at once** (27 December 2026, "fix all issue"): six entrances at Masjid Jamek, the newer kind of train on the Kelana Jaya Line and KLIA Transit, the avatar from near,
 the long buildings at Miharja and Pandan Jaya, a hall of 95 m at Abdullah Hukum, the front of Berjaya Times Square and LaLaport, traffic lights and moving water at Bukit Bintang, no made-up
-shops at towers, a check for all stations, quicker tests and more. They come into `main` together when the owner says yes. What is built and what is open:
+shops at towers, a check for all stations, quicker tests and more. In `main` since 28 December 2026 ([pull request 86](https://github.com/umunero/klang-valley-3d/pull/86)). What is built and what is open:
 [the table](NEXT.md#fifteen-issues-27-december-2026).
 
 **Built: Maluri**, the next station that they chose. It is in `main` since 27 December 2026 ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)). Both stations and the way on foot between them are there, after photos of the real ones: the covered way of

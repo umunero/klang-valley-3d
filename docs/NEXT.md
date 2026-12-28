@@ -62,11 +62,11 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > - Look at it with `npm run look -- scripts/views/maluri.json` (the MRT station) and `scripts/views/maluri-lrt.json` (the way and the LRT station).
 > - **Which station comes next, the owner says.** Until then Dang Wangi and Bandar Tasik Selatan rest, as they are pushed.
 
-> **Now: the open issues, all at once.** The owner said on 27 December 2026: "fix all issue". Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did
-> not fit together, and joined them on the branch `claude/brave-cerf-3k9mxi`. **They wait for the owner's yes.** What is built, and what only a photo, a device or the owner can settle, stands
-> [below](#fifteen-issues-27-december-2026).
+> **The open issues, all at once: done** and in `main` since 28 December 2026 ([pull request 86](https://github.com/umunero/klang-valley-3d/pull/86)). The owner said on 27 December: "fix all issue", and on 28 December: "merge pull request 86".
+> Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
+> can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 03:32.
+Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 10:03.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -75,9 +75,10 @@ stairs had hidden (56). Since 26 December the ticket machines before the gates (
 monorail stations (62), the old Ampang stations (59), the stairs without a black floor over them (60), water that stops the walker (67), an old Perodua Kancil (68, cars stay switched off),
 the MRT station Bukit Bintang (69), less work for the helpers at the water (70), an old Proton Saga (71), the whole name of the station on small phones (72), the short jumps (73),
 no posts of the usual roof over the stairs at three stations (74), an old Proton Wira (75), nobody walks through posts and handrails (76), Maluri (77), more than one way on foot from a station (78),
-no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83).
+no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83). Since 28 December [fifteen issues](#fifteen-issues-27-december-2026) at once (86).
 
-**Finished, and waiting for the owner:** the [fifteen issues](#fifteen-issues-27-december-2026). Another session has the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)), and notices about real trains with the official
+time between trains ([pull request 84](https://github.com/umunero/klang-valley-3d/pull/84)). Joined with the fifteen issues in a test, all 2,104 tests pass.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -101,7 +102,7 @@ join them again, and do not use `everything` any more. Who is in the middle of a
 
 ### Fifteen issues, 27 December 2026
 
-On the branch `claude/brave-cerf-3k9mxi`, in one pull request when the owner says yes. Photos of the real places could not be opened in the cloud, so sizes and colours that no page here gives are guesses. The pages say which.
+In `main` since 28 December 2026 ([pull request 86](https://github.com/umunero/klang-valley-3d/pull/86)). Photos of the real places could not be opened in the cloud, so sizes and colours that no page here gives are guesses. The pages say which.
 
 | Issue | Built | Open |
 | --- | --- | --- |
@@ -128,7 +129,7 @@ owner's phones and tablets ([50](https://github.com/umunero/klang-valley-3d/issu
 
 #### What the check of all stations found
 
-`npm run check:stations` prints these on `main` and on this branch, the same ones. So they are older faults, and none of the fifteen issues made a new one. Nobody has repaired them yet:
+`npm run check:stations` printed the same ones before the fifteen issues and after them. So they are older faults. Nobody has repaired them yet:
 
 - **One walks through the side of an escalator:** along whole escalators at Muzium Negara (KG15), Pasar Seni (KG16), Merdeka (KG17) and Maluri (KG22). Only through a small piece at the ends of the platform
   escalators: KJ9 to KJ12, KG20, KG21, PY16 to PY24, KLIA Transit at KL Sentral (KT1). Two small places at the monorail station Bukit Bintang (MR6).
