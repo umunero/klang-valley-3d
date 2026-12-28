@@ -486,7 +486,7 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
   at its top), `npm run data:heights` puts it into the map, and `npm run data:build` uses the same list.
 - **Checked** on 22,313 buildings with a recorded height, which were not used to find the rule. The average error of all but terrace houses went from 9.8 to 4.7 m, that of flats from 29.5 to 8.6 m. Of the buildings
   that the rule changes, 83 % come closer to the truth and 17 % do not.
-- **Left as they are:** what lies within 130 m of the stations that were built after photos (141 buildings), factories, and what would grow into a track or a bridge (6).
+- **Left as they are:** what was measured or changed by hand at the stations (7 buildings), factories, and what would grow into a track or a bridge (6).
 - **Not exact:** over 100 m the satellites see nothing more. Such towers have 110 to 130 m now, also those that are higher. Low houses beside towers can still be too high. What was built after 2023 is not seen.
 - **Not checked:** how smooth the city is on real devices with it.
 
