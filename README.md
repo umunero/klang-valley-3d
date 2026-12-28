@@ -45,6 +45,7 @@ Nothing is shown before the owner has approved it: [docs/notices.md](docs/notice
   for a moment and you stand in the other station.
 - It was smooth on one Android phone, one iPhone and one Mac, with older versions. A tablet and a weak phone were never tried.
 - Shops are mostly typical ones, not the real shop of each address.
+- The goal is that all buildings and the traveller look realistic. The heights are close to the real ones now, but most fronts still have a general look.
 
 More about it: [what is done and what is not](docs/STATUS.md), [open jobs](docs/NEXT.md).
 

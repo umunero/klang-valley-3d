@@ -18,10 +18,14 @@ shops at towers, a check for all stations, quicker tests and more. In `main` sin
 **Built: Maluri**, the next station that they chose. It is in `main` since 27 December 2026 ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)). Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
 glass, the hall at its beginning, the roof of the LRT station, and since the owner's yes to a simple plan also the ticket hall of the MRT. [places/maluri.md](places/maluri.md)
 
-**New: the buildings are about as high as the real ones** (27 December 2026, on the branch `main-q0kjph`, not in `main` yet). The owner found "the building issue, many issue". OpenStreetMap knows
-the height of 6 of 100 buildings here, for all others the game had only a guess. Now they have the heights that Google measured from satellites in 2023, after the owner's "Fix the heights". 276,245
-buildings changed, 3,033 of them by more than 40 m, and 3,122 towers are new. Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, now it is 1,062.
-[handover/heights.md](handover/heights.md)
+**New: the buildings are about as high as the real ones** (28 December 2026). The owner found "the building issue, many issue", and said "Fix the heights" and "keep using the real height". OpenStreetMap knows
+the height of 6 of 100 buildings here, for all others the game had only a guess. Now a published height comes first (76 towers), then the one of OpenStreetMap, and all others have the height that Google
+measured from satellites in 2023. A first version is in `main` ([83](https://github.com/umunero/klang-valley-3d/pull/83), [87](https://github.com/umunero/klang-valley-3d/pull/87)). Joined with a second one, made at the
+same time, it lies on the branch `main-q0kjph` and waits for the owner. Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
+joined one. [handover/heights.md](handover/heights.md)
+
+**The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Nothing is built for it yet, see
+[job 13](NEXT.md#13-buildings-and-an-avatar-that-look-real).
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
@@ -146,9 +150,9 @@ buildings changed, 3,033 of them by more than 40 m, and 3,122 towers are new. Tr
 - **On a high bridge one waits** where the next tile is not there yet, as its half of the bridge is missing, too (27 December 2026). The next tile was kept back at
   all 2,173 places on the map where a high way leads into another tile. Of 4,336 walks 4,159 ended on the ground below before, now 174, most of them from less
   than 2.15 m, and none in the water. On nine bridges in the game itself one goes on as soon as the tile is there.
-- **The heights of the buildings** (27 December 2026): a quarter of the known heights was hidden, four times, and what was measured was compared with them, see [the numbers](handover/heights.md#how-good-it-is).
-  No building stands in the way of a raised track, and none swallows a part of a station or of a street that was made by hand. 20 places were looked at from above in hidden Chrome in the cloud, before
-  and after, three of them by night and three on "lowest". The graphics chip has at most 4 % more triangles to draw there. How smooth it is was not measured.
+- **The heights of the buildings** (28 December 2026): a quarter of the known heights was hidden, four times, and what was measured was compared with them, see [the numbers](handover/heights.md#how-good-it-is).
+  No building stands in the way of a raised track, and none swallows a part of a station or of a street that was made by hand. 22 places were looked at from above in hidden Chrome in the cloud,
+  before and after, four of them by night, too. The graphics chip has at most 4 % more triangles to draw there (27 December 2026, the version before). How smooth it is was not measured.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers

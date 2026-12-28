@@ -1,5 +1,8 @@
 # Open jobs
 
+> **The goal for the looks.** The owner on 28 December 2026: all buildings and the avatar need to look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Every job that changes how something
+> looks has to bring the game closer to that: [job 13](#13-buildings-and-an-avatar-that-look-real).
+
 Every job stands on its own, so several devices can work at the same time. The heavy ones are here so that the
 computer on which the game was made does not have to do them.
 
@@ -17,9 +20,10 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
-| [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
+| [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | the heights are built, the rest is open |
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
+| [13. Buildings and an avatar that look real](#13-buildings-and-an-avatar-that-look-real) | the example of the owner, photos, Blender | heavy | the goal is set, nothing is built yet |
 
 ## Who does what
 
@@ -479,17 +483,18 @@ wishes of these sessions for the shared code. Open: the look of the owner, and p
 
 ## 10. Buildings like the real ones
 
-The owner on 27 December 2026: many buildings are outdated or wrong. This is the plan. **The first part, better heights, is built ("Build better heights", the owner said on 27 December) and in `main` since
-28 December 2026, 00:24 ([pull request 83](https://github.com/umunero/klang-valley-3d/pull/83)). The rest is open, and the owner says what comes next.**
+The owner on 27 December 2026: many buildings are outdated or wrong. This is the plan. **The first part, better heights, is built** ("Build better heights", "Fix the heights" and "keep using the real height",
+the owner said). Two sessions had built it at the same time. The first version is in `main` since 28 December 2026 ([83](https://github.com/umunero/klang-valley-3d/pull/83) and
+[87](https://github.com/umunero/klang-valley-3d/pull/87)); both joined to one lie on the branch `main-q0kjph` and wait for the owner. **The rest is open, and the owner says what comes next.**
 
-**Why they are wrong.** The map is OpenStreetMap only. It has the height or the number of floors of about 6 % of the buildings. The rest is guessed from the kind, the size and the place, see
-`guessFloors()` in `scripts/lib/buildings.mjs`. The looks are general ones, except at the stations that were built after photos.
+**Why they are wrong.** The map is OpenStreetMap only. It has the height or the number of floors of about 6 % of the buildings. The rest was guessed from the kind, the size and the place
+(`guessFloors()` in `scripts/lib/buildings.mjs`), now it is measured. The looks are general ones, except at the stations that were built after photos.
 
 **Two games that were looked at** (their code and credits, 27 December 2026): [Manhattan](https://bikenyc.netlify.app/) uses OpenStreetMap, Overture Maps and the open data of New York (floors, years, use).
 [Singapore](https://sg3d.chazrt.com/) starts from OpenStreetMap like this game. It looks right because many streets are made by hand after photos, the other shophouses have the colours of their
 district, and players can report a mistake with its place.
 
-1. **Better heights: built,** see [below](#the-new-heights-27-december-2026), and [27 towers have their published heights](#published-heights-of-towers-27-december-2026).
+1. **Better heights: built,** see [below](#the-new-heights-28-december-2026), and [76 towers have their published heights](#published-heights-of-towers).
 2. **A look for each district:** colours, shutters and shopfronts as in Bukit Bintang, Chow Kit, Bangsar and so on, in place of one look for all.
 3. **The streets in front of the stations by hand,** one after the other, see [7b](#7b-one-station-after-the-other).
 4. **A button "Report a mistake"** that says where one stands. Where the report goes, the owner decides: nothing private may become public.
@@ -515,30 +520,26 @@ that OpenStreetMap lacks: 645,416, found by computers in pictures from above. No
 - The satellite height is the middle value of all points inside the outline (band 2 of the picture, metres). The file for the middle of the city:
   `gs://open-buildings-temporal-data/v1/geotiffs/31cc4_2023_06_30/tile_rzIOPVZmWiI.tif`, the list of all: `v1/manifests/31_EPSG_32647_2023_06_30.json`.
 
-### The new heights, 27 December 2026
+### The new heights, 28 December 2026
 
-40,606 of the 798,473 buildings have a new height: 9,824 are higher and 30,782 lower. Menara MBSB, Menara I&P and Plaza Zurich were shops of 8 m, now they are towers. Mont Kiara has its towers, and the shops in
-Petaling Jaya are as low as they are in reality. Only the heights and the looks that go with them changed: streets, stations and outlines are the same.
+**How it works, how good it is and how to do it again stands in [handover/heights.md](handover/heights.md).** In short: a published height comes first, then the one that OpenStreetMap knows, and only for all
+others what the satellites measured. 268,677 of 798,473 buildings have another height than at first, 10,033 of them by more than 10 m, and 908 towers stand on their lower parts now. Tried on
+49,401 buildings whose height is known, and which the tool was not told: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 now.
 
-- **How it works:** a recorded height always stays. The satellites only count where the guess is clearly wrong. `scripts/heights/measure.py` makes the list `scripts/heights/heights.bin` (how to run it stands
-  at its top), `npm run data:heights` puts it into the map, and `npm run data:build` uses the same list.
-- **Checked** on 22,313 buildings with a recorded height, which were not used to find the rule. The average error of all but terrace houses went from 9.8 to 4.7 m, that of flats from 29.5 to 8.6 m. Of the buildings
-  that the rule changes, 83 % come closer to the truth and 17 % do not.
-- **Left as they are:** what was measured or changed by hand at the stations (7 buildings), factories, and what would grow into a track or a bridge (6).
-- **Not exact:** over 100 m the satellites see nothing more. Such towers have 110 to 130 m now, also those that are higher. Low houses beside towers can still be too high. What was built after 2023 is not seen.
+- **Work on heights?** Only add towers to `scripts/heights/towers.json`, or change `scripts/lib/measure.mjs` with a test. No second tool, please: two were made at the same time, and it took a day to join them.
+- **Not exact:** nothing over 100 m can be measured. What was built after June 2023 is not seen. Houses that OpenStreetMap lacks are still missing.
 - **Not checked:** how smooth the city is on real devices with it.
 
-### Published heights of towers, 27 December 2026
+### Published heights of towers
 
-"Real tower heights", the owner said. 63 towers have a published height or number of floors now. They stand in `scripts/heights/towers.json`, each with its source, and
-come before the satellites. After a change there run `npm run data:heights`.
+"Real tower heights", the owner said. 76 towers have a published height or number of floors now. They stand in `scripts/heights/towers.json`, each with its source, and come before everything else.
 
-- **How exact:** 13 have metres, more than half of them only estimated from the floors by the Skyscraper Center itself. The other 50 have floors only, counted with the
+- **How exact:** 23 have metres, many of them only estimated from the floors by the Skyscraper Center itself. The others have floors only, counted with the
   heights of the game (offices 4 m, flats 3.1 m, UniKL 3.7 m). Many of these numbers come from property pages, read in search results and not on the page itself.
 - **Nothing found:** Menara Suteradamai, Menara Chan, Menara Maplelee, Bangunan Yayasan Selangor, Menara ALTY, Menara Santa, Wisma Bernama, Plaza GM. They stay approximate.
 - **Left out, because the sources disagree with each other or with the satellites:** Bangunan Getah Asli, Vida Bukit Ceylon, Three28 Tun Razak, Menara M101, Harvard Residence, Menara Technip Energies, V Residence Suites,
   Wisma UOA Damansara II, Menara MBSB, Wisma YNH, The OOAK, Palas Condominium, Mercu Mustapha Kamal, One Jelatek.
-- **Tower and low part are one outline in the map:** UOB Plaza 1 (37 floors) and Menara Etiqa in Bangsar (38 floors, about 167 m). As one block of that height they would be much too thick. They need a tower drawn by hand.
+- **Tower and low part are one outline in the map:** UOB Plaza 1 (37 floors) and Menara Etiqa in Bangsar (38 floors, about 167 m). The tool can put a height on the tower alone now, only a page with the number is missing.
 - **Not looked up yet:** some 200 more towers with a name, most of them outside the centre, and those without a name.
 
 ### Buildings and exits at the stations, 27 December 2026
@@ -547,20 +548,19 @@ come before the satellites. After a change there run `npm run data:heights`.
 looked at by day, on the level "medium": from the air, at the first exit and on the first platform. No station has a part missing and the page gave no errors.
 Not looked at: the other exits, the halls, the night, and a real phone.
 
-- **Heights:** where the satellites are less sure (0.2 to 0.35), they are used now if a tower was guessed and they saw something low, or the other way round. On
-  57 buildings with a recorded height the first case is wrong by 12 m instead of 46 m. 115 more buildings got a height, such as the block beside Pudu (75 m, now 22 m).
 - **Exits:** trees leave 16 m free in front of the stairs and doors, not 7 m (Sentul Barat, Taipan, Bangsar). Not at the stations in `SITES`.
 - **Footbridges:** scraps that hung in the air at the stairs are gone, cut steps reach the street, the hole in the bridge at Bukit Dukung is closed: `shared/links.js`.
 - **Platforms of Lembah Subang to Putra Heights:** the floor was so bright that the tiles could not be seen. It is darker now.
-- **Around the approved stations** (28 December 2026, "Correct those heights", the owner said): 141 buildings there got their height, too. Menara Etiqa at Masjid Jamek has 84 m now, not 8 m,
-  ViiA Residences at Abdullah Hukum its published 150 m, and the block opposite Lot 10 has 8 m, not 39 m. What was measured or changed by hand in `shared/stations.js` stays, also
-  The Exchange TRX: the satellites of 2023 saw a building site there. Only heights changed, no exits, trees or footbridges.
+- **Around the approved stations** (28 December 2026, "Correct those heights", the owner said) the buildings have their real heights, too. Menara Etiqa at Masjid Jamek has 84 m,
+  ViiA Residences at Abdullah Hukum its published 150 m, and the block at Pintu C of Bukit Bintang 8 m, not 39 m. What was measured or changed by hand in `shared/stations.js` stays, also
+  The Exchange TRX: the satellites of 2023 saw a building site there.
 
 Open:
 
 - Masjid Jamek: a footbridge ends in the air beside the stairs. Plaza Rakyat: a tree hides the exit. Both are approved stations, too.
 - Longer footbridges end in the air near the stairs at Bangsar, Titiwangsa, Sultan Ismail, Ara Damansara, Kampung Batu and some others.
-- Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
+- Within 600 m of a station 24 buildings look over 55 m high in the satellite pictures and are lower than 27 m, because OpenStreetMap says so. Most are the lower part of the tower beside them; a photo
+  would tell which are not.
 
 **Done when** the owner has looked at it.
 
@@ -619,3 +619,31 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 - **Not checked:** other phones, Safari and Firefox by name, and the time of the first start on a real device.
 
 **Open:** point 2, the rest of point 3, and point 4. Points 2 and 4 wait for a word of the owner.
+
+## 13. Buildings and an avatar that look real
+
+The owner on 28 December 2026: "create a goal on the main docs, all the building and avatar need to looks like realistic like 'bikearoundnyc.com'". That is the goal for all looks from now on.
+
+**What the game has now**
+
+- **Buildings:** the outlines of the map as blocks with flat or pitched roofs, about as high as the real ones ([job 10](#10-buildings-like-the-real-ones)). A program for the graphics chip paints their fronts
+  (`src/world/facade.js`): windows with depth and rooms behind them, shops behind covered walkways, balconies, air-con units, stains of rain. That is one general look for each kind of building.
+  Fronts like the real ones exist only at the stations that were built after photos.
+- **The avatar:** one traveller, a body in one piece with 27 bones, made in code, with painted clothes and skin, at most 6,000 triangles ([handover/avatar.md](handover/avatar.md)).
+
+**Steps**
+
+1. **Look at the example** and write down here what makes it look real: walls, windows, roofs, light and shadows, the person. **Not done yet:** the network of the cloud did not allow the address on
+   28 December 2026. It may be the game of Manhattan by bike that [job 10](#10-buildings-like-the-real-ones) names, nobody has checked that.
+2. **Compare** one street of the game with one there, in the same light and from the same distance: what is missing most?
+3. **Show the owner a plan,** then build it at one place only, with pictures before and after.
+4. **After their yes:** all buildings, then the avatar.
+
+**What stays as it is**
+
+- It has to run on every device, and smoothly: strong ones get the most, weak ones less (`src/core/settings.js`).
+- Nothing is copied from that site, no code, pictures or models. No photos or textures of others in the repository, see the rules in [CLAUDE.md](../CLAUDE.md#rules). If real fronts need photos on the
+  walls, the owner decides first which ones: their own, or some with a free licence.
+- Names in plain letters, no logos.
+
+**Done when** the owner has looked at a street and at the avatar and says that they look real.
