@@ -1,6 +1,7 @@
 # Handoff: the insides of all trains, the buses at Pasar Seni, and 20 road vehicles
 
-Written on 28 December 2026, because the owner wants to stop here. Branch `claude/confident-albattani-4kriop`, no pull request yet. Nothing of it is in `main` or online.
+Written on 28 December 2026, because the owner wants to stop here. Branch `claude/confident-albattani-4kriop`,
+[pull request 117](https://github.com/umunero/klang-valley-3d/pull/117): open, not merged. Nothing of it is online yet. The session that built it is archived: whoever goes on starts from this page.
 The other parts of this page, about the picture quality and about the walkway at Pasar Seni, are from other sessions.
 
 ## Done on this branch
@@ -23,8 +24,8 @@ Nothing.
 
 ## Checked
 
-- With `main` (87a46b3) in it: all 2,711 tests pass, and `npm run build` works. After that came only notes.
-- Pictures of all eight kinds of trains by day and at night, a real ride with the trains of every line on "medium", walking and sitting, three more on "low" and "lowest", and one in the finished build with
+- With `main` (57ce87f) in it: all 2,719 tests in all 185 test files pass, and `npm run build` works. One ride (Kelana Jaya) and the hub by day were looked at again. After that came only notes.
+- The rest was checked before that merge, which changed only the guide, the map and the start page. Pictures of all eight kinds of trains by day and at night, a real ride with the trains of every line on "medium", walking and sitting, three more on "low" and "lowest", and one in the finished build with
   320 × 568 points. No errors.
 - The hub on all four levels, by day and at night. Walking into and along every bus, and jumps into one: nobody gets in or stays locked in. `npm run check:stations -- KJ14`: nothing new.
 - The showroom with 320 × 568 points and on a wide screen, all 20 vehicles.
@@ -44,15 +45,15 @@ Nothing.
 
 ## Questions for the owner
 
-1. Shall there be a pull request for this branch? Once it is merged, the trains and the buses go online.
+1. Shall pull request 117 be merged? Then the trains and the buses go online.
 2. Is the inside of the trains what you meant? If something else is wrong: which line, and best a screenshot.
 3. Photos, if you have any: an empty car of the Shah Alam Line, the front window of any train from inside, the end car of the Monorail, a bus of line 780.
 4. Shall buses or taxis stand at other places too? For taxis somebody has to say where a rank is.
 
 ## Next step
 
-The owner answers questions 1 and 2. If `main` has moved on by then: merge `origin/main` into the branch, run `npm test` and `npm run build`, look at one train from inside and at the hub (by day and at night),
-then open the pull request. On a computer with a graphics chip: `npm run check:devices` before and after.
+The owner decides about pull request 117. If `main` has moved on by then: merge `origin/main` into the branch, run `npm test` and `npm run build`, look at one train from inside and at the hub (by day and at
+night), then merge. On a computer with a graphics chip: `npm run check:devices` before and after.
 
 ---
 
