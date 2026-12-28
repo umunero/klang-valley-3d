@@ -478,7 +478,7 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     return mix(stones, vec3(0.34, 0.33, 0.30) * (0.8 + n.g * 0.4), s * 0.92);
   }
   if (kind == 9) { gloss = 0.85; return c * (0.9 + 0.2 * m.b); }
-  if (kind == 22) {
+  if (kind == 104) {
     // a pane with a room behind it: dark by day, after dark somebody may be at home (vInfo.w says how bright)
     glow += vec3(1.0, 0.62, 0.27) * uNight * vInfo.w / 255.0 * (1.0 + 1.8 * n.b);
     gloss = 0.32;
@@ -488,9 +488,9 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     vec4 f = texture2D(uNoise, vM * 6.0);
     return c * (0.86 + (f.r - 0.5) * 0.34 * (1.0 - smoothstep(0.004, 0.02, wide)) + n.g * 0.14);
   }
-  if (kind == 12 || kind == 18) {
+  if (kind == 12 || kind == 100) {
     // pale stone in large blocks, or bricks
-    bool brick = kind == 18;
+    bool brick = kind == 100;
     vec2 size = brick ? vec2(0.24, 0.078) : vec2(1.4, 0.7), thin = brick ? vec2(0.045, 0.14) : vec2(0.01, 0.02);
     vec2 g = vec2(vM.x / size.x + mod(floor(vM.y / size.y), 2.0) * 0.5, vM.y / size.y), gw = w / size;
     float joint = 1.0 - band(g.x, thin.x, 1.0, gw.x) * band(g.y, thin.y, 1.0, gw.y);
@@ -503,22 +503,22 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     }
     return c * (0.88 + (brick ? tone * 0.3 - 0.1 : tone * 0.08) + (n.g - 0.5) * 0.12 + (m.b - 0.5) * 0.12) * (1.0 - joint * (brick ? 0.3 : 0.22));
   }
-  if (kind == 19) {
+  if (kind == 101) {
     // clay roof tiles: round rows down the slope (vM.y is the way up), and the edge of every tile that lies over the next one
     vec2 g = vM / vec2(0.21, 0.27), gw = w / vec2(0.21, 0.27);
     float far = smoothstep(0.3, 1.1, max(gw.x, gw.y)), tone = mix(hash(vec3(floor(g), 4.0)), 0.5, far);
-    float round = mix(sin(fract(g.x) * 3.1416), 0.64, smoothstep(0.35, 1.0, gw.x));
+    float bend = mix(sin(fract(g.x) * 3.1416), 0.64, smoothstep(0.35, 1.0, gw.x));
     float lap = 1.0 - band(g.y, 0.13, 1.0, gw.y);
-    return c * (0.42 + 0.5 * round + tone * 0.3 + (n.g - 0.5) * 0.2 + (m.b - 0.5) * 0.3) * (1.0 - lap * 0.35);
+    return c * (0.42 + 0.5 * bend + tone * 0.3 + (n.g - 0.5) * 0.2 + (m.b - 0.5) * 0.3) * (1.0 - lap * 0.35);
   }
-  if (kind == 20) {
+  if (kind == 102) {
     // old painted plaster: fine grain, patches where it was painted again, and here and there broad streaks that the rain left (vInfo.w says how many)
     vec4 f = texture2D(uNoise, vM * 1.7), s = texture2D(uNoise, vec2(vM.x * 0.23, vM.y * 0.017));
     float streak = smoothstep(0.52, 0.86, s.r) * smoothstep(0.35, 0.75, m.r) * vInfo.w / 255.0;
     gloss = 0.03;
     return c * (0.95 + (n.g - 0.5) * 0.16 + (m.b - 0.5) * 0.14 + (f.r - 0.5) * 0.1 * (1.0 - smoothstep(0.01, 0.06, wide))) * (1.0 - streak * vec3(0.26, 0.29, 0.34));
   }
-  if (kind == 21) {
+  if (kind == 103) {
     // small glazed tiles on a wall, and the streaks of rain on them (vInfo.w says how many)
     vec2 g = vM / 0.15, gw = w / 0.15;
     float tone = mix(hash(vec3(floor(g), 6.0)), 0.5, smoothstep(0.3, 1.2, max(gw.x, gw.y))), joint = 1.0 - band(g.x, 0.08, 1.0, gw.x) * band(g.y, 0.08, 1.0, gw.y);

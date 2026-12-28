@@ -36,10 +36,11 @@ seen from the front**; the back is invisible. `glow` 1 is a lamp, `night` is lig
 
 **Surfaces** (`KIND`): tile (polished granite), ribs (folded metal), concrete (with stains), steel (brushed),
 panel (enamel panels), louver (slats), glass (dark mirror), cloth, paint (smooth), stone (large pale blocks),
-tower (bands of windows between steel, 1.5 m x 4 m, lit at night), gold, plain.
+tower (bands of windows between steel, 1.5 m x 4 m, lit at night), gold, plain. For old houses: brick, plaster, mosaic (small glazed wall tiles),
+clay (roof tiles), room (a pane with a room behind it), see [the kit for streets](../stations/kit/README.md).
 The pattern follows metres along the surface, which `face` works out by itself, or give `uvs`.
 
-**Own surfaces**: `paint` runs for every dot after the standard surface. `kind` numbers from 20 up are free:
+**Own surfaces**: `paint` runs for every dot after the standard surface. `kind` numbers from 20 to 99 are free:
 `b.use(0xffffff, 20)`. Available: `int(vInfo.x + 0.5)` (the kind), `vM` (metres on the surface),
 `vPaint.rgb`, `at` (position in the world), `uNight` (0 day, 1 night), `hash(vec3)`, `lin(vec3)` (screen colour to
 light), `band(x, a, b, w)` and `once(x, a, b, w)` (soft stripes, `w` = `fwidth(x)`), `uNoise` (a noise picture).
