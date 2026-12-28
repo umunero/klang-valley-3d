@@ -53,6 +53,7 @@ export const kancil = one('kancil', 0xa3201f);
 export const saga = one('saga', 0x2f6284);
 export const wira = one('wira', 0x17191c);
 export const myvi = one('myvi', 0xa3171d);
+export const bezza = one('bezza', 0xaab0b3);
 
 export const hatch1 = one('hatch', 0x9b2a22, 1);
 export const hatch2 = one('hatch', 0x9b2a22, 2);
@@ -64,6 +65,8 @@ export const wira1 = one('wira', 0x17191c, 1);
 export const wira2 = one('wira', 0x17191c, 2);
 export const myvi1 = one('myvi', 0xa3171d, 1);
 export const myvi2 = one('myvi', 0xa3171d, 2);
+export const bezza1 = one('bezza', 0xaab0b3, 1);
+export const bezza2 = one('bezza', 0xaab0b3, 2);
 
 const ORDER = ['hatch', 'sedan', 'suv', 'mpv', 'pickup', 'taxi'];
 const row = (lod) => ORDER.map((m, i) => [m, colorFor(m, [0.55, 0.4, 0.8, 0.1, 0.65, 0.2][i]), 0, (i - 2.5) * 2.6]);

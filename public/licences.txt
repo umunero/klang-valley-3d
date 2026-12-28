@@ -72,6 +72,12 @@ Which roads are named, and by whom: the links stand at every road in the tab "Tr
 
 ==============================================================================
 
+CARS
+The outlines of the Perodua Bezza were measured on a drawing by Getoutlines, https://getoutlines.com/blueprints/27865
+Used under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ Changed: made into a 3D shape, simplified, without logos.
+
+==============================================================================
+
 three.js, https://threejs.org
 
 The MIT License
