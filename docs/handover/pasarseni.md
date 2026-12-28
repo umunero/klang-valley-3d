@@ -111,7 +111,7 @@ pointing along the corridor (`Hall.next()` now sends it to `plan.links[0]` on a 
 - Temple hall and court; Central Market behind its front; paving lines; bus bay positions are from OpenStreetMap, lines from klia2 (15 Nov 2026).
 - Heights of the stadiums and of the floodlight towers (estimated from pictures); the places of the 14 openings of Stadium Merdeka; the doors and windows of the
   back of its grandstand; the span of its roof (no source found).
-- Merdeka 118: plan matches OpenStreetMap, glass not compared with photos. Not changed. The name "Menara Merdeka Maybank" is an owner question.
+- Merdeka 118: plan matches OpenStreetMap, glass not compared with photos. Not changed. The game shows both names (owner, 27 December 2026).
 - 118 Mall, Pudu Sentral, the sides of Central Market: the plain fronts (panels, plinth, band) are stand-ins: the real fronts are **not known** (118 Mall: Street
   View Jun 2024 shows it under building works; Pudu Sentral and the sides of the market were not looked up).
 - Other well-known buildings in the three places (Dayabumi, the post office, the schools, the hospital): not built, so nothing was covered. If somebody builds a front

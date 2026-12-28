@@ -6,9 +6,11 @@ import './learn.css';
 import { save, settings } from '../core/settings.js';
 import { FARES_FROM, WORDS, lesson, ringgit } from '../transit/lesson.js';
 import { sameWay } from '../transit/planner.js';
+import { canPoint } from './camera.js';
 import { badge, el, setText, show, tap } from './dom.js';
 import { Ends } from './finder.js';
 import { icon } from './icons.js';
+import { reportLink } from './notices.js';
 import { number, practice } from './practice.js';
 
 const EXAMPLES = [['KL Sentral', 'KLCC', 'One train, a good first trip'], ['KLCC', 'Bukit Bintang', 'Change to another line'], ['KL Sentral', 'KLIA T1', 'To the airport with KLIA Transit']];
@@ -32,6 +34,7 @@ export class LearnScreen {
     this.at = 0;
     this.stop = null;
     this.build();
+    ui.notices.told.add(() => this.way && this.tellNews());
   }
 
   build() {
@@ -40,6 +43,8 @@ export class LearnScreen {
     this.overview = button('button.kv-btn.kv-btn--quiet.kv-learn-all', {}, () => this.look('plan'), icon('back', 18), 'All steps');
     this.trip = el('h2.kv-learn-trip', 'Learn a trip by train');
     this.wayList = el('div.kv-learn-ways', { role: 'group', 'aria-label': 'Ways to go' });
+    this.keep = this.ui.trips.keeper(() => this.way && { from: this.ends.from, to: this.ends.to, route: this.way.route });
+    this.ui.trips.told.add(() => (this.way ? this.keep.update() : this.blank()));
     this.notes = el('div.kv-learn-notes');
     this.pays = PAY.map(([id, name, note]) => button('button.kv-chip.kv-learn-pay', { 'aria-pressed': String(id === this.pay) }, () => this.payWith(id), el('b', name), el('span', note)));
     this.payRow = el('div.kv-learn-payrow', el('span.kv-head', 'Pay with'), ...this.pays);
@@ -48,7 +53,7 @@ export class LearnScreen {
       this.go(0);
       this.look('step');
     }, 'Start the lesson');
-    this.side = el('section.kv-learn-side', { 'aria-label': 'Trip and steps' }, this.ends.node, this.wayList, this.notes, this.payRow, this.list, this.begin);
+    this.side = el('section.kv-learn-side', { 'aria-label': 'Trip and steps' }, this.ends.node, this.wayList, this.keep.node, this.notes, this.payRow, this.list, this.begin);
 
     this.count = el('div.kv-learn-count');
     this.dots = el('div.kv-learn-dots', { 'aria-hidden': 'true' });
@@ -73,6 +78,7 @@ export class LearnScreen {
   // to type in at once, 'from' or 'to'.
   open({ from, to, route, focus } = {}) {
     this.finder.prepare();
+    this.ui.notices.load();
     if (from !== undefined || to !== undefined) {
       this.ends.set(from ?? null, to ?? null);
       this.plan(route);
@@ -115,11 +121,13 @@ export class LearnScreen {
   blank(text) {
     this.way = null;
     this.ways = [];
+    this.keep.update();
     this.look('plan');
     this.node.classList.add('kv-learn--blank');
     setText(this.trip, 'Learn a trip by train');
     const examples = EXAMPLES.map(([a, b, note]) => button('button.kv-row.kv-learn-example', {}, () => this.example(a, b), icon('train', 20), el('span.kv-learn-example-words', `${a} to ${b}`, el('span', note))));
     this.notes.replaceChildren(el('p.kv-learn-hint', text ?? 'Choose where you start and where you want to go. Then you go through the trip step by step: pay, pass the gate, find the platform, get off at the right stop.'),
+      ...(this.ui.trips.list.length ? [el('h3.kv-head', 'Your saved trips'), ...this.ui.trips.rows()] : []),
       ...(text ? [] : [el('h3.kv-head', 'Or try one of these'), el('div', ...examples)]));
   }
 
@@ -130,18 +138,19 @@ export class LearnScreen {
     return this.plan();
   }
 
-  // Finds the ways and puts the easiest first: few gates to pay at and few changes count for more
-  // than a minute or two.
+  // All ways, the easiest first: few gates to pay at and few changes count for more than a minute or two.
+  waysOf(from, to) {
+    const { finder } = this, ease = (w) => w.route.total + EXTRA_GATE * Math.max(0, w.parts.length - 1) + EXTRA_CHANGE * w.route.changes;
+    return finder.plan(from, to, { typical: true, trains: true }).map((route) => ({ route, ...lesson(finder.network, route, this.pay) })).sort((a, b) => ease(a) - ease(b));
+  }
+
   plan(chosen) {
     const { from, to } = this.ends;
     if (!from || !to) return this.blank();
     if (!this.finder.prepare()) return this.blank('The train lines are still loading. Try again in a moment.');
-    const routes = this.finder.plan(from, to, { typical: true, trains: true });
-    if (!routes.length) return this.blank('Start and destination are the same place.');
-    const network = this.finder.network;
-    this.ways = routes.map((route) => ({ route, ...lesson(network, route, this.pay) }));
-    const ease = (w) => w.route.total + EXTRA_GATE * Math.max(0, w.parts.length - 1) + EXTRA_CHANGE * w.route.changes;
-    this.ways.sort((a, b) => ease(a) - ease(b));
+    const ways = this.waysOf(from, to);
+    if (!ways.length) return this.blank('Start and destination are the same place.');
+    this.ways = ways;
     this.tags();
     this.node.classList.remove('kv-learn--blank');
     const lines = (r) => r.legs.filter((g) => g.kind === 'ride').map((g) => g.line).join();
@@ -172,10 +181,17 @@ export class LearnScreen {
     show(this.payRow, way.parts.some((p) => p.system !== 'klia'));
     this.go(0);
     this.showWays();
-    this.notes.replaceChildren(...this.finder.notes(way.route).map((n) => el('p.kv-note', n)));
+    this.tellNews();
     this.writeList();
     const { start, end } = way.route;
     setText(this.trip, `${start.name} to ${end.name}`);
+    this.keep.update();
+  }
+
+  // Notices about the real trains of this way, and plain words when trains do not help much.
+  tellNews() {
+    const { notices } = this.ui, { route } = this.way;
+    this.notes.replaceChildren(...notices.nodes(notices.along(route)), ...this.finder.notes(route).map((n) => el('p.kv-note', n)));
   }
 
   // The lines of a way in order. Where two lines will do, both.
@@ -256,6 +272,11 @@ export class LearnScreen {
     this.ready(true);
     setText(this.title, step.title);
     this.words.replaceChildren(...step.text.map((t) => el('p', t)), ...(step.tip ? [el('p.kv-learn-tip', el('b', 'Tip '), step.tip)] : []));
+    // Who stands in the street now can be led to the first station.
+    if (this.at === 0 && step.station !== undefined && canPoint()) {
+      const { name } = this.finder.network.stations[step.station];
+      this.words.append(button('button.kv-btn', {}, () => this.ui.open('camera', { ids: [step.station], name, back: 'learn' }), icon('camera', 20), 'Lead me there with the camera'));
+    }
     const doing = practice(step, {
       network: this.finder.network, finder: this.finder, pay: this.pay,
       say: (text) => this.tell(text, false), done: (text) => this.tell(text, true),
@@ -308,7 +329,7 @@ export class LearnScreen {
         el('li', 'You ride a lot? Rapid KL sells passes: My50 for Malaysians (30 days) and Rapid Kembara for visitors (1 or 3 days).'),
         el('li', 'Half fare for children, students, older people and people with a disability: ask at the Customer Service Counter.')),
       el('p.kv-credit', `Fares from the official tables as at ${FARES_FROM}. This is not an app of Rapid KL. Check before you travel: `,
-        el('a', { href: 'https://myrapid.com.my', target: '_blank', rel: 'noopener' }, 'myrapid.com.my')));
+        el('a', { href: 'https://myrapid.com.my', target: '_blank', rel: 'noopener' }, 'myrapid.com.my'), '. ', reportLink()));
   }
 
   // The same trip on foot and by train in the 3D city, led from the start to the end.

@@ -67,26 +67,31 @@ the first-person view.
 | Floor of the prayer hall | SV-E (April 2016) | White marble, as before. | The inside of the hall is not made for walking. |
 | The rest of the mosque | SV-A, SV-E | Banded red and white brick, three onion domes, scalloped arcades, two banded minarets. Looked at from the east gate and from above: it matches. | The landmark has 44,331 of 45,000 triangles. There is no room left for more details in it. |
 
-## Entrances, the raised station, the river side: looked at, not built
+## The six entrances
 
-Everything here is in the code of session C (`exits` of the stations, their rooms). A change there changes the walk, so B4 left it. The game draws the
-same red-canopied glass kiosk at all four exits of KJ13.
+Built on 27 December 2026 (issue 45) in `src/stations/masjidjamek/entrances.js`, after the words of the table below. No picture could be opened then,
+so every size and colour is by eye. All six lead down to the Kelana Jaya Line. Their places are in `SITES` in `shared/stations.js`.
 
-| Place | Source | What the pictures show | In the game |
+| Game | Place | What the pictures show (SV-D) | In the game |
 | --- | --- | --- | --- |
-| Exit A, OSM node at (−1631.8, 880.9) | SV-D (June 2024) | Stairs in the foot of a grey concrete building with a blue band. A tiger painting stands on the left. | Kiosk at (−1629.3, 880.9). |
-| Exit B, OSM ref B at (−1660.0, 917.9) | SV-D | A covered stair beside the concrete columns of the viaduct. | Kiosk. |
-| OSM ref C at (−1678.6, 970.3) | SV-D (April 2024) | Under the big sloped concrete canopy on the south side of the raised station, with blue columns. | **Not an exit in the game.** |
-| Exit D, OSM node at (−1703.3, 940.4) | SV-D | Stairs under a big curved glass roof with red steel rails and palms. | Kiosk. |
-| OSM node at (−1680.0, 865.6) | SV-D | A tall grey wall with cladding, with a ramp and stairs. | Kiosk, called exit C ("Jalan Melayu") in the game. |
-| OSM node at (−1687.7, 906.8) | SV-D | The main entrance at street level: a low flat canopy with a gold-brown edge, round deep-blue columns, a big blue name plate. | **Not an exit in the game.** |
+| A | OSM node (−1631.8, 880.9), June 2024 | Stairs in the foot of a grey concrete building with a blue band. A tiger painting stands on the left. | As said. The painting is our own tiger head, not a copy. |
+| B | OSM ref B (−1660.0, 917.9) | A covered stair beside the concrete columns of the viaduct. | A metal roof on thin steel posts. No columns of its own added. |
+| C | OSM node (−1680.0, 865.6), "Jalan Melayu" | A tall grey wall with cladding, with a ramp and stairs. | The wall on the right, a ramp with a rail on the left. Nobody walks on the ramp. |
+| D | OSM node (−1703.3, 940.4) | Stairs under a big curved glass roof with red steel rails and palms. | As said. |
+| E | OSM node (−1687.7, 906.8), the main entrance | A low flat canopy with a gold-brown edge, round deep-blue columns, a big blue name plate. | As said. It stands 2 m west of the node, or it would be in the plaza. |
+| F | OSM ref C (−1678.6, 970.3), April 2024 | Under the big sloped concrete canopy on the south side of the raised station, with blue columns. | A sloped slab on four blue columns. 4 m west south west of the node: at the node the stairs of the footbridge of the map came down (gone since 28 December 2026, see below). The door faces the small plaza, as the steps of the map come. |
 
-Which letter is on which real door is **not known**: the letters of OSM and of the game do not agree for C. The real doors are not measured: places
-are those of OSM.
+A real escalator at any of them is **not known**, so there is none. In reality F may belong to the raised station: in the game it leads to the Kelana
+Jaya Line as the others do.
+
+## The raised station, the river side: looked at, not built
+
+Which letter is on which real door is **not known**: the letters of OSM and of the game do not agree (the C of OSM is F in the game). The real doors
+are not measured: places are those of OSM.
 
 | Part | Source | What the pictures show | In the game |
 | --- | --- | --- | --- |
-| Raised station AG7 / SP7 | SV-D, Sat | A roof of curved steel ribs over the side platforms. A grey concrete box with a big sloped canopy at the north entrance. A steel footbridge with a glass roof over Jalan Melaka. | The default raised station with the plaza of session C (silver panels, blue columns). The footbridge is made of slabs. **Not changed.** |
+| Raised station AG7 / SP7 | SV-D, Sat | A roof of curved steel ribs over the side platforms. A grey concrete box with a big sloped canopy at the north entrance. A steel footbridge with a glass roof over Jalan Melaka. | The default raised station with the plaza of session C (silver panels, blue columns). The pieces of footbridges that the map had here ended in the air, because the station of the game has its own hall and stairs in their place. They are gone since 28 December 2026 (`drop` in `shared/stations.js`). **The real footbridge over Jalan Melaka is not built.** |
 | Name signs | SV-D | Blue plates with the name in white. | Other signs. **Not changed.** |
 | The river side: the promenade along the rivers and the white umbrellas on it | SV-E (July 2020) | White umbrella roofs on a stone promenade. | **Not built.** Only one old picture. |
 | "River of Life" at the meeting of the rivers (water, lights, fountain) | – | – | **Not looked up in this round and not built.** |

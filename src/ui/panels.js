@@ -3,6 +3,7 @@
 import './map.css';
 import { DRIVING, save, settings } from '../core/settings.js';
 import { el, key, setText, show, tap } from './dom.js';
+import { reportLink } from './notices.js';
 import { controlList } from './start.js';
 
 const MOUSE = 0.0024; // radians the view turns for each pixel of mouse movement, at speed 1
@@ -78,7 +79,7 @@ export function settingsScreen(ui) {
 
   const sheet = ui.sheet('Settings',
     group('Time of day', time.node, times),
-    group('Picture quality', quality.node, el('p.kv-credit', 'Changing this reloads the page. Automatic also adjusts itself while you play, so that it stays smooth.'), using, reload, check,
+    group('Picture quality', quality.node, el('p.kv-credit', 'Changing this reloads the page. Automatic also adjusts itself on the way, so that it stays smooth.'), using, reload, check,
       el('div.kv-set-line', el('span', 'Save battery (30 pictures a second)'), calm.node)),
     group('Sound', el('div.kv-set-line', el('span', 'Sounds'), sounds.node), el('div.kv-set-line', el('span', 'Volume'), volume.node),
       el('div.kv-set-line', el('span', 'Announcements'), voice.node)),
@@ -115,13 +116,13 @@ const KEYS = [
   ['Walking', [[['W', 'A', 'S', 'D'], 'walk'], [['Mouse'], 'look around'], [['Wheel'], 'camera nearer or further'], [['Shift'], 'run'], [['Space'], 'jump'], [['V'], 'eyes or behind']]],
   ['Trains', [[['E'], 'get on, get off, sit down'], [['N'], 'skip the wait, the walk or the ride'], [['V'], 'change the view']]],
   DRIVING && ['Car', [[['F'], 'get in or out'], [['W', 'S'], 'drive, brake, reverse'], [['A', 'D'], 'steer'], [['Space'], 'hand brake'], [['Q'], 'horn'], [['V'], 'change the view']]],
-  ['Map and screens', [[['M'], 'map and route planner'], [['+', '-'], 'zoom the map'], [['H'], 'this help'], [['Esc'], 'close']]],
+  ['Map and screens', [[['M'], 'map, route planner, traffic'], [['+', '-'], 'zoom the map'], [['H'], 'this help'], [['Esc'], 'close']]],
 ].filter(Boolean);
 const FINGERS = [
   ['Walking', null],
   ['Trains', [[['Big button'], 'get on, get off, sit down'], [['Small buttons'], 'above it: skip the wait, the walk or the ride'], [['View'], 'change the view']]],
   DRIVING && ['Car', [[['Car'], 'get in or out'], [['Left thumb'], 'drive and steer'], [['Brake'], 'stop']]],
-  ['Map', [[['Drag'], 'move the map'], [['Pinch'], 'zoom'], [['Tap'], 'choose where to go']]],
+  ['Map', [[['Drag'], 'move the map'], [['Pinch'], 'zoom'], [['Tap'], 'choose where to go'], [['Traffic'], 'roads with jams and accidents']]],
 ].filter(Boolean);
 const STEPS = {
   keys: [
@@ -165,7 +166,7 @@ function helpPage(touch) {
     el('section.kv-set.kv-credits', el('h3.kv-head', 'Credits'),
       el('p', 'Map data © OpenStreetMap contributors, ODbL. ', link('https://www.openstreetmap.org/copyright', 'openstreetmap.org/copyright')),
       el('p', 'Heights: Terrain Tiles on AWS (SRTM and others), buildings: Open Buildings by Google Research, ODbL. 3D drawing: three.js. Font: Signika.'),
-      el('p', 'This is not an app of Rapid KL. Fares and times can change, so check ', link('https://myrapid.com.my', 'myrapid.com.my'), ' before you travel.'),
+      el('p', 'This is not an app of Rapid KL. Fares and times can change, so check ', link('https://myrapid.com.my', 'myrapid.com.my'), ' before you travel. ', reportLink(), '.'),
       licences()),
   ];
 }

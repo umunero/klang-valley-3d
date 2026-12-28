@@ -430,3 +430,102 @@ export function shopSign(t, name, [, x, z, turn, y, w, h], back) {
   for (const k of [-1, 1]) flat(t.b, [at(0, k * W, -0.04), at(out, k * W, -0.04), at(out, k * W, top), at(0, k * W, top)], [-s * k, 0, c * k]);
   board(t, name, [at(out, W, -0.04), at(out, -W, -0.04), at(out, -W, top), at(out, W, top)]);
 }
+
+// ---------- covered bridges ----------
+// A covered bridge made of straight pieces, as at Abdullah Hukum and Bandar Utama: a wall up to the waist, glass above, posts, a floor
+// frame, a ceiling and a roof with a ridge, lamps, and a wall with two glass doors and a board where it ends.
+// lines: the pieces of each bridge, [x, z, metres above the ground], as `links` in shared/stations.js has them.
+
+// look: dark (frames), panel (the KIND of the wall), ceiling ([colour, look of b.use]), silver (the roof), brace (the colour of the cross
+// bracing under the floor, or none), chain (the lines are one bridge: it opens only at its first and closes only at its last),
+// board (the board at the end of line n, or none), half (so far the glass stands from the middle).
+export function* coveredLinks(t, lines, { dark, panel = KIND.panel, ceiling, silver = 0xc6ccd0, glass = GLASS, lamp = LAMP, brace = null, chain = false, board = () => null, half = 1.75 }) {
+  const { b, g, plain } = t;
+  for (const [n, line] of lines.entries()) {
+    yield;
+    for (let i = 1; i < line.length; i++) {
+      const [from, to] = [line[i - 1], line[i]], w = front([from[0], from[1]], [to[0], to[1]]);
+      const y0 = t.ground(from[0], from[1]) + from[2], y1 = t.ground(to[0], to[1]) + to[2];
+      const first = i === 1, last = i === line.length - 1;
+      const p = (s, o, h) => { const q = w.at(s, 0, o); return [q[0], mix(y0, y1, s / w.long) + h, q[2]]; };
+      const a = first && (!chain || n === 0) ? 0.3 : -0.25, e = last && (!chain || n === lines.length - 1) ? w.long : w.long + 0.25;
+      // The wall below the glass, and glass above, on both sides.
+      for (const k of [-1, 1]) {
+        b.use(dark, panel, { night: 0.35 });
+        const low = [p(a, k * half, -0.45), p(e, k * half, -0.45), p(e, k * half, 0.95), p(a, k * half, 0.95)];
+        flat(b, low, [w.out[0] * k, 0, w.out[2] * k]);
+        flat(b, low, [-w.out[0] * k, 0, -w.out[2] * k]);
+        g.use(glass, KIND.glass, { glow: 0.03 });
+        g.face(k > 0 ? [p(a, k * half, 0.95), p(e, k * half, 0.95), p(e, k * half, 2.75), p(a, k * half, 2.75)] : [p(e, k * half, 0.95), p(a, k * half, 0.95), p(a, k * half, 2.75), p(e, k * half, 2.75)]);
+      }
+      // Posts of dark steel every 2.6 m (5.2 m on weak devices), with a rail on top of the wall.
+      b.use(dark, KIND.steel, { night: 0.3 });
+      const step = plain ? 5.2 : 2.6, count = Math.max(1, Math.round(w.long / step));
+      for (let q = 0; q <= count; q++) {
+        const s = (w.long * q) / count;
+        for (const k of [-1, 1]) b.beam(p(s, k * half, -0.45), p(s, k * half, 2.85), 0.1, 0.14);
+        if (!plain) b.beam(p(s, -half, 2.85), p(s, half, 2.85), 0.09, 0.12);
+      }
+      // Cross bracing under the floor: two diagonals in every bay of 3 m.
+      if (brace !== null && !plain) {
+        b.use(brace, KIND.steel, { night: 0.2 });
+        const bays = Math.max(1, Math.round(w.long / 3));
+        for (let q = 0; q < bays; q++) {
+          const s0 = (w.long * q) / bays, s1 = (w.long * (q + 1)) / bays;
+          b.beam(p(s0, -half, -0.5), p(s1, half, -0.5), 0.07, 0.12);
+          b.beam(p(s0, half, -0.5), p(s1, -half, -0.5), 0.07, 0.12);
+        }
+      }
+      // The floor frame below, the ceiling and the roof.
+      b.use(dark, KIND.paint, { night: 0.2 });
+      flat(b, [p(a, -half - 0.12, -0.5), p(e, -half - 0.12, -0.5), p(e, half + 0.12, -0.5), p(a, half + 0.12, -0.5)], [0, -1, 0]);
+      b.use(ceiling[0], KIND.paint, ceiling[1]);
+      flat(b, [p(a, -half, 2.8), p(e, -half, 2.8), p(e, half, 2.8), p(a, half, 2.8)], [0, -1, 0]);
+      b.use(silver, KIND.ribs, { night: 0.08 });
+      const ridge = [p(a, -half - 0.2, 2.92), p(e, -half - 0.2, 2.92), p(e, 0, 3.25), p(a, 0, 3.25)], ridge2 = [p(a, 0, 3.25), p(e, 0, 3.25), p(e, half + 0.2, 2.92), p(a, half + 0.2, 2.92)];
+      flat(b, ridge, UP);
+      flat(b, ridge2, UP);
+      b.use(dark, KIND.paint, { night: 0.2 });
+      for (const k of [-1, 1]) flat(b, [p(a, k * (half + 0.2), 2.8), p(e, k * (half + 0.2), 2.8), p(e, k * (half + 0.2), 2.92), p(a, k * (half + 0.2), 2.92)], [w.out[0] * k, 0, w.out[2] * k]);
+      b.use(lamp, 0, { glow: 0.9 });
+      for (let s = 1.2; s < w.long - 1.6; s += plain ? 8 : 4) flat(b, [p(s, -0.12, 2.78), p(s + 1.4, -0.12, 2.78), p(s + 1.4, 0.12, 2.78), p(s, 0.12, 2.78)], [0, -1, 0]);
+      const name = last && board(n);
+      if (name) linkEnd(t, w, p, y1, name, { dark, glass, half });
+    }
+  }
+}
+
+// The end of a covered bridge: a wall of dark panels with two glass doors shuts it, and a board says where it leads. People walking
+// along the bridge see it from the front.
+function linkEnd({ b, g, signs, part, move, wall }, w, p, floor, name, { dark, glass, half }) {
+  const E = w.long - 0.05, back = [-w.along[0], 0, -w.along[2]];
+  b.use(dark, KIND.panel, { night: 0.35 });
+  flat(b, [p(E, -half, -0.45), p(E, half, -0.45), p(E, half, 2.85), p(E, -half, 2.85)], back);
+  b.use(dark, KIND.steel, { night: 0.3 });
+  for (const o of [-1.3, 0, 1.3]) b.beam(p(E - 0.03, o, 0), p(E - 0.03, o, 2.4), 0.1, 0.1);
+  b.beam(p(E - 0.03, -1.3, 2.4), p(E - 0.03, 1.3, 2.4), 0.1, 0.1);
+  g.use(glass, KIND.glass, { glow: 0.03 });
+  for (const [o0, o1] of [[-1.25, -0.05], [0.05, 1.25]]) flat(g, [p(E - 0.02, o0, 0), p(E - 0.02, o1, 0), p(E - 0.02, o1, 2.35), p(E - 0.02, o0, 2.35)], back);
+  const q = (o, h) => move(...p(E - 0.06, o, h));
+  signs.add([q(1.25, 2.45), q(-1.25, 2.45), q(-1.25, 2.83), q(1.25, 2.83)], part(name));
+  const [a, c] = [w.at(E, 0, half + 0.1), w.at(E, 0, -half - 0.1)];
+  wall(a[0], a[2], c[0], c[2], floor - 0.6, floor + 3.4);
+}
+
+// Piers under covered bridges at these places [x, z]: a column with a cap across the bridge. radius of the column, cap: half as long
+// as the cap, stop: so far from its middle people bump into it.
+export function linkPiers(t, lines, places, { radius = 0.5, cap = 1.9, stop = 0.42, color = 0xb9b6ae } = {}) {
+  const { b, plain, wall } = t;
+  for (const [x, z] of places) {
+    // How high the floor of the bridge is here, and the way it runs.
+    let best = null;
+    for (const line of lines) for (let i = 1; i < line.length; i++) {
+      const [a, c] = [line[i - 1], line[i]], dx = c[0] - a[0], dz = c[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))), d = Math.hypot(a[0] + dx * k - x, a[1] + dz * k - z);
+      if (!best || d < best.d) best = { d, y: mix(t.ground(a[0], a[1]) + a[2], t.ground(c[0], c[1]) + c[2], k), dir: [dx, dz] };
+    }
+    const { y, dir } = best, g = t.ground(x, z), l = Math.hypot(...dir), ax = dir[0] / l, az = dir[1] / l;
+    b.use(color, KIND.concrete, { night: 0.25 }).tube([x, g - 0.4, z], [x, y - 0.75, z], radius, radius, plain ? 6 : 12, false);
+    b.beam([x - az * cap, y - 0.5, z + ax * cap], [x + az * cap, y - 0.5, z - ax * cap], 0.9, 0.5);
+    for (const [p, q] of [[1, 1], [1, -1], [-1, -1], [-1, 1]]) wall(x + p * stop, z + q * stop, x + q * stop, z - p * stop, g - 0.4, y - 0.7);
+  }
+}

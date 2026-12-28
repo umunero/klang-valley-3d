@@ -1,16 +1,18 @@
 // The map screen (key M): the big map with a panel to plan a trip by train, look at the eight
-// lines and their stations, and find places. On narrow phones the panel is a sheet at the bottom.
+// lines and their stations, find places, and see which roads are jammed. On narrow phones the panel is a sheet at the bottom.
 
 import './map.css';
 import { doorName } from '../../shared/doors.js';
 import { LANDMARKS } from '../../shared/landmarks.js';
+import { canPoint } from './camera.js';
 import { badge, el, setText, show, tap } from './dom.js';
 import { Combo, distance, farText } from './finder.js';
 import { icon } from './icons.js';
 import { MapView } from './mapview.js';
+import { Traffic } from './traffic.js';
 
 const REPLAN = 5; // seconds between new "next train" answers
-const TABS = [['route', 'Route'], ['lines', 'Lines'], ['places', 'Places']];
+const TABS = [['route', 'Route'], ['lines', 'Lines'], ['places', 'Places'], ['traffic', 'Traffic']];
 const QUICK = ['KL Sentral', 'KLCC', 'Bukit Bintang', 'KLIA T1', 'Batu Caves', 'Sunway Pyramid'];
 
 const mins = (s) => (s < 30 ? 'under 1 min' : `${Math.round(s / 60)} min`);
@@ -45,7 +47,8 @@ class TripCard {
     this.notes = el('div.kv-trip-notes');
     this.actions = el('div.kv-trip-actions');
     this.body = el('div.kv-trip-body', { hidden: true }, this.actions, this.steps, this.notes);
-    this.node = el('div.kv-trip', this.head, this.body);
+    this.news = el('div.kv-trip-news', { hidden: true });
+    this.node = el('div.kv-trip', this.head, this.news, this.body);
   }
 
   get signature() {
@@ -70,9 +73,9 @@ class TripCard {
   }
 
   // Writes the times and steps again, but only when something in them has changed.
-  render(now, tag, notes) {
+  render(now, tag, notes, notices, news) {
     const r = this.route;
-    const words = `${Math.round(r.total)} ${Math.floor((now + r.total * 1000) / 60000)} ${this.signature} ${tag} ${[...this.unfolded]} ${notes.join()}`;
+    const words = `${Math.round(r.total)} ${Math.floor((now + r.total * 1000) / 60000)} ${this.signature} ${tag} ${[...this.unfolded]} ${notes.join()} ${JSON.stringify(news)}`;
     if (words === this.words) return;
     this.words = words;
     setText(this.minutes, String(Math.max(1, Math.round(r.total / 60))));
@@ -86,6 +89,8 @@ class TripCard {
     const focused = this.steps.contains(document.activeElement) ? document.activeElement.dataset.ride : null;
     this.steps.replaceChildren(this.end(r.start.name, clockAt(now), 'start'), ...this.items(), this.end(r.end.name, clockAt(now + r.total * 1000), 'end'));
     if (focused != null) this.steps.querySelector(`[data-ride="${focused}"]`)?.focus({ preventScroll: true });
+    this.news.replaceChildren(...notices.nodes(news));
+    show(this.news, news.length > 0);
     this.notes.replaceChildren(...notes.map((n) => el('p.kv-note', n)));
   }
 
@@ -215,15 +220,17 @@ export class MapScreen {
       tool('minus', 'Zoom out (-)', () => this.view.zoom(1 / 1.8, undefined, true)), tool('locate', 'Where am I', () => this.locate()));
     this.credit = el('a.kv-map-credit', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '© OpenStreetMap contributors');
     this.tabs = TABS.map(([id, name]) => button('button.kv-tab', { role: 'tab', 'aria-selected': 'false', id: `kv-tab-${id}` }, () => this.setTab(id), name));
-    const tablist = el('div.kv-tabs', { role: 'tablist', 'aria-label': 'Route, lines, places' }, ...this.tabs);
+    const tablist = el('div.kv-tabs', { role: 'tablist', 'aria-label': 'Route, lines, places, traffic' }, ...this.tabs);
     tablist.addEventListener('keydown', (e) => this.tabKeys(e));
     this.grip = el('button.kv-map-grip', { type: 'button', 'aria-label': 'Make the panel larger or smaller' }, el('span'));
     const close = button('button.kv-btn.kv-btn--icon.kv-btn--quiet', { 'aria-label': 'Close the map (Esc)', title: 'Close (Esc)' }, () => this.ui.close(), icon('close', 20));
     this.head = el('div.kv-map-head', this.grip, el('div.kv-map-bar', tablist, close));
     this.body = el('div.kv-map-body', { role: 'tabpanel' });
     this.panel = el('section.kv-map-panel.kv-paper', { 'aria-label': 'Trip planner', tabIndex: -1 }, this.head, this.body);
+    this.traffic = new Traffic(this);
     this.node = el('div.kv-screen.kv-map', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Map and route planner' },
-      this.canvas, this.tools, this.credit, this.panel);
+      this.canvas, this.traffic.layer.canvas, this.traffic.note, this.tools, this.credit, this.panel);
+    this.ui.trips.told.add(() => this.cards.forEach((c) => c.keep?.update()));
     this.dragSheet();
     this.buildRoute();
     this.buildPlaces();
@@ -286,6 +293,7 @@ export class MapScreen {
   // ---------- opening, closing, keys ----------
 
   open(arg) {
+    this.ui.notices.load();
     this.playing = !!this.game.player && !this.ui.intro.open; // a player walks about in the city
     this.node.classList.toggle('kv-map--no-go', !this.playing || !this.game.go);
     this.layout();
@@ -307,7 +315,7 @@ export class MapScreen {
     this.view.setPlayer(player.x, player.z, player.turn);
     const at = this.view.toScreen(player.x, player.z);
     const gone = at.x < this.view.insets.left || at.x > this.view.w || at.y < 0 || at.y > this.view.h - this.view.insets.bottom;
-    if (!this.opened || gone) this.view.show(player.x, player.z, this.opened ? this.view.view.k : 0.11, false);
+    if (!this.opened || (gone && this.tab !== 'traffic')) this.view.show(player.x, player.z, this.opened ? this.view.view.k : 0.11, false);
     this.opened = true;
     const guide = this.game.guide?.route;
     this.view.nobody = !this.playing;
@@ -452,10 +460,12 @@ export class MapScreen {
     this.tabs.forEach((t, i) => t.setAttribute('aria-selected', String(TABS[i][0] === this.tab)));
     this.body.setAttribute('aria-labelledby', `kv-tab-${this.tab}`);
     if (this.tab !== 'route' || this.group) this.view.setMarks({ route: null, start: null, end: null });
+    this.traffic.show(this.tab === 'traffic' && !this.group);
     let page;
     if (this.group) page = this.stationPage(this.group);
     else if (this.tab === 'route') page = this.routePage;
     else if (this.tab === 'lines') page = this.line == null ? this.linesPage() : this.linePage(this.lines[this.line]);
+    else if (this.tab === 'traffic') page = this.traffic.page();
     else page = this.placesPage;
     this.body.replaceChildren(page);
     this.body.scrollTop = 0;
@@ -463,8 +473,9 @@ export class MapScreen {
 
   tapped(p) {
     if (this.late) return;
-    const group = p.station ? this.groups.of.get(p.station.id) : null;
-    if (this.tab === 'lines' || this.group) {
+    const station = this.traffic.on ? this.traffic.tapped(p) : p.station;
+    const group = station ? this.groups.of.get(station.id) : null;
+    if (this.tab === 'lines' || this.tab === 'traffic' || this.group) {
       if (group) this.showStation(group);
       return;
     }
@@ -632,7 +643,7 @@ export class MapScreen {
 
   writeCards() {
     const now = Date.now();
-    for (const c of this.cards) c.render(now, this.tagOf(c), this.finder.notes(c.route));
+    for (const c of this.cards) c.render(now, this.tagOf(c), this.finder.notes(c.route), this.ui.notices, this.ui.notices.along(c.route));
   }
 
   // Is the player where the trip starts?
@@ -650,9 +661,15 @@ export class MapScreen {
     const state = `${guide} ${go}`;
     if (card.actionState === state) return;
     card.actionState = state;
+    const { trips } = this.ui;
+    if (!card.keep) {
+      card.keep = trips.keeper(() => ({ from: this.from, to: this.to, route: card.route }));
+    }
+    card.keep.update();
     card.actions.replaceChildren(...[
       guide && button('button.kv-btn.kv-btn--main', {}, () => this.guide(card), 'Guide me'),
       button('button.kv-btn', {}, () => this.ui.open('learn', { from: this.from, to: this.to, route: card.route }), 'Teach me this trip'),
+      card.keep.node,
       go && button('button.kv-btn', {}, () => this.takeToStart(), 'Take me to the start'),
       guide && go && el('p.kv-step-sub', 'Guide me leads you from where you are now.'),
     ].filter(Boolean));
@@ -772,6 +789,7 @@ export class MapScreen {
     const actions = el('div.kv-trip-actions',
       button('button.kv-btn.kv-btn--main', {}, () => this.routeTo(this.value(group)), 'Route to here'),
       this.playing && this.game.go && button('button.kv-btn', {}, () => this.goThere({ station: group.ids[0] }), 'Go there now'),
+      canPoint() && button('button.kv-btn', {}, () => this.ui.open('camera', { ids: group.ids, name: group.name }), icon('camera', 20), 'Lead me there with the camera'),
       button('button.kv-btn.kv-btn--quiet', {}, () => {
         this.from = this.value(group);
         this.fromBox.set(this.from);
@@ -830,9 +848,10 @@ export class MapScreen {
     this.placeBox = new Combo(this, 'kv-place-search', 'Search all places', 'Mall, school, street food ...', (e) => this.pickPlace(e));
     this.picked = el('div.kv-picked');
     this.famous = el('ul.kv-marks', ...LANDMARKS.map((m) => {
-      const spot = { kind: 'landmark', name: m.name, x: m.x, z: m.z };
+      const spot = { kind: 'landmark', name: m.name, second: m.second, x: m.x, z: m.z };
       return el('li.kv-mark',
         button('button.kv-mark-name', { title: 'Show on the map' }, () => this.lookAt(spot), m.name),
+        m.second && el('p.kv-mark-second', m.second),
         el('p', m.info), this.placeActions(spot));
     }));
     this.placesPage = el('div.kv-page', this.placeBox.node, this.picked, el('h2.kv-head', 'Famous places'), this.famous);
@@ -847,7 +866,7 @@ export class MapScreen {
   pickPlace(entry) {
     this.found = entry;
     this.picked.replaceChildren(el('div.kv-mark.kv-mark--picked',
-      el('div.kv-option-words', el('span.kv-option-name', entry.name), el('span.kv-option-sub', `${entry.label}${this.playing ? ` · ${farText(distance(entry, this.game.player))} from you` : ''}`)),
+      el('div.kv-option-words', el('span.kv-option-name', entry.name), entry.second && el('span.kv-mark-second', entry.second), el('span.kv-option-sub', `${entry.label}${this.playing ? ` · ${farText(distance(entry, this.game.player))} from you` : ''}`)),
       this.placeActions(entry)));
     this.lookAt(entry);
     document.activeElement?.blur?.();
@@ -871,6 +890,7 @@ export class MapScreen {
     }
     const player = this.game.player ?? MIDDLE;
     this.view.setPlayer(player.x, player.z, player.turn);
+    this.traffic.update(dt);
     this.view.update(dt);
     if ((this.since += dt) < 1) return;
     this.since = 0;

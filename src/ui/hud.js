@@ -118,7 +118,7 @@ export class Place {
       const d = Math.hypot(m.x - x, m.z - z);
       if (d < m.r && !this.inside.has(m.id)) {
         this.inside.add(m.id);
-        this.announce(m.name, m.info);
+        this.announce(m.name, m.second ? `${m.second} · ${m.info}` : m.info);
       } else if (d > m.r * 1.3 + 15) this.inside.delete(m.id);
     }
   }
@@ -234,12 +234,24 @@ export class Guidance {
     this.track = el('div.kv-guide-track');
     this.here = el('div.kv-guide-here');
     this.stop = tap(el('button.kv-btn.kv-guide-stop', { type: 'button', 'aria-label': 'Stop guiding' }, 'Stop'), () => this.game.guide?.stop());
+    // On a phone only the next thing to do is shown. This button brings the rest, and takes it away again, see "calm" in ui.css.
+    this.fold = icon('more', 22);
+    this.more = tap(el('button.kv-btn.kv-guide-more', { type: 'button', 'aria-label': 'Show more', 'aria-expanded': 'false' }, this.fold), () => this.unfold(!this.open));
     this.time = el('div.kv-guide-time', this.mins, el('span.kv-guide-unit', ' min'));
     this.node = el('div.kv-panel.kv-guide', { hidden: true },
       el('div.kv-guide-top', el('div.kv-guide-icon', this.picture), el('div.kv-guide-words', this.text, el('div.kv-guide-sub', this.meta, this.then)), this.time),
-      el('div.kv-guide-bottom', el('div.kv-guide-bar', this.track, this.here), this.stop));
+      el('div.kv-guide-bottom', el('div.kv-guide-bar', this.track, this.here), this.stop, this.more));
     this.wait = 0;
     this.arrived = 0;
+    this.ui = ui;
+  }
+
+  unfold(open) {
+    this.open = open;
+    setClass(this.ui.root, 'kv--more', open);
+    setIcon(this.fold, open ? 'less' : 'more');
+    this.more.setAttribute('aria-label', open ? 'Show less' : 'Show more');
+    this.more.setAttribute('aria-expanded', String(open));
   }
 
   update(dt) {

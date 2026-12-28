@@ -1,0 +1,11 @@
+{ "views": [
+  ["Maxis foot from north", 160, -100, 160, -40, 6],
+  ["Maxis foot from north-west", 100, -80, 150, -40, 6],
+  ["Maxis from south-east", 215, 25, 170, -15, 6],
+  ["tower near Masjid Jamek", -1644, 1039, -1689, 1039, 5],
+  ["tower at Bukit Bintang", -57, 1344, -57, 1299, 5],
+  ["tower near Pasar Seni", -1618, 1467, -1618, 1512, 5],
+  ["shop houses near Pasar Seni (no change)", -1675, 1575, -1647, 1575, 5],
+  ["shop houses near Masjid Jamek (no change)", -1475, 960, -1503, 960, 5],
+  ["stone sign at the tower", -1267.5, 1863.5, -1261.5, 1857.5, 1]
+] }

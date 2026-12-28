@@ -21,6 +21,7 @@ import { peopleMaterials } from './life/people.js';
 import { Follow, Player } from './life/player.js';
 import { loadData, loadGround } from './load.js';
 import { Places } from './places.js';
+import { preload } from './stations/index.js';
 import { Guide } from './transit/guide.js';
 import { Planner } from './transit/planner.js';
 import { Stations } from './transit/stations.js';
@@ -44,6 +45,8 @@ import { World, loadLand } from './world/world.js';
 
 const STILL = { x: 0, y: 0 };
 
+const SURE = 700; // metres: a place so close to the start is shown on every level
+const PATIENCE = 8000; // milliseconds the start waits for the places around it
 const JERKY = 45; // ms from one picture to the next that nobody would call smooth
 const pause = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -521,6 +524,7 @@ async function fillCity(game, { shop, files, lines, from, loading }) {
 // the share that is done. back: where somebody was before the page had to start again.
 export async function openCity(game, lines, loading, back) {
   const from = back ?? PLACES[0], files = cityFiles(from);
+  preload(from.x, from.z, SURE);
   Object.assign(game, CITY);
   await game.open();
   const shop = new Workshop();
@@ -576,6 +580,7 @@ export async function openCity(game, lines, loading, back) {
   if (programs.behind) game.stations.ready = prepare;
   for (const l of landmarks.around(from.x, from.z)) prepare(l.material);
   await Promise.all([
+    game.stations.late.near(from.x, from.z, PATIENCE),
     programs.all(),
     game.start(from, (share) => loading(0.4 + share * 0.6)),
   ]);

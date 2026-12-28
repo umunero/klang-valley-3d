@@ -5,6 +5,7 @@
 // `bare` are strips without trees: [x, z, x, z, width].
 // `hide` leaves out the map's own shapes as well, but only while the city is drawn: the map on screen
 // and the search for a way still know them. `paved` are squares that the map lacks, each with its corners [x, z].
+// `second` is another name of it, shown smaller below or behind `name`; `words` are further words that the search knows it by.
 // `r` is how far it reaches from there, `tall` how high its highest point is above the ground, both in metres.
 // `stand` [x, z] is where a visitor is brought to, with a good view of it. Without it: the closest free place.
 
@@ -30,7 +31,7 @@ export const LANDMARKS = [
     bare: [[50, 364, 156, 474, 24], [172, 430, 186, 474, 46], [150, 478, 160, 520, 56], [73, 322, 172, 424, 9], [198, 434, 304, 413, 9], [195, 366, 186, 424, 52]],
   },
   { id: 'kltower', name: 'KL Tower', x: -872, z: 557, clear: [[-872, 557, 40], [-939, 632, 10]], bare: [[-872, 556, -872, 558, 78]], r: 60, tall: 421, info: 'Menara Kuala Lumpur, 421 m, on top of Bukit Nanas.' },
-  { id: 'merdeka118', name: 'Merdeka 118', x: -1211, z: 1796, clear: [[-1211, 1796, 62]], r: 90, tall: 679, info: '679 m, the second tallest building in the world.' },
+  { id: 'merdeka118', name: 'Merdeka 118', second: 'Menara Merdeka Maybank', words: ['MMM'], x: -1211, z: 1796, clear: [[-1211, 1796, 62]], r: 90, tall: 679, info: '679 m, the second tallest building in the world.' },
   { id: 'exchange106', name: 'The Exchange 106', x: 788, z: 1779, clear: [[788, 1779, 40]], r: 70, tall: 452, info: '454 m, the centre of the Tun Razak Exchange.' },
   {
     id: 'batucaves', name: 'Batu Caves', x: -3070, z: -8799, y: 60.2, clear: [[-3070, -8799, 24], [-3114, -8801, 5]], r: 90, tall: 120, info: 'The 42.7 m golden statue of Lord Murugan and 272 colourful steps.',

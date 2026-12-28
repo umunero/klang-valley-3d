@@ -60,6 +60,57 @@ function reach(x, z, list, size, corners, apart) {
   return r;
 }
 
+// The walls or floors of a station by place. A big station has thousands of them, and for every picture somebody asks several times what is
+// around a point: with the cells only a few have to be looked at. Each cell knows the pieces that come within some metres of it, in the order of
+// their list. It is worked out when somebody asks there for the first time.
+class Cells {
+  // corners: each piece has so many, with their x and z every `size / corners` numbers. side: of a cell. more: the metres around it.
+  constructor({ x, z, r }, list, corners, side, more) {
+    Object.assign(this, { x: x - r, z: z - r, list, corners, side, more, known: new Map() });
+  }
+
+  // Where in the list the pieces begin that count at a place.
+  at(x, z) {
+    const i = Math.floor((x - this.x) / this.side), j = Math.floor((z - this.z) / this.side), key = i * 10000 + j;
+    let found = this.known.get(key);
+    if (!found) this.known.set(key, (found = this.find(this.x + i * this.side, this.z + j * this.side)));
+    return found;
+  }
+
+  find(x, z) {
+    const { list, corners, side, more } = this, size = corners === 2 ? 6 : 9, apart = corners === 2 ? 2 : 3, out = [];
+    for (let i = 0; i < list.length; i += size) {
+      let x0 = Infinity, z0 = Infinity, x1 = -Infinity, z1 = -Infinity;
+      for (let k = i; k < i + corners * apart; k += apart) {
+        x0 = Math.min(x0, list[k]);
+        x1 = Math.max(x1, list[k]);
+        z0 = Math.min(z0, list[k + 1]);
+        z1 = Math.max(z1, list[k + 1]);
+      }
+      const far = corners === 2 ? more : more + beyond(list, i);
+      if (x1 > x - far && x0 < x + side + far && z1 > z - far && z0 < z + side + far) out.push(i);
+    }
+    return Uint32Array.from(out);
+  }
+}
+
+// A triangle counts a little beyond its edges, see triangle() and between(): by a share of its size, and by a centimetre from the lines of
+// its edges, which is more at a sharp corner. For one that is a line when seen from above there is no limit.
+function beyond(f, i) {
+  const ux = f[i + 3] - f[i], uz = f[i + 4] - f[i + 1], vx = f[i + 6] - f[i], vz = f[i + 7] - f[i + 1];
+  const long = Math.hypot(ux, uz) + Math.hypot(vx, vz) + Math.hypot(ux - vx, uz - vz), wide = long * (0.003 + (0.01 * long) / Math.abs(ux * vz - uz * vx));
+  return wide >= 0 ? wide : Infinity;
+}
+
+// Which pieces of a list of e, 'walls', 'thin' or 'floors', can be within r of a place: small cells for somebody's body, bigger ones for a
+// look, and all together for what is further away.
+const CELLS = [[2, 1], [8, 6], [1e6, 1e6]];
+function around(e, what, x, z, r) {
+  const n = r <= 1 ? 0 : r <= 6 ? 1 : 2, all = (e.cells ??= { walls: [], thin: [], floors: [] })[what];
+  if (all[n]?.list !== e[what]) all[n] = new Cells(e, e[what], what === 'floors' ? 3 : 2, ...CELLS[n]);
+  return all[n].at(x, z);
+}
+
 export class Solids {
   constructor(world) {
     this.world = world;
@@ -126,8 +177,9 @@ export class Solids {
     for (const e of this.extras) {
       if (!e.on || Math.abs(e.x - x) > e.r + r || Math.abs(e.z - z) > e.r + r) continue;
       for (let k = 0; k < (all ? 2 : 1); k++) {
-        const w = k ? e.thin : e.walls;
-        for (let s = 0; s < w.length; s += 6) {
+        const w = k ? e.thin : e.walls, list = around(e, k ? 'thin' : 'walls', x, z, r);
+        for (let n = 0; n < list.length; n++) {
+          const s = list[n];
           if (Math.max(w[s], w[s + 2]) < x - r || Math.min(w[s], w[s + 2]) > x + r || Math.max(w[s + 1], w[s + 3]) < z - r || Math.min(w[s + 1], w[s + 3]) > z + r) continue;
           fn(w[s], w[s + 1], w[s + 2], w[s + 3], w[s + 4], w[s + 5]);
         }
@@ -334,16 +386,16 @@ export class Solids {
   // triangle, or ends close to it, it gets only as far as where it first is that close to it: to the triangle itself, not to its
   // plane, which goes on beside it.
   between(x0, y0, z0, x1, y1, z1, gap = 0.25) {
-    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz) + 1, before = gap / Math.hypot(dx, dy, dz);
+    const dx = x1 - x0, dy = y1 - y0, dz = z1 - z0, l = Math.hypot(dx, dz) + 1, before = gap / Math.hypot(dx, dy, dz), half = Math.max(Math.abs(dx), Math.abs(dz)) / 2 + gap;
     let best = 1, was;
     // Is it shorter now, it may end close to another part of the same floor.
     do {
       was = best;
       for (const e of this.extras) {
         if (!e.on || Math.abs(e.x - x0) > e.r + l || Math.abs(e.z - z0) > e.r + l) continue;
-        const f = e.floors;
-        for (let i = 0; i < f.length; i += 9) {
-          const ax = f[i] - x0, az = f[i + 1] - z0, ay = f[i + 2] - y0;
+        const f = e.floors, list = around(e, 'floors', (x0 + x1) / 2, (z0 + z1) / 2, half);
+        for (let m = 0; m < list.length; m++) {
+          const i = list[m], ax = f[i] - x0, az = f[i + 1] - z0, ay = f[i + 2] - y0;
           const ux = f[i + 3] - f[i], uz = f[i + 4] - f[i + 1], uy = f[i + 5] - f[i + 2];
           const vx = f[i + 6] - f[i], vz = f[i + 7] - f[i + 1], vy = f[i + 8] - f[i + 2];
           const nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
@@ -415,9 +467,9 @@ export class Solids {
     let n = 0;
     for (const e of this.extras) {
       if (!e.on || Math.abs(e.x - x0) > e.r + l || Math.abs(e.z - z0) > e.r + l) continue;
-      const f = e.floors;
-      for (let i = 0; i < f.length && n < PARTS.length; i += 9) {
-        const ax = f[i], az = f[i + 1], ay = f[i + 2], bx = f[i + 3], bz = f[i + 4], by = f[i + 5], cx = f[i + 6], cz = f[i + 7], cy = f[i + 8];
+      const f = e.floors, list = around(e, 'floors', (x0 + x1) / 2, (z0 + z1) / 2, Math.max(Math.abs(dx), Math.abs(dz)) / 2);
+      for (let m = 0; m < list.length && n < PARTS.length; m++) {
+        const i = list[m], ax = f[i], az = f[i + 1], ay = f[i + 2], bx = f[i + 3], bz = f[i + 4], by = f[i + 5], cx = f[i + 6], cz = f[i + 7], cy = f[i + 8];
         if ((ay > top && by > top && cy > top) || (ax < left && bx < left && cx < left) || (ax > right && bx > right && cx > right)) continue;
         if ((az < front && bz < front && cz < front) || (az > back && bz > back && cz > back)) continue;
         const ux = bx - ax, uz = bz - az, vx = cx - ax, vz = cz - az, d = ux * vz - uz * vx;
@@ -455,9 +507,10 @@ export class Solids {
     return low;
   }
 
-  // Is the ground cut open here?
-  open(x, z) {
+  // Is the ground cut open here? stairs: only over stairs that lead down.
+  open(x, z, stairs = false) {
     for (const p of this.pits) {
+      if (stairs && !p.stairs) continue;
       const dx = x - p.x, dz = z - p.z;
       const r = p.r ?? 6;
       if (dx > r || dx < -r || dz > r || dz < -r) continue;
@@ -503,15 +556,17 @@ export class Solids {
         const ex = x - ax - dx * s, ez = z - az - dz * s;
         if (ex * ex + ez * ez > w * w) continue;
         const h = f[i + 2] + (f[i + 5] - f[i + 2]) * s;
+        // Over stairs that lead down, the low pieces of raised ways are cut away, see cut.js.
+        if (h < ground + 2.3 && this.open(x, z, true)) continue;
         // The low part of a ramp is solid: who is in it, because it was not loaded yet, gets on top.
         if (h > best && (h <= y + reach || (h < ground + 2 && y > ground - 0.5))) best = h;
       }
     }
     for (const e of this.extras) {
       if (!e.on || Math.abs(e.x - x) > e.r || Math.abs(e.z - z) > e.r) continue;
-      const f = e.floors;
-      for (let i = 0; i < f.length; i += 9) {
-        const h = triangle(f, i, x, z);
+      const f = e.floors, list = around(e, 'floors', x, z, 0);
+      for (let n = 0; n < list.length; n++) {
+        const h = triangle(f, list[n], x, z);
         if (h > best && h <= y + reach) best = h;
       }
     }
@@ -519,7 +574,7 @@ export class Solids {
   }
 
   // Who runs and jumps on stairs: up them the steps come up faster than the jump, down them the ceiling comes down on the head.
-  // Call it after each step of somebody who is in the air. tall: how high their head is.
+  // Player.walk() calls it after each step of somebody who is in the air. tall: how high their head is.
   jumping(body, tall) {
     const { x, y, z } = body, floor = this.floor(x, z, y, 0.3);
     if (y < floor) body.y = floor;
@@ -536,9 +591,9 @@ export class Solids {
     let best = Infinity;
     for (const e of this.extras) {
       if (!e.on || Math.abs(e.x - x) > e.r || Math.abs(e.z - z) > e.r) continue;
-      const f = e.floors;
-      for (let i = 0; i < f.length; i += 9) {
-        const h = triangle(f, i, x, z);
+      const f = e.floors, list = around(e, 'floors', x, z, 0);
+      for (let n = 0; n < list.length; n++) {
+        const h = triangle(f, list[n], x, z);
         if (h > y && h < best) best = h;
       }
     }

@@ -293,7 +293,7 @@ export class Hall {
 
   // The hall of a station, if it has one.
   of(s) {
-    return s?.own?.file.hall ?? null;
+    return s?.kind === 'under' ? s.own?.file.hall ?? null : null;
   }
 
   // Where the gates and the machines of a hall stand. One whose rooms are all built as a way on foot (Bukit Bintang) says it in the plan of that

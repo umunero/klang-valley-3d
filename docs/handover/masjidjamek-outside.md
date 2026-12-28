@@ -52,7 +52,7 @@ For the people who own `src/world/` and `src/transit/`. B4 did not touch them.
 1. **A colour for paved ground.** The brick plaza is made of squares (3 m, 6 m on weak devices) that lie 8 cm above the ground. Painted into the
    ground it would need no triangles and no lift, and the white lines would not turn into dashes far away. `paved` in `SITES` adds the area kind
    `plaza` (grey). A colour or a kind for brick there (`src/world/paint.js`) would do. Then `pave()` in `src/stations/masjidjamek.js` can go.
-2. **The exits of KJ13 / AG7 / SP7** (code of C, tests in `tests/exits.test.js` and `tests/passage.test.js`). OpenStreetMap has six entrances, the game
+2. **Done in issue 45 (27 December 2026), see [masjidjamek.md](masjidjamek.md#the-six-entrances-issue-45-27-december-2026). The exits of KJ13 / AG7 / SP7** (code of C, tests in `tests/exits.test.js` and `tests/passage.test.js`). OpenStreetMap has six entrances, the game
    four. The main entrance at street level (−1687.7, 906.8) and the one under the big sloped canopy on the south side (OSM ref C, −1678.6, 970.3)
    are missing. All four exits of the game have the same red-canopied glass kiosk; the real ones are all different (see the table in the places
    page). A `look` for every exit would be enough. Changing exits changes the walk: C or the lead should do it, and walk it again.

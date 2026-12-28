@@ -3,7 +3,7 @@
 // The rest are estimated from the building type, its size and its surroundings.
 
 import { STYLE } from '../../shared/kinds.js';
-import { FLOOR, seenAs } from './heights.mjs';
+import { FLOOR } from './heights.mjs';
 import { wayNodes, wayTags } from './osm.mjs';
 import { Buckets, bounds, centroid, clean, inRing, joinRings, ringArea, toRing } from './shapes.mjs';
 
@@ -83,7 +83,7 @@ function kindOfUnknown(area, cx, cz, around) {
   return area > 5200 ? 'civic' : 'shop';
 }
 
-// heights: what satellites saw, see heights.mjs.
+// heights: what satellites saw and what is published, see heights.mjs.
 export function collectBuildings(region, heights) {
   const raw = [];
   const add = (rings, tags) => {
@@ -156,9 +156,9 @@ export function collectBuildings(region, heights) {
     const floor = FLOOR[kind];
     if (!h) h = (levels || (b.parent ? 0 : guessFloors(kind, t, b.area, b.cx, b.cz)) || 3) * floor + (kind === 'factory' ? 1.5 : 0.4);
     let min = number(t.min_height) || number(t['building:min_level']) * floor;
-    // Nobody wrote down how high it is, but the satellites saw it.
-    const seen = measured || min || b.parent ? 0 : heights?.at(b.cx, b.cz);
-    if (seen) ({ kind, h } = seenAs(kind, seen));
+    // The map does not say how high it is, but a list does.
+    const better = measured || min || b.parent ? null : heights?.look(kind, b.cx, b.cz);
+    if (better) ({ kind, h } = better);
     if (min >= h) min = 0;
     if (kind === 'canopy') min = Math.max(min, h - 0.7);
     // Pitched roofs only make sense on small, simple buildings.

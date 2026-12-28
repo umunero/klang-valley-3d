@@ -142,7 +142,7 @@ async function train(level, away, ey) {
     if (last) group.add(...at, Math.PI, 0, doors, 0, -1, line.tint);
     else group.add(...at, 0, 0, 0, doors, 1, line.tint);
   }
-  for (const k of Object.values(trains.fleets)) for (const l of Object.values(k)) for (const one of l) one.show();
+  for (const one of trains.all) one.show();
 }
 
 async function show(v) {
@@ -165,7 +165,7 @@ async function show(v) {
   sky.set(hours);
   shared.uEye.value.copy(camera.position);
   if (v.train !== undefined) await train(level, v.train, camera.position);
-  else if (trains) for (const k2 of Object.values(trains.fleets)) for (const l of Object.values(k2)) for (const one of l) one.show();
+  else if (trains) for (const one of trains.all) one.show();
   for (let i = 0; i < 3; i++) {
     shared.uTime.value = 5;
     light.stale = true;

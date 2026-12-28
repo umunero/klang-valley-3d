@@ -10,13 +10,13 @@ import { Pictures } from '../world/pictures.js';
 import { textOn } from './dom.js';
 
 const INK = '#12212c', LAND = '#f0ede4', GO = '#ffc62b', WHITE = '#ffffff';
-const FONT = '"Signika Variable", "Trebuchet MS", sans-serif';
+export const FONT = '"Signika Variable", "Trebuchet MS", sans-serif';
 const CLOSE = 0.22; // pixels per metre from which the sharp tile pictures are used
 const HELD = 80; // tile pictures kept at most
 const AT_ONCE = 2; // tile pictures asked for at the same time
 const NEAREST = 3; // largest zoom, pixels per metre
 const CELL = 8; // size of the squares that remember where lines run
-const HEAVY = 9; // ms for a drawing from which the map only shifts the last one while it moves
+export const HEAVY = 9; // ms for a drawing from which the map only shifts the last one while it moves
 const REST = 120; // ms without a move after which such a map is drawn anew
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -49,7 +49,7 @@ function pale(color, t) {
 
 // Which points of a line are needed to stay within 'tolerance' metres of it (Douglas and Peucker).
 // The points in 'keep' are always taken.
-function simplify(x, z, tolerance, keep) {
+export function simplify(x, z, tolerance, keep) {
   const wanted = new Uint8Array(x.length);
   for (const i of keep) wanted[i] = 1;
   const stack = [];
@@ -122,6 +122,7 @@ export class MapView {
     this.moved = this.beat = this.cost = 0; // see watch() and shift()
     this.anim = null;
     this.marks = { route: null, start: null, end: null, line: null, station: null };
+    this.roads = null; // while the tab "Traffic" is open: src/roads/layer.js
     this.player = { x: 0, z: 0, turn: 0 };
     this.tiles = new Map(); // key -> { picture, used, asking, retry, fails }
     this.asking = 0;
@@ -169,6 +170,11 @@ export class MapView {
   setInsets(insets) {
     Object.assign(this.insets, insets);
     this.dirty = true;
+  }
+
+  // Behind a route, a line or the roads the rest of the map steps back.
+  get back() {
+    return !!(this.routeShape || this.roads || this.marks.line != null);
   }
 
   setPlayer(x, z, turn) {
@@ -411,7 +417,8 @@ export class MapView {
     const last = this.pointers.get(e.pointerId);
     const p = this.local(e);
     if (!last) {
-      this.canvas.style.cursor = this.stationAt(p.x, p.y, 12) ? 'pointer' : '';
+      const at = this.toWorld(p.x, p.y);
+      this.canvas.style.cursor = this.stationAt(p.x, p.y, 12) || this.roads?.roadAt(at.x, at.z, 12) >= 0 ? 'pointer' : '';
       return;
     }
     if (this.pointers.size === 2) this.pinch(e.pointerId, p);
@@ -454,7 +461,7 @@ export class MapView {
     const reach = e.pointerType === 'mouse' ? 12 : 22;
     this.waiting = setTimeout(() => {
       const hit = this.stationAt(p.x, p.y, reach);
-      this.onTap?.({ ...this.toWorld(p.x, p.y), station: hit });
+      this.onTap?.({ ...this.toWorld(p.x, p.y), station: hit, reach });
     }, 260);
   }
 
@@ -576,11 +583,13 @@ export class MapView {
       this.again = 0.25;
       this.gather();
     }
-    if (!this.dirty || this.shift(performance.now())) return;
-    this.dirty = false;
-    const from = performance.now();
-    this.draw();
-    this.drew = performance.now() - from;
+    if (this.dirty && !this.shift(performance.now())) {
+      this.dirty = false;
+      const from = performance.now();
+      this.draw();
+      this.drew = performance.now() - from;
+    }
+    this.roads?.move(dt);
   }
 
   // How long a drawing holds up the page: its own time, or how late the picture after it came.
@@ -646,6 +655,7 @@ export class MapView {
     this.boxes.length = 0;
     this.drawLines(size);
     if (this.routeShape) this.drawRoute(size);
+    this.roads?.draw();
     this.drawStations(size);
     this.drawMarks();
     this.drawNames(size);
@@ -670,8 +680,7 @@ export class MapView {
       const x = snap(a.x), y = snap(a.y);
       g.drawImage(tile.picture, x, y, snap(b.x) - x, snap(b.y) - y);
     }
-    // With a route or a line picked out, the streets step back.
-    if (this.routeShape || this.marks.line != null) {
+    if (this.back) {
       g.fillStyle = 'rgb(245 242 234 / 0.45)';
       g.fillRect(0, 0, this.w, this.h);
     }
@@ -724,7 +733,7 @@ export class MapView {
 
   drawLines({ line: width }) {
     const { g, marks } = this;
-    const faded = (i) => this.routeShape || (marks.line != null && marks.line !== i);
+    const faded = (i) => this.back && marks.line !== i;
     // The picked line is drawn last, on top of the others.
     const order = [...this.lines].sort((a, b) => (a.line.index === marks.line) - (b.line.index === marks.line));
     g.lineJoin = 'round';
@@ -817,16 +826,18 @@ export class MapView {
   // A round dot, or a short bar where two lines stop side by side.
   drawStations({ line, dot }) {
     const { g, marks, routeShape: route } = this;
+    const small = this.roads && this.view.k < 0.04; // from so far away the dots would only hide the roads
     this.spots.length = 0;
     for (const s of this.stations) {
       const p = this.toScreen(s.wx, s.wz);
       s.x = p.x;
       s.y = p.y;
-      s.seen = this.seen(p.x, p.y);
-      s.on = route ? route.stations.has(s.st.id) : marks.line == null || s.st.stops.some((q) => q.l === marks.line);
+      s.seen = !small && this.seen(p.x, p.y);
+      s.on = route ? route.stations.has(s.st.id) : !this.back || s.st.stops.some((q) => q.l === marks.line);
       s.key = !!route?.marks.has(s.st.id) || !!marks.station?.includes(s.st.id);
       s.r = s.key ? Math.max(4.5, dot + 2) : s.interchange ? Math.max(3.2, dot + 1.3) : dot;
     }
+    if (small) return;
     this.drawHubs(dot);
     for (const s of [...this.stations].sort((a, b) => a.on - b.on || a.key - b.key || a.interchange - b.interchange)) {
       if (!s.seen) continue;
@@ -894,7 +905,7 @@ export class MapView {
       for (const m of LANDMARKS) {
         const p = this.toScreen(m.x, m.z);
         if (!this.seen(p.x, p.y)) continue;
-        g.globalAlpha = this.routeShape ? 0.6 : 1;
+        g.globalAlpha = this.routeShape || this.roads ? 0.6 : 1;
         g.fillStyle = INK;
         g.strokeStyle = WHITE;
         g.lineWidth = 1.5;
@@ -1052,7 +1063,7 @@ export class MapView {
 
   // The line codes beside both ends of every line.
   lineTags(size) {
-    const { g, marks, routeShape } = this;
+    const { g, marks } = this;
     const font = `700 11px ${FONT}`;
     for (const end of this.ends) {
       const s = this.stations[end.st.id];
@@ -1072,8 +1083,7 @@ export class MapView {
       }
       if (!box) continue;
       this.boxes.push(box);
-      const faded = routeShape || (marks.line != null && marks.line !== end.line.index);
-      g.globalAlpha = faded ? 0.45 : 1;
+      g.globalAlpha = this.back && marks.line !== end.line.index ? 0.45 : 1;
       g.fillStyle = end.line.color;
       g.strokeStyle = WHITE;
       g.lineWidth = 1.5;
@@ -1097,10 +1107,11 @@ export class MapView {
     for (const s of this.stations) s.named ??= `${s.st.hub} ${s.st.name}`;
     for (const s of this.stations) if (s.key) this.stationName(s, true);
     this.pinNames();
+    this.roads?.names();
     this.lineTags(size);
     for (const s of this.stations) if (s.interchange && s.on && k >= 0.014) this.stationName(s, true);
     for (const s of this.stations) if (s.end && s.on && k >= 0.012) this.stationName(s, false);
-    if (this.routeShape || this.marks.line != null) for (const s of this.stations) if (s.on && k >= 0.03) this.stationName(s, false);
+    if (this.back) for (const s of this.stations) if (s.on && k >= 0.03) this.stationName(s, false);
     this.landmarkNames();
     for (const s of this.stations) if ((s.interchange || s.end) && k >= 0.014) this.stationName(s, s.interchange);
     if (k >= 0.045) for (const s of this.stations) this.stationName(s, false);
@@ -1125,10 +1136,14 @@ export class MapView {
     if (this.view.k < 0.05 || this.routeShape) return;
     const font = `italic 600 12px ${FONT}`;
     for (const { m, x, y, r } of this.shownLandmarks) {
-      const box = this.place(x, y, r, this.widthOf(m.name, font) + 4, 15, true);
+      const second = m.second && `italic 500 10px ${FONT}`;
+      let box = second && this.place(x, y, r, Math.max(this.widthOf(m.name, font), this.widthOf(m.second, second)) + 4, 27, true);
+      const both = !!box; // where only one name has room, it is the first
+      box ||= this.place(x, y, r, this.widthOf(m.name, font) + 4, 15, true);
       if (!box) continue;
       this.boxes.push(box);
-      this.label(m.name, box, font, '#3d4d59');
+      this.label(m.name, both ? [box[0], box[1], box[2], box[1] + 15] : box, font, '#3d4d59');
+      if (both) this.label(m.second, [box[0], box[1] + 14, box[2], box[3]], second, '#3d4d59');
     }
   }
 

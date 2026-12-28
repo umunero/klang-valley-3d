@@ -1,6 +1,6 @@
 # Klang Valley 3D
 
-A browser game: learn to travel with Rapid KL, then walk and ride trains through the real Klang Valley. three.js,
+An introduction to the Klang Valley for travellers, by public transport: learn a trip with Rapid KL, then walk and ride it in 3D. three.js,
 plain JavaScript modules, Vite. No framework, no TypeScript.
 
 - What it can do and how to start it: [README.md](README.md)
@@ -9,6 +9,10 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 
 ## What the owner wants
 
+- Do not call it a "game" where travellers can read it (28 December 2026): it introduces the Klang Valley by public transport. Say "Klang Valley 3D".
+  Names in the code (`game`, `src/game.js`) and older notes keep the word.
+- Notices about real trains, official ones and reports of travellers (28 December 2026): only what the owner approves goes into `public/notices.json`,
+  see [docs/notices.md](docs/notices.md). A report is always shown as not confirmed.
 - Walk around like in GTA, and ride the LRT, MRT, KL Monorail and KLIA Transit. **No KTM.**
 - As realistic as possible: stations are underground, raised or on the ground as in real life; travel times and fares are the
   real ones, with sources in [docs/how-to-travel.md](docs/how-to-travel.md) and [docs/travel-times.md](docs/travel-times.md).
@@ -52,10 +56,11 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
 
 ## Checking
 
-- `npm test`, then `npm run build`. For speed: `npm run check:devices` on a computer that does nothing else.
+- `npm test` (only one file: `npm test -- tests/lines.test.js`), then `npm run build`. For speed: `npm run check:devices` on a computer that does nothing else.
 - `npm run dev` (port 5173) reloads after every change, `npm run dev:still` (port 5180) does not and is better for tests.
 - In the address: `?2d` light version, `?3d` the city in any case, `?check` the check. In the console: `game`, and
   `lastCheck` after a check.
+- `npm run check:stations` looks over all stations for faults that pictures miss, and prints only what is new; after `--` a station code, a check, or both. See [scripts/stations/README.md](scripts/stations/README.md).
 - `npm run look -- scripts/views/<list>.json` takes pictures inside a station and puts them on one sheet, see [look.mjs](scripts/look.mjs). Compare before and after.
 - Use Chrome for hidden tests, not Edge: on Windows a new Edge profile signs itself in with the account of the computer.
 - Look at the picture after every change of looks, by day and by night, at a station and inside a train.
