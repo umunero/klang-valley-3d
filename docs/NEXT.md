@@ -26,7 +26,8 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
-| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, nothing is built yet |
+| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built and waits for the owner |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | open: grass that cuts into the roads, feet that stand in the ground |
 
 ## Who does what
 
@@ -763,3 +764,18 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 - Names in plain letters, no logos.
 
 **Done when** the owner has looked at a street and at the avatar and says that they look real.
+
+## 16. Faults in the streets of the whole city
+
+Seen on 28 December 2026 while Jalan Panggong was built. Both are old, and both are in many places. Nobody works on them yet.
+
+- **Grass cuts into the road where it bends.** The map divides a street into pieces, and every piece ends square. Where two of them meet at an angle, a wedge stays open at the outside of the bend, and the ground shows through
+  it. Look at x 239, z 1223, at -1506, 906 and at -1349, -638. Of 53,135 places where one piece goes on as the next, 26,974 are open by more than 40 cm at the edge, 777 of them within 3 km of the centre.
+  An idea: in `trace()` of `src/world/roads.js` the last point of both pieces gets the direction in the middle between them, as every other point of a road has it. Only where exactly two roads meet and neither stays back
+  (`ta`, `tb` are 0). The edges, the kerbs and the pavements then follow by themselves. It changes streets everywhere: compare pictures of at least ten places before and after, also of raised roads and of sharp bends.
+  In Jalan Panggong the pieces lie in one line (`roads` of `SITES`), and `tests/panggong.test.js` has the measure for it.
+- **The traveller stands in the ground up to the ankles** where the file of a place lays paving higher than the land and does not tell it: 12 to 32 cm under the porch of Stadium Negara (Merdeka), 9 to 22 cm before Berjaya
+  Times Square (Imbi), 8 cm at the river (Masjid Jamek), 5 cm at Maluri, 4 cm at Bukit Bintang. Since 28 December there is `t.raise(corners, up)` for it, see [the README of the stations](../src/stations/README.md).
+  Jalan Panggong uses it. The courtyard of the temple at Pasar Seni is worse: its floor is level and the land is not, so it lies half a metre too high on one side and below the grass on the other.
+
+**Done when** pictures of these places show no grass in the road and the shoes on the ground.

@@ -112,11 +112,13 @@ While it was built, more points of the photos were laid on the ground and on the
 - **House 5:** its two yellow signs hang **across** the street at the pier in the middle, 1.9 to 3.0 m out: "Culture Street Arts & Gallery" 12.3 to 14.4 high, "Wan Fo Yuan" 7.4 to 9.4. In the drawing they were
   flat. The board with a picture at house 4 stands across, too.
 - **The road** is 9.4 m wide from kerb to kerb at house 1 and about 11.2 m before the houses 2 to 9, with a row of parking bays. In the map it was 6.4 m and too near to house 1. `broad`, `roads` and `move` of `SITES` settle that.
+  From z = 1741.9 to 1803.2 it is one straight line, so that no gap opens between its pieces. Our pavement ends 0.33 m from it, and there stands the kerb.
 - **Marks on the road** (x, z): stop line from -1611.05, 1707.25 to -1615.55, 1706.85, 0.3 wide; the line in the middle begins there, unbroken to z = 1711.6, then dashes of 2.95 m, one every 5.15 m; an arrow to the left between
-  z = 1713.4 and 1709; yellow lines at both kerbs; yellow marks like a T at the bays, one every 2.55 m.
+  z = 1713.4 and 1709; yellow lines 0.25 to 0.35 m from both kerbs; yellow marks like a T at the bays, one every 2.55 m.
 - **Trees before house 1:** at 6.2, 9.4, 14.7, 17.7, 23, 26 and 31.8 m along it, 0.85 m from the kerb. On the photo of 2019 they are young trees with stakes, on that of 2021 dense bushes down to the ground. Built are the young
   ones, as in plan 1.
-- **The hedge** across the road, at the square, 0.9 m high: from -1616.75, 1707.6 to -1616.85, 1738.
+- **The hedge** across the road, at the square, 0.9 m high, loose and round: from -1616.75, 1707.6 to -1616.85, 1738.
+- **House 6 has an awning** over its open shop, thin, pale and almost flat, 3.05 to 3.2 m high and 1.25 m deep. The drawing left it out.
 - **The stripes of the yellow crossing** lie between the kerbs only (`stripes` of `SITES`).
 
 ## Not known, so it is a guess or left empty

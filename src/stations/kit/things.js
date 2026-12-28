@@ -285,8 +285,8 @@ export const LEAVES = {
 // A picture of leaves that is seen from one side only. sun: the way it looks for the light, in the frame of the house. It has no lamp of its own after dark.
 // low, top: which part of the picture's height it shows.
 export function foliage(o, name, corners, sun = [0.3, 0.9, 0.3], low = 0, top = 1) {
-  const zero = o.move(0, 0, 0), out = o.move(...sun).map((v, i) => v - zero[i]), l = Math.hypot(...out), all = o.part(name), [u0, v0, u1, v1] = all, high = v1 - v0;
-  o.signs.add(corners.map((v) => o.move(...v)), low === 0 && top === 1 ? all : [u0, v1 - top * high, u1, v1 - low * high], out.map((v) => v / l));
+  const zero = o.move(0, 0, 0), out = o.move(...sun).map((v, i) => v - zero[i]), l = Math.hypot(...out), all = o.part(name), [u0, v0, u1, v1, ...sheet] = all, high = v1 - v0;
+  o.signs.add(corners.map((v) => o.move(...v)), low === 0 && top === 1 ? all : [u0, v1 - top * high, u1, v1 - low * high, ...sheet], out.map((v) => v / l));
 }
 
 // A card with leaves, seen from both sides: its foot in the middle at x, y, z, `turn` round the upright, leaning back by `lean` metres at the top.

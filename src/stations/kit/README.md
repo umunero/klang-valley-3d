@@ -9,7 +9,8 @@ Shapes for the fronts of houses and the things in front of them, all made by cod
 ## How a street is made
 
 1. **Photos and numbers first,** in `docs/places/<street>.md`, then a simple drawing for the owner. Nothing in 3D before their yes.
-2. **`SITES` in `shared/stations.js`:** the real heights (`tall`), the bodies of the city set back behind the fronts (`corners`), the road (`broad`, `roads`), the pavement that the file lays itself (`floors`).
+2. **`SITES` in `shared/stations.js`:** the real heights (`tall`), the bodies of the city set back behind the fronts (`corners`), the road (`broad`, `roads`), the pavement that the file lays itself (`floors`). In the file `t.raise`
+   tells how high it is, or the traveller stands in it up to the ankles.
 3. **One file for the place** and a folder with its name, see [the README of the stations](../README.md). [panggong.js](../panggong.js) is the example. `codes: []` when it is no station.
 4. **A frame for each front:** `facing(t, front, (o) => …)` in `panggong/plan.js`. In it `x` runs along the front from its left end, `y` up from the pavement, `z` out to the street. `o.wide` is how long the front is.
 5. **`far` gets everything that one sees from the other end of the street,** also the boards with names. `near` gets what is smaller than a hand, and it is added to `far`. `o.plain` is a weak device: less of all, and it draws nothing in `near` but the

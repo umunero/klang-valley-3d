@@ -50,7 +50,7 @@ function stones(o, x0, x1, edge) {
   lay(o, x0, x1, inner, outer, KERB);
   kerb(o, x0, x1, inner, outer, KERB);
   // The small step up from the pavement.
-  for (let i = 0; i < n; i++) {
+  if (!o.plain) for (let i = 0; i < n; i++) {
     const [p, q] = [i, i + 1].map((k) => x0 + ((x1 - x0) * k) / n);
     o.b.face([[q, y(q), inner(q)], [p, y(p), inner(p)], [p, y(p) + KERB, inner(p)], [q, y(q) + KERB, inner(q)]]);
   }

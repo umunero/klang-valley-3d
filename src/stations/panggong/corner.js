@@ -90,7 +90,7 @@ function rows(o, xs, front, wide = 3.95) {
 // A shop window: a low wall of yellow bricks, dark flower boxes before it, shelves of wood with pots behind the glass.
 const DEEP = -0.72; // the back of a shop window
 function shop(o, x0, x1) {
-  const { b } = o, w = x1 - x0, back = DEEP;
+  const { b, plain } = o, w = x1 - x0, back = DEEP;
   b.use(0x8a7157, 0, { night: 0.8, lit: 0.12 });
   niche(b, x0, x1, 0.5, 3.62, back, -0.24, 0.72);
   b.use(0xb8956a, 0, { night: 0.8, lit: 0.14 });
@@ -99,7 +99,7 @@ function shop(o, x0, x1) {
   // Brick below the glass, a black frame round it.
   b.use(0xdfca92, KIND.brick, { night: 0.27 }).box(x0, x1, 0.4, 0.92, -0.2, 0.04, 'YZ');
   b.use(0x26292b, KIND.paint, { night: 0.21 });
-  for (const [a, c, e, f] of [[x0, x1, 0.92, 0.98], [x0, x1, 3.54, 3.62], [x0, x0 + 0.07, 0.92, 3.62], [x1 - 0.07, x1, 0.92, 3.62], [x0 + w / 2 - 0.03, x0 + w / 2 + 0.03, 0.92, 3.62]]) b.box(a, c, e, f, -0.16, -0.08, 'xXyYZ');
+  for (const [a, c, e, f] of [[x0, x1, 0.92, 0.98], [x0, x1, 3.54, 3.62], [x0, x0 + 0.07, 0.92, 3.62], [x1 - 0.07, x1, 0.92, 3.62], [x0 + w / 2 - 0.03, x0 + w / 2 + 0.03, 0.92, 3.62]]) b.box(a, c, e, f, -0.16, -0.08, plain ? 'Z' : 'xXyYZ');
   // The box for flowers: only where no post of the frame stands.
   b.use(0x33373a, KIND.paint, { night: 0.21 }).box(x0 + 0.05, x1 - 0.1, -0.3, 0.5, 0.04, 0.5, 'xXZ');
   b.use(0x3f3428, 0, { night: 0.12 }).face([[x0 + 0.05, 0.45, 0.5], [x1 - 0.1, 0.45, 0.5], [x1 - 0.1, 0.45, 0.04], [x0 + 0.05, 0.45, 0.04]]);
