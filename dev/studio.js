@@ -77,7 +77,7 @@ const ground = flat ? () => 0 : (x, z) => terrain.at(spot.x + x, spot.z + z) - y
 // People for size, 1.75 m tall.
 const crowd = new Crowd(scene, PLAYER_SHAPE, 8, peopleMaterials());
 let shown = null, kind = null, spent = 0;
-const body = richMaterial('studio-model', { color: model.paint ?? '', top: model.paintTop ?? '' }), pane = glassMaterial('model');
+const body = richMaterial('studio-model', { color: model.paint ?? '', top: model.paintTop ?? '', light: model.paintLight ?? '' }), pane = glassMaterial('model');
 const show = (detail) => {
   if (kind === detail) return;
   if (shown) scene.remove(shown);

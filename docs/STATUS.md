@@ -78,6 +78,8 @@ joined one. [handover/heights.md](handover/heights.md)
 - **No other people and no cars**, so that every device has less to do. The owner decided that on 24 December 2026. Their
   code is still there and tested, but it is not loaded: people in the streets, stations and trains, traffic with traffic
   lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
+- **Thirteen real cars with moving parts** (28 December 2026): Kancil, Saga, Wira, Myvi, and new the [Bezza](handover/bezza.md), the [Axia](handover/axia.md), the [Viva](handover/viva.md), the [Savvy](handover/savvy.md), the [Gen-2](handover/gen2.md), the [Waja](handover/waja.md), the [Inspira](handover/inspira.md), the [Kenari](handover/kenari.md) and the [Satria Neo](handover/satria-neo.md): doors, windows, bonnet, boot, mirrors, wipers, driving. Only on a page of its own, `/dev/garage.html`, not in the city. See
+  [moving-cars.md](handover/moving-cars.md).
 - **Traffic on the map**: roads with jams and accidents, with the names and links of those who say so. The jams of a working day are a simulation. It works in the 3D city and in the light version, and also
   without internet after the first visit. [roads.md](roads.md)
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and

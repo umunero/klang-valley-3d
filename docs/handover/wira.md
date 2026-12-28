@@ -46,7 +46,8 @@ await test.look({ from: [7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 
 - `src/life/carshapes.js`, from "the first Proton Wira" on. `WIRA` is the table with all places, `wiraOutside` puts on lamps, plates, strips, handles and mirrors, `wiraSmall` what
   one only sees near by. `WIRA_COLORS` are the colours. What all three old cars share stands above the Kancil, from "old cars of Malaysia" on.
-- Triangles: 5,098 near, 768 in the middle, 138 far away. The heaviest of the other cars has 5,114, 778 and 144.
+- Triangles: 6,474 near, 768 in the middle, 138 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
+  no more than the heaviest of the other cars has: 778 and 144.
 - It took 5.6 kB (compressed). Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/wira.test.js` checks size, wheels, lamps, the gaps, what one sees at 97 places, and that the sides have no dents. The checks that all old cars have to pass are in
   `tests/carlook.js`, those for all vehicles in `tests/vehicles.test.js`.

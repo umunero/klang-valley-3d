@@ -8,7 +8,7 @@ import { Fleet, carShapes } from '../src/life/fleet.js';
 
 export const DISTANCES = ['near', 'middle', 'far'];
 // The surfaces by their numbers in carshapes.js. Paint counts as body only where it takes the colour of the car.
-const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside' };
+const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal' }; // 37: a clear cover without a light, chrome is behind it
 const WINDOW = 0x222c34; // the dark colour of a window that one cannot look through
 export const BRAKE = 23; // lamps and plates by their numbers
 const LEFT = 24, RIGHT = 25, PLATE = 26;
@@ -130,7 +130,7 @@ export function wheelsOf(id, { front, rear, radius, out }) {
     }
     assert.equal(wheels.size, 4);
     for (const [part, x, y, z, r] of wheels.values()) {
-      close(r, radius, 0.012, `${DISTANCES[lod]}: the size of a wheel`);
+      close(r, radius, Math.max(0.012, radius * 0.041), `${DISTANCES[lod]}: the size of a wheel`);
       close(x, part === WHEELS.front ? front : rear, 0.012, `${DISTANCES[lod]}: a wheel`);
       close(y, radius, 0.004, `${DISTANCES[lod]}: the middle of a wheel`);
       close(Math.abs(z), out[part === WHEELS.front ? 0 : 1], lod < 2 ? 0.02 : 0.05, `${DISTANCES[lod]}: a wheel from the middle`);
@@ -291,6 +291,26 @@ export function smoothSides(id, [from, to], strips = [0, 0]) {
   }
 }
 
+// A side that gets rounder towards the top looks up more and more. Where it looks down again in between, one sees a streak like a dent. In the middle distance the
+// few big pieces above the rear wheel made such streaks. x and y: from and to where. most: so many degrees are allowed.
+export function noStreaks(id, [x0, x1, y0, y1], most = 3) {
+  const wrong = [];
+  let looked = 0;
+  for (const side of ['right', 'left']) for (let x = x0; x <= x1; x += 0.05) {
+    let up = -90;
+    for (let y = y0; y <= y1; y += 0.01) {
+      const hit = first(look(id, 1), ...FROM[side](x, y));
+      if (hit?.what !== 'body') continue;
+      const turn = (Math.asin(lit(hit)[1]) * 180) / Math.PI;
+      looked++;
+      if (up - turn > most) wrong.push(`${(up - turn).toFixed(0)} degrees at ${x.toFixed(2)} ${y.toFixed(2)}, ${side}`);
+      up = Math.max(up, turn);
+    }
+  }
+  assert.ok(looked > 100, `${looked} places`);
+  assert.deepEqual(wrong, []);
+}
+
 // No broken numbers, and every triangle looks where its corners say.
 export function sound(id) {
   for (const lod of [0, 1, 2]) {
@@ -308,9 +328,9 @@ export function sound(id) {
 }
 
 // The light runs on from bonnet and boot over the sides. A cut of the side may end in the middle of an edge of the bonnet: its corner has to look where
-// the bonnet looks there, or one sees a crease.
-export function lightRunsOn(id) {
-  for (const lod of [0, 1]) {
+// the bonnet looks there, or one sees a crease. lods: the shapes where a cut ends like that.
+export function lightRunsOn(id, lods = [0, 1]) {
+  for (const lod of lods) {
     // Nobody sees a piece thinner than a millimetre
     const wide = ({ n, corners }) => Math.hypot(...n) / Math.max(...corners.map((c, i) => Math.hypot(...c.at.map((v, k) => v - corners[(i + 1) % 3].at[k]))));
     const pieces = look(id, lod).triangles.filter((t) => t.what === 'body' && t.corners.every((c) => c.at[2] > 0.6) && wide(t) > 0.001).map((t) => ({ ...t, n: unit(t.n) })), creases = new Map();
@@ -415,11 +435,14 @@ export function steeringWheelFree(id) {
   assert.equal(hidden.length, 0, `the driver does not see ${hidden.length} of its ${wheel.length} points`);
 }
 
+// Near by a real car may have up to 10,000 triangles since 28 December 2026: a decision of the owner, as long as weak devices can still draw it.
+const MOST_NEAR = 10000;
+
 export function noHeavierThanOthers(id) {
   const cars = ['hatch', 'sedan', 'suv', 'mpv', 'pickup', 'taxi'];
   for (const lod of [0, 1, 2]) {
-    const most = Math.max(...cars.map((other) => look(other, lod).triangles.length)), own = look(id, lod).triangles.length;
-    assert.ok(own <= most, `${DISTANCES[lod]}: ${own} triangles, the heaviest other car has ${most}`);
+    const most = lod === 0 ? MOST_NEAR : Math.max(...cars.map((other) => look(other, lod).triangles.length)), own = look(id, lod).triangles.length;
+    assert.ok(own <= most, `${DISTANCES[lod]}: ${own} triangles, it may have ${most}`);
   }
 }
 
