@@ -15,6 +15,7 @@ import { fixed } from '../world/shortway.js';
 import { build as hallBelow } from '../stations/hall.js';
 import { Streets, ownOf } from '../stations/index.js';
 import { pieces } from '../stations/hall/outline.js';
+import { siteOf } from '../../shared/stations.js';
 import * as jamek from './jamekrooms.js';
 import { Late } from './late.js';
 import * as walks from './walks/rooms.js';
@@ -29,7 +30,8 @@ const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
 const ROOM = 3.9; // height of an underground platform hall
 const SIGN = 2.3; // the sign over the stairs from the street hangs so high
 const CROWN = 6; // metres from a raised station to the closest tree: the widest crowns reach 5.5 m
-const AHEAD = 7; // so far in front of the stairs to the street no tree stands in the way
+const AHEAD = 16; // so far in front of the stairs to the street no tree stands in the way, or hides them from the street
+const BEFORE = 7; // the same at the stations that were built after photos: their trees stay as they were approved
 
 const C = {
   floor: 0xbdb7ab, hall: 0xc9c3b7, edge: 0x8f8b84, yellow: 0xe9b220, concrete: 0xb9b6ae, dark: 0x3c4147, steel: 0xb4bbc0, frame: 0x5d666d,
@@ -88,13 +90,15 @@ export class Stations {
     }
     s.galleries = []; // to exits beyond the ends of the hall
     let r = L.long + 12;
+    const ahead = siteOf(st) ? BEFORE : AHEAD;
     if (st.kind === 'under') {
       // mouth: an entrance with its opening in the long side and a floor over the street, see bukitbintang/pintud.js.
       s.exits = st.exits.map((e) => (e.mouth ? sideways(e, terrain) : { ...e, y: terrain.at(e.x, e.z), sx: e.x - Math.cos(e.a) * (ENTRY.l / 2 + 1.6), sz: e.z - Math.sin(e.a) * (ENTRY.l / 2 + 1.6), out: e.a + Math.PI }));
       for (const e of s.exits) {
         r = Math.max(r, Math.hypot(e.x - st.x, e.z - st.z) + 8);
         const c = Math.cos(e.a), q = Math.sin(e.a);
-        this.tracks.keepClear(e.x - c * 6, e.z - q * 6, e.x + c * 5, e.z + q * 5, 8);
+        const view = ahead === AHEAD ? 6 + AHEAD : 6;
+        this.tracks.keepClear(e.x - c * view, e.z - q * view, e.x + c * 5, e.z + q * 5, 8);
         if (e.mouth) this.tracks.keepClear(e.x - c * 21, e.z - q * 21, e.x + c * 14, e.z + q * 14, 10);
         this.cutGround(e, c, q);
       }
@@ -112,7 +116,7 @@ export class Stations {
         r = Math.max(r, Math.hypot(sx - st.x, sz - st.z) + 4, Math.hypot(bx - st.x, bz - st.z) + 4); // where stairs lead back the bridge is farther out
         this.tracks.keepClear(ax, az, bx, bz, 8);
         const out = Math.atan2(st.tz * shape.step[0] + st.tx * shape.step[1], st.tx * shape.step[0] - st.tz * shape.step[1]);
-        this.tracks.keepClear(cx, cz, sx + Math.cos(out) * AHEAD, sz + Math.sin(out) * AHEAD, 8);
+        this.tracks.keepClear(cx, cz, sx + Math.cos(out) * ahead, sz + Math.sin(out) * ahead, 8);
         return { ...e, station: s.id, i, u: shape.corner[0], shape, drop, sx, sz, out };
       });
       s.galleries = galleriesOf(s.exits);

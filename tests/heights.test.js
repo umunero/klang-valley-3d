@@ -7,7 +7,7 @@ import path from 'node:path';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
 import { STYLE } from '../shared/kinds.js';
-import { Heights, packList, readHeights, seenAs } from '../scripts/lib/heights.mjs';
+import { FLOOR, Heights, packList, readHeights, readTowers, seenAs } from '../scripts/lib/heights.mjs';
 import { tileAt } from './map.js';
 
 const near = (x, z) => {
@@ -69,4 +69,22 @@ test('the far towers are those of the map', () => {
   let far = false;
   for (let i = 0; i < sky.length; i += 8) far ||= Math.hypot(sky[i] + 5080, sky[i + 1] - 552) < 15 && sky[i + 5] > 80;
   assert.ok(far, 'Menara MBSB can be seen from far away');
+});
+
+test('a published height comes before that of the satellites', () => {
+  const h = new Heights([[10, 10, 90], [50, 10, 90]], [{ x: 10.1, z: 10, kind: 'office', metres: 145 }, { x: 30, z: 10, kind: 'flat', floors: 40 }]);
+  assert.deepEqual(h.look('shop', 10, 10), { kind: 'office', h: 145 });
+  assert.deepEqual(h.look('shop', 30, 10), { kind: 'flat', h: 40 * FLOOR.flat + 0.4 });
+  assert.deepEqual(h.look('flat', 50, 10), seenAs('flat', 90));
+  assert.equal(h.look('flat', 70, 10), null);
+});
+
+test('every published tower has a source and stands in the map with its height', () => {
+  const towers = readTowers();
+  for (const { name, x, z, kind, floors, metres, source } of towers) {
+    assert.ok(/^https:/.test(source) && FLOOR[kind] && !floors !== !metres, name);
+    const b = near(x, z), h = metres ?? floors * FLOOR[kind] + 0.4;
+    assert.ok(Math.abs(b.h - h) < 0.1, `${name}: ${b.h} m, not ${h} m`);
+    assert.equal(b.style, STYLE[kind], name);
+  }
 });
