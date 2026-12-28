@@ -1,0 +1,26 @@
+/* The arrow on the camera picture. Builds on ui.css. */
+
+.kv .kv-cam { display: flex; flex-direction: column; justify-content: space-between; gap: 12px; padding: var(--top) var(--rgt) var(--bottom) var(--lft); overflow: hidden; background: #22313c; }
+.kv-cam-video { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+.kv-cam-head, .kv-cam-intro, .kv-cam-live { position: relative; width: 100%; max-width: 480px; margin: 0 auto; }
+.kv-cam-head { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 12px; padding: 8px 8px 8px 16px; }
+.kv-cam-head > div { min-width: 0; }
+.kv .kv-cam-title { font-size: 18px; font-weight: 700; line-height: 1.2; }
+.kv-cam-far { color: var(--go); font-size: 16px; font-weight: 600; }
+.kv-cam-intro { display: flex; flex-direction: column; gap: 14px; padding: 16px; overflow-y: auto; font-size: 16px; line-height: 1.4; pointer-events: auto; }
+.kv .kv-cam-intro ul { padding-left: 20px; list-style: disc; }
+.kv .kv-cam-intro li + li { margin-top: 6px; }
+.kv-cam .kv-btn--main { flex: none; min-height: 52px; font-size: 18px !important; }
+.kv-cam-live { display: flex; flex: 1; flex-direction: column; justify-content: flex-end; gap: 12px; min-height: 0; }
+.kv-cam-arrow { display: flex; flex: 1; align-items: center; justify-content: center; min-height: 0; perspective: 600px; }
+.kv-cam-arrow svg { width: min(230px, 60vw, 48vh); height: min(230px, 60vw, 48vh); overflow: visible; filter: drop-shadow(0 6px 5px rgb(0 0 0 / 0.5)); }
+.kv-cam-arrow path { fill: var(--go); stroke: var(--night); stroke-width: 4; stroke-linejoin: round; }
+.kv-cam-foot { display: flex; flex: none; flex-direction: column; gap: 6px; padding: 12px 16px; text-align: center; }
+.kv-cam-words { font-size: 26px; font-weight: 700; line-height: 1.2; }
+.kv-cam-note { color: var(--dim); font-size: 15px; line-height: 1.35; }
+.kv-cam-foot .kv-btn { margin-top: 6px; }
+@media (max-height: 420px) {
+  .kv-cam-intro { gap: 8px; padding: 10px 16px; font-size: 14px; }
+  .kv .kv-cam-intro li + li { margin-top: 0; }
+  .kv-cam .kv-btn--main { min-height: 44px; }
+}

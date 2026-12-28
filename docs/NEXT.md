@@ -20,6 +20,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
+| [13. The camera with an arrow](#13-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 
 ## Who does what
 
@@ -619,3 +620,19 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 - **Not checked:** other phones, Safari and Firefox by name, and the time of the first start on a real device.
 
 **Open:** point 2, the rest of point 3, and point 4. Points 2 and 4 wait for a word of the owner.
+
+## 13. The camera with an arrow
+
+The owner, 28 December 2026: "let the user open camera take a picture or something then the system guide him where to walk? like a AR? with arrow", and to the plan: "Build the camera arrow".
+
+- **How it works:** `src/ui/camera.js` is the screen, `src/transit/pointing.js` works out where the camera looks and where on the way somebody is, `src/world/streetway.js` asks the finder of
+  the guide (`ways.js`) for the way, with the map files around, without the 3D city. The compass of the phone gives the direction. Without a compass the way they walk does.
+- **The real entrances are not known everywhere.** For most raised stations the data script chose the place of the stairs. There nobody is told a letter: from 45 m on it says that they are
+  close, that they should look for the sign, and that the entrance can be on the other side. Below ground the entrances are those of OpenStreetMap, moved by up to 34 m to a free place. `knows()` in `camera.js` says where the map is right. Real places go into `exits` in `shared/stations.js`.
+- **When something is missing:** no camera, the arrow on a dark ground; no map files, straight to the station, and it says so; a position worse than 100 m or more than 2.5 km to walk, no arrow.
+- **Nothing is kept or sent.** The camera goes off when the page is hidden, at the station and when the screen is closed.
+- **Checked** in a hidden Chrome with a made-up camera, position and compass: 600 m along the streets to Bangsar, on 390 x 780, 320 x 568 and 740 x 360. `tests/pointing.test.js`.
+- **Not checked:** any real phone. The compass of an iPhone was written after its description only.
+
+**Done when** the owner has walked to a station with it, once with an Android phone and once with an iPhone. To look at: does the arrow point the right way when the phone is held upright, and does it
+stay calm? Not begun, and only with a word of the owner: inside a station (choose the sign one stands at, then step by step), and reading a sign from a photo.

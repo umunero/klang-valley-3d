@@ -4,6 +4,7 @@
 import '@fontsource-variable/signika/index.css';
 import './ui.css';
 import { save, settings } from '../core/settings.js';
+import { CameraScreen } from './camera.js';
 import { Coach } from './coach.js';
 import { el, key, setClass, tap } from './dom.js';
 import { Finder } from './finder.js';
@@ -37,6 +38,7 @@ export class UI {
     this.build();
     this.register('map', new MapScreen(this));
     this.register('learn', new LearnScreen(this));
+    this.register('camera', new CameraScreen(this));
     this.register('settings', settingsScreen(this));
     this.register('help', helpScreen(this));
     this.register('warning', { node: this.trips.node });
