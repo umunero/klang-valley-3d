@@ -286,6 +286,24 @@ test('where two raised roads part, their rails begin, and none stands in the oth
   }
 });
 
+test('the rail of a raised junction ends just where another road lies in its way', () => {
+  const way = (deg) => [Math.cos(0.4 + deg / 57.29578), Math.sin(0.4 + deg / 57.29578)], [along, out] = [way(0), way(270)], WIDE = 3;
+  // The other road begins at the rim, 2.5 m from its middle, and so much higher or lower
+  for (const higher of [0, 0.6, -0.8, 1.2]) for (const side of [-1, 1]) for (const plain of [false, true]) {
+    const [x0, z0] = [3.7, 33.7].map((r) => [X + out[0] * r + along[0] * side * 2.5, Z + out[1] * r + along[1] * side * 2.5]), h = HIGH + higher, walls = [];
+    const roads = [...meet([0, 180, 90], [7, 7, 7], { more: Array(3).fill({ lift: new Float32Array([HIGH, HIGH]) }) }).map(({ e }) => e), piece(50, 51, [...x0, ...z0], { width: WIDE, lift: new Float32Array([h, h]) })];
+    const { mesh, lifts } = buildRoads(tileOf(roads), flat, 2, walls, plain), at = above([mesh, 0, 0]), solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) });
+    for (let c = -3.1; c < 3.15; c += 0.1) {
+      const [x, z] = [3.5, 3.65].map((r) => [X + out[0] * r + along[0] * c, Z + out[1] * r + along[1] * c]), inside = WIDE / 2 - Math.abs(c * side - 2.5); // so far it lies in the other road
+      const where = `a road ${higher} m higher${plain ? ', on weak devices' : ''}: ${c.toFixed(1)} m from the middle of the rim`, stopped = solids.push(...x, 0.32, HIGH + 0.45, HIGH + 1.75).hit;
+      if (higher > 1 || inside < -0.1) {
+        assert.ok(stopped, `${where} there is no rail`);
+        assert.ok(plain || at(...z).some(([y, kind]) => kind === SURFACE.concrete && Math.abs(y - HIGH - 0.85) < 0.01), `${where} the rail is lower than elsewhere`);
+      } else if (inside > 0.45) assert.ok(!stopped, `${where} a rail stands in the way`);
+    }
+  }
+});
+
 test('a raised footpath leads over the rim of a raised junction, and beside it the rail goes on', () => {
   const lift = new Float32Array([HIGH, HIGH]);
   for (const turn of [240, 270, 285]) for (const width of [2.2, 4]) for (const plain of [false, true]) {
