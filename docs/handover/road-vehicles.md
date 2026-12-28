@@ -113,4 +113,7 @@ over the photos. What took the longest every time was the corner between the fro
 - `wheels()` wants the skin (`skin`), so that the dark wells begin right behind it, and a box stands over each wheel inside. Without it one looks from the seats down to the road.
   Seats over a wheel have to stand higher than the well (0.35 m and more).
 - The walls inside have their own colour: `skin.draw(pen, { lining: inside(0x…) })`. With `matt()` they stay dark at night, with `inside()` the lamps light them.
+- Look around inside, also down to the front and up beside the windscreen: what is made for the eye outside cannot be seen from behind, so a gap there shows the road or the sky. A car needs a shelf
+  from the dashboard to the windscreen, or one looks through its bonnet. `cockpit()` goes on with the floor to the front wall (`room`: how high the passengers' floor lies). `skin.draw(pen, { up: 0.97 })`
+  gives nearly flat parts around a windscreen a wall inside too.
 - By day the inside is dark: little light gets into a bus. That is `K.lit` in `src/life/carshapes.js`, the old simple bus of the streets has it too.
