@@ -9,28 +9,39 @@ import { famousOf } from '../world/detail.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import Maker from './worker.js?worker';
 
+// What needs neither the ground nor the network: the surface, and the helper that builds the models. Its code is half a megabyte, so it sets
+// out long before it is needed.
+export function landmarkTools() {
+  const tools = { glass: glassMaterial('model'), maker: null };
+  try {
+    const maker = (tools.maker = new Maker());
+    maker.onerror = (e) => {
+      console.error('landmarks', e.message);
+      tools.maker = null; // before it had anything to do
+    };
+  } catch (err) {
+    console.warn('landmarks', err);
+  }
+  return tools;
+}
+
 export class Landmarks {
-  constructor(world) {
+  // tools: see landmarkTools().
+  constructor(world, tools = landmarkTools()) {
     this.world = world;
-    this.glass = glassMaterial('model');
+    this.glass = tools.glass;
     this.list = LANDMARKS.map((l) => {
       const y = l.y ?? world.terrain.at(l.x, l.z);
       for (const [ax, az, bx, bz, width] of l.bare ?? []) world.keepClear(ax, az, bx, bz, width);
       return { ...l, y, shown: null, want: null };
     });
     this.waits = new Map(); // what was asked for: name -> { job, done }
-    this.employ();
+    this.employ(tools.maker);
     this.loaded = this.load();
   }
 
-  employ() {
+  employ(maker) {
     const { world } = this;
-    let maker = null;
-    try {
-      maker = new Maker();
-    } catch (err) {
-      console.warn('landmarks', err);
-    }
     if (!maker) return void this.stay();
     this.ask = (job) => maker.postMessage(job);
     maker.postMessage({ grid: world.grid, heights: world.terrain.h });

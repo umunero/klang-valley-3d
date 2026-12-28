@@ -6,8 +6,7 @@ import { REGIONS, TILE, WORLD, inWorld, tileKey } from '../../shared/geo.js';
 import { Chores } from '../core/chores.js';
 import { handheld } from '../core/settings.js';
 import { resting } from '../core/settle.js';
-import { dataUrl } from '../load.js';
-import { exactBitmapOf, paintsBehind } from './canvas.js';
+import { paintsBehind } from './canvas.js';
 import { CAST } from './citylight.js';
 import { detailOf, hazeEnd } from './detail.js';
 import { BLOCK, NETS } from './distance.js';
@@ -36,19 +35,12 @@ function helpers() {
   return Math.max(1, Math.min(memory <= 2 ? 1 : handheld() ? 2 : 4, cores - 2));
 }
 
-// A picture of all the land, for what is far away.
-export const loadLand = () => fetch(dataUrl('far.webp')).then((res) => (res.ok ? res.blob() : Promise.reject(new Error(`HTTP ${res.status}`)))).then(exactBitmapOf).catch((err) => {
-  console.warn('far ground', err.message);
-  return null;
-});
-
 export class World {
-  // given: what was made or asked for before: the materials of buildings and roads, and the pieces.
-  // leaves: the picture from leaves.js.
-  constructor(scene, terrain, heights, quality, renderer, given, leaves) {
+  // Everything that needs no file. The city gets its ground with begin(), its far land with paintLand() and addDistance(), and the trees
+  // their leaves with greenery.paint(). given: what was made or asked for before: the materials of buildings and roads, and the pieces.
+  constructor(scene, quality, renderer, given) {
     this.scene = scene;
     this.renderer = renderer;
-    this.terrain = terrain;
     this.quality = quality;
     this.chores = new Chores(); // everything that takes long and can be done bit by bit
     this.tiles = new Map(); // key -> what is on screen now
@@ -60,6 +52,7 @@ export class World {
     this.nextId = 1;
     this.near = []; // tiles with full detail
     this.distant = []; // blocks of land and towers all the way to the horizon
+    this.towersOf = new Map(); // tile -> the block with its towers
     this.lookAt = { x: Infinity, z: Infinity, next: 0 }; // where and when the wanted tiles were last worked out
     const blank = this.blank = new THREE.DataTexture(Uint8Array.of(120, 134, 92, 255), 1, 1);
     blank.colorSpace = THREE.SRGBColorSpace;
@@ -78,21 +71,35 @@ export class World {
     Object.assign(this, given);
     this.lamps = new Lamps(this.surface, quality);
     this.lampLight = new LampLight();
-    this.greenery = new Greenery(this.surface, renderer, quality, leaves);
+    this.greenery = new Greenery(this.surface, renderer, quality);
     this.solids = new Solids(this);
     this.asked = null; // a way on foot somebody is waiting for
     this.mask = new THREE.DataTexture(new Uint8Array(COLS * ROWS), COLS, ROWS, THREE.RedFormat);
     this.mask.needsUpdate = true;
+    this.land = farGroundMaterial(blank, this.mask, new THREE.Vector4(WORLD.x0, WORLD.z0, WORLD.x1 - WORLD.x0, WORLD.z1 - WORLD.z0));
 
-    const grid = this.grid = { x0: terrain.x0, z0: terrain.z0, step: terrain.step, cols: terrain.cols, rows: terrain.rows };
+    // The helpers load their code while the ground is on its way.
     this.workers = Array.from({ length: paintsBehind() ? helpers() : 1 }, () => {
-      let w;
+      let w = null;
       try {
         if (paintsBehind()) w = new Builder();
       } catch (err) {
         console.warn('map helper', err);
       }
-      if (!w) return this.employ(new Here(this.chores, terrain));
+      if (w) w.onerror = (e) => {
+        console.error('map helper', e.message);
+        w.broken = true; // before it had anything to do, see begin()
+      };
+      return w;
+    });
+  }
+
+  // The ground is there, and the helpers can begin. heights: its numbers, see unpackHeights().
+  begin(terrain, heights) {
+    this.terrain = terrain;
+    const grid = this.grid = { x0: terrain.x0, z0: terrain.z0, step: terrain.step, cols: terrain.cols, rows: terrain.rows };
+    this.workers = this.workers.map((w) => {
+      if (!w || w.broken) return this.employ(new Here(this.chores, terrain));
       w.postMessage({ start: true, grid, heights });
       // If the helper breaks down, the page does its work.
       w.onerror = (e) => {
@@ -128,9 +135,8 @@ export class World {
     }
   }
 
-  // picture: what loadLand gives.
+  // picture: of all the land, or null, see cityfiles.js.
   paintLand(picture) {
-    const area = new THREE.Vector4(WORLD.x0, WORLD.z0, WORLD.x1 - WORLD.x0, WORLD.z1 - WORLD.z0);
     const image = picture ? new THREE.Texture(picture) : new THREE.DataTexture(Uint8Array.of(120, 134, 92, 255), 1, 1);
     if (picture) {
       image.colorSpace = THREE.SRGBColorSpace;
@@ -140,10 +146,10 @@ export class World {
     image.needsUpdate = true;
     this.renderer.initTexture(image);
     picture?.close?.(); // the graphics chip has it now
-    this.land = farGroundMaterial(image, this.mask, area);
+    this.land.map = image;
   }
 
-  // nets, land, towers: see distance.js.
+  // nets, land, towers: see distance.js. Some streets may be there already.
   addDistance({ nets, land, towers }) {
     const corners = nets.map((idx) => new THREE.BufferAttribute(idx, 1));
     for (const { x, z, pos, dir, uv, squares } of land) {
@@ -154,7 +160,6 @@ export class World {
       this.finished(mesh);
       this.distant.push({ mesh, grids, x, z });
     }
-    this.towersOf = new Map(); // tile -> the block with its towers
     for (const { ox, oz, squares, tiles, ...data } of towers) {
       const block = { squares: { ...squares, off: new Uint8Array(squares.next.length) }, tiles };
       const mesh = watch(new THREE.Mesh(squared(this.buildingGeometry(data), block.squares), this.buildings));
@@ -165,6 +170,7 @@ export class World {
       for (const key of tiles) if (key) this.towersOf.set(key, block);
       this.updateTowers(block);
     }
+    this.lookAt.next = 0; // which of them can be seen?
   }
 
   // Where a tile is there with its houses, the simple towers go.
@@ -251,6 +257,8 @@ export class World {
         }
       });
     }
+    // The files of the next ones set out already, so that no helper has to wait for the network.
+    for (const { tx, tz } of want.slice(0, this.workers.length)) this.pieces.get(tx, tz).catch(() => {}); // seen when it is needed
     this.waiting = want.length + this.pending.size;
   }
 

@@ -107,14 +107,16 @@ export class Shape {
   }
 }
 
+// The surfaces of tracks. Their programs take long, so city.js begins with them before there is a track.
+export const trackSurfaces = () => ({ material: richMaterial('track'), inside: richMaterial('tunnel', { options: { side: THREE.DoubleSide } }) });
+
 export class Tracks {
-  constructor(network, world, quality) {
+  constructor(network, world, quality, surfaces = trackSurfaces()) {
     this.world = world;
     this.quality = quality;
     this.shadows = quality.shadows;
     this.beam = network.lines.findIndex((l) => l.type === 'Monorail');
-    this.material = richMaterial('track');
-    this.inside = richMaterial('tunnel', { options: { side: THREE.DoubleSide } });
+    Object.assign(this, surfaces);
     this.open = resting(new THREE.Group()); // seen from outside
     this.deep = resting(new THREE.Group()); // seen only underground
     world.surface.add(this.open);

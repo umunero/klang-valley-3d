@@ -44,20 +44,20 @@ const LEAF = `transformed.x += aMore.x * aOpen;
 const LEAF_NORMAL = `{ float nc = cos(aAt.w), ns = sin(aAt.w); objectNormal = vec3(objectNormal.x * nc - objectNormal.z * ns, objectNormal.y, objectNormal.z * nc + objectNormal.x * ns); }`;
 const MOVING = { vertexTop: LEAF_VERTEX, vertex: LEAF, normal: LEAF_NORMAL };
 
+// The surfaces of stations, made before there is a station, see trackSurfaces() in track.js.
+export const stationSurfaces = () => ({
+  solid: richMaterial('station'), room: richMaterial('room', { options: { side: THREE.DoubleSide } }), glass: glassMaterial('station'),
+  leaf: richMaterial('leaf', MOVING), leafGlass: glassMaterial('leaf', MOVING), poster: signMaterial(posterMap()),
+});
+
 export class Stations {
-  constructor(network, world, tracks, quality) {
-    Object.assign(this, { network, world, tracks, quality, shadows: quality.shadows });
+  constructor(network, world, tracks, quality, surfaces = stationSurfaces()) {
+    Object.assign(this, { network, world, tracks, quality, shadows: quality.shadows }, surfaces);
     this.open = resting(new THREE.Group());
     this.deep = resting(new THREE.Group());
     world.surface.add(this.open);
     world.group.add(this.deep);
-    this.solid = richMaterial('station');
-    this.room = richMaterial('room', { options: { side: THREE.DoubleSide } });
-    this.glass = glassMaterial('station');
-    this.leaf = richMaterial('leaf', MOVING);
-    this.leafGlass = glassMaterial('leaf', MOVING);
     this.ready = null; // makes the programs of surfaces that come later, see city.js
-    this.poster = signMaterial(posterMap());
     this.display = new Display();
     this.led = signMaterial(this.display.map);
     this.bright = signMaterial(this.display.map, 1.25); // for the screens that a station has of its own

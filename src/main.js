@@ -2,6 +2,7 @@
 
 import './core/old.js';
 import './core/troubles.js';
+import { cityFiles } from './cityfiles.js';
 import { rest } from './core/chores.js';
 import { FLAT, lastPlace, whyFlat } from './core/device.js';
 import { Game } from './game.js';
@@ -9,6 +10,7 @@ import { loadData } from './load.js';
 import { keepLight } from './offline/keep.js';
 import { Network } from './transit/network.js';
 import { waysOneByOne } from './transit/passage.js';
+import { PLACES } from './ui/start.js';
 import { UI } from './ui/ui.js';
 
 const game = (window.game = new Game(document.querySelector('#view')));
@@ -28,10 +30,10 @@ const started = whyFlat({ asked: wish.has('2d'), force: wish.has('3d') }).then(a
     ui.intro.flat(flat);
     return lines;
   }
-  ui.intro.back = lastPlace();
+  const back = (ui.intro.back = lastPlace()), from = back ?? PLACES[0];
   try {
-    const { openCity } = await import('./city.js');
-    await openCity(game, lines, ui.loading, ui.intro.back);
+    const files = cityFiles(from), { openCity } = await import('./city.js');
+    await openCity(game, { lines, files, from, back, loading: ui.loading });
   } catch (err) {
     console.error(err);
     game.still = true;
