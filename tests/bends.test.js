@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TILE } from '../shared/geo.js';
-import { ROAD, ZEBRA } from '../shared/kinds.js';
+import { COVERED, ROAD, ZEBRA } from '../shared/kinds.js';
 import { SURFACE, buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { beyond, rimOf } from '../src/world/tile.js';
@@ -122,9 +122,9 @@ test('neither the ground nor a footpath comes through a road', (t) => {
           if (!shows(x, z, asphalt)) continue;
           const y = top(x, z, asphalt), under = top(x, z, path);
           spots++;
-          if (terrain.at(x, z) > y + 0.012) grass.push(place); // it is drawn 14 to 20 mm higher
+          if (terrain.at(x, z) > y + 0.01) grass.push(place); // it is drawn 11 to 19 mm higher
           if (under > -Infinity) below++;
-          if (under > y + 0.006) paths.push(place); // and this 7 mm
+          if (under > y + 0.003) paths.push(place); // and this 7 mm
         }
       }
     }
@@ -134,4 +134,24 @@ test('neither the ground nor a footpath comes through a road', (t) => {
   assert.deepEqual(gaps, []);
   assert.ok(grass.length < 3, grass.join('; ')); // where a road begins to climb across a slope
   assert.deepEqual(paths, []);
+});
+
+test('no pavement lies across another road', (t) => {
+  const across = [], pavement = (kind, raised) => !raised && kind === SURFACE.pavement;
+  let spots = 0;
+  for (const { tile: { ox, oz, roads } } of made) {
+    for (const e of roads) {
+      if (e.lift || e.cls > ROAD.service || e.flags & COVERED) continue; // a covered lane runs below a house
+      for (let i = 2; i < e.n * 2; i += 2) {
+        const ax = ox + e.pts[i - 2], az = oz + e.pts[i - 1], dx = ox + e.pts[i] - ax, dz = oz + e.pts[i + 1] - az, l = Math.hypot(dx, dz);
+        for (let d = 0.5; d < l; d += 2) {
+          spots++;
+          if (shows(ax + (dx * d) / l, az + (dz * d) / l, pavement)) across.push(`${(ax + (dx * d) / l).toFixed(1)}, ${(az + (dz * d) / l).toFixed(1)}`);
+        }
+      }
+    }
+  }
+  t.diagnostic(`${spots} spots in the middle of roads, ${across.length} of them below a pavement`);
+  assert.ok(spots > 50000);
+  assert.deepEqual(across, []);
 });

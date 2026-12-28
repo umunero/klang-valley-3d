@@ -148,8 +148,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   // Both sides of a piece that goes over the fold at `line`, k: its direction. If the fold is too flat to be seen the piece stays whole.
   const halves = (ring, k, line) => {
     const one = [], other = [], cuts = [], { a } = mesh.pos, over = (v) => a[v * 3 + 1] - ground(a[v * 3], a[v * 3 + 2]);
-    const sx = k < 2 ? 1 / (k + 1) : 0, sz = k ? 1 / (3 - k) : 0; // one metre further from the fold
-    let here = 0, there = 0, bend = 0; // how far it reaches to both sides, and how much the ground bends there
+    let here = 0, there = 0; // how far it reaches to both sides
     ring.forEach((v, i) => {
       const w = ring[(i + 1) % ring.length], p = place(v, k) - line, q = place(w, k) - line;
       here = Math.max(here, -p);
@@ -158,11 +157,13 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       if (p > -0.005) other.push(v);
       if (Math.min(p, q) > -0.005 || Math.max(p, q) < 0.005) return;
       const t = p / (p - q), x = a[v * 3] + (a[w * 3] - a[v * 3]) * t, z = a[v * 3 + 2] + (a[w * 3 + 2] - a[v * 3 + 2]) * t, y = ground(x, z);
-      bend = Math.max(bend, Math.abs(ground(x + sx, z + sz) + ground(x - sx, z - sz) - 2 * y));
       cuts.push({ v, w, t, x, y: y + over(v) + (over(w) - over(v)) * t, z });
       one.push(null);
       other.push(null);
     });
+    // How much the ground bends there, for each metre. Close to a corner of the ground's triangles that is only right close to the fold.
+    const d = Math.max(0.02, Math.min(1, here, there)), sx = k < 2 ? d / (k + 1) : 0, sz = k ? d / (3 - k) : 0;
+    const bend = Math.max(...cuts.map(({ x, z }) => Math.abs(ground(x + sx, z + sz) + ground(x - sx, z - sz) - 2 * ground(x, z)) / d));
     const long = cuts.length > 1 && Math.hypot(cuts[0].x - cuts[1].x, cuts[0].z - cuts[1].z) > 40; // there it may bend more in between
     if (cuts.length && !long && (bend * here * there) / (here + there) < FLAT) return [ring];
     const made = cuts.map(({ v, w, t, x, y, z }) => {
@@ -248,12 +249,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     for (const side of [-1, 1]) {
       const w = pavementWidth(e, side), highway = e.cls <= ROAD.trunk;
       if (!highway && (!w || (plain && w < 1))) continue;
-      const next = [meet.before, meet.after];
+      const next = [meet.before, meet.after], goes = [...next];
       let way = { x, z, h, s, n, dir: side < 0 ? left : right };
-      const off = (i, d) => [way.x[i] + way.dir[i * 2] * d, way.z[i] + way.dir[i * 2 + 1] * d];
+      const off = (i, d) => [mid(way.x, i) + mid(way.dir, i, 2) * d, mid(way.z, i) + mid(way.dir, i, 2, 1) * d]; // d metres beside the place i, see free()
       const taken = (i) => { // is another road there?
-        const [mx, mz] = off(i, half + (highway ? 0.35 : w * 0.6));
-        return way.h[i] > 0.1 || blocked(mx, mz, way.h[i], e, highway ? 0.6 : 0.1, i === 0 ? next[0] : i === way.n - 1 ? next[1] : null);
+        const [mx, mz] = off(i, half + (highway ? 0.35 : w * 0.6)), high = mid(way.h, i), to = mid(way.s, i), back = way.s[way.n - 1] - to;
+        return high > 0.1 || blocked(mx, mz, high, e, highway ? 0.6 : 0.1, Math.min(to, back) > 8 ? null : to < back ? next[0] : next[1]);
       };
       // In a bend the edge reaches further out. If that is on a third road, it ends square instead.
       for (const k of [0, 1]) {
@@ -264,35 +265,42 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         way.dir[i * 2 + 1] = (side * (x[i || 1] - x[i ? i - 1 : 0])) / l;
       }
       if (highway) {
-        rail(line, way.dir, half + 0.35, off, taken);
+        for (const part of free(line, taken, 4, goes)) rail(part, way, half + 0.35, off);
         continue;
       }
       way = beside(line, way.dir, half + w / 2);
-      let last = -1, lax = 0, laz = 0, lbx = 0, lbz = 0;
-      for (let i = 0; i < way.n; i++) {
-        if (taken(i)) {
-          last = -1;
-          continue;
-        }
-        const [ax, az] = off(i, half - 0.02), [bx, bz] = off(i, half + w);
-        const ya = ground(ax, az), yb = ground(bx, bz);
-        const kind = (w > 1 ? SURFACE.pavement : SURFACE.kerb) << 8;
-        const nx = -way.dir[i * 2], nz = -way.dir[i * 2 + 1], d = way.s[i];
-        const v = put(ax, ya - 0.05, az, nx, 0.3, nz, 0, d, w, SURFACE.kerb << 8);
-        put(ax, ya + KERB, az, nx, 0.3, nz, 0.1, d, w, SURFACE.kerb << 8);
-        put(ax, ya + KERB, az, 0, 1, 0, 0, d, w, kind);
-        put(bx, yb + KERB, bz, 0, 1, 0, w, d, w, kind);
-        put(bx, yb + KERB, bz, -nx, 0.2, -nz, 0, d, w, SURFACE.kerb << 8);
-        put(bx, yb - 0.2, bz, -nx, 0.2, -nz, 0.1, d, w, SURFACE.kerb << 8);
-        if (last >= 0) {
-          for (const q of plain ? [0, 2] : [0, 2, 4]) { // the step up, the top, the step down behind it
-            if (side > 0) mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
-            else mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
+      const kind = (w > 1 ? SURFACE.pavement : SURFACE.kerb) << 8, edge = SURFACE.kerb << 8;
+      for (const part of free(way, taken, w > 1 ? 4 : 1.5, goes)) {
+        let last = -1, lax = 0, laz = 0, lbx = 0, lbz = 0;
+        for (const i of part) {
+          const [ax, az] = off(i, half - 0.02), [bx, bz] = off(i, half + w);
+          const ya = ground(ax, az), yb = ground(bx, bz);
+          const nx = -mid(way.dir, i, 2), nz = -mid(way.dir, i, 2, 1), d = mid(way.s, i);
+          const v = put(ax, ya - 0.05, az, nx, 0.3, nz, 0, d, w, edge);
+          put(ax, ya + KERB, az, nx, 0.3, nz, 0.1, d, w, edge);
+          put(ax, ya + KERB, az, 0, 1, 0, 0, d, w, kind);
+          put(bx, yb + KERB, bz, 0, 1, 0, w, d, w, kind);
+          put(bx, yb + KERB, bz, -nx, 0.2, -nz, 0, d, w, edge);
+          put(bx, yb - 0.2, bz, -nx, 0.2, -nz, 0.1, d, w, edge);
+          if (last >= 0) {
+            for (const q of plain ? [0, 2] : [0, 2, 4]) { // the step up, the top, the step down behind it
+              if (side > 0) mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
+              else mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
+            }
+            if (w > 1) pavements.push(lax, laz, lbx, lbz, bx, bz, ax, az);
           }
-          if (w > 1) pavements.push(lax, laz, lbx, lbz, bx, bz, ax, az);
+          if (w > 1 && !Number.isInteger(i)) { // it ends in front of another road, with a step
+            const back = i === part[0] ? -1 : 1, ex = -nz * side * back, ez = nx * side * back; // to that road
+            const u = put(ax, ya - 0.05, az, ex, 0.3, ez, 0, 0, w, edge);
+            put(ax, ya + KERB, az, ex, 0.3, ez, 0.1, 0, w, edge);
+            put(bx, yb + KERB, bz, ex, 0.3, ez, 0.1, w, w, edge);
+            put(bx, yb - 0.05, bz, ex, 0.3, ez, 0, w, w, edge);
+            if (side * back > 0) mesh.quad(u, u + 1, u + 2, u + 3);
+            else mesh.quad(u + 3, u + 2, u + 1, u);
+          }
+          last = v;
+          [lax, laz, lbx, lbz] = [ax, az, bx, bz];
         }
-        last = v;
-        [lax, laz, lbx, lbz] = [ax, az, bx, bz];
       }
     }
 
@@ -653,17 +661,13 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
   }
 
-  function rail({ s, n }, dir, d, off, taken) {
+  function rail(part, way, d, off) {
     let last = -1;
-    for (let i = 0; i < n; i++) {
-      if (taken(i)) {
-        last = -1;
-        continue;
-      }
-      const [px, pz] = off(i, d), y = ground(px, pz);
-      const nx = -dir[i * 2], nz = -dir[i * 2 + 1];
-      const v = put(px, y + 0.42, pz, nx, 0, nz, 0, s[i], 0.4, SURFACE.rail << 8);
-      put(px, y + 0.76, pz, nx, 0, nz, 0.34, s[i], 0.4, SURFACE.rail << 8);
+    for (const i of part) {
+      const [px, pz] = off(i, d), y = ground(px, pz), along = mid(way.s, i);
+      const nx = -mid(way.dir, i, 2), nz = -mid(way.dir, i, 2, 1);
+      const v = put(px, y + 0.42, pz, nx, 0, nz, 0, along, 0.4, SURFACE.rail << 8);
+      put(px, y + 0.76, pz, nx, 0, nz, 0.34, along, 0.4, SURFACE.rail << 8);
       if (last >= 0) {
         mesh.quad(last, last + 1, v + 1, v);
         mesh.quad(last + 1, last, v, v + 1);
@@ -806,6 +810,43 @@ function beside({ x, z, h, s, n, fold }, dir, off) {
     add(i, i, 0);
     last = i;
   }
+  return out;
+}
+
+// What stands in a list for the place i of a way: 3.5 is half way from its point 3 to its point 4. The list has `size` numbers for each point.
+function mid(list, i, size = 1, k = 0) {
+  const a = Math.floor(i), v = list[a * size + k];
+  return i === a ? v : v + (list[(a + 1) * size + k] - v) * (i - a);
+}
+
+// The parts of a way where no other road is, each as the list of its places. taken(i): is one at the place i? It is asked every few metres,
+// and where the answer changes the exact place is looked for. Parts shorter than `least` metres are left out, if they do not go on at the end
+// of the way: goes says whether there is anything at its beginning and at its end.
+function free({ s, n }, taken, least, goes) {
+  const out = [], add = (from, to) => {
+    const whole = from === 0 && to === n - 1, joined = (from === 0 && goes[0]) || (to === n - 1 && goes[1]);
+    if (!whole && !joined && mid(s, to) - mid(s, from) < least) return;
+    const part = [from];
+    for (let i = Math.floor(from) + 1; i < to; i++) part.push(i);
+    if (to > from) out.push([...part, to]);
+  };
+  let from = taken(0) ? -1 : 0;
+  for (let i = 1; i < n; i++) {
+    const l = s[i] - s[i - 1], steps = Math.ceil(l / 4);
+    for (let k = 1; k <= steps; k++) {
+      const here = i - 1 + k / steps, full = taken(here);
+      if (full === from < 0) continue;
+      let a = i - 1 + (k - 1) / steps, b = here;
+      while ((b - a) * l > 0.15) {
+        const m = (a + b) / 2;
+        if (taken(m) === full) b = m;
+        else a = m;
+      }
+      if (full) add(from, a);
+      from = full ? -1 : b;
+    }
+  }
+  if (from >= 0) add(from, n - 1);
   return out;
 }
 
