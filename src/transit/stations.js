@@ -350,7 +350,7 @@ export class Stations {
     if (under) {
       yield* this.entrances(s);
       yield* underRooms(tools);
-      if (s.own?.file.hall) yield* hallBelow({ ...tools, signs: boards, part: s.own.part, escalator }, s.own.file.hall);
+      if (s.own?.file.hall) yield* hallBelow({ ...tools, signs: boards, part: s.own.part, escalator, side }, s.own.file.hall);
     } else {
       yield* platformInside(tools);
       yield* hallInside(tools);
@@ -2108,7 +2108,7 @@ function* underRooms(t) {
         b.box(xa, xb, F, F + 0.01, q - 0.05, q + 0.05, '');
         const f = [[xa, F, q], [xb, F, q], [xb, k > 0 ? F + 0.9 : R + 0.02, q], [xa, k > 0 ? R + 0.02 : F + 0.9, q]];
         b.face(f);
-        t.wall(xa, q, xb, q, F - 0.4, R + 2);
+        t.wall(xa, q, xb, q, F - 0.4, Math.max(R + 2, F + up + 1)); // also at the head
         b.use(0xe7e4dc, KIND.panel, { lit: 0.85 });
       }
       b.box(Math.min(x1, x1 + k * 0.05), Math.max(x1, x1 + k * 0.05), F, R, z - w, z + w, 'xX');

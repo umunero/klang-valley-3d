@@ -111,7 +111,7 @@ export function greyWall(t, F, R, p, q, to, holes = []) {
 // A lift: two leaves in a wide frame of steel, over them a green light. w: how wide its front is. deep: it stands free, so far it reaches back.
 export function lift(t, F, R, { u, v, turn, w = 2.2, deep = 0 }) {
   standing(t, u, F, v, turn, (o) => {
-    const { b, plain } = o, c = w / 2, high = R - F, door = 0.6, head = 2.15, x = 0.02, thin = plain ? 0.012 : 0.006;
+    const { b, plain } = o, c = w / 2, high = R - F, door = 0.6, head = 2.15, x = 0.026, thin = plain ? 0.012 : 0.006; // x: before the black foot of the wall, which stands out 0.02
     if (deep) {
       b.use(0xe2e3e0, KIND.panel, ON).box(0.01 - deep, 0, 0, high, -c, c, 'xzZ'); // the wall behind it stands at -deep
       b.use(BLACK, KIND.paint, ON).box(-deep, -0.01, 0, FOOT, -c - 0.015, c + 0.015, 'zZ');

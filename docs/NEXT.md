@@ -120,7 +120,7 @@ In `main` since 28 December 2026 ([pull request 86](https://github.com/umunero/k
 | [45](https://github.com/umunero/klang-valley-3d/issues/45) Masjid Jamek | [Six entrances](places/masjidjamek.md#the-six-entrances), each with its own look | A photo of each door with its letter. Are there escalators? |
 | [46](https://github.com/umunero/klang-valley-3d/issues/46) Miharja, Pandan Jaya, Sri Petaling | The long buildings on the street with their covered walks, and the open hall of Sri Petaling, see [Ampang and Sri Petaling](handover/lines-ampang-sri-petaling.md) | On which side and how long they are: photos |
 | [47](https://github.com/umunero/klang-valley-3d/issues/47) Safari and Firefox | Opened in Firefox 162 and in WebKitGTK, a relative of Safari, on a computer without a graphics chip: no error of the game, see [devices](devices.md#in-the-cloud-without-a-graphics-chip) | Firefox on the Mac and a real iPhone. In Firefox the floors of the stations do not mirror |
-| [48](https://github.com/umunero/klang-valley-3d/issues/48) One check for all stations | `npm run check:stations`, about a minute for 175 stations, see [how it works](../scripts/stations/README.md) | The faults that it found, see [below](#what-the-check-of-all-stations-found) |
+| [48](https://github.com/umunero/klang-valley-3d/issues/48) One check for all stations | `npm run check:stations`, about a minute for 175 stations, see [how it works](../scripts/stations/README.md) | Nothing. All faults that it found are repaired since 28 December 2026, see [below](#what-the-check-of-all-stations-found) |
 | [49](https://github.com/umunero/klang-valley-3d/issues/49) Names, shops and the clock | The [answers of the owner](handover/README.md#questions-for-the-owner): "sponsored by redONE" on the LRT signs of KL Sentral, two names for Merdeka 118, no made-up shops at towers | Real malls still have made-up shops at the street. Leave them? |
 | [53](https://github.com/umunero/klang-valley-3d/issues/53) A test that sometimes failed | It has a clock of its own now and does not depend on the computer | nothing |
 
@@ -131,13 +131,16 @@ owner's phones and tablets ([50](https://github.com/umunero/klang-valley-3d/issu
 
 #### What the check of all stations found
 
-`npm run check:stations` printed the same ones before the fifteen issues and after them. So they are older faults. Nobody has repaired them yet:
+`npm run check:stations` printed the same ones before the fifteen issues and after them, so they were older faults. **All repaired on 28 December 2026**, now it prints nothing new:
 
-- **One walks through the side of an escalator:** along whole escalators at Muzium Negara (KG15), Pasar Seni (KG16), Merdeka (KG17) and Maluri (KG22). Only through a small piece at the ends of the platform
-  escalators: KJ9 to KJ12, KG20, KG21, PY16 to PY24, KLIA Transit at KL Sentral (KT1). Two small places at the monorail station Bukit Bintang (MR6).
-- **Small faces that flicker,** each less than 0.7 m²: KL Sentral (KJ15), Masjid Jamek (AG7), Bandar Puteri (SP27), Maluri (KG22, two), Bukit Bintang (KG18A and MR6).
-- **To be looked at, perhaps no faults:** four signs with something in front of them at Maluri (KG22, one) and Bukit Bintang (KG18A, three). Parts of the station inside a building of the map: 17 at KL Sentral (KJ15),
-  one at Jalan Meru (SA19).
+- **Exit A of Jalan Meru (SA19) is open again.** Since the houses have the heights that satellites saw, one house was twice as high as before, and the bridge from the station ended in its wall: nobody could
+  leave there. The house has its old height again (`shared/stations.js`). `tests/exits-clear.test.js` now looks at the bridges and stairs of all raised stations.
+- **Nobody walks through the side of an escalator any more:** along whole escalators at Muzium Negara (KG15), Pasar Seni (KG16), Merdeka (KG17) and Maluri (KG22), and at the head of the platform escalators of
+  all stations below ground. At the monorail station Bukit Bintang (MR6) one walks round the leaning posts, not through them. `tests/merdeka-hall.test.js` tries it at the stairs of every entrance.
+- **The small faces that flickered** at KL Sentral (KJ15), Masjid Jamek (AG7), Bandar Puteri (SP27, also Awan Besar SP19), Maluri (KG22, two), Bukit Bintang (KG18A, nothing one can see, and MR6).
+- **The red box of the fire service at Maluri** (KG22) was hidden behind the grey panels of the wall.
+- **No faults:** the three signs at Bukit Bintang (KG18A) belong to the houses over the stairs in the street, and whoever stands below ground does not see those. The main hall of KL Sentral (KJ15) lies in an opening
+  of the building of the map. The check knows both now.
 
 ### The Mac: B
 

@@ -8,7 +8,7 @@ import test from 'node:test';
 import zlib from 'node:zlib';
 import * as THREE from 'three';
 import { createCanvas } from '@napi-rs/canvas';
-import { stationLayout, UPPER, WELL } from '../shared/station.js';
+import { stationLayout, toWorld, UPPER, WELL } from '../shared/station.js';
 import { exitsOf } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Player } from '../src/life/player.js';
@@ -48,7 +48,7 @@ class Boards {
 function made(plain) {
   const b = new Build(), g = new Build(), signs = new Boards(), walls = [], sheet = arrange(merdeka.boards);
   const part = (name) => { assert.ok(name in sheet.at, `no board ${name}`); return [...partOf(sheet, name), 0]; };
-  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, wall: (...w) => walls.push(w), floor() {}, escalator() {} };
+  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, wall: (...w) => walls.push(w), floor() {}, escalator() {}, side() {} };
   b.move = g.move = t.move;
   const run = buildHall(t, plan);
   while (!run.next().done);
@@ -172,6 +172,22 @@ test('up from the platform by both lifts, through the hall, and out by both exit
       await walk(game, () => { guide.update(1 / 30); return guide.target; }, () => !travel.room, `from the platform (lift ${k}) to ${e.name}`, 120);
       assert.ok(!world.underground && Math.hypot(player.x - e.sx, player.z - e.sz) < 1, `out at ${S.exits[i].name}`);
       assert.equal(game.asked.length, 0, 'no menu');
+    }
+  }
+});
+
+test('on the stairs to the street nobody walks through the side of the escalator, and both sides lead up', async () => {
+  for (const exit of plan.exits) {
+    const { at: [u, v], dir: [du, dv] } = exit, spot = (along, across) => { const [x, z] = toWorld(S.st, u + du * along - dv * across, v + dv * along + du * across); return { x, z }; };
+    // On the escalator, on the steps: from there to the other side, a metre above the hall.
+    for (const [from, to] of [[-0.7, 0.9], [0.7, -0.9]]) {
+      const game = start(S), { player, travel } = game, a = spot(1.6, from), b = spot(1.6, to), way = Math.atan2(-(b.x - a.x), -(b.z - a.z));
+      travel.hall.place(S, plan, exit);
+      player.place(a.x, S.st.y + plan.y + 1, a.z);
+      for (let i = 0; i < 90; i++) player.walk(1 / 30, { x: 0, y: 1 }, way, { solids: world.solids });
+      const gone = Math.hypot(player.x - a.x, player.z - a.z);
+      assert.ok(gone < 0.6, `Entrance ${exit.name}: from ${from} m beside the middle somebody walked ${gone.toFixed(2)} m to the side`);
+      await walk(game, () => spot(8, from), () => !travel.room, `up Entrance ${exit.name} ${from < 0 ? 'on the escalator' : 'on the steps'}`, 15);
     }
   }
 });
