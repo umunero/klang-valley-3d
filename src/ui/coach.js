@@ -2,7 +2,7 @@
 // and lets you try the ticket machine and the gate where they stand.
 
 import { inside, lesson, passOf, stepAt } from '../transit/lesson.js';
-import { el, setText, show, tap } from './dom.js';
+import { el, setClass, setText, show, tap } from './dom.js';
 import { icon, setIcon } from './icons.js';
 import { practice } from './practice.js';
 
@@ -106,6 +106,7 @@ export class Coach {
 
   label(words) {
     show(this.button, !!words);
+    setClass(this.node, 'kv-coach--do', !!words); // something to do here: a phone shows it also when it shows little
     if (words) this.button.replaceChildren(words, ...(this.ui.touch?.on ? [] : [el('kbd.kv-key', 'T')]));
   }
 

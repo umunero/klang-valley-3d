@@ -746,6 +746,58 @@
   .kv--guided .kv-stop--end:not(.kv-off) { display: none; }
 }
 
+/* Calm: on a phone somebody who is led sees only what they need now: where to go, what to do here, in a train the next stop and their
+   own, and the buttons to run and for the map. The arrow button in the guidance (.kv--more) brings back the rest: the small map, the
+   next trains, the words of the lesson, the sound and the settings. */
+.kv-guide-more { display: none; }
+@media (max-height: 520px), (max-width: 600px) {
+  .kv--touch .kv-guide-more { display: grid; place-items: center; width: 44px; min-width: 44px; padding: 0; }
+  .kv--touch .kv-arrived .kv-guide-more { display: none; }
+
+  .kv--touch.kv--guided:not(.kv--more) .kv-place,
+  .kv--touch.kv--guided:not(.kv--more) .kv-tools,
+  .kv--touch.kv--guided:not(.kv--more) .kv-minimap,
+  .kv--touch.kv--guided:not(.kv--more) .kv-station,
+  .kv--touch.kv--guided:not(.kv--more) .kv-bigname,
+  .kv--touch.kv--guided:not(.kv--more) .kv-guide-bar,
+  .kv--touch.kv--guided:not(.kv--more) .kv-guide-stop,
+  .kv--touch.kv--guided:not(.kv--more) .kv-coach:not(.kv-coach--do),
+  .kv--touch.kv--guided:not(.kv--more) .kv-coach-text,
+  .kv--touch.kv--guided:not(.kv--more) .kv-stop:not(.kv-stop--next):not(.kv-off),
+  .kv--touch.kv--guided:not(.kv--more) .kv-stop-links,
+  .kv--touch.kv--guided:not(.kv--more) .kv-round--view,
+  .kv--touch.kv--guided:not(.kv--more) .kv-round--jump,
+  .kv--touch.kv--guided:not(.kv--more) .kv-pad--ride .kv-round--run { display: none; }
+  /* It keeps its place, so that the other buttons do not move under the thumb when it comes. */
+  .kv--touch.kv--guided:not(.kv--more) .kv-use.kv-idle { visibility: hidden; }
+
+  .kv--touch.kv--guided:not(.kv--more) .kv-top { padding-top: var(--top); }
+  .kv--touch.kv--guided:not(.kv--more) .kv-guide { padding-top: 10px; padding-bottom: 10px; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-guide-text { font-size: 17px; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-coach-title { font-size: 16px; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-stop--next::before { top: 50%; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-stop.kv-off::before { bottom: 50%; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-stop--next.kv-off::before { display: none; }
+}
+@media (max-width: 600px) and (min-height: 521px), (max-width: 479px) {
+  .kv--touch .kv-guide:not(.kv-arrived) .kv-guide-words { grid-area: 1 / 2 / 2 / 4; }
+  .kv--touch .kv-guide-more { grid-area: 1 / 4; justify-self: end; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-guide:not(.kv-arrived) .kv-guide-words { grid-area: 1 / 2; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-guide-time { grid-area: 1 / 3; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-pad--walk { grid-template-areas: 'extra extra extra' '. run map' 'use use use'; }
+}
+@media (max-width: 379px) {
+  /* The words need the room of the picture. */
+  .kv--touch.kv--guided:not(.kv--more) .kv-guide:not(.kv-arrived) .kv-guide-icon { display: none; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-guide:not(.kv-arrived) .kv-guide-words { grid-area: 1 / 1 / 2 / 3; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-guide-text { font-size: 16px; }
+}
+@media (max-height: 520px) and (min-width: 480px) {
+  .kv--touch .kv-guide:not([hidden]) { grid-template-columns: minmax(0, 1fr) auto auto; }
+  .kv--touch .kv-guide-more { grid-area: 1 / 3 / 3 / 4; }
+  .kv--touch.kv--guided:not(.kv--more) .kv-pad--walk { grid-template-areas: '. . .' 'run map use'; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .kv *, .kv *::before { animation: none !important; transition: none !important; }
 }

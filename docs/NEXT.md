@@ -21,6 +21,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
+| [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 
 ## Who does what
 
@@ -637,3 +638,19 @@ Open:
   (2023). The site refuses the cloud, so somebody has to load it in a browser. Then the map could show places in place of whole roads.
 - **Jams:** no open data with the jam times of each road is known. The live positions of the Rapid KL buses on data.gov.my have their speed, too. Whoever collects them for some weeks could replace the
   guesses. That needs a program that runs all the time: a decision of the owner.
+
+## 14. The camera with an arrow
+
+The owner, 28 December 2026: "let the user open camera take a picture or something then the system guide him where to walk? like a AR? with arrow", and to the plan: "Build the camera arrow".
+
+- **How it works:** `src/ui/camera.js` is the screen, `src/transit/pointing.js` works out where the camera looks and where on the way somebody is, `src/world/streetway.js` asks the finder of
+  the guide (`ways.js`) for the way, with the map files around, without the 3D city. The compass of the phone gives the direction. Without a compass the way they walk does.
+- **The real entrances are not known everywhere.** For most raised stations the data script chose the place of the stairs. There nobody is told a letter: from 45 m on it says that they are
+  close, that they should look for the sign, and that the entrance can be on the other side. Below ground the entrances are those of OpenStreetMap, moved by up to 34 m to a free place. `knows()` in `camera.js` says where the map is right. Real places go into `exits` in `shared/stations.js`.
+- **When something is missing:** no camera, the arrow on a dark ground; no map files, straight to the station, and it says so; a position worse than 100 m or more than 2.5 km to walk, no arrow.
+- **Nothing is kept or sent.** The camera goes off when the page is hidden, at the station and when the screen is closed.
+- **Checked** in a hidden Chrome with a made-up camera, position and compass: 600 m along the streets to Bangsar, on 390 x 780, 320 x 568 and 740 x 360. `tests/pointing.test.js`.
+- **Not checked:** any real phone. The compass of an iPhone was written after its description only.
+
+**Done when** the owner has walked to a station with it, once with an Android phone and once with an iPhone. To look at: does the arrow point the right way when the phone is held upright, and does it
+stay calm? Not begun, and only with a word of the owner: inside a station (choose the sign one stands at, then step by step), and reading a sign from a photo.
