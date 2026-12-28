@@ -8,7 +8,7 @@ import { Fleet, carShapes } from '../src/life/fleet.js';
 
 export const DISTANCES = ['near', 'middle', 'far'];
 // The surfaces by their numbers in carshapes.js. Paint counts as body only where it takes the colour of the car.
-const SURFACE = { 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal' }; // 37: a clear cover without a light, chrome is behind it
+const SURFACE = { 7: 'slats', 9: 'window', 20: 'paint', 21: 'head lamp', 22: 'red lamp', 23: 'red lamp', 24: 'amber', 25: 'amber', 26: 'plate', 27: 'dark', 28: 'tyre', 29: 'metal', 30: 'black', 31: 'inside', 37: 'metal' }; // 37: a clear cover without a light, chrome is behind it
 const WINDOW = 0x222c34; // the dark colour of a window that one cannot look through
 export const BRAKE = 23; // lamps and plates by their numbers
 const LEFT = 24, RIGHT = 25, PLATE = 26;
@@ -200,16 +200,16 @@ export function indicatorsOnTheirSide(id, end) {
   }
 }
 
-// heights: of the number plates, front and back. The tens of the first number say what stands on it, see platesOf().
-export function platesReadable(id, heights) {
+// heights: of the number plates, front and back. The tens of the first number say what stands on it, see platesOf(). wide: so far from the middle nothing lies over them.
+export function platesReadable(id, heights, wide = [0.24, 0.24]) {
   for (const lod of [0, 1]) {
-    for (const [side, end, y] of [['front', 1, heights[0]], ['back', -1, heights[1]]]) {
+    for (const [side, end, y, reach] of [['front', 1, heights[0], wide[0]], ['back', -1, heights[1], wide[1]]]) {
       const [left, middle, right] = [end * 0.2, 0, end * -0.2].map((z) => first(look(id, lod), ...FROM[side](z, y)));
       assert.ok([left, middle, right].every((hit) => hit?.piece.corners[0].kind === PLATE), `${DISTANCES[lod]}, ${side}: a plate`);
       const [a, b, c] = [left, middle, right].map((hit) => hit.u % 10);
       assert.ok(a > 0 && a < b && b < c && c < 1, `${DISTANCES[lod]}, ${side}: the letters run from ${a.toFixed(2)} to ${c.toFixed(2)}`);
       const covered = [];
-      for (let z = -0.24; z < 0.25; z += 0.04) for (let up = -0.048; up < 0.05; up += 0.004) if (sees(look(id, lod), side, z, y + up) !== 'plate') covered.push(`${z.toFixed(2)} ${(y + up).toFixed(3)}`);
+      for (let z = -reach; z < reach + 0.01; z += 0.04) for (let up = -0.048; up < 0.05; up += 0.004) if (sees(look(id, lod), side, z, y + up) !== 'plate') covered.push(`${z.toFixed(2)} ${(y + up).toFixed(3)}`);
       assert.deepEqual(covered, [], `${DISTANCES[lod]}, ${side}: something lies over the plate`);
     }
   }

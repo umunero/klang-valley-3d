@@ -5,7 +5,7 @@ import { test } from 'node:test';
 import { bonesOf, restPose } from '../src/life/carmoves.js';
 import { CarMotion } from '../src/life/carmotion.js';
 import { BONE, BONES, canMove, movingShape } from '../src/life/carparts.js';
-import { MODELS, MODEL_IDS, carShape } from '../src/life/carshapes.js';
+import { KNOWN, MODELS, MODEL_IDS, carShape } from '../src/life/carshapes.js';
 
 const IDS = MODEL_IDS.filter(canMove), MOST = 10000; // triangles
 const shapes = Object.fromEntries(IDS.map((id) => [id, movingShape({ id })]));
@@ -170,6 +170,15 @@ test('bonnet and lid open, and the rod meets the bonnet', () => {
 });
 
 const run = (m, seconds, each = () => {}) => { for (let t = 0; t < seconds; t += 1 / 30) { m.update(1 / 30); each(); } };
+
+test('an engine with three cylinders is shorter than one with four', () => {
+  for (const id of IDS.filter((id) => !KNOWN[id].opens.small)) { // under the small flap of the van is no engine
+    const { pos, paint } = shapes[id].solid, across = []; // the head of the engine, by its colour
+    for (let i = 0; i < pos.length / 3; i++) if (paint[i * 4] === 0x8a && paint[i * 4 + 1] === 0x8e && paint[i * 4 + 2] === 0x91) across.push(pos[i * 3 + 2]);
+    close(Math.max(...across) - Math.min(...across), KNOWN[id].opens.cylinders === 3 ? 0.355 : 0.46, 0.002, `${id}: how long it is`);
+  }
+  assert.equal(KNOWN.kancil.opens.cylinders, 3);
+});
 
 test('what is wanted happens, and shuts again', () => {
   for (const id of IDS) {

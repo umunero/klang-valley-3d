@@ -41,12 +41,14 @@ opens: { bonnet: [[1.164, 3], [1.81]], lid: [[-1.41, 3], [-1.8]], hatch: true },
 ```
 
 Each entry is a row of the ribbon by its x, from the hinge to the free edge. The second number is the last column that belongs to the part from there on: 3 is the flat part, 6 is down to the side
-of the car. `hatch`: the lid opens into the cabin. `side`: it turns around its right edge, as on the Kenari. `coupe: true` beside `opens` is for a car without rear doors, as the Satria Neo. `small`, and `slide` beside `opens`, are for a van, see [rusa.md](rusa.md). `bed` is for a pick-up, see [arena.md](arena.md). A row of the bonnet with `true` behind its column has a slanted edge from there to the next row. All the rest comes from what the table has already, and `mirrors`, `wipers` and `petrol` say themselves which pieces are theirs. The near shape
+of the car. `hatch`: the lid opens into the cabin. `side`: it turns around its right edge, as on the Kenari. `coupe: true` beside `opens` is for a car without rear doors, as the Satria Neo. `small`, and `slide` beside `opens`, are for a van, see [rusa.md](rusa.md). `cylinders: 3` gives a shorter engine with three plugs. `bed` is for a pick-up, see [arena.md](arena.md). A row of the bonnet with `true` behind its column has a slanted edge from there to the next row. All the rest comes from what the table has already, and `mirrors`, `wipers` and `petrol` say themselves which pieces are theirs. The near shape
 should stay under about 6,600 triangles, because doors, engine and boot add about 3,300.
 
 ## Guessed
 
-- **The engine, the boot and the linings of the doors** are the same simple ones for all four cars, by eye. No photos of the real ones were used.
+- **The engine, the boot and the linings of the doors** are the same simple ones for all cars, by eye. No photos of the real ones were used. Only the Kancil has its own dashboard, seats and doors, after photos, and three
+  cylinders. In its table: `cabin.own`, `cabin.trims`, `cabin.vinyl` and `bare`, see [kancil.md](kancil.md). The real [Kenari](https://en.wikipedia.org/wiki/Perodua_Kenari) and [Axia](https://en.wikipedia.org/wiki/Toyota_KR_engine)
+  have three as well, but still show four plugs here: one word in their tables would change that.
 - **How far things open:** doors 65 to 69 degrees, bonnet 50, tailgate 77, boot lid 72.
 - **Pulling away, braking and springs** are set by eye, not by the data of the makers.
 

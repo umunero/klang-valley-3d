@@ -7,7 +7,7 @@
 
 import { triangles } from '../world/build.js';
 import {
-  CHROME, GLASS, GLOSSY, INSIDE, KNOWN, LINING, PAINT, PART, Pen, RIM, SEAT, TRIM, TYRE, add, at, backwards, cross, cut, dot, known, mix, mix3, spread, sub, unit,
+  BARE, CHROME, GLASS, GLOSSY, INSIDE, KNOWN, LINING, PAINT, PART, Pen, RIM, SEAT, TRIM, TYRE, add, at, backwards, brimOf, cross, cut, dot, known, mix, mix3, spread, sub, unit, vinylOf,
 } from './carshapes.js';
 
 // The parts by their numbers. Doors and windows: front right, front left, rear right, rear left. Wheels in the same order.
@@ -152,7 +152,7 @@ export function movingShape({ id }) {
   const base = notes.list.filter((f) => f.what === 'body' || f.mat === GLASS), homes = base.map((f) => {
     const m = middle(f.pts), own = middle(f.pts.slice(0, 3)), n = unit(spread(f.pts));
     for (const [i, bone] of [[0, BONE.bonnet], [1, BONE.lid]]) if ([own, ...(f.mat === GLASS ? [] : f.pts)].every((p) => cells[i].some((t) => apart(p, t) < (f.mat === GLASS ? 0.02 : 0.004)))) return bone;
-    const door = Math.abs(n[2]) > 0.25 && Math.abs(m[2]) > 0.35 ? inDoor(m) : -1;
+    const door = Math.abs(n[2]) > (spec.ledge ? 0.05 : 0.25) && Math.abs(m[2]) > 0.35 ? inDoor(m) : -1; // a shoulder below the windows lies almost level
     return door < 0 ? BONE.body : BONE.door + door * 2 + (m[2] < 0 ? 1 : 0);
   });
   const pieces = base.flatMap(({ pts }, i) => pts.slice(2).map((p, k) => [homes[i], [pts[0], pts[k + 1], p]]));
@@ -247,6 +247,7 @@ export function movingShape({ id }) {
 
 function doorsOf({ spec, ways, both, block, joints, on }) {
   const { belt, wall, rings, front, centre, last, ground } = ways, low = ([x, y]) => y < belt(x) + 0.002;
+  const vinyl = vinylOf(spec), metal = spec.bare ? BARE : INSIDE, brim = brimOf(spec, on, wall, belt), { trims } = spec.cabin; // see insideOf() in carshapes.js
   const [[end, high], [step]] = spec.cabin.floor, ahead = spec.cabin.floor.at(-1)[0];
   // The inner end of an edge: the lining of the door, or close behind the frame of its window
   const deep = (p, frame) => (low(p) ? [p[0], p[1], wall(p[0])] : [p[0], p[1], p[2] - frame]);
@@ -262,35 +263,41 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
   // The ends of the dashboard and the wall to the engine: they are only seen with a door open
   const { dash: [dx, dy] } = spec.cabin, fire = Math.max(ahead, joints.wall - 0.004), dz = wall(dx + 0.03);
   const [, hy, hz] = joints.front, y1 = Math.min(dy, hy - 0.02), z1 = Math.min(dz, hz - 0.02); // in front no higher and no wider than the hinge of the bonnet
-  both(BONE.body, SEAT, [[dx, dy - 0.192, dz], [fire, y1 - 0.192, z1], [fire, y1, z1], [dx, dy, dz]], [0, 0, 1]);
-  both(BONE.body, INSIDE, [[dx + 0.05, ground, dz], [fire, ground, z1], [fire, y1 - 0.192, z1], [dx + 0.05, dy - 0.192, dz]], [0, 0, 1]);
+  if (!spec.cabin.own) {
+    both(BONE.body, SEAT, [[dx, dy - 0.192, dz], [fire, y1 - 0.192, z1], [fire, y1, z1], [dx, dy, dz]], [0, 0, 1]);
+    both(BONE.body, INSIDE, [[dx + 0.05, ground, dz], [fire, ground, z1], [fire, y1 - 0.192, z1], [dx + 0.05, dy - 0.192, dz]], [0, 0, 1]);
+  }
 
+  const hidden = (a, b) => spec.post && !low(a) && !low(b) && (centre.includes(a) || centre.includes(b)); // on a painted post is no dark line where the doors meet
   joints.doors = (spec.coupe ? rings.slice(0, 1) : rings).map((ring, i) => {
     const bone = BONE.door + i * 2, line = (i ? centre : front).filter(low), sense = turning(ring);
     ring.forEach((a, k) => {
       const b = ring[(k + 1) % ring.length], way = aside(ring, k).map((v) => v * sense);
       const pts = [a, b, deep(b, LINING), deep(a, LINING)];
-      both(bone, PAINT, pts, way, 1, lined(pts));
+      both(bone, PAINT, pts, way, 1, hidden(a, b) ? null : lined(pts));
     });
     const panel = lower(ring);
-    flat(bone, 1, INSIDE, panel, -1);
+    flat(bone, 1, vinyl, panel, -1);
     const xs = panel.map((p) => p[0]), x0 = Math.min(...xs.filter((_, k) => height(panel[k]) > -0.02)), x1 = Math.max(...xs), y = belt((x0 + x1) / 2), n = 4;
     // The upper edge, with a slit for the window
     for (let k = 0; k < n; k++) {
       const [a, b] = [mix(x0, x1 - 0.01, k / n), mix(x0, x1 - 0.01, (k + 1) / n)];
-      both(bone, INSIDE, [[a, belt(a), wall(a)], [b, belt(b), wall(b)], [b, belt(b), wall(b) + 0.036], [a, belt(a), wall(a) + 0.036]], [0, 1, 0], 1);
+      both(bone, metal, [[a, belt(a), wall(a)], [b, belt(b), wall(b)], [b, belt(b), spec.bare ? brim(b) : wall(b) + 0.036], [a, belt(a), spec.bare ? brim(a) : wall(a) + 0.036]], [0, 1, 0], 1);
     }
-    // An arm rest with a grip, the handle, the crank for the window, and a loudspeaker or a pocket below
-    const z = wall((x0 + x1) / 2) - 0.004, length = x1 - x0, rest = [x0 + length * 0.2, x0 + length * 0.68];
-    block(bone, SEAT, rest[0], rest[1], y - 0.21, y - 0.165, z - 0.05, z, 1, 'xXyYz');
-    block(bone, GLOSSY, x1 - length * 0.3, x1 - length * 0.16, y - 0.105, y - 0.07, z - 0.008, z, 1, 'xXyYz');
-    block(bone, CHROME, x1 - length * 0.29, x1 - length * 0.2, y - 0.095, y - 0.08, z - 0.018, z - 0.008, 1, 'xXyYz');
-    const crank = [x1 - length * 0.36, y - 0.26, z];
-    block(bone, GLOSSY, crank[0] - 0.02, crank[0] + 0.02, crank[1] - 0.02, crank[1] + 0.02, z - 0.02, z, 1, 'xXyYz');
-    block(bone, CHROME, crank[0] - 0.006, crank[0] + 0.1, crank[1] - 0.007, crank[1] + 0.007, z - 0.028, z - 0.018, 1, 'xXyYz');
-    block(bone, GLOSSY, crank[0] + 0.082, crank[0] + 0.1, crank[1] - 0.009, crank[1] + 0.009, z - 0.05, z - 0.028, 1, 'xXyYz');
-    const pocket = i ? null : [x0 + length * 0.12, x1 - length * 0.12];
-    if (pocket) block(bone, SEAT, pocket[0], pocket[1], ground + 0.05, ground + 0.16, z - 0.035, z, 1, 'xXyYz');
+    if (trims) trims({ i, x0, x1, belt, wall, ground, both, block, bone });
+    else {
+      // An arm rest with a grip, the handle, the crank for the window, and a loudspeaker or a pocket below
+      const z = wall((x0 + x1) / 2) - 0.004, length = x1 - x0, rest = [x0 + length * 0.2, x0 + length * 0.68];
+      block(bone, SEAT, rest[0], rest[1], y - 0.21, y - 0.165, z - 0.05, z, 1, 'xXyYz');
+      block(bone, GLOSSY, x1 - length * 0.3, x1 - length * 0.16, y - 0.105, y - 0.07, z - 0.008, z, 1, 'xXyYz');
+      block(bone, CHROME, x1 - length * 0.29, x1 - length * 0.2, y - 0.095, y - 0.08, z - 0.018, z - 0.008, 1, 'xXyYz');
+      const crank = [x1 - length * 0.36, y - 0.26, z];
+      block(bone, GLOSSY, crank[0] - 0.02, crank[0] + 0.02, crank[1] - 0.02, crank[1] + 0.02, z - 0.02, z, 1, 'xXyYz');
+      block(bone, CHROME, crank[0] - 0.006, crank[0] + 0.1, crank[1] - 0.007, crank[1] + 0.007, z - 0.028, z - 0.018, 1, 'xXyYz');
+      block(bone, GLOSSY, crank[0] + 0.082, crank[0] + 0.1, crank[1] - 0.009, crank[1] + 0.009, z - 0.05, z - 0.028, 1, 'xXyYz');
+      const pocket = i ? null : [x0 + length * 0.12, x1 - length * 0.12];
+      if (pocket) block(bone, SEAT, pocket[0], pocket[1], ground + 0.05, ground + 0.16, z - 0.035, z, 1, 'xXyYz');
+    }
     // They turn a little inside the narrowest place of the front edge, but not so far inside that the widest one would walk away.
     const across = line.filter((p) => p[1] > 0.32).map((p) => p[2]);
     return { x: Math.max(...line.map((p) => p[0])), z: Math.max(Math.min(...across) - 0.012, Math.max(...across) - 0.108) };
@@ -306,7 +313,7 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
     // Above the windows a panel inside, from there to the lining of the roof
     if (!low(a) || !low(around[j])) {
       const far = (p, q) => add([p[0], p[1], q[2] - 0.03], way, -0.012);
-      both(BONE.body, INSIDE, [lip(inner[k]), lip(inner[j]), far(around[j], inner[j]), far(a, inner[k])], [0, -0.3, -1]);
+      both(BONE.body, metal, [lip(inner[k]), lip(inner[j]), far(around[j], inner[j]), far(a, inner[k])], [0, -0.3, -1]);
     }
   });
   // The pillar between the doors
@@ -316,18 +323,18 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
     both(BONE.body, PAINT, [a, b, c, d], [0, 0, 1]);
     both(BONE.body, PAINT, [b, c, back(c), back(b)], [1, 0, 0]);
     both(BONE.body, PAINT, [a, d, back(d), back(a)], [-1, 0, 0]);
-    both(BONE.body, INSIDE, [a, b, c, d].map(back), [0, 0, -1]);
+    both(BONE.body, metal, [a, b, c, d].map(back), [0, 0, -1]);
   }
 
   // What is left of the lining in front of the doors and behind them. Below the floor behind it is the wheel housing.
-  const strip = (a, b) => both(BONE.body, INSIDE, [[a, belt(a), wall(a)], [b, belt(b), wall(b)], [b, belt(b), wall(b) + 0.042], [a, belt(a), wall(a) + 0.042]], [0, 1, 0]);
+  const strip = (a, b) => both(BONE.body, metal, [[a, belt(a), wall(a)], [b, belt(b), wall(b)], [b, belt(b), brim(b)], [a, belt(a), brim(a)]], [0, 1, 0]);
   const f = front.filter(low), l = last.filter(low), fx = Math.min(...f.map((p) => p[0]));
   if (ahead > fx) {
-    flat(BONE.body, 0, INSIDE, [...f, [ahead, ground], [ahead, belt(ahead)]].map(([x, y]) => [Math.min(x, ahead), y]), -1);
+    flat(BONE.body, 0, vinyl, [...f, [ahead, ground], [ahead, belt(ahead)]].map(([x, y]) => [Math.min(x, ahead), y]), -1);
     strip(Math.min(f[0][0], ahead - 0.01), ahead);
   }
   const tail = cut([...l, [l.at(-1)[0], Math.min(ground, l.at(-1)[1])], [end, ground], [end, belt(end)]].map(([x, y]) => [x, y, 0]), (p) => p[1], high).at(-1);
-  if (tail) flat(BONE.body, 0, INSIDE, tail, -1);
+  if (tail) flat(BONE.body, 0, vinyl, tail, -1);
   strip(end, l[0][0]);
   // Without a rear door its lining belongs to the body
   if (spec.coupe) {
@@ -422,9 +429,9 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
     for (let i = 1; i < mouth.length; i++) {
       const [a, b] = [mouth[i - 1], mouth[i]];
       if (Math.max(a[1], b[1]) > belt(end) + 0.02 && a[2] < wall(end) - 0.2) continue; // its upper edge is the roof
-      const c = back(b), d = back(a);
-      wallOf([a, b, c]);
-      wallOf([a, c, d]);
+      const c = back(b), d = back(a), mat = spec.bare && a[1] + b[1] > belt(end) * 2 ? BARE : vinylOf(spec); // beside the window the pillar, below it the lining
+      wallOf([a, b, c], mat);
+      wallOf([a, c, d], mat);
     }
     // Its floor goes on below the back of the seat
     const w = wall(end);
@@ -479,13 +486,13 @@ function engineOf({ spec, ways, out, joints, bonnet }) {
   const hose = (mat, r, ...line) => { for (let i = 1; i < line.length; i++) pen.tube(mat, line[i - 1], line[i], r, r, 7); };
   const lid = (mat, x, y0, y1, z, r) => pen.tube(mat, [x, y0, z], [x, y1, z], r, r, 8);
 
-  // The engine: block, head and its cover, with the plugs
-  const e0 = place(0.3), e1 = place(0.62), high = Math.min(top(e0, e1, -0.3, 0.16), bay.floor + 0.52), cover = high - 0.055;
-  box(METAL, e0 + 0.01, e1 - 0.01, bay.floor, cover - 0.1, -0.29, 0.13);
-  for (let i = 0; i < 4; i++) box({ ...METAL, hex: 0x5c6063 }, e1 - 0.012, e1 + 0.004, bay.floor + 0.03, cover - 0.12, -0.27 + i * 0.12, -0.255 + i * 0.12);
-  box({ ...METAL, hex: 0x8a8e91 }, e0 + 0.02, e1 - 0.02, cover - 0.1, cover, -0.31, 0.15);
-  pen.skin(BLACK, [[0.028, 0, 0], [0.028, 0.02, 0], [0.05, 0.045, 0.02]].map(([d, y, dz]) => [[e0 + d, cover + y, -0.31 + dz], [e1 - d, cover + y, -0.31 + dz], [e1 - d, cover + y, 0.15 - dz], [e0 + d, cover + y, 0.15 - dz]]));
-  for (const z of [-0.235, -0.13, -0.025, 0.08]) {
+  // The engine: block, head and its cover, with the plugs. One with three cylinders is shorter.
+  const e0 = place(0.3), e1 = place(0.62), high = Math.min(top(e0, e1, -0.3, 0.16), bay.floor + 0.52), cover = high - 0.055, three = spec.opens.cylinders === 3, left = three ? -0.185 : -0.29;
+  box(METAL, e0 + 0.01, e1 - 0.01, bay.floor, cover - 0.1, left, 0.13);
+  for (let i = three ? 1 : 0; i < 4; i++) box({ ...METAL, hex: 0x5c6063 }, e1 - 0.012, e1 + 0.004, bay.floor + 0.03, cover - 0.12, -0.27 + i * 0.12, -0.255 + i * 0.12);
+  box({ ...METAL, hex: 0x8a8e91 }, e0 + 0.02, e1 - 0.02, cover - 0.1, cover, left - 0.02, 0.15);
+  pen.skin(BLACK, [[0.028, 0, 0], [0.028, 0.02, 0], [0.05, 0.045, 0.02]].map(([d, y, dz]) => [[e0 + d, cover + y, left - 0.02 + dz], [e1 - d, cover + y, left - 0.02 + dz], [e1 - d, cover + y, 0.15 - dz], [e0 + d, cover + y, 0.15 - dz]]));
+  for (const z of [-0.235, -0.13, -0.025, 0.08].slice(three ? 1 : 0)) {
     lid(HOSE, (e0 + e1) / 2, cover + 0.04, cover + 0.055, z, 0.017);
     hose(HOSE, 0.006, [(e0 + e1) / 2, cover + 0.053, z], [e0 + 0.02, cover + 0.045, z + 0.02], [e0 - 0.015, cover - 0.03, 0.12]);
   }

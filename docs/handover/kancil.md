@@ -1,7 +1,15 @@
-# The Perodua Kancil: notes, 27 December 2026
+# The Perodua Kancil: notes, 28 December 2026
 
-The first car in the game that is a real one: the Kancil as it was built from 1994 to 1997, with five doors. It is made in code, like the other cars. No model and no
-picture of others is in it.
+The first car in the game that is a real one: the Kancil as it was built from 1994 to 1997, with square head lamps and five doors. It is made in code, like the other cars. No
+model and no picture of others is in it.
+
+**Tuned on 28 December 2026** ("Tune the Kancil", the owner said), to look like the real one:
+
+- **Outside**, all measured anew: the length, both bumpers, the square lamps with their seals, the shoulder below the windows, the raised middle of the bonnet, the slats in front
+  and below the windscreen, the folds along the sides, the painted post between the doors, handles, locks and wheel nuts.
+- **Inside** it has its own things now: a light dashboard with a deep tray and a hood over the dials, front seats in one piece up to the head, doors with cloth, a crank and a
+  loudspeaker. Door tops, window frames and pillars are bare metal in the colour of the car.
+- **Under the bonnet** is an engine with three cylinders.
 
 **Not on the streets yet.** The owner switched the cars off on 24 December 2026 (`cars` is 0 in `src/core/settings.js`), and this stays so. The Kancil is not in the lists
 `MIX` and `PARKED` of `src/life/traffic.js` either: with cars switched on one would not meet it. One entry in `MIX` brings it into the traffic. In `PARKED` the shares add
@@ -31,54 +39,79 @@ await test.look({ from: [-7, 2, 4], to: [0, 0.7, 0], hours: 20 })
   [Saga](saga.md) stands above it, from "old cars of Malaysia" on.
 - The other cars are one smooth shell. One knows a Kancil by its windows, lamps and bumpers, so its body is put together from panels (`Panels`): a ribbon from the front
   bumper over the roof to the rear bumper, two sides and two bumpers. Pieces that meet at a small angle share their light, all others have an edge.
+- What only the Kancil has: `kancilPanels` (nose and tail), `kancilOutside` (lamps, strips, handles, mirrors), `kancilSmall` (wipers, badge, exhaust, third brake lamp),
+  `kancilCabin` and `tallSeat` (the inside), `kancilDoor` (what is on the doors).
+- **New words for the tables**, for every car: `ridge`, `ledge`, `post`, `creases`, `own`, `bare`, `vinyl`, `trims`, `cylinders`, and for the bumpers `crease`, `round`, `slope`,
+  `seam`. What they do stands above the function that reads them. A surface with `slats` shows an air intake with slats that costs no triangles. No other car uses them yet, and
+  none has changed.
 - The wheels are those of the other cars, with a cap of their own that has eight slots (`cap` in the table).
-- Triangles: 6,424 near, 736 in the middle, 144 far away. Near by up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`), further away
-  no more than the heaviest of the other cars has: 778 and 144.
-- It took 9 kB (compressed), the Saga 5 kB more. Since 28 December 2026 only somebody who sees cars loads their shapes, see `src/workshop/cars.js`.
-- `tests/kancil.test.js` checks size, wheels, lamps, number plates, the lines around the doors, what one sees at 64 places, that there are no gaps, that nothing of the inside sticks
-  out, and that the driver sees the steering wheel.
+- Triangles: 6,687 near, 758 in the middle, 144 far away, 9,853 with moving parts. Near by and with moving parts up to 10,000 are allowed (`MOST_NEAR` in `tests/carlook.js`),
+  further away no more than the heaviest of the other cars has: 778 and 144. So there is nearly no room left.
+- It took 9 kB (compressed), the Saga 5 kB more, the tuning of the Kancil another 5.5 kB. Since 28 December 2026 only somebody who sees cars loads their shapes, see
+  `src/workshop/cars.js`.
+- `tests/kancil.test.js` checks size, wheels, lamps, number plates, the lines around the doors, what one sees at 66 places, seats and dashboard, that there are no gaps, that
+  nothing of the inside sticks out, and that the driver sees the steering wheel. `tests/movingcar.test.js` opens and shuts it.
 
 ## Sizes
 
-From Perodua, a list of 2009 (`allcarcentral.com/Perodua-pdf/Perodua_Kancil_2009.pdf`): 3.365 m long, 1.405 m wide, 1.415 m high, 2.280 m between the axles, tyres 155/70 R12.
-That list is for a later Kancil. None was found for the first one. Other pages differ a little: 3.345 to 3.395 m long, 1.395 m wide, tyres 145/70 R12.
+- **Length: 3.345 m.** So long are [the Nippa of 1997](https://parkers.co.uk/perodua/nippa/hatchback-1997/trim-ex/specs), the Kancil as it was sold in Britain, and [a 660 EX of
+  1999](https://www.carlist.my/used-cars/1999-perodua-kancil-0-7-660-ex-manual/19259865). The list of Perodua of 2009 says 3.365 m, but for a later Kancil with other bumpers.
+- Width 1.405 m, height 1.415 m, 2.280 m between the axles, tyres 155/70 R12: from that list of 2009 (`allcarcentral.com/Perodua-pdf/Perodua_Kancil_2009.pdf`). Other pages say
+  1.395 m wide, tyres 145/70 R12.
 
-All other places were measured on photos of Wikimedia Commons, with the sizes above as the ruler. The photos were only looked at:
+**How the rest was measured.** For each photo a small program worked out where the camera had stood: it moved a camera around the model until wheels, lamps and corners lay where
+they lie on the photo. From there the model was drawn once more and laid beside the photo, and a line on the photo could be read in metres. The photos are from Wikimedia Commons
+and were only looked at, as those of the inside of [a Mira of
+1992](https://www.curbsideclassic.com/curbside-classics-asian/curbside-classic-1992-daihatsu-mira-l200-gran-limited-not-exactly-gran-but-not-that-limited-either/):
 
 | Side | Photo |
 | --- | --- |
 | right side | `Perodua Kancil in Penang, Malaysia (1).jpg` |
-| front | `Perodua Kancil (first generation) (front), Kuala Lumpur.jpg` |
-| back | `Perodua Kancil GX 660 (pre-facelift) (1).jpg`, `Perodua Kancil rv.jpg` |
-| to compare | `Perodua Kancil (2).jpg`, `Perodua Kancil EX Extra (1).jpg` and `(2).jpg`, `1994-1997 Perodua Kancil in Bukit Bintang, Kuala Lumpur.jpg` |
+| front | `Perodua Kancil (first generation) (front), Kuala Lumpur.jpg`, `Perodua Kancil (2).jpg`, `Perodua Kancil (3).jpg` |
+| back | `Perodua Kancil GX 660 (pre-facelift) (1).jpg`, `Perodua Kancil rv.jpg`, `Perodua Kancil (4).jpg` |
+| inside | through the windows of these cars, and `Daihatsu Mira Parco 4WD Type S L210S interior.jpg`: the Kancil was made from this Daihatsu |
+| to compare | `1994-1997 Perodua Kancil in Bukit Bintang, Kuala Lumpur.jpg` |
 
-How exact: about 1 cm on the side, 1 to 3 cm at the front, 2 to 3 cm at the back. Metres, x forward from the middle of the car, y up, z to the side:
+How exact: about 1 cm outside, 2 cm inside. Metres, x forward from the middle of the car, y up, z to the side:
 
 | What | Where |
 | --- | --- |
-| Axles, wheels | x 1.07 and −1.21, radius 0.261, cap 0.17 |
-| Half the width | 0.7025 at y 0.55 to 0.6, 0.664 at the lower edge of the windows, 0.55 at the edge of the roof |
-| Head lamps | z 0.37 to 0.60, y 0.545 to 0.70 |
-| Slot between them, badge | z up to 0.306, y 0.592 to 0.643; badge at y 0.615, radius 0.046 |
-| Front bumper | lamps z 0.433 to 0.597, y 0.428 to 0.483; black intake z up to 0.374, y 0.32 to 0.48; plate at y 0.384 |
-| Tail lamps | z 0.50 to 0.65, y 0.605 to 0.81, amber above 0.72; the clear one z 0.516 to 0.593, y 0.677 to 0.726 |
-| Rear window | y 0.885 to 1.30, corners rounded by 6 to 7 cm |
-| Rear plate | y 0.331 to 0.456, z up to 0.245 |
-| Black strip on the doors | x −1.10 to 0.80, y 0.53 to 0.59 |
-| Handles | x −1.08 to −0.94 and −0.18 to −0.05, y about 0.81 |
-| Mirrors | x 0.56, y 0.955, z 0.80 |
-| Petrol flap, left side only | x −1.33, y 0.80 |
+| Axles, wheels | x 1.095 and −1.185, radius 0.261, cap 0.17 |
+| Half the width | 0.702 at y 0.605, 0.693 at 0.72, 0.68 at 0.81; the window stands 4 cm further in, behind the shoulder at y 0.87 to 0.90 |
+| Head lamps | z 0.37 to 0.616, y 0.563 to 0.702, with a black seal of 1 cm around them |
+| Slot between them, badge | z up to 0.314, y 0.597 to 0.652; badge at y 0.6245, radius 0.0295 |
+| Front bumper | lamps z 0.444 to 0.604, y 0.442 to 0.496; intake with four slats z up to 0.389, y 0.341 to 0.496; plate 42 × 10 cm at y 0.392 |
+| Tail lamps | z from 0.51 on and around the corner, y 0.608 to 0.818, amber above 0.72; the clear one z 0.527 to 0.609, y 0.692 to 0.749 |
+| Rear window | y 0.912 to 1.30, corners rounded by 6 to 7 cm |
+| Third brake lamp | y 0.955 to 1.002, z up to 0.08, in a grey box behind the window |
+| Rear plate | in a hollow, z up to 0.34, y 0.289 to 0.466 |
+| Gaps of the doors | x 0.69, −0.254 and, at y 0.81, −1.14; the last one goes around the wheel |
+| Black strip on the doors | x −1.025 to 0.842, y 0.525 to 0.582 |
+| Handles, lock | x −0.981 and −0.0865, y 0.811 and 0.799; lock x −0.141, y 0.728 |
+| Side lamp on the wing | x 0.934, y 0.728 |
+| Mirrors | x 0.50 to 0.61, y 0.90 to 1.00, z up to 0.83 |
+| Petrol flap, left side only | x −1.295, y 0.80 |
+| Front seats | middle z 0.29, upper end y 1.138, shoulders at y 0.90; the head part is 15 cm wide above and 26 cm below |
+| Rear seat | upper end y 0.945 |
+| Dashboard | upper side y 0.90; tray z −0.47 to 0.05; hood over the dials z 0.05 to 0.51, y up to 0.985; heater y 0.714 to 0.767; radio z −0.16 to 0.07 |
+| Steering wheel | middle y 0.82, 40 cm across |
 
-These are the places on the photos. Where pieces have to meet, the car in the game differs by up to 3 cm: the lamps in the front bumper end at z 0.585, the head lamps begin at
-y 0.566, the tail lamps reach around the corner to z 0.677, and the rear plate is y 0.337 to 0.449 and z up to 0.25.
+## The engine
+
+Three cylinders in line, one camshaft above, a carburettor, 659 cm³, 68 × 60.5 mm, 31 PS: the list of Perodua of 2009, [Wikipedia](https://en.wikipedia.org/wiki/Perodua_Kancil)
+and [a page with service data](https://ndoo.sg/projects:automotive:kancil:k4_660_service). So it has three plugs and a short block. **Where battery, air filter, bottles and brake
+pump stand is guessed**: no free photo of an open Kancil was found.
 
 ## Not like the real one
 
-- **Left out on purpose:** the names "Kancil" and "Perodua" and the sign in the badge (no logos), locks, the nuts on the wheel caps, the fine slats in the slot between the lamps.
-- **Guessed:** the inside. It has the light grey dashboard and dark seats of the photos, but its sizes are by eye. Also the numbers of the colours and how common each one is.
-  Six names are from [Wikipedia](https://en.wikipedia.org/wiki/Perodua_Kancil): Kristal White, Kilauan Silver, Bunga Raya Red, Blue Mica, Classic Blue, Violet Purple. The light
-  blue one was seen on a photo, its name is not known.
-- **Not built:** the later Kancil with its other lamps and bumpers.
+- **Left out on purpose:** the names "Kancil" and "Perodua" and the mouse deer in the badge (no logos). Also what owners added later: wind deflectors over the windows, spoilers,
+  stickers.
+- **Guessed:** the places in the engine bay. Inside, what one cannot see through the windows: steering wheel, radio, heater, glove box and pedals are those of the Daihatsu, in
+  the light grey of the Kancil. Also the numbers of the colours and how common each one is. Six names are from [Wikipedia](https://en.wikipedia.org/wiki/Perodua_Kancil): Kristal
+  White, Kilauan Silver, Bunga Raya Red, Blue Mica, Classic Blue, Violet Purple. The light blue one was seen on a photo, its name is not known.
+- **Not looked at:** two videos on YouTube (a tour of a Kancil 660 of 1996, and a red one with its bonnet open), the gallery of paultan.org, which turns automatic visitors away,
+  and a model on Sketchfab. Photos of the dashboard, a door from inside and the open bonnet would settle what is guessed.
+- **Not built:** the later Kancil with its other lamps and bumpers (August 1997, 2000 and, with round lamps, 2002).
 
 ## Repaired for all cars on the way
 
