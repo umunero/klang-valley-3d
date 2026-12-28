@@ -1,0 +1,7 @@
+{
+  "code": "KG08",
+  "views": [
+    ["platform doors", 1.05, -30, -6, -2, -5.5, 1.6],
+    ["platform doors, along", 1.05, 20, 6, -8, 3.8, 1.5]
+  ]
+}

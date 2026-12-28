@@ -96,6 +96,7 @@ export default {
     // Light grey with white and black tiles in a slanting pattern (Mutiara Damansara, Taman Suntex).
     floor: 0xbab9b6, edge: 0xd4d3d0, line: 0xf0b90b,
     back: 0x6c7075,
+    doors: { frame: 0x17191c, leaf: 0x17191c }, // the low screens have black frames
     stands: stands({ bench: { kind: 'plank', seat: 0x3a4046, frame: 0x8d959a }, board: { frame: 0x23272b, pole: 0xbfc6ca }, bin: true }),
 
     // A slanting pattern of dark tiles across the platform, cut where the stairs go down.

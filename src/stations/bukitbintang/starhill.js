@@ -179,15 +179,16 @@ function crystal(t, r, y, bases, o, { base = 11, top = 27.4, pale = false, seed 
   const B = (i) => [...r.p(bases[i], y + base, o + (i % 2) * 0.55), bases[i]];
   const T = (j) => [...r.p(mid(j), hi(j), o + 0.25 + ((j + 1) % 2) * 0.5), mid(j)];
   const E = (d, k) => [...r.p(d, hi(k), o), d];
-  const tri = (corners, light, d) => {
-    if (light) b.use(PALE, KIND.ribs, { night: 0.5, lit: 0.04 });
+  // wash: which lamp lights a pale triangle from below at night, the same as the strip at the foot of its column.
+  const tri = (corners, light, d, wash) => {
+    if (light) b.use(PALE, KIND.ribs, { night: 0.5, lit: 0.04, tint: lights ? ((wash % 3) + 1) / 255 : 0 });
     else b.use(DARK_GLASS, KIND.glass, { night: 0.3, lit: 0.02 });
-    flat(b, corners.map((c) => c.slice(0, 3)), r.out(d), corners.map((c) => [c[3], c[1]]));
+    flat(b, corners.map((c) => c.slice(0, 3)), r.out(d), corners.map((c) => [c[3], c[1] - y - base]));
   };
-  for (let j = 0; j < n; j++) tri([B(j), B(j + 1), T(j)], pale ? j % 3 !== 0 : (j * 3 + seed) % 5 === 3, mid(j));
-  for (let i = 1; i < n; i++) tri([T(i - 1), T(i), B(i)], pale ? i % 4 !== 1 : (i * 3 + seed) % 6 !== 2, bases[i]);
-  tri([E(bases[0], seed + n + 1), T(0), B(0)], true, bases[0]);
-  tri([T(n - 1), E(bases[n], seed + n + 2), B(n)], true, bases[n]);
+  for (let j = 0; j < n; j++) tri([B(j), B(j + 1), T(j)], pale ? j % 3 !== 0 : (j * 3 + seed) % 5 === 3, mid(j), j);
+  for (let i = 1; i < n; i++) tri([T(i - 1), T(i), B(i)], pale ? i % 4 !== 1 : (i * 3 + seed) % 6 !== 2, bases[i], i);
+  tri([E(bases[0], seed + n + 1), T(0), B(0)], true, bases[0], 0);
+  tri([T(n - 1), E(bases[n], seed + n + 2), B(n)], true, bases[n], n - 1);
   if (!lights) return;
   // Lit from below: a thin strip at the foot of every column, pink, violet or blue.
   for (let j = 0; j < n; j++) {

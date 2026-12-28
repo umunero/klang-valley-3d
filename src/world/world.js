@@ -72,9 +72,9 @@ export class World {
     blank.colorSpace = THREE.SRGBColorSpace;
     this.grounds = Array.from({ length: 4 }, () => groundMaterial(blank)); // materials for tiles, used again and again
     this.avoid = new Map(); // places where no tree may grow, by tile
-    this.holes = new Map(); // openings in the ground, by tile
-    this.cuts = new Map(); // the same with exact edges
-    this.bare = new Map(); // openings only in the streets, with exact edges too
+    this.holes = new Map(); // openings in the ground for stairs from the street, by tile
+    this.cuts = new Map(); // the same for ways on foot and stairs inside a house
+    this.bare = new Map(); // openings only in the streets
     this.underground = false; // the player is below the ground
     this.showDeep = false; // tunnels are visible
     this.group = resting(new THREE.Group());

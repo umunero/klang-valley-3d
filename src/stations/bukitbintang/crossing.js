@@ -3,8 +3,8 @@
 
 import { KIND } from '../../world/build.js';
 import { UP, flat, front, mix } from '../../world/fronts.js';
-import { clad, nameOn, standing } from '../parts.js';
-import { outside, round, screen } from './helpers.js';
+import { nameOn, standing } from '../parts.js';
+import { cladding as clad, outside, round, screen } from './helpers.js';
 
 // The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
 // Names must be different from all other boards and pictures, so begin them with the name of the place.
@@ -147,17 +147,23 @@ export function redTower(t, street) {
 }
 
 // Traffic lights: a pole at the kerb with an arm over the road. [x, z, the way the cars go, length of the arm; under 0 it points to the left].
-// The game does not tell the city which light is on, so the lamps stay dark.
+// Their lamps change by the clock of the city, at night too: see KIND.signal in materials.js. The two on Jalan Sultan Ismail show green while
+// those on Jalan Bukit Bintang show red, and the other way round, as at every crossing of the city (life/signals.js).
 export const LIGHTS = [[-41.6, 1265.2, -1.89, 5.2], [-26.4, 1262.1, -1.89, -5.2], [-2, 1219, 2.51, 5.2], [-12, 1207.1, 2.51, -5.2]];
+// 0 or 1: which of the two roads that cross here a light belongs to, by the way its cars go.
+export const roadOf = ([, , turn]) => (Math.abs(Math.cos(turn - LIGHTS[0][2])) > 0.7 ? 0 : 1);
+// Red on top, then amber and green: [colour, the number of the lamp].
+const LAMPS = [[0x18ee7c, 3], [0xffa010, 2], [0xff2a16, 1]];
 export function lights(t) {
-  for (const [x, z, turn, arm] of LIGHTS) standing(t, x, t.ground(x, z), z, turn, (o) => {
+  for (const light of LIGHTS) standing(t, light[0], t.ground(light[0], light[1]), light[1], light[2], (o) => {
+    const arm = light[3], road = roadOf(light);
     const { b } = o, m = t.plain ? 5 : 6;
-    b.use(0x2b2e31, KIND.paint, { night: 0.5 }).tube([0, -0.3, 0], [0, 6.1, 0], 0.11, 0.08, m, true);
+    b.use(0x2b2e31, KIND.paint, { night: 0.5 }).tube([0, -0.3, 0], [0, 6.1, 0], 0.11, 0.08, m, false); // one end is in the ground, the other over everybody
     b.beam([0, 5.9, 0], [0, 6.2, arm], 0.11);
     for (const [v, low] of [[0, 2.7], [arm, 5.5]]) {
       b.use(0x1b1c1e, KIND.paint, { night: 0.4 }).box(-0.3, -0.1, low, low + 1.15, v - 0.2, v + 0.2);
-      [0x2f8a55, 0xb98a24, 0xa8322c].forEach((color, i) => {
-        b.use(color, KIND.paint, { night: 0.5 });
+      LAMPS.forEach(([color, lamp], i) => {
+        b.use(color, KIND.signal, { night: 0.5, tint: (lamp + 3 * road) / 255 });
         const h = low + 0.2 + i * 0.37;
         flat(b, Array.from({ length: m }, (_, k) => { const a = (k / m) * 6.2832; return [-0.31, h + Math.sin(a) * 0.14, v + Math.cos(a) * 0.14]; }), [-1, 0, 0]);
       });

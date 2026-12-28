@@ -31,30 +31,6 @@ export function* fans(t, { x0, x1, z0, z1, high, clear }) {
   }
 }
 
-// At a station on the ground the street can be level with the hall (PY15: 0.22 m lower). Then the shared code hangs the name board of an
-// exit (3.6 m wide, 2.3 m over the floor of the hall, 0.36 m past the end of the way) with no stairs and no roof round it. Here it gets
-// a bar behind it and a post at each end, in dark steel, outside the 3.2 m of the way.
-function* nameFrames({ b, L, exits, wall }) {
-  for (const e of exits) {
-    const { shape: sh, drop } = e;
-    if (!sh || drop > 0.4) continue;
-    const [sx, sz] = sh.step, a = sh.run + 0.36, y0 = L.hall.y + 2.3, y1 = y0 + 0.5, foot = L.hall.y - 0.3;
-    const at = (d, c) => [sh.top[0] + sx * d - sz * c, sh.top[1] + sz * d + sx * c];
-    const box = (c0, c1, lo, hi, faces) => {
-      const [p, q] = [at(a - 0.14, c0), at(a - 0.02, c1)];
-      b.box(Math.min(p[0], q[0]), Math.max(p[0], q[0]), lo, hi, Math.min(p[1], q[1]), Math.max(p[1], q[1]), faces);
-    };
-    b.use(0x2b2f33, KIND.steel, { night: 0.5 });
-    box(-2.01, 2.01, y0 - 0.03, y1, 'xXyYzZ');
-    for (const k of [-1, 1]) {
-      box(k * 1.89, k * 2.01, foot, y0 - 0.03, 'xXzZ');
-      const [p, q] = [at(a - 0.14, k * 1.89), at(a - 0.02, k * 2.01)];
-      wall(Math.min(p[0], q[0]), (p[1] + q[1]) / 2, Math.max(p[0], q[0]), (p[1] + q[1]) / 2, foot, y0);
-    }
-    yield;
-  }
-}
-
 // The walls of a hall: low panels in one colour, clear panes above them, a band in another colour at the top (mustard and sand in most
 // halls). The doors have a dark frame.
 export const wallsOf = (low, top) => function* ({ b, g }, { wide, high, door, end }) {
@@ -149,6 +125,8 @@ export default {
     // Dark charcoal tiles, with a pale band beside the doors and black chevrons on it (Kentonmen).
     floor: 0x45484c, edge: 0xb4b2ab, line: 0xf0b90b,
     back: 0x585b60,
+
+    doors: { frame: 0xe9a115, leaf: 0xe9a115, rail: MUSTARD }, // the low screens have orange-yellow frames and a rail on top
 
     // Low blocks in red, two back to back between two tracks; every other place is a board with an advert.
     stands: seatBlocks(),
@@ -253,10 +231,7 @@ export default {
     // A dark navy box on the deck with a one-sided roof over open steel: exposed beams, long tubes. Timber slats on the upper wall, a
     // band of green diamonds at the foot.
     *roof(t) {
-      if (!t.L.raised) { // on the ground the hall stands between two roofs: the usual ones
-        yield* t.usual();
-        return yield* nameFrames(t);
-      }
+      if (!t.L.raised) return yield* t.usual(); // on the ground the hall stands between two roofs: the usual ones
       const { b, L, plain } = t, m = (L.v0 + L.v1) / 2;
       const pts = yield* roofOver(t, { shape: 'lean', eave: 4.3, ridge: 6.4, over: 0.55, top: 0x3f454c, under: 0x858c93, edge: 0x2b3036, lamps: [m - 3.4, m + 3.4] });
       // Beams across, under the roof.

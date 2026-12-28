@@ -6,21 +6,34 @@ import * as THREE from 'three';
 import { createCanvas } from '@napi-rs/canvas';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { know } from '../src/stations/index.js';
-import { Network } from '../src/transit/network.js';
+import { Network, Path } from '../src/transit/network.js';
 import { Stations } from '../src/transit/stations.js';
 import { Solids } from '../src/world/solids.js';
 
 globalThis.document ??= { createElement: () => createCanvas(1, 1) };
 
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
-const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin')), transit = zlib.gunzipSync(data('transit.bin'));
+const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin'));
+// The rails and how the trains run on them are the same for every station made here: that is worked out once. Each of the rails belongs to one
+// line and one direction, so there is only one answer to how fast the trains are on it.
+class Rails extends Path {
+  known = new Map();
+  speeds(...how) { return (this.limits ??= super.speeds(...how)); }
+  run(limits, from, to, ...how) {
+    const key = `${from} ${to}`;
+    if (!this.known.has(key)) this.known.set(key, super.run(limits, from, to, ...how));
+    return this.known.get(key);
+  }
+}
+const { paths, tracks, switches, ...transit } = JSON.parse(zlib.gunzipSync(data('transit.bin'))), rails = { paths: paths.map((p) => new Rails(p)), tracks, switches }, others = JSON.stringify(transit);
+for (const t of [...tracks, ...switches]) Object.values(Object.freeze(t)).forEach(Object.freeze); // who wants to change them needs their own
 export const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
 
 // change: what is different about the station, before anything of it is made. It gets the network too. file: what it brings of its own.
 // options: what the stations are told to do, like { plain: true }.
 let files = 0;
 export function built(code, change = () => {}, file = null, options = {}) {
-  const network = new Network(JSON.parse(transit)), st = network.stations.find((s) => Object.values(s.codes).includes(code));
+  const network = new Network({ ...JSON.parse(others), ...rails }), st = network.stations.find((s) => Object.values(s.codes).includes(code));
   change(st, network);
   if (file) {
     const own = `own${files++}`;

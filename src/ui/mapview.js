@@ -1125,10 +1125,14 @@ export class MapView {
     if (this.view.k < 0.05 || this.routeShape) return;
     const font = `italic 600 12px ${FONT}`;
     for (const { m, x, y, r } of this.shownLandmarks) {
-      const box = this.place(x, y, r, this.widthOf(m.name, font) + 4, 15, true);
+      const second = m.second && `italic 500 10px ${FONT}`;
+      let box = second && this.place(x, y, r, Math.max(this.widthOf(m.name, font), this.widthOf(m.second, second)) + 4, 27, true);
+      const both = !!box; // where only one name has room, it is the first
+      box ||= this.place(x, y, r, this.widthOf(m.name, font) + 4, 15, true);
       if (!box) continue;
       this.boxes.push(box);
-      this.label(m.name, box, font, '#3d4d59');
+      this.label(m.name, both ? [box[0], box[1], box[2], box[1] + 15] : box, font, '#3d4d59');
+      if (both) this.label(m.second, [box[0], box[1] + 14, box[2], box[3]], second, '#3d4d59');
     }
   }
 

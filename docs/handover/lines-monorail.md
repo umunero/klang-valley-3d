@@ -113,7 +113,7 @@ In `src/stations/lines/monorail.js`, keys `platform` and `shell`. The stairs, bo
 | Roof | Own: one vault over both platforms (a circle segment, the eaves 3.05 m over the platform), a skin of tin outside and pale inside, white bows every 4.5 m (9 m on weak devices), tube lamps | the barrel vault on white arches |
 | Posts | Own: in pairs every 9 m, outside the back of each platform, from the edge of the slab up and out to the eave, leaning together at a bow, red below and cream above (cream only on weak devices) | the slanted posts in orange and cream |
 | Deck | Own: a box of black steel under the hall with a truss on each side (a chord above and below, diagonals every 3.2 m, 6.4 m on weak devices), a green band along the top, ribs and lamps below | the black truss under the stations |
-| Lid | Round 2, `lid()` in `src/stations/monorail/lid.js`: a slab of concrete between the beams, from the edge of one platform to the edge of the other, as long as the hall (from the platform to the far edge of the hall at the end stations). Without it one looked down through the track into the hall: the monorail has one beam for each track and nothing between them, the other lines have a track bed | the fault that the lead found at Chow Kit |
+| Lid | Round 2 (since issue 37 in `src/transit/track.js`, `lid()`): a slab of concrete between the beams, from the edge of one platform to the edge of the other, as long as the hall (from the platform to the far edge of the hall at the end stations). Without it one looked down through the track into the hall: the monorail has one beam for each track and nothing between them, the other lines have a track bed | the fault that the lead found at Chow Kit |
 | Piers | The usual round columns. MR8 has none in the map data | |
 | Ways | Own: the bridge over the street and the stairs, each with a round roof of tin (white ribs, pale inside; clear teal panels at MR8, MR9 and MR10, see round 3), cream posts, a white round column under the landing (two under a bridge over 9 m). It works for stairs that turn left or right at the landing and for stairs that go straight on (MR9 exit A) | the covered stairs of Chow Kit and Raja Chulan, and of Imbi and Bukit Bintang |
 
@@ -176,7 +176,7 @@ Not built, in the order I would do it:
 
 - Nothing is missing for the hall. The office needed `ends()` to ask for less than 2.4 m of depth: done in `lines-kelana-jaya`.
 - `outside()` in `src/transit/stations.js`: the tools of `shell` have no `station` (the boards of the station, as the entrances get them). With it the green band of the deck could carry the name of the station, as on the real ones. Now the usual green name boards on the slab are the only names.
-- The lid between the beams is better in `track.js`: the monorail track is drawn there, and every monorail station (also Kuala Lumpur Sentral's and any later one) would have it without a call in its `deck`. Today the four decks that replace the usual one call `lid()` (this look, Hang Tuah, Imbi, Bukit Bintang); the usual deck (`hallShell`) has no top between the platforms either.
+- Done with issue 37: the lid between the beams is drawn by `track.js`, for every raised monorail station.
 - `postsOf()` is empty for a vault (MR, KG, PY, SA), so `standsOn()` does not keep clear of the posts of an own roof. The monorail posts stand outside the back of the platform, so nothing needs it here.
 
 ## Checked, and not checked

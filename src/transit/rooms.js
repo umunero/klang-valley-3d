@@ -111,7 +111,7 @@ export function waysOut({ st, L, exits, galleries }, f = 0) {
 export function roomsOf(s) {
   const { st, L, kind } = s, long = kind === 'under' ? L.end : L.long + 5, platform = { id: 'platform', f: 0, u0: -long, u1: long, v0: L.v0, v1: L.v1, y: st.y + FLOOR, high: s.own?.file.shell?.high ?? 3.35, max: 3.8 };
   if (kind === 'under') return (st.stacked ? st.ys : [st.y]).map((y) => ({ ...platform, y: y + FLOOR, high: s.own?.file.room?.high ?? 3.9, max: 3.4 }));
-  const raised = kind === 'high', y = st.y + L.hall.y, hall = { id: 'hall', f: 0, u0: -L.hall.u, u1: L.hall.u, v0: L.v0, v1: L.v1, y, high: raised ? 3.35 : 3.28, max: 3.2 };
+  const raised = kind === 'high', y = st.y + L.hall.y, hall = { id: 'hall', f: 0, u0: L.hall.u0, u1: L.hall.u1, v0: L.v0, v1: L.v1, y, high: raised ? 3.35 : 3.28, max: 3.2 };
   // Stairs come before the rooms at their ends, where they begin.
   const stairs = L.stairs.map(({ v, u0, u1 }) => {
     const [a, b] = between(u0, u1), up = raised ? { foot: u0, head: u1, y, y2: platform.y, high: 3.3, shaft: true } : { foot: u1, head: u0, y: platform.y, y2: y, high: ROOF };

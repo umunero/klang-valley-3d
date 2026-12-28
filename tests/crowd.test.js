@@ -347,7 +347,9 @@ for (const place of PLACES) {
   });
 }
 
-test('streets: fewer at night, and nobody appears in front of the camera', () => {
+test('streets: fewer at night, and nobody appears in front of the camera', (t) => {
+  let now = 0; // a clock of its own, as in "only people who are somewhere are drawn": walks.work() reads it
+  t.mock.method(performance, 'now', () => (now += 0.01));
   const day = streetRun(PLACES[0], { seconds: 30, walk: false });
   const night = streetRun(PLACES[0], { seconds: 30, hours: 3, walk: false });
   assert.ok(night.crowd.street.count < day.crowd.street.count * 0.3, `night ${night.crowd.street.count}, day ${day.crowd.street.count}`);
@@ -528,7 +530,13 @@ function ride(line, k, car) {
   return { line, k, car, x: 0, z: 0, now };
 }
 
-test('only people who are somewhere are drawn', () => {
+test('only people who are somewhere are drawn', (t) => {
+  // walks.work() makes road lines until the clock says its time is up. How many are ready when people are
+  // placed decides where they stand, so how many come close enough for the detailed body with the most
+  // triangles. On a busy computer that changed, so this test has a clock of its own: every reading is 0.01 ms
+  // later than the one before, and the same lines are made in the same order on every run.
+  let now = 0;
+  t.mock.method(performance, 'now', () => (now += 0.01));
   const game = fakeGame(-60, 1270, { people: 26 });
   const crowd = new Passersby(game);
   // How many bodies the graphics chip gets, and how many people there are.

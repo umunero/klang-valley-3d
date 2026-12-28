@@ -151,7 +151,7 @@ const strap = new THREE.Group();
 }
 const TITLES = { old: 'before (main)', traveller: 'after' };
 async function tile(ctx, who, pose, view, hours, x0, y0, w, h, label) {
-  const v = VIEWS[view], { at } = people[who];
+  const v = typeof view === 'string' ? VIEWS[view] : view, { at } = people[who];
   for (const k of names) {
     const p = people[k];
     if (p.old) p.old.hide(0), p.old.show(0);

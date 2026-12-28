@@ -6,7 +6,6 @@
 // Places are along the platform to the north-east (u), up from the rails (y) and across it to the south-east (v).
 
 import { KIND } from '../../world/build.js';
-import { lid } from '../monorail/lid.js';
 import { boardAcross } from '../parts.js';
 
 const CONCRETE = 0x9a9b97, RIB = 0x3a3d40, PIER = 0xb4b6b3, RUST = 0xa9522a, LAMP = 0xfff4dc;
@@ -41,7 +40,6 @@ export const shell = {
   // The box under the hall and the platforms: a slab, steel ribs across with braces to the edges, and the board at each end.
   *deck(t) {
     const { b, L, plain } = t, y = L.hall.y, V0 = L.v0 - 1.0, V1 = L.v1 + 0.5, U = REACH;
-    lid(b, L);
     b.use(CONCRETE, KIND.concrete, { night: 0.3 }).box(-U, U, y - 1.0, y - 0.02, V0, V1, 'xXyzZ');
     b.use(0x9c9e9a, KIND.concrete, { night: 0.25 });
     for (const [from, to] of [[-U, -L.hall.u], [L.hall.u, U]]) b.box(from, to, y - 0.05, y - 0.02, V0, V1, 'Y');

@@ -56,7 +56,7 @@ The photos are not all new. Signs and adverts may have changed since.
 | Petronas Twin Towers | game, SV (June 2024), photo sphere (April 2018), Wiki | Looked at by eye from Jalan Ampang (60 m east and 118 m north of the middle between the towers) and from the park. Outline, the setbacks, the sky bridge (two storeys at 171 m, real 170 m, levels 41 and 42), the steel and glass cladding rhythm, the plant floors, the night glow and the pinnacle (451.9 m, real 451.9 m) agree. The tan streaks by day are sun glints | Not checked: the exact floors of the setbacks, details of the lobby, the exact width of the bridge. Heavy tree cover hid the lower floors in Street View of June 2024. No changes made to `src/landmarks/petronas.js` |
 | KL Convention Centre | P5, game | The wave roof with its steel struts, the glass walls and the brown stone base are there | Details of the roof shapes were not compared |
 | KLCC Park and lake | P5, game | Lake, pool, paths, fountain jets | The light show of Lake Symphony: not built. Paths were not compared with the map |
-| Menara Maxis and the other towers on Jalan Ampang | OSM | Shape and height come from the map | The shops on their ground floors are made up by the game (for example "Satay" on Menara Maxis). The real ones are lobbies. This is the generic city, not KLCC code. It needs a decision for the whole city |
+| Menara Maxis and the other towers on Jalan Ampang | OSM | Shape and height come from the map | The made-up shops at their foot were on the walls of Suria KLCC and of the block beside it; those walls are plain now (owner, 27 December 2026, `docs/handover/README.md`) |
 
 ## For the guide and the lesson
 

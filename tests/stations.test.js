@@ -11,6 +11,7 @@ import { stationLayout, toWorld } from '../shared/station.js';
 import { SITES, exitsOf, siteOf } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { arrange, partOf } from '../src/stations/boards.js';
+import { cutUp } from '../src/stations/index.js';
 import { BIKES, MONO_AT, PAVING, THINGS } from '../src/stations/bukitbintang.js';
 import { BRIDGES, PIERS } from '../src/stations/bukitbintang/bridges.js';
 import { ALOR_STALLS, COLUMNS, LIGHTS, RAILINGS, hedgePieces } from '../src/stations/bukitbintang/look.js';
@@ -87,15 +88,53 @@ test('boards do not overlap in their picture', () => {
 
 // The street of Bukit Bintang was full at 19,000 and 24,000 triangles, and it is where real places are built after photos. The whole
 // picture at the crossing has about 1,000,000 triangles on "high", so 20,000 more are 2 to 3 %. Weak devices stay at 10,000 each.
+// Bukit Bintang was made lighter on 25 and 26 December (issue 27: far 27,700 and near 25,400 before, 9,700 and 8,200 on weak devices), and has
+// its own, lower ceilings: [full, weak]. On "medium" every one of these triangles is drawn twice, in the picture and in the shadows of the sun.
+const LEAN = { bukitbintang: { far: [24000, 9000], near: [23000, 6500] } };
 test('the streets are not too heavy, and lighter for weak devices', () => {
   for (const file of files) {
     for (const [part, most, weak] of [['far', 40000, 10000], ['near', 30000, 10000]]) {
+      const [top, weakTop] = LEAN[file.id]?.[part] ?? [most, weak];
       const full = made(file, (t) => file[part](t), false), less = made(file, (t) => file[part](t), true);
       console.log(`${file.id} ${part}: ${full.triangles} triangles, ${less.triangles} on weak devices, ${full.boards} boards`);
-      assert.ok(full.triangles > 100 && full.triangles < most && less.triangles < full.triangles * 0.65);
-      assert.ok(less.triangles < weak, `${file.id} ${part}: ${less.triangles} triangles on weak devices, at most ${weak}`);
+      assert.ok(full.triangles > 100 && full.triangles < top && less.triangles < full.triangles * 0.65, `${file.id} ${part}: ${full.triangles} triangles, at most ${top}`);
+      assert.ok(less.triangles < weakTop, `${file.id} ${part}: ${less.triangles} triangles on weak devices, at most ${weakTop}`);
     }
   }
+});
+
+// With the shadows of the sun on, a street part is cut into pieces, so that the graphics code can leave out those that nobody sees (issue 27).
+test('a big street part is cut into small pieces that lose nothing', () => {
+  const b = new Build();
+  for (let i = 0; i < 400; i++) b.use(0x808080 + i).box((i % 20) * 3, (i % 20) * 3 + 2, 0, 3, Math.floor(i / 20) * 3, Math.floor(i / 20) * 3 + 2);
+  const run = (most) => {
+    const it = cutUp(b, most);
+    let r;
+    while (!(r = it.next()).done);
+    return r.value;
+  };
+  assert.deepEqual(run(5000), [b], 'a small part stays whole');
+  const pieces = run(1000);
+  assert.ok(pieces.length >= 5 && pieces.every((q) => q.idx.length / 3 <= 1000), `${pieces.length} pieces`);
+  const corners = (q, t) => [0, 1, 2].map((c) => {
+    const v = q.idx[t * 3 + c];
+    return [q.pos[v * 3], q.pos[v * 3 + 1], q.pos[v * 3 + 2], q.paint[v * 4], q.paint[v * 4 + 2], q.dir[v * 4], q.info[v * 4]].join(' ');
+  }).sort().join('|');
+  const count = (list) => {
+    const all = new Map();
+    for (const q of list) for (let t = 0; t < q.idx.length / 3; t++) all.set(corners(q, t), (all.get(corners(q, t)) ?? 0) + 1);
+    return all;
+  };
+  assert.deepEqual(count(pieces), count([b]), 'every triangle is still there, with its colour');
+  const area = (q) => {
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (let i = 0; i < q.pos.length; i += 3) {
+      x0 = Math.min(x0, q.pos[i]); x1 = Math.max(x1, q.pos[i]);
+      z0 = Math.min(z0, q.pos[i + 2]); z1 = Math.max(z1, q.pos[i + 2]);
+    }
+    return (x1 - x0) * (z1 - z0);
+  };
+  assert.ok(pieces.reduce((all, q) => all + area(q), 0) < area(b) * 1.5, 'the pieces lie together, they do not criss-cross');
 });
 
 // Distance from a point to the closest road, crossing, footpath and house, and whether it is in a house.

@@ -9,7 +9,7 @@
 // needs a server that writes the body to that file. Such a server is not in the repository. Without it use `show` and look at the page.
 //
 // A view is { line, view: 'platform' | 'far' | 'side' | 'front' | 'inside' | 'across' | 'cab' | 'roof', hours, level, doors, cars, w, h },
-// or the numbers themselves: { cam: [x, y, z], aim: [x, y, z], fov }. level 0, 1, 2 forces the kind of every car (as seen from near, some
+// kind: the second kind of a line with two ('KJ300', 'KTE'), or the numbers themselves: { cam: [x, y, z], aim: [x, y, z], fov }. level 0, 1, 2 forces the kind of every car (as seen from near, some
 // way off, far away); without it the distance chooses, as in the game.
 
 import * as THREE from 'three';
@@ -26,7 +26,7 @@ import { Sky } from '../src/world/sky.js';
 import { noise } from '../src/world/spots.js';
 import { Workshop } from '../src/workshop/index.js';
 
-const quality = { ...LEVELS.medium };
+const quality = { ...LEVELS[new URLSearchParams(location.search).get('level') ?? 'medium'] }; // dev/trains.html?level=lowest
 const holder = document.querySelector('#view');
 const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true, preserveDrawingBuffer: true });
 renderer.setPixelRatio(1);
@@ -110,7 +110,7 @@ async function render(v) {
   const ey = camera.position;
   shared.uEye.value.set(ey.x, ey.y, ey.z);
   trains.group.position.copy(ey);
-  const f = trains.fleets[line.family], door = v.doors ?? 0, tint = line.tint, only = v.cars ?? line.cars;
+  const f = trains.fleets[v.kind ?? line.family], door = v.doors ?? 0, tint = line.tint, only = v.cars ?? line.cars;
   for (let c = 0; c < line.cars; c++) {
     if (c >= only && c !== 0) continue;
     const x = L.mid(c), last = c === 0, first = c === line.cars - 1;
@@ -120,7 +120,7 @@ async function render(v) {
     if (last) group.add(x - ey.x, -ey.y, -ey.z, Math.PI, 0, door, 0, -1, tint);
     else group.add(x - ey.x, -ey.y, -ey.z, 0, 0, 0, door, 1, tint);
   }
-  for (const k of Object.values(trains.fleets)) for (const list of Object.values(k)) for (const level of list) level.show(); // the others hide
+  for (const fleet of trains.all) fleet.show(); // the others hide
   let data = null;
   for (let i = 0; i < 3; i++) {
     shared.uTime.value = 5;
@@ -142,12 +142,12 @@ const SET = { outside: ['platform', 'close', 'far', 'side', 'front', 'roof'], in
 window.studio = {
   network, trains, scene, camera,
   lines: network.lines.map((l) => l.id),
-  views(line, { night = true, lods = true, doors = 1 } = {}) {
+  views(line, { night = true, lods = true, doors = 1, kind } = {}) {
     const out = [];
     for (const [kind, names] of Object.entries(SET)) for (const view of names) out.push({ name: `${line}-${view}`, line, view, doors: kind === 'outside' ? doors : 0 });
     if (night) for (const view of ['platform', 'inside']) out.push({ name: `${line}-${view}-night`, line, view, hours: 19.6, doors: view === 'platform' ? doors : 0 });
     if (lods) for (const level of [1, 2]) out.push({ name: `${line}-close-lod${level}`, line, view: 'close', level, doors });
-    return out;
+    return kind ? out.map((v) => ({ ...v, kind, name: v.name.replace(line, kind) })) : out;
   },
   // Draws the picture on the canvas of the page. It stays there until the next one.
   async show(v) {

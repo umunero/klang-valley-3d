@@ -77,13 +77,27 @@ orange as a first look at a photo suggests. The towers and the front have one co
   from (-53.8, 1650.1) to (-220.6, 1699.5), and parts of it inside the building. It does no harm, but it shows that the real ground floor
   of the front is a drive-through lane, deeper than the 2.4 m the file recesses the lower wall.
 
+## Before the front (27 December 2026, issue 44)
+
+In `timesbridge.js` (footbridge, canopy, screen) and `timesstreet.js` (hedge). `tests/timesfront.test.js` checks that columns, pillar and hedge
+are on no road or path of the map. Pictures: `scripts/views/timessquare.json`.
+
+| What | What the game has | Mark |
+| --- | --- | --- |
+| Footbridge | Along the whole front, u 1 to 146, 1.2 to 5.2 m out from the pilasters, 8 m to 14.8 m over the street: a deck, glass sides, a round glass roof on white ribs | that it is there, glass roof, 8 to 15 m **[R]**; width, ribs, ends **[G]** |
+| Its columns | Five, under the pilasters 5, 8, 13, 18 and 20, where nothing is in the way | **[G]** |
+| Porch | 9.5 m deep now (6.5 m before), a dark glass wall over the doors | deeper **[R]**, the metres **[G]** |
+| Canopy | An arch from side to side of the porch, 4.8 m at the sides and 7.4 m in the middle, 4.2 m out | arched **[R]**, the sizes **[G]** |
+| Big screen | On a black pillar 98 m along the front, 13.2 m out, 9 x 5 m, 8 m up. It shows shapes of colour: no words, no advert | that it is there **[R]**, place and size **[G]** |
+| Hedge | 0.85 m high, 13.2 m out, from u 46 to 140 with gaps | a hedge strip **[R]**, place, length, gaps **[G]** |
+
+Nobody can get onto the footbridge. It joins nothing: the real one's stairs and doors are not known.
+
 ## Where the picture differs from the real place
 
 - The real pilasters have a stepped, notched profile, wider at the foot; here they are plain boxes with a pale strip high up. **[R]**
-- The real front has a **glass-roofed footbridge** along it at 8 to 15 m and a hedge strip and a big screen on a black pillar in the road.
-  Those are not here: the footbridges are the map's, and the screen is an advert.
-- The porch of the real front is deeper and has an arched canopy over a dark glass wall, and a drive-through lane runs under the front (see
-  the covered service road above). Neither is modelled.
+- A drive-through lane runs under the real front (see the covered service road above). It is not modelled.
+- West of u 46 there is no hedge: a path of the map runs there.
 - The upper west and south sides of the hotel have terraces and blocks with bay windows. Not built; two of the blocks stay as the map's boxes
   (see `hide`).
 - The tops of the towers are a guess. The south and back walls are simple: the real ones have sunshades over the windows and roller doors
