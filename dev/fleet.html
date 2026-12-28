@@ -21,7 +21,7 @@
       import { makeShopArt } from '../src/world/shopart.js';
       import { Sky } from '../src/world/sky.js';
       import { noise } from '../src/world/spots.js';
-      import { Workshop } from '../src/workshop/index.js';
+      import { carShop } from '../src/workshop/cars.js';
 
       const quality = LEVELS[new URLSearchParams(location.search).get('level') ?? 'medium'];
       const holder = document.querySelector('#view');
@@ -54,7 +54,7 @@
       land.receiveShadow = true;
       scene.add(land);
 
-      const fleet = new Fleet(scene, quality, await carShapes(new Workshop()), 400);
+      const fleet = new Fleet(scene, quality, await carShapes(carShop()), 400);
       let cars = [];
       const addAll = () => {
         for (const c of cars) fleet.add(c.model, c.x, c.y ?? 0, c.z, c.turn ?? 0, c.slope ?? 0, c);
