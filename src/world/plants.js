@@ -3,6 +3,7 @@
 import { AREA, AISLE, COVERED, ONEWAY, ROAD } from '../../shared/kinds.js';
 import { TILE } from '../../shared/geo.js';
 import { newCanvas } from './canvas.js';
+import { NARROWS, away, joints } from './joints.js';
 
 const SIZE = 500; // the planting plan has one dot per 2 m
 const K = SIZE / TILE;
@@ -13,6 +14,8 @@ const PLAN = {
   park: [84, 18], forest: [255, 0], golf: [36, 22], cemetery: [62, 5], wetland: [96, 30], airfield: [3, 0], square: [14, 6], gravel: [6, 0],
 };
 const KIND = Object.fromEntries(Object.entries(PLAN).map(([k, v]) => [AREA[k], v]));
+
+const ROOM = 2.2; // metres beside a street where no tree stands
 
 const BLOCKED = new Set(['water', 'track', 'pitch', 'court', 'pool', 'apron', 'runway'].map((k) => AREA[k]).concat(99));
 
@@ -51,7 +54,7 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
   g.fillStyle = '#000';
   g.strokeStyle = '#000';
   for (const r of tile.rivers) stroke(r.pts, r.width + 3);
-  for (const e of [...tile.roads, ...tile.beyond.roads]) if (!(e.flags & COVERED)) stroke(e.pts, e.width + (e.cls >= ROAD.path ? 1.6 : 4.4));
+  for (const e of [...tile.roads, ...tile.beyond.roads]) if (!(e.flags & COVERED)) stroke(e.pts, e.width + (e.cls >= ROAD.path ? 1.6 : ROOM * 2));
   g.lineWidth = 5 * K;
   for (const b of [...tile.buildings, ...tile.beyond.buildings]) {
     shape(b.rings);
@@ -117,5 +120,33 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
       d -= l;
     }
   }
-  return out.map((l) => Float32Array.from(l));
+
+  // The strokes above end square, as the pieces of the streets do on the map. Half covered squares are left at every end, and where a street goes
+  // on, see joints.js, the wedge at the outside of a bend and the part where it gets narrow. All this is street. It is taken away last: so all
+  // other trees stay as they are.
+  const jointsOf = joints(tile), PART = 1.42; // metres from the middle of a square to its corner
+  for (const e of [...tile.roads, ...tile.beyond.roads]) {
+    if (e.cls > ROAD.service || e.flags & COVERED) continue;
+    jointsOf(e).forEach((joint, end) => {
+      const own = away(e, end), way = joint?.way, at = end ? e.n * 2 - 2 : 0, x = e.pts[at], z = e.pts[at + 1], half = e.width / 2 + ROOM;
+      if (!own) return;
+      const corner = !joint || joint.bend < 0.05 ? 0 : half * (joint.sharp ? 1 : Math.hypot(1, joint.bend)), wider = !joint || joint.sharp ? 0 : joint.mates[0].width / 2 + 1 - half;
+      const far = Math.max(half + PART, corner, wider > 0 ? half + wider + NARROWS : 0);
+      for (let j = Math.max(0, Math.floor((z - far) * K)); j < SIZE && j / K < z + far; j++) {
+        for (let i = Math.max(0, Math.floor((x - far) * K)); i < SIZE && i / K < x + far; i++) {
+          const k = (j * SIZE + i) * 4, dx = (i + 0.5) / K - x, dz = (j + 0.5) / K - z;
+          if (!plan[k] && !plan[k + 1] && !plan[k + 2]) continue; // nothing stands there anyway
+          const along = dx * own[0] + dz * own[1], beside = Math.abs(dx * own[1] - dz * own[0]);
+          if ((Math.abs(along) < PART && beside < half)
+            || (along < 0.7 && beside < half && dx * dx + dz * dz < corner * corner && dx * way[0] + dz * way[1] < 0.7 && Math.abs(dx * way[1] - dz * way[0]) < half)
+            || (wider > 0 && along > -0.7 && beside < half + wider * Math.min(1, 1 - along / NARROWS))) plan[k + 2] = plan[k + 3] = 0;
+        }
+      }
+    });
+  }
+  return out.map((l) => {
+    const left = [];
+    for (let i = 0; i < l.length; i += 6) if (plan[(Math.floor(l[i + 2] * K) * SIZE + Math.floor(l[i] * K)) * 4 + 3]) left.push(...l.slice(i, i + 6));
+    return Float32Array.from(left);
+  });
 }

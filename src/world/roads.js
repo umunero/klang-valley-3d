@@ -3,6 +3,7 @@
 // along the road for every point.
 
 import { AISLE, COVERED, LINK, ONEWAY, ROAD, ZEBRA } from '../../shared/kinds.js';
+import { LEAST, NARROWS, STUB, joints } from './joints.js';
 import { Grow, MeshData } from './mesh.js';
 import { KERB } from './walls.js';
 
@@ -14,6 +15,8 @@ export const SURFACE = { road: 0, junction: 1, pavement: 2, path: 3, steps: 4, c
 const THICK = [1.1, 0.45], RAIL = [0.85, 1.05];
 export const SOLID = THICK.map((thick) => thick + 2);
 const GRID = 62.5; // size of the ground triangles
+const PAVEMENT = 2.4; // how wide the pavement of a street in town is
+const TAPER = 3, STEEP = 0.7; // for each metre by which a street gets narrower on a side it needs so many, and at least so many. With less room it keeps the corner of the map
 
 // detail 2: everything, 1 and 0: only raised roads, as they look from far away. plain: for weak devices,
 // with fewer points and without the smallest kerbs. The triangles of everything that stands up come first, `high` numbers of
@@ -51,13 +54,14 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       }
     }
   }
-  const blocked = (x, z, h, own, pad) => {
+  // line: the own one, if it goes on in others. They are no obstacle on this side of the slant between them, also where they are wider.
+  const blocked = (x, z, h, own, pad, line = null) => {
     for (const s of grid.get(cell(x, z)) ?? []) {
       if (s[7] === own) continue;
       const dx = s[2] - s[0], dz = s[3] - s[1];
       const l2 = dx * dx + dz * dz;
       const t = l2 ? Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / l2)) : 0;
-      if (Math.hypot(s[0] + dx * t - x, s[1] + dz * t - z) < s[4] + pad && Math.abs(s[5] + (s[6] - s[5]) * t - h) < 1.6) return true;
+      if (Math.hypot(s[0] + dx * t - x, s[1] + dz * t - z) < s[4] + pad && Math.abs(s[5] + (s[6] - s[5]) * t - h) < 1.6 && !(line && goesOn(line, s[7], x, z))) return true;
     }
     return false;
   };
@@ -98,22 +102,30 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const gate = (px, pz, ph, e, ex, ez, y) => joined(px, pz, ph, e) || onward(ex, ez, y, e) || (e.cls > ROAD.service && blocked(px, pz, ph, e, 0.2));
 
   const put = (x, y, z, nx, ny, nz, across, along, half, code) => {
-    const v = mesh.vert(x, y, z, nx, ny, nz);
+    const long = Math.max(1, Math.abs(nx), Math.abs(nz)); // in a bend the way to the side is longer than 1, and the mesh cannot store that
+    const v = mesh.vert(x, y, z, nx / long, ny / long, nz / long);
     mesh.setA(across * 100, (along % 1600) * 20, half * 100, code);
     return v;
   };
 
-  const junctions = new Map();
+  // How a road is drawn: with fewer points from far away and on weak devices.
+  const shapes = new Map();
+  const drawn = (e) => {
+    if (!shapes.has(e)) shapes.set(e, near ? (plain && !e.lift ? thin(e, 0.2) : e) : thin(e, detail ? 0.5 : 1.5));
+    return shapes.get(e);
+  };
+  const jointsOf = joints(tile, drawn), junctions = new Map();
 
   for (const e of tile.roads) {
     if (!near && !(e.lift && e.cls <= ROAD.service)) continue;
     if (e.flags & AISLE && !near) continue;
-    let line = trace(near ? (plain && !e.lift ? thin(e, 0.2) : e) : thin(e, detail ? 0.5 : 1.5), ground);
+    const ends = jointsOf(e);
+    let line = trace(drawn(e), ground, ends, near ? (own, px, pz, ph) => blocked(px, pz, ph, e, 0, own) : null);
     if (!line) continue;
     mesh.idx = e.lift ? tall : flat;
     if (near && e.lift) line = split(e, line);
-    const { x, z, h, s, n, left, right } = line;
-    const half = e.width / 2;
+    const { x, z, h, s, n, left, right, lean, more } = line;
+    const half = e.width / 2, along = (i, across) => s[i] + across * lean[across < 0 ? i * 2 : i * 2 + 1];
     const drive = e.cls <= ROAD.service;
     const surface = e.flags & ZEBRA ? SURFACE.zebra : drive ? SURFACE.road : e.cls === ROAD.plaza ? SURFACE.plaza : e.cls === ROAD.steps ? SURFACE.steps : e.cls === ROAD.track ? SURFACE.dirt : SURFACE.path;
     const code = Math.min(e.cls, 15) | (Math.min(e.lanes, 7) << 4) | (e.flags & ONEWAY ? 128 : 0) | (surface << 8);
@@ -124,11 +136,13 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     for (let i = 0; i < n; i++) {
       const lx = x[i] + left[i * 2] * half, lz = z[i] + left[i * 2 + 1] * half;
       const rx = x[i] + right[i * 2] * half, rz = z[i] + right[i * 2 + 1] * half;
-      const a = put(lx, height(i, lx, lz), lz, 0, 1, 0, -half, s[i], half, code);
-      put(rx, height(i, rx, rz), rz, 0, 1, 0, half, s[i], half, code);
+      const a = put(lx, height(i, lx, lz), lz, 0, 1, 0, -half, along(i, -half), half, code);
+      put(rx, height(i, rx, rz), rz, 0, 1, 0, half, along(i, half), half, code);
       if (prev >= 0) mesh.quad(prev, prev + 1, a + 1, a);
       prev = a;
     }
+    if (more) beside(line, half, along, height, code);
+    ends.forEach((joint, end) => joint?.sharp && round(line, end, joint.way, half, height, code));
     if (drive && near) {
       const corner = (i, at, flip) => {
         const c = junctions.get(at) ?? junctions.set(at, []).get(at);
@@ -136,7 +150,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const m = Math.max(0, Math.min(n - 1, i === 0 ? 1 : i - 1));
         const dx = x[i] - x[m], dz = z[i] - z[m];
         const d = Math.hypot(dx, dz) || 1;
-        c.push({ e, a: flip ? r : l, b: flip ? l : r, x: x[i], z: z[i], h: h[i], dx: dx / d, dz: dz / d, w: pavementWidth(e, flip ? 1 : -1), w2: pavementWidth(e, flip ? -1 : 1) });
+        c.push({ e, a: flip ? r : l, b: flip ? l : r, x: x[i], z: z[i], h: h[i], dx: dx / d, dz: dz / d, w: pavementWidth(e, flip ? 1 : -1), w2: pavementWidth(e, flip ? -1 : 1), stub: s[n - 1] < STUB });
       };
       if (e.ta > 0) corner(0, e.a, false);
       if (e.tb > 0) corner(n - 1, e.b, true);
@@ -144,7 +158,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
 
     if (e.lift) {
       raise(e, line, half, drive);
-      if (near) for (let i = 1; i < n; i++) if (h[i] > 0.05 || h[i - 1] > 0.05) lifts.push(ox + x[i - 1], oz + z[i - 1], ground(x[i - 1], z[i - 1]) + h[i - 1], ox + x[i], oz + z[i], ground(x[i], z[i]) + h[i], half);
+      if (near) floors(line, half);
       // Where a footbridge that is not steep turns, the two straight floors leave a hole at the outside of the bend. A short piece closes it.
       if (near && !drive) for (let i = 1; i < n - 1; i++) {
         const ax = x[i] - x[i - 1], az = z[i] - z[i - 1], bx = x[i + 1] - x[i], bz = z[i + 1] - z[i], la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
@@ -154,35 +168,35 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         lifts.push(ox + x[i] - tx * q, oz + z[i] - tz * q, y, ox + x[i] + tx * q, oz + z[i] + tz * q, y, (half * 2) / l);
       }
     }
-    if (!near || !drive || e.flags & (COVERED | AISLE)) continue;
+    if (!near || !drive || e.flags & (COVERED | AISLE) || (s[n - 1] < STUB && (e.ta || e.tb))) continue; // a stub in a junction has no kerbs
 
     // Pavements beside town roads, a kerb beside small streets, rails beside highways.
     for (const side of [-1, 1]) {
       const w = pavementWidth(e, side);
-      const dir = side < 0 ? left : right;
-      const off = (i, d) => [x[i] + dir[i * 2] * d, z[i] + dir[i * 2 + 1] * d];
+      const dir = side < 0 ? left : right, wide = (i) => half + extra(line, i, side);
+      const off = (i, d) => [x[i] + dir[i * 2] * (wide(i) + d), z[i] + dir[i * 2 + 1] * (wide(i) + d)]; // d: metres from the edge
       if (e.cls <= ROAD.trunk) {
-        rail(e, line, dir, half + 0.35, off);
+        rail(e, line, dir, 0.35, off);
         continue;
       }
       if (!w || (plain && w < 1)) continue;
       let last = -1, lax = 0, laz = 0, lbx = 0, lbz = 0;
       for (let i = 0; i < n; i++) {
-        const [mx, mz] = off(i, half + w * 0.6);
-        if (h[i] > 0.1 || blocked(mx, mz, h[i], e, 0.1)) {
+        const [mx, mz] = off(i, w * 0.6);
+        if (h[i] > 0.1 || blocked(mx, mz, h[i], e, 0.1, line)) {
           last = -1;
           continue;
         }
-        const [ax, az] = off(i, half - 0.02), [bx, bz] = off(i, half + w);
+        const [ax, az] = off(i, -0.02), [bx, bz] = off(i, w);
         const ya = ground(ax, az), yb = ground(bx, bz);
         const kind = (w > 1 ? SURFACE.pavement : SURFACE.kerb) << 8;
-        const nx = -dir[i * 2], nz = -dir[i * 2 + 1];
-        const v = put(ax, ya - 0.05, az, nx, 0.3, nz, 0, s[i], w, SURFACE.kerb << 8);
-        put(ax, ya + KERB, az, nx, 0.3, nz, 0.1, s[i], w, SURFACE.kerb << 8);
-        put(ax, ya + KERB, az, 0, 1, 0, 0, s[i], w, kind);
-        put(bx, yb + KERB, bz, 0, 1, 0, w, s[i], w, kind);
-        put(bx, yb + KERB, bz, -nx, 0.2, -nz, 0, s[i], w, SURFACE.kerb << 8);
-        put(bx, yb - 0.2, bz, -nx, 0.2, -nz, 0.1, s[i], w, SURFACE.kerb << 8);
+        const nx = -dir[i * 2], nz = -dir[i * 2 + 1], sa = along(i, side * wide(i)), sb = along(i, side * (wide(i) + w));
+        const v = put(ax, ya - 0.05, az, nx, 0.3, nz, 0, sa, w, SURFACE.kerb << 8);
+        put(ax, ya + KERB, az, nx, 0.3, nz, 0.1, sa, w, SURFACE.kerb << 8);
+        put(ax, ya + KERB, az, 0, 1, 0, 0, sa, w, kind);
+        put(bx, yb + KERB, bz, 0, 1, 0, w, sb, w, kind);
+        put(bx, yb + KERB, bz, -nx, 0.2, -nz, 0, sb, w, SURFACE.kerb << 8);
+        put(bx, yb - 0.2, bz, -nx, 0.2, -nz, 0.1, sb, w, SURFACE.kerb << 8);
         if (last >= 0) {
           for (const q of plain ? [0, 2] : [0, 2, 4]) { // the step up, the top, the step down behind it
             if (side > 0) mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
@@ -204,21 +218,79 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         let i = 1;
         while (i < n - 1 && s[i] < d) i++;
         const t = (d - s[i - 1]) / (s[i] - s[i - 1] || 1);
-        const dir = side < 0 ? left : right;
+        const dir = side < 0 ? left : right, l = s[i] - s[i - 1];
+        const [nx, nz] = lean[side < 0 ? i * 2 : i * 2 + 1] ? [(side * (z[i - 1] - z[i])) / l, (side * (x[i] - x[i - 1])) / l] : [dir[i * 2], dir[i * 2 + 1]]; // a slant does not turn them
         const px = x[i - 1] + (x[i] - x[i - 1]) * t, pz = z[i - 1] + (z[i] - z[i - 1]) * t;
         const lift = h[i - 1] + (h[i] - h[i - 1]) * t;
         const o = half + (lift > 0.5 ? 0.25 : 0.9);
-        const lx = px + dir[i * 2] * o, lz = pz + dir[i * 2 + 1] * o;
+        const lx = px + nx * o, lz = pz + nz * o;
         if (blocked(lx, lz, lift, e, 0.3) || under(lx, lz)) continue;
-        lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-dir[i * 2 + 1], -dir[i * 2]));
+        lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-nz, -nx));
       }
     }
   }
 
+  // Where a street gets narrow, the surface goes on out to its slanted edges. Dust and the line at the kerb follow them.
+  function beside(line, half, along, height, code) {
+    const { x, z, n, left, right } = line;
+    for (const [dir, side] of [[left, -1], [right, 1]]) for (let i = 1; i < n; i++) {
+      if (!extra(line, i, side) && !extra(line, i - 1, side)) continue;
+      const ring = [];
+      for (const [m, out] of side > 0 ? [[i - 1, 0], [i - 1, 1], [i, 1], [i, 0]] : [[i - 1, 1], [i - 1, 0], [i, 0], [i, 1]]) {
+        const d = extra(line, m, side), w = half + d * out, px = x[m] + dir[m * 2] * w, pz = z[m] + dir[m * 2 + 1] * w;
+        if (d || !out) ring.push(put(px, height(m, px, pz), pz, 0, 1, 0, side * (w - d), along(m, side * w), half, code));
+      }
+      for (let k = 2; k < ring.length; k++) mesh.tri(ring[0], ring[k - 1], ring[k]);
+    }
+  }
+
+  // The floor of a raised road: a straight piece from each point to the next, and what these leave open where it goes on in another piece.
+  function floors(line, half) {
+    const { x, z, h, n, left, right, joints } = line;
+    const y = (i) => ground(x[i], z[i]) + h[i], lay = (ax, az, ay, bx, bz, by, w) => lifts.push(ox + ax, oz + az, ay, ox + bx, oz + bz, by, w);
+    for (const [joint, i, m] of [[joints[0], 0, 1], [joints[1], n - 1, n - 2]]) { // on to the corner at the outside of the bend
+      const w = half + Math.max(extra(line, i, -1), extra(line, i, 1)), far = joint ? (joint.bend * w) / (Math.hypot(x[i] - x[m], z[i] - z[m]) || 1) : 0;
+      if (h[i] > 0.05 && joint?.bend * w > 0.1) lay(x[i], z[i], y(i), x[i] + (x[i] - x[m]) * far, z[i] + (z[i] - z[m]) * far, y(i), w);
+    }
+    for (let i = 1; i < n; i++) {
+      if (h[i] <= 0.05 && h[i - 1] <= 0.05) continue;
+      lay(x[i - 1], z[i - 1], y(i - 1), x[i], z[i], y(i), half);
+      for (const [dir, side] of [[left, -1], [right, 1]]) { // where it gets narrow: beside that, along the slanted edge
+        const [a, b] = extra(line, i, side) > extra(line, i - 1, side) ? [i, i - 1] : [i - 1, i], da = half + extra(line, a, side), db = half + extra(line, b, side);
+        if (da - half < 0.05) continue;
+        const ax = x[a] + dir[a * 2] * da, az = z[a] + dir[a * 2 + 1] * da, bx = x[b] + dir[b * 2] * db, bz = z[b] + dir[b * 2 + 1] * db, l = Math.hypot(bx - ax, bz - az);
+        const nx = (az - bz) / l, nz = (bx - ax) / l, deep = ((half - da) * (dir[a * 2] * nx + dir[a * 2 + 1] * nz)) / 2;
+        lay(ax + nx * deep, az + nz * deep, y(a), bx + nx * deep, bz + nz * deep, y(b), Math.abs(deep) + 0.02);
+      }
+    }
+  }
+
+  // Where a street turns back sharply, each of the two pieces draws its half of a round corner. way: where the street goes on
+  function round({ x, z, h, s, n }, end, way, half, height, code) {
+    const i = end ? n - 1 : 0, m = end ? n - 2 : 1, l = Math.hypot(x[i] - x[m], z[i] - z[m]);
+    if (h[i] > 0.02 || !l) return;
+    const dx = (x[i] - x[m]) / l, dz = (z[i] - z[m]) / l, side = dx * way[1] - dz * way[0] > 0 ? -1 : 1; // 1: the outside of the bend is on the right
+    const ax = -dz * side, az = dx * side, out = Math.hypot(dx - way[0], dz - way[1]), bx = (dx - way[0]) / out, bz = (dz - way[1]) / out;
+    const middle = put(x[i], height(i, x[i], z[i]), z[i], 0, 1, 0, 0, s[i], half, code), rim = [];
+    for (const [qx, qz] of [[ax, az], [ax + bx, az + bz], [bx, bz]]) {
+      const k = half / Math.hypot(qx, qz), rx = x[i] + qx * k, rz = z[i] + qz * k;
+      rim.push(put(rx, height(i, rx, rz), rz, 0, 1, 0, end ? side * half : -side * half, s[i] + (qx * dx + qz * dz) * (end ? k : -k), half, code));
+    }
+    for (const k of [0, 1]) mesh.tri(middle, rim[side > 0 ? k : k + 1], rim[side > 0 ? k + 1 : k]);
+  }
+
   // ---------- junctions ----------
 
+  // A stub ends in the middle of a junction, and with it the street behind it. The surface has to reach this end too. All the rest is made
+  // as if there was no stub.
   for (const arms of junctions.values()) {
-    if (arms.length < 2) continue;
+    const long = arms.filter((arm) => !arm.stub);
+    junction(long);
+    if (long.length < arms.length) junction(arms);
+  }
+
+  function junction(arms) {
+    if (arms.length < 2) return;
     let jx = 0, jz = 0;
     for (const a of arms) {
       jx += a.x;
@@ -233,14 +305,16 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const yAt = (px, pz) => (lift > 0.02 ? ground(jx, jz) + lift : ground(px, pz)) + 0.012;
     const code = SURFACE.junction << 8;
     const middle = put(jx, yAt(jx, jz), jz, 0, 1, 0, jx, jz, 0, code);
-    const ring = [];
+    let ring = [];
     for (const a of arms) {
       a.y = a.h > 0.02 ? ground(a.x, a.z) + a.h + 0.012 : null;
-      for (const p of [a.a, a.b]) ring.push(put(p[0], a.y ?? yAt(p[0], p[1]), p[1], 0, 1, 0, p[0], p[1], 0, code));
+      for (const [px, pz] of [a.a, a.b]) ring.push([px, pz, a.y ?? yAt(px, pz)]);
     }
+    if (arms.some((arm) => arm.stub)) ring = around(ring); // where two roads end at one spot, the angle does not tell which of them comes next
+    ring = ring.map(([px, pz, y]) => put(px, y, pz, 0, 1, 0, px, pz, 0, code));
     for (let i = 0; i < ring.length; i++) mesh.tri(middle, ring[(i + 1) % ring.length], ring[i]);
     if (lift > 0.06) bear(arms, jx, jz, lift, yAt);
-    if (lift > 0.4) continue;
+    if (lift > 0.4 || arms.some((arm) => arm.stub)) return;
     // Pavement around the corners.
     for (let i = 0; i < arms.length; i++) {
       const p = arms[i], q = arms[(i + 1) % arms.length];
@@ -299,8 +373,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
 
   // Gives a raised road extra points where such an opening begins and ends, and where the solid part ends.
   function split(e, line) {
-    const { x, z, h, s, n, left, right } = line, half = e.width / 2, reach = half + 0.3, out = [], solid = SOLID[e.cls > ROAD.service ? 1 : 0];
-    const copy = (i) => out.push([x[i], z[i], h[i], s[i], left[i * 2], left[i * 2 + 1], right[i * 2], right[i * 2 + 1]]);
+    const { x, z, h, s, n, left, right, lean, more } = line, half = e.width / 2, reach = half + 0.3, out = [], solid = SOLID[e.cls > ROAD.service ? 1 : 0];
+    const wider = (i, t) => [-1, 1].map((side) => extra(line, i, side) * (1 - t) + extra(line, Math.min(n - 1, i + 1), side) * t);
+    const copy = (i) => out.push([x[i], z[i], h[i], s[i], left[i * 2], left[i * 2 + 1], right[i * 2], right[i * 2 + 1], lean[i * 2], lean[i * 2 + 1], ...wider(i, 0)]);
     copy(0);
     for (let i = 1; i < n; i++) {
       const l = s[i] - s[i - 1], nx = (z[i] - z[i - 1]) / l, nz = -(x[i] - x[i - 1]) / l;
@@ -324,17 +399,19 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         cuts.push(a);
         before = now;
       }
-      for (const t of cuts.sort((p, q) => p - q)) if (t * l > 0.01 && (1 - t) * l > 0.01) out.push([...at(t), s[i - 1] + l * t, nx, nz, -nx, -nz]);
+      for (const t of cuts.sort((p, q) => p - q)) if (t * l > 0.01 && (1 - t) * l > 0.01) out.push([...at(t), s[i - 1] + l * t, nx, nz, -nx, -nz, 0, 0, ...wider(i - 1, t)]);
       copy(i);
     }
     if (out.length === n) return line;
     return {
       x: out.map((p) => p[0]), z: out.map((p) => p[1]), h: out.map((p) => p[2]), s: Float32Array.from(out, (p) => p[3]), n: out.length,
       left: Float32Array.from(out.flatMap((p) => [p[4], p[5]])), right: Float32Array.from(out.flatMap((p) => [p[6], p[7]])),
+      lean: Float32Array.from(out.flatMap((p) => [p[8], p[9]])), more: more && Float32Array.from(out.flatMap((p) => [p[10], p[11]])), joints: line.joints, corners: line.corners,
     };
   }
 
-  function raise(e, { x, z, h, s, n, left, right }, half, drive) {
+  function raise(e, line, half, drive) {
+    const { x, z, h, s, n, left, right } = line;
     const kind = drive ? 0 : 1, thick = THICK[kind], wall = RAIL[kind], solid = SOLID[kind];
     const code = SURFACE.concrete << 8;
     // The rail has an outside, a top and an inside. Without a top it is as thin as paper.
@@ -342,10 +419,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const faces = own ? [] : near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], wide = faces.length > 2 ? 0.3 : 0;
     for (const [dir, side] of [[left, -1], [right, 1]]) {
       const place = (i) => {
-        const g = ground(x[i], z[i]), y = g + h[i], nx = dir[i * 2], nz = dir[i * 2 + 1];
-        const ox1 = x[i] + nx * (half + 0.3), oz1 = z[i] + nz * (half + 0.3);
+        const g = ground(x[i], z[i]), y = g + h[i], nx = dir[i * 2], nz = dir[i * 2 + 1], reach = half + extra(line, i, side);
+        const ox1 = x[i] + nx * (reach + 0.3), oz1 = z[i] + nz * (reach + 0.3);
         const down = h[i] < solid ? Math.min(ground(ox1, oz1), g) - 0.4 : y - thick;
-        return { i, y, nx, nz, ox1, oz1, ix: x[i] + nx * half, iz: z[i] + nz * half, down, cars: near && drive && blocked(ox1, oz1, h[i], e, 0.2) };
+        return { i, y, nx, nz, ox1, oz1, ix: x[i] + nx * reach, iz: z[i] + nz * reach, down, cars: near && drive && blocked(ox1, oz1, h[i], e, 0.2, line) };
       };
       // The edge at a point, with a rail or without. Returns the first of its corners.
       const edge = (p, open) => {
@@ -385,7 +462,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       }
     }
     if (own) return;
-    if (e.roofed) canopy(e, { x, z, h, s, n, left, right }, half);
+    if (e.roofed) canopy(e, line, half);
     // The underside.
     let prev = -1;
     const w = half + wide;
@@ -395,9 +472,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         prev = -1;
         continue;
       }
-      const y = ground(x[i], z[i]) + h[i] - thick;
-      const v = put(x[i] + left[i * 2] * w, y, z[i] + left[i * 2 + 1] * w, 0, -1, 0, -w, s[i], w, code);
-      put(x[i] + right[i * 2] * w, y, z[i] + right[i * 2 + 1] * w, 0, -1, 0, w, s[i], w, code);
+      const y = ground(x[i], z[i]) + h[i] - thick, a = w + extra(line, i, -1), b = w + extra(line, i, 1);
+      const v = put(x[i] + left[i * 2] * a, y, z[i] + left[i * 2 + 1] * a, 0, -1, 0, -a, s[i], w, code);
+      put(x[i] + right[i * 2] * b, y, z[i] + right[i * 2 + 1] * b, 0, -1, 0, b, s[i], w, code);
       if (prev >= 0) mesh.quad(prev + 1, prev, v, v + 1);
       prev = v;
     }
@@ -464,11 +541,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
   }
 
-  function rail(e, { h, s, n }, dir, d, off) {
+  function rail(e, line, dir, d, off) {
+    const { h, s, n } = line;
     let last = -1;
     for (let i = 0; i < n; i++) {
       const [px, pz] = off(i, d);
-      if (h[i] > 0.1 || blocked(px, pz, h[i], e, 0.6)) {
+      if (h[i] > 0.1 || blocked(px, pz, h[i], e, 0.6, line)) {
         last = -1;
         continue;
       }
@@ -597,7 +675,7 @@ function thin(e, near) {
 export function pavementWidth(e, side) {
   if (e.cls <= ROAD.trunk || e.cls > ROAD.street || e.flags & (LINK | COVERED)) return 0;
   if (e.cls === ROAD.street) return 0.35;
-  return e.flags & ONEWAY && side > 0 ? 0.45 : 2.4;
+  return e.flags & ONEWAY && side > 0 ? 0.45 : PAVEMENT;
 }
 
 // How wide the strip of grass on each side of a road is. Roads in town, on bridges and with a roof have none.
@@ -621,53 +699,111 @@ export function bendsOf(ax, az, bx, bz, from, to, out) {
   return out;
 }
 
+// Of some places [x, z, …], those on the outline around them all, in the order in which a junction has its corners.
+function around(places) {
+  const sorted = [...places].sort((p, q) => p[0] - q[0] || p[1] - q[1]), out = [];
+  for (const half of [sorted, [...sorted].reverse()]) {
+    const from = out.length;
+    for (const p of half) {
+      while (out.length > from + 1) {
+        const [a, b] = out.slice(-2);
+        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
+        out.pop();
+      }
+      out.push(p);
+    }
+    out.pop(); // the other half begins with it
+  }
+  return out;
+}
+
+// Is another piece one of those that go on from an end of a line, and is a place close to that end on this side of the slant between them?
+// Not where its corner sticks out beside the line.
+function goesOn({ x, z, n, left, right, joints, corners }, other, px, pz) {
+  for (const end of [0, 1]) {
+    if (!joints[end]?.mates.includes(other)) continue;
+    const i = end ? n - 1 : 0, dx = px - x[i], dz = pz - z[i], side = dx * left[i * 2] + dz * left[i * 2 + 1] > 0 ? 0 : 1, dir = side ? right : left;
+    if (corners[end * 2 + side]) continue;
+    if ((dz * dir[i * 2] - dx * dir[i * 2 + 1]) * (end === side ? -1 : 1) < 0.05 && Math.hypot(dx, dz) < other.width / 2 + 3) return true;
+  }
+  return false;
+}
+
+// How many metres further out than half its width the edge of a line is at a point, on the side -1 left or 1 right: see `more` in trace().
+const extra = ({ more }, i, side) => (more ? more[side < 0 ? i * 2 : i * 2 + 1] : 0);
+
 // Follows a road and returns its points with extra ones where the ground changes slope,
-// its length so far, and the sideways direction at every point.
-function trace(e, ground) {
-  const px = [], pz = [], ph = [];
+// its length so far, and the sideways direction at every point. ends: how the street goes on from it, see joints.js.
+// Also returns
+//   joints: only those where this piece ends at a slant
+//   lean: for every point two numbers, for its left and its right half: how much further along the road a line across it gets there for each
+//     metre to the right. In a bend within the piece there is no such number, and it is 0.
+//   more: null, or where the piece before or after it is wider, for every point how many metres its left and its right edge are further out
+//     than half its own width
+//   corners: at the start left and right, at the end left and right: does its corner stick out beside the other piece? It does at the inside
+//     of a bend where both end square, `tight` in joints.js, and where it does not get as wide as the other one, because it is too short or
+//     another road lies there. taken(line, x, z, height) tells whether a place is on such a road.
+function trace(e, ground, ends, taken) {
+  const px = [], pz = [], ph = [], crease = [];
+  const add = (x, z, h, only) => {
+    px.push(x);
+    pz.push(z);
+    ph.push(h);
+    crease.push(only); // is it no point of the map?
+  };
   let total = 0;
   for (let i = 1; i < e.n; i++) total += Math.hypot(e.pts[i * 2] - e.pts[i * 2 - 2], e.pts[i * 2 + 1] - e.pts[i * 2 - 1]);
-  if (total < 0.3) return null;
   let ta = e.ta, tb = e.tb;
-  if (ta + tb > 0 && ta + tb > total - 0.6) {
-    const k = Math.max(0, total - 0.6) / (ta + tb);
+  if (ta + tb > 0 && ta + tb > total - LEAST) {
+    const k = Math.max(0, total - LEAST) / (ta + tb);
     ta *= k;
     tb *= k;
   }
+  const joints = ends.map((joint) => (joint?.sharp ? null : joint)), stub = total < STUB;
+  const back = joints[0]?.way.map((v) => -v), on = joints[1]?.way; // how the street comes to the start of this piece, and goes on from its end
+  const wider = joints.map((joint) => (joint ? Math.max(0, (joint.mates[0].width - e.width) / 2) : 0));
+  const tapers = wider.map((d) => Math.min(d * TAPER, NARROWS, (total - ta - tb) * 0.45)), steep = tapers.map((l, end) => l < wider[end] * STEEP);
+  const narrow = [tapers[0], total - tapers[1]].filter((_, end) => wider[end] && !steep[end]); // so far along the road it has its own width
+  if (stub) {
+    if (!back && !on) return null;
+    for (const i of [0, e.n - 1]) add(e.pts[i * 2], e.pts[i * 2 + 1], e.lift ? e.lift[i] : 0, false);
+  }
   let run = 0;
-  for (let i = 1; i < e.n; i++) {
+  for (let i = 1; i < e.n && !stub; i++) {
     const k = i * 2;
     const ax = e.pts[k - 2], az = e.pts[k - 1], bx = e.pts[k], bz = e.pts[k + 1];
     const ha = e.lift ? e.lift[i - 1] : 0, hb = e.lift ? e.lift[i] : 0;
     const l = Math.hypot(bx - ax, bz - az);
     if (l < 0.02) continue;
     const from = Math.max(0, (ta - run) / l), to = Math.min(1, (total - tb - run) / l);
+    const cuts = [from, to];
+    for (const d of narrow) if ((d - run) / l > from && (d - run) / l < to) cuts.push((d - run) / l);
     run += l;
     if (from >= 1 || to <= 0) continue;
-    const cuts = [from, to];
-    if (ha < 0.02 || hb < 0.02 || l > 20) bendsOf(ax, az, bx, bz, from, to, cuts).sort((a, b) => a - b);
-    for (const t of cuts) {
+    if (ha < 0.02 || hb < 0.02 || l > 20) bendsOf(ax, az, bx, bz, from, to, cuts);
+    for (const t of cuts.sort((a, b) => a - b)) {
       const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
       const m = px.length;
-      if (m && Math.hypot(px[m - 1] - x, pz[m - 1] - z) < 0.05) continue;
-      px.push(x);
-      pz.push(z);
-      ph.push(ha + (hb - ha) * t);
+      if (m && Math.hypot(px[m - 1] - x, pz[m - 1] - z) < 0.05) {
+        if (t < to || !crease[m - 1]) continue;
+        for (const list of [px, pz, ph, crease]) list.pop(); // the point of the map counts more than a crease of the ground beside it
+      }
+      add(x, z, ha + (hb - ha) * t, t > from && t < to);
     }
   }
   const n = px.length;
   if (n < 2) return null;
-  const s = new Float32Array(n);
-  const left = new Float32Array(n * 2), right = new Float32Array(n * 2);
+  const s = new Float32Array(n), more = narrow.length ? new Float32Array(n * 2) : null, corners = [false, false, false, false];
+  const left = new Float32Array(n * 2), right = new Float32Array(n * 2), lean = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
     if (i) s[i] = s[i - 1] + Math.hypot(px[i] - px[i - 1], pz[i] - pz[i - 1]);
     const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
     let d1x = px[i] - px[a], d1z = pz[i] - pz[a], d2x = px[b] - px[i], d2z = pz[b] - pz[i];
-    const l1 = Math.hypot(d1x, d1z), l2 = Math.hypot(d2x, d2z);
-    if (!l1) [d1x, d1z] = [d2x / l2, d2z / l2];
-    else [d1x, d1z] = [d1x / l1, d1z / l1];
-    if (!l2) [d2x, d2z] = [d1x, d1z];
-    else [d2x, d2z] = [d2x / l2, d2z / l2];
+    const l1 = stub ? 0 : Math.hypot(d1x, d1z), l2 = stub ? 0 : Math.hypot(d2x, d2z);
+    if (l1) [d1x, d1z] = [d1x / l1, d1z / l1];
+    if (l2) [d2x, d2z] = [d2x / l2, d2z / l2];
+    if (!l1) [d1x, d1z] = back ?? (l2 ? [d2x, d2z] : on);
+    if (!l2) [d2x, d2z] = on ?? [d1x, d1z];
     let mx = d1x + d2x, mz = d1z + d2z;
     const ml = Math.hypot(mx, mz) || 1;
     mx /= ml;
@@ -677,9 +813,35 @@ function trace(e, ground) {
     left[i * 2 + 1] = -mx * stretch;
     right[i * 2] = -mz * stretch;
     right[i * 2 + 1] = mx * stretch;
+    const joint = stub ? null : i === 0 ? joints[0] : i === n - 1 ? joints[1] : null;
+    if (!joint) continue;
+    const [ox, oz] = i ? [d1x, d1z] : [d2x, d2z]; // its own direction
+    lean[i * 2] = lean[i * 2 + 1] = (mx * oz - mz * ox) * stretch;
+    if (!joint.tight) continue;
+    const inside = d1x * d2z - d1z * d2x > 0 ? 1 : 0; // 0 left, 1 right
+    if (inside) right.set([-oz, ox], i * 2);
+    else left.set([oz, -ox], i * 2);
+    lean[i * 2 + inside] = 0;
+    corners[(i ? 2 : 0) + inside] = true;
   }
+  const line = { x: px, z: pz, h: ph, s, n, left, right, lean, more, joints, corners };
+  // A crease of the ground close to a slanted end gets the same slant. If it went straight across there, the edge at the inside of the bend
+  // would run back from it to the end.
+  joints.forEach((joint, end) => {
+    const own = end ? n - 1 : 0, step = end ? -1 : 1;
+    for (let i = own + step, k = own; joint && crease[i] && Math.abs(s[i] - s[k]) < joint.bend * (e.width / 2 + wider[end] + PAVEMENT); k = i, i += step) {
+      for (const list of [left, right, lean]) list.copyWithin(i * 2, own * 2, own * 2 + 2);
+    }
+    if (wider[end]) for (const [k, dir] of [left, right].entries()) {
+      const at = (i) => wider[end] * (1 - Math.abs(s[i] - s[own]) / tapers[end]), edge = (i, q) => (q ? pz : px)[i] + dir[i * 2 + q] * (e.width / 2 + Math.max(0, at(i)));
+      let busy = steep[end], i = own;
+      for (; !busy && at(i) > 0.01; i += step) busy = !!taken?.(line, (edge(i, 0) + edge(i + step, 0)) / 2, (edge(i, 1) + edge(i + step, 1)) / 2, (ph[i] + ph[i + step]) / 2);
+      if (!busy) for (i = own; at(i) > 0.01; i += step) more[i * 2 + k] = at(i);
+      corners[end * 2 + k] ||= busy;
+    }
+  });
   void ground;
-  return { x: px, z: pz, h: ph, s, n, left, right };
+  return line;
 }
 
 // The network of roads for traffic, or of footpaths for people, in world positions.
