@@ -3,6 +3,8 @@
 The map divides a street into pieces, and every piece ended square. Where two of them met at an angle, a wedge stayed open at the outside of the bend, and the grass showed
 through it. Now the two pieces share their corners, everywhere in the city. The map files are the same as before: it is done when a tile is built.
 
+This is the first of the two faults of [job 16](../NEXT.md#16-faults-in-the-streets-of-the-whole-city). The second one, feet that stand in the ground, is still open.
+
 ## What it brought
 
 Counted in the finished shapes of the whole map, 2,835 tiles, with 97,207 places where one piece goes on as the next. 34,799 of them have a turn of more than 3°.
@@ -31,6 +33,7 @@ It costs little: 1 % more triangles in the tiles around the traveller, and 5 to 
 - **Pieces of 0 to 30 cm** lie at many borders of tiles. They have no direction of their own (`STUB`), so they take it from their neighbours. If one ends in a junction, the surface of the junction
   reaches it. Before, a strip of grass went across the whole street there, for example at Bukit Bintang (0, 1210). Several roads can end at one spot in such a junction, so its surface is the outline around
   all their corners (`around()`), and not their corners by the angle as in other junctions.
+- **Jalan Panggong** had its pieces in one line before, by hand (`roads` of `SITES`). That stays, and both work together. At its south end, where 9.6 m meet 6.4 m, the road gets narrow without a step now.
 - **`floors()`** makes the floor for walking as large as the raised road looks.
 - **`src/world/plants.js`**: no tree and no grass in these corners. Trees could also stand in the middle of a street where two pieces met, because the plan for the trees had half free squares there.
   All other trees are where they were, and so are the lamps: of 87,153 within 6 km three moved, by 5 to 68 cm.
