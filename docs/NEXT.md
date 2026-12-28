@@ -11,6 +11,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone, [issue 50](https://github.com/umunero/klang-valley-3d/issues/50) |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
 | [4a. Less work for weak phones](#4a-less-work-for-weak-phones) | a computer that does nothing else meanwhile | heavy | built, open: issues [28](https://github.com/umunero/klang-valley-3d/issues/28) and [29](https://github.com/umunero/klang-valley-3d/issues/29) |
+| [4b. The page chooses the picture quality by what it sees](#4b-the-page-chooses-the-picture-quality-by-what-it-sees) | nothing special; then a check on an iPhone and on the Surface | medium | being built since 28 December 2026 |
 | [5. Put it online](#5-put-it-online) | a phone | light | it is online since 27 December 2026; open: a look at it on a real phone |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | 5 of 20 places are built, 15 are open |
@@ -318,6 +319,33 @@ same where there is little to draw. The pictures are the same, dot by dot. The o
 The rest came with pull request 54: all trains send their numbers in one go, and the body of the traveller rests while nobody sees it.
 
 **What is open:** the long test, with a new number for `toil` in `src/core/settings.js` ([issue 28](https://github.com/umunero/klang-valley-3d/issues/28)). Real weak phones are job 1.
+
+### 4b. The page chooses the picture quality by what it sees
+
+The owner on 28 December 2026: "Improve it tonight", "write it into issue.md or improvement md or somewhere".
+
+**What is wrong.** "Automatic" goes by a test of the graphics chip that takes 0.08 s at the first visit. Two results of **Check this device** from 28 December 2026 show that the test can be
+far off, in both directions, and that the page does not correct it later:
+
+| Device | Test of the chip | "Automatic" takes | What really happened |
+| --- | --- | --- | --- |
+| iPhone, window of 393 × 671 at 3 | 0.25, the lowest number that it can give | low: no shadows of the sun, fewer trees | 60 pictures a second with the sharpest picture that a phone gets (1.70 dots for one dot of the page). It has room for more |
+| Surface Pro 7+, window of 1368 × 777 at 2 | 1 | medium | 58 to 60 pictures a second, but at the end with the least sharp picture there is (0.58). The page had reckoned with 0.8 |
+
+- **The iPhone never gets a better level.** Safari does not tell how long the chip needs for a picture. There `remember()` in `src/city.js` asks the same wrong test again.
+- **The Surface never gets a simpler one.** A lower level comes only when pictures are late for half a minute. That the picture is as blurry as it can be does not count.
+- **A new level starts with the wrong test, too.** With 0.25 the iPhone would begin "medium" with 30 pictures a second (`firstStep()` in `src/core/looks.js`).
+
+**How it should choose:** by what it sees while somebody plays, for the next visit.
+
+1. **Room for more:** if the page keeps up for two minutes with the sharpest picture, the next visit tries the next better level. Where the browser does not tell the time of the chip, the try itself is the test.
+2. **Only with the least sharp picture:** if that lasts for two minutes and the simpler level would be clearly sharper, the next visit takes the simpler one.
+3. **The start on another level** goes by what this device could do on the level before, not by the test of the chip.
+4. **No back and forth.** A level that did not work out is not tried again for some days, and every time it waits longer. A level that made the page crash is not tried soon either.
+5. **What somebody chose by hand stays.** And weak devices must not get worse.
+6. **The result of the check tells more:** how sharp the picture was at every place, and what the next visit will take.
+
+**Done when** made-up devices in the tests end on the right level and stay there, an iPhone comes to "medium" by itself, and the Surface shows the nicer one of its two pictures.
 
 ## 5. Put it online
 
