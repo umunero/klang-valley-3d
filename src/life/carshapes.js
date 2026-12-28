@@ -1155,6 +1155,7 @@ const bowOf = ({ bow }, x) => (bow instanceof Function ? bow(x) : bow);
 //   rows: the places along the middle where bonnet, windscreen, roof and rear window begin or end.
 //   opens: what moves in the shape for moving cars, see carparts.js. bonnet, lid (tailgate or boot lid): rows of the ribbon from the hinge to the free edge, each with the
 //   last column that belongs to it from there on (3: the flat part, 6: to the side of the car). hatch: the lid opens into the cabin. small: there is only a small lid in front that opens so far, with two bottles below it, because the engine is under the seats. side: it turns around its right edge.
+//   A row of the lid with true behind its column: from there to the next row the edge runs slantwise out to that column.
 //   With a bed, see bedOf(), the lid is a tailgate that folds down, and its rows are told from below.
 //   vault: the windscreen is not flat from below to above but follows the rows of the ribbon in between.
 //   calm: in the middle distance the light on the sides follows the body, not the few big pieces, which would look like dents.
@@ -4097,7 +4098,7 @@ const RUSA = {
     [[-0.882, 0.29, 1], [-0.885, 0.39, 0], [-0.905, 0.47, 1], [-0.95, 0.55, 0], [-1.02, 0.61, 1], [-1.12, 0.647, 0], [-1.235, 0.657, 1], [-1.34, 0.64, 0], [-1.42, 0.595, 1], [-1.47, 0.55, 1]],
   ],
   joints: [[[1.45, 0.56, 0]], [[-1.6, 0.55, 0]]],
-  opens: { bonnet: [[1.705, 3], [1.778]], lid: [[-1.54, 3], [-1.875]], hatch: true, small: 1.35 },
+  opens: { bonnet: [[1.705, 3], [1.742, 4, true], [1.778]], lid: [[-1.54, 3], [-1.875]], hatch: true, small: 1.35 },
   windows: [
     [[1.2, 1.175, 2], [1.2, 1.325, 1], [1.1, 1.4, 0], [1.0, 1.466, 1], [0.9, 1.53, 0], [0.8, 1.583, 1], [0.7, 1.618, 0], [0.6, 1.638, 1], [0.42, 1.65, 2], [0.42, 1.175, 2]],
     [[0.2, 1.176, 2], [0.2, 1.655, 2], [-0.2, 1.665, 0], [-0.58, 1.668, 2], [-0.58, 1.177, 2]],

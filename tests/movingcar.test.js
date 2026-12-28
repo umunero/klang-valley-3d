@@ -27,6 +27,51 @@ test('the real cars have moving parts, the others do not', () => {
   assert.ok(!canMove('hatch') && !canMove('bus') && !canMove('nothing'));
 });
 
+// Nothing else loads the file that puts them into the world, so without this nobody notices when it lost something that it needs.
+test('the file that puts a moving car into the world can be loaded', async () => {
+  const { MovingCar } = await import('../src/life/movingcar.js');
+  assert.equal(typeof MovingCar, 'function');
+});
+
+// What is only made for open doors and lids has to stay inside while all is shut: looked at from all sides, both versions are equally far away.
+test('a shut car with moving parts has the same body as the one without', () => {
+  const step = 0.03, reach = 40, wrong = new Set();
+  for (const id of IDS) {
+    const still = carShape({ id, lod: 0 }), bones = bonesOf(shapes[id].joints, restPose());
+    // axis: along which one looks, side: from which end. Gives the nearest place of the car on a grid.
+    const seen = (corners, axis, side) => {
+      const [u, v] = [0, 1, 2].filter((k) => k !== axis), grid = new Map();
+      for (let i = 0; i < corners.length; i += 3) {
+        const [a, b, c] = corners.slice(i, i + 3), size = (b[u] - a[u]) * (c[v] - a[v]) - (b[v] - a[v]) * (c[u] - a[u]);
+        if (Math.abs(size) < 1e-9) continue;
+        const from = (k) => Math.ceil(Math.min(a[k], b[k], c[k]) / step - 0.5), to = (k) => Math.floor(Math.max(a[k], b[k], c[k]) / step - 0.5);
+        for (let m = from(u); m <= to(u); m++) for (let n = from(v); n <= to(v); n++) {
+          const x = (m + 0.5) * step, y = (n + 0.5) * step;
+          const s = ((x - a[u]) * (c[v] - a[v]) - (y - a[v]) * (c[u] - a[u])) / size, t = ((b[u] - a[u]) * (y - a[v]) - (b[v] - a[v]) * (x - a[u])) / size;
+          if (s < 0 || t < 0 || s + t > 1) continue;
+          const key = m * 1000 + n, far = side * (a[axis] + s * (b[axis] - a[axis]) + t * (c[axis] - a[axis]));
+          if (far > (grid.get(key) ?? -reach)) grid.set(key, far);
+        }
+      }
+      return grid;
+    };
+    const all = (shape, at) => ['solid', 'glass'].flatMap((layer) => [...shape[layer].idx].map((i) => at(shape[layer], i)));
+    const [now, before] = [all(shapes[id], (layer, i) => moved(bones, boneOf(layer, i), place(layer, i))), all(still, place)];
+    for (const [axis, side, what] of [[0, 1, 'front'], [0, -1, 'back'], [2, 1, 'right'], [2, -1, 'left'], [1, 1, 'above']]) {
+      const [a, b] = [seen(now, axis, side), seen(before, axis, side)];
+      for (const [key, far] of a) {
+        const m = Math.round(key / 1000), p = (m + 0.5) * step, q = (key - m * 1000 + 0.5) * step;
+        // Through a wheel arch one looks past the wheel at the wall of the engine bay
+        if (axis === 2 && shapes[id].joints.axles.some((x) => Math.hypot(p - x, q - shapes[id].joints.radius) < shapes[id].joints.radius + 0.12)) continue;
+        // Where the body turns away from the eye the next place on the grid may be much nearer
+        const out = far - Math.max(...[-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => b.get(key + i * 1000 + j) ?? -reach)));
+        if (out > 0.008) wrong.add(`${id}, ${what}: ${p.toFixed(2)} ${q.toFixed(2)}, ${out.toFixed(3)} m`);
+      }
+    }
+  }
+  assert.deepEqual([...wrong], []);
+});
+
 test('a moving car stays light, and every part has something to show', () => {
   for (const id of IDS) {
     const { solid, glass } = shapes[id], n = (solid.idx.length + glass.idx.length) / 3;

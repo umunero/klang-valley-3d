@@ -79,8 +79,8 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
   if (lid.side) turn(out, BONE.lid * 16, lid.x, 0, lid.z, 0, 1, 0, lid.max * pose.lid);
   else turn(out, BONE.lid * 16, lid.x, lid.y, 0, 0, 0, 1, -lid.max * pose.lid);
   // The rod stands up when the bonnet is nearly open. Before that it lies across the car.
-  const { foot, up } = joints.prop, t = Math.max(0, Math.min(1, (pose.bonnet - 0.55) / 0.45)), p = BONE.prop * 16;
-  turn(out, p, foot[0], foot[1], foot[2], 0, 1, 0, -(1 - t) * Math.PI / 2);
+  const { foot, up, lie } = joints.prop, t = Math.max(0, Math.min(1, (pose.bonnet - 0.55) / 0.45)), p = BONE.prop * 16;
+  turn(out, p, foot[0], foot[1], foot[2], 0, 1, 0, -(1 - t) * lie);
   turn(out, p, foot[0], foot[1], foot[2], 0, 0, 1, up * t);
   for (let i = 0; i < 2; i++) {
     const [x, y, z] = joints.wipers[i], [ax, ay] = joints.screen;

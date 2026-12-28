@@ -110,14 +110,16 @@ function doorways(spec, { on, rim, row }) {
 
 // The bonnet or the lid behind: its pieces of the ribbon, and its outline on the right side from the middle of the hinge to the middle of the free edge.
 function cover(list, { rows, row }) {
-  const steps = list.map(([x, col]) => [row(x), col]), [first, end] = [steps[0][0], steps.at(-1)[0]], way = first < end ? 1 : -1, cells = [], wide = (r) => {
+  const steps = list.map(([x, col, slant]) => [row(x), col, slant]), [first, end] = [steps[0][0], steps.at(-1)[0]], way = first < end ? 1 : -1, cells = [], wide = (r) => {
     let col = steps[0][1];
     for (const [k, c] of steps) if (c !== undefined && (r - k) * way > 0) col = c;
     return col;
   };
   for (let r = first; r !== end; r += way) {
     const [a, b] = way > 0 ? [r, r + 1] : [r - 1, r];
-    for (let c = 1; c <= wide(r + way); c++) cells.push([rows[a][c - 1], rows[b][c - 1], rows[b][c], rows[a][c]]);
+    // slant: where it gets wider its edge runs slantwise over the last piece, and what lies outside of that stays with the body.
+    const last = wide(r + way), slant = steps.some(([k, , s]) => s && k === r);
+    for (let c = 1; c <= last; c++) cells.push(slant && c === last ? [rows[r][c - 1], rows[r + way][c - 1], rows[r + way][c], rows[r][c - 1]] : [rows[a][c - 1], rows[b][c - 1], rows[b][c], rows[a][c]]);
   }
   const edge = rows[first].slice(0, steps[0][1] + 1);
   for (let r = first; r !== end; r += way) {
@@ -348,7 +350,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
     const { edge } = [bonnet, lid][k];
     homes.base.forEach((f, i) => {
       if (homes.list[i] !== bone || f.mat === GLASS || (k && f.pts.every(spec.lined))) return;
-      out.part(bone).look(mat, f.pts.map((p) => add(p, inwards(p), 0.016)), unit(spread(f.pts)).map((v) => -v));
+      out.part(bone).look(mat, f.pts.map((p) => add(add(p, inwards(p), 0.016), [0, k ? 0 : -0.008, 0])), unit(spread(f.pts)).map((v) => -v)); // the felt a little lower, or it comes through at a sharp nose
     });
     for (let i = 1; i < edge.length; i++) {
       const [a, b] = [edge[i - 1], edge[i]], [c, d] = [b, a].map((p) => add(p, inwards(p), 0.016));
@@ -386,9 +388,10 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
     both(BONE.body, PAINT, [low(a), low(b), near(b), near(a)], [0, 1, 0]);
     both(BONE.body, BLACK, [near(a), near(b), down(b), down(a)], to);
   }
-  // The same wall seen from the cabin
-  const [mid, far] = [bay[0][0], Math.min(...bay.map((p) => p[0])) - 0.004], w = Math.min(0.7, wall(far));
-  both(BONE.body, INSIDE, [[mid, ways.ground, 0], [far, ways.ground, w], [far, belt(0.6), w], [mid, belt(0.6), 0]], [-1, 0, 0]);
+  // The same wall seen from the cabin, above no wider than the bonnet
+  const corner = bay.reduce((a, p) => (p[0] < a[0] ? p : a));
+  const [mid, far] = [bay[0][0], Math.min(...bay.map((p) => p[0])) - 0.004], w = Math.min(0.7, wall(far)), top = Math.min(belt(0.6), ...bay.slice(0, 4).map((p) => p[1])); // never higher than the hinge of the bonnet, or it stands out of the body
+  both(BONE.body, INSIDE, [[mid, ways.ground, 0], [far, ways.ground, w], [far, top, Math.min(w, corner[2])], [mid, top, 0]], [-1, 0, 0]);
   const xs = bay.map((p) => p[0]), bayAt = [Math.min(...xs), Math.max(...xs)];
   for (const s of [0, 1]) out.part(BONE.body).look(BLACK, [[bayAt[0], floor, 0], [bayAt[1], floor, 0], [bayAt[1], floor, s ? -0.42 : 0.42], [bayAt[0], floor, s ? -0.42 : 0.42]], [0, 1, 0]);
 
@@ -548,7 +551,9 @@ function bottlesOf({ out, joints, bonnet }) {
 function propOf({ out, joints, bonnet }, foot) {
   const { x, y, max } = joints.bonnet, reach = mix(x, foot[0], 0.62), hit = [reach - x, onLid(bonnet, reach, foot[2]) - 0.022 - y], c = Math.cos(max), s = Math.sin(max);
   const up = [x + hit[0] * c - hit[1] * s, y + hit[0] * s + hit[1] * c, foot[2]], length = Math.hypot(...sub(up, foot));
-  joints.prop = { foot, up: Math.atan2(up[1] - foot[1], up[0] - foot[0]) };
+  // Shut it lies across the car, and when it is too long for that, slantwise to the back. Else it would come out through the lamp.
+  const room = 2 * Math.abs(foot[2]);
+  joints.prop = { foot, up: Math.atan2(up[1] - foot[1], up[0] - foot[0]), lie: length > room ? Math.PI - Math.asin(room / length) : Math.PI / 2 };
   // It is drawn standing, forward is its own x
   out.part(BONE.prop).tube(CHROME, foot, add(foot, [length, 0, 0]), 0.0045, 0.0045, 6);
 }
