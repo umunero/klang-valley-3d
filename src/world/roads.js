@@ -15,6 +15,7 @@ const THICK = [1.1, 0.45], RAIL = [0.85, 1.05];
 export const SOLID = THICK.map((thick) => thick + 2);
 const GRID = 62.5; // size of the ground triangles
 const UNDER = 0.3; // metres that a road goes on below a junction, which lies a little higher: or one would look under its edge and see a thin line of grass
+const BEND = 0.01; // metres that a pavement may be off the ground between two of its points: fewer triangles
 
 // detail 2: everything, 1 and 0: only raised roads, as they look from far away. plain: for weak devices,
 // with fewer points and without the smallest kerbs. The triangles of everything that stands up come first, `high` numbers of
@@ -312,6 +313,20 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const after = to === way.n - 1 && e.tb > 0 && passes(here, e.b);
         if (after) for (let d = 3; d < e.tb + 3; d += 3) add(edgeAt(to, Math.min(d, e.tb), after));
       };
+      // The places that a pavement needs. As high as a kerb, it may leave out what the ground does by less than BEND.
+      const even = (part, w) => {
+        const up = part.map((i) => [half, half + w].map((d) => ground(...off(i, d)))), at = part.map((i) => mid(way.s, i));
+        let from = 0;
+        return part.filter((_, k) => {
+          let straight = k > 0 && k < part.length - 1; // from the last one that stays to the next one?
+          for (let q = from + 1; straight && q <= k; q++) {
+            const t = (at[q] - at[from]) / (at[k + 1] - at[from]);
+            straight = way.fold[part[q]] && up[q].every((y, j) => Math.abs(up[from][j] + (up[k + 1][j] - up[from][j]) * t - y) < BEND);
+          }
+          if (!straight) from = k;
+          return !straight;
+        });
+      };
       // In a bend the edge reaches further out. If that is on a third road, it ends square instead.
       for (const k of [0, 1]) {
         const i = k ? n - 1 : 0, l = s[i || 1] - s[i ? i - 1 : 0] || 1;
@@ -333,7 +348,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         if (part.taken) fill(part);
         if (part.taken || (plain && w < 1)) continue;
         let last = -1, lax = 0, laz = 0, lbx = 0, lbz = 0;
-        for (const i of part) {
+        for (const i of even(part, w)) {
           const [ax, az] = off(i, half - 0.02), [bx, bz] = off(i, half + w);
           const ya = ground(ax, az), yb = ground(bx, bz);
           const nx = -mid(way.dir, i, 2), nz = -mid(way.dir, i, 2, 1), d = mid(way.s, i);
@@ -847,7 +862,7 @@ function thin(e, near) {
 
 // The points of a line as trace() gives them, for a strip beside it: `off` metres away in the direction dir the ground has its folds at other places.
 function shifted({ x, z, h, s, n, fold }, dir, off) {
-  const out = { x: [], z: [], h: [], s: [], dir: [], n: 0 };
+  const out = { x: [], z: [], h: [], s: [], dir: [], fold: [], n: 0 };
   const add = (i, j, t) => {
     const mix = (list, a, b) => list[a] + (list[b] - list[a]) * t;
     out.x.push(mix(x, i, j));
@@ -855,6 +870,7 @@ function shifted({ x, z, h, s, n, fold }, dir, off) {
     out.h.push(mix(h, i, j));
     out.s.push(mix(s, i, j));
     out.dir.push(mix(dir, i * 2, j * 2), mix(dir, i * 2 + 1, j * 2 + 1));
+    out.fold.push(t > 0);
     out.n++;
   };
   let last = 0;
