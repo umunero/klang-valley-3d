@@ -75,3 +75,13 @@ test('a slow network does not hold up a jump for longer than it may', async () =
   s.all.late.update(s.x, s.z);
   assert.ok(s.own?.file.id !== 'late', 'too late for this visit');
 });
+
+test('who goes down before the file of a station is there comes to its platform', async () => {
+  const { by, stations } = await import('./place.js'), { play } = await import('./walker.js');
+  for (const code of ['KG15', 'KG16', 'KG17', 'KG22']) {
+    const s = stations.list[by(code).id], [e] = s.exits, game = play({ x: e.x, y: e.y - 3, z: e.z });
+    assert.ok(s.passage && !s.own?.file.hall, `${code} has a way on foot, but its hall is not there yet`);
+    await game.travel.goDown(s, 0);
+    assert.ok(game.travel.room === s && s.lifts.some((l) => Math.abs(s.st.y + l.y - game.player.y) < 0.1), `${code}: ${(game.player.y - s.st.y).toFixed(1)} m above the rails`);
+  }
+});

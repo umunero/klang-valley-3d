@@ -187,7 +187,8 @@ export class Travel {
     if (s.st.stacked) level = await this.whichTrain(s);
     game.busy = false;
     if (level < 0) return this.goUp(s, 0);
-    return game.fade(() => (s.passage ? this.enterHall(s) : this.placeBelow(s, level)), s.name);
+    // A station whose hall comes with its own file can be entered before that file is there (src/transit/late.js): then straight to the platform.
+    return game.fade(() => (s.passage?.plan.goals.both ? this.enterHall(s) : this.placeBelow(s, level)), s.name);
   }
 
   // The lesson shows what to do at a machine or at the gates of a station. Often there is nothing, and then nobody has to stand still.

@@ -281,7 +281,7 @@ Views to look again: `scripts/views/bukitbintang-rest.json`.
 ## To do
 
 For the owner: nothing is open about Lot 10's corner. They chose the white folded metal on 25 December 2026, and it is built. If they want the real corner of
-today after it is finished, `corner()` in `lot10.js` is the part to change. The pull request waits for the owner's yes.
+today after it is finished, `corner()` in `lot10.js` is the part to change.
 
 For the builder, in this order: the items marked "Not built" in the tables above (for the monorail: what still needs a size, see "Sizes that are not known"); the real 10 steps in walkway A after number 1, and the underside of the deck 2 m higher; `npm run check:devices` before and after anything that changes the weak numbers;
 one test on a phone at the very end.

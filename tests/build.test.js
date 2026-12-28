@@ -2,6 +2,7 @@
 // Run: node --test tests/build.test.js
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import { Build, KIND } from '../src/world/build.js';
 import { geometryOf } from '../src/world/built.js';
@@ -42,4 +43,19 @@ test('the parts come in the order one asks for, also when one of them is empty',
   assert.deepEqual(groups.map((l) => l.length), [4, 3, 0, 1]);
   assert.deepEqual(groups.map((l) => [...new Set(l.map(({ kind }) => kind))]), [[KIND.tile], [KIND.tile], [], [KIND.steel]]);
   assert.deepEqual(geometryOf(new Build().face([[0, 0, 0], [1, 0, 0], [1, 1, 0]])).groups, [], 'whoever does not ask has no groups');
+});
+
+test('the usual surfaces leave the numbers from 20 to 99 to the landmarks', () => {
+  // A landmark paints its own surfaces after the usual program has run. If both know the same number, a tower of glass gets the plaster of an old house first.
+  const read = (path) => fs.readFileSync(new URL(`../src/${path}`, import.meta.url), 'utf8');
+  const usual = [...read('world/materials.js').matchAll(/\bkind == (\d+)/g)].map(([, n]) => Number(n)), taken = usual.filter((n) => n > 19 && n < 100);
+  assert.ok(usual.includes(KIND.stone) && usual.includes(KIND.brick));
+  assert.deepEqual(taken, []);
+  let own = 0;
+  for (const file of fs.readdirSync(new URL('../src/landmarks/', import.meta.url)).filter((f) => f.endsWith('.js'))) {
+    const [list] = read(`landmarks/${file}`).match(/^const [A-Z]+ = 20,[^;]*;/m) ?? [];
+    if (list) own++;
+    for (const [, n] of list?.matchAll(/= (\d+)/g) ?? []) assert.ok(n > 19 && n < 100, `${file}: ${n}`);
+  }
+  assert.ok(own > 10, `${own} landmarks with surfaces of their own`);
 });

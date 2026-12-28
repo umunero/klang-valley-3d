@@ -3,7 +3,7 @@
 Who has saved a trip can switch on notifications on the start page. When a notice about a line of a saved trip is put into `public/notices.json`, the phone tells it, also while Klang Valley 3D is
 closed: once when it is announced and once when it begins. **Only notices that the owner approved go out**, see [notices.md](notices.md).
 
-**It is switched off until there is a server.** As long as `server/address.js` is empty, travellers see nothing of it.
+**It is switched on since 28 December 2026.** The address of the server stands in `server/address.js`. With an empty address travellers see nothing of it.
 
 ## How it works
 
