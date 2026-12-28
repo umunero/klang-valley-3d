@@ -12,7 +12,7 @@ later, on the branch `fix-trains`, see [below](#the-trains-and-the-player-issue-
 | Tracks and stations are built in shorter pieces, because a long piece holds up a picture | `lists` and `meshing` in `src/world/build.js` and `built.js`, `whole` in `src/world/squares.js` | fewer jerks |
 | Of a large shape only the pieces are drawn that are in the picture, see [triangles](triangles.md) | `src/world/squares.js` | less for the graphics chip: 39 % fewer triangles on "lowest" |
 | On "lowest" and "low", famous buildings are left out where they would be less than some ten dots high on this screen | `famousOf` in `src/world/detail.js` | some |
-| While somebody plays, the game looks less often whether a program for the graphics chip is ready | `programs.every` in `src/world/programs.js` | fewer jerks |
+| While somebody plays, the game looks less often whether a program for the graphics chip is ready, and there are some pictures between two of them | `programs.calm` in `src/world/programs.js` | fewer jerks |
 
 `game.longWay` is still the old way to draw, for comparing: `Object.assign(game.renderer, game.longWay)` in the console.
 

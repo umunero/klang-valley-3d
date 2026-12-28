@@ -34,6 +34,7 @@ export class Places {
     game.dark.classList.add('on');
     await wait(game.quick ? 0 : 420);
     if (mine !== this.count) return;
+    game.blind = true;
 
     // Out of whatever the player was in.
     game.mode?.leave?.();
@@ -80,6 +81,7 @@ export class Places {
     await surfaces;
     await game.drawn();
     if (mine !== this.count) return;
+    game.blind = false;
     game.dark.classList.remove('on');
     game.busy = false;
   }

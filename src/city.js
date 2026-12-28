@@ -233,6 +233,8 @@ const CITY = {
     this.shown = 0; // pictures
     this.catching = 0; // more than 0 while the graphics chip catches up in the dark, see drawn()
     this.hold = false; // no picture just now
+    this.blind = false; // the screen is dark, see places.js
+    this.drawnAt = 0;
     const { pace, chip } = this;
     let last = performance.now();
     const frame = (now) => {
@@ -255,9 +257,11 @@ const CITY = {
       if (!this.paused) this.update(Math.min(real, 0.05));
       this.ui?.update(real);
       this.input.endFrame();
-      // The map and the lesson hide the city completely, so it need not be drawn.
-      const hidden = this.ui?.covers;
+      // The map and the lesson hide the city completely, so it need not be drawn. In the dark two pictures a second do: then what is new comes
+      // to the graphics chip little by little, and there is more time for building it.
+      const hidden = this.ui?.covers || (this.blind && !this.catching && now - this.drawnAt < 500);
       if (!hidden) {
+        this.drawnAt = now;
         chip.begin();
         this.render();
         chip.end();
