@@ -61,5 +61,18 @@
   { "name": "The Rosewoodz", "x": -5143.8, "z": 10572.4, "kind": "flat", "floors": 31, "source": "https://www.mudah.my/property/properties-in-the-rosewoodz-bukit-jalil-kuala-lumpur" },
   { "name": "Grand Continental", "x": -1695.8, "z": -428.7, "kind": "flat", "floors": 27, "source": "https://www.businesstravelnews.com/Hotels/Kuala-Lumpur/Grand-Continental-Hotel-p4519305" },
   { "name": "The ZON All Suites Residences", "x": 628.3, "z": -38.0, "kind": "flat", "floors": 25, "source": "https://www.meetings-conventions.com/Meeting-Event-Venues/Kuala-Lumpur/Convention-Hotel/Zon-All-Suites-Residences-on-the-Park-p4521006" },
-  { "name": "ViiA Residences", "x": -4266.6, "z": 4461.1, "kind": "flat", "metres": 150, "source": "https://www.skyscrapercenter.com/building/viia-residences/44429" }
+  { "name": "ViiA Residences", "x": -4266.6, "z": 4461.1, "kind": "flat", "metres": 150, "source": "https://www.skyscrapercenter.com/building/viia-residences/44429" },
+  { "name": "Waldorf Astoria", "x": -214.3, "z": 921.5, "kind": "condo", "metres": 93, "source": "https://www.openstreetmap.org/way/659620085" },
+  { "name": "Waldorf Astoria", "x": -171.9, "z": 931.8, "kind": "condo", "metres": 93, "source": "https://www.openstreetmap.org/way/659620085" },
+  { "name": "Waldorf Astoria", "x": -160.8, "z": 937.6, "kind": "condo", "metres": 93, "source": "https://www.openstreetmap.org/way/659620085" },
+  { "name": "Waldorf Astoria", "x": -190.1, "z": 915.2, "kind": "condo", "metres": 93, "source": "https://www.openstreetmap.org/way/659620085" },
+  { "name": "Menara EcoWorld", "x": -254.7, "z": 2029.9, "kind": "office", "floors": 45, "source": "https://www.openstreetmap.org/way/1188573100" },
+  { "name": "Menara TM", "x": -5101.6, "z": 4619.3, "kind": "office", "metres": 310, "source": "https://www.openstreetmap.org/way/154443873" },
+  { "name": "Menara C", "x": 4631.8, "z": 3302.8, "kind": "civic", "floors": 17, "source": "https://www.openstreetmap.org/way/602450252" },
+  { "name": "Menara Binjai", "x": 803.6, "z": -165.4, "kind": "office", "metres": 138, "source": "https://www.openstreetmap.org/way/795168408" },
+  { "name": "Menara Binjai", "x": 809.8, "z": -176.9, "kind": "office", "metres": 138, "source": "https://www.openstreetmap.org/way/795168408" },
+  { "name": "Menara Binjai", "x": 805.5, "z": -187.6, "kind": "office", "metres": 138, "source": "https://www.openstreetmap.org/way/795168408" },
+  { "name": "Way 106373267 of OpenStreetMap", "x": -697.9, "z": -51.7, "kind": "flat", "metres": 90, "source": "https://www.openstreetmap.org/way/106373267" },
+  { "name": "Way 604449320 of OpenStreetMap", "x": -397.1, "z": 745.1, "kind": "office", "floors": 23, "source": "https://www.openstreetmap.org/way/604449320" },
+  { "name": "Way 590312240 of OpenStreetMap", "x": 330.8, "z": 1121.6, "kind": "office", "metres": 122, "source": "https://www.openstreetmap.org/way/590312240" }
 ]

@@ -35,12 +35,21 @@ The parts below come from others and keep their own licences.
 
 MAP
 Map data (c) OpenStreetMap contributors, available under the Open Database License (ODbL) 1.0.
-Heights of many buildings: Open Buildings 2.5D Temporal by Google Research, used under the ODbL 1.0. It contains modified Copernicus Sentinel data (2023).
-Which buildings have a recorded height: Overture Maps Foundation, OpenStreetMap contributors, ODbL 1.0.
-The heights of 63 towers are single facts from public pages, among them the Skyscraper Center and Wikipedia. The list with all sources: scripts/heights/towers.json.
 https://www.openstreetmap.org/copyright   https://opendatacommons.org/licenses/odbl/1-0/
 The extract came from Geofabrik, https://download.geofabrik.de
 The files in the folder "data" and the file "roads.txt" are made from it and are available under the same licence.
+
+==============================================================================
+
+HEIGHT OF THE BUILDINGS
+Contains information from the Open Buildings 2.5D Temporal Dataset by Google Research, heights of the year 2023,
+which is made available under the Open Database License (ODbL) 1.0.
+https://sites.research.google/gr/open-buildings/temporal
+How they were measured: https://arxiv.org/abs/2310.11622
+Contains modified Copernicus Sentinel data 2023.
+About 6 of 100 buildings have the height that stands in OpenStreetMap instead.
+Which buildings that are: Overture Maps Foundation, OpenStreetMap contributors, ODbL 1.0.
+The heights of some towers are single facts from public pages, among them the Skyscraper Center and Wikipedia. The list with all sources: scripts/heights/towers.json
 
 ==============================================================================
 
@@ -73,10 +82,10 @@ Which roads are named, and by whom: the links stand at every road in the tab "Tr
 ==============================================================================
 
 CARS
-The outlines of the Perodua Bezza, Axia, Viva and Kenari and the Proton Savvy, Gen-2, Waja, Inspira and Satria Neo were measured on drawings by Getoutlines,
+The outlines of the Perodua Bezza, Axia, Viva, Kenari and Rusa and the Proton Savvy, Gen-2, Waja, Inspira, Satria Neo and Arena were measured on drawings by Getoutlines,
 https://getoutlines.com/blueprints/27865   https://getoutlines.com/blueprints/27864   https://getoutlines.com/blueprints/12024   https://getoutlines.com/blueprints/12029
 https://getoutlines.com/blueprints/12026   https://getoutlines.com/blueprints/28480   https://getoutlines.com/blueprints/12027   https://getoutlines.com/blueprints/17549
-https://getoutlines.com/blueprints/4058   https://getoutlines.com/blueprints/12028
+https://getoutlines.com/blueprints/4058   https://getoutlines.com/blueprints/12028   https://getoutlines.com/blueprints/4060   https://getoutlines.com/blueprints/1933
 Used under CC BY 4.0, https://creativecommons.org/licenses/by/4.0/ Changed: made into 3D shapes, simplified, without logos.
 
 ==============================================================================

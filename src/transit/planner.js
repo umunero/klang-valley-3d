@@ -2,6 +2,7 @@
 // All times are in seconds. It only reads the network, so it runs without the game.
 
 import { behind, mallDoors } from '../../shared/doors.js';
+import { STAIRS } from '../../shared/footways.js';
 import { FLOOR, exitShape, stationLayout, toWorld } from '../../shared/station.js';
 import { passageBetween, passages } from './passage.js';
 
@@ -114,7 +115,7 @@ export class Planner {
 
   // The stations to think about: the nearest ones and everything joined to them.
   around(p) {
-    const away = this.network.stations.map((st) => this.exits[st.id].reduce((m, e) => Math.min(m, far(e, p)), far(st, p)));
+    const away = this.network.stations.map((st) => this.exits[st.id].reduce((m, e) => Math.min(m, reachOf(e, p)), far(st, p)));
     const near = [...this.network.stations].sort((a, b) => away[a.id] - away[b.id]).slice(0, NEAREST);
     return [...new Set(near.flatMap((st) => this.network.hubs.get(st.hub)))];
   }
@@ -122,11 +123,18 @@ export class Planner {
   nearestExit(st, p) {
     const list = this.exits[st.id];
     let best = 0;
-    for (let i = 1; i < list.length; i++) if (far(list[i], p) < far(list[best], p)) best = i;
-    return { x: list[best].x, z: list[best].z, name: st.name, station: st.id, exit: best };
+    for (let i = 1; i < list.length; i++) if (reachOf(list[i], p) < reachOf(list[best], p)) best = i;
+    return this.exitSpot(st, best);
+  }
+
+  // bridge: it is the foot of a footbridge to a door of the hall, see shared/footways.js. Those come after the exits with stairs.
+  exitSpot(st, exit) {
+    const { x, z, way } = this.exits[st.id][exit];
+    return { x, z, name: st.name, station: st.id, exit, ...(way && { bridge: true }) };
   }
 
   insideTime(st, exit) {
+    if (exit.bridge) return TO_DOOR.high + this.exits[st.id][exit.exit].metres / WALK;
     const base = INSIDE[st.kind === 'under' ? 'under' : st.kind === 'ground' || st.sunken ? 'ground' : 'high'];
     return Math.min(180, base + Math.max(0, far(st, exit) - 80) * 0.5);
   }
@@ -136,7 +144,7 @@ export class Planner {
     const exit = this.nearestExit(st, place);
     const platform = this.platformSpot(st);
     const [from, to] = part === 'in' ? [exit, platform] : [platform, exit];
-    return { exit, leg: { kind: 'walk', part, seconds: this.insideTime(st, exit), metres: far(exit, st) * DETOUR, from, to } };
+    return { exit, leg: { kind: 'walk', part, seconds: this.insideTime(st, exit), metres: exit.bridge ? this.exits[st.id][exit.exit].inside : far(exit, st) * DETOUR, from, to } };
   }
 
   // The way out of a station that needs no street: through a door of its hall to a place behind it. Null where there is none.
@@ -349,6 +357,8 @@ export class Planner {
   }
 }
 
+// How far an exit is from a place. more: metres that the way inside is longer than by usual stairs.
+const reachOf = (exit, p) => far(exit, p) + (exit.more ?? 0) / DETOUR;
 const sumOf = (legs) => legs.reduce((s, g) => s + g.seconds, 0);
 const onFoot = (route) => route.walk + route.change;
 
@@ -359,11 +369,15 @@ function streetExits(st) {
   if (st.kind === 'under') return st.exits.map((e) => ({ x: e.x, z: e.z, name: e.name }));
   const L = stationLayout(st);
   const drop = st.sunken ? 0.3 : st.kind === 'high' ? 7 : 6.5;
-  return st.exits.map((e) => {
+  const stairs = st.exits.map((e) => {
     const { foot, step } = exitShape(L, e, drop);
     const [x, z] = toWorld(st, foot[0] + step[0] * 1.5, foot[1] + step[1] * 1.5);
     return { x, z, name: e.name };
   });
+  return [...stairs, ...(st.footways ?? []).map(({ u, side, metres, way }) => {
+    const [x, z] = way.at(-1);
+    return { x, z, way, metres, more: metres - STAIRS, inside: metres + Math.hypot(u, side > 0 ? L.v1 : L.v0) * DETOUR }; // inside: from the platform
+  })];
 }
 
 // Where to stand on the platform for the trains of a stop.

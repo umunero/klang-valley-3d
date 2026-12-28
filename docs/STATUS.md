@@ -23,6 +23,15 @@ shops at towers, a check for all stations, quicker tests and more. In `main` sin
 **Built: Maluri**, the next station that they chose. It is in `main` since 27 December 2026 ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)). Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
 glass, the hall at its beginning, the roof of the LRT station, and since the owner's yes to a simple plan also the ticket hall of the MRT. [places/maluri.md](places/maluri.md)
 
+**New: the buildings are about as high as the real ones** (28 December 2026). The owner found "the building issue, many issue", and said "Fix the heights" and "keep using the real height". OpenStreetMap knows
+the height of 6 of 100 buildings here, for all others the game had only a guess. Now a published height comes first (76 towers), then the one of OpenStreetMap, and all others have the height that Google
+measured from satellites in 2023. A first version is in `main` ([83](https://github.com/umunero/klang-valley-3d/pull/83), [87](https://github.com/umunero/klang-valley-3d/pull/87)). Joined with a second one, made at the
+same time, it lies on the branch `main-q0kjph` and waits for the owner. Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
+joined one. [handover/heights.md](handover/heights.md)
+
+**The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Nothing is built for it yet, see
+[job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
+
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
@@ -57,7 +66,8 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).
-- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
+- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. How high the buildings are comes from
+  OpenStreetMap or was measured from satellites, see [handover/heights.md](handover/heights.md). Flyovers have
   ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
   edges between the map tiles.
 - **Nobody walks on water**: one stops at the edge of lakes, pools and rivers, also when one runs or jumps, and can walk on along it. Every street, path and
@@ -68,7 +78,7 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **No other people and no cars**, so that every device has less to do. The owner decided that on 24 December 2026. Their
   code is still there and tested, but it is not loaded: people in the streets, stations and trains, traffic with traffic
   lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
-- **Thirteen real cars with moving parts** (28 December 2026): Kancil, Saga, Wira, Myvi, and new the [Bezza](handover/bezza.md), the [Axia](handover/axia.md), the [Viva](handover/viva.md), the [Savvy](handover/savvy.md), the [Gen-2](handover/gen2.md), the [Waja](handover/waja.md), the [Inspira](handover/inspira.md), the [Kenari](handover/kenari.md) and the [Satria Neo](handover/satria-neo.md): doors, windows, bonnet, boot, mirrors, wipers, driving. Only on a page of its own, `/dev/garage.html`, not in the city. See
+- **Fifteen real cars with moving parts** (28 December 2026): Kancil, Saga, Wira, Myvi, and new the [Bezza](handover/bezza.md), the [Axia](handover/axia.md), the [Viva](handover/viva.md), the [Savvy](handover/savvy.md), the [Gen-2](handover/gen2.md), the [Waja](handover/waja.md), the [Inspira](handover/inspira.md), the [Kenari](handover/kenari.md), the [Satria Neo](handover/satria-neo.md), the [Rusa](handover/rusa.md), a van with sliding doors, and the [Arena](handover/arena.md), a pick-up with an open bed: doors, windows, bonnet, boot, mirrors, wipers, driving. Only on a page of its own, `/dev/garage.html`, not in the city. See
   [moving-cars.md](handover/moving-cars.md).
 - **Traffic on the map**: roads with jams and accidents, with the names and links of those who say so. The jams of a working day are a simulation. It works in the 3D city and in the light version, and also
   without internet after the first visit. [roads.md](roads.md)
@@ -161,6 +171,9 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **On a high bridge one waits** where the next tile is not there yet, as its half of the bridge is missing, too (27 December 2026). The next tile was kept back at
   all 2,173 places on the map where a high way leads into another tile. Of 4,336 walks 4,159 ended on the ground below before, now 174, most of them from less
   than 2.15 m, and none in the water. On nine bridges in the game itself one goes on as soon as the tile is there.
+- **The heights of the buildings** (28 December 2026): a quarter of the known heights was hidden, four times, and what was measured was compared with them, see [the numbers](handover/heights.md#how-good-it-is).
+  No building stands in the way of a raised track, and none swallows a part of a station or of a street that was made by hand. 22 places were looked at from above in hidden Chrome in the cloud,
+  before and after, four of them by night, too. The graphics chip has at most 4 % more triangles to draw there (27 December 2026, the version before). How smooth it is was not measured.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -220,6 +233,8 @@ The next steps are in [NEXT.md](NEXT.md).
 - The game on GitHub Pages has the same files as a build of `main` made in the cloud (`51645e0`), and those were started there only in a hidden Chrome, not on a real phone. Vercel was prepared, but nobody has tried it.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
+- **Heights of buildings:** nothing over 100 m can be measured from the satellites. Such towers have only the usual height, if OpenStreetMap does not know the real one. Houses with one floor often
+  got two. What was built after June 2023 is not measured, and houses that are missing in OpenStreetMap are still missing.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
 - **The tab "Traffic"** was tried in hidden Chrome in the cloud only: 320 × 568, 390 × 844, 844 × 390 and 1240 × 900, with taps, mouse and keys, with little movement and without a connection. Its speed was
   measured there too, with a slowed processor and no graphics chip. Not tried: real phones, Safari, Firefox. The simulated jams were not compared with a real drive.

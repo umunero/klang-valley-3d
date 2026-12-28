@@ -48,6 +48,7 @@ Nothing is shown before the owner has approved it: [docs/notices.md](docs/notice
   for a moment and you stand in the other station.
 - It was smooth on one Android phone, one iPhone and one Mac, with older versions. A tablet and a weak phone were never tried.
 - Shops are mostly typical ones, not the real shop of each address.
+- The goal is that all buildings and the traveller look realistic. The heights are close to the real ones now, but most fronts still have a general look.
 
 More about it: [what is done and what is not](docs/STATUS.md), [open jobs](docs/NEXT.md).
 
@@ -127,8 +128,9 @@ code. Some shapes may come from Blender, see [models](models/README.md), but nob
 | [scripts](scripts) | make the map files from open data, check the speed, take pictures |
 | [dev](dev) | test pages for single parts, such as cars and sounds |
 
-To renew the map: `npm run data:fetch` downloads about 260 MB, `npm run data:build` takes about 5 minutes and
-needs 6 GB of memory. Then `npm run data:roads` takes the roads of the tab "Traffic" out of it.
+To renew the map: `npm run data:fetch` downloads about 660 MB, `npm run data:build` takes about 7 minutes and
+needs 6 GB of memory. Then `npm run data:roads` takes the roads of the tab "Traffic" out of it. How the buildings get their
+heights: [docs/handover/heights.md](docs/handover/heights.md).
 
 More to read: [how travelling works, with sources](docs/how-to-travel.md),
 [travel times compared with real ones](docs/travel-times.md),
@@ -144,9 +146,9 @@ OpenStreetMap (ODbL). What belongs to whom, and what has to stay with a copy: [N
 
 - Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), ODbL, through
   [Geofabrik](https://download.geofabrik.de). The files in `public/data` are made from it and are under the same licence.
-- Heights of buildings that the map does not say: [Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal/) by Google Research, under the ODbL. `npm run data:heights` puts
-  them into the map.
 - Height of the land: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (SRTM and others).
+- Height of the buildings, where OpenStreetMap does not have it: [Open Buildings 2.5D Temporal](https://sites.research.google/gr/open-buildings/temporal)
+  by Google Research, ODbL, made with Copernicus Sentinel data.
 - Fares: tables published by [Rapid KL](https://myrapid.com.my/integrated-fare-table) and
   [Express Rail Link](https://www.kliaekspres.com/products-fares/klia-transit).
 - Roads with jams and accidents: the timetable of the Rapid KL buses on [data.gov.my](https://developer.data.gov.my/realtime-api/gtfs-static) (CC BY 4.0), the
