@@ -77,6 +77,9 @@ export const savvy2 = one('savvy', 0xaab0b3, 2);
 export const gen2 = one('gen2', 0xaab0b3);
 export const gen21 = one('gen2', 0xaab0b3, 1);
 export const gen22 = one('gen2', 0xaab0b3, 2);
+export const waja = one('waja', 0xaab0b3);
+export const waja1 = one('waja', 0xaab0b3, 1);
+export const waja2 = one('waja', 0xaab0b3, 2);
 export const axia1 = one('axia', 0xaab0b3, 1);
 export const axia2 = one('axia', 0xaab0b3, 2);
 
