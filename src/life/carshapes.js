@@ -1377,10 +1377,10 @@ function bumpersOf(pen, { spec, lod, near, kept, on, rows, rim, foot, low, arche
 //   bed: from and to which row of the ribbon it goes, how high its floor is, and the boxes over the wheels: how far from the middle they begin, and how high they are.
 function bedOf(pen, { spec, lod, near, flat, on, high: high0, low, rows, row }) {
   const { from, to, floor, boxes, high } = spec.bed, [a, b] = [lod === 2 ? low : row(from), row(to)], down = (p, y = floor) => [p[0], y, p[2]];
-  const plain = (pts) => pts.map(() => [1, 0.8]), both = (pts, out) => { pen.look(PAINT, pts, out, plain(pts)); pen.look(PAINT, pts.map(mirror), mirror(out), plain(pts)); }; // without a dark line at the edges
+  const plain = (pts) => pts.map((p) => [1, p[1]]), both = (pts, out) => { pen.look(PAINT, pts, out, plain(pts)); pen.look(PAINT, pts.map(mirror), mirror(out), plain(pts)); }; // without a dark line at the edges
   pen.name('inside');
   const edge = rows.slice(a, b + 1).map((r) => r[flat]);
-  if (lod === 2) pen.look(PAINT, [edge[0], mirror(edge[0]), down(mirror(edge[0])), down(edge[0])], [-1, 0, 0], plain([0, 1, 2, 3]));
+  if (lod === 2) pen.look(PAINT, [edge[0], mirror(edge[0]), down(mirror(edge[0])), down(edge[0])], [-1, 0, 0], plain([edge[0], edge[0], down(edge[0]), down(edge[0])]));
   else for (let c = 1; c <= flat; c++) both([rows[a][c - 1], rows[a][c], down(rows[a][c]), down(rows[a][c - 1])], [-1, 0, 0]);
   // Where the boxes over the wheels stand, the sides end at them.
   const box = spec.arches[1], [x0, x1] = [box.at(-1)[0] - 0.09, box[0][0] + 0.03], cuts = lod === 2 ? [] : [x1, x0];
@@ -1391,7 +1391,7 @@ function bedOf(pen, { spec, lod, near, flat, on, high: high0, low, rows, row }) 
   }
   // Between the boxes the floor is narrower, or one would see it above the wheels.
   const parts = lod === 2 ? [[edge[0], edge.at(-1)]] : [[edge[0], wall.find((p) => p[0] === x1)], [[x1, 0, boxes], [x0, 0, boxes]], [wall.find((p) => p[0] === x0), edge.at(-1)]];
-  for (const [p, q] of parts) pen.look(PAINT, [p, q, mirror(q), mirror(p)].map((v) => down(v)), [0, 1, 0], plain([0, 1, 2, 3]));
+  for (const [p, q] of parts) { const piece = [p, q, mirror(q), mirror(p)].map((v) => down(v)); pen.look(PAINT, piece, [0, 1, 0], plain(piece)); }
   if (lod < 2) {
     const wide = edge[0][2] + 0.01;
     for (const s of [-1, 1]) pen.box(PAINT, x0, x1, floor, high, s > 0 ? boxes : -wide, s > 0 ? wide : -boxes, `xXY${s > 0 ? 'z' : 'Z'}`);
