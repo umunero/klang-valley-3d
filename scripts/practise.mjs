@@ -4,6 +4,7 @@
 //
 //   node scripts/practise.mjs Bangsar "KL Sentral"
 //   node scripts/practise.mjs "Taman Jaya" "Asia Jaya" --card --level=lowest --size=320x568 --seconds=200
+//   node scripts/practise.mjs Bangsar "KL Sentral" --touch --size=390x780      with the buttons of a phone
 //
 // The pictures are in check-results/practise/, a folder for each trip. It ends with 0 when the trip is done and the page had no problem.
 
@@ -183,6 +184,7 @@ try {
   if (!ready) throw new Error(`The lesson from ${from} to ${to} did not come to its end. Are both names right?`);
   for (let i = 0; i < 400 && !(await run(() => !game.busy && !!game.guide.route)); i++) await wait(100);
   console.log(`The walk begins after ${Math.round((Date.now() - start) / 1000)} s${page.software ? ', drawn by the processor' : ''}.`);
+  if ('touch' in options) await run(() => game.ui.useTouch());
   await run(player);
   for (const began = Date.now(); !done && Date.now() - began < limit * 1000; await wait(120)) {
     const now = await run(() => ({ said: trip.said.splice(0), done: trip.done }));

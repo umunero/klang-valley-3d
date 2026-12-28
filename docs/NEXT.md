@@ -1,7 +1,7 @@
 # Open jobs
 
 > **The goal for the looks.** The owner on 28 December 2026: all buildings and the avatar need to look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Every job that changes how something
-> looks has to bring the game closer to that: [job 14](#14-buildings-and-an-avatar-that-look-real).
+> looks has to bring the game closer to that: [job 15](#15-buildings-and-an-avatar-that-look-real).
 
 Every job stands on its own, so several devices can work at the same time. The heavy ones are here so that the
 computer on which the game was made does not have to do them.
@@ -24,7 +24,8 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
-| [14. Buildings and an avatar that look real](#14-buildings-and-an-avatar-that-look-real) | the example of the owner, photos, Blender | heavy | the goal is set, nothing is built yet |
+| [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
+| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | the example of the owner, photos, Blender | heavy | the goal is set, nothing is built yet |
 
 ## Who does what
 
@@ -73,7 +74,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 12:27.
+Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 12:40.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -84,11 +85,11 @@ the MRT station Bukit Bintang (69), less work for the helpers at the water (70),
 no posts of the usual roof over the stairs at three stations (74), an old Proton Wira (75), nobody walks through posts and handrails (76), Maluri (77), more than one way on foot from a station (78),
 no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83). Since 28 December [fifteen issues](#fifteen-issues-27-december-2026) at once (86), notices about real trains and the official time between trains (84),
 the lesson and the map without internet (85), heights and free exits around the stations (87), saved trips (88), a new README and tags for search (90, 94), notifications, switched off until there is a
-server (93), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98), and no loose footbridges at Masjid Jamek and at five more stations (97, 100).
+server (93), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98), no loose footbridges at Masjid Jamek and at five more stations (97, 100), and on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99).
 
 **Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)),
 and [the heights](#the-new-heights-28-december-2026), both versions joined to one, on the branch `main-q0kjph`.
-**Open pull requests that the leader has not looked at yet:** 89, 91, 92 and 95 (cars) and 99 (phones).
+**Open pull requests that the leader has not looked at yet:** 89, 91, 92 and 95 (cars).
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -641,7 +642,23 @@ Open:
 - **Jams:** no open data with the jam times of each road is known. The live positions of the Rapid KL buses on data.gov.my have their speed, too. Whoever collects them for some weeks could replace the
   guesses. That needs a program that runs all the time: a decision of the owner.
 
-## 14. Buildings and an avatar that look real
+## 14. The camera with an arrow
+
+The owner, 28 December 2026: "let the user open camera take a picture or something then the system guide him where to walk? like a AR? with arrow", and to the plan: "Build the camera arrow".
+
+- **How it works:** `src/ui/camera.js` is the screen, `src/transit/pointing.js` works out where the camera looks and where on the way somebody is, `src/world/streetway.js` asks the finder of
+  the guide (`ways.js`) for the way, with the map files around, without the 3D city. The compass of the phone gives the direction. Without a compass the way they walk does.
+- **The real entrances are not known everywhere.** For most raised stations the data script chose the place of the stairs. There nobody is told a letter: from 45 m on it says that they are
+  close, that they should look for the sign, and that the entrance can be on the other side. Below ground the entrances are those of OpenStreetMap, moved by up to 34 m to a free place. `knows()` in `camera.js` says where the map is right. Real places go into `exits` in `shared/stations.js`.
+- **When something is missing:** no camera, the arrow on a dark ground; no map files, straight to the station, and it says so; a position worse than 100 m or more than 2.5 km to walk, no arrow.
+- **Nothing is kept or sent.** The camera goes off when the page is hidden, at the station and when the screen is closed.
+- **Checked** in a hidden Chrome with a made-up camera, position and compass: 600 m along the streets to Bangsar, on 390 x 780, 320 x 568 and 740 x 360. `tests/pointing.test.js`.
+- **Not checked:** any real phone. The compass of an iPhone was written after its description only.
+
+**Done when** the owner has walked to a station with it, once with an Android phone and once with an iPhone. To look at: does the arrow point the right way when the phone is held upright, and does it
+stay calm? Not begun, and only with a word of the owner: inside a station (choose the sign one stands at, then step by step), and reading a sign from a photo.
+
+## 15. Buildings and an avatar that look real
 
 The owner on 28 December 2026: "create a goal on the main docs, all the building and avatar need to looks like realistic like 'bikearoundnyc.com'". That is the goal for all looks from now on.
 

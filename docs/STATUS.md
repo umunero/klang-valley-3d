@@ -29,7 +29,7 @@ same time, it lies on the branch `main-q0kjph` and waits for the owner. Tried wi
 joined one. [handover/heights.md](handover/heights.md)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Nothing is built for it yet, see
-[job 14](NEXT.md#14-buildings-and-an-avatar-that-look-real).
+[job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
@@ -59,6 +59,12 @@ joined one. [handover/heights.md](handover/heights.md)
   [NEXT.md](NEXT.md#12-play-without-internet).
 - **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
+- **Calm screen on phones** (28 December 2026, the owner: "too many thing on the screen"): somebody who is led sees only the next step, what there is to do here, in a train the next stop
+  and their own, and the buttons Run and Map. The arrow button in the guidance brings back the rest (small map, next trains, words of the lesson, sound, settings, Stop, View, Jump). It is
+  all in "Calm" at the end of `src/ui/ui.css`. Whole trips were played in a hidden Chrome with 390 × 780, 320 × 568 and 740 × 360, not on a real phone.
+- **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
+  station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
+  job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).
 - **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. How high the buildings are comes from
   OpenStreetMap or was measured from satellites, see [handover/heights.md](handover/heights.md). Flyovers have
   ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
