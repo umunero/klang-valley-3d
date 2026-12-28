@@ -55,9 +55,16 @@ export function tap(node, run) {
   });
   // Mouse clicks leave no focus on the button, so that Space and Enter stay with the game. The page itself
   // has to get it, because inside another page the game would hear no keys.
-  node.addEventListener('mousedown', (e) => {
+  const hold = (e) => {
     e.preventDefault();
     if (!document.hasFocus()) window.focus();
+  };
+  node.addEventListener('mousedown', hold);
+  // After a finger the browser sends a mousedown and a click of its own, to whatever lies there by then. Where run()
+  // has opened another screen, they would take the cursor out of its field, or press what nobody has touched.
+  node.addEventListener('touchend', (e) => {
+    const { clientX, clientY } = e.changedTouches[0];
+    if (globalThis.PointerEvent && e.cancelable && !node.contains(document.elementFromPoint(clientX, clientY))) hold(e);
   });
   return node;
 }
