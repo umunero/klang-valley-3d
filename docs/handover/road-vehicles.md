@@ -7,9 +7,10 @@ All are made in code after photos. No model and no picture of others is in them.
 hub of Pasar Seni (`src/stations/pasarseni/hub.js` has the platforms, but no buses). Taxis need a rank first: the map knows none. **Ask the owner first.**
 
 **Tried in a copy of the game** (28 December 2026, not in the repository): five buses at the hub of Pasar Seni, by day and by night. They fit the kerbs and the signs of their lines:
-`higer` (751) at platform B, `lrtfeeder` (640) at C, `b8l` (600) at E. The bus of GoKL fits the stop of KLCC in Jalan Ampang (`STOPS` in `src/stations/klcc/street.js`), its middle 3.3 m in front of the post, towards the road. On "medium" the buses were 13 to 23 thousand of the 390 to 570 thousand triangles of a picture. Whether the game stays as
-smooth was not measured. How it was done: one `Fleet` with the list of `index.js`, `add()` for every bus and `show(camera)` before every picture. In the frame of a platform (`ISLANDS` in `hub.js`)
-the middle of a bus is half its width and 0.35 m beyond the kerb, and along it its front is 1.5 m before the pole of the bay. It looks towards `turn` − 90° and stands 0.012 m above `terrain.at()`.
+`higer` (751) at platform B, `lrtfeeder` (640) at C, `b8l` (600) at E. The bus of GoKL fits the stop of KLCC in Jalan Ampang (`STOPS` in `src/stations/klcc/street.js`), its middle 3.3 m in
+front of the post, towards the road. On "medium" the buses were 13 to 23 thousand of the 340 to 500 thousand triangles of a picture. Whether the game stays as smooth was not measured.
+How it was done: one `Fleet` with the list of `index.js`, `add()` for every bus and `show(camera)` before every picture. In the frame of a platform (`ISLANDS` in `hub.js`) the middle of
+a bus is half its width and 0.35 m beyond the kerb, and along it its front is 1.5 m before the pole of the bay. It looks towards `turn` − 90° and stands 0.012 m above `terrain.at()`.
 For taxis no place was found: at Tun Razak Exchange and Cochrane there is too little room beside the bus stop. The owner has to say where a rank is.
 
 ## Look at them
@@ -102,7 +103,7 @@ Everything is in `src/transit/road/`, and every vehicle has a file of its own. `
   yellow stop buttons, the grips, the ceiling with its two strips of light and the screen over the windscreen, `cockpit()` the place of the driver. The colours are after photos where there is one.
 
 Each one has three forms: near with glass to look through, seats and a driver, a simpler one, and one for far away. `tests/road-vehicles.test.js` checks for all three the size, the wheels,
-the lamps, that no side is missing, and how many triangles there are: for a long bus at most 10,500, 2,000 and 700, for a double decker 13,000, 2,600 and 800, for a van or a taxi 8,000,
+the lamps, that no side is missing, that one does not see the road through a wall or the floor from the seats, and how many triangles there are: for a long bus at most 10,500, 2,000 and 700, for a double decker 13,000, 2,600 and 800, for a van or a taxi 8,000,
 1,800 and 550.
 
 **One more vehicle:** copy the file that is nearest to it, put it into `index.js`, write what the showroom says about it into `dev/road-about.js`, look at the sheet of pictures, and lay it
@@ -115,5 +116,6 @@ over the photos. What took the longest every time was the corner between the fro
 - The walls inside have their own colour: `skin.draw(pen, { lining: inside(0x…) })`. With `matt()` they stay dark at night, with `inside()` the lamps light them.
 - Look around inside, also down to the front and up beside the windscreen: what is made for the eye outside cannot be seen from behind, so a gap there shows the road or the sky. A car needs a shelf
   from the dashboard to the windscreen, or one looks through its bonnet. `cockpit()` goes on with the floor to the front wall (`room`: how high the passengers' floor lies). `skin.draw(pen, { up: 0.97 })`
-  gives nearly flat parts around a windscreen a wall inside too.
+  gives nearly flat parts around a windscreen a wall inside too. Where the wall is bent, a post between two panes needs joints at the same heights as what lies beside it, or there is a slit.
+  `tests/road-vehicles.test.js` looks out from the seats and says where one sees the road through a wall or the floor.
 - By day the inside is dark: little light gets into a bus. That is `K.lit` in `src/life/carshapes.js`, the old simple bus of the streets has it too.

@@ -117,4 +117,28 @@ for (const [id, model] of Object.entries(MODELS)) {
       assert.deepEqual(holes.slice(0, 12), [], `${DISTANCES[lod]}: ${holes.length} places`);
     }
   });
+
+  // From the seats: only panes let one look out. Who passes a painted wall from behind, or the plate under the floor, looks through a gap and sees the road there.
+  test(`${id}: one does not look out through its walls or its floor`, () => {
+    const shape = look(id, 0), long = length > 7, L = length / 2, W = width / 2 - 0.1, side = long ? 0.15 : -0.33, walls = [], floors = [];
+    let looks = 0;
+    const out = (from, way) => {
+      looks++;
+      if (first(shape, from, way, (t) => t.corners[0].kind === GLASS || dot(t.n, way) < 0)) return;
+      const hit = first(shape, from, way), at = from.map((v, k) => (v + way[k] * (hit?.away ?? 1)).toFixed(2)).join(' ');
+      if (!hit || hit.piece.corners[0].kind === PAINT) walls.push(at);
+      else if (+at.split(' ')[1] < 0.6 && Math.abs(hit.piece.n[1]) > Math.hypot(...hit.piece.n) * 0.7) floors.push(at);
+    };
+    for (const y of height > 3.8 ? [1.6, 3.35] : [long ? 1.9 : height * 0.72]) {
+      for (const x of long ? [L - 2.9, 1, -1.5, 2.2 - L] : [0.35, -0.55]) {
+        for (let i = 0; i < 500; i++) { // in all directions
+          const up = 1 - (i * 2 + 1) / 500, flat = Math.sqrt(1 - up * up);
+          out([x, y, side], [Math.cos(i * 2.4) * flat, up, Math.sin(i * 2.4) * flat]);
+        }
+        for (let a = -2.9; a < 3; a += 0.1) for (let z = -W; z <= W; z += 0.26) if (Math.abs(x + a) < L - 0.1) out([x, y, side], [a, 0.3 - y, z - side]); // down to the floor
+      }
+    }
+    assert.deepEqual(floors.slice(0, 12), [], `${floors.length} of ${looks} looks go through the floor`);
+    assert.ok(walls.length <= looks / 2000, `${walls.length} of ${looks} looks go through a wall: ${walls.slice(0, 12).join(', ')}`); // a slit that nobody notices may stay
+  });
 }

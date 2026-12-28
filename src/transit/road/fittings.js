@@ -246,10 +246,10 @@ export function room(pen, { from, to, half, floor, ceiling, seats = [], poles = 
 // The place of the driver, on the right; beside it one gets in. x: the seat. z: its middle. floor: what the seat stands on. back: the wall behind it, signs: with the yellow and the red board
 // that warn of the camera and show where the first aid is. room: how high the floor of the passengers lies; it goes on from there to the front wall.
 export function cockpit(pen, { x, z, floor, front, half, dash = floor + 0.92, wheelAt = 0.5, tilt = 0.95, tone = 0x2c2f33, partition = true, person = true, back = matt(tone), signs = false, room: low = floor - 0.14, ground = 0x4c5054 }) {
-  const aside = z - 0.52, foot = low - 0.004;
+  const aside = z - 0.52, foot = low - 0.004, door = -half - 0.02;
   pen.box(matt(tone), front - 0.62, front, foot, dash, aside, half - 0.06, 'xYz');
-  pen.box(matt(tone), front - 0.2, front, foot, dash, -half + 0.1, aside, 'xY');
-  pen.look(inside(ground), [[front - 0.9, foot, -half + 0.1], [front - 0.2, foot, -half + 0.1], [front - 0.2, foot, aside], [front - 0.9, foot, aside]], [0, 1, 0]);
+  pen.box(matt(tone), front - 0.2, front, foot, dash, -half + 0.02, aside, 'xY');
+  pen.look(inside(ground), [[front - 0.9, foot, door], [front - 0.2, foot, door], [front - 0.2, foot, aside], [front - 0.9, foot, aside]], [0, 1, 0]);
   pen.box(matt(0x1b1d20), front - 0.7, front - 0.3, dash - 0.14, dash + 0.1, z - 0.36, z + 0.36, 'xYzZ');
   seat(pen, x, floor + 0.28, floor + 1.02, z, 0.5);
   const hub = [x + wheelAt, floor + 0.86, z];
