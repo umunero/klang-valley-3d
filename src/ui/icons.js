@@ -30,6 +30,8 @@ const SHAPES = {
   swap: 'M8 4v15M4 15l4 4 4-4M16 20V5M12 9l4-4 4 4',
   back: 'M14 6l-6 6 6 6',
   next: 'M10 6l6 6-6 6',
+  play: 'M8 5l11 7-11 7z',
+  pause: 'M8.5 5v14M15.5 5v14',
   up: 'M12 20V5M6 11l6-6 6 6',
   right: 'M4 12h15M13 6l6 6-6 6',
   left: 'M20 12H5M11 6l-6 6 6 6',
