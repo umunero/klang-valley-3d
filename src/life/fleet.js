@@ -9,7 +9,7 @@ import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
 import { CAR_GLSL, MODELS, MODEL_IDS, SOLID, carPaint, carShape } from './carshapes.js';
-import { CAR_SKY, carLight } from './carshine.js';
+import { CAR_SKY, PLAIN_LIGHT, carLight } from './carshine.js';
 
 const GONE = 1500; // metres: beyond this nothing is drawn
 const SHADE = 9; // metres that a shadow may be longer than its car
@@ -56,22 +56,23 @@ vec3 carPose(vec3 p, float point) {
 }
 `;
 const PLACE = 'transformed = carPose(transformed, 1.0) + aAt.xyz;';
-const PAINTED = `vSkin = vec4(transformed, step(1.5, aTint.r));
+const PAINTED = `vSkin = vec4(aMore.w > 0.5 && aMore.w < 2.5 ? (transformed - aMore.xyz) / aMore.y : transformed, step(1.5, aTint.r));
   vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * vec3(aTint.r - 2.0 * vSkin.w, aTint.gb), aInfo.w / 255.0);
   vCar = vec4(aState.xyz, floor(aState.w / 4.0));
   ${PLACE}`;
 const NORMAL = 'objectNormal = carPose(objectNormal, 0.0);';
 
-function materials() {
+// plain: for weak devices, see PLAIN_LIGHT. There is one material for all solid parts and one for all glass, so no car costs a change of material.
+function materials(plain) {
   const solid = richMaterial('fleet', {
     vertexTop: `${TOP}varying vec4 vSkin;`, // the place on the car, and whether its paint is metallic
     vertex: PAINTED,
     normal: NORMAL,
     top: `varying vec4 vCar, vSkin;\n${CAR_GLSL}`,
-    color: carPaint('vCar', 'step(0.5, vSkin.w)'),
-    light: carLight('vSkin.xyz'),
+    color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz'),
+    light: plain ? PLAIN_LIGHT : carLight('vSkin.xyz'),
   });
-  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL, top: CAR_SKY, seen: 'carSky(r, 0.0)' });
+  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: 'vec4(0.012, 0.022, 0.02, 0.45)' });
   const shadow = tune(new THREE.MeshDepthMaterial(), 'fleet-shadow', { vertexTop: TOP, vertex: PLACE });
   return { solid, glass, shadow };
 }
@@ -137,7 +138,7 @@ export class Fleet {
     this.n = 0;
     this.group = new THREE.Group();
     parent.add(this.group);
-    this.materials = materials();
+    this.materials = materials(quality.plain);
     this.queue = new Float64Array(max * QUEUE);
     this.index = Object.fromEntries(MODEL_IDS.map((id, i) => [id, i]));
     this.models = MODEL_IDS.map((id) => MODELS[id]);

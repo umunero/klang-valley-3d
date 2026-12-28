@@ -249,9 +249,9 @@ function wheel(pen, lod, x, z, r, wide, side, front, spokes = 5, sides = 18) {
     band(TYRE, r * 0.93, -half, r, -half * 0.7);
     band(TYRE, r, -half * 0.7, r, half * 0.7);
     band(TYRE, r, half * 0.7, r * 0.93, half);
-    band(TYRE, r * 0.93, half, r * 0.66, half * 0.92);
+    band(TYRE, r * 0.93, half, r * 0.65, half * 0.91);
     if (spokes instanceof Function) {
-      // All sizes are shares of the radius and of half the width. Two segments of the wheel make one slot, lean: so many segments does it lean.
+      // All sizes are shares of the radius and of half the width. A slot is a sixteenth of the round, lean: so many sixteenths does it lean.
       spokes({
         side,
         band: (mat, r0, o0, r1, o1) => band(mat, r * r0, half * o0, r * r1, half * o1),
@@ -259,7 +259,8 @@ function wheel(pen, lod, x, z, r, wide, side, front, spokes = 5, sides = 18) {
         // A flat piece: every corner with its distance from the middle, its place on the round, and how far out it lies.
         piece: (mat, ring) => pen.look(mat, ring.map(([rad, t, off]) => [x + Math.cos(t) * rad * r, r + Math.sin(t) * rad * r, z + side * half * off]), [0, 0, side]),
         slots: (r0, o0, r1, o1, lean = 0) => {
-          for (let i = 0; i < n; i++) pen.look(i % 2 ? RIM : TRIM, [p(r * r0, half * o0, i), p(r * r0, half * o0, i + 1), p(r * r1, half * o1, i + 1 + side * lean), p(r * r1, half * o1, i + side * lean)], [0, 0, side]);
+          const one = n / 16;
+          for (let i = 0; i < n; i++) pen.look(Math.floor(i / one) % 2 ? RIM : TRIM, [p(r * r0, half * o0, i), p(r * r0, half * o0, i + 1), p(r * r1, half * o1, i + 1 + side * lean * one), p(r * r1, half * o1, i + side * lean * one)], [0, 0, side]);
         },
       });
       disc(TRIM, r * 0.62, -half, -1);
@@ -738,7 +739,7 @@ function seat(pen, x, floor, belt, z, wide, rests = 0) {
   const ring = ([px, py], wz, t) => [[px - t, py, z - wz], [px + t, py, z - wz], [px + t, py, z + wz], [px - t, py, z + wz]];
   pen.skin(SEAT, [ring(low, w, 0.07), ring([x - 0.1, belt - 0.02], w * 0.98, 0.065), ring(high, w * 0.82, 0.045)]);
   for (const hz of rests ? [z - rests * 0.75, z + rests * 0.75] : [z]) {
-    pen.pod(SEAT, hz, [[high[0] - 0.05, high[1] + 0.09, 0.05, 0.1], [high[0], high[1] + 0.1, 0.085, 0.13], [high[0] + 0.045, high[1] + 0.09, 0.05, 0.1]], 8);
+    pen.pod(SEAT, hz, [[high[0] - 0.05, high[1] + 0.09, 0.05, 0.1], [high[0], high[1] + 0.1, 0.085, 0.13], [high[0] + 0.045, high[1] + 0.09, 0.05, 0.1]], 12);
   }
 }
 
@@ -1376,7 +1377,7 @@ function outsideOf(pen, parts) {
         pen.box(mat, x + 0.005, Math.min(x + 0.105, rings.at(-1)[0] - 0.005), y - h + 0.001, y + h - 0.001, s * z - w + 0.002, s * z + w - 0.002);
         continue;
       }
-      pen.pod(mat, s * z, rings, 8, 0.6, s * sweep);
+      pen.pod(mat, s * z, rings, 16, 0.6, s * sweep);
       pen.look(GLOSSY, block(0.03 - w, w - 0.03, -tall, tall).map(([dz, dy]) => [x - 0.003 - s * sweep * dz, y + dy, s * z + dz]), [-1, 0, 0]);
       pen.tube(foot, [from[0], from[1], s * from[2]], [to[0], to[1], s * to[2]], 0.026, 0.02, 5);
     }
@@ -1449,7 +1450,7 @@ function known(pen, spec, lod) {
   panelsOf(parts);
   bumpersOf(pen, parts);
   // From far away there are no wheel arches, so the wheels stand a little further out.
-  for (const [i, x] of spec.axles.entries()) for (const s of [-1, 1]) wheel(pen, lod, x, s * (spec.track[i] + (lod === 2 ? 0.0425 : 0)), spec.r, spec.tyre, s, i === 0, spec.cap, 16);
+  for (const [i, x] of spec.axles.entries()) for (const s of [-1, 1]) wheel(pen, lod, x, s * (spec.track[i] + (lod === 2 ? 0.0425 : 0)), spec.r, spec.tyre, s, i === 0, spec.cap, 32);
   if (spec.whole && lod === 0) parts.body.turn();
   parts.body.meet();
   windowsOf(pen, parts);
@@ -2878,12 +2879,38 @@ const first = FIRST_PLATES.flatMap((text) => {
 
 // Functions the paint needs; goes above the main part of the shader.
 export const CAR_GLSL = /* glsl */ `${CAR_SKY}${CAR_SHINE}
+const int WORDS[17] = int[17](${[...'TUBELESS RADIAL  '].map(G).join(', ')});
 const int FONT[${bits.length}] = int[${bits.length}](${bits.join(', ')});
 // 1 where the letter has a dot. q: place in the letter, 0 to 1 from the bottom left.
 float letter(int c, vec2 q) {
   if (c < 0 || q.x < 0.0 || q.x >= 1.0 || q.y < 0.0 || q.y >= 1.0) return 0.0;
   ivec2 i = ivec2(int(q.x * 5.0), 4 - int(q.y * 5.0));
   return float((FONT[c] >> (i.y * 5 + i.x)) & 1);
+}
+// The red and amber covers of lamps: rows of small prisms, 11 mm wide.
+float prisms(vec3 skin) {
+  vec2 q = vec2(skin.z - skin.x * 0.7, skin.y) * 90.0;
+  vec2 c = abs(fract(q) - 0.5);
+  return mix(1.25 - 1.3 * max(c.x, c.y), 0.82, smoothstep(0.12, 0.42, length(fwidth(q))));
+}
+// How bright the rubber is. q: the place from the axle, 1 is the radius.
+float tyre(vec3 q) {
+  float far = length(q.xy), way = atan(q.y, q.x) * 0.15915, w = fwidth(far) + 0.001;
+  if (far > 0.94) {
+    // The tread: three grooves around it, and cuts across that lie differently on both sides.
+    float side = abs(q.z - floor(q.z / 0.16 + 0.5) * 0.16), wz = fwidth(q.z) + 0.001;
+    float around = far > 0.985 ? 1.0 - smoothstep(0.018, 0.018 + wz, side) : 0.0;
+    float turn = (atan(q.y, q.x) + q.z * 0.7) * 11.459, ws = length(vec2(dFdx(q.x), dFdy(q.x))) * 12.0 + length(vec2(dFdx(q.y), dFdy(q.y))) * 12.0;
+    float cut = 1.0 - smoothstep(0.1, 0.1 + ws + 0.01, abs(fract(turn + 0.5 * step(0.0, q.z)) - 0.5));
+    return mix(1.15 - 0.75 * max(around, cut), 0.85, smoothstep(0.3, 1.0, max(ws, wz * 20.0)));
+  }
+  // The wall: fine rings, and raised letters two times around.
+  float ring = once(far, 0.905, 0.915, w) + once(far, 0.735, 0.745, w) - once(far, 0.915, 0.925, w) * 0.7;
+  float text = (q.z > 0.0 ? -way : way) * 2.0 + 0.25;
+  float x = (fract(text) - 0.5) * 34.0 + 8.0;
+  int k = int(floor(x));
+  float ink = k < 0 || k > 14 ? 0.0 : letter(WORDS[k], vec2(fract(x) * 1.2, (far - 0.79) / 0.07));
+  return 1.0 + (ring * 0.7 + ink * 1.1) * (1.0 - smoothstep(0.012, 0.03, w));
 }
 float pick(float seed, float k, float n) { return floor(hash(vec3(seed, k, 4.7)) * n * 0.999); }
 // A Malaysian number plate: two or three letters and four numbers.
@@ -2921,7 +2948,8 @@ float signText(vec2 uv, int what, float seed) {
 
 // state: GLSL for (brake 0..1, indicator -1 0 1, lamps 0..1, number of the car). metallic: GLSL for 1 where the paint is metallic, else 0.
 // What shines is only named here, carLight() in carshine.js does the rest.
-export const carPaint = (state, metallic) => `
+// skin: GLSL for the place on the car in metres. For what turns with a wheel it is the place from its axle, and 1 is the radius of the wheel.
+export const carPaint = (state, metallic, skin) => `
 {
   int k = int(vInfo.x + 0.5);
   if (k >= ${K.paint}) {
@@ -2939,26 +2967,25 @@ export const carPaint = (state, metallic) => `
       coat = (1.0 - dust * 0.45) * (1.0 - gap);
       flake = ${metallic} * vInfo.w / 255.0 * (1.0 - gap);
     } else if (k == ${K.head}) {
-      // A dark lens with a bright reflector and a round lamp in it.
+      // What lies behind the clear cover, reflector and bulb, is worked out in carLight().
       vec2 q = fract(vM);
       float eye = 1.0 - smoothstep(0.7, 1.0, length((q - vec2(0.34, 0.5)) * vec2(5.0, 2.4)));
-      diffuseColor.rgb = base * mix(0.34 + 0.6 * smoothstep(0.1, 0.55, q.y) * (1.0 - smoothstep(0.75, 1.0, q.y)), 0.95, eye);
+      diffuseColor.rgb = base;
       coat = 1.0;
-      mirror = 0.75 * (1.0 - 0.8 * min(car.z * dark, 1.0));
-      ribs = 0.16 * (1.0 - eye);
+      lens = 1.0;
       glow += vec3(1.0, 0.94, 0.82) * car.z * (0.12 + 1.6 * dark + eye * 2.0 * dark);
     } else if (k == ${K.tail} || k == ${K.stop}) {
       coat = 1.0;
-      mirror = 0.35;
-      ribs = 0.3;
+      float prism = prisms(${skin});
+      diffuseColor.rgb = base * prism;
       float run = k == ${K.tail} ? car.z * (0.06 + 0.55 * dark) : 0.0;
-      glow += vec3(1.0, 0.045, 0.02) * (run + car.x * 1.9);
+      glow += vec3(1.0, 0.045, 0.02) * (run + car.x * 1.9) * prism;
     } else if (k == ${K.left} || k == ${K.right}) {
       coat = 1.0;
-      mirror = 0.35;
-      ribs = 0.3;
+      float prism = prisms(${skin});
+      diffuseColor.rgb = base * prism;
       float on = step(0.5, car.y * (k == ${K.left} ? -1.0 : 1.0)) * step(fract(uTime * 1.5), 0.5);
-      glow += vec3(1.0, 0.46, 0.02) * on * 2.4;
+      glow += vec3(1.0, 0.46, 0.02) * on * 2.4 * prism;
     } else if (k == ${K.plate}) {
       // The tens say what stands on it: 0 a number of its own, otherwise the plate of the first car of its model.
       int which = int(vM.x / 10.0);
@@ -2972,7 +2999,8 @@ export const carPaint = (state, metallic) => `
       diffuseColor.rgb = base * 0.6;
       coat = vPaint.r < 0.1 ? 0.5 : 1.0;
     } else if (k == ${K.tyre}) {
-      gloss = 0.015;
+      diffuseColor.rgb = base * tyre(${skin});
+      gloss = 0.05;
     } else if (k == ${K.metal}) {
       mirror = 0.8;
     } else if (k == ${K.trim}) {

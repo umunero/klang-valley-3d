@@ -6,7 +6,7 @@ import { carLight } from '../src/life/carshine.js';
 
 // The studio has no numbers per car, so the lamps simply go on at night.
 // It does not know the colour of a car any more either, so all paint is metallic here. fleet.html shows it as in the city.
-const STUDIO = carPaint('vec4(0.0, 0.0, smoothstep(0.3, 0.7, uNight), 3.0)', '1.0');
+const STUDIO = carPaint('vec4(0.0, 0.0, smoothstep(0.3, 0.7, uNight), 3.0)', '1.0', 'at');
 
 // The studio cannot colour each car, so the colour is baked into the points here.
 function tinted(pen, color, make) {

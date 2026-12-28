@@ -562,15 +562,16 @@ export function richMaterial(key, { options = {}, vertexTop = '', vertex = '', n
 }
 
 // See-through panes. The colour is what they add, the light of the sky does the rest: less of it with `tint`, how clean the glass is.
-// seen: GLSL for what the pane mirrors in the direction r, if it is not only the sky. top: functions it needs.
-export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', normal = '', top = '', seen = 'skyLight(vec3(r.x, max(r.y, 0.0), r.z)) * smoothstep(-0.1, 0.2, r.y)' } = {}) {
+// seen: GLSL for what the pane mirrors in the direction r, if it is not only the sky. top: functions it needs. tint: GLSL for its own colour and how much of what is
+// behind it hides.
+export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', normal = '', top = '', seen = 'skyLight(vec3(r.x, max(r.y, 0.0), r.z)) * smoothstep(-0.1, 0.2, r.y)', tint = 'vec4(lin(vPaint.rgb), 0.2 + vPaint.a * 0.8)' } = {}) {
   return tune(lambert({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), `glass-${key}`, {
     vertexTop: RICH_VERTEX + vertexTop,
     normal,
     vertex: `vPaint = aPaint; vInfo = aInfo; vM = aUv;\n${vertex}`,
     top: `varying vec4 vPaint; flat varying vec4 vInfo; varying vec2 vM;\n${top}`,
     // Water in the jets of a fountain (kind 17) comes in drops that run along the tube: its length is vM.y.
-    color: `diffuseColor = vec4(lin(vPaint.rgb), 0.2 + vPaint.a * 0.8);
+    color: `diffuseColor = ${tint};
       if (int(vInfo.x + 0.5) % 128 == 17) {
         float drop = smoothstep(0.2, 0.8, 0.5 + 0.5 * sin((vM.y * 1.6 - uTime * 2.6) * 6.2832));
         diffuseColor = vec4(diffuseColor.rgb * (0.7 + 0.8 * drop), diffuseColor.a * (0.25 + 1.6 * drop));
