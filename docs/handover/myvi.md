@@ -41,7 +41,7 @@ await test.look({ from: [4.5, 1.46, -1.93], to: [-0.6, 1.46, 0.1], hours: 11, fo
 - The middle shape is touchy: the points of `waist` and the angles in `simple` decide how the sides are cut into triangles. The numbers in the table were chosen so that each of them may
   change by 1 cm (the angles by 3 degrees) and the side stays smooth.
 - Triangles: 5,102 near, 778 in the middle, 144 far away. No car may have more than the heaviest of the others: 5,114, 778 and 144. So 12 are left near by and none further away.
-- Everybody who plays loads 7.6 kB more (compressed), also with the cars off.
+- It took 7.6 kB (compressed). Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/myvi.test.js` checks size, wheels, lamps, the dark lines, what one sees at 81 places, the light on the sides, and that they have no dents. The checks that all old cars have to
   pass are in `tests/carlook.js`, those for all vehicles in `tests/vehicles.test.js`, those for the plates in `tests/carplates.test.js`.
 
