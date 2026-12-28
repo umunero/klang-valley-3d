@@ -128,7 +128,7 @@ Everything is in `src/transit/road/`, and every vehicle has a file of its own. `
   yellow stop buttons, the grips, the ceiling with its two strips of light and the screen over the windscreen, `cockpit()` the place of the driver. The colours are after photos where there is one.
 
 Each one has three forms: near with glass to look through, seats and a driver, a simpler one, and one for far away. `tests/road-vehicles.test.js` checks for all three the size, the wheels,
-the lamps, that no side is missing, that one does not see the road through a wall or the floor from the seats, and how many triangles there are: for a long bus at most 10,500, 2,000 and 700, for a double decker 13,000, 2,600 and 800, for a van or a taxi 8,000,
+the lamps, that no side is missing, that one does not see the road through a wall or the floor from the seats, and how many triangles there are: for a long bus at most 10,500, 2,000 and 700, for a double decker 13,000, 2,600 and 800, for a van or a taxi 8,200,
 1,800 and 550.
 
 **One more vehicle:** copy the file that is nearest to it, put it into `index.js`, write what the showroom says about it into `dev/road-about.js`, look at the sheet of pictures, and lay it
