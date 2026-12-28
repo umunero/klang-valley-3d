@@ -289,17 +289,32 @@ test('where two raised roads part, their rails begin, and none stands in the oth
 test('the rail of a raised junction ends just where another road lies in its way', () => {
   const way = (deg) => [Math.cos(0.4 + deg / 57.29578), Math.sin(0.4 + deg / 57.29578)], [along, out] = [way(0), way(270)], WIDE = 3;
   // The other road begins at the rim, 2.5 m from its middle, and so much higher or lower
-  for (const higher of [0, 0.6, -0.8, 1.2]) for (const side of [-1, 1]) for (const plain of [false, true]) {
+  for (const higher of [0, 0.6, 1.2, -0.3, -0.8]) for (const side of [-1, 1]) for (const plain of [false, true]) {
     const [x0, z0] = [3.7, 33.7].map((r) => [X + out[0] * r + along[0] * side * 2.5, Z + out[1] * r + along[1] * side * 2.5]), h = HIGH + higher, walls = [];
     const roads = [...meet([0, 180, 90], [7, 7, 7], { more: Array(3).fill({ lift: new Float32Array([HIGH, HIGH]) }) }).map(({ e }) => e), piece(50, 51, [...x0, ...z0], { width: WIDE, lift: new Float32Array([h, h]) })];
     const { mesh, lifts } = buildRoads(tileOf(roads), flat, 2, walls, plain), at = above([mesh, 0, 0]), solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) });
     for (let c = -3.1; c < 3.15; c += 0.1) {
       const [x, z] = [3.5, 3.65].map((r) => [X + out[0] * r + along[0] * c, Z + out[1] * r + along[1] * c]), inside = WIDE / 2 - Math.abs(c * side - 2.5); // so far it lies in the other road
       const where = `a road ${higher} m higher${plain ? ', on weak devices' : ''}: ${c.toFixed(1)} m from the middle of the rim`, stopped = solids.push(...x, 0.32, HIGH + 0.45, HIGH + 1.75).hit;
-      if (higher > 1 || inside < -0.1) {
+      if (higher > 1 || higher < -0.5 || inside < -0.1) {
         assert.ok(stopped, `${where} there is no rail`);
         assert.ok(plain || at(...z).some(([y, kind]) => kind === SURFACE.concrete && Math.abs(y - HIGH - 0.85) < 0.01), `${where} the rail is lower than elsewhere`);
       } else if (inside > 0.45) assert.ok(!stopped, `${where} a rail stands in the way`);
+    }
+  }
+});
+
+test('a ramp has a rail as soon as it is a step higher than the road beside it', () => {
+  const [dx, dz] = [Math.cos(0.4), Math.sin(0.4)], road = (from, to, c, lift) => piece(from, to, [X - dz * c, Z + dx * c, X + dx * 60 - dz * c, Z + dz * 60 + dx * c], { lift: lift && new Float32Array(lift) });
+  // The other road lies on the ground, or climbs half as fast. The two touch each other, or overlap by half a metre
+  for (const climb of [0, 3]) for (const c of [6.9, -6.9, 6.5, -6.5]) for (const plain of [false, true]) {
+    const walls = [], { lifts } = buildRoads(tileOf([road(50, 51, 0, [0, 6]), road(52, 53, c, climb ? [0, climb] : null)]), flat, 2, walls, plain);
+    const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) });
+    for (let d = 0.5; d < 59; d += 0.5) {
+      const y = d * 0.1, step = y - (climb / 60) * d, edge = Math.sign(c) * 3.6, stopped = solids.push(X + dx * d - dz * edge, Z + dz * d + dx * edge, 0.32, y + 0.45, y + 1.75).hit;
+      const where = `the other road ${Math.abs(c)} m beside it, up to ${climb} m high${plain ? ', on weak devices' : ''}: ${d} m from its foot, ${step.toFixed(2)} m above the other one,`;
+      if (step > 0.45) assert.ok(stopped, `${where} there is no rail`);
+      if (step < 0.35) assert.ok(!stopped, `${where} a rail stands between the two`);
     }
   }
 });

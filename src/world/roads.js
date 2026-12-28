@@ -17,6 +17,7 @@ const THICK = [1.1, 0.45], RAIL = [0.85, 1.05];
 export const SOLID = THICK.map((thick) => thick + 2);
 const LOW = [0, 0.02, -0.03]; // metres: so high above the floor its edge is in an opening of the rail, see gate(): a threshold, or below the other road
 const TOUCH = 1.6; // metres: two roads whose heights differ by more are not in each other's way
+const STEP = 0.4; // metres: beside a road that lies so much lower there is a rail
 const GRID = 62.5; // size of the ground triangles
 const PAVEMENT = 2.4; // how wide the pavement of a street in town is
 const TAPER = 3, STEEP = 0.7; // for each metre by which a street gets narrower on a side it needs so many, and at least so many. With less room it keeps the corner of the map
@@ -69,7 +70,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   }
   // line: the own one, if it goes on in others. They are no obstacle on this side of the slant between them, also where they are wider.
   // own: this road is no obstacle, or in a junction all of its roads, a set. node: [x, z] of a junction. No road that begins there lies behind it.
-  // rail: for a rail, how high its top is. It may stand below a road that lies higher than that, and just beyond the end of a road.
+  // rail: for a rail, how high the road below it is. It is only left out where the other road is no step lower and not higher than the rail, and not just
+  // beyond the end of a road.
   const blocked = (x, z, h, own, pad, line = null, node = null, rail = null) => {
     for (const s of (h < TOUCH ? grid : flyovers).get(cell(x, z)) ?? []) {
       if (s[7] === own || own.has?.(s[7])) continue;
@@ -79,7 +81,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       if (node && u !== t && s[k] === node[0] && s[k + 1] === node[1]) continue;
       const rx = s[0] + dx * t - x, rz = s[1] + dz * t - z, reach = s[4] + pad, up = s[5] + (s[6] - s[5]) * t;
       if (rx * rx + rz * rz >= reach * reach || Math.abs(up - h) >= TOUCH || (line && goesOn(line, s[7], x, z))) continue;
-      if (rail !== null && (ground(x + rx, z + rz) + up > rail || (u !== t && Math.abs(u - t) * Math.sqrt(l2) > 0.5 && endsAt(s[7], s[k], s[k + 1])))) continue;
+      if (rail !== null) {
+        const y = ground(x + rx, z + rz) + up;
+        if (y < rail - STEP || y > rail + RAIL[0] || (u !== t && Math.abs(u - t) * Math.sqrt(l2) > 0.5 && endsAt(s[7], s[k], s[k + 1]))) continue;
+      }
       return true;
     }
     return false;
@@ -121,7 +126,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const gate = (px, pz, ph, e, ex, ez, y, line) => {
     if (joined(px, pz, ph, e) || onward(ex, ez, y, e)) return 1;
     if (e.cls > ROAD.service) return blocked(px, pz, ph, e, 0.2) ? 1 : 0;
-    return blocked(px, pz, ph, e, -0.05, line, null, y + RAIL[0]) || blocked(ex, ez, ph, e, -0.05, line, null, y + RAIL[0]) ? 2 : 0;
+    return blocked(px, pz, ph, e, -0.05, line, null, y) || blocked(ex, ez, ph, e, -0.05, line, null, y) ? 2 : 0;
   };
 
   const put = (x, y, z, nx, ny, nz, across, along, half, code) => {
@@ -427,7 +432,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const open = (t) => {
         const { px, pz, h, g } = place(t, out), ex = px + out[0] * 0.3, ez = pz + out[1] * 0.3;
         if (joined(ex, ez, h - g) || onward(px, pz, h)) return 1;
-        return blocked(ex, ez, h - g, here, -0.05, null, null, h + RAIL[0]) || blocked(px, pz, h - g, here, -0.05, null, null, h + RAIL[0]) ? 2 : 0;
+        return blocked(ex, ez, h - g, here, -0.05, null, null, h) || blocked(px, pz, h - g, here, -0.05, null, null, h) ? 2 : 0;
       };
       const pieces = near ? runs(open, from, to, Math.ceil((to - from) * l), 0.03 / l) : [[to, 0]]; // up to where, and what is in its way
       let a = ends[0];
