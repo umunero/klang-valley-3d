@@ -13,9 +13,11 @@ Counted in the finished shapes of the whole map, 2,835 tiles, with 97,207 places
 | --- | ---: | ---: |
 | Places where the ground shows in the corner | 45,651 | **4** |
 | of them on raised roads | 7,542 | 3 |
-| Junctions with ground in them, of 320 where a piece of a few centimetres ends | 203 | 4 |
+| Junctions with ground in them, of 320 where a piece of a few centimetres ends | 203 | 0 |
 | Places with a kerb standing in the road | 240 | 220 |
 | Trees in the asphalt, within 7 km of the centre | 74 | 27 |
+
+Grass in the junctions themselves, where three or more roads meet, was a fault of its own. It is closed too: [junctions.md](junctions.md).
 
 It costs little: 1 % more triangles in the tiles around the traveller, and 5 to 8 ms more for each tile, in the background.
 
@@ -31,8 +33,7 @@ It costs little: 1 % more triangles in the tiles around the traveller, and 5 to 
 - **Where one of the two is too short to go around the bend**, often because it stays back for a junction, the slant would take asphalt away at the inside of the bend that nothing else covers
   (`tight` in `joints.js`, 171 places in the whole map). There both end square at the inside, as before, and only the outside gets the slant.
 - **Pieces of 0 to 30 cm** lie at many borders of tiles. They have no direction of their own (`STUB`), so they take it from their neighbours. If one ends in a junction, the surface of the junction
-  reaches it. Before, a strip of grass went across the whole street there, for example at Bukit Bintang (0, 1210). Several roads can end at one spot in such a junction, so its surface is the outline around
-  all their corners (`around()`), and not their corners by the angle as in other junctions.
+  reaches it. Before, a strip of grass went across the whole street there, for example at Bukit Bintang (0, 1210). How the surface of a junction is made stands in [junctions.md](junctions.md).
 - **Jalan Panggong** had its pieces in one line before, by hand (`roads` of `SITES`). That stays, and both work together. At its south end, where 9.6 m meet 6.4 m, the road gets narrow without a step now.
 - **`floors()`** makes the floor for walking as large as the raised road looks.
 - **`src/world/plants.js`**: no tree and no grass in these corners. Trees could also stand in the middle of a street where two pieces met, because the plan for the trees had half free squares there.
@@ -42,17 +43,13 @@ It costs little: 1 % more triangles in the tiles around the traveller, and 5 to 
 
 - `left` and `right` of a line are longer than 1 in a bend. `put()` shortens them for the light: the mesh cannot store more than 1.
 - A line across the road is not square to it at such an end. How far it reaches along the road stands in `lean`, for each side: the dots on the road, the kerbs and the pavements count their metres with it.
-- `blocked()` takes the own line as its last argument. Then the piece behind the joint is no obstacle for the kerb.
+- `blocked()` takes the own line (`line`). Then the piece behind the joint is no obstacle for the kerb.
 
 ## What is left
 
 - **Three raised roads that turn back sharply** still end square: at -1712, 2399 and -1702, 2420 (under a metre high) and at -10767, 1115.
 - **At -3730, 5730** the two ends lie 10 cm apart on the map itself. There a slit stays.
 - **Footpaths** still end square. They have no nodes on the map, so nobody knows which one goes on as the next.
-- **At 697, 5324 and at -10707, -898** two junctions lie almost on one spot, 10 cm apart or less. Some grass stays between them. There are only these two places on the map.
-- **Other junctions have an older fault, and it is not about bends:** where a side road ends too close to the middle, the surface gets a notch, and the ground shows in it. That is so at 2,356 of 281,558
-  junctions, 168 of them within 3 km of the centre and 22 of these larger than 1 m². Look at 1000, -2194. An idea: the outline of `around()` for all junctions. It changes junctions everywhere, so compare
-  pictures first.
 - 98 pieces are too short to get narrow. They keep the step of the map in the kerb, but no gap in the road.
 - The kerbs that still stand in the road are an older fault: streets that lie too close to each other on the map.
 

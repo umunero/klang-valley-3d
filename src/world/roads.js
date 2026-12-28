@@ -70,8 +70,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   }
   // line: the own one, if it goes on in others. They are no obstacle on this side of the slant between them, also where they are wider.
   // own: this road is no obstacle, or in a junction all of its roads, a set. node: [x, z] of a junction. No road that begins there lies behind it.
-  // rail: for a rail, how high the road below it is. It is only left out where the other road is no step lower and not higher than the rail, and not just
-  // beyond the end of a road.
+  // rail: for a rail, how high the road is that it belongs to. Another road lies in its way only if it is no step lower and not higher than the rail. Just
+  // beyond the end of a road there is none.
   const blocked = (x, z, h, own, pad, line = null, node = null, rail = null) => {
     for (const s of (h < TOUCH ? grid : flyovers).get(cell(x, z)) ?? []) {
       if (s[7] === own || own.has?.(s[7])) continue;
