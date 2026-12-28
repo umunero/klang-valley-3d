@@ -70,7 +70,7 @@ function brick(o) {
     const n = plain ? 6 : 14, outer = opening(x, x + 1.35, 6.75, 9.05, 0.8, n), inner = opening(x + 0.32, x + 1.03, 6.85, 8.75, 0.52, n);
     b.use(TRIM, 0, { night: 0.35 });
     plate(b, outer, [inner], { z: 0.03, deep: 0.1 });
-    b.use(0x3a444d, KIND.glass, { night: 0.3 });
+    b.use(0x2f373d, KIND.paint, { night: 0.3 });
     plate(b, inner, [], { z: -0.06 });
     b.use(0x2c2f33, 0, { night: 0.2 });
     strip(b, x + 0.66, x + 0.69, 6.85, 8.75, -0.05);
@@ -106,7 +106,7 @@ function brick(o) {
     soft(b, [[x1, y, 0.97], [x0, y, 0.97], [x0, 4.75, 0.99], [x1, 4.75, 0.99]], [0.62, 0.62, 0.5, 0.5]);
   }
   north(o, deep, line);
-  flank(o, false, LONG, (s, long) => { b.use(0xa19f9c, KIND.plaster, { night: 0.08, tint: 0.9 }); strip(b, 0, long, 7.9, 24.42, 0, 0.9, 1); });
+  flank(o, false, LONG, (s, long) => { b.use(0xa19f9c, KIND.plaster, { night: 0.08, tint: 0.5 }); strip(b, 0, long, 7.9, 24.42, 0, 0.9, 1); });
   // The floor of glass, set back a little, with a flat roof.
   b.use(0x86aebf, KIND.glass, { night: 0.4 }).box(0.25, w - 0.25, 24.4, 27.15, -9, -0.25, 'xXZz');
   b.use(0xeef2f3, 0, { night: 0.2 });
@@ -167,10 +167,10 @@ const HANG4 = 0.85, SLAB = 0xc9c8c4;
 function tower(o) {
   const { b, wide: w, plain } = o, z = HANG4, hi = 22.4;
   // Two piers, a grey field between them with an opening on every floor.
-  b.use(0xd8d7d3, KIND.plaster, { night: 0.25, tint: 1 }).box(0, 0.9, 5.6, hi, -0.2, z, 'xXyZ');
-  b.use(0xe2e1dd, KIND.plaster, { night: 0.25, tint: 1 }).box(w - 0.8, w, 5.6, hi, -0.2, z, 'xXyZ');
+  b.use(0xd8d7d3, KIND.plaster, { night: 0.25, tint: 0.5 }).box(0, 0.9, 5.6, hi, -0.2, z, 'xXyZ');
+  b.use(0xe2e1dd, KIND.plaster, { night: 0.25, tint: 0.5 }).box(w - 0.8, w, 5.6, hi, -0.2, z, 'xXyZ');
   const holes = [[6.45, 7.95], [10.1, 11.5], [13.6, 15.2], [17.6, 20.15]], x0 = 0.9, x1 = w - 0.8, f = z - 0.22;
-  b.use(0xaeaeab, KIND.plaster, { night: 0.25, tint: 0.9 });
+  b.use(0xaeaeab, KIND.plaster, { night: 0.25, tint: 0.5 });
   let y = 5.6;
   for (const [a, c] of [...holes, [hi, hi]]) {
     strip(b, x0, x1, y, a, f, 0.95, 1);
@@ -180,14 +180,14 @@ function tower(o) {
     b.use(0x8c8a86, KIND.plaster, { night: 0.35, tint: 0.6 });
     niche(b, x0, x1, a, c, -0.9, f, 0.6);
     // A door and a window at its back.
-    b.use(0x20262a, KIND.glass, { night: 0.55 });
+    b.use(0x20262a, KIND.paint, { night: 0.55 });
     strip(b, x0 + 0.35, x0 + 1.75, a + 0.12, c - 0.3, -0.88, 1, 0.7);
     b.use(0xb9bcbc, 0, { night: 0.3 });
     for (const s of [0.3, 1.02, 1.72]) strip(b, x0 + s, x0 + s + 0.05, a + 0.1, c - 0.28, -0.87, 0.9, 0.7);
   }
   b.use(0x77777a, 0, { night: 0.3 }).face([[0.9, 5.6, -0.2], [x1, 5.6, -0.2], [x1, 5.6, f], [0.9, 5.6, f]]);
   // On top a white band with holes and upright fins.
-  b.use(0xe2e1dd, KIND.plaster, { night: 0.2, tint: 1 }).box(0, w, 20.2, hi, 0, z + 0.05, 'xXyZ');
+  b.use(0xe2e1dd, KIND.plaster, { night: 0.2, tint: 0.5 }).box(0, w, 20.2, hi, 0, z + 0.05, 'xXyZ');
   b.use(0x4a4a48, 0, { night: 0.1 });
   for (let i = 0; i < 7; i++) strip(b, 0.7 + i * 0.76, 0.86 + i * 0.76, 20.5, 20.95, z + 0.056);
   b.use(0x6f6f6d, 0, { night: 0.1 });
@@ -199,9 +199,9 @@ function tower(o) {
   for (let i = 0; i < 8; i++) for (const [p, q, u, v] of [[0, 0.36, 0.3, 0.36], [0.15, 0.21, 0, 0.42], [0.02, 0.34, 0.12, 0.18]]) strip(b, w - 0.58 + p, w - 0.58 + q, 18.9 - i * 0.62 + u, 18.9 - i * 0.62 + v, z + 0.006);
   // The bare side over house 3: brown render in lifts of 1.2 m.
   flank(o, true, LONG, (s, long) => {
-    for (let i = 0, h = 8; h < 22.4; i++, h += 1.2) { b.use([0xa88d76, 0xb0957d, 0xa38973][i % 3], KIND.plaster, { night: 0.08, tint: 1 }); strip(b, 0, long, h, Math.min(22.4, h + 1.2), 0, 0.86, 1.02); }
+    for (let i = 0, h = 8; h < 22.4; i++, h += 1.2) { b.use([0xa88d76, 0xb0957d, 0xa38973][i % 3], KIND.plaster, { night: 0.08, tint: 0.5 }); strip(b, 0, long, h, Math.min(22.4, h + 1.2), 0, 0.86, 1.02); }
   });
-  flank(o, false, LONG, (s, long) => { b.use(0xb5b3ae, KIND.plaster, { night: 0.05, tint: 1 }); strip(b, 0, long, 20, 22.42, 0); });
+  flank(o, false, LONG, (s, long) => { b.use(0xb5b3ae, KIND.plaster, { night: 0.05, tint: 0.5 }); strip(b, 0, long, 20, 22.42, 0); });
   // The awning over the plants, the grey sheet over the shops, the picture that hangs across the street.
   awning(b, 0.55, w - 0.45, 7.55, 8.7, 0.95, 0x5e2430, { z, plain, stripe: 0x561f2a, hem: 0.16 });
   b.use(0x98a09c, KIND.ribs, { night: 0.2 }).face([[-0.2, 4.85, 1.95], [w + 0.2, 4.85, 1.95], [w, 5.55, z], [0, 5.55, z]]);
@@ -212,7 +212,7 @@ function tower(o) {
   niche(b, 0.45, w - 0.45, -0.5, 5.55, -1.6, 0.1, 0.7, false);
   strip(b, 0.45, w - 0.45, 4.2, 5.6, 0.1, 0.8, 0.6);
   o.wall(0, -0.7, w, -0.7, -1, 4);
-  b.use(0xe6e3dc, KIND.plaster, { night: 0.45, tint: 1 });
+  b.use(0xe6e3dc, KIND.plaster, { night: 0.45, tint: 0.5 });
   for (const x of [0, w - 0.45]) b.box(x, x + 0.45, -0.5, 5.6, -0.7, 0.12, 'xXZ');
   b.use(0xc9a37a, 0, { night: 0.45 }).box(0.45, 4.6, 3.35, 4.45, -0.3, 0.14, 'xXyYZ');
   b.use(0xdedbd3, 0, { night: 0.5 }).box(0.75, 1.0, -0.4, 3.35, -0.7, 0, 'xXZ').box(2.75, 3.05, -0.4, 3.35, -0.7, 0, 'xXZ');
@@ -256,7 +256,7 @@ function balconies(o) {
       b.use(0x9d9c98, KIND.plaster, { night: 0.4, tint: 0.8 });
       niche(b, x0, x1, a, c, 0.15, z, 0.62);
       // The back of a balcony: a window with a pale frame, a door, a bare piece of wall.
-      b.use(0x2a3238, KIND.glass, { night: 0.6 });
+      b.use(0x2a3238, KIND.paint, { night: 0.6 });
       strip(b, x0 + 0.35, x0 + 2.0, a + 0.1, c - 0.35, 0.17, 1, 0.75);
       strip(b, x1 - 1.35, x1 - 0.55, a, c - 0.35, 0.17, 1, 0.75);
       b.use(0xd9d7d1, 0, { night: 0.35 });
@@ -301,7 +301,7 @@ function market(o, low) {
   niche(b, 0.35, 5.35, -0.5, low, -2.4, -0.1, 0.62, false);
   niche(b, 5.75, w - 0.8, -0.5, low, -2.4, -0.1, 0.6, false);
   o.wall(0, -1.1, w, -1.1, -1, 4);
-  b.use(0xd9d6ce, KIND.plaster, { night: 0.4, tint: 1 });
+  b.use(0xd9d6ce, KIND.plaster, { night: 0.4, tint: 0.5 });
   for (const [x0, x1] of [[0, 0.35], [5.35, 5.75], [w - 0.8, w]]) b.box(x0, x1, -0.5, low, -0.7, -0.08, 'xXZ');
   // Shops of the left half: a yellow and a red board, a grey shutter, a white wall with a name.
   b.use(0x4a4541, 0, { night: 0.3 });

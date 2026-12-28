@@ -4,14 +4,14 @@
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
 import { arc, beside, column, ledge, moulding, opening, plate, shutters, slats, soft, stepped, strip } from '../kit/shapes.js';
-import { bamboo, lamp, palm } from '../kit/things.js';
+import { awning, bamboo, lamp, palm } from '../kit/things.js';
 import { BACK, WAY } from './plan.js';
 import { edge, roof } from './roof.js';
 
 export const LOOKS = {
-  7: { up: 0.4, wall: 0xf0e4c8, hood: 0xd9ad4b, wood: 0x4a4540, dark: 0x1e1b19, tile: 0x7d4c3a, back: 0xd9cdb2 },
-  8: { up: 0, wall: 0xefebe3, hood: 0xc4624a, wood: 0x57534e, dark: 0x211f1d, tile: 0x6f3d32, back: 0x6d655c, brick: true },
-  9: { up: 0, wall: 0xf3f0ea, hood: 0xcfd3ba, wood: 0x5c5852, dark: 0x242220, tile: 0x6b3a32, back: 0xe6dfd0, last: true },
+  7: { up: 0.4, wall: 0xf0e4c8, hood: 0xd9ad4b, wood: 0x4a4540, dark: 0x1e1b19, tile: 0x64483d, back: 0xd9cdb2 },
+  8: { up: 0, wall: 0xefebe3, hood: 0xc4624a, wood: 0x57534e, dark: 0x211f1d, tile: 0x5c4038, back: 0x6d655c, brick: true },
+  9: { up: 0, wall: 0xf3f0ea, hood: 0xcfd3ba, wood: 0x5c5852, dark: 0x242220, tile: 0x583c35, back: 0xe6dfd0, last: true },
 };
 
 // Heights over the pavement: the beam over the walkway, the ledge, the windows, the moulding, the eaves.
@@ -76,11 +76,18 @@ export function far(o, n) {
   b.use(0x2c2825).face([[0, high + 0.8, deep - 0.6], [w, high + 0.8, deep - 0.6], [w, high + 0.8, -0.35], [0, high + 0.8, -0.35]]);
   shop(o, n, L, deep, high);
   roof(b, { ...above(w, u, last), tile: L.tile, side: L.wall });
+  if (n === 7) {
+    // A dark green awning below the ledge, and the board of a shop before the left column: grey, with a red strip. What is written on them cannot be read in the photo.
+    awning(b, 0.02, 4.4, 4.36, 4.78, 0.62, 0x24483f, { hem: 0.17, every: 0.55, stripe: 0x203f38, z: 0.05, plain });
+    b.use(0xb9bab6, KIND.paint, { night: 0.45 }).box(0.06, 1.36, 2.2, 4.3, 0.1, 0.16, 'xXyYZ');
+    b.use(0x8e2f2b, KIND.paint, { night: 0.45 });
+    strip(b, 0.1, 1.32, 2.24, 2.72, 0.166);
+  }
   if (last) {
     // The side to the lane: the walkway goes out through a round-headed way.
     const gate = (x) => opening(x, x + 1.5, -0.5, 3.02, 0.72, plain ? 5 : 12);
     beside(o, [w, 0], [w, -BACK.row - 0.05], (s) => {
-      b.use(L.wall, KIND.plaster, { night: 0.35, tint: 0.7 });
+      b.use(L.wall, KIND.plaster, { night: 0.35, tint: 0.4 });
       plate(b, opening(0, s.wide, -0.5, WALL), [gate(0.68)], { deep: 0.25 });
     });
     for (const x of [w - 0.25, w - 0.03]) beside(o, [x, deep - 0.05], [x, -COLUMN], (s) => plate(b, opening(0, s.wide, -0.5, high), [gate(s.wide - 1.68)], { light: 0.86 })); // the second one for the shadow
@@ -103,8 +110,8 @@ function shop(o, n, L, deep, high) {
     });
     const holes = [opening(0.95, 1.85, 1.0, 2.9), opening(2.62, 3.98, -0.02, 2.92), opening(4.45, 5.2, 1.0, 2.9), clover(1.42), clover(4.78)];
     b.use(L.back, 0, { night: 0.5 });
-    plate(b, opening(0, w, -0.02, 4.0), holes, { z: deep, deep: 0.16 });
-    back(0, w, 4.0, high, 1, 0.55);
+    plate(b, opening(0, w, -0.6, 4.14), holes, { z: deep, deep: 0.16 });
+    back(0, w, 4.14, high, 0.93, 0.55);
     b.use(0x15110f, 0, { night: 0.25 });
     for (const [x0, x1, y0, y1] of [[0.9, 1.9, 0.95, 2.95], [4.4, 5.25, 0.95, 2.95], [0.9, 1.95, 3.2, 4.2], [4.3, 5.25, 3.2, 4.2]]) strip(b, x0, x1, y0, y1, deep - 0.2);
     b.use(0x2a1c14, 0, { night: 0.5, lit: 0.06 });
@@ -127,7 +134,7 @@ function shop(o, n, L, deep, high) {
     strip(b, 0.75, 2.15, -0.3, 2.65, deep + 0.03, 1, 0.8);
     b.use(0xe9e4d8, 0, { night: 0.4 });
     for (const [x0, x1, y0, y1] of [[2.9, 3.0, 0.9, 2.7], [4.6, 4.7, 0.9, 2.7], [2.9, 4.7, 2.6, 2.7], [2.9, 4.7, 0.85, 0.95], [3.75, 3.83, 0.95, 2.6]]) b.box(x0, x1, y0, y1, deep, deep + 0.05, 'xXyYZ');
-    b.use(0x2b3338, KIND.glass, { night: 0.35 });
+    b.use(0x2b3135, KIND.paint, { night: 0.35 });
     strip(b, 3.0, 4.6, 0.95, 2.6, deep + 0.015, 1, 0.8);
   }
 }
@@ -200,11 +207,15 @@ function doors(o) {
 
 // A sign of dark red wood with a wavy edge and a name in gold.
 function plaque(o, x, y, z, rx, ry, k = 1) {
-  const { b } = o, n = 24, ring = Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, d = 1 + 0.05 * Math.cos(8 * a); return [x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d]; });
-  const face = ring.map(([p, q]) => [p, q, z]);
+  const { b } = o, n = 48, wave = (s) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2, d = s * (1 + 0.045 * Math.cos(8 * a)); return [x + Math.cos(a) * rx * d, y + Math.sin(a) * ry * d]; });
+  const ring = wave(1), face = ring.map(([p, q]) => [p, q, z]);
   b.use(0x5c2219, KIND.paint, { night: 0.55 }).face(k > 0 ? face : [...face].reverse());
   b.use(0x3a140e, 0, { night: 0.4 });
   ring.forEach((p, i) => { const q = ring[(i + 1) % n], e = z - 0.03 * k; b.face(k > 0 ? [[...p, e], [...q, e], [...q, z], [...p, z]] : [[...q, e], [...p, e], [...p, z], [...q, z]]); });
+  // A thin line of gold inside the edge.
+  b.use(0xb58d55, 0, { night: 0.55 });
+  const [l, m] = [wave(0.91), wave(0.885)], g = z + 0.004 * k;
+  l.forEach((p, i) => { const j = (i + 1) % n, q = [[...m[i], g], [...p, g], [...l[j], g], [...m[j], g]]; b.face(k > 0 ? q : q.reverse()); });
   const a = rx * 0.68, c = ry * 0.3, f = z + 0.006 * k;
   board(o, 'beryls', [[x - a * k, y - c, f], [x + a * k, y - c, f], [x + a * k, y + c, f], [x - a * k, y + c, f]]);
 }

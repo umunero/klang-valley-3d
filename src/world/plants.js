@@ -117,7 +117,5 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
       d -= l;
     }
   }
-  // Last of all, so that no other tree of the tile moves because of them.
-  for (const [x, z, size] of tile.single ?? []) add(LEAFY, x, z, size, 0.5);
   return out.map((l) => Float32Array.from(l));
 }

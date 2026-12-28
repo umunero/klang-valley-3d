@@ -194,6 +194,13 @@ function clear(g, w, h, green = 'rgba(78,116,54,0.2)') {
   g.lineCap = 'round';
 }
 
+// Small leaves in rosettes, in an oval that is `size` of the picture to each side.
+const SHRUB = ['#334d20', '#456428', '#597a30', '#71923b', '#8ba949', '#a9c062'];
+function shrub(g, w, h, chance, n, size) {
+  const at = Array.from({ length: n }, () => { const a = chance(0, 6.28), r = Math.sqrt(chance(0, 1)); return [w * (0.5 + size * r * Math.cos(a)), h * (0.5 + size * r * Math.sin(a)), chance(0, 1)]; }).sort((p, q) => p[2] - q[2]);
+  for (const [x, y, t] of at) for (let k = 0, a = chance(0, 1.2); k < 6; k++) leaf(g, x, y, a + k * 1.05 + chance(-0.2, 0.2), chance(10, 17), chance(3.4, 4.8), 0.06, SHRUB[Math.min(5, Math.max(0, Math.floor(t * 3.6 + chance(-0.3, 1.5) + (0.5 - y / h) * 1.2)))]);
+}
+
 export const LEAVES = {
   // Thin stems that bend over, with long narrow leaves that hang down in bunches.
   bamboo: {
@@ -238,26 +245,39 @@ export const LEAVES = {
   grass: {
     w: 256, h: 144,
     paint(g, w, h) {
-      clear(g, w, h, 'rgba(100,146,62,0.2)');
-      const chance = dice(5);
+      clear(g, w, h, 'rgba(72,104,50,0.2)');
+      const chance = dice(5), greens = ['#2c441f', '#3a5628', '#4a6a31', '#5b7d3a', '#6f9145', '#87a656'];
       for (let i = 0; i < 260; i++) {
         const x = w * chance(0.08, 0.92), a = -Math.PI / 2 + chance(-0.95, 0.95);
-        leaf(g, x, h + 4, a, h * chance(0.45, 0.98) * (1 - 0.3 * Math.abs(x / w - 0.5)), chance(3, 5.5), chance(0.05, 0.42), GREENS[Math.min(5, 1 + Math.floor((i / 260) * 3 + chance(0, 2)))]);
+        leaf(g, x, h + 4, a, h * chance(0.45, 0.98) * (1 - 0.3 * Math.abs(x / w - 0.5)), chance(3, 5.5), chance(0.05, 0.42), greens[Math.min(5, 1 + Math.floor((i / 260) * 3 + chance(0, 2)))]);
       }
     },
   },
-  // A dense hedge: small leaves, dark between them, a ragged upper edge.
-  hedge: {
-    w: 384, h: 144,
+  // A piece of the crown of a tree: bunches of long leaves that hang down a little, dark below them, lighter at the top.
+  branch: {
+    w: 300, h: 280,
     paint(g, w, h) {
-      clear(g, w, h, 'rgba(52,84,36,0.2)');
-      const chance = dice(12);
-      g.fillStyle = '#22381a';
-      g.fillRect(0, h * 0.2, w, h);
-      for (let i = 0; i < 2600; i++) {
-        const y = h * (0.05 + 0.97 * Math.sqrt(chance(0, 1))), x = w * chance(-0.02, 1.02), t = i / 2600;
-        leaf(g, x, y, chance(0, 6.28), chance(7, 13), chance(3, 4.6), 0.1, GREENS[Math.min(5, Math.max(0, Math.floor(t * 3.6 + chance(0, 1.6) - (y / h) * 1.2)))]);
-      }
+      clear(g, w, h, 'rgba(62,90,50,0.2)');
+      const chance = dice(21), greens = ['#22341f', '#2f4a29', '#406036', '#567846', '#75955a', '#a5b76c'];
+      const bunches = Array.from({ length: 58 }, () => { const a = chance(0, 6.28), r = Math.sqrt(chance(0, 1)); return [w * (0.5 + 0.38 * r * Math.cos(a)), h * (0.45 + 0.36 * r * Math.sin(a)), chance(0, 1)]; }).sort((p, q) => p[2] - q[2]);
+      for (let i = 0; i < 150; i++) leaf(g, w * chance(0.2, 0.8), h * chance(0.18, 0.78), chance(-0.4, 3.5), chance(22, 38), 6.5, 0.12, greens[i % 2]);
+      for (const [x, y, t] of bunches) for (let k = 0; k < 9; k++) leaf(g, x, y, chance(-0.75, 3.9), chance(20, 38), chance(3.6, 5.6), chance(0.02, 0.3), greens[Math.min(5, Math.max(0, Math.floor(t * 3 + chance(-0.4, 1.6) + (0.5 - y / h) * 2.4)))]);
+    },
+  },
+  // Leaves of a clipped hedge: the picture for the box under it, and a bunch that sticks out.
+  hedge: {
+    w: 256, h: 128,
+    paint(g, w, h) {
+      g.fillStyle = '#24371a';
+      g.fillRect(0, 0, w, h);
+      shrub(g, w, h, dice(12), 260, 0.52);
+    },
+  },
+  shrub: {
+    w: 300, h: 230,
+    paint(g, w, h) {
+      clear(g, w, h, 'rgba(88,122,50,0.2)');
+      shrub(g, w, h, dice(14), 230, 0.4);
     },
   },
 };
@@ -266,8 +286,8 @@ export const LEAVES = {
 export function card(o, name, x, y, z, wide, high, turn = 0, lean = 0) {
   const c = (Math.cos(turn) * wide) / 2, s = (-Math.sin(turn) * wide) / 2, bx = Math.sin(turn) * lean, bz = Math.cos(turn) * lean;
   const p = [x - c, y, z - s], q = [x + c, y, z + s], r = [x + c - bx, y + high, z + s - bz], t = [x - c - bx, y + high, z - s - bz];
-  board(o, name, [p, q, r, t]);
-  board(o, name, [q, p, t, r]);
+  const zero = o.move(0, 0, 0), out = o.move(Math.sin(turn) * 0.45, 0.89, Math.cos(turn) * 0.45).map((v, i) => v - zero[i]), part = o.part(name);
+  for (const side of [[p, q, r, t], [q, p, t, r]]) o.signs.add(side.map((v) => o.move(...v)), part, out);
 }
 
 function pot(b, x, z, r, high, color) {
@@ -286,6 +306,25 @@ export function palm(o, x, z, high, turn = 0, color = 0x8c877c) {
 export function bamboo(o, x, z, high, turn = 0) {
   o.b.use(0x55504a, 0, { night: 0.3 }).box(x - 0.3, x + 0.3, -0.15, 0.42, z - 0.18, z + 0.18, 'xXYzZ');
   for (let i = 0; i < 3; i++) card(o, 'bamboo', x + (i - 1) * 0.08, 0.38, z, (high - 0.38) * 0.72, high - 0.38, turn + (i * Math.PI) / 3, -0.12);
+}
+
+// A young tree with several thin stems, y the ground: a small dark heart, and cards with leaves round it, widest a little below the middle. high: metres to its top,
+// wide: across its crown, from: where the leaves begin. more: only the cards that make it denser for somebody who stands close.
+export function tree(o, x, y, z, { high = 5.4, wide = 3, from = 1.1, seed = 1, more = false } = {}) {
+  const { b, plain } = o, chance = dice(seed + (more ? 50 : 0)), up = (high - from) / 2, mid = from + up * 0.9, n = plain ? 9 : 18;
+  if (!more) {
+    b.use(0x5a4a3a, 0, { night: 0.25 });
+    for (let i = 0; i < (plain ? 2 : 4); i++) {
+      const a = i * 1.7 + seed, p = [x + Math.cos(a) * 0.14, y - 0.2, z + Math.sin(a) * 0.14], q = [x + Math.cos(a) * wide * 0.16, y + mid + up * 0.3, z + Math.sin(a) * wide * 0.16];
+      b.tube(p, q, 0.05, 0.025, 5, false);
+    }
+    b.use(0x22341f, 0, { night: 0.2 });
+    turned(b, x, y + mid, z, [[-0.6, 0], [-0.3, 0.32], [0.1, 0.38], [0.45, 0.24], [0.66, 0]].map(([h, r]) => [h * up, r * wide / 2]), 6);
+  }
+  for (let i = 0; i < n; i++) {
+    const t = (i + 0.5) / n, a = i * 2.4 + seed * 1.3 + (more ? 1.2 : 0), k = Math.sqrt(1 - ((t - 0.4) / 0.66) ** 2), size = wide * chance(0.44, 0.6) * (plain ? 1.25 : 1), tall = size * 0.93, r = (wide / 2) * k * chance(0.42, 0.78);
+    card(o, 'branch', x + Math.cos(a) * r, y + from + (2 * up - tall * 0.8) * t, z + Math.sin(a) * r, size, tall, Math.PI / 2 - a + chance(-0.6, 0.6), chance(0.1, 0.6));
+  }
 }
 
 // Low plants along a line from x0 to x1, `deep` metres wide: bunches of grass, or a hedge. foot(x): the height they grow from.

@@ -198,7 +198,7 @@ export function pane(o, { x0, x1, y0, y1, z = -0.08, side = 0.06, frame, glass =
   if (side) plate(b, opening(x0, x1, y0, y1), [opening(a0, a1, l, h)], { z, deep: plain ? 0 : deep });
   for (const f of bars[0]) strip(b, a0 + (a1 - a0) * f - bar / 2, a0 + (a1 - a0) * f + bar / 2, l, h, z - 0.012);
   for (const f of bars[1]) strip(b, a0, a1, l + (h - l) * f - bar / 2, l + (h - l) * f + bar / 2, z - 0.01);
-  b.use(glass, KIND.glass, { night: light });
+  b.use(glass, KIND.paint, { night: light }); // it mirrors less of the blue sky than KIND.glass
   strip(b, a0, a1, l, h, z - deep, 1, 0.8);
 }
 

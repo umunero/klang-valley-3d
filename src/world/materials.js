@@ -512,6 +512,15 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     gloss = 0.03;
     return c * (0.95 + (n.g - 0.5) * 0.16 + (m.b - 0.5) * 0.14 + (f.r - 0.5) * 0.1 * (1.0 - smoothstep(0.01, 0.06, wide))) * (1.0 - streak * vec3(0.26, 0.29, 0.34));
   }
+  if (kind == 21) {
+    // small glazed tiles on a wall, and the streaks of rain on them (vInfo.w says how many)
+    vec2 g = vM / 0.15, gw = w / 0.15;
+    float tone = mix(hash(vec3(floor(g), 6.0)), 0.5, smoothstep(0.3, 1.2, max(gw.x, gw.y))), joint = 1.0 - band(g.x, 0.08, 1.0, gw.x) * band(g.y, 0.08, 1.0, gw.y);
+    vec4 s = texture2D(uNoise, vec2(vM.x * 0.37, vM.y * 0.023));
+    float streak = smoothstep(0.5, 0.86, s.r) * (0.4 + 0.6 * smoothstep(0.35, 0.7, m.r)) * vInfo.w / 255.0;
+    gloss = 0.2 * (1.0 - joint);
+    return c * (0.92 + tone * 0.08 + (n.g - 0.5) * 0.1 + (m.b - 0.5) * 0.1) * (1.0 - joint * 0.36) * (1.0 - streak * vec3(0.32, 0.33, 0.36));
+  }
   if (kind == 13) {
     // tall towers: bands of glass between steel, lit at night. x along the wall, y height
     vec2 g = vec2(vM.x / 1.5, vM.y / 4.0), gw = w / vec2(1.5, 4.0);

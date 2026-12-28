@@ -3,12 +3,14 @@
 
 import { FAN, LEAVES } from './kit/things.js';
 import { FRONTS, facing } from './panggong/plan.js';
+import * as corner from './panggong/corner.js';
 import * as gable from './panggong/gable.js';
 import * as low from './panggong/low.js';
 import * as sisters from './panggong/sisters.js';
+import * as street from './panggong/street.js';
 import * as tall from './panggong/tall.js';
 
-const HOUSES = { 2: tall, 3: low, 4: tall, 5: tall, 6: low, 7: sisters, 8: sisters, 9: sisters, 10: gable };
+const HOUSES = { 1: corner, 2: tall, 3: low, 4: tall, 5: tall, 6: low, 7: sisters, 8: sisters, 9: sisters, 10: gable };
 
 export default {
   id: 'panggong',
@@ -17,17 +19,19 @@ export default {
   bare: [[-1604, 1700, -1604, 1742, 12], [-1605.5, 1744, -1608, 1828, 8], [-1618, 1704, -1620, 1828, 5]],
   // Letters that are painted on a wall have a see-through ground (a colour with 33 at its end), and dots clearer than `cut` are left out.
   cut: 0.6,
-  boards: { fan: FAN, ...LEAVES, ...low.boards, ...sisters.boards, ...tall.boards },
+  boards: { fan: FAN, ...LEAVES, ...corner.boards, ...low.boards, ...sisters.boards, ...tall.boards },
   *far(t) {
     for (const [n, house] of Object.entries(HOUSES)) {
       facing(t, FRONTS[n], (o) => house.far(o, +n));
       yield;
     }
+    yield* street.far(t);
   },
   *near(t) {
     for (const [n, house] of Object.entries(HOUSES)) {
       facing(t, FRONTS[n], (o) => house.near(o, +n));
       yield;
     }
+    yield* street.near(t);
   },
 };

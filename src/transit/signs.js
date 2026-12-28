@@ -390,11 +390,12 @@ export class Signs {
   }
 
   // Corners: bottom left, bottom right, top right, top left, as seen by the reader.
-  add(points, [x0, y0, x1, y1]) {
-    this.face(points, x0, 1 - y1, x1, 1 - y0);
+  // out: the way it looks for the light, if that is not the way it faces: leaves get the light from above on both sides.
+  add(points, [x0, y0, x1, y1], out = null) {
+    this.face(points, x0, 1 - y1, x1, 1 - y0, out);
   }
 
-  face(points, u0, v0, u1, v1) {
+  face(points, u0, v0, u1, v1, out = null) {
     const n = this.pos.length / 3;
     const [a, b, , d] = points;
     const u = b.map((v, i) => v - a[i]), w = d.map((v, i) => v - a[i]);
@@ -402,7 +403,7 @@ export class Signs {
     const l = Math.hypot(...c) || 1;
     for (const p of points) {
       this.pos.push(...p);
-      this.dir.push(...c.map((v) => v / l));
+      this.dir.push(...(out ?? c.map((v) => v / l)));
     }
     this.uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
     this.idx.push(n, n + 1, n + 2, n, n + 2, n + 3);

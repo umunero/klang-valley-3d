@@ -40,14 +40,23 @@ export function near(o, n) {
   // The gutter with its pipe at the right corner, pots along the pavement.
   b.use(0x9aa0a2, 0, { night: 0.2 });
   pipe(b, [[w - 0.1, 8.75, 0.55], [w - 0.1, 8.45, 0.35], [w - 0.1, 8.2, 0.09], [w - 0.1, 0.1, 0.09]], 0.045, 7);
-  bed(o, 'grass', 0.4, 2.4, 0.2, 0.2, 0.75, 0.8, { seed: 6 });
-  bed(o, 'palm', 4.2, 5.7, 0.25, 0.2, 1.1, 0.9, { seed: 4 });
+  bed(o, 'palm', 0.25, 1.35, 0.2, 0.2, 1.15, 0.8, { seed: 6 });
+  bed(o, 'palm', 4.1, 5.8, 0.25, 0.3, 1.3, 0.9, { seed: 4 });
+  // In the shop: the fields of the door, rolls of paper and pots with brushes on the shelves, one warm lamp.
+  b.use(0x52301e, 0, { night: 0.55, lit: 0.06 });
+  for (const [x0, x1] of [[2.82, 3.3], [3.42, 3.9]]) for (const [y0, y1] of [[0, 1.0], [1.15, 2.4]]) b.box(x0, x1, y0, y1, -1.6, -1.585, 'Z');
+  ['#cfc7b0', '#b9ab8c', '#8a4a35', '#d8d3c4', '#6f6a55', '#a58d5f', '#c9c2ad', '#4d5a55'].forEach((c, i) => {
+    const x = 4.24 + (i % 4) * 0.26, y = 0.55 + Math.floor(i / 2) * 0.62;
+    b.use(parseInt(c.slice(1), 16), 0, { night: 0.5, lit: 0.05 }).box(x, x + 0.2, y, y + 0.2 + (i % 3) * 0.09, -1.42, -1.2, 'xXYZ');
+  });
+  b.use(0xffd9a0, 0, { glow: 0.9 });
+  for (const x of [2.9, 3.5]) b.box(x, x + 0.14, 2.86, 2.98, -1.4, -1.26, 'xXyYZ');
 }
 
 // House 3. Its windows are hidden behind signs in all photos: the white shutters are a guess, as in the drawing.
 function beauty(o) {
   const { b, wide: w, plain } = o, xs = [0.75, 2.45, 4.15];
-  b.use(WHITE, KIND.plaster, { night: 0.35, tint: 0.75 });
+  b.use(WHITE, KIND.plaster, { night: 0.35, tint: 0.35 });
   plate(b, opening(0, w, 3.9, 8.4), xs.map((x) => opening(x, x + 1.15, 5.25, 7.9)), { deep: 0.1 });
   strip(b, 0, w, 8.4, 8.74, 0, 1, 0.6);
   for (const x of [0.02, w - 0.4]) b.box(x, x + 0.38, 0, 8.5, 0, 0.07, 'xXZ');
@@ -69,7 +78,7 @@ function beauty(o) {
   strip(b, 0.75, 2.3, -0.4, 2.85, -0.86, 0.9, 0.7);
   b.use(0xe2dfd8, 0, { night: 0.4 });
   for (const [x0, x1, y0, y1] of [[2.95, 3.05, -0.4, 2.9], [3.95, 4.03, -0.4, 2.9], [4.95, 5.05, -0.4, 2.9], [2.95, 5.05, 2.82, 2.92]]) b.box(x0, x1, y0, y1, -0.9, -0.82, 'xXyZ');
-  b.use(0x2d3336, KIND.glass, { night: 0.5, lit: 0.05 });
+  b.use(0x2a2f31, KIND.paint, { night: 0.5, lit: 0.05 });
   strip(b, 3.05, 4.95, -0.4, 2.82, -0.87, 1, 0.8);
   // Two awnings, the boards.
   for (const [x0, x1] of [[0.35, 2.85], [2.95, 5.7]]) awning(b, x0, x1, 3.75, 4.68, 1.15, 0x5e262e, { plain, stripe: 0x572229 });
@@ -80,31 +89,34 @@ function beauty(o) {
 // House 6.
 function art(o, R) {
   const { b, wide: w, plain } = o, pairs = [0.45, 2.4, 4.35];
-  b.use(WHITE, KIND.plaster, { night: 0.35, tint: 0.9 });
+  b.use(WHITE, KIND.plaster, { night: 0.35, tint: 0.4 });
   plate(b, opening(0, w, 3.9, 8.8), pairs.map((x) => opening(x - 0.06, x + 1.21, 5.32, 7.7)), { deep: 0.12 });
   strip(b, 0, w, 8.8, 9.17, 0, 1, 0.6);
   for (const x of pairs) {
     // Two tall narrow windows side by side in white frames, a field of red brick over them.
     b.use(0xf8f7f3, 0, { night: 0.35 });
     plate(b, opening(x - 0.06, x + 1.21, 5.32, 7.7), [0.06, 0.66].map((s) => opening(x + s, x + s + 0.43, 5.42, 7.6)), { z: -0.06, deep: plain ? 0 : 0.05 });
-    b.use(0x262d31, KIND.glass, { night: 0.15 });
+    b.use(0x1f2427, KIND.paint, { night: 0.15 });
     strip(b, x, x + 1.15, 5.4, 7.62, -0.115, 1, 0.8);
     b.use(0x5f3b2d, 0, { night: 0.3 }).box(x - 0.06, x + 1.21, 7.82, 8.56, 0, 0.035, 'xXyYZ');
     b.use(0xa06e58, KIND.brick, { night: 0.3 });
     strip(b, x, x + 1.15, 7.88, 8.5, 0.04, 1, 0.9);
     if (!plain) b.use(0xd9d5cb, 0, { night: 0.3 }).box(x + 0.255, x + 0.285, 5.42, 7.6, -0.1, -0.08, 'xXZ').box(x + 0.855, x + 0.885, 5.42, 7.6, -0.1, -0.08, 'xXZ');
   }
-  for (const x of [0, w - 0.3]) b.use(WHITE, KIND.plaster, { night: 0.35, tint: 0.9 }).box(x, x + 0.3, 3.9, 8.8, 0, 0.06, 'xXZ');
-  // The shop is open: dark wood, shelves, warm light inside.
-  b.use(0x57442f, 0, { night: 0.6, lit: 0.1 });
-  niche(b, 0.4, w - 0.4, -0.4, 3.9, -2.6, 0, 0.75, false);
+  for (const x of [0, w - 0.3]) b.use(WHITE, KIND.plaster, { night: 0.35, tint: 0.4 }).box(x, x + 0.3, 3.9, 8.8, 0, 0.06, 'xXZ');
+  // The shop is open and dark inside: a shutter at the left, a pale pillar, a door of brown wood farther back, shelves for paper and brushes.
+  b.use(0x3d3127, 0, { night: 0.6, lit: 0.1 });
+  niche(b, 0.4, w - 0.4, -0.4, 3.9, -2.6, 0, 0.7, false);
   o.wall(0, -1.2, w, -1.2, -1, 4);
-  for (const x of [0, w - 0.4]) b.use(0xe4e0d7, KIND.plaster, { night: 0.45, tint: 1 }).box(x, x + 0.4, -0.5, 3.9, -0.5, 0.02, 'xXZ');
-  b.use(0x3f2c1c, 0, { night: 0.5, lit: 0.05 });
-  for (let i = 0; i < 4; i++) b.box(0.6, 2.5, 0.55 + i * 0.6, 0.6 + i * 0.6, -1.5, -1.15, 'yYZ');
-  for (const x of [0.55, 1.5, 2.5]) b.box(x, x + 0.06, -0.4, 2.8, -1.5, -1.12, 'xXZ');
-  b.use(0x8a5f34, 0, { night: 0.6, lit: 0.06 }).box(2.85, 3.75, -0.4, 2.5, -1.6, -1.2, 'xXZ');
-  ['#a33a2c', '#d8cfae', '#39505d', '#c79a3e', '#6d7d55'].forEach((c, i) => b.use(parseInt(c.slice(1), 16), 0, { night: 0.5, lit: 0.05 }).box(0.7 + i * 0.36, 0.95 + i * 0.36, 0.6 + (i % 3) * 0.6, 0.95 + (i % 3) * 0.6, -1.4, -1.18, 'xXYZ'));
+  for (const x of [0, w - 0.4]) b.use(0xe4e0d7, KIND.plaster, { night: 0.45, tint: 0.7 }).box(x, x + 0.4, -0.5, 3.9, -0.5, 0.02, 'xXZ');
+  b.use(0x55524d, KIND.louver, { night: 0.35 });
+  strip(b, 0.4, 1.42, -0.4, 2.9, -0.3, 1, 0.8);
+  b.use(0x34302c, 0, { night: 0.35 }).box(0.4, 1.42, 2.9, 3.9, -0.5, -0.24, 'yZ');
+  b.use(0xcdc4b0, KIND.plaster, { night: 0.5, tint: 0.4 }).box(1.42, 1.95, -0.4, 3.9, -0.7, -0.08, 'xXZ');
+  b.use(0x6f4128, 0, { night: 0.6, lit: 0.08 }).box(2.72, 4.0, -0.4, 2.55, -1.75, -1.6, 'xXYZ');
+  b.use(0x4a3626, 0, { night: 0.5, lit: 0.06 });
+  for (let i = 0; i < 4; i++) b.box(4.15, w - 0.45, 0.5 + i * 0.62, 0.55 + i * 0.62, -1.5, -1.15, 'yYZ');
+  for (const x of [4.12, w - 0.5]) b.box(x, x + 0.06, -0.4, 2.6, -1.5, -1.12, 'xXZ');
   // The white board with its red strip, the pale old awning below it.
   b.use(0xeef1f3, KIND.paint, { night: 0.55 }).box(0, 5.7, 4.03, 5.36, 0.22, 0.365);
   awning(b, 0.05, w - 0.1, 3.3, 3.95, 1.25, 0xc3bfb2, { plain, hem: 0.09, every: 0.7, stripe: 0xb7b2a4, z: 0.1 });

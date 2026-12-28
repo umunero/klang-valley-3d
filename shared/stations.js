@@ -12,11 +12,11 @@
 // A road that the map has the other way round is turned round.
 // roads: puts a point of roads for cars somewhere else, for all roads there but flyovers: [x, z] becomes [x, z].
 // broad: how wide a road for cars really is, by its first two points: [x, z, x, z, metres]. The roads that meet it at its ends start farther out then.
-// trees: single trees that stand in the street, also close to a house or a road, where the city plants none by itself: [x, z, size]. Size 1 is 8.6 m high and wide.
 // columns: puts a column of a track, a flyover or a station somewhere else: [x, z] becomes [x, z]. Without a second place it is
 // gone. For those of a track a third number is the new legs, 0 for one column right below it, see feet() in src/world/roads.js.
-// In oneway, broad, roads and columns a place is always where the map has it, not where one of these fields puts it.
+// In oneway, stripes, broad, roads and columns a place is always where the map has it, not where one of these fields puts it.
 // town: a circle where pavements reach up to the kerb, without the green strips of other streets.
+// stripes: a crossing whose stripes are only between the kerbs, by its first point: [x, z, metres without stripes at its beginning, and at its end].
 // yellow: a circle where the stripes of crossings are yellow, and how wide they are: [x, z, radius, width].
 // halls: a raised station whose ticket hall is longer or shorter than the usual 42 m, by its code: [from, to] along the platforms, in metres
 // from the middle. The file of the station says what stands in it (`inside`), see src/stations/README.md.
@@ -441,11 +441,11 @@ export const SITES = [
     ],
     town: [-1609, 1764, 75],
     yellow: [-1608, 1705, 14, 3.2],
+    stripes: [[-1601, 1705.5, 5.7, 1.2]],
     // The pavement before house 1, that before the row with its covered walkway, and that before house 10: the file lays them.
     floors: [
       [[-1599.7, 1705], [-1606.25, 1705], [-1605.75, 1741], [-1602.5, 1741]], [[-1602.7, 1745.4], [-1604.9, 1745.4], [-1607.3, 1801], [-1606, 1801]], [[-1606.2, 1806], [-1608.3, 1806], [-1608.4, 1824.6], [-1606.8, 1824.6]],
     ],
-    trees: [[-1604, 1711.6, 0.8], [-1604.3, 1719.6, 0.88], [-1604.4, 1728.6, 0.83], [-1604.8, 1737, 0.86]],
   },
   // mapOnly: no file in src/stations belongs to this site, it only mends the map around a station that has the look of its line.
   // KLIA T1 (KT5): the map has a canopy here (style 7, 113 corners, 4.2 to 4.9 m above its own ground). Where it lies by the stairs of
@@ -570,6 +570,9 @@ export function mend(tile, sites = SITES) {
         e.flags |= ONEWAY;
       }
     }
+    for (const [x, z, from, to] of site.stripes?.filter(near) ?? []) {
+      for (const e of tile.roads) if (e.flags & ZEBRA && !e.lift && at(e.pts[0], e.pts[1], [x, z])) Object.assign(e, { ta: from, tb: to });
+    }
     const wider = new Map();
     for (const [x1, z1, x2, z2, width] of site.broad?.filter(near) ?? []) {
       const road = tile.roads.find(({ cls, lift, pts }) => cls <= ROAD.service && !lift && at(pts[0], pts[1], [x1, z1]) && at(pts[2], pts[3], [x2, z2]));
@@ -636,7 +639,6 @@ export function mend(tile, sites = SITES) {
     for (const ring of site.paved?.filter(touches) ?? []) tile.areas.push({ kind: AREA.plaza, rings: [local(ring)] });
     for (const ring of site.brick?.filter(touches) ?? []) tile.areas.push({ kind: AREA.plaza, brick: true, rings: [local(ring)] });
     for (const ring of site.floors?.filter(touches) ?? []) (tile.floors ??= []).push(local(ring));
-    for (const [x, z, size] of site.trees?.filter(mine) ?? []) (tile.single ??= []).push([x - ox, z - oz, size]);
   }
   return tile;
 }

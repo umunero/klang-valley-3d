@@ -71,7 +71,7 @@ export function far(o) {
 function roofs(o) {
   const { b, wide: w } = o, [x, y] = RIDGE, z = -LONG, low = EAVE - 0.14, l = [-OUT - 0.3, -0.02], end = LONG * SKEW, south = LONG * SOUTH, back = x + (end + south) / 2;
   const slope = (points) => { const up = Math.hypot(points[2][0] - points[1][0], points[2][1] - points[1][1]); b.face(points, null, [[0, 0], [LONG, 0], [LONG, up], [0, up]]); };
-  b.use(0x6f3b30, KIND.clay, { night: 0.1 });
+  b.use(0x4f3630, KIND.clay, { night: 0.1 });
   slope([[l[0] + end, low, z], [l[0], low, l[1]], [x, y - 0.05, l[1]], [back, y - 0.05, z]]);
   slope([[w + 0.35, low, l[1]], [w + 0.35 + south, low, z], [back, y - 0.05, z], [x, y - 0.05, l[1]]]);
   b.use(LANE, KIND.plaster, { night: 0.1, tint: 0.4 }).face([[w + south, 11, z], [end, 11, z], [end, low, z], [back, y - 0.05, z], [w + south, low, z]]);
@@ -124,7 +124,7 @@ function side(o) {
     b.use(0x2a2b2c, KIND.louver, { night: 0.2 });
     strip(b, ...at(3.2, 4.0), 4.5, 5.95, -0.06);
     // The small windows, black inside, a thin ledge over each pair.
-    b.use(0x14181a, KIND.glass, { night: 0.25 });
+    b.use(0x14181a, KIND.paint, { night: 0.25 });
     for (const y of VENTS) for (const [p, q] of [[0.45, 1.15], [1.85, 2.55]]) strip(b, ...at(p, q), y, y + 0.6, -0.12);
     b.use(0xf3ede1, 0, { night: 0.3 });
     for (const y of VENTS) b.box(...at(0.3, 2.68), y + 0.62, y + 0.68, 0, 0.14, 'xXyYZ');
@@ -185,7 +185,7 @@ export function near(o) {
         b.use(0x101314, 0, { night: 0.2 });
         for (const [a, c, e, f] of [[x0, x0 + 0.05, y, y + 0.6], [x1 - 0.05, x1, y, y + 0.6], [x0, x1, y, y + 0.05]]) strip(b, a, c, e, f, -0.02);
         const out = 0.26 + ((y * 7 + p * 3) % 1) * 0.12;
-        b.use(0x4b6470, KIND.paint, { night: 0.2 }).face([[x0 + 0.03, y + 0.22, out], [x1 - 0.03, y + 0.22, out], [x1 - 0.03, y + 0.59, 0], [x0 + 0.03, y + 0.59, 0]]);
+        b.use(0x2c373c, 0, { night: 0.2 }).face([[x0 + 0.03, y + 0.22, out], [x1 - 0.03, y + 0.22, out], [x1 - 0.03, y + 0.59, 0], [x0 + 0.03, y + 0.59, 0]]);
         b.use(0x1b2124, 0, { night: 0.2 }).face([[x1 - 0.03, y + 0.215, out], [x0 + 0.03, y + 0.215, out], [x0 + 0.03, y + 0.585, 0], [x1 - 0.03, y + 0.585, 0]]);
       }
     }
