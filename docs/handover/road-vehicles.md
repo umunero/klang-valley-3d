@@ -86,6 +86,8 @@ display. In the frame of a platform (`ISLANDS`) the middle of a bus is half its 
   until they have left. Levels with `plain` show only the buses with `weak: true`.
 - `road/worker.js` makes the shapes in the background (`road/shapes.js`), `road/maker.js` asks it, or does the work itself where there is no helper. The shapes are those of the vehicles
   without their driver, with a dark piece of ground under them. The shadow of a bus from near is that of its simplest form: that saves nearly half of what a bus costs on levels with shadows.
+  That form lies in the same lists, from the corner `shade` on, and must never be seen itself: it stands as black windows behind the glass. So the meshes are not made with `meshOf()` of
+  `src/world/built.js`: that one chooses for every picture what is drawn, and it is only for things that are never turned.
 - `road/paint.js` is the paint. It looks like that of the cars on the streets, but it has a program of its own, so that nobody has to load the shapes of all cars. After dark the lamps of the
   buses are on, and the painted windows shine.
 - `tests/standing.test.js` checks all this, and that every bus stands on the road, beside the kerb of its bay, and in nothing else.
@@ -94,11 +96,11 @@ What it costs (28 December 2026, in the cloud: what the graphics chip has to do 
 
 | Level | Place | Calls | Triangles |
 | --- | --- | --- | --- |
-| lowest | platform B | 77 (74) | 128,000 (116,000) |
-| low | platform C | 137 (135) | 245,000 (234,000) |
-| medium | platform B | 212 (198) | 367,000 (325,000) |
-| medium | platform C | 190 (177) | 485,000 (444,000) |
-| high | platform C | 244 (229) | 681,000 (633,000) |
+| lowest | platform B | 79 (76) | 98,000 (86,000) |
+| low | platform C | 131 (128) | 180,000 (168,000) |
+| medium | platform B | 205 (191) | 307,000 (266,000) |
+| medium | platform C | 211 (198) | 445,000 (404,000) |
+| high | platform C | 249 (234) | 613,000 (565,000) |
 
 How smooth it is was not measured: that needs a computer with a graphics chip.
 
