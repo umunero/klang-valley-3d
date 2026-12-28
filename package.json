@@ -23,6 +23,7 @@
     "data:heights": "node --max-old-space-size=6000 scripts/measure-heights.mjs",
     "data:stations": "node scripts/settle-stations.mjs",
     "data:roads": "node scripts/build-roads.mjs",
+    "data:footways": "node scripts/build-footways.mjs",
     "icons": "node scripts/build-icons.mjs",
     "models": "node scripts/build-models.mjs"
   },
