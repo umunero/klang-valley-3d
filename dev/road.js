@@ -155,7 +155,7 @@ function tell() {
   const [title, size, where] = document.querySelectorAll('.about > *'), m = MODELS[now.id], about = ABOUT[now.id] ?? {}, metres = (v) => v.toFixed(2).replace(/0$/, '');
   title.textContent = now.all ? 'All together' : about.name ?? m.name;
   size.textContent = now.all ? `${MODEL_IDS.length} vehicles of public transport, all in the same scale.` : `${metres(m.length)} m long, ${metres(m.width)} m wide, ${metres(m.height)} m high`;
-  where.textContent = now.all ? 'Tap one of them to see it alone.' : [about.where, about.guess].filter(Boolean).join(' ');
+  where.textContent = now.all ? 'Tap one of them to see it alone. Made for Klang Valley 3D, not by Rapid KL.' : [about.where, about.guess].filter(Boolean).join(' ');
   for (const b of document.querySelectorAll('.strip button')) b.setAttribute('aria-pressed', !now.all && b.dataset.id === now.id);
   for (const key of ['night', 'lamps', 'inside', 'all']) $(`#${key}`).setAttribute('aria-pressed', !!now[key]);
   $('#inside').textContent = !now.inside || decks() < 2 ? 'Inside' : now.inside < 2 ? 'Upstairs' : 'Downstairs';
