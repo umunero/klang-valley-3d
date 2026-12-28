@@ -68,6 +68,7 @@ class TripCard {
 
   exit(spot) {
     if (spot.door !== undefined) return doorName(this.planner.doors[spot.station][spot.door]);
+    if (spot.bridge) return 'the footbridge';
     const name = this.planner.network.stations[spot.station]?.exits?.[spot.exit ?? 0]?.name;
     return name ? `exit ${name}` : 'the exit';
   }
