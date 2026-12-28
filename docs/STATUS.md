@@ -62,8 +62,11 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 - **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
 - **Calm screen on phones** (28 December 2026, the owner: "too many thing on the screen"): somebody who is led sees only the next step, what there is to do here, in a train the next stop
-  and their own, and the buttons Run and Map. The arrow button in the guidance brings back the rest (small map, next trains, words of the lesson, sound, settings, Stop, View, Jump). It is
+  and their own, and the buttons Run, Map and Guide. The arrow button in the guidance brings back the rest (small map, next trains, words of the lesson, sound, settings, Stop, View, Jump). It is
   all in "Calm" at the end of `src/ui/ui.css`. Whole trips were played in a hidden Chrome with 390 × 780, 320 × 568 and 740 × 360, not on a real phone.
+- **Back to the guide** (28 December 2026, the owner: "i cannot go back to the guide"): the button "Guide", or the key G, leads from the 3D city to the first page with the lesson, the saved trips and the
+  switch for notifications. "Back to the 3D city", the cross or Escape lead on from the same spot, also in a train and on a led trip. It is `comeBack()` in `src/ui/start.js`. Tried on imitated phones,
+  on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone itself still leaves the site.
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).
@@ -115,6 +118,9 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
   devices that are much too slow get the lesson and the map; they can still ask for the city.
+- **The next visit knows better** (28 December 2026): how the city really ran decides about the level of the next visit, not the short test of the first one. An iPhone that was wrongly held for weak gets
+  "medium" at its second visit. A phone that saves power is not taken for a weak one any more. Tried with made-up devices only, see job 4b in
+  [NEXT.md](NEXT.md#4b-the-page-chooses-the-picture-quality-by-what-it-sees).
 - **Start**: the lesson works at once. Meanwhile the city is built in the background, so the page does not stand still:
   5 to 7 seconds on a laptop at the first visit, 3 at the next ones, 9 to 13 on an imitated phone with a mobile network.
   The fronts of the houses get their last details some seconds later. Pictures that come late until then do not count
@@ -137,7 +143,7 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
 - `npm run check:stations` looks over all 175 stations for faults that pictures miss, see [its page](../scripts/stations/README.md).
 - **The new order of the start** (28 December 2026): 177 pictures of ten stations before and after, "medium" by day and at night and "lowest", are the same but for faint dots at the horizon. Also looked at:
   a jump into Masjid Jamek right after a first visit began, the inside of a monorail train by day and at night, "Check this device", and both finished builds opened like a visitor
-  does. How long the start takes was measured only in the cloud, not on a real device. See [handover/city-file.md](handover/city-file.md).
+  does. On the Surface the start takes 5.2 s now, on 25 December it took 9.1 s. See [handover/city-file.md](handover/city-file.md).
 - **The fifteen issues, joined:** all tests pass and the build is good. What changed was looked at in pictures from the cloud, before and after, by day and at night, with "medium" and "lowest": stations, streets,
   trains, avatar. The built game was played with a file of a station cut off on purpose: that station gets the look of its line. The check of all stations finds the same as before.
   The MRT station Bukit Bintang, which the owner approved, looks the same inside as before (18 pictures).

@@ -1,7 +1,7 @@
 // The settings and help screens.
 
 import './map.css';
-import { DRIVING, save, settings } from '../core/settings.js';
+import { DRIVING, nextLevel, save, settings } from '../core/settings.js';
 import { el, key, setText, show, tap } from './dom.js';
 import { reportLink } from './notices.js';
 import { controlList } from './start.js';
@@ -47,14 +47,20 @@ export function settingsScreen(ui) {
   };
   turning(settings.mouse ?? 1); // the saved speed applies from the start
 
-  // Picture quality only takes effect in a freshly loaded page.
+  // Picture quality only takes effect in a freshly loaded page. "Automatic" may have found another level for the next visit by itself.
   const before = settings.level;
   const reload = button('button.kv-btn.kv-btn--main', { hidden: true }, () => location.reload(), 'Reload now');
   const quality = choice('Picture quality', LEVELS, before, (level) => {
     save({ level });
-    show(reload, level !== before);
+    tellLevel();
   });
   const using = el('p.kv-credit');
+  const tellLevel = () => {
+    const { level } = game, next = nextLevel(), other = !!level && next !== level;
+    setText(using, level ? `In use now: ${level}.${other ? ` From the next visit on: ${next}.` : ''}` : '');
+    show(using, !!level);
+    show(reload, other || settings.level !== before);
+  };
   const check = button('button.kv-btn', {}, () => ui.check.start(), 'Check how smooth it is here');
   const calm = choice('Save battery', [[false, 'Off'], [true, 'On']], !!settings.calm, (on) => {
     save({ calm: on });
@@ -104,8 +110,7 @@ export function settingsScreen(ui) {
       shownTime = -1;
       update();
       quality.mark(settings.level);
-      setText(using, game.level ? `In use now: ${game.level}.` : '');
-      show(using, !!game.level);
+      tellLevel();
     },
   };
 }
@@ -116,13 +121,14 @@ const KEYS = [
   ['Walking', [[['W', 'A', 'S', 'D'], 'walk'], [['Mouse'], 'look around'], [['Wheel'], 'camera nearer or further'], [['Shift'], 'run'], [['Space'], 'jump'], [['V'], 'eyes or behind']]],
   ['Trains', [[['E'], 'get on, get off, sit down'], [['N'], 'skip the wait, the walk or the ride'], [['V'], 'change the view']]],
   DRIVING && ['Car', [[['F'], 'get in or out'], [['W', 'S'], 'drive, brake, reverse'], [['A', 'D'], 'steer'], [['Space'], 'hand brake'], [['Q'], 'horn'], [['V'], 'change the view']]],
-  ['Map and screens', [[['M'], 'map, route planner, traffic'], [['+', '-'], 'zoom the map'], [['H'], 'this help'], [['Esc'], 'close']]],
+  ['Map and screens', [[['M'], 'map, route planner, traffic'], [['+', '-'], 'zoom the map'], [['G'], 'back to the guide'], [['H'], 'this help'], [['Esc'], 'close']]],
 ].filter(Boolean);
 const FINGERS = [
   ['Walking', null],
   ['Trains', [[['Big button'], 'get on, get off, sit down'], [['Small buttons'], 'above it: skip the wait, the walk or the ride'], [['View'], 'change the view']]],
   DRIVING && ['Car', [[['Car'], 'get in or out'], [['Left thumb'], 'drive and steer'], [['Brake'], 'stop']]],
   ['Map', [[['Drag'], 'move the map'], [['Pinch'], 'zoom'], [['Tap'], 'choose where to go'], [['Traffic'], 'roads with jams and accidents']]],
+  ['Guide', [[['Guide'], 'back to the first page: trips, places, sound']]],
 ].filter(Boolean);
 const STEPS = {
   keys: [

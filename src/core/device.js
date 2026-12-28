@@ -99,14 +99,15 @@ async function lastVisit() {
   if (Date.now() - note.at < 7 * 864e5) tooMuch(note.level);
 }
 
-// The city was too much at this level: use a lower one from now on. The second time this counts for good.
+// The city was too much at this level: use a lower one from now on. It gets another chance after some days, but only one: the second time this
+// counts for good.
 export function tooMuch(level) {
   const at = ORDER.indexOf(level), times = (settings.fell?.[level] ?? 0) + 1;
   const changes = { fell: { ...settings.fell, [level]: times } };
   if (at > 0) {
     const { found } = settings;
     changes.level = 'auto';
-    if (found) changes.found = { ...found, level: ORDER[Math.min(at - 1, Math.max(0, ORDER.indexOf(found.level)))], ...(times > 1 ? { most: ORDER[at - 1], since: undefined } : {}) };
+    if (found) changes.found = { ...found, level: ORDER[Math.min(at - 1, Math.max(0, ORDER.indexOf(found.level)))], most: ORDER[at - 1], since: times > 1 ? undefined : Date.now(), days: Math.max(9, found.days ?? 0) };
   }
   save(changes);
 }

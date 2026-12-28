@@ -20,7 +20,7 @@ nobody sees a change. With a network that is cut or slow the usual look stays un
 **Checked in the cloud** (processor draws): cut, slow (25 s for every place) and normal network in hidden Chrome against the built game; a walk
 through the city; pictures of `main` and this side by side. Start at KLCC, level medium, 7 times each in turns: 15.6 s `main`, 15.4 s now.
 
-**Not checked:** the 8.5 s on the Surface, a phone, a real slow network, Safari and Firefox.
+**Not checked:** a phone, a real slow network, Safari and Firefox. The Surface: see the end of this page.
 
 # The start in another order (issue 30, 28 December 2026)
 
@@ -69,5 +69,6 @@ way. Closer is Chrome in a window on a virtual screen (`Xvfb`) with `--use-angle
 **Tried, and left out, because it did not help:** keeping the painted pictures of the helpers for the next visit; trying each program with a real shape, so that the
 driver need not make a second version of it (a third less work for the driver of the cloud, but nothing in hidden Chrome).
 
-**Not checked:** a real device. The 8.5 s on the Surface have to be measured there: open the game in a new private window, press **Check this device**, then **Copy
-the result**.
+**On a real device:** the Surface was ready after 5.2 s on 28 December 2026 (the published page, one run). On 25 December it took 9.1 s, and the aim was 8.5 s.
+
+**Not checked:** a phone, a slow network, Safari and Firefox.

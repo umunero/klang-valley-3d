@@ -604,7 +604,7 @@ export class Stations {
   // The door of the hall that an exit leads to.
   doorway(s, exit) {
     const bridge = this.footway(s, exit);
-    return bridge ? s.st.doors.find((d) => d.u === bridge.u && d.side === bridge.side) : s.exits[exit];
+    return bridge ? [...s.st.doors, ...s.exits].find((d) => d.u === bridge.u && d.side === bridge.side) : s.exits[exit];
   }
 
   // The number of the exit of a station on whose footbridge somebody stands, or -1. only: this one or none.

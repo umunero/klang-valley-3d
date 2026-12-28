@@ -315,6 +315,13 @@ function raised({ stands, points, links, parts, goals, starts, doors, ends, plat
     links.push([...way.map((_, n) => own(`x${i}${n}`)), own(`x${i}5`)]);
     goals[own(`x${i}`)] = [own(`x${i}0`)];
   });
+  // On from the door of an exit over a footbridge, see shared/footways.js: as further exits behind those. Only the length counts here.
+  (st.footways ?? []).forEach(({ u, side, way }, n) => {
+    const i = exits.length + n, door = exits.findIndex((e) => e.u === u && e.side === side), ids = way.map((_, k) => own(k ? `x${i}${k === way.length - 1 ? 0 : `-${k}`}` : `x${i}5`));
+    way.forEach(([x, z], k) => (points[ids[k]] = [f, ...into(st, [x, z]), top]));
+    links.push([...ids.reverse(), own(`x${door}5`)]);
+    goals[own(`x${i}`)] = [own(`x${i}0`)];
+  });
   goals[own('exits')] = exits.map((_, i) => own(`x${i}0`));
   // Up to the platforms
   const heads = L.platforms.map(() => []);

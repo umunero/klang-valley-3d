@@ -219,6 +219,19 @@ export const SITES = [
     // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
     // gates and the lamps of the green roof that the file builds, so it goes. The last two are Entrance C and the bridge over the
     // road to the LRT, as closed blocks: one walks through both, see src/transit/walks/pasarseni.js.
+    // The walkway from exit E goes over the river and on through this building (OpenStreetMap: footways, steps and stairs inside of it). What the inside
+    // looks like is not known: it is only cut open around these ways.
+    through: [
+      [-1918, 1720, -1923.2, 1720, 5.2, 46.3, 50.4], // where the two walkways from the east meet
+      [-1923, 1723.3, -1931, 1724.1, 1.6, 46.3, 50.4],
+      [-1930.8, 1724.1, -1934.5, 1724.5, 1.6, 44.5, 50.4], // steps down
+      [-1934.3, 1724.4, -1944.5, 1725.5, 1.6, 44.4, 48.5],
+      [-1944.3, 1725.5, -1949.2, 1726.1, 1.6, 42.6, 48.5], // and again
+      [-1948.4, 1716.5, -1947.4, 1727.6, 1.6, 42.4, 47], // out to the north
+      [-1947.6, 1725, -1945.1, 1756.4, 1.6, 42, 47], // to the south
+      [-1961.4, 1756.1, -1930.3, 1753.3, 1.6, 41.6, 46.6],
+      [-1959.9, 1755, -1958.5, 1771, 1.6, 0, 46.6], [-1945.3, 1754, -1944.1, 1770, 1.6, 0, 46.6], [-1932, 1752.6, -1930.7, 1769, 1.6, 0, 46.6], // three stairs to the street
+    ],
     hide: [[-1704.5, 1599, 8], [-1556.4, 1494.6, 3], [-1519.4, 1408.3, 3], [-1760, 1701.6, 3], [-1788.5, 1700, 3]],
   },
   {
