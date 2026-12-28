@@ -19,7 +19,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
-| [12. Play without internet](#12-play-without-internet) | a real phone | light | the lesson and the map are built, open: flight mode on a real phone, and the city |
+| [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 
 ## Who does what
 
@@ -581,6 +581,7 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 - **Notices about trains are never kept:** `public/notices.json` always comes from the net, so nobody sees an old one. Without internet none is shown.
 - **Checked** in a hidden Chrome with the finished build and the internet off: the start, a way from Bangsar to Bukit Bintang, the map, "Try the 3D city again", and back with internet.
   `tests/offline.test.js` covers the change from one version to the next.
-- **Not checked:** a real phone, Safari, Firefox, and the time of the first start on a real device.
+- **Tried by the owner** on 28 December 2026: "it works in flight mode on my phone". So the light part is done.
+- **Not checked:** other phones, Safari and Firefox by name, and the time of the first start on a real device.
 
-**Done when** the owner has tried it in flight mode on a real phone: open the game once with internet, wait half a minute after the city is there, close it, switch on flight mode, open it again. Points 2 and 4 wait for a word of the owner.
+**Open:** point 2, the rest of point 3, and point 4. Points 2 and 4 wait for a word of the owner.
