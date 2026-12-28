@@ -160,8 +160,8 @@ export function movingShape({ id }) {
 
   // ---- the windows of the doors ----
 
-  // Behind the upright of the rear door the pane is fixed. barAt: where that is, by the height.
-  const barAt = (y) => { const [a, , , d] = spec.bar; return mix(a[0], d[0], (y - a[1]) / (d[1] - a[1])); };
+  // Behind the upright of the rear door the pane is fixed. barAt: where that is, by the height. A door without one opens its whole window.
+  const barAt = (y) => { if (!spec.bar) return -99; const [a, , , d] = spec.bar; return mix(a[0], d[0], (y - a[1]) / (d[1] - a[1])); };
   const panes = [[], []], glide = (i, pts) => { // how deep a window can go, and the angle at which it stands down there
     const low = pts.filter((p) => p[1] < ways.belt(p[0]) + 0.05), high = Math.max(...pts.map((p) => p[1] - ways.belt(p[0]))) + 0.012;
     const slot = [0, middle(low)[1], middle(low)[2]], lean = Math.atan2(slot[2] - Math.min(...pts.map((p) => p[2])), Math.max(...pts.map((p) => p[1])) - slot[1]);
