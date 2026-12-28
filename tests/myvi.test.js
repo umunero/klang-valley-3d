@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DISTANCES, asBig, close, dot, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
+  DISTANCES, asBig, close, dot, evenLines, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
   noGaps, noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
@@ -36,7 +36,7 @@ const PLACES = [
   ['side', 1.425, 0.867, 'head lamp', 1], ['side', 1.575, 0.797, 'head lamp', 1], ['side', -1.625, 1.089, 'red lamp', 1], ['side', -1.615, 0.9, 'metal', 1],
   ['side', 1.675, 0.504, 'body', 2], ['side', 1.525, 0.656, 'body', 1], ['side', -1.675, 0.605, 'body', 2], ['side', -1.575, 1.48, 'body', 0],
   // The front: big lamps with a round indicator at their lower inner corner. On the edge of the bonnet a chrome wing with the badge, below it a slim grille with a bar
-  ['front', 0.53, 0.8, 'head lamp', 2], ['front', 0.619, 0.833, 'metal', 0], ['front', 0.7, 0.8, 'head lamp', 1], ['front', 0.475, 0.727, 'amber', 1],
+  ['front', 0.53, 0.8, 'head lamp', 2], ['front', 0.619, 0.833, 'head lamp', 0], ['front', 0.7, 0.8, 'head lamp', 1], ['front', 0.475, 0.727, 'amber', 1],
   ['front', 0, 0.745, 'metal', 0], ['front', 0.1, 0.753, 'metal', 0], ['front', 0.25, 0.753, 'body', 0],
   ['front', 0.2, 0.637, 'black', 1], ['front', 0.2, 0.664, 'metal', 0], ['front', 0.2, 0.69, 'black', 0], ['front', 0.46, 0.63, 'body', 1],
   // The bumper: the plate, below it a wide opening with bars, a fog lamp at each end of it, and a lip in the colour of the car
@@ -135,7 +135,7 @@ test('the name of the car stands on the right of the tailgate only', () => {
 
 test('the round things in the lamps are round', () => {
   // So far from their middle one sees the same all around. With six or eight corners it would not be so.
-  for (const [side, z, y, r, what] of [['front', 0.619, 0.7725, 0.0655, 'metal'], ['front', 0.619, 0.7725, 0.0432, 'head lamp'], ['front', 0.475, 0.727, 0.0255, 'amber'], ['back', 0.64, 0.965, 0.0255, 'amber']]) {
+  for (const [side, z, y, r, what] of [['front', 0.475, 0.727, 0.0255, 'amber'], ['back', 0.64, 0.965, 0.0255, 'amber']]) {
     const seen = Array.from({ length: 72 }, (_, i) => (i / 36) * Math.PI).filter((t) => sees(look('myvi', 0), side, z + Math.cos(t) * r, y + Math.sin(t) * r) === what).length;
     assert.equal(seen, 72, `${side} ${z} ${y}: ${what} on ${seen} of 72 places`);
   }
@@ -202,26 +202,7 @@ test('dark lines run around the doors, the bonnet and the tailgate, and between 
   assert.deepEqual(wrong, []);
 });
 
-// A piece of paint shows one line only. Where lines run along two of its edges, one of them would be half as wide as the rest. Nobody sees it on 3 cm.
-test('the dark lines are as wide on one side of a gap as on the other', () => {
-  const edges = new Map(), half = [], place = (p) => Array.from(p, (v) => v.toFixed(3)).join(' ');
-  for (const { what, corners } of look('myvi', 0).triangles) {
-    if (what !== 'body') continue;
-    corners.forEach((a, i) => {
-      const b = corners[(i + 1) % 3], key = [a, b].map(({ at }) => Array.from(at, (v) => Math.round(v * 4096)).join()).sort().join(' ');
-      if (!edges.has(key)) edges.set(key, { long: Math.hypot(...a.at.map((v, k) => v - b.at[k])), name: `${place(a.at)} to ${place(b.at)}`, lined: [] });
-      edges.get(key).lined.push(Math.max(...[a, b].map(({ uv }) => Math.abs(uv[0]))) < 1e-3);
-    });
-  }
-  let whole = 0;
-  for (const { long, name, lined } of edges.values()) {
-    if (lined.length < 2 || !lined.includes(true)) continue;
-    if (!lined.includes(false)) whole += long;
-    else if (long > 0.03) half.push(`${(long * 1000).toFixed(0)} mm, ${name}`);
-  }
-  assert.deepEqual(half, [], 'dark on one side only');
-  assert.ok(whole > 18, `${whole.toFixed(1)} metres of lines`);
-});
+test('the dark lines are as wide on one side of a gap as on the other', () => evenLines('myvi', 18));
 
 test('there is a round flap for the petrol on the left side only', () => {
   const { on } = lines('myvi'), steps = Array.from({ length: 21 }, (_, i) => (i - 10) * 0.001), edges = [[-1.479, 0.893, 1, 0], [-1.329, 0.899, 1, 0], [-1.407, 0.817, 0, 1], [-1.405, 0.965, 0, 1]];

@@ -562,14 +562,17 @@ export function richMaterial(key, { options = {}, vertexTop = '', vertex = '', n
 }
 
 // See-through panes. The colour is what they add, the light of the sky does the rest: less of it with `tint`, how clean the glass is.
-export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', normal = '' } = {}) {
+// seen: GLSL for what the pane mirrors in the direction r, if it is not only the sky. top: functions it needs. tint: GLSL for its own colour and how much of what is
+// behind it hides.
+export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', normal = '', top = '', uniforms, seen = 'skyLight(vec3(r.x, max(r.y, 0.0), r.z)) * smoothstep(-0.1, 0.2, r.y)', tint = 'vec4(lin(vPaint.rgb), 0.2 + vPaint.a * 0.8)' } = {}) {
   return tune(lambert({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), `glass-${key}`, {
+    uniforms,
     vertexTop: RICH_VERTEX + vertexTop,
     normal,
     vertex: `vPaint = aPaint; vInfo = aInfo; vM = aUv;\n${vertex}`,
-    top: 'varying vec4 vPaint; flat varying vec4 vInfo; varying vec2 vM;',
+    top: `varying vec4 vPaint; flat varying vec4 vInfo; varying vec2 vM;\n${top}`,
     // Water in the jets of a fountain (kind 17) comes in drops that run along the tube: its length is vM.y.
-    color: `diffuseColor = vec4(lin(vPaint.rgb), 0.2 + vPaint.a * 0.8);
+    color: `diffuseColor = ${tint};
       if (int(vInfo.x + 0.5) % 128 == 17) {
         float drop = smoothstep(0.2, 0.8, 0.5 + 0.5 * sin((vM.y * 1.6 - uTime * 2.6) * 6.2832));
         diffuseColor = vec4(diffuseColor.rgb * (0.7 + 0.8 * drop), diffuseColor.a * (0.25 + 1.6 * drop));
@@ -579,7 +582,7 @@ export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', norm
       vec3 r = reflect(dir, wn);
       float fres = pow(1.0 - abs(dot(dir, wn)), 3.0);
       float lit = vInfo.z / 255.0, dull = 1.0 - vInfo.w / 255.0;
-      vec3 seen = mix(skyLight(vec3(r.x, max(r.y, 0.0), r.z)) * smoothstep(-0.1, 0.2, r.y), vec3(0.35), step(0.02, lit));
+      vec3 seen = mix(${seen}, vec3(0.35), step(0.02, lit));
       totalEmissiveRadiance += seen * (0.10 + 0.9 * fres) * dull;
       diffuseColor.a = min(1.0, diffuseColor.a + fres * 0.6 * dull);
     }`,

@@ -33,6 +33,7 @@ await test.look({ from: [4.5, 1.46, -1.93], to: [-0.6, 1.46, 0.1], hours: 11, fo
 
 - `src/life/carshapes.js`, from "the first Perodua Myvi" on. `MYVI` is the table with all places, `myviOutside` puts on lamps, plates, badges, handles, mirrors and the spoiler, `myviSmall`
   what one only sees near by. `MYVI_COLORS` are the colours.
+- How paint, chrome, lamps and windows shine, and which colours are metallic: [car-paint.md](car-paint.md).
 - The table and the pieces were first written with scripts that are not in the repository. Change the file by hand.
 - New in `panelsOf` and `bumpersOf` for this car, explained there: flared wheel arches, a groove along the doors, lines between bumpers and wings, a ledge under the tailgate. None of the
   other vehicles changed by it: every number of their shapes was compared with the version before. Keep it so.
@@ -40,8 +41,9 @@ await test.look({ from: [4.5, 1.46, -1.93], to: [-0.6, 1.46, 0.1], hours: 11, fo
   side that is very round. In `Panels.add` the last thing may be a word: then the light runs on only between pieces with the same word.
 - The middle shape is touchy: the points of `waist` and the angles in `simple` decide how the sides are cut into triangles. The numbers in the table were chosen so that each of them may
   change by 1 cm (the angles by 3 degrees) and the side stays smooth.
-- Triangles: 5,102 near, 778 in the middle, 144 far away. No car may have more than the heaviest of the others: 5,114, 778 and 144. So 12 are left near by and none further away.
-- Everybody who plays loads 7.6 kB more (compressed), also with the cars off.
+- Triangles: 6,306 near, 778 in the middle, 144 far away. Near by a car may have up to 10,000 since 28 December 2026 (`MOST_NEAR` in `tests/carlook.js`), if weak devices can still run it. Further
+  away no car may have more than the heaviest of the others: 778 and 144, so none are left there.
+- It took 7.6 kB (compressed). Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/myvi.test.js` checks size, wheels, lamps, the dark lines, what one sees at 81 places, the light on the sides, and that they have no dents. The checks that all old cars have to
   pass are in `tests/carlook.js`, those for all vehicles in `tests/vehicles.test.js`, those for the plates in `tests/carplates.test.js`.
 
@@ -104,8 +106,8 @@ For everybody who cannot open them. All of this is built:
 - **The dark smear on the tailgate and the bumper** is not a fault of the car. It is the soft shade that the game puts into inner corners: it is gone when that is switched off, and the
   Kancil and the Wira have the same. One fault was there too: the light on the ledge under the tailgate jumped by 15 degrees from one piece to the next.
 - **The dark dashes along the roof** were a fault. A piece of paint shows only one dark line, so where two lines ran along its edges one of them was half as wide, on 2.3 m on each side of
-  the car. `turn` in `Panels` cuts these pieces in another way. 3 cm are left, at the lower front corner of the front door. The Kancil, the Saga and the Wira have the same fault, more of
-  it, and were left as they are.
+  the car. `turn` in `Panels` cuts these pieces in another way. 3 cm are left, at the lower front corner of the front door. The Kancil, the Saga and the Wira had the same fault, more of
+  it. They were repaired on 28 December 2026, see the note of the [Wira](wira.md#repaired-on-the-way).
 - **A bright fin on the rear door**, in front of the wheel, in the middle shape. Weak devices show it from 7 metres on.
 - **Paint came through the windows** of the doors in the middle shape.
 - **Red dots under the front plate** in the middle shape: a strip of paint 3 mm high was left between the plate and the opening.

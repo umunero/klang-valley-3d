@@ -8,12 +8,13 @@ import { Seen } from '../core/seen.js';
 import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
-import { CAR_GLSL, MODELS, MODEL_IDS, carPaint, carShape } from './carshapes.js';
+import { CAR_GLSL, MODELS, MODEL_IDS, SOLID, carPaint, carShape } from './carshapes.js';
+import { CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './carshine.js';
 
 const GONE = 1500; // metres: beyond this nothing is drawn
 const SHADE = 9; // metres that a shadow may be longer than its car
 // On weak devices these look like others from far away, so that fewer kinds have to be drawn.
-const ALIKE = { hatch: 'sedan', suv: 'sedan', mpv: 'sedan', taxi: 'sedan', pickup: 'sedan', kancil: 'sedan', saga: 'sedan', wira: 'sedan', myvi: 'sedan', delivery: 'bike' };
+const ALIKE = { hatch: 'sedan', suv: 'sedan', mpv: 'sedan', taxi: 'sedan', pickup: 'sedan', kancil: 'sedan', saga: 'sedan', wira: 'sedan', myvi: 'sedan', bezza: 'sedan', axia: 'sedan', viva: 'sedan', savvy: 'sedan', gen2: 'sedan', waja: 'sedan', inspira: 'sedan', kenari: 'sedan', neo: 'sedan', delivery: 'bike' };
 const STRIDE = 16; // numbers per car given to the graphics card
 const QUEUE = 17; // numbers per car waiting for show()
 const NONE = {};
@@ -23,7 +24,7 @@ attribute vec4 aMore; // what the point belongs to and what it turns around
 attribute vec4 aAt; // x, y, z, direction
 attribute vec4 aPose; // slope of the road, steering, wheel angle, lean of the body
 attribute vec4 aState; // brake, indicator, lamps, plate number * 4 + leans * 2 + driver
-attribute vec4 aTint; // colour, nose dip
+attribute vec4 aTint; // colour (2 more in the red of a metallic one), nose dip
 varying vec4 vCar;
 vec2 turned(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 // point: 1 for places, 0 for directions.
@@ -55,31 +56,36 @@ vec3 carPose(vec3 p, float point) {
 }
 `;
 const PLACE = 'transformed = carPose(transformed, 1.0) + aAt.xyz;';
-const PAINTED = `vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * aTint.rgb, aInfo.w / 255.0);
+const PAINTED = `vWay = vec2(cos(aAt.w), sin(aAt.w));
+  vBowl = aMore.w < 0.5 ? aMore.xyz : vec3(0.0);
+  vSkin = vec4(aMore.w > 0.5 && aMore.w < 2.5 ? (transformed - aMore.xyz) / aMore.y : transformed, step(1.5, aTint.r));
+  vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * vec3(aTint.r - 2.0 * vSkin.w, aTint.gb), aInfo.w / 255.0);
   vCar = vec4(aState.xyz, floor(aState.w / 4.0));
   ${PLACE}`;
 const NORMAL = 'objectNormal = carPose(objectNormal, 0.0);';
 
-function materials() {
+export const PANE = 'vec4(0.012, 0.022, 0.02, 0.45)'; // the glass of the cars: tinted a little
+
+// The place on the car and whether its paint is metallic, the direction of the car, and the reflector behind the cover of a lamp.
+const MORE = 'varying vec4 vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;';
+
+// plain: for weak devices, see plainLight(). There is one material for all solid parts and one for all glass, so no car costs a change of material.
+function materials(plain) {
   const solid = richMaterial('fleet', {
-    vertexTop: TOP,
+    vertexTop: `${TOP}${MORE}`,
     vertex: PAINTED,
     normal: NORMAL,
-    top: `varying vec4 vCar; uniform vec3 uSunPower;\n${CAR_GLSL}`,
-    color: carPaint('vCar'),
-    // The sun glints on clear coat and glossy parts.
-    light: `if (vInfo.x > 19.5 && gloss > 0.2) {
-      float hit = max(dot(reflect(dir, wn), uSun), 0.0);
-      glow += uSunPower * sunLeft * (pow(hit, 90.0) * 0.45 + pow(hit, 9.0) * 0.025) * gloss;
-    }`,
+    top: `varying vec4 vCar; ${MORE}\n${plain ? PLAIN_TOP : CAR_TOP}${CAR_GLSL}`,
+    color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz'),
+    light: plain ? plainLight('vSkin.xyz', 'vBowl') : carLight('vSkin.xyz', 'vWay', 'vBowl'),
   });
-  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL });
+  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: PANE });
   const shadow = tune(new THREE.MeshDepthMaterial(), 'fleet-shadow', { vertexTop: TOP, vertex: PLACE });
   return { solid, glass, shadow };
 }
 
 // The light of the head lamps on the road: a soft patch that is added to what is there.
-function beams(max) {
+export function beams(max) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1, 0, 0, 1, 1, 0, 1, 1, 0, -1], 3));
   g.setIndex([0, 1, 2, 0, 2, 3]);
@@ -139,7 +145,7 @@ export class Fleet {
     this.n = 0;
     this.group = new THREE.Group();
     parent.add(this.group);
-    this.materials = materials();
+    this.materials = materials(quality.plain);
     this.queue = new Float64Array(max * QUEUE);
     this.index = Object.fromEntries(MODEL_IDS.map((id, i) => [id, i]));
     this.models = MODEL_IDS.map((id) => MODELS[id]);
@@ -206,7 +212,7 @@ export class Fleet {
     q[i + 10] = o.signal ?? 0;
     q[i + 11] = o.lights ?? 0;
     q[i + 12] = (Math.abs(plate | 0) % 100000) * 4 + (this.models[m].leans ? 2 : 0) + (o.driver === false || o.driver === 0 ? 0 : 1);
-    q[i + 13] = ((color >> 16) & 255) / 255;
+    q[i + 13] = ((color >> 16) & 255) / 255 + (SOLID.has(color) ? 0 : 2);
     q[i + 14] = ((color >> 8) & 255) / 255;
     q[i + 15] = (color & 255) / 255;
     q[i + 16] = o.dip ?? 0;

@@ -1,0 +1,121 @@
+// The Proton Satria Neo of 2006: is it as big as the real one, and does one see the right thing at the right place?
+// Length, width, height and wheelbase are those of the data sheets. All other places were measured on a drawing, see docs/handover/satria-neo.md.
+// Run: node --test tests/neo.test.js
+
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+import {
+  DISTANCES, asBig, evenLines, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents,
+  noGaps, noHeavierThanOthers, noStreaks, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
+} from './carlook.js';
+
+const SIZE = { length: 3.905, width: 1.71, height: 1.42 };
+const FRONT = 1.1115, REAR = -1.3285, RADIUS = 0.3007; // the axles, and 195/50 R16
+
+// Near by the handles of the doors stand out by 6 mm on each side, as on the drawing.
+test('it is as long, wide and high as the real one', () => asBig('neo', { ...SIZE, strips: [0, 0.006, 0] }));
+
+test('its wheels are as big and as far apart as the real ones, and stand on the road', () => wheelsOf('neo', { front: FRONT, rear: REAR, radius: RADIUS, out: [0.735, 0.735] }));
+
+// Where one looks from, the place, what is there, and the last distance at which it is still drawn, see seesAll().
+const PLACES = [
+  // The windows: one in the door that goes down, and a fixed one behind it
+  ['side', 0.1, 1.1, 'window', 2], ['side', -0.4, 1.2, 'window', 2], ['side', -0.9, 1.15, 'window', 2], ['side', -1.2, 1.12, 'window', 1], ['side', 0.55, 0.985, 'black', 1],
+  ['side', -0.63, 1.2, 'body', 1], ['side', -1.4, 1.14, 'body', 1], ['side', -0.9, 1.34, 'body', 1],
+  // The door, the long side behind it, sills and wings
+  ['side', 0.1, 0.75, 'body', 2], ['side', -1.0, 0.85, 'body', 2], ['side', 0.1, 0.4, 'body', 2], ['side', 1.05, 0.78, 'body', 2], ['side', -1.55, 1.0, 'body', 2], ['side', 0.2, 0.25, 'body', 1], ['side', 0.775, 0.78, 'amber', 0],
+  ['side', FRONT, 0.05, 'tyre', 2], ['side', REAR, 0.05, 'tyre', 2], ['side', FRONT, 0.63, 'black', 1], ['side', REAR, 0.63, 'black', 1],
+  // What goes round the corners: the lamps and both bumpers
+  ['side', 1.74, 0.74, 'head lamp', 1], ['side', -1.79, 0.9, 'red lamp', 1], ['side', 1.7, 0.45, 'body', 2], ['side', -1.8, 0.5, 'body', 2],
+  // The front: no grille, only the badge, two round reflectors in each lamp, a wide opening and a fog lamp at each side of it
+  ['front', 0.63, 0.74, 'head lamp', 1], ['front', 0.5, 0.71, 'head lamp', 2], ['front', 0, 0.695, 'metal', 0], ['front', 0.25, 0.7, 'body', 2], ['front', 0, 0.55, 'body', 2], ['front', 0, 0.43, 'plate', 1], ['front', 0.2, 0.36, 'black', 1],
+  ['front', 0.6, 0.4, 'black', 1], ['front', 0.535, 0.38, 'metal', 0], ['front', 0.55, 0.255, 'black', 0], ['front', 0.38, 0.38, 'body', 1], ['front', 0, 0.9, 'body', 2], ['front', 0, 1.2, 'window', 2], ['front', 0.2, 1.39, 'body', 1],
+  // The back: the window under the spoiler, the plate in a hollow of the tailgate, lamps with two round ones inside, and the exhaust in the middle
+  ['back', 0, 1.2, 'window', 1], ['back', 0.4, 1.12, 'window', 1], ['back', 0, 1.33, 'body', 1], ['back', 0, 0.872, 'plate', 1], ['back', 0.3, 0.88, 'black', 1], ['back', 0.45, 0.85, 'body', 2], ['back', 0.58, 0.87, 'red lamp', 1],
+  ['back', 0.64, 0.905, 'amber', 0], ['back', 0.625, 0.838, 'metal', 0], ['back', 0, 0.6, 'body', 2], ['back', 0.3, 0.4965, 'black', 0], ['back', 0, 0.275, 'metal', 0],
+  // From above
+  ['top', 1.4, 0.3, 'body', 2], ['top', -0.6, 0, 'body', 2], ['top', -0.6, 0.4, 'body', 2], ['top', 0.5, 0, 'window', 2], ['top', 0.78, 0.2, 'black', 0], ['top', -1.3, 0.2, 'body', 1],
+];
+
+for (const lod of [0, 1, 2]) test(`what one sees at which place, ${DISTANCES[lod]}`, () => seesAll('neo', lod, PLACES));
+
+test('alloy wheels with ten openings and four bolts', () => {
+  const shape = look('neo', 0);
+  for (const [side, s] of [['right', 1], ['left', -1]]) for (const axle of [FRONT, REAR]) for (const [r, many] of [[0.15, 10], [0.046, 4]]) {
+    const ring = Array.from({ length: 360 }, (_, i) => sees(shape, side, axle + s * Math.cos((i / 180) * Math.PI) * r, RADIUS + Math.sin((i / 180) * Math.PI) * r) === 'black');
+    assert.equal(ring.filter((dark, i) => dark && !ring.at(i - 1)).length, many, `${side}, ${r} from the hub`);
+  }
+});
+
+test('each indicator is on its own side', () => indicatorsOnTheirSide('neo', 1.2));
+
+test('one can read the number plates from outside', () => platesReadable('neo', [0.43, 0.872]));
+
+test('dark lines run around the doors, the bonnet and the tailgate, and between the bumpers and the wings', () => {
+  const wrong = [], { on, crossed } = lines('neo'), near = (side, x, y) => Array.from({ length: 25 }, (_, i) => on(side, x + (i - 12) * 0.001, y)).includes(true);
+  const doors = [[0.668, 0.82], [0.676, 0.65], [0.655, 0.35], [-0.67, 0.92], [-0.681, 0.8], [-0.677, 0.65], [-0.656, 0.45], [-0.634, 1.1], [-0.625, 1.25]];
+  const smooth = [['side', 0.3, 0.72], ['side', -1.0, 0.8], ['side', -1.14, 0.75], ['side', -0.97, 0.57], ['side', -1.38, 1.14], ['side', 1.05, 0.8], ['side', -1.6, 0.98], ['top', 1.4, 0], ['top', -0.6, 0.3], ['back', 0.45, 0.85]];
+  for (const [side, s] of [['right', 1], ['left', -1]]) {
+    for (const [x, y] of doors) if (!near(side, x, y)) wrong.push(`no line at ${x} ${y}, ${side}`);
+    for (const [from, a, b] of smooth) if (on(from === 'side' ? side : from, a, b)) wrong.push(`a line at ${a} ${b}, ${from} ${side}`);
+    for (const x of [0.4, -0.4]) if (!crossed((d) => [side, x, 0.226 + d])) wrong.push(`no line above the sill at ${x}, ${side}`);
+    for (const x of [1.2, 1.4]) if (!crossed((d) => ['top', x, s * (0.645 + d)])) wrong.push(`no line beside the bonnet at ${x}, ${side}`);
+    for (const [x, y] of [[1.51, 0.636]]) if (!crossed((d) => [side, x + d, y])) wrong.push(`no line between bumper and wing at ${x}, ${side}`);
+    if (!crossed((d) => ['back', s * (0.548 + d), 0.8])) wrong.push(`no line beside the tailgate, ${side}`);
+  }
+  if (!crossed((d) => ['back', 0.1, 0.69 + d])) wrong.push('no line below the tailgate');
+  assert.deepEqual(wrong, []);
+});
+
+test('there is a flap for the petrol on the left side only', () => {
+  const { on } = lines('neo'), steps = Array.from({ length: 21 }, (_, i) => (i - 10) * 0.001), edges = [[-1.422, 0.835, 1, 0], [-1.578, 0.835, 1, 0], [-1.5, 0.76, 0, 1], [-1.5, 0.91, 0, 1]];
+  const found = (side) => edges.filter(([x, y, a, b]) => steps.some((d) => on(side, x + a * d, y + b * d))).length;
+  assert.deepEqual([found('right'), found('left')], [0, 4]);
+});
+
+test('the flap for the petrol lies on the paint', () => flapOnThePaint('neo', [[-1.5, 0.835], [-1.44, 0.835], [-1.56, 0.835], [-1.5, 0.89], [-1.5, 0.78]]));
+
+test('it has one door at each side: no handle and no dark line behind it', () => {
+  const shape = look('neo', 0), { on } = lines('neo');
+  for (const side of ['right', 'left']) {
+    const steps = Array.from({ length: 90 }, (_, i) => -0.72 - i * 0.002);
+    assert.ok(steps.every((x) => sees(shape, side, x, 0.92) === 'body' && !on(side, x, 0.92)), side);
+  }
+});
+
+test('above the doors only the mirrors stand out at the sides, and their glass looks back', () => {
+  for (const lod of [0, 1]) {
+    const shape = look('neo', lod), far = shape.points.filter((p) => Math.abs(p.at[2]) > 0.79 && p.at[1] > 0.95);
+    assert.ok(far.length > 0, 'mirrors');
+    for (const { at } of far) assert.ok(at[0] > 0.2 && at[0] < 0.5 && at[1] > 0.95 && at[1] < 1.15 && Math.abs(at[2]) < 0.92, `${at}`);
+    if (!lod) for (const s of [-1, 1]) assert.equal(sees(shape, 'back', s * 0.77, 1.055), 'black');
+  }
+});
+
+test('there are no dents in the doors', () => noDents('neo', [-0.6, 0.55], [0.64, 0.8]));
+
+test('two wipers lie on the windscreen', () => wipersOnTheGlass('neo'));
+
+test('the sides are smooth between the wheels, also in the simpler shapes', () => smoothSides('neo', [-0.8, 0.6]));
+
+test('no streaks like dents above the rear wheels from the middle distance', () => noStreaks('neo', [-1.4, -0.5, 0.74, 0.95]));
+
+test('the shape is sound: no broken numbers, and every triangle looks where its corners say', () => sound('neo'));
+
+test('the light runs on from the bonnet and the tailgate over the sides, without a crease', () => lightRunsOn('neo', [0]));
+
+test('it has no gaps: from outside one never looks at the inner side of a wall', () => noGaps('neo'));
+
+test('from the seat of the driver there is a lining or a window all around', () => linedInside('neo'));
+
+test('nothing of the inside sticks out of the car', () => insideStaysInside('neo'));
+
+test('the glass of every window touches its rubber all around', () => glassInItsRubber('neo'));
+
+test('the steering wheel stands free in front of the dashboard', () => steeringWheelFree('neo'));
+
+test('the dark lines are as wide on one side of a gap as on the other', () => evenLines('neo', 15));
+
+test('it takes no more triangles than the other cars', () => noHeavierThanOthers('neo'));
+
+test('a weak device draws it like the other cars from far away, others draw its own shape', () => plainOnWeakDevices('neo'));

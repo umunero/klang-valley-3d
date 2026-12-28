@@ -2,9 +2,11 @@
 // Every export shows one model or a line of them. The game does not use this file.
 
 import { CAR_GLSL, MODELS, Pen, carPaint, colorFor } from '../src/life/carshapes.js';
+import { CAR_TOP, carLight } from '../src/life/carshine.js';
 
 // The studio has no numbers per car, so the lamps simply go on at night.
-const STUDIO = carPaint('vec4(0.0, 0.0, smoothstep(0.3, 0.7, uNight), 3.0)');
+// It does not know the colour of a car any more either, so all paint is metallic here. fleet.html shows it as in the city.
+const STUDIO = carPaint('vec4(0.0, 0.0, smoothstep(0.3, 0.7, uNight), 3.0)', '1.0', 'at');
 
 // The studio cannot colour each car, so the colour is baked into the points here.
 function tinted(pen, color, make) {
@@ -23,7 +25,8 @@ function show(id, cars, lod = 0) {
   return {
     id: `cars-${id}`,
     paint: STUDIO,
-    paintTop: CAR_GLSL,
+    paintTop: CAR_TOP + CAR_GLSL,
+    paintLight: carLight('at', 'vec2(1.0, 0.0)', 'vec3(0.0)'),
     near(b, { glass }) {
       const pen = new Pen(b, glass);
       for (const [model, color, x, z, turn = 0] of cars) {
@@ -50,6 +53,10 @@ export const kancil = one('kancil', 0xa3201f);
 export const saga = one('saga', 0x2f6284);
 export const wira = one('wira', 0x17191c);
 export const myvi = one('myvi', 0xa3171d);
+export const bezza = one('bezza', 0xaab0b3);
+export const axia = one('axia', 0xaab0b3);
+export const viva = one('viva', 0xaab0b3);
+export const savvy = one('savvy', 0xaab0b3);
 
 export const hatch1 = one('hatch', 0x9b2a22, 1);
 export const hatch2 = one('hatch', 0x9b2a22, 2);
@@ -61,6 +68,29 @@ export const wira1 = one('wira', 0x17191c, 1);
 export const wira2 = one('wira', 0x17191c, 2);
 export const myvi1 = one('myvi', 0xa3171d, 1);
 export const myvi2 = one('myvi', 0xa3171d, 2);
+export const bezza1 = one('bezza', 0xaab0b3, 1);
+export const bezza2 = one('bezza', 0xaab0b3, 2);
+export const viva1 = one('viva', 0xaab0b3, 1);
+export const viva2 = one('viva', 0xaab0b3, 2);
+export const savvy1 = one('savvy', 0xaab0b3, 1);
+export const savvy2 = one('savvy', 0xaab0b3, 2);
+export const gen2 = one('gen2', 0xaab0b3);
+export const gen21 = one('gen2', 0xaab0b3, 1);
+export const gen22 = one('gen2', 0xaab0b3, 2);
+export const waja = one('waja', 0xaab0b3);
+export const waja1 = one('waja', 0xaab0b3, 1);
+export const waja2 = one('waja', 0xaab0b3, 2);
+export const inspira = one('inspira', 0x7d1a24);
+export const inspira1 = one('inspira', 0x7d1a24, 1);
+export const inspira2 = one('inspira', 0x7d1a24, 2);
+export const kenari = one('kenari', 0xaab0b3);
+export const kenari1 = one('kenari', 0xaab0b3, 1);
+export const kenari2 = one('kenari', 0xaab0b3, 2);
+export const neo = one('neo', 0x9c1f22);
+export const neo1 = one('neo', 0x9c1f22, 1);
+export const neo2 = one('neo', 0x9c1f22, 2);
+export const axia1 = one('axia', 0xaab0b3, 1);
+export const axia2 = one('axia', 0xaab0b3, 2);
 
 const ORDER = ['hatch', 'sedan', 'suv', 'mpv', 'pickup', 'taxi'];
 const row = (lod) => ORDER.map((m, i) => [m, colorFor(m, [0.55, 0.4, 0.8, 0.1, 0.65, 0.2][i]), 0, (i - 2.5) * 2.6]);
