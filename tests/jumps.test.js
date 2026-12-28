@@ -6,7 +6,6 @@ import { test } from 'node:test';
 import { FLOOR, STAIR, toWorld } from '../shared/station.js';
 import { TALL } from '../src/life/avatar-dress.js';
 import { Player } from '../src/life/player.js';
-import { Travel } from '../src/transit/travel.js';
 import { Solids } from '../src/world/solids.js';
 import { built, terrain } from './built.js';
 import { passage } from './jamek.js';
@@ -20,7 +19,6 @@ const KINDS = ['KJ37', 'KJ31', 'KJ33', 'KJ22', 'KJ18', 'AG18', 'KT5', 'AG12', 'K
 function jump({ solids }, [ax, ay, az], [bx, by, bz], t, dt) {
   const long = Math.hypot(bx - ax, bz - az), dx = (bx - ax) / long, dz = (bz - az) / long, player = Object.create(Player.prototype);
   const over = () => player.y - (ay + (by - ay) * Math.max(0, Math.min(1, ((player.x - ax) * dx + (player.z - az) * dz) / long)));
-  const after = Travel.prototype.after.bind({ game: { player, world: { solids } } });
   Object.assign(player, { turn: 0, step: 0, stride: 0, sit: 0, air: 0 });
   player.place(ax + (bx - ax) * t, 0, az + (bz - az) * t);
   player.y = solids.floor(player.x, player.z, ay + (by - ay) * t + 0.3);
@@ -29,7 +27,6 @@ function jump({ solids }, [ax, ay, az], [bx, by, bz], t, dt) {
   let high = 0;
   for (let n = 0; n < 3 / dt && !(n > 2 && player.ground); n++) {
     player.walk(dt, { x: 0, y: 1 }, Math.atan2(-dx, -dz), { run: true, jump: !n, solids });
-    after();
     high = Math.max(high, over());
   }
   return { high, end: player.ground ? over() : -Infinity };

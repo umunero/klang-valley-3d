@@ -260,7 +260,7 @@ async function upstairs(answers, route = null) {
 
 test('the stairs to the street show every exit, and that the walk can be skipped', async () => {
   const game = await upstairs([]);
-  assert.deepEqual(game.asked[0].options.map((o) => o.text), ['Exit A', 'Exit B', 'Exit C', 'Exit D', 'Skip the walk to the Ampang and Sri Petaling Lines']);
+  assert.deepEqual(game.asked[0].options.map((o) => o.text), ['Exit A', 'Exit B', 'Exit C', 'Exit D', 'Exit E', 'Exit F', 'Skip the walk to the Ampang and Sri Petaling Lines']);
   // Nothing chosen: back to the foot of the stairs.
   assert.equal(partOf(game), 'hall');
   assert.equal(game.dark, 0);
@@ -280,7 +280,7 @@ test('the exit that is chosen leads into the street', async () => {
 
 test('who skips the walk comes into the hall of the platform the guide wants', async () => {
   for (const [to, d, hall, words] of [['AG18', 0, 'hall2', 'Go up to platform 2: Ampang Line to Ampang'], ['AG1', 1, 'hall1', 'Go up to platform 1: Ampang or Sri Petaling Line to Sentul Timur']]) {
-    const game = await upstairs([4], change('KJ10', to, 'AG', d));
+    const game = await upstairs([6], change('KJ10', to, 'AG', d));
     assert.equal(partOf(game), hall);
     assert.ok(above() && !world.showDeep && game.travel.room === null, hall);
     assert.equal(game.dark, 1);
@@ -292,12 +292,12 @@ test('who skips the walk comes into the hall of the platform the guide wants', a
 
 test('without a guide the game asks for the train, because each raised platform has its own hall', async () => {
   for (const [i, hall] of [[0, 'hall2'], [1, 'hall1']]) {
-    const game = await upstairs([4, i]);
+    const game = await upstairs([6, i]);
     assert.equal(game.asked[1].title, 'Masjid Jamek: which train?');
     assert.deepEqual(game.asked[1].options.map((o) => [o.text, o.note]), [['To Ampang or Putra Heights', 'Platform 2'], ['To Sentul Timur', 'Platform 1']]);
     assert.equal(partOf(game), hall);
   }
-  const game = await upstairs([4]);
+  const game = await upstairs([6]);
   assert.equal(partOf(game), 'hall', 'no train chosen: they stay');
   assert.equal(game.dark, 0);
 });

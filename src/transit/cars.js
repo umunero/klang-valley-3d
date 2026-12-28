@@ -172,7 +172,7 @@ export const LOOKS = {
   },
   // KLIA Transit, Siemens Desiro: white with tall narrow dark windows, a long wedge nose with a black visor that leans back, a stripe in the colour
   // of the line at the bottom. Inside: purple seats, pale green walls, warm lamps, stainless poles. (The real seats stand in rows that face the
-  // front; here they keep the places of the benches.) The newer kind with the oval black face is left for later.
+  // front; here they keep the places of the benches.) The newer kind with the oval black face is LOOKS.KTE, below.
   KT: {
     body: 0xe9ebed, mask: 0x14171b, paneW: 0.78, lines: [['line', 1.0, 1.08]], roofLine: { color: 0x8d3b94, from: 3.17, to: 3.47 },
     seat: 0x7a2c8a, seat2: 0x7a2c8a, floor: 0x9a9fa2, wall: 0xc9d5c7, ceil: 0xe9e4d3, lampZ: 0.62, lampW: 0.2, lampColor: 0xffe7a8, strap: 'none', screens: { glass: 0xa6d3b4, pole: 0xd2d7db }, tall: 0xcfd2d6,
@@ -217,6 +217,57 @@ export const LOOKS = {
   },
 };
 export const familyOf = (id) => ({ KJ: 'KJ', AG: 'AG', SP: 'AG', SA: 'SA', KG: 'KG', PY: 'PY', KT: 'KT', MR: 'MR' })[id];
+
+// The newer kind of the two lines that have two. It is the first kind with another face, so doors, seats, straps and the
+// length of the nose are the same: whoever rides or walks in it does not have to know which kind it is (travel.js, crowd.js).
+
+// Kelana Jaya, Innovia Metro 300 ("the one with the blue wedges"): a flatter front, blue wedges round the window.
+LOOKS.KJ300 = {
+  ...LOOKS.KJ,
+  face: {
+    skin: 0xeceff0, c: [0, 2.0], flat: 0.7, edge: 3.6, lean: 0.07,
+    open: { cx: 0, cy: 2.45, w: 0.72, h: 0.55, r: 0.1 },
+    decals: [
+      { s: 'rrect', c: [0, 2.48], w: 0.86, h: 0.68, r: 0.14, color: 0x14181c }, // the black field, upright and wide
+      { s: 'rrect', c: [0, 2.45], w: 0.76, h: 0.58, r: 0.11, color: 0x1f262b, kind: 'glass', off: 0.014, lod: 1 }, // the window: far away the black field says it
+      { s: 'poly', pts: [[0.9, 3.16], [1.04, 3.16], [1.4, 1.2], [0.96, 1.2]], color: 0x1d3f93, mirror: true, off: 0.012 }, // the blue wedges: thin at the top, wide at the bottom
+      { s: 'poly', pts: [[-0.86, 1.66], [0.86, 1.66], [0.86, 1.56], [-0.86, 1.56]], color: 0xffffff, tint: true, off: 0.012, lod: 1 }, // a thin line in the colour of the line
+      { s: 'rrect', c: [0.7, 1.08], w: 0.26, h: 0.12, r: 0.05, color: 0x14171a, mirror: true, off: 0.01, lod: 1 }, // one black housing for two lamps on each side
+      { s: 'ellipse', c: [0.6, 1.08], a: 0.07, b: 0.07, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016 },
+      { s: 'ellipse', c: [0.8, 1.08], a: 0.07, b: 0.07, color: 0xfff1c9, lamp: true, mirror: true, off: 0.016 },
+      { s: 'rrect', c: [0, 0.68], w: 0.7, h: 0.3, r: 0.08, color: 0x101215, lod: 1 }, // the black hole for the coupler
+      { s: 'poly', pts: [[0.72, 0.52], [1.3, 0.72], [1.3, 0.6], [0.72, 0.4]], color: 0x1d3f93, mirror: true, off: 0.012, lod: 1 }, // blue at the lowest edge
+      ...numberDecals('285', [0, 3.38], 0.18, 0x1a1d20),
+      { s: 'ellipse', c: [0.8, 3.32], a: 0.052, b: 0.052, color: 0x2a1a1c, mirror: true, off: 0.01, lod: 1 }, // the small red lamps
+      { s: 'ellipse', c: [0.8, 3.32], a: 0.034, b: 0.034, color: 0xd3262c, glow: 0.5, mirror: true, off: 0.014, lod: 1 },
+    ],
+  },
+};
+
+// KLIA Transit, CRRC Equator: the same white train with an oval black face and a purple line round it, which goes on over
+// the shoulder into the stripe along the roof edge.
+LOOKS.KTE = {
+  ...LOOKS.KT,
+  face: {
+    skin: 0xe9ebed, c: [0, 1.3], flat: 0.15, edge: 1.7, lean: 0.55,
+    open: { cx: 0, cy: 2.75, w: 0.7, h: 0.4, r: 0.2 },
+    decals: [
+      { s: 'ellipse', c: [0, 2.4], a: 1.1, b: 1.16, color: 0x8d3b94 }, // the purple line round the face
+      { s: 'poly', pts: [[0.55, 3.47], [1.211, 3.47], [1.308, 3.17], [0.8, 3.17]], color: 0x8d3b94, mirror: true }, // ...and on into the stripe along the roof edge (roofLine)
+      { s: 'ellipse', c: [0, 2.4], a: 1.02, b: 1.08, color: 0x0c0e11, off: 0.011 }, // the oval black face
+      { s: 'ellipse', c: [0, 2.75], a: 0.78, b: 0.52, color: 0x4c565f, kind: 'glass', off: 0.014, lod: 1 }, // the glass
+      { s: 'rrect', c: [0, 2.05], w: 0.36, h: 0.035, r: 0.015, color: 0xff9d24, glow: 0.5, off: 0.016, lod: 0 }, // orange text
+      { s: 'ellipse', c: [0.55, 1.72], a: 0.13, b: 0.055, ang: 0.35, color: 0xffffff, lamp: true, mirror: true, off: 0.016 }, // one slanted lamp on each side
+      { s: 'rrect', c: [0, 0.78], w: 0.45, h: 0.24, r: 0.1, color: 0x131518, lod: 1 }, // the hole for the coupler
+    ],
+  },
+};
+
+// Lines with two kinds of trains: every second train of such a line is of the newer one. k: the train of its line, which it
+// stays for its whole trip and back (network.train()).
+export const SECOND = { KJ: 'KJ300', KT: 'KTE' };
+export const kindsOf = (family) => (SECOND[family] ? [family, SECOND[family]] : [family]);
+export const kindOf = (family, k) => (k % 2 ? SECOND[family] ?? family : family);
 
 const OUTSIDE = { night: 0.12 };
 const INSIDE = { lit: 0.52 };

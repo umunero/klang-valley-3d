@@ -2,9 +2,10 @@
 // of OpenStreetMap and by eye from Street View; docs/places/timessquare.md says what is measured and what is a guess.
 //
 // The files: timesplan.js (where everything stands), timesparts.js (the walls and piers all of them use), timesmall.js (the mall),
-// timesfront.js (its front on Jalan Imbi), timestowers.js (the towers), timesstreet.js (small things on the pavement) and
+// timesfront.js (its front on Jalan Imbi), timesbridge.js (the footbridge, the canopy and the screen), timestowers.js (the towers), timesstreet.js (small things on the pavement) and
 // timespaint.js (the names and the picture of the lobby).
 
+import { canopy, footbridge, screen } from './timesbridge.js';
 import { towers } from './timestowers.js';
 import { northFront } from './timesfront.js';
 import { podium } from './timesmall.js';
@@ -43,6 +44,9 @@ export function* timesSquare(t) {
   yield* podium(t, lv);
   yield* northFront(t, lv);
   yield* towers(t, lv);
+  yield* footbridge(t, lv);
+  canopy(t, lv);
+  screen(t);
   bump(t, lv);
 }
 

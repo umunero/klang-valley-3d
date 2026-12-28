@@ -125,8 +125,8 @@ Each is a small file with `codes`: it takes the look of its line and changes wha
 | `sripetaling-ioi.js` | IOI Puchong Jaya, SP24 | Silver roof sheet with **red and white louvre panels** (2.4 m wide, 4.8 m on weak devices) along both sides of the vault, in two groups |
 | `sripetaling-tamanperindustrian.js` | Taman Perindustrian Puchong, SP26 | Silver roof with big silver-white **steel arches** every 24 m and two **red lit slots** along the underside (neither on weak devices) |
 | `sripetaling-puchongperdana.js` | Puchong Perdana, SP28 | A white roof like a **wing**: the top is off the middle (`lean 0.55`) and the ends are lower (`droop 0.5`) |
-| `ampang-louvres.js` | Miharja AG12, Pandan Jaya AG14 | A bank of **louvres** (`0xd3d8da`) in every window field of the hall (4 fields at Miharja: the hall of a ground station is a small bridge box in the game) |
-| `ampang-sripetaling.js` | Sri Petaling, SP18 | A pale **pink** hall floor (`0xcdb4a8`) with dark brown **squares** (`0x94695c`) every 2.4 m, as in six photos of the hall (the hall in the photos is open to the air under white trusses and brown sheet: not built) |
+| `ampang-louvres.js`, `ampang-pandanjaya.js` | Miharja AG12, Pandan Jaya AG14 | A bank of **louvres** in every window field of the hall, the long building at the street and the covered walk, see "Issue 46" below |
+| `ampang-sripetaling.js` | Sri Petaling, SP18 | A pale **pink** hall floor with dark brown **squares**, and an **open hall**: no ceiling, white trusses, a brown sheet roof |
 
 ### Round 2, second part: faults from the lead's tools (14:00 to 14:35)
 
@@ -192,9 +192,7 @@ add about 100), Muhibbah +3,112, Putra Heights SP31 +3,584, Puchong Perdana +3,5
 - **Not known**: the real shape and colour of the roof columns of the newer platforms (square and pale grey was chosen from small photos of Awan Besar and Muhibbah; the real ones may be steel boxes with a coat of paint) and
   how many steel columns each newer hall has (the game puts them where nothing is in the way).
 - The colours and the shapes were read from small pictures by eye. The blue (`0x1d4e9f`), the green of the arches (`0x2f8f5b`) and the maroon are close, not measured.
-- Seen in the pictures but **not built**: green "Keluar / Exit" boards (see below); **the long louvred street buildings of Miharja and Pandan Jaya** (white buildings with a barrel roof, banks of louvre windows, a tall stair box and a
-  canopy of white trusses, next to a car park; Pandan Jaya has blue columns and a round balcony). Only the windows of the bridge hall have louvres now. The covered walks with a ribbed barrel roof from the street to the
-  stations (both) are not there; the open hall of Sri Petaling SP18 (white trusses, brown sheet, no ceiling); the real roofs of the other eight newer stations (none seen from outside).
+- Seen in the pictures but **not built**: green "Keluar / Exit" boards (see below); the real roofs of the other eight newer stations (none seen from outside).
 - The hall of Miharja in the photos has an **open roof with green steel trusses and a brown sheet**, a high space with fans; the game's ground hall has a flat ceiling at 3.3 m which belongs to the `deck` (shared code). Not built.
 - The hall of a ground station is a bridge: the old look draws its roof and band and now the louvres of two stations, but the walls are the usual ones.
 
@@ -216,10 +214,29 @@ Done by B6 since round 1 and used here: `beams`, `columns` (with the name plate)
 
 ## For `docs/NEXT.md`
 
-- Old halls: the long louvred street buildings and the covered walks of Miharja and Pandan Jaya (needs a street-level building for ground stations in the shared code, not only the bridge hall); the open truss roofs of the halls of Miharja and Sri Petaling (the ceiling belongs to the `deck`).
+- Old halls: the open truss roof of the hall of Miharja (green trusses, brown sheet), as Sri Petaling has it now.
 - Newer halls: the green exit boards (needs C); roofs for the eight stations without their own (need pictures from outside first); a photo check of the shape of the roof columns.
 - At SP19 and SP27 a direction board of the island touches one of my vault columns: keep the boards 0.3 m from `posts` in the shared code.
 - Pictures of the other stations of the line, one by one, and the real colours from a photo on a phone.
+
+## Issue 46: the street buildings, the covered walks, the open hall
+
+Built on 27 December 2026 after the words above and in the issue. No photo was opened anew.
+
+| | Measured from the map | Guessed |
+| --- | --- | --- |
+| Covered walks, AG12 and AG14 | Where they run: they follow paths that the map marks as covered, beside Jalan 1/93 and the car park | Width, height, ribs, posts every 4.5 m, the short piece to the stairs of exit B. AG12's covered path goes on far to the north: only the part by the station is built |
+| Long buildings | Which side: the street (AG12), the car park (AG14). They fit between the platform and the path | Where along the platform, the length (30 and 27 m), depth, heights, the box for the stairs, how many banks of louvres, the place of the balcony (far end) |
+| Open hall of SP18 | | The pitch of the roof, the trusses (four, three on weak devices), the tie beams and lamps |
+
+- Triangles outside, before → now, "medium" / "lowest": AG12 2,280 → 4,456 / 1,984 → 2,718; AG14 2,280 → 4,184 / 1,984 → 2,712; SP18 2,168 → 3,086 / 1,840 → 2,266.
+  Inside only SP18 changed: 7,502 → 7,358 / 5,032 → 4,950.
+- The building is a shell: nobody goes in. The stairs of the station stay the usual ones, the box for the stairs is only its look.
+- `shell.bare` in a look is new: strips `[u, v, to u, to v, wide]` where no tree grows (one line in `src/transit/stations.js`). The game planted street trees through the walk.
+  Because the trees of a map tile are drawn from one row of numbers, other trees of the tiles of AG12 and AG14 can look a little different now.
+- Views for `npm run look`: `scripts/views/miharja.json`, `pandanjaya.json`, `sripetaling-sp18.json`.
+- Questions for somebody who knows the stations: Is the long building on this side, and near the middle of the platform? Where is the round balcony of Pandan Jaya? Does a
+  building stand on the other side of Miharja too ("South Concourse")?
 
 ## The real platform of Pudu (AG10, SP10), read from a photo on 27 December 2026
 

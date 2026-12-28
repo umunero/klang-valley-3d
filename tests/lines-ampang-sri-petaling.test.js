@@ -6,25 +6,27 @@
 
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { FLOOR } from '../shared/station.js';
+import { FLOOR, toWorld } from '../shared/station.js';
 import { knowLine } from '../src/stations/index.js';
 import ampang from '../src/stations/lines/ampang.js';
 import sripetaling from '../src/stations/lines/sripetaling.js';
 import pudu from '../src/stations/lines/ampang-pudu.js';
 import bukitjalil from '../src/stations/lines/ampang-bukitjalil.js';
 import louvres from '../src/stations/lines/ampang-louvres.js';
+import pandanjaya from '../src/stations/lines/ampang-pandanjaya.js';
 import petaling from '../src/stations/lines/ampang-sripetaling.js';
 import ioi from '../src/stations/lines/sripetaling-ioi.js';
 import tamanperindustrian from '../src/stations/lines/sripetaling-tamanperindustrian.js';
 import puchongperdana from '../src/stations/lines/sripetaling-puchongperdana.js';
 import { built, painted } from './built.js';
+import { mapIn, tileAt } from './map.js';
 
 const triangles = (s, part) => s[part].objects.reduce((n, o) => n + o.geometry.index.count / 3, 0);
 // Raised with two side platforms, on the ground with side platforms, on the ground with one island platform; raised with side platforms,
 // raised with an island, raised with one platform at the end of the line.
 const OLD = ['AG13', 'AG15', 'SP15'], NEW = ['SP20', 'SP27', 'SP31'];
 // The stations with a roof or a hall of their own, and the file of each.
-const OWN = { SP18: petaling, AG12: louvres, AG14: louvres, AG10: pudu, SP10: pudu, SP17: bukitjalil, SP24: ioi, SP26: tamanperindustrian, SP28: puchongperdana };
+const OWN = { SP18: petaling, AG12: louvres, AG14: pandanjaya, AG10: pudu, SP10: pudu, SP17: bukitjalil, SP24: ioi, SP26: tamanperindustrian, SP28: puchongperdana };
 const NEWER = [sripetaling, ioi, tamanperindustrian, puchongperdana], NEWER_CODES = NEWER.flatMap((f) => f.codes);
 
 // What the usual stations have, before the looks are known.
@@ -32,7 +34,7 @@ const usual = Object.fromEntries([...OLD, ...NEW, ...Object.keys(OWN)].flatMap((
   const s = built(code, undefined, null, { plain });
   return [`${code} ${plain}`, { inner: triangles(s, 'inner'), outer: triangles(s, 'outer') }];
 })));
-for (const file of [pudu, bukitjalil, louvres, petaling, ioi, tamanperindustrian, puchongperdana, ampang, sripetaling]) knowLine(file);
+for (const file of [pudu, bukitjalil, louvres, pandanjaya, petaling, ioi, tamanperindustrian, puchongperdana, ampang, sripetaling]) knowLine(file);
 const { network: { stations } } = built('SP20').all;
 const number = (st) => Math.max(...Object.values(st.codes).filter((c) => c.startsWith('SP')).map((c) => +c.slice(2)), 0);
 
@@ -171,4 +173,66 @@ test('IOI Puchong Jaya has red and white louvres, Taman Perindustrian Puchong si
   assert.ok(Math.abs(top[2] - (wing.L.v0 + wing.L.v1) / 2) > 2, `SP28: the top of the roof is ${top[2].toFixed(1)} m across, not in the middle`);
   const vault = built('SP20'), crest = painted(vault, 0xe6e9ea, 'outer').reduce((a, c) => (c[1] > a[1] ? c : a));
   assert.ok(Math.abs(crest[2] - (vault.L.v0 + vault.L.v1) / 2) < 2, 'SP20: the top of the usual vault is in the middle');
+});
+
+// What the two long buildings and their walks bring to the ground: their white and blue corners below head height, beside the station.
+function onTheGround(code, colors) {
+  const s = built(code), { st, L } = s;
+  return colors.flatMap((c) => painted(s, c, 'outer')).filter(([, y, v]) => v < L.v0 - 0.55 && y < 1.5)
+    .map(([u, y, v]) => [st.x + st.tx * u - st.tz * v, st.y + y, st.z + st.tz * u + st.tx * v]);
+}
+
+test('Miharja and Pandan Jaya have their long building and walk on no road, path, river or house of the map', () => {
+  for (const [code, colors] of [['AG12', [0xe9e7e0]], ['AG14', [0xe9e7e0, 0x1d4e9f]]]) {
+    const points = onTheGround(code, colors);
+    assert.ok(points.length > 100, `${code}: there is something on the ground`);
+    const xs = points.map((p) => p[0]), zs = points.map((p) => p[2]);
+    const taken = mapIn(Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs));
+    for (const [x, y, z] of points) {
+      const house = taken(x, z, y - 0.2, y + 2);
+      assert.ok(!house || house === 'a track', `${code}: ${house} at ${x.toFixed(0)}, ${z.toFixed(0)}`);
+      const tx = Math.floor(x / 1000), tz = Math.floor(z / 1000), t = tileAt(tx, tz);
+      for (const { pts, width } of [...t.roads.filter((e) => !e.lift), ...t.rivers]) {
+        for (let i = 2; i < pts.length; i += 2) {
+          const ax = pts[i - 2] + t.ox, az = pts[i - 1] + t.oz, dx = pts[i] + t.ox - ax, dz = pts[i + 1] + t.oz - az;
+          const k = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)));
+          assert.ok(Math.hypot(x - ax - dx * k, z - az - dz * k) > width / 2 - 0.05, `${code}: on a way or a river at ${x.toFixed(1)}, ${z.toFixed(1)}`);
+        }
+      }
+    }
+  }
+});
+
+test('Sri Petaling has an open hall: a brown sheet over white trusses', () => {
+  const BROWN = 0x8a6042, TRUSS = 0xf4f3ee;
+  for (const plain of [false, true]) {
+    const s = built('SP18', undefined, null, { plain });
+    assert.ok(painted(s, BROWN, 'outer').length > 0 && painted(s, TRUSS, 'outer').length > 0, `SP18${plain ? ' on weak devices' : ''}`);
+  }
+  assert.equal(painted(built('SP15'), BROWN, 'outer').length, 0);
+});
+
+test('no tree of the map grows into the long buildings and the covered walks', () => {
+  for (const [code, file] of [['AG12', louvres], ['AG14', pandanjaya]]) {
+    const { all, st } = built(code), strips = [];
+    all.tracks.keepClear = (...strip) => strips.push(strip);
+    all.prepare(st);
+    assert.ok(file.shell.bare.length > 1, code);
+    for (const [u0, v0, u1, v1, wide] of file.shell.bare) {
+      const want = [...toWorld(st, u0, v0), ...toWorld(st, u1, v1), wide];
+      assert.ok(strips.some((got) => got.every((q, i) => Math.abs(q - want[i]) < 1e-9)), `${code}: ${u0}, ${v0} to ${u1}, ${v1}`);
+    }
+  }
+});
+
+test('the name of Miharja and Pandan Jaya hangs over the door of the tall box, turned as the station is', () => {
+  for (const [code, file] of [['AG12', louvres], ['AG14', pandanjaya]]) {
+    const s = built(code), { tx, tz } = s.st, boards = s.outer.objects.filter((o) => o.material === s.own.material), [{ geometry }] = boards;
+    const p = geometry.attributes.position, [, middle, , , wide] = file.shell.bare[0], front = middle - (wide - 8) / 2;
+    assert.ok(boards.length === 1 && p.count === 4, `${code}: one board`);
+    for (let i = 0; i < p.count; i++) {
+      const u = p.getX(i) * tx + p.getZ(i) * tz, v = p.getZ(i) * tx - p.getX(i) * tz;
+      assert.ok(u > -26.2 && u < -21.9 && v < front - 0.55 && v > front - 0.65, `${code}: a corner at ${u.toFixed(1)}, ${v.toFixed(1)}, the front is at ${front}`);
+    }
+  }
 });

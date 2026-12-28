@@ -118,7 +118,7 @@ export class Place {
       const d = Math.hypot(m.x - x, m.z - z);
       if (d < m.r && !this.inside.has(m.id)) {
         this.inside.add(m.id);
-        this.announce(m.name, m.info);
+        this.announce(m.name, m.second ? `${m.second} · ${m.info}` : m.info);
       } else if (d > m.r * 1.3 + 15) this.inside.delete(m.id);
     }
   }

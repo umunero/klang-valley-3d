@@ -8,9 +8,10 @@ import zlib from 'node:zlib';
 import { AREA, ROAD, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { FLOOR, toWorld } from '../shared/station.js';
-import { SITES, exitsOf } from '../shared/stations.js';
+import { SITES, exitsOf, hallOf } from '../shared/stations.js';
 import { Player } from '../src/life/player.js';
 import file, { LINK, PIERS } from '../src/stations/abdullahhukum.js';
+import { columnSpots } from '../src/world/roads.js';
 import { decode } from '../src/world/tile.js';
 import { built, terrain } from './built.js';
 
@@ -19,7 +20,7 @@ const packs = new Set(JSON.parse(data('ground.json')).files);
 // The tiles from the hall to the end of the link bridge: made by decode() with the sites, so with the bridge in them.
 const tiles = [[-5, 4], [-4, 4]].map(([x, z]) => decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(x, z, packs)}.bin`), x, z))), x, z));
 const site = SITES.find((s) => s.id === 'abdullahhukum');
-const s = built('KJ17');
+const s = built('KJ17', undefined, file);
 
 // The entrances of OpenStreetMap (25 December 2026), as [along the platforms, across] in the metres of the station. The map of
 // Street View shows the stairs along the front down to the south, so A is a little behind where OpenStreetMap has it.
@@ -82,6 +83,37 @@ test('the way from the street to a platform goes up to the hall, and the platfor
       assert.ok(Math.abs(top - (s.st.y + 1.05)) < 0.1, `the platform is at ${top}`);
       assert.ok(ys.some((y) => Math.abs(y - hall) < 0.05), 'the way crosses the hall');
       assert.ok(ys[0] < hall - 3, `the street is ${(hall - ys[0]).toFixed(1)} m below the hall`);
+    }
+  }
+});
+
+test('the ticket hall is as long as the real one, 95 m, and reaches beyond both ends of the platforms', () => {
+  assert.deepEqual(hallOf(s.st), [-47.5, 47.5]);
+  assert.deepEqual([s.L.hall.u0, s.L.hall.u1], [-47.5, 47.5]);
+  assert.ok(s.L.hall.u1 > s.L.long);
+  // Exit B, 45.6 m along the platforms, is a door in the side of the hall now, not at the end of a gallery.
+  assert.equal(s.galleries.length, 0);
+});
+
+test('somebody walks from one end of the hall to the other, and the end walls stop them', () => {
+  const y = s.st.y + s.L.hall.y, at = (u, v) => { const [x, z] = toWorld(s.st, u, v); return { x, y, z }; };
+  assert.equal(walk([at(-46.5, 0.5), at(46.5, 0.5)]), null);
+  assert.match(walk([at(-44, 0.5), at(-52, 0.5)]) ?? '', /stuck/);
+  assert.match(walk([at(44, 2), at(52, 2)]) ?? '', /stuck/);
+});
+
+test('the way from exit B to each platform and back stays clear of everything in the hall', () => {
+  // Also the kiosks, columns and the block with the shut shops: what the guide goes around.
+  for (const [u0, u1, v0, v1] of s.stands) assert.ok(u0 >= s.L.hall.u0 && u1 <= s.L.hall.u1 && v0 >= s.L.v0 && v1 <= s.L.v1, `something stands outside the hall: ${[u0, u1, v0, v1]}`);
+  assert.ok(s.stands.length >= 10, `${s.stands.length} things stand in the hall`);
+});
+
+test('no column of the viaduct or of a flyover stands in the hall', () => {
+  for (const t of tiles) {
+    const c = columnSpots(t);
+    for (let i = 0; i < c.length; i += 3) {
+      const [u, v] = local({ x: t.ox + c[i], z: t.oz + c[i + 1] });
+      assert.ok(!(u > s.L.hall.u0 - c[i + 2] && u < s.L.hall.u1 + c[i + 2] && v > s.L.v0 && v < s.L.v1), `a column at ${u.toFixed(1)}, ${v.toFixed(1)}`);
     }
   }
 });
@@ -222,7 +254,7 @@ function painted(st, hex, part = 'outer') {
 // The shared code hangs a poster on the back wall of each platform, 8.5 m apart from 5 m inside the ends: one hangs in the middle. A post of the
 // roof once stood 7 cm in front of it and hid a third of it. The posts keep clear now, and two stand beside the middle one.
 test('Abdullah Hukum: no post of the roof stands within 0.7 m of a poster on the back wall, and a post stands on each side of the middle one', () => {
-  const k = built('KJ17', undefined, file);
+  const k = s;
   // The middles of the groups of numbers that lie no more than gap apart.
   const groups = (list, gap) => {
     const us = [...list].sort((a, b) => a - b), out = [];

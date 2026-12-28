@@ -52,8 +52,8 @@ test('every number is sound, and the names belong to the building', () => {
   const names = [...Object.keys(BOARDS), ...Object.keys(PICTURES)];
   assert.equal(new Set(names).size, names.length);
   for (const name of names) assert.ok(name.startsWith('times'), name);
-  // The mall, its hotel, and the doors of the lobby are all on the building.
-  assert.equal(far[0].boards.length, 5);
+  // The mall, its hotel, the doors of the lobby, and the big screen.
+  assert.equal(far[0].boards.length, 6);
   // The only words are the names of the building itself.
   assert.deepEqual(Object.values(BOARDS).map((b) => b.text).sort(), ['BERJAYA TIMES SQUARE', 'BERJAYA TIMES SQUARE HOTEL']);
 });

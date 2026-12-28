@@ -76,7 +76,7 @@ const hung = (x, y, z, px, py, pz) => (y < 0.93 ? skirt(x, y, z, px, py, pz) : s
 // loose: how much room there is round the waist and the hips (a shirt that is worn outside the trousers and hangs from the chest)
 // curve: how much higher the hem is at the sides than in front and behind (a shirt tail), slit: a short opening in each side seam,
 // folds: how deep the soft folds are, from the waist down to the hem
-function shirt(m, fig, { hem, t = 0.01, flare = 0, slot = TOP, top = 1.485, sides = 20, loose = 0, curve = 0, slit = 0, folds = 0 }) {
+function shirt(m, fig, { hem, t = 0.01, flare = 0, slot = TOP, top = 1.485, sides = 20, loose = 0, curve = 0, slit = 0, folds = 0, buttons = [] }) {
   if (m.level === PLAIN) t += 0.008; // with few rings the trousers would show through at the hips
   // below the hips a shirt hangs straight down
   // (and a little looser than on the trunk, so that the thighs stay inside)
@@ -86,7 +86,17 @@ function shirt(m, fig, { hem, t = 0.01, flare = 0, slot = TOP, top = 1.485, side
   const sew = m.level === PLAIN ? 0 : slit;
   const edge = (th) => hem + curve * Math.sin(th) ** 2 + sew * Math.exp(-(((Math.abs(th) - Math.PI / 2) / 0.1) ** 2));
   const fold = (th, y) => folds * smooth01((1.26 - y) / 0.3) * (0.6 * Math.sin(5 * th + 0.6) + 0.4 * Math.sin(8 * th + 2.1));
-  m.tube(grid(hem, top).map(ring), { sides, slot, skin: hung, caps: 'none', floor: curve || sew ? edge : null, dent: folds ? (th, y) => -fold(th, y) : null });
+  const rings = grid(hem, top).map(ring);
+  m.tube(rings, { sides, slot, skin: hung, caps: 'none', floor: curve || sew ? edge : null, dent: folds ? (th, y) => -fold(th, y) : null });
+  // Buttons down the front, each sitting on the cloth as it is drawn: flat between two rings
+  const front = (y) => {
+    const i = Math.max(1, rings.findIndex((r) => r[1] >= y)), [a, b] = [rings[i - 1], rings[i]], k = (y - a[1]) / (b[1] - a[1]);
+    return lerp(a[0] + a[3] - -fold(0, a[1]), b[0] + b[3] - -fold(0, b[1]), k);
+  };
+  for (const y of buttons) {
+    const x = front(y);
+    m.tube([[x - 0.002, y, 0, 0.0056, 0.0056], [x + 0.0028, y, 0, 0.0048, 0.0048]], { sides: 6, slot: TRIM, skin: hung, caps: 'end', thin: false, fine: true, ref: [0, 1, 0] });
+  }
 }
 
 // flare: how much wider a sleeve is at its end than the arm in it (a loose short sleeve), hem: the height of the turned edge
@@ -109,7 +119,9 @@ function forearms(m, fig, from) {
 }
 
 function trousers(m, fig, { t = 0.012, hem = 0.05, slot = BOTTOM, belt = true, flare = 0, wide = 0, waist = 1.04 }) {
-  m.tube(grid(0.76, waist).map((y) => trunk(y, fig, Math.max(0.004, t - 0.005))), { sides: 20, slot, skin: TORSO, caps: 'none' });
+  // (its lower edge goes in between the thighs: under the hem of the shirt, higher at the sides, it would show as a rim)
+  const hips = (y) => { const [x, , z, a, b] = trunk(y, fig, Math.max(0.004, t - 0.005)), k = 1 - 0.3 * (1 - smooth01((y - 0.76) / 0.1)); return [x, y, z, a * k, b * k]; };
+  m.tube(grid(0.76, waist).map(hips), { sides: 20, slot, skin: TORSO, caps: 'none' });
   for (const s of [-1, 1]) m.tube(legRings(s, hem, 1.0, t, fig.limb, flare, wide), { sides: 12, slot, skin: LEG(s < 0 ? 'L' : 'R'), caps: 'end' });
   if (belt) m.tube([trunk(1.02, fig, t + 0.004), trunk(1.045, fig, t + 0.004)], { sides: 20, slot: DARK, skin: TORSO, caps: 'none', thin: false });
 }
@@ -161,15 +173,18 @@ function glasses(m, { r = 0.0185, y = 1.6335, gap = 0.031, w = 0.0021, slot = DA
   m.tube([[x1, y + 0.006, -(gap - r)], [x1 + 0.004, y + 0.01, 0], [x1, y + 0.006, gap - r]].map((q) => [...q, w, w]), { sides: 4, slot, skin: bone(B.head), caps: 'both', thin: false, fine: true });
 }
 
-// A moustache: grey hair over the lip, thickest in the middle, getting thinner and lower towards the corners of the mouth. Like the lips,
-// it lies on the face (it follows faceX), is sunk a little into the skin and is shaded like the skin round it. The weak level has it only painted.
+// A moustache: grey hair over the lip, in two halves that meet under the nose, thickest beside the middle, getting thinner and lower towards
+// the corners of the mouth. Like the lips, it lies on the face (it follows faceX), is sunk a little into the skin and is shaded like the skin
+// round it. The single hairs and the ragged edge are painted (avatar.js), and the weak level has all of it only painted.
 function moustache(m, jaw = 1) {
   const wide = m.grow(8), lean = [0.984, -0.18, 0];
-  const rows = [-0.037, -0.028, -0.019, -0.0095, 0, 0.0095, 0.019, 0.028, 0.037].map((z) => {
-    const u = Math.abs(z) / 0.037, y = 1.5835 - 0.01 * u ** 1.6, tall = 0.0046 * (1 - 0.5 * u * u) + 0.0006, out = 0.0042 * (1 - 0.65 * u * u) + 0.0006, a = 0.002 + out;
-    return [faceX(y, z, jaw) + out - a * wide, y, z, a, tall * wide];
-  });
-  m.tube(rows, { sides: 6, slot: HAIR, skin: bone(B.head), caps: 'both', thin: false, fine: true, ref: lean, soft: [...lean, 0.5] });
+  for (const s of [-1, 1]) {
+    const rows = [-0.0006, 0.0055, 0.0125, 0.021, 0.029, 0.0355, 0.041].map((z) => {
+      const u = Math.max(0, z) / 0.04, y = 1.5835 - 0.01 * u ** 1.6, tall = (0.0064 * (1 - 0.55 * u * u) + 0.0006) * (z < 0.004 ? 0.86 : 1), out = 0.0044 * (1 - 0.65 * u * u) + 0.0006, a = 0.002 + out;
+      return [faceX(y, z, jaw) + out - a * wide, y, s * z, a, tall * wide];
+    });
+    m.tube(rows, { sides: 6, slot: HAIR, skin: bone(B.head), caps: 'both', thin: false, fine: true, ref: lean, soft: [...lean, 0.5] });
+  }
 }
 
 // A watch on the left wrist: a dark strap and a round silver case on the back of the wrist
@@ -182,7 +197,7 @@ function watch(m, fig) {
 // A shirt collar: a band round the neck and the part that folds over it, a little wider at the bottom, open in front in a V
 function collar(m) {
   const open = (y) => 0.34 + 0.95 * smooth01((1.512 - y) / 0.05);
-  m.tube([[-0.016, 1.46, 0, 0.0665, 0.0705], [-0.012, 1.485, 0, 0.0645, 0.0685], [-0.01, 1.506, 0, 0.0635, 0.0675]], { sides: 18, slot: TOP + COLLAR, skin: NECK, caps: 'none', thin: false, window: () => 0.34 });
+  m.tube([[-0.016, 1.46, 0, 0.0665, 0.0705], [-0.012, 1.485, 0, 0.0645, 0.0685], [-0.01, 1.506, 0, 0.0635, 0.0675]], { sides: 18, slot: TOP + COLLAR, skin: NECK, caps: 'none', thin: false, window: (y) => 0.5 + 0.8 * smooth01((1.512 - y) / 0.05) });
   m.tube([[-0.011, 1.514, 0, 0.0675, 0.072], [-0.0112, 1.505, 0, 0.0715, 0.0775], [-0.0118, 1.49, 0, 0.0765, 0.0865], [-0.0125, 1.472, 0, 0.0825, 0.0985], [-0.0128, 1.459, 0, 0.0855, 0.1045]], { sides: 22, slot: TOP + COLLAR, skin: NECK, caps: 'none', thin: false, window: open });
 }
 
@@ -204,7 +219,7 @@ LOOKS.traveller = {
     hand(m, -1, this);
     hand(m, 1, this);
     // batik shirt, short sleeves, worn outside the trousers: it hangs loose from the chest, so there is no belt to be seen over it
-    shirt(m, f, { hem: 0.775, t: 0.012, flare: 0.008, loose: 0.022, sides: 32, curve: 0.06, slit: 0.035, folds: 0.005 });
+    shirt(m, f, { hem: 0.775, t: 0.012, flare: 0.008, loose: 0.022, sides: 32, curve: 0.06, slit: 0.035, folds: 0.005, buttons: [0.855, 0.945, 1.035, 1.125, 1.305, 1.378] });
     forearms(m, f, 1.21);
     sleeves(m, f, { end: 1.18, t: 0.012, flare: 0.013, hem: 0.014 });
     collar(m);
@@ -213,7 +228,8 @@ LOOKS.traveller = {
     for (const s of [-1, 1]) shoe(m, s, { sole: 0.03, midsole: SOLE, upper: SHOE, toe: 0.226, wide: 1.05, lace: true });
     watch(m, f);
     // grey hair, high on the forehead
-    const grow = (y) => 0.008 + 0.004 * smooth01((y - 1.6) / 0.06);
+    // (thin where it ends low on the sides, so that no sliver of it stands off the head seen from the front)
+    const grow = (y) => 0.004 + 0.008 * smooth01((y - 1.595) / 0.065);
     cap(m, grow, hairline(1.69, 1.655, 1.58), { top: 0.024, jaw: 1.06, sweep: [0.011, 0.007] });
     moustache(m, this.face.jaw);
     glasses(m, {});

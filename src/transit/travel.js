@@ -3,7 +3,7 @@
 
 import { clamp, ease, smooth, turnTo } from '../core/math.js';
 import { Hall } from '../stations/hall.js';
-import { RATIO, TALL } from '../life/avatar-dress.js';
+import { RATIO } from '../life/avatar-dress.js';
 import { FLOOR, toWorld } from '../../shared/station.js';
 import { CEIL, DECK, LOOKS, RAIL, holdsOf, layoutOf, seatsOf } from './cars.js';
 import { OnFoot } from './onfoot.js';
@@ -119,11 +119,10 @@ export class Travel {
     return { x: wx, z: wz };
   }
 
-  // Called after the player has moved: are they still between floor and ceiling, and did they walk into a train?
+  // Called after the player has moved: did they walk into a train?
   after() {
-    const e = this.enter, { player, world } = this.game;
+    const e = this.enter;
     this.enter = null;
-    if (!player.ground) world.solids.jumping(player, TALL);
     if (e && !this.game.mode) this.start(e.train, e.x, e.z);
   }
 
@@ -166,10 +165,11 @@ export class Travel {
     const { player, stations } = game;
     for (const s of stations.list) {
       if (s.kind !== 'under' || s.away > 0) continue;
-      for (const [i, e] of s.exits.entries()) {
-        const d = Math.hypot(player.x - e.x, player.z - e.z);
-        if (d > 5) continue;
-        if (player.y < e.y - 1.7 && d < 5) return this.goDown(s, i);
+      for (let i = 0; i < s.exits.length; i++) {
+        const e = s.exits[i];
+        if (player.y >= e.y - 1.7) continue;
+        const dx = player.x - e.x, dz = player.z - e.z;
+        if (dx * dx + dz * dz < 25) return this.goDown(s, i);
       }
     }
   }

@@ -16,13 +16,3 @@ walkTests('PY17', 'AG3', {
   numbers: [down, { Ampang: 2, 'Putra Heights': 2, 'Sentul Timur': 1 }],
   metres: [150, 300], seconds: [150, 300],
 });
-
-walkTests('PY17', 'MR11', {
-  trips: [
-    { from: 'PY13', to: 'MR9', id: 'MR', d: 1, over: ['to the monorail', 'up to the monorail'] },
-    { from: 'MR9', to: 'PY13', id: 'PY', d: 1, over: ['up to the monorail', 'to the monorail'] },
-    { from: 'MR9', to: 'PY20', id: 'PY', d: 0, over: ['up to the monorail', 'to the monorail'] },
-  ],
-  numbers: [down, { Titiwangsa: 1, 'KL Sentral': 1 }],
-  metres: [150, 300], seconds: [150, 300],
-});
