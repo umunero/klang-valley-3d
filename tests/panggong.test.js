@@ -12,11 +12,12 @@ import { SITES } from '../shared/stations.js';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import panggong from '../src/stations/panggong.js';
 import { opening, plate } from '../src/stations/kit/shapes.js';
-import { card } from '../src/stations/kit/things.js';
+import { LEAVES, card } from '../src/stations/kit/things.js';
 import { BACK, FRONTS } from '../src/stations/panggong/plan.js';
-import { EDGE, GABLE_EDGE, HEDGE, ROW, ROW_EDGE, TREES } from '../src/stations/panggong/street.js';
+import { EDGE, GABLE_EDGE, HEDGE, ROW, ROW_EDGE, TREES, YELLOWS } from '../src/stations/panggong/street.js';
 import { Signs } from '../src/transit/signs.js';
 import { Build } from '../src/world/build.js';
+import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
 
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url)), grid = JSON.parse(data('ground.json')), packs = new Set(grid.files);
@@ -54,16 +55,41 @@ test('the bodies of the houses stand back as far as their fronts say', () => {
 });
 
 test('the pavements reach the kerb, and trees and hedge stand beside the road', () => {
-  // Between the pavement and the road there may be the kerb of the city, 0.35 m wide, and nothing else.
+  // Between the pavement and the road there is the kerb, 0.35 m wide, and nothing else.
   for (const [name, front, long, edge] of [['house 1', FRONTS[1], 34, EDGE], ['the row', ROW, 54, ROW_EDGE], ['house 10', FRONTS[10], 14, GABLE_EDGE]]) {
     for (let x = 2; x < long; x += 4) {
       const gap = road(...before(front, x, edge(x)));
-      assert.ok(gap > -0.1 && gap < 0.46, `${name}, ${x} m along: the pavement ends ${gap.toFixed(2)} m from the road`);
+      assert.ok(gap > 0.27 && gap < 0.36, `${name}, ${x} m along: the pavement ends ${gap.toFixed(2)} m from the road`);
     }
   }
   for (const x of TREES) assert.ok(road(...before(FRONTS[1], x, EDGE(x) - 0.85)) > 0.45, `the tree at ${x} m`);
   for (const [x, z] of HEDGE) assert.ok(road(x, z) > 0.4, `the hedge at ${z}`);
+  for (const [[x0, z0], [x1, z1]] of YELLOWS) for (const k of [0, 0.25, 0.5, 0.75, 1]) {
+    const x = x0 + (x1 - x0) * k, z = z0 + (z1 - z0) * k, d = -road(x, z);
+    assert.ok(d > 0.15 && d < 0.45, `the yellow line at ${x.toFixed(1)}, ${z.toFixed(1)} is ${d.toFixed(2)} m inside the road`);
+  }
   for (const ring of site.floors) for (const [x, z] of ring) assert.ok(road(x, z) > -0.6, `the floor at ${x}, ${z}: ${road(x, z).toFixed(2)}`);
+});
+
+test('where one piece of the road goes on as the next, no gap opens between them', () => {
+  // Each piece is cut off square at its end. Two of them that meet at an angle leave a wedge at the outside of the bend, and one sees the ground through it.
+  const ends = [];
+  for (const e of tile.roads) {
+    if (e.cls > ROAD.service || e.lift) continue;
+    for (const [at, open, i, m] of [[e.a, !e.ta, 0, 1], [e.b, !e.tb, e.n - 1, e.n - 2]]) {
+      const dx = e.pts[i * 2] - e.pts[m * 2], dz = e.pts[i * 2 + 1] - e.pts[m * 2 + 1], l = Math.hypot(dx, dz);
+      if (open) ends.push({ at, wide: e.width, x: tile.ox + e.pts[i * 2], z: tile.oz + e.pts[i * 2 + 1], dx: dx / l, dz: dz / l });
+    }
+  }
+  let joints = 0;
+  for (const [i, p] of ends.entries()) {
+    const q = ends.find((r, k) => k > i && r.at === p.at);
+    if (!q || Math.abs(p.x + 1611) > 12 || p.z < 1700 || p.z > 1826) continue;
+    joints++;
+    const gap = Math.min(p.wide, q.wide) * Math.tan(Math.asin(Math.min(1, Math.abs(p.dx * q.dz - p.dz * q.dx))) / 2);
+    assert.ok(gap < 0.03, `at ${p.x.toFixed(1)}, ${p.z.toFixed(1)} ${(gap * 100).toFixed(0)} cm are open`);
+  }
+  assert.ok(joints > 0);
 });
 
 test('the yellow stripes lie between the kerbs', () => {
@@ -92,18 +118,18 @@ test('leaves get their light from above and have no lamp of their own', () => {
   assert.equal(attributes.normal.getY(0), 0);
 });
 
-// Every triangle of the street as scripts/stations/faces.js wants it. Boards have no paint.
+// Every triangle of the street as scripts/stations/faces.js wants it. Boards have no paint, but the name of their picture.
 function faces(plain) {
-  const all = [], { x: ox, z: oz } = panggong, part = () => [0, 0, 1, 1, 0], ground = (x, z) => terrain.at(x, z);
-  const add = (pts, paint, kind, light) => {
+  const all = [], { x: ox, z: oz } = panggong, part = (name) => Object.assign([0, 0, 1, 1, 0], { name }), ground = (x, z) => terrain.at(x, z);
+  const add = (pts, paint, kind, light, board) => {
     const e = minus(pts[1], pts[0]), g = minus(pts[2], pts[0]), n = cross(e, g), l = Math.hypot(...n), of = (k) => pts.map((p) => p[k]);
     if (l < 2e-4) return;
     const unit = n.map((v) => v / l);
-    all.push({ pts, e, g, n: unit, far: dot(unit, pts[0]), both: false, paint, kind, light, low: [0, 1, 2].map((k) => Math.min(...of(k))), top: [0, 1, 2].map((k) => Math.max(...of(k))) });
+    all.push({ pts, e, g, n: unit, far: dot(unit, pts[0]), both: false, paint, kind, light, board, low: [0, 1, 2].map((k) => Math.min(...of(k))), top: [0, 1, 2].map((k) => Math.max(...of(k))) });
   };
   for (const make of ['far', 'near']) {
     const b = new Build(), at = (i) => [b.pos[i * 3] - ox, b.pos[i * 3 + 1], b.pos[i * 3 + 2] - oz];
-    const signs = { add: (corners) => { const [p, q, r, s] = corners.map(([x, y, z]) => [x - ox, y, z - oz]); for (const three of [[p, q, r], [p, r, s]]) add(three, null, -1, [0, 0, 0]); } };
+    const signs = { add: (corners, { name }) => { const [p, q, r, s] = corners.map(([x, y, z]) => [x - ox, y, z - oz]); for (const three of [[p, q, r], [p, r, s]]) add(three, null, -1, [0, 0, 0], name); } };
     for (const _ of panggong[make]({ b, g: b, signs, plain, part, ground, move: (...p) => p, wall() {} }));
     for (let i = 0; i < b.idx.length; i += 3) {
       const [k, m, n] = b.idx.slice(i, i + 3), paint = b.paint.slice(k * 4, k * 4 + 4);
@@ -113,10 +139,40 @@ function faces(plain) {
   return all;
 }
 
+test('whoever walks on the pavements stands on them, not in them', () => {
+  const solids = new Solids({ terrain, near: [], tiles: new Map(), underground: false }), raised = [], b = new Build(), is = (t, x, z) => {
+    const [p, q, r] = t.pts, [u, v, w] = [[p, q], [q, r], [r, p]].map(([a, c]) => (c[0] - a[0]) * (z - a[2]) - (c[2] - a[2]) * (x - a[0]));
+    return (u >= 0 && v >= 0 && w >= 0) || (u <= 0 && v <= 0 && w <= 0);
+  };
+  for (const _ of panggong.far({ b, g: b, signs: { add() {} }, plain: false, part: () => [0, 0, 1, 1, 0], ground: (x, z) => terrain.at(x, z), move: (...p) => p, wall() {}, raise: (corners, up) => raised.push(...corners.flat(), up) }));
+  solids.add(panggong.x, panggong.z, panggong.r, [], [], [], [], [], raised);
+  const flat = faces(false).filter((t) => t.n[1] > 0.98), from = (front, xs, out) => xs.map((x) => before(front, x, out));
+  const places = [...from(FRONTS[1], [2, 6, 10, 14, 18, 22, 26, 30, 33], 1.95), ...from(FRONTS[1], [1.5], -5), ...from(FRONTS[1], [1.5], -20), ...from(ROW, [2, 8, 14, 20, 26, 32, 38, 44, 50], 1), ...from(ROW, [41, 47], -1.4), ...from(FRONTS[10], [2, 6, 10, 14], 0.8)];
+  for (const [x, z] of places) {
+    const land = terrain.at(x, z), up = flat.filter((t) => is(t, x - panggong.x, z - panggong.z)).map((t) => t.far / t.n[1] - (t.n[0] * (x - panggong.x) + t.n[2] * (z - panggong.z)) / t.n[1] - land).filter((h) => h < 0.3), drawn = Math.max(...up);
+    assert.ok(drawn > 0.05 && Math.abs(solids.kerb(x, z, land) - drawn) < 0.02, `at ${x.toFixed(1)}, ${z.toFixed(1)}: drawn ${drawn.toFixed(3)} m high, the feet at ${solids.kerb(x, z, land).toFixed(3)} m`);
+  }
+  assert.equal(solids.kerb(-1612, 1760, terrain.at(-1612, 1760)), 0, 'not on the road');
+});
+
 test('no two surfaces lie in one place, or they flicker when somebody walks past', () => {
   for (const plain of [false, true]) {
     const all = faces(plain);
     assert.ok(all.length > 10000);
     assert.deepEqual(flicker(all, false, 0.002).map(({ what, size, at }) => `${what}, ${size.toFixed(2)} m² at ${(at[0] + panggong.x).toFixed(1)}, ${at[1].toFixed(1)}, ${(at[2] + panggong.z).toFixed(1)}`), []);
   }
+});
+
+test('nothing cuts through a sign or through the front of an air conditioner', () => {
+  // Does the line from p to q go through the triangle t, more than only touching its edge?
+  const through = (p, q, t) => {
+    const d = minus(q, p), n = cross(d, t.g), det = dot(t.e, n), s = minus(p, t.pts[0]), m = cross(s, t.e), u = dot(s, n) / det, v = dot(d, m) / det, k = dot(t.g, m) / det;
+    return Math.abs(det) > 1e-9 && u > 0.01 && v > 0.01 && u + v < 0.99 && k > 0.01 && k < 0.99;
+  };
+  const cuts = (a, b) => [0, 1, 2].some((i) => through(a.pts[i], a.pts[(i + 1) % 3], b)), near = (a, b) => [0, 1, 2].every((k) => a.low[k] < b.top[k] && b.low[k] < a.top[k]);
+  const all = faces(false), found = new Set(), boards = all.filter((t) => t.board && !(t.board in LEAVES));
+  assert.ok(boards.length > 100);
+  for (const t of boards) for (const w of all) if (!w.board && near(t, w) && (cuts(t, w) || cuts(w, t))) found.add(`${t.board} at ${(t.pts[0][0] + panggong.x).toFixed(0)}, ${(t.pts[0][2] + panggong.z).toFixed(0)}`);
+  found.delete('clothes at -1603, 1747'); // their rail
+  assert.deepEqual([...found], []);
 });

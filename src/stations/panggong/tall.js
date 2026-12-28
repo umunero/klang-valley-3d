@@ -343,7 +343,7 @@ function market(o, low) {
 
 function balconiesNear(o) {
   const { b, wide: w } = o;
-  for (const x of [1.15, 2.05]) aircon(o, x, 4.55, { z: -0.95, w: 0.85, deep: 0.35, near: true });
+  for (const x of [1.15, 2.05]) aircon(o, x, 4.55, { z: -0.95, w: 0.85, deep: 0.35, near: true, foot: 0.09 });
   aircon(o, 3.1, 8.65, { z: 0.5, deep: 0.35 });
   for (const [x, y] of [[8.8, 8.65], [3.1, 12.2], [3.1, 8.65]]) aircon(o, x, y, { z: 0.5, deep: 0.35, near: true });
   // Two large lanterns on the first balcony, small ones at the basket shop.

@@ -23,7 +23,9 @@ Shapes for the fronts of houses and the things in front of them, all made by cod
 - **A wall at another angle:** `beside(o, [x, z], [x, z], (s) => …)` gives a frame for it, seen from outside: `s.wide` long, from its left end.
 - **Shadows:** the sun draws only what turns its back to it. A single plate over a walkway throws none, so there is a second one that nobody sees at least 0.5 m above it.
 - **Surfaces for it** in `KIND` (`src/world/build.js`): `brick` (`tint`: how much of its paint is gone), `clay` (roof tiles), `plaster` and `mosaic` (`tint`: streaks of rain; 0.3 to 0.4 is enough), `room` (a pane with a room behind it, `tint`: how
-  bright after dark).
+  bright after dark). Their numbers begin at 100, because 20 to 99 belong to the landmarks. A further one goes on from there.
+- **Never two surfaces in one plane.** They flicker when somebody walks past, and a picture that stands still does not show it. Put one of them 1 cm before the other. `tests/panggong.test.js` looks for it; a new street
+  should be looked at in the same way.
 - **`night`** is the light of lamps nearby. Walls of houses take about 0.2, signs 0.6. With 0.4, as in a station, a house looks as if somebody lights it.
 - **Leaves** are painted on see-through pictures. The file needs `cut: 0.6` and `...LEAVES` among its `boards`. `card` puts one up, `tree`, `bed`, `palm` and `bamboo` are made of them. They get their light from above and have no lamp of
   their own. The same `cut` makes letters without a board behind them: their `back` is the colour of the ink with `33` at its end.

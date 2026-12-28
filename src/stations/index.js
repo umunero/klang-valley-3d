@@ -143,12 +143,12 @@ export class Streets {
 
   *build(s, part) {
     const { stations } = this, { world, quality } = stations;
-    const { own, x, z, st } = s, b = new Build(), g = new Build(), boards = [new Signs(), new Signs()], walls = [];
+    const { own, x, z, st } = s, b = new Build(), g = new Build(), boards = [new Signs(), new Signs()], walls = [], raised = [];
     const move = (px, y, pz) => [px - x, y - st.y, pz - z];
     b.move = g.move = move;
     yield* own.file[part]({
       b, g, signs: { add: (corners, part, out) => boards[part[4] ?? 0].add(corners, part, out) }, move, plain: quality.plain, part: own.part, ground: (px, pz) => world.terrain.at(px, pz),
-      wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi),
+      wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi), raise: (corners, up) => raised.push(...corners.flat(), up),
     });
     yield;
     if (b.idx.length) stations.put(s, part, yield* meshing(b, stations.solid), stations.open);
@@ -156,6 +156,6 @@ export class Streets {
     stations.put(s, part, boards[0].mesh(own.material), stations.open, false);
     if (own.file.pictures) stations.put(s, part, boards[1].mesh(own.houses), stations.open, false);
     if (g.idx.length) stations.put(s, part, yield* meshing(g, stations.glass), stations.open, false).renderOrder = 5;
-    if (walls.length) s[part].entries.push(world.solids.add(x, z, s.r, walls));
+    if (walls.length || raised.length) s[part].entries.push(world.solids.add(x, z, s.r, walls, [], [], [], [], raised));
   }
 }

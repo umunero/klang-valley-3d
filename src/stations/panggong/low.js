@@ -37,7 +37,7 @@ export function near(o, n) {
   aircon(o, 0.95, 5.5, { w: 0.85, near: true });
   aircon(o, -0.2, 3.4, { w: 0.95, z: 0.3, near: true });
   aircon(o, -0.05, 2.55, { w: 0.85, z: 0.3, near: true });
-  aircon(o, 5.25, 3.3, { w: 0.95, z: 0.35, near: true });
+  aircon(o, 5.25, 3.3, { w: 0.95, z: 0.35, near: true, foot: 0.09 });
   // The gutter with its pipe at the right corner, pots along the pavement.
   b.use(0x9aa0a2, 0, { night: 0.12 });
   pipe(b, [[w - 0.1, 8.75, 0.55], [w - 0.1, 8.45, 0.35], [w - 0.1, 8.2, 0.09], [w - 0.1, 0.1, 0.09]], 0.045, 7);
@@ -117,9 +117,9 @@ function art(o, R) {
   b.use(0x4a3626, 0, { night: 0.3, lit: 0.06 });
   for (let i = 0; i < 4; i++) b.box(4.15, w - 0.45, 0.5 + i * 0.62, 0.55 + i * 0.62, -1.5, -1.15, 'yYZ');
   for (const x of [4.12, w - 0.5]) b.box(x, x + 0.06, -0.4, 2.6, -1.5, -1.12, 'xXZ');
-  // The white board with its red strip, the pale old awning below it.
+  // The white board with its red strip. The pale old awning hangs lower, almost flat: right of the air conditioners at the left, below the one at the right.
   b.use(0xeef1f3, KIND.paint, { night: 0.55 }).box(0, 5.7, 4.03, 5.36, 0.22, 0.365);
-  awning(b, 0.05, w - 0.1, 3.3, 3.95, 1.25, 0xc3bfb2, { plain, hem: 0.09, every: 0.7, stripe: 0xb7b2a4, z: 0.1 });
+  awning(b, 0.96, w - 0.05, 3.05, 3.21, 1.25, 0xc3bfb2, { plain, hem: 0.09, every: 0.7, stripe: 0xb7b2a4, z: 0.1 });
   for (const [x, y, s, z] of [[0.95, 5.5, 0.85, 0], [-0.2, 3.4, 0.95, 0.3], [-0.05, 2.55, 0.85, 0.3], [5.25, 3.3, 0.95, 0.35]]) aircon(o, x, y, { w: s, z });
   // Grey sheets lie over the lower edge of the tiles, and a gutter hangs there.
   const y = (z) => R.eave.y + ((z - R.eave.out) * (R.ridge.y - R.eave.y)) / (R.ridge.back - R.eave.out) + 0.07;

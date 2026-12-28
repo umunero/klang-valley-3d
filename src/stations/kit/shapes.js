@@ -174,7 +174,8 @@ export function shutters(o, { x0, x1, y0, y1, rise, bar, fields, paint, dark, gl
       else b.use(dark, 0, { night: 0.12 }).face([[l + stile, s, back], [r - stile, s, back], [r - stile, e, back], [l + stile, e, back]]);
     }
   }
-  b.use(dark, 0).face([[mid - 0.007, low, z - 0.034], [mid + 0.007, low, z - 0.034], [mid + 0.007, high, z - 0.034], [mid - 0.007, high, z - 0.034]]);
+  // The gap between the leaves is dark. The strip behind it is so wide that one does not look past it from the side.
+  b.use(dark, 0).face([[mid - 0.07, low, z - 0.042], [mid + 0.07, low, z - 0.042], [mid + 0.07, high, z - 0.042], [mid - 0.07, high, z - 0.042]]);
 }
 
 // The slats of such shutters, one by one: they lean out at the foot, so that rain runs off.

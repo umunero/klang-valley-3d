@@ -59,8 +59,8 @@ export const FAN = {
   },
 };
 
-// An air-con box on the wall, x its left edge, y its foot. near: its picture, its bracket and its pipe instead of the box itself.
-export function aircon(o, x, y, { w = 0.82, z = 0, deep = 0.3, near = false, color = 0xdcdad2 } = {}) {
+// An air-con box on the wall, x its left edge, y its foot. near: its picture, its bracket and its pipe instead of the box itself. foot: how far the bracket reaches down.
+export function aircon(o, x, y, { w = 0.82, z = 0, deep = 0.3, near = false, color = 0xdcdad2, foot = 0.26 } = {}) {
   const { b } = o, h = w * 0.7, z0 = z + 0.12, z1 = z0 + deep;
   if (!near) {
     b.use(color, 0, { night: 0.18 }).box(x, x + w, y, y + h, z0, z1, 'xXYZ');
@@ -71,7 +71,7 @@ export function aircon(o, x, y, { w = 0.82, z = 0, deep = 0.3, near = false, col
   b.use(0x4a4844, 0, { night: 0.12 });
   for (const s of [0.12, w - 0.12]) {
     b.box(x + s - 0.015, x + s + 0.015, y - 0.03, y, z, z1 - 0.03, 'xXyZ');
-    b.beam([x + s, y - 0.26, z + 0.01], [x + s, y - 0.02, z1 - 0.06], 0.02);
+    b.beam([x + s, y - foot, z + 0.01], [x + s, y - 0.02, z1 - 0.06], 0.02);
   }
   b.use(0xc9c6bd, 0, { night: 0.18 });
   pipe(b, [[x + w, y + 0.12, z0 + 0.12], [x + w + 0.1, y + 0.1, z0 + 0.05], [x + w + 0.12, y - 0.1, z + 0.03], [x + w + 0.12, y + h + 0.35, z + 0.03]], 0.022, 5);
@@ -195,7 +195,7 @@ function clear(g, w, h, green = 'rgba(78,116,54,0.2)') {
 }
 
 // Small leaves in rosettes, in an oval that is `size` of the picture to each side.
-const SHRUB = ['#2c421c', '#3b5622', '#4d6929', '#617e33', '#78913f', '#91a554'];
+const SHRUB = ['#1d2f10', '#2f481a', '#496528', '#637f33', '#829a43', '#a5b663'];
 function shrub(g, w, h, chance, n, size) {
   const at = Array.from({ length: n }, () => { const a = chance(0, 6.28), r = Math.sqrt(chance(0, 1)); return [w * (0.5 + size * r * Math.cos(a)), h * (0.5 + size * r * Math.sin(a)), chance(0, 1)]; }).sort((p, q) => p[2] - q[2]);
   for (const [x, y, t] of at) for (let k = 0, a = chance(0, 1.2); k < 6; k++) leaf(g, x, y, a + k * 1.05 + chance(-0.2, 0.2), chance(10, 17), chance(3.4, 4.8), 0.06, SHRUB[Math.min(5, Math.max(0, Math.floor(t * 3.6 + chance(-0.3, 1.5) + (0.5 - y / h) * 1.2)))]);
@@ -268,7 +268,7 @@ export const LEAVES = {
   hedge: {
     w: 256, h: 128,
     paint(g, w, h) {
-      g.fillStyle = '#24371a';
+      g.fillStyle = '#17260d';
       g.fillRect(0, 0, w, h);
       shrub(g, w, h, dice(12), 260, 0.52);
     },
@@ -283,9 +283,10 @@ export const LEAVES = {
 };
 
 // A picture of leaves that is seen from one side only. sun: the way it looks for the light, in the frame of the house. It has no lamp of its own after dark.
-export function foliage(o, name, corners, sun = [0.3, 0.9, 0.3]) {
-  const zero = o.move(0, 0, 0), out = o.move(...sun).map((v, i) => v - zero[i]), l = Math.hypot(...out);
-  o.signs.add(corners.map((v) => o.move(...v)), o.part(name), out.map((v) => v / l));
+// low, top: which part of the picture's height it shows.
+export function foliage(o, name, corners, sun = [0.3, 0.9, 0.3], low = 0, top = 1) {
+  const zero = o.move(0, 0, 0), out = o.move(...sun).map((v, i) => v - zero[i]), l = Math.hypot(...out), all = o.part(name), [u0, v0, u1, v1] = all, high = v1 - v0;
+  o.signs.add(corners.map((v) => o.move(...v)), low === 0 && top === 1 ? all : [u0, v1 - top * high, u1, v1 - low * high], out.map((v) => v / l));
 }
 
 // A card with leaves, seen from both sides: its foot in the middle at x, y, z, `turn` round the upright, leaning back by `lean` metres at the top.

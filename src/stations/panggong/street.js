@@ -2,6 +2,7 @@
 // the marks on the road. The pavements lie where `floors` of SITES in shared/stations.js takes away those of the city.
 
 import { KIND } from '../../world/build.js';
+import { KERB } from '../../world/walls.js';
 import { standing } from '../parts.js';
 import { strip } from '../kit/shapes.js';
 import { bed, card, dice, foliage, post, tree } from '../kit/things.js';
@@ -9,8 +10,8 @@ import { BACK, FRONTS, facing } from './plan.js';
 import { FRAME } from './corner.js';
 
 const UP = 0.12, PATH = [1.1, 2.8], BED = 1.25; // metres: over the ground, the path before house 1 from its wall, the bed for the trees at the kerb
-// How far the pavement goes from the fronts, x metres along them: before house 1, the houses 2 to 9 and house 10.
-export const EDGE = (x) => 6.4 - 0.092 * x, ROW_EDGE = (x) => 2.1 - 0.0158 * x, GABLE_EDGE = (x) => 1.9 - 0.02 * x;
+// How far the pavement goes from the fronts, x metres along them: before house 1, the houses 2 to 9 and house 10. It ends below the kerb stones, 0.33 m from the road.
+export const EDGE = (x) => 6.49 - 0.0938 * x, ROW_EDGE = (x) => 2.26 - 0.0191 * x, GABLE_EDGE = (x) => 1.93 - 0.0145 * x;
 export const ROW = [FRONTS[2][0], FRONTS[9][1]];
 const CROSS = FRAME.filter((_, i) => i % 2 === 0).map((x) => [x - 0.1, x + 1.22]); // dark strips over the pavement, one before each pair of posts
 export const TREES = [6.2, 9.4, 14.7, 17.7, 23, 26, 31.8]; // along house 1
@@ -39,6 +40,22 @@ function kerb(o, x0, x1, inner, outer, up = UP) {
   }
 }
 
+// Whoever walks there stands on such ground, not in it: from inner(x) to outer(x), and on the kerb stones beside it.
+const stand = (o, x0, x1, inner, outer, up = UP) => o.raise([[x0, inner(x0)], [x1, inner(x1)], [x1, outer(x1) + 0.35], [x0, outer(x0) + 0.35]], up);
+
+// Kerb stones beside the road, like those of the city, for a stretch where the city has none: near to a lane it leaves them out, on weak devices everywhere.
+function stones(o, x0, x1, edge) {
+  const inner = (x) => edge(x) - 0.02, outer = (x) => edge(x) + 0.35, n = Math.round((x1 - x0) / 3), y = (x) => o.low(x, inner(x));
+  o.b.use(0xb0aea9, KIND.concrete, { night: 0.3 });
+  lay(o, x0, x1, inner, outer, KERB);
+  kerb(o, x0, x1, inner, outer, KERB);
+  // The small step up from the pavement.
+  for (let i = 0; i < n; i++) {
+    const [p, q] = [i, i + 1].map((k) => x0 + ((x1 - x0) * k) / n);
+    o.b.face([[q, y(q), inner(q)], [p, y(p), inner(p)], [p, y(p) + KERB, inner(p)], [q, y(q) + KERB, inner(q)]]);
+  }
+}
+
 export function* far(t) {
   const { b, plain } = t, is = (v) => () => v;
   // Before house 1: slabs at the corner, white gravel at the wall, a smooth path, more gravel with the benches, the bed for the trees, and dark strips from the wall to the kerb.
@@ -64,9 +81,12 @@ export function* far(t) {
     b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
     lay(o, -0.1, 36.2, stone, EDGE);
     kerb(o, -0.1, 36.2, is(0), EDGE);
+    stand(o, -0.1, 36.2, is(-0.3), EDGE);
+    if (plain) stones(o, 0.4, 33.8, EDGE);
     // The walkway on Jalan Sultan, below the upper floors.
     b.use(0xbca77c, KIND.mosaic, { night: 0.55 });
     lay(o, 0, 3.05, is(-30.4), is(0), UP + 0.02);
+    stand(o, 0, 3.05, is(-30.4), is(-0.35), UP + 0.02);
   });
   yield;
   // Before the houses 2 to 9, also into their open shops and the covered walkway, and before house 10.
@@ -75,12 +95,16 @@ export function* far(t) {
     lay(o, -0.3, o.wide + 0.02, is(-BACK.row), ROW_EDGE, 0.1, { scale: 1.6 }); // 2 cm past the side of house 9, or both would lie in one plane
     b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
     kerb(o, -0.3, o.wide + 0.02, is(-BACK.row), ROW_EDGE, 0.1);
+    stand(o, -0.3, o.wide + 0.02, is(-BACK.row), ROW_EDGE, 0.1);
+    stones(o, plain ? -0.31 : 39.02, o.wide + 0.03, ROW_EDGE);
   });
   facing(t, FRONTS[10], (o) => {
     b.use(0xa3a097, KIND.stone, { night: 0.3 });
     lay(o, -0.2, o.wide + 0.4, is(-BACK.gable), GABLE_EDGE, 0.1, { scale: 1.6 });
     b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
     kerb(o, -0.2, o.wide + 0.4, is(-BACK.gable), GABLE_EDGE, 0.1);
+    stand(o, -0.2, o.wide + 0.4, is(-BACK.gable), GABLE_EDGE, 0.1);
+    stones(o, -0.21, plain ? o.wide + 0.41 : 5.73, GABLE_EDGE);
   });
   yield;
   // The trees before house 1.
@@ -166,31 +190,37 @@ function longBench({ b }) {
   for (const [x0, x1] of [[-0.96, -0.09], [0.09, 0.96]]) for (let i = 0; i < 6; i++) b.box(x0, x1, 0.4, 0.44, -0.25 + i * 0.086, -0.19 + i * 0.086, 'YyzZ');
 }
 
-// The hedge between the square and the road, clipped to about 0.9 m: a box with leaves painted on it, and bunches of leaves that stick out of all its sides.
+// The hedge between the square and the road, about 0.9 m high, loose and round as in photo P3: a round heart with leaves painted on it, and bunches of leaves that stand out of it in all directions.
 export const HEDGE = [[-1616.75, 1707.6], [-1616.85, 1738]];
+const HEART = [[0.4, -0.1], [0.45, 0.36], [0.32, 0.6], [0, 0.7], [-0.32, 0.6], [-0.45, 0.36], [-0.4, -0.1]]; // its cut: metres towards the road, metres up
 function hedge(t) {
   facing(t, HEDGE, (o) => {
-    const { plain } = o, n = Math.round(o.wide / 1.5), step = o.wide / n, half = 0.42, high = 0.7, chance = dice(77), y = (x) => o.low(x, 0);
+    const { plain } = o, n = Math.round(o.wide / 1.5), step = o.wide / n, chance = dice(77), y = (x) => o.low(x, 0);
     for (let i = 0; i < n; i++) {
       const x0 = step * i, x1 = x0 + step, [p, q] = [y(x0), y(x1)];
-      foliage(o, 'hedge', [[x0, p - 0.1, half], [x1, q - 0.1, half], [x1, q + high, half], [x0, p + high, half]], [0, 0.5, 0.86]);
-      foliage(o, 'hedge', [[x1, q - 0.1, -half], [x0, p - 0.1, -half], [x0, p + high, -half], [x1, q + high, -half]], [0, 0.5, -0.86]);
-      foliage(o, 'hedge', [[x0, p + high, half], [x1, q + high, half], [x1, q + high, -half], [x0, p + high, -half]]);
+      for (let k = 1; k < HEART.length; k++) {
+        const [z0, y0] = HEART[k - 1], [z1, y1] = HEART[k], l = Math.hypot(z1 - z0, y1 - y0), piece = l / (step / 2), low = chance(0, 1 - piece);
+        foliage(o, 'hedge', [[x0, p + y0, z0], [x1, q + y0, z0], [x1, q + y1, z1], [x0, p + y1, z1]], [0, 0.4 + (0.6 * (z0 - z1)) / l, (0.8 * (y1 - y0)) / l], low, low + piece);
+      }
     }
-    for (const [x, z] of [[0, -half], [o.wide, half]]) foliage(o, 'hedge', [[x, y(x) - 0.1, z], [x, y(x) - 0.1, -z], [x, y(x) + high, -z], [x, y(x) + high, z]], [Math.sign(z) * 0.8, 0.6, 0]);
-    const m = plain ? n : Math.round(o.wide / 0.7), wide = plain ? 2 : 1.3;
+    for (const [x, turn] of [[0, -1], [o.wide, 1]]) {
+      const foot = y(x), side = turn < 0 ? HEART : [...HEART].reverse();
+      for (const [from, to] of [[0, 1], [1, 2], [2, 3]]) foliage(o, 'hedge', [side.at(-1 - from), side[from], side[to], side.at(-1 - to)].map(([z, up]) => [x, foot + up, z]), [turn * 0.8, 0.6, 0]);
+    }
+    const m = Math.round(o.wide / (plain ? 1.5 : 0.7)), wide = plain ? 2 : 1.25;
     for (let i = 0; i < m; i++) {
-      const x = ((i + 0.5) / m) * o.wide, at = () => x + chance(-0.15, 0.15), foot = y(x);
-      for (const [z, turn] of [[half + 0.1, 0], [-half - 0.1, Math.PI]]) card(o, 'shrub', at(), foot - 0.08, z, wide, chance(0.92, 1.06), turn + chance(-0.35, 0.35), chance(0.12, 0.3));
-      if (!plain) for (const k of [0, 1]) card(o, 'shrub', at(), foot + 0.62 + k * 0.03, k ? 0.52 : 0.3, wide, chance(0.14, 0.34), chance(-0.4, 0.4), 0.9);
+      const at = () => ((i + chance(0.2, 0.8)) / m) * o.wide, foot = y(at());
+      for (const [z, turn] of [[0.52, 0], [-0.52, Math.PI]]) card(o, 'shrub', at(), foot - 0.08, z, wide, chance(0.84, 1), turn + chance(-0.35, 0.35), chance(0.12, 0.3));
+      for (const z of plain ? [0] : [0.2, -0.2]) card(o, 'shrub', Math.min(o.wide - 0.45, Math.max(0.45, at())), foot + chance(0.34, 0.46), z + chance(-0.1, 0.1), chance(0.9, 1.2), chance(0.46, 0.58), chance(0, 6.28), chance(0.05, 0.3));
     }
-    for (const [x, turn] of [[0, -Math.PI / 2], [o.wide, Math.PI / 2]]) card(o, 'shrub', x, y(x) - 0.05, 0, 1.2, 0.95, turn, 0.2);
+    for (const [x, turn] of [[0, -Math.PI / 2], [o.wide, Math.PI / 2]]) for (const [up, high, out] of [[-0.05, 0.9, 0.1], [0.36, 0.55, -0.04]]) card(o, 'shrub', x + Math.sign(turn) * out, y(x) + up, 0, 1.2, high, turn + up, 0.16);
     o.wall(0, 0, o.wide, 0, -1.5, 2);
   });
 }
 
 // Paint on the road, measured in photo P3: a stop line, the line in the middle, an arrow to the left, yellow lines at the kerbs, yellow marks of the parking bays.
 const LEVEL = 0.075, WHITE = 0xd3d3cd, YELLOW = 0xd8ac35;
+export const YELLOWS = [[[-1606.88, 1708], [-1606.46, 1738.5]], [[-1615.72, 1708], [-1615.34, 1735.8]], [[-1616.3, 1748], [-1618.59, 1802]]]; // along the kerbs: at house 1, at the square, across from the houses 2 to 9
 function marks(t) {
   const X = -1611, Z = 1764;
   standing(t, X, 0, Z, 0, (o) => {
@@ -219,10 +249,7 @@ function marks(t) {
     for (let i = 1; i < stem.length; i++) piece([sides[0][i - 1], sides[0][i], sides[1][i], sides[1][i - 1]]);
     piece([[-1613.75, 1709.2], [-1613.85, 1710.6], [-1614.85, 1709.75]]);
     b.use(YELLOW, 0, { night: 0.55 });
-    line([-1606.95, 1708], [-1606.85, 1739.5], 0.11);
-    line([-1615.75, 1708], [-1616.0, 1738], 0.11);
-    line([-1616.3, 1748], [-1617.55, 1785.2], 0.11);
-    line([-1617.55, 1785.2], [-1618.7, 1802], 0.11);
+    for (const [a, c] of YELLOWS) line(a, c, 0.11);
     // The bays: the ends of the lines between them, shaped like a T.
     for (let z = 1748; z < 1800; z += 2.55) {
       const x = -1610.6 - (z - 1748) * 0.028;

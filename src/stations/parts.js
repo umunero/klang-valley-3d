@@ -15,7 +15,7 @@ export function standing(t, x, y, z, turn, make) {
   b.move = g.move = move;
   make({
     ...t, move, at,
-    wall: (x0, z0, x1, z1, lo, hi) => t.wall(...at(x0, z0), ...at(x1, z1), y + lo, y + hi),
+    wall: (x0, z0, x1, z1, lo, hi) => t.wall(...at(x0, z0), ...at(x1, z1), y + lo, y + hi), raise: (corners, up) => t.raise?.(corners.map(([a, r]) => at(a, r)), up), // only streets have it
   });
   b.move = g.move = before;
 }

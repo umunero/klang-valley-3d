@@ -16,13 +16,14 @@ export const LOOKS = {
 
 // Heights over the pavement: the beam over the walkway, the ledge, the windows, the moulding, the eaves.
 const BEAM = 4.06, LEDGE = 4.42, TOP = 4.82, SILL = 4.87, HEAD = 8.17, RISE = 0.24, FOOT = 7.33, WALL = 8.95, COLUMN = 0.5;
+const LAP = 0.006; // metres that whatever stands out goes on over the next house: the fronts are not quite in one line, and a gap as thin as a hair would sparkle
 // The roof of a house of the width w that is `u` higher; the last one stands out a little over the lane.
 const above = (w, u, last) => ({ x0: -0.02, x1: w + (last ? 0.16 : 0.02), eave: { out: 0.65, y: 8.8 + u }, ridge: { back: -5.2, y: 11.5 + u }, rear: { back: -10.8, y: 8.9 + u }, wall: WALL + u });
 const HALF = 0.61, middles = (w) => [1.02, 2.88, 4.72].map((x) => (x * w) / 5.75);
 const windowOf = (x, u) => ({ x0: x - HALF, x1: x + HALF, y0: SILL + u, y1: HEAD + u, rise: RISE, bar: [2.41, 2.51], fields: [0.82, 1.59] });
 
 export function far(o, n) {
-  const { b, wide: w, plain } = o, L = LOOKS[n], u = L.up, xs = middles(w), N = plain ? 4 : 8, last = L.last ? 1 : 0;
+  const { b, wide: w, plain } = o, L = LOOKS[n], u = L.up, xs = middles(w), N = plain ? 4 : 8, last = L.last ? 1 : 0, end = last ? w : w + LAP;
   // The wall upstairs, with the soft shade below the eaves.
   const holes = xs.map((x) => opening(x - HALF, x + HALF, SILL + u, HEAD + u, RISE, N));
   b.use(L.wall, KIND.plaster, { night: 0.21, tint: 0.35 });
@@ -37,7 +38,7 @@ export function far(o, n) {
   }
   // Flat pillars at both ends of the wall, each half of the one that two houses share.
   b.use(L.wall, KIND.plaster, { night: 0.21, tint: 0.35 });
-  for (const [x0, x1, open] of [[0, 0.42, 'X'], [w - 0.42, w, 'x']]) {
+  for (const [x0, x1, open] of [[-LAP, 0.42, 'X'], [w - 0.42, end, 'x']]) {
     b.box(x0, x1, TOP + u, 8.62 + u, 0, 0.055, `Z${open}${last && x1 === w ? 'X' : ''}`);
     if (!plain) b.box(x0, x1 + (open === 'X' ? 0.03 : 0), TOP + u, 5.07 + u, 0.05, 0.085, `ZY${open}`);
   }
@@ -50,11 +51,11 @@ export function far(o, n) {
   for (const [i, x] of xs.entries()) shutters(o, { ...windowOf(x, u), paint: L.wood, dark: L.dark, room: n === 9 || (n === 7 && i < 2) ? 0.6 : 0 });
   // The ledge and the beam below it, both a step farther out at the pillars.
   b.use(L.wall, KIND.plaster, { night: 0.24, tint: 0.3 });
-  const c = COLUMN, s = 0.05, round = [[0, s], [c, s], [c, 0], [w - c, 0], [w - c, s], [w, s], ...(last ? [[w, -1.2]] : [])];
+  const c = COLUMN, s = 0.05, round = [[-LAP, s], [c, s], [c, 0], [w - c, 0], [w - c, s], [end, s], ...(last ? [[w, -1.2]] : [])];
   ledge(b, round, plain ? [[0, LEDGE + u, 0.7], [0.07, 4.5 + u], [0.17, 4.7 + u], [0.17, TOP + u], [0, TOP + u]]
     : [[0, LEDGE + u, 0.8], [0.03, LEDGE + u, 0.7], [0.03, 4.45 + u], [0.055, 4.455 + u, 0.75], [0.055, 4.49 + u], [0.075, 4.495 + u, 0.8], [0.075, 4.6 + u], [0.12, 4.645 + u, 0.78], [0.165, 4.7 + u, 0.9], [0.17, 4.79 + u, 1.03], [0.13, 4.815 + u, 1.05], [0, 4.83 + u, 1]]);
   strip(b, c, w - c, BEAM + u, LEDGE + u, 0, 1, 0.8);
-  for (const x of [0, w - c]) b.box(x, x + c, BEAM + u, LEDGE + u, -0.1, s, `Zy${x ? 'x' : 'X'}`);
+  for (const [x0, x1, open] of [[-LAP, c, 'X'], [w - c, end, 'x']]) b.box(x0, x1, BEAM + u, LEDGE + u, -0.1, s, `Zy${open}`);
   soft(b, [[c, BEAM + u, -0.32], [w - c, BEAM + u, -0.32], [w - c, BEAM + u, 0], [c, BEAM + u, 0]], [0.5, 0.5, 0.8, 0.8]);
   // The columns.
   for (const x of [0, w - c]) {
@@ -147,11 +148,12 @@ export function near(o, n) {
   if (plain) return;
   // The capitals of the flat pillars: a block with leaves under three steps.
   if (n !== 7) {
-    for (const [x0, x1] of n === 8 ? [[w - 0.42, w]] : [[0, 0.42], [w - 0.42, w]]) {
+    for (const right of n === 8 ? [true] : [false, true]) {
+      const [x0, x1] = right ? [w - 0.42, last ? w : w + LAP] : [-LAP, 0.42], back = right ? 0 : 0.001;
       b.use(L.wall, KIND.plaster, { night: 0.21, tint: 0.35 });
-      const line = [[x0 + (x0 ? 0 : 0.001), -0.05], [x0, 0.055], [x1, 0.055], [x1 - (x0 ? 0 : 0.001), -0.05]], open = x0 ? [line[0], line[1], line[2]] : [line[1], line[2], line[3]];
-      ledge(b, last && x0 ? line : open, stepped(8.42 + u, [[0.05, 0.03], [0.06, 0.06], [0.09, 0.1], [0.06, 0.13]]));
-      ledge(b, last && x0 ? line : open, stepped(8.0 + u, [[0.05, 0.035]]));
+      const line = [[x0 + back, -0.05], [x0, 0.055], [x1, 0.055], [x1 - back, -0.05]], open = right ? line.slice(0, 3) : line.slice(1), all = last && right ? line : open;
+      ledge(b, all, stepped(8.42 + u, [[0.05, 0.03], [0.06, 0.06], [0.09, 0.1], [0.06, 0.13]]));
+      ledge(b, all, stepped(8.0 + u, [[0.05, 0.035]]));
       for (let i = 0; i < 3; i++) {
         const x = x0 + 0.07 + i * 0.14, y = 8.06 + u;
         soft(b, [[x - 0.06, y, 0.06], [x + 0.06, y, 0.06], [x + 0.07, y + 0.26, 0.12], [x - 0.07, y + 0.26, 0.12]], [0.75, 0.75, 1.05, 1.05]);

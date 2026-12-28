@@ -444,7 +444,7 @@ export const SITES = [
     // houses 2 to 9. Its corners follow; how it goes on behind house 10 is not known.
     broad: [[-1603.7, 1694.3, -1604.5, 1705.3, 9.4], [-1607.2, 1741.9, -1610.4, 1785.2, 11.2], [-1610.4, 1785.2, -1611.6, 1803.2, 11.2], [-1611.6, 1803.2, -1612.8, 1816.5, 9.6]],
     roads: [
-      [[-1603.7, 1694.3], [-1611.1, 1693.4]], [[-1604.5, 1705.3], [-1611.3, 1705.3]], [[-1607.2, 1741.9], [-1610.8, 1741.9]], [[-1610.4, 1785.2], [-1612.2, 1785.2]], [[-1611.6, 1803.2], [-1613.4, 1803.2]],
+      [[-1603.7, 1694.3], [-1611.1, 1693.4]], [[-1604.5, 1705.3], [-1611.3, 1705.3]], [[-1607.2, 1741.9], [-1610.8, 1741.9]], [[-1610.4, 1785.2], [-1612.64, 1785.2]], [[-1611.6, 1803.2], [-1613.4, 1803.2]],
       [[-1612.8, 1816.5], [-1613.6, 1816.5]], [[-1613, 1819.6], [-1613.6, 1819.6]], [[-1613, 1822.1], [-1613.4, 1822.1]], [[-1609.8, 1741.5], [-1618.4, 1740.7]],
     ],
     // The footpaths on the west side make room for it: along the square, and south of the side road.
@@ -455,9 +455,11 @@ export const SITES = [
     town: [-1609, 1764, 75],
     yellow: [-1608, 1705, 14, 3.2],
     stripes: [[-1601, 1705.5, 5.7, 1.2]],
-    // The pavement before house 1, that before the row with its covered walkway, and that before house 10: the file lays them.
+    // The pavement before house 1, that before the row with its covered walkway, and that before house 10: the file lays them. They begin and end at the lanes. The
+    // small one is a rest of the footpath of the map, beside the kerb at the lane.
     floors: [
-      [[-1599.7, 1705], [-1606.25, 1705], [-1605.75, 1741], [-1602.5, 1741]], [[-1602.7, 1745.4], [-1604.9, 1745.4], [-1607.3, 1801], [-1606, 1801]], [[-1606.2, 1806], [-1608.3, 1806], [-1608.4, 1824.6], [-1606.8, 1824.6]],
+      [[-1599.7, 1705], [-1606.25, 1705], [-1605.75, 1741], [-1602.5, 1741]], [[-1602.7, 1745.2], [-1605, 1745.03], [-1607.36, 1801.08], [-1605.9, 1801.18]],
+      [[-1606.05, 1806], [-1608.36, 1805.87], [-1608.4, 1824.6], [-1606.7, 1824.6]], [[-1607.3, 1800], [-1607.64, 1800], [-1607.68, 1801.08], [-1607.3, 1801.08]],
     ],
   },
   // mapOnly: no file in src/stations belongs to this site, it only mends the map around a station that has the look of its line.
