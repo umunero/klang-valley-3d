@@ -683,9 +683,16 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 The owner on 28 December 2026: "Show roads in-game", "then simulate on the map for the traffic jam". **Built on the same day**, the tab "Traffic" of the map. What is real in it and what is a
 guess stands in [roads.md](roads.md).
 
+**And in the city**, on the same day: "next the traffic can put on the 3d map?", and then "Cars in the jam". Built, see
+[the cars in the 3D city](roads.md#the-cars-in-the-3d-city), and in `main` since 28 December 2026 ([pull request 119](https://github.com/umunero/klang-valley-3d/pull/119)).
+
 Open:
 
-- **A look at it on a real phone**, also at how smooth it is. In the cloud it is, see [how it stays quick](roads.md#how-it-stays-quick).
+- **A look at both on a real phone and on a computer with a graphics chip**, also at how smooth they are. In the cloud they are, see [how it stays quick](roads.md#how-it-stays-quick).
+- **Real ramps into the underpasses** (an idea, only with the owner's yes). The map leaves underpasses out, so the cars go down into the asphalt. The ground can be opened (`world.holes` and `cuts`, as at the
+  stations), so ramps are possible. Near stations it is about two places: Ampang Park and Taman Pertama.
+- **Kentonmen: a photo of its exits.** The covered footbridge in the south-west is "gate B" in the map, but Klang Valley 3D has exit A in the west and exit B in the east. The letters may be the wrong way round, and
+  where the stairs stand is a rule and not the real place.
 - **Accidents:** an official file has the [black spots in council areas](https://archive.data.gov.my/data/dataset/data-lokasi-kerap-kemalangan-blackspot-di-kawasan-pbt/resource/30dccd66-10ac-4195-aad5-d73c002033cb)
   (2023). The site refuses the cloud, so somebody has to load it in a browser. Then the map could show places in place of whole roads.
 - **Jams:** no open data with the jam times of each road is known. The live positions of the Rapid KL buses on data.gov.my have their speed, too. Whoever collects them for some weeks could replace the

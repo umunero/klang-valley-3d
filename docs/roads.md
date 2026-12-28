@@ -1,7 +1,7 @@
 # Roads with jams and accidents
 
 The map has a tab "Traffic" (28 December 2026). **Jams** shows a working day on 22 roads, **simulated, not live**: they get slower and redder in the morning and in
-the evening. **Accidents** shows 38 roads and places that the police and others name. All of it stays on the map: there are no cars in the 3D city.
+the evening. **Accidents** shows 38 roads and places that the police and others name. In the city [cars stand and crawl](#the-cars-in-the-3d-city) on the same 22 roads.
 
 | File | What is in it |
 |---|---|
@@ -9,6 +9,10 @@ the evening. **Accidents** shows 38 roads and places that the police and others 
 | [src/roads/day.js](../src/roads/day.js) | the simulated day, all its numbers |
 | [public/roads.txt](../public/roads.txt) | where the roads run, taken from our map (OpenStreetMap) |
 | [src/roads/layer.js](../src/roads/layer.js), [src/ui/traffic.js](../src/ui/traffic.js) | the drawing and the tab |
+| [public/jams.txt](../public/jams.txt) | which streets of the map belong to the 22 roads, for the cars in the city |
+| [src/roads/pieces.js](../src/roads/pieces.js), [src/life/lanes.js](../src/life/lanes.js) | their lanes, worked out when the player comes near |
+| [src/life/jamflow.js](../src/life/jamflow.js) | how the cars drive |
+| [src/life/jam.js](../src/life/jam.js) | how many there are around the player, and the drawing |
 
 ## What is real and what is a guess
 
@@ -34,7 +38,62 @@ the evening. **Accidents** shows 38 roads and places that the police and others 
 - On average over 24 hours a drive on an ordinary road takes 36 % longer in the simulation. TomTom says 43 %. At night the simulated roads are free.
 - It is a working day. Weekends, holidays, rain and accidents are not in it.
 
+## The cars in the 3D city
+
+The owner on 28 December 2026: "next the traffic can put on the 3d map?" They chose **"Cars in the jam"**: in the rush hours cars stand close together and crawl, and the trains pass above them. So
+the city has cars again, **only on these 22 roads**. All other roads stay empty, and nobody can drive a car.
+
+- **When and where:** the same simulated day as on the map. At 8:00 and at 18:00 the roads are full, at 13:00 the cars drive, at 3:00 hardly one is there. 46 of the 175 stations have such a road
+  within 40 m. The fullest at 18:00: Ampang Park (KJ9), Subang Jaya (KJ28), IOI Puchong Jaya (SP24), Titiwangsa (MR11), Universiti (KJ19). The trains from Taman Pertama to Taman Connaught run above a jam all the way.
+- **How they drive:** everybody keeps a distance to the next car, more when it is fast. Queues form and move backwards along the road, as on real motorways. Motorbikes ride between the rows. Traffic keeps to the left.
+  - Where a lane ends everybody lets one in, from the right and from the left. Where two roads become one, who is nearer to that place drives first.
+  - In a sharp bend a bus needs the lanes beside it as well, and the others wait.
+  - Where two of the 22 roads cross they go in turns, and nobody drives onto the crossing who would have to stop there.
+- **What drives there:** the [real cars](handover/moving-cars.md) of the owner, mostly Perodua and Proton, with lorries, buses, taxis and motorbikes. At night they have their lamps on.
+- **Somebody on the road:** the cars stop, honk after a moment, and go on when the road is free. Nobody is hurt. One hears the road, the motorbikes that ride past, and the horn.
+- **Behind the end of a road** of the list they drive on until they are out of sight, in a weaker jam.
+
+| Level | Vehicles around the player | Models | Up to |
+|---|---|---|---|
+| lowest | none | | |
+| low (most phones) | about 240 | 6 and a motorbike | 300 m |
+| medium (most laptops) | about 440 | 10 and two motorbikes | 440 m |
+| high | about 700 | 23 and two motorbikes | 560 m |
+
+For a moment there may be a third more. Where the jam is dense the cars end earlier: they come out of the road and go down into it at that distance. When a device cannot keep up, it first shows fewer of them (`lighten()` in
+[looks.js](../src/core/looks.js)). The numbers are `jam`, `jamKinds` and `jamFar` in [settings.js](../src/core/settings.js). With `jam: 0` nothing of it is loaded.
+
+**All of this is a guess:** how fast one drives on an empty road (90 km/h on a motorway, 45 on a small street), how many cars stand and how much room they leave at each step of the jam, how common each model is, and
+how many motorbikes there are. The number of lanes and their width come from the map, and there most widths are a guess, too.
+
+What it costs for one picture at the busiest place, Ampang Park at 18:12, tried in Chrome in the cloud. The cloud has no graphics chip, so the times are only for the processor and may be a third more or less:
+
+| Level | Vehicles there | More work for the processor | with a processor of 1/6 the speed | Triangles, with and without | Draw calls, with and without |
+|---|---|---|---|---|---|
+| low | 300 | 0.3 ms | 3 ms | 68,000, 45,000 | 72, 63 |
+| medium | 520 | 1.2 ms | 6.4 ms | 296,000, 151,000 | 172, 127 |
+| high | 760 | 1.2 ms | 12.2 ms | 428,000, 200,000 | 231, 154 |
+
+The lanes of a map tile take 0.3 to 0.6 ms when it arrives, at worst 3.6 ms. The rest is done in the background.
+
+**In the map two streets were missing:** below the stations Kentonmen and Jalan Ipoh the street runs on the ground, but OpenStreetMap calls it a tunnel there, so the map had left it out. It is closed now, and the
+columns of Kentonmen stand between the two sides of the road (`GAPS`, `AMID` and `SPANS` in [links.js](../shared/links.js)).
+
+Known, and not mended:
+
+- **Real underpasses are not in the map.** There the cars go down into the asphalt at one end and come out of it at the other. Near a station one sees that only at Ampang Park (160 m away) and Taman Pertama.
+  Real ramps would be a job of its own, see [NEXT.md](NEXT.md#13-traffic-on-the-map).
+- **Now and then two touch for a second**, mostly a motorbike and a bus in a narrow lane or in a sharp bend. A program watched the cars as they are drawn, seven minutes at each of the 83 stations that have
+  such a road within 300 m, at 8:00 and at 18:12 and on three levels, 48 hours together: cars touched each other for 32 seconds, motorbikes and others for 11 minutes. No queue froze.
+- **Two slow queues:** between Titiwangsa and Hospital Kuala Lumpur, 350 m and more from the stations, three lanes of the DUKE become one in two places. There some cars stand for up to three minutes.
+- **Kentonmen:** which exit has which letter, and where the stairs of the footbridge stand, comes from a rule and not from the real station. A photo is needed.
+
+[tests/jamflow.test.js](../tests/jamflow.test.js) and [tests/jam.test.js](../tests/jam.test.js) watch over it: the lanes lie on the drawn roads and go on from one piece to the next, nobody is stuck or drives through
+others, and cars come and go only where nobody sees it.
+
 ## How it stays quick
+
+This is about the map. For the city see [above](#the-cars-in-the-3d-city).
 
 The first version made a phone work too hard ("got issue, need check performance", 28 December 2026). Three things were slow. What holds since then:
 
@@ -62,7 +121,7 @@ Measured in hidden Chrome in the cloud, with the processor slowed down to that o
 - "Highway news after Aidilfitri" is about the days after a holiday, not about a working day. It names the LDP and the NKVE.
 - The lists of the Selangor state assembly are old: 2014 for accidents, 2019 for jams. Where only they name a road, the tab says so.
 - Nobody has compared the simulation with a real drive.
-- How smooth the tab is on a real phone, and in Safari and Firefox.
+- How smooth the tab and the cars in the city are on a real phone, on a computer with a graphics chip, and in Safari and Firefox.
 
 **There may be better numbers for accidents:** an official file with the [black spots in council areas](https://archive.data.gov.my/data/dataset/data-lokasi-kerap-kemalangan-blackspot-di-kawasan-pbt/resource/30dccd66-10ac-4195-aad5-d73c002033cb)
 (2023). The site refuses the cloud. Somebody can load it in a browser and add it here. For jams of each road there is no open data that we know of (looked for on 28 December 2026).
@@ -72,5 +131,6 @@ Not every road that a list names is here: our map has no Jalan Tarawih (jams) an
 ## Change it
 
 1. A new list: a line in `LISTS`, with its link. A new road: a line in `ROADS`. Both in [lists.js](../src/roads/lists.js).
-2. For a new road write its name in the map into `MAP` in [build-roads.mjs](../scripts/build-roads.mjs), then `npm run data:roads`. It takes two seconds. Do the same after `npm run data:build`.
-3. `npm test -- tests/roads.test.js` says what is missing or lies beside the road.
+2. For a new road write its name in the map into `MAP` in [build-roads.mjs](../scripts/build-roads.mjs), then `npm run data:roads`. It takes a few seconds and writes both files, `roads.txt` for the map and `jams.txt` for the city.
+   Do the same after `npm run data:build`, or a tile whose streets have changed has no cars.
+3. `npm test -- tests/roads.test.js` says what is missing or lies beside the road, `npm test -- tests/jamflow.test.js` whether the streets still fit the map.

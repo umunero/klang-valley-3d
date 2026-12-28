@@ -151,15 +151,18 @@ export class Fleet {
     this.models = MODEL_IDS.map((id) => MODELS[id]);
     // One set of meshes per model and distance.
     this.sets = shapes.map((shape, i) => this.make(shape, i % 3, quality.shadows));
-    this.far = MODEL_IDS.map((id) => this.index[(quality.plain && ALIKE[id]) || id] * 3 + 2); // what a model looks like from far away
+    this.far = MODEL_IDS.map((id) => Fleet.looks(id, quality.plain) * 3 + 2); // what a model looks like from far away
     this.beams = beams(max);
     this.group.add(this.beams.mesh);
     // What the last show() drew.
     this.stats = { near: 0, mid: 0, far: 0, triangles: 0 };
   }
 
+  // The number of the model that this one looks like from far away.
+  static looks = (id, plain) => MODEL_IDS.indexOf((plain && ALIKE[id]) || id);
+
   make(shape, lod, shadows) {
-    const data = new THREE.InstancedInterleavedBuffer(new Float32Array(this.max * STRIDE), STRIDE);
+    const data = new THREE.InstancedInterleavedBuffer(new Float32Array(shape.solid ? this.max * STRIDE : 0), STRIDE);
     data.setUsage(THREE.DynamicDrawUsage);
     const set = { data, count: 0, meshes: [], triangles: 0 };
     for (const key of ['solid', 'glass']) {
@@ -264,12 +267,21 @@ export class Fleet {
         set.meshes[m].visible = set.count > 0;
         set.meshes[m].geometry.instanceCount = set.count;
       }
-      if (set.count) set.data.needsUpdate = true;
+      // Only the part that is used goes to the graphics chip.
+      if (set.count) {
+        set.data.clearUpdateRanges();
+        set.data.addUpdateRange(0, set.count * STRIDE);
+        set.data.needsUpdate = true;
+      }
       stats.triangles += set.count * set.triangles;
     }
     beam.mesh.visible = beam.count > 0;
     beam.mesh.geometry.instanceCount = beam.count;
-    if (beam.count) beam.data.needsUpdate = true;
+    if (beam.count) {
+      beam.data.clearUpdateRanges();
+      beam.data.addUpdateRange(0, beam.count * 8);
+      beam.data.needsUpdate = true;
+    }
     this.n = 0;
   }
 
@@ -284,6 +296,13 @@ export class Fleet {
     a[j + 5] = lights * (model.leans ? 0.65 : 1);
     a[j + 6] = model.leans ? 9 : 13;
     a[j + 7] = model.leans ? 0.7 : model.width * 0.62;
+  }
+
+  // One thing of every kind of surface, for programs.js.
+  surfaces() {
+    const all = new Map();
+    this.group.traverse((o) => o.isMesh && (o.castShadow || !all.has(o.material)) && all.set(o.material, o));
+    return [...all.values()];
   }
 
   dispose() {

@@ -5,7 +5,7 @@ with four doors, as the 1.3 with fog lamps and alloy wheels. It is made in code.
 
 **Why this version and not today's:** the only true drawing from the front, the side and the back that could be opened shows this one. The Bezza of 2020 has another front and other lamps.
 
-**Not on the streets yet**, like the other four: the cars are switched off (`cars` is 0 in `src/core/settings.js`), and the Bezza is not in the lists `MIX` and `PARKED` of
+**On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Bezza is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
 ## Look at it

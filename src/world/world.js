@@ -74,6 +74,7 @@ export class World {
     this.greenery = new Greenery(this.surface, renderer, quality);
     this.solids = new Solids(this);
     this.asked = null; // a way on foot somebody is waiting for
+    this.lanes = []; // the same for the lanes of the cars in the jams
     this.mask = new THREE.DataTexture(new Uint8Array(COLS * ROWS), COLS, ROWS, THREE.RedFormat);
     this.mask.needsUpdate = true;
     this.land = farGroundMaterial(blank, this.mask, new THREE.Vector4(WORLD.x0, WORLD.z0, WORLD.x1 - WORLD.x0, WORLD.z1 - WORLD.z0));
@@ -316,16 +317,26 @@ export class World {
     if (tiles.length > most) return Promise.resolve(null);
     return new Promise((done) => {
       const way = { from: { x: from.x, z: from.z, lift: (from.y ?? 0) - this.terrain.at(from.x, from.z) }, to: to.map(({ x, z, more }) => ({ x, z, more })), box: { x0, x1, z0, z1 }, walls: this.solids.inStreet(x0, z0, x1, z1) };
-      this.asked = { done, job: { way, tiles } };
+      this.asked = { done: (out) => done(out?.way ?? null), job: { way, tiles } };
+      this.ask();
+    });
+  }
+
+  // For the cars in the jams: the lanes of the jammed roads in one tile, see src/roads/pieces.js. ways: which streets these are. It takes a moment only,
+  // so it comes before any map tile too. Undefined if it did not work.
+  jamPieces(tx, tz, ways) {
+    return new Promise((done) => {
+      this.lanes.push({ done: (out) => done(out.jams), job: { jam: ways, tx, tz } });
       this.ask();
     });
   }
 
   ask() {
-    const { asked } = this, w = asked && this.workers.find((k) => !k.busy);
+    const { asked, lanes } = this, w = (asked || lanes.length) && this.workers.find((k) => !k.busy);
     if (!w) return;
     this.asked = null;
-    this.send(w, asked.job).then((out) => asked.done(out.way ?? null));
+    const { job, done } = asked ?? lanes.shift();
+    this.send(w, job).then(done);
   }
 
   // For the map screen: a picture of one tile.

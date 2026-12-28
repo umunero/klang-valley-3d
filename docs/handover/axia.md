@@ -5,7 +5,7 @@ It is made in code. No model and no picture of others is in it.
 
 **Why this version and not today's:** the drawing that could be opened shows the Axia of 2014. The Axia of 2023 is another car, longer and wider.
 
-**Not on the streets yet**, like the other real cars: the cars are switched off (`cars` is 0 in `src/core/settings.js`), and the Axia is not in the lists `MIX` and `PARKED` of
+**On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Axia is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the [Kancil](kancil.md).
 
 ## Look at it

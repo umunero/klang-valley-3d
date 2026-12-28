@@ -3,7 +3,7 @@
 The first car in the game that is a real one: the Kancil as it was built from 1994 to 1997, with five doors. It is made in code, like the other cars. No model and no
 picture of others is in it.
 
-**Not on the streets yet.** The owner switched the cars off on 24 December 2026 (`cars` is 0 in `src/core/settings.js`), and this stays so. The Kancil is not in the lists
+**On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The owner switched all other cars off on 24 December 2026 (`cars` is 0 in `src/core/settings.js`), and this stays so. The Kancil is not in the lists
 `MIX` and `PARKED` of `src/life/traffic.js` either: with cars switched on one would not meet it. One entry in `MIX` brings it into the traffic. In `PARKED` the shares add
 up to 100, and what comes after the 100 is never taken: give it a share of another car. Tried with eight shares from 7 to 40: the test "traffic, city centre" passes with seven of
 them. With 30 one car in ten minutes appears in view. That is the traffic, not the Kancil: more hatchbacks or vans can do the same.

@@ -76,3 +76,30 @@ test('no footbridge ends in the air beside six stations: it comes down, or it re
   }
   assert.equal(LANDINGS.length, 42);
 });
+
+test('Jalan Ipoh runs on below the stations Kentonmen and Jalan Ipoh, and nothing stands on it', () => {
+  const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin')))), apart = ([x, z], [ax, az, bx, bz]) => {
+    const dx = bx - ax, dz = bz - az, t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
+    return Math.hypot(x - ax - dx * t, z - az - dz * t);
+  };
+  for (const [tx, tz, code, gaps] of [
+    [-4, -5, 'PY14', [[-3551.2, -4222.1, -3540.9, -4091.4], [-3557.9, -4082.9, -3569.3, -4220.8]]],
+    [-4, -4, 'PY15', [[-3392.3, -3551.2, -3386.6, -3538.9], [-3428, -3521.4, -3433.8, -3534.3]]],
+  ]) {
+    const { roads, buildings, ox, oz } = tileOf(tx, tz), st = network.stations.find((s) => Object.values(s.codes).includes(code));
+    for (const gap of gaps) {
+      const [piece, ...more] = roads.filter((e) => e.n === 2 && [...e.pts].every((p, i) => Math.abs(p + (i % 2 ? oz : ox) - gap[i]) < 0.1));
+      assert.ok(piece && !more.length && !piece.lift, `${code}: the street from ${gap.slice(0, 2)}`);
+      const before = roads.filter((e) => e !== piece && e.b === piece.a), after = roads.filter((e) => e !== piece && e.a === piece.b);
+      assert.ok(before.length === 1 && after.length >= 1 && [...before, ...after].every((e) => e.cls === piece.cls && e.lanes === piece.lanes), `${code}: it joins the same road at both ends`);
+      const middle = [(gap[0] + gap[2]) / 2 - ox, (gap[1] + gap[3]) / 2 - oz], within = (r) => { let odd = false; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) if (r[i + 1] > middle[1] !== r[j + 1] > middle[1] && middle[0] < ((r[j] - r[i]) * (middle[1] - r[i + 1])) / (r[j + 1] - r[i + 1]) + r[i]) odd = !odd; return odd; };
+      assert.ok(buildings.filter((b) => within(b.rings[0])).every((b) => b.bridge && b.min > 5), `${code}: only a footbridge over it`);
+      for (const [u, v] of st.columns ?? []) assert.ok(apart([st.x + st.tx * u - st.tz * v, st.z + st.tz * u + st.tx * v], gap) > piece.width / 2 + 1, `${code}: a column of the station at ${u}, ${v}`);
+    }
+  }
+  // The footbridges of the station Jalan Ipoh are as wide as in the map, and the buildings at their ends stand on the ground as before.
+  const { buildings, roads } = tileOf(-4, -4), size = (b) => { const [r] = b.rings; let sum = 0; for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) sum += r[j] * r[i + 1] - r[i] * r[j + 1]; return Math.round(Math.abs(sum) / 2); };
+  assert.deepEqual(buildings.filter((b) => b.bridge).map(size), [186, 453]);
+  const [way] = roads.filter((e) => e.roofed);
+  assert.deepEqual([way.n, ...way.lift].map((v) => +v.toFixed(2)), [3, 5.55, 5.55, 5.55]);
+});

@@ -3,7 +3,7 @@
 The third real car in the game, after the [Kancil](kancil.md) and the [Saga](saga.md): the Proton Wira of 1993, the saloon with four doors, as the 1.6 XLi looked at its launch.
 It is made in code. No model and no picture of others is in it.
 
-**Not on the streets yet**, like the other two: the cars are switched off (`cars` is 0 in `src/core/settings.js`), and the Wira is not in the lists `MIX` and `PARKED` of
+**On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Wira is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
 ## Number plates with a story
