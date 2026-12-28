@@ -554,11 +554,12 @@ Not looked at: the other exits, the halls, the night, and a real phone.
 - **Platforms of Lembah Subang to Putra Heights:** the floor was so bright that the tiles could not be seen. It is darker now.
 - **Around the approved stations** (28 December 2026, "Correct those heights", the owner said): 141 buildings there got their height, too. Menara Etiqa at Masjid Jamek has 84 m now, not 8 m,
   ViiA Residences at Abdullah Hukum its published 150 m, and the block opposite Lot 10 has 8 m, not 39 m. What was measured or changed by hand in `shared/stations.js` stays, also
-  The Exchange TRX: the satellites of 2023 saw a building site there. Only heights changed, no exits, trees or footbridges.
+  The Exchange TRX: the satellites of 2023 saw a building site there. Only heights changed there, no exits. After that, on the word of the owner: the loose footbridges at Masjid Jamek and
+  the trees in front of the stairs of Plaza Rakyat are gone.
 
 Open:
 
-- Masjid Jamek: a footbridge ends in the air beside the stairs. Plaza Rakyat: a tree hides the exit. Both are approved stations, too.
+- Masjid Jamek: the footbridge with the glass roof over Jalan Melaka is not built. The loose pieces that the map had there ended in the air and are gone since 28 December 2026.
 - Longer footbridges end in the air near the stairs at Bangsar, Titiwangsa, Sultan Ismail, Ara Damansara, Kampung Batu and some others.
 - Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
 
