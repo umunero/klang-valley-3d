@@ -3,15 +3,18 @@
 
 import { Pen } from '../../life/carshapes.js';
 import { brt } from './brt.js';
+import { dragon } from './dragon.js';
 import { enviro500 } from './enviro500.js';
 import { feeder } from './feeder.js';
+import { foton } from './foton.js';
 import { gokl } from './gokl.js';
 import { higer } from './higer.js';
 import { lrtfeeder } from './lrtfeeder.js';
 import { scania } from './scania.js';
 import { selangor } from './selangor.js';
+import { sks } from './sks.js';
 
-export const MODELS = { higer, enviro500, scania, feeder, lrtfeeder, brt, gokl, selangor };
+export const MODELS = { higer, foton, dragon, sks, enviro500, scania, feeder, lrtfeeder, brt, gokl, selangor };
 export const MODEL_IDS = Object.keys(MODELS);
 
 // The same as in carshapes.js, for these vehicles.

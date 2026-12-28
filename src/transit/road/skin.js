@@ -190,7 +190,7 @@ export class Skin {
     this.inner = lod ? [] : [...this.base];
     this.laid = [];
     this.floor = grid[0].map((p) => [...p]); // the lower edge
-    Object.assign(this, { x0, x1, low, high, most, own, fore, aft });
+    Object.assign(this, { mat, x0, x1, low, high, most, own, fore, aft });
   }
 
   // Half the width at a height, and where the front and the rear lie in their middle.
@@ -198,12 +198,12 @@ export class Skin {
   nose(y) { return this.x1 - at(this.fore, y); }
   tail(y) { return this.x0 + at(this.aft, y); }
 
-  // Cuts outlines out of the skin and fills them with something else, or with nothing (null).
-  cut(where, rings, mat) {
+  // Cuts outlines out of the skin and fills them with something else, or with nothing (null). behind: what the wall is made of there inside.
+  cut(where, rings, mat, behind = null) {
     const open = !mat || mat.see;
     for (const [plane, parts] of this.parts(where, rings)) {
       this.faces = this.faces.flatMap((f) => through(f, plane, parts, (g) => (mat ? [{ ...g, mat }] : [])));
-      if (open) this.inner = this.inner.flatMap((f) => through(f, plane, parts, () => []));
+      if (open || behind) this.inner = this.inner.flatMap((f) => through(f, plane, parts, (g) => (open ? [] : [{ ...g, mat: behind }])));
     }
     return this;
   }
@@ -268,7 +268,7 @@ export class Skin {
     for (const { mat, pts, ns, uv } of this.laid) { pen.face(mat, pts, ns, uv ?? dust(mat, pts)); fade(pen, mat, pts); }
     if (lining) {
       // Seen through the windows: the same walls from behind, without their colours.
-      const walls = this.inner.filter(({ to }) => Math.abs(to[1]) < 0.75).map((f) => ({ ...f, mat: lining }));
+      const walls = this.inner.filter(({ to }) => Math.abs(to[1]) < 0.75).map((f) => (f.mat === this.mat ? { ...f, mat: lining } : f));
       for (const { mat, pts, ns, cut } of joined(walls, this.base)) put(pen, { mat, pts: pts.map((p, i) => add(p, ns[i], -deep)), ns: ns.map((n) => [-n[0], -n[1], -n[2]]), cut: [...cut].reverse() }, null);
     }
     return this;

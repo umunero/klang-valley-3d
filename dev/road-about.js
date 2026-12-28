@@ -2,9 +2,12 @@
 
 export const ABOUT = {
   higer: { short: 'Rapid KL', name: 'Rapid KL bus', where: 'Higer KLQ6129G, in the colours that Rapid KL uses now.', guess: 'The lower rear is on no photo.' },
+  foton: { short: 'New electric', name: 'New electric bus of Rapid KL', where: 'Foton C12, in service since 2026. Here as the shuttle of the BRT Sunway.', guess: 'The right side, the rear and the inside are on no photo.' },
+  dragon: { short: 'Short electric', name: 'Short electric bus of Rapid KL', where: 'Golden Dragon, only 8.25 m long. Seen on line 450 at Pasar Seni.', guess: 'The right side and the rear are on no photo.' },
+  sks: { short: 'Hired bus', name: 'Hired bus of Rapid KL', where: 'SKS, hired since June 2024. Seen on line 851 at Pasar Seni.', guess: 'The right side and the rear are on no photo.' },
   enviro500: { short: 'Double decker', name: 'Double decker of Rapid KL', where: 'Alexander Dennis Enviro500 in the older cream colours. Seen on line 420 to Menara Maybank.', guess: 'The rear, the roof and the inside are on no photo.' },
   scania: { short: 'Rapid KL, cream', name: 'Older Rapid KL bus', where: 'Scania K-series in cream, red and blue. Seen on line 421 to Taman Dagang.', guess: 'The rear is on no photo.' },
-  feeder: { short: 'MRT feeder', name: 'MRT feeder bus', where: 'Volvo B7RLE. It brings people to the MRT, and the numbers of its lines begin with T.', guess: 'The inside is guessed.' },
+  feeder: { short: 'MRT feeder', name: 'MRT feeder bus', where: 'Volvo B7RLE. It brings people to the MRT, and the numbers of its lines begin with T.', guess: 'The lamps at the rear are partly guessed.' },
   lrtfeeder: { short: 'LRT feeder', name: 'LRT feeder bus', where: 'Volvo B7RLE in pink. It brings people to the LRT. Seen on line 640.', guess: 'The rear and the seats are on no photo.' },
   brt: { short: 'BRT Sunway', name: 'BRT Sunway electric bus', where: 'BYD K9. It has a road of its own between Sunway-Setia Jaya and USJ 7.', guess: 'The rear is on no photo.' },
   gokl: { short: 'GoKL', name: 'GoKL electric bus', where: 'Made by SKS. Free rides in the city of Kuala Lumpur. Seen on the pink line, number 06.', guess: 'The rear half of the left side is guessed.' },

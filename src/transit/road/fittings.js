@@ -60,7 +60,7 @@ export function hatched(skin, a0, a1, b0, b1, stripes = 4) {
 // Doors with two leaves: black frames, tall panes, a sill. doors: [{ from, to, leaves: [[rear end, front end] of the glass, ...] }], x ahead. low, high: of the opening, glass: [lower, upper edge].
 export function doors(skin, where, list, { low = 0.3, high = 2.62, glass = [0.84, 2.47], pane = null, frame = dark(), sill = METAL } = {}) {
   for (const { from, to, leaves } of list) {
-    skin.cut(where, rect(from, to, low, high), frame);
+    skin.cut(where, rect(from, to, low, high), frame, inside(0x23262a));
     if (pane) skin.cut(where, leaves.map(([a, b]) => rect(a, b, ...glass, 0.04, 2)), pane);
     if (skin.lod === 2) continue;
     leaves.slice(1).forEach(([a], i) => line(skin, where, [[(a + leaves[i][1]) / 2, low], [(a + leaves[i][1]) / 2, high - 0.02]], 0.03));
@@ -112,8 +112,8 @@ export const busCap = (color = 0xb4babd) => {
 
 // All wheels of a vehicle in their dark wells. axles: [[x, does it steer, twin tyres], ...], wide: half the width of the vehicle where the tyres end, half: of its skin there.
 // up: how far the opening lies above the tyre, low: the lower edge of the vehicle. A well is larger than the opening and begins right behind the skin, if that is given: otherwise
-// one looks into the vehicle between the two.
-export function wheels(pen, lod, { axles, r, tyre = 0.28, wide, half = wide + 0.035, cap = busCap(), up = 0.09, sides = 18, low = 0.3, skin = null }) {
+// one looks into the vehicle between the two. deep: how far it goes into the vehicle, cover: what the box over it inside is made of.
+export function wheels(pen, lod, { axles, r, tyre = 0.28, wide, half = wide + 0.035, cap = busCap(), up = 0.09, sides = 18, low = 0.3, skin = null, deep = 0.62, cover = inside(0x565a5d) }) {
   for (const [x, steers, twin] of axles) {
     for (const s of [-1, 1]) {
       // Further away the arches are only painted on the skin, and the wheels stand out a little.
@@ -123,9 +123,11 @@ export function wheels(pen, lod, { axles, r, tyre = 0.28, wide, half = wide + 0.
       if (lod) continue;
       if (twin) wheel(pen, 1, x, s * (wide - tyre * 1.62), r, tyre, s, false);
       const n = 8, ra = (r + up + 0.035) / Math.cos(Math.PI / n / 2), rim = [[ra, low - r], ...Array.from({ length: n + 1 }, (_, i) => [Math.cos((i / n) * Math.PI) * ra, Math.sin((i / n) * Math.PI) * ra]), [-ra, low - r]];
-      const deep = rim.map(([a, b]) => [x + a, r + b, s * (wide - 0.62)]), mouth = rim.map(([a, b]) => { const on = skin?.spot(s > 0 ? 'right' : 'left', x + a, r + b); return on ? on.p.map((v, k) => v - on.n[k] * 0.006) : [x + a, r + b, s * wide]; });
-      for (let i = 1; i < rim.length; i++) pen.look(WELL, [deep[i - 1], deep[i], mouth[i], mouth[i - 1]], [-rim[i - 1][0] - rim[i][0], i > 1 && i < rim.length - 1 ? -rim[i - 1][1] - rim[i][1] : 0, 0]);
-      pen.look(WELL, deep, [0, 0, s]);
+      const back = rim.map(([a, b]) => [x + a, r + b, s * (wide - deep)]), mouth = rim.map(([a, b]) => { const on = skin?.spot(s > 0 ? 'right' : 'left', x + a, r + b); return on ? on.p.map((v, k) => v - on.n[k] * 0.006) : [x + a, r + b, s * wide]; });
+      for (let i = 1; i < rim.length; i++) pen.look(WELL, [back[i - 1], back[i], mouth[i], mouth[i - 1]], [-rim[i - 1][0] - rim[i][0], i > 1 && i < rim.length - 1 ? -rim[i - 1][1] - rim[i][1] : 0, 0]);
+      pen.look(WELL, back, [0, 0, s]);
+      // From inside one sees a box over it.
+      if (cover && skin) pen.box(cover, x - ra - 0.02, x + ra + 0.02, low, r + ra + 0.02, ...(s > 0 ? [wide - deep - 0.02, half - 0.04] : [0.04 - half, deep + 0.02 - wide]), s > 0 ? 'xXYz' : 'xXYZ');
     }
   }
 }
@@ -169,48 +171,89 @@ export function mirror(pen, points, [high, wide, deep] = [0.19, 0.1, 0.06], mat 
 // ---------- the inside ----------
 
 const SEAT_BLUE = 0x2f4a7a;
+// By day the lamps in a bus are on as well: walls and ceiling get a little light of their own.
+const wall = (hex, glow = 0.1) => ({ ...inside(hex), glow });
 
-// A seat for one or two, as in buses. face: 1 looks ahead, -1 back.
-export function bench(pen, x, floor, z, { wide = 0.86, face = 1, color = SEAT_BLUE, back = 0x24262a, high = 0.62 } = {}) {
-  const n = wide > 0.6 ? 2 : 1, w = wide / n, mat = inside(color), shell = inside(back);
-  const flip = (x0, x1) => (face > 0 ? [x + x0, x + x1] : [x - x1, x - x0]);
+// A seat for one or two, as in buses: cloth in front, a plastic shell behind, a black grip on top to hold on to. face: 1 looks ahead, -1 back.
+export function bench(pen, x, floor, z, { wide = 0.86, face = 1, color = SEAT_BLUE, back = 0x4a4f54, high = 0.62, grip = true } = {}) {
+  const n = wide > 0.6 ? 2 : 1, w = wide / n, cloth = inside(color), shell = inside(back), black = inside(0x15171a), on = (d) => x + face * d, y = floor + 0.46 + high;
   for (let i = 0; i < n; i++) {
-    const c = z - wide / 2 + w * (i + 0.5), h = w / 2 - 0.015;
-    pen.box(mat, ...flip(0, 0.42), floor + 0.39, floor + 0.46, c - h, c + h, 'xXYzZ');
-    const foot = [x + face * 0.03, floor + 0.44], top = [x - face * 0.1, floor + 0.46 + high], t = face * 0.035;
-    const ring = ([a, b], half) => [[a - t, b, c - half], [a + t, b, c - half], [a + t, b, c + half], [a - t, b, c + half]];
-    pen.skin(mat, [ring(foot, h), ring([x - face * 0.075, floor + 0.46 + high * 0.75], h), ring(top, h * 0.7)]);
+    const c = z - wide / 2 + w * (i + 0.5), h = w / 2 - 0.015, [x0, x1] = [on(0), on(0.42)].sort((a, b) => a - b);
+    pen.box(cloth, x0, x1, floor + 0.39, floor + 0.46, c - h, c + h, face > 0 ? 'XYzZ' : 'xYzZ');
+    // From the seat up: [place, height, half the width]. The back leans, and gets narrower at the top.
+    const rows = [[0.03, floor + 0.44, h], [-0.075, floor + 0.46 + high * 0.75, h], [-0.1, y, h * 0.7]], at = ([p, q, r], side, t) => [on(p + t), q, c + side * r];
+    for (const [t, mat] of [[0.035, cloth], [-0.035, shell]]) {
+      const way = Math.sign(t) * face;
+      for (let k = 1; k < 3; k++) pen.look(mat, [at(rows[k - 1], -1, t), at(rows[k - 1], 1, t), at(rows[k], 1, t), at(rows[k], -1, t)], [way, 0, 0]);
+      if (grip) for (const [p, q] of [[[-0.62, 0], [-0.4, 0.1]], [[-0.4, 0.1], [0.4, 0.1]], [[0.4, 0.1], [0.62, 0]]]) {
+        const up = (v, o) => [on(-0.1 - v[1] * 0.2 + t * 0.4), y - 0.01 + v[1] + o, c + v[0] * h];
+        pen.look(black, [up(p, -0.016), up(q, -0.016), up(q, 0.016), up(p, 0.016)], [way, 0, 0]);
+      }
+    }
+    for (const side of [-1, 1]) for (let k = 1; k < 3; k++) pen.look(shell, [at(rows[k - 1], side, -0.035), at(rows[k - 1], side, 0.035), at(rows[k], side, 0.035), at(rows[k], side, -0.035)], [0, 0, side]);
+    pen.look(shell, [at(rows[2], -1, -0.035), at(rows[2], 1, -0.035), at(rows[2], 1, 0.035), at(rows[2], -1, 0.035)], [0, 1, 0]);
   }
-  pen.box(shell, ...flip(0.05, 0.36), floor, floor + 0.39, z - 0.04, z + 0.04, 'xXzZ');
+  const [x0, x1] = [on(0.05), on(0.36)].sort((a, b) => a - b);
+  pen.box(black, x0, x1, floor, floor + 0.39, z - 0.04, z + 0.04, 'xXzZ');
+}
+
+// A grip that hangs from a rail: a strap and a triangle with round corners. It looks to both sides of the vehicle.
+function strap(pen, x, y, z, mat) {
+  pen.box(mat, x - 0.014, x + 0.014, y - 0.13, y, z - 0.003, z + 0.003, 'zZ');
+  const ring = [[-0.02, -0.12], [0.02, -0.12], [0.075, -0.235], [0.055, -0.255], [-0.055, -0.255], [-0.075, -0.235]], hole = [[-0.012, -0.142], [0.012, -0.142], [0.054, -0.23], [0.045, -0.237], [-0.045, -0.237], [-0.054, -0.23]];
+  for (const s of [-1, 1]) for (const [a, b] of [[1, 2], [3, 4], [5, 0]]) pen.look(mat, [ring[a], ring[b], hole[b], hole[a]].map(([u, v]) => [x + u, y + v, z + s * 0.006]), [0, 0, s]);
 }
 
 // The room behind the windows: floor, ceiling with two rows of lamps, seats, poles with rails, the driver on the right.
 //   from, to: its ends. half: half its width. floor, ceiling: heights. seats: [[x, side, how high its step is, look], ...], side -1 left, 1 right, 0 across.
-//   poles: [[x, z], ...], rails: z of the rails under the ceiling
-export function room(pen, { from, to, half, floor, ceiling, seats = [], poles = [], rails = [0.42], rail = 0xc9a227, tone = 0xc3c5c2, ground = 0x4c5054, seatColor = SEAT_BLUE, steps = [], straps = 0 }) {
-  const z = half - 0.06, pole = inside(rail);
+//   poles: [[x, z], ...], rails: z of the rails under the ceiling, straps: how many grips hang from each. stops: so many poles have a yellow box with the button to stop.
+//   panel: how high the panel over the windscreen is
+export function room(pen, { from, to, half, floor, ceiling, seats = [], poles = [], rails = [0.42], rail = 0xc9a227, tone = 0xc9ccca, ground = 0x4c5054, seatColor = SEAT_BLUE, steps = [], straps = 0, stops = 3, slope = 0.08, panel = 0.26 }) {
+  const z = half - 0.06, pole = inside(rail), high = wall(tone), edge = z - 0.42;
   pen.box(inside(ground), from, to, floor - 0.02, floor, -z, z, 'Y');
-  pen.box(inside(tone), from, to, ceiling, ceiling + 0.02, -z, z, 'y');
-  for (const s of [-1, 1]) pen.box({ hex: 0xe6e8e4, kind: K.lamp }, from + 0.4, to - 0.9, ceiling - 0.02, ceiling, s * 0.55 - 0.07, s * 0.55 + 0.07, 'y');
+  pen.box(high, from, to, ceiling, ceiling + 0.02, -edge, edge, 'y');
+  // Beside the lamps the ceiling comes down a little to the walls.
+  for (const s of [-1, 1]) {
+    pen.look(high, [[from, ceiling, s * edge], [to, ceiling, s * edge], [to, ceiling - slope, s * z], [from, ceiling - slope, s * z]], [0, -1, -s * 0.1]);
+    pen.box({ hex: 0xe6e8e4, kind: K.lamp, glow: 0.3 }, from + 0.4, to - 0.9, ceiling - 0.02, ceiling, s * (edge - 0.09) - 0.06, s * (edge - 0.09) + 0.06, 'y');
+  }
+  // Over the windscreen a panel with a screen, and the board that says that the bus is going to stop.
+  if (panel) {
+    const x = to - 0.06, screen = (y0, y1, half, mat, off) => pen.look(mat, [[x - off, y0, -half], [x - off, y0, half], [x - off, y1, half], [x - off, y1, -half]], [-1, 0, 0]);
+    pen.box(high, x, to, ceiling - panel, ceiling, -z, z, 'xy');
+    screen(ceiling - 0.17, ceiling - 0.015, 0.15, inside(0x17191b), 0.006);
+    screen(ceiling - 0.16, ceiling - 0.025, 0.135, light(0x6d8f8a, 0.3), 0.012);
+    screen(ceiling - 0.225, ceiling - 0.185, 0.11, inside(0x17191b), 0.006);
+  }
   for (const [x0, x1, y] of steps) pen.box(inside(ground), x0, x1, floor, y, -z, z, 'xXY');
   for (const [x, side, up = 0, look = {}] of seats) bench(pen, x, floor + up, side * (z - 0.45), { color: seatColor, ...look });
-  for (const [x, at] of poles) pen.tube(pole, [x, floor, at], [x, ceiling, at], 0.017, 0.017, 5, false);
+  poles.forEach(([x, at], i) => {
+    pen.tube(pole, [x, floor, at], [x, ceiling, at], 0.017, 0.017, 5, false);
+    if (i < stops) pen.box(inside(0xe0b21a), x - 0.035, x + 0.035, floor + 1.12, floor + 1.3, at - 0.03, at + 0.03, 'xXzZ');
+  });
   for (const s of [-1, 1]) for (const at of rails) pen.tube(pole, [from + 0.6, ceiling - 0.32, s * at], [to - 1.6, ceiling - 0.32, s * at], 0.015, 0.015, 4, false);
+  const grey = inside(0x74787a);
   for (let i = 0; i < straps; i++) {
     const x = from + 1 + (i / Math.max(1, straps - 1)) * (to - from - 3.2);
-    for (const s of [-1, 1]) for (const at of rails) pen.box(inside(0x8b8f90), x - 0.05, x + 0.05, ceiling - 0.56, ceiling - 0.33, s * at - 0.006, s * at + 0.006, 'zZ');
+    for (const s of [-1, 1]) for (const at of rails) strap(pen, x, ceiling - 0.32, s * at, grey);
   }
 }
 
-// The place of the driver, on the right. x: the seat. z: its middle. floor: what the seat stands on.
-export function cockpit(pen, { x, z, floor, front, half, dash = floor + 0.92, wheelAt = 0.5, tilt = 0.95, tone = 0x2c2f33, partition = true, person = true }) {
-  pen.box(matt(tone), front - 0.62, front, floor, dash, -half + 0.1, half - 0.06, 'xY');
+// The place of the driver, on the right; beside it one gets in. x: the seat. z: its middle. floor: what the seat stands on. back: the wall behind it, signs: with the yellow and the red board
+// that warn of the camera and show where the first aid is.
+export function cockpit(pen, { x, z, floor, front, half, dash = floor + 0.92, wheelAt = 0.5, tilt = 0.95, tone = 0x2c2f33, partition = true, person = true, back = matt(tone), signs = false }) {
+  const aside = z - 0.52;
+  pen.box(matt(tone), front - 0.62, front, floor - 0.1, dash, aside, half - 0.06, 'xYz');
+  pen.box(matt(tone), front - 0.2, front, floor - 0.1, dash, -half + 0.1, aside, 'xY');
   pen.box(matt(0x1b1d20), front - 0.7, front - 0.3, dash - 0.14, dash + 0.1, z - 0.36, z + 0.36, 'xYzZ');
   seat(pen, x, floor + 0.28, floor + 1.02, z, 0.5);
   const hub = [x + wheelAt, floor + 0.86, z];
   steeringWheel(pen, hub, 0.23, tilt);
   if (person) driver(pen, x + 0.02, floor + 0.57, floor + 1.36, z, hub, 0.23);
-  if (partition) pen.box(matt(tone), x - 0.42, x - 0.38, floor, floor + 1.35, z - 0.52, half - 0.06, 'xXYz');
+  if (!partition) return;
+  const high = floor + (signs ? 1.95 : 1.35), at = x - 0.43;
+  pen.box(back, at, at + 0.04, floor - 0.1, high, aside, half - 0.06, 'xXYz');
+  if (signs) for (const [y0, y1, mat] of [[high - 0.5, high - 0.2, inside(0xe8bd14)], [high - 0.69, high - 0.53, inside(0xc9201c)]]) pen.box(mat, at - 0.006, at, y0, y1, z - 0.2, z + 0.16, 'x');
 }
 
 // The inside of a van or a taxi. floor: its height. dash: [x of its rear edge, height]. rows: [[x of the seat, [[z of its middle, how wide], ...]], ...]. rest: how high the backs of the seats are.

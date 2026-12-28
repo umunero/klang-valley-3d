@@ -4,8 +4,7 @@
 
 import { K } from '../../life/carshapes.js';
 import {
-  AMBER, HEAD, LEFT, METAL, RAPID, RED_LED, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, cockpit, dark, doorBars, doors, hatched, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted,
-  wheelchair, wheels, wiper,
+  AMBER, HEAD, LEFT, METAL, RAPID, RED_LED, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted, wheelchair, wheels, wiper,
 } from './fittings.js';
 import { Skin, rect, round, whole } from './skin.js';
 
@@ -163,7 +162,7 @@ function bus(pen, lod) {
     line(skin, 'rear', [[-0.92, 0.95], [-0.92, 2.15], [0.92, 2.15], [0.92, 0.95], [-0.92, 0.95]], 0.012, GAP);
     for (let i = 0; i < 5; i++) skin.lay('rear', rect(-0.55, 0.55, 1.15 + i * 0.09, 1.19 + i * 0.09), GAP);
   }
-  skin.draw(pen, { lining: near ? matt(0x8f9495) : null });
+  skin.draw(pen, { lining: near ? inside(0xd8e0e1) : null });
 
   pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.33, z * 0.99]), [0, -1, 0]);
   wheels(pen, lod, { skin, axles: [[FRONT, true, false], [DRIVE, false, true], [TAG, false, false]], r: R, tyre: 0.28, wide: 1.24, up: 0.13, low: 0.32, sides: 18 });
@@ -189,7 +188,7 @@ function bus(pen, lod) {
   // Upstairs: rows of two on each side, up to the windscreen.
   const rows = [];
   for (let i = 0; i < 11; i++) for (const s of [-1, 1]) if (!(s > 0 && (i === 1 || i === 2))) rows.push([4.85 - i * 0.95, s, 0]);
-  room(pen, { from: -5.72, to: 5.62, half: 1.23, floor: 2.42, ceiling: 4.04, seats: rows, poles: [[2.3, 0.3], [-0.6, -0.3], [-3.5, 0.3]], seatColor: 0x2f3f66, rails: [] });
+  room(pen, { from: -5.72, to: 5.62, half: 1.23, floor: 2.42, ceiling: 4.04, seats: rows, poles: [[2.3, 0.3], [-0.6, -0.3], [-3.5, 0.3]], seatColor: 0x2f3f66, rails: [], panel: 0 });
   // The staircase behind its black pane, and the front rail upstairs.
   pen.box(matt(0x3a3d40), 1.9, 4.1, 0.36, 1.5, 0.45, 1.15, 'xXYz');
   pen.tube(METAL, [5.6, 3.22, -1.08], [5.6, 3.22, 1.08], 0.018, 0.018, 4, false);

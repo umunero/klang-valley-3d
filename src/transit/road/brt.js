@@ -4,7 +4,7 @@
 
 import { K } from '../../life/carshapes.js';
 import {
-  HEAD, LEFT, METAL, RIGHT, STOP, TAIL, arch, cockpit, dark, doors, lamp, line, matt, mirror, paint, plate, rapidKL, room, tinted, wheelchair, wheels, wiper,
+  HEAD, LEFT, METAL, RIGHT, STOP, TAIL, arch, cockpit, dark, doors, inside as lit, lamp, line, matt, mirror, paint, plate, rapidKL, room, tinted, wheelchair, wheels, wiper,
 } from './fittings.js';
 import { word } from './letters.js';
 import { Skin, both, rect, round, whole } from './skin.js';
@@ -88,7 +88,7 @@ function bus(pen, lod) {
   front(skin, lod);
   sides(skin, lod);
   rear(skin, lod);
-  skin.draw(pen, { lining: near ? matt(0xb4b8b8) : null });
+  skin.draw(pen, { lining: near ? lit(0xf4f6f6) : null });
 
   roof(pen, lod);
   pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.34, z * 0.99]), [0, -1, 0]);

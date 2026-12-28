@@ -4,7 +4,7 @@
 // Guessed, because no photo shows it: all of the rear (plain, like on other buses), the top of the roof cover, the seats, and the far end of the route's name on the display.
 
 import {
-  AMBER, HEAD, LEFT, METAL, RED_LED, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, busCap, cockpit, dark, doorBars, doors, hatched, lamp, line, matt, mirror, paint, plate, room, route, tinted, wheels, wiper,
+  AMBER, HEAD, LEFT, METAL, RED_LED, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, busCap, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, room, route, tinted, wheels, wiper,
 } from './fittings.js';
 import { word, wordWidth } from './letters.js';
 import { Skin, rect, round, whole } from './skin.js';
@@ -151,7 +151,7 @@ function bus(pen, lod) {
     // Small lamps at the upper corners.
     for (const s of [-1, 1]) skin.lay('front', round(s * 1.02, 2.955, 0.028, 8), METAL, { out: 0.012 });
   }
-  skin.draw(pen, { lining: near ? matt(0x8f9495) : null });
+  skin.draw(pen, { lining: near ? inside(0xd8e0e1) : null });
 
   roofUnit(pen, lod);
   pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.3, z * 0.99]), [0, -1, 0]);

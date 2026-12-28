@@ -21,7 +21,7 @@ function look(id, lod) {
   return kept.get(key);
 }
 // How many triangles a vehicle may have, near, middle and far. A long one has more windows and seats than a short one.
-const most = ({ length, height }) => (height > 3.8 ? [12500, 2600, 800] : length > 7 ? [10000, 2000, 700] : [8000, 1800, 550]);
+const most = ({ length, height }) => (height > 3.8 ? [13000, 2600, 800] : length > 7 ? [10500, 2000, 700] : [8000, 1800, 550]);
 const reach = (points, k) => points.reduce(([a, b], { at }) => [Math.min(a, at[k]), Math.max(b, at[k])], [Infinity, -Infinity]);
 
 for (const [id, model] of Object.entries(MODELS)) {

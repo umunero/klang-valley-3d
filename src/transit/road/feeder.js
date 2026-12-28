@@ -1,11 +1,11 @@
 // The MRT feeder bus of Rapid KL (routes T...): Volvo B7RLE with a body by Gemilang, 12 m, one deck, two doors on the left. Measured on photos: the whole left side with the front corner,
 // the front with the right side (two buses), straight fronts of others, the rear with the left side, the left side close up, and one seen from above (roof). Wheelbase (6.13 m) and
 // overhangs are worked out from the photos with a wheel radius of 0.48 m, no source gives them.
-// Guessed, because no photo shows it: the inside behind the windows, the underside, the lamps on the rear corners (which one is the indicator). The logo of the MRT is left out: only the letters.
+// The colours inside are from a photo too. Guessed, because no photo shows it: the underside, the lamps on the rear corners (which one is the indicator). The logo of the MRT is left out: only the letters.
 
 import { K } from '../../life/carshapes.js';
 import {
-  HEAD, LEFT, METAL, RAPID, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, cockpit, dark, doorBars, doors, hatched, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted, wheelchair, wheels, wiper,
+  HEAD, LEFT, METAL, RAPID, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted, wheelchair, wheels, wiper,
 } from './fittings.js';
 import { word, wordWidth } from './letters.js';
 import { Skin, both, rect, round, whole } from './skin.js';
@@ -199,7 +199,7 @@ function bus(pen, lod) {
       skin.lay('top', rect(-5.55, -1.0, s * 0.89 - 0.02, s * 0.89 + 0.02), BLUE);
     }
   }
-  skin.draw(pen, { lining: near ? matt(0x9a9d98) : null });
+  skin.draw(pen, { lining: near ? inside(0xeee4c8) : null });
 
   roof(pen, lod);
   pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.36, z * 0.99]), [0, -1, 0]);
@@ -218,8 +218,8 @@ function bus(pen, lod) {
   // Inside: low in front, higher behind the second door.
   const seats = [[2.4, 1, 0], [2.4, -1, 0], [-5.1, 1, 0.42], [-5.1, -1, 0.42]];
   for (const x of [-1.8, -3.5]) for (const s of [-1, 1]) seats.push([x, s, 0.42]);
-  room(pen, { from: -5.85, to: 5.45, half: HALF, floor: 0.38, ceiling: 2.74, seats, steps: [[-5.85, -0.75, 0.8]], poles: [[4.05, -0.5], [2.85, -0.5], [1.05, -0.6], [1.05, 0.45], [-0.8, -0.5], [-0.8, 0.5], [-3.2, 0.34]], straps: 7, rail: 0xd8b52a, seatColor: 0x2b3550 });
-  cockpit(pen, { x: 4.85, z: 0.62, floor: 0.52, front: 5.82, half: 1.18, tone: 0xb9b9a6 });
+  room(pen, { from: -5.85, to: 5.45, half: HALF, floor: 0.38, ceiling: 2.74, seats, steps: [[-5.85, -0.75, 0.8]], poles: [[4.05, -0.5], [2.85, -0.5], [1.05, -0.6], [1.05, 0.45], [-0.8, -0.5], [-0.8, 0.5], [-3.2, 0.34]], straps: 7, rail: 0xc2c7ca, tone: 0xd9cfb2, ground: 0x4a4f55, seatColor: 0x2c4f86 });
+  cockpit(pen, { x: 4.85, z: 0.62, floor: 0.52, front: 5.82, half: 1.18, tone: 0xb8ae92, signs: true });
 }
 
 // On the roof: a long green cover along each edge, between them in front the white cooling with three fans and slots.
