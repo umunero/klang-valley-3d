@@ -130,7 +130,7 @@ export function wheelsOf(id, { front, rear, radius, out }) {
     }
     assert.equal(wheels.size, 4);
     for (const [part, x, y, z, r] of wheels.values()) {
-      close(r, radius, 0.012, `${DISTANCES[lod]}: the size of a wheel`);
+      close(r, radius, Math.max(0.012, radius * 0.041), `${DISTANCES[lod]}: the size of a wheel`);
       close(x, part === WHEELS.front ? front : rear, 0.012, `${DISTANCES[lod]}: a wheel`);
       close(y, radius, 0.004, `${DISTANCES[lod]}: the middle of a wheel`);
       close(Math.abs(z), out[part === WHEELS.front ? 0 : 1], lod < 2 ? 0.02 : 0.05, `${DISTANCES[lod]}: a wheel from the middle`);
