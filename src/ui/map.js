@@ -4,6 +4,7 @@
 import './map.css';
 import { doorName } from '../../shared/doors.js';
 import { LANDMARKS } from '../../shared/landmarks.js';
+import { canPoint } from './camera.js';
 import { badge, el, setText, show, tap } from './dom.js';
 import { Combo, distance, farText } from './finder.js';
 import { icon } from './icons.js';
@@ -788,6 +789,7 @@ export class MapScreen {
     const actions = el('div.kv-trip-actions',
       button('button.kv-btn.kv-btn--main', {}, () => this.routeTo(this.value(group)), 'Route to here'),
       this.playing && this.game.go && button('button.kv-btn', {}, () => this.goThere({ station: group.ids[0] }), 'Go there now'),
+      canPoint() && button('button.kv-btn', {}, () => this.ui.open('camera', { ids: group.ids, name: group.name }), icon('camera', 20), 'Lead me there with the camera'),
       button('button.kv-btn.kv-btn--quiet', {}, () => {
         this.from = this.value(group);
         this.fromBox.set(this.from);
