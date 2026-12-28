@@ -171,6 +171,7 @@ export class Traffic {
         ['Where', 'A jam begins where a list says so, and grows along the road. Where no list names a place, it is a guess.'],
         ['The colours', `Slow: a drive takes ${STEPS[0]} times as long as on an empty road, or more. Jam: from ${STEPS[1]}. Bad jam: from ${STEPS[2]}.`],
         ['The dots', 'They show where traffic flows and where it crawls. They are not single cars.'],
+        ...(this.map.playing && this.map.game.quality?.jam ? [['In the city', 'Go to one of these roads: cars stand and crawl there as the map shows it for that time.']] : []),
       ]));
   }
 

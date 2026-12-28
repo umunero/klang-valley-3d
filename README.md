@@ -28,11 +28,12 @@ and its own look of stations. KTM is not included.
 ![In the train](docs/pictures/ride.jpg)
 
 **Walk around freely.** The whole Klang Valley is there in real size, with day and night: 798,000 buildings and 42,000 km of roads and
-paths from OpenStreetMap. Go into a station and take the next train. There are no other people and no cars, so that it runs well on
-weak devices too.
+paths from OpenStreetMap. Go into a station and take the next train. There are no other people, and cars only on the roads that are
+known for jams, so that it runs well on weak devices too.
 
 **See where the roads are jammed.** The map has a tab "Traffic". It lets a working day pass on 22 roads that are known for jams: a simulation, not live. It also shows roads that the
-police and others name for accidents. What is real in it and what is a guess: [docs/roads.md](docs/roads.md).
+police and others name for accidents. In the city cars stand and crawl on the same 22 roads at the same times, and the trains pass above them. What is real in it and what is a
+guess: [docs/roads.md](docs/roads.md).
 
 **See real places.** Some stations and the streets in front of them are built after photos, among them Bukit Bintang, KLCC, KL Sentral,
 Pasar Seni, Masjid Jamek, Merdeka and Maluri. The others have the typical look of their line.
@@ -118,10 +119,10 @@ code. Some shapes may come from Blender, see [models](models/README.md), but nob
 | --- | --- |
 | [src/world](src/world) | streets, houses, trees, light, the picture |
 | [src/transit](src/transit) | trains, stations, timetable, route planner, guide, lesson, fares |
-| [src/life](src/life) | the player; other people and cars, which are switched off in [settings.js](src/core/settings.js) |
+| [src/life](src/life) | the player, the cars in the jams; other people and other cars, which are switched off in [settings.js](src/core/settings.js) |
 | [src/landmarks](src/landmarks) | famous buildings, with a [guide](src/landmarks/README.md) to add more |
 | [src/stations](src/stations) | stations with a look of their own and the streets around them, with a [guide](src/stations/README.md) to add more |
-| [src/roads](src/roads) | the tab "Traffic" of the map: roads with jams and accidents, and the simulated day |
+| [src/roads](src/roads) | the tab "Traffic" of the map: roads with jams and accidents, and the simulated day; the lanes for the cars in the jams |
 | [src/ui](src/ui) | screens |
 | [src/workshop](src/workshop) | helpers in the background that make shapes and pictures while the city is loading |
 | [src/core](src/core) | keys and fingers, sound, quality levels, what keeps the pictures even |

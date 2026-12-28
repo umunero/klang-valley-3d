@@ -38,7 +38,7 @@ export const workSteps = WORK.length - 1;
 export function lighten(quality, step) {
   const w = WORK[step];
   return {
-    cars: Math.round(quality.cars * w.crowd), people: Math.round(quality.people * w.crowd), shade: w.shade,
+    cars: Math.round(quality.cars * w.crowd), jam: Math.round(quality.jam * w.crowd), people: Math.round(quality.people * w.crowd), shade: w.shade,
     near: quality.near * (0.5 + w.reach / 2), mid: quality.mid * w.reach, far: quality.far * w.reach, lines: w.reach,
   };
 }

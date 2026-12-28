@@ -20,6 +20,7 @@ const BRIDGES = [
   [-5625.5, 19316.4], // Putra Permai
 ];
 const HEIGHT = 3.9; // metres from the bottom of such a bridge to the top of its roof
+const DECK = 5.4; // metres from the street to its bottom
 
 // Where the map was built, footbridges were cut where they ran through a station or its stairs. What was left hanging in the air right at the
 // stairs was looked for on 27 December 2026. Each is the first point of a footbridge or of steps.
@@ -180,6 +181,24 @@ export const LANDINGS = ENDS.flatMap(({ at: [x, z], steps, to, from = to ?? [x, 
   const [fx, fz] = steps, l = Math.hypot(fx - from[0], fz - from[1]), q = 8 / l;
   return [[(from[0] + fx) / 2, (from[1] + fz) / 2, fx + (fx - from[0]) * q, fz + (fz - from[1]) * q, 5]];
 });
+// Pieces of a street that run on the ground below a station. OpenStreetMap calls them a tunnel, so the map leaves them out, 28 December 2026: from the end of
+// one street to the start of the next one, [x, z, x, z].
+const GAPS = [
+  [-3551.2, -4222.1, -3540.9, -4091.4], [-3557.9, -4082.9, -3569.3, -4220.8], // Kentonmen: both sides of Jalan Ipoh
+  [-3392.3, -3551.2, -3386.6, -3538.9], [-3428, -3521.4, -3433.8, -3534.3], // Jalan Ipoh: the same road below the two footbridges of the station
+];
+// Where such a street runs below a raised station, its columns stand in one row between the two sides of the road, in line with those of the track, by the code
+// of the station: metres from its middle. The data script did not know that road and had put them on it.
+const AMID = { PY14: 0.34 };
+export const amid = ({ codes }) => Object.values(codes).map((c) => AMID[c]).find((v) => v !== undefined);
+// The two footbridges of the station Jalan Ipoh over that road. The map has each as one house together with the building at its end, so a house stood across the
+// street. What lies from one corner of it to another one, in the order of the map, becomes a covered footbridge: [x, z, x, z].
+const SPANS = [
+  [-3378.1, -3544.9, -3381.5, -3553.5], // in the east
+  [-3471.3, -3575.1, -3469.6, -3571.3], // in the west, and along the road to the north
+];
+// Between the two the way on foot leads over the tracks, as high as they are: its first point, and which of its points stay. In the map it lay on the street.
+const LEVEL = { at: [-3477, -3570.2], from: 9, to: 12 };
 // Columns that held what is gone.
 const BARE = [
   [-4056.5, -5276.3], [-4082.3, -5306.7], [-4069.9, -5295.9], // Kampung Batu
@@ -194,8 +213,10 @@ const lengthOf = (p) => {
   return sum;
 };
 
+const nearTo = ({ ox, oz }) => ([x, z]) => x > ox - 200 && x < ox + 1200 && z > oz - 200 && z < oz + 1200;
+
 function mendBridges(tile) {
-  const { ox, oz } = tile, near = ([x, z]) => x > ox - 200 && x < ox + 1200 && z > oz - 200 && z < oz + 1200;
+  const { ox, oz } = tile, near = nearTo(tile);
   const scraps = SCRAPS.filter(near), feet = FEET.filter(near), holes = HOLES.filter(near);
   if (!scraps.length && !feet.length && !holes.length) return;
   tile.roads = tile.roads.filter((e) => {
@@ -238,10 +259,39 @@ function mendEnds(tile) {
   tile.columns = list;
 }
 
+function mendStreets(tile) {
+  const { ox, oz } = tile, is = (e, i, x, z) => e.cls <= ROAD.service && Math.hypot(e.pts[i * 2] + ox - x, e.pts[i * 2 + 1] + oz - z) < 0.3;
+  for (const [x0, z0, x1, z1] of GAPS.filter(nearTo(tile))) {
+    const from = tile.roads.find((e) => is(e, e.n - 1, x0, z0)), to = from && tile.roads.find((e) => is(e, 0, x1, z1));
+    if (!to) continue;
+    const { cls, flags, name, width, lanes } = from;
+    tile.roads.push({ cls, flags, name, width, lanes, a: from.b, b: to.a, ta: from.tb, tb: to.ta, n: 2, pts: Float32Array.of(...from.pts.slice(-2), ...to.pts.slice(0, 2)), lift: null });
+  }
+}
+
+function mendSpans(tile) {
+  const { ox, oz } = tile, near = nearTo(tile), is = (p, i, x, z) => Math.hypot(p[i * 2] + ox - x, p[i * 2 + 1] + oz - z) < 0.2;
+  for (const [x0, z0, x1, z1] of SPANS.filter(near)) {
+    for (const b of tile.buildings) {
+      const [r] = b.rings, n = r.length / 2, corner = (x, z) => { let i = n - 1; while (i >= 0 && !is(r, i, x, z)) i--; return i; };
+      const i = corner(x0, z0), k = corner(x1, z1);
+      if (i < 0 || k < 0) continue;
+      const part = (from, to) => Float32Array.from({ length: (((to - from + n) % n) + 1) * 2 }, (_, q) => r[(from * 2 + q) % r.length]);
+      tile.buildings.push({ ...b, style: STYLE.canopy, bridge: true, pitched: false, min: DECK, h: DECK + HEIGHT, rings: [part(i, k)] });
+      b.rings = [part(k, i)];
+      break;
+    }
+  }
+  const { at, from, to } = LEVEL, way = near(at) && tile.roads.find((e) => e.lift && e.cls >= ROAD.plaza && is(e.pts, 0, ...at));
+  if (way) Object.assign(way, { n: to - from, pts: way.pts.slice(from * 2, to * 2), lift: new Float32Array(to - from).fill(DECK + 0.15), roofed: true, a: -1, b: -1, ta: 0, tb: 0 });
+}
+
 export function mendLinks(tile) {
   mendBridges(tile);
   mendEnds(tile);
-  const near = ([x, z]) => x > tile.ox - 200 && x < tile.ox + 1200 && z > tile.oz - 200 && z < tile.oz + 1200, own = OWN.filter(near), bridges = BRIDGES.filter(near);
+  mendStreets(tile);
+  mendSpans(tile);
+  const near = nearTo(tile), own = OWN.filter(near), bridges = BRIDGES.filter(near);
   if (!own.length && !bridges.length) return tile;
   tile.buildings = tile.buildings.filter((b) => {
     if (b.min < 2) return true;

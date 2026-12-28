@@ -22,7 +22,7 @@ the bodies did not change. Later on the same day the lamp covers, the glass and 
 - The levels `lowest` and `low` use `plainLight`: metallic paint, clear coat and chrome from one look at the sky, without houses and flakes. Their lamps are only painted bright in the
   middle, dark around it.
 
-It is for all vehicles, also the old ones, the bus and the motorbikes. The cars are still switched off (`cars` is 0 in `src/core/settings.js`).
+It is for all vehicles, also the old ones, the bus and the motorbikes. One sees it in the jams: [roads.md](../roads.md#the-cars-in-the-3d-city). All other cars are still switched off (`cars` is 0 in `src/core/settings.js`).
 
 ## Where it is
 

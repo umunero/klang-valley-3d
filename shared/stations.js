@@ -39,6 +39,7 @@ import { betterExits } from './exits.js';
 import { toWorld } from './station.js';
 import { TILE } from './geo.js';
 import { AREA, BRIDGE, ONEWAY, ROAD, STYLE, ZEBRA } from './kinds.js';
+import { amid } from './links.js';
 import { through } from './through.js';
 
 const LIFTED = 64;
@@ -489,7 +490,8 @@ export function hallOf(st) {
 
 // The columns below a station, as [along the platform, across it].
 export function columnsOf(st) {
-  const { columns } = siteOf(st) ?? {};
+  const { columns } = siteOf(st) ?? {}, middle = amid(st);
+  if (middle !== undefined && st.columns) return [...new Set(st.columns.map(([u]) => u))].map((u) => [u, middle]);
   if (!columns || !st.columns) return st.columns;
   return st.columns.flatMap(([u, v]) => {
     const [x, z] = toWorld(st, u, v), found = columns.find(([p]) => Math.hypot(x - p[0], z - p[1]) <= 0.12);

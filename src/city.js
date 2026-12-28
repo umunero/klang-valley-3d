@@ -20,6 +20,7 @@ import { Marker } from './life/marker.js';
 import { peopleMaterials } from './life/people.js';
 import { Follow, Player } from './life/player.js';
 import { Places } from './places.js';
+import { loadStreets, tilesNear } from './roads/streets.js';
 import { preload } from './stations/index.js';
 import { Guide } from './transit/guide.js';
 import { Planner } from './transit/planner.js';
@@ -479,6 +480,31 @@ async function crowded(game) {
   return parts;
 }
 
+// The cars in the jams come last, when the city can be used already. Whoever never comes near one of these roads does not load them.
+async function jammed(game) {
+  const { quality, programs, world } = game;
+  if (!quality.jam) return;
+  const streets = await loadStreets();
+  const near = () => !world.underground && tilesNear(streets, game.player.x, game.player.z, quality.jamFar).some(([key]) => world.tiles.has(key));
+  while (game.completeAt === 0 || !near()) await pause(1000);
+  const [{ Jam, jamShapes }, { carShop }] = await Promise.all([import('./life/jam.js'), import('./workshop/cars.js')]);
+  const shop = carShop(), shapes = await jamShapes(shop, quality).finally(() => shop.close());
+  const jam = new Jam(game, { streets, shapes });
+  await Promise.all(jam.fleet.surfaces().map((mesh) => Promise.all([programs.make(mesh.material), mesh.castShadow && programs.shadow(mesh)])));
+  game.jam = jam;
+  keepOff(game, jam);
+  game.systems.push(jam);
+}
+
+// People walk around cars, not through them.
+function keepOff(game, cars) {
+  const { limit } = game;
+  game.limit = (x, z, player) => {
+    const at = limit(x, z, player);
+    return cars.push(at.x, at.z, 0.32, player.y);
+  };
+}
+
 // Fills the city. What takes long is made by the shop in the background, the rest here piece by piece: somebody may
 // be using the lesson at this time, and it has to answer at once. Resolves with what is still going on then: the streets.
 async function fillCity(game, { shop, files, lines, from, back, share }) {
@@ -547,20 +573,15 @@ export async function openCity(game, { lines, files, from, back, loading }) {
     shop.close();
   }
   const marker = new Marker(game.scene);
-  // People walk around cars, not through them.
-  if (game.traffic) {
-    const { limit } = game;
-    game.limit = (x, z, player) => {
-      const at = limit(x, z, player);
-      return game.traffic.push(at.x, at.z, 0.32, player.y);
-    };
-  }
+  if (game.traffic) keepOff(game, game.traffic);
 
   const { update } = game;
   game.update = function (dt) {
     this.network.clock += dt;
     update.call(this, dt);
+    this.camera.updateMatrixWorld(); // trains and cars are drawn only where it looks now, not where it looked at the last picture
     this.trains.update(this.camera);
+    this.jam?.draw(dt);
   };
   const last = { x: 0, z: 0, deep: false, past: 1 };
   game.systems.push(
@@ -609,5 +630,6 @@ export async function openCity(game, { lines, files, from, back, loading }) {
   }
   game.pictures?.close(); // the city paints the map from now on
   game.pictures = null;
+  jammed(game).catch((err) => console.warn('jam', err)); // without them the city is just emptier
   document.addEventListener('visibilitychange', () => document.hidden && !game.lost && keepPlace(game.whereabouts()));
 }
