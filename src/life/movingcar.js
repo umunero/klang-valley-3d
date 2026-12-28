@@ -5,7 +5,7 @@
 // Where it stands: car.group.position and car.group.rotation, forward is +x.
 
 import * as THREE from 'three';
-import { geometryOf, surround } from '../world/built.js';
+import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
 import { BONE, BONES } from './carparts.js';
@@ -45,8 +45,11 @@ export class MovingCar {
     this.materials = [paint, pane, shadow];
     this.group = new THREE.Group();
     parent.add(this.group);
-    const body = new THREE.Mesh(surround(geometryOf(solid)), paint), windows = new THREE.Mesh(surround(geometryOf(glass)), pane);
-    for (const mesh of [body, windows]) mesh.geometry.boundingSphere.radius += 1.2; // open doors reach further
+    const body = new THREE.Mesh(geometryOf(solid), paint), windows = new THREE.Mesh(geometryOf(glass), pane);
+    for (const { geometry } of [body, windows]) {
+      geometry.computeBoundingSphere();
+      geometry.boundingSphere.radius += 1.2; // open doors reach further
+    }
     windows.renderOrder = 7;
     if (shadows) {
       body.castShadow = body.receiveShadow = true;

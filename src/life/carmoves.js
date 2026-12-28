@@ -59,7 +59,11 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
   // A car with three doors has none at the back: joints.doors and joints.glass then have one entry.
   for (let i = 0; i < joints.doors.length * 2; i++) {
     const s = i % 2 ? -1 : 1, { x, z } = joints.doors[i >> 1], o = (BONE.door + i) * 16;
-    turn(out, o, x, 0, z * s, 0, 1, 0, WIDE[i >> 1] * pose.doors[i] * s);
+    const { slide } = joints.doors[i >> 1], t = pose.doors[i];
+    // A sliding door first comes out of its hole and then goes back beside the car.
+    if (slide) shift(out, o, -slide.back * Math.max(0, (t - 0.15) / 0.85), 0, slide.out * Math.min(1, t / 0.15) * s);
+    else turn(out, o, x, 0, z * s, 0, 1, 0, WIDE[i >> 1] * t * s);
+    if (!joints.glass[i >> 1]) continue; // its window is fixed
     // The pane goes down through its slit and stands more upright the deeper it is.
     const g = (BONE.glass + i) * 16, { deep, slot, lean } = joints.glass[i >> 1], w = pose.windows[i], d = deep * w;
     copy(out, BONE.door + i, BONE.glass + i);
@@ -75,8 +79,8 @@ export function bonesOf(joints, pose, out = new Float32Array(BONES * 16)) {
   if (lid.side) turn(out, BONE.lid * 16, lid.x, 0, lid.z, 0, 1, 0, lid.max * pose.lid);
   else turn(out, BONE.lid * 16, lid.x, lid.y, 0, 0, 0, 1, -lid.max * pose.lid);
   // The rod stands up when the bonnet is nearly open. Before that it lies across the car.
-  const { foot, up } = joints.prop, t = Math.max(0, Math.min(1, (pose.bonnet - 0.55) / 0.45)), p = BONE.prop * 16;
-  turn(out, p, foot[0], foot[1], foot[2], 0, 1, 0, -(1 - t) * Math.PI / 2);
+  const { foot, up, lie } = joints.prop, t = Math.max(0, Math.min(1, (pose.bonnet - 0.55) / 0.45)), p = BONE.prop * 16;
+  turn(out, p, foot[0], foot[1], foot[2], 0, 1, 0, -(1 - t) * lie);
   turn(out, p, foot[0], foot[1], foot[2], 0, 0, 1, up * t);
   for (let i = 0; i < 2; i++) {
     const [x, y, z] = joints.wipers[i], [ax, ay] = joints.screen;
