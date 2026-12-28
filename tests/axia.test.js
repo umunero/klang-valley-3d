@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DISTANCES, asBig, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents,
+  DISTANCES, asBig, evenLines, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, look, noDents,
   noGaps, noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
@@ -109,6 +109,8 @@ test('nothing of the inside sticks out of the car', () => insideStaysInside('axi
 test('the glass of every window touches its rubber all around', () => glassInItsRubber('axia'));
 
 test('the steering wheel stands free in front of the dashboard', () => steeringWheelFree('axia'));
+
+test('the dark lines are as wide on one side of a gap as on the other', () => evenLines('axia', 15));
 
 test('it takes no more triangles than the other cars', () => noHeavierThanOthers('axia'));
 
