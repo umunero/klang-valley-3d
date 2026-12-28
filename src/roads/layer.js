@@ -12,7 +12,10 @@ export const ONLY_OLD = CRASH.length; // only a list from long ago names it: dra
 const NONE = 9; // a piece that is not drawn
 
 const FAR = 0.045; // pixels per metre up to which the courses with fewer points do
-const DOTS = 420, FEW = 170; // at most, and on slow devices
+const DOTS = 300, FEW = 150; // at most, and on slow devices
+const ROOM = 800, MORE = 1300; // square pixels of the open map for each of them, at least, and on slow devices
+const SHARP = 2, SOFT = 1.25; // points of their canvas for each pixel, at most, and on slow devices
+const BEAT = 0.028; // seconds: 30 pictures of the dots a second, on screens with 60, 90 or 120 as well
 const GAP = 34, SPEED = 46; // on a free road: pixels between two dots, and pixels that a dot moves in a second
 const GROW = 0.4; // seconds in which a dot appears and goes
 const CELL = 8; // pixels: size of the squares that remember where names and stations are
@@ -69,7 +72,7 @@ export class RoadLayer {
     this.g = this.canvas.getContext('2d');
     this.kind = 'jams'; // or 'crashes'
     this.picked = -1; // number of the road that is looked at
-    this.minute = 0;
+    this.minute = this.more = 0; // the time of day, and extra() for it
     this.weights = Float32Array.from(ROADS, (r) => (r.jams ? weightOf(r) : 0));
     this.crash = Uint8Array.from(ROADS, (r) => (r.crashes ? crashStep(r) : NONE));
     // The numbers of the roads of each kind, the most important ones first
@@ -78,35 +81,45 @@ export class RoadLayer {
     this.dots = { n: 0, piece: new Uint16Array(DOTS), at: new Float32Array(DOTS), age: new Float32Array(DOTS), life: new Float32Array(DOTS) };
     this.seed = 0;
     this.clock = this.settled = 0; // seconds, and when the map was last zoomed
+    this.late = 0; // seconds since the last picture of the dots
+    this.drawn = { x: 0, z: 0, k: 0 }; // the view of that picture
+    this.shifted = this.empty = false; // the canvas is moved along with the map; nothing is on it
+    this.slow = false; // a slow device: fewer dots, and less sharp
+    this.covered = false; // the panel hides the map
   }
 
   setRoads(courses) {
     this.near = piecesOf(courses, 0, 250);
     this.far = piecesOf(courses, 30, 600);
     const { n } = this.near;
-    this.slow = new Float32Array(n);
-    this.seen = new Uint16Array(n); // pieces on the screen, where dots can appear
+    this.seen = new Uint16Array(n); // pieces on the open map, where dots can appear
     this.sum = new Float32Array(n); // how many dots belong on them, added up
-    this.view.dirty = true;
   }
 
   // Another kind, road or minute of the day. The map is drawn anew with its next picture.
   set(changes) {
     Object.assign(this, changes);
+    this.more = extra(this.minute);
     this.view.dirty = true;
   }
 
-  // Another minute of the day. The map is only drawn anew if a road on it changes its colour.
+  // Another minute of the day. Only if a road changes its colour by that, the roads are painted anew, and nothing else of the map.
   setMinute(minute) {
-    const { shown: p } = this;
+    const { shown: p, view } = this;
     this.minute = minute;
-    if (!p || this.view.dirty) return;
-    for (let i = 0; i < p.n; i++) if (p.step[i] !== NONE && p.step[i] !== this.stepAt(p, i)) return void (this.view.dirty = true);
-    this.lookAround();
+    this.more = extra(minute);
+    if (!p || view.dirty) return; // the map is drawn anew in any case
+    for (let i = 0; i < p.n; i++) {
+      const step = p.step[i] === NONE ? NONE : this.stepAt(p, i);
+      if (step === p.step[i]) continue;
+      p.step[i] = step;
+      view.tinted = true;
+    }
+    this.count();
   }
 
   get moving() {
-    return this.kind === 'jams' && !this.view.still && !!this.near;
+    return this.kind === 'jams' && !this.view.still && !!this.near && !this.covered;
   }
 
   // How a piece is drawn: a step of the colours, or NONE
@@ -114,16 +127,16 @@ export class RoadLayer {
     const r = p.road[i];
     if (!p.long[i]) return NONE;
     if (this.kind === 'crashes') return this.crash[r];
-    return this.weights[r] ? stepOf(slowness(this.minute, this.weights[r], p.place[i])) : NONE;
+    return this.weights[r] ? stepOf(slowness(this.minute, this.weights[r], p.place[i], this.more)) : NONE;
   }
 
   // ---------- the roads, a part of the drawing of the map ----------
 
-  draw() {
-    if (!this.near) return;
-    const { view, picked } = this, { w, h } = view, { x, z, k } = view.view;
+  // Where the roads lie on the screen, and all of them that does not change with the time of day: their white edge
+  prepare() {
+    const { view } = this, { w, h } = view, { x, z, k } = view.view;
     const p = (this.shown = k < FAR ? this.far : this.near), { sx, sy, step } = p;
-    const wide = (this.wide = clamp(3 + 1.15 * Math.log2(k / 0.012), 3, 9));
+    this.wide = clamp(3 + 1.15 * Math.log2(k / 0.012), 3, 9);
     for (let i = 0; i < p.n; i++) {
       sx[i] = w / 2 + (p.x[i] - x) * k;
       sy[i] = h / 2 + (p.z[i] - z) * k;
@@ -134,30 +147,35 @@ export class RoadLayer {
     }
     view.g.lineJoin = 'round';
     view.g.lineCap = 'round';
-    const others = this.order[this.kind].filter((r) => r !== picked), rest = picked < 0 ? 1 : 0.32;
-    if (picked < 0) this.stroke(p, others.filter((r) => !this.old(r)), WHITE, wide + 2.6);
-    this.paint(p, others, wide, rest);
-    if (picked >= 0) {
-      this.stroke(p, [picked], INK, wide + 6);
-      this.stroke(p, [picked], WHITE, wide + 3);
-      this.paint(p, [picked], wide + 1, 1);
-    }
-    this.spots(wide, rest);
+    if (this.picked < 0) this.stroke(p, this.order[this.kind].filter((r) => !this.old(r)), WHITE, this.wide + 2.6);
     this.lookAround();
     this.masked = false;
+  }
+
+  // The roads in the colours of now
+  paint() {
+    const { picked, wide } = this, rest = picked < 0 ? 1 : 0.32;
+    this.color(this.order[this.kind].filter((r) => r !== picked), wide, rest);
+    if (picked >= 0) {
+      this.stroke(this.shown, [picked], INK, wide + 6);
+      this.stroke(this.shown, [picked], WHITE, wide + 3);
+      this.color([picked], wide + 1, 1);
+    }
+    this.spots(wide, rest);
   }
 
   old(r) {
     return this.kind === 'crashes' && this.crash[r] === ONLY_OLD;
   }
 
-  onScreen(x0, y0, x1, y1) {
-    const { w, h } = this.view, edge = 12;
-    return !((x0 < -edge && x1 < -edge) || (y0 < -edge && y1 < -edge) || (x0 > w + edge && x1 > w + edge) || (y0 > h + edge && y1 > h + edge));
+  onScreen(x0, y0, x1, y1, left = 0, h = this.view.h) {
+    const { w } = this.view, edge = 12;
+    return !((x0 < left - edge && x1 < left - edge) || (y0 < -edge && y1 < -edge) || (x0 > w + edge && x1 > w + edge) || (y0 > h + edge && y1 > h + edge));
   }
 
   // Some roads in their colours. The worst come last, so that they lie on top.
-  paint(p, roads, wide, alpha) {
+  color(roads, wide, alpha) {
+    const p = this.shown;
     if (this.kind === 'crashes') {
       this.view.g.setLineDash([wide * 1.2, wide * 1.9]);
       this.stroke(p, roads, CRASH[0], wide * 0.8, alpha, ONLY_OLD);
@@ -277,25 +295,36 @@ export class RoadLayer {
 
   // ---------- the dots, at every picture: no new lists or objects ----------
 
-  // Where dots can appear: the pieces on the screen. In a jam more of them belong on the same length.
+  // Where dots can appear: the pieces that no panel covers
   lookAround() {
-    this.parts = this.wanted = 0;
-    if (!this.moving) return;
-    const { near: p, view, slow, seen, sum, picked } = this, { w, h } = view, { x, z, k } = view.view;
-    const at = (v, middle, size) => size / 2 + (v - middle) * k;
-    let all = 0;
-    for (const r of this.order.jams) {
-      for (let i = p.first[r]; i < p.first[r + 1]; i++) {
-        slow[i] = slowness(this.minute, this.weights[r], p.place[i]);
-        if (!p.long[i] || (picked >= 0 && r !== picked)) continue;
-        if (!this.onScreen(at(p.x[i], x, w), at(p.z[i], z, h), at(p.x[i + 1], x, w), at(p.z[i + 1], z, h))) continue;
-        seen[this.parts] = i;
-        sum[this.parts++] = all += p.long[i] * slow[i] * slow[i];
+    this.parts = 0;
+    if (this.moving) {
+      const { near: p, view, seen, picked } = this, { w, h, insets: { left, bottom } } = view, { x, z, k } = view.view;
+      const at = (v, middle, size) => size / 2 + (v - middle) * k;
+      this.slow ||= view.cost > HEAVY || view.game.lite;
+      for (const r of picked < 0 ? this.order.jams : [picked]) {
+        for (let i = p.first[r]; i < p.first[r + 1]; i++) {
+          if (p.long[i] && this.onScreen(at(p.x[i], x, w), at(p.z[i], z, h), at(p.x[i + 1], x, w), at(p.z[i + 1], z, h), left, h - bottom)) seen[this.parts++] = i;
+        }
       }
     }
+    this.count();
+  }
+
+  // How many dots belong there at this time of day. In a jam it is more of them on the same length.
+  count() {
+    const { near: p, seen, sum, parts, slow, view } = this, { left, bottom } = view.insets, open = (view.w - left) * (view.h - bottom);
+    let all = 0;
+    for (let j = 0; j < parts; j++) sum[j] = all += p.long[seen[j]] * this.paceOn(seen[j]) ** 2;
     // Early in the morning and late in the evening fewer cars are on the road.
-    const crowd = 0.3 + 0.7 * Math.min(1, extra(this.minute) / 0.4);
-    this.wanted = Math.min(view.cost > HEAVY || view.game.lite ? FEW : DOTS, Math.round(((all * k) / GAP) * crowd));
+    const crowd = 0.3 + 0.7 * Math.min(1, this.more / 0.4);
+    this.wanted = Math.round(Math.min(slow ? FEW : DOTS, open / (slow ? MORE : ROOM), ((all * view.view.k) / GAP) * crowd));
+  }
+
+  // How many times as long as on an empty road a drive takes on a piece now
+  paceOn(i) {
+    const { near: p } = this;
+    return slowness(this.minute, this.weights[p.road[i]], p.place[i], this.more);
   }
 
   // Puts a dot on one of the pieces that can be seen. Steps of the golden cut spread them evenly. age: how much of its life is over
@@ -338,10 +367,17 @@ export class RoadLayer {
     }
   }
 
+  // The canvas lies only over the open part of the map: the smaller it is, the less there is to paint and to show.
   resize() {
-    const { canvas, view } = this, ratio = (this.ratio = Math.min(2, view.ratio)), w = Math.round(view.w * ratio), h = Math.round(view.h * ratio);
-    if (canvas.width !== w) canvas.width = w;
-    if (canvas.height !== h) canvas.height = h;
+    const { canvas, view } = this, { insets: { left, bottom } } = view, ratio = Math.min(this.slow ? SOFT : SHARP, view.ratio);
+    const w = Math.max(1, view.w - left), h = Math.max(1, view.h - bottom), width = Math.round(w * ratio), height = Math.round(h * ratio);
+    if (canvas.width === width && canvas.height === height && this.left === left && this.ratio === ratio) return;
+    this.left = left; // where it begins and ends, in pixels of the map
+    this.end = h;
+    this.ratio = ratio;
+    Object.assign(canvas, { width, height });
+    Object.assign(canvas.style, { left: `${left}px`, width: `${w}px`, height: `${h}px` });
+    this.empty = true;
   }
 
   // Moves the dots and draws them.
@@ -349,24 +385,36 @@ export class RoadLayer {
     const on = this.moving && !!this.shown;
     if (this.canvas.hidden === on) this.canvas.hidden = !on;
     if (!on) return;
+    const { g, canvas, near: p, dots, view, drawn } = this, { w, h } = view, { x: vx, z: vz, k } = view.view;
+    this.clock += dt;
+    this.late += dt;
+    // Between two pictures the dots only go along with the map.
+    if (this.late < BEAT && k === drawn.k) {
+      if (vx === drawn.x && vz === drawn.z) return;
+      this.shifted = true;
+      canvas.style.transform = `translate(${(drawn.x - vx) * k}px, ${(drawn.z - vz) * k}px)`;
+      return;
+    }
+    if (this.shifted) canvas.style.transform = '';
+    this.shifted = false;
     this.resize();
     if (!this.masked) this.mask();
-    const { g, near: p, dots, slow, view, wide } = this, { w, h } = view, { x: vx, z: vz, k } = view.view;
-    g.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
-    g.clearRect(0, 0, w, h);
-    this.clock += dt;
+    if (!this.empty) g.clearRect(0, 0, canvas.width, canvas.height);
+    this.empty = true;
     // While the map is zoomed the dots would be too dense or too thin. They wait until it rests, then all of them appear anew.
-    if (Math.abs(k / (this.zoomed ?? k) - 1) > 0.01) {
+    if (Math.abs(k / (drawn.k || k) - 1) > 0.01) {
       this.settled = this.clock + 0.15;
       dots.n = 0;
     }
-    this.zoomed = k;
+    const gone = Math.min(this.late, 0.1), { left, ratio, end } = this;
+    this.late = 0;
+    Object.assign(drawn, view.view);
     if (this.clock < this.settled || !this.parts) return;
     while (dots.n < this.wanted) this.put(dots.n++, 0.03);
-    const free = SPEED / k, size = wide * 0.24 + 0.7, side = Math.max(0, wide * 0.25 - k * 10);
-    g.beginPath();
+    const free = SPEED / k, size = this.wide * 0.24 + 0.7, side = Math.max(0, this.wide * 0.25 - k * 10);
+    g.fillStyle = WHITE;
     for (let j = 0; j < dots.n; j++) {
-      if ((dots.age[j] += dt) > dots.life[j]) {
+      if ((dots.age[j] += gone) > dots.life[j]) {
         if (dots.n > this.wanted) { // more dots than there is traffic now
           this.drop(j--);
           continue;
@@ -374,10 +422,10 @@ export class RoadLayer {
         this.put(j, 0);
       }
       let i = dots.piece[j];
-      const s = slow[i], stop = clamp((s - 1.5) * 1.5, 0, 0.85);
+      const s = this.paceOn(i), stop = clamp((s - 1.5) * 1.5, 0, 0.85);
       // In a jam cars stop and go, in waves that run against the traffic.
       const wave = stop ? 1 + stop * Math.sin((p.run[i] + dots.at[j]) * k * 0.09 + this.clock * 1.6) : 1;
-      dots.at[j] += (free / (s * s)) * wave * dt;
+      dots.at[j] += (free / (s * s)) * wave * gone;
       while (p.long[i] && dots.at[j] >= p.long[i]) dots.at[j] -= p.long[i++];
       dots.piece[j] = i;
       if (!p.long[i]) { // the end of the road
@@ -387,17 +435,17 @@ export class RoadLayer {
       const l = p.long[i], t = dots.at[j] / l, dx = p.x[i + 1] - p.x[i], dz = p.z[i + 1] - p.z[i];
       // Traffic keeps to the left. From far both directions lie on each other, so each keeps a little to its side.
       const x = w / 2 + (p.x[i] + dx * t - vx) * k + (dz / l) * side, y = h / 2 + (p.z[i] + dz * t - vz) * k - (dx / l) * side;
-      if (x < -12 || y < -12 || x > w + 12 || y > h + 12) {
+      if (x < left - 12 || y < -12 || x > w + 12 || y > end + 12) {
         dots.age[j] = dots.life[j]; // comes back where it can be seen
         continue;
       }
       const r = size * Math.min(1, dots.age[j] / GROW, (dots.life[j] - dots.age[j]) / GROW);
       if (r < 0.2 || this.taken[Math.floor(y / CELL) * this.across + Math.floor(x / CELL)]) continue;
-      g.moveTo(x + r, y);
-      g.arc(x, y, r, 0, Math.PI * 2);
+      g.beginPath(); // each for itself: one shape made of all dots would be as large as the map
+      g.arc((x - left) * ratio, y * ratio, r * ratio, 0, Math.PI * 2);
+      g.fill();
+      this.empty = false;
     }
-    g.fillStyle = WHITE;
-    g.fill();
   }
 
   // The tab is left: no dots any more.
@@ -405,5 +453,6 @@ export class RoadLayer {
     this.canvas.hidden = true;
     this.dots.n = 0;
     this.shown = null;
+    this.slow = false;
   }
 }

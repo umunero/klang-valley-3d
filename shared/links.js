@@ -61,7 +61,7 @@ const ENDS = [
   // Kampung Batu: steps and ramps that the stairs of exit A cut. The ramp now ends where the steps begin.
   { at: [-4053.2, -5272.5] }, { at: [-4055.5, -5275.1], off: 2, from: [-4063.1, -5283.8], steps: [-4056.2, -5276] }, { at: [-4046.1, -5280.1], off: 4 }, { at: [-4047.5, -5273.3] },
   { at: [-4050.8, -5274], off: 8, to: [-4063.1, -5283.8] },
-  // All other stations but those that the owner has approved. A bridge as high as the platforms reaches their edge.
+  // All other stations but the approved ones, which stand at the end. A bridge as high as the platforms reaches their edge.
   // Sentul Timur
   { at: [-1808.7, -3075.7], off: 1 }, { at: [-1799.1, -3080.2], off: 0, to: [-1800.9, -3079.9, 5.9] },
   // Chan Sow Lin
@@ -151,6 +151,17 @@ const ENDS = [
   { at: [-10058.2, 12099.4], off: 0, steps: [-10047.5, 12104.9] },
   // Taman Perindustrian Puchong
   { at: [-10895.4, 14989.3], off: 0, steps: [-10904.8, 14986.9] },
+  // Stations that the owner has approved, on their word of 28 December 2026. Other ends there meet what their own files build.
+  // Bandar Utama: the walkway beside exit B
+  { at: [-10365.8, 1189.6], off: 1, from: [-10369.3, 1191.5], steps: [-10374.1, 1183.1] },
+  // Cochrane
+  { at: [1319.3, 2905.6], off: 0, steps: [1309.9, 2907.8] },
+  // Pasar Seni, LRT: the walkway over the river goes down to the landing of exit E, whose signs lead to it. It ran 4 m over that exit.
+  { at: [-1822.8, 1705.1], off: 3, to: [-1825.5, 1705.4, 6.7] },
+  // KLIA T1: two bridges over the road
+  { at: [-765.1, 44541.1], off: 0, steps: [-755.6, 44542.9] }, { at: [-903.7, 44634.8], off: 0, steps: [-903.1, 44644.4] },
+  // Imbi: over the road in the west
+  { at: [-339.5, 1753.9], off: 0, steps: [-331, 1749.4] },
 ];
 // In front of those steps no tree stands: strips [x, z, to x, to z, wide], from half way down to 8 m beyond their foot.
 export const LANDINGS = ENDS.flatMap(({ at: [x, z], steps, to, from = to ?? [x, z] }) => {
@@ -163,6 +174,8 @@ const BARE = [
   [-4056.5, -5276.3], [-4082.3, -5306.7], [-4069.9, -5295.9], // Kampung Batu
   [-13424.1, 5070.6], [471.5, 3254.3], [-2006.6, -981.4], [-4498.6, 25054.1], [-2188.8, 2920], [-732.2, 188],
 ];
+// Columns under what now lies lower: [x, z, metres].
+const LOWER = [[-1845.1, 1707.8, 1.8]]; // Pasar Seni
 
 const lengthOf = (p) => {
   let sum = 0;
@@ -206,9 +219,10 @@ function mendEnds(tile) {
     put(e, line);
     Object.assign(e, first ? { a: -1, ta: 0 } : { b: -1, tb: 0 });
   }
-  if (!BARE.some(mine)) return;
+  if (![...BARE, ...LOWER].some(mine)) return;
   const c = tile.columns, list = []; // a new list: the old one belongs to the data of the map
   for (let i = 0; i < c.length; i += 6) if (!BARE.some(([x, z]) => Math.hypot(c[i] / 10 + ox - x, c[i + 1] / 10 + oz - z) < 0.15)) list.push(...c.slice(i, i + 6));
+  for (const [x, z, by] of LOWER) for (let i = 0; i < list.length; i += 6) if (Math.hypot(list[i] / 10 + ox - x, list[i + 1] / 10 + oz - z) < 0.15) list[i + 2] -= by * 10;
   tile.columns = list;
 }
 
