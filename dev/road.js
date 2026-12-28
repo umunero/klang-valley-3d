@@ -161,8 +161,12 @@ function tell() {
   $('#inside').textContent = !now.inside || decks() < 2 ? 'Inside' : now.inside < 2 ? 'Upstairs' : 'Downstairs';
   redraw();
 }
+let wish = 0;
 async function show(id) {
+  const mine = ++wish;
   await make(id);
+  if (mine !== wish) return; // something else was chosen meanwhile
+  for (const b of document.querySelectorAll('.tools button')) b.disabled = false;
   Object.assign(now, { id, all: false });
   now.inside = Math.min(now.inside, decks());
   history.replaceState(null, '', `#${id}`);
@@ -172,10 +176,11 @@ async function show(id) {
 
 $('.strip').innerHTML = MODEL_IDS.map((id) => `<button data-id="${id}">${ABOUT[id]?.short ?? id}</button>`).join('');
 $('.strip').onclick = ({ target }) => target.dataset.id && show(target.dataset.id);
+for (const b of document.querySelectorAll('.tools button')) b.disabled = true; // until there is a vehicle
 $('#night').onclick = () => { now.night = !now.night; tell(); };
 $('#lamps').onclick = () => { now.lamps = !now.lamps; tell(); };
-$('#inside').onclick = () => { const inside = (now.inside + 1) % (decks() + 1); Object.assign(now, { inside, all: false, turning: false, yaw: inside ? 0.15 : -0.75, pitch: 0.14 }); tell(); };
-$('#all').onclick = async () => { Object.assign(now, { all: !now.all, inside: 0, turning: false, near: 1, yaw: now.all ? -0.75 : -0.5, pitch: now.all ? 0.14 : 0.5 }); tell(); for (const id of MODEL_IDS) await make(id); };
+$('#inside').onclick = () => { wish++; const inside = (now.inside + 1) % (decks() + 1); Object.assign(now, { inside, all: false, turning: false, yaw: inside ? 0.15 : -0.75, pitch: 0.14 }); tell(); };
+$('#all').onclick = async () => { wish++; Object.assign(now, { all: !now.all, inside: 0, turning: false, near: 1, yaw: now.all ? -0.75 : -0.5, pitch: now.all ? 0.14 : 0.5 }); tell(); for (const id of MODEL_IDS) await make(id); };
 
 // ---------- fingers, mouse and keys ----------
 
@@ -187,11 +192,25 @@ holder.onpointerup = (e) => {
   down.delete(e.pointerId);
   wide = 0;
   if (!now.all || down.size || moved > 8) return;
-  // A tap in the depot opens the vehicle that is nearest to the finger.
-  const far = MODEL_IDS.map((_, i) => { const [x, y] = spot(i); return Math.hypot(x - e.clientX, y - e.clientY); }), least = Math.min(...far);
-  if (least < 60) show(MODEL_IDS[far.indexOf(least)]);
+  const id = under(e.clientX, e.clientY);
+  if (id) show(id);
 };
-// The middle of a vehicle in the depot, on the page.
+// The vehicle in the depot under the finger: the first one whose box a ray from the camera meets. A finger is wide, so if there is none, the boxes grow a little.
+const ray = new THREE.Raycaster(), box = new THREE.Box3(), touch = new THREE.Vector2();
+function under(px, py, more = 0) {
+  ray.setFromCamera(touch.set((px / holder.clientWidth) * 2 - 1, 1 - (py / holder.clientHeight) * 2), camera);
+  let best = '', near = Infinity;
+  MODEL_IDS.forEach((id, i) => {
+    const { length, width, height } = MODELS[id], [x, , z] = bay(id, i), l = length / 2 + more, w = width / 2 + more;
+    box.min.set(x - l, 0, z - w);
+    box.max.set(x + l, height + more, z + w);
+    if (!ray.ray.intersectBox(box, point)) return;
+    const d = point.distanceTo(camera.position);
+    if (d < near) [best, near] = [id, d];
+  });
+  return best || (more ? '' : under(px, py, 0.5));
+}
+// The middle of a vehicle in the depot, on the page: for tests.
 const spot = (i) => {
   point.set(...bay(MODEL_IDS[i], i)).setY(MODELS[MODEL_IDS[i]].height / 2).project(camera);
   return [((point.x + 1) / 2) * holder.clientWidth, ((1 - point.y) / 2) * holder.clientHeight];
@@ -226,6 +245,6 @@ async function start() {
   await show(MODELS[first] ? first : MODEL_IDS[0]);
   requestAnimationFrame(loop);
   for (const id of MODEL_IDS) await make(id); // the others, so that they are there at once
-  window.showroom = { now, show, spot, idle: () => !stale }; // for tests
+  window.showroom = { now, show, spot, under, idle: () => !stale }; // for tests
 }
 start();

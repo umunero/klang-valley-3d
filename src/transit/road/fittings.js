@@ -1,6 +1,6 @@
 // What buses, vans and taxis have in common besides their skin: paints, wheels and their arches, lamps, mirrors, wipers, number plates and the inside.
 
-import { K, driver, seat, steeringWheel, wheel } from '../../life/carshapes.js';
+import { K, PART, driver, seat, steeringWheel, wheel } from '../../life/carshapes.js';
 import { KIND } from '../../world/build.js';
 import { display, displayWidth, word, wordWidth } from './letters.js';
 import { rect, round, stroke } from './skin.js';
@@ -119,7 +119,11 @@ export function wheels(pen, lod, { axles, r, tyre = 0.28, wide, half = wide + 0.
       // Further away the arches are only painted on the skin, and the wheels stand out a little.
       const out = lod ? half + [0, 0.012, 0.04][lod] : wide;
       wheel(pen, lod, x, s * (out - tyre / 2), r, tyre, s, !!steers, cap(!twin), sides);
-      if (lod) pen.look(FAR_CAP, Array.from({ length: 6 }, (_, i) => [x + Math.cos((i / 3) * Math.PI) * r * 0.58, r + Math.sin((i / 3) * Math.PI) * r * 0.58, s * (lod === 1 ? out + 0.004 : half + 0.055)]), [0, 0, s]);
+      if (lod) {
+        pen.part(steers ? PART.front : PART.rear, x, r, s * (out - tyre / 2));
+        pen.look(FAR_CAP, Array.from({ length: 6 }, (_, i) => [x + Math.cos((i / 3) * Math.PI) * r * 0.58, r + Math.sin((i / 3) * Math.PI) * r * 0.58, s * (lod === 1 ? out + 0.004 : half + 0.055)]), [0, 0, s]);
+        pen.part(PART.body);
+      }
       if (lod) continue;
       if (twin) wheel(pen, 1, x, s * (wide - tyre * 1.62), r, tyre, s, false);
       const n = 8, ra = (r + up + 0.035) / Math.cos(Math.PI / n / 2), rim = [[ra, low - r], ...Array.from({ length: n + 1 }, (_, i) => [Math.cos((i / n) * Math.PI) * ra, Math.sin((i / n) * Math.PI) * ra]), [-ra, low - r]];
