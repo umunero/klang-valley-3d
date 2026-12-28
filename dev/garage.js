@@ -44,7 +44,7 @@ scene.add(land);
 const NAMES = { kancil: 'Kancil', saga: 'Saga', wira: 'Wira', myvi: 'Myvi' }, IDS = MODEL_IDS.filter(canMove).reverse();
 const shapes = {}, keys = new Set();
 let car, motion, hours = 15, tour = null, round = null, buttons = [];
-const eye = { turn: 0.75, up: 0.26, far: 6.6, aim: 0.7, inside: false };
+const eye = { turn: 0.75, up: 0.26, far: 6.6, aim: 0.7, along: 0, inside: false }; // along: how far in front of the middle of the car one looks
 
 function take(id) {
   const color = car?.model.id === id ? car.hex : MODELS[id].colors[id === 'saga' ? 1 : id === 'wira' ? 2 : id === 'kancil' ? 2 : 0][0];
@@ -82,7 +82,7 @@ function build() {
     desk.append(set);
   };
   const w = motion.want, flip = (o, k) => [() => { tour = null; o[k] = o[k] > 0.5 ? 0 : 1; }, () => o[k] > 0.5], all = (list) => [() => { tour = null; list.fill(list.every((v) => v > 0.5) ? 0 : 1); }, () => list.every((v) => v > 0.5)];
-  const look = (name, set) => [name, () => Object.assign(eye, { inside: false, aim: 0.7 }, set)];
+  const look = (name, set) => [name, () => Object.assign(eye, { inside: false, aim: 0.7, along: 0 }, set)];
   group('Car', ...IDS.map((id) => [NAMES[id] ?? id, () => take(id), () => car.model.id === id]));
   group('Colour', ...car.model.colors.map(([hex], i) => [`Colour ${i + 1}`, () => paint(hex), () => car.hex === hex, { hex }]));
   group('Show', ['Show everything', () => { tour = tour ? null : show(); }, () => !!tour, { id: 'tour' }], ['Drive a round', () => { tour = null; round = round ? null : circuit(); }, () => !!round]);
@@ -92,7 +92,7 @@ function build() {
   const s = motion.state;
   group('Lamps and wipers', ['Wipers', () => { motion.wiping = !motion.wiping; }, () => motion.wiping], ['Lamps', () => { s.lights = s.lights ? 0 : 1; }, () => !!s.lights], ['Left', () => { motion.signal = motion.signal === -1 ? 0 : -1; }, () => motion.signal === -1], ['Right', () => { motion.signal = motion.signal === 1 ? 0 : 1; }, () => motion.signal === 1],
     ['Driver', () => { motion.pose.driver = motion.pose.driver ? 0 : 1; }, () => !!motion.pose.driver], ['Night', () => { hours = hours === 15 ? 21 : 15; }, () => hours === 21]);
-  group('Look', look('Front', { turn: 0.6, up: 0.2, far: 6.4 }), look('Side', { turn: Math.PI / 2, up: 0.12, far: 7 }), look('Back', { turn: 2.6, up: 0.2, far: 6.4 }), look('Engine', { turn: 0.2, up: 0.62, far: 3.6, aim: 0.9 }), look('Boot', { turn: Math.PI - 0.2, up: 0.45, far: 4.2, aim: 0.8 }), ['Driver’s seat', () => { eye.inside = !eye.inside; eye.turn = 0; eye.up = 0.08; }, () => eye.inside]);
+  group('Look', look('Front', { turn: 0.6, up: 0.2, far: 6.4 }), look('Side', { turn: Math.PI / 2, up: 0.12, far: 7 }), look('Back', { turn: 2.6, up: 0.2, far: 6.4 }), look('Engine', { turn: 0.45, up: 0.62, far: 3.4, aim: 0.75, along: 0.9 }), look('Boot', { turn: Math.PI - 0.25, up: 0.42, far: 3.8, aim: 0.85, along: -0.9 }), ['Driver’s seat', () => { eye.inside = !eye.inside; eye.turn = 0; eye.up = 0.08; }, () => eye.inside]);
   mark();
 }
 const mark = () => { for (const [b, on] of buttons) if (b.getAttribute('aria-pressed') !== String(on())) b.setAttribute('aria-pressed', String(on())); };
@@ -104,21 +104,21 @@ function show() {
   const w = motion.want;
   motion.ready();
   w.windows.fill(0);
-  Object.assign(eye, { inside: false });
+  eye.inside = false;
   const list = [
     [0.4, () => { w.doors[0] = 1; }], [1.0, () => { w.doors[2] = 1; }], [1.6, () => { w.doors[1] = 1; }], [2.2, () => { w.doors[3] = 1; }],
     [4.2, () => w.windows.fill(1)], [7.4, () => w.windows.fill(0)], [10.2, () => { w.doors[2] = w.doors[3] = 0; }], [10.7, () => { w.doors[0] = w.doors[1] = 0; }],
     [12.2, () => { w.bonnet = 1; }], [16.4, () => { w.bonnet = 0; }], [18.2, () => { w.lid = 1; }], [21.8, () => { w.lid = 0; }], [23.4, () => { w.flap = w.mirrors = 1; }], [25.4, () => { w.flap = w.mirrors = 0; }],
     [27, () => { motion.wiping = true; motion.state.lights = 1; }], [29.6, () => { motion.wiping = false; }], [30.4, () => { round = circuit(); }],
   ];
-  const views = [[0, 0.95, 0.24, 6.6, 0.7], [6, 1.5, 0.2, 6, 0.75], [11.4, 0.45, 0.4, 5, 0.8], [13.5, 0.25, 0.62, 3.7, 0.9], [17, 0.6, 0.35, 5.4, 0.8], [18.4, 2.75, 0.42, 4.9, 0.8], [22.5, 2.6 * Math.sign(car.joints.flap?.side ?? 1), 0.25, 5.4, 0.8], [26, 0.45, 0.22, 5, 0.9], [30, 0.8, 0.3, 9, 0.6]];
+  const views = [[0, 0.95, 0.24, 6.6, 0.7], [6, 1.5, 0.2, 6, 0.75], [11.4, 0.45, 0.4, 5, 0.8], [13.5, 0.4, 0.6, 3.5, 0.75, 0.9], [17, 0.6, 0.35, 5.4, 0.8], [18.4, 2.8, 0.4, 4, 0.85, -0.8], [22.5, 2.6 * Math.sign(car.joints.flap?.side ?? 1), 0.25, 5.4, 0.8], [26, 0.45, 0.22, 5, 0.9], [30, 0.8, 0.3, 9, 0.6]];
   return { t: 0, next: 0, list, views };
 }
 function guide(dt) {
   tour.t += dt;
   while (tour.next < tour.list.length && tour.list[tour.next][0] <= tour.t) tour.list[tour.next++][1]();
   const { views } = tour, i = views.findLastIndex((v) => v[0] <= tour.t), k = 1 - Math.exp(-dt * 1.6);
-  for (const [n, name] of ['turn', 'up', 'far', 'aim'].entries()) eye[name] += (views[i][n + 1] - eye[name]) * k;
+  for (const [n, name] of ['turn', 'up', 'far', 'aim', 'along'].entries()) eye[name] += ((views[i][n + 1] ?? 0) - eye[name]) * k;
   if (tour.next === tour.list.length && !round) tour = null;
 }
 
@@ -169,10 +169,10 @@ function place() {
     camera.fov = 62;
     camera.lookAt(camera.position.x + Math.cos(a) * Math.cos(eye.up), camera.position.y - Math.sin(eye.up), camera.position.z + Math.sin(a) * Math.cos(eye.up));
   } else {
-    const a = turn + eye.turn, far = eye.far * Math.max(1, 1.25 / Math.max(0.3, w / h)), flat = Math.cos(eye.up) * far;
+    const px = x + c * eye.along, pz = z + s * eye.along, a = turn + eye.turn, far = eye.far * Math.max(1, 1.25 / Math.max(0.3, w / h)), flat = Math.cos(eye.up) * far;
     camera.fov = 38;
-    camera.position.set(x + Math.cos(a) * flat, Math.max(0.15, eye.aim + Math.sin(eye.up) * far), z + Math.sin(a) * flat);
-    camera.lookAt(x, eye.aim, z);
+    camera.position.set(px + Math.cos(a) * flat, Math.max(0.15, eye.aim + Math.sin(eye.up) * far), pz + Math.sin(a) * flat);
+    camera.lookAt(px, eye.aim, pz);
   }
   camera.aspect = w / h;
   camera.updateProjectionMatrix();

@@ -212,10 +212,14 @@ export function movingShape({ id }) {
     out.part(bone).box(mat, x0, x1, y0, y1, z0, z1, sides);
     out.part(bone + step).box(mat, x0, x1, y0, y1, -z1, -z0, sides.replace(/[zZ]/g, (c) => (c === 'z' ? 'Z' : 'z')));
   };
+  joints.wall = Math.min(...bonnet.hinge.slice(0, 4).map((p) => p[0]));
   doorsOf({ spec, ways, both, block, joints, on });
   coversOf({ spec, ways, out, both, joints, bonnet, lid, body, notes, homes: { base, list: homes } });
   engineOf({ spec, ways, out, joints, bonnet });
   flapOf({ spec, out, joints, on });
+
+  // Pieces are only seen from one side. What moves can be seen from behind where its lining leaves a slit, so its paint gets a back.
+  base.forEach((f, i) => { if (homes[i] !== BONE.body && f.mat !== GLASS) out.part(homes[i]).look(INSIDE, f.pts, unit(spread(f.pts)).map((v) => -v)); });
 
   const solid = out.b.data(), glass = out.g.data();
   return { solid, glass, joints };
@@ -237,11 +241,16 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
   const aside = (ring, i) => { const a = ring[i], b = ring[(i + 1) % ring.length], w = unit([b[0] - a[0], b[1] - a[1], 0]); return [w[1], -w[0], 0]; };
   const turning = (ring) => Math.sign(ring.reduce((s, a, i) => { const b = ring[(i + 1) % ring.length]; return s + a[0] * b[1] - b[0] * a[1]; }, 0));
 
+  // The ends of the dashboard and the wall to the engine: they are only seen with a door open
+  const { dash: [dx, dy] } = spec.cabin, fire = Math.max(ahead, joints.wall - 0.004), dz = wall(dx + 0.03);
+  both(BONE.body, SEAT, [[dx, dy - 0.192, dz], [fire, dy - 0.192, dz], [fire, dy, dz], [dx, dy, dz]], [0, 0, 1]);
+  both(BONE.body, INSIDE, [[dx + 0.05, ground, dz], [fire, ground, dz], [fire, dy - 0.192, dz], [dx + 0.05, dy - 0.192, dz]], [0, 0, 1]);
+
   joints.doors = rings.map((ring, i) => {
     const bone = BONE.door + i * 2, line = (i ? centre : front).filter(low), sense = turning(ring);
     ring.forEach((a, k) => {
       const b = ring[(k + 1) % ring.length], way = aside(ring, k).map((v) => v * sense);
-      both(bone, PAINT, [a, b, deep(b, LINING), deep(a, LINING)], way, 1);
+      for (const s of [1, -1]) both(bone, s > 0 ? PAINT : INSIDE, [a, b, deep(b, LINING), deep(a, LINING)], way.map((v) => v * s), 1);
     });
     const panel = lower(ring);
     flat(bone, 1, INSIDE, panel, -1);
@@ -272,6 +281,11 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
     const j = (k + 1) % around.length, way = aside(around, k).map((v) => -v * sense), lip = (p) => add(add(p, way, 0.014), [0, 0, 0.004]);
     both(BONE.body, PAINT, [a, around[j], inner[j], inner[k]], way);
     both(BONE.body, SEAL, [inner[k], inner[j], lip(inner[j]), lip(inner[k])], [0, 0, 1]);
+    // Above the windows a panel inside, from there to the lining of the roof
+    if (!low(a) || !low(around[j])) {
+      const far = (p, q) => add([p[0], p[1], q[2] - 0.03], way, -0.012);
+      both(BONE.body, INSIDE, [lip(inner[k]), lip(inner[j]), far(around[j], inner[j]), far(a, inner[k])], [0, -0.3, -1]);
+    }
   });
   // The pillar between the doors
   const post = [...centre, ways.top[1][0]], [rear, fore] = [-0.034, 0.036].map((dx) => post.map((p) => [p[0] + dx, p[1], p[2] - 0.03]));
@@ -303,17 +317,17 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
   const { belt, wall } = ways, [[end, high]] = spec.cabin.floor, floor = Math.max(0.3, ways.ground - 0.02), arch = Math.max(...spec.arches[0].map((p) => p[1])) + 0.02;
   // The inner side of what opens, and its edges
   const inwards = (p) => body.way(p).map((v) => -v);
+  // From a piece of the outline into the opening. The outline begins at the hinge, so its way round is known.
+  const inner = (edge, a, b) => { const w = cross(sub(b, a), inwards(a)), s = edge.at(-1)[0] > edge[0][0] ? 1 : -1; return w.map((v) => v * s); };
   for (const [k, bone, mat] of [[0, BONE.bonnet, FELT], [1, BONE.lid, INSIDE]]) {
     const { edge } = [bonnet, lid][k];
     homes.base.forEach((f, i) => {
       if (homes.list[i] !== bone || f.mat === GLASS || (k && f.pts.every(spec.lined))) return;
       out.part(bone).look(mat, f.pts.map((p) => add(p, inwards(p), 0.016)), unit(spread(f.pts)).map((v) => -v));
     });
-    const centre = middle(edge.map((p) => [p[0], p[1], 0]));
     for (let i = 1; i < edge.length; i++) {
-      const [a, b] = [edge[i - 1], edge[i]], [c, d] = [b, a].map((p) => add(p, inwards(p), 0.016)), way = cross(sub(b, a), inwards(a));
-      const to = dot(way, sub(a, centre)) < 0 ? way.map((v) => -v) : way;
-      both(bone, PAINT, [a, b, c, d], to);
+      const [a, b] = [edge[i - 1], edge[i]], [c, d] = [b, a].map((p) => add(p, inwards(p), 0.016));
+      both(bone, PAINT, [a, b, c, d], inner(edge, a, b).map((v) => -v));
     }
     // Two ribs that make it stiff
     const [h, e] = [[bonnet, lid][k].hinge, [bonnet, lid][k].free];
@@ -330,7 +344,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
   const gutter = (edge, mat, far) => {
     const deep = rim(edge, far), centre = middle(edge.map((p) => [p[0], p[1], 0]));
     for (let i = 1; i < edge.length; i++) {
-      const way = cross(sub(edge[i], edge[i - 1]), inwards(edge[i])), to = dot(way, sub(centre, edge[i])) < 0 ? way.map((v) => -v) : way;
+      const to = inner(edge, edge[i - 1], edge[i]);
       both(BONE.body, mat, [edge[i - 1], edge[i], deep[i], deep[i - 1]], to);
       // The rubber on which it rests
       const lip = (p) => add(p, unit(sub(centre, p)), 0.018);
@@ -342,31 +356,46 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
   // The engine bay: down to the wheel arches, in to the frame of the car, down to the floor
   const bay = gutter(bonnet.edge, PAINT, 0.045), at42 = (p) => Math.min(p[2], 0.415);
   for (let i = 1; i < bay.length; i++) {
-    const [a, b] = [bay[i - 1], bay[i]], to = sub([middle(bay)[0], 0, 0], [a[0], 0, a[2]]), low = (p) => [p[0], Math.min(arch, p[1]), p[2]], near = (p) => [p[0], Math.min(arch, p[1]), at42(p)], down = (p) => [p[0], floor, at42(p)];
+    const [a, b] = [bay[i - 1], bay[i]], to = [b[2] - a[2], 0, a[0] - b[0]], low = (p) => [p[0], Math.min(arch, p[1]), p[2]], near = (p) => [p[0], Math.min(arch, p[1]), at42(p)], down = (p) => [p[0], floor, at42(p)];
     both(BONE.body, PAINT, [a, b, low(b), low(a)], to);
     both(BONE.body, PAINT, [low(a), low(b), near(b), near(a)], [0, 1, 0]);
     both(BONE.body, BLACK, [near(a), near(b), down(b), down(a)], to);
   }
+  // The same wall seen from the cabin
+  const [mid, far] = [bay[0][0], Math.min(...bay.map((p) => p[0])) - 0.004], w = Math.min(0.7, wall(far));
+  both(BONE.body, INSIDE, [[mid, ways.ground, 0], [far, ways.ground, w], [far, belt(0.6), w], [mid, belt(0.6), 0]], [-1, 0, 0]);
   const xs = bay.map((p) => p[0]), bayAt = [Math.min(...xs), Math.max(...xs)];
   for (const s of [0, 1]) out.part(BONE.body).look(BLACK, [[bayAt[0], floor, 0], [bayAt[1], floor, 0], [bayAt[1], floor, s ? -0.42 : 0.42], [bayAt[0], floor, s ? -0.42 : 0.42]], [0, 1, 0]);
 
   // The boot. With a tailgate the cabin goes on to its opening, otherwise it is a tub below the lid.
   const mouth = gutter(lid.edge, PAINT, joints.hatch ? 0.035 : 0.04);
+  const twice = (pts, mat = INSIDE) => { for (const y of [1, -1]) both(BONE.body, mat, pts, unit(spread(pts)).map((v) => v * y)); };
   if (joints.hatch) {
     const back = (p) => { const y = Math.max(high, Math.min(belt(end), p[1])); return [end, y, Math.min(wall(end), p[2] >= wall(end) - 0.12 || y < p[1] ? wall(end) : p[2])]; };
     for (let i = 1; i < mouth.length; i++) {
       const [a, b] = [mouth[i - 1], mouth[i]];
       if (Math.max(a[1], b[1]) > belt(end) + 0.02 && a[2] < wall(end) - 0.2) continue; // its upper edge is the roof
-      const c = back(b), d = back(a), up = Math.max(a[1], b[1]) < high + 0.08;
-      both(BONE.body, INSIDE, [a, b, c, d], up ? [0, 1, 0] : [0, 0.01, -1]);
+      const c = back(b), d = back(a);
+      twice([a, b, c]);
+      twice([a, c, d]);
     }
+    // Its floor goes on below the back of the seat
+    const w = wall(end);
+    both(BONE.body, FELT, [[end, high - 0.004, 0], [end, high - 0.004, w], [end + 0.32, high - 0.004, w], [end + 0.32, high - 0.004, 0]], [0, 1, 0]);
   } else {
-    const tub = high, to = (p) => [p[0], tub, Math.min(p[2], 0.6)], centre = middle(mouth);
+    // Its rear wall stands a little further in, behind the lamps and the number plate.
+    const tub = high, rear = lid.free[0][0] + 0.1, to = (p) => [Math.max(p[0], rear), tub, Math.min(p[2], 0.6)], ledge = (p) => [Math.max(p[0], rear), p[1], p[2]];
     for (let i = 1; i < mouth.length; i++) {
       const [a, b] = [mouth[i - 1], mouth[i]];
-      if (Math.max(a[1], b[1]) > tub + 0.005) both(BONE.body, FELT, [a, b, to(b), to(a)], sub([centre[0], 0, 0], [a[0], 0, a[2]]));
+      if (Math.max(a[1], b[1]) > tub + 0.005) {
+        twice([ledge(a), ledge(b), to(b), to(a)], FELT);
+        both(BONE.body, FELT, [a, b, ledge(b), ledge(a)], [0, 1, 0]);
+      }
     }
-    const x = mouth.map((p) => p[0]), z = Math.min(0.6, Math.max(...mouth.map((p) => p[2])));
+    // From the shelf behind the seats to the rear window
+    const edge = lid.hinge.map((p) => [p[0] + 0.02, p[1] - 0.035, p[2]]), seat = (p) => [end, belt(end) - 0.01, Math.min(p[2], wall(end))];
+    for (let i = 1; i < edge.length; i++) both(BONE.body, SEAT, [seat(edge[i - 1]), seat(edge[i]), edge[i], edge[i - 1]], [0, 1, 0]);
+    const x = mouth.map((p) => Math.max(p[0], rear)), z = Math.min(0.6, Math.max(...mouth.map((p) => p[2])));
     out.part(BONE.body).look(FELT, [[Math.min(...x), tub, -z], [Math.max(...x), tub, -z], [Math.max(...x), tub, z], [Math.min(...x), tub, z]], [0, 1, 0]);
   }
   // Things that travel along: a tool bag, and the red case with the warning triangle that every car here has to carry
@@ -474,12 +503,17 @@ function engineOf({ spec, ways, out, joints, bonnet }) {
 // Behind the flap: a dark hollow and the cap of the tank.
 function flapOf({ spec, out, joints, on }) {
   if (!joints.flap) return;
-  const { ring, centre, side } = joints.flap, place = ([x, y], far) => [x, y, side * (on([x, y])[2] + far)], pen = out.part(BONE.body);
-  pen.look(SEAL, ring.map((p) => place([mix(centre[0], p[0], 0.94), mix(centre[1], p[1], 0.94)], 0.0016)), [0, 0, side]);
-  pen.look({ ...METAL, hex: 0x4b4e51 }, Array.from({ length: 12 }, (_, i) => place([centre[0] + Math.cos(i * Math.PI / 6) * 0.036, centre[1] + Math.sin(i * Math.PI / 6) * 0.036], 0.0022)), [0, 0, side]);
-  pen.look(BLACK, [[-0.028, -0.006], [0.028, -0.006], [0.028, 0.006], [-0.028, 0.006]].map(([a, b]) => place([centre[0] + a, centre[1] + b], 0.0026)), [0, 0, side]);
+  const { ring, centre, side } = joints.flap, place = ([x, y], far) => [x, y, side * (on([x, y])[2] + far)], pen = out.part(BONE.body), hub = place(centre, 0);
+  // Pieces around the middle, like those of the flap, so that nothing comes through it. share: how much of the way from the middle to its edge
+  const round = (mat, share, far) => ring.forEach((p, i) => {
+    const line = [p, ring[(i + 1) % ring.length]].map((q) => mix3(hub, place(q, 0), share(q)));
+    pen.look(mat, [hub, ...line].map((q) => [q[0], q[1], q[2] + side * far]), [0, 0, side]);
+  });
+  round(SEAL, () => 0.93, 0.0012);
+  round({ ...METAL, hex: 0x4b4e51 }, (q) => 0.036 / Math.hypot(q[0] - centre[0], q[1] - centre[1]), 0.0018);
+  pen.look(BLACK, [[-0.028, -0.006], [0.028, -0.006], [0.028, 0.006], [-0.028, 0.006]].map(([dx, dy]) => [centre[0] + dx, centre[1] + dy, hub[2] + side * 0.0022]), [0, 0, side]);
   // The inner side of the flap
   const x = Math.max(...ring.map((p) => p[0]));
-  out.part(BONE.flap).look(PAINT, ring.map((p) => place(p, 0.0028)), [0, 0, -side]);
+  ring.forEach((p, i) => out.part(BONE.flap).look(PAINT, [centre, p, ring[(i + 1) % ring.length]].map((q) => place(q, 0.0027)), [0, 0, -side]));
   joints.flap = { x, z: side * (on([x, centre[1]])[2] + 0.003), side };
 }

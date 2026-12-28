@@ -77,7 +77,7 @@ function materials() {
 }
 
 // The light of the head lamps on the road: a soft patch that is added to what is there.
-function beams(max) {
+export function beams(max) {
   const g = new THREE.InstancedBufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute([0, 0, -1, 0, 0, 1, 1, 0, 1, 1, 0, -1], 3));
   g.setIndex([0, 1, 2, 0, 2, 3]);

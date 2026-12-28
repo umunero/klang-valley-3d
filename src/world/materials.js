@@ -563,8 +563,9 @@ export function richMaterial(key, { options = {}, vertexTop = '', vertex = '', n
 
 // See-through panes. The colour is what they add, the light of the sky does the rest: less of it with `tint`, how clean the glass is.
 // seen: GLSL for what the pane mirrors in the direction r, if it is not only the sky. top: functions it needs.
-export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', normal = '', top = '', seen = 'skyLight(vec3(r.x, max(r.y, 0.0), r.z)) * smoothstep(-0.1, 0.2, r.y)' } = {}) {
+export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', normal = '', top = '', uniforms, seen = 'skyLight(vec3(r.x, max(r.y, 0.0), r.z)) * smoothstep(-0.1, 0.2, r.y)' } = {}) {
   return tune(lambert({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), `glass-${key}`, {
+    uniforms,
     vertexTop: RICH_VERTEX + vertexTop,
     normal,
     vertex: `vPaint = aPaint; vInfo = aInfo; vM = aUv;\n${vertex}`,
