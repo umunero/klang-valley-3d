@@ -19,6 +19,16 @@ function dressed(thing, material) {
   return twin;
 }
 
+// The surface that a thing has while its shadow is drawn.
+function shadeOf(thing) {
+  const { material, customDepthMaterial } = thing, depth = customDepthMaterial ?? new THREE.MeshDepthMaterial();
+  depth.side = material.shadowSide ?? OTHER[material.side];
+  depth.alphaTest = material.alphaToCoverage ? 0.5 : material.alphaTest;
+  depth.alphaMap = material.alphaMap;
+  depth.map = material.map;
+  return dressed(thing, depth);
+}
+
 // While shadows are drawn, three.js gives everything other surfaces (getDepthMaterial in WebGLShadowMap.js).
 // These need programs too, and they are the same for all things of one material. plain: a thing that stands for
 // houses, stations and famous buildings, which come into the scene later.
@@ -26,14 +36,8 @@ function shades(scene, plain) {
   const all = new Map([THREE.FrontSide, THREE.DoubleSide].map((side) => [side, dressed(plain, new THREE.MeshDepthMaterial({ side: OTHER[side] }))]));
   scene.traverse((o) => {
     if (!o.isMesh || !o.castShadow) return;
-    const { material, customDepthMaterial: own } = o;
-    if (all.has(own ?? material)) return;
-    const depth = own ?? new THREE.MeshDepthMaterial();
-    depth.side = material.shadowSide ?? OTHER[material.side];
-    depth.alphaTest = material.alphaToCoverage ? 0.5 : material.alphaTest;
-    depth.alphaMap = material.alphaMap;
-    depth.map = material.map;
-    all.set(own ?? material, dressed(o, depth));
+    const own = o.customDepthMaterial ?? o.material;
+    if (!all.has(own)) all.set(own, shadeOf(o));
   });
   return [...all.values()];
 }
@@ -73,9 +77,9 @@ export class Programs {
     const waits = [...this.made.values()];
     for (const [pass, target] of [...picture.steps(), ...sky.clouds.steps(), [light.pass, light.open]]) waits.push(this.queue(() => pass.warm(renderer, target)));
     if (light.shadows) {
-      const plain = new THREE.Mesh(this.dot), bare = { traverseVisible: (fn) => scene.traverseVisible(fn) }; // shadows know no haze
+      const plain = new THREE.Mesh(this.dot);
       waits.push(this.queue(() => this.order(dressed(plain, light.black), light.map)));
-      for (const thing of shades(scene, plain)) waits.push(this.queue(() => this.order(thing, light.map, bare)));
+      for (const thing of shades(scene, plain)) waits.push(this.shade(thing));
     }
     return Promise.all(waits);
   }
@@ -91,6 +95,16 @@ export class Programs {
       this.made.set(material, wait);
     }
     return wait;
+  }
+
+  // For the shadow of a thing that comes into the scene after the start. Resolves when it can be drawn.
+  shadow(thing) {
+    return this.light.shadows ? this.shade(shadeOf(thing)) : Promise.resolve();
+  }
+
+  shade(thing) {
+    const { scene } = this;
+    return this.queue(() => this.order(thing, this.light.map, { traverseVisible: (fn) => scene.traverseVisible(fn) })); // shadows know no haze
   }
 
   works(material) {

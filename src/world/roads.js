@@ -606,6 +606,21 @@ export function vergeWidth(e) {
   return e.cls === ROAD.street ? 2.25 : 4;
 }
 
+// Where the ground changes its slope on the way from a to b, as shares of this way. Adds what lies between from and to.
+export function bendsOf(ax, az, bx, bz, from, to, out) {
+  const cross = (a, b) => {
+    const lo = Math.min(a, b), hi = Math.max(a, b);
+    for (let g = Math.floor(lo / GRID) + 1; g * GRID < hi; g++) {
+      const t = (g * GRID - a) / (b - a);
+      if (t > from + 0.001 && t < to - 0.001) out.push(t);
+    }
+  };
+  cross(ax, bx);
+  cross(az, bz);
+  cross(ax + az, bx + bz);
+  return out;
+}
+
 // Follows a road and returns its points with extra ones where the ground changes slope,
 // its length so far, and the sideways direction at every point.
 function trace(e, ground) {
@@ -630,19 +645,7 @@ function trace(e, ground) {
     run += l;
     if (from >= 1 || to <= 0) continue;
     const cuts = [from, to];
-    if (ha < 0.02 || hb < 0.02 || l > 20) {
-      const cross = (a, b) => {
-        const lo = Math.min(a, b), hi = Math.max(a, b);
-        for (let g = Math.floor(lo / GRID) + 1; g * GRID < hi; g++) {
-          const t = (g * GRID - a) / (b - a);
-          if (t > from + 0.001 && t < to - 0.001) cuts.push(t);
-        }
-      };
-      cross(ax, bx);
-      cross(az, bz);
-      cross(ax + az, bx + bz);
-      cuts.sort((a, b) => a - b);
-    }
+    if (ha < 0.02 || hb < 0.02 || l > 20) bendsOf(ax, az, bx, bz, from, to, cuts).sort((a, b) => a - b);
     for (const t of cuts) {
       const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
       const m = px.length;

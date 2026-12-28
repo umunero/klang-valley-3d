@@ -1,0 +1,284 @@
+// The jammed roads around the player, as the cars of jamflow.js drive on them: short pieces, one after the other, each with its lanes.
+// They come and go with the tiles of the map. How they are cut stands in src/roads/pieces.js.
+
+import { TILE } from '../../shared/geo.js';
+import { BEYOND, POINT, RISES, SINKS, WORDS } from '../roads/streets.js';
+
+const MEET = 1.2; // metres: ends in two tiles that are the same place
+const LOOK = 170; // metres that a driver knows in advance: where a lane ends, and where the road goes into the ground
+const SIDE = 3; // m/s²: how hard one drives around a bend
+const ROUND = 7; // numbers for each point of a piece: x, y, z, how much higher it is a metre further left, metres from the start, a metre to the left as x and z
+
+const W = Object.fromEntries(WORDS.map((w, i) => [w, i]));
+
+export class Piece {
+  // about: what pieces.js says, i: where this piece begins in it. pts: the points of all pieces.
+  constructor(key, about, i, pts) {
+    const is = (word) => about[i + W[word]], sort = is('sort'), at = is('at') * POINT;
+    this.key = key; // of its tile
+    this.road = is('road');
+    this.cls = is('cls');
+    this.lanes = is('lanes');
+    this.closed = is('closed');
+    this.lane = is('lane');
+    this.edge = is('edge');
+    this.beyond = (sort & BEYOND) > 0;
+    this.rises = (sort & RISES) > 0;
+    this.sinks = (sort & SINKS) > 0;
+    this.gate = is('gate');
+    this.before = is('before');
+    this.after = is('after');
+    this.clear = 0; // up to here it is part of a crossing
+    this.n = is('n');
+    this.p = new Float32Array(this.n * ROUND);
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, s = 0;
+    for (let k = 0; k < this.n; k++) {
+      const q = at + k * POINT, x = pts[q], z = pts[q + 2];
+      if (k) s += Math.hypot(x - this.p[k * ROUND - ROUND], z - this.p[k * ROUND - ROUND + 2]);
+      this.p.set([x, pts[q + 1], z, pts[q + 3], s], k * ROUND);
+      x0 = Math.min(x0, x);
+      x1 = Math.max(x1, x);
+      z0 = Math.min(z0, z);
+      z1 = Math.max(z1, z);
+    }
+    this.length = s;
+    this.x = (x0 + x1) / 2;
+    this.z = (z0 + z1) / 2;
+    this.r = Math.hypot(x1 - x0, z1 - z0) / 2 + (this.lanes * this.lane) / 2;
+    this.next = this.other = null; // the pieces that follow, `other` on the left where the road forks
+    this.skip = is('skip');
+    this.spare = is('spare');
+    this.back = []; // the pieces before it
+    this.rival = null; // another one that leads to the same place
+    this.from = NaN; // metres along the road, counted from anywhere
+    // What a driver at its start knows: metres to where each lane ends, on which side one goes on (-1 right, 1 left), how fast the bends may be driven,
+    // and metres to where the road goes into the ground. up: metres back to where it came out of it.
+    this.goes = new Float64Array(this.lanes).fill(Infinity);
+    this.shut = 0; // lanes that end at a crossing are for those who turn there: nobody of ours, so they stay free
+    this.side = new Int8Array(this.lanes);
+    this.most = Infinity;
+    this.down = this.up = Infinity;
+    // What jamflow.js keeps here
+    this.cars = []; // the first one in front
+    this.active = false;
+    this.away = Infinity; // metres to the player
+    this.place = this.weight = 0;
+    this.go = this.rest = this.ease = this.space = 1;
+    this.tail = new Float64Array(this.lanes).fill(Infinity); // where the last car of each lane ends
+    this.tailV = new Float64Array(this.lanes); // and how fast it is
+    this.asks = new Float64Array(this.lanes).fill(Infinity); // where somebody ends who has to come over into this lane
+    this.asker = new Int32Array(this.lanes); // and who that is
+    this.due = new Float64Array(this.lanes * 2); // for each lane: how many metres have to be free before a new car comes, then in how many seconds a motorbike
+    this.body = NaN; // where the player stands on it
+    this.bodyOff = 0;
+  }
+
+  // Metres left of the middle line where the middle of a lane is.
+  middle(lane) {
+    return this.edge + (lane + 0.5) * this.lane;
+  }
+
+  open(lane) {
+    return lane >= 0 && lane < this.lanes && !((this.closed | this.shut) & (1 << lane));
+  }
+
+  // The number of a lane in the piece that follows, or -1. left: in the one on the left, where the road forks.
+  onto(lane, left) {
+    const to = left ? this.other : this.next, t = lane - (left ? this.spare : this.skip);
+    return to && t >= 0 && t < to.lanes ? t : -1;
+  }
+
+  // The place s metres from its start and `off` metres left of the middle line, as x, y and z. In front of its ends it goes straight on.
+  at(s, off, out) {
+    const { p } = this, last = (this.n - 2) * ROUND;
+    let i = 0;
+    while (i < last && p[i + ROUND + 4] < s) i += ROUND;
+    const j = i + ROUND, t = (s - p[i + 4]) / (p[j + 4] - p[i + 4] || 1), u = t < 0 ? 0 : t > 1 ? 1 : t;
+    out.x = p[i] + (p[j] - p[i]) * t + (p[i + 5] + (p[j + 5] - p[i + 5]) * u) * off;
+    out.y = p[i + 1] + (p[j + 1] - p[i + 1]) * t + (p[i + 3] + (p[j + 3] - p[i + 3]) * u) * off;
+    out.z = p[i + 2] + (p[j + 2] - p[i + 2]) * t + (p[i + 6] + (p[j + 6] - p[i + 6]) * u) * off;
+    return out;
+  }
+
+  // Where on it is somebody? out: s, off, and y, the height of the road there. False if they are beside it.
+  find(x, z, out) {
+    const { p } = this, half = Math.max(this.edge + this.lanes * this.lane, -this.edge) + 1.5;
+    let best = half;
+    for (let i = 0; i < (this.n - 1) * ROUND; i += ROUND) {
+      const dx = p[i + ROUND] - p[i], dz = p[i + ROUND + 2] - p[i + 2], l = Math.hypot(dx, dz) || 1;
+      const along = ((x - p[i]) * dx + (z - p[i + 2]) * dz) / l, left = ((x - p[i]) * dz - (z - p[i + 2]) * dx) / l;
+      if (along < -0.5 || along > l + 0.5 || Math.abs(left) >= best) continue;
+      best = Math.abs(left);
+      out.s = p[i + 4] + along;
+      out.off = left;
+      out.y = p[i + 1] + (p[i + ROUND + 1] - p[i + 1]) * (along / l) + p[i + 3] * left;
+    }
+    return best < half;
+  }
+}
+
+export class Lanes {
+  // known: says whether a tile without pieces really has none, or has not arrived yet.
+  constructor(known = () => true) {
+    this.known = known;
+    this.tiles = new Map(); // key -> its pieces
+    this.list = [];
+  }
+
+  // jams: from pieces.js, or null.
+  add(key, jams) {
+    const size = WORDS.length, pieces = [];
+    this.tiles.set(key, pieces);
+    if (jams) {
+      const { about, pts } = jams;
+      for (let i = 0; i < about.length; i += size) pieces.push(new Piece(key, about, i, pts));
+      pieces.forEach((p, i) => {
+        p.next = pieces[about[i * size + W.next]] ?? null;
+        p.other = pieces[about[i * size + W.other]] ?? null;
+        p.next?.back.push(p);
+        p.other?.back.push(p);
+      });
+    }
+    this.join(pieces);
+  }
+
+  remove(key) {
+    const gone = this.tiles.get(key), near = new Set();
+    this.tiles.delete(key);
+    for (const p of gone ?? []) {
+      for (const b of p.back) {
+        if (b.key === key) continue;
+        b.next = null; // over the edge of a tile there is no fork
+        near.add(b);
+      }
+      if (!p.next || p.next.key === key) continue;
+      p.next.back.splice(p.next.back.indexOf(p), 1);
+      near.add(p.next);
+    }
+    this.list = [].concat(...this.tiles.values());
+    this.survey(near);
+  }
+
+  // Puts the pieces of a new tile to those of its neighbours. At the edge of a tile a road simply goes on in the next one.
+  join(fresh) {
+    this.list = [].concat(...this.tiles.values());
+    const touched = new Set(fresh), starts = this.list.filter((p) => !p.back.length && !p.rises);
+    for (const a of this.list) {
+      if (a.next || a.sinks) continue;
+      const e = (a.n - 1) * ROUND, near = (s) => Math.abs(s.p[0] - a.p[e]) < MEET && Math.abs(s.p[2] - a.p[e + 2]) < MEET && Math.abs(s.p[1] - a.p[e + 1]) < 1.5;
+      const b = starts.find((s) => s.key !== a.key && !s.back.length && near(s));
+      if (!b) {
+        touched.add(a); // it may have waited for this tile
+        continue;
+      }
+      a.skip = 0;
+      a.next = b;
+      b.back.push(a);
+      touched.add(a).add(b);
+    }
+    for (const s of starts) if (!s.back.length) touched.add(s);
+    // The count along the road goes on from what is there already.
+    for (const p of [...touched].sort((a, b) => Number.isNaN(a.from) - Number.isNaN(b.from))) this.count(p);
+    this.survey(touched);
+  }
+
+  count(first) {
+    if (Number.isNaN(first.from)) first.from = Math.abs(first.x * 7 + first.z * 3) % 997;
+    for (let p = first; p.next && Number.isNaN(p.next.from); p = p.next) p.next.from = p.from + p.length;
+    for (let p = first; p.back[0] && Number.isNaN(p.back[0].from); p = p.back[0]) p.back[0].from = p.from - p.back[0].length;
+  }
+
+  // Works out what drivers know about the road ahead, for these pieces and for all that see them from further away.
+  survey(pieces) {
+    const all = new Set(pieces);
+    const behind = (p, left) => {
+      for (const b of p.back) {
+        all.add(b);
+        if (left > b.length) behind(b, left - b.length);
+      }
+    };
+    const ahead = (p, left) => {
+      for (const n of [p.next, p.other]) {
+        if (!n) continue;
+        all.add(n);
+        if (left > n.length) ahead(n, left - n.length);
+      }
+    };
+    for (const p of pieces) {
+      behind(p, LOOK);
+      ahead(p, LOOK);
+    }
+    for (const p of all) {
+      p.rival = p.next?.back.find((b) => b !== p && b.next === p.next) ?? null;
+      p.clear = p.back.reduce((most, b) => Math.max(most, b.after, b.back[0]?.after - b.length || 0), 0);
+      this.smooth(p);
+      p.down = this.sinking(p, LOOK);
+      p.up = this.rising(p, LOOK);
+      p.shut = 0;
+      // Nobody gets out of a lane on the left of these either, unless it goes on.
+      for (let k = 0; k < p.lanes; k++) if (this.turning(p, k, LOOK) || (p.shut & (1 << (k - 1)) && this.goesOn(p, k, LOOK) < Infinity)) p.shut |= 1 << k;
+    }
+    for (const p of all) {
+      for (let k = 0; k < p.lanes; k++) p.goes[k] = this.goesOn(p, k, LOOK);
+      for (let k = 0; k < p.lanes; k++) p.side[k] = this.aside(p, k);
+    }
+  }
+
+  // A road that comes to the edge of a tile goes nowhere if nothing is there. While the next tile has not arrived nobody knows.
+  loose(p, atEnd) {
+    if (atEnd ? p.next || p.sinks : p.back.length || p.rises) return false;
+    const i = atEnd ? (p.n - 1) * ROUND : 0, j = atEnd ? i - ROUND : ROUND, dx = p.p[i] - p.p[j], dz = p.p[i + 2] - p.p[j + 2], l = Math.hypot(dx, dz) || 1;
+    return this.known(`${Math.floor((p.p[i] + (dx / l) * 2) / TILE)}_${Math.floor((p.p[i + 2] + (dz / l) * 2) / TILE)}`);
+  }
+
+  sinking(p, left) {
+    if (p.sinks || this.loose(p, true)) return p.length;
+    return p.next && left > p.length ? p.length + this.sinking(p.next, left - p.length) : Infinity;
+  }
+
+  rising(p, left) {
+    if (p.rises || this.loose(p, false)) return 0;
+    const b = p.back[0];
+    return b && left > b.length ? b.length + this.rising(b, left - b.length) : Infinity;
+  }
+
+  // Does this lane end at a crossing?
+  turning(p, lane, left) {
+    if (!p.next || p.other || left <= 0) return false;
+    const on = p.onto(lane, false);
+    return on < 0 ? p.gate > 0 || p.back.some((b) => b.gate > 0 && b.after > p.length) : this.turning(p.next, on, left - p.length);
+  }
+
+  goesOn(p, lane, left) {
+    if (!p.open(lane)) return 0;
+    if (left <= p.length || (!p.next && !p.other)) return Infinity;
+    const a = p.onto(lane, false), b = p.onto(lane, true);
+    if (a < 0 && b < 0) return p.length;
+    return p.length + Math.max(a < 0 ? 0 : this.goesOn(p.next, a, left - p.length), b < 0 ? 0 : this.goesOn(p.other, b, left - p.length));
+  }
+
+  // Where is the next lane that goes on longer?
+  aside(p, lane) {
+    if (p.goes[lane] === Infinity) return 0;
+    for (let d = 1; d < p.lanes; d++) for (const side of [-1, 1]) if (p.goes[lane + side * d] > p.goes[lane] + 20) return side;
+    return 0;
+  }
+
+  // Finds for every point of a piece what is a metre to the left, so that the lanes run side by side through a bend. Where two pieces meet, both have
+  // the same answer, or the cars would jump there. And how fast its bends may be driven.
+  smooth(p) {
+    const { p: a, n } = p, before = p.back[0]?.next === p ? p.back[0] : null, after = p.next?.back[0] === p ? p.next : null;
+    const way = (q, i) => Math.atan2(q[i + ROUND + 2] - q[i + 2], q[i + ROUND] - q[i]), long = (q, i) => q[i + ROUND + 4] - q[i + 4];
+    p.most = Infinity;
+    for (let k = 0; k < n; k++) {
+      const i = k * ROUND, j = before ? (before.n - 2) * ROUND : 0;
+      const to = k < n - 1 ? way(a, i) : after ? way(after.p, 0) : way(a, i - ROUND), from = k ? way(a, i - ROUND) : before ? way(before.p, j) : to;
+      const turn = Math.atan2(Math.sin(to - from), Math.cos(to - from)), mid = from + turn / 2, wide = Math.min(1.5, 1 / Math.max(0.3, Math.cos(turn / 2)));
+      a[i + 5] = Math.sin(mid) * wide;
+      a[i + 6] = -Math.cos(mid) * wide;
+      if (Math.abs(turn) < 0.05) continue;
+      const l = ((k ? long(a, i - ROUND) : before ? long(before.p, j) : 20) + (k < n - 1 ? long(a, i) : after ? long(after.p, 0) : 20)) / 2;
+      p.most = Math.min(p.most, Math.max(3.5, Math.sqrt((SIDE * Math.min(40, Math.max(6, l))) / Math.abs(turn))));
+    }
+  }
+}

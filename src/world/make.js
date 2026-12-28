@@ -5,6 +5,7 @@ import { TILE } from '../../shared/geo.js';
 import { AREA } from '../../shared/kinds.js';
 import { LANDMARKS, replaced } from '../../shared/landmarks.js';
 import { unpack } from '../load.js';
+import { jamPieces } from '../roads/pieces.js';
 import { buildBuildings } from './buildings.js';
 import { cutOut, cutWalls } from './cut.js';
 import { groundMesh, lawns, paintGround, paintHeights, paintMap } from './paint.js';
@@ -62,11 +63,13 @@ function pave(tile) {
 // with job.paper in the light colours of the map screen.
 // job.plain: for weak devices, with fewer details.
 // job.way: only a way on foot, { from, to }.
+// job.jam: only the lanes for the cars in the jams, on these streets.
 // job.holes, job.cuts: openings in the ground, see world.js. They are cut out of its shape: see-through places in its picture have
 // a soft edge, and that looks like water. job.bare: openings only in streets, paths and pavements, the ground stays.
 export function* makeTile(tile, job, terrain) {
   if (job.map) return { image: paintMap(tile, job.size, job.paper) };
   if (job.way) return { way: yield* findWay(tile, job.way, terrain) };
+  if (job.jam) return { jams: jamPieces(tile, job.jam, (x, z) => terrain.at(tile.ox + x, tile.oz + z)) };
   const { detail, plain } = job;
   const near = detail === 2;
   const cuts = [...(job.holes ?? []), ...(job.cuts ?? [])], open = [...cuts, ...(job.bare ?? [])];
