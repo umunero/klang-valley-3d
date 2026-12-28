@@ -46,6 +46,8 @@ const slowTo = (metres) => Math.sqrt(2 * STOP * Math.max(0, metres)); // m/s: wh
 
 const within = (c, lane) => c.lane === lane || (c.from >= 0 && (c.from - lane) * (c.lane - lane) <= 0); // is it in this lane, or not yet out of it?
 
+const driven = (p) => p.active; // are there cars on this piece?
+
 const over = (row, from, to) => row >= Math.min(from, to) && row < Math.max(from, to); // does one get over this row of motorbikes on the way from lane to lane?
 
 // c wants to go over from one lane to another: is o far enough behind it? gap: metres between them, skip: how many lanes more there are to the right on the piece of o.
@@ -273,7 +275,7 @@ export class Flow {
   put(p, kind, lane, s, v) {
     const c = this.spare.pop() ?? new Car(), rnd = this.random;
     this.count++;
-    Object.assign(c, { id: ++this.ids, kind, long: kind.length, piece: p, prev: p.back.find((b) => b.active) ?? p.back[0] ?? null, s, v, a: 0, lane, from: -1, slide: 0, left: this.turnsLeft(p, lane, kind.leans), gave: 0, brake: v < 0.3 ? 1 : 0, signal: 0, waited: 0, waits: PATIENCE, stood: 0 });
+    Object.assign(c, { id: ++this.ids, kind, long: kind.length, piece: p, prev: p.back.find(driven) ?? p.back[0] ?? null, s, v, a: 0, lane, from: -1, slide: 0, left: this.turnsLeft(p, lane, kind.leans), gave: 0, brake: v < 0.3 ? 1 : 0, signal: 0, waited: 0, waits: PATIENCE, stood: 0 });
     c.aside = c.shy = (rnd() - 0.5) * (kind.leans ? 0.2 : 0.4);
     c.wish = 0.92 + 0.16 * rnd();
     c.think = 2 * rnd();
@@ -366,7 +368,7 @@ export class Flow {
     }
     this.tails(p);
     while (cars.length && cars[0].s > p.length) this.pass(p, cars.shift());
-    if (!p.back.some((b) => b.active)) this.feed(p, dt);
+    if (!p.back.some(driven)) this.feed(p, dt);
   }
 
   // What everybody has to stop for: red, and the player. full: where the last one in front would end if everybody stopped now. Gives how hard to speed up.
