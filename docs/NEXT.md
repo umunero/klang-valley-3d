@@ -25,7 +25,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
-| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a decision of the owner on photos of surfaces, Blender | heavy | the example is looked at, nothing is built yet |
+| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, nothing is built yet |
 
 ## Who does what
 
@@ -670,36 +670,41 @@ The owner on 28 December 2026: "create a goal on the main docs, all the building
   Fronts like the real ones exist only at the stations that were built after photos.
 - **The avatar:** one traveller, a body in one piece with 27 bones, made in code, with painted clothes and skin, at most 6,000 triangles ([handover/avatar.md](handover/avatar.md)).
 
-**What makes the example look real**
+**Two examples of the owner**
 
-Looked at on 28 December 2026 in a hidden Chrome, in its version for phones, and in its [list of sources](https://bikenyc.netlify.app/credits/index.html). The address only leads on to
-[bikenyc.netlify.app](https://bikenyc.netlify.app/): it is the game of Manhattan by bike that the owner sent before. It is made with three.js, too. So the tool is not the difference.
+Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with three.js, like this one. So the tool is not the difference.
 
-| | There | Here |
-| --- | --- | --- |
-| Walls | **photos of real brick, plaster, stone and concrete, with relief,** so that the light catches every joint. They have a free licence (CC0, from ambientCG and Poly Haven) | one even colour for each house, with painted stains |
-| Windows | frame, sill, a stone above it, blinds at different heights, the sky in the glass, also far away | from near they have depth and a room, from further away they are plain dark rectangles |
-| Fronts | many kinds: the city has open data on the year, the floors and the use of every house. A ledge at the top, stairs, awnings, shutters | one kind of wall with a grid of windows for each use |
-| In front of them | signs that stand out, lanterns, pots, boxes, hydrants, manholes, fallen leaves | signs flat on the wall, lamps, trees |
-| Road | photos of asphalt with patches and cracks | painted, the cracks look like worms |
-| Light | photos of real skies light the streets, the sun is low and warm | a sky that is worked out, the side in the shade is flat and bluish |
-| People | the rider shows only their hands. Passers-by: bodies and faces from MakeHuman (free), clothes from scans, steps recorded from real people | the traveller is seen from behind all the time: a shirt without folds, hair like a cap |
-| What it costs | 1.2 to 1.6 million triangles in a picture, 170 to 275 calls, 26 MB until the first street stands | 0.36 to 0.6 million on the level "high", 196 to 230 calls |
+- **[Manhattan by bike](https://bikenyc.netlify.app/)** (bikearoundnyc.com leads there), with its [list of sources](https://bikenyc.netlify.app/credits/index.html): **streets and houses look real because of photos of real
+  surfaces.** Looked at in its version for phones.
+- **[Singapore's MRT in 3D](https://sg-mrt-3d.vercel.app/)**, a network with stations and trains like this one: **every shape and picture is made by code, without a single photo,** and it is only 1.4 MB. It looks real
+  because of its shapes: trusses, frames of doors, handrails, steel that mirrors, signs as in the real stations, the writing on the floor of Chinatown station. In front of the exits stand shophouses with arched windows,
+  shutters, ledges, awnings and stalls, the same kind of house as in Kuala Lumpur. All other buildings are plain grey boxes: the work went where travellers stand.
+
+| | Manhattan | Singapore's MRT | Here |
+| --- | --- | --- | --- |
+| Walls | **photos of real brick, plaster and stone, with relief,** so that the light catches every joint. Free licence (CC0, from ambientCG and Poly Haven) | even colours, but real shapes: pillars, ledges, arches | one even colour for each house, flat, with painted stains |
+| Windows | frame, sill, blinds at different heights, the sky in the glass, also far away | frames and shutters at the exits | from near they have depth and a room, from further away they are plain dark rectangles |
+| Fronts | many kinds: the city has open data on the year, the floors and the use of every house | a few kinds at the exits | one kind of wall with a grid of windows for each use |
+| In front of them | signs that stand out, lanterns, pots, boxes, manholes, fallen leaves | awnings, signs that stand out, stalls with goods | signs flat on the wall, lamps, trees |
+| Road | photos of asphalt with patches and cracks | plain, with markings | painted, the cracks look like worms |
+| Light | photos of real skies light the streets, the sun is low and warm | warm sun, soft light inside | a sky that is worked out, the side in the shade is flat and bluish |
+| People | the rider shows only their hands. Passers-by: bodies and faces from MakeHuman (free), clothes from scans, steps recorded from real people | made in code: folds in the clothes, fingers, hair that falls | the traveller is seen from behind all the time: a shirt without folds, hair like a cap |
+| What a picture costs | 1.2 to 1.6 million triangles, 170 to 275 calls. 26 MB until the first street stands | 2.3 to 3.1 million triangles, 517 to 703 calls. 1.4 MB | 0.36 to 0.6 million triangles, 196 to 230 calls on the level "high" |
 
 **Steps**
 
-1. **Look at the example: done,** see the table.
+1. **Look at the examples: done,** see the table.
 2. **Compare: done** with four streets of shops at Pasar Seni, Masjid Jamek and Bukit Bintang, at eye level. What is missing most, in this order: the surface of walls and roads, windows with a
    frame and a sill also from further away, fronts that differ from house to house, things in front of them, the light in the shade, folds in the clothes.
-3. **The owner decides first: may photos of surfaces with a free licence come into the game?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming anybody.
-   Without them the surfaces have to be painted in Blender, or the owner takes photos of walls. That is possible, but it will not come as near to the example.
-4. **Build it at one place only,** one street with shops in front of a station, with pictures before and after.
-5. **After their yes:** all buildings, then the avatar.
+3. **One street with shops in front of a station,** in the way of the Singapore example: real shapes in code, no photos. No rule has to change for it. With pictures before and after for the owner.
+4. **The owner decides: may photos of surfaces with a free licence come in, as in the Manhattan example?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming
+   anybody. For walls and roads they make the biggest difference. Without them the owner can take photos of walls, or the surfaces are painted in Blender.
+5. **After their yes to the street:** the streets at the other stations, then all buildings. The avatar gets folds, hands and hair in the same way.
 
 **What stays as it is**
 
 - It has to run on every device, and smoothly: strong ones get the most, weak ones less (`src/core/settings.js`).
-- Nothing is copied from the examples, no code, pictures or models. No photos or textures of others in the repository, see the rules in [CLAUDE.md](../CLAUDE.md#rules), until the owner has decided step 3.
+- Nothing is copied from the examples, no code, pictures or models. No photos or textures of others in the repository, see the rules in [CLAUDE.md](../CLAUDE.md#rules), until the owner has decided step 4.
 - Names in plain letters, no logos.
 
 **Done when** the owner has looked at a street and at the avatar and says that they look real.
