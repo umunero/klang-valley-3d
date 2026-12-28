@@ -95,7 +95,7 @@ the picture quality by how it really ran (115), and a way back from the 3D city 
 **Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)),
 and **the first street that looks real**, [Jalan Panggong](places/jalanpanggong.md), on the branch `main-q0kjph`.
 **Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. It adds kinds of surfaces in the same line of `src/world/build.js` as
-Jalan Panggong (`KIND`). Whoever comes second into `main` keeps both: 18 to 25 are for the trains, 100 to 104 for the street.
+Jalan Panggong (`KIND`). Whoever comes second into `main` keeps both: 18 to 25 are for the trains, 100 to 105 for the street.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.

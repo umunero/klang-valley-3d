@@ -4,7 +4,7 @@
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
 import { beside, niche, opening, pane, plate, soft, strip } from '../kit/shapes.js';
-import { across, aircon, bed, card, dice, pipe } from '../kit/things.js';
+import { across, aircon, bed, card, dice, palm, pipe, words } from '../kit/things.js';
 import { BACK } from './plan.js';
 
 const LONG = 30.4, ROWS = [9.35, 13.02, 16.68], HIGH = 1.75, TOP = 20.4, SOFFIT = 9.78; // LONG: from Jalan Panggong to its other end
@@ -68,7 +68,7 @@ function rows(o, xs, front, wide = 3.95) {
     const sill = y + HIGH, head = ROWS[k + 1] ?? TOP;
     // The parapets, a dark gap between two of them.
     for (const [i, x] of xs.entries()) {
-      const l = i ? x : x0, r = x + (xs[i + 1] ? wide : wide);
+      const l = i ? x : x0, r = x + wide;
       b.use(WHITE, KIND.mosaic, TILED).box(l, r, y, sill, 0, out, plain ? `Z${i ? '' : 'x'}${xs[i + 1] ? '' : 'X'}` : 'xXZ');
       b.use(0x4c4a46, 0, { night: 0.15 });
       if (xs[i + 1]) strip(b, r, xs[i + 1], y, sill, plain ? out : out - 0.12);
@@ -169,7 +169,7 @@ function sultan(o) {
       b.use(0x2a2f33, KIND.paint, { night: 0.7, lit: 0.05 });
       strip(b, x + 2.25, x + 3.85, 0.7, 3.0, 0.04, 1, 0.8);
       b.use(WHITE, KIND.mosaic, { night: 0.24, tint: 0.6 });
-      for (const [a, c] of [[x - 0.05, x + 0.2]]) b.box(a, c, -1.2, 3.7, 0, 0.12, 'xXZ');
+      b.box(x - 0.05, x + 0.2, -1.2, 3.7, 0, 0.12, 'xXZ');
     }
     if (!plain) for (const [i, y] of [[1, 6.4], [2, 6.2], [4, 6.4]]) aircon(s, bays[i] + 1.4, y, {});
     b.use(0x6d5641, KIND.plaster, { night: 0.3 }).box(bays[0] + 0.2, bays[0] + 4.05, 4.3, 5.75, 0, 0.12, 'xXyYZ');
@@ -217,27 +217,11 @@ export function near(o) {
     const at = (i) => s.wide - 0.65 - (i + 1) * 4.2;
     for (const [i, y] of [[1, 6.4], [2, 6.2], [4, 6.4]]) aircon(s, at(i) + 1.4, y, { near: true });
     // Pots with plants beside the first door.
-    for (const [x, z, h] of [[at(0) + 2.5, 0.45, 1.2], [at(0) + 3.0, 0.5, 0.9], [at(0) + 3.5, 0.42, 1.35]]) {
-      const y = s.low(x, z);
-      b.use(0xa5502f, 0, { night: 0.21 }).tube([x, y, z], [x, y + 0.3, z], 0.13, 0.19, 8, false);
-      for (let k = 0; k < 2; k++) card(s, 'palm', x, y + 0.24, z, h * 0.9, h, k * 1.5 + x);
-    }
+    for (const [x, z, high] of [[at(0) + 2.5, 0.45, 1.2], [at(0) + 3.0, 0.5, 0.9], [at(0) + 3.5, 0.42, 1.35]]) palm(s, x, z, high, x, 0xa5502f, s.low(x, z) + 0.14);
     b.use(0x2b2b2b, 0, { night: 0.12 });
     for (const [x, z0, z1, y] of [[at(3) + 1.0, 1.35, 2.15, 8.9], [at(4) + 0.6, 1.6, 2.2, 6.7]]) for (const z of [z0, z1]) b.beam([x, y, z], [x, 9.4, z], 0.03);
   });
 }
-
-const plainWords = (rows, back) => (g, w, h) => {
-  g.fillStyle = back;
-  g.fillRect(0, 0, w, h);
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  for (const [text, x, y, size, ink, font = 'Arial, sans-serif'] of rows) {
-    g.fillStyle = ink;
-    g.font = `700 ${size}px ${font}`;
-    g.fillText(text, w * x, h * y, w * 0.94);
-  }
-};
 
 export const boards = {
   // Old wood with dark letters.
@@ -258,8 +242,8 @@ export const boards = {
       g.fillText('PURPLE CANE', w * 0.5, h * 0.52, w * 0.86);
     },
   },
-  hotel: { w: 288, h: 172, paint: plainWords([['HOTEL', 0.5, 0.5, 74, '#f1f2f6']], '#26407f') },
-  rooms: { w: 88, h: 216, paint: plainWords([...'HOTEL'].map((c, i) => [c, 0.5, 0.22 + i * 0.155, 34, '#d6392c']), '#232b57') },
-  optik: { w: 320, h: 132, paint: plainWords([['PEMBORONG', 0.5, 0.3, 36, '#f0c9b4'], ['CERMIN MATA', 0.5, 0.68, 40, '#f3e2a6']], '#8d302a') },
-  mata: { w: 84, h: 220, paint: plainWords([['Pemborong', 0.5, 0.12, 15, '#f6e3df'], ['Cermin', 0.5, 0.24, 20, '#f6e3df'], ['Mata', 0.5, 0.36, 24, '#f3d35c']], '#a5364f') },
+  hotel: { w: 288, h: 172, paint: words('#26407f', [['HOTEL', 0.5, 74, '#f1f2f6']]) },
+  rooms: { w: 88, h: 216, paint: words('#232b57', [...'HOTEL'].map((c, i) => [c, 0.22 + i * 0.155, 34, '#d6392c'])) },
+  optik: { w: 320, h: 132, paint: words('#8d302a', [['PEMBORONG', 0.3, 36, '#f0c9b4'], ['CERMIN MATA', 0.68, 40, '#f3e2a6']]) },
+  mata: { w: 84, h: 220, paint: words('#a5364f', [['Pemborong', 0.12, 15, '#f6e3df'], ['Cermin', 0.24, 20, '#f6e3df'], ['Mata', 0.36, 24, '#f3d35c']]) },
 };

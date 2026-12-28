@@ -4,7 +4,7 @@
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
 import { beside, ledge, niche, opening, pane, plate, soft, strip } from '../kit/shapes.js';
-import { across, aircon, awning, bamboo, bed, lantern, pipe, planter } from '../kit/things.js';
+import { HAN, SERIF, across, aircon, awning, bamboo, bed, lantern, pipe, planter, words } from '../kit/things.js';
 import { BACK } from './plan.js';
 
 const LONG = 33.4; // how long these houses are, from the street to the lane behind
@@ -123,7 +123,7 @@ function brick(o) {
     soft(b, [[x0, y, 0.98], [x1, y, 0.98], [x1, 4.75, 1.0], [x0, 4.75, 1.0]], [1, 1, 0.92, 0.92]);
     soft(b, [[x1, y, 0.97], [x0, y, 0.97], [x0, 4.75, 0.99], [x1, 4.75, 0.99]], [0.62, 0.62, 0.5, 0.5]);
   }
-  north(o, deep, line);
+  north(o, deep);
   flank(o, false, LONG, (s, long) => { b.use(0xa19f9c, KIND.plaster, { night: 0.08, tint: 0.5 }); strip(b, 0, long, 7.9, 24.42, 0, 0.9, 1); });
   // The floor of glass, set back a little, with a flat roof.
   b.use(0x86aebf, KIND.glass, { night: 0.24 }).box(0.25, w - 0.25, 24.4, 27.15, -9, -0.25, 'xXZz');
@@ -147,7 +147,7 @@ function north(o, deep) {
       strip(b, ...at(1.1, 3.25), y0, y1, 0);
       strip(b, ...at(8.4, long), y0, y1, 0);
       b.use(TRIM, 0, { night: 0.18 });
-      for (const x of [3.25, 8.15]) s.b.box(...at(x, x + 0.4), y0, y1, 0, 0.06, 'xXZ');
+      for (const x of [3.25, 8.15]) b.box(...at(x, x + 0.4), y0, y1, 0, 0.06, 'xXZ');
       b.use(0x8d8c8a, 0, { night: 0.18 });
       strip(b, ...at(3.6, 8.2), y0, y1, 0.0);
       const [l, r] = at(3.65, 8.15), m = (l + r) / 2;
@@ -304,7 +304,7 @@ function balconies(o) {
   // The underside, and the dark open space of the shops below it.
   b.use(0x8b8a86, KIND.concrete, { night: 0.21 });
   soft(b, [[0, low, -0.1], [w, low, -0.1], [w, low, z + 0.06], [0, low, z + 0.06]], [0.45, 0.45, 0.85, 0.85]);
-  flank(o, false, LONG, (s, long) => { b.use(0xa9a7a2, KIND.concrete, { night: 0.05 }); strip(b, 0, long, 8.6, 20.32, 0, 0.9, 1); });
+  flank(o, false, LONG, (s, long) => { b.use(0xa9a7a2, KIND.concrete, { night: 0.05 }); strip(b, 0, long, 7.75, 20.32, 0, 0.9, 1); });
   flank(o, true, 0.2, (s, long) => { b.use(RAW, KIND.concrete, { night: 0.05 }); strip(b, 0, long, 20, 20.32, 0); });
   top(o, hi, z, RAW);
   market(o, low);
@@ -330,9 +330,9 @@ function market(o, low) {
   b.use(0xa32c22, KIND.paint, { night: 0.55 }).box(1.8, 3.35, 3.3, 4.45, -1.0, -0.88, 'xXyYZ');
   if (!plain) for (const x of [1.15, 2.05]) aircon(o, x, 4.55, { z: -0.95, w: 0.85, deep: 0.35 });
   // The long yellow board below the edge of the upper floors.
-  b.use(0xe0b21f, KIND.paint, { night: 0.7 }).box(0.1, 5.65, 6.05, 7.05, HANG5 - 0.2, HANG5 - 0.06);
+  b.use(0xd3aa2c, KIND.paint, { night: 0.7 }).box(0.1, 5.65, 6.05, 7.05, HANG5 - 0.2, HANG5 - 0.06);
   // The basket shop: its red cloth from the first floor down to the door, a blind of cane beside it that hangs across.
-  b.use(0x8f1c1c, KIND.cloth, { night: 0.55 });
+  b.use(0x82282a, KIND.cloth, { night: 0.55 });
   strip(b, 5.5, 10.6, 2.75, 6.95, 0.72, 1, 0.9);
   b.use(0x5c1414, KIND.cloth, { night: 0.18 }).face([[10.6, 2.75, 0.7], [5.5, 2.75, 0.7], [5.5, 6.95, 0.7], [10.6, 6.95, 0.7]]);
   b.use(0xb08a4c, KIND.louver, { night: 0.27 }).box(5.38, 5.44, 3.3, 6.75, -0.7, 0.72, 'xXyzZ');
@@ -354,19 +354,6 @@ function balconiesNear(o) {
   b.use(0x5b5955, 0, { night: 0.12 });
   pipe(b, [[w - 0.95, 18, HANG5 - 0.1], [w - 0.95, 7.3, HANG5 - 0.1], [w - 0.95, 7.0, 0.0], [w - 0.95, 0.1, -0.02]], 0.05, 6);
 }
-
-const words = (rows, back) => (g, w, h) => {
-  g.fillStyle = back;
-  g.fillRect(0, 0, w, h);
-  g.textAlign = 'center';
-  g.textBaseline = 'middle';
-  for (const [text, y, size, ink, font = 'Georgia, serif', x = 0.5] of rows) {
-    g.fillStyle = ink;
-    g.font = `700 ${size}px ${font}`;
-    g.fillText(text, w * x, h * y, w * 0.9);
-  }
-};
-const HAN = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif';
 
 export const boards = {
   // Blocks with holes, in rows that are moved by half a block.
@@ -439,8 +426,8 @@ export const boards = {
       }
     },
   },
-  gallery: { w: 132, h: 244, paint: words([['CULTURE', 0.13, 27, '#2d5a2b'], ['STREET', 0.26, 27, '#2d5a2b'], ['ARTS &', 0.39, 27, '#2d5a2b'], ['GALLERY', 0.52, 27, '#2d5a2b'], ['文化街', 0.7, 30, '#8f2b1d', HAN], ['藝坊', 0.85, 30, '#8f2b1d', HAN]], '#cdc52a') },
-  wanfo: { w: 132, h: 250, paint: words([['RESTORAN', 0.08, 21, '#3b7d4a'], ['WAN', 0.23, 37, '#a7b53a'], ['FO', 0.38, 37, '#a7b53a'], ['YUAN', 0.53, 37, '#a7b53a'], ['萬佛緣', 0.73, 31, '#8f2b1d', HAN], ['齊菜館', 0.88, 31, '#8f2b1d', HAN]], '#cfc173') },
+  gallery: { w: 132, h: 244, paint: words('#cdc52a', [['CULTURE', 0.13, 27, '#2d5a2b'], ['STREET', 0.26, 27, '#2d5a2b'], ['ARTS &', 0.39, 27, '#2d5a2b'], ['GALLERY', 0.52, 27, '#2d5a2b'], ['文化街', 0.7, 30, '#8f2b1d', HAN], ['藝坊', 0.85, 30, '#8f2b1d', HAN]], SERIF) },
+  wanfo: { w: 132, h: 250, paint: words('#cfc173', [['RESTORAN', 0.08, 21, '#3b7d4a'], ['WAN', 0.23, 37, '#a7b53a'], ['FO', 0.38, 37, '#a7b53a'], ['YUAN', 0.53, 37, '#a7b53a'], ['萬佛緣', 0.73, 31, '#8f2b1d', HAN], ['齊菜館', 0.88, 31, '#8f2b1d', HAN]], SERIF) },
   // The long yellow board: a red mark and black letters. The letters cannot be read in the photo, so they are left out.
   yellow: {
     w: 512, h: 88,
@@ -461,11 +448,11 @@ export const boards = {
   basket: {
     w: 448, h: 368,
     paint(g, w, h) {
-      g.fillStyle = '#a01f1f';
+      g.fillStyle = '#8f2a2b';
       g.fillRect(0, 0, w, h);
       g.fillStyle = 'rgba(60,6,6,0.35)';
       for (let y = 18; y < h; y += 23) g.fillRect(0, y, w, 1.6);
-      g.fillStyle = '#b3282a';
+      g.fillStyle = '#9e3537';
       g.fillRect(0, h * 0.79, w, h * 0.21);
       g.textAlign = 'center';
       g.textBaseline = 'middle';
@@ -503,5 +490,5 @@ export const boards = {
       }
     },
   },
-  wushu: { w: 176, h: 128, paint: words([['PERSATUAN WULUNG', 0.2, 16, '#e2b04a'], ['SELANGOR DAN', 0.36, 16, '#e2b04a'], ['KUALA LUMPUR', 0.52, 16, '#e2b04a']], '#8f211b') },
+  wushu: { w: 176, h: 128, paint: words('#8f211b', [['PERSATUAN WULUNG', 0.2, 16, '#e2b04a'], ['SELANGOR DAN', 0.36, 16, '#e2b04a'], ['KUALA LUMPUR', 0.52, 16, '#e2b04a']], SERIF) },
 };

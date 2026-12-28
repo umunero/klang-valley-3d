@@ -4,9 +4,9 @@
 import { KIND } from '../../world/build.js';
 import { KERB } from '../../world/walls.js';
 import { standing } from '../parts.js';
-import { strip } from '../kit/shapes.js';
+import { facing, strip } from '../kit/shapes.js';
 import { bed, card, dice, foliage, post, tree } from '../kit/things.js';
-import { BACK, FRONTS, facing } from './plan.js';
+import { BACK, FRONTS } from './plan.js';
 import { FRAME } from './corner.js';
 
 const UP = 0.12, PATH = [1.1, 2.8], BED = 1.25; // metres: over the ground, the path before house 1 from its wall, the bed for the trees at the kerb

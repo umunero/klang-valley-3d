@@ -42,11 +42,10 @@ function road(x, z) {
 }
 
 test('the bodies of the houses stand back as far as their fronts say', () => {
-  const moved = new Map(site.corners.map(([from, to]) => [String(from), to]));
   for (const [n, front] of Object.entries(FRONTS)) {
     const want = n === '1' ? BACK.corner : n === '10' ? BACK.gable : BACK.row;
     for (const end of front) {
-      const to = moved.get(String(end));
+      const [, to] = site.corners.find(([from]) => Math.hypot(from[0] - end[0], from[1] - end[1]) < 0.55) ?? []; // house 9 is 0.5 m wider than on the map
       assert.ok(to, `house ${n}: the corner ${end} is not in SITES`);
       const { back, along } = against(front, ...to), own = against(front, ...end).along;
       assert.ok(Math.abs(back - want) < 0.05, `house ${n}: ${back.toFixed(2)} m back, not ${want}`);
@@ -179,19 +178,36 @@ test('nothing cuts through a sign or through the front of an air conditioner', (
   assert.deepEqual([...found], []);
 });
 
+// The walls and the flat tops of the houses that the city draws behind the fronts, as faces() gives them. Their floor lies half way between their lowest and their highest corner, see buildings.js.
+function bodies() {
+  const all = [], { x: ox, z: oz } = panggong, corners = (ring) => Array.from({ length: ring.length / 2 }, (_, i) => [ring[i * 2] + tile.ox, ring[i * 2 + 1] + tile.oz]);
+  const add = (...pts) => { const e = minus(pts[1], pts[0]), g = minus(pts[2], pts[0]), n = cross(e, g), l = Math.hypot(...n), of = (k) => pts.map((p) => p[k]); if (l > 2e-4) all.push({ pts, e, g, n: n.map((v) => v / l), low: [0, 1, 2].map((k) => Math.min(...of(k))), top: [0, 1, 2].map((k) => Math.max(...of(k))) }); };
+  for (const b of tile.buildings) {
+    const whole = corners(b.whole ?? b.rings[0]), [x, z] = [0, 1].map((k) => whole.reduce((v, p) => v + p[k] / whole.length, 0));
+    if (!site.tall.some(([a, c, r]) => Math.hypot(a - x, c - z) < r)) continue;
+    const land = whole.map(([a, c]) => terrain.at(a, c)), top = (Math.min(...land) + Math.max(...land)) / 2 + b.h, foot = Math.min(...land) - 0.5, ring = corners(b.rings[0]).map(([a, c]) => [a - ox, c - oz]);
+    if (ring.reduce((v, [a, c], i) => { const [d, e] = ring[(i + 1) % ring.length]; return v + a * e - d * c; }, 0) > 0) ring.reverse(); // so that the walls look outwards
+    ring.forEach(([a, c], i) => { const [d, e] = ring[(i + 1) % ring.length]; add([a, foot, c], [d, foot, e], [d, top, e]); add([a, foot, c], [d, top, e], [a, top, c]); });
+    for (let i = 2; i < ring.length; i++) add([ring[0][0], top, ring[0][1]], [ring[i - 1][0], top, ring[i - 1][1]], [ring[i][0], top, ring[i][1]]);
+  }
+  assert.equal(all.length, 15 * 10 + 3);
+  return all;
+}
+
 test('nobody looks into a wall through its back', () => {
   // Looks around from the pavements, the covered walkway and the road. What one meets first has to be the front of something: backs are not drawn, there one sees through the house.
   const row = (from, to, step, out, front = ROW) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => before(front, from + i * step, out)), STEP = Math.PI / 60;
-  const eyes = [...row(1, 33, 4, 1.95, FRONTS[1]), ...row(1, 33, 4, 9, FRONTS[1]), ...row(1, 53, 2.6, 1), ...row(0, 54, 4.5, 8), ...row(38, 53, 2.5, -1.4), ...row(1, 17, 4, 1.3, FRONTS[10]), ...row(1, 17, 4, 7, FRONTS[10]), ...row(2, 16, 3.5, -1.4, FRONTS[10])];
-  const long = Object.fromEntries(Object.entries(FRONTS).map(([n, [a, b]]) => [n, Math.hypot(b[0] - a[0], b[1] - a[1])])), body = (n) => (n === '1' ? BACK.corner : n === '10' ? BACK.gable : BACK.row);
+  const lane = [-15, -12, -9, -6, -3, 0].map((d) => [-1606 - d, 1803.6 + (d > -4 ? 0 : -d * 0.02)]); // between the houses 9 and 10
+  const eyes = [...lane, ...row(1, 33, 4, 1.95, FRONTS[1]), ...row(1, 33, 4, 9, FRONTS[1]), ...row(1, 53, 2.6, 1), ...row(0, 54, 4.5, 8), ...row(38, 53, 2.5, -1.4), ...row(1, 17, 4, 1.3, FRONTS[10]), ...row(1, 17, 4, 7, FRONTS[10]), ...row(2, 16, 3.5, -1.4, FRONTS[10])];
+  const long = Object.fromEntries(Object.entries(FRONTS).map(([n, [a, b]]) => [n, Math.hypot(b[0] - a[0], b[1] - a[1])])), city = bodies();
   for (const plain of [false, true]) {
-    const meets = raysOf(faces(plain).filter((t) => !t.board)), found = new Set();
+    const meets = raysOf([...city, ...faces(plain).filter((t) => !t.board)]), found = new Set();
     // The back that one sees first in this direction, if there is one: [how far, in which house, how far along it].
     const hole = (eye, dir) => {
       const [first] = meets(eye, dir);
       if (!first || first[2]) return null;
-      const p = eye.map((v, k) => v + dir[k] * first[0]), [x, z] = [p[0] + panggong.x, p[2] + panggong.z], n = Object.keys(FRONTS).find((k) => { const { back, along } = against(FRONTS[k], x, z); return along > -0.3 && along < long[k] + 0.3 && back < body(k); });
-      if (!n || p[1] < terrain.at(x, z)) return null; // behind the fronts stand the houses that the city draws
+      const p = eye.map((v, k) => v + dir[k] * first[0]), [x, z] = [p[0] + panggong.x, p[2] + panggong.z], n = Object.keys(FRONTS).find((k) => { const { back, along } = against(FRONTS[k], x, z); return along > -0.3 && along < long[k] + 0.3 && back < 13; }); // so deep are the parts of the file
+      if (!n || p[1] < terrain.at(x, z)) return null;
       if (meets(p.map((v, k) => v - first[1].n[k] * 0.12), first[1].n).some(([far, , front]) => front && far < 0.1205)) return null; // the back of something thin, such as a cloth
       return [first[0], n, `house ${n}, ${against(FRONTS[n], x, z).along.toFixed(0)} m along, ${(p[1] - terrain.at(x, z)).toFixed(0)} m high`];
     };

@@ -3,7 +3,7 @@
 
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
-import { soft, strip } from './shapes.js';
+import { ledge, soft, stepped, strip } from './shapes.js';
 
 // Numbers that look like chance but are the same every time.
 export function dice(seed) {
@@ -60,14 +60,16 @@ export const FAN = {
 };
 
 // An air-con box on the wall, x its left edge, y its foot. near: its picture, its bracket and its pipe instead of the box itself. foot: how far the bracket reaches down.
-export function aircon(o, x, y, { w = 0.82, z = 0, deep = 0.3, near = false, color = 0xdcdad2, foot = 0.26 } = {}) {
+// bare: no bracket and no pipe, but a back, where it hangs on something else.
+export function aircon(o, x, y, { w = 0.82, z = 0, deep = 0.3, near = false, color = 0xdcdad2, foot = 0.26, bare = false } = {}) {
   const { b } = o, h = w * 0.7, z0 = z + 0.12, z1 = z0 + deep;
   if (!near) {
-    b.use(color, 0, { night: 0.18 }).box(x, x + w, y, y + h, z0, z1, 'xXYZ');
+    b.use(color, 0, { night: 0.18 }).box(x, x + w, y, y + h, z0, z1, bare ? 'xXYzZ' : 'xXYZ');
     b.use(0x5c5a55, 0, { night: 0.12 }).box(x, x + w, y, y + h, z0, z1, 'y');
     return;
   }
   board(o, 'fan', [[x, y, z1 + 0.01], [x + w, y, z1 + 0.01], [x + w, y + h, z1 + 0.01], [x, y + h, z1 + 0.01]]);
+  if (bare) return;
   b.use(0x4a4844, 0, { night: 0.12 });
   for (const s of [0.12, w - 0.12]) {
     b.box(x + s - 0.015, x + s + 0.015, y - 0.03, y, z, z1 - 0.03, 'xXyZ');
@@ -77,9 +79,11 @@ export function aircon(o, x, y, { w = 0.82, z = 0, deep = 0.3, near = false, col
   pipe(b, [[x + w, y + 0.12, z0 + 0.12], [x + w + 0.1, y + 0.1, z0 + 0.05], [x + w + 0.12, y - 0.1, z + 0.03], [x + w + 0.12, y + h + 0.35, z + 0.03]], 0.022, 5);
 }
 
-// A pipe or a cable through several places.
+// A pipe or a cable through several places. At a bend its pieces are a little longer, so that they meet on the outer side as well.
 export function pipe(b, line, r, sides = 6) {
-  for (let i = 1; i < line.length; i++) b.tube(line[i - 1], line[i], r, r, sides, false);
+  const way = line.slice(1).map((q, i) => { const d = q.map((v, k) => v - line[i][k]), l = Math.hypot(...d) || 1; return d.map((v) => v / l); });
+  const more = (i) => { const p = way[i - 1], q = way[i]; return p && q ? r * Math.tan(Math.acos(Math.max(-0.5, Math.min(1, p[0] * q[0] + p[1] * q[1] + p[2] * q[2]))) / 2) : 0; };
+  way.forEach((d, i) => b.tube(line[i].map((v, k) => v - d[k] * more(i)), line[i + 1].map((v, k) => v + d[k] * more(i + 1)), r, r, sides, false));
 }
 
 // A wire that hangs between two places, sagging by `down` metres in its middle.
@@ -88,8 +92,8 @@ export function wire(b, p, q, down, r = 0.014, n = 6) {
   for (let i = 0; i < n; i++) b.beam(at(i / n), at((i + 1) / n), r * 2);
 }
 
-// An awning of cloth: from y1 at the wall down to y0, `out` metres before it, with a wavy hem. stripe: a second colour, `every` metres wide.
-export function awning(b, x0, x1, y0, y1, out, color, { hem = 0.2, every = 0.42, stripe = color, z = 0, plain = false, night = 0.22 } = {}) {
+// An awning of cloth: from y1 at the wall down to y0, `out` metres before it, with a hem that is wavy or straight. stripe: a second colour, `every` metres wide.
+export function awning(b, x0, x1, y0, y1, out, color, { hem = 0.2, wavy = true, every = 0.42, stripe = color, z = 0, plain = false, night = 0.22 } = {}) {
   const n = plain ? 1 : Math.max(1, Math.round((x1 - x0) / every)), step = (x1 - x0) / n;
   for (let i = 0; i < n; i++) {
     const l = x0 + step * i, r = l + step;
@@ -97,7 +101,7 @@ export function awning(b, x0, x1, y0, y1, out, color, { hem = 0.2, every = 0.42,
     soft(b, [[l, y0, z + out], [r, y0, z + out], [r, y1, z], [l, y1, z]], [1, 1, 0.86, 0.86]);
     soft(b, [[r, y0, z + out - 0.01], [l, y0, z + out - 0.01], [l, y1 - 0.01, z], [r, y1 - 0.01, z]], [0.55, 0.55, 0.4, 0.4]);
     if (!hem) continue;
-    const k = plain ? 1 : 5, foot = Array.from({ length: k + 1 }, (_, j) => [l + (step * j) / k, y0 - hem * (plain ? 0.8 : 0.55 + 0.45 * Math.sin((Math.PI * j) / k)), z + out + 0.012]);
+    const k = plain || !wavy ? 1 : 5, foot = Array.from({ length: k + 1 }, (_, j) => [l + (step * j) / k, y0 - hem * (!wavy ? 1 : plain ? 0.8 : 0.55 + 0.45 * Math.sin((Math.PI * j) / k)), z + out + 0.012]);
     b.face([...foot, [r, y0, z + out], [l, y0, z + out]]);
     b.face([[l, y0, z + out - 0.004], [r, y0, z + out - 0.004], ...foot.map(([p, q, s]) => [p, q, s - 0.004]).reverse()]);
   }
@@ -124,8 +128,8 @@ export function turned(b, x, y, z, rings, sides = 8) {
   }
 }
 
-// A red lantern of paper with gold ends. y: its middle.
-export function lantern(o, x, y, z, r = 0.2, color = 0xc9281d) {
+// A red lantern of paper with gold ends and a gold band, as the printed signs look from the street. y: its middle.
+export function lantern(o, x, y, z, r = 0.2, color = 0xab2a20) {
   const { b, plain } = o, n = plain ? 6 : 10;
   b.use(color, KIND.cloth, { night: 0.9, lit: 0.05 });
   turned(b, x, y, z, [[-0.86, 0.42], [-0.6, 0.86], [-0.2, 1.08], [0.2, 1.08], [0.6, 0.86], [0.86, 0.42]].map(([h, w]) => [h * r, w * r]), n);
@@ -133,15 +137,41 @@ export function lantern(o, x, y, z, r = 0.2, color = 0xc9281d) {
   turned(b, x, y, z, [[-1.02, 0], [-1.02, 0.4], [-0.84, 0.44]].map(([h, w]) => [h * r, w * r]), n);
   turned(b, x, y, z, [[0.84, 0.44], [1.02, 0.4], [1.02, 0]].map(([h, w]) => [h * r, w * r]), n);
   if (plain) return;
+  b.use(0xc08a34, KIND.cloth, { night: 0.9, lit: 0.05 });
+  turned(b, x, y, z, [[-0.13, 1.095], [0.13, 1.095]].map(([h, w]) => [h * r, w * r]), n);
+  b.use(0xd8a030, KIND.gold, { night: 0.6 });
   b.tube([x, y - r * 1.9, z], [x, y - r, z], 0.012, 0.03, 5, false);
   b.use(0x2a2523).beam([x, y + r, z], [x, y + r * 2.1, z], 0.012);
+}
+
+// The head of a flat pillar from x0 to x1 whose front is at z: two rows of leaves between a thin ring and three steps, a scroll at each upper corner. y: its foot, 0.6 m below its top.
+export function capital(b, x0, x1, y, z) {
+  const line = [[x0, z - 0.1], [x0, z], [x1, z], [x1, z - 0.1]], w = x1 - x0;
+  ledge(b, line, stepped(y, [[0.03, 0.02], [0.03, 0.035]]), true);
+  ledge(b, line, stepped(y + 0.44, [[0.05, 0.05], [0.06, 0.085], [0.05, 0.115]]), true);
+  // A leaf: it leans out and curls over at its tip.
+  const leaf = (x, foot, s, out) => {
+    const [a, c] = [foot + 0.15 * s, foot + 0.2 * s], [p, q] = [0.075 * s, 0.05 * s], front = z + out;
+    soft(b, [[x - p, foot, z + 0.005], [x + p, foot, z + 0.005], [x + p, a, front], [x - p, a, front]], [0.7, 0.7, 1.05, 1.05]);
+    soft(b, [[x - p, a, front], [x + p, a, front], [x + q, c, front - 0.02], [x - q, c, front - 0.02]], [1.05, 1.05, 0.72, 0.72]);
+    for (const k of [1, -1]) {
+      const side = [[x + p * k, a, front], [x + p * k, foot, z + 0.005], [x + p * k, a, z]];
+      soft(b, k > 0 ? side : side.reverse(), [0.75, 0.6, 0.6]);
+    }
+  };
+  for (let i = 0; i < 3; i++) leaf(x0 + (w * (i + 0.5)) / 3, y + 0.06, 1, 0.05);
+  for (let i = 0; i < 2; i++) leaf(x0 + (w * (i + 1)) / 3, y + 0.21, 1.1, 0.06);
+  for (const [x, k] of [[x0 + 0.02, 1], [x1 - 0.02, -1]]) {
+    b.tube([x, y + 0.35, z - 0.02], [x, y + 0.35, z + 0.085], 0.075, 0.075, 10, true).tube([x, y + 0.35, z + 0.08], [x, y + 0.35, z + 0.105], 0.035, 0.03, 8, true);
+    b.beam([x + 0.05 * k, y + 0.41, z + 0.05], [x + 0.17 * k, y + 0.37, z + 0.04], 0.03);
+  }
 }
 
 // A small black lamp that stands on a ledge and shines up the wall.
 export function lamp(o, x, y, z) {
   const { b } = o;
-  b.use(0x1a1a1b, 0, { night: 0.12 }).tube([x, y, z], [x, y + 0.13, z], 0.05, 0.036, 7, false);
-  b.use(0xffe2ae, 0, { glow: 0.35 }).face(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2; return [x + Math.cos(a) * 0.036, y + 0.13, z - Math.sin(a) * 0.036]; }));
+  b.use(0x1a1a1b, 0, { night: 0.12 }).tube([x, y, z], [x, y + 0.09, z], 0.043, 0.034, 7, false);
+  b.use(0xffe2ae, 0, { glow: 0.35 }).face(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2; return [x + Math.cos(a) * 0.034, y + 0.09, z - Math.sin(a) * 0.034]; }));
 }
 
 // Bars before a window: nx fields across, ny up.
@@ -170,10 +200,24 @@ export function across(o, name, x, y0, y1, z0, z1, { thick = 0.16, frame = 0x6d6
   }
 }
 
+// The paint of a board with lines of letters in its middle, on one colour. rows: [text, how far down (0 to 1), size in dots, colour, and its own font if it needs one].
+export const words = (back, rows, font = 'Arial, sans-serif') => (g, w, h) => {
+  g.fillStyle = back;
+  g.fillRect(0, 0, w, h);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  for (const [text, y, size, ink, own = font] of rows) {
+    g.fillStyle = ink;
+    g.font = `700 ${size}px ${own}`;
+    g.fillText(text, w / 2, h * y, w * 0.92);
+  }
+};
+export const SERIF = 'Georgia, serif', HAN = '"Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif'; // HAN: for Chinese letters
+
 // ---------- plants ----------
 // Leaves are painted by code on see-through pictures and stand crosswise. A file that uses them has `cut` (see README.md) and lists LEAVES among its boards.
 
-const GREENS = ['#24361a', '#314722', '#3f592a', '#506b34', '#647e42', '#7b9156'];
+const GREENS = ['#1c2915', '#28381d', '#364926', '#465a30', '#5a6c3d', '#758252'];
 
 // One leaf from x, y in the direction a, `long` and `wide` dots, whose tip hangs down by `drop` of its length.
 function leaf(g, x, y, a, long, wide, drop, color) {
@@ -204,31 +248,37 @@ function shrub(g, w, h, chance, n, size) {
 export const LEAVES = {
   // Thin stems that bend over, with long narrow leaves that hang down in bunches.
   bamboo: {
-    w: 288, h: 400,
+    w: 360, h: 500,
     paint(g, w, h) {
-      clear(g, w, h);
+      clear(g, w, h, 'rgba(66,88,46,0.2)');
       const chance = dice(3);
       for (let i = 0; i < 9; i++) {
         const x0 = w * chance(0.4, 0.6), x1 = w * chance(0.1, 0.9), y1 = h * chance(0.03, 0.3), bend = w * chance(-0.1, 0.1);
         const at = (t) => [x0 + (x1 - x0) * t * t + bend * t * (1 - t), h + (y1 - h) * t];
-        g.strokeStyle = ['#6d7a3c', '#7f8c49', '#59682f'][i % 3];
-        g.lineWidth = 3;
+        g.strokeStyle = ['#4d5832', '#5e6840', '#3f4a28'][i % 3];
+        g.lineWidth = 2.2;
         g.beginPath();
         g.moveTo(...at(0));
         for (let t = 0.1; t < 1.01; t += 0.1) g.lineTo(...at(t));
         g.stroke();
-        for (let t = 0.16; t < 1.02; t += 0.045) {
-          const [x, y] = at(t);
-          for (let k = 0; k < 6; k++) leaf(g, x + chance(-9, 9), y + chance(-8, 8), chance(-0.35, 3.5), chance(24, 50), chance(3, 5), chance(0.05, 0.4), GREENS[Math.min(5, Math.floor(chance(0, 3.2) + t * 2.4))]);
+        // Bunches on thin twigs beside the stem, five leaves in each.
+        for (let t = 0.2; t < 1.02; t += 0.032) {
+          const [x, y] = at(t), a = chance(-0.5, 3.6), l = chance(4, 40), px = x + Math.cos(a) * l, py = y + Math.sin(a) * l * 0.6;
+          g.lineWidth = 1.2;
+          g.beginPath();
+          g.moveTo(x, y);
+          g.lineTo(px, py);
+          g.stroke();
+          for (let k = 0; k < 5; k++) leaf(g, px + chance(-5, 5), py + chance(-5, 5), chance(-0.35, 3.5), chance(16, 31), chance(2, 3), chance(0.05, 0.4), GREENS[Math.min(5, Math.floor(chance(0, 3) + t * 2))]);
         }
       }
     },
   },
-  // A small palm of pots: fans of stiff leaves on thin stems.
+  // A small palm of pots: fans of long thin leaves on thin stems, their tips hang down.
   palm: {
     w: 224, h: 224,
     paint(g, w, h) {
-      clear(g, w, h);
+      clear(g, w, h, 'rgba(66,88,46,0.2)');
       const chance = dice(8), fans = Array.from({ length: 15 }, (_, i) => [w * (0.5 + 0.36 * Math.sin(i * 2.4) * chance(0.4, 1)), h * chance(0.16, 0.66)]).sort((a, b) => a[1] - b[1]);
       for (const [x, y] of fans) {
         g.strokeStyle = '#55652f';
@@ -238,7 +288,7 @@ export const LEAVES = {
         g.quadraticCurveTo(w * 0.5, (y + h) / 2, x, y);
         g.stroke();
       }
-      for (const [i, [x, y]] of fans.entries()) for (let k = 0; k < 11; k++) leaf(g, x, y, -Math.PI / 2 + (k - 5) * 0.42 + (x / w - 0.5) * 1.6, chance(30, 46), 5.5, 0.16, GREENS[1 + ((i + k) % 4)]);
+      for (const [i, [x, y]] of fans.entries()) for (let k = 0; k < 11; k++) leaf(g, x, y, -Math.PI / 2 + (k - 5) * 0.42 + (x / w - 0.5) * 1.6, chance(34, 56), 4, chance(0.14, 0.34), GREENS[((i + k) % 5) + (k % 5 ? 0 : 1)]);
     },
   },
   // Low green in a bed: arching blades, bright.
@@ -257,8 +307,8 @@ export const LEAVES = {
   branch: {
     w: 300, h: 280,
     paint(g, w, h) {
-      clear(g, w, h, 'rgba(62,90,50,0.2)');
-      const chance = dice(21), greens = ['#1d2d1b', '#284023', '#37532e', '#4a673c', '#65804d', '#8e9d5d'];
+      clear(g, w, h, 'rgba(58,80,56,0.2)');
+      const chance = dice(21), greens = ['#141e14', '#202f21', '#304632', '#465e44', '#627a59', '#8d9d73'];
       const bunches = Array.from({ length: 58 }, () => { const a = chance(0, 6.28), r = Math.sqrt(chance(0, 1)); return [w * (0.5 + 0.38 * r * Math.cos(a)), h * (0.45 + 0.36 * r * Math.sin(a)), chance(0, 1)]; }).sort((p, q) => p[2] - q[2]);
       for (let i = 0; i < 150; i++) leaf(g, w * chance(0.2, 0.8), h * chance(0.18, 0.78), chance(-0.4, 3.5), chance(22, 38), 6.5, 0.12, greens[i % 2]);
       for (const [x, y, t] of bunches) for (let k = 0; k < 9; k++) leaf(g, x, y, chance(-0.75, 3.9), chance(20, 38), chance(3.6, 5.6), chance(0.02, 0.3), greens[Math.min(5, Math.max(0, Math.floor(t * 3 + chance(-0.4, 1.6) + (0.5 - y / h) * 2.4)))]);
@@ -297,22 +347,18 @@ export function card(o, name, x, y, z, wide, high, turn = 0, lean = 0) {
   foliage(o, name, [q, p, t, r], sun);
 }
 
-function pot(b, x, z, r, high, color) {
-  b.use(color, 0, { night: 0.18 });
-  b.tube([x, -0.12, z], [x, high, z], r * 0.72, r, 9, false);
-  b.use(0x3b2f26).face(Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2; return [x + Math.cos(a) * r, high - 0.002, z - Math.sin(a) * r]; })); // up to the rim, or one looks through its other side
+// A palm in a pot. high: metres of its leaves, y: where the pot stands.
+export function palm(o, x, z, high, turn = 0, color = 0x8c877c, y = 0) {
+  const r = 0.2, rim = y + 0.36;
+  o.b.use(color, 0, { night: 0.18 }).tube([x, y - 0.12, z], [x, rim, z], r * 0.72, r, 9, false);
+  o.b.use(0x3b2f26).face(Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2; return [x + Math.cos(a) * r, rim - 0.002, z - Math.sin(a) * r]; })); // earth up to the rim, or one looks through its other side
+  for (let i = 0; i < 3; i++) card(o, 'palm', x, y + 0.32, z, high * 1.05, high, turn + (i * Math.PI) / 3, 0.04);
 }
 
-// A palm in a pot. high: metres of its leaves.
-export function palm(o, x, z, high, turn = 0, color = 0x8c877c) {
-  pot(o.b, x, z, 0.2, 0.36, color);
-  for (let i = 0; i < 3; i++) card(o, 'palm', x, 0.32, z, high * 1.05, high, turn + (i * Math.PI) / 3, 0.04);
-}
-
-// Bamboo in a trough of 0.6 by 0.36 m.
-export function bamboo(o, x, z, high, turn = 0) {
-  o.b.use(0x55504a, 0, { night: 0.18 }).box(x - 0.3, x + 0.3, -0.15, 0.42, z - 0.18, z + 0.18, 'xXYzZ');
-  for (let i = 0; i < 3; i++) card(o, 'bamboo', x + (i - 1) * 0.08, 0.38, z, (high - 0.38) * 0.72, high - 0.38, turn + (i * Math.PI) / 3, -0.12);
+// Bamboo in a trough of 0.6 by 0.36 m, y: where that stands.
+export function bamboo(o, x, z, high, turn = 0, y = 0) {
+  o.b.use(0x55504a, 0, { night: 0.18 }).box(x - 0.3, x + 0.3, y - 0.15, y + 0.42, z - 0.18, z + 0.18, 'xXYzZ');
+  for (let i = 0; i < 3; i++) card(o, 'bamboo', x + (i - 1) * 0.08, y + 0.38, z, (high - 0.38) * 0.72, high - 0.38, turn + (i * Math.PI) / 3, -0.12);
 }
 
 // A young tree with several thin stems, y the ground: a small dark heart (on weak devices two cards instead), and cards with leaves round it, widest a little below the middle. high: metres to its top,
@@ -327,7 +373,7 @@ export function tree(o, x, y, z, { high = 5.4, wide = 3, from = 1.1, seed = 1, m
     }
     if (plain) for (const a of [0.4, 1.9]) card(o, 'branch', x, y + mid - up * 0.7, z, wide * 0.62, up * 1.3, a); // too few cards to hide a heart
     else {
-      b.use(0x22341f, 0, { night: 0.12 });
+      b.use(0x1a271b, 0, { night: 0.12 });
       turned(b, x, y + mid, z, [[-0.6, 0], [-0.3, 0.32], [0.1, 0.38], [0.45, 0.24], [0.66, 0]].map(([h, r]) => [h * up, r * wide * 0.5]), 6);
     }
   }

@@ -6,6 +6,13 @@ import earcut from 'earcut';
 import { KIND } from '../../world/build.js';
 import { standing } from '../parts.js';
 
+// A frame for the front of a house: t is what a file gets, p and q are the two ends of the front on the ground, [x, z] in metres of the world, left to right as one sees it. Its floor lies `up` metres
+// over the ground at its middle. make(o) gets what the file gets, but in the metres of the front, and `wide`, how long it is, and low(x, z), how high the ground is there.
+export function facing(t, [p, q], make, up = 0.1) {
+  const dx = q[0] - p[0], dz = q[1] - p[1], y = t.ground((p[0] + q[0]) / 2, (p[1] + q[1]) / 2) + up;
+  standing(t, p[0], y, p[1], Math.atan2(dz, dx), (o) => make({ ...o, wide: Math.hypot(dx, dz), low: (x, z) => t.ground(...o.at(x, z)) - y }));
+}
+
 // A wall at another angle, such as the side of a house at a lane: from the place p to q (both [x, z] in the metres of the front), left to right as one sees it.
 // make(s) gets the same as a front: x along this wall, z out of it.
 export function beside(o, p, q, make) {
@@ -105,8 +112,15 @@ function run(b, line, profile, place) {
   }
 }
 
-// A moulding on the wall along a line of [x, y] from left to right. profile: [how far above the line, how far out, light], from below to the top.
-export const moulding = (b, line, profile, z = 0) => run(b, line, profile, (x, y, out) => [x, y, z + out]);
+// A moulding on the wall along a line of [x, y] from left to right. profile: [how far above the line, how far out, light], from below to the top. ends: also its two ends, if the
+// profile begins and ends at the wall.
+export function moulding(b, line, profile, ends = false) {
+  run(b, line, profile, (x, y, out) => [x, y, out]);
+  if (!ends) return;
+  const m = bends(line), light = profile.map(() => 0.7), at = (q) => profile.map(([d, out]) => [line[q][0] + m[q][0] * d, line[q][1] + m[q][1] * d, out]).reverse(), [top, ...rest] = at(0);
+  soft(b, [top, ...rest.reverse()], light);
+  soft(b, at(line.length - 1), light);
+}
 
 // A ledge along a line of [x, z] on the ground, from left to right as one sees it. profile: [how far out, how high, light], from below to the top. ends: also its two ends.
 export function ledge(b, line, profile, ends = false) {
@@ -133,11 +147,14 @@ export function stepped(y, steps, shade = 0.62) {
   return out;
 }
 
-// A square post from the ground up, its front at z = 0, open at the back. rings: ledges round it, each a profile as for ledge().
-export function column(b, x0, x1, deep, y0, y1, rings = []) {
-  const line = [[x0, -deep], [x0, 0], [x1, 0], [x1, -deep]];
+// A square post from the ground up, its front at z = 0, open at the back. rings: ledges round it, each a profile as for ledge(). sides: x and X, its left and its right one, as far as
+// one can see them: two houses may share a post, and each builds its half.
+export function column(b, x0, x1, deep, y0, y1, rings = [], sides = 'xX') {
+  const line = [[x0, 0], [x1, 0]];
+  if (sides.includes('x')) line.unshift([x0, -deep]);
+  if (sides.includes('X')) line.push([x1, -deep]);
   ledge(b, line, [[0, y0, 0.72], [0, y0 + Math.min(0.6, (y1 - y0) / 3), 1], [0, y1, 0.92]]);
-  for (const ring of rings) ledge(b, line, ring);
+  for (const ring of rings) ledge(b, line, ring, true);
 }
 
 // A window with a round head and louvred shutters below it, set into an opening of the same outline (see opening()).
@@ -145,30 +162,32 @@ export function column(b, x0, x1, deep, y0, y1, rings = []) {
 // solid panel begins, and the rail between the two louvred fields. paint: colour of the wood. panes: [across, up]. room: as for pane().
 export function shutters(o, { x0, x1, y0, y1, rise, bar, fields, paint, dark, glass = 0x2a3947, panes = [5, 3], z = -0.05, room = 0 }) {
   const { b, plain } = o, side = 0.085, foot = 0.07, a0 = x0 + side, a1 = x1 - side, mid = (x0 + x1) / 2, low = y0 + foot, high = y0 + bar[0], over = y0 + bar[1], n = plain ? 4 : 8;
+  // How far back the glass and the shutters lie, and how much they are larger than their holes: on weak devices the holes have no sides, and one would look past them.
+  const [pit, leaf, lap] = plain ? [0.004, 0.004, 0.01] : [0.045, 0.03, 0];
   const light = opening(a0, a1, over, y1 - side * 0.8, rise * 0.86, n);
   // The frame, with one hole for the shutters and one for the glass.
   b.use(paint, 0, { night: 0.18 });
   plate(b, opening(x0, x1, y0, y1, rise, n), [opening(a0, a1, low, high), light], { z, deep: plain ? 0 : 0.045 });
   // The glass and its thin bars.
   b.use(glass, KIND.room, { night: 0.12, tint: room }); // old panes: they mirror less of the sky than KIND.glass
-  plate(b, light, [], { z: z - 0.045 });
+  plate(b, lap ? opening(a0 - lap, a1 + lap, over - lap, y1 - side * 0.8 + lap, rise * 0.86, n) : light, [], { z: z - pit });
   b.use(dark, 0, { night: 0.12 });
   const w = (a1 - a0) / 2, up = rise * 0.86, r = (w * w + up * up) / (2 * up), top = y1 - side * 0.8, head = (x) => top - r + Math.sqrt(Math.max(0, r * r - (x - mid) ** 2));
   for (let i = 1; i < panes[0]; i++) {
     const x = a0 + ((a1 - a0) * i) / panes[0];
-    strip(b, x - 0.013, x + 0.013, over, head(x), z - 0.03);
+    strip(b, x - 0.013, x + 0.013, over, head(x), z - pit + 0.015);
   }
   for (let i = 1; i < panes[1]; i++) {
     const y = over + ((top - over) * i) / panes[1], reach = y <= top - up ? w : Math.sqrt(Math.max(0, r * r - (y - top + r) ** 2));
-    strip(b, mid - reach, mid + reach, y - 0.013, y + 0.013, z - 0.028);
+    strip(b, mid - reach, mid + reach, y - 0.013, y + 0.013, z - pit + 0.017);
   }
   // Two leaves: stiles and rails, louvres above, a solid panel below.
   const [panel, rail] = fields.map((f) => y0 + f), stile = 0.075;
-  for (const [l, r] of [[a0, mid - 0.006], [mid + 0.006, a1]]) {
+  for (const [l, r] of [[a0 - lap, mid - 0.006], [mid + 0.006, a1 + lap]]) {
     const rows = [[low + 0.1, panel - 0.05], [panel + 0.05, rail - 0.045], [rail + 0.045, high - 0.08]];
     b.use(paint, 0, { night: 0.18 });
-    plate(b, opening(l, r, low, high), rows.map(([p, q]) => opening(l + stile, r - stile, p, q)), { z: z - 0.03, deep: plain ? 0 : 0.03 });
-    const back = z - (plain ? 0.031 : 0.058), [p, q] = rows[0];
+    plate(b, opening(l, r, low - lap, high + lap), rows.map(([p, q]) => opening(l + stile, r - stile, p, q)), { z: z - leaf, deep: plain ? 0 : 0.03 });
+    const back = z - (plain ? 0.005 : 0.058), [p, q] = rows[0];
     strip(b, l + stile, r - stile, p, q, back, 0.9, 0.78);
     for (const [s, e] of rows.slice(1)) {
       if (plain) b.use(paint, KIND.louver, { night: 0.18 }).face([[l + stile, s, back], [r - stile, s, back], [r - stile, e, back], [l + stile, e, back]], null, [[0, s * 2.6], [1, s * 2.6], [1, e * 2.6], [0, e * 2.6]]);
@@ -176,7 +195,8 @@ export function shutters(o, { x0, x1, y0, y1, rise, bar, fields, paint, dark, gl
     }
   }
   // The gap between the leaves is dark. The strip behind it is so wide that one does not look past it from the side.
-  b.use(dark, 0).face([[mid - 0.07, low, z - 0.042], [mid + 0.07, low, z - 0.042], [mid + 0.07, high, z - 0.042], [mid - 0.07, high, z - 0.042]]);
+  const far = z - leaf - 0.012;
+  b.use(dark, 0).face([[mid - 0.07, low, far], [mid + 0.07, low, far], [mid + 0.07, high, far], [mid - 0.07, high, far]]);
 }
 
 // The slats of such shutters, one by one: they lean out at the foot, so that rain runs off.
@@ -213,8 +233,8 @@ export function tiles(b, x0, x1, z0, y0, z1, y1, color, night = 0.1) {
   b.use(color, KIND.clay, { night }).face([[l, y0, z0], [r, y0, z0], [r, y1, z1], [l, y1, z1]], null, [[l, 0], [r, 0], [r, long], [l, long]]);
 }
 
-// The lower ends of its rows, as round as they are: half pipes that stick out of the slope, each with its pale mouth. every: metres from row to row.
-export function eaves(b, x0, x1, z0, y0, z1, y1, color, { every = 0.21, long = 0.7, mouth = 0x8d7768, r = 0.075 } = {}) {
+// The lower ends of its rows, as round as they are: half pipes that stick out of the slope, each with its pale mouth, and what one sees of them from below. every: metres from row to row.
+export function eaves(b, x0, x1, z0, y0, z1, y1, color, { every = 0.21, long = 0.7, mouth = 0x81766f, r = 0.075 } = {}) {
   const n = Math.round((x1 - x0) / every), l = Math.hypot(z1 - z0, y1 - y0), sz = (z1 - z0) / l, sy = (y1 - y0) / l, ring = [0, 0.25, 0.5, 0.75, 1].map((t) => [-Math.cos(Math.PI * t) * r, Math.sin(Math.PI * t) * r]);
   for (let i = 0; i < n; i++) {
     const x = x0 + ((x1 - x0) * (i + 0.5)) / n, at = ([u, v], s) => [x + u, y0 + sy * s + v, z0 + sz * s], tone = 0.86 + ((i * 7) % 5) * 0.06;
@@ -222,4 +242,6 @@ export function eaves(b, x0, x1, z0, y0, z1, y1, color, { every = 0.21, long = 0
     for (let k = 1; k < ring.length; k++) soft(b, [at(ring[k - 1], -0.03), at(ring[k], -0.03), at(ring[k], long), at(ring[k - 1], long)], [tone, tone, tone * 0.9, tone * 0.9]);
     b.use(mouth, 0, { night: 0.12 }).face(ring.map((p) => at(p, -0.03)).reverse());
   }
+  b.use(color, 0, { night: 0.12 });
+  soft(b, [[x0, 0.08], [x1, 0.08], [x1, -0.028], [x0, -0.028]].map(([x, s]) => [x, y0 + sy * s, z0 + sz * s]), [0.4, 0.4, 0.55, 0.55]);
 }

@@ -5,7 +5,7 @@
 
 import earcut from 'earcut';
 
-export const KIND = { plain: 0, tile: 1, ribs: 2, concrete: 3, bumps: 4, steel: 5, panel: 6, louver: 7, ballast: 8, glass: 9, cloth: 10, paint: 11, stone: 12, tower: 13, gold: 14, screen: 15, signal: 16, jet: 17, brick: 100, clay: 101, plaster: 102, mosaic: 103, room: 104 }; // 20 to 99 belong to the landmarks and what else has surfaces of its own
+export const KIND = { plain: 0, tile: 1, ribs: 2, concrete: 3, bumps: 4, steel: 5, panel: 6, louver: 7, ballast: 8, glass: 9, cloth: 10, paint: 11, stone: 12, tower: 13, gold: 14, screen: 15, signal: 16, jet: 17, brick: 100, clay: 101, plaster: 102, mosaic: 103, room: 104, peeled: 105 }; // 20 to 99 belong to the landmarks and what else has surfaces of its own
 
 const ROOFED = 128; // added to the kind of surface, see richMaterial in materials.js
 
