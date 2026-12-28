@@ -1,7 +1,7 @@
 // The settings and help screens.
 
 import './map.css';
-import { DRIVING, save, settings } from '../core/settings.js';
+import { DRIVING, nextLevel, save, settings } from '../core/settings.js';
 import { el, key, setText, show, tap } from './dom.js';
 import { reportLink } from './notices.js';
 import { controlList } from './start.js';
@@ -47,14 +47,20 @@ export function settingsScreen(ui) {
   };
   turning(settings.mouse ?? 1); // the saved speed applies from the start
 
-  // Picture quality only takes effect in a freshly loaded page.
+  // Picture quality only takes effect in a freshly loaded page. "Automatic" may have found another level for the next visit by itself.
   const before = settings.level;
   const reload = button('button.kv-btn.kv-btn--main', { hidden: true }, () => location.reload(), 'Reload now');
   const quality = choice('Picture quality', LEVELS, before, (level) => {
     save({ level });
-    show(reload, level !== before);
+    tellLevel();
   });
   const using = el('p.kv-credit');
+  const tellLevel = () => {
+    const { level } = game, next = nextLevel(), other = !!level && next !== level;
+    setText(using, level ? `In use now: ${level}.${other ? ` From the next visit on: ${next}.` : ''}` : '');
+    show(using, !!level);
+    show(reload, other || settings.level !== before);
+  };
   const check = button('button.kv-btn', {}, () => ui.check.start(), 'Check how smooth it is here');
   const calm = choice('Save battery', [[false, 'Off'], [true, 'On']], !!settings.calm, (on) => {
     save({ calm: on });
@@ -104,8 +110,7 @@ export function settingsScreen(ui) {
       shownTime = -1;
       update();
       quality.mark(settings.level);
-      setText(using, game.level ? `In use now: ${game.level}.` : '');
-      show(using, !!game.level);
+      tellLevel();
     },
   };
 }

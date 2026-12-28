@@ -12,6 +12,7 @@ const LOOK = 1300; // ms of pictures to judge by
 const LATE = 0.12, EVEN = 0.045; // share of late pictures: too many, and as good as none
 const FAIR = 34; // ms: up to here a picture less often is better than an ugly one
 const VAIN = 40000; // ms for which something is not tried again that did not help, twice as long every time
+const ASK = 180000; // ms until it looks again how often the screen refreshes itself
 // More than this share of the time for a picture the city must not take of the graphics chip: the browser needs it as well,
 // to put the page together. On a middling laptop 0.65 was even, and 0.8 was not.
 export const ROOM = 0.71;
@@ -20,15 +21,18 @@ export class Pace {
   // period: ms between two refreshes of the screen. fastest: no need for more pictures than one in
   // so many ms. slowest: the longest time between two pictures that is planned.
   // draw, work: how many steps each ladder has. change: called when something should look different.
+  // state: every, first, work as they were the last time, maybe on another screen.
   // costs: what a picture costs the graphics chip on each step of "draw", where that is known. Only their relation counts.
   constructor({ period = 1000 / 60, fastest = 0, slowest = 51, draw = 6, work = 3, costs = null, state = {}, change = () => {} } = {}) {
     Object.assign(this, { period, fastest, slowest, steps: { draw, work }, costs, change });
     this.first = this.least(); // refreshes per picture, at best
-    this.every = Math.max(this.first, state.every ?? 0);
+    this.every = Math.max(this.first, (state.every ?? 0) + this.first - (state.first ?? this.first));
     this.draw = Math.min(draw, state.draw ?? 0);
     this.work = Math.min(work, state.work ?? 0);
     this.drawn = this.seen = -Infinity;
     this.quick = []; // refreshes that came sooner than they should
+    this.asking = null; // see listen()
+    this.askAt = 0;
     this.chip = null; // ms the graphics chip needs, where the browser tells
     this.forget();
     this.begin(1500); // the first pictures are never even
@@ -55,6 +59,11 @@ export class Pace {
 
   get goal() {
     return this.every * this.period;
+  }
+
+  // So many refreshes of a screen with 60 of them a second, in those of this one. Fast screens get more pictures than that, where they are wanted.
+  refreshes(n) {
+    return Math.max(this.first, Math.round(n * Math.min(this.first, 1000 / 60 / this.period)));
   }
 
   // Is there nothing left to try, or is it still hard work without all that can be left out? Then the
@@ -96,8 +105,9 @@ export class Pace {
   // Time for a picture? now: the time of this refresh of the screen. Call it at every refresh.
   due(now) {
     // The screen may be faster than it seemed.
-    const step = now - this.seen;
+    const step = now - this.seen, soon = step < this.period * 1.4;
     this.seen = now;
+    if (soon) this.soon++;
     if (step > 3 && step < this.period * 0.8) {
       this.quick.push(step);
       if (this.quick.length >= 24) {
@@ -106,13 +116,33 @@ export class Pace {
         this.fit();
       }
     } else this.quick.length = 0;
+    if (this.asking && this.listen(step, soon)) return false;
     return now - this.drawn > this.goal - this.period * 0.4;
+  }
+
+  // Or it is slower: a phone that saves power refreshes it only 30 times a second, and that looks like a device that is too slow. So for a moment there is
+  // no picture, and it counts how often the screen refreshes itself meanwhile. true: not finished yet.
+  listen(step, soon) {
+    const { asking, goal, trial } = this;
+    if (soon) asking.soon++;
+    else asking.least = Math.min(asking.least, step);
+    if (asking.soon < 2 && ++asking.n < 5) return true;
+    this.asking = null;
+    if (asking.soon < 2) {
+      const { draw, work } = trial && !trial.back ? trial.before : this; // to leave something out was the wrong answer
+      this.period = asking.least;
+      this.first = this.least();
+      this.forget();
+      this.set({ every: Math.max(this.first, Math.floor(goal / this.period + 0.2)), draw, work }, 'screen');
+    } else this.begin();
+    return false;
   }
 
   // Starts to watch again, after a short while in which things settle.
   begin(settle = 250) {
     this.settle = settle;
     this.n = this.late = this.sum = this.busy = 0;
+    this.soon = 0; // refreshes that came as soon as they should
   }
 
   // Tell it about every picture. now: the refresh it was made for, busy: ms the processor needed,
@@ -135,6 +165,12 @@ export class Pace {
   }
 
   judge(now) {
+    // Not one refresh came as soon as it should. Is that the device, or the screen?
+    if (!this.soon && now >= this.askAt) {
+      this.askAt = now + ASK;
+      this.asking = { n: 0, soon: 0, least: Infinity };
+      return this.begin();
+    }
     const { goal, trial, n } = this;
     const mean = this.sum / n, busy = this.busy / n, late = this.late / n;
     this.mean = mean;

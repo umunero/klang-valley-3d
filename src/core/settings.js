@@ -76,7 +76,7 @@ export async function tooSlow() {
 // The first level for a device: the nicest one that should run evenly. chip, brain: speed of the
 // graphics chip and the processor.
 // A cheap phone (0.17) shows 56 to 58 pictures a second on "lowest", but only 41 to 56 on "low". If a device has more room
-// than it seemed, a later visit gets the next level, see remember() in city.js.
+// than it seemed, a later visit gets the next level, see nextvisit.js.
 export function levelFor({ chip, brain = 1 }, { hand = false, memory, cores } = device()) {
   if (chip < 0.09 || brain < 0.2) return 'lowest';
   if (chip < 0.33 || brain < 0.33 || memory <= 2 || cores <= 2) return 'low';
@@ -84,6 +84,18 @@ export function levelFor({ chip, brain = 1 }, { hand = false, memory, cores } = 
   if (chip < 0.6) return 'low'; // on "medium" it would never show 60 pictures a second, however few dots they have
   if (chip > 2.6 && brain > 0.55 && !(memory <= 4) && !(cores <= 4)) return 'high';
   return 'medium';
+}
+
+// What to believe of the test of a graphics chip. It often finds the chip of an iPhone asleep: one got less than 0.25 and then kept 60 pictures a second,
+// as sharp as a phone gets them. So Apple's chips count as half a laptop at least. If that is too much, pace.js notices within seconds.
+export const credible = (speed, name) => Math.min(3, Math.max(/apple/i.test(name) ? 0.5 : 0.25, speed));
+
+// The test of the graphics chip, on a canvas of its own, so that nothing of it stays behind in the game. longest: milliseconds.
+export function testChip(longest) {
+  const own = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
+  const speed = chipTest(own, longest);
+  own.getExtension('WEBGL_lose_context')?.loseContext();
+  return speed;
 }
 
 // Which level to use, and how fast the graphics chip and the processor are as far as we know. The result
@@ -96,10 +108,7 @@ export async function chooseLevel(gl) {
     const speed = { chip: chipByName(name), brain: await onceMore() };
     if (speed.chip === null) {
       try {
-        // On a canvas of its own, so that nothing of it stays behind in the game.
-        const own = document.createElement('canvas').getContext('webgl2', { powerPreference: 'high-performance' });
-        speed.chip = Math.min(3, Math.max(0.25, chipTest(own))); // it is never far off by more than this
-        own.getExtension('WEBGL_lose_context')?.loseContext();
+        speed.chip = credible(testChip(), name);
       } catch (e) {
         console.warn('speed test', e);
         speed.chip = 0.5;
@@ -115,8 +124,8 @@ export async function chooseLevel(gl) {
   return { level: LEVELS[settings.level] ? settings.level : found.level, chip: found.chip, brain: found.brain };
 }
 
-// A level was too slow: what to remember, so that the next visits start with a lower one.
-export const lower = (found, level, now = Date.now()) => ({ level, most: level, since: now, days: found?.days ? Math.min(90, found.days * 3) : 1 });
+// A level was too much: what to remember, so that the next visits start with a lower one. days: until it gets another chance, the first time.
+export const lower = (found, level, now = Date.now(), days = 1) => ({ level, most: level, since: now, days: Math.max(days, Math.min(90, (found?.days ?? 0) * 3)) });
 
 // The next better level, if it is worth a try.
 export const better = (found, level) => (level === found?.most ? undefined : ORDER[ORDER.indexOf(level) + 1]);
@@ -126,11 +135,13 @@ export const better = (found, level) => (level === found?.most ? undefined : ORD
 export function again(found, now = Date.now()) {
   const next = ORDER.includes(found.most) && better(null, found.most);
   if (!(now - found.since > found.days * 864e5) || !next) return found;
-  return { ...found, level: next, most: undefined, since: undefined };
+  return { ...found, level: found.level === found.most ? next : found.level, most: undefined, since: undefined };
 }
 
-// Remembers how the city ran: the steps of pace.js, and for the next visit another level if this one
-// was much too much, or much too little.
+// The level of the next visit, as far as we know.
+export const nextLevel = () => (LEVELS[settings.level] ? settings.level : settings.found?.level);
+
+// Remembers how the city ran: the steps of pace.js, and for the next visit another level if this one was not the right one, see nextvisit.js.
 export function learn(changes) {
   if (settings.found) save({ found: { ...settings.found, ...changes } });
 }

@@ -56,6 +56,8 @@ const ENDS = [
   { at: [-1799.1, -1708.6], off: 0, steps: [-1797.5, -1699.2] }, { at: [-1805.5, -1734.7], off: 1, via: [[-1805.6, -1736, 6.4]], to: [-1807.8, -1735.8, 6.4] },
   // Titiwangsa, KL Monorail: a bridge to each side of the hall, and the landing that reached beyond its end
   { at: [-1733.9, -1688.2], off: 1, via: [[-1733, -1688.2, 6.17]], to: [-1733.8, -1690.2, 6.17] }, { at: [-1727.4, -1706.5], off: 0, to: [-1726.3, -1703.5, 6.2] }, { at: [-1709.5, -1713.7], off: 1 },
+  // Pasar Seni: inside the building over the river three ways meet. The steps end before it, or the rails of the others would stay closed.
+  { at: [-1947.5, 1725.9], off: 1, via: [[-1946.1, 1725.75, 6.3]], to: [-1947.5, 1725.9, 6.3] },
   // Sultan Ismail: beside exit B
   { at: [-1925.2, -378.4], off: 0, steps: [-1926, -368.7] },
   // Ara Damansara: stairs up to 16 m with nothing there, the piece behind them, steps below the platforms, and the bridge beside exit A

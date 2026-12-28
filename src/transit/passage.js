@@ -236,6 +236,7 @@ export class Passage extends Rooms {
   exitFor(part, x, y, z, to) {
     const f = part.home ?? part.f, { exits } = this.stations[f], { goals } = this.plan, named = this.signed.get(to?.station);
     if (!f && !goals.o0) return 'out';
+    if (f && to?.bridge && to.station === this.stations[f].id) return nameAt(`x${to.exit}`, f); // over a footbridge
     let best = null, least = Infinity;
     exits.forEach((e, i) => {
       if (named && !named.includes(e.name)) return;
