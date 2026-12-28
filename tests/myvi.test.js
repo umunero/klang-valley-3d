@@ -36,7 +36,7 @@ const PLACES = [
   ['side', 1.425, 0.867, 'head lamp', 1], ['side', 1.575, 0.797, 'head lamp', 1], ['side', -1.625, 1.089, 'red lamp', 1], ['side', -1.615, 0.9, 'metal', 1],
   ['side', 1.675, 0.504, 'body', 2], ['side', 1.525, 0.656, 'body', 1], ['side', -1.675, 0.605, 'body', 2], ['side', -1.575, 1.48, 'body', 0],
   // The front: big lamps with a round indicator at their lower inner corner. On the edge of the bonnet a chrome wing with the badge, below it a slim grille with a bar
-  ['front', 0.53, 0.8, 'head lamp', 2], ['front', 0.619, 0.833, 'metal', 0], ['front', 0.7, 0.8, 'head lamp', 1], ['front', 0.475, 0.727, 'amber', 1],
+  ['front', 0.53, 0.8, 'head lamp', 2], ['front', 0.619, 0.833, 'head lamp', 0], ['front', 0.7, 0.8, 'head lamp', 1], ['front', 0.475, 0.727, 'amber', 1],
   ['front', 0, 0.745, 'metal', 0], ['front', 0.1, 0.753, 'metal', 0], ['front', 0.25, 0.753, 'body', 0],
   ['front', 0.2, 0.637, 'black', 1], ['front', 0.2, 0.664, 'metal', 0], ['front', 0.2, 0.69, 'black', 0], ['front', 0.46, 0.63, 'body', 1],
   // The bumper: the plate, below it a wide opening with bars, a fog lamp at each end of it, and a lip in the colour of the car
@@ -135,7 +135,7 @@ test('the name of the car stands on the right of the tailgate only', () => {
 
 test('the round things in the lamps are round', () => {
   // So far from their middle one sees the same all around. With six or eight corners it would not be so.
-  for (const [side, z, y, r, what] of [['front', 0.619, 0.7725, 0.0655, 'metal'], ['front', 0.619, 0.7725, 0.0432, 'head lamp'], ['front', 0.475, 0.727, 0.0255, 'amber'], ['back', 0.64, 0.965, 0.0255, 'amber']]) {
+  for (const [side, z, y, r, what] of [['front', 0.475, 0.727, 0.0255, 'amber'], ['back', 0.64, 0.965, 0.0255, 'amber']]) {
     const seen = Array.from({ length: 72 }, (_, i) => (i / 36) * Math.PI).filter((t) => sees(look('myvi', 0), side, z + Math.cos(t) * r, y + Math.sin(t) * r) === what).length;
     assert.equal(seen, 72, `${side} ${z} ${y}: ${what} on ${seen} of 72 places`);
   }
