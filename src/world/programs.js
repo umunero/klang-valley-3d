@@ -95,6 +95,8 @@ export class Programs {
     const missing = this.others.filter((material) => !material.visible);
     if (!missing.length) return;
     this.calm = false;
+    const first = ({ surface }) => missing.includes(surface);
+    this.jobs = [...this.jobs.filter(first), ...this.jobs.filter((job) => !first(job))]; // before the fronts of the houses
     await Promise.all(missing.map((material) => this.made.get(material)));
     this.calm = true;
   }
@@ -151,7 +153,7 @@ export class Programs {
         if (this.others.includes(material)) material.visible = true;
         this.draw(thing);
       };
-      wait = this.queue(() => this.order(thing, this.picture.scene), first, soon).then(() => this.works(material));
+      wait = this.queue(() => this.order(thing, this.picture.scene), first, soon, material).then(() => this.works(material));
       this.made.set(material, wait);
     }
     return wait;
@@ -162,21 +164,25 @@ export class Programs {
     return !p || gl.getProgramParameter(p.program, gl.LINK_STATUS);
   }
 
-  // Runs a few jobs side by side and the others after them. Nobody sees a hidden page, so there it is all at once.
-  queue(job, then, soon = false) {
+  // Runs a few jobs side by side and the others after them. Nobody sees a hidden page, so there it is all at once. surface: see hurry().
+  queue(job, then, soon = false, surface = null) {
     this.asked++;
-    const wait = new Promise((done) => this.jobs[soon ? 'unshift' : 'push'](async () => {
-      try {
-        await job();
-        await this.greet();
-        then?.();
-      } catch (err) {
-        console.error(err);
-      }
-      this.done++;
-      this.progress?.(this.done / Math.max(this.asked, MANY));
-      done();
-    }));
+    const wait = new Promise((done) => {
+      const work = async () => {
+        try {
+          await job();
+          await this.greet();
+          then?.();
+        } catch (err) {
+          console.error(err);
+        }
+        this.done++;
+        this.progress?.(this.done / Math.max(this.asked, MANY));
+        done();
+      };
+      work.surface = surface;
+      this.jobs[soon ? 'unshift' : 'push'](work);
+    });
     if (this.lanes < LANES || document.hidden) this.run();
     return wait;
   }
