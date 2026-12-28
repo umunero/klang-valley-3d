@@ -4,7 +4,7 @@
 
 import { AISLE, COVERED, LINK, ONEWAY, ROAD, ZEBRA } from '../../shared/kinds.js';
 import { NARROWS, STUB, joints } from './joints.js';
-import { armOf, lengths, onArm, rimsOf, surfaceOf } from './junctions.js';
+import { armOf, lengths, onArm, rimsOf, stepsOf, surfaceOf } from './junctions.js';
 import { Grow, MeshData } from './mesh.js';
 import { KERB } from './walls.js';
 
@@ -329,21 +329,31 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     // little higher. The material lifts a junction by a few millimetres more than a road, see `layer` in materials.js.
     const ends = new Map(arms.flatMap((arm) => [arm.a, arm.b].map((c) => [c, { h: arm.h > 0.02 ? ground(arm.x, arm.z) + arm.h : ground(...c), more: -0.0024 - arm.e.cls * 0.00072 }])));
     const level = up > 0.02 ? ground(x, z) + up : null, y = (c) => ends.get(c)?.h ?? level ?? ground(...c), code = SURFACE.junction << 8, known = new Map(), middle = [x, z];
-    const corner = (c, h = y(c)) => {
+    const corner = (c, h) => {
       if (!known.has(c)) known.set(c, put(c[0], h + (ends.get(c)?.more ?? 0.012), c[1], 0, 1, 0, c[0], c[1], 0, code));
       return known.get(c);
     };
     mesh.idx = lift > 0.06 ? tall : flat;
-    for (const { p, q } of edges) {
-      const [m, a, b] = [middle, p, q].map((c) => [c, y(c)]), wide = (p[0] - x) * (q[1] - z) - (p[1] - z) * (q[0] - x);
-      for (const shape of creased([middle, p, q], ground)) {
-        const ring = shape.map((c) => {
-          if (c === middle || c === p || c === q || known.has(c)) return corner(c);
-          const u = ((c[0] - x) * (q[1] - z) - (c[1] - z) * (q[0] - x)) / wide, v = ((p[0] - x) * (c[1] - z) - (p[1] - z) * (c[0] - x)) / wide;
-          return corner(c, Math.max(lift > 0.02 ? m[1] + (a[1] - m[1]) * u + (b[1] - m[1]) * v : -Infinity, ground(...c)));
-        });
+    for (const { p, q, arm } of edges) {
+      const m = y(middle), a = y(p), b = y(q), wide = (p[0] - x) * (q[1] - z) - (p[1] - z) * (q[0] - x), heights = new Map([[middle, m], [p, a], [q, b]]);
+      const height = ([cx, cz]) => { // on the ground the surface goes with it, above it is even
+        if (lift <= 0.02) return ground(cx, cz);
+        const u = ((cx - x) * (q[1] - z) - (cz - z) * (q[0] - x)) / wide, v = ((p[0] - x) * (cz - z) - (p[1] - z) * (cx - x)) / wide;
+        return Math.max(m + (a - m) * u + (b - m) * v, ground(cx, cz));
+      };
+      for (const shape of creased([middle, p, q], heights, height, arm ? p : null)) {
+        const ring = shape.map((c) => corner(c, heights.get(c)));
         for (let k = 2; k < ring.length; k++) mesh.tri(ring[0], ring[k], ring[k - 1]);
       }
+    }
+    // A small wall where it has a step: else one would look through below the higher part. The material lifts concrete by 2 cm less.
+    for (const { c, turn, low } of near && lift > 0.02 ? stepsOf(x, z, edges, y) : []) {
+      const l = Math.hypot(c[0] - x, c[1] - z), nx = (turn * (z - c[1])) / l, nz = (turn * (c[0] - x)) / l, top = y(c) + (ends.get(c)?.more ?? 0.012) + 0.02, high = top - low + 0.05;
+      const v = put(x, y(middle) + 0.032, z, nx, 0, nz, high, 0, high, SURFACE.concrete << 8);
+      put(c[0], top - high, c[1], nx, 0, nz, 0, l, high, SURFACE.concrete << 8);
+      put(c[0], top, c[1], nx, 0, nz, high, l, high, SURFACE.concrete << 8);
+      if (turn > 0) mesh.tri(v, v + 1, v + 2);
+      else mesh.tri(v, v + 2, v + 1);
     }
     const over = ({ edge: { p, q } }) => Math.max(y(p) - ground(...p), y(q) - ground(...q)) > 0.06; // there a rail, on the ground a pavement
     const here = new Set(arms.map((arm) => arm.e));
@@ -761,9 +771,12 @@ export function bendsOf(ax, az, bx, bz, from, to, out) {
   return out;
 }
 
-// Cuts a shape without dents, given by its corners [x, z], where the ground changes its slope, if one could see that. Gives its parts, with
-// the same corners.
-function creased(shape, ground) {
+// Cuts a shape without dents where the ground changes its slope, if one could see that. shape: its corners [x, z]. heights: how high each of them
+// is, a map. height: the same for any place. straight: the edge that begins at this corner stays as it is, or null: the end of a road is one straight
+// line, and else one would look through between the two. Gives the parts, and puts new corners into `heights`.
+// An edge gets a new corner only if it is itself more than a centimetre off there. So two shapes that share an edge always fit together.
+function creased(shape, heights, height, straight) {
+  const next = shape[(shape.indexOf(straight) + 1) % shape.length];
   let parts = [shape];
   for (let way = 0; way < 3; way++) {
     const at = ([x, z]) => (way ? (way > 1 ? x + z : z) : x) / GRID;
@@ -773,18 +786,34 @@ function creased(shape, ground) {
       to = Math.max(to, at(c));
     }
     for (let g = Math.floor(from + 1e-4) + 1; g < to - 1e-4; g++) parts = parts.flatMap((part) => {
-      const low = [], high = [];
-      let off = 0; // metres between the ground and a straight way from corner to corner
+      const ring = [], cut = []; // the corners with new ones between them, and where the crease comes in and goes out: at a corner, or at one of two
+      let bent = null, end = null;
       part.forEach((p, i) => {
-        const q = part[(i + 1) % part.length], a = at(p) - g, b = at(q) - g, t = a / (a - b), c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
-        if (a <= 0) low.push(p);
-        if (a >= 0) high.push(p);
+        const q = part[(i + 1) % part.length], a = at(p) - g, b = at(q) - g, t = a / (a - b);
+        ring.push(p);
+        if (a === 0) cut.push([p]);
         if (a * b >= 0) return;
-        low.push(c);
-        high.push(c);
-        off = Math.max(off, Math.abs(ground(...p) * (1 - t) + ground(...q) * t - ground(...c)));
+        const c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], h = height(c);
+        if (Math.abs(heights.get(p) * (1 - t) + heights.get(q) * t - h) < 0.01) cut.push(t < 0.5 ? [p, q] : [q, p]);
+        else {
+          heights.set(c, h);
+          ring.push(c);
+          cut.push([c]);
+          bent = [p, c, q];
+          if (p === straight && q === next) end = c;
+        }
       });
-      return off > 0.01 ? [low, high].filter((side) => side.length > 2) : [part];
+      if (!bent || cut.length < 2) return [part];
+      // Where an edge stays, the cut goes to the closer one of its corners, but not along the edge with the new corner
+      const [m, n] = cut.map((some) => ring.indexOf(some.find((c) => c === bent[1] || !bent.includes(c)))).sort((i, k) => i - k), sides = [];
+      if (end) { // the cut stops half a metre before the end of a road, and from there the surface goes over to its straight line
+        const [x, z] = ring[ring[m] === end ? n : m], k = Math.min(0.5, 0.5 / Math.hypot(x - end[0], z - end[1])), c = [end[0] + (x - end[0]) * k, end[1] + (z - end[1]) * k];
+        heights.set(c, height(c));
+        ring[ring.indexOf(end)] = c;
+        sides.push([straight, next, c]);
+      }
+      sides.push(ring.slice(m, n + 1), [...ring.slice(n), ...ring.slice(0, m + 1)]);
+      return sides.filter((side) => side.length > 2);
     });
   }
   return parts;

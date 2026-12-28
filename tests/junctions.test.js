@@ -104,17 +104,69 @@ test('also where a piece of a road is so short that it begins close to the middl
   }
 });
 
+// The ground is made of triangles of 62.5 m, with their edges at x, z and x + z = 500 or 1000. How far a place lies beside such an edge:
+const CREASES = [(x) => x - 500, (x, z) => z - 500, (x, z) => (x + z - 1000) * 0.7];
+
 test('the ground does not come through where its slope changes, and the surface does not hang above it', () => {
-  // The ground is made of triangles of 62.5 m, with their edges at x, z and x + z = 500 or 1000
-  for (const steep of [-0.2, 0.2]) for (const crease of [(x) => x - 500, (x, z) => z - 500, (x, z) => (x + z - 1000) * 0.7]) for (const ways of WAYS) for (const widths of WIDTHS.slice(1, 3)) {
+  let off = 0; // so many road ends lie over a crease
+  for (const steep of [-0.2, 0.2]) for (const crease of CREASES) for (const ways of WAYS) for (const widths of WIDTHS.slice(1, 3)) {
     const ground = { at: (x, z) => Math.abs(crease(x, z)) * steep }, roads = meet(ways, widths), at = above([buildRoads(tileOf(roads.map(({ e }) => e)), ground, 2, []).mesh, 0, 0]);
+    // The end of a road is one straight line, also over a crease. By so much it hangs above the ground there or lies below it, and with it the last half metre of the surface
+    const ends = roads.map((arm) => {
+      const [x, z, dx, dz] = walk(arm, backOf(arm)), h = arm.e.width / 2, line = [-h, h].map((d) => ground.at(x - dz * d, z + dx * d));
+      const offs = Array.from({ length: 101 }, (_, i) => line[0] + ((line[1] - line[0]) * i) / 100 - ground.at(x - dz * h * (i / 50 - 1), z + dx * h * (i / 50 - 1))), hangs = Math.max(...offs), sinks = -Math.min(...offs);
+      if (hangs + sinks > 0.01) off++;
+      return { hangs, sinks, by: (px, pz) => (px - x) * dx + (pz - z) * dz > -0.6 && Math.abs((px - x) * dz - (pz - z) * dx) < h + 0.6 };
+    });
     inJunction(roads, (x, z) => {
       const tops = at(x, z).filter(([, kind]) => kind === SURFACE.junction);
       if (!tops.length) return; // there a road lies in the junction of others
-      const off = tops[0][0] - ground.at(x, z);
-      assert.ok(off > -0.02 && off < 0.05, `${say(ways, widths)}: the surface lies ${off.toFixed(2)} m above the ground, ${from(x, z)}`);
+      const h = tops[0][0] - ground.at(x, z), close = ends.filter((end) => end.by(x, z)), low = Math.max(0, ...close.map((end) => end.sinks)), high = Math.max(0, ...close.map((end) => end.hangs));
+      assert.ok(h > -0.02 - low && h < 0.05 + high, `${say(ways, widths)}: the surface lies ${h.toFixed(2)} m above the ground, ${from(x, z)}`);
     }, 0.15, 0.5);
   }
+  assert.ok(off > 100, `${off}`);
+});
+
+// The material lifts each kind of surface by its own few millimetres, see roadMaterial()
+const shader = fs.readFileSync(new URL('../src/world/materials.js', import.meta.url), 'utf8'), [, layer] = shader.match(/float layer = (.*);/), [, much] = shader.match(/transformed\.y \+= layer \* ([\d.]+);/);
+const lifted = new Function('surface', 'cls', `return (${layer}) * ${much};`);
+
+test('one cannot look through between two triangles of a junction, or between it and a road, also over a crease of the ground', () => {
+  const near = 0.003; // metres: so close beside an edge one looks how high the surface is
+  let bent = 0, steps = 0;
+  for (const steep of [-0.2, 0.004, 0.02, 0.2]) for (const crease of [...CREASES, (x, z) => Math.max(x - 500, z - 500)]) for (const ways of WAYS) for (const widths of WIDTHS.slice(1, 3)) for (const lift of [0, 0.8]) {
+    const roads = meet(ways, widths, { more: lift ? ways.map((_, k) => ({ lift: new Float32Array([lift, k ? lift : 4]) })) : [] }), what = `${say(ways, widths)}, slope ${steep}${lift ? ', raised' : ''}`;
+    const { mesh } = buildRoads(tileOf(roads.map(({ e }) => e)), { at: (x, z) => Math.abs(crease(x, z)) * steep }, 2, []), { pos, idx, a } = mesh, at = above([mesh, 0, 0]);
+    const kindOf = (v) => (a[v * 4 + 3] & 0xffff) >> 8, up = (kind) => lifted(kind, ROAD.tertiary);
+    const heights = (x, z) => at(x, z).filter(([, kind]) => kind === SURFACE.road || kind === SURFACE.junction).map(([y, kind]) => y + up(kind));
+    // Does one who looks from a place in a direction, level, see a wall within 10 cm?
+    const wall = (x, y, z, dx, dz) => {
+      for (let i = 0; i < idx.length; i += 3) {
+        const [ax, ay, bx, by, cx, cy] = [idx[i], idx[i + 1], idx[i + 2]].flatMap((v) => [(pos[v * 3] - x) * -dz + (pos[v * 3 + 2] - z) * dx, pos[v * 3 + 1] + up(kindOf(v)) - y]); // seen from there: to the right and up
+        const u = bx * cy - by * cx, v = cx * ay - cy * ax, w = ax * by - ay * bx;
+        if (u < 0 || v < 0 || w < 0 || u + v + w < 1e-9) continue; // it shows its back, or lies beside
+        const far = [u, v, w].reduce((sum, part, k) => sum + (part * ((pos[idx[i + k] * 3] - x) * dx + (pos[idx[i + k] * 3 + 2] - z) * dz)) / (u + v + w), 0);
+        if (far > 0 && far < 0.1) return true;
+      }
+      return false;
+    };
+    let many = 0;
+    for (let i = 0; i < idx.length; i += 3) if (kindOf(idx[i]) === SURFACE.junction) for (let k = 0; k < 3; k++) {
+      const [p, q] = [idx[i + k], idx[i + ((k + 1) % 3)]].map((c) => c * 3), l = Math.hypot(pos[q] - pos[p], pos[q + 2] - pos[p + 2]), nx = (pos[p + 2] - pos[q + 2]) / l, nz = (pos[q] - pos[p]) / l;
+      many++;
+      for (const t of [0.1, 0.35, 0.5, 0.8]) {
+        const x = pos[p] + (pos[q] - pos[p]) * t, z = pos[p + 2] + (pos[q + 2] - pos[p + 2]) * t, [left, right] = [-near, near].map((d) => heights(x + nx * d, z + nz * d));
+        if (!left.length || !right.length) continue; // the rim
+        const [low, high] = left.flatMap((y) => right.map((other) => [y, other])).reduce((best, pair) => (Math.abs(pair[1] - pair[0]) < Math.abs(best[1] - best[0]) ? pair : best)), way = Math.sign(high - low);
+        if (Math.abs(high - low) < 0.006) continue; // it goes on there
+        assert.ok(wall(x - nx * way * 0.05, (low + high) / 2, z - nz * way * 0.05, nx * way, nz * way), `${what}: a gap of ${(Math.abs(high - low) * 1000).toFixed(1)} mm, ${from(x, z)}`);
+        steps++;
+      }
+    }
+    if (many > ways.length * 12) bent++;
+  }
+  assert.ok(bent > 100 && steps > 100, `${bent}, ${steps}`);
 });
 
 // What one meets on the way out from a place, in a direction: [what, metres], one after the other
@@ -158,18 +210,23 @@ test('a pavement also goes on between two junctions that lie close together', ()
 });
 
 test('one does not look through under the edge of a junction', () => {
-  // The material lifts each kind of surface by its own few millimetres. Where a road ends, both lie at the same height then
-  const shader = fs.readFileSync(new URL('../src/world/materials.js', import.meta.url), 'utf8'), [, layer] = shader.match(/float layer = (.*);/), [, much] = shader.match(/transformed\.y \+= layer \* ([\d.]+);/);
-  const lifted = new Function('surface', 'cls', `return (${layer}) * ${much};`);
+  // Where a road ends, both lie at the same height
   for (let cls = ROAD.motorway; cls <= ROAD.service; cls++) for (const lift of [null, new Float32Array([HIGH, HIGH - 2])]) for (const detail of lift ? [2, 1, 0] : [2]) {
-    const roads = meet([0, 180, 90], [7, 7, 4.8], { more: Array(3).fill({ cls, lift }) }), { pos, a } = buildRoads(tileOf(roads.map(({ e }) => e)), flat, detail, null).mesh, corners = [];
-    for (let i = 0; i < pos.length / 3; i++) {
-      const surface = (a[i * 4 + 3] & 0xffff) >> 8;
-      if (surface === SURFACE.road || surface === SURFACE.junction) corners.push([surface, pos[i * 3], pos[i * 3 + 2], pos[i * 3 + 1] + lifted(surface, a[i * 4 + 3] & 15)]);
+    for (const crease of [() => 0, ...CREASES]) for (const steep of [-0.1, 0.01, 0.1]) for (const ways of [[0, 180, 90], [0, 160, 200], [0, 120, 240]]) {
+      const roads = meet(ways, [7, 7, 4.8], { more: Array(3).fill({ cls, lift }) }), what = `roads of class ${cls} at ${ways.join('°, ')}°${lift ? ', raised' : ''}, detail ${detail}, slope ${steep}`;
+      const { pos, a } = buildRoads(tileOf(roads.map(({ e }) => e)), { at: (x, z) => Math.abs(crease(x, z)) * steep }, detail, null).mesh, corners = [[], []];
+      for (let i = 0; i < pos.length / 3; i++) {
+        const surface = (a[i * 4 + 3] & 0xffff) >> 8;
+        if (surface === SURFACE.road || surface === SURFACE.junction) corners[surface === SURFACE.road ? 0 : 1].push([pos[i * 3], pos[i * 3 + 2], pos[i * 3 + 1] + lifted(surface, a[i * 4 + 3] & 15)]);
+      }
+      for (const arm of roads) {
+        const [x, z, dx, dz] = walk(arm, backOf(arm)), half = arm.e.width / 2, find = (list, px, pz) => list.filter((c) => Math.hypot(c[0] - px, c[1] - pz) < 0.001);
+        const [[left], [right]] = [-half, half].map((c) => find(corners[0], x - dz * c, z + dx * c)); // where the road ends, its edge goes straight from one to the other
+        const edge = corners[1].map((c) => [(c[1] - left[1]) * (right[1] - left[1]) + (c[0] - left[0]) * (right[0] - left[0]), Math.abs((c[0] - x) * dx + (c[1] - z) * dz), c[2]]).map(([t, off, y]) => [t / arm.e.width ** 2, off, y]).filter(([t, off]) => off < 0.001 && t > -0.001 && t < 1.001);
+        assert.ok(edge.length > 1, `${what}: the junction has both corners of the road`);
+        for (const [t, , y] of edge) assert.ok(Math.abs(y - left[2] - (right[2] - left[2]) * t) < 0.0006, `${what}: ${((y - left[2] - (right[2] - left[2]) * t) * 1000).toFixed(1)} mm between the edges`);
+      }
     }
-    const both = corners.filter(([kind]) => kind === SURFACE.road).flatMap(([, x, z, y]) => corners.filter(([kind, px, pz]) => kind === SURFACE.junction && Math.hypot(px - x, pz - z) < 0.001).map(([,,, py]) => py - y));
-    assert.equal(both.length, 6, `roads of class ${cls}, detail ${detail}: two corners at each of the three ends`);
-    for (const off of both) assert.ok(Math.abs(off) < 0.0005, `roads of class ${cls}${lift ? ', raised' : ''}, detail ${detail}: ${(off * 1000).toFixed(1)} mm between the edges`);
   }
 });
 

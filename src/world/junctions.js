@@ -124,6 +124,23 @@ export function depth(x, z, { p, q }, px, pz) {
   return ((bx - ax) * (dz - az) - (bz - az) * (dx - ax)) / Math.hypot(bx - ax, bz - az);
 }
 
+// Where one of these triangles lies higher than the one that goes on beside it, because two raised roads end at the same corner, but not at the same
+// height. y: how high a corner is. Gives { c, turn, low }: the corner, on which side of it the lower one lies, 1 where the angles grow, else -1, and how
+// high that one is there. In the middle all of them have the same height.
+export function stepsOf(x, z, edges, y) {
+  const m = y([x, z]), steps = [];
+  for (const edge of edges) for (const [c, turn] of [[edge.p, -1], [edge.q, 1]]) {
+    let low = -Infinity;
+    for (const { p, q } of edges) {
+      const px = p[0] - x, pz = p[1] - z, qx = q[0] - x, qz = q[1] - z, wide = px * qz - pz * qx;
+      const u = ((c[0] - x) * qz - (c[1] - z) * qx) / wide, v = (px * (c[1] - z) - pz * (c[0] - x)) / wide; // how much of p and of q is in it
+      if ((turn > 0 ? u : v) > 1e-3 && (turn > 0 ? v : u) > -1e-3) low = Math.max(low, m + (y(p) - m) * u + (y(q) - m) * v);
+    }
+    if (low > -Infinity && y(c) - low > 0.005) steps.push({ c, turn, low });
+  }
+  return steps;
+}
+
 // The rim of this surface where no road goes on: for a pavement or a rail. Gives those parts of the edges that no other triangle and no road
 // covers, as { edge, from, to, out, start, stop }. from, to: both as shares of the way from p to q. out: the direction [x, z] square to the edge,
 // away from the junction. start, stop: the way out at both of its ends, for each metre of width: there it fits what goes on, a road or another rim.
