@@ -41,6 +41,8 @@ export class LearnScreen {
     this.overview = button('button.kv-btn.kv-btn--quiet.kv-learn-all', {}, () => this.look('plan'), icon('back', 18), 'All steps');
     this.trip = el('h2.kv-learn-trip', 'Learn a trip by train');
     this.wayList = el('div.kv-learn-ways', { role: 'group', 'aria-label': 'Ways to go' });
+    this.keep = this.ui.trips.keeper(() => this.way && { from: this.ends.from, to: this.ends.to, route: this.way.route });
+    this.ui.trips.told.add(() => (this.way ? this.keep.update() : this.blank()));
     this.notes = el('div.kv-learn-notes');
     this.pays = PAY.map(([id, name, note]) => button('button.kv-chip.kv-learn-pay', { 'aria-pressed': String(id === this.pay) }, () => this.payWith(id), el('b', name), el('span', note)));
     this.payRow = el('div.kv-learn-payrow', el('span.kv-head', 'Pay with'), ...this.pays);
@@ -49,7 +51,7 @@ export class LearnScreen {
       this.go(0);
       this.look('step');
     }, 'Start the lesson');
-    this.side = el('section.kv-learn-side', { 'aria-label': 'Trip and steps' }, this.ends.node, this.wayList, this.notes, this.payRow, this.list, this.begin);
+    this.side = el('section.kv-learn-side', { 'aria-label': 'Trip and steps' }, this.ends.node, this.wayList, this.keep.node, this.notes, this.payRow, this.list, this.begin);
 
     this.count = el('div.kv-learn-count');
     this.dots = el('div.kv-learn-dots', { 'aria-hidden': 'true' });
@@ -117,11 +119,13 @@ export class LearnScreen {
   blank(text) {
     this.way = null;
     this.ways = [];
+    this.keep.update();
     this.look('plan');
     this.node.classList.add('kv-learn--blank');
     setText(this.trip, 'Learn a trip by train');
     const examples = EXAMPLES.map(([a, b, note]) => button('button.kv-row.kv-learn-example', {}, () => this.example(a, b), icon('train', 20), el('span.kv-learn-example-words', `${a} to ${b}`, el('span', note))));
     this.notes.replaceChildren(el('p.kv-learn-hint', text ?? 'Choose where you start and where you want to go. Then you go through the trip step by step: pay, pass the gate, find the platform, get off at the right stop.'),
+      ...(this.ui.trips.list.length ? [el('h3.kv-head', 'Your saved trips'), ...this.ui.trips.rows()] : []),
       ...(text ? [] : [el('h3.kv-head', 'Or try one of these'), el('div', ...examples)]));
   }
 
@@ -132,18 +136,19 @@ export class LearnScreen {
     return this.plan();
   }
 
-  // Finds the ways and puts the easiest first: few gates to pay at and few changes count for more
-  // than a minute or two.
+  // All ways, the easiest first: few gates to pay at and few changes count for more than a minute or two.
+  waysOf(from, to) {
+    const { finder } = this, ease = (w) => w.route.total + EXTRA_GATE * Math.max(0, w.parts.length - 1) + EXTRA_CHANGE * w.route.changes;
+    return finder.plan(from, to, { typical: true, trains: true }).map((route) => ({ route, ...lesson(finder.network, route, this.pay) })).sort((a, b) => ease(a) - ease(b));
+  }
+
   plan(chosen) {
     const { from, to } = this.ends;
     if (!from || !to) return this.blank();
     if (!this.finder.prepare()) return this.blank('The train lines are still loading. Try again in a moment.');
-    const routes = this.finder.plan(from, to, { typical: true, trains: true });
-    if (!routes.length) return this.blank('Start and destination are the same place.');
-    const network = this.finder.network;
-    this.ways = routes.map((route) => ({ route, ...lesson(network, route, this.pay) }));
-    const ease = (w) => w.route.total + EXTRA_GATE * Math.max(0, w.parts.length - 1) + EXTRA_CHANGE * w.route.changes;
-    this.ways.sort((a, b) => ease(a) - ease(b));
+    const ways = this.waysOf(from, to);
+    if (!ways.length) return this.blank('Start and destination are the same place.');
+    this.ways = ways;
     this.tags();
     this.node.classList.remove('kv-learn--blank');
     const lines = (r) => r.legs.filter((g) => g.kind === 'ride').map((g) => g.line).join();
@@ -178,6 +183,7 @@ export class LearnScreen {
     this.writeList();
     const { start, end } = way.route;
     setText(this.trip, `${start.name} to ${end.name}`);
+    this.keep.update();
   }
 
   // Notices about the real trains of this way, and plain words when trains do not help much.
