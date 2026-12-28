@@ -111,6 +111,7 @@ for (const [id, model] of Object.entries(MODELS)) {
       }
       for (let x = -L; x <= L; x += 0.173) for (let z = -W; z <= W; z += 0.157) {
         const hit = first({ triangles: shape.triangles.filter((t) => Math.abs(t.n[1]) > 1e-9 && Math.min(t.a[0], t.a[0] + t.u[0], t.a[0] + t.w[0]) <= x && Math.max(t.a[0], t.a[0] + t.u[0], t.a[0] + t.w[0]) >= x) }, [x, 9, z], [0, -1, 0]);
+        if (!hit && Math.abs(x) > L - 0.2 && Math.abs(z) > W - 0.12) continue; // seen from above the corners of a car are round
         if (!hit || (!hit.outside && hit.piece.corners[0].kind !== GLASS)) holes.push(`top ${x.toFixed(2)} ${z.toFixed(2)} ${hit?.what ?? 'nothing'}`);
       }
       assert.deepEqual(holes.slice(0, 12), [], `${DISTANCES[lod]}: ${holes.length} places`);

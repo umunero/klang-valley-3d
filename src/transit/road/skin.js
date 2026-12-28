@@ -262,14 +262,15 @@ export class Skin {
     return (where === 'sides' ? ['left', 'right'] : [where]).map((side) => [SIDES[side], parts]);
   }
 
-  // lining: what the inside of the walls is made of. deep: how thick they are.
-  draw(pen, { lining = null, deep = 0.045 } = {}) {
+  // lining: what the inside of the walls is made of. deep: how thick they are. up: what looks up more than this is roof and gets none, a ceiling hides it. The windscreen of a car lies so flat
+  // that the walls around it need more, 0.97: else one sees the sky there from inside.
+  draw(pen, { lining = null, deep = 0.045, up = 0.75 } = {}) {
     const dust = (mat, pts) => (mat.kind === K.paint ? pts.map((p) => [9, p[1]]) : null); // no gap of a door, and how high it is for the dust
     for (const f of joined(this.faces, this.base)) put(pen, f, dust(f.mat, f.pts));
     for (const { mat, pts, ns, uv } of this.laid) { pen.face(mat, pts, ns, uv ?? dust(mat, pts)); fade(pen, mat, pts); }
     if (lining) {
       // Seen through the windows: the same walls from behind, without their colours.
-      const walls = this.inner.filter(({ to }) => Math.abs(to[1]) < 0.75).map((f) => (f.mat === this.mat ? { ...f, mat: lining } : f));
+      const walls = this.inner.filter(({ to }) => Math.abs(to[1]) < up).map((f) => (f.mat === this.mat ? { ...f, mat: lining } : f));
       for (const { mat, pts, ns, cut } of joined(walls, this.base)) put(pen, { mat, pts: pts.map((p, i) => add(p, ns[i], -deep)), ns: ns.map((n) => [-n[0], -n[1], -n[2]]), cut: [...cut].reverse() }, null);
     }
     return this;
@@ -337,26 +338,26 @@ function joined(list, base) {
           let from = a;
           for (const [t, n] of [...between, [1, b]]) {
             if (!normals.has(n)) normals.set(n, unit(mix3(f.ns[i], f.ns[(i + 1) % f.ns.length], t)));
-            const back = next.get(n);
-            if (back?.has(from)) back.delete(from);
-            else { if (!next.has(from)) next.set(from, new Set()); next.get(from).add(n); }
+            // Two pieces side by side have the edge between them in both directions, and it goes away. Thin slivers can have an edge twice in the same direction: both count, or the outline would end nowhere.
+            const back = next.get(n), same = back ? back.indexOf(from) : -1;
+            if (same >= 0) back.splice(same, 1);
+            else { if (!next.has(from)) next.set(from, []); next.get(from).push(n); }
             from = n;
           }
         });
       }
       for (const [start, ways] of next) {
-        while (ways.size) {
+        while (ways.length) {
           const loop = [start];
-          let from = start, now = [...ways][0];
-          ways.delete(now);
+          let from = start, now = ways.shift();
           while (now !== start && loop.length < 5000) {
             loop.push(now);
             const [px, py] = flat(from), [x, y] = flat(now), out = next.get(now), old = Math.atan2(y - py, x - px);
-            if (!out?.size) break;
+            if (!out?.length) break;
             // Where several outlines touch, the sharpest turn to the left stays with its own.
             let best = null, most = -9;
             for (const n of out) { const [a, b] = flat(n); let t = Math.atan2(b - y, a - x) - old; t -= Math.PI * 2 * Math.round(t / (Math.PI * 2)); if (t > most) [most, best] = [t, n]; }
-            out.delete(best);
+            out.splice(out.indexOf(best), 1);
             from = now;
             now = best;
           }
@@ -416,6 +417,9 @@ function fade(pen, mat, pts) {
   pts.forEach((p, i) => { const c = mat.fade(p); paint[from + i * 4] = c >> 16; paint[from + i * 4 + 1] = (c >> 8) & 255; paint[from + i * 4 + 2] = c & 255; });
 }
 
+// What lies nearer to a cut than this lies on it. Else slivers thinner than a hair are left, and joined() can lose a whole wall over them.
+const NEAR = 2e-4;
+
 // Cuts a piece of the skin with outlines as seen in a plane. What lies outside of them stays, what lies inside goes through fill().
 function through(f, [i, j, d], parts, fill, always = false) {
   if (!always && dot(f.to, d) < FACING) return [f];
@@ -432,16 +436,16 @@ function through(f, [i, j, d], parts, fill, always = false) {
         const a = part[k], b = part[(k + 1) % part.length], long = Math.hypot(b[0] - a[0], b[1] - a[1]), away = rest.map(({ p }) => inside([p[i], p[j]], a, b) / long), low = [], high = [];
         rest.forEach((v, m) => {
           const w = rest[(m + 1) % rest.length], s = away[m], t = away[(m + 1) % rest.length];
-          if (s >= -1e-6) high.push(v);
-          if (s <= 1e-6) low.push(v);
-          if ((s > 1e-6 && t < -1e-6) || (s < -1e-6 && t > 1e-6)) {
+          if (s >= -NEAR) high.push(v);
+          if (s <= NEAR) low.push(v);
+          if ((s > NEAR && t < -NEAR) || (s < -NEAR && t > NEAR)) {
             const q = s / (s - t), at = { p: mix3(v.p, w.p, q), n: unit(mix3(v.n, w.n, q)) };
             high.push(at);
             low.push(at);
           }
         });
-        if (away.every((v) => v <= 1e-6)) { off.length = 0; off.push(g.ring); rest = []; break; }
-        if (away.some((v) => v < -1e-6)) off.push(low);
+        if (away.every((v) => v <= NEAR)) { off.length = 0; off.push(g.ring); rest = []; break; }
+        if (away.some((v) => v < -NEAR)) off.push(low);
         rest = high;
       }
       const own = rest.length > 2 && face(rest, g.mat, g.cell);
