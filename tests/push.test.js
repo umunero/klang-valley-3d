@@ -19,7 +19,7 @@ function server() {
   const fetch = async (url, options) => {
     if (url === `${SITE}notices.json`) return new Response(JSON.stringify({ notices: s.notices }), { status: s.site });
     s.calls.push({ url, ...options });
-    return new Response(null, { status: s.status(url) });
+    return new Response(s.words ?? null, { status: s.status(url) });
   };
   s.post = new Post({ run, site: SITE, fetch, now: () => s.now });
   s.ask = async (path, body, origin = 'https://example.org') => {
@@ -96,6 +96,16 @@ test('who switched it off is deleted, who could not be reached is asked again, b
   assert.equal(more, 4);
   await s.ask('/me', { address: google(2), lines: [] });
   assert.deepEqual(s.devices(), []);
+});
+
+test('why a call was refused stands in the log, but not whose it was', async (t) => {
+  const s = server(), said = t.mock.method(console, 'warn', () => {});
+  for (const address of [apple, google(1)]) await s.ask('/me', { address, lines: ['KJ'] });
+  s.notices = [KJ];
+  s.words = '{"reason":"BadJwtToken"}';
+  s.status = (url) => (url === apple ? 403 : 410);
+  await s.tick();
+  assert.deepEqual(said.mock.calls.map((c) => c.arguments), [['push', 'web.push.apple.com', 403, s.words]]);
 });
 
 test('many devices get their turn, no more than a free server may call in a minute', async () => {
