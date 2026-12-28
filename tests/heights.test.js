@@ -65,6 +65,27 @@ test('houses of a row have the same height, also beside a tower', () => {
   assert.ok(tower.to > 45 && tower.to < 60, `the tower: ${tower.to} m`);
 });
 
+test('beside a tower a row looks higher towards its end, and stays a row', () => {
+  // As at Bangsar: seven houses, and those beside the tower look like towers, too.
+  const looks = [16, 22, 28, 40, 75, 83, 86], houses = looks.map((_, i) => building(STYLE.house, box(i * 7, 0, i * 7 + 7, 20))), tower = building(STYLE.condo, box(60, -10, 90, 40), { known: true, h: 178 });
+  measure([...houses, tower], (x, z) => (x > 60 && x < 90 && z > -10 && z < 40 ? 100 : x > 0 && x < 49 && z > 0 && z < 20 ? looks[Math.floor(x / 7)] : 0));
+  assert.ok(houses.every((b) => b.kind === STYLE.house && b.to < 13), houses.map((b) => b.to).join(', '));
+  // As at Dang Wangi: the high one in a row of shops gives its height to none of them.
+  for (const high of [45, 99]) {
+    const shops = [box(0, 0, 12, 20), box(12, 0, 24, 20), box(24, 0, 41, 20)].map((ring) => building(STYLE.shop, ring));
+    measure(shops, (x, z) => (x > 0 && x < 41 && z > 0 && z < 20 ? (x < 12 ? 9 : x < 24 ? 17 : high) : 0));
+    assert.ok(shops[0].to < 20 && shops[1].to < 20 && shops[2].to > 27, shops.map((b) => b.to).join(', '));
+  }
+  // A narrow one between two high ones has at most one floor more than its lowest quarter shows.
+  const between = [box(0, 0, 12, 24), box(12, 0, 20, 24), box(20, 0, 32, 24)].map((ring) => building(STYLE.shop, ring));
+  measure(between, (x, z) => (x > 0 && x < 32 && z > 0 && z < 24 ? (x > 12 && x < 20 ? 9 : 45) : 0));
+  assert.ok(between[1].to < 13 && between[0].to > 25, between.map((b) => b.to).join(', '));
+  // A block of flats says nothing about the house that touches it.
+  const house = building(STYLE.house, box(0, 0, 8, 20)), flats = building(STYLE.house, box(8, 0, 20, 20));
+  measure([house, flats], (x, z) => (x > 0 && x < 20 && z > 0 && z < 20 ? (x < 8 ? 10 : 30) : 0));
+  assert.ok(house.to < 13 && flats.kind === STYLE.flat && flats.to > 18, `${house.to} beside ${flats.to} m`);
+});
+
 test('a tower on a wide lower part becomes a building of its own', () => {
   const mall = () => building(STYLE.shop, box(0, 0, 100, 70), { h: 16 }), roof = (x, z) => (x > 20 && x < 52 && z > 20 && z < 50 ? 92 : x > 0 && x < 100 && z > 0 && z < 70 ? 21 + uneven(x, z) : 0);
   const b = mall(), towers = measure([b], roof);

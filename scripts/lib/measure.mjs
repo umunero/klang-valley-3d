@@ -28,6 +28,8 @@ const LIMITS = { [STYLE.house]: [4.9, 11.6, 15.6], [STYLE.shop]: [5, 10.2, 16.2,
 const floorsOf = (kind, measured) => 1 + LIMITS[kind].filter((m) => measured >= m).length;
 
 const isRow = (b) => (b.kind === STYLE.house || b.kind === STYLE.shop) && b.area < 900;
+// Beside something much higher a house looks higher than it is: it has at most one floor more than its lowest quarter shows.
+const atMost = (b) => (b.vague && b.upper >= UNSEEN ? floorsOf(b.kind, b.upper) + 1 : Infinity);
 const isBlock = (b) => b.kind === STYLE.flat || b.kind === STYLE.condo || b.kind === STYLE.office || (b.kind === STYLE.shop && b.area >= 900);
 // The height that a share of all cells does not reach. count: how many cells have which height.
 export function share(count, f) {
@@ -380,6 +382,8 @@ function near(buckets, b, reach) {
   return out;
 }
 
+const height = (b) => (b.known ? b.h : b.to);
+
 // list: all buildings, and their towers
 export function decide(list) {
   const rows = new Buckets(ROW), blocks = new Buckets(ESTATE), seen = (b) => b.dots > 2 && b.upper >= UNSEEN && !b.vague;
@@ -391,7 +395,9 @@ export function decide(list) {
   const groups = touching(list.filter(isRow));
   for (const group of groups) {
     const tops = group.filter(seen).map((b) => b.top).sort((a, b) => a - b);
-    if (tops.length > 2) for (const b of group) b.row = tops[Math.floor(tops.length * 0.4)]; // a tower at one end makes the houses beside it look higher, never lower
+    // A tower at one end makes the houses beside it look higher, never lower. Between shops there are narrow hotels, between houses there is nothing like that.
+    const at = (f) => tops[Math.floor(tops.length * f)], slope = tops.at(-1) > 2 * at(0.25);
+    if (tops.length > 2) for (const b of group) b.row = at(slope && b.kind === STYLE.house ? 0.25 : 0.4);
   }
   // Houses and shops with floors like their neighbours. Only what is much higher than the row that it stands in is looked at alone.
   const inRow = (b) => isRow(b) && (!seen(b) || b.top <= 26 || (b.row <= 26 && (b.kind === STYLE.house || b.top < b.row * 1.8 || b.area < 150)));
@@ -405,13 +411,21 @@ export function decide(list) {
   }
   slices(list);
   pieces(list);
-  // Houses that touch each other are equally high, shops are if they look nearly so.
+  // Houses that touch each other are equally high, shops are if they look nearly so: as most of them that are seen well, or like the middle one if they are all
+  // different. A tower in the row is a matter of its own, and so is a block of flats.
   for (const group of groups) {
-    const mine = group.filter((b) => b.to && !b.known && !b.keep && isRow(b)), count = new Map();
-    for (const b of group) { const h = b.known ? b.h : b.to; if (h) count.set(h, (count.get(h) ?? 0) + b.area); }
-    if (!count.size) continue;
-    const most = [...count].sort((a, b) => b[1] - a[1])[0][0], usual = middle(group.map((b) => b.upper ?? 0));
-    for (const b of mine) if (b.kind === STYLE.house || !seen(b) || Math.abs(b.upper - usual) < 8) b.to = most;
+    const rows = group.filter((b) => height(b) && (b.known || isRow(b)));
+    for (const part of [rows.filter((b) => height(b) < 27), rows.filter((b) => height(b) >= 27)]) {
+      const clear = part.filter((b) => b.known || seen(b)), voters = clear.length ? clear : part, count = new Map();
+      for (const b of voters) count.set(height(b), (count.get(height(b)) ?? 0) + b.area);
+      if (!count.size) continue;
+      const [first, area] = [...count].sort((a, b) => b[1] - a[1])[0], same = area > 0.4 * sum(count.values()) ? first : middle(voters.map(height)), usual = middle(part.map((b) => b.upper ?? 0));
+      for (const b of part) {
+        if (b.known || b.keep) continue;
+        if (b.kind === STYLE.house) b.to = same;
+        else if (!seen(b) || Math.abs(b.upper - usual) < 8) b.to = Math.min(same, floored(b.kind, atMost(b)));
+      }
+    }
   }
   twins(list);
   for (const b of list) if (b.to) limits(b);
@@ -494,7 +508,7 @@ function row(b, rows, seen) {
   const votes = close.flatMap(([, q]) => (q.known ? Array(3).fill(typical(q)) : [q.upper]));
   if (!seen && b.area < 45) return 0; // sheds and garages below trees
   if (!votes.length) return b.upper >= UNSEEN ? floored(b.kind, floorsOf(b.kind, b.upper)) : b.kind === STYLE.house ? floored(b.kind, Math.min(2, Math.round(b.h / 3.1))) : 0;
-  const all = middle(votes), own = seen && Math.abs(b.upper - all) > 6 && b.area > 100 ? b.upper : all, floors = floorsOf(b.kind, own);
+  const all = middle(votes), own = seen && Math.abs(b.upper - all) > 6 && b.area > 100 ? b.upper : all, floors = Math.min(floorsOf(b.kind, own), atMost(b));
   if (b.kind === STYLE.house && floors > 3 && b.area > 150) b.kind = STYLE.flat;
   return floored(b.kind, floors);
 }
