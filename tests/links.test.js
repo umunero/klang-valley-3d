@@ -5,8 +5,11 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
-import { mendLinks } from '../shared/links.js';
+import { ROAD } from '../shared/kinds.js';
+import { LANDINGS, mendLinks } from '../shared/links.js';
 import { fileOf, takeTile } from '../shared/pack.js';
+import { stationLayout } from '../shared/station.js';
+import { Network } from '../src/transit/network.js';
 import { buildBuildings } from '../src/world/buildings.js';
 import { decode } from '../src/world/tile.js';
 import { terrain } from './built.js';
@@ -49,4 +52,27 @@ test('no scrap of a footbridge stands at the stairs of a station, and cut steps 
   assert.ok(ways(-29998.6, 16884.3).every((e) => !e.lift), 'Klang Jaya: a path, not a bridge');
   const [long] = ways(6614.6, 14482.9).filter((e) => e.lift?.at(-1) > 5);
   assert.ok(Math.hypot(long.pts.at(-2) + 6000 - 6626.4, long.pts.at(-1) + 14000 - 14509.7) < 0.3, 'the bridge at Bukit Dukung has no hole');
+});
+
+test('no footbridge ends in the air beside six stations: it comes down, or it reaches the wall of the hall', () => {
+  const network = new Network(JSON.parse(zlib.gunzipSync(data('transit.bin'))));
+  // How many ends are left there that touch a hall
+  for (const [code, joined] of [['KJ16', 0], ['AG3', 1], ['MR11', 2], ['AG5', 0], ['KJ26', 0], ['PY13', 0]]) {
+    const st = network.stations.find((s) => Object.values(s.codes).includes(code)), { hall, v0, v1 } = stationLayout(st), ways = [];
+    for (const [i, j] of [[-60, -60], [60, -60], [-60, 60], [60, 60]].map(([a, b]) => [Math.floor((st.x + a) / 1000), Math.floor((st.z + b) / 1000)]).filter((p, k, all) => all.findIndex((q) => `${q}` === `${p}`) === k)) {
+      // A landing beside the hall (plaza) may end where it likes.
+      for (const e of tileOf(i, j).roads) if (e.cls >= ROAD.path && e.lift) ways.push(Array.from({ length: e.n }, (_, k) => [e.pts[k * 2] + i * 1000, e.pts[k * 2 + 1] + j * 1000, e.lift[k]]));
+    }
+    let halls = 0;
+    for (const way of ways) for (const p of [way[0], way.at(-1)]) {
+      if (p[2] < 1.5 || Math.hypot(p[0] - st.x, p[1] - st.z) > 45) continue;
+      if (ways.some((w) => w !== way && w.some((q) => Math.hypot(p[0] - q[0], p[1] - q[1]) < 0.5 && Math.abs(p[2] - q[2]) < 1.5))) continue;
+      const dx = p[0] - st.x, dz = p[1] - st.z, u = dx * st.tx + dz * st.tz, v = dz * st.tx - dx * st.tz;
+      assert.ok(u > hall.u0 && u < hall.u1 && Math.min(Math.abs(v - v0), Math.abs(v - v1)) < 0.3, `${code}: ${p.map((q) => q.toFixed(1))}`);
+      assert.ok(Math.abs(terrain.at(p[0], p[1]) + p[2] - st.y - hall.y) < 0.3, `${code}: as high as the floor of the hall`);
+      halls++;
+    }
+    assert.equal(halls, joined, code);
+  }
+  assert.equal(LANDINGS.length, 37);
 });

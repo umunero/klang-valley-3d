@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { resting } from '../core/settle.js';
 import { CUT, DOOR, EXIT, FLOOR, GATES, RUN, STAIR, STEPS, exitShape, galleriesOf, onFloor, onWay, pastHead, stationLayout, toWorld } from '../../shared/station.js';
+import { LANDINGS } from '../../shared/links.js';
 import { TILE, tileKey } from '../../shared/geo.js';
 import { clamp, time } from '../core/math.js';
 import { CAST } from '../world/citylight.js';
@@ -66,6 +67,7 @@ export class Stations {
     this.stops = new Map(network.stations.map((st) => [st, []])); // of each station, line by line
     for (const l of network.lines) for (const q of l.stops.flat()) this.stops.get(q.station).push(q);
     this.list = network.stations.map((st) => this.prepare(st));
+    for (const strip of LANDINGS) tracks.keepClear(...strip);
     this.insides = []; // those of them whose inside is there, in the same order: a few of many, and every picture asks for them again and again
     this.streets = new Streets(this);
     this.late = new Late(this); // the places that are loaded when they are needed

@@ -107,18 +107,11 @@ test('people walk from the street to the foot of the stairs of each entrance', (
   }
 });
 
-// The stairs of the footbridge come down beside entrance F (the steps of the map, 2.4 m wide, from 5.1 m at -1673.1, 964.1).
-test('the foot of the footbridge stairs beside entrance F is free, and about 1.5 m in front of it', () => {
-  const top = [-1673.1, 964.1], foot = [-1679.4, 969.3], long = Math.hypot(foot[0] - top[0], foot[1] - top[1]), d = [(foot[0] - top[0]) / long, (foot[1] - top[1]) / long];
-  const F = KJ.exits.find((e) => e.name === 'F'), y = stations.list[KJ.id].exits.find((e) => e.name === 'F').y;
-  // From where the stairs are as high as a person, to 1.5 m beyond their foot.
-  for (const side of [-1.2, -0.6, 0, 0.6, 1.2]) {
-    const at = (t) => [foot[0] + d[0] * t - d[1] * side, foot[1] + d[1] * t + d[0] * side];
-    for (let t = -3.7; t <= 1.5; t += 0.2) {
-      const [x, z] = at(t), lx = (x - F.x) * Math.cos(F.a) + (z - F.z) * Math.sin(F.a), lz = (z - F.z) * Math.cos(F.a) - (x - F.x) * Math.sin(F.a);
-      assert.ok(lx < -4.4 || lx > 4.2 || Math.abs(lz) > 2.2, `the opening is under the stairs at ${t.toFixed(1)}, ${side}`);
-    }
-    const [ax, az] = at(-1), [bx, bz] = at(1.5);
-    assert.equal(world.solids.sweep(ax, y + 1, az, bx, y + 1, bz, 0.25), 1, `something stands there, ${side}`);
+test('no footbridge of the map ends in the air around the raised station', () => {
+  const [, { x, z }] = passage.stations, high = [];
+  for (const [i, j] of [[-90, 0], [90, 0], [0, -90], [0, 90]]) {
+    const t = tileAt(x + i, z + j);
+    for (const e of t.roads) if (e.cls >= ROAD.path && e.lift) e.lift.forEach((h, k) => Math.hypot(e.pts[k * 2] + t.ox - x, e.pts[k * 2 + 1] + t.oz - z) < 75 && h > 1 && high.push(h));
   }
+  assert.deepEqual(high, []);
 });

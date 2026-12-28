@@ -4,6 +4,7 @@
 import '@fontsource-variable/signika/index.css';
 import './ui.css';
 import { save, settings } from '../core/settings.js';
+import { CameraScreen } from './camera.js';
 import { Coach } from './coach.js';
 import { el, key, setClass, tap } from './dom.js';
 import { Finder } from './finder.js';
@@ -37,6 +38,7 @@ export class UI {
     this.build();
     this.register('map', new MapScreen(this));
     this.register('learn', new LearnScreen(this));
+    this.register('camera', new CameraScreen(this));
     this.register('settings', settingsScreen(this));
     this.register('help', helpScreen(this));
     this.register('warning', { node: this.trips.node });
@@ -81,7 +83,6 @@ export class UI {
     new ResizeObserver(() => {
       const high = this.leading.offsetHeight;
       this.root.style.setProperty('--guide-space', high ? `${high + 8}px` : '0px');
-      this.root.classList.toggle('kv--guided', high > 0);
     }).observe(this.leading);
   }
 
@@ -159,6 +160,7 @@ export class UI {
     this.speed.update();
     setClass(this.root, 'kv--trains', !this.departures.node.hidden || !this.strip.node.hidden);
     setClass(this.root, 'kv--lesson', !this.coach.node.hidden);
+    setClass(this.root, 'kv--guided', !this.guidance.node.hidden || !this.coach.node.hidden);
     this.minimap.update(dt);
     this.touch?.update();
   }
