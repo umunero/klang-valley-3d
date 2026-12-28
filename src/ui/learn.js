@@ -32,6 +32,7 @@ export class LearnScreen {
     this.at = 0;
     this.stop = null;
     this.build();
+    ui.notices.told.add(() => this.way && this.tellNews());
   }
 
   build() {
@@ -73,6 +74,7 @@ export class LearnScreen {
   // to type in at once, 'from' or 'to'.
   open({ from, to, route, focus } = {}) {
     this.finder.prepare();
+    this.ui.notices.load();
     if (from !== undefined || to !== undefined) {
       this.ends.set(from ?? null, to ?? null);
       this.plan(route);
@@ -172,10 +174,16 @@ export class LearnScreen {
     show(this.payRow, way.parts.some((p) => p.system !== 'klia'));
     this.go(0);
     this.showWays();
-    this.notes.replaceChildren(...this.finder.notes(way.route).map((n) => el('p.kv-note', n)));
+    this.tellNews();
     this.writeList();
     const { start, end } = way.route;
     setText(this.trip, `${start.name} to ${end.name}`);
+  }
+
+  // Notices about the real trains of this way, and plain words when trains do not help much.
+  tellNews() {
+    const { notices } = this.ui, { route } = this.way;
+    this.notes.replaceChildren(...notices.nodes(notices.along(route)), ...this.finder.notes(route).map((n) => el('p.kv-note', n)));
   }
 
   // The lines of a way in order. Where two lines will do, both.
@@ -308,7 +316,7 @@ export class LearnScreen {
         el('li', 'You ride a lot? Rapid KL sells passes: My50 for Malaysians (30 days) and Rapid Kembara for visitors (1 or 3 days).'),
         el('li', 'Half fare for children, students, older people and people with a disability: ask at the Customer Service Counter.')),
       el('p.kv-credit', `Fares from the official tables as at ${FARES_FROM}. This is not an app of Rapid KL. Check before you travel: `,
-        el('a', { href: 'https://myrapid.com.my', target: '_blank', rel: 'noopener' }, 'myrapid.com.my')));
+        el('a', { href: 'https://myrapid.com.my', target: '_blank', rel: 'noopener' }, 'myrapid.com.my'), '. ', reportLink()));
   }
 
   // The same trip on foot and by train in the 3D city, led from the start to the end.

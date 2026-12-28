@@ -9,14 +9,14 @@ import { sum } from '../core/math.js';
 // per second, pace: share of the top speed that trains really run at, sideways: faster curves (banked track),
 // slow: a stretch between two stations with its own pace.
 const SERVICE = {
-  KJ: { every: 180, dwell: 35, start: 0.9, brake: 0.8, pace: 0.77, slow: { from: 'KL Sentral', to: 'Ampang Park', pace: 0.46 } },
+  KJ: { every: 240, dwell: 35, start: 0.9, brake: 0.8, pace: 0.77, slow: { from: 'KL Sentral', to: 'Ampang Park', pace: 0.46 } },
   AG: { every: 360, dwell: 35, start: 0.9, brake: 0.85, pace: 0.49 },
   SP: { every: 360, dwell: 35, start: 0.9, brake: 0.85, pace: 0.96 },
   SA: { every: 480, dwell: 35, start: 0.9, brake: 0.85, pace: 0.55 },
-  KG: { every: 240, dwell: 40, start: 0.9, brake: 0.8, pace: 0.49 },
+  KG: { every: 360, dwell: 40, start: 0.9, brake: 0.8, pace: 0.49 },
   PY: { every: 300, dwell: 32, start: 0.9, brake: 0.8, pace: 1, sideways: 0.9 },
   KT: { every: 900, dwell: 45, start: 0.8, brake: 0.8, pace: 1, sideways: 1.2 },
-  MR: { every: 360, dwell: 35, start: 0.8, brake: 0.8, pace: 0.51 },
+  MR: { every: 420, dwell: 35, start: 0.8, brake: 0.8, pace: 0.51 },
 };
 // Ampang and Sri Petaling trains use the same tracks here, so both must drive these sections alike.
 const TRUNK = { start: 0.9, brake: 0.85, pace: 0.7 };
