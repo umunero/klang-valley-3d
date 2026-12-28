@@ -9,7 +9,8 @@ import { cityIsFine, cityRuns, goFlat, keepPlace, tooMuch } from './core/device.
 import { CRISP, costOf, drawSteps, enlarged, firstStep, lighten, workSteps } from './core/looks.js';
 import { clamp } from './core/math.js';
 import { Pace } from './core/pace.js';
-import { LEVELS, ORDER, better, chooseLevel, handheld, learn, levelFor, lower, save, settings } from './core/settings.js';
+import { NextVisit, startOf } from './core/nextvisit.js';
+import { LEVELS, ORDER, chooseLevel, handheld, learn, save, settings } from './core/settings.js';
 import { settle } from './core/settle.js';
 import { Sound } from './core/sound.js';
 import { MINUTE } from './game.js';
@@ -332,27 +333,30 @@ const CITY = {
     const known = settings.found?.at?.[this.level] ?? {}; // how it went last time
     this.base = { ...this.quality };
     this.work = 8;
-    this.pace = new Pace({ fastest: this.enough(), draw: 0, work: workSteps, state: { every: known.every, work: known.work }, change: () => this.adapt() });
+    this.pace = new Pace({ fastest: this.enough(), draw: 0, work: workSteps, state: known, change: () => this.adapt() });
     this.known = known;
+    this.nextVisit = new NextVisit();
   },
 
   // The page has another size, or it is moved to another screen.
   measured(w, h) {
     const dpr = window.devicePixelRatio || 1, { pace, known } = this;
-    Object.assign(this, { w, h, dpr });
-    this.looks = drawSteps(this.base, w, h, handheld() ? Math.min(1.7, dpr) : dpr); // phones get hot
+    const pane = { w, h, dpr: handheld() ? Math.min(1.7, dpr) : dpr }; // phones get hot
+    Object.assign(this, { w, h, dpr, pane });
+    this.looks = drawSteps(this.base, w, h, pane.dpr);
     const last = this.looks.length - 1, chip = this.chip.speed;
     pace.climb(last, pace.steps.work, this.looks.map((s) => costOf(s, this.base, w, h, chip)));
     if (!this.fitted) {
-      // What was right last time, or what the speed test says.
+      // What was right last time, or on the simpler level, or what the speed test says.
       this.fitted = true;
       if (known.scale) {
         const at = this.looks.findIndex((s) => s.scale <= known.scale + 0.01);
         pace.draw = at < 0 ? last : at;
       } else {
-        const first = firstStep(this.looks, this.base, w, h, chip, this.brain);
-        pace.draw = first.draw;
-        pace.every = Math.max(pace.every, first.every * pace.first);
+        const before = settings.found?.at?.[ORDER[ORDER.indexOf(this.level) - 1]];
+        const { draw, every } = startOf(this.looks, this.base, w, h, firstStep(this.looks, this.base, w, h, chip, this.brain), before);
+        pace.draw = draw;
+        pace.every = Math.max(pace.every, pace.refreshes(every));
       }
     }
     this.adapt();
@@ -439,36 +443,27 @@ const CITY = {
     do await pause(100); while ((this.busy || world.waiting || world.chores.busy) && performance.now() < until);
   },
 
-  // Keeps what was found for the next visit. If the level was much too much, or much too little, the
-  // next visit starts with another one.
+  // Keeps what was found for the next visit. That may start with another level, see nextvisit.js.
   remember(now) {
     if (this.unfinished || now < (this.nextNote ?? 0)) return;
     this.nextNote = now + 5000;
     this.notes = (this.notes ?? 0) + 1;
-    const { pace, chip } = this, { found, level: wish } = settings;
-    const jerky = pace.mean > JERKY;
+    const { pace, level, like } = this, { found } = settings, jerky = pace.mean > JERKY;
     if (this.notes === 12) {
       cityIsFine(this.level);
       if (settings.weak && !jerky) save({ weak: false });
     }
     // With the simplest city of all there is nothing left to leave out.
-    this.jerky = jerky && this.like === ORDER[0] ? (this.jerky ?? 0) + 1 : 0;
+    this.jerky = jerky && like === ORDER[0] ? (this.jerky ?? 0) + 1 : 0;
     if (this.jerky >= 5 && settings.weak !== false) this.giveUp();
-    // Does the graphics chip have time to spare? Where the browser does not tell, its speed is a hint.
-    const rested = chip.ms === null ? ORDER.indexOf(levelFor({ chip: chip.speed })) > ORDER.indexOf(this.like) : chip.ms < pace.goal * 0.4;
-    const top = pace.every === pace.first && !pace.draw && !pace.work && this.work < pace.goal * 0.4 && rested;
-    this.trouble = jerky || pace.spent(this.work) ? (this.trouble ?? 0) + 1 : 0;
-    this.ease = top ? (this.ease ?? 0) + 1 : 0;
-    const less = ORDER[ORDER.indexOf(this.like) - 1], more = better(found, this.like);
-    if (wish === 'auto' && this.trouble === 6 && less) {
-      this.trouble = 0;
-      this.simpler(less);
-      return learn(lower(found, less));
-    }
-    if (wish === 'auto' && this.ease === 24 && this.like === this.level && more && (more === 'low' || !(navigator.deviceMemory <= 4))) return learn({ level: more });
-    if (!this.changed) return;
+    const { every, first, goal, work, mean } = pace, { w, h, scale, pane, changed } = this;
     this.changed = false;
-    learn({ at: { ...found?.at, [this.level]: { every: pace.every, work: pace.work, scale: this.scale } } });
+    const next = this.nextVisit.note({
+      auto: !LEVELS[settings.level], level, like, changed, late: jerky || pace.spent(this.work), mean, every, first, goal, work, busy: this.work, chip: this.chip.ms,
+      scale, top: !pace.draw, cost: costOf(this.looks[pace.draw], this.base, w, h), pane, hand: handheld(), memory: navigator.deviceMemory,
+    }, found);
+    if (next?.at) this.simpler(next.at);
+    if (next) learn(next.changes);
   },
 };
 
