@@ -1595,6 +1595,7 @@ class Station {
       p.ghost = 1.4;
       p.held = 0;
     }
+    if (!riding && this.inside(p, i)) go = Math.min(go, 0.3);
     const top = riding ? 0.7 : onStairs ? 0.8 : p.pace;
     p.v = ease(p.v, top * go, 8, dt);
     const step = Math.min(d, p.v * dt);
@@ -1612,6 +1613,17 @@ class Station {
     if (p.goal !== ARRIVE) return this.drop(p);
     p.mode = WAIT;
     this.faceTrack(p);
+  }
+
+  // Two people who walk the same way at the same pace would stay inside each other: the second one falls behind.
+  inside(p, i) {
+    const v = this.v(p);
+    for (let k = 0; k < i; k++) {
+      const o = this.people[k];
+      if (!o.on || o.mode !== MOVE || o.delay > 0 || Math.abs(o.u - p.u) > 0.4 || Math.abs(o.y - p.y) > 0.6 || o.edge.floor !== p.edge.floor) continue;
+      if (Math.hypot(o.u - p.u, this.v(o) - v) < 0.4) return true;
+    }
+    return false;
   }
 
   // Is somebody in the way? Gives how fast p may go.

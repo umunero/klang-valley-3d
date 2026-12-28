@@ -1,0 +1,44 @@
+name: Report a problem with a real train or station
+description: Train down, delays, a broken lift. For travellers in the Klang Valley.
+title: "[Report] "
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Danger or an accident? Tell the station staff, or call 999.** Nobody watches this page all the time.
+
+        Everybody can read what you write here. Please give no names, no phone numbers and no photos of people.
+        It is shown in Klang Valley 3D only after it was looked at, as "Reported by travellers, not confirmed".
+  - type: dropdown
+    id: what
+    attributes:
+      label: What is wrong?
+      options: [Train down, Delays, Very crowded, Lift or escalator broken, Station closed, Something else]
+    validations:
+      required: true
+  - type: dropdown
+    id: line
+    attributes:
+      label: Which line?
+      options: [KJ Kelana Jaya, AG Ampang, SP Sri Petaling, SA Shah Alam, KG Kajang, PY Putrajaya, MR KL Monorail, KT KLIA Transit]
+    validations:
+      required: true
+  - type: input
+    id: station
+    attributes:
+      label: Which station, or between which stations?
+      placeholder: KL Sentral to Bangsar
+    validations:
+      required: true
+  - type: input
+    id: time
+    attributes:
+      label: When did you see it?
+      placeholder: Today, 08:15
+    validations:
+      required: true
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else?
+      description: If Rapid KL has announced it, please add the link.
