@@ -1,7 +1,7 @@
 # Open jobs
 
 > **The goal for the looks.** The owner on 28 December 2026: all buildings and the avatar need to look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Every job that changes how something
-> looks has to bring the game closer to that: [job 13](#13-buildings-and-an-avatar-that-look-real).
+> looks has to bring the game closer to that: [job 14](#14-buildings-and-an-avatar-that-look-real).
 
 Every job stands on its own, so several devices can work at the same time. The heavy ones are here so that the
 computer on which the game was made does not have to do them.
@@ -23,7 +23,8 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | the heights are built, the rest is open |
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
-| [13. Buildings and an avatar that look real](#13-buildings-and-an-avatar-that-look-real) | the example of the owner, photos, Blender | heavy | the goal is set, nothing is built yet |
+| [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
+| [14. Buildings and an avatar that look real](#14-buildings-and-an-avatar-that-look-real) | the example of the owner, photos, Blender | heavy | the goal is set, nothing is built yet |
 
 ## Who does what
 
@@ -72,7 +73,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 10:03.
+Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 12:27.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -81,10 +82,13 @@ stairs had hidden (56). Since 26 December the ticket machines before the gates (
 monorail stations (62), the old Ampang stations (59), the stairs without a black floor over them (60), water that stops the walker (67), an old Perodua Kancil (68, cars stay switched off),
 the MRT station Bukit Bintang (69), less work for the helpers at the water (70), an old Proton Saga (71), the whole name of the station on small phones (72), the short jumps (73),
 no posts of the usual roof over the stairs at three stations (74), an old Proton Wira (75), nobody walks through posts and handrails (76), Maluri (77), more than one way on foot from a station (78),
-no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83). Since 28 December [fifteen issues](#fifteen-issues-27-december-2026) at once (86).
+no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83). Since 28 December [fifteen issues](#fifteen-issues-27-december-2026) at once (86), notices about real trains and the official time between trains (84),
+the lesson and the map without internet (85), heights and free exits around the stations (87), saved trips (88), a new README and tags for search (90, 94), notifications, switched off until there is a
+server (93), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98), and no loose footbridges at Masjid Jamek and at five more stations (97, 100).
 
-**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)), and notices about real trains with the official
-time between trains ([pull request 84](https://github.com/umunero/klang-valley-3d/pull/84)). Joined with the fifteen issues in a test, all 2,104 tests pass.
+**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)),
+and [the heights](#the-new-heights-28-december-2026), both versions joined to one, on the branch `main-q0kjph`.
+**Open pull requests that the leader has not looked at yet:** 89, 91, 92 and 95 (cars) and 99 (phones).
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -553,12 +557,16 @@ Not looked at: the other exits, the halls, the night, and a real phone.
 - **Platforms of Lembah Subang to Putra Heights:** the floor was so bright that the tiles could not be seen. It is darker now.
 - **Around the approved stations** (28 December 2026, "Correct those heights", the owner said) the buildings have their real heights, too. Menara Etiqa at Masjid Jamek has 84 m,
   ViiA Residences at Abdullah Hukum its published 150 m, and the block at Pintu C of Bukit Bintang 8 m, not 39 m. What was measured or changed by hand in `shared/stations.js` stays, also
-  The Exchange TRX: the satellites of 2023 saw a building site there.
+  The Exchange TRX: the satellites of 2023 saw a building site there. After that, on the word of the owner: the loose footbridges at Masjid Jamek and
+  the trees in front of the stairs of Plaza Rakyat are gone.
 
 Open:
 
-- Masjid Jamek: a footbridge ends in the air beside the stairs. Plaza Rakyat: a tree hides the exit. Both are approved stations, too.
-- Longer footbridges end in the air near the stairs at Bangsar, Titiwangsa, Sultan Ismail, Ara Damansara, Kampung Batu and some others.
+- Masjid Jamek: the footbridge with the glass roof over Jalan Melaka is not built. The loose pieces that the map had there ended in the air and are gone since 28 December 2026.
+- Footbridges at Bangsar, both Titiwangsa, Sultan Ismail, Ara Damansara and Kampung Batu do not end in the air any more (28 December 2026, `ENDS` in `shared/links.js`): they come down
+  beside the exit or reach the wall of the ticket hall. Really they lead into the hall. **The halls have no door there yet.** At about 80 other stations footbridges within 200 m have loose ends, too;
+  how many of them end at a building, which is right, was not looked at.
+- Who walks straight on where a footbridge bends can fall through the corner (seen at Sultan Ismail).
 - Within 600 m of a station 24 buildings look over 55 m high in the satellite pictures and are lower than 27 m, because OpenStreetMap says so. Most are the lower part of the tower beside them; a photo
   would tell which are not.
 
@@ -620,7 +628,20 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 
 **Open:** point 2, the rest of point 3, and point 4. Points 2 and 4 wait for a word of the owner.
 
-## 13. Buildings and an avatar that look real
+## 13. Traffic on the map
+
+The owner on 28 December 2026: "Show roads in-game", "then simulate on the map for the traffic jam". **Built on the same day**, the tab "Traffic" of the map. What is real in it and what is a
+guess stands in [roads.md](roads.md).
+
+Open:
+
+- **A look at it on a real phone.**
+- **Accidents:** an official file has the [black spots in council areas](https://archive.data.gov.my/data/dataset/data-lokasi-kerap-kemalangan-blackspot-di-kawasan-pbt/resource/30dccd66-10ac-4195-aad5-d73c002033cb)
+  (2023). The site refuses the cloud, so somebody has to load it in a browser. Then the map could show places in place of whole roads.
+- **Jams:** no open data with the jam times of each road is known. The live positions of the Rapid KL buses on data.gov.my have their speed, too. Whoever collects them for some weeks could replace the
+  guesses. That needs a program that runs all the time: a decision of the owner.
+
+## 14. Buildings and an avatar that look real
 
 The owner on 28 December 2026: "create a goal on the main docs, all the building and avatar need to looks like realistic like 'bikearoundnyc.com'". That is the goal for all looks from now on.
 

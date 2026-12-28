@@ -117,8 +117,8 @@ function* near(t) {
 export default {
   // The circle holds everything of the file: the stations, 118 Mall, both stadiums (to z = 2170) and the walkway to Pudu Sentral (to z = 1388).
   id: 'merdeka', x: -1097, z: 1778, r: 400,
-  // No trees on the walkway to Pudu Sentral and inside Stadium Merdeka (the oval of the stands, 22.7 degrees east of north).
-  bare: [...WALKWAY.slice(1).map(([x, z], i) => [...WALKWAY[i], x, z, 5]), [-1239.9, 2157.3, -1158.9, 1963.5, 140]],
+  // No trees on the walkway to Pudu Sentral, in front of the stairs of Plaza Rakyat (one stood there and hid them) and inside Stadium Merdeka (the oval of the stands, 22.7 degrees east of north).
+  bare: [...WALKWAY.slice(1).map(([x, z], i) => [...WALKWAY[i], x, z, 5]), [-1140.5, 1449.8, -1156, 1433.7, 9], [-1239.9, 2157.3, -1158.9, 1963.5, 140]],
   boards, entrances, doors: [], hall, room, walk,
   *far(t) { yield* far(t); yield* negara(t); yield* stadium(t); yield* walkway(t); },
   *near(t) { yield* near(t); },
