@@ -1,0 +1,144 @@
+// How a car moves in time: doors that swing and fall shut, windows that wind down, wipers, and driving with all that belongs to it. It only reckons,
+// movingcar.js draws. Nothing new is made in update(), it runs at every picture.
+//
+//   const motion = new CarMotion('kancil');
+//   motion.want.doors[0] = 1; motion.want.bonnet = 1; motion.wiping = true; ...
+//   motion.gas = 1; motion.steer = 0.3;
+//   motion.update(seconds);  then motion.pose, motion.state and motion.x, z, turn
+
+import { clamp } from '../core/math.js';
+import { restPose } from './carmoves.js';
+import { MODELS } from './carshapes.js';
+
+const TOP = 14, PULL = 3.2, STOP = 7.5, LOCK = 0.58; // metres per second, and per second squared; radians
+const WIPE = 1.25; // seconds there and back
+const swing = { stiff: 24, damp: 7.2 };
+
+export class CarMotion {
+  constructor(id) {
+    const m = MODELS[id];
+    this.base = m.wheelbase;
+    this.radius = m.radius;
+    this.pose = restPose();
+    // What it should be. The pose follows as fast as the real thing can.
+    this.want = { doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0 };
+    this.fast = { doors: [0, 0, 0, 0], windows: [0, 0, 0, 0], bonnet: 0, lid: 0, mirrors: 0, flap: 0, steer: 0, lean: 0, dip: 0, lift: 0 };
+    this.state = { brake: 0, signal: 0, lights: 0 };
+    this.wiping = false;
+    this.engine = false;
+    this.hazard = false;
+    this.signal = 0; // -1, 0, 1: what the driver has set. While driving it also follows the wheel.
+    this.x = this.z = this.turn = this.speed = this.gas = this.brake = this.steer = this.gone = this.time = this.wiped = 0;
+  }
+
+  get open() {
+    const { doors, bonnet, lid } = this.pose;
+    return Math.max(doors[0], doors[1], doors[2], doors[3], bonnet, lid);
+  }
+
+  // Shuts everything that must not be open on the road. True when it may drive.
+  ready() {
+    const w = this.want;
+    w.doors.fill(0);
+    w.bonnet = w.lid = w.flap = w.mirrors = 0;
+    return this.open < 0.001 && this.pose.mirrors < 0.02;
+  }
+
+  update(dt) {
+    dt = Math.min(dt, 0.1);
+    this.time += dt;
+    for (let left = dt; left > 1e-6; left -= 1 / 120) this.step(Math.min(left, 1 / 120));
+  }
+
+  // A door or a lid: pushed open it goes a little too far and comes back, let go it falls into its lock and the car trembles.
+  flung(p, k, want, heavy, dt) {
+    const v = this.fast[k], at = p[k];
+    if (want > 0.5) {
+      const far = clamp(1 - at, 0, 0.45); // the push is even at first
+      this.fast[k] = v + (swing.stiff * (far + Math.min(0, 1 - at)) - swing.damp * v) * heavy * dt;
+    } else if (at > 0) this.fast[k] = Math.max(-1.5 * heavy, v - 4.2 * heavy * dt);
+    return this.fit(p, k, dt);
+  }
+
+  fit(p, k, dt, fast = this.fast) {
+    p[k] += fast[k] * dt;
+    if (p[k] <= 0 && fast[k] < 0) {
+      const hit = -fast[k];
+      p[k] = fast[k] = 0;
+      return hit;
+    }
+    return 0;
+  }
+
+  step(dt) {
+    const { pose: p, want: w, fast: f } = this;
+    for (let i = 0; i < 4; i++) {
+      // The doors are lists, so they get their own lines
+      const at = p.doors[i], v = f.doors[i];
+      if (w.doors[i] > 0.5) f.doors[i] = v + (swing.stiff * Math.min(0.45, 1 - at) - swing.damp * v) * dt;
+      else if (at > 0) f.doors[i] = Math.max(-1.9, v - 4.6 * dt);
+      const hit = this.fit(p.doors, i, dt, f.doors);
+      if (hit > 0) {
+        f.lean += (i % 2 ? 1 : -1) * hit * 0.03;
+        f.lift -= hit * 0.012;
+      }
+      this.wind(p.windows, i, w.windows[i], 0.42, dt, f.windows);
+    }
+    const hood = this.flung(p, 'bonnet', w.bonnet, 0.55, dt), lid = this.flung(p, 'lid', w.lid, 0.5, dt);
+    if (hood) f.dip += hood * 0.05;
+    if (lid) f.dip -= lid * 0.05;
+    this.wind(p, 'mirrors', w.mirrors, 0.8, dt);
+    this.wind(p, 'flap', w.flap, 1.8, dt);
+
+    // The wipers always finish their way back
+    if (this.wiping || this.wiped > 0) {
+      this.wiped += dt / WIPE;
+      if (this.wiped >= 1) this.wiped = this.wiping ? this.wiped - 1 : 0;
+    }
+    p.wipe = 0.5 - 0.5 * Math.cos(this.wiped * Math.PI * 2);
+    this.road(dt);
+  }
+
+  // Even speed, soft at both ends.
+  wind(p, k, want, rate, dt, fast = this.fast) {
+    const to = clamp((want - p[k]) * 6, -rate, rate), v = fast[k];
+    fast[k] = v + clamp(to - v, -rate * 6 * dt, rate * 6 * dt);
+    p[k] = clamp(p[k] + fast[k] * dt, 0, 1);
+  }
+
+  road(dt) {
+    const { pose: p, fast: f, state: s } = this, before = this.speed, back = this.gas < 0 && this.speed <= 0.05;
+    let pull = this.gas > 0 ? this.gas * PULL * (1 - Math.max(0, this.speed) / TOP) : back ? this.gas * PULL * 0.6 * (1 + this.speed / 3) : 0;
+    const slow = this.brake * STOP + (this.gas < 0 && !back ? -this.gas * STOP : 0) + (this.gas ? 0 : 0.5);
+    pull -= Math.sign(this.speed) * slow;
+    this.speed += pull * dt;
+    if (slow > 0 && before * this.speed < 0) this.speed = 0;
+    // The wheels turn as fast as arms can, and less far the faster it goes
+    const to = this.steer * LOCK / (1 + (this.speed / 8) ** 2), rate = 1.5;
+    p.steer += clamp((to - p.steer) * 8, -rate, rate) * dt;
+    const bend = Math.tan(p.steer) / this.base, way = this.speed * dt;
+    // The place is the middle of the car, close enough to the rear axle for the eye
+    this.turn += bend * way;
+    this.x += Math.cos(this.turn) * way;
+    this.z += Math.sin(this.turn) * way;
+    this.gone += way;
+    p.roll = (this.gone / this.radius) % (Math.PI * 2);
+
+    // The body on its springs: out of the bend, nose down when it brakes, up when it pulls away
+    const push = (this.speed - before) / dt, side = this.speed * this.speed * bend;
+    this.spring('lean', -clamp(side, -9, 9) * 0.0085, 95, 11, dt);
+    this.spring('dip', -clamp(push, -9, 5) * 0.0055, 80, 9, dt);
+    const rough = Math.min(1, Math.abs(this.speed) / 8) * 0.0025 * (Math.sin(this.gone * 1.9) + Math.sin(this.gone * 3.1 + 1)), idle = this.engine ? 0.0005 * Math.sin(this.time * 70) : 0;
+    this.spring('lift', rough, 160, 14, dt);
+    p.lift += idle * dt * 20;
+
+    s.brake = this.brake > 0.05 || (this.gas < 0 && !back) ? 1 : 0;
+    const bent = Math.abs(p.steer) > 0.12 && Math.abs(this.speed) > 0.5 ? Math.sign(p.steer) : 0;
+    s.signal = this.hazard ? 0 : this.signal || bent;
+  }
+
+  spring(k, to, stiff, damp, dt) {
+    this.fast[k] += ((to - this.pose[k]) * stiff - this.fast[k] * damp) * dt;
+    this.pose[k] += this.fast[k] * dt;
+  }
+}
