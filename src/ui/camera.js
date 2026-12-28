@@ -79,7 +79,8 @@ export class CameraScreen {
     this.name = name;
     this.goals = ids.flatMap((id) => {
       const st = network.stations[id];
-      return planner.exits[id].map(({ x, z }, i) => ({ x, z, known: knows(st), exit: st.exits?.[i]?.name }));
+      // Only the exits with stairs: that the footbridges really lead into the hall was not seen in photos.
+      return planner.exits[id].filter((e) => !e.way).map(({ x, z }, i) => ({ x, z, known: knows(st), exit: st.exits?.[i]?.name }));
     });
     setText(this.title, `To ${name} station`);
     setText(this.far, '');
