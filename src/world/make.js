@@ -6,7 +6,7 @@ import { AREA } from '../../shared/kinds.js';
 import { LANDMARKS, replaced } from '../../shared/landmarks.js';
 import { unpack } from '../load.js';
 import { buildBuildings } from './buildings.js';
-import { cutOut } from './cut.js';
+import { cutOut, cutWalls } from './cut.js';
 import { groundMesh, lawns, paintGround, paintHeights, paintMap } from './paint.js';
 import { plantTrees } from './plants.js';
 import { buildRoads } from './roads.js';
@@ -17,6 +17,7 @@ import { findWay } from './ways.js';
 
 // The rims of the last tiles, because a tile is a neighbour up to eight times. See rimOf.
 const KEEP = 24, rims = new Map();
+const HEADROOM = 2.3; // metres above the ground: what of the map is lower is cut away over stairs
 
 const read = async ({ packed, tx, tz }) => pave(decode(await unpack(packed), tx, tz));
 
@@ -61,21 +62,21 @@ function pave(tile) {
 // with job.paper in the light colours of the map screen.
 // job.plain: for weak devices, with fewer details.
 // job.way: only a way on foot, { from, to }.
-// job.holes, job.cuts: openings in the ground, the first ones painted, with a soft edge that thick walls have to cover,
-// the others cut exactly. job.bare: openings only in streets, paths and pavements, the ground stays.
+// job.holes, job.cuts: openings in the ground, see world.js. They are cut out of its shape: see-through places in its picture have
+// a soft edge, and that looks like water. job.bare: openings only in streets, paths and pavements, the ground stays.
 export function* makeTile(tile, job, terrain) {
   if (job.map) return { image: paintMap(tile, job.size, job.paper) };
   if (job.way) return { way: yield* findWay(tile, job.way, terrain) };
   const { detail, plain } = job;
   const near = detail === 2;
-  for (const ring of job.holes ?? []) tile.areas.push({ kind: 99, rings: [ring] });
+  const cuts = [...(job.holes ?? []), ...(job.cuts ?? [])], open = [...cuts, ...(job.bare ?? [])];
   const real = (list) => list.filter((b) => !replaced(b.rings[0], tile.ox, tile.oz));
-  const city = { ...tile, buildings: real(tile.buildings) };
+  const city = { ...tile, buildings: real(tile.buildings), all: tile.buildings };
   const walls = [];
   const plan = {};
   const trees = plantTrees(tile, terrain, detail, job.trees, job.avoid, plan);
   yield;
-  const ground = groundMesh(tile, terrain, job.cuts), open = [...(job.holes ?? []), ...(job.cuts ?? []), ...(job.bare ?? [])];
+  const ground = groundMesh(tile, terrain, cuts);
   ground.uv = new Float32Array((ground.pos.length / 3) * 2);
   for (let i = 0; i < ground.uv.length / 2; i++) {
     ground.uv[i * 2] = ground.pos[i * 3] / TILE;
@@ -83,15 +84,18 @@ export function* makeTile(tile, job, terrain) {
   }
   ground.ball = balls(ground, [0, ground.idx.length]);
   const image = paintGround(tile, job.paint, detail, trees);
-  for (const ring of job.cuts ?? []) tile.areas.push({ kind: 99, rings: [ring] }); // no grass there, and a hole on the map
+  for (const ring of cuts) tile.areas.push({ kind: 99, rings: [ring] }); // no grass there, and a hole on the map
   yield;
   const buildings = buildBuildings(city, terrain, detail, near ? walls : null, plain);
   if (buildings) buildings.lists = [squares(buildings)];
   yield;
-  const roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
+  const before = walls.length, roads = buildRoads(tile, terrain, detail, near ? walls : null, plain);
+  // Over stairs nothing of the map stays that one would bump into, also not of a raised way.
+  const stairs = { rings: cuts, top: (x, z) => terrain.at(tile.ox + x, tile.oz + z) + HEADROOM };
+  if (stairs.rings.length && near) cutWalls(walls, before, roads.wayWalls, stairs);
   if (roads.mesh) {
     open.push(...(tile.floors ?? []));
-    if (open.length) cutOut(roads.mesh, open); // no path over the stairs of a station or over the floor that it lays itself
+    if (open.length) cutOut(roads.mesh, open, stairs); // no path over the stairs of a station or over the floor that it lays itself
     // First what throws shadows, then the flat streets. Weak devices draw no shadows, so there it is one list.
     const { high, idx } = roads.mesh, cuts = plain || !high || high === idx.length ? [0, idx.length] : [0, high, idx.length];
     roads.mesh.lists = cuts.slice(1).map((to, i) => squares(roads.mesh, cuts[i], to));

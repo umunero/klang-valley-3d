@@ -1,5 +1,5 @@
 // The stairs of all stations below ground are open: no path, pavement or street of the map lies over them, and beside
-// them nothing is missing. Where stairs come up inside a house, the ground itself is cut exactly.
+// them nothing is missing. The ground itself is cut exactly there.
 
 import assert from 'node:assert/strict';
 import fs from 'node:fs';
@@ -87,37 +87,67 @@ for (const plain of [false, true]) {
   });
 }
 
-test('the ground is cut exactly where stairs come up inside a house, on every device', () => {
-  const { cuts, holes } = openings(false);
-  assert.ok(cuts.size, 'there are such stairs');
-  for (const [key, rings] of cuts) {
+// Is a point in an opening, at least `far` metres from its edges? Openings have four corners, and right angles.
+const within = ([ax, az, bx, bz, , , dx, dz], x, z, far = 0) => [[bx - ax, bz - az], [dx - ax, dz - az]].every(([p, q]) => {
+  const l = Math.hypot(p, q), along = ((x - ax) * p + (z - az) * q) / l;
+  return along > far && along < l - far;
+});
+// The square metres of an opening that lie in its tile.
+const inTile = (ring) => {
+  let list = [0, 1, 2, 3].map((i) => [ring[i * 2], ring[i * 2 + 1]]);
+  for (const room of [(p) => p[0], (p) => 1000 - p[0], (p) => p[1], (p) => 1000 - p[1]]) {
+    list = list.flatMap((p, i) => {
+      const q = list[(i + 1) % list.length], a = room(p), b = room(q), t = a / (a - b);
+      return [...(a >= 0 ? [p] : []), ...(a * b < 0 ? [[p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]] : [])];
+    });
+  }
+  return Math.abs(list.reduce((sum, p, i) => sum + p[0] * list[(i + 1) % list.length][1] - list[(i + 1) % list.length][0] * p[1], 0)) / 2;
+};
+
+test('the ground is cut exactly where stairs lead down, on every device', () => {
+  const { cuts, holes, exits } = openings(false), keys = new Set([...holes.keys(), ...cuts.keys()]);
+  assert.ok(cuts.size && holes.size > 10 && exits.length > 60, 'there are such stairs');
+  assert.deepEqual(openings(true).holes, holes, 'weak devices have the same');
+  let border = 0; // places where the edge of a tile goes through an opening
+  for (const key of keys) {
+    const rings = [...(holes.get(key) ?? []), ...(cuts.get(key) ?? [])];
     const [tx, tz] = key.split('_').map(Number), tile = { ox: tx * 1000, oz: tz * 1000 };
     const whole = flatParts(groundMesh(tile, terrain)), mesh = groundMesh(tile, terrain, rings), left = flatParts(mesh), corners = mesh.pos.length / 3;
     assert.ok(mesh.pos.every(Number.isFinite) && mesh.idx.every((i) => i < corners) && mesh.dir.length === corners * 4);
-    const at = (parts, x, z) => parts.filter((t) => over(x, z, t)).map(([a, b, c]) => {
+    const at = (parts, x, z, edge) => parts.filter((t) => over(x, z, t, edge)).map(([a, b, c]) => {
       const n = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]), u = ((x - a[0]) * (c[1] - a[1]) - (z - a[1]) * (c[0] - a[0])) / n, v = ((b[0] - a[0]) * (z - a[1]) - (b[1] - a[1]) * (x - a[0])) / n;
       return a[2] + u * (b[2] - a[2]) + v * (c[2] - a[2]);
     });
-    let gone = 0;
+    // The curtain at the edge of the tile, as pieces from x, z to x, z
+    const curtain = Array.from({ length: mesh.high / 3 }, (_, i) => [0, 1, 2].map((k) => mesh.idx[i * 3 + k] * 3)).map((t) => [0, 2].flatMap((n) => [Math.min(...t.map((v) => mesh.pos[v + n])), Math.max(...t.map((v) => mesh.pos[v + n]))]));
+    const hangs = (x, z) => curtain.some(([x0, x1, z0, z1]) => x > x0 - 1e-3 && x < x1 + 1e-3 && z > z0 - 1e-3 && z < z1 + 1e-3);
     for (const ring of rings) {
       const c = [0, 1, 2, 3].map((i) => [ring[i * 2], ring[i * 2 + 1]]), [o, p, , q] = c, l = Math.hypot(p[0] - o[0], p[1] - o[1]), w = Math.hypot(q[0] - o[0], q[1] - o[1]);
-      // On the edge of a tile hangs a curtain, which would stay in the opening. Nobody needs that so far.
-      assert.ok(c.every((r) => r.every((n) => n > 1 && n < 999)), 'an opening on the edge of a tile');
-      gone += l * w;
+      const near = (t) => [0, 1].every((n) => Math.min(...t.map((r) => r[n])) < Math.max(...c.map((r) => r[n])) + 4 && Math.max(...t.map((r) => r[n])) > Math.min(...c.map((r) => r[n])) - 4);
+      const was = whole.filter(near), is = left.filter(near), round = rings.filter((r) => near([0, 1, 2, 3].map((i) => [r[i * 2], r[i * 2 + 1]])));
       for (let a = -3; a <= l + 3; a += 0.31) {
         for (let b = -3; b <= w + 3; b += 0.29) {
           const x = o[0] + ((p[0] - o[0]) * a) / l + ((q[0] - o[0]) * b) / w, z = o[1] + ((p[1] - o[1]) * a) / l + ((q[1] - o[1]) * b) / w;
-          const out = Math.max(-a, a - l, -b, b - w), is = at(left, x, z);
-          if (out < -0.005) assert.deepEqual(is, [], 'the ground sticks into the stairs');
-          else if (out > 0.005) assert.ok(is.length && is.every((h) => Math.abs(h - at(whole, x, z)[0]) < 0.01), `the ground is missing ${out.toFixed(2)} m beside the stairs`);
+          if (Math.min(x, z, 1000 - x, 1000 - z) < 0) continue; // the next tile has its own ground
+          if (round.some((r) => within(r, x, z, 0.005))) assert.ok(!is.some((t) => over(x, z, t)), 'the ground sticks into the stairs');
+          else if (!round.some((r) => within(r, x, z, -0.005))) {
+            const [high] = at(was, x, z, 1e-3), now = at(is, x, z, 1e-3);
+            assert.ok(now.length && now.every((h) => Math.abs(h - high) < 0.01), `the ground is missing beside the stairs at ${x.toFixed(2)}, ${z.toFixed(2)}`);
+          }
         }
       }
-      // The picture of the ground has one dot for a metre or two: a hole painted there has a soft edge, which looks like water.
-      for (const painted of holes.get(key) ?? []) for (let i = 0; i < painted.length; i += 2) assert.ok(Math.hypot(painted[i] - o[0], painted[i + 1] - o[1]) > 12, 'the opening is painted as well');
+      if (c.every((r) => r.every((n) => n > 1 && n < 999))) continue;
+      for (let k = 0; k <= 1000; k += 0.05) {
+        for (const [x, z] of [[0, k], [1000, k], [k, 0], [k, 1000]]) {
+          if (within(ring, x, z, 0.005)) border++, assert.ok(!hangs(x, z), `the edge of the tile hangs in the stairs at ${x}, ${z}`);
+          else if (within(ring, x, z, -1) && !round.some((r) => within(r, x, z, -0.005))) assert.ok(hangs(x, z), `the edge of the tile is missing beside the stairs at ${x}, ${z}`);
+        }
+      }
     }
+    const gone = rings.reduce((sum, r) => sum + inTile(r), 0);
     assert.ok(Math.abs(area(whole) - area(left) - gone) < 0.1, `${(area(whole) - area(left)).toFixed(2)} m2 are gone, not ${gone.toFixed(2)}`);
     // No corner lies on the edge of another triangle, or the sky shines through there in single dots.
-    const all = left.flat();
+    const all = [...new Set(mesh.idx.subarray(mesh.high))].map((v) => [mesh.pos[v * 3], mesh.pos[v * 3 + 2]]);
     for (const t of left) {
       for (let k = 0; k < 3; k++) {
         const [a, b] = [t[k], t[(k + 1) % 3]], dx = b[0] - a[0], dz = b[1] - a[1], long = Math.hypot(dx, dz);
@@ -128,6 +158,7 @@ test('the ground is cut exactly where stairs come up inside a house, on every de
       }
     }
   }
+  assert.ok(border > 10, 'at Bukit Bintang there is such a place');
 });
 
 test('where a station paves the street itself, the pavement of the map is gone and the ground stays', () => {

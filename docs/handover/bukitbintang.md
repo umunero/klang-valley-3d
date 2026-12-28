@@ -13,7 +13,7 @@ plain letters, without logos.
 [13 Pintu D](#13-pintu-d) · [14 Runs and festivals](#14-runs-and-festivals) · [15 Sources](#15-sources) ·
 [16 Open, in this order](#16-open-in-this-order) · [17 Known faults](#17-known-faults-in-the-game) · [18 Traps](#18-traps) ·
 [19 Checked and not checked](#19-checked-and-not-checked) · [20 Lines for the other pages](#20-lines-for-the-other-pages) ·
-[21 Measuring scripts](#21-measuring-scripts)
+[21 Measuring scripts](#21-measuring-scripts) · [22 The weight of the picture](#22-the-weight-of-the-picture-issue-27)
 
 **[M]** = measured in several pictures. **[R]** = read off a picture by eye. **[G]** = guess. Colours are for daylight, ± 10 %.
 
@@ -1383,3 +1383,226 @@ export function dot(c, [px, py], [w, tall]) { // a dot as a ray: { o: camera, d:
 export function onWall(c, d2, size, a, b) { const { o, d } = dot(c, d2, size), ex = b[0] - a[0], ez = b[1] - a[1], k = ((a[0] - o[0]) * ez - (a[1] - o[2]) * ex) / (d[0] * ez - d[2] * ex); return o.map((v, i) => v + d[i] * k); }
 export function onLevel(c, d2, size, y = 0) { const { o, d } = dot(c, d2, size), k = (y - o[1]) / d[1]; return o.map((v, i) => v + d[i] * k); }
 ```
+
+## 22. The weight of the picture (issue 27)
+
+Job of 25 December 2026, 23:00: the street before Lot 10 draws too much for weak devices. The lead measured **403,000 triangles on "medium"**
+(306,000 before 25 December) and 22.9 ms on "lowest" on the Surface (19.0 ms). Aim: at most 330,000 triangles on "medium" at the street and at the
+platform of the monorail, and clearly fewer on "lowest" (at most 20 ms on the Surface; only the lead can measure that).
+
+### 22.1 How it was counted
+
+One picture is drawn with `renderer.info.autoReset = false`, because the last step of a picture (one triangle) would reset the counts. Every call of
+`renderBufferDirect` is logged for its object, and the objects are given to their owners: `streets.list[i].far/near.objects` (my files),
+`stations.list[i].outer/inner.objects` (the shells and halls), the city by the lists of numbers its meshes have. The shadows of the sun
+(`MeshDepthMaterial`) are a second pass of the same objects: **on "medium" and "high" every object of a street or station that throws a shadow is drawn
+twice.** Both places are counted from eight directions (0°, 45°, … 315°). Street: x −60, z 1270, eye 1.7 m. Platform: the middle of the platform
+(u 0, v −6.16 or 6.08), eye 2.75 m over the rails.
+
+```js
+// In the page, after the city has loaded. owners = what the street and station files made. Gives the triangles of one picture.
+const tris = (g, o, grp) => { const n = g.index ? g.index.count : g.attributes.position.count, r = g.drawRange; let a = r.start, b = Math.min(r.start + r.count, n);
+  if (grp) { a = Math.max(a, grp.start); b = Math.min(b, grp.start + grp.count); } return (Math.max(0, b - a) / 3) * (o.isInstancedMesh ? o.count : 1); };
+const log = new Map(), R = game.renderer, was = R.renderBufferDirect;
+R.renderBufferDirect = function (cam, scene, g, m, o, grp) { if (log.on) { const k = m.isMeshDepthMaterial ? 'shadow' : 'main', e = log.get(o) ?? log.set(o, { main: 0, shadow: 0 }).get(o); e[k] += tris(g, o, grp); } return was.call(this, cam, scene, g, m, o, grp); };
+const owner = new Map();
+for (const s of game.stations.streets.list) for (const p of ['far', 'near']) (s[p]?.objects ?? []).forEach((o) => owner.set(o, `street ${s.own.file.id} ${p}`));
+for (const s of game.stations.list) for (const p of ['outer', 'inner']) (s[p]?.objects ?? []).forEach((o) => owner.set(o, `station ${s.name} ${p}`));
+R.info.autoReset = false; game.render(); log.clear(); R.info.reset(); log.on = true; game.render(); log.on = false;
+const by = {}; for (const [o, e] of log) { const k = owner.get(o) ?? 'city and the rest'; by[k] = (by[k] ?? 0) + e.main + e.shadow; }
+console.log(R.info.render.triangles, R.info.render.calls, by);
+```
+
+To look in a direction, put the camera by hand (`game.still = true; camera.position.set(x, y, z); camera.lookAt(...)`): `game.follow.yaw` does not turn it.
+The pace keeper makes the view shorter when the Mac is busy: hold it with `game.pace.change = () => {}; game.pace.work = 0; game.adapt()`.
+**The city part moves by tens of thousands** with how far it has loaded and with the size of the page, so only the parts of Bukit Bintang are
+exact, and the same every time. The totals below are from one page, one run, 23:40, 1024 × 768 (dpr 2), 11:00.
+
+### 22.2 The state before: branch tip `9932d2f` (`main` of 17:24 with nothing changed)
+
+One picture, mean of eight directions, main picture and shadows together (triangles):
+
+| Level | Place | Total, biggest | Total, mean | Calls | far | near | station inner | station outer | city | avatar | rest |
+| --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| medium | street before Lot 10 | 353,413 | 340,071 | 134 | 54,498 | 50,029 | 18,102 | 5,752 | 143,319 | 6,512 | 61,845 |
+| medium | platform, left | 373,669 | 344,895 | 132 | 54,498 | 50,029 | 21,982 | 8,366 | 141,172 | 11,576 | 57,257 |
+| lowest | street before Lot 10 | 134,747 | 118,008 | 53 | 9,691 | 8,173 | 6,008 | 697 | 70,572 | 2,363 | 20,502 |
+| lowest | platform, left | 148,322 | 121,142 | 57 | 9,691 | 8,173 | 9,948 | 1,856 | 68,659 | 2,363 | 20,450 |
+
+- The right platform is the same as the left one within 1 %. The old version (`9fff47c`, same page, same way): on "lowest" the street had 126,479 at most
+  (107,915 mean) and the platform 140,886 (112,719); on "medium" `far` 5,556 and `near` 7,014 triangles, each drawn twice.
+- **What grew since 24 December:** `far` from about 5,600 to 27,687 and `near` from about 7,000 to 25,379 built triangles. On "medium" both are drawn twice
+  (main picture and shadows), so they weigh 104,500 of one picture, 25,000 before: **+80,000 of the +97,000** that the lead saw. The new avatar adds
+  5,600 and the station shells 1,000; the rest is in the city. On "lowest" there are no shadows, and `far` + `near` went from 5,900 to 17,900 (+12,000;
+  the totals of the street went up by 10,800 on average).
+- **A street or station mesh is drawn whole, in every direction.** It is one mesh with one ball round all of it, so it is never left out of the picture, and
+  on "medium" it is always in the shadows too, whatever the sun does. Only the city is cut into tiles that can be left out.
+- The sun's shadow picture is drawn at every picture (every second or third one when the device is struggling, `shade` in `src/core/looks.js`).
+  The far shadows of the district (`CityLight`) are drawn only now and then and are not in these numbers.
+
+Triangles that are built (made by `far(t)` and `near(t)`, counted in Node with the `Build` wrapped; "weak" is what `plain` makes, for "low" and "lowest"):
+
+| Part | far full | far weak | near full | near weak |
+| --- | ---: | ---: | ---: | ---: |
+| the bridges | 8,240 | 2,720 | 2,782 | 790 |
+| street (hedges, railings, lamps, Jalan Alor) | 0 | 0 | 10,062 | 3,260 |
+| the file itself (signs, paving, posts, bus stops, bikes, stalls, platform plates) | 84 | 84 | 7,014 | 2,458 |
+| the crossing | 6,175 | 2,099 | 320 | 280 |
+| Lot 10 | 4,726 | 1,890 | 850 | 350 |
+| Pavilion | 1,466 | 674 | 2,232 | 462 |
+| Sungei Wang | 2,378 | 792 | 1,115 | 220 |
+| Fahrenheit 88 | 2,580 | 562 | 540 | 144 |
+| Starhill | 926 | 350 | 360 | 108 |
+| monorail deck | 884 | 400 | 0 | 0 |
+| monorail track | 228 | 120 | 104 | 104 |
+| **All** | **27,687** | **9,691** | **25,379** | **8,176** |
+
+The shell and the hall of the monorail station (`station Bukit Bintang`): 9,700 triangles built, of which 3,900 are in `shell.js` (roof 2,600, deck and
+ways the rest) and 5,800 in `src/transit/stations.js` (railings of the platforms 1,560, escalators 900, the floors of the platforms and walkways).
+
+### 22.3 What was done (25 and 26 December)
+
+Two commits on `fix-street-lot10`: `2fba7cb` and `d836b54`. All in the files of this place. On "medium" and "high" nothing of the look is given up (see 22.5); weak
+devices (`plain`: "low" and "lowest") lose some small things on purpose.
+
+- **`cladding()`** in `bukitbintang/helpers.js` replaces `clad()` of `parts.js` for all the houses here. A band of one colour is one piece per wall, not one
+  per panel (the panels had the same colour). A band whose colour changes from panel to panel is cut into panels only on "medium" and "high"; weak devices get
+  the middle colour in one piece. The top of a ledge is made only where the band above does not reach as far out, the underside only where the band below does not.
+  This alone took 4,400 triangles from `far`.
+- **`lathe()`**: rings round an upright axis (`skin`), used for the lanterns of Jalan Alor: 6 sides, 5 on weak devices.
+- **`bar()`**: a bar with four sides and open ends, 8 triangles where a `beam` has 12. For rails, posts, the bars of the bridges, the wires and poles of Alor,
+  and the thin parts of the motorbikes. A bar with three sides was tried; it looked thinner and darker in the pictures, so it is not used.
+- **`bikes.js`**: the motorbikes of this place have their own code, the shared `motorbikes()` of `parts.js` stays as it is: wheels with 8 sides (6 on weak
+  devices), thin parts as bars, one plate for the lamp.
+- **`shopBoard()`**: on weak devices a shop sign is the board only, without the hood over it.
+- Weak devices also get: 4 strings of lanterns in Alor instead of 10 (3 lanterns each instead of 6), 3 stalls instead of 7, no leaning banners behind the hedges, and hedges and
+  railings in longer pieces.
+
+Triangles that are built, as in 22.2 (before in brackets: far full 27,687, far weak 9,691, near full 25,379, near weak 8,176):
+
+| Part | far full | far weak | near full | near weak |
+| --- | ---: | ---: | ---: | ---: |
+| the bridges | 8,240 | 2,720 | 2,782 | 790 |
+| street (hedges, railings, lamps, Jalan Alor) | 0 | 0 | 8,292 | 1,702 |
+| the crossing | 4,075 | 1,727 | 320 | 280 |
+| Pavilion | 1,418 | 674 | 2,232 | 462 |
+| Sungei Wang | 2,374 | 788 | 1,115 | 220 |
+| Lot 10 | 2,618 | 1,320 | 850 | 350 |
+| the file itself (signs, paving, posts, bus stops, stalls, platform plates) | 84 | 84 | 3,174 | 1,442 |
+| Fahrenheit 88 | 2,432 | 476 | 540 | 144 |
+| motorbikes | 0 | 0 | 2,680 | 504 |
+| Starhill | 926 | 350 | 360 | 108 |
+| monorail deck | 884 | 400 | 0 | 0 |
+| monorail track | 228 | 120 | 104 | 104 |
+| **All** | **23,279 (−16 %)** | **8,659 (−11 %)** | **22,449 (−12 %)** | **6,106 (−25 %)** |
+
+Before 25 December (`9fff47c`) it was 5,556 and 3,440 (far full and weak), 7,014 and 2,458 (near full and weak): 12,600 on "medium", 5,900 on weak devices. Now
+it is 45,700 and 14,800. The test of the weight (`tests/stations.test.js`) has lower ceilings for this place: far 24,000 (weak 9,000), near 23,000 (weak 6,500).
+
+The biggest things that are left (built, full): the red tower 1,346, the round roofs of the bridges 1,250 + 520 + 430, the lips of the bridges 750, the annex of
+Lot 10 700, the roofs of the steps 710, the Alor stalls 2,800 (shared `stall()`), the lanterns of Alor 1,700, the wheels and bodies of the bikes 1,700. On weak
+devices nothing is bigger than 440 any more; the rest is a long tail of 100 to 300 each.
+
+### 22.4 What it brought (same page, same way as 22.2; the city part is the same to the triangle)
+
+Eight directions, main picture and shadows together:
+
+| Level | Place | | Total, biggest | Total, mean | Calls | far | near | station inner | station outer | city | avatar | rest |
+| --- | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| medium | street before Lot 10 | before | 353,413 | 340,071 | 134 | 54,498 | 50,029 | 18,102 | 5,752 | 143,319 | 6,512 | 61,845 |
+| medium | street before Lot 10 | **after** | **326,391** | **311,342** | 123 | **45,682** | **44,169** | 10,354 | 5,752 | 143,319 | 11,576 | 50,474 |
+| medium | platform, left | before | 373,669 | 344,895 | 132 | 54,498 | 50,029 | 21,982 | 8,366 | 141,172 | 11,576 | 57,257 |
+| medium | platform, left | **after** | **350,477** | **317,980** | 127 | **45,682** | **44,169** | 21,822 | 8,366 | 141,172 | 6,512 | 50,242 |
+| lowest | street before Lot 10 | before | 134,747 | 118,008 | 53 | 9,691 | 8,173 | 6,008 | 697 | 70,572 | 2,363 | 20,502 |
+| lowest | street before Lot 10 | **after** | **131,645** | **114,474** | 52 | **8,659** | **6,103** | 6,008 | 697 | 70,572 | 2,363 | 20,070 |
+| lowest | platform, left | before | 148,322 | 121,142 | 57 | 9,691 | 8,173 | 9,948 | 1,856 | 68,659 | 2,363 | 20,450 |
+| lowest | platform, left | **after** | **144,458** | **115,210** | 54 | **8,659** | **6,103** | 9,788 | 1,856 | 68,659 | 295 | 19,848 |
+
+- Only `far` and `near` are mine, and only they are exact. On "medium" they went from 104,527 to **89,851** (−14,700, −14 %); on "lowest" from 17,864 to **14,762**
+  (−3,100, −17 %). The rest of the totals moves with what the page had loaded (`rest`, station `inner` of the street: the hall of another station was
+  not loaded the second time) and with the pose of the avatar, so look at the columns, not at the totals.
+- **On "medium" the aim of 330,000 is not met by these files alone** (the lead's own count was 403,000; −14,700 brings it to about 388,000). On "lowest" the street
+  went from 134,747 to 131,645 (−2.3 %); the old main (`9fff47c`) had 126,479. Only the Surface can say what that does to the 22.9 ms.
+- No mesh was added: `far` and `near` are 4 meshes each (solid, glass, signs, pictures), as before. The `calls` of the totals move with the load of the page.
+
+### 22.5 The pictures (looked at, and compared pixel by pixel)
+
+70 pictures per level (street 18, bridges 8, platform 6, each by day and by night, 960 × 600) at "medium", "lowest" and "high": the state before (`9932d2f`) against
+`d836b54`. A picture counts a pixel as different when the three colours together differ by more than 30.
+
+| Level | Street | Bridges | Platform |
+| --- | ---: | ---: | ---: |
+| medium | 0.47 % at most | 0.04 % | 0.09 % |
+| high | 0.41 % | 0.04 % | 0.07 % |
+| lowest | 22.7 % (view 12), next 7.4 % (view 16) | 0.12 % | 0.56 % |
+
+On "medium" and "high" the few pixels are clouds, trees of the city and the thin bars of the rails. I looked at the sheets of "medium" by day (street, bridges,
+platform) and at the street by night on "lowest": nothing is missing or in the wrong place. On "lowest" view 12 is the purple leaning banner behind a hedge that
+stood in front of the camera and is gone on weak devices on purpose; view 16 is a tree of the city (it looks the same on both sides).
+
+### 22.6 What is still too much, and a change for the shared code (not made: it is not in my files)
+
+**Why the files of this place can not reach 330,000.** On "medium" a street mesh is drawn whole, in every direction, in the picture and in the shadows (22.2):
+89,851 of the picture are the 45,700 triangles of `far` and `near`, twice. Every triangle taken out of the files saves two. The 7,300 taken out so far saved the
+14,700 of 22.4. The lead's aim needs 73,000 less, so 36,500 of the 45,700 would have to go: the street would be as light as before 25 December (12,600), and
+look like it.
+
+**A change in `src/stations/index.js`, tested, applied on 27 December (chapter 23)** (with its own test).
+When a street part is built on a level with the shadows of the sun ("medium", "high"), `cutUp()` cuts the lists of triangles in half again and again along
+the longer side, until a piece has at most 2,500 triangles (16 pieces of about 1,400 for `far` and for `near` here). Every piece is a mesh with its own ball,
+so the graphics code leaves out the pieces that are not in the picture and not in the shadow of the sun. Nothing is changed in the picture: 32 views (4 places,
+8 directions), pieces against the whole, at the same time of day: of the pixels that stay the same from one picture to the next, at most 111 of 1.2 million
+differ in a view.
+
+What is drawn of `far` + `near` at the street on "medium" (mean of eight directions, main picture + shadow; at the platform it is within 1,400):
+
+| | triangles | calls | main | shadow |
+| --- | ---: | ---: | ---: | ---: |
+| now (one mesh per part) | 89,851 | 9 | 44,900 | 44,900 |
+| pieces of at most 4,000 | 60,572 | 27 | | |
+| **pieces of at most 2,500** | **51,152** | 41 | 20,700 | 30,400 |
+| the same, and `near` throws no shadow of the sun | 38,900 | 32 | 20,700 | 18,200 |
+
+- At the platform (left) the same cut gives 52,541 (−37,300); `near` without shadows another −12,200.
+- The calls are of both passes together. More calls cost on weak processors; 4,000 is the softer choice (−29,300 for 18 more calls).
+- The cut costs 17 ms of work for `far` and 11 ms for `near` (in pieces, with `yield`), and 1 to 2.5 % more points, because the corners on the cut are made twice.
+- On "low" and "lowest" there are no shadows, and the cut gives little: 12,300 instead of 14,800 drawn (the pieces are mostly all in the picture), for about
+  4 more calls (the street, mean of eight directions). So the patch does not cut there; to try it on the Surface, take `quality.shadows ? ... : [b]` out of the line.
+- Taking the shadows away from `near` (small things: stalls, railings, lanterns, bikes) is a change of the look and the decision of the lead; it is not in the patch.
+- With the cut and a `near` without shadows the lead's count would be about 337,000 at the street (403,000 − 14,700 − 38,700 − 12,200), still 7,000 over the aim.
+  Outside these files are: the avatar (6,500 to 11,600, drawn twice), the shells and halls of all stations (`transit/stations.js`: railings 1,560, escalators 900,
+  also drawn twice) and the city.
+
+### 22.7 Checked and not checked
+
+Checked: `npm test` (985 tests) and `npm run build` pass; the test of the weight has the new ceilings; the pictures of 22.5; the numbers of 22.4 in a page, with the pace
+held, Chrome of the Claude app, 1024 × 768 (dpr 2), 11:00; the patch of 22.6 in the same page (numbers) and with its own test.
+
+**Not checked:** the time on the Surface or on any device (the Mac's chip timer shows no difference above the noise: 8.8 ms with the street meshes, 9.0 ms without);
+`npm run check:devices`; old phones; Firefox and Safari; the look at 08:40 and at dusk (only 11:00 and the night); the pictures of the final test run on "low".
+If the time on the Surface is not near 20 ms at "lowest" after this, the next step is a plainer weak level: the weak `far` is 8,700 triangles, of which the
+bridges are 2,700, the crossing 1,700 and Lot 10 1,300; the old main had 3,400.
+
+## 23. Joined with `main` of 27 December (issue 27)
+
+`fix-street-lot10` is merged (Pintu D and the north wall of Lot 10 as `main` has them), and the patch of 22.6 is applied, so it is no longer a proposal.
+**The aim of 330,000 triangles on "medium" is not met.**
+
+Counted with `node scripts/weigh.mjs medium lowest` (1024 × 768, 11:00, pace held, in the cloud), main picture and shadows, biggest of eight directions.
+The counts of 22 are from an older `main` and another computer.
+
+| Level | Place | `main` (`0456809`) | with issue 27 |
+| --- | --- | ---: | ---: |
+| medium | street (x −60, z 1270) | 425,875 | 366,964 |
+| medium | platform, left | 448,138 | 396,073 |
+| medium | platform, right | 448,138 | 397,476 |
+| lowest | street | 141,601 | 138,495 |
+| lowest | platform, left and right | 155,628 | 152,522 |
+
+- In the biggest direction the street parts of this place are 45,800 of the street picture and 52,700 to 54,100 of the platform picture. All the rest
+  (the city about 267,000 to 277,000, the stations) is **321,000 at the street and 343,000 on the platform**: on the platform it is over the aim without any street.
+- Tried, not kept: pieces of at most 1,200 instead of 2,500 triangles (street 362,000, platform 391,000 to 393,000, about 30 more calls); no shadow of the sun for
+  `near` (street 355,000, platform 384,000 to 385,000, a change of the look).
+- Pictures: `scripts/views/bukitbintang-street.json` (21 views), `main` against this branch, at 11:00 and 23:00. On "medium" at most 0.8 % of the dots of a view
+  differ, on "lowest" at most 3.8 % (the leaning banners that weak devices no longer get).
+- Ready to measure on the Surface ("lowest"). No time was measured.

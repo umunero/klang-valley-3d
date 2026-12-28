@@ -1,7 +1,7 @@
 // Train lines, stations and the timetable. Where every train is follows only from the clock,
 // so nothing has to be simulated: ask for a time and you get the place, speed and doors.
 
-import { columnsOf, exitsOf } from '../../shared/stations.js';
+import { columnsOf, exitsOf, hallOf } from '../../shared/stations.js';
 import { sum } from '../core/math.js';
 
 // How each line is run, fitted so that the riding times match the published ones.
@@ -78,14 +78,47 @@ export class Path {
     const at = Math.max(0, Math.min(this.length, s));
     return this.deep.some(([a, b]) => at >= a && at <= b);
   }
+
+  // How fast a train can be at each point, so that no curve pushes people too hard.
+  speeds(vmax, sideways) {
+    const n = this.x.length;
+    const v = new Float32Array(n).fill(vmax);
+    for (let i = 2; i < n - 2; i++) {
+      const ax = this.x[i] - this.x[i - 2], az = this.z[i] - this.z[i - 2], bx = this.x[i + 2] - this.x[i], bz = this.z[i + 2] - this.z[i];
+      const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
+      const turn = Math.abs(Math.asin(Math.max(-1, Math.min(1, (ax * bz - az * bx) / (la * lb || 1)))));
+      const r = turn > 1e-4 ? (la + lb) / 2 / turn : 1e6;
+      v[i] = Math.max(8, Math.min(vmax, Math.sqrt(sideways * r)));
+    }
+    return v;
+  }
+
+  // The fastest comfortable way from one stop to the next, both in metres along the rails. limits: as from speeds(). top: no faster than this.
+  // S: places on the way, V: how fast the train is there, T: when.
+  run(limits, from, to, { start, brake }, top) {
+    const { s } = this, first = this.index(from), many = this.index(to) - first + 3, places = new Float64Array(many), speeds = new Float64Array(many);
+    let n = 0;
+    places[n++] = from;
+    for (let i = first + 1; i < s.length && s[i] < to - 0.5; i++) {
+      if (s[i] - places[n - 1] < 1) continue;
+      places[n] = s[i];
+      speeds[n++] = Math.min(limits[i], top, to - s[i] < APPROACH.metres ? APPROACH.speed : Infinity);
+    }
+    places[n++] = to; // here and at the start the speed is 0
+    const S = places.slice(0, n), V = speeds.slice(0, n), T = new Float64Array(n);
+    for (let i = 1; i < n; i++) V[i] = Math.min(V[i], Math.sqrt(V[i - 1] ** 2 + 2 * start * (S[i] - S[i - 1])));
+    for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * brake * (S[i + 1] - S[i])));
+    for (let i = 1; i < n; i++) T[i] = T[i - 1] + (2 * (S[i] - S[i - 1])) / Math.max(0.2, V[i] + V[i - 1]);
+    return { S, V, T, time: T[n - 1] };
+  }
 }
 
 export class Network {
   constructor(data) {
-    this.paths = data.paths.map((p) => new Path(p));
+    this.paths = data.paths.map((p) => (p instanceof Path ? p : new Path(p)));
     this.tracks = data.tracks;
     this.switches = data.switches;
-    this.stations = data.stations.map((s, i) => ({ ...s, exits: exitsOf(s), columns: columnsOf(s), id: i, code: Object.values(s.codes)[0] }));
+    this.stations = data.stations.map((s, i) => ({ ...s, exits: exitsOf(s), columns: columnsOf(s), hall: hallOf(s), id: i, code: Object.values(s.codes)[0] }));
     this.clock = 0;
     this.lines = data.lines.map((l, i) => ({ ...l, index: i, paths: [0, 1].map((d) => this.paths.find((p) => p.line === i && p.dir === d)) }));
     this.hubs = new Map();
@@ -93,6 +126,7 @@ export class Network {
       if (!this.hubs.has(st.hub)) this.hubs.set(st.hub, []);
       this.hubs.get(st.hub).push(st);
     }
+    for (const group of this.hubs.values()) if (group.length > 1) for (const st of group) st.hubbed = true; // one can change to another station
     for (const line of this.lines) {
       line.stops = [0, 1].map((d) =>
         this.stations
@@ -113,14 +147,14 @@ export class Network {
       line.dwell = service.dwell;
       line.legs = [];
       for (const d of [0, 1]) {
-        const speeds = curveSpeeds(line.paths[d], line.vmax, service.sideways ?? SIDEWAYS);
+        const path = line.paths[d], limits = path.speeds(line.vmax, service.sideways ?? SIDEWAYS);
         const list = line.stops[d];
         const ends = service.slow && [service.slow.from, service.slow.to].map((n) => list.findIndex((q) => q.station.name === n)).sort((a, b) => a - b);
         for (let i = 1; i < list.length; i++) {
           const from = list[i - 1], to = list[i];
           let how = shared(from) && shared(to) ? TRUNK : service;
           if (ends && i > ends[0] && i <= ends[1]) how = { ...how, pace: service.slow.pace };
-          line.legs.push(run(line.paths[d], speeds, from, to, how, line.vmax * how.pace));
+          line.legs.push({ d, from, to, ...path.run(limits, from.s, to.s, how, line.vmax * how.pace) });
         }
       }
     }
@@ -240,37 +274,4 @@ export class Network {
     const t = b.arrive - a.leave;
     return t < 0 ? t + a.line.loop : t;
   }
-}
-
-function curveSpeeds(path, vmax, sideways) {
-  const n = path.x.length;
-  const v = new Float32Array(n).fill(vmax);
-  for (let i = 2; i < n - 2; i++) {
-    const ax = path.x[i] - path.x[i - 2], az = path.z[i] - path.z[i - 2], bx = path.x[i + 2] - path.x[i], bz = path.z[i + 2] - path.z[i];
-    const la = Math.hypot(ax, az), lb = Math.hypot(bx, bz);
-    const turn = Math.abs(Math.asin(Math.max(-1, Math.min(1, (ax * bz - az * bx) / (la * lb || 1)))));
-    const r = turn > 1e-4 ? (la + lb) / 2 / turn : 1e6;
-    v[i] = Math.max(8, Math.min(vmax, Math.sqrt(sideways * r)));
-  }
-  return v;
-}
-
-// The fastest comfortable way from one stop to the next.
-function run(path, limits, from, to, { start, brake }, top) {
-  const S = [from.s], L = [limits[path.index(from.s)]];
-  for (let i = path.index(from.s) + 1; i < path.s.length && path.s[i] < to.s - 0.5; i++) {
-    if (path.s[i] - S[S.length - 1] < 1) continue;
-    S.push(path.s[i]);
-    L.push(limits[i]);
-  }
-  S.push(to.s);
-  L.push(limits[path.index(to.s)]);
-  const n = S.length;
-  const V = Float64Array.from(L, (v, i) => Math.min(v, top, to.s - S[i] < APPROACH.metres ? APPROACH.speed : Infinity));
-  V[0] = V[n - 1] = 0;
-  for (let i = 1; i < n; i++) V[i] = Math.min(V[i], Math.sqrt(V[i - 1] ** 2 + 2 * start * (S[i] - S[i - 1])));
-  for (let i = n - 2; i >= 0; i--) V[i] = Math.min(V[i], Math.sqrt(V[i + 1] ** 2 + 2 * brake * (S[i + 1] - S[i])));
-  const T = new Float64Array(n);
-  for (let i = 1; i < n; i++) T[i] = T[i - 1] + (2 * (S[i] - S[i - 1])) / Math.max(0.2, V[i] + V[i - 1]);
-  return { d: from.d, from, to, S: Float64Array.from(S), V, T, time: T[n - 1] };
 }

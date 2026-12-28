@@ -99,9 +99,17 @@ and `tests/stations.test.js`.
 
 - The corner of Lot 10 at the crossing is being rebuilt, and no picture shows it finished. Show the white folded metal that everybody
   knows? Our advice: yes, and change it later.
-- The LRT station KL Sentral is called "KL Sentral-redONE" since 2023. Should our signs say so?
-- One source that is not official calls Merdeka 118 "Menara Merdeka Maybank" now. We kept "Merdeka 118".
-- The city puts made-up shops on the ground floors of towers, for example "Satay" on Menara Maxis. Leave them out?
+
+Answered by the owner on 27 December 2026 (issue 49):
+
+- KL Sentral keeps its name everywhere. Only the name signs of its LRT station have a smaller second line, "sponsored by redONE"
+  (`SPONSORS` in `src/transit/signs.js`).
+- The tower has two names: "Merdeka 118" and, smaller, "Menara Merdeka Maybank". Where only one has room, "Merdeka 118". The search also
+  finds it by "MMM" (`second` and `words` in `shared/landmarks.js`).
+- No made-up shops at the foot of towers. Shop houses along the streets keep theirs. The rule is in `src/world/buildings.js` (`BARE`,
+  `isTower`, `touching`, `atFoot`): a house of shops of 30 m or more (up to 4200 m2, or higher than 62 m) has a plain ground floor of
+  glass and stone, and so have the walls of a shopping centre within 20 m of a tower (higher than 62 m) that it touches.
+- The clock stays as it is.
 
 ## What the owner wants from the looks
 

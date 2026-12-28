@@ -30,7 +30,7 @@ in plain letters. Marks: **[R]** read off a picture by eye, **[G]** a guess, **[
 | Roof of the platforms | SV, V 0:01 | A silver ribbed roof, low at the outer edge and high over the track (3.55 m and 4.9 m over the rails [R]), blue steel frames every 6 m with slanting rafters, a pale underside, long lamps, a dark fascia | The slope and the overhang [G]. The real platform has a green fence between it and the track (V 0:01): the game has none |
 | Under the platforms | SV 2024 | Ground floor open, blue columns, a cream underside | The real ground floor has a low silver ribbed canopy along the front and parking [SV]: not built |
 | Exits A and B | OSM, SV | Both on the side of Jalan Bangsar. A at 16 m (OSM has 12.8: the game moves a door behind the stairs to the platform), B at 45.6 m beyond the hall, reached by a gallery. Covered stairs along the front, going down to the south, with white balustrades, and the usual red board of the game at the foot | The stairs have the usual shape and roof of the game. The real ones have a wide white canopy over escalators at about 13 m [SV 2025], not built |
-| The ticket hall | SV 2020, V 0:48 to 1:12 | The usual hall of the game, 42 m long, with escalators, gates, boards "Link bridge" at the east door | **Differs most.** The real concourse is the whole building (about 95 m) with grey tiles and yellow guide strips, round red steel columns, kiosks (a doughnut and coffee kiosk, a motorbike park), and shutters. Not built |
+| The ticket hall | SV 2020, V 0:48 to 1:12, OSM | 95 m long, as the building [OSM]: grey tiles, yellow guide strips from the gates to the stairs, round red columns, a kiosk for doughnuts and coffee, the counter of a motorbike park, two shops with their shutters down, escalators, gates, boards "Link bridge" at the east door | The length is from the map. **Where all the things stand is a guess [G]**, and so are their sizes, their number and where the middle of the building lies (taken as the middle of the platforms). The names on the boards are ours. The front outside is as long as the hall, in the same bays; beyond the ends of the platforms it has a flat roof, which the real one may not have. Issue 36 |
 | The footbridge from the north-west | OSM (610108966), SV | The map has it at 10.8 m, running down to exit B. The steps end at the top of exit B, as high as the hall (5 m) | The real one is covered, with a blue steel truss and tall concrete piers [SV]. The game draws it in concrete, the way of the world, without a roof |
 | Bus stops | OSM | Two shelters at the OSM places on Jalan Bangsar, the boards "LRT Abdullah Hukum", the post of Rapid KL | The third stop (route 780) is not built |
 
@@ -48,6 +48,10 @@ The points are those of OpenStreetMap [OSM]; the heights are in `links` in `shar
 | The slab of the map | Map | The 0.7 m slab that the map has at the east end is taken out (`hide`) | |
 
 ## Triangles and levels
+
+With the long hall (issue 36) the station itself (not counting `far` and `near`) has 12,888 triangles, 10,488 on weak devices (before:
+10,162 and 9,490). A column of the viaduct 39 m from the middle is taken out, because it would stand in the hall.
+
 
 `far` (the bridge with its piers): 5,788 triangles, 2,824 on weak devices. `near` (two bus stops): 276 and 138. The shell of the
 station is built by the world and not counted here. On the levels "low" and "lowest" there are fewer posts on the bridge and on the

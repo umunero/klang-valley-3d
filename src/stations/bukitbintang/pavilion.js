@@ -5,8 +5,8 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, back, flat, front, mix, slab } from '../../world/fronts.js';
-import { board, clad, standing } from '../parts.js';
-import { outside, screen } from './helpers.js';
+import { board, standing } from '../parts.js';
+import { cladding as clad, outside, screen } from './helpers.js';
 
 // ---------------------------------------------------------------------------------------------------------------------
 // The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).
@@ -568,7 +568,7 @@ export function crystalFountain(t, x, z) {
       }
     }
     // Water in thin arcs, from a ring in the pool up to 5 m and down on the top bowl.
-    g.use(0xeaf6fa, KIND.plain, { glow: 0.3 });
+    g.use(0xeaf6fa, KIND.jet, { glow: 0.3, night: 0.5 });
     const jets = plain ? 6 : 22, steps = plain ? 2 : 3;
     for (let i = 0; i < jets; i++) {
       const q = (i / jets) * 6.2832, [u, v] = [Math.cos(q), Math.sin(q)], p = (k) => [u * (4.2 - 3.6 * k), 0.4 + 3.2 * k + 12.8 * k * (1 - k), v * (4.2 - 3.6 * k)];

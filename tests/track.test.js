@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { Network } from '../src/transit/network.js';
 import { Tracks } from '../src/transit/track.js';
+import { stationLayout } from '../shared/station.js';
 
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
 const grid = JSON.parse(data('ground.json')), packed = zlib.gunzipSync(data('ground.bin'));
@@ -91,4 +92,22 @@ test('the end of a line is closed, and low ones have a wall across', () => {
     assert.ok(from < terrain.at(x, z) && to > terrain.at(x, z) + 0.7, `${line.id}: the wall reaches from ${from} to ${to}`);
   }
   assert.ok(low >= 3, `${low} ends of lines at street level`);
+});
+
+test('under the beams of every raised monorail station a lid closes the gap down into the ticket hall', () => {
+  const high = network.stations.filter((st) => 'MR' in st.codes && st.kind === 'high');
+  assert.equal(high.length, 11);
+  for (const st of high) {
+    const piece = tracks.pieces.find((p) => p.covers?.includes(st));
+    assert.ok(piece, `${st.name}: no piece of track brings a lid`);
+    for (const _ of tracks.build(piece));
+    const [mesh] = piece.built, at = mesh.geometry.attributes.position, L = stationLayout(st), up = [];
+    for (let i = 0; i < at.count; i++) {
+      const dx = at.getX(i) + mesh.position.x - st.x, dz = at.getZ(i) + mesh.position.z - st.z;
+      if (Math.abs(at.getY(i) + mesh.position.y - st.y + 1.6) < 0.01) up.push([dx * st.tx + dz * st.tz, dz * st.tx - dx * st.tz]);
+    }
+    assert.ok(Math.min(...up.map((q) => q[0])) < -L.hall.u + 0.1 && Math.max(...up.map((q) => q[0])) > L.hall.u - 0.1, `${st.name}: as long as the hall`);
+    assert.ok(Math.max(...up.map((q) => q[1])) > L.platforms[0].b(0) + 1, `${st.name}: it reaches across the gap`);
+    tracks.drop(piece);
+  }
 });

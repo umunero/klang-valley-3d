@@ -96,6 +96,8 @@ export class Player {
         this.ground = true;
         this.landed = true;
       }
+      // Up stairs the steps come up faster than the jump, down them the ceiling comes down on the head.
+      if (!this.ground) solids.jumping(this, TALL);
     } else {
       this.vy = this.high = 0;
       // Up and down a kerb in one soft step.

@@ -55,6 +55,7 @@ export const FRONT = 146;
 // The front has BAYS bays between BAYS + 1 pilasters, each WIDE metres wide. The porch with the main doors lies between pilasters 9 and
 // 12, so that its middle is the main entrance of OpenStreetMap. pilaster(k): the middle of pilaster k, metres along the front.
 export const BAYS = 21, WIDE = 2, PORCH = [9, 12];
+export const PORCH_DEEP = 9.5; // metres from the face of the pilasters to the doors
 export const pilaster = (k) => WIDE / 2 + (k * (FRONT - WIDE)) / BAYS;
 
 export const inside = (poly, u, v) => {

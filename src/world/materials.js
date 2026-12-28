@@ -406,6 +406,16 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
   vec2 w = max(fwidth(vM), 0.0004);
   float wide = max(w.x, w.y);
   if (kind == 11 || kind == 15) { gloss = kind == 11 ? 0.32 : 0.2; return c; }
+  if (kind == 16) {
+    // A lamp of a traffic light that stands still in a station's street. The last number of vInfo: 1 red, 2 amber, 3 green, and 3 more for the roads
+    // that cross the first ones. The times are those of life/signals.js, and uTime is the clock of the city that its cars obey.
+    int lamp = int(vInfo.w + 0.5);
+    float t = mod(uTime + (lamp > 3 ? 21.0 : 0.0), 42.0);
+    int shows = t < 15.0 ? 3 : t < 18.0 ? (fract(t) < 0.5 ? 3 : 0) : t < 20.2 ? 2 : 1;
+    if (lamp - (lamp > 3 ? 3 : 0) != shows) return c * 0.07;
+    glow += c * (1.7 + uNight);
+    return c;
+  }
   vec4 n = texture2D(uNoise, vM * 0.11), m = texture2D(uNoise, vM * 0.021 + 0.37);
   if (kind == 1) {
     // polished granite tiles
@@ -421,6 +431,9 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     float x = vM.x / 0.3, wx = w.x / 0.3;
     float fold = band(x, 0.0, 0.5, wx), edge = band(x, 0.46, 0.54, wx) + band(x, 0.96, 1.04, wx);
     gloss = 0.16;
+    // Sheets with a number in vInfo.w are washed with coloured light from below after dark: 1 pink, 2 violet, 3 blue. vM.y is then the
+    // height in metres over the lamps (the crystal of Starhill).
+    if (vInfo.w > 0.5) glow += (vInfo.w < 1.5 ? vec3(1.0, 0.11, 0.36) : vInfo.w < 2.5 ? vec3(0.26, 0.1, 1.0) : vec3(0.07, 0.37, 1.0)) * uNight * 0.9 * exp(-max(vM.y, 0.0) / 9.0);
     return c * (0.86 + 0.14 * fold - edge * 0.16) * (0.9 + m.b * 0.2) * (0.94 + 0.12 * n.g);
   }
   if (kind == 3) {
@@ -555,7 +568,12 @@ export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', norm
     normal,
     vertex: `vPaint = aPaint; vInfo = aInfo; vM = aUv;\n${vertex}`,
     top: 'varying vec4 vPaint; flat varying vec4 vInfo; varying vec2 vM;',
-    color: 'diffuseColor = vec4(lin(vPaint.rgb), 0.2 + vPaint.a * 0.8);',
+    // Water in the jets of a fountain (kind 17) comes in drops that run along the tube: its length is vM.y.
+    color: `diffuseColor = vec4(lin(vPaint.rgb), 0.2 + vPaint.a * 0.8);
+      if (int(vInfo.x + 0.5) % 128 == 17) {
+        float drop = smoothstep(0.2, 0.8, 0.5 + 0.5 * sin((vM.y * 1.6 - uTime * 2.6) * 6.2832));
+        diffuseColor = vec4(diffuseColor.rgb * (0.7 + 0.8 * drop), diffuseColor.a * (0.25 + 1.6 * drop));
+      }`,
     light: `{
       vec3 wn = transpose(mat3(viewMatrix)) * normal, dir = normalize(vFar);
       vec3 r = reflect(dir, wn);

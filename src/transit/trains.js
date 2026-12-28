@@ -6,7 +6,7 @@ import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { tune } from '../world/shade.js';
 import { fixed } from '../world/shortway.js';
-import { LOOKS, familyOf } from './cars.js';
+import { LOOKS, familyOf, kindOf, kindsOf } from './cars.js';
 import { DOORWAYS } from './network.js';
 
 const FASTEST = 95; // m/s at which a train and the player can come closer to each other
@@ -86,19 +86,23 @@ class Fleet {
 
 const p0 = [0, 0, 0], p1 = [0, 0, 0];
 
-// The shapes for all Trains: { family: { end, mid } }, each for three distances. shop: the Workshop that makes them.
+// The shapes for all Trains: { kind: { end, mid } }, each for three distances. A line has one kind of train, or two (kindsOf()). Two kinds
+// differ only in the face, so they have the same middle cars: made once, and drawn from one list. shop: the Workshop that makes them.
 export async function trainShapes(network, shop) {
   const all = {}, waits = [];
   for (const line of network.lines) {
-    const f = familyOf(line.id);
-    if (all[f]) continue;
-    const kinds = (all[f] = {}), size = { len: line.carLen, width: line.width, doors: DOORWAYS[line.id], look: LOOKS[f] };
-    for (const [key, end] of [['end', true], ['mid', false]]) {
-      const shapes = MAX.map((_, level) => shop.make('train', { ...size, end, plain: level > 0, far: level > 1 }));
-      waits.push(Promise.all(shapes).then((list) => (kinds[key] = list)));
+    const family = familyOf(line.id);
+    for (const kind of kindsOf(family)) {
+      if (all[kind]) continue;
+      const cars = (all[kind] = {}), size = { len: line.carLen, width: line.width, doors: DOORWAYS[line.id], look: LOOKS[kind] };
+      for (const [key, end] of kind === family ? [['end', true], ['mid', false]] : [['end', true]]) {
+        const shapes = MAX.map((_, level) => shop.make('train', { ...size, end, plain: level > 0, far: level > 1 }));
+        waits.push(Promise.all(shapes).then((list) => (cars[key] = list)));
+      }
     }
   }
   await Promise.all(waits);
+  for (const line of network.lines) for (const kind of kindsOf(familyOf(line.id))) all[kind].mid ??= all[familyOf(line.id)].mid;
   return all;
 }
 
@@ -127,10 +131,13 @@ export class Trains {
       line.family = f;
       line.tint = parseInt(line.color.slice(1), 16);
       line.next = new Float64Array(line.count); // when a train that is far away can be near at the earliest
-      if (this.fleets[f]) continue;
       const make = (list) => list.map((shape, level) => new Fleet(this.group, shape, MAX[level], materials, quality.shadows && level < 2));
-      this.fleets[f] = { end: make(shapes[f].end), mid: make(shapes[f].mid) };
-      this.all.push(...this.fleets[f].end, ...this.fleets[f].mid);
+      for (const kind of kindsOf(f)) {
+        if (this.fleets[kind]) continue;
+        const end = make(shapes[kind].end), mid = kind === f ? make(shapes[kind].mid) : this.fleets[f].mid;
+        this.fleets[kind] = { end, mid };
+        this.all.push(...end, ...(kind === f ? mid : []));
+      }
     }
     this.seen = new Seen();
     this.now = {};
@@ -180,7 +187,6 @@ export class Trains {
     const pose = this.pose ?? (this.pose = {});
     let best = Infinity;
     for (const line of network.lines) {
-      const f = this.fleets[line.family];
       const long = line.cars * line.carLen;
       for (let k = 0; k < line.count; k++) {
         if (clock < line.next[k]) continue;
@@ -209,6 +215,7 @@ export class Trains {
         if (!seen.has(p0[0] - eye.x, p0[1] + 1.8 - eye.y, p0[2] - eye.z, long / 2 + wide)) continue;
         const open = t.doors ? 1 - (1 - t.doors) ** 2 : 0;
         const side = t.stop?.side ?? 0;
+        const f = this.fleets[kindOf(line.family, k)];
         for (let c = 0; c < line.cars; c++) {
           const q = this.car(line, t, c, pose);
           const last = c === 0, first = c === line.cars - 1;

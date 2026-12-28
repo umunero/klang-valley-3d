@@ -834,9 +834,10 @@ export class MapScreen {
     this.placeBox = new Combo(this, 'kv-place-search', 'Search all places', 'Mall, school, street food ...', (e) => this.pickPlace(e));
     this.picked = el('div.kv-picked');
     this.famous = el('ul.kv-marks', ...LANDMARKS.map((m) => {
-      const spot = { kind: 'landmark', name: m.name, x: m.x, z: m.z };
+      const spot = { kind: 'landmark', name: m.name, second: m.second, x: m.x, z: m.z };
       return el('li.kv-mark',
         button('button.kv-mark-name', { title: 'Show on the map' }, () => this.lookAt(spot), m.name),
+        m.second && el('p.kv-mark-second', m.second),
         el('p', m.info), this.placeActions(spot));
     }));
     this.placesPage = el('div.kv-page', this.placeBox.node, this.picked, el('h2.kv-head', 'Famous places'), this.famous);
@@ -851,7 +852,7 @@ export class MapScreen {
   pickPlace(entry) {
     this.found = entry;
     this.picked.replaceChildren(el('div.kv-mark.kv-mark--picked',
-      el('div.kv-option-words', el('span.kv-option-name', entry.name), el('span.kv-option-sub', `${entry.label}${this.playing ? ` · ${farText(distance(entry, this.game.player))} from you` : ''}`)),
+      el('div.kv-option-words', el('span.kv-option-name', entry.name), entry.second && el('span.kv-mark-second', entry.second), el('span.kv-option-sub', `${entry.label}${this.playing ? ` · ${farText(distance(entry, this.game.player))} from you` : ''}`)),
       this.placeActions(entry)));
     this.lookAt(entry);
     document.activeElement?.blur?.();

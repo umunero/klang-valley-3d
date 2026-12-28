@@ -1,0 +1,14 @@
+[
+  { "check": "signs", "what": "(1\\.5 x 0\\.6|1\\.6 x 0\\.6|2\\.9 x 0\\.5) m behind [0-9a-f]{6}", "at": [null, -2.7, null], "most": 0.8,
+    "why": "exit boards at the head of the stairs, hall 5.4 m below the rails: from one side the frame of the stairway hides their upper part, the other side is free. Looked at on 25 December 2026, and at KJ1 on 27 December" },
+  { "check": "signs", "what": "(1\\.6 x 0\\.6|2\\.9 x 0\\.5) m behind [0-9a-f]{6}", "at": [null, 9.6, null], "most": 0.8, "why": "the same exit boards where the hall is above the rails" },
+  { "check": "signs", "what": "1\\.6 x 0\\.6 m behind [0-9a-f]{6}", "at": [null, 8.1, null], "most": 0.8, "why": "the same exit boards at the upper hall of a station where lines meet" },
+  { "check": "signs", "station": ["AG7", "AG8"], "what": "(1\\.9 x 0\\.3|2\\.3 x 0\\.4) m behind e8e8e3", "at": [null, -2.7, null],
+    "why": "the back of a board on the frame over the stairs: it looks at the slope of the ceiling, where nobody is. The front is free (27 December 2026)" },
+
+  { "check": "walking", "what": "5d666d|dcd3bd", "at": [null, -4.9, null], "most": 3, "why": "thin posts, 10 cm, at the corners of the openings for the stairs (looked at on 25 December 2026, and at KJ1 on 27 December)" },
+  { "check": "walking", "what": "5d666d", "at": [null, 7.4, null], "most": 3, "why": "the same thin posts where the hall is above the rails" },
+
+  { "check": "loose", "what": "large, .*", "at": [null, -0.3, null], "why": "the platforms touch nothing: the bridge under them belongs to the tracks, not to the station" },
+  { "check": "loose", "what": "large, .*", "at": [null, -7.9, null], "why": "the same platforms on the lower level of a station with two levels" }
+]

@@ -65,7 +65,7 @@ The map had both entrances as small buildings (12 m and 6.6 m high). They are hi
 | NU Sentral | mall of eight levels on Lot G, towers above. Road view Mar 2024: dark louvres in front of glass on the podium, a covered steel bridge over the road, a silver sign pylon | the map's blocks with a base of dark louvres, a glass band and name boards (NU SENTRAL, PARKSON); NU Tower 2 and Menara Allianz Sentral boards. The floors above the louvres are drawn as plain windows: the game draws every big "shop" of the map as a shopping centre, with made-up shop names and posters, and that is switched off for NU Sentral and the main hall (`style` in `SITES`, 25 December 2026) | no inside; the roof garden (grass mound, glass pyramids), the bridge and the real name sign are not built; the real upper floors are glass behind louvres, ours are plain office windows |
 | Monorail MR1 | raised, two side platforms around one track; stairs, escalator, lift to the concourse; motorbikes park in the open space under it | the look of the line since issue 40 (black tiles with pale squares, ribbed vault on white bows, green signs; photos on Wikimedia Commons, "Category:KL Sentral Monorail Station", show the same), plus concrete floor strip, two rows of motorbikes, a post, a bus stop and a signpost | one platform; the way into the mall is not built |
 | Way MR1 to KL Sentral | 410 m, leave the gates, overhead bridge into NU Sentral, through the mall, out into the concourse. Video 6:58: a level bridge from the platform into NU Sentral, 120 m of mall, an escalator down into the concourse | the map's raised footways only | **not built**; written down for session C in the hand-over |
-| Signs | KLIA2 says the LRT station is now called "KL Sentral-redONE" (since 29 May 2023); Japanese was removed from the signs in 2025 | boards say "KL Sentral" | the new name is not on our boards; the owner decides |
+| Signs | KLIA2 says the LRT station is now called "KL Sentral-redONE" (since 29 May 2023); Japanese was removed from the signs in 2025 | the name boards of the LRT (KJ15) say "KL Sentral" and, smaller, "sponsored by redONE" (owner, 27 December 2026); all other names say "KL Sentral" | no logo |
 
 ## Around (outside only)
 
@@ -145,6 +145,5 @@ show. That the KLIA Transit counters are on the right is read from walk 3, which
 
 ## Questions for the owner
 
-- "KL Sentral" or "KL Sentral-redONE" on the boards?
 - Should the National Museum inside be built later, or never?
 - The locomotives: one is there. More are cheap, but their places are guesses.

@@ -196,6 +196,7 @@
 .kv-mark--picked .kv-option-name { white-space: normal; }
 .kv .kv-mark-name { padding: 0; border: 0; background: none; font-size: 16px; font-weight: 700; text-align: left; cursor: pointer; pointer-events: auto; }
 .kv .kv-mark-name:hover { text-decoration: underline; }
+.kv .kv-mark-second { margin: 0; color: var(--dim); font-size: 13px; font-weight: 600; }
 .kv-mark p { color: var(--dim); }
 
 /* ---------- smaller windows ---------- */

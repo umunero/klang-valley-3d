@@ -1,14 +1,16 @@
 // Stations with a look of their own, and the street around them. Every file here with the name of a station is one place,
-// see README.md. transit/stations.js asks ownOf() while it builds a station; the street is built by Streets.
+// see README.md. transit/stations.js asks ownOf() while it builds a station; the street is built by Streets. In the built
+// game a place is loaded when somebody comes near, see transit/late.js. Until then it has the usual look.
 
 import { SITES } from '../../shared/stations.js';
 import { Build } from '../world/build.js';
 import { meshing } from '../world/built.js';
 import { Signs, signMaterial, texture } from '../transit/signs.js';
 import { arrange, draw, partOf } from './boards.js';
+import files from './files/later.js';
 
-// Vite puts the list of files in here. The tests run without it and add theirs with know().
-const files = import.meta.env ? import.meta.glob(['./*.js', '!./index.js', '!./parts.js', '!./boards.js', '!./hall.js'], { eager: true, import: 'default' }) : {};
+// What has to be known of a place before it is loaded, by the name of its file: { id, x, z, r, bare }. See vite.config.js.
+const PLACES = import.meta.env ? __PLACES__ : {};
 
 // One picture with many boards, painted when the first one is needed.
 class Sheet {
@@ -23,13 +25,24 @@ class Sheet {
 
 class Own {
   constructor(site, file) {
-    // The names of the station and its street, the pictures on the houses around it, and the boards that hang only in its rooms below ground.
-    Object.assign(this, { site, file, sheets: [file.boards, file.pictures, file.rooms].map((boards) => new Sheet(boards ?? {})) });
+    this.site = site;
+    this.take(file);
     // Its place in the picture; the fifth number says in which one.
     this.part = (name) => {
       const on = Math.max(0, this.sheets.findIndex(({ plan }) => name in plan.at));
       return [...partOf(this.sheets[on].plan, name), on];
     };
+  }
+
+  take(file) {
+    // The names of the station and its street, the pictures on the houses around it, and the boards that hang only in its rooms below ground.
+    Object.assign(this, { file, sheets: [file.boards, file.pictures, file.rooms].map((boards) => new Sheet(boards ?? {})) });
+  }
+
+  // The file of a place that was not there yet. load is gone with that.
+  arrive(file) {
+    this.take(file);
+    this.load = null;
   }
 
   // The picture with the names, for those who ask for it alone.
@@ -68,10 +81,25 @@ class Own {
 }
 const list = [];
 export const know = (file, site = SITES.find((s) => s.id === file.id)) => {
-  if (site) list.push(new Own(site, file));
-  else console.error(`The station file "${file.id}" has no entry in shared/stations.js`);
+  if (!site) return void console.error(`The station file "${file.id}" has no entry in shared/stations.js`);
+  const own = new Own(site, file);
+  list.push(own);
+  return own;
 };
-Object.values(files).forEach((file) => know(file));
+for (const [path, got] of Object.entries(files)) {
+  if (typeof got !== 'function') know(got);
+  else {
+    const own = know(PLACES[path.slice(path.lastIndexOf('/') + 1)]);
+    if (own) own.load = got;
+  }
+}
+
+// The places that are not loaded yet: own.load() resolves with the file, own.arrive(file) puts it in.
+export const waiting = () => list.filter((o) => o.load);
+// At the start, before the game knows what it will show: the places around x, z set out with the other files.
+export function preload(x, z, reach) {
+  for (const { file, load } of waiting()) if (Math.hypot(file.x - x, file.z - z) - file.r < reach) load().catch(() => {});
+}
 
 // The looks of whole lines, see lines/README.md. Such a file says for which lines it is, or for which stations of a line.
 const looks = import.meta.env ? import.meta.glob(['./lines/*.js', '!./lines/parts.js'], { eager: true, import: 'default' }) : {}, lines = [];
@@ -81,8 +109,62 @@ Object.values(looks).forEach(knowLine);
 // What a station has of its own, or the look of its line, or null. One for single stations goes before one for the whole line.
 export function ownOf({ codes }) {
   const mine = Object.values(codes), some = (all) => all?.some((c) => mine.includes(c));
-  return list.find((o) => some(o.site.codes)) ?? lines.find((o) => some(o.file.codes))
+  return list.find((o) => !o.load && some(o.site.codes)) ?? lines.find((o) => some(o.file.codes))
     ?? Object.keys(codes).map((id) => lines.find(({ file }) => !file.codes && file.lines.includes(id))).find(Boolean) ?? null;
+}
+
+// With the shadows of the sun on, every triangle of a street part is drawn twice: in the picture and in the shadow. And one mesh for a whole place is drawn
+// in every direction, also when the player looks away, because its ball reaches over all of it. So a part is cut into pieces of about this many triangles,
+// and the graphics code leaves out the pieces that are in neither (issue 27). Nothing changes in the picture.
+const PIECE = 2500;
+
+// One big Build cut into pieces of at most `most` triangles that lie together: the triangles are halved again and again along the longer side of
+// the place they cover. Every piece has its own vertices, so a piece is a Build of its own.
+export function* cutUp(b, most) {
+  const n = b.idx.length / 3;
+  if (n <= most) return [b];
+  const { pos, idx } = b, mid = new Float32Array(n * 2);
+  for (let t = 0; t < n; t++) {
+    const i = idx[t * 3] * 3, j = idx[t * 3 + 1] * 3, k = idx[t * 3 + 2] * 3;
+    mid[t * 2] = (pos[i] + pos[j] + pos[k]) / 3;
+    mid[t * 2 + 1] = (pos[i + 2] + pos[j + 2] + pos[k + 2]) / 3;
+  }
+  yield;
+  const groups = [], todo = [Uint32Array.from({ length: n }, (_, t) => t)];
+  while (todo.length) {
+    const group = todo.pop();
+    if (group.length <= most) { groups.push(group); continue; }
+    let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity;
+    for (const t of group) { const x = mid[t * 2], z = mid[t * 2 + 1]; if (x < x0) x0 = x; if (x > x1) x1 = x; if (z < z0) z0 = z; if (z > z1) z1 = z; }
+    const axis = x1 - x0 > z1 - z0 ? 0 : 1;
+    group.sort((p, q) => mid[p * 2 + axis] - mid[q * 2 + axis]);
+    todo.push(group.subarray(0, group.length >> 1), group.subarray(group.length >> 1));
+    yield;
+  }
+  const pieces = [], at = new Int32Array(pos.length / 3);
+  for (const group of groups) {
+    const piece = new Build(), used = [];
+    at.fill(-1);
+    for (const t of group) {
+      for (let c = 0; c < 3; c++) {
+        const v = idx[t * 3 + c];
+        if (at[v] < 0) {
+          at[v] = piece.pos.length / 3;
+          used.push(v);
+          piece.pos.push(pos[v * 3], pos[v * 3 + 1], pos[v * 3 + 2]);
+          piece.dir.push(b.dir[v * 4], b.dir[v * 4 + 1], b.dir[v * 4 + 2], b.dir[v * 4 + 3]);
+          piece.paint.push(b.paint[v * 4], b.paint[v * 4 + 1], b.paint[v * 4 + 2], b.paint[v * 4 + 3]);
+          piece.info.push(b.info[v * 4], b.info[v * 4 + 1], b.info[v * 4 + 2], b.info[v * 4 + 3]);
+          piece.uv.push(b.uv[v * 2], b.uv[v * 2 + 1]);
+          if (b.extra.length) piece.extra.push(b.extra[v * 4], b.extra[v * 4 + 1], b.extra[v * 4 + 2], b.extra[v * 4 + 3]);
+        }
+        piece.idx.push(at[v]);
+      }
+    }
+    pieces.push(piece);
+    yield;
+  }
+  return pieces;
 }
 
 // The streets around these stations, in two parts: what is seen from far away, and small things close by.
@@ -102,6 +184,7 @@ export class Streets {
   update(x, z) {
     const { quality, world } = this.stations;
     for (const s of this.list) {
+      if (s.own.load) continue; // nothing to build before the file is there
       const away = Math.hypot(s.x - x, s.z - z) - s.r;
       for (const [part, reach] of [['far', quality.shells], ['near', quality.halls]]) {
         if (!s[part] && away < reach) {
@@ -122,7 +205,7 @@ export class Streets {
       wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi),
     });
     yield;
-    if (b.idx.length) stations.put(s, part, yield* meshing(b, stations.solid), stations.open);
+    if (b.idx.length) for (const piece of quality.shadows ? yield* cutUp(b, PIECE) : [b]) stations.put(s, part, yield* meshing(piece, stations.solid), stations.open);
     yield;
     stations.put(s, part, boards[0].mesh(own.material), stations.open, false);
     if (own.file.pictures) stations.put(s, part, boards[1].mesh(own.houses), stations.open, false);
