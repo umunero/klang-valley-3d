@@ -6,7 +6,7 @@
 
 import { K, PART, driver, seat, steeringWheel } from '../../life/carshapes.js';
 import {
-  AMBER, HEAD, LEFT, METAL, RAPID, RED_LED, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, dark, doors, inside, lamp, line, matt, mirror, paint, plate, room, route, tinted, wheelchair, wheels, wiper,
+  AMBER, HEAD, LEFT, METAL, RAPID, RED_LED, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, beside, dark, doors, inside, lamp, line, matt, mirror, paint, plate, room, route, tinted, wheelchair, wheels, wiper,
 } from './fittings.js';
 import { word, wordWidth } from './letters.js';
 import { Skin, at, both, grown, rect, round, stroke, whole } from './skin.js';
@@ -43,8 +43,9 @@ const PANES = {
 const HATCH = [[4.527, 4.83], [4.9, 5.29], [5.335, 5.685]];
 const ABOVE = JOINTS.slice(1).map((x, i) => [x + 0.04, JOINTS[i] - 0.04]);
 
-function bus(pen, lod) {
-  const near = !lod, out = near ? 0.008 : 0.02, flat = near ? 0.1 : 0; // near there is no edge in the middle of the front and of the rear
+// number, to, reg: what its displays and its number plates say.
+function bus(pen, lod, { number = '600', to = 'PUCHONG UTAMA', reg = 'VGN 2850' } = {}) {
+  const near = !lod, says = { number, to, reg }, out = near ? 0.008 : 0.02, flat = near ? 0.1 : 0; // near there is no edge in the middle of the front and of the rear
   const skin = new Skin({
     ends: [-6.028, 6],
     side: WIDE,
@@ -91,13 +92,13 @@ function bus(pen, lod) {
     skin.cut('rear', rect(-1.4, 1.4, 0.2, 0.389), null);
   }
 
-  front(skin, near, out);
-  rear(skin, near, out);
-  if (lod < 2) sides(skin, near);
+  front(skin, near, out, says);
+  rear(skin, near, out, says);
+  if (lod < 2) sides(skin, near, says);
   skin.draw(pen);
 
   const under = [...skin.floor].reverse();
-  pen.face(GAP, under.map(([x, , z]) => [Math.max(x, -5.05), 0.3, z * 0.99]), [0, -1, 0]);
+  pen.face(GAP, under.map(([x, , z]) => [Math.max(x, -5.05), 0.3, beside(z)]), [0, -1, 0]);
   pen.face(GAP, [[-5.05, 0.3, 1.24], [-5.05, 0.3, -1.24], [-5.94, 0.42, -1.24], [-5.94, 0.42, 1.24]].reverse(), [0, -1, 0]);
   wheels(pen, lod, { axles: [[FRONT, true, false], [DRIVE, false, true], [TAG, false, false]], r: R, tyre: 0.285, wide: 1.24, up: 0.11, low: 0.27, sides: 16, cap: caps, skin });
   if (lod < 2) mirrors(pen, near);
@@ -184,10 +185,10 @@ function name(skin, where, [a, b], high, inks = [RED_INK, BLUE_INK]) {
 }
 
 // The front: the display between the two windscreens, the white panel with the name and three round lamps on each side.
-function front(skin, near, out) {
+function front(skin, near, out, { number, to, reg }) {
   const { lod } = skin;
   skin.lay('front', rect(-0.787, 0.787, 2.572, 2.835), dark(0x191b1e), { out: near ? 0.003 : 0.01 });
-  route(skin, 'front', '600', 'PUCHONG UTAMA', [0.03, 2.607], { high: 0.21, dot: 0.0137, inks: [RED_LED, AMBER], gap: 11 });
+  route(skin, 'front', number, to, [0.03, 2.607], { high: 0.21, dot: 0.0137, inks: [RED_LED, AMBER], gap: 11 });
   name(skin, 'front', [0.562, 0.79], 0.18);
   for (const s of [-1, 1]) {
     if (lod < 2) for (const [a, b, mat] of [[1.118, 1.141, s > 0 ? RIGHT : LEFT], [1.095, 0.991, HEAD], [1.056, 0.86, HEAD]]) {
@@ -201,7 +202,7 @@ function front(skin, near, out) {
   if (!near) return plate(skin, 'front', '', [0, 0.371], { high: 0.15, wide: 0.558 });
   skin.lay('front', strip(TRAY.slice(0, 5)), LINER);
   skin.lay('front', rect(-0.279, 0.279, 0.296, 0.446), GAP, { out: 0.006 });
-  plate(skin, 'front', 'VGN 2850', [0, 0.371], { high: 0.115, wide: 0.54 });
+  plate(skin, 'front', reg, [0, 0.371], { high: 0.115, wide: 0.54 });
   wheelchair(skin, 'front', [-0.929, 2.709], 0.165);
   // The edges of the black part, the grooves of the white panel and of the bumper, the name of the maker, the two small lamps on the roof.
   line(skin, 'front', [[-1.13, 3.092], [1.13, 3.092]], 0.014, LINER);
@@ -226,7 +227,7 @@ function front(skin, near, out) {
 }
 
 // The rear: a black panel over the whole upper deck with the window, four lamps, the display and the grille of the engine. Below it all is blue.
-function rear(skin, near, out) {
+function rear(skin, near, out, { number, reg }) {
   const { lod } = skin;
   for (const s of [-1, 1]) {
     const orange = { ...(s > 0 ? RIGHT : LEFT), hex: 0xd8861c }, red = { ...STOP, hex: 0xb02024 }, tail = { ...TAIL, hex: 0xb02024 }, rim = matt(0x4a2c2c);
@@ -243,7 +244,7 @@ function rear(skin, near, out) {
   if (lod < 2) skin.lay('rear', [[[-0.872, 1.672], [-0.774, 1.474], [-0.03, 1.474], [-0.028, 1.676]], [[0.029, 1.672], [0.03, 1.474], [0.783, 1.474], [0.87, 1.672]]], GAP);
   if (!near) return plate(skin, 'rear', '', [-0.02, 0.516], { high: 0.145, wide: 0.56 });
   skin.lay('rear', rect(-0.3, 0.26, 0.444, 0.588), GAP, { out: 0.006 });
-  plate(skin, 'rear', 'VGN 2850', [-0.02, 0.516], { high: 0.115, wide: 0.54 });
+  plate(skin, 'rear', reg, [-0.02, 0.516], { high: 0.115, wide: 0.54 });
   for (const [a, b] of [[-1.062, -0.403], [-0.35, 0.333], [0.393, 1.045]]) {
     skin.lay('rear', rect(a, b, 1.994, 2.392, 0.02, 1), matt(0x0a0b0c));
     for (let y = 2.03; y < 2.38; y += 0.045) skin.lay('rear', rect(a + 0.015, b - 0.015, y, y + 0.018), LINER, { out: 0.007 });
@@ -251,7 +252,7 @@ function rear(skin, near, out) {
   for (const y of [1.5, 1.54, 1.58, 1.62]) skin.lay('rear', [rect(-0.8, -0.04, y, y + 0.014), rect(0.04, 0.8, y, y + 0.014)], LINER, { out: 0.007 });
   // The display, the camera, the signs and two bolts on the black panel, two small lamps above it.
   skin.lay('rear', rect(-0.165, 0.155, 3.163, 3.426), dark(0x2c1a1a));
-  route(skin, 'rear', '600', '', [-0.005, 3.21], { high: 0.17, dot: 0.02, inks: [RED_LED, RED_LED] });
+  route(skin, 'rear', number, '', [-0.005, 3.21], { high: 0.17, dot: 0.02, inks: [RED_LED, RED_LED] });
   skin.lay('rear', round(0, 2.985, 0.058, 10), GAP, { out: 0.012 });
   skin.lay('rear', stroke([[-0.056, 2.965], [-0.045, 3.01], [-0.012, 3.032], [0.026, 3.02], [0.052, 2.985]], 0.017), METAL, { out: 0.02 });
   wheelchair(skin, 'rear', [-0.943, 2.902], 0.235);
@@ -287,7 +288,7 @@ function rear(skin, near, out) {
 }
 
 // Both sides: the names, and near all the grooves, flaps, grilles and signs.
-function sides(skin, near) {
+function sides(skin, near, { number, to }) {
   name(skin, 'right', [2.495, 2.739], 0.194);
   name(skin, 'left', [3.765, 2.739], 0.194);
   if (!near) {
@@ -351,7 +352,7 @@ function sides(skin, near) {
   owner(skin, 'right', 1.98, 2.77);
   // The left side: the display behind the first window, the yellow button for the ramp, notices, signs on the doors.
   skin.lay('left', rect(3.24, 4.13, 1.955, 2.135), dark(0x191b1e));
-  route(skin, 'left', '600', 'PUCHONG UTAMA', [3.685, 1.975], { high: 0.14, dot: 0.0086, inks: [RED_LED, AMBER], gap: 7 });
+  route(skin, 'left', number, to, [3.685, 1.975], { high: 0.14, dot: 0.0086, inks: [RED_LED, AMBER], gap: 7 });
   skin.lay('left', rect(3.758, 4.177, 1.38, 1.688), matt(0xc3cdd6), up);
   skin.lay('left', rect(4.02, 4.15, 1.44, 1.62), matt(0xb87a34), { out: 0.013 });
   skin.lay('left', [rect(3.79, 3.98, 1.635, 1.655), rect(3.79, 3.98, 1.59, 1.603), rect(3.79, 3.98, 1.545, 1.558), rect(3.79, 3.87, 1.41, 1.49)], SEAM, { out: 0.013 });

@@ -46,6 +46,8 @@ export default {
   shell: { high: 3.4, *roof(t) {}, *deck(t) {}, *legs(t) {}, *ways(t) {} },
   // Where people walk on to another station: how that way looks.
   walk: { legs: { bridge: { wall: 0xdfe1de, windows: [1, 2.6], *inside(t, leg) {} } } },
+  // Buses that stand at a platform, see below.
+  buses: [{ id: 'higer', how: { number: '751', to: 'SRI MUDA' }, x: 0, z: 0, turn: 0, long: 12, wide: 2.55, high: 3.2, weak: true }],
 };
 ```
 
@@ -60,6 +62,11 @@ or the board is painted from the wrong sheet. `tests/stations.test.js` watches t
 
 **`rooms`** is a third list of that kind (the fifth number is 2), for a station below ground with many boards of its own. It is painted only
 when somebody comes near its rooms. In `room` such boards go into `t.rooms` instead of `t.signs`: `board({ ...t, signs: t.rooms }, name, corners)`.
+
+**`buses`** stand there and never drive, and nobody sits in them. `pasarseni/hub.js` is the example. `id` is a model in `MODELS` of
+[transit/road/shapes.js](../transit/road/shapes.js), `how` what its displays and number plates say (see the file of the model), `x` and `z` its middle, `turn` where its
+front looks (0 is east, `Math.PI / 2` south), `long`, `wide` and `high` the size of the model. Weak devices show only those with `weak: true`. Nothing of this is loaded
+before somebody comes near, see [transit/buses.js](../transit/buses.js). `tests/standing.test.js` watches that they stand on the road, beside the kerb and in nothing else.
 
 **`t`** has `b` (a `Build`, see [the landmarks](../landmarks/README.md)), `g` (the same for glass), `plain` (a weak device:
 build less), `wall(x0, z0, x1, z1, low, high)` (what people bump into) and `part(name)` (a board). `yield` now and then: the

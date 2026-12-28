@@ -3,15 +3,8 @@
 The vehicles of public transport that drive on the road. The trains are not here, they have [their own note](trains.md).
 All are made in code after photos. No model and no picture of others is in them.
 
-**Not in the city yet.** The owner wants no traffic (24 December 2026), so nothing in the game loads them and they cost the players nothing. Where they could stand first: at the bus
-hub of Pasar Seni (`src/stations/pasarseni/hub.js` has the platforms, but no buses). Taxis need a rank first: the map knows none. **Ask the owner first.**
-
-**Tried in a copy of the game** (28 December 2026, not in the repository): five buses at the hub of Pasar Seni, by day and by night. They fit the kerbs and the signs of their lines:
-`higer` (751) at platform B, `lrtfeeder` (640) at C, `b8l` (600) at E. The bus of GoKL fits the stop of KLCC in Jalan Ampang (`STOPS` in `src/stations/klcc/street.js`), its middle 3.3 m in
-front of the post, towards the road. On "medium" the buses were 13 to 23 thousand of the 340 to 500 thousand triangles of a picture. Whether the game stays as smooth was not measured.
-How it was done: one `Fleet` with the list of `index.js`, `add()` for every bus and `show(camera)` before every picture. In the frame of a platform (`ISLANDS` in `hub.js`) the middle of
-a bus is half its width and 0.35 m beyond the kerb, and along it its front is 1.5 m before the pole of the bay. It looks towards `turn` − 90° and stands 0.012 m above `terrain.at()`.
-For taxis no place was found: at Tun Razak Exchange and Cochrane there is too little room beside the bus stop. The owner has to say where a rank is.
+**At the hub of Pasar Seni seven buses stand at their bays** since 28 December 2026: the owner asked for them. Nobody sits in them and none of them drives, because the owner wants no traffic
+(24 December 2026). Nothing in the game loads the other vehicles, so they cost the players nothing. See [Buses at a hub](#buses-at-a-hub).
 
 ## Look at them
 
@@ -31,11 +24,13 @@ For taxis no place was found: at Tun Razak Exchange and Cochrane there is too li
 | `higer` | Rapid KL bus: Higer KLQ6129G | 12.0 × 2.55 × 3.2 m, axles 6.1 m apart | [front](https://commons.wikimedia.org/wiki/File:Rapid_478_Higer_KLQ6129G_at_Pasar_Seni.jpg), [front and left side](https://commons.wikimedia.org/wiki/File:Rapid_KL_Higer_KLQ6129Q_%28RAPID454%29_at_Pasar_Seni_serving_route_751_%2820251021_145048%29.jpg), [left side](https://commons.wikimedia.org/wiki/File:Rapid_KL_Higer_KLQ6129G_%28RAPID431%29_at_Pasar_Seni_serving_route_751_%2820250806_114105%29.jpg), [from above](https://commons.wikimedia.org/wiki/File:Rapid_KL_Route_T722_and_T725_Buses_at_Jambatan_Kota_LRT_Station.jpg), [inside of a bus of Rapid KL](https://commons.wikimedia.org/wiki/File:Inside_Rapid_KL_bus_%28220713%29.jpg) | The lower half of the rear |
 | `foton` | New electric bus of Rapid KL, here as the shuttle of the BRT Sunway: Foton AUV C12 (BJ6129EVCA) | 12.0 × 2.55 × 3.4 m, axles 5.9 m apart | [front and left side](https://commons.wikimedia.org/wiki/File:Rapid_KL_Foton_AUV_C12_BJ6129EVCA_%28RAPID733%29_at_Setia_Jaya_BRT_station_serving_BRT_Sunway_Line_%2820260925_190806%29.jpg) | The right side, the rear, the roof seen from above, the inside, the picture behind the second door |
 | `dragon` | Short electric bus of Rapid KL: Golden Dragon XML6825JEV | 8.25 × 2.4 × 3.25 m, axles 4.6 m apart. The number plate (0.52 m wide) gave the scale | [front and left side](https://commons.wikimedia.org/wiki/File:Golden_Dragon_XML6825JEV_at_Pasar_Seni.jpg) | The right side, the rear, the roof seen from above, the seats, the small print between the doors, the words that begin behind the rear wheel (the photo ends there) |
+| `dragonlong` | Short bus of line 750: Golden Dragon with a number plate of Johor, from the company Handal Indah. No source names the type | 8.8 × 2.5 × 3.1 m, axles 4.28 m apart. The width is taken, the rims (22.5 inch) agree with it, the rest is measured on the photos. The length may be 10 cm off | [front and right side](https://commons.wikimedia.org/wiki/File:%28MYS-Kuala_Lumpur%29_Handal_Indah_JXK4863_750_2025-01-28.jpg), [the same](https://commons.wikimedia.org/wiki/File:%28MYS-Kuala_Lumpur%29_Handal_Indah_JXK4868_750_2025-01-28.jpg) | The left side but for the front door, the rear below its window, the top of the roof, the seats |
 | `sks` | Bus that Rapid KL hires: Sksbus SA12-300 | 12.0 × 2.52 × 3.2 m, axles 5.9 m apart | [front and left side](https://commons.wikimedia.org/wiki/File:Rapid_KL_Sksbus_Sa12-300_%28JNU6087%29_%28leased_from_CWL%29_at_Pasar_Seni_serving_route_851_%2820251021_144853%29.jpg) | The right side, the rear, the roof seen from above. The words on the display cannot be read on the photo: they are those of route 851 |
 | `k310` | Boxy bus of Rapid KL with a number plate of Johor: Scania K310IB | 12 × 2.54 × 3.39 m, axles 5.92 m apart. Only the length is taken, the rest is measured on the photo | [front, right side and roof](https://commons.wikimedia.org/wiki/File:Rapid_KL_Scania_K310IB_route_753_passing_Pusat_Komersial_Seksyen_7_%28Timur%29_bus_stop.jpg) | The left side, the rear, the inside |
 | `b8l` | Double decker in red, white and blue: Volvo B8L, body by Gemilang | 12.0 × 2.55 × 4.2 m, axles 5.74 and 1.41 m apart | [front and left side](https://commons.wikimedia.org/wiki/File:RapidKL_Volvo_B8L_bus.jpg), [the same from near](https://commons.wikimedia.org/wiki/File:Volvo_B8L_Gemilang_VGG9506_%40_640%2C_Pasar_Seni_20230710.jpg), [front and right side](https://commons.wikimedia.org/wiki/File:%28MYS-Kuala_Lumpur%29_RapidKL_VFJ4927_600_2025-01-28.jpg), [the same, line 600](https://commons.wikimedia.org/wiki/File:%28MYS-Kuala_Lumpur%29_RapidKL_VGN2850_600_2025-01-28.jpg), [front](https://commons.wikimedia.org/wiki/File:Volvo_B8L_BET7.jpg), [rear and left side](https://commons.wikimedia.org/wiki/File:Volvo_B8L_on_BET7_route.jpg), [upper deck inside](https://commons.wikimedia.org/wiki/File:Rapid_KL_Volvo_B8L_bus_interior_seats_%28220714%29.jpg) | The roof seen from above, the lower left corner of the rear, the lower deck inside, the staircase (a plain box) |
 | `enviro500` | Double decker in the older cream colours: Alexander Dennis Enviro500 MMC | 12.0 × 2.55 × 4.2 m, axles 5.83 and 1.44 m apart | [front and left side](https://commons.wikimedia.org/wiki/File:RapidKL-RapidBus-ADL-Enviro500MMC.jpg), [front and right side](https://commons.wikimedia.org/wiki/File:%28MYS-Kuala_Lumpur%29_RapidKL_WB5634U_420_2025-01-28.jpg), [front](https://commons.wikimedia.org/wiki/File:Single_Deck_and_Double_Deck_Assembled_by_DEFTECH_for_Prasarana.jpg) | The rear, the roof, the inside |
 | `scania` | Older Rapid KL bus in cream: Scania K-series. The same body also stands on MAN chassis | 12.0 × 2.52 × 3.34 m, axles 5.92 m apart | [front and left side](https://commons.wikimedia.org/wiki/File:RapidKL_Route_451_%28WA9479M%29_in_MRT_Putrajaya_Sentral_%28241029%29.jpg), [front and right side](https://commons.wikimedia.org/wiki/File:%28MYS-Kuala_Lumpur%29_RapidKL_WVC3470_421_2025-01-28.jpg), [shape](https://commons.wikimedia.org/wiki/File:Rapid_KL_bus_%28WVA_3152%29_on_route_751_at_KL2213_Hab_Pasar_Seni_%28Platform_B%29%2C_Kuala_Lumpur_20240307_120817.jpg) | The rear, the top of the roof, the far end of the left side |
+| `scanianew` | The same Scania (K250UB) in the colours of today, with other lamps and mirrors | the same as `scania`. The front of the photo is about 6 cm higher than that of the model | [front and left side](https://commons.wikimedia.org/wiki/File:Rapid_KL_Scania_K250UB_%28WB3644K%29_at_Pasar_Seni_serving_route_650_%2820260110_154318%29.jpg) | The right side, the rear, the end of the box on the roof |
 | `feeder` | MRT feeder bus: Volvo B7RLE, body by Gemilang | 12.1 × 2.52 × 3.46 m, axles 6.13 m apart | [left side](https://commons.wikimedia.org/wiki/File:Rapid_KL_bus_route_T772_%28VH_4925%29_at_SA1020_MRT_Kwasa_Sentral_%28Pintu_A%29_Bus_Stop%2C_Shah_Alam_20240120_093340.jpg), [right side](https://commons.wikimedia.org/wiki/File:%28MYS-Kuala_Lumpur%29_RapidKL_VH2544_T407_2025-01-29.jpg), [front](https://commons.wikimedia.org/wiki/File:Gemilang_bodied_Volvo_B7RLE_for_MRT_Feeder_bus.jpg), [rear](https://commons.wikimedia.org/wiki/File:Rapid_KL_bus_route_T807_%28VAF_5766%29_at_PJ387_MRT_Surian_%28Pintu_A%29_Bus_Stop%2C_Petaling_Jaya_20240120_155753.jpg), [roof](https://commons.wikimedia.org/wiki/File:Rapid_KL_VH_4925_T811_at_PJ539_1_Powerhouse_bus_stop%2C_Bandar_Utama_20260411_141103.jpg), [inside](https://commons.wikimedia.org/wiki/File:Rapid_KL_Route_T772_Volvo_B7R_Interior_Backseat_View.jpg) | The logo of the MRT is left out, the lines with telephone and web address are bars |
 | `lrtfeeder` | LRT feeder bus in pink: Volvo B7RLE | 12.0 × 2.55 × 3.2 m, axles 6.23 m apart | [front and left side](https://commons.wikimedia.org/wiki/File:Rapid_KL_bus_%28WPV_6605%29_on_route_T601_at_SJ237_Terminal_Puchong_Utama_Bus_Stop%2C_Taman_Puchong_Utama_20240221_123756.jpg), [front and right side](https://commons.wikimedia.org/wiki/File:Rapid_KL_590_%28WQR_7493%29_at_Lebuh_Pudu_bus_hub_%28240204%29.jpg) | The rear, the roof, the seats, the end of the name on the display |
 | `brt` | BRT Sunway electric bus: BYD K9 | 12.0 × 2.55 × 3.3 m, axles 6.1 m apart | [front, new](https://commons.wikimedia.org/wiki/File:RapidKL_electric_bus.jpg), [front and door, new](https://commons.wikimedia.org/wiki/File:RapidKL_electric_bus2.png), [right side](https://commons.wikimedia.org/wiki/File:BRT_USJ7_bus_just_left.jpg), [inside](https://commons.wikimedia.org/wiki/File:BRT_Sunway_ebus_interior.JPG) | The rear, the finer things of the right side. No photo shows a mirror on the right, so there is none |
@@ -47,7 +42,7 @@ For taxis no place was found: at Tun Razak Exchange and Cochrane there is too li
 | `innova` | Executive taxi, blue: Toyota Innova (new front of 2011) | 4.585 × 1.765 × 1.75 m, axles 2.75 m apart | [front and left side](https://commons.wikimedia.org/wiki/File:%28MYS-Kuala_Lumpur%29_Crystal_Vista_Taxi_Toyota_Innova_HBB2167_2025-01-29.jpg), [front of a brown one](https://commons.wikimedia.org/wiki/File:Budget_brown_taxi_Toyota_Innova.jpg), [rear and left side of an older one](https://commons.wikimedia.org/wiki/File:Taxi_in_Kuala_Lumpur_01.JPG) | The right side, the inside. The number plate is made up, the name of the company on the doors is a bar |
 | `madani` | Teksi Madani, the new taxi of July 2026: Proton S70 | 4.602 × 1.809 × 1.466 m, axles 2.627 m apart | [front and left side of a private S70](https://commons.wikimedia.org/wiki/File:2024_Proton_S70_%28Front%29.jpg), [rear and left side of a private S70](https://commons.wikimedia.org/wiki/File:2024_Proton_S70_%28Rear%29.jpg) | No free photo of the taxi itself was found. Its red, the lamps with the word TEKSI and its white plates are made after a text. The number, the sills, the lower edges of the bumpers and the inside are guessed |
 
-The number plates of the buses are the ones on the photos. The logos of the companies are left out: their names are written in plain letters.
+The number plates do not have to follow the photos (the owner, 28 December 2026). At the hub they are made up, in the showroom most buses have the one of their photo. The logos of the companies are left out: their names are written in plain letters.
 
 ## Where the sizes come from
 
@@ -79,6 +74,36 @@ the photos until both fit. The sources below were found by a search on 28 Decemb
   It was the taxi called TEKS1M from 2013 on; since 2016 its gold colour goes out of use: [paultan.org](https://paultan.org/2016/09/14/teks1m-rides-to-be-cheaper-from-october-new-fare-in-line-with-budget-taxis-gold-colour-to-be-phased-out).
 - Scania K310IB with a number plate of Johor: seen on line 753, whose other end is UiTM Puncak Alam ([Transit](https://transitapp.com/en/region/kuala-lumpur/rapid-kl/bus-753)). Who made its body and
   how Rapid KL got it was not found. No source gives its size either, 12 m is taken.
+
+## Buses at a hub
+
+A place names its buses, see `buses` in [src/stations/README.md](../../src/stations/README.md). `src/stations/pasarseni/hub.js` is the example: which bus stands at which bay, and what is on its
+display. In the frame of a platform (`ISLANDS`) the middle of a bus is half its width and 0.35 m beyond the kerb, its front is 1.5 m before the pole of the bay, and it looks towards `turn` − 90°.
+
+- `src/transit/buses.js` is the only part that everybody loads. It waits until somebody comes near such a place, then it fetches the rest. Below ground it does nothing.
+- `road/standing.js` puts the buses there, one after the other, the nearest first. From near they have glass and seats, from further away a simpler form, from far away the simplest, and then none:
+  `inside`, `shape` and `halls` of the level (`src/core/settings.js`). Each leans with the road. People and the camera go around it. Whoever jumps to a place where a bus stands makes it go
+  until they have left. Levels with `plain` show only the buses with `weak: true`.
+- `road/worker.js` makes the shapes in the background (`road/shapes.js`), `road/maker.js` asks it, or does the work itself where there is no helper. The shapes are those of the vehicles
+  without their driver, with a dark piece of ground under them. The shadow of a bus from near is that of its simplest form: that saves nearly half of what a bus costs on levels with shadows.
+- `road/paint.js` is the paint. It looks like that of the cars on the streets, but it has a program of its own, so that nobody has to load the shapes of all cars. After dark the lamps of the
+  buses are on, and the painted windows shine.
+- `tests/standing.test.js` checks all this, and that every bus stands on the road, beside the kerb of its bay, and in nothing else.
+
+What it costs (28 December 2026, in the cloud: what the graphics chip has to do for one picture, in brackets the same without the buses):
+
+| Level | Place | Calls | Triangles |
+| --- | --- | --- | --- |
+| lowest | platform B | 77 (74) | 128,000 (116,000) |
+| low | platform C | 137 (135) | 245,000 (234,000) |
+| medium | platform B | 212 (198) | 367,000 (325,000) |
+| medium | platform C | 190 (177) | 485,000 (444,000) |
+| high | platform C | 244 (229) | 681,000 (633,000) |
+
+How smooth it is was not measured: that needs a computer with a graphics chip.
+
+**Where the next ones could stand.** The bus of GoKL fits the stop of KLCC in Jalan Ampang (`STOPS` in `src/stations/klcc/street.js`), its middle 3.3 m in front of the post, towards the road.
+Taxis need a rank first: the map knows none, and at Tun Razak Exchange and Cochrane there is too little room beside the bus stop. The owner has to say where a rank is.
 
 ## Not built, because there are too few photos
 

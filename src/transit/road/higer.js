@@ -4,7 +4,7 @@
 
 import { K } from '../../life/carshapes.js';
 import {
-  HEAD, LEFT, METAL, RAPID, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted, wheelchair, wheels, wiper,
+  HEAD, LEFT, METAL, RAPID, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, beside, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted, wheelchair, wheels, wiper,
 } from './fittings.js';
 import { word } from './letters.js';
 import { Skin, both, rect, round, whole } from './skin.js';
@@ -95,7 +95,7 @@ export function bus(pen, lod, look) {
   skin.draw(pen, { lining: near ? inside(0xd8e0e1) : null });
 
   roofUnit(pen, lod, look);
-  pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.3, z * 0.99]), [0, -1, 0]);
+  pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.3, beside(z)]), [0, -1, 0]);
   wheels(pen, lod, { skin, axles: [[FRONT, true, false], [REAR, false, true]], r: R, tyre: 0.275, wide: 1.24, up: 0.115, low: 0.27 });
   if (lod < 2) {
     // On the right the mirror hangs from a box beside the window, on the left from an arm in front of the door.
@@ -136,8 +136,9 @@ export const like = { length: 12, width: 2.55, height: 3.2, radius: R, front: FR
 
 export const higer = {
   id: 'higer', name: 'Rapid KL bus, Higer KLQ6129G', ...like,
-  make: (pen, lod) => bus(pen, lod, {
-    base: BLUE, plate: 'RAPID 478', route: ['751', 'PASAR SENI'], unit: RED.hex, cover: 0xa9adad, seats: 0x2f4a7a,
+  // number, to, reg: what its displays and its number plates say.
+  make: (pen, lod, { number = '751', to = 'PASAR SENI', reg = 'RAPID 478' } = {}) => bus(pen, lod, {
+    base: BLUE, plate: reg, route: [number, to], unit: RED.hex, cover: 0xa9adad, seats: 0x2f4a7a,
     colours(skin) {
       // The roof, the corners in front and the frame of the rear window are red. On the sides from the front: red, white with the name, on the right a leaning red stripe, then blue. Low down all is blue.
       const LOW = 0.765, lean = (x) => [[x, LINE], [x + 0.53, LOW]], field = (a, b) => [lean(a)[0], lean(a)[1], lean(b)[1], lean(b)[0]];
