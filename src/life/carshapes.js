@@ -3,6 +3,7 @@
 // an inside), 1 middle and 2 far (windows only painted).
 
 import { Build, KIND, triangles } from '../world/build.js';
+import { CAR_SHINE, CAR_SKY } from './carshine.js';
 
 // Surfaces of our own, painted by carPaint() below.
 const K = { paint: 20, head: 21, tail: 22, stop: 23, left: 24, right: 25, plate: 26, dark: 27, tyre: 28, metal: 29, trim: 30, inside: 31, cloth: 32, sign: 33, lamp: 34, helmet: 35, lit: 36 };
@@ -2801,6 +2802,9 @@ const model = (id, spec, height, more) => ({
 const sitting = (spec, y) => ({ eye: { x: spec.seat + 0.04, y, z: spec.seatZ }, make: (pen, lod) => car(pen, spec, lod) });
 const BIKE = { len: 1.95, r: 0.29, wide: 0.7, axles: [0.66, -0.6] };
 
+// These are plain paint, without metal in it. Every other colour is metallic.
+export const SOLID = new Set([WHITE_CAR, 0x9b2a22, 0xa3201f, 0x9e2a27, 0x2a5796, 0x2b4f86, 0xc9a227, 0x2f8f52, 0xc9406f]);
+
 export const MODELS = {
   hatch: model('hatch', HATCH, 1.52, sitting(HATCH, 1.26)),
   sedan: model('sedan', SEDAN, 1.49, sitting(SEDAN, 1.23)),
@@ -2873,7 +2877,7 @@ const first = FIRST_PLATES.flatMap((text) => {
 });
 
 // Functions the paint needs; goes above the main part of the shader.
-export const CAR_GLSL = /* glsl */ `
+export const CAR_GLSL = /* glsl */ `${CAR_SKY}${CAR_SHINE}
 const int FONT[${bits.length}] = int[${bits.length}](${bits.join(', ')});
 // 1 where the letter has a dot. q: place in the letter, 0 to 1 from the bottom left.
 float letter(int c, vec2 q) {
@@ -2915,8 +2919,9 @@ float signText(vec2 uv, int what, float seed) {
 }
 `;
 
-// state: GLSL for (brake 0..1, indicator -1 0 1, lamps 0..1, number of the car).
-export const carPaint = (state) => `
+// state: GLSL for (brake 0..1, indicator -1 0 1, lamps 0..1, number of the car). metallic: GLSL for 1 where the paint is metallic, else 0.
+// What shines is only named here, carLight() in carshine.js does the rest.
+export const carPaint = (state, metallic) => `
 {
   int k = int(vInfo.x + 0.5);
   if (k >= ${K.paint}) {
@@ -2931,20 +2936,27 @@ export const carPaint = (state) => `
       float gap = (1.0 - smoothstep(0.0035, 0.0035 + fw, abs(vM.x))) * clamp(0.012 / fw, 0.0, 1.0);
       float dust = 1.0 - smoothstep(0.2, 0.66, vM.y);
       diffuseColor.rgb = mix(base, vec3(0.13, 0.105, 0.08), dust * 0.32) * (1.0 - gap * 0.82);
-      gloss = 0.36 * (1.0 - dust * 0.6) * (1.0 - gap);
+      coat = (1.0 - dust * 0.45) * (1.0 - gap);
+      flake = ${metallic} * vInfo.w / 255.0 * (1.0 - gap);
     } else if (k == ${K.head}) {
       // A dark lens with a bright reflector and a round lamp in it.
       vec2 q = fract(vM);
       float eye = 1.0 - smoothstep(0.7, 1.0, length((q - vec2(0.34, 0.5)) * vec2(5.0, 2.4)));
       diffuseColor.rgb = base * mix(0.34 + 0.6 * smoothstep(0.1, 0.55, q.y) * (1.0 - smoothstep(0.75, 1.0, q.y)), 0.95, eye);
-      gloss = 0.8;
+      coat = 1.0;
+      mirror = 0.75 * (1.0 - 0.8 * min(car.z * dark, 1.0));
+      ribs = 0.16 * (1.0 - eye);
       glow += vec3(1.0, 0.94, 0.82) * car.z * (0.12 + 1.6 * dark + eye * 2.0 * dark);
     } else if (k == ${K.tail} || k == ${K.stop}) {
-      gloss = 0.55;
+      coat = 1.0;
+      mirror = 0.35;
+      ribs = 0.3;
       float run = k == ${K.tail} ? car.z * (0.06 + 0.55 * dark) : 0.0;
       glow += vec3(1.0, 0.045, 0.02) * (run + car.x * 1.9);
     } else if (k == ${K.left} || k == ${K.right}) {
-      gloss = 0.5;
+      coat = 1.0;
+      mirror = 0.35;
+      ribs = 0.3;
       float on = step(0.5, car.y * (k == ${K.left} ? -1.0 : 1.0)) * step(fract(uTime * 1.5), 0.5);
       glow += vec3(1.0, 0.46, 0.02) * on * 2.4;
     } else if (k == ${K.plate}) {
@@ -2958,11 +2970,11 @@ export const carPaint = (state) => `
       gloss = 0.12;
     } else if (k == ${K.dark}) {
       diffuseColor.rgb = base * 0.6;
-      gloss = vPaint.r < 0.1 ? 0.2 : 0.62;
+      coat = vPaint.r < 0.1 ? 0.5 : 1.0;
     } else if (k == ${K.tyre}) {
       gloss = 0.015;
     } else if (k == ${K.metal}) {
-      gloss = 0.5;
+      mirror = 0.8;
     } else if (k == ${K.trim}) {
       gloss = 0.07;
     } else if (k == ${K.inside}) {

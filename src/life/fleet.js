@@ -8,7 +8,8 @@ import { Seen } from '../core/seen.js';
 import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
-import { CAR_GLSL, MODELS, MODEL_IDS, carPaint, carShape } from './carshapes.js';
+import { CAR_GLSL, MODELS, MODEL_IDS, SOLID, carPaint, carShape } from './carshapes.js';
+import { CAR_SKY, carLight } from './carshine.js';
 
 const GONE = 1500; // metres: beyond this nothing is drawn
 const SHADE = 9; // metres that a shadow may be longer than its car
@@ -23,7 +24,7 @@ attribute vec4 aMore; // what the point belongs to and what it turns around
 attribute vec4 aAt; // x, y, z, direction
 attribute vec4 aPose; // slope of the road, steering, wheel angle, lean of the body
 attribute vec4 aState; // brake, indicator, lamps, plate number * 4 + leans * 2 + driver
-attribute vec4 aTint; // colour, nose dip
+attribute vec4 aTint; // colour (2 more in the red of a metallic one), nose dip
 varying vec4 vCar;
 vec2 turned(vec2 v, float a) { float c = cos(a), s = sin(a); return vec2(v.x * c - v.y * s, v.x * s + v.y * c); }
 // point: 1 for places, 0 for directions.
@@ -55,25 +56,22 @@ vec3 carPose(vec3 p, float point) {
 }
 `;
 const PLACE = 'transformed = carPose(transformed, 1.0) + aAt.xyz;';
-const PAINTED = `vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * aTint.rgb, aInfo.w / 255.0);
+const PAINTED = `vSkin = vec4(transformed, step(1.5, aTint.r));
+  vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * vec3(aTint.r - 2.0 * vSkin.w, aTint.gb), aInfo.w / 255.0);
   vCar = vec4(aState.xyz, floor(aState.w / 4.0));
   ${PLACE}`;
 const NORMAL = 'objectNormal = carPose(objectNormal, 0.0);';
 
 function materials() {
   const solid = richMaterial('fleet', {
-    vertexTop: TOP,
+    vertexTop: `${TOP}varying vec4 vSkin;`, // the place on the car, and whether its paint is metallic
     vertex: PAINTED,
     normal: NORMAL,
-    top: `varying vec4 vCar; uniform vec3 uSunPower;\n${CAR_GLSL}`,
-    color: carPaint('vCar'),
-    // The sun glints on clear coat and glossy parts.
-    light: `if (vInfo.x > 19.5 && gloss > 0.2) {
-      float hit = max(dot(reflect(dir, wn), uSun), 0.0);
-      glow += uSunPower * sunLeft * (pow(hit, 90.0) * 0.45 + pow(hit, 9.0) * 0.025) * gloss;
-    }`,
+    top: `varying vec4 vCar, vSkin;\n${CAR_GLSL}`,
+    color: carPaint('vCar', 'step(0.5, vSkin.w)'),
+    light: carLight('vSkin.xyz'),
   });
-  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL });
+  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL, top: CAR_SKY, seen: 'carSky(r, 0.0)' });
   const shadow = tune(new THREE.MeshDepthMaterial(), 'fleet-shadow', { vertexTop: TOP, vertex: PLACE });
   return { solid, glass, shadow };
 }
@@ -206,7 +204,7 @@ export class Fleet {
     q[i + 10] = o.signal ?? 0;
     q[i + 11] = o.lights ?? 0;
     q[i + 12] = (Math.abs(plate | 0) % 100000) * 4 + (this.models[m].leans ? 2 : 0) + (o.driver === false || o.driver === 0 ? 0 : 1);
-    q[i + 13] = ((color >> 16) & 255) / 255;
+    q[i + 13] = ((color >> 16) & 255) / 255 + (SOLID.has(color) ? 0 : 2);
     q[i + 14] = ((color >> 8) & 255) / 255;
     q[i + 15] = (color & 255) / 255;
     q[i + 16] = o.dip ?? 0;
