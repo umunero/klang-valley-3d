@@ -20,7 +20,7 @@ A wish of the owner: "had motion like open door, open window, driving, open bonn
 - It is a **fourth shape** of a car, only for a car that really moves. The three shapes for the traffic are the same as before, to the last triangle, so the city costs nothing more.
 - At most 10,000 triangles with the glass. All parts move in the graphics chip, by one list of 23 places: a car is one piece to draw, and one more for its glass.
 - `plain: true` gives the simple shine for weak devices, as in the traffic.
-- **It is not in the city yet.** The cars there are still switched off (`cars` is 0), and nothing of this is loaded there.
+- **It is not in the city yet.** The cars in the jams ([roads.md](../roads.md#the-cars-in-the-3d-city)) have only the three simple shapes, and nothing of this is loaded there.
 
 ## Where it is
 

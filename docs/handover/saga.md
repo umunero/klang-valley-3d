@@ -3,7 +3,7 @@
 The second real car in the game, after the [Kancil](kancil.md): the Proton Saga of 1985, the saloon with four doors. It is made in code. No model and no picture of others is
 in it.
 
-**Not on the streets yet**, like the Kancil: the cars are switched off (`cars` is 0 in `src/core/settings.js`), and the Saga is not in the lists `MIX` and `PARKED` of
+**On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Saga is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the Kancil.
 
 Every Saga carries the number plate of the very first one, `PROTON 1`: see [number plates with a story](wira.md#number-plates-with-a-story).

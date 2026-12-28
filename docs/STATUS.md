@@ -12,8 +12,13 @@ walked through it on 26 December 2026 and said that it was still wrong. Two thin
 
 **New: roads with jams and accidents on the map** (28 December 2026, "show roads in-game", "then simulate on the map for the traffic jam"). The map has a fourth tab, "Traffic". **Jams** lets a
 working day pass on 22 roads, simulated and marked as such: free in the night, redder and slower in the morning and in the evening. **Accidents** shows 38 roads and places that lists of the police and
-others name. The city itself still has no cars. What is real and what is a guess: [roads.md](roads.md). On the same day the owner found that it was not quick enough ("got issue, need check
+others name. What is real and what is a guess: [roads.md](roads.md). On the same day the owner found that it was not quick enough ("got issue, need check
 performance"): since then the tab asks for about half the work of a phone, see [how it stays quick](roads.md#how-it-stays-quick).
+
+**New: the jams can be seen in the city, too** (28 December 2026, "next the traffic can put on the 3d map?", and from three ideas the owner chose "Cars in the jam"). On the same 22 roads cars, buses, lorries
+and motorbikes stand and crawl in the rush hours, and the trains pass above them. They stop and honk when somebody stands on the road. All other roads stay empty. 46 of the 175 stations have such a road right in
+front of them. Weak phones get fewer cars, the weakest none. Below the stations Kentonmen and Jalan Ipoh the street now runs on. How it works, what it costs and what is a guess:
+[roads.md](roads.md#the-cars-in-the-3d-city). On the branch `claude/admiring-bardeen-llwgxk`, waits for the owner.
 
 **New: fifteen open issues at once** (27 December 2026, "fix all issue"): six entrances at Masjid Jamek, the newer kind of train on the Kelana Jaya Line and KLIA Transit, the avatar from near,
 the long buildings at Miharja and Pandan Jaya, a hall of 95 m at Abdullah Hukum, the front of Berjaya Times Square and LaLaport, traffic lights and moving water at Bukit Bintang, no made-up
@@ -78,10 +83,11 @@ joined one. [handover/heights.md](handover/heights.md)
 - **No other people and no cars**, so that every device has less to do. The owner decided that on 24 December 2026. Their
   code is still there and tested, but it is not loaded: people in the streets, stations and trains, traffic with traffic
   lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
+  Since 28 December 2026 there is one exception, wished by the owner: [cars in the jams](roads.md#the-cars-in-the-3d-city) of 22 roads.
 - **Fifteen real cars with moving parts** (28 December 2026): Kancil, Saga, Wira, Myvi, and new the [Bezza](handover/bezza.md), the [Axia](handover/axia.md), the [Viva](handover/viva.md), the [Savvy](handover/savvy.md), the [Gen-2](handover/gen2.md), the [Waja](handover/waja.md), the [Inspira](handover/inspira.md), the [Kenari](handover/kenari.md), the [Satria Neo](handover/satria-neo.md), the [Rusa](handover/rusa.md), a van with sliding doors, and the [Arena](handover/arena.md), a pick-up with an open bed: doors, windows, bonnet, boot, mirrors, wipers, driving. Only on a page of its own, `/dev/garage.html`, not in the city. See
   [moving-cars.md](handover/moving-cars.md).
 - **Traffic on the map**: roads with jams and accidents, with the names and links of those who say so. The jams of a working day are a simulation. It works in the 3D city and in the light version, and also
-  without internet after the first visit. [roads.md](roads.md)
+  without internet after the first visit. In the 3D city cars stand on these roads. [roads.md](roads.md)
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
   ground-level stations follow the real ones. Timetable, travel times and route planner. One can sit down on the seats.
   At the end of a line the train says so and goes back; the rails end there at a buffer stop.

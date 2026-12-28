@@ -281,6 +281,9 @@ second where nothing else is said.
 So this Mac is fast enough for both. What the change is good for shows in the table before: slower devices have that much more
 time left for every picture.
 
+**Since 28 December 2026 there are cars again, but only in the jams** of 22 roads. What they cost was tried in the cloud only, see [roads.md](roads.md#the-cars-in-the-3d-city): for one picture 0.3 ms of the
+processor on "low", and 1.2 ms on "medium" and "high", at the busiest place. Away from these roads they cost nothing. All tables on this page are from before, or from places without a jam.
+
 ## Imitated iPhone
 
 The iOS Simulator on the Mac above. It has the Safari of a real iPhone but the speed of the Mac. So this says that everything

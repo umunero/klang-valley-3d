@@ -3,7 +3,7 @@
 The ninth real car: the Proton Gen-2, a hatchback with five doors and a long, nearly flat rear window, in the form of its first years (from 2004 on).
 It is made in code. No model and no picture of others is in it.
 
-**Not on the streets yet**, like the other real cars: the cars are switched off (`cars` is 0 in `src/core/settings.js`), and the Gen-2 is not in the lists `MIX` and `PARKED` of
+**On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Gen-2 is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the [Kancil](kancil.md).
 
 ## Look at it

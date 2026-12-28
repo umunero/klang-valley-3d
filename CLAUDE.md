@@ -29,6 +29,8 @@ plain JavaScript modules, Vite. No framework, no TypeScript.
   [docs/NEXT.md](docs/NEXT.md).
 - No other people and no cars, to save work for the processor (24 December 2026). Their code is still there, but not loaded:
   the numbers of `people` and `cars` in `src/core/settings.js` are 0. With other numbers they come back.
+  **Only in the jams there are cars** ("Cars in the jam", 28 December 2026): on the 22 roads of the tab "Traffic", as many as the simulated day says. That is `jam` in the
+  same file, see [docs/roads.md](docs/roads.md#the-cars-in-the-3d-city). No cars on other roads, nobody to drive them.
 - It must run on every device, and smoothly. Weak devices get a simpler city, very weak or old ones the lesson and the map.
 
 ## Rules

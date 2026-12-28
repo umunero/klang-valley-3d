@@ -2,7 +2,7 @@
 
 The fourteenth real car, and the first van: the Perodua Rusa, built from 1996 to 2007. It is made in code. No model and no picture of others is in it.
 
-**Not on the streets yet**, like the other real cars: the cars are switched off (`cars` is 0 in `src/core/settings.js`), and the Rusa is not in the lists `MIX` and `PARKED` of
+**On the streets only in the jams**, since 28 December 2026: [roads.md](../roads.md#the-cars-in-the-3d-city). The other traffic is switched off (`cars` is 0 in `src/core/settings.js`), and the Rusa is not in the lists `MIX` and `PARKED` of
 `src/life/traffic.js`. How to bring a car in stands in the note of the [Kancil](kancil.md).
 
 ## Look at it
