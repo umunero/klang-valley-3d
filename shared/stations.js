@@ -232,7 +232,8 @@ export const SITES = [
     // mall, and the canopies of the bus stops: trx.js builds the plaza, the canopies and the entrances itself.
     hide: [[919.3, 1624.5, 6], [941, 1699.3, 4], [935.9, 1706.9, 4], [947.1, 1677.4, 4]],
     // The Exchange TRX has five floors to the roof garden: 27 m, not the 32 m of the map. Entrance B is low, with a glass band on top (Street View, October 2025): 6.8 m, not 11.5 m.
-    tall: [[827.4, 1662.5, 2, 27.4], [953.6, 1717, 2, 6.8]],
+    // It has two outlines. The satellites of 2023 saw a building site there, so both stay as they are.
+    tall: [[827.4, 1662.5, 2, 27.4], [646, 1666.6, 2, 27.4], [953.6, 1717, 2, 6.8]],
   },
   { id: 'trxputrajaya', codes: ['PY23'], exits: { PY23: [{ name: 'A', x: 898.14, z: 1636.35, a: 1.04 }, { name: 'B', x: 939.1, z: 1708.34, a: 2.01 }] } },
   // Cochrane. Its two exits are those of the data: B is 4 m from the node "Pintu B" of OpenStreetMap (25 December 2026), A lies where

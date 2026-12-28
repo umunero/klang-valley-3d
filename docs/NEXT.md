@@ -492,10 +492,10 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
 
 ### Published heights of towers, 27 December 2026
 
-"Real tower heights", the owner said. 62 towers have a published height or number of floors now. They stand in `scripts/heights/towers.json`, each with its source, and
+"Real tower heights", the owner said. 63 towers have a published height or number of floors now. They stand in `scripts/heights/towers.json`, each with its source, and
 come before the satellites. After a change there run `npm run data:heights`.
 
-- **How exact:** 12 have metres, more than half of them only estimated from the floors by the Skyscraper Center itself. The other 50 have floors only, counted with the
+- **How exact:** 13 have metres, more than half of them only estimated from the floors by the Skyscraper Center itself. The other 50 have floors only, counted with the
   heights of the game (offices 4 m, flats 3.1 m, UniKL 3.7 m). Many of these numbers come from property pages, read in search results and not on the page itself.
 - **Nothing found:** Menara Suteradamai, Menara Chan, Menara Maplelee, Bangunan Yayasan Selangor, Menara ALTY, Menara Santa, Wisma Bernama, Plaza GM. They stay approximate.
 - **Left out, because the sources disagree with each other or with the satellites:** Bangunan Getah Asli, Vida Bukit Ceylon, Three28 Tun Razak, Menara M101, Harvard Residence, Menara Technip Energies, V Residence Suites,
@@ -514,11 +514,12 @@ Not looked at: the other exits, the halls, the night, and a real phone.
 - **Exits:** trees leave 16 m free in front of the stairs and doors, not 7 m (Sentul Barat, Taipan, Bangsar). Not at the stations in `SITES`.
 - **Footbridges:** scraps that hung in the air at the stairs are gone, cut steps reach the street, the hole in the bridge at Bukit Dukung is closed: `shared/links.js`.
 - **Platforms of Lembah Subang to Putra Heights:** the floor was so bright that the tiles could not be seen. It is darker now.
+- **Around the approved stations** (28 December 2026, "Correct those heights", the owner said): 141 buildings there got their height, too. Menara Etiqa at Masjid Jamek has 84 m now, not 8 m,
+  ViiA Residences at Abdullah Hukum its published 150 m, and the block opposite Lot 10 has 8 m, not 39 m. What was measured or changed by hand in `shared/stations.js` stays, also
+  The Exchange TRX: the satellites of 2023 saw a building site there. Only heights changed, no exits, trees or footbridges.
 
 Open:
 
-- **Beside the approved stations nothing was changed.** 57 larger buildings there are at least 8 m off, for example Menara Etiqa at Masjid Jamek (8 m, seen: 83 m), a block at
-  Plaza Rakyat (90 m, seen: 16 m), two towers at Abdullah Hukum (16 and 28 m, seen: 75 and 89 m) and ViiA Residences there (62 m, published: 40 floors, 150 m). **The owner decides.**
 - Masjid Jamek: a footbridge ends in the air beside the stairs. Plaza Rakyat: a tree hides the exit. Both are approved stations, too.
 - Longer footbridges end in the air near the stairs at Bangsar, Titiwangsa, Sultan Ismail, Ara Damansara, Kampung Batu and some others.
 - Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
