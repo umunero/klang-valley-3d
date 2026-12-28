@@ -1,11 +1,12 @@
 // The map cuts every road into pieces. Where one of them goes on as another there must be no hole in the road: not at the outside of a bend, not
-// where two map tiles meet, and not in the pavement at the corner of a junction. And where the ground has a fold it must not come through the road.
+// where two map tiles meet, not in the pavement at the corner of a junction, and not between two roads that run beside each other. And where the
+// ground has a fold it must not come through the road.
 // Looked at from above, in nine tiles in the middle of the city.
 
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { TILE } from '../shared/geo.js';
-import { COVERED, ROAD, ZEBRA } from '../shared/kinds.js';
+import { COVERED, LINK, ROAD, ZEBRA } from '../shared/kinds.js';
 import { SURFACE, buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { beyond, rimOf } from '../src/world/tile.js';
@@ -22,6 +23,10 @@ const made = block.map(([tx, tz]) => {
   return { tile, ...buildRoads({ ...tile, beyond: beyond(around(tx, tz), tile) }, terrain, 2, []) };
 });
 
+// So many metres higher than in the mesh the road material draws a surface, that the right one is on top. See `layer` in src/world/materials.js.
+const LAYER = { [SURFACE.junction]: 3.4, [SURFACE.pavement]: 3.8, [SURFACE.zebra]: 4.2, [SURFACE.concrete]: 0, [SURFACE.rail]: 0, [SURFACE.plaza]: 0.4 };
+const drawn = (code) => ((code >> 8 === SURFACE.road ? 3 - (code & 15) * 0.2 : LAYER[code >> 8] ?? 1.2) * 0.006);
+
 // All that one can walk or drive on, seen from above: triangles in cells of ten metres, each with its kind of surface, whether it is raised, and its heights.
 const cells = new Map(), key = (x, z) => Math.floor(x / CELL) * 65536 + Math.floor(z / CELL);
 let down = 0, tops = 0;
@@ -29,14 +34,14 @@ for (const { tile: { ox, oz }, mesh: { pos, idx, a, dir, high } } of made) {
   const kinds = a.length / (pos.length / 3), own = dir.length / (pos.length / 3);
   for (let i = 0; i < idx.length; i += 3) {
     if (dir[idx[i] * own + 1] < 100) continue; // the side of something
-    const t = [0, 1, 2].flatMap((k) => [ox + pos[idx[i + k] * 3], oz + pos[idx[i + k] * 3 + 2]]), kind = (a[idx[i] * kinds + 3] & 0xffff) >> 8;
+    const t = [0, 1, 2].flatMap((k) => [ox + pos[idx[i + k] * 3], oz + pos[idx[i + k] * 3 + 2]]), code = a[idx[i] * kinds + 3] & 0xffff, kind = code >> 8;
     const area = (t[2] - t[0]) * (t[5] - t[1]) - (t[3] - t[1]) * (t[4] - t[0]);
     if (kind === SURFACE.pavement) {
       tops++;
       if (area > 0.01) down++;
     }
-    if (area > -1e-4 || kind === SURFACE.kerb) continue;
-    t.push(kind, i < high, ...[0, 1, 2].map((k) => pos[idx[i + k] * 3 + 1]));
+    if (area > -1e-4) continue;
+    t.push(kind, i < high, ...[0, 1, 2].map((k) => pos[idx[i + k] * 3 + 1] + drawn(code)));
     const xs = [t[0], t[2], t[4]], zs = [t[1], t[3], t[5]];
     for (let x = Math.floor(Math.min(...xs) / CELL); x <= Math.floor(Math.max(...xs) / CELL); x++) {
       for (let z = Math.floor(Math.min(...zs) / CELL); z <= Math.floor(Math.max(...zs) / CELL); z++) {
@@ -54,7 +59,7 @@ const top = (x, z, is) => Math.max(...at(x, z, is).map((t) => { // how high it l
   const u = ((x - t[0]) * (t[5] - t[1]) - (z - t[1]) * (t[4] - t[0])) / area, v = ((t[2] - t[0]) * (z - t[1]) - (t[3] - t[1]) * (x - t[0])) / area;
   return t[8] + (t[9] - t[8]) * u + (t[10] - t[8]) * v;
 }));
-const road = (kind) => kind === SURFACE.road || kind === SURFACE.junction, any = () => true, asphalt = (kind, raised) => road(kind) && !raised;
+const road = (kind) => kind === SURFACE.road || kind === SURFACE.junction, any = (kind) => kind !== SURFACE.kerb, asphalt = (kind, raised) => road(kind) && !raised;
 
 // The places where exactly two roads end: { x, z, is: what has to be seen there, high: metres over the ground, half: half the width, bend: to the outside of the bend, sharp: how much, border: between two tiles }
 const joints = [], ends = new Map();
@@ -122,9 +127,9 @@ test('neither the ground nor a footpath comes through a road', (t) => {
           if (!shows(x, z, asphalt)) continue;
           const y = top(x, z, asphalt), under = top(x, z, path);
           spots++;
-          if (terrain.at(x, z) > y + 0.01) grass.push(place); // it is drawn 11 to 19 mm higher
+          if (terrain.at(x, z) > y) grass.push(place);
           if (under > -Infinity) below++;
-          if (under > y + 0.003) paths.push(place); // and this 7 mm
+          if (under > y) paths.push(place);
         }
       }
     }
@@ -154,4 +159,27 @@ test('no pavement lies across another road', (t) => {
   t.diagnostic(`${spots} spots in the middle of roads, ${across.length} of them below a pavement`);
   assert.ok(spots > 50000);
   assert.deepEqual(across, []);
+});
+
+test('no line of grass stays open between two roads side by side', (t) => {
+  const open = [];
+  let spots = 0, close = 0;
+  for (const { tile: { ox, oz, roads } } of made) {
+    for (const e of roads) {
+      if (e.lift || e.cls > ROAD.street || e.flags & (LINK | COVERED)) continue; // the others have neither pavement nor kerb
+      for (let i = 2; i < e.n * 2; i += 2) {
+        const ax = ox + e.pts[i - 2], az = oz + e.pts[i - 1], dx = ox + e.pts[i] - ax, dz = oz + e.pts[i + 1] - az, l = Math.hypot(dx, dz);
+        for (let d = 2; d < l - 2; d += 3) for (const side of [-1, 1]) {
+          const beside = (far, on = 0) => [ax + (dx * (d + on) - dz * side * (e.width / 2 + far)) / l, az + (dz * (d + on) + dx * side * (e.width / 2 + far)) / l];
+          spots++;
+          if (![-2, 0, 2].every((on) => shows(...beside(0.4, on), asphalt))) continue; // does the next one run close beside it?
+          close++;
+          if (![0.05, 0.1, 0.15, 0.2, 0.25, 0.3, 0.35].every((far) => shows(...beside(far), () => true))) open.push(beside(0).map((v) => v.toFixed(1)).join(', '));
+        }
+      }
+    }
+  }
+  t.diagnostic(`${close} of ${spots} spots at the edge of a road have the next one close by, grass between them at ${open.length}`);
+  assert.ok(close > 1000);
+  assert.ok(open.length < 20, open.join('; ')); // small corners at junctions
 });
