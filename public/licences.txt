@@ -48,6 +48,8 @@ https://sites.research.google/gr/open-buildings/temporal
 How they were measured: https://arxiv.org/abs/2310.11622
 Contains modified Copernicus Sentinel data 2023.
 About 6 of 100 buildings have the height that stands in OpenStreetMap instead.
+Which buildings that are: Overture Maps Foundation, OpenStreetMap contributors, ODbL 1.0.
+The heights of some towers are single facts from public pages, among them the Skyscraper Center and Wikipedia. The list with all sources: scripts/heights/towers.json
 
 ==============================================================================
 
