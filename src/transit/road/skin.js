@@ -136,7 +136,8 @@ export class Skin {
   //   ends   [x of the rear, x of the front]
   //   side   seen from the front: [height, half the width], from the lower edge up to where the roof is flat
   //   nose   seen from the side: [height, how far the front lies back in its middle], tail the same for the rear
-  //   front  seen from above: [z, how far the front lies back there], from the middle to the side of the vehicle, rear the same
+  //   front  seen from above: [z, how far the front lies back there], from the middle to the side of the vehicle, rear the same. Does it begin beside the middle, that
+  //          first point is left out and the front is flat there, without an edge in its middle
   //   bend   [height, how much of the curves front and rear is left there]: cars are rounder at the bumpers than at the roof
   //   crown  how much higher the roof is in its middle
   // mat: what all of it is made of at first. lod: 0 near, 1 middle, 2 far, then lines lose points that hardly matter.

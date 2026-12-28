@@ -98,7 +98,7 @@ function bus(pen, lod) {
   if (lod < 2) route(skin, 'front', 'T801', 'KWASA', [0.14, 2.71], { high: near ? 0.2 : 0.19, dot: 0.0165, gap: 6, inks: [0xff2d1c, 0xffa126] });
   for (const s of [-1, 1]) {
     skin.lay('front', [[1.19, 1.34], [1.06, 1.34], [0.83, 0.86], [0.61, 0.57], [0.94, 0.85]].map(([a, b]) => [s * a, b]), RED);
-    if (lod < 2) for (const [a, b, r, mat] of [[1.175, 1.08, 0.042, s > 0 ? RIGHT : LEFT], [1.095, 0.965, 0.05, HEAD], [0.995, 0.845, 0.052, HEAD]]) lamp(skin, 'front', s * a, b, r, mat, { ring: null, n: near ? 8 : 6, out: near ? 0.008 : 0.02 });
+    if (lod < 2) for (const [a, b, r, mat] of [[1.175, 1.08, 0.042, s > 0 ? RIGHT : LEFT], [1.095, 0.965, 0.05, HEAD], [0.995, 0.845, 0.052, HEAD]]) lamp(skin, 'front', s * a, b, r, mat, { ring: null, n: near ? 8 : 5, out: near ? 0.008 : 0.02 });
     else lamp(skin, 'front', s * 1.09, 0.96, 0.09, HEAD, { ring: null, n: 6 });
     if (near) for (const [a, b] of [[1.14, 0.74], [1.02, 0.62]]) skin.lay('front', round(s * a, b, 0.016, 6), INK, { out: 0.008 });
   }
@@ -106,7 +106,7 @@ function bus(pen, lod) {
 
   // ---------- the rear ----------
   for (const s of [-1, 1]) {
-    const n = near ? 8 : 6, out = near ? 0.008 : 0.02;
+    const n = near ? 8 : 5, out = near ? 0.008 : 0.02;
     for (const [y, mat] of [[1.53, pale(s > 0 ? RIGHT : LEFT)], [1.31, pale(TAIL)], [1.09, METAL]]) if (lod < 2 || y === 1.31) lamp(skin, 'rear', s * 1.11, y, lod < 2 ? 0.08 : 0.1, mat, { ring: near ? SILVER : null, n, out });
     for (const [y, mat] of [[2.75, pale(STOP)], [2.58, pale(TAIL)]]) if (near || mat.kind === STOP.kind) lamp(skin, 'rear', s * 0.89, y, 0.065, mat, { ring: null, n, out: out + 0.004 });
     if (near) hatched(skin, ...(s > 0 ? [0.45, 1.11] : [-1.11, -0.45]), 0.44, 0.62, 3);

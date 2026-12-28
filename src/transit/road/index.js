@@ -2,6 +2,7 @@
 // Nothing in the game loads this file yet: the owner wants no traffic, so it costs the players nothing. Every vehicle has a file of its own.
 
 import { Pen } from '../../life/carshapes.js';
+import { b8l } from './b8l.js';
 import { brt } from './brt.js';
 import { dragon } from './dragon.js';
 import { enviro500 } from './enviro500.js';
@@ -15,7 +16,7 @@ import { scania } from './scania.js';
 import { selangor } from './selangor.js';
 import { sks } from './sks.js';
 
-export const MODELS = { higer, foton, dragon, sks, enviro500, scania, feeder, lrtfeeder, brt, gokl, selangor, innova };
+export const MODELS = { higer, foton, dragon, sks, b8l, enviro500, scania, feeder, lrtfeeder, brt, gokl, selangor, innova };
 export const MODEL_IDS = Object.keys(MODELS);
 
 // The same as in carshapes.js, for these vehicles.

@@ -15,6 +15,7 @@ export const light = (hex, glow = 0.45) => ({ hex, kind: K.trim, glow }); // lam
 export const tinted = (hex = 0x10171b, much = 0.42) => ({ hex, kind: KIND.glass, glow: much, see: true }); // glass to look through. much: how dark it is
 export const RUBBER = matt(0x15171a), METAL = { hex: 0xb4babd, kind: K.metal }, SILVER = { hex: 0x8f979c, kind: K.metal }, WELL = matt(0x101113);
 export const HEAD = { hex: 0xc9d1d6, kind: K.head }, TAIL = { hex: 0x9c1f1b, kind: K.tail }, STOP = { hex: 0x7d211c, kind: K.stop }, LEFT = { hex: 0xc07a1e, kind: K.left }, RIGHT = { hex: 0xc07a1e, kind: K.right };
+const FAR_CAP = { hex: 0x7f8689, kind: K.metal }; // the caps of the wheels from further away: darker, because of the holes in them
 export const AMBER = 0xffa126, RED_LED = 0xff2d1c, GREEN_LED = 0xb9f02a;
 
 // ---------- what stands on many of them ----------
@@ -86,7 +87,7 @@ export function arch(x, r, { up = 0.09, low = 0.2, steps = 12, wide = up } = {})
 // The caps of the wheels of buses. In front the hub stands out, at the rear it lies deep, between the two tyres.
 export const busCap = (color = 0xb4babd) => {
   const tone = { hex: color, kind: K.metal }, deep = matt(0x24272a);
-  return (out) => ({ side, band, disc, piece }) => {
+  return (out) => ({ band, disc, piece }) => {
     const n = 10, holes = (r0, r1, off) => { for (let i = 0; i < n; i++) { const t = ((i + 0.5) / n) * Math.PI * 2, w = 0.17; piece(deep, [[r0, t - w * 0.7, off], [r1, t - w, off], [r1, t + w, off], [r0, t + w * 0.7, off]]); } };
     const nuts = (r, off) => { for (let i = 0; i < 10; i++) { const t = (i / 10) * Math.PI * 2, a = 0.035; piece(deep, [[r - a, t - a / r, off], [r + a, t - a / r, off], [r + a, t + a / r, off], [r - a, t + a / r, off]]); } };
     band(tone, 0.66, 0.92, 0.6, 0.98);
@@ -106,7 +107,6 @@ export const busCap = (color = 0xb4babd) => {
       band(tone, 0.22, -0.1, 0.18, 0.5);
       disc(tone, 0.18, 0.5);
     }
-    void side;
   };
 };
 
@@ -119,7 +119,7 @@ export function wheels(pen, lod, { axles, r, tyre = 0.28, wide, half = wide + 0.
       // Further away the arches are only painted on the skin, and the wheels stand out a little.
       const out = lod ? half + [0, 0.012, 0.04][lod] : wide;
       wheel(pen, lod, x, s * (out - tyre / 2), r, tyre, s, !!steers, cap(!twin), sides);
-      if (lod === 2) { const n = 6, a = r * 0.6; pen.look(METAL, Array.from({ length: n }, (_, i) => [x + Math.cos((i / n) * Math.PI * 2) * a, r + Math.sin((i / n) * Math.PI * 2) * a, s * (half + 0.055)]), [0, 0, s]); }
+      if (lod) pen.look(FAR_CAP, Array.from({ length: 6 }, (_, i) => [x + Math.cos((i / 3) * Math.PI) * r * 0.58, r + Math.sin((i / 3) * Math.PI) * r * 0.58, s * (lod === 1 ? out + 0.004 : half + 0.055)]), [0, 0, s]);
       if (lod) continue;
       if (twin) wheel(pen, 1, x, s * (wide - tyre * 1.62), r, tyre, s, false);
       const n = 8, ra = (r + up + 0.035) / Math.cos(Math.PI / n / 2), rim = [[ra, low - r], ...Array.from({ length: n + 1 }, (_, i) => [Math.cos((i / n) * Math.PI) * ra, Math.sin((i / n) * Math.PI) * ra]), [-ra, low - r]];
