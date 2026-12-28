@@ -23,7 +23,7 @@ const pose = (more) => ({ ...restPose(), ...more });
 const close = (a, b, far, what) => assert.ok(Math.abs(a - b) <= far, `${what}: ${a.toFixed(3)} and ${b.toFixed(3)}`);
 
 test('the real cars have moving parts, the others do not', () => {
-  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia', 'viva', 'savvy', 'gen2', 'waja', 'inspira', 'kenari', 'neo', 'rusa']) assert.ok(IDS.includes(id), id);
+  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia', 'viva', 'savvy', 'gen2', 'waja', 'inspira', 'kenari', 'neo', 'rusa', 'arena']) assert.ok(IDS.includes(id), id);
   assert.ok(!canMove('hatch') && !canMove('bus') && !canMove('nothing'));
 });
 
@@ -96,7 +96,7 @@ test('bonnet and lid open, and the rod meets the bonnet', () => {
   for (const id of IDS) {
     const { joints } = shapes[id], rest = bonesOf(joints, restPose()), up = bonesOf(joints, pose({ bonnet: 1, lid: 1 }));
     const high = (bones, bone) => span(points(shapes[id], 'solid', bones, (b) => b === bone), 1)[1];
-    for (const bone of joints.lid.side ? [BONE.bonnet] : [BONE.bonnet, BONE.lid]) {
+    for (const bone of joints.lid.side || joints.bed ? [BONE.bonnet] : [BONE.bonnet, BONE.lid]) {
       // The front and the back of a van stand upright, so that its lids do not go up over the roof. Their lower edges go up instead.
       const low = (bones) => span(points(shapes[id], 'solid', bones, (b) => b === bone), 1)[0];
       assert.ok(joints.small ? low(up) > low(rest) + (bone === BONE.lid ? 1 : 0.12) : high(up, bone) > high(rest, bone) + 0.25, `${id}, part ${bone}`);
@@ -108,6 +108,13 @@ test('bonnet and lid open, and the rod meets the bonnet', () => {
       assert.ok(wide[left][0] < shut[left][0] - 0.9, `${id}: the tailgate does not swing out`);
       assert.ok(wide.every((p, i) => Math.abs(p[1] - shut[i][1]) < 1e-6), `${id}: the tailgate goes up`);
       assert.ok(Math.max(...wide.map((p) => p[0])) < joints.axles[1] - joints.radius + 0.1, `${id}: the tailgate goes into the car`);
+    }
+    if (joints.bed) {
+      // The tailgate of a pick-up folds down around its lower edge until it lies flat behind the car, and it does not touch the bumper.
+      const flat = points(shapes[id], 'solid', up, (b) => b === BONE.lid), [low, top] = span(flat, 1), end = span(points(shapes[id], 'solid', rest, (b) => b === BONE.lid), 0)[0];
+      assert.ok(top - low < 0.13 && top < 0.76, `${id}: the tailgate ends between ${low.toFixed(2)} and ${top.toFixed(2)} m`);
+      assert.ok(span(flat, 0)[0] < end - 0.25, `${id}: the tailgate does not fold back`);
+      assert.ok(low > Math.max(...points(shapes[id], 'solid', rest, (b) => b === BONE.body).filter((p) => p[0] < end - 0.02).map((p) => p[1])) - 0.01, `${id}: the tailgate goes into the bumper`);
     }
     const rod = points(shapes[id], 'solid', up, (b) => b === BONE.prop), tip = rod.reduce((a, p) => (p[1] > a[1] ? p : a));
     const gap = Math.min(...points(shapes[id], 'solid', up, (b) => b === BONE.bonnet).map((p) => Math.abs(p[1] - tip[1]) + Math.abs(p[0] - tip[0])));

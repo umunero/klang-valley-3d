@@ -92,6 +92,9 @@ export const neo2 = one('neo', 0x9c1f22, 2);
 export const rusa = one('rusa', 0xaab0b3);
 export const rusa1 = one('rusa', 0xaab0b3, 1);
 export const rusa2 = one('rusa', 0xaab0b3, 2);
+export const arena = one('arena', 0xaab0b3);
+export const arena1 = one('arena', 0xaab0b3, 1);
+export const arena2 = one('arena', 0xaab0b3, 2);
 export const axia1 = one('axia', 0xaab0b3, 1);
 export const axia2 = one('axia', 0xaab0b3, 2);
 

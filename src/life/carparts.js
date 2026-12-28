@@ -138,7 +138,7 @@ const lined = (pts) => pts.map((p, i) => [i < 2 ? 0 : 0.05, p[1]]);
 export function movingShape({ id }) {
   const spec = KNOWN[id], notes = new Notes(), parts = known(notes, spec, 0), { on, rows, body } = parts;
   const at0 = { ...parts, rim: rows.map((r) => r.at(-1)) }, ways = doorways(spec, at0), bonnet = cover(spec.opens.bonnet, at0), lid = cover(spec.opens.lid, at0);
-  const out = new Pen(), joints = { id, hatch: !!spec.opens.hatch, ...(spec.opens.small ? { small: true } : null), radius: spec.r, axles: spec.axles, track: spec.track };
+  const out = new Pen(), joints = { id, hatch: !!spec.opens.hatch, ...(spec.opens.small ? { small: true } : null), ...(spec.bed ? { bed: true } : null), radius: spec.r, axles: spec.axles, track: spec.track };
   out.bowls = spec.bowls; // so that the covers of the lamps find their reflectors, see Pen.face()
   const put = ({ mat, pts, n = null, uv = null }, bone) => out.part(bone).face(mat, pts, n, uv);
 
@@ -200,6 +200,7 @@ export function movingShape({ id }) {
       for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put(half, BONE.body); }
       continue;
     }
+    if (f.what === 'gate') { put(f, BONE.lid); continue; } // the inner side of the tailgate of a bed
     if (f.what === 'under' || f.what === 'inside' || f.what === 'back') { put(f, BONE.body); continue; }
     const i = base.indexOf(f), bone = i < 0 ? home(m) : homes[i];
     if (f.mat === GLASS && bone >= BONE.door && bone < BONE.glass) {
@@ -343,6 +344,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
   // From a piece of the outline into the opening. The outline begins at the hinge, so its way round is known.
   const inner = (edge, a, b) => { const w = cross(sub(b, a), inwards(a)), s = edge.at(-1)[0] > edge[0][0] ? 1 : -1; return w.map((v) => v * s); };
   for (const [k, bone, mat] of [[0, BONE.bonnet, FELT], [1, BONE.lid, INSIDE]]) {
+    if (k && joints.bed) continue;
     const { edge } = [bonnet, lid][k];
     homes.base.forEach((f, i) => {
       if (homes.list[i] !== bone || f.mat === GLASS || (k && f.pts.every(spec.lined))) return;
@@ -390,6 +392,23 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
   const xs = bay.map((p) => p[0]), bayAt = [Math.min(...xs), Math.max(...xs)];
   for (const s of [0, 1]) out.part(BONE.body).look(BLACK, [[bayAt[0], floor, 0], [bayAt[1], floor, 0], [bayAt[1], floor, s ? -0.42 : 0.42], [bayAt[0], floor, s ? -0.42 : 0.42]], [0, 1, 0]);
 
+  // Where they turn: a little below the hinge edge
+  const hinge = (part, way) => { const p = add(part.hinge[0], body.way(part.hinge[0]), -0.02), q = part.hinge.at(-1); return { x: way > 0 ? Math.min(p[0], q[0]) : Math.max(p[0], q[0]), y: Math.min(p[1], part.hinge[3][1]) }; };
+  joints.bonnet = { ...hinge(bonnet, 1), max: spec.opens.small ?? 0.87 };
+  joints.bay = { x: bayAt, floor, arch };
+
+  if (joints.bed) {
+    // The tailgate of a bed is as thick as its upper edge is wide. It folds down around its lower edge, just above the bumper.
+    const [x] = lid.free[0], { edge } = lid, deep = ([, y, z]) => [x, y, z];
+    for (let i = 1; i < edge.length; i++) {
+      const [a, b] = [edge[i - 1], edge[i]], to = inner(edge, a, b), pts = [a, b, deep(b), deep(a)];
+      both(BONE.lid, PAINT, pts, to.map((v) => -v), 0, lined(pts));
+      if (b[1] < lid.free[0][1]) both(BONE.body, PAINT, pts, to, 0, lined(pts));
+    }
+    joints.lid = { x: lid.hinge[0][0] + 0.02, y: lid.hinge[0][1] + 0.035, max: -1.5 };
+    return;
+  }
+
   // The boot. With a tailgate the cabin goes on to its opening, otherwise it is a tub below the lid.
   const mouth = gutter(lid.edge, PAINT, joints.hatch ? 0.035 : 0.04);
   const wallOf = (pts, mat = INSIDE) => both(BONE.body, mat, pts, unit(spread(pts)));
@@ -427,13 +446,9 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
   out.part(BONE.body).box(BLACK, bx - 0.07, bx + 0.06, y, y + 0.11, 0.14, 0.42);
   out.part(BONE.body).box(SEAT, bx - 0.03, bx + 0.02, y + 0.11, y + 0.125, 0.2, 0.36);
 
-  // Where they turn: a little below the hinge edge
-  const hinge = (part, way) => { const p = add(part.hinge[0], body.way(part.hinge[0]), -0.02), q = part.hinge.at(-1); return { x: way > 0 ? Math.min(p[0], q[0]) : Math.max(p[0], q[0]), y: Math.min(p[1], part.hinge[3][1]) }; };
-  joints.bonnet = { ...hinge(bonnet, 1), max: spec.opens.small ?? 0.87 };
   // A tailgate that opens to the side turns around its right edge, where it stands out furthest.
   const [x0, , z0] = lid.free.at(-1);
   joints.lid = spec.opens.side ? { x: x0, z: z0, side: true, max: 1.5 } : { ...hinge(lid, -1), max: joints.hatch ? 1.35 : 1.25 };
-  joints.bay = { x: bayAt, floor, arch };
 }
 
 // The height of the bonnet over a place.
