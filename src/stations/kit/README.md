@@ -4,7 +4,7 @@ Shapes for the fronts of houses and the things in front of them, all made by cod
 [job 15](../../../docs/NEXT.md#15-buildings-and-an-avatar-that-look-real).
 
 - **`shapes.js`**: walls with openings, mouldings, ledges, columns, shutters, windows, roofs of clay tiles.
-- **`things.js`**: air-con boxes, pipes, wires, awnings, lanterns, lamps, signs, plants, trees.
+- **`things.js`**: air-con boxes, pipes, wires, awnings, lanterns, lamps, signs, pots and boxes for plants, plants, trees.
 
 ## How a street is made
 
@@ -19,7 +19,7 @@ Shapes for the fronts of houses and the things in front of them, all made by cod
 
 ## What to know
 
-- **`plate(b, ring, holes, …)` is the wall.** Every hole gets sides of its own (`deep`), darker towards the back. `opening(x0, x1, y0, y1, rise)` makes a hole, with `rise` its head is round. A ring and its holes must not touch each other.
+- **`plate(b, ring, holes, …)` is the wall.** Every hole gets sides of its own (`deep`), darker towards the back; `reveal` draws such sides alone. `opening(x0, x1, y0, y1, rise)` makes a hole, with `rise` its head is round. A ring and its holes must not touch each other.
 - **Light in the corners** comes from `soft` and `strip`: a colour that is darker at one edge. It costs nothing. `niche` is a balcony or an open shop with it.
 - **A wall at another angle:** `beside(o, [x, z], [x, z], (s) => …)` gives a frame for it, seen from outside: `s.wide` long, from its left end.
 - **Shadows:** the sun draws only what turns its back to it. A single plate over a walkway throws none, so there is a second one that nobody sees at least 0.5 m above it.
@@ -27,6 +27,8 @@ Shapes for the fronts of houses and the things in front of them, all made by cod
   bright after dark). Their numbers begin at 100, because 20 to 99 belong to the landmarks. A further one goes on from there.
 - **Never two surfaces in one plane.** They flicker when somebody walks past, and a picture that stands still does not show it. Put one of them 1 cm before the other. `tests/panggong.test.js` looks for it; a new street
   should be looked at in the same way.
+- **A face is seen only from its front.** Whoever looks at its back sees through the house, mostly at an end that nobody thought of: the last tile of a roof, the end of a walkway, the underside of a ledge. Draw these sides too. The
+  test looks around with rays (`tests/rays.js`) from the pavement, the walkway and the road, and names the house where it meets a back.
 - **`night`** is the light of lamps nearby. Walls of houses take about 0.2, signs 0.6. With 0.4, as in a station, a house looks as if somebody lights it.
 - **Leaves** are painted on see-through pictures. The file needs `cut: 0.6` and `...LEAVES` among its `boards`. `card` puts one up, `tree`, `bed`, `palm` and `bamboo` are made of them. They get their light from above and have no lamp of
   their own. The same `cut` makes letters without a board behind them: their `back` is the colour of the ink with `33` at its end.

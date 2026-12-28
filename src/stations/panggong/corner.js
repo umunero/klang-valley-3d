@@ -18,13 +18,16 @@ export function far(o) {
   // The wall on Jalan Panggong: tiles with a band of windows on the first floor and shop windows below.
   const shops = [0, 1, 2, 3, 4, 5].map((i) => opening(BAY(i), BAY(i) + (i < 5 ? 3.75 : 4.6), 0.5, 3.62)), bands = [0, 1, 2, 3, 4].map((i) => opening(BAY(i), BAY(i) + 3.72, 7.25, 9.3));
   b.use(WHITE, KIND.mosaic, TILED);
-  plate(b, opening(3.0, w, -0.5, SOFFIT), [...shops, ...bands], { deep: 0.24 });
-  strip(b, BAY(5) - 0.35, w, SOFFIT, TOP, 0);
+  plate(b, opening(3.0, w + 0.08, -0.5, SOFFIT), [...shops, ...bands], { deep: 0.24 });
+  strip(b, BAY(5) - 0.35, w + 0.08, SOFFIT, TOP, 0);
   strip(b, 0, 3.1, ROWS[0], TOP, 0.42);
+  // Where the part that hangs over Jalan Sultan ends: its side, and the wall as far as the first window.
+  b.face([[3.1, ROWS[0], 0.42], [3.1, ROWS[0], 0], [3.1, TOP, 0], [3.1, TOP, 0.42]]);
+  strip(b, 3.1, BAY(0) - 0.09, SOFFIT, TOP, 0);
   for (const i of [0, 1, 2, 3, 4]) glazed(o, BAY(i), BAY(i) + 3.72, 7.25, 9.3, -0.24);
   rows(o, [0, 1, 2, 3, 4].map(BAY), true);
   // Small windows below the ceilings of the plain part.
-  for (const y of [8.6, 12.45, 16.12, 19.78]) for (const [x, wide] of [[25, 1.4], [27.1, 0.85]]) pane(o, { x0: x, x1: x + wide, y0: y, y1: y + 0.62, z: 0.05, side: 0.05, frame: 0x8f8d86, glass: 0x4d5a60, bars: [[0.5], []], deep: 0.03 });
+  for (const y of [8.6, 12.45, 16.12, 19.74]) for (const [x, wide] of [[25, 1.4], [27.1, 0.85]]) pane(o, { x0: x, x1: x + wide, y0: y, y1: y + 0.62, z: 0.05, side: 0.05, frame: 0x8f8d86, glass: 0x4d5a60, bars: [[0.5], []], deep: 0.03 });
   for (const ring of shops) shop(o, ring[0][0], ring[1][0]);
   frame(o);
   for (const x of [3.0, w]) o.wall(x, 0, x, -BACK.corner, -1, 9);
@@ -40,6 +43,9 @@ export function far(o) {
   b.face([[0, TOP, 0.42], [w, TOP, 0.42], [w, TOP, -1.4], [0, TOP, -1.4]]).face([[0, TOP, -1.4], [3.6, TOP, -1.4], [3.6, TOP, -LONG], [0, TOP, -LONG]]);
   b.use(0xd6d3cb, KIND.plaster, { night: 0.1, tint: 1 });
   b.box(-0.06, w + 0.5, TOP - 0.02, TOP + 0.34, 0.3, 0.56, 'xXYzZ').box(-0.06, 0.2, TOP - 0.02, TOP + 0.34, -LONG, 0.3, 'xXYz');
+  // What one sees of them from below.
+  b.use(0x908c85, 0, { night: 0.12 });
+  for (const [x0, x1, z0, z1] of [[-0.06, w + 0.5, 0, 0.56], [-0.06, 0.2, -LONG, 0]]) b.face([[x0, TOP - 0.02, z0], [x1, TOP - 0.02, z0], [x1, TOP - 0.02, z1], [x0, TOP - 0.02, z1]]);
 }
 
 // A band of old louvred glass: dark slats above, milky ones below, thin upright bars.
@@ -63,12 +69,12 @@ function rows(o, xs, front, wide = 3.95) {
     // The parapets, a dark gap between two of them.
     for (const [i, x] of xs.entries()) {
       const l = i ? x : x0, r = x + (xs[i + 1] ? wide : wide);
-      b.use(WHITE, KIND.mosaic, TILED).box(l, r, y, sill, 0, out, `Z${i ? '' : 'x'}${xs[i + 1] ? '' : 'X'}`);
+      b.use(WHITE, KIND.mosaic, TILED).box(l, r, y, sill, 0, out, plain ? `Z${i ? '' : 'x'}${xs[i + 1] ? '' : 'X'}` : 'xXZ');
       b.use(0x4c4a46, 0, { night: 0.15 });
-      if (xs[i + 1]) strip(b, r, xs[i + 1], y, sill, out - 0.12);
-      b.use(0x908c85, 0, { night: 0.12 }).face([[l, y, 0], [r, y, 0], [r, y, out], [l, y, out]]);
-      b.use(0xc9c6be, KIND.plaster, { night: 0.12, tint: 1 }).face([[l, sill, out], [r, sill, out], [r, sill, -0.2], [l, sill, -0.2]]);
+      if (xs[i + 1]) strip(b, r, xs[i + 1], y, sill, plain ? out : out - 0.12);
     }
+    b.use(0x908c85, 0, { night: 0.12 }).face([[x0, y, 0], [x1, y, 0], [x1, y, out], [x0, y, out]]);
+    b.use(0xc9c6be, KIND.plaster, { night: 0.12, tint: 1 }).face([[x0, sill, out], [x1, sill, out], [x1, sill, -0.2], [x0, sill, -0.2]]);
     // The windows. In front of the wall of the city there is room for a recess on Jalan Panggong only.
     const z = front ? -0.2 : 0.02, lip = ROWS[k + 1] ? 0 : 0.02;
     glazed(o, x0, x1, sill, head, z, front ? 0x7a2f3b : 0x23282a);
@@ -102,7 +108,7 @@ function shop(o, x0, x1) {
   for (const [a, c, e, f] of [[x0, x1, 0.92, 0.98], [x0, x1, 3.54, 3.62], [x0, x0 + 0.07, 0.92, 3.62], [x1 - 0.07, x1, 0.92, 3.62], [x0 + w / 2 - 0.03, x0 + w / 2 + 0.03, 0.92, 3.62]]) b.box(a, c, e, f, -0.16, -0.08, plain ? 'Z' : 'xXyYZ');
   // The box for flowers: only where no post of the frame stands.
   b.use(0x33373a, KIND.paint, { night: 0.21 }).box(x0 + 0.05, x1 - 0.1, -0.3, 0.5, 0.04, 0.5, 'xXZ');
-  b.use(0x3f3428, 0, { night: 0.12 }).face([[x0 + 0.05, 0.45, 0.5], [x1 - 0.1, 0.45, 0.5], [x1 - 0.1, 0.45, 0.04], [x0 + 0.05, 0.45, 0.04]]);
+  b.use(0x3f3428, 0, { night: 0.12 }).face([[x0 + 0.05, 0.49, 0.5], [x1 - 0.1, 0.49, 0.5], [x1 - 0.1, 0.49, 0.04], [x0 + 0.05, 0.49, 0.04]]);
 }
 
 // Pots on the shelves of such a window, and its lamps.

@@ -4,8 +4,8 @@ import { KIND } from '../../world/build.js';
 import { eaves, soft, strip, tiles } from '../kit/shapes.js';
 
 // x0, x1: from where to where. eave: { out, y }, the lower edge before the wall. ridge and rear: { back, y }, the top and the lower edge of the slope behind. wall: how high the
-// wall below it is. tile, side: colours of the tiles and of the walls between the houses.
-export function roof(b, { x0, x1, eave, ridge, rear, wall, tile, side, boards = 0x4c2a24 }) {
+// wall below it is. tile, side: colours of the tiles and of the walls between the houses. free: where the wall of the right side stands, if one sees that side from below.
+export function roof(b, { x0, x1, eave, ridge, rear, wall, tile, side, boards = 0x4c2a24, free = 0 }) {
   const y = (z) => eave.y + ((z - eave.out) * (ridge.y - eave.y)) / (ridge.back - eave.out);
   tiles(b, x0, x1, eave.out, eave.y, ridge.back, ridge.y, tile);
   tiles(b, x0, x1, rear.back, rear.y, ridge.back, ridge.y, tile);
@@ -15,10 +15,17 @@ export function roof(b, { x0, x1, eave, ridge, rear, wall, tile, side, boards = 
   strip(b, x0, x1, eave.y - 0.17, eave.y - 0.01, eave.out, 1.1, 1.1);
   b.use(0xcfc8bb, 0, { night: 0.1 }).box(x0, x1, ridge.y - 0.06, ridge.y + 0.09, ridge.back - 0.1, ridge.back + 0.1, 'YZz');
   b.use(side, KIND.plaster, { night: 0.12, tint: 0.6 });
-  for (const [x, turn] of [[x0 + 0.02, true], [x1 - 0.02, false]]) {
+  for (const [x, turn] of [[x0 + 0.02, true], [free || x1 - 0.02, false]]) {
     const gable = [[x, wall, 0], [x, rear.y - 0.05, rear.back], [x, ridge.y - 0.06, ridge.back], [x, y(0) - 0.05, 0]];
     b.face(turn ? [gable[0], gable[3], gable[2], gable[1]] : gable);
   }
+  // The ends of the eaves, and what one sees below the tiles that stand out over a free side.
+  b.use(boards, 0, { night: 0.18 });
+  for (const [x, turn] of [[x0 + 0.01, true], [x1 - 0.01, false]]) {
+    const end = [[x, eave.y - 0.17, eave.out], [x, wall - 0.02, 0], [x, y(0) - 0.005, 0], [x, eave.y - 0.005, eave.out]];
+    b.face(turn ? [...end].reverse() : end);
+  }
+  if (free) for (const [p, q] of [[[eave.y - 0.05, eave.out], [ridge.y - 0.05, ridge.back]], [[ridge.y - 0.05, ridge.back], [rear.y - 0.05, rear.back]]]) b.face([[free, ...p], [free, ...q], [x1, ...q], [x1, ...p]]);
 }
 
 // From close by: the round ends of the rows of tiles, and the rafters.

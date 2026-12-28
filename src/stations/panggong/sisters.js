@@ -53,7 +53,7 @@ export function far(o, n) {
   b.use(L.wall, KIND.plaster, { night: 0.24, tint: 0.3 });
   const c = COLUMN, s = 0.05, round = [[-LAP, s], [c, s], [c, 0], [w - c, 0], [w - c, s], [end, s], ...(last ? [[w, -1.2]] : [])];
   ledge(b, round, plain ? [[0, LEDGE + u, 0.7], [0.07, 4.5 + u], [0.17, 4.7 + u], [0.17, TOP + u], [0, TOP + u]]
-    : [[0, LEDGE + u, 0.8], [0.03, LEDGE + u, 0.7], [0.03, 4.45 + u], [0.055, 4.455 + u, 0.75], [0.055, 4.49 + u], [0.075, 4.495 + u, 0.8], [0.075, 4.6 + u], [0.12, 4.645 + u, 0.78], [0.165, 4.7 + u, 0.9], [0.17, 4.79 + u, 1.03], [0.13, 4.815 + u, 1.05], [0, 4.83 + u, 1]]);
+    : [[0, LEDGE + u, 0.8], [0.03, LEDGE + u, 0.7], [0.03, 4.45 + u], [0.055, 4.455 + u, 0.75], [0.055, 4.49 + u], [0.075, 4.495 + u, 0.8], [0.075, 4.6 + u], [0.12, 4.645 + u, 0.78], [0.165, 4.7 + u, 0.9], [0.17, 4.79 + u, 1.03], [0.13, 4.815 + u, 1.05], [0, 4.83 + u, 1]], n !== 9);
   strip(b, c, w - c, BEAM + u, LEDGE + u, 0, 1, 0.8);
   for (const [x0, x1, open] of [[-LAP, c, 'X'], [w - c, end, 'x']]) b.box(x0, x1, BEAM + u, LEDGE + u, -0.1, s, `Zy${open}`);
   soft(b, [[c, BEAM + u, -0.32], [w - c, BEAM + u, -0.32], [w - c, BEAM + u, 0], [c, BEAM + u, 0]], [0.5, 0.5, 0.8, 0.8]);
@@ -61,8 +61,8 @@ export function far(o, n) {
   for (const x of [0, w - c]) {
     const rings = n === 9 ? [] : [stepped(3.7 + u, plain ? [[0.36, 0.1]] : [[0.05, 0.03], [0.07, 0.055], [0.1, 0.085], [0.14, 0.13]]), stepped(3.3 + u, plain ? [[0.12, 0.05]] : [[0.04, 0.03], [0.04, 0.05], [0.05, 0.075]])];
     b.use(L.wall, KIND.plaster, { night: 0.27, tint: 0.45 });
-    column(b, x, x + c, c, -0.5, BEAM + u, rings);
-    b.face([[x + c, -0.5, -c], [x, -0.5, -c], [x, BEAM + u, -c], [x + c, BEAM + u, -c]]);
+    column(b, x, x + c, c, -0.5, 4.5 + u, rings);
+    b.face([[x + c, -0.5, -c], [x, -0.5, -c], [x, 4.5 + u, -c], [x + c, 4.5 + u, -c]]);
     o.wall(x, 0, x + c, 0, -1, 4);
     o.wall(x, -c, x + c, -c, -1, 4);
     o.wall(x, 0, x, -c, -1, 4);
@@ -76,11 +76,16 @@ export function far(o, n) {
   // A floor above it that nobody sees: it keeps the sun from the corner between ceiling and wall, where the shadow of the ceiling alone has a gap.
   b.use(0x2c2825).face([[0, high + 0.8, deep - 0.6], [w, high + 0.8, deep - 0.6], [w, high + 0.8, -0.35], [0, high + 0.8, -0.35]]);
   shop(o, n, L, deep, high);
-  roof(b, { ...above(w, u, last), tile: L.tile, side: L.wall });
+  roof(b, { ...above(w, u, last), tile: L.tile, side: L.wall, free: last ? w - 0.01 : 0 });
   if (n === 7) {
+    // House 6 has no covered walkway: here it ends at a wall. On the other side the ceiling of house 8 is lower: the wall between the two over it.
+    b.use(L.wall, KIND.plaster, { night: 0.21, tint: 0.5 });
+    soft(b, [[0.01, -0.5, -c], [0.01, -0.5, deep], [0.01, high, deep], [0.01, high, -c]], [0.9, 0.66, 0.45, 0.62]);
+    soft(b, [[w, high - u, deep], [w, high - u, -0.32], [w, high, -0.32], [w, high, deep]], [0.42, 0.5, 0.45, 0.36]);
+    o.wall(0, -c, 0, deep, -1, 4);
     // A dark green awning below the ledge, and the board of a shop before the left column: grey, with a red strip. What is written on them cannot be read in the photo.
     awning(b, 0.02, 4.4, 4.36, 4.78, 0.62, 0x24483f, { hem: 0.17, every: 0.55, stripe: 0x203f38, z: 0.05, plain });
-    b.use(0xb9bab6, KIND.paint, { night: 0.27 }).box(0.06, 1.36, 2.2, 4.3, 0.1, 0.16, 'xXyYZ');
+    b.use(0xb9bab6, KIND.paint, { night: 0.27 }).box(0.06, 1.36, 2.2, 4.3, 0.1, 0.16);
     b.use(0x8e2f2b, KIND.paint, { night: 0.27 });
     strip(b, 0.1, 1.32, 2.24, 2.72, 0.166);
   }

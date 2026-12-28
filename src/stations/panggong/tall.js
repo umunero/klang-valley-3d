@@ -4,7 +4,7 @@
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
 import { beside, ledge, niche, opening, pane, plate, soft, strip } from '../kit/shapes.js';
-import { across, aircon, awning, bed, lantern, pipe } from '../kit/things.js';
+import { across, aircon, awning, bamboo, bed, lantern, pipe, planter } from '../kit/things.js';
 import { BACK } from './plan.js';
 
 const LONG = 33.4; // how long these houses are, from the street to the lane behind
@@ -60,7 +60,7 @@ function brick(o) {
   const { b, wide: w, plain } = o, deep = 14;
   // The front: pale brick at both edges, grey plaster between.
   b.use(PALE, KIND.brick, { night: 0.18 });
-  for (const [x0, x1] of [[0, 0.95], [w - 0.95, w]]) b.box(x0, x1, 6.7, 22.6, -0.1, 0, 'xXZ');
+  for (const [x0, x1] of [[-0.11, 0.95], [w - 0.95, w]]) b.box(x0, x1, 6.7, 22.6, -0.1, 0, 'xXyZ'); // at the lane 1 cm past the wall of that side
   b.use(GREY, KIND.plaster, { night: 0.18, tint: 0.2 });
   strip(b, 0.95, w - 0.95, 6.7, 22.6, -0.09);
   strip(b, 0, w, 23.1, 24.42, 0, 1, 0.95);
@@ -114,7 +114,7 @@ function brick(o) {
   niche(b, 0.42, w - 0.42, -0.5, 4.75, -2.7, 0, 0.8, false);
   o.wall(0, -0.7, w, -0.7, -1, 4);
   b.use(0xe6e4df, KIND.plaster, { night: 0.27, tint: 0.4 });
-  for (const x of [0, w - 0.42]) b.box(x, x + 0.42, -0.5, 4.75, -0.6, 0.02, 'xXZ');
+  for (const [x0, x1] of [[-0.06, 0.42], [w - 0.42, w]]) b.box(x0, x1, -0.5, 4.75, -0.6, 0.02, 'xXZ');
   b.use(0xfff0d2, 0, { glow: 0.6 });
   for (const x of [1.4, 3, 4.6]) b.box(x - 0.5, x + 0.5, 4.6, 4.66, -1.5, -1.38);
   // Blinds of pale cloth hang from the edge of that roof.
@@ -142,7 +142,7 @@ function north(o, deep) {
     const at = (from, to) => [long - to, long - from]; // metres from the street
     for (const [y0, y1] of floors) {
       b.use(PALE, KIND.brick, { night: 0.18 });
-      strip(b, ...at(0, 1.1), y0, y1, 0.05);
+      b.box(...at(0, 1.1), y0, y1, 0, 0.05, 'xyZ');
       b.use(GREY, KIND.plaster, { night: 0.18, tint: 0.35 });
       strip(b, ...at(1.1, 3.25), y0, y1, 0);
       strip(b, ...at(8.4, long), y0, y1, 0);
@@ -303,7 +303,7 @@ function balconies(o) {
   }
   // The underside, and the dark open space of the shops below it.
   b.use(0x8b8a86, KIND.concrete, { night: 0.21 });
-  soft(b, [[0, low, -0.1], [w, low, -0.1], [w, low, z], [0, low, z]], [0.45, 0.45, 0.85, 0.85]);
+  soft(b, [[0, low, -0.1], [w, low, -0.1], [w, low, z + 0.06], [0, low, z + 0.06]], [0.45, 0.45, 0.85, 0.85]);
   flank(o, false, LONG, (s, long) => { b.use(0xa9a7a2, KIND.concrete, { night: 0.05 }); strip(b, 0, long, 8.6, 20.32, 0, 0.9, 1); });
   flank(o, true, 0.2, (s, long) => { b.use(RAW, KIND.concrete, { night: 0.05 }); strip(b, 0, long, 20, 20.32, 0); });
   top(o, hi, z, RAW);
@@ -349,8 +349,8 @@ function balconiesNear(o) {
   // Two large lanterns on the first balcony, small ones at the basket shop.
   for (const x of [1.75, 3.0]) lantern(o, x, 9.55, HANG5 + 0.02, 0.36);
   for (let i = 0; i < 5; i++) lantern(o, 6.1 + i * 0.62, 2.45, -0.4 + (i % 2) * 0.3, 0.17);
-  bed(o, 'bamboo', 5.9, 7.6, 0.1, 0.2, 1.5, 1.1, { seed: 3 });
-  bed(o, 'grass', 7.6, 10.4, 0.15, 0.2, 0.6, 0.9, { seed: 8 });
+  for (const [x, high] of [[6.25, 1.75], [7.05, 1.5]]) bamboo(o, x, 0.22, high, x);
+  planter(o, 'grass', 7.7, 10.3, 0.22, 0.45, 0.8, { seed: 8 });
   b.use(0x5b5955, 0, { night: 0.12 });
   pipe(b, [[w - 0.95, 18, HANG5 - 0.1], [w - 0.95, 7.3, HANG5 - 0.1], [w - 0.95, 7.0, 0.0], [w - 0.95, 0.1, -0.02]], 0.05, 6);
 }

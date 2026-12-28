@@ -300,7 +300,7 @@ export function card(o, name, x, y, z, wide, high, turn = 0, lean = 0) {
 function pot(b, x, z, r, high, color) {
   b.use(color, 0, { night: 0.18 });
   b.tube([x, -0.12, z], [x, high, z], r * 0.72, r, 9, false);
-  b.use(0x3b2f26).face(Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2; return [x + Math.cos(a) * r * 0.94, high - 0.04, z - Math.sin(a) * r * 0.94]; }));
+  b.use(0x3b2f26).face(Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2; return [x + Math.cos(a) * r, high - 0.002, z - Math.sin(a) * r]; })); // up to the rim, or one looks through its other side
 }
 
 // A palm in a pot. high: metres of its leaves.
@@ -344,6 +344,13 @@ export function bed(o, name, x0, x1, z, deep, high, wide, { foot = () => 0, seed
     const x = x0 + ((x1 - x0) * (i + 0.5)) / n;
     card(o, name, x, foot(x) - 0.03, z + chance(-0.5, 0.5) * deep, wide, high * chance(0.8, 1.1), chance(-0.5, 0.5) + (i % 2 ? 0.45 : -0.45), chance(-0.1, 0.15));
   }
+}
+
+// A long box with earth on the pavement, `high` metres, and a bed in it that is `tall`, see there.
+export function planter(o, name, x0, x1, z, tall, wide, { deep = 0.32, high = 0.34, color = 0x55504a, seed = 1 } = {}) {
+  o.b.use(color, 0, { night: 0.18 }).box(x0, x1, -0.15, high, z - deep / 2, z + deep / 2, 'xXZ');
+  o.b.use(0x3b2f26).box(x0, x1, high - 0.02, high - 0.01, z - deep / 2, z + deep / 2, 'Y');
+  bed(o, name, x0 + wide * 0.2, x1 - wide * 0.2, z, deep * 0.3, tall, wide, { foot: () => high - 0.02, seed });
 }
 
 // A round post with a foot, such as a street lamp or a pole of a sign.

@@ -127,7 +127,8 @@ While it was built, more points of the photos were laid on the ground and on the
 - The windows of house 3: signs hide them. White shutters are a guess, as in the drawing.
 - The side of house 1 to the lane, and its back: built like its front.
 - The name over the shop of house 2, the Chinese letters on house 4, the words on the yellow board of house 5 and on the green awning of house 7: not readable. The boards are there, without words.
-- How deep the covered walkway is (2.6 m), its floor, and what the ground floors of the houses 3 to 8 look like inside.
+- How deep the covered walkway is (2.6 m), its floor, and what the ground floors of the houses 3 to 8 look like inside. That it ends at a wall at house 6 is a guess, and so is the wall at the south end of the walkway of house 10.
+- The pots, troughs and boxes of the plants before the houses 5 and 6: cars hide them in the photos.
 - Which windows have light at night.
 - **Which shops are there today.** The newest photo is from October 2021. A photo of today would settle that and most of this list.
 

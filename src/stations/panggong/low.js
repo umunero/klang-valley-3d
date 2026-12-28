@@ -3,7 +3,7 @@
 import { KIND } from '../../world/build.js';
 import { board } from '../parts.js';
 import { ledge, niche, opening, plate, soft, strip } from '../kit/shapes.js';
-import { across, aircon, awning, bed, pipe } from '../kit/things.js';
+import { across, aircon, awning, palm, pipe } from '../kit/things.js';
 import { edge, roof } from './roof.js';
 
 const WHITE = 0xf0eee9;
@@ -41,8 +41,7 @@ export function near(o, n) {
   // The gutter with its pipe at the right corner, pots along the pavement.
   b.use(0x9aa0a2, 0, { night: 0.12 });
   pipe(b, [[w - 0.1, 8.75, 0.55], [w - 0.1, 8.45, 0.35], [w - 0.1, 8.2, 0.09], [w - 0.1, 0.1, 0.09]], 0.045, 7);
-  bed(o, 'palm', 0.25, 1.35, 0.2, 0.2, 1.15, 0.8, { seed: 6 });
-  bed(o, 'palm', 4.1, 5.8, 0.25, 0.3, 1.3, 0.9, { seed: 4 });
+  for (const [x, z, high, color] of [[0.42, 0.24, 1.1, 0x8a5a42], [1.12, 0.2, 0.8, 0x6d6a63], [4.3, 0.2, 0.95, 0x8a5a42], [4.95, 0.28, 1.25, 0x6d6a63], [5.6, 0.22, 0.9, 0x9a6a4c]]) palm(o, x, z, high, x * 3, color);
   // In the shop: the fields of the door, rolls of paper and pots with brushes on the shelves, one warm lamp.
   b.use(0x52301e, 0, { night: 0.55, lit: 0.06 });
   for (const [x0, x1] of [[2.82, 3.3], [3.42, 3.9]]) for (const [y0, y1] of [[0, 1.0], [1.15, 2.4]]) b.box(x0, x1, y0, y1, -1.6, -1.585, 'Z');
@@ -103,7 +102,7 @@ function art(o, R) {
     strip(b, x, x + 1.15, 7.88, 8.5, 0.045, 1, 0.9);
     if (!plain) b.use(0xd9d5cb, 0, { night: 0.18 }).box(x + 0.255, x + 0.285, 5.42, 7.6, -0.1, -0.08, 'xXZ').box(x + 0.855, x + 0.885, 5.42, 7.6, -0.1, -0.08, 'xXZ');
   }
-  for (const x of [0, w - 0.3]) b.use(WHITE, KIND.plaster, { night: 0.21, tint: 0.4 }).box(x, x + 0.3, 3.9, 8.8, 0, 0.06, 'xXZ');
+  for (const x of [0, w - 0.3]) b.use(WHITE, KIND.plaster, { night: 0.21, tint: 0.4 }).box(x, x + 0.3, 3.9, 8.8, -0.1, 0.06, 'xXZ'); // back to the pillar of house 5
   // The shop is open and dark inside: a shutter at the left, a pale pillar, a door of brown wood farther back, shelves for paper and brushes.
   b.use(0x3d3127, 0, { night: 0.6, lit: 0.1 });
   niche(b, 0.4, w - 0.4, -0.4, 3.9, -2.6, 0, 0.7, false);

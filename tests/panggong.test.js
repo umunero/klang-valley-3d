@@ -19,6 +19,7 @@ import { Signs } from '../src/transit/signs.js';
 import { Build } from '../src/world/build.js';
 import { Solids } from '../src/world/solids.js';
 import { decode } from '../src/world/tile.js';
+import { raysOf } from './rays.js';
 
 const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url)), grid = JSON.parse(data('ground.json')), packs = new Set(grid.files);
 const heights = zlib.gunzipSync(data('ground.bin')), terrain = new Terrain(grid, unpackHeights(new Int16Array(heights.buffer, heights.byteOffset, heights.length / 2), grid.cols));
@@ -129,7 +130,8 @@ function faces(plain) {
   };
   for (const make of ['far', 'near']) {
     const b = new Build(), at = (i) => [b.pos[i * 3] - ox, b.pos[i * 3 + 1], b.pos[i * 3 + 2] - oz];
-    const signs = { add: (corners, { name }) => { const [p, q, r, s] = corners.map(([x, y, z]) => [x - ox, y, z - oz]); for (const three of [[p, q, r], [p, r, s]]) add(three, null, -1, [0, 0, 0], name); } };
+    // A picture without a name is a part of one: only the leaves of the hedge are such parts.
+    const signs = { add: (corners, { name = 'hedge' }) => { const [p, q, r, s] = corners.map(([x, y, z]) => [x - ox, y, z - oz]); for (const three of [[p, q, r], [p, r, s]]) add(three, null, -1, [0, 0, 0], name); } };
     for (const _ of panggong[make]({ b, g: b, signs, plain, part, ground, move: (...p) => p, wall() {} }));
     for (let i = 0; i < b.idx.length; i += 3) {
       const [k, m, n] = b.idx.slice(i, i + 3), paint = b.paint.slice(k * 4, k * 4 + 4);
@@ -175,4 +177,34 @@ test('nothing cuts through a sign or through the front of an air conditioner', (
   for (const t of boards) for (const w of all) if (!w.board && near(t, w) && (cuts(t, w) || cuts(w, t))) found.add(`${t.board} at ${(t.pts[0][0] + panggong.x).toFixed(0)}, ${(t.pts[0][2] + panggong.z).toFixed(0)}`);
   found.delete('clothes at -1603, 1747'); // their rail
   assert.deepEqual([...found], []);
+});
+
+test('nobody looks into a wall through its back', () => {
+  // Looks around from the pavements, the covered walkway and the road. What one meets first has to be the front of something: backs are not drawn, there one sees through the house.
+  const row = (from, to, step, out, front = ROW) => Array.from({ length: Math.floor((to - from) / step) + 1 }, (_, i) => before(front, from + i * step, out)), STEP = Math.PI / 60;
+  const eyes = [...row(1, 33, 4, 1.95, FRONTS[1]), ...row(1, 33, 4, 9, FRONTS[1]), ...row(1, 53, 2.6, 1), ...row(0, 54, 4.5, 8), ...row(38, 53, 2.5, -1.4), ...row(1, 17, 4, 1.3, FRONTS[10]), ...row(1, 17, 4, 7, FRONTS[10]), ...row(2, 16, 3.5, -1.4, FRONTS[10])];
+  const long = Object.fromEntries(Object.entries(FRONTS).map(([n, [a, b]]) => [n, Math.hypot(b[0] - a[0], b[1] - a[1])])), body = (n) => (n === '1' ? BACK.corner : n === '10' ? BACK.gable : BACK.row);
+  for (const plain of [false, true]) {
+    const meets = raysOf(faces(plain).filter((t) => !t.board)), found = new Set();
+    // The back that one sees first in this direction, if there is one: [how far, in which house, how far along it].
+    const hole = (eye, dir) => {
+      const [first] = meets(eye, dir);
+      if (!first || first[2]) return null;
+      const p = eye.map((v, k) => v + dir[k] * first[0]), [x, z] = [p[0] + panggong.x, p[2] + panggong.z], n = Object.keys(FRONTS).find((k) => { const { back, along } = against(FRONTS[k], x, z); return along > -0.3 && along < long[k] + 0.3 && back < body(k); });
+      if (!n || p[1] < terrain.at(x, z)) return null; // behind the fronts stand the houses that the city draws
+      if (meets(p.map((v, k) => v - first[1].n[k] * 0.12), first[1].n).some(([far, , front]) => front && far < 0.1205)) return null; // the back of something thin, such as a cloth
+      return [first[0], n, `house ${n}, ${against(FRONTS[n], x, z).along.toFixed(0)} m along, ${(p[1] - terrain.at(x, z)).toFixed(0)} m high`];
+    };
+    for (const [x, z] of eyes) {
+      const eye = [x - panggong.x, terrain.at(x, z) + 1.7, z - panggong.z];
+      for (let up = -0.3; up < 1.2; up += STEP) for (let turn = 0.01; turn < Math.PI * 2; turn += STEP) {
+        const c = Math.cos(up), s = Math.sin(up), dir = [Math.cos(turn) * c, s, Math.sin(turn) * c], one = hole(eye, dir);
+        if (!one) continue;
+        // Only a hole that is as wide as a hand in all directions counts.
+        const by = 0.09 / one[0], side = [-Math.sin(turn), 0, Math.cos(turn)], top = [-Math.cos(turn) * s, c, -Math.sin(turn) * s];
+        if ([[by, 0], [-by, 0], [0, by], [0, -by]].every(([a, b]) => hole(eye, dir.map((v, k) => v + side[k] * a + top[k] * b)))) found.add(one[2]);
+      }
+    }
+    assert.deepEqual([...found], []);
+  }
 });

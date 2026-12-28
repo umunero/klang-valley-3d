@@ -1,7 +1,7 @@
 // House 10 of Jalan Panggong, at the corner of the lane to Kwai Chai Hong: cream, with green ledges, a gable to the street, and a stair tower on the side of the lane.
 
 import { KIND } from '../../world/build.js';
-import { arc, beside, ledge, moulding, opening, pane, plate, soft, strip } from '../kit/shapes.js';
+import { arc, beside, ledge, moulding, opening, pane, plate, reveal, soft, strip } from '../kit/shapes.js';
 import { aircon, awning, pipe, wire } from '../kit/things.js';
 import { BACK } from './plan.js';
 
@@ -21,7 +21,7 @@ export function far(o) {
   const heads = GROUPS.map((x) => opening(x, x + 1.05, 4.35, 7.4, 0.525, n)), upper = GROUPS.map((x) => opening(x, x + 1.05, 10.05, 12.2)), half = opening(7.85, 9.25, 14.3, 15.5, 0.7, n);
   // The front with its gable.
   b.use(CREAM, KIND.plaster, { night: 0.18, tint: 0.3 });
-  plate(b, [[-0.2, 3.55], [w, 3.55], [w, EAVE], RIDGE, [-0.2, EAVE - 0.1]], [...heads, ...upper, oval, half], { deep: 0.16 });
+  plate(b, [[-0.2, 3.55], [w + 0.05, 3.55], [w + 0.05, EAVE], RIDGE, [-0.2, EAVE - 0.1]], [...heads, ...upper, oval, half], { deep: 0.16 });
   // Its windows: dark panes, pale bars, green heads over those of the first floor, green hoods and blocks at those of the second.
   for (const [i, x] of GROUPS.entries()) {
     b.use(DARK, KIND.room, { night: 0.15, tint: i === 2 || i === 3 ? 0.6 : 0 });
@@ -62,7 +62,7 @@ export function far(o) {
   b.use(0xf6f4ee, 0, { night: 0.12 });
   moulding(b, edge, [[-0.2, 0, 0.7], [-0.2, 0.1, 0.9], [0.1, 0.12, 1]]);
   b.use(GREEN, 0, { night: 0.12 });
-  moulding(b, edge, [[0.1, 0.16], [0.17, 0.16], [0.17, -0.35]]);
+  moulding(b, edge, [[0.1, 0.12, 0.6], [0.1, 0.16], [0.17, 0.16], [0.17, -0.35]]);
   roofs(o);
   arcade(o);
   side(o);
@@ -74,10 +74,16 @@ function roofs(o) {
   const { b, wide: w } = o, [x, y] = RIDGE, z = -LONG, low = EAVE - 0.14, l = [-OUT - 0.3, -0.02], end = LONG * SKEW, south = LONG * SOUTH, back = x + (end + south) / 2;
   const slope = (points) => { const up = Math.hypot(points[2][0] - points[1][0], points[2][1] - points[1][1]); b.face(points, null, [[0, 0], [LONG, 0], [LONG, up], [0, up]]); };
   b.use(0x4f3630, KIND.clay, { night: 0.1 });
-  slope([[l[0] + end, low, z], [l[0], low, l[1]], [x, y - 0.05, l[1]], [back, y - 0.05, z]]);
+  // The slope to the lane in three pieces, for the stair tower stands in it. d0, d1: metres from the street, from: how far up the slope a piece begins, 0 to 1.
+  const at = (d, k) => { const p = l[0] + d * SKEW, q = x + ((back - x) * d) / LONG; return [p + (q - p) * k, low + (y - 0.05 - low) * k, -d]; }, up = Math.hypot(x - l[0], y - low);
+  for (const [d0, d1, from] of [[0.02, TOWER.front + 0.02, 0], [TOWER.front, TOWER.back, 0.74], [TOWER.back - 0.02, LONG, 0]]) b.face([at(d1, from), at(d0, from), at(d0, 1), at(d1, 1)], null, [[LONG - d1, from * up], [LONG - d0, from * up], [LONG - d0, up], [LONG - d1, up]]);
   slope([[w + 0.35, low, l[1]], [w + 0.35 + south, low, z], [back, y - 0.05, z], [x, y - 0.05, l[1]]]);
   b.use(LANE, KIND.plaster, { night: 0.1, tint: 0.4 }).face([[w + south, 11, z], [end, 11, z], [end, low, z], [back, y - 0.05, z], [w + south, low, z]]);
-  beside(o, [w + 0.05, 0], [w + 0.05 + south, z], (s) => { b.use(LANE, KIND.plaster, { night: 0.15, tint: 0.4 }); strip(b, 0, s.wide, -0.6, low + 0.1, 0, 0.85, 1); });
+  beside(o, [w + 0.05, 0], [w + 0.05 + south, z], (s) => {
+    b.use(LANE, KIND.plaster, { night: 0.15, tint: 0.4 });
+    strip(b, 0, s.wide, -0.6, low + 0.1, 0, 0.85, 1);
+    b.use(0xf3ede1, 0, { night: 0.18 }).box(0.03, s.wide, EAVE - 0.33, EAVE - 0.13, 0, 0.32, 'xXyZ'); // the pale slab below the tiles, as at the lane
+  });
 }
 
 // The ground floor: square columns, a covered walkway behind them, four shops with round heads, a green awning.
@@ -88,6 +94,9 @@ function arcade(o) {
   plate(b, opening(0, w, -0.5, 3.6), doors, { z: deep, deep: 0.18, light: 0.8 });
   b.use(0x2b2621, 0, { night: 0.3, lit: 0.04 });
   strip(b, 1.2, w - 1, -0.5, 2.8, deep - 0.18, 1, 0.6);
+  b.use(0xddd4c0, KIND.plaster, { night: 0.27, tint: 0.5 });
+  soft(b, [[w, -0.5, deep], [w, -0.5, -0.9], [w, 3.6, -0.9], [w, 3.6, deep]], [0.7, 0.85, 0.6, 0.45]); // the south end of the walkway
+  o.wall(w, deep, w, -0.9, -1, 4);
   b.use(0xcfc6b3, 0, { night: 0.24 });
   soft(b, [[0, 3.55, deep], [w, 3.55, deep], [w, 3.55, 0], [0, 3.55, 0]], [0.4, 0.4, 0.75, 0.75]);
   b.use(CREAM, KIND.plaster, { night: 0.27, tint: 0.7 });
@@ -110,6 +119,7 @@ function side(o) {
     const vents = VENTS.flatMap((y) => [[0.45, 1.15], [1.85, 2.55]].map(([p, q]) => opening(...at(p, q), y, y + 0.6))), gate = opening(...at(0.62, 1.98), -0.5, 2.62, 0.68, plain ? 5 : 12);
     b.use(LANE, KIND.plaster, { night: 0.21, tint: 0.35 });
     plate(b, opening(...at(0, front), -0.5, EAVE - 0.2), [gate, ...vents], { deep: 0.13 });
+    reveal(b, gate, -0.13, -0.42, 0.62, 0.4); // the wall of the walkway behind it stands 0.4 m farther in
     strip(b, ...at(back, LONG), -0.8, EAVE - 0.1, 0, 0.85, 1);
     b.use(CREAM, KIND.plaster, { night: 0.21, tint: 0.35 });
     plate(b, opening(...at(front, back), -0.6, top), [...BLOCKS.map(([p, q]) => opening(...at(3.3, 4.4), p, q)), opening(...at(3.2, 4.0), 4.5, 5.95)], { deep: 0.12 });
@@ -131,7 +141,7 @@ function side(o) {
     b.use(0xf3ede1, 0, { night: 0.18 });
     for (const y of VENTS) b.box(...at(0.3, 2.68), y + 0.62, y + 0.68, 0, 0.14, 'xXyYZ');
     // The pale slab below the tiles.
-    b.box(...at(-0.12, front), EAVE - 0.33, EAVE - 0.13, 0, 0.36, 'xXyZ');
+    for (const [d0, d1] of [[-0.12, front], [back, LONG]]) b.box(...at(d0, d1), EAVE - 0.33, EAVE - 0.13, 0, 0.36, 'xXyZ');
     for (const [x, y] of [[0.3, 5.0], [0.3, 4.32]]) aircon(s, at(x, x + 0.82)[0], y - 0.55, { z: 0.05, w: 0.82 });
     // The way into the walkway of the house: from inside one sees the same wall.
     s.wall(...at(1.98, LONG).flatMap((x) => [x, 0]), -1, 4);

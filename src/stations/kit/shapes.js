@@ -54,14 +54,15 @@ export function plate(b, ring, holes = [], { z = 0, deep = 0, light = 1, from = 
     const [p, q, r] = [all[cut[i]], all[cut[i + 1]], all[cut[i + 2]]], ccw = (q[0] - p[0]) * (r[1] - p[1]) - (q[1] - p[1]) * (r[0] - p[0]) > 0;
     soft(b, (ccw ? [p, q, r] : [p, r, q]).map(([x, y]) => [x, y, z]), [light, light, light], out);
   }
-  if (deep) {
-    for (const h of holes) {
-      h.forEach((p, i) => {
-        const q = h[(i + 1) % h.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
-        if (l > 0.001) soft(b, [[...p, z - deep], [...p, z], [...q, z], [...q, z - deep]], [to, from, from, to], null, [[0, deep], [0, 0], [l, 0], [l, deep]]);
-      });
-    }
-  }
+  if (deep) for (const h of holes) reveal(b, h, z, z - deep, from, to);
+}
+
+// The sides of an opening in a thick wall, from the depth z0 back to z1. l0, l1: how much light they get there.
+export function reveal(b, hole, z0, z1, l0 = 0.95, l1 = 0.62) {
+  hole.forEach((p, i) => {
+    const q = hole[(i + 1) % hole.length], l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    if (l > 0.001) soft(b, [[...p, z1], [...p, z0], [...q, z0], [...q, z1]], [l1, l0, l0, l1], null, [[0, z0 - z1], [0, 0], [l, 0], [l, z0 - z1]]);
+  });
 }
 
 // An open space in a front, such as a balcony or a shop, seen from the street: its back at z0, its sides, what is over it and its floor, up to z1. The light gets
@@ -199,6 +200,7 @@ export function pane(o, { x0, x1, y0, y1, z = -0.08, side = 0.06, frame, glass =
   const { b, plain } = o, a0 = x0 + side, a1 = x1 - side, l = y0 + side, h = y1 - side;
   b.use(frame, 0, { night: 0.18 });
   if (side) plate(b, opening(x0, x1, y0, y1), [opening(a0, a1, l, h)], { z, deep: plain ? 0 : deep });
+  if (side && z > 0.02 && !plain) b.box(x0, x1, y0, y1, 0, z, 'xXyY'); // a frame that stands out from the wall
   for (const f of bars[0]) strip(b, a0 + (a1 - a0) * f - bar / 2, a0 + (a1 - a0) * f + bar / 2, l, h, z - 0.012);
   for (const f of bars[1]) strip(b, a0, a1, l + (h - l) * f - bar / 2, l + (h - l) * f + bar / 2, z - 0.01);
   b.use(glass, KIND.room, { night: light, tint: room }); // it mirrors less of the blue sky than KIND.glass
