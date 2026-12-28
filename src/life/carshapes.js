@@ -1785,8 +1785,8 @@ export function known(pen, spec, lod) {
 
 // ---------- the Perodua Kancil ----------
 
-// The first Kancil, built from 1994 to 1997. Width, height, wheelbase and tyres are those of Perodua, the length is that of the first Kancil, all other
-// places were measured on photos of real cars, see docs/handover/kancil.md.
+// The first Kancil, built from 1994 to 1997. Width, height, wheelbase and tyres are those of Perodua. Of the lengths that are published this one fits the
+// photos best. All other places were measured on photos of real cars, see docs/handover/kancil.md.
 // How much narrower the car is at its windows: they stand behind a shoulder as wide as three fingers. The pillar behind the rear door has none.
 const kancilShoulder = (x, y) => {
   const edge = at([[-1.143, 0.914], [-0.252, 0.8955], [0.689, 0.884]], x), gap = at([[0.914, -1.143], [1.094, -1.09], [1.236, -1.0505], [1.312, -1.022]], y);

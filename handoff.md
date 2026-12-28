@@ -1,3 +1,95 @@
+# Handoff: the first Kancil, tuned
+
+Written on 28 December 2026, because the owner wants to stop here. Branch `claude/relaxed-hypatia-vcyizv`. **No pull request is open for it**, and nothing of it is in `main` or online.
+The other parts of this page, about the picture quality and about the walkway at Pasar Seni, are from other sessions.
+
+The job: "Tune the Kancil", the owner said, and sent six links with pictures of real ones. No GitHub issue belongs to it.
+
+## Done on this branch
+
+- **Outside:** the Kancil of 1994 to 1997 was measured anew on seven photos: bumpers, square lamps, the shoulder below the windows, bonnet, slats, folds, the painted post between the
+  doors, handles, locks and wheel nuts.
+- **Inside:** a light dashboard with a tray and a hood over the dials, front seats in one piece up to the head, doors with cloth and a crank, bare metal around the windows.
+- **Under the bonnet:** an engine with three cylinders.
+- **For all cars:** new words for their tables, such as `own` (an inside of its own) and `cylinders`. No other car uses them yet, and the shapes of all others are the same as before.
+- Tests for all this in `tests/kancil.test.js` and `tests/movingcar.test.js`.
+
+Where everything is, all places in metres, and what is guessed: [docs/handover/kancil.md](docs/handover/kancil.md). Travellers see nothing of it: cars are switched off in the city (`cars` is
+0 in `src/core/settings.js`).
+
+## Half done
+
+Nothing. An earlier wish of the same day, all models of Perodua and Proton, was stopped by the owner before anything was begun here. What is missing there stands in `handoff.md` on the branch
+`claude/project-thread-wbuuio`.
+
+## Checked
+
+- With `main` (57ce87f) in it: all 2,526 tests in all 181 test files pass, and `npm run build` works. After that came only notes and two lines of a comment.
+- All 90 shapes of the cars, number by number, against those in `main`: only the four of the Kancil are different.
+- Pictures: beside the photos and from the same places, by day and by night, near, from the middle distance and from far away, also on "medium" and "lowest", with doors, bonnet and boot open.
+- The garage as one file (`npm run build:garage`), on a wide screen and with 390 × 780 points: no errors.
+- Merging with the two branches that change the same files, in a copy: see "Next step".
+
+## Not checked
+
+- **A real phone, or any device with a graphics chip.** All pictures were drawn by the processor. How smooth it runs was not measured.
+- Cars driving in the streets of the city, Safari and Firefox.
+- Nobody but the session that built it has reviewed it.
+
+## Open
+
+- **Guessed:** where battery, air filter, bottles and brake pump stand. Steering wheel, radio, heater, glove box and pedals are those of the Daihatsu from which the Kancil was made.
+- **The length is not certain.** 3.345 m was taken, because it fits the photos best. Other pages say 3.365 m and 3.395 m, see [Sizes](docs/handover/kancil.md#sizes).
+- The real Kenari and Axia have three cylinders too, but still show four plugs. `cylinders: 3` in `opens` of their tables in `src/life/carshapes.js` would change that.
+- Little room is left: with moving parts the Kancil has 9,853 triangles, and 10,000 are allowed.
+
+## Sources
+
+All photos were only looked at. None of them is in the repository.
+
+| Source | Works? |
+| --- | --- |
+| Wikimedia Commons, `Category:Perodua_Kancil_(1994)` | Yes, but slowly. All eight photos came, and one of the inside of a Daihatsu Mira. It often answers 429 with a time to wait, mostly 10 seconds, and waiting that long was enough. Its search gave the same answer. No contact details were sent |
+| [Curbside Classic](https://www.curbsideclassic.com/curbside-classics-asian/curbside-classic-1992-daihatsu-mira-l200-gran-limited-not-exactly-gran-but-not-that-limited-either/), a Mira of 1992 | Yes, after the owner had allowed it in the network of the session. The best source for the inside |
+| [Getoutlines](https://getoutlines.com/blueprints/4059), a drawing of the Nippa of 2001 | Yes, but that is a later car. Only looked at, nothing was measured on it |
+| paultan.org, a gallery of the Kancil | No. It refuses automatic visitors (403), and that was respected |
+| YouTube, two videos of a Kancil | No, the network of the cloud does not allow it |
+| Sketchfab, a model of a Kancil | No, the same. Its licence is still unchecked, and nothing was taken from it |
+| Carfolio, Parkers, Wikipedia, the list of Perodua of 2009 | Sizes and engine, through web searches. The pages themselves were not opened |
+
+## Questions for the owner
+
+1. May this branch go into `main` as a pull request? Travellers will see no difference.
+2. Does the Kancil look right to you? If something is wrong: what, and best with a photo.
+3. Photos, if you have any, of a Kancil with square lamps: the dashboard, a door from inside, the open bonnet. They would settle nearly all that is guessed.
+4. Shall the Kenari and the Axia get three cylinders as well?
+
+## Next step
+
+The owner decides about a pull request. Before it is opened:
+
+1. Merge `origin/main` into this branch. Two others change the same files, and both were tried in a copy on 28 December 2026:
+   - [Pull request 117](https://github.com/umunero/klang-valley-3d/pull/117) (trains and buses, still open then): only this page collides, because both sessions put theirs on top. Keep both.
+     All 646 tests about cars and buses pass, and the build works.
+   - The branch `claude/project-thread-wbuuio` (today's Proton Saga): this page, `docs/STATUS.md` and two places in `src/life/carshapes.js` collide. In the notes and in the comment above
+     `panelsOf()` keep what both say. In `panelsOf()` itself both changes belong together:
+
+     ```js
+         return lod < 2 || spec.plain === false ? spec.skin(parts, r, c) : PAINT;
+       }, (r, c) => c === 2 && raised(r - 1) && raised(r) && 'ridge');
+     ```
+
+     With that the tests of the Kancil, the new Saga and the moving parts pass, and the build works.
+2. Run `npm test` and `npm run build`.
+3. Look at the Kancil once more: `npm run dev`, then `/dev/garage.html`, by day, at night and with everything open.
+
+If photos come first: dashboard and seats are made by `kancilCabin()` and `tallSeat()`, the doors by `kancilDoor()`, all in `src/life/carshapes.js`, and the engine by `engineOf()` in
+`src/life/carparts.js`.
+
+---
+
+_From here on: the pages of two other sessions, as they were. Their pull requests 115 and 114 were merged on 28 December 2026._
+
 # Handoff: the page learns the picture quality, and what is left of the issues
 
 Written on 28 December 2026, because the owner wants to stop here. [Pull request 115](https://github.com/umunero/klang-valley-3d/pull/115) brings it into `main` on the same day, at the word of the owner, and so it goes online.

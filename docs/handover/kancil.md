@@ -54,10 +54,13 @@ await test.look({ from: [-7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 
 ## Sizes
 
-- **Length: 3.345 m.** So long are [the Nippa of 1997](https://parkers.co.uk/perodua/nippa/hatchback-1997/trim-ex/specs), the Kancil as it was sold in Britain, and [a 660 EX of
-  1999](https://www.carlist.my/used-cars/1999-perodua-kancil-0-7-660-ex-manual/19259865). The list of Perodua of 2009 says 3.365 m, but for a later Kancil with other bumpers.
-- Width 1.405 m, height 1.415 m, 2.280 m between the axles, tyres 155/70 R12: from that list of 2009 (`allcarcentral.com/Perodua-pdf/Perodua_Kancil_2009.pdf`). Other pages say
-  1.395 m wide, tyres 145/70 R12.
+- **Length: 3.345 m, but the pages do not agree.** 3.345 m stand at [Carfolio](https://www.carfolio.com/perodua-kancil-3014) for the Kancil of 1997 and at
+  [Parkers](https://parkers.co.uk/perodua/nippa/hatchback-1997/trim-ex/specs) for the Nippa of 1997, the Kancil as it was sold in Britain. The list of Perodua of 2009 says 3.365 m, for a
+  later one with other bumpers, and [Wikipedia](https://en.wikipedia.org/wiki/Perodua_Kancil) 3.395 m. Nobody gives a number for 1994 to 1996. On the photos it came out at 3.33 m, so the
+  shortest one was taken.
+- Width 1.405 m, height 1.415 m, 2.280 m between the axles, tyres 155/70 R12: from that list of 2009 (`allcarcentral.com/Perodua-pdf/Perodua_Kancil_2009.pdf`). The pages with 3.345 m say
+  1.395 m wide, others tyres 145/70 R12.
+- These numbers are from web searches. The pages themselves were not opened: the network of the cloud does not allow them.
 
 **How the rest was measured.** For each photo a small program worked out where the camera had stood: it moved a camera around the model until wheels, lamps and corners lay where
 they lie on the photo. From there the model was drawn once more and laid beside the photo, and a line on the photo could be read in metres. The photos are from Wikimedia Commons
