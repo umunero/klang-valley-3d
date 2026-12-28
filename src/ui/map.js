@@ -45,7 +45,8 @@ class TripCard {
     this.notes = el('div.kv-trip-notes');
     this.actions = el('div.kv-trip-actions');
     this.body = el('div.kv-trip-body', { hidden: true }, this.actions, this.steps, this.notes);
-    this.node = el('div.kv-trip', this.head, this.body);
+    this.news = el('div.kv-trip-news', { hidden: true });
+    this.node = el('div.kv-trip', this.head, this.news, this.body);
   }
 
   get signature() {
@@ -70,9 +71,9 @@ class TripCard {
   }
 
   // Writes the times and steps again, but only when something in them has changed.
-  render(now, tag, notes) {
+  render(now, tag, notes, notices, news) {
     const r = this.route;
-    const words = `${Math.round(r.total)} ${Math.floor((now + r.total * 1000) / 60000)} ${this.signature} ${tag} ${[...this.unfolded]} ${notes.join()}`;
+    const words = `${Math.round(r.total)} ${Math.floor((now + r.total * 1000) / 60000)} ${this.signature} ${tag} ${[...this.unfolded]} ${notes.join()} ${JSON.stringify(news)}`;
     if (words === this.words) return;
     this.words = words;
     setText(this.minutes, String(Math.max(1, Math.round(r.total / 60))));
@@ -86,6 +87,8 @@ class TripCard {
     const focused = this.steps.contains(document.activeElement) ? document.activeElement.dataset.ride : null;
     this.steps.replaceChildren(this.end(r.start.name, clockAt(now), 'start'), ...this.items(), this.end(r.end.name, clockAt(now + r.total * 1000), 'end'));
     if (focused != null) this.steps.querySelector(`[data-ride="${focused}"]`)?.focus({ preventScroll: true });
+    this.news.replaceChildren(...notices.nodes(news));
+    show(this.news, news.length > 0);
     this.notes.replaceChildren(...notes.map((n) => el('p.kv-note', n)));
   }
 
@@ -224,6 +227,7 @@ export class MapScreen {
     this.panel = el('section.kv-map-panel.kv-paper', { 'aria-label': 'Trip planner', tabIndex: -1 }, this.head, this.body);
     this.node = el('div.kv-screen.kv-map', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Map and route planner' },
       this.canvas, this.tools, this.credit, this.panel);
+    this.ui.trips.told.add(() => this.cards.forEach((c) => c.keep?.update()));
     this.dragSheet();
     this.buildRoute();
     this.buildPlaces();
@@ -286,6 +290,7 @@ export class MapScreen {
   // ---------- opening, closing, keys ----------
 
   open(arg) {
+    this.ui.notices.load();
     this.playing = !!this.game.player && !this.ui.intro.open; // a player walks about in the city
     this.node.classList.toggle('kv-map--no-go', !this.playing || !this.game.go);
     this.layout();
@@ -632,7 +637,7 @@ export class MapScreen {
 
   writeCards() {
     const now = Date.now();
-    for (const c of this.cards) c.render(now, this.tagOf(c), this.finder.notes(c.route));
+    for (const c of this.cards) c.render(now, this.tagOf(c), this.finder.notes(c.route), this.ui.notices, this.ui.notices.along(c.route));
   }
 
   // Is the player where the trip starts?
@@ -650,9 +655,15 @@ export class MapScreen {
     const state = `${guide} ${go}`;
     if (card.actionState === state) return;
     card.actionState = state;
+    const { trips } = this.ui;
+    if (!card.keep) {
+      card.keep = trips.keeper(() => ({ from: this.from, to: this.to, route: card.route }));
+    }
+    card.keep.update();
     card.actions.replaceChildren(...[
       guide && button('button.kv-btn.kv-btn--main', {}, () => this.guide(card), 'Guide me'),
       button('button.kv-btn', {}, () => this.ui.open('learn', { from: this.from, to: this.to, route: card.route }), 'Teach me this trip'),
+      card.keep.node,
       go && button('button.kv-btn', {}, () => this.takeToStart(), 'Take me to the start'),
       guide && go && el('p.kv-step-sub', 'Guide me leads you from where you are now.'),
     ].filter(Boolean));

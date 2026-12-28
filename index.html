@@ -3,9 +3,39 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
-    <title>Klang Valley 3D</title>
-    <meta name="claude:search" content="A 3D city game of the Klang Valley in Malaysia that also teaches how to use its trains. Choose From and To, learn each step with the real fare (ticket machine, gates, platforms, changing trains), then walk and ride LRT, MRT, Monorail and KLIA Transit through the real streets of Kuala Lumpur. Like a train simulator or an open world game, with a route planner and a map. For phones, tablets and computers." />
-    <meta name="description" content="Learn to travel with Rapid KL: choose From and To, and see how to buy a token, pass the gates and change trains. Then walk and ride through the Klang Valley in 3D." />
+    <title>Klang Valley 3D: ride Kuala Lumpur's LRT, MRT and Monorail</title>
+    <meta name="claude:search" content="An introduction to the Klang Valley in Malaysia for travellers, by public transport and in 3D. Choose From and To, learn each step with the real fare (ticket machine, gates, platforms, changing trains), then walk and ride LRT, MRT, Monorail and KLIA Transit through the real streets of Kuala Lumpur. With a route planner and a map. For phones, tablets and computers." />
+    <meta name="description" content="Learn a trip on Kuala Lumpur's LRT, MRT, Monorail and KLIA Transit step by step, with real fares. Then walk and ride it in 3D. Free, in your browser." />
+    <link rel="canonical" href="https://umunero.github.io/klang-valley-3d/" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Klang Valley 3D" />
+    <meta property="og:url" content="https://umunero.github.io/klang-valley-3d/" />
+    <meta property="og:title" content="Klang Valley 3D: ride Kuala Lumpur's LRT, MRT and Monorail" />
+    <meta property="og:description" content="See the Klang Valley by public transport: learn a trip, then ride it in 3D. Real fares, 8 lines, 175 stations." />
+    <meta property="og:image" content="https://umunero.github.io/klang-valley-3d/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A traveller in a batik shirt at the KLCC lake, in front of the Petronas Towers, in 3D" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Klang Valley 3D",
+        "url": "https://umunero.github.io/klang-valley-3d/",
+        "image": "https://umunero.github.io/klang-valley-3d/share.jpg",
+        "description": "Learn a trip on Kuala Lumpur's LRT, MRT, Monorail and KLIA Transit step by step, with real fares. Then walk and ride it in 3D. Free, in your browser.",
+        "applicationCategory": "TravelApplication",
+        "operatingSystem": "Any",
+        "browserRequirements": "Requires JavaScript. The 3D city needs WebGL 2.",
+        "inLanguage": "en",
+        "isAccessibleForFree": true,
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "MYR" },
+        "license": "https://github.com/umunero/klang-valley-3d/blob/main/LICENSE",
+        "sameAs": "https://github.com/umunero/klang-valley-3d",
+        "author": { "@type": "Person", "name": "umunero", "url": "https://github.com/umunero" }
+      }
+    </script>
     <meta name="theme-color" content="#0f1c26" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -20,7 +50,21 @@
   <body>
     <div id="view"></div>
     <div id="dark"></div>
-    <noscript><p style="color: #f5f2ea; font: 18px/1.5 sans-serif; padding: 24px">Klang Valley 3D needs JavaScript. Please switch it on in the settings of your browser.</p></noscript>
+    <noscript>
+      <div style="position: fixed; inset: 0; overflow: auto; color: #f5f2ea; font: 18px/1.5 sans-serif; padding: 24px">
+        <h1>Klang Valley 3D</h1>
+        <p>Klang Valley 3D needs JavaScript. Please switch it on in the settings of your browser.</p>
+        <p>See the Klang Valley by public transport: learn a trip with Rapid KL step by step, with the real fare, then walk and ride it in 3D.</p>
+        <h2>The lines</h2>
+        <p>LRT Kelana Jaya, Ampang, Sri Petaling and Shah Alam, MRT Kajang and Putrajaya, KL Monorail and KLIA Transit: 175 stations.</p>
+        <h2>Read more</h2>
+        <p>
+          <a style="color: #ffc62b" href="https://github.com/umunero/klang-valley-3d/blob/main/docs/how-to-travel.md">How travelling with Rapid KL works</a>,
+          <a style="color: #ffc62b" href="https://github.com/umunero/klang-valley-3d">about this project</a>
+        </p>
+        <p>Map data © OpenStreetMap contributors. This is not an app of Rapid KL, Prasarana, MRT Corp or Express Rail Link.</p>
+      </div>
+    </noscript>
     <script type="module" src="./src/main.js"></script>
   </body>
 </html>

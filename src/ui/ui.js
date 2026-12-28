@@ -13,8 +13,11 @@ import { LearnScreen } from './learn.js';
 import { Check } from './check.js';
 import { MapScreen } from './map.js';
 import { Minimap } from './minimap.js';
+import { Notices } from './notices.js';
 import { helpScreen, settingsScreen } from './panels.js';
+import { Push } from './push.js';
 import { Start } from './start.js';
+import { Trips } from './trips.js';
 import { Touch } from './touch.js';
 
 const PASS = ['KeyM', 'KeyH', 'KeyL', 'Escape'];
@@ -27,12 +30,16 @@ export class UI {
     this.chooser = null; // the list that is open
     this.touch = null;
     this.finder = new Finder(game);
+    this.notices = new Notices(this);
+    this.trips = new Trips(this);
+    this.push = new Push(this);
     this.intro = new Start(this);
     this.build();
     this.register('map', new MapScreen(this));
     this.register('learn', new LearnScreen(this));
     this.register('settings', settingsScreen(this));
     this.register('help', helpScreen(this));
+    this.register('warning', { node: this.trips.node });
     this.check = new Check(this);
 
     addEventListener('keydown', (e) => this.onKey(e), true);
@@ -304,6 +311,7 @@ export class UI {
       input.lock?.();
     }
     if (this.before?.isConnected) this.before.focus({ preventScroll: true });
+    if (this.intro.open) this.trips.look(); // news that came while the screen was open
     return undefined;
   }
 

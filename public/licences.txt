@@ -1,7 +1,7 @@
 Klang Valley 3D uses the work of others. Thank you!
 
 Klang Valley 3D is not made by or connected with Rapid KL, Prasarana, MRT Corp or Express Rail Link.
-All names, logos and signs in the game belong to their owners.
+All names, logos and signs in Klang Valley 3D belong to their owners.
 
 ==============================================================================
 
@@ -54,6 +54,12 @@ Global ETOPO1 terrain data: U.S. National Oceanic and Atmospheric Administration
 FARES
 Read from the fare tables that Rapid KL and Express Rail Link publish:
 https://myrapid.com.my/integrated-fare-table   https://www.kliaekspres.com/products-fares/klia-transit
+
+==============================================================================
+
+TIME BETWEEN TRAINS
+Kelana Jaya, Kajang and KL Monorail: read from the timetable file of Prasarana on data.gov.my
+https://developer.data.gov.my/realtime-api/gtfs-static
 
 ==============================================================================
 

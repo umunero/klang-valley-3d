@@ -3,6 +3,7 @@
 import './map.css';
 import { DRIVING, save, settings } from '../core/settings.js';
 import { el, key, setText, show, tap } from './dom.js';
+import { reportLink } from './notices.js';
 import { controlList } from './start.js';
 
 const MOUSE = 0.0024; // radians the view turns for each pixel of mouse movement, at speed 1
@@ -78,7 +79,7 @@ export function settingsScreen(ui) {
 
   const sheet = ui.sheet('Settings',
     group('Time of day', time.node, times),
-    group('Picture quality', quality.node, el('p.kv-credit', 'Changing this reloads the page. Automatic also adjusts itself while you play, so that it stays smooth.'), using, reload, check,
+    group('Picture quality', quality.node, el('p.kv-credit', 'Changing this reloads the page. Automatic also adjusts itself on the way, so that it stays smooth.'), using, reload, check,
       el('div.kv-set-line', el('span', 'Save battery (30 pictures a second)'), calm.node)),
     group('Sound', el('div.kv-set-line', el('span', 'Sounds'), sounds.node), el('div.kv-set-line', el('span', 'Volume'), volume.node),
       el('div.kv-set-line', el('span', 'Announcements'), voice.node)),
@@ -165,7 +166,7 @@ function helpPage(touch) {
     el('section.kv-set.kv-credits', el('h3.kv-head', 'Credits'),
       el('p', 'Map data © OpenStreetMap contributors, ODbL. ', link('https://www.openstreetmap.org/copyright', 'openstreetmap.org/copyright')),
       el('p', 'Heights: Terrain Tiles on AWS (SRTM and others), buildings: Open Buildings by Google Research, ODbL. 3D drawing: three.js. Font: Signika.'),
-      el('p', 'This is not an app of Rapid KL. Fares and times can change, so check ', link('https://myrapid.com.my', 'myrapid.com.my'), ' before you travel.'),
+      el('p', 'This is not an app of Rapid KL. Fares and times can change, so check ', link('https://myrapid.com.my', 'myrapid.com.my'), ' before you travel. ', reportLink(), '.'),
       licences()),
   ];
 }

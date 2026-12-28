@@ -435,6 +435,35 @@
 .kv-start-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-top: auto; }
 .kv-start-sound { font-size: 14px !important; }
 .kv-credit { color: var(--dim); font-size: 12px; }
+.kv-credit a { color: inherit; pointer-events: auto; }
+
+/* Saved trips, and the pop-up when a notice touches one. */
+.kv-saved[hidden] { display: none; }
+.kv-saved .kv-head { margin-top: 4px; }
+.kv-saved-row { display: flex; align-items: center; gap: 4px; border-top: 1px solid var(--line); }
+.kv .kv-saved-open { flex: 1; width: auto; min-width: 0; min-height: 48px; padding-left: 4px; }
+.kv-saved-name { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
+.kv-saved-mark { color: #ff9d8a; font-size: 12px; }
+.kv-paper .kv-saved-mark { color: #a02a15; }
+.kv-push { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.kv .kv-push-switch { height: auto; min-height: 44px; white-space: normal; }
+.kv-warn { display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
+.kv-warn .kv-notice + .kv-notice { margin-top: 0; }
+.kv .kv-warn-trip { justify-content: flex-start; height: auto; min-height: 44px; text-align: left; white-space: normal; }
+
+/* Notices about real trains. A full line at the side: official, a broken one: only reported. */
+.kv-notices { display: flex; flex-direction: column; gap: 8px; }
+.kv-notices[hidden] { display: none; }
+.kv .kv-notice { padding: 8px 12px; border-left: 5px solid #c2371f; border-radius: 5px; background: #fff; color: #12212c; font-size: 14px; line-height: 1.35; overflow-wrap: break-word; }
+.kv .kv-notice--report { border-left: 5px dashed #7a6a3a; background: #ece7da; }
+.kv-notice + .kv-notice { margin-top: 8px; }
+.kv-notices .kv-notice + .kv-notice { margin-top: 0; }
+.kv-notice-kind { color: #a02a15; font-size: 12px; font-weight: 600; }
+.kv-notice--report .kv-notice-kind { color: #5c4e22; }
+.kv-notice-what { font-size: 16px; }
+.kv-notice-what .kv-badge { margin-right: 6px; }
+.kv-notice-when { color: #4a5a66; font-size: 12px; }
+.kv-notice a { color: inherit; pointer-events: auto; }
 
 .kv-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
 .kv-controls li { display: flex; align-items: center; gap: 8px; min-width: 0; }

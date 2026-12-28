@@ -442,11 +442,13 @@ test('the guide makes a new route after the wrong train', () => {
     board: (wanted) => {
       const w = wanted[0];
       const back = w.line.stops[1 - w.d].find((q) => q.station === w.station);
-      if (!wrong || !world.standing(back)) return wrong ? w.line.stops[1 - w.d][0] : null;
+      if (!wrong) return null;
+      if (!world.standing(back)) return false; // wait here for the wrong train
       wrong = false;
       return back;
     },
   }), `not there: ${world.texts.join(' | ')}`);
+  assert.equal(wrong, false, 'the wrong train never came');
   assert.ok(world.routes.size > 1);
   assert.match(world.texts.join(' | '), /Get off at KL Sentral|Get off at Bangsar/);
 });

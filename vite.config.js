@@ -1,6 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig } from 'vite';
+import { offline } from './scripts/lib/offline.mjs';
+import address from './server/address.js';
 
 // A mark for the state of the map files. It becomes part of their addresses, so browsers can keep
 // them for long and still get the new ones after a change. STAMP= leaves it out.
@@ -23,10 +25,15 @@ async function places() {
   return found;
 }
 
-export default defineConfig(async ({ mode }) => ({
+const STAMP = stamp();
+// The lesson and the map without internet: only in the finished site with its map files, and not on claude.ai.
+const keeps = (command) => command === 'build' && !process.env.TEXT && !process.env.CHECK;
+
+export default defineConfig(async ({ command, mode }) => ({
   base: './', // works in any folder, so also on GitHub Pages
   // __TEXT__: the map files are plain text, see scripts/build-claude.mjs.
-  define: { __STAMP__: JSON.stringify(stamp()), __TEXT__: JSON.stringify(!!process.env.TEXT), __PLACES__: JSON.stringify(await places()) },
+  define: { __STAMP__: JSON.stringify(STAMP), __TEXT__: JSON.stringify(!!process.env.TEXT), __PLACES__: JSON.stringify(await places()), __OFFLINE__: JSON.stringify(keeps(command)), __PUSH__: JSON.stringify(process.env.PUSH ?? address) },
+  plugins: keeps(command) ? [offline(STAMP)] : [],
   // The version for claude.ai has all places in the file of the city, as few files as before.
   resolve: { alias: process.env.TEXT ? { './files/later.js': './files/whole.js' } : {} },
   // CHECK=1 leaves out the map files, for a quick test of the code only.
