@@ -103,6 +103,38 @@ test('what is known stays, and nothing grows into the tracks', () => {
   assert.ok(below(85) > 50, 'a road leads past a tower, or into it');
 });
 
+test('a mark that can only be that of the lower part goes, but not beside a larger known tower', () => {
+  const high = (x, z) => (x > 0 && x < 70 && z > 0 && z < 40 ? 85 : 0), tower = () => building(STYLE.office, box(0, 0, 40, 40), { known: true, h: 120.4 }), low = (known) => building(STYLE.office, box(40, 0, 70, 40), { known, h: 4.4 });
+  const alone = building(STYLE.office, box(0, 0, 40, 40), { known: true, h: 16.4 });
+  measure([alone], (x, z) => (x > 0 && x < 40 && z > 0 && z < 40 ? 85 : 0));
+  assert.ok(!alone.known && alone.to > 50, `four floors in the map, a tower in the pictures: ${alone.to} m`);
+  const skirt = low(true);
+  measure([tower(), skirt], high);
+  assert.ok(skirt.known && !skirt.to, 'one floor beside a tower that leans over it');
+});
+
+test('a tower of which the map knows one piece is as high as that piece', () => {
+  const piece = building(STYLE.office, box(0, 0, 16, 40), { known: true, h: 92.4 }), rest = building(STYLE.office, box(16, 0, 60, 40), { h: 12.4 });
+  measure([piece, rest], (x, z) => (x > 0 && x < 60 && z > 0 && z < 40 ? 96 : 0));
+  assert.equal(rest.to, 92.4);
+  const strip = building(STYLE.office, box(16, 0, 44, 2), { known: true, h: 104.4 }), tower = building(STYLE.office, box(16, 0, 60, 40), { h: 12.4 });
+  measure([strip, tower], (x, z) => (x > 0 && x < 60 && z > 0 && z < 40 ? 96 : 0));
+  assert.ok(tower.to > 70 && tower.to < 95, `a strip of 56 m2 says nothing: ${tower.to} m`);
+});
+
+test('an outline that is in the map twice is one building', () => {
+  const twice = (more) => [building(STYLE.flat, box(0, 0, 40, 30), { h: 84.1 }), building(STYLE.flat, box(0, 0, 40, 30), { h: 84.1, ...more })];
+  const a = twice(), b = twice({ known: true, h: 28.3 });
+  measure(a, (x, z) => (x > 0 && x < 40 && z > 0 && z < 30 ? 15 : 0));
+  assert.ok(a[1].to > 8 && a[1].to < 23 && a[0].to === a[1].to, `${a[0].to} and ${a[1].to} m`);
+  const c = twice();
+  c[1].rings.push(box(12, 8, 28, 22)); // a courtyard, where the other one shows
+  measure(c, (x, z) => (x > 0 && x < 40 && z > 0 && z < 30 && !(x > 12 && x < 28 && z > 8 && z < 22) ? 25 : 5));
+  assert.ok(c[1].to > 15 && c[0].to === c[1].to, `with a courtyard: ${c[0].to} and ${c[1].to} m`);
+  measure(b, () => 0);
+  assert.equal(b[0].to, 28.3);
+});
+
 test('no house, car park or factory is as high as a tower', () => {
   const kind = (kind, h, at = [9000, 0]) => { const b = building(kind, box(at[0], at[1], at[0] + 30, at[1] + 30), { h }); suit(b); return b.kind; };
   assert.equal(kind(STYLE.house, 9.7), STYLE.house);

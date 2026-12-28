@@ -6,7 +6,7 @@
 
 import { STYLE } from '../../shared/kinds.js';
 import { STEP } from './heights.mjs';
-import { Buckets, centroid, clean, inRing, inRings, ringArea } from './shapes.mjs';
+import { Buckets, centroid, clean, inRing, inRings, meets, ringArea } from './shapes.mjs';
 
 export const FLOOR = { [STYLE.house]: 3.1, [STYLE.shop]: 3.9, [STYLE.flat]: 3.1, [STYLE.office]: 4, [STYLE.civic]: 3.7, [STYLE.parking]: 3, [STYLE.condo]: 3.2 };
 const UNSEEN = 2.4; // metres: where less is measured there was no building yet, or it stands below trees
@@ -115,7 +115,7 @@ export function look(heights, all, mine, x0, z0, n, free = () => true) {
     b.vague = sum(own) < Math.max(6, b.dots * 0.15); // all of it is beside something higher: at most as high as its lowest parts look
     [b.upper, b.top] = b.vague ? [share(every, 0.25), share(every, 0.25)] : [share(own, 0.75), share(own, 0.9)];
     // The map says that it has a few floors, but its middle looks as high as a tower: then only its lower part was counted, or it was built anew.
-    b.wrong = b.known && !b.keep && !b.vague && b.h < 26 && b.min === 0 && b.area > 300 && share(own, 0.5) > 60;
+    b.wrong = b.known && !b.keep && !b.vague && b.h < 26 && b.min === 0 && b.area > 300 && share(own, 0.5) > 60 && !skirt(b, order);
     if (wide(b, share(every, 0.2))) cells.set(i, []);
   }
   if (cells.size) for (let k = 0; k < label.length; k++) if (label[k]) cells.get(label[k])?.push(k);
@@ -126,6 +126,9 @@ export function look(heights, all, mine, x0, z0, n, free = () => true) {
 }
 
 const sum = (count) => { let all = 0; for (const v of count) all += v; return all; };
+
+// Does it touch towers that the map knows and that are larger than it? Then it is their lower part, and they lean over it in the pictures.
+const skirt = (b, all) => sum(all.map((q) => (q && q !== b && q.known && q.h > 60 && meets(q, b) ? q.area : 0))) > b.area;
 
 // The highest cell around each square of 8 × 8 cells, w squares in a line. There is one more on every side.
 function highest(field, n) {
@@ -410,7 +413,26 @@ export function decide(list) {
     const most = [...count].sort((a, b) => b[1] - a[1])[0][0], usual = middle(group.map((b) => b.upper ?? 0));
     for (const b of mine) if (b.kind === STYLE.house || !seen(b) || Math.abs(b.upper - usual) < 8) b.to = most;
   }
+  twins(list);
   for (const b of list) if (b.to) limits(b);
+}
+
+// Some outlines are in the map twice, and that is one building. What was measured is mostly the one on top: the other one shows only in its courtyards.
+function twins(list) {
+  const at = new Map(), like = (a, b) => a.min === b.min && Math.abs(a.area - b.area) < 0.5;
+  for (const b of list) {
+    if (b.kind === STYLE.canopy) continue;
+    const key = Math.round(b.cx * 10) * 1e7 + Math.round(b.cz * 10);
+    if (at.has(key)) at.get(key).push(b); else at.set(key, [b]);
+  }
+  for (const group of at.values()) {
+    if (group.length < 2) continue;
+    for (const b of group) {
+      if (b.known || b.keep) continue;
+      const same = group.filter((q) => q !== b && like(q, b)), sure = same.find((q) => q.known) ?? same.find((q) => q.to && q.dots > b.dots);
+      if (sure) Object.assign(b, { kind: sure.kind, to: sure.known ? sure.h : sure.to });
+    }
+  }
 }
 
 // Pieces of a building that the map calls a roof: those that touch each other and look about equally high are equally high.
@@ -443,6 +465,12 @@ function pieces(list) {
       }
     }
     if (!b.towers) for (const k of keys) if (corners.has(k)) corners.get(k).push(b); else corners.set(k, [b]);
+  }
+  // Of a tower in pieces the map sometimes knows only a small one: if the large one looks as high, it is. The strip on its roof says nothing.
+  for (const b of high) {
+    if (b.known || b.keep || b.towers || b.vague || b.half < 30) continue;
+    const [sure] = at(b).flatMap((k) => corners.get(k) ?? []).filter((q) => q.known && !q.vague && q.area > 60 && q.h > 30 && q.h < 1.35 * real(b.top) && Math.abs(b.top - q.top) < 0.12 * b.top).sort((p, q) => q.area - p.area);
+    if (sure) b.to = sure.h;
   }
 }
 

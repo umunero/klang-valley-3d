@@ -41,6 +41,13 @@ export function inRing(r, x, z) {
 
 export const inRings = (rings, x, z) => rings.reduce((hit, r) => hit !== inRing(r, x, z), false);
 
+// Do two buildings touch? Then a corner of one is in the other, or 1 m beside it.
+export const meets = (a, b) => a.box[0] < b.box[2] + 1 && a.box[2] > b.box[0] - 1 && a.box[1] < b.box[3] + 1 && a.box[3] > b.box[1] - 1 && (corner(a, b) || corner(b, a));
+const corner = (a, b) => {
+  for (let [r] = a.rings, i = 0; i < r.length; i += 2) if ([[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([x, z]) => inRings(b.rings, r[i] + x, r[i + 1] + z))) return true;
+  return false;
+};
+
 // Drops repeated points and points that sit on a straight line between their neighbours.
 export function clean(r, tol = 0.15) {
   let pts = [];

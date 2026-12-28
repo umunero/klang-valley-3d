@@ -6,7 +6,7 @@
 import { STYLE } from '../../shared/kinds.js';
 import { STEP } from './heights.mjs';
 import { CELL, FLOOR, LEVELS, beside, fill, lived, middle, real, room, share, towerOn } from './measure.mjs';
-import { bounds, centroid, inRing, inRings, ringArea, united, wallsOf } from './shapes.mjs';
+import { bounds, centroid, inRing, inRings, meets, ringArea, united, wallsOf } from './shapes.mjs';
 
 const isRoof = (b) => b.kind === STYLE.canopy, bigFirst = (a, b) => b.area - a.area;
 
@@ -30,12 +30,7 @@ export function under(heights, all, mine, x0, z0, n) {
   });
 }
 
-// Is a corner of one in the other, or 1 m beside it?
-const corner = (a, b) => {
-  for (let [r] = a.rings, i = 0; i < r.length; i += 2) if ([[0, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]].some(([x, z]) => inRings(b.rings, r[i] + x, r[i + 1] + z))) return true;
-  return false;
-};
-const touching = (b, buckets) => [...buckets.in(b.box[0] - 1, b.box[1] - 1, b.box[2] + 1, b.box[3] + 1)].filter((q) => q !== b && (corner(b, q) || corner(q, b)));
+const touching = (b, buckets) => [...buckets.in(b.box[0] - 1, b.box[1] - 1, b.box[2] + 1, b.box[3] + 1)].filter((q) => q !== b && meets(b, q));
 
 // roofs: those that may change, buckets: all buildings. Gives what became a building (solid), what went up (lifted), what is gone, and the new buildings that
 // were made of it (made). way: a way leads through below it.
