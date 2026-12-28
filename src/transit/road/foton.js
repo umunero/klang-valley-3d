@@ -144,7 +144,7 @@ function bus(pen, lod) {
   const seats = [[1.95, 1, 0], [1.15, 1, 0], [0.35, 1, 0], [-0.9, 1, 0], [1.95, -1, 0], [1.15, -1, 0]];
   for (const x of [-3.85, -4.65]) for (const s of [-1, 1]) seats.push([x, s, 0.4]);
   room(pen, { from: -5.55, to: 5.3, half: HALF, floor: 0.38, ceiling: 2.74, seats, steps: [[-5.55, -3.25, 0.78]], poles: [[4.0, -0.5], [2.65, -0.55], [0.15, -0.55], [0.15, 0.45], [-1.5, -0.5], [-1.5, 0.5], [-3.3, 0.34]], straps: 7, rail: 0xc9ced2, seatColor: 0x17683f, ground: 0x3a4046, tone: 0xdadcda });
-  cockpit(pen, { x: 4.6, z: 0.62, floor: 0.52, front: 5.6, half: 1.2 });
+  cockpit(pen, { x: 4.6, z: 0.62, floor: 0.52, front: 5.6, half: 1.2, ground: 0x3a4046 });
 }
 
 // On the roof two tall green boxes: a big one that begins well behind the front, a smaller one towards the rear. Their upper edges are bevelled.

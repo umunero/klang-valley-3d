@@ -184,7 +184,7 @@ function bus(pen, lod) {
   const seats = [[2.4, -1, 0], [1.6, -1, 0], [3.35, 1, 0.4], [-5.0, -1, 0.36], [-5.0, 1, 0.36]];
   for (const x of [-0.8, -1.8, -3.0, -4.0]) for (const s of [-1, 1]) seats.push([x, s, 0.36]);
   room(pen, { from: -5.7, to: 5.3, half: HALF, floor: 0.36, ceiling: 2.28, seats, steps: [[-5.7, -0.15, 0.72]], poles: [[4.2, -0.55], [1.4, -0.55], [1.4, 0.4], [-0.1, -0.5]], seatColor: 0x2f3f66 });
-  cockpit(pen, { x: 4.75, z: 0.65, floor: 0.42, front: 5.72, half: 1.18 });
+  cockpit(pen, { x: 4.75, z: 0.65, floor: 0.42, front: 5.72, half: 1.18, room: 0.36 });
   // Upstairs: rows of two on each side, up to the windscreen.
   const rows = [];
   for (let i = 0; i < 11; i++) for (const s of [-1, 1]) if (!(s > 0 && (i === 1 || i === 2))) rows.push([4.85 - i * 0.95, s, 0]);

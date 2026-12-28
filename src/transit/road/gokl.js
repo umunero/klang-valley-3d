@@ -210,7 +210,7 @@ function bus(pen, lod) {
   const seats = [[2.3, 1, 0, red], [1.45, 1, 0, red], [1.6, -1, 0, red]];
   for (const x of [-2.6, -3.6]) for (const s of [-1, 1]) seats.push([x, s, 0.4, teal]);
   room(pen, { from: -5.55, to: 5.25, half: HALF, floor: 0.36, ceiling: 2.66, seats, steps: [[-5.55, -2.0, 0.76]], poles: [[4.0, -0.5], [2.75, -0.55], [0.5, -0.55], [0.5, 0.45], [-1.85, -0.5], [-1.85, 0.5], [-3.55, 0.34]], straps: 6, rail: 0xc9ced2, ground: 0x333e4a, tone: 0xdadcda });
-  cockpit(pen, { x: 4.6, z: 0.62, floor: 0.5, front: 5.6, half: 1.2 });
+  cockpit(pen, { x: 4.6, z: 0.62, floor: 0.5, front: 5.6, half: 1.2, ground: 0x333e4a });
 }
 
 const dot = () => ({ hex: 0xdfe8ee, kind: K.head });

@@ -219,7 +219,7 @@ function bus(pen, lod) {
   const seats = [[2.4, 1, 0], [2.4, -1, 0], [-5.1, 1, 0.42], [-5.1, -1, 0.42]];
   for (const x of [-1.8, -3.5]) for (const s of [-1, 1]) seats.push([x, s, 0.42]);
   room(pen, { from: -5.85, to: 5.45, half: HALF, floor: 0.38, ceiling: 2.74, seats, steps: [[-5.85, -0.75, 0.8]], poles: [[4.05, -0.5], [2.85, -0.5], [1.05, -0.6], [1.05, 0.45], [-0.8, -0.5], [-0.8, 0.5], [-3.2, 0.34]], straps: 7, rail: 0xc2c7ca, tone: 0xd9cfb2, ground: 0x4a4f55, seatColor: 0x2c4f86 });
-  cockpit(pen, { x: 4.85, z: 0.62, floor: 0.52, front: 5.82, half: 1.18, tone: 0xb8ae92, signs: true });
+  cockpit(pen, { x: 4.85, z: 0.62, floor: 0.52, front: 5.82, half: 1.18, tone: 0xb8ae92, signs: true, ground: 0x4a4f55 });
 }
 
 // On the roof: a long green cover along each edge, between them in front the white cooling with three fans and slots.

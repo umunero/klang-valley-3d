@@ -173,7 +173,7 @@ function bus(pen, lod) {
   const seats = [[2.1, 1, 0], [1.3, 1, 0], [3.0, 1, 0.42], [2.05, -1, 0], [1.25, -1, 0], [0.45, 1, 0], [-4.9, 1, 0.42], [-4.9, -1, 0.42]];
   for (const x of [-2.35, -3.15, -3.95]) for (const s of [-1, 1]) seats.push([x, s, 0.42]);
   room(pen, { from: -5.5, to: 5.2, half: HALF, floor: 0.42, ceiling: 2.6, seats, steps: [[-5.5, -1.75, 0.8]], poles: [[4.32, -0.6], [2.75, -0.55], [1.05, -0.6], [1.05, 0.45], [-0.43, -0.6], [-1.72, -0.55], [-3.1, 0.34]], straps: 8, rail: 0xd8b52a, tone: 0xc4c7c6, seatColor: 0x2c4a78 });
-  cockpit(pen, { x: 4.6, z: 0.6, floor: 0.55, front: 5.55, half: 1.1 });
+  cockpit(pen, { x: 4.6, z: 0.6, floor: 0.55, front: 5.55, half: 1.1, room: 0.42 });
 }
 
 // The long flat box on the roof, with rounded ends.

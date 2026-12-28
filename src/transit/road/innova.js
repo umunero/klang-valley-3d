@@ -103,7 +103,11 @@ function car(pen, lod) {
   if (!near) return;
   walls(pen, skin);
   pen.box(matt(0x2c2d2f), -2.15, -0.84, 0.6, 0.83, -0.75, 0.75, 'Y');
-  cabin(pen, { from: -0.84, to: 0.9, half: 0.8, floor: 0.45, dash: [0.93, 1.1], rows: [[0.2, [[0.37, 0.5], [-0.37, 0.5]]], [-0.62, [[0, 1.32]]], [-1.4, [[0, 1.14]]]], rest: 1.14, sits: { x: 0.22, z: 0.37, head: 1.37 }, tone: 0x3a3c3f });
+  // The shelf from the dashboard to the windscreen: without it one looks through the bonnet.
+  const shelf = matt(0x26282b), edge = [[1.22, 0.785], [1.32, 0.62], [1.38, 0.35]];
+  pen.look(shelf, [[0.93, 1.1, -0.82], [0.93, 1.1, 0.82], [1.22, 1.155, 0.785], [1.22, 1.155, -0.785]], [0, 1, 0]);
+  pen.look(shelf, [...edge.map(([x, z]) => [x, 1.155, z]), ...[...edge].reverse().map(([x, z]) => [x, 1.155, -z])], [0, 1, 0]);
+  cabin(pen, { from: -0.84, to: 0.96, half: 0.82, floor: 0.45, dash: [0.93, 1.1], rows: [[0.2, [[0.37, 0.5], [-0.37, 0.5]]], [-0.62, [[0, 1.32]]], [-1.4, [[0, 1.14]]]], rest: 1.14, sits: { x: 0.22, z: 0.37, head: 1.37 }, tone: 0x3a3c3f });
 }
 
 // A smooth piece: one direction for every corner.
@@ -139,30 +143,33 @@ function under(pen, floor, rise, far) {
 
 // What one sees of the inside through the windows: plain walls behind the paint and a ceiling.
 function walls(pen, skin) {
-  const cloth = matt(0x3f4245), high = 1.645, on = (where, a, b, deep = 0.045) => { const { p, n } = skin.spot(where, a, b); return p.map((v, i) => v - n[i] * deep); };
-  const strip = (one, two) => { for (let i = 1; i < one.length; i++) { const q = [one[i - 1], one[i], two[i], two[i - 1]].filter((p, k, all) => p !== all[(k + 1) % all.length]), c = [0, 1, 2].map((k) => q.reduce((sum, p) => sum + p[k] / q.length, 0)); pen.look(cloth, q, [-0.4 - c[0], 1.3 - c[1], -c[2]]); } };
+  const cloth = matt(0x55585b), light = matt(0xa9a79e), high = 1.645, on = (where, a, b, deep = 0.045) => { const { p, n } = skin.spot(where, a, b); return p.map((v, i) => v - n[i] * deep); };
+  const strip = (one, two, mat = cloth) => { for (let i = 1; i < one.length; i++) { const q = [one[i - 1], one[i], two[i], two[i - 1]].filter((p, k, all) => p !== all[(k + 1) % all.length]), c = [0, 1, 2].map((k) => q.reduce((sum, p) => sum + p[k] / q.length, 0)); pen.look(mat, q, [-0.4 - c[0], 1.3 - c[1], -c[2]]); } };
   const ahead = [0.3, high, 0.585], behind = [-1.72, high, 0.585], mirrored = ([x, y, z]) => [x, y, -z];
-  pen.look(cloth, [ahead, mirrored(ahead), mirrored(behind), behind], [0, -1, 0]);
-  strip([on('front', -0.585, 1.575), on('front', 0.585, 1.575)], [mirrored(ahead), ahead]);
-  strip([on('rear', -0.545, 1.54), on('rear', 0.545, 1.54)], [mirrored(behind), behind]);
+  pen.look(light, [ahead, mirrored(ahead), mirrored(behind), behind], [0, -1, 0]);
+  // The windscreen is round, so its upper edge has five points.
+  const across = [-0.585, -0.33, 0, 0.33, 0.585], brow = across.map((z) => on('front', z, 1.575));
+  strip(brow, [mirrored(ahead), mirrored(ahead), ahead, ahead, ahead], light);
+  strip(brow, across.map((z) => on('front', z, 1.6 - Math.abs(z) * 0.015, 0.003)), light);
+  strip([on('rear', -0.545, 1.54), on('rear', 0.545, 1.54)], [mirrored(behind), behind], light);
   const sill = [[-0.63, 1.235], [0.63, 1.235]], board = sill.map(([z, y]) => on('rear', z, y));
   strip(board, sill.map(([z]) => on('rear', z, 0.65)));
   strip(board, sill.map(([z, y]) => on('rear', z, y, 0.003)));
   for (const s of [-1, 1]) {
     const side = (list, deep) => list.map(([x, y]) => on(s < 0 ? 'left' : 'right', x, y, deep)), end = (where, list) => list.map(([z, y]) => on(where, z * s, y)), top = (x) => [x, high, s * 0.585];
     // The doors, lower ahead of the rear wheels than above them.
-    for (const [low, belt] of [[0.5, [[0.98, 1.16], [0.3, 1.165], [-0.17, 1.185], [-0.94, 1.22]]], [0.84, [[-0.94, 1.22], [-1.8, 1.275]]]]) {
+    for (const [low, belt] of [[0.44, [[0.98, 1.16], [0.3, 1.165], [-0.17, 1.185], [-0.94, 1.22]]], [0.84, [[-0.94, 1.22], [-1.8, 1.275]]]]) {
       strip(side(belt), side(belt.map(([x]) => [x, low])));
       strip(side(belt), side(belt, 0.003));
     }
     strip(side([[-1.8, 1.275], [-1.8, 0.84]]), end('rear', [[0.63, 1.235], [0.63, 0.65]]));
     // The pillars from the front to the rear, then what lies above the windows.
-    strip(end('front', [[0.705, 1.22], [0.68, 1.31], [0.64, 1.42], [0.585, 1.575]]), side([[1.04, 1.17], [0.84, 1.29], [0.645, 1.44], [0.47, 1.465]]));
-    strip(side([[0.87, 1.15], [0.84, 1.285]]), side([[0.71, 1.16], [0.64, 1.43]]));
-    strip(side([[-0.07, 1.18], [-0.16, 1.56]]), side([[-0.228, 1.19], [-0.27, 1.56]]));
-    strip(side([[-1.1, 1.23], [-0.99, 1.56]]), side([[-1.235, 1.26], [-1.055, 1.59]]));
-    strip(side([[-1.79, 1.27], [-1.785, 1.3], [-1.665, 1.507], [-1.585, 1.573]]), end('rear', [[0.63, 1.235], [0.632, 1.29], [0.565, 1.5], [0.545, 1.54]]));
-    strip([end('front', [[0.585, 1.575]])[0], ...side([[0.47, 1.465], [0.1, 1.522], [-0.16, 1.545], [-1, 1.545], [-1.06, 1.58], [-1.58, 1.573]]), end('rear', [[0.545, 1.54]])[0]], [top(0.3), top(0.3), top(0.1), top(-0.16), top(-1), top(-1.06), top(-1.58), top(-1.72)]);
+    strip(end('front', [[0.705, 1.22], [0.68, 1.31], [0.64, 1.42], [0.585, 1.575]]), side([[1.04, 1.17], [0.84, 1.29], [0.645, 1.44], [0.47, 1.465]]), light);
+    strip(side([[0.87, 1.15], [0.84, 1.285]]), side([[0.71, 1.16], [0.64, 1.43]]), light);
+    strip(side([[-0.07, 1.18], [-0.16, 1.56]]), side([[-0.228, 1.19], [-0.27, 1.56]]), light);
+    strip(side([[-1.1, 1.23], [-0.99, 1.56]]), side([[-1.235, 1.26], [-1.055, 1.59]]), light);
+    strip(side([[-1.79, 1.27], [-1.785, 1.3], [-1.665, 1.507], [-1.585, 1.573]]), end('rear', [[0.63, 1.235], [0.632, 1.29], [0.565, 1.5], [0.545, 1.54]]), light);
+    strip([end('front', [[0.585, 1.575]])[0], ...side([[0.47, 1.465], [0.1, 1.522], [-0.16, 1.545], [-1, 1.545], [-1.06, 1.58], [-1.58, 1.573]]), end('rear', [[0.545, 1.54]])[0]], [top(0.3), top(0.3), top(0.1), top(-0.16), top(-1), top(-1.06), top(-1.58), top(-1.72)], light);
   }
 }
 

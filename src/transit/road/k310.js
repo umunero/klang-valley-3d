@@ -538,7 +538,7 @@ function within(pen) {
   const rest = Object.create(pen);
   rest.box = (mat, ...size) => (size.at(-1) === 'Y' ? rest : pen.box(mat, ...size));
   room(rest, { from: -5.7, to: 5.3, half: HALF, floor: deck, ceiling: 2.9, seats, poles: [[4.26, -0.6], [2.55, 0.3], [-0.62, -0.52], [-1.86, -0.52], [0.7, 0.3]], straps: 6, rail: 0xd8b52a, tone: 0xc4c7c6, seatColor: 0x2c4a78 });
-  cockpit(pen, { x: 4.75, z: 0.62, floor: deck, front: 5.7, half: 1.2, dash: 1.49, wheelAt: 0.5 });
+  cockpit(pen, { x: 4.75, z: 0.62, floor: deck, front: 5.7, half: 1.2, dash: 1.49, wheelAt: 0.5, room: 0.5 });
 }
 
 export const k310 = {

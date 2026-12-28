@@ -172,7 +172,7 @@ function bus(pen, lod) {
   // Inside: low in front, higher behind the second door. Over the wheels the seats stand higher.
   const seats = [[2.9, -1, 0.7], [1.7, 1, 0], [1.0, -1, 0], [-1.75, 1, 0.72], [-1.75, -1, 0.72], [-2.7, 1, 0.42], [-2.7, -1, 0.42], [-3.5, -1, 0.42]];
   room(pen, { from: -3.85, to: 3.6, half: HALF, floor: 0.4, ceiling: 2.58, seats, steps: [[-3.85, -0.85, 0.78]], poles: [[2.5, -0.45], [1.5, -0.5], [0.5, -0.5], [0.5, 0.4], [-0.85, -0.45], [-0.85, 0.45]], straps: 6, rail: 0xd8b52a, seatColor: 0x2b5a9e });
-  cockpit(pen, { x: 3.25, z: 0.6, floor: 0.66, front: 3.93, half: 1.13, dash: 1.42, wheelAt: 0.42 });
+  cockpit(pen, { x: 3.25, z: 0.6, floor: 0.66, front: 3.93, half: 1.13, dash: 1.42, wheelAt: 0.42, room: 0.4 });
 }
 
 // The roof: right behind the front edge a tall green box with round edges, behind it a low one with slots on top.

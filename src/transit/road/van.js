@@ -502,7 +502,7 @@ function mirror(pen, s, near) {
 
 // The driver on the right and a seat on the left, behind them four rows with a way between them. The walls are a second, simpler skin seen from inside.
 function within(pen) {
-  const FLOOR = 0.705, tone = inside(0x777a79), dull = inside(0x33363a), cloth = inside(0x2d3036); // the floor lies just above the tyres
+  const FLOOR = 0.705, tone = inside(0xd3d4cf), dull = inside(0x55585c), cloth = inside(0x585f69); // the floor lies just above the tyres
   const bend = [[0.81, 1], [1.83, 0.47], [2.1, 0.4]], walls = rounder(new Skin({
     ends: [-2.7, 2.7],
     side: [[0.81, 0.955], [1.83, 0.844], [2.1, 0.75]],
@@ -526,7 +526,7 @@ function within(pen) {
     // A low box along the walls, over the wheels.
     pen.look(tone, [[-2.62, FLOOR, s * 0.7], [2, FLOOR, s * 0.7], [2, 0.835, s * 0.7], [-2.62, 0.835, s * 0.7]], [0, 0, -s]);
     pen.look(tone, [[-2.62, 0.835, s * 0.7], [2, 0.835, s * 0.7], [2, 0.835, s * 0.94], [-2.62, 0.835, s * 0.94]], [0, 1, 0]);
-    pen.look(inside(0x5c6062), [[1.7, 1.85, s * 0.08], [1.66, 1.85, s * 0.62], [1.84, 1.72, s * 0.6], [1.88, 1.72, s * 0.08]], [1, 1, 0]); // the sun visors
+    pen.look(inside(0x7c7f7b), [[1.7, 1.85, s * 0.08], [1.66, 1.85, s * 0.62], [1.84, 1.72, s * 0.6], [1.88, 1.72, s * 0.08]], [1, 1, 0]); // the sun visors
   }
   pen.box(BLACK, 1.8, 1.82, 1.7, 1.765, -0.11, 0.11, 'xXYy');
   const dash = matt(0x2b2e32);

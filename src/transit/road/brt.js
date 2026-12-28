@@ -203,7 +203,7 @@ function inside(pen) {
   });
   // The striped pole in the doorway.
   pen.tube({ hex: 0xd8b41c, kind: K.lit }, [0.31, 0.4, -1.12], [0.31, 2.6, -1.12], 0.022, 0.022, 5, false);
-  cockpit(pen, { x: 4.5, z: 0.62, floor: 0.45, front: 5.42, half: 1.18, dash: 1.2 });
+  cockpit(pen, { x: 4.5, z: 0.62, floor: 0.45, front: 5.42, half: 1.18, dash: 1.2, room: 0.4 });
 }
 
 export const brt = {
