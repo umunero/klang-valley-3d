@@ -76,7 +76,8 @@ The end cars of Putrajaya, Kajang and Shah Alam have nothing to spare. Whoever a
   corners of the folds alone were 19,000). It also finds what stands in the way in the aisle, poles with a gap, straps without a rail, and things that stick out through the walls. Put back, each of
   these faults was found.
 - `npm test -- tests/riding.test.js` walks along every car, slowly and running, with 60 and 20 pictures a second, and sits down on every seat.
-- Looked at: all kinds in the studio by day and at night, real rides on "medium" (KG at Pasar Seni, both kinds of KT at KL Sentral, walking and sitting), on "low" (SA, KTE) and on "lowest" (PY).
+- Looked at: all kinds in the studio by day and at night, a real ride on "medium" in every line and in both kinds of KT, walking and sitting, others on "low" (SA, KTE) and on "lowest" (PY), and one in the
+  finished build (`dist`) as a phone with 320 × 568 points, on "low" (KG).
   **Not checked:** a phone, the speed with a real graphics chip (`npm run check:devices` cannot be measured in the cloud).
 
 ## Photos used, and what differs
@@ -92,7 +93,7 @@ line was opened to check the face (the file in bold). File names are written as 
 | Ampang and Sri Petaling (AG, SP) | search pages "Ampang Line train", "Ampang Line LRT train CRRC Zhuzhou Kuala Lumpur", "... interior Sri Petaling"; **`LRT Ampang Line CSR Zhuzhou @ Miharja (2) 20230710 (53332009881).jpg`** | The red is a wide strip on both sides of a flat face, not a frame all round. A band with the way above the window, white lamps, a blue name bar. Inside grey seats, yellow-green single poles, no straps |
 | Monorail (MR) | search pages "KL Monorail SCOMI train Kuala Lumpur", "KL Monorail interior seats inside train", "Monorail Kuala Lumpur interior"; **`KL Monorail Scomi trainset approaching Hang Tuah.jpg`** | White with red wedges at the joints (not stripes all over), the end cars red at the side, a white nose with a blue frame round the window, an arch under the nose for the beam, red stripes over the nose |
 | Shah Alam (SA) | search pages "Shah Alam Line", "LRT3 train Shah Alam", "Shah Alam Line train interior" and a search with the Commons API; `Inside the crowded Rapid KL LRT Shah Alam Line CRRC Train (260704).jpg` (inside), `Passengers Boarding and Alighting the Newly Opened Shah Alam Line LRT at Bandar Utama Station.jpg` (outside) | Silver-grey, not white. A long smooth nose, one wide black window under an orange display, curved lamps at the sides, a blue lit strip along the ceiling |
-| KLIA Transit (KT) | search pages "KLIA Ekspres Transit Siemens Desiro train", "KLIA Transit train" (small pictures only) | The table was right: a tall black visor that leans back, purple seats in long rows, warm lamps. The seats in rows that face the front are not built (see below) |
+| KLIA Transit (KT) | search pages "KLIA Ekspres Transit Siemens Desiro train", "KLIA Transit train" (small pictures only) | The table was right: a tall black visor that leans back, purple seats in long rows, warm lamps. The seats look along the car, see [the inside](#the-inside-28-december-2026) |
 
 ## Round 2: the shapes of the faces (second message of the lead)
 
