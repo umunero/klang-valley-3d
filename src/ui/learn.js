@@ -9,6 +9,7 @@ import { sameWay } from '../transit/planner.js';
 import { badge, el, setText, show, tap } from './dom.js';
 import { Ends } from './finder.js';
 import { icon } from './icons.js';
+import { reportLink } from './notices.js';
 import { number, practice } from './practice.js';
 
 const EXAMPLES = [['KL Sentral', 'KLCC', 'One train, a good first trip'], ['KLCC', 'Bukit Bintang', 'Change to another line'], ['KL Sentral', 'KLIA T1', 'To the airport with KLIA Transit']];
