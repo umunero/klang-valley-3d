@@ -489,7 +489,7 @@ The owner on 27 December 2026: many buildings are outdated or wrong. This is the
 [Singapore](https://sg3d.chazrt.com/) starts from OpenStreetMap like this game. It looks right because many streets are made by hand after photos, the other shophouses have the colours of their
 district, and players can report a mistake with its place.
 
-1. **Better heights: built,** see [below](#the-new-heights-27-december-2026). Open: towers over 100 m without a recorded height need a published one.
+1. **Better heights: built,** see [below](#the-new-heights-27-december-2026), and [27 towers have their published heights](#published-heights-of-towers-27-december-2026).
 2. **A look for each district:** colours, shutters and shopfronts as in Bukit Bintang, Chow Kit, Bangsar and so on, in place of one look for all.
 3. **The streets in front of the stations by hand,** one after the other, see [7b](#7b-one-station-after-the-other).
 4. **A button "Report a mistake"** that says where one stands. Where the report goes, the owner decides: nothing private may become public.
@@ -524,11 +524,46 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
   at its top), `npm run data:heights` puts it into the map, and `npm run data:build` uses the same list.
 - **Checked** on 22,313 buildings with a recorded height, which were not used to find the rule. The average error of all but terrace houses went from 9.8 to 4.7 m, that of flats from 29.5 to 8.6 m. Of the buildings
   that the rule changes, 83 % come closer to the truth and 17 % do not.
-- **Left as they are:** what lies within 130 m of the stations that were built after photos (141 buildings), factories, and what would grow into a track or a bridge (6).
+- **Left as they are:** what was measured or changed by hand at the stations (7 buildings), factories, and what would grow into a track or a bridge (6).
 - **Not exact:** over 100 m the satellites see nothing more. Such towers have 110 to 130 m now, also those that are higher. Low houses beside towers can still be too high. What was built after 2023 is not seen.
 - **Not checked:** how smooth the city is on real devices with it.
 
-**Done when** the owner has looked at it, and the towers around KLCC, Bukit Bintang and Tun Razak Exchange that have no recorded height have their published ones.
+### Published heights of towers, 27 December 2026
+
+"Real tower heights", the owner said. 63 towers have a published height or number of floors now. They stand in `scripts/heights/towers.json`, each with its source, and
+come before the satellites. After a change there run `npm run data:heights`.
+
+- **How exact:** 13 have metres, more than half of them only estimated from the floors by the Skyscraper Center itself. The other 50 have floors only, counted with the
+  heights of the game (offices 4 m, flats 3.1 m, UniKL 3.7 m). Many of these numbers come from property pages, read in search results and not on the page itself.
+- **Nothing found:** Menara Suteradamai, Menara Chan, Menara Maplelee, Bangunan Yayasan Selangor, Menara ALTY, Menara Santa, Wisma Bernama, Plaza GM. They stay approximate.
+- **Left out, because the sources disagree with each other or with the satellites:** Bangunan Getah Asli, Vida Bukit Ceylon, Three28 Tun Razak, Menara M101, Harvard Residence, Menara Technip Energies, V Residence Suites,
+  Wisma UOA Damansara II, Menara MBSB, Wisma YNH, The OOAK, Palas Condominium, Mercu Mustapha Kamal, One Jelatek.
+- **Tower and low part are one outline in the map:** UOB Plaza 1 (37 floors) and Menara Etiqa in Bangsar (38 floors, about 167 m). As one block of that height they would be much too thick. They need a tower drawn by hand.
+- **Not looked up yet:** some 200 more towers with a name, most of them outside the centre, and those without a name.
+
+### Buildings and exits at the stations, 27 December 2026
+
+"Mainly those building around the train station, and also all station need to render correctly", the owner said. Three pictures of each of the 175 stations were
+looked at by day, on the level "medium": from the air, at the first exit and on the first platform. No station has a part missing and the page gave no errors.
+Not looked at: the other exits, the halls, the night, and a real phone.
+
+- **Heights:** where the satellites are less sure (0.2 to 0.35), they are used now if a tower was guessed and they saw something low, or the other way round. On
+  57 buildings with a recorded height the first case is wrong by 12 m instead of 46 m. 115 more buildings got a height, such as the block beside Pudu (75 m, now 22 m).
+- **Exits:** trees leave 16 m free in front of the stairs and doors, not 7 m (Sentul Barat, Taipan, Bangsar). Not at the stations in `SITES`.
+- **Footbridges:** scraps that hung in the air at the stairs are gone, cut steps reach the street, the hole in the bridge at Bukit Dukung is closed: `shared/links.js`.
+- **Platforms of Lembah Subang to Putra Heights:** the floor was so bright that the tiles could not be seen. It is darker now.
+- **Around the approved stations** (28 December 2026, "Correct those heights", the owner said): 141 buildings there got their height, too. Menara Etiqa at Masjid Jamek has 84 m now, not 8 m,
+  ViiA Residences at Abdullah Hukum its published 150 m, and the block opposite Lot 10 has 8 m, not 39 m. What was measured or changed by hand in `shared/stations.js` stays, also
+  The Exchange TRX: the satellites of 2023 saw a building site there. Only heights changed there, no exits. After that, on the word of the owner: the loose footbridges at Masjid Jamek and
+  the trees in front of the stairs of Plaza Rakyat are gone.
+
+Open:
+
+- Masjid Jamek: the footbridge with the glass roof over Jalan Melaka is not built. The loose pieces that the map had there ended in the air and are gone since 28 December 2026.
+- Longer footbridges end in the air near the stairs at Bangsar, Titiwangsa, Sultan Ismail, Ara Damansara, Kampung Batu and some others.
+- Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
+
+**Done when** the owner has looked at it.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623
