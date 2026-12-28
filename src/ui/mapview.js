@@ -18,6 +18,7 @@ const NEAREST = 3; // largest zoom, pixels per metre
 const CELL = 8; // size of the squares that remember where lines run
 export const HEAVY = 9; // ms for a drawing from which the map only shifts the last one while it moves
 const REST = 120; // ms without a move after which such a map is drawn anew
+const ROUND = 12; // pixels: the round corners of the panel, where the map can be seen
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const mix = (a, b, t) => a + (b - a) * t;
@@ -123,6 +124,9 @@ export class MapView {
     this.anim = null;
     this.marks = { route: null, start: null, end: null, line: null, station: null };
     this.roads = null; // while the tab "Traffic" is open: src/roads/layer.js
+    this.tinted = false; // only the roads have got other colours
+    this.kept = false; // the sheets fit the map as it is shown, see tint()
+    this.under = this.over = null; // sheets with all that lies under the roads, and above them
     this.player = { x: 0, z: 0, turn: 0 };
     this.tiles = new Map(); // key -> { picture, used, asking, retry, fails }
     this.asking = 0;
@@ -341,6 +345,7 @@ export class MapView {
   // Brings a place to the middle of the free part.
   show(x, z, k = this.view.k, glide = true) {
     this.set(this.holding({ x, z }, k, this.middle), glide);
+    if (!this.anim) Object.assign(this.last, this.view); // a jump is no movement: the map is drawn for it at once, see shift()
   }
 
   // Shows all of these points, [x, z, x, z, ...].
@@ -583,11 +588,15 @@ export class MapView {
       this.again = 0.25;
       this.gather();
     }
-    if (this.dirty && !this.shift(performance.now())) {
-      this.dirty = false;
-      const from = performance.now();
-      this.draw();
-      this.drew = performance.now() - from;
+    const now = performance.now();
+    if (this.dirty && !this.shift(now)) {
+      this.dirty = this.tinted = false;
+      this.draw(now - this.moved > REST);
+      this.drew = performance.now() - now;
+    } else if (this.tinted && !this.dirty) {
+      this.tinted = false;
+      if (this.kept) this.tint();
+      else this.draw(true);
     }
     this.roads?.move(dt);
   }
@@ -639,7 +648,8 @@ export class MapView {
     return { line, dot };
   }
 
-  draw() {
+  // rests: the map does not move just now. Then it can be that soon only the roads get other colours.
+  draw(rests) {
     const { g, w, h } = this;
     this.shown = { ...this.view };
     if (this.off.x || this.off.y || this.canvas.style.transform) {
@@ -655,12 +665,59 @@ export class MapView {
     this.boxes.length = 0;
     this.drawLines(size);
     if (this.routeShape) this.drawRoute(size);
-    this.roads?.draw();
+    this.roads?.prepare();
+    this.kept = rests && this.roads?.kind === 'jams';
+    if (this.kept) this.emptySheet('under').drawImage(this.canvas, 0, 0);
+    this.roads?.paint();
+    if (this.kept) this.g = this.emptySheet('over');
     this.drawStations(size);
     this.drawMarks();
     this.drawNames(size);
     this.drawPlayer();
     this.drawScale();
+    this.g = g;
+    if (this.kept) this.lay(this.over);
+    else if (!this.roads && this.under) this.dropSheets();
+  }
+
+  // The time of day plays or is dragged: the roads get other colours, all the rest stays. Drawing the whole map for that would take many times as long.
+  tint() {
+    const { g, w, h, insets: { left, bottom } } = this;
+    g.save();
+    g.beginPath();
+    g.rect(left, 0, w - left, h - bottom + ROUND); // nobody sees what the panel covers
+    g.clip();
+    this.lay(this.under);
+    this.roads.paint();
+    this.lay(this.over);
+    g.restore();
+  }
+
+  // A sheet as large as the map. Gives the brush for it.
+  emptySheet(name) {
+    const { width, height } = this.canvas;
+    const g = (this[name] ??= document.createElement('canvas').getContext('2d', { alpha: name === 'over' }));
+    if (g.canvas.width !== width || g.canvas.height !== height) Object.assign(g.canvas, { width, height });
+    else if (name === 'over') {
+      g.setTransform(1, 0, 0, 1, 0, 0);
+      g.clearRect(0, 0, width, height);
+    }
+    if (name === 'over') g.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+    // What the parts of the map find on the big canvas when it is their turn
+    return Object.assign(g, { lineJoin: 'round', lineCap: 'round', textAlign: 'center', textBaseline: 'middle' });
+  }
+
+  lay(sheet) {
+    const { g } = this;
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.drawImage(sheet.canvas, 0, 0);
+    g.setTransform(this.ratio, 0, 0, this.ratio, 0, 0);
+  }
+
+  // Gives the memory of the sheets back.
+  dropSheets() {
+    for (const { canvas } of [this.under, this.over]) canvas.width = canvas.height = 0;
+    this.under = this.over = null;
   }
 
   drawGround() {
