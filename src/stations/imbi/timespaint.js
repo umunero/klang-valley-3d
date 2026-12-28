@@ -84,6 +84,18 @@ function lobby(g, w, h) {
   g.fillRect(0, h - 3, w, 3);
 }
 
+// What the big screen shows: soft shapes of colour, no words and no advert.
+function show(g, w, h) {
+  const back = g.createLinearGradient(0, 0, w, h);
+  back.addColorStop(0, '#173a6b');
+  back.addColorStop(0.5, '#7a2f7c');
+  back.addColorStop(1, '#d8743a');
+  g.fillStyle = back;
+  g.fillRect(0, 0, w, h);
+  for (const [x, y, r, color] of [[0.22, 0.6, 0.3, 'rgba(255,214,90,0.8)'], [0.58, 0.3, 0.2, 'rgba(90,220,230,0.7)'], [0.8, 0.72, 0.36, 'rgba(255,120,150,0.55)']]) dot(g, w * x, h * y, h * r, color);
+}
+
 export const PICTURES = {
   timesLobby: { w: 256, h: 208, paint: lobby },
+  timesScreen: { w: 256, h: 144, paint: show },
 };

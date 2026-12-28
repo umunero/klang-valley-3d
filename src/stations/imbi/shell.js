@@ -6,7 +6,6 @@
 import { KIND } from '../../world/build.js';
 import { flat } from '../../world/fronts.js';
 import { way } from '../bukitbintang/shell.js';
-import { lid } from '../monorail/lid.js';
 
 const BLACK = 0x2a2d30, GREY = 0x939ba0, PALE = 0xdadddb, LAMP = 0xfff4dc;
 const LINE = -3.3; // across the platform: where the piers stand, between the two carriageways of Jalan Imbi
@@ -49,7 +48,6 @@ export const shell = {
   // A box of black steel under the hall and the platforms, with a truss on each side and ribs across below.
   *deck(t) {
     const { b, L, plain } = t, y = L.hall.y, V0 = L.v0 - 1.0, V1 = L.v1 + 0.5, U = REACH, low = y - 1.9;
-    lid(b, L);
     b.use(BLACK, KIND.paint, { night: 0.25 }).box(-U, U, low, y - 0.02, V0, V1, 'xXyzZ');
     b.use(0x5b6065, KIND.paint, { night: 0.25 });
     for (const [from, to] of [[-U, -L.hall.u], [L.hall.u, U]]) b.box(from, to, y - 0.05, y - 0.02, V0, V1, 'Y');

@@ -173,8 +173,8 @@ Also in round 3:
 - **PY15 Jalan Ipoh, the name board of the exit.** The street here is level with the hall (the exit drops 0.22 m), and then the shared
   code (`walkwayInside` in `src/transit/stations.js`, the sign on the street, when `drop <= 0.4`) hangs the board 3.6 m wide with no stairs, no
   roof and no post that holds it. `nameFrames` in `putrajaya.js` (inside `shell.roof`, only on the ground) puts a dark bar behind the board
-  and a post at each end, which stop people too. The lead's `floating.mjs` lists no loose part at PY15 any more. The better place for this is
-  the shared code (item 11 in section 6).
+  and a post at each end, which stop people too. The lead's `floating.mjs` lists no loose part at PY15 any more. Since issue 37 (27
+  December 2026) the shared code draws this bar and these posts at every station on the ground, and `nameFrames` is gone.
 - **KG21 Cochrane, entrance A and B.** The dark band over the entrance had no name, no line sign and no letter: the board was drawn inside
   the band. Fixed on the branch `place-trx-cochrane` (commit `303cbb4`, PR 12), because the files are there: the boards are the file's own
   (`boards.js`: `plaza`, `letterA`, `letterB`), since the shared code on that branch does not give an entrance the `station`.
@@ -282,5 +282,4 @@ For `parts.js` (B6), `src/transit/` and `src/stations/` (C). Nothing here blocks
    Titiwangsa) cannot be styled. Nothing to do now.
 11. **The exit board at a ground station.** `walkwayInside` in `src/transit/stations.js` draws the exit's name board (the sign on the street)
    with one post and no stairs, roof or side wall when the street is less than 0.4 m below the hall (`drop <= 0.4`), so the board floats
-   0.4 m from its post: seen at PY15. `nameFrames` in `putrajaya.js` holds it there; the same fix in the shared code (two posts and a bar
-   behind the board, in any case) would help every line with a ground station.
+   0.4 m from its post: seen at PY15. **Done with issue 37**, see [small-wishes.md](small-wishes.md).

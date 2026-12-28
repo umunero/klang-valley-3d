@@ -5,7 +5,8 @@
 
 import { KIND } from '../../world/build.js';
 import { DOWN, UP, back, flat, front, mix, slab } from '../../world/fronts.js';
-import { clad, standing } from '../parts.js';
+import { standing } from '../parts.js';
+import { cladding as clad } from './helpers.js';
 
 // ---------- pictures ----------
 // The pictures of this place's fronts, painted into the second sheet of the station (`pictures` in the file of the station).

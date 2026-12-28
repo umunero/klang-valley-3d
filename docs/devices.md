@@ -6,7 +6,7 @@ Add a line for every device you try, newest first. How to do it: [job 1](NEXT.md
 
 ## Real devices
 
-Only the first four lines are from the city of today, without other people and cars. The other devices still had them to show, so
+Only the first five lines are from the city of today, without other people and cars. The other devices still had them to show, so
 they have less to do now: see [below](#without-people-and-cars).
 
 **Lines with a star are older than one more repair and have to be measured again.** Until then trees and street lamps close to
@@ -16,6 +16,7 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 | --- | --- | --- | --- | --- | --- | --- |
 | 2026-12-25 | Surface Pro 7+, Intel i5-1135G7 with Iris Xe, on its charger, battery full, window of 1366 × 768, three runs | Chrome 159, hidden | 59 to 60 (monorail 57 to 58) | 97 to 98 % (monorail 94 to 96 %) | medium, chosen by the game | none |
 | 2026-12-25 | The same Surface, window of 1920 × 1080, three runs | Chrome 159, hidden | 59 (monorail 52 to 59) | 95 to 99 % (monorail 86 to 99 %) | medium, chosen by the game | none |
+| 2026-12-25 | Mac with M5 chip, window of 1366 × 808 at 2, while other work ran on the same Mac | Safari 27.3 | 57 to 58 (monorail 56) | 98 % (monorail 97 %) | medium, chosen by the game | none |
 | 2026-12-24 | Laptop, Intel i5-1135G7 with Iris Xe, on its charger, window of 1366 × 768 | Chrome 159, hidden | 60 (park 57) | 98 % | medium, chosen by the game | none |
 | 2026-12-24 | The same laptop, window of 1920 × 1080, three runs | Chrome 159, hidden | 55 to 58 (monorail 47 to 51) | 89 to 93 % (monorail 74 to 82 %) | medium, chosen by the game | none |
 | 2026-12-24 | The same laptop, with people and cars, four runs | Chrome 159, hidden | 58 to 59 (busiest places 52 to 58) | 96 to 97 % (monorail 86 to 97 %) | medium, chosen by the game | none |
@@ -44,6 +45,15 @@ with `https`, iPhones should be faster than this table says.
 
 In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. The screen goes dark
 after half a minute without a touch, and that stops the check. So the check now asks for a touch in time.
+
+## In the cloud, without a graphics chip
+
+The processor draws here (Mesa llvmpipe for Firefox), so **the speed says nothing**, and this is not a Mac, a phone or a computer somebody plays on. It shows only that
+the game opens and draws. Tried with [other-browsers.mjs](../scripts/other-browsers.mjs), 1024 × 640 and 320 × 568, `main` (`335d344`) and the joined work of that day (`6290c71`).
+
+| Date | System | Browser | Errors | Picture beside Chrome 159 there |
+| --- | --- | --- | --- | --- |
+| 2026-12-27 | Linux in a cloud container | Firefox 162.0, unchanged, on a virtual screen | no errors of the game, every program links, "picture fine" at all four places | the same; neither has the mirrors in station floors, because they cannot make programs in the background here |
 
 ## The edge of the water
 

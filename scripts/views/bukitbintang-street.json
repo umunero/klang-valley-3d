@@ -1,0 +1,26 @@
+{
+  "code": "MR6",
+  "views": [
+    ["street, counted spot, south", -10.32, 50.7, -35.4, 22, -44.4, 3],
+    ["street, counted spot, south-east", -10.32, 50.7, -35.4, 24.1, -21.5, 3],
+    ["street, counted spot, east", -10.32, 50.7, -35.4, 41.6, -6.8, 3],
+    ["street, counted spot, north-east", -10.32, 50.7, -35.4, 64.5, -8.8, 3],
+    ["street, counted spot, north", -10.32, 50.7, -35.4, 79.3, -26.4, 3],
+    ["street, counted spot, north-west", -10.32, 50.7, -35.4, 77.3, -49.3, 3],
+    ["street, counted spot, west", -10.32, 50.7, -35.4, 59.7, -64, 3],
+    ["street, counted spot, south-west", -10.32, 50.7, -35.4, 36.8, -62, 3],
+    ["pavement, towards Lot 10", -10.4, 73.3, -7.3, 7, 3.3, 8],
+    ["pavement, towards Sungei Wang", -10.11, 28, -63.5, -44.2, -33.8, 6],
+    ["pavement, under the bridges", -11.95, -52, -25.8, -15.1, 6.8, 5],
+    ["bridge over the road, north", -6.34, -42.2, -1.7, 26.1, 9.3, 1],
+    ["bridge over the road, to Sungei Wang", -6.34, -42.2, -1.7, -50.9, -35.9, 1.4],
+    ["walkway, south", -5.57, -10.9, 15.2, -42.5, 10.8, 1.2],
+    ["walkway, west over the street", -5.57, -10.9, 15.2, 16, -25.3, -2],
+    ["platform left, along north", 1.15, 0, -6.2, 30, -6.2, 1.4],
+    ["platform left, along south", 1.15, 0, -6.2, -30, -6.2, 1.4],
+    ["platform left, across to the street", 1.15, 0, -6.2, 0, -37, -3],
+    ["platform right, along north", 1.15, 0, 6.1, 30, 6.1, 1.4],
+    ["platform right, along south", 1.15, 0, 6.1, -30, 6.1, 1.4],
+    ["platform right, across to the street", 1.15, 0, 6.1, 0, 36.5, -3]
+  ]
+}

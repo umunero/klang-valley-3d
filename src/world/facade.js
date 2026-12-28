@@ -263,7 +263,9 @@ void shopFront(vec2 P, float cw, float st, vec2 w, float seed, vec3 skin, vec2 g
 
 vec3 facade(inout vec3 glow, inout float shine) {
   vec3 base = lin(vC.rgb);
-  int style = int(vC.a + 0.5), kind = int(mod(vI.z, 4.0) + 0.1);
+  int code = int(vC.a + 0.5);
+  bool bare = code > 15; // no made-up shops or signs on this wall, see BARE in buildings.js
+  int style = code & 15, kind = int(mod(vI.z, 4.0) + 0.1);
   float seed = vI.x;
   if (kind == 1) {
     // Flat roofs: old concrete with dark patches where water stands.
@@ -415,7 +417,7 @@ vec3 facade(inout vec3 glow, inout float shine) {
     float y0 = st * 0.32, bh = 1.15;
     vec2 k = vec2(cw - 1.0, -bh);
     #ifndef PLAIN
-    if (show < 0.62 && ph > 4.0 && mod(id.x, 3.0) > 0.5 && mod(id.x, 3.0) < 1.5) {
+    if (!bare && show < 0.62 && ph > 4.0 && mod(id.x, 3.0) > 0.5 && mod(id.x, 3.0) < 1.5) {
       // A huge poster or screen over several floors.
       vec2 e = vec2((q.x - 0.7) / (cw - 1.4), (P.y - st - 0.8) / ph), ew = w / vec2(cw - 1.4, ph);
       float on1 = once(e.x, 0.0, 1.0, ew.x) * once(e.y, 0.0, 1.0, ew.y);
@@ -435,7 +437,7 @@ vec3 facade(inout vec3 glow, inout float shine) {
       }
     } else
     #endif
-    if (id.y < 2.5 && name < 0.42) {
+    if (!bare && id.y < 2.5 && name < 0.42) {
       float on1 = once(q.x, 0.5, cw - 0.5, w.x) * once(q.y, y0, y0 + bh, w.y);
       if (on1 > 0.0) {
         vec3 s = board(fract(name * 23.7), vec2((q.x - 0.5) / (cw - 1.0), 1.0 - (q.y - y0) / bh), gx / k, gy / k) * 0.85;
@@ -443,6 +445,17 @@ vec3 facade(inout vec3 glow, inout float shine) {
         glow = mix(glow, s * uNight * 1.4, on1);
       }
     }
+  } else if (bare && ground && (style == 1 || style == 10)) {
+    // The lobby of a tower: tall glass between stone pillars, on a low step.
+    float high = min(st * 0.86, 4.4);
+    float pane = band(P.x / cw, 0.07, 0.93, w.x / cw) * once(P.y, 0.2, high, w.y);
+    float frame = max(band(P.x / cw * 3.0, 0.0, 0.04, w.x / cw * 3.0), once(P.y, 2.5, 2.58, w.y));
+    col = mix(col, mix(vec3(0.50, 0.48, 0.44), base, 0.25) * skin / max(base, vec3(0.02)), once(P.y, -2.0, st - 0.12, w.y));
+    col = mix(col, mix(vec3(0.012, 0.018, 0.022), vec3(0.16), frame), pane);
+    // At night some bays are lit and some are dim, and behind the glass one sees the floor lighter than the ceiling.
+    float on = 0.25 + 0.75 * step(0.55, mix(hash(vec3(floor(P.x / cw * 3.0), seed, 7.0)), 0.5, smoothstep(0.2, 0.6, w.x / cw * 3.0)));
+    glow += pane * (1.0 - frame) * LAMP * (0.012 + uNight * 0.09 * on * (1.25 - 0.8 * clamp(P.y / high, 0.0, 1.0)));
+    shine = pane * (1.0 - frame) * 0.8;
   } else if ((style == 1 || style == 10) && ground) {
     #ifdef PLAIN
     float shop = once(P.y, -2.0, 2.6, w.y);

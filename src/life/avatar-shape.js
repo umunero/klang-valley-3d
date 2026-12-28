@@ -261,9 +261,9 @@ export function head(m, look) {
   const wide = m.grow(8); // (at the plain level the tube grows, and the lips would stand out more)
   const smile = (z) => (k.smile ?? 0) * (z / 0.027) ** 2;
   const lips = (mid, tall, out, shape) => ZS.map((z, i) => { const f = shape[i]; const y = mid(f) + smile(z), a = SINK + out * lip * f; return [faceX(y, z, jaw) + out * lip * f - a * wide, y, z, a, tall * f]; });
-  const lay = { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: LEAN, soft: [...LEAN, 0.75] };
+  const lay = { sides: 8, slot: SKIN, skin: bone(B.head), caps: 'both', thin: false, ref: LEAN, soft: [...LEAN, 0.45] };
   m.tube(lips((f) => 1.565 + 0.0062 * f, 0.0062, 0.0034, UP), lay);
-  m.tube(lips((f) => 1.567 - 0.0082 * f, 0.0082, 0.0032, LOW), lay);
+  m.tube(lips((f) => 1.567 - 0.0082 * f, 0.0082, 0.0039, LOW), lay);
   // Ears
   if (look.ears !== false) for (const s of [-1, 1]) {
     const e = k.ears ?? 1;

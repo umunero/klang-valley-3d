@@ -11,6 +11,14 @@ export const CELL = [3.4, 6, 3.3, 1.5, 6, 3.6, 3.2, 4, 8, 3.6, 8];
 const TALL = 62; // metres: such towers end in a smaller storey
 const FLOOR = [3.1, 3.9, 3.1, 4, 5, 3.7, 5, 4.5, 3, 3.2, 5.4];
 
+// Added to the style of a wall: its ground floor is a plain lobby of glass and stone, without made-up shops or signs.
+export const BARE = 16;
+// Who has such walls (the owner, 27 December 2026: no made-up shops at the foot of towers; shop houses keep theirs):
+// a house of shops that is a tower itself, and of a shopping centre that touches a tower the walls at its foot.
+const SLIM = 30; // metres: no shop house is as high, so a house of shops of this height is a tower
+const BIG = 4200; // square metres: a shopping centre, not a tower, unless it is higher than TALL
+const TOUCH = 1.5, FOOT = 20; // metres: how close outlines touch, and how far the foot of a tower reaches
+
 // Kinds of surface.
 const WALL = 0, ROOF = 1, TILED = 2, PLAIN = 3;
 
@@ -49,6 +57,45 @@ function lookOf(b, area, x, z, seed) {
   return style;
 }
 
+export const isTower = (style, h, area) => (style === STYLE.shop || style === STYLE.mall) && (h > TALL || (h >= SLIM && area <= BIG));
+
+// How far a place is from an outline, 0 inside it.
+function away(r, x, z) {
+  if (inside(r, x, z)) return 0;
+  let best = Infinity;
+  for (let i = 0, j = r.length - 2; i < r.length; j = i, i += 2) {
+    const dx = r[i] - r[j], dz = r[i + 1] - r[j + 1];
+    const t = Math.max(0, Math.min(1, ((x - r[j]) * dx + (z - r[j + 1]) * dz) / (dx * dx + dz * dz || 1)));
+    best = Math.min(best, Math.hypot(x - r[j] - dx * t, z - r[j + 1] - dz * t));
+  }
+  return best;
+}
+
+const boxOf = (r) => {
+  const box = [Infinity, -Infinity, Infinity, -Infinity];
+  for (let i = 0; i < r.length; i += 2) {
+    box[0] = Math.min(box[0], r[i]); box[1] = Math.max(box[1], r[i]);
+    box[2] = Math.min(box[2], r[i + 1]); box[3] = Math.max(box[3], r[i + 1]);
+  }
+  return box;
+};
+
+// All towers of a list of buildings, whatever their style.
+export const towersOf = (list) => list.filter((b) => b.h > TALL && b.style !== STYLE.canopy).map((b) => ({ ring: b.rings[0], box: boxOf(b.rings[0]) }));
+
+// The towers that a shopping centre touches.
+export function touching(ring, towers) {
+  const [w, e, n, s] = boxOf(ring);
+  const near = (a, b) => {
+    for (let i = 0; i < a.length; i += 2) if (away(b, a[i], a[i + 1]) <= TOUCH) return true;
+    return false;
+  };
+  return towers.filter((t) => t.box[0] <= e + TOUCH && t.box[1] >= w - TOUCH && t.box[2] <= s + TOUCH && t.box[3] >= n - TOUCH && (near(ring, t.ring) || near(t.ring, ring)));
+}
+
+// Is the middle of a wall at the foot of one of these towers?
+export const atFoot = (towers, x, z) => towers.some((t) => away(t.ring, x, z) <= FOOT);
+
 // detail 2: everything, 1: without roofs and what is on them, 0: only the big ones. plain: for weak devices.
 export function buildBuildings(tile, terrain, detail, walls, plain = false) {
   const mesh = new MeshData(Int16Array, 2, Uint8Array, 8);
@@ -80,6 +127,8 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
     });
   }
   const unseen = hidden(houses);
+  // Also those that a landmark stands in for, and those of the tiles around.
+  const towers = towersOf([...(tile.all ?? tile.buildings), ...(tile.beyond?.buildings ?? [])]);
 
   for (let at = 0; at < houses.length; at++) {
     if (unseen.house[at]) continue;
@@ -93,7 +142,9 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
     const step = Math.min(255, Math.round(((b.h - b.min) / floors) * 20));
     const s = Math.floor(seed * 255);
     const levels = 4 * Math.min(63, floors), up = Math.min(255, b.h / 2);
-    const put = (c, surface, extra = up) => mesh.setB(c[0], c[1], c[2], style, s, step, surface === WALL ? levels : surface, extra);
+    const put = (c, surface, extra = up, code = style) => mesh.setB(c[0], c[1], c[2], code, s, step, surface === WALL ? levels : surface, extra);
+    const tower = isTower(style, b.h, area);
+    const beside = style === STYLE.mall && !tower ? touching(outer, towers) : [];
 
     // ---------- walls ----------
     // Windows run on around gentle bends, so round towers get them too. Only sharp corners start anew.
@@ -125,23 +176,25 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
           const ax = r[i * 2], az = r[i * 2 + 1], bx = r[k * 2], bz = r[k * 2 + 1];
           const ua = u - (cells * 100 * gone) / long, ub = u - (cells * 100 * (gone += len)) / long;
           if (unseen.wall[first + i]) continue;
+          const bare = tower || (beside.length > 0 && atFoot(beside, (ax + bx) / 2, (az + bz) / 2));
+          const code = bare ? style + BARE : style;
           const v0 = (bottom - floor) * 50, v1 = b.to === undefined ? b.h * 50 : (top - floor) * 50;
           const p = mesh.vert(bx, bottom, bz, dz, 0, -dx);
           mesh.setA(ub, v0);
-          put(color, WALL, cells);
+          put(color, WALL, cells, code);
           mesh.vert(ax, bottom, az, dz, 0, -dx);
           mesh.setA(ua, v0);
-          put(color, WALL, cells);
+          put(color, WALL, cells, code);
           mesh.vert(ax, top, az, dz, 0, -dx);
           mesh.setA(ua, v1);
-          put(color, WALL, cells);
+          put(color, WALL, cells, code);
           mesh.vert(bx, top, bz, dz, 0, -dx);
           mesh.setA(ub, v1);
-          put(color, WALL, cells);
+          put(color, WALL, cells, code);
           mesh.quad(p, p + 1, p + 2, p + 3);
           if (walls && b.min < 2.2 && b.from === undefined) {
             walls.push(ax, az, bx, bz, bottom, top);
-            if (cells && (style === STYLE.shop || style === STYLE.mall)) for (let q = Math.min(3, len / 2); q < len; q += 6) shine.push(ax + dx * q + dz * 2.4, az + dz * q - dx * 2.4);
+            if (cells && !bare && (style === STYLE.shop || style === STYLE.mall)) for (let q = Math.min(3, len / 2); q < len; q += 6) shine.push(ax + dx * q + dz * 2.4, az + dz * q - dx * 2.4);
           }
         }
         u -= cells * 100;

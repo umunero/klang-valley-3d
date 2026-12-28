@@ -57,8 +57,6 @@ Shapes that may become Blender models later (curved, folded or rounded). What it
   Avenue K. Places in our hall: not known. The game has no lifts in halls.
 - The sponsor wraps with logos on the platform columns and the sign over the platform stairs (see the notes of the platform).
 - The purple directory post at the north-east corner of Suria KLCC; the shops beside its portal (the generic city draws them).
-- Made-up shops at the foot of the towers (for example "Satay" on Menara Maxis): from the generic city (`src/world/buildings.js`,
-  `shopart.js`), not from KLCC files. The owner has to decide.
 
 ## Needed from the shared code (`src/transit/`)
 1. The circle of a station `s.r` (`src/transit/stations.js`, made at lines 63 to 100) should cover all rooms of the hall plan.
@@ -82,8 +80,7 @@ foot of hall escalators out of the stairs' footprint. At KLCC exit A must start 
 
 ## Lines for NEXT.md
 - KLCC: lifts (find their places in a video of the paid area); a lift mechanism and a key for the ceiling over the doors need the
-  shared code (docs/places/klcc.md, "Needed from the shared code"); the purple post and the shops beside the portal of Suria KLCC; decide about
-  made-up shops on towers (whole city).
+  shared code (docs/places/klcc.md, "Needed from the shared code"); the purple post and the shops beside the portal of Suria KLCC.
 
 ## Lines for STATUS.md
 - KLCC has its own street stairs (A, B), a walkable hall with both rows of gates side by side (Suria KLCC left, Avenue K right), a

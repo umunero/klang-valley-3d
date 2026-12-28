@@ -210,7 +210,7 @@ The photos show more than one livery on the line (white with a red swoosh on the
 the newer 285/290 sets). The first kind follows the older set: a white round nose, one wide black window with the number of the train above
 it, black panes that wrap round the corners, twin round lamps on each side, a wide crescent in the colour of the line that rises to the right
 (rose-red here), a blue edge at the bottom, a blue stripe along the body. Inside: stainless steel poles and rails, navy seats with red ones at
-the ends, thin red loops to hold on to, white walls, two grilles in the ceiling. The second kind (blue wedges) is left for later, as asked.
+the ends, thin red loops to hold on to, white walls, two grilles in the ceiling. The second kind (blue wedges) is built: see "The second kinds".
 Round 2: the face has a window that is wide at the top, black three-cornered side windows (the V), a broad brush stroke; the seats are red
 with low dark grey bench ends and black loops (the lead's message), no longer navy.
 
@@ -250,7 +250,7 @@ White, tall narrow dark windows in a row (drawn as narrow panes), a long wedge n
 a display below it, the lamps low in the visor, a black bumper. A stripe in the colour of the line (teal) at the bottom. Inside: purple seats,
 pale green-grey walls, two wide warm lamp panels, stainless poles, no straps. **Not the same as the photos:** the real seats stand in rows
 that face the front, here they keep the places of the benches (the layout is fixed by `seatsOf()`). The newer kind with the oval black face
-and a purple stripe is left for later, as asked. Round 2: the visor and the stripe round it, green-tinted glass, high seat backs with headrests.
+and a purple stripe is built: see "The second kinds". Round 2: the visor and the stripe round it, green-tinted glass, high seat backs with headrests.
 
 ## The nose and the length of the car
 
@@ -385,7 +385,6 @@ Not checked:
 
 Not made:
 
-- The second kinds of Kelana Jaya (blue wedges) and KLIA Transit (CRRC Equator, oval black face), as the job says.
 - The pods in the middle of the aisle of the Monorail, the grey pole with three yellow bars of Putrajaya, and the rows of seats of KLIA
   Transit that face the front: `seatsOf()` may not change, and the player has no pole to stop them (see above).
 - The digits of the train numbers, the web address on Shah Alam, the yellow-black marks at the doors of Shah Alam.
@@ -405,3 +404,34 @@ parser in the worker). `models/README.md` is unchanged.
   developers, not in the build). The studio can be removed without changing the game; `noses.js` cannot.
 - `familyOf()` has a new kind `PY`; `KG` is what was `MRT`. Anything that reads `line.family` keeps working (`travel.js` and the tests do).
 - `ceil` in a look is now the colour one sees (see "Ceilings"). Anyone who adds a kind sets the colour they want.
+
+## The second kinds (issue 41, 27 December 2026)
+
+Every second train of a line (odd `k`, see `kindOf()` in `cars.js`) is the newer one: Kelana Jaya 29 of 58, KLIA Transit 2 of 5. A train is
+`(line, k)` for its whole trip and back, so it keeps its kind. The real shares were not looked up.
+
+| Kind | Look in `cars.js` | Built |
+|---|---|---|
+| Kelana Jaya, Innovia Metro 300 | `LOOKS.KJ300` | A flatter front, a black upright window, blue wedges round it |
+| KLIA Transit, CRRC Equator | `LOOKS.KTE` | An oval black face with a purple line round it, which runs on along the roof edge |
+
+A second kind is the first one with another `face`: same inside, doors, seats, straps and length of the nose. So `travel.js` and `crowd.js`
+need not know the kind, and the middle cars are the same shape in the same list. `tests/trains-kinds.test.js` holds this. Give a second kind
+another inside or nose length only together with those two files.
+
+**No photo was looked at.** Only the words of the issue were known ("flatter front, blue edges", "oval black face, purple line"). To hold
+against photos, all of this was chosen:
+
+- **Metro 300:** the shape and size of the window (1.5 by 1.35 m, round corners); the wedges thin at the top and wide at the bottom, their blue
+  (the blue of the first kind); a thin line under the window in the colour of the line in place of the red brush stroke; the number 285; the two
+  lamp pairs, the coupler hole, the small red lamps and the blue lowest edge from the first kind; no blue on the sides of the cars; the inside.
+- **Equator:** how big the oval is (2.05 by 2.15 m) and where; the oval window in its upper half; one slanted white lamp on each side; the orange
+  text; the rounder nose, as long as the one of the first kind; the purple (the one of the first kind); the stripe along the roof edge and the
+  teal stripe at the bottom; the inside; the number of cars.
+
+**Cost.** Triangles of an end car, near / plain / far: KJ300 6,820 / 1,446 / 243, KTE 6,085 / 1,252 / 225 (middle cars as the first kind). Over
+400 spots beside the tracks a picture draws on average 4.30 shapes of trains in place of 4.03 on "medium" (at most 17, before 16), and 2.50 in
+place of 2.41 on "lowest". The shapes take 13.7 MB in place of 12 MB. Speed was not measured: the cloud has no graphics chip.
+
+**Pictures.** `node scripts/look-train.mjs` (the newer kinds at KJ16 and KT4). In the studio: `studio.views('KJ', { kind: 'KJ300' })`,
+`studio.show({ line: 'KT', kind: 'KTE', view: 'platform' })`, and `dev/trains.html?level=lowest`.
