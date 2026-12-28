@@ -25,7 +25,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
-| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | the example of the owner, photos, Blender | heavy | the goal is set, nothing is built yet |
+| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a decision of the owner on photos of surfaces, Blender | heavy | the example is looked at, nothing is built yet |
 
 ## Who does what
 
@@ -669,19 +669,36 @@ The owner on 28 December 2026: "create a goal on the main docs, all the building
   Fronts like the real ones exist only at the stations that were built after photos.
 - **The avatar:** one traveller, a body in one piece with 27 bones, made in code, with painted clothes and skin, at most 6,000 triangles ([handover/avatar.md](handover/avatar.md)).
 
+**What makes the example look real**
+
+Looked at on 28 December 2026 in a hidden Chrome, in its version for phones, and in its [list of sources](https://bikenyc.netlify.app/credits/index.html). The address only leads on to
+[bikenyc.netlify.app](https://bikenyc.netlify.app/): it is the game of Manhattan by bike that the owner sent before. It is made with three.js, too. So the tool is not the difference.
+
+| | There | Here |
+| --- | --- | --- |
+| Walls | **photos of real brick, plaster, stone and concrete, with relief,** so that the light catches every joint. They have a free licence (CC0, from ambientCG and Poly Haven) | one even colour for each house, with painted stains |
+| Windows | frame, sill, a stone above it, blinds at different heights, the sky in the glass, also far away | from near they have depth and a room, from further away they are plain dark rectangles |
+| Fronts | many kinds: the city has open data on the year, the floors and the use of every house. A ledge at the top, stairs, awnings, shutters | one kind of wall with a grid of windows for each use |
+| In front of them | signs that stand out, lanterns, pots, boxes, hydrants, manholes, fallen leaves | signs flat on the wall, lamps, trees |
+| Road | photos of asphalt with patches and cracks | painted, the cracks look like worms |
+| Light | photos of real skies light the streets, the sun is low and warm | a sky that is worked out, the side in the shade is flat and bluish |
+| People | the rider shows only their hands. Passers-by: bodies and faces from MakeHuman (free), clothes from scans, steps recorded from real people | the traveller is seen from behind all the time: a shirt without folds, hair like a cap |
+| What it costs | 1.2 to 1.6 million triangles in a picture, 170 to 275 calls, 26 MB until the first street stands | 0.36 to 0.6 million on the level "high", 196 to 230 calls |
+
 **Steps**
 
-1. **Look at the example** and write down here what makes it look real: walls, windows, roofs, light and shadows, the person. The address only leads on to
-   [bikenyc.netlify.app](https://bikenyc.netlify.app/): it is the game of Manhattan by bike that the owner sent before, see [job 10](#10-buildings-like-the-real-ones). **Not done yet.**
-2. **Compare** one street of the game with one there, in the same light and from the same distance: what is missing most?
-3. **Show the owner a plan,** then build it at one place only, with pictures before and after.
-4. **After their yes:** all buildings, then the avatar.
+1. **Look at the example: done,** see the table.
+2. **Compare: done** with four streets of shops at Pasar Seni, Masjid Jamek and Bukit Bintang, at eye level. What is missing most, in this order: the surface of walls and roads, windows with a
+   frame and a sill also from further away, fronts that differ from house to house, things in front of them, the light in the shade, folds in the clothes.
+3. **The owner decides first: may photos of surfaces with a free licence come into the game?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming anybody.
+   Without them the surfaces have to be painted in Blender, or the owner takes photos of walls. That is possible, but it will not come as near to the example.
+4. **Build it at one place only,** one street with shops in front of a station, with pictures before and after.
+5. **After their yes:** all buildings, then the avatar.
 
 **What stays as it is**
 
 - It has to run on every device, and smoothly: strong ones get the most, weak ones less (`src/core/settings.js`).
-- Nothing is copied from that site, no code, pictures or models. No photos or textures of others in the repository, see the rules in [CLAUDE.md](../CLAUDE.md#rules). If real fronts need photos on the
-  walls, the owner decides first which ones: their own, or some with a free licence.
+- Nothing is copied from the examples, no code, pictures or models. No photos or textures of others in the repository, see the rules in [CLAUDE.md](../CLAUDE.md#rules), until the owner has decided step 3.
 - Names in plain letters, no logos.
 
 **Done when** the owner has looked at a street and at the avatar and says that they look real.
