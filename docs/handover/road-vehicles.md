@@ -7,14 +7,15 @@ All are made in code after photos. No model and no picture of others is in them.
 hub of Pasar Seni (`src/stations/pasarseni/hub.js` has the platforms, but no buses) and at the taxi rank of Suria KLCC. **Ask the owner first.**
 
 **Tried in a copy of the game** (28 December 2026, not in the repository): five buses at the hub of Pasar Seni, by day and by night. They fit the kerbs and the signs of their lines:
-`higer` (751) at platform B, `lrtfeeder` (640) at C, `b8l` (600) at E. On "medium" the buses were 13 to 23 thousand of the 390 to 570 thousand triangles of a picture. Whether the game stays as
+`higer` (751) at platform B, `lrtfeeder` (640) at C, `b8l` (600) at E. The bus of GoKL fits the stop of KLCC in Jalan Ampang (`STOPS` in `src/stations/klcc/street.js`), its middle 3.3 m in front of the post, towards the road. On "medium" the buses were 13 to 23 thousand of the 390 to 570 thousand triangles of a picture. Whether the game stays as
 smooth was not measured. How it was done: one `Fleet` with the list of `index.js`, `add()` for every bus and `show(camera)` before every picture. In the frame of a platform (`ISLANDS` in `hub.js`)
 the middle of a bus is half its width and 0.35 m beyond the kerb, and along it its front is 1.5 m before the pole of the bay. It looks towards `turn` − 90° and stands 0.012 m above `terrain.at()`.
+For taxis no place was found yet: the map knows no rank, and at Tun Razak Exchange and Cochrane there is too little room beside the bus stop.
 
 ## Look at them
 
 - **The showroom**, a page of its own: `npm run dev`, then open `/dev/road.html`. Turn a vehicle with a finger, the mouse or the arrow keys, come nearer with two fingers, the wheel or
-  `+` and `-`. The buttons: night, lamps, inside, all together. `/dev/road.html#gokl` opens one of them. The avatar stands beside it, so one sees how big it is.
+  `+` and `-`. The buttons: night, lamps, inside (in a double decker first upstairs, then downstairs), all together. `/dev/road.html#gokl` opens one of them. The avatar stands beside it, so one sees how big it is.
 - `npm run build:showroom` writes the same page into `check-results/showroom/`. It can be put online as a private page.
 - `npm run look:vehicle -- higer` takes fifteen pictures, day and night, near and far, and puts them on one sheet. How to take a single picture from any place, or to lay the
   vehicle over a real photo, stands at the top of `scripts/look-vehicle.mjs`.

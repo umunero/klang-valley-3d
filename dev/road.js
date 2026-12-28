@@ -57,9 +57,10 @@ const bay = (id, i) => [(i < ROW ? BACK : FRONT) - MODELS[id].length / 2, 0, ((i
 const man = new Avatar(scene, peopleMaterials().light, { look: LOOKS.traveller, shadows: true });
 
 // What is seen: one vehicle or all, and from where. yaw 0 is straight ahead of the vehicle, its left side is at the left of the picture then.
-const fleets = {}, now = { id: '', all: false, inside: false, night: false, lamps: false, yaw: -0.75, pitch: 0.14, near: 1, turning: !matchMedia('(prefers-reduced-motion: reduce)').matches };
+// inside: 0 is outside, 1 inside. In a double decker 1 is upstairs and 2 downstairs.
+const fleets = {}, now = { id: '', all: false, inside: 0, night: false, lamps: false, yaw: -0.75, pitch: 0.14, near: 1, turning: !matchMedia('(prefers-reduced-motion: reduce)').matches };
 let stale = true, last = 0, slow = 0;
-const redraw = () => { stale = true; };
+const redraw = () => { stale = true; }, decks = () => (MODELS[now.id].height > 3.8 ? 2 : 1);
 
 // head, foot: the free space of the page, dots from above.
 function place(w, h, head, foot) {
@@ -69,7 +70,7 @@ function place(w, h, head, foot) {
   const tan = Math.tan((camera.fov / 360) * Math.PI);
   if (now.inside) {
     // Somebody stands in the bus, or sits in the car, and looks around.
-    const tall = height > 2.4, y = tall ? 2.05 : height * 0.74, x = tall ? length * 0.16 : -length * 0.05;
+    const tall = height > 2.4, up = now.inside < decks(), y = up ? 3.5 : tall ? 2.05 : height * 0.74, x = length * (up ? 0.22 : tall ? 0.16 : -0.05);
     camera.position.set(x, y, 0);
     camera.lookAt(x + Math.cos(now.yaw), y - Math.sin(now.pitch - 0.1), Math.sin(now.yaw));
     return [0, 0, 0];
@@ -156,12 +157,14 @@ function tell() {
   size.textContent = now.all ? `${MODEL_IDS.length} vehicles of public transport, all in the same scale.` : `${metres(m.length)} m long, ${metres(m.width)} m wide, ${metres(m.height)} m high`;
   where.textContent = now.all ? 'Tap one of them to see it alone.' : [about.where, about.guess].filter(Boolean).join(' ');
   for (const b of document.querySelectorAll('.strip button')) b.setAttribute('aria-pressed', !now.all && b.dataset.id === now.id);
-  for (const key of ['night', 'lamps', 'inside', 'all']) $(`#${key}`).setAttribute('aria-pressed', now[key]);
+  for (const key of ['night', 'lamps', 'inside', 'all']) $(`#${key}`).setAttribute('aria-pressed', !!now[key]);
+  $('#inside').textContent = !now.inside || decks() < 2 ? 'Inside' : now.inside < 2 ? 'Upstairs' : 'Downstairs';
   redraw();
 }
 async function show(id) {
   await make(id);
   Object.assign(now, { id, all: false });
+  now.inside = Math.min(now.inside, decks());
   history.replaceState(null, '', `#${id}`);
   document.querySelector(`.strip [data-id="${id}"]`).scrollIntoView({ block: 'nearest', inline: 'nearest' });
   tell();
@@ -171,8 +174,8 @@ $('.strip').innerHTML = MODEL_IDS.map((id) => `<button data-id="${id}">${ABOUT[i
 $('.strip').onclick = ({ target }) => target.dataset.id && show(target.dataset.id);
 $('#night').onclick = () => { now.night = !now.night; tell(); };
 $('#lamps').onclick = () => { now.lamps = !now.lamps; tell(); };
-$('#inside').onclick = () => { Object.assign(now, { inside: !now.inside, all: false, turning: false, yaw: now.inside ? -0.75 : 0.15, pitch: 0.14 }); tell(); };
-$('#all').onclick = async () => { Object.assign(now, { all: !now.all, inside: false, turning: false, near: 1, yaw: now.all ? -0.75 : -0.5, pitch: now.all ? 0.14 : 0.5 }); tell(); for (const id of MODEL_IDS) await make(id); };
+$('#inside').onclick = () => { const inside = (now.inside + 1) % (decks() + 1); Object.assign(now, { inside, all: false, turning: false, yaw: inside ? 0.15 : -0.75, pitch: 0.14 }); tell(); };
+$('#all').onclick = async () => { Object.assign(now, { all: !now.all, inside: 0, turning: false, near: 1, yaw: now.all ? -0.75 : -0.5, pitch: now.all ? 0.14 : 0.5 }); tell(); for (const id of MODEL_IDS) await make(id); };
 
 // ---------- fingers, mouse and keys ----------
 
