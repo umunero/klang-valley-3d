@@ -27,7 +27,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 | [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
-| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | open: grass that cuts into the roads, feet that stand in the ground |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | the roads are mended on the branch `main-q0kjph`, open: feet that stand in the ground |
 
 ## Who does what
 
@@ -92,7 +92,8 @@ both versions of [the heights](#the-new-heights-28-december-2026) joined to one,
 the guide takes these doors where that is shorter (112), two more cars, a Rusa and an Arena, switched off like the others (110), the cursor that stays in its field (113), the walkway across the river at Pasar Seni (114),
 the picture quality by how it really ran (115), a way back from the 3D city to the guide (116), cars in the jams of 22 roads (119), and the first street that looks real, [Jalan Panggong](places/jalanpanggong.md) (120).
 
-**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)),
+and roads without grass in them ([job 16](#16-faults-in-the-streets-of-the-whole-city), branch `main-q0kjph`).
 **Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. Before it can come into `main`, two lines have to be joined: `KIND` in `src/world/build.js`
 (keep both: 18 to 25 are for the trains, 100 to 105 for the surfaces of Jalan Panggong), and `this.far` in `src/life/fleet.js` (changed by the cars in the jam, 119).
 
@@ -773,15 +774,47 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 
 ## 16. Faults in the streets of the whole city
 
-Seen on 28 December 2026 while Jalan Panggong was built. Both are old, and both are in many places. Nobody works on them yet.
+Seen on 28 December 2026 while Jalan Panggong was built. Both were old, and both were in many places.
 
-- **Grass cuts into the road where it bends.** The map divides a street into pieces, and every piece ends square. Where two of them meet at an angle, a wedge stays open at the outside of the bend, and the ground shows through
-  it. Look at x 239, z 1223, at -1506, 906 and at -1349, -638. Of 53,135 places where one piece goes on as the next, 26,974 are open by more than 40 cm at the edge, 777 of them within 3 km of the centre.
-  An idea: in `trace()` of `src/world/roads.js` the last point of both pieces gets the direction in the middle between them, as every other point of a road has it. Only where exactly two roads meet and neither stays back
-  (`ta`, `tb` are 0). The edges, the kerbs and the pavements then follow by themselves. It changes streets everywhere: compare pictures of at least ten places before and after, also of raised roads and of sharp bends.
-  In Jalan Panggong the pieces lie in one line (`roads` of `SITES`), and `tests/panggong.test.js` has the measure for it.
+### The roads: mended
+
+"Fix the roads", the owner said on 28 December 2026. It was one fault that had been seen, grass in the road at bends. Looking at the streets from above showed more of the same kind, so all of them are mended together.
+It is all in `src/world/roads.js`, the map files stay as they are.
+
+| What one saw | Why | What the code does now |
+| --- | --- | --- |
+| Grass in the road at the outside of a bend | the map cuts a road into pieces, and each piece ended square | two pieces that go on as each other end in the same slanted line, `joints()`; a very sharp bend gets a round piece, `slice()` |
+| Slits at the borders of the map tiles | a tile did not look at the roads of the next one | it does, also for pavements, rails and lamps (`tile.beyond.roads`) |
+| Holes at 271 junctions | a piece of road shorter than 0.3 m is not drawn, and what goes on after it did not belong to the junction | now it does, see `loose` in `joints()` |
+| Green patches and bits of a footpath in the middle of a road | the ground is folded every 62.5 m, and the road lay over it like a stiff strip | all that is flat is cut at these folds, `lay()` |
+| Patches where two roads lie on each other | it was chance which one was higher there | each has its own height, about a tenth of a millimetre apart |
+| Light brown junctions, and a step in them where one of the roads climbs | dust in their colour, and one height for all of the junction | asphalt like the roads, and every road arrives at its own height |
+| A pavement right across a side road, or a whole piece of it missing | other roads were only looked for at the points of a road | they are looked for every 4 m, and then exactly, `parts()` |
+| A thin line of grass between two roads side by side | no room for a kerb there, so nothing was drawn | asphalt closes the gap, as wide as it is, `fill()` |
+| No pavement at the corners of many junctions | a piece there could only be seen from below | `corner()` turns it round, and goes on straight where no road leaves |
+| A hole in the floor at the bend of a bridge | both floors ended square, too | a short piece of floor closes it |
+
+| Measured from above | Online before | Now |
+| --- | --- | --- |
+| Whole map: places where a road goes on as another one and there is a hole between them, of 96,830 | 45,164 | 48 |
+| 42 km² in the middle: road on the ground with the ground more than 2 mm above it, as it is drawn | 285,901 m², 5 of 100 | 0 |
+| There: footpath that looks out of a road | 7,205 m² | 0 |
+| There: places where the upper one of two roads changes | 2,010 | 110 |
+| Nine tiles in the middle: places in the middle of a road below a pavement | 191 | 0 |
+| There: places where two roads run close beside each other and grass is between them | 404 of 4,913 | 9 of 5,477 |
+
+The price: 14 of 100 more triangles for the roads (12 of 100 on weak devices), much of it pavement that was missing. In a whole picture before Lot 10 that is 2 of 100, with as many drawing calls as before.
+A map tile takes about 20 ms longer to make, of 170, in the background. **How smooth it is on a real phone or computer nobody has measured:** the cloud has no graphics chip.
+
+What stays, and is small: where a road begins to climb on a hillside the ground reaches a little above its edge (213 m² of 6.1 million in the middle of the city); steps and zebra stripes end square, as they should; a pavement can lie over a
+covered lane in front of a mall; a white line can stop where two roads run into each other.
+
+`tests/bends.test.js` looks at nine tiles from above. The version that was online before fails all of its seven tests.
+
+### The feet: open
+
 - **The traveller stands in the ground up to the ankles** where the file of a place lays paving higher than the land and does not tell it: 12 to 32 cm under the porch of Stadium Negara (Merdeka), 9 to 22 cm before Berjaya
   Times Square (Imbi), 8 cm at the river (Masjid Jamek), 5 cm at Maluri, 4 cm at Bukit Bintang. Since 28 December there is `t.raise(corners, up)` for it, see [the README of the stations](../src/stations/README.md).
   Jalan Panggong uses it. The courtyard of the temple at Pasar Seni is worse: its floor is level and the land is not, so it lies half a metre too high on one side and below the grass on the other.
 
-**Done when** pictures of these places show no grass in the road and the shoes on the ground.
+**Done when** pictures of these places show the shoes on the ground.
