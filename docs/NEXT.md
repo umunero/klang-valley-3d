@@ -246,8 +246,8 @@ name. The results are in `check-results/`.
 
 ## 1. Real phones and tablets
 
-The most important job. One Android phone and one iPhone were very smooth (see [devices.md](devices.md)), but much has changed
-since then: near trees and lamps stand at the right place, and the other people and all cars are gone. So they have to be
+The most important job. An iPhone was very smooth on 28 December 2026 (see [devices.md](devices.md)). An Android phone was, too, but
+much has changed since then: near trees and lamps stand at the right place, and the other people and all cars are gone. So it has to be
 measured again. A tablet and a weaker phone are missing.
 
 The owner needs no computer for it: open the private page on claude.ai on the phone and go on with "Check this device" below.
@@ -447,7 +447,7 @@ platform, and can walk from the train to the mall or the school by the real way.
 On 24 December the start of the city was built anew: helpers in the background make shapes, and the programs for the
 graphics chip are made while the files are still on their way (`src/workshop/`, `src/world/programs.js`, `openCity` in
 `src/city.js`). It has been tried in Chrome, in Safari on a Mac and on an imitated iPhone. On 27 December 2026 a session in the cloud opened it with the new trains, the avatar and the quicker way to draw
-in Firefox 162 and in WebKitGTK, a relative of Safari: no error of the game. But that computer has no graphics chip. **A real iPhone and Firefox on a Mac or Windows are still missing.**
+in Firefox 162 and in WebKitGTK, a relative of Safari: no error of the game. But that computer has no graphics chip. On 28 December 2026 a real iPhone had no errors either (Chrome, which has the engine of Safari there). **Firefox on a Mac or Windows is still missing.**
 
 Without somebody at the computer, `scripts/other-browsers.mjs` does the steps below in Firefox, Chrome or WebKitGTK and takes the same pictures in each. How to start it stands at its top.
 
