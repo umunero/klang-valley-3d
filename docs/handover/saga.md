@@ -80,6 +80,12 @@ x forward from the middle of the car, y up, z to the side:
 - The sides are a little rounder, most of all in the simpler forms: of two ways to cut the side into triangles, `outer()` takes the one that lies further out.
 - The Kancil has a floor now. Before, one looked through it from below.
 
+## Repaired on 28 December 2026
+
+- **The dark lines** were half as wide on 6 m of them, see the note of the [Wira](wira.md#repaired-on-the-way).
+- To pay for it in triangles, the window of the front door lost a point at x 0.602, y 1.017 (its edge moves by about 2 mm). The edge of the bonnet at x 1.55 is 0.3 mm lower and the wing is
+  cut at x 1.26, where the bonnet has a point, not at 1.25: both left very thin pieces. Six triangles are left below the limit.
+
 ## The next car
 
 The third one is built: see [the Wira](wira.md).

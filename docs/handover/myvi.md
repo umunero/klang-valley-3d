@@ -104,8 +104,8 @@ For everybody who cannot open them. All of this is built:
 - **The dark smear on the tailgate and the bumper** is not a fault of the car. It is the soft shade that the game puts into inner corners: it is gone when that is switched off, and the
   Kancil and the Wira have the same. One fault was there too: the light on the ledge under the tailgate jumped by 15 degrees from one piece to the next.
 - **The dark dashes along the roof** were a fault. A piece of paint shows only one dark line, so where two lines ran along its edges one of them was half as wide, on 2.3 m on each side of
-  the car. `turn` in `Panels` cuts these pieces in another way. 3 cm are left, at the lower front corner of the front door. The Kancil, the Saga and the Wira have the same fault, more of
-  it, and were left as they are.
+  the car. `turn` in `Panels` cuts these pieces in another way. 3 cm are left, at the lower front corner of the front door. The Kancil, the Saga and the Wira had the same fault, more of
+  it. They were repaired on 28 December 2026, see the note of the [Wira](wira.md#repaired-on-the-way).
 - **A bright fin on the rear door**, in front of the wheel, in the middle shape. Weak devices show it from 7 metres on.
 - **Paint came through the windows** of the doors in the middle shape.
 - **Red dots under the front plate** in the middle shape: a strip of paint 3 mm high was left between the plate and the opening.
