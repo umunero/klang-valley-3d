@@ -115,7 +115,7 @@ export class Planner {
 
   // The stations to think about: the nearest ones and everything joined to them.
   around(p) {
-    const away = this.network.stations.map((st) => this.exits[st.id].reduce((m, e) => Math.min(m, reachOf(e, p)), far(st, p)));
+    const away = this.network.stations.map((st) => this.exits[st.id].reduce((m, e) => Math.min(m, reachOf(e, p, this.exits[st.id])), far(st, p)));
     const near = [...this.network.stations].sort((a, b) => away[a.id] - away[b.id]).slice(0, NEAREST);
     return [...new Set(near.flatMap((st) => this.network.hubs.get(st.hub)))];
   }
@@ -123,14 +123,14 @@ export class Planner {
   nearestExit(st, p) {
     const list = this.exits[st.id];
     let best = 0;
-    for (let i = 1; i < list.length; i++) if (reachOf(list[i], p) < reachOf(list[best], p)) best = i;
+    for (let i = 1; i < list.length; i++) if (reachOf(list[i], p, list) < reachOf(list[best], p, list)) best = i;
     return this.exitSpot(st, best);
   }
 
   // bridge: it is the foot of a footbridge to a door of the hall, see shared/footways.js. Those come after the exits with stairs.
   exitSpot(st, exit) {
-    const { x, z, way } = this.exits[st.id][exit];
-    return { x, z, name: st.name, station: st.id, exit, ...(way && { bridge: true }) };
+    const { x, z, way, through } = this.exits[st.id][exit];
+    return { x, z, name: st.name, station: st.id, exit, ...(way && { bridge: true, through }) };
   }
 
   insideTime(st, exit) {
@@ -140,8 +140,7 @@ export class Planner {
   }
 
   // Walking between the street and a platform, in either direction.
-  inOut(st, place, part) {
-    const exit = this.nearestExit(st, place);
+  inOut(st, place, part, exit = this.nearestExit(st, place)) {
     const platform = this.platformSpot(st);
     const [from, to] = part === 'in' ? [exit, platform] : [platform, exit];
     return { exit, leg: { kind: 'walk', part, seconds: this.insideTime(st, exit), metres: exit.bridge ? this.exits[st.id][exit.exit].inside : far(exit, st) * DETOUR, from, to } };
@@ -357,8 +356,13 @@ export class Planner {
   }
 }
 
-// How far an exit is from a place. more: metres that the way inside is longer than by usual stairs.
-const reachOf = (exit, p) => far(exit, p) + (exit.more ?? 0) / DETOUR;
+// How far an exit is from a place, with what the way over a footbridge is longer than by usual stairs (more). Straight lines do not know the rivers and railways: at the
+// foot of a footbridge the real way in the street is known, and to a place nearer to it than to the stairs, the way to those cannot be much shorter.
+function reachOf(exit, p, all) {
+  let least = far(exit, p) + (exit.more ?? 0) / DETOUR;
+  if (!exit.way) for (const e of all) if (e.way && far(e, p) < far(exit, p)) least = Math.max(least, (e.street - STAIRS) / DETOUR - far(e, p));
+  return least;
+}
 const sumOf = (legs) => legs.reduce((s, g) => s + g.seconds, 0);
 const onFoot = (route) => route.walk + route.change;
 
@@ -374,9 +378,9 @@ function streetExits(st) {
     const [x, z] = toWorld(st, foot[0] + step[0] * 1.5, foot[1] + step[1] * 1.5);
     return { x, z, name: e.name };
   });
-  return [...stairs, ...(st.footways ?? []).map(({ u, side, metres, way }) => {
+  return [...stairs, ...(st.footways ?? []).map(({ u, side, metres, street, way }) => {
     const [x, z] = way.at(-1);
-    return { x, z, way, metres, more: metres - STAIRS, inside: metres + Math.hypot(u, side > 0 ? L.v1 : L.v0) * DETOUR }; // inside: from the platform
+    return { x, z, way, metres, street, through: st.exits.find((e) => e.open && e.u === u && e.side === side)?.name, more: metres - STAIRS, inside: metres + Math.hypot(u, side > 0 ? L.v1 : L.v0) * DETOUR }; // inside: from the platform
   })];
 }
 
