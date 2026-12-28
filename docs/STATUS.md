@@ -25,8 +25,8 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 
 **New: the buildings are about as high as the real ones** (28 December 2026). The owner found "the building issue, many issue", and said "Fix the heights" and "keep using the real height". OpenStreetMap knows
 the height of 6 of 100 buildings here, for all others the game had only a guess. Now a published height comes first (76 towers), then the one of OpenStreetMap, and all others have the height that Google
-measured from satellites in 2023. A first version is in `main` ([83](https://github.com/umunero/klang-valley-3d/pull/83), [87](https://github.com/umunero/klang-valley-3d/pull/87)). Joined with a second one, made at the
-same time, it lies on the branch `main-q0kjph` and waits for the owner. Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
+measured from satellites in 2023. Two versions were made at the same time ([83](https://github.com/umunero/klang-valley-3d/pull/83), [87](https://github.com/umunero/klang-valley-3d/pull/87)). Joined to one they are in `main` and online
+since 28 December 2026, 15:12 ([108](https://github.com/umunero/klang-valley-3d/pull/108)). Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
 joined one. [handover/heights.md](handover/heights.md)
 
 **The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Nothing is built for it yet, see

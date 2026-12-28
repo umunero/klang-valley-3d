@@ -21,7 +21,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | the heights are built, the rest is open |
-| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
+| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and [notifications](notifications.md) on it |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
@@ -74,7 +74,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 14:32.
+Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 15:18.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -85,11 +85,11 @@ the MRT station Bukit Bintang (69), less work for the helpers at the water (70),
 no posts of the usual roof over the stairs at three stations (74), an old Proton Wira (75), nobody walks through posts and handrails (76), Maluri (77), more than one way on foot from a station (78),
 no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83). Since 28 December [fifteen issues](#fifteen-issues-27-december-2026) at once (86), notices about real trains and the official time between trains (84),
 the lesson and the map without internet (85), heights and free exits around the stations (87), saved trips (88), a new README and tags for search (90, 94), notifications (93, switched
-on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98, 105), no loose footbridges at the stations any more (97, 100, 102, 104), on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99), [posts to share the link](share-post.md) (106), and more cars with better paint and moving parts, which stay switched off (89, 91, 101, 103).
+on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98, 105), no loose footbridges at the stations any more (97, 100, 102, 104), on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99), [posts to share the link](share-post.md) (106), and more cars with better paint and moving parts, which stay switched off (89, 91, 101, 103),
+both versions of [the heights](#the-new-heights-28-december-2026) joined to one, with the goal for the looks (108), a shorter start, a lighter street before Lot 10 and Exit A of Jalan Meru open again (109), and doors from the footbridges into the ticket halls (111).
 
-**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)),
-and [the heights](#the-new-heights-28-december-2026), both versions joined to one, on the branch `main-q0kjph`.
-**Open pull requests that the leader has not looked at yet:** 92 and 95 (cars). Most of both came into `main` with 103.
+**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Open pull requests that the leader has not looked at yet:** 110 (two more cars). 92 and 95 are closed, their cars came into `main` with 103.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -492,8 +492,8 @@ wishes of these sessions for the shared code. Open: the look of the owner, and p
 ## 10. Buildings like the real ones
 
 The owner on 27 December 2026: many buildings are outdated or wrong. This is the plan. **The first part, better heights, is built** ("Build better heights", "Fix the heights" and "keep using the real height",
-the owner said). Two sessions had built it at the same time. The first version is in `main` since 28 December 2026 ([83](https://github.com/umunero/klang-valley-3d/pull/83) and
-[87](https://github.com/umunero/klang-valley-3d/pull/87)); both joined to one lie on the branch `main-q0kjph` and wait for the owner. **The rest is open, and the owner says what comes next.**
+the owner said). Two sessions had built it at the same time. Both are joined to one, and that is in `main` since 28 December 2026 ([83](https://github.com/umunero/klang-valley-3d/pull/83),
+[87](https://github.com/umunero/klang-valley-3d/pull/87) and [108](https://github.com/umunero/klang-valley-3d/pull/108)). **The rest is open, and the owner says what comes next.**
 
 **Why they are wrong.** The map is OpenStreetMap only. It has the height or the number of floors of about 6 % of the buildings. The rest was guessed from the kind, the size and the place
 (`guessFloors()` in `scripts/lib/buildings.mjs`), now it is measured. The looks are general ones, except at the stations that were built after photos.
@@ -591,8 +591,8 @@ issue on the train, they get a pop-up or notification". **Built on the same day:
 Open:
 
 - **A look at it on a real phone.**
-- **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026), but switched off until the owner has set up the server,
-  see [notifications.md](notifications.md#setting-it-up-once). Then try them on a real Android phone and on an iPhone.
+- **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026) and switched on: the server runs since 28 December 2026,
+  see [notifications.md](notifications.md). Open: try them on a real Android phone and on an iPhone.
 
 ## 12. Play without internet
 
