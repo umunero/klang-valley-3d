@@ -18,7 +18,7 @@ performance"): since then the tab asks for about half the work of a phone, see [
 **New: the jams can be seen in the city, too** (28 December 2026, "next the traffic can put on the 3d map?", and from three ideas the owner chose "Cars in the jam"). On the same 22 roads cars, buses, lorries
 and motorbikes stand and crawl in the rush hours, and the trains pass above them. They stop and honk when somebody stands on the road. All other roads stay empty. 46 of the 175 stations have such a road right in
 front of them. Weak phones get fewer cars, the weakest none. Below the stations Kentonmen and Jalan Ipoh the street now runs on. How it works, what it costs and what is a guess:
-[roads.md](roads.md#the-cars-in-the-3d-city). On the branch `claude/admiring-bardeen-llwgxk`, waits for the owner.
+[roads.md](roads.md#the-cars-in-the-3d-city). In `main` since 28 December 2026 ([pull request 119](https://github.com/umunero/klang-valley-3d/pull/119)). Nobody has tried it on a real phone yet.
 
 **New: fifteen open issues at once** (27 December 2026, "fix all issue"): six entrances at Masjid Jamek, the newer kind of train on the Kelana Jaya Line and KLIA Transit, the avatar from near,
 the long buildings at Miharja and Pandan Jaya, a hall of 95 m at Abdullah Hukum, the front of Berjaya Times Square and LaLaport, traffic lights and moving water at Bukit Bintang, no made-up

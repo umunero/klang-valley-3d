@@ -683,8 +683,8 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 The owner on 28 December 2026: "Show roads in-game", "then simulate on the map for the traffic jam". **Built on the same day**, the tab "Traffic" of the map. What is real in it and what is a
 guess stands in [roads.md](roads.md).
 
-**And in the city**, on the same day: "next the traffic can put on the 3d map?", and then "Cars in the jam". Built on the branch `claude/admiring-bardeen-llwgxk`, see
-[the cars in the 3D city](roads.md#the-cars-in-the-3d-city). It waits for the owner.
+**And in the city**, on the same day: "next the traffic can put on the 3d map?", and then "Cars in the jam". Built, see
+[the cars in the 3D city](roads.md#the-cars-in-the-3d-city), and in `main` since 28 December 2026 ([pull request 119](https://github.com/umunero/klang-valley-3d/pull/119)).
 
 Open:
 
