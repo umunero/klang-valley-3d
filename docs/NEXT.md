@@ -679,7 +679,7 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
   surfaces.** Looked at in its version for phones.
 - **[Singapore's MRT in 3D](https://sg-mrt-3d.vercel.app/)**, a network with stations and trains like this one: **every shape and picture is made by code, without a single photo,** and it is only 1.4 MB. It looks real
   because of its shapes: trusses, frames of doors, handrails, steel that mirrors, signs as in the real stations, the writing on the floor of Chinatown station. In front of the exits stand shophouses with arched windows,
-  shutters, ledges, awnings and stalls, the same kind of house as in Kuala Lumpur. All other buildings are plain grey boxes: the work went where travellers stand.
+  shutters, ledges, awnings and stalls, the same kind of house as in Kuala Lumpur. The houses around have windows, those further away are plain grey boxes: the work went where travellers stand.
 
 | | Manhattan | Singapore's MRT | Here |
 | --- | --- | --- | --- |
