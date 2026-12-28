@@ -100,7 +100,7 @@ function art(o, R) {
     strip(b, x, x + 1.15, 5.4, 7.62, -0.115, 1, 0.8);
     b.use(0x5f3b2d, 0, { night: 0.18 }).box(x - 0.06, x + 1.21, 7.82, 8.56, 0, 0.035, 'xXyYZ');
     b.use(0xa06e58, KIND.brick, { night: 0.18 });
-    strip(b, x, x + 1.15, 7.88, 8.5, 0.04, 1, 0.9);
+    strip(b, x, x + 1.15, 7.88, 8.5, 0.045, 1, 0.9);
     if (!plain) b.use(0xd9d5cb, 0, { night: 0.18 }).box(x + 0.255, x + 0.285, 5.42, 7.6, -0.1, -0.08, 'xXZ').box(x + 0.855, x + 0.885, 5.42, 7.6, -0.1, -0.08, 'xXZ');
   }
   for (const x of [0, w - 0.3]) b.use(WHITE, KIND.plaster, { night: 0.21, tint: 0.4 }).box(x, x + 0.3, 3.9, 8.8, 0, 0.06, 'xXZ');

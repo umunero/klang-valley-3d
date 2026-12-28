@@ -67,7 +67,7 @@ export function aircon(o, x, y, { w = 0.82, z = 0, deep = 0.3, near = false, col
     b.use(0x5c5a55, 0, { night: 0.12 }).box(x, x + w, y, y + h, z0, z1, 'y');
     return;
   }
-  board(o, 'fan', [[x, y, z1 + 0.004], [x + w, y, z1 + 0.004], [x + w, y + h, z1 + 0.004], [x, y + h, z1 + 0.004]]);
+  board(o, 'fan', [[x, y, z1 + 0.01], [x + w, y, z1 + 0.01], [x + w, y + h, z1 + 0.01], [x, y + h, z1 + 0.01]]);
   b.use(0x4a4844, 0, { night: 0.12 });
   for (const s of [0.12, w - 0.12]) {
     b.box(x + s - 0.015, x + s + 0.015, y - 0.03, y, z, z1 - 0.03, 'xXyZ');
@@ -314,7 +314,7 @@ export function bamboo(o, x, z, high, turn = 0) {
   for (let i = 0; i < 3; i++) card(o, 'bamboo', x + (i - 1) * 0.08, 0.38, z, (high - 0.38) * 0.72, high - 0.38, turn + (i * Math.PI) / 3, -0.12);
 }
 
-// A young tree with several thin stems, y the ground: a small dark heart, and cards with leaves round it, widest a little below the middle. high: metres to its top,
+// A young tree with several thin stems, y the ground: a small dark heart (on weak devices two cards instead), and cards with leaves round it, widest a little below the middle. high: metres to its top,
 // wide: across its crown, from: where the leaves begin. more: only the cards that make it denser for somebody who stands close.
 export function tree(o, x, y, z, { high = 5.4, wide = 3, from = 1.1, seed = 1, more = false } = {}) {
   const { b, plain } = o, chance = dice(seed + (more ? 50 : 0)), up = (high - from) / 2, mid = from + up * 0.9, n = plain ? 11 : 18;
@@ -324,8 +324,11 @@ export function tree(o, x, y, z, { high = 5.4, wide = 3, from = 1.1, seed = 1, m
       const a = i * 1.7 + seed, p = [x + Math.cos(a) * 0.14, y - 0.2, z + Math.sin(a) * 0.14], q = [x + Math.cos(a) * wide * 0.16, y + mid + up * 0.3, z + Math.sin(a) * wide * 0.16];
       b.tube(p, q, 0.05, 0.025, 5, false);
     }
-    b.use(plain ? 0x2f4a29 : 0x22341f, 0, { night: 0.12 });
-    turned(b, x, y + mid, z, [[-0.6, 0], [-0.3, 0.32], [0.1, 0.38], [0.45, 0.24], [0.66, 0]].map(([h, r]) => [h * up, r * wide * (plain ? 0.34 : 0.5)]), 6);
+    if (plain) for (const a of [0.4, 1.9]) card(o, 'branch', x, y + mid - up * 0.7, z, wide * 0.62, up * 1.3, a); // too few cards to hide a heart
+    else {
+      b.use(0x22341f, 0, { night: 0.12 });
+      turned(b, x, y + mid, z, [[-0.6, 0], [-0.3, 0.32], [0.1, 0.38], [0.45, 0.24], [0.66, 0]].map(([h, r]) => [h * up, r * wide * 0.5]), 6);
+    }
   }
   for (let i = 0; i < n; i++) {
     const t = (i + 0.5) / n, a = i * 2.4 + seed * 1.3 + (more ? 1.2 : 0), k = Math.sqrt(1 - ((t - 0.4) / 0.66) ** 2), size = wide * chance(0.44, 0.6) * (plain ? 1.3 : 1), tall = size * 0.93, r = (wide / 2) * k * chance(0.42, 0.78);

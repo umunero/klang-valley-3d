@@ -87,7 +87,7 @@ export function far(o, n) {
     board(o, 'coklat', [[0.62, 4.1, 0.008], [2.62, 4.1, 0.008], [2.62, 4.37, 0.008], [0.62, 4.37, 0.008]]);
     // The side to the lane: the walkway goes out through a round-headed way.
     const gate = (x) => opening(x, x + 1.5, -0.5, 3.02, 0.72, plain ? 5 : 12);
-    beside(o, [w, 0], [w, -BACK.row - 0.05], (s) => {
+    beside(o, [w - 0.01, 0], [w - 0.01, -BACK.row - 0.05], (s) => { // 1 cm behind the side of the pillar
       b.use(L.wall, KIND.plaster, { night: 0.21, tint: 0.4 });
       plate(b, opening(0, s.wide, -0.5, WALL), [gate(0.68)], { deep: 0.25 });
     });

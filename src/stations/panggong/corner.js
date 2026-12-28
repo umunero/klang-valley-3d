@@ -70,10 +70,10 @@ function rows(o, xs, front, wide = 3.95) {
       b.use(0xc9c6be, KIND.plaster, { night: 0.12, tint: 1 }).face([[l, sill, out], [r, sill, out], [r, sill, -0.2], [l, sill, -0.2]]);
     }
     // The windows. In front of the wall of the city there is room for a recess on Jalan Panggong only.
-    const z = front ? -0.2 : 0.02;
+    const z = front ? -0.2 : 0.02, lip = ROWS[k + 1] ? 0 : 0.02;
     glazed(o, x0, x1, sill, head, z, front ? 0x7a2f3b : 0x23282a);
     if (front) {
-      b.use(0x55524d, 0, { night: 0.12 }).face([[x0, head, z], [x1, head, z], [x1, head, 0.02], [x0, head, 0.02]]);
+      b.use(0x55524d, 0, { night: 0.12 }).face([[x0, head, z], [x1, head, z], [x1, head, lip], [x0, head, lip]]);
       for (const [i, x] of [...xs, x1].entries()) b.use(i && xs[i] ? PINK : RED, KIND.plaster, { night: 0.18, tint: 0.6 }).box(x - 0.3, x + 0.12, sill, head, z, 0.14, 'xXZ');
     } else {
       b.use(0xd8d6cf, KIND.mosaic, TILED);
@@ -154,7 +154,7 @@ function sultan(o) {
     strip(b, 0, W, -1.6, SOFFIT, 0, 0.72, 0.62);
     for (const [i, x] of bays.entries()) {
       glazed(s, x + 0.2, x + 4.05, 7.25, 9.3, 0.03);
-      if (i % 2 === 0) pane(s, { x0: x + 2.3, x1: x + 3.8, y0: 7.3, y1: 8.7, z: 0.08, side: 0.06, frame: 0xf2f1ec, glass: 0x51606c, bars: [[0.25, 0.5, 0.75], [0.33, 0.67]], deep: 0.02, light: 0.3, room: i % 4 ? 0 : 0.7 });
+      if (i % 2 === 0) pane(s, { x0: x + 2.3, x1: x + 3.8, y0: 7.3, y1: 8.7, z: 0.09, side: 0.06, frame: 0xf2f1ec, glass: 0x51606c, bars: [[0.25, 0.5, 0.75], [0.33, 0.67]], deep: 0.02, light: 0.3, room: i % 4 ? 0 : 0.7 });
       const [wall, door] = [[0x5c4634, 0x2f2620], [0x4a4641, 0x8c8a85], [0x7a746a, 0x35506a], [0x51483f, 0x8f8d88]][i % 4];
       b.use(wall, 0, { night: 0.55, lit: 0.04 });
       strip(b, x + 0.2, x + 4.05, -1.2, 3.7, 0.02, 0.85, 0.65);

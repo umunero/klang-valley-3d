@@ -72,9 +72,9 @@ export function* far(t) {
   // Before the houses 2 to 9, also into their open shops and the covered walkway, and before house 10.
   facing(t, ROW, (o) => {
     b.use(0xa3a097, KIND.stone, { night: 0.3 });
-    lay(o, -0.3, o.wide, is(-BACK.row), ROW_EDGE, 0.1, { scale: 1.6 });
+    lay(o, -0.3, o.wide + 0.02, is(-BACK.row), ROW_EDGE, 0.1, { scale: 1.6 }); // 2 cm past the side of house 9, or both would lie in one plane
     b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
-    kerb(o, -0.3, o.wide, is(-BACK.row), ROW_EDGE, 0.1);
+    kerb(o, -0.3, o.wide + 0.02, is(-BACK.row), ROW_EDGE, 0.1);
   });
   facing(t, FRONTS[10], (o) => {
     b.use(0xa3a097, KIND.stone, { night: 0.3 });

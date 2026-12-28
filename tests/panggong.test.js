@@ -5,9 +5,12 @@ import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
 import * as THREE from 'three';
+import { cross, dot, flicker, minus } from '../scripts/stations/faces.js';
 import { ROAD, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { SITES } from '../shared/stations.js';
+import { Terrain, unpackHeights } from '../shared/terrain.js';
+import panggong from '../src/stations/panggong.js';
 import { opening, plate } from '../src/stations/kit/shapes.js';
 import { card } from '../src/stations/kit/things.js';
 import { BACK, FRONTS } from '../src/stations/panggong/plan.js';
@@ -16,7 +19,8 @@ import { Signs } from '../src/transit/signs.js';
 import { Build } from '../src/world/build.js';
 import { decode } from '../src/world/tile.js';
 
-const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url)), packs = new Set(JSON.parse(data('ground.json')).files);
+const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url)), grid = JSON.parse(data('ground.json')), packs = new Set(grid.files);
+const heights = zlib.gunzipSync(data('ground.bin')), terrain = new Terrain(grid, unpackHeights(new Int16Array(heights.buffer, heights.byteOffset, heights.length / 2), grid.cols));
 const tile = decode(JSON.parse(zlib.gunzipSync(takeTile(data(`t/${fileOf(-2, 1, packs)}.bin`), -2, 1))), -2, 1);
 const site = SITES.find((s) => s.id === 'panggong');
 // How far a place is behind the front of a house (less than 0: before it), and how far along it.
@@ -86,4 +90,33 @@ test('leaves get their light from above and have no lamp of their own', () => {
   assert.deepEqual([...attributes.aGone.array], [0, 0, 0, 0, ...Array(8).fill(-1)]);
   for (let i = 4; i < 12; i++) assert.ok(attributes.normal.getY(i) > 0.5);
   assert.equal(attributes.normal.getY(0), 0);
+});
+
+// Every triangle of the street as scripts/stations/faces.js wants it. Boards have no paint.
+function faces(plain) {
+  const all = [], { x: ox, z: oz } = panggong, part = () => [0, 0, 1, 1, 0], ground = (x, z) => terrain.at(x, z);
+  const add = (pts, paint, kind, light) => {
+    const e = minus(pts[1], pts[0]), g = minus(pts[2], pts[0]), n = cross(e, g), l = Math.hypot(...n), of = (k) => pts.map((p) => p[k]);
+    if (l < 2e-4) return;
+    const unit = n.map((v) => v / l);
+    all.push({ pts, e, g, n: unit, far: dot(unit, pts[0]), both: false, paint, kind, light, low: [0, 1, 2].map((k) => Math.min(...of(k))), top: [0, 1, 2].map((k) => Math.max(...of(k))) });
+  };
+  for (const make of ['far', 'near']) {
+    const b = new Build(), at = (i) => [b.pos[i * 3] - ox, b.pos[i * 3 + 1], b.pos[i * 3 + 2] - oz];
+    const signs = { add: (corners) => { const [p, q, r, s] = corners.map(([x, y, z]) => [x - ox, y, z - oz]); for (const three of [[p, q, r], [p, r, s]]) add(three, null, -1, [0, 0, 0]); } };
+    for (const _ of panggong[make]({ b, g: b, signs, plain, part, ground, move: (...p) => p, wall() {} }));
+    for (let i = 0; i < b.idx.length; i += 3) {
+      const [k, m, n] = b.idx.slice(i, i + 3), paint = b.paint.slice(k * 4, k * 4 + 4);
+      add([at(k), at(m), at(n)], paint, b.info[k * 4] % 128, [b.info[k * 4 + 1], b.info[k * 4 + 2], paint[3]]);
+    }
+  }
+  return all;
+}
+
+test('no two surfaces lie in one place, or they flicker when somebody walks past', () => {
+  for (const plain of [false, true]) {
+    const all = faces(plain);
+    assert.ok(all.length > 10000);
+    assert.deepEqual(flicker(all, false, 0.002).map(({ what, size, at }) => `${what}, ${size.toFixed(2)} m² at ${(at[0] + panggong.x).toFixed(1)}, ${at[1].toFixed(1)}, ${(at[2] + panggong.z).toFixed(1)}`), []);
+  }
 });

@@ -65,8 +65,10 @@ export function plate(b, ring, holes = [], { z = 0, deep = 0, light = 1, from = 
 }
 
 // An open space in a front, such as a balcony or a shop, seen from the street: its back at z0, its sides, what is over it and its floor, up to z1. The light gets
-// less towards the back and the top. floor: false if it stands on the ground.
-export function niche(b, x0, x1, y0, y1, z0, z1, light = 0.7, floor = true) {
+// less towards the back and the top. floor: false if it stands on the ground. It is made 1 cm larger than it is said, or its sides would lie in one
+// plane with those of the pillars beside it, and flicker.
+export function niche(b, ...[left, right, low, high, z0, z1, light = 0.7, floor = true]) {
+  const x0 = left - 0.01, x1 = right + 0.01, y0 = low - 0.01, y1 = high + 0.01;
   strip(b, x0, x1, y0, y1, z0, light, light * 0.62);
   soft(b, [[x0, y1, z0], [x1, y1, z0], [x1, y1, z1], [x0, y1, z1]], [light * 0.5, light * 0.5, 0.8, 0.8]);
   soft(b, [[x0, y0, z1], [x0, y0, z0], [x0, y1, z0], [x0, y1, z1]], [0.95, light, light * 0.6, 0.8]);
