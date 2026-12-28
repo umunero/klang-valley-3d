@@ -61,6 +61,9 @@ or the board is painted from the wrong sheet. `tests/stations.test.js` watches t
 **Letters and leaves without a board behind them.** `cut: 0.6` in the file leaves out all dots of its sheets that are clearer than that. A name painted on a wall then has the colour of its ink with `33` at the end as its `back`.
 Leaves are painted on clear ground in the same way, see [kit/README.md](kit/README.md).
 
+**Boards shine after dark,** for they are signs. A picture on something that is no sign, such as the grille of an air-con box, gets `true` at the end: `board(t, 'fan', corners, true)`. Then it is as dark as the wall
+around it.
+
 **A street without a station** is a place like any other: its entry in `SITES` has `codes: []`. [panggong.js](panggong.js) is the example, and [kit/](kit/README.md) has the shapes for houses that look like the real ones:
 walls with openings, shutters, mouldings, tile roofs, awnings, signs, trees.
 

@@ -12,7 +12,7 @@ const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 const BOARD = '#15181d';
 
 // glow: how much they shine by day too, as boards below ground do. aGone: how much of a board is left out, see Hanging. cut: dots of the picture that are
-// clearer than this are left out: letters on a wall without a board behind them. A board with aGone = -1 has no lamp of its own: leaves.
+// clearer than this are left out: letters on a wall without a board behind them. A board with aGone = -1 has no lamp of its own: leaves, the front of an air-con box.
 export function signMaterial(map, glow = 0, cut = 0) {
   const material = tune(new THREE.MeshLambertMaterial({ map }), 'sign', {
     uniforms: { uShine: { value: glow }, uCut: { value: cut } }, top: 'uniform float uShine, uCut; varying float vGone;',
@@ -391,7 +391,7 @@ export class Signs {
   }
 
   // Corners: bottom left, bottom right, top right, top left, as seen by the reader.
-  // out: only for leaves, the way they look for the light: they get it from above on both sides, and have no lamp of their own after dark.
+  // out: only for pictures on what is no sign and has no lamp of its own after dark: the way they look for the light. Leaves get it from above on both sides; true: like a wall.
   add(points, [x0, y0, x1, y1], out = null) {
     this.face(points, x0, 1 - y1, x1, 1 - y0, out);
   }
@@ -404,7 +404,7 @@ export class Signs {
     const l = Math.hypot(...c) || 1;
     for (const p of points) {
       this.pos.push(...p);
-      this.dir.push(...(out ?? c.map((v) => v / l)));
+      this.dir.push(...(out && out !== true ? out : c.map((v) => v / l)));
     }
     if (out) this.dull.push(n);
     this.uv.push(u0, v0, u1, v0, u1, v1, u0, v1);

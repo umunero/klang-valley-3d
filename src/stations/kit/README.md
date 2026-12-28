@@ -31,6 +31,7 @@ Some have a word for a special case: `aircon` with `bare` stands on something el
 - **Never two surfaces in one plane.** They flicker when somebody walks past, and a picture that stands still does not show it. Put one of them 1 cm before the other. `tests/panggong.test.js` looks for it; a new street
   should be looked at in the same way.
 - **A thin dotted line on a wall** is the edge of something behind it that sticks out by a hair, such as a ceiling. Whatever lies behind a wall ends a few centimetres before its plane, not in it.
+- **Single dots that come and go on a long wall** are a seam: two plates meet in one plane but have their corners at different places, and what lies behind shines through. Make one plate of them, or put a strip of the same colour 2 cm behind the seam.
 - **Not only what the file makes hides something:** behind the fronts stand the plain bodies of the city, and their made-up windows and shops are painted on their walls. A plate 5 cm before such a wall hides them, see `panggong/lane.js`. The test knows these
   bodies as well.
 - **On weak devices holes have no sides** (`deep: 0`), so what lies in them has to lie close behind them and a centimetre larger than they are, or one looks past it into the sky.
@@ -38,6 +39,6 @@ Some have a word for a special case: `aircon` with `bare` stands on something el
   test looks around with rays (`tests/rays.js`) from the pavement, the walkway and the road, and names the house where it meets a back.
 - **`night`** is the light of lamps nearby. Walls of houses take about 0.2, signs 0.6. With 0.4, as in a station, a house looks as if somebody lights it.
 - **Leaves** are painted on see-through pictures. The file needs `cut: 0.6` and `...LEAVES` among its `boards`. `card` puts one up, `tree`, `bed`, `palm` and `bamboo` are made of them. They get their light from above and have no lamp of
-  their own. The same `cut` makes letters without a board behind them: their `back` is the colour of the ink with `33` at its end.
+  their own, unlike a sign. A picture on something else that is no sign gets `true` at the end of `board`. The same `cut` makes letters without a board behind them: their `back` is the colour of the ink with `33` at its end.
 - **The same thing looks the same every time:** whatever looks like chance comes from `dice(seed)`.
 - **Not too bright, not too even.** The first try was wrong every time in the same way: too blue, too red, too green, streaks like wood. Lay the photo beside it.

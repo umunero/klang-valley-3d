@@ -145,6 +145,7 @@ function side(o) {
     strip(b, ...at(back, LONG), -0.8, EAVE - 0.1, 0, 0.85, 1);
     b.use(CREAM, KIND.plaster, { night: 0.21, tint: 0.35 });
     plate(b, opening(...at(front, back), -0.6, top), [...BLOCKS.map((y) => opening(...at(...PANES), y, y + 1.4)), opening(...at(...SHUTTERS), 4.08, 5.52), opening(...at(5.96, 7.16), 14.63, 15.26, 0.6, plain ? 5 : 12)], { deep: 0.12 });
+    for (const d of [front, back]) strip(b, ...at(d - 0.05, d + 0.05), -0.5, EAVE - 0.2, -0.02); // behind the seams at both ends of the tower, or single dots would sparkle in them
     // Windows of glass blocks, a pair of black shutters, the half-round window of the stairs.
     for (const y of BLOCKS) {
       const [x0, x1] = at(...PANES);

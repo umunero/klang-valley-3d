@@ -18,12 +18,11 @@ export function far(o) {
   // The wall on Jalan Panggong: tiles with a band of windows on the first floor and shop windows below.
   const shops = [0, 1, 2, 3, 4, 5].map((i) => opening(BAY(i), BAY(i) + (i < 5 ? 3.75 : 4.6), 0.5, 3.62)), bands = [0, 1, 2, 3, 4].map((i) => opening(BAY(i), BAY(i) + 3.72, 7.25, 9.3));
   b.use(WHITE, KIND.mosaic, TILED);
-  plate(b, opening(3.0, w + 0.08, -0.5, SOFFIT), [...shops, ...bands], { deep: 0.24 });
-  strip(b, BAY(5) - 0.35, w + 0.08, SOFFIT, TOP, 0);
+  const end = w + 0.08, [l, r] = [BAY(0) - 0.09, BAY(5) - 0.35]; // beside the rows of parapets the wall goes on up to the roof, in one piece: a seam in it would sparkle
+  plate(b, [[3, -0.5], [end, -0.5], [end, TOP], [r, TOP], [r, SOFFIT], [l, SOFFIT], [l, TOP], [3.1, TOP], [3.1, SOFFIT], [3, SOFFIT]], [...shops, ...bands], { deep: 0.24 });
   strip(b, 0, 3.1, ROWS[0], TOP, 0.42);
-  // Where the part that hangs over Jalan Sultan ends: its side, and the wall as far as the first window.
+  // Where the part that hangs over Jalan Sultan ends: its side.
   b.face([[3.1, ROWS[0], 0.42], [3.1, ROWS[0], 0], [3.1, TOP, 0], [3.1, TOP, 0.42]]);
-  strip(b, 3.1, BAY(0) - 0.09, SOFFIT, TOP, 0);
   for (const i of [0, 1, 2, 3, 4]) glazed(o, BAY(i), BAY(i) + 3.72, 7.25, 9.3, -0.24);
   rows(o, [0, 1, 2, 3, 4].map(BAY), true);
   // Small windows below the ceilings of the plain part.

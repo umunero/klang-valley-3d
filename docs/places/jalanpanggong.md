@@ -26,8 +26,18 @@ The drawing that the owner said yes to. Its houses 6 to 10 are 4 to 10 % too hig
 | `SITES`, entry `panggong`, in [shared/stations.js](../../shared/stations.js) | what the map had wrong: heights, corners, how wide the road is, footpaths |
 | [tests/panggong.test.js](../../tests/panggong.test.js) | what has to fit together |
 
-**What it costs** on the level "high": P1 303,000 triangles in 195 calls (before 206,000 in 161), P3 293,000 in 178 (before 220,000 in 173). The street itself has 16,300 triangles that one sees from far away and 18,600 more from
-close by. Weak devices get 9,300 and 3,300. How smooth it is was not measured: a cloud machine cannot do that.
+**What it costs.** Measured on 28 December 2026 on the level "high" at 2560 × 1440, from the places in [To compare in the 3D city](#to-compare-in-the-3d-city). Before is `main` of the same evening.
+
+| Place | Triangles before | Triangles now | Calls before | Calls now |
+| --- | --- | --- | --- | --- |
+| P1 | 226,000 | 290,000 | 190 | 195 |
+| P3 | 224,000 | 302,000 | 176 | 179 |
+| P4 | 128,000 | 183,000 | 133 | 136 |
+| P6, in the lane | 278,000 | 327,000 | 190 | 196 |
+| from the square, -1640, 1748 | 419,000 | 496,000 | 261 | 269 |
+
+The street itself has 17,200 triangles that one sees from far away and 21,700 more from close by. Weak devices get 9,000 and 3,200. With its boards that is 9,950 for them, and a street may have 10,000 (`tests/stations.test.js`): whoever
+adds something there has to take something away. How smooth it is was not measured: a cloud machine cannot do that.
 
 ## Sources
 

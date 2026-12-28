@@ -68,7 +68,7 @@ export function aircon(o, x, y, { w = 0.82, z = 0, deep = 0.3, near = false, col
     b.use(0x5c5a55, 0, { night: 0.12 }).box(x, x + w, y, y + h, z0, z1, 'y');
     return;
   }
-  board(o, 'fan', [[x, y, z1 + 0.01], [x + w, y, z1 + 0.01], [x + w, y + h, z1 + 0.01], [x, y + h, z1 + 0.01]]);
+  board(o, 'fan', [[x, y, z1 + 0.01], [x + w, y, z1 + 0.01], [x + w, y + h, z1 + 0.01], [x, y + h, z1 + 0.01]], true);
   if (bare) return;
   b.use(0x4a4844, 0, { night: 0.12 });
   for (const s of [0.12, w - 0.12]) {
@@ -256,18 +256,20 @@ export const LEAVES = {
         const x0 = w * chance(0.4, 0.6), x1 = w * chance(0.1, 0.9), y1 = h * chance(0.03, 0.3), bend = w * chance(-0.1, 0.1);
         const at = (t) => [x0 + (x1 - x0) * t * t + bend * t * (1 - t), h + (y1 - h) * t];
         g.strokeStyle = ['#4d5832', '#5e6840', '#3f4a28'][i % 3];
-        g.lineWidth = 2.2;
-        g.beginPath();
-        g.moveTo(...at(0));
-        for (let t = 0.1; t < 1.01; t += 0.1) g.lineTo(...at(t));
-        g.stroke();
-        // Bunches on thin twigs beside the stem, five leaves in each.
+        for (let k = 0; k < 10; k++) { // thinner and thinner towards the tip
+          g.lineWidth = 2.6 - k * 0.17;
+          g.beginPath();
+          g.moveTo(...at(k / 10));
+          g.lineTo(...at((k + 1) / 10));
+          g.stroke();
+        }
+        // Bunches on thin twigs, five leaves in each. A twig leaves the stem in its direction and bends over; towards the tip they get shorter.
         for (let t = 0.2; t < 1.02; t += 0.032) {
-          const [x, y] = at(t), a = chance(-0.5, 3.6), l = chance(4, 40), px = x + Math.cos(a) * l, py = y + Math.sin(a) * l * 0.6;
-          g.lineWidth = 1.2;
+          const [x, y] = at(t), [nx, ny] = at(t + 0.05), n = Math.hypot(nx - x, ny - y), a = chance(-0.5, 3.6), l = chance(4, 40) * (1.12 - t * 0.7), px = x + Math.cos(a) * l, py = y + Math.sin(a) * l * 0.6;
+          g.lineWidth = 1.1;
           g.beginPath();
           g.moveTo(x, y);
-          g.lineTo(px, py);
+          g.quadraticCurveTo(x + ((nx - x) / n) * l * 0.7, y + ((ny - y) / n) * l * 0.7, px, py);
           g.stroke();
           for (let k = 0; k < 5; k++) leaf(g, px + chance(-5, 5), py + chance(-5, 5), chance(-0.35, 3.5), chance(16, 31), chance(2, 3), chance(0.05, 0.4), GREENS[Math.min(5, Math.floor(chance(0, 3) + t * 2))]);
         }

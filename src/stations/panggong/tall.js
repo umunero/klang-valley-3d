@@ -23,8 +23,8 @@ export function near(o, n) {
 function names(o, n) {
   const z = HANG4;
   if (n === 2) {
-    board(o, 'clothes', [[0.5, 0.12, -0.22], [3.0, 0.12, -0.22], [3.0, 1.78, -0.22], [0.5, 1.78, -0.22]]);
-    board(o, 'clothes', [[3.0, 0.12, -0.3], [5.45, 0.12, -0.3], [5.45, 1.78, -0.3], [3.0, 1.78, -0.3]]);
+    board(o, 'clothes', [[0.5, 0.12, -0.22], [3.0, 0.12, -0.22], [3.0, 1.78, -0.22], [0.5, 1.78, -0.22]], true);
+    board(o, 'clothes', [[3.0, 0.12, -0.3], [5.45, 0.12, -0.3], [5.45, 1.78, -0.3], [3.0, 1.78, -0.3]], true);
   } else if (n === 4) {
     for (const k of [-1, 1]) board(o, 'picture', [[0.99 + 0.066 * k, 12.3, z + (k < 0 ? 0.15 : 1.25)], [0.99 + 0.066 * k, 12.3, z + (k < 0 ? 1.25 : 0.15)], [0.99 + 0.066 * k, 14.1, z + (k < 0 ? 1.25 : 0.15)], [0.99 + 0.066 * k, 14.1, z + (k < 0 ? 0.15 : 1.25)]]);
   } else {
@@ -151,7 +151,7 @@ function north(o, deep) {
       b.use(0x8d8c8a, 0, { night: 0.18 });
       strip(b, ...at(3.6, 8.2), y0, y1, 0.0);
       const [l, r] = at(3.65, 8.15), m = (l + r) / 2;
-      for (const [x0, x1] of [[l, m], [m, r]]) board(s, 'blocks', [[x0, y0, 0.012], [x1, y0, 0.012], [x1, y1, 0.012], [x0, y1, 0.012]]);
+      for (const [x0, x1] of [[l, m], [m, r]]) board(s, 'blocks', [[x0, y0, 0.012], [x1, y0, 0.012], [x1, y1, 0.012], [x0, y1, 0.012]], true);
       for (const x of [8.75, 11.45]) {
         const [x0, x1] = at(x, x + 2.3), h = Math.min(y1 - y0 - 0.7, 2.3);
         pane(s, { x0, x1, y0: y0 + 0.35, y1: y0 + 0.35 + h, z: 0.06, side: 0.2, frame: TRIM, glass: 0x4c5862, bars: [[0.33, 0.67], [0.3]], deep: 0.05, light: 0.2, room: (Math.round(y0) + Math.round(x)) % 4 ? 0 : 0.6 });
