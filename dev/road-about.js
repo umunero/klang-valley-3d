@@ -13,6 +13,7 @@ export const ABOUT = {
   brt: { short: 'BRT Sunway', name: 'BRT Sunway electric bus', where: 'BYD K9. It has a road of its own between Sunway-Setia Jaya and USJ 7.', guess: 'The rear is on no photo.' },
   gokl: { short: 'GoKL', name: 'GoKL electric bus', where: 'Made by SKS. Free rides in the city of Kuala Lumpur. Seen on the pink line, number 06.', guess: 'The rear half of the left side is guessed.' },
   selangor: { short: 'Smart Selangor', name: 'Smart Selangor bus', where: 'Free rides in Shah Alam, driven by Rapid KL. The body is the same Higer.', guess: 'The rear is on no photo.' },
-  persona: { short: 'City taxi', name: 'City taxi', where: 'Proton Persona, red and white, with a meter: the usual taxi of Kuala Lumpur.', guess: 'The rear is on no photo.' },
+  van: { short: 'On-Demand van', name: 'Rapid KL On-Demand van', where: 'Foton View CS2. One calls it with an app, and it brings people to the next station or stop.', guess: 'The seats are on no photo.' },
+  persona: { short: 'City taxi', name: 'City taxi', where: 'Proton Persona. The budget taxis of Kuala Lumpur are red and white and have a meter.', guess: 'The rear is only seen from the sides on the photos.' },
   innova: { short: 'Executive taxi', name: 'Executive taxi', where: 'Toyota Innova, blue. Dearer than the red and white taxis, with more room.', guess: 'The right side and the inside are on no photo.' },
 };

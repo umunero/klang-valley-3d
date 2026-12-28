@@ -60,6 +60,16 @@ const PAINTED = `vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * aTint.rgb, aInfo.w / 
   ${PLACE}`;
 const NORMAL = 'objectNormal = carPose(objectNormal, 0.0);';
 
+// Glass stands in the list twice: the first time only the panes that look away from the viewer are drawn, the second time those that look at them.
+// Else the windscreen can lie as a dark patch over the rear window through which one sees it.
+function twice({ pos, dir, paint, info, uv, more, idx }) {
+  const n = pos.length / 3, two = (list) => { const out = new list.constructor(list.length * 2); out.set(list); out.set(list, list.length); return out; };
+  const out = { pos: two(pos), dir: two(dir), paint: two(paint), info: two(info), uv: two(uv), more: more && two(more), idx: two(idx) };
+  for (let i = 0; i < n; i++) { out.info[i * 4 + 1] = 0; out.info[(n + i) * 4 + 1] = 255; }
+  for (let i = idx.length; i < out.idx.length; i++) out.idx[i] += n;
+  return out;
+}
+
 function materials() {
   const solid = richMaterial('fleet', {
     vertexTop: TOP,
@@ -73,7 +83,7 @@ function materials() {
       glow += uSunPower * sunLeft * (pow(hit, 90.0) * 0.45 + pow(hit, 9.0) * 0.025) * gloss;
     }`,
   });
-  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL });
+  const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL, first: 'if (gl_FrontFacing == (vInfo.y < 0.5)) discard;\n' }); // see twice()
   const shadow = tune(new THREE.MeshDepthMaterial(), 'fleet-shadow', { vertexTop: TOP, vertex: PLACE });
   return { solid, glass, shadow };
 }
@@ -160,7 +170,7 @@ export class Fleet {
     const set = { data, count: 0, meshes: [], triangles: 0 };
     for (const key of ['solid', 'glass']) {
       if (!shape[key]) continue;
-      const g = new THREE.InstancedBufferGeometry(), { index, attributes } = geometryOf(shape[key]);
+      const g = new THREE.InstancedBufferGeometry(), { index, attributes } = geometryOf(key === 'glass' ? twice(shape[key]) : shape[key]);
       g.index = index;
       for (const a in attributes) g.setAttribute(a, attributes[a]);
       ['aAt', 'aPose', 'aState', 'aTint'].forEach((name, i) => g.setAttribute(name, new THREE.InterleavedBufferAttribute(data, 4, i * 4)));
@@ -173,7 +183,7 @@ export class Fleet {
         mesh.receiveShadow = lod === 0;
         mesh.customDepthMaterial = this.materials.shadow;
       }
-      set.triangles += g.index.count / 3;
+      set.triangles += shape[key].idx.length / 3; // glass counts once
       this.group.add(mesh);
       set.meshes.push(mesh);
     }

@@ -549,13 +549,13 @@ export function richMaterial(key, { options = {}, vertexTop = '', vertex = '', n
 }
 
 // See-through panes. The colour is what they add, the light of the sky does the rest: less of it with `tint`, how clean the glass is.
-export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', normal = '' } = {}) {
+export function glassMaterial(key = 'glass', { vertexTop = '', vertex = '', normal = '', first = '' } = {}) {
   return tune(lambert({ transparent: true, depthWrite: false, side: THREE.DoubleSide, forceSinglePass: true }), `glass-${key}`, {
     vertexTop: RICH_VERTEX + vertexTop,
     normal,
     vertex: `vPaint = aPaint; vInfo = aInfo; vM = aUv;\n${vertex}`,
     top: 'varying vec4 vPaint; flat varying vec4 vInfo; varying vec2 vM;',
-    color: 'diffuseColor = vec4(lin(vPaint.rgb), 0.2 + vPaint.a * 0.8);',
+    color: `${first}diffuseColor = vec4(lin(vPaint.rgb), 0.2 + vPaint.a * 0.8);`,
     light: `{
       vec3 wn = transpose(mat3(viewMatrix)) * normal, dir = normalize(vFar);
       vec3 r = reflect(dir, wn);
