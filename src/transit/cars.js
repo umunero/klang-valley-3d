@@ -1,16 +1,13 @@
-// The shape of the train cars, inside and out. Forward is +x, right is +z, y = 0 is the top of
-// the rails. End cars have their nose at +x.
+// The shape of the train cars from outside. What is in them stands in inside.js, their noses in noses.js. Forward is +x, right is +z, y = 0 is the
+// top of the rails. End cars have their nose at +x.
 
 import { Build, KIND } from '../world/build.js';
+import * as inside from './inside.js';
+import { CEIL, DECK, DOOR, HEAD, ROOMS, SILL, TOPW, WALL } from './inside.js';
 import { DOORWAYS } from './network.js';
 import { bulkhead, nose as faceNose, rrect, wallWithHole } from './noses.js';
 
-export const DECK = 1.05; // floor of the car, level with the platform
-export const CEIL = 3.2;
-const DOOR = 0.7; // half of a doorway
-export const RAIL = 0.52; // the rails above the aisle, with the straps: so far from the middle
-const HEAD = 2.95; // top of the doorway
-const SILL = 1.78, TOPW = 2.74; // windows
+export { CEIL, DECK };
 
 // The number printed on a face, as black bars in the shape of a seven-segment display (a 1 is one bar in the middle). text: the digits as one reads
 // them from the front, c: the middle of the number [z, y], h: the height of a digit. Right of the car (+z) is left of the picture, so the first digit
@@ -37,25 +34,21 @@ export function numberDecals(text, [cz, cy], h, color, extra = {}) {
 //   body, mask, band, door, doorFrame, doorGlass, stripe, windows: the outside (mask: windows and frames; band: the strip above the windows;
 //   door: 'line' for the colour of the line; doorGlass: the width of the frame beside the window of a door leaf; windows: 'round' for round
 //   corners in a plain panel; stripe: false for no stripe in the colour of the line)
-//   seat, seat2, pattern, ends, floor, floorBand, wall, ceil, doorIn, pole, poles, grip: the inside (pattern: colours of the seats one after the
-//   other; ends: the seats at the ends of a car; poles: 2 for a pair; grip: the handle of a strap; strap: 'ring' or 'loop' for a flat handle;
-//   paneW: the distance between panes of a window band; lampW and lampColor: the ceiling lamps; every: the distance between straps ('none': no straps); rail: the colour of the rail they hang from; yPoles: the colour of a pole in the aisle that splits in two; vent: a louvre in the middle of the ceiling; cove: the colour of a lit strip along both edges of the ceiling; lampZ: where the lamps hang;
-//   pitch: the distance between round windows; lineRise: the lines of an end car start this much lower at the nose and climb in an S behind it, cabWhite: how long the white panel next to the nose is, skirtWave: the red of an end car goes down in a long curve over a white skirt; endBody: another colour for the sides of the end cars; wedge: { color, len } for red wedges at
-//   the ends of the cars; lines: thin stripes along the body [[colour or 'line', from y, to y], ...])
-//   bays: the colour of the first and the last seat of every bench; screens: { glass, pole } for clear screens with a bent pole at the ends of a
-//   bench, in place of white panels; ceilLit: how much of its own colour the ceiling shows (0 to 1, default 0.9; the walls have 0.52. A
-//   ceiling looks down, so the ground would tint it beige); cab: { w, y0, y1, rake, gap }, a small black window in the side of an end car just behind the nose.
+//   room: what is in the car, see ROOMS in inside.js
+//   paneW: the distance between panes of a window band; pitch: the distance between round windows; lineRise: the lines of an end car start this much
+//   lower at the nose and climb in an S behind it, cabWhite: how long the white panel next to the nose is, skirtWave: the red of an end car goes down in
+//   a long curve over a white skirt; endBody: another colour for the sides of the end cars; wedge: { color, len } for red wedges at the ends of the cars;
+//   lines: thin stripes along the body [[colour or 'line', from y, to y], ...]; cab: { w, y0, y1, rake, gap }, a small black window in the side of an end
+//   car just behind the nose.
 //   roofStripes: { color, len, z: [[from, to], ...] } stripes over the roof of an end car from its nose backwards, measured from the middle (right half, mirrored);
 //   roofLine: { color, from, to } a stripe along the shoulder of the roof over the whole length of every car, from one height to another (both inside the
 //   slanted part of the outline, between 3.03 m and the height minus 0.24 m). It stops where the nose begins: the face goes on with a painted area of its own;
-//   tall: the colour of a headrest, and the seat backs are high; screens: { kind: 'glass' | 'shield' | 'low', glass, pole, color }, see seats();
 //   nose: how long the nose of an end car is, high: the height of the car. face: the nose with its painted areas and bulges, see noses.js.
 export const LOOKS = {
   // Kelana Jaya Line, Innovia ART 200: white, a round nose with a wide black window, a swoosh in the colour of the line across the face, a blue
-  // edge. Inside: stainless steel, navy seats with red ones at the ends, red loops to hold on to.
+  // edge.
   KJ: {
-    body: 0xeceff0, mask: 0x14171b, lines: [[0x1d3f93, 0.82, 0.95], ['line', 0.99, 1.04]],
-    seat: 0xc5283a, seat2: 0xc5283a, floor: 0x5d6368, wall: 0xe8ebed, ceil: 0xd3d8db, grip: 0x16191c, screens: { kind: 'low', color: 0x3d4348 }, strap: 'loop', nose: 1.35, high: 3.62,
+    room: ROOMS.KJ, body: 0xeceff0, mask: 0x14171b, lines: [[0x1d3f93, 0.82, 0.95], ['line', 0.99, 1.04]], nose: 1.35, high: 3.62,
     face: {
       skin: 0xeceff0, c: [0, 2.0], flat: 0.3, edge: 2.1, lean: 0.14, bumps: [{ z: 0, y: 0.95, w: 0.8, h: 0.3, amp: 0.15 }],
       open: { cx: 0, cy: 2.4, w: 0.7, h: 0.46, r: 0.1 },
@@ -77,10 +70,9 @@ export const LOOKS = {
     },
   },
   // Ampang and Sri Petaling Lines, CRRC: white, a flat upright face with a big black window over a white panel, red sides of the face, thin
-  // blue and line-coloured stripes. Inside: grey seats, white walls, yellow-green poles and rails, nothing to hang from.
+  // blue and line-coloured stripes.
   AG: {
-    body: 0xe9ecee, mask: 0x15181c, lines: [[0x2e4fa3, 0.95, 1.02], ['line', 1.05, 1.12]], lineRise: 0.5,
-    seat: 0x959ca1, seat2: 0x959ca1, floor: 0x3f4348, wall: 0xe9ebec, ceil: 0xe8eaeb, pole: 0xd6da3a, rail: 0xd6da3a, strap: 'none', lampZ: 0.5, nose: 1.0, high: 3.72, cab: { w: 0.9, y0: 1.95, y1: 3.05, rake: 0 }, screens: { kind: 'shield', color: 0xf2f4f5, pole: 0xe8c51a },
+    room: ROOMS.AG, body: 0xe9ecee, mask: 0x15181c, lines: [[0x2e4fa3, 0.95, 1.02], ['line', 1.05, 1.12]], lineRise: 0.5, nose: 1.0, high: 3.72, cab: { w: 0.9, y0: 1.95, y1: 3.05, rake: 0 },
     face: {
       skin: 0xdde1e3, c: [0, 2.05], flat: 0.72, edge: 3.6, lean: 0.06,
       open: { cx: 0, cy: 2.69, w: 0.9, h: 0.5, r: 0.1 },
@@ -101,12 +93,9 @@ export const LOOKS = {
     },
   },
   // Shah Alam Line (LRT3): silver-grey, a long sleek nose with a wide black window, curved lamps at the sides, a dark blue stripe and one in the
-  // colour of the line under the windows. Inside (one photo): a silver ceiling with dark louvres and a blue lit strip along both edges, thick stainless poles, clear loops on stainless
-  // bars. No seat was to be seen, so they keep their blue.
+  // colour of the line under the windows.
   SA: {
-    body: 0xb7b4ae, mask: 0x101418, lines: [[0x23418c, 1.5, 1.57], ['line', 1.6, 1.72]],
-    seat: 0x3b7fae, seat2: 0x86b7d3, floor: 0x81878b, nose: 1.7, high: 3.68,
-    ceil: 0xcdd2d6, wall: 0xe6e9ea, vent: true, cove: 0x2f9dff, screens: { pole: 0xd2d7db }, lampColor: 0xffffff, pole: 0xd2d7db, rail: 0xd2d7db, grip: 0xdfe8ee, strap: 'loop', every: 0.9,
+    room: ROOMS.SA, body: 0xb7b4ae, mask: 0x101418, lines: [[0x23418c, 1.5, 1.57], ['line', 1.6, 1.72]], nose: 1.7, high: 3.68,
     face: {
       skin: 0xb3b0aa, c: [0, 2.05], flat: 0.45, edge: 2.4, lean: 0.2,
       open: { cx: 0, cy: 2.35, w: 0.85, h: 0.5, r: 0.12 },
@@ -122,11 +111,9 @@ export const LOOKS = {
     },
   },
   // Kajang Line, Siemens Inspiro: silver-white with a thin red stripe and one in the colour of the line, dark doors, small windows, a boxy face
-  // with a big black window. Inside: blue seats and doors, yellow poles at the doors, a blue pole that splits in two, blue loops to hold on to.
+  // with a big black window.
   KG: {
-    body: 0xe1e4e6, mask: 0x14181b, door: 0x2b3136, doorGlass: 0.07, windows: 'round', pitch: 1.5, lines: [[0xd3242f, 1.16, 1.2], ['line', 1.23, 1.3]],
-    seat: 0x2b86c5, seat2: 0x2b86c5, floor: 0x83888c, floorBand: 0x3a3e43, wall: 0xe8ebec, ceil: 0xdde2e5, doorIn: 0x1f66b5, pole: 0xe5b523,
-    grip: 0x2b7fd0, strap: 'loop', every: 0.75, yPoles: 0x2d84d4, vent: true, lampZ: 0.8, nose: 1.5, high: 3.82, screens: { pole: 0xe5b523 },
+    room: ROOMS.KG, body: 0xe1e4e6, mask: 0x14181b, door: 0x2b3136, doorGlass: 0.07, windows: 'round', pitch: 1.5, lines: [[0xd3242f, 1.16, 1.2], ['line', 1.23, 1.3]], nose: 1.5, high: 3.82,
     face: {
       skin: 0xdfe2e4, c: [0, 2.05], flat: 0.62, edge: 3.4, lean: 0.2,
       open: { cx: 0, cy: 2.6, w: 0.85, h: 0.48, r: 0.15 },
@@ -143,13 +130,10 @@ export const LOOKS = {
       ],
     },
   },
-  // Putrajaya Line, Hyundai Rotem: a red face with a black shield, yellow doors, a red band over the windows, blue and yellow inside.
+  // Putrajaya Line, Hyundai Rotem: a red face with a black shield, yellow doors, a red band over the windows.
   PY: {
-    body: 0xe4e7e8, mask: 0x101317, band: 0xc8102e, door: 'line', doorFrame: 'door', doorGlass: 0.19, stripe: false, windows: 'round',
-    cab: { w: 0.36, y0: 2.1, y1: 2.8, rake: 0.2 },
-    seat: 0x2457c5, seat2: 0xf2b21d, pattern: [0x1f4fb8, 0x62b0ef, 0x62b0ef, 0x1f4fb8], bays: 0xf2b21d, floor: 0x8e9398, floorBand: 0x294ba3,
-    screens: { glass: 0xcfe3ec, pole: 0xf2b705 },
-    wall: 0xe9ebec, ceil: 0xdbe2e6, doorIn: 0x1f46a8, pole: 0xf2b705, poles: 2, grip: 0x2b4fc0, nose: 1.5, high: 3.82, strap: 'ring',
+    room: ROOMS.PY, body: 0xe4e7e8, mask: 0x101317, band: 0xc8102e, door: 'line', doorFrame: 'door', doorGlass: 0.19, stripe: false, windows: 'round',
+    cab: { w: 0.36, y0: 2.1, y1: 2.8, rake: 0.2 }, nose: 1.5, high: 3.82,
     // The face, from a photo (measured by eye, about 10 cm): a black shield that starts on the roof and narrows to a round point; slanted black
     // lamps in the red beside it, the white light in the upper end; a red bill that stands out in front; white at the lower corners with the number.
     face: {
@@ -171,12 +155,9 @@ export const LOOKS = {
     },
   },
   // KLIA Transit, Siemens Desiro: white with tall narrow dark windows, a long wedge nose with a black visor that leans back, a stripe in the colour
-  // of the line at the bottom. Inside: purple seats, pale green walls, warm lamps, stainless poles. (The real seats stand in rows that face the
-  // front; here they keep the places of the benches.) The newer kind with the oval black face is LOOKS.KTE, below.
+  // of the line at the bottom. The newer kind with the oval black face is LOOKS.KTE, below.
   KT: {
-    body: 0xe9ebed, mask: 0x14171b, paneW: 0.78, lines: [['line', 1.0, 1.08]], roofLine: { color: 0x8d3b94, from: 3.17, to: 3.47 },
-    seat: 0x7a2c8a, seat2: 0x7a2c8a, floor: 0x9a9fa2, wall: 0xc9d5c7, ceil: 0xe9e4d3, lampZ: 0.62, lampW: 0.2, lampColor: 0xffe7a8, strap: 'none', screens: { glass: 0xa6d3b4, pole: 0xd2d7db }, tall: 0xcfd2d6,
-    nose: 2.6, high: 3.86,
+    room: ROOMS.KT, body: 0xe9ebed, mask: 0x14171b, paneW: 0.78, lines: [['line', 1.0, 1.08]], roofLine: { color: 0x8d3b94, from: 3.17, to: 3.47 }, nose: 2.6, high: 3.86,
     face: {
       skin: 0xe9ebed, c: [0, 1.3], flat: 0.3, edge: 1.3, lean: 0.6, bumps: [{ z: 0, y: 0.8, w: 0.9, h: 0.5, amp: 0.3 }],
       open: { cx: 0, cy: 2.78, w: 0.85, h: 0.5, r: 0.15 },
@@ -193,11 +174,9 @@ export const LOOKS = {
     },
   },
   // KL Monorail, Scomi SUTRA, on its beam: the body reaches down on both sides of it and hides the wheels. White, red end cars, big red wedges
-  // at the joints, a thin blue stripe over the windows, a short round nose with a wide black window in a blue frame. Inside: white moulded walls,
-  // green seats with red ones at the ends, stainless poles, green hangers to hold on to.
+  // at the joints, a thin blue stripe over the windows, a short round nose with a wide black window in a blue frame.
   MR: {
-    body: 0xf2f3f2, endBody: 0xd3262c, cabWhite: 1, skirtWave: true, wedge: { color: 0xd3262c, len: 2.4 }, roofStripes: { color: 0xd3262c, len: 4, z: [[0, 0.3], [0.42, 0.72]] }, mask: 0x171c1a, lines: [[0x2d50a8, 2.78, 2.86]], windows: 'round', pitch: 1.5,
-    seat: 0x69c24a, seat2: 0x69c24a, ends: 0xd0302f, floor: 0x50565b, wall: 0xf1f2f0, ceil: 0xf0f1f0, grip: 0x7fcf5a, strap: 'loop', nose: 1.15, high: 3.62, low: -1.05,
+    room: ROOMS.MR, body: 0xf2f3f2, endBody: 0xd3262c, cabWhite: 1, skirtWave: true, wedge: { color: 0xd3262c, len: 2.4 }, roofStripes: { color: 0xd3262c, len: 4, z: [[0, 0.3], [0.42, 0.72]] }, mask: 0x171c1a, lines: [[0x2d50a8, 2.78, 2.86]], windows: 'round', pitch: 1.5, nose: 1.15, high: 3.62, low: -1.05,
     face: {
       skin: 0xf2f3f2, c: [0, 1.5], flat: 0.2, edge: 1.3, lean: 0.4,
       open: { cx: 0, cy: 2.64, w: 1.1, h: 0.5, r: 0.2 },
@@ -248,6 +227,7 @@ LOOKS.KJ300 = {
 // the shoulder into the stripe along the roof edge.
 LOOKS.KTE = {
   ...LOOKS.KT,
+  room: ROOMS.KTE,
   face: {
     skin: 0xe9ebed, c: [0, 1.3], flat: 0.15, edge: 1.7, lean: 0.55,
     open: { cx: 0, cy: 2.75, w: 0.7, h: 0.4, r: 0.2 },
@@ -269,55 +249,15 @@ export const SECOND = { KJ: 'KJ300', KT: 'KTE' };
 export const kindsOf = (family) => (SECOND[family] ? [family, SECOND[family]] : [family]);
 export const kindOf = (family, k) => (k % 2 ? SECOND[family] ?? family : family);
 
-const OUTSIDE = { night: 0.12 };
-const INSIDE = { lit: 0.52 };
-
-// A ceiling looks down at the warm ground, and the lamps are warm too: by day a pale ceiling turns beige (measured in the studio: it shows
-// 0.90 of its red, 0.85 of its green and 0.78 of its blue). So `ceil` is the colour one wants to see, and the paint is a little cooler.
-// The blue cannot go above 255, so the colour one sees can be at most 199 in its strongest part: a pale grey, never white.
-const CAST = [0.9, 0.854, 0.78];
-const SEEN_MOST = 199;
-function ceilPaint(hex) {
-  const c = [(hex >> 16) & 255, (hex >> 8) & 255, hex & 255], k = Math.min(1, SEEN_MOST / Math.max(...c));
-  return c.reduce((all, v, i) => (all << 8) | Math.min(255, Math.round(v * k / CAST[i])), 0);
-}
+const OUTSIDE = { night: 0.12 }, INSIDE = { lit: 0.52 };
 
 // The outline of the body from the floor to the middle of the roof, for the right side.
 export const outline = (W, H, low = 0.34) => [[W * 0.93, low], [W, 0.78], [W, SILL], [W * 0.985, TOPW], [W * 0.95, HEAD + 0.08], [W * 0.82, H - 0.24], [W * 0.5, H - 0.06], [0, H]];
 
-// The poles beside a doorway: from its middle along the car, and from the side of the car inwards.
-const BESIDE = DOOR + 0.08, INWARD = 0.6;
-// Where the straps hang along the rail of a car whose sides reach from x0 to x1.
-const straps = (look, x0, x1) => (look.strap === 'none' ? [] : Array.from({ length: Math.max(0, Math.ceil((x1 - x0 - 1.4) / (look.every ?? 0.55))) }, (_, i) => x0 + 0.9 + i * (look.every ?? 0.55)));
-
-// A strap that hangs from the rail, with a handle at its end. Most are three bars; look.strap 'ring' is a flat triangle and 'loop' a flat
-// rounded loop, a quarter of the pieces.
-function strap(b, look, x, z) {
-  if (!look.strap) {
-    b.use(0x33383d, KIND.cloth, INSIDE).box(x - 0.011, x + 0.011, 2.775, 2.93, z - 0.002, z + 0.002, 'xXzZ');
-    b.use(look.grip ?? 0xd9a92c, KIND.paint, INSIDE);
-    for (const k of [-1, 1]) b.beam([x + k * 0.006, 2.782, z], [x + k * 0.05, 2.7, z], 0.011);
-    b.beam([x - 0.054, 2.7, z], [x + 0.054, 2.7, z], 0.013);
-    return;
-  }
-  b.use(look.grip, KIND.paint, INSIDE);
-  const both = (q) => { b.face(q); b.face([...q].reverse()); };
-  const ring = (out, inn) => { for (let i = 0; i < out.length; i++) { const j = (i + 1) % out.length; both([out[i], out[j], inn[j], inn[i]].map(([px, py]) => [px, py, z])); } };
-  if (look.strap === 'ring') {
-    both([[x - 0.011, 2.782, z], [x + 0.011, 2.782, z], [x + 0.011, 2.93, z], [x - 0.011, 2.93, z]]);
-    const out = [[x, 2.785], [x - 0.058, 2.69], [x + 0.058, 2.69]], cy = 2.721;
-    ring(out, out.map(([px, py]) => [x + (px - x) * 0.5, cy + (py - cy) * 0.5]));
-  } else {
-    both([[x - 0.011, 2.8, z], [x + 0.011, 2.8, z], [x + 0.011, 2.93, z], [x - 0.011, 2.93, z]]);
-    ring([[x - 0.052, 2.655], [x + 0.052, 2.655], [x + 0.052, 2.8], [x - 0.052, 2.8]], [[x - 0.034, 2.673], [x + 0.034, 2.673], [x + 0.034, 2.782], [x - 0.034, 2.782]]);
-  }
-}
-
-// plain: without straps to hold on to and with benches in place of single seats. far: only what can be seen
-// from far away, with painted windows.
+// plain: the simple form for cars some way off, inside and out. far: only what can be seen from far away, with painted windows.
 export function buildCar({ len, width, doors: n, look, end, plain = false, far = false }) {
   const b = new Build(), g = new Build();
-  const W = width / 2, H = look.high, X = len / 2 - 0.16, iw = W - 0.13; // iw: the wall inside
+  const W = width / 2, H = look.high, X = len / 2 - 0.16, iw = W - WALL; // iw: the wall inside
   const low = look.low ?? 0.34; // lower edge of the body
   const line = outline(W, H, look.low);
   const nose = end ? look.nose : 0;
@@ -335,7 +275,6 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     return 0;
   };
   const wall = (s, xa, xb, ya, yb, out = 0) => side(s, [[xa, ya, s * (onWall(ya) + out)], [xb, ya, s * (onWall(ya) + out)], [xb, yb, s * (onWall(yb) + out)], [xa, yb, s * (onWall(yb) + out)]]);
-  const inner = (s, p, q, ya, yb, za = iw, zb = iw) => side(-s, [[p, ya, s * za], [q, ya, s * za], [q, yb, s * zb], [p, yb, s * zb]]);
   const tinted = () => b.use(0xffffff, KIND.paint, { tint: 1, night: 0.12 }); // in the colour of the line
   const paintDoor = () => (look.door === 'line' ? tinted() : b.use(look.door ?? skin, KIND.paint, OUTSIDE));
   // The lines along the sides. On the panel next to the nose of an end car they may start low and climb in an S towards the rear (look.lineRise: how low).
@@ -353,9 +292,10 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     if (look.lines) for (const [c, y0, y1] of look.lines) one(c, y0, y1);
     else if (look.stripe !== false) { tinted(); wall(s, xa, xb, 1.28, 1.52, out); }
   };
-  const round = look.windows === 'round' && !plain && !far, steps = 3;
+  const round = look.windows === 'round' && !plain && !far, steps = 3, glassAt = onWall(2.2) - 0.03;
+  const car = { b, g, room: look.room, W, iw, x0, x1, doors: doorXs, onWall, plain }; // for inside.js
 
-  // Windows as a black band with panes in it.
+  // Windows as a black band with panes in it. Both ways give back the outlines of the panes, see wall() in inside.js.
   const band = (s, xa, xb) => {
     const m = Math.max(1, Math.round((xb - xa - 0.3) / (look.paneW ?? 1.9)));
     const pane = (xb - xa - 0.24 - (m - 1) * 0.16) / m;
@@ -374,38 +314,29 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
       x = p1;
     }
     wall(s, x, xb, SILL, TOPW);
-    b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE);
-    x = xa;
-    for (const [p0, p1] of list) {
-      inner(s, x, p0, SILL + 0.05, TOPW - 0.06);
-      x = p1;
-      g.use(0x9ab4ba, KIND.glass, { glow: 0.02 });
-      const zo = onWall(2.2) - 0.03;
-      g.face([[p0, SILL + 0.07, s * zo], [p1, SILL + 0.07, s * zo], [p1, TOPW - 0.08, s * zo], [p0, TOPW - 0.08, s * zo]]);
-    }
-    inner(s, x, xb, SILL + 0.05, TOPW - 0.06);
+    g.use(0x9ab4ba, KIND.glass, { glow: 0.02 });
+    for (const [p0, p1] of list) g.face([[p0, SILL + 0.07, s * glassAt], [p1, SILL + 0.07, s * glassAt], [p1, TOPW - 0.08, s * glassAt], [p0, TOPW - 0.08, s * glassAt]]);
+    return list.map(([p0, p1]) => ({ cx: (p0 + p1) / 2, cy: (SILL + TOPW - 0.01) / 2, w: (p1 - p0) / 2, h: (TOPW - SILL - 0.15) / 2, r: 0 }));
   };
 
   // Windows with round corners in a plain panel: a frame, and glass in it.
   const windows = (s, xa, xb) => {
     const m = Math.max(1, Math.round((xb - xa - 0.3) / (look.pitch ?? 2.1))), pitch = (xb - xa) / m, cy = (SILL + TOPW) / 2;
     const out = (pts) => side(s, pts.map(([x, y]) => [x, y, s * (onWall(y) - 0.012)]));
-    const panel = (pts) => side(s, pts.map(([x, y]) => [x, y, s * onWall(y)]));
-    const behind = (pts) => side(-s, pts.map(([x, y]) => [x, y, s * iw]));
+    const panel = (pts) => side(s, pts.map(([x, y]) => [x, y, s * onWall(y)])), panes = [];
     for (let k = 0; k < m; k++) {
       const c0 = xa + k * pitch, c1 = c0 + pitch, cx = (c0 + c1) / 2, w = pitch / 2 - 0.17, h = (TOPW - SILL) / 2 - 0.07, t = 0.05;
-      if (w < 0.3) { b.use(paintOf(c1), KIND.paint, OUTSIDE); wall(s, c0, c1, SILL, TOPW); b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE); inner(s, c0, c1, SILL + 0.05, TOPW - 0.06); continue; }
+      if (w < 0.3) { b.use(paintOf(c1), KIND.paint, OUTSIDE); wall(s, c0, c1, SILL, TOPW); continue; }
       b.use(paintOf(c1), KIND.paint, OUTSIDE);
       wallWithHole(panel, c0, c1, SILL, TOPW, { cx, cy, w, h, r: 0.2 }, steps);
       const a = rrect(w, h, 0.2, steps), c = rrect(w - t, h - t, 0.2 - t, steps);
       b.use(look.mask, KIND.glass, OUTSIDE);
       for (let i = 0; i < a.length; i++) { const j = (i + 1) % a.length; out([[cx + a[i][0], cy + a[i][1]], [cx + a[j][0], cy + a[j][1]], [cx + c[j][0], cy + c[j][1]], [cx + c[i][0], cy + c[i][1]]]); }
-      b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE);
-      wallWithHole(behind, c0, c1, SILL + 0.05, TOPW - 0.06, { cx, cy, w: w - t, h: h - t, r: 0.2 - t }, steps);
       g.use(0x9ab4ba, KIND.glass, { glow: 0.02 });
-      const zo = onWall(2.2) - 0.03;
-      g.face(c.map(([x, y]) => [cx + x, cy + y, s * zo]));
+      g.face(c.map(([x, y]) => [cx + x, cy + y, s * glassAt]));
+      panes.push({ cx, cy, w: w - t, h: h - t, r: 0.2 - t });
     }
+    return panes;
   };
 
   for (const s of [-1, 1]) {
@@ -446,21 +377,8 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
         b.use(look.band ?? look.body, KIND.paint, OUTSIDE);
         wall(s, xa, xb, TOPW, HEAD + 0.08);
         stripe(s, xa, xb, 0.006);
-        // Inside of the wall, below and above the windows
-        b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE);
-        inner(s, xa, xb, DECK, SILL + 0.05);
-        inner(s, xa, xb, TOPW - 0.06, 2.86);
-        (round ? windows : band)(s, xa, xb);
-        b.use(ceilPaint(look.ceil ?? 0xeef0f0), KIND.paint, { lit: look.ceilLit ?? 0.9 });
-        inner(s, xa, xb, 2.86, CEIL, iw, iw - 0.34);
-        // Door posts
-        b.use(0xb9bfc3, KIND.plain, INSIDE);
-        for (const [q, k] of [[xa, -1], [xb, 1]]) {
-          if (Math.abs(q - x0) < 0.01 || Math.abs(q - x1) < 0.01) continue;
-          const f = [[q, DECK, s * iw], [q, DECK, s * W], [q, HEAD, s * onWall(HEAD)], [q, HEAD, s * iw]];
-          b.face((k > 0) === (s > 0) ? f.reverse() : f);
-        }
-        (plain ? bench : seats)(b, look, xa, xb, s, iw, xa > x0 + 0.01, xb < x1 - 0.01, g);
+        inside.wall(car, s, xa, xb, (round ? windows : band)(s, xa, xb), glassAt);
+        inside.bench(car, s, xa, xb, i / 2, i > 0, i < cuts.length - 2);
       }
       for (const d of doorXs) {
         // Above and below the doorway
@@ -468,25 +386,19 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
         wall(s, d - DOOR, d + DOOR, 0.78, DECK - 0.02);
         b.use(look.band ?? look.body, KIND.paint, OUTSIDE);
         wall(s, d - DOOR, d + DOOR, HEAD, HEAD + 0.08);
-        b.use(0xc9ced1, KIND.steel, INSIDE).face([[d - DOOR, DECK, s * (W - 0.14)], [d + DOOR, DECK, s * (W - 0.14)], [d + DOOR, DECK, s * W], [d - DOOR, DECK, s * W]].reverse().slice(0, 4));
-        b.use(look.wall ?? 0xe3e6e6, KIND.plain, INSIDE);
-        side(-s, [[d - DOOR, HEAD - 0.1, s * iw], [d + DOOR, HEAD - 0.1, s * iw], [d + DOOR, CEIL, s * (iw - 0.34)], [d - DOOR, CEIL, s * (iw - 0.34)]]);
-        // A line map above the door
-        b.use(0xffffff, KIND.paint, { tint: 1, lit: 0.6 });
-        side(-s, [[d - 0.6, HEAD + 0.02, s * (iw - 0.155)], [d + 0.6, HEAD + 0.02, s * (iw - 0.155)], [d + 0.6, HEAD + 0.07, s * (iw - 0.22)], [d - 0.6, HEAD + 0.07, s * (iw - 0.22)]]);
+        inside.doorway(car, s, d);
         // Two leaves that slide apart, in front of the wall
         for (const k of [-1, 1]) {
           b.more = g.more = [k * 0.68, s, 0, 0];
           const a = k < 0 ? d - DOOR : d + 0.004, c = k < 0 ? d - 0.004 : d + DOOR;
-          const o = 0.02, m = look.doorGlass ?? 0.1;
+          const o = 0.02, m = look.doorGlass ?? 0.1, zo = onWall(2.2);
+          inside.leaf(car, s, a, c, k, m, zo);
           paintDoor();
           if (plain) { // from afar a leaf is a plate with a dark window
             wall(s, a, c, DECK - 0.05, HEAD, o);
             if (look.door !== 'line') stripe(s, a, c, o + 0.006);
             b.use(look.mask, KIND.glass, OUTSIDE);
             wall(s, a + m, c - m, SILL + 0.02, TOPW, o + 0.004);
-            b.use(look.doorIn ?? 0xc2c8cb, look.doorIn ? KIND.paint : KIND.steel, INSIDE);
-            side(-s, [[a, DECK, s * (W - 0.05)], [c, DECK, s * (W - 0.05)], [c, HEAD, s * (W - 0.06)], [a, HEAD, s * (W - 0.06)]]);
             continue;
           }
           wall(s, a, c, DECK - 0.05, SILL - 0.05, o);
@@ -497,23 +409,10 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
           wall(s, c - m, c, SILL - 0.05, HEAD, o);
           wall(s, a + m, c - m, TOPW, HEAD, o);
           wall(s, a + m, c - m, SILL - 0.05, SILL + 0.02, o);
-          b.use(look.doorIn ?? 0xc2c8cb, look.doorIn ? KIND.paint : KIND.steel, INSIDE);
-          const back = (p, q, ya, yb) => side(-s, [[p, ya, s * (W - 0.05)], [q, ya, s * (W - 0.05)], [q, yb, s * (W - 0.06)], [p, yb, s * (W - 0.06)]]);
-          back(a, c, DECK, SILL + 0.02);
-          back(a, c, TOPW, HEAD);
-          back(a, a + m, SILL + 0.02, TOPW);
-          back(c - m, c, SILL + 0.02, TOPW);
-          const zo = onWall(2.2);
           g.use(0x9ab4ba, KIND.glass, { glow: 0.02 }).face([[a + m, SILL + 0.02, s * zo], [c - m, SILL + 0.02, s * zo], [c - m, TOPW, s * zo], [a + m, TOPW, s * zo]]);
         }
         b.more = g.more = [0, 0, 0, 0];
-        // Poles beside the doorway, and one in the middle
-        b.use(look.pole ?? 0xc9ced2, KIND.steel, INSIDE);
-        for (const k of [-1, 1]) for (const o of look.poles === 2 && !plain ? [-0.04, 0.04] : [0]) b.tube([d + k * BESIDE + o, DECK, s * (W - INWARD)], [d + k * BESIDE + o, CEIL - 0.02, s * (W - INWARD)], 0.018, 0.018, plain ? 3 : 6, false);
       }
-      b.use(look.rail ?? 0xc9ced2, KIND.steel, INSIDE);
-      b.tube([x0 + 0.5, 2.92, s * RAIL], [x1 - 0.3, 2.92, s * RAIL], 0.016, 0.016, plain ? 3 : 5, false);
-      if (!plain) for (const x of straps(look, x0, x1)) strap(b, look, x, s * RAIL);
     }
     // Wedges at the ends of the car, tall at the end and thin where they stop
     if (look.wedge) {
@@ -553,14 +452,6 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
     }
   }
 
-  // A pole in the aisle at every door that splits in two at the top
-  if (look.yPoles && !far) {
-    b.use(look.yPoles, KIND.paint, INSIDE);
-    for (const d of doorXs) {
-      b.tube([d, DECK, 0], [d, 2.4, 0], 0.022, 0.022, plain ? 3 : 6, false);
-      if (!plain) for (const k of [-1, 1]) b.beam([d, 2.4, 0], [d, CEIL - 0.02, k * 0.36], 0.02);
-    }
-  }
   // Under the floor and on the roof
   b.use(0x2a2d30, KIND.plain);
   b.box(x0 + 0.6, X - 0.6, 0.36, 0.42, -W * 0.92, W * 0.92, 'y');
@@ -581,52 +472,24 @@ export function buildCar({ len, width, doors: n, look, end, plain = false, far =
   b.use(0xa2a9ad, KIND.paint);
   for (const k of [-0.27, 0.27]) b.box(k * len - 1.6, k * len + 1.6, H - 0.1, H + 0.14, -0.82, 0.82, 'xXYzZ');
   if (!far) {
-    // Floor, ceiling, lamps
-    b.use(look.floor, KIND.cloth, INSIDE).box(x0, x1 + nose * 0.55, DECK - 0.02, DECK, -W + 0.13, W - 0.13, 'Y');
-    if (look.floorBand) {
-      b.use(look.floorBand, KIND.cloth, INSIDE);
-      for (const d of doorXs) b.box(d - 0.95, d + 0.95, DECK - 0.012, DECK + 0.004, -iw, iw, 'Y');
-    }
-    b.use(ceilPaint(look.ceil ?? 0xe9ebeb), KIND.paint, { lit: look.ceilLit ?? 0.9 }).box(x0, x1, CEIL, CEIL + 0.01, -(W - 0.47), W - 0.47, 'y');
-    if (look.vent) b.use(0x585e63, KIND.louver, INSIDE).box(x0 + 0.3, x1 - 0.2, CEIL - 0.008, CEIL, -0.12, 0.12, 'y');
-    b.use(look.lampColor ?? 0xfff8ea, 0, { glow: 0.85 });
-    const lz = look.lampZ ?? 0.42, lw = look.lampW ?? 0.07;
-    for (const z of [-lz, lz]) b.box(x0 + 0.3, x1 - 0.2, CEIL - 0.012, CEIL, z - lw, z + lw, 'y');
-    if (look.cove && !plain) {
-      b.use(look.cove, 0, { glow: 1 });
-      for (const z of [-(W - 0.47), W - 0.47]) b.box(x0 + 0.1, x1 - 0.1, CEIL - 0.016, CEIL, z - 0.03, z + 0.03, 'y');
-    }
+    inside.floor(car, x1 + nose * 0.55);
+    for (const part of [inside.ceiling, inside.posts, inside.middle, inside.rails, inside.racks, inside.screens, inside.arches]) part(car);
+    inside.gate(car, x0, -1);
+    if (!end) inside.gate(car, X, 1);
   }
   // Ends
-  gangway(b, x0, -1, W, H, line, far);
-  if (!end) gangway(b, X, 1, W, H, line, far);
+  const { half = 0.68, high = 2 } = look.room.gate, hole = [half + 0.04, DECK + high + 0.06];
+  gangway(b, x0, -1, W, H, line, hole, far);
+  if (!end) gangway(b, X, 1, W, H, line, hole, far);
   else if (look.face) {
     faceNose(b, { f: look.face, xa: x1, L: nose, line, detail });
     if (!far) {
-      b.use(look.wall ?? 0xd4d8da, KIND.plain, INSIDE);
-      bulkhead(b, { x: x1 + 0.02, W: iw, floor: DECK, ceil: CEIL + 0.05, open: look.face.open, detail });
-      b.use(0x2b3035, KIND.plain, INSIDE).box(x1 - 0.3, x1 + 0.02, look.face.open.cy - look.face.open.h - 0.05, look.face.open.cy - look.face.open.h, -iw, iw, 'yY');
+      b.use(look.room.wall, KIND.paint, INSIDE);
+      bulkhead(b, { x: x1 + 0.02, W: iw + 0.06, floor: DECK, ceil: CEIL + 0.05, open: look.face.open, detail });
+      inside.desk(car, x1 + 0.02, look.face.open);
     }
   } else front(b, look, x1, X + 0.16, W, H, line, far, plain);
   return { solid: b.data(), glass: far ? null : g.data() };
-}
-
-// A moulded seat: distance from the wall and height above the floor, from the top of the back
-// over the hollow to the rounded front edge.
-const SEAT = [[0.035, 0.90], [0.05, 0.72], [0.085, 0.54], [0.135, 0.455], [0.215, 0.428], [0.35, 0.432], [0.43, 0.442], [0.468, 0.428], [0.482, 0.392], [0.47, 0.352]];
-const upOf = (profile) => profile.map(([d, y], i) => {
-  const [a, b] = [profile[Math.max(0, i - 1)], profile[Math.min(profile.length - 1, i + 1)]];
-  const l = Math.hypot(b[0] - a[0], b[1] - a[1]);
-  return [-(b[1] - a[1]) / l, (b[0] - a[0]) / l]; // away from the wall, up
-});
-const SEAT_UP = upOf(SEAT);
-const SEAT_TALL = [[0.035, 1.22], [0.05, 0.96], ...SEAT.slice(2)]; // a high back, with room for a headrest
-const SEAT_TALL_UP = upOf(SEAT_TALL);
-
-// How many seats fit between two doors, and how wide each is.
-function row(xa, xb) {
-  const l = xb - xa - 0.24, n = l < 0.9 ? 0 : Math.max(1, Math.floor(l / 0.46));
-  return { n, w: l / n };
 }
 
 // The doors of a car, and where the parts between them begin and end: [from, to, from, to, ...], measured along it.
@@ -637,105 +500,24 @@ export function layoutOf(line, end) {
   return { doors, cuts: [0.16 - len / 2, ...doors.flatMap((d) => [d - DOOR, d + DOOR]), len / 2 - (end ? LOOKS[line.family].nose : 0.16)] };
 }
 
-// What people who stand in such a car can hold on to: straps: where they hang along both rails, high: how high over the floor a hand holds
-// them, poles: x along the car and z across it, one after the other.
-export function holdsOf(line, end) {
-  const look = LOOKS[line.family], X = line.carLen / 2 - 0.16, W = line.width / 2 - INWARD;
-  return {
-    straps: straps(look, -X, X - (end ? look.nose - 0.16 : 0)), high: ({ loop: 2.664, ring: 2.698 }[look.strap] ?? 2.7) - DECK,
-    poles: layoutOf(line).doors.flatMap((d) => [...[-1, 1].flatMap((k) => [d + k * BESIDE, W, d + k * BESIDE, -W]), ...(look.yPoles ? [d, 0] : [])]),
-  };
+// What people who stand in such a car can hold on to, see holds() in inside.js.
+export const holdsOf = (line, end, look) => inside.holds(roomOf(line, end, look));
+
+// look: that of the kind of train, where a line has two.
+function roomOf(line, end, look = LOOKS[line.family]) {
+  const X = line.carLen / 2 - 0.16;
+  return { room: look.room, iw: line.width / 2 - WALL, x0: -X, x1: X - (end ? look.nose - 0.16 : 0), doors: layoutOf(line).doors };
 }
 
-// The middles of all seats on one side of such a car.
-export function seatsOf(line, end) {
-  const { cuts } = layoutOf(line, end), all = [];
-  for (let i = 0; i < cuts.length; i += 2) {
-    const { n, w } = row(cuts[i], cuts[i + 1]);
-    for (let k = 0; k < n; k++) all.push(cuts[i] + 0.12 + (k + 0.5) * w);
-  }
-  return all;
-}
+// Every seat in such a car: { x, z, face }, see places() in inside.js.
+export const seatsOf = (line, end, look) => inside.places(roomOf(line, end, look));
+export const waysOf = (line, end, look) => inside.ways(roomOf(line, end, look));
 
-function seats(b, look, xa, xb, s, iw, screenA, screenB, g) {
-  const { n, w } = row(xa, xb);
-  if (!n) return;
-  const PROFILE = look.tall ? SEAT_TALL : SEAT, UP = look.tall ? SEAT_TALL_UP : SEAT_UP;
-  for (let i = 0; i < n; i++) {
-    const x = xa + 0.12 + i * w;
-    const first = i === 0, last = i === n - 1;
-    const colour = look.bays !== undefined && (first || last) ? look.bays
-      : look.ends !== undefined && ((first && !screenA) || (last && !screenB)) ? look.ends
-      : look.pattern ? look.pattern[i % look.pattern.length] : i % 4 === 3 ? look.seat2 : look.seat;
-    b.use(colour, KIND.paint, INSIDE);
-    // The sides of a seat stand up a little.
-    const across = [[x + 0.01, 0.016, -0.35], [x + 0.06, 0, -0.1], [x + w - 0.06, 0, 0.1], [x + w - 0.01, 0.016, 0.35]];
-    for (let c = 1; c < across.length; c++) {
-      const [p, q] = [across[c - 1], across[c]];
-      for (let k = 1; k < PROFILE.length; k++) {
-        const at = ([px, lift], j) => [px, DECK + PROFILE[j][1] + UP[j][1] * lift, s * (iw - PROFILE[j][0] - UP[j][0] * lift)];
-        const up = ([, , lean], j) => { const m = Math.hypot(1, lean); return [-lean / m, UP[j][1] / m, (-s * UP[j][0]) / m]; };
-        const f = [at(p, k - 1), at(q, k - 1), at(q, k), at(p, k)], d = [up(p, k - 1), up(q, k - 1), up(q, k), up(p, k)];
-        if (s > 0) b.face(f, d);
-        else b.face(f.reverse(), d.reverse());
-      }
-    }
-  }
-  if (look.tall) { // a headrest on every seat
-    b.use(look.tall, KIND.cloth, INSIDE);
-    for (let i = 0; i < n; i++) b.box(xa + 0.12 + i * w + 0.08, xa + 0.12 + (i + 1) * w - 0.08, DECK + 0.98, DECK + 1.2, s * (iw - 0.115), s * (iw - 0.02), s > 0 ? 'xXyYz' : 'xXyYZ');
-  }
-  b.use(0x9aa1a6, KIND.steel, INSIDE).box(xa + 0.12, xb - 0.12, DECK, DECK + 0.36, s * (iw - 0.3), s * (iw - 0.3) + 0.01, s > 0 ? 'z' : 'Z');
-  b.use(0x8d959b, KIND.steel, INSIDE).box(xa + 0.1, xb - 0.1, DECK + 0.335, DECK + 0.36, s * (iw - 0.46), s * iw, 'yY');
-  // Small screens at the ends of a bench: white panels, or clear glass with a pole that bends at the top
-  if (look.screens) {
-    const { kind = 'glass', glass = 0xcfe3ec, pole = 0xf2b705, color = 0xf2f4f5 } = look.screens, z0 = s * (iw - 0.5), z1 = s * iw;
-    for (const [q, on] of [[xa + 0.06, screenA], [xb - 0.06, screenB]]) {
-      if (!on) continue;
-      if (kind === 'shield') { // a tall white shield, moulded round at the top towards the aisle, with a bar that follows its edge
-        const rim = [[0.5, 0.25], [0.5, 1.25], [0.45, 1.5], [0.33, 1.66], [0.15, 1.73], [0, 1.76]]; // [distance from the wall, height]
-        const pane = [[0, 0.25], ...rim].map(([u, v]) => [q, DECK + v, s * (iw - u)]);
-        b.use(color, KIND.paint, INSIDE);
-        b.face(s > 0 ? pane : [...pane].reverse());
-        b.face(s > 0 ? [...pane].reverse() : pane);
-        b.use(pole, KIND.steel, INSIDE);
-        for (let k = 1; k < rim.length; k++) b.tube([q, DECK + rim[k - 1][1], s * (iw - rim[k - 1][0])], [q, DECK + rim[k][1], s * (iw - rim[k][0])], 0.02, 0.02, 5, false);
-      } else if (kind === 'low') { // a low bench end in dark grey
-        b.use(color, KIND.paint, INSIDE).box(q - 0.03, q + 0.03, DECK + 0.05, DECK + 0.78, s * (iw - 0.5), s * iw, s > 0 ? 'xXzY' : 'xXZY');
-      } else { // clear glass with a pole that bends at the top
-        const pane = [[q, DECK + 0.3, z0], [q, DECK + 0.3, z1], [q, DECK + 1.3, z1], [q, DECK + 1.3, z0]];
-        g.use(glass, KIND.glass, { glow: 0.03 });
-        g.face(pane);
-        g.face([...pane].reverse());
-        b.use(pole, KIND.steel, INSIDE);
-        const bend = [[q, DECK, z0], [q, DECK + 1.2, z0], [q, DECK + 1.7, z0 + s * 0.05], [q, DECK + 2.05, z0 + s * 0.2]];
-        for (let k = 1; k < bend.length; k++) b.tube(bend[k - 1], bend[k], 0.02, 0.02, 5, false);
-      }
-    }
-    return;
-  }
-  b.use(0xd9dddf, KIND.steel, INSIDE);
-  for (const [q, on] of [[xa + 0.06, screenA], [xb - 0.06, screenB]]) if (on) b.box(q - 0.012, q + 0.012, DECK + 0.25, DECK + 1.35, s * (iw - 0.5), s * iw, s > 0 ? 'xXzY' : 'xXZY');
-}
-
-// The same place taken by one long seat.
-function bench(b, look, xa, xb, s, iw) {
-  if (!row(xa, xb).n) return;
-  const at = ([out, up], x) => [x, DECK + up, s * (iw - out)];
-  b.use(look.pattern ? look.pattern[0] : look.seat, KIND.paint, INSIDE);
-  const line = [SEAT[0], SEAT[3], SEAT[7], SEAT[9]];
-  for (let k = 1; k < line.length; k++) {
-    const f = [at(line[k - 1], xa + 0.12), at(line[k - 1], xb - 0.12), at(line[k], xb - 0.12), at(line[k], xa + 0.12)];
-    b.face(s > 0 ? f : f.reverse());
-  }
-  b.use(0x9aa1a6, KIND.steel, INSIDE).box(xa + 0.12, xb - 0.12, DECK, DECK + 0.36, s * (iw - 0.3), s * (iw - 0.3) + 0.01, s > 0 ? 'z' : 'Z');
-}
-
-// The end of a car that joins the next one: a wall with an opening and dark folds around it.
-function gangway(b, x, k, W, H, line, far) {
+// The end of a car that joins the next one, from outside: a wall with an opening and dark folds around it.
+// hole: half of the width of the opening, and how high it is.
+function gangway(b, x, k, W, H, line, [w, top], far) {
   const out = (pts) => b.face(k > 0 ? pts : [...pts].reverse());
   b.use(0x33383c, KIND.plain);
-  const w = 0.66, top = DECK + 2.02;
   const ring = [...line.map(([z, y]) => [z, y])];
   if (far) {
     out([...ring.map(([z, y]) => [x, y, -z]).reverse(), ...ring.map(([z, y]) => [x, y, z])].reverse().filter((_, i, a) => i !== a.length));
@@ -744,22 +526,8 @@ function gangway(b, x, k, W, H, line, far) {
   for (const s of [-1, 1]) {
     const pts = [[x, ring[0][1], s * w], ...ring.slice(0, -1).map(([z, y]) => [x, y, s * z]), [x, H - 0.03, s * w]];
     b.face((k > 0) === (s > 0) ? [...pts].reverse() : pts);
-    // inner side
-    b.use(0xd4d8da, KIND.plain, INSIDE);
-    const f = [[x - k * 0.02, DECK, s * w], [x - k * 0.02, DECK, s * (W - 0.13)], [x - k * 0.02, CEIL, s * (W - 0.13)], [x - k * 0.02, CEIL, s * w]];
-    b.face((k > 0) === (s > 0) ? f : f.reverse());
-    b.use(0x24282b, KIND.louver, { lit: 0.4 });
-    const g = [[x - k * 0.02, DECK, s * w], [x + k * 0.2, DECK, s * w], [x + k * 0.2, top, s * w], [x - k * 0.02, top, s * w]];
-    b.face((k > 0) === (s > 0) ? g.reverse() : g);
-    b.face([...g]);
-    b.use(0x33383c, KIND.plain);
   }
   out([[x, top, w], [x, top, -w], [x, H - 0.03, -w], [x, H - 0.03, w]]);
-  b.use(0xd4d8da, KIND.plain, INSIDE);
-  const f = [[x - k * 0.02, top, -w], [x - k * 0.02, top, w], [x - k * 0.02, CEIL, w], [x - k * 0.02, CEIL, -w]];
-  b.face(k > 0 ? f.reverse() : f);
-  b.use(0x3a3f44, KIND.ribs, { lit: 0.4 }).box(Math.min(x, x + k * 0.2), Math.max(x, x + k * 0.2), DECK - 0.01, DECK, -w, w, 'Y');
-  b.use(0x24282b, KIND.plain, { lit: 0.3 }).box(Math.min(x, x + k * 0.2), Math.max(x, x + k * 0.2), top, top + 0.01, -w, w, 'y');
   // Folds around the outside
   b.use(0x17191b, KIND.louver);
   b.box(Math.min(x, x + k * 0.2), Math.max(x, x + k * 0.2), 0.8, H - 0.35, -W * 0.8, W * 0.8, 'zZY');

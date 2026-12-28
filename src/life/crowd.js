@@ -5,7 +5,7 @@ import { LANDMARKS } from '../../shared/landmarks.js';
 import { BRIDGE, COVERED, LINK, ONEWAY, PLACES, ROAD, ZEBRA } from '../../shared/kinds.js';
 import { FLOOR, RUN, toWorld } from '../../shared/station.js';
 import { clamp, ease, turnTo } from '../core/math.js';
-import { DECK, layoutOf, seatsOf } from '../transit/cars.js';
+import { DECK, layoutOf, seatsOf, waysOf } from '../transit/cars.js';
 import { Crowd, FINE, PLAIN, SHAPES, SMALL, manyPeople } from './people.js';
 
 // ---------- small helpers ----------
@@ -1674,16 +1674,16 @@ const SEEN = 48; // metres from the camera
 // Where people can sit and stand in one car, measured like in transit/cars.js: nose at +x.
 export function carPlan(line, end) {
   const W = line.width / 2, { doors, cuts } = layoutOf(line, end), x1 = cuts.at(-1);
-  const spots = seatsOf(line, end).flatMap((x) => [-1, 1].map((s) => ({ type: SEATED, x, z: s * (W - 0.42), vestibule: false })));
+  const { narrow } = waysOf(line, end), spots = seatsOf(line, end).map((at) => ({ type: SEATED, ...at, vestibule: false }));
   for (let i = 0; i < cuts.length; i += 2) {
     if (cuts[i + 1] - cuts[i] < 1.14) continue;
     // Standing under the straps, first one side then the other.
     const a = cuts[i] + 0.3, b = cuts[i + 1] - 0.3;
-    for (let x = a, k = 0; x < b; x += 0.95, k++) spots.push({ type: STANDING, x, z: (k % 2 ? 1 : -1) * 0.4, vestibule: false });
+    for (let x = a, k = 0; x < b; x += 0.95, k++) if (!narrow.some(([p, q]) => x > p && x < q)) spots.push({ type: STANDING, x, z: (k % 2 ? 1 : -1) * 0.4, face: 0, vestibule: false });
   }
   for (const d of doors) {
     if (d + 0.7 > x1) continue;
-    for (const s of [-1, 1]) for (const q of [-0.5, 0.5]) spots.push({ type: STANDING, x: d + q, z: s * (W - 0.52), vestibule: true });
+    for (const s of [-1, 1]) for (const q of [-0.5, 0.5]) spots.push({ type: STANDING, x: d + q, z: s * (W - 0.52), face: 0, vestibule: true });
   }
   return { spots, doors, seats: spots.filter((q) => q.type === SEATED).length };
 }
@@ -1846,7 +1846,7 @@ class Passengers {
     // The end car at the back has its nose the other way.
     const k = slot.p === 0 ? -1 : 1;
     Object.assign(r, { on: true, h, mode: 0, x: spot.x * k, z: spot.z * k, ex: 0, ez: 0, stride: 0, step: hash(seed, 1) * 6 });
-    r.face = spot.type === SEATED || hash(seed, 2) < 0.55 ? (r.z > 0 ? -Math.PI / 2 : Math.PI / 2) : hash(seed, 3) < 0.5 ? 0 : Math.PI;
+    r.face = spot.type === SEATED ? spot.face + (k < 0 ? Math.PI : 0) : hash(seed, 2) < 0.55 ? (r.z > 0 ? -Math.PI / 2 : Math.PI / 2) : hash(seed, 3) < 0.5 ? 0 : Math.PI;
     if (spot.type === STANDING) r.face += (hash(seed, 4) - 0.5) * 0.8;
     r.turn = r.face;
   }
@@ -1958,8 +1958,8 @@ class Passengers {
     }
   }
 
-  // A free seat near the player, so that sitting down does not mean sitting on somebody.
-  freeSeat(ride) {
+  // A free seat near the player on one side of the car, so that sitting down does not mean sitting on somebody.
+  freeSeat(ride, side = Math.sign(ride.z)) {
     const t = ride.now;
     const p = t.d ? ride.line.cars - 1 - ride.car : ride.car;
     const slot = this.slots.find((s) => s.line === ride.line && s.k === ride.k && s.p === p && s.plan);
@@ -1970,10 +1970,10 @@ class Passengers {
       const spot = slot.plan.spots[i];
       const r = slot.riders[i];
       const x = spot.x * k * flip, z = spot.z * k * flip;
-      if (spot.type !== SEATED || (r.on && r.mode !== LEAVING) || z * ride.z < 0) continue;
+      if (spot.type !== SEATED || (r.on && r.mode !== LEAVING) || z * side < 0) continue;
       if (Math.abs(x - ride.x) < least) {
         least = Math.abs(x - ride.x);
-        best = { x, z };
+        best = { x, z, face: spot.face + (k * flip < 0 ? Math.PI : 0) };
       }
     }
     return best;

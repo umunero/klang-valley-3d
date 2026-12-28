@@ -5,7 +5,7 @@
 
 import earcut from 'earcut';
 
-export const KIND = { plain: 0, tile: 1, ribs: 2, concrete: 3, bumps: 4, steel: 5, panel: 6, louver: 7, ballast: 8, glass: 9, cloth: 10, paint: 11, stone: 12, tower: 13, gold: 14, screen: 15, signal: 16, jet: 17 };
+export const KIND = { plain: 0, tile: 1, ribs: 2, concrete: 3, bumps: 4, steel: 5, panel: 6, louver: 7, ballast: 8, glass: 9, cloth: 10, paint: 11, stone: 12, tower: 13, gold: 14, screen: 15, signal: 16, jet: 17, vinyl: 18, shell: 19, slots: 20, dots: 21, cells: 22, mesh: 23, fabric: 24, warning: 25 }; // from vinyl on: only in trains, see trainSurfaces() in trains.js
 
 const ROOFED = 128; // added to the kind of surface, see richMaterial in materials.js
 
