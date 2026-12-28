@@ -26,7 +26,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
-| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built and waits for the owner |
+| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
 | [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | open: grass that cuts into the roads, feet that stand in the ground |
 
 ## Who does what
@@ -90,10 +90,10 @@ the lesson and the map without internet (85), heights and free exits around the 
 on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98, 105), no loose footbridges at the stations any more (97, 100, 102, 104), on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99), [posts to share the link](share-post.md) (106), and more cars with better paint and moving parts, which stay switched off (89, 91, 101, 103),
 both versions of [the heights](#the-new-heights-28-december-2026) joined to one, with the goal for the looks (108), a shorter start, a lighter street before Lot 10 and Exit A of Jalan Meru open again (109), doors from the footbridges into the ticket halls (111),
 the guide takes these doors where that is shorter (112), two more cars, a Rusa and an Arena, switched off like the others (110), the cursor that stays in its field (113), the walkway across the river at Pasar Seni (114),
-the picture quality by how it really ran (115), and a way back from the 3D city to the guide (116).
+the picture quality by how it really ran (115), a way back from the 3D city to the guide (116), and cars in the jams of 22 roads (119).
 
 **Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)),
-and **the first street that looks real**, [Jalan Panggong](places/jalanpanggong.md), on the branch `main-q0kjph`.
+and **the first street that looks real**, [Jalan Panggong](places/jalanpanggong.md) ([pull request 120](https://github.com/umunero/klang-valley-3d/pull/120)).
 **Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. It adds kinds of surfaces in the same line of `src/world/build.js` as
 Jalan Panggong (`KIND`). Whoever comes second into `main` keeps both: 18 to 25 are for the trains, 100 to 105 for the street.
 
@@ -758,7 +758,7 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
    frame and a sill also from further away, fronts that differ from house to house, things in front of them, the light in the shade, folds in the clothes.
 3. **One street with shops in front of a station,** in the way of the Singapore example: real shapes in code, no photos. No rule has to change for it. **Chosen on 28 December:
    [Jalan Panggong](places/jalanpanggong.md),** the ten houses that one sees when one leaves the MRT station Pasar Seni at Entrance A. Measured from photos and drawn. The owner looked at the drawing and said "Build plan 1".
-   **Built on 28 December 2026** on the branch `main-q0kjph`: the houses, the pavement with benches and trees, the marks on the road. It waits for the owner, who looks at the pictures and says whether it is right and whether it goes to `main`.
+   **Built on 28 December 2026:** the houses, the pavement with benches and trees, the marks on the road. The owner saw pictures of before and after and said "Make pull request": it is [120](https://github.com/umunero/klang-valley-3d/pull/120).
    What every other street can use from it is **[the kit](../src/stations/kit/README.md)**.
 4. **The owner decides: may photos of surfaces with a free licence come in, as in the Manhattan example?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming
    anybody. For walls and roads they make the biggest difference. Without them the owner can take photos of walls, or the surfaces are painted in Blender.
