@@ -74,7 +74,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 14:29.
+Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 14:32.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -85,11 +85,11 @@ the MRT station Bukit Bintang (69), less work for the helpers at the water (70),
 no posts of the usual roof over the stairs at three stations (74), an old Proton Wira (75), nobody walks through posts and handrails (76), Maluri (77), more than one way on foot from a station (78),
 no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83). Since 28 December [fifteen issues](#fifteen-issues-27-december-2026) at once (86), notices about real trains and the official time between trains (84),
 the lesson and the map without internet (85), heights and free exits around the stations (87), saved trips (88), a new README and tags for search (90, 94), notifications (93, switched
-on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98, 105), no loose footbridges at the stations any more (97, 100, 102, 104), on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99), [posts to share the link](share-post.md) (106), and two repairs for the cars, which stay switched off (89, 91).
+on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98, 105), no loose footbridges at the stations any more (97, 100, 102, 104), on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99), [posts to share the link](share-post.md) (106), and more cars with better paint and moving parts, which stay switched off (89, 91, 101, 103).
 
 **Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)),
 and [the heights](#the-new-heights-28-december-2026), both versions joined to one, on the branch `main-q0kjph`.
-**Open pull requests that the leader has not looked at yet:** 92, 95, 101 and 103 (cars).
+**Open pull requests that the leader has not looked at yet:** 92 and 95 (cars). Most of both came into `main` with 103.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
