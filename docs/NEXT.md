@@ -568,8 +568,10 @@ Open:
 - Footbridges near stations do not end in the air any more (28 December 2026, `ENDS` in `shared/links.js`, `tests/ends.test.js`): they come down beside the exit, or reach the wall
   of the ticket hall, the edge of the platforms or a building. Stumps are gone. Really most lead into the hall. **The halls have no door there yet.** Where the new steps are is our
   choice, not seen in photos. The approved
-  stations followed on the word of the owner: new steps at Bandar Utama, Cochrane, KLIA T1 and Imbi, and at Pasar Seni the walkway over the river goes down to exit E (one cannot go in
-  there yet). All other ends there meet what their own files build. To be looked at in photos: Bukit Nanas, where a bridge over the street that touched neither the station nor the building was taken away.
+  stations followed on the word of the owner: new steps at Bandar Utama, Cochrane, KLIA T1 and Imbi, and at Pasar Seni the walkway over the river goes down to exit E. All other ends there meet what their own files build. To be looked at in photos: Bukit Nanas, where a bridge over the street that touched neither the station nor the building was taken away.
+- **Doors from the footbridges into the ticket halls** (28 December 2026): at Sentul Timur, Sentul, Titiwangsa (LRT one, KL Monorail two), Glenmarie, Subang Jaya (two), Maharajalela, and
+  exit E of Pasar Seni. Each has gates, a ticket machine and a sign "Footbridge". List: `DOORWAYS` in `shared/links.js`. Open: the guide does not use these doors yet, it leads by the stairs
+  to the street. Where the doors really are was not looked up in photos.
 - Who walks straight on where a footbridge bends can fall through the corner (seen at Sultan Ismail).
 - Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
 

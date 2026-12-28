@@ -305,7 +305,7 @@ function raised({ stands, points, links, parts, goals, starts, doors, ends, plat
   else ends.push([off[2], dv - half, dv + half, f]);
   add('d0', ...into(st, toWorld(frame, long + 1.3, legs.at(-1).stairs ? Corridor.lane(legs.at(-1)) : 0)));
   // Around the gates and the stairs, and whatever else stands there
-  const { boxes, turns } = planOf({ L, exits, galleries, own: { file: { doors: bridges } }, stands: stands[f] });
+  const { boxes, turns } = planOf({ L, exits, galleries, own: { file: { doors: bridges } }, st, stands: stands[f] });
   turns.forEach(([u, v], i) => add(`t${i}`, u, v));
   // The ways to the street, as in Stations.way().
   exits.forEach(({ u, shape: { start, corner, top: edge, step, gallery } }, i) => {
