@@ -9,14 +9,15 @@ import Helper from './worker.js?worker';
 const HELPERS = navigator.hardwareConcurrency > 4 ? 2 : 1;
 
 export class Workshop {
-  constructor() {
+  // Kind: which helper, see worker.js and carworker.js.
+  constructor(Kind = Helper) {
     this.given = new Map(); // what is not finished yet: number -> job
     this.count = 0;
     this.last = Promise.resolve(); // the end of the work on the page
     this.helpers = [];
     try {
       for (let i = 0; i < HELPERS; i++) {
-        const helper = new Helper();
+        const helper = new Kind();
         helper.onmessage = ({ data }) => this.take(data);
         helper.onerror = (e) => {
           console.error('workshop', e.message);
@@ -31,7 +32,7 @@ export class Workshop {
     }
   }
 
-  // kind: one of crafts.js. about: what it needs to know. craft: how the page makes it, if there are no helpers.
+  // kind: one that the helper knows, see crafts.js. about: what it needs to know. craft: how the page makes it, if there are no helpers.
   make(kind, about = {}, craft = CRAFTS[kind]) {
     return new Promise((done, fail) => {
       const { helpers } = this, job = { craft, about, done, fail };
