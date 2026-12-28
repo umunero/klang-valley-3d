@@ -9,7 +9,7 @@ import { geometryOf } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
 import { CAR_GLSL, MODELS, MODEL_IDS, SOLID, carPaint, carShape } from './carshapes.js';
-import { CAR_SKY, PLAIN_LIGHT, carLight } from './carshine.js';
+import { CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './carshine.js';
 
 const GONE = 1500; // metres: beyond this nothing is drawn
 const SHADE = 9; // metres that a shadow may be longer than its car
@@ -56,7 +56,9 @@ vec3 carPose(vec3 p, float point) {
 }
 `;
 const PLACE = 'transformed = carPose(transformed, 1.0) + aAt.xyz;';
-const PAINTED = `vSkin = vec4(aMore.w > 0.5 && aMore.w < 2.5 ? (transformed - aMore.xyz) / aMore.y : transformed, step(1.5, aTint.r));
+const PAINTED = `vWay = vec2(cos(aAt.w), sin(aAt.w));
+  vBowl = aMore.w < 0.5 ? aMore.xyz : vec3(0.0);
+  vSkin = vec4(aMore.w > 0.5 && aMore.w < 2.5 ? (transformed - aMore.xyz) / aMore.y : transformed, step(1.5, aTint.r));
   vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * vec3(aTint.r - 2.0 * vSkin.w, aTint.gb), aInfo.w / 255.0);
   vCar = vec4(aState.xyz, floor(aState.w / 4.0));
   ${PLACE}`;
@@ -64,15 +66,18 @@ const NORMAL = 'objectNormal = carPose(objectNormal, 0.0);';
 
 export const PANE = 'vec4(0.012, 0.022, 0.02, 0.45)'; // the glass of the cars: tinted a little
 
-// plain: for weak devices, see PLAIN_LIGHT. There is one material for all solid parts and one for all glass, so no car costs a change of material.
+// The place on the car and whether its paint is metallic, the direction of the car, and the reflector behind the cover of a lamp.
+const MORE = 'varying vec4 vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;';
+
+// plain: for weak devices, see plainLight(). There is one material for all solid parts and one for all glass, so no car costs a change of material.
 function materials(plain) {
   const solid = richMaterial('fleet', {
-    vertexTop: `${TOP}varying vec4 vSkin;`, // the place on the car, and whether its paint is metallic
+    vertexTop: `${TOP}${MORE}`,
     vertex: PAINTED,
     normal: NORMAL,
-    top: `varying vec4 vCar, vSkin;\n${CAR_GLSL}`,
+    top: `varying vec4 vCar; ${MORE}\n${plain ? PLAIN_TOP : CAR_TOP}${CAR_GLSL}`,
     color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz'),
-    light: plain ? PLAIN_LIGHT : carLight('vSkin.xyz'),
+    light: plain ? plainLight('vSkin.xyz', 'vBowl') : carLight('vSkin.xyz', 'vWay', 'vBowl'),
   });
   const glass = glassMaterial('fleet', { vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: PANE });
   const shadow = tune(new THREE.MeshDepthMaterial(), 'fleet-shadow', { vertexTop: TOP, vertex: PLACE });

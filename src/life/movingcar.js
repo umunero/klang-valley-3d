@@ -11,13 +11,14 @@ import { shared, tune } from '../world/shade.js';
 import { BONE, BONES } from './carparts.js';
 import { bonesOf } from './carmoves.js';
 import { CAR_GLSL, MODELS, SOLID, carPaint } from './carshapes.js';
-import { CAR_SKY, PLAIN_LIGHT, carLight } from './carshine.js';
+import { CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './carshine.js';
 import { PANE, beams } from './fleet.js';
 
 const TOP = /* glsl */ `
 attribute vec4 aMore; // the last number says which part a point belongs to
 uniform mat4 uBones[${BONES}];
 `;
+const MORE = 'varying vec4 vCar, vSkin; flat varying vec2 vWay; flat varying vec3 vBowl;'; // the same as in fleet.js
 const PLACE = 'transformed = (uBones[int(aMore.w + 0.5)] * vec4(transformed, 1.0)).xyz;';
 const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
 const NORMAL = 'objectNormal = mat3(uBones[int(aMore.w + 0.5)]) * objectNormal;';
@@ -31,10 +32,12 @@ export class MovingCar {
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
     const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
-      uniforms, vertexTop: `${TOP}varying vec4 vCar, vSkin; uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
+      uniforms, vertexTop: `${TOP}${MORE} uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
       options: { side: THREE.DoubleSide }, // what is open can be seen from behind
-      vertex: `vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${PLACE}`,
-      top: `varying vec4 vCar, vSkin;\n${CAR_GLSL}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz'), light: plain ? PLAIN_LIGHT : carLight('vSkin.xyz'),
+      vertex: `vWay = normalize(modelMatrix[0].xz); vBowl = aMore.w < 0.5 ? aMore.xyz : vec3(0.0);
+        vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${PLACE}`,
+      top: `${MORE}\n${plain ? PLAIN_TOP : CAR_TOP}${CAR_GLSL}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz'),
+      light: plain ? plainLight('vSkin.xyz', 'vBowl') : carLight('vSkin.xyz', 'vWay', 'vBowl'),
     });
     paint.shadowSide = THREE.BackSide;
     const pane = glassMaterial(plain ? 'moving-plain' : 'moving', { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: PANE });

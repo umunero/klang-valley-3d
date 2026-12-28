@@ -3,10 +3,9 @@
 // an inside), 1 middle and 2 far (windows only painted).
 
 import { Build, KIND, triangles } from '../world/build.js';
-import { CAR_SHINE, CAR_SKY } from './carshine.js';
 
 // Surfaces of our own, painted by carPaint() below.
-const K = { paint: 20, head: 21, tail: 22, stop: 23, left: 24, right: 25, plate: 26, dark: 27, tyre: 28, metal: 29, trim: 30, inside: 31, cloth: 32, sign: 33, lamp: 34, helmet: 35, lit: 36 };
+const K = { paint: 20, head: 21, tail: 22, stop: 23, left: 24, right: 25, plate: 26, dark: 27, tyre: 28, metal: 29, trim: 30, inside: 31, cloth: 32, sign: 33, lamp: 34, helmet: 35, lit: 36, clear: 37 };
 
 // What a vertex belongs to, so the graphics card can move it.
 const PART = { body: 0, rear: 1, front: 2, steering: 3, driver: 4, fork: 5 };
@@ -35,6 +34,7 @@ const TURN_L = { hex: 0xb8741f, kind: K.left };
 const TURN_R = { hex: 0xb8741f, kind: K.right };
 const PLATE = { hex: 0x121315, kind: K.plate };
 const REVERSE = { hex: 0xc9ccca, kind: K.metal };
+const CLEAR = { hex: 0xc3cbd0, kind: K.clear }; // the cover of a lamp that is never on
 
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -59,6 +59,7 @@ export class Pen {
     this.g = glass;
     this.b.more = [0, 0, 0, 0];
     this.g.more = [0, 0, 0, 0];
+    this.bowls = []; // the reflectors of the head lamps: x, y, z, half the width, half the height, how far their cover reaches as a share of that, and whether it is clear
     this.place();
     this.part(PART.body);
   }
@@ -100,6 +101,16 @@ export class Pen {
       const q = this.move([a[0], a[1], a[2]]);
       b.more = [q[0], q[1], q[2], a[3]];
     } else b.more = [0, 0, 0, 0];
+    if (mat.kind === K.head || mat.kind === K.clear) {
+      // The middle of the reflector that belongs to this part of the cover, and its size instead of uv, see lampInside().
+      const mid = pts.reduce((s, p) => add(s, p, 1 / pts.length), [0, 0, 0]), side = Math.sign(mid[2]) || 1;
+      const bowl = this.bowls.find(([x, y, z, w, h, reach = 1.1]) => Math.abs(mid[0] - x) < 0.35 && Math.abs(mid[1] - y) < h * reach && Math.abs(Math.abs(mid[2]) - z) < w * reach);
+      if (bowl) {
+        const [x, y, z, w, h, , clear] = bowl;
+        b.more = [...this.move([x, y, z * side]), 0];
+        uv = pts.map(() => [w + (clear ? 1 : 0), h]);
+      }
+    }
     let normal = n;
     if (!normal) normal = normalOf(pts);
     normal = Array.isArray(normal[0]) ? normal.map((v) => this.spin(v)) : this.spin(normal);
@@ -614,13 +625,14 @@ function ends(pen, spec, lod) {
   const f = spec.front, r = spec.back;
   const P = (end, mat, z0, z1, y0, y1, out, uv) => patch(pen, spec, lod, end, mat, z0, z1, y0, y1, out, uv);
   const w = spec.width.reduce((m, k) => Math.max(m, k[1]), 0);
+  pen.bowls = [[spec.len / 2 - 0.1, (f.lamp[0] + f.lamp[1]) / 2, w * (f.lampIn + 0.915) / 2, w * (0.915 - f.lampIn) / 2, (f.lamp[1] - f.lamp[0]) / 2]];
   for (const s of [-1, 1]) {
     const span = (a, b) => (s > 0 ? [a, b] : [-b, -a]);
     if (lod === 0) {
       P(1, GLOSSY, ...span(w * f.lampIn - 0.018, w * 0.915), f.lamp[0] - 0.012, f.lamp[1] + 0.012, 0.018);
       P(-1, GLOSSY, ...span(w * r.lampIn - 0.012, w * 0.92), r.lamp[0] - 0.01, r.lamp[1] + 0.01, 0.018);
     }
-    P(1, HEAD, ...span(w * f.lampIn, w * 0.915), f.lamp[0], f.lamp[1], 0.027, s > 0 ? 0.001 : -1.001);
+    P(1, HEAD, ...span(w * f.lampIn, w * 0.915), f.lamp[0], f.lamp[1], 0.027);
     P(-1, TAIL, ...span(w * r.lampIn, w * 0.92), r.lamp[0], r.lamp[1], 0.027, s > 0 ? -1.001 : 0.001);
     if (lod === 2) continue;
     P(1, s > 0 ? TURN_R : TURN_L, ...span(w * 0.74, w * 0.915), f.lamp[0] - 0.05, f.lamp[0] - 0.014, 0.022);
@@ -1463,6 +1475,7 @@ function insideOf(pen, { spec, on, rows, foot, body }) {
 // A whole car from its table.
 export function known(pen, spec, lod) {
   const parts = frameOf(spec, lod);
+  pen.bowls = spec.bowls;
   panelsOf(parts);
   pen.name('under');
   bumpersOf(pen, parts);
@@ -1488,6 +1501,7 @@ export function known(pen, spec, lod) {
 // The first Kancil, built from 1994 to 1997. Length, width, height, wheelbase and tyres are those of Perodua, all other places were
 // measured on photos of real cars, see docs/handover/kancil.md.
 const KANCIL = {
+  bowls: [[1.535, 0.632, 0.485, 0.111, 0.0665]],
   len: 3.365, wide: 1.405, plate: '1st Kancil', r: 0.261, tyre: 0.155, axles: [1.07, -1.21], track: [0.5975, 0.5975],
   // The driver, and the lower edge of the windows
   seat: -0.1, seatZ: 0.32, belt: [[-1.4, 0.91], [-0.5, 0.905], [-0.12, 0.892], [0.654, 0.88]],
@@ -1569,7 +1583,7 @@ const KANCIL = {
 function kancilOutside(pen, { lod, near, on, rows, low, black }, { lay, plate, lump, mirrors }) {
   const lens = near ? rounded(0.374, 0.596, 0.566, 0.699, 0.028) : block(0.37, 0.6, 0.56, 0.7);
   if (near) lay(1, TRIM, rounded(0.364, 0.606, 0.556, 0.708, 0.034), 0.004);
-  if (near) lay(-1, REVERSE, block(0.516, 0.593, 0.677, 0.726), 0.004);
+  if (near) lay(-1, CLEAR, block(0.516, 0.593, 0.677, 0.726), 0.004);
   lay(1, HEAD, lens, near ? 0.008 : 0.015, lens.map(([z, y]) => [(0.6 - z) / 0.23, (y - 0.56) / 0.14]));
   if (lod === 2) {
     // The tail lamps lie flat beside the edge.
@@ -1615,6 +1629,7 @@ function kancilSmall(pen, parts) {
 // The saloon of 1985. Length, width, height, wheelbase and tyres are those of the catalogues, all other places were measured on photos of real
 // cars, see docs/handover/saga.md.
 const SAGA = {
+  bowls: [[1.97, 0.662, 0.521, 0.129, 0.055, 1]],
   len: 4.28, wide: 1.635, plate: 'PROTON 1', r: 0.289, tyre: 0.155, axles: [1.29, -1.09], track: [0.695, 0.67],
   seat: 0, seatZ: 0.34, belt: [[-1.4, 0.93], [-1.043, 0.92], [-0.133, 0.886], [0.65, 0.86]],
   width: [
@@ -1756,7 +1771,7 @@ function sagaOutside(pen, { lod, near, on, ribbon, rows, front, black }, { lay, 
   }
   plate(1, 2.146, 0.425, 0.06, 0.055);
   plate(-1, near ? 2.062 : 2.07, 0.78, 0.055);
-  if (near) lay(-1, REVERSE, block(0.328, 0.397, 0.717, 0.833), 0.004);
+  if (near) lay(-1, CLEAR, block(0.328, 0.397, 0.717, 0.833), 0.004);
   else lay(-1, TAIL, block(0.4, 0.63, 0.713, 0.837), 0.012);
   // Black strips: from the nose to the wheel, below the windows, along the doors and the wings
   const far = near ? 0.004 : 0.016, stripe = (...ring) => black.add(TRIM, aside(ring.map(on), far));
@@ -1804,6 +1819,7 @@ function sagaSmall(pen, parts) {
 // The saloon of 1993. Length, width, height, wheelbase and tyres are those of the catalogues, all other places were measured on photos of real
 // cars, see docs/handover/wira.md.
 const WIRA = {
+  bowls: [[2.06, 0.607, 0.49, 0.164, 0.05, 1]],
   len: 4.36, wide: 1.69, plate: 'WIRA 1.6XLi', r: 0.288, tyre: 0.185, axles: [1.37, -1.13], track: [0.725, 0.73],
   seat: -0.02, seatZ: 0.35, belt: [[-1.4, 0.93], [-1.117, 0.918], [-0.178, 0.897], [0.74, 0.8765]],
   width: [
@@ -2027,7 +2043,7 @@ function wiraOutside(pen, { lod, near, on, rows, row, front, black }, { lay, pla
     lay(-1, TRIM, [[0.6187, 0.747], [0.6287, 0.747], [0.6327, 0.838], [0.6227, 0.838]], 0.004);
     lay(-1, TRIM, [[0.4818, 0.742], [0.6287, 0.742], [0.6287, 0.748], [0.4818, 0.748]], 0.004);
     lay(-1, TRIM, [[0.4755, 0.628], [0.4835, 0.628], [0.4965, 0.742], [0.4885, 0.742]], 0.004);
-    lay(-1, REVERSE, block(0.3473, 0.395, 0.677, 0.706), 0.004);
+    lay(-1, CLEAR, block(0.3473, 0.395, 0.677, 0.706), 0.004);
   }
   plate(-1, near ? 2.131 : 2.17, 0.71, 0.055, 0, 0.29);
 
@@ -2067,6 +2083,7 @@ function wiraSmall(pen, parts) {
 // The hatchback of 2005, as the 1.3 with spoiler, fog lamps and alloy wheels. Length, width, height, wheelbase, track and tyres are those of Perodua, all
 // other places were measured on photos of real cars, see docs/handover/myvi.md.
 const MYVI = {
+  bowls: [[1.6, 0.7725, 0.619, 0.062, 0.062, 4, true], [1.74, 0.374, 0.556, 0.034, 0.034, 2.5, true], [-1.68, 0.965, 0.64, 0.04, 0.04, 0.9, true], [-1.68, 0.862, 0.644, 0.041, 0.041, 0.9, true]],
   len: 3.72, wide: 1.665, plate: 'Myvi', r: 0.2915, tyre: 0.175, axles: [1.145, -1.295], track: [0.7275, 0.7325],
   seat: -0.1, seatZ: 0.35, belt: [[-1.475, 1.0488], [-1.133, 1.0448], [-0.317, 1.0166], [0.58, 0.9752]],
   width: [[-1.635, 0.7121], [-1.475, 0.7526], [-1.275, 0.7801], [-0.975, 0.7878], [-0.275, 0.8256], [0.425, 0.8261], [0.745, 0.8195], [1.025, 0.8041], [1.325, 0.7742], [1.505, 0.7468]],
@@ -2158,7 +2175,7 @@ const MYVI = {
     const rim = ([i, j]) => i === 0 || i === row(1.425) || j === flat || j === rows[0].length - 1, corners = [[r - 1, c - 1], [r, c - 1], [r, c], [r - 1, c]];
     if (front) body.add(HEAD, cell, cell.map(([, y], i) => [0.95, flat < 3 ? at([[0.67, 0.08], [0.7725, 0.5], [0.8425, 0.8], [0.93, 0.95]], y) : rim(corners[i]) ? 0 : 0.6]));
     if (front) return null;
-    return r <= row(-1.675) ? PAINT : r <= row(-1.765) ? TAIL : REVERSE;
+    return r <= row(-1.675) ? PAINT : r <= row(-1.765) ? TAIL : CLEAR;
   },
   seams: ({ rows, rim, row, joints, arches }) => {
     const lamp = row(1.425), lid = row(1.164), roof = row(-1.41), high = row(-1.675), end = rows.length - 1, k = (from, to) => rows.slice(from, to + 1).map((r) => r[3]);
@@ -2246,14 +2263,12 @@ function myviOutside(pen, { lod, near, on, row, rows, black, body }, { lay, plat
   } else lay(1, HEAD, [fog[0], fog[3], fog[5], fog[6]], out, [fog[0], fog[3], fog[5], fog[6]].map(eye));
   // Its lower edge meets the opening. Near by the frame of the plate does that.
   plate(1, near ? 1.875 : 1.867, near ? 0.502 : 0.5, near ? 0.055 : 0.057, near ? -0.009 : 0);
-  // In the head lamp a round reflector, and the indicator in the lower inner corner. The tail lamps are red above. Below, behind clear glass, the indicator and the reversing lamp
+  // In the head lamp the indicator in the lower inner corner; its round reflector is one of the bowls. The tail lamps are red above. Below, behind clear glass, the indicator and the reversing lamp
   if (near) {
-    disc(1, DULL, 0.619, 0.7725, 0.069, 12, 0.01);
-    disc(1, HEAD, 0.619, 0.7725, 0.046, 10, 0.014, 0.16);
     disc(1, BLINK, 0.475, 0.727, 0.028, 8, 0.008);
-    disc(-1, RIM, 0.64, 0.965, 0.044, 12, 0.007);
+    disc(-1, CLEAR, 0.64, 0.965, 0.044, 12, 0.007);
     disc(-1, BLINK, 0.64, 0.965, 0.028, 8, 0.011);
-    disc(-1, RIM, 0.644, 0.862, 0.045, 12, 0.007);
+    disc(-1, CLEAR, 0.644, 0.862, 0.045, 12, 0.007);
   } else for (const [end, z, y, rad] of [[1, 0.475, 0.727, 0.03], [-1, 0.64, 0.965, 0.042]]) lay(end, BLINK, around(z, y, rad, 4), 0.012);
   bent(-1, REFLECTOR, [[0.494, 0.343], [0.655, 0.348], [0.645, 0.3695], [0.566, 0.379], [0.494, 0.385]], near ? [0.585] : [], [], near ? 0.006 : 0.012);
   plate(-1, near ? 1.803 : 1.8, 0.829, 0.055);
@@ -2907,8 +2922,8 @@ const first = FIRST_PLATES.flatMap((text) => {
   return [0, 1, 2, 3, 4].flatMap((y) => [0, 1].map((half) => Array.from({ length: COLUMNS / 2 }, (_, x) => (columns[x + (half * COLUMNS) / 2 - left]?.[y] ? 1 << x : 0)).reduce((a, b) => a + b)));
 });
 
-// Functions the paint needs; goes above the main part of the shader.
-export const CAR_GLSL = /* glsl */ `${CAR_SKY}${CAR_SHINE}
+// Functions the paint needs; goes above the main part of the shader, below CAR_TOP or PLAIN_TOP of carshine.js.
+export const CAR_GLSL = /* glsl */ `
 const int WORDS[17] = int[17](${[...'TUBELESS RADIAL  '].map(G).join(', ')});
 const int FONT[${bits.length}] = int[${bits.length}](${bits.join(', ')});
 // 1 where the letter has a dot. q: place in the letter, 0 to 1 from the bottom left.
@@ -2916,12 +2931,6 @@ float letter(int c, vec2 q) {
   if (c < 0 || q.x < 0.0 || q.x >= 1.0 || q.y < 0.0 || q.y >= 1.0) return 0.0;
   ivec2 i = ivec2(int(q.x * 5.0), 4 - int(q.y * 5.0));
   return float((FONT[c] >> (i.y * 5 + i.x)) & 1);
-}
-// The red and amber covers of lamps: rows of small prisms, 11 mm wide.
-float prisms(vec3 skin) {
-  vec2 q = vec2(skin.z - skin.x * 0.7, skin.y) * 90.0;
-  vec2 c = abs(fract(q) - 0.5);
-  return mix(1.25 - 1.3 * max(c.x, c.y), 0.82, smoothstep(0.12, 0.42, length(fwidth(q))));
 }
 // How bright the rubber is. q: the place from the axle, 1 is the radius.
 float tyre(vec3 q) {
@@ -2997,25 +3006,27 @@ export const carPaint = (state, metallic, skin) => `
       coat = (1.0 - dust * 0.45) * (1.0 - gap);
       flake = ${metallic} * vInfo.w / 255.0 * (1.0 - gap);
     } else if (k == ${K.head}) {
-      // What lies behind the clear cover, reflector and bulb, is worked out in carLight().
-      vec2 q = fract(vM);
-      float eye = 1.0 - smoothstep(0.7, 1.0, length((q - vec2(0.34, 0.5)) * vec2(5.0, 2.4)));
+      // What lies behind the covers, reflector and bulb, is worked out in lampInside().
       diffuseColor.rgb = base;
       coat = 1.0;
       lens = 1.0;
-      glow += vec3(1.0, 0.94, 0.82) * car.z * (0.12 + 1.6 * dark + eye * 2.0 * dark);
+      burn = vec3(1.0, 0.94, 0.82) * car.z * (0.12 + 1.6 * dark);
+    } else if (k == ${K.clear}) {
+      diffuseColor.rgb = base;
+      coat = 1.0;
+      lens = 1.0;
     } else if (k == ${K.tail} || k == ${K.stop}) {
       coat = 1.0;
-      float prism = prisms(${skin});
-      diffuseColor.rgb = base * prism;
+      lens = 1.0;
+      diffuseColor.rgb = base;
       float run = k == ${K.tail} ? car.z * (0.06 + 0.55 * dark) : 0.0;
-      glow += vec3(1.0, 0.045, 0.02) * (run + car.x * 1.9) * prism;
+      burn = vec3(1.0, 0.045, 0.02) * (run + car.x * 1.9);
     } else if (k == ${K.left} || k == ${K.right}) {
       coat = 1.0;
-      float prism = prisms(${skin});
-      diffuseColor.rgb = base * prism;
+      lens = 1.0;
+      diffuseColor.rgb = base;
       float on = step(0.5, car.y * (k == ${K.left} ? -1.0 : 1.0)) * step(fract(uTime * 1.5), 0.5);
-      glow += vec3(1.0, 0.46, 0.02) * on * 2.4 * prism;
+      burn = vec3(1.0, 0.46, 0.02) * on * 2.4;
     } else if (k == ${K.plate}) {
       // The tens say what stands on it: 0 a number of its own, otherwise the plate of the first car of its model.
       int which = int(vM.x / 10.0);

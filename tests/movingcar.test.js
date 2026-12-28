@@ -144,3 +144,13 @@ test('the parts are worked out without new lists', () => {
   assert.equal(bonesOf(joints, pose({ steer: 0.3, wipe: 0.4 }), out), out);
   assert.ok(out.every(Number.isFinite));
 });
+
+test('the covers of the lamps keep their reflectors', () => {
+  const HEAD = 21, CLEAR = 37;
+  for (const id of IDS) {
+    const bowls = (l) => { const set = new Set(); for (let i = 0; i < l.pos.length / 3; i++) if ([HEAD, CLEAR].includes(l.info[i * 4]) && l.more[i * 4 + 3] === 0) set.add([...l.more.slice(i * 4, i * 4 + 3), ...l.uv.slice(i * 2, i * 2 + 2)].join()); return [...set].sort(); };
+    const now = bowls(shapes[id].solid), was = bowls(carShape({ id, lod: 0 }).solid);
+    assert.ok(was.length > 1, id);
+    assert.deepEqual(now, was, id);
+  }
+});

@@ -134,6 +134,7 @@ export function movingShape({ id }) {
   const spec = KNOWN[id], notes = new Notes(), parts = known(notes, spec, 0), { on, rows, body } = parts;
   const at0 = { ...parts, rim: rows.map((r) => r.at(-1)) }, ways = doorways(spec, at0), bonnet = cover(spec.opens.bonnet, at0), lid = cover(spec.opens.lid, at0);
   const out = new Pen(), joints = { id, hatch: !!spec.opens.hatch, radius: spec.r, axles: spec.axles, track: spec.track };
+  out.bowls = spec.bowls; // so that the covers of the lamps find their reflectors, see Pen.face()
   const put = ({ mat, pts, n = null, uv = null }, bone) => out.part(bone).face(mat, pts, n, uv);
 
   // ---- whose piece is it? ----
