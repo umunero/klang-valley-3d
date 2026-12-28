@@ -502,7 +502,9 @@ function engineOf({ spec, ways, out, joints, bonnet }) {
   hose(HOSE, 0.03, [a1 - 0.05, air - 0.08, 0.18], [a1 + 0.03, air - 0.09, 0.27], [place(0.72), Math.min(air - 0.1, roof(place(0.72), 0.27) - 0.03), 0.28]);
 
   // The radiator in front with its fan, cap and hoses, and the bar over it that takes the lock
-  const front = x1 - 0.03, tall = Math.min(top(front - 0.05, front, -0.34, 0.34), bay.floor + 0.5);
+  // Where the nose is round, all of this stands further back, or the ends of the bar come out through the grille
+  const nose = (z) => { const k = Math.max(1, bonnet.free.findIndex((p) => p[2] >= z)), [a, b] = [bonnet.free[k - 1], bonnet.free[k]]; return mix(a[0], b[0], (z - a[2]) / (b[2] - a[2])); };
+  const front = Math.min(x1 - 0.03, nose(half) - 0.026), tall = Math.min(top(front - 0.05, front, -0.34, 0.34), bay.floor + 0.5);
   box(SEAL, front - 0.045, front - 0.005, bay.floor + 0.02, tall - 0.03, -0.34, 0.34);
   box(METAL, front - 0.055, front, tall - 0.03, tall, -0.34, 0.34);
   pen.tube(BLACK, [front - 0.075, (bay.floor + tall) / 2, 0.02], [front - 0.045, (bay.floor + tall) / 2, 0.02], 0.13, 0.15, 14, false);

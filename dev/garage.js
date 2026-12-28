@@ -41,7 +41,7 @@ const land = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI
 land.receiveShadow = true;
 scene.add(land);
 
-const NAMES = { kancil: 'Kancil', saga: 'Saga', wira: 'Wira', myvi: 'Myvi', bezza: 'Bezza', axia: 'Axia', viva: 'Viva', savvy: 'Savvy', gen2: 'Gen-2', waja: 'Waja', inspira: 'Inspira', kenari: 'Kenari', neo: 'Satria Neo', rusa: 'Rusa', arena: 'Arena' }, IDS = MODEL_IDS.filter(canMove).reverse();
+const NAMES = { kancil: 'Kancil', saga: 'Saga', wira: 'Wira', myvi: 'Myvi', bezza: 'Bezza', axia: 'Axia', viva: 'Viva', savvy: 'Savvy', gen2: 'Gen-2', waja: 'Waja', inspira: 'Inspira', kenari: 'Kenari', neo: 'Satria Neo', rusa: 'Rusa', arena: 'Arena', newsaga: 'Saga 2025' }, IDS = MODEL_IDS.filter(canMove).reverse();
 const shapes = {}, keys = new Set();
 let car, motion, hours = 15, tour = null, round = null, buttons = [];
 const eye = { turn: 0.75, up: 0.26, far: 6.6, aim: 0.7, along: 0, inside: false }; // along: how far in front of the middle of the car one looks

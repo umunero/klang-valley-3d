@@ -23,7 +23,7 @@ const pose = (more) => ({ ...restPose(), ...more });
 const close = (a, b, far, what) => assert.ok(Math.abs(a - b) <= far, `${what}: ${a.toFixed(3)} and ${b.toFixed(3)}`);
 
 test('the real cars have moving parts, the others do not', () => {
-  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia', 'viva', 'savvy', 'gen2', 'waja', 'inspira', 'kenari', 'neo', 'rusa', 'arena']) assert.ok(IDS.includes(id), id);
+  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia', 'viva', 'savvy', 'gen2', 'waja', 'inspira', 'kenari', 'neo', 'rusa', 'arena', 'newsaga']) assert.ok(IDS.includes(id), id);
   assert.ok(!canMove('hatch') && !canMove('bus') && !canMove('nothing'));
 });
 
