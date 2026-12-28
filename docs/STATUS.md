@@ -46,6 +46,9 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
   [NEXT.md](NEXT.md#12-play-without-internet).
 - **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
+- **Calm screen on phones** (28 December 2026, the owner: "too many thing on the screen"): somebody who is led sees only the next step, what there is to do here, in a train the next stop
+  and their own, and the buttons Run and Map. The arrow button in the guidance brings back the rest (small map, next trains, words of the lesson, sound, settings, Stop, View, Jump). It is
+  all in "Calm" at the end of `src/ui/ui.css`. Whole trips were played in a hidden Chrome with 390 × 780, 320 × 568 and 740 × 360, not on a real phone.
 - **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
   ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
   edges between the map tiles.

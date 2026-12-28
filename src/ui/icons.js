@@ -31,6 +31,8 @@ const SHAPES = {
   back: 'M14 6l-6 6 6 6',
   next: 'M10 6l6 6-6 6',
   up: 'M12 20V5M6 11l6-6 6 6',
+  more: 'M6 9l6 6 6-6',
+  less: 'M6 15l6-6 6 6',
   right: 'M4 12h15M13 6l6 6-6 6',
   left: 'M20 12H5M11 6l-6 6 6 6',
   check: 'M5 12.500l4.500 4.500L19 7.500',
