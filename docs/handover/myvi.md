@@ -41,7 +41,8 @@ await test.look({ from: [4.5, 1.46, -1.93], to: [-0.6, 1.46, 0.1], hours: 11, fo
   side that is very round. In `Panels.add` the last thing may be a word: then the light runs on only between pieces with the same word.
 - The middle shape is touchy: the points of `waist` and the angles in `simple` decide how the sides are cut into triangles. The numbers in the table were chosen so that each of them may
   change by 1 cm (the angles by 3 degrees) and the side stays smooth.
-- Triangles: 5,102 near, 778 in the middle, 144 far away. No car may have more than the heaviest of the others: 5,114, 778 and 144. So 12 are left near by and none further away.
+- Triangles: 6,306 near, 778 in the middle, 144 far away. Near by a car may have up to 10,000 since 28 December 2026 (`MOST_NEAR` in `tests/carlook.js`), if weak devices can still run it. Further
+  away no car may have more than the heaviest of the others: 778 and 144, so none are left there.
 - Everybody who plays loads 7.6 kB more (compressed), also with the cars off.
 - `tests/myvi.test.js` checks size, wheels, lamps, the dark lines, what one sees at 81 places, the light on the sides, and that they have no dents. The checks that all old cars have to
   pass are in `tests/carlook.js`, those for all vehicles in `tests/vehicles.test.js`, those for the plates in `tests/carplates.test.js`.
