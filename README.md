@@ -31,6 +31,9 @@ and its own look of stations. KTM is not included.
 paths from OpenStreetMap. Go into a station and take the next train. There are no other people and no cars, so that it runs well on
 weak devices too.
 
+**See where the roads are jammed.** The map has a tab "Traffic". It lets a working day pass on 22 roads that are known for jams: a simulation, not live. It also shows roads that the
+police and others name for accidents. What is real in it and what is a guess: [docs/roads.md](docs/roads.md).
+
 **See real places.** Some stations and the streets in front of them are built after photos, among them Bukit Bintang, KLCC, KL Sentral,
 Pasar Seni, Masjid Jamek, Merdeka and Maluri. The others have the typical look of their line.
 
@@ -116,6 +119,7 @@ code. Some shapes may come from Blender, see [models](models/README.md), but nob
 | [src/life](src/life) | the player; other people and cars, which are switched off in [settings.js](src/core/settings.js) |
 | [src/landmarks](src/landmarks) | famous buildings, with a [guide](src/landmarks/README.md) to add more |
 | [src/stations](src/stations) | stations with a look of their own and the streets around them, with a [guide](src/stations/README.md) to add more |
+| [src/roads](src/roads) | the tab "Traffic" of the map: roads with jams and accidents, and the simulated day |
 | [src/ui](src/ui) | screens |
 | [src/workshop](src/workshop) | helpers in the background that make shapes and pictures while the city is loading |
 | [src/core](src/core) | keys and fingers, sound, quality levels, what keeps the pictures even |
@@ -124,11 +128,12 @@ code. Some shapes may come from Blender, see [models](models/README.md), but nob
 | [dev](dev) | test pages for single parts, such as cars and sounds |
 
 To renew the map: `npm run data:fetch` downloads about 260 MB, `npm run data:build` takes about 5 minutes and
-needs 6 GB of memory.
+needs 6 GB of memory. Then `npm run data:roads` takes the roads of the tab "Traffic" out of it.
 
 More to read: [how travelling works, with sources](docs/how-to-travel.md),
 [travel times compared with real ones](docs/travel-times.md),
-[how smooth it is on which device](docs/devices.md).
+[how smooth it is on which device](docs/devices.md),
+[roads with jams and accidents](docs/roads.md).
 
 ## Licence
 
@@ -144,5 +149,7 @@ OpenStreetMap (ODbL). What belongs to whom, and what has to stay with a copy: [N
 - Height of the land: [Terrain Tiles on AWS](https://registry.opendata.aws/terrain-tiles/) (SRTM and others).
 - Fares: tables published by [Rapid KL](https://myrapid.com.my/integrated-fare-table) and
   [Express Rail Link](https://www.kliaekspres.com/products-fares/klia-transit).
+- Roads with jams and accidents: the timetable of the Rapid KL buses on [data.gov.my](https://developer.data.gov.my/realtime-api/gtfs-static) (CC BY 4.0), the
+  [TomTom Traffic Index](https://www.tomtom.com/traffic-index/city/kuala-lumpur/), and [the lists that name them](docs/roads.md).
 - three.js (MIT), earcut (ISC), Signika font (OFL), and the way small pictures are enlarged: AMD FidelityFX Super
   Resolution 1 (MIT). All texts: [licences.txt](public/licences.txt).

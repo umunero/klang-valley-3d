@@ -20,6 +20,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
+| [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 
 ## Who does what
 
@@ -620,3 +621,16 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 - **Not checked:** other phones, Safari and Firefox by name, and the time of the first start on a real device.
 
 **Open:** point 2, the rest of point 3, and point 4. Points 2 and 4 wait for a word of the owner.
+
+## 13. Traffic on the map
+
+The owner on 28 December 2026: "Show roads in-game", "then simulate on the map for the traffic jam". **Built on the same day**, the tab "Traffic" of the map. What is real in it and what is a
+guess stands in [roads.md](roads.md).
+
+Open:
+
+- **A look at it on a real phone.**
+- **Accidents:** an official file has the [black spots in council areas](https://archive.data.gov.my/data/dataset/data-lokasi-kerap-kemalangan-blackspot-di-kawasan-pbt/resource/30dccd66-10ac-4195-aad5-d73c002033cb)
+  (2023). The site refuses the cloud, so somebody has to load it in a browser. Then the map could show places in place of whole roads.
+- **Jams:** no open data with the jam times of each road is known. The live positions of the Rapid KL buses on data.gov.my have their speed, too. Whoever collects them for some weeks could replace the
+  guesses. That needs a program that runs all the time: a decision of the owner.
