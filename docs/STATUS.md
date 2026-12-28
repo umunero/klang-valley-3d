@@ -30,12 +30,13 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 
 **New: the buildings are about as high as the real ones** (28 December 2026). The owner found "the building issue, many issue", and said "Fix the heights" and "keep using the real height". OpenStreetMap knows
 the height of 6 of 100 buildings here, for all others the game had only a guess. Now a published height comes first (76 towers), then the one of OpenStreetMap, and all others have the height that Google
-measured from satellites in 2023. A first version is in `main` ([83](https://github.com/umunero/klang-valley-3d/pull/83), [87](https://github.com/umunero/klang-valley-3d/pull/87)). Joined with a second one, made at the
-same time, it lies on the branch `main-q0kjph` and waits for the owner. Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
+measured from satellites in 2023. Two versions were made at the same time ([83](https://github.com/umunero/klang-valley-3d/pull/83), [87](https://github.com/umunero/klang-valley-3d/pull/87)). Joined to one they are in `main` and online
+since 28 December 2026, 15:12 ([108](https://github.com/umunero/klang-valley-3d/pull/108)). Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
 joined one. [handover/heights.md](handover/heights.md)
 
-**The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Nothing is built for it yet, see
-[job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
+**The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
+front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. It comes with [pull request 120](https://github.com/umunero/klang-valley-3d/pull/120). See
+[places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the

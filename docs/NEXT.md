@@ -22,11 +22,12 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | the heights are built, the rest is open |
-| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
+| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and [notifications](notifications.md) on it |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
-| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, nothing is built yet |
+| [15. Buildings and an avatar that look real](#15-buildings-and-an-avatar-that-look-real) | a word of the owner, Blender | heavy | two examples are looked at, the first street is built ([120](https://github.com/umunero/klang-valley-3d/pull/120)) |
+| [16. Faults in the streets of the whole city](#16-faults-in-the-streets-of-the-whole-city) | nothing special | medium | open: grass that cuts into the roads, feet that stand in the ground |
 
 ## Who does what
 
@@ -75,7 +76,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 14:32.
+Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 17:24.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -86,11 +87,15 @@ the MRT station Bukit Bintang (69), less work for the helpers at the water (70),
 no posts of the usual roof over the stairs at three stations (74), an old Proton Wira (75), nobody walks through posts and handrails (76), Maluri (77), more than one way on foot from a station (78),
 no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83). Since 28 December [fifteen issues](#fifteen-issues-27-december-2026) at once (86), notices about real trains and the official time between trains (84),
 the lesson and the map without internet (85), heights and free exits around the stations (87), saved trips (88), a new README and tags for search (90, 94), notifications (93, switched
-on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98, 105), no loose footbridges at the stations any more (97, 100, 102, 104), on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99), [posts to share the link](share-post.md) (106), and more cars with better paint and moving parts, which stay switched off (89, 91, 101, 103).
+on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98, 105), no loose footbridges at the stations any more (97, 100, 102, 104), on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99), [posts to share the link](share-post.md) (106), and more cars with better paint and moving parts, which stay switched off (89, 91, 101, 103),
+both versions of [the heights](#the-new-heights-28-december-2026) joined to one, with the goal for the looks (108), a shorter start, a lighter street before Lot 10 and Exit A of Jalan Meru open again (109), doors from the footbridges into the ticket halls (111),
+the guide takes these doors where that is shorter (112), two more cars, a Rusa and an Arena, switched off like the others (110), the cursor that stays in its field (113), the walkway across the river at Pasar Seni (114),
+the picture quality by how it really ran (115), a way back from the 3D city to the guide (116), and cars in the jams of 22 roads (119).
 
 **Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)),
-and [the heights](#the-new-heights-28-december-2026), both versions joined to one, on the branch `main-q0kjph`.
-**Open pull requests that the leader has not looked at yet:** 92 and 95 (cars). Most of both came into `main` with 103.
+and **the first street that looks real**, [Jalan Panggong](places/jalanpanggong.md) ([pull request 120](https://github.com/umunero/klang-valley-3d/pull/120)).
+**Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. It adds kinds of surfaces in the same line of `src/world/build.js` as
+Jalan Panggong (`KIND`). Whoever comes second into `main` keeps both: 18 to 25 are for the trains, 100 to 105 for the street.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -531,8 +536,8 @@ wishes of these sessions for the shared code. Open: the look of the owner, and p
 ## 10. Buildings like the real ones
 
 The owner on 27 December 2026: many buildings are outdated or wrong. This is the plan. **The first part, better heights, is built** ("Build better heights", "Fix the heights" and "keep using the real height",
-the owner said). Two sessions had built it at the same time. The first version is in `main` since 28 December 2026 ([83](https://github.com/umunero/klang-valley-3d/pull/83) and
-[87](https://github.com/umunero/klang-valley-3d/pull/87)); both joined to one lie on the branch `main-q0kjph` and wait for the owner. **The rest is open, and the owner says what comes next.**
+the owner said). Two sessions had built it at the same time. Both are joined to one, and that is in `main` since 28 December 2026 ([83](https://github.com/umunero/klang-valley-3d/pull/83),
+[87](https://github.com/umunero/klang-valley-3d/pull/87) and [108](https://github.com/umunero/klang-valley-3d/pull/108)). **The rest is open, and the owner says what comes next.**
 
 **Why they are wrong.** The map is OpenStreetMap only. It has the height or the number of floors of about 6 % of the buildings. The rest was guessed from the kind, the size and the place
 (`guessFloors()` in `scripts/lib/buildings.mjs`), now it is measured. The looks are general ones, except at the stations that were built after photos.
@@ -633,8 +638,8 @@ issue on the train, they get a pop-up or notification". **Built on the same day:
 Open:
 
 - **A look at it on a real phone.**
-- **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026), but switched off until the owner has set up the server,
-  see [notifications.md](notifications.md#setting-it-up-once). Then try them on a real Android phone and on an iPhone.
+- **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026) and switched on: the server runs since 28 December 2026,
+  see [notifications.md](notifications.md). Open: try them on a real Android phone and on an iPhone.
 
 ## 12. Play without internet
 
@@ -751,7 +756,10 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 1. **Look at the examples: done,** see the table.
 2. **Compare: done** with four streets of shops at Pasar Seni, Masjid Jamek and Bukit Bintang, at eye level. What is missing most, in this order: the surface of walls and roads, windows with a
    frame and a sill also from further away, fronts that differ from house to house, things in front of them, the light in the shade, folds in the clothes.
-3. **One street with shops in front of a station,** in the way of the Singapore example: real shapes in code, no photos. No rule has to change for it. With pictures before and after for the owner.
+3. **One street with shops in front of a station,** in the way of the Singapore example: real shapes in code, no photos. No rule has to change for it. **Chosen on 28 December:
+   [Jalan Panggong](places/jalanpanggong.md),** the ten houses that one sees when one leaves the MRT station Pasar Seni at Entrance A. Measured from photos and drawn. The owner looked at the drawing and said "Build plan 1".
+   **Built on 28 December 2026:** the houses, the pavement with benches and trees, the marks on the road. The owner saw pictures of before and after and said "Make pull request": it is [120](https://github.com/umunero/klang-valley-3d/pull/120).
+   What every other street can use from it is **[the kit](../src/stations/kit/README.md)**.
 4. **The owner decides: may photos of surfaces with a free licence come in, as in the Manhattan example?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming
    anybody. For walls and roads they make the biggest difference. Without them the owner can take photos of walls, or the surfaces are painted in Blender.
 5. **After their yes to the street:** the streets at the other stations, then all buildings. The avatar gets folds, hands and hair in the same way.
@@ -763,3 +771,18 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 - Names in plain letters, no logos.
 
 **Done when** the owner has looked at a street and at the avatar and says that they look real.
+
+## 16. Faults in the streets of the whole city
+
+Seen on 28 December 2026 while Jalan Panggong was built. Both are old, and both are in many places. Nobody works on them yet.
+
+- **Grass cuts into the road where it bends.** The map divides a street into pieces, and every piece ends square. Where two of them meet at an angle, a wedge stays open at the outside of the bend, and the ground shows through
+  it. Look at x 239, z 1223, at -1506, 906 and at -1349, -638. Of 53,135 places where one piece goes on as the next, 26,974 are open by more than 40 cm at the edge, 777 of them within 3 km of the centre.
+  An idea: in `trace()` of `src/world/roads.js` the last point of both pieces gets the direction in the middle between them, as every other point of a road has it. Only where exactly two roads meet and neither stays back
+  (`ta`, `tb` are 0). The edges, the kerbs and the pavements then follow by themselves. It changes streets everywhere: compare pictures of at least ten places before and after, also of raised roads and of sharp bends.
+  In Jalan Panggong the pieces lie in one line (`roads` of `SITES`), and `tests/panggong.test.js` has the measure for it.
+- **The traveller stands in the ground up to the ankles** where the file of a place lays paving higher than the land and does not tell it: 12 to 32 cm under the porch of Stadium Negara (Merdeka), 9 to 22 cm before Berjaya
+  Times Square (Imbi), 8 cm at the river (Masjid Jamek), 5 cm at Maluri, 4 cm at Bukit Bintang. Since 28 December there is `t.raise(corners, up)` for it, see [the README of the stations](../src/stations/README.md).
+  Jalan Panggong uses it. The courtyard of the temple at Pasar Seni is worse: its floor is level and the land is not, so it lies half a metre too high on one side and below the grass on the other.
+
+**Done when** pictures of these places show no grass in the road and the shoes on the ground.

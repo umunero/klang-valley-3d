@@ -478,17 +478,66 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     return mix(stones, vec3(0.34, 0.33, 0.30) * (0.8 + n.g * 0.4), s * 0.92);
   }
   if (kind == 9) { gloss = 0.85; return c * (0.9 + 0.2 * m.b); }
+  if (kind == 104) {
+    // a pane with a room behind it: dark by day, after dark somebody may be at home (vInfo.w says how bright)
+    glow += vec3(1.0, 0.62, 0.27) * uNight * vInfo.w / 255.0 * (1.0 + 1.8 * n.b);
+    gloss = 0.32;
+    return c;
+  }
   if (kind == 10) {
     vec4 f = texture2D(uNoise, vM * 6.0);
     return c * (0.86 + (f.r - 0.5) * 0.34 * (1.0 - smoothstep(0.004, 0.02, wide)) + n.g * 0.14);
   }
-  if (kind == 12) {
-    // pale stone in large blocks
-    vec2 g = vec2(vM.x / 1.4 + mod(floor(vM.y / 0.7), 2.0) * 0.5, vM.y / 0.7), gw = w / vec2(1.4, 0.7);
-    float joint = 1.0 - band(g.x, 0.01, 1.0, gw.x) * band(g.y, 0.02, 1.0, gw.y);
+  if (kind == 12 || kind == 100) {
+    // pale stone in large blocks, or bricks
+    bool brick = kind == 100;
+    bool worn = brick && vInfo.w > 0.5;
+    vec2 size = brick ? vec2(0.22, 0.075) : vec2(1.4, 0.7), thin = worn ? vec2(0.075, 0.26) : brick ? vec2(0.045, 0.14) : vec2(0.01, 0.02);
+    if (brick && mod(floor(vM.y / size.y), 2.0) > 0.5) { size.x = 0.11; thin.x *= 1.8; } // every other row shows the short ends of its bricks
+    vec2 g = vec2(vM.x / size.x + mod(floor(vM.y / size.y), 2.0) * 0.5, vM.y / size.y), gw = w / size;
+    float joint = 1.0 - band(g.x, thin.x, 1.0, gw.x) * band(g.y, thin.y, 1.0, gw.y);
     float tone = mix(hash(vec3(floor(g), 9.0)), 0.5, smoothstep(0.3, 1.2, max(gw.x, gw.y)));
-    gloss = 0.08;
-    return c * (0.88 + tone * 0.08 + (n.g - 0.5) * 0.12 + (m.b - 0.5) * 0.12) * (1.0 - joint * 0.22);
+    gloss = brick ? 0.02 : 0.08;
+    if (worn) {
+      // Worn paint: from so many of the bricks it has come off, more at some places than at others, and the clay shows, red, orange or grey. The mortar keeps its paint.
+      float far = smoothstep(0.3, 1.2, max(gw.x, gw.y)), bare = mix(hash(vec3(floor(g), 2.0)), 0.5, far) + (texture2D(uNoise, vM * 0.45).r - 0.5) * 0.9, which = mix(hash(vec3(floor(g), 5.0)), 0.4, far);
+      vec3 clay = mix(mix(vec3(0.36, 0.105, 0.08), vec3(0.42, 0.19, 0.08), smoothstep(0.3, 0.6, which)), vec3(0.24, 0.215, 0.19), smoothstep(0.55, 0.8, which));
+      c = mix(c, clay * (0.75 + tone * 0.6), 0.78 * (1.0 - joint) * smoothstep(0.02, -0.16, bare - vInfo.w / 255.0) * (0.35 + 0.65 * texture2D(uNoise, vM * 2.3).r));
+    }
+    return c * (0.88 + (brick ? tone * 0.3 - 0.1 : tone * 0.08) + (n.g - 0.5) * 0.12 + (m.b - 0.5) * 0.12) * (1.0 - joint * (worn ? 0.06 : brick ? 0.3 : 0.22));
+  }
+  if (kind == 101) {
+    // clay roof tiles: round rows down the slope (vM.y is the way up), and the edge of every tile that lies over the next one
+    vec2 g = vM / vec2(0.21, 0.27), gw = w / vec2(0.21, 0.27);
+    float far = smoothstep(0.3, 1.1, max(gw.x, gw.y)), tone = mix(hash(vec3(floor(g), 4.0)), 0.5, far);
+    float bend = mix(sin(fract(g.x) * 3.1416), 0.64, smoothstep(0.35, 1.0, gw.x));
+    float lap = 1.0 - band(g.y, 0.13, 1.0, gw.y);
+    return c * (0.42 + 0.5 * bend + tone * 0.3 + (n.g - 0.5) * 0.2 + (m.b - 0.5) * 0.3) * (1.0 - lap * 0.35);
+  }
+  if (kind == 105) {
+    // a wall that nobody has painted for many years: the paint has come off in pieces (vInfo.w says how much of it), plaster with small holes shows, and dirt runs down
+    vec4 p = texture2D(uNoise, vM * vec2(0.041, 0.029) + 0.19), f = texture2D(uNoise, vM * 0.47), s = texture2D(uNoise, vec2(vM.x * 0.083, vM.y * 0.011));
+    float off = smoothstep(-0.05, 0.045, vInfo.w / 255.0 - p.b * 0.42 - n.b * 0.26 - n.r * 0.18 - f.g * 0.14), near = 1.0 - smoothstep(0.012, 0.045, wide);
+    float holes = smoothstep(0.655, 0.75, f.r * 0.55 + n.g * 0.3 + n.a * 0.15) * near * (0.3 + off * 0.7), dirt = smoothstep(0.47, 0.88, s.g * 0.46 + n.a * 0.28 + n.r * 0.26);
+    gloss = 0.02;
+    c = mix(c * (0.7 + n.g * 0.28 + n.r * 0.18 + f.g * 0.14), vec3(0.45, 0.375, 0.315) * (0.46 + n.b * 0.42 + n.r * 0.4 + f.r * 0.24), off);
+    return c * (1.0 - holes * 0.62) * (1.0 - dirt * vec3(0.69, 0.7, 0.71));
+  }
+  if (kind == 102) {
+    // old painted plaster: fine grain, patches where it was painted again, and here and there broad streaks that the rain left (vInfo.w says how many)
+    vec4 f = texture2D(uNoise, vM * 1.7), s = texture2D(uNoise, vec2(vM.x * 0.23, vM.y * 0.017));
+    float streak = smoothstep(0.52, 0.86, s.r) * smoothstep(0.35, 0.75, m.r) * vInfo.w / 255.0;
+    gloss = 0.03;
+    return c * (0.95 + (n.g - 0.5) * 0.16 + (m.b - 0.5) * 0.14 + (f.r - 0.5) * 0.1 * (1.0 - smoothstep(0.01, 0.06, wide))) * (1.0 - streak * vec3(0.26, 0.29, 0.34));
+  }
+  if (kind == 103) {
+    // small glazed tiles on a wall, and the streaks of rain on them (vInfo.w says how many)
+    vec2 g = vM / 0.15, gw = w / 0.15;
+    float tone = mix(hash(vec3(floor(g), 6.0)), 0.5, smoothstep(0.3, 1.2, max(gw.x, gw.y))), joint = 1.0 - band(g.x, 0.08, 1.0, gw.x) * band(g.y, 0.08, 1.0, gw.y);
+    vec4 s = texture2D(uNoise, vec2(vM.x * 0.37, vM.y * 0.023));
+    float streak = smoothstep(0.5, 0.86, s.r) * (0.4 + 0.6 * smoothstep(0.35, 0.7, m.r)) * vInfo.w / 255.0;
+    gloss = 0.2 * (1.0 - joint);
+    return c * (0.92 + tone * 0.08 + (n.g - 0.5) * 0.1 + (m.b - 0.5) * 0.1) * (1.0 - joint * 0.36) * (1.0 - streak * vec3(0.32, 0.33, 0.36));
   }
   if (kind == 13) {
     // tall towers: bands of glass between steel, lit at night. x along the wall, y height
