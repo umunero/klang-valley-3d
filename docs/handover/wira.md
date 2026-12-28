@@ -46,8 +46,8 @@ await test.look({ from: [7, 2, 4], to: [0, 0.7, 0], hours: 20 })
 
 - `src/life/carshapes.js`, from "the first Proton Wira" on. `WIRA` is the table with all places, `wiraOutside` puts on lamps, plates, strips, handles and mirrors, `wiraSmall` what
   one only sees near by. `WIRA_COLORS` are the colours. What all three old cars share stands above the Kancil, from "old cars of Malaysia" on.
-- Triangles: 5,090 near, 768 in the middle, 138 far away. The heaviest of the other cars has 5,114, 778 and 144.
-- Everybody who plays loads 5.6 kB more (compressed), also with the cars off.
+- Triangles: 5,098 near, 768 in the middle, 138 far away. The heaviest of the other cars has 5,114, 778 and 144.
+- It took 5.6 kB (compressed). Only somebody who sees cars loads that, see `src/workshop/cars.js`.
 - `tests/wira.test.js` checks size, wheels, lamps, the gaps, what one sees at 97 places, and that the sides have no dents. The checks that all old cars have to pass are in
   `tests/carlook.js`, those for all vehicles in `tests/vehicles.test.js`.
 
@@ -106,6 +106,10 @@ outlines lie on the real ones. Metres, x forward from the middle of the car, y u
   like the side and not like the bonnet. See `between` in `Panels`.
 - **The badge of the Saga** had a thin dark line down its middle. The paint draws the gaps between the doors where the first number of `uv` is near 0. A piece of paint that shall have
   no line gets a 9 there.
+- **The dark lines of the Kancil, the Saga and the Wira** (28 December 2026) were half as wide on 4 to 6 m of each car. They have `whole` in their tables now, like the
+  [Myvi](myvi.md). That alone left the line above the sill thin: the strip of paint there has gaps on three sides. So `turn` in `Panels` puts a new point on its fourth side.
+  `evenLines` in `tests/carlook.js` checks it for all four cars. It does not see that a line gets narrower for some centimetres towards a corner. The longest such places
+  are 15 cm: behind the rear window of the Kancil and at the edge of the roof of the Saga. Moving their points a little did not help.
 
 ## The next car
 
