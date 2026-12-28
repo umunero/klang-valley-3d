@@ -9,9 +9,10 @@ later, on the branch `fix-trains`, see [below](#the-trains-and-the-player-issue-
 | --- | --- | --- |
 | A quicker way to draw. A thing with the same surface as the last one needs only its shape and its place. On levels without shadows a surface that was in the picture before needs only the numbers that are new | `src/world/shortway.js` | most of what is saved |
 | Groups and things that never move are not worked out at every picture. The size of the page is only asked for when it has changed | `resting` in `src/core/settle.js`, `src/city.js` | little |
-| Tracks and stations are built in shorter pieces, because a long piece holds up a picture | `lists`, `meshing` and `surround` in `src/world/build.js` and `built.js` | fewer jerks |
+| Tracks and stations are built in shorter pieces, because a long piece holds up a picture | `lists` and `meshing` in `src/world/build.js` and `built.js`, `whole` in `src/world/squares.js` | fewer jerks |
+| Of a large shape only the pieces are drawn that are in the picture, see [triangles](triangles.md) | `src/world/squares.js` | less for the graphics chip: 39 % fewer triangles on "lowest" |
 | On "lowest" and "low", famous buildings are left out where they would be less than some ten dots high on this screen | `famousOf` in `src/world/detail.js` | some |
-| While somebody plays, the game looks less often whether a program for the graphics chip is ready | `programs.every` in `src/world/programs.js` | fewer jerks |
+| While somebody plays, the game looks less often whether a program for the graphics chip is ready, and there are some pictures between two of them | `programs.calm` in `src/world/programs.js` | fewer jerks |
 
 `game.longWay` is still the old way to draw, for comparing: `Object.assign(game.renderer, game.longWay)` in the console.
 
@@ -97,6 +98,14 @@ Checked:
   in 428,844 poses. They found no fault that one would see, but that no test looked at what reaches the chip, and a small list that was made anew at every picture. Both are mended.
 
 Not checked: whether a weak phone now shows more pictures a second. That needs a PC that does nothing else, and comes with the long test.
+
+## Looked at again (28 December 2026)
+
+- **While the screen is dark for a jump, the city is drawn only twice a second**, not at every picture (`blind` in `src/city.js`). So there is more time for building what is new. Five jumps on
+  "lowest" with a processor four times slower: 24.6 and 24.8 s together before, 19.6 and 19.7 s now. The longest standstill afterwards is the same.
+- **What is left for one picture** on "lowest", before the monorail station of Bukit Bintang, while somebody walks: 1.4 ms on the computer in the cloud. Drawing takes 0.74 of it, the step of the
+  game 0.44, the small map 0.07, style and layout of the page nothing. 73 things need 298 calls to the graphics chip: one for the place, one for the shape and one to draw. The most
+  expensive function takes 4 %. So nothing stands out any more. Who wants more has to draw fewer things, or has to look at a real phone.
 
 ## Checked
 

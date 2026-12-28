@@ -29,10 +29,12 @@ export class Places {
     const station = typeof id === 'string' ? list.find((s) => Object.values(s.st.codes).includes(id)) : list[id];
     game.busy = true;
     game.arrive();
+    const surfaces = game.programs.hurry(); // right after the start some may still be missing
     game.dark.textContent = place.name ?? station?.name ?? '';
     game.dark.classList.add('on');
     await wait(game.quick ? 0 : 420);
     if (mine !== this.count) return;
+    game.blind = true;
 
     // Out of whatever the player was in.
     game.mode?.leave?.();
@@ -76,8 +78,10 @@ export class Places {
       world.chores.run(8);
       await wait(8);
     }
+    await surfaces;
     await game.drawn();
     if (mine !== this.count) return;
+    game.blind = false;
     game.dark.classList.remove('on');
     game.busy = false;
   }

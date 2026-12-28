@@ -31,7 +31,7 @@ const rect = ({ at: [u, v], dir: [du, dv], long = RUN, half = HALF }) => {
 
 // ---------- what is built ----------
 
-// t: as in the room of a platform, with `escalator`, `floor` and `wall`.
+// t: as in the room of a platform, with `escalator` and its `side`, `floor` and `wall`.
 export function* build(t, plan) {
   const { b, plain } = t, { y: F, high, rooms, wells, exits, look, own: mine = [] } = plan, R = F + high, night = 0.7;
   const deep = depth(t, plan), down = deep * SLOPE;
@@ -191,6 +191,7 @@ function stairs(t, [u, v], [du, dv], F, rise, more) {
   const run = Math.abs(rise) * SLOPE;
   standing(t, u, F, v, Math.atan2(dv, du), (o) => {
     t.escalator(o, 0, run, 0, rise, -HALF, -0.1);
+    t.side(o, 0, run, 0, rise, -0.19); // nobody walks through it onto the steps
     t.b.use(0xa8a297, KIND.stone, { lit: LIT }).steps(0, run, 0, rise, -0.1, HALF);
     t.floor([[0, 0, -HALF], [0, 0, HALF], [run, rise, HALF], [run, rise, -HALF]].map(([a, y, r]) => { const [p, q] = o.at(a, r); return [p, F + y, q]; }));
     more(o);

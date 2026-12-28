@@ -141,22 +141,24 @@ function trains({ s, game }) {
 const FRONT = 0.6; // metres before a sign in which nothing should be
 
 // Signs, boards and adverts with something right in front of them. what: their size and what hides them, size: the part that is hidden (0 to 1).
+// At a station below ground the houses over its stairs stand in one group, its rooms in another. Whoever walks sees only one of the two, so what
+// stands in the other hides nothing.
 function signs({ s }) {
   const tris = [], boards = [];
   eachTriangle(s, { glass: false }, (t, ids, mesh, k) => {
-    tris.push({ p: t, e1: sub(t[1], t[0]), e2: sub(t[2], t[0]), look: hex(mesh, ids[0]), lo: [0, 1, 2].map((m) => Math.min(t[0][m], t[1][m], t[2][m])), hi: [0, 1, 2].map((m) => Math.max(t[0][m], t[1][m], t[2][m])) });
+    tris.push({ p: t, e1: sub(t[1], t[0]), e2: sub(t[2], t[0]), look: hex(mesh, ids[0]), group: mesh.parent, lo: [0, 1, 2].map((m) => Math.min(t[0][m], t[1][m], t[2][m])), hi: [0, 1, 2].map((m) => Math.max(t[0][m], t[1][m], t[2][m])) });
     const { aPaint, uv } = mesh.geometry.attributes, { index } = mesh.geometry;
     if (aPaint || !uv || k % 6 || k + 3 >= index.count) return;
     const du = Math.abs(uv.getX(ids[1]) - uv.getX(ids[0])) + Math.abs(uv.getX(ids[2]) - uv.getX(ids[1])), dv = Math.abs(uv.getY(ids[2]) - uv.getY(ids[1])) + Math.abs(uv.getY(ids[1]) - uv.getY(ids[0]));
     if (du < 0.004 || dv < 0.004) return; // the dark back or side of a board
     const q = [...t, corner(s, mesh)(index.getX(k + 5))], n = cross(sub(t[1], t[0]), sub(t[2], t[0])), l = Math.hypot(...n);
-    if (l >= 0.02) boards.push({ q, n: n.map((m) => m / l), w: Math.hypot(...sub(t[1], t[0])), h: Math.hypot(...sub(t[2], t[1])) });
+    if (l >= 0.02) boards.push({ q, group: mesh.parent, n: n.map((m) => m / l), w: Math.hypot(...sub(t[1], t[0])), h: Math.hypot(...sub(t[2], t[1])) });
   });
   const found = [];
   for (const g of boards) {
     const corners = [...g.q, ...g.q.map((p) => p.map((v, m) => v + g.n[m] * FRONT))];
     const lo = [0, 1, 2].map((m) => Math.min(...corners.map((p) => p[m])) - 0.01), hi = [0, 1, 2].map((m) => Math.max(...corners.map((p) => p[m])) + 0.01);
-    const close = tris.filter((t) => [0, 1, 2].every((m) => t.hi[m] >= lo[m] && t.lo[m] <= hi[m]));
+    const close = tris.filter((t) => t.group === g.group && [0, 1, 2].every((m) => t.hi[m] >= lo[m] && t.lo[m] <= hi[m]));
     let hid = 0, all = 0;
     const by = {};
     for (let a = 0; a < 12; a++) for (let b = 0; b < 5; b++) { // 60 spots of the sign look straight ahead
@@ -321,15 +323,13 @@ function houses({ s, game }) {
   for (let tx = Math.floor((s.x - FAR - 160) / 1000); tx <= Math.floor((s.x + FAR + 160) / 1000); tx++) for (let tz = Math.floor((s.z - FAR - 160) / 1000); tz <= Math.floor((s.z + FAR + 160) / 1000); tz++) {
     const t = game.tile(tx, tz);
     for (const b of t?.buildings ?? []) {
-      const rings = b.rings.map((r) => Float64Array.from(r, (v, k) => v + (k % 2 ? t.oz : t.ox))), o = rings[0];
+      const put = (r) => Float64Array.from(r, (v, k) => v + (k % 2 ? t.oz : t.ox)), rings = b.rings.map(put), o = rings[0], whole = b.whole ? put(b.whole) : o;
       let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, low = Infinity, high = -Infinity;
-      for (let k = 0; k < o.length; k += 2) {
-        x0 = Math.min(x0, o[k]); x1 = Math.max(x1, o[k]); z0 = Math.min(z0, o[k + 1]); z1 = Math.max(z1, o[k + 1]);
-        const g = game.terrain.at(o[k], o[k + 1]); low = Math.min(low, g); high = Math.max(high, g);
-      }
+      for (let k = 0; k < o.length; k += 2) { x0 = Math.min(x0, o[k]); x1 = Math.max(x1, o[k]); z0 = Math.min(z0, o[k + 1]); z1 = Math.max(z1, o[k + 1]); }
+      for (let k = 0; k < whole.length; k += 2) { const g = game.terrain.at(whole[k], whole[k + 1]); low = Math.min(low, g); high = Math.max(high, g); }
       if (x0 > s.x + FAR || x1 < s.x - FAR || z0 > s.z + FAR || z1 < s.z - FAR) continue;
-      const floor = (low + high) / 2;
-      list.push({ rings, x0, x1, z0, z1, top: floor + b.h, bottom: b.min <= 0 ? low - 0.5 : floor + b.min, h: b.h, n: 0, deep: 0, sum: [0, 0, 0] });
+      const floor = (low + high) / 2; // as in src/world/buildings.js. from, to: where a way on foot goes through it, `through` in shared/stations.js
+      list.push({ rings, x0, x1, z0, z1, top: b.to ?? floor + b.h, bottom: b.from ?? (b.min <= 0 ? low - 0.5 : floor + b.min), h: b.h, n: 0, deep: 0, sum: [0, 0, 0] });
     }
   }
   if (!list.length) return [];

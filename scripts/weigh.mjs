@@ -45,6 +45,11 @@ async function count({ place, detail }) {
     await new Promise((r) => setTimeout(r, 0));
   }
   const tris = (g, o, grp) => {
+    if (g.parts && !grp) { // see src/world/squares.js
+      let all = 0;
+      for (let i = 0; i < g.parts.n; i++) all += g.parts.at[i * 2 + 1];
+      return all / 3;
+    }
     const n = g.index ? g.index.count : g.attributes.position.count, r = g.drawRange;
     let a = r.start, b = Math.min(r.start + r.count, n);
     if (grp) { a = Math.max(a, grp.start); b = Math.min(b, grp.start + grp.count); }
