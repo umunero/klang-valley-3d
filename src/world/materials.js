@@ -151,7 +151,7 @@ export function roadMaterial() {
     vertex: `vR = vec4(aRoad.xyz / vec3(100.0, 20.0, 100.0), 0.0); vCode = aRoad.w; vP = position.xz;
       int surface = int(aRoad.w / 256.0);
       float cls = mod(aRoad.w, 16.0);
-      float layer = surface == 0 ? 3.0 - cls * 0.12 : surface == 1 ? 3.4 : surface == 6 ? 4.2 : surface == 2 || surface == 9 ? 3.8 : surface == 5 || surface == 7 ? 0.0 : surface == 8 ? 0.4 : 1.2;
+      float layer = surface == 0 ? 3.0 - cls * 0.2 : surface == 1 ? 3.4 : surface == 6 ? 4.2 : surface == 2 || surface == 9 ? 3.8 : surface == 5 || surface == 7 ? 0.0 : surface == 8 ? 0.4 : 1.2;
       transformed.y += layer * 0.006;`,
     // Overlapping flat things are pulled a hair towards the camera, so the right one stays on top.
     project: `float away = length(mvPosition.xyz);

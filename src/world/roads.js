@@ -29,12 +29,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const pavements = []; // the tops of those one can walk on, four corners each
   const near = detail === 2;
 
-  // Every road for cars, to find out where a pavement or barrier would block another road, and every
-  // raised footpath, to leave an opening in the rails where two of them meet. Those with a roof have a list of their own.
+  // Every road for cars, also those just behind the border of this tile, to find out where a pavement or barrier would block another
+  // road, and every raised footpath, to leave an opening in the rails where two of them meet. Those with a roof have a list of their own.
   const grid = new Map(), decks = new Map(), roofs = new Map();
   const cell = (x, z) => Math.floor(x / 30) * 4096 + Math.floor(z / 30);
   if (near) {
-    for (const e of tile.roads) {
+    for (const e of [...tile.roads, ...(tile.beyond?.roads ?? []).filter((e) => e.cls <= ROAD.service)]) {
       if (e.cls > ROAD.service ? !e.lift : e.flags & COVERED) continue;
       const map = e.cls <= ROAD.service ? grid : e.flags & COVERED ? roofs : decks;
       const pad = e.width / 2 + 1;
@@ -106,7 +106,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   };
 
   // Lays a piece on the ground, which is folded along the edges of its triangles: there it is cut, or grass would come through the road.
-  // ring: the numbers of its corners in the mesh.
+  // ring: the numbers of its corners in the mesh. FLAT: metres, a fold that lifts it less is left out.
+  const FLAT = plain ? 0.004 : 0.0002;
   const least = new Float64Array(3), most = new Float64Array(3);
   const lay = (ring) => {
     least.fill(Infinity);
@@ -163,7 +164,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       other.push(null);
     });
     const long = cuts.length > 1 && Math.hypot(cuts[0].x - cuts[1].x, cuts[0].z - cuts[1].z) > 40; // there it may bend more in between
-    if (cuts.length && !long && (bend * here * there) / (here + there) < 0.004) return [ring];
+    if (cuts.length && !long && (bend * here * there) / (here + there) < FLAT) return [ring];
     const made = cuts.map(({ v, w, t, x, y, z }) => {
       const m = mesh.vert(x, y, z, 0, 1, 0), of = (i) => mesh.a.a[v * 4 + i] + (mesh.a.a[w * 4 + i] - mesh.a.a[v * 4 + i]) * t;
       mesh.setA(of(0), of(1), of(2), mesh.a.a[v * 4 + 3]);
@@ -189,7 +190,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const shape = (e) => (near ? (plain && !e.lift ? thin(e, 0.2) : e) : thin(e, detail ? 0.5 : 1.5));
   const { meets, spot, loose } = joints(tile.roads.filter(drawn), (tile.beyond?.roads ?? []).filter(drawn), shape);
 
-  for (const e of tile.roads) {
+  for (const [number, e] of tile.roads.entries()) {
     if (!drawn(e)) continue;
     const meet = meets.get(e) ?? ALONE;
     let line = trace(shape(e), ground, meet);
@@ -201,7 +202,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const drive = e.cls <= ROAD.service;
     const surface = e.flags & ZEBRA ? SURFACE.zebra : drive ? SURFACE.road : e.cls === ROAD.plaza ? SURFACE.plaza : e.cls === ROAD.steps ? SURFACE.steps : e.cls === ROAD.track ? SURFACE.dirt : SURFACE.path;
     const code = Math.min(e.cls, 15) | (Math.min(e.lanes, 7) << 4) | (e.flags & ONEWAY ? 128 : 0) | (surface << 8);
-    const height = (i, px, pz) => (h[i] > 0.02 ? ground(x[i], z[i]) + h[i] : ground(px, pz));
+    // Two that lie on each other get a fixed order, or it is chance which one is seen: slip roads, one direction, the other one, and then by
+    // their number. All that is about a millimetre, the classes in the road material are as much apart.
+    const order = ((e.flags & LINK ? 0 : x[n - 1] - x[0] > 0 ? 8 : 4) + (number % 4)) * 0.0001;
+    const height = (i, px, pz) => (h[i] > 0.02 ? ground(x[i], z[i]) + h[i] : ground(px, pz)) + order;
 
     // The surface itself. The points where only the ground has a fold are not needed for that, see lay().
     let prev = -1, before = false;
