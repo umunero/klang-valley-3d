@@ -67,7 +67,7 @@ class Car {
     // Where it is drawn, see put() in jam.js: the middle, the front and the back axle, and how far it still is beside its lane after a joint
     this.x = this.y = this.z = this.turn = this.slope = this.steer = this.dip = 0;
     this.fx = this.fy = this.fz = this.bx = this.bz = this.jx = this.jy = this.jz = this.jaunt = this.round = 0;
-    this.shown = 0;
+    this.shown = this.heard = 0;
     this.road = null;
   }
 }
@@ -493,4 +493,7 @@ export class Flow {
 
   // How deep a place is below the road where the cars go down into the ground or come out of it, 0 to 1. s: metres from the start of the piece.
   static deep = (p, s) => clamp(Math.max(1 - (p.down - s) / RAMP, 1 - (p.up + s) / RAMP), 0, 1);
+
+  // Which way that changes for each metre: less than 0 is down.
+  static dive = (p, s) => (p.down - s < p.up + s ? -1 : 1) / RAMP;
 }

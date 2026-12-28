@@ -58,6 +58,8 @@ export class Jam {
     this.fresh = false; // are there new lanes since the last look?
     this.bins = new Float32Array(Math.ceil(quality.jamFar / 20));
     this.past = Infinity; // seconds since the last look around
+    this.loud = 0; // how much of them one hears, 0 to 1
+    this.passing = { side: 1, away: 0, speed: 0 }; // see coming()
     this.at = { x: NaN, z: NaN, time: NaN }; // where and when that was
     this.sinceHonk = 0;
     this.opt = { color: 0, plate: 0, steer: 0, roll: 0, brake: 0, signal: 0, lights: 0, bank: 0, dip: 0, driver: true };
@@ -79,8 +81,10 @@ export class Jam {
     if (world.underground || !quality.jam) {
       if (flow.count) flow.clear();
       this.past = Infinity;
+      this.loud = 0;
       return;
     }
+    if (game.ui?.covers) return; // nobody sees them
     // Somebody was brought to another place, or the clock was changed: there everything is as if the cars had been there for long.
     const jumped = Math.hypot(x - at.x, z - at.z) > 150, late = Math.abs(((game.time - at.time + 2160) % 1440) - 720) > 10;
     if (jumped || late) flow.clear();
@@ -114,7 +118,9 @@ export class Jam {
       for (let k = on = 0; k < p.lanes; k++) on += p.open(k);
       bins[Math.min(bins.length - 1, Math.floor((p.away + p.r * 0.7) / 20))] += (p.length * on) / p.space;
     }
-    let far = 0;
+    let far = 0, sum = 0;
+    for (const { cars, away, active } of lanes.list) if (active) sum += (cars.length * 0.16) / (1 + (away / 28) ** 2);
+    this.loud = 1 - Math.exp(-0.62 * sum);
     for (let i = 0, cars = 0; i < bins.length && (cars += bins[i]) <= quality.jam; i++) far = (i + 1) * 20;
     const goal = clamp(far, NEAREST, quality.jamFar);
     this.reach = flow.count && !this.fresh ? this.reach + clamp(goal - this.reach, -25, 12) : goal; // while somebody looks it changes slowly
@@ -169,6 +175,25 @@ export class Jam {
     }
   }
 
+  // A motorbike that rides past the player in a moment, each of them once. For its sound. Gives null if there is none.
+  coming(yaw) {
+    const { passing, flow: { order }, game: { player } } = this;
+    for (let i = 0; i < order.length; i++) {
+      if (order[i].away > 25) continue;
+      for (const c of order[i].cars) {
+        if (!c.kind.leans || c.heard === c.id || c.v < 3 || Math.abs(c.y - player.y) > 8) continue;
+        const dx = player.x - c.x, dz = player.z - c.z, cos = Math.cos(c.turn), sin = Math.sin(c.turn), ahead = dx * cos + dz * sin, away = Math.abs(dz * cos - dx * sin);
+        if (ahead < 0 || ahead > c.v * 2.2 || away > 25) continue;
+        c.heard = c.id;
+        passing.away = Math.max(away, 7);
+        passing.speed = c.v;
+        passing.side = cos * Math.cos(yaw) - sin * Math.sin(yaw) < 0 ? -1 : 1; // to which side it leaves
+        return passing;
+      }
+    }
+    return null;
+  }
+
   // Keeps somebody out of the cars. x, z: where they want to go, r: how wide they are, y: how high they stand.
   push(x, z, r, y) {
     const { order } = this.flow;
@@ -196,6 +221,7 @@ export class Jam {
   // Once for every picture, when it is known where the camera is.
   draw(dt) {
     const { fleet, flow: { order }, opt, game } = this, h = game.hours;
+    if (game.ui?.covers) return;
     if (!order.length) return void (fleet.group.visible = false);
     fleet.group.visible = true;
     opt.lights = clamp(h < 12 ? (7.2 - h) * 3 : (h - 18.8) * 3, 0, 1);
@@ -266,8 +292,9 @@ export class Jam {
     c.y = (front.y + back.y) / 2 + c.jy * left + c.slope * (mid - wheelbase / 2);
     c.z = c.bz + dz * mid;
     c.turn = Math.atan2(dz, dx);
-    const far = Math.hypot(c.x - player.x, c.z - player.z) - this.reach + EDGE, low = Math.max(far / EDGE, Flow.deep(p, c.s - kind.length / 2));
+    const far = Math.hypot(c.x - player.x, c.z - player.z) - this.reach + EDGE, deep = Flow.deep(p, c.s - kind.length / 2), low = Math.max(far / EDGE, deep * deep);
     if (low >= 1) return;
+    const under = kind.height + 0.15;
     opt.color = c.color;
     opt.plate = c.plate;
     opt.steer = c.steer;
@@ -276,7 +303,7 @@ export class Jam {
     opt.signal = c.signal;
     opt.dip = c.dip;
     opt.bank = kind.leans ? clamp(c.slide * -0.12, -0.2, 0.2) : 0;
-    this.fleet.add(kind.id, c.x, low > 0 ? c.y - low * (kind.height + 0.15) : c.y, c.z, c.turn, c.slope, opt);
+    this.fleet.add(kind.id, c.x, low > 0 ? c.y - low * under : c.y, c.z, c.turn, c.slope + (deep > 0 ? Flow.dive(p, c.s) * 2 * deep * under : 0), opt);
   }
 
   dispose() {
