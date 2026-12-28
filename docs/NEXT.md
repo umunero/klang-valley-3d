@@ -129,7 +129,7 @@ In `main` since 28 December 2026 ([pull request 86](https://github.com/umunero/k
 | [44](https://github.com/umunero/klang-valley-3d/issues/44) Berjaya Times Square and LaLaport | Footbridge, porch, big screen and hedge at [Berjaya Times Square](places/timessquare.md). The gate of the old prison, Plaza Tuah 1895 and the Grand Steps at [LaLaport](places/lalaport.md) | One can only look at the footbridge and the steps. Where do people get onto the real footbridge? |
 | [45](https://github.com/umunero/klang-valley-3d/issues/45) Masjid Jamek | [Six entrances](places/masjidjamek.md#the-six-entrances), each with its own look | A photo of each door with its letter. Are there escalators? |
 | [46](https://github.com/umunero/klang-valley-3d/issues/46) Miharja, Pandan Jaya, Sri Petaling | The long buildings on the street with their covered walks, and the open hall of Sri Petaling, see [Ampang and Sri Petaling](handover/lines-ampang-sri-petaling.md) | On which side and how long they are: photos |
-| [47](https://github.com/umunero/klang-valley-3d/issues/47) Safari and Firefox | Opened in Firefox 162 and in WebKitGTK, a relative of Safari, on a computer without a graphics chip: no error of the game, see [devices](devices.md#in-the-cloud-without-a-graphics-chip) | Firefox on the Mac and a real iPhone. In Firefox the floors of the stations do not mirror |
+| [47](https://github.com/umunero/klang-valley-3d/issues/47) Safari and Firefox | Opened in Firefox 162 and in WebKitGTK, a relative of Safari, on a computer without a graphics chip: no error of the game, see [devices](devices.md#in-the-cloud-without-a-graphics-chip) | Firefox on a Mac or on Windows. A real iPhone had no errors on 28 December 2026. In Firefox the floors of the stations do not mirror |
 | [48](https://github.com/umunero/klang-valley-3d/issues/48) One check for all stations | `npm run check:stations`, about a minute for 175 stations, see [how it works](../scripts/stations/README.md) | Nothing. All faults that it found are repaired since 28 December 2026, see [below](#what-the-check-of-all-stations-found) |
 | [49](https://github.com/umunero/klang-valley-3d/issues/49) Names, shops and the clock | The [answers of the owner](handover/README.md#questions-for-the-owner): "sponsored by redONE" on the LRT signs of KL Sentral, two names for Merdeka 118, no made-up shops at towers | Real malls still have made-up shops at the street. Leave them? |
 | [53](https://github.com/umunero/klang-valley-3d/issues/53) A test that sometimes failed | It has a clock of its own now and does not depend on the computer | nothing |
@@ -169,7 +169,7 @@ For each one: the station, the street in front of it and what it leads to ([job 
 between the lines. How to make a walk stands in `docs/handover/walks.md`, under "Make a new place". So far it goes from a station below ground, with one platform in
 the middle, up to a raised one. These three are like that in the map data. The other kinds are with C.
 
-**The issues for the Mac** are built, see [above](#fifteen-issues-27-december-2026). What only the Mac can do: Firefox there, and a real iPhone ([job 8](#8-the-new-start-in-safari-and-firefox), [issue 47](https://github.com/umunero/klang-valley-3d/issues/47)).
+**The issues for the Mac** are built, see [above](#fifteen-issues-27-december-2026). What only the Mac can do: Firefox there ([job 8](#8-the-new-start-in-safari-and-firefox), [issue 47](https://github.com/umunero/klang-valley-3d/issues/47)).
 
 ### The PC: C, in this order
 
