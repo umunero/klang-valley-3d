@@ -482,6 +482,27 @@ test('the guide starts again when the player walks away, and waits while they dr
   assert.ok(world.play(), `not there: ${world.texts.join(' | ')}`);
 });
 
+test('the guide starts again from a place that somebody was brought to at once, also when another entrance is next from there', () => {
+  const park = { x: 197, z: 183, name: 'KLCC Park' }, merdeka = { x: -1995, z: 1080 };
+  const world = new World(park), { guide, game } = world;
+  const [route] = world.planner.routes(park, { station: station('KL Sentral', 'KJ').id });
+  guide.start(route);
+  guide.update(1);
+  const first = guide.route;
+  assert.match(guide.text, /KLCC/);
+  game.busy = true;
+  Object.assign(game.player, merdeka);
+  guide.moved();
+  guide.update(1);
+  assert.equal(guide.route, first, 'not while it is dark');
+  game.busy = false;
+  guide.update(1);
+  assert.equal(guide.route.start.name, 'Here');
+  assert.doesNotMatch(guide.text, /KLCC/);
+  assert.ok(guide.metres < 800, `${guide.metres} m to the first station`);
+  assert.ok(world.play(), `not there: ${world.texts.join(' | ')}`);
+});
+
 test('the guide says to leave the station before a walk', () => {
   const klcc = station('KLCC', 'KJ');
   const world = new World(klcc);

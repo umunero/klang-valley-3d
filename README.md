@@ -62,7 +62,8 @@ More about it: [what is done and what is not](docs/STATUS.md), [open jobs](docs/
 | Skip a wait or a ride | N | yellow button |
 | Map and route planner | M | Map |
 | Change the view | V | View |
-| Learn a trip, help | L, H | buttons at the top |
+| Back to the guide: trips, places, sound | G | Guide |
+| Learn a trip, help | L, H | in the guide |
 
 ## Run it on your computer
 
