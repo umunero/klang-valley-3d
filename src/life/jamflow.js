@@ -182,12 +182,12 @@ export class Flow {
     const start = this.behind(p, k, true) + GAP;
     let s = Math.min(p.length, p.stop) - this.apart(p) * this.random();
     for (; s - 2 > Math.max(0, start, p.clear) && this.count < this.most; s -= 3 + this.apart(p) * (0.2 + 1.6 * this.random())) {
-      const at = s, bus = p.cars.some((c) => c.kind.width > BROAD && (c.lane === k || c.lane === k + 1) && c.s > at - 3 && c.s - c.kind.length < at + 1);
-      if (!bus) this.put(p, this.pick(this.bikes), k, s, p.go);
+      if (!this.broad(p, k, s)) this.put(p, this.pick(this.bikes), k, s, p.go);
     }
     p.due[p.lanes + k] = this.random() * this.apart(p) / RIDE;
   }
 
+  broad = (p, k, s) => p.cars.some((c) => c.kind.width > BROAD && (c.lane === k || c.lane === k + 1) && c.s > s - 3 && c.s - c.kind.length < s + 1); // is a bus beside that place?
   rides = (p, k) => p.lanes === 1 || (k < p.lanes - 1 && p.open(k) && p.open(k + 1)); // are there motorbikes left of this lane?
   apart = (p) => 40 + p.space * 2; // metres between two of them
   room = (p) => LONG + GAP + TIME * p.go * p.ease;
@@ -476,6 +476,7 @@ export class Flow {
     this.high = c.lane === p.lanes - 1 ? 0.1 : Infinity;
     const mine = c.off - this.row(p, c.lane, c.s);
     for (let j = i - 1; j >= 0 && p.cars[j].s < c.s + 28; j--) this.look(c, mine, p.cars[j], p.cars[j].s, p, c.lane);
+    for (let j = i + 1; j < p.cars.length && p.cars[j].s > c.s - c.kind.length; j++) if (!p.cars[j].kind.leans) this.look(c, mine, p.cars[j], p.cars[j].s, p, c.lane); // its back wheel is still beside them
     if (to?.active && p.length - c.s < 16) {
       const lane = clamp(c.lane - (c.left ? p.spare : p.skip), -1, to.lanes - 1), beside = mine + this.row(p, c.lane, p.length) - this.row(to, lane, 0); // its row may end here
       for (let j = to.cars.length - 1; j >= 0 && to.cars[j].s < c.s - p.length + 28; j--) this.look(c, beside, to.cars[j], p.length + to.cars[j].s, to, lane);
@@ -540,7 +541,7 @@ export class Flow {
       }
       if (this.bikes.length && this.rides(p, k) && (p.due[p.lanes + k] -= dt) < 0) {
         p.due[p.lanes + k] = (this.apart(p) / Math.max(RIDE, p.go)) * (0.2 + 1.6 * this.random());
-        if (!p.cars.some((c) => c.kind.leans && c.lane === k && c.s < 5)) this.put(p, this.pick(this.bikes), k, 0, p.go);
+        if (!this.broad(p, k, 0) && !p.cars.some((c) => c.kind.leans && c.lane === k && c.s < 5)) this.put(p, this.pick(this.bikes), k, 0, p.go);
       }
     }
   }

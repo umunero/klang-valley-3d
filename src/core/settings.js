@@ -12,6 +12,8 @@ import { brainTest, chipTest } from './speed.js';
 // people, cars: how many others there are at most. The owner wants none, to save work for the processor. Then
 // nothing of them is loaded, and there is no driving, no traffic light and no sound of the streets. To bring them
 // back, write numbers here again; they were 12, 26, 56, 90 people and 8, 16, 34, 54 cars.
+// jam: only on the 22 roads that are jammed most the owner wants cars since 28 December 2026, see src/life/jam.js. So many at most around
+// the player, jamKinds: how many models of them, jamFar: metres up to which there are any. They stand close together, so many are needed.
 // once, dots: milliseconds that the chip of a middling laptop needs for a picture, whatever its size, and for every million
 // dots of it, see costOf() in looks.js. toil: milliseconds that its processor needs for a picture in the size of a phone;
 // with people and cars 2.1, 2.6, 4.2 and 5.
