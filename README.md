@@ -22,6 +22,7 @@ and KLIA Transit: 8 lines, 175 stations, with travel times close to the real one
 ![In the monorail](docs/pictures/ride.jpg)
 
 **Notices about real trains.** Maintenance and disruptions stand on the start page and at the trips they touch. Travellers can report a problem.
+Who saves a trip, such as Putra Heights to KL Sentral, gets a pop-up at the next start when a notice touches it. Saved trips stay on the device.
 Nothing is shown before the owner has approved it: [docs/notices.md](docs/notices.md).
 
 ## Controls

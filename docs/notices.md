@@ -59,3 +59,16 @@ A notice goes away by itself when its time is over. To take it away earlier, del
 
 If something is wrong in the file, GitHub does not publish it, the site stays as it was, and the run under "Actions" says what is wrong.
 The same check on a computer: `node --test tests/notices.test.js`.
+
+## Saved trips
+
+"Save this trip" stands in the lesson and at each way in the route planner. Up to 8 trips are kept, **only on the device of the traveller**: nothing is sent anywhere, and whoever clears
+the data of the browser loses them. They stand on the start page, with a button to delete each.
+
+- **The pop-up** comes when Klang Valley 3D is opened, or comes back to the front, and a notice touches a saved trip on the way that was chosen. It tells each notice once when it is announced, and
+  once more when it begins. A notice whose words or times were changed counts as new.
+- The start page shows "See the notice" at the trip as long as the notice lasts.
+- The way back is another trip: who rides both ways saves both.
+- While Klang Valley 3D is closed, nothing can be told.
+
+The code: `src/transit/saved.js` and `src/ui/trips.js`.

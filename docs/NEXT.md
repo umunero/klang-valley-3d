@@ -18,7 +18,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
-| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | an idea of the owner for later, not begun |
+| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and a notification while it is closed |
 
 ## Who does what
 
@@ -534,12 +534,10 @@ Petaling Jaya are as low as they are in reality. Only the heights and the looks 
 
 ## 11. Saved trips with a warning
 
-An idea of the owner, 28 December 2026: "traveller can save their working trip, like Putra Heights to KL Sentral, so next time they open the app, if there is
-maintenance or any issue on the train, they get a pop-up or notification". And: "don't do this now, write it into improvement first". **So wait for the owner's word.**
+The owner on 28 December 2026: "traveller can save their working trip, like Putra Heights to KL Sentral, so next time they open the app, if there is maintenance or any
+issue on the train, they get a pop-up or notification". **Built on the same day:** how it works stands in [notices.md](notices.md#saved-trips).
 
-- **Save a trip:** a button in the lesson and in the route planner, several trips, each with a button to delete it. Kept only on the device, see `save()` in `src/core/settings.js`.
-- **Pop-up when it is opened:** if a notice touches a saved trip. `along()` in `src/ui/notices.js` already finds the notices of a trip. Once for each notice, not at every start.
-- **A notification while it is closed** needs a small server and the permission of the traveller. On an iPhone it also has to be on the home screen. That is a second step,
-  and a decision of the owner.
+Open:
 
-**Done when** somebody saves Putra Heights to KL Sentral, a notice for the Kelana Jaya Line is put into `public/notices.json`, and the pop-up comes at the next start, also on 320 × 568.
+- **A look at it on a real phone.**
+- **A notification while it is closed** needs a small server and the permission of the traveller. On an iPhone it also has to be on the home screen. That is a decision of the owner.
