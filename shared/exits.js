@@ -26,6 +26,7 @@ const BETTER = {
   MR8: { C: { u: -17.5, side: 1, out: 7.5, dir: -1 } },
   MR11: { C: { u: 17.5, side: 1, out: 15, dir: -1 } },
   PY06: { A: { u: 0, side: 1, out: 8.5, dir: 0 } },
+  PY14: { A: { u: -19.2, side: 1, out: 10.5, dir: 0 }, B: { u: -19.2, side: -1, out: 4.5, dir: -1 } },
   PY24: { B: { x: 508.4, z: 3216.2, a: 1.8 } },
   SP21: { A: { u: 0, side: 1, out: 13, dir: 0 } },
   SA2: { A: { u: -17.5, side: 1, out: 1.5, dir: 1 } },
