@@ -74,7 +74,8 @@ export class Start {
         el('section.kv-start-part', { 'aria-labelledby': 'kv-learn-title' },
           el('h2.kv-start-head', { id: 'kv-learn-title' }, 'Learn a trip by train'),
           ...this.fields.map((f) => f.node),
-          teach),
+          teach,
+          this.saved = el('div.kv-saved', { hidden: true })),
         el('section.kv-start-part.kv-start-city', { 'aria-labelledby': 'kv-walk-title' },
           el('h2.kv-start-head', { id: 'kv-walk-title' }, 'Walk around in 3D'),
           line,
@@ -90,6 +91,8 @@ export class Start {
           el('p.kv-credit', reportLink(), '. Check ', el('a', { href: 'https://myrapid.com.my', target: '_blank', rel: 'noopener' }, 'Rapid KL'), ' before you travel.'))));
     this.ui.notices.told.add(() => this.tellNews());
     this.ui.finder.told.add(() => this.tellNews()); // now the lines have their names
+    this.ui.trips.told.add(() => this.tellTrips());
+    this.tellTrips();
     this.ui.notices.load();
   }
 
@@ -97,6 +100,13 @@ export class Start {
     const { notices } = this.ui, nodes = notices.nodes(notices.list());
     this.news.replaceChildren(...nodes);
     show(this.news, nodes.length > 0);
+    this.tellTrips();
+  }
+
+  tellTrips() {
+    const rows = this.ui.trips.rows();
+    this.saved.replaceChildren(el('h3.kv-head', 'Your saved trips'), ...rows);
+    show(this.saved, rows.length > 0);
   }
 
   // Looks like a field to type in and opens the lesson with that field ready.

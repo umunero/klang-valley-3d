@@ -35,12 +35,14 @@ try {
 
 export const settings = { level: 'auto', sound: true, voice: true, mouse: 1, calm: false, ...saved };
 
+// Says whether it could be kept.
 export function save(changes) {
   Object.assign(settings, changes);
   try {
     localStorage.setItem(KEY, JSON.stringify(settings));
+    return true;
   } catch {
-    // not important
+    return false; // mostly not important
   }
 }
 

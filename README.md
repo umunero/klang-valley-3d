@@ -34,6 +34,10 @@ weak devices too.
 **See real places.** Some stations and the streets in front of them are built after photos, among them Bukit Bintang, KLCC, KL Sentral,
 Pasar Seni, Masjid Jamek, Merdeka and Maluri. The others have the typical look of their line.
 
+**Notices about real trains.** Maintenance and disruptions stand on the start page and at the trips they touch. Travellers can report a problem.
+Who saves a trip, such as Putra Heights to KL Sentral, gets a pop-up at the next start when a notice touches it. Saved trips stay on the device.
+Nothing is shown before the owner has approved it: [docs/notices.md](docs/notices.md).
+
 ## What is not finished
 
 - At 5 of the 20 places where you change from one station to another, you walk the real way. At the other 15 the screen goes dark
