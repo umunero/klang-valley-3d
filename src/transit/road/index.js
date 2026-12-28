@@ -18,9 +18,10 @@ import { persona } from './persona.js';
 import { scania } from './scania.js';
 import { selangor } from './selangor.js';
 import { sks } from './sks.js';
+import { teks1m } from './teks1m.js';
 import { van } from './van.js';
 
-export const MODELS = { higer, foton, dragon, sks, k310, b8l, enviro500, scania, feeder, lrtfeeder, brt, gokl, selangor, van, persona, innova, madani };
+export const MODELS = { higer, foton, dragon, sks, k310, b8l, enviro500, scania, feeder, lrtfeeder, brt, gokl, selangor, van, persona, teks1m, innova, madani };
 export const MODEL_IDS = Object.keys(MODELS);
 
 // The same as in carshapes.js, for these vehicles.

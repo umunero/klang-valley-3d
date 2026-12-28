@@ -16,6 +16,7 @@ export const ABOUT = {
   selangor: { short: 'Smart Selangor', name: 'Smart Selangor bus', where: 'Free rides in Shah Alam, driven by Rapid KL. The body is the same Higer.', guess: 'The rear is on no photo.' },
   van: { short: 'On-Demand van', name: 'Rapid KL On-Demand van', where: 'Foton View CS2. One calls it with an app, and it brings people to the next station or stop.', guess: 'The seats are on no photo.' },
   persona: { short: 'City taxi', name: 'City taxi', where: 'Proton Persona. The budget taxis of Kuala Lumpur are red and white and have a meter.', guess: 'The rear is only seen from the sides on the photos.' },
+  teks1m: { short: 'TEKS1M', name: 'TEKS1M taxi', where: 'Proton Exora in silver and bronze, with room for more people and bags.', guess: 'The rear is only on photos of private cars.' },
   innova: { short: 'Executive taxi', name: 'Executive taxi', where: 'Toyota Innova, blue. Dearer than the red and white taxis, with more room.', guess: 'The right side and the inside are on no photo.' },
   madani: { short: 'Teksi Madani', name: 'Teksi Madani', where: 'Proton S70, the new taxi of July 2026: all red, no sign on the roof, and its own number plates.', guess: 'The taxi itself is on no free photo, only private cars of this kind.' },
 };
