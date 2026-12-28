@@ -18,8 +18,9 @@ const LEAVE = 11; // metres before the end of a lane where one has to be out of 
 const ZIP = 45; // metres before the end of a lane, or a place where two roads meet, where everybody lets one in
 const RAMP = 24; // metres of road on which one goes down into the ground
 const SWERVE = 0.25, BIG = 6; // metres to the side for each metre ahead, half of it for vehicles that are longer than this
+const BROAD = 2; // metres: beside something wider than this there is little room for a motorbike
 const TURNS = 76; // seconds: where two jammed roads cross the cars go in turns
-const HURRY = 6; // m/s: nobody dawdles on a crossing
+const HURRY = 6, SLOWLY = 2.5; // m/s: nobody dawdles on a crossing, and nobody drives onto it behind somebody who is slower than this and leaves no room
 const QUEUE = 60, FREE = 40; // metres before it where the cars stand because it is red, not because of a jam, and behind it where no queue may stand
 
 // What a road looks like on which a drive takes so many times as long as on an empty one. fast: speed as a share of that on the empty road.
@@ -54,11 +55,11 @@ class Car {
     this.id = 0;
     this.kind = this.piece = this.prev = null;
     this.s = this.v = this.a = 0; // metres from the start of its piece to its nose, m/s, m/s²
-    this.lane = 0; // a motorbike rides left of its cars
+    this.lane = 0; // a motorbike rides left of its cars, -1: at the right edge of the road
     this.from = -1; // the lane it is leaving
     this.off = this.slide = 0; // metres left of the middle line, and how fast it moves to the left
     this.end = 0; // the same for its back wheels, which follow the front ones
-    this.aside = 0; // not everybody drives exactly in the middle
+    this.aside = this.shy = 0; // not everybody drives exactly in the middle, and a motorbike keeps away from a bus beside it
     this.wish = 1; // some like to drive faster
     this.left = false; // where the road forks it goes to the left
     this.gave = 0; // whom it let in
@@ -87,10 +88,14 @@ export class Flow {
     const slots = 16;
     this.rear = new Float64Array(slots); // for the piece at hand: where the last car that was looked at ends, for every lane
     this.fast = new Float64Array(slots);
+    this.ends = new Float64Array(slots); // and where it would end if everybody stopped now
     this.ask = new Float64Array(slots);
     this.asker = new Int32Array(slots);
-    this.free = Infinity; // for the motorbike at hand: where somebody is in its way, and how fast they are
+    // For the motorbike at hand: where somebody is in its way, how fast they are, and how far it may be to the right and left of its row
+    this.free = this.high = Infinity;
+    this.low = -Infinity;
     this.goes = 0;
+    this.twin = false; // rides another one right beside it?
   }
 
   // ---------- which pieces have cars ----------
@@ -165,9 +170,9 @@ export class Flow {
         end = s - kind.length;
         if (s <= p.length) this.put(p, kind, k, s, v);
       }
-      this.fillBikes(p, k);
       p.due[k] = this.room(p) * this.random() * 2;
     }
+    for (let k = 0; k < p.lanes; k++) if (p.open(k) && p.goes[k] >= LEAVE) this.fillBikes(p, k);
     // The next one to be filled is the one before it.
     for (const c of p.cars) if (!c.kind.leans && c.s - c.kind.length < p.tail[c.lane]) [p.tail[c.lane], p.tailV[c.lane]] = [c.s - c.kind.length, c.v];
   }
@@ -176,7 +181,10 @@ export class Flow {
     if (!this.bikes.length || !this.rides(p, k)) return;
     const start = this.behind(p, k, true) + GAP;
     let s = Math.min(p.length, p.stop) - this.apart(p) * this.random();
-    for (; s - 2 > Math.max(0, start, p.clear) && this.count < this.most; s -= 3 + this.apart(p) * (0.2 + 1.6 * this.random())) this.put(p, this.pick(this.bikes), k, s, p.go);
+    for (; s - 2 > Math.max(0, start, p.clear) && this.count < this.most; s -= 3 + this.apart(p) * (0.2 + 1.6 * this.random())) {
+      const at = s, bus = p.cars.some((c) => c.kind.width > BROAD && (c.lane === k || c.lane === k + 1) && c.s > at - 3 && c.s - c.kind.length < at + 1);
+      if (!bus) this.put(p, this.pick(this.bikes), k, s, p.go);
+    }
     p.due[p.lanes + k] = this.random() * this.apart(p) / RIDE;
   }
 
@@ -208,7 +216,7 @@ export class Flow {
     const c = this.spare.pop() ?? new Car(), rnd = this.random;
     this.count++;
     Object.assign(c, { id: ++this.ids, kind, piece: p, prev: p.back.find((b) => b.active) ?? p.back[0] ?? null, s, v, a: 0, lane, from: -1, slide: 0, left: this.turnsLeft(p, lane), gave: 0, brake: v < 0.3 ? 1 : 0, signal: 0, waited: 0 });
-    c.aside = (rnd() - 0.5) * (kind.leans ? 0.2 : 0.4);
+    c.aside = c.shy = (rnd() - 0.5) * (kind.leans ? 0.2 : 0.4);
     c.wish = 0.92 + 0.16 * rnd();
     c.think = 2 * rnd();
     c.way = rnd() * 10;
@@ -222,10 +230,10 @@ export class Flow {
     return c;
   }
 
-  goal(p, c) {
-    const row = p.middle(c.lane) + p.shift(c.s) + c.aside;
-    return c.kind.leans ? row + (c.lane === p.lanes - 1 ? p.lane / 2 - 0.25 : p.lane / 2) : row; // between two rows, or at the edge of the road
-  }
+  goal = (p, c) => (c.kind.leans ? this.row(p, c.lane, c.s) + c.shy : p.mid(c.lane, c.s) + c.aside);
+
+  // Where motorbikes ride left of a lane, s metres from the start of a piece: between two rows, or at one of the edges of the road.
+  row = (p, lane, s) => p.mid(lane + 0.5, s) + (lane < 0 ? 0.25 : lane === p.lanes - 1 ? -0.25 : 0);
 
   turnsLeft(p, lane) {
     if (!p.other || p.onto(lane, true) < 0) return false;
@@ -249,27 +257,29 @@ export class Flow {
 
   // Where the last cars end, seen from the start of a piece: those on it, or those on the next one.
   tails(p, own = true) {
-    const { rear, fast, ask, asker } = this;
+    const { rear, fast, ends, ask, asker } = this;
     for (let k = 0; k < p.lanes; k++) {
-      let end = own ? rear[k] : Infinity, v = own ? fast[k] : 0;
+      let end = own ? rear[k] : Infinity, v = own ? fast[k] : 0, full = own ? ends[k] : Infinity;
       for (let i = 0; i < 2; i++) {
         const to = i ? p.other : p.next, t = to?.active ? p.onto(k, i > 0) : -1;
         if (t < 0) continue;
         if (p.length + to.tail[t] < end) [end, v] = [p.length + to.tail[t], to.tailV[t]];
+        full = Math.min(full, p.length + to.ends[t]);
       }
-      if (Math.abs(p.bodyOff - p.middle(k) - p.shift(p.body)) < 1.5 && p.body - 0.6 < end) [end, v] = [p.body - 0.6, 0];
+      if (Math.abs(p.bodyOff - p.mid(k, p.body)) < 1.5 && p.body - 0.6 < end) [end, v] = [p.body - 0.6, 0];
       p.tail[k] = end;
       p.tailV[k] = v;
+      p.ends[k] = full;
       p.asks[k] = own ? ask[k] : Infinity;
       p.asker[k] = own ? asker[k] : 0;
     }
   }
 
   drive(p, dt) {
-    const { cars, lanes } = p, { rear, fast, ask, asker } = this;
+    const { cars, lanes } = p, { rear, fast, ends, ask, asker } = this;
     const next = p.next?.active ? p.next : null;
     for (let k = 0; k < lanes; k++) {
-      rear[k] = ask[k] = Infinity;
+      rear[k] = ends[k] = ask[k] = Infinity;
       fast[k] = asker[k] = 0;
       const t = next ? p.onto(k, false) : -1;
       if (t < 0) continue;
@@ -293,12 +303,12 @@ export class Flow {
     if (!p.back.some((b) => b.active)) this.feed(p, dt);
   }
 
-  // What everybody has to stop for: red, and the player. Gives how hard to speed up.
-  halt(p, c, a, ahead, v, dt) {
+  // What everybody has to stop for: red, and the player. full: where the last one in front would end if everybody stopped now. Gives how hard to speed up.
+  halt(p, c, a, full, dt) {
     if (p.light && c.s < p.stop + 0.5) {
       const t = (this.clock + (p.light - 1) * (TURNS / 2)) % TURNS, green = t < TURNS / 2 - 2 - (p.over - p.stop) / HURRY; // the last ones have to get out of it
       // Nobody drives onto the crossing who would have to stand there.
-      if (!green || (ahead < p.over + c.kind.length + 2 && v < 3)) a = Math.min(a, keep(c.v, p.stop - c.s + GAP, 0));
+      if (!green || full < p.over + c.kind.length + GAP) a = Math.min(a, keep(c.v, p.stop - c.s + GAP, 0));
     }
     const near = p.body - 0.6 - c.s;
     if (near > -c.kind.length && Math.abs(p.bodyOff - c.off) < c.kind.width / 2 + 0.6) {
@@ -316,7 +326,8 @@ export class Flow {
     const v = Math.max(0, c.v + a * dt), step = ((c.v + v) / 2) * dt;
     c.a = a;
     c.v = v;
-    c.off += p.shift(c.s + step) - p.shift(c.s); // the lane itself goes to the side
+    const line = c.kind.leans ? c.lane + 0.5 : c.lane;
+    c.off += p.shift(line, c.s + step) - p.shift(line, c.s); // the lane itself goes to the side
     c.s += step;
     c.way += step;
     // To the side only while driving.
@@ -329,14 +340,15 @@ export class Flow {
   }
 
   steer(p, c, i, dt) {
-    const { rear, fast, ask, asker } = this, k = c.lane, len = c.kind.length;
+    const { rear, fast, ends, ask, asker } = this, k = c.lane, len = c.kind.length;
     // The next one: on this piece, or on one of the pieces that follow
     let ahead = rear[k], v = fast[k];
     const to = c.left ? p.other : p.next, t = to?.active ? p.onto(k, c.left) : -1;
     if (t >= 0 && p.length + to.tail[t] < ahead) [ahead, v] = [p.length + to.tail[t], to.tailV[t]];
+    const full = t >= 0 ? Math.min(ends[k], p.length + to.ends[t]) : ends[k];
     let a = Math.min(GO, keep(c.v, ahead - c.s, v));
-    if (c.from >= 0 && rear[c.from] < ahead) a = Math.min(a, keep(c.v, rear[c.from] - c.s, fast[c.from]));
-    if (t >= 0 && p.rival?.active && p.length - c.s < ZIP) a = Math.min(a, this.meet(p, c, t));
+    if (c.from >= 0) a = this.leaving(p, c, i, a, ahead);
+    if (t >= 0) a = Math.min(a, this.meet(p, c));
 
     // Somebody has to come over into this lane. Everybody lets one in.
     if (ask[k] < Infinity && ask[k] > c.s + BESIDE && (!c.gave || c.gave === asker[k])) {
@@ -344,10 +356,10 @@ export class Flow {
       a = Math.min(a, Math.max(-STOP, keep(c.v, ask[k] - c.s, 0)));
       ask[k] = Infinity;
     }
-    a = this.halt(p, c, a, ahead, v, dt);
+    a = this.halt(p, c, a, full, dt);
 
     const end = p.goes[k] - c.s, side = p.side[k];
-    if (c.from >= 0 && Math.abs(p.middle(k) + p.shift(c.s) - c.end) < p.lane - 0.25 - (c.kind.width + WIDE) / 2) {
+    if (c.from >= 0 && Math.abs(p.mid(k, c.s) - c.end) < p.lane - 0.25 - (c.kind.width + WIDE) / 2) {
       c.from = -1;
       c.signal = 0;
     }
@@ -374,20 +386,40 @@ export class Flow {
     if (c.s > ahead - 0.5) c.s = Math.max(was, ahead - 0.5); // never into the next one
     rear[c.lane] = c.s - len;
     fast[c.lane] = c.v;
+    ends[c.lane] = Math.min(c.v < SLOWLY ? c.s : Infinity, full - GAP) - len;
     if (c.from >= 0) {
       rear[c.from] = Math.min(rear[c.from], c.s - len);
       fast[c.from] = c.v;
     }
   }
 
+  // On the way to another lane: there still is somebody in the old one, and motorbikes ride between the two.
+  leaving(p, c, i, a, ahead) {
+    const { rear, fast } = this, to = c.left ? p.other : p.next, t = to?.active ? p.onto(c.from, c.left) : -1, line = Math.min(c.from, c.lane);
+    if (rear[c.from] < ahead) a = Math.min(a, keep(c.v, rear[c.from] - c.s, fast[c.from]));
+    if (t >= 0 && p.length + to.tail[t] < ahead) a = Math.min(a, keep(c.v, p.length + to.tail[t] - c.s, to.tailV[t]));
+    a = this.across(c, p.cars, i - 1, line, 0, a);
+    return to?.active && p.length - c.s < 14 ? this.across(c, to.cars, to.cars.length - 1, line - (c.left ? p.spare : p.skip), p.length, a) : a;
+  }
+
+  // The motorbikes on the line that a car goes over. more: metres from the start of its piece to the start of theirs.
+  across(c, cars, last, line, more, a) {
+    for (let j = last; j >= 0 && cars[j].s + more < c.s + 14; j--) {
+      const o = cars[j], end = o.s + more - o.kind.length;
+      if (o.kind.leans && o.lane === line && end > c.s - 1) a = Math.min(a, keep(c.v, end - c.s + 1, o.v));
+    }
+    return a;
+  }
+
   // Two roads become one: who is nearer to that place drives first.
-  meet(p, c, t) {
-    const { rival } = p, left = p.length - c.s;
+  meet(p, c) {
+    const { rival } = p, left = p.length - c.s, { leans } = c.kind;
     let a = GO;
+    if (!rival?.active || c.left || left > ZIP) return a;
     for (let i = 0; i < rival.cars.length; i++) {
       const r = rival.cars[i], its = rival.length - r.s;
       if (its > left || (its === left && r.id > c.id)) break;
-      if (!r.kind.leans && !r.left && rival.onto(r.lane, false) === t) a = keep(c.v, left - its - r.kind.length, r.v);
+      if (r.kind.leans === leans && !r.left && r.lane - rival.skip === c.lane - p.skip) a = keep(c.v, left - its - r.kind.length + (leans ? 1.2 : 0), r.v);
     }
     return a;
   }
@@ -398,9 +430,9 @@ export class Flow {
     const end = c.s - c.kind.length, between = Math.min(lane, c.lane), t = p.next?.active ? p.onto(lane, false) : -1;
     if (Math.min(this.rear[lane], t < 0 ? Infinity : p.length + p.next.tail[t]) - c.s < 1 + 0.4 * c.v) return false;
     for (let j = i - 1; j >= 0 && p.cars[j].s < c.s + 4; j--) if (p.cars[j].kind.leans && p.cars[j].lane === between) return false;
-    if (Math.abs(p.bodyOff - p.middle(lane) - p.shift(p.body)) < 1.8 && Math.abs(p.body - c.s) < 12) return false;
+    if (Math.abs(p.bodyOff - p.mid(lane, p.body)) < 1.8 && Math.abs(p.body - c.s) < 12) return false;
     // Who comes from behind, on this piece and on those before it?
-    const free = (o, s, on) => (o.kind.leans ? on !== between || end - s > 3 + o.v : (on !== lane && o.from !== lane) || end - s > BESIDE - 0.1 + pay * Math.max(0, o.v - c.v) + 0.25 * o.v);
+    const free = (o, s, on) => (o.kind.leans ? on !== between || end - s > 0.3 + 1.4 * o.v : (on !== lane && o.from !== lane) || end - s > BESIDE - 0.1 + pay * Math.max(0, o.v - c.v) + 0.25 * o.v);
     for (let j = i + 1; j < p.cars.length; j++) {
       const o = p.cars[j];
       if (end - o.s > 60) return true;
@@ -433,24 +465,46 @@ export class Flow {
     if (to >= 0) this.change(c, to);
   }
 
-  // A motorbike between two rows does not care whether they stand. Only who changes from one row to the other is in its way.
+  // A motorbike between two rows does not care whether they stand, as long as it has room. In its way are those who change from one row to the other,
+  // and beside a bus it keeps to the other side or waits.
   ride(p, c, i, dt) {
-    const next = p.next?.active ? p.next : null;
+    const to = c.left ? p.other : p.next;
     this.free = Infinity;
     this.goes = 0;
-    for (let j = i - 1; j >= 0 && p.cars[j].s < c.s + 28; j--) this.look(c, p.cars[j], p.cars[j].s);
-    if (next && p.length - c.s < 16) for (let j = next.cars.length - 1; j >= 0 && next.cars[j].s < c.s - p.length + 28; j--) this.look(c, next.cars[j], p.length + next.cars[j].s);
-    const ahead = this.free, a = this.halt(p, c, keep(c.v, ahead - c.s + 1.2, this.goes), Infinity, 0, dt), was = c.s;
+    this.twin = false;
+    this.low = c.lane < 0 ? -0.1 : -Infinity;
+    this.high = c.lane === p.lanes - 1 ? 0.1 : Infinity;
+    const mine = c.off - this.row(p, c.lane, c.s);
+    for (let j = i - 1; j >= 0 && p.cars[j].s < c.s + 28; j--) this.look(c, mine, p.cars[j], p.cars[j].s, p, c.lane);
+    if (to?.active && p.length - c.s < 16) {
+      const lane = clamp(c.lane - (c.left ? p.spare : p.skip), -1, to.lanes - 1), beside = mine + this.row(p, c.lane, p.length) - this.row(to, lane, 0); // its row may end here
+      for (let j = to.cars.length - 1; j >= 0 && to.cars[j].s < c.s - p.length + 28; j--) this.look(c, beside, to.cars[j], p.length + to.cars[j].s, to, lane);
+    }
+    c.shy = clamp(c.aside, Math.max(this.low, -0.5), Math.min(this.high, 0.5));
+    const ahead = this.free, was = c.s;
+    let a = this.halt(p, c, keep(c.v, ahead - c.s + 1.2, this.goes), Infinity, dt);
+    a = Math.min(a, this.meet(p, c));
+    if (this.twin) a = Math.min(a, -GO);
     this.move(p, c, a, Math.min(p.most, clamp(p.go * 1.3, RIDE, 20)) * c.wish, dt);
     if (c.s > ahead - 0.3) c.s = Math.max(was, ahead - 0.3);
     // On its way to another row it can be in front of a car.
-    const aside = c.off - p.shift(c.s);
-    for (let k = 0; k < p.lanes; k++) if (Math.abs(p.middle(k) - aside) < 1.2 && c.s - c.kind.length < this.rear[k]) [this.rear[k], this.fast[k]] = [c.s - c.kind.length, c.v];
+    for (let k = 0; k < p.lanes; k++) if (Math.abs(p.mid(k, c.s) - c.off) < 1.2 && c.s - c.kind.length < this.rear[k]) [this.rear[k], this.fast[k]] = [c.s - c.kind.length, c.v];
   }
 
-  look(c, o, s) {
-    const end = s - o.kind.length, room = (o.kind.width + c.kind.width) / 2 + (o.from < 0 ? 0 : 0.3);
-    if (end < this.free && end > c.s - 1.5 && Math.min(o.off, o.end) - room < c.off && Math.max(o.off, o.end) + room > c.off) [this.free, this.goes] = [end, o.v];
+  // Is o in the way of the motorbike c? mine: how far that is left of its row. s: where the nose of o is, seen from the piece of c. on, lane: the piece where
+  // o is, and the lane of c there.
+  look(c, mine, o, s, on, lane) {
+    const end = s - o.kind.length, room = (o.kind.width + c.kind.width) / 2 + (o.from < 0 ? 0.02 : 0.3), past = end < c.s - 1.5; // past: it is beside it already
+    if (s < c.s - c.kind.length) return;
+    if (o.kind.leans && past && Math.abs(o.off - c.off) < 0.6 && s < c.s + 1) return void (this.twin = true);
+    const front = o.off - this.row(on, lane, o.s), back = o.end - this.row(on, lane, o.s - o.kind.length), right = Math.min(front, back), left = Math.max(front, back);
+    let fits = !o.kind.leans;
+    if (fits) {
+      const low = right + left < 0 ? Math.max(this.low, left + room) : this.low, high = right + left < 0 ? this.high : Math.min(this.high, right - room);
+      if ((fits = low <= high && low < 0.5 && high > -0.5)) [this.low, this.high] = [low, high];
+    }
+    // Who fits past it has to be on the right side of it only when it comes there.
+    if (!past && end < this.free && (!fits || end < c.s + 3) && right - room < mine && left + room > mine) [this.free, this.goes] = [end, o.v];
   }
 
   // Over the end of a piece onto the next one, or out of the city.
@@ -458,7 +512,7 @@ export class Flow {
     const to = c.left ? p.other : p.next;
     if (!to?.active) return this.drop(c);
     const skip = c.left ? p.spare : p.skip, from = c.from < 0 ? -1 : c.from - skip;
-    let lane = clamp(c.lane - skip, 0, to.lanes - 1);
+    let lane = clamp(c.lane - skip, c.kind.leans ? -1 : 0, to.lanes - 1);
     for (let d = 1; !c.kind.leans && !to.open(lane) && d < to.lanes; d++) lane = to.open(lane - d) ? lane - d : to.open(lane + d) ? lane + d : lane;
     c.s -= p.length;
     c.prev = p;

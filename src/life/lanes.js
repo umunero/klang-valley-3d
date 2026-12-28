@@ -56,8 +56,10 @@ export class Piece {
     this.back = []; // the pieces before it
     this.rival = null; // another one that leads to the same place
     // Where two roads become one, behind a fork and where the number of lanes changes, they lie beside their usual place, see meeting() and parting().
-    this.meet = { off: 0, away: 0, long: 1 }; // so far to the left where two roads become one, how far away that is, and how many metres before they begin
-    this.start = { off: 0, long: 1 }; // so far to the left at the start of this piece, and after how many metres they are where they belong
+    // off: so far to the left is lane 0, wide: how much further each of the others, because the lanes are wider there. meet: where two roads become one,
+    // how far away that is, and how many metres before they begin with it. start: at its start, and after how many metres they are where they belong.
+    this.meet = { off: 0, wide: 0, away: 0, long: 1 };
+    this.start = { off: 0, wide: 0, long: 1 };
     this.from = NaN; // metres along the road, counted from anywhere
     // What a driver at its start knows: metres to where each lane ends, on which side one goes on (-1 right, 1 left), how fast the bends may be driven,
     // and metres to where the road goes into the ground. up: metres back to where it came out of it.
@@ -74,6 +76,7 @@ export class Piece {
     this.go = this.rest = this.ease = this.space = 1;
     this.tail = new Float64Array(this.lanes).fill(Infinity); // where the last car of each lane ends
     this.tailV = new Float64Array(this.lanes); // and how fast it is
+    this.ends = new Float64Array(this.lanes).fill(Infinity); // where it would end if everybody stopped now
     this.asks = new Float64Array(this.lanes).fill(Infinity); // where somebody ends who has to come over into this lane
     this.asker = new Int32Array(this.lanes); // and who that is
     this.due = new Float64Array(this.lanes * 2); // for each lane: how many metres have to be free before a new car comes, then in how many seconds a motorbike
@@ -81,15 +84,24 @@ export class Piece {
     this.bodyOff = 0;
   }
 
-  // Metres left of the middle line where the middle of a lane is.
+  // Metres left of the middle line where the middle of a lane is as a rule. A half more: the line between it and the next one.
   middle(lane) {
     return this.edge + (lane + 0.5) * this.lane;
   }
 
-  // And how far the lanes are left of that, s metres from its start.
-  shift(s) {
-    const { start, meet } = this;
-    return (start.off ? start.off * clamp(1 - s / start.long, 0, 1) : 0) + (meet.off ? meet.off * clamp(1 - (meet.away + this.length - s) / meet.long, 0, 1) : 0);
+  // And where it is s metres from the start of this piece.
+  mid(lane, s) {
+    return this.middle(lane) + this.shift(lane, s);
+  }
+
+  shift(lane, s) {
+    const { start } = this;
+    return (start.off || start.wide ? (start.off + start.wide * lane) * clamp(1 - s / start.long, 0, 1) : 0) + this.nears(lane, s);
+  }
+
+  nears(lane, s) {
+    const { meet } = this;
+    return meet.off || meet.wide ? (meet.off + meet.wide * lane) * clamp(1 - (meet.away + this.length - s) / meet.long, 0, 1) : 0;
   }
 
   open(lane) {
@@ -204,24 +216,27 @@ export class Lanes {
 
   // Works out what drivers know about the road ahead, for these pieces and for all that see them from further away.
   survey(pieces) {
-    const all = new Set(pieces);
-    const behind = (p, left) => {
+    const behind = (p, left, set) => {
       for (const b of p.back) {
-        all.add(b);
-        if (left > b.length) behind(b, left - b.length);
+        set.add(b);
+        if (left > b.length) behind(b, left - b.length, set);
       }
     };
-    const ahead = (p, left) => {
+    const ahead = (p, left, set) => {
       for (const n of [p.next, p.other]) {
         if (!n) continue;
-        all.add(n);
-        if (left > n.length) ahead(n, left - n.length);
+        set.add(n);
+        if (left > n.length) ahead(n, left - n.length, set);
       }
     };
+    const all = new Set(pieces);
     for (const p of pieces) {
-      behind(p, LOOK);
-      ahead(p, LOOK);
+      behind(p, LOOK, all);
+      ahead(p, LOOK, all);
     }
+    // Where a lane ends depends on lanes that are closed so far ahead, and these on what comes behind them.
+    const more = new Set(all);
+    for (const p of pieces) behind(p, LOOK * 2, more);
     for (const p of all) {
       p.rival = p.next?.back.find((b) => b !== p && b.next === p.next) ?? null;
       p.clear = this.crossed(p);
@@ -229,14 +244,13 @@ export class Lanes {
       this.smooth(p);
       p.down = this.sinking(p, LOOK);
       p.up = this.rising(p, LOOK);
-      p.shut = 0;
-      // Nobody gets out of a lane on the left of these either, unless it goes on.
-      for (let k = 0; k < p.lanes; k++) if (this.turning(p, k, LOOK) || (p.shut & (1 << (k - 1)) && this.goesOn(p, k, LOOK) < Infinity)) p.shut |= 1 << k;
     }
     for (const p of all) this.meeting(p);
-    const left = new Set(all);
+    let left = new Set(all);
     for (const p of all) this.parting(p, left);
-    for (const p of all) {
+    left = new Set(more);
+    for (const p of more) this.shutting(p, left);
+    for (const p of more) {
       for (let k = 0; k < p.lanes; k++) p.goes[k] = this.goesOn(p, k, LOOK);
       for (let k = 0; k < p.lanes; k++) p.side[k] = this.aside(p, k);
     }
@@ -265,6 +279,16 @@ export class Lanes {
     if (!p.next || p.other || left <= 0) return false;
     const on = p.onto(lane, false);
     return on < 0 ? p.gate > 0 || p.back.some((b) => b.gate > 0 && b.after > p.length) : this.turning(p.next, on, left - p.length);
+  }
+
+  // Which lanes are for those who turn at a crossing? left: the pieces that wait for this, because the ones ahead have to be ready first.
+  shutting(p, left) {
+    if (!left.delete(p)) return;
+    if (p.next) this.shutting(p.next, left);
+    if (p.other) this.shutting(p.other, left);
+    p.shut = 0;
+    // Nobody gets out of a lane on the left of these either, unless it goes on.
+    for (let k = 0; k < p.lanes; k++) if (this.turning(p, k, LOOK) || (p.shut & (1 << (k - 1)) && this.goesOn(p, k, LOOK) < Infinity)) p.shut |= 1 << k;
   }
 
   goesOn(p, lane, left) {
@@ -304,26 +328,30 @@ export class Lanes {
   // that road, while the two come closer to each other.
   meeting(p) {
     const { meet } = p;
-    meet.off = meet.away = 0;
+    meet.off = meet.wide = meet.away = 0;
     let q = p;
     for (; !q.rival; meet.away += q.length) if (!(q = q.next) || q.other || meet.away > APART) return;
     const road = q.next, aside = (t) => road.middle(-t.skip) - t.middle(0);
     meet.off = aside(q);
+    meet.wide = road.lane - q.lane;
     meet.long = this.apart(q, q.rival, -q.skip, -q.rival.skip, Math.abs(meet.off - aside(q.rival)), true);
   }
 
-  // The lanes begin where they were on the road before, and go to their own place little by little. At a fork, where both parts begin at the same
+  // Every lane begins where it was on the road before, and goes to its own place little by little. At a fork, where both parts begin at the same
   // point, while these go away from each other. left: the pieces that wait for this, because the one before has to be ready first.
   parting(p, left) {
     if (!left.delete(p)) return;
     const { start } = p, b = p.back[0];
-    start.off = 0;
+    start.off = start.wide = 0;
     if (!b) return;
     this.parting(b, left);
-    const first = b.other === p ? b.spare : b.skip, aside = (t, k) => b.middle(k) + b.shift(b.length) - t.middle(0), off = aside(p, first);
-    if (Math.abs(off) < 0.05) return;
+    const first = b.other === p ? b.spare : b.skip, aside = (t, skip, k = 0) => b.mid(k + skip, b.length) - t.middle(k) - t.nears(k, 0);
+    const off = aside(p, first), wide = aside(p, first, 1) - off, far = (k) => Math.abs(off + wide * k);
+    const most = Math.max(far(Math.max(0, -first)), far(Math.min(p.lanes, b.lanes - first) - 1)); // of the lanes that are on both
+    if (most < 0.05) return;
     start.off = off;
-    start.long = Math.max(4, Math.abs(off) * SLANT, b.start.off ? b.start.long - b.length : 0);
+    start.wide = wide;
+    start.long = Math.max(4, most * SLANT, b.start.off || b.start.wide ? b.start.long - b.length : 0);
     if (!b.other || !b.next) return;
     const twin = b.other === p ? b.next : b.other, its = b.other === p ? b.skip : b.spare;
     start.long = Math.max(start.long, this.apart(p, twin, first, its, Math.abs(off - aside(twin, its)), false));

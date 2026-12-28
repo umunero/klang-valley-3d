@@ -16,7 +16,7 @@ import { Lanes } from './lanes.js';
 // the real roads, but the numbers are a guess.
 const KINDS = [
   ['myvi', 14], ['saga', 9], ['axia', 9], ['suv', 10], ['bezza', 8], ['lorry', 1.2], ['sedan', 8], ['mpv', 6], ['pickup', 5], ['bus', 1.5], ['viva', 4], ['wira', 3],
-  ['hatch', 5], ['waja', 2.5], ['kancil', 2], ['gen2', 1.5], ['inspira', 1.5], ['kenari', 1.5], ['taxi', 1.5], ['savvy', 1], ['neo', 1],
+  ['hatch', 5], ['waja', 2.5], ['kancil', 2], ['gen2', 1.5], ['inspira', 1.5], ['kenari', 1.5], ['taxi', 1.5], ['savvy', 1], ['neo', 1], ['rusa', 0.8], ['arena', 0.5],
 ];
 const BIKES = [['bike', 7], ['delivery', 3]];
 const SHARE = 0.45; // cars in a jam are many: so much of the distance of settings.js they have all their details

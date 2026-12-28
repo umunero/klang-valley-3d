@@ -428,7 +428,7 @@ export class Sound {
     if (l.under || l.ride || (game.travel?.inside ?? 0) > 0.4) return;
     const bike = game.jam.coming(l.yaw);
     if (!bike) return;
-    this.timers.bikes = 1.5;
+    this.timers.bikes = 2 + Math.random() * 3;
     passBy(this, { side: bike.side, away: bike.away, speed: bike.speed, bike: true, loud: 0.42 / (1 + (bike.away / 30) ** 2) });
   }
 
