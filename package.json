@@ -21,6 +21,7 @@
     "data:build": "node --max-old-space-size=6000 scripts/build-terrain.mjs && node --max-old-space-size=6000 scripts/build-tiles.mjs && node --max-old-space-size=6000 scripts/build-images.mjs",
     "data:stations": "node scripts/settle-stations.mjs",
     "data:heights": "node --max-old-space-size=8000 scripts/raise-buildings.mjs",
+    "data:roads": "node scripts/build-roads.mjs",
     "icons": "node scripts/build-icons.mjs",
     "models": "node scripts/build-models.mjs"
   },
