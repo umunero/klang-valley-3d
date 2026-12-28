@@ -584,6 +584,7 @@ export async function openCity(game, { lines, files, from, back, loading }) {
   game.update = function (dt) {
     this.network.clock += dt;
     update.call(this, dt);
+    this.camera.updateMatrixWorld(); // trains and cars are drawn only where it looks now, not where it looked at the last picture
     this.trains.update(this.camera);
     this.jam?.draw(dt);
   };
