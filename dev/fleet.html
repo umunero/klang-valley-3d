@@ -23,7 +23,7 @@
       import { noise } from '../src/world/spots.js';
       import { Workshop } from '../src/workshop/index.js';
 
-      const quality = LEVELS.medium;
+      const quality = LEVELS[new URLSearchParams(location.search).get('level') ?? 'medium'];
       const holder = document.querySelector('#view');
       const renderer = new THREE.WebGLRenderer({ antialias: false, depth: false, reversedDepthBuffer: true });
       holder.append(renderer.domElement);

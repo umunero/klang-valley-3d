@@ -86,3 +86,5 @@ The third one is built: see [the Wira](wira.md).
 
 Measure it on photos, write the places into a test like `tests/saga.test.js`, then a table like `SAGA`. Best are several photos of the same car from all sides: the axles, the
 number plates and the width give the ruler, and every place that is seen on two photos can be checked.
+
+For doors, windows, bonnet and boot that open, the table needs one more line: see [cars with moving parts](moving-cars.md#a-new-car).

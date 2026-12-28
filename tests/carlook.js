@@ -394,11 +394,14 @@ export function steeringWheelFree(id) {
   assert.equal(hidden.length, 0, `the driver does not see ${hidden.length} of its ${wheel.length} points`);
 }
 
+// Near by a real car may have up to 10,000 triangles since 28 December 2026: a decision of the owner, as long as weak devices can still draw it.
+const MOST_NEAR = 10000;
+
 export function noHeavierThanOthers(id) {
   const cars = ['hatch', 'sedan', 'suv', 'mpv', 'pickup', 'taxi'];
   for (const lod of [0, 1, 2]) {
-    const most = Math.max(...cars.map((other) => look(other, lod).triangles.length)), own = look(id, lod).triangles.length;
-    assert.ok(own <= most, `${DISTANCES[lod]}: ${own} triangles, the heaviest other car has ${most}`);
+    const most = lod === 0 ? MOST_NEAR : Math.max(...cars.map((other) => look(other, lod).triangles.length)), own = look(id, lod).triangles.length;
+    assert.ok(own <= most, `${DISTANCES[lod]}: ${own} triangles, it may have ${most}`);
   }
 }
 

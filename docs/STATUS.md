@@ -57,6 +57,8 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **No other people and no cars**, so that every device has less to do. The owner decided that on 24 December 2026. Their
   code is still there and tested, but it is not loaded: people in the streets, stations and trains, traffic with traffic
   lights and its sounds, cars to drive. The numbers of `people` and `cars` in `src/core/settings.js` bring them back.
+- **Four real cars with moving parts** (28 December 2026): doors, windows, bonnet, boot, mirrors, wipers, driving. Only on a page of its own, `/dev/garage.html`, not in the city. See
+  [moving-cars.md](handover/moving-cars.md).
 - **Trains**: 8 lines with 175 stations: LRT, MRT, KL Monorail and KLIA Transit, no KTM. Underground, raised and
   ground-level stations follow the real ones. Timetable, travel times and route planner. One can sit down on the seats.
   At the end of a line the train says so and goes back; the rails end there at a buffer stop.

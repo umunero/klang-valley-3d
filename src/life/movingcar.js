@@ -1,4 +1,4 @@
-// Draws one car whose parts move. The Fleet draws many cars that only roll; this one costs more, so it is for cars that somebody looks at from near by.
+// Draws one car whose parts move. plain: for weak devices. The Fleet draws many cars that only roll; this one costs more, so it is for cars that somebody looks at from near by.
 //
 //   const car = new MovingCar(parent, movingShape({ id: 'kancil' }), { color: 0xa3201f, shadows: true });
 //   car.show(pose, state)   once per picture. pose: see restPose() in carmoves.js, state: { brake, signal, lights }, 0 to 1, signal also -1.
@@ -8,33 +8,36 @@ import * as THREE from 'three';
 import { geometryOf, surround } from '../world/built.js';
 import { glassMaterial, richMaterial } from '../world/materials.js';
 import { shared, tune } from '../world/shade.js';
-import { BONES } from './carparts.js';
+import { BONE, BONES } from './carparts.js';
 import { bonesOf } from './carmoves.js';
 import { CAR_GLSL, MODELS, SOLID, carPaint } from './carshapes.js';
-import { CAR_SKY, carLight } from './carshine.js';
-import { beams } from './fleet.js';
+import { CAR_SKY, PLAIN_LIGHT, carLight } from './carshine.js';
+import { PANE, beams } from './fleet.js';
 
 const TOP = /* glsl */ `
 attribute vec4 aMore; // the last number says which part a point belongs to
 uniform mat4 uBones[${BONES}];
 `;
 const PLACE = 'transformed = (uBones[int(aMore.w + 0.5)] * vec4(transformed, 1.0)).xyz;';
+const ON_WHEEL = `aMore.w > ${BONE.wheel}.0 - 0.5 && aMore.w < ${BONE.wheel + 3}.5`; // there the pattern of the tyre needs the place from the axle
 const NORMAL = 'objectNormal = mat3(uBones[int(aMore.w + 0.5)]) * objectNormal;';
 
 export class MovingCar {
-  constructor(parent, { solid, glass, joints }, { color, plate = 1234, shadows = false } = {}) {
+  constructor(parent, { solid, glass, joints }, { color, plate = 1234, shadows = false, plain = false } = {}) {
     this.joints = joints;
     this.model = MODELS[joints.id];
     this.bones = new Float32Array(BONES * 16);
-    const uniforms = { uBones: { value: this.bones }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uTint: { value: new THREE.Vector4() } };
+    const uniforms = { uBones: { value: this.bones }, uCar: { value: new THREE.Vector4(0, 0, 0, plate) }, uTint: { value: new THREE.Vector4() }, uWheels: { value: new THREE.Vector4(...joints.axles, joints.radius) } };
     this.uniforms = uniforms;
     this.color(color ?? this.model.colors[0][0]);
-    const paint = richMaterial('moving', {
-      uniforms, vertexTop: `${TOP}varying vec4 vCar, vSkin; uniform vec4 uCar, uTint;`, normal: NORMAL,
-      vertex: `vSkin = vec4(transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${PLACE}`,
-      top: `varying vec4 vCar, vSkin;\n${CAR_GLSL}`, color: carPaint('vCar', 'step(0.5, vSkin.w)'), light: carLight('vSkin.xyz'),
+    const paint = richMaterial(plain ? 'moving-plain' : 'moving', {
+      uniforms, vertexTop: `${TOP}varying vec4 vCar, vSkin; uniform vec4 uCar, uTint, uWheels;`, normal: NORMAL,
+      options: { side: THREE.DoubleSide }, // what is open can be seen from behind
+      vertex: `vSkin = vec4(${ON_WHEEL} ? vec3(transformed.x - (aMore.w < 2.5 ? uWheels.x : uWheels.y), transformed.y - uWheels.z, transformed.z) / uWheels.z : transformed, uTint.w); vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * uTint.rgb, aInfo.w / 255.0); vCar = uCar; ${PLACE}`,
+      top: `varying vec4 vCar, vSkin;\n${CAR_GLSL}`, color: carPaint('vCar', 'step(0.5, vSkin.w)', 'vSkin.xyz'), light: plain ? PLAIN_LIGHT : carLight('vSkin.xyz'),
     });
-    const pane = glassMaterial('moving', { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, top: CAR_SKY, seen: 'carSky(r, 0.0)' });
+    paint.shadowSide = THREE.BackSide;
+    const pane = glassMaterial(plain ? 'moving-plain' : 'moving', { uniforms, vertexTop: TOP, vertex: PLACE, normal: NORMAL, ...(plain ? {} : { top: CAR_SKY, seen: 'carSky(r, 0.0) + carSun(r, uSun)' }), tint: PANE });
     const shadow = tune(new THREE.MeshDepthMaterial(), 'moving-shadow', { uniforms, vertexTop: TOP, vertex: PLACE });
     this.materials = [paint, pane, shadow];
     this.group = new THREE.Group();

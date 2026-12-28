@@ -1,10 +1,16 @@
 # Klang Valley 3D
 
 An introduction to the Klang Valley for travellers, by public transport: learn a trip with Rapid KL, then walk and ride it in 3D.
-It runs in the browser, on phones, tablets and computers. Nothing to install. After the first visit the lesson and the map
+
+### [Open Klang Valley 3D](https://umunero.github.io/klang-valley-3d/)
+
+Free, in the browser, on phones, tablets and computers. Nothing to install, no account. After the first visit the lesson and the map
 also work without internet; the 3D city needs it.
 
-![The twin towers from the park](docs/pictures/city.jpg)
+![A traveller at the lake in front of the Petronas Towers](docs/pictures/city.jpg)
+
+This is not an app of Rapid KL, Prasarana, MRT Corp or Express Rail Link. Fares and times can change, so check
+[myrapid.com.my](https://myrapid.com.my) before you travel.
 
 ## What you can do
 
@@ -12,18 +18,34 @@ also work without internet; the 3D city needs it.
 token at the machine, go through the gate, find the platform, change trains, go out. You can try each step
 yourself, and then practise the same trip in the 3D city with a guide that leads you along the streets.
 
-![The lesson and the ride on a phone](docs/pictures/lesson.jpg)
-
-**Walk around freely.** The whole Klang Valley is there in real size, with day and night. Go into a station
-and take the next train. There are no other people and no cars, so that it runs well on weak devices too.
+![The lesson on a phone](docs/pictures/lesson.jpg)
 
 **Ride the trains.** LRT (Kelana Jaya, Ampang, Sri Petaling, Shah Alam), MRT (Kajang, Putrajaya), KL Monorail
-and KLIA Transit: 8 lines, 175 stations, with travel times close to the real ones. KTM is not included.
+and KLIA Transit: 8 lines, 175 stations. The [travel times are compared with the official timetable](docs/travel-times.md):
+most lines are close, the Ampang Line and the Kelana Jaya Line are still off. Each line has its own trains
+and its own look of stations. KTM is not included.
 
-![In the monorail](docs/pictures/ride.jpg)
+![In the train](docs/pictures/ride.jpg)
+
+**Walk around freely.** The whole Klang Valley is there in real size, with day and night: 798,000 buildings and 42,000 km of roads and
+paths from OpenStreetMap. Go into a station and take the next train. There are no other people and no cars, so that it runs well on
+weak devices too.
+
+**See real places.** Some stations and the streets in front of them are built after photos, among them Bukit Bintang, KLCC, KL Sentral,
+Pasar Seni, Masjid Jamek, Merdeka and Maluri. The others have the typical look of their line.
 
 **Notices about real trains.** Maintenance and disruptions stand on the start page and at the trips they touch. Travellers can report a problem.
+Who saves a trip, such as Putra Heights to KL Sentral, gets a pop-up at the next start when a notice touches it. Saved trips stay on the device.
 Nothing is shown before the owner has approved it: [docs/notices.md](docs/notices.md).
+
+## What is not finished
+
+- At 5 of the 20 places where you change from one station to another, you walk the real way. At the other 15 the screen goes dark
+  for a moment and you stand in the other station.
+- It was smooth on one Android phone, one iPhone and one Mac, with older versions. A tablet and a weak phone were never tried.
+- Shops are mostly typical ones, not the real shop of each address.
+
+More about it: [what is done and what is not](docs/STATUS.md), [open jobs](docs/NEXT.md).
 
 ## Controls
 
@@ -39,9 +61,11 @@ Nothing is shown before the owner has approved it: [docs/notices.md](docs/notice
 
 ## Run it on your computer
 
-You need [Node.js](https://nodejs.org) 22 or newer.
+You need [Node.js](https://nodejs.org) 22.12 or newer.
 
 ```
+git clone https://github.com/umunero/klang-valley-3d.git
+cd klang-valley-3d
 npm install
 npm run dev
 ```
@@ -52,7 +76,8 @@ Then open the address it prints. `npm test` runs the tests, `npm run build` make
 ## Put it online
 
 **GitHub Pages.** It is there since 27 December 2026: <https://umunero.github.io/klang-valley-3d/>. Every push to `main` publishes it anew
-([pages.yml](.github/workflows/pages.yml)). For a copy of your own: in the settings of the repository open Pages and choose **GitHub Actions** as the source.
+([pages.yml](.github/workflows/pages.yml)). For a copy of your own: change the address in the tags at the top of
+[index.html](index.html), and in the settings of the repository open Pages and choose **GitHub Actions** as the source.
 Before that nothing is published. Free accounts have no Pages for private repositories.
 
 **Vercel.** Import the repository on [vercel.com](https://vercel.com/new). Everything is set in
@@ -101,8 +126,8 @@ To renew the map: `npm run data:fetch` downloads about 260 MB, `npm run data:bui
 needs 6 GB of memory.
 
 More to read: [how travelling works, with sources](docs/how-to-travel.md),
-[travel times compared with real ones](docs/travel-times.md), [what is done and what is not](docs/STATUS.md),
-[how smooth it is on which device](docs/devices.md), [open jobs](docs/NEXT.md).
+[travel times compared with real ones](docs/travel-times.md),
+[how smooth it is on which device](docs/devices.md).
 
 ## Licence
 
@@ -120,6 +145,3 @@ OpenStreetMap (ODbL). What belongs to whom, and what has to stay with a copy: [N
   [Express Rail Link](https://www.kliaekspres.com/products-fares/klia-transit).
 - three.js (MIT), earcut (ISC), Signika font (OFL), and the way small pictures are enlarged: AMD FidelityFX Super
   Resolution 1 (MIT). All texts: [licences.txt](public/licences.txt).
-
-This is not an app of Rapid KL, Prasarana, MRT Corp or Express Rail Link. Fares and times can change, so check
-[myrapid.com.my](https://myrapid.com.my) before you travel.

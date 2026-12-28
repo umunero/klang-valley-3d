@@ -26,7 +26,6 @@ export class CarMotion {
     this.state = { brake: 0, signal: 0, lights: 0 };
     this.wiping = false;
     this.engine = false;
-    this.hazard = false;
     this.signal = 0; // -1, 0, 1: what the driver has set. While driving it also follows the wheel.
     this.x = this.z = this.turn = this.speed = this.gas = this.brake = this.steer = this.gone = this.time = this.wiped = 0;
   }
@@ -134,7 +133,7 @@ export class CarMotion {
 
     s.brake = this.brake > 0.05 || (this.gas < 0 && !back) ? 1 : 0;
     const bent = Math.abs(p.steer) > 0.12 && Math.abs(this.speed) > 0.5 ? Math.sign(p.steer) : 0;
-    s.signal = this.hazard ? 0 : this.signal || bent;
+    s.signal = this.signal || bent;
   }
 
   spring(k, to, stiff, damp, dt) {
