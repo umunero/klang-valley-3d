@@ -1,0 +1,11 @@
+// The small server for notifications at Cloudflare, see docs/notifications.md. There is no key in here and none is needed.
+{
+  "name": "klang-valley-3d-news",
+  "main": "index.js",
+  "compatibility_date": "2026-10-01",
+  "workers_dev": true,
+  "triggers": { "crons": ["* * * * *"] },
+  "vars": { "SITE": "https://umunero.github.io/klang-valley-3d/" },
+  "durable_objects": { "bindings": [{ "name": "POST", "class_name": "PostOffice" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PostOffice"] }]
+}

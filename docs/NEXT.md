@@ -18,7 +18,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
-| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and a notification while it is closed |
+| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
 | [12. Play without internet](#12-play-without-internet) | a real phone | light | the lesson and the map are built, open: flight mode on a real phone, and the city |
 
 ## Who does what
@@ -541,7 +541,8 @@ issue on the train, they get a pop-up or notification". **Built on the same day:
 Open:
 
 - **A look at it on a real phone.**
-- **A notification while it is closed** needs a small server and the permission of the traveller. On an iPhone it also has to be on the home screen. That is a decision of the owner.
+- **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026), but switched off until the owner has set up the server,
+  see [notifications.md](notifications.md#setting-it-up-once). Then try them on a real Android phone and on an iPhone.
 
 ## 12. Play without internet
 

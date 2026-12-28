@@ -445,6 +445,8 @@
 .kv-saved-name { display: flex; flex: 1; flex-direction: column; min-width: 0; font-size: 16px; font-weight: 600; line-height: 1.25; overflow-wrap: break-word; }
 .kv-saved-mark { color: #ff9d8a; font-size: 12px; }
 .kv-paper .kv-saved-mark { color: #a02a15; }
+.kv-push { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.kv .kv-push-switch { height: auto; min-height: 44px; white-space: normal; }
 .kv-warn { display: flex; flex-direction: column; gap: 8px; font-size: 16px; }
 .kv-warn .kv-notice + .kv-notice { margin-top: 0; }
 .kv .kv-warn-trip { justify-content: flex-start; height: auto; min-height: 44px; text-align: left; white-space: normal; }

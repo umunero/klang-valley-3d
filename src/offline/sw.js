@@ -77,3 +77,46 @@ self.addEventListener('fetch', (event) => {
   } else if (KEPT.has(request.url)) event.respondWith(kept(request.url).then((res) => res || fetch(request)));
   // Everything else, above all the city, goes its usual way.
 });
+
+// ---------- notifications ----------
+
+// The server for notifications wakes this file when there is news about the lines of the saved trips, without any words
+// (server/post.js). What the page wrote down for it, src/ui/push.js, stands in a store that no new version deletes.
+const NOTES = `klang-valley-3d-news ${scope}`;
+const read = async (name) => {
+  const found = await (await caches.open(NOTES)).match(full(name));
+  return found ? found.json() : null;
+};
+
+async function news() {
+  const me = await read('me'), shown = (await read('shown')) || [];
+  let list = [];
+  try {
+    const answer = await Promise.race([fetch(`${me.server}/news`, { cache: 'no-store' }), new Promise((_, no) => setTimeout(no, 10000, new Error('too late')))]);
+    list = (await answer.json()).news.filter((n) => me.lines.includes(n.line));
+  } catch (err) {
+    console.warn('news', err);
+  }
+  const base = { icon: full('icon-192.png'), lang: 'en' };
+  // Every call has to show something: browsers take the permission away from pages that stay silent.
+  if (!list.length) return self.registration.showNotification('News about your train lines', { ...base, tag: 'news', body: 'Tap to read the notices about real trains.' });
+  const fresh = list.filter((n) => !shown.includes(n.key));
+  for (const n of (fresh.length ? fresh : list.slice(0, 1))) {
+    const names = (n.stations || []).map((code) => me.names[code] || code).join(' to ');
+    const who = n.kind === 'report' ? 'Reported by travellers, not confirmed.' : n.soon ? `Official. From ${n.at}.` : 'Official.';
+    await self.registration.showNotification(`${me.names[n.line] || n.line}: ${me.what[n.what] || 'Notice'}`,
+      { ...base, tag: n.key, body: [who, names && `${names}.`, n.text].filter(Boolean).join(' ') });
+  }
+  return (await caches.open(NOTES)).put(full('shown'), new Response(JSON.stringify(list.map((n) => n.key))));
+}
+
+async function comeBack() {
+  const open = (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).find((c) => PAGES.includes(c.url.replace(/[?#].*$/, '')));
+  return open ? open.focus() : self.clients.openWindow(PAGES[0]);
+}
+
+self.addEventListener('push', (event) => event.waitUntil(news()));
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  event.waitUntil(comeBack());
+});
