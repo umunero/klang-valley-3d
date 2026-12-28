@@ -32,6 +32,7 @@ const ROOM = 3.9; // height of an underground platform hall
 const SIGN = 2.3; // the sign over the stairs from the street hangs so high
 const CROWN = 6; // metres from a raised station to the closest tree: the widest crowns reach 5.5 m
 const AHEAD = 16; // so far in front of the stairs to the street no tree stands in the way, or hides them from the street
+const ON = 1.7; // metres from the middle of a footbridge that belong to it
 const BEFORE = 7; // the same at the stations that were built after photos: their trees stay as they were approved
 
 const C = {
@@ -554,7 +555,7 @@ export class Stations {
   // come. who: somebody at u, v on that platform, for the way back. Underground stations have none, their stairs lead there
   // by themselves.
   way(s, exit, platform, who = null) {
-    return [...this.approach(s, exit), ...this.fromDoor(s, s.exits[exit], platform, who)];
+    return [...this.approach(s, exit), ...this.fromDoor(s, this.doorway(s, exit), platform, who)];
   }
 
   // The part of that way that begins at a door of the hall.
@@ -570,7 +571,7 @@ export class Stations {
 
   // The way in for somebody who needs a ticket: before the gates they come to a machine first. That point is marked.
   wayIn(s, exit, platform) {
-    const { st, L } = s, way = this.way(s, exit, platform), { stand } = doorOf(s, s.exits[exit]);
+    const { st, L } = s, way = this.way(s, exit, platform), { stand } = doorOf(s, this.doorway(s, exit));
     if (stand) way[this.approach(s, exit).length] = { ...spot(st, ...stand, st.y + L.hall.y, 0.3), tickets: true };
     return way;
   }
@@ -595,8 +596,34 @@ export class Stations {
     return way.map(([u, v, near]) => spot(st, u, v, st.y + L.hall.y, near));
   }
 
+  // The footbridge that an exit is, see shared/footways.js: those come after the exits with stairs. Else undefined.
+  footway({ st, exits }, exit) {
+    return st.footways[exit - exits.length];
+  }
+
+  // The door of the hall that an exit leads to.
+  doorway(s, exit) {
+    const bridge = this.footway(s, exit);
+    return bridge ? [...s.st.doors, ...s.exits].find((d) => d.u === bridge.u && d.side === bridge.side) : s.exits[exit];
+  }
+
+  // The number of the exit of a station on whose footbridge somebody stands, or -1. only: this one or none.
+  onFootway({ st, exits }, x, y, z, only) {
+    for (let i = 0; i < st.footways.length; i++) {
+      if (only !== undefined && only !== i + exits.length) continue;
+      const { way } = st.footways[i];
+      for (let k = 1; k < way.length; k++) {
+        const a = way[k - 1], b = way[k], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp(((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz), 0, 1);
+        if (Math.hypot(a[0] + dx * t - x, a[1] + dz * t - z) < ON && Math.abs(this.world.terrain.at(x, z) + a[2] + (b[2] - a[2]) * t - y) < 1) return i + exits.length;
+      }
+    }
+    return -1;
+  }
+
   // The part of that way before the ticket hall: up the stairs from the street and along the bridge and the gallery.
   approach(s, exit) {
+    const bridge = this.footway(s, exit);
+    if (bridge) return bridge.way.map(([x, z, up], i, { length }) => ({ x, y: this.world.terrain.at(x, z) + up, z, near: 0.8, low: i === length - 1 })).reverse();
     const { st, L } = s, e = s.exits[exit], y = st.y + L.hall.y, { foot, top, corner, start, gallery, step: [a, c] } = e.shape, point = (u, v) => spot(st, u, v, y);
     // On the half of the stairs with the steps: before the first one, not beside it, and at the top.
     const street = spot(st, foot[0] + a * 1.5 - c * STEPS, foot[1] + c * 1.5 + a * STEPS, 0, 0.7);
@@ -607,6 +634,10 @@ export class Stations {
 
   // The way out for somebody at u, v in the ticket hall or on its stairs.
   out(s, exit, who) {
+    if (this.footway(s, exit)) {
+      const { u, side } = this.doorway(s, exit);
+      return [...this.around(s, who, [u, side > 0 ? s.L.v1 : s.L.v0]), ...this.approach(s, exit).reverse()];
+    }
     const { shape: { start, gallery } } = s.exits[exit], y = s.st.y + s.L.hall.y, door = gallery ? [gallery.u0, gallery.v] : start;
     const rest = this.approach(s, exit).reverse();
     return [...this.around(s, who, door), ...(gallery ? [spot(s.st, ...door, y)] : []), ...rest];

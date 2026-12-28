@@ -315,7 +315,7 @@ export class World {
     this.asked = null;
     if (tiles.length > most) return Promise.resolve(null);
     return new Promise((done) => {
-      const way = { from: { x: from.x, z: from.z, lift: (from.y ?? 0) - this.terrain.at(from.x, from.z) }, to: to.map(({ x, z }) => ({ x, z })), box: { x0, x1, z0, z1 }, walls: this.solids.inStreet(x0, z0, x1, z1) };
+      const way = { from: { x: from.x, z: from.z, lift: (from.y ?? 0) - this.terrain.at(from.x, from.z) }, to: to.map(({ x, z, more }) => ({ x, z, more })), box: { x0, x1, z0, z1 }, walls: this.solids.inStreet(x0, z0, x1, z1) };
       this.asked = { done, job: { way, tiles } };
       this.ask();
     });

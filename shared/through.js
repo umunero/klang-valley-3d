@@ -28,11 +28,12 @@ export function through(tile, ways) {
     const l = Math.hypot(x1 - x0, z1 - z0), tx = (x1 - x0) / l, tz = (z1 - z0) / l, x = x0 - tile.ox, z = z0 - tile.oz;
     const along = x * tx + z * tz, across = z * tx - x * tz;
     tile.buildings = tile.buildings.flatMap((b) => {
-      const part = (...cuts) => b.rings.map((r) => cuts.reduce((ring, cut) => clip(ring, ...cut), r)).filter((r) => r.length >= 6 && area(r) > LEAST);
+      const cut = (...cuts) => b.rings.map((r) => cuts.reduce((ring, c) => clip(ring, ...c), r)), part = (...cuts) => cut(...cuts).filter((r) => r.length >= 6 && area(r) > LEAST);
       const left = [-tz, tx, across - half], right = [tz, -tx, -across - half], beside = [[-tz, tx, across + half], [tz, -tx, half - across]];
       const before = [tx, tz, along], behind = [-tx, -tz, -along - l], between = [[-tx, -tz, -along], [tx, tz, along + l]];
       const inner = part(...beside, ...between);
-      if (!inner.length) return [b];
+      // Also a sliver that an earlier way has left is cut: it would stand across this one like a wall.
+      if (!cut(...beside, ...between).some((r) => r.length >= 6 && area(r) > 1e-4)) return [b];
       const whole = b.whole ?? b.rings[0], piece = (rings, more = {}) => (rings.length ? [{ ...b, ...more, whole, rings: rings.map((r) => Float32Array.from(r)) }] : []);
       return [...piece(part(left)), ...piece(part(right)), ...piece(part(...beside, before)), ...piece(part(...beside, behind)),
         ...(low > (b.from ?? -Infinity) ? piece(inner, { to: Math.min(low, b.to ?? Infinity) }) : []), ...(high < (b.to ?? Infinity) ? piece(inner, { from: Math.max(high, b.from ?? -Infinity) }) : [])];

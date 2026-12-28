@@ -41,7 +41,7 @@ export default {
   colors: { PY20: { wall: 0x5d9d50, seat: 0xcaa56b } }, // in a file for several stations: this one's walls behind the platform, floor, ceiling, benches
   escalator: 0x1c9aa0,               // colour of the sides of the escalators
   // Raised stations: more doors in the ticket hall, for bridges.
-  doors: [{ u: -18.4, side: 1, board: 'mall' }], // those to footbridges of the map stand in DOORWAYS in shared/links.js
+  doors: [{ u: -18.4, side: 1, board: 'mall' }], // those to footbridges of the map stand in DOORWAYS in shared/links.js, the ways over them in shared/footways.js
   // Raised stations and those on the ground: the building, as people see it from the street.
   shell: { high: 3.4, *roof(t) {}, *deck(t) {}, *legs(t) {}, *ways(t) {} },
   // Where people walk on to another station: how that way looks.

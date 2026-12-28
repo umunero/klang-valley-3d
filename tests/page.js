@@ -13,6 +13,7 @@ export class Node {
   append(...kids) { this.kids.push(...kids); }
   replaceChildren(...kids) { this.kids = kids; }
   querySelector() { return new Node(); }
+  contains(node) { return node === this || this.kids.some((k) => k instanceof Node && k.contains(node)); }
   setAttribute() {}
   addEventListener(type, run) { (this.listeners ??= []).push([type, run]); }
   // As with the keyboard, see tap() in dom.js.
