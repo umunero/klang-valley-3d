@@ -173,7 +173,7 @@ From these places the photos were taken. The same view in our city shows best wh
 
 ## What is still different
 
-- Cars, scooters and people: the owner wants none, to save work for the processor.
+- Cars, scooters and people: the owner wants none here, to save work for the processor. There are cars only on the 22 roads of the jams.
 - The other side of the street: the square, the car park and the houses south of it are still those of the city. In P1 one sees a big tree and Wisma Tun Sambanthan there.
 - The five houses behind house 10, along the lane: P6 shows a green one with blue shutters and a yellow one at the far end. Their heights are not known; they keep those of the map and the made-up shops of the city.
 - The lane itself: in P6 there are a gutter with grates along house 10 and cars on both sides.
