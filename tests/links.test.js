@@ -74,5 +74,5 @@ test('no footbridge ends in the air beside six stations: it comes down, or it re
     }
     assert.equal(halls, joined, code);
   }
-  assert.equal(LANDINGS.length, 6);
+  assert.equal(LANDINGS.length, 37);
 });

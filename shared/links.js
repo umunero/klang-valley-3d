@@ -45,7 +45,7 @@ const HOLES = [[6614.6, 14482.9, 6626.4, 14509.7]];
 // Longer footbridges that were cut there, 28 December 2026. In reality they lead into the ticket hall. In the game people come and go by the stairs of the station,
 // so what crosses a street comes down beside those, what stops just in front of the hall reaches its wall, and a stump that leads nowhere is gone.
 // at: the loose end. off: so many points of the way go, all of them without a number. steps: from what is left (`from`, if that is not `at`) down to the street, there. to: on to
-// that place, [x, z, metres over the ground], without a third number as high as before.
+// that place, [x, z, metres over the ground], without a third number as high as before. With both the steps begin there.
 const ENDS = [
   // Bangsar: the bridge along the east side, cut in two by the stairs of exit A, and the stump over the street in the west
   { at: [-3610.9, 3381.6], off: 2, from: [-3621.3, 3395.2], steps: [-3614.2, 3385.9] }, { at: [-3606.3, 3375.6], off: 2, from: [-3597, 3363.5], steps: [-3604.1, 3372.8] }, { at: [-3647.2, 3378.6] },
@@ -61,15 +61,108 @@ const ENDS = [
   // Kampung Batu: steps and ramps that the stairs of exit A cut. The ramp now ends where the steps begin.
   { at: [-4053.2, -5272.5] }, { at: [-4055.5, -5275.1], off: 2, from: [-4063.1, -5283.8], steps: [-4056.2, -5276] }, { at: [-4046.1, -5280.1], off: 4 }, { at: [-4047.5, -5273.3] },
   { at: [-4050.8, -5274], off: 8, to: [-4063.1, -5283.8] },
+  // All other stations but those that the owner has approved. A bridge as high as the platforms reaches their edge.
+  // Sentul Timur
+  { at: [-1808.7, -3075.7], off: 1 }, { at: [-1799.1, -3080.2], off: 0, to: [-1800.9, -3079.9, 5.9] },
+  // Chan Sow Lin
+  { at: [425.5, 3397.4] }, { at: [424.7, 3402.1], off: 1, from: [418.6, 3412.5], steps: [421.9, 3403.4] },
+  { at: [467.5, 3269.8], off: 2, from: [472.7, 3249.7], steps: [475.3, 3259] },
+  // Ampang
+  { at: [5409.7, 747.7], off: 0, steps: [5408.1, 757.1] },
+  // Sentul
+  { at: [-1770.2, -2271.4], off: 0, to: [-1775.7, -2269.5, 6.3] },
+  // PWTC
+  { at: [-2039.7, -948.7], off: 0, to: [-2052.1, -948.4] }, { at: [-2000.7, -982.1], off: 2, from: [-2012.4, -980.8], steps: [-2003, -978.6] },
+  { at: [-1992, -983.1], off: 2, from: [-1986.5, -986], steps: [-1986.9, -976.3] },
+  // Bandaraya
+  { at: [-1891.7, 230.2], off: 0, to: [-1893.4, 229.8, 11] }, { at: [-1891, 194.8], off: 0, to: [-1888.2, 197.7, 10.7] },
+  // Taman Suntex
+  { at: [5745.4, 9530.8], off: 0, steps: [5736.7, 9535.1] },
+  // Bandar Tun Hussein Onn
+  { at: [7062.9, 12083.3], off: 0, steps: [7071.1, 12088.4] },
+  // Kampung Baru
+  { at: [-425.3, -391.2] }, { at: [-421.6, -393.8], off: 1 },
+  // Kerinchi
+  { at: [-4890.8, 4664], off: 0, steps: [-4881.5, 4666.6] },
+  // Lembah Subang
+  { at: [-13388, 5053], off: 0, to: [-13389.1, 5054.6, 11.4] }, { at: [-13401.9, 5072.6] }, { at: [-13403.4, 5074.8] }, { at: [-13407.8, 5081] },
+  { at: [-13415.9, 5075.6] },
+  // Glenmarie
+  { at: [-13472.6, 6840.5] }, { at: [-13461.8, 6868.7] }, { at: [-13484.1, 6835.2], off: 0, to: [-13484.7, 6839.3] },
+  { at: [-13484.7, 6839.3], off: 0, to: [-13482.5, 6838.4, 6.5] },
+  // Subang Jaya
+  { at: [-13798.5, 8074.8] }, { at: [-13833.5, 8072.6] }, { at: [-13805.4, 8086.1], off: 0, to: [-13805.2, 8084, 6.2] },
+  { at: [-13790.8, 8084.9], off: 0, to: [-13792.9, 8083.7, 6.1] },
+  // Wawasan
+  { at: [-13714.4, 13562.5], off: 2 },
+  // Jelatek
+  { at: [2651.4, -1011.1], off: 0, steps: [2646.7, -1002.6] }, { at: [2651.4, -1075], off: 0, steps: [2649.5, -1065.5] },
+  // Damai
+  { at: [1426.1, -745.6] }, { at: [1433.8, -743.9], off: 1 },
+  // Putrajaya & Cyberjaya
+  { at: [-4534, 25047.4], off: 0, to: [-4512.8, 25051.4] }, { at: [-4482.9, 25057.1], off: 2 },
+  // Salak Tinggi
+  { at: [223.6, 36726.7] }, { at: [216.1, 36727.1] }, { at: [211.4, 36727.4] }, { at: [191.2, 36728.6] }, { at: [180.9, 36729.2] },
+  // Tun Sambanthan
+  { at: [-2173.5, 2924.7], off: 2 },
+  // Maharajalela
+  { at: [-1387.4, 2105.4], off: 0, to: [-1385.7, 2103.4, 6.4] }, { at: [-1393, 2074.4] }, { at: [-1393.8, 2071.1] }, { at: [-1396.5, 2071.3] },
+  { at: [-1403.6, 2067.9] }, { at: [-1403.8, 2065.7] },
+  // Bukit Nanas
+  { at: [-717.7, 181.3] }, { at: [-749.9, 193.6] },
+  // Sungai Buloh
+  { at: [-14527.8, -5284.9], off: 0, steps: [-14537.1, -5287.6] },
+  // Sri Damansara Timur
+  { at: [-9220.9, -5623.8], off: 0, to: [-9223.2, -5621.1] }, { at: [-9211.8, -5545.1], off: 0, steps: [-9203.7, -5539.8] },
+  { at: [-9220.3, -5621], off: 1, from: [-9223.2, -5621.1], steps: [-9227.4, -5629.8] },
+  // Jinjang
+  { at: [-6223.9, -5707], off: 0, steps: [-6214.3, -5707.7] },
+  // Sungai Besi
+  { at: [-344.5, 10461.1], off: 0, steps: [-343.3, 10451.5] },
+  // Serdang Raya Utara
+  { at: [-749, 12798.7], off: 1 },
+  // 16 Sierra
+  { at: [-6293.8, 21260.9], off: 0, to: [-6292.3, 21260.9], steps: [-6283.3, 21264.4] },
+  // UiTM Shah Alam
+  { at: [-23420.9, 10524.6], off: 0, steps: [-23428, 10531.1] },
+  // Bandar Baru Klang
+  { at: [-27335.5, 10518.5], off: 1, from: [-27335.3, 10527.8], steps: [-27328.5, 10520.9] },
+  // Seri Andalas
+  { at: [-30126, 15713.1], off: 0, to: [-30120.2, 15714.7], steps: [-30117.7, 15724] },
+  // Klang Jaya
+  { at: [-29968.5, 16887.4], off: 0, steps: [-29969.2, 16877.8] }, { at: [-29915.8, 16876.4], off: 0, steps: [-29915.6, 16866.7] },
+  // Bandar Bukit Tinggi
+  { at: [-29505.3, 18231], off: 0, steps: [-29514.2, 18234.7] }, { at: [-29522.1, 18251], off: 0, steps: [-29525.8, 18242.1] },
+  // Johan Setia
+  { at: [-28050.2, 20076.9] }, { at: [-28054.4, 20072] },
+  // BU11
+  { at: [-11855.5, 2707.9], off: 0, steps: [-11847.9, 2701.9] }, { at: [-11801.2, 2736], off: 0, steps: [-11792.4, 2731.9] },
+  // Damansara Idaman
+  { at: [-13054, 3877.6] }, { at: [-13056.4, 3886.6] }, { at: [-13058.6, 3894.9] }, { at: [-13059.4, 3897.6] }, { at: [-13061.5, 3905.4] },
+  { at: [-13062.2, 3908.2], off: 0, steps: [-13044.8, 3903.6] },
+  // Subang
+  { at: [-13389, 5756.9], off: 0, steps: [-13389.7, 5747.3] },
+  // Glenmarie 2
+  { at: [-13667, 6944.5], off: 0, steps: [-13660.4, 6937.5] },
+  // Kinrara BK5
+  { at: [-7522.1, 11890.5], off: 0, to: [-7521.6, 11891.9], steps: [-7511.9, 11890.9] },
+  // IOI Puchong Jaya
+  { at: [-10036, 12111.1], off: 0, to: [-10037.6, 12110.2, 10.9] }, { at: [-10055.7, 12100.8] },
+  { at: [-10058.2, 12099.4], off: 0, steps: [-10047.5, 12104.9] },
+  // Taman Perindustrian Puchong
+  { at: [-10895.4, 14989.3], off: 0, steps: [-10904.8, 14986.9] },
 ];
 // In front of those steps no tree stands: strips [x, z, to x, to z, wide], from half way down to 8 m beyond their foot.
-export const LANDINGS = ENDS.flatMap(({ at: [x, z], steps, from = [x, z] }) => {
+export const LANDINGS = ENDS.flatMap(({ at: [x, z], steps, to, from = to ?? [x, z] }) => {
   if (!steps) return [];
   const [fx, fz] = steps, l = Math.hypot(fx - from[0], fz - from[1]), q = 8 / l;
   return [[(from[0] + fx) / 2, (from[1] + fz) / 2, fx + (fx - from[0]) * q, fz + (fz - from[1]) * q, 5]];
 });
 // Columns that held what is gone.
-const BARE = [[-4056.5, -5276.3], [-4082.3, -5306.7], [-4069.9, -5295.9]];
+const BARE = [
+  [-4056.5, -5276.3], [-4082.3, -5306.7], [-4069.9, -5295.9], // Kampung Batu
+  [-13424.1, 5070.6], [471.5, 3254.3], [-2006.6, -981.4], [-4498.6, 25054.1], [-2188.8, 2920], [-732.2, 188],
+];
 
 const lengthOf = (p) => {
   let sum = 0;
@@ -108,8 +201,8 @@ function mendEnds(tile) {
       if (first) points.reverse();
       return Object.assign(way, { n: points.length, pts: Float32Array.from(points.flatMap(([x, z]) => [x, z])), lift: Float32Array.from(points, (p) => p[2]) });
     };
-    if (steps) tile.roads.push(put({ ...e, cls: ROAD.steps, a: -1, b: -1, ta: 0, tb: 0 }, [end, [steps[0] - ox, steps[1] - oz, 0]]));
     if (to) line.push([to[0] - ox, to[1] - oz, to[2] ?? end[2]]);
+    if (steps) tile.roads.push(put({ ...e, cls: ROAD.steps, a: -1, b: -1, ta: 0, tb: 0 }, [line.at(-1), [steps[0] - ox, steps[1] - oz, 0]]));
     put(e, line);
     Object.assign(e, first ? { a: -1, ta: 0 } : { b: -1, tb: 0 });
   }
