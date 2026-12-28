@@ -56,14 +56,20 @@ const pill = (g, x, y, w, h, color, text, size) => {
   g.textAlign = 'left';
 };
 
+// A smaller second line on the name boards of a station, by its code: the sponsor of the LRT station of KL Sentral. The place is still
+// called KL Sentral, everywhere (the owner, 27 December 2026).
+export const SPONSORS = { KJ15: 'sponsored by redONE' };
+
 // One picture per station, cut into named pieces: [x0, y0, x1, y1] from 0 to 1.
 export const PART = {
   name: [0, 0, 1, 0.2], dir0: [0, 0.2, 1, 0.4], dir1: [0, 0.4, 1, 0.6], front: [0, 0.6, 1, 0.8],
   exit0: [0, 0.8, 0.25, 1], exit1: [0.25, 0.8, 0.5, 1], exit2: [0.5, 0.8, 0.75, 1], exit3: [0.75, 0.8, 1, 1],
 };
 
-// back, ink, soft: the colours of the boards, their words and the small words, see src/stations/README.md.
-export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b9c0c8' } = {}) {
+// back, ink, soft: the colours of the boards, their words and the small words; exit: those of the exit boards, see
+// src/stations/README.md. words: what the file writes on the boards that say where the trains go, by the end of the line that the train
+// goes to: { Kajang: { to: 'Kajang', small: 'via Bukit Bintang' } }. The number of the platform stays that of the guide.
+export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b9c0c8', words = {}, exit: { back: exitBack = '#f2c417', ink: exitInk = '#15181d' } = {} } = {}) {
   const W = 1024, H = 640, R = 128;
   const c = document.createElement('canvas');
   c.width = W;
@@ -86,8 +92,13 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
     x += 166;
   }
   g.fillStyle = ink;
-  fit(g, st.name, W - x - 30, 76);
-  g.fillText(st.name, x + 6, 60);
+  const sponsor = codes.map(([, code]) => SPONSORS[code]).find(Boolean);
+  fit(g, st.name, W - x - 30, sponsor ? 62 : 76);
+  g.fillText(st.name, x + 6, sponsor ? 46 : 60);
+  if (sponsor) {
+    fit(g, sponsor, W - x - 30, 30, 500);
+    g.fillText(sponsor, x + 8, 96);
+  }
 
   // Which train stops at this side
   for (const d of [0, 1]) {
@@ -107,10 +118,11 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
     g.textAlign = 'left';
     g.fillStyle = soft;
     g.font = `400 26px ${FONT}`;
-    g.fillText('Trains to  ·  Tren ke', 156, y + 32);
+    const said = ends.map((end) => words[end]).find(Boolean) ?? {}, to = said.to ?? ends.join('  /  ');
+    g.fillText(said.small ?? 'Trains to  ·  Tren ke', 156, y + 32);
     g.fillStyle = ink;
-    fit(g, ends.join('  /  '), W - 190, 58);
-    g.fillText(ends.join('  /  '), 154, y + 82);
+    fit(g, to, W - 190, 58);
+    g.fillText(to, 154, y + 82);
   }
 
   // Above the street, with the numbers of all lines that stop here at its end
@@ -134,21 +146,25 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
     end -= 20;
   }
   g.fillStyle = inkOn(color);
-  fit(g, st.name, end - kw - 50, 66);
-  g.fillText(st.name, kw + 30, R * 3 + 66);
+  fit(g, st.name, end - kw - 50, sponsor ? 58 : 66);
+  g.fillText(st.name, kw + 30, R * 3 + (sponsor ? 49 : 66));
+  if (sponsor) {
+    fit(g, sponsor, end - kw - 50, 30, 500);
+    g.fillText(sponsor, kw + 32, R * 3 + 103);
+  }
 
   st.exits.slice(0, 4).forEach((e, i) => {
     const ex = i * 256, y = R * 4;
-    g.fillStyle = '#f2c417';
+    g.fillStyle = exitBack;
     g.fillRect(ex, y, 256, R);
-    g.fillStyle = '#15181d';
+    g.fillStyle = exitInk;
     g.fillRect(ex + 18, y + 18, 92, 92);
-    g.fillStyle = '#f2c417';
+    g.fillStyle = exitBack;
     g.textAlign = 'center';
     g.font = `800 74px ${FONT}`;
     g.fillText(e.name, ex + 64, y + 68);
     g.textAlign = 'left';
-    g.fillStyle = '#15181d';
+    g.fillStyle = exitInk;
     g.font = `700 40px ${FONT}`;
     g.fillText('Exit', ex + 126, y + 44);
     g.font = `400 32px ${FONT}`;

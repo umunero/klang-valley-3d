@@ -27,9 +27,8 @@ No file in `src/transit/`, `src/world/` or `src/core/` was changed.
 3. **Covered bridges are built again in each file.** `bukitbintang/bridges.js` and `abdullahhukum.js` both have a bridge made of straight pieces with
    panels, glass, posts, a ceiling and a roof. A helper in `parts.js` (a profile in, the pieces out, with the end wall and a board) would save the
    next one (Bandar Utama has the same) a day. B3 did not move code out of the files of others.
-4. **The ticket hall is always the one of the game** (42 m long). Real halls of raised stations are longer, and different: Abdullah Hukum has one
-   of 95 m with the guide strips and kiosks. A hall of its own would need `hall` with `rooms` for raised stations too (now only for stations
-   below ground).
+4. **Done with issue 36:** the hall is 95 m long, with guide strips, columns and kiosks (`halls` in `SITES`, see
+   [src/stations/README.md](../../src/stations/README.md)). Still open: photos of the real hall, to put the things where they are.
 5. **Done with issue 35, see [doors.md](doors.md).** Before: **the guide only led to exits.** "To: KL Eco City" or "To: Mid Valley" is not a place in the planner. The bridge is walkable, but
    nothing says that the walk to Mid Valley goes through the east door. That is job 7 in `docs/NEXT.md`.
 

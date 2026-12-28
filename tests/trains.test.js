@@ -4,7 +4,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import { test } from 'node:test';
 import zlib from 'node:zlib';
-import { buildCar, familyOf, layoutOf, LOOKS, numberDecals, outline, seatsOf } from '../src/transit/cars.js';
+import { buildCar, familyOf, SECOND, layoutOf, LOOKS, numberDecals, outline, seatsOf } from '../src/transit/cars.js';
 import { Build } from '../src/world/build.js';
 import { DETAIL, nose, outlineOf, rimOf, skinOf } from '../src/transit/noses.js';
 import { DOORWAYS, Network } from '../src/transit/network.js';
@@ -16,6 +16,9 @@ for (const line of network.lines) line.family = familyOf(line.id);
 // One line for every kind, as trainShapes() makes them.
 const kinds = new Map();
 for (const line of network.lines) if (!kinds.has(line.family)) kinds.set(line.family, line);
+// And the newer kind of the lines that have two: every car of it is checked like any other.
+const every = new Map(kinds);
+for (const [family, line] of kinds) if (SECOND[family]) every.set(SECOND[family], { id: line.id, family: SECOND[family], cars: line.cars, carLen: line.carLen, width: line.width });
 
 const LIMITS = [10000, 1600, 250]; // triangles of one car: near, from some metres away, from far away
 const triangles = (r) => (r.solid.idx.length + (r.glass ? r.glass.idx.length : 0)) / 3;
@@ -58,7 +61,7 @@ test('the noses keep their length, so doors and seats stay where they were', () 
 });
 
 test('every kind is built at three distances inside the limits, without broken numbers', (t) => {
-  for (const [family, line] of kinds) {
+  for (const [family, line] of every) {
     for (const end of [true, false]) {
       const counts = [0, 1, 2].map((level) => {
         const r = make(line, end, level), n = triangles(r), verts = r.solid.pos.length / 3;
@@ -75,7 +78,7 @@ test('every kind is built at three distances inside the limits, without broken n
 });
 
 test('an end car stays inside its outline, and the nose does not make the train longer', () => {
-  for (const [family, line] of kinds) {
+  for (const [family, line] of every) {
     const r = make(line, true, 0), p = r.solid.pos, look = LOOKS[family];
     let [maxX, maxZ, maxY, minY] = [-Infinity, 0, -Infinity, Infinity];
     for (let i = 0; i < p.length; i += 3) { maxX = Math.max(maxX, p[i]); maxY = Math.max(maxY, p[i + 1]); minY = Math.min(minY, p[i + 1]); maxZ = Math.max(maxZ, Math.abs(p[i + 2])); }
@@ -87,7 +90,7 @@ test('an end car stays inside its outline, and the nose does not make the train 
 });
 
 test('a nose with a lamp has lamps that shine white in front and red behind (the flag of the lamp is set), at every distance', () => {
-  for (const [family, line] of kinds) {
+  for (const [family, line] of every) {
     for (const level of [0, 1, 2]) {
       const r = make(line, true, level);
       assert.ok(r.solid.more, `${family}: the pieces that move or shine are marked`);
@@ -162,7 +165,7 @@ function holesOf(family, line, detail) {
 }
 
 test('a nose has no holes: every place inside the outline is covered by the skin or by a painted area', () => {
-  for (const [family, line] of kinds) {
+  for (const [family, line] of every) {
     for (const detail of ['near', 'plain', 'far']) {
       const holes = holesOf(family, line, detail);
       assert.equal(holes.length, 0, `${family} (${detail}) has ${holes.length} cells with a hole, for example at z ${holes[0]?.[0]}, y ${holes[0]?.[1]}`);
@@ -269,7 +272,7 @@ test('the blue line of Ampang starts low behind the nose of an end car and climb
 });
 
 test('in the first and the last car neither the person nor the camera gets past the wall behind the nose, and the last door can still be used', () => {
-  for (const [family, line] of kinds) {
+  for (const [family, line] of every) {
     const look = LOOKS[family], half = line.carLen / 2, wall = half - look.nose + 0.02, doors = layoutOf(line, true).doors;
     const last = line.cars - 1;
     const far = Ride.prototype.ends.call({ line, look, car: last })[1], start = Ride.prototype.ends.call({ line, look, car: 0 })[0];

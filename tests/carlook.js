@@ -18,6 +18,7 @@ function surface({ info, paint }, i) {
   const what = SURFACE[info[i * 4]] ?? 'other';
   if (what === 'paint' && info[i * 4 + 3] > 0) return 'body';
   if (what === 'dark') return ((paint[i * 4] << 16) | (paint[i * 4 + 1] << 8) | paint[i * 4 + 2]) === WINDOW ? 'window' : 'black';
+  if (what === 'metal' && paint[i * 4] > paint[i * 4 + 1] * 3) return 'reflector'; // red, but without a light of its own
   return what;
 }
 
@@ -53,18 +54,33 @@ const unit = (v) => Array.from(v, (x) => x / Math.hypot(...v)); // the direction
 
 const EDGE = 1e-7; // the edge of a triangle belongs to it
 const GRID = [0.0613, 0.0457]; // metres between the rays that look for gaps
+// The first corner and two sides of each triangle as one list of numbers, made when the first ray is sent: there are millions of them. After
+// that nobody may change a triangle.
+const numbers = new WeakMap();
+function numbersOf(triangles) {
+  let list = numbers.get(triangles);
+  if (list?.length === triangles.length * 9) return list;
+  numbers.set(triangles, (list = new Float64Array(triangles.length * 9)));
+  for (let i = 0; i < triangles.length; i++) {
+    const { a, u, w } = triangles[i];
+    for (let k = 0; k < 3; k++) [list[i * 9 + k], list[i * 9 + k + 3], list[i * 9 + k + 6]] = [a[k], u[k], w[k]];
+  }
+  return list;
+}
 // The first triangle on the way from a place in a direction. outside: does it look at whoever comes this way? u: its first number for the paint there.
 export function first({ triangles }, from, way, all = () => true) {
+  const list = numbersOf(triangles), [x, y, z] = from, [dx, dy, dz] = way;
   let best = null, near = Infinity, share = null;
-  for (const t of triangles) {
-    const p = cross(way, t.w), det = dot(t.u, p);
+  for (let i = 0; i < list.length; i += 9) {
+    const ux = list[i + 3], uy = list[i + 4], uz = list[i + 5], wx = list[i + 6], wy = list[i + 7], wz = list[i + 8];
+    const px = dy * wz - dz * wy, py = dz * wx - dx * wz, pz = dx * wy - dy * wx, det = ux * px + uy * py + uz * pz;
     if (Math.abs(det) < 1e-12) continue;
-    const s = [from[0] - t.a[0], from[1] - t.a[1], from[2] - t.a[2]], a = dot(s, p) / det;
+    const sx = x - list[i], sy = y - list[i + 1], sz = z - list[i + 2], a = (sx * px + sy * py + sz * pz) / det;
     if (a < -EDGE || a > 1 + EDGE) continue;
-    const q = cross(s, t.u), b = dot(way, q) / det;
+    const qx = sy * uz - sz * uy, qy = sz * ux - sx * uz, qz = sx * uy - sy * ux, b = (dx * qx + dy * qy + dz * qz) / det;
     if (b < -EDGE || a + b > 1 + EDGE) continue;
-    const d = dot(t.w, q) / det;
-    if (d > 1e-6 && d < near && all(t)) [near, best, share] = [d, t, [1 - a - b, a, b]];
+    const d = (wx * qx + wy * qy + wz * qz) / det;
+    if (d > 1e-6 && d < near && all(triangles[i / 9])) [near, best, share] = [d, triangles[i / 9], [1 - a - b, a, b]];
   }
   return best && { what: best.what, piece: best, outside: dot(best.n, way) < 0, away: near, share, u: between(best, share, ({ uv }) => uv[0]) };
 }

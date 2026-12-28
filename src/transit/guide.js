@@ -45,6 +45,8 @@ export class Guide {
     this.whole = whole;
     this.route = this.upTo(route);
     this.cool = 0;
+    // The places it leads to set out now.
+    this.game.stations?.late?.want(new Set(this.route.legs.flatMap((g) => [g.station, g.from?.station, g.to?.station, ...(g.stations ?? [])])));
     this.go(0);
     this.update(0);
   }

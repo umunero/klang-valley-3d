@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { tune } from '../world/shade.js';
 import { fixed } from '../world/shortway.js';
 import { LOOKS, buildShape } from './avatar-dress.js';
+import { BATIK_H, batikPixels } from './batik.js';
 import { FINE, PLAIN, SLOT } from './avatar-shape.js';
 import { BUILT, COUNT, Rig } from './rig.js';
 
@@ -31,6 +32,8 @@ vec3 skinnedDir(vec3 n) {
 const PAINT = /* glsl */ `
 uniform vec3 uColor[12];
 uniform float uInside;
+uniform sampler2D uBatik;
+#define BATIK_H ${BATIK_H.toFixed(3)}
 varying vec3 vPaint, vBody; flat varying float vSlot;
 // Eyes, brows, lips and a little colour in the cheeks: the face of a man of about fifty-five.
 vec3 faceOf(vec3 c, vec3 b) {
@@ -49,10 +52,19 @@ vec3 faceOf(vec3 c, vec3 b) {
   float arch = side - 0.036;
   float brow = smoothstep(th, th * 0.45, abs(b.y - 1.6675 + arch * arch * mix(4.0, 11.0, step(0.0, arch)))) * smoothstep(0.01, 0.018, side) * smoothstep(0.054, 0.046, side);
   c = mix(c, vec3(0.2, 0.2, 0.21), brow * 0.85);
-  // The lips are only a little darker than the skin, and the colour goes a little past the edge of the lips, so that there is no pale outline
-  float mouth = length(vec2(b.z / 0.031, (b.y - 1.5655 - sm) / 0.0125));
-  c = mix(c, c * vec3(0.94, 0.8, 0.78), smoothstep(1.25, 0.8, mouth));
-  c *= 1.0 - 0.4 * smoothstep(0.0016, 0.0004, abs(b.y - 1.5655 - sm)) * smoothstep(0.026, 0.02, side);
+  // Lips: a little darker and redder than the skin, the upper one in the shade, the lower one with a light on it, a dark line between them
+  // and a soft shadow under the lower one
+  float wide = clamp(1.0 - b.z * b.z / 0.00082, 0.0, 1.0), seam = 1.5655 + sm, soft = fwidth(b.y) + 0.0005;
+  float bow = 1.0 - 0.16 * smoothstep(0.0075, 0.0, side);
+  float upper = seam + 0.0105 * pow(wide, 0.8) * bow, lower = seam - 0.0135 * pow(wide, 0.65);
+  float inUpper = smoothstep(upper + soft, upper - soft, b.y) * step(seam, b.y) * step(0.001, wide) * step(0.05, b.x);
+  float inLower = smoothstep(lower - soft, lower + soft, b.y) * step(b.y, seam) * step(0.001, wide) * step(0.05, b.x);
+  c = mix(c, c * vec3(0.84, 0.69, 0.69), inUpper);
+  c = mix(c, c * vec3(0.98, 0.81, 0.81), inLower);
+  c *= 1.0 + 0.2 * inLower * smoothstep(1.0, 0.2, length(vec2(b.z / 0.016, (b.y - seam + 0.0062) / 0.0042)));
+  c *= 1.0 + 0.1 * smoothstep(0.0016, 0.0004, abs(b.y - upper - 0.001)) * wide * step(0.05, b.x);
+  c *= 1.0 - 0.6 * smoothstep(0.0009 + soft, 0.0002, abs(b.y - seam)) * smoothstep(0.028, 0.022, side);
+  c *= 1.0 - 0.28 * smoothstep(1.0, 0.2, length(vec2(b.z / 0.02, (b.y - lower + 0.0045) / 0.0045)));
   c *= 1.0 - 0.5 * smoothstep(0.012, 0.004, length(vec2(side - 0.0075, b.y - 1.5925))) * step(0.09, b.x);
   {
     // lines on the forehead, from the nose to the mouth, bags under the eyes, a grey moustache and a little stubble
@@ -64,7 +76,8 @@ vec3 faceOf(vec3 c, vec3 b) {
     c *= 1.0 - 0.14 * smoothstep(0.0035, 0.0, abs(b.y - 1.6165) - 0.0015) * smoothstep(0.01, 0.018, side) * smoothstep(0.05, 0.04, side);
     // (the moustache is a little shape of hair, in avatar-dress.js: here it is only painted, and this is all there is on the weak level)
     float mu = side / 0.037, mid = 1.5835 - 0.01 * pow(mu, 1.6), tall = 0.0046 * (1.0 - 0.5 * mu * mu) + 0.0006;
-    c = mix(c, vec3(0.5, 0.5, 0.5) * c.g * 2.2, 0.6 * smoothstep(tall, tall * 0.55, abs(b.y - mid)) * smoothstep(1.0, 0.85, mu));
+    float strand = texture2D(uNoise, vec2((side + (b.y - mid) * 0.9) * 9.0, (side * 0.4 - b.y) * 1.1)).g;
+    c = mix(c, vec3(0.5, 0.5, 0.5) * c.g * 2.2 * (0.6 + 0.8 * strand), 0.85 * smoothstep(1.25, 0.6, abs(b.y - mid) / tall + (strand - 0.5) * 0.9) * smoothstep(1.0, 0.85, mu));
     c *= 1.0 - 0.18 * smoothstep(1.575, 1.55, b.y) * step(b.y, 1.575) * smoothstep(0.55, 0.9, texture2D(uNoise, b.zy * 60.0).g) * step(1.508, b.y);
   }
   return c;
@@ -72,51 +85,42 @@ vec3 faceOf(vec3 c, vec3 b) {
 
 vec3 outfit(vec3 c, int slot, vec3 b, float side, float fine, vec4 n, vec4 m, float frame) {
   if (slot == 2) {
-    // Batik: big flowers with five petals, pointed leaves and a few dots, in gold, olive and cream on dark brown. The print goes round the shirt
-    // in whole cells and is the same on both sides of the middle (as on a real shirt), so that there is no seam; a sleeve and the collar have
-    // their own cells round them, as big as those of the body. Every cell has a little size of its own.
-    float turn = frame < 0.5 ? atan(b.z, b.x - 0.01) : frame < 1.5 ? atan(b.z - sign(b.z) * (0.163 + 0.024 * (1.395 - clamp(b.y, 1.1, 1.395))), b.x) : atan(b.z, b.x + 0.012);
-    float cells = frame < 0.5 ? 8.0 : frame < 1.5 ? 4.0 : 3.0;
-    vec2 q = vec2(abs(turn) * cells / 6.2831853, b.y * 7.5);
-    float aa = clamp(max(fwidth(q.x), fwidth(q.y)) * 1.3, 0.05, 0.5);
-    q.x += 0.5 * mod(floor(q.y), 2.0);
-    vec2 id = floor(q), f = fract(q) - 0.5, e = abs(f);
-    float h1 = fract(sin(dot(id, vec2(127.1, 311.7))) * 43758.5453), h2 = fract(sin(dot(id, vec2(269.5, 183.3))) * 43758.5453);
-    float r = length(f), size = 0.9 + 0.2 * h1;
-    float petal = (0.25 + 0.1 * sin(5.0 * atan(f.y, f.x))) * size;
-    float flower = 1.0 - smoothstep(petal, petal + aa, r);
-    float disc = 1.0 - smoothstep(0.105 * size, 0.105 * size + aa, r), heart = 1.0 - smoothstep(0.058 * size, 0.058 * size + aa, r);
-    // a leaf along each diagonal: pointed at both ends, with a rib
-    vec2 w = vec2(e.x + e.y, e.x - e.y) * 0.7071;
-    float t = (w.x - 0.47) / (0.17 * (0.85 + 0.3 * h2));
-    float width = 0.066 * pow(max(0.0, 1.0 - t * t), 0.75);
-    float leaf = (1.0 - smoothstep(width, width + aa * 0.5, abs(w.y))) * step(abs(t), 1.0) * (1.0 - flower);
-    float rib = leaf * (1.0 - smoothstep(0.004, 0.01 + aa * 0.3, abs(w.y))) * step(abs(t), 0.85);
-    float bud = 1.0 - smoothstep(0.06, 0.06 + aa, length(e - 0.5));
-    float dots = 1.0 - smoothstep(0.02, 0.02 + aa, length(vec2(e.x - 0.5, e.y)));
+    // Batik: flowers, stems, leaves and dots in gold, olive and cream on dark brown, from a picture that wraps round (batik.js). Once round
+    // the body it does not come twice; a sleeve and the collar have their own piece of the cloth, with the join where it is not seen (inside
+    // the arm, and in the opening of the collar).
+    float round, share;
+    vec2 from = vec2(0.0);
+    if (frame < 0.5) { round = atan(b.z, b.x - 0.01); share = 1.0; }
+    else if (frame < 1.5) { round = atan(b.x, sign(b.z) * (abs(b.z) - 0.163 - 0.024 * (1.395 - clamp(b.y, 1.1, 1.395)))); share = 0.375; from = vec2(b.z < 0.0 ? 0.21 : 0.67, 0.13); }
+    else { round = atan(b.z, -(b.x + 0.012)); share = 0.44; from = vec2(0.42, 0.55); }
+    float u = round / 6.2831853 * share, v = (b.y - 0.76) / BATIK_H;
+    vec2 dx = vec2(dFdx(u), dFdx(v)), dy = vec2(dFdy(u), dFdy(v));
+    // (where the angle jumps from the end of the turn to its start, the picture is not to be made small)
+    dx.x -= share * floor(dx.x / share + 0.5);
+    dy.x -= share * floor(dy.x / share + 0.5);
+    vec4 w = textureGrad(uBatik, vec2(u, v) + from, dx, dy);
     vec3 gold = lin(uColor[10]) * (0.8 + 0.3 * m.r), cream = lin(uColor[6]) * (0.78 + 0.2 * m.r);
     c *= 0.75 + 0.5 * n.g;
-    vec3 ground = c;
-    vec3 olive = gold * vec3(0.44, 0.6, 0.34);
-    c = mix(c, cream * 0.75, dots * 0.8);
-    c = mix(c, olive, leaf * 0.94);
-    c = mix(c, olive * 0.7, rib * 0.6);
-    c = mix(c, olive, bud * 0.94);
-    c = mix(c, gold * (1.0 - 0.28 * smoothstep(petal - 0.035, petal, r)), flower * 0.96);
-    c = mix(c, mix(gold, cream, 0.6), disc * 0.95);
-    c = mix(c, ground * 0.6, heart);
+    c = c * max(0.0, 1.0 - w.r - w.g - w.b - w.a * 0.45) + gold * w.r + gold * vec3(0.44, 0.6, 0.34) * w.g + cream * w.b;
     if (frame < 0.5) {
       float pocket = once(b.y, 1.17, 1.25, fwidth(b.y)) * once(b.z, -0.125, -0.045, fwidth(b.z)) * step(0.09, b.x);
       float edge = max(once(abs(b.y - 1.17), 0.0, 0.003, fwidth(b.y)) * once(b.z, -0.125, -0.045, fwidth(b.z)), max(once(abs(b.z + 0.125), 0.0, 0.003, fwidth(b.z)), once(abs(b.z + 0.045), 0.0, 0.003, fwidth(b.z))) * once(b.y, 1.17, 1.25, fwidth(b.y))) * step(0.09, b.x);
       c *= 1.0 - 0.3 * edge;
       // the placket down the front, with its two lines of stitches, and the buttons on it
-      float placket = (1.0 - smoothstep(0.0008, 0.002, abs(side - 0.0195))) * step(0.09, b.x) * step(0.78, b.y) * step(b.y, 1.43);
+      float placket = (1.0 - smoothstep(0.0008, 0.002, abs(side - 0.0195))) * step(0.09, b.x) * step(0.78, b.y) * step(b.y, 1.412);
       c *= 1.0 - 0.28 * placket;
-      float knob = length(vec2(b.z, (fract(b.y / 0.09) - 0.5) * 0.09)) * step(0.1, b.x) * step(0.8, b.y) * step(b.y, 1.42);
+      float knob = length(vec2(b.z, (fract(b.y / 0.09) - 0.5) * 0.09)) * step(0.1, b.x) * step(0.8, b.y) * step(b.y, 1.38);
       c = mix(c, vec3(0.8, 0.78, 0.7) * (0.8 + 0.2 * smoothstep(0.0, 0.003, knob)), smoothstep(0.0046, 0.0034, knob) * step(0.0001, knob) * fine);
       // the seam across the back (the yoke) and the seams down the sides
       c *= 1.0 - 0.22 * (1.0 - smoothstep(0.0012, 0.0028, abs(b.y - 1.345))) * step(b.x, -0.02) * smoothstep(0.02, 0.05, side);
       c *= 1.0 - 0.16 * (1.0 - smoothstep(0.0012, 0.003, abs(b.x - 0.01))) * step(0.1, side) * step(b.y, 1.3);
+      // The neck of the shirt is open: skin in a V, the two edges folded back a little
+      float vee = 0.04 * clamp((b.y - 1.392) / 0.085, 0.0, 1.2) - side, soft = fwidth(b.z) + 0.0004;
+      float front = step(0.04, b.x) * step(1.392, b.y);
+      c *= 1.0 + 0.3 * front * smoothstep(-0.016, -0.013, vee) * (1.0 - step(0.0, vee));
+      c *= 1.0 - 0.45 * front * (1.0 - smoothstep(0.001, 0.0025, abs(vee + 0.015)));
+      vec3 skin = lin(uColor[0]) * (0.93 + 0.1 * n.g) * (0.72 + 0.28 * smoothstep(0.0, 0.009, vee));
+      c = mix(c, skin, front * smoothstep(-soft, soft, vee));
     } else if (frame < 1.5) {
       // the stitches of the turned edge of a sleeve
       c *= 1.0 - 0.3 * (1.0 - smoothstep(0.0008, 0.002, abs(b.y - 1.1915)));
@@ -157,11 +161,28 @@ vec3 dressed(vec3 c) {
     return c;
   }
   if (slot == 1) {
+    // (the moustache is hair too, the only hair on the lower half of the face)
+    if (b.y < 1.6 && b.x > 0.05) {
+      float mu = side / 0.04, mid = 1.5835 - 0.01 * pow(mu, 1.6), tall = 0.0052 * (1.0 - 0.55 * mu * mu) + 0.0008;
+      // single hairs, combed down and out from the middle
+      vec2 q = vec2((side + (b.y - mid) * 0.9) * 9.0, (side * 0.4 - b.y) * 1.1);
+      float hair = texture2D(uNoise, q).g, clump = texture2D(uNoise, q * vec2(0.45, 1.7) + 0.31).r;
+      c *= 0.5 + 0.75 * hair + 0.35 * clump;
+      c *= 1.0 - 0.3 * smoothstep(0.0016, 0.0, side) * step(b.y, mid + 0.001);
+      // the edge is ragged: the skin shows between the ends
+      float out_ = abs(b.y - mid) / tall + (hair - 0.5) * 1.1 + (b.y < mid ? 0.1 : -0.1) + smoothstep(0.75, 1.05, mu) * 0.5;
+      return mix(c, lin(uColor[0]) * 0.94, smoothstep(0.72, 1.05, out_));
+    }
     c *= 0.7 + 0.6 * texture2D(uNoise, vec2(b.z * 5.0 + b.x * 3.0, b.y * 0.8)).r;
-    // short hair fades into the skin at its lower edge (the edge itself is in avatar-dress.js: hairline(1.69, 1.655, 1.58))
-    float round = abs(atan(b.z, b.x));
+    // short hair ends in single ends of different length on the skin (the edge itself is in avatar-dress.js: hairline(1.69, 1.655, 1.58))
+    float round = abs(atan(b.z, b.x)), turn = atan(b.z, b.x);
     float edge = round < 0.5 ? 1.69 : round < 1.5 ? mix(1.69, 1.655, smoothstep(0.0, 1.0, round - 0.5)) : mix(1.655, 1.58, smoothstep(0.0, 1.0, (round - 1.5) / 1.64));
-    c = mix(lin(uColor[0]) * 0.78, c, max(smoothstep(0.0, 0.024, b.y - edge), step(0.05, b.x) * step(b.y, 1.6))); // (not the moustache, which is hair too)
+    // (the ends lean to the side the hair is brushed to)
+    float x = turn + (b.y - edge) * 9.0;
+    float lock = texture2D(uNoise, vec2(x * 0.27, 0.37 + b.y * 0.5)).g, thin = texture2D(uNoise, vec2(x * 0.85 + 0.2, 0.71 + b.y * 0.8)).g;
+    float above = b.y - edge - (lock - 0.5) * 0.016 - (thin - 0.5) * 0.009;
+    c *= 0.82 + 0.36 * thin;
+    c = mix(lin(uColor[0]) * (0.94 + 0.08 * n.g), c, smoothstep(-0.003, 0.012, above));
     // an older man has thin hair on the crown: the scalp shows through
     return mix(c, lin(uColor[0]) * 0.85, smoothstep(1.73, 1.765, b.y) * (0.12 + 0.35 * n.r));
   }
@@ -170,9 +191,27 @@ vec3 dressed(vec3 c) {
 }
 `;
 
+// The print of the shirt, made once for each size and then kept
+const prints = new Map();
+export function batik(plain) {
+  let t = prints.get(plain);
+  if (!t) {
+    const w = plain ? 256 : 512, h = plain ? 192 : 384;
+    t = new THREE.DataTexture(batikPixels(w, h), w, h);
+    t.wrapS = t.wrapT = THREE.RepeatWrapping;
+    t.magFilter = THREE.LinearFilter;
+    t.minFilter = THREE.LinearMipmapLinearFilter;
+    t.generateMipmaps = true;
+    t.anisotropy = 4;
+    t.needsUpdate = true;
+    prints.set(plain, t);
+  }
+  return t;
+}
+
 // Two materials for one person: the body, and the shadow it casts. Every avatar has its own bones, so it needs its own pair.
 // light: the light inside trains and stations, shared with the people in the crowd (see peopleMaterials).
-export function avatarMaterials(light, look, bones) {
+export function avatarMaterials(light, look, bones, plain = false) {
   const colors = new Float32Array(36);
   Object.entries(SLOT).forEach(([name, i]) => {
     const hex = look.colors[name] ?? 0x808080;
@@ -190,7 +229,7 @@ export function avatarMaterials(light, look, bones) {
       vec3 wn = transpose(mat3(viewMatrix)) * normal;
       totalEmissiveRadiance += diffuseColor.rgb * (vec3(1.0, 0.68, 0.36) * lampAt(cameraPosition + vFar) * (0.65 + 0.35 * wn.y) + vec3(0.62, 0.63, 0.64) * uInside * (0.72 + 0.42 * wn.y));
     }`,
-    uniforms: { uInside: light, uBone: bones, uColor: { value: colors } },
+    uniforms: { uInside: light, uBone: bones, uColor: { value: colors }, uBatik: { value: batik(plain) } },
   });
   const shadow = tune(new THREE.MeshDepthMaterial(), 'avatar-shadow', { vertexTop: SKIN_CODE, vertex: 'transformed = skinned(position);', uniforms: { uBone: bones } });
   return { body, shadow };
@@ -202,7 +241,7 @@ export class Avatar {
     this.look = look;
     this.rig = new Rig(look.fig?.arm ?? 1, size);
     this.bones = { value: this.rig.matrices };
-    const { body, shadow } = avatarMaterials(light, look, this.bones);
+    const { body, shadow } = avatarMaterials(light, look, this.bones, plain);
     const shape = buildShape(look, plain ? PLAIN : FINE);
     this.triangles = shape.triangles;
     const g = fixed(new THREE.BufferGeometry()); // the shader moves it, the shape stays the same

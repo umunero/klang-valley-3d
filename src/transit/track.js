@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { clamp, sum } from '../core/math.js';
 import { resting } from '../core/settle.js';
-import { stationLayout } from '../../shared/station.js';
+import { stationLayout, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
 import { surround } from '../world/built.js';
 import { CAST } from '../world/citylight.js';
@@ -21,8 +21,9 @@ const PIECE = 36; // points per piece
 const C = {
   deck: [150, 148, 142, KIND.concrete], side: [188, 186, 179, KIND.concrete], under: [152, 151, 146, KIND.concrete], rail: [104, 88, 76, 0], shiny: [190, 190, 190, KIND.steel],
   tube: [104, 106, 108, KIND.concrete], dark: [58, 60, 63, 0], wall: [172, 169, 160, KIND.concrete], steel: [120, 126, 130, 0], plate: [168, 172, 174, KIND.steel], stones: [140, 130, 120, KIND.ballast],
-  red: [196, 38, 32, 0], white: [236, 234, 228, 0],
+  red: [196, 38, 32, 0], white: [236, 234, 228, 0], lid: [157, 154, 146, KIND.concrete],
 };
+const LID = -1.6, UNDER = -2.0; // the top of the slab under the beams of a monorail station, as the ring round its hall has it, and its bottom
 
 // Flat pieces with four corners. Their numbers go into lists that can be drawn as they are, because turning long lists
 // into such ones at the end held up a picture on weak phones.
@@ -164,6 +165,17 @@ export class Tracks {
         const m = (i + to) >> 1;
         this.pieces.push({ t, from: i, to, x: t.x[m], z: t.z[m], r: (t.s[to] - t.s[i]) / 2, deep: t.kind.subarray(i, to + 1).includes(2) });
       }
+    }
+    // The monorail has one beam for each track and nothing between them, so from above one would look through the track into the
+    // ticket hall of a raised station. The piece of track nearest to it brings a lid.
+    for (const st of network.stations) {
+      if (!('MR' in st.codes) || st.kind !== 'high') continue;
+      let best = null, near = Infinity;
+      for (const p of this.pieces) {
+        const d = p.t.l === this.beam ? Math.hypot(p.x - st.x, p.z - st.z) : Infinity;
+        if (d < near) [best, near] = [p, d];
+      }
+      if (best) (best.covers ??= []).push(st);
     }
     // Trees keep away from the tracks.
     for (const t of this.tracks) {
@@ -327,6 +339,7 @@ export class Tracks {
       }
     }
     for (const i of [0, t.x.length - 1]) if ((i === from || i === to) && this.isEnd(t, i)) this.ending(open, deep, t, i, land, walls);
+    for (const st of p.covers ?? []) this.lid(open, st);
     if (walls.length) p.walls = this.world.solids.add(p.x, p.z, p.r + 10, walls);
     for (const [shape, group, material] of [[open, this.open, this.material], [deep, this.deep, this.inside]]) {
       const mesh = shape.mesh(material);
@@ -356,6 +369,24 @@ export class Tracks {
       else strip(v, -0.76, v, -0.62, C.plate);
       if (s > 0) strip(w, -0.62, v, -0.62, C.steel);
       else strip(v, -0.62, -w, -0.62, C.steel);
+    }
+  }
+
+  // A slab of concrete under the beams of a station, from the edge of one platform to the edge of the other (at an end station to
+  // the far edge of the hall), as long as the hall, in pieces of 6 m so that it follows a curving track.
+  lid(g, st) {
+    const L = stationLayout(st), H = L.hall.u, n = Math.ceil((2 * H) / 6), [p, q] = L.platforms;
+    const edge = (u) => [p.b(u), q ? q.a(u) : L.v1];
+    const at = (u, v, y) => { const [x, z] = toWorld(st, u, v); return [x, st.y + y, z]; };
+    g.s0 = 0;
+    g.s1 = 1;
+    for (let i = 0; i < n; i++) {
+      const u0 = -H + (2 * H * i) / n, u1 = -H + (2 * H * (i + 1)) / n, [a0, c0] = edge(u0), [a1, c1] = edge(u1);
+      g.quad(at(u0, a0, LID), at(u0, c0, LID), at(u1, c1, LID), at(u1, a1, LID), C.lid);
+    }
+    for (const e of [-H, H]) {
+      const [a, c] = edge(e), pts = [at(e, a, UNDER), at(e, c, UNDER), at(e, c, LID), at(e, a, LID)];
+      g.quad(...(e < 0 ? pts : pts.reverse()), C.lid);
     }
   }
 

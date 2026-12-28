@@ -46,12 +46,11 @@ and `src/life/avatar.js` (`outfit()`, the batik).
   (`folds`, `dent` with negative numbers). 32 sides on strong devices, 18 on the weak level.
 - **Collar.** A band round the neck and a part that folds over it, a little wider at the bottom, open in a V in front (`collar()`).
 - **Sleeves.** Short, 13 mm wider at the end than the arm, with a turned hem (a short band, a little thicker). The cuff stitches are painted.
-- **The print.** Flowers with five petals (one petal up), a pale ring and a dark heart, in gold; pointed olive leaves with a rib; buds at the
-  corners; small cream dots. Dark brown ground. Every cell has a size of its own (a hash of the cell). It goes round the body in **whole cells**
-  (8 round the body, 4 round a sleeve, 3 round the collar) and is mirrored at the front and at the back, so there is no seam anywhere.
+- **The print.** Flowers of several sizes with five, six or eight petals, on winding stems with leaves, buds of three and fine cream dots, on
+  dark brown. Drawn into a picture by `src/life/batik.js`, see [From near](#from-near-issue-42-27-december-2026).
   The slots are all used, so the part that a vertex belongs to is added to the slot number: `SLEEVE` (+12) and `COLLAR` (+24) in
   `avatar-shape.js`. The shader takes the colour with `mod 12` and the part with `floor(slot / 12)`.
-- **Painted:** the placket with two lines of stitches and the buttons (not on the weak level, they are `fine`), a pocket, the seam of the yoke
+- **Painted:** the open neck, the placket with two lines of stitches and the buttons (on strong devices they are shapes, too), a pocket, the seam of the yoke
   across the back, the side seams, the stitches of the sleeve hem and of the collar.
 
 ## The person
@@ -59,11 +58,11 @@ and `src/life/avatar.js` (`outfit()`, the batik).
 - **Face** (`head()` in `avatar-shape.js`, `faceOf()` in `avatar.js`): a gentle smile (the corners of the mouth are 3 mm higher, in the lips and
   in the painted mouth line: `face.smile`, `sm`), an upper lip with a bow (nine places along each lip), a light in the eyes, thin brows, lines on the
   forehead and from the nose to the mouth, bags under the eyes, a little stubble.
-- **Moustache:** grey, 3 to 6 mm out from the face, thick in the middle and low at the corners (`moustache()`, about 110 triangles). On the weak
-  level it is only painted.
+- **Moustache:** grey, two halves, 3 to 6 mm out from the face, low at the corners (`moustache()`, about 170 triangles). The hairs and the
+  ragged edge are painted. On the weak level all of it is painted.
 - **Glasses:** rounded rectangles with a frame of 2 mm (`glasses()`). Not on the weak level (the eyes and brows are painted there).
-- **Hair:** grey, more on top, brushed forward and to one side (`sweep` in `dome()`); thin on the crown (a little scalp shows); it fades into
-  the skin at its lower edge (in the shader, so there is no hard line like a cap).
+- **Hair:** grey, more on top, brushed forward and to one side (`sweep` in `dome()`); thin on the crown (a little scalp shows); at its lower edge it
+  ends in single ends on the skin (in the shader, so there is no hard line like a cap).
 - **Watch:** a dark strap and a round silver case on the back of the left wrist (`watch()`; not on the weak level).
 - **Shoes:** brown, with a pale thick sole and laces (the laces are not on the weak level).
 
@@ -122,6 +121,7 @@ seats and the doors, and he reaches no strap.
 | `src/life/avatar-shape.js` | `Mesh.tube()`: the tool that makes every part (rings, sides, which bones a corner follows). Head, face, hands, feet |
 | `src/life/avatar-dress.js` | Clothes, shoes, hair, glasses, watch, the phone, and the traveller (`LOOKS.traveller`) |
 | `src/life/avatar.js` | `Avatar`: the mesh, the materials (`avatarMaterials`), the painted details (`faceOf()`, `outfit()`), the shadow, `draw()` |
+| `src/life/batik.js` | The picture of the print |
 | `src/life/people.js` | The materials of the crowd are made only when a crowd asks (lazy), so nobody pays for them with `people: 0` |
 | `src/life/player.js` | Class `Player` uses `Avatar` with `LOOKS.traveller` |
 | `dev/avatar.html`, `dev/avatar.js` | A viewer: `http://localhost:5173/dev/avatar.html` (`?plain` for the weak level). Poses, views, a sheet or a grid of pictures |
@@ -134,14 +134,14 @@ No model file: the body is made in code when the game starts (0.5 to 1.5 ms on t
 
 | | Limit | Now |
 | --- | --- | --- |
-| Triangles, strong devices | 6,000 | 5,788 |
-| Triangles, `low` and `lowest` (`plain`) | 3,000 | 2,363 |
+| Triangles, strong devices | 6,000 | 5,944 |
+| Triangles, `low` and `lowest` (`plain`) | 3,000 | 2,359 |
 | Drawings | 1 | 1 (and one for the shadow, as before) |
 | Height, radius | 1.78 m, 0.32 m | 1.77 m highest point, 0.25 m widest (a test checks it). In the game he is smaller, see [above](#how-tall-he-looks) |
 | Uniforms for the bones | | 81 of the 128 vectors that WebGL 1 must give (a test checks `<= 96`) |
 | New lists or objects at every picture | none | none: the update uses numbers only (a test runs 4000 frames and checks for NaN) |
 
-The strong level has about 210 triangles left. A watch, laces, glasses and the moustache are only on the strong level.
+The strong level has about 50 triangles left. A watch, laces, glasses and the moustache are only on the strong level.
 
 ## What was checked
 
@@ -183,15 +183,24 @@ in 313, before in 457.
 - Photos: I looked at some pictures of batik shirts in the browser to see where the collar, the yoke, the slits and the buttons are. Nothing was
   copied, no logos, no real person, the print is my own.
 
+## From near (issue 42, 27 December 2026)
+
+- **The print** is a picture drawn in code, `src/life/batik.js` (512 × 384, on weak levels 256 × 192; about 60 and 30 ms in the cloud, once). One
+  picture goes once round the body, so nothing comes twice there. Sleeves and collar take a part of it; the join is inside the arm and in
+  the opening of the collar. It holds how much of each colour, not colours. The painted cells of before are gone, so from behind the flowers
+  are in other places; size and colours are about as before.
+- **The neck** is open: a V of skin with folded edges, painted (`avatar.js`). Six buttons are real on strong devices.
+- **The hair** ends in single ends of different length, painted. **The moustache** has two halves, painted hairs and a ragged edge.
+- **The lips** have painted shade and light, and the lower one stands out 4 mm.
+- **On real stairs** (KJ14, `node scripts/stair-look.mjs`) the thigh did not come through the shirt; trousers show below the hem and in the side
+  slit, as they should (one dot of a few pixels at one moment). The lower edge of the trousers' hips showed as a rim under the hem; it goes in now.
+- Triangles: 5,944 on strong devices (56 left), 2,359 on weak ones.
+- Pictures from near: `npm run dev:still`, then `node scripts/avatar-near.mjs <name>` (sheets in `check-results/avatar/`).
+
 ## What is not good yet
 
-- The print is a repeated pattern: from near, one sees that the cells are the same (the sizes differ a little). A real batik has no grid.
-- Seen from the front, the neck of the shirt is closed under the collar (no skin of the chest in the V). The buttons and the placket are
-  only painted. From behind, the view of the game, this does not show.
-- The hair has no single strands, the front edge is a clean line. The moustache is one shape.
-- Going up stairs with the leg high, a patch of the thigh could show at the hem of the shirt (seen with the old straight hem). With the new
-  hem I could not find it again, but I did not look on a real flight of stairs in the game.
-- Close to the face the lips are flat and the mouth is mostly paint. From the distance of the game camera they read as a mouth.
+- The open neck is flat paint: no edge of cloth stands off the chest. The band of the collar is dark under the chin.
+- The hair has no strands that stand off the head; seen close, the ragged ends look a little like saw teeth.
 - On a stair a foot goes a little into a step at some moments: he walks on a smooth slope, the steps are only drawn. It was so with every size.
 - When he walks, the foot on the ground slides forward: 1.2 m a second at 1.7 m a second. It was so before, a new height does not change it.
 - Standing in a train, the hand holds a place in the air in the middle of the car if the train code does not tell where the rail is (below).

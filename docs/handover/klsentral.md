@@ -12,7 +12,7 @@
 
 ## Still a guess (round one, from text pages only)
 Colours of the glass, murals, roof and plain bases; where the locomotive stands; the real name of the LRT station is
-"KL Sentral-redONE" (since 29 May 2023) but boards say "KL Sentral".
+"KL Sentral-redONE" (since 29 May 2023). The owner decided on 27 December 2026: the place stays "KL Sentral", the LRT name signs add "sponsored by redONE".
 
 ## Seen in round two (Claude in Chrome worked: Street View and YouTube, no sign-in, nothing downloaded)
 
@@ -62,7 +62,7 @@ x about -2740 to z 2475, then south-west to the hall of KL Sentral at about (-27
 3. KL Sentral LRT ticket hall: **only the shared code can do it**, see "Needed from the shared code" below.
 4. ~~Walk 1 and the walkway interior.~~ Built by session C: [walks.md](walks.md). Walk 2 (monorail): **watched, written down below, not built**.
 5. ~~Colours of NU Sentral podium, hall and the old arched building.~~ Done for the podium, the hall base and the arched building;
-   the towers (Menara Allianz Sentral, NU Tower 2) are still the map's plain blocks. Board "KL Sentral-redONE": the owner decides.
+   the towers (Menara Allianz Sentral, NU Tower 2) are still the map's plain blocks. Board "KL Sentral-redONE": decided, see above.
 6. Looking: day and night, "high" and "lowest", done for the hall of Muzium Negara and the colours; see `docs/places/klsentral.md`.
 
 ## Needed from job 7a's files
@@ -193,7 +193,6 @@ a long glass-sided bridge (3:10) to the monorail platform (3:29). About 280 m.
 
 ## Questions for the owner
 
-- "KL Sentral" or "KL Sentral-redONE" on the boards (the LRT station has had the second name since 29 May 2023)?
 - The museum interior (the stair is only for looking now): build it later, or not?
 - The locomotive: one engine at the east side. The real place has a row of them; more are cheap but their places are guesses.
 

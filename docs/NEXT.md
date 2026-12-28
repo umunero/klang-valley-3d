@@ -15,8 +15,9 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | 5 of 20 places are built, 15 are open |
 | [7b. Stations and streets like the real ones](#7b-one-station-after-the-other) | photos of the real places | medium | open, station by station |
-| [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 15 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47) |
-| [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built and in `main`, details: issues [41](https://github.com/umunero/klang-valley-3d/issues/41), [42](https://github.com/umunero/klang-valley-3d/issues/42), [46](https://github.com/umunero/klang-valley-3d/issues/46) |
+| [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
+| [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
+| [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
 
 ## Who does what
 
@@ -52,17 +53,20 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 >   `docs/places/bukitbintang-mrt.md`.
 > - Not checked yet: what the mirrors in the floor cost on a simple graphics chip in this version, real phones, Safari and Firefox.
 
-> **The job now: Maluri (KG22 and AG13).** The owner chose it on 27 December 2026: "Maluri next". The leader in the cloud does it, on the branch `main-q0kjph`.
+> **Maluri (KG22 and AG13) is done** and in `main` since 27 December 2026, 21:03 ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)). The owner had chosen it: "Maluri next".
 >
-> - The old branch `place-maluri` is joined with everything newer. Built anew after photos of the whole way: the covered way of glass between the two stations, the hall of glass at its beginning, and
->   the roof of the LRT station. What matches and what does not: [places/maluri.md](places/maluri.md), how it is built: [handover/maluri.md](handover/maluri.md).
+> - Built anew after photos of the whole way: the covered way of glass between the two stations, the hall of glass at its beginning, and the roof of the LRT station. What matches and what does not:
+>   [places/maluri.md](places/maluri.md), how it is built: [handover/maluri.md](handover/maluri.md).
 > - The ticket hall of the MRT is built anew, too, after the owner's yes to a simple plan ("Build plan 1"): a row of five gates beside one counter, a free aisle along a coloured wall to Pintu D with gates
 >   of its own, the corridor to Pintu A and AEON. What the real one looks like, and what differs: [places/maluri.md](places/maluri.md#the-real-ticket-hall-measured-on-27-december-2026).
-> - **Waits for the owner:** "Make pull request", the owner said on 27 December. It is [pull request 77](https://github.com/umunero/klang-valley-3d/pull/77), and the owner merges it.
 > - Look at it with `npm run look -- scripts/views/maluri.json` (the MRT station) and `scripts/views/maluri-lrt.json` (the way and the LRT station).
-> - **Which station comes after it, the owner says.** Until then Dang Wangi and Bandar Tasik Selatan rest, as they are pushed, and the lists "The Mac" and "The PC" below, too.
+> - **Which station comes next, the owner says.** Until then Dang Wangi and Bandar Tasik Selatan rest, as they are pushed.
 
-Kept by the leader, since 26 December a session in the cloud. As of 27 December 2026, 20:15.
+> **The open issues, all at once: done** and in `main` since 28 December 2026 ([pull request 86](https://github.com/umunero/klang-valley-3d/pull/86)). The owner said on 27 December: "fix all issue", and on 28 December: "merge pull request 86".
+> Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
+> can settle, stands [below](#fifteen-issues-27-december-2026).
+
+Kept by the leader, since 26 December a session in the cloud. As of 28 December 2026, 10:03.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -70,9 +74,11 @@ branches.
 stairs had hidden (56). Since 26 December the ticket machines before the gates (66), and since 27 December the guide (63), the look of the
 monorail stations (62), the old Ampang stations (59), the stairs without a black floor over them (60), water that stops the walker (67), an old Perodua Kancil (68, cars stay switched off),
 the MRT station Bukit Bintang (69), less work for the helpers at the water (70), an old Proton Saga (71), the whole name of the station on small phones (72), the short jumps (73),
-no posts of the usual roof over the stairs at three stations (74), and nobody walks through posts and handrails (76).
+no posts of the usual roof over the stairs at three stations (74), an old Proton Wira (75), nobody walks through posts and handrails (76), Maluri (77), more than one way on foot from a station (78),
+no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83). Since 28 December [fifteen issues](#fifteen-issues-27-december-2026) at once (86).
 
-**Finished, and waiting for the owner:** Maluri ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)), see above.
+**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)), and notices about real trains with the official
+time between trains ([pull request 84](https://github.com/umunero/klang-valley-3d/pull/84)). Joined with the fifteen issues in a test, all 2,104 tests pass.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -85,22 +91,59 @@ join them again, and do not use `everything` any more. Who is in the middle of a
 
 **Finished, so nobody builds it again.** The notes are in `docs/handover/` and `docs/places/`:
 
-- **Walks from train to train:** Masjid Jamek, Pasar Seni, Merdeka with Plaza Rakyat, Muzium Negara with KL Sentral.
+- **Walks from train to train:** Masjid Jamek, Pasar Seni, Merdeka with Plaza Rakyat, Muzium Negara with KL Sentral, Maluri.
 - **Places like the real ones:** Bukit Bintang, KLCC, KL Sentral, Muzium Negara, Pasar Seni, Merdeka, Plaza Rakyat, Abdullah Hukum, Bandar Utama,
-  Tun Razak Exchange, Cochrane, Masjid Jamek, Imbi with Berjaya Times Square, Hang Tuah with LaLaport. **Their insides were never compared with a film, step by step.** That is what went wrong
+  Tun Razak Exchange, Cochrane, Masjid Jamek, Imbi with Berjaya Times Square, Hang Tuah with LaLaport, Maluri. **Their insides were never compared with a film, step by step.** That is what went wrong
   at the MRT station Bukit Bintang.
 - **[Job 9](#9-avatar-trains-and-stations-that-do-not-look-common):** the traveller in a batik shirt, a train of its own for each line, a look for the stations of each line.
 - **Faults at all 175 stations:** stairs that ended on roads or in rivers, boards that hung in the air, walls that flickered.
 - **Weak phones:** a quicker way to draw, all trains in one go, none that are out of sight.
 - **Boards** over the platform doors and over the doors to the walks: one can read all of them.
 
+### Fifteen issues, 27 December 2026
+
+In `main` since 28 December 2026 ([pull request 86](https://github.com/umunero/klang-valley-3d/pull/86)). Photos of the real places could not be opened in the cloud, so sizes and colours that no page here gives are guesses. The pages say which.
+
+| Issue | Built | Open |
+| --- | --- | --- |
+| [27](https://github.com/umunero/klang-valley-3d/issues/27) The street before Lot 10 | Fewer triangles with the same look: "medium" 425,900 → 366,300, "lowest" 141,600 → 138,500 | The aim was 330,000 and is not reached. Small things in the street could lose their shadow in the sun (12,000 less): the owner decides. The 20 ms a picture have to be measured on the Surface |
+| [30](https://github.com/umunero/klang-valley-3d/issues/30) The file of the city | Each place is a file of its own now, and is loaded when somebody comes near. The file of the city: 1,857 → 613 kB, but most of that only moved, because three.js has a file of its own. [How it works](handover/city-file.md) | In the cloud the start is no faster. The 8.5 s have to be measured on the Surface |
+| [36](https://github.com/umunero/klang-valley-3d/issues/36) Halls of raised stations | A hall can have its own length, columns, guide strips and kiosks. [Abdullah Hukum](places/abdullahhukum.md) has one of 95 m | Photos of the real hall. Not built: a door in the end wall of a hall, two halls at one station |
+| [37](https://github.com/umunero/klang-valley-3d/issues/37) Small wishes | Nearly all, see [the list](handover/small-wishes.md) | Four questions stand there. Photos would answer them |
+| [38](https://github.com/umunero/klang-valley-3d/issues/38) Quicker tests | `npm test` takes 199 s in the cloud, before 347 to 378 s, and leaves out nothing | nothing |
+| [41](https://github.com/umunero/klang-valley-3d/issues/41) The second kind of train | Every second train of the Kelana Jaya Line and of KLIA Transit is the newer kind, see [trains](handover/trains.md) | Do the two faces look like the real ones? Is half and half right? |
+| [42](https://github.com/umunero/klang-valley-3d/issues/42) The avatar from near | A print without rows, an open neck with buttons, new hair, moustache and lips, see [avatar](handover/avatar.md#from-near-issue-42-27-december-2026) | A look of the owner |
+| [43](https://github.com/umunero/klang-valley-3d/issues/43) Bukit Bintang | Traffic lights that change, a fountain that moves, the glass house, the shutter and the hedges at Lot 10, coloured light on Starhill at night | [What has no known size](places/bukitbintang.md#sizes-that-are-not-known) is not built. A photo or a number helps |
+| [44](https://github.com/umunero/klang-valley-3d/issues/44) Berjaya Times Square and LaLaport | Footbridge, porch, big screen and hedge at [Berjaya Times Square](places/timessquare.md). The gate of the old prison, Plaza Tuah 1895 and the Grand Steps at [LaLaport](places/lalaport.md) | One can only look at the footbridge and the steps. Where do people get onto the real footbridge? |
+| [45](https://github.com/umunero/klang-valley-3d/issues/45) Masjid Jamek | [Six entrances](places/masjidjamek.md#the-six-entrances), each with its own look | A photo of each door with its letter. Are there escalators? |
+| [46](https://github.com/umunero/klang-valley-3d/issues/46) Miharja, Pandan Jaya, Sri Petaling | The long buildings on the street with their covered walks, and the open hall of Sri Petaling, see [Ampang and Sri Petaling](handover/lines-ampang-sri-petaling.md) | On which side and how long they are: photos |
+| [47](https://github.com/umunero/klang-valley-3d/issues/47) Safari and Firefox | Opened in Firefox 162 and in WebKitGTK, a relative of Safari, on a computer without a graphics chip: no error of the game, see [devices](devices.md#in-the-cloud-without-a-graphics-chip) | Firefox on the Mac and a real iPhone. In Firefox the floors of the stations do not mirror |
+| [48](https://github.com/umunero/klang-valley-3d/issues/48) One check for all stations | `npm run check:stations`, about a minute for 175 stations, see [how it works](../scripts/stations/README.md) | The faults that it found, see [below](#what-the-check-of-all-stations-found) |
+| [49](https://github.com/umunero/klang-valley-3d/issues/49) Names, shops and the clock | The [answers of the owner](handover/README.md#questions-for-the-owner): "sponsored by redONE" on the LRT signs of KL Sentral, two names for Merdeka 118, no made-up shops at towers | Real malls still have made-up shops at the street. Leave them? |
+| [53](https://github.com/umunero/klang-valley-3d/issues/53) A test that sometimes failed | It has a clock of its own now and does not depend on the computer | nothing |
+
+**Repaired on the way:** at 31 of the 62 entrances to stations below ground a strip of water lay in front of the stairs. All openings are cut out of the ground now, see `makeTile` in `src/world/make.js`.
+
+**Not possible in the cloud:** the long test on the PC ([28](https://github.com/umunero/klang-valley-3d/issues/28)), a measurement on a weak phone ([29](https://github.com/umunero/klang-valley-3d/issues/29)), and the
+owner's phones and tablets ([50](https://github.com/umunero/klang-valley-3d/issues/50)).
+
+#### What the check of all stations found
+
+`npm run check:stations` printed the same ones before the fifteen issues and after them. So they are older faults. Nobody has repaired them yet:
+
+- **One walks through the side of an escalator:** along whole escalators at Muzium Negara (KG15), Pasar Seni (KG16), Merdeka (KG17) and Maluri (KG22). Only through a small piece at the ends of the platform
+  escalators: KJ9 to KJ12, KG20, KG21, PY16 to PY24, KLIA Transit at KL Sentral (KT1). Two small places at the monorail station Bukit Bintang (MR6).
+- **Small faces that flicker,** each less than 0.7 m²: KL Sentral (KJ15), Masjid Jamek (AG7), Bandar Puteri (SP27), Maluri (KG22, two), Bukit Bintang (KG18A and MR6).
+- **To be looked at, perhaps no faults:** four signs with something in front of them at Maluri (KG22, one) and Bukit Bintang (KG18A, three). Parts of the station inside a building of the map: 17 at KL Sentral (KJ15),
+  one at Jalan Meru (SA19).
+
 ### The Mac: B
 
-**Rests until the owner says which station comes next.** Maluri is taken: the leader in the cloud does it.
+**Rests until the owner says which station comes next.**
 
 One place or issue is for one session only. **The next places.** The first three are the most useful, because there people change trains:
 
-1. **Maluri** (KG22 below ground, AG13 raised), 151 m apart: taken, see above.
+1. **Maluri** (KG22 below ground, AG13 raised), 151 m apart: done.
 2. **Dang Wangi with Bukit Nanas** (KJ12 below ground, MR8 raised), 337 m apart, and the way to KL Tower.
 3. **Titiwangsa** (PY17 below ground, AG3 with SP3 and MR11 raised), and **Hospital Kuala Lumpur** (PY18). Titiwangsa needs two walks from one station, to the LRT and to the
    monorail. The code for that is ready ([issue 52](https://github.com/umunero/klang-valley-3d/issues/52)), see "A second way from the same station" in `docs/handover/walks.md`.
@@ -111,14 +154,7 @@ For each one: the station, the street in front of it and what it leads to ([job 
 between the lines. How to make a walk stands in `docs/handover/walks.md`, under "Make a new place". So far it goes from a station below ground, with one platform in
 the middle, up to a raised one. These three are like that in the map data. The other kinds are with C.
 
-**The issues for other sessions of the Mac**, the first ones first:
-
-1. Small faults that one sees, at the old Ampang stations ([issue 39](https://github.com/umunero/klang-valley-3d/issues/39)) and the monorail ([issue 40](https://github.com/umunero/klang-valley-3d/issues/40)): done and in `main`.
-2. The street before Lot 10 is too heavy for weak devices ([issue 27](https://github.com/umunero/klang-valley-3d/issues/27)).
-3. Safari and Firefox ([issue 47](https://github.com/umunero/klang-valley-3d/issues/47)), then `npm run check:stations` ([issue 48](https://github.com/umunero/klang-valley-3d/issues/48)).
-4. The real entrances of Masjid Jamek ([issue 45](https://github.com/umunero/klang-valley-3d/issues/45)).
-5. When there is time: Bukit Bintang ([issue 43](https://github.com/umunero/klang-valley-3d/issues/43)), Berjaya Times Square and LaLaport ([issue 44](https://github.com/umunero/klang-valley-3d/issues/44)), the second kind of train ([issue 41](https://github.com/umunero/klang-valley-3d/issues/41)), Miharja and Pandan Jaya
-   ([issue 46](https://github.com/umunero/klang-valley-3d/issues/46)), the avatar from near ([issue 42](https://github.com/umunero/klang-valley-3d/issues/42)).
+**The issues for the Mac** are built, see [above](#fifteen-issues-27-december-2026). What only the Mac can do: Firefox there, and a real iPhone ([job 8](#8-the-new-start-in-safari-and-firefox), [issue 47](https://github.com/umunero/klang-valley-3d/issues/47)).
 
 ### The PC: C, in this order
 
@@ -132,9 +168,7 @@ the middle, up to a raised one. These three are like that in the map data. The o
 5. **The other kinds of walks** ([job 7a](#7a-change-trains-on-foot)): between two raised stations, between two below ground, and from platforms that lie one above the other.
    First where both stand side by side: Tun Razak Exchange (18 m), Putra Heights (21 m, there the stairs of both stations stand in each other today), Kwasa Damansara (25 m),
    Sungai Besi (42 m). Then Bukit Bintang to the monorail (75 m), many people change there.
-6. (The bridges and tunnels for the guide are done, see [doors of malls](handover/doors.md).) The small wishes of the places ([issue 37](https://github.com/umunero/klang-valley-3d/issues/37)), ticket halls of their own ([issue 36](https://github.com/umunero/klang-valley-3d/issues/36)), the size of the city file
-   ([issue 30](https://github.com/umunero/klang-valley-3d/issues/30)).
-7. Not urgent: quicker tests ([issue 38](https://github.com/umunero/klang-valley-3d/issues/38)), a test that sometimes fails on a busy computer ([issue 53](https://github.com/umunero/klang-valley-3d/issues/53)).
+6. The other issues for the PC are built, see [above](#fifteen-issues-27-december-2026).
 
 ### Blender
 
@@ -179,7 +213,7 @@ last one differs, and drawing is 15 to 19 % faster on "lowest". One can read the
 Looked at in the game before that: the avatar, all trains from outside and inside, platforms, halls, the walks by day, raised stations by night. **Not checked by anybody:** a real phone or
 tablet, Safari, Firefox, the long test, and whether the inside of a station is like the real one.
 
-**The owner decides**, and nobody has to wait for it: names, shops and the clock ([issue 49](https://github.com/umunero/klang-valley-3d/issues/49)) and the phones ([issue 50](https://github.com/umunero/klang-valley-3d/issues/50)). The game is online
+**The owner decides**, and nobody has to wait for it: the phones ([issue 50](https://github.com/umunero/klang-valley-3d/issues/50)), and what is open in the table of the [fifteen issues](#fifteen-issues-27-december-2026). The game is online
 since 27 December 2026 ([job 5](#5-put-it-online)).
 
 ## Start
@@ -405,10 +439,13 @@ platform, and can walk from the train to the mall or the school by the real way.
 
 On 24 December the start of the city was built anew: helpers in the background make shapes, and the programs for the
 graphics chip are made while the files are still on their way (`src/workshop/`, `src/world/programs.js`, `openCity` in
-`src/city.js`). It has been tried in Chrome and in Safari on an imitated iPhone. A real iPhone, Safari on a Mac and Firefox
-are still missing. The other people and all cars went away on the same day.
+`src/city.js`). It has been tried in Chrome, in Safari on a Mac and on an imitated iPhone. On 27 December 2026 a session in the cloud opened it with the new trains, the avatar and the quicker way to draw
+in Firefox 162 and in WebKitGTK, a relative of Safari: no error of the game. But that computer has no graphics chip. **A real iPhone and Firefox on a Mac or Windows are still missing.**
 
-Take `main` for it: the new trains, the avatar and the quicker way to draw have never been opened in Safari or Firefox.
+Without somebody at the computer, `scripts/other-browsers.mjs` does the steps below in Firefox, Chrome or WebKitGTK and takes the same pictures in each. How to start it stands at its top.
+
+Known: Firefox cannot make programs for the graphics chip in the background there. So the game leaves out the mirrors in the floors of stations (`programs.behind` in `src/city.js`). That is on purpose, or
+the picture would stand still.
 
 1. `npm run build`, `npm run preview`, then open the address in Safari and in Firefox, each time in a new private window.
 2. While the city is loading, type a trip into From and To. The page has to answer at once.
@@ -432,11 +469,64 @@ The owner on 25 December 2026: the avatar and the public transport look too comm
 - **The trains** (14): seven different ones, outside and inside, after photos. `docs/handover/trains.md`
 - **The stations of each line** (16 to 20): halls, gates, platforms and roofs. `docs/handover/lines.md` and the pages beside it.
 
-**What is left**, when there is time: the second kind of train on two lines ([issue 41](https://github.com/umunero/klang-valley-3d/issues/41)), the avatar from near ([issue 42](https://github.com/umunero/klang-valley-3d/issues/42)), the long street buildings of Miharja and Pandan
-Jaya ([issue 46](https://github.com/umunero/klang-valley-3d/issues/46)), and the wishes of these sessions for the shared code ([issue 37](https://github.com/umunero/klang-valley-3d/issues/37)).
+**What was left is built**, see [the fifteen issues](#fifteen-issues-27-december-2026): the second kind of train on two lines, the avatar from near, the long street buildings of Miharja and Pandan Jaya, and the
+wishes of these sessions for the shared code. Open: the look of the owner, and photos where the table says so.
 
 **Rules that stay:** photos are only looked at, none goes into the game. Names in plain letters, no logos. A car has at most 10,000 triangles close by, 1,600 from some metres away and
 250 from far away, the avatar 6,000 and 3,000 on weak devices.
+
+## 10. Buildings like the real ones
+
+The owner on 27 December 2026: many buildings are outdated or wrong. This is the plan. **The first part, better heights, is built ("Build better heights", the owner said on 27 December) and in `main` since
+28 December 2026, 00:24 ([pull request 83](https://github.com/umunero/klang-valley-3d/pull/83)). The rest is open, and the owner says what comes next.**
+
+**Why they are wrong.** The map is OpenStreetMap only. It has the height or the number of floors of about 6 % of the buildings. The rest is guessed from the kind, the size and the place, see
+`guessFloors()` in `scripts/lib/buildings.mjs`. The looks are general ones, except at the stations that were built after photos.
+
+**Two games that were looked at** (their code and credits, 27 December 2026): [Manhattan](https://bikenyc.netlify.app/) uses OpenStreetMap, Overture Maps and the open data of New York (floors, years, use).
+[Singapore](https://sg3d.chazrt.com/) starts from OpenStreetMap like this game. It looks right because many streets are made by hand after photos, the other shophouses have the colours of their
+district, and players can report a mistake with its place.
+
+1. **Better heights: built,** see [below](#the-new-heights-27-december-2026). Open: towers over 100 m without a recorded height need a published one.
+2. **A look for each district:** colours, shutters and shopfronts as in Bukit Bintang, Chow Kit, Bangsar and so on, in place of one look for all.
+3. **The streets in front of the stations by hand,** one after the other, see [7b](#7b-one-station-after-the-other).
+4. **A button "Report a mistake"** that says where one stands. Where the report goes, the owner decides: nothing private may become public.
+
+### The test of the heights, 27 December 2026
+
+**Overture Maps** (release 2026-12-16) does not help with heights. Of 1,453,450 buildings in the Klang Valley 1,405 have a height, and all of these come from OpenStreetMap. It does have outlines
+that OpenStreetMap lacks: 645,416, found by computers in pictures from above. Nobody has checked how many of them are real houses.
+
+**Google Open Buildings 2.5D Temporal** (satellite pictures of 2023, heights up to 100 m) does help. Tested on the buildings within 3.8 km of the Petronas Towers, without those that are mapped in parts.
+"Right" means at most 25 % or 4 m off. The guess is the one of the game when it does not know the height.
+
+| Buildings | How many | Satellite right | Guess right |
+| --- | --- | --- | --- |
+| with a recorded height | 542 | 51 % | 34 % |
+| with a number of floors only (3.5 m each) | 2,323 | 64 % | 53 % |
+| of these, 15 to 40 m | 573 | 45 % | 21 % |
+| of these, 80 to 120 m | 80 | 78 % | 24 % |
+
+- Over 100 m it says about 100 m: the Exchange 106 gets 71 m, Menara Ilham 90 m.
+- It is wrong for low buildings beside towers: Fahrenheit 88 gets 77 m and has 5 floors. Such houses need a rule or a correction by hand (`tall` in `shared/stations.js`).
+- 17,306 of the 21,104 buildings of OpenStreetMap there have neither height nor floors. The satellites see 11,297 of them clearly.
+- The satellite height is the middle value of all points inside the outline (band 2 of the picture, metres). The file for the middle of the city:
+  `gs://open-buildings-temporal-data/v1/geotiffs/31cc4_2023_06_30/tile_rzIOPVZmWiI.tif`, the list of all: `v1/manifests/31_EPSG_32647_2023_06_30.json`.
+
+### The new heights, 27 December 2026
+
+40,606 of the 798,473 buildings have a new height: 9,824 are higher and 30,782 lower. Menara MBSB, Menara I&P and Plaza Zurich were shops of 8 m, now they are towers. Mont Kiara has its towers, and the shops in
+Petaling Jaya are as low as they are in reality. Only the heights and the looks that go with them changed: streets, stations and outlines are the same.
+
+- **How it works:** a recorded height always stays. The satellites only count where the guess is clearly wrong. `scripts/heights/measure.py` makes the list `scripts/heights/heights.bin` (how to run it stands
+  at its top), `npm run data:heights` puts it into the map, and `npm run data:build` uses the same list.
+- **Checked** on 22,313 buildings with a recorded height, which were not used to find the rule. The average error of all but terrace houses went from 9.8 to 4.7 m, that of flats from 29.5 to 8.6 m. Of the buildings
+  that the rule changes, 83 % come closer to the truth and 17 % do not.
+- **Left as they are:** what lies within 130 m of the stations that were built after photos (141 buildings), factories, and what would grow into a track or a bridge (6).
+- **Not exact:** over 100 m the satellites see nothing more. Such towers have 110 to 130 m now, also those that are higher. Low houses beside towers can still be too high. What was built after 2023 is not seen.
+- **Not checked:** how smooth the city is on real devices with it.
+
+**Done when** the owner has looked at it, and the towers around KLCC, Bukit Bintang and Tun Razak Exchange that have no recorded height have their published ones.
 
 [quartz]: https://en.wikipedia.org/wiki/Muzium_Negara_MRT_station
 [art]: https://www.malaymail.com/news/malaysia/2017/07/13/masterpiece-at-seven-mrt-underground-stations/1419623

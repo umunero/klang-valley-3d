@@ -1,9 +1,10 @@
 // Masjid Jamek from outside: the long white building with the arches that visitors walk past on their way to the mosque, and the red
 // brick ground around it. The station and the mosque are built elsewhere (src/transit/masjidjamek.js, src/landmarks/jamek.js).
-// What was looked at, and what is only a guess: docs/places/masjidjamek.md.
+// The six ways down into the station are in masjidjamek/entrances.js. What was looked at, and what is only a guess: docs/places/masjidjamek.md.
 
 import { KIND, triangles } from '../world/build.js';
 import { UP, flat, front, minus, slab } from '../world/fronts.js';
+import { BOARDS, entrances } from './masjidjamek/entrances.js';
 
 // Plaster, the dark bands, brick, the dark inside of the arches, paving, its white stripes, the roof, the floor under the arches, the foot.
 const WHITE = 0xece9e1, BAND = 0x3f5251, BRICK = 0x8a4333, INSIDE = 0x2a2521, PAVER = 0x7d4638, STRIPE = 0xdcd6c8, ROOF = 0xb3b0a8, FLOOR = 0xaaa59b, FOOT = 0x77726a;
@@ -129,7 +130,8 @@ const floorOf = (t) => (t.ground(...at(LONG / 2, 0)) + t.ground(...at(LONG / 2, 
 export default {
   id: 'masjidjamek', x: -1742, z: 927, r: 48,
   bare: [[...at(0, DEEP / 2), ...at(LONG, DEEP / 2), 16]],
-  boards: {},
+  boards: BOARDS,
+  entrances, // the six ways down to the Kelana Jaya Line
   *far(t) {
     const F = floorOf(t), { sw, se, ne, nw } = corner, sides = [[front(se, sw), LONG, 1], [front(nw, ne), LONG, 0.25], [front(ne, se), DEEP, 0.25], [front(sw, nw), DEEP, 0.25]];
     for (const [w, L, depth] of sides) {
