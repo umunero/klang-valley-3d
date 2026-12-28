@@ -51,9 +51,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       }
     }
   }
-  const blocked = (x, z, h, own, pad) => {
+  // next: the road that this one goes on as, see joints(). Where they meet it is no other road.
+  const blocked = (x, z, h, own, pad, next = null) => {
     for (const s of grid.get(cell(x, z)) ?? []) {
-      if (s[7] === own) continue;
+      if (s[7] === own || s[7] === next) continue;
       const dx = s[2] - s[0], dz = s[3] - s[1];
       const l2 = dx * dx + dz * dz;
       const t = l2 ? Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / l2)) : 0;
@@ -104,11 +105,14 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   };
 
   const junctions = new Map();
+  const drawn = (e) => near || (e.lift && e.cls <= ROAD.service && !(e.flags & AISLE));
+  const shape = (e) => (near ? (plain && !e.lift ? thin(e, 0.2) : e) : thin(e, detail ? 0.5 : 1.5));
+  const meets = joints(tile.roads.filter(drawn), (tile.beyond?.roads ?? []).filter(drawn), shape);
 
   for (const e of tile.roads) {
-    if (!near && !(e.lift && e.cls <= ROAD.service)) continue;
-    if (e.flags & AISLE && !near) continue;
-    let line = trace(near ? (plain && !e.lift ? thin(e, 0.2) : e) : thin(e, detail ? 0.5 : 1.5), ground);
+    if (!drawn(e)) continue;
+    const meet = meets.get(e) ?? ALONE;
+    let line = trace(shape(e), ground, meet);
     if (!line) continue;
     mesh.idx = e.lift ? tall : flat;
     if (near && e.lift) line = split(e, line);
@@ -129,6 +133,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       if (prev >= 0) mesh.quad(prev, prev + 1, a + 1, a);
       prev = a;
     }
+    for (const { last, way, wide } of meet.sharp) slice(line, last ? n - 1 : 0, last, half, way, wide, height, code);
     if (drive && near) {
       const corner = (i, at, flip) => {
         const c = junctions.get(at) ?? junctions.set(at, []).get(at);
@@ -143,33 +148,44 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
 
     if (e.lift) {
-      raise(e, line, half, drive);
+      raise(e, line, half, drive, meet);
       if (near) for (let i = 1; i < n; i++) if (h[i] > 0.05 || h[i - 1] > 0.05) lifts.push(ox + x[i - 1], oz + z[i - 1], ground(x[i - 1], z[i - 1]) + h[i - 1], ox + x[i], oz + z[i], ground(x[i], z[i]) + h[i], half);
-      // Where a footbridge that is not steep turns, the two straight floors leave a hole at the outside of the bend. A short piece closes it.
-      if (near && !drive) for (let i = 1; i < n - 1; i++) {
-        const ax = x[i] - x[i - 1], az = z[i] - z[i - 1], bx = x[i + 1] - x[i], bz = z[i + 1] - z[i], la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
-        const tx = ax / la + bx / lb, tz = az / la + bz / lb, l = Math.hypot(tx, tz);
-        if (h[i] < 2 || l > 1.98 || l < 0.8 || Math.abs(h[i] - h[i - 1]) > la * 0.2 || Math.abs(h[i + 1] - h[i]) > lb * 0.2) continue;
-        const q = (half * Math.sqrt(1 - (l * l) / 4) + 0.1) / l, y = ground(x[i], z[i]) + h[i];
-        lifts.push(ox + x[i] - tx * q, oz + z[i] - tz * q, y, ox + x[i] + tx * q, oz + z[i] + tz * q, y, (half * 2) / l);
+      // Where a bridge that is not steep turns, the two straight floors leave a hole at the outside of the bend. A short piece closes it.
+      const steep = (i) => i > 0 && i < n && Math.abs(h[i] - h[i - 1]) > (s[i] - s[i - 1]) * 0.2;
+      if (near) for (let i = 0; i < n; i++) {
+        const nx = left[i * 2], nz = left[i * 2 + 1], k = Math.hypot(nx, nz); // so many times further from the middle the edge is in the bend
+        if (k < 1.01 || h[i] < 2 || steep(i) || steep(i + 1)) continue;
+        const q = (half * Math.sqrt(1 - 1 / (k * k)) + 0.1) / k, y = ground(x[i], z[i]) + h[i];
+        lifts.push(ox + x[i] + nz * q, oz + z[i] - nx * q, y, ox + x[i] - nz * q, oz + z[i] + nx * q, y, half * k);
       }
     }
     if (!near || !drive || e.flags & (COVERED | AISLE)) continue;
 
     // Pavements beside town roads, a kerb beside small streets, rails beside highways.
     for (const side of [-1, 1]) {
-      const w = pavementWidth(e, side);
-      const dir = side < 0 ? left : right;
+      const w = pavementWidth(e, side), highway = e.cls <= ROAD.trunk;
+      if (!highway && (!w || (plain && w < 1))) continue;
+      const dir = side < 0 ? left : right, next = [meet.before, meet.after];
       const off = (i, d) => [x[i] + dir[i * 2] * d, z[i] + dir[i * 2 + 1] * d];
-      if (e.cls <= ROAD.trunk) {
-        rail(e, line, dir, half + 0.35, off);
+      const taken = (i) => { // is another road there?
+        const [mx, mz] = off(i, half + (highway ? 0.35 : w * 0.6));
+        return h[i] > 0.1 || blocked(mx, mz, h[i], e, highway ? 0.6 : 0.1, i === 0 ? next[0] : i === n - 1 ? next[1] : null);
+      };
+      // In a bend the edge reaches further out. If that is on a third road, it ends square instead.
+      for (const k of [0, 1]) {
+        const i = k ? n - 1 : 0, l = s[i || 1] - s[i ? i - 1 : 0] || 1;
+        if (!next[k] || !taken(i)) continue;
+        next[k] = null;
+        dir[i * 2] = (-side * (z[i || 1] - z[i ? i - 1 : 0])) / l;
+        dir[i * 2 + 1] = (side * (x[i || 1] - x[i ? i - 1 : 0])) / l;
+      }
+      if (highway) {
+        rail(line, dir, half + 0.35, off, taken);
         continue;
       }
-      if (!w || (plain && w < 1)) continue;
       let last = -1, lax = 0, laz = 0, lbx = 0, lbz = 0;
       for (let i = 0; i < n; i++) {
-        const [mx, mz] = off(i, half + w * 0.6);
-        if (h[i] > 0.1 || blocked(mx, mz, h[i], e, 0.1)) {
+        if (taken(i)) {
           last = -1;
           continue;
         }
@@ -203,14 +219,14 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const side = two && k % 2 ? 1 : -1;
         let i = 1;
         while (i < n - 1 && s[i] < d) i++;
-        const t = (d - s[i - 1]) / (s[i] - s[i - 1] || 1);
-        const dir = side < 0 ? left : right;
+        const l = s[i] - s[i - 1] || 1, t = (d - s[i - 1]) / l;
+        const nx = (-side * (z[i] - z[i - 1])) / l, nz = (side * (x[i] - x[i - 1])) / l; // to this side of the road
         const px = x[i - 1] + (x[i] - x[i - 1]) * t, pz = z[i - 1] + (z[i] - z[i - 1]) * t;
         const lift = h[i - 1] + (h[i] - h[i - 1]) * t;
         const o = half + (lift > 0.5 ? 0.25 : 0.9);
-        const lx = px + dir[i * 2] * o, lz = pz + dir[i * 2 + 1] * o;
+        const lx = px + nx * o, lz = pz + nz * o;
         if (blocked(lx, lz, lift, e, 0.3) || under(lx, lz)) continue;
-        lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-dir[i * 2 + 1], -dir[i * 2]));
+        lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-nz, -nx));
       }
     }
   }
@@ -241,25 +257,97 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     for (let i = 0; i < ring.length; i++) mesh.tri(middle, ring[(i + 1) % ring.length], ring[i]);
     if (lift > 0.06) bear(arms, jx, jz, lift, yAt);
     if (lift > 0.4) continue;
-    // Pavement around the corners.
+    // Pavement around the corners, and straight on where no road leaves.
     for (let i = 0; i < arms.length; i++) {
-      const p = arms[i], q = arms[(i + 1) % arms.length];
-      if (p === q || !(p.w2 > 1 || q.w > 1)) continue;
-      const turn = (q.t - p.t + Math.PI * 2) % (Math.PI * 2);
-      if (turn > 2.9 || turn < 0.25) continue;
-      const wp = Math.max(p.w2, 0.4), wq = Math.max(q.w, 0.4);
-      const outer = (arm, c, w) => {
-        const dx = c[0] - arm.x, dz = c[1] - arm.z;
-        const l = Math.hypot(dx, dz) || 1;
-        return [c[0] + (dx / l) * w, c[1] + (dz / l) * w];
-      };
-      const c0 = p.b, c1 = q.a, c2 = outer(q, c1, wq), c3 = outer(p, c0, wp);
-      const m = [(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2];
-      if (blocked(m[0], m[1], 0, p.e, -0.4) && blocked(m[0], m[1], 0, q.e, -0.4)) continue;
-      const vs = [c0, c1, c2, c3].map(([px, pz], k) => put(px, ground(px, pz) + KERB, pz, 0, 1, 0, k > 1 ? 1 : 0, px + pz, 2, SURFACE.pavement << 8));
-      mesh.quad(vs[3], vs[2], vs[1], vs[0]);
-      pavements.push(...c3, ...c2, ...c1, ...c0);
+      const p = arms[i], q = arms[(i + 1) % arms.length], turn = (q.t - p.t + Math.PI * 2) % (Math.PI * 2);
+      if (p !== q && (p.w2 > 1 || q.w > 1) && turn < 3.4 && turn > 0.25) corner(p, q);
     }
+  }
+
+  // The pavement at a junction from the road p to the next one, q.
+  function corner(p, q) {
+    const third = (c) => blocked(...c, 0, p.e, -0.2, q.e), on = (arm, c, d) => [c[0] + arm.dx * d, c[1] + arm.dz * d]; // on: so many metres further on to the junction
+    const out = (arm, c, w) => { // so many metres beside the road
+      const dx = c[0] - arm.x, dz = c[1] - arm.z, l = Math.hypot(dx, dz) || 1;
+      return [c[0] + (dx / l) * w, c[1] + (dz / l) * w];
+    };
+    const until = (a, b) => { // how far one gets from a to b before a third road is there
+      const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.25), at = (k) => [a[0] + ((b[0] - a[0]) * k) / n, a[1] + ((b[1] - a[1]) * k) / n];
+      let k = 0;
+      while (k < n && !third(at(k + 1))) k++;
+      return k === n ? b : at(k);
+    };
+    // What of a pavement arrives there: all of it, only a kerb, or nothing. How wide is it?
+    const wide = (arm, c, w) => (third(c) ? 0 : w > 1 ? (blocked(...out(arm, c, w * 0.6), 0, arm.e, 0.1) ? 0 : w) : plain ? 0 : w);
+    const wp = wide(p, p.b, p.w2), wq = wide(q, q.a, q.w), w = Math.max(wp, wq);
+    if (w < 1) return;
+    const c0 = third(p.b) ? until(q.a, p.b) : p.b, c1 = third(q.a) ? until(p.b, q.a) : q.a, m = [(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2];
+    if (blocked(...m, 0, p.e, -0.4) && blocked(...m, 0, q.e, -0.4)) return;
+    const c2 = out(q, c1, wq), c3 = out(p, c0, wp);
+    // Where the two pavements run into each other, or one into the other road, only the piece in front of that is missing.
+    const cross = crossing(c0, c3, c1, c2) ?? crossing(c0, c3, c1, on(q, c1, -15)) ?? crossing(c1, c2, c0, on(p, c0, -15));
+    // Where only one of the roads has a pavement, it goes on as far as the other road, or as far as a third one that leaves close by.
+    let far = null;
+    if (!cross && (wp < 1 || wq < 1)) {
+      const [arm, a, other, b] = wp < 1 ? [q, c2, p, c3] : [p, c3, q, c2], meets = crossing(a, on(arm, a, 15), b, on(other, b, -15));
+      const end = meets ?? on(arm, a, Math.max(0, (b[0] - a[0]) * arm.dx + (b[1] - a[1]) * arm.dz) + 3), free = until(a, end);
+      if (meets || free !== end) far = free;
+    }
+    const ring = [c0, c1];
+    if (cross) ring.push(cross);
+    else {
+      if (wq) ring.push(c2);
+      if (far) ring.push(far);
+      if (wp) ring.push(c3);
+    }
+    const between = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
+    if (areaOf(ring) > -0.01 || third(between(c0, ring[2])) || third(between(ring[2], ring[3] ?? ring[2]))) return;
+    // The slabs and their yellow line go on from one pavement to the other one, or straight on.
+    const l = Math.hypot(c1[0] - c0[0], c1[1] - c0[1]), [arm, c] = wq > 1 ? [q, c1] : [p, c0];
+    const both = [[0, 0], [0, l], cross ? [w / 2, l / 2] : [wq, l], [wp, 0]];
+    const v = ring.map(([px, pz], k) => {
+      const dx = px - c[0], dz = pz - c[1], [across, along] = wp > 1 && wq > 1 ? both[k] : [Math.abs(dx * arm.dz - dz * arm.dx), dx * arm.dx + dz * arm.dz];
+      return put(px, ground(px, pz) + KERB, pz, 0, 1, 0, across, along, w, SURFACE.pavement << 8);
+    })[0];
+    for (let k = 2; k < ring.length; k++) mesh.tri(v, v + k - 1, v + k);
+    for (let k = 2; k < ring.length; k += 2) pavements.push(...c0, ...ring[k - 1], ...ring[k], ...(ring[k + 1] ?? ring[k]));
+    // Its sides: at the junction, behind it, and at a road that has no kerb.
+    const step = (a, b) => {
+      const d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = (a[1] - b[1]) / d, nz = (b[0] - a[0]) / d, code = SURFACE.kerb << 8;
+      const u = put(a[0], ground(...a) - 0.2, a[1], nx, 0.3, nz, 0, 0, w, code);
+      put(b[0], ground(...b) - 0.2, b[1], nx, 0.3, nz, 0, d, w, code);
+      put(b[0], ground(...b) + KERB, b[1], nx, 0.3, nz, 0.1, d, w, code);
+      put(a[0], ground(...a) + KERB, a[1], nx, 0.3, nz, 0.1, 0, w, code);
+      mesh.quad(u, u + 1, u + 2, u + 3);
+    };
+    step(c0, c1);
+    if (cross) {
+      if (!wq) step(c1, cross);
+      if (!wp) step(cross, c0);
+    } else if (far) {
+      if (wq > 1 ? !plain : !wq) step(c2, far);
+      if (wp > 1 ? !plain : !wp) step(far, c3);
+    } else if (!plain) step(c2, c3);
+  }
+
+  // The outside of a very sharp bend, like a slice of a cake: from the square end of a road, at its point i, to that of the one that it goes on as.
+  // way: the direction in which that one comes there, wide: half its width.
+  function slice({ x, z, h, s, left }, i, last, half, way, wide, height, code) {
+    const mx = -left[i * 2 + 1], mz = left[i * 2], k = last ? 1 : -1, ux = mx * k, uz = mz * k; // this one runs along m, and comes there along u
+    const side = ux * way[1] - uz * way[0] < 0 ? -1 : 1, turn = Math.acos(Math.max(-1, Math.min(1, -ux * way[0] - uz * way[1]))), from = Math.atan2(uz, ux) + (side * Math.PI) / 2;
+    const at = (dx, dz) => {
+      const px = x[i] + dx, pz = z[i] + dz, y = height(i, px, pz);
+      if (code >> 8 === SURFACE.road) return put(px, y, pz, 0, 1, 0, px, pz, 0, SURFACE.junction << 8); // without lines
+      return put(px, y, pz, 0, 1, 0, dz * mx - dx * mz, s[i] + dx * mx + dz * mz, half, code);
+    };
+    const middle = at(0, 0);
+    for (let j = 0; j <= 4; j++) {
+      const a = from - (side * turn * j) / 4, r = half + ((wide - half) * j) / 4, v = at(Math.cos(a) * r, Math.sin(a) * r);
+      if (j) mesh.tri(middle, side > 0 ? v - 1 : v, side > 0 ? v : v - 1);
+    }
+    if (!near || h[i] < 0.05) return;
+    const bx = ux + way[0], bz = uz + way[1], b = half / (Math.hypot(bx, bz) || 1), y = height(i, x[i], z[i]);
+    lifts.push(ox + x[i], oz + z[i], y, ox + x[i] + bx * b, oz + z[i] + bz * b, y, half * 0.9);
   }
 
   // What carries a raised junction: rails between its roads, the underside and a floor to stand on.
@@ -334,7 +422,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     };
   }
 
-  function raise(e, { x, z, h, s, n, left, right }, half, drive) {
+  function raise(e, { x, z, h, s, n, left, right }, half, drive, meet) {
     const kind = drive ? 0 : 1, thick = THICK[kind], wall = RAIL[kind], solid = SOLID[kind];
     const code = SURFACE.concrete << 8;
     // The rail has an outside, a top and an inside. Without a top it is as thin as paper.
@@ -345,7 +433,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const g = ground(x[i], z[i]), y = g + h[i], nx = dir[i * 2], nz = dir[i * 2 + 1];
         const ox1 = x[i] + nx * (half + 0.3), oz1 = z[i] + nz * (half + 0.3);
         const down = h[i] < solid ? Math.min(ground(ox1, oz1), g) - 0.4 : y - thick;
-        return { i, y, nx, nz, ox1, oz1, ix: x[i] + nx * half, iz: z[i] + nz * half, down, cars: near && drive && blocked(ox1, oz1, h[i], e, 0.2) };
+        return { i, y, nx, nz, ox1, oz1, ix: x[i] + nx * half, iz: z[i] + nz * half, down, cars: near && drive && blocked(ox1, oz1, h[i], e, 0.2, i === 0 ? meet.before : i === n - 1 ? meet.after : null) };
       };
       // The edge at a point, with a rail or without. Returns the first of its corners.
       const edge = (p, open) => {
@@ -464,15 +552,14 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
   }
 
-  function rail(e, { h, s, n }, dir, d, off) {
+  function rail({ s, n }, dir, d, off, taken) {
     let last = -1;
     for (let i = 0; i < n; i++) {
-      const [px, pz] = off(i, d);
-      if (h[i] > 0.1 || blocked(px, pz, h[i], e, 0.6)) {
+      if (taken(i)) {
         last = -1;
         continue;
       }
-      const y = ground(px, pz);
+      const [px, pz] = off(i, d), y = ground(px, pz);
       const nx = -dir[i * 2], nz = -dir[i * 2 + 1];
       const v = put(px, y + 0.42, pz, nx, 0, nz, 0, s[i], 0.4, SURFACE.rail << 8);
       put(px, y + 0.76, pz, nx, 0, nz, 0.34, s[i], 0.4, SURFACE.rail << 8);
@@ -621,13 +708,111 @@ export function bendsOf(ax, az, bx, bz, from, to, out) {
   return out;
 }
 
-// Follows a road and returns its points with extra ones where the ground changes slope,
-// its length so far, and the sideways direction at every point.
-function trace(e, ground) {
-  const px = [], pz = [], ph = [];
+// Twice the area of a shape on the ground, from its corners. Below 0: seen from above they run against the clock, as those of what is to be seen from there.
+function areaOf(ring) {
+  let sum = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) sum += ring[j][0] * ring[i][1] - ring[i][0] * ring[j][1];
+  return sum;
+}
+
+// Where the line from a to b crosses that from c to d, or null.
+function crossing(a, b, c, d) {
+  const ux = b[0] - a[0], uz = b[1] - a[1], vx = d[0] - c[0], vz = d[1] - c[1], det = ux * vz - uz * vx;
+  if (Math.abs(det) < 1e-6) return null;
+  const t = ((c[0] - a[0]) * vz - (c[1] - a[1]) * vx) / det, u = ((c[0] - a[0]) * uz - (c[1] - a[1]) * ux) / det;
+  return t >= 0 && t <= 1 && u >= 0 && u <= 1 ? [a[0] + ux * t, a[1] + uz * t] : null;
+}
+
+// ---------- where one road goes on as another ----------
+
+// The map cuts a road into pieces, and each is drawn by itself. If they all ended square, a wedge would stay open at the outside of every bend between
+// two of them, and one would see the grass in it. So where a road goes on as exactly one other, both end in the same slanted line, like two
+// sides of a picture frame. This gives for each road with such an end:
+//   from, to       the direction in which the other one comes to its first point, and that in which the other one leaves its last point
+//   before, after  these other roads
+//   start, end     where they meet, if that is not where this one ends
+//   sharp          where both end square, and slice() fills the outside of the bend: if it is too sharp for such a line, or if a path meets steps or stripes
+const ALONE = { from: null, to: null, before: null, after: null, start: null, end: null, sharp: [] };
+const SHARP = -0.38; // the cosine of 112 degrees: up to there the corner is less than 1.8 times as far out as the edge, see stretch in trace()
+const SHORT = 0.3; // metres: shorter roads are not drawn, and what they lead to meets
+
+// around: the roads of the tiles around, some go on there. shape(e): a road as it is drawn.
+function joints(roads, around, shape) {
+  const places = new Map(), squares = new Map(), pairs = [], same = new Map(), out = new Map();
+  // Roads for cars know the number of the place where they end, footpaths only where it is.
+  const place = (e, last) => {
+    if (e.cls <= ROAD.service) return last ? e.b : e.a;
+    const i = last ? e.n * 2 - 2 : 0;
+    return -2 - (Math.round(e.pts[i] * 10) + 10000) * 32768 - (Math.round(e.pts[i + 1] * 10) + 10000);
+  };
+  const find = (key) => {
+    while (same.has(key)) key = same.get(key);
+    return key;
+  };
+  const all = [...roads, ...around].filter((e) => {
+    if (Math.abs(e.pts[0] - e.pts[e.n * 2 - 2]) > SHORT || Math.abs(e.pts[1] - e.pts[e.n * 2 - 1]) > SHORT || lengthOf(e) >= SHORT) return true;
+    const a = find(place(e, false)), b = find(place(e, true));
+    if (a !== b && a !== -1 && b !== -1) same.set(a, b);
+    return false;
+  });
+  all.forEach((e, k) => {
+    const square = e.cls > ROAD.service && (e.cls === ROAD.steps || e.flags & ZEBRA), list = square ? squares : places; // steps and stripes stay square
+    for (const last of [false, true]) {
+      const key = same.size ? find(place(e, last)) : place(e, last), first = list.get(key), end = { e, last, own: k < roads.length, other: null, many: false };
+      if (key === -1) continue;
+      if (!first) list.set(key, end);
+      else if (first.other) first.many = true;
+      else {
+        first.other = end;
+        if (!square) pairs.push(first);
+      }
+      if ((last ? e.tb : e.ta) > 0) (first ?? end).many = true; // more roads meet there, see junctions
+    }
+  });
+  const of = (e) => out.get(e) ?? out.set(e, { ...ALONE, sharp: [] }).get(e);
+  for (const [key, q] of squares) {
+    const p = places.get(key);
+    if (!p?.own || p.other || q.other || p.e.lift || q.e.lift) continue;
+    const { way } = arrival(shape(q.e), q.last), own = arrival(shape(p.e), p.last).way;
+    if (own[0] * way[0] + own[1] * way[1] > -0.999) of(p.e).sharp.push({ last: p.last, way, wide: q.e.width / 2 });
+  }
+  for (const p of pairs) {
+    const q = p.other;
+    if (p.many || (!p.own && !q.own)) continue;
+    const a = arrival(shape(p.e), p.last), b = arrival(shape(q.e), q.last), dx = b.x - a.x, dz = b.z - a.z, far = Math.hypot(dx, dz);
+    if (far > 1 || Math.abs(a.h - b.h) > 0.3) continue;
+    const at = far > 0.02 ? [a.x + dx / 2, a.z + dz / 2] : null, corner = -(a.way[0] * b.way[0] + a.way[1] * b.way[1]) >= SHARP;
+    if (!corner) of(p.own ? p.e : q.e).sharp.push({ last: p.own ? p.last : q.last, way: (p.own ? b : a).way, wide: (p.own ? q : p).e.width / 2 });
+    for (const [end, other, { way }] of [[p, q, b], [q, p, a]]) {
+      const meet = of(end.e);
+      if (end.last) Object.assign(meet, { end: at }, corner && { to: [-way[0], -way[1]], after: other.e });
+      else Object.assign(meet, { start: at }, corner && { from: way, before: other.e });
+    }
+  }
+  return out;
+}
+
+const lengthOf = ({ pts, n }) => {
   let total = 0;
-  for (let i = 1; i < e.n; i++) total += Math.hypot(e.pts[i * 2] - e.pts[i * 2 - 2], e.pts[i * 2 + 1] - e.pts[i * 2 - 1]);
-  if (total < 0.3) return null;
+  for (let i = 1; i < n; i++) total += Math.hypot(pts[i * 2] - pts[i * 2 - 2], pts[i * 2 + 1] - pts[i * 2 - 1]);
+  return total;
+};
+
+// Where a road comes to its last point (or, on the way back, to its first one), how high, and in which direction.
+function arrival({ pts, n, lift }, last) {
+  const e = last ? n - 1 : 0, step = last ? -1 : 1, x = pts[e * 2], z = pts[e * 2 + 1];
+  let i = e + step;
+  while (i > 0 && i < n - 1 && Math.hypot(x - pts[i * 2], z - pts[i * 2 + 1]) < 0.05) i += step;
+  const dx = x - pts[i * 2], dz = z - pts[i * 2 + 1], l = Math.hypot(dx, dz) || 1;
+  return { x, z, h: lift?.[e] ?? 0, way: [dx / l, dz / l] };
+}
+
+// Follows a road and returns its points with extra ones where the ground changes slope,
+// its length so far, and the sideways direction at every point. meet: how it goes on at its ends, see joints().
+function trace(e, ground, meet) {
+  const px = [], pz = [], ph = [], total = lengthOf(e);
+  let ex = 0, ez = 0, eh = 0;
+  if (total < SHORT) return null;
   let ta = e.ta, tb = e.tb;
   if (ta + tb > 0 && ta + tb > total - 0.6) {
     const k = Math.max(0, total - 0.6) / (ta + tb);
@@ -649,14 +834,19 @@ function trace(e, ground) {
     for (const t of cuts) {
       const x = ax + (bx - ax) * t, z = az + (bz - az) * t;
       const m = px.length;
+      [ex, ez, eh] = [x, z, ha + (hb - ha) * t];
       if (m && Math.hypot(px[m - 1] - x, pz[m - 1] - z) < 0.05) continue;
       px.push(x);
       pz.push(z);
-      ph.push(ha + (hb - ha) * t);
+      ph.push(eh);
     }
   }
   const n = px.length;
   if (n < 2) return null;
+  // It ends where it ends, also if the ground bends just before that.
+  [px[n - 1], pz[n - 1]] = meet.end ?? [ex, ez];
+  ph[n - 1] = eh;
+  if (meet.start) [px[0], pz[0]] = meet.start;
   const s = new Float32Array(n);
   const left = new Float32Array(n * 2), right = new Float32Array(n * 2);
   for (let i = 0; i < n; i++) {
@@ -664,9 +854,9 @@ function trace(e, ground) {
     const a = Math.max(0, i - 1), b = Math.min(n - 1, i + 1);
     let d1x = px[i] - px[a], d1z = pz[i] - pz[a], d2x = px[b] - px[i], d2z = pz[b] - pz[i];
     const l1 = Math.hypot(d1x, d1z), l2 = Math.hypot(d2x, d2z);
-    if (!l1) [d1x, d1z] = [d2x / l2, d2z / l2];
+    if (!l1) [d1x, d1z] = meet.from ?? [d2x / l2, d2z / l2];
     else [d1x, d1z] = [d1x / l1, d1z / l1];
-    if (!l2) [d2x, d2z] = [d1x, d1z];
+    if (!l2) [d2x, d2z] = meet.to ?? [d1x, d1z];
     else [d2x, d2z] = [d2x / l2, d2z / l2];
     let mx = d1x + d2x, mz = d1z + d2z;
     const ml = Math.hypot(mx, mz) || 1;
