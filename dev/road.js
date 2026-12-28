@@ -34,8 +34,8 @@ open.needsUpdate = true;
 shared.uOpen.value = open;
 shared.uReach.value = quality.reach;
 
-// A street with a pavement at the left of the vehicle, and a depot for all of them.
-const GAP = 3.7, GRAIN = 'texture2D(uNoise, vP * 0.21).r';
+// A street with a pavement at the left of the vehicle, and a depot for all of them: two rows, one behind the other.
+const GAP = 3.7, ROW = Math.ceil(MODEL_IDS.length / 2), BAYS = (ROW * GAP) / 2, BACK = -2.5, FRONT = 14.5, GRAIN = 'texture2D(uNoise, vP * 0.21).r';
 const flat = (geometry, key, color) => {
   const mesh = new THREE.Mesh(geometry, tune(new THREE.MeshLambertMaterial(), key, { vertexTop: 'varying vec2 vP;', vertex: 'vP = position.xz;', top: 'varying vec2 vP;', color: `vec2 w = fwidth(vP); ${color}` }));
   mesh.receiveShadow = true;
@@ -49,7 +49,8 @@ const street = [
   flat(new THREE.BoxGeometry(600, 0.14, 300).translate(0, 0.07, -151.75), 'showroom-kerb', `float edge = step(-1.95, vP.y), joint = max(band(vP.x / 0.6, -0.01, 0.01, w.x / 0.6), band(vP.y / 0.6, -0.01, 0.01, w.y / 0.6) * (1.0 - edge));
     diffuseColor.rgb = mix(mix(vec3(0.3, 0.29, 0.27), vec3(0.5, 0.36, 0.05), step(-2.55, vP.y)), vec3(0.42), edge) * (0.82 + 0.36 * ${GRAIN}) * (1.0 - 0.35 * joint);`),
 ];
-const depot = [flat(plane(), 'showroom-depot', `float bay = band(vP.y / ${GAP.toFixed(1)} + 0.5, -0.014, 0.014, w.y / ${GAP.toFixed(1)}) * step(-7.5, vP.x) * step(vP.x, 7.5);
+const depot = [flat(plane(), 'showroom-depot', `float x = vP.x < 0.0 ? vP.x + ${(FRONT - BACK).toFixed(1)} : vP.x;
+  float bay = band((vP.y + ${BAYS.toFixed(2)}) / ${GAP.toFixed(1)}, -0.014, 0.014, w.y / ${GAP.toFixed(1)}) * step(${(FRONT - 12.5).toFixed(1)}, x) * step(x, ${(FRONT + 0.3).toFixed(1)}) * step(abs(vP.y), ${(BAYS + 0.1).toFixed(2)});
   diffuseColor.rgb = mix(vec3(0.17, 0.168, 0.16) * (0.8 + 0.4 * ${GRAIN}), vec3(0.62, 0.52, 0.12), bay);`)];
 const man = new Avatar(scene, peopleMaterials().light, { look: LOOKS.traveller, shadows: true });
 
@@ -72,7 +73,7 @@ function place(w, h, head, foot) {
     return [0, 0, 0];
   }
   // So far away that every corner of the box around it fits between the panel above and the buttons below.
-  const long = now.all ? 6.2 : length / 2, half = now.all ? (MODEL_IDS.length * GAP) / 2 : MODELS[now.id].width / 2, tall = now.all ? 4.3 : height;
+  const beside = length < 7, long = now.all ? FRONT : length / 2 + (beside ? 0.2 : 0), half = now.all ? BAYS : MODELS[now.id].width / 2 + (beside ? 1.1 : 0), tall = now.all ? 4.3 : height;
   const cy = Math.cos(now.yaw), sy = Math.sin(now.yaw), cp = Math.cos(now.pitch), sp = Math.sin(now.pitch), free = foot - head;
   let far = 2;
   for (let i = 0; i < 8; i++) {
@@ -106,13 +107,14 @@ function draw(time) {
   MODEL_IDS.forEach((id, i) => {
     const fleet = fleets[id];
     if (!fleet) return;
-    if (now.all) fleet.add(id, 6 - MODELS[id].length / 2, 0, (i - (MODEL_IDS.length - 1) / 2) * GAP, 0, 0, { ...state, color: MODELS[id].colors[0][0] });
+    if (now.all) fleet.add(id, (i < ROW ? BACK : FRONT) - MODELS[id].length / 2, 0, ((i % ROW) + 0.5) * GAP - BAYS, 0, 0, { ...state, color: MODELS[id].colors[0][0] });
     else if (id === now.id) fleet.add(id, 0, 0, 0, 0, 0, state);
     fleet.show(camera);
   });
   man.mesh.visible = !now.inside;
+  // He stands at the front door of a bus, and behind a small car, not to hide it.
   const { length, width } = MODELS[now.id];
-  man.draw(now.all ? { x: 8.2, y: 0, z: 0, turn: Math.PI, step: 0, stride: 0, sit: 0, air: 0, speed: 0, vy: 0, high: 0 } : { x: length / 2 + 0.3, y: 0.14, z: -width / 2 - 1.25, turn: -0.5, step: 0, stride: 0, sit: 0, air: 0, speed: 0, vy: 0, high: 0 }, 0.016);
+  man.draw(now.all ? { x: FRONT + 2.2, y: 0, z: 0, turn: Math.PI, step: 0, stride: 0, sit: 0, air: 0, speed: 0, vy: 0, high: 0 } : { x: length < 7 ? 0.1 - length / 2 : length / 2 + 0.3, y: 0.14, z: -width / 2 - (length < 7 ? 1.05 : 1.25), turn: -0.5, step: 0, stride: 0, sit: 0, air: 0, speed: 0, vy: 0, high: 0 }, 0.016);
   light.stale = true;
   light.age = 9;
   light.update(0, 0, 0, sky.dir, 1);
@@ -168,7 +170,7 @@ $('.strip').onclick = ({ target }) => target.dataset.id && show(target.dataset.i
 $('#night').onclick = () => { now.night = !now.night; tell(); };
 $('#lamps').onclick = () => { now.lamps = !now.lamps; tell(); };
 $('#inside').onclick = () => { Object.assign(now, { inside: !now.inside, all: false, turning: false, yaw: now.inside ? -0.75 : 0.15, pitch: 0.14 }); tell(); };
-$('#all').onclick = async () => { Object.assign(now, { all: !now.all, inside: false, turning: false, near: 1, yaw: now.all ? -0.75 : -0.5, pitch: now.all ? 0.14 : 0.32 }); tell(); for (const id of MODEL_IDS) await make(id); };
+$('#all').onclick = async () => { Object.assign(now, { all: !now.all, inside: false, turning: false, near: 1, yaw: now.all ? -0.75 : -0.5, pitch: now.all ? 0.14 : 0.5 }); tell(); for (const id of MODEL_IDS) await make(id); };
 
 // ---------- fingers, mouse and keys ----------
 
