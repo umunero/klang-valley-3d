@@ -4,7 +4,7 @@
 import { inWorld } from '../../shared/geo.js';
 import { STAIRS } from '../../shared/footways.js';
 import { ROAD } from '../../shared/kinds.js';
-import { stationLayout, toWorld } from '../../shared/station.js';
+import { EXIT, stationLayout, toWorld } from '../../shared/station.js';
 import { findWay } from '../../src/world/ways.js';
 import { tileAt } from '../../tests/map.js';
 import { network, planner, terrain } from '../../tests/place.js';
@@ -68,12 +68,14 @@ function toExit(st, [x, z]) {
 // For each door the feet that are worth it: { code, u, side, metres, way }, the way from the door down. street: metres to the hall by the stairs.
 export function footways() {
   const out = [];
-  for (const st of network.stations) for (const door of st.doors) {
-    const { v0, v1 } = stationLayout(st), at = toWorld(st, door.u, door.side > 0 ? v1 : v0), { points, links } = net(st);
+  for (const st of network.stations) for (const door of [...st.doors, ...(st.exits ?? []).filter((e) => e.open)]) {
+    const { v0, v1, hall } = stationLayout(st), wall = door.side > 0 ? v1 : v0, { points, links } = net(st), high = ([x, z]) => [x, z, st.y + hall.y - terrain.at(x, z)];
+    // An exit with an open landing: through its door and over the landing onto the bridge.
+    const first = door.open ? [toWorld(st, door.u, wall), toWorld(st, door.u, wall + door.side * (door.out + EXIT / 2))].map(high) : [], at = first.at(-1) ?? toWorld(st, door.u, wall);
     const start = points.reduce((best, p, i) => (p[2] > STOREY && far(p, at) < far(points[best] ?? [Infinity, 0], at) ? i : best), -1);
-    if (!(far(points[start] ?? [Infinity, 0], at) < 0.5)) throw new Error(`${st.name}: no bridge at the door ${door.u}`);
+    if (!(far(points[start] ?? [Infinity, 0], at) < (door.open ? 3 : 0.5))) throw new Error(`${st.name}: no bridge at the door ${door.u}`);
     const metres = points.map(() => Infinity), before = [], todo = new Set([start]);
-    metres[start] = 0;
+    metres[start] = first.length ? far(first[0], first[1]) + far(first[1], points[start]) : 0;
     while (todo.size) {
       const i = [...todo].reduce((a, b) => (metres[a] < metres[b] ? a : b));
       todo.delete(i);
@@ -86,8 +88,8 @@ export function footways() {
     for (const [i, p] of points.entries()) {
       if (p[2] >= DOWN || metres[i] === Infinity) continue;
       const way = [], street = toExit(st, p) + STAIRS;
-      for (let k = i; k !== undefined; k = before[k]) way.unshift([round(points[k][0], 10), round(points[k][1], 10), round(points[k][2], 100)]);
-      if (street - metres[i] >= GAIN) out.push({ code: Object.values(st.codes)[0], u: door.u, side: door.side, metres: Math.round(metres[i]), street: Math.round(street), way });
+      for (let k = i; k !== undefined; k = before[k]) way.unshift(points[k]);
+      if (street - metres[i] >= GAIN) out.push({ code: Object.values(st.codes)[0], u: door.u, side: door.side, metres: Math.round(metres[i]), street: Math.round(street), way: [...first, ...way].map(([x, z, up]) => [round(x, 10), round(z, 10), round(up, 100)]) });
     }
   }
   return out;

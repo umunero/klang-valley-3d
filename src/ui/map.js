@@ -3,6 +3,7 @@
 
 import './map.css';
 import { doorName } from '../../shared/doors.js';
+import { bridgeName } from '../../shared/footways.js';
 import { LANDMARKS } from '../../shared/landmarks.js';
 import { canPoint } from './camera.js';
 import { badge, el, setText, show, tap } from './dom.js';
@@ -68,7 +69,7 @@ class TripCard {
 
   exit(spot) {
     if (spot.door !== undefined) return doorName(this.planner.doors[spot.station][spot.door]);
-    if (spot.bridge) return 'the footbridge';
+    if (spot.bridge) return bridgeName(spot);
     const name = this.planner.network.stations[spot.station]?.exits?.[spot.exit ?? 0]?.name;
     return name ? `exit ${name}` : 'the exit';
   }

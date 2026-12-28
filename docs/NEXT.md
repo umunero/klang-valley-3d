@@ -574,8 +574,9 @@ Open:
 - **Doors from the footbridges into the ticket halls** (28 December 2026): at Sentul Timur, Sentul, Titiwangsa (LRT one, KL Monorail two), Glenmarie, Subang Jaya (two), Maharajalela, and
   exit E of Pasar Seni. Each has gates, a ticket machine and a sign "Footbridge". List: `DOORWAYS` in `shared/links.js`. Where the doors really are was not looked up in photos.
   The guide, the planner, the lesson and the map use them since 28 December 2026 where that is shorter than by the stairs: nine ways at Subang Jaya, Sentul, Maharajalela and the
-  monorail at Titiwangsa, `shared/footways.js`. After a change of footbridges or doors: `npm run data:footways`. The camera arrow still shows only the exits with stairs. Open: Pasar Seni,
-  where the walkway over the river to exit E saves up to 200 m (its hall has a guide of its own), and the change at Titiwangsa over the bridge, which takes about as long as by the stairs.
+  monorail at Titiwangsa, `shared/footways.js`. After a change of footbridges or doors: `npm run data:footways`. The camera arrow still shows only the exits with stairs. Also five ways
+  from exit E of Pasar Seni over the river, up to 230 m shorter; there they go on through a building, which is cut open for them. Open: who comes to Pasar Seni by the MRT is still led to
+  exits A and B, also to a place over the river; a photo of the inside of that building; and the change at Titiwangsa over the bridge, which takes about as long as by the stairs.
 - Who walks straight on where a footbridge bends can fall through the corner (seen at Sultan Ismail).
 - Within 600 m of a station 24 buildings look over 55 m high in the satellite pictures and are lower than 27 m, because OpenStreetMap says so. Most are the lower part of the tower beside them; a photo
   would tell which are not.

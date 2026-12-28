@@ -3,6 +3,7 @@
 // Where the facts come from is listed in docs/how-to-travel.md.
 
 import { behind, doorName, mallDoors } from '../../shared/doors.js';
+import { bridgeName } from '../../shared/footways.js';
 import { RAPID, SHAH_ALAM } from './faretable.js';
 import { passageBetween, passages, platformNo } from './passage.js';
 
@@ -104,7 +105,7 @@ export function lesson(network, route, pay = 'token') {
   const steps = [];
   const add = (kind, leg, title, text, more = {}) => steps.push({ kind, leg, title, text: text.filter(Boolean), ...more });
   const gate = (spot) => {
-    if (spot.bridge) return 'the footbridge, it leads right into the ticket hall';
+    if (spot.bridge) return `${bridgeName(spot)}, it leads right into the ticket hall`;
     const name = stations[spot.station]?.exits?.[spot.exit ?? 0]?.name;
     return name ? `entrance ${name}` : 'the entrance';
   };
@@ -284,7 +285,7 @@ export function lesson(network, route, pay = 'token') {
     } else if (change && !street) {
       add('walk', leg, `Walk to ${route.end.name}`, [`${route.end.name} is ${metres(change.metres)} from here, ${minutes(change.seconds)} on foot. Follow the signs.`], { seconds });
     } else if (street) {
-      add('walk', leg, `Walk to ${route.end.name}`, [`${out?.to.bridge ? 'Follow the sign Jejantas, that means footbridge. Its door is in the ticket hall.' : name ? `Leave by exit ${name} (Keluar means exit).` : 'Follow the signs Keluar, that means exit.'} Then it is ${metres(street.metres)}, ${minutes(street.seconds)} on foot.`], { seconds, exits: out?.to.station, exit: name ? out.to.exit ?? 0 : undefined });
+      add('walk', leg, `Walk to ${route.end.name}`, [`${out?.to.bridge ? out.to.through ? `Go to exit ${out.to.through} (Keluar means exit), but not down its stairs: go on over the footbridge.` : 'Follow the sign Jejantas, that means footbridge. Its door is in the ticket hall.' : name ? `Leave by exit ${name} (Keluar means exit).` : 'Follow the signs Keluar, that means exit.'} Then it is ${metres(street.metres)}, ${minutes(street.seconds)} on foot.`], { seconds, exits: out?.to.station, exit: name ? out.to.exit ?? 0 : undefined });
     } else add('walk', leg, `You are at ${route.end.name}`, ['Follow the signs Keluar, that means exit. Look which exit letter is close to the place you want.'], { seconds, exits: out?.to.station ?? parts.at(-1).to.id });
   }
 }
