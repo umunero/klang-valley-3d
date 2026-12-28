@@ -245,7 +245,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
     if (!near || !drive || e.flags & (COVERED | AISLE)) continue;
 
-    // Pavements beside town roads, a kerb beside small streets, rails beside highways.
+    // Pavements beside town roads, a kerb beside small streets, rails beside highways. Those of a ramp are on the ground, too: over the stairs
+    // and in the rooms of a station they are cut out like all others, see cut.js.
+    mesh.idx = flat;
     for (const side of [-1, 1]) {
       const w = pavementWidth(e, side), highway = e.cls <= ROAD.trunk;
       if (!highway && (!w || (plain && w < 1))) continue;
