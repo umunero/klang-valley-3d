@@ -4,8 +4,33 @@ A wish of the owner: "had motion like open door, open window, driving, open bonn
 
 ## Try it
 
-`npm run dev`, then `/dev/garage.html`: a button for everything that moves, five views, the driver's seat, day and night. "Show everything" plays all of it once, arrow keys or W A S D drive.
+`npm run dev`, then `/dev/garage.html`: a button for everything that moves, six views, day and night. "Show everything" plays all of it once, W A S D drive. `?car=saga` or `#saga` opens a car,
+`&still` shows only the car with a stopped clock, for pictures.
 `npm run build:garage` puts the same page into one file, `check-results/garage.html`, that opens without a server.
+
+## The page to check the cars
+
+A wish of the owner, 28 December 2026: "can had a standalone page for the vehicle? i need check correct or not". The garage is that page now.
+
+- **For every car:** which version and year was modelled, its size beside the real one, what is guessed or left out ("Look here first": a tap on a line shows the place), the colours by name,
+  and links to photos on Wikimedia Commons. The photos were chosen by the names of their files and never opened from the cloud. None is in the repository.
+- **Right or Wrong**, with the parts that are wrong and a note. The owner has the page as a private artifact on claude.ai, named "Vehicle check". Claude reads the marks there with `db_list`, collection
+  `checks`: one document for each car with `verdict`, `parts`, `note`, `seen` (from where the owner looked) and `at`. Opened as a file or from the server, the marks stay in the browser, and "Copy my list" takes them along.
+- **To bring a new version there:** `npm run build:garage`, then publish `check-results/garage.html` over the same artifact. The marks stay.
+- **Compared with photos so far:** only the Kancil, the Saga, the Wira and the Myvi. The other eleven come from drawings, the Inspira from one picture.
+- **Seen while building the page, not repaired:** the Arena has a step in the edge of the bonnet above the lamp, a ragged end of the grille and small dark cracks under the bumper. The Inspira has a small grey piece between
+  the lamp and the grille, and a crack beside the fog lamp. The Savvy has a hard edge in the shine of the front bumper.
+- The ten generic vehicles of the traffic (saloon, bus, lorry …) copy no real one, so they are not on the page.
+
+| File | What |
+|---|---|
+| `dev/garage.html`, `dev/garage.js` | the page |
+| `dev/carfacts.js` | what is known about each car: sizes, sources, guesses, colours, photos. A new car needs an entry there |
+| `dev/places.js` | from where to look at each place, and how to fit a car into the picture |
+| `dev/yard.js` | the yard in 3D: light, ground, camera, hands |
+| `dev/garageworker.js` | builds the shapes in the background, so that the page answers meanwhile |
+| `dev/carmarks.js` | the marks |
+| `tests/carfacts.test.js`, `tests/carmarks.test.js` | their tests |
 
 ## What moves
 
