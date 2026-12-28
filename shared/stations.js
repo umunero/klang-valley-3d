@@ -210,7 +210,7 @@ export const SITES = [
     // list had the doors of the LRT (C, D) as street exits of the MRT. The LRT: D to Jalan Tun Tan Cheng Lock and E to the walkway.
     exits: {
       KG16: [{ name: 'A', x: -1640.52, z: 1698.24, a: -3.02 }, { name: 'B', x: -1785.7, z: 1742.06, a: 4.69 }],
-      KJ14: [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1, board: 'exitD' }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1, board: 'exitE' }],
+      KJ14: [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1, board: 'exitD' }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1, board: 'exitE', open: [-0.6, 1.6] }],
     },
     // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple. It also has the roof over
     // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
@@ -406,6 +406,9 @@ export const SITES = [
   // KLIA T1 (KT5): the map has a canopy here (style 7, 113 corners, 4.2 to 4.9 m above its own ground). Where it lies by the stairs of
   // exit A the street is higher, so it ends up as a big white slab at waist height.
   { id: 'klia-t1', mapOnly: true, codes: ['KT5'], hide: [[-846.1, 44560.8, 5]] },
+  // Jalan Meru (SA19): the bridge to exit A leads over a row of shophouses. The satellites of 2023 saw 16 m at this one, so the bridge ended in its wall and nobody
+  // could leave there (28 December 2026). How high it really is nobody has seen: it has the 8.2 m that it had before, like most of its row.
+  { id: 'jalanmeru', mapOnly: true, codes: ['SA19'], tall: [[-28883.8, 10919.1, 2, 8.2]] },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));

@@ -176,7 +176,8 @@ export function* above(t, b, g, passage) {
   yield* flight(p, { x0: s1, x1: m.s2Head, y0: land.y, y1: top, z0: land.v0, z1: turn });
   yield;
   const g1 = door.u1 + 0.6, c = top + 3.1;
-  slab(p, rect(m.s2Head, g1, L.v1 - 0.1, turn), [], top, C.floor, KIND.tile);
+  // It reaches up to the floor of the hall, and beside the hall a little under the wall there.
+  slab(p, [[m.s2Head, L.v1 - 0.1], [-L.hall.u, L.v1 - 0.1], [-L.hall.u, L.v1], [g1, L.v1], [g1, turn], [m.s2Head, turn]], [], top, C.floor, KIND.tile);
   slab(p, rect(m.s2Head, g1, L.v1 - 0.1, turn), [], c, C.ceil, KIND.panel, 0.78);
   lamps(p, m.s2Head, g1, L.v1, turn, c, 2.6);
   side(p, [m.s2Head, turn], [g1, turn], top, c, { hex: C.white, windows: [top + 1.1, top + 2.6] });

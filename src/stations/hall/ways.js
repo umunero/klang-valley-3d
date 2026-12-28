@@ -98,7 +98,7 @@ export function* wayUp(all, { y: F, high }, way) {
     flat(b, [[end, rise - 0.5, -half], [end, rise - 0.5, half], [end, top(end), half], [end, top(end), -half]], [-1, 0, 0]);
     b.use(FRAME, KIND.paint, { lit: LIT });
     const n = Math.round((end - open) / (plain ? 4 : 1.6));
-    for (let i = 0; i <= n; i++) { const x = open + ((end - open) * i) / n; b.beam([x, top(x) - 0.09, -half], [x, top(x) - 0.09, half], 0.09, 0.18); }
+    for (let i = 0; i <= n; i++) { const x = open + ((end - open) * i) / n; b.beam([x, top(x) - 0.09, 0.003 - half], [x, top(x) - 0.09, half - 0.003], 0.09, 0.18); } // their ends 3 mm before the walls, or they flicker there
     for (const q of plain ? [0] : [-half / 3, half / 3]) b.box(end - 0.06, end - 0.02, rise - 0.5, top(end), q - 0.04, q + 0.04, 'xzZ');
     b.box(end - 0.06, end - 0.02, rise + 2.3, rise + 2.42, -half, half, 'xyY');
     // A line of light over the steps, as far as the ceiling is closed.

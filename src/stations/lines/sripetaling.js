@@ -112,8 +112,10 @@ export const roofOf = ({ sheet = [0xe6e9ea, KIND.ribs], under = 0x80868c, band =
     for (const [i, p] of L.platforms.entries()) {
       const island = p.edges[0] >= 0 && p.edges[1] >= 0, side = p.edges[1] >= 0 ? 1 : -1;
       const nearStair = (u) => L.stairs.some((q) => q.platform === i && u >= Math.min(q.u0, q.u1) - 4 && u <= Math.max(q.u0, q.u1) + 4);
-      for (const u of posts) {
-        if (nearStair(u)) continue;
+      for (const at of posts) {
+        if (nearStair(at)) continue;
+        // On an island the name boards hang between the two rows, 34 m from the middle (platformInside in stations.js): a column stands beside them, not in their end.
+        const u = island && Math.abs(Math.abs(at) - 34) < 1.65 ? Math.sign(at) * (34 + (Math.abs(at) < 34 ? -1.65 : 1.65)) : at;
         for (const z of (island ? [p.a(u) + 1.0, p.b(u) - 1.0] : [(side > 0 ? p.a(u) : p.b(u)) + side * 0.3]).map(offSlot)) {
           b.box(u - 0.25, u + 0.25, FLOOR, ceilingAt(u, z) + 0.1, z - 0.25, z + 0.25, 'xXzZ');
           tools.wall(u - 0.25, z, u + 0.25, z, FLOOR, FLOOR + 1.2);

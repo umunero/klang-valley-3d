@@ -22,7 +22,7 @@
       import { makeShopArt } from '../src/world/shopart.js';
       import { Sky } from '../src/world/sky.js';
       import { noise } from '../src/world/spots.js';
-      import { Workshop } from '../src/workshop/index.js';
+      import { carShop } from '../src/workshop/cars.js';
 
       const ask = new URLSearchParams(location.search), file = ask.get('road');
       const found = file ? await import(`../src/transit/road/${file}.js`) : ask.has('road') ? await import('../src/transit/road/index.js') : streets;
@@ -62,7 +62,7 @@
       land.receiveShadow = true;
       scene.add(land);
 
-      const shapes = ask.has('road') ? MODEL_IDS.flatMap((id) => [0, 1, 2].map((lod) => shapeOf(id, lod))) : await carShapes(new Workshop());
+      const shapes = ask.has('road') ? MODEL_IDS.flatMap((id) => [0, 1, 2].map((lod) => shapeOf(id, lod))) : await carShapes(carShop());
       const fleet = new Fleet(scene, quality, shapes, 400, MODELS);
       const own = { inside: fleet.quality.inside, shape: fleet.quality.shape };
       let cars = [];

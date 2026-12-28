@@ -12,6 +12,7 @@
     "dev:still": "vite --mode still --port 5180 --strictPort",
     "build": "vite build",
     "build:claude": "node scripts/build-claude.mjs",
+    "build:garage": "node scripts/build-garage.mjs",
     "test": "node scripts/test.mjs",
     "preview": "vite preview",
     "check:devices": "node scripts/check-devices.mjs",

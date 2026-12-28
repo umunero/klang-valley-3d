@@ -115,6 +115,7 @@ export async function openPage({ address, ready, level = 'medium', w = 620, h = 
       if (Date.now() - from > 240000) throw new Error(`The city was not ready after four minutes. ${[...problems].join('\n')}`);
       await wait(300);
     }
+    await run(() => window.game?.programs.hurry()); // tunnels, rooms and trains come after the start, see src/world/programs.js. A page for tests has no city.
     return { run, send, close, problems, software };
   } catch (err) {
     await close();
