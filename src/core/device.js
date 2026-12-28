@@ -36,6 +36,7 @@ export const FLAT = {
   weak: { why: `This device is too slow to show the 3D city smoothly. ${REST}`, again: 'Show the 3D city anyway' },
   memory: { why: `This device has little memory, so the 3D city could close the browser. ${REST}`, again: 'Show the 3D city anyway' },
   fell: { why: `The 3D city was too much for this device the last times. ${REST}`, again: 'Try the 3D city again' },
+  offline: { why: 'There is no internet at the moment, and the 3D city needs it. The lesson and the map still work.', again: 'Try the 3D city again' },
   load: { why: `The 3D city could not be loaded. Check your connection. ${REST}`, again: 'Try again' },
 };
 
@@ -74,8 +75,9 @@ export async function whyFlat({ asked = false, force = false } = {}) {
   if (chipByName(name) < 0.05 && chipByName(name) !== null) return FLAT.slow;
   if (navigator.deviceMemory <= 1) return FLAT.memory;
   // weak: how it went the last time, if the city has been shown here.
-  if (settings.weak ?? (await tooSlow())) return FLAT.weak;
-  return null;
+  const offline = navigator.onLine === false; // true only means that there may be internet
+  if (settings.weak ?? (!offline && (await tooSlow()))) return FLAT.weak;
+  return offline ? FLAT.offline : null;
 }
 
 // The city is jerky although everything is left out that can be. From now on this device starts with

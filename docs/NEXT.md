@@ -18,7 +18,8 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
-| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | an idea of the owner for later, not begun |
+| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
+| [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 
 ## Who does what
 
@@ -568,12 +569,53 @@ Open:
 
 ## 11. Saved trips with a warning
 
-An idea of the owner, 28 December 2026: "traveller can save their working trip, like Putra Heights to KL Sentral, so next time they open the app, if there is
-maintenance or any issue on the train, they get a pop-up or notification". And: "don't do this now, write it into improvement first". **So wait for the owner's word.**
+The owner on 28 December 2026: "traveller can save their working trip, like Putra Heights to KL Sentral, so next time they open the app, if there is maintenance or any
+issue on the train, they get a pop-up or notification". **Built on the same day:** how it works stands in [notices.md](notices.md#saved-trips).
 
-- **Save a trip:** a button in the lesson and in the route planner, several trips, each with a button to delete it. Kept only on the device, see `save()` in `src/core/settings.js`.
-- **Pop-up when it is opened:** if a notice touches a saved trip. `along()` in `src/ui/notices.js` already finds the notices of a trip. Once for each notice, not at every start.
-- **A notification while it is closed** needs a small server and the permission of the traveller. On an iPhone it also has to be on the home screen. That is a second step,
-  and a decision of the owner.
+Open:
 
-**Done when** somebody saves Putra Heights to KL Sentral, a notice for the Kelana Jaya Line is put into `public/notices.json`, and the pop-up comes at the next start, also on 320 × 568.
+- **A look at it on a real phone.**
+- **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026), but switched off until the owner has set up the server,
+  see [notifications.md](notifications.md#setting-it-up-once). Then try them on a real Android phone and on an iPhone.
+
+## 12. Play without internet
+
+The owner on 27 December 2026: the game should work offline, if possible with little data. The lesson and the map do now. The city still needs the internet.
+
+**What it weighs** (27 December 2026; code as it is sent, packed):
+
+| Part | Files | Size |
+| --- | --- | --- |
+| Lesson, "From" and "To", map | page, letters, `transit.bin`, `places.bin`, `map.webp` | about 1.8 MB |
+| The city, without its streets and houses | code of the city, `ground.bin`, `far.webp`, `skyline.bin` | about 3 MB more |
+| Streets and houses of the whole valley | 228 files in `public/data/t/` | 28 MB more |
+
+1. **The light part first, for everybody: built** on 27 December 2026 ("Build the light part", the owner said), see [below](#the-light-part-27-december-2026).
+2. **What was seen stays:** files of the city that were loaded anyway are kept, up to a fixed size (first idea: 15 MB, the oldest go first). So one can walk again where one has been.
+3. **Without internet, where the city is missing:** the light version opens by itself with one short sentence that says why: **built.** Open: when the internet goes away in the middle of the city, a place
+   that was never loaded has to say so. No endless waiting and no empty ground without a word.
+4. **Only if the owner wants it:** a button "Keep for offline" for one line or for the whole valley, with the size on it before one taps. Never load the 28 MB unasked.
+
+**Mind:**
+
+- Every new `main` is online a minute later. Old code with new map files must not come together: the code has a mark in its file names, the map files have `?v=` (`src/load.js`). A new version is kept
+  completely before it is used, and an old one is thrown away only after that. With internet the page always comes fresh: the files of the old city are gone from the net.
+- On GitHub Pages all projects of the owner share one address. Give the stores a name of their own and delete only those.
+- The light version must not ask for files of the city, and the other way round nothing may break where there is no service worker: very old phones, a private window, `npm run dev`, the private page
+  (`scripts/build-claude.mjs`).
+- iPhones may delete what a page has kept when it was not opened for some time. Then it loads again, no error.
+- No new package for it, and nothing about the player is kept or sent.
+
+### The light part, 27 December 2026
+
+- **How it works:** `src/offline/sw.js` keeps the page, its letters, the lines, the places and the picture of the map, 1.8 MB together. `scripts/lib/offline.mjs` gives it the list at every `npm run build`.
+  `src/offline/keep.js` starts it when the game has nothing else to load. Most of the files were loaded for the start anyway; new is the picture of the map, 0.7 MB. After an update only what changed is loaded.
+- **Not in it:** `npm run dev`, the private page on claude.ai, and `?check`, so that nothing disturbs the measuring.
+- **Without internet the map has no sharp streets close by,** only the picture of the whole valley, the lines and the names.
+- **Notices about trains are never kept:** `public/notices.json` always comes from the net, so nobody sees an old one. Without internet none is shown.
+- **Checked** in a hidden Chrome with the finished build and the internet off: the start, a way from Bangsar to Bukit Bintang, the map, "Try the 3D city again", and back with internet.
+  `tests/offline.test.js` covers the change from one version to the next.
+- **Tried by the owner** on 28 December 2026: "it works in flight mode on my phone". So the light part is done.
+- **Not checked:** other phones, Safari and Firefox by name, and the time of the first start on a real device.
+
+**Open:** point 2, the rest of point 3, and point 4. Points 2 and 4 wait for a word of the owner.

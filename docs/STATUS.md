@@ -47,6 +47,8 @@ buildings changed, 3,033 of them by more than 40 m, and 3,122 towers are new. Tr
 
 - **Lesson**: From and To, up to three ways to go, real fares for tokens and cards, ten or so steps to try
   (machine, gates, signs, ride, change, way out). Then the same trip in the 3D city with a guide and tips.
+- **Without internet**: after one visit the lesson, the ways and the map still start, the 3D city does not. The owner tried it in flight mode on a phone on 28 December 2026: it works. See job 12 in
+  [NEXT.md](NEXT.md#12-play-without-internet).
 - **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
 - **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. How high the buildings are comes from
