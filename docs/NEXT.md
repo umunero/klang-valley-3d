@@ -20,7 +20,8 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and the server for [notifications](notifications.md) |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
-| [13. The camera with an arrow](#13-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
+| [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
+| [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
 
 ## Who does what
 
@@ -555,11 +556,12 @@ Not looked at: the other exits, the halls, the night, and a real phone.
 - **Platforms of Lembah Subang to Putra Heights:** the floor was so bright that the tiles could not be seen. It is darker now.
 - **Around the approved stations** (28 December 2026, "Correct those heights", the owner said): 141 buildings there got their height, too. Menara Etiqa at Masjid Jamek has 84 m now, not 8 m,
   ViiA Residences at Abdullah Hukum its published 150 m, and the block opposite Lot 10 has 8 m, not 39 m. What was measured or changed by hand in `shared/stations.js` stays, also
-  The Exchange TRX: the satellites of 2023 saw a building site there. Only heights changed, no exits, trees or footbridges.
+  The Exchange TRX: the satellites of 2023 saw a building site there. Only heights changed there, no exits. After that, on the word of the owner: the loose footbridges at Masjid Jamek and
+  the trees in front of the stairs of Plaza Rakyat are gone.
 
 Open:
 
-- Masjid Jamek: a footbridge ends in the air beside the stairs. Plaza Rakyat: a tree hides the exit. Both are approved stations, too.
+- Masjid Jamek: the footbridge with the glass roof over Jalan Melaka is not built. The loose pieces that the map had there ended in the air and are gone since 28 December 2026.
 - Longer footbridges end in the air near the stairs at Bangsar, Titiwangsa, Sultan Ismail, Ara Damansara, Kampung Batu and some others.
 - Towers that the map has as a factory, a car park or a house stay low, for example two beside Titiwangsa and Menara Goshen at Kerinchi. Only five such buildings have a recorded height, too few for a rule.
 
@@ -621,7 +623,20 @@ The owner on 27 December 2026: the game should work offline, if possible with li
 
 **Open:** point 2, the rest of point 3, and point 4. Points 2 and 4 wait for a word of the owner.
 
-## 13. The camera with an arrow
+## 13. Traffic on the map
+
+The owner on 28 December 2026: "Show roads in-game", "then simulate on the map for the traffic jam". **Built on the same day**, the tab "Traffic" of the map. What is real in it and what is a
+guess stands in [roads.md](roads.md).
+
+Open:
+
+- **A look at it on a real phone.**
+- **Accidents:** an official file has the [black spots in council areas](https://archive.data.gov.my/data/dataset/data-lokasi-kerap-kemalangan-blackspot-di-kawasan-pbt/resource/30dccd66-10ac-4195-aad5-d73c002033cb)
+  (2023). The site refuses the cloud, so somebody has to load it in a browser. Then the map could show places in place of whole roads.
+- **Jams:** no open data with the jam times of each road is known. The live positions of the Rapid KL buses on data.gov.my have their speed, too. Whoever collects them for some weeks could replace the
+  guesses. That needs a program that runs all the time: a decision of the owner.
+
+## 14. The camera with an arrow
 
 The owner, 28 December 2026: "let the user open camera take a picture or something then the system guide him where to walk? like a AR? with arrow", and to the plan: "Build the camera arrow".
 

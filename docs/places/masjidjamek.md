@@ -79,7 +79,7 @@ so every size and colour is by eye. All six lead down to the Kelana Jaya Line. T
 | C | OSM node (−1680.0, 865.6), "Jalan Melayu" | A tall grey wall with cladding, with a ramp and stairs. | The wall on the right, a ramp with a rail on the left. Nobody walks on the ramp. |
 | D | OSM node (−1703.3, 940.4) | Stairs under a big curved glass roof with red steel rails and palms. | As said. |
 | E | OSM node (−1687.7, 906.8), the main entrance | A low flat canopy with a gold-brown edge, round deep-blue columns, a big blue name plate. | As said. It stands 2 m west of the node, or it would be in the plaza. |
-| F | OSM ref C (−1678.6, 970.3), April 2024 | Under the big sloped concrete canopy on the south side of the raised station, with blue columns. | A sloped slab on four blue columns. 4 m west south west of the node: at the node the stairs of the footbridge of the map would come down into it. The door faces the small plaza, as the steps of the map come. |
+| F | OSM ref C (−1678.6, 970.3), April 2024 | Under the big sloped concrete canopy on the south side of the raised station, with blue columns. | A sloped slab on four blue columns. 4 m west south west of the node: at the node the stairs of the footbridge of the map came down (gone since 28 December 2026, see below). The door faces the small plaza, as the steps of the map come. |
 
 A real escalator at any of them is **not known**, so there is none. In reality F may belong to the raised station: in the game it leads to the Kelana
 Jaya Line as the others do.
@@ -91,7 +91,7 @@ are not measured: places are those of OSM.
 
 | Part | Source | What the pictures show | In the game |
 | --- | --- | --- | --- |
-| Raised station AG7 / SP7 | SV-D, Sat | A roof of curved steel ribs over the side platforms. A grey concrete box with a big sloped canopy at the north entrance. A steel footbridge with a glass roof over Jalan Melaka. | The default raised station with the plaza of session C (silver panels, blue columns). The footbridge is made of slabs. **Not changed.** |
+| Raised station AG7 / SP7 | SV-D, Sat | A roof of curved steel ribs over the side platforms. A grey concrete box with a big sloped canopy at the north entrance. A steel footbridge with a glass roof over Jalan Melaka. | The default raised station with the plaza of session C (silver panels, blue columns). The pieces of footbridges that the map had here ended in the air, because the station of the game has its own hall and stairs in their place. They are gone since 28 December 2026 (`drop` in `shared/stations.js`). **The real footbridge over Jalan Melaka is not built.** |
 | Name signs | SV-D | Blue plates with the name in white. | Other signs. **Not changed.** |
 | The river side: the promenade along the rivers and the white umbrellas on it | SV-E (July 2020) | White umbrella roofs on a stone promenade. | **Not built.** Only one old picture. |
 | "River of Life" at the meeting of the rivers (water, lights, fountain) | – | – | **Not looked up in this round and not built.** |

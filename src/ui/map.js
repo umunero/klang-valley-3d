@@ -1,5 +1,5 @@
 // The map screen (key M): the big map with a panel to plan a trip by train, look at the eight
-// lines and their stations, and find places. On narrow phones the panel is a sheet at the bottom.
+// lines and their stations, find places, and see which roads are jammed. On narrow phones the panel is a sheet at the bottom.
 
 import './map.css';
 import { doorName } from '../../shared/doors.js';
@@ -9,9 +9,10 @@ import { badge, el, setText, show, tap } from './dom.js';
 import { Combo, distance, farText } from './finder.js';
 import { icon } from './icons.js';
 import { MapView } from './mapview.js';
+import { Traffic } from './traffic.js';
 
 const REPLAN = 5; // seconds between new "next train" answers
-const TABS = [['route', 'Route'], ['lines', 'Lines'], ['places', 'Places']];
+const TABS = [['route', 'Route'], ['lines', 'Lines'], ['places', 'Places'], ['traffic', 'Traffic']];
 const QUICK = ['KL Sentral', 'KLCC', 'Bukit Bintang', 'KLIA T1', 'Batu Caves', 'Sunway Pyramid'];
 
 const mins = (s) => (s < 30 ? 'under 1 min' : `${Math.round(s / 60)} min`);
@@ -219,15 +220,16 @@ export class MapScreen {
       tool('minus', 'Zoom out (-)', () => this.view.zoom(1 / 1.8, undefined, true)), tool('locate', 'Where am I', () => this.locate()));
     this.credit = el('a.kv-map-credit', { href: 'https://www.openstreetmap.org/copyright', target: '_blank', rel: 'noopener' }, '© OpenStreetMap contributors');
     this.tabs = TABS.map(([id, name]) => button('button.kv-tab', { role: 'tab', 'aria-selected': 'false', id: `kv-tab-${id}` }, () => this.setTab(id), name));
-    const tablist = el('div.kv-tabs', { role: 'tablist', 'aria-label': 'Route, lines, places' }, ...this.tabs);
+    const tablist = el('div.kv-tabs', { role: 'tablist', 'aria-label': 'Route, lines, places, traffic' }, ...this.tabs);
     tablist.addEventListener('keydown', (e) => this.tabKeys(e));
     this.grip = el('button.kv-map-grip', { type: 'button', 'aria-label': 'Make the panel larger or smaller' }, el('span'));
     const close = button('button.kv-btn.kv-btn--icon.kv-btn--quiet', { 'aria-label': 'Close the map (Esc)', title: 'Close (Esc)' }, () => this.ui.close(), icon('close', 20));
     this.head = el('div.kv-map-head', this.grip, el('div.kv-map-bar', tablist, close));
     this.body = el('div.kv-map-body', { role: 'tabpanel' });
     this.panel = el('section.kv-map-panel.kv-paper', { 'aria-label': 'Trip planner', tabIndex: -1 }, this.head, this.body);
+    this.traffic = new Traffic(this);
     this.node = el('div.kv-screen.kv-map', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Map and route planner' },
-      this.canvas, this.tools, this.credit, this.panel);
+      this.canvas, this.traffic.layer.canvas, this.traffic.note, this.tools, this.credit, this.panel);
     this.ui.trips.told.add(() => this.cards.forEach((c) => c.keep?.update()));
     this.dragSheet();
     this.buildRoute();
@@ -313,7 +315,7 @@ export class MapScreen {
     this.view.setPlayer(player.x, player.z, player.turn);
     const at = this.view.toScreen(player.x, player.z);
     const gone = at.x < this.view.insets.left || at.x > this.view.w || at.y < 0 || at.y > this.view.h - this.view.insets.bottom;
-    if (!this.opened || gone) this.view.show(player.x, player.z, this.opened ? this.view.view.k : 0.11, false);
+    if (!this.opened || (gone && this.tab !== 'traffic')) this.view.show(player.x, player.z, this.opened ? this.view.view.k : 0.11, false);
     this.opened = true;
     const guide = this.game.guide?.route;
     this.view.nobody = !this.playing;
@@ -458,10 +460,12 @@ export class MapScreen {
     this.tabs.forEach((t, i) => t.setAttribute('aria-selected', String(TABS[i][0] === this.tab)));
     this.body.setAttribute('aria-labelledby', `kv-tab-${this.tab}`);
     if (this.tab !== 'route' || this.group) this.view.setMarks({ route: null, start: null, end: null });
+    this.traffic.show(this.tab === 'traffic' && !this.group);
     let page;
     if (this.group) page = this.stationPage(this.group);
     else if (this.tab === 'route') page = this.routePage;
     else if (this.tab === 'lines') page = this.line == null ? this.linesPage() : this.linePage(this.lines[this.line]);
+    else if (this.tab === 'traffic') page = this.traffic.page();
     else page = this.placesPage;
     this.body.replaceChildren(page);
     this.body.scrollTop = 0;
@@ -469,8 +473,9 @@ export class MapScreen {
 
   tapped(p) {
     if (this.late) return;
-    const group = p.station ? this.groups.of.get(p.station.id) : null;
-    if (this.tab === 'lines' || this.group) {
+    const station = this.traffic.on ? this.traffic.tapped(p) : p.station;
+    const group = station ? this.groups.of.get(station.id) : null;
+    if (this.tab === 'lines' || this.tab === 'traffic' || this.group) {
       if (group) this.showStation(group);
       return;
     }
@@ -885,6 +890,7 @@ export class MapScreen {
     }
     const player = this.game.player ?? MIDDLE;
     this.view.setPlayer(player.x, player.z, player.turn);
+    this.traffic.update(dt);
     this.view.update(dt);
     if ((this.since += dt) < 1) return;
     this.since = 0;
