@@ -7,11 +7,10 @@ import { Chores } from '../core/chores.js';
 import { handheld } from '../core/settings.js';
 import { resting } from '../core/settle.js';
 import { dataUrl } from '../load.js';
-import { surround } from './built.js';
 import { exactBitmapOf, paintsBehind } from './canvas.js';
 import { CAST } from './citylight.js';
 import { detailOf, hazeEnd } from './detail.js';
-import { BLOCK, EVERY } from './distance.js';
+import { BLOCK, NETS } from './distance.js';
 import { Greenery } from './greenery.js';
 import { Here } from './here.js';
 import { farGroundMaterial, groundMaterial } from './materials.js';
@@ -19,23 +18,17 @@ import { Lamps } from './lamps.js';
 import { LampLight, shared } from './shade.js';
 import { fixed } from './shortway.js';
 import { Solids } from './solids.js';
-import { squares } from './squares.js';
+import { leaveOut, squared, watch } from './squares.js';
 import Builder from './worker.js?worker';
 
 const COLS = (WORLD.x1 - WORLD.x0) / TILE, ROWS = (WORLD.z1 - WORLD.z0) / TILE;
 
-// The points of the land that are used, see distance.js: all of them, or further away only every second or
-// fourth. to: metres up to the block.
-const GRIDS = [[1, 1000], [2, 6000], [4, Infinity]].map(([every, to]) => {
-  const n = BLOCK / EVERY, index = [];
-  for (let j = every; j <= n; j += every) {
-    for (let i = every; i <= n; i += every) {
-      const k = j * (n + 1) + i, above = k - every * (n + 1);
-      index.push(above - every, k - every, above, k, above, k - every);
-    }
-  }
-  return { to, index: new THREE.Uint16BufferAttribute(index, 1) };
-});
+// A shape from lists that it may share with others.
+function shapeOf(lists, index) {
+  const g = fixed(new THREE.BufferGeometry());
+  for (const k in lists) g.setAttribute(k, lists[k]);
+  return g.setIndex(index);
+}
 
 // How many tiles are built at the same time. Every helper needs memory of its own.
 function helpers() {
@@ -150,61 +143,33 @@ export class World {
     this.land = farGroundMaterial(image, this.mask, area);
   }
 
-  // land, towers: see distance.js.
-  addDistance({ land, towers }) {
-    for (const { x, z, pos, dir, uv } of land) {
+  // nets, land, towers: see distance.js.
+  addDistance({ nets, land, towers }) {
+    const corners = nets.map((idx) => new THREE.BufferAttribute(idx, 1));
+    for (const { x, z, pos, dir, uv, squares } of land) {
       const lists = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(dir, 3), uv: new THREE.BufferAttribute(uv, 2) };
-      const grids = GRIDS.map(({ index }) => {
-        const g = fixed(new THREE.BufferGeometry());
-        for (const k in lists) g.setAttribute(k, lists[k]);
-        g.setIndex(index);
-        return g;
-      });
-      const mesh = new THREE.Mesh(grids[0], this.land);
+      const grids = corners.map((index, i) => squared(shapeOf(lists, index), squares[i]));
+      const mesh = watch(new THREE.Mesh(grids[0], this.land));
       this.surface.add(mesh);
       this.finished(mesh);
       this.distant.push({ mesh, grids, x, z });
     }
-    this.towers = [];
-    for (const { ox, oz, at, ...data } of towers) {
-      const mesh = new THREE.Mesh(surround(this.buildingGeometry(data)), this.buildings);
+    this.towersOf = new Map(); // tile -> the block with its towers
+    for (const { ox, oz, squares, tiles, ...data } of towers) {
+      const block = { squares: { ...squares, off: new Uint8Array(squares.next.length) }, tiles };
+      const mesh = watch(new THREE.Mesh(squared(this.buildingGeometry(data), block.squares), this.buildings));
       mesh.position.set(ox, 0, oz);
       this.surface.add(mesh);
       this.finished(mesh);
       this.distant.push({ mesh, x: ox + BLOCK / 2, z: oz + BLOCK / 2 });
-      this.towers.push({ mesh, all: data.idx, at, shown: at.length });
+      for (const key of tiles) if (key) this.towersOf.set(key, block);
+      this.updateTowers(block);
     }
-    this.towersOf = new Map(); // tile -> blocks with towers on it
-    for (const t of this.towers) {
-      for (const [key] of t.at) {
-        if (!this.towersOf.has(key)) this.towersOf.set(key, new Set());
-        this.towersOf.get(key).add(t);
-      }
-    }
-    this.updateTowers(this.towers);
   }
 
-  updateTowers(list) {
-    for (const t of list ?? []) {
-      const index = t.mesh.geometry.index;
-      let n = 0, sum = 0;
-      for (const [key, from, to] of t.at) {
-        if (this.tiles.has(key)) continue;
-        sum += from + 1;
-        n += to - from;
-      }
-      if (sum === t.sum) continue;
-      t.sum = sum;
-      const a = index.array;
-      let k = 0;
-      for (const [key, from, to] of t.at) {
-        if (this.tiles.has(key)) continue;
-        a.set(t.all.subarray(from, to), k);
-        k += to - from;
-      }
-      index.needsUpdate = true;
-      t.mesh.geometry.setDrawRange(0, n);
-    }
+  // Where a tile is there with its houses, the simple towers go.
+  updateTowers(block) {
+    if (block) leaveOut(block.squares, (i) => this.tiles.has(block.tiles[i]));
   }
 
   buildingGeometry(m) {
@@ -215,7 +180,7 @@ export class World {
     const b = new THREE.InterleavedBuffer(m.b, 8);
     g.setAttribute('aCol', new THREE.InterleavedBufferAttribute(b, 4, 0));
     g.setAttribute('aInfo', new THREE.InterleavedBufferAttribute(b, 4, 4));
-    g.setIndex(new THREE.BufferAttribute(m.idx.slice(), 1));
+    g.setIndex(new THREE.BufferAttribute(m.idx, 1));
     return g;
   }
 
@@ -235,8 +200,8 @@ export class World {
     const hidden = hazeEnd(this.quality);
     for (const { mesh, grids, x: bx, z: bz } of this.distant) {
       const away = Math.hypot(Math.max(0, Math.abs(bx - x) - BLOCK / 2), Math.max(0, Math.abs(bz - z) - BLOCK / 2));
-      mesh.visible = away < hidden && mesh.geometry.drawRange.count > 0;
-      if (grids) mesh.geometry = grids[GRIDS.findIndex((g) => away < g.to)];
+      mesh.visible = away < hidden;
+      if (grids) mesh.geometry = grids[NETS.findIndex(([, to]) => away < to)];
     }
 
     const want = [];
@@ -385,7 +350,7 @@ export class World {
       mesh.matrixAutoUpdate = false;
       group.add(mesh);
       const { geometry: g } = mesh;
-      waits.push([mesh, mesh.frustumCulled, g.drawRange.start, g.drawRange.count]);
+      waits.push([mesh, mesh.frustumCulled]);
       g.setDrawRange(0, 0); // drawn, but with nothing in it: that sends it over
       mesh.frustumCulled = false;
     };
@@ -405,16 +370,15 @@ export class World {
     g.setAttribute('normal', new THREE.BufferAttribute(out.ground.dir, 4, true));
     g.setAttribute('uv', new THREE.BufferAttribute(out.ground.uv, 2));
     g.setIndex(new THREE.BufferAttribute(out.ground.idx, 1));
-    g.boundingSphere = ball(out.ground.ball);
     const ground = this.grounds.pop() ?? groundMaterial(map);
     ground.map = map;
-    const land = new THREE.Mesh(g, ground);
+    const land = new THREE.Mesh(squared(g, out.ground.squares), ground);
     land.receiveShadow = shadows;
     send(land);
 
     if (out.buildings) {
       yield 'frame';
-      const mesh = squares(this.buildingGeometry(out.buildings), out.buildings.lists[0], this.buildings, ox, oz);
+      const mesh = new THREE.Mesh(squared(this.buildingGeometry(out.buildings), out.buildings.squares), this.buildings);
       mesh.castShadow = mesh.receiveShadow = shadows;
       mesh.layers.enable(CAST);
       send(mesh);
@@ -422,13 +386,10 @@ export class World {
     if (out.roads) {
       yield 'frame';
       const r = out.roads;
-      const rg = new THREE.BufferGeometry();
-      rg.setAttribute('position', new THREE.BufferAttribute(r.pos, 3));
-      rg.setAttribute('normal', new THREE.BufferAttribute(r.dir, 4, true));
-      rg.setAttribute('aRoad', new THREE.BufferAttribute(r.a, 4));
-      rg.setIndex(new THREE.BufferAttribute(r.idx, 1));
-      r.lists.forEach((list, i) => {
-        const mesh = squares(rg, list, this.roads, ox, oz);
+      const lists = { position: new THREE.BufferAttribute(r.pos, 3), normal: new THREE.BufferAttribute(r.dir, 4, true), aRoad: new THREE.BufferAttribute(r.a, 4) };
+      const index = new THREE.BufferAttribute(r.idx, 1);
+      r.squares.forEach((squares, i) => {
+        const mesh = new THREE.Mesh(squared(shapeOf(lists, index), squares), this.roads);
         mesh.receiveShadow = shadows;
         // Only what stands up throws shadows, flat streets do not.
         if (!i && r.high) {
@@ -443,10 +404,10 @@ export class World {
     if (trees) send(trees);
     yield 'frame';
 
-    for (const [mesh, culled, start, count] of waits) {
-      mesh.geometry.setDrawRange(start, count);
+    for (const [mesh, culled] of waits) {
+      mesh.geometry.setDrawRange(0, Infinity);
       mesh.frustumCulled = culled;
-      mesh.userData.start?.();
+      if (mesh.geometry.squares) watch(mesh);
     }
     this.finished(group);
     const old = this.tiles.get(key);
@@ -506,5 +467,3 @@ export class World {
 }
 
 export const inRegions = (x, z) => REGIONS.some((r) => x >= r.tx0 * TILE && x < (r.tx1 + 1) * TILE && z >= r.tz0 * TILE && z < (r.tz1 + 1) * TILE);
-
-const ball = (b, i = 0) => new THREE.Sphere(new THREE.Vector3(b[i * 4], b[i * 4 + 1], b[i * 4 + 2]), b[i * 4 + 3]);

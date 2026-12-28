@@ -2,6 +2,7 @@
 // are drawn here by the graphics card instead of using picture files. Buildings are in facade.js.
 
 import * as THREE from 'three';
+import { SINK } from './distance.js';
 import { shared, tune } from './shade.js';
 import { TREES } from './treeshapes.js';
 
@@ -177,7 +178,7 @@ const GROUND = {
       vec2 here = (vP - uArea.xy) / uArea.zw, bit = 2.0 / uArea.zw;
       float meets = max(max(texture2D(uLoaded, here + bit).r, texture2D(uLoaded, here - bit).r),
         max(texture2D(uLoaded, here + vec2(bit.x, -bit.y)).r, texture2D(uLoaded, here + vec2(-bit.x, bit.y)).r));
-      transformed.y -= step(0.5, meets) * 180.0 * length(objectNormal.xz) / max(objectNormal.y, 0.3);
+      transformed.y -= step(0.5, meets) * ${SINK.toFixed(1)} * length(objectNormal.xz) / max(objectNormal.y, 0.3);
     #endif`,
   // The ground is moved slightly away from the camera, so roads laid on it are never half buried.
   project: `mvPosition.xyz *= 1.0 + uPush;

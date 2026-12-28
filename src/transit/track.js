@@ -6,11 +6,12 @@ import { clamp, sum } from '../core/math.js';
 import { resting } from '../core/settle.js';
 import { stationLayout, toWorld } from '../../shared/station.js';
 import { KIND } from '../world/build.js';
-import { surround } from '../world/built.js';
 import { CAST } from '../world/citylight.js';
 import { richMaterial } from '../world/materials.js';
 import { Grow } from '../world/mesh.js';
 import { fixed } from '../world/shortway.js';
+import { intoSquares } from '../world/sorting.js';
+import { squared, watch } from '../world/squares.js';
 
 const DECK = -0.35; // top of the concrete, below the top of the rails
 const OPEN = 2.15; // from the middle of a track to its parapet
@@ -88,17 +89,17 @@ export class Shape {
     this.count += 4;
   }
 
-  mesh(material) {
+  *mesh(material) {
     if (!this.count) return null;
-    const g = fixed(new THREE.BufferGeometry());
-    g.setAttribute('position', new THREE.BufferAttribute(this.pos.done(), 3));
+    const g = fixed(new THREE.BufferGeometry()), pos = this.pos.done(), idx = this.idx.done();
+    const squares = yield* intoSquares({ pos, idx });
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     g.setAttribute('normal', new THREE.BufferAttribute(this.dir.done(), 4, true));
     g.setAttribute('aPaint', new THREE.BufferAttribute(this.paint.done(), 4, true));
     g.setAttribute('aInfo', new THREE.BufferAttribute(this.info.done(), 4));
     g.setAttribute('aUv', new THREE.BufferAttribute(this.uv.done(), 2));
-    g.setIndex(new THREE.BufferAttribute(this.idx.done(), 1));
-    surround(g);
-    const m = new THREE.Mesh(g, material);
+    g.setIndex(new THREE.BufferAttribute(idx, 1));
+    const m = watch(new THREE.Mesh(squared(g, squares), material));
     m.position.set(this.ox, this.oy, this.oz);
     m.updateMatrix();
     m.matrixAutoUpdate = false;
@@ -342,7 +343,7 @@ export class Tracks {
     for (const st of p.covers ?? []) this.lid(open, st);
     if (walls.length) p.walls = this.world.solids.add(p.x, p.z, p.r + 10, walls);
     for (const [shape, group, material] of [[open, this.open, this.material], [deep, this.deep, this.inside]]) {
-      const mesh = shape.mesh(material);
+      const mesh = yield* shape.mesh(material);
       if (!mesh) continue;
       mesh.castShadow = mesh.receiveShadow = this.shadows && group === this.open;
       if (mesh.castShadow) {

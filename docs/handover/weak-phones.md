@@ -9,7 +9,8 @@ later, on the branch `fix-trains`, see [below](#the-trains-and-the-player-issue-
 | --- | --- | --- |
 | A quicker way to draw. A thing with the same surface as the last one needs only its shape and its place. On levels without shadows a surface that was in the picture before needs only the numbers that are new | `src/world/shortway.js` | most of what is saved |
 | Groups and things that never move are not worked out at every picture. The size of the page is only asked for when it has changed | `resting` in `src/core/settle.js`, `src/city.js` | little |
-| Tracks and stations are built in shorter pieces, because a long piece holds up a picture | `lists`, `meshing` and `surround` in `src/world/build.js` and `built.js` | fewer jerks |
+| Tracks and stations are built in shorter pieces, because a long piece holds up a picture | `lists` and `meshing` in `src/world/build.js` and `built.js`, `whole` in `src/world/squares.js` | fewer jerks |
+| Of a large shape only the pieces are drawn that are in the picture, see [triangles](triangles.md) | `src/world/squares.js` | less for the graphics chip: 39 % fewer triangles on "lowest" |
 | On "lowest" and "low", famous buildings are left out where they would be less than some ten dots high on this screen | `famousOf` in `src/world/detail.js` | some |
 | While somebody plays, the game looks less often whether a program for the graphics chip is ready | `programs.every` in `src/world/programs.js` | fewer jerks |
 
