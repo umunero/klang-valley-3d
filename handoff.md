@@ -1,9 +1,9 @@
 # Handoff: the page learns the picture quality, and what is left of the issues
 
-Written on 28 December 2026, because the owner wants to stop here. Branch `claude/brave-cerf-3k9mxi`. **No pull request is open for it**, and nothing of it is online.
+Written on 28 December 2026, because the owner wants to stop here. [Pull request 115](https://github.com/umunero/klang-valley-3d/pull/115) brings it into `main` on the same day, at the word of the owner, and so it goes online.
 The second part of this page, about the walkway at Pasar Seni, is from another session.
 
-## Done on this branch, not in `main`
+## Done in this pull request
 
 [Job 4b](docs/NEXT.md#4b-the-page-chooses-the-picture-quality-by-what-it-sees): "Automatic" goes by how the city really ran on a device, not only by a short test at the first visit.
 
@@ -22,21 +22,21 @@ made-up devices in `tests/visits.js`.
 
 ## Checked
 
-- On 52f8eea, with `main` (baaf821) in it: all 2,515 tests pass, `npm run build` and `npm run build:claude` work. After that came only this page and two lines in `docs/NEXT.md`.
+- On 52f8eea, with `main` (baaf821) in it: all 2,515 tests pass, `npm run build` and `npm run build:claude` work. After that came only this page and three lines in `docs/NEXT.md`.
 - 13 made-up devices with up to 60 visits each (`tests/nextvisit.test.js`), and 1,377 others with the old and the new rules.
-- The real page in a hidden Chrome that pretended to be an iPhone: two visits and the settings, and after the last change of the rules a first visit with **Check this device**. No errors.
+- The real page in a hidden Chrome that pretended to be an iPhone: two visits and the settings before the last change of the rules, and with everything joined a first visit with
+  **Check this device**. No errors.
 
 ## Not checked
 
 - **A real device.** No phone and no laptop has tried the new rules, and nobody has seen "medium" on the iPhone.
 - `npm run check:devices`: the cloud has no graphics chip.
-- The real page was not opened again after `main` came into the branch. No file of the code was changed on both sides.
 
 One risk: "medium" needs about 530 MB, "low" 310 MB. Safari does not tell how much memory there is, so on an old iPhone the page could close. Then the next visit is on "low" again.
 
 ## Open
 
-- **iPhone**, once this is online: walk around for three minutes, open the settings, press "Reload now", then **Check this device**, and send the result. It shows whether "medium" is smooth there, and
+- **iPhone**, on the page online: walk around for three minutes, open the settings, press "Reload now", then **Check this device**, and send the result. It shows whether "medium" is smooth there, and
   whether iPhones could have it at their first visit.
 - **Surface:** `npm run check:devices` before and after.
 
@@ -53,16 +53,15 @@ What is left of the issues that this session led. All that was built for them is
 
 ## Questions for the owner
 
-1. Shall this branch get a pull request? Merging it puts it online.
-2. The Surface stays on "medium", because that looks nicer in the pictures than "low", even though it is less sharp. Do you see it the same way?
-3. Is the new print on the shirt of the avatar all right (issue 42)?
-4. Every second train of the Kelana Jaya Line and of KLIA Transit is the newer kind (issue 41). Is half and half right?
-5. Real malls still have made-up shops at the street (issue 49). Leave them?
-6. Photos, if you have any: each door of Masjid Jamek with its letter. What else a photo would answer stands under "Open" in the table [Fifteen issues](docs/NEXT.md#fifteen-issues-27-december-2026).
+1. The Surface stays on "medium", because that looks nicer in the pictures than "low", even though it is less sharp. Do you see it the same way?
+2. Is the new print on the shirt of the avatar all right (issue 42)?
+3. Every second train of the Kelana Jaya Line and of KLIA Transit is the newer kind (issue 41). Is half and half right?
+4. Real malls still have made-up shops at the street (issue 49). Leave them?
+5. Photos, if you have any: each door of Masjid Jamek with its letter. What else a photo would answer stands under "Open" in the table [Fifteen issues](docs/NEXT.md#fifteen-issues-27-december-2026).
 
 ## Next step
 
-The owner answers question 1. If yes: `git fetch`, merge `origin/main` into the branch if it has moved on, `npm test`, `npm run build`, then the pull request. Once it is online, the check on the iPhone.
+The check on the iPhone, as described under "Open". If "medium" is not smooth there, or the page closes, the rules to look at are `worth()` and `nicer()` in `src/core/nextvisit.js`.
 
 ---
 

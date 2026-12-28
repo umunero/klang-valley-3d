@@ -329,7 +329,7 @@ The rest came with pull request 54: all trains send their numbers in one go, and
 
 ### 4b. The page chooses the picture quality by what it sees
 
-The owner on 28 December 2026: "Improve it tonight", "write it into issue.md or improvement md or somewhere". **Built on the same day** on the branch `claude/brave-cerf-3k9mxi`.
+The owner on 28 December 2026: "Improve it tonight", "write it into issue.md or improvement md or somewhere". **Built on the same day**, [pull request 115](https://github.com/umunero/klang-valley-3d/pull/115).
 No real device has shown it yet.
 
 **What was wrong.** "Automatic" went by a test of the graphics chip that takes 0.08 s at the first visit. The iPhone of the owner got 0.25 points there, the lowest number that the test can give, and
