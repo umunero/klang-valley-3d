@@ -83,6 +83,9 @@ export const waja2 = one('waja', 0xaab0b3, 2);
 export const inspira = one('inspira', 0x7d1a24);
 export const inspira1 = one('inspira', 0x7d1a24, 1);
 export const inspira2 = one('inspira', 0x7d1a24, 2);
+export const kenari = one('kenari', 0xaab0b3);
+export const kenari1 = one('kenari', 0xaab0b3, 1);
+export const kenari2 = one('kenari', 0xaab0b3, 2);
 export const axia1 = one('axia', 0xaab0b3, 1);
 export const axia2 = one('axia', 0xaab0b3, 2);
 

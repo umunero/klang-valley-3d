@@ -23,7 +23,7 @@ const pose = (more) => ({ ...restPose(), ...more });
 const close = (a, b, far, what) => assert.ok(Math.abs(a - b) <= far, `${what}: ${a.toFixed(3)} and ${b.toFixed(3)}`);
 
 test('the real cars have moving parts, the others do not', () => {
-  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia', 'viva', 'savvy', 'gen2', 'waja', 'inspira']) assert.ok(IDS.includes(id), id);
+  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia', 'viva', 'savvy', 'gen2', 'waja', 'inspira', 'kenari']) assert.ok(IDS.includes(id), id);
   assert.ok(!canMove('hatch') && !canMove('bus') && !canMove('nothing'));
 });
 
@@ -81,11 +81,19 @@ test('windows go down into the door and stay inside it', () => {
   }
 });
 
-test('bonnet and lid open upwards, and the rod meets the bonnet', () => {
+test('bonnet and lid open, and the rod meets the bonnet', () => {
   for (const id of IDS) {
     const { joints } = shapes[id], rest = bonesOf(joints, restPose()), up = bonesOf(joints, pose({ bonnet: 1, lid: 1 }));
     const high = (bones, bone) => span(points(shapes[id], 'solid', bones, (b) => b === bone), 1)[1];
-    for (const bone of [BONE.bonnet, BONE.lid]) assert.ok(high(up, bone) > high(rest, bone) + 0.25, `${id}, part ${bone}`);
+    for (const bone of joints.lid.side ? [BONE.bonnet] : [BONE.bonnet, BONE.lid]) assert.ok(high(up, bone) > high(rest, bone) + 0.25, `${id}, part ${bone}`);
+    if (joints.lid.side) {
+      // It turns around its right edge: the left one swings out behind the car, and nothing goes up.
+      const [shut, wide] = [rest, up].map((bones) => points(shapes[id], 'solid', bones, (b) => b === BONE.lid));
+      const left = shut.reduce((best, p, i) => (p[2] < shut[best][2] ? i : best), 0);
+      assert.ok(wide[left][0] < shut[left][0] - 0.9, `${id}: the tailgate does not swing out`);
+      assert.ok(wide.every((p, i) => Math.abs(p[1] - shut[i][1]) < 1e-6), `${id}: the tailgate goes up`);
+      assert.ok(Math.max(...wide.map((p) => p[0])) < joints.axles[1] - joints.radius + 0.1, `${id}: the tailgate goes into the car`);
+    }
     const rod = points(shapes[id], 'solid', up, (b) => b === BONE.prop), tip = rod.reduce((a, p) => (p[1] > a[1] ? p : a));
     const gap = Math.min(...points(shapes[id], 'solid', up, (b) => b === BONE.bonnet).map((p) => Math.abs(p[1] - tip[1]) + Math.abs(p[0] - tip[0])));
     assert.ok(gap < 0.35, `${id}: the rod ends ${gap.toFixed(2)} m from the bonnet`);

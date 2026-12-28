@@ -417,7 +417,9 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
   // Where they turn: a little below the hinge edge
   const hinge = (part, way) => { const p = add(part.hinge[0], body.way(part.hinge[0]), -0.02), q = part.hinge.at(-1); return { x: way > 0 ? Math.min(p[0], q[0]) : Math.max(p[0], q[0]), y: Math.min(p[1], part.hinge[3][1]) }; };
   joints.bonnet = { ...hinge(bonnet, 1), max: 0.87 };
-  joints.lid = { ...hinge(lid, -1), max: joints.hatch ? 1.35 : 1.25 };
+  // A tailgate that opens to the side turns around its right edge, where it stands out furthest.
+  const [x0, , z0] = lid.free.at(-1);
+  joints.lid = spec.opens.side ? { x: x0, z: z0, side: true, max: 1.5 } : { ...hinge(lid, -1), max: joints.hatch ? 1.35 : 1.25 };
   joints.bay = { x: bayAt, floor, arch };
 }
 
