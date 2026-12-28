@@ -88,13 +88,13 @@ export class UI {
 
   // The small buttons at the top right.
   tools() {
-    const make = (name, label, run) => {
+    const make = (name, label, run, words) => {
       const picture = icon(name, 20);
-      const node = tap(el(`button.kv-tool.kv-tool--${name}`, { type: 'button', title: label, 'aria-label': label }, picture), run);
+      const node = tap(el(`button.kv-tool.kv-tool--${name}`, { type: 'button', title: label, 'aria-label': label }, picture, words && el('span.kv-tool-words', words)), run);
       return { node, picture };
     };
+    const guide = make('learn', 'Back to the guide (G)', () => this.intro.comeBack(), 'Guide');
     const map = make('map', 'Map (M)', () => this.toggle('map'));
-    const learn = make('learn', 'Learn a trip by train (L)', () => this.toggle('learn'));
     const sound = make('sound', 'Sound', () => this.setSound(!settings.sound));
     const gear = make('settings', 'Settings', () => this.toggle('settings'));
     const full = make('full', 'Full screen', () => this.fullScreen());
@@ -102,7 +102,7 @@ export class UI {
     this.soundButton = sound;
     this.fullIcon = full.picture;
     this.showSound();
-    return el('div.kv-panel.kv-tools', { role: 'toolbar', 'aria-label': 'Map, lesson, sound, settings' }, map.node, learn.node, sound.node, gear.node, full.node);
+    return el('div.kv-panel.kv-tools', { role: 'toolbar', 'aria-label': 'Guide, map, sound, settings' }, guide.node, map.node, sound.node, gear.node, full.node);
   }
 
   useTouch() {
@@ -141,11 +141,12 @@ export class UI {
     const { game } = this;
     const { input } = game;
     if (settings.sound !== this.soundShown) this.showSound();
-    if (this.intro.open && !this.current) return;
+    if (this.intro.open && !this.current) return void this.intro.update();
     if (!this.chooser) {
       if (input.hit('map')) this.toggle('map');
       if (input.hit('learn')) this.toggle('learn');
       if (input.hit('help')) this.toggle('help');
+      if (input.hit('guide')) this.intro.comeBack();
       if (this.current && input.hit('back')) this.close();
     }
     if (this.current) return void this.screens.get(this.current).update?.(dt);

@@ -239,7 +239,7 @@ export class Ends {
   }
 
   here() {
-    return this.mine && !this.finder.game.ui.intro.open ? this.finder.here() : null;
+    return this.mine && this.finder.game.ui.intro.walked ? this.finder.here() : null;
   }
 
   suggestions(box, text) {
@@ -370,7 +370,7 @@ export class Finder {
   suggestions(text, mine, popular = false) {
     if (!this.search) return [];
     const { player, ui } = this.game;
-    const own = mine && player && !ui.intro.open && { kind: 'here', label: 'Your position', name: 'Where I am', x: player.x, z: player.z };
+    const own = mine && player && ui.intro.walked && { kind: 'here', label: 'Your position', name: 'Where I am', x: player.x, z: player.z };
     if (!text.trim() || text === 'Where I am') {
       const known = popular ? POPULAR.map((name) => this.search.find(name, null, 1)[0]).filter(Boolean) : [];
       return [...(own ? [own] : []), ...known];

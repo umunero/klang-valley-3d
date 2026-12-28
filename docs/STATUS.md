@@ -66,8 +66,11 @@ joined one. [handover/heights.md](handover/heights.md)
 - **Guide**: leads along streets, footpaths and footbridges, not through houses or water, to the entrance with the shortest way.
   Arrows on the ground and a line on the small map show it.
 - **Calm screen on phones** (28 December 2026, the owner: "too many thing on the screen"): somebody who is led sees only the next step, what there is to do here, in a train the next stop
-  and their own, and the buttons Run and Map. The arrow button in the guidance brings back the rest (small map, next trains, words of the lesson, sound, settings, Stop, View, Jump). It is
+  and their own, and the buttons Run, Map and Guide. The arrow button in the guidance brings back the rest (small map, next trains, words of the lesson, sound, settings, Stop, View, Jump). It is
   all in "Calm" at the end of `src/ui/ui.css`. Whole trips were played in a hidden Chrome with 390 × 780, 320 × 568 and 740 × 360, not on a real phone.
+- **Back to the guide** (28 December 2026, the owner: "i cannot go back to the guide"): the button "Guide", or the key G, leads from the 3D city to the first page with the lesson, the saved trips and the
+  switch for notifications. "Back to the 3D city", the cross or Escape lead on from the same spot, also in a train and on a led trip. It is `comeBack()` in `src/ui/start.js`. Tried on imitated phones,
+  on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone itself still leaves the site.
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).

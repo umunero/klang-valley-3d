@@ -157,7 +157,8 @@ export class Post {
           signal: AbortSignal.timeout(10000),
         });
         ({ status } = res);
-        await res.body?.cancel();
+        if (res.ok || status === 404 || status === 410) await res.body?.cancel();
+        else console.warn('push', new URL(address).host, status, (await res.text()).slice(0, 200)); // why Google or Apple said no
       } catch (err) {
         console.warn('push', err.message);
       }
