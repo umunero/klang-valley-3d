@@ -127,6 +127,9 @@ function cover(list, { rows, row }) {
   return { cells, edge: edge.filter((p, i) => !i || Math.hypot(...sub(p, edge[i - 1])) > 1e-4), hinge: rows[first], free: rows[end] };
 }
 
+// The edge of what opens begins in the dark line of the paint. Without this it shines through that line when all is shut, as light dashes. The first two points lie on the line.
+const lined = (pts) => pts.map((p, i) => [i < 2 ? 0 : 0.05, p[1]]);
+
 // ---------- the whole shape ----------
 
 // The shape of one car, as plain lists like those of carShape(), and joints: how each part moves, see bonesOf() in carmoves.js.
@@ -212,10 +215,10 @@ export function movingShape({ id }) {
   // ---- what one sees when something is open ----
 
   // For both sides: the right one, and its mirror image. to: which way the piece looks.
-  const both = (bone, mat, pts, to, step = 0) => {
+  const both = (bone, mat, pts, to, step = 0, uv = null) => {
     if (Math.hypot(...spread(pts)) < 1e-7) return;
-    out.part(bone).look(mat, pts, to);
-    out.part(bone + step).look(mat, pts.map(mirror), mirror(to));
+    out.part(bone).look(mat, pts, to, uv);
+    out.part(bone + step).look(mat, pts.map(mirror), mirror(to), uv);
   };
   const block = (bone, mat, x0, x1, y0, y1, z0, z1, step = 0, sides = 'xXyYzZ') => {
     out.part(bone).box(mat, x0, x1, y0, y1, z0, z1, sides);
@@ -256,7 +259,8 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
     const bone = BONE.door + i * 2, line = (i ? centre : front).filter(low), sense = turning(ring);
     ring.forEach((a, k) => {
       const b = ring[(k + 1) % ring.length], way = aside(ring, k).map((v) => v * sense);
-      both(bone, PAINT, [a, b, deep(b, LINING), deep(a, LINING)], way, 1);
+      const pts = [a, b, deep(b, LINING), deep(a, LINING)];
+      both(bone, PAINT, pts, way, 1, lined(pts));
     });
     const panel = lower(ring);
     flat(bone, 1, INSIDE, panel, -1);
@@ -285,7 +289,7 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
   const inner = around.map((p) => (!low(p) ? [p[0], p[1] - 0.012, p[2] - 0.042] : p[1] < ground + 0.005 ? [p[0], ground, wall(p[0])] : [p[0], p[1], wall(p[0])]));
   around.forEach((a, k) => {
     const j = (k + 1) % around.length, way = aside(around, k).map((v) => -v * sense), lip = (p) => add(add(p, way, 0.014), [0, 0, 0.004]);
-    both(BONE.body, PAINT, [a, around[j], inner[j], inner[k]], way);
+    both(BONE.body, PAINT, [a, around[j], inner[j], inner[k]], way, 0, lined([a, around[j], inner[j], inner[k]]));
     both(BONE.body, SEAL, [inner[k], inner[j], lip(inner[j]), lip(inner[k])], [0, 0, 1]);
     // Above the windows a panel inside, from there to the lining of the roof
     if (!low(a) || !low(around[j])) {
@@ -333,7 +337,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
     });
     for (let i = 1; i < edge.length; i++) {
       const [a, b] = [edge[i - 1], edge[i]], [c, d] = [b, a].map((p) => add(p, inwards(p), 0.016));
-      both(bone, PAINT, [a, b, c, d], inner(edge, a, b).map((v) => -v));
+      both(bone, PAINT, [a, b, c, d], inner(edge, a, b).map((v) => -v), 0, lined([a, b, c, d]));
     }
     // Two ribs that make it stiff
     const [h, e] = [[bonnet, lid][k].hinge, [bonnet, lid][k].free];
@@ -351,7 +355,7 @@ function coversOf({ spec, ways, out, both, joints, bonnet, lid, body, homes }) {
     const deep = rim(edge, far), centre = middle(edge.map((p) => [p[0], p[1], 0]));
     for (let i = 1; i < edge.length; i++) {
       const to = inner(edge, edge[i - 1], edge[i]);
-      both(BONE.body, mat, [edge[i - 1], edge[i], deep[i], deep[i - 1]], to);
+      both(BONE.body, mat, [edge[i - 1], edge[i], deep[i], deep[i - 1]], to, 0, lined([edge[i - 1], edge[i], deep[i], deep[i - 1]]));
       // The rubber on which it rests
       const lip = (p) => add(p, unit(sub(centre, p)), 0.018);
       both(BONE.body, SEAL, [deep[i - 1], deep[i], lip(deep[i]), lip(deep[i - 1])], inwards(edge[i]).map((v) => -v));

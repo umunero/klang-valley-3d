@@ -5,7 +5,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import {
-  DISTANCES, asBig, close, dot, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
+  DISTANCES, asBig, close, dot, evenLines, first, flapOnThePaint, glassInItsRubber, indicatorsOnTheirSide, insideStaysInside, lightRunsOn, linedInside, lines, lit, look, noDents,
   noGaps, noHeavierThanOthers, plainOnWeakDevices, platesReadable, sees, seesAll, smoothSides, sound, steeringWheelFree, wheelsOf, wipersOnTheGlass,
 } from './carlook.js';
 
@@ -202,26 +202,7 @@ test('dark lines run around the doors, the bonnet and the tailgate, and between 
   assert.deepEqual(wrong, []);
 });
 
-// A piece of paint shows one line only. Where lines run along two of its edges, one of them would be half as wide as the rest. Nobody sees it on 3 cm.
-test('the dark lines are as wide on one side of a gap as on the other', () => {
-  const edges = new Map(), half = [], place = (p) => Array.from(p, (v) => v.toFixed(3)).join(' ');
-  for (const { what, corners } of look('myvi', 0).triangles) {
-    if (what !== 'body') continue;
-    corners.forEach((a, i) => {
-      const b = corners[(i + 1) % 3], key = [a, b].map(({ at }) => Array.from(at, (v) => Math.round(v * 4096)).join()).sort().join(' ');
-      if (!edges.has(key)) edges.set(key, { long: Math.hypot(...a.at.map((v, k) => v - b.at[k])), name: `${place(a.at)} to ${place(b.at)}`, lined: [] });
-      edges.get(key).lined.push(Math.max(...[a, b].map(({ uv }) => Math.abs(uv[0]))) < 1e-3);
-    });
-  }
-  let whole = 0;
-  for (const { long, name, lined } of edges.values()) {
-    if (lined.length < 2 || !lined.includes(true)) continue;
-    if (!lined.includes(false)) whole += long;
-    else if (long > 0.03) half.push(`${(long * 1000).toFixed(0)} mm, ${name}`);
-  }
-  assert.deepEqual(half, [], 'dark on one side only');
-  assert.ok(whole > 18, `${whole.toFixed(1)} metres of lines`);
-});
+test('the dark lines are as wide on one side of a gap as on the other', () => evenLines('myvi', 18));
 
 test('there is a round flap for the petrol on the left side only', () => {
   const { on } = lines('myvi'), steps = Array.from({ length: 21 }, (_, i) => (i - 10) * 0.001), edges = [[-1.479, 0.893, 1, 0], [-1.329, 0.899, 1, 0], [-1.407, 0.817, 0, 1], [-1.405, 0.965, 0, 1]];
