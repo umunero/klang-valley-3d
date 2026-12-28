@@ -89,6 +89,7 @@ export class Places {
     if (mine !== this.count) return;
     game.blind = false;
     game.dark.classList.remove('on');
+    game.guide?.moved();
     game.busy = false;
   }
 
