@@ -14,7 +14,7 @@ import { CAR_SKY, CAR_TOP, PLAIN_TOP, carLight, plainLight } from './carshine.js
 const GONE = 1500; // metres: beyond this nothing is drawn
 const SHADE = 9; // metres that a shadow may be longer than its car
 // On weak devices these look like others from far away, so that fewer kinds have to be drawn.
-const ALIKE = { hatch: 'sedan', suv: 'sedan', mpv: 'sedan', taxi: 'sedan', pickup: 'sedan', kancil: 'sedan', saga: 'sedan', wira: 'sedan', myvi: 'sedan', bezza: 'sedan', axia: 'sedan', delivery: 'bike' };
+const ALIKE = { hatch: 'sedan', suv: 'sedan', mpv: 'sedan', taxi: 'sedan', pickup: 'sedan', kancil: 'sedan', saga: 'sedan', wira: 'sedan', myvi: 'sedan', bezza: 'sedan', axia: 'sedan', viva: 'sedan', delivery: 'bike' };
 const STRIDE = 16; // numbers per car given to the graphics card
 const QUEUE = 17; // numbers per car waiting for show()
 const NONE = {};

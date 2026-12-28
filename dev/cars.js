@@ -55,6 +55,7 @@ export const wira = one('wira', 0x17191c);
 export const myvi = one('myvi', 0xa3171d);
 export const bezza = one('bezza', 0xaab0b3);
 export const axia = one('axia', 0xaab0b3);
+export const viva = one('viva', 0xaab0b3);
 
 export const hatch1 = one('hatch', 0x9b2a22, 1);
 export const hatch2 = one('hatch', 0x9b2a22, 2);
@@ -68,6 +69,8 @@ export const myvi1 = one('myvi', 0xa3171d, 1);
 export const myvi2 = one('myvi', 0xa3171d, 2);
 export const bezza1 = one('bezza', 0xaab0b3, 1);
 export const bezza2 = one('bezza', 0xaab0b3, 2);
+export const viva1 = one('viva', 0xaab0b3, 1);
+export const viva2 = one('viva', 0xaab0b3, 2);
 export const axia1 = one('axia', 0xaab0b3, 1);
 export const axia2 = one('axia', 0xaab0b3, 2);
 

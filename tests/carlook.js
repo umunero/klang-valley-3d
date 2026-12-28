@@ -328,9 +328,9 @@ export function sound(id) {
 }
 
 // The light runs on from bonnet and boot over the sides. A cut of the side may end in the middle of an edge of the bonnet: its corner has to look where
-// the bonnet looks there, or one sees a crease.
-export function lightRunsOn(id) {
-  for (const lod of [0, 1]) {
+// the bonnet looks there, or one sees a crease. lods: the shapes where a cut ends like that.
+export function lightRunsOn(id, lods = [0, 1]) {
+  for (const lod of lods) {
     // Nobody sees a piece thinner than a millimetre
     const wide = ({ n, corners }) => Math.hypot(...n) / Math.max(...corners.map((c, i) => Math.hypot(...c.at.map((v, k) => v - corners[(i + 1) % 3].at[k]))));
     const pieces = look(id, lod).triangles.filter((t) => t.what === 'body' && t.corners.every((c) => c.at[2] > 0.6) && wide(t) > 0.001).map((t) => ({ ...t, n: unit(t.n) })), creases = new Map();
