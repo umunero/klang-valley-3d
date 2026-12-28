@@ -231,6 +231,7 @@ export function movingShape({ id }) {
     out.part(bone + step).box(mat, x0, x1, y0, y1, -z1, -z0, sides.replace(/[zZ]/g, (c) => (c === 'z' ? 'Z' : 'z')));
   };
   joints.wall = Math.min(...bonnet.hinge.slice(0, 4).map((p) => p[0]));
+  joints.front = bonnet.hinge[3];
   doorsOf({ spec, ways, both, block, joints, on });
   if (spec.slide) Object.assign(joints.doors[1], { slide: spec.slide });
   coversOf({ spec, ways, out, both, joints, bonnet, lid, body, notes, homes: { base, list: homes } });
@@ -260,8 +261,9 @@ function doorsOf({ spec, ways, both, block, joints, on }) {
 
   // The ends of the dashboard and the wall to the engine: they are only seen with a door open
   const { dash: [dx, dy] } = spec.cabin, fire = Math.max(ahead, joints.wall - 0.004), dz = wall(dx + 0.03);
-  both(BONE.body, SEAT, [[dx, dy - 0.192, dz], [fire, dy - 0.192, dz], [fire, dy, dz], [dx, dy, dz]], [0, 0, 1]);
-  both(BONE.body, INSIDE, [[dx + 0.05, ground, dz], [fire, ground, dz], [fire, dy - 0.192, dz], [dx + 0.05, dy - 0.192, dz]], [0, 0, 1]);
+  const [, hy, hz] = joints.front, y1 = Math.min(dy, hy - 0.02), z1 = Math.min(dz, hz - 0.02); // in front no higher and no wider than the hinge of the bonnet
+  both(BONE.body, SEAT, [[dx, dy - 0.192, dz], [fire, y1 - 0.192, z1], [fire, y1, z1], [dx, dy, dz]], [0, 0, 1]);
+  both(BONE.body, INSIDE, [[dx + 0.05, ground, dz], [fire, ground, z1], [fire, y1 - 0.192, z1], [dx + 0.05, dy - 0.192, dz]], [0, 0, 1]);
 
   joints.doors = (spec.coupe ? rings.slice(0, 1) : rings).map((ring, i) => {
     const bone = BONE.door + i * 2, line = (i ? centre : front).filter(low), sense = turning(ring);
