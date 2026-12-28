@@ -2,7 +2,7 @@
 // when they have gone. Close by one looks through its windows, further away they are only painted: the levels in core/settings.js say from where on.
 
 import * as THREE from 'three';
-import { meshOf } from '../../world/built.js';
+import { geometryOf } from '../../world/built.js';
 import { glass, solid } from './paint.js';
 
 const ABOVE = 0.012; // metres between the ground and the tyres: else the two would flicker
@@ -80,7 +80,7 @@ export class Standing {
   }
 
   show(bus, lod, made) {
-    const { world } = this, { shade } = made, group = new THREE.Group(), body = meshOf(made.solid, solid), shape = body.geometry;
+    const { world } = this, { shade } = made, group = new THREE.Group(), body = meshFor(bus, made.solid, solid), shape = body.geometry;
     group.position.set(bus.x, bus.y + ABOVE, bus.z);
     group.rotation.set(bus.lean, -bus.turn, bus.slope, 'YZX');
     body.castShadow = lod < 2;
@@ -93,7 +93,7 @@ export class Standing {
     }
     group.add(body);
     if (made.glass) {
-      const panes = meshOf(made.glass, glass);
+      const panes = meshFor(bus, made.glass, glass);
       panes.renderOrder = 7; // after the glass of the stations
       group.add(panes);
     }
@@ -123,6 +123,14 @@ export class Standing {
     this.world.solids.remove(bus.walls);
     bus.lod = bus.walls = null;
   }
+}
+
+// Not meshOf(): that is for what is never turned, and it chooses itself what is drawn, also the part that only throws the shadow.
+// The ball around a bus is a little bigger because of its mirrors.
+function meshFor({ long, wide, high }, lists, material) {
+  const mesh = new THREE.Mesh(geometryOf(lists), material);
+  mesh.geometry.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, high / 2, 0), Math.hypot(long / 2 + 0.6, high / 2, wide / 2 + 0.6));
+  return mesh;
 }
 
 const stay = ({ lod }, version) => (lod !== null && lod <= version ? STAY[version] : 0);

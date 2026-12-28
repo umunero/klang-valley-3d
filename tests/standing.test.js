@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import test from 'node:test';
 import zlib from 'node:zlib';
+import * as THREE from 'three';
 import { ROAD, ZEBRA } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
 import { K, PART, Pen } from '../src/life/carshapes.js';
@@ -166,10 +167,35 @@ test('one bus after the other is made, the nearest first, each as far as one see
   body.onAfterShadow();
   assert.deepEqual([drawRange.start, drawRange.count], [0, 3]);
   assert.deepEqual([all.list[2].group.children[0].castShadow, all.list[2].group.children[0].geometry.drawRange.count], [false, Infinity]);
+  // Nothing changes that when a picture is drawn, wherever the camera looks. Things that watch() of world/squares.js looks after are different.
+  const camera = new THREE.PerspectiveCamera(60, 1, 0.1, 500), renderer = { info: { render: { frame: 0 } } };
+  for (const turn of [0, 1.5, 3]) {
+    camera.position.set(0, 12, 15);
+    camera.rotation.set(0, turn, 0);
+    camera.updateMatrixWorld(true);
+    renderer.info.render.frame++;
+    body.onBeforeRender(renderer, null, camera, body.geometry, body.material, null);
+    assert.deepEqual([drawRange.start, drawRange.count], [0, 3], `turned by ${turn}`);
+    body.onAfterRender(renderer, null, camera, body.geometry, body.material, null);
+  }
   // Its walls are its four sides.
   const [e] = walls, xs = [], zs = [];
   for (let i = 0; i < 24; i += 6) { xs.push(e.list[i], e.list[i + 2]); zs.push(e.list[i + 1], e.list[i + 3]); assert.deepEqual([e.list[i + 4], e.list[i + 5]], [9, 13]); }
   assert.deepEqual([Math.min(...xs) - e.x, Math.max(...xs) - e.x, Math.min(...zs), Math.max(...zs)].map((v) => +v.toFixed(6)), [-1.25, 1.25, -6, 6]);
+});
+
+// three.js leaves out what is outside of the picture. For that a bus has a ball around it, which has to hold however the bus is turned.
+test('no part of a bus reaches out of the ball that says whether it can be seen', async () => {
+  for (const bus of BUSES) for (const lod of [0, 1, 2]) {
+    const { all, stand } = hub({ ...HIGH, inside: lod ? 1 : 30, shape: lod === 2 ? 1 : 100 }, [0], { make: async () => standingShape({ ...bus, lod }) });
+    Object.assign(all.list[0], { long: bus.long, wide: bus.wide, high: bus.high, how: bus.how });
+    assert.deepEqual(await stand(20, 10, 0), [lod]);
+    for (const { geometry: { attributes: { position: { array } }, boundingSphere: { center, radius } } } of all.list[0].group.children) {
+      let far = 0;
+      for (let i = 0; i < array.length; i += 3) far = Math.max(far, Math.hypot(array[i] - center.x, array[i + 1] - center.y, array[i + 2] - center.z));
+      assert.ok(far <= radius && far > radius - 1.2, `${name(bus)}, version ${lod}: a point ${far.toFixed(2)} m from the middle, the ball is ${radius.toFixed(2)} m`);
+    }
+  }
 });
 
 test('a version stays a little longer than where it is put there, so that none comes and goes at one place', async () => {
