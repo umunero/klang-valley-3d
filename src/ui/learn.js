@@ -6,6 +6,7 @@ import './learn.css';
 import { save, settings } from '../core/settings.js';
 import { FARES_FROM, WORDS, lesson, ringgit } from '../transit/lesson.js';
 import { sameWay } from '../transit/planner.js';
+import { canPoint } from './camera.js';
 import { badge, el, setText, show, tap } from './dom.js';
 import { Ends } from './finder.js';
 import { icon } from './icons.js';
@@ -271,6 +272,11 @@ export class LearnScreen {
     this.ready(true);
     setText(this.title, step.title);
     this.words.replaceChildren(...step.text.map((t) => el('p', t)), ...(step.tip ? [el('p.kv-learn-tip', el('b', 'Tip '), step.tip)] : []));
+    // Who stands in the street now can be led to the first station.
+    if (this.at === 0 && step.station !== undefined && canPoint()) {
+      const { name } = this.finder.network.stations[step.station];
+      this.words.append(button('button.kv-btn', {}, () => this.ui.open('camera', { ids: [step.station], name, back: 'learn' }), icon('camera', 20), 'Lead me there with the camera'));
+    }
     const doing = practice(step, {
       network: this.finder.network, finder: this.finder, pay: this.pay,
       say: (text) => this.tell(text, false), done: (text) => this.tell(text, true),
