@@ -48,7 +48,7 @@ class Boards {
 function made(plain) {
   const b = new Build(), g = new Build(), signs = new Boards(), walls = [], sheet = arrange(pasarSeni.boards);
   const part = (name) => { assert.ok(name in sheet.at, `no board ${name}`); return [...partOf(sheet, name), 0]; };
-  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, wall: (...w) => walls.push(w), floor() {}, escalator() {} };
+  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, wall: (...w) => walls.push(w), floor() {}, escalator() {}, side() {} };
   b.move = g.move = t.move;
   const run = buildHall(t, plan);
   while (!run.next().done);

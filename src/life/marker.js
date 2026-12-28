@@ -28,7 +28,8 @@ export class Marker {
     this.group = new THREE.Group();
     this.pin = new THREE.Group();
     this.rings = new THREE.Group();
-    for (const material of [make(true), make(false)]) {
+    const looks = [make(true), make(false)];
+    for (const material of looks) {
       this.pin.add(new THREE.Mesh(arrow, material), new THREE.Mesh(top, material));
       this.rings.add(new THREE.Mesh(ring, material));
     }
@@ -40,6 +41,8 @@ export class Marker {
     this.steps.frustumCulled = false;
     this.steps.renderOrder = 8;
     this.steps.visible = false;
+    this.steps.material.userData.many = true; // its program is another one, see programs.js
+    this.materials = [...looks, this.steps.material];
     scene.add(this.group, this.steps);
   }
 

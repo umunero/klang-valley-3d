@@ -96,7 +96,7 @@ export const hall = {
     plaque(t, F, { u: -29, v: -15.2, turn: S, y: 2.2, w: 1.1, h: 0.24, name: 'hallToilet' });
     yield;
     // Small things on the walls: for the fire service, a bell, the door at the end of the way to B
-    fireBox(t, F, { u: -36, v: 4.6, turn: N });
+    fireBox(t, F, { u: -35.97, v: 4.6, turn: N }); // on the grey panels, which stand 3 cm before the wall
     fireBox(t, F, { u: 40, v: 24.4, turn: S });
     gadget(t, F, { u: COUNTER.from - 0.3, v: COUNTER.wall - 0.28, turn: S, y: 1.27, w: 0.1, h: 0.18, color: 0x2b2023, mark: 0xd0231a });
     leaf(t, F, { u: 38, v: -27, turn: E, w: 0.95, plates: [[0, 0.4, 1.5, 1.56], [0, 0.4, 1.4, 1.46]] });

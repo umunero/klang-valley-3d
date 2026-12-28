@@ -1547,7 +1547,8 @@ stood in front of the camera and is gone on weak devices on purpose; view 16 is 
 14,700 of 22.4. The lead's aim needs 73,000 less, so 36,500 of the 45,700 would have to go: the street would be as light as before 25 December (12,600), and
 look like it.
 
-**A change in `src/stations/index.js`, tested, applied on 27 December (chapter 23)** (with its own test).
+**A change in `src/stations/index.js`, tested, applied on 27 December (chapter 23)** (with its own test). Since 28 December 2026 something better does the same for the whole
+city, and `cutUp()` is gone: see [triangles](triangles.md).
 When a street part is built on a level with the shadows of the sun ("medium", "high"), `cutUp()` cuts the lists of triangles in half again and again along
 the longer side, until a piece has at most 2,500 triangles (16 pieces of about 1,400 for `far` and for `near` here). Every piece is a mesh with its own ball,
 so the graphics code leaves out the pieces that are not in the picture and not in the shadow of the sun. Nothing is changed in the picture: 32 views (4 places,
@@ -1586,7 +1587,8 @@ bridges are 2,700, the crossing 1,700 and Lot 10 1,300; the old main had 3,400.
 ## 23. Joined with `main` of 27 December (issue 27)
 
 `fix-street-lot10` is merged (Pintu D and the north wall of Lot 10 as `main` has them), and the patch of 22.6 is applied, so it is no longer a proposal.
-**The aim of 330,000 triangles on "medium" is not met.**
+**The aim of 330,000 triangles on "medium" is not met.** *(It is since 28 December 2026: at most 255,000 in the street and 317,000 on the platform, with the same look,
+see [triangles](triangles.md).)*
 
 Counted with `node scripts/weigh.mjs medium lowest` (1024 × 768, 11:00, pace held, in the cloud), main picture and shadows, biggest of eight directions.
 The counts of 22 are from an older `main` and another computer.

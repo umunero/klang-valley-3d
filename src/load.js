@@ -29,10 +29,11 @@ export async function unpack(packed, raw = false) {
   return raw ? Int16Array.from(read).buffer : read;
 }
 
-export async function loadData(path, raw = false) {
+// how: for fetch(), such as { priority: 'low' }.
+export async function loadData(path, raw = false, how = undefined) {
   for (let attempt = 1; ; attempt++) {
     try {
-      const res = await fetch(url(path));
+      const res = await fetch(url(path), how);
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return await inflate(res, raw);
     } catch (err) {

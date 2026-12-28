@@ -69,6 +69,7 @@ export class Check {
         ui.intro.leave();
         game.input.unlock?.();
         // Right after the start the last details are still made, and that disturbs the pictures.
+        game.programs.hurry();
         for (let i = 0; i < 160 && game.completeAt === 0 && this.stopped === null; i++) {
           this.until = performance.now() + TOUR;
           this.tell('the last details');
@@ -238,6 +239,7 @@ export class Check {
       ...parts.map(line),
       game.lite ? `Light version. ${this.ui.intro.reason ?? ''}` : `Level ${game.level}${game.like === game.level ? '' : ` (now like ${game.like})`}, sharpness ${game.scale?.toFixed(2)}, screen of ${(1000 / game.pace.period).toFixed(0)} Hz, ${game.pace.every === 1 ? 'a picture for every refresh' : `a picture for every ${game.pace.every} refreshes`}, ${game.pace.work} of 3 steps of less`,
       `Ready after ${after(this.ui.intro.readyAt ?? 0)}${game.completeAt === 0 ? ', details still missing' : game.completeAt ? `, all details after ${after(game.completeAt)}` : ''}`,
+      ...(game.steps ? [`Steps of the start: ${game.steps.map(([name, ms]) => `${name} ${after(ms)}`).join(', ')}`] : []),
       `${browser}, ${more?.model ? `${more.model}, ` : ''}${system}${more?.platformVersion ? ` (${more.platformVersion})` : ''}`,
       `Screen ${innerWidth} × ${innerHeight} at ${+devicePixelRatio.toFixed(2)}, ${nav.deviceMemory ? `${nav.deviceMemory} GB or more, ` : ''}${nav.hardwareConcurrency ?? '?'} cores`,
       `Graphics ${found?.name ?? 'unknown'}, speed ${found?.chip ?? '?'}`,
