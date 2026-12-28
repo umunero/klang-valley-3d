@@ -12,14 +12,15 @@ const random = (seed) => () => {
 // decides. The rest hangs on the number of things. hiccup: now and then something else takes time.
 // tells: the browser says how long the graphics chip needs, or only so much of it.
 // rough: so many seconds at the start everything takes three times as long. over: called when that ends.
+// saves: [from, to] in seconds: the phone saves power, and the screen refreshes itself only 30 times a second.
 // The answer: pictures a second and the share of late ones in the last 20 seconds, how it is at the end, and for the whole
 // time the share of less sharp pictures (soft) and how many steps were left out on average (left).
-function play(pace, { period = 1000 / 60, gpu = 5, cpu = 4, hz = period, hiccup = 0, hot, tells, rough = 0, over }, seconds = 60) {
+function play(pace, { period = 1000 / 60, gpu = 5, cpu = 4, hz = period, hiccup = 0, hot, tells, rough = 0, over, saves }, seconds = 60) {
   const next = random(5);
   let v = 0, cpuFree = 0, gpuFree = 0, soft = 0, left = 0;
   const drawn = [];
   while (v < seconds * 1000) {
-    v += hz;
+    v += saves && v >= saves[0] * 1000 && v < saves[1] * 1000 ? 1000 / 30 : hz;
     if (over && v > rough * 1000) over = over();
     if (v < cpuFree || gpuFree - v > hz * 0.9) continue;
     if (!pace.due(v)) continue;
@@ -79,8 +80,46 @@ test('a screen that shows only 30 pictures is not a reason to spoil them', () =>
   // The saving mode of a phone: the browser calls 30 times a second, whatever we do.
   const pace = new Pace();
   const r = play(pace, { gpu: 5, cpu: 4, hz: 1000 / 30 }, 120);
-  assert.ok(r.draw <= 1 && r.work <= 1, `draw ${r.draw}, work ${r.work}`);
+  assert.deepEqual([r.soft, r.left], [0, 0]); // not for a moment
   assert.ok(r.rate > 29);
+  assert.ok(Math.abs(pace.period - 1000 / 30) < 0.1 && pace.every === 1, `${pace.period} ms`);
+});
+
+test('a phone that begins to save power, and stops again', () => {
+  const pace = new Pace({ fastest: 1000 / 95 });
+  const during = play(pace, { gpu: 9, cpu: 4, saves: [20, 999] }, 90);
+  assert.ok(during.rate > 29 && during.left < 0.05, `${during.rate} a second, ${during.left} steps left out`);
+  const after = new Pace({ fastest: 1000 / 95 }), r = play(after, { gpu: 9, cpu: 4, saves: [20, 60] }, 90);
+  assert.ok(r.rate > 59 && r.left < 0.05, `${r.rate} a second, ${r.left} steps left out`);
+});
+
+test('a device that is too slow is not taken for a slow screen', () => {
+  for (const device of [{ gpu: 24, cpu: 4 }, { gpu: 45, cpu: 14 }, { gpu: 70, cpu: 4 }, { gpu: 6, cpu: 27 }, { gpu: 6, cpu: 40 }, { gpu: 90, cpu: 60 }]) {
+    const pace = new Pace();
+    play(pace, device, 200);
+    assert.ok(pace.period < 17, `${JSON.stringify(device)}: ${pace.period} ms`);
+  }
+});
+
+test('what was right the last time is right again, also on a fast screen', () => {
+  const hz = 1000 / 120, phone = new Pace({ fastest: 1000 / 95, state: { every: 2, first: 2 } });
+  assert.ok(play(phone, { hz, gpu: 5, cpu: 3 }, 20.5).rate > 59); // from the beginning
+  // Another one can only do 30.
+  assert.equal(new Pace({ fastest: 1000 / 95, state: { every: 2, first: 1 } }).every, 2);
+  // Somebody saved the battery, and does not do it any more. And the other way round.
+  assert.equal(new Pace({ fastest: 1000 / 95, state: { every: 2, first: 2 } }).every, 1);
+  assert.equal(new Pace({ fastest: 1000 / 31, state: { every: 1, first: 1 } }).every, 2);
+  // Noted down before 28 December 2026.
+  assert.equal(new Pace({ fastest: 1000 / 95, state: { every: 2 } }).every, 2);
+});
+
+test('so many refreshes on every screen', () => {
+  const on = (period, fastest) => [1, 2, 3].map((n) => new Pace({ period, fastest }).refreshes(n));
+  assert.deepEqual(on(1000 / 60, 1000 / 95), [1, 2, 3]);
+  assert.deepEqual(on(1000 / 120, 1000 / 95), [2, 4, 6]);
+  assert.deepEqual(on(1000 / 120, 1000 / 125), [1, 2, 3]); // a computer may use what its screen can do
+  assert.deepEqual(on(1000 / 60, 1000 / 31), [2, 2, 3]); // to save the battery: 30 a second, not 15
+  assert.deepEqual(on(1000 / 120, 1000 / 31), [4, 4, 6]);
 });
 
 test('fast screens: a phone stops at 60, a computer uses what it can', () => {
