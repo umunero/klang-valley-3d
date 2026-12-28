@@ -7,3 +7,4 @@ data/raw/
 .impeccable/
 .vercel/
 *.local.json
+.wrangler/

@@ -15,6 +15,7 @@ import { MapScreen } from './map.js';
 import { Minimap } from './minimap.js';
 import { Notices } from './notices.js';
 import { helpScreen, settingsScreen } from './panels.js';
+import { Push } from './push.js';
 import { Start } from './start.js';
 import { Trips } from './trips.js';
 import { Touch } from './touch.js';
@@ -31,6 +32,7 @@ export class UI {
     this.finder = new Finder(game);
     this.notices = new Notices(this);
     this.trips = new Trips(this);
+    this.push = new Push(this);
     this.intro = new Start(this);
     this.build();
     this.register('map', new MapScreen(this));
