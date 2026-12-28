@@ -2,11 +2,14 @@
 // They come and go with the tiles of the map. How they are cut stands in src/roads/pieces.js.
 
 import { TILE } from '../../shared/geo.js';
+import { clamp } from '../core/math.js';
 import { BEYOND, POINT, RISES, SINKS, WORDS } from '../roads/streets.js';
 
 const MEET = 1.2; // metres: ends in two tiles that are the same place
 const LOOK = 170; // metres that a driver knows in advance: where a lane ends, and where the road goes into the ground
 const SIDE = 3; // m/s²: how hard one drives around a bend
+const APART = 90; // metres: so far behind a fork its two parts are apart, and so far before the place where two roads become one
+const SLANT = 10; // metres of road for each metre that a lane goes to the side
 const ROUND = 7; // numbers for each point of a piece: x, y, z, how much higher it is a metre further left, metres from the start, a metre to the left as x and z
 
 const W = Object.fromEntries(WORDS.map((w, i) => [w, i]));
@@ -28,7 +31,9 @@ export class Piece {
     this.gate = is('gate');
     this.before = is('before');
     this.after = is('after');
-    this.clear = 0; // up to here it is part of a crossing
+    this.clear = 0; // metres from its start: up to here it is part of a crossing
+    this.light = 0; // the next crossing: in which turn one may drive, and metres from the start to where one waits, and to where it is over
+    this.stop = this.over = Infinity;
     this.n = is('n');
     this.p = new Float32Array(this.n * ROUND);
     let x0 = Infinity, x1 = -Infinity, z0 = Infinity, z1 = -Infinity, s = 0;
@@ -50,6 +55,9 @@ export class Piece {
     this.spare = is('spare');
     this.back = []; // the pieces before it
     this.rival = null; // another one that leads to the same place
+    // Where two roads become one, behind a fork and where the number of lanes changes, they lie beside their usual place, see meeting() and parting().
+    this.meet = { off: 0, away: 0, long: 1 }; // so far to the left where two roads become one, how far away that is, and how many metres before they begin
+    this.start = { off: 0, long: 1 }; // so far to the left at the start of this piece, and after how many metres they are where they belong
     this.from = NaN; // metres along the road, counted from anywhere
     // What a driver at its start knows: metres to where each lane ends, on which side one goes on (-1 right, 1 left), how fast the bends may be driven,
     // and metres to where the road goes into the ground. up: metres back to where it came out of it.
@@ -76,6 +84,12 @@ export class Piece {
   // Metres left of the middle line where the middle of a lane is.
   middle(lane) {
     return this.edge + (lane + 0.5) * this.lane;
+  }
+
+  // And how far the lanes are left of that, s metres from its start.
+  shift(s) {
+    const { start, meet } = this;
+    return (start.off ? start.off * clamp(1 - s / start.long, 0, 1) : 0) + (meet.off ? meet.off * clamp(1 - (meet.away + this.length - s) / meet.long, 0, 1) : 0);
   }
 
   open(lane) {
@@ -210,7 +224,8 @@ export class Lanes {
     }
     for (const p of all) {
       p.rival = p.next?.back.find((b) => b !== p && b.next === p.next) ?? null;
-      p.clear = p.back.reduce((most, b) => Math.max(most, b.after, b.back[0]?.after - b.length || 0), 0);
+      p.clear = this.crossed(p);
+      this.signal(p);
       this.smooth(p);
       p.down = this.sinking(p, LOOK);
       p.up = this.rising(p, LOOK);
@@ -218,6 +233,9 @@ export class Lanes {
       // Nobody gets out of a lane on the left of these either, unless it goes on.
       for (let k = 0; k < p.lanes; k++) if (this.turning(p, k, LOOK) || (p.shut & (1 << (k - 1)) && this.goesOn(p, k, LOOK) < Infinity)) p.shut |= 1 << k;
     }
+    for (const p of all) this.meeting(p);
+    const left = new Set(all);
+    for (const p of all) this.parting(p, left);
     for (const p of all) {
       for (let k = 0; k < p.lanes; k++) p.goes[k] = this.goesOn(p, k, LOOK);
       for (let k = 0; k < p.lanes; k++) p.side[k] = this.aside(p, k);
@@ -262,6 +280,72 @@ export class Lanes {
     if (p.goes[lane] === Infinity) return 0;
     for (let d = 1; d < p.lanes; d++) for (const side of [-1, 1]) if (p.goes[lane + side * d] > p.goes[lane] + 20) return side;
     return 0;
+  }
+
+  // Up to where this piece is part of a crossing. Less than 0: so far before its start the last one was over.
+  crossed(p, more = 3) {
+    return p.back.reduce((most, b) => Math.max(most, b.gate ? b.after : -Infinity, more ? this.crossed(b, more - 1) - b.length : -Infinity), p.gate && p.before > p.length ? p.length : -Infinity);
+  }
+
+  signal(p) {
+    p.light = 0;
+    p.stop = p.over = Infinity;
+    for (let q = p, way = 0; q && way < LOOK; way += q.length, q = q.next) {
+      const stop = way + q.length - q.before;
+      if (!q.gate || stop < 0) continue; // one is on it already
+      p.light = q.gate;
+      p.stop = stop;
+      p.over = way + q.length + q.after;
+      return;
+    }
+  }
+
+  // Two roads that become one end at the same point, so their lanes would lie on each other there. So the lanes go to the place that they will have on
+  // that road, while the two come closer to each other.
+  meeting(p) {
+    const { meet } = p;
+    meet.off = meet.away = 0;
+    let q = p;
+    for (; !q.rival; meet.away += q.length) if (!(q = q.next) || q.other || meet.away > APART) return;
+    const road = q.next, aside = (t) => road.middle(-t.skip) - t.middle(0);
+    meet.off = aside(q);
+    meet.long = this.apart(q, q.rival, -q.skip, -q.rival.skip, Math.abs(meet.off - aside(q.rival)), true);
+  }
+
+  // The lanes begin where they were on the road before, and go to their own place little by little. At a fork, where both parts begin at the same
+  // point, while these go away from each other. left: the pieces that wait for this, because the one before has to be ready first.
+  parting(p, left) {
+    if (!left.delete(p)) return;
+    const { start } = p, b = p.back[0];
+    start.off = 0;
+    if (!b) return;
+    this.parting(b, left);
+    const first = b.other === p ? b.spare : b.skip, aside = (t, k) => b.middle(k) + b.shift(b.length) - t.middle(0), off = aside(p, first);
+    if (Math.abs(off) < 0.05) return;
+    start.off = off;
+    start.long = Math.max(4, Math.abs(off) * SLANT, b.start.off ? b.start.long - b.length : 0);
+    if (!b.other || !b.next) return;
+    const twin = b.other === p ? b.next : b.other, its = b.other === p ? b.skip : b.spare;
+    start.long = Math.max(start.long, this.apart(p, twin, first, its, Math.abs(off - aside(twin, its)), false));
+  }
+
+  // How far from the place where they meet do two parts of a road have room for all lanes? i, j: the number that the first lane of each has on the road
+  // that is one. gap: how far their middle lines have to be apart so that these lanes are side by side. ahead: they meet at their ends.
+  apart(a, b, i, j, gap, ahead) {
+    const need = gap + Math.max(0, Math.min(i + a.lanes, j + b.lanes) - Math.max(i, j)) * a.lane;
+    let far = 4;
+    while (far < APART && this.wide(a, b, far, ahead) < need) far += 2;
+    return far;
+  }
+
+  // How far two parts are from each other, so many metres from the place where they meet.
+  wide(a, b, far, ahead) {
+    const [p, q] = [a, b].map((on) => {
+      let s = far;
+      for (let to; s > on.length && (to = ahead ? on.back[0] : on.next); on = to) s -= on.length;
+      return on.at(ahead ? on.length - s : s, 0, {});
+    });
+    return Math.hypot(p.x - q.x, p.z - q.z);
   }
 
   // Finds for every point of a piece what is a metre to the left, so that the lanes run side by side through a bend. Where two pieces meet, both have

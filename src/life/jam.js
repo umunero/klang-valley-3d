@@ -3,7 +3,7 @@
 // in jamflow.js, on which lanes in lanes.js.
 
 import { TILE } from '../../shared/geo.js';
-import { clamp } from '../core/math.js';
+import { clamp, smooth } from '../core/math.js';
 import { extra, placeOf, slowness, weightOf } from '../roads/day.js';
 import { ROADS } from '../roads/lists.js';
 import { tilesNear } from '../roads/streets.js';
@@ -217,6 +217,7 @@ export class Jam {
   put(p, c, dt) {
     const { front, back, opt, game: { player } } = this, { kind } = c, { wheelbase } = kind, s = c.s - kind.length / 2 + kind.front;
     const on = this.spot(p, c, s, front);
+    let left = 0; // of the step at the last joint
     this.spot(p, c, s - wheelbase, back);
     if (c.shown !== c.id) {
       const l = Math.hypot(front.x - back.x, front.z - back.z) / wheelbase || 1;
@@ -226,7 +227,9 @@ export class Jam {
       c.bx = front.x - (front.x - back.x) / l;
       c.bz = front.z - (front.z - back.z) / l;
       c.jx = c.jy = c.jz = c.steer = c.dip = 0;
+      c.jaunt = c.round = 1;
       c.road = on;
+      c.slope = Math.atan2(front.y - back.y, wheelbase);
     } else {
       const step = c.v * dt;
       // Where two pieces of road meet at an angle, the lanes do not fit exactly. So the way from one to the other is made round.
@@ -237,13 +240,13 @@ export class Jam {
         c.jz = c.fz + ((front.z - back.z) / l) * step - front.z;
         c.jy = c.fy - front.y;
         if (Math.abs(c.jx) + Math.abs(c.jz) > 9) c.jx = c.jy = c.jz = 0;
+        c.jaunt = 0;
+        c.round = 5 + 5 * Math.hypot(c.jx, c.jz);
       }
-      const left = Math.exp(-step / (3 + Math.abs(c.jx) + Math.abs(c.jz)));
-      c.jx *= left;
-      c.jy *= left;
-      c.jz *= left;
-      front.x += c.jx;
-      front.z += c.jz;
+      c.jaunt += step;
+      left = 1 - smooth(0, c.round, c.jaunt);
+      front.x += c.jx * left;
+      front.z += c.jz * left;
       const mx = front.x - c.fx, mz = front.z - c.fz;
       c.fx = front.x;
       c.fz = front.z;
@@ -255,14 +258,14 @@ export class Jam {
         c.steer += (clamp(Math.atan2(Math.sin(to), Math.cos(to)), -0.6, 0.6) - c.steer) * Math.min(1, step * 1.2);
       }
       c.dip += (clamp(c.a * -0.008, -0.012, 0.022) - c.dip) * Math.min(1, dt * 5);
+      c.slope += (Math.atan2(front.y - back.y, wheelbase) - c.slope) * Math.min(1, step * 0.8);
     }
-    c.fy = front.y + c.jy;
-    const dx = (c.fx - c.bx) / wheelbase, dz = (c.fz - c.bz) / wheelbase, up = (front.y - back.y) / wheelbase, mid = -kind.rear;
+    c.fy = front.y + c.jy * left;
+    const dx = (c.fx - c.bx) / wheelbase, dz = (c.fz - c.bz) / wheelbase, mid = -kind.rear;
     c.x = c.bx + dx * mid;
-    c.y = back.y + c.jy + up * mid;
+    c.y = (front.y + back.y) / 2 + c.jy * left + c.slope * (mid - wheelbase / 2);
     c.z = c.bz + dz * mid;
     c.turn = Math.atan2(dz, dx);
-    c.slope = Math.atan(up);
     const far = Math.hypot(c.x - player.x, c.z - player.z) - this.reach + EDGE, low = Math.max(far / EDGE, Flow.deep(p, c.s - kind.length / 2));
     if (low >= 1) return;
     opt.color = c.color;

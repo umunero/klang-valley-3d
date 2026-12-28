@@ -9,16 +9,18 @@ import { MODELS, colorFor } from './carshapes.js';
 const GAP = 2.2, TIME = 1.4; // metres to the next car where both stand, and seconds that one keeps behind it
 const GO = 1.5, STOP = 2.2, HARD = 7; // m/s²: speeding up, braking, braking as hard as one can
 const ROOT = 2 * Math.sqrt(GO * STOP);
-const LONG = 4.2; // metres: a car as they are on average
+const LONG = 4.2, WIDE = 1.75; // metres: a car as they are on average
 const WAVE = 160, BACK = (LONG + GAP) / TIME; // metres from one standing queue to the next one, and how many metres a second they move backwards
 const ROLL = 1.2, CLOSE = 4; // m/s: in a standing queue one still rolls on until the next car is so many metres away
 const BESIDE = 1.3; // metres: so much room has to be behind a car that comes over into a lane
 const RIDE = 6.5; // m/s: motorbikes between the rows, or a little faster than the cars
 const LEAVE = 11; // metres before the end of a lane where one has to be out of it
 const ZIP = 45; // metres before the end of a lane, or a place where two roads meet, where everybody lets one in
-const JOIN = 32; // metres before such a place where one is on the way to the new lane
 const RAMP = 24; // metres of road on which one goes down into the ground
-const TURNS = 76, GREEN = 30; // seconds: where two jammed roads cross the cars go in turns
+const SWERVE = 0.25, BIG = 6; // metres to the side for each metre ahead, half of it for vehicles that are longer than this
+const TURNS = 76; // seconds: where two jammed roads cross the cars go in turns
+const HURRY = 6; // m/s: nobody dawdles on a crossing
+const QUEUE = 60, FREE = 40; // metres before it where the cars stand because it is red, not because of a jam, and behind it where no queue may stand
 
 // What a road looks like on which a drive takes so many times as long as on an empty one. fast: speed as a share of that on the empty road.
 // rest: the share of the road where the cars stand. ease: how much more room they have than they need.
@@ -55,6 +57,7 @@ class Car {
     this.lane = 0; // a motorbike rides left of its cars
     this.from = -1; // the lane it is leaving
     this.off = this.slide = 0; // metres left of the middle line, and how fast it moves to the left
+    this.end = 0; // the same for its back wheels, which follow the front ones
     this.aside = 0; // not everybody drives exactly in the middle
     this.wish = 1; // some like to drive faster
     this.left = false; // where the road forks it goes to the left
@@ -63,7 +66,7 @@ class Car {
     this.way = this.color = this.plate = this.brake = this.signal = this.waited = 0;
     // Where it is drawn, see put() in jam.js: the middle, the front and the back axle, and how far it still is beside its lane after a joint
     this.x = this.y = this.z = this.turn = this.slope = this.steer = this.dip = 0;
-    this.fx = this.fy = this.fz = this.bx = this.bz = this.jx = this.jy = this.jz = 0;
+    this.fx = this.fy = this.fz = this.bx = this.bz = this.jx = this.jy = this.jz = this.jaunt = this.round = 0;
     this.shown = 0;
     this.road = null;
   }
@@ -153,7 +156,7 @@ export class Flow {
     for (let k = 0; k < p.lanes; k++) {
       if (!p.open(k) || p.goes[k] < LEAVE) continue;
       const start = Math.max(this.behind(p, k, false) + GAP, p.clear);
-      let end = Math.min(p.tail[k], p.length + p.space * this.random(), p.goes[k] - LEAVE + GAP, p.gate ? p.length - p.before + GAP : Infinity); // where the one in front ends
+      let end = Math.min(p.tail[k], p.length + p.space * this.random(), p.goes[k] - LEAVE + GAP, p.stop + GAP); // where the one in front ends
       while (this.count < this.most) {
         // The queue moves on meanwhile, so whether they stand here is asked where the nose will be.
         const stands = this.standing(p, end - GAP, k), kind = this.pick(this.kinds), v = stands ? 0 : p.go;
@@ -172,7 +175,7 @@ export class Flow {
   fillBikes(p, k) {
     if (!this.bikes.length || !this.rides(p, k)) return;
     const start = this.behind(p, k, true) + GAP;
-    let s = p.length - p.before - this.apart(p) * this.random();
+    let s = Math.min(p.length, p.stop) - this.apart(p) * this.random();
     for (; s - 2 > Math.max(0, start, p.clear) && this.count < this.most; s -= 3 + this.apart(p) * (0.2 + 1.6 * this.random())) this.put(p, this.pick(this.bikes), k, s, p.go);
     p.due[p.lanes + k] = this.random() * this.apart(p) / RIDE;
   }
@@ -211,7 +214,7 @@ export class Flow {
     c.way = rnd() * 10;
     c.color = colorFor(kind.id, rnd());
     c.plate = Math.floor(rnd() * 1e5);
-    c.off = this.goal(p, c);
+    c.off = c.end = this.goal(p, c);
     const { cars } = p;
     let i = cars.length;
     for (; i > 0 && cars[i - 1].s < s; i--) cars[i] = cars[i - 1];
@@ -220,14 +223,8 @@ export class Flow {
   }
 
   goal(p, c) {
-    if (!c.kind.leans) {
-      if (p.rival && p.length - c.s < JOIN) {
-        const t = p.onto(c.lane, false);
-        if (t >= 0) return p.next.middle(t) + c.aside; // where two roads become one, everybody takes their new place before that
-      }
-      return p.middle(c.lane) + c.aside;
-    }
-    return p.middle(c.lane) + (c.lane === p.lanes - 1 ? p.lane / 2 - 0.25 : p.lane / 2) + c.aside; // between two rows, or at the edge of the road
+    const row = p.middle(c.lane) + p.shift(c.s) + c.aside;
+    return c.kind.leans ? row + (c.lane === p.lanes - 1 ? p.lane / 2 - 0.25 : p.lane / 2) : row; // between two rows, or at the edge of the road
   }
 
   turnsLeft(p, lane) {
@@ -238,9 +235,9 @@ export class Flow {
 
   // ---------- one step ----------
 
-  // Is this place, s metres from the start of a piece, in a standing queue now? Before a red light there is a queue anyway.
+  // Is this place, s metres from the start of a piece, in a standing queue now?
   standing(p, s, lane) {
-    if (p.gate) return false;
+    if (s > p.stop - QUEUE || s < p.clear + FREE) return false;
     const at = (p.from + s + BACK * this.clock) / WAVE + lane * 0.09;
     return at - Math.floor(at) < p.rest;
   }
@@ -260,7 +257,7 @@ export class Flow {
         if (t < 0) continue;
         if (p.length + to.tail[t] < end) [end, v] = [p.length + to.tail[t], to.tailV[t]];
       }
-      if (Math.abs(p.bodyOff - p.middle(k)) < 1.5 && p.body - 0.6 < end) [end, v] = [p.body - 0.6, 0];
+      if (Math.abs(p.bodyOff - p.middle(k) - p.shift(p.body)) < 1.5 && p.body - 0.6 < end) [end, v] = [p.body - 0.6, 0];
       p.tail[k] = end;
       p.tailV[k] = v;
       p.asks[k] = own ? ask[k] : Infinity;
@@ -298,10 +295,10 @@ export class Flow {
 
   // What everybody has to stop for: red, and the player. Gives how hard to speed up.
   halt(p, c, a, ahead, v, dt) {
-    if (p.gate) {
-      const stop = p.length - p.before, t = (this.clock + (p.gate - 1) * (TURNS / 2)) % TURNS, green = t < GREEN;
+    if (p.light && c.s < p.stop + 0.5) {
+      const t = (this.clock + (p.light - 1) * (TURNS / 2)) % TURNS, green = t < TURNS / 2 - 2 - (p.over - p.stop) / HURRY; // the last ones have to get out of it
       // Nobody drives onto the crossing who would have to stand there.
-      if (c.s < stop + 0.5 && (!green || (ahead < p.length + p.after + c.kind.length + 2 && v < 3))) a = Math.min(a, keep(c.v, stop - c.s + GAP, 0));
+      if (!green || (ahead < p.over + c.kind.length + 2 && v < 3)) a = Math.min(a, keep(c.v, p.stop - c.s + GAP, 0));
     }
     const near = p.body - 0.6 - c.s;
     if (near > -c.kind.length && Math.abs(p.bodyOff - c.off) < c.kind.width / 2 + 0.6) {
@@ -319,11 +316,13 @@ export class Flow {
     const v = Math.max(0, c.v + a * dt), step = ((c.v + v) / 2) * dt;
     c.a = a;
     c.v = v;
+    c.off += p.shift(c.s + step) - p.shift(c.s); // the lane itself goes to the side
     c.s += step;
     c.way += step;
     // To the side only while driving.
-    const to = this.goal(p, c) - c.off, rate = Math.min(1.5, 0.3 * v) * clamp(Math.abs(to) / 0.7, 0.15, 1), slide = clamp(to, -rate * dt, rate * dt);
+    const to = this.goal(p, c) - c.off, rate = Math.min(1.5, (c.kind.length > BIG ? SWERVE / 2 : SWERVE) * v) * clamp(Math.abs(to) / 0.7, 0.15, 1), slide = clamp(to, -rate * dt, rate * dt);
     c.off += slide;
+    c.end += (c.off - c.end) * Math.min(1, step / c.kind.wheelbase);
     c.slide = slide / dt;
     const brake = a < -0.5 || v < 0.3 ? 1 : 0;
     c.brake += clamp(brake - c.brake, -dt * 4, dt * 8);
@@ -348,7 +347,7 @@ export class Flow {
     a = this.halt(p, c, a, ahead, v, dt);
 
     const end = p.goes[k] - c.s, side = p.side[k];
-    if (c.from >= 0 && Math.abs(p.middle(k) - c.off) < p.lane * 0.4) {
+    if (c.from >= 0 && Math.abs(p.middle(k) + p.shift(c.s) - c.end) < p.lane - 0.25 - (c.kind.width + WIDE) / 2) {
       c.from = -1;
       c.signal = 0;
     }
@@ -368,6 +367,7 @@ export class Flow {
     }
 
     let most = p.go * c.wish;
+    if ((c.s < p.clear || c.s > p.stop - LONG) && most < HURRY) most = HURRY;
     if (p.rest > 0 && this.standing(p, c.s, k)) most = ahead - c.s > CLOSE ? ROLL : 0;
     const was = c.s;
     this.move(p, c, a, most, dt);
@@ -398,7 +398,7 @@ export class Flow {
     const end = c.s - c.kind.length, between = Math.min(lane, c.lane), t = p.next?.active ? p.onto(lane, false) : -1;
     if (Math.min(this.rear[lane], t < 0 ? Infinity : p.length + p.next.tail[t]) - c.s < 1 + 0.4 * c.v) return false;
     for (let j = i - 1; j >= 0 && p.cars[j].s < c.s + 4; j--) if (p.cars[j].kind.leans && p.cars[j].lane === between) return false;
-    if (Math.abs(p.bodyOff - p.middle(lane)) < 1.8 && Math.abs(p.body - c.s) < 12) return false;
+    if (Math.abs(p.bodyOff - p.middle(lane) - p.shift(p.body)) < 1.8 && Math.abs(p.body - c.s) < 12) return false;
     // Who comes from behind, on this piece and on those before it?
     const free = (o, s, on) => (o.kind.leans ? on !== between || end - s > 3 + o.v : (on !== lane && o.from !== lane) || end - s > BESIDE - 0.1 + pay * Math.max(0, o.v - c.v) + 0.25 * o.v);
     for (let j = i + 1; j < p.cars.length; j++) {
@@ -444,12 +444,13 @@ export class Flow {
     this.move(p, c, a, Math.min(p.most, clamp(p.go * 1.3, RIDE, 20)) * c.wish, dt);
     if (c.s > ahead - 0.3) c.s = Math.max(was, ahead - 0.3);
     // On its way to another row it can be in front of a car.
-    for (let k = 0; k < p.lanes; k++) if (Math.abs(p.middle(k) - c.off) < 1.2 && c.s - c.kind.length < this.rear[k]) [this.rear[k], this.fast[k]] = [c.s - c.kind.length, c.v];
+    const aside = c.off - p.shift(c.s);
+    for (let k = 0; k < p.lanes; k++) if (Math.abs(p.middle(k) - aside) < 1.2 && c.s - c.kind.length < this.rear[k]) [this.rear[k], this.fast[k]] = [c.s - c.kind.length, c.v];
   }
 
   look(c, o, s) {
-    const end = s - o.kind.length;
-    if (end < this.free && end > c.s - 1.5 && Math.abs(o.off - c.off) < (o.kind.width + c.kind.width) / 2 + (o.from < 0 ? 0 : 0.3)) [this.free, this.goes] = [end, o.v];
+    const end = s - o.kind.length, room = (o.kind.width + c.kind.width) / 2 + (o.from < 0 ? 0 : 0.3);
+    if (end < this.free && end > c.s - 1.5 && Math.min(o.off, o.end) - room < c.off && Math.max(o.off, o.end) + room > c.off) [this.free, this.goes] = [end, o.v];
   }
 
   // Over the end of a piece onto the next one, or out of the city.
