@@ -5,6 +5,7 @@ import { TILE } from '../../shared/geo.js';
 
 export const BOTH = 0, ALONG = 1, AGAINST = -1; // a way that is driven in both directions, along its points, against them
 const MARKS = { '>': ALONG, '<': AGAINST, '=': BOTH };
+export const ZIP = 45; // metres before the place where two roads become one: from there on their lanes may lie on each other, and everybody lets one in
 export const WAY = 4; // numbers for each way: which street of the tile, its direction, the number of the road, and 1 if it is behind the end of the road
 
 // The first line names the roads and says how long they are, for placeOf() in day.js. Then there is a line for each tile of the map: its name, how
@@ -46,10 +47,11 @@ export const loadStreets = async () => {
 
 // What pieces.js says about a piece of road, one number after the other.
 // lane: metres from one lane to the next, edge: metres from the middle line of the road to the right edge of the first lane, positive is left.
-// closed: one bit for each lane. The first lane is on the right, beside the middle of a dual carriageway.
+// closed: one bit for each lane. The first lane is on the right, beside the middle of a dual carriageway. median, kerb: metres from the middle of the
+// first lane to where motorbikes ride on its right, and from the middle of the last one to where they ride on its left.
 // next, skip: the piece that comes after it, and what has to be taken off the number of a lane there. other, spare: the same where a road forks,
 // for the lanes on the left. gate: 1 or 2 where another of these roads crosses at its end, they go in turns. before, after: so many metres before the
 // end they wait, and so many behind it the crossing is over. at, n: its points.
-export const WORDS = ['road', 'cls', 'lanes', 'closed', 'lane', 'edge', 'sort', 'next', 'skip', 'other', 'spare', 'gate', 'before', 'after', 'at', 'n'];
+export const WORDS = ['road', 'cls', 'lanes', 'closed', 'lane', 'edge', 'median', 'kerb', 'sort', 'next', 'skip', 'other', 'spare', 'gate', 'before', 'after', 'at', 'n'];
 export const BEYOND = 1, RISES = 2, SINKS = 4; // sort: behind the end of the road; comes out of the ground at its start; goes into it at its end
 export const POINT = 4; // numbers for each of its points: x, y, z, and how much higher the road is one metre further left

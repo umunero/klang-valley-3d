@@ -86,6 +86,39 @@ test('the lanes lie on the roads that are drawn', () => {
   }
 });
 
+test('two roads that become one have at most one lane in common there', () => {
+  const { list } = lanesOf(streets.tiles.keys()), wrong = [];
+  let joints = 0, shared = 0;
+  for (const p of list) {
+    if (!p.rival) continue;
+    joints++;
+    const same = [];
+    for (let k = 0; k < p.next.lanes; k++) if (p.open(k + p.skip) && p.rival.open(k + p.rival.skip)) same.push(k);
+    if (same.length) shared++;
+    if (same.length > 1) wrong.push(`lanes ${same} at ${p.x.toFixed(0)}, ${p.z.toFixed(0)}`);
+  }
+  assert.ok(joints > 40 && shared > 20, `${joints} ends of roads, ${shared} with a lane in common`);
+  assert.deepEqual(wrong, []);
+});
+
+test('where two jammed roads cross each other their cars drive in turns, also where one of them forks there', () => {
+  // Jalan Damansara comes here from two sides, south of Taman Tun Dr Ismail.
+  const turns = new Set(), at = {};
+  for (const p of lanesOf(keysAround({ x: -9093, z: 2302 }, 300)).list) {
+    p.at(p.length, 0, at);
+    if (p.gate && Math.hypot(at.x + 9093, at.z - 2302) < 3) turns.add(p.gate);
+  }
+  assert.deepEqual([...turns].sort(), [1, 2]);
+});
+
+test('nobody drives in a lane that ends right behind a crossing, or they would have to wait on it', () => {
+  // Two lanes before it and two behind it. One of them ends after a few metres: too few to wait there, or enough.
+  for (const [long, open] of [[15, false], [70, true]]) {
+    const { list: [a, b] } = roadOf({ x: [0, 100], lanes: 2, next: 1, gate: 1, before: 8, after: 10 }, { x: [100, 100 + long], lanes: 2, next: 2 }, { x: [100 + long, 400], edge: -3.2 });
+    assert.deepEqual([a.open(0), a.open(1), b.open(0), b.open(1)], [true, open, true, open], `${long} m behind it`);
+  }
+});
+
 test('drivers know the road ahead in whatever order the map arrives', () => {
   const say = (lanes) => new Map(lanes.list.map((p) => [`${p.key} ${p.p[0]} ${p.p[2]} ${p.road} ${p.length.toFixed(2)}`, [[...p.goes], [...p.side], p.shut, p.start.off.toFixed(3), p.meet.off.toFixed(3), p.light, p.back.length].join()]));
   for (const code of ['KJ9', 'PY17']) {
@@ -118,6 +151,31 @@ test('a bus gets out of a lane that ends, although a motorbike waits right behin
   assert.ok(bus.lane === 0 && [bus, bike].every((c) => c.piece === b), 'both got through');
 });
 
+test('from both sides one gets over into the lane that goes on, also in a bus', () => {
+  // Only the lane in the middle of three goes on.
+  for (const seed of [2, 4, 5]) {
+    const lanes = roadOf({ x: [0, 160], lanes: 3, next: 1, skip: 1 }, { x: [160, 400] }), flow = new Flow(lanes, { kinds: [['myvi', 3], ['lorry', 1]], bikes: BIKES, seed }), [a, b] = lanes.list, came = [0, 0, 0], near = new Map();
+    for (const p of lanes.list) setPace(p, 1.8);
+    flow.wake(() => true);
+    const { id } = flow.put(a, MODELS.bus, 2, 20, 0);
+    let longest = 0;
+    for (let n = 0; n < 330 * 20; n++) {
+      flow.step(0.05);
+      for (const c of a.cars) if (!c.kind.leans && c.s > 125) {
+        const his = near.get(c.id) ?? near.set(c.id, { lane: c.lane, time: 0 }).get(c.id);
+        longest = Math.max(longest, (his.time += 0.05)); // seconds near the end of the lanes
+      }
+      for (const c of b.cars) if (near.has(c.id)) {
+        came[near.get(c.id).lane]++;
+        near.delete(c.id);
+      }
+    }
+    assert.ok(!a.cars.some((c) => c.id === id), `the bus is still there with seed ${seed}`);
+    assert.ok(longest < 130, `somebody waits for ${longest.toFixed(0)} seconds with seed ${seed}`);
+    assert.ok(came.every((n) => n > 12), `${came} from the three lanes with seed ${seed}`);
+  }
+});
+
 test('a motorbike rides past a bus without touching it, or waits behind it', () => {
   // Beside a bus in the middle of its lane there is room, beside one that stands 40 cm further right there is not.
   for (const [aside, passes] of [[0, true], [-0.4, false]]) {
@@ -142,24 +200,45 @@ test('a motorbike rides past a bus without touching it, or waits behind it', () 
 });
 
 test('where two roads become one the cars take turns', () => {
-  // Both have one lane, and so has the road behind it.
-  const lanes = roadOf({ x: [0, 120], z: [40, 0], next: 2 }, { x: [0, 120], z: [-40, 0], next: 2 }, { x: [120, 300], z: [0, 0] }), [a, b, c] = lanes.list, flow = new Flow(lanes, { kinds: [['myvi', 1]], seed: 4 }), from = [];
-  for (const p of lanes.list) setPace(p, 1.8);
-  flow.wake(() => true);
-  let was = c.cars[c.cars.length - 1], nearest = Infinity;
-  const left = (o) => (o.piece === c ? -o.s : o.piece.length - o.s); // metres to the place where they meet
-  for (let n = 0; n < 200 * 20; n++) {
-    flow.step(0.05);
-    const last = c.cars[c.cars.length - 1];
-    if (last !== was && last) from.push(last.prev);
-    was = last;
-    // Close to it, and as long as they are not past it, they have to be one behind the other.
-    const all = [...a.cars, ...b.cars, ...c.cars].filter((o) => left(o) < 4 && left(o) + o.kind.length > 0).sort((o, q) => left(o) - left(q));
-    for (let i = 1; i < all.length; i++) nearest = Math.min(nearest, left(all[i]) - left(all[i - 1]) - all[i - 1].kind.length);
+  // Both have one lane, and so has the road behind it. The last piece of one of them is as long as that of the other, or very short.
+  for (const cut of [0, 110]) {
+    const one = cut ? [{ x: [0, cut], z: [40, 40 - cut / 3], next: 3 }] : [], lanes = roadOf({ x: [cut, 120], z: [40 - cut / 3, 0], next: 2 }, { x: [0, 120], z: [-40, 0], next: 2 }, { x: [120, 300], z: [0, 0] }, ...one.map((p) => ({ ...p, next: 0 })));
+    const [a, b, c, before] = lanes.list, flow = new Flow(lanes, { kinds: [['myvi', 1]], seed: 4 }), from = [];
+    for (const p of lanes.list) setPace(p, 1.8);
+    flow.wake(() => true);
+    let was = c.cars[c.cars.length - 1], nearest = Infinity;
+    const left = (o) => (o.piece === c ? -o.s : o.piece.length - o.s + (o.piece === before ? a.length : 0)); // metres to the place where they meet
+    for (let n = 0; n < 200 * 20; n++) {
+      flow.step(0.05);
+      const last = c.cars[c.cars.length - 1];
+      if (last !== was && last) from.push(last.prev);
+      was = last;
+      // Close to it, and as long as they are not past it, they have to be one behind the other.
+      const all = [...a.cars, ...b.cars, ...c.cars].filter((o) => left(o) < 4 && left(o) + o.kind.length > 0).sort((o, q) => left(o) - left(q));
+      for (let i = 1; i < all.length; i++) nearest = Math.min(nearest, left(all[i]) - left(all[i - 1]) - all[i - 1].kind.length);
+    }
+    const first = from.filter((p) => p === a).length, second = from.filter((p) => p === b).length;
+    assert.ok(first > 15 && second > 15 && Math.abs(first - second) < 8, `${first} from one side, ${second} from the other`);
+    assert.ok(nearest > 0.3, `they come as near as ${nearest.toFixed(1)} m`);
   }
-  const first = from.filter((p) => p === a).length, second = from.filter((p) => p === b).length;
-  assert.ok(first > 15 && second > 15 && Math.abs(first - second) < 8, `${first} from one side, ${second} from the other`);
-  assert.ok(nearest > 0.3, `they come as near as ${nearest.toFixed(1)} m`);
+});
+
+test('on a crossing there is only one road at a time, and who has just come stops at red as well', () => {
+  // The first pieces are so short that new cars arrive 14 m before the line.
+  const lanes = roadOf({ x: [-22, 0], next: 1, gate: 1, before: 8, after: 14 }, { x: [0, 150] }, { x: [0, 0], z: [-22, 0], next: 3, gate: 2, before: 8, after: 14 }, { x: [0, 0], z: [0, 150] }), flow = new Flow(lanes, { kinds: [['myvi', 3], ['lorry', 1]], bikes: BIKES, seed: 6 });
+  const [a, b, c, d] = lanes.list, over = [new Set(), new Set()];
+  for (const p of lanes.list) setPace(p, 1.2);
+  flow.wake(() => true);
+  const on = (road) => road.flatMap((p, i) => p.cars.filter((o) => (i ? o.s + p.back[0].length : o.s) > a.stop + 1 && (i ? o.s + p.back[0].length : o.s) - o.kind.length < a.over - 1));
+  let both = 0;
+  for (let n = 0; n < 300 * 20; n++) {
+    flow.step(0.05);
+    const now = [on([a, b]), on([c, d])];
+    now.forEach((cars, i) => cars.forEach((o) => over[i].add(o.id)));
+    if (n > 40 * 20 && now.every((cars) => cars.length)) both++; // whoever stood there at the beginning is away by then
+  }
+  assert.equal(both, 0, 'steps with cars of both roads on it');
+  assert.ok(over.every((s) => s.size > 25), `${over.map((s) => s.size)} cars drove over it`);
 });
 
 test('nobody stops on a crossing because the road behind it is full', () => {

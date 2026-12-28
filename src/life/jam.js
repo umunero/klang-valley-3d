@@ -232,19 +232,12 @@ export class Jam {
     fleet.show(game.camera);
   }
 
-  // The place of an axle, s metres from the start of a piece: less than 0 is on the one before. Gives the piece where it is.
-  spot(p, c, s, out) {
-    const on = s < 0 && c.prev ? c.prev : p;
-    on.at(on === p ? s : s + on.length, c.off, out);
-    return on;
-  }
-
   // The front wheels follow the lane, and the back ones follow the front ones.
   put(p, c, dt) {
-    const { front, back, opt, game: { player } } = this, { kind } = c, { wheelbase } = kind, s = c.s - kind.length / 2 + kind.front;
-    const on = this.spot(p, c, s, front);
+    const { flow, front, back, opt, game: { player } } = this, { kind } = c, { wheelbase } = kind, s = c.s - kind.length / 2 + kind.front;
+    const on = flow.spot(p, c, s, front);
     let left = 0; // of the step at the last joint
-    this.spot(p, c, s - wheelbase, back);
+    flow.spot(p, c, s - wheelbase, back);
     if (c.shown !== c.id) {
       const l = Math.hypot(front.x - back.x, front.z - back.z) / wheelbase || 1;
       c.shown = c.id;

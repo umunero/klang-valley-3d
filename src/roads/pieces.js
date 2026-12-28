@@ -8,16 +8,16 @@ import { TILE } from '../../shared/geo.js';
 import { LINK, ONEWAY, ROAD } from '../../shared/kinds.js';
 import { clamp } from '../core/math.js';
 import { bendsOf, columnSpots } from '../world/roads.js';
-import { AGAINST, ALONG, BEYOND, BOTH, POINT, RISES, SINKS, WAY } from './streets.js';
+import { AGAINST, ALONG, BEYOND, BOTH, POINT, RISES, SINKS, WAY, ZIP } from './streets.js';
 
 const LONGEST = 70; // metres of a piece
 const BEND = 1.3, CORNER = 2.1; // radians: up to here a street goes on, up to here it turns off
 const FORK = 1; // and where a road forks, both ways look about the same way
 const CAR = 0.95; // half as wide as a car, and a little room
+const BIKE = 1.3; // metres from the middle of a lane to a motorbike that rides beside the cars, at least
 const NARROW = 2.55; // metres: beside a column and beside the other side of the road the lanes move together, but not more than this
 const FACING = 2.7; // metres: so far apart are at least the middles of two lanes in which the cars come towards each other
 const SHORE = 1.15; // metres from the middle of a lane to the edge of the road, at least
-const ZIP = 45; // metres before the place where two roads become one, see jamflow.js
 const INSIDE = 45; // metres between the two sides of a road, at most
 const BORDER = 0.7; // metres to the edge of the tile: there the street goes on in the next one
 
@@ -101,20 +101,28 @@ export function jamPieces(tile, { count, ways: list }, ground) {
 
   // Where two of them cross on the same level, the cars go in turns: `gate` says in which one, `before` how many metres before the end they stop, and
   // `after` how many metres behind the end the crossing is over.
+  const over = (a, on, b, to) => {
+    if (on === to) return false;
+    const from = outOf(a) + Math.PI, side = (w) => angle(from, w), end = side(inOf(on)), b0 = side(outOf(b) + Math.PI), b1 = side(inOf(to));
+    const near = [b0, b1].some((s) => Math.abs(s) < 0.35 || Math.abs(angle(end, s)) < 0.35), within = (s) => (end > 0 ? s > 0 && s < end : s < 0 && s > end);
+    return !near && within(b0) !== within(b1);
+  };
+  const exits = (w) => [w.next, w.other].filter(Boolean);
+  // So many metres away from there, looking this way, one is beside both parts of the other road. The narrower the angle, the more it takes.
+  const beside = (way, b, to) => Math.max(...[[outOf(b) + Math.PI, b.e], [inOf(to), to.e]].map(([its, e]) => (e.width / 2 + 2.5) / Math.max(0.5, Math.sin(Math.min(Math.PI / 2, Math.abs(angle(way, its)))))));
   for (const here of coming.values()) {
-    for (const a of here) for (const b of here) {
-      if (a === b || !a.next || !b.next || a.next === b.next || a.gate) continue;
-      const from = outOf(a) + Math.PI, side = (w) => angle(from, w), end = side(inOf(a.next)), b0 = side(outOf(b) + Math.PI), b1 = side(inOf(b.next));
-      const near = [b0, b1].some((s) => Math.abs(s) < 0.35 || Math.abs(angle(end, s)) < 0.35), within = (s) => (end > 0 ? s > 0 && s < end : s < 0 && s > end);
-      if (near || within(b0) === within(b1)) continue;
-      a.gate = a.road !== b.road ? (a.road < b.road ? 1 : 2) : a.beyond !== b.beyond ? 1 + a.beyond : ways.indexOf(a) < ways.indexOf(b) ? 1 : 2;
-      a.before = a.after = b.e.width / 2 + 2.5;
+    for (const a of here) for (const b of here) for (const on of exits(a)) for (const to of exits(b)) {
+      if (a === b || !over(a, on, b, to)) continue;
+      a.gate ||= a.road !== b.road ? (a.road < b.road ? 1 : 2) : a.beyond !== b.beyond ? 1 + a.beyond : ways.indexOf(a) < ways.indexOf(b) ? 1 : 2;
+      a.before = Math.max(a.before, beside(outOf(a) + Math.PI, b, to));
+      a.after = Math.max(a.after, beside(inOf(on), b, to));
     }
   }
   // Two roads with two sides each cross at four places. Who has passed the first one does not stop at the second.
-  for (const a of ways.filter((w) => w.gate && w.next.gate && w.next.long < INSIDE)) {
-    a.after = a.next.long + a.next.before;
-    a.next.inside = true;
+  for (const a of ways.filter((w) => w.gate)) for (const to of exits(a)) {
+    if (!to.gate || to.long >= INSIDE) continue;
+    a.after = Math.max(a.after, to.long + to.after);
+    to.inside = true;
   }
   for (const a of ways) if (a.inside) a.gate = a.before = a.after = 0;
 
@@ -159,8 +167,9 @@ export function jamPieces(tile, { count, ways: list }, ground) {
     for (let p = 0; p < parts; p++) {
       const last = p === parts - 1, part = line.slice(line.cuts[p], line.cuts[p + 1] + 1);
       const sort = (way.sort & BEYOND) | (p ? 0 : way.sort & RISES) | (last ? way.sort & SINKS : 0);
-      const { lane, edge, closed } = beside(spots, part, together(right, wide, lanes, lacking(lines, way, part, right + wide / 2, (e.width - wide) / 2)));
-      about.push(way.road, e.cls, lanes, closed, lane, edge, sort,
+      const lack = lacking(lines, way, part, right + wide / 2, (e.width - wide) / 2), { lane, edge, closed } = around(spots, part, together(right, wide, lanes, lack));
+      const brink = (room) => Math.max(BIKE, Math.min(lane / 2 - 0.25, room / 2)); // beside another road in the middle between both
+      about.push(way.road, e.cls, lanes, closed, lane, edge, brink(lack.beside.left), brink(lack.beside.right), sort,
         last ? next?.first ?? -1 : way.first + p + 1, last ? skipTo(way, next) : 0,
         last ? other?.first ?? -1 : -1, last && other ? spareOf(way) : 0,
         last ? way.gate : 0, last ? way.before : 0, last ? way.after : 0, pts.length / POINT, part.length);
@@ -221,9 +230,10 @@ function straights(ways) {
 
 // On the map the two sides of a big road are often closer together than their lanes need: then the asphalt of one lies on that of the other. So does that
 // of two roads before they join. How many metres does the first lane of this part have to go to the left, and the last one to the right, so that nobody
-// drives through the cars there? Both roads give way, the one with more lanes more. first, last: where these lanes are now.
+// drives through the cars there? Both roads give way, the one with more lanes more. first, last: where these lanes are now. beside: metres between the
+// middles of our first lane and of the closest one on its right after that, `left` as it is the lane that goes to the left. And of the last one on its left.
 function lacking(lines, way, part, first, last) {
-  const lanes = lanesOf(way.e), need = { left: 0, right: 0 };
+  const lanes = lanesOf(way.e), need = { left: 0, right: 0, beside: { left: Infinity, right: Infinity } };
   for (let k = 1; k < part.length; k++) {
     const a = part[k - 1], b = part[k], l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l, dz = (b.z - a.z) / l;
     if (!(l > 0.02)) continue;
@@ -239,9 +249,10 @@ function lacking(lines, way, part, first, last) {
         if (same > 0 && o.way.to === way.to && way.long - a.s - s < ZIP) continue; // there everybody lets one in
         const t = (s - from) / (to - from), x = o.x + o.dx * o.l * t - a.x - dx * s, z = o.z + o.dz * o.l * t - a.z - dz * s, right = z * dx - x * dz;
         if (Math.abs(right) > 30 || Math.abs(a.h + ((b.h - a.h) * s) / l - o.ha - (o.hb - o.ha) * t) > 2 || (same < 0 && right < 0)) continue;
-        const lack = same < 0 ? FACING - (right + first + o.first) : right > 0 ? NARROW - (right + first - o.last) : NARROW - (o.first - right - last);
+        const least = same < 0 ? FACING : NARROW, is = same < 0 ? right + first + o.first : right > 0 ? right + first - o.last : o.first - right - last;
         const side = right > 0 ? 'left' : 'right', both = lanes + o.lanes - 2;
-        need[side] = Math.max(need[side], lack * (both ? (lanes - 1) / both : 0.5));
+        need[side] = Math.max(need[side], (least - is) * (both ? (lanes - 1) / both : 0.5));
+        need.beside[side] = Math.min(need.beside[side], Math.max(is, least));
       }
     }
   }
@@ -265,7 +276,7 @@ function together(edge, lane, lanes, { left, right }) {
 
 // Some columns of viaducts stand on the road. The lanes move together to leave them room, and where that is not enough nobody drives in their lane.
 // If they would close all lanes, none is closed. edge: metres from the middle line to the right edge of the lanes, less than 0 is right of it.
-function beside(spots, part, { edge, lane, lanes, closed: gone }) {
+function around(spots, part, { edge, lane, lanes, closed: gone }) {
   const most = edge + lanes * lane;
   let from = edge, to = most, closed = gone;
   for (let i = 0; i < spots.length; i += 3) {
