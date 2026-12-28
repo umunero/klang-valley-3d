@@ -140,10 +140,11 @@ export function movingShape({ id }) {
   // ---- whose piece is it? ----
 
   const inDoor = (p) => [0, 1].findIndex((i) => inRing(ways.rings[i], p[0], p[1]));
-  const cells = [bonnet, lid].map(({ cells: list }) => list.flatMap((c) => [c, c.map(mirror)]).flatMap((c) => [[c[0], c[1], c[2]], [c[0], c[2], c[3]]]));
+  // A piece with four corners need not be flat, so it is looked for across both its diagonals.
+  const cells = [bonnet, lid].map(({ cells: list }) => list.flatMap((c) => [c, c.map(mirror)]).flatMap((c) => c.map((_, i) => c.filter((__, k) => k !== i))));
   const base = notes.list.filter((f) => f.what === 'body' || f.mat === GLASS), homes = base.map((f) => {
-    const m = middle(f.pts), n = unit(spread(f.pts));
-    for (const [i, bone] of [[0, BONE.bonnet], [1, BONE.lid]]) if (cells[i].some((t) => apart(m, t) < (f.mat === GLASS ? 0.02 : 0.004))) return bone;
+    const m = middle(f.pts), own = middle(f.pts.slice(0, 3)), n = unit(spread(f.pts));
+    for (const [i, bone] of [[0, BONE.bonnet], [1, BONE.lid]]) if ([own, ...(f.mat === GLASS ? [] : f.pts)].every((p) => cells[i].some((t) => apart(p, t) < (f.mat === GLASS ? 0.02 : 0.004)))) return bone;
     const door = Math.abs(n[2]) > 0.25 && Math.abs(m[2]) > 0.35 ? inDoor(m) : -1;
     return door < 0 ? BONE.body : BONE.door + door * 2 + (m[2] < 0 ? 1 : 0);
   });

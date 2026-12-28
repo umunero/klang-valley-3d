@@ -22,8 +22,8 @@ const span = (list, k) => [Math.min(...list.map((p) => p[k])), Math.max(...list.
 const pose = (more) => ({ ...restPose(), ...more });
 const close = (a, b, far, what) => assert.ok(Math.abs(a - b) <= far, `${what}: ${a.toFixed(3)} and ${b.toFixed(3)}`);
 
-test('the four real cars have moving parts, the others do not', () => {
-  for (const id of ['kancil', 'saga', 'wira', 'myvi']) assert.ok(IDS.includes(id), id);
+test('the real cars have moving parts, the others do not', () => {
+  for (const id of ['kancil', 'saga', 'wira', 'myvi', 'bezza', 'axia']) assert.ok(IDS.includes(id), id);
   assert.ok(!canMove('hatch') && !canMove('bus') && !canMove('nothing'));
 });
 
@@ -152,5 +152,25 @@ test('the covers of the lamps keep their reflectors', () => {
     const now = bowls(shapes[id].solid), was = bowls(carShape({ id, lod: 0 }).solid);
     assert.ok(was.length > 1, id);
     assert.deepEqual(now, was, id);
+  }
+});
+
+test('behind an open tailgate the car is open: no piece of it stays behind', () => {
+  // Looking in from behind: the first thing must be deep inside the car.
+  for (const id of IDS.filter((name) => shapes[name].joints.hatch)) {
+    const { solid: { pos, idx }, joints } = shapes[id], bones = bonesOf(joints, pose({ lid: 1 })), at = Array.from({ length: pos.length / 3 }, (_, i) => moved(bones, boneOf(shapes[id].solid, i), place(shapes[id].solid, i)));
+    const lid = points(shapes[id], 'solid', bonesOf(joints, restPose()), (b) => b === BONE.lid), [low, high] = span(lid, 1), end = span(lid, 0)[0], wrong = [];
+    for (const z of [-0.4, -0.25, 0.25, 0.4]) for (const share of [0.3, 0.45, 0.6, 0.9]) {
+      const y = low + (high - low) * share;
+      let first = Infinity;
+      for (let i = 0; i < idx.length; i += 3) {
+        if (boneOf(shapes[id].solid, idx[i]) === BONE.lid) continue;
+        const [a, b, c] = [0, 1, 2].map((k) => at[idx[i + k]]), area = (b[1] - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (b[2] - a[2]);
+        const u = ((y - a[1]) * (c[2] - a[2]) - (c[1] - a[1]) * (z - a[2])) / area, v = ((b[1] - a[1]) * (z - a[2]) - (y - a[1]) * (b[2] - a[2])) / area;
+        if (Math.abs(area) > 1e-9 && u >= 0 && v >= 0 && u + v <= 1) first = Math.min(first, a[0] + u * (b[0] - a[0]) + v * (c[0] - a[0]));
+      }
+      if (first < end + (share > 0.8 ? 0.42 : 0.2)) wrong.push(`${z} ${share}: ${(first - end).toFixed(2)}`);
+    }
+    assert.deepEqual(wrong, [], id);
   }
 });
