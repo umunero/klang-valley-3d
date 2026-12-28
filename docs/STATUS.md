@@ -104,6 +104,9 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **Devices**: four quality levels, chosen by measuring the device. Sharpness, details and pictures a second adjust
   themselves. When that is not enough for 30 seconds, the city gets simpler, also for the next visits. Old browsers and
   devices that are much too slow get the lesson and the map; they can still ask for the city.
+- **The next visit knows better** (28 December 2026): how the city really ran decides about the level of the next visit, not the short test of the first one. An iPhone that was wrongly held for weak gets
+  "medium" at its second visit. A phone that saves power is not taken for a weak one any more. Tried with made-up devices only, see job 4b in
+  [NEXT.md](NEXT.md#4b-the-page-chooses-the-picture-quality-by-what-it-sees).
 - **Start**: the lesson works at once. Meanwhile the city is built in the background, so the page does not stand still:
   5 to 7 seconds on a laptop at the first visit, 3 at the next ones, 9 to 13 on an imitated phone with a mobile network.
   The fronts of the houses get their last details some seconds later. Pictures that come late until then do not count

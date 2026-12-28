@@ -11,7 +11,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [1. Real phones and tablets](#1-real-phones-and-tablets) | a phone, and a computer in the same Wi-Fi | light | 5 minutes a phone, [issue 50](https://github.com/umunero/klang-valley-3d/issues/50) |
 | [4. More even pictures on computers](#4-more-even-pictures-on-computers) | a computer with a simple graphics chip | heavy | open |
 | [4a. Less work for weak phones](#4a-less-work-for-weak-phones) | a computer that does nothing else meanwhile | heavy | built, open: issues [28](https://github.com/umunero/klang-valley-3d/issues/28) and [29](https://github.com/umunero/klang-valley-3d/issues/29) |
-| [4b. The page chooses the picture quality by what it sees](#4b-the-page-chooses-the-picture-quality-by-what-it-sees) | nothing special; then a check on an iPhone and on the Surface | medium | being built since 28 December 2026 |
+| [4b. The page chooses the picture quality by what it sees](#4b-the-page-chooses-the-picture-quality-by-what-it-sees) | an iPhone and the Surface | light | built on 28 December 2026, open: a check on both |
 | [5. Put it online](#5-put-it-online) | a phone | light | it is online since 27 December 2026; open: a look at it on a real phone |
 | [6. Nicer looks](#6-nicer-looks) | nothing special | medium | open |
 | [7a. Change trains on foot](#7a-change-trains-on-foot) | photos or videos of the way | medium | 5 of 20 places are built, 15 are open |
@@ -270,9 +270,9 @@ the game itself calls "Smooth on this device".
 **If not:** the result names the places that were slow. Go on with job 4.
 
 **Also try the level "medium"** (the button with the sliders, "Picture quality") on a good phone, and check again. The sky must
-not be black, and the result must not name anything under "Errors". If it is as smooth as "low", such phones may get
-"medium" by themselves: lower the chip speed 0.75 in `levelFor` (`src/core/settings.js`) to a little below the speed of that
-phone (the result names it).
+not be black, and the result must not name anything under "Errors". A phone with room to spare gets "medium" by itself at its
+second visit (job 4b). If it is as smooth as "low", such phones may have it at the first one: lower the chip speed 0.75 in `levelFor`
+(`src/core/settings.js`) to a little below the speed of that phone (the result names it).
 
 ## 4. More even pictures on computers
 
@@ -322,30 +322,41 @@ The rest came with pull request 54: all trains send their numbers in one go, and
 
 ### 4b. The page chooses the picture quality by what it sees
 
-The owner on 28 December 2026: "Improve it tonight", "write it into issue.md or improvement md or somewhere".
+The owner on 28 December 2026: "Improve it tonight", "write it into issue.md or improvement md or somewhere". **Built on the same day** on the branch `claude/brave-cerf-3k9mxi`.
+No real device has shown it yet.
 
-**What is wrong.** "Automatic" goes by a test of the graphics chip that takes 0.08 s at the first visit. Two results of **Check this device** from 28 December 2026 show that the test can be
-far off, in both directions, and that the page does not correct it later:
+**What was wrong.** "Automatic" went by a test of the graphics chip that takes 0.08 s at the first visit. The iPhone of the owner got 0.25 points there, the lowest number that the test can give, and
+so the level "low": no shadows of the sun, fewer trees. In truth it keeps 60 pictures a second there, as sharp as a phone gets them. And it could never get out of that: Safari does not tell how long
+the chip needs for a picture, so the page asked the same wrong test again.
 
-| Device | Test of the chip | "Automatic" takes | What really happened |
-| --- | --- | --- | --- |
-| iPhone, window of 393 × 671 at 3 | 0.25, the lowest number that it can give | low: no shadows of the sun, fewer trees | 60 pictures a second with the sharpest picture that a phone gets (1.70 dots for one dot of the page). It has room for more |
-| Surface Pro 7+, window of 1368 × 777 at 2 | 1 | medium | 58 to 60 pictures a second, but at the end with the least sharp picture there is (0.58). The page had reckoned with 0.8 |
+**How it chooses now**, by what it sees while somebody plays:
 
-- **The iPhone never gets a better level.** Safari does not tell how long the chip needs for a picture. There `remember()` in `src/city.js` asks the same wrong test again.
-- **The Surface never gets a simpler one.** A lower level comes only when pictures are late for half a minute. That the picture is as blurry as it can be does not count.
-- **A new level starts with the wrong test, too.** With 0.25 the iPhone would begin "medium" with 30 pictures a second (`firstStep()` in `src/core/looks.js`).
+1. **Room for more.** For two minutes the city had 60 pictures a second with all that the level can show, and the processor had time to spare: the next visit takes the next better level. Where the
+   browser does not tell the time of the chip, the try itself is the test. A phone that names 4 GB of memory or less gets no more than "low", because the page could close there.
+2. **The start on the new level** goes by what the chip could do on the level before. The iPhone begins "medium" with 60 pictures a second and 1.08 dots for one dot of the page. Then it gets sharper.
+3. **Back again**, if the simpler level was the nicer one: it had clearly more pictures a second and this one has less than 50, or it was 2.5 times as sharp. The next try comes after 9 days, then after 27 and 81.
+4. **A level that made the page close** gets one more try after 9 days. The second time counts for good.
+5. **What somebody chose by hand stays.** If it is better than the level of "Automatic" and runs well for two minutes, "Automatic" takes it as well from then on.
+6. **Phones that save power** refresh their screen only 30 times a second. The page took that for a weak phone: a made-up one was less sharp for ten seconds, and then the page tried for 60 again and again,
+   with a short blur each time. Now it stops the picture once for a sixth of a second and counts how often the screen refreshes itself meanwhile. "Save battery" began with 15 pictures a second, now with 30.
+7. **iPhones and iPads begin their first visit with 60 pictures a second**, not with 30 for some 20 seconds: whatever the test says, an Apple chip counts as half a laptop at least. The level is still "low".
+8. **It says what it does.** The settings show "In use now: low. From the next visit on: medium." and a button that loads the page again. **Check this device** also says how sharp the picture was at every
+   place, which level the next visit takes, and what the test of the chip says now that the chip is awake.
 
-**How it should choose:** by what it sees while somebody plays, for the next visit.
+The rules are in `src/core/nextvisit.js`, the speed of the screen in `src/core/pace.js`.
 
-1. **Room for more:** if the page keeps up for two minutes with the sharpest picture, the next visit tries the next better level. Where the browser does not tell the time of the chip, the try itself is the test.
-2. **Only with the least sharp picture:** if that lasts for two minutes and the simpler level would be clearly sharper, the next visit takes the simpler one.
-3. **The start on another level** goes by what this device could do on the level before, not by the test of the chip.
-4. **No back and forth.** A level that did not work out is not tried again for some days, and every time it waits longer. A level that made the page crash is not tried soon either.
-5. **What somebody chose by hand stays.** And weak devices must not get worse.
-6. **The result of the check tells more:** how sharp the picture was at every place, and what the next visit will take.
+**One thing in the first plan was wrong.** It said that the Surface should go down to "low", because "medium" keeps up there only with a picture that is not sharp (0.58). Pictures side by side showed the
+opposite: "medium" looks nicer even so, see [What looks nicer](devices.md#what-looks-nicer). So the Surface stays as it is.
 
-**Done when** made-up devices in the tests end on the right level and stay there, an iPhone comes to "medium" by itself, and the Surface shows the nicer one of its two pictures.
+**Checked:** 13 made-up devices with up to 60 visits each (`tests/nextvisit.test.js`), and once 1,377 others with the old and the new rules: 82 get a nicer level that is as smooth, 58 run smoother, two go
+from 60 to 56 pictures a second for a nicer level, eight are more often on a simpler level that is no smoother, and the rest stays the same. And two visits of the real page in a hidden Chrome that pretended to be the iPhone. There is no graphics chip in the cloud, so
+`npm run check:devices` has to wait for a computer.
+
+**What is open**, some minutes each:
+
+- **iPhone:** walk around for three minutes, open the settings, press "Reload now", then **Check this device** and send the result. It shows whether "medium" is smooth there.
+- The line "Graphics" of this result names two speeds, the one of the first visit and the one of now. If the second one is right, iPhones could have "medium" at their first visit. Most travellers come only once.
+- **Surface:** `npm run check:devices` before and after.
 
 ## 5. Put it online
 

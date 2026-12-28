@@ -33,13 +33,13 @@ the player were drawn in a wrong place, and every second far tree was missing. S
 | 2026-12-24 * | The same phone, level chosen by hand | Chrome 159 | 59 | 97 % | medium | black sky (mended since then, but not tried again on this phone) |
 
 **The Surface on 28 December 2026** was ready after 5.2 s and had all details after 14.7 s: code 1.5 s, test of the chip 1.7 s, streets 4.7 s, programs 5.0 s, first picture 5.2 s. On
-25 December its start took 9.1 s. It keeps its 60 pictures a second with the least sharp picture there is (0.58 dots for one dot of the page, at the end of the check). Whether "low" with a sharper
-picture looks better there, nobody has tried yet.
+25 December its start took 9.1 s. At the end of the check, after the ride on the monorail, it had the least sharp picture there is (0.58 dots for one dot of the page). Even so "medium" looks nicer there
+than "low", see [What looks nicer](#what-looks-nicer).
 
 **The iPhone on 28 December 2026** was ready after 2.7 s and had all details after 3.8 s. Its processor got 0.92 points online. Over plain `http` it had been 0.16, so that came from the address, as
-guessed below. Its graphics chip got only 0.25 points, but it keeps 60 pictures a second with 1.70 dots for one dot of the page (of 2 at most). So the test of the chip is too low there, and
-"Automatic" stays with "low" for good, without shadows of the sun: where the browser does not tell how long the chip needs, `remember` in `src/city.js` goes by the same test. With "medium"
-nobody has tried it yet. On the Surface it is the other way round: 1 point, "medium", and the least sharp picture.
+guessed below. Its graphics chip got only 0.25 points, but it keeps 60 pictures a second with 1.70 dots for one dot of the page, and phones never get more. So the test of the chip is far too low
+there. "Automatic" went by it and stayed with "low" for good, without shadows of the sun. Now it goes by how the city really ran, so this phone should have "medium" at its second visit, see
+[job 4b](NEXT.md#4b-the-page-chooses-the-picture-quality-by-what-it-sees). With "medium" nobody has tried it yet.
 
 No tablet and no weak phone yet. The laptop was measured all day: in the afternoon it had 52 to 55 pictures a second and only 28 to
 36 on the monorail, in the evening 56 to 59 (see [At a new place](#at-a-new-place)), and without people and cars up to 60.
@@ -54,8 +54,31 @@ iPhone runs the code of a page with plain `http` much slower, on purpose
 ([WebKit bug 324968](https://bugs.webkit.org/show_bug.cgi?id=324968)). On the imitated iPhone it was four to five times. Online,
 with `https`, iPhones should be faster than this table says.
 
-In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. The screen goes dark
+In low power mode an iPhone shows 30 pictures a second at most, and the game kept up with all of them. Since 28 December 2026 the page
+knows that this comes from the screen and leaves nothing out because of it. The result then says "screen of 30 Hz". The screen goes dark
 after half a minute without a touch, and that stops the check. So the check now asks for a touch in time.
+
+## What looks nicer
+
+A level with more details and a less sharp picture, or a simpler one that is sharper? Compared on 28 December 2026 in pictures as the real screens show them: for the Surface at the KLCC park, at Bukit Bintang
+and in Jalan Alor, by day and in the evening; for the iPhone only at Bukit Bintang by day. "Dots" are the dots of the picture for one dot of the page.
+
+| Screen | "low" | "medium" | What looks nicer |
+| --- | --- | --- | --- |
+| Surface, window of 1368 × 777 at 2 | 0.92 dots | 0.58 dots | "medium": shadows of the sun, fuller trees, railings, flags, smooth edges. Only signs far away are sharper on "low" |
+| iPhone, window of 393 × 671 at 3 | 1.70 dots | 1.70 and 1.08 dots | "medium" |
+| The same iPhone | 1.70 dots | 0.92 and 0.80 dots | "medium" as a whole, but with 0.80 the sign at the stairs of the station can hardly be read |
+| The same iPhone | 1.70 dots | 0.58 dots | the trees and shadows of "medium", but its signs cannot be read any more. So here "low" |
+
+So a level is given up for its blurry picture only if the simpler one had 2.5 times as many dots in each direction (`BLURRY` in `src/core/nextvisit.js`). Only Claude has compared these pictures. The owner may
+see it in another way.
+
+"Medium" also needs more memory. In the window of the iPhone, at Bukit Bintang:
+
+| Level | Pictures on the chip | Shapes on the chip | The page itself | Together |
+| --- | --- | --- | --- | --- |
+| low | 71 MB | 39 MB | 199 MB | 309 MB |
+| medium | 247 MB | 59 MB | 221 MB | 527 MB |
 
 ## In the cloud, without a graphics chip
 
