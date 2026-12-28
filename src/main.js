@@ -6,6 +6,7 @@ import { rest } from './core/chores.js';
 import { FLAT, lastPlace, whyFlat } from './core/device.js';
 import { Game } from './game.js';
 import { loadData } from './load.js';
+import { keepLight } from './offline/keep.js';
 import { Network } from './transit/network.js';
 import { waysOneByOne } from './transit/passage.js';
 import { UI } from './ui/ui.js';
@@ -22,7 +23,7 @@ const lines = loadData('transit.bin').then(async (data) => {
 
 // ?2d leaves the city out, ?3d shows it even where it would be slow, ?check tests how smooth it is.
 const wish = new URLSearchParams(location.search);
-ui.start(whyFlat({ asked: wish.has('2d'), force: wish.has('3d') }).then(async (flat) => {
+const started = whyFlat({ asked: wish.has('2d'), force: wish.has('3d') }).then(async (flat) => {
   if (flat) {
     ui.intro.flat(flat);
     return lines;
@@ -34,8 +35,10 @@ ui.start(whyFlat({ asked: wish.has('2d'), force: wish.has('3d') }).then(async (f
   } catch (err) {
     console.error(err);
     game.still = true;
-    ui.intro.flat(FLAT.load);
+    ui.intro.flat(navigator.onLine === false ? FLAT.offline : FLAT.load);
     return lines;
   }
-}));
-if (wish.has('check')) ui.intro.checkNow();
+});
+ui.start(started);
+if (wish.has('check')) ui.intro.checkNow(); // nothing else may load during the check
+else started.then(() => keepLight(game), () => {}); // ui says what is wrong

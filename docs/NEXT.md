@@ -19,6 +19,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | better heights are in `main`, the rest is open |
 | [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and a notification while it is closed |
+| [12. Play without internet](#12-play-without-internet) | a real phone | light | the lesson and the map are built, open: flight mode on a real phone, and the city |
 
 ## Who does what
 
@@ -541,3 +542,44 @@ Open:
 
 - **A look at it on a real phone.**
 - **A notification while it is closed** needs a small server and the permission of the traveller. On an iPhone it also has to be on the home screen. That is a decision of the owner.
+
+## 12. Play without internet
+
+The owner on 27 December 2026: the game should work offline, if possible with little data. The lesson and the map do now. The city still needs the internet.
+
+**What it weighs** (27 December 2026; code as it is sent, packed):
+
+| Part | Files | Size |
+| --- | --- | --- |
+| Lesson, "From" and "To", map | page, letters, `transit.bin`, `places.bin`, `map.webp` | about 1.8 MB |
+| The city, without its streets and houses | code of the city, `ground.bin`, `far.webp`, `skyline.bin` | about 3 MB more |
+| Streets and houses of the whole valley | 228 files in `public/data/t/` | 28 MB more |
+
+1. **The light part first, for everybody: built** on 27 December 2026 ("Build the light part", the owner said), see [below](#the-light-part-27-december-2026).
+2. **What was seen stays:** files of the city that were loaded anyway are kept, up to a fixed size (first idea: 15 MB, the oldest go first). So one can walk again where one has been.
+3. **Without internet, where the city is missing:** the light version opens by itself with one short sentence that says why: **built.** Open: when the internet goes away in the middle of the city, a place
+   that was never loaded has to say so. No endless waiting and no empty ground without a word.
+4. **Only if the owner wants it:** a button "Keep for offline" for one line or for the whole valley, with the size on it before one taps. Never load the 28 MB unasked.
+
+**Mind:**
+
+- Every new `main` is online a minute later. Old code with new map files must not come together: the code has a mark in its file names, the map files have `?v=` (`src/load.js`). A new version is kept
+  completely before it is used, and an old one is thrown away only after that. With internet the page always comes fresh: the files of the old city are gone from the net.
+- On GitHub Pages all projects of the owner share one address. Give the stores a name of their own and delete only those.
+- The light version must not ask for files of the city, and the other way round nothing may break where there is no service worker: very old phones, a private window, `npm run dev`, the private page
+  (`scripts/build-claude.mjs`).
+- iPhones may delete what a page has kept when it was not opened for some time. Then it loads again, no error.
+- No new package for it, and nothing about the player is kept or sent.
+
+### The light part, 27 December 2026
+
+- **How it works:** `src/offline/sw.js` keeps the page, its letters, the lines, the places and the picture of the map, 1.8 MB together. `scripts/lib/offline.mjs` gives it the list at every `npm run build`.
+  `src/offline/keep.js` starts it when the game has nothing else to load. Most of the files were loaded for the start anyway; new is the picture of the map, 0.7 MB. After an update only what changed is loaded.
+- **Not in it:** `npm run dev`, the private page on claude.ai, and `?check`, so that nothing disturbs the measuring.
+- **Without internet the map has no sharp streets close by,** only the picture of the whole valley, the lines and the names.
+- **Notices about trains are never kept:** `public/notices.json` always comes from the net, so nobody sees an old one. Without internet none is shown.
+- **Checked** in a hidden Chrome with the finished build and the internet off: the start, a way from Bangsar to Bukit Bintang, the map, "Try the 3D city again", and back with internet.
+  `tests/offline.test.js` covers the change from one version to the next.
+- **Not checked:** a real phone, Safari, Firefox, and the time of the first start on a real device.
+
+**Done when** the owner has tried it in flight mode on a real phone: open the game once with internet, wait half a minute after the city is there, close it, switch on flight mode, open it again. Points 2 and 4 wait for a word of the owner.
