@@ -52,6 +52,8 @@ const street = [
 const depot = [flat(plane(), 'showroom-depot', `float x = vP.x < 0.0 ? vP.x + ${(FRONT - BACK).toFixed(1)} : vP.x;
   float bay = band((vP.y + ${BAYS.toFixed(2)}) / ${GAP.toFixed(1)}, -0.014, 0.014, w.y / ${GAP.toFixed(1)}) * step(${(FRONT - 12.5).toFixed(1)}, x) * step(x, ${(FRONT + 0.3).toFixed(1)}) * step(abs(vP.y), ${(BAYS + 0.1).toFixed(2)});
   diffuseColor.rgb = mix(vec3(0.17, 0.168, 0.16) * (0.8 + 0.4 * ${GRAIN}), vec3(0.62, 0.52, 0.12), bay);`)];
+// Where one of them stands in the depot.
+const bay = (id, i) => [(i < ROW ? BACK : FRONT) - MODELS[id].length / 2, 0, ((i % ROW) + 0.5) * GAP - BAYS];
 const man = new Avatar(scene, peopleMaterials().light, { look: LOOKS.traveller, shadows: true });
 
 // What is seen: one vehicle or all, and from where. yaw 0 is straight ahead of the vehicle, its left side is at the left of the picture then.
@@ -107,7 +109,7 @@ function draw(time) {
   MODEL_IDS.forEach((id, i) => {
     const fleet = fleets[id];
     if (!fleet) return;
-    if (now.all) fleet.add(id, (i < ROW ? BACK : FRONT) - MODELS[id].length / 2, 0, ((i % ROW) + 0.5) * GAP - BAYS, 0, 0, { ...state, color: MODELS[id].colors[0][0] });
+    if (now.all) fleet.add(id, ...bay(id, i), 0, 0, { ...state, color: MODELS[id].colors[0][0] });
     else if (id === now.id) fleet.add(id, 0, 0, 0, 0, 0, state);
     fleet.show(camera);
   });
@@ -152,7 +154,7 @@ function tell() {
   const [title, size, where] = document.querySelectorAll('.about > *'), m = MODELS[now.id], about = ABOUT[now.id] ?? {}, metres = (v) => v.toFixed(2).replace(/0$/, '');
   title.textContent = now.all ? 'All together' : about.name ?? m.name;
   size.textContent = now.all ? `${MODEL_IDS.length} vehicles of public transport, all in the same scale.` : `${metres(m.length)} m long, ${metres(m.width)} m wide, ${metres(m.height)} m high`;
-  where.textContent = now.all ? 'Tap a name to see one of them.' : [about.where, about.guess].filter(Boolean).join(' ');
+  where.textContent = now.all ? 'Tap one of them to see it alone.' : [about.where, about.guess].filter(Boolean).join(' ');
   for (const b of document.querySelectorAll('.strip button')) b.setAttribute('aria-pressed', !now.all && b.dataset.id === now.id);
   for (const key of ['night', 'lamps', 'inside', 'all']) $(`#${key}`).setAttribute('aria-pressed', now[key]);
   redraw();
@@ -174,15 +176,29 @@ $('#all').onclick = async () => { Object.assign(now, { all: !now.all, inside: fa
 
 // ---------- fingers, mouse and keys ----------
 
-const down = new Map();
-let wide = 0;
-holder.onpointerdown = (e) => { holder.setPointerCapture(e.pointerId); down.set(e.pointerId, [e.clientX, e.clientY]); now.turning = false; wide = 0; };
-holder.onpointerup = holder.onpointercancel = (e) => { down.delete(e.pointerId); wide = 0; };
+const down = new Map(), point = new THREE.Vector3();
+let wide = 0, moved = 0;
+holder.onpointerdown = (e) => { holder.setPointerCapture(e.pointerId); down.set(e.pointerId, [e.clientX, e.clientY]); now.turning = false; wide = 0; if (down.size === 1) moved = 0; };
+holder.onpointercancel = (e) => { down.delete(e.pointerId); wide = 0; };
+holder.onpointerup = (e) => {
+  down.delete(e.pointerId);
+  wide = 0;
+  if (!now.all || down.size || moved > 8) return;
+  // A tap in the depot opens the vehicle that is nearest to the finger.
+  const far = MODEL_IDS.map((_, i) => { const [x, y] = spot(i); return Math.hypot(x - e.clientX, y - e.clientY); }), least = Math.min(...far);
+  if (least < 60) show(MODEL_IDS[far.indexOf(least)]);
+};
+// The middle of a vehicle in the depot, on the page.
+const spot = (i) => {
+  point.set(...bay(MODEL_IDS[i], i)).setY(MODELS[MODEL_IDS[i]].height / 2).project(camera);
+  return [((point.x + 1) / 2) * holder.clientWidth, ((1 - point.y) / 2) * holder.clientHeight];
+};
 holder.onpointermove = (e) => {
   const was = down.get(e.pointerId);
   if (!was) return;
   const dx = e.clientX - was[0], dy = e.clientY - was[1];
   down.set(e.pointerId, [e.clientX, e.clientY]);
+  moved += Math.abs(dx) + Math.abs(dy);
   if (down.size > 1) {
     const [a, b] = down.values(), d = Math.hypot(a[0] - b[0], a[1] - b[1]);
     if (wide) zoom(wide / d);
@@ -207,6 +223,6 @@ async function start() {
   await show(MODELS[first] ? first : MODEL_IDS[0]);
   requestAnimationFrame(loop);
   for (const id of MODEL_IDS) await make(id); // the others, so that they are there at once
-  window.showroom = { now, show, idle: () => !stale }; // for tests
+  window.showroom = { now, show, spot, idle: () => !stale }; // for tests
 }
 start();
