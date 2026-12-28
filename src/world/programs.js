@@ -169,12 +169,13 @@ export class Programs {
     this.asked++;
     const wait = new Promise((done) => {
       const work = async () => {
-        try {
-          await job();
-          await this.greet();
-          then?.();
-        } catch (err) {
-          console.error(err);
+        // Whatever goes wrong with one step, the next one comes: otherwise a surface could stay invisible.
+        for (const step of [job, () => this.greet(), then]) {
+          try {
+            await step?.();
+          } catch (err) {
+            console.error(err);
+          }
         }
         this.done++;
         this.progress?.(this.done / Math.max(this.asked, MANY));
@@ -209,7 +210,7 @@ export class Programs {
   async greet() {
     const { renderer, used } = this, { debug } = renderer, gl = renderer.getContext();
     for (const p of [...renderer.info.programs]) {
-      if (used.has(p) || !p.isReady()) continue;
+      if (!p.program || used.has(p) || !p.isReady()) continue; // some are gone again by now, such as the one for the pictures of trees
       used.add(p);
       debug.checkShaderErrors = !gl.getProgramParameter(p.program, gl.LINK_STATUS);
       p.getUniforms();

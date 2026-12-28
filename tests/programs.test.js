@@ -29,7 +29,7 @@ function chip({ behind = true, slow = 2 } = {}) {
   };
   const programs = new Programs({ renderer, scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), picture: { scene: null, steps: () => [] }, light: { shadows: false }, sky: { clouds: { steps: () => [] } } });
   programs.steps = () => {};
-  return { programs, asked, drawn };
+  return { programs, asked, drawn, renderer };
 }
 
 const surface = (name) => Object.assign(new THREE.MeshBasicMaterial(), { name });
@@ -76,4 +76,25 @@ test('who jumps to another place right after the start gets the missing surfaces
   await Promise.all([...fine, rest]);
   assert.equal(asked.length, 14, 'nothing is made twice, nothing is left out');
   await programs.hurry(); // nothing is missing: no wait
+});
+
+test('a program that is gone again, or one that fails, keeps no surface invisible', async (t) => {
+  kinds.clear();
+  const wrong = t.mock.method(console, 'error', () => {});
+  const { programs, renderer } = chip(), tunnel = surface('tunnel'), train = surface('train');
+  let greeted = 0;
+  renderer.info.programs.push({ program: undefined, isReady: () => true, getUniforms: () => assert.fail('it is gone') }, { program: {}, isReady: () => true, getUniforms: () => greeted++ });
+  programs.later(tunnel, train);
+  await programs.all();
+  await programs.finish();
+  assert.equal(greeted, 1);
+  assert.equal(wrong.mock.callCount(), 0);
+  assert.ok(tunnel.visible && train.visible);
+
+  const other = chip(), leaf = surface('leaf');
+  other.renderer.info.programs.push({ program: {}, isReady: () => true, getUniforms: () => { throw new Error('refused'); } });
+  other.programs.later(leaf);
+  await other.programs.finish();
+  assert.equal(wrong.mock.callCount(), 1);
+  assert.ok(leaf.visible, 'an error with another program does not keep it invisible');
 });
