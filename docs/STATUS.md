@@ -23,6 +23,15 @@ shops at towers, a check for all stations, quicker tests and more. In `main` sin
 **Built: Maluri**, the next station that they chose. It is in `main` since 27 December 2026 ([pull request 77](https://github.com/umunero/klang-valley-3d/pull/77)). Both stations and the way on foot between them are there, after photos of the real ones: the covered way of
 glass, the hall at its beginning, the roof of the LRT station, and since the owner's yes to a simple plan also the ticket hall of the MRT. [places/maluri.md](places/maluri.md)
 
+**New: the buildings are about as high as the real ones** (28 December 2026). The owner found "the building issue, many issue", and said "Fix the heights" and "keep using the real height". OpenStreetMap knows
+the height of 6 of 100 buildings here, for all others the game had only a guess. Now a published height comes first (76 towers), then the one of OpenStreetMap, and all others have the height that Google
+measured from satellites in 2023. A first version is in `main` ([83](https://github.com/umunero/klang-valley-3d/pull/83), [87](https://github.com/umunero/klang-valley-3d/pull/87)). Joined with a second one, made at the
+same time, it lies on the branch `main-q0kjph` and waits for the owner. Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
+joined one. [handover/heights.md](handover/heights.md)
+
+**The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Nothing is built for it yet, see
+[job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
+
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the
   screen goes dark for a moment, see job 7a in [NEXT.md](NEXT.md).
@@ -57,7 +66,8 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).
-- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. Flyovers have
+- **City**: 798,473 buildings and 42,000 km of roads and paths from OpenStreetMap, day and night, sound. How high the buildings are comes from
+  OpenStreetMap or was measured from satellites, see [handover/heights.md](handover/heights.md). Flyovers have
   ramps, footbridges have stairs. One steps up onto the pavements, and houses, trees, grass and sports fields go on over the
   edges between the map tiles.
 - **Nobody walks on water**: one stops at the edge of lakes, pools and rivers, also when one runs or jumps, and can walk on along it. Every street, path and
@@ -119,11 +129,14 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 
 ## How it was checked
 
-- `npm test`: 2,146 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
+- `npm test`: 2,417 tests (planner, guide, ways on foot, ramps, fares, lesson, trains, sitting down, ends of the lines,
   streets and houses, the edge of the water, stairs of the stations, jumping to a place, traffic, people, picture speed, the voice, unpacking,
   landmarks, places like the real ones, the looks of lines and trains, the avatar, the walks between stations, the quicker way to draw). In the cloud they take 199 seconds, before 347 to 378 (measured in turns
   on 27 December 2026, [issue 38](https://github.com/umunero/klang-valley-3d/issues/38)). `npm test -- tests/lines.test.js` runs one file.
 - `npm run check:stations` looks over all 175 stations for faults that pictures miss, see [its page](../scripts/stations/README.md).
+- **The new order of the start** (28 December 2026): 177 pictures of ten stations before and after, "medium" by day and at night and "lowest", are the same but for faint dots at the horizon. Also looked at:
+  a jump into Masjid Jamek right after a first visit began, the inside of a monorail train by day and at night, "Check this device", and both finished builds opened like a visitor
+  does. How long the start takes was measured only in the cloud, not on a real device. See [handover/city-file.md](handover/city-file.md).
 - **The fifteen issues, joined:** all tests pass and the build is good. What changed was looked at in pictures from the cloud, before and after, by day and at night, with "medium" and "lowest": stations, streets,
   trains, avatar. The built game was played with a file of a station cut off on purpose: that station gets the look of its line. The check of all stations finds the same as before.
   The MRT station Bukit Bintang, which the owner approved, looks the same inside as before (18 pictures).
@@ -155,6 +168,9 @@ glass, the hall at its beginning, the roof of the LRT station, and since the own
 - **On a high bridge one waits** where the next tile is not there yet, as its half of the bridge is missing, too (27 December 2026). The next tile was kept back at
   all 2,173 places on the map where a high way leads into another tile. Of 4,336 walks 4,159 ended on the ground below before, now 174, most of them from less
   than 2.15 m, and none in the water. On nine bridges in the game itself one goes on as soon as the tile is there.
+- **The heights of the buildings** (28 December 2026): a quarter of the known heights was hidden, four times, and what was measured was compared with them, see [the numbers](handover/heights.md#how-good-it-is).
+  No building stands in the way of a raised track, and none swallows a part of a station or of a street that was made by hand. 22 places were looked at from above in hidden Chrome in the cloud,
+  before and after, four of them by night, too. The graphics chip has at most 4 % more triangles to draw there (27 December 2026, the version before). How smooth it is was not measured.
 - A robot walked every way in all stations (over 1,000 ways), again with the city around it, made all changes between
   lines, walked from 48 street corners to a station, and finished whole practice trips.
 - Hidden Chrome on one Windows laptop, imitating screens from 320 x 568 to 3840 x 2160, slow processors, browsers
@@ -214,6 +230,8 @@ The next steps are in [NEXT.md](NEXT.md).
 - The game on GitHub Pages has the same files as a build of `main` made in the cloud (`51645e0`), and those were started there only in a hidden Chrome, not on a real phone. Vercel was prepared, but nobody has tried it.
 - Somebody listened to the sounds on an iPhone only, before the fountains had one. On computers they were just measured.
 - The 3D city needs WebGL 2. Phones that are too slow for it get the lesson and the map.
+- **Heights of buildings:** nothing over 100 m can be measured from the satellites. Such towers have only the usual height, if OpenStreetMap does not know the real one. Houses with one floor often
+  got two. What was built after June 2023 is not measured, and houses that are missing in OpenStreetMap are still missing.
 - The map does not say how high bridges are. The heights follow rules: room for cars and trains below, ramps after them.
 - **The tab "Traffic"** was tried in hidden Chrome in the cloud only: 320 × 568, 390 × 844, 844 × 390 and 1240 × 900, with taps, mouse and keys, with little movement and without a connection. Its speed was
   measured there too, with a slowed processor and no graphics chip. Not tried: real phones, Safari, Firefox. The simulated jams were not compared with a real drive.

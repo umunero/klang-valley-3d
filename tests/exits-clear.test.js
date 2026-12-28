@@ -11,7 +11,7 @@ import { betterExits } from '../shared/exits.js';
 import { TILE } from '../shared/geo.js';
 import { AREA, ROAD } from '../shared/kinds.js';
 import { fileOf, takeTile } from '../shared/pack.js';
-import { EXIT, RUN } from '../shared/station.js';
+import { EXIT, RUN, toWorld } from '../shared/station.js';
 import { siteOf } from '../shared/stations.js';
 import { Network } from '../src/transit/network.js';
 import { Stations } from '../src/transit/stations.js';
@@ -99,6 +99,33 @@ test('no stairs close a low footbridge', () => {
       for (const p of t?.bridges ?? []) {
         const [d, i, k] = distance(p.pts, x - t.ox, z - t.oz), floor = p.lift[i] + (p.lift[i + 1] - p.lift[i]) * k;
         if (d < p.width / 2 && floor > 0.15 && floor + 1.75 > steps - 2.4 && floor + 0.45 < steps + 1.1) return [`${name} on ${t.names[p.name] ?? 'a footbridge'}`];
+      }
+    }
+    return [];
+  });
+  assert.deepEqual(bad, []);
+});
+
+test('no house stands in the way on the bridge from a raised station to its stairs, or on them', () => {
+  const houses = new Map(); // of a tile: the outlines, and between which heights each house stands, as in buildings.js
+  const of = (t) => {
+    if (!houses.has(t)) {
+      houses.set(t, t.buildings.map((b) => {
+        const land = [...(b.whole ?? b.rings[0])].flatMap((x, i, r) => (i % 2 ? [] : [terrain.at(x + t.ox, r[i + 1] + t.oz)])), low = Math.min(...land), middle = (low + Math.max(...land)) / 2;
+        return { b, bottom: b.from ?? (b.min <= 0 ? low : middle + b.min), top: b.to ?? middle + b.h };
+      }));
+    }
+    return houses.get(t);
+  };
+  const bad = ways.flatMap(({ s: { st, L }, e: { shape: { start, corner, top, foot }, drop }, name }) => {
+    const floor = st.y + L.hall.y, way = [[start, floor], [corner, floor], [top, floor], [foot, floor - drop]];
+    for (let i = 1; i < way.length; i++) {
+      const [[a, ya], [b, yb]] = [way[i - 1], way[i]], long = Math.hypot(b[0] - a[0], b[1] - a[1]);
+      for (let l = 0; l <= long; l += 0.5) for (const w of [-1, 0, 1]) { // on the left, in the middle and on the right
+        const k = l / (long || 1), side = (w * 0.9) / (long || 1), y = ya + (yb - ya) * k;
+        const [x, z] = toWorld(st, a[0] + (b[0] - a[0]) * k - (b[1] - a[1]) * side, a[1] + (b[1] - a[1]) * k + (b[0] - a[0]) * side), t = tileAt(x, z);
+        const house = t && of(t).find((h) => h.top > y + 0.3 && h.bottom < y + 2 && h.b.rings.reduce((c, r) => c !== inside(r, x - t.ox, z - t.oz), false));
+        if (house) return [`${name}: a house ${house.b.h} m high, ${l.toFixed(0)} m along part ${i} of the way`];
       }
     }
     return [];

@@ -14,10 +14,13 @@ const EACH = 0.3; // a way with one turn less may be this much longer
 const PASS = 1.3; // so much room stays beside gates and stairs
 const FOOT = 0.6; // and before the lowest step: nobody turns right at the end of the railing
 
+// The doors of a hall to bridges: those of its own file, and those where a footbridge of the map ends, see DOORWAYS in shared/links.js.
+export const bridgeDoors = ({ own, st }) => [...(own?.file.doors ?? []), ...(st?.doors ?? [])];
+
 // The doors of a hall that have gates: to the street, to bridges of its own and to the galleries. at(a, d): the place a metres
 // along the wall from the middle of the door and d metres into the hall.
-export function gatesOf({ L, exits, galleries, own }) {
-  const sides = [...exits, ...(own?.file.doors ?? [])].filter((e) => !e.shape?.gallery).map((e) => {
+export function gatesOf({ L, exits, galleries, own, st }) {
+  const sides = [...exits, ...bridgeDoors({ own, st })].filter((e) => !e.shape?.gallery).map((e) => {
     const wall = e.side > 0 ? L.v1 : L.v0;
     return { exits: [e], axis: 'z', at: (a, d) => [e.u + a, wall - e.side * d] };
   });
@@ -37,8 +40,8 @@ export function ticketsOf(s) {
     const place = (k) => around(door.at(k * (SHOP.front - TRAY), SHOP.from), door.at(k * SHOP.back, SHOP.to));
     const free = (k) => Math.min(Infinity, ...stairs.map(([a, b, v]) => apart(place(k), around([a, v - STAIR / 2], [b, v + STAIR / 2]))));
     let k = free(1) < 1.2 && free(-1) > free(1) ? -1 : 1; // on the right, unless the stairs are too close there
-    // In a hall of its own a door may be so close to the end wall that they would stand in it: then on the other side.
-    if (s.st?.hall && (place(k)[1] > s.L.hall.u1 || place(k)[0] < s.L.hall.u0)) k = -k;
+    // A door may be so close to the end wall that they would stand in it: then on the other side.
+    if (s.L.raised && (place(k)[1] > s.L.hall.u1 || place(k)[0] < s.L.hall.u0)) k = -k;
     return { ...door, k, box: place(k), stand: door.at(k * 0.95, (SHOP.from + SHOP.to) / 2) };
   });
 }

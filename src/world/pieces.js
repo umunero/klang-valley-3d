@@ -7,7 +7,9 @@ import { fileOf, takeTile } from '../../shared/pack.js';
 const KEEP = 24;
 
 export class Pieces {
-  constructor() {
+  // how: for fetch(), such as { priority: 'low' }.
+  constructor(how) {
+    this.how = how;
     this.files = new Map(); // name -> promise of the bytes, the latest last
     this.names = null; // of all files there are
   }
@@ -27,7 +29,7 @@ export class Pieces {
   }
 
   fetch(name) {
-    const file = fetch(dataUrl(`t/${name}.bin`)).then(async (res) => {
+    const file = fetch(dataUrl(`t/${name}.bin`), this.how).then(async (res) => {
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
       return new Uint8Array(await res.arrayBuffer());
     });

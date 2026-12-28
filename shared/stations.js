@@ -132,7 +132,8 @@ export const SITES = [
     town: [-30, 1270, 160],
     yellow: [-50, 1236, 60, 4.2],
     // Lot 10, WOLO and Yayasan Selangor, measured in Street View.
-    tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50], [43.6, 1353.7, 2, 35.6], [30.3, 1371.1, 2, 5.2]],
+    // The last two: the block between Pintu C and the street, and the small one before its corner. The satellites saw 2 to 8 m there, no house of four floors.
+    tall: [[33.4, 1277.6, 2, 34], [1.6, 1175.2, 2, 68], [-57, 1299.4, 2, 50], [43.6, 1353.7, 2, 35.6], [30.3, 1371.1, 2, 5.2], [-97.1, 1333.2, 2, 8.2], [-73.1, 1279.8, 2, 8.2]],
     // The passage between Pintu D and Lot 10, see src/stations/bukitbintang/passage.js. A test compares them.
     floors: [[[25.71, 1205.4], [30.21, 1211.3], [0.28, 1239.18], [-6.66, 1230.09]]],
     // Around the crossing and the entrances, where the map has only bare ground.
@@ -210,7 +211,7 @@ export const SITES = [
     // list had the doors of the LRT (C, D) as street exits of the MRT. The LRT: D to Jalan Tun Tan Cheng Lock and E to the walkway.
     exits: {
       KG16: [{ name: 'A', x: -1640.52, z: 1698.24, a: -3.02 }, { name: 'B', x: -1785.7, z: 1742.06, a: 4.69 }],
-      KJ14: [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1, board: 'exitD' }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1, board: 'exitE' }],
+      KJ14: [{ name: 'D', u: 27, side: -1, out: 1.5, dir: 1, board: 'exitD' }, { name: 'E', u: 0, side: -1, out: 1.5, dir: 1, board: 'exitE', open: [-0.6, 1.6] }],
     },
     // The map has a plain white block where the Sri Maha Mariamman Temple stands: the file builds the temple. It also has the roof over
     // Petaling Street as one grey slab 4.2 to 4.9 m over the ground, from gate to gate (and a small one at the north gate); it hid the
@@ -406,6 +407,9 @@ export const SITES = [
   // KLIA T1 (KT5): the map has a canopy here (style 7, 113 corners, 4.2 to 4.9 m above its own ground). Where it lies by the stairs of
   // exit A the street is higher, so it ends up as a big white slab at waist height.
   { id: 'klia-t1', mapOnly: true, codes: ['KT5'], hide: [[-846.1, 44560.8, 5]] },
+  // Jalan Meru (SA19): the bridge to exit A leads over a row of shophouses. The satellites of 2023 saw 16 m at this one, so the bridge ended in its wall and nobody
+  // could leave there (28 December 2026). How high it really is nobody has seen: it has the 8.2 m that it had before, like most of its row.
+  { id: 'jalanmeru', mapOnly: true, codes: ['SA19'], tall: [[-28883.8, 10919.1, 2, 8.2]] },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));

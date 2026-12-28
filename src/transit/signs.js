@@ -2,10 +2,10 @@
 
 import * as THREE from 'three';
 import { clamp, time } from '../core/math.js';
-import { surround } from '../world/built.js';
 import { brushFor } from '../world/canvas.js';
 import { tune } from '../world/shade.js';
 import { fixed } from '../world/shortway.js';
+import { squared, watch } from '../world/squares.js';
 import { ROW, platformNo } from './passage.js';
 
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -170,6 +170,21 @@ export function stationSigns(st, lines, { back = BOARD, ink = '#fff', soft = '#b
     g.font = `400 32px ${FONT}`;
     g.fillText('Keluar', ex + 126, y + 88);
   });
+  // Over a door to a footbridge, in the place of a fourth exit: a bridge on two columns, and what it is
+  if (st.doors?.length) {
+    const x = 768, y = R * 4;
+    g.fillStyle = exitBack;
+    g.fillRect(x, y, 256, R);
+    g.fillStyle = exitInk;
+    g.fillRect(x + 78, y + 16, 100, 10);
+    for (const k of [92, 154]) g.fillRect(x + k, y + 26, 10, 22);
+    g.textAlign = 'center';
+    g.font = `700 38px ${FONT}`;
+    g.fillText('Footbridge', x + 128, y + 70);
+    g.font = `400 30px ${FONT}`;
+    g.fillText('Jejantas', x + 128, y + 106);
+    g.textAlign = 'left';
+  }
   return texture(c);
 }
 
@@ -428,7 +443,7 @@ export class Signs {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('aGone', gone);
     g.setIndex(this.idx);
-    const mesh = new THREE.Mesh(surround(g), material);
+    const mesh = watch(new THREE.Mesh(squared(g), material));
     if (this.boards.length) mesh.userData.hanging = new Hanging(this.boards, gone);
     return mesh;
   }

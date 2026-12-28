@@ -285,12 +285,13 @@ export class Picture {
     this.w = 0;
   }
 
-  // All steps with the kind of picture they draw into, so that switching one on later does not stop the picture.
+  // All steps with the kind of picture they draw into, so that switching one on later does not stop the picture. The third value: is it needed
+  // at once, for the first picture or for prove()?
   steps() {
-    const some = this.levels[0]?.a ?? null;
-    const all = [this.down, this.up, this.corner, this.smooth].filter(Boolean).map((p) => [p, some]);
-    all.push([this.enlarge, null]);
-    for (const p of [this.plain, this.rich]) if (p) all.push([p, null], [p, some]);
+    const some = this.levels[0]?.a ?? null, { glow, corners, last } = this, small = !!this.small;
+    const all = [[this.down, some, glow], [this.up, some, glow], [this.enlarge, null, small]];
+    if (this.corner) all.push([this.corner, some, corners], [this.smooth, some, corners]);
+    for (const p of [this.plain, this.rich]) if (p) all.push([p, null, p === last && !small], [p, some, (p === last && small) || (p === this.rich ? corners : glow)]);
     return all;
   }
 

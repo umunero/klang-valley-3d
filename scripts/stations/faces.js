@@ -58,15 +58,16 @@ function hits(from, dir, far, all) {
   });
 }
 
-// Is there a floor to stand on, not deeper than 4 m below the eye? The first thing below it has to look up.
+// Is there a floor to stand on, not deeper than 4 m below the eye? The first thing below it has to look up. Where two lie in one place both have to, or the
+// answer would depend on which one comes first in the list.
 function floorUnder([u, y, v], all) {
   let deep = 4, up = false;
   for (const { pts, n, low, top } of all) {
     if (low[0] > u || top[0] < u || low[2] > v || top[2] < v || Math.abs(n[1]) < 0.3) continue;
     const under = y - (pts[0][1] - (n[0] * (u - pts[0][0]) + n[2] * (v - pts[0][2])) / n[1]);
-    if (under <= 0 || under >= deep) continue;
+    if (under <= 0 || under >= deep + GAP) continue;
     const turns = pts.map((p, k) => { const q = pts[(k + 1) % 3]; return (p[0] - u) * (q[2] - v) - (p[2] - v) * (q[0] - u); });
-    if (turns.every((t) => t >= -1e-9) || turns.every((t) => t <= 1e-9)) [deep, up] = [under, n[1] > 0];
+    if (turns.every((t) => t >= -1e-9) || turns.every((t) => t <= 1e-9)) [deep, up] = [Math.min(deep, under), n[1] > 0 && (up || under < deep - GAP)];
   }
   return up;
 }
@@ -119,7 +120,7 @@ export function flicker(all, below = false, most = MOST) {
     }
   }
   return [...found.values()].filter(({ size }) => size > most).flatMap(({ what, size, spots, n }) => {
-    const spot = spots.sort((p, q) => q.size - p.size).slice(0, 12).find(({ at, sides }) => sides.some((way) => seen(at, way, all, below)));
+    const spot = spots.sort((p, q) => q.size - p.size || p.at[0] - q.at[0] || p.at[2] - q.at[2] || p.at[1] - q.at[1]).slice(0, 12).find(({ at, sides }) => sides.some((way) => seen(at, way, all, below)));
     return spot ? [{ what, size, at: spot.at, n }] : [];
   });
 }

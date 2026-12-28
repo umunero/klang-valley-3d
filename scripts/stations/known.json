@@ -8,7 +8,11 @@
 
   { "check": "walking", "what": "5d666d|dcd3bd", "at": [null, -4.9, null], "most": 3, "why": "thin posts, 10 cm, at the corners of the openings for the stairs (looked at on 25 December 2026, and at KJ1 on 27 December)" },
   { "check": "walking", "what": "5d666d", "at": [null, 7.4, null], "most": 3, "why": "the same thin posts where the hall is above the rails" },
+  { "check": "walking", "station": ["KJ12", "KG20", "PY20"], "at": [-8.4, null, null], "most": 1,
+    "why": "the very end of the side between the two platform escalators, at their head. Nobody gets there: 0.85 or 1.8 m above the platform the game goes on to the street or the hall (lifts() in travel.js, update() in hall.js; 28 December 2026)" },
 
   { "check": "loose", "what": "large, .*", "at": [null, -0.3, null], "why": "the platforms touch nothing: the bridge under them belongs to the tracks, not to the station" },
-  { "check": "loose", "what": "large, .*", "at": [null, -7.9, null], "why": "the same platforms on the lower level of a station with two levels" }
+  { "check": "loose", "what": "large, .*", "at": [null, -7.9, null], "why": "the same platforms on the lower level of a station with two levels" },
+  { "check": "houses", "station": "KJ15", "at": [29.8, -11.6, -39.6], "most": 0.5,
+    "why": "the underside of the way from the gates to the main hall, 0.4 m into the closed part of the building below it: nobody can see it (looked at on 28 December 2026)" }
 ]

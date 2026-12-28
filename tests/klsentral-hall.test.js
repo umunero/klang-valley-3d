@@ -55,7 +55,7 @@ class Boards {
 function made(plain) {
   const b = new Build(), g = new Build(), signs = new Boards(), walls = [], plans = [museum.boards, {}].map(arrange);
   const part = (name) => { const on = plans.findIndex((p) => name in p.at); assert.ok(on >= 0, `a board called ${name} is missing`); return [...partOf(plans[on], name), on]; };
-  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, ground: (x, z) => terrain.at(x, z), wall: (...w) => walls.push(w), floor() {}, escalator() {} };
+  const t = { b, g, signs, plain, move: (x, y, z) => [x, y, z], part, ground: (x, z) => terrain.at(x, z), wall: (...w) => walls.push(w), floor() {}, escalator() {}, side() {} };
   b.move = g.move = t.move;
   const steps = buildHall(t, plan);
   while (!steps.next().done);
