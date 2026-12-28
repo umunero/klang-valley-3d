@@ -3,6 +3,7 @@
 // src/world/junctions.js. Run: npm test -- tests/junctions.test.js
 
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import test from 'node:test';
 import { AREA, ROAD } from '../shared/kinds.js';
 import { LEAST, STUB } from '../src/world/joints.js';
@@ -116,6 +117,17 @@ test('the ground does not come through where its slope changes, and the surface 
   }
 });
 
+// What one meets on the way out from a place, in a direction: [what, metres], one after the other
+function wayOut(at, x, z, dx, dz) {
+  const kinds = [];
+  for (let r = 0.1; r < 28; r += 0.1) {
+    const kind = at(x + dx * r, z + dz * r)[0]?.[1], what = ASPHALT.has(kind) ? 'road' : kind === SURFACE.pavement ? 'pavement' : kind === SURFACE.kerb ? 'kerb' : 'ground';
+    if (what !== 'kerb' && kinds.at(-1)?.[0] !== what) kinds.push([what, 0]);
+    kinds.at(-1)[1] += 0.1;
+  }
+  return kinds;
+}
+
 test('a pavement goes around the corners and along the side without a road', () => {
   // widths, and between which directions one looks: out from the middle comes first the junction, then the pavement, then the ground
   for (const [ways, widths, corners] of [
@@ -124,15 +136,40 @@ test('a pavement goes around the corners and along the side without a road', () 
   ]) for (const flip of [0, 3, 5]) for (const plain of [false, true]) {
     const roads = meet(ways, widths, { flip }), at = above([buildRoads(tileOf(roads.map(({ e }) => e)), flat, 2, [], plain).mesh, 0, 0]);
     for (const [first, last] of corners) for (let a = first; a <= last; a += 5) {
-      const dx = Math.cos(0.4 + a / 57.29578), dz = Math.sin(0.4 + a / 57.29578), kinds = [];
-      for (let r = 0.1; r < 28; r += 0.1) {
-        const kind = at(X + dx * r, Z + dz * r)[0]?.[1], what = ASPHALT.has(kind) ? 'road' : kind === SURFACE.pavement ? 'pavement' : kind === SURFACE.kerb ? 'kerb' : 'ground';
-        if (what !== 'kerb' && kinds.at(-1)?.[0] !== what) kinds.push([what, 0]);
-        kinds.at(-1)[1] += 0.1;
-      }
+      const kinds = wayOut(at, X, Z, Math.cos(0.4 + a / 57.29578), Math.sin(0.4 + a / 57.29578));
       assert.deepEqual(kinds.map(([what]) => what), ['road', 'pavement', 'ground'], `${say(ways, widths, plain)}: out at ${a}°`);
       assert.ok(kinds[1][1] > 2.1, `${say(ways, widths, plain)}: at ${a}° the pavement is ${kinds[1][1].toFixed(1)} m wide`);
     }
+  }
+});
+
+test('a pavement also goes on between two junctions that lie close together', () => {
+  // As at 1010.6, -257.3: the wide road in the west ends behind the middle of its junction, but it is wider than the short piece
+  for (const plain of [false, true]) {
+    const roads = [piece(1, 2, [X, Z, X - 40, Z + 3], { width: 20.6, ta: 8.6 }), piece(3, 1, [X + 4.5, Z, X, Z], { width: 17.3, ta: 8.6, tb: 10.3 }), piece(3, 4, [X + 4.5, Z, X + 60, Z], { width: 17.3, ta: 8.6 }),
+      piece(1, 5, [X, Z, X - 30, Z - 12], { width: 4.6, ta: 10.3 }), piece(3, 6, [X + 4.5, Z, X + 4.5, Z - 30], { width: 4.8, ta: 8.6 })];
+    const at = above([buildRoads(tileOf(roads), flat, 2, [], plain).mesh, 0, 0]);
+    for (let x = -12; x < 20; x += 0.1) {
+      const kinds = wayOut(at, X + x, Z, 0, 1);
+      assert.deepEqual(kinds.map(([what]) => what), ['road', 'pavement', 'ground'], `${plain ? 'on weak devices ' : ''}${x.toFixed(1)} m from the first junction`);
+      assert.ok(kinds[1][1] > 2.1, `${x.toFixed(1)} m from the first junction the pavement is ${kinds[1][1].toFixed(1)} m wide`);
+    }
+  }
+});
+
+test('one does not look through under the edge of a junction', () => {
+  // The material lifts each kind of surface by its own few millimetres. Where a road ends, both lie at the same height then
+  const shader = fs.readFileSync(new URL('../src/world/materials.js', import.meta.url), 'utf8'), [, layer] = shader.match(/float layer = (.*);/), [, much] = shader.match(/transformed\.y \+= layer \* ([\d.]+);/);
+  const lifted = new Function('surface', 'cls', `return (${layer}) * ${much};`);
+  for (let cls = ROAD.motorway; cls <= ROAD.service; cls++) for (const lift of [null, new Float32Array([HIGH, HIGH - 2])]) for (const detail of lift ? [2, 1, 0] : [2]) {
+    const roads = meet([0, 180, 90], [7, 7, 4.8], { more: Array(3).fill({ cls, lift }) }), { pos, a } = buildRoads(tileOf(roads.map(({ e }) => e)), flat, detail, null).mesh, corners = [];
+    for (let i = 0; i < pos.length / 3; i++) {
+      const surface = (a[i * 4 + 3] & 0xffff) >> 8;
+      if (surface === SURFACE.road || surface === SURFACE.junction) corners.push([surface, pos[i * 3], pos[i * 3 + 2], pos[i * 3 + 1] + lifted(surface, a[i * 4 + 3] & 15)]);
+    }
+    const both = corners.filter(([kind]) => kind === SURFACE.road).flatMap(([, x, z, y]) => corners.filter(([kind, px, pz]) => kind === SURFACE.junction && Math.hypot(px - x, pz - z) < 0.001).map(([,,, py]) => py - y));
+    assert.equal(both.length, 6, `roads of class ${cls}, detail ${detail}: two corners at each of the three ends`);
+    for (const off of both) assert.ok(Math.abs(off) < 0.0005, `roads of class ${cls}${lift ? ', raised' : ''}, detail ${detail}: ${(off * 1000).toFixed(1)} mm between the edges`);
   }
 });
 
@@ -163,6 +200,45 @@ test('a raised junction has no hole, also from far away, no step, a floor to sta
         assert.ok(kind(r) !== undefined || stopped(X + dx * r, Z + dz * r, HIGH), `${what}${plain ? ', on weak devices' : ''}: no rail at the end of the surface, ${r.toFixed(1)} m from the middle at ${a}°`);
       }
     }
+  }
+});
+
+test('where two raised roads part, their rails begin, and none stands in the other road', () => {
+  const lift = new Float32Array([HIGH, HIGH]);
+  for (const turn of [7, -12, 25, 60]) for (const widths of [[7, 4.6, 10.2], [4.6, 4.6, 4.6], [13.4, 7, 13.4]]) for (const flip of [0, 3, 6]) for (const plain of [false, true]) {
+    const ways = [0, turn, 180], roads = meet(ways, widths, { flip, more: Array(3).fill({ lift, long: 110 }) }), walls = [], { mesh, lifts } = buildRoads(tileOf(roads.map(({ e }) => e)), flat, 2, walls, plain), at = above([mesh, 0, 0]);
+    const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) }), stopped = (x, z) => solids.push(x, z, 0.32, HIGH + 0.45, HIGH + 1.75).hit;
+    // How many metres a place lies outside another road
+    const apart = (own, x, z) => Math.min(...roads.filter((arm) => arm !== own).map((arm) => {
+      const [x0, z0, dx, dz] = walk(arm, 0), ahead = (x - x0) * dx + (z - z0) * dz;
+      return (ahead > 0 ? Math.abs((x - x0) * dz - (z - z0) * dx) : Math.hypot(x - x0, z - z0)) - arm.e.width / 2;
+    }));
+    let rails = 0;
+    for (const arm of roads) for (let d = backOf(arm) + 0.2; d < 109; d += 0.3) {
+      const [x, z, dx, dz] = walk(arm, d), half = arm.e.width / 2, where = (c) => `${say(ways, widths, plain)}, number ${roads.indexOf(arm) + 1}: ${d.toFixed(1)} m along it, ${c.toFixed(1)} m beside its middle`;
+      for (const c of [-half + 0.45, 0, half - 0.45]) {
+        assert.ok(!stopped(x - dz * c, z + dx * c), `${where(c)} a rail stands in the way`);
+        assert.ok(ASPHALT.has(at(x - dz * c, z + dx * c)[0][1]), `${where(c)} something lies on the road`);
+      }
+      for (const c of [-half - 0.1, half + 0.1]) if (apart(arm, x - dz * c, z + dx * c) > 0.25) {
+        rails++;
+        assert.ok(stopped(x - dz * c, z + dx * c), `${where(c)} there is no rail`);
+      }
+    }
+    assert.ok(rails > 1000);
+  }
+});
+
+test('a raised footpath leads over the rim of a raised junction, and beside it the rail goes on', () => {
+  const lift = new Float32Array([HIGH, HIGH]);
+  for (const turn of [240, 270, 285]) for (const width of [2.2, 4]) for (const plain of [false, true]) {
+    const roads = meet([0, 180, 90], [7, 7, 7], { more: Array(3).fill({ lift }) }), a = 0.4 + turn / 57.29578, dx = Math.cos(a), dz = Math.sin(a), walls = [];
+    const path = piece(0, 0, [X + dx * 3, Z + dz * 3, X + dx * 30, Z + dz * 30], { cls: ROAD.path, width, lift }), { lifts } = buildRoads(tileOf([...roads.map(({ e }) => e), path]), flat, 2, walls, plain);
+    const solids = new Solids({ terrain: flat, underground: false, tiles: new Map([[0, { ox: 0, oz: 0, lifts, walls: indexWalls(walls) }]]) });
+    const stopped = (r, c) => solids.push(X + dx * r - dz * c, Z + dz * r + dx * c, 0.32, HIGH + 0.45, HIGH + 1.75).hit, where = `a footpath of ${width} m at ${turn}°${plain ? ', on weak devices' : ''}`;
+    // The traveller needs 32 cm to each side, and the opening is exact to 20 cm
+    for (let r = 0; r < 28; r += 0.1) for (const c of [0.6 - width / 2, 0, width / 2 - 0.6]) assert.ok(!stopped(r, c), `${where}: a rail stands in the way ${r.toFixed(1)} m from the middle, ${c.toFixed(1)} m beside its line`);
+    for (const c of [-width / 2 - 1.2, width / 2 + 1.2]) assert.ok(Array.from({ length: 60 }, (_, i) => i / 10).some((r) => stopped(r, c)), `${where}: no rail ${c.toFixed(1)} m beside its line`);
   }
 });
 

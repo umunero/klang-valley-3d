@@ -58,8 +58,9 @@ export function armOf(e, end, behind = null) {
 export function surfaceOf(x, z, arms) {
   const edges = [], at = (angle, r) => [x + Math.cos(angle) * r, z + Math.sin(angle) * r];
   const turn = (p, q) => (q.angle - p.angle + Math.PI * 4) % (Math.PI * 2);
+  const has = (p, q) => edges.some((edge) => edge.p === p && edge.q === q);
   const add = (p, q, arm, between) => {
-    if ((p[0] - x) * (q[1] - z) - (p[1] - z) * (q[0] - x) > 0.01 && !edges.some((edge) => edge.p === p && edge.q === q)) edges.push({ p, q, arm, between });
+    if ((p[0] - x) * (q[1] - z) - (p[1] - z) * (q[0] - x) > 0.01 && !has(p, q)) edges.push({ p, q, arm, between });
   };
   const covered = (px, pz) => edges.some((edge) => depth(x, z, edge, px, pz) >= 0) || arms.some((arm) => {
     const dx = px - arm.x, dz = pz - arm.z, along = dx * arm.out[0] + dz * arm.out[1];
@@ -67,11 +68,14 @@ export function surfaceOf(x, z, arms) {
   });
   // Adds those edges of a line on whose inner side ground shows
   const want = (line, between) => {
-    for (let i = 1; i < line.length; i++) for (let t = 0.1; t < 1; t += 0.2) {
-      const [p, q] = [line[i - 1], line[i]], dx = p[0] + (q[0] - p[0]) * t - x, dz = p[1] + (q[1] - p[1]) * t - z, k = Math.max(0, 1 - SLACK / (Math.hypot(dx, dz) || 1));
-      if (covered(x + dx * k, z + dz * k)) continue;
-      add(p, q, null, between);
-      break;
+    for (let i = 1; i < line.length; i++) {
+      const p = line[i - 1], q = line[i];
+      for (let t = has(p, q) ? 1 : 0.1; t < 1; t += 0.2) {
+        const dx = p[0] + (q[0] - p[0]) * t - x, dz = p[1] + (q[1] - p[1]) * t - z, k = Math.max(0, 1 - SLACK / (Math.hypot(dx, dz) || 1));
+        if (covered(x + dx * k, z + dz * k)) continue;
+        add(p, q, null, between);
+        break;
+      }
     }
   };
   arms.sort((p, q) => p.angle - q.angle);
@@ -85,10 +89,14 @@ export function surfaceOf(x, z, arms) {
   // Each road and the one that goes on from it most nearly straight are a way through the junction. It needs room on both sides. bend: by so much it
   // turns away from what lies between p and q, on the way in which the angles grow. There it has a corner. The straightest ways come first.
   const ways = [];
+  const way = (p, q, bend) => {
+    if (!ways.some((other) => other.p === p && other.q === q)) ways.push({ p, q, bend });
+  };
   for (const p of arms) {
-    const [q] = arms.filter((arm) => arm !== p).sort((m, n) => Math.abs(turn(p, m) - Math.PI) - Math.abs(turn(p, n) - Math.PI));
-    if (q) ways.push({ p, q, bend: turn(p, q) - Math.PI }, { p: q, q: p, bend: turn(q, p) - Math.PI });
-    else ways.push({ p, q: p, bend: -Math.PI });
+    let q = p, bend = -Math.PI;
+    for (const arm of arms) if (arm !== p && Math.abs(turn(p, arm) - Math.PI) < Math.abs(bend)) [q, bend] = [arm, turn(p, arm) - Math.PI];
+    way(p, q, bend);
+    if (q !== p) way(q, p, turn(q, p) - Math.PI);
   }
   for (const { p, q, bend } of ways.sort((m, n) => Math.abs(m.bend) - Math.abs(n.bend))) {
     const h = Math.min(p.half, q.half), side = p.angle + Math.PI / 2;

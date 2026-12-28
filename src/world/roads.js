@@ -15,6 +15,8 @@ export const SURFACE = { road: 0, junction: 1, pavement: 2, path: 3, steps: 4, c
 // because nobody could walk there. The first number is for roads for cars, the second for footpaths.
 const THICK = [1.1, 0.45], RAIL = [0.85, 1.05];
 export const SOLID = THICK.map((thick) => thick + 2);
+const LOW = [0, 0.02, -0.03]; // metres: so high above the floor its edge is in an opening of the rail, see gate(): a threshold, or below the other road
+const TOUCH = 1.6; // metres: two roads whose heights differ by more are not in each other's way
 const GRID = 62.5; // size of the ground triangles
 const PAVEMENT = 2.4; // how wide the pavement of a street in town is
 const TAPER = 3, STEEP = 0.7; // for each metre by which a street gets narrower on a side it needs so many, and at least so many. With less room it keeps the corner of the map
@@ -35,20 +37,28 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const faces = near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], deep = faces.length > 2 ? 0.3 : 0;
 
   // Every road for cars, to find out where a pavement or barrier would block another road, and every
-  // raised footpath, to leave an opening in the rails where two of them meet. Those with a roof have a list of their own.
-  const grid = new Map(), decks = new Map(), roofs = new Map();
+  // raised footpath, to leave an opening in the rails where two of them meet. Those with a roof have a list of their own. flyovers: the
+  // raised roads once more.
+  const grid = new Map(), flyovers = new Map(), decks = new Map(), roofs = new Map();
   const cell = (x, z) => Math.floor(x / 30) * 4096 + Math.floor(z / 30);
+  const cells = (ax, az, bx, bz, pad) => { // all that a line touches, with some metres around it
+    const list = [];
+    for (let x = Math.floor((Math.min(ax, bx) - pad) / 30); x <= Math.floor((Math.max(ax, bx) + pad) / 30); x++) {
+      for (let z = Math.floor((Math.min(az, bz) - pad) / 30); z <= Math.floor((Math.max(az, bz) + pad) / 30); z++) list.push(x * 4096 + z);
+    }
+    return list;
+  };
+  const crossed = (ax, az, bx, bz) => cells(ax, az, bx, bz, 12).some((c) => decks.has(c) || roofs.has(c)); // may a raised footpath lead over this line?
   if (near) {
     for (const e of tile.roads) {
       if (e.cls > ROAD.service ? !e.lift : e.flags & COVERED) continue;
-      const map = e.cls <= ROAD.service ? grid : e.flags & COVERED ? roofs : decks;
+      const maps = e.cls <= ROAD.service ? (e.lift ? [grid, flyovers] : [grid]) : [e.flags & COVERED ? roofs : decks];
       const pad = e.width / 2 + 1;
       for (let i = 1; i < e.n; i++) {
         const k = i * 2;
         const s = [e.pts[k - 2], e.pts[k - 1], e.pts[k], e.pts[k + 1], e.width / 2, e.lift ? e.lift[i - 1] : 0, e.lift ? e.lift[i] : 0, e];
-        for (let x = Math.floor((Math.min(s[0], s[2]) - pad) / 30); x <= Math.floor((Math.max(s[0], s[2]) + pad) / 30); x++) {
-          for (let z = Math.floor((Math.min(s[1], s[3]) - pad) / 30); z <= Math.floor((Math.max(s[1], s[3]) + pad) / 30); z++) {
-            const c = x * 4096 + z;
+        for (const c of cells(s[0], s[1], s[2], s[3], pad)) {
+          for (const map of maps) {
             const list = map.get(c);
             if (list) list.push(s);
             else map.set(c, [s]);
@@ -58,14 +68,16 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
   }
   // line: the own one, if it goes on in others. They are no obstacle on this side of the slant between them, also where they are wider.
-  // own: this road is no obstacle, or in a junction all of its roads, a set
-  const blocked = (x, z, h, own, pad, line = null) => {
-    for (const s of grid.get(cell(x, z)) ?? []) {
+  // own: this road is no obstacle, or in a junction all of its roads, a set. node: [x, z] of a junction. No road that begins there lies behind it.
+  const blocked = (x, z, h, own, pad, line = null, node = null) => {
+    for (const s of (h < TOUCH ? grid : flyovers).get(cell(x, z)) ?? []) {
       if (s[7] === own || own.has?.(s[7])) continue;
       const dx = s[2] - s[0], dz = s[3] - s[1];
       const l2 = dx * dx + dz * dz;
-      const t = l2 ? Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / l2)) : 0;
-      if (Math.hypot(s[0] + dx * t - x, s[1] + dz * t - z) < s[4] + pad && Math.abs(s[5] + (s[6] - s[5]) * t - h) < 1.6 && !(line && goesOn(line, s[7], x, z))) return true;
+      const u = l2 ? ((x - s[0]) * dx + (z - s[1]) * dz) / l2 : 0, t = Math.max(0, Math.min(1, u)), k = u < 0 ? 0 : 2;
+      if (node && u !== t && s[k] === node[0] && s[k + 1] === node[1]) continue;
+      const rx = s[0] + dx * t - x, rz = s[1] + dz * t - z, reach = s[4] + pad;
+      if (rx * rx + rz * rz < reach * reach && Math.abs(s[5] + (s[6] - s[5]) * t - h) < TOUCH && !(line && goesOn(line, s[7], x, z))) return true;
     }
     return false;
   };
@@ -101,9 +113,13 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     return false;
   };
 
-  // Is there an opening in the rail at this place of a raised road? Raised footpaths join there. px, pz: the outside of the rail,
-  // ph: metres above the ground, ex, ez, y: the edge of the floor.
-  const gate = (px, pz, ph, e, ex, ez, y) => joined(px, pz, ph, e) || onward(ex, ez, y, e) || (e.cls > ROAD.service && blocked(px, pz, ph, e, 0.2));
+  // Is there an opening in the rail at this place of a raised road? 0: no, 1: a footpath leads through it, 2: the road is one for cars, and another
+  // one lies in the way of the rail. px, pz: the outside of the rail, ph: metres above the ground, ex, ez, y: the edge of the floor. line: see blocked()
+  const gate = (px, pz, ph, e, ex, ez, y, line) => {
+    if (joined(px, pz, ph, e) || onward(ex, ez, y, e)) return 1;
+    if (e.cls > ROAD.service) return blocked(px, pz, ph, e, 0.2) ? 1 : 0;
+    return blocked(px, pz, ph, e, -0.05, line) || blocked(ex, ez, ph, e, -0.05, line) ? 2 : 0;
+  };
 
   const put = (x, y, z, nx, ny, nz, across, along, half, code) => {
     const long = Math.max(1, Math.abs(nx), Math.abs(nz)); // in a bend the way to the side is longer than 1, and the mesh cannot store that
@@ -184,7 +200,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       let last = -1, lax = 0, laz = 0, lbx = 0, lbz = 0;
       for (let i = 0; i < n; i++) {
         const [mx, mz] = off(i, w * 0.6);
-        if (h[i] > 0.1 || blocked(mx, mz, h[i], e, 0.1, line)) {
+        const node = i === 0 && e.ta > 0 ? e.pts.subarray(0, 2) : i === n - 1 && e.tb > 0 ? e.pts.subarray(e.n * 2 - 2, e.n * 2) : null;
+        if (h[i] > 0.1 || blocked(mx, mz, h[i], e, 0.1, line, node)) {
           last = -1;
           continue;
         }
@@ -308,11 +325,12 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const { e, end } = arms[0], i = end ? e.n - 1 : 0, x = e.pts[i * 2], z = e.pts[i * 2 + 1], up = e.lift ? e.lift[i] : 0; // its middle
     const edges = surfaceOf(x, z, arms), lift = Math.max(up, ...arms.map((arm) => arm.h));
     const rims = lift > 0.06 || (near && arms.some((arm) => arm.w > 1 || arm.w2 > 1)) ? rimsOf(x, z, arms, edges) : [];
-    // Each road has its own height where it ends, and between them the surface rises and falls
-    const heights = new Map(arms.flatMap((arm) => [arm.a, arm.b].map((c) => [c, arm.h > 0.02 ? ground(arm.x, arm.z) + arm.h : ground(...c)])));
-    const level = up > 0.02 ? ground(x, z) + up : null, y = (c) => heights.get(c) ?? level ?? ground(...c), code = SURFACE.junction << 8, known = new Map(), middle = [x, z];
+    // Each road has its own height where it ends, and between them the surface rises and falls. more: there it lies as high as the road, elsewhere a
+    // little higher. The material lifts a junction by a few millimetres more than a road, see `layer` in materials.js.
+    const ends = new Map(arms.flatMap((arm) => [arm.a, arm.b].map((c) => [c, { h: arm.h > 0.02 ? ground(arm.x, arm.z) + arm.h : ground(...c), more: -0.0024 - arm.e.cls * 0.00072 }])));
+    const level = up > 0.02 ? ground(x, z) + up : null, y = (c) => ends.get(c)?.h ?? level ?? ground(...c), code = SURFACE.junction << 8, known = new Map(), middle = [x, z];
     const corner = (c, h = y(c)) => {
-      if (!known.has(c)) known.set(c, put(c[0], h + 0.012, c[1], 0, 1, 0, c[0], c[1], 0, code));
+      if (!known.has(c)) known.set(c, put(c[0], h + (ends.get(c)?.more ?? 0.012), c[1], 0, 1, 0, c[0], c[1], 0, code));
       return known.get(c);
     };
     mesh.idx = lift > 0.06 ? tall : flat;
@@ -386,13 +404,22 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     for (const rim of rims) {
       const { edge: { p, q }, from, to, out, start, stop } = rim, l = Math.hypot(q[0] - p[0], q[1] - p[1]), at = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
       if (!over(rim) || blocked(...at((from + to) / 2), lift, here, -0.4)) continue;
-      const rail = (t, [ax, az]) => {
-        const [px, pz] = at(t), h = y(p) + (y(q) - y(p)) * t, g = ground(px, pz), up = Math.max(0.02, Math.min(RAIL[0], (h - g) * 1.6 + 0.12)), down = high ? h - thick : g - 0.4;
-        return [parapet(px, pz, px + ax * deep, pz + az * deep, ...out, h, up, down, t * l), px, pz, down, h + up];
+      const place = (t, [dx, dz]) => {
+        const [px, pz] = at(t), h = y(p) + (y(q) - y(p)) * t, g = ground(px, pz);
+        return { t, px, pz, dx, dz, h, g, down: high ? h - thick : g - 0.4 };
       };
-      const [u, ax, az, da, ua] = rail(from, start), [v, bx, bz, db, ub] = rail(to, stop);
-      for (const k of faces) mesh.quad(u + k, u + k + 1, v + k + 1, v + k);
-      if (walls) walls.push(ax, az, bx, bz, Math.min(da, db), Math.max(ua, ub));
+      const ends = [place(from, start), place(to, stop)], [first, last] = ends.map(({ px, pz, dx, dz, h, g }) => (
+        near && blocked(px + dx * 0.3, pz + dz * 0.3, h - g, here, 0.2) ? LOW[2] : Math.max(0.02, Math.min(RAIL[0], (h - g) * 1.6 + 0.12)))); // is another road beside it?
+      const most = Math.min(first, last) + (to - from) * l * 0.3; // at the foot of a ramp a short rail would be a spike
+      const many = near && crossed(...p, ...q) ? Math.ceil(((to - from) * l) / 0.4) : 1; // so many pieces, to leave out those where a raised footpath leads over it
+      for (let i = 0; i < many; i++) {
+        const [a, b] = [i, i + 1].map((k) => (k % many ? place(from + ((to - from) * k) / many, out) : ends[k && 1])), mx = (a.px + b.px) / 2, mz = (a.pz + b.pz) / 2, h = (a.h + b.h) / 2;
+        const open = many > 1 && (joined(mx + out[0] * 0.3, mz + out[1] * 0.3, h - ground(mx, mz)) || onward(mx, mz, h));
+        const tops = [i, i + 1].map((k) => (open ? LOW[1] : Math.min(first, most) + ((Math.min(last, most) - Math.min(first, most)) * k) / many));
+        const [u, v] = [a, b].map((c, k) => parapet(c.px, c.pz, c.px + c.dx * deep, c.pz + c.dz * deep, ...out, c.h, tops[k], c.down, c.t * l));
+        for (const k of faces) mesh.quad(u + k, u + k + 1, v + k + 1, v + k);
+        if (walls && !open) walls.push(a.px, a.pz, b.px, b.pz, Math.min(a.down, b.down), Math.max(a.h + tops[0], b.h + tops[1]));
+      }
     }
   }
 
@@ -400,19 +427,32 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
 
   // Gives a raised road extra points where such an opening begins and ends, and where the solid part ends.
   function split(e, line) {
-    const { x, z, h, s, n, left, right, lean, more } = line, half = e.width / 2, reach = half + 0.3, out = [], solid = SOLID[e.cls > ROAD.service ? 1 : 0];
-    const wider = (i, t) => [-1, 1].map((side) => extra(line, i, side) * (1 - t) + extra(line, Math.min(n - 1, i + 1), side) * t);
-    const copy = (i) => out.push([x[i], z[i], h[i], s[i], left[i * 2], left[i * 2 + 1], right[i * 2], right[i * 2 + 1], lean[i * 2], lean[i * 2 + 1], ...wider(i, 0)]);
+    const { x, z, h, s, n, left, right, lean, more } = line, half = e.width / 2, out = [], solid = SOLID[e.cls > ROAD.service ? 1 : 0];
+    const copy = (i) => out.push([x[i], z[i], h[i], s[i], left[i * 2], left[i * 2 + 1], right[i * 2], right[i * 2 + 1], lean[i * 2], lean[i * 2 + 1], extra(line, i, -1), extra(line, i, 1)]);
     copy(0);
     for (let i = 1; i < n; i++) {
-      const l = s[i] - s[i - 1], nx = (z[i] - z[i - 1]) / l, nz = -(x[i] - x[i - 1]) / l;
+      const l = s[i] - s[i - 1], j = i * 2, mx = (z[i] - z[i - 1]) / l, mz = -(x[i] - x[i - 1]) / l;
       const at = (t) => [x[i - 1] + (x[i] - x[i - 1]) * t, z[i - 1] + (z[i] - z[i - 1]) * t, h[i - 1] + (h[i] - h[i - 1]) * t];
+      // On the side k, 0 left or 1 right: how far out its edge is there, the way out, and the lean. The edge is a straight line from point to point,
+      // also where the road gets narrow or ends at a slant. Footpaths do neither, and stairs turn sharply: they are cut square, so that at a corner
+      // the edge is as high as the middle.
+      const edge = (t, k) => {
+        if (e.cls > ROAD.service) return [half, k ? -mx : mx, k ? -mz : mz, 0];
+        const dir = k ? right : left, u = (half + extra(line, i - 1, k * 2 - 1)) * (1 - t), v = (half + extra(line, i, k * 2 - 1)) * t, w = u + v;
+        return [w, (dir[j - 2] * u + dir[j] * v) / w, (dir[j - 1] * u + dir[j + 1] * v) / w, (lean[j - 2 + k] * u + lean[j + k] * v) / w];
+      };
       const open = (t) => {
         const [px, pz, ph] = at(t), y = ground(px, pz) + ph;
-        return (gate(px + nx * reach, pz + nz * reach, ph, e, px + nx * half, pz + nz * half, y) ? 1 : 0) + (gate(px - nx * reach, pz - nz * reach, ph, e, px - nx * half, pz - nz * half, y) ? 2 : 0);
+        let sides = 0;
+        for (const k of [0, 1]) {
+          const [w, nx, nz] = edge(t, k), o = w + 0.3;
+          sides += gate(px + nx * o, pz + nz * o, ph, e, px + nx * w, pz + nz * w, y, line) * (k ? 3 : 1);
+        }
+        return sides;
       };
       const cuts = h[i] < solid !== h[i - 1] < solid ? [-0.02, 0.02].map((d) => (solid - h[i - 1]) / (h[i] - h[i - 1]) + d / l) : [];
-      const steps = h[i] < 0.06 && h[i - 1] < 0.06 ? 0 : Math.ceil(l / 0.4);
+      const every = e.cls > ROAD.service || crossed(x[i - 1], z[i - 1], x[i], z[i]) ? 0.4 : 1.5; // metres: so close it looks for openings
+      const steps = h[i] < 0.06 && h[i - 1] < 0.06 ? 0 : Math.ceil(l / every);
       let before = steps ? open(0) : 0;
       for (let k = 1; k <= steps; k++) {
         const now = open(k / steps);
@@ -426,7 +466,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         cuts.push(a);
         before = now;
       }
-      for (const t of cuts.sort((p, q) => p - q)) if (t * l > 0.01 && (1 - t) * l > 0.01) out.push([...at(t), s[i - 1] + l * t, nx, nz, -nx, -nz, 0, 0, ...wider(i - 1, t)]);
+      for (const t of cuts.sort((p, q) => p - q)) if (t * l > 0.01 && (1 - t) * l > 0.01) {
+        const [p, q] = [edge(t, 0), edge(t, 1)];
+        out.push([...at(t), s[i - 1] + l * t, p[1], p[2], q[1], q[2], p[3], q[3], p[0] - half, q[0] - half]);
+      }
       copy(i);
     }
     if (out.length === n) return line;
@@ -447,24 +490,24 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         const g = ground(x[i], z[i]), y = g + h[i], nx = dir[i * 2], nz = dir[i * 2 + 1], reach = half + extra(line, i, side);
         const ox1 = x[i] + nx * (reach + 0.3), oz1 = z[i] + nz * (reach + 0.3);
         const down = h[i] < solid ? Math.min(ground(ox1, oz1), g) - 0.4 : y - thick;
-        return { i, y, nx, nz, ox1, oz1, ix: x[i] + nx * reach, iz: z[i] + nz * reach, down, cars: near && drive && blocked(ox1, oz1, h[i], e, 0.2, line) };
+        return { i, y, nx, nz, ox1, oz1, ix: x[i] + nx * reach, iz: z[i] + nz * reach, down };
       };
       // The edge at a point, with a rail or without. Returns the first of its corners.
       const edge = (p, open) => {
         const { i, y, nx, nz, ix, iz, down } = p, ex = ix + nx * wide, ez = iz + nz * wide;
-        p.up = open || p.cars ? 0.02 : Math.min(wall, h[i] * 1.6 + 0.12);
+        p.up = open ? LOW[open] : Math.min(wall, h[i] * 1.6 + 0.12);
         return parapet(ix, iz, ex, ez, nx, nz, y, p.up, down, s[i]);
       };
-      let last = -1, prev = null, was = false;
+      let last = -1, prev = null, was = 0;
       for (let i = 0; i < n; i++) {
         if (h[i] < 0.06) {
           last = -1;
           continue;
         }
         const p = place(i);
-        let open = false;
+        let open = 0;
         if (last >= 0) {
-          open = near && gate((p.ox1 + prev.ox1) / 2, (p.oz1 + prev.oz1) / 2, (h[i] + h[i - 1]) / 2, e, (p.ix + prev.ix) / 2, (p.iz + prev.iz) / 2, (p.y + prev.y) / 2);
+          if (near) open = gate((p.ox1 + prev.ox1) / 2, (p.oz1 + prev.oz1) / 2, (h[i] + h[i - 1]) / 2, e, (p.ix + prev.ix) / 2, (p.iz + prev.iz) / 2, (p.y + prev.y) / 2, line);
           if (open !== was) last = edge(prev, open);
         }
         const v = edge(p, open);
@@ -473,7 +516,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
             if (side > 0) mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
             else mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
           }
-          if (walls && !open && !p.cars) walls.push(prev.ix, prev.iz, p.ix, p.iz, Math.min(prev.down, p.down), Math.max(prev.y + prev.up, p.y + p.up));
+          if (walls && !open) walls.push(prev.ix, prev.iz, p.ix, p.iz, Math.min(prev.down, p.down), Math.max(prev.y + prev.up, p.y + p.up));
         }
         last = v;
         prev = p;
