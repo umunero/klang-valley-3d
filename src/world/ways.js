@@ -264,7 +264,7 @@ function search(net, box, stops, ramps, shores, from, goals, indoors) {
   };
   const ends = new Map(); // point -> cost of the rest, and which goal that is
   goals.forEach((g, k) => {
-    for (const [p, c] of around(g, true)) if (!(ends.get(p)?.[0] <= c)) ends.set(p, [c, k]);
+    for (const [p, c] of around(g, true)) if (!(ends.get(p)?.[0] <= c + (g.more ?? 0))) ends.set(p, [c + (g.more ?? 0), k]);
   });
   let closest = -1, least = Infinity; // in case there is no way in, as with a big mall
   // Who stands in front of a big mall cannot begin with a step through its wall: inside is open ground up to the middle of it.
@@ -329,7 +329,7 @@ function roadOf(net, a, b) {
   return best;
 }
 
-// tiles: the unpacked map tiles around. want: { from: { x, z, lift }, to: [{ x, z }, ...], box, walls }. box: ways are
+// tiles: the unpacked map tiles around. want: { from: { x, z, lift }, to: [{ x, z, more }, ...], box, walls }. more: metres that count on top there, for the rest of a way. box: ways are
 // looked for between { x0, x1, z0, z1 }. walls: those that are not on the map, as x0, z0, x1, z1.
 // Returns { points, goal, open }, or null without a way. goal: which place it leads to, the one with the
 // shortest way. points: x, z, y, x, z, y ... from the start to the goal, both left out. open: is there

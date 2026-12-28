@@ -68,7 +68,7 @@ const PLACE = walk({
 });
 // Its signs are made up for halls without the doors to the footbridges of the map: those two real halls have some (shared/links.js).
 export const TWO_WAYS = { ...PLACE, build(stations, ...more) {
-  for (const st of stations) st.doors = [];
+  for (const st of stations) st.doors = st.footways = [];
   return PLACE.build(stations, ...more);
 } };
 

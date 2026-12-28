@@ -41,7 +41,7 @@ const land = new THREE.Mesh(new THREE.PlaneGeometry(3000, 3000).rotateX(-Math.PI
 land.receiveShadow = true;
 scene.add(land);
 
-const NAMES = { kancil: 'Kancil', saga: 'Saga', wira: 'Wira', myvi: 'Myvi', bezza: 'Bezza', axia: 'Axia', viva: 'Viva', savvy: 'Savvy', gen2: 'Gen-2', waja: 'Waja', inspira: 'Inspira', kenari: 'Kenari', neo: 'Satria Neo' }, IDS = MODEL_IDS.filter(canMove).reverse();
+const NAMES = { kancil: 'Kancil', saga: 'Saga', wira: 'Wira', myvi: 'Myvi', bezza: 'Bezza', axia: 'Axia', viva: 'Viva', savvy: 'Savvy', gen2: 'Gen-2', waja: 'Waja', inspira: 'Inspira', kenari: 'Kenari', neo: 'Satria Neo', rusa: 'Rusa', arena: 'Arena' }, IDS = MODEL_IDS.filter(canMove).reverse();
 const shapes = {}, keys = new Set();
 let car, motion, hours = 15, tour = null, round = null, buttons = [];
 const eye = { turn: 0.75, up: 0.26, far: 6.6, aim: 0.7, along: 0, inside: false }; // along: how far in front of the middle of the car one looks
@@ -88,8 +88,8 @@ function build() {
   group('Show', ['Show everything', () => { tour = tour ? null : show(); }, () => !!tour, { id: 'tour' }], ['Drive a round', () => { tour = null; round = round ? null : circuit(); }, () => !!round]);
   const sides = ['Front right', 'Front left', 'Rear right', 'Rear left'].slice(0, car.joints.doors.length * 2); // a car with three doors has none at the back
   group('Doors', ['All doors', ...all(w.doors)], ...sides.map((name, i) => [name, ...flip(w.doors, i)]));
-  group('Windows', ['All windows', ...all(w.windows)], ...sides.map((name, i) => [name, ...flip(w.windows, i)]));
-  group('Open', ['Bonnet', ...flip(w, 'bonnet')], [car.joints.hatch ? 'Tailgate' : 'Boot', ...flip(w, 'lid')], ['Petrol flap', ...flip(w, 'flap')], ['Fold mirrors', ...flip(w, 'mirrors')]);
+  group('Windows', ['All windows', ...all(w.windows)], ...sides.slice(0, car.joints.glass.length * 2).map((name, i) => [name, ...flip(w.windows, i)]));
+  group('Open', ['Bonnet', ...flip(w, 'bonnet')], [car.joints.hatch || car.joints.bed ? 'Tailgate' : 'Boot', ...flip(w, 'lid')], ['Petrol flap', ...flip(w, 'flap')], ['Fold mirrors', ...flip(w, 'mirrors')]);
   const s = motion.state;
   group('Lamps and wipers', ['Wipers', () => { motion.wiping = !motion.wiping; }, () => motion.wiping], ['Lamps', () => { s.lights = s.lights ? 0 : 1; }, () => !!s.lights], ['Left', () => { motion.signal = motion.signal === -1 ? 0 : -1; }, () => motion.signal === -1], ['Right', () => { motion.signal = motion.signal === 1 ? 0 : 1; }, () => motion.signal === 1],
     ['Driver', () => { motion.pose.driver = motion.pose.driver ? 0 : 1; }, () => !!motion.pose.driver], ['Night', () => { hours = hours === 15 ? 21 : 15; }, () => hours === 21]);
