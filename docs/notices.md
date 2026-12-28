@@ -69,6 +69,6 @@ the data of the browser loses them. They stand on the start page, with a button 
   once more when it begins. A notice whose words or times were changed counts as new.
 - The start page shows "See the notice" at the trip as long as the notice lasts.
 - The way back is another trip: who rides both ways saves both.
-- While Klang Valley 3D is closed, nothing can be told.
+- For news while Klang Valley 3D is closed, see [notifications.md](notifications.md).
 
 The code: `src/transit/saved.js` and `src/ui/trips.js`.

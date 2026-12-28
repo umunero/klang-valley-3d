@@ -105,7 +105,7 @@ export class Start {
 
   tellTrips() {
     const rows = this.ui.trips.rows();
-    this.saved.replaceChildren(el('h3.kv-head', 'Your saved trips'), ...rows);
+    this.saved.replaceChildren(el('h3.kv-head', 'Your saved trips'), ...rows, this.ui.push.node ?? '');
     show(this.saved, rows.length > 0);
   }
 
