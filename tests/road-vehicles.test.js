@@ -73,6 +73,15 @@ for (const [id, model] of Object.entries(MODELS)) {
     }
   });
 
+  if (length > 7) test(`${id}: no floor runs through its rims`, () => {
+    // The rims of a bus are deep. A long flat piece at their height would show in the opening as a dark plate.
+    for (const { corners } of look(id, 0).triangles) {
+      const [xs, ys, zs] = [0, 1, 2].map((k) => corners.map((c) => c.at[k])), [x0, x1] = [Math.min(...xs), Math.max(...xs)], y = ys[0];
+      if (x1 - x0 < 1 || Math.max(...ys) - Math.min(...ys) > 0.02 || y < radius * 0.5 || y > radius * 1.5) continue;
+      for (const x of [front, rear]) assert.ok(x < x0 || x > x1 || Math.max(...zs.map(Math.abs)) < width / 2 - 0.35, `a flat piece ${y.toFixed(2)} m high, from ${x0.toFixed(2)} to ${x1.toFixed(2)}, reaches ${Math.max(...zs.map(Math.abs)).toFixed(2)} m to the side`);
+    }
+  });
+
   test(`${id}: road dust lies low down, on both sides alike`, () => {
     const dust = (y) => Math.min(1, Math.max(0, (0.66 - y) / 0.46));
     for (const lod of [0, 1, 2]) {

@@ -84,6 +84,9 @@ export function arch(x, r, { up = 0.09, low = 0.2, steps = 12, wide = up } = {})
   return [...out, [x - r - wide, low], [x + r + wide, low]];
 }
 
+// The floor of a bus, seen from below, ends beside the wheels, or it cuts through the rims.
+export const beside = (z) => Math.max(-0.6, Math.min(0.6, z));
+
 // The caps of the wheels of buses. In front the hub stands out, at the rear it lies deep, between the two tyres.
 export const busCap = (color = 0xb4babd) => {
   const tone = { hex: color, kind: K.metal }, deep = matt(0x24272a);
@@ -115,6 +118,7 @@ export const busCap = (color = 0xb4babd) => {
 // one looks into the vehicle between the two. deep: how far it goes into the vehicle, cover: what the box over it inside is made of.
 export function wheels(pen, lod, { axles, r, tyre = 0.28, wide, half = wide + 0.035, cap = busCap(), up = 0.09, sides = 18, low = 0.3, skin = null, deep = 0.62, cover = inside(0x565a5d) }) {
   for (const [x, steers, twin] of axles) {
+    if (!lod) (pen.wells ??= []).push([x - r - up - 0.05, x + r + up + 0.05, wide - deep, 2 * r + up]); // room() leaves them free
     for (const s of [-1, 1]) {
       // Further away the arches are only painted on the skin, and the wheels stand out a little.
       const out = lod ? half + [0, 0.012, 0.04][lod] : wide;
@@ -214,7 +218,14 @@ function strap(pen, x, y, z, mat) {
 //   panel: how high the panel over the windscreen is
 export function room(pen, { from, to, half, floor, ceiling, seats = [], poles = [], rails = [0.42], rail = 0xc9a227, tone = 0xc9ccca, ground = 0x4c5054, seatColor = SEAT_BLUE, steps = [], straps = 0, stops = 3, slope = 0.08, panel = 0.26 }) {
   const z = half - 0.06, pole = inside(rail), high = wall(tone), edge = z - 0.42;
-  pen.box(inside(ground), from, to, floor - 0.02, floor, -z, z, 'Y');
+  // A floor is narrow between the wheels, or it cuts through their rims.
+  const flat = (x0, x1, y) => {
+    let x = x0;
+    const piece = (end, wide) => { if (end - x > 0.01) pen.box(inside(ground), x, end, y - 0.02, y, -wide, wide, 'Y'); x = Math.max(x, end); };
+    for (const [a, b, narrow, top] of [...(pen.wells ?? [])].sort((p, q) => p[0] - q[0])) if (y < top && a < x1 && b > x0) { piece(Math.max(x0, a), z); piece(Math.min(x1, b), narrow); }
+    piece(x1, z);
+  };
+  flat(from, to, floor);
   pen.box(high, from, to, ceiling, ceiling + 0.02, -edge, edge, 'y');
   // Beside the lamps the ceiling comes down a little to the walls.
   for (const s of [-1, 1]) {
@@ -229,7 +240,10 @@ export function room(pen, { from, to, half, floor, ceiling, seats = [], poles = 
     screen(ceiling - 0.16, ceiling - 0.025, 0.135, light(0x6d8f8a, 0.3), 0.012);
     screen(ceiling - 0.225, ceiling - 0.185, 0.11, inside(0x17191b), 0.006);
   }
-  for (const [x0, x1, y] of steps) pen.box(inside(ground), x0, x1, floor, y, -z, z, 'xXY');
+  for (const [x0, x1, y] of steps) {
+    pen.box(inside(ground), x0, x1, floor, y, -z, z, 'xX');
+    flat(x0, x1, y);
+  }
   for (const [x, side, up = 0, look = {}] of seats) bench(pen, x, floor + up, side * (z - 0.45), { color: seatColor, ...look });
   poles.forEach(([x, at], i) => {
     pen.tube(pole, [x, floor, at], [x, ceiling, at], 0.017, 0.017, 5, false);

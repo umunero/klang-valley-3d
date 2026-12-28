@@ -5,7 +5,7 @@
 
 import { K } from '../../life/carshapes.js';
 import {
-  AMBER, HEAD, LEFT, METAL, RED_LED, RIGHT, RUBBER, STOP, TAIL, arch, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, room, route, tinted, wheelchair, wheels, wiper,
+  AMBER, HEAD, LEFT, METAL, RED_LED, RIGHT, RUBBER, STOP, TAIL, arch, beside, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, room, route, tinted, wheelchair, wheels, wiper,
 } from './fittings.js';
 import { word, wordWidth } from './letters.js';
 import { Skin, both, rect, round, whole } from './skin.js';
@@ -195,7 +195,7 @@ function bus(pen, lod) {
   skin.draw(pen, { lining: near ? inside(0xf6f8f7) : null });
 
   roof(pen, lod);
-  pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.34, z * 0.99]), [0, -1, 0]);
+  pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.34, beside(z)]), [0, -1, 0]);
   wheels(pen, lod, { skin, axles: [[FRONT, true, false], [REAR, false, true]], r: R, tyre: 0.28, wide: 1.245, up: 0.09, low: 0.31, sides: 16 });
   if (lod < 2) {
     mirror(pen, [[5.45, 2.56, -1.2], [5.82, 2.56, -1.36], [5.92, 2.4, -1.4]], [0.23, 0.12, 0.06], RUBBER, near);

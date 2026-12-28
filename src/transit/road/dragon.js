@@ -4,7 +4,7 @@
 // Guessed, because no photo shows it: the windows of the right side, all of the rear (plain, in the same colours), the length of the low cover on the roof and its top, the seats.
 
 import {
-  HEAD, LEFT, METAL, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, busCap, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted, wheelchair, wheels, wiper,
+  HEAD, LEFT, METAL, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, beside, busCap, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted, wheelchair, wheels, wiper,
 } from './fittings.js';
 import { display, displayWidth, word } from './letters.js';
 import { Skin, rect, round, whole } from './skin.js';
@@ -154,7 +154,7 @@ function bus(pen, lod) {
   skin.draw(pen, { lining: near ? inside(0xe6eaea) : null });
 
   roof(pen, lod);
-  pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.4, z * 0.99]), [0, -1, 0]);
+  pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.4, beside(z)]), [0, -1, 0]);
   wheels(pen, lod, { skin, axles: [[FRONT, true, false], [REAR, false, true]], r: R, tyre: 0.26, wide: 1.17, up: 0.1, low: 0.36, cap: busCap() });
   if (lod < 2) {
     // The mirrors hang from arms at the front corners.

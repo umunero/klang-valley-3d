@@ -5,7 +5,7 @@
 
 import { K } from '../../life/carshapes.js';
 import {
-  HEAD, LEFT, METAL, RAPID, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted, wheelchair, wheels, wiper,
+  HEAD, LEFT, METAL, RAPID, RIGHT, RUBBER, SILVER, STOP, TAIL, arch, beside, cockpit, dark, doorBars, doors, hatched, inside, lamp, line, matt, mirror, paint, plate, rapidKL, room, route, tinted, wheelchair, wheels, wiper,
 } from './fittings.js';
 import { word, wordWidth } from './letters.js';
 import { Skin, both, rect, round, whole } from './skin.js';
@@ -202,7 +202,7 @@ function bus(pen, lod) {
   skin.draw(pen, { lining: near ? inside(0xeee4c8) : null });
 
   roof(pen, lod);
-  pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.36, z * 0.99]), [0, -1, 0]);
+  pen.face(GAP, [...skin.floor].reverse().map(([x, , z]) => [x, 0.36, beside(z)]), [0, -1, 0]);
   wheels(pen, lod, { skin, axles: [[FRONT, true, false], [REAR, false, true]], r: R, tyre: 0.28, wide: 1.22, up: 0.12, low: 0.33, sides: 18 });
   if (lod < 2) {
     // Both mirrors hang from arms high at the corners.
