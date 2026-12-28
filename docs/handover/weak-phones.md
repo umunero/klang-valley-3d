@@ -99,6 +99,14 @@ Checked:
 
 Not checked: whether a weak phone now shows more pictures a second. That needs a PC that does nothing else, and comes with the long test.
 
+## Looked at again (28 December 2026)
+
+- **While the screen is dark for a jump, the city is drawn only twice a second**, not at every picture (`blind` in `src/city.js`). So there is more time for building what is new. Five jumps on
+  "lowest" with a processor four times slower: 24.6 and 24.8 s together before, 19.6 and 19.7 s now. The longest standstill afterwards is the same.
+- **What is left for one picture** on "lowest", before the monorail station of Bukit Bintang, while somebody walks: 1.4 ms on the computer in the cloud. Drawing takes 0.74 of it, the step of the
+  game 0.44, the small map 0.07, style and layout of the page nothing. 73 things need 298 calls to the graphics chip: one for the place, one for the shape and one to draw. The most
+  expensive function takes 4 %. So nothing stands out any more. Who wants more has to draw fewer things, or has to look at a real phone.
+
 ## Checked
 
 - `npm test`: 444 pass, 0 fail. `npm run build` works.
