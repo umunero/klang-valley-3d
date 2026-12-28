@@ -10,7 +10,7 @@ export const STUB = 0.35;
 export const NARROWS = 6; // metres: a piece that is less wide than the one before it begins as wide, and has its own width after so many at the latest
 export const LEAST = 0.6; // metres: so much of a piece is drawn at least, however far it stays back for a junction
 const NONE = [null, null];
-const SHARP = 1.5; // from this `bend` on, about 113°, the corner between two slants would stick out like the tip of an arrow
+export const SHARP = 1.5; // from this `bend` on, about 113°, the corner between two slants would stick out like the tip of an arrow
 
 // Gives for every piece of a road for cars those that go on from it, [at its start, at its end], each as { e, end }: the other piece, and
 // which of its ends is there, 0 its start or 1 its end. null: there is a junction, or the road ends. The nodes of the map have the same

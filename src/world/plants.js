@@ -122,8 +122,8 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
   }
 
   // The strokes above end square, as the pieces of the streets do on the map. Half covered squares are left at every end, and where a street goes
-  // on, see joints.js, the wedge at the outside of a bend and the part where it gets narrow. All this is street. It is taken away last: so all
-  // other trees stay as they are.
+  // on, see joints.js, the wedge at the outside of a bend and the part where it gets narrow. In a junction it is what lies around its middle. All
+  // this is street. It is taken away last: so all other trees stay as they are.
   const jointsOf = joints(tile), PART = 1.42; // metres from the middle of a square to its corner
   for (const e of [...tile.roads, ...tile.beyond.roads]) {
     if (e.cls > ROAD.service || e.flags & COVERED) continue;
@@ -131,13 +131,13 @@ export function plantTrees(tile, terrain, detail, density, avoid, share = {}) {
       const own = away(e, end), way = joint?.way, at = end ? e.n * 2 - 2 : 0, x = e.pts[at], z = e.pts[at + 1], half = e.width / 2 + ROOM;
       if (!own) return;
       const corner = !joint || joint.bend < 0.05 ? 0 : half * (joint.sharp ? 1 : Math.hypot(1, joint.bend)), wider = !joint || joint.sharp ? 0 : joint.mates[0].width / 2 + 1 - half;
-      const far = Math.max(half + PART, corner, wider > 0 ? half + wider + NARROWS : 0);
+      const far = Math.max(half + PART, corner, wider > 0 ? half + wider + NARROWS : 0), round = (end ? e.tb : e.ta) > 0 ? half * half : 0;
       for (let j = Math.max(0, Math.floor((z - far) * K)); j < SIZE && j / K < z + far; j++) {
         for (let i = Math.max(0, Math.floor((x - far) * K)); i < SIZE && i / K < x + far; i++) {
           const k = (j * SIZE + i) * 4, dx = (i + 0.5) / K - x, dz = (j + 0.5) / K - z;
           if (!plan[k] && !plan[k + 1] && !plan[k + 2]) continue; // nothing stands there anyway
           const along = dx * own[0] + dz * own[1], beside = Math.abs(dx * own[1] - dz * own[0]);
-          if ((Math.abs(along) < PART && beside < half)
+          if ((Math.abs(along) < PART && beside < half) || dx * dx + dz * dz < round
             || (along < 0.7 && beside < half && dx * dx + dz * dz < corner * corner && dx * way[0] + dz * way[1] < 0.7 && Math.abs(dx * way[1] - dz * way[0]) < half)
             || (wider > 0 && along > -0.7 && beside < half + wider * Math.min(1, 1 - along / NARROWS))) plan[k + 2] = plan[k + 3] = 0;
         }

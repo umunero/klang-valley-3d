@@ -2,30 +2,20 @@
 // road, and the kerbs, rails and floors go on too. See docs/handover/bends.md and src/world/joints.js. Run: npm test -- tests/bends.test.js
 
 import assert from 'node:assert/strict';
-import fs from 'node:fs';
 import test from 'node:test';
-import zlib from 'node:zlib';
-import { createCanvas } from '@napi-rs/canvas';
 import { TILE } from '../shared/geo.js';
 import { AREA, ROAD } from '../shared/kinds.js';
-import { fileOf, takeTile } from '../shared/pack.js';
-import { Terrain, unpackHeights } from '../shared/terrain.js';
 import { NARROWS, STUB, joints } from '../src/world/joints.js';
-import { readTile } from '../src/world/make.js';
 import { plantTrees } from '../src/world/plants.js';
 import { SURFACE, buildRoads } from '../src/world/roads.js';
 import { Solids } from '../src/world/solids.js';
 import { beyond, rimOf } from '../src/world/tile.js';
 import { indexWalls } from '../src/world/walls.js';
+import { ASPHALT, above, cityTile, flat, piece, terrain, tileOf } from './streets.js';
 
-globalThis.OffscreenCanvas ??= class { constructor(w, h) { return createCanvas(w, h); } };
-
-const flat = { at: () => 0 }, ASPHALT = new Set([SURFACE.road, SURFACE.junction, SURFACE.zebra]), LONG = 30, HIGH = 6;
+const LONG = 30, HIGH = 6;
 const X = 502, Z = 499; // here two pieces meet, close to a crease of the ground: there the roads get extra points
 
-// A piece of a street from node a to node b of the map.
-const piece = (a, b, pts, more) => ({ cls: ROAD.tertiary, flags: 0, width: 7, lanes: 2, name: 0, a, b, ta: 0, tb: 0, n: pts.length / 2, lift: null, pts: Float32Array.from(pts), ...more });
-const tileOf = (roads, more) => ({ tx: 0, tz: 0, ox: 0, oz: 0, names: [''], roads, areas: [], rivers: [], buildings: [], trees: [], columns: [], beyond: { roads: [], buildings: [] }, ...more });
 const raised = (more) => ({ ...more, lift: new Float32Array([HIGH, HIGH]) });
 
 // Two pieces that meet at X, Z in node 1. turn: by so many degrees the street turns there. how: 0 to 3, which of their ends meet there.
@@ -37,32 +27,6 @@ function bend(turn, how = 0, first = {}, second = {}, gap = [0, 0]) {
     return how >> k & 1 ? piece(k + 2, node, [...far, x, z], rest) : piece(node, k + 2, [x, z, ...far], rest);
   });
   return { roads, ways };
-}
-
-// What one sees from above at a place in the world: [height, surface] of all that lies there, the highest first. meshes: [mesh, ox, oz]
-function above(...meshes) {
-  const cells = new Map(), C = 4, key = (x, z) => Math.floor(x / C) * 65536 + Math.floor(z / C);
-  for (const [{ pos, idx, dir, a }, ox, oz] of meshes) {
-    for (let i = 0; i < idx.length; i += 3) {
-      const p = idx[i], q = idx[i + 1], r = idx[i + 2];
-      if (dir[p * 4 + 1] < 100) continue; // it stands, or lies face down
-      const f = [pos[p * 3] + ox, pos[p * 3 + 2] + oz, pos[q * 3] + ox, pos[q * 3 + 2] + oz, pos[r * 3] + ox, pos[r * 3 + 2] + oz, pos[p * 3 + 1], pos[q * 3 + 1], pos[r * 3 + 1], (a[p * 4 + 3] & 0xffff) >> 8];
-      if ((f[3] - f[1]) * (f[4] - f[0]) - (f[2] - f[0]) * (f[5] - f[1]) <= 0) continue; // one sees its back only
-      for (let x = Math.min(f[0], f[2], f[4]); x < Math.max(f[0], f[2], f[4]) + C; x += C) for (let z = Math.min(f[1], f[3], f[5]); z < Math.max(f[1], f[3], f[5]) + C; z += C) {
-        const k = key(x, z);
-        if (cells.has(k)) cells.get(k).push(f);
-        else cells.set(k, [f]);
-      }
-    }
-  }
-  return (x, z) => {
-    const found = [];
-    for (const [ax, az, bx, bz, cx, cz, ay, by, cy, kind] of cells.get(key(x, z)) ?? []) {
-      const d = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz), u = ((bz - cz) * (x - cx) + (cx - bx) * (z - cz)) / d, v = ((cz - az) * (x - cx) + (ax - cx) * (z - cz)) / d, w = 1 - u - v;
-      if (u > -1e-4 && v > -1e-4 && w > -1e-4) found.push([u * ay + v * by + w * cy, kind]);
-    }
-    return found.sort((p, q) => q[0] - p[0]);
-  };
 }
 
 const along = ([wx, wz], x, z) => x * wx + z * wz, beside = ([wx, wz], x, z) => Math.abs(x * wz - z * wx);
@@ -246,13 +210,8 @@ test('no tree and no grass grows in the corner, or where a street gets narrow', 
 
 // ---------- the city ----------
 
-const data = (path) => fs.readFileSync(new URL(`../public/data/${path}`, import.meta.url));
-const grid = JSON.parse(data('ground.json')), files = new Set(grid.files), packed = zlib.gunzipSync(data('ground.bin'));
-const terrain = new Terrain(grid, unpackHeights(new Int16Array(packed.buffer, packed.byteOffset, packed.length / 2), grid.cols));
-const pack = (tx, tz) => ({ packed: takeTile(data(`t/${fileOf(tx, tz, files)}.bin`), tx, tz), tx, tz });
 // Bukit Bintang, Pudu, Kampung Baru and Jalan Ipoh, with the places where the owner saw the gaps
-const SEEN = [[239, 1223], [-1506, 906], [-1349, -638]], tiles = [];
-for (const tx of [-2, -1, 0]) for (const tz of [-1, 0, 1]) tiles.push(await readTile({ ...pack(tx, tz), around: [-1, 0, 1].flatMap((x) => [-1, 0, 1].map((z) => (x || z) && pack(tx + x, tz + z))).filter(Boolean) }));
+const SEEN = [[239, 1223], [-1506, 906], [-1349, -638]], tiles = await Promise.all([-2, -1, 0].flatMap((tx) => [-1, 0, 1].map((tz) => cityTile(tx, tz))));
 
 test('no ground shows in the bends of the real city', () => {
   // Every place where exactly two pieces meet and none stays back, with the directions in which they lead away

@@ -3,7 +3,8 @@
 // along the road for every point.
 
 import { AISLE, COVERED, LINK, ONEWAY, ROAD, ZEBRA } from '../../shared/kinds.js';
-import { LEAST, NARROWS, STUB, joints } from './joints.js';
+import { NARROWS, STUB, joints } from './joints.js';
+import { armOf, lengths, onArm, rimsOf, surfaceOf } from './junctions.js';
 import { Grow, MeshData } from './mesh.js';
 import { KERB } from './walls.js';
 
@@ -30,6 +31,8 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
   const lifts = [];
   const pavements = []; // the tops of those one can walk on, four corners each
   const near = detail === 2;
+  // The rail of a raised road has an outside, a top and an inside. Without a top it is as thin as paper.
+  const faces = near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], deep = faces.length > 2 ? 0.3 : 0;
 
   // Every road for cars, to find out where a pavement or barrier would block another road, and every
   // raised footpath, to leave an opening in the rails where two of them meet. Those with a roof have a list of their own.
@@ -55,9 +58,10 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
   }
   // line: the own one, if it goes on in others. They are no obstacle on this side of the slant between them, also where they are wider.
+  // own: this road is no obstacle, or in a junction all of its roads, a set
   const blocked = (x, z, h, own, pad, line = null) => {
     for (const s of grid.get(cell(x, z)) ?? []) {
-      if (s[7] === own) continue;
+      if (s[7] === own || own.has?.(s[7])) continue;
       const dx = s[2] - s[0], dz = s[3] - s[1];
       const l2 = dx * dx + dz * dz;
       const t = l2 ? Math.max(0, Math.min(1, ((x - s[0]) * dx + (z - s[1]) * dz) / l2)) : 0;
@@ -143,17 +147,14 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     }
     if (more) beside(line, half, along, height, code);
     ends.forEach((joint, end) => joint?.sharp && round(line, end, joint.way, half, height, code));
-    if (drive && near) {
-      const corner = (i, at, flip) => {
-        const c = junctions.get(at) ?? junctions.set(at, []).get(at);
-        const l = [x[i] + left[i * 2] * half, z[i] + left[i * 2 + 1] * half], r = [x[i] + right[i * 2] * half, z[i] + right[i * 2 + 1] * half];
-        const m = Math.max(0, Math.min(n - 1, i === 0 ? 1 : i - 1));
-        const dx = x[i] - x[m], dz = z[i] - z[m];
-        const d = Math.hypot(dx, dz) || 1;
-        c.push({ e, a: flip ? r : l, b: flip ? l : r, x: x[i], z: z[i], h: h[i], dx: dx / d, dz: dz / d, w: pavementWidth(e, flip ? 1 : -1), w2: pavementWidth(e, flip ? -1 : 1), stub: s[n - 1] < STUB });
-      };
-      if (e.ta > 0) corner(0, e.a, false);
-      if (e.tb > 0) corner(n - 1, e.b, true);
+    if (drive) for (const end of [0, 1]) {
+      if (!near && e.lift[end ? e.n - 1 : 0] < 0.06) continue; // the streets that it meets there are not drawn
+      const i = end ? n - 1 : 0, arm = (end ? e.tb : e.ta) > 0 && armOf(drawn(e), end, ends[1 - end]?.way), node = end ? e.b : e.a;
+      if (!arm) continue;
+      const corners = [left, right].map((dir) => [x[i] + dir[i * 2] * half, z[i] + dir[i * 2 + 1] * half]);
+      if (!junctions.has(node)) junctions.set(node, []);
+      // h: metres above the ground. w, w2: how wide its pavements are, at the corners a and b
+      junctions.get(node).push({ ...arm, e, x: x[i], z: z[i], h: h[i], a: corners[end], b: corners[1 - end], w: pavementWidth(e, end ? 1 : -1), w2: pavementWidth(e, end ? -1 : 1) });
     }
 
     if (e.lift) {
@@ -188,20 +189,9 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
           continue;
         }
         const [ax, az] = off(i, -0.02), [bx, bz] = off(i, w);
-        const ya = ground(ax, az), yb = ground(bx, bz);
-        const kind = (w > 1 ? SURFACE.pavement : SURFACE.kerb) << 8;
-        const nx = -dir[i * 2], nz = -dir[i * 2 + 1], sa = along(i, side * wide(i)), sb = along(i, side * (wide(i) + w));
-        const v = put(ax, ya - 0.05, az, nx, 0.3, nz, 0, sa, w, SURFACE.kerb << 8);
-        put(ax, ya + KERB, az, nx, 0.3, nz, 0.1, sa, w, SURFACE.kerb << 8);
-        put(ax, ya + KERB, az, 0, 1, 0, 0, sa, w, kind);
-        put(bx, yb + KERB, bz, 0, 1, 0, w, sb, w, kind);
-        put(bx, yb + KERB, bz, -nx, 0.2, -nz, 0, sb, w, SURFACE.kerb << 8);
-        put(bx, yb - 0.2, bz, -nx, 0.2, -nz, 0.1, sb, w, SURFACE.kerb << 8);
+        const v = kerbstone(ax, az, bx, bz, -dir[i * 2], -dir[i * 2 + 1], along(i, side * wide(i)), along(i, side * (wide(i) + w)), w, (w > 1 ? SURFACE.pavement : SURFACE.kerb) << 8);
         if (last >= 0) {
-          for (const q of plain ? [0, 2] : [0, 2, 4]) { // the step up, the top, the step down behind it
-            if (side > 0) mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
-            else mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
-          }
+          pave(last, v, side);
           if (w > 1) pavements.push(lax, laz, lbx, lbz, bx, bz, ax, az);
         }
         last = v;
@@ -227,6 +217,39 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         if (blocked(lx, lz, lift, e, 0.3) || under(lx, lz)) continue;
         lamps.push(lx, (lift > 0.5 ? ground(px, pz) + lift : ground(lx, lz)) + (lift > 0.5 ? 0.6 : 0), lz, Math.atan2(-nz, -nx));
       }
+    }
+  }
+
+  // The pavement or the kerb at one place: a from the street, b behind it. nx, nz: towards the street, sa, sb: metres along it, w: how wide it is
+  function kerbstone(ax, az, bx, bz, nx, nz, sa, sb, w, kind = SURFACE.pavement << 8) {
+    const ya = ground(ax, az), yb = ground(bx, bz);
+    const v = put(ax, ya - 0.05, az, nx, 0.3, nz, 0, sa, w, SURFACE.kerb << 8);
+    put(ax, ya + KERB, az, nx, 0.3, nz, 0.1, sa, w, SURFACE.kerb << 8);
+    put(ax, ya + KERB, az, 0, 1, 0, 0, sa, w, kind);
+    put(bx, yb + KERB, bz, 0, 1, 0, w, sb, w, kind);
+    put(bx, yb + KERB, bz, -nx, 0.2, -nz, 0, sb, w, SURFACE.kerb << 8);
+    put(bx, yb - 0.2, bz, -nx, 0.2, -nz, 0.1, sb, w, SURFACE.kerb << 8);
+    return v;
+  }
+
+  // The rail of a raised road at one place: x, z its inside, ex, ez its outside, nx, nz away from the road, y: the height of the floor, up: how
+  // high it stands above that, down: the height where the edge below it ends. The corners of its outside, its top and its inside come one after the other.
+  function parapet(x, z, ex, ez, nx, nz, y, up, down, along) {
+    const code = SURFACE.concrete << 8;
+    const v = put(ex, down, ez, nx, 0, nz, 0, along, y - down, code);
+    put(ex, y + up, ez, nx, 0, nz, y + up - down, along, y - down, code);
+    put(ex, y + up, ez, 0, 1, 0, 0, along, 0, code);
+    put(x, y + up, z, 0, 1, 0, 0.3, along, 0, code);
+    put(x, y + up, z, -nx, 0, -nz, up, along, 0, code);
+    put(x, y - 0.02, z, -nx, 0, -nz, 0, along, 0, code);
+    return v;
+  }
+
+  // Between two such places, on the side -1 left or 1 right of the way from u to v: the step up, the top, the step down behind it
+  function pave(u, v, side) {
+    for (const q of plain ? [0, 2] : [0, 2, 4]) {
+      if (side > 0) mesh.quad(u + q, u + q + 1, v + q + 1, v + q);
+      else mesh.quad(u + q + 1, u + q, v + q, v + q + 1);
     }
   }
 
@@ -281,92 +304,96 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
 
   // ---------- junctions ----------
 
-  // A stub ends in the middle of a junction, and with it the street behind it. The surface has to reach this end too. All the rest is made
-  // as if there was no stub.
   for (const arms of junctions.values()) {
-    const long = arms.filter((arm) => !arm.stub);
-    junction(long);
-    if (long.length < arms.length) junction(arms);
-  }
-
-  function junction(arms) {
-    if (arms.length < 2) return;
-    let jx = 0, jz = 0;
-    for (const a of arms) {
-      jx += a.x;
-      jz += a.z;
-    }
-    jx /= arms.length;
-    jz /= arms.length;
-    for (const a of arms) a.t = Math.atan2(a.z - jz, a.x - jx);
-    arms.sort((p, q) => p.t - q.t);
-    const lift = Math.max(...arms.map((a) => a.h));
+    const { e, end } = arms[0], i = end ? e.n - 1 : 0, x = e.pts[i * 2], z = e.pts[i * 2 + 1], up = e.lift ? e.lift[i] : 0; // its middle
+    const edges = surfaceOf(x, z, arms), lift = Math.max(up, ...arms.map((arm) => arm.h));
+    const rims = lift > 0.06 || (near && arms.some((arm) => arm.w > 1 || arm.w2 > 1)) ? rimsOf(x, z, arms, edges) : [];
+    // Each road has its own height where it ends, and between them the surface rises and falls
+    const heights = new Map(arms.flatMap((arm) => [arm.a, arm.b].map((c) => [c, arm.h > 0.02 ? ground(arm.x, arm.z) + arm.h : ground(...c)])));
+    const level = up > 0.02 ? ground(x, z) + up : null, y = (c) => heights.get(c) ?? level ?? ground(...c), code = SURFACE.junction << 8, known = new Map(), middle = [x, z];
+    const corner = (c, h = y(c)) => {
+      if (!known.has(c)) known.set(c, put(c[0], h + 0.012, c[1], 0, 1, 0, c[0], c[1], 0, code));
+      return known.get(c);
+    };
     mesh.idx = lift > 0.06 ? tall : flat;
-    const yAt = (px, pz) => (lift > 0.02 ? ground(jx, jz) + lift : ground(px, pz)) + 0.012;
-    const code = SURFACE.junction << 8;
-    const middle = put(jx, yAt(jx, jz), jz, 0, 1, 0, jx, jz, 0, code);
-    let ring = [];
-    for (const a of arms) {
-      a.y = a.h > 0.02 ? ground(a.x, a.z) + a.h + 0.012 : null;
-      for (const [px, pz] of [a.a, a.b]) ring.push([px, pz, a.y ?? yAt(px, pz)]);
+    for (const { p, q } of edges) {
+      const [m, a, b] = [middle, p, q].map((c) => [c, y(c)]), wide = (p[0] - x) * (q[1] - z) - (p[1] - z) * (q[0] - x);
+      for (const shape of creased([middle, p, q], ground)) {
+        const ring = shape.map((c) => {
+          if (c === middle || c === p || c === q || known.has(c)) return corner(c);
+          const u = ((c[0] - x) * (q[1] - z) - (c[1] - z) * (q[0] - x)) / wide, v = ((p[0] - x) * (c[1] - z) - (p[1] - z) * (c[0] - x)) / wide;
+          return corner(c, Math.max(lift > 0.02 ? m[1] + (a[1] - m[1]) * u + (b[1] - m[1]) * v : -Infinity, ground(...c)));
+        });
+        for (let k = 2; k < ring.length; k++) mesh.tri(ring[0], ring[k], ring[k - 1]);
+      }
     }
-    if (arms.some((arm) => arm.stub)) ring = around(ring); // where two roads end at one spot, the angle does not tell which of them comes next
-    ring = ring.map(([px, pz, y]) => put(px, y, pz, 0, 1, 0, px, pz, 0, code));
-    for (let i = 0; i < ring.length; i++) mesh.tri(middle, ring[(i + 1) % ring.length], ring[i]);
-    if (lift > 0.06) bear(arms, jx, jz, lift, yAt);
-    if (lift > 0.4 || arms.some((arm) => arm.stub)) return;
-    // Pavement around the corners.
-    for (let i = 0; i < arms.length; i++) {
-      const p = arms[i], q = arms[(i + 1) % arms.length];
-      if (p === q || !(p.w2 > 1 || q.w > 1)) continue;
-      const turn = (q.t - p.t + Math.PI * 2) % (Math.PI * 2);
-      if (turn > 2.9 || turn < 0.25) continue;
-      const wp = Math.max(p.w2, 0.4), wq = Math.max(q.w, 0.4);
-      const outer = (arm, c, w) => {
-        const dx = c[0] - arm.x, dz = c[1] - arm.z;
-        const l = Math.hypot(dx, dz) || 1;
-        return [c[0] + (dx / l) * w, c[1] + (dz / l) * w];
-      };
-      const c0 = p.b, c1 = q.a, c2 = outer(q, c1, wq), c3 = outer(p, c0, wp);
-      const m = [(c0[0] + c1[0]) / 2, (c0[1] + c1[1]) / 2];
-      if (blocked(m[0], m[1], 0, p.e, -0.4) && blocked(m[0], m[1], 0, q.e, -0.4)) continue;
-      const vs = [c0, c1, c2, c3].map(([px, pz], k) => put(px, ground(px, pz) + KERB, pz, 0, 1, 0, k > 1 ? 1 : 0, px + pz, 2, SURFACE.pavement << 8));
-      mesh.quad(vs[3], vs[2], vs[1], vs[0]);
-      pavements.push(...c3, ...c2, ...c1, ...c0);
+    const over = ({ edge: { p, q } }) => Math.max(y(p) - ground(...p), y(q) - ground(...q)) > 0.06; // there a rail, on the ground a pavement
+    const here = new Set(arms.map((arm) => arm.e));
+    if (lift > 0.06) bear(x, z, arms, edges, rims, y, lift, over, here);
+    for (const rim of near ? rims : []) if (!over(rim)) around(x, z, arms, here, rim);
+  }
+
+  // The pavement along a rim of a junction, if one of the two roads there has one. Where another street lies in its way, it has a gap.
+  function around(x, z, arms, here, { edge: { p, q, between: [m, n] }, from, to, out, start, stop }) {
+    if (!(m.w2 > 1 || n.w > 1)) return;
+    const wide = (c) => (c === m.b ? Math.max(m.w2, 0.4) : c === n.a ? Math.max(n.w, 0.4) : (Math.max(m.w2, 0.4) + Math.max(n.w, 0.4)) / 2), l = Math.hypot(q[0] - p[0], q[1] - p[1]);
+    const at = (t) => { // the corners at the street and behind it, and how wide it is there
+      const [dx, dz] = t === from ? start : t === to ? stop : out, w = wide(p) + (wide(q) - wide(p)) * t, ax = p[0] + (q[0] - p[0]) * t, az = p[1] + (q[1] - p[1]) * t;
+      return [ax, az, ax + dx * w, az + dz * w, w];
+    };
+    const others = arms.filter((arm) => arm !== m && arm !== n), shut = ([ax, az, bx, bz]) => {
+      const mx = ax + (bx - ax) * 0.6, mz = az + (bz - az) * 0.6;
+      return blocked(mx, mz, 0, here, 0.1) || others.some((arm) => onArm(x, z, arm, mx, mz, 0.1));
+    };
+    const places = bendsOf(...p, ...q, from, to, [from, (from + to) / 2, to]), many = Math.ceil((to - from) * l), more = Array.from({ length: many }, (_, i) => from + ((to - from) * (i + 0.5)) / many);
+    if (more.some((t) => shut(at(t)))) places.push(...more);
+    let last = null;
+    for (const t of places.sort((s, t) => s - t)) {
+      const place = at(t), [ax, az, bx, bz, w] = place;
+      if (shut(place)) {
+        last = null;
+        continue;
+      }
+      const v = kerbstone(ax, az, bx, bz, -out[0], -out[1], t * l, t * l, w);
+      if (last) {
+        pave(last[0], v, -1);
+        pavements.push(last[1], last[2], last[3], last[4], bx, bz, ax, az);
+      }
+      last = [v, ax, az, bx, bz];
     }
   }
 
-  // What carries a raised junction: rails between its roads, the underside and a floor to stand on.
-  function bear(arms, jx, jz, lift, yAt) {
-    const high = lift > SOLID[0], thick = THICK[0], concrete = SURFACE.concrete << 8, y = yAt(jx, jz);
-    const middle = high ? put(jx, y - thick, jz, 0, -1, 0, 0, 0, 5, concrete) : 0, under = [];
-    arms.forEach((p, i) => {
-      const q = arms[(i + 1) % arms.length], [ax, az] = p.b, [bx, bz] = q.a;
-      const ay = p.y ?? yAt(ax, az), by = q.y ?? yAt(bx, bz), mx = (ax + bx) / 2, mz = (az + bz) / 2, l = Math.hypot(bx - ax, bz - az);
-      const floor = (x, z, h, half) => near && lifts.push(ox + x, oz + z, h, ox + jx, oz + jz, y, half);
-      floor(p.x, p.z, p.y ?? yAt(p.x, p.z), Math.hypot(ax - p.a[0], az - p.a[1]) / 2);
-      floor(mx, mz, (ay + by) / 2, l / 2);
-      if (high) for (const [x, z, h] of [[...p.a, p.y ?? yAt(...p.a)], [ax, az, ay]]) under.push(put(x, h - thick, z, 0, -1, 0, x - jx, z - jz, 5, concrete));
-      if (l < 0.3 || blocked(mx, mz, lift, p.e, -0.4) || blocked(mx, mz, lift, q.e, -0.4)) return;
-      const out = (mx - jx) * (bz - az) - (mz - jz) * (bx - ax) > 0 ? 1 : -1, nx = ((bz - az) / l) * out, nz = ((ax - bx) / l) * out;
-      const rail = ([x, z, h], along) => {
-        const up = Math.min(RAIL[0], (h - ground(x, z)) * 1.6 + 0.12), down = high ? h - thick : ground(x, z) - 0.4, wx = x + nx * 0.3, wz = z + nz * 0.3;
-        const v = put(wx, down, wz, nx, 0, nz, 0, along, h - down, concrete);
-        put(wx, h + up, wz, nx, 0, nz, h + up - down, along, h - down, concrete);
-        put(wx, h + up, wz, 0, 1, 0, 0, along, 0, concrete);
-        put(x, h + up, z, 0, 1, 0, 0.3, along, 0, concrete);
-        put(x, h + up, z, -nx, 0, -nz, up, along, 0, concrete);
-        put(x, h - 0.02, z, -nx, 0, -nz, 0, along, 0, concrete);
-        return v;
+  // What carries a raised junction: rails at its rim, the underside and a floor to stand on.
+  function bear(x, z, arms, edges, rims, y, lift, over, here) {
+    const high = lift > SOLID[0], thick = THICK[0], top = y([x, z]), known = new Map();
+    // The floor below a triangle is a strip from its outer edge to the middle. If the roads have different heights, it gets narrow on the way, in
+    // three steps: else it would reach over a road that leads down beside it.
+    const steps = arms.some((arm) => Math.abs((y(arm.a) + y(arm.b)) / 2 - top) > 0.1) ? 3 : 1;
+    for (const edge of near ? edges : []) {
+      if (!edge.arm && !rims.some((rim) => rim.edge === edge)) continue;
+      const { p, q } = edge, px = (p[0] + q[0]) / 2 - x, pz = (p[1] + q[1]) / 2 - z, rise = (y(p) + y(q)) / 2 - top, half = Math.hypot(q[0] - p[0], q[1] - p[1]) / 2;
+      const at = (t) => [ox + x + px * t, oz + z + pz * t, top + rise * t];
+      for (let k = steps; k > 0; k--) lifts.push(...at(k / steps), ...at((k - 1) / steps), (half * k) / steps);
+    }
+    if (high) {
+      const under = (c) => {
+        if (!known.has(c)) known.set(c, put(c[0], y(c) - thick, c[1], 0, -1, 0, c[0] - x, c[1] - z, 5, SURFACE.concrete << 8));
+        return known.get(c);
       };
-      const u = rail([ax, az, ay], 0), v = rail([bx, bz, by], l);
-      for (const k of [0, 2, 4]) {
-        if (out > 0) mesh.quad(u + k, u + k + 1, v + k + 1, v + k);
-        else mesh.quad(u + k + 1, u + k, v + k, v + k + 1);
-      }
-      if (walls) walls.push(ax, az, bx, bz, high ? Math.min(ay, by) - thick : Math.min(ground(ax, az), ground(bx, bz)) - 0.4, Math.max(ay, by) + RAIL[0]);
-    });
-    if (high) under.forEach((v, i) => mesh.tri(middle, v, under[(i + 1) % under.length]));
+      const middle = under([x, z]);
+      for (const { p, q } of edges) mesh.tri(middle, under(p), under(q));
+    }
+    for (const rim of rims) {
+      const { edge: { p, q }, from, to, out, start, stop } = rim, l = Math.hypot(q[0] - p[0], q[1] - p[1]), at = (t) => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+      if (!over(rim) || blocked(...at((from + to) / 2), lift, here, -0.4)) continue;
+      const rail = (t, [ax, az]) => {
+        const [px, pz] = at(t), h = y(p) + (y(q) - y(p)) * t, g = ground(px, pz), up = Math.max(0.02, Math.min(RAIL[0], (h - g) * 1.6 + 0.12)), down = high ? h - thick : g - 0.4;
+        return [parapet(px, pz, px + ax * deep, pz + az * deep, ...out, h, up, down, t * l), px, pz, down, h + up];
+      };
+      const [u, ax, az, da, ua] = rail(from, start), [v, bx, bz, db, ub] = rail(to, stop);
+      for (const k of faces) mesh.quad(u + k, u + k + 1, v + k + 1, v + k);
+      if (walls) walls.push(ax, az, bx, bz, Math.min(da, db), Math.max(ua, ub));
+    }
   }
 
   // ---------- flyovers and ramps ----------
@@ -414,9 +441,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const { x, z, h, s, n, left, right } = line;
     const kind = drive ? 0 : 1, thick = THICK[kind], wall = RAIL[kind], solid = SOLID[kind];
     const code = SURFACE.concrete << 8;
-    // The rail has an outside, a top and an inside. Without a top it is as thin as paper.
-    const own = near && e.steel; // drawn by the file of a station, only the walls are made here
-    const faces = own ? [] : near && !plain ? [0, 2, 4] : detail ? [0, 4] : [0], wide = faces.length > 2 ? 0.3 : 0;
+    const own = near && e.steel, wide = own ? 0 : deep; // drawn by the file of a station, only the walls are made here
     for (const [dir, side] of [[left, -1], [right, 1]]) {
       const place = (i) => {
         const g = ground(x[i], z[i]), y = g + h[i], nx = dir[i * 2], nz = dir[i * 2 + 1], reach = half + extra(line, i, side);
@@ -428,13 +453,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
       const edge = (p, open) => {
         const { i, y, nx, nz, ix, iz, down } = p, ex = ix + nx * wide, ez = iz + nz * wide;
         p.up = open || p.cars ? 0.02 : Math.min(wall, h[i] * 1.6 + 0.12);
-        const v = put(ex, down, ez, nx, 0, nz, 0, s[i], y - down, code);
-        put(ex, y + p.up, ez, nx, 0, nz, y + p.up - down, s[i], y - down, code);
-        put(ex, y + p.up, ez, 0, 1, 0, 0, s[i], 0, code);
-        put(ix, y + p.up, iz, 0, 1, 0, 0.3, s[i], 0, code);
-        put(ix, y + p.up, iz, -nx, 0, -nz, p.up, s[i], 0, code);
-        put(ix, y - 0.02, iz, -nx, 0, -nz, 0, s[i], 0, code);
-        return v;
+        return parapet(ix, iz, ex, ez, nx, nz, y, p.up, down, s[i]);
       };
       let last = -1, prev = null, was = false;
       for (let i = 0; i < n; i++) {
@@ -450,7 +469,7 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
         }
         const v = edge(p, open);
         if (last >= 0) {
-          for (const q of faces) {
+          for (const q of own ? [] : faces) {
             if (side > 0) mesh.quad(last + q + 1, last + q, v + q, v + q + 1);
             else mesh.quad(last + q, last + q + 1, v + q + 1, v + q);
           }
@@ -699,22 +718,33 @@ export function bendsOf(ax, az, bx, bz, from, to, out) {
   return out;
 }
 
-// Of some places [x, z, …], those on the outline around them all, in the order in which a junction has its corners.
-function around(places) {
-  const sorted = [...places].sort((p, q) => p[0] - q[0] || p[1] - q[1]), out = [];
-  for (const half of [sorted, [...sorted].reverse()]) {
-    const from = out.length;
-    for (const p of half) {
-      while (out.length > from + 1) {
-        const [a, b] = out.slice(-2);
-        if ((b[0] - a[0]) * (p[1] - a[1]) - (b[1] - a[1]) * (p[0] - a[0]) > 0) break;
-        out.pop();
-      }
-      out.push(p);
+// Cuts a shape without dents, given by its corners [x, z], where the ground changes its slope, if one could see that. Gives its parts, with
+// the same corners.
+function creased(shape, ground) {
+  let parts = [shape];
+  for (let way = 0; way < 3; way++) {
+    const at = ([x, z]) => (way ? (way > 1 ? x + z : z) : x) / GRID;
+    let from = Infinity, to = -Infinity;
+    for (const c of shape) {
+      from = Math.min(from, at(c));
+      to = Math.max(to, at(c));
     }
-    out.pop(); // the other half begins with it
+    for (let g = Math.floor(from + 1e-4) + 1; g < to - 1e-4; g++) parts = parts.flatMap((part) => {
+      const low = [], high = [];
+      let off = 0; // metres between the ground and a straight way from corner to corner
+      part.forEach((p, i) => {
+        const q = part[(i + 1) % part.length], a = at(p) - g, b = at(q) - g, t = a / (a - b), c = [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t];
+        if (a <= 0) low.push(p);
+        if (a >= 0) high.push(p);
+        if (a * b >= 0) return;
+        low.push(c);
+        high.push(c);
+        off = Math.max(off, Math.abs(ground(...p) * (1 - t) + ground(...q) * t - ground(...c)));
+      });
+      return off > 0.01 ? [low, high].filter((side) => side.length > 2) : [part];
+    });
   }
-  return out;
+  return parts;
 }
 
 // Is another piece one of those that go on from an end of a line, and is a place close to that end on this side of the slant between them?
@@ -751,14 +781,7 @@ function trace(e, ground, ends, taken) {
     ph.push(h);
     crease.push(only); // is it no point of the map?
   };
-  let total = 0;
-  for (let i = 1; i < e.n; i++) total += Math.hypot(e.pts[i * 2] - e.pts[i * 2 - 2], e.pts[i * 2 + 1] - e.pts[i * 2 - 1]);
-  let ta = e.ta, tb = e.tb;
-  if (ta + tb > 0 && ta + tb > total - LEAST) {
-    const k = Math.max(0, total - LEAST) / (ta + tb);
-    ta *= k;
-    tb *= k;
-  }
+  const { total, ta, tb } = lengths(e);
   const joints = ends.map((joint) => (joint?.sharp ? null : joint)), stub = total < STUB;
   const back = joints[0]?.way.map((v) => -v), on = joints[1]?.way; // how the street comes to the start of this piece, and goes on from its end
   const wider = joints.map((joint) => (joint ? Math.max(0, (joint.mates[0].width - e.width) / 2) : 0));
