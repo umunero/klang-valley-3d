@@ -86,10 +86,11 @@ no posts of the usual roof over the stairs at three stations (74), an old Proton
 no flicker at the stations (79), the bridges and tunnels to the malls for the guide (80), an old Perodua Myvi (81), and buildings as high as satellites saw them (83). Since 28 December [fifteen issues](#fifteen-issues-27-december-2026) at once (86), notices about real trains and the official time between trains (84),
 the lesson and the map without internet (85), heights and free exits around the stations (87), saved trips (88), a new README and tags for search (90, 94), notifications (93, switched
 on with 107), [roads with jams and accidents](#13-traffic-on-the-map) on the map (98, 105), no loose footbridges at the stations any more (97, 100, 102, 104), on phones a calm screen and [the camera with an arrow](#14-the-camera-with-an-arrow) (99), [posts to share the link](share-post.md) (106), and more cars with better paint and moving parts, which stay switched off (89, 91, 101, 103),
-both versions of [the heights](#the-new-heights-28-december-2026) joined to one, with the goal for the looks (108), a shorter start, a lighter street before Lot 10 and Exit A of Jalan Meru open again (109), and doors from the footbridges into the ticket halls (111).
+both versions of [the heights](#the-new-heights-28-december-2026) joined to one, with the goal for the looks (108), a shorter start, a lighter street before Lot 10 and Exit A of Jalan Meru open again (109), doors from the footbridges into the ticket halls (111),
+the guide takes these doors where that is shorter (112), and two more cars, a Rusa and an Arena, switched off like the others (110).
 
 **Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
-**Open pull requests that the leader has not looked at yet:** 110 (two more cars). 92 and 95 are closed, their cars came into `main` with 103.
+**Open pull request that the leader has not looked at yet:** 113 (on phones the cursor stays in the field that a finger has tapped).
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.
@@ -705,6 +706,8 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 2. **Compare: done** with four streets of shops at Pasar Seni, Masjid Jamek and Bukit Bintang, at eye level. What is missing most, in this order: the surface of walls and roads, windows with a
    frame and a sill also from further away, fronts that differ from house to house, things in front of them, the light in the shade, folds in the clothes.
 3. **One street with shops in front of a station,** in the way of the Singapore example: real shapes in code, no photos. No rule has to change for it. With pictures before and after for the owner.
+   **Chosen on 28 December: [Jalan Panggong](places/jalanpanggong.md),** the ten houses that one sees when one leaves the MRT station Pasar Seni at Entrance A. Measured from photos and drawn. **The drawing,
+   plan 1, waits for the yes of the owner. Nothing is built in 3D before that.** Then: a kit of shapes that the other streets can use as well.
 4. **The owner decides: may photos of surfaces with a free licence come in, as in the Manhattan example?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming
    anybody. For walls and roads they make the biggest difference. Without them the owner can take photos of walls, or the surfaces are painted in Blender.
 5. **After their yes to the street:** the streets at the other stations, then all buildings. The avatar gets folds, hands and hair in the same way.
