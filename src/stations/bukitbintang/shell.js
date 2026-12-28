@@ -164,8 +164,10 @@ export const shell = {
           b.use(CREAM, KIND.paint, { night: 0.45 }).tube(plain ? foot : knee, to, 0.11, 0.11, sides, false);
         }
         if (!plain) b.use(CAGE, KIND.paint, { night: 0.4 }).box(u - CAGE_HALF, u + CAGE_HALF, FLOOR, FLOOR + 0.4, v - CAGE_HALF, v + CAGE_HALF, 'xXYzZ');
-        const h = CAGE_HALF;
-        for (const [a, c, d, f] of [[-h, -h, h, -h], [h, -h, h, h], [h, h, -h, h], [-h, h, -h, -h]]) wall(u + a, v + c, u + d, v + f, FLOOR - 0.2, FLOOR + 3);
+        // One walks round the cage and round the posts, which lean out over it at the height of somebody's chest. All in one rectangle: in a corner between
+        // them, or at a slanting side, the arrow of the guide would lead people into a dead end.
+        const high = 1.4 / (roofAt(u, top) - 0.3 - FLOOR), wide = 1.6 * high + 0.13, near = -out * CAGE_HALF, far = out * (LEAN * high + 0.13);
+        for (const [a, c, d, f] of [[-wide, near, wide, near], [wide, near, wide, far], [wide, far, -wide, far], [-wide, far, -wide, near]]) wall(u + a, v + c, u + d, v + f, FLOOR - 0.2, FLOOR + 3);
       }
     }
     // Lamps under the roof, above the platforms.
@@ -176,7 +178,7 @@ export const shell = {
   // A flat spine 7 m wide below the hall, and on both sides a rib every 4.38 m that rises to the outer edge.
   *deck({ b, L, plain }) {
     const y = L.hall.y, [D0, D1] = DECK, [V0, V1] = deckSides(L), U = L.hall.u, ribs = 15;
-    b.use(BROWN, KIND.concrete, { night: 0.3 }).box(D0, D1, y - 0.25, y - 0.02, V0, V1, 'xXyzZ');
+    b.use(BROWN, KIND.concrete, { night: 0.3 }).box(D0, D1, y - 0.25, y - 0.02, V0 + 0.3, V1 - 0.3, 'xXy'); // between its two rims, see below: in one place they flicker
     b.box(D0, D1, y - 1.1, y - 0.25, MID - 3.5, MID + 3.5, 'xXyzZ');
     // Beyond the platform the floor of the deck has a top, so that one does not look through it.
     b.use(0xa7a39a, KIND.concrete, { night: 0.3 });

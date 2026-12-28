@@ -9,19 +9,24 @@ const span = (a, b) => a + (b - a) * rnd();
 // Parts of the picture in leaves.js: u0, v0, u1, v1.
 const CELL = { fine: [0, 0, 0.5, 0.5], broad: [0.5, 0, 1, 0.5], frond: [0, 0.5, 0.5, 1], grass: [0.5, 0.5, 1, 0.75], bark: [0.5, 0.75, 0.75, 1], stem: [0.75, 0.75, 1, 1] };
 
-// levels: the picture of leaves in all sizes, see leaves.js.
-export function leafTexture(levels) {
-  const [{ data, width, height }] = levels;
-  const t = new THREE.DataTexture(data, width, height, THREE.RGBAFormat);
-  t.mipmaps = levels;
+// For the picture of leaves. Empty at first: the materials can be made with it while a helper paints the leaves.
+export function leafTexture() {
+  const t = new THREE.DataTexture(null, 1, 1, THREE.RGBAFormat);
   t.colorSpace = THREE.SRGBColorSpace;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.magFilter = THREE.LinearFilter;
   t.anisotropy = 4;
   t.flipY = false;
   t.generateMipmaps = false;
-  t.needsUpdate = true;
   return t;
+}
+
+// levels: the picture of leaves in all sizes, see leaves.js.
+export function fillLeaves(texture, levels) {
+  const [{ data, width, height }] = levels;
+  texture.image = { data, width, height };
+  texture.mipmaps = levels;
+  texture.needsUpdate = true;
 }
 
 const add = (a, b, k = 1) => [a[0] + b[0] * k, a[1] + b[1] * k, a[2] + b[2] * k];
@@ -176,11 +181,16 @@ export function tuft() {
   return s.geometry();
 }
 
-// Takes a picture of every tree from the side, for trees far away.
-export function treePictures(renderer, shapes, map) {
-  const N = 256;
-  const target = new THREE.WebGLRenderTarget(N * TREES.length, N, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.SRGBColorSpace });
+// Pictures of every tree from the side, for trees far away. Empty until paintTrees().
+const SIZE = 256;
+export function treePictures() {
+  const target = new THREE.WebGLRenderTarget(SIZE * TREES.length, SIZE, { samples: 4, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, colorSpace: THREE.SRGBColorSpace });
   target.texture.anisotropy = 4;
+  return target;
+}
+
+// map: the picture of leaves.
+export async function paintTrees(renderer, target, shapes, map) {
   const material = new THREE.ShaderMaterial({
     uniforms: { map: { value: map } }, side: THREE.DoubleSide,
     vertexShader: 'attribute vec3 aLeaf; varying vec2 vUv; varying float vL; void main() { vUv = uv; vL = aLeaf.y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
@@ -189,10 +199,14 @@ export function treePictures(renderer, shapes, map) {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, blending: THREE.NoBlending, vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }', fragmentShader: 'void main() { gl_FragColor = vec4(0.022, 0.036, 0.010, 0.0); }' }));
   back.frustumCulled = false;
   back.renderOrder = -1;
-  const scene = new THREE.Scene();
+  const scene = new THREE.Scene(), view = new THREE.OrthographicCamera();
+  scene.add(back, new THREE.Mesh(shapes[0], material));
+  renderer.setRenderTarget(target);
+  const made = renderer.compileAsync(scene, view); // in the background, so that the page goes on
+  renderer.setRenderTarget(null);
+  await made;
   const shadow = renderer.shadowMap.autoUpdate;
   renderer.shadowMap.autoUpdate = false;
-  renderer.setRenderTarget(target);
   TREES.forEach((t, i) => {
     const mesh = new THREE.Mesh(shapes[i], material);
     mesh.frustumCulled = false;
@@ -200,17 +214,17 @@ export function treePictures(renderer, shapes, map) {
     scene.add(back, mesh);
     const cam = new THREE.OrthographicCamera(-t.w / 2, t.w / 2, t.h - 0.1, -0.1, 0.1, 60);
     cam.position.set(0, 0, 30);
+    const { instanceCount } = shapes[i]; // some of them may stand somewhere already
     shapes[i].instanceCount = 1;
-    target.viewport.set(i * N, 0, N, N);
-    target.scissor.set(i * N, 0, N, N);
+    target.viewport.set(i * SIZE, 0, SIZE, SIZE);
+    target.scissor.set(i * SIZE, 0, SIZE, SIZE);
     target.scissorTest = true;
     renderer.setRenderTarget(target);
     renderer.render(scene, cam);
-    shapes[i].instanceCount = 0;
+    shapes[i].instanceCount = instanceCount;
   });
   target.scissorTest = false;
   renderer.setRenderTarget(null);
   renderer.shadowMap.autoUpdate = shadow;
   material.dispose();
-  return target.texture;
 }

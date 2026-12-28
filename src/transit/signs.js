@@ -2,10 +2,10 @@
 
 import * as THREE from 'three';
 import { clamp, time } from '../core/math.js';
-import { surround } from '../world/built.js';
 import { brushFor } from '../world/canvas.js';
 import { tune } from '../world/shade.js';
 import { fixed } from '../world/shortway.js';
+import { squared, watch } from '../world/squares.js';
 import { ROW, platformNo } from './passage.js';
 
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
@@ -443,7 +443,7 @@ export class Signs {
     g.setAttribute('uv', new THREE.Float32BufferAttribute(this.uv, 2));
     g.setAttribute('aGone', gone);
     g.setIndex(this.idx);
-    const mesh = new THREE.Mesh(surround(g), material);
+    const mesh = watch(new THREE.Mesh(squared(g), material));
     if (this.boards.length) mesh.userData.hanging = new Hanging(this.boards, gone);
     return mesh;
   }

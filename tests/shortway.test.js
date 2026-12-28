@@ -12,11 +12,12 @@ import { chip } from './chip.js';
 globalThis.document ??= { createElement: () => createCanvas(1, 1) };
 const { signMaterial } = await import('../src/transit/signs.js');
 const { Build, KIND } = await import('../src/world/build.js');
-const { geometryOf } = await import('../src/world/built.js');
+const { geometryOf, meshing } = await import('../src/world/built.js');
 const { glassMaterial, groundMaterial, richMaterial } = await import('../src/world/materials.js');
 const { Pass } = await import('../src/world/picture.js');
 const { shared } = await import('../src/world/shade.js');
 const { fixed, shortWay } = await import('../src/world/shortway.js');
+const { watch } = await import('../src/world/squares.js');
 
 // The same numbers every time.
 function dice(seed) {
@@ -47,6 +48,28 @@ function before(renderer, scene, camera, shape, material) {
   material.uniformsNeedUpdate = true;
 }
 
+// Nine hundred boxes on a wide place, sorted into squares: only those that can be seen are drawn, in several parts (squares.js).
+function wide() {
+  const b = new Build();
+  for (let i = 0; i < 900; i++) b.use(0x887766 + i).box((i % 30) * 6 - 90, (i % 30) * 6 - 88, 0, 3, Math.floor(i / 30) * 6 - 90, Math.floor(i / 30) * 6 - 88);
+  const steps = meshing(b, new THREE.MeshBasicMaterial());
+  let at;
+  do at = steps.next(); while (!at.done);
+  return at.value.geometry;
+}
+const seeing = watch(new THREE.Mesh()), HOOKS = ['onBeforeRender', 'onAfterRender', 'onBeforeShadow', 'onAfterShadow'];
+// Looks at such shapes, whichever thing has them just now. Lines are never drawn in parts, and the game does not draw them.
+function looksAt(thing) {
+  for (const name of HOOKS) {
+    thing[name] = function (...args) {
+      const shape = args.find((a) => a?.isBufferGeometry), lines = this.material.wireframe;
+      if (shape.squares && lines) shape.setDrawRange(0, Infinity);
+      if (shape.squares && !lines) seeing[name].apply(this, args);
+      if (name === 'onBeforeRender') before.apply(this, args);
+    };
+  }
+}
+
 // Two renderers for one scene: the first is three.js as it comes, the second knows the quick way.
 function city({ shadows = false, reversed = false } = {}) {
   const chips = [chip(), chip()], both = chips.map((c) => new THREE.WebGLRenderer({ canvas: c.canvas, context: c.gl, antialias: false, depth: false, reversedDepthBuffer: reversed })), [, quick] = both;
@@ -68,14 +91,14 @@ function city({ shadows = false, reversed = false } = {}) {
   for (const name in one.attributes) many.setAttribute(name, one.attributes[name]);
   many.setAttribute('aAt', new THREE.InstancedBufferAttribute(new Float32Array(40), 4));
   many.instanceCount = 6;
-  shapes.push(many);
+  shapes.push(wide(), many);
   const materials = [richMaterial('one'), richMaterial('two', { color: 'diffuseColor.r *= 0.5;' }), richMaterial('many', { vertexTop: 'attribute vec4 aAt;', vertex: 'transformed += aAt.xyz;' }), glassMaterial(),
     ...maps.map((map) => groundMaterial(map)), ...maps.map((map) => signMaterial(map)), signMaterial(maps[0], 0.5), new THREE.MeshLambertMaterial({ color: 0x336699, side: THREE.DoubleSide }),
     new THREE.MeshBasicMaterial({ map: maps[1] }), each()];
   const passes = [new Pass('uniform sampler2D tFrom; uniform vec2 uStep; void main() { gl_FragColor = texture2D(tFrom, vUv + uStep); }', { tFrom: { value: null }, uStep: { value: new THREE.Vector2() } }),
     new Pass('uniform sampler2D tFrom; uniform float uSeed; void main() { gl_FragColor = texture2D(tFrom, vUv) * uSeed; }', { tFrom: { value: null }, uSeed: { value: 1 } })];
-  const wide = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType }), small = new THREE.WebGLRenderTarget(16, 16, { depthBuffer: false });
-  const c = { chips, both, asked, scene, sun, one, camera: new THREE.PerspectiveCamera(60, 4 / 3, 0.1, 1000), maps, shapes, materials, passes, wide, small };
+  const large = new THREE.WebGLRenderTarget(64, 64, { type: THREE.HalfFloatType }), small = new THREE.WebGLRenderTarget(16, 16, { depthBuffer: false });
+  const c = { chips, both, asked, scene, sun, one, camera: new THREE.PerspectiveCamera(60, 4 / 3, 0.1, 1000), maps, shapes, materials, passes, small };
 
   const show = (r, what = scene) => {
     // Both begin with the same: without what the other one has left in the things (shadows get that) and in the camera.
@@ -85,13 +108,13 @@ function city({ shadows = false, reversed = false } = {}) {
     r.render(what, c.camera);
   };
   // The city into a picture of its own, or to the screen.
-  c.only = (what, into = wide) => both.forEach((r) => { r.setRenderTarget(into); show(r, what); });
+  c.only = (what, into = large) => both.forEach((r) => { r.setRenderTarget(into); show(r, what); });
   // One picture, as the game makes it: the city, then the steps up to the screen.
   c.draw = () => {
     for (const r of both) {
-      r.setRenderTarget(wide);
+      r.setRenderTarget(large);
       show(r);
-      passes[0].uniforms.tFrom.value = wide.texture;
+      passes[0].uniforms.tFrom.value = large.texture;
       passes[0].draw(r, small);
       passes[1].uniforms.tFrom.value = small.texture;
       passes[1].draw(r, null);
@@ -103,7 +126,7 @@ function city({ shadows = false, reversed = false } = {}) {
     m.frustumCulled = false;
     m.renderOrder = order;
     m.receiveShadow = true;
-    m.onBeforeRender = before;
+    looksAt(m);
     scene.add(m);
     return m;
   };
@@ -113,6 +136,8 @@ function city({ shadows = false, reversed = false } = {}) {
 // Both chips have drawn the same. three.js also asks for no triangles at all, the quick way leaves that out.
 function same({ chips, both }, when) {
   const [plain, quick] = chips.map(({ drawn }) => drawn.splice(0).filter(({ args }) => args?.[1] !== 0));
+  // three.js has one material for all shadows. The picture in it is left over from some thing before, and a shadow makes no use of it.
+  for (const { values } of [...plain, ...quick]) if (values && 'opacity' in values && !('diffuse' in values)) delete values.map;
   assert.deepEqual(chips[1].faults, [], when);
   assert.deepEqual(chips[1].gone, chips[0].gone, `${when}: what is deleted`);
   assert.equal(quick.length, plain.length, `${when}: number of drawings`);
@@ -202,6 +227,31 @@ test('whatever changes between two pictures, the quick way sets up the same as t
         same(c, `shadows ${shadows}, seed ${seed}, picture ${n}, after: ${done.slice(-3).join(' | ')}`);
       }
     }
+  }
+});
+
+test('of a big shape only the parts are drawn that can be seen, in the picture and in the shadow, and for each part the same is set up', () => {
+  for (const options of [{}, { reversed: true }, { shadows: true }, { shadows: true, reversed: true }]) {
+    const c = city(options), big = c.shapes.at(-2), all = big.index.count, name = JSON.stringify(options), chosen = new Set();
+    for (const [i, k] of [0, 1, 0, 5].entries()) Object.assign(c.put(i === 2 ? c.shapes[0] : big, c.materials[k], i), { castShadow: true });
+    c.sun.position.set(30, 40, 10);
+    for (let n = 0; n < 12; n++) {
+      c.camera.rotation.y = n * 0.55;
+      c.only();
+      // Drawings that follow each other with the same list and the same program are parts of one shape, or two shapes that lie beside each other.
+      const drawn = c.chips[0].drawn.filter(({ what, args }) => what === 'shape' && args[1] > 0 && args[1] !== c.shapes[0].index.count), parts = drawn.filter((d, i) => i && d.index === drawn[i - 1].index && d.args[3] > drawn[i - 1].args[3] && JSON.stringify(d.values) === JSON.stringify(drawn[i - 1].values));
+      for (const d of parts) {
+        const { args: [, count, , from], ...set } = d, { args: [, last, , start], ...was } = drawn[drawn.indexOf(d) - 1];
+        assert.ok(from > start + last * 2, `${name}: a part follows the one before with something between them`);
+        assert.deepEqual(set, was, `${name}: everything is still set up`);
+      }
+      for (const { args } of drawn) chosen.add(args.join(' '));
+      assert.ok(drawn.length >= 3 && drawn.every(({ args }) => args[1] < all), `${name}: picture ${n}`);
+      if (n === 11) assert.ok(chosen.size > 8, `${name}: whoever looks round sees other parts`);
+      c.several = (c.several ?? 0) + parts.length;
+      same(c, `${name} picture ${n}`);
+    }
+    assert.ok(c.several >= 6, `${name}: only ${c.several} times there was more than one part`);
   }
 });
 

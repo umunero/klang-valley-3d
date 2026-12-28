@@ -155,7 +155,7 @@ function portal(t, { x1, w }) {
   roof(t, x0, x1, w, h, { lamps: 12 });
   // The front wall on both sides of the portal: dark panels. The portal is 6.2 m wide.
   for (const k of [-1, 1]) {
-    column(t, x0 + 0.5, k * (door + 0.6), 0.5, 0.6, h - 1.2);
+    column(t, x0 + 0.5, k * (door + 0.6), 0.5, 0.6, h - 1.3); // up to the beam: in one place they flicker
     b.use(CHARCOAL, KIND.panel, { night: 0.5, lit: 0.04 }).box(x0, x0 + 1, 0.5, h, k * (door + 1.2), k * w, k > 0 ? 'xXyYzZ' : 'xXyYzZ');
     t.wall(x0, k * (door + 1.2), x0, k * w, -0.5, h);
     glass(t, x0 + 1.5, 5.2, k * (w - 0.3), 0.5, h - 0.1);

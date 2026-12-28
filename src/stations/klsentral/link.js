@@ -503,7 +503,7 @@ function machines(t, leg) {
     b.use(0x5aa0e6, KIND.screen, { glow: 0.5 });
     onWall(b, leg, 1, 0.456, quad(u + 0.12, u + 0.63, y + 1.1, y + 1.5));
   }
-  b.use(0xa6cc2b, KIND.paint, { lit: LIT }).box(29, 30.2, y, y + 1.85, half - 0.6, half, 'xXYz');
+  b.use(0xa6cc2b, KIND.paint, { lit: LIT }).box(29, 30.2, y, y + 1.55, half - 0.6, half, 'xXz'); // up to its green head: in one place they flicker
   b.use(0x2f8a3c, KIND.paint, { lit: LIT }).box(29, 30.2, y + 1.55, y + 1.9, half - 0.62, half, 'xXYz');
   b.use(BLACK, KIND.paint, { lit: LIT });
   onWall(b, leg, 1, 0.612, quad(29.3, 29.9, y + 0.9, y + 1.2));

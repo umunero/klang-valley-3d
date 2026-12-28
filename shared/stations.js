@@ -406,6 +406,9 @@ export const SITES = [
   // KLIA T1 (KT5): the map has a canopy here (style 7, 113 corners, 4.2 to 4.9 m above its own ground). Where it lies by the stairs of
   // exit A the street is higher, so it ends up as a big white slab at waist height.
   { id: 'klia-t1', mapOnly: true, codes: ['KT5'], hide: [[-846.1, 44560.8, 5]] },
+  // Jalan Meru (SA19): the bridge to exit A leads over a row of shophouses. The satellites of 2023 saw 16 m at this one, so the bridge ended in its wall and nobody
+  // could leave there (28 December 2026). How high it really is nobody has seen: it has the 8.2 m that it had before, like most of its row.
+  { id: 'jalanmeru', mapOnly: true, codes: ['SA19'], tall: [[-28883.8, 10919.1, 2, 8.2]] },
 ];
 
 const byCode = new Map(SITES.flatMap((s) => s.codes.map((c) => [c, s])));
