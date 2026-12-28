@@ -51,7 +51,7 @@ class Own {
   }
 
   get material() {
-    return (this.day ??= signMaterial(this.sheets[0].map(this.plain)));
+    return (this.day ??= signMaterial(this.sheets[0].map(this.plain), 0, this.file.cut));
   }
 
   get houses() {

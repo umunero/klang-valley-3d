@@ -11,15 +11,16 @@ import { ROW, platformNo } from './passage.js';
 const FONT = '"Segoe UI", "Helvetica Neue", Arial, sans-serif';
 const BOARD = '#15181d';
 
-// glow: how much they shine by day too, as boards below ground do. aGone: how much of a board is left out, see Hanging.
-export function signMaterial(map, glow = 0) {
+// glow: how much they shine by day too, as boards below ground do. aGone: how much of a board is left out, see Hanging. cut: dots of the picture that are
+// clearer than this are left out: letters on a wall without a board behind them.
+export function signMaterial(map, glow = 0, cut = 0) {
   const material = tune(new THREE.MeshLambertMaterial({ map }), 'sign', {
-    uniforms: { uShine: { value: glow } }, top: 'uniform float uShine; varying float vGone;',
+    uniforms: { uShine: { value: glow }, uCut: { value: cut } }, top: 'uniform float uShine, uCut; varying float vGone;',
     vertexTop: 'attribute float aGone; varying float vGone;', vertex: 'vGone = aGone;',
-    color: 'if (vGone > 0.0 && vGone > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;',
+    color: 'if (diffuseColor.a < uCut || vGone > 0.0 && vGone > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard;',
     light: 'totalEmissiveRadiance += diffuseColor.rgb * max(uShine, 0.22 + 0.62 * uNight);',
   });
-  material.kin = `sign ${glow}`; // they differ only in their picture, see shortway.js
+  material.kin = `sign ${glow} ${cut}`; // they differ only in their picture, see shortway.js
   return material;
 }
 
