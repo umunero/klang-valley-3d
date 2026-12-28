@@ -24,7 +24,7 @@ import { doorsOf } from './network.js';
 import { passages } from './passage.js';
 import { ROOF, Rooms, roofFrom, roomsOf, stairRoofFrom, waysOut } from './rooms.js';
 import { Display, PART, Signs, passageSigns, posterMap, signMaterial, stationSigns } from './signs.js';
-import { HALF, LANE as WAY, MACHINES, RAIL, SHOP, THICK, doorOf, endsOf, gatesOf, passes, planOf, shopAt, ticketsOf, turnsBetween } from './turns.js';
+import { HALF, LANE as WAY, MACHINES, RAIL, SHOP, THICK, bridgeDoors, doorOf, endsOf, gatesOf, passes, planOf, shopAt, ticketsOf, turnsBetween } from './turns.js';
 
 const LOW = 2.15; // people cannot walk under anything lower
 const ENTRY = { w: 4.4, l: 9 }; // street entrance of an underground station
@@ -1665,9 +1665,9 @@ function* hallInside(t) {
     }
   });
   // Outer walls: a low solid part, glass above, and doorways to the walkways.
-  const all = [...s.exits, ...(s.own?.file.doors ?? [])], ways = all.filter((e) => !e.shape?.gallery); // to the street, and to bridges of its own
+  const all = [...s.exits, ...bridgeDoors(s)], ways = all.filter((e) => !e.shape?.gallery); // to the street, and to bridges of its own
   const { doors: more = [], ends: through = [] } = s.passage?.openings(s.st) ?? {}; // on the way on foot to another station
-  const doorsAt = (side) => [...ways.filter((e) => e.side === side).map((e) => [e.u - EXIT / 2, e.u + EXIT / 2]), ...more.filter((d) => d[0] === side).map((d) => d.slice(1))];
+  const doorsAt = (side) => [...ways.filter((e) => e.side === side).map(({ u, wide = EXIT }) => [u - wide / 2, u + wide / 2]), ...more.filter((d) => d[0] === side).map((d) => d.slice(1))];
   for (const side of [-1, 1]) {
     yield;
     const z = side < 0 ? L.v0 + 0.06 : L.v1 - 0.06;
@@ -1765,7 +1765,7 @@ function* hallInside(t) {
   // Ticket gates in front of every exit, with its sign.
   const name = (list, at, axis) => list.forEach((e, n) => {
     const own = s.own?.file.boards?.[e.board], most = (EXIT - 0.1 * (list.length - 1)) / list.length, [w, h] = own ? [2.9, 0.5] : [1.6, 0.64], small = Math.min(1, most / w);
-    const [x, z] = at((n - (list.length - 1) / 2) * (most + 0.1), 0.6), part = own ? s.own.part(e.board) : PART[`exit${Math.min(3, all.indexOf(e))}`];
+    const [x, z] = at((n - (list.length - 1) / 2) * (most + 0.1), 0.6), part = own ? s.own.part(e.board) : PART[e.bridge ? 'exit3' : `exit${Math.min(3, all.indexOf(e))}`];
     hanging(t, part, [x, y + (own ? 2.42 : 2.35), z], w * small, h * small, axis, own ? t.boards : t.signs, up);
   });
   for (const { exits, at, axis } of gatesOf(s)) {
@@ -1776,6 +1776,12 @@ function* hallInside(t) {
     for (const k of [-1, 1]) t.wall(...at(k * RAIL, 0), ...at(k * RAIL, GATES + HALF), y - 0.2, y + 1.08);
     for (const a of MACHINES) for (const k of [-THICK, THICK]) t.wall(...at(a + k, GATES - HALF), ...at(a + k, GATES + HALF), y, y + 1);
     name(exits, at, axis);
+  }
+  // A footbridge of the map meets the wall nearly, but not quite, at a right angle: a little floor and wall outside, so that nobody falls between them.
+  for (const { u, side, wide } of s.st.doors ?? []) {
+    const w = wide / 2, z = side < 0 ? L.v0 : L.v1, out = z + side * 0.45;
+    t.floor([[u - w, y, z], [u - w, y, out], [u + w, y, out], [u + w, y, z]]);
+    for (const k of [-1, 1]) t.wall(u + k * w, z - side * 0.06, u + k * w, out, y - 0.4, y + 1.05);
   }
   // The ticket machines stand before the gates. People walk around the whole place, whatever is drawn there. The camera looks over it
   // when they turn to the stairs behind the gates, so nothing but a board that hangs freely may be higher.
@@ -1860,7 +1866,9 @@ function walkwayInside(t, e, frame) {
   t.floor([[e.u - w - 0.35, y + ROOF, z0], [e.u - w - 0.35, y + ROOF, end], [e.u + w + 0.35, y + ROOF, end], [e.u + w + 0.35, y + ROOF, z0]]);
   const turnAt = shape.corner[1] - out * w;
   for (const k of [-1, 1]) railing(t, [e.u + k * w, y, z0], [e.u + k * w, y, dir === k ? turnAt : z1], { high: 1.15, night: 0.7 });
-  if (dir) railing(t, [e.u - w, y, z1], [e.u + w, y, z1], { high: 1.15, night: 0.7 });
+  // open: from where to where along the platforms a footbridge meets this end
+  const gap = e.open ?? [e.u + w, e.u + w];
+  if (dir) for (const [a, c] of [[e.u - w, gap[0]], [gap[1], e.u + w]]) if (c - a > 0.05) railing(t, [a, y, z1], [c, y, z1], { high: 1.15, night: 0.7 });
   b.use(C.lamp, 0, { glow: 0.85 });
   for (const z of range(Math.min(z0, z1) + 1.2, Math.max(z0, z1) - 1.2, 4)) b.box(e.u - 0.6, e.u + 0.6, y + 2.68, y + 2.74, z - 0.08, z + 0.08, 'yxXzZ');
   const run = shape.run;

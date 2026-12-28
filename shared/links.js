@@ -45,15 +45,16 @@ const HOLES = [[6614.6, 14482.9, 6626.4, 14509.7]];
 // Longer footbridges that were cut there, 28 December 2026. In reality they lead into the ticket hall. In the game people come and go by the stairs of the station,
 // so what crosses a street comes down beside those, what stops just in front of the hall reaches its wall, and a stump that leads nowhere is gone.
 // at: the loose end. off: so many points of the way go, all of them without a number. steps: from what is left (`from`, if that is not `at`) down to the street, there. to: on to
-// that place, [x, z, metres over the ground], without a third number as high as before. With both the steps begin there.
+// that place, [x, z, metres over the ground], without a third number as high as before. With both the steps begin there. via: corners on the way to `to`.
+// What reaches the wall of a hall has a door there, see DOORWAYS: its last metres are level and straight, or there is a gap beside the door.
 const ENDS = [
   // Bangsar: the bridge along the east side, cut in two by the stairs of exit A, and the stump over the street in the west
   { at: [-3610.9, 3381.6], off: 2, from: [-3621.3, 3395.2], steps: [-3614.2, 3385.9] }, { at: [-3606.3, 3375.6], off: 2, from: [-3597, 3363.5], steps: [-3604.1, 3372.8] }, { at: [-3647.2, 3378.6] },
   // Titiwangsa, LRT: three stumps, the bridge beside exit E, the bridge to the hall
   { at: [-1818.6, -1725.4] }, { at: [-1802.6, -1727.7] }, { at: [-1801.2, -1722] },
-  { at: [-1799.1, -1708.6], off: 0, steps: [-1797.5, -1699.2] }, { at: [-1805.5, -1734.7], off: 0, to: [-1807.6, -1734.5, 6.4] },
+  { at: [-1799.1, -1708.6], off: 0, steps: [-1797.5, -1699.2] }, { at: [-1805.5, -1734.7], off: 1, via: [[-1805.6, -1736, 6.4]], to: [-1807.8, -1735.8, 6.4] },
   // Titiwangsa, KL Monorail: a bridge to each side of the hall, and the landing that reached beyond its end
-  { at: [-1733.9, -1688.2], off: 0, to: [-1734.6, -1689.9, 6.2] }, { at: [-1727.4, -1706.5], off: 0, to: [-1726.3, -1703.5, 6.2] }, { at: [-1709.5, -1713.7], off: 1 },
+  { at: [-1733.9, -1688.2], off: 1, via: [[-1733, -1688.2, 6.17]], to: [-1733.8, -1690.2, 6.17] }, { at: [-1727.4, -1706.5], off: 0, to: [-1726.3, -1703.5, 6.2] }, { at: [-1709.5, -1713.7], off: 1 },
   // Sultan Ismail: beside exit B
   { at: [-1925.2, -378.4], off: 0, steps: [-1926, -368.7] },
   // Ara Damansara: stairs up to 16 m with nothing there, the piece behind them, steps below the platforms, and the bridge beside exit A
@@ -63,14 +64,14 @@ const ENDS = [
   { at: [-4050.8, -5274], off: 8, to: [-4063.1, -5283.8] },
   // All other stations but the approved ones, which stand at the end. A bridge as high as the platforms reaches their edge.
   // Sentul Timur
-  { at: [-1808.7, -3075.7], off: 1 }, { at: [-1799.1, -3080.2], off: 0, to: [-1800.9, -3079.9, 5.9] },
+  { at: [-1808.7, -3075.7], off: 1 }, { at: [-1799.1, -3080.2], off: 1, via: [[-1797.6, -3078.4, 5.9]], to: [-1800.5, -3077.8, 5.94] },
   // Chan Sow Lin
   { at: [425.5, 3397.4] }, { at: [424.7, 3402.1], off: 1, from: [418.6, 3412.5], steps: [421.9, 3403.4] },
   { at: [467.5, 3269.8], off: 2, from: [472.7, 3249.7], steps: [475.3, 3259] },
   // Ampang
   { at: [5409.7, 747.7], off: 0, steps: [5408.1, 757.1] },
   // Sentul
-  { at: [-1770.2, -2271.4], off: 0, to: [-1775.7, -2269.5, 6.3] },
+  { at: [-1770.2, -2271.4], off: 0, via: [[-1773, -2271, 6.24]], to: [-1775.8, -2270, 6.26] },
   // PWTC
   { at: [-2039.7, -948.7], off: 0, to: [-2052.1, -948.4] }, { at: [-2000.7, -982.1], off: 2, from: [-2012.4, -980.8], steps: [-2003, -978.6] },
   { at: [-1992, -983.1], off: 2, from: [-1986.5, -986], steps: [-1986.9, -976.3] },
@@ -88,11 +89,11 @@ const ENDS = [
   { at: [-13388, 5053], off: 0, to: [-13389.1, 5054.6, 11.4] }, { at: [-13401.9, 5072.6] }, { at: [-13403.4, 5074.8] }, { at: [-13407.8, 5081] },
   { at: [-13415.9, 5075.6] },
   // Glenmarie
-  { at: [-13472.6, 6840.5] }, { at: [-13461.8, 6868.7] }, { at: [-13484.1, 6835.2], off: 0, to: [-13484.7, 6839.3] },
-  { at: [-13484.7, 6839.3], off: 0, to: [-13482.5, 6838.4, 6.5] },
+  { at: [-13472.6, 6840.5] }, { at: [-13461.8, 6868.7] }, { at: [-13484.1, 6835.2], off: 0, to: [-13485.7, 6840.3, 6.55] },
+  { at: [-13484.7, 6839.3], off: 1, via: [[-13485.7, 6840.3, 6.55]], to: [-13482.3, 6839, 6.49] },
   // Subang Jaya
-  { at: [-13798.5, 8074.8] }, { at: [-13833.5, 8072.6] }, { at: [-13805.4, 8086.1], off: 0, to: [-13805.2, 8084, 6.2] },
-  { at: [-13790.8, 8084.9], off: 0, to: [-13792.9, 8083.7, 6.1] },
+  { at: [-13798.5, 8074.8] }, { at: [-13833.5, 8072.6] }, { at: [-13805.4, 8086.1], off: 1, via: [[-13805.4, 8086.6, 6.24]], to: [-13805.2, 8084, 6.18] },
+  { at: [-13790.8, 8084.9], off: 1, via: [[-13789.6, 8088.6, 6.21], [-13795, 8088.2, 6.22]], to: [-13794.8, 8084.8, 6.15] },
   // Wawasan
   { at: [-13714.4, 13562.5], off: 2 },
   // Jelatek
@@ -106,7 +107,7 @@ const ENDS = [
   // Tun Sambanthan
   { at: [-2173.5, 2924.7], off: 2 },
   // Maharajalela
-  { at: [-1387.4, 2105.4], off: 0, to: [-1385.7, 2103.4, 6.4] }, { at: [-1393, 2074.4] }, { at: [-1393.8, 2071.1] }, { at: [-1396.5, 2071.3] },
+  { at: [-1387.4, 2105.4], off: 1, via: [[-1386.8, 2106, 6.27]], to: [-1385.1, 2103.9, 6.38] }, { at: [-1393, 2074.4] }, { at: [-1393.8, 2071.1] }, { at: [-1396.5, 2071.3] },
   { at: [-1403.6, 2067.9] }, { at: [-1403.8, 2065.7] },
   // Bukit Nanas
   { at: [-717.7, 181.3] }, { at: [-749.9, 193.6] },
@@ -163,6 +164,14 @@ const ENDS = [
   // Imbi: over the road in the west
   { at: [-339.5, 1753.9], off: 0, steps: [-331, 1749.4] },
 ];
+// Where such a bridge reaches the side of a raised hall there is a door, by the code of the station: u: along the platforms, side: of the hall,
+// wide: as wide as the bridge. Between two stairs a door is right in the middle, or its gates stand too close to one of them. bridge: its sign says so. Doors that the file of a station has are not here, see `doors` in src/stations/README.md.
+const door = (u, side) => ({ u, side, wide: 2.3, bridge: true });
+const DOORWAYS = {
+  AG1: [door(16.1, -1)], AG2: [door(19.2, -1)], AG3: [door(0, -1)], KJ27: [door(19.2, -1)], KJ28: [door(8.7, 1), door(19.2, 1)],
+  MR3: [door(0, 1)], MR11: [door(0, -1), door(-11.7, 1)],
+};
+export const doorwaysOf = ({ codes }) => Object.values(codes).flatMap((c) => DOORWAYS[c] ?? []);
 // In front of those steps no tree stands: strips [x, z, to x, to z, wide], from half way down to 8 m beyond their foot.
 export const LANDINGS = ENDS.flatMap(({ at: [x, z], steps, to, from = to ?? [x, z] }) => {
   if (!steps) return [];
@@ -201,10 +210,10 @@ function mendBridges(tile) {
 
 function mendEnds(tile) {
   const { ox, oz } = tile, mine = ([x, z]) => x >= ox && x < ox + 1000 && z >= oz && z < oz + 1000, is = (e, i, [x, z]) => Math.hypot(e.pts[i * 2] + ox - x, e.pts[i * 2 + 1] + oz - z) < 0.1;
-  for (const { at, off = Infinity, steps, to } of ENDS.filter((q) => mine(q.at))) {
+  for (const { at, off = Infinity, steps, to, via = [] } of ENDS.filter((q) => mine(q.at))) {
     const e = tile.roads.find((q) => q.lift && q.cls >= ROAD.plaza && (is(q, 0, at) || is(q, q.n - 1, at)));
     if (!e) continue;
-    if (off >= e.n - 1) {
+    if (off >= e.n - (to ? 0 : 1)) {
       tile.roads.splice(tile.roads.indexOf(e), 1);
       continue;
     }
@@ -214,6 +223,7 @@ function mendEnds(tile) {
       if (first) points.reverse();
       return Object.assign(way, { n: points.length, pts: Float32Array.from(points.flatMap(([x, z]) => [x, z])), lift: Float32Array.from(points, (p) => p[2]) });
     };
+    for (const [x, z, y] of via) line.push([x - ox, z - oz, y]);
     if (to) line.push([to[0] - ox, to[1] - oz, to[2] ?? end[2]]);
     if (steps) tile.roads.push(put({ ...e, cls: ROAD.steps, a: -1, b: -1, ta: 0, tb: 0 }, [line.at(-1), [steps[0] - ox, steps[1] - oz, 0]]));
     put(e, line);

@@ -145,11 +145,11 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     if (e.lift) {
       raise(e, line, half, drive);
       if (near) for (let i = 1; i < n; i++) if (h[i] > 0.05 || h[i - 1] > 0.05) lifts.push(ox + x[i - 1], oz + z[i - 1], ground(x[i - 1], z[i - 1]) + h[i - 1], ox + x[i], oz + z[i], ground(x[i], z[i]) + h[i], half);
-      // Where a level footbridge turns, the two straight floors leave a hole at the outside of the bend. A short piece closes it.
+      // Where a footbridge that is not steep turns, the two straight floors leave a hole at the outside of the bend. A short piece closes it.
       if (near && !drive) for (let i = 1; i < n - 1; i++) {
         const ax = x[i] - x[i - 1], az = z[i] - z[i - 1], bx = x[i + 1] - x[i], bz = z[i + 1] - z[i], la = Math.hypot(ax, az) || 1, lb = Math.hypot(bx, bz) || 1;
         const tx = ax / la + bx / lb, tz = az / la + bz / lb, l = Math.hypot(tx, tz);
-        if (h[i] < 2 || l > 1.98 || l < 0.8 || Math.abs(h[i] - h[i - 1]) > la * 0.1 || Math.abs(h[i + 1] - h[i]) > lb * 0.1) continue;
+        if (h[i] < 2 || l > 1.98 || l < 0.8 || Math.abs(h[i] - h[i - 1]) > la * 0.2 || Math.abs(h[i + 1] - h[i]) > lb * 0.2) continue;
         const q = (half * Math.sqrt(1 - (l * l) / 4) + 0.1) / l, y = ground(x[i], z[i]) + h[i];
         lifts.push(ox + x[i] - tx * q, oz + z[i] - tz * q, y, ox + x[i] + tx * q, oz + z[i] + tz * q, y, (half * 2) / l);
       }
