@@ -634,7 +634,7 @@ guess stands in [roads.md](roads.md).
 
 Open:
 
-- **A look at it on a real phone.**
+- **A look at it on a real phone**, also at how smooth it is. In the cloud it is, see [how it stays quick](roads.md#how-it-stays-quick).
 - **Accidents:** an official file has the [black spots in council areas](https://archive.data.gov.my/data/dataset/data-lokasi-kerap-kemalangan-blackspot-di-kawasan-pbt/resource/30dccd66-10ac-4195-aad5-d73c002033cb)
   (2023). The site refuses the cloud, so somebody has to load it in a browser. Then the map could show places in place of whole roads.
 - **Jams:** no open data with the jam times of each road is known. The live positions of the Rapid KL buses on data.gov.my have their speed, too. Whoever collects them for some weeks could replace the
