@@ -139,17 +139,17 @@ export function column(b, x0, x1, deep, y0, y1, rings = []) {
 
 // A window with a round head and louvred shutters below it, set into an opening of the same outline (see opening()).
 // x0, x1, y0, y1, rise: the opening. bar: from where to where the crossbar between shutters and glass goes, in metres above y0. fields: where the louvres end and the
-// solid panel begins, and the rail between the two louvred fields. paint: colour of the wood. panes: [across, up].
-export function shutters(o, { x0, x1, y0, y1, rise, bar, fields, paint, dark, glass = 0x2a3947, panes = [5, 3], z = -0.05 }) {
+// solid panel begins, and the rail between the two louvred fields. paint: colour of the wood. panes: [across, up]. room: as for pane().
+export function shutters(o, { x0, x1, y0, y1, rise, bar, fields, paint, dark, glass = 0x2a3947, panes = [5, 3], z = -0.05, room = 0 }) {
   const { b, plain } = o, side = 0.085, foot = 0.07, a0 = x0 + side, a1 = x1 - side, mid = (x0 + x1) / 2, low = y0 + foot, high = y0 + bar[0], over = y0 + bar[1], n = plain ? 4 : 8;
   const light = opening(a0, a1, over, y1 - side * 0.8, rise * 0.86, n);
   // The frame, with one hole for the shutters and one for the glass.
-  b.use(paint, 0, { night: 0.3 });
+  b.use(paint, 0, { night: 0.18 });
   plate(b, opening(x0, x1, y0, y1, rise, n), [opening(a0, a1, low, high), light], { z, deep: plain ? 0 : 0.045 });
   // The glass and its thin bars.
-  b.use(glass, KIND.paint, { night: 0.12 }); // old panes: they mirror less of the sky than KIND.glass
+  b.use(glass, KIND.room, { night: 0.12, tint: room }); // old panes: they mirror less of the sky than KIND.glass
   plate(b, light, [], { z: z - 0.045 });
-  b.use(dark, 0, { night: 0.2 });
+  b.use(dark, 0, { night: 0.12 });
   const w = (a1 - a0) / 2, up = rise * 0.86, r = (w * w + up * up) / (2 * up), top = y1 - side * 0.8, head = (x) => top - r + Math.sqrt(Math.max(0, r * r - (x - mid) ** 2));
   for (let i = 1; i < panes[0]; i++) {
     const x = a0 + ((a1 - a0) * i) / panes[0];
@@ -163,12 +163,12 @@ export function shutters(o, { x0, x1, y0, y1, rise, bar, fields, paint, dark, gl
   const [panel, rail] = fields.map((f) => y0 + f), stile = 0.075;
   for (const [l, r] of [[a0, mid - 0.006], [mid + 0.006, a1]]) {
     const rows = [[low + 0.1, panel - 0.05], [panel + 0.05, rail - 0.045], [rail + 0.045, high - 0.08]];
-    b.use(paint, 0, { night: 0.3 });
+    b.use(paint, 0, { night: 0.18 });
     plate(b, opening(l, r, low, high), rows.map(([p, q]) => opening(l + stile, r - stile, p, q)), { z: z - 0.03, deep: plain ? 0 : 0.03 });
     const back = z - (plain ? 0.031 : 0.058), [p, q] = rows[0];
     strip(b, l + stile, r - stile, p, q, back, 0.9, 0.78);
     for (const [s, e] of rows.slice(1)) {
-      if (plain) b.use(paint, KIND.louver, { night: 0.3 }).face([[l + stile, s, back], [r - stile, s, back], [r - stile, e, back], [l + stile, e, back]], null, [[0, s * 2.6], [1, s * 2.6], [1, e * 2.6], [0, e * 2.6]]);
+      if (plain) b.use(paint, KIND.louver, { night: 0.18 }).face([[l + stile, s, back], [r - stile, s, back], [r - stile, e, back], [l + stile, e, back]], null, [[0, s * 2.6], [1, s * 2.6], [1, e * 2.6], [0, e * 2.6]]);
       else b.use(dark, 0, { night: 0.12 }).face([[l + stile, s, back], [r - stile, s, back], [r - stile, e, back], [l + stile, e, back]]);
     }
   }
@@ -178,7 +178,7 @@ export function shutters(o, { x0, x1, y0, y1, rise, bar, fields, paint, dark, gl
 // The slats of such shutters, one by one: they lean out at the foot, so that rain runs off.
 export function slats(o, { x0, x1, y0, bar, fields, paint, z = -0.05 }) {
   const { b } = o, a0 = x0 + 0.085, a1 = x1 - 0.085, mid = (x0 + x1) / 2, high = y0 + bar[0], [panel, rail] = fields.map((f) => y0 + f), stile = 0.075, step = 0.057;
-  b.use(paint, 0, { night: 0.3 });
+  b.use(paint, 0, { night: 0.18 });
   for (const [l, r] of [[a0 + stile, mid - 0.006 - stile], [mid + 0.006 + stile, a1 - stile]]) {
     for (const [s, e] of [[panel + 0.05, rail - 0.045], [rail + 0.045, high - 0.08]]) {
       const n = Math.max(1, Math.round((e - s) / step)), h = (e - s) / n;
@@ -191,14 +191,14 @@ export function slats(o, { x0, x1, y0, bar, fields, paint, z = -0.05 }) {
   }
 }
 
-// A straight window: a frame, glass behind it, bars. bars: [upright ones, level ones] as parts of the opening from 0 to 1.
-export function pane(o, { x0, x1, y0, y1, z = -0.08, side = 0.06, frame, glass = 0x2b3a44, bars = [[], []], bar = 0.035, light = 0.12, deep = 0.03 }) {
+// A straight window: a frame, glass behind it, bars. bars: [upright ones, level ones] as parts of the opening from 0 to 1. room: how bright a room behind it is after dark.
+export function pane(o, { x0, x1, y0, y1, z = -0.08, side = 0.06, frame, glass = 0x2b3a44, bars = [[], []], bar = 0.035, light = 0.12, deep = 0.03, room = 0 }) {
   const { b, plain } = o, a0 = x0 + side, a1 = x1 - side, l = y0 + side, h = y1 - side;
-  b.use(frame, 0, { night: 0.3 });
+  b.use(frame, 0, { night: 0.18 });
   if (side) plate(b, opening(x0, x1, y0, y1), [opening(a0, a1, l, h)], { z, deep: plain ? 0 : deep });
   for (const f of bars[0]) strip(b, a0 + (a1 - a0) * f - bar / 2, a0 + (a1 - a0) * f + bar / 2, l, h, z - 0.012);
   for (const f of bars[1]) strip(b, a0, a1, l + (h - l) * f - bar / 2, l + (h - l) * f + bar / 2, z - 0.01);
-  b.use(glass, KIND.paint, { night: light }); // it mirrors less of the blue sky than KIND.glass
+  b.use(glass, KIND.room, { night: light, tint: room }); // it mirrors less of the blue sky than KIND.glass
   strip(b, a0, a1, l, h, z - deep, 1, 0.8);
 }
 

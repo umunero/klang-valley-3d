@@ -29,8 +29,9 @@ measured from satellites in 2023. Two versions were made at the same time ([83](
 since 28 December 2026, 15:12 ([108](https://github.com/umunero/klang-valley-3d/pull/108)). Tried with 49,401 heights that are known: more than 20 m wrong were 3,830 with the guess, 1,375 with the first version, 999 with the
 joined one. [handover/heights.md](handover/heights.md)
 
-**The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). Nothing is built for it yet, see
-[job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
+**The goal for the looks** (28 December 2026): all buildings and the avatar shall look realistic, like on [bikearoundnyc.com](https://bikearoundnyc.com). **The first street is built:** the ten houses of Jalan Panggong in
+front of Entrance A of the MRT station Pasar Seni, after photos and a drawing that the owner said yes to ("Build plan 1"). Real shapes instead of painted fronts, all made by code. It is on a branch and waits for the owner. See
+[places/jalanpanggong.md](places/jalanpanggong.md) and [job 15](NEXT.md#15-buildings-and-an-avatar-that-look-real).
 
 - **Teach Rapid KL by From and To: done.** The lesson shows a trip step by step, then the same trip can be walked and ridden in
   the 3D city. At 5 of the 20 places where people change from one station to another they now walk from train to train. At the other 15 the

@@ -2,14 +2,16 @@
 // the marks on the road. The pavements lie where `floors` of SITES in shared/stations.js takes away those of the city.
 
 import { KIND } from '../../world/build.js';
-import { board, standing } from '../parts.js';
+import { standing } from '../parts.js';
 import { strip } from '../kit/shapes.js';
-import { bed, card, dice, post, tree } from '../kit/things.js';
+import { bed, card, dice, foliage, post, tree } from '../kit/things.js';
 import { BACK, FRONTS, facing } from './plan.js';
 import { FRAME } from './corner.js';
 
 const UP = 0.12, PATH = [1.1, 2.8], BED = 1.25; // metres: over the ground, the path before house 1 from its wall, the bed for the trees at the kerb
-export const EDGE = (x) => 6.4 - 0.092 * x; // how far the kerb is from house 1
+// How far the pavement goes from the fronts, x metres along them: before house 1, the houses 2 to 9 and house 10.
+export const EDGE = (x) => 6.4 - 0.092 * x, ROW_EDGE = (x) => 2.1 - 0.0158 * x, GABLE_EDGE = (x) => 1.9 - 0.02 * x;
+export const ROW = [FRONTS[2][0], FRONTS[9][1]];
 const CROSS = FRAME.filter((_, i) => i % 2 === 0).map((x) => [x - 0.1, x + 1.22]); // dark strips over the pavement, one before each pair of posts
 export const TREES = [6.2, 9.4, 14.7, 17.7, 23, 26, 31.8]; // along house 1
 const SEATS = [[5.4, 0], [7.1, 1], [8.8, 0], [10.3, 0], [13.6, 1], [15.3, 0], [17, 0]]; // along house 1: a seat of stone, or a long bench of steel
@@ -37,7 +39,6 @@ function kerb(o, x0, x1, inner, outer, up = UP) {
   }
 }
 
-const ROW = [FRONTS[2][0], FRONTS[9][1]];
 export function* far(t) {
   const { b, plain } = t, is = (v) => () => v;
   // Before house 1: slabs at the corner, white gravel at the wall, a smooth path, more gravel with the benches, the bed for the trees, and dark strips from the wall to the kerb.
@@ -45,10 +46,10 @@ export function* far(t) {
     const inBed = (x) => EDGE(x) - BED, stone = (x) => EDGE(x) - 0.22, last = CROSS.at(-1)[1], gaps = CROSS.map(([, x], i) => [x, CROSS[i + 1]?.[0]]).filter(([, x]) => x);
     b.use(0x97989a, KIND.stone, { night: 0.55 });
     lay(o, -0.1, CROSS[0][0], is(0), stone, UP, { scale: 0.9 });
-    b.use(0xa5a198, KIND.stone, { night: 0.5 });
+    b.use(0xa5a198, KIND.stone, { night: 0.3 });
     lay(o, last, 36.2, is(-0.3), stone, UP, { scale: 2 });
     for (const [x0, x1] of CROSS) {
-      b.use(0x55575a, KIND.ballast, { night: 0.5 });
+      b.use(0x55575a, KIND.ballast, { night: 0.3 });
       lay(o, x0, x1, is(0), stone, UP, { scale: 3, off: 90 });
     }
     for (const [x0, x1] of gaps) {
@@ -57,10 +58,10 @@ export function* far(t) {
       if (inBed(x0) > PATH[1] + 0.2) lay(o, x0, x1, is(PATH[1]), (x) => Math.max(PATH[1] + 0.01, inBed(x)), UP - 0.02, { scale: 0.7, off: 90 });
       b.use(0x98989b, KIND.concrete, { night: 0.55 });
       lay(o, x0, x1, is(PATH[0]), is(PATH[1]));
-      b.use(0x5d4c3a, KIND.ballast, { night: 0.35 });
+      b.use(0x5d4c3a, KIND.ballast, { night: 0.21 });
       lay(o, x0, x1, (x) => Math.max(PATH[1], inBed(x)), stone, UP + 0.03, { scale: 2, off: 90 });
     }
-    b.use(0xbcb7ac, KIND.concrete, { night: 0.5 });
+    b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
     lay(o, -0.1, 36.2, stone, EDGE);
     kerb(o, -0.1, 36.2, is(0), EDGE);
     // The walkway on Jalan Sultan, below the upper floors.
@@ -70,18 +71,16 @@ export function* far(t) {
   yield;
   // Before the houses 2 to 9, also into their open shops and the covered walkway, and before house 10.
   facing(t, ROW, (o) => {
-    const outer = (x) => 2.1 - 0.0158 * x;
-    b.use(0xa3a097, KIND.stone, { night: 0.5 });
-    lay(o, -0.3, o.wide, is(-BACK.row), outer, 0.1, { scale: 1.6 });
-    b.use(0xbcb7ac, KIND.concrete, { night: 0.5 });
-    kerb(o, -0.3, o.wide, is(-BACK.row), outer, 0.1);
+    b.use(0xa3a097, KIND.stone, { night: 0.3 });
+    lay(o, -0.3, o.wide, is(-BACK.row), ROW_EDGE, 0.1, { scale: 1.6 });
+    b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
+    kerb(o, -0.3, o.wide, is(-BACK.row), ROW_EDGE, 0.1);
   });
   facing(t, FRONTS[10], (o) => {
-    const outer = (x) => 1.9 - 0.02 * x;
-    b.use(0xa3a097, KIND.stone, { night: 0.5 });
-    lay(o, -0.2, o.wide + 0.4, is(-BACK.gable), outer, 0.1, { scale: 1.6 });
-    b.use(0xbcb7ac, KIND.concrete, { night: 0.5 });
-    kerb(o, -0.2, o.wide + 0.4, is(-BACK.gable), outer, 0.1);
+    b.use(0xa3a097, KIND.stone, { night: 0.3 });
+    lay(o, -0.2, o.wide + 0.4, is(-BACK.gable), GABLE_EDGE, 0.1, { scale: 1.6 });
+    b.use(0xbcb7ac, KIND.concrete, { night: 0.3 });
+    kerb(o, -0.2, o.wide + 0.4, is(-BACK.gable), GABLE_EDGE, 0.1);
   });
   yield;
   // The trees before house 1.
@@ -116,18 +115,18 @@ export function* near(t) {
     }
     // The lamp post on the path, the grey cabinet, bollards at the lane.
     const foot = (x, z) => o.low(x, z) + UP;
-    b.use(0x3a2b29, KIND.paint, { night: 0.4 });
+    b.use(0x3a2b29, KIND.paint, { night: 0.24 });
     const [x, z] = [18.2, 1.3], y = foot(x, z);
     b.tube([x, y, z], [x, y + 0.5, z], 0.17, 0.12, 10, true).tube([x, y + 0.5, z], [x, y + 11.6, z], 0.085, 0.06, 9, false);
     for (const k of [-1, 1]) {
       b.beam([x, y + 11.4, z], [x + k * 1.5, y + 11.9, z], 0.06);
-      b.use(0x55585a, KIND.steel, { night: 0.5 }).box(x + k * 1.4, x + k * 2.05, y + 11.84, y + 11.96, z - 0.13, z + 0.13).use(0x3a2b29, KIND.paint, { night: 0.4 });
+      b.use(0x55585a, KIND.steel, { night: 0.3 }).box(x + k * 1.4, x + k * 2.05, y + 11.84, y + 11.96, z - 0.13, z + 0.13).use(0x3a2b29, KIND.paint, { night: 0.24 });
     }
     b.use(0xfff2d8, 0, { glow: 0.5 });
     for (const k of [-1, 1]) b.box(x + k * 1.5, x + k * 1.95, y + 11.83, y + 11.84, z - 0.09, z + 0.09, 'y');
     o.wall(x - 0.12, z, x + 0.12, z, -1, 4);
-    b.use(0x8a9294, KIND.paint, { night: 0.4 }).box(27.3, 28.1, foot(27.7, 3) - 0.1, foot(27.7, 3) + 1.45, 2.75, 3.15);
-    b.use(0x5a6163, KIND.louver, { night: 0.3 });
+    b.use(0x8a9294, KIND.paint, { night: 0.24 }).box(27.3, 28.1, foot(27.7, 3) - 0.1, foot(27.7, 3) + 1.45, 2.75, 3.15);
+    b.use(0x5a6163, KIND.louver, { night: 0.18 });
     strip(b, 27.4, 28.0, foot(27.7, 3) + 0.95, foot(27.7, 3) + 1.3, 3.156);
     o.wall(27.3, 2.95, 28.1, 2.95, -1, 3);
     for (const [bx, bz] of [[33.4, 3.0], [34.8, 2.7], [35.9, 1.7]]) {
@@ -140,7 +139,7 @@ export function* near(t) {
 
 // Four stakes round a young tree, with bars from one to the next.
 function stakes(b, x, y, z) {
-  b.use(0x8f7d64, 0, { night: 0.35 });
+  b.use(0x8f7d64, 0, { night: 0.21 });
   const p = [[-0.62, -0.42], [0.62, -0.42], [0.62, 0.42], [-0.62, 0.42]].map(([u, v]) => [x + u, z + v]);
   p.forEach(([u, v], i) => {
     const [s, w] = p[(i + 1) % 4];
@@ -151,8 +150,8 @@ function stakes(b, x, y, z) {
 
 // A seat: a thick slab of pale stone on two frames of dark steel, each like an A.
 function seat({ b }) {
-  b.use(0xd8cbaa, KIND.stone, { night: 0.5 }).box(-0.5, 0.5, 0.36, 0.48, -0.24, 0.24);
-  b.use(0x35383b, KIND.paint, { night: 0.4 });
+  b.use(0xd8cbaa, KIND.stone, { night: 0.3 }).box(-0.5, 0.5, 0.36, 0.48, -0.24, 0.24);
+  b.use(0x35383b, KIND.paint, { night: 0.24 });
   for (const x of [-0.42, 0.42]) {
     b.beam([x, 0, -0.34], [x, 0.66, -0.16], 0.07, 0.05).beam([x, 0, 0.34], [x, 0.66, 0.16], 0.07, 0.05);
     b.box(x - 0.035, x + 0.035, 0.62, 0.69, -0.2, 0.2).box(x - 0.03, x + 0.03, 0.29, 0.36, -0.27, 0.27, 'xXyzZ');
@@ -161,9 +160,9 @@ function seat({ b }) {
 
 // A long bench: bars of dark steel between three blocks of stone.
 function longBench({ b }) {
-  b.use(0xcbbd9a, KIND.stone, { night: 0.5 });
+  b.use(0xcbbd9a, KIND.stone, { night: 0.3 });
   for (const x of [-1.05, 0, 1.05]) b.box(x - 0.09, x + 0.09, 0, x ? 0.62 : 0.4, -0.26, 0.26, 'xXYzZ');
-  b.use(0x3a3d40, KIND.paint, { night: 0.4 });
+  b.use(0x3a3d40, KIND.paint, { night: 0.24 });
   for (const [x0, x1] of [[-0.96, -0.09], [0.09, 0.96]]) for (let i = 0; i < 6; i++) b.box(x0, x1, 0.4, 0.44, -0.25 + i * 0.086, -0.19 + i * 0.086, 'YyzZ');
 }
 
@@ -174,11 +173,11 @@ function hedge(t) {
     const { plain } = o, n = Math.round(o.wide / 1.5), step = o.wide / n, half = 0.42, high = 0.7, chance = dice(77), y = (x) => o.low(x, 0);
     for (let i = 0; i < n; i++) {
       const x0 = step * i, x1 = x0 + step, [p, q] = [y(x0), y(x1)];
-      board(o, 'hedge', [[x0, p - 0.1, half], [x1, q - 0.1, half], [x1, q + high, half], [x0, p + high, half]]);
-      board(o, 'hedge', [[x1, q - 0.1, -half], [x0, p - 0.1, -half], [x0, p + high, -half], [x1, q + high, -half]]);
-      board(o, 'hedge', [[x0, p + high, half], [x1, q + high, half], [x1, q + high, -half], [x0, p + high, -half]]);
+      foliage(o, 'hedge', [[x0, p - 0.1, half], [x1, q - 0.1, half], [x1, q + high, half], [x0, p + high, half]], [0, 0.5, 0.86]);
+      foliage(o, 'hedge', [[x1, q - 0.1, -half], [x0, p - 0.1, -half], [x0, p + high, -half], [x1, q + high, -half]], [0, 0.5, -0.86]);
+      foliage(o, 'hedge', [[x0, p + high, half], [x1, q + high, half], [x1, q + high, -half], [x0, p + high, -half]]);
     }
-    for (const [x, z] of [[0, -half], [o.wide, half]]) board(o, 'hedge', [[x, y(x) - 0.1, z], [x, y(x) - 0.1, -z], [x, y(x) + high, -z], [x, y(x) + high, z]]);
+    for (const [x, z] of [[0, -half], [o.wide, half]]) foliage(o, 'hedge', [[x, y(x) - 0.1, z], [x, y(x) - 0.1, -z], [x, y(x) + high, -z], [x, y(x) + high, z]], [Math.sign(z) * 0.8, 0.6, 0]);
     const m = plain ? n : Math.round(o.wide / 0.7), wide = plain ? 2 : 1.3;
     for (let i = 0; i < m; i++) {
       const x = ((i + 0.5) / m) * o.wide, at = () => x + chance(-0.15, 0.15), foot = y(x);

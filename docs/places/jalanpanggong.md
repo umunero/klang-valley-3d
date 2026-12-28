@@ -4,12 +4,29 @@ The first street with real shapes, step 3 of [job 15](../NEXT.md#15-buildings-an
 
 ## Where it stands (28 December 2026)
 
-- **Drawn, not built.** The owner wants a simple drawing first ("before building the 3d part, you do in a simle 2d or something for me to check first"). Plan 1 was sent on 28 December 2026 and
-  waits for their yes. **Nothing in 3D before that.**
-- The street: the ten houses on the east side, from the corner of Jalan Sultan to the lane that leads to Kwai Chai Hong. One sees them when one leaves the MRT station.
+- **Built like plan 1,** after the yes of the owner ("Build plan 1", 28 December 2026). That yes was for building it. It goes to `main`, and with that online, only after another yes.
+- The street: the ten houses on the east side, from the corner of Jalan Sultan to the lane that leads to Kwai Chai Hong, and the pavement in front of them. One sees them when one leaves the MRT station.
 - Why this one: every house can be seen in photos, and each of them has its own outline in our map.
+- Every shape and every picture on it is made by code. No photo, no model of others, no logo.
+
+The drawing that the owner said yes to:
 
 ![Plan 1](../pictures/jalan-panggong-plan-1.jpg)
+
+## Where to find it in the code
+
+| File | What it has |
+| --- | --- |
+| [src/stations/panggong.js](../../src/stations/panggong.js) | the place: it puts the houses and the street together. No station, so `codes` is empty in `shared/stations.js` |
+| [panggong/plan.js](../../src/stations/panggong/plan.js) | the lines of the fronts, how far the bodies of the city stand back behind them, `facing()`: metres along a front, out from it and up |
+| `panggong/corner.js`, `tall.js`, `low.js`, `sisters.js`, `gable.js` | house 1; houses 2, 4 and 5; houses 3 and 6; houses 7, 8 and 9; house 10 |
+| `panggong/roof.js`, `street.js` | roofs of clay tiles; pavements, trees, benches, hedge, marks on the road |
+| [src/stations/kit](../../src/stations/kit/README.md) | **the kit: shapes and things for every other street** |
+| `SITES`, entry `panggong`, in [shared/stations.js](../../shared/stations.js) | what the map had wrong: heights, corners, how wide the road is, footpaths |
+| [tests/panggong.test.js](../../tests/panggong.test.js) | what has to fit together |
+
+**What it costs** on the level "high": P1 303,000 triangles in 195 calls (before 206,000 in 161), P3 293,000 in 178 (before 220,000 in 173). The street itself has 16,300 triangles that one sees from far away and 18,600 more from
+close by. Weak devices get 9,300 and 3,300. How smooth it is was not measured: a cloud machine cannot do that.
 
 ## Sources
 
@@ -32,7 +49,7 @@ The newest photo of the houses 2 to 10 is from October 2021. **Shops may have ch
 
 ## The houses
 
-"Along" is counted from the corner of Jalan Sultan towards the south, on the line of the fronts. "Map" is the height that the house has in our city today.
+"Along" is counted from the corner of Jalan Sultan towards the south, on the line of the fronts. "Map" is the height that the house had in our city before.
 
 | | House | Along | Wide | Floors | High | Map | Middle in the map (x, z) |
 | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -47,7 +64,7 @@ The newest photo of the houses 2 to 10 is from October 2021. **Shops may have ch
 | 9 | White, grey shutters, chocolate shop | 89.7 | 5.7 m | 2 | 9.0 m | 12.1 m | -1585, 1799 |
 | 10 | Cream with green ledges, a gable | 102.2 | 17.1 m | 3 | 18.6 m, stair tower 19.5 m | 12.1 m | -1603, 1816 |
 
-**The finding:** in our city all houses of the row are equally high, 12.1 m. Really old houses of 9 m and new ones of 20 to 27 m stand side by side. The
+**The finding:** in our city all houses of the row were equally high, 12.1 m. Really old houses of 9 m and new ones of 20 to 27 m stand side by side. The
 heights measured by satellites are settled for a whole row, so such a mixed row gets one height, see [heights](../handover/heights.md).
 
 The line of the fronts in the map: house 1 from (-1599.8, 1704.9) to (-1602.2, 1734.7); houses 2 to 9 from (-1602.8, 1746.6) to (-1606.1, 1800.1); house 10 from (-1606.4, 1806.9) to (-1606.9, 1824.0).
@@ -86,16 +103,31 @@ iron bracket.
 every 1.75, green blocks above and below. First floor the same with round heads, 4.35 to 7.35. Green ledges at 8.6 and 7.85, a green awning 2.65 to 3.75. A half-round window in the gable, an oval one at the
 left. On the side of the lane: a low part 14 m high with a tile roof, and behind it, 2.7 to 8.2 from the front, the stair tower, 6.4 wide, with two green ledges and windows of glass blocks.
 
-**In front of house 1:** a grey path, white gravel, benches of pale stone and dark steel, young trees with stakes, low plants, a kerb with a yellow line. Together about 6 m. In the map the road runs only 2 m from the
-wall: that has to be settled when it is built.
+**In front of house 1:** a grey path, white gravel, benches of pale stone and dark steel, young trees with stakes, low plants, a kerb with a yellow line. Together about 6 m, less towards the south.
 
-## Not known
+## Measured later than the drawing
 
-- The top of the houses 1, 2 and 4: the photos end below it.
-- The windows of house 3: signs hide them. In the drawing they are a guess.
-- The name of the shop in house 2, and the Chinese letters on house 4: not readable.
-- How deep the covered walkway is (2.6 m is a guess), and what the ground floors of the houses 6 to 8 look like inside.
-- Which shops are there today.
+While it was built, more points of the photos were laid on the ground and on the fronts. Where this differs from the drawing, this is right.
+
+- **House 5:** its two yellow signs hang **across** the street at the pier in the middle, 1.9 to 3.0 m out: "Culture Street Arts & Gallery" 12.3 to 14.4 high, "Wan Fo Yuan" 7.4 to 9.4. In the drawing they were
+  flat. The board with a picture at house 4 stands across, too.
+- **The road** is 9.4 m wide from kerb to kerb at house 1 and about 11.2 m before the houses 2 to 9, with a row of parking bays. In the map it was 6.4 m and too near to house 1. `broad`, `roads` and `move` of `SITES` settle that.
+- **Marks on the road** (x, z): stop line from -1611.05, 1707.25 to -1615.55, 1706.85, 0.3 wide; the line in the middle begins there, unbroken to z = 1711.6, then dashes of 2.95 m, one every 5.15 m; an arrow to the left between
+  z = 1713.4 and 1709; yellow lines at both kerbs; yellow marks like a T at the bays, one every 2.55 m.
+- **Trees before house 1:** at 6.2, 9.4, 14.7, 17.7, 23, 26 and 31.8 m along it, 0.85 m from the kerb. On the photo of 2019 they are young trees with stakes, on that of 2021 dense bushes down to the ground. Built are the young
+  ones, as in plan 1.
+- **The hedge** across the road, at the square, 0.9 m high: from -1616.75, 1707.6 to -1616.85, 1738.
+- **The stripes of the yellow crossing** lie between the kerbs only (`stripes` of `SITES`).
+
+## Not known, so it is a guess or left empty
+
+- The top of the houses 1, 2 and 4: the photos end below it. Built up to the height at which the photos end, with a flat roof.
+- The windows of house 3: signs hide them. White shutters are a guess, as in the drawing.
+- The side of house 1 to the lane, and its back: built like its front.
+- The name over the shop of house 2, the Chinese letters on house 4, the words on the yellow board of house 5 and on the green awning of house 7: not readable. The boards are there, without words.
+- How deep the covered walkway is (2.6 m), its floor, and what the ground floors of the houses 3 to 8 look like inside.
+- Which windows have light at night.
+- **Which shops are there today.** The newest photo is from October 2021. A photo of today would settle that and most of this list.
 
 ## To compare in the 3D city
 
@@ -108,8 +140,9 @@ From these places the photos were taken. The same view in our city shows best wh
 | P3 | -1617.0, 1.6, 1703.4 | -1600.3, 0.6, 1728.2 | 41° |
 | P4 | -1613.5, 1.6, 1791.9 | -1590.9, 12.7, 1808.2 | 39° |
 
-## For the one who builds it
+## What is still different
 
-- A kit of shapes in code, so that the other streets can use it: shutters, windows with round heads, mouldings, ledges, columns, tile roofs, signs that stand out, awnings, lanterns, air-con boxes, lattice blocks.
-- The numbers above go into one file `plan.js`, as at Bukit Bintang (`src/stations/bukitbintang/plan.js`).
-- It belongs to the place Pasar Seni (`src/stations/pasarseni.js`): what is seen from far away and what only from close by, less for weak devices, and the limits of triangles in `tests/stations.test.js`.
+- Cars, scooters and people: the owner wants none, to save work for the processor.
+- The other side of the street: the square, the car park and the houses south of it are still those of the city. In P1 one sees a big tree and Wisma Tun Sambanthan there.
+- The five houses behind house 10, along the lane: their heights are not known, they keep those of the map.
+- The covered walkway at Entrance A of the station (seen in P2) is not built.

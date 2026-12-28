@@ -478,6 +478,12 @@ vec3 surface(inout float gloss, inout float shine, inout vec3 glow, vec3 at) {
     return mix(stones, vec3(0.34, 0.33, 0.30) * (0.8 + n.g * 0.4), s * 0.92);
   }
   if (kind == 9) { gloss = 0.85; return c * (0.9 + 0.2 * m.b); }
+  if (kind == 22) {
+    // a pane with a room behind it: dark by day, after dark somebody may be at home (vInfo.w says how bright)
+    glow += vec3(1.0, 0.62, 0.27) * uNight * vInfo.w / 255.0 * (1.0 + 1.8 * n.b);
+    gloss = 0.32;
+    return c;
+  }
   if (kind == 10) {
     vec4 f = texture2D(uNoise, vM * 6.0);
     return c * (0.86 + (f.r - 0.5) * 0.34 * (1.0 - smoothstep(0.004, 0.02, wide)) + n.g * 0.14);

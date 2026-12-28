@@ -63,17 +63,17 @@ export const FAN = {
 export function aircon(o, x, y, { w = 0.82, z = 0, deep = 0.3, near = false, color = 0xdcdad2 } = {}) {
   const { b } = o, h = w * 0.7, z0 = z + 0.12, z1 = z0 + deep;
   if (!near) {
-    b.use(color, 0, { night: 0.3 }).box(x, x + w, y, y + h, z0, z1, 'xXYZ');
-    b.use(0x5c5a55, 0, { night: 0.2 }).box(x, x + w, y, y + h, z0, z1, 'y');
+    b.use(color, 0, { night: 0.18 }).box(x, x + w, y, y + h, z0, z1, 'xXYZ');
+    b.use(0x5c5a55, 0, { night: 0.12 }).box(x, x + w, y, y + h, z0, z1, 'y');
     return;
   }
   board(o, 'fan', [[x, y, z1 + 0.004], [x + w, y, z1 + 0.004], [x + w, y + h, z1 + 0.004], [x, y + h, z1 + 0.004]]);
-  b.use(0x4a4844, 0, { night: 0.2 });
+  b.use(0x4a4844, 0, { night: 0.12 });
   for (const s of [0.12, w - 0.12]) {
     b.box(x + s - 0.015, x + s + 0.015, y - 0.03, y, z, z1 - 0.03, 'xXyZ');
     b.beam([x + s, y - 0.26, z + 0.01], [x + s, y - 0.02, z1 - 0.06], 0.02);
   }
-  b.use(0xc9c6bd, 0, { night: 0.3 });
+  b.use(0xc9c6bd, 0, { night: 0.18 });
   pipe(b, [[x + w, y + 0.12, z0 + 0.12], [x + w + 0.1, y + 0.1, z0 + 0.05], [x + w + 0.12, y - 0.1, z + 0.03], [x + w + 0.12, y + h + 0.35, z + 0.03]], 0.022, 5);
 }
 
@@ -89,7 +89,7 @@ export function wire(b, p, q, down, r = 0.014, n = 6) {
 }
 
 // An awning of cloth: from y1 at the wall down to y0, `out` metres before it, with a wavy hem. stripe: a second colour, `every` metres wide.
-export function awning(b, x0, x1, y0, y1, out, color, { hem = 0.2, every = 0.42, stripe = color, z = 0, plain = false, night = 0.35 } = {}) {
+export function awning(b, x0, x1, y0, y1, out, color, { hem = 0.2, every = 0.42, stripe = color, z = 0, plain = false, night = 0.22 } = {}) {
   const n = plain ? 1 : Math.max(1, Math.round((x1 - x0) / every)), step = (x1 - x0) / n;
   for (let i = 0; i < n; i++) {
     const l = x0 + step * i, r = l + step;
@@ -140,13 +140,13 @@ export function lantern(o, x, y, z, r = 0.2, color = 0xc9281d) {
 // A small black lamp that stands on a ledge and shines up the wall.
 export function lamp(o, x, y, z) {
   const { b } = o;
-  b.use(0x1a1a1b, 0, { night: 0.2 }).tube([x, y, z], [x, y + 0.13, z], 0.05, 0.036, 7, false);
+  b.use(0x1a1a1b, 0, { night: 0.12 }).tube([x, y, z], [x, y + 0.13, z], 0.05, 0.036, 7, false);
   b.use(0xffe2ae, 0, { glow: 0.35 }).face(Array.from({ length: 7 }, (_, i) => { const a = (i / 7) * Math.PI * 2; return [x + Math.cos(a) * 0.036, y + 0.13, z - Math.sin(a) * 0.036]; }));
 }
 
 // Bars before a window: nx fields across, ny up.
 export function grille(b, x0, x1, y0, y1, z, nx, ny, color, bar = 0.02) {
-  b.use(color, 0, { night: 0.3 });
+  b.use(color, 0, { night: 0.18 });
   for (let i = 0; i <= nx; i++) { const x = x0 + ((x1 - x0) * i) / nx; strip(b, x - bar / 2, x + bar / 2, y0, y1, z); }
   for (let i = 0; i <= ny; i++) { const y = y0 + ((y1 - y0) * i) / ny; strip(b, x0, x1, y - bar / 2, y + bar / 2, z + 0.002); }
 }
@@ -165,7 +165,7 @@ export function across(o, name, x, y0, y1, z0, z1, { thick = 0.16, frame = 0x6d6
   board(o, name, [[x - h - 0.006, y0 + r, z0 + r], [x - h - 0.006, y0 + r, z1 - r], [x - h - 0.006, y1 - r, z1 - r], [x - h - 0.006, y1 - r, z0 + r]]);
   board(o, name, [[x + h + 0.006, y0 + r, z1 - r], [x + h + 0.006, y0 + r, z0 + r], [x + h + 0.006, y1 - r, z0 + r], [x + h + 0.006, y1 - r, z1 - r]]);
   if (arms) {
-    b.use(0x3b3a38, 0, { night: 0.2 });
+    b.use(0x3b3a38, 0, { night: 0.12 });
     for (const y of [y0 + 0.25, y1 - 0.25]) b.box(x - 0.02, x + 0.02, y - 0.02, y + 0.02, 0, z0, 'xXyY');
   }
 }
@@ -173,7 +173,7 @@ export function across(o, name, x, y0, y1, z0, z1, { thick = 0.16, frame = 0x6d6
 // ---------- plants ----------
 // Leaves are painted by code on see-through pictures and stand crosswise. A file that uses them has `cut` (see README.md) and lists LEAVES among its boards.
 
-const GREENS = ['#2b401f', '#3a5528', '#4b6a32', '#5f7f3e', '#77964f', '#93ad66'];
+const GREENS = ['#24361a', '#314722', '#3f592a', '#506b34', '#647e42', '#7b9156'];
 
 // One leaf from x, y in the direction a, `long` and `wide` dots, whose tip hangs down by `drop` of its length.
 function leaf(g, x, y, a, long, wide, drop, color) {
@@ -195,7 +195,7 @@ function clear(g, w, h, green = 'rgba(78,116,54,0.2)') {
 }
 
 // Small leaves in rosettes, in an oval that is `size` of the picture to each side.
-const SHRUB = ['#334d20', '#456428', '#597a30', '#71923b', '#8ba949', '#a9c062'];
+const SHRUB = ['#2c421c', '#3b5622', '#4d6929', '#617e33', '#78913f', '#91a554'];
 function shrub(g, w, h, chance, n, size) {
   const at = Array.from({ length: n }, () => { const a = chance(0, 6.28), r = Math.sqrt(chance(0, 1)); return [w * (0.5 + size * r * Math.cos(a)), h * (0.5 + size * r * Math.sin(a)), chance(0, 1)]; }).sort((p, q) => p[2] - q[2]);
   for (const [x, y, t] of at) for (let k = 0, a = chance(0, 1.2); k < 6; k++) leaf(g, x, y, a + k * 1.05 + chance(-0.2, 0.2), chance(10, 17), chance(3.4, 4.8), 0.06, SHRUB[Math.min(5, Math.max(0, Math.floor(t * 3.6 + chance(-0.3, 1.5) + (0.5 - y / h) * 1.2)))]);
@@ -246,7 +246,7 @@ export const LEAVES = {
     w: 256, h: 144,
     paint(g, w, h) {
       clear(g, w, h, 'rgba(72,104,50,0.2)');
-      const chance = dice(5), greens = ['#2c441f', '#3a5628', '#4a6a31', '#5b7d3a', '#6f9145', '#87a656'];
+      const chance = dice(5), greens = ['#25391a', '#314822', '#3e5929', '#4c6931', '#5d7a3a', '#718b48'];
       for (let i = 0; i < 260; i++) {
         const x = w * chance(0.08, 0.92), a = -Math.PI / 2 + chance(-0.95, 0.95);
         leaf(g, x, h + 4, a, h * chance(0.45, 0.98) * (1 - 0.3 * Math.abs(x / w - 0.5)), chance(3, 5.5), chance(0.05, 0.42), greens[Math.min(5, 1 + Math.floor((i / 260) * 3 + chance(0, 2)))]);
@@ -258,7 +258,7 @@ export const LEAVES = {
     w: 300, h: 280,
     paint(g, w, h) {
       clear(g, w, h, 'rgba(62,90,50,0.2)');
-      const chance = dice(21), greens = ['#22341f', '#2f4a29', '#406036', '#567846', '#75955a', '#a5b76c'];
+      const chance = dice(21), greens = ['#1d2d1b', '#284023', '#37532e', '#4a673c', '#65804d', '#8e9d5d'];
       const bunches = Array.from({ length: 58 }, () => { const a = chance(0, 6.28), r = Math.sqrt(chance(0, 1)); return [w * (0.5 + 0.38 * r * Math.cos(a)), h * (0.45 + 0.36 * r * Math.sin(a)), chance(0, 1)]; }).sort((p, q) => p[2] - q[2]);
       for (let i = 0; i < 150; i++) leaf(g, w * chance(0.2, 0.8), h * chance(0.18, 0.78), chance(-0.4, 3.5), chance(22, 38), 6.5, 0.12, greens[i % 2]);
       for (const [x, y, t] of bunches) for (let k = 0; k < 9; k++) leaf(g, x, y, chance(-0.75, 3.9), chance(20, 38), chance(3.6, 5.6), chance(0.02, 0.3), greens[Math.min(5, Math.max(0, Math.floor(t * 3 + chance(-0.4, 1.6) + (0.5 - y / h) * 2.4)))]);
@@ -282,16 +282,22 @@ export const LEAVES = {
   },
 };
 
+// A picture of leaves that is seen from one side only. sun: the way it looks for the light, in the frame of the house. It has no lamp of its own after dark.
+export function foliage(o, name, corners, sun = [0.3, 0.9, 0.3]) {
+  const zero = o.move(0, 0, 0), out = o.move(...sun).map((v, i) => v - zero[i]), l = Math.hypot(...out);
+  o.signs.add(corners.map((v) => o.move(...v)), o.part(name), out.map((v) => v / l));
+}
+
 // A card with leaves, seen from both sides: its foot in the middle at x, y, z, `turn` round the upright, leaning back by `lean` metres at the top.
 export function card(o, name, x, y, z, wide, high, turn = 0, lean = 0) {
   const c = (Math.cos(turn) * wide) / 2, s = (-Math.sin(turn) * wide) / 2, bx = Math.sin(turn) * lean, bz = Math.cos(turn) * lean;
-  const p = [x - c, y, z - s], q = [x + c, y, z + s], r = [x + c - bx, y + high, z + s - bz], t = [x - c - bx, y + high, z - s - bz];
-  const zero = o.move(0, 0, 0), out = o.move(Math.sin(turn) * 0.45, 0.89, Math.cos(turn) * 0.45).map((v, i) => v - zero[i]), part = o.part(name);
-  for (const side of [[p, q, r, t], [q, p, t, r]]) o.signs.add(side.map((v) => o.move(...v)), part, out);
+  const p = [x - c, y, z - s], q = [x + c, y, z + s], r = [x + c - bx, y + high, z + s - bz], t = [x - c - bx, y + high, z - s - bz], sun = [Math.sin(turn) * 0.72, 0.7, Math.cos(turn) * 0.72];
+  foliage(o, name, [p, q, r, t], sun);
+  foliage(o, name, [q, p, t, r], sun);
 }
 
 function pot(b, x, z, r, high, color) {
-  b.use(color, 0, { night: 0.3 });
+  b.use(color, 0, { night: 0.18 });
   b.tube([x, -0.12, z], [x, high, z], r * 0.72, r, 9, false);
   b.use(0x3b2f26).face(Array.from({ length: 9 }, (_, i) => { const a = (i / 9) * Math.PI * 2; return [x + Math.cos(a) * r * 0.94, high - 0.04, z - Math.sin(a) * r * 0.94]; }));
 }
@@ -304,25 +310,25 @@ export function palm(o, x, z, high, turn = 0, color = 0x8c877c) {
 
 // Bamboo in a trough of 0.6 by 0.36 m.
 export function bamboo(o, x, z, high, turn = 0) {
-  o.b.use(0x55504a, 0, { night: 0.3 }).box(x - 0.3, x + 0.3, -0.15, 0.42, z - 0.18, z + 0.18, 'xXYzZ');
+  o.b.use(0x55504a, 0, { night: 0.18 }).box(x - 0.3, x + 0.3, -0.15, 0.42, z - 0.18, z + 0.18, 'xXYzZ');
   for (let i = 0; i < 3; i++) card(o, 'bamboo', x + (i - 1) * 0.08, 0.38, z, (high - 0.38) * 0.72, high - 0.38, turn + (i * Math.PI) / 3, -0.12);
 }
 
 // A young tree with several thin stems, y the ground: a small dark heart, and cards with leaves round it, widest a little below the middle. high: metres to its top,
 // wide: across its crown, from: where the leaves begin. more: only the cards that make it denser for somebody who stands close.
 export function tree(o, x, y, z, { high = 5.4, wide = 3, from = 1.1, seed = 1, more = false } = {}) {
-  const { b, plain } = o, chance = dice(seed + (more ? 50 : 0)), up = (high - from) / 2, mid = from + up * 0.9, n = plain ? 9 : 18;
+  const { b, plain } = o, chance = dice(seed + (more ? 50 : 0)), up = (high - from) / 2, mid = from + up * 0.9, n = plain ? 11 : 18;
   if (!more) {
-    b.use(0x5a4a3a, 0, { night: 0.25 });
+    b.use(0x5a4a3a, 0, { night: 0.15 });
     for (let i = 0; i < (plain ? 2 : 4); i++) {
       const a = i * 1.7 + seed, p = [x + Math.cos(a) * 0.14, y - 0.2, z + Math.sin(a) * 0.14], q = [x + Math.cos(a) * wide * 0.16, y + mid + up * 0.3, z + Math.sin(a) * wide * 0.16];
       b.tube(p, q, 0.05, 0.025, 5, false);
     }
-    b.use(0x22341f, 0, { night: 0.2 });
-    turned(b, x, y + mid, z, [[-0.6, 0], [-0.3, 0.32], [0.1, 0.38], [0.45, 0.24], [0.66, 0]].map(([h, r]) => [h * up, r * wide / 2]), 6);
+    b.use(plain ? 0x2f4a29 : 0x22341f, 0, { night: 0.12 });
+    turned(b, x, y + mid, z, [[-0.6, 0], [-0.3, 0.32], [0.1, 0.38], [0.45, 0.24], [0.66, 0]].map(([h, r]) => [h * up, r * wide * (plain ? 0.34 : 0.5)]), 6);
   }
   for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n, a = i * 2.4 + seed * 1.3 + (more ? 1.2 : 0), k = Math.sqrt(1 - ((t - 0.4) / 0.66) ** 2), size = wide * chance(0.44, 0.6) * (plain ? 1.25 : 1), tall = size * 0.93, r = (wide / 2) * k * chance(0.42, 0.78);
+    const t = (i + 0.5) / n, a = i * 2.4 + seed * 1.3 + (more ? 1.2 : 0), k = Math.sqrt(1 - ((t - 0.4) / 0.66) ** 2), size = wide * chance(0.44, 0.6) * (plain ? 1.3 : 1), tall = size * 0.93, r = (wide / 2) * k * chance(0.42, 0.78);
     card(o, 'branch', x + Math.cos(a) * r, y + from + (2 * up - tall * 0.8) * t, z + Math.sin(a) * r, size, tall, Math.PI / 2 - a + chance(-0.6, 0.6), chance(0.1, 0.6));
   }
 }
@@ -338,6 +344,6 @@ export function bed(o, name, x0, x1, z, deep, high, wide, { foot = () => 0, seed
 
 // A round post with a foot, such as a street lamp or a pole of a sign.
 export function post(b, x, z, y0, y1, r, color, kind = KIND.steel) {
-  b.use(color, kind, { night: 0.35 }).tube([x, y0, z], [x, y1, z], r, r * 0.75, 8, true);
+  b.use(color, kind, { night: 0.21 }).tube([x, y0, z], [x, y1, z], r, r * 0.75, 8, true);
 }
 

@@ -705,9 +705,10 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 1. **Look at the examples: done,** see the table.
 2. **Compare: done** with four streets of shops at Pasar Seni, Masjid Jamek and Bukit Bintang, at eye level. What is missing most, in this order: the surface of walls and roads, windows with a
    frame and a sill also from further away, fronts that differ from house to house, things in front of them, the light in the shade, folds in the clothes.
-3. **One street with shops in front of a station,** in the way of the Singapore example: real shapes in code, no photos. No rule has to change for it. With pictures before and after for the owner.
-   **Chosen on 28 December: [Jalan Panggong](places/jalanpanggong.md),** the ten houses that one sees when one leaves the MRT station Pasar Seni at Entrance A. Measured from photos and drawn. **The drawing,
-   plan 1, waits for the yes of the owner. Nothing is built in 3D before that.** Then: a kit of shapes that the other streets can use as well.
+3. **One street with shops in front of a station,** in the way of the Singapore example: real shapes in code, no photos. No rule has to change for it. **Chosen on 28 December:
+   [Jalan Panggong](places/jalanpanggong.md),** the ten houses that one sees when one leaves the MRT station Pasar Seni at Entrance A. Measured from photos and drawn. The owner looked at the drawing and said "Build plan 1".
+   **Built on 28 December 2026** on the branch `main-q0kjph`: the houses, the pavement with benches and trees, the marks on the road. It waits for the owner, who looks at the pictures and says whether it is right and whether it goes to `main`.
+   What every other street can use from it is **[the kit](../src/stations/kit/README.md)**.
 4. **The owner decides: may photos of surfaces with a free licence come in, as in the Manhattan example?** Until now the rules say no. CC0 means that everybody may use them, for everything, without naming
    anybody. For walls and roads they make the biggest difference. Without them the owner can take photos of walls, or the surfaces are painted in Blender.
 5. **After their yes to the street:** the streets at the other stations, then all buildings. The avatar gets folds, hands and hair in the same way.

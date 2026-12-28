@@ -12,10 +12,29 @@ const SKEW = 0.026; // metres that a wall between two houses goes to the south w
 
 export function far(o, n) {
   ({ 2: brick, 4: tower, 5: balconies })[n](o);
+  names(o, n);
 }
 
 export function near(o, n) {
   if (!o.plain) ({ 2: brickNear, 4: towerNear, 5: balconiesNear })[n](o);
+}
+
+// The boards with names, and the clothes before the shop of house 2. One knows the street by them, so weak devices get them too.
+function names(o, n) {
+  const z = HANG4;
+  if (n === 2) {
+    board(o, 'clothes', [[0.5, 0.12, -0.22], [3.0, 0.12, -0.22], [3.0, 1.78, -0.22], [0.5, 1.78, -0.22]]);
+    board(o, 'clothes', [[3.0, 0.12, -0.3], [5.45, 0.12, -0.3], [5.45, 1.78, -0.3], [3.0, 1.78, -0.3]]);
+  } else if (n === 4) {
+    for (const k of [-1, 1]) board(o, 'picture', [[0.99 + 0.066 * k, 12.3, z + (k < 0 ? 0.15 : 1.25)], [0.99 + 0.066 * k, 12.3, z + (k < 0 ? 1.25 : 0.15)], [0.99 + 0.066 * k, 14.1, z + (k < 0 ? 1.25 : 0.15)], [0.99 + 0.066 * k, 14.1, z + (k < 0 ? 0.15 : 1.25)]]);
+  } else {
+    // Two signs across the street at the pier in the middle, one over the other.
+    across(o, 'gallery', 5.75, 12.3, 14.35, 1.9, 3.0, { thick: 0.24, frame: 0x8d8a1c });
+    across(o, 'wanfo', 5.7, 7.35, 9.45, 1.9, 3.0, { thick: 0.24, frame: 0x8f8747 });
+    board(o, 'yellow', [[0.13, 6.08, HANG5 - 0.055], [5.62, 6.08, HANG5 - 0.055], [5.62, 7.02, HANG5 - 0.055], [0.13, 7.02, HANG5 - 0.055]]);
+    board(o, 'basket', [[5.5, 2.75, 0.73], [10.6, 2.75, 0.73], [10.6, 6.95, 0.73], [5.5, 6.95, 0.73]]);
+    board(o, 'wushu', [[1.83, 3.33, -0.874], [3.32, 3.33, -0.874], [3.32, 4.42, -0.874], [1.83, 4.42, -0.874]]);
+  }
 }
 
 // The bare wall of a tall house over its low neighbour, 5 cm before the wall that the city draws. left: the north side. make(s, long) paints it: x runs to the back on the south
@@ -40,25 +59,25 @@ const PAIRS = [9.6, 14, 18.3, 22.55], GREY = 0x97979a, TRIM = 0xf1f0ec, PALE = 0
 function brick(o) {
   const { b, wide: w, plain } = o, deep = 14;
   // The front: pale brick at both edges, grey plaster between.
-  b.use(PALE, KIND.brick, { night: 0.3 });
+  b.use(PALE, KIND.brick, { night: 0.18 });
   for (const [x0, x1] of [[0, 0.95], [w - 0.95, w]]) b.box(x0, x1, 6.7, 22.6, -0.1, 0, 'xXZ');
-  b.use(GREY, KIND.plaster, { night: 0.3, tint: 0.2 });
+  b.use(GREY, KIND.plaster, { night: 0.18, tint: 0.2 });
   strip(b, 0.95, w - 0.95, 6.7, 22.6, -0.09);
   strip(b, 0, w, 23.1, 24.42, 0, 1, 0.95);
   // White ledges in pairs, round the corner to the north side.
   const line = [[deep * SKEW, -deep], [0, 0], [w, 0], [w, -1.2]], step = (y) => (plain ? [[0, y, 0.7], [0.16, y + 0.06], [0.16, y + 0.17], [0, y + 0.18]] : [[0, y, 0.55], [0.07, y + 0.005, 0.7], [0.07, y + 0.06, 0.95], [0.16, y + 0.09, 0.8], [0.17, y + 0.17, 1.02], [0, y + 0.19, 1]]);
   for (const y of PAIRS) {
-    b.use(0xaaa59f, KIND.plaster, { night: 0.3, tint: 0.3 });
+    b.use(0xaaa59f, KIND.plaster, { night: 0.18, tint: 0.3 });
     ledge(b, line, [[0.012, y + 0.1, 0.9], [0.012, y + 0.5, 0.75]]);
-    b.use(TRIM, 0, { night: 0.35 });
+    b.use(TRIM, 0, { night: 0.21 });
     ledge(b, line, step(y));
     ledge(b, line, step(y + 0.46));
   }
   // One large window on each floor, a grille over it.
   for (const y of [10.55, 15, 19.3]) {
-    b.use(0x3f4143, KIND.louver, { night: 0.2 }).box(1.15, 4.85, y + 2.62, y + 3.28, -0.09, 0.0, 'xXyZ');
-    pane(o, { x0: 1.1, x1: 4.9, y0: y - 0.05, y1: y + 2.6, z: 0.05, side: 0.32, frame: TRIM, glass: y < 12 ? 0x7d5562 : 0x5d6b77, deep: 0.12, light: 0.45 }); // a pink curtain on the second floor
-    b.use(0x2c2f33, 0, { night: 0.2 });
+    b.use(0x3f4143, KIND.louver, { night: 0.12 }).box(1.15, 4.85, y + 2.62, y + 3.28, -0.09, 0.0, 'xXyZ');
+    pane(o, { x0: 1.1, x1: 4.9, y0: y - 0.05, y1: y + 2.6, z: 0.05, side: 0.32, frame: TRIM, glass: y < 12 ? 0x7d5562 : 0x5d6b77, deep: 0.12, light: 0.3, room: y > 12 && y < 18 ? 0.75 : 0 }); // a pink curtain on the second floor
+    b.use(0x2c2f33, 0, { night: 0.12 });
     const x0 = 1.42, x1 = 4.58, y0 = y + 0.27, y1 = y + 2.28, z = -0.06, r = 0.03;
     for (const [p, q] of [[x0, 0.035], [x1 - 0.035, 0.035]]) strip(b, p, p + q, y0, y1, z);
     for (const q of [y0, y0 + 0.5, y1 - 0.53, y1 - 0.035]) strip(b, x0, x1, q, q + 0.035, z);
@@ -68,39 +87,38 @@ function brick(o) {
   // Two narrow windows with round heads on the first floor.
   for (const x of [1.25, 3.4]) {
     const n = plain ? 6 : 14, outer = opening(x, x + 1.35, 6.75, 9.05, 0.8, n), inner = opening(x + 0.32, x + 1.03, 6.85, 8.75, 0.52, n);
-    b.use(TRIM, 0, { night: 0.35 });
+    b.use(TRIM, 0, { night: 0.21 });
     plate(b, outer, [inner], { z: 0.03, deep: 0.1 });
-    b.use(0x2f373d, KIND.paint, { night: 0.3 });
+    b.use(0x2f373d, KIND.room, { night: 0.12, tint: 0.7 });
     plate(b, inner, [], { z: -0.06 });
-    b.use(0x2c2f33, 0, { night: 0.2 });
+    b.use(0x2c2f33, 0, { night: 0.12 });
     strip(b, x + 0.66, x + 0.69, 6.85, 8.75, -0.05);
     strip(b, x + 0.32, x + 1.03, 8.1, 8.14, -0.049);
   }
   // The white band with the name, from the lane round the corner. What the name says cannot be read in any photo: the board stays empty.
-  b.use(0xeceae6, KIND.brick, { night: 0.35 });
+  b.use(0xeceae6, KIND.brick, { night: 0.21 });
   ledge(b, line, [[0.05, 4.95, 0.75], [0.05, 5.3, 1], [0.05, 6.72, 1], [0, 6.74, 1]]);
-  b.use(0x46464a, 0, { night: 0.25 });
+  b.use(0x46464a, 0, { night: 0.15 });
   for (const y of [5.05, 6.6]) ledge(b, line, [[0.05, y, 0.9], [0.075, y], [0.075, y + 0.05], [0.05, y + 0.05]]);
-  b.use(0x26282a, 0, { night: 0.4 }).box(0.75, 4.15, 5.55, 6.4, 0.05, 0.13, 'xXyYZ');
+  b.use(0x26282a, 0, { night: 0.24 }).box(0.75, 4.15, 5.55, 6.4, 0.05, 0.13, 'xXyYZ');
   b.use(0xf4f3ef, KIND.paint, { night: 0.7 });
   strip(b, 0.81, 4.09, 5.61, 6.34, 0.135);
   // The flat roof over the pavement, also along the lane.
   const roof = [[-1.0, 1.1], [w + 0.35, 1.1], [w + 0.35, 0.02], [0.02, 0.02], [deep * SKEW, -deep], [deep * SKEW - 1.0, -deep]];
-  b.use(0xd3dadb, 0, { night: 0.2 }).face(roof.map(([x, z]) => [x, 4.95, z]));
-  b.use(0x453f3b, KIND.ribs, { night: 0.5 }).face(roof.map(([x, z]) => [x, 4.75, z]).reverse());
-  b.use(0xe5e9e9, 0, { night: 0.3 });
+  b.use(0xd3dadb, 0, { night: 0.12 }).face(roof.map(([x, z]) => [x, 4.95, z]));
+  b.use(0x453f3b, KIND.ribs, { night: 0.3 }).face(roof.map(([x, z]) => [x, 4.75, z]).reverse());
+  b.use(0xe5e9e9, 0, { night: 0.18 });
   ledge(b, [[deep * SKEW - 1.0, -deep], [-1.0, 1.1], [w + 0.35, 1.1], [w + 0.35, 0]], [[0, 4.75, 0.9], [0, 4.95, 1]]);
   // The shop: open to the street, full of clothes.
   b.use(0x7a6353, 0, { night: 0.7, lit: 0.14 });
   niche(b, 0.42, w - 0.42, -0.5, 4.75, -2.7, 0, 0.8, false);
   o.wall(0, -0.7, w, -0.7, -1, 4);
-  b.use(0xe6e4df, KIND.plaster, { night: 0.45, tint: 0.4 });
+  b.use(0xe6e4df, KIND.plaster, { night: 0.27, tint: 0.4 });
   for (const x of [0, w - 0.42]) b.box(x, x + 0.42, -0.5, 4.75, -0.6, 0.02, 'xXZ');
   b.use(0xfff0d2, 0, { glow: 0.6 });
   for (const x of [1.4, 3, 4.6]) b.box(x - 0.5, x + 0.5, 4.6, 4.66, -1.5, -1.38);
-  if (plain) b.use(0x6d3f55, KIND.cloth, { night: 0.5 }).box(0.6, 5.3, 0.1, 1.75, -0.35, -0.3, 'xXYZ');
   // Blinds of pale cloth hang from the edge of that roof.
-  b.use(0xe0b78c, KIND.cloth, { night: 0.45 });
+  b.use(0xe0b78c, KIND.cloth, { night: 0.27 });
   for (const [x0, x1, y] of [[1.0, 2.75, 2.85], [2.78, 4.0, 2.8], [4.03, 5.75, 2.72]]) {
     soft(b, [[x0, y, 0.98], [x1, y, 0.98], [x1, 4.75, 1.0], [x0, 4.75, 1.0]], [1, 1, 0.92, 0.92]);
     soft(b, [[x1, y, 0.97], [x0, y, 0.97], [x0, 4.75, 0.99], [x1, 4.75, 0.99]], [0.62, 0.62, 0.5, 0.5]);
@@ -108,8 +126,8 @@ function brick(o) {
   north(o, deep, line);
   flank(o, false, LONG, (s, long) => { b.use(0xa19f9c, KIND.plaster, { night: 0.08, tint: 0.5 }); strip(b, 0, long, 7.9, 24.42, 0, 0.9, 1); });
   // The floor of glass, set back a little, with a flat roof.
-  b.use(0x86aebf, KIND.glass, { night: 0.4 }).box(0.25, w - 0.25, 24.4, 27.15, -9, -0.25, 'xXZz');
-  b.use(0xeef2f3, 0, { night: 0.2 });
+  b.use(0x86aebf, KIND.glass, { night: 0.24 }).box(0.25, w - 0.25, 24.4, 27.15, -9, -0.25, 'xXZz');
+  b.use(0xeef2f3, 0, { night: 0.12 });
   for (let x = 0.25; x <= w - 0.2; x += 1.1) b.box(x - 0.03, x + 0.03, 24.4, 27.15, -0.25, -0.2, 'xXZ');
   for (const y of [25.1, 26.5]) b.box(0.25, w - 0.25, y - 0.025, y + 0.025, -0.25, -0.2, 'yYZ');
   for (const [x, side] of [[0.25, 'xzZ'], [w - 0.25, 'XzZ']]) for (let z = -1.35; z > -9; z -= 1.1) b.box(x - 0.05, x + 0.05, 24.4, 27.15, z - 0.03, z + 0.03, side);
@@ -123,40 +141,38 @@ function north(o, deep) {
   flank(o, true, deep, (s, long) => {
     const at = (from, to) => [long - to, long - from]; // metres from the street
     for (const [y0, y1] of floors) {
-      b.use(PALE, KIND.brick, { night: 0.3 });
+      b.use(PALE, KIND.brick, { night: 0.18 });
       strip(b, ...at(0, 1.1), y0, y1, 0.05);
-      b.use(GREY, KIND.plaster, { night: 0.3, tint: 0.35 });
+      b.use(GREY, KIND.plaster, { night: 0.18, tint: 0.35 });
       strip(b, ...at(1.1, 3.25), y0, y1, 0);
       strip(b, ...at(8.4, long), y0, y1, 0);
-      b.use(TRIM, 0, { night: 0.3 });
+      b.use(TRIM, 0, { night: 0.18 });
       for (const x of [3.25, 8.15]) s.b.box(...at(x, x + 0.4), y0, y1, 0, 0.06, 'xXZ');
-      b.use(0x8d8c8a, 0, { night: 0.3 });
+      b.use(0x8d8c8a, 0, { night: 0.18 });
       strip(b, ...at(3.6, 8.2), y0, y1, 0.0);
       const [l, r] = at(3.65, 8.15), m = (l + r) / 2;
       for (const [x0, x1] of [[l, m], [m, r]]) board(s, 'blocks', [[x0, y0, 0.012], [x1, y0, 0.012], [x1, y1, 0.012], [x0, y1, 0.012]]);
       for (const x of [8.75, 11.45]) {
         const [x0, x1] = at(x, x + 2.3), h = Math.min(y1 - y0 - 0.7, 2.3);
-        pane(s, { x0, x1, y0: y0 + 0.35, y1: y0 + 0.35 + h, z: 0.06, side: 0.2, frame: TRIM, glass: 0x4c5862, bars: [[0.33, 0.67], [0.3]], deep: 0.05, light: 0.3 });
+        pane(s, { x0, x1, y0: y0 + 0.35, y1: y0 + 0.35 + h, z: 0.06, side: 0.2, frame: TRIM, glass: 0x4c5862, bars: [[0.33, 0.67], [0.3]], deep: 0.05, light: 0.2, room: (Math.round(y0) + Math.round(x)) % 4 ? 0 : 0.6 });
       }
     }
-    b.use(0xa09f9e, KIND.plaster, { night: 0.2, tint: 0.5 });
+    b.use(0xa09f9e, KIND.plaster, { night: 0.12, tint: 0.5 });
     strip(b, 0, long, 23.1, 24.42, 0);
     // Below the flat roof: a plain wall along the lane.
-    b.use(0xd8d5cf, KIND.plaster, { night: 0.4, tint: 0.6 });
+    b.use(0xd8d5cf, KIND.plaster, { night: 0.24, tint: 0.6 });
     strip(b, 0, long, -1.2, 4.76, 0, 0.75, 0.8);
   });
 }
 
 function brickNear(o) {
   const { b, wide: w } = o;
-  // Clothes on rails before the shop, lanterns under the roof: one is gold and larger.
-  board(o, 'clothes', [[0.5, 0.12, -0.22], [3.0, 0.12, -0.22], [3.0, 1.78, -0.22], [0.5, 1.78, -0.22]]);
-  board(o, 'clothes', [[3.0, 0.12, -0.3], [5.45, 0.12, -0.3], [5.45, 1.78, -0.3], [3.0, 1.78, -0.3]]);
-  b.use(0x9b9b9b, KIND.steel, { night: 0.4 });
+  // The rail for the clothes, lanterns under the roof: one is gold and larger.
+  b.use(0x9b9b9b, KIND.steel, { night: 0.24 });
   b.box(0.45, 5.5, 1.74, 1.77, -0.24, -0.21);
   lantern(o, -0.55, 4.15, 0.65, 0.27, 0xd09b27);
   for (const [x, y, z, r] of [[0.1, 4.2, 0.7, 0.2], [0.5, 4.05, 0.45, 0.22], [0.3, 3.65, 0.6, 0.2], [0.85, 4.2, 0.2, 0.2], [1.2, 3.9, 0.45, 0.2], [-0.6, 4.25, -1.5, 0.2], [-0.6, 4.25, -3.2, 0.2], [-0.6, 4.25, -4.9, 0.2]]) lantern(o, x, y, z, r);
-  b.use(0x8a8a88, 0, { night: 0.3 });
+  b.use(0x8a8a88, 0, { night: 0.18 });
   pipe(b, [[w - 0.12, 22.4, 0.07], [w - 0.12, 4.95, 0.07]], 0.045, 6);
 }
 
@@ -167,32 +183,32 @@ const HANG4 = 0.85, SLAB = 0xc9c8c4;
 function tower(o) {
   const { b, wide: w, plain } = o, z = HANG4, hi = 22.4;
   // Two piers, a grey field between them with an opening on every floor.
-  b.use(0xd8d7d3, KIND.plaster, { night: 0.25, tint: 0.5 }).box(0, 0.9, 5.6, hi, -0.2, z, 'xXyZ');
-  b.use(0xe2e1dd, KIND.plaster, { night: 0.25, tint: 0.5 }).box(w - 0.8, w, 5.6, hi, -0.2, z, 'xXyZ');
+  b.use(0xd8d7d3, KIND.plaster, { night: 0.15, tint: 0.5 }).box(0, 0.9, 5.6, hi, -0.2, z, 'xXyZ');
+  b.use(0xe2e1dd, KIND.plaster, { night: 0.15, tint: 0.5 }).box(w - 0.8, w, 5.6, hi, -0.2, z, 'xXyZ');
   const holes = [[6.45, 7.95], [10.1, 11.5], [13.6, 15.2], [17.6, 20.15]], x0 = 0.9, x1 = w - 0.8, f = z - 0.22;
-  b.use(0xaeaeab, KIND.plaster, { night: 0.25, tint: 0.5 });
+  b.use(0xaeaeab, KIND.plaster, { night: 0.15, tint: 0.5 });
   let y = 5.6;
   for (const [a, c] of [...holes, [hi, hi]]) {
     strip(b, x0, x1, y, a, f, 0.95, 1);
     y = c;
   }
   for (const [a, c] of holes) {
-    b.use(0x8c8a86, KIND.plaster, { night: 0.35, tint: 0.6 });
+    b.use(0x8c8a86, KIND.plaster, { night: 0.21, tint: 0.6 });
     niche(b, x0, x1, a, c, -0.9, f, 0.6);
     // A door and a window at its back.
-    b.use(0x20262a, KIND.paint, { night: 0.55 });
+    b.use(0x20262a, KIND.room, { night: 0.24, tint: a > 12 && a < 16 ? 0.7 : 0 });
     strip(b, x0 + 0.35, x0 + 1.75, a + 0.12, c - 0.3, -0.88, 1, 0.7);
-    b.use(0xb9bcbc, 0, { night: 0.3 });
+    b.use(0xb9bcbc, 0, { night: 0.18 });
     for (const s of [0.3, 1.02, 1.72]) strip(b, x0 + s, x0 + s + 0.05, a + 0.1, c - 0.28, -0.87, 0.9, 0.7);
   }
-  b.use(0x77777a, 0, { night: 0.3 }).face([[0.9, 5.6, -0.2], [x1, 5.6, -0.2], [x1, 5.6, f], [0.9, 5.6, f]]);
+  b.use(0x77777a, 0, { night: 0.18 }).face([[0.9, 5.6, -0.2], [x1, 5.6, -0.2], [x1, 5.6, f], [0.9, 5.6, f]]);
   // On top a white band with holes and upright fins.
-  b.use(0xe2e1dd, KIND.plaster, { night: 0.2, tint: 0.5 }).box(0, w, 20.2, hi, 0, z + 0.05, 'xXyZ');
+  b.use(0xe2e1dd, KIND.plaster, { night: 0.12, tint: 0.5 }).box(0, w, 20.2, hi, 0, z + 0.05, 'xXyZ');
   b.use(0x4a4a48, 0, { night: 0.1 });
   for (let i = 0; i < 7; i++) strip(b, 0.7 + i * 0.76, 0.86 + i * 0.76, 20.5, 20.95, z + 0.056);
   b.use(0x6f6f6d, 0, { night: 0.1 });
   strip(b, 0.3, w - 0.3, 21.2, 22.0, z + 0.055, 0.8, 0.6);
-  b.use(0xdad9d5, 0, { night: 0.2 });
+  b.use(0xdad9d5, 0, { night: 0.12 });
   for (let i = 0; i < (plain ? 9 : 18); i++) { const x = 0.36 + i * (plain ? 0.62 : 0.305); strip(b, x, x + (plain ? 0.2 : 0.1), 21.2, 22.0, z + 0.07); }
   // Marks of dark letters down the right pier: they cannot be read in the photos.
   b.use(0x3a3a38, 0, { night: 0.15 });
@@ -204,19 +220,19 @@ function tower(o) {
   flank(o, false, LONG, (s, long) => { b.use(0xb5b3ae, KIND.plaster, { night: 0.05, tint: 0.5 }); strip(b, 0, long, 20, 22.42, 0); });
   // The awning over the plants, the grey sheet over the shops, the picture that hangs across the street.
   awning(b, 0.55, w - 0.45, 7.55, 8.7, 0.95, 0x5e2430, { z, plain, stripe: 0x561f2a, hem: 0.16 });
-  b.use(0x98a09c, KIND.ribs, { night: 0.2 }).face([[-0.2, 4.85, 1.95], [w + 0.2, 4.85, 1.95], [w, 5.55, z], [0, 5.55, z]]);
-  b.use(0x5f6562, KIND.ribs, { night: 0.35 }).face([[w + 0.2, 4.84, 1.95], [-0.2, 4.84, 1.95], [0, 5.54, z], [w, 5.54, z]]);
-  b.use(0x8d5a35, 0, { night: 0.3 }).box(0.93, 1.05, 12.25, 14.15, z + 0.1, z + 1.3);
+  b.use(0x98a09c, KIND.ribs, { night: 0.12 }).face([[-0.2, 4.85, 1.95], [w + 0.2, 4.85, 1.95], [w, 5.55, z], [0, 5.55, z]]);
+  b.use(0x5f6562, KIND.ribs, { night: 0.21 }).face([[w + 0.2, 4.84, 1.95], [-0.2, 4.84, 1.95], [0, 5.54, z], [w, 5.54, z]]);
+  b.use(0x8d5a35, 0, { night: 0.18 }).box(0.93, 1.05, 12.25, 14.15, z + 0.1, z + 1.3);
   // The shops below.
-  b.use(0x67574b, 0, { night: 0.5, lit: 0.05 });
+  b.use(0x67574b, 0, { night: 0.3, lit: 0.05 });
   niche(b, 0.45, w - 0.45, -0.5, 5.55, -1.6, 0.1, 0.7, false);
   strip(b, 0.45, w - 0.45, 4.2, 5.6, 0.1, 0.8, 0.6);
   o.wall(0, -0.7, w, -0.7, -1, 4);
-  b.use(0xe6e3dc, KIND.plaster, { night: 0.45, tint: 0.5 });
+  b.use(0xe6e3dc, KIND.plaster, { night: 0.27, tint: 0.5 });
   for (const x of [0, w - 0.45]) b.box(x, x + 0.45, -0.5, 5.6, -0.7, 0.12, 'xXZ');
-  b.use(0xc9a37a, 0, { night: 0.45 }).box(0.45, 4.6, 3.35, 4.45, -0.3, 0.14, 'xXyYZ');
-  b.use(0xdedbd3, 0, { night: 0.5 }).box(0.75, 1.0, -0.4, 3.35, -0.7, 0, 'xXZ').box(2.75, 3.05, -0.4, 3.35, -0.7, 0, 'xXZ');
-  b.use(0xb9b6ae, KIND.louver, { night: 0.45 });
+  b.use(0xc9a37a, 0, { night: 0.27 }).box(0.45, 4.6, 3.35, 4.45, -0.3, 0.14, 'xXyYZ');
+  b.use(0xdedbd3, 0, { night: 0.3 }).box(0.75, 1.0, -0.4, 3.35, -0.7, 0, 'xXZ').box(2.75, 3.05, -0.4, 3.35, -0.7, 0, 'xXZ');
+  b.use(0xb9b6ae, KIND.louver, { night: 0.27 });
   strip(b, 1.0, 2.75, -0.4, 3.35, -0.55, 0.95, 0.75);
   b.use(0xb32c1c, KIND.paint, { night: 0.7, lit: 0.1 }).box(4.85, 4.97, 3.4, 4.75, 0.15, 0.7);
   top(o, hi, z, SLAB);
@@ -230,10 +246,9 @@ function towerNear(o) {
   aircon(o, 3.95, 10.15, { w: 0.85, z: z - 0.5, deep: 0.35, near: true });
   bed(o, 'grass', 1.0, w - 0.9, z - 0.35, 0.15, 0.75, 0.9, { foot: () => 6.45, seed: 9 });
   bed(o, 'palm', 1.4, w - 1.2, z - 0.55, 0.1, 1.05, 1.0, { foot: () => 6.45, seed: 2 });
-  for (const k of [-1, 1]) board(o, 'picture', [[0.99 + 0.066 * k, 12.3, z + (k < 0 ? 0.15 : 1.25)], [0.99 + 0.066 * k, 12.3, z + (k < 0 ? 1.25 : 0.15)], [0.99 + 0.066 * k, 14.1, z + (k < 0 ? 1.25 : 0.15)], [0.99 + 0.066 * k, 14.1, z + (k < 0 ? 0.15 : 1.25)]]);
-  b.use(0x2e2e2d, 0, { night: 0.2 });
+  b.use(0x2e2e2d, 0, { night: 0.12 });
   for (const y of [12.6, 13.8]) b.box(0.97, 1.01, y - 0.02, y + 0.02, z - 0.2, z + 0.12, 'xXyY');
-  b.use(0x3c3b39, 0, { night: 0.2 });
+  b.use(0x3c3b39, 0, { night: 0.12 });
   pipe(b, [[w - 0.95, 20.2, z - 0.16], [w - 0.95, 5.7, z - 0.16]], 0.035, 6);
 }
 
@@ -243,29 +258,30 @@ const HANG5 = 1.4, FLOORS = [[8.6, 10.6], [12.15, 14.25], [15.8, 18.1]], RAW = 0
 
 function balconies(o) {
   const { b, wide: w, plain } = o, z = HANG5, low = 7.25, hi = 20.3, bays = [[0.5, 5.3], [6.3, w - 0.9]], piers = [[0, 0.5], [5.3, 6.3], [w - 0.9, w]];
-  b.use(RAW, KIND.concrete, { night: 0.25 });
+  b.use(RAW, KIND.concrete, { night: 0.15 });
   for (const [x0, x1] of piers) b.box(x0, x1, low, hi, -0.2, z + 0.06, 'xXZ');
   for (const [i, [x0, x1]] of bays.entries()) {
     let y = low;
     for (const [a, c] of [...FLOORS, [hi, hi]]) {
-      b.use(0xcfcec9, KIND.concrete, { night: 0.25 });
+      b.use(0xcfcec9, KIND.concrete, { night: 0.15 });
       strip(b, x0, x1, y, a, z, 0.92, 1.02);
       y = c;
     }
     for (const [k, [a, c]] of FLOORS.entries()) {
-      b.use(0x9d9c98, KIND.plaster, { night: 0.4, tint: 0.8 });
+      b.use(0x9d9c98, KIND.plaster, { night: 0.24, tint: 0.8 });
       niche(b, x0, x1, a, c, 0.15, z, 0.62);
       // The back of a balcony: a window with a pale frame, a door, a bare piece of wall.
-      b.use(0x2a3238, KIND.paint, { night: 0.6 });
+      b.use(0x2a3238, KIND.room, { night: 0.24, tint: (k * 2 + Math.round(x0)) % 3 ? 0 : 0.75 });
       strip(b, x0 + 0.35, x0 + 2.0, a + 0.1, c - 0.35, 0.17, 1, 0.75);
+      b.use(0x2a3238, KIND.paint, { night: 0.24 });
       strip(b, x1 - 1.35, x1 - 0.55, a, c - 0.35, 0.17, 1, 0.75);
-      b.use(0xd9d7d1, 0, { night: 0.35 });
+      b.use(0xd9d7d1, 0, { night: 0.21 });
       for (const s of [0.3, 1.13, 1.96]) strip(b, x0 + s, x0 + s + 0.07, a + 0.05, c - 0.3, 0.18, 0.9, 0.65);
       strip(b, x0 + 0.3, x0 + 2.03, a + 0.05, a + 0.13, 0.182, 0.9, 0.9);
       // A thin beam across the opening.
-      b.use(0xb7b6b1, KIND.concrete, { night: 0.25 }).box(x0, x1, c - 0.42, c - 0.28, z - 0.2, z - 0.06, 'yYZ');
+      b.use(0xb7b6b1, KIND.concrete, { night: 0.15 }).box(x0, x1, c - 0.42, c - 0.28, z - 0.2, z - 0.06, 'yYZ');
       // Two fins stand before every opening: upright slabs that end in a slant.
-      b.use(0xbdbcb7, KIND.concrete, { night: 0.25 });
+      b.use(0xbdbcb7, KIND.concrete, { night: 0.15 });
       for (const x of [x0 + 0.3, x1 - 0.95]) {
         const side = [[z - 0.02, a - 1.12], [z + 0.36, a - 0.5], [z + 0.36, c], [z - 0.5, c], [z - 0.5, a], [z - 0.02, a]], at = ([q, v], p) => [p, v, q];
         for (const [p, turn] of [[x, true], [x + 0.13, false]]) {
@@ -282,11 +298,11 @@ function balconies(o) {
     for (let x = x0 + 0.35; x < x1 - 0.2; x += 0.85) strip(b, x, x + 0.17, 18.45, 18.9, z + 0.006);
     b.use(0x757471, 0, { night: 0.1 });
     strip(b, x0, x1, 19.1, 19.88, z + 0.006, 0.75, 0.55);
-    b.use(0xd2d1cc, 0, { night: 0.2 });
+    b.use(0xd2d1cc, 0, { night: 0.12 });
     for (let x = x0 + 0.05; x < x1 - 0.05; x += plain ? 0.6 : 0.3) strip(b, x, x + (plain ? 0.2 : 0.1), 19.1, 19.88, z + 0.02);
   }
   // The underside, and the dark open space of the shops below it.
-  b.use(0x8b8a86, KIND.concrete, { night: 0.35 });
+  b.use(0x8b8a86, KIND.concrete, { night: 0.21 });
   soft(b, [[0, low, -0.1], [w, low, -0.1], [w, low, z], [0, low, z]], [0.45, 0.45, 0.85, 0.85]);
   flank(o, false, LONG, (s, long) => { b.use(0xa9a7a2, KIND.concrete, { night: 0.05 }); strip(b, 0, long, 8.6, 20.32, 0, 0.9, 1); });
   flank(o, true, 0.2, (s, long) => { b.use(RAW, KIND.concrete, { night: 0.05 }); strip(b, 0, long, 20, 20.32, 0); });
@@ -297,17 +313,17 @@ function balconies(o) {
 // Its ground floor: two rows of shops, one over the other, behind the line of the front.
 function market(o, low) {
   const { b, wide: w, plain } = o;
-  b.use(0x5d5650, KIND.plaster, { night: 0.45, tint: 0.6 });
+  b.use(0x5d5650, KIND.plaster, { night: 0.27, tint: 0.6 });
   niche(b, 0.35, 5.35, -0.5, low, -2.4, -0.1, 0.62, false);
   niche(b, 5.75, w - 0.8, -0.5, low, -2.4, -0.1, 0.6, false);
   o.wall(0, -1.1, w, -1.1, -1, 4);
-  b.use(0xd9d6ce, KIND.plaster, { night: 0.4, tint: 0.5 });
+  b.use(0xd9d6ce, KIND.plaster, { night: 0.24, tint: 0.5 });
   for (const [x0, x1] of [[0, 0.35], [5.35, 5.75], [w - 0.8, w]]) b.box(x0, x1, -0.5, low, -0.7, -0.08, 'xXZ');
   // Shops of the left half: a yellow and a red board, a grey shutter, a white wall with a name.
-  b.use(0x4a4541, 0, { night: 0.3 });
+  b.use(0x4a4541, 0, { night: 0.18 });
   strip(b, 0.35, 5.35, 3.25, 3.45, -0.98, 1, 1);
-  b.use(0xe5e2da, KIND.plaster, { night: 0.45, tint: 0.5 }).box(2.1, 3.4, -0.5, 3.3, -1.1, -0.98, 'xXZ');
-  b.use(0x9b9b98, KIND.louver, { night: 0.4 });
+  b.use(0xe5e2da, KIND.plaster, { night: 0.27, tint: 0.5 }).box(2.1, 3.4, -0.5, 3.3, -1.1, -0.98, 'xXZ');
+  b.use(0x9b9b98, KIND.louver, { night: 0.24 });
   strip(b, 2.35, 3.2, -0.5, 2.3, -0.97, 0.95, 0.8);
   strip(b, 3.55, 5.2, -0.5, 2.9, -1.0, 0.7, 0.5);
   b.use(0xd3b43c, KIND.paint, { night: 0.55 }).box(0.45, 1.75, 3.35, 4.45, -1.0, -0.9, 'xXyYZ');
@@ -318,21 +334,15 @@ function market(o, low) {
   // The basket shop: its red cloth from the first floor down to the door, a blind of cane beside it that hangs across.
   b.use(0x8f1c1c, KIND.cloth, { night: 0.55 });
   strip(b, 5.5, 10.6, 2.75, 6.95, 0.72, 1, 0.9);
-  b.use(0x5c1414, KIND.cloth, { night: 0.3 }).face([[10.6, 2.75, 0.7], [5.5, 2.75, 0.7], [5.5, 6.95, 0.7], [10.6, 6.95, 0.7]]);
-  b.use(0xb08a4c, KIND.louver, { night: 0.45 }).box(5.38, 5.44, 3.3, 6.75, -0.7, 0.72, 'xXyzZ');
-  b.use(0x3a2c22, 0, { night: 0.5, lit: 0.05 }).box(6.0, 8.6, -0.5, 2.6, -1.1, -1.0, 'xXZ');
-  b.use(0x8f8e8a, KIND.louver, { night: 0.4 });
+  b.use(0x5c1414, KIND.cloth, { night: 0.18 }).face([[10.6, 2.75, 0.7], [5.5, 2.75, 0.7], [5.5, 6.95, 0.7], [10.6, 6.95, 0.7]]);
+  b.use(0xb08a4c, KIND.louver, { night: 0.27 }).box(5.38, 5.44, 3.3, 6.75, -0.7, 0.72, 'xXyzZ');
+  b.use(0x3a2c22, 0, { night: 0.3, lit: 0.05 }).box(6.0, 8.6, -0.5, 2.6, -1.1, -1.0, 'xXZ');
+  b.use(0x8f8e8a, KIND.louver, { night: 0.24 });
   strip(b, 8.8, 10.9, -0.5, 2.7, -1.0, 0.85, 0.6);
 }
 
 function balconiesNear(o) {
   const { b, wide: w } = o;
-  // Signs across the street at the pier in the middle, one over the other.
-  across(o, 'gallery', 5.75, 12.3, 14.35, 1.9, 3.0, { thick: 0.24, frame: 0x8d8a1c });
-  across(o, 'wanfo', 5.7, 7.35, 9.45, 1.9, 3.0, { thick: 0.24, frame: 0x8f8747 });
-  board(o, 'yellow', [[0.13, 6.08, HANG5 - 0.055], [5.62, 6.08, HANG5 - 0.055], [5.62, 7.02, HANG5 - 0.055], [0.13, 7.02, HANG5 - 0.055]]);
-  board(o, 'basket', [[5.5, 2.75, 0.73], [10.6, 2.75, 0.73], [10.6, 6.95, 0.73], [5.5, 6.95, 0.73]]);
-  board(o, 'wushu', [[1.83, 3.33, -0.874], [3.32, 3.33, -0.874], [3.32, 4.42, -0.874], [1.83, 4.42, -0.874]]);
   for (const x of [1.15, 2.05]) aircon(o, x, 4.55, { z: -0.95, w: 0.85, deep: 0.35, near: true });
   aircon(o, 3.1, 8.65, { z: 0.5, deep: 0.35 });
   for (const [x, y] of [[8.8, 8.65], [3.1, 12.2], [3.1, 8.65]]) aircon(o, x, y, { z: 0.5, deep: 0.35, near: true });
@@ -341,7 +351,7 @@ function balconiesNear(o) {
   for (let i = 0; i < 5; i++) lantern(o, 6.1 + i * 0.62, 2.45, -0.4 + (i % 2) * 0.3, 0.17);
   bed(o, 'bamboo', 5.9, 7.6, 0.1, 0.2, 1.5, 1.1, { seed: 3 });
   bed(o, 'grass', 7.6, 10.4, 0.15, 0.2, 0.6, 0.9, { seed: 8 });
-  b.use(0x5b5955, 0, { night: 0.2 });
+  b.use(0x5b5955, 0, { night: 0.12 });
   pipe(b, [[w - 0.95, 18, HANG5 - 0.1], [w - 0.95, 7.3, HANG5 - 0.1], [w - 0.95, 7.0, 0.0], [w - 0.95, 0.1, -0.02]], 0.05, 6);
 }
 

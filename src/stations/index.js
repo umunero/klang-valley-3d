@@ -147,7 +147,7 @@ export class Streets {
     const move = (px, y, pz) => [px - x, y - st.y, pz - z];
     b.move = g.move = move;
     yield* own.file[part]({
-      b, g, signs: { add: (corners, part) => boards[part[4] ?? 0].add(corners, part) }, move, plain: quality.plain, part: own.part, ground: (px, pz) => world.terrain.at(px, pz),
+      b, g, signs: { add: (corners, part, out) => boards[part[4] ?? 0].add(corners, part, out) }, move, plain: quality.plain, part: own.part, ground: (px, pz) => world.terrain.at(px, pz),
       wall: (x0, z0, x1, z1, lo, hi) => walls.push(x0, z0, x1, z1, lo, hi),
     });
     yield;

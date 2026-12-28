@@ -14,7 +14,7 @@ built. So a file has to load in Node, and after a change of these five the runni
 goes into a folder, or into the two lists of helpers: `vite.config.js` and both files in `files/`.
 
 **1. What the map has wrong** goes into `SITES` in `shared/stations.js`: the codes of the stations, the real exits, buildings
-and steps to leave out, bridges the map lacks, paved ground (`paved`, or `brick` for red brick), a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), the real height of buildings (`tall`), corners of houses that are wrong (`corners`), ground that the file lays itself (`floors`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`), footbridges and walks of the map that have a roof (`covered`). The comment at the top
+and steps to leave out, bridges the map lacks, paved ground (`paved`, or `brick` for red brick), a circle without green strips (`town`), yellow and wide zebra stripes (`yellow`), stripes only between the kerbs (`stripes`), how wide a road is (`broad`), the real height of buildings (`tall`), corners of houses that are wrong (`corners`), ground that the file lays itself (`floors`), footbridges without the concrete shape of the map (`steel`: the file of the station draws them, as `bukitbintang/bridges.js`), footbridges and walks of the map that have a roof (`covered`). The comment at the top
 explains each. This changes the city, the map and the ways of the guide together. Its `id` is the `id` in the file here.
 
 **2. The file** exports all of this; leave out what the station does not need:
@@ -57,6 +57,12 @@ of list, painted into a sheet of its own. It works in `far` and `near`, not in t
 and gives **five** numbers: the place in the sheet (left, top, right, bottom, from 0 to 1) and, fifth, which sheet it is (0 for
 `boards`, 1 for `pictures`). `t.signs.add(corners, part)` needs all five. Whoever cuts a piece out of a part has to hand the fifth on,
 or the board is painted from the wrong sheet. `tests/stations.test.js` watches this. The names must be different in all lists.
+
+**Letters and leaves without a board behind them.** `cut: 0.6` in the file leaves out all dots of its sheets that are clearer than that. A name painted on a wall then has the colour of its ink with `33` at the end as its `back`.
+Leaves are painted on clear ground in the same way, see [kit/README.md](kit/README.md).
+
+**A street without a station** is a place like any other: its entry in `SITES` has `codes: []`. [panggong.js](panggong.js) is the example, and [kit/](kit/README.md) has the shapes for houses that look like the real ones:
+walls with openings, shutters, mouldings, tile roofs, awnings, signs, trees.
 
 **`rooms`** is a third list of that kind (the fifth number is 2), for a station below ground with many boards of its own. It is painted only
 when somebody comes near its rooms. In `room` such boards go into `t.rooms` instead of `t.signs`: `board({ ...t, signs: t.rooms }, name, corners)`.
