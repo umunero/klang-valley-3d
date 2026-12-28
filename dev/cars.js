@@ -2,9 +2,11 @@
 // Every export shows one model or a line of them. The game does not use this file.
 
 import { CAR_GLSL, MODELS, Pen, carPaint, colorFor } from '../src/life/carshapes.js';
+import { carLight } from '../src/life/carshine.js';
 
 // The studio has no numbers per car, so the lamps simply go on at night.
-const STUDIO = carPaint('vec4(0.0, 0.0, smoothstep(0.3, 0.7, uNight), 3.0)');
+// It does not know the colour of a car any more either, so all paint is metallic here. fleet.html shows it as in the city.
+const STUDIO = carPaint('vec4(0.0, 0.0, smoothstep(0.3, 0.7, uNight), 3.0)', '1.0');
 
 // The studio cannot colour each car, so the colour is baked into the points here.
 function tinted(pen, color, make) {
@@ -24,6 +26,7 @@ function show(id, cars, lod = 0) {
     id: `cars-${id}`,
     paint: STUDIO,
     paintTop: CAR_GLSL,
+    paintLight: carLight('at'),
     near(b, { glass }) {
       const pen = new Pen(b, glass);
       for (const [model, color, x, z, turn = 0] of cars) {

@@ -33,6 +33,7 @@ await test.look({ from: [4.5, 1.46, -1.93], to: [-0.6, 1.46, 0.1], hours: 11, fo
 
 - `src/life/carshapes.js`, from "the first Perodua Myvi" on. `MYVI` is the table with all places, `myviOutside` puts on lamps, plates, badges, handles, mirrors and the spoiler, `myviSmall`
   what one only sees near by. `MYVI_COLORS` are the colours.
+- How paint, chrome, lamps and windows shine, and which colours are metallic: [car-paint.md](car-paint.md).
 - The table and the pieces were first written with scripts that are not in the repository. Change the file by hand.
 - New in `panelsOf` and `bumpersOf` for this car, explained there: flared wheel arches, a groove along the doors, lines between bumpers and wings, a ledge under the tailgate. None of the
   other vehicles changed by it: every number of their shapes was compared with the version before. Keep it so.
