@@ -227,6 +227,7 @@ export class MapScreen {
     this.panel = el('section.kv-map-panel.kv-paper', { 'aria-label': 'Trip planner', tabIndex: -1 }, this.head, this.body);
     this.node = el('div.kv-screen.kv-map', { role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Map and route planner' },
       this.canvas, this.tools, this.credit, this.panel);
+    this.ui.trips.told.add(() => this.cards.forEach((c) => c.keep?.update()));
     this.dragSheet();
     this.buildRoute();
     this.buildPlaces();
@@ -654,9 +655,15 @@ export class MapScreen {
     const state = `${guide} ${go}`;
     if (card.actionState === state) return;
     card.actionState = state;
+    const { trips } = this.ui;
+    if (!card.keep) {
+      card.keep = trips.keeper(() => ({ from: this.from, to: this.to, route: card.route }));
+    }
+    card.keep.update();
     card.actions.replaceChildren(...[
       guide && button('button.kv-btn.kv-btn--main', {}, () => this.guide(card), 'Guide me'),
       button('button.kv-btn', {}, () => this.ui.open('learn', { from: this.from, to: this.to, route: card.route }), 'Teach me this trip'),
+      card.keep.node,
       go && button('button.kv-btn', {}, () => this.takeToStart(), 'Take me to the start'),
       guide && go && el('p.kv-step-sub', 'Guide me leads you from where you are now.'),
     ].filter(Boolean));

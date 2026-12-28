@@ -3,6 +3,7 @@
 import './map.css';
 import { DRIVING, save, settings } from '../core/settings.js';
 import { el, key, setText, show, tap } from './dom.js';
+import { reportLink } from './notices.js';
 import { controlList } from './start.js';
 
 const MOUSE = 0.0024; // radians the view turns for each pixel of mouse movement, at speed 1

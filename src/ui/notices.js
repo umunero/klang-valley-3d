@@ -16,6 +16,7 @@ export class Notices {
     this.asked = -Infinity;
     this.told = new Set(); // run when a new file has come
     this.words = '';
+    addEventListener('online', () => this.load());
   }
 
   // Reads the file, but not more often than every few minutes. Without it nothing is shown.
@@ -30,7 +31,10 @@ export class Notices {
         this.words = text;
         for (const run of this.told) run();
       })
-      .catch((err) => console.warn('notices', err));
+      .catch((err) => {
+        this.asked = -Infinity; // without internet: ask again at the next chance
+        console.warn('notices', err);
+      });
   }
 
   get network() {

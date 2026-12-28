@@ -12,8 +12,8 @@ process.env.STAMP = '';
 const OUT = new URL('../dist-claude/', import.meta.url), DATA = new URL('../public/data/', import.meta.url);
 await build({ logLevel: 'warn', build: { outDir: 'dist-claude', emptyOutDir: true } });
 
-// Such a page cannot be put on the home screen as an app of its own.
-for (const name of ['manifest.webmanifest', 'icon-512.png', 'icon-mask.png']) rmSync(new URL(name, OUT));
+// Such a page cannot be put on the home screen as an app of its own, and it is private: no picture for links to it.
+for (const name of ['manifest.webmanifest', 'icon-512.png', 'icon-mask.png', 'share.jpg']) rmSync(new URL(name, OUT));
 const page = new URL('index.html', OUT);
 writeFileSync(page, readFileSync(page, 'utf8').replace(/ *<link rel="manifest".*\n/, ''));
 
