@@ -4,7 +4,8 @@ An introduction to the Klang Valley for travellers, by public transport: learn a
 
 ### [Open Klang Valley 3D](https://umunero.github.io/klang-valley-3d/)
 
-Free, in the browser, on phones, tablets and computers. Nothing to install, no account.
+Free, in the browser, on phones, tablets and computers. Nothing to install, no account. After the first visit the lesson and the map
+also work without internet; the 3D city needs it.
 
 ![A traveller at the lake in front of the Petronas Towers](docs/pictures/city.jpg)
 

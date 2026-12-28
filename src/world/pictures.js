@@ -18,10 +18,13 @@ export class Pictures {
   // paper: in the light colours of the map screen.
   mapImage(tx, tz, size, paper = false) {
     if (this.done) return Promise.resolve(null);
-    this.helper ??= this.employ();
     return new Promise((done) => {
       this.done = done;
-      this.pieces.get(tx, tz).then((packed) => this.helper?.postMessage({ id: ++this.count, map: true, tx, tz, size, paper, packed })).catch(() => this.answer(null));
+      this.pieces.get(tx, tz).then((packed) => {
+        if (!this.done) return; // closed meanwhile
+        this.helper ??= this.employ(); // not before: without internet there is no helper to load either
+        this.helper.postMessage({ id: ++this.count, map: true, tx, tz, size, paper, packed });
+      }).catch(() => this.answer(null));
     });
   }
 
