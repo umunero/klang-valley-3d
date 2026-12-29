@@ -1,7 +1,8 @@
 # Handoff: the insides of all trains, the buses at Pasar Seni, and 20 road vehicles
 
 Written on 28 December 2026, because the owner wants to stop here. Branch `claude/confident-albattani-4kriop`,
-[pull request 117](https://github.com/umunero/klang-valley-3d/pull/117): open, not merged. Nothing of it is online yet. The session that built it is archived: whoever goes on starts from this page.
+[pull request 117](https://github.com/umunero/klang-valley-3d/pull/117). The session that built it is archived: whoever goes on starts from this page.
+**On 29 December 2026 it was joined with the newest `main` ("Join 117") on the branch `main-q0kjph`.** It is not online yet: the owner decides.
 The other parts of this page, about the picture quality and about the walkway at Pasar Seni, are from other sessions.
 
 ## Done on this branch
@@ -24,6 +25,8 @@ Nothing.
 
 ## Checked
 
+- Joined with `main` (47c7c2e) on 29 December 2026: all 2,861 tests pass, `npm run build` works, `npm run check:stations` finds nothing new at 175 stations. The insides of the trains are the same as on
+  this branch, dot for dot. A real ride with each of the eight insides, the hub by day, at night and on "lowest", and the cars in the jams, whose windows are drawn in a new way since then, were looked at.
 - With `main` (57ce87f) in it: all 2,719 tests in all 185 test files pass, and `npm run build` works. One ride (Kelana Jaya) and the hub by day were looked at again. After that came only notes.
 - The rest was checked before that merge, which changed only the guide, the map and the start page. Pictures of all eight kinds of trains by day and at night, a real ride with the trains of every line on "medium", walking and sitting, three more on "low" and "lowest", and one in the finished build with
   320 × 568 points. No errors.
@@ -52,8 +55,7 @@ Nothing.
 
 ## Next step
 
-The owner decides about pull request 117. If `main` has moved on by then: merge `origin/main` into the branch, run `npm test` and `npm run build`, look at one train from inside and at the hub (by day and at
-night), then merge. On a computer with a graphics chip: `npm run check:devices` before and after.
+It is joined with `main` on the branch `main-q0kjph`, and the owner decides whether it goes online. On a computer with a graphics chip: `npm run check:devices` before and after.
 
 ---
 

@@ -95,10 +95,9 @@ the picture quality by how it really ran (115), a way back from the 3D city to t
 and the switch for notifications that stay (126), small faults of the notifications repaired (131), [shoes that stand on the ground and on the steps](#the-feet-mended) (132),
 and [pavements that end where the other road begins](handover/pavements.md) (129, with 133).
 
-**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
-**Open pull request of another session:** [117](https://github.com/umunero/klang-valley-3d/pull/117), the insides of all trains and buses at Pasar Seni. Before it can come into `main`, two lines have to be joined: `KIND` in `src/world/build.js`
-(keep both: 18 to 25 are for the trains, 100 to 105 for the surfaces of Jalan Panggong), and `this.far` in `src/life/fleet.js` (changed by the cars in the jam, 119).
-Also open: [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars.
+**Finished, and waiting for the owner:** [the insides of all trains](handover/trains.md#the-inside-28-december-2026) and [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) ([pull request 117](https://github.com/umunero/klang-valley-3d/pull/117)), joined with
+the newest `main` on the branch `main-q0kjph`; the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Open pull request of another session:** [124](https://github.com/umunero/klang-valley-3d/pull/124), number plates and repairs on the real cars.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
 join them again, and do not use `everything` any more. Who is in the middle of a job brings the new `main` in with `git merge origin/main` and goes on.

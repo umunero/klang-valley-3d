@@ -79,6 +79,7 @@ The end cars of Putrajaya, Kajang and Shah Alam have nothing to spare. Whoever a
 - Looked at: all kinds in the studio by day and at night, a real ride on "medium" in every line and in both kinds of KT, walking and sitting, others on "low" (SA, KTE) and on "lowest" (PY), and one in the
   finished build (`dist`) as a phone with 320 × 568 points, on "low" (KG).
   **Not checked:** a phone, the speed with a real graphics chip (`npm run check:devices` cannot be measured in the cloud).
+- Joined with the newest `main` on 29 December 2026: 18 pictures of the insides are the same, dot for dot, and in a real ride with each of the eight insides his shoes, which find their own ground now, stand on the floor.
 
 ## Photos used, and what differs
 

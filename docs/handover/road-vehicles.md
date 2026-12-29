@@ -104,6 +104,9 @@ What it costs (28 December 2026, in the cloud: what the graphics chip has to do 
 
 How smooth it is was not measured: that needs a computer with a graphics chip.
 
+On 29 December 2026, joined with the [pavements that reach the other road](pavements.md): under all seven buses lies nothing but the road, and the nearest kerb is 6 to 14 cm beside them. The mean of eight directions at platform B is
+365,000 triangles on "medium" (322,000) and 85,000 on "lowest" (80,000). Pictures of all platforms: `node scripts/look-town.mjs scripts/views/pasarseni-hub.json`, also with `--hour=21` or `--level=lowest`.
+
 **Where the next ones could stand.** The bus of GoKL fits the stop of KLCC in Jalan Ampang (`STOPS` in `src/stations/klcc/street.js`), its middle 3.3 m in front of the post, towards the road.
 Taxis need a rank first: the map knows none, and at Tun Razak Exchange and Cochrane there is too little room beside the bus stop. The owner has to say where a rank is.
 
