@@ -777,6 +777,7 @@ Both were looked at on 28 December 2026 in a hidden Chrome. Both are made with t
 
 - It has to run on every device, and smoothly: strong ones get the most, weak ones less (`src/core/settings.js`).
 - Nothing is copied from the examples, no code, pictures or models. No photos or textures of others in the repository, see the rules in [CLAUDE.md](../CLAUDE.md#rules), until the owner has decided step 4.
+- Google's 3D city may be looked at to find faults, but nothing is measured or copied from it: [google-3d.md](google-3d.md).
 - Names in plain letters, no logos.
 
 **Done when** the owner has looked at a street and at the avatar and says that they look real.
