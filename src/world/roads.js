@@ -1073,15 +1073,16 @@ export function buildRoads(tile, terrain, detail, walls, plain = false) {
     const kind = drive ? 0 : 1, thick = THICK[kind], wall = RAIL[kind], solid = SOLID[kind], full = (wall - 0.12) / 1.6; // so high above the ground the rail has its full height
     const code = SURFACE.concrete << 8;
     const own = near && e.steel, wide = own ? 0 : rind; // drawn by the file of a station, only the walls are made here
+    const over = wide && !deep ? wide : 0.005; // the rail across an end stands so much further out than the floor ends, see shut(). In one plane with it, the floor would shine through
     const sides = []; // the places at the left and at the right edge. What closes the way below goes from one to the other
     for (const k of [0, 1]) {
       // At a point of the line: its middle, the edge of the floor, and the outside of the rail
       const place = (i) => {
         let [ix, iz, nx, nz] = rim(line, i, k, half + extra(line, i, k));
-        if (e.shut & (i ? 2 : 1) && (!i || i === n - 1)) { // to the rail across the end, see shut(). That stands a hair further out than the floor ends, or its edge would shine through
+        if (e.shut & (i ? 2 : 1) && (!i || i === n - 1)) { // to the rail across the end
           const j = i ? i - 1 : 1, l = Math.hypot(x[i] - x[j], z[i] - z[j]) || 1;
-          ix += ((x[i] - x[j]) / l) * 0.005;
-          iz += ((z[i] - z[j]) / l) * 0.005;
+          ix += ((x[i] - x[j]) / l) * over;
+          iz += ((z[i] - z[j]) / l) * over;
         }
         return { h: h[i], s: s[i], mx: x[i], mz: z[i], nx, nz, ix, iz, y: height(i, ix, iz), ox1: ix + nx * 0.3, oz1: iz + nz * 0.3 };
       };
