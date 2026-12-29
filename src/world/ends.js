@@ -207,7 +207,7 @@ export function closeEnds(tile, terrain = null) {
       };
       if (o !== e && box(x, z, room) && around(o, x, z, room, goesOn)) on = true;
     }
-    if (on) return part ? { part } : null;
+    if (on) return part && e.cls > ROAD.service ? { part } : null; // only footpaths get a rail across a part of the breadth
 
     houses ??= buildings.filter((b) => b.style !== STYLE.canopy || b.bridge).map((b) => ({ b, box: boxOf(b.rings[0]) }));
     // Those that have a wall at this height, or begin a step above it. On a hillside the roof of a house can lie below a way that is not as high above the ground

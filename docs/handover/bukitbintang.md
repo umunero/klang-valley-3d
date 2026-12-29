@@ -1277,7 +1277,8 @@ in numbers · how far the net walkway goes to the south · where the two narrow 
 - A new material has to go through `tune()`. Never call `renderer.resetState()`. Pictures get their brush from `brushFor()`.
 - Boards: corners go bottom left, bottom right, top right, top left, **as the reader sees them**. The wrong order gives mirrored letters.
 - `clad()` takes its bands from the bottom to the top. Things that stand out need `out`; a ledge at eye height across a doorway is easy to miss.
-- `GAPS` in `bridges.js` closes the wall beside the doors of the station. When the ends of the bridges move, these have to go.
+- `GAPS` in `bridges.js` closes the wall beside the doors of the station, and since 29 December 2026 the west end of the wide bridge on both sides of the way to the hall ([corners.md](corners.md)). When the ends of the
+  bridges move, these have to go.
 - Roads: street lamps stand up through footbridges unless `under()` in `src/world/roads.js` keeps them away. Sharp bends of a raised path need a floor piece of their own (`lifts`).
 - The picture of the street is painted with a faint brush. Holes over stairs need `g.fillStyle = '#000'` first, or the street stays over the stairs (`src/world/paint.js`). That was the "floor" at Pintu D.
 - Railings and roofs along a bend: build them from the shared corner points (`pieces`), or there are gaps at each joint.

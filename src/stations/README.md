@@ -42,6 +42,7 @@ export default {
   escalator: 0x1c9aa0,               // colour of the sides of the escalators
   // Raised stations: more doors in the ticket hall, for bridges.
   doors: [{ u: -18.4, side: 1, board: 'mall' }], // those to footbridges of the map stand in DOORWAYS in shared/links.js, the ways over them in shared/footways.js
+  // A bridge of `links` may come to its door at a slant: the hall closes the slit between the two by itself, with floor, walls and a plate of steel.
   // Raised stations and those on the ground: the building, as people see it from the street.
   shell: { high: 3.4, *roof(t) {}, *deck(t) {}, *legs(t) {}, *ways(t) {} },
   // Where people walk on to another station: how that way looks.
