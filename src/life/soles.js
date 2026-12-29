@@ -14,9 +14,9 @@ const TURNS = 11; // how quickly the body turns, see player.js
 const BACK = 0.68, ASIDE = 0.26, TWIST = 0.75; // metres and radians: no leg reaches further than this, and no foot turns further under the body
 const FAR = 0.04; // metres: if the hips would have to sink more than that for a foot behind the body, it goes
 const NEAR = 0.45; // metres of the world: what is so much higher or lower than the ground beside it is not for a foot
-// But the body goes up and down higher steps, see walk() in player.js, and the feet go with it: some stairs of the map begin so far below their footbridge. Down it is
-// a little more than there, because the slope between two of the places counts, too.
-const UP = 0.55, DOWN = 0.7 + 0.17;
+// But the body goes down from higher steps, see walk() in player.js, and the feet go with it: some stairs of the map begin so far below their footbridge. It is a little
+// more than there, because the slope between two of the places counts, too. Up they only follow the body, or they would climb on to what stands beside its way.
+const DOWN = 0.7 + 0.17;
 const LOST = 0.3; // metres: a foot that would stand so much higher or lower than the body is there is on the wrong floor
 
 // The ground from behind the heel to before the tip of the next print: so many places, so far from each other. The shoe covers SOLE of them, from FIRST on.
@@ -25,10 +25,12 @@ const PATH = new Float64Array(16); // and on the way there
 // Which share of the way the k-th of n places on it is. Not all as far from each other: else they would lie at the same place of every step, and miss its edge.
 const place = (k, n) => (k < n ? (k - 0.6 * ((k * 0.618) % 1)) / n : 1);
 
-// The floor at a place, for somebody who comes from one that is y high. What is further up or down is a wall or a hole for them: then it goes on as it was.
-function onto(solids, x, z, y, up, down) {
-  const h = solids.floor(x, z, y, up);
-  return h < y + up + 0.001 && h > y - down ? h : y;
+// The floor at a place, for somebody who comes from another one (x0, z0) that is y high. What is further up or down is a wall or a hole for them: then it goes on as it
+// was. So it does where a railing stands before a deep step.
+function onto(solids, x0, z0, x, z, y, up, down) {
+  const h = solids.floor(x, z, y, up), eye = Math.max(h, y) + 0.6;
+  if (h > y + up + 0.001 || h < y - down) return y;
+  return Math.abs(h - y) < NEAR || solids.clear(x0, eye, z0, x, eye, z) === 1 ? h : y;
 }
 
 // A print: where it is, how high the ground is there, which way it points, and how the ground slopes
@@ -80,7 +82,10 @@ class Way {
   // How high the floor is so many metres ahead
   at(far) {
     const { high, solids } = this, s = clamp((this.on + far) / EVERY, 0, LONG - 1.01), i = Math.floor(s);
-    for (; this.many < i + 2; this.many++) high[this.many] = onto(solids, this.x + this.ux * this.many * EVERY, this.z + this.uz * this.many * EVERY, high[this.many - 1], UP, DOWN);
+    for (; this.many < i + 2; this.many++) {
+      const b = this.many * EVERY, a = b - EVERY;
+      high[this.many] = onto(solids, this.x + this.ux * a, this.z + this.uz * a, this.x + this.ux * b, this.z + this.uz * b, high[this.many - 1], NEAR, DOWN);
+    }
     return lerp(high[i], high[i + 1], s - i);
   }
 
@@ -389,10 +394,10 @@ export class Soles {
     f.rz = (dz * c - dx * s) / go.size;
   }
 
-  // The floor at the k-th of n places on the way from a print, for somebody who comes from one that is y high. The feet see its steps, too.
-  pass(k, n, { x, z }, dx, dz, solids, y, up, down) {
-    const t = place(k, n), h = onto(solids, x + dx * t, z + dz * t, y, up, down);
-    PATH[k - 1] = h + solids.tread(x + dx * t, z + dz * t, h);
+  // The floor at the k-th of n places on the way from a print, for somebody who comes from another one (x0, z0) that is y high. The feet see its steps, too.
+  pass(k, n, from, dx, dz, solids, x0, z0, y, up, down) {
+    const t = place(k, n), x = from.x + dx * t, z = from.z + dz * t, h = onto(solids, x0, z0, x, z, y, up, down);
+    PATH[k - 1] = h + solids.tread(x, z, h);
     return h;
   }
 
@@ -409,18 +414,19 @@ export class Soles {
     f.lz = z;
     // The floor on the way, from place to place: up a stair the next print is so high that nobody would find it from here. It begins beside the body, and goes on
     // and back from there: so the feet are always on the floor that carries the body. From its last print a foot could lose that, and on a slope for ever.
-    const high = go.on ? UP : NEAR, low = go.on ? DOWN : NEAR, beside = far ? ((p.x - from.x) * dx + (p.z - from.z) * dz) / (far * far) : 1;
+    const low = go.on ? DOWN : NEAR, beside = far ? ((p.x - from.x) * dx + (p.z - from.z) * dz) / (far * far) : 1;
     let mid = 1;
     while (mid < n && place(mid, n) < beside) mid++;
-    const own = this.pass(mid, n, from, dx, dz, solids, p.y - (p.up || 0), high, low);
+    const own = this.pass(mid, n, from, dx, dz, solids, p.x, p.z, p.y - (p.up || 0), NEAR, low);
     let y = own;
-    for (let k = mid - 1; k > 0; k--) y = this.pass(k, n, from, dx, dz, solids, y, low, high);
+    for (let k = mid - 1; k > 0; k--) y = this.pass(k, n, from, dx, dz, solids, from.x + dx * place(k + 1, n), from.z + dz * place(k + 1, n), y, low, NEAR);
     y = own;
-    for (let k = mid + 1; k <= n; k++) y = this.pass(k, n, from, dx, dz, solids, y, high, low);
-    // Where an edge does not lie straight across, a foot can still be on the bridge while the body is on the stair below it already.
+    for (let k = mid + 1; k <= n; k++) y = this.pass(k, n, from, dx, dz, solids, from.x + dx * place(k - 1, n), from.z + dz * place(k - 1, n), y, NEAR, low);
+    // Where an edge does not lie straight across, a foot can still be on the bridge while the body is on the stair below it already. Then it takes the floor of the
+    // body, if there is one at its place, too: behind a railing there is none.
     if (go.on && this.way.many) {
-      const floor = this.way.beside(x, z, y);
-      if (Math.abs(y - floor) > LOST) y = onto(solids, x, z, floor, NEAR, NEAR);
+      const floor = this.way.beside(x, z, y), h = Math.abs(y - floor) > LOST ? solids.floor(x, z, floor, NEAR) : y;
+      if (Math.abs(h - floor) < NEAR) y = h;
     }
     // On even ground and on a ramp a few places tell enough.
     for (let i = 0; i < SOME.length; i++) this.ground(SOME[i], solids, x, z, c, s, y, size);

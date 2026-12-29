@@ -183,7 +183,7 @@ function play({ solids: mine }, input, { from = 0, z = 0, turn = 0, seconds = 8,
       return [player.x + m[o] * ahead + m[o + 2] * side + m[o + 3], player.y + m[o + 4] * ahead + m[o + 6] * side + m[o + 7], player.z + m[o + 8] * ahead + m[o + 10] * side + m[o + 11]];
     }));
     const h = B.hips * 12, dark = [0, 1, 2].map((i) => [...spots.rows.array.subarray(i * 4, i * 4 + 4)].map((v, n) => v + (n < 3 ? [player.x, player.y, player.z][n] : 0)));
-    out.push({ x: player.x, y: player.y, step: player.step, shoes, hips: m[h + 5] * 0.93 + m[h + 7], stands: rig.soles.feet.map((f) => f.air === 0), body: Float32Array.from(m), dark });
+    out.push({ x: player.x, y: player.y, z: player.z, step: player.step, shoes, hips: m[h + 5] * 0.93 + m[h + 7], stands: rig.soles.feet.map((f) => f.air === 0), body: Float32Array.from(m), dark });
   }
   return out;
 }
@@ -309,6 +309,26 @@ test('before the side of a ramp, whose low part is solid, he stays down on the g
     assert.equal(solids.floor(SIDE + 0.1, 0, 0, 0.3), Math.fround(high), 'the ramp is there');
     const all = play({ solids }, east(y), { from: -2, seconds: 5 }).slice(20), top = Math.max(...all.flatMap(({ shoes }) => shoes.flat().map(([, h]) => h))), hips = all.map((q) => q.y + q.hips);
     assert.ok(top < 0.6 && Math.max(...hips) < 0.95 && Math.min(...hips) > 0.5, `${cm(high)}, ${y}: a shoe gets up to ${cm(top)}, the hips ${cm(Math.min(...hips))} to ${cm(Math.max(...hips))}`);
+  }
+});
+
+// With real walls: a rail stands on the right of his way, that is level at first and then goes down as smoothly as a stair of the map, and he presses against it as he goes on.
+test('what lies behind a rail is not for his feet: no deeper floor, no higher one, and no hole', (t) => {
+  const RAIL = 1, foot = -LONG * 0.62, end = FROM + LONG, his = (x) => -0.62 * Math.min(LONG, Math.max(0, x - FROM));
+  for (const [name, more] of [['a floor 60 cm lower', -0.6], ['a floor 50 cm higher', 0.5], ['a hole', null]]) for (const [how, y] of [['walking', 0.5], ['running', 1]]) for (const aside of [0.15, 0.4]) {
+    const floors = [], lay = (z0, z1, up) => { for (const [x0, y0, x1, y1] of [[-60, 0, FROM, 0], [FROM, 0, end, foot], [end, foot, 70, foot]]) floors.push(x0, z0, y0 + up, x1, z0, y1 + up, x1, z1, y1 + up, x0, z0, y0 + up, x1, z1, y1 + up, x0, z1, y0 + up); };
+    lay(-30, RAIL, 0);
+    if (more !== null) lay(RAIL, 30, more);
+    const solids = new Solids({ terrain: { at: () => -50 }, tiles: new Map(), near: [] });
+    solids.add(10, 0, 90, [-60, RAIL, 70, RAIL, -30, 10], floors);
+    Object.assign(solids, { dry: () => 1, sinks: () => false, aloft: () => false, open: () => false });
+    // He comes along the rail, or he is on the stair already and goes to it from there.
+    const what = `${name}, ${how}, turned by ${aside}`, starts = [0, 1, 2, 3].flatMap((i) => [[FROM - (y < 1 ? 3 : 6) - i * 0.17, 0, y < 1 ? 6 : 4], [FROM + 0.5 + i * 0.17, 0.3 - aside, y < 1 ? 5 : 2.5]]);
+    const all = starts.flatMap(([from, z, seconds]) => play({ solids }, () => ({ y, yaw: -Math.PI / 2 - aside }), { from, z, seconds }).slice(20));
+    const hips = all.map((q) => q.hips), off = Math.max(...all.flatMap(({ stands, shoes }) => [0, 1].filter((i) => stands[i]).map((i) => Math.min(...shoes[i].map(([x, h]) => Math.abs(h - his(x)))))));
+    t.diagnostic(`${what}: the hips ${cm(Math.min(...hips))} to ${cm(Math.max(...hips))} high, a shoe that stands is ${cm(off)} off the ground`);
+    assert.ok(all.at(-1).z > RAIL - 0.33 && all.at(-1).z < RAIL - 0.3, `${what}: he does not press against the rail, ${all.at(-1).z}`);
+    assert.ok(Math.min(...hips) > 0.4 && Math.max(...hips) < 1 && off < 0.2, `${what}: the hips ${cm(Math.min(...hips))} to ${cm(Math.max(...hips))}, a shoe ${cm(off)}`);
   }
 });
 

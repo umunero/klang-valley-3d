@@ -162,17 +162,20 @@ air when he walked or ran down, up to 11 m high and for up to 23 seconds, while 
 step is 45 to 70 cm high. The body goes over such a step, but the feet took it for the end of the floor. They looked for the ground from their own last print, and on a slope every next place is even lower: so they never found it again.
 No test saw it, because the made-up stairs of the tests and those of the stations have no such step.
 
-- Every search for the ground begins at the floor that carries the body now, and goes on and back from there (`look()` in `soles.js`).
-- A foot that would stand more than 30 cm higher or lower than the body goes there looks again from the floor of the body (`beside()`).
-- A floor that is too high for a step is a wall (`onto()`). Before, one foot climbed up when he walked against the side of a low ramp, whose inside is solid.
+- Every search for the ground begins at the floor that carries the body now, and goes on and back from there (`look()` in `soles.js`). Downwards it takes steps as high as the body does.
+- A foot that would stand more than 30 cm higher or lower than the body goes there takes the floor of the body, if there is one at its place (`beside()`).
+- A floor that is too high for a step is a wall (`onto()`). Before, one foot climbed up when he walked against the side of a low ramp, whose inside is solid. And a deep step behind a railing does not count.
 
 | In the real streets, tiles within 4 km. His hips are "wrong" under 30 cm and over 110 cm above his floor | Before | Now |
 | --- | --- | --- |
-| Walks down 361 raised stairs, walking and running, three starts each: wrong for more than half a second | 432 of 2,232 | 5 of 2,232 |
+| Walks down 361 raised stairs, walking and running, three starts each: wrong for more than half a second | 432 of 2,232 | 4 of 2,232 |
 | The longest of these times | 23 s | 0.8 s |
 | Straight at 1,156 low sides of ramps and stairs: wrong for more than half a second | 748 | 0 |
 
-On level ground, ramps, kerbs and the stairs of stations all numbers of the tests stay the same, and it asks for the ground as often as before. Two new tests in `tests/feet.test.js` hold it; both fail with the code before.
+Up the same stairs it is 11 of 2,232, before 17. On level ground, ramps, kerbs and made-up stairs all numbers of the tests stay the same, and it asks for the ground as often as before. Two new tests in `tests/feet.test.js` hold it; both fail with the code before.
+
+**Inside the stations** he has the same walk as before. That was tried with real legs and shoes in the 34 tests that walk through stations (12 million pictures): it differs in 1 of 230 of them, by a few centimetres on stairs, about as often better as worse. In the mall at -4092, 4380
+he stood 60 cm too high for half a minute before, now for a fifth of a second. A first try of the mend was worse there: the feet climbed on to things that are 50 cm high, and found a way behind railings. A third new test holds that.
 
 It costs 7 to 10 microseconds a picture in the cloud, before 4 to 8, and makes no new lists or objects. It asks for the ground less often than before, 0.6 to 2.7 times a picture and not 4 times. Tried with 12, 20, 30, 60 and 120
 pictures a second and with an uneven rhythm. `tests/feet.test.js` looks at all this without pictures.
