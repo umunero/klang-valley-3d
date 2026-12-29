@@ -12,7 +12,7 @@ import { DOORWAYS } from './network.js';
 const FASTEST = 95; // m/s at which a train and the player can come closer to each other
 const MAX = [16, 40, 90]; // cars that can be drawn at the same time: with all details, simple, from far away
 
-const TOP = `attribute vec4 aAt, aTilt, aMore; attribute vec3 aTint; varying vec2 vLamp;`;
+const TOP = `attribute vec4 aAt, aTilt, aMore; attribute vec3 aTint; varying vec3 vLamp;`; // vLamp: painted windows, direction of the car
 // aAt: x, y, z, direction. aTilt: slope, left doors, right doors, lamps (1 front, -1 back).
 const PLACE = `{
   float open = aMore.y < 0.0 ? aTilt.y : aTilt.z;
@@ -24,7 +24,7 @@ const PLACE = `{
   transformed = vec3(transformed.x * tc - transformed.z * ts, transformed.y, transformed.z * tc + transformed.x * ts) + aAt.xyz;
 }`;
 const PAINT = `vPaint.rgb = mix(vPaint.rgb, vPaint.rgb * aTint, aInfo.w / 255.0);
-  vLamp = vec2(aMore.w, 0.0);
+  vLamp = vec3(aMore.w, cos(aAt.w), sin(aAt.w));
   if (aMore.z > 0.5) { vPaint.rgb = aTilt.w > 0.0 ? vec3(1.0, 0.97, 0.9) : vec3(0.9, 0.05, 0.03); vPaint.a = aTilt.w > 0.0 ? 1.0 : 0.8; }`;
 const NORMAL = `{ float nc = cos(aAt.w), ns = sin(aAt.w); objectNormal = vec3(objectNormal.x * nc - objectNormal.z * ns, objectNormal.y, objectNormal.z * nc + objectNormal.x * ns); }`;
 
@@ -86,8 +86,8 @@ class Fleet {
 
 const p0 = [0, 0, 0], p1 = [0, 0, 0];
 
-// The shapes for all Trains: { kind: { end, mid } }, each for three distances. A line has one kind of train, or two (kindsOf()). Two kinds
-// differ only in the face, so they have the same middle cars: made once, and drawn from one list. shop: the Workshop that makes them.
+// The shapes for all Trains: { kind: { end, mid } }, each for three distances. A line has one kind of train, or two (kindsOf()). Where these
+// differ only in the face they have the same middle cars: made once, and drawn from one list. shop: the Workshop that makes them.
 export async function trainShapes(network, shop) {
   const all = {}, waits = [];
   for (const line of network.lines) {
@@ -95,7 +95,7 @@ export async function trainShapes(network, shop) {
     for (const kind of kindsOf(family)) {
       if (all[kind]) continue;
       const cars = (all[kind] = {}), size = { len: line.carLen, width: line.width, doors: DOORWAYS[line.id], look: LOOKS[kind] };
-      for (const [key, end] of kind === family ? [['end', true], ['mid', false]] : [['end', true]]) {
+      for (const [key, end] of kind === family || LOOKS[kind].room !== LOOKS[family].room ? [['end', true], ['mid', false]] : [['end', true]]) {
         const shapes = MAX.map((_, level) => shop.make('train', { ...size, end, plain: level > 0, far: level > 1 }));
         waits.push(Promise.all(shapes).then((list) => (cars[key] = list)));
       }
@@ -108,14 +108,82 @@ export async function trainShapes(network, shop) {
 
 // The surfaces of trains, made before there is a train, see trackSurfaces() in track.js.
 export const trainSurfaces = () => ({
-  solid: richMaterial('car', { vertexTop: TOP, vertex: PLACE + PAINT, normal: NORMAL, top: 'varying vec2 vLamp;',
+  solid: richMaterial('car', { vertexTop: TOP, vertex: PLACE + PAINT, normal: NORMAL, top: 'varying vec3 vLamp;',
     color: `if (vLamp.x > 0.5) {
       // Trains far away: doors and windows are only painted.
       float x = vM.x / 2.8;
       float w = band(x, 0.08, 0.92, fwidth(x));
       glow += vec3(1.0, 0.95, 0.85) * w * (0.08 + 0.75 * max(uNight, 0.0));
+    }
+    int made = int(vInfo.x + 0.5) % 128;
+    if (made == 26) {
+      // The floor inside: a smooth sheet with small light and dark specks, dull where many feet walk.
+      vec4 fine = texture2D(uNoise, vM * 7.0), worn = texture2D(uNoise, vM * 0.13);
+      float seen = 1.0 - smoothstep(0.002, 0.012, max(fwidth(vM.x), fwidth(vM.y)));
+      diffuseColor.rgb = lin(vPaint.rgb) * (0.95 + ((fine.r - 0.5) * 0.5 + smoothstep(0.66, 0.78, fine.g) * 0.55) * seen + (worn.g - 0.5) * 0.07);
+      gloss = 0.1 + 0.12 * worn.b;
+    }
+    if (made == 27) { diffuseColor.rgb = lin(vPaint.rgb); gloss = 0.0; }
+    if (made == 20) {
+      // Openings for the air: dark between narrow slats.
+      float slat = band(vM.y / 0.036, 0.42, 1.0, fwidth(vM.y) / 0.036);
+      diffuseColor.rgb = lin(vPaint.rgb) * mix(0.05, 1.0, slat);
+      gloss = 0.0;
+    }
+    if (made == 23) {
+      // A sheet full of small holes.
+      vec2 q = vM / vec2(0.034, 0.025), wide = fwidth(q);
+      diffuseColor.rgb = lin(vPaint.rgb) * (1.0 - 0.9 * band(q.x, 0.18, 0.82, wide.x) * band(q.y, 0.24, 0.76, wide.y));
+      gloss = 0.0;
+    }
+    if (made == 24) {
+      // Cloth with small bright threads in it.
+      vec4 fine = texture2D(uNoise, vM * vec2(5.0, 11.0));
+      float seen = 1.0 - smoothstep(0.002, 0.012, max(fwidth(vM.x), fwidth(vM.y)));
+      diffuseColor.rgb = lin(vPaint.rgb) * (0.94 + (fine.r - 0.5) * 0.4 * seen) + vec3(0.13, 0.08, 0.15) * smoothstep(0.69, 0.76, fine.g) * seen;
+      gloss = 0.0;
+    }
+    if (made == 25) {
+      // Black and yellow stripes.
+      float bar = (vM.x + vM.y) / 0.24;
+      diffuseColor.rgb = mix(lin(vPaint.rgb), vec3(0.012), band(bar, 0.0, 0.5, fwidth(bar)));
+      gloss = 0.1;
+    }`,
+    light: `int fit = int(vInfo.x + 0.5) % 128;
+    if (fit == 27) {
+      // Moulded seats mirror the two rows of lamps, about 0.85 m beside the middle and 1.65 m above them. vM: x and z in the car.
+      vec3 r = reflect(dir, wn);
+      float z = vM.y + dot(r.xz, vec2(-vLamp.z, vLamp.y)) * 1.65 / max(r.y, 0.08), blur = fwidth(z), edge = 1.0 - max(dot(-dir, wn), 0.0);
+      edge *= edge * edge;
+      float row = smoothstep(0.34 + blur, 0.08, abs(abs(z) - 0.85)) / (1.0 + blur * 3.0) * smoothstep(0.05, 0.3, r.y);
+      glow += vec3(1.0, 0.97, 0.92) * lit * (row * (0.34 + 0.6 * edge) + 0.14 * edge);
+    }
+    if (fit == 5 && lit > 0.54) {
+      // A round bar in the car mirrors the lamps and the pale walls as a bright streak beside its middle, and gets dark towards its sides.
+      float face = dot(-dir, wn), streak = smoothstep(0.55, 0.74, face) * smoothstep(0.985, 0.88, face);
+      glow = glow * (0.42 + 0.5 * face) + (diffuseColor.rgb * 1.5 + 0.06) * streak * lit * 0.62;
     }` }),
-  glass: glassMaterial('car', { vertexTop: TOP, vertex: PLACE + 'vLamp = vec2(0.0);', normal: NORMAL }),
+  // dots and cells are printed on the panes beside the doors: woven squares, or thin lines like those between the stones of a mosaic.
+  glass: glassMaterial('car', { vertexTop: TOP, vertex: PLACE + 'vLamp = vec3(0.0);', normal: NORMAL,
+    first: `float print = 1.0;
+      if (int(vInfo.x + 0.5) % 128 == 21) {
+        vec2 q = vM / 0.021, wide = fwidth(q);
+        float far = smoothstep(0.3, 0.8, max(wide.x, wide.y));
+        vec2 p = abs(fract(q) - 0.5);
+        print = mix(1.0 - smoothstep(0.26, 0.32, max(p.x, p.y)), 0.33, far);
+      }
+      if (int(vInfo.x + 0.5) % 128 == 22) {
+        vec2 q = vM / 0.05, c = floor(q), f = fract(q);
+        float near1 = 9.0, near2 = 9.0;
+        for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) {
+          vec2 o = vec2(float(i), float(j)), h = fract(sin(vec2(dot(c + o, vec2(12.99, 78.23)), dot(c + o, vec2(39.35, 11.13)))) * 4375.5), v = o + 0.15 + 0.7 * h - f;
+          float d = dot(v, v);
+          if (d < near1) { near2 = near1; near1 = d; } else if (d < near2) near2 = d;
+        }
+        vec2 wide = fwidth(q);
+        print = mix(1.0 - smoothstep(0.03, 0.09, sqrt(near2) - sqrt(near1)), 0.16, smoothstep(0.25, 0.7, max(wide.x, wide.y)));
+      }`,
+    tint: 'vec4(lin(vPaint.rgb), (0.2 + vPaint.a * 0.8) * print)' }),
   shadow: tune(new THREE.MeshDepthMaterial(), 'car-shadow', { vertexTop: TOP, vertex: PLACE }),
 });
 
@@ -137,9 +205,9 @@ export class Trains {
       const make = (list) => list.map((shape, level) => new Fleet(this.group, shape, MAX[level], materials, quality.shadows && level < 2));
       for (const kind of kindsOf(f)) {
         if (this.fleets[kind]) continue;
-        const end = make(shapes[kind].end), mid = kind === f ? make(shapes[kind].mid) : this.fleets[f].mid;
+        const same = kind !== f && shapes[kind].mid === shapes[f].mid, end = make(shapes[kind].end), mid = same ? this.fleets[f].mid : make(shapes[kind].mid);
         this.fleets[kind] = { end, mid };
-        this.all.push(...end, ...(kind === f ? mid : []));
+        this.all.push(...end, ...(same ? [] : mid));
       }
     }
     this.seen = new Seen();

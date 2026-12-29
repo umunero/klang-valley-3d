@@ -18,6 +18,8 @@
     "check:devices": "node scripts/check-devices.mjs",
     "check:stations": "node scripts/check-stations.mjs",
     "look": "node scripts/look.mjs",
+    "look:vehicle": "node scripts/look-vehicle.mjs",
+    "build:showroom": "node scripts/build-showroom.mjs",
     "data:fetch": "node scripts/fetch-data.mjs",
     "data:build": "node --max-old-space-size=6000 scripts/build-terrain.mjs && node --max-old-space-size=6000 scripts/build-tiles.mjs && npm run data:heights && node --max-old-space-size=6000 scripts/build-images.mjs",
     "data:heights": "node --max-old-space-size=6000 scripts/measure-heights.mjs",

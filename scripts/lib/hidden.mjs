@@ -4,6 +4,8 @@
 //   await page.run((n) => window.game.clock + n, 5);   // the function runs in the page
 //   await page.close();
 //
+// openPage({ address: 'dev/fleet.html?road', ready: () => !!window.ready }) opens another page of the project.
+//
 // The machines of Claude in the cloud have no graphics chip. There the processor draws, and everything takes longer.
 // SOFTWARE=1 does the same on any computer.
 
@@ -57,7 +59,9 @@ async function connect(profile) {
   throw new Error('Chrome did not start.');
 }
 
-export async function openGame({ level = 'medium', w = 620, h = 388 } = {}) {
+export const openGame = (options) => openPage({ address: '?3d', ready: () => !!(window.game?.ready && window.game.ui?.intro?.ready), ...options });
+
+export async function openPage({ address, ready, level = 'medium', w = 620, h = 388 }) {
   const exe = findChrome();
   if (!exe) throw new Error('Chrome was not found. Set CHROME to the path of the program.');
   const server = await createServer({ root: fileURLToPath(new URL('../../', import.meta.url)), mode: 'still', logLevel: 'error', server: { host: '127.0.0.1', port: 5190, hmr: false } });
@@ -106,12 +110,12 @@ export async function openGame({ level = 'medium', w = 620, h = 388 } = {}) {
     for (const part of ['Runtime', 'Page', 'Inspector']) await send(`${part}.enable`);
     await send('Emulation.setDeviceMetricsOverride', { width: w, height: h, deviceScaleFactor: 1, mobile: false });
     await send('Page.addScriptToEvaluateOnNewDocument', { source: `try { localStorage.setItem('klang-valley-3d', '{"level":"${level}"}'); } catch {} ${software ? BEHIND : ''}` });
-    await send('Page.navigate', { url: `${server.resolvedUrls.local[0]}?3d` });
-    for (const from = Date.now(); !(await run(() => !!(window.game?.ready && window.game.ui?.intro?.ready)));) {
+    await send('Page.navigate', { url: `${server.resolvedUrls.local[0]}${address}` });
+    for (const from = Date.now(); !(await run(ready));) {
       if (Date.now() - from > 240000) throw new Error(`The city was not ready after four minutes. ${[...problems].join('\n')}`);
       await wait(300);
     }
-    await run(() => window.game.programs.hurry()); // tunnels, rooms and trains come after the start, see src/world/programs.js
+    await run(() => window.game?.programs.hurry()); // tunnels, rooms and trains come after the start, see src/world/programs.js. A page for tests has no city.
     return { run, send, close, problems, software };
   } catch (err) {
     await close();

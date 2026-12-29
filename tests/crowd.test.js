@@ -660,8 +660,8 @@ test('trains: the middle of the car stays free to walk through', async () => {
       const W = line.width / 2;
       assert.ok(plan.seats >= 20, `${line.id} has ${plan.seats} seats`);
       for (const s of plan.spots) {
-        // Sitting: knees end 0.48 in front of the body. Standing: only one side of the middle at a time.
-        if (s.type === 1) assert.ok(Math.abs(s.z) >= W - 0.43);
+        // Sitting: knees end 0.48 in front of the body, or people look along the car and leave 0.34 m on their side of the middle. Standing: only one side at a time.
+        if (s.type === 1) assert.ok(Math.abs(Math.sin(s.face)) > 0.5 ? Math.abs(s.z) >= W - 0.43 : Math.abs(s.z) - 0.22 >= 0.34);
         else if (!s.vestibule) {
           assert.ok(Math.abs(s.z) >= 0.38);
           assert.ok(!plan.spots.some((o) => o !== s && o.type === 2 && !o.vestibule && Math.abs(o.x - s.x) < 0.6 && o.z * s.z < 0), 'no pair blocking the aisle');

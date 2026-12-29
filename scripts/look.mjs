@@ -72,6 +72,7 @@ async function take({ code, view: [name, up, u, v, tu, tv, th = 1.6], quality })
     follow.first = true;
     game.update(1 / 30);
     world.chores.run(20);
+    if (k === 23 && game.buses.missing(x, z)) { k--; await new Promise((r) => setTimeout(r, 20)); } // a helper makes the buses at the platforms
   }
   const { info } = renderer;
   info.autoReset = false; // one picture is drawn in several rounds, count them all
