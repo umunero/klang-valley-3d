@@ -76,7 +76,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 > Fifteen sessions in the cloud built one issue each. The leader looked at each of them, repaired what did not fit together, and joined them. What is built, and what only a photo, a device or the owner
 > can settle, stands [below](#fifteen-issues-27-december-2026).
 
-Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 15:55.
+Kept by the leader, since 26 December a session in the cloud. As of 29 December 2026, 16:35.
 **Read this first, after `git fetch`, and always on `origin/main`.** Older tables do not count any more, also those on other
 branches.
 
@@ -96,7 +96,7 @@ and the switch for notifications that stay (126), small faults of the notificati
 [pavements that end where the other road begins](handover/pavements.md) (129, with 133), [an own inside for the trains of every line](handover/trains.md#the-inside-28-december-2026) and
 [seven buses at Pasar Seni](handover/road-vehicles.md#buses-at-a-hub) (117, with 135), the rule for [Google's 3D city](google-3d.md) (134), and [blank number plates and repairs on the real cars](handover/moving-cars.md) (124, with 136).
 
-**Finished, and waiting for the owner:** the tunnels that ran into each other ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)).
+**Finished, and waiting for the owner:** [tunnels that keep apart, with a wall round every mouth](handover/tunnels.md) ([issue 64](https://github.com/umunero/klang-valley-3d/issues/64), [pull request 82](https://github.com/umunero/klang-valley-3d/pull/82)), joined with the newest `main` on the branch `main-q0kjph`.
 **Open pull requests of other sessions:** none.
 
 **When the lists below go on, begin new work at `origin/main`:** `git fetch`, then `git switch -c <new branch> origin/main`. Do not go on with the old branches, do not
@@ -878,3 +878,10 @@ What stays:
 [handover/junctions.md](handover/junctions.md#what-is-left).
 
 **Done when** pictures of these places show the ramps on the ground.
+
+## 17. Faults in and before the tunnels
+
+Five faults, all of them old: a train of KLIA Transit that drives through the wall behind KL Sentral, a footpath across the tracks at Pasar Seni, grass on the tracks where they begin to go down, a black sky at Ampang Park, and
+the ragged ends of the underground halls. Where they are: [handover/tunnels.md](handover/tunnels.md#open).
+
+**Done when** pictures from the front window show none of them.
