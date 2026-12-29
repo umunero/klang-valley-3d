@@ -4,6 +4,7 @@ import { AREA, PITCHED } from '../../shared/kinds.js';
 import { TILE } from '../../shared/geo.js';
 import { mendLinks } from '../../shared/links.js';
 import { mend } from '../../shared/stations.js';
+import { closeEnds } from './ends.js';
 
 function reader(a) {
   let i = 0;
@@ -28,7 +29,8 @@ function reader(a) {
   };
 }
 
-export function decode(t, tx, tz) {
+// terrain: the heights of the land, see closeEnds().
+export function decode(t, tx, tz, terrain) {
   const tile = { tx, tz, ox: tx * TILE, oz: tz * TILE, names: t.n, buildings: [], roads: [], areas: [], rivers: [], trees: t.t, columns: t.c, places: t.p };
   let r = reader(t.b);
   while (r.more()) {
@@ -55,7 +57,7 @@ export function decode(t, tx, tz) {
   while (r.more()) tile.areas.push({ kind: r.next(), rings: r.rings() });
   r = reader(t.w);
   while (r.more()) tile.rivers.push({ width: r.next() / 10, pts: r.points(r.next()) });
-  return mendLinks(mend(tile));
+  return closeEnds(mendLinks(mend(tile)), terrain);
 }
 
 // Is this a sports field that gets white lines? Areas are cut 4 m outside of the tile: not a field then.

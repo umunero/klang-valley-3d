@@ -633,7 +633,7 @@ export function mend(tile, sites = SITES) {
     }
     for (const line of site.links?.filter(([p]) => mine(p)) ?? []) {
       tile.roads.push({
-        cls: line.steps ? ROAD.steps : ROAD.path, flags: LIFTED | BRIDGE, name: -1, width: line.width ?? 2.4, lanes: 0, a: -1, b: -1, ta: 0, tb: 0, n: line.length, own: !!line.own, steel: !!line.own, // a link of the file of the station is steel for the world, wherever it lies
+        cls: line.steps ? ROAD.steps : ROAD.path, flags: LIFTED | BRIDGE, name: -1, width: line.width ?? 2.4, lanes: 0, a: -1, b: -1, ta: 0, tb: 0, n: line.length, made: true, own: !!line.own, steel: !!line.own, // a link of the file of the station is steel for the world, wherever it lies. made: its ends are right as they are, see ends.js
         pts: Float32Array.from(line.flatMap(([x, z]) => [x - ox, z - oz])), lift: Float32Array.from(line, (p) => p[2]),
       });
     }

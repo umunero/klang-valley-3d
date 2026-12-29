@@ -175,6 +175,14 @@ const DOORWAYS = {
   MR3: [door(0, 1)], MR11: [door(0, -1), door(-11.7, 1)],
 };
 export const doorwaysOf = ({ codes }) => Object.values(codes).flatMap((c) => DOORWAYS[c] ?? []);
+// Ends of raised ways where one goes on although the map shows nothing there. No rail stands across them, see src/world/ends.js. Those that `to` above
+// leads to a hall or a platform are not here, nor are the ways of a station itself, see `links` in stations.js.
+export const MEETS = [
+  [-4298.7, 4281.8], // Abdullah Hukum: the top of exit B
+  [-67.1, 1650.8], // Imbi: the wall of Berjaya Times Square
+  [1502.3, 3522.4], // Maluri: the stairs of the covered bridge to Sunway Velocity
+  [-18316.3, 9001.8], // Hicom Glenmarie: it goes on in the next tile, which begins 1.8 m further north
+];
 // In front of those steps no tree stands: strips [x, z, to x, to z, wide], from half way down to 8 m beyond their foot.
 export const LANDINGS = ENDS.flatMap(({ at: [x, z], steps, to, from = to ?? [x, z] }) => {
   if (!steps) return [];
@@ -251,6 +259,7 @@ function mendEnds(tile) {
     if (steps) tile.roads.push(put({ ...e, cls: ROAD.steps, a: -1, b: -1, ta: 0, tb: 0 }, [line.at(-1), [steps[0] - ox, steps[1] - oz, 0]]));
     put(e, line);
     Object.assign(e, first ? { a: -1, ta: 0 } : { b: -1, tb: 0 });
+    if (to && !steps) e.meets = (e.meets ?? 0) | (first ? 1 : 2); // it is not loose any more, see closeEnds() in src/world/ends.js
   }
   if (![...BARE, ...LOWER].some(mine)) return;
   const c = tile.columns, list = []; // a new list: the old one belongs to the data of the map

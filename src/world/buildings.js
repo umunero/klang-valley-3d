@@ -96,21 +96,35 @@ export function touching(ring, towers) {
 // Is the middle of a wall at the foot of one of these towers?
 export const atFoot = (towers, x, z) => towers.some((t) => away(t.ring, x, z) <= FOOT);
 
+// How a house stands on the land, which `ground` gives at a place of the tile: its floor, halfway between the lowest and the highest place at its outline, and
+// its walls from `bottom` to `top`. The pieces of a building that a way leads through stand where all of it stood, see shared/through.js. And a house with a
+// moved corner looks as before.
+export function standOf(b, ground) {
+  const outer = b.whole ?? b.rings[0];
+  let low = Infinity, high = -Infinity;
+  for (let i = 0; i < outer.length; i += 2) {
+    const g = ground(outer[i], outer[i + 1]);
+    if (g < low) low = g;
+    if (g > high) high = g;
+  }
+  const floor = (low + high) / 2, grounded = b.min <= 0 && b.from === undefined;
+  return { floor, grounded, top: b.to ?? floor + b.h, bottom: b.from ?? (grounded ? low - 0.5 : floor + b.min) };
+}
+
+// Does one bump into its walls? Not where a house hangs over the ground: people walk below it.
+export const holdsBack = (b) => b.min < 2.2 && b.from === undefined;
+
 // detail 2: everything, 1: without roofs and what is on them, 0: only the big ones. plain: for weak devices.
 export function buildBuildings(tile, terrain, detail, walls, plain = false) {
   const mesh = new MeshData(Int16Array, 2, Uint8Array, 8);
   const { ox, oz } = tile;
   const shine = []; // places in front of shops, where their light falls after dark
 
-  const houses = [];
+  const houses = [], ground = (x, z) => terrain.at(ox + x, oz + z);
   for (const b of tile.buildings) {
-    // The pieces of a building that a way leads through stand where all of it stood, see shared/through.js. And a house with a moved corner looks as before.
     const outer = b.whole ?? b.rings[0];
-    let low = Infinity, high = -Infinity, area = 0, cx = 0, cz = 0;
+    let area = 0, cx = 0, cz = 0;
     for (let i = 0, j = outer.length - 2; i < outer.length; j = i, i += 2) {
-      const g = terrain.at(ox + outer[i], oz + outer[i + 1]);
-      if (g < low) low = g;
-      if (g > high) high = g;
       area += outer[j] * outer[i + 1] - outer[i] * outer[j + 1];
       cx += outer[i];
       cz += outer[i + 1];
@@ -118,7 +132,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
     area = Math.abs(area) / 2;
     if (detail === 0 && b.h < 14 && area < 900) continue;
     if (detail === 1 && area < 24) continue;
-    const floor = (low + high) / 2, top = b.to ?? floor + b.h, grounded = b.min <= 0 && b.from === undefined, bottom = b.from ?? (grounded ? low - 0.5 : floor + b.min);
+    const { floor, top, grounded, bottom } = standOf(b, ground);
     if (top <= bottom) continue;
     houses.push({
       b, rings: b.rings, area, cx: (cx / outer.length) * 2, cz: (cz / outer.length) * 2, floor, top, grounded,
@@ -192,7 +206,7 @@ export function buildBuildings(tile, terrain, detail, walls, plain = false) {
           mesh.setA(ub, v1);
           put(color, WALL, cells, code);
           mesh.quad(p, p + 1, p + 2, p + 3);
-          if (walls && b.min < 2.2 && b.from === undefined) {
+          if (walls && holdsBack(b)) {
             walls.push(ax, az, bx, bz, bottom, top);
             if (cells && !bare && (style === STYLE.shop || style === STYLE.mall)) for (let q = Math.min(3, len / 2); q < len; q += 6) shine.push(ax + dx * q + dz * 2.4, az + dz * q - dx * 2.4);
           }
