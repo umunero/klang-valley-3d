@@ -19,13 +19,18 @@ float sheen = 0.0, dull = 0.0; // how much the surface mirrors the windows, and 
 vec3 bump = vec3(0.0);  // how the surface is tilted by its grain, in the directions of the car
 varying vec2 vCloth;    // the place on a cloth, across and along
 bool inner(int k) { return k >= ${C.strap} && k <= ${C.view} || k >= ${C.tweed}; }
-// The light cloth of the seats: slanting rows of thick stitches in cream, grey and a little blue, over a dark ground. px: how wide a dot of the picture is on it, in metres
+// Light and dark grains of 2.5 mm all over a cloth, a little warmer here and cooler there. From far away they fade to one grey by themselves, as the small copies of the picture of noise do.
+vec3 pepper(vec2 p, float much) {
+  vec4 n = texture2D(uNoise, vec2(dot(p, vec2(0.866, 0.5)), dot(p, vec2(-0.5, 0.866))) * 1.55) - 0.5;
+  return (1.0 + much * n.r) * (1.0 + vec3(0.06, 0.0, -0.07) * n.g);
+}
+// The light cloth of the seats: slanting rows of thick stitches in pale grey, sand and a little blue, over a dark ground. px: how wide a dot of the picture is on it, in metres
 vec3 weave(vec2 p, float px) {
   float t = dot(p, vec2(-0.5, 0.866)) / 0.0028, row = floor(t), across = fract(t) - 0.5, r = dot(p, vec2(0.866, 0.5)) / 0.0021 + across * 0.75 + hash(vec3(row, 5.0, 1.0)), one = floor(r), e = px * 200.0;
   float a = hash(vec3(one, row, 3.0)), b = hash(vec3(row, one, 11.0)), cord = 1.0 - smoothstep(0.24 - e, 0.5 + e, abs(across)), grain = 1.0 - smoothstep(0.22 - e, 0.52 + e, abs(fract(r) - 0.5)); // each row is a cord of slanting grains
-  vec3 yarn = mix(vec3(1.56, 1.52, 1.44), vec3(1.4, 1.46, 1.54), smoothstep(0.55, 0.75, b)) * (0.72 + 0.5 * a);
+  vec3 yarn = mix(vec3(1.54, 1.52, 1.46), vec3(1.4, 1.47, 1.56), smoothstep(0.45, 0.7, b)) * (0.55 + 0.84 * a);
   float rows = 1.0 - smoothstep(0.0012, 0.0028, px), fine = 1.0 - smoothstep(0.0007, 0.0018, px);
-  return mix(vec3(1.0) + 0.2 * cos(across * 6.283) * rows, mix(vec3(0.4, 0.39, 0.38), yarn, cord * (0.5 + 0.5 * grain)), fine);
+  return mix(vec3(1.0) + 0.16 * cos(across * 6.283) * rows, mix(vec3(0.36, 0.36, 0.37), yarn, cord * (0.5 + 0.5 * grain)), fine) * pepper(p, 0.6);
 }
 // The dark one: a herringbone, its columns 9.5 mm wide, with a pale thread at every fourth one, rust ones across, and blue dashes between those
 vec3 herring(vec2 p, float px) {
@@ -34,7 +39,7 @@ vec3 herring(vec2 p, float px) {
   vec3 c = mix(vec3(1.0) + 0.09 * way * (1.0 - smoothstep(0.003, 0.007, px)), mix(vec3(0.24, 0.23, 0.24), mix(vec3(1.5, 1.52, 1.56), vec3(1.95, 1.9, 1.8), a), thread), near);
   float w = max(px, 0.0004), pale = abs(fract(p.x / 0.038 + 0.5) - 0.5) * 0.038, rust = abs(fract(p.y / 0.034 + 0.5) - 0.5) * 0.034, blue = abs(fract(p.y / 0.034) - 0.5) * 0.034;
   float faded = 1.0 - smoothstep(0.004, 0.012, px), dash = mix(0.62, step(0.3, fract(p.y / 0.0033 + col * 0.5)), near), some = mix(0.4, step(0.55, hash(vec3(floor(p.x / 0.0031), floor(p.y / 0.017), 9.0))), 1.0 - smoothstep(0.001, 0.003, px));
-  c = mix(c, vec3(2.5, 2.05, 1.65), (1.0 - smoothstep(0.0007 - w * 0.5, 0.0007 + w * 0.5, pale)) * min(1.0, 0.0014 / w) * dash * 0.75 * faded);
+  c = mix(c, vec3(2.5, 2.05, 1.65), (1.0 - smoothstep(0.0007 - w * 0.5, 0.0007 + w * 0.5, pale)) * min(1.0, 0.0014 / w) * dash * 0.5 * faded);
   c = mix(c, vec3(0.75, 0.3, 0.17), (1.0 - smoothstep(0.0007 - w * 0.5, 0.0007 + w * 0.5, rust)) * min(1.0, 0.0014 / w) * 0.85 * faded);
   return mix(c, vec3(0.45, 0.85, 1.6), (1.0 - smoothstep(0.0008 - w * 0.5, 0.0008 + w * 0.5, blue)) * min(1.0, 0.0016 / w) * some * 0.75 * faded);
 }
@@ -93,8 +98,9 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
     room = clamp(1.0 - vM.x, 0.0, 1.0);
     gloss = 0.0;
     vec3 base = lin(vPaint.rgb);
-    vec2 at2 = q.xy + q.z * vec2(0.63, 0.41);
-    float a = texture2D(uNoise, at2 * 23.0).r - 0.5, b = texture2D(uNoise, at2 * 7.0 + 0.37).r - 0.5, c = texture2D(uNoise, at2.yx * 7.0 + 0.71).r - 0.5;
+    vec3 g = abs(cross(dFdx(q), dFdy(q)));
+    vec2 at2 = q.xy + q.z * vec2(0.63, 0.41), flat2 = g.y > max(g.x, g.z) ? q.xz : g.x > g.z ? q.zy : q.xy; // the fine grain is seen from the side to which it looks, or it would be drawn out like that of wood
+    float a = texture2D(uNoise, flat2 * 23.0).r - 0.5, b = texture2D(uNoise, at2 * 7.0 + 0.37).r - 0.5, c = texture2D(uNoise, at2.yx * 7.0 + 0.71).r - 0.5;
     if (k == ${C.strap}) {
       // Webbing: five bands of a slanting weave between two firm edges
       float x = vM.y / 0.0094 + 2.5, side = abs(fract(x) - 0.5) * 2.0, way = mod(floor(x), 2.0) * 2.0 - 1.0;
@@ -113,7 +119,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       base *= weave(vCloth, max(fwidth(vCloth.x), fwidth(vCloth.y))) * (1.0 + 0.16 * b);
       bump = vec3(a, b, c) * 0.2 * fine;
     } else if (k == ${C.tweed}) {
-      base *= herring(vCloth, max(fwidth(vCloth.x), fwidth(vCloth.y))) * (1.0 + 0.16 * b);
+      base *= herring(vCloth, max(fwidth(vCloth.x), fwidth(vCloth.y))) * pepper(vCloth, 0.6) * (1.0 + 0.16 * b);
       bump = vec3(a, b, c) * 0.2 * fine;
     } else if (k == ${C.skin}) {
       // The vinyl behind the seats: soft creases all over, as in leather
@@ -131,7 +137,7 @@ export const cabinPaint = (skin, metallic) => /* glsl */ `
       sheen = 1.0;
       dull = 0.16;
     } else looksBack = true;
-    diffuseColor.rgb = base;
+    diffuseColor.rgb = base + 0.03 * sheen; // what is not polished throws back a little of all light, whatever its colour
   }
 }
 `;
@@ -153,8 +159,8 @@ vec4 cabinSeen(vec3 p, vec3 d, float blur) {
   } else if (t == back) { low = 1.0; half_ = 0.565 - (h.y - 1.0) * 0.3 - abs(h.z); }
   else { low = 0.915; half_ = 0.66 - (h.y - 0.9) * 0.42 - abs(h.z); }
   open = smoothstep(-e, e, h.y - low) * smoothstep(-e, e, high - h.y) * smoothstep(-e, e, half_);
-  // The lining above, the edge of the doors and the shelf, the seats and the floor below
-  vec3 lining = mix(mix(vec3(0.02, 0.014, 0.01), vec3(0.09, 0.066, 0.045), smoothstep(0.3, 0.8, h.y)), vec3(0.32, 0.285, 0.22), smoothstep(0.9, 1.1, h.y));
+  // The roof, the dark pillars, the doors and the seats, and the floor below
+  vec3 lining = mix(mix(vec3(0.016, 0.015, 0.014), vec3(0.075, 0.073, 0.07), smoothstep(0.3, 0.8, h.y)), t == up ? vec3(0.36, 0.35, 0.32) : vec3(0.024), smoothstep(0.9, 1.0, h.y));
   return vec4(lining, open);
 }
 `;
@@ -206,14 +212,17 @@ if (cabin) {
   }
   if (looksBack) {
     vec3 d = mirrorWay(${skin}, vec3(r.x * way2.x + r.z * way2.y, r.y, r.z * way2.x - r.x * way2.y));
-    glow += mirrorView(${skin}, d, vec3(d.x * way2.x - d.z * way2.y, d.y, d.x * way2.y + d.z * way2.x), way2, uSun, vec3(1.0, 0.8, 0.52) * (uSkyPower * 0.2 + uSunPower * 0.05) + inner, lin(uTint.rgb)) * 0.88;
+    glow += mirrorView(${skin}, d, vec3(d.x * way2.x - d.z * way2.y, d.y, d.x * way2.y + d.z * way2.x), way2, uSun, vec3(1.0, 0.93, 0.82) * (uSkyPower * 0.2 + uSunPower * 0.05) + inner, lin(uTint.rgb)) * 0.88;
     diffuseColor.rgb = vec3(0.004);
   } else if (sheen > 0.0) {
     float brush = 1.0 - clamp(-dot(dir, wn), 0.0, 1.0);
     vec4 seen = cabinSeen(${skin}, vec3(r.x * way2.x + r.z * way2.y, r.y, r.z * way2.x - r.x * way2.y), dull);
     vec3 air = ${sky};
-    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), 0.55), seen.a) * sheen * sqrt(room) * (0.04 + (0.75 - dull * 0.9) * brush * brush * brush * brush);
+    glow += mix(seen.rgb * inner, mix(air, vec3(dot(air, vec3(0.3, 0.6, 0.1))), 0.55) * 2.0, seen.a) * sheen * sqrt(room) * (0.04 + (0.75 - dull * 0.9) * brush * brush * brush * brush);
   }
+  // What looks down gets its light from the ground outside only by way of the seats and the floor, and so it is less coloured
+  vec3 dust = uEarthPower / max(dot(uEarthPower, vec3(0.3333)), 1e-4);
+  diffuseColor.rgb /= mix(vec3(1.0), max(dust, vec3(0.2)), 0.75 * (0.5 - 0.5 * wn.y));
   skyLeft *= room;
 }
 `;

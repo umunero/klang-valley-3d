@@ -20,7 +20,7 @@ test('every piece looks where its corners say', () => {
 
 test('the light linings end hidden behind the paint and the seals of the doors', () => {
   // With an open door one looks at these rims. A lining that ends on the same line, or comes through, is a row of light dots there.
-  const LIGHT = [0xa79f8e, 0xb9b1a0], SEAL = 0x101113, PAINT = 20, wrong = new Map();
+  const LIGHT = [0xa79f8e, 0x9f9f9d, 0xaeaeac], SEAL = 0x101113, PAINT = 20, wrong = new Map();
   const look = (what, list, from, way) => {
     const hits = [];
     let gone = 0;

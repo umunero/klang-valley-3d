@@ -314,13 +314,13 @@ export function movingShape({ id }) {
     }
     // Between the rear wheels is the boot, if the car has one of its own that is deeper than the wheel arches
     if (own && f.what === 'under' && m[0] < ways.last[0][0] + 0.45 && m[0] > -1.45 && f.pts.some((p) => p[1] > 0.45) && f.pts.some((p) => p[2] > 0.43) && f.pts.some((p) => p[2] < -0.43)) {
-      for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put(half, BONE.body); }
+      for (const s of [-1, 1]) { const half = clip(f, (p) => p[2] * s - 0.42); if (half) put({ ...half, pts: half.pts.map(own.arch) }, BONE.body); }
       continue;
     }
     if (f.what === 'gate') { put(f, BONE.lid); continue; } // the inner side of the tailgate of a bed
     if (f.what === 'bonnet') { put(f, BONE.bonnet); continue; } // the edge of an opening that reaches up to it
     if (own && (f.what === 'raised' || f.what === 'back')) continue; // its boot goes on to the seats
-    if (f.what === 'under' || f.what === 'inside' || f.what === 'raised' || f.what === 'back') { put(f, BONE.body); continue; }
+    if (f.what === 'under' || f.what === 'inside' || f.what === 'raised' || f.what === 'back') { put(own && f.what === 'under' && Math.abs(m[2]) > 0.4 ? { ...f, pts: f.pts.map(own.arch) } : f, BONE.body); continue; }
     const i = base.indexOf(f), near = i < 0 ? home(m) : homes[i], bone = i < 0 && near === BONE.bonnet && f.pts.every(below) ? BONE.body : near;
     if (f.mat === GLASS && bone >= BONE.door && bone < BONE.glass) {
       if (spec.slide && bone >= BONE.door + 2) { put(f, bone); continue; } // the pane of a sliding door is fixed
@@ -331,12 +331,14 @@ export function movingShape({ id }) {
     }
     if (!spec.lining || f.mat !== spec.lining) { put(f, bone); continue; }
     // A narrow piece can turn over when it gets shorter: then it is left out
-    const pts = shorter(f.pts, bone), to = spread(f.pts), mat = own?.border(m, bone, BONE) ?? f.mat;
+    const pts = shorter(f.pts, bone), to = spread(f.pts);
     for (let k = 2; k < pts.length; k++) {
       const three = (list) => [list[0], list[k - 1], list[k]];
       if (dot(spread(three(pts)), to) <= 1e-9) continue;
-      const piece = { ...f, mat, pts: three(pts), n: Array.isArray(f.n?.[0]) ? three(f.n) : f.n, uv: f.uv && three(f.uv) };
-      if (own) linings.push([piece, bone]); else put(piece, bone);
+      const piece = { ...f, pts: three(pts), n: Array.isArray(f.n?.[0]) ? three(f.n) : f.n, uv: f.uv && three(f.uv) };
+      if (!own) { put(piece, bone); continue; }
+      // A pillar ends on one line below the lining of the roof
+      for (const part of bone === BONE.body ? [clip(piece, (p) => p[1] - own.roof), clip(piece, (p) => own.roof - p[1])] : [piece]) if (part) for (let j = 2; j < part.pts.length; j++) linings.push([{ ...part, mat: own.border(middle(part.pts), bone, BONE), pts: [part.pts[0], part.pts[j - 1], part.pts[j]], n: Array.isArray(part.n?.[0]) ? [part.n[0], part.n[j - 1], part.n[j]] : part.n, uv: null }, bone]);
     }
   }
   out.dim = own?.dim ?? null;
@@ -461,10 +463,11 @@ function doorsOf({ spec, ways, both, block, joints, on, skin, own, out }) {
       const [from, till] = [corner(k, k), corner(j, k)];
       const far = (p, q, way) => { const to = add([p[0], p[1], q[2] - 0.03], way, -0.012); return [to[0], Math.min(to[1], (skin.above(to[0], to[2]) ?? Infinity) - 0.012), to[2]]; };
       const tucked = (p, way) => add(add(lip(p, way), way, own ? -0.008 : -0.003), [0, 0, -0.002]); // the seal covers its rim. If both ended on one line, a light panel would come through there as a row of dots.
-      both(BONE.body, own?.roof ?? INSIDE, [tucked(inner[k], from), tucked(inner[j], till), far(around[j], inner[j], till), far(a, inner[k], from)], [0, -0.3, -1]);
+      const pts = [tucked(inner[k], from), tucked(inner[j], till), far(around[j], inner[j], till), far(a, inner[k], from)];
+      both(BONE.body, own?.border(middle(pts), BONE.body, BONE) ?? INSIDE, pts, [0, -0.3, -1]);
     }
   });
-  own?.seal({ out, inner, lower: around.map(low), BONE });
+  own?.tube({ out, inner, lower: around.map(low), BONE });
   // The pillar between the doors, from the roof down to the sill
   const post = spec.coupe ? [] : [ways.top[1][0], ...centre], [rear, fore] = [-0.034, 0.036].map((dx) => post.map((p) => [p[0] + dx, p[1], p[2] - 0.03]));
   if (own) own.post({ out, line: post, BONE });

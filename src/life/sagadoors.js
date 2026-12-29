@@ -1,5 +1,5 @@
 // The doors of the first Proton Saga whose parts move, seen from its seats: the padded roll below the window, cloth, the handle in its frame, the arm rest that is also a grip, carpet with a flat pocket, and the rubber all around.
-// It follows photos of a restored one from 1990, see docs/handover/saga.md: the front door was measured in them, the rear one only by eye. How the post of the arm rest ends towards the pillar is a guess.
+// It follows photos of a restored one from 1990, see docs/handover/saga.md: both were measured in them. How the post of the arm rest ends towards the pillar is a guess.
 // Only sagacabin.js loads this. Places are those of the car: x forward, y up, z to the right. `on(x, y, far)` is a place on the inner side of the right door, so far in from its board.
 
 import { add, mix, soft, unit } from './carshapes.js';
@@ -7,8 +7,8 @@ import { feltOf, hardOf, hideOf, tweedOf } from './cabinpaint.js';
 import { around, light } from './sagalight.js';
 import { LEFT, Twin, UP, arcs, bar, dots, edge, flat, loft, panel, pebble, plane, shrink, spline, turned } from './shaping.js';
 
-export const VINYL = hideOf(0x47413b);
-const GRIP = hideOf(0x4b453f), TWEED = tweedOf(0x6a6259), CARPET = feltOf(0x382f28), SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113);
+export const VINYL = hideOf(0x404143);
+const GRIP = hideOf(0x424345), TWEED = tweedOf(0x6c6c69), CARPET = feltOf(0x33312e), SOOT = hardOf(0x1c1d1f), BLACK = hardOf(0x08090a), SEAL = hideOf(0x101113), PLATED = hardOf(0x2b2a29);
 
 // Between the places of a list [x, y] in a straight line, before and after it as at its ends
 const along = (list) => (x) => {
@@ -29,7 +29,7 @@ const NOSE = [
   [0.168, 0.674, 0.0637, 0.168, 0.6515, 0.0637, 0.168, 0.6125, 0.0325, 1, 0], [0.162, 0.6735, 0.0638, 0.162, 0.6515, 0.0638, 0.162, 0.612, 0.024, 1, 0], [0.1575, 0.6735, 0.0639, 0.1575, 0.6512, 0.0639, 0.1575, 0.6115, 0.007, 1, 0], [0.152, 0.6735, 0.064, 0.152, 0.651, 0.064, 0.152, 0.611, 0, 1, 0],
 ];
 const moved = (rows, by) => rows.map((r) => r.map((v, k) => (k === 0 || k === 3 || k === 6 ? v + by : v)));
-const post = (rows) => rows.map((r) => [...r, 0, 1, 0]);
+const post = (rows) => rows.map((r) => [...r, 0, 1, 0]), higher = (rows) => moved(rows, 0.105).map((r) => r.map((v, k) => (k === 1 || k === 4 || k === 7 ? v + 0.015 * soft(0.72, 0.8, v) : v)));
 const DOORS = [
   {
     roll: [[-0.18, 0.8], [0, 0.797], [0.18, 0.789], [0.33, 0.778], [0.414, 0.769], [0.534, 0.753], [0.628, 0.737], [0.685, 0.717], [0.75, 0.692], [0.81, 0.662]],
@@ -41,14 +41,14 @@ const DOORS = [
     ])],
   },
   {
-    roll: [[-1.16, 0.819], [-0.9, 0.812], [-0.6, 0.805], [-0.18, 0.797]],
-    cloth: [-1.089, -0.198, [[-1.089, 0.79], [-1.072, 0.742], [-1.054, 0.695], [-1.035, 0.654], [-1.012, 0.641], [-0.9, 0.637], [-0.85, 0.62], [-0.803, 0.598], [-0.776, 0.552], [-0.756, 0.515], [-0.745, 0.478], [-0.18, 0.476]]],
-    carpet: [[-0.745, 0.466], [-0.737, 0.45], [-0.722, 0.4], [-0.705, 0.345], [-0.695, 0.325], [-0.18, 0.322]], frame: [-0.4825, 0.748], lock: -0.93, a: 0.94, b: 0.74, plugs: [[-0.7625, 0.6345], [-0.6217, 0.638]],
-    rest: [...moved(NOSE, -0.889), ...post([
-      [-0.772, 0.6725, 0.0635, -0.772, 0.6511, 0.0643, -0.772, 0.6095], [-0.822, 0.6725, 0.0635, -0.8215, 0.6509, 0.0643, -0.8205, 0.609], [-0.855, 0.6755, 0.063, -0.8568, 0.6514, 0.0638, -0.86, 0.6085], [-0.883, 0.685, 0.062, -0.8922, 0.6546, 0.0628, -0.905, 0.6125], [-0.907, 0.702, 0.0598, -0.9236, 0.6689, 0.0606, -0.944, 0.6285],
+    roll: [[-1.16, 0.834], [-0.95, 0.829], [-0.857, 0.825], [-0.65, 0.816], [-0.468, 0.81], [-0.18, 0.801]],
+    cloth: [-1.089, -0.198, [[-1.089, 0.79], [-1.072, 0.742], [-1.054, 0.695], [-1.035, 0.654], [-1.012, 0.641], [-0.9, 0.637], [-0.85, 0.62], [-0.803, 0.598], [-0.776, 0.552], [-0.756, 0.515], [-0.747, 0.491], [-0.18, 0.488]]],
+    carpet: [[-0.745, 0.466], [-0.737, 0.45], [-0.722, 0.4], [-0.705, 0.345], [-0.695, 0.325], [-0.18, 0.322]], frame: [-0.4125, 0.765], lock: -0.93, a: 0.94, b: 0.74, plugs: [[-0.633, 0.6385], [-0.505, 0.641]],
+    rest: [...moved(NOSE, -0.7385), ...higher(post([
+      [-0.7155, 0.6728, 0.0635, -0.7155, 0.6506, 0.0643, -0.7155, 0.6095], [-0.742, 0.6725, 0.0635, -0.742, 0.6508, 0.0643, -0.742, 0.6095], [-0.772, 0.6725, 0.0635, -0.772, 0.6511, 0.0643, -0.772, 0.6095], [-0.822, 0.6725, 0.0635, -0.8215, 0.6509, 0.0643, -0.8205, 0.609], [-0.855, 0.6755, 0.063, -0.8568, 0.6514, 0.0638, -0.86, 0.6085], [-0.883, 0.685, 0.062, -0.8922, 0.6546, 0.0628, -0.905, 0.6125], [-0.907, 0.702, 0.0598, -0.9236, 0.6689, 0.0606, -0.944, 0.6285],
       [-0.928, 0.727, 0.0565, -0.9514, 0.6973, 0.0573, -0.98, 0.661], [-0.944, 0.756, 0.052, -0.9692, 0.7249, 0.0528, -1, 0.687], [-0.9535, 0.781, 0.048, -0.9798, 0.7475, 0.0488, -1.012, 0.7065], [-0.959, 0.8, 0.0455, -0.9864, 0.7649, 0.0463, -1.02, 0.722], [-0.965, 0.811, 0.0442, -0.9918, 0.7754, 0.045, -1.0245, 0.732],
       [-0.977, 0.816, 0.0435, -1.0004, 0.7832, 0.0443, -1.029, 0.743], [-1.002, 0.8165, 0.0433, -1.0177, 0.7942, 0.0441, -1.037, 0.767], [-1.026, 0.816, 0.043, -1.0334, 0.8043, 0.0438, -1.0425, 0.79], [-1.038, 0.814, 0.0415, -1.0414, 0.8079, 0.0423, -1.0455, 0.8005], [-1.0445, 0.81, 0.03, -1.0455, 0.808, 0.03, -1.0468, 0.8055],
-    ])],
+    ]))],
   },
 ];
 
@@ -64,7 +64,10 @@ function rest(pen, on, rows, a = 0.66, b = 0.3) {
     const all = [...top, ...[0.3, 0.68].map((t) => last.map((v, k) => mix(v, crease[k], t) + (k === 2 ? 0.0005 : 0))), crease, [cx, cy - 0.0028 * s, cw * 0.94], [mix(cx, bx, 0.5), mix(cy, by, 0.5), cw * a], [mix(cx, bx, 0.9), mix(cy, by, 0.9), cw * b], [bx, by, -0.003]];
     return all.map(([x, y, w]) => on(x + ahead * Math.max(0, 1 - Math.max(0, w) / tw), mix(cy, y, high), w));
   });
-  for (const [k, add2] of [[0, 'unshift'], [rings.length - 1, 'push']]) { const c = rings[k].reduce((sum, p) => add(sum, p, 1 / rings[k].length), [0, 0, 0]); rings[add2](rings[k].map(() => c)); }
+  // The nose closes along a line half way up, like the bow of a boat, the other end in one place
+  const [bow, stern] = [rings[0], rings.at(-1)], mid = (Math.min(...bow.map((p) => p[1])) + Math.max(...bow.map((p) => p[1]))) / 2, end = stern.reduce((sum, p) => add(sum, p, 1 / stern.length), [0, 0, 0]);
+  for (const [k, far] of [[0.62, 0.0012], [0, 0.0026]]) rings.unshift(bow.map(([x, y, z]) => [x + far, mix(mid, y, k), z]));
+  rings.push(stern.map(() => end));
   loft(pen, GRIP, rings, { closed: false, out: LEFT });
 }
 
@@ -91,7 +94,7 @@ function handle(pen, on, [x, y], own) {
 // ---------- the board ----------
 
 function board(pen, on, belt, door, tip, x0, own) {
-  const { cloth: [c0, c1, under], pocket, frame: [hx, hy], rest: rows } = door, roll = along(spline(door.roll, 3)), low = along(under), foot = along(door.carpet), t = (x) => (pocket ? Math.max(0, Math.min(1, (x - pocket[0]) / (pocket[1] - pocket[0]))) : 0), off = (x) => (pocket ? 0.0165 * Math.sin(t(x) * Math.PI) ** 0.8 : 0), cut = (x) => (pocket ? 0.031 * Math.sin(t(x) * Math.PI) ** 0.9 : 0);
+  const { cloth: [c0, c1, under], pocket, frame: [hx, hy], rest: rows } = door, roll = along(spline(door.roll, 3)), low = along(under), foot = along(door.carpet), t = (x) => (pocket ? Math.max(0, Math.min(1, (x - pocket[0]) / (pocket[1] - pocket[0]))) : 0), off = (x) => (pocket ? 0.0235 * Math.sin(t(x) * Math.PI) ** 0.8 : 0), cut = (x) => (pocket ? 0.005 * Math.sin(t(x) * Math.PI) ** 0.9 : 0);
   // Cloth on a board, with a real hole where the handle is. It gets less light close below the roll and around the arm rest.
   const hole = [hx - 0.0435, hx + 0.0435, hy - 0.024, hy + 0.024], shape = rows.map((r) => [r[0] + r[10] * 0.6, r[1], r[6], r[7]]), [front, back] = [Math.max(...shape.map((r) => r[0])), Math.min(...shape.map((r) => r[0]))], top = along(shape.map((r) => [r[0], r[1]])), under2 = along(shape.map((r) => [r[2], r[3]]));
   const near = (x, y) => { const side = Math.max(0, x - front, back - x), [a, b] = [under2(x), top(x)]; return Math.hypot(side, Math.max(0, a - y) * 0.55, Math.max(0, y - b) * 2.2); };
@@ -137,11 +140,19 @@ function rubber(pen, ring, belt) {
 }
 // On the edge of the body, around both doors: a soft tube on which they press. inner: the inner edge of the frame. lower: which of its places lie below the windows, there the lining of the door lies over the tube.
 const TUBE = [[-0.001, 0.0035], [0.004, 0.0058], [0.0105, 0.004], [0.0145, -0.001], [0.0145, -0.007], [0.0115, -0.0115], [0.0055, -0.0135], [0.0018, -0.0165], [0.0014, -0.0235], [-0.001, -0.024]]; // so far towards the door, so much nearer to the middle of the car. Its foot runs on along the frame, or one would see paint in the gap from the seat of the driver
-export function seal({ out, inner, lower, BONE }) {
+export function tube({ out, inner, lower, BONE }) {
   const sheets = TUBE.map(([far]) => shrink(inner, far)), was = out.dim;
   out.dim = (p, way) => (way[2] * p[2] > 0 ? 0.96 : light(p, way)); // its back is in the gap behind the door: no sky is mirrored there
   loft(new Twin(out, BONE.body), SEAL, [...inner.keys(), 0].map((k) => TUBE.map(([, deep], q) => { const [x, y] = sheets[q][k]; return [x, y, inner[k][2] - deep + (lower[k] ? 0.005 : 0.54 * (inner[k][1] - y))]; })), { closed: false });
   out.dim = was;
+}
+// The plate on the sill below each door, with three thin ribs along it. wall: how far the side is from the middle of the car
+const PLATE = [[-0.002, 0.302], [-0.002, 0.3185], [0.0045, 0.32], [0.0062, 0.3222], [0.0082, 0.3222], [0.01, 0.32], [0.0185, 0.3195], [0.0202, 0.3217], [0.0222, 0.3217], [0.024, 0.3195], [0.0325, 0.3185], [0.0342, 0.3207], [0.0362, 0.3207], [0.038, 0.3183], [0.0462, 0.3135], [0.0515, 0.306], [0.0525, 0.2995]]; // so far in from the wall, so high
+export function sills(twin, wall) {
+  for (const [a, b] of [[-0.13, 0.795], [-0.7, -0.213]]) {
+    const xs = [a, ...steps(a + 0.001, b - 0.001, 0.12), b];
+    loft(twin, PLATED, xs.map((x, i) => PLATE.map(([far, y]) => [x, i && i < xs.length - 1 ? y : Math.min(y, 0.3), wall(x) - 0.0025 - far])), { closed: false, out: UP });
+  }
 }
 
 // ---------- all of it ----------

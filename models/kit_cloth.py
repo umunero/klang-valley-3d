@@ -237,6 +237,20 @@ def rim(p, n, rows, cols, closed=False):
 
 def piping(name, line, out, r, paint, sides=3, reach=100, lift=0.0, closed=False):
     """The round cord that is sewn into a seam: only what stands out of it. line: its places, out: where it stands out at each of them."""
+    # A cord cannot bend more sharply than it is thick, or it would fold over itself: no places closer than that, and its corners are eased
+    keep = [0]
+    for k in range(1, len(line)):
+        if np.linalg.norm(line[k] - line[keep[-1]]) > 2.4 * r:
+            keep.append(k)
+    if not closed and keep[-1] != len(line) - 1:
+        keep[-1 if len(keep) > 2 else len(keep):] = [len(line) - 1]
+    line, out = line[keep], unit(out[keep])
+    for _ in range(3):
+        before, after = np.roll(line, 1, 0), np.roll(line, -1, 0)
+        bend = np.clip(1.6 * (1 - (unit(line - before) * unit(after - line)).sum(1)), 0, 0.5)[:, None]
+        if not closed:
+            bend[[0, -1]] = 0
+        line, out = line * (1 - bend) + (before + after) / 2 * bend, unit(out * (1 - bend) + (np.roll(out, 1, 0) + np.roll(out, -1, 0)) / 2 * bend)
     way = unit(np.roll(line, -1, 0) - np.roll(line, 1, 0)) if closed else unit(np.gradient(line, axis=0))
     out = unit(out - way * (out * way).sum(1)[:, None])
     side = np.cross(way, out)

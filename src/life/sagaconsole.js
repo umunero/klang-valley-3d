@@ -7,7 +7,7 @@ import { hardOf, hideOf } from './cabinpaint.js';
 import { around } from './sagalight.js';
 import { AHEAD, LEFT, RIGHT, UP, arcs, arrow, bar, bezel, dots, flat, loft, panel, pebble, pierced, plane, rect, spline, stroke, turned } from './shaping.js';
 
-const PLASTIC = hardOf(0x443d37), GRAIN = hideOf(0x443d37), PANEL = hardOf(0x352e29), RUBBER = hardOf(0x17181a), SOOT = hardOf(0x1b1d20), KNOB = hardOf(0x4c443d), WHITE = hardOf(0xd9d7cc), RED = hardOf(0xa53a22);
+const PLASTIC = hardOf(0x3d3d3e), GRAIN = hideOf(0x3d3d3e), PANEL = hardOf(0x31302e), RUBBER = hardOf(0x17181a), SOOT = hardOf(0x1b1d20), KNOB = hideOf(0x444547), WHITE = hardOf(0xd9d7cc), RED = hardOf(0x83281a);
 const HOLE = { hex: 0x030303, kind: K.trim }, STEEL = { hex: 0xaeb1b1, kind: K.cast };
 const DECK = 0.375, WIDE = 0.09; // how high its flat top lies, and half its width
 
@@ -75,7 +75,7 @@ function lever(pen) {
   bar(pen, SOOT, spline([[0.396, 0.492, 0], [0.387, 0.509, 0], [0.3725, 0.5265, 0], [0.3555, 0.544, 0]], 2), 0.0056, { n: 10 });
   // The knob: like a pear, with the way of the gears cut into it
   const way = unit([-0.0375, 0.111, 0]), foot = [0.3585, 0.5365, 0];
-  turned(pen, KNOB, foot, way, [[0, 0.0098], [0, 0.0114], [0.0008, 0.0124], [0.012, 0.0132], [0.026, 0.0145], [0.04, 0.0166], [0.054, 0.0198], [0.066, 0.023], [0.077, 0.025], [0.087, 0.0254], [0.096, 0.0239], [0.104, 0.0205], [0.11, 0.0155], [0.1145, 0.0085], [0.116, 0]], 28, 0);
+  turned(pen, KNOB, foot, way, [[0, 0.0098], [0, 0.0114], [0.0008, 0.0124], [0.012, 0.0132], [0.026, 0.0145], [0.04, 0.0166], [0.054, 0.0198], [0.066, 0.023], [0.077, 0.025], [0.087, 0.0254], [0.096, 0.0239], [0.103, 0.0211], [0.108, 0.0177], [0.1117, 0.0137], [0.1141, 0.0092], [0.1155, 0.0046], [0.116, 0]], 28, 0);
   const face = plane(add(foot, way, 0.1168), RIGHT, [way[1], -way[0], 0]);
   for (const line of [[[-0.0065, 0.0052], [-0.0065, -0.0052]], [[0, 0.0052], [0, -0.0052]], [[0.0065, 0.0052], [0.0065, -0.0052]], [[-0.0065, 0], [0.0065, 0]]]) {
     // It lies on the bulge of the knob

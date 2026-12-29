@@ -7,7 +7,7 @@ import { hardOf, hideOf } from './cabinpaint.js';
 import { around } from './sagalight.js';
 import { LEFT, RIGHT, TURN, UP, arcs, arrow, bar, bezel, bolster, dots, edge, flat, hoop, loft, panel, pebble, pierced, plane, rect, shrink, spline, stroke, turned, write } from './shaping.js';
 
-const PAD = hideOf(0x4f4842), TRIM = hardOf(0x4c4640), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x493e31), COLUMN = hardOf(0x3a332d);
+const PAD = hideOf(0x454648), TRIM = hardOf(0x424345), DARK = hardOf(0x1f2226), SOOT = hardOf(0x18191b), COATED = hardOf(0x101113), BROWN = hardOf(0x3f3b36), COLUMN = hardOf(0x353230);
 const HOLE = { hex: 0x030303, kind: K.trim }, GLASSY = hardOf(0x0b0c0d), STEEL = { hex: 0xaeb1b1, kind: K.cast }, MILK = hardOf(0xd9d7cc);
 const MARKS = { hex: 0xe8ecdf, kind: K.lit }, HOT = { hex: 0xc23a22, kind: K.lit }, NEEDLE = { hex: 0xe07a1c, kind: K.lit }; // these shine at night while the lamps are on
 export const HUB = [0.385, 0.853, 0.335], TILT = 0.482; // the middle of the steering wheel, and how far it leans back
@@ -198,7 +198,7 @@ function stack(pen) {
   turned(pen, HOLE, tray(0.0811, 0.0005, -0.002), tray.out, [[0, 0.0108], [0.0036, 0.0108]], 24, 1);
   turned(pen, STEEL, tray(0.0811, 0.0005, -0.002), tray.out, [[0, 0.0122], [0.0038, 0.0122], [0.0052, 0.0115], [0.0052, 0.0104], [0.0036, 0.01]], 24, 0);
 }
-const PANEL = hardOf(0x2a2f2e), SLIDER = hardOf(0x6a5e55), KNOB = hardOf(0x241f1a), CYAN = hardOf(0x58b4cb);
+const PANEL = hardOf(0x2a2f2e), SLIDER = hardOf(0x66615c), KNOB = hardOf(0x22201e), CYAN = hardOf(0x58b4cb);
 function heater(pen, on) {
   pebble(pen, PANEL, on, panel(-0.122, 0.122, -0.035, 0.036, 0.0042, { n: 3, across: 6, up: 2 }), [[0, -0.004], [0, 0.0004], [0.0006, 0.001]]);
   const line = (pts, wide = 0.6, mat = MARKS, closed = false) => stroke(pen, mat, on, 0.0014, pts.map(mm), wide / 1000, closed), at = 0.001;

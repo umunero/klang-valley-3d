@@ -59,7 +59,7 @@ function lids({ out, high, BONE }) {
 // Painted sheet with the humps of the wheels, a ribbed mat, the board behind the back seat, the backs of the lamps. mouth: the inner edge of the opening, from its front middle round to its rear middle.
 function boot({ out, both, mouth, BONE }) {
   out.dim = trunk;
-  const pen = out.part(BONE.body), twin = new Twin(out, BONE.body), body = BONE.body, floor = 0.46, rear = -1.945, side = 0.645, shelf = 0.925, seat = (y) => mix(-0.775, -0.94, (y - floor) / 0.47), hump = 0.408;
+  const pen = out.part(BONE.body), twin = new Twin(out, BONE.body), body = BONE.body, floor = 0.46, rear = -1.945, side = 0.645, shelf = 0.925, seat = (y) => mix(-0.957, -1.1, (y - floor) / 0.47), hump = 0.408;
   // From the opening to the walls: a gutter at both sides, a ledge at the back that takes the lock
   const sides = mouth.filter((p) => p[1] > 0.9 && p[2] > 0.6), last = mouth.filter((p) => p[1] < 0.9);
   for (let i = 1; i < sides.length; i++) both(body, SHADED, [sides[i - 1], sides[i], [Math.max(sides[i][0], rear), shelf + 0.012, side], [sides[i - 1][0], shelf + 0.012, side]], [0, -1, -0.4]);
@@ -75,7 +75,7 @@ function boot({ out, both, mouth, BONE }) {
   for (const z of [-0.3, 0.3]) for (const y of [0.62, 0.84]) flat(pen, soot(0x2e261f), plane([seat(y), y, z], [0, 0, 1], [-0.33, 0.94, 0]), 0.002, dots(0, 0, 0.012, 6));
   // The mat with its ribs, and the humps over the wheels
   pen.look(RIBS, [[seat(floor), floor, -side], [seat(floor), floor, side], [rear, floor, side], [rear, floor, -side]], UP);
-  const arch = [[-0.79, floor], [-0.8, 0.53], [-0.836, 0.578], [-0.9, 0.608], [-1.1, 0.618], [-1.305, 0.62], [-1.35, 0.585], [-1.392, 0.52], [-1.42, floor]], inner = arch.map(([x, y]) => [x, y, hump]);
+  const arch = [[-0.95, floor], [-0.952, 0.545], [-0.972, 0.584], [-1.015, 0.608], [-1.1, 0.618], [-1.305, 0.62], [-1.35, 0.585], [-1.392, 0.52], [-1.42, floor]], inner = arch.map(([x, y]) => [x, y, hump]);
   twin.look(SHADED, inner, LEFT);
   for (let i = 1; i < arch.length; i++) { const [a, b] = [arch[i - 1], arch[i]]; twin.look(SHADED, [[...a, hump], [...b, hump], [...b, side], [...a, side]], [a[1] - b[1] ? (b[1] > a[1] ? 1 : -1) : 0, 1, 0]); }
   // At the back the eye for the lock
@@ -95,4 +95,7 @@ function boot({ out, both, mouth, BONE }) {
   block(out.part(BONE.lid), BRIGHT, [-2.0, -1.966], [0.862, 0.905], [-0.035, 0.035], 0.006, { base: true });
 }
 
-export const SAGA_PARTS = { ...SAGA_CABIN, dim: light, bay, metal: SHADED, ends, walls, engine, lids, boot, seal: (i) => (i > 4 ? SHADED : undefined) }; // around the bay only the bulkhead has a strip of rubber
+// The arches of the rear wheels go 0.42 m to the middle of the car. In front of the axle they end sooner, there is the back seat
+const arch = (p) => (p[0] < -0.4 && p[0] > -0.965 && p[1] > 0.3 && Math.abs(Math.abs(p[2]) - 0.42) < 1e-4 ? [p[0], p[1], Math.sign(p[2]) * 0.575] : p);
+
+export const SAGA_PARTS = { ...SAGA_CABIN, arch, dim: light, bay, metal: SHADED, ends, walls, engine, lids, boot, seal: (i) => (i > 4 ? SHADED : undefined) }; // around the bay only the bulkhead has a strip of rubber

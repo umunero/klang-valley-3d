@@ -1,7 +1,7 @@
 # The back seat of the first Proton Saga, after the same photos as saga-seat.py: two places with a dark herringbone above and in front, plain
-# light cloth between and beside them, piping that spreads towards the front, and vinyl below. The belts of the restored car are not here:
-# the restorers added them.
-# Its places are those of the car: x from the front axle's half way ahead, z above the ground. Its middle is at y = 0.
+# light cloth between and beside them, piping, and vinyl below. Beside the doors its back comes forward around the arches of the wheels.
+# Its places were measured in a photo of it, from the windows and the seams on both sides. The belts of the restored car are not here: the restorers added them.
+# Its places are those of the car: x forward from the middle between the axles, z above the ground. Its middle is at y = 0.
 
 import bpy
 import numpy as np
@@ -9,7 +9,7 @@ from kit import details, paint
 from kit_cloth import Pad, every, fill, looks, panels, piping, rim, sheet, simple, soft, table, unit
 
 # Surfaces of src/life/cabinpaint.js
-WEAVE, TWEED, VINYL, CORD, BOARD = (paint(k, c, n) for k, c, n in (("46", 0x979086, "weave"), ("52", 0x6A6259, "tweed"), ("53", 0x3D3631, "vinyl"), ("45", 0x211D1B, "cord"), ("47", 0x2A2623, "board")))
+WEAVE, TWEED, VINYL, CORD, BOARD = (paint(k, c, n) for k, c, n in (("46", 0x7D7E7E, "weave"), ("52", 0x5F5F5E, "tweed"), ("53", 0x333436, "vinyl"), ("45", 0x1F1D1C, "cord"), ("47", 0x292725, "board")))
 
 
 def bench(pad, cloth, places, flip, rows, cols, first=0):
@@ -30,26 +30,29 @@ def bench(pad, cloth, places, flip, rows, cols, first=0):
 
 # ---------- the cushion ----------
 
-top = table((-0.78, 0.466), (-0.6, 0.486), (-0.45, 0.507), (-0.34, 0.52), (-0.27, 0.522), (-0.21, 0.513), (-0.15, 0.5))
-nose = lambda a: soft(-0.33, -0.23, a)  # its front end is rounder and goes down lower
+FLOOR = 0.302
+top = table((-0.92, 0.46), (-0.87, 0.466), (-0.77, 0.485), (-0.67, 0.495), (-0.57, 0.519), (-0.47, 0.546), (-0.41, 0.557), (-0.37, 0.554), (-0.34, 0.545), (-0.3, 0.53))
+edge = table((-0.92, 0.43), (-0.7, 0.45), (-0.56, 0.487), (-0.46, 0.518), (-0.39, 0.529), (-0.3, 0.531))
 cushion = Pad(
-    [(-0.222, 0), (-0.219, 0.06), (-0.205, 0.14), (-0.189, 0.23), (-0.182, 0.33), (-0.186, 0.43), (-0.203, 0.51), (-0.233, 0.572), (-0.276, 0.611), (-0.33, 0.627), (-0.45, 0.63), (-0.6, 0.628), (-0.74, 0.618)],
-    high=lambda a, s: top(a) + 0.01 * (1 - soft(0, 0.15, np.abs(s))) + 0.009 * soft(0.47, 0.58, np.abs(s)),
-    foot=lambda a, s: 0.462 - 0.03 * nose(a), roll=lambda a, s: 0.046 + 0.026 * nose(a), cell=0.009,
-    seams=[table((-0.78, 0.158), (-0.6, 0.15), (-0.5, 0.116), (-0.4, 0.082), (-0.3, 0.067), (-0.15, 0.06)), table((-0.78, 0.44), (-0.6, 0.45), (-0.5, 0.476), (-0.4, 0.505), (-0.3, 0.525), (-0.15, 0.536))],
-    rows=[(-0.6, 0, 1), (-0.527, 0, 1), (-0.452, 0, 1)], start=-0.735)
+    [(-0.333, 0), (-0.334, 0.08), (-0.336, 0.16), (-0.337, 0.26), (-0.338, 0.34), (-0.345, 0.41), (-0.361, 0.46), (-0.386, 0.506), (-0.42, 0.55), (-0.462, 0.597), (-0.51, 0.631), (-0.57, 0.648), (-0.66, 0.652), (-0.78, 0.65), (-0.89, 0.645)],
+    high=lambda a, s: top(a) + 0.01 * (1 - soft(0, 0.16, np.abs(s))) + 0.006 * soft(0.5, 0.6, np.abs(s)) + 0.016 * soft(0.5, 0.63, np.abs(s)) * (1 - soft(-0.66, -0.45, a)),
+    foot=lambda a, s: edge(a), roll=lambda a, s: 0.046 + 0.012 * soft(-0.45, -0.36, a), cell=0.009,
+    seams=[table((-0.92, 0.16), (-0.84, 0.163), (-0.77, 0.174), (-0.67, 0.179), (-0.59, 0.184), (-0.52, 0.177), (-0.457, 0.17), (-0.4, 0.167), (-0.365, 0.165), (-0.34, 0.158), (-0.3, 0.155)),
+           table((-0.92, 0.488), (-0.84, 0.493), (-0.77, 0.5), (-0.67, 0.507), (-0.58, 0.506), (-0.47, 0.504), (-0.37, 0.505), (-0.3, 0.505))],
+    rows=[(-0.771, 0, 1), (-0.669, 0, 1), (-0.575, 0, 1)], start=-0.88)
 below = fill(cushion, lambda p: np.stack([p[:, 0], -p[:, 1], p[:, 2]], 1))
 rows, cols = cushion.keep(2.6, 4.6)
-n = bench(cushion, below, [WEAVE, WEAVE, WEAVE, TWEED], False, rows, cols, first=cushion.row_at[0])
+n = bench(cushion, below, [WEAVE, WEAVE, WEAVE, TWEED], False, rows, cols)
 line, out = rim(below, n, rows, cols)
 piping("cord", line, out, 0.0036, CORD, lift=0.0015)
 away = unit(out * [1, 1, 0])
-skirt = np.stack([line + away * a + [0, 0, b] for a, b in ((0.0005, 0.001), (0.0015, -0.012), (-0.004, -0.045), (-0.014, -0.085), (-0.03, -0.125))], 1)
+down = (FLOOR - line[:, 2])[:, None] * [0, 0, 1]
+skirt = np.stack([line + away * a + down * b for a, b in ((0.0005, 0), (0.0015, 0.06), (-0.003, 0.22), (-0.014, 0.5), (-0.024, 0.75), (-0.034, 1))], 1)
 sheet("skirt", skirt, looks(skirt, True), VINYL, True)
 
 # ---------- the back ----------
 
-AT, UP, OUT = np.array([-0.695, 0.452]), np.array([-0.3466, 0.938]), np.array([0.938, 0.3466])
+AT, UP, OUT = np.array([-0.915, 0.448]), np.array([-0.298, 0.9546]), np.array([0.9546, 0.298])
 
 
 def leaning(p):
@@ -58,21 +61,22 @@ def leaning(p):
 
 
 # Above, both places stand out a little higher than what is between and beside them.
-SHAPE = [(0.506, 0), (0.506, 0.085), (0.512, 0.125), (0.531, 0.165), (0.544, 0.215), (0.547, 0.3), (0.543, 0.375), (0.528, 0.43), (0.508, 0.475), (0.494, 0.52), (0.468, 0.566), (0.424, 0.6), (0.36, 0.619), (0.26, 0.627), (0.12, 0.63), (-0.035, 0.628)]
-belly = table((-0.06, 0.05), (0, 0.058), (0.1, 0.073), (0.2, 0.073), (0.3, 0.064), (0.42, 0.054), (0.5, 0.049), (0.62, 0.044))
-seat = lambda s: soft(0.13, 0.15, s) * (1 - soft(0.44, 0.46, s))  # 1 where somebody leans, 0 between and beside
+SHAPE = [(0.604, 0), (0.604, 0.09), (0.608, 0.13), (0.617, 0.17), (0.622, 0.22), (0.623, 0.32), (0.62, 0.4), (0.612, 0.45), (0.602, 0.49), (0.592, 0.528), (0.573, 0.564), (0.543, 0.595), (0.5, 0.618), (0.44, 0.629), (0.3, 0.632), (0.15, 0.633), (-0.065, 0.633)]
+belly = table((-0.08, 0.055), (0, 0.06), (0.1, 0.07), (0.2, 0.076), (0.35, 0.077), (0.45, 0.068), (0.5, 0.06), (0.56, 0.05), (0.64, 0.038))
+seat = lambda s: soft(0.16, 0.18, s) * (1 - soft(0.485, 0.505, s))  # 1 where somebody leans, 0 between and beside
+arch = table((-0.08, 0.16), (0, 0.166), (0.07, 0.172), (0.15, 0.137), (0.25, 0.076), (0.35, 0.037), (0.44, 0.014), (0.53, 0.004), (0.64, 0))  # how far it comes forward beside the doors
 upright = Pad(
-    SHAPE, high=lambda a, s: belly(a) + 0.013 * seat(np.abs(s)) * soft(0.43, 0.47, a) + 0.008 * (1 - soft(0, 0.13, np.abs(s))) + 0.028 * soft(0.45, 0.6, np.abs(s)) * (1 - 0.6 * soft(0.3, 0.5, a)),
-    foot=lambda a, s: -0.03 + 0 * a, roll=lambda a, s: 0.05 + 0 * a, cell=0.009,
-    seams=[table((-0.06, 0.128), (0.2, 0.132), (0.42, 0.139), (0.62, 0.142)), table((-0.06, 0.44), (0.2, 0.446), (0.42, 0.455), (0.62, 0.458))],
-    rows=[(0.028, 0, 1), (0.117, 0, 1), (0.208, 0, 1), (0.3, 0, 1), (0.437, 0, 1)], start=-0.03)
+    SHAPE, high=lambda a, s: belly(a) + 0.013 * seat(np.abs(s)) * soft(0.495, 0.53, a) + 0.008 * (1 - soft(0, 0.16, np.abs(s))) + 0.008 * soft(0.5, 0.58, np.abs(s)) + arch(a) * np.clip((np.abs(s) - 0.494) / 0.112, 0, 1) ** 1.12,
+    foot=lambda a, s: -0.03 + 0 * a, roll=lambda a, s: 0.05 - 0.014 * (1 - soft(0.15, 0.4, a)), cell=0.009,
+    seams=[table((-0.08, 0.146), (0, 0.148), (0.15, 0.16), (0.35, 0.172), (0.5, 0.176), (0.64, 0.172)), table((-0.08, 0.488), (0, 0.49), (0.35, 0.49), (0.5, 0.494), (0.64, 0.5))],
+    rows=[(0.14, 0, 1), (0.254, 0, 1), (0.355, 0, 1), (0.5, 0, 1)], start=-0.06)
 cloth = fill(upright, leaning, flip=True)
 rows, cols = upright.keep(2.8, 4.6)
-n = bench(upright, cloth, [WEAVE] * 4 + [TWEED] * 2, True, rows, cols)
+n = bench(upright, cloth, [WEAVE] * 3 + [TWEED] * 2, True, rows, cols)
 line, out = rim(cloth, n, rows, cols)
 piping("cord", line, out, 0.0036, CORD, lift=0.002)
 # Behind it a board. In the car nobody sees it.
-board = Pad(SHAPE, high=lambda a, s: -0.05 + 0 * a, foot=lambda a, s: -0.03 + 0 * a, roll=lambda a, s: 0.02 + 0 * a, start=-0.03, cell=0.045)
+board = Pad(SHAPE, high=lambda a, s: -0.05 + 0 * a, foot=lambda a, s: -0.03 + 0 * a, roll=lambda a, s: 0.02 + 0 * a, start=-0.06, cell=0.045)
 p = leaning(board.place.reshape(-1, 3)).reshape(board.place.shape)
 rows = every(0, len(p) - 1, 3)
 sheet("board", p[rows], looks(p)[rows], BOARD)

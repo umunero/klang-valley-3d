@@ -7,14 +7,14 @@ import { CHROME, GLOSSY, K, PAINT, PART, SAGA_HANDLES, SAGA_MIRRORS, SHADED, add
 import { feltOf, hardOf, hideOf, strapOf, tweedOf, viewOf } from './cabinpaint.js';
 import { buckles, middle } from './sagaconsole.js';
 import { HUB, TILT, dash, wheel } from './sagadash.js';
-import { VINYL, card, seal } from './sagadoors.js';
+import { VINYL, card, sills, tube } from './sagadoors.js';
 import { around, light } from './sagalight.js';
 import { SEAT_Z, bench, seat } from './sagaseats.js';
 import { AHEAD, LEFT, RIGHT, TURN, Twin, UP, arcs, bar, bezel, dots, edge, flat, hoop, loft, panel, pebble, plane, rect, shrink, spline, strap, turned } from './shaping.js';
 
-const COCOA = hideOf(0x38302b), DARK = hideOf(0x2b2826), CREAM = hideOf(0xb9b1a0), LINING = hideOf(0xa79f8e); // the shelf behind the seats, the pillars, the sun visors, the roof
-const TWEED = tweedOf(0x6a6259), CARPET = feltOf(0x382f28), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), MILK = hardOf(0xd9d7cc), RED = hardOf(0xa81f16);
-const WEBBING = strapOf(0x6b5249), VIEW = viewOf(0x9aa0a4), SEAL = hideOf(0x101113);
+const COCOA = hideOf(0x34322f), DARK = hideOf(0x292827), CREAM = hideOf(0xaeaeac), LINING = hideOf(0x9f9f9d); // the shelf behind the seats, the pillars, the sun visors, the roof
+const TWEED = tweedOf(0x6c6c69), CARPET = feltOf(0x33312e), MAT = feltOf(0x1a1a1b), RUBBER = hardOf(0x1b1c1d), SOOT = hardOf(0x1c1c1e), COATED = hardOf(0x141517), MILK = hardOf(0xd9d7cc), RED = hardOf(0xa81f16);
+const WEBBING = strapOf(0x6b5955), VIEW = viewOf(0x9aa0a4), SEAL = hideOf(0x101113);
 const cast = (hex) => ({ hex, kind: K.cast }), STEEL = cast(0xaeb1b1), GREY = cast(0x6f7374);
 const SEAT = { x: 0, z: SEAT_Z };
 
@@ -151,14 +151,14 @@ const across = (a, b, step) => { const n = Math.max(1, Math.round(Math.abs(b - a
 
 function floor(pen, { wall, belt, sill }) {
   // Carpet over the hump of the tunnel, up the slope where the feet stand, and on to the wall behind the dashboard
-  const line = [[-0.74, 0.3], [-0.6, 0.3], [-0.42, 0.3], [-0.24, 0.3], [-0.05, 0.3], [0.15, 0.3], [0.34, 0.3], [0.5, 0.3], [0.57, 0.304], [0.63, 0.327], [0.7, 0.372], [0.77, 0.43], [0.812, 0.49], [0.822, 0.58], [0.824, 0.75]], half = [0, 0.045, 0.075, 0.092, 0.108, 0.122, 0.14, 0.18, 0.3, 0.44, 0.58, 0.672];
+  const line = [[-0.9, 0.3], [-0.74, 0.3], [-0.58, 0.3], [-0.42, 0.3], [-0.24, 0.3], [-0.05, 0.3], [0.15, 0.3], [0.34, 0.3], [0.5, 0.3], [0.57, 0.304], [0.63, 0.327], [0.7, 0.372], [0.77, 0.43], [0.812, 0.49], [0.822, 0.58], [0.824, 0.75]], half = [0, 0.045, 0.075, 0.092, 0.108, 0.122, 0.14, 0.18, 0.3, 0.44, 0.58, 0.672];
   const hump = (z, x) => 0.044 * (1 - soft(0.07, 0.145, z)) * (1 + 0.5 * soft(0.1, 0.7, x));
   loft(pen, CARPET, line.map(([x, y]) => [...half.slice(1).reverse().map((z) => -z), ...half].map((z) => [x - (x > 0.6 ? hump(Math.abs(z), x) * 0.8 : 0), y + hump(Math.abs(z), x) * (1 - soft(0.7, 0.8, x)), z])), { closed: false, out: UP });
-  for (const s of [-1, 1]) pebble(pen, RUBBER, plane([0.37, 0.3, s * 0.36], RIGHT, AHEAD), panel(-0.2, 0.2, -0.13, 0.18, 0.03, { across: 4, up: 3 }), [[0, 0], [0, 0.004], [0.002, 0.0062], [0.006, 0.0068], [0.01, 0.005], [0.02, 0.0048]]);
+  for (const s of [-1, 1]) pebble(pen, MAT, plane([0.37, 0.3, s * 0.36], RIGHT, AHEAD), panel(-0.2, 0.2, -0.13, 0.18, 0.03, { across: 4, up: 3 }), [[0, 0], [0, 0.004], [0.002, 0.0062], [0.006, 0.0068], [0.01, 0.005], [0.02, 0.0048]]);
 
   pedals(pen);
   // The shelf behind the seats, from their back to the rear window
-  const wide = wall(-1.2) + 0.04, end = lineOf(sill), high = belt(-1.375) - 0.004, rows = [[-0.865, 0.905], [-0.868, 0.925], [-0.882, 0.934], [-0.95, 0.936], [-1.08, 0.938], [-1.23, 0.94], [-1.34, high - 0.002]];
+  const wide = wall(-1.2) + 0.04, end = lineOf(sill), high = belt(-1.375) - 0.004, rows = [[-1.062, 0.905], [-1.065, 0.925], [-1.078, 0.934], [-1.15, 0.937], [-1.25, 0.94], [-1.34, high - 0.002]];
   loft(pen, COCOA, [...rows.map(([x, y]) => across(-wide, wide, 0.11).map((z) => [x, y, z])), ...[0.3, 0.65, 1].map((s) => across(-wide, wide, 0.11).map((z) => { const [x, y] = end(z); return [mix(-1.34, x, s), mix(high - 0.002, y, s), z * mix(1, Math.min(1, end.half / wide), s)]; }))], { closed: false, out: UP });
 }
 function pedals(pen) {
@@ -205,7 +205,7 @@ function roof(pen) {
 // ---------- around the windows ----------
 
 // What lies between the windows on the inside. m: the middle of a piece of it. Only the roof has its light lining; the pillars and the frames of the doors are dark.
-const border = (m, bone, BONE) => (bone >= BONE.door && bone < BONE.door + 2 && m[0] > 0.1 && (m[0] > 0.76 || m[1] > 0.862) ? SOOT : bone >= BONE.door && bone < BONE.door + 4 ? DARK : m[1] < 1.285 ? DARK : LINING);
+const ROOF = 1.285, border = (m, bone, BONE) => (bone >= BONE.door && bone < BONE.door + 2 && m[0] > 0.1 && (m[0] > 0.76 || m[1] > 0.862) ? SOOT : bone >= BONE.door && bone < BONE.door + 4 ? DARK : m[1] < ROOF ? DARK : LINING);
 
 // ---------- the wipers ----------
 
@@ -243,6 +243,7 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   middle(out.part(LOOSE.console));
   for (const s of [-1, 1]) seat(out.part(s > 0 ? LOOSE.seatRight : LOOSE.seatLeft), s);
   bench(out.part(LOOSE.bench));
+  sills(new Twin(out, BONE.body), wall);
   belts(out, BONE);
   dash(out.part(LOOSE.dash), wall(0.6) - 0.0015, lineOf(sill(foot)));
   out.part(BONE.body);
@@ -254,4 +255,4 @@ function cabin({ out, ways, parts, joints, eye, side, BONE, LOOSE }) {
   out.dim = light;
 }
 
-export const SAGA_CABIN = { inside, cabin, tilt: TILT, post, card, seal, anew, border, lining: VINYL, roof: LINING };
+export const SAGA_CABIN = { inside, cabin, tilt: TILT, post, card, tube, anew, border, roof: ROOF, lining: VINYL };
