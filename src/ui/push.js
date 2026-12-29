@@ -4,10 +4,10 @@
 
 import { save, settings, takeOver } from '../core/settings.js';
 import { WHAT } from '../transit/notices.js';
-import { el, setText, tap } from './dom.js';
+import { el, setClass, setText, show, tap } from './dom.js';
 
 const SERVER = __PUSH__; // '' as long as there is none, see server/address.js
-const DAY = 864e5;
+const MINUTE = 60e3, DAY = 864e5;
 const NOTES = 'klang-valley-3d-news'; // as in sw.js
 const home = () => new URL('./', document.baseURI).href;
 
@@ -57,24 +57,37 @@ export class Push {
       this.node = el('p.kv-credit.kv-push', 'For notifications on an iPhone: tap Share, then "Add to Home Screen". Open Klang Valley 3D there and save your trips again.');
     } else this.node = null;
     this.show();
+    ui.trips.told.add(() => this.show());
     if (!this.can) return;
     ui.trips.told.add(() => this.keepUp());
     ui.finder.told.add(() => this.keepUp());
     document.addEventListener('visibilitychange', () => this.keepUp()); // an app on the home screen often only comes back
+    addEventListener('online', () => this.keepUp());
   }
 
   get on() {
     return !!settings.push?.at && Notification.permission === 'granted' && this.wakes;
   }
 
+  // Somebody switched it on, but nothing can come any more. For example, the app was installed afterwards on an Android phone: it needs a permission of its own,
+  // and Chrome throws the address away.
+  get stopped() {
+    return !!settings.push?.at && !this.on;
+  }
+
   show() {
+    if (!this.node) return;
+    show(this.node, this.lines().length > 0); // a way on foot has no line to hear of
     if (!this.can) return;
-    const blocked = Notification.permission === 'denied';
-    this.button.disabled = blocked || this.busy;
-    this.button.setAttribute('aria-pressed', String(this.on));
-    setText(this.words, this.busy ? 'One moment' : this.on ? 'Notifications are on. Tap to stop' : 'Send me news about my trips');
+    const { busy, on, stopped } = this, { permission } = Notification, blocked = permission === 'denied';
+    this.button.disabled = blocked || busy;
+    this.button.setAttribute('aria-pressed', String(on));
+    setText(this.words, busy ? 'One moment' : on ? 'Notifications are on. Tap to stop' : stopped ? 'Switch notifications on again' : 'Send me news about my trips');
     setText(this.note, blocked ? 'Notifications are blocked in the settings of this browser.'
-      : 'Our server only knows the lines of your trips, not the trips. The notice can be about another part of the line.');
+      : stopped && permission === 'granted' ? 'They have stopped. As soon as this page has internet, it tries to switch them on by itself.'
+      : stopped ? 'They have stopped. This device needs your permission again, for example because you installed the app later.'
+      : 'For this, our server keeps only the lines of your trips, an address that wakes this device, and when you last opened this page. A notice can be about another part of the line.');
+    setClass(this.node, 'kv-push--stopped', stopped && !blocked);
   }
 
   lines() {
@@ -91,7 +104,10 @@ export class Push {
       else if (await Notification.requestPermission() === 'granted') { // first of all: Safari only asks right after a tap
         await this.next(() => this.start());
         ui.toast('Notifications are on', 'You hear of news about the lines of your saved trips');
-      } else ui.toast('Notifications are not allowed', 'You can change that in the settings of the browser');
+      } else {
+        ui.toast('Notifications are not allowed', 'You can change that in the settings of the browser');
+        await this.next(() => this.stop()); // or they would read for ever that it has stopped
+      }
     } catch (err) {
       console.warn('push', err);
       if (!settings.push?.at) save({ push: null }); // it does not come on later by itself
@@ -156,8 +172,17 @@ export class Push {
     await ask('/me', { address, lines: [] }).catch((err) => console.warn('push', err)); // it finds out by itself
   }
 
-  keepUp() {
-    this.next(() => this.look()).catch((err) => console.warn('push', err)).then(() => this.show()); // when it failed, the next look tries again
+  // When it does not work, for example without internet, it tries again after a minute, and then waits twice as long every time: the server may be the one
+  // that is down, with many pages open.
+  keepUp(pause = MINUTE) {
+    const done = (err) => {
+      this.show();
+      clearTimeout(this.timer);
+      if (!err) return;
+      console.warn('push', err);
+      this.timer = setTimeout(() => this.keepUp(2 * pause), pause);
+    };
+    this.next(() => this.look()).then(() => done(), done);
   }
 
   // Can this device still be woken? Another tab may have switched it off, the browser may have dropped the address, the lines may have changed, and the
