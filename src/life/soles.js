@@ -1,9 +1,10 @@
 // Where the two feet are in the world. A foot that stands stays where it is, and the body goes over it. Then it goes through the air to its next place, and looks
 // for that on the ground which one sees: on a stair a step that it fits on, at a kerb the higher or the lower side. Whoever stops puts the feet side by side.
+// The legs know the floor one step ahead, and the hips go from print to print: so a stair does not begin or end with a jerk.
 // This runs at every picture, so it makes no new lists or objects.
 
 import { clamp, ease, lerp, smooth, turnTo } from '../core/math.js';
-import { going } from './gait.js';
+import { ahead, going, rate, share } from './gait.js';
 
 export const HEEL = -0.062, BALL = 0.135, TIP = 0.218; // the sole behind and before the ankle, in metres of the man that rig.js is made for
 export const WIDE = 0.135, NARROW = 0.06, OUT = 0.15; // so far from the middle a foot stands and walks, and so much the toes of somebody who stands point out
@@ -15,10 +16,10 @@ const FAR = 0.04; // metres: if the hips would have to sink more than that for a
 const NEAR = 0.45; // metres of the world: what is so much higher or lower than the ground beside it is not for a foot
 
 // The ground from behind the heel to before the tip of the next print: so many places, so far from each other. The shoe covers SOLE of them, from FIRST on.
-const GAP = 0.028, FIRST = 8, SOLE = 10, MANY = 27, GROUND = new Float64Array(MANY), SOME = [4, 8, 13, 18, 22], MID = FIRST - HEEL / GAP;
+const GAP = 0.028, FIRST = 11, SOLE = 10, MANY = 2 * FIRST + SOLE + 1, GROUND = new Float64Array(MANY), SOME = [FIRST - 4, FIRST, FIRST + 5, FIRST + 10, FIRST + 14], MID = FIRST - HEEL / GAP;
 const PATH = new Float64Array(16); // and on the way there
 // Which share of the way the k-th of n places on it is. Not all as far from each other: else they would lie at the same place of every step, and miss its edge.
-const share = (k, n) => (k < n ? (k - 0.6 * ((k * 0.618) % 1)) / n : 1);
+const place = (k, n) => (k < n ? (k - 0.6 * ((k * 0.618) % 1)) / n : 1);
 
 // A print: where it is, how high the ground is there, which way it points, how the ground slopes, and how much higher it is than the floor that carries the body,
 // because of a step or a kerb.
@@ -30,6 +31,64 @@ function copy(a, b) {
   a.face = b.face;
   a.tilt = b.tilt;
   a.over = b.over;
+}
+
+// The floor that comes, every quarter of a metre: as far ahead as somebody asks for it, and as far back as it was looked for. As long as they go straight on, only
+// what is new has to be found.
+const EVERY = 0.25, LONG = 40, KEEP = 8;
+class Way {
+  constructor() {
+    this.high = new Float64Array(LONG);
+    this.x = this.z = this.ux = this.uz = 0; // where it begins, and in which direction it goes
+    this.on = 0; // so far from there the body is
+    this.many = 0; // of so many places the height is known
+  }
+
+  // The body is at (p.x, p.z), on a floor so high, and goes in the direction (ux, uz).
+  look(p, ux, uz, floor) {
+    const dx = p.x - this.x, dz = p.z - this.z;
+    this.solids = p.solids;
+    this.on = dx * this.ux + dz * this.uz;
+    if (this.many && this.on >= 0 && ux * this.ux + uz * this.uz > 0.995 && Math.abs(dx * this.uz - dz * this.ux) < 0.1) {
+      const gone = Math.floor(this.on / EVERY) - KEEP;
+      if (gone >= KEEP) {
+        this.high.copyWithin(0, gone, this.many);
+        this.many = Math.max(0, this.many - gone);
+        this.x += this.ux * gone * EVERY;
+        this.z += this.uz * gone * EVERY;
+        this.on -= gone * EVERY;
+      }
+      if (this.many > 1 && Math.abs(this.at(0) - floor) < 0.12) return;
+    }
+    this.x = p.x;
+    this.z = p.z;
+    this.ux = ux;
+    this.uz = uz;
+    this.on = 0;
+    this.high[0] = floor;
+    this.many = 1;
+  }
+
+  // How high the floor is so many metres ahead
+  at(far) {
+    const { high, solids } = this, s = clamp((this.on + far) / EVERY, 0, LONG - 1.01), i = Math.floor(s);
+    for (; this.many < i + 2; this.many++) {
+      const y = high[this.many - 1], h = solids.floor(this.x + this.ux * this.many * EVERY, this.z + this.uz * this.many * EVERY, y, NEAR);
+      high[this.many] = h > y - NEAR ? h : y;
+    }
+    return lerp(high[i], high[i + 1], s - i);
+  }
+
+  // How steep it is from there on for so many metres, 1 is 45 degrees
+  slope(from, far) {
+    return clamp((this.at(from + far) - this.at(from)) / far, -0.7, 0.7);
+  }
+
+  // How steep the step is that goes over a place, or the one after it if that is steeper: the steps are short from before a stair until behind it.
+  steep(at, far) {
+    const next = this.slope(at, far), here = this.slope(at - 0.7 * far, far);
+    return Math.abs(here) > Math.abs(next) ? here : next;
+  }
 }
 
 class Foot {
@@ -49,6 +108,9 @@ class Foot {
     this.lean = 0; // of the foot, when it left the ground
     this.hump = 0; // so much higher than a straight line it goes, to get over the edges of steps
     this.high = 0; // softly
+    this.own = false; // it goes on its own, long before the rhythm of the legs asks for it
+    this.old = this.new = 0; // how high its last print is, and its next one, as the body follows them
+    this.ahead = 0; // it lands so much of a cycle before the body is over it
     this.top = 0; // how high the higher one of its two places is, softly
     this.late = this.soon = 0; // for so much of its way it only goes up at first, or only down in the end
     this.up = this.down = 0.3; // how soon it has to be that high, and how late it may come down, as shares of its way
@@ -67,12 +129,18 @@ class Foot {
 export class Soles {
   constructor() {
     this.feet = [new Foot(-1), new Foot(1)];
+    this.way = new Way();
     this.reset();
   }
 
   reset() {
     this.fresh = true; // nothing is known yet: at once to their places
-    this.body = 0; // how much higher than its floor the body goes, because of what is under the feet
+    this.body = 0; // how much higher than the player the body goes, because of where the feet are, in metres of the man
+    this.slope = 0; // how steep the way is over which the next step goes, 1 is 45 degrees
+    this.step = 1; // and how long that is, in metres of the world
+    this.turned = 0; // how far they have turned on a slope just now, 1 is 57 degrees or more, and soon that is forgotten
+    this.hurry = 0; // 1: the foot that stands is so far away that the other one has to come down soon
+    this.way.many = 0;
     this.deep = 0; // how deep the treads of the stair are on which somebody walks, in metres of the man. 0: no stair
     this.shift = 0; // and so far before the best place for the body the last foot went down there, to stand well on a step
     this.wait = 0;
@@ -80,12 +148,27 @@ export class Soles {
     this.feet[1].reset();
   }
 
+  // How steep the way is over which the next step goes: the legs have to know that before the body is there.
+  comes(dt, p) {
+    const wish = Math.hypot(p.toX, p.toZ), v = Math.max(wish, p.speed);
+    let slope = 0;
+    this.turned = ease(this.turned, 0, 5, dt);
+    if (p.ground && v >= 0.2) {
+      const x = wish ? p.toX / wish : p.vx / v, z = wish ? p.toZ / wish : p.vz / v;
+      if (Math.abs(this.slope) > 0.05) this.turned = Math.max(this.turned, Math.min(1, 4 * Math.abs(this.slope)) * Math.min(1, Math.abs(turnTo(p.turn, Math.atan2(z, x)))));
+      this.way.look(p, x, z, p.y - (p.up || 0));
+      this.step = clamp(0.42 * v, 0.3, 3);
+      slope = this.way.steep(0.05 * v, this.step);
+    }
+    return (this.slope = ease(this.slope, slope, 14 - 7 * this.turned, dt));
+  }
+
   // One picture further. p: the player. go: how they walk, see Rig.
   walk(dt, p, go) {
     const { feet } = this, floor = p.y - (p.up || 0);
     if (this.fresh) this.begin(p, go, floor);
     this.wait -= dt;
-    let over = 0;
+    this.hurry = 0;
     for (let i = 0; i < 2; i++) {
       const f = feet[i], q = go.q[i], was = f.q, beat = q !== was && was > Math.min(0.25, go.stands - 0.05); // by the rhythm of the legs, or on its own
       f.q = q;
@@ -96,6 +179,7 @@ export class Soles {
         else this.aim(f, beat ? (1 - q) * go.cycle : (1 - f.air) * QUICK, dt, p, go);
       } else if (this.leaves(f, feet[1 - i], q, p, go, floor)) {
         copy(f.from, f.now);
+        f.old = f.new;
         f.x = f.now.x;
         f.y = f.now.y;
         f.z = f.now.z;
@@ -111,14 +195,38 @@ export class Soles {
         f.high = f.hump;
         f.top = Math.max(f.from.y, f.to.y);
         if (beat) f.air = clamp((q - go.stands) / (1 - go.stands), 1e-6, 0.1);
+        f.own = !go.on || q < go.stands * go.front;
         f.big = go.on ? go.g : 0.3;
       }
       if (f.air > 0) this.fly(f, go, dt);
-      over += lerp(f.from.over, f.to.over, f.air || 1) / 2;
     }
     if (this.wait <= 0) this.wait = 0.5;
-    this.body = this.fresh ? over : ease(this.body, over, 9, dt);
+    const { fresh } = this;
     this.fresh = false;
+    // From print to print: over each of them the body is as high as that one, and in between it goes on softly. A foot in the air counts with its old print, and
+    // with its new one as soon as that is nearer. Whoever stands is between both feet, and a foot that goes on its own takes the body along bit by bit.
+    let high = 0;
+    for (let i = 0; i < 2; i++) {
+      const f = feet[i], u = go.q[i] - go.stands * go.front, late = u - Math.round(u), all = this.weight(late, go.g), rest = f.own ? all : (1 - go.g) / 2;
+      const y = f.air > 0 ? f.to.y : f.now.y, sure = f.air > 0 && (f.own ? f.air < 0.1 : late > 0); // it may still change its mind
+      if (fresh) f.old = f.from.y;
+      f.new = sure || fresh ? y : ease(f.new, y, 14, dt);
+      high += f.air > 0 ? (all - rest) * (late > 0 ? f.old : f.new) + rest * lerp(f.old, f.new, smooth(0, 1, f.air)) : all * f.new;
+    }
+    this.body = (high - p.y) / go.size;
+  }
+
+  // How much the height of one foot counts for the body, that is over it just now (0), or was or will be so much of a cycle ago (more) or from now (less). For both
+  // feet together that is 1. g: how much somebody walks.
+  weight(late, g) {
+    const a = 1 - 2 * Math.abs(late);
+    return lerp(0.5, (a + smooth(0, 1, a)) / 2, g);
+  }
+
+  // How high the other foot stands when this one lands, or has stood just before that
+  other(f, go) {
+    const i = f.side < 0 ? 1 : 0, o = this.feet[i];
+    return o.air > 0 ? (go.q[i] > 0.5 ? o.to.y : o.from.y) : o.now.y;
   }
 
   // Nobody has seen the feet until now: where they would be.
@@ -171,8 +279,9 @@ export class Soles {
       now.z -= Math.sin(now.face) * k;
     }
     if (go.on) {
+      if (other.air && go.r < 0.02) this.hurry = clamp((Math.hypot(x, z) - 0.6) / 0.2, 0, 1);
       if (q >= go.stands && q < 0.9) return true;
-      return q > 0.03 && ((f.far > FAR && x < 0 && go.r < 0.5) || Math.abs(x) > BACK || Math.abs(z - f.side * NARROW) > ASIDE) && (go.r > 0.5 || !other.air);
+      return q > 0.03 && ((f.far > FAR && x < 0 && go.r < 0.5) || Math.abs(x) > BACK || Math.abs(z - f.side * NARROW) > ASIDE) && (go.r > 0.05 || !other.air); // who walks always has a foot on the ground
     }
     if (go.busy || other.air) return false;
     // Somebody stands: is each foot at its place? If not, the one that is further from it goes first.
@@ -183,7 +292,7 @@ export class Soles {
     if (!f.good) return f.off >= other.off;
     // The ground can have come only now, with the street.
     const { x: u, z: w, face } = now;
-    this.look(f, u, w, face, p.solids, go.size, 0, true);
+    this.look(f, u, w, face, p, go, true);
     copy(now, f.goal);
     now.x = u;
     now.z = w;
@@ -215,7 +324,24 @@ export class Soles {
 
   // Where a foot goes down in `left` seconds: so far before the body that this comes over it while it stands.
   aim(f, left, dt, p, go) {
-    const { to, goal } = f, t = left + (go.on ? go.front * go.stands * go.cycle : 0.3), side = f.side * lerp(WIDE, lerp(NARROW, 0.052, go.r), go.g) * go.size;
+    const { to, goal } = f;
+    let t = 0.3;
+    f.ahead = 0;
+    if (go.on) {
+      const wish = Math.hypot(go.toX, go.toZ);
+      let { cycle } = go;
+      f.ahead = go.front * go.stands;
+      if (wish) {
+        // It reckons with the rhythm that they will have then: somebody who starts gets quicker, and near a stair the steps are shorter.
+        const v = wish / go.size, r = lerp(wish > 2.7 ? 1 : 0, go.r, Math.exp(-7 * left)), slope = this.way.steep(left * wish, this.step);
+        cycle = 2 / rate(v, r, slope, this.deep);
+        left *= (1 + cycle / go.cycle) / 2;
+        f.ahead = ahead(r, slope) * share(v, r, slope, v * cycle);
+      }
+      t = f.ahead * cycle;
+    }
+    t += left;
+    const side = f.side * lerp(WIDE, lerp(NARROW, 0.052, go.r), go.g) * go.size;
     // The body gets to its speed, or stops, a little at a time. And it turns.
     const e = (1 - Math.exp(-go.grip * t)) / go.grip, turn = p.turn + go.turn * (1 - Math.exp(-TURNS * left));
     let x = p.x + go.vx * e + go.toX * (t - e) - Math.sin(turn) * side, z = p.z + go.vz * e + go.toZ * (t - e) + Math.cos(turn) * side;
@@ -229,7 +355,7 @@ export class Soles {
     // Near the end of its way it has made up its mind, if nothing much happens.
     const lx = x - f.lx, lz = z - f.lz, far = Math.sqrt(lx * lx + lz * lz);
     if (f.air < 0.72 || far > (f.steps ? 0.22 : 0.08)) {
-      if (!(far < 0.05 + 0.1 * (1 - f.air))) this.look(f, x, z, face, p.solids, go.size, go.slope, false);
+      if (!(far < 0.05 + 0.1 * (1 - f.air))) this.look(f, x, z, face, p, go, false);
       else if (!f.steps) {
         // On even ground it goes along with the body.
         goal.x = x;
@@ -247,7 +373,7 @@ export class Soles {
     // Where the body will be then
     const e1 = (1 - Math.exp(-go.grip * left)) / go.grip, bx = go.vx * e1 + go.toX * (left - e1), bz = go.vz * e1 + go.toZ * (left - e1), dx = to.x - p.x - bx, dz = to.z - p.z - bz, c = Math.cos(turn), s = Math.sin(turn);
     f.rx = (dx * c + dz * s) / go.size;
-    f.ry = (to.y - p.y - go.slope * (bx * c + bz * s)) / go.size;
+    f.ry = ((1 - this.weight(-f.ahead, go.g)) * (to.y - this.other(f, go))) / go.size; // against the height of the body then
     f.rz = (dz * c - dx * s) / go.size;
   }
 
@@ -258,14 +384,14 @@ export class Soles {
   }
 
   // Looks for a print near (x, z), and for what is on the way there. stay: only how high the ground is, at this very place.
-  look(f, x, z, face, solids, size, slope, stay) {
-    const { from, goal } = f, c = Math.cos(face), s = Math.sin(face), dx = x - from.x, dz = z - from.z, far = Math.hypot(dx, dz), n = clamp(Math.ceil(far / 0.2), 1, PATH.length);
+  look(f, x, z, face, p, go, stay) {
+    const { from, goal } = f, { solids } = p, { size } = go, c = Math.cos(face), s = Math.sin(face), dx = x - from.x, dz = z - from.z, far = Math.hypot(dx, dz), n = clamp(Math.ceil(far / 0.2), 1, PATH.length);
     f.lx = x;
     f.lz = z;
     // The floor on the way, from place to place: up a stair the next print is so high that nobody would find it from here.
     let y = from.y - from.over;
     for (let k = 1; k <= n; k++) {
-      const px = from.x + dx * share(k, n), pz = from.z + dz * share(k, n), h = solids.floor(px, pz, y, NEAR);
+      const px = from.x + dx * place(k, n), pz = from.z + dz * place(k, n), h = solids.floor(px, pz, y, NEAR);
       if (h > y - NEAR) y = h;
       PATH[k - 1] = y + solids.tread(px, pz, y);
     }
@@ -279,11 +405,13 @@ export class Soles {
       goal.y = a + rise * (MID - SOME[0]);
       goal.tilt = Math.atan(rise / (GAP * size));
     } else {
-      for (let k = 0; k < MANY; k++) if (k !== 4 && k !== 8 && k !== 13 && k !== 18 && k !== 22) this.ground(k, solids, x, z, c, s, y, size);
+      for (let k = 0; k < MANY; k++) if (!SOME.includes(k)) this.ground(k, solids, x, z, c, s, y, size);
       for (let k = 1; k < MANY; k++) if (Math.abs(GROUND[k] - GROUND[k - 1]) < 1) jump = Math.max(jump, Math.abs(GROUND[k] - GROUND[k - 1]));
+      // A step that is much higher or lower than the other foot is only for who runs.
+      const other = this.other(f, go), most = lerp(0.47, 0.7 + 0.25 * go.fast, go.r);
       let least = Infinity, best = FIRST;
       for (let j = stay ? FIRST : 0; j + SOLE < (stay ? FIRST + SOLE + 1 : MANY); j++) {
-        const cost = this.fits(j, size);
+        const fit = this.fits(j, size), cost = stay ? fit : fit + 3 * Math.max(0, Math.abs(this.top - other) / size - most);
         if (cost < least) {
           least = cost;
           best = j;
@@ -307,8 +435,8 @@ export class Soles {
     const up = goal.y - from.y, first = 0.218 * size, last = 0.062 * size;
     let hump = 0, u0 = 1, u1 = 0;
     for (let k = 1; k < n; k++) {
-      const d = far * share(k, n), h0 = PATH[k - 1] - from.y;
-      if (h0 - up * share(k, n) < 0.03 && jump < 0.04) continue;
+      const d = far * place(k, n), h0 = PATH[k - 1] - from.y;
+      if (h0 - up * place(k, n) < 0.03 && jump < 0.04) continue;
       const p0 = clamp((d - first) / far, 0, 1), p1 = clamp((d + last) / far, 0, 1), need = h0 - up * (up > 0 ? p0 : p1);
       if (need < 0.02) continue;
       hump = Math.max(hump, need);
@@ -319,8 +447,9 @@ export class Soles {
     f.up = clamp(Math.sqrt(u0 / 3), 0.12, 0.4);
     f.down = clamp(Math.sqrt((1 - u1) / 3), 0.12, 0.4);
     // The treads of a stair are as deep as its steps are high, for this slope. And the legs find the rhythm in which the feet need no longer steps or shorter ones.
-    const steep = Math.abs(slope) > 0.2 && jump > 0.06;
-    this.deep = steep ? jump / Math.abs(slope) / size : 0;
+    const down = Math.max(Math.abs(go.slope), go.on ? Math.abs(this.way.slope(Math.hypot(x - p.x, z - p.z), this.step)) : 0), steep = down > 0.2 && jump > 0.06;
+    if (steep) this.deep = jump / down / size;
+    else if (down <= 0.2) this.deep = 0; // on the last steps, with the next place already behind the stair, it stays as it is
     this.shift = steep ? shift / size : 0;
   }
 
@@ -372,7 +501,7 @@ export class Soles {
   // Nothing to feel: in a train, in the air, on a seat.
   forget(dt) {
     this.fresh = true;
-    this.deep = this.shift = 0;
+    this.deep = this.shift = this.slope = this.hurry = this.way.many = 0;
     this.body *= Math.exp(-12 * dt);
   }
 }
