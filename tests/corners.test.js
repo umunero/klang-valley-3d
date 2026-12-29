@@ -6,11 +6,11 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { BRIDGE, ROAD } from '../shared/kinds.js';
 import { buildBuildings } from '../src/world/buildings.js';
-import { buildRoads } from '../src/world/roads.js';
+import { SURFACE, buildRoads } from '../src/world/roads.js';
 import { indexWalls } from '../src/world/walls.js';
 import { around, go, press, solidsOf, world } from './press.js';
 import { looks } from './rails.js';
-import { cityTile, flat, piece, terrain, tileOf } from './streets.js';
+import { above, below, cityTile, flat, piece, terrain, tileOf } from './streets.js';
 
 const LOW = 1.6; // metres: less deep than that are places beside a street on the ground. There the rail ends where a way is lower than 1.6 m, see raise() in roads.js
 const show = ({ x, z, deep }) => `${x.toFixed(1)}, ${z.toFixed(1)}: ${deep.toFixed(1)} m`;
@@ -141,6 +141,58 @@ test('one sees the rail around the outside of every such corner, also on weak de
     for (let d = 90; d <= 90 + bend; d += 5) {
       const [dx, dz] = heading(180 + d * side), far = Math.min(...[0.3, 0.8].map((up) => look(M, M, M + dx * 3, M + dz * 3, H + up)));
       if (far > 1.75) open.push(`${name}, a bend of ${bend * side}${plain ? ', weak devices' : ''}: ${far.toFixed(1)} m towards ${(180 + d * side) % 360}`);
+    }
+  }
+  assert.deepEqual(open, []);
+});
+
+test('the underside goes round every such corner as the steps do, and nowhere comes through them', () => {
+  const wrong = [];
+  for (const [name, [a, b]] of Object.entries(PAIRS)) for (const bend of [30, 60, 90, 100]) for (const side of [1, -1]) {
+    const { mesh } = buildRoads(tileOf([arm(C, 180, a), arm(C, bend * side, b)]), flat, 2, []), top = above([mesh, 0, 0]), low = below(mesh);
+    // The inside of the corner: there the steps go down most
+    const [dx, dz] = heading((180 + bend) / 2), far = 1.1 / Math.cos((bend * Math.PI) / 360), x0 = M + dx * far, z0 = M + dz * far * side;
+    let spots = 0;
+    for (let x = x0 - 0.913; x < x0 + 0.9; x += 0.05) for (let z = z0 - 0.927; z < z0 + 0.9; z += 0.05) { // not just along an edge
+      const floors = top(x, z).filter(([, kind]) => kind !== SURFACE.concrete), under = low(x, z).filter(([, kind]) => kind === SURFACE.concrete);
+      if (floors.length !== 1 || !under.length) continue;
+      spots++;
+      const thick = floors[0][0] - under.at(-1)[0];
+      if (thick < 0.3) wrong.push(`${name}, a bend of ${bend * side}: ${thick.toFixed(2)} m thick at ${(x - M).toFixed(2)}, ${(z - M).toFixed(2)}`);
+    }
+    assert.ok(spots > 300, `${name}, a bend of ${bend * side}: ${spots} spots`);
+  }
+  assert.deepEqual(wrong, []);
+});
+
+// What does a look from a place in a direction meet first? If that is the back of something, one looks into a thing that is open there. Returns how far it is then, else 0
+function backs({ pos, idx }) {
+  const all = Array.from({ length: idx.length / 3 }, (_, i) => [0, 1, 2].flatMap((k) => [...pos.subarray(idx[i * 3 + k] * 3, idx[i * 3 + k] * 3 + 3)]));
+  return (x, y, z, dx, dy, dz) => {
+    let far = Infinity, back = false;
+    for (const [px, py, pz, qx, qy, qz, rx, ry, rz] of all) {
+      const ux = qx - px, uy = qy - py, uz = qz - pz, vx = rx - px, vy = ry - py, vz = rz - pz, hx = dy * vz - dz * vy, hy = dz * vx - dx * vz, hz = dx * vy - dy * vx, det = ux * hx + uy * hy + uz * hz; // as Möller and Trumbore do it
+      if (Math.abs(det) < 1e-9) continue;
+      const sx = x - px, sy = y - py, sz = z - pz, u = (sx * hx + sy * hy + sz * hz) / det, cx = sy * uz - sz * uy, cy = sz * ux - sx * uz, cz = sx * uy - sy * ux, v = (dx * cx + dy * cy + dz * cz) / det;
+      const t = u < 0 || u > 1 || v < 0 || u + v > 1 ? 0 : (vx * cx + vy * cy + vz * cz) / det;
+      if (t > 1e-3 && t < far) [far, back] = [t, det < 0];
+    }
+    return back ? far : 0;
+  };
+}
+
+test('nobody on such a corner looks into the end of a rail', () => {
+  // Paths and stairs as wide as on the map: they differ by 20 cm. two: two ways meet there, or one turns
+  const open = [], wide = (way) => (way[2] === ROAD.steps ? 2.4 : 2.2), beside = [[0.012, 0, 0], [-0.012, 0, 0], [0, 0.012, 0], [0, -0.012, 0], [0, 0, 0.012], [0, 0, -0.012]];
+  for (const [name, [a, b]] of Object.entries(PAIRS)) for (const two of a[2] === b[2] ? [true, false] : [true]) for (const [i, bend] of [20, 45, 62, 90, 105].entries()) for (const side of [1, -1]) {
+    const ends = [along(C, 180, a, a[0]), along(C, bend * side, b, b[0])], turned = piece(-1, -1, [ends[0], C, ends[1]].flatMap(([x, z]) => [x, z]), { cls: a[2], width: wide(a), flags: BRIDGE, lanes: 0, name: -1, lift: Float32Array.of(ends[0][2], H, ends[1][2]) });
+    const back = backs(buildRoads(tileOf(two ? [arm(C, 180, a, { back: i & 1, width: wide(a) }), arm(C, bend * side, b, { back: side > 0, width: wide(b) })] : [turned]), flat, 2, []).mesh);
+    // From both ways, at the height of the eyes, to places evenly spread around the corner
+    for (const [degrees, way] of [[180, a], [bend * side, b]]) for (const d of [0.7, 2.2]) for (const off of [-0.7, 0.7]) for (let k = 0; k < 250; k++) {
+      const [x, z, h] = along(C, degrees, way, d), [ux, uz] = heading(degrees), eye = [x - uz * off, h + 1.4, z + ux * off];
+      const to = [M - 2.5 + ((k * 0.8191725) % 1) * 5, H - 0.8 + ((k * 0.6710436) % 1) * 3, M - 2.5 + ((k * 0.5497005) % 1) * 5].map((v, j) => v - eye[j]), far = back(...eye, ...to);
+      if (!far || Math.hypot(eye[0] + to[0] * far - M, eye[2] + to[2] * far - M) > 4 || !beside.every((by) => back(...eye, ...to.map((v, j) => v + by[j])))) continue; // not just along an edge
+      open.push(`${name}${two ? '' : ' in one'}, a bend of ${bend * side}: at ${eye.map((v, j) => (v + to[j] * far - [M, H, M][j]).toFixed(1)).join(', ')}`);
     }
   }
   assert.deepEqual(open, []);
