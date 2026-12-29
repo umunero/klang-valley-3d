@@ -22,7 +22,7 @@ wrong, where, and when it is done. That does not stand here again. The order is 
 | [8. The new start in Safari and Firefox](#8-the-new-start-in-safari-and-firefox) | a Mac, best with an iPhone | light | 10 minutes, [issue 47](https://github.com/umunero/klang-valley-3d/issues/47): Safari on the Mac is done, Firefox was tried in the cloud |
 | [9. Avatar, trains and stations that do not look common](#9-avatar-trains-and-stations-that-do-not-look-common) | photos of the real trains, Blender | medium | built, open: a look of the owner, see [the fifteen issues](#fifteen-issues-27-december-2026) |
 | [10. Buildings like the real ones](#10-buildings-like-the-real-ones) | open data, photos of the owner | medium | the heights are built, the rest is open |
-| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | the notices ([notices.md](notices.md)) | light | built, open: a real phone, and [notifications](notifications.md) on it |
+| [11. Saved trips with a warning](#11-saved-trips-with-a-warning) | a word of the owner, a real phone | light | built, [notifications](notifications.md) came on an iPhone and an Android phone; open: five small faults |
 | [12. Play without internet](#12-play-without-internet) | a word of the owner | light | the lesson and the map are done, open: the city |
 | [13. Traffic on the map](#13-traffic-on-the-map) | a phone; a browser that gets into archive.data.gov.my | light | built, open: a real phone, and better numbers |
 | [14. The camera with an arrow](#14-the-camera-with-an-arrow) | a real phone, in the street | light | built for the street, open: a try with an Android phone and an iPhone |
@@ -635,12 +635,24 @@ Open:
 The owner on 28 December 2026: "traveller can save their working trip, like Putra Heights to KL Sentral, so next time they open the app, if there is maintenance or any
 issue on the train, they get a pop-up or notification". **Built on the same day:** how it works stands in [notices.md](notices.md#saved-trips).
 
-Open:
+**Notifications while it is closed** ("build the notification for when the app is closed", 28 December 2026) are switched on since that evening, see [notifications.md](notifications.md). A real iPhone
+got the first test notice on the same day, a real Android phone the second one on 29 December 2026.
 
-- **A look at it on a real phone.**
-- **Notifications while it is closed** are built ("build the notification for when the app is closed", 28 December 2026) and switched on: the server runs since 28 December 2026,
-  see [notifications.md](notifications.md). A real iPhone got the first test notice that evening. Open: a real Android phone. The server had lost it before the notice came; that is repaired since
-  29 December 2026, but not tried there again.
+Open, to look at on a real phone:
+
+- The pop-up. And a tap on a notification: it should open Klang Valley 3D.
+- Does a notification also come after the app was swiped away, and after the phone was started anew?
+
+Open, to repair. The owner has not decided on these yet:
+
+1. **Installed later.** Who switches on in Chrome on Android and installs Klang Valley 3D afterwards gets nothing until the button is tapped again, in the app, see
+   [how it works](notifications.md#how-it-works). The start page should say so when `settings.push` is there, but `Notification.permission` is `default`.
+2. **No internet.** When a device needs a new address and has no internet at that moment, the page tries again when somebody comes back to it, not when the internet comes back (`online`).
+3. **Too many passes for Apple.** Apple asks servers not to make a new signed pass more often than
+   [once an hour](https://developer.apple.com/documentation/usernotifications/sending-web-push-notifications-in-web-apps-and-browsers). `send()` in `server/post.js` makes one in every minute in
+   which it wakes somebody: with more than 40 devices on a line that is several in a row. It should keep the pass.
+4. **Only a way on foot is saved**, such as KL Sentral to Muzium Negara: the switch says "on", but there is no line to hear of, and the server keeps nothing.
+5. **The words under the switch** say that the server only knows the lines. It also keeps the address that wakes the device, and when the device last came by.
 
 ## 12. Play without internet
 
