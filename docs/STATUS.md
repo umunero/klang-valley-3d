@@ -76,7 +76,9 @@ front of Entrance A of the MRT station Pasar Seni, after photos and a drawing th
   all in "Calm" at the end of `src/ui/ui.css`. Whole trips were played in a hidden Chrome with 390 × 780, 320 × 568 and 740 × 360, not on a real phone.
 - **Back to the guide** (28 December 2026, the owner: "i cannot go back to the guide"): the button "Guide", or the key G, leads from the 3D city to the first page with the lesson, the saved trips and the
   switch for notifications. "Back to the 3D city", the cross or Escape lead on from the same spot, also in a train and on a led trip. It is `comeBack()` in `src/ui/start.js`. Tried on imitated phones,
-  on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone itself still leaves the site.
+  on an imitated tablet and with mouse and keys, not on a real phone. The back button of the phone, the swipe from the edge and the arrow of a browser take one step back, too: they close what is
+  open (a list, the map, the lesson and so on), from the city they lead to the guide, and only from the guide they leave the site. It is `src/ui/back.js`. Tried with the real command "back" of a
+  hidden Chrome with 390 × 844 and 320 × 568: walking, led, in a train, forward, loaded anew, after a lost graphics chip. **Not tried on a real phone, nor with Safari on an iPhone.**
 - **The camera with an arrow** (28 December 2026, the owner: "Build the camera arrow"): on a phone, "Lead me there with the camera" stands at the first step of the lesson and at every
   station on the map. An arrow on the live picture leads along the real streets to the entrance. It needs no 3D city. The picture and the position stay on the phone. **Not tried on a real phone**, see
   job 14 in [NEXT.md](NEXT.md#14-the-camera-with-an-arrow).
